@@ -21,7 +21,7 @@ public final class ModNetwork {
     // 12: companion roster sync.
     // 13: companion stat spending and Bond Crystal use; job companion flag.
     // 14: backpack menu-open request.
-    private static final int PROTOCOL_VERSION = 14;
+    private static final int PROTOCOL_VERSION = 15;
 
     public static final SimpleChannel CHANNEL = ChannelBuilder
             .named(ProjectZero.id("main"))
@@ -155,6 +155,12 @@ public final class ModNetwork {
                 .decoder(OpenBackpackPacket::decode)
                 .consumerMainThread(OpenBackpackPacket::handle)
                 .add();
+
+        CHANNEL.messageBuilder(MeleeAttackPacket.class, NetworkDirection.PLAY_TO_SERVER)
+                .encoder(MeleeAttackPacket::encode)
+                .decoder(MeleeAttackPacket::decode)
+                .consumerMainThread(MeleeAttackPacket::handle)
+                .add();
     }
 
     public static void sendToPlayer(ServerPlayer player, Object message) {
@@ -164,6 +170,11 @@ public final class ModNetwork {
     /** Sends to {@code player} and every client tracking them. */
     public static void sendToTrackingAndSelf(ServerPlayer player, Object message) {
         CHANNEL.send(message, PacketDistributor.TRACKING_ENTITY_AND_SELF.with(player));
+    }
+
+    /** Sends only to other clients tracking {@code player}; the owner already started the local pose. */
+    public static void sendToTracking(ServerPlayer player, Object message) {
+        CHANNEL.send(message, PacketDistributor.TRACKING_ENTITY.with(player));
     }
 
     /** Sends to every client tracking {@code entity} (and the entity itself if it is a player). */

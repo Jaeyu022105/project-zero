@@ -85,9 +85,9 @@ public final class PlayerPoses {
     public static final Key[] BOX_GUARD = {
             k(0.50F, -1.15F, -0.35F, 0F, -1.25F, 0.40F, 0F, 0.15F, 2F, 0, 0, 0, 0, 0, 0)};
     public static final Key[] JAB = {
-            k(0.12F, -1.20F, -0.35F, 0F, -1.25F, 0.40F, 0F, 0.20F, 1F, 0, 0, 0, 0, 0, 0),
-            k(0.38F, -1.62F, 0.05F, 0F, -1.25F, 0.45F, 0F, -0.15F, 4F, 0, 0, 0, 0, 0, 0),
-            k(0.75F, -1.62F, 0.05F, 0F, -1.25F, 0.45F, 0F, -0.15F, 4F, 0, 0, 0, 0, 0, 0)};
+            k(0.12F, -1.20F, -0.35F, 0F, -1.25F, 0.40F, 0F, 0.20F, 1F, -0.08F, 0.04F, 0.08F, -20, -30, 15),
+            k(0.38F, -1.62F, 0.05F, 0F, -1.25F, 0.45F, 0F, -0.15F, 4F, 0F, -0.08F, -0.18F, -55, 8, 0),
+            k(0.75F, -1.62F, 0.05F, 0F, -1.25F, 0.45F, 0F, -0.15F, 4F, 0F, -0.08F, -0.18F, -55, 8, 0)};
     public static final Key[] CROSS = {
             k(0.12F, -1.15F, -0.40F, 0F, -1.20F, 0.35F, 0F, -0.25F, 1F, 0, 0, 0, 0, 0, 0),
             k(0.38F, -1.15F, -0.45F, 0F, -1.62F, -0.05F, 0F, 0.50F, 5F, 0, 0, 0, 0, 0, 0),
@@ -361,6 +361,14 @@ public final class PlayerPoses {
             case BOND_CRYSTAL -> USE_BOND_CRYSTAL;
             case INTERACT -> INTERACT;
             case BACKPACK_OPEN -> OPEN_BACKPACK;
+            case WEAPON_FIST -> JAB;
+            case WEAPON_DAGGER -> STAB;
+            case WEAPON_SWORD -> SWING;
+            case WEAPON_SWORD_BACK -> SWING_BACK;
+            case WEAPON_TRIDENT -> STAB;
+            case WEAPON_AXE -> AXE[0];
+            case WEAPON_MACE -> SLAM;
+            case WEAPON_HEAVY -> AXE[0];
         };
     }
 

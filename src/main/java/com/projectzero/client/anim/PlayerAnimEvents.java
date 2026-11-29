@@ -143,6 +143,7 @@ public final class PlayerAnimEvents {
 
         ItemStack stack = event.getItemStack();
         ClientSkillVisuals.Visual v = ClientSkillVisuals.find(player.getId(), ClientSkillVisuals.Kind.ANIM);
+        boolean weaponAnimation = MeleeAttackClient.isWeaponAnimation(v);
         boolean interacting = v != null && PlayerAnim.byId(v.rgb) == PlayerAnim.INTERACT;
         if (mainHand && interacting && stack.isEmpty()) {
             event.setCanceled(true);
@@ -159,9 +160,24 @@ public final class PlayerAnimEvents {
             pose.popPose();
             return;
         }
+        if (mainHand && weaponAnimation && stack.isEmpty()) {
+            event.setCanceled(true);
+            PlayerPoses.Key[] keys = PlayerPoses.keys(PlayerAnim.byId(v.rgb));
+            float t = v.progress(partial);
+            float w = PlayerPoses.weight(t, keys);
+            float[] fp = PlayerPoses.sample(keys, t).fp();
+            pose.pushPose();
+            pose.translate(i * (0.56F + fp[0] * w), -0.52F + fp[1] * w, -0.72F + fp[2] * w);
+            pose.mulPose(Axis.YP.rotationDegrees(i * fp[4] * w));
+            pose.mulPose(Axis.ZP.rotationDegrees(i * fp[5] * w));
+            pose.mulPose(Axis.XP.rotationDegrees(fp[3] * w));
+            renderGripArm(pose, event.getMultiBufferSource(), event.getPackedLight(), player, arm, i);
+            pose.popPose();
+            return;
+        }
         // Bare hands box: both fists come up into a guard and throw jab, cross, hook, uppercut.
         if (stack.isEmpty() && player.getMainHandItem().isEmpty() && !player.isUsingItem() && !player.isInvisible()
-                && !interacting
+                && !interacting && !weaponAnimation
                 && (mainHand || MoveState.of(player).boxing(partial) > 0.01F || player.getAttackAnim(partial) > 0F)) {
             event.setCanceled(true);
             float dip = mainHand ? event.getEquipProgress() : 0F;
@@ -171,7 +187,7 @@ public final class PlayerAnimEvents {
         }
         if (!mainHand) return;
         // Vanilla keeps: using items (bows, shields, food), maps.
-        if (stack.isEmpty() || player.isUsingItem() || player.isInvisible()
+        if ((stack.isEmpty() && !weaponAnimation) || player.isUsingItem() || player.isInvisible()
                 || stack.getItem() instanceof net.minecraft.world.item.MapItem) {
             BladeTrail.renderHand(event.getMultiBufferSource());   // let any tail or motes finish
             return;

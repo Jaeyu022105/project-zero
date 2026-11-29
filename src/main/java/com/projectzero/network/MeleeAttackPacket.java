@@ -1,0 +1,106 @@
+package com.projectzero.network;
+
+import com.projectzero.anim.PlayerAnim;
+import com.projectzero.client.ClientSkillVisuals;
+import com.projectzero.combat.WeaponFeelRules;
+import com.projectzero.network.ModNetwork;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraftforge.event.network.CustomPayloadEvent;
+import net.minecraftforge.event.entity.player.AttackEntityEvent;
+
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+
+/** Two-step, server-validated melee request: register the wind-up, then strike its original target. */
+public record MeleeAttackPacket(boolean strike, boolean cancel, int targetId, int sequence, int combo) {
+    private static final Map<UUID, Pending> PENDING = new ConcurrentHashMap<>();
+    private record Pending(int targetId, int sequence, int started, int windup, ItemStack weapon) {}
+
+    /** Cancels vanilla's immediate entity hit when the matching wind-up was registered first. */
+    public static void cancelImmediateHit(AttackEntityEvent event) {
+        if (!(event.getEntity() instanceof ServerPlayer player)) return;
+        Pending pending = PENDING.get(player.getUUID());
+        if (pending != null && pending.targetId == event.getTarget().getId()) event.setCanceled(true);
+    }
+
+    public static void encode(MeleeAttackPacket msg, FriendlyByteBuf buf) {
+        buf.writeBoolean(msg.strike);
+        buf.writeBoolean(msg.cancel);
+        buf.writeVarInt(msg.targetId);
+        buf.writeVarInt(msg.sequence);
+        buf.writeVarInt(msg.combo);
+    }
+
+    public static MeleeAttackPacket decode(FriendlyByteBuf buf) {
+        return new MeleeAttackPacket(buf.readBoolean(), buf.readBoolean(), buf.readVarInt(), buf.readVarInt(), buf.readVarInt());
+    }
+
+    public static void handle(MeleeAttackPacket msg, CustomPayloadEvent.Context ctx) {
+        ServerPlayer player = ctx.getSender();
+        if (player != null && player.isAlive() && player.serverLevel() != null) {
+            if (msg.cancel) cancel(player, msg);
+            else if (!msg.strike) begin(player, msg);
+            else finish(player, msg);
+        }
+        ctx.setPacketHandled(true);
+    }
+
+    private static void cancel(ServerPlayer player, MeleeAttackPacket msg) {
+        Pending pending = PENDING.get(player.getUUID());
+        if (pending == null || pending.sequence != msg.sequence) return;
+        PENDING.remove(player.getUUID());
+        ModNetwork.sendToTrackingAndSelf(player, new SkillVisualPacket(player.getId(),
+                ClientSkillVisuals.Kind.ANIM_CANCEL.ordinal(), 0, 1));
+    }
+
+    private static void begin(ServerPlayer player, MeleeAttackPacket msg) {
+        ItemStack held = player.getMainHandItem();
+        if (!WeaponFeelRules.isMelee(held) || msg.combo < 0 || msg.combo > 11) return;
+        Entity entity = player.serverLevel().getEntity(msg.targetId);
+        if (!(entity instanceof LivingEntity target) || !validTarget(player, target)) return;
+        int windup = WeaponFeelRules.strikeTicks(held, WeaponFeelRules.attackSpeed(player));
+        PENDING.put(player.getUUID(), new Pending(target.getId(), msg.sequence, player.tickCount, windup, held.copy()));
+        PlayerAnim anim = WeaponFeelRules.animation(held, msg.combo, WeaponFeelRules.attackSpeed(player));
+        int duration = Math.max(windup + 3, Math.round(windup / 0.42F));
+        ModNetwork.sendToTracking(player, new SkillVisualPacket(player.getId(),
+                ClientSkillVisuals.Kind.ANIM.ordinal(), anim.ordinal(), duration));
+    }
+
+    private static void finish(ServerPlayer player, MeleeAttackPacket msg) {
+        Pending pending = PENDING.get(player.getUUID());
+        if (pending == null || pending.sequence != msg.sequence || pending.targetId != msg.targetId) return;
+        PENDING.remove(player.getUUID());
+        int elapsed = player.tickCount - pending.started;
+        if (elapsed < pending.windup || elapsed > pending.windup + 8) return;
+        ItemStack held = player.getMainHandItem();
+        if (!ItemStack.isSameItemSameComponents(pending.weapon, held)) return;
+        Entity entity = player.serverLevel().getEntity(pending.targetId);
+        if (!(entity instanceof LivingEntity target) || !validTarget(player, target)) return;
+        if (player.getAttackStrengthScale(0F) < 0.9F) return;
+
+        // Keep vanilla damage calculation: enchantments, critical hits, sweeps and attack hooks all run here.
+        player.attack(target);
+        float weight = Math.min(1F, pending.windup / 8F);
+        player.serverLevel().playSound(null, player.getX(), player.getY(), player.getZ(),
+                SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.PLAYERS, 0.45F + weight * 0.2F,
+                1.25F - weight * 0.55F);
+        ModNetwork.sendToTrackingEntity(target, new SkillVisualPacket(target.getId(),
+                ClientSkillVisuals.Kind.HIT_FLASH.ordinal(), 0xFFFFFF, 2 + Math.round(weight * 2)));
+        if (pending.windup >= 4) ModNetwork.sendToPlayer(player, new SkillVisualPacket(player.getId(),
+                ClientSkillVisuals.Kind.SHAKE.ordinal(), 0, 2 + Math.round(weight * 2)));
+    }
+
+    private static boolean validTarget(ServerPlayer player, LivingEntity target) {
+        double reach = player.getAbilities().instabuild ? 5.0 : 3.0;
+        return target.isAlive() && target.level() == player.level()
+                && player.distanceToSqr(target) <= (reach + target.getBbWidth() * 0.5) * (reach + target.getBbWidth() * 0.5)
+                && player.hasLineOfSight(target);
+    }
+}

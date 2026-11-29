@@ -30,7 +30,9 @@ public final class ClientSkillVisuals {
         /** A lingering skill mark on an enemy's body; rgb top byte = mark style (+0x80 = minimal, bosses). */
         MARK,
         /** A floating WEAK (rgb 1) or RESIST (rgb 0) tag above a boss, for the attacker. */
-        TAG;
+        TAG,
+        /** Remove a pending player attack animation after its wind-up was cancelled. */
+        ANIM_CANCEL;
 
         public static Kind byId(int id) {
             Kind[] all = values();
@@ -66,12 +68,20 @@ public final class ClientSkillVisuals {
 
     public static Visual add(int entityId, int kind, int rgb, int ticks) {
         Kind k = Kind.byId(kind);
+        if (k == Kind.ANIM_CANCEL) {
+            remove(entityId, Kind.ANIM);
+            return null;
+        }
         // One bubble per entity: a recast refreshes it.
         if (k == Kind.BUBBLE || k == Kind.HIT_FLASH || k == Kind.SHAKE || k == Kind.PUNCH || k == Kind.ANIM || k == Kind.MARK || k == Kind.TAG)
             ACTIVE.removeIf(v -> v.entityId == entityId && v.kind == k);
         Visual v = new Visual(entityId, k, rgb, ticks);
         ACTIVE.add(v);
         return v;
+    }
+
+    public static void remove(int entityId, Kind kind) {
+        ACTIVE.removeIf(v -> v.entityId == entityId && v.kind == kind);
     }
 
     public static List<Visual> active() {
