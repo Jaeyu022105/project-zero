@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "projectzero:thornwood_thorns"
+    },
+    {
+      "item": "projectzero:blood_fibre"
+    },
+    {
+      "item": "projectzero:blood_fibre"
+    },
+    {
+      "item": "projectzero:blood_fibre"
+    }
+  ],
+  "result": {
+    "id": "projectzero:thornwood_sapling"
+  }
+}

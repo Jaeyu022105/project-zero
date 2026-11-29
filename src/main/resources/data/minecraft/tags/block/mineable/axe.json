@@ -28,6 +28,17 @@
     "projectzero:baobab_door",
     "projectzero:baobab_trapdoor",
     "projectzero:baobab_button",
-    "projectzero:baobab_pressure_plate"
+    "projectzero:baobab_pressure_plate",
+    "projectzero:thornwood_log",
+    "projectzero:stripped_thornwood_log",
+    "projectzero:thornwood_wood",
+    "projectzero:stripped_thornwood_wood",
+    "projectzero:thornwood_planks",
+    "projectzero:thornwood_slab",
+    "projectzero:thornwood_stairs",
+    "projectzero:thornwood_fence",
+    "projectzero:thornwood_fence_gate",
+    "projectzero:thornwood_door",
+    "projectzero:thornwood_trapdoor"
   ]
 }

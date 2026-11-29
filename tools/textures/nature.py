@@ -331,6 +331,138 @@ def baobab_door_item():
     d.point((10, 8), fill=(228, 194, 126, 255))
     im.save("src/main/resources/assets/projectzero/textures/item/baobab_door.png")
 
+def blood_grass():
+    """Cutout crimson blades with dark roots and brighter blood-red edges."""
+    r = random.Random(91)
+    im = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    for x in range(2, 15, 3):
+        top = r.randint(1, 8)
+        d.line((8, 15, x, top), fill=(82, 20, 28, 255), width=2)
+        d.line((8, 15, x, top), fill=(174 + r.randrange(30), 32, 42, 255))
+        d.point((x, top), fill=(242, 73, 76, 255))
+    d.line((7, 15, 8, 11), fill=(88, 29, 35, 255), width=2)
+    im.save(OUT + "blood_grass.png")
+
+def thornwood_log():
+    r = random.Random(92); im = Image.new("RGBA", (16, 16))
+    for x in range(16):
+        for y in range(16):
+            n = r.randint(-12, 12); c = (91, 33, 40) if x % 5 in (0, 1) else (137, 45, 51)
+            if (x + y * 2) % 9 == 0: c = (177, 59, 63)
+            if (x * 3 + y) % 13 == 0: c = (57, 32, 38)
+            im.putpixel((x, y), (clamp(c[0] + n), clamp(c[1] + n // 2), clamp(c[2] + n // 2), 255))
+    im.save(OUT + "thornwood_log.png")
+
+def thornwood_log_top():
+    r = random.Random(93); im = Image.new("RGBA", (16, 16))
+    for x in range(16):
+        for y in range(16):
+            d = ((x - 7.5) ** 2 + (y - 7.5) ** 2) ** .5; n = r.randint(-8, 8)
+            c = (60, 31, 35) if d > 7 else ((173, 62, 65) if int(d) % 2 else (117, 41, 48))
+            im.putpixel((x, y), (clamp(c[0] + n), clamp(c[1] + n), clamp(c[2] + n), 255))
+    im.save(OUT + "thornwood_log_top.png")
+
+def thornwood_planks():
+    r = random.Random(94); im = Image.new("RGBA", (16, 16))
+    for y in range(16):
+        for x in range(16):
+            n = r.randint(-7, 7); c = (119, 45, 51) if y // 4 % 2 == 0 else (132, 51, 56)
+            if y % 4 == 3: c = (70, 34, 39)
+            if (x + 4 * (y // 4)) % 13 == 0: c = (165, 64, 67)
+            im.putpixel((x, y), (clamp(c[0] + n), clamp(c[1] + n), clamp(c[2] + n), 255))
+    im.save(OUT + "thornwood_planks.png")
+
+def thornwood_stripped():
+    r = random.Random(95); im = Image.new("RGBA", (16, 16))
+    for x in range(16):
+        for y in range(16):
+            n = r.randint(-7, 7); c = (174, 85, 83) if x % 4 else (138, 63, 66)
+            if (x + y // 3) % 9 == 0: c = (205, 115, 104)
+            im.putpixel((x, y), (clamp(c[0] + n), clamp(c[1] + n), clamp(c[2] + n), 255))
+    im.save(OUT + "stripped_thornwood_log.png")
+    # Reuse the ring pattern, with a lighter exposed heartwood palette.
+    r = random.Random(96); top = Image.new("RGBA", (16, 16))
+    for x in range(16):
+        for y in range(16):
+            d = ((x - 7.5) ** 2 + (y - 7.5) ** 2) ** .5; n = r.randint(-5, 5)
+            c = (133, 59, 62) if d > 7 else ((215, 133, 118) if int(d * .8) % 2 else (183, 101, 99))
+            top.putpixel((x, y), (clamp(c[0] + n), clamp(c[1] + n), clamp(c[2] + n), 255))
+    top.save(OUT + "stripped_thornwood_log_top.png")
+
+def thornwood_thorns():
+    r = random.Random(97); im = Image.new("RGBA", (16, 16), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
+    for _ in range(9):
+        x, y = r.randrange(3, 14), r.randrange(2, 14)
+        d.line((8, 15, x, y), fill=(79, 33, 39, 255), width=2)
+        d.line((8, 14, x, y), fill=(143, 51 + r.randrange(20), 57, 255))
+        d.point((x, y), fill=(201, 76, 76, 255))
+    im.save(OUT + "thornwood_thorns.png")
+
+def thornwood_sapling():
+    r = random.Random(98); im = Image.new("RGBA", (16, 16), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
+    d.line((7, 15, 8, 8, 8, 3), fill=(86, 37, 42, 255), width=2)
+    for box in ((2, 3, 8, 8), (7, 1, 13, 7), (5, 6, 11, 10)):
+        d.ellipse(box, fill=(131 + r.randrange(24), 43, 50, 255))
+    for p in ((4, 4), (10, 3), (7, 7)): d.point(p, fill=(223, 76, 78, 255))
+    im.save(OUT + "thornwood_sapling.png")
+
+def mana_glass():
+    r = random.Random(99); im = Image.new("RGBA", (16, 16))
+    for x in range(16):
+        for y in range(16):
+            edge = x in (0, 15) or y in (0, 15); n = r.randint(-9, 9)
+            c = (106, 72, 158) if edge else (156, 119, 204)
+            if (x + y * 2) % 11 == 0: c = (207, 177, 244)
+            im.putpixel((x, y), (clamp(c[0] + n), clamp(c[1] + n), clamp(c[2] + n), 185 if not edge else 225))
+    im.save(OUT + "mana_glass.png")
+
+def crystal_moss():
+    r = random.Random(100); im = Image.new("RGBA", (16, 16))
+    for x in range(16):
+        for y in range(16):
+            n = r.randint(-12, 12); c = (105, 82, 151) if (x + y) % 4 else (143, 114, 186)
+            im.putpixel((x, y), (clamp(c[0] + n), clamp(c[1] + n), clamp(c[2] + n), 255))
+    for p in ((2, 3), (7, 5), (12, 2), (4, 11), (10, 13), (14, 8)):
+        im.putpixel(p, (229, 203, 255, 255))
+        if p[0] < 15: im.putpixel((p[0] + 1, p[1]), (186, 152, 227, 255))
+    im.save(OUT + "crystal_moss.png")
+
+def mana_lamp():
+    r = random.Random(101); im = Image.new("RGBA", (16, 16)); d = ImageDraw.Draw(im)
+    for x in range(16):
+        for y in range(16):
+            n = r.randint(-8, 8); c = (65, 48, 94) if x in (0, 15) or y in (0, 15) else (121, 91, 164)
+            im.putpixel((x, y), (clamp(c[0] + n), clamp(c[1] + n), clamp(c[2] + n), 255))
+    d.rectangle((4, 4, 11, 11), fill=(176, 139, 234, 255))
+    d.rectangle((6, 6, 9, 9), fill=(239, 222, 255, 255))
+    im.save(OUT + "mana_lamp.png")
+
+def stripped_thornwood_wood():
+    # A bark-free version of the stripped log, with end grain on every face.
+    r = random.Random(102); im = Image.new("RGBA", (16, 16))
+    for x in range(16):
+        for y in range(16):
+            d = ((x - 7.5) ** 2 + (y - 7.5) ** 2) ** .5; n = r.randint(-5, 5)
+            c = (133, 59, 62) if d > 7 else ((215, 133, 118) if int(d * .8) % 2 else (183, 101, 99))
+            im.putpixel((x, y), (clamp(c[0] + n), clamp(c[1] + n), clamp(c[2] + n), 255))
+    im.save(OUT + "stripped_thornwood_wood.png")
+
+def blood_fibre_item():
+    im = Image.new("RGBA", (16, 16), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
+    d.line((3, 12, 6, 8, 8, 10, 12, 4), fill=(99, 25, 31, 255), width=3)
+    d.line((3, 11, 6, 7, 8, 9, 12, 3), fill=(222, 53, 66, 255), width=1)
+    d.line((5, 13, 8, 9, 11, 10, 14, 6), fill=(244, 111, 111, 255), width=1)
+    im.save("src/main/resources/assets/projectzero/textures/item/blood_fibre.png")
+
+def thornwood_door_item():
+    im = Image.new("RGBA", (16, 16), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
+    d.rectangle((4, 1, 11, 14), fill=(117, 42, 49, 255), outline=(61, 29, 34, 255))
+    d.rectangle((6, 3, 9, 6), fill=(154, 57, 64, 255), outline=(76, 33, 38, 255))
+    d.rectangle((6, 9, 9, 12), fill=(154, 57, 64, 255), outline=(76, 33, 38, 255))
+    d.point((10, 8), fill=(233, 176, 113, 255))
+    im.save("src/main/resources/assets/projectzero/textures/item/thornwood_door.png")
+
 if __name__ == "__main__":
     glowcap_gills(); violet_cap()
     skywood_log(); skywood_log_top(); skywood_planks(); skywood_leaves()
@@ -340,3 +472,6 @@ if __name__ == "__main__":
     skywood_trapdoor(); skywood_sapling(); skywood_door_item()
     baobab_stripped_log(); baobab_stripped_log_top(); baobab_door_textures()
     baobab_trapdoor(); baobab_sapling(); baobab_door_item()
+    blood_grass(); thornwood_log(); thornwood_log_top(); thornwood_planks(); thornwood_stripped()
+    stripped_thornwood_wood(); blood_fibre_item(); thornwood_door_item()
+    thornwood_thorns(); thornwood_sapling(); mana_glass(); crystal_moss(); mana_lamp()

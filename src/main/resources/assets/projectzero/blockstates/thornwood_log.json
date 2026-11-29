@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "axis=y": {
+      "model": "projectzero:block/thornwood_log"
+    },
+    "axis=x": {
+      "model": "projectzero:block/thornwood_log",
+      "x": 90,
+      "y": 90
+    },
+    "axis=z": {
+      "model": "projectzero:block/thornwood_log",
+      "x": 90
+    }
+  }
+}

@@ -96,6 +96,11 @@ def features():
     placed("kopje", "projectzero:kopje", rarity=6)
     placed("salt_mound", "projectzero:salt_mound", rarity=5, water=False)
     placed("bone_remains", "projectzero:bone_remains", rarity=9)
+    # Unique Bloodmoon Steppe flora and its original thornwood tree.
+    for n in ["thornwood", "bloodmoon_grass"]:
+        configured(n, {"type": "projectzero:" + n, "config": {}})
+    placed("thornwood", "projectzero:thornwood", count=2, heightmap="MOTION_BLOCKING")
+    placed("bloodmoon_grass", "projectzero:bloodmoon_grass", count=2, heightmap="MOTION_BLOCKING")
     # Polish round 2: travertine terraces, frozen ponds.
     for n in ["travertine_terrace", "frozen_pond"]:
         configured(n, {"type": "projectzero:" + n, "config": {}})
@@ -171,7 +176,8 @@ BIOMES = {
          "particle": {"options": {"type": "minecraft:reverse_portal"}, "probability": 0.004}}}),
     "bloodmoon_steppe": ("wooded_badlands", ["minecraft:trees_badlands", "minecraft:patch_cactus_decorated"],
         ["coarse_dirt_patch", "boulder_granite_rare", "dry_grass", "undergrowth"],
-        {VEG: ["projectzero:dead_tree", "projectzero:bloodmoon_brush", "projectzero:bone_remains"]},
+        {VEG: ["projectzero:dead_tree", "projectzero:bloodmoon_brush", "projectzero:bone_remains",
+               "projectzero:bloodmoon_grass", "projectzero:thornwood"]},
         {"effects": {"fog_color": 11553850, "sky_color": 13129290, "water_color": 7023146, "water_fog_color": 4200990,
          "grass_color": 8004644, "foliage_color": 6168094,
          "particle": {"options": {"type": "minecraft:crimson_spore"}, "probability": 0.006}}}),

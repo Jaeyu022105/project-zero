@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "PPP",
+    "PPP"
+  ],
+  "key": {
+    "P": {
+      "item": "projectzero:thornwood_planks"
+    }
+  },
+  "result": {
+    "id": "projectzero:thornwood_trapdoor",
+    "count": 2
+  }
+}

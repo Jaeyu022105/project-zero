@@ -60,6 +60,9 @@ public final class ModItems {
     public static final RegistryObject<Item> BOND_CRYSTAL = ITEMS.register("bond_crystal",
             () -> new Item(new Item.Properties().stacksTo(16).rarity(Rarity.RARE)));
 
+    public static final RegistryObject<Item> BLOOD_FIBRE = ITEMS.register("blood_fibre",
+            () -> new Item(new Item.Properties()));
+
     public static final RegistryObject<BackpackItem> LEATHER_SATCHEL = ITEMS.register("leather_satchel",
             () -> new BackpackItem(9, new Item.Properties().rarity(Rarity.COMMON)));
     public static final RegistryObject<BackpackItem> HUNTERS_PACK = ITEMS.register("hunters_pack",

@@ -29,6 +29,7 @@ public final class NatureEvents {
         if (block == ModNature.SKYWOOD_WOOD.get()) return ModNature.STRIPPED_SKYWOOD_WOOD.get();
         if (block == ModNature.BAOBAB_LOG.get()) return ModNature.STRIPPED_BAOBAB_LOG.get();
         if (block == ModNature.BAOBAB_WOOD.get()) return ModNature.STRIPPED_BAOBAB_WOOD.get();
+        if (block == ModNature.THORNWOOD_LOG.get()) return ModNature.STRIPPED_THORNWOOD_LOG.get();
         return null;
     }
 }

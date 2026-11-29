@@ -112,6 +112,12 @@ public final class ModFeatures {
     public static final RegistryObject<Feature<NoneFeatureConfiguration>> STILT_HUT =
             FEATURES.register("stilt_hut", com.projectzero.worldgen.StiltHutFeature::new);
 
+    /** Crooked Thornwood grove tree and Bloodmoon grass undergrowth. */
+    public static final RegistryObject<Feature<NoneFeatureConfiguration>> THORNWOOD =
+            FEATURES.register("thornwood", com.projectzero.worldgen.ThornwoodFeature::new);
+    public static final RegistryObject<Feature<NoneFeatureConfiguration>> BLOODMOON_GRASS =
+            FEATURES.register("bloodmoon_grass", com.projectzero.worldgen.BloodmoonGrassFeature::new);
+
     public static final DeferredRegister<net.minecraft.world.level.levelgen.feature.treedecorators.TreeDecoratorType<?>> TREE_DECORATORS =
             DeferredRegister.create(net.minecraft.core.registries.Registries.TREE_DECORATOR_TYPE, ProjectZero.MOD_ID);
     /** Buttress roots at the base of a tree (see worldgen/RootsDecorator). */

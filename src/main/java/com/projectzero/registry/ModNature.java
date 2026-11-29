@@ -152,6 +152,48 @@ public final class ModNature {
                     .offsetType(BlockBehaviour.OffsetType.XZ)
                     .pushReaction(net.minecraft.world.level.material.PushReaction.DESTROY)));
 
+    // ---- Bloodmoon Steppe: crimson ground cover and thornwood ----
+    public static final RegistryObject<Block> BLOOD_GRASS = block("blood_grass",
+            () -> new net.minecraft.world.level.block.TallGrassBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.SHORT_GRASS)
+                    .mapColor(MapColor.COLOR_RED)));
+    public static final RegistryObject<Block> TALL_BLOOD_GRASS = block("tall_blood_grass",
+            () -> new net.minecraft.world.level.block.DoublePlantBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.TALL_GRASS)
+                    .mapColor(MapColor.COLOR_RED)));
+    public static final RegistryObject<Block> THORNWOOD_LOG = block("thornwood_log",
+            () -> new net.minecraft.world.level.block.RotatedPillarBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.DARK_OAK_LOG)
+                    .mapColor(MapColor.COLOR_RED)));
+    public static final RegistryObject<Block> THORNWOOD_PLANKS = block("thornwood_planks",
+            () -> new Block(BlockBehaviour.Properties.ofFullCopy(Blocks.DARK_OAK_PLANKS).mapColor(MapColor.COLOR_RED)));
+    public static final RegistryObject<Block> STRIPPED_THORNWOOD_LOG = block("stripped_thornwood_log",
+            () -> new net.minecraft.world.level.block.RotatedPillarBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.STRIPPED_DARK_OAK_LOG)
+                    .mapColor(MapColor.TERRACOTTA_RED)));
+    public static final RegistryObject<Block> STRIPPED_THORNWOOD_WOOD = block("stripped_thornwood_wood",
+            () -> new net.minecraft.world.level.block.RotatedPillarBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.STRIPPED_DARK_OAK_WOOD)
+                    .mapColor(MapColor.TERRACOTTA_RED)));
+    public static final RegistryObject<Block> THORNWOOD_WOOD = block("thornwood_wood",
+            () -> new net.minecraft.world.level.block.RotatedPillarBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.DARK_OAK_WOOD)
+                    .mapColor(MapColor.COLOR_RED)));
+    public static final RegistryObject<Block> THORNWOOD_SLAB = block("thornwood_slab",
+            () -> new SlabBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.DARK_OAK_SLAB)));
+    public static final RegistryObject<Block> THORNWOOD_STAIRS = block("thornwood_stairs",
+            () -> new StairBlock(THORNWOOD_PLANKS.get().defaultBlockState(), BlockBehaviour.Properties.ofFullCopy(Blocks.DARK_OAK_STAIRS)));
+    public static final RegistryObject<Block> THORNWOOD_FENCE = block("thornwood_fence",
+            () -> new FenceBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.DARK_OAK_FENCE)));
+    public static final RegistryObject<Block> THORNWOOD_FENCE_GATE = block("thornwood_fence_gate",
+            () -> new FenceGateBlock(WoodType.DARK_OAK, BlockBehaviour.Properties.ofFullCopy(Blocks.DARK_OAK_FENCE_GATE)));
+    public static final RegistryObject<Block> THORNWOOD_DOOR = block("thornwood_door",
+            () -> new DoorBlock(BlockSetType.DARK_OAK, BlockBehaviour.Properties.ofFullCopy(Blocks.DARK_OAK_DOOR)));
+    public static final RegistryObject<Block> THORNWOOD_TRAPDOOR = block("thornwood_trapdoor",
+            () -> new TrapDoorBlock(BlockSetType.DARK_OAK, BlockBehaviour.Properties.ofFullCopy(Blocks.DARK_OAK_TRAPDOOR)));
+    public static final RegistryObject<Block> THORNWOOD_THORNS = block("thornwood_thorns",
+            () -> new com.projectzero.nature.ThornwoodThornsBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.SWEET_BERRY_BUSH)
+                    .mapColor(MapColor.COLOR_RED)));
+    private static final ResourceKey<ConfiguredFeature<?, ?>> THORNWOOD_TREE = ResourceKey.create(Registries.CONFIGURED_FEATURE,
+            com.projectzero.ProjectZero.id("thornwood"));
+    public static final RegistryObject<Block> THORNWOOD_SAPLING = block("thornwood_sapling",
+            () -> new SaplingBlock(new TreeGrower("thornwood", Optional.of(THORNWOOD_TREE), Optional.empty(), Optional.empty()),
+                    BlockBehaviour.Properties.ofFullCopy(Blocks.DARK_OAK_SAPLING)));
+
     private static RegistryObject<Block> block(String name, Supplier<Block> make) {
         RegistryObject<Block> b = ModBlocks.BLOCKS.register(name, make);
         ModItems.ITEMS.register(name, () -> new BlockItem(b.get(), new Item.Properties()));

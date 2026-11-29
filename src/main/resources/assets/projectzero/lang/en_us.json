@@ -286,5 +286,21 @@
   "item.projectzero.backpack.equip_hint": "Equip in GEAR, then press B.",
   "companion.projectzero.ability.pack_howl": "Pack Howl",
   "item.projectzero.bond_crystal.desc": "Refunds a companion's spent stat points.",
-  "notice.projectzero.companions.job_required": "This path does not grant access to summons."
+  "notice.projectzero.companions.job_required": "This path does not grant access to summons.",
+  "block.projectzero.thornwood_log": "Thornwood Log",
+  "block.projectzero.thornwood_planks": "Thornwood Planks",
+  "block.projectzero.stripped_thornwood_log": "Stripped Thornwood Log",
+  "block.projectzero.thornwood_wood": "Thornwood Wood",
+  "block.projectzero.thornwood_slab": "Thornwood Slab",
+  "block.projectzero.thornwood_stairs": "Thornwood Stairs",
+  "block.projectzero.thornwood_fence": "Thornwood Fence",
+  "block.projectzero.thornwood_fence_gate": "Thornwood Fence Gate",
+  "block.projectzero.thornwood_door": "Thornwood Door",
+  "block.projectzero.thornwood_trapdoor": "Thornwood Trapdoor",
+  "block.projectzero.thornwood_sapling": "Thornwood Sapling",
+  "block.projectzero.thornwood_thorns": "Thornwood Thorns",
+  "block.projectzero.blood_grass": "Blood Grass",
+  "block.projectzero.tall_blood_grass": "Tall Blood Grass",
+  "item.projectzero.blood_fibre": "Blood Fibre",
+  "block.projectzero.stripped_thornwood_wood": "Stripped Thornwood Wood"
 }

@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "B",
+    "B"
+  ],
+  "key": {
+    "B": {
+      "item": "projectzero:blood_grass"
+    }
+  },
+  "result": {
+    "id": "projectzero:tall_blood_grass"
+  }
+}

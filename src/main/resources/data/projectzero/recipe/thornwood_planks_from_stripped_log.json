@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "building",
+  "group": "planks",
+  "ingredients": [
+    {
+      "item": "projectzero:stripped_thornwood_log"
+    }
+  ],
+  "result": {
+    "id": "projectzero:thornwood_planks",
+    "count": 4
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "half=lower": {
+      "model": "projectzero:block/tall_blood_grass"
+    },
+    "half=upper": {
+      "model": "projectzero:block/tall_blood_grass"
+    }
+  }
+}

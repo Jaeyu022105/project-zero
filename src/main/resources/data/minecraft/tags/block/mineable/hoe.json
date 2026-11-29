@@ -1,6 +1,9 @@
 {
   "replace": false,
   "values": [
-    "projectzero:skywood_leaves"
+    "projectzero:skywood_leaves",
+    "projectzero:blood_grass",
+    "projectzero:tall_blood_grass",
+    "projectzero:thornwood_thorns"
   ]
 }

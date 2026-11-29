@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "FS",
+    "SF"
+  ],
+  "key": {
+    "F": {
+      "item": "projectzero:blood_fibre"
+    },
+    "S": {
+      "item": "minecraft:stick"
+    }
+  },
+  "result": {
+    "id": "projectzero:thornwood_thorns",
+    "count": 2
+  }
+}

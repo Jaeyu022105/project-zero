@@ -8,6 +8,10 @@
     "projectzero:baobab_log",
     "projectzero:stripped_baobab_log",
     "projectzero:baobab_wood",
-    "projectzero:stripped_baobab_wood"
+    "projectzero:stripped_baobab_wood",
+    "projectzero:thornwood_log",
+    "projectzero:stripped_thornwood_log",
+    "projectzero:thornwood_wood",
+    "projectzero:stripped_thornwood_wood"
   ]
 }

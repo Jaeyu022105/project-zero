@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "PPP"
+  ],
+  "key": {
+    "P": {
+      "item": "projectzero:thornwood_planks"
+    }
+  },
+  "result": {
+    "id": "projectzero:thornwood_slab",
+    "count": 6
+  }
+}
