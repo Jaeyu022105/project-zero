@@ -15,6 +15,7 @@ import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.biome.Climate;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LanternBlock;
+import com.projectzero.registry.ModNature;
 import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
@@ -50,8 +51,7 @@ public class GiantBambooFeature extends Feature<NoneFeatureConfiguration> {
     private static SimplexNoise laneA, laneB, mossNoise;
     private static long noiseSeed = Long.MIN_VALUE;
 
-    private static final BlockState CULM = Blocks.BAMBOO_BLOCK.defaultBlockState();
-    private static final BlockState NODE = Blocks.STRIPPED_BAMBOO_BLOCK.defaultBlockState();
+    private static BlockState culmState() { return ModNature.SPIRIT_BAMBOO_BLOCK.get().defaultBlockState(); }
     private static final BlockState LEAF = Blocks.JUNGLE_LEAVES.defaultBlockState().setValue(LeavesBlock.PERSISTENT, true);
     private static final BlockState LEAF_PALE = Blocks.AZALEA_LEAVES.defaultBlockState().setValue(LeavesBlock.PERSISTENT, true);
 
@@ -200,7 +200,7 @@ public class GiantBambooFeature extends Feature<NoneFeatureConfiguration> {
         p.set(x, top + 1, z);
         level.setBlock(p, (r.nextBoolean() ? Blocks.STONE_BRICK_WALL : Blocks.MOSSY_STONE_BRICK_WALL).defaultBlockState(), 2);
         p.set(x, top + 2, z);
-        level.setBlock(p, (r.nextFloat() < 0.3F ? Blocks.SOUL_LANTERN : Blocks.LANTERN).defaultBlockState(), 2);
+        level.setBlock(p, ModNature.SPIRIT_LANTERN.get().defaultBlockState(), 2);
         p.set(x, top + 3, z);
         level.setBlock(p, (r.nextFloat() < 0.4F ? Blocks.MOSSY_STONE_BRICK_SLAB : Blocks.STONE_BRICK_SLAB).defaultBlockState(), 2);
     }
@@ -273,11 +273,11 @@ public class GiantBambooFeature extends Feature<NoneFeatureConfiguration> {
         int y0 = maxTop;
         for (int dx = -1; dx <= size; dx++) for (int dz = -1; dz <= size; dz++) {
             BlockState s = level.getBlockState(new BlockPos(bx + dx, y0, bz + dz));
-            if (s.is(Blocks.BAMBOO_BLOCK) || s.is(Blocks.STRIPPED_BAMBOO_BLOCK)) return;
+            if (s.is(ModNature.SPIRIT_BAMBOO_BLOCK.get())) return;
         }
         // Columns one lower get a root block so the culm sits on the ground everywhere.
         for (int dx = 0; dx < size; dx++) for (int dz = 0; dz < size; dz++)
-            if (tops[dx * size + dz] < y0) put(level, o, new BlockPos(bx + dx, y0 - 1, bz + dz), CULM, true);
+            if (tops[dx * size + dz] < y0) put(level, o, new BlockPos(bx + dx, y0 - 1, bz + dz), culmState(), true);
 
         int interval = 4 + r.nextInt(3);
         int phase = 2 + r.nextInt(interval);
@@ -290,16 +290,16 @@ public class GiantBambooFeature extends Feature<NoneFeatureConfiguration> {
             boolean blocked = false;
             for (int dx = 0; dx < size && !blocked; dx++) for (int dz = 0; dz < size; dz++) {
                 p.set(bx + ox + dx, y0 + k, bz + oz + dz);
-                if (solid(level.getBlockState(p)) && !level.getBlockState(p).is(Blocks.BAMBOO_BLOCK)) { blocked = true; break; }
+                if (solid(level.getBlockState(p)) && !level.getBlockState(p).is(ModNature.SPIRIT_BAMBOO_BLOCK.get())) { blocked = true; break; }
             }
             if (blocked || y0 + k >= level.getMaxBuildHeight() - 6) break;
             boolean node = k >= phase && (k - phase) % interval == 0;
             for (int dx = 0; dx < size; dx++) for (int dz = 0; dz < size; dz++) {
                 if (!culmCell(size, dx, dz, node)) continue;
                 BlockPos at = new BlockPos(bx + ox + dx, y0 + k, bz + oz + dz);
-                put(level, o, at, node ? NODE : CULM, false);
+                put(level, o, at, culmState(), false);
                 // Where the lean steps sideways, a joint block below keeps the culm in one piece.
-                if (k > 0 && (ox != prevOx || oz != prevOz)) put(level, o, at.below(), CULM, true);
+                if (k > 0 && (ox != prevOx || oz != prevOz)) put(level, o, at.below(), culmState(), true);
             }
             if (node) nodes.add(new Node(k, ox, oz));
             prevOx = ox; prevOz = oz; built = k + 1;
@@ -309,7 +309,7 @@ public class GiantBambooFeature extends Feature<NoneFeatureConfiguration> {
         int tipX = bx + prevOx + (size - 1) / 2, tipZ = bz + prevOz + (size - 1) / 2;
         int tipY = y0 + built;
         int taper = size == 1 ? 0 : 1 + r.nextInt(size);
-        for (int k = 0; k < taper; k++) put(level, o, new BlockPos(tipX, tipY + k, tipZ), k == taper - 1 ? NODE : CULM, true);
+        for (int k = 0; k < taper; k++) put(level, o, new BlockPos(tipX, tipY + k, tipZ), culmState(), true);
         BlockPos crown = new BlockPos(tipX, tipY + taper, tipZ);
         crown(level, r, o, crown, size);
         // Side branches with leaf sprays from the upper nodes.
@@ -373,7 +373,7 @@ public class GiantBambooFeature extends Feature<NoneFeatureConfiguration> {
         if (r.nextFloat() < 0.14F) {
             BlockPos lantern = start.relative(d, 1).below();
             if (level.getBlockState(lantern).isAir() && level.getBlockState(lantern.above()).is(BlockTags.LEAVES))
-                put(level, o, lantern, Blocks.SOUL_LANTERN.defaultBlockState().setValue(LanternBlock.HANGING, true), true);
+                put(level, o, lantern, ModNature.SPIRIT_LANTERN.get().defaultBlockState().setValue(LanternBlock.HANGING, true), true);
         }
     }
 

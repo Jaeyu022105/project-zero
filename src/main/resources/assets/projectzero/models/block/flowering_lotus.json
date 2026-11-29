@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:block/lily_pad",
+  "textures": {
+    "texture": "projectzero:block/flowering_lotus"
+  }
+}

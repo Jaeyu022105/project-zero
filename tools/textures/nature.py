@@ -537,6 +537,86 @@ def salted_meat_item():
     for p in ((4, 4), (8, 3), (12, 5), (5, 11), (10, 12)): d.point(p, fill=(242, 228, 218, 255))
     im.save("src/main/resources/assets/projectzero/textures/item/salted_meat.png")
 
+def spirit_bamboo_block():
+    r = random.Random(111); im = Image.new("RGBA", (16, 16))
+    for y in range(16):
+        node = y in (0, 1, 7, 8, 15)
+        for x in range(16):
+            n = r.randint(-7, 7)
+            c = (145, 168, 91) if node else (181, 190, 112)
+            im.putpixel((x, y), (clamp(c[0] + n), clamp(c[1] + n), clamp(c[2] + n), 255))
+    im.save(OUT + "spirit_bamboo_block.png")
+
+def spirit_bamboo_top():
+    im = Image.new("RGBA", (16, 16)); d = ImageDraw.Draw(im)
+    d.rectangle((0, 0, 15, 15), fill=(177, 185, 108, 255), outline=(121, 143, 78, 255))
+    d.ellipse((2, 2, 13, 13), fill=(201, 198, 134, 255), outline=(142, 155, 90, 255))
+    d.point((7, 6), fill=(225, 218, 155, 255)); d.point((10, 9), fill=(158, 169, 99, 255))
+    im.save(OUT + "spirit_bamboo_top.png")
+
+def spirit_bamboo_planks():
+    r = random.Random(112); im = Image.new("RGBA", (16, 16)); d = ImageDraw.Draw(im)
+    for y in (0, 7, 15): d.line((0, y, 15, y), fill=(121, 143, 83, 255))
+    for y in range(16):
+        for x in range(16):
+            if im.getpixel((x, y))[3] == 0:
+                n = r.randint(-8, 8); c = (183, 184, 117)
+                im.putpixel((x, y), (clamp(c[0] + n), clamp(c[1] + n), clamp(c[2] + n), 255))
+    for x in (3, 11): d.line((x, 2, x, 5), fill=(155, 158, 100, 255))
+    im.save(OUT + "spirit_bamboo_planks.png")
+
+def lotus_pad():
+    im = Image.new("RGBA", (16, 16), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
+    d.polygon(((8, 15), (2, 12), (1, 7), (4, 3), (10, 2), (14, 5), (14, 11), (11, 14)), fill=(76, 137, 91, 255), outline=(40, 87, 63, 255))
+    d.polygon(((8, 15), (7, 9), (10, 4), (14, 5), (14, 11), (11, 14)), fill=(95, 157, 104, 255))
+    d.line((8, 15, 8, 7), fill=(143, 181, 112, 255)); d.line((8, 11, 4, 8), fill=(143, 181, 112, 255))
+    im.save(OUT + "lotus_pad.png")
+
+def flowering_lotus():
+    im = Image.open(OUT + "lotus_pad.png").convert("RGBA"); d = ImageDraw.Draw(im)
+    d.polygon(((7, 7), (5, 4), (7, 1), (9, 4), (8, 7)), fill=(242, 163, 191, 255), outline=(173, 92, 134, 255))
+    d.polygon(((7, 6), (3, 5), (4, 2), (7, 4)), fill=(255, 202, 216, 255), outline=(184, 109, 147, 255))
+    d.polygon(((8, 6), (10, 2), (13, 4), (10, 7)), fill=(248, 180, 204, 255), outline=(184, 109, 147, 255))
+    d.point((8, 5), fill=(255, 230, 142, 255))
+    im.save(OUT + "flowering_lotus.png")
+
+def spirit_lantern():
+    im = Image.new("RGBA", (16, 16), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
+    d.rectangle((6, 1, 9, 2), fill=(147, 151, 101, 255)); d.rectangle((4, 3, 11, 4), fill=(101, 119, 77, 255))
+    d.rectangle((3, 5, 12, 11), fill=(117, 145, 95, 255), outline=(65, 87, 61, 255))
+    d.rectangle((5, 6, 10, 10), fill=(239, 218, 148, 255)); d.rectangle((6, 7, 9, 9), fill=(255, 238, 181, 255))
+    d.rectangle((4, 12, 11, 13), fill=(101, 119, 77, 255)); d.line((5, 14, 10, 14), fill=(147, 151, 101, 255))
+    im.save(OUT + "spirit_lantern.png")
+
+def spirit_bamboo_door_item():
+    im = Image.new("RGBA", (16, 16), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
+    d.rectangle((4, 1, 11, 14), fill=(178, 185, 118, 255), outline=(95, 111, 69, 255))
+    for y in (4, 8, 12): d.line((5, y, 10, y), fill=(139, 151, 91, 255))
+    d.point((9, 7), fill=(235, 206, 126, 255))
+    im.save("src/main/resources/assets/projectzero/textures/item/spirit_bamboo_door.png")
+
+def spirit_bamboo_door_textures():
+    for half, ys in (("bottom", (0, 5, 10, 15)), ("top", (0, 6, 12, 15))):
+        im = Image.new("RGBA", (16, 16)); d = ImageDraw.Draw(im)
+        d.rectangle((0, 0, 15, 15), fill=(177, 184, 115, 255))
+        for y in ys: d.line((0, y, 15, y), fill=(112, 130, 78, 255))
+        d.line((2, 1, 2, 14), fill=(194, 196, 135, 255)); d.line((13, 1, 13, 14), fill=(146, 158, 93, 255))
+        if half == "bottom": d.point((11, 8), fill=(230, 197, 120, 255))
+        im.save(OUT + f"spirit_bamboo_door_{half}.png")
+
+def spirit_bamboo_trapdoor():
+    im = Image.new("RGBA", (16, 16)); d = ImageDraw.Draw(im)
+    d.rectangle((0, 0, 15, 15), fill=(173, 181, 111, 255), outline=(92, 109, 68, 255))
+    for y in (3, 7, 11): d.line((1, y, 14, y), fill=(119, 137, 83, 255))
+    d.rectangle((6, 6, 9, 9), fill=(214, 202, 137, 255), outline=(102, 122, 74, 255))
+    im.save(OUT + "spirit_bamboo_trapdoor.png")
+
+def pink_lotus_item():
+    im = Image.new("RGBA", (16, 16), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
+    d.polygon(((8, 14), (5, 11), (3, 8), (5, 4), (8, 2), (11, 4), (13, 8), (11, 11)), fill=(244, 169, 197, 255), outline=(167, 82, 120, 255))
+    d.polygon(((8, 12), (6, 8), (8, 4), (10, 8)), fill=(255, 211, 221, 255)); d.point((8, 8), fill=(255, 226, 139, 255))
+    im.save("src/main/resources/assets/projectzero/textures/item/pink_lotus.png")
+
 if __name__ == "__main__":
     glowcap_gills(); violet_cap()
     skywood_log(); skywood_log_top(); skywood_planks(); skywood_leaves()
@@ -549,4 +629,6 @@ if __name__ == "__main__":
     blood_grass(); thornwood_log(); thornwood_log_top(); thornwood_planks(); thornwood_stripped()
     stripped_thornwood_wood(); blood_fibre_item(); thornwood_door_item()
     salt_block(); polished_salt(); salt_bricks(); brine_reeds(); reed_basket(); salt_item(); salted_meat_item()
+    spirit_bamboo_block(); spirit_bamboo_top(); spirit_bamboo_planks(); lotus_pad(); flowering_lotus(); spirit_lantern()
+    spirit_bamboo_door_item(); spirit_bamboo_door_textures(); spirit_bamboo_trapdoor(); pink_lotus_item()
     thornwood_thorns(); thornwood_sapling(); mana_glass(); crystal_moss(); mana_lamp(); mana_glass_mix_item()

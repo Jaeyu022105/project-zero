@@ -80,6 +80,18 @@ public final class ModCreativeTabs {
                         output.accept(ModItems.BRINE_REED.get());
                         output.accept(ModNature.BRINE_REEDS.get());
                         output.accept(ModNature.REED_BASKET.get());
+                        output.accept(ModNature.SPIRIT_BAMBOO_BLOCK.get());
+                        output.accept(ModNature.SPIRIT_BAMBOO_PLANKS.get());
+                        output.accept(ModNature.SPIRIT_BAMBOO_SLAB.get());
+                        output.accept(ModNature.SPIRIT_BAMBOO_STAIRS.get());
+                        output.accept(ModNature.SPIRIT_BAMBOO_FENCE.get());
+                        output.accept(ModNature.SPIRIT_BAMBOO_FENCE_GATE.get());
+                        output.accept(ModNature.SPIRIT_BAMBOO_DOOR.get());
+                        output.accept(ModNature.SPIRIT_BAMBOO_TRAPDOOR.get());
+                        output.accept(ModNature.LOTUS_PAD.get());
+                        output.accept(ModNature.FLOWERING_LOTUS.get());
+                        output.accept(ModItems.PINK_LOTUS.get());
+                        output.accept(ModNature.SPIRIT_LANTERN.get());
                         output.accept(ModNature.MANA_CRYSTAL_BLOCK.get());
                         output.accept(ModNature.FIREFLY_BUSH.get());
                         output.accept(ModItems.BLOOD_FIBRE.get());

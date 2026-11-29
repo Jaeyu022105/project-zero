@@ -40,6 +40,14 @@
     "projectzero:thornwood_fence_gate",
     "projectzero:thornwood_door",
     "projectzero:thornwood_trapdoor",
-    "projectzero:reed_basket"
+    "projectzero:reed_basket",
+    "projectzero:spirit_bamboo_block",
+    "projectzero:spirit_bamboo_planks",
+    "projectzero:spirit_bamboo_slab",
+    "projectzero:spirit_bamboo_stairs",
+    "projectzero:spirit_bamboo_fence",
+    "projectzero:spirit_bamboo_fence_gate",
+    "projectzero:spirit_bamboo_door",
+    "projectzero:spirit_bamboo_trapdoor"
   ]
 }

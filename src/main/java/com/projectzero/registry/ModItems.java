@@ -70,6 +70,8 @@ public final class ModItems {
             () -> new Item(new Item.Properties()));
     public static final RegistryObject<Item> BRINE_REED = ITEMS.register("brine_reed",
             () -> new Item(new Item.Properties()));
+    public static final RegistryObject<Item> PINK_LOTUS = ITEMS.register("pink_lotus",
+            () -> new Item(new Item.Properties()));
 
     public static final RegistryObject<BackpackItem> LEATHER_SATCHEL = ITEMS.register("leather_satchel",
             () -> new BackpackItem(9, new Item.Properties().rarity(Rarity.COMMON)));

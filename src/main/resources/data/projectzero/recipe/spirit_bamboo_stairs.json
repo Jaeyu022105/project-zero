@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "P  ",
+    "PP ",
+    "PPP"
+  ],
+  "key": {
+    "P": {
+      "item": "projectzero:spirit_bamboo_planks"
+    }
+  },
+  "result": {
+    "id": "projectzero:spirit_bamboo_stairs",
+    "count": 4
+  }
+}

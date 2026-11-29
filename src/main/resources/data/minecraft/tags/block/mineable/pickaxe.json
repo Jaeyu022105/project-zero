@@ -15,6 +15,7 @@
     "projectzero:salt_bricks",
     "projectzero:salt_brick_slab",
     "projectzero:salt_brick_stairs",
-    "projectzero:salt_brick_wall"
+    "projectzero:salt_brick_wall",
+    "projectzero:spirit_lantern"
   ]
 }

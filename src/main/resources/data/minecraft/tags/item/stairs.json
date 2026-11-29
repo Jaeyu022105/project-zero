@@ -1,6 +1,7 @@
 {
   "replace": false,
   "values": [
-    "projectzero:salt_brick_stairs"
+    "projectzero:salt_brick_stairs",
+    "projectzero:spirit_bamboo_stairs"
   ]
 }

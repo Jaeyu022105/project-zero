@@ -162,6 +162,36 @@ public final class ModNature {
     public static final RegistryObject<Block> REED_BASKET = block("reed_basket",
             () -> new Block(BlockBehaviour.Properties.ofFullCopy(Blocks.BARREL)
                     .mapColor(MapColor.WOOD).strength(1.0F).sound(SoundType.BAMBOO_WOOD)));
+    /** Harvestable pale culm material and the source of the Spirit Bamboo building set. */
+    public static final RegistryObject<Block> SPIRIT_BAMBOO_BLOCK = block("spirit_bamboo_block",
+            () -> new net.minecraft.world.level.block.RotatedPillarBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.BAMBOO_BLOCK)
+                    .mapColor(MapColor.COLOR_LIGHT_GREEN).sound(SoundType.BAMBOO_WOOD)));
+    public static final RegistryObject<Block> SPIRIT_BAMBOO_PLANKS = block("spirit_bamboo_planks",
+            () -> new Block(BlockBehaviour.Properties.ofFullCopy(Blocks.BAMBOO_PLANKS)
+                    .mapColor(MapColor.COLOR_LIGHT_GREEN).sound(SoundType.BAMBOO_WOOD)));
+    public static final RegistryObject<Block> SPIRIT_BAMBOO_SLAB = block("spirit_bamboo_slab",
+            () -> new SlabBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.BAMBOO_SLAB).mapColor(MapColor.COLOR_LIGHT_GREEN)));
+    public static final RegistryObject<Block> SPIRIT_BAMBOO_STAIRS = block("spirit_bamboo_stairs",
+            () -> new StairBlock(SPIRIT_BAMBOO_PLANKS.get().defaultBlockState(), BlockBehaviour.Properties.ofFullCopy(Blocks.BAMBOO_STAIRS)));
+    public static final RegistryObject<Block> SPIRIT_BAMBOO_FENCE = block("spirit_bamboo_fence",
+            () -> new FenceBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.BAMBOO_FENCE).mapColor(MapColor.COLOR_LIGHT_GREEN)));
+    public static final RegistryObject<Block> SPIRIT_BAMBOO_FENCE_GATE = block("spirit_bamboo_fence_gate",
+            () -> new FenceGateBlock(WoodType.BAMBOO, BlockBehaviour.Properties.ofFullCopy(Blocks.BAMBOO_FENCE_GATE)));
+    public static final RegistryObject<Block> SPIRIT_BAMBOO_DOOR = block("spirit_bamboo_door",
+            () -> new DoorBlock(BlockSetType.BAMBOO, BlockBehaviour.Properties.ofFullCopy(Blocks.BAMBOO_DOOR)));
+    public static final RegistryObject<Block> SPIRIT_BAMBOO_TRAPDOOR = block("spirit_bamboo_trapdoor",
+            () -> new TrapDoorBlock(BlockSetType.BAMBOO, BlockBehaviour.Properties.ofFullCopy(Blocks.BAMBOO_TRAPDOOR)));
+    /** Lotus blooms grow over pond water; flowering pads yield a dye ingredient. */
+    public static final RegistryObject<Block> LOTUS_PAD = block("lotus_pad",
+            () -> new net.minecraft.world.level.block.WaterlilyBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.LILY_PAD)
+                    .mapColor(MapColor.COLOR_LIGHT_GREEN)));
+    public static final RegistryObject<Block> FLOWERING_LOTUS = block("flowering_lotus",
+            () -> new net.minecraft.world.level.block.WaterlilyBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.LILY_PAD)
+                    .mapColor(MapColor.COLOR_PINK)));
+    /** Pale paper lantern used along the Spirit Bamboo Sea's stone lanes. */
+    public static final RegistryObject<Block> SPIRIT_LANTERN = block("spirit_lantern",
+            () -> new net.minecraft.world.level.block.LanternBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.LANTERN)
+                    .mapColor(MapColor.COLOR_LIGHT_GREEN).lightLevel(s -> 13)));
     /** Solid glowing mana crystal: Crystal Tundra outcrops. */
     public static final RegistryObject<Block> MANA_CRYSTAL_BLOCK = block("mana_crystal_block",
             () -> new Block(BlockBehaviour.Properties.ofFullCopy(net.minecraft.world.level.block.Blocks.AMETHYST_BLOCK)

@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "hanging=false": {
+      "model": "projectzero:block/spirit_lantern"
+    },
+    "hanging=true": {
+      "model": "projectzero:block/spirit_lantern_hanging"
+    }
+  }
+}

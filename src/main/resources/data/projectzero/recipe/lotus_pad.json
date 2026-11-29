@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "RRR"
+  ],
+  "key": {
+    "R": {
+      "item": "projectzero:brine_reed"
+    }
+  },
+  "result": {
+    "id": "projectzero:lotus_pad",
+    "count": 2
+  }
+}

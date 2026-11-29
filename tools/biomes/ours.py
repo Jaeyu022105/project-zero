@@ -129,6 +129,8 @@ def features():
     placed("bloodmoon_brush", "projectzero:bloodmoon_brush", count=1, heightmap="MOTION_BLOCKING")
     gen.plant_patch("bamboo_shoots", [("minecraft:bamboo", 1, {"age": 0, "leaves": "small", "stage": 0})], tries=32, spread=5)
     placed("bamboo_shoots", "projectzero:bamboo_shoots", count=2, heightmap="MOTION_BLOCKING")
+    gen.plant_patch("lotus_patches", [("projectzero:lotus_pad", 4, {}), ("projectzero:flowering_lotus", 1, {})], tries=20, spread=4)
+    placed("lotus_patches", "projectzero:lotus_patches", count=3, heightmap="WORLD_SURFACE_WG", water=False)
 
 def placed_plain(name):
     gen.write(os.path.join(MOD, 'placed_feature', name + '.json'), {"feature": "projectzero:" + name, "placement": []})
@@ -189,7 +191,7 @@ BIOMES = {
          "particle": {"options": {"type": "minecraft:crimson_spore"}, "probability": 0.006}}}),
     "spirit_bamboo": ("cherry_grove", [],
         ["fern_carpet", "undergrowth"],
-        {VEG: ["projectzero:bamboo_shoots", "projectzero:giant_bamboo"]},  # shoots first so the groves can clear them off the lanes
+        {VEG: ["projectzero:bamboo_shoots", "projectzero:giant_bamboo", "projectzero:lotus_patches"]},  # shoots first so the groves can clear them off the lanes
         {"effects": {"fog_color": 13494488, "sky_color": 8103167, "water_color": 6141935, "water_fog_color": 6141935,
          "grass_color": 7979098, "foliage_color": 6268996,
          "particle": {"options": {"type": "minecraft:end_rod"}, "probability": 0.0015}}}),

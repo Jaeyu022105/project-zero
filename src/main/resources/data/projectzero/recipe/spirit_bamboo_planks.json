@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "projectzero:spirit_bamboo_block"
+    }
+  ],
+  "result": {
+    "id": "projectzero:spirit_bamboo_planks",
+    "count": 4
+  }
+}

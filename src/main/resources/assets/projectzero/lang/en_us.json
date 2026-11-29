@@ -319,5 +319,17 @@
   "block.projectzero.reed_basket": "Reed Basket",
   "item.projectzero.salt": "Salt",
   "item.projectzero.brine_reed": "Brine Reed",
-  "item.projectzero.salted_meat": "Salted Beast Meat"
+  "item.projectzero.salted_meat": "Salted Beast Meat",
+  "block.projectzero.spirit_bamboo_block": "Spirit Bamboo Block",
+  "block.projectzero.spirit_bamboo_planks": "Spirit Bamboo Planks",
+  "block.projectzero.spirit_bamboo_slab": "Spirit Bamboo Slab",
+  "block.projectzero.spirit_bamboo_stairs": "Spirit Bamboo Stairs",
+  "block.projectzero.spirit_bamboo_fence": "Spirit Bamboo Fence",
+  "block.projectzero.spirit_bamboo_fence_gate": "Spirit Bamboo Fence Gate",
+  "block.projectzero.spirit_bamboo_door": "Spirit Bamboo Door",
+  "block.projectzero.spirit_bamboo_trapdoor": "Spirit Bamboo Trapdoor",
+  "block.projectzero.lotus_pad": "Lotus Pad",
+  "block.projectzero.flowering_lotus": "Flowering Lotus",
+  "block.projectzero.spirit_lantern": "Spirit Lantern",
+  "item.projectzero.pink_lotus": "Pink Lotus"
 }

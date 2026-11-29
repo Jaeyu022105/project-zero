@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "PPP",
+    "PTP",
+    "BBB"
+  ],
+  "key": {
+    "P": {
+      "item": "minecraft:paper"
+    },
+    "T": {
+      "item": "minecraft:torch"
+    },
+    "B": {
+      "item": "projectzero:spirit_bamboo_planks"
+    }
+  },
+  "result": {
+    "id": "projectzero:spirit_lantern"
+  }
+}
