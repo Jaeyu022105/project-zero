@@ -6,6 +6,7 @@ three-by-three tile sheet to the ignored tools/textures/preview directory.
 from pathlib import Path
 import argparse
 from PIL import Image, ImageDraw
+from pz_art import save as save_png
 
 OUT = Path("src/main/resources/assets/projectzero/textures/block")
 PREVIEW = Path("tools/textures/preview")
@@ -16,7 +17,7 @@ def canvas(color=(0, 0, 0, 0)):
 
 
 def save(name, im):
-    im.save(OUT / f"{name}.png", format="PNG", optimize=True)
+    save_png(im, OUT / f"{name}.png")
 
 
 def lantern():
@@ -106,7 +107,7 @@ def lotus_pad():
     p.rectangle((0,12,15,15),fill=(190,74,132,255)); p.line((0,4,15,4),fill=(255,187,207,255))
     p.rectangle((7,7,8,8),fill=(255,225,142,255)); p.point((6,7),fill=(247,183,101,255))
     p.point((9,8),fill=(247,183,101,255)); p.point((8,9),fill=(247,183,101,255))
-    save("flowering_lotus", im)
+    save("flowering_lotus", flower)
 
 
 def brine_reeds():

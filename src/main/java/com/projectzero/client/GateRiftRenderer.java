@@ -111,6 +111,13 @@ public class GateRiftRenderer implements BlockEntityRenderer<GateBlockEntity> {
         disc(pose, buffers.getBuffer(RenderType.eyes(SWIRL)), radius * 0.7F, t * 45F * spinMul + 60F,
                 sr * 0.6F + 0.4F, sg * 0.6F + 0.4F, sb * 0.6F + 0.4F, 0.015F);
         disc(pose, buffers.getBuffer(RenderType.eyes(RING)), radius * breathe, t * 20F, r * 0.5F + 0.5F, g * 0.5F + 0.5F, b * 0.5F + 0.5F, 0.02F);
+        // Give the ring real volume: a raised, softly rippling torus sits in front of
+        // the layered vortex instead of leaving the whole gate as stacked flat cards.
+        tubeRing(pose, buffers.getBuffer(RenderType.eyes(RING)), radius * 0.98F * breathe,
+                Math.max(0.035F, radius * 0.045F), radius * 0.035F, t, r, g, b);
+        tubeRing(pose, buffers.getBuffer(RenderType.eyes(RING)), radius * 0.82F,
+                Math.max(0.018F, radius * 0.018F), -radius * 0.035F, -t * 0.7F,
+                sr * 0.7F + 0.3F, sg * 0.7F + 0.3F, sb * 0.7F + 0.3F);
         if (broken) {
             // A second, offset ring: the rift is tearing.
             disc(pose, buffers.getBuffer(RenderType.eyes(RING)), radius * 1.12F, -t * 35F, 1F, 0.15F, 0.1F, 0.025F);
@@ -171,6 +178,52 @@ public class GateRiftRenderer implements BlockEntityRenderer<GateBlockEntity> {
                     .setLight(0xF000F0)
                     .setNormal(p, 0F, 0F, facing);
         }
+    }
+
+    /** Raised and recessed tube rings add visible parallax around the otherwise planar rift. */
+    private static void tubeRing(PoseStack pose, VertexConsumer vc, float major, float tube,
+                                 float depth, float time, float r, float g, float b) {
+        PoseStack.Pose p = pose.last();
+        int segments = 36, sides = 6;
+        for (int i = 0; i < segments; i++) {
+            float u0 = i / (float) segments, u1 = (i + 1) / (float) segments;
+            float a0 = (float) (Math.PI * 2.0 * u0), a1 = (float) (Math.PI * 2.0 * u1);
+            for (int j = 0; j < sides; j++) {
+                float v0 = j / (float) sides, v1 = (j + 1) / (float) sides;
+                float b0 = (float) (Math.PI * 2.0 * v0), b1 = (float) (Math.PI * 2.0 * v1);
+                float[][] q = {tubePoint(a0,b0,major,tube,depth,time), tubePoint(a1,b0,major,tube,depth,time),
+                        tubePoint(a1,b1,major,tube,depth,time), tubePoint(a0,b1,major,tube,depth,time)};
+                float[][] ns = {tubeNormal(a0,b0), tubeNormal(a1,b0), tubeNormal(a1,b1), tubeNormal(a0,b1)};
+                float light = 0.62F + 0.38F * Math.max(0F, -ns[0][0] * 0.35F + ns[0][1] * 0.8F + ns[0][2] * 0.3F);
+                float[][] uv = {{0.5F,0.015F},{0.5F,0.015F},{0.5F,0.015F},{0.5F,0.015F}};
+                int[] order = {0,1,2,0,2,3};
+                for (int k : order) emitTubeVertex(vc,p,q[k],ns[k],uv[k],r*light,g*light,b*light);
+                for (int k : new int[] {3,2,1,3,1,0}) {
+                    float[] back = {-ns[k][0],-ns[k][1],-ns[k][2]};
+                    emitTubeVertex(vc,p,q[k],back,uv[k],r*light*0.72F,g*light*0.72F,b*light*0.72F);
+                }
+            }
+        }
+    }
+
+    private static float[] tubePoint(float angle, float around, float major, float tube,
+                                    float depth, float time) {
+        float pulse = (float) Math.sin(angle * 3F + time * 1.4F) * tube * 0.12F;
+        float ring = major + (float) Math.cos(around) * tube + pulse;
+        return new float[] {ring * (float) Math.cos(angle), ring * (float) Math.sin(angle),
+                depth + (float) Math.sin(around) * tube + (float) Math.sin(angle * 4F - time) * tube * 0.12F};
+    }
+
+    private static float[] tubeNormal(float angle, float around) {
+        float radial = (float) Math.cos(around);
+        return new float[] {radial * (float) Math.cos(angle), radial * (float) Math.sin(angle), (float) Math.sin(around)};
+    }
+
+    private static void emitTubeVertex(VertexConsumer vc, PoseStack.Pose pose, float[] pos,
+                                       float[] normal, float[] uv, float r, float g, float b) {
+        vc.addVertex(pose,pos[0],pos[1],pos[2]).setColor(r,g,b,1F).setUv(uv[0],uv[1])
+                .setOverlay(OverlayTexture.NO_OVERLAY).setLight(0xF000F0)
+                .setNormal(pose,normal[0],normal[1],normal[2]);
     }
 
     @Override

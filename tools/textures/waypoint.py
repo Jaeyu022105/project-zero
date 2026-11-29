@@ -1,6 +1,7 @@
 """Generate original carved-stone and rune textures for the shaped waypoint block."""
 from pathlib import Path
 from PIL import Image, ImageDraw
+from pz_art import save as save_png
 
 OUT = Path("src/main/resources/assets/projectzero/textures/block")
 OUT.mkdir(parents=True, exist_ok=True)
@@ -20,7 +21,7 @@ def main():
     d.point((5,8), fill=(157,166,168,255)); d.point((4,9), fill=(122,138,147,255))
     d.polygon([(2,12),(14,12),(13,14),(4,15),(1,14)], fill=(83,96,108,255))
     d.line((4,13,12,13), fill=(150,160,164,255)); d.point((12,11), fill=(53,67,80,255))
-    stone.save(OUT / "waypoint_stone.png", format="PNG", optimize=True)
+    save_png(stone, OUT / "waypoint_stone.png")
 
     rune = Image.new("RGBA", (16, 16), (0,0,0,0))
     r = ImageDraw.Draw(rune)
@@ -32,7 +33,7 @@ def main():
     r.line([(8,8),(5,11)], fill=cyan, width=1); r.line([(8,8),(11,11)], fill=cyan, width=1)
     r.rectangle((7,12,9,14), fill=cyan)
     r.point((8,3), fill=hot); r.point((5,11), fill=hot); r.point((11,11), fill=hot); r.point((8,14), fill=hot)
-    rune.save(OUT / "waypoint_stone_rune.png", format="PNG", optimize=True)
+    save_png(rune, OUT / "waypoint_stone_rune.png")
 
     import json
     models=Path("src/main/resources/assets/projectzero/models/block")

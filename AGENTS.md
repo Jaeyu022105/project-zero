@@ -45,6 +45,7 @@ Every movement of the player is animated in third **and** first person: walk, ru
 | `handoff-update` | Ending a task: updating `HANDOFF.md` and the design doc |
 | `system-ui-style` | Building any screen, HUD or [System] message |
 | `game-feel` | Making a skill, attack, boss move or mob animation feel weighty and readable (Souls timing + hit juice, Minecraft-safe) |
+| `pixel-art-style` | Drawing or reviewing original 16x16 Project Zero textures |
 
 Each skill is a folder with a `SKILL.md` (YAML front matter `name` + `description`, then instructions). Claude Code and Gemini CLI both read this format.
 

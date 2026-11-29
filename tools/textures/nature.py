@@ -2,247 +2,175 @@
 import random
 from PIL import Image, ImageDraw
 import shaped as shaped_art
+import system_blocks as system_art
+from pz_art import save as save_png
 
 OUT = "src/main/resources/assets/projectzero/textures/block/"
 
 def clamp(v): return max(0, min(255, int(v)))
 
+def _close_texture_edges(im):
+    """Join perimeter pixels so a full-block texture has no hard tile seam."""
+    for i in range(16):
+        im.putpixel((15,i),im.getpixel((0,i)))
+        im.putpixel((i,15),im.getpixel((i,0)))
+    return im
+
 def glowcap_gills():
-    r = random.Random(7)
-    im = Image.new("RGBA", (16, 16))
+    im=Image.new("RGBA",(16,16),(25,75,99,255)); d=ImageDraw.Draw(im)
     for x in range(16):
-        ridge = x % 3 == 1
-        for y in range(16):
-            base = (40, 150, 170) if not ridge else (120, 240, 235)
-            n = r.randint(-18, 18)
-            fade = 1.0 - abs(y - 7.5) / 22
-            im.putpixel((x, y), (clamp(base[0] * fade + n), clamp(base[1] * fade + n), clamp(base[2] * fade + n), 255))
-    for _ in range(10):
-        im.putpixel((r.randrange(16), r.randrange(16)), (210, 255, 250, 255))
-    im.save(OUT + "glowcap_gills.png")
+        ridge=x%4 in (1,2)
+        col=(87,198,203,255) if ridge else (37,115,139,255)
+        d.line((x,0,x,15),fill=col)
+        if ridge: d.line((x,2,x,5),fill=(177,239,222,255))
+    d.rectangle((2,7,4,8),fill=(48,142,161,255)); d.rectangle((10,11,12,12),fill=(38,124,149,255))
+    for p in ((3,4),(8,2),(12,6),(5,12)): d.point(p,fill=(230,255,229,255))
+    save_png(_close_texture_edges(im), OUT + "glowcap_gills.png")
 
 def violet_cap():
-    r = random.Random(11)
-    im = Image.new("RGBA", (16, 16))
+    im=Image.new("RGBA",(16,16),(89,48,129,255)); d=ImageDraw.Draw(im)
+    d.polygon(((0,5),(2,2),(5,1),(8,3),(11,1),(14,3),(15,6),(13,9),(3,9)),fill=(132,72,168,255))
+    d.polygon(((2,4),(5,2),(8,4),(11,2),(14,4),(14,6),(3,7)),fill=(188,112,202,255))
+    d.line((1,7,13,7),fill=(92,51,135,255)); d.line((3,3,5,2),fill=(229,184,226,255))
+    for p in ((4,4),(9,4),(12,5),(6,6)): d.point(p,fill=(248,219,223,255))
+    save_png(_close_texture_edges(im), OUT + "violet_cap.png")
+
+def _draw_log_side(base, shadow, highlight, grain, name):
+    im = Image.new("RGBA", (16, 16), base)
+    d = ImageDraw.Draw(im)
     for x in range(16):
-        for y in range(16):
-            n = r.randint(-14, 14)
-            im.putpixel((x, y), (clamp(118 + n), clamp(62 + n // 2), clamp(170 + n), 255))
-    spots = [(3, 3), (10, 2), (6, 8), (13, 9), (2, 12), (9, 13)]
-    for sx, sy in spots:
-        for dx, dy in [(0, 0), (1, 0), (0, 1), (1, 1)]:
-            x, y = (sx + dx) % 16, (sy + dy) % 16
-            im.putpixel((x, y), (225, 205, 245, 255) if (dx + dy) < 2 else (190, 160, 225, 255))
-    im.save(OUT + "violet_cap.png")
+        band = x % 8
+        color = shadow if band in (0, 1, 7) else highlight if band in (3, 4) else base
+        d.line((x, 0, x, 15), fill=color)
+    for x in (2, 6, 10, 14):
+        d.line((x, 2, x, 6), fill=grain)
+        d.line((x + 1, 8, x + 1, 12), fill=grain)
+    save_png(im, OUT + name)
+
+def _draw_log_top(base, outer, inner, center, name):
+    im = Image.new("RGBA", (16, 16), base); d = ImageDraw.Draw(im)
+    d.rectangle((1, 1, 14, 14), outline=outer)
+    d.rectangle((3, 3, 12, 12), outline=inner)
+    d.rectangle((5, 5, 10, 10), outline=inner)
+    d.rectangle((6, 6, 9, 9), fill=center)
+    d.point((3, 2), fill=base); d.point((11, 13), fill=outer)
+    save_png(im, OUT + name)
+
+def _draw_planks(base, shade, light, seam, name):
+    im = Image.new("RGBA", (16, 16), base); d = ImageDraw.Draw(im)
+    for y in (3, 7, 11, 15): d.line((0, y, 15, y), fill=seam)
+    for y, start in ((0, 0), (4, 6), (8, 2), (12, 9)):
+        d.line((start, y, start, y + 2), fill=shade)
+        d.line((start + 1, y, start + 1, y + 2), fill=light)
+    d.line((2, 1, 5, 1), fill=light); d.line((10, 9, 13, 9), fill=shade)
+    save_png(_close_texture_edges(im), OUT + name)
+
+def _draw_door_pair(prefix, base, shade, light, panel, latch):
+    for half in ("bottom", "top"):
+        im = Image.new("RGBA", (16,16), base); d = ImageDraw.Draw(im)
+        d.rectangle((1,0,14,15), fill=shade)
+        d.rectangle((2,0,13,15), fill=base)
+        d.rectangle((3,2,12,7), fill=panel)
+        d.rectangle((3,9,12,14), fill=panel)
+        d.rectangle((4,3,11,6), fill=base)
+        d.rectangle((4,10,11,13), fill=base)
+        d.line((2,0,13,0), fill=light); d.line((3,1,3,14), fill=light)
+        d.line((4,4,11,4), fill=light); d.line((4,11,11,11), fill=light)
+        y=8 if half=="bottom" else 15
+        if y<16: d.point((11,y), fill=latch)
+        save_png(im, OUT + f"{prefix}_{half}.png")
+
+def _draw_trapdoor(name, base, shade, light, accent):
+    im = Image.new("RGBA", (16,16), base); d = ImageDraw.Draw(im)
+    d.rectangle((0,0,15,15), outline=shade)
+    d.rectangle((1,1,14,14), outline=light)
+    d.line((4,1,4,14), fill=shade); d.line((11,1,11,14), fill=shade)
+    d.line((1,4,14,4), fill=light); d.line((1,11,14,11), fill=shade)
+    d.rectangle((6,6,9,9), fill=accent)
+    d.point((6,6), fill=light); d.point((9,9), fill=shade)
+    save_png(im, OUT + name)
+
+def _draw_sapling(name, stem, leaves, light):
+    im=Image.new("RGBA",(16,16),(0,0,0,0)); d=ImageDraw.Draw(im)
+    d.line((7,15,8,9,8,4),fill=stem,width=2)
+    for box,color in zip(((2,3,7,8),(7,1,13,6),(5,6,11,10)),leaves): d.ellipse(box,fill=color)
+    for point in ((4,4),(10,3),(7,7)): d.point(point,fill=light)
+    save_png(im, OUT + name)
 
 def skywood_log():
-    """Pale silver bark with soft sky-blue streaks running up it."""
-    r = random.Random(21)
-    im = Image.new("RGBA", (16, 16))
-    streak = [r.random() < 0.3 for _ in range(16)]
-    for x in range(16):
-        for y in range(16):
-            n = r.randint(-10, 10)
-            c = (214, 222, 230)
-            if streak[x]: c = (150, 190, 228)
-            if (x + y * 3) % 11 == 0: c = (176, 186, 200)
-            im.putpixel((x, y), (clamp(c[0] + n), clamp(c[1] + n), clamp(c[2] + n), 255))
-    for _ in range(4):
-        x, y = r.randrange(16), r.randrange(15)
-        im.putpixel((x, y), (120, 130, 150, 255)); im.putpixel((x, y + 1), (140, 150, 168, 255))
-    im.save(OUT + "skywood_log.png")
+    """Pale silver bark with clustered sky-blue streaks."""
+    _draw_log_side((188,205,220,255),(119,144,170,255),(225,232,238,255),(139,185,223,255),"skywood_log.png")
 
 def skywood_log_top():
-    r = random.Random(22)
-    im = Image.new("RGBA", (16, 16))
-    for x in range(16):
-        for y in range(16):
-            d = ((x - 7.5) ** 2 + (y - 7.5) ** 2) ** 0.5
-            n = r.randint(-6, 6)
-            if d > 7: c = (200, 210, 222)
-            elif int(d) % 2 == 0: c = (198, 220, 236)
-            else: c = (170, 200, 226)
-            im.putpixel((x, y), (clamp(c[0] + n), clamp(c[1] + n), clamp(c[2] + n), 255))
-    im.save(OUT + "skywood_log_top.png")
+    _draw_log_top((206,219,230,255),(124,152,179,255),(147,181,211,255),(179,211,233,255),"skywood_log_top.png")
 
 def skywood_planks():
-    r = random.Random(23)
-    im = Image.new("RGBA", (16, 16))
-    for y in range(16):
-        row = y // 4
-        for x in range(16):
-            n = r.randint(-8, 8)
-            c = (186, 208, 226) if row % 2 == 0 else (176, 200, 220)
-            if y % 4 == 3: c = (138, 160, 184)
-            if (x + row * 5) % 16 == 0 and y % 4 != 3: c = (150, 172, 196)
-            im.putpixel((x, y), (clamp(c[0] + n), clamp(c[1] + n), clamp(c[2] + n), 255))
-    im.save(OUT + "skywood_planks.png")
+    _draw_planks((176,203,224,255),(109,139,170,255),(215,229,239,255),(96,123,151,255),"skywood_planks.png")
 
 def skywood_leaves():
-    """Pale teal leaves with white-blue blossoms and gaps (cutout)."""
-    r = random.Random(24)
-    im = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
-    for x in range(16):
-        for y in range(16):
-            if r.random() < 0.2: continue
-            n = r.randint(-16, 16)
-            c = (120, 196, 196) if r.random() < 0.6 else (150, 214, 220)
-            im.putpixel((x, y), (clamp(c[0] + n), clamp(c[1] + n), clamp(c[2] + n), 255))
-    for _ in range(9):
-        x, y = r.randrange(16), r.randrange(16)
-        im.putpixel((x, y), (236, 246, 255, 255))
-    im.save(OUT + "skywood_leaves.png")
+    """Cutout blue-green foliage in clustered crown shapes."""
+    im=Image.new("RGBA",(16,16),(0,0,0,0)); d=ImageDraw.Draw(im)
+    for box,color in (((1,2,6,7),(50,111,145,255)),((5,1,12,6),(104,161,187,255)),
+                      ((9,5,15,11),(64,130,159,255)),((2,9,8,14),(119,173,189,255)),
+                      ((7,10,13,15),(72,139,165,255))): d.ellipse(box,fill=color)
+    for x,y in ((4,3),(10,3),(12,7),(5,11),(9,13)):
+        d.point((x,y),fill=(205,226,230,255)); d.point((x+1,y),fill=(238,242,227,255))
+    save_png(im, OUT + "skywood_leaves.png")
 
 def limestone():
-    """Pale grey-cream stone with faint vertical dissolution streaks and pits."""
-    r = random.Random(31)
-    im = Image.new("RGBA", (16, 16))
-    for x in range(16):
-        streak = r.randint(-12, 4)
-        for y in range(16):
-            n = r.randint(-9, 9) + streak
-            im.putpixel((x, y), (clamp(196 + n), clamp(192 + n), clamp(178 + n), 255))
-    for _ in range(7):
-        x, y = r.randrange(16), r.randrange(16)
-        im.putpixel((x, y), (140, 136, 124, 255))
-    im.save(OUT + "limestone.png")
+    """Warm limestone cut by broad sediment bands and two quiet fossil chips."""
+    im=Image.new("RGBA",(16,16),(192,184,166,255)); d=ImageDraw.Draw(im)
+    d.rectangle((0,2,15,4),fill=(213,204,181,255)); d.line((0,5,15,5),fill=(150,143,136,255))
+    d.rectangle((0,9,15,11),fill=(177,170,157,255)); d.line((0,12,15,12),fill=(224,211,185,255))
+    d.polygon(((3,7),(4,6),(6,6),(7,7),(6,8),(4,8)),fill=(139,139,131,255))
+    d.polygon(((10,14),(11,13),(13,13),(14,14),(13,15),(11,15)),fill=(156,150,138,255))
+    save_png(_close_texture_edges(im), OUT + "limestone.png")
 
 def baobab_log():
-    """Smooth grey-brown bark in soft folds."""
-    r = random.Random(32)
-    im = Image.new("RGBA", (16, 16))
-    for x in range(16):
-        fold = 1 if x % 5 in (0, 1) else 0
-        for y in range(16):
-            n = r.randint(-7, 7)
-            c = (152, 126, 102) if not fold else (128, 104, 84)
-            if (y + x * 2) % 13 == 0: c = (156, 140, 126)
-            im.putpixel((x, y), (clamp(c[0] + n), clamp(c[1] + n), clamp(c[2] + n), 255))
-    im.save(OUT + "baobab_log.png")
+    """Broad grey-ochre folds with a sun-warmed highlight side."""
+    _draw_log_side((157,132,106,255),(104,91,82,255),(194,165,128,255),(177,133,82,255),"baobab_log.png")
 
 def baobab_log_top():
-    r = random.Random(33)
-    im = Image.new("RGBA", (16, 16))
-    for x in range(16):
-        for y in range(16):
-            d = ((x - 7.5) ** 2 + (y - 7.5) ** 2) ** 0.5
-            n = r.randint(-6, 6)
-            if d > 7: c = (126, 110, 100)
-            elif int(d * 0.8) % 2 == 0: c = (214, 186, 150)
-            else: c = (194, 164, 128)
-            im.putpixel((x, y), (clamp(c[0] + n), clamp(c[1] + n), clamp(c[2] + n), 255))
-    im.save(OUT + "baobab_log_top.png")
+    _draw_log_top((183,153,118,255),(115,94,79,255),(136,107,82,255),(213,181,139,255),"baobab_log_top.png")
 
 def baobab_planks():
-    r = random.Random(34)
-    im = Image.new("RGBA", (16, 16))
-    for y in range(16):
-        row = y // 4
-        for x in range(16):
-            n = r.randint(-8, 8)
-            c = (204, 176, 138) if row % 2 == 0 else (192, 164, 126)
-            if y % 4 == 3: c = (146, 120, 92)
-            if (x + row * 7) % 16 == 0 and y % 4 != 3: c = (160, 134, 104)
-            im.putpixel((x, y), (clamp(c[0] + n), clamp(c[1] + n), clamp(c[2] + n), 255))
-    im.save(OUT + "baobab_planks.png")
+    _draw_planks((190,157,118,255),(126,99,75,255),(220,190,148,255),(108,83,66,255),"baobab_planks.png")
 
 def salt_crust():
-    """Smooth white salt crust: soft crystalline grain, faint irregular cracks that wrap across
-    block edges (Voronoi on a torus), so the ground reads as one continuous crust, not tiles."""
-    r = random.Random(43)
-    seeds = [(r.uniform(0, 16), r.uniform(0, 16)) for _ in range(5)]
-    def dist(x, y, s):
-        dx = min(abs(x - s[0]), 16 - abs(x - s[0])); dy = min(abs(y - s[1]), 16 - abs(y - s[1]))
-        return (dx * dx + dy * dy) ** 0.5
-    im = Image.new("RGBA", (16, 16))
-    for x in range(16):
-        for y in range(16):
-            d = sorted(dist(x + 0.5, y + 0.5, s) for s in seeds)
-            crack = d[1] - d[0] < 0.7
-            n = r.randint(-5, 5)
-            c = (232, 232, 228)
-            if crack: c = (214, 213, 207)
-            if r.random() < 0.08: c = (246, 247, 245)   # glints
-            im.putpixel((x, y), (clamp(c[0] + n), clamp(c[1] + n), clamp(c[2] + n), 255))
-    im.save(OUT + "salt_crust.png")
+    im=Image.new("RGBA",(16,16),(230,216,218,255)); d=ImageDraw.Draw(im)
+    d.polygon(((0,1),(4,0),(7,2),(5,4),(1,5)),fill=(243,232,228,255))
+    d.polygon(((8,0),(12,1),(15,0),(15,4),(11,5),(8,3)),fill=(217,204,211,255))
+    d.polygon(((0,9),(4,7),(7,9),(6,13),(2,15),(0,14)),fill=(241,228,225,255))
+    d.polygon(((9,8),(13,7),(15,9),(14,13),(11,15),(8,13)),fill=(211,198,207,255))
+    d.line((0,6,4,5),fill=(180,162,181,255)); d.line((12,5,15,6),fill=(177,160,178,255))
+    for p in ((3,2),(10,2),(5,10),(12,11)): d.point(p,fill=(255,247,229,255))
+    save_png(_close_texture_edges(im), OUT + "salt_crust.png")
 
 def mana_crystal_block():
-    """Faceted pale-blue crystal with bright cores."""
-    r = random.Random(42)
-    im = Image.new("RGBA", (16, 16))
-    for x in range(16):
-        for y in range(16):
-            facet = ((x + y) // 4 + (x - y) // 5) % 3
-            c = [(92, 170, 230), (130, 205, 245), (70, 140, 214)][facet]
-            n = r.randint(-8, 8)
-            im.putpixel((x, y), (clamp(c[0] + n), clamp(c[1] + n), clamp(c[2] + n), 255))
-    for _ in range(8):
-        im.putpixel((r.randrange(16), r.randrange(16)), (224, 248, 255, 255))
-    im.save(OUT + "mana_crystal_block.png")
+    """Cold tuff-blue facets with a compact cyan-white inner seam."""
+    im=Image.new("RGBA",(16,16),(64,111,158,255)); d=ImageDraw.Draw(im)
+    d.polygon(((0,0),(6,0),(9,5),(5,9),(0,7)),fill=(100,163,201,255))
+    d.polygon(((6,0),(12,0),(15,5),(10,8),(9,5)),fill=(160,208,229,255))
+    d.polygon(((0,7),(5,9),(7,15),(1,15)),fill=(54,93,148,255))
+    d.polygon(((5,9),(10,8),(15,12),(12,15),(7,15)),fill=(91,140,190,255))
+    d.line((2,3,5,1),fill=(216,241,243,255)); d.line((7,10,9,9),fill=(78,222,239,255))
+    d.point((8,9),fill=(237,255,251,255)); d.point((10,11),fill=(160,232,239,255))
+    save_png(_close_texture_edges(im), OUT + "mana_crystal_block.png")
 
 def skywood_stripped_log():
-    """Smooth pale wood, retaining the soft blue grain of Skywood."""
-    r = random.Random(71)
-    im = Image.new("RGBA", (16, 16))
-    for x in range(16):
-        grain = -8 if x % 6 == 0 else (5 if x % 5 == 2 else 0)
-        for y in range(16):
-            n = r.randint(-7, 7) + grain
-            c = (211, 207, 190) if (x + y // 5) % 7 else (166, 191, 208)
-            im.putpixel((x, y), (clamp(c[0] + n), clamp(c[1] + n), clamp(c[2] + n), 255))
-    im.save(OUT + "stripped_skywood_log.png")
+    _draw_log_side((204,213,217,255),(141,164,181,255),(232,231,214,255),(158,198,220,255),"stripped_skywood_log.png")
 
 def skywood_stripped_log_top():
-    r = random.Random(72)
-    im = Image.new("RGBA", (16, 16))
-    for x in range(16):
-        for y in range(16):
-            d = ((x - 7.5) ** 2 + (y - 7.5) ** 2) ** 0.5
-            n = r.randint(-5, 5)
-            c = (187, 185, 171) if d > 7 else ((226, 220, 197) if int(d * 0.8) % 2 == 0 else (207, 204, 185))
-            im.putpixel((x, y), (clamp(c[0] + n), clamp(c[1] + n), clamp(c[2] + n), 255))
-    im.save(OUT + "stripped_skywood_log_top.png")
+    _draw_log_top((201,211,214,255),(118,151,175,255),(153,183,202,255),(228,230,217,255),"stripped_skywood_log_top.png")
 
 def skywood_door_textures():
-    for part, seed, seam in (("bottom", 73, 14), ("top", 74, 1)):
-        r = random.Random(seed)
-        im = Image.new("RGBA", (16, 16))
-        d = ImageDraw.Draw(im)
-        for y in range(16):
-            for x in range(16):
-                n = r.randint(-6, 6)
-                c = (187, 204, 218) if x in (0, 15) else (202, 216, 226)
-                im.putpixel((x, y), (clamp(c[0] + n), clamp(c[1] + n), clamp(c[2] + n), 255))
-        d.rectangle((2, 2, 12, 13), outline=(139, 167, 189, 255))
-        d.line((7, 3, 7, 12), fill=(164, 188, 205, 255))
-        d.rectangle((10, seam, 11, seam + 1), fill=(101, 152, 186, 255))
-        im.save(OUT + f"skywood_door_{part}.png")
+    _draw_door_pair("skywood_door",(176,205,224,255),(97,132,164,255),(224,233,239,255),(121,166,196,255),(244,212,133,255))
 
 def skywood_trapdoor():
-    r = random.Random(75)
-    im = Image.new("RGBA", (16, 16))
-    d = ImageDraw.Draw(im)
-    for y in range(16):
-        for x in range(16):
-            n = r.randint(-7, 7)
-            c = (189, 208, 222)
-            if x in (0, 15) or y in (0, 15): c = (136, 164, 187)
-            if x in (6, 9) or y in (6, 9): c = (153, 178, 198)
-            im.putpixel((x, y), (clamp(c[0] + n), clamp(c[1] + n), clamp(c[2] + n), 255))
-    d.rectangle((6, 6, 9, 9), fill=(72, 126, 159, 255))
-    im.save(OUT + "skywood_trapdoor.png")
+    _draw_trapdoor("skywood_trapdoor.png",(175,202,221,255),(92,130,160,255),(224,234,239,255),(110,160,194,255))
 
 def skywood_sapling():
-    r = random.Random(76)
-    im = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
-    d = ImageDraw.Draw(im)
-    d.line((7, 15, 8, 8, 8, 4), fill=(126, 152, 151, 255), width=2)
-    for box in ((2, 2, 8, 7), (7, 0, 13, 5), (5, 5, 11, 9)):
-        base = (124, 190, 197)
-        d.ellipse(box, fill=(base[0] + r.randint(-12, 12), base[1] + r.randint(-12, 12), base[2] + r.randint(-8, 8), 255))
-    d.point((5, 3), fill=(229, 245, 255, 255))
-    d.point((11, 2), fill=(229, 245, 255, 255))
-    im.save(OUT + "skywood_sapling.png")
+    _draw_sapling("skywood_sapling.png",(112,141,151,255),((48,116,151,255),(83,151,177,255),(63,132,164,255)),(225,239,231,255))
 
 def skywood_door_item():
     """Tiny 16x16 inventory pictogram for the tall in-world door texture pair."""
@@ -257,71 +185,22 @@ def skywood_door_item():
         n = r.randint(0, 2)
         if n == 0: d.point((5, y), fill=(180, 203, 219, 255))
     item_out = "src/main/resources/assets/projectzero/textures/item/"
-    im.save(item_out + "skywood_door.png")
+    save_png(im, item_out + "skywood_door.png")
 
 def baobab_stripped_log():
-    """Warm, smooth core wood with subtle bottle-tree grain."""
-    r = random.Random(81)
-    im = Image.new("RGBA", (16, 16))
-    for x in range(16):
-        fold = -9 if x % 5 == 0 else (5 if x % 4 == 1 else 0)
-        for y in range(16):
-            n = r.randint(-7, 7) + fold
-            c = (201, 173, 137) if (x + y // 4) % 6 else (177, 146, 116)
-            im.putpixel((x, y), (clamp(c[0] + n), clamp(c[1] + n), clamp(c[2] + n), 255))
-    im.save(OUT + "stripped_baobab_log.png")
+    _draw_log_side((197,168,128,255),(127,103,84,255),(224,195,151,255),(180,136,89,255),"stripped_baobab_log.png")
 
 def baobab_stripped_log_top():
-    r = random.Random(82)
-    im = Image.new("RGBA", (16, 16))
-    for x in range(16):
-        for y in range(16):
-            d = ((x - 7.5) ** 2 + (y - 7.5) ** 2) ** 0.5
-            n = r.randint(-5, 5)
-            c = (136, 116, 99) if d > 7 else ((223, 195, 160) if int(d * 0.8) % 2 == 0 else (204, 174, 143))
-            im.putpixel((x, y), (clamp(c[0] + n), clamp(c[1] + n), clamp(c[2] + n), 255))
-    im.save(OUT + "stripped_baobab_log_top.png")
+    _draw_log_top((191,162,128,255),(112,91,76,255),(151,118,88,255),(224,194,154,255),"stripped_baobab_log_top.png")
 
 def baobab_door_textures():
-    for part, seed, seam in (("bottom", 83, 14), ("top", 84, 1)):
-        r = random.Random(seed)
-        im = Image.new("RGBA", (16, 16))
-        d = ImageDraw.Draw(im)
-        for y in range(16):
-            for x in range(16):
-                n = r.randint(-6, 6)
-                c = (175, 145, 115) if x not in (0, 15) else (119, 94, 77)
-                im.putpixel((x, y), (clamp(c[0] + n), clamp(c[1] + n), clamp(c[2] + n), 255))
-        d.rectangle((2, 2, 12, 13), outline=(108, 83, 66, 255))
-        d.line((7, 3, 7, 12), fill=(143, 111, 85, 255))
-        d.rectangle((10, seam, 11, seam + 1), fill=(93, 123, 77, 255))
-        im.save(OUT + f"baobab_door_{part}.png")
+    _draw_door_pair("baobab_door",(190,155,113,255),(109,80,64,255),(225,193,148,255),(142,112,81,255),(229,193,122,255))
 
 def baobab_trapdoor():
-    r = random.Random(85)
-    im = Image.new("RGBA", (16, 16))
-    d = ImageDraw.Draw(im)
-    for y in range(16):
-        for x in range(16):
-            n = r.randint(-7, 7)
-            c = (171, 141, 111)
-            if x in (0, 15) or y in (0, 15): c = (107, 82, 64)
-            if x in (6, 9) or y in (6, 9): c = (136, 106, 82)
-            im.putpixel((x, y), (clamp(c[0] + n), clamp(c[1] + n), clamp(c[2] + n), 255))
-    d.rectangle((6, 6, 9, 9), fill=(91, 118, 73, 255))
-    im.save(OUT + "baobab_trapdoor.png")
+    _draw_trapdoor("baobab_trapdoor.png",(190,156,114,255),(109,80,64,255),(225,193,148,255),(126,113,76,255))
 
 def baobab_sapling():
-    r = random.Random(86)
-    im = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
-    d = ImageDraw.Draw(im)
-    d.line((7, 15, 8, 8, 8, 3), fill=(125, 103, 76, 255), width=2)
-    for box in ((2, 2, 8, 7), (7, 0, 13, 5), (5, 5, 11, 9)):
-        base = (130, 161, 86)
-        d.ellipse(box, fill=(base[0] + r.randint(-12, 12), base[1] + r.randint(-12, 12), base[2] + r.randint(-8, 8), 255))
-    d.point((4, 4), fill=(188, 205, 126, 255))
-    d.point((10, 2), fill=(188, 205, 126, 255))
-    im.save(OUT + "baobab_sapling.png")
+    _draw_sapling("baobab_sapling.png",(119,91,65,255),((110,139,74,255),(151,166,89,255),(133,152,73,255)),(204,199,125,255))
 
 def baobab_door_item():
     im = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
@@ -330,96 +209,51 @@ def baobab_door_item():
     d.rectangle((6, 3, 9, 6), fill=(133, 157, 98, 255), outline=(121, 94, 72, 255))
     d.rectangle((6, 9, 9, 12), fill=(133, 157, 98, 255), outline=(121, 94, 72, 255))
     d.point((10, 8), fill=(228, 194, 126, 255))
-    im.save("src/main/resources/assets/projectzero/textures/item/baobab_door.png")
+    save_png(im, "src/main/resources/assets/projectzero/textures/item/baobab_door.png")
 
 def blood_grass():
     """Cutout crimson blades with dark roots and brighter blood-red edges."""
-    r = random.Random(91)
     im = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
     d = ImageDraw.Draw(im)
-    for x in range(2, 15, 3):
-        top = r.randint(1, 8)
-        d.line((8, 15, x, top), fill=(82, 20, 28, 255), width=2)
-        d.line((8, 15, x, top), fill=(174 + r.randrange(30), 32, 42, 255))
-        d.point((x, top), fill=(242, 73, 76, 255))
-    d.line((7, 15, 8, 11), fill=(88, 29, 35, 255), width=2)
-    im.save(OUT + "blood_grass.png")
+    for points in (((1,15),(4,7),(5,2)),((4,15),(6,9),(3,5)),((7,15),(8,8),(9,1)),((10,15),(11,8),(14,4)),((13,15),(12,10),(15,7))):
+        d.line(points, fill=(83,25,34,255), width=2)
+        d.line(points, fill=(173,38,47,255), width=1)
+        d.point(points[-1],fill=(244,83,83,255))
+    d.polygon(((5,15),(7,11),(8,15)),fill=(106,27,34,255)); d.point((8,11),fill=(211,61,62,255))
+    save_png(im, OUT + "blood_grass.png")
 
 def thornwood_log():
-    r = random.Random(92); im = Image.new("RGBA", (16, 16))
-    for x in range(16):
-        for y in range(16):
-            n = r.randint(-12, 12); c = (91, 33, 40) if x % 5 in (0, 1) else (137, 45, 51)
-            if (x + y * 2) % 9 == 0: c = (177, 59, 63)
-            if (x * 3 + y) % 13 == 0: c = (57, 32, 38)
-            im.putpixel((x, y), (clamp(c[0] + n), clamp(c[1] + n // 2), clamp(c[2] + n // 2), 255))
-    im.save(OUT + "thornwood_log.png")
+    _draw_log_side((116,43,52,255),(57,31,41,255),(169,63,65,255),(205,94,82,255),"thornwood_log.png")
 
 def thornwood_log_top():
-    r = random.Random(93); im = Image.new("RGBA", (16, 16))
-    for x in range(16):
-        for y in range(16):
-            d = ((x - 7.5) ** 2 + (y - 7.5) ** 2) ** .5; n = r.randint(-8, 8)
-            c = (60, 31, 35) if d > 7 else ((173, 62, 65) if int(d) % 2 else (117, 41, 48))
-            im.putpixel((x, y), (clamp(c[0] + n), clamp(c[1] + n), clamp(c[2] + n), 255))
-    im.save(OUT + "thornwood_log_top.png")
+    _draw_log_top((136,48,55,255),(65,33,40,255),(100,39,47,255),(188,78,75,255),"thornwood_log_top.png")
 
 def thornwood_planks():
-    r = random.Random(94); im = Image.new("RGBA", (16, 16))
-    for y in range(16):
-        for x in range(16):
-            n = r.randint(-7, 7); c = (119, 45, 51) if y // 4 % 2 == 0 else (132, 51, 56)
-            if y % 4 == 3: c = (70, 34, 39)
-            if (x + 4 * (y // 4)) % 13 == 0: c = (165, 64, 67)
-            im.putpixel((x, y), (clamp(c[0] + n), clamp(c[1] + n), clamp(c[2] + n), 255))
-    im.save(OUT + "thornwood_planks.png")
+    _draw_planks((124,48,56,255),(65,33,42,255),(165,70,72,255),(58,32,40,255),"thornwood_planks.png")
 
 def thornwood_stripped():
-    r = random.Random(95); im = Image.new("RGBA", (16, 16))
-    for x in range(16):
-        for y in range(16):
-            n = r.randint(-7, 7); c = (174, 85, 83) if x % 4 else (138, 63, 66)
-            if (x + y // 3) % 9 == 0: c = (205, 115, 104)
-            im.putpixel((x, y), (clamp(c[0] + n), clamp(c[1] + n), clamp(c[2] + n), 255))
-    im.save(OUT + "stripped_thornwood_log.png")
-    # Reuse the ring pattern, with a lighter exposed heartwood palette.
-    r = random.Random(96); top = Image.new("RGBA", (16, 16))
-    for x in range(16):
-        for y in range(16):
-            d = ((x - 7.5) ** 2 + (y - 7.5) ** 2) ** .5; n = r.randint(-5, 5)
-            c = (133, 59, 62) if d > 7 else ((215, 133, 118) if int(d * .8) % 2 else (183, 101, 99))
-            top.putpixel((x, y), (clamp(c[0] + n), clamp(c[1] + n), clamp(c[2] + n), 255))
-    top.save(OUT + "stripped_thornwood_log_top.png")
+    _draw_log_side((172,92,85,255),(99,53,57,255),(209,136,116,255),(191,94,87,255),"stripped_thornwood_log.png")
+    _draw_log_top((162,79,74,255),(83,43,49,255),(130,62,63,255),(215,139,119,255),"stripped_thornwood_log_top.png")
 
 
 def thornwood_sapling():
-    r = random.Random(98); im = Image.new("RGBA", (16, 16), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
-    d.line((7, 15, 8, 8, 8, 3), fill=(86, 37, 42, 255), width=2)
-    for box in ((2, 3, 8, 8), (7, 1, 13, 7), (5, 6, 11, 10)):
-        d.ellipse(box, fill=(131 + r.randrange(24), 43, 50, 255))
-    for p in ((4, 4), (10, 3), (7, 7)): d.point(p, fill=(223, 76, 78, 255))
-    im.save(OUT + "thornwood_sapling.png")
+    _draw_sapling("thornwood_sapling.png",(76,37,43,255),((113,39,49,255),(158,54,58,255),(132,44,50,255)),(231,116,92,255))
 
 def mana_glass():
-    r = random.Random(99); im = Image.new("RGBA", (16, 16))
-    for x in range(16):
-        for y in range(16):
-            edge = x in (0, 15) or y in (0, 15); n = r.randint(-9, 9)
-            c = (106, 72, 158) if edge else (156, 119, 204)
-            if (x + y * 2) % 11 == 0: c = (207, 177, 244)
-            im.putpixel((x, y), (clamp(c[0] + n), clamp(c[1] + n), clamp(c[2] + n), 185 if not edge else 225))
-    im.save(OUT + "mana_glass.png")
+    im=Image.new("RGBA",(16,16),(129,93,181,164)); d=ImageDraw.Draw(im)
+    d.polygon(((0,0),(3,0),(1,4),(0,8)),fill=(212,191,244,220))
+    d.polygon(((15,2),(11,6),(9,11),(15,8)),fill=(98,70,155,192))
+    d.polygon(((3,4),(7,2),(10,5),(7,9),(4,8)),fill=(160,126,211,174))
+    d.line((2,1,5,0),fill=(244,232,255,245)); d.line((4,11,7,13),fill=(110,211,225,215))
+    d.point((8,7),fill=(228,244,255,235)); d.line((0,15,3,14),fill=(194,163,229,210))
+    save_png(_close_texture_edges(im), OUT + "mana_glass.png")
 
 def crystal_moss():
-    r = random.Random(100); im = Image.new("RGBA", (16, 16))
-    for x in range(16):
-        for y in range(16):
-            n = r.randint(-12, 12); c = (105, 82, 151) if (x + y) % 4 else (143, 114, 186)
-            im.putpixel((x, y), (clamp(c[0] + n), clamp(c[1] + n), clamp(c[2] + n), 255))
-    for p in ((2, 3), (7, 5), (12, 2), (4, 11), (10, 13), (14, 8)):
-        im.putpixel(p, (229, 203, 255, 255))
-        if p[0] < 15: im.putpixel((p[0] + 1, p[1]), (186, 152, 227, 255))
-    im.save(OUT + "crystal_moss.png")
+    im=Image.new("RGBA",(16,16),(76,67,117,255)); d=ImageDraw.Draw(im)
+    for box,color in (((0,0,6,5),(110,84,155,255)),((5,1,11,6),(133,95,177,255)),((10,5,15,10),(91,74,145,255)),((1,9,7,15),(124,91,162,255)),((7,10,13,15),(81,74,132,255))): d.ellipse(box,fill=color)
+    for x,y in ((3,2),(8,4),(12,7),(5,11),(10,12)):
+        d.point((x,y),fill=(93,222,237,255)); d.point((x+1,y),fill=(220,239,255,255))
+    save_png(_close_texture_edges(im), OUT + "crystal_moss.png")
 
 
 def mana_glass_mix_item():
@@ -429,24 +263,20 @@ def mana_glass_mix_item():
         n = r.randrange(16)
         im.putpixel((x, y), (clamp(173+n), clamp(138+n), clamp(215+n), 255))
     d.point((8, 7), fill=(243, 224, 255, 255))
-    im.save("src/main/resources/assets/projectzero/textures/item/mana_glass_mix.png")
+    save_png(im, "src/main/resources/assets/projectzero/textures/item/mana_glass_mix.png")
 
 def stripped_thornwood_wood():
-    # A bark-free version of the stripped log, with end grain on every face.
-    r = random.Random(102); im = Image.new("RGBA", (16, 16))
-    for x in range(16):
-        for y in range(16):
-            d = ((x - 7.5) ** 2 + (y - 7.5) ** 2) ** .5; n = r.randint(-5, 5)
-            c = (133, 59, 62) if d > 7 else ((215, 133, 118) if int(d * .8) % 2 else (183, 101, 99))
-            im.putpixel((x, y), (clamp(c[0] + n), clamp(c[1] + n), clamp(c[2] + n), 255))
-    im.save(OUT + "stripped_thornwood_wood.png")
+    im = Image.new("RGBA", (16, 16), (162,79,74,255)); d=ImageDraw.Draw(im)
+    d.rectangle((1,1,14,14),outline=(83,43,49,255)); d.rectangle((3,3,12,12),outline=(130,62,63,255))
+    d.rectangle((5,5,10,10),outline=(215,139,119,255)); d.rectangle((6,6,9,9),fill=(185,105,93,255))
+    save_png(im, OUT + "stripped_thornwood_wood.png")
 
 def blood_fibre_item():
     im = Image.new("RGBA", (16, 16), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
     d.line((3, 12, 6, 8, 8, 10, 12, 4), fill=(99, 25, 31, 255), width=3)
     d.line((3, 11, 6, 7, 8, 9, 12, 3), fill=(222, 53, 66, 255), width=1)
     d.line((5, 13, 8, 9, 11, 10, 14, 6), fill=(244, 111, 111, 255), width=1)
-    im.save("src/main/resources/assets/projectzero/textures/item/blood_fibre.png")
+    save_png(im, "src/main/resources/assets/projectzero/textures/item/blood_fibre.png")
 
 def thornwood_door_item():
     im = Image.new("RGBA", (16, 16), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
@@ -454,40 +284,34 @@ def thornwood_door_item():
     d.rectangle((6, 3, 9, 6), fill=(154, 57, 64, 255), outline=(76, 33, 38, 255))
     d.rectangle((6, 9, 9, 12), fill=(154, 57, 64, 255), outline=(76, 33, 38, 255))
     d.point((10, 8), fill=(233, 176, 113, 255))
-    im.save("src/main/resources/assets/projectzero/textures/item/thornwood_door.png")
+    save_png(im, "src/main/resources/assets/projectzero/textures/item/thornwood_door.png")
 
 def salt_block():
-    r = random.Random(104); im = Image.new("RGBA", (16, 16))
-    for x in range(16):
-        for y in range(16):
-            n = r.randint(-11, 11); c = (222, 211, 203) if (x + y) % 4 else (207, 185, 182)
-            if (x * 7 + y * 3) % 19 == 0: c = (244, 225, 223)
-            im.putpixel((x, y), (clamp(c[0] + n), clamp(c[1] + n), clamp(c[2] + n), 255))
-    for p in ((2, 3), (11, 5), (7, 10), (13, 13), (4, 14)):
-        im.putpixel(p, (249, 230, 226, 255))
-    im.save(OUT + "salt_block.png")
+    im=Image.new("RGBA",(16,16),(221,203,205,255)); d=ImageDraw.Draw(im)
+    d.polygon(((0,1),(5,0),(9,2),(6,5),(1,5)),fill=(241,222,217,255))
+    d.polygon(((8,0),(14,1),(15,4),(12,6),(9,4)),fill=(209,187,195,255))
+    d.polygon(((1,9),(5,7),(8,9),(6,13),(2,14)),fill=(234,216,213,255))
+    d.polygon(((9,8),(13,7),(15,9),(14,14),(10,15),(8,12)),fill=(198,179,192,255))
+    d.line((2,2,4,1),fill=(255,242,226,255)); d.line((11,10,13,9),fill=(225,208,222,255))
+    save_png(_close_texture_edges(im), OUT + "salt_block.png")
 
 def polished_salt():
-    r = random.Random(105); im = Image.new("RGBA", (16, 16))
-    for y in range(16):
-        for x in range(16):
-            n = r.randint(-5, 5); c = (225, 214, 211) if (x // 4 + y // 4) % 2 else (213, 202, 202)
-            if x in (0, 15) or y in (0, 15): c = (193, 177, 177)
-            im.putpixel((x, y), (clamp(c[0] + n), clamp(c[1] + n), clamp(c[2] + n), 255))
-    im.save(OUT + "polished_salt.png")
+    im=Image.new("RGBA",(16,16),(218,207,211,255)); d=ImageDraw.Draw(im)
+    d.polygon(((0,0),(8,0),(4,4),(0,5)),fill=(241,231,224,255))
+    d.polygon(((8,0),(15,0),(15,7),(11,6)),fill=(205,190,207,255))
+    d.polygon(((0,5),(4,4),(9,8),(5,11),(0,9)),fill=(223,211,218,255))
+    d.polygon(((9,7),(15,7),(15,15),(10,14),(7,11)),fill=(193,180,202,255))
+    d.line((2,1,6,1),fill=(255,247,229,255)); d.point((11,9),fill=(143,202,224,255))
+    save_png(_close_texture_edges(im), OUT + "polished_salt.png")
 
 def salt_bricks():
-    r = random.Random(106); im = Image.new("RGBA", (16, 16)); d = ImageDraw.Draw(im)
-    for row, y in enumerate((0, 5, 10, 15)):
-        shift = 0 if row % 2 else 4
-        d.line((0, y, 15, y), fill=(104, 87, 91, 255))
-        for x in range(shift, 16, 8): d.line((x, y, x, min(15, y + 5)), fill=(111, 93, 97, 255))
-    for x in range(16):
-        for y in range(16):
-            if im.getpixel((x, y))[3] == 0:
-                n = r.randint(-7, 7); c = (215, 196, 194)
-                im.putpixel((x, y), (clamp(c[0] + n), clamp(c[1] + n), clamp(c[2] + n), 255))
-    im.save(OUT + "salt_bricks.png")
+    im=Image.new("RGBA",(16,16),(193,173,185,255)); d=ImageDraw.Draw(im)
+    d.rectangle((0,1,7,4),fill=(228,211,209,255)); d.rectangle((9,1,15,4),fill=(216,198,204,255))
+    d.rectangle((0,6,3,9),fill=(217,199,202,255)); d.rectangle((5,6,15,9),fill=(235,219,211,255))
+    d.rectangle((0,11,7,14),fill=(222,203,205,255)); d.rectangle((9,11,15,14),fill=(206,188,198,255))
+    for y in (0,5,10,15): d.line((0,y,15,y),fill=(127,110,127,255))
+    d.line((8,0,8,5),fill=(127,110,127,255)); d.line((4,5,4,10),fill=(127,110,127,255)); d.line((8,10,8,15),fill=(127,110,127,255))
+    save_png(_close_texture_edges(im), OUT + "salt_bricks.png")
 
 
 
@@ -495,42 +319,32 @@ def salt_item():
     im = Image.new("RGBA", (16, 16), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
     d.polygon(((2, 9), (5, 4), (10, 2), (14, 7), (12, 13), (6, 14)), fill=(222, 210, 211, 255), outline=(139, 119, 126, 255))
     for p in ((5, 7), (9, 5), (10, 10), (7, 12)): d.point(p, fill=(251, 235, 235, 255))
-    im.save("src/main/resources/assets/projectzero/textures/item/salt.png")
+    save_png(im, "src/main/resources/assets/projectzero/textures/item/salt.png")
 
 def salted_meat_item():
     im = Image.new("RGBA", (16, 16), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
     d.polygon(((2, 5), (5, 2), (11, 3), (14, 7), (12, 13), (6, 14), (3, 11)), fill=(151, 73, 68, 255), outline=(77, 39, 41, 255))
     d.polygon(((5, 5), (9, 4), (12, 7), (10, 10), (6, 9)), fill=(193, 108, 95, 255))
     for p in ((4, 4), (8, 3), (12, 5), (5, 11), (10, 12)): d.point(p, fill=(242, 228, 218, 255))
-    im.save("src/main/resources/assets/projectzero/textures/item/salted_meat.png")
+    save_png(im, "src/main/resources/assets/projectzero/textures/item/salted_meat.png")
 
 def spirit_bamboo_block():
-    r = random.Random(111); im = Image.new("RGBA", (16, 16))
-    for y in range(16):
-        node = y in (0, 1, 7, 8, 15)
-        for x in range(16):
-            n = r.randint(-7, 7)
-            c = (145, 168, 91) if node else (181, 190, 112)
-            im.putpixel((x, y), (clamp(c[0] + n), clamp(c[1] + n), clamp(c[2] + n), 255))
-    im.save(OUT + "spirit_bamboo_block.png")
+    im = Image.new("RGBA", (16, 16), (176,193,136,255)); d = ImageDraw.Draw(im)
+    d.rectangle((0,0,15,1),fill=(98,132,83,255)); d.rectangle((0,2,15,2),fill=(211,214,157,255))
+    d.rectangle((0,7,15,8),fill=(111,143,85,255)); d.line((0,6,15,6),fill=(217,220,165,255))
+    d.line((0,9,15,9),fill=(205,210,151,255)); d.rectangle((0,14,15,15),fill=(104,137,81,255))
+    d.line((3,3,3,5),fill=(145,174,112,255)); d.line((11,10,11,13),fill=(142,169,105,255))
+    save_png(_close_texture_edges(im), OUT + "spirit_bamboo_block.png")
 
 def spirit_bamboo_top():
-    im = Image.new("RGBA", (16, 16)); d = ImageDraw.Draw(im)
-    d.rectangle((0, 0, 15, 15), fill=(177, 185, 108, 255), outline=(121, 143, 78, 255))
-    d.ellipse((2, 2, 13, 13), fill=(201, 198, 134, 255), outline=(142, 155, 90, 255))
-    d.point((7, 6), fill=(225, 218, 155, 255)); d.point((10, 9), fill=(158, 169, 99, 255))
-    im.save(OUT + "spirit_bamboo_top.png")
+    im = Image.new("RGBA", (16, 16), (163,184,125,255)); d = ImageDraw.Draw(im)
+    d.rectangle((1,1,14,14),outline=(83,124,78,255)); d.rectangle((3,3,12,12),outline=(205,205,145,255))
+    d.rectangle((5,5,10,10),outline=(129,161,100,255)); d.rectangle((7,7,8,8),fill=(224,217,157,255))
+    d.line((2,2,5,2),fill=(224,223,166,255)); d.point((11,12),fill=(105,143,86,255))
+    save_png(im, OUT + "spirit_bamboo_top.png")
 
 def spirit_bamboo_planks():
-    r = random.Random(112); im = Image.new("RGBA", (16, 16)); d = ImageDraw.Draw(im)
-    for y in (0, 7, 15): d.line((0, y, 15, y), fill=(121, 143, 83, 255))
-    for y in range(16):
-        for x in range(16):
-            if im.getpixel((x, y))[3] == 0:
-                n = r.randint(-8, 8); c = (183, 184, 117)
-                im.putpixel((x, y), (clamp(c[0] + n), clamp(c[1] + n), clamp(c[2] + n), 255))
-    for x in (3, 11): d.line((x, 2, x, 5), fill=(155, 158, 100, 255))
-    im.save(OUT + "spirit_bamboo_planks.png")
+    _draw_planks((184,192,130,255),(116,143,88,255),(221,219,153,255),(98,129,79,255),"spirit_bamboo_planks.png")
 
 
 
@@ -540,29 +354,19 @@ def spirit_bamboo_door_item():
     d.rectangle((4, 1, 11, 14), fill=(178, 185, 118, 255), outline=(95, 111, 69, 255))
     for y in (4, 8, 12): d.line((5, y, 10, y), fill=(139, 151, 91, 255))
     d.point((9, 7), fill=(235, 206, 126, 255))
-    im.save("src/main/resources/assets/projectzero/textures/item/spirit_bamboo_door.png")
+    save_png(im, "src/main/resources/assets/projectzero/textures/item/spirit_bamboo_door.png")
 
 def spirit_bamboo_door_textures():
-    for half, ys in (("bottom", (0, 5, 10, 15)), ("top", (0, 6, 12, 15))):
-        im = Image.new("RGBA", (16, 16)); d = ImageDraw.Draw(im)
-        d.rectangle((0, 0, 15, 15), fill=(177, 184, 115, 255))
-        for y in ys: d.line((0, y, 15, y), fill=(112, 130, 78, 255))
-        d.line((2, 1, 2, 14), fill=(194, 196, 135, 255)); d.line((13, 1, 13, 14), fill=(146, 158, 93, 255))
-        if half == "bottom": d.point((11, 8), fill=(230, 197, 120, 255))
-        im.save(OUT + f"spirit_bamboo_door_{half}.png")
+    _draw_door_pair("spirit_bamboo_door",(181,196,139,255),(103,132,84,255),(224,223,168,255),(143,170,111,255),(239,204,123,255))
 
 def spirit_bamboo_trapdoor():
-    im = Image.new("RGBA", (16, 16)); d = ImageDraw.Draw(im)
-    d.rectangle((0, 0, 15, 15), fill=(173, 181, 111, 255), outline=(92, 109, 68, 255))
-    for y in (3, 7, 11): d.line((1, y, 14, y), fill=(119, 137, 83, 255))
-    d.rectangle((6, 6, 9, 9), fill=(214, 202, 137, 255), outline=(102, 122, 74, 255))
-    im.save(OUT + "spirit_bamboo_trapdoor.png")
+    _draw_trapdoor("spirit_bamboo_trapdoor.png",(181,196,139,255),(98,129,78,255),(225,222,164,255),(213,192,121,255))
 
 def pink_lotus_item():
     im = Image.new("RGBA", (16, 16), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
     d.polygon(((8, 14), (5, 11), (3, 8), (5, 4), (8, 2), (11, 4), (13, 8), (11, 11)), fill=(244, 169, 197, 255), outline=(167, 82, 120, 255))
     d.polygon(((8, 12), (6, 8), (8, 4), (10, 8)), fill=(255, 211, 221, 255)); d.point((8, 8), fill=(255, 226, 139, 255))
-    im.save("src/main/resources/assets/projectzero/textures/item/pink_lotus.png")
+    save_png(im, "src/main/resources/assets/projectzero/textures/item/pink_lotus.png")
 
 if __name__ == "__main__":
     glowcap_gills(); violet_cap()
@@ -580,3 +384,4 @@ if __name__ == "__main__":
     spirit_bamboo_door_item(); spirit_bamboo_door_textures(); spirit_bamboo_trapdoor(); pink_lotus_item()
     thornwood_sapling(); mana_glass(); crystal_moss(); mana_glass_mix_item()
     shaped_art.generate()
+    system_art.generate()

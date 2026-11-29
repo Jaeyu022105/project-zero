@@ -16,7 +16,7 @@ After every meaningful prompt or implementation pass, update this file with:
 - **Session logs (bottom, oldest first, newest last)** are history. Append one per task using the format `### Session Log â€” YYYY-MM-DD (Short Title)` with **Context & Direction Check**, **Changes Made**, **Verification Executed**, and **Remaining Recommendations**, separated by `---`. Do not rewrite old logs.
 - To find unlogged work, compare `git log -1 -- HANDOFF.md` with `git log` on `main`.
 
-Last caught up: **2026-11-30** (Codex art pass 4 geometry and texture corrections; build passed, in-game review pending).
+Last caught up: **2026-11-30** (cinematic block texture refresh; scripts, asset checks and build pass, in-game review pending).
 
 ---
 
@@ -1408,5 +1408,34 @@ Tested: `gradlew build` passes on the owner's PC. Not yet tested in game (runCli
 
 1. Inspect the corrected shapes in a client world before moving on to the wider cinematic block refresh.
 2. Keep the portal depth concern in the separate gate/FX pass.
+
+---
+
+### Session Log — 2026-11-30 (Cinematic block texture refresh)
+
+**Context & Direction Check**
+
+- After correcting the broken reshaped models, the owner asked to continue the broader block-design overhaul and had previously called out the gate portal as too flat. Applied the cinematic direction from the supplied art brief while keeping 16x16 frame and block behavior contracts.
+
+**Changes Made**
+
+- Added `.agents/skills/pixel-art-style/SKILL.md`, `tools/textures/pz_art.py` and `tools/textures/sheet.py`; registered the style guide in `AGENTS.md` and ignored generated previews.
+- Refreshed the Skywood, Baobab, Thornwood and Spirit Bamboo bark, end grain, planks, leaves, saplings, doors and trapdoors. Reworked Salt Mirror, Mana Wastes, Bloodmoon Steppe and Capwood block textures (salt, limestone, crystal block, mana glass, crystal moss, blood grass, violet cap and Glowcap gills).
+- Added `tools/textures/system_blocks.py` for the seven animated rank portal textures, Awakening Crystal, Void Sea, Void Mote and Ancient runes/seal/sigil. Existing frame dimensions and `.mcmeta` timing remain intact.
+- Added raised and recessed, subtly rippling 3D tubes to the gate renderer's rank-colored rift rim. The vortex still uses the existing swirl/core/halo textures and keeps current gate behavior.
+- Fixed the flowering lotus texture target and unified `nature.py` so the main texture generation command also regenerates shaped and System textures instead of restoring old drawings.
+- Updated `DESIGN-DOCUMENT.md` §17 and `PROGRESS.md`.
+
+**Verification Executed**
+
+- Ran `python tools/textures/nature.py`, `python tools/textures/waypoint.py`, `python tools/textures/system_blocks.py` and `python tools/textures/sheet.py --before HEAD`. Inspected block, tiling and animation sheets; all rank portal and crystal animation strips remain 16px-wide with their original frame counts.
+- Parsed 881 resource JSON files and confirmed all 1,593 Project Zero blockstate model variants resolve. Checked changed block PNG frames remain 16px and cutout alpha remains 0/255 except the intended mana glass and portal effects. `git diff --check` passed.
+- On Java 21, ran `$env:JAVA_HOME = "C:\Users\Jaime\AppData\Roaming\.minecraft\runtime\java-runtime-delta\windows\java-runtime-delta"; .\gradlew.bat build --no-daemon`; **BUILD SUCCESSFUL**.
+- Did not run `runClient`. The Computer Use UI session remains stopped after Escape, so the new portal rim and in-world block placements still need live review.
+
+**Remaining Recommendations**
+
+1. Run `runClient` with the updated jar; inspect shaped blocks from above and at distance, the four wood sets next to vanilla, biome blocks, and the portal rim from front and side.
+2. If the portal still reads flat in game, adjust the rim depth and layering from a screenshot. Then finish §17's later item-texture pass.
 
 ---

@@ -443,9 +443,10 @@ Our biomes are placed with **TerraBlender** (`worldgen/ProjectZeroRegion`, weigh
 
 ## 17. Art direction (owner direction 2026-11-27)
 
-- **[Planned] After the biomes:** move every texture toward a more **cinematic** look and feel: richer shading and color ramps, more depth and contrast, sharper silhouettes, and lighting that sets a mood (warm sunsets, cold caves, the gate glow). Still 16x16 and readable at a distance; no copied resource packs.
+- **[In progress] Cinematic texture refresh:** move block textures toward richer shading and color ramps, more depth and contrast, sharper silhouettes, and lighting that sets a mood (warm sunsets, cold caves, gate glow). Keep standard textures 16x16 and readable at a distance; no copied resource packs. Shared pixel-art rules, helpers, generators and contact sheets now live in `.agents/skills/pixel-art-style/SKILL.md` and `tools/textures/`.
 - Order: new blocks first (so they set the style), then our existing blocks, then the items.
-- **[In progress] Fantasy block reshapes (Codex art pass 4):** scripted 16x16 art and shaped models for the spirit lantern, mana lamp, open reed basket, lotus pads and bloom, brine reeds, thornwood thorns, firefly bush, mana crystal cluster, and waypoint stone. Lamp, basket, and waypoint outlines/collision follow their models. Asset parsing and compilation pass; the in-game placement review remains incomplete. The gate portal depth concern belongs to the separate gate/FX art pass.
+- **[In progress] Block-texture refresh:** refreshed the Skywood, Baobab, Thornwood and Spirit Bamboo sets; biome stone, crystal, moss, plant and salt textures; animated rank portals, Awakening Crystal, Void Sea, and the Ancient rune/seal/sigil textures. Generated before/after, tiling and animation sheets; compilation and asset checks pass. Live in-game review remains pending, and item textures are a later pass.
+- **[In progress] Fantasy block reshapes (Codex art pass 4):** scripted 16x16 art and shaped models for the spirit lantern, mana lamp, open reed basket, lotus pads and bloom, brine reeds, thornwood thorns, firefly bush, mana crystal cluster, and waypoint stone. Fixed overlapping parts, double-plant halves, texture UVs and rune depth; lamp, basket, and waypoint outlines/collision follow their models. The gate renderer now has raised and recessed colored rims around the animated vortex. Live client review remains pending.
 
 ## 18. Monster materials and drops (owner direction 2026-11-27)
 
