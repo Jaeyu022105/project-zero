@@ -16,7 +16,7 @@ After every meaningful prompt or implementation pass, update this file with:
 - **Session logs (bottom, oldest first, newest last)** are history. Append one per task using the format `### Session Log â€” YYYY-MM-DD (Short Title)` with **Context & Direction Check**, **Changes Made**, **Verification Executed**, and **Remaining Recommendations**, separated by `---`. Do not rewrite old logs.
 - To find unlogged work, compare `git log -1 -- HANDOFF.md` with `git log` on `main`.
 
-Last caught up: **2026-11-29** (Codex 11: Salt Mirror Flats and Spirit Bamboo Sea unique blocks).
+Last caught up: **2026-11-29** (Codex art pass 4: fantasy block reshapes; build passed, in-game review pending).
 
 ---
 
@@ -229,6 +229,7 @@ Additional player NBT keys (all copied on `PlayerEvent.Clone`):
 - Original gate monster models & animations, Souls-like boss attack state machines (`DESIGN-DOCUMENT.md` §10), and custom overworld fantasy biomes via TerraBlender (§15).
 - Custom Spirit Hound model and full animation set; hounds currently use the vanilla Wolf as a placeholder (`TODO(claude-art)`). Bond Crystal art is also a placeholder (`TODO(claude-art)`).
 - Backpack inventory item icons remain placeholder art (`TODO(claude-art)`); worn third-person models and textures are built.
+- Codex art pass 4 has script-drawn textures and shaped models for the spirit lantern, mana lamp, reed basket, lotus pads/bloom, brine reeds, thornwood thorns, firefly bush, mana crystal, and waypoint stone. Run the in-game placement review before treating the art pass as complete; the Claude style-kit checkpoint was unavailable when this branch was created.
 - Surge visual spin/mote speed-up in `client/GateRiftRenderer` reading `GateBlockEntity#surges` (synced in the block entity update tag/packet).
 - Uses for `mana_crystal_shard` (vessel fuel, crafting, trading) and skillbook drops in dungeon loot chests.
 - Deeper job skill trees, job leveling XP, and job advancement trials (§5).
@@ -1323,4 +1324,37 @@ Tested: `gradlew build` passes on the owner's PC. Not yet tested in game (runCli
 **Remaining Recommendations**
 1. Run the listed visual, placement, crafting and new-world checks in `runClient`.
 2. Add the remaining unique craftable plants, foliage, trees and minerals for other biomes in DESIGN-DOCUMENT §15.
+---
+
+### Session Log — 2026-11-29 (Codex art pass 4: fantasy reshapes)
+
+**Context & Direction Check**
+
+- The owner asked to implement `.agents/prompts/art/art-4-codex-fantasy-reshape.md` as part of the wider design overhaul. The required `origin/art/1-blocks` Checkpoint 1 was absent, so work proceeded on an isolated `art/4-shapes` branch from `origin/codex/11-biome-blocks` after the owner's explicit direction to continue. The shared pixel-art helper/style skill and `tools/textures/sheet.py` were not present; the supplied art-1 brief was used as the style reference. Stage 4 decor was not started because it requires completed and pushed Stages 1–3.
+- The owner separately flagged the gate portal as too flat. Gate portal visuals are outside Art 4's fixed file list; record that for the separate portal/FX art pass rather than changing portal assets here.
+
+**Changes Made**
+
+- `tools/textures/shaped.py`: added reproducible Pillow drawing for the spirit lantern, mana lamp parts, woven basket parts, lotus pads/bloom, brine reeds, thornwood thorns, firefly bush, and mana crystal cluster; generates matching block/item models and preview sheets.
+- `tools/textures/waypoint.py`: redrew the standing stone and rune, and generates a tapered carved model.
+- `src/main/resources/assets/projectzero/models/` and `textures/block/`: replaced cube/cross templates with shaped models and supporting 16x16 RGBA textures. Model rotation angles use Minecraft-supported values only.
+- `ModNature.java`, `ManaLampBlock.java`, `ReedBasketBlock.java`, `WaypointStoneBlock.java`: lamp/basket no longer occlude as full cubes; their outlines/collision shapes follow supports/walls. Waypoint outline follows the tapered standing stone. Existing lantern, reed waterlogging, thorn damage, firefly behavior, crystal orientation, and waypoint behavior remain in their existing classes.
+- `blockstates/brine_reeds.json`: added the upper waterlogged model variant after the client reported it missing.
+- Updated `DESIGN-DOCUMENT.md` §15/§17 and `PROGRESS.md`.
+
+**Verification Executed**
+
+- `python tools/textures/shaped.py --preview` and `python tools/textures/waypoint.py`: generated textures/models and an enlarged sheet; inspected the sheet. The shared `sheet.py` was unavailable.
+- Parsed every asset JSON; checked changed models stay under 20 elements and use only -45°, -22.5°, 0°, 22.5°, or 45° rotations.
+- `gradlew.bat build --no-daemon` with the repository JDK 21 runtime: **BUILD SUCCESSFUL**.
+- `gradlew.bat runClient --no-daemon`: loaded a new creative world. The initial client load exposed unsupported 35°, 20°, 15°, and -18° model rotations; these were corrected, assets rebuilt and reloaded. Log after reload had no remaining load errors for Art 4 models; it reported the missing upper-waterlogged reed variant, which was added and the build rerun.
+- Opened the creative inventory and visually saw the lantern and mana lamp models in world. The owner stopped the Computer Use session with Escape, then requested resuming; the UI tool still reported itself stopped after a runtime reset. Basket, plant, crystal and waypoint placements could not be completed. The last blockstate fix was not visually checked in game.
+- The current base also reports unrelated absent Thornwood building models/textures and a pre-existing waypoint recipe parse error; those files are outside Art 4's allowed list.
+
+**Remaining Recommendations**
+
+1. Resume in-game placement review for all ten reshapes (close, 8-block, 24-block; day/night; both lantern states and reeds over water) in the `pz_art4` world, and confirm no missing textures after the last blockstate fix.
+2. Review gate portal depth/dimensionality in the separately owned gate/FX art pass.
+3. Merge the shared style-kit/helper checkpoint before final merge; then complete Art 4 Stages 1–3 checkpoints. Stage 4 decor remains intentionally unstarted.
+
 ---

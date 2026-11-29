@@ -46,6 +46,7 @@ Last updated: **2026-11-29**
 - **Shattered Sky Plateau polish [Built] 2026-11-27:** flat table, stepped misty chasms, big slabs and arches (in-game look not yet checked).
 - **Unique blocks, plants, trees and foliage per biome** (DESIGN-DOCUMENT §15): Codex 10 built the Bloodmoon Steppe and Mana Wastes blocks; Codex 11 built Salt Mirror Flats and Spirit Bamboo Sea. Remaining biomes still need their unique craftable plants, foliage, trees or minerals.
 - **Claude, polish pass on every existing biome** (DESIGN-DOCUMENT §15): built rounds 1 to 4 cover Bloodmoon Steppe, Baobab Savanna, Salt Mirror Flats, Geyser Basin, Crystal Tundra, Mana Wastes, Capwood, Elderwood, Cloud Forest, Ice Cathedral and Sunken Ruins Marsh. The separate Codex pass completed the remaining four: Sky Pillars arches and valley boulder heaps; Skyfall Isles splash pools and sky fragments; Tsingy weathered needle tips, rubble and slot pools; Karst Tower Bay low sand-coved islets and sea arches. The Spirit Bamboo Sea and the Shattered Sky Plateau each have their own polish thread.
+- **Codex art pass 4, fantasy block reshapes [In progress]** (§17): textures and non-cube models for the spirit lantern, mana lamp, open reed basket, lotus pads/bloom, brine reeds, thornwood thorns, firefly bush, mana crystal cluster, and waypoint stone. Build and asset parsing pass; final in-game placement review is pending. The cinematic gate portal depth concern remains for the separate portal/FX pass.
 
 ## Next, from the plan
 
@@ -58,7 +59,7 @@ In roughly this order (see `ROADMAP.md` for the full list):
 5. Connect Association quests to the minimap objective hook; add civilization discovery and a full-screen map (§11).
 6. Trains between civilization tiers, then subways (§16f).
 7. Skill workbench and the chosen-and-stacking skill retention on reroll (§4, §6), crafting stations like the Synthesizer.
-8. Cinematic texture pass (§17).
+8. Finish the cinematic art passes (§17): complete the shared style kit and review existing block, item, FX, and reshaped-block work in game.
 9. Later: land and apartments, builder schematics with holograms and worker NPCs (§16e), auctions, arenas, magic stores, civilization-locked NPCs, continents as dimensions with airports and planes, 5 mythical bosses per continent (§16g).
 
 ## Plan log
