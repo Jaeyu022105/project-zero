@@ -9,7 +9,7 @@ import net.minecraft.world.entity.player.Inventory;
 /** System-styled backpack rows above the player's inventory. */
 public final class BackpackScreen extends AbstractContainerScreen<BackpackMenu> {
     private static final int PANEL = 0xE60A1220, BORDER = 0xFF3FD0FF, GLOW = 0x553FD0FF;
-    private static final int SLOT_BG = 0xFF142236, SLOT_BORDER = 0x883FD0FF, DISABLED = 0x88203040;
+    private static final int SLOT_BG = 0xFF142236, SLOT_BORDER = 0x883FD0FF, DISABLED = 0x553FD0FF;
 
     public BackpackScreen(BackpackMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title);
@@ -17,7 +17,7 @@ public final class BackpackScreen extends AbstractContainerScreen<BackpackMenu> 
         imageHeight = 176;
         titleLabelX = 8;
         titleLabelY = 6;
-        inventoryLabelY = 87;
+        inventoryLabelY = 78;
     }
 
     @Override
@@ -33,6 +33,16 @@ public final class BackpackScreen extends AbstractContainerScreen<BackpackMenu> 
             graphics.fill(x, y, x + 18, y + 18, SLOT_BG);
             graphics.renderOutline(x, y, 18, 18, SLOT_BORDER);
             if (i >= menu.capacity()) graphics.fill(x, y, x + 18, y + 18, DISABLED);
+        }
+        // Player inventory and hotbar slots are real BackpackMenu slots at these coordinates.
+        // Paint their System-style cells behind the normal slot renderer so empty slots remain visible.
+        for (int i = 0; i < 36; i++) {
+            int x = leftPos + 7 + (i % 9) * 18;
+            int y = i < 27
+                    ? topPos + 95 + (i / 9) * 18
+                    : topPos + 153;
+            graphics.fill(x, y, x + 18, y + 18, SLOT_BG);
+            graphics.renderOutline(x, y, 18, 18, SLOT_BORDER);
         }
         graphics.drawString(font, Component.translatable("screen.projectzero.backpack.capacity", menu.capacity()),
                 leftPos + imageWidth - 8 - font.width(Component.translatable("screen.projectzero.backpack.capacity", menu.capacity())),
