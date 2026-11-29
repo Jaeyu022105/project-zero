@@ -160,8 +160,8 @@ public final class ModNature {
             () -> new com.projectzero.nature.BrineReedBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.TALL_SEAGRASS)
                     .mapColor(MapColor.PLANT).strength(0.1F).sound(SoundType.GRASS)));
     public static final RegistryObject<Block> REED_BASKET = block("reed_basket",
-            () -> new Block(BlockBehaviour.Properties.ofFullCopy(Blocks.BARREL)
-                    .mapColor(MapColor.WOOD).strength(1.0F).sound(SoundType.BAMBOO_WOOD)));
+            () -> new com.projectzero.nature.ReedBasketBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.BARREL)
+                    .mapColor(MapColor.WOOD).strength(1.0F).sound(SoundType.BAMBOO_WOOD).noOcclusion()));
     /** Harvestable pale culm material and the source of the Spirit Bamboo building set. */
     public static final RegistryObject<Block> SPIRIT_BAMBOO_BLOCK = block("spirit_bamboo_block",
             () -> new net.minecraft.world.level.block.RotatedPillarBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.BAMBOO_BLOCK)
@@ -266,9 +266,9 @@ public final class ModNature {
             () -> new net.minecraft.world.level.block.CarpetBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.MOSS_CARPET)
                     .mapColor(MapColor.COLOR_PURPLE).lightLevel(s -> 3)));
     public static final RegistryObject<Block> MANA_LAMP = block("mana_lamp",
-            () -> new Block(BlockBehaviour.Properties.ofFullCopy(Blocks.AMETHYST_BLOCK).mapColor(MapColor.COLOR_PURPLE)
+            () -> new com.projectzero.nature.ManaLampBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.AMETHYST_BLOCK).mapColor(MapColor.COLOR_PURPLE)
                     .strength(1.5F).lightLevel(s -> 15).sound(SoundType.AMETHYST)
-                    .emissiveRendering((s, l, p) -> true)));
+                    .emissiveRendering((s, l, p) -> true).noOcclusion()));
 
     private static RegistryObject<Block> block(String name, Supplier<Block> make) {
         RegistryObject<Block> b = ModBlocks.BLOCKS.register(name, make);

@@ -8,6 +8,9 @@
     },
     "half=upper,waterlogged=false": {
       "model": "projectzero:block/brine_reeds"
+    },
+    "half=upper,waterlogged=true": {
+      "model": "projectzero:block/brine_reeds"
     }
   }
 }

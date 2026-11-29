@@ -23,7 +23,10 @@ import net.minecraft.world.phys.BlockHitResult;
 
 public final class WaypointStoneBlock extends Block {
     public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
-    private static final VoxelShape SHAPE = Block.box(0, 0, 0, 16, 14, 16);
+    private static final VoxelShape SHAPE = Shapes.or(
+            Block.box(2, 0, 0, 14, 3, 16),
+            Block.box(3, 3, 2, 13, 12, 14),
+            Block.box(4, 12, 3, 12, 15, 13));
     public WaypointStoneBlock(Properties properties) { super(properties); registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH)); }
 
     @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) { builder.add(FACING); }

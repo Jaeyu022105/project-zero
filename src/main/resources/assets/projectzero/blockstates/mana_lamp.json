@@ -1,7 +1,7 @@
 {
   "variants": {
     "": {
-      "model": "minecraft:block/cube_all"
+      "model": "projectzero:block/mana_lamp"
     }
   }
 }
