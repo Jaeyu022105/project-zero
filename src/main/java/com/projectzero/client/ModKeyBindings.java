@@ -119,6 +119,9 @@ public final class ModKeyBindings {
             }
             while (OPEN_BACKPACK.consumeClick()) {
                 if (mc.player != null && mc.screen == null) {
+                    if (ClientWornGear.backpack(mc.player.getId()) != null) {
+                        mc.player.playSound(net.minecraft.sounds.SoundEvents.ARMOR_EQUIP_LEATHER.value(), 0.28F, 1.25F);
+                    }
                     ModNetwork.sendToServer(new com.projectzero.network.OpenBackpackPacket());
                 }
             }

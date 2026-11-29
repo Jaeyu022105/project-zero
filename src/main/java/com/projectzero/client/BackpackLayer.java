@@ -76,8 +76,8 @@ public final class BackpackLayer extends RenderLayer<AbstractClientPlayer, Playe
         model.body.translateAndRotate(pose);
         // Positive Z is the player's back; shift outward to clear the chestplate's rear shell.
         pose.translate(0F, 0F, armored ? 0.055F : 0F);
-        float walk = limbSwing * 2F + partialTick;
-        float amount = Math.min(1F, limbSwingAmount);
+        float walk = limbSwing * 2F;
+        float amount = net.minecraft.util.Mth.clamp(limbSwingAmount, 0F, 1F);
         float turn = net.minecraft.util.Mth.clamp(net.minecraft.util.Mth.wrapDegrees(player.getYRot() - player.yRotO), -30F, 30F);
         pack.xRot = (float) Math.sin(walk) * amount * 0.035F + BackpackMotion.landing(player.getId()) * -0.12F;
         pack.yRot = turn * 0.0007F;

@@ -27,6 +27,7 @@ public final class ClientEvents {
         ClientSkillVisuals.clear();
         SystemNoticeOverlay.clear();
         GauntletLayer.clearCache();
+        BackpackMotion.clear();
     }
 
     /** Gauntlets on the first-person arm (empty hand). Vanilla draws the arm right after. */
