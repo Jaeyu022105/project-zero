@@ -16,7 +16,7 @@ After every meaningful prompt or implementation pass, update this file with:
 - **Session logs (bottom, oldest first, newest last)** are history. Append one per task using the format `### Session Log â€” YYYY-MM-DD (Short Title)` with **Context & Direction Check**, **Changes Made**, **Verification Executed**, and **Remaining Recommendations**, separated by `---`. Do not rewrite old logs.
 - To find unlogged work, compare `git log -1 -- HANDOFF.md` with `git log` on `main`.
 
-Last caught up: **2026-11-29** (Codex 8: backpack inventory screen fix and server-validated strike-frame melee attacks).
+Last caught up: **2026-11-29** (Codex 9: synced worn backpack models, movement and opening sound).
 
 ---
 
@@ -82,7 +82,7 @@ Version **0.1.0** plus the job system (no new version number yet). Implemented:
 - Summons key **U** opens `CompanionsScreen` for companion-enabled jobs and shows a short System action-bar notice for other jobs. The Status window's SUMMONS button remains.
 - Bare-hand block and entity use play a dedicated open-hand touch pose; attacks retain the boxing punch. Axes use a heavy two-hand swing, overhead chops against logs and wider sprint swings, in third and first person.
 - First use of a waypoint stone attunes it, shows the attunement notice and opens the travel list immediately.
-- Backpacks: Leather Satchel (9 slots), Hunter's Pack (18), Rank Pack (27); equip in the extra GEAR slot, then press **B**. The screen draws the 27 player inventory and 9 hotbar slots at their real menu positions, supports shift-click both ways and displays each pack's active capacity. Contents persist on the item. Pack contents cannot contain another backpack.
+- Backpacks: Leather Satchel (9 slots), Hunter's Pack (18), Rank Pack (27); equip in the extra GEAR slot, then press **B**. The screen draws the 27 player inventory and 9 hotbar slots at their real menu positions, supports shift-click both ways and displays each pack's active capacity. Contents persist on the item. Pack contents cannot contain another backpack. Third-person models use original 64×32 textures, sync to tracking players, follow the animated torso and move with steps, turns and landings. Opening an equipped pack plays a quiet leather rustle. The 16×16 inventory item icons remain placeholders.
 - Melee attacks use `combat/WeaponFeelRules` wind-up timings. The client previews the keyed pose, then the strike-frame request validates target, reach, line of sight, cooldown and held item on the server before invoking vanilla `Player.attack`; block breaking remains immediate. Cancelled wind-ups clear their pending pose.
 - Top-right minimap (`client/MinimapOverlay`): client-only dynamic terrain texture updated 12 rows per tick, loaded-chunk-only gate scan every 20 ticks, nearby player dots, objective-marker hook, biome tint and name, coordinates, and cave-floor sampling in ceiling/dungeon dimensions. Options are under `ui.minimap`, `ui.minimapSize`, `ui.minimapZoom`, and `ui.minimapCoords`.
 - Waypoint stones (`waypoints/`): craftable waist-high rune markers (light 7), placed-world records stored per dimension and player-known locations in persistent player NBT. First use attunes a stone; known use opens a System list; owners can sneak-use to rename; server-validated travel finds a safe arrival point, plays effects and enforces a 30-second cooldown. Placement and cross-dimension travel exclude the dungeon and Library; travel is limited to natural, skylit, non-ceiling dimensions. The minimap draws known stones as cyan diamonds with rim arrows.
@@ -91,7 +91,7 @@ Version **0.1.0** plus the job system (no new version number yet). Implemented:
 - Data saved with the player and kept on death (accessories follow `keepInventory`).
 - Operator test commands: `/pz xp <amount>`, `/pz info`, `/pz reset`, `/pz job set <id>`, `/pz job reroll`, `/pz job clear`, `/pz companion list|add <entity> <name>|xp <name> <amount>`, `/pz shard give [count] [tier]`, `/pz vessel charge <xp>`, `/pz crystal small|large|colossal`, `/pz domain`, `/pz reawaken`, `/pz skill learn|forget|list|slot|mana|book`, `/pz title list|equip <id|none>`, `/pz milestone add <stat> <n>`, `/pz gear roll <slot> <rarity> <rank>`, `/pz mob spawn <entity> <rank> [level]`, `/pz gate spawn <rank> <size> [sea|ancient]`, `/pz gate leave`, `/pz gate age <days>`, `/pz gate break`.
 
-Earlier tasks were tested in a loaded world. The latest backpack-screen and melee changes only received a Java 21 build; they have not been tested in a loaded world.
+Earlier tasks were tested in a loaded world. Codex 8's backpack-screen and melee changes and Codex 9's worn-backpack changes only received Java 21 builds; they have not been tested in a loaded world.
 
 ---
 
@@ -138,6 +138,7 @@ Package layout (`src/main/java/com/projectzero/`):
 - `skills/`: `SkillRules`, `SkillType`, `SkillSource`, `Skill`, `SkillBehavior`, `SkillBehaviors`, `SkillEffects`, `SkillRegistry` (`data/<ns>/skills/*.json`), `PlayerSkills` (`projectzero:skills`), `SkillService`, `SkillbookItem`, `SkillCommands`, `SkillEvents`.
 - `titles/`: `MilestoneTracker` (`projectzero:milestones`), `Title`, `TitleRegistry` (`data/<ns>/titles/*.json`), `PlayerTitles` (`projectzero:titles`), `TitleService`, `TitleCommands`, `TitleEvents`.
 - `equipment/`: accessories plus `BackpackItem`, `PlayerBackpack` (`projectzero:backpack`), `BackpackService`, `BackpackMenu`, and `BackpackEvents`. Backpack contents use the vanilla `minecraft:container` item data component.
+- `client/BackpackLayer.java` renders the equipped pack on wide and slim player models; `BackpackMotion.java` supplies the landing settle. The entity textures are generated by `tools/textures/backpacks.py`.
 - `anim/InteractionAnimationEvents.java`: server-broadcast touch poses for bare-hand block and entity use. `client/anim/PlayerPoses` holds the interact and axe context poses.
 - `combat/`: `BossAffinity` (boss elemental weaknesses/resistances), `WeaponFeelRules` (melee wind-up timing and class poses), `MeleeAttackEvents` (cancel matching vanilla immediate hit), hit feedback, player movement/action poses (`PlayerPoses`).
 - `gates/`: `GateRank` (`E..S`), `GateSize` (`SMALL`/`MEDIUM`/`LARGE`), `GateRules` (`projectzero:gateSpawning`, `projectzero:gateAging`, `projectzero:dungeonBreaks`, `projectzero:breakCorruption` gamerules + aging/break/storm/corruption constants), `MobScaling`, `GateBlock`, `GateBlockEntity`, `RiftShape`, `AncientGate`, `AncientGateStoneBlock`, `AncientStonePiece`, `AncientGateFeature`, `ManaCrystalBlock`, `DungeonSavedData`, `CorruptionSavedData`, `CorruptionService`, `GateDungeonArena`, `GateService`, `MobCommands`, `GateCommands`, `MobEvents`.
@@ -154,13 +155,13 @@ Package layout (`src/main/java/com/projectzero/`):
 - `waypoints/`: `WaypointRules` (travel cooldown, range, safety search and forbidden dimension tag), `WaypointSavedData` (per-dimension marker records), `PlayerWaypoints` (attuned dimensions and positions, copied on clone), `WaypointService` (placement, attunement, list sync, safe travel and rename), `WaypointEvents`, `WaypointStoneBlock`, `WaypointStoneItem`.
 - `companions/`: `PlayerCompanions` (`projectzero:companions`, copied on clone), `CompanionEntry`, `CompanionKind`, `CompanionRules`, `CompanionService`, `CompanionEvents`, `CompanionCommands`; `CompanionService` owns roster writes and sync.
 - `network/`
-  - `ModNetwork.java`: Forge `SimpleChannel` (`projectzero:main`), protocol version `15`. Bump the version when a packet's format changes.
-  - `SyncStatsPacket`, `AllocateStatPacket`, `SyncJobPacket`, `VisionOverlayPacket`, `SyncSkillsPacket`, `CastSkillPacket`, `SyncTitlesPacket`, `CycleTitlePacket`, `SyncStatBonusesPacket`, `OpenAccessoriesPacket`, `SyncWornGearPacket`, `SwitchPresetPacket`, `AssignSkillSlotPacket`, `SkillVisualPacket`, `SystemNoticePacket`, `SyncWaypointsPacket`, `WaypointTravelPacket`, `RenameWaypointPacket`, `SyncCompanionsPacket`, `SpendCompanionPointPacket`, `UseBondCrystalPacket`, `OpenBackpackPacket`, `MeleeAttackPacket`.
+  - `ModNetwork.java`: Forge `SimpleChannel` (`projectzero:main`), protocol version `16`. Bump the version when a packet's format changes.
+  - `SyncStatsPacket`, `AllocateStatPacket`, `SyncJobPacket`, `VisionOverlayPacket`, `SyncSkillsPacket`, `CastSkillPacket`, `SyncTitlesPacket`, `CycleTitlePacket`, `SyncStatBonusesPacket`, `OpenAccessoriesPacket`, `SyncWornGearPacket` (gauntlets and backpack item), `SwitchPresetPacket`, `AssignSkillSlotPacket`, `SkillVisualPacket`, `SystemNoticePacket`, `SyncWaypointsPacket`, `WaypointTravelPacket`, `RenameWaypointPacket`, `SyncCompanionsPacket`, `SpendCompanionPointPacket`, `UseBondCrystalPacket`, `OpenBackpackPacket`, `MeleeAttackPacket`.
 - `client/`
   - `ClientStatsCache`, `ClientJobCache`, `ClientSkillsCache`, `ClientTitlesCache`, `ClientBonusCache`, `ClientNoticeCache`, `ClientWaypointCache`, `ClientCompanionsCache`: synced local caches with zero client-only imports so packet handlers are server-safe.
   - `WaypointScreen` and `WaypointRenameScreen`: System-style travel list and owner rename form.
-- `ClientEvents.java` & `ClientModEvents.java`: logout cache reset (including companions), `JobCardRenderer`, and menu screens for `AccessoryScreen` and `BackpackScreen`.
-  - `ModKeyBindings.java`: `K` opens Status; `U` opens SUMMONS; `B` opens the equipped backpack; `J` opens Skills; `R` cycles presets; `Z`, `X`, `C`, `V` cast skill slots 1–4.
+- `ClientEvents.java` & `ClientModEvents.java`: logout cache reset (including companions), `JobCardRenderer`, backpack and gauntlet player layers, and menu screens for `AccessoryScreen` and `BackpackScreen`.
+  - `ModKeyBindings.java`: `K` opens Status; `U` opens SUMMONS; `B` opens the equipped backpack with a quiet leather rustle; `J` opens Skills; `R` cycles presets; `Z`, `X`, `C`, `V` cast skill slots 1–4.
   - `client/anim/MeleeAttackClient.java`: begins a local melee pose on left-click, cancels on item swap or incoming damage, and sends the strike request on its timed frame.
   - `StatusScreen.java`, `CompanionsScreen.java`, `AccessoryScreen.java`, `BackpackScreen.java`, `SkillLoadoutScreen.java`, `SkillHudOverlay.java`, `SystemNoticeOverlay.java`, `VisionOverlayRenderer.java`.
 
@@ -173,7 +174,7 @@ Resources:
 - `data/projectzero/loot_modifiers/material_drops.json`, registered in `data/forge/loot_modifiers/global_loot_modifiers.json`; meat cooking recipes and generated 16×16 material icons live under the usual data/assets paths.
 - `data/projectzero/jobs/*.json`: job definitions. Format: `{"id": "projectzero:duelist", "rarity": "uncommon", "upgradesTo": "projectzero:veilstalker", "trial": "projectzero:trial/veilstalker"}`; `upgradesTo` and `trial` are optional, `id` is only checked against the file name. Placeholder jobs: Brawler, Slinger (common); Duelist (upgrades to Veilstalker), Bulwark (uncommon); Hexblade (upgrades to Stormweaver), Beastcaller (rare); Stormweaver, Veilstalker (epic); Gravewarden, Sunbreaker (legendary).
 - `data/projectzero/recipe/bond_crystal.json` crafts a Bond Crystal from eight Mana Crystal Shards around an amethyst shard; its 16×16 placeholder art is generated by `tools/textures/companions.py` (`TODO(claude-art)`).
-- `data/projectzero/recipe/{leather_satchel,hunters_pack,rank_pack}.json` define the three backpack recipes. Their original placeholder icons and the GEAR backpack-slot icon are generated by `tools/textures/backpacks.py` (`TODO(claude-art)`).
+- `data/projectzero/recipe/{leather_satchel,hunters_pack,rank_pack}.json` define the three backpack recipes. The placeholder item icons and GEAR backpack-slot icon, plus the three original 64×32 worn-model textures, are generated by `tools/textures/backpacks.py`; only the item icons remain `TODO(claude-art)`.
 
 ---
 
@@ -227,7 +228,7 @@ Additional player NBT keys (all copied on `PlayerEvent.Clone`):
 
 - Original gate monster models & animations, Souls-like boss attack state machines (`DESIGN-DOCUMENT.md` §10), and custom overworld fantasy biomes via TerraBlender (§15).
 - Custom Spirit Hound model and full animation set; hounds currently use the vanilla Wolf as a placeholder (`TODO(claude-art)`). Bond Crystal art is also a placeholder (`TODO(claude-art)`).
-- Backpack textures are placeholder art (`TODO(claude-art)`), and the equipped backpack is not rendered on the player model yet.
+- Backpack inventory item icons remain placeholder art (`TODO(claude-art)`); worn third-person models and textures are built.
 - Surge visual spin/mote speed-up in `client/GateRiftRenderer` reading `GateBlockEntity#surges` (synced in the block entity update tag/packet).
 - Uses for `mana_crystal_shard` (vessel fuel, crafting, trading) and skillbook drops in dungeon loot chests.
 - Deeper job skill trees, job leveling XP, and job advancement trials (§5).
@@ -250,7 +251,7 @@ Additional player NBT keys (all copied on `PlayerEvent.Clone`):
 
 ## Current Git Caveats
 
-- Work is split across task branches (this task uses `codex/7-backpacks`); merge completed work into `main` through the owner's normal review flow.
+- Work is split across task branches (this task uses `codex/9-worn-backpack`); merge completed work into `main` through the owner's normal review flow.
 - The owner keeps a working clone at `C:\Users\Jaime\Downloads\project-zero` for uncommitted work. Do not assume the GitHub copy has everything; ask before overwriting local changes there.
 - Commits are authored by the owner. **No `Co-Authored-By` or AI attribution lines.**
 - `run/` and `build/` are ignored. Do not commit worlds, logs or jars.
@@ -1253,5 +1254,27 @@ Tested: `gradlew build` passes on the owner's PC. Not yet tested in game (runCli
 **Remaining Recommendations**
 1. Run the listed screen and combat checks in a loaded world, including multiplayer packet validation.
 2. Replace backpack placeholder icons and add backpack model rendering in the planned art pass (`TODO(claude-art)`).
+
+---
+
+### Session Log — 2026-11-29 (Codex 9: worn backpacks)
+
+**Context & Direction Check**
+- Followed `.agents/prompts/codex-9.md` in two stages on `codex/9-worn-backpack`. Checkpoint 1 was built, committed as `feat(client): backpacks on the player's back`, and pushed before Stage 2. Checkpoint 2 was built and committed as `feat(client): backpack sway and sounds`. Commits use `Jaeyu022105` with no AI attribution lines; pushes target only `codex/9-worn-backpack`.
+
+**Changes Made**
+- Added `client/BackpackLayer.java` and wide/slim layer definitions. It follows the animated body, draws three distinct backpack silhouettes, sits further out while chest armor is worn and hides the pack for invisible players.
+- Added original 64×32 worn-pack textures via `tools/textures/backpacks.py`. The satchel has a small flap and single strap, the Hunter's Pack has a bedroll, and the Rank Pack has pelt trim and a glowing crystal. The existing 16×16 item icons remain placeholders.
+- Extended `SyncWornGearPacket` / `ClientWornGear` to sync the equipped backpack to the player and tracking clients. Updated protocol version to 16.
+- Added subtle step bounce and turn sway, landing settle tracking in `BackpackMotion`, and a quiet leather sound when B opens an equipped backpack.
+
+**Verification Executed**
+- Ran `python tools/textures/backpacks.py`; confirmed each worn texture is 64×32 with Pillow.
+- On Java 21, ran `$env:JAVA_HOME = "C:\Users\Jaime\AppData\Roaming\.minecraft\runtime\java-runtime-delta\windows\java-runtime-delta"; .\gradlew.bat build --no-daemon` after each checkpoint. Both builds completed **BUILD SUCCESSFUL**. `git diff --check` passed after Stage 2.
+- I could not test in game. In `runClient`, equip all three packs, use third person (F5) to check each shape with and without a chestplate, then walk, turn, jump and land to check bounce, sway and settle. Also verify another player sees the right equipped pack and that invisible players do not show it; press B and confirm the rustle is soft and only plays when a backpack is equipped.
+
+**Remaining Recommendations**
+1. Run the F5, armor, movement, sound, invisibility and tracking checks in a loaded world/server.
+2. Replace the backpack inventory item icon placeholders during the planned art pass (`TODO(claude-art)`).
 
 ---
