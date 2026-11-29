@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "GMG",
+    "MCM",
+    "GMG"
+  ],
+  "key": {
+    "G": {
+      "item": "projectzero:mana_glass"
+    },
+    "M": {
+      "item": "projectzero:crystal_moss"
+    },
+    "C": {
+      "item": "projectzero:mana_crystal_shard"
+    }
+  },
+  "result": {
+    "id": "projectzero:mana_lamp"
+  }
+}

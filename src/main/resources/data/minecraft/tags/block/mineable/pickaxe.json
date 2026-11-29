@@ -4,6 +4,11 @@
     "projectzero:limestone",
     "projectzero:mana_crystal_block",
     "projectzero:salt_crust",
-    "projectzero:waypoint_stone"
+    "projectzero:waypoint_stone",
+    "projectzero:mana_glass",
+    "projectzero:mana_glass_pane",
+    "projectzero:crystal_moss",
+    "projectzero:crystal_moss_carpet",
+    "projectzero:mana_lamp"
   ]
 }

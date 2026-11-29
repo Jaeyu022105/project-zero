@@ -44,7 +44,7 @@ public class ManaCraterFeature extends Feature<NoneFeatureConfiguration> {
                 }
                 p.set(x, c.getY() - dig, z);
                 float f = r.nextFloat();
-                BlockState glass = f < 0.55F ? Blocks.TINTED_GLASS.defaultBlockState()
+                BlockState glass = f < 0.55F ? ModNature.MANA_GLASS.get().defaultBlockState()
                         : f < 0.85F ? Blocks.AMETHYST_BLOCK.defaultBlockState() : Blocks.CALCITE.defaultBlockState();
                 level.setBlock(p, glass, 2);
                 p.move(Direction.DOWN);
@@ -63,6 +63,16 @@ public class ManaCraterFeature extends Feature<NoneFeatureConfiguration> {
         // The heart: a small mana crystal mound with crystals budding off it.
         BlockPos heart = c.below(depth - 1);
         for (int y = 0; y <= 1 + r.nextInt(2); y++) level.setBlock(heart.above(y), ModNature.MANA_CRYSTAL_BLOCK.get().defaultBlockState(), 2);
+        // Crystal moss catches in cool pockets around the glassed bowl floor.
+        for (int i = 0; i < 6; i++) {
+            int dx = r.nextInt(9) - 4, dz = r.nextInt(9) - 4;
+            double dist = Math.sqrt(dx * dx + dz * dz);
+            if (dist > rad) continue;
+            int localDepth = (int) Math.round(depth * (1 - (dist / rad) * (dist / rad)));
+            BlockPos floor = c.offset(dx, -localDepth, dz);
+            level.setBlock(floor, ModNature.CRYSTAL_MOSS.get().defaultBlockState(), 2);
+            if (r.nextBoolean()) level.setBlock(floor.above(), ModNature.CRYSTAL_MOSS_CARPET.get().defaultBlockState(), 2);
+        }
         for (Direction d : Direction.values()) {
             if (d == Direction.DOWN) continue;
             BlockPos q = heart.above(1).relative(d);

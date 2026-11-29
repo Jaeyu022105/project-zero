@@ -101,6 +101,10 @@ def features():
         configured(n, {"type": "projectzero:" + n, "config": {}})
     placed("thornwood", "projectzero:thornwood", count=2, heightmap="MOTION_BLOCKING")
     placed("bloodmoon_grass", "projectzero:bloodmoon_grass", count=2, heightmap="MOTION_BLOCKING")
+    # Mana Wastes ground cover; the moss block also spreads when bonemealed.
+    gen.plant_patch("crystal_moss_patches", [("projectzero:crystal_moss", 2, {}),
+                                                ("projectzero:crystal_moss_carpet", 5, {})], tries=32, spread=5)
+    placed("crystal_moss_patches", "projectzero:crystal_moss_patches", count=3, heightmap="MOTION_BLOCKING")
     # Polish round 2: travertine terraces, frozen ponds.
     for n in ["travertine_terrace", "frozen_pond"]:
         configured(n, {"type": "projectzero:" + n, "config": {}})
@@ -170,7 +174,7 @@ BIOMES = {
     # Round 5.
     "mana_wastes": ("windswept_savanna", ["minecraft:trees_windswept_savanna"],
         ["boulder_andesite_rare", "dry_grass"],
-        {VEG: ["projectzero:mana_waste", "projectzero:mana_crater"]},
+        {VEG: ["projectzero:mana_waste", "projectzero:mana_crater", "projectzero:crystal_moss_patches"]},
         {"effects": {"fog_color": 10255318, "sky_color": 11570416, "water_color": 8084694, "water_fog_color": 5126300,
          "grass_color": 9341598, "foliage_color": 8156816,
          "particle": {"options": {"type": "minecraft:reverse_portal"}, "probability": 0.004}}}),

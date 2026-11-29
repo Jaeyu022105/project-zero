@@ -302,5 +302,10 @@
   "block.projectzero.blood_grass": "Blood Grass",
   "block.projectzero.tall_blood_grass": "Tall Blood Grass",
   "item.projectzero.blood_fibre": "Blood Fibre",
-  "block.projectzero.stripped_thornwood_wood": "Stripped Thornwood Wood"
+  "block.projectzero.stripped_thornwood_wood": "Stripped Thornwood Wood",
+  "block.projectzero.mana_glass": "Mana Glass",
+  "block.projectzero.mana_glass_pane": "Mana Glass Pane",
+  "block.projectzero.crystal_moss": "Crystal Moss",
+  "block.projectzero.crystal_moss_carpet": "Crystal Moss Carpet",
+  "block.projectzero.mana_lamp": "Mana Lamp"
 }

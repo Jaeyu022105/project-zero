@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "MM"
+  ],
+  "key": {
+    "M": {
+      "item": "projectzero:crystal_moss"
+    }
+  },
+  "result": {
+    "id": "projectzero:crystal_moss_carpet",
+    "count": 3
+  }
+}

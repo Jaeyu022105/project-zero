@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:smelting",
+  "category": "blocks",
+  "ingredient": {
+    "item": "minecraft:amethyst_shard"
+  },
+  "result": {
+    "id": "projectzero:mana_glass"
+  },
+  "experience": 0.2,
+  "cookingtime": 200
+}

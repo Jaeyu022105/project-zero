@@ -87,6 +87,11 @@ public final class ModCreativeTabs {
                         output.accept(ModNature.THORNWOOD_TRAPDOOR.get());
                         output.accept(ModNature.THORNWOOD_THORNS.get());
                         output.accept(ModNature.THORNWOOD_SAPLING.get());
+                        output.accept(ModNature.MANA_GLASS.get());
+                        output.accept(ModNature.MANA_GLASS_PANE.get());
+                        output.accept(ModNature.CRYSTAL_MOSS.get());
+                        output.accept(ModNature.CRYSTAL_MOSS_CARPET.get());
+                        output.accept(ModNature.MANA_LAMP.get());
                         output.accept(ModItems.AWAKENING_SHARD.get());
                         output.accept(ModItems.SHARD_VESSEL.get());
                         output.accept(ModItems.SKILLBOOK.get());

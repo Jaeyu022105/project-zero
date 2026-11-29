@@ -194,6 +194,27 @@ public final class ModNature {
             () -> new SaplingBlock(new TreeGrower("thornwood", Optional.of(THORNWOOD_TREE), Optional.empty(), Optional.empty()),
                     BlockBehaviour.Properties.ofFullCopy(Blocks.DARK_OAK_SAPLING)));
 
+    // ---- Mana Wastes: glassed ground and living crystal moss ----
+    public static final RegistryObject<Block> MANA_GLASS = block("mana_glass",
+            () -> new net.minecraft.world.level.block.StainedGlassBlock(net.minecraft.world.item.DyeColor.PURPLE,
+                    BlockBehaviour.Properties.ofFullCopy(Blocks.GLASS)
+                    .mapColor(MapColor.COLOR_PURPLE).strength(0.4F).lightLevel(s -> 4).noOcclusion()
+                    .isViewBlocking((s, l, p) -> false).isSuffocating((s, l, p) -> false)));
+    public static final RegistryObject<Block> MANA_GLASS_PANE = block("mana_glass_pane",
+            () -> new net.minecraft.world.level.block.IronBarsBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.GLASS)
+                    .mapColor(MapColor.COLOR_PURPLE).strength(0.3F).lightLevel(s -> 4).noOcclusion()
+                    .isViewBlocking((s, l, p) -> false).isSuffocating((s, l, p) -> false)));
+    public static final RegistryObject<Block> CRYSTAL_MOSS = block("crystal_moss",
+            () -> new com.projectzero.nature.CrystalMossBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.MOSS_BLOCK)
+                    .mapColor(MapColor.COLOR_PURPLE).lightLevel(s -> 3)));
+    public static final RegistryObject<Block> CRYSTAL_MOSS_CARPET = block("crystal_moss_carpet",
+            () -> new net.minecraft.world.level.block.CarpetBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.MOSS_CARPET)
+                    .mapColor(MapColor.COLOR_PURPLE).lightLevel(s -> 3)));
+    public static final RegistryObject<Block> MANA_LAMP = block("mana_lamp",
+            () -> new Block(BlockBehaviour.Properties.ofFullCopy(Blocks.AMETHYST_BLOCK).mapColor(MapColor.COLOR_PURPLE)
+                    .strength(1.5F).lightLevel(s -> 15).sound(SoundType.AMETHYST)
+                    .emissiveRendering((s, l, p) -> true)));
+
     private static RegistryObject<Block> block(String name, Supplier<Block> make) {
         RegistryObject<Block> b = ModBlocks.BLOCKS.register(name, make);
         ModItems.ITEMS.register(name, () -> new BlockItem(b.get(), new Item.Properties()));

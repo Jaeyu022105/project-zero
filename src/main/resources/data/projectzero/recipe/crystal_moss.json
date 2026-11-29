@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "building",
+  "ingredients": [
+    {
+      "item": "minecraft:moss_block"
+    },
+    {
+      "item": "projectzero:mana_crystal_shard"
+    }
+  ],
+  "result": {
+    "id": "projectzero:crystal_moss"
+  }
+}
