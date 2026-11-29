@@ -21,7 +21,7 @@ public final class ModNetwork {
     // 12: companion roster sync.
     // 13: companion stat spending and Bond Crystal use; job companion flag.
     // 14: backpack menu-open request.
-    private static final int PROTOCOL_VERSION = 15;
+    private static final int PROTOCOL_VERSION = 16;
 
     public static final SimpleChannel CHANNEL = ChannelBuilder
             .named(ProjectZero.id("main"))

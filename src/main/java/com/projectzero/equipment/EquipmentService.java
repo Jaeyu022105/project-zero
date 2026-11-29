@@ -41,7 +41,7 @@ public final class EquipmentService {
         ModNetwork.sendToTrackingAndSelf(player, wornGearPacket(player));
     }
 
-    /** What {@code player} visibly wears (gauntlets for now), for the worn-gear render layer. */
+    /** What {@code player} visibly wears, for the client render layers. */
     public static SyncWornGearPacket wornGearPacket(Player player) {
         PlayerAccessories acc = get(player);
         for (int i = 0; i < PlayerAccessories.ACTIVE_SLOTS; i++) {
@@ -51,9 +51,14 @@ public final class EquipmentService {
             AccessoryData data = AccessoryData.get(s);
             return new SyncWornGearPacket(player.getId(),
                     BuiltInRegistries.ITEM.getKey(s.getItem()),
-                    data == null ? -1 : data.rarity().ordinal());
+                    data == null ? -1 : data.rarity().ordinal(), backpackId(player));
         }
-        return new SyncWornGearPacket(player.getId(), null, -1);
+        return new SyncWornGearPacket(player.getId(), null, -1, backpackId(player));
+    }
+
+    private static @Nullable net.minecraft.resources.ResourceLocation backpackId(Player player) {
+        ItemStack backpack = BackpackService.get(player).item();
+        return backpack.getItem() instanceof BackpackItem ? BuiltInRegistries.ITEM.getKey(backpack.getItem()) : null;
     }
 
     public static void clearAll(ServerPlayer player) {

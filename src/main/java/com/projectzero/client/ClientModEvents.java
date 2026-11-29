@@ -58,6 +58,8 @@ public final class ClientModEvents {
     public static void onRegisterLayerDefinitions(EntityRenderersEvent.RegisterLayerDefinitions event) {
         event.registerLayerDefinition(GauntletLayer.WIDE, () -> GauntletLayer.create(false));
         event.registerLayerDefinition(GauntletLayer.SLIM, () -> GauntletLayer.create(true));
+        event.registerLayerDefinition(BackpackLayer.WIDE, () -> BackpackLayer.create(false));
+        event.registerLayerDefinition(BackpackLayer.SLIM, () -> BackpackLayer.create(true));
         event.registerLayerDefinition(com.projectzero.client.anim.Joints.PLAYER, () -> com.projectzero.client.anim.Joints.player(false));
         event.registerLayerDefinition(com.projectzero.client.anim.Joints.PLAYER_SLIM, () -> com.projectzero.client.anim.Joints.player(true));
         event.registerLayerDefinition(com.projectzero.client.anim.Joints.ARMOR_INNER,
@@ -72,6 +74,7 @@ public final class ClientModEvents {
             if (event.getPlayerSkin(skin) instanceof PlayerRenderer renderer) {
                 com.projectzero.client.anim.PlayerAnimEvents.install(renderer, event.getEntityModels(), skin == PlayerSkin.Model.SLIM);
                 renderer.addLayer(new GauntletLayer(renderer, event.getEntityModels(), skin == PlayerSkin.Model.SLIM));
+                renderer.addLayer(new BackpackLayer(renderer, event.getEntityModels(), skin == PlayerSkin.Model.SLIM));
             }
         }
     }

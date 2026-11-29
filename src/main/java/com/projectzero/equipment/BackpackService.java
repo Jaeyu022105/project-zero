@@ -29,7 +29,12 @@ public final class BackpackService {
     }
 
     public static void set(ServerPlayer player, PlayerBackpack backpack) {
+        ItemStack before = get(player).item();
         player.getPersistentData().put(DATA_KEY, backpack.save(player.registryAccess()));
+        ItemStack after = backpack.item();
+        if (before.getItem() != after.getItem()) {
+            ModNetwork.sendToTrackingAndSelf(player, EquipmentService.wornGearPacket(player));
+        }
     }
 
     public static void copy(Player original, Player clone) {
