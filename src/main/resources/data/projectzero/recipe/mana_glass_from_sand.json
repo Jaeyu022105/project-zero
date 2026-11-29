@@ -1,25 +1,21 @@
 {
-  "type": "minecraft:crafting_shapeless",
-  "category": "building",
-  "ingredients": [
-    {
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "ASA",
+    "S S",
+    "ASA"
+  ],
+  "key": {
+    "A": {
       "item": "minecraft:amethyst_shard"
     },
-    {
-      "item": "minecraft:amethyst_shard"
-    },
-    {
-      "item": "minecraft:amethyst_shard"
-    },
-    {
-      "item": "minecraft:amethyst_shard"
-    },
-    {
+    "S": {
       "item": "minecraft:sand"
     }
-  ],
+  },
   "result": {
-    "id": "projectzero:mana_glass",
-    "count": 2
+    "id": "projectzero:mana_glass_mix",
+    "count": 4
   }
 }

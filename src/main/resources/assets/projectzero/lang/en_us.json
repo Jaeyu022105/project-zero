@@ -307,5 +307,6 @@
   "block.projectzero.mana_glass_pane": "Mana Glass Pane",
   "block.projectzero.crystal_moss": "Crystal Moss",
   "block.projectzero.crystal_moss_carpet": "Crystal Moss Carpet",
-  "block.projectzero.mana_lamp": "Mana Lamp"
+  "block.projectzero.mana_lamp": "Mana Lamp",
+  "item.projectzero.mana_glass_mix": "Mana Glass Mix"
 }

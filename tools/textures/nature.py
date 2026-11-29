@@ -438,6 +438,15 @@ def mana_lamp():
     d.rectangle((6, 6, 9, 9), fill=(239, 222, 255, 255))
     im.save(OUT + "mana_lamp.png")
 
+def mana_glass_mix_item():
+    r = random.Random(103); im = Image.new("RGBA", (16, 16), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
+    d.polygon(((3, 5), (8, 2), (13, 5), (12, 12), (7, 14), (3, 11)), fill=(103, 78, 133, 255), outline=(58, 44, 78, 255))
+    for x, y in ((5, 6), (8, 4), (10, 7), (6, 10), (9, 11)):
+        n = r.randrange(16)
+        im.putpixel((x, y), (clamp(173+n), clamp(138+n), clamp(215+n), 255))
+    d.point((8, 7), fill=(243, 224, 255, 255))
+    im.save("src/main/resources/assets/projectzero/textures/item/mana_glass_mix.png")
+
 def stripped_thornwood_wood():
     # A bark-free version of the stripped log, with end grain on every face.
     r = random.Random(102); im = Image.new("RGBA", (16, 16))
@@ -474,4 +483,4 @@ if __name__ == "__main__":
     baobab_trapdoor(); baobab_sapling(); baobab_door_item()
     blood_grass(); thornwood_log(); thornwood_log_top(); thornwood_planks(); thornwood_stripped()
     stripped_thornwood_wood(); blood_fibre_item(); thornwood_door_item()
-    thornwood_thorns(); thornwood_sapling(); mana_glass(); crystal_moss(); mana_lamp()
+    thornwood_thorns(); thornwood_sapling(); mana_glass(); crystal_moss(); mana_lamp(); mana_glass_mix_item()

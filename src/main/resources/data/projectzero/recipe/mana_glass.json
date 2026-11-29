@@ -2,7 +2,7 @@
   "type": "minecraft:smelting",
   "category": "blocks",
   "ingredient": {
-    "item": "minecraft:amethyst_shard"
+    "item": "projectzero:mana_glass_mix"
   },
   "result": {
     "id": "projectzero:mana_glass"

@@ -92,6 +92,7 @@ public final class ModCreativeTabs {
                         output.accept(ModNature.CRYSTAL_MOSS.get());
                         output.accept(ModNature.CRYSTAL_MOSS_CARPET.get());
                         output.accept(ModNature.MANA_LAMP.get());
+                        output.accept(ModItems.MANA_GLASS_MIX.get());
                         output.accept(ModItems.AWAKENING_SHARD.get());
                         output.accept(ModItems.SHARD_VESSEL.get());
                         output.accept(ModItems.SKILLBOOK.get());
