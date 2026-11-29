@@ -225,6 +225,8 @@ Our own mechanic, not in Solo Leveling.
   - First person moves the held item to match.
   - Every movement is animated in third and first person: stride bob and twist, sprint pump and lean, idle breathing, jump, fall, landing squash, crouch, and turn lag.
   - The sword combo is forehand, backhand, overhead chop, then thrust. It resets after 16 ticks without a click.
+  - **[Built] Weighty melee strike timing:** attacks begin with a short weapon-class wind-up, and the server applies the normal vanilla attack only on the strike-frame request after validating reach, line of sight, cooldown and the still-held item. Block breaking remains immediate.
+  - Bare hands, short weapons, swords, tridents, axes and heavy weapons have different wind-up lengths and keyed first- and third-person poses; impact swishes and hit feedback scale with weight.
   - The slash trail traces the real blade tip.
   - Every item swings its own way: bare hands box (guard, jab, cross, hook, uppercut), and pickaxe, axe, shovel, hoe, trident, mace, fishing rod, thrown items and blocks each have their own motion. **Owner rule:** every new item or action gets a unique animation.
   - **Owner rule:** all our future mobs ship with full movement and attack animation sets (game-feel skill §8).

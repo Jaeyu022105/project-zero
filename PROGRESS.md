@@ -23,6 +23,8 @@ Last updated: **2026-11-29**
 - Monster parts and monster crystals: player-kill drops from vanilla mobs, rank-scaled part rolls, rank-matched gate crystals, cooking recipes, original textures, sell values and tooltips (§18).
 - Companions foundation and screen: saved summon/pet roster, Spirit Hound leveling hook, Beastcaller-only SUMMONS screen, random companion stat growth, server-validated stat spending, Bond Crystal reset, and stored/displayed gear slots (§13).
 - Backpacks (§12): Leather Satchel (9), Hunter's Pack (18), and Rank Pack (27), with recipes, original placeholder icons, a dedicated persistent equipment slot, item-owned container contents, B-key menu and server-side no-nesting/capacity rules.
+- Backpack screen fix: System-style player inventory and hotbar slots at the real menu positions, clear divider/label spacing, and a cyan hover treatment.
+- Weighty melee attacks: client wind-ups by weapon weight, server-validated strike-frame hits, keyed first/third-person poses, and impact feedback; block breaking remains immediate.
 - Skywood and Baobab building sets: stripped logs, wood, slabs, stairs, fences, gates, doors, trapdoors, buttons, pressure plates, feature-growing saplings, crafting, loot, tags, original textures and item-specific placement animations (§15).
 - Player animations for every movement and held item; enemy blood and skill marks; boss weakness table.
 

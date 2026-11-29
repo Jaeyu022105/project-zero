@@ -16,7 +16,7 @@ After every meaningful prompt or implementation pass, update this file with:
 - **Session logs (bottom, oldest first, newest last)** are history. Append one per task using the format `### Session Log â€” YYYY-MM-DD (Short Title)` with **Context & Direction Check**, **Changes Made**, **Verification Executed**, and **Remaining Recommendations**, separated by `---`. Do not rewrite old logs.
 - To find unlogged work, compare `git log -1 -- HANDOFF.md` with `git log` on `main`.
 
-Last caught up: **2026-11-29** (Codex 7: interaction animation fixes and tiered backpacks with a dedicated slot and item-owned storage).
+Last caught up: **2026-11-29** (Codex 8: backpack inventory screen fix and server-validated strike-frame melee attacks).
 
 ---
 
@@ -82,7 +82,8 @@ Version **0.1.0** plus the job system (no new version number yet). Implemented:
 - Summons key **U** opens `CompanionsScreen` for companion-enabled jobs and shows a short System action-bar notice for other jobs. The Status window's SUMMONS button remains.
 - Bare-hand block and entity use play a dedicated open-hand touch pose; attacks retain the boxing punch. Axes use a heavy two-hand swing, overhead chops against logs and wider sprint swings, in third and first person.
 - First use of a waypoint stone attunes it, shows the attunement notice and opens the travel list immediately.
-- Backpacks: Leather Satchel (9 slots), Hunter's Pack (18), Rank Pack (27); equip in the extra GEAR slot, then press **B**. Contents persist on the item. Pack contents cannot contain another backpack.
+- Backpacks: Leather Satchel (9 slots), Hunter's Pack (18), Rank Pack (27); equip in the extra GEAR slot, then press **B**. The screen draws the 27 player inventory and 9 hotbar slots at their real menu positions, supports shift-click both ways and displays each pack's active capacity. Contents persist on the item. Pack contents cannot contain another backpack.
+- Melee attacks use `combat/WeaponFeelRules` wind-up timings. The client previews the keyed pose, then the strike-frame request validates target, reach, line of sight, cooldown and held item on the server before invoking vanilla `Player.attack`; block breaking remains immediate. Cancelled wind-ups clear their pending pose.
 - Top-right minimap (`client/MinimapOverlay`): client-only dynamic terrain texture updated 12 rows per tick, loaded-chunk-only gate scan every 20 ticks, nearby player dots, objective-marker hook, biome tint and name, coordinates, and cave-floor sampling in ceiling/dungeon dimensions. Options are under `ui.minimap`, `ui.minimapSize`, `ui.minimapZoom`, and `ui.minimapCoords`.
 - Waypoint stones (`waypoints/`): craftable waist-high rune markers (light 7), placed-world records stored per dimension and player-known locations in persistent player NBT. First use attunes a stone; known use opens a System list; owners can sneak-use to rename; server-validated travel finds a safe arrival point, plays effects and enforces a 30-second cooldown. Placement and cross-dimension travel exclude the dungeon and Library; travel is limited to natural, skylit, non-ceiling dimensions. The minimap draws known stones as cyan diamonds with rim arrows.
 - Nature wood sets (`ModNature`, `NatureEvents`, `tools/textures/nature.py`): Skywood and Baobab have logs, planks, stripped logs, wood and stripped wood, slabs, stairs, fences, gates, doors, trapdoors, buttons, pressure plates and saplings. Axe stripping preserves pillar orientation; each set has recipes, loot, block/item tags, creative entries, translations, original 16×16 textures, and distinct held-item placement poses. Skywood leaves have a 5% sapling drop.
@@ -90,7 +91,7 @@ Version **0.1.0** plus the job system (no new version number yet). Implemented:
 - Data saved with the player and kept on death (accessories follow `keepInventory`).
 - Operator test commands: `/pz xp <amount>`, `/pz info`, `/pz reset`, `/pz job set <id>`, `/pz job reroll`, `/pz job clear`, `/pz companion list|add <entity> <name>|xp <name> <amount>`, `/pz shard give [count] [tier]`, `/pz vessel charge <xp>`, `/pz crystal small|large|colossal`, `/pz domain`, `/pz reawaken`, `/pz skill learn|forget|list|slot|mana|book`, `/pz title list|equip <id|none>`, `/pz milestone add <stat> <n>`, `/pz gear roll <slot> <rarity> <rank>`, `/pz mob spawn <entity> <rank> [level]`, `/pz gate spawn <rank> <size> [sea|ancient]`, `/pz gate leave`, `/pz gate age <days>`, `/pz gate break`.
 
-**Built and verified in a loaded world (`gradlew runClient`).**
+Earlier tasks were tested in a loaded world. The latest backpack-screen and melee changes only received a Java 21 build; they have not been tested in a loaded world.
 
 ---
 
@@ -138,7 +139,7 @@ Package layout (`src/main/java/com/projectzero/`):
 - `titles/`: `MilestoneTracker` (`projectzero:milestones`), `Title`, `TitleRegistry` (`data/<ns>/titles/*.json`), `PlayerTitles` (`projectzero:titles`), `TitleService`, `TitleCommands`, `TitleEvents`.
 - `equipment/`: accessories plus `BackpackItem`, `PlayerBackpack` (`projectzero:backpack`), `BackpackService`, `BackpackMenu`, and `BackpackEvents`. Backpack contents use the vanilla `minecraft:container` item data component.
 - `anim/InteractionAnimationEvents.java`: server-broadcast touch poses for bare-hand block and entity use. `client/anim/PlayerPoses` holds the interact and axe context poses.
-- `combat/`: `BossAffinity` (boss elemental weaknesses/resistances), hit feedback, player movement/action poses (`PlayerPoses`).
+- `combat/`: `BossAffinity` (boss elemental weaknesses/resistances), `WeaponFeelRules` (melee wind-up timing and class poses), `MeleeAttackEvents` (cancel matching vanilla immediate hit), hit feedback, player movement/action poses (`PlayerPoses`).
 - `gates/`: `GateRank` (`E..S`), `GateSize` (`SMALL`/`MEDIUM`/`LARGE`), `GateRules` (`projectzero:gateSpawning`, `projectzero:gateAging`, `projectzero:dungeonBreaks`, `projectzero:breakCorruption` gamerules + aging/break/storm/corruption constants), `MobScaling`, `GateBlock`, `GateBlockEntity`, `RiftShape`, `AncientGate`, `AncientGateStoneBlock`, `AncientStonePiece`, `AncientGateFeature`, `ManaCrystalBlock`, `DungeonSavedData`, `CorruptionSavedData`, `CorruptionService`, `GateDungeonArena`, `GateService`, `MobCommands`, `GateCommands`, `MobEvents`.
 - `awakening/`
   - `AwakeningRules.java`: `VESSEL_DIVERT = 0.5`, `VESSEL_TIER_FRACTION = 0.6`, `MAX_SHARD_TIER = 5`, tier threshold/name/color helpers.
@@ -153,13 +154,14 @@ Package layout (`src/main/java/com/projectzero/`):
 - `waypoints/`: `WaypointRules` (travel cooldown, range, safety search and forbidden dimension tag), `WaypointSavedData` (per-dimension marker records), `PlayerWaypoints` (attuned dimensions and positions, copied on clone), `WaypointService` (placement, attunement, list sync, safe travel and rename), `WaypointEvents`, `WaypointStoneBlock`, `WaypointStoneItem`.
 - `companions/`: `PlayerCompanions` (`projectzero:companions`, copied on clone), `CompanionEntry`, `CompanionKind`, `CompanionRules`, `CompanionService`, `CompanionEvents`, `CompanionCommands`; `CompanionService` owns roster writes and sync.
 - `network/`
-  - `ModNetwork.java`: Forge `SimpleChannel` (`projectzero:main`), protocol version `14`. Bump the version when a packet's format changes.
-  - `SyncStatsPacket`, `AllocateStatPacket`, `SyncJobPacket`, `VisionOverlayPacket`, `SyncSkillsPacket`, `CastSkillPacket`, `SyncTitlesPacket`, `CycleTitlePacket`, `SyncStatBonusesPacket`, `OpenAccessoriesPacket`, `SyncWornGearPacket`, `SwitchPresetPacket`, `AssignSkillSlotPacket`, `SkillVisualPacket`, `SystemNoticePacket`, `SyncWaypointsPacket`, `WaypointTravelPacket`, `RenameWaypointPacket`, `SyncCompanionsPacket`, `SpendCompanionPointPacket`, `UseBondCrystalPacket`, `OpenBackpackPacket`.
+  - `ModNetwork.java`: Forge `SimpleChannel` (`projectzero:main`), protocol version `15`. Bump the version when a packet's format changes.
+  - `SyncStatsPacket`, `AllocateStatPacket`, `SyncJobPacket`, `VisionOverlayPacket`, `SyncSkillsPacket`, `CastSkillPacket`, `SyncTitlesPacket`, `CycleTitlePacket`, `SyncStatBonusesPacket`, `OpenAccessoriesPacket`, `SyncWornGearPacket`, `SwitchPresetPacket`, `AssignSkillSlotPacket`, `SkillVisualPacket`, `SystemNoticePacket`, `SyncWaypointsPacket`, `WaypointTravelPacket`, `RenameWaypointPacket`, `SyncCompanionsPacket`, `SpendCompanionPointPacket`, `UseBondCrystalPacket`, `OpenBackpackPacket`, `MeleeAttackPacket`.
 - `client/`
   - `ClientStatsCache`, `ClientJobCache`, `ClientSkillsCache`, `ClientTitlesCache`, `ClientBonusCache`, `ClientNoticeCache`, `ClientWaypointCache`, `ClientCompanionsCache`: synced local caches with zero client-only imports so packet handlers are server-safe.
   - `WaypointScreen` and `WaypointRenameScreen`: System-style travel list and owner rename form.
 - `ClientEvents.java` & `ClientModEvents.java`: logout cache reset (including companions), `JobCardRenderer`, and menu screens for `AccessoryScreen` and `BackpackScreen`.
   - `ModKeyBindings.java`: `K` opens Status; `U` opens SUMMONS; `B` opens the equipped backpack; `J` opens Skills; `R` cycles presets; `Z`, `X`, `C`, `V` cast skill slots 1–4.
+  - `client/anim/MeleeAttackClient.java`: begins a local melee pose on left-click, cancels on item swap or incoming damage, and sends the strike request on its timed frame.
   - `StatusScreen.java`, `CompanionsScreen.java`, `AccessoryScreen.java`, `BackpackScreen.java`, `SkillLoadoutScreen.java`, `SkillHudOverlay.java`, `SystemNoticeOverlay.java`, `VisionOverlayRenderer.java`.
 
 Resources:
@@ -1230,6 +1232,26 @@ Tested: `gradlew build` passes on the owner's PC. Not yet tested in game (runCli
 
 **Remaining Recommendations**
 1. Run the listed interaction, waypoint, SUMMONS and backpack checks in `runClient`.
+2. Replace backpack placeholder icons and add backpack model rendering in the planned art pass (`TODO(claude-art)`).
+
+---
+
+### Session Log — 2026-11-29 (Codex 8: backpack screen, weapon weight)
+
+**Context & Direction Check**
+- Followed `.agents/prompts/codex-8.md` in two stages on `codex/8-weapon-weight`. Stage 1 was built, committed as `fix(equipment): backpack screen shows the player inventory`, and pushed before Stage 2. Stage 2 was built and committed as `feat(combat): weapon wind-ups and strike-frame hits`. Commits use `Jaeyu022105` with no AI attribution lines; pushes target only `codex/8-weapon-weight`.
+
+**Changes Made**
+- Fixed `BackpackScreen`: drew all 36 player inventory and hotbar cells behind their existing `BackpackMenu` slots, moved the Inventory label above its divider, gave hovered cells a cyan System tint, and softened the inactive-capacity tint. `BackpackMenu` continues to provide real slots and both shift-click directions for 9, 18 and 27 capacity packs.
+- Added `WeaponFeelRules`, client wind-up and cancellation state, and a two-step server-validated `MeleeAttackPacket`. The server validates that the same item is still held, target reach and line of sight, and attack cooldown before calling vanilla `Player.attack`. Block-breaking stays immediate.
+- Added keyed weapon class poses in first and third person, alternating sword directions, the existing long axe draw-back, weight-scaled strike swish and hit feedback. Bumped the network protocol to 15. Updated `DESIGN-DOCUMENT.md` §10 and `PROGRESS.md` for the strike-frame rule.
+
+**Verification Executed**
+- On Java 21, ran `$env:JAVA_HOME = "C:\Users\Jaime\AppData\Roaming\.minecraft\runtime\java-runtime-delta\windows\java-runtime-delta"; .\gradlew.bat build --no-daemon` after each checkpoint. Both builds completed **BUILD SUCCESSFUL**.
+- I could not test these changes in game. In `runClient`, test each backpack capacity (9/18/27), inventory and hotbar clicks and both shift-click directions, label/hover styling and the smallest GUI scale; then test bare hands, dagger/short weapons, sword combo, trident, axe, mace and unknown/modded-speed fallback, confirm hits land on the strike frame with the correct item held, confirm switching items or taking a hit cancels, ensure block breaking remains instant, and validate reach, line of sight and cooldown on a multiplayer server.
+
+**Remaining Recommendations**
+1. Run the listed screen and combat checks in a loaded world, including multiplayer packet validation.
 2. Replace backpack placeholder icons and add backpack model rendering in the planned art pass (`TODO(claude-art)`).
 
 ---
