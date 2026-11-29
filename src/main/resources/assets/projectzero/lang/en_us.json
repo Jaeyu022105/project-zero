@@ -308,5 +308,16 @@
   "block.projectzero.crystal_moss": "Crystal Moss",
   "block.projectzero.crystal_moss_carpet": "Crystal Moss Carpet",
   "block.projectzero.mana_lamp": "Mana Lamp",
-  "item.projectzero.mana_glass_mix": "Mana Glass Mix"
+  "item.projectzero.mana_glass_mix": "Mana Glass Mix",
+  "block.projectzero.salt_block": "Salt Block",
+  "block.projectzero.polished_salt": "Polished Salt",
+  "block.projectzero.salt_bricks": "Salt Bricks",
+  "block.projectzero.salt_brick_slab": "Salt Brick Slab",
+  "block.projectzero.salt_brick_stairs": "Salt Brick Stairs",
+  "block.projectzero.salt_brick_wall": "Salt Brick Wall",
+  "block.projectzero.brine_reeds": "Brine Reeds",
+  "block.projectzero.reed_basket": "Reed Basket",
+  "item.projectzero.salt": "Salt",
+  "item.projectzero.brine_reed": "Brine Reed",
+  "item.projectzero.salted_meat": "Salted Beast Meat"
 }

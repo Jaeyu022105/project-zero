@@ -1,0 +1,91 @@
+{
+  "multipart": [
+    {
+      "apply": {
+        "model": "projectzero:block/salt_brick_wall_post"
+      },
+      "when": {
+        "up": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "projectzero:block/salt_brick_wall_side",
+        "uvlock": true
+      },
+      "when": {
+        "OR": [
+          {
+            "north": "low"
+          },
+          {
+            "north": "tall"
+          }
+        ]
+      }
+    },
+    {
+      "apply": {
+        "model": "projectzero:block/salt_brick_wall_side",
+        "uvlock": true,
+        "y": 90
+      },
+      "when": {
+        "OR": [
+          {
+            "east": "low"
+          },
+          {
+            "east": "tall"
+          }
+        ]
+      }
+    },
+    {
+      "apply": {
+        "model": "projectzero:block/salt_brick_wall_side",
+        "uvlock": true,
+        "y": 180
+      },
+      "when": {
+        "OR": [
+          {
+            "south": "low"
+          },
+          {
+            "south": "tall"
+          }
+        ]
+      }
+    },
+    {
+      "apply": {
+        "model": "projectzero:block/salt_brick_wall_side",
+        "uvlock": true,
+        "y": 270
+      },
+      "when": {
+        "OR": [
+          {
+            "west": "low"
+          },
+          {
+            "west": "tall"
+          }
+        ]
+      }
+    },
+    {
+      "apply": {
+        "model": "projectzero:block/salt_brick_wall_inventory"
+      },
+      "when": {
+        "up": "false",
+        "north": "none",
+        "east": "none",
+        "south": "none",
+        "west": "none"
+      }
+    }
+  ]
+}

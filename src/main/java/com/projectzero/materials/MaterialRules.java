@@ -37,6 +37,9 @@ public final class MaterialRules {
     public static final float RAW_MEAT_SATURATION = 0.3F;
     public static final int COOKED_MEAT_NUTRITION = 9;
     public static final float COOKED_MEAT_SATURATION = 0.9F;
+    /** Salted raw meat keeps as a portable preserved ration and feeds better than uncooked meat. */
+    public static final int SALTED_MEAT_NUTRITION = 6;
+    public static final float SALTED_MEAT_SATURATION = 0.6F;
 
     public record PartDrop(RegistryObject<Item> item, float chance) {}
 
@@ -68,6 +71,7 @@ public final class MaterialRules {
             Map.entry(ModMaterials.BEAST_PELT.get(), 5),
             Map.entry(ModMaterials.RAW_BEAST_MEAT.get(), 2),
             Map.entry(ModMaterials.COOKED_BEAST_MEAT.get(), 3),
+            Map.entry(ModMaterials.SALTED_MEAT.get(), 4),
             Map.entry(ModMaterials.CHITIN_PLATE.get(), 5),
             Map.entry(ModMaterials.VENOM_GLAND.get(), 7),
             Map.entry(ModMaterials.BONE_SHARD.get(), 3),

@@ -472,6 +472,71 @@ def thornwood_door_item():
     d.point((10, 8), fill=(233, 176, 113, 255))
     im.save("src/main/resources/assets/projectzero/textures/item/thornwood_door.png")
 
+def salt_block():
+    r = random.Random(104); im = Image.new("RGBA", (16, 16))
+    for x in range(16):
+        for y in range(16):
+            n = r.randint(-11, 11); c = (222, 211, 203) if (x + y) % 4 else (207, 185, 182)
+            if (x * 7 + y * 3) % 19 == 0: c = (244, 225, 223)
+            im.putpixel((x, y), (clamp(c[0] + n), clamp(c[1] + n), clamp(c[2] + n), 255))
+    for p in ((2, 3), (11, 5), (7, 10), (13, 13), (4, 14)):
+        im.putpixel(p, (249, 230, 226, 255))
+    im.save(OUT + "salt_block.png")
+
+def polished_salt():
+    r = random.Random(105); im = Image.new("RGBA", (16, 16))
+    for y in range(16):
+        for x in range(16):
+            n = r.randint(-5, 5); c = (225, 214, 211) if (x // 4 + y // 4) % 2 else (213, 202, 202)
+            if x in (0, 15) or y in (0, 15): c = (193, 177, 177)
+            im.putpixel((x, y), (clamp(c[0] + n), clamp(c[1] + n), clamp(c[2] + n), 255))
+    im.save(OUT + "polished_salt.png")
+
+def salt_bricks():
+    r = random.Random(106); im = Image.new("RGBA", (16, 16)); d = ImageDraw.Draw(im)
+    for row, y in enumerate((0, 5, 10, 15)):
+        shift = 0 if row % 2 else 4
+        d.line((0, y, 15, y), fill=(104, 87, 91, 255))
+        for x in range(shift, 16, 8): d.line((x, y, x, min(15, y + 5)), fill=(111, 93, 97, 255))
+    for x in range(16):
+        for y in range(16):
+            if im.getpixel((x, y))[3] == 0:
+                n = r.randint(-7, 7); c = (215, 196, 194)
+                im.putpixel((x, y), (clamp(c[0] + n), clamp(c[1] + n), clamp(c[2] + n), 255))
+    im.save(OUT + "salt_bricks.png")
+
+def brine_reeds():
+    r = random.Random(107); im = Image.new("RGBA", (16, 16), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
+    for x in (3, 6, 9, 12):
+        top = r.randint(1, 7); color = (133 + r.randrange(20), 151 + r.randrange(18), 100, 255)
+        d.line((8, 15, x, top), fill=(72, 94, 73, 255), width=2)
+        d.line((8, 15, x, top), fill=color, width=1)
+        if x in (6, 12): d.ellipse((x - 1, max(0, top - 3), x + 1, top + 1), fill=(168, 113, 84, 255))
+    im.save(OUT + "brine_reeds.png")
+
+def reed_basket():
+    r = random.Random(108); im = Image.new("RGBA", (16, 16))
+    for y in range(16):
+        for x in range(16):
+            edge = x < 2 or x > 13 or y < 2 or y > 13
+            n = r.randint(-8, 8); c = (147, 123, 83) if (x + y) % 2 else (174, 149, 104)
+            if edge: c = (116, 94, 65)
+            im.putpixel((x, y), (clamp(c[0] + n), clamp(c[1] + n), clamp(c[2] + n), 255))
+    im.save(OUT + "reed_basket.png")
+
+def salt_item():
+    im = Image.new("RGBA", (16, 16), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
+    d.polygon(((2, 9), (5, 4), (10, 2), (14, 7), (12, 13), (6, 14)), fill=(222, 210, 211, 255), outline=(139, 119, 126, 255))
+    for p in ((5, 7), (9, 5), (10, 10), (7, 12)): d.point(p, fill=(251, 235, 235, 255))
+    im.save("src/main/resources/assets/projectzero/textures/item/salt.png")
+
+def salted_meat_item():
+    im = Image.new("RGBA", (16, 16), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
+    d.polygon(((2, 5), (5, 2), (11, 3), (14, 7), (12, 13), (6, 14), (3, 11)), fill=(151, 73, 68, 255), outline=(77, 39, 41, 255))
+    d.polygon(((5, 5), (9, 4), (12, 7), (10, 10), (6, 9)), fill=(193, 108, 95, 255))
+    for p in ((4, 4), (8, 3), (12, 5), (5, 11), (10, 12)): d.point(p, fill=(242, 228, 218, 255))
+    im.save("src/main/resources/assets/projectzero/textures/item/salted_meat.png")
+
 if __name__ == "__main__":
     glowcap_gills(); violet_cap()
     skywood_log(); skywood_log_top(); skywood_planks(); skywood_leaves()
@@ -483,4 +548,5 @@ if __name__ == "__main__":
     baobab_trapdoor(); baobab_sapling(); baobab_door_item()
     blood_grass(); thornwood_log(); thornwood_log_top(); thornwood_planks(); thornwood_stripped()
     stripped_thornwood_wood(); blood_fibre_item(); thornwood_door_item()
+    salt_block(); polished_salt(); salt_bricks(); brine_reeds(); reed_basket(); salt_item(); salted_meat_item()
     thornwood_thorns(); thornwood_sapling(); mana_glass(); crystal_moss(); mana_lamp(); mana_glass_mix_item()

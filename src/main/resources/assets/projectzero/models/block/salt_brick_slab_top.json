@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/slab_top",
+  "textures": {
+    "bottom": "projectzero:block/salt_bricks",
+    "top": "projectzero:block/salt_bricks",
+    "side": "projectzero:block/salt_bricks"
+  }
+}

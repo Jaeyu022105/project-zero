@@ -27,6 +27,11 @@ public final class ModMaterials {
                     .nutrition(MaterialRules.COOKED_MEAT_NUTRITION)
                     .saturationModifier(MaterialRules.COOKED_MEAT_SATURATION).build()),
                     "tooltip.projectzero.source.beast"));
+    public static final RegistryObject<Item> SALTED_MEAT = ModItems.ITEMS.register("salted_meat", () ->
+            new MaterialItem(new Item.Properties().food(new FoodProperties.Builder()
+                    .nutrition(MaterialRules.SALTED_MEAT_NUTRITION)
+                    .saturationModifier(MaterialRules.SALTED_MEAT_SATURATION).build()),
+                    "tooltip.projectzero.source.beast"));
     public static final RegistryObject<Item> CHITIN_PLATE = material("chitin_plate", "tooltip.projectzero.source.arachnid");
     public static final RegistryObject<Item> VENOM_GLAND = material("venom_gland", "tooltip.projectzero.source.arachnid");
     public static final RegistryObject<Item> BONE_SHARD = material("bone_shard", "tooltip.projectzero.source.undead");

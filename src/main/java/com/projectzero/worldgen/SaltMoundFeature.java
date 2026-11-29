@@ -24,7 +24,7 @@ public class SaltMoundFeature extends Feature<NoneFeatureConfiguration> {
         WorldGenLevel level = ctx.level();
         RandomSource r = ctx.random();
         BlockPos o = ctx.origin();
-        BlockState salt = ModNature.SALT_CRUST.get().defaultBlockState();
+        BlockState salt = ModNature.SALT_BLOCK.get().defaultBlockState();
         if (r.nextFloat() < 0.25F) {
             cone(level, o, 2.6 + r.nextDouble(), 4 + r.nextInt(2), salt);
             return true;

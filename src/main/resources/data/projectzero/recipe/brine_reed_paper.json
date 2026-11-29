@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "RRR"
+  ],
+  "key": {
+    "R": {
+      "item": "projectzero:brine_reed"
+    }
+  },
+  "result": {
+    "id": "minecraft:paper",
+    "count": 3
+  }
+}

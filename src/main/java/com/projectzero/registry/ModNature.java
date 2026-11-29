@@ -137,6 +137,31 @@ public final class ModNature {
     public static final RegistryObject<Block> SALT_CRUST = block("salt_crust",
             () -> new Block(BlockBehaviour.Properties.ofFullCopy(net.minecraft.world.level.block.Blocks.CALCITE)
                     .mapColor(MapColor.SNOW).strength(0.6F).sound(SoundType.TUFF)));
+    /** Crystalline salt mined from the flats and formed into the salt-brick building set. */
+    public static final RegistryObject<Block> SALT_BLOCK = block("salt_block",
+            () -> new Block(BlockBehaviour.Properties.ofFullCopy(Blocks.CALCITE)
+                    .mapColor(MapColor.SNOW).strength(0.8F).sound(SoundType.CALCITE)));
+    public static final RegistryObject<Block> POLISHED_SALT = block("polished_salt",
+            () -> new Block(BlockBehaviour.Properties.ofFullCopy(Blocks.POLISHED_DIORITE)
+                    .mapColor(MapColor.SNOW).strength(1.2F).sound(SoundType.CALCITE)));
+    public static final RegistryObject<Block> SALT_BRICKS = block("salt_bricks",
+            () -> new Block(BlockBehaviour.Properties.ofFullCopy(Blocks.BRICKS)
+                    .mapColor(MapColor.SNOW).strength(1.5F).sound(SoundType.CALCITE)));
+    public static final RegistryObject<Block> SALT_BRICK_SLAB = block("salt_brick_slab",
+            () -> new SlabBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.BRICK_SLAB)
+                    .mapColor(MapColor.SNOW).sound(SoundType.CALCITE)));
+    public static final RegistryObject<Block> SALT_BRICK_STAIRS = block("salt_brick_stairs",
+            () -> new StairBlock(SALT_BRICKS.get().defaultBlockState(), BlockBehaviour.Properties.ofFullCopy(Blocks.BRICK_STAIRS)
+                    .mapColor(MapColor.SNOW).sound(SoundType.CALCITE)));
+    public static final RegistryObject<Block> SALT_BRICK_WALL = block("salt_brick_wall",
+            () -> new net.minecraft.world.level.block.WallBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.BRICK_WALL)
+                    .mapColor(MapColor.SNOW).sound(SoundType.CALCITE)));
+    public static final RegistryObject<Block> BRINE_REEDS = block("brine_reeds",
+            () -> new com.projectzero.nature.BrineReedBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.TALL_SEAGRASS)
+                    .mapColor(MapColor.PLANT).strength(0.1F).sound(SoundType.GRASS)));
+    public static final RegistryObject<Block> REED_BASKET = block("reed_basket",
+            () -> new Block(BlockBehaviour.Properties.ofFullCopy(Blocks.BARREL)
+                    .mapColor(MapColor.WOOD).strength(1.0F).sound(SoundType.BAMBOO_WOOD)));
     /** Solid glowing mana crystal: Crystal Tundra outcrops. */
     public static final RegistryObject<Block> MANA_CRYSTAL_BLOCK = block("mana_crystal_block",
             () -> new Block(BlockBehaviour.Properties.ofFullCopy(net.minecraft.world.level.block.Blocks.AMETHYST_BLOCK)

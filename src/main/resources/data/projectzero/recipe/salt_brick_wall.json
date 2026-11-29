@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "SSS",
+    "SSS"
+  ],
+  "key": {
+    "S": {
+      "item": "projectzero:salt_bricks"
+    }
+  },
+  "result": {
+    "id": "projectzero:salt_brick_wall",
+    "count": 6
+  }
+}

@@ -26,6 +26,7 @@ public final class ModCreativeTabs {
                         output.accept(ModMaterials.BEAST_PELT.get());
                         output.accept(ModMaterials.RAW_BEAST_MEAT.get());
                         output.accept(ModMaterials.COOKED_BEAST_MEAT.get());
+                        output.accept(ModMaterials.SALTED_MEAT.get());
                         output.accept(ModMaterials.CHITIN_PLATE.get());
                         output.accept(ModMaterials.VENOM_GLAND.get());
                         output.accept(ModMaterials.BONE_SHARD.get());
@@ -69,6 +70,16 @@ public final class ModCreativeTabs {
                         output.accept(ModNature.BAOBAB_PRESSURE_PLATE.get());
                         output.accept(ModNature.BAOBAB_SAPLING.get());
                         output.accept(ModNature.SALT_CRUST.get());
+                        output.accept(ModItems.SALT.get());
+                        output.accept(ModNature.SALT_BLOCK.get());
+                        output.accept(ModNature.POLISHED_SALT.get());
+                        output.accept(ModNature.SALT_BRICKS.get());
+                        output.accept(ModNature.SALT_BRICK_SLAB.get());
+                        output.accept(ModNature.SALT_BRICK_STAIRS.get());
+                        output.accept(ModNature.SALT_BRICK_WALL.get());
+                        output.accept(ModItems.BRINE_REED.get());
+                        output.accept(ModNature.BRINE_REEDS.get());
+                        output.accept(ModNature.REED_BASKET.get());
                         output.accept(ModNature.MANA_CRYSTAL_BLOCK.get());
                         output.accept(ModNature.FIREFLY_BUSH.get());
                         output.accept(ModItems.BLOOD_FIBRE.get());

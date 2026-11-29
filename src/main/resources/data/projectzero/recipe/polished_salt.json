@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "SS",
+    "SS"
+  ],
+  "key": {
+    "S": {
+      "item": "projectzero:salt_block"
+    }
+  },
+  "result": {
+    "id": "projectzero:polished_salt",
+    "count": 4
+  }
+}

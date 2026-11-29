@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "projectzero:block/salt_brick_slab"
+    },
+    "type=top": {
+      "model": "projectzero:block/salt_brick_slab_top"
+    },
+    "type=double": {
+      "model": "projectzero:block/salt_bricks"
+    }
+  }
+}

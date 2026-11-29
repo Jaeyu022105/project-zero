@@ -111,6 +111,8 @@ public final class ModFeatures {
             FEATURES.register("ice_shard", com.projectzero.worldgen.IceShardFeature::new);
     public static final RegistryObject<Feature<NoneFeatureConfiguration>> STILT_HUT =
             FEATURES.register("stilt_hut", com.projectzero.worldgen.StiltHutFeature::new);
+    public static final RegistryObject<Feature<NoneFeatureConfiguration>> BRINE_REEDS =
+            FEATURES.register("brine_reeds", com.projectzero.worldgen.BrineReedsFeature::new);
 
     /** Crooked Thornwood grove tree and Bloodmoon grass undergrowth. */
     public static final RegistryObject<Feature<NoneFeatureConfiguration>> THORNWOOD =

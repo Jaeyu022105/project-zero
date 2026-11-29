@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "half=lower,waterlogged=false": {
+      "model": "projectzero:block/brine_reeds"
+    },
+    "half=lower,waterlogged=true": {
+      "model": "projectzero:block/brine_reeds"
+    },
+    "half=upper,waterlogged=false": {
+      "model": "projectzero:block/brine_reeds"
+    }
+  }
+}

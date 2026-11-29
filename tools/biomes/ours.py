@@ -95,6 +95,8 @@ def features():
         configured(n, {"type": "projectzero:" + n, "config": {}})
     placed("kopje", "projectzero:kopje", rarity=6)
     placed("salt_mound", "projectzero:salt_mound", rarity=5, water=False)
+    configured("brine_reeds", {"type": "projectzero:brine_reeds", "config": {}})
+    placed("brine_reeds", "projectzero:brine_reeds", count=3, heightmap="WORLD_SURFACE_WG", water=False)
     placed("bone_remains", "projectzero:bone_remains", rarity=9)
     # Unique Bloodmoon Steppe flora and its original thornwood tree.
     for n in ["thornwood", "bloodmoon_grass"]:
@@ -156,7 +158,7 @@ BIOMES = {
     # Round 4.
     "salt_flats": ("desert", ["minecraft:patch_cactus_desert", "minecraft:patch_dead_bush_2"],
         ["boulder_stone_rare"],
-        {VEG: ["projectzero:salt_pool", "projectzero:salt_mound"]},
+        {VEG: ["projectzero:salt_pool", "projectzero:salt_mound", "projectzero:brine_reeds"]},
         {"effects": {"fog_color": 15791352, "sky_color": 11063551, "water_color": 10475760, "water_fog_color": 12642552}}),
     "geyser_basin": ("old_growth_pine_taiga", [],
         ["boulder_stone_rare", "fallen_spruce_rare", "fern_carpet"],

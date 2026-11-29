@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "food",
+  "ingredients": [
+    {
+      "item": "projectzero:raw_beast_meat"
+    },
+    {
+      "item": "projectzero:salt"
+    }
+  ],
+  "result": {
+    "id": "projectzero:salted_meat"
+  }
+}

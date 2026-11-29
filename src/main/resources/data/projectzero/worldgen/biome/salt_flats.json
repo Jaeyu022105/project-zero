@@ -90,7 +90,8 @@
       "minecraft:patch_pumpkin",
       "projectzero:boulder_stone_rare",
       "projectzero:salt_pool",
-      "projectzero:salt_mound"
+      "projectzero:salt_mound",
+      "projectzero:brine_reeds"
     ],
     [
       "minecraft:freeze_top_layer"

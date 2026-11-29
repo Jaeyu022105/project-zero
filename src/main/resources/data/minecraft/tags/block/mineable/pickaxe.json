@@ -9,6 +9,12 @@
     "projectzero:mana_glass_pane",
     "projectzero:crystal_moss",
     "projectzero:crystal_moss_carpet",
-    "projectzero:mana_lamp"
+    "projectzero:mana_lamp",
+    "projectzero:salt_block",
+    "projectzero:polished_salt",
+    "projectzero:salt_bricks",
+    "projectzero:salt_brick_slab",
+    "projectzero:salt_brick_stairs",
+    "projectzero:salt_brick_wall"
   ]
 }
