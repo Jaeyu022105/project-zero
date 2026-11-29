@@ -16,7 +16,7 @@ After every meaningful prompt or implementation pass, update this file with:
 - **Session logs (bottom, oldest first, newest last)** are history. Append one per task using the format `### Session Log â€” YYYY-MM-DD (Short Title)` with **Context & Direction Check**, **Changes Made**, **Verification Executed**, and **Remaining Recommendations**, separated by `---`. Do not rewrite old logs.
 - To find unlogged work, compare `git log -1 -- HANDOFF.md` with `git log` on `main`.
 
-Last caught up: **2026-11-29** (Codex 10: Bloodmoon Steppe and Mana Wastes unique blocks).
+Last caught up: **2026-11-29** (Codex 11: Salt Mirror Flats and Spirit Bamboo Sea unique blocks).
 
 ---
 
@@ -86,7 +86,7 @@ Version **0.1.0** plus the job system (no new version number yet). Implemented:
 - Melee attacks use `combat/WeaponFeelRules` wind-up timings. The client previews the keyed pose, then the strike-frame request validates target, reach, line of sight, cooldown and held item on the server before invoking vanilla `Player.attack`; block breaking remains immediate. Cancelled wind-ups clear their pending pose.
 - Top-right minimap (`client/MinimapOverlay`): client-only dynamic terrain texture updated 12 rows per tick, loaded-chunk-only gate scan every 20 ticks, nearby player dots, objective-marker hook, biome tint and name, coordinates, and cave-floor sampling in ceiling/dungeon dimensions. Options are under `ui.minimap`, `ui.minimapSize`, `ui.minimapZoom`, and `ui.minimapCoords`.
 - Waypoint stones (`waypoints/`): craftable waist-high rune markers (light 7), placed-world records stored per dimension and player-known locations in persistent player NBT. First use attunes a stone; known use opens a System list; owners can sneak-use to rename; server-validated travel finds a safe arrival point, plays effects and enforces a 30-second cooldown. Placement and cross-dimension travel exclude the dungeon and Library; travel is limited to natural, skylit, non-ceiling dimensions. The minimap draws known stones as cyan diamonds with rim arrows.
-- Nature wood sets (`ModNature`, `NatureEvents`, `tools/textures/nature.py`): Skywood and Baobab have logs, planks, stripped logs, wood and stripped wood, slabs, stairs, fences, gates, doors, trapdoors, buttons, pressure plates and saplings. Axe stripping preserves pillar orientation; each set has recipes, loot, block/item tags, creative entries, translations, original 16×16 textures, and distinct held-item placement poses. Skywood leaves have a 5% sapling drop. Bloodmoon Steppe now has blood grass/fibre and the Thornwood tree/building set; Mana Wastes has translucent mana glass, panes, crystal moss/carpet and mana lamps.
+- Nature sets (`ModNature`, `NatureEvents`, `tools/textures/nature.py`): Skywood and Baobab have logs, planks, stripped logs, wood and stripped wood, slabs, stairs, fences, gates, doors, trapdoors, buttons, pressure plates and saplings. Axe stripping preserves pillar orientation; each set has recipes, loot, block/item tags, creative entries, translations, original 16×16 textures, and distinct held-item placement poses. Skywood leaves have a 5% sapling drop. Bloodmoon Steppe has blood grass/fibre and Thornwood; Mana Wastes has mana glass, crystal moss/carpet and mana lamps. Salt Mirror Flats now has salt blocks and bricks, brine reeds and reed baskets; Spirit Bamboo Sea has harvestable spirit bamboo and its building set, lotus pads, pink lotus dye and light-13 spirit lanterns.
 - Companions (`companions/`): persistent player roster for summons and pets, XP from companion kills and owner finishing blows after a recent companion hit, three random stat points per level, and Pack Howl Spirit Hounds scaled from the roster entry. Beastcaller gets the SUMMONS screen from K; it shows stats, abilities and four named gear slots. Point-spend and Bond Crystal packets validate the job, roster ownership, points and inventory on the server. Bond Crystal resets spent points; its Pillow-drawn placeholder texture and Spirit Hound visuals are `TODO(claude-art)`.
 - Data saved with the player and kept on death (accessories follow `keepInventory`).
 - Operator test commands: `/pz xp <amount>`, `/pz info`, `/pz reset`, `/pz job set <id>`, `/pz job reroll`, `/pz job clear`, `/pz companion list|add <entity> <name>|xp <name> <amount>`, `/pz shard give [count] [tier]`, `/pz vessel charge <xp>`, `/pz crystal small|large|colossal`, `/pz domain`, `/pz reawaken`, `/pz skill learn|forget|list|slot|mana|book`, `/pz title list|equip <id|none>`, `/pz milestone add <stat> <n>`, `/pz gear roll <slot> <rarity> <rank>`, `/pz mob spawn <entity> <rank> [level]`, `/pz gate spawn <rank> <size> [sea|ancient]`, `/pz gate leave`, `/pz gate age <days>`, `/pz gate break`.
@@ -1300,3 +1300,27 @@ Tested: `gradlew build` passes on the owner's PC. Not yet tested in game (runCli
 **Remaining Recommendations**
 1. Run the listed appearance, drop, crafting, composter and new-world biome checks in `runClient`.
 2. Continue unique craftable plants, foliage, trees and minerals for the remaining biomes in DESIGN-DOCUMENT §15; the wider task remains in progress.
+
+---
+
+### Session Log — 2026-11-29 (Codex 11: biome blocks)
+
+**Context & Direction Check**
+- Followed `.agents/prompts/codex-11.md` stage by stage on `codex/11-biome-blocks`, based on `codex/10-biome-blocks`. Both feature checkpoints were committed and pushed before the final documentation commit. All commits use `Jaeyu022105` with no AI attribution lines; pushes targeted only `codex/11-biome-blocks`.
+- The repository has no food spoilage mechanic, so salted meat is a higher-nutrition portable food item; there is no separate freshness timer yet.
+
+**Changes Made**
+- Stage 1: added salt, salt block, polished salt, bricks, slab, stairs and wall, with mining loot and the salt-mound feature using harvestable blocks. Added brine reeds with a waterlogged lower half, paper and woven-basket recipes, custom pool-edge placement, original 16×16 textures, recipes, loot, tags, translations and creative entries.
+- Stage 2: added the harvestable pale Spirit Bamboo culm block and plank/slab/stairs/fence/gate/door/trapdoor set. Giant Bamboo groves now use the custom culm; standing lane lanterns and hanging branch lanterns use light-13 Spirit Lanterns. Added lotus pad and flowering lotus patches in the Spirit Bamboo Sea, pink lotus drops and a pink dye recipe, plus crafting, loot, tags, translations, creative entries and original textures/models for the new blocks.
+- Corrected the Salt Brick Stairs blockstate model references while checking generated assets. Updated `ModNature`, `ModItems`, `ModCreativeTabs`, `GiantBambooFeature`, `tools/biomes/ours.py`, `tools/textures/nature.py`, their resource assets/data, `PROGRESS.md`, this handoff and DESIGN-DOCUMENT §15.
+
+**Verification Executed**
+- After each worldgen stage, ran `python tools/biomes/ours.py ..\mcmeta-1.21.1\data\minecraft\worldgen\biome ..\mcmeta-1.21.1\data\minecraft\worldgen\configured_feature` then `python tools/biomes/gen.py ..\mcmeta-1.21.1\data\minecraft\worldgen\biome`. Stage 2 output: `wrote 13 biomes`; `wrote 36 biome overrides; no feature order cycles`. Unrelated generator rewrites were restored.
+- Ran `$env:JAVA_HOME = "C:\Users\Jaime\AppData\Roaming\.minecraft\runtime\java-runtime-delta\windows\java-runtime-delta"; .\gradlew.bat build --no-daemon` on Java 21 after both stages. Both completed **BUILD SUCCESSFUL**.
+- Parsed all resource JSON files and checked blockstate model references; no JSON errors or missing blockstate models. Confirmed all 11 Stage 2 blocks have recipes, loot tables, names and item models. `git diff --check` passed.
+- I could not look at the changes in game. In `runClient` with a new world, check salt mining and Salt Mound shapes; place brine reeds around shallow still pools and inspect both waterlogged halves; craft paper, baskets, salted meat and each salt piece. Then check bamboo harvesting and all wood-set recipes/placements, lotus pads on still water and pink dye conversion, both Spirit Lantern orientations and light level, and the custom lanterns on lane posts and hanging from bamboo branches.
+
+**Remaining Recommendations**
+1. Run the listed visual, placement, crafting and new-world checks in `runClient`.
+2. Add the remaining unique craftable plants, foliage, trees and minerals for other biomes in DESIGN-DOCUMENT §15.
+---
