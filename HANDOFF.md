@@ -1387,3 +1387,26 @@ Tested: `gradlew build` passes on the owner's PC. Not yet tested in game (runCli
 2. Continue the wider overhaul of remaining block designs after this placement review; handle the gate portal depth concern in the separate portal/FX pass.
 
 ---
+
+### Session Log — 2026-11-30 (Codex art pass 4: texture generator ownership)
+
+**Context & Direction Check**
+
+- Follow-up investigation found that `nature.py` still contained and ran its old drawings for several shaped blocks. Running the main nature texture script could therefore overwrite the corrected assets.
+
+**Changes Made**
+
+- Removed duplicate drawings for the spirit lantern, mana lamp, reed basket, lotus pads/bloom, brine reeds and thornwood thorns from `tools/textures/nature.py`.
+- Made `nature.py` call the shared generator in `tools/textures/shaped.py`, which now exposes a reusable `generate()` entry point. This keeps the normal full nature-texture command from restoring the old flat art or the single-model reed state.
+
+**Verification Executed**
+
+- Ran `python tools/textures/nature.py` and `python tools/textures/waypoint.py`; both completed. Compared all generated block PNG pixels against the committed versions; no unrelated texture pixels changed.
+- The corrected shaped model assets were already covered by the successful Java 21 `gradlew.bat build --no-daemon` in the preceding session log.
+
+**Remaining Recommendations**
+
+1. Inspect the corrected shapes in a client world before moving on to the wider cinematic block refresh.
+2. Keep the portal depth concern in the separate gate/FX pass.
+
+---

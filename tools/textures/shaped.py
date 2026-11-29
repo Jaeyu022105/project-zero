@@ -313,8 +313,12 @@ def preview():
     row.save(PREVIEW/"art4-shaped-tiling.png")
 
 
-if __name__ == "__main__":
+def generate():
     OUT.mkdir(parents=True, exist_ok=True)
     for draw in (lantern,mana_lamp,basket,lotus_pad,brine_reeds,thorns,firefly_bush,mana_crystal): draw()
     write_models()
+
+
+if __name__ == "__main__":
+    generate()
     if "--preview" in __import__("sys").argv: preview()

@@ -1,6 +1,7 @@
-"""Original 16x16 textures for our nature blocks. Run from the repo root: python tools/textures/nature.py"""
+"""Generate nature block textures from the repo root: python tools/textures/nature.py."""
 import random
 from PIL import Image, ImageDraw
+import shaped as shaped_art
 
 OUT = "src/main/resources/assets/projectzero/textures/block/"
 
@@ -390,14 +391,6 @@ def thornwood_stripped():
             top.putpixel((x, y), (clamp(c[0] + n), clamp(c[1] + n), clamp(c[2] + n), 255))
     top.save(OUT + "stripped_thornwood_log_top.png")
 
-def thornwood_thorns():
-    r = random.Random(97); im = Image.new("RGBA", (16, 16), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
-    for _ in range(9):
-        x, y = r.randrange(3, 14), r.randrange(2, 14)
-        d.line((8, 15, x, y), fill=(79, 33, 39, 255), width=2)
-        d.line((8, 14, x, y), fill=(143, 51 + r.randrange(20), 57, 255))
-        d.point((x, y), fill=(201, 76, 76, 255))
-    im.save(OUT + "thornwood_thorns.png")
 
 def thornwood_sapling():
     r = random.Random(98); im = Image.new("RGBA", (16, 16), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
@@ -428,15 +421,6 @@ def crystal_moss():
         if p[0] < 15: im.putpixel((p[0] + 1, p[1]), (186, 152, 227, 255))
     im.save(OUT + "crystal_moss.png")
 
-def mana_lamp():
-    r = random.Random(101); im = Image.new("RGBA", (16, 16)); d = ImageDraw.Draw(im)
-    for x in range(16):
-        for y in range(16):
-            n = r.randint(-8, 8); c = (65, 48, 94) if x in (0, 15) or y in (0, 15) else (121, 91, 164)
-            im.putpixel((x, y), (clamp(c[0] + n), clamp(c[1] + n), clamp(c[2] + n), 255))
-    d.rectangle((4, 4, 11, 11), fill=(176, 139, 234, 255))
-    d.rectangle((6, 6, 9, 9), fill=(239, 222, 255, 255))
-    im.save(OUT + "mana_lamp.png")
 
 def mana_glass_mix_item():
     r = random.Random(103); im = Image.new("RGBA", (16, 16), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
@@ -505,24 +489,7 @@ def salt_bricks():
                 im.putpixel((x, y), (clamp(c[0] + n), clamp(c[1] + n), clamp(c[2] + n), 255))
     im.save(OUT + "salt_bricks.png")
 
-def brine_reeds():
-    r = random.Random(107); im = Image.new("RGBA", (16, 16), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
-    for x in (3, 6, 9, 12):
-        top = r.randint(1, 7); color = (133 + r.randrange(20), 151 + r.randrange(18), 100, 255)
-        d.line((8, 15, x, top), fill=(72, 94, 73, 255), width=2)
-        d.line((8, 15, x, top), fill=color, width=1)
-        if x in (6, 12): d.ellipse((x - 1, max(0, top - 3), x + 1, top + 1), fill=(168, 113, 84, 255))
-    im.save(OUT + "brine_reeds.png")
 
-def reed_basket():
-    r = random.Random(108); im = Image.new("RGBA", (16, 16))
-    for y in range(16):
-        for x in range(16):
-            edge = x < 2 or x > 13 or y < 2 or y > 13
-            n = r.randint(-8, 8); c = (147, 123, 83) if (x + y) % 2 else (174, 149, 104)
-            if edge: c = (116, 94, 65)
-            im.putpixel((x, y), (clamp(c[0] + n), clamp(c[1] + n), clamp(c[2] + n), 255))
-    im.save(OUT + "reed_basket.png")
 
 def salt_item():
     im = Image.new("RGBA", (16, 16), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
@@ -565,28 +532,8 @@ def spirit_bamboo_planks():
     for x in (3, 11): d.line((x, 2, x, 5), fill=(155, 158, 100, 255))
     im.save(OUT + "spirit_bamboo_planks.png")
 
-def lotus_pad():
-    im = Image.new("RGBA", (16, 16), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
-    d.polygon(((8, 15), (2, 12), (1, 7), (4, 3), (10, 2), (14, 5), (14, 11), (11, 14)), fill=(76, 137, 91, 255), outline=(40, 87, 63, 255))
-    d.polygon(((8, 15), (7, 9), (10, 4), (14, 5), (14, 11), (11, 14)), fill=(95, 157, 104, 255))
-    d.line((8, 15, 8, 7), fill=(143, 181, 112, 255)); d.line((8, 11, 4, 8), fill=(143, 181, 112, 255))
-    im.save(OUT + "lotus_pad.png")
 
-def flowering_lotus():
-    im = Image.open(OUT + "lotus_pad.png").convert("RGBA"); d = ImageDraw.Draw(im)
-    d.polygon(((7, 7), (5, 4), (7, 1), (9, 4), (8, 7)), fill=(242, 163, 191, 255), outline=(173, 92, 134, 255))
-    d.polygon(((7, 6), (3, 5), (4, 2), (7, 4)), fill=(255, 202, 216, 255), outline=(184, 109, 147, 255))
-    d.polygon(((8, 6), (10, 2), (13, 4), (10, 7)), fill=(248, 180, 204, 255), outline=(184, 109, 147, 255))
-    d.point((8, 5), fill=(255, 230, 142, 255))
-    im.save(OUT + "flowering_lotus.png")
 
-def spirit_lantern():
-    im = Image.new("RGBA", (16, 16), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
-    d.rectangle((6, 1, 9, 2), fill=(147, 151, 101, 255)); d.rectangle((4, 3, 11, 4), fill=(101, 119, 77, 255))
-    d.rectangle((3, 5, 12, 11), fill=(117, 145, 95, 255), outline=(65, 87, 61, 255))
-    d.rectangle((5, 6, 10, 10), fill=(239, 218, 148, 255)); d.rectangle((6, 7, 9, 9), fill=(255, 238, 181, 255))
-    d.rectangle((4, 12, 11, 13), fill=(101, 119, 77, 255)); d.line((5, 14, 10, 14), fill=(147, 151, 101, 255))
-    im.save(OUT + "spirit_lantern.png")
 
 def spirit_bamboo_door_item():
     im = Image.new("RGBA", (16, 16), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
@@ -628,7 +575,8 @@ if __name__ == "__main__":
     baobab_trapdoor(); baobab_sapling(); baobab_door_item()
     blood_grass(); thornwood_log(); thornwood_log_top(); thornwood_planks(); thornwood_stripped()
     stripped_thornwood_wood(); blood_fibre_item(); thornwood_door_item()
-    salt_block(); polished_salt(); salt_bricks(); brine_reeds(); reed_basket(); salt_item(); salted_meat_item()
-    spirit_bamboo_block(); spirit_bamboo_top(); spirit_bamboo_planks(); lotus_pad(); flowering_lotus(); spirit_lantern()
+    salt_block(); polished_salt(); salt_bricks(); salt_item(); salted_meat_item()
+    spirit_bamboo_block(); spirit_bamboo_top(); spirit_bamboo_planks()
     spirit_bamboo_door_item(); spirit_bamboo_door_textures(); spirit_bamboo_trapdoor(); pink_lotus_item()
-    thornwood_thorns(); thornwood_sapling(); mana_glass(); crystal_moss(); mana_lamp(); mana_glass_mix_item()
+    thornwood_sapling(); mana_glass(); crystal_moss(); mana_glass_mix_item()
+    shaped_art.generate()
