@@ -16,7 +16,7 @@ After every meaningful prompt or implementation pass, update this file with:
 - **Session logs (bottom, oldest first, newest last)** are history. Append one per task using the format `### Session Log â€” YYYY-MM-DD (Short Title)` with **Context & Direction Check**, **Changes Made**, **Verification Executed**, and **Remaining Recommendations**, separated by `---`. Do not rewrite old logs.
 - To find unlogged work, compare `git log -1 -- HANDOFF.md` with `git log` on `main`.
 
-Last caught up: **2026-11-29** (Codex 9: synced worn backpack models, movement and opening sound).
+Last caught up: **2026-11-29** (Codex 10: Bloodmoon Steppe and Mana Wastes unique blocks).
 
 ---
 
@@ -86,7 +86,7 @@ Version **0.1.0** plus the job system (no new version number yet). Implemented:
 - Melee attacks use `combat/WeaponFeelRules` wind-up timings. The client previews the keyed pose, then the strike-frame request validates target, reach, line of sight, cooldown and held item on the server before invoking vanilla `Player.attack`; block breaking remains immediate. Cancelled wind-ups clear their pending pose.
 - Top-right minimap (`client/MinimapOverlay`): client-only dynamic terrain texture updated 12 rows per tick, loaded-chunk-only gate scan every 20 ticks, nearby player dots, objective-marker hook, biome tint and name, coordinates, and cave-floor sampling in ceiling/dungeon dimensions. Options are under `ui.minimap`, `ui.minimapSize`, `ui.minimapZoom`, and `ui.minimapCoords`.
 - Waypoint stones (`waypoints/`): craftable waist-high rune markers (light 7), placed-world records stored per dimension and player-known locations in persistent player NBT. First use attunes a stone; known use opens a System list; owners can sneak-use to rename; server-validated travel finds a safe arrival point, plays effects and enforces a 30-second cooldown. Placement and cross-dimension travel exclude the dungeon and Library; travel is limited to natural, skylit, non-ceiling dimensions. The minimap draws known stones as cyan diamonds with rim arrows.
-- Nature wood sets (`ModNature`, `NatureEvents`, `tools/textures/nature.py`): Skywood and Baobab have logs, planks, stripped logs, wood and stripped wood, slabs, stairs, fences, gates, doors, trapdoors, buttons, pressure plates and saplings. Axe stripping preserves pillar orientation; each set has recipes, loot, block/item tags, creative entries, translations, original 16×16 textures, and distinct held-item placement poses. Skywood leaves have a 5% sapling drop.
+- Nature wood sets (`ModNature`, `NatureEvents`, `tools/textures/nature.py`): Skywood and Baobab have logs, planks, stripped logs, wood and stripped wood, slabs, stairs, fences, gates, doors, trapdoors, buttons, pressure plates and saplings. Axe stripping preserves pillar orientation; each set has recipes, loot, block/item tags, creative entries, translations, original 16×16 textures, and distinct held-item placement poses. Skywood leaves have a 5% sapling drop. Bloodmoon Steppe now has blood grass/fibre and the Thornwood tree/building set; Mana Wastes has translucent mana glass, panes, crystal moss/carpet and mana lamps.
 - Companions (`companions/`): persistent player roster for summons and pets, XP from companion kills and owner finishing blows after a recent companion hit, three random stat points per level, and Pack Howl Spirit Hounds scaled from the roster entry. Beastcaller gets the SUMMONS screen from K; it shows stats, abilities and four named gear slots. Point-spend and Bond Crystal packets validate the job, roster ownership, points and inventory on the server. Bond Crystal resets spent points; its Pillow-drawn placeholder texture and Spirit Hound visuals are `TODO(claude-art)`.
 - Data saved with the player and kept on death (accessories follow `keepInventory`).
 - Operator test commands: `/pz xp <amount>`, `/pz info`, `/pz reset`, `/pz job set <id>`, `/pz job reroll`, `/pz job clear`, `/pz companion list|add <entity> <name>|xp <name> <amount>`, `/pz shard give [count] [tier]`, `/pz vessel charge <xp>`, `/pz crystal small|large|colossal`, `/pz domain`, `/pz reawaken`, `/pz skill learn|forget|list|slot|mana|book`, `/pz title list|equip <id|none>`, `/pz milestone add <stat> <n>`, `/pz gear roll <slot> <rarity> <rank>`, `/pz mob spawn <entity> <rank> [level]`, `/pz gate spawn <rank> <size> [sea|ancient]`, `/pz gate leave`, `/pz gate age <days>`, `/pz gate break`.
@@ -1278,3 +1278,25 @@ Tested: `gradlew build` passes on the owner's PC. Not yet tested in game (runCli
 2. Replace the backpack inventory item icon placeholders during the planned art pass (`TODO(claude-art)`).
 
 ---
+
+### Session Log — 2026-11-29 (Codex 10: biome blocks)
+
+**Context & Direction Check**
+- Followed `.agents/prompts/codex-10.md` stage by stage on `codex/10-biome-blocks`, based on `codex/9-worn-backpack`. Stage 1 and Stage 2 were committed and pushed to this branch, followed by a recipe-completion fix. Commits use `Jaeyu022105` with no AI attribution lines; no force push was used. Supplied prompt files remain local and uncommitted.
+- The new worldgen features stay within 16 blocks of their origins. Both `ours.py` and `gen.py` were run after the biome additions.
+
+**Changes Made**
+- Stage 1: added short and tall Blood Grass, Blood Fibre drops with red dye and lead recipes, and the complete Thornwood set (log, stripped log, wood forms, planks, slab, stairs, fence, gate, door, trapdoor, sapling and damaging thorn foliage). Added original 16×16 textures, loot, recipes, tags, translations, creative entries, axe stripping, crooked tree/ground-cover features and Bloodmoon Steppe placement.
+- Stage 2: added translucent purple Mana Glass (light 4), panes, a furnace-smeltable Mana Glass Mix crafted from amethyst shards and sand, Mana Lamp, full Crystal Moss and carpet (light 3), bonemeal spreading and compost registration. Replaced crater tinted glass with Mana Glass and added moss in craters and Mana Wastes ground cover.
+- Updated `tools/textures/nature.py`, `tools/biomes/ours.py`, Mana Crater worldgen, `PROGRESS.md` and DESIGN-DOCUMENT §15.
+
+**Verification Executed**
+- After each feature stage, ran the requested `ours.py` then `gen.py` commands against `..\mcmeta-1.21.1\data\minecraft\worldgen\biome` and configured features. `ours.py` wrote 13 biomes; `gen.py` wrote 36 biome overrides and reported **no feature order cycles**. Unrelated generator rewrites were restored.
+- Ran `$env:JAVA_HOME = "C:\Users\Jaime\AppData\Roaming\.minecraft\runtime\java-runtime-delta\windows\java-runtime-delta"; .\gradlew.bat build --no-daemon` on Java 21 after Stage 1, Stage 2 and the furnace-recipe fix. Each completed **BUILD SUCCESSFUL**.
+- Parsed 1,273 resource JSON files with duplicate-key detection; all parsed. Checked projectzero blockstate model references; all resolve. `git diff --cached --check` passed for the feature commits.
+- I could not look at the changes in game. In `runClient` with a new world, check Blood Grass and Thornwood density/shape, thorn damage, fibre drops, lead and dye recipes, axe stripping and all wood recipes; then find Mana Wastes, check glass translucency/light, pane connections, smelting and crafting Mana Glass, Mana Lamp brightness, crystal moss spreading/composting, and crater/ground moss placement.
+- Vanilla furnaces accept one input item: the added Mana Glass Mix recipe combines shards and sand first, then smelts that mix into glass.
+
+**Remaining Recommendations**
+1. Run the listed appearance, drop, crafting, composter and new-world biome checks in `runClient`.
+2. Continue unique craftable plants, foliage, trees and minerals for the remaining biomes in DESIGN-DOCUMENT §15; the wider task remains in progress.

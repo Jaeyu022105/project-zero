@@ -37,19 +37,21 @@ Last updated: **2026-11-29**
 **World**
 - Large biomes, taller terrain (to y 383), detail on 36 vanilla biomes, roots on vanilla trees, falling leaves.
 - 17 biomes of our own: Capwood, Elderwood (with World Trees), Sky Pillars, Skyfall Isles (with Skywood), Cloud Forest, Baobab Savanna, Tsingy Blade Forest, Karst Tower Bay, Salt Mirror Flats, Geyser Basin, Ice Cathedral, Crystal Tundra, Mana Wastes, Bloodmoon Steppe, Spirit Bamboo Sea, Sunken Ruins Marsh, Shattered Sky Plateau.
+- **Bloodmoon Steppe unique blocks [Built] 2026-11-29:** blood grass, blood fibre recipes and the Thornwood tree/building set, with crooked-tree worldgen and damaging thorns. **Mana Wastes unique blocks [Built] 2026-11-29:** light-4 mana glass and panes, a shard/sand mix smelted into glass, mana lamp, and bonemeal-spreading crystal moss/carpet registered for composting and placed in craters/on the ground.
 
 ## In progress
 
 - **Gemini's reset backlog** (`.agents/prompts/gemini-reset-backlog.md`): Tasks 1 to 6 are done on their task branches (System notices bottom right, level ceiling at 100, storming a breaking gate, corruption spread, fireflies, companions foundation and screen). Task 7 (bamboo and plateau polish) moved to Claude.
 - **Spirit Bamboo Sea polish [Built] 2026-11-27:** thick 2x2/3x3 culms with node rings, per-grove lean and height, leaf sprays, noise lanes with stone lanterns, moss floor; biome enlarged by mapping Flower Forest to it.
 - **Shattered Sky Plateau polish [Built] 2026-11-27:** flat table, stepped misty chasms, big slabs and arches (in-game look not yet checked).
+- **Unique blocks, plants, trees and foliage per biome** (DESIGN-DOCUMENT §15): Codex 10 built the Bloodmoon Steppe and Mana Wastes blocks. Remaining biomes still need their unique craftable plants, foliage, trees or minerals.
 - **Claude, polish pass on every existing biome** (DESIGN-DOCUMENT §15): built rounds 1 to 4 cover Bloodmoon Steppe, Baobab Savanna, Salt Mirror Flats, Geyser Basin, Crystal Tundra, Mana Wastes, Capwood, Elderwood, Cloud Forest, Ice Cathedral and Sunken Ruins Marsh. The separate Codex pass completed the remaining four: Sky Pillars arches and valley boulder heaps; Skyfall Isles splash pools and sky fragments; Tsingy weathered needle tips, rubble and slot pools; Karst Tower Bay low sand-coved islets and sea arches. The Spirit Bamboo Sea and the Shattered Sky Plateau each have their own polish thread.
 
 ## Next, from the plan
 
 In roughly this order (see `ROADMAP.md` for the full list):
 
-1. Finish polishing every biome, then crater basins and additional unique blocks, plants, trees and foliage per biome (§15; Skywood and Baobab wood sets are built).
+1. Continue the remaining unique plants, foliage, trees and minerals per biome (§15); Bloodmoon Steppe and Mana Wastes unique blocks are now built. Then add crater basins.
 2. First gate monsters with full animation sets, using the built material drop and crystal system (§18, roadmap 8).
 3. First Souls-style boss (§10, roadmap 12).
 4. Civilizations: lowest-tier town first, with the shabby-shed spawn, house waypoint stones, an Awakening Stone in the center, the Hunter's Association, currency and basic NPC roles (§16a to 16d).
