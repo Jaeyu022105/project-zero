@@ -33,16 +33,18 @@ def lantern():
     d.line((5, 5, 5, 10), fill=(255, 246, 205, 255)); d.line((10, 5, 10, 10), fill=(237, 182, 94, 255))
     d.rectangle((6, 13, 9, 14), fill=(67, 94, 64, 255)); d.point((7, 15), fill=(151, 190, 128, 255))
     save("spirit_lantern", im)
-    frame=canvas(); f=ImageDraw.Draw(frame)
-    f.rectangle((3, 2, 12, 3), fill=(72, 111, 76, 255)); f.rectangle((4, 1, 11, 2), fill=(161, 195, 131, 255))
-    f.rectangle((3, 12, 12, 13), fill=(58, 91, 63, 255)); f.rectangle((4, 3, 5, 12), fill=(80, 126, 82, 255))
-    f.rectangle((10, 3, 11, 12), fill=(53, 87, 61, 255)); f.rectangle((7, 3, 8, 12), fill=(163, 184, 119, 255))
-    f.rectangle((6, 13, 9, 14), fill=(66, 98, 65, 255)); f.line((7, 0, 8, 1), fill=(108, 145, 98, 255))
+    # Material tile: models crop this by each cuboid's bounds instead of squeezing
+    # a front-view lantern illustration across every one-pixel frame face.
+    frame=Image.new("RGBA",(16,16),(88,132,86,255)); f=ImageDraw.Draw(frame)
+    f.rectangle((0,0,3,15),fill=(57,96,66,255)); f.rectangle((1,0,1,15),fill=(133,169,105,255))
+    f.rectangle((5,0,7,15),fill=(166,191,127,255)); f.rectangle((6,0,6,15),fill=(205,211,151,255))
+    f.rectangle((10,0,11,15),fill=(68,112,73,255)); f.rectangle((14,0,15,15),fill=(47,84,61,255))
+    f.line((0,4,15,4),fill=(112,151,91,255)); f.line((0,11,15,11),fill=(72,119,75,255))
     save("spirit_lantern_frame", frame)
-    paper=canvas((255, 218, 148, 255)); p=ImageDraw.Draw(paper)
-    p.rectangle((1, 1, 14, 14), fill=(255, 226, 164, 255)); p.rectangle((2, 2, 13, 13), fill=(255, 239, 194, 255))
-    p.line((3, 3, 3, 12), fill=(255, 248, 211, 255)); p.line((12, 3, 12, 12), fill=(244, 199, 120, 255))
-    p.point((7, 5), fill=(255, 250, 222, 255)); p.point((9, 9), fill=(255, 249, 215, 255))
+    paper=Image.new("RGBA",(16,16),(255,225,166,255)); p=ImageDraw.Draw(paper)
+    p.rectangle((0,0,15,15),fill=(255,231,178,255)); p.rectangle((1,0,1,15),fill=(255,244,210,255))
+    p.rectangle((8,0,8,15),fill=(255,240,197,255)); p.rectangle((14,0,15,15),fill=(247,208,138,255))
+    p.line((0,5,15,5),fill=(255,235,189,255)); p.line((0,12,15,12),fill=(255,223,158,255))
     save("spirit_lantern_paper", paper)
 
 
@@ -54,40 +56,39 @@ def mana_lamp():
     d.rectangle((7, 3, 8, 5), fill=(186, 117, 255, 255)); d.point((7, 3), fill=(246, 231, 255, 255))
     d.line((6, 6, 6, 9), fill=(116, 76, 175, 255)); d.line((9, 4, 9, 8), fill=(91, 55, 151, 255))
     save("mana_lamp", im)
-    frame=canvas(); f=ImageDraw.Draw(frame)
-    f.rectangle((3, 5, 4, 9), fill=(139, 129, 151, 255)); f.rectangle((11, 5, 12, 9), fill=(93, 86, 112, 255))
-    f.line((4, 5, 7, 3), fill=(177, 167, 182, 255)); f.line((8, 3, 11, 5), fill=(116, 106, 137, 255))
-    f.line((4, 9, 7, 11), fill=(132, 120, 150, 255)); f.line((8, 11, 11, 9), fill=(89, 78, 111, 255))
+    frame=Image.new("RGBA",(16,16),(101,91,123,255)); f=ImageDraw.Draw(frame)
+    f.rectangle((0,0,3,15),fill=(70,63,91,255)); f.rectangle((1,0,1,15),fill=(168,156,180,255))
+    f.rectangle((6,0,7,15),fill=(148,135,166,255)); f.rectangle((12,0,13,15),fill=(82,73,104,255))
+    f.rectangle((14,0,15,15),fill=(58,52,78,255)); f.line((0,4,15,4),fill=(179,164,185,255))
     save("mana_lamp_frame", frame)
-    base=canvas((0,0,0,0)); b=ImageDraw.Draw(base)
-    b.rectangle((1, 2, 14, 13), fill=(82, 76, 95, 255)); b.rectangle((2, 3, 13, 12), fill=(123, 115, 135, 255))
-    b.line((2, 3, 13, 3), fill=(190, 181, 193, 255)); b.line((2, 12, 13, 12), fill=(72, 66, 89, 255))
-    b.line((4, 5, 11, 5), fill=(149, 140, 157, 255)); b.point((3, 4), fill=(207, 198, 207, 255))
+    base=Image.new("RGBA",(16,16),(92,84,112,255)); b=ImageDraw.Draw(base)
+    b.rectangle((0,0,15,3),fill=(139,128,155,255)); b.rectangle((0,4,15,11),fill=(111,101,132,255))
+    b.rectangle((0,12,15,15),fill=(74,67,96,255)); b.line((0,3,15,3),fill=(190,178,195,255))
+    b.line((2,8,7,8),fill=(133,120,150,255)); b.line((10,11,15,11),fill=(85,77,109,255))
     save("mana_lamp_base", base)
-    gem=canvas((0,0,0,0)); g=ImageDraw.Draw(gem)
-    g.polygon([(7,1),(10,5),(10,11),(8,14),(5,11),(5,5)], fill=(112,67,188,255))
-    g.polygon([(7,1),(8,7),(5,5)], fill=(235,194,255,255)); g.polygon([(8,2),(10,5),(9,10),(8,12)], fill=(166,108,240,255))
-    g.line((6,5,7,2), fill=(255,242,255,255)); g.line((6,6,6,10), fill=(153,226,255,255))
-    g.point((8,7), fill=(249,229,255,255)); save("mana_lamp_crystal", gem)
+    gem=Image.new("RGBA",(16,16),(107,66,181,255)); g=ImageDraw.Draw(gem)
+    g.rectangle((0,0,4,15),fill=(78,47,149,255)); g.rectangle((1,0,1,15),fill=(173,129,232,255))
+    g.rectangle((5,0,9,15),fill=(145,99,218,255)); g.rectangle((6,0,7,15),fill=(214,181,250,255))
+    g.rectangle((11,0,13,15),fill=(102,65,187,255)); g.rectangle((14,0,15,15),fill=(67,49,139,255))
+    g.line((0,5,15,5),fill=(185,145,232,255)); g.line((0,12,15,12),fill=(91,61,168,255))
+    save("mana_lamp_crystal", gem)
 
 
 def basket():
-    im=canvas(); d=ImageDraw.Draw(im)
-    # Dense, broad reed bands with alternating light and shadow.
-    for y in range(4, 14):
-        d.line((3, y, 12, y), fill=((189, 148, 84, 255) if y%2 else (123, 91, 56, 255)))
-        for x in range(3+(y%2), 13, 3): d.point((x, y), fill=(222, 188, 119, 255))
-    d.rectangle((2, 3, 13, 4), fill=(94, 73, 51, 255)); d.line((3, 3, 12, 3), fill=(220, 185, 126, 255))
-    d.line((3, 13, 12, 13), fill=(74, 59, 46, 255)); d.rectangle((3, 5, 3, 12), fill=(228, 188, 116, 255))
-    d.rectangle((12, 5, 12, 12), fill=(89, 66, 45, 255)); d.line((4, 14, 11, 14), fill=(107, 81, 52, 255))
+    im=Image.new("RGBA",(16,16),(164,119,63,255)); d=ImageDraw.Draw(im)
+    # Woven material tile: alternating bands stay crisp on narrow basket walls.
+    for y in range(16):
+        if y%2==0: d.line((0,y,15,y),fill=(117,82,48,255))
+        for x in range((y%2),16,4): d.rectangle((x,y,x+1,y),fill=(220,177,105,255))
+    d.line((0,0,15,0),fill=(238,201,134,255)); d.line((0,15,15,15),fill=(94,69,45,255))
     save("reed_basket", im)
-    rim=canvas(); r=ImageDraw.Draw(rim)
-    r.rectangle((2, 3, 13, 4), fill=(102, 75, 45, 255)); r.line((3, 3, 12, 3), fill=(231, 193, 124, 255))
-    r.rectangle((3, 4, 12, 5), fill=(167, 127, 73, 255))
+    rim=Image.new("RGBA",(16,16),(177,132,74,255)); r=ImageDraw.Draw(rim)
+    r.rectangle((0,0,15,3),fill=(224,186,119,255)); r.rectangle((0,4,15,11),fill=(154,111,61,255))
+    r.rectangle((0,12,15,15),fill=(104,76,48,255)); r.line((0,1,15,1),fill=(242,209,144,255))
     save("reed_basket_rim", rim)
-    inside=canvas(); t=ImageDraw.Draw(inside)
-    t.rectangle((2, 2, 13, 13), fill=(77, 61, 46, 255)); t.rectangle((4, 4, 11, 11), fill=(118, 91, 59, 255))
-    t.line((4, 4, 11, 4), fill=(186, 146, 87, 255)); t.line((4, 5, 4, 11), fill=(148, 113, 69, 255))
+    inside=Image.new("RGBA",(16,16),(86,63,43,255)); t=ImageDraw.Draw(inside)
+    t.rectangle((0,0,15,3),fill=(132,95,55,255)); t.rectangle((0,4,15,11),fill=(105,75,48,255))
+    t.rectangle((0,12,15,15),fill=(68,52,39,255)); t.line((1,1,14,1),fill=(172,130,75,255))
     save("reed_basket_inside", inside)
 
 
@@ -99,13 +100,12 @@ def lotus_pad():
     d.line((8,3,8,9), fill=(171,215,128,255)); d.line((8,8,4,6), fill=(154,208,119,255)); d.line((8,8,12,6), fill=(154,208,119,255))
     d.polygon([(7,7),(8,7),(9,9),(8,10)], fill=(0,0,0,0))
     save("lotus_pad", im)
-    flower=canvas(); p=ImageDraw.Draw(flower)
-    # Layered petals, distinct from the pad below.
-    p.polygon([(7,10),(3,7),(3,4),(5,3),(8,7)], fill=(218,105,153,255))
-    p.polygon([(8,9),(6,4),(7,1),(9,1),(10,5)], fill=(249,162,192,255))
-    p.polygon([(9,9),(10,4),(13,3),(14,5),(12,8)], fill=(202,76,139,255))
-    p.polygon([(6,9),(4,7),(2,8),(4,10)], fill=(236,133,170,255)); p.polygon([(9,9),(12,7),(14,8),(12,10)], fill=(238,130,171,255))
-    p.rectangle((6,8,10,11), fill=(244,202,105,255)); p.rectangle((7,8,9,9), fill=(255,239,164,255))
+    flower=Image.new("RGBA",(16,16),(229,116,164,255)); p=ImageDraw.Draw(flower)
+    # Petal material tile with a small warm center reserved for the raised pistil.
+    p.rectangle((0,0,15,3),fill=(249,157,190,255)); p.rectangle((0,4,15,11),fill=(231,119,166,255))
+    p.rectangle((0,12,15,15),fill=(190,74,132,255)); p.line((0,4,15,4),fill=(255,187,207,255))
+    p.rectangle((7,7,8,8),fill=(255,225,142,255)); p.point((6,7),fill=(247,183,101,255))
+    p.point((9,8),fill=(247,183,101,255)); p.point((8,9),fill=(247,183,101,255))
     save("flowering_lotus", im)
 
 
@@ -118,6 +118,18 @@ def brine_reeds():
     d.line((7,11,4,8), fill=(111,160,97,255)); d.line((7,13,10,10), fill=(111,160,97,255))
     d.line((2,15,14,15), fill=(71,107,75,255))
     save("brine_reeds", im)
+    stem=Image.new("RGBA",(16,16),(102,151,93,255)); s=ImageDraw.Draw(stem)
+    s.rectangle((0,0,3,15),fill=(62,111,77,255)); s.rectangle((4,0,10,15),fill=(139,178,104,255))
+    s.rectangle((6,0,7,15),fill=(182,203,125,255)); s.rectangle((12,0,15,15),fill=(77,129,82,255))
+    s.line((0,5,15,5),fill=(115,162,91,255)); s.line((0,12,15,12),fill=(89,140,84,255))
+    save("brine_reeds_stem",stem)
+    # Seedheads are a material tile too: opaque pixels across the tile keep the
+    # small cuboids from sampling transparent corners and vanishing at block scale.
+    seed=Image.new("RGBA",(16,16),(147,99,58,255)); h=ImageDraw.Draw(seed)
+    h.rectangle((0,0,3,15),fill=(112,72,47,255)); h.rectangle((4,0,10,15),fill=(174,119,66,255))
+    h.rectangle((6,0,7,15),fill=(218,171,96,255)); h.rectangle((12,0,15,15),fill=(128,82,49,255))
+    h.line((0,4,15,4),fill=(195,143,80,255)); h.line((0,11,15,11),fill=(131,85,52,255))
+    save("brine_reeds_seed",seed)
 
 
 def thorns():
@@ -129,6 +141,11 @@ def thorns():
         d.line(pts, fill=(187,67,73,255)); d.point(pts[-1], fill=(230,126,102,255))
     d.point((6,11), fill=(218,102,91,255)); d.point((10,10), fill=(201,77,80,255))
     save("thornwood_thorns", im)
+    bark=Image.new("RGBA",(16,16),(91,37,48,255)); b=ImageDraw.Draw(bark)
+    b.rectangle((0,0,3,15),fill=(59,29,42,255)); b.rectangle((4,0,9,15),fill=(119,42,55,255))
+    b.rectangle((6,0,7,15),fill=(155,55,62,255)); b.rectangle((12,0,15,15),fill=(73,32,45,255))
+    b.line((0,4,15,4),fill=(137,48,57,255)); b.line((0,11,15,11),fill=(78,33,46,255))
+    save("thornwood_thorns_bark",bark)
 
 
 def firefly_bush():
@@ -140,28 +157,36 @@ def firefly_bush():
     for x,y in [(6,4),(9,6),(5,8),(10,9)]:
         d.point((x,y), fill=(250,229,143,255)); d.point((x,y+1), fill=(174,209,105,255))
     save("firefly_bush", im)
+    leaves=Image.new("RGBA",(16,16),(48,105,73,255)); l=ImageDraw.Draw(leaves)
+    l.rectangle((0,0,3,15),fill=(34,80,61,255)); l.rectangle((4,0,10,15),fill=(68,139,85,255))
+    l.rectangle((6,0,8,15),fill=(93,165,94,255)); l.rectangle((12,0,15,15),fill=(39,91,67,255))
+    l.rectangle((2,2,4,4),fill=(121,180,101,255)); l.rectangle((10,9,12,11),fill=(91,157,83,255))
+    l.point((7,5),fill=(255,232,142,255)); l.point((4,12),fill=(250,221,133,255))
+    l.point((12,3),fill=(250,230,149,255)); save("firefly_bush_foliage",leaves)
 
 
 def mana_crystal():
-    im=canvas(); d=ImageDraw.Draw(im)
-    d.polygon([(3,15),(3,6),(6,1),(9,6),(9,15)], fill=(89,73,179,255))
-    d.polygon([(3,6),(6,1),(7,7),(6,14)], fill=(195,170,255,255))
-    d.polygon([(7,7),(9,6),(9,15),(6,15)], fill=(116,92,224,255))
-    d.line((4,6,6,2), fill=(245,236,255,255)); d.line((4,7,4,13), fill=(154,221,255,255))
-    d.polygon([(10,15),(10,9),(12,5),(14,9),(14,15)], fill=(83,69,173,255))
-    d.polygon([(10,9),(12,5),(13,10),(12,14)], fill=(173,151,246,255)); d.line((11,9,12,6), fill=(238,232,255,255))
+    im=Image.new("RGBA",(16,16),(111,87,211,255)); d=ImageDraw.Draw(im)
+    d.rectangle((0,0,3,15),fill=(65,53,154,255)); d.rectangle((4,0,6,15),fill=(147,122,238,255))
+    d.rectangle((7,0,9,15),fill=(200,180,255,255)); d.rectangle((10,0,12,15),fill=(126,101,220,255))
+    d.rectangle((13,0,15,15),fill=(74,61,168,255)); d.line((0,3,15,3),fill=(182,159,246,255))
+    d.line((0,11,15,11),fill=(90,77,192,255)); d.point((7,7),fill=(238,231,255,255))
     save("mana_crystal", im)
 
 
-def face(texture, uv=(0, 0, 16, 16), cull=None, rotation=None):
-    value={"uv":list(uv),"texture":f"#{texture}"}
+def face(texture, uv=None, cull=None, rotation=None):
+    value={"texture":f"#{texture}"}
+    if uv is not None:
+        value["uv"]=list(uv)
     if cull: value["cullface"]=cull
     if rotation is not None: value["rotation"]=rotation
     return value
 
 
-def cuboid(frm, to, texture, uv=(0, 0, 16, 16), faces=None, rotation=None):
-    faces=faces or {f:face(texture, uv, f) for f in ("north","south","east","west","up","down")}
+def cuboid(frm, to, texture, uv=None, faces=None, rotation=None):
+    # Let Minecraft derive UV bounds from the cuboid dimensions. Explicitly mapping
+    # every tiny face to all 16 pixels was stretching complete illustrations onto posts.
+    faces=faces or {f:face(texture, uv) for f in ("north","south","east","west","up","down")}
     element={"from":frm,"to":to,"faces":faces}
     if rotation: element["rotation"]=rotation
     return element
@@ -176,15 +201,15 @@ def write_models():
     # Shared cutout render type is declared in model JSON as required by 1.21.
     lamp_tex={"paper":"projectzero:block/spirit_lantern_paper","frame":"projectzero:block/spirit_lantern_frame","particle":"projectzero:block/spirit_lantern_paper"}
     lantern_elements=[
-        cuboid([5,3,5],[11,13,11],"paper"),
-        cuboid([4,2,4],[12,4,12],"frame"), cuboid([4,12,4],[12,14,12],"frame"),
-        cuboid([4,4,4],[5,12,5],"frame"), cuboid([11,4,4],[12,12,5],"frame"),
-        cuboid([4,4,11],[5,12,12],"frame"), cuboid([11,4,11],[12,12,12],"frame"),
-        cuboid([7,0,7],[9,2,9],"frame"), cuboid([7,14,7],[9,16,9],"frame")]
-    for n, cord_y in (("spirit_lantern",0),("spirit_lantern_hanging",-2)):
+        cuboid([5,5,5],[11,11,11],"paper"),
+        cuboid([4,3,4],[12,5,12],"frame"), cuboid([4,11,4],[12,13,12],"frame"),
+        cuboid([4,5,4],[5,11,5],"frame"), cuboid([11,5,4],[12,11,5],"frame"),
+        cuboid([4,5,11],[5,11,12],"frame"), cuboid([11,5,11],[12,11,12],"frame"),
+        cuboid([7,1,7],[9,3,9],"frame"), cuboid([6,13,6],[10,14,10],"frame")]
+    for n in ("spirit_lantern","spirit_lantern_hanging"):
         els=list(lantern_elements)
         if n.endswith("hanging"):
-            els[7]=cuboid([7,0,7],[9,4,9],"frame")
+            els.append(cuboid([7,14,7],[9,16,9],"frame"))
         write(models/f"{n}.json",{"parent":"minecraft:block/block","render_type":"minecraft:cutout","textures":lamp_tex,"elements":els})
     write(items/"spirit_lantern.json",{"parent":"projectzero:block/spirit_lantern","display":{"gui":{"rotation":[25,225,0],"scale":[0.85,0.85,0.85]},"ground":{"translation":[0,2,0],"scale":[0.8,0.8,0.8]},"fixed":{"scale":[0.75,0.75,0.75]}}})
     # Mana lamp: stone plinth, narrow crystal and an open cage so it reads as an object.
@@ -192,16 +217,19 @@ def write_models():
     els=[cuboid([2,0,2],[14,3,14],"all"), cuboid([5,3,5],[11,5,11],"all"),
          cuboid([6,5,6],[10,12,10],"crystal"), cuboid([4,5,4],[5,12,5],"frame"),
          cuboid([11,5,4],[12,12,5],"frame"), cuboid([4,5,11],[5,12,12],"frame"),
-         cuboid([11,5,11],[12,12,12],"frame"), cuboid([4,11,4],[12,12,5],"frame"),
-         cuboid([4,11,11],[12,12,12],"frame")]
+         cuboid([11,5,11],[12,12,12],"frame"), cuboid([5,11,4],[11,12,5],"frame"),
+         cuboid([5,11,11],[11,12,12],"frame"), cuboid([4,11,5],[5,12,11],"frame"),
+         cuboid([11,11,5],[12,12,11],"frame")]
     write(models/"mana_lamp.json",{"parent":"minecraft:block/block","render_type":"minecraft:cutout","textures":{**lfaces,"crystal":"projectzero:block/mana_lamp_crystal","frame":"projectzero:block/mana_lamp_frame"},"elements":els})
     write(items/"mana_lamp.json",{"parent":"projectzero:block/mana_lamp","display":{"gui":{"rotation":[25,225,0],"scale":[0.9,0.9,0.9]},"ground":{"translation":[0,2,0],"scale":[0.8,0.8,0.8]}}})
-    # Open-top basket ring with a visible woven inner floor.
+    # Open-top basket ring with non-overlapping wall and rim sections.
     write(models/"reed_basket.json",{"parent":"minecraft:block/block","textures":{"side":"projectzero:block/reed_basket","rim":"projectzero:block/reed_basket_rim","inside":"projectzero:block/reed_basket_inside","particle":"projectzero:block/reed_basket"},"elements":[
         cuboid([3,0,3],[13,2,13],"side"),
-        cuboid([3,2,3],[13,13,5],"side"),cuboid([3,2,11],[13,13,13],"side"),
-        cuboid([3,2,5],[5,13,11],"side"),cuboid([11,2,5],[13,13,11],"side"),
-        cuboid([2,12,2],[14,14,14],"rim"), cuboid([5,2,5],[11,3,11],"inside")
+        cuboid([5,2,3],[11,12,5],"side"),cuboid([5,2,11],[11,12,13],"side"),
+        cuboid([3,2,5],[5,12,11],"side"),cuboid([11,2,5],[13,12,11],"side"),
+        cuboid([4,12,2],[12,14,4],"rim"),cuboid([4,12,12],[12,14,14],"rim"),
+        cuboid([2,12,4],[4,14,12],"rim"),cuboid([12,12,4],[14,14,12],"rim"),
+        cuboid([5,2,5],[11,3,11],"inside")
     ]})
     write(items/"reed_basket.json",{"parent":"projectzero:block/reed_basket","display":{"gui":{"rotation":[25,225,0],"scale":[0.9,0.9,0.9]},"ground":{"translation":[0,2,0],"scale":[0.85,0.85,0.85]}}})
     # Thin notched pads; bloom petals are crossed, independently raised planes.
@@ -209,47 +237,58 @@ def write_models():
     pad={"parent":"minecraft:block/block","render_type":"minecraft:cutout","textures":{"pad":"projectzero:block/lotus_pad","flower":"projectzero:block/flowering_lotus","particle":"projectzero:block/lotus_pad"},"elements":[
         cuboid([1,0,1],[15,1,15],"pad",faces=pad_faces)]}
     write(models/"lotus_pad.json",pad)
-    flower=dict(pad); flower["elements"]=[*pad["elements"],
-        cuboid([5,1,7],[8,6,9],"flower",uv=(2,1,6,7),rotation={"origin":[8,1,8],"axis":"y","angle":22.5}),
-        cuboid([8,1,7],[11,6,9],"flower",uv=(7,1,11,7),rotation={"origin":[8,1,8],"axis":"y","angle":-22.5}),
-        cuboid([6,1,5],[10,6,8],"flower",uv=(3,1,7,7),rotation={"origin":[8,1,8],"axis":"x","angle":22.5}),
-        cuboid([7,5,7],[9,7,9],"flower",uv=(7,8,9,10))]
+    flower=dict(pad); petal_faces={f:face("flower") for f in ("north","south","east","west","up")}
+    flower["elements"]=[*pad["elements"],
+        cuboid([6,1,3],[10,4,7],"flower",faces=petal_faces),
+        cuboid([6,1,9],[10,4,13],"flower",faces=petal_faces),
+        cuboid([3,1,6],[7,4,10],"flower",faces=petal_faces),
+        cuboid([9,1,6],[13,4,10],"flower",faces=petal_faces),
+        cuboid([7,1,7],[9,4,9],"flower",faces=petal_faces),
+        cuboid([7,4,7],[9,5,9],"flower",uv=(7,7,9,9))]
     write(models/"flowering_lotus.json",flower)
     for n in ("lotus_pad","flowering_lotus"):
         write(items/f"{n}.json",{"parent":f"projectzero:block/{n}","display":{"gui":{"rotation":[30,225,0],"scale":[0.9,0.9,0.9]},"ground":{"translation":[0,2,0],"scale":[0.85,0.85,0.85]}}})
-    # Three reed clumps as crossed narrow panels; the two double-plant halves share one silhouette.
-    reeds={"parent":"minecraft:block/block","render_type":"minecraft:cutout","textures":{"reed":"projectzero:block/brine_reeds","particle":"projectzero:block/brine_reeds"},"elements":[
-        cuboid([1,0,7.5],[15,16,8.5],"reed",rotation={"origin":[8,8,8],"axis":"y","angle":45}),
-        cuboid([1,0,7.5],[15,16,8.5],"reed",rotation={"origin":[8,8,8],"axis":"y","angle":-45}),
-        cuboid([7.5,0,1],[8.5,16,15],"reed",rotation={"origin":[8,8,8],"axis":"y","angle":22.5})]}
-    write(models/"brine_reeds.json",reeds)
-    write(items/"brine_reeds.json",{"parent":"projectzero:block/brine_reeds","display":{"gui":{"rotation":[0,0,0],"scale":[0.7,0.7,0.7]},"ground":{"translation":[0,2,0],"scale":[0.65,0.65,0.65]}}})
-    # Crooked thorn branches are solid narrow rods, not a flat X cutout.
-    thorn={"parent":"minecraft:block/block","render_type":"minecraft:cutout","textures":{"thorn":"projectzero:block/thornwood_thorns","particle":"projectzero:block/thornwood_thorns"},"elements":[
-        cuboid([7,0,7],[9,15,9],"thorn",rotation={"origin":[8,8,8],"axis":"z","angle":-22.5}),
-        cuboid([3,5,7],[8,7,9],"thorn",rotation={"origin":[7,6,8],"axis":"z","angle":-45}),
-        cuboid([8,8,7],[13,10,9],"thorn",rotation={"origin":[9,9,8],"axis":"z","angle":45}),
-        cuboid([5,10,7],[8,12,9],"thorn",rotation={"origin":[6,11,8],"axis":"z","angle":-22.5}),
-        cuboid([7,4,3],[9,6,8],"thorn",rotation={"origin":[8,5,7],"axis":"x","angle":22.5}),
-        cuboid([7,11,8],[9,13,13],"thorn",rotation={"origin":[8,12,9],"axis":"x","angle":-22.5})]}
+    # Separate axis-aligned stalks and seed heads stay rooted and remain readable from above.
+    reed_textures={"stem":"projectzero:block/brine_reeds_stem","seed":"projectzero:block/brine_reeds_seed","particle":"projectzero:block/brine_reeds_stem"}
+    lower={"parent":"minecraft:block/block","render_type":"minecraft:cutout","textures":reed_textures,"elements":[
+        cuboid([3,0,4],[5,16,6],"stem"),
+        cuboid([7,0,9],[9,16,11],"stem"),
+        cuboid([11,0,3],[13,16,5],"stem"),
+        cuboid([4,5,4],[7,7,5],"stem"),cuboid([8,8,10],[11,10,11],"stem"),
+        cuboid([10,6,3],[12,8,4],"stem")]}
+    upper={"parent":"minecraft:block/block","render_type":"minecraft:cutout","textures":reed_textures,"elements":[
+        cuboid([3,0,4],[5,7,6],"stem"),cuboid([2,7,4],[6,10,6],"seed"),
+        cuboid([7,0,9],[9,12,11],"stem"),cuboid([6,12,9],[10,16,11],"seed"),
+        cuboid([11,0,3],[13,9,5],"stem"),cuboid([10,9,3],[14,13,5],"seed"),
+        cuboid([4,3,4],[7,5,5],"stem"),cuboid([8,6,10],[11,8,11],"stem"),
+        cuboid([10,4,3],[12,6,4],"stem")]}
+    write(models/"brine_reeds_lower.json",lower)
+    write(models/"brine_reeds_upper.json",upper)
+    write(items/"brine_reeds.json",{"parent":"projectzero:block/brine_reeds_lower","display":{"gui":{"rotation":[0,0,0],"scale":[0.7,0.7,0.7]},"ground":{"translation":[0,2,0],"scale":[0.65,0.65,0.65]}}})
+    # Every crooked branch touches the central stem; no rotated rods float at corners.
+    thorn={"parent":"minecraft:block/block","textures":{"thorn":"projectzero:block/thornwood_thorns_bark","particle":"projectzero:block/thornwood_thorns_bark"},"elements":[
+        cuboid([7,0,7],[9,14,9],"thorn"),
+        cuboid([3,6,7],[7,8,9],"thorn"),cuboid([9,8,7],[13,10,9],"thorn"),
+        cuboid([5,10,7],[7,12,9],"thorn"),cuboid([9,11,7],[11,13,9],"thorn"),
+        cuboid([4,8,7],[6,10,9],"thorn"),cuboid([10,6,7],[12,8,9],"thorn"),
+        cuboid([5,12,7],[7,14,9],"thorn"),cuboid([9,13,7],[11,15,9],"thorn") ]}
     write(models/"thornwood_thorns.json",thorn)
     write(items/"thornwood_thorns.json",{"parent":"projectzero:block/thornwood_thorns","display":{"gui":{"rotation":[0,0,0],"scale":[0.75,0.75,0.75]},"ground":{"translation":[0,2,0],"scale":[0.7,0.7,0.7]}}})
-    write(models/"firefly_bush.json",{"parent":"minecraft:block/block","render_type":"minecraft:cutout","textures":{"leaf":"projectzero:block/firefly_bush","particle":"projectzero:block/firefly_bush"},"elements":[
-        cuboid([1,1,7.5],[15,15,8.5],"leaf",rotation={"origin":[8,8,8],"axis":"y","angle":45}),
-        cuboid([1,1,7.5],[15,15,8.5],"leaf",rotation={"origin":[8,8,8],"axis":"y","angle":-45}),
-        cuboid([7.5,1,1],[8.5,15,15],"leaf",rotation={"origin":[8,8,8],"axis":"y","angle":22.5})]})
+    write(models/"firefly_bush.json",{"parent":"minecraft:block/block","render_type":"minecraft:cutout","textures":{"leaf":"projectzero:block/firefly_bush_foliage","wood":"projectzero:block/firefly_bush","particle":"projectzero:block/firefly_bush_foliage"},"elements":[
+        cuboid([7,0,7],[9,4,9],"wood"),
+        cuboid([4,4,4],[12,10,12],"leaf"),
+        cuboid([2,5,5],[4,10,11],"leaf"),cuboid([12,5,5],[14,10,11],"leaf"),
+        cuboid([5,10,5],[11,13,11],"leaf"),
+        cuboid([5,5,2],[11,9,4],"leaf"),cuboid([5,5,12],[11,9,14],"leaf") ]})
     write(items/"firefly_bush.json",{"parent":"minecraft:item/generated","textures":{"layer0":"projectzero:block/firefly_bush"}})
-    # Five different-height shard spires. Per-facing variants continue to use the blockstate's rotations.
+    # Five disjoint, stepped spires. Their layer faces meet exactly, so no seam flickers or floating pieces.
     crystal_tex={"crystal":"projectzero:block/mana_crystal","particle":"projectzero:block/mana_crystal"}
     crystals=[]
-    for cx,cz,w,h in ((7,7,3,14),(3,7,2,9),(12,5,2,10),(5,12,2,7),(11,11,2,6)):
-        x0=cx-w/2; x1=cx+w/2; z0=cz-w/2; z1=cz+w/2
-        # A narrow base, tapered shoulder and lit point make each cuboid read as a faceted shard.
-        crystals += [cuboid([x0,0,z0],[x1,h-4,z1],"crystal",uv=(5,1,5+w,15)),
-                     cuboid([cx-w/2+0.5,h-4,cz-w/2+0.5],[cx+w/2-0.5,h-1,cz+w/2-0.5],"crystal",uv=(5,1,5+w,15)),
-                     cuboid([cx-0.5,h-1,cz-0.5],[cx+0.5,h,cz+0.5],"crystal",uv=(6,0,8,2))]
-    # Thin veins at the foot tie the spires into one outcrop.
-    crystals.append(cuboid([3,0,3],[13,1,13],"crystal",uv=(0,14,10,15)))
+    for x,z,size,height in ((6,6,4,14),(3,7,3,9),(10,6,3,10),(6,3,3,7),(7,10,3,6)):
+        shoulder=size-2
+        crystals += [cuboid([x,0,z],[x+size,height-3,z+size],"crystal"),
+                     cuboid([x+1,height-3,z+1],[x+1+shoulder,height-1,z+1+shoulder],"crystal"),
+                     cuboid([x+1,height-1,z+1],[x+1+shoulder,height,z+1+shoulder],"crystal")]
     write(models/"mana_crystal.json",{"parent":"minecraft:block/block","ambientocclusion":False,"render_type":"minecraft:cutout","textures":crystal_tex,"elements":crystals})
     write(items/"mana_crystal.json",{"parent":"projectzero:block/mana_crystal","display":{"gui":{"rotation":[30,225,0],"scale":[0.65,0.65,0.65]},"ground":{"translation":[0,2,0],"scale":[0.6,0.6,0.6]}}})
 

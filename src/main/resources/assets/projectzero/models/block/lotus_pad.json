@@ -20,57 +20,21 @@
       ],
       "faces": {
         "up": {
-          "uv": [
-            0,
-            0,
-            16,
-            16
-          ],
           "texture": "#pad"
         },
         "down": {
-          "uv": [
-            0,
-            0,
-            16,
-            16
-          ],
           "texture": "#pad"
         },
         "north": {
-          "uv": [
-            0,
-            0,
-            16,
-            16
-          ],
           "texture": "#pad"
         },
         "south": {
-          "uv": [
-            0,
-            0,
-            16,
-            16
-          ],
           "texture": "#pad"
         },
         "east": {
-          "uv": [
-            0,
-            0,
-            16,
-            16
-          ],
           "texture": "#pad"
         },
         "west": {
-          "uv": [
-            0,
-            0,
-            16,
-            16
-          ],
           "texture": "#pad"
         }
       }

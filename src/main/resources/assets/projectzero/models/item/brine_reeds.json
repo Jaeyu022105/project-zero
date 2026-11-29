@@ -1,5 +1,5 @@
 {
-  "parent": "projectzero:block/brine_reeds",
+  "parent": "projectzero:block/brine_reeds_lower",
   "display": {
     "gui": {
       "rotation": [

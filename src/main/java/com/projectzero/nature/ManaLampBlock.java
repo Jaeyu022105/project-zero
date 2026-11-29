@@ -17,7 +17,9 @@ public final class ManaLampBlock extends Block {
             Block.box(5, 3, 5, 11, 5, 11),
             Block.box(6, 5, 6, 10, 12, 10),
             Block.box(4, 5, 4, 5, 12, 5), Block.box(11, 5, 4, 12, 12, 5),
-            Block.box(4, 5, 11, 5, 12, 12), Block.box(11, 5, 11, 12, 12, 12));
+            Block.box(4, 5, 11, 5, 12, 12), Block.box(11, 5, 11, 12, 12, 12),
+            Block.box(5, 11, 4, 11, 12, 5), Block.box(5, 11, 11, 11, 12, 12),
+            Block.box(4, 11, 5, 5, 12, 11), Block.box(11, 11, 5, 12, 12, 11));
 
     public ManaLampBlock(Properties properties) { super(properties); }
     @Override protected MapCodec<? extends Block> codec() { return CODEC; }

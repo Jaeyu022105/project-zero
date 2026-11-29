@@ -42,7 +42,9 @@ def main():
         {"from":[2,0,0],"to":[14,3,16],"faces":{"down":{"texture":"#stone","cullface":"down"},"up":{"texture":"#stone"},"north":{"texture":"#stone"},"south":{"texture":"#stone"},"west":{"texture":"#stone"},"east":{"texture":"#stone"}}},
         {"from":[3,3,2],"to":[13,11,14],"faces":{"down":{"texture":"#stone"},"up":{"texture":"#stone"},"north":{"texture":"#stone"},"south":{"texture":"#stone"},"west":{"texture":"#stone"},"east":{"texture":"#stone"}}},
         {"from":[4,11,3],"to":[12,14,13],"faces":{"down":{"texture":"#stone"},"up":{"texture":"#stone"},"north":{"texture":"#stone"},"south":{"texture":"#stone"},"west":{"texture":"#stone"},"east":{"texture":"#stone"}}},
-        {"from":[4,4,1.98],"to":[12,11,2.02],"faces":{"north":{"uv":[0,0,16,16],"texture":"#rune"}}}
+        # Keep the rune entirely in front of the north face (z=2) so the two
+        # surfaces never share depth and flicker when viewed from above/at angles.
+        {"from":[4,4,1.98],"to":[12,11,1.99],"faces":{"north":{"uv":[0,0,16,16],"texture":"#rune"}}}
       ]}
     (models/"waypoint_stone.json").write_text(json.dumps(model,indent=2)+"\n",encoding="utf-8")
 

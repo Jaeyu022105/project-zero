@@ -16,7 +16,7 @@ After every meaningful prompt or implementation pass, update this file with:
 - **Session logs (bottom, oldest first, newest last)** are history. Append one per task using the format `### Session Log â€” YYYY-MM-DD (Short Title)` with **Context & Direction Check**, **Changes Made**, **Verification Executed**, and **Remaining Recommendations**, separated by `---`. Do not rewrite old logs.
 - To find unlogged work, compare `git log -1 -- HANDOFF.md` with `git log` on `main`.
 
-Last caught up: **2026-11-29** (Codex art pass 4: fantasy block reshapes; build passed, in-game review pending).
+Last caught up: **2026-11-30** (Codex art pass 4 geometry and texture corrections; build passed, in-game review pending).
 
 ---
 
@@ -1356,5 +1356,34 @@ Tested: `gradlew build` passes on the owner's PC. Not yet tested in game (runCli
 1. Resume in-game placement review for all ten reshapes (close, 8-block, 24-block; day/night; both lantern states and reeds over water) in the `pz_art4` world, and confirm no missing textures after the last blockstate fix.
 2. Review gate portal depth/dimensionality in the separately owned gate/FX art pass.
 3. Merge the shared style-kit/helper checkpoint before final merge; then complete Art 4 Stages 1–3 checkpoints. Stage 4 decor remains intentionally unstarted.
+
+---
+
+### Session Log — 2026-11-30 (Codex art pass 4: geometry and texture corrections)
+
+**Context & Direction Check**
+
+- The owner reported that several reshaped blocks still had broken textures, floating parts and top-view glitches. Fixed the generated resource models and texture mapping before continuing the wider block design overhaul.
+- The previous texture-script edits had not been regenerated into the resource models Minecraft loads. Live UI review remains unavailable because the Computer Use session stopped on Escape.
+
+**Changes Made**
+
+- Regenerated the Art 4 resource models and textures. `cuboid()` now uses dimension-based UVs without default cullfaces, preventing full illustrations from stretching over narrow faces and avoiding hidden views.
+- Split brine reeds into distinct lower and upper models so the double plant no longer draws the same full model in both block cells. Added a fully opaque seedhead material so small cuboids cannot sample transparent corners and disappear.
+- Removed overlapping corners from the basket wall and rim geometry. Kept its collision outline in sync with the open rim. Matched the mana lamp collision outline to the separated cage bars.
+- Removed coplanar petal undersides and moved the waypoint rune entirely in front of its stone face to prevent depth flicker.
+- Regenerated the waypoint model and removed the unused single-model brine-reed asset. Updated `tools/textures/shaped.py`, `tools/textures/waypoint.py`, related block/item models, `brine_reeds.json`, `ManaLampBlock.java` and `ReedBasketBlock.java`.
+
+**Verification Executed**
+
+- Ran `python tools/textures/shaped.py` and `python tools/textures/waypoint.py`; checked all 881 resource JSON files parse and all Project Zero texture references resolve.
+- Ran `git diff --check`; passed.
+- On Java 21, ran `$env:JAVA_HOME = "C:\Users\Jaime\AppData\Roaming\.minecraft\runtime\java-runtime-delta\windows\java-runtime-delta"; .\gradlew.bat build --no-daemon`; **BUILD SUCCESSFUL**.
+- Did not run `runClient` or inspect placements live in this pass. The UI automation service remains stopped after Escape.
+
+**Remaining Recommendations**
+
+1. In a client world, reload resources and inspect the reeds from both halves, basket rim/interior, lotus bloom from above, lamp cage, waypoint rune, and crystals from all six facings.
+2. Continue the wider overhaul of remaining block designs after this placement review; handle the gate portal depth concern in the separate portal/FX pass.
 
 ---

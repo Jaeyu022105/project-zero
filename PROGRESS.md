@@ -4,7 +4,7 @@ Where the project stands against the plan, in one page. `DESIGN-DOCUMENT.md` is 
 
 **Every agent keeps this file current** (AGENTS.md §3): when you finish or start a piece of work, move it between the lists below, and when the owner adds to the plan, add a line to the plan log at the bottom in the same commit as the design doc change.
 
-Last updated: **2026-11-29**
+Last updated: **2026-11-30**
 
 ---
 
@@ -46,7 +46,7 @@ Last updated: **2026-11-29**
 - **Shattered Sky Plateau polish [Built] 2026-11-27:** flat table, stepped misty chasms, big slabs and arches (in-game look not yet checked).
 - **Unique blocks, plants, trees and foliage per biome** (DESIGN-DOCUMENT §15): Codex 10 built the Bloodmoon Steppe and Mana Wastes blocks; Codex 11 built Salt Mirror Flats and Spirit Bamboo Sea. Remaining biomes still need their unique craftable plants, foliage, trees or minerals.
 - **Claude, polish pass on every existing biome** (DESIGN-DOCUMENT §15): built rounds 1 to 4 cover Bloodmoon Steppe, Baobab Savanna, Salt Mirror Flats, Geyser Basin, Crystal Tundra, Mana Wastes, Capwood, Elderwood, Cloud Forest, Ice Cathedral and Sunken Ruins Marsh. The separate Codex pass completed the remaining four: Sky Pillars arches and valley boulder heaps; Skyfall Isles splash pools and sky fragments; Tsingy weathered needle tips, rubble and slot pools; Karst Tower Bay low sand-coved islets and sea arches. The Spirit Bamboo Sea and the Shattered Sky Plateau each have their own polish thread.
-- **Codex art pass 4, fantasy block reshapes [In progress]** (§17): textures and non-cube models for the spirit lantern, mana lamp, open reed basket, lotus pads/bloom, brine reeds, thornwood thorns, firefly bush, mana crystal cluster, and waypoint stone. Build and asset parsing pass; final in-game placement review is pending. The cinematic gate portal depth concern remains for the separate portal/FX pass.
+- **Codex art pass 4, fantasy block reshapes [In progress]** (§17): textures and non-cube models for the spirit lantern, mana lamp, open reed basket, lotus pads/bloom, brine reeds, thornwood thorns, firefly bush, mana crystal cluster, and waypoint stone. Corrected generated UVs, double-plant halves, overlapping parts and rune depth; build and asset parsing pass. Final in-game placement review is pending before continuing the wider block design overhaul. The cinematic gate portal depth concern remains for the separate portal/FX pass.
 
 ## Next, from the plan
 
