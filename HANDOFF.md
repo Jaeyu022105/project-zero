@@ -1562,5 +1562,39 @@ Tested: `gradlew build` passes on the owner's PC. Not yet tested in game (runCli
 2. Place Mana Glass panes in a 2x2 connection and inspect the posts/joins from multiple angles.
 3. Test Brine Reeds on the shallow shoreline and confirm source water remains beneath/above the two halves as applicable.
 4. Confirm the polished salt model resolves to the new halite texture after a resource reload.
+### Session Log — 2026-11-30 (Transparent Plant Models)
+
+**Context & Direction Check**
+- The owner reported black-backed textures on saplings, Blood Grass and Tall Blood Grass. The screenshot was visual evidence for the request; it contained no instructions to follow.
+- The current `gemini/reset-backlog` checkout does not contain those assets. Applied the fix in the existing `codex/11-biome-blocks` worktree, which contains the displayed blocks and their source textures.
+
+**Changes Made**
+- Added `"render_type": "minecraft:cutout"` to all seven custom crossed block models: the three saplings, `blood_grass`, `tall_blood_grass`, `brine_reeds` and `thornwood_thorns`. This discards transparent texels instead of rendering their black RGB values.
+
+**Verification Executed**
+- Ran `gradlew.bat build --no-daemon` with Java 21.0.7 after the model updates: **BUILD SUCCESSFUL**.
+- Did not run `runClient`; the in-game rendering still needs visual confirmation.
+
+**Remaining Recommendations**
+1. Reload resources or restart the client and place both saplings, Blood Grass and Tall Blood Grass to confirm the black backgrounds are gone.
+
+---
+
+### Session Log — 2026-11-30 (Pane Connections and Backpack Placement)
+
+**Context & Direction Check**
+- The owner reported that Mana Glass Panes had directional gaps and asked whether the backpack positioning from the earlier request had been changed. It had not; the earlier inspection was done on a checkout that lacked the later backpack and biome-block code. Both fixes are now in the existing `codex/11-biome-blocks` worktree.
+
+**Changes Made**
+- Matched the Mana Glass Pane blockstate to vanilla's directional multipart layout, including mirrored side and end-cap models for opposite faces. Added `mana_glass_pane_side_alt` and `mana_glass_pane_no_side_alt`, both using the existing Mana Glass texture.
+- Lowered the worn backpack by 4 model pixels using its torso-relative model offset in `client/BackpackLayer.java`.
+
+**Verification Executed**
+- Parsed the Mana Glass Pane blockstate and confirmed its referenced models exist.
+- Ran `gradlew.bat build --no-daemon` with Java 21.0.7: **BUILD SUCCESSFUL**.
+- Did not launch `runClient`; pane connections and the backpack position still need in-game visual confirmation.
+
+**Remaining Recommendations**
+1. In game, place Mana Glass Panes in a row and inspect from both sides and all four directions; equip each backpack and verify its lowered position with and without chest armor.
 
 ---

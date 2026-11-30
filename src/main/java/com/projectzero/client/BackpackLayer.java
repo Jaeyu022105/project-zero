@@ -43,7 +43,7 @@ public final class BackpackLayer extends RenderLayer<AbstractClientPlayer, Playe
         PartDefinition root = mesh.getRoot();
         float width = slim ? 7.5F : 9F;
         float x = -width / 2F;
-        PartDefinition pack = root.addOrReplaceChild("pack", CubeListBuilder.create(), PartPose.ZERO);
+        PartDefinition pack = root.addOrReplaceChild("pack", CubeListBuilder.create(), PartPose.offset(0F, 4F, 0F));
         pack.addOrReplaceChild("bag", CubeListBuilder.create()
                 .texOffs(0, 0).addBox(x, -4.5F, 2.45F, width, 9F, 3.5F, CubeDeformation.NONE)
                 .texOffs(32, 0).addBox(x, 3.5F, 2.2F, width, 1.2F, 1F, CubeDeformation.NONE), PartPose.ZERO);
