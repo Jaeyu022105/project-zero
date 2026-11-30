@@ -44,7 +44,7 @@ Balance rule (owner decision 2026-11-26, "rebalance now"): every point helps, bu
 | Strength | +`2% × soft(p, 200)` of **total** attack damage (weapon included, `ADD_MULTIPLIED_TOTAL`) | +73% | +133% | +285% | Heavier weapons, stagger power against bosses |
 | Vitality | +`0.5 × soft(p, 300)` max health (a quarter heart per point at first) | +20 HP (10 hearts) | +38 HP | +93 HP | Stamina pool, poison and bleed resistance |
 | Agility | Speed +`40% × p / (p + 60)` (never reaches +40%); attack speed +`1.5 × p / (p + 60)` | +17% speed | +25% | +36% | Dodge roll i-frames, stamina recovery |
-| Sense | Evade chance `30% × p / (p + 100)` (never reaches 30%) | 9% | 15% | 25% | Crit chance, seeing hidden gate traps and boss tells |
+| Sense | Evade chance `30% × p / (p + 100)` (never reaches 30%) | 9% | 15% | 25% | Crit chance, seeing hidden gate traps and boss tells, sensing approaching hostile mobs on the minimap from farther away (§11) |
 | Intelligence | Max mana (10 per point), current MP + regen (`1 + 2%/s`) **[Built]** | | | | Skill power |
 
 Before this rule (until 2026-11-26): Strength +0.5 flat damage per point, Vitality +1 HP, Agility +1.5% speed per point with no cap, Sense 0.4% per point capped at 30% (reached at level ~16).
@@ -238,6 +238,9 @@ Our own mechanic, not in Solo Leveling.
 - [System] chat lines, on-screen titles for level ups, quest windows that slide in. Quest windows **[Planned]**.
 - **[Built] System notices** (`ui/SystemNotices`, `client/SystemNoticeOverlay`; owner idea 2026-11-27): small blue System panels that slide in at the **bottom right**, hold for a few seconds, then fade out. Several stack upward (at most 4), and the oldest leaves first. They're used for level ups, skills unlocked, quest updates, gate alerts (opened nearby, surge, rank up), item pickups worth noting (Shard Vessel tiers), and cooldown-ready pings (`≥10s` slotted skills). They use the same style as the status window, with a soft chime by type. Important ones (job change, dungeon break) still also get the center title. Chat lines become optional, behind `ui.noticeChatLines` in `projectzero-client.toml` (default `false`), so notices don't spam chat. Debug: `/pz notice <type> <text>`.
 - **[Built] Minimap, top right** (first version, 2026-11-28): a round System-style, north-up terrain map with a facing player arrow, map-color terrain, water depth and height shading, rank-colored nearby gate markers (with rim arrows and pulsing broken gates), other-player dots, biome-tinted grass/foliage/water, biome name and coordinates, and a cave layer in ceiling and dungeon dimensions. Client options control visibility, size, zoom and coordinates. A public objective-marker hook draws a target marker/rim arrow and one-line objective; Association quests are not connected yet. **[Planned]** waypoint-stone and civilization discovery, full-screen map, and quest-system integration. Our own code, no map library (adding one needs the owner's OK).
+  - **[Planned] Move to the top left** (owner, 2026-11-30). The top right stays free for vanilla status effects, and the coordinates/biome line sits under the map.
+  - **[Planned] Detail and readability pass** (owner, 2026-11-30: "ours is too lowly detailed and hard to read"). Take ideas from popular minimap mods (per-block colours with stronger height shading and edge outlines, a clean frame, a bigger and clearer player arrow, cardinal letters on the rim, crisp coordinates and biome text, sharper water and cave rendering). Our own code and art; we take ideas only, never their code, textures or exact layout. Uses the System palette (`system-ui-style`).
+  - **[Planned] Sense shows approaching hostiles** (owner, 2026-11-30). Hostile mobs within a detection radius appear as red dots on the minimap; mobs moving toward the player pulse or show a short trail. The radius grows with Sense on a soft curve, for example `16 + 48 × p / (p + 100)` blocks (16 at base, about 31 at 45 points, 40 at 100, 56 near the top), clamped to what the map can show at the current zoom. Mobs outside the radius are hidden even if loaded. Numbers go in `LevelingRules`. The server decides which mobs a player senses and syncs them, so a modified client can't reveal more.
 - Notification sound: a soft chime. Avoid vanilla sounds long term.
 - Daily quest ("Preparation to Become Strong": push-ups, sit-ups, running) is a fun nod. **[Idea]**, only if the owner wants it.
 
@@ -278,6 +281,7 @@ Our own mechanic, not in Solo Leveling.
 - **Data-driven content where it is cheap.** Jobs, skills, titles and gate types should end up as JSON data (datapack folders) so new content does not need Java changes. Behaviour (what a skill does) stays in Java, referenced by id.
 - **Balance numbers live in one place** per system (`LevelingRules` now; a config file later).
 - **Player data** is stored in the player's persistent NBT under `projectzero:stats` and copied on death. If it grows, move to a Forge capability.
+- **[Planned] JEI support** (owner, 2026-11-30): once the mod's items are finished, add a JEI plugin so every item, recipe and our custom stations (Synthesizer, skill workbench, Shard Vessel charging) show in JEI. JEI is an optional dependency only: the mod must still run without it. Owner approved adding it at that point.
 
 ## 15. Biomes and world ambience
 

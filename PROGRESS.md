@@ -58,11 +58,12 @@ In roughly this order (see `ROADMAP.md` for the full list):
 2. First gate monsters with full animation sets, using the built material drop and crystal system (§18, roadmap 8).
 3. First Souls-style boss (§10, roadmap 12).
 4. Civilizations: lowest-tier town first, with the shabby-shed spawn, house waypoint stones, an Awakening Stone in the center, the Hunter's Association, currency and basic NPC roles (§16a to 16d).
-5. Connect Association quests to the minimap objective hook; add civilization discovery and a full-screen map (§11).
+5. Minimap rework (§11): move it to the top left, raise its detail and readability with ideas from popular minimap mods, then show approaching hostile mobs within a Sense-scaled radius. After that, connect Association quests to the objective hook and add civilization discovery and a full-screen map.
 6. Trains between civilization tiers, then subways (§16f).
 7. Skill workbench and the chosen-and-stacking skill retention on reroll (§4, §6), crafting stations like the Synthesizer.
 8. Finish the cinematic art passes (§17): complete the shared style kit and review existing block, item, FX, and reshaped-block work in game.
-9. Later: land and apartments, builder schematics with holograms and worker NPCs (§16e), auctions, arenas, magic stores, civilization-locked NPCs, continents as dimensions with airports and planes, 5 mythical bosses per continent (§16g).
+9. JEI support once the items are finished (§14).
+10. Later: land and apartments, builder schematics with holograms and worker NPCs (§16e), auctions, arenas, magic stores, civilization-locked NPCs, continents as dimensions with airports and planes, 5 mythical bosses per continent (§16g).
 
 ## Plan log
 
@@ -93,3 +94,4 @@ Additions and changes to the plan, newest last. One line each, with the design d
 - 2026-11-27: Elves live in tree houses; their main civilization is built around the World Tree (§16a).
 - 2026-11-29: No vanilla mobs: every summon, pet, gate monster and boss will be our own; vanilla stand-ins (Spirit Hounds, gate zombies, part drops) get replaced (§13, §18).
 - 2026-11-30: Every block and item has its own texture; nothing of a different nature shares one, recolors don't count; custom shapes welcome when they fit (§17a).
+- 2026-11-30: Minimap moves to the top left and gets a detail/readability pass inspired by popular minimap mods; higher Sense shows approaching hostile mobs on the map from farther away (§3, §11). JEI support once the items are finished (§14).

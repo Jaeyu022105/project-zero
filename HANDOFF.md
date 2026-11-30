@@ -240,7 +240,8 @@ Additional player NBT keys (all copied on `PlayerEvent.Clone`):
 - Open owner question: confirm the final level cap above 100.
 - Move `LevelingRules` numbers into a Forge config file so they can be tuned without rebuilding.
 - HUD: small level / XP / mana display.
-- Minimap follow-ups: connect Association quests and civilization discovery; implement the full-screen map (§11).
+- Minimap follow-ups (§11): move it to the top left, detail/readability pass, Sense-scaled hostile sensing (all planned 2026-11-30, not built); then connect Association quests and civilization discovery and implement the full-screen map.
+- JEI plugin once the items are finished (§14, planned 2026-11-30).
 - Data storage: move from persistent NBT to a capability if player data gets large.
 
 ### Low Priority / Nice To Have
@@ -1641,3 +1642,20 @@ Tested: `gradlew build` passes on the owner's PC. Not yet tested in game (runCli
 
 **Remaining Recommendations:** Check in game that the 3-block tip renders without culling issues, that formation glass looks right with light levels, and that the formation sizes feel right in villages.
 
+---
+
+### Session Log — 2026-11-30 (Minimap and JEI plans)
+
+**Context & Direction Check:** Owner asked to only add these to the plan for now: move the minimap to the top left, make it more detailed and readable by taking ideas from other minimap mods, let higher Sense reveal approaching hostile mobs on the map from farther away, and add JEI support once the items are finished.
+
+**Changes Made:**
+- `DESIGN-DOCUMENT.md` §3 (Sense row), §11 (three planned minimap items) and §14 (JEI as an optional dependency).
+- `PROGRESS.md` next list and plan log; `ROADMAP.md` item 21; `HANDOFF.md` Known Gaps.
+- No code changed.
+
+**Verification Executed:** Docs only; nothing to build.
+
+**Remaining Recommendations:**
+1. When the minimap work starts: position first, then the detail pass, then the server-synced Sense hostile dots.
+
+---

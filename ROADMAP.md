@@ -42,7 +42,7 @@ Status: ✅ done · 🔨 in progress · ⏳ next · ⬜ later
 18. ⬜ **Lowest-tier town:** shabby-shed spawn, waypoint stone in every house, Awakening Stone in the center.
 19. ⬜ **Hunter's Association, licenses, currency, selling monster parts and crystals.**
 20. ⬜ **NPC roles** (blacksmith, artisan, merchant, guard, realtor, builder) and crafting stations (Synthesizer, skill workbench).
-21. ⬜ **Minimap with quest markers**, Association quests.
+21. ⬜ **Minimap with quest markers**, Association quests. Before that: move it to the top left, detail/readability pass, Sense-scaled hostile sensing (DESIGN-DOCUMENT §11).
 22. ⬜ **Trains between tiers**, then subways, craftable waypoint stones.
 23. ⬜ **Backpacks**, chosen-and-stacking skill retention on reroll.
 24. ⬜ **Land, apartments, builder schematics** with hologram and worker NPCs; magic stores, auctions, arenas; civilization-locked NPCs.
