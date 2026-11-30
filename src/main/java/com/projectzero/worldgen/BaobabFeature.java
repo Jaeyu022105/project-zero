@@ -26,7 +26,8 @@ public class BaobabFeature extends Feature<NoneFeatureConfiguration> {
         WorldGenLevel level = ctx.level();
         RandomSource r = ctx.random();
         BlockPos base = ctx.origin();
-        if (!level.getBlockState(base.below()).is(BlockTags.DIRT)) return false;
+        BlockState soil = level.getBlockState(base.below());
+        if (!soil.is(BlockTags.DIRT) && !soil.is(Blocks.TERRACOTTA)) return false;
         int h = 12 + r.nextInt(11);
         double r0 = 2.0 + r.nextDouble() * 1.4;
         BlockState log = ModNature.BAOBAB_LOG.get().defaultBlockState();
@@ -46,7 +47,7 @@ public class BaobabFeature extends Feature<NoneFeatureConfiguration> {
                 level.setBlock(p, log, 2);
             }
         }
-        BlockState leaves = Blocks.ACACIA_LEAVES.defaultBlockState().setValue(LeavesBlock.PERSISTENT, true);
+        BlockState leaves = ModNature.BAOBAB_LEAVES.get().defaultBlockState().setValue(LeavesBlock.PERSISTENT, true);
         BlockPos top = base.above(h);
         int branches = 5 + r.nextInt(4);
         for (int i = 0; i < branches; i++) {

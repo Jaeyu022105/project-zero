@@ -167,11 +167,19 @@ def firefly_bush():
 
 
 def mana_crystal():
-    im=Image.new("RGBA",(16,16),(111,87,211,255)); d=ImageDraw.Draw(im)
-    d.rectangle((0,0,3,15),fill=(65,53,154,255)); d.rectangle((4,0,6,15),fill=(147,122,238,255))
-    d.rectangle((7,0,9,15),fill=(200,180,255,255)); d.rectangle((10,0,12,15),fill=(126,101,220,255))
-    d.rectangle((13,0,15,15),fill=(74,61,168,255)); d.line((0,3,15,3),fill=(182,159,246,255))
-    d.line((0,11,15,11),fill=(90,77,192,255)); d.point((7,7),fill=(238,231,255,255))
+    root=Image.new("RGBA",(16,16),(84,76,117,255)); rd=ImageDraw.Draw(root)
+    rd.polygon(((0,2),(6,0),(10,3),(8,7),(2,8)),fill=(110,99,145,255))
+    rd.polygon(((5,8),(10,4),(15,7),(13,13),(7,15),(2,12)),fill=(72,67,109,255))
+    rd.line((1,3,5,2),fill=(172,158,194,255)); rd.line((8,10,12,7),fill=(64,212,231,255))
+    save("mana_crystal_root",root)
+    im=Image.new("RGBA",(16,16),(91,75,181,255)); d=ImageDraw.Draw(im)
+    d.polygon(((0,0),(5,0),(8,4),(4,8),(0,6)),fill=(126,105,211,255))
+    d.polygon(((5,0),(10,0),(8,4),(12,8),(8,12),(4,8),(8,4)),fill=(176,155,236,255))
+    d.polygon(((10,0),(15,0),(15,7),(12,8),(8,4)),fill=(100,84,190,255))
+    d.polygon(((0,6),(4,8),(3,12),(0,15)),fill=(66,59,147,255))
+    d.polygon(((4,8),(8,12),(12,8),(15,11),(13,15),(6,15),(3,12)),fill=(118,99,204,255))
+    d.line((2,2,4,1,6,4),fill=(229,222,255,255)); d.line((9,2,11,1,13,3),fill=(210,196,255,255))
+    d.line((6,10,8,12,10,10),fill=(66,221,242,255)); d.point((7,11),fill=(246,254,255,255))
     save("mana_crystal", im)
 
 
@@ -282,14 +290,15 @@ def write_models():
         cuboid([5,10,5],[11,13,11],"leaf"),
         cuboid([5,5,2],[11,9,4],"leaf"),cuboid([5,5,12],[11,9,14],"leaf") ]})
     write(items/"firefly_bush.json",{"parent":"minecraft:item/generated","textures":{"layer0":"projectzero:block/firefly_bush"}})
-    # Five disjoint, stepped spires. Their layer faces meet exactly, so no seam flickers or floating pieces.
-    crystal_tex={"crystal":"projectzero:block/mana_crystal","particle":"projectzero:block/mana_crystal"}
-    crystals=[]
-    for x,z,size,height in ((6,6,4,14),(3,7,3,9),(10,6,3,10),(6,3,3,7),(7,10,3,6)):
-        shoulder=size-2
-        crystals += [cuboid([x,0,z],[x+size,height-3,z+size],"crystal"),
-                     cuboid([x+1,height-3,z+1],[x+1+shoulder,height-1,z+1+shoulder],"crystal"),
-                     cuboid([x+1,height-1,z+1],[x+1+shoulder,height,z+1+shoulder],"crystal")]
+    # A shared grounded vein with squat, sharply tapered shards: facets read as crystal, not foliage.
+    crystal_tex={"crystal":"projectzero:block/mana_crystal","root":"projectzero:block/mana_crystal_root","particle":"projectzero:block/mana_crystal"}
+    crystals=[cuboid([2,0,2],[14,2,14],"root"),cuboid([4,2,4],[12,3,12],"root")]
+    for x,z,height in ((6,6,13),(2,7,8),(10,7,9),(6,2,7),(7,10,6)):
+        cx,cz=x+2,z+2
+        crystals += [cuboid([cx-2,3,cz-2],[cx+2,5,cz+2],"crystal"),
+                     cuboid([cx-1,5,cz-1],[cx+1, height-3, cz+1],"crystal"),
+                     cuboid([cx-1, height-3, cz-1],[cx, height-1, cz],"crystal"),
+                     cuboid([cx-1, height-1, cz],[cx, height, cz+1],"crystal")]
     write(models/"mana_crystal.json",{"parent":"minecraft:block/block","ambientocclusion":False,"render_type":"minecraft:cutout","textures":crystal_tex,"elements":crystals})
     write(items/"mana_crystal.json",{"parent":"projectzero:block/mana_crystal","display":{"gui":{"rotation":[30,225,0],"scale":[0.65,0.65,0.65]},"ground":{"translation":[0,2,0],"scale":[0.6,0.6,0.6]}}})
 

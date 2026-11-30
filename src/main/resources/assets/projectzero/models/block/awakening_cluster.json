@@ -2,7 +2,7 @@
  "ambientocclusion": false,
  "render_type": "minecraft:cutout",
  "textures": {
-  "crystal": "projectzero:block/awakening_crystal",
+  "crystal": "projectzero:block/awakening_cluster",
   "particle": "projectzero:block/awakening_crystal"
  },
  "elements": [

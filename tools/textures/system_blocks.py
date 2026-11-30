@@ -50,26 +50,76 @@ def portal_frame(colors, frame):
 
 
 def awakening_frame(frame):
-    im = Image.new("RGBA", (16, 16), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
+    # A full-face mineral facet pattern: no centered sprite floating on empty air.
+    im = Image.new("RGBA", (16, 16), (20, 31, 76, 218)); d = ImageDraw.Draw(im)
     pulse = (frame % 8) / 7
-    glow = (int(46 + 50 * pulse), int(139 + 72 * pulse), int(199 + 48 * pulse))
-    d.polygon(((8,0),(13,5),(12,11),(8,15),(3,11),(2,5)), fill=(43,79,148,255))
-    d.polygon(((8,1),(8,12),(3,10),(3,5)), fill=(91,160,224,255))
-    d.polygon(((8,1),(13,5),(12,10),(8,12)), fill=(*glow,255))
-    d.polygon(((3,10),(8,12),(8,14),(5,12)), fill=(34,62,126,255))
-    d.line((4,5,7,2), fill=(224,250,255,255)); d.line((9,3,11,5), fill=(219,250,255,255))
-    d.point((8,7),fill=(255,255,248,255)); d.point((7,8),fill=(136,242,255,255))
+    glow = (int(47 + 43 * pulse), int(138 + 73 * pulse), int(194 + 59 * pulse), 226)
+    d.polygon(((0,0),(6,0),(9,4),(6,8),(0,6)), fill=(37,67,124,218))
+    d.polygon(((6,0),(12,0),(15,3),(12,8),(9,7),(9,4)), fill=(57,110,164,220))
+    d.polygon(((12,0),(15,0),(15,7),(12,8),(10,5)), fill=glow)
+    d.polygon(((0,6),(6,8),(8,11),(5,15),(0,15)), fill=(28,54,111,218))
+    d.polygon(((6,8),(9,7),(12,8),(13,13),(8,15),(5,12)), fill=(43,88,151,222))
+    d.polygon(((12,8),(15,7),(15,15),(8,15),(11,12)), fill=(30,59,119,218))
+    d.line((0,3,5,5,8,9,11,8,15,11), fill=(92,184,222,234), width=1)
+    d.line((1,13,5,10,7,11,10,5,14,2), fill=(132,224,241,236), width=1)
+    shimmer = 2 + ((frame * 3) % 12)
+    d.point((shimmer, 5 if frame % 2 else 10), fill=(240,255,255,248))
+    d.point(((shimmer + 1) % 16, 6 if frame % 2 else 11), fill=(120,226,248,238))
     return im
 
 
 def draw_static():
-    deep = Image.new("RGBA", (16,16), (18,19,47,255)); d=ImageDraw.Draw(deep)
-    d.polygon(((0,2),(4,0),(8,3),(5,7),(1,6)),fill=(53,58,119,255))
-    d.polygon(((8,0),(14,1),(15,7),(11,9),(7,5)),fill=(43,48,111,255))
-    d.polygon(((1,9),(6,7),(9,11),(7,15),(2,14)),fill=(27,32,78,255))
-    d.polygon(((10,10),(14,8),(15,13),(12,15),(8,14)),fill=(76,67,157,255))
-    d.line((3,3,5,2),fill=(121,174,255,255)); d.point((11,12),fill=(226,220,255,255))
+    deep = Image.new("RGBA", (16,16), (12,12,35,255)); d=ImageDraw.Draw(deep)
+    # Nearly black host stone with one branching violet awakening fracture.
+    d.polygon(((0,0),(5,0),(7,3),(5,6),(1,7),(0,4)),fill=(28,25,66,255))
+    d.polygon(((10,0),(15,0),(15,5),(13,7),(10,5)),fill=(24,22,59,255))
+    d.polygon(((0,11),(3,9),(6,11),(5,15),(0,15)),fill=(22,19,55,255))
+    d.polygon(((11,10),(15,8),(15,15),(10,15),(8,13)),fill=(31,23,72,255))
+    d.line((1,13,4,11,6,8,8,9,10,5,14,2),fill=(79,39,131,255),width=3)
+    d.line((1,13,4,11,6,8,8,9,10,5,14,2),fill=(203,69,218,255),width=1)
+    d.point((10,5),fill=(255,194,248,255)); d.point((6,8),fill=(143,115,246,255))
     save_png(deep,OUT/"awakening_crystal_deep.png")
+
+    cluster=Image.new("RGBA",(16,16),(16,25,61,255)); d=ImageDraw.Draw(cluster)
+    # Distinct compact crystal cluster: hard cyan shards against a dark host.
+    d.polygon(((0,13),(3,7),(6,9),(7,15)),fill=(23,66,121,255))
+    d.polygon(((3,10),(6,1),(9,9),(7,14)),fill=(53,144,200,255))
+    d.polygon(((6,10),(11,0),(13,8),(9,14)),fill=(42,103,173,255))
+    d.polygon(((10,10),(14,5),(15,13),(12,15)),fill=(35,74,139,255))
+    d.polygon(((5,7),(6,2),(8,8)),fill=(171,238,255,255)); d.polygon(((10,6),(11,1),(12,7)),fill=(116,218,252,255))
+    d.line((0,14,4,13),fill=(80,119,174,255)); d.point((8,11),fill=(206,250,255,255))
+    save_png(cluster,OUT/"awakening_cluster.png")
+
+    base=Image.new("RGBA",(16,16),(31,24,64,255)); d=ImageDraw.Draw(base)
+    d.polygon(((0,1),(5,0),(8,3),(6,6),(1,5)),fill=(52,39,94,255))
+    d.polygon(((8,0),(14,1),(15,5),(11,7),(7,4)),fill=(39,35,80,255))
+    d.polygon(((0,9),(5,7),(8,10),(6,15),(1,14)),fill=(40,31,78,255))
+    d.polygon(((10,9),(15,7),(15,14),(11,15),(8,12)),fill=(58,35,91,255))
+    d.line((0,7,4,8,6,7,8,9,11,8,15,10),fill=(101,63,156,255),width=2)
+    d.line((1,12,4,11),fill=(194,103,223,255)); d.point((8,8),fill=(229,165,244,255))
+    save_png(base,OUT/"awakening_stone_base.png")
+    write_awakening_stone_model()
+
+
+def write_awakening_stone_model():
+    """A deliberate two-block altar and single rising crystal, instead of repeated shard fragments."""
+    import json
+    assets=Path("src/main/resources/assets/projectzero/models/block")
+    def cube(a,b,key):
+        return {"from":a,"to":b,"faces":{face:{"texture":f"#{key}"} for face in ("north","south","east","west","up","down")}}
+    elements=[
+        cube([1,0,1],[15,3,15],"base"),
+        cube([3,3,3],[13,6,13],"base"),
+        cube([5,6,5],[11,9,11],"base"),
+        cube([6,8,6],[10,25,10],"crystal"),
+        cube([7,25,7],[9,31,9],"crystal"),
+        cube([3,7,6],[6,14,10],"crystal"),
+        cube([10,7,6],[13,14,10],"crystal"),
+    ]
+    model={"parent":"minecraft:block/block","ambientocclusion":False,"render_type":"minecraft:cutout",
+           "textures":{"base":"projectzero:block/awakening_stone_base","crystal":"projectzero:block/awakening_crystal","particle":"projectzero:block/awakening_stone_base"},
+           "elements":elements}
+    (assets/"awakening_stone.json").write_text(json.dumps(model,indent=2)+"\n",encoding="utf-8")
 
     core = Image.new("RGBA", (16,16), (24,45,88,255)); d=ImageDraw.Draw(core)
     d.line((1,11,5,8,7,9,11,3,15,1),fill=(39,171,215,255),width=3)

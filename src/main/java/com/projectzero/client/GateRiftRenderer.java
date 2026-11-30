@@ -89,7 +89,7 @@ public class GateRiftRenderer implements BlockEntityRenderer<GateBlockEntity> {
         long gameTime = level.getGameTime();
         float t = (gameTime + partialTick) / 20F;
         float breathe = 1F + 0.025F * (float) Math.sin(t * 2.1F);
-        float spinMul = broken ? 2.2F : 1F;
+        float spinMul = broken ? 1.35F : 1F;
         if (broken) {
             // Unstable: random flicker and a shaking ring.
             RandomSource rs = RandomSource.create(gameTime * 31L + be.getBlockPos().asLong());
@@ -106,23 +106,42 @@ public class GateRiftRenderer implements BlockEntityRenderer<GateBlockEntity> {
         if (!shape.alongX()) pose.mulPose(Axis.YP.rotationDegrees(90F));
 
         disc(pose, buffers.getBuffer(RenderType.eyes(HALO)), radius * 1.45F * breathe, t * 8F, r * 0.55F, g * 0.55F, b * 0.55F, 0F);
-        disc(pose, buffers.getBuffer(RenderType.entityTranslucent(CORE)), radius * 0.98F, -t * 12F * spinMul, 1F, 1F, 1F, -0.01F);
-        disc(pose, buffers.getBuffer(RenderType.eyes(SWIRL)), radius * 0.95F, -t * 70F * spinMul, sr, sg, sb, 0.01F);
-        disc(pose, buffers.getBuffer(RenderType.eyes(SWIRL)), radius * 0.7F, t * 45F * spinMul + 60F,
-                sr * 0.6F + 0.4F, sg * 0.6F + 0.4F, sb * 0.6F + 0.4F, 0.015F);
-        disc(pose, buffers.getBuffer(RenderType.eyes(RING)), radius * breathe, t * 20F, r * 0.5F + 0.5F, g * 0.5F + 0.5F, b * 0.5F + 0.5F, 0.02F);
-        // Give the ring real volume: a raised, softly rippling torus sits in front of
-        // the layered vortex instead of leaving the whole gate as stacked flat cards.
+        disc(pose, buffers.getBuffer(RenderType.eyes(HALO)), radius * 1.4F * breathe, t * 4F, r * 0.25F, g * 0.25F, b * 0.25F, 0F);
+        // The mouth has a raised lip and a deep, receding throat. Keep the animated
+        // texture small at the back so the portal reads as a hole, not a spinning card.
+        funnelBand(pose, buffers.getBuffer(RenderType.eyes(RING)), radius * 0.9F, radius * 0.64F, 0.01F, -radius * 0.10F, t, r * 0.42F, g * 0.42F, b * 0.42F);
+        funnelBand(pose, buffers.getBuffer(RenderType.eyes(RING)), radius * 0.64F, radius * 0.4F, -radius * 0.10F, -radius * 0.26F, t, sr * 0.52F, sg * 0.52F, sb * 0.52F);
+        funnelBand(pose, buffers.getBuffer(RenderType.eyes(RING)), radius * 0.4F, radius * 0.2F, -radius * 0.26F, -radius * 0.43F, t, sr * 0.36F, sg * 0.36F, sb * 0.36F);
+        disc(pose, buffers.getBuffer(RenderType.entityTranslucent(CORE)), radius * 0.22F, -t * 3F * spinMul, 0.12F, 0.1F, 0.2F, -radius * 0.46F);
+        disc(pose, buffers.getBuffer(RenderType.eyes(SWIRL)), radius * 0.2F, -t * 10F * spinMul, sr * 0.8F, sg * 0.8F, sb * 0.8F, -radius * 0.45F);
+        disc(pose, buffers.getBuffer(RenderType.eyes(RING)), radius * breathe, 0F, r * 0.5F + 0.5F, g * 0.5F + 0.5F, b * 0.5F + 0.5F, 0.015F);
+        // Three dimensional toroidal lips catch light at different depths.
         tubeRing(pose, buffers.getBuffer(RenderType.eyes(RING)), radius * 0.98F * breathe,
-                Math.max(0.035F, radius * 0.045F), radius * 0.035F, t, r, g, b);
-        tubeRing(pose, buffers.getBuffer(RenderType.eyes(RING)), radius * 0.82F,
-                Math.max(0.018F, radius * 0.018F), -radius * 0.035F, -t * 0.7F,
-                sr * 0.7F + 0.3F, sg * 0.7F + 0.3F, sb * 0.7F + 0.3F);
+                Math.max(0.055F, radius * 0.085F), radius * 0.11F, t, r, g, b);
+        tubeRing(pose, buffers.getBuffer(RenderType.eyes(RING)), radius * 0.75F,
+                Math.max(0.03F, radius * 0.04F), -radius * 0.09F, -t * 0.35F,
+                sr * 0.68F + 0.3F, sg * 0.68F + 0.3F, sb * 0.68F + 0.3F);
         if (broken) {
             // A second, offset ring: the rift is tearing.
             disc(pose, buffers.getBuffer(RenderType.eyes(RING)), radius * 1.12F, -t * 35F, 1F, 0.15F, 0.1F, 0.025F);
         }
         pose.popPose();
+    }
+
+    private static void funnelBand(PoseStack pose, VertexConsumer vc, float outer, float inner,
+                                   float outerZ, float innerZ, float time, float r, float g, float b) {
+        PoseStack.Pose p = pose.last(); int segments = 48;
+        for (int i=0;i<segments;i++) {
+            float a0=(float)(Math.PI*2*i/segments), a1=(float)(Math.PI*2*(i+1)/segments);
+            float wobble=(float)Math.sin(a0*5F-time*0.7F)*outer*0.012F;
+            float[][] q={{(outer+wobble)*(float)Math.cos(a0),(outer+wobble)*(float)Math.sin(a0),outerZ},
+                    {(outer+wobble)*(float)Math.cos(a1),(outer+wobble)*(float)Math.sin(a1),outerZ},
+                    {inner*(float)Math.cos(a1),inner*(float)Math.sin(a1),innerZ},
+                    {inner*(float)Math.cos(a0),inner*(float)Math.sin(a0),innerZ}};
+            float[][] uv={{0,0},{1,0},{1,1},{0,1}}; int[] order={0,1,2,0,2,3};
+            for(int k:order) emitTubeVertex(vc,p,q[k],new float[]{0,0,1},uv[k],r,g,b);
+            for(int n:new int[]{3,2,1,3,1,0}) emitTubeVertex(vc,p,q[n],new float[]{0,0,-1},uv[n],r*0.48F,g*0.48F,b*0.48F);
+        }
     }
 
     /** Motes appear around the rift and get pulled into its core. */

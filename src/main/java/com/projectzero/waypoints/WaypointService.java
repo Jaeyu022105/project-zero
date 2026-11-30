@@ -173,5 +173,19 @@ public final class WaypointService {
         sync(player, true);
     }
 
+    public static void delete(ServerPlayer player, ResourceLocation dimension, long packedPos) {
+        var key = net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.DIMENSION, dimension);
+        ServerLevel level = player.getServer().getLevel(key);
+        if (level == null || !WaypointRules.isOverworldLike(level)) return;
+        BlockPos pos = BlockPos.of(packedPos);
+        WaypointSavedData data = WaypointSavedData.get(level);
+        WaypointSavedData.Waypoint waypoint = data.get(pos);
+        if (waypoint == null || !waypoint.owner().equals(player.getUUID())
+                || !level.getBlockState(pos).is(com.projectzero.registry.ModBlocks.WAYPOINT_STONE.get())) return;
+        data.remove(pos);
+        level.removeBlock(pos, false);
+        for (ServerPlayer online : level.getServer().getPlayerList().getPlayers()) sync(online, online == player);
+    }
+
     public static void syncOnJoin(ServerPlayer player) { sync(player, false); }
 }

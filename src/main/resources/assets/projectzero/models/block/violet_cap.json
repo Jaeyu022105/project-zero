@@ -1,6 +1,52 @@
 {
-  "parent": "minecraft:block/cube_all",
+  "parent": "minecraft:block/block",
   "textures": {
-    "all": "projectzero:block/violet_cap"
-  }
+    "north": "projectzero:block/violet_cap_north",
+    "east": "projectzero:block/violet_cap_east",
+    "south": "projectzero:block/violet_cap_south",
+    "west": "projectzero:block/violet_cap_west",
+    "top": "projectzero:block/violet_cap_top",
+    "bottom": "projectzero:block/violet_cap_bottom",
+    "particle": "projectzero:block/violet_cap_north"
+  },
+  "elements": [
+    {
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "to": [
+        16,
+        16,
+        16
+      ],
+      "faces": {
+        "north": {
+          "texture": "#north",
+          "cullface": "north"
+        },
+        "south": {
+          "texture": "#south",
+          "cullface": "south"
+        },
+        "east": {
+          "texture": "#east",
+          "cullface": "east"
+        },
+        "west": {
+          "texture": "#west",
+          "cullface": "west"
+        },
+        "up": {
+          "texture": "#top",
+          "cullface": "up"
+        },
+        "down": {
+          "texture": "#bottom",
+          "cullface": "down"
+        }
+      }
+    }
+  ]
 }

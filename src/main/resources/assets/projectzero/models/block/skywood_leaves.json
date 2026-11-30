@@ -1,7 +1,53 @@
 {
-  "parent": "minecraft:block/cube_all",
-  "render_type": "minecraft:cutout_mipped",
+  "parent": "minecraft:block/block",
+  "render_type": "minecraft:translucent",
   "textures": {
-    "all": "projectzero:block/skywood_leaves"
-  }
+    "north": "projectzero:block/skywood_leaves_north",
+    "south": "projectzero:block/skywood_leaves_south",
+    "east": "projectzero:block/skywood_leaves_east",
+    "west": "projectzero:block/skywood_leaves_west",
+    "up": "projectzero:block/skywood_leaves_up",
+    "down": "projectzero:block/skywood_leaves_down",
+    "particle": "projectzero:block/skywood_leaves_north"
+  },
+  "elements": [
+    {
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "to": [
+        16,
+        16,
+        16
+      ],
+      "faces": {
+        "north": {
+          "texture": "#north",
+          "cullface": "north"
+        },
+        "south": {
+          "texture": "#south",
+          "cullface": "south"
+        },
+        "east": {
+          "texture": "#east",
+          "cullface": "east"
+        },
+        "west": {
+          "texture": "#west",
+          "cullface": "west"
+        },
+        "up": {
+          "texture": "#up",
+          "cullface": "up"
+        },
+        "down": {
+          "texture": "#down",
+          "cullface": "down"
+        }
+      }
+    }
+  ]
 }

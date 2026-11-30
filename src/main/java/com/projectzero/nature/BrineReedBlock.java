@@ -44,16 +44,22 @@ public final class BrineReedBlock extends DoublePlantBlock implements SimpleWate
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext context) {
         BlockPos pos = context.getClickedPos();
-        if (!context.getLevel().getFluidState(pos).is(Fluids.WATER)) return null;
-        BlockState lower = super.getStateForPlacement(context);
-        return lower == null ? null : lower.setValue(HALF, DoubleBlockHalf.LOWER).setValue(WATERLOGGED, true);
+        Level level = context.getLevel();
+        if (!level.getFluidState(pos).is(Fluids.WATER)) return null;
+        BlockState lower = defaultBlockState().setValue(HALF, DoubleBlockHalf.LOWER).setValue(WATERLOGGED, true);
+        // DoublePlantBlock validates its dry default state through canSurvive before
+        // callers can set WATERLOGGED. Validate our actual wet lower half directly.
+        if (!lower.canSurvive(level, pos) || !level.getBlockState(pos.above()).canBeReplaced(context)) return null;
+        return lower;
     }
 
     @Override
     public void setPlacedBy(Level level, BlockPos pos, BlockState state,
                             net.minecraft.world.entity.LivingEntity placer, net.minecraft.world.item.ItemStack stack) {
+        boolean waterAbove = level.getFluidState(pos.above()).is(Fluids.WATER);
         super.setPlacedBy(level, pos, state, placer, stack);
-        level.setBlock(pos.above(), defaultBlockState().setValue(HALF, DoubleBlockHalf.UPPER), 3);
+        level.setBlock(pos.above(), defaultBlockState().setValue(HALF, DoubleBlockHalf.UPPER)
+                .setValue(WATERLOGGED, waterAbove), 3);
     }
 
     @Override
@@ -70,7 +76,7 @@ public final class BrineReedBlock extends DoublePlantBlock implements SimpleWate
     protected BlockState updateShape(BlockState state, Direction direction, BlockState neighbor,
                                      LevelAccessor level, BlockPos pos, BlockPos neighborPos) {
         BlockState updated = super.updateShape(state, direction, neighbor, level, pos, neighborPos);
-        if (state.getValue(HALF) == DoubleBlockHalf.LOWER && state.getValue(WATERLOGGED)) {
+        if (state.getValue(WATERLOGGED)) {
             level.scheduleTick(pos, Fluids.WATER, Fluids.WATER.getTickDelay(level));
         }
         return updated;
@@ -78,7 +84,7 @@ public final class BrineReedBlock extends DoublePlantBlock implements SimpleWate
 
     @Override
     public FluidState getFluidState(BlockState state) {
-        return state.getValue(HALF) == DoubleBlockHalf.LOWER && state.getValue(WATERLOGGED)
+        return state.getValue(WATERLOGGED)
                 ? Fluids.WATER.getSource(false) : super.getFluidState(state);
     }
 
@@ -87,10 +93,12 @@ public final class BrineReedBlock extends DoublePlantBlock implements SimpleWate
         return SHAPE;
     }
 
-    /** Places both halves with water only in the rooted lower half. */
+    /** Places both halves while preserving source water at either occupied position. */
     public static void placeAt(LevelAccessor level, BlockPos pos, int flags) {
         var reeds = com.projectzero.registry.ModNature.BRINE_REEDS.get();
+        boolean waterAbove = level.getFluidState(pos.above()).is(Fluids.WATER);
         level.setBlock(pos, reeds.defaultBlockState().setValue(HALF, DoubleBlockHalf.LOWER).setValue(WATERLOGGED, true), flags);
-        level.setBlock(pos.above(), reeds.defaultBlockState().setValue(HALF, DoubleBlockHalf.UPPER).setValue(WATERLOGGED, false), flags);
+        level.setBlock(pos.above(), reeds.defaultBlockState().setValue(HALF, DoubleBlockHalf.UPPER)
+                .setValue(WATERLOGGED, waterAbove), flags);
     }
 }

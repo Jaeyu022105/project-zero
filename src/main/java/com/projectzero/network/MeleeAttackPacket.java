@@ -98,9 +98,15 @@ public record MeleeAttackPacket(boolean strike, boolean cancel, int targetId, in
     }
 
     private static boolean validTarget(ServerPlayer player, LivingEntity target) {
-        double reach = player.getAbilities().instabuild ? 5.0 : 3.0;
+        double reach = player.getAbilities().instabuild ? 5.0 : 3.75;
+        net.minecraft.world.phys.Vec3 eye = player.getEyePosition();
+        net.minecraft.world.phys.AABB box = target.getBoundingBox();
+        net.minecraft.world.phys.Vec3 closest = new net.minecraft.world.phys.Vec3(
+                net.minecraft.util.Mth.clamp(eye.x, box.minX, box.maxX),
+                net.minecraft.util.Mth.clamp(eye.y, box.minY, box.maxY),
+                net.minecraft.util.Mth.clamp(eye.z, box.minZ, box.maxZ));
         return target.isAlive() && target.level() == player.level()
-                && player.distanceToSqr(target) <= (reach + target.getBbWidth() * 0.5) * (reach + target.getBbWidth() * 0.5)
+                && eye.distanceToSqr(closest) <= reach * reach
                 && player.hasLineOfSight(target);
     }
 }

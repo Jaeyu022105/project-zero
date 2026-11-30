@@ -132,6 +132,9 @@ public final class ModNature {
     public static final RegistryObject<Block> BAOBAB_SAPLING = block("baobab_sapling",
             () -> new SaplingBlock(new TreeGrower("baobab", Optional.of(BAOBAB_TREE), Optional.empty(), Optional.empty()),
                     BlockBehaviour.Properties.ofFullCopy(Blocks.ACACIA_SAPLING)));
+    public static final RegistryObject<Block> BAOBAB_LEAVES = block("baobab_leaves",
+            () -> new net.minecraft.world.level.block.LeavesBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.ACACIA_LEAVES)
+                    .mapColor(MapColor.COLOR_ORANGE)));
     // ---- Round 4 ----
     /** White salt crust with hexagon cracks: Salt Mirror Flats ground. */
     public static final RegistryObject<Block> SALT_CRUST = block("salt_crust",
@@ -166,6 +169,9 @@ public final class ModNature {
     public static final RegistryObject<Block> SPIRIT_BAMBOO_BLOCK = block("spirit_bamboo_block",
             () -> new net.minecraft.world.level.block.RotatedPillarBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.BAMBOO_BLOCK)
                     .mapColor(MapColor.COLOR_LIGHT_GREEN).sound(SoundType.BAMBOO_WOOD)));
+    public static final RegistryObject<Block> SPIRIT_BAMBOO_LEAVES = block("spirit_bamboo_leaves",
+            () -> new net.minecraft.world.level.block.LeavesBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.JUNGLE_LEAVES)
+                    .mapColor(MapColor.COLOR_LIGHT_GREEN)));
     public static final RegistryObject<Block> SPIRIT_BAMBOO_PLANKS = block("spirit_bamboo_planks",
             () -> new Block(BlockBehaviour.Properties.ofFullCopy(Blocks.BAMBOO_PLANKS)
                     .mapColor(MapColor.COLOR_LIGHT_GREEN).sound(SoundType.BAMBOO_WOOD)));
@@ -248,6 +254,9 @@ public final class ModNature {
     public static final RegistryObject<Block> THORNWOOD_SAPLING = block("thornwood_sapling",
             () -> new SaplingBlock(new TreeGrower("thornwood", Optional.of(THORNWOOD_TREE), Optional.empty(), Optional.empty()),
                     BlockBehaviour.Properties.ofFullCopy(Blocks.DARK_OAK_SAPLING)));
+    public static final RegistryObject<Block> THORNWOOD_LEAVES = block("thornwood_leaves",
+            () -> new net.minecraft.world.level.block.LeavesBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.DARK_OAK_LEAVES)
+                    .mapColor(MapColor.COLOR_RED)));
 
     // ---- Mana Wastes: glassed ground and living crystal moss ----
     public static final RegistryObject<Block> MANA_GLASS = block("mana_glass",
@@ -256,7 +265,7 @@ public final class ModNature {
                     .mapColor(MapColor.COLOR_PURPLE).strength(0.4F).lightLevel(s -> 4).noOcclusion()
                     .isViewBlocking((s, l, p) -> false).isSuffocating((s, l, p) -> false)));
     public static final RegistryObject<Block> MANA_GLASS_PANE = block("mana_glass_pane",
-            () -> new net.minecraft.world.level.block.IronBarsBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.GLASS)
+            () -> new net.minecraft.world.level.block.IronBarsBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.GLASS_PANE)
                     .mapColor(MapColor.COLOR_PURPLE).strength(0.3F).lightLevel(s -> 4).noOcclusion()
                     .isViewBlocking((s, l, p) -> false).isSuffocating((s, l, p) -> false)));
     public static final RegistryObject<Block> CRYSTAL_MOSS = block("crystal_moss",
