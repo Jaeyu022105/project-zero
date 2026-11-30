@@ -151,6 +151,13 @@ def render(placements, out, cam=None, bg=(34, 38, 48)):
                 corners = [rotate(c, rot) for c in face_quad(face, a, b)]
                 corners = [(c[0] + pos[0] * 16, c[1] + pos[1] * 16, c[2] + pos[2] * 16) for c in corners]
                 quads.append((corners, tex, uv, fd.get("rotation", 0), face, el.get("shade", True)))
+    render_quads(quads, out, cam, bg)
+
+
+def render_quads(quads, out, cam, bg=(34, 38, 48)):
+    color = np.zeros((cam.h, cam.w, 3), float)
+    color[:] = bg
+    zbuf = np.full((cam.h, cam.w), np.inf)
     quads.sort(key=lambda q: -sum(cam.project(c)[2] for c in q[0]))
     for corners, tex, uv, urot, face, shade_on in quads:
         p0, p1, p2 = [np.array(cam.project(c)) for c in corners]

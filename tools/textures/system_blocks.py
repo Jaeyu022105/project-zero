@@ -183,6 +183,8 @@ def generate():
     for i,frame in enumerate(sea): strip.alpha_composite(frame,(0,i*16))
     save_png(strip,OUT/"void_sea.png")
     draw_static()
+    import redo_mana  # owner redo 2026-11-30: these drawings replace the older ones above
+    redo_mana.main()
     print("Wrote seven 16-frame rank portals, awakening crystal, void sea, and six System textures.")
 
 

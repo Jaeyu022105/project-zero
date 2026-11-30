@@ -352,7 +352,133 @@ def write_awakening_stone_item(lower, upper):
     path.write_text(json.dumps(out, indent=2) + "\n", encoding="utf-8")
 
 
+# --------------------------------------------------------------------------------------------
+# Crystal formations (/pz crystal small|large|colossal): shell, deep crystal, core vein, cluster
+# --------------------------------------------------------------------------------------------
+# Hundreds of these blocks stand side by side, so each face is low-contrast and tiles seamlessly:
+# the formation should read as one huge crystal, not a pile of cubes.
+
+SHELL = [(46, 92, 190), (62, 124, 222), (88, 164, 240), (128, 204, 252), (186, 236, 255), (232, 250, 255)]
+DEEP = [(16, 18, 58), (24, 28, 84), (34, 40, 112), (48, 52, 140), (78, 62, 170), (118, 90, 214)]
+VEIN = [(60, 40, 150), (110, 80, 230), (150, 140, 255), (120, 220, 255), (220, 250, 255)]
+
+
+def _shell_base():
+    """Clear ice-blue crystal: a soft upward grain and a couple of faint facet planes."""
+    grain = _wrap_noise(201, 4)
+    soft = _wrap_noise(202, 8)
+    img = Image.new("RGBA", (16, 16))
+    px = img.load()
+    for y in range(16):
+        for x in range(16):
+            # grain runs vertically: sample noise stretched along y
+            g = grain[(y // 4 * 4) % 16][x]
+            v = 1.6 + soft[y][x] * 1.6 + (g - 0.5) * 0.9
+            # two faint facet planes crossing the block, continuous across tile edges
+            if (x + y) % 16 in (0, 1):
+                v += 0.9
+            if (x - 2 * y) % 16 == 5:
+                v -= 0.7
+            idx = int(max(0, min(4, round(v))))
+            alpha = 120 + idx * 22
+            px[x, y] = SHELL[idx] + (alpha,)
+    for x, y in ((4, 12), (11, 5)):
+        px[x, y] = SHELL[5] + (236,)
+    return img
+
+
+def awakening_crystal_shell():
+    base = _shell_base()
+    frames = []
+    for f in range(16):
+        im = base.copy()
+        p = im.load()
+        if f < 10:
+            # a glint slides along the brighter facet plane
+            for k in range(3):
+                x = (f * 2 + k) % 16
+                y = (16 - x) % 16
+                p[x, y] = SHELL[5] + (240,)
+        frames.append(im)
+    sheet = Image.new("RGBA", (16, 256))
+    for i, im in enumerate(frames):
+        sheet.paste(im, (0, 16 * i))
+    save_png(sheet, TEX / "awakening_crystal.png")
+    mc = {"animation": {"frametime": 2, "frames": [{"index": 0, "time": 80}] + list(range(1, 16))}}
+    (TEX / "awakening_crystal.png.mcmeta").write_text(json.dumps(mc, indent=2) + "\n", encoding="utf-8")
+
+
+def awakening_crystal_deep():
+    """Dense indigo crystal seen through the shell: big dim facets and a faint violet glow."""
+    big = _wrap_noise(301, 8)
+    mid = _wrap_noise(302, 4)
+    img = Image.new("RGBA", (16, 16))
+    px = img.load()
+    for y in range(16):
+        for x in range(16):
+            v = 0.6 + big[y][x] * 2.6 + mid[y][x] * 1.2
+            if (2 * x + y) % 16 in (3,):
+                v += 0.8
+            px[x, y] = DEEP[int(max(0, min(5, round(v))))] + (255,)
+    save_png(img, TEX / "awakening_crystal_deep.png")
+
+
+def awakening_core():
+    """The glowing vein: a branching channel of light that leaves every edge at the same place it
+    enters the opposite edge, so core blocks next to each other join into one long vein."""
+    img = Image.new("RGBA", (16, 16))
+    px = img.load()
+    mid = _wrap_noise(401, 8)
+    for y in range(16):
+        for x in range(16):
+            px[x, y] = DEEP[3 + int(mid[y][x] * 2.4)] + (255,)
+    # main vein: a wandering path from the left edge (y=8) to the right edge (y=8)
+    path = [8, 8, 7, 6, 6, 5, 5, 6, 7, 8, 9, 10, 10, 9, 9, 8]
+    for x, y in enumerate(path):
+        for dy, c in ((-2, 0), (2, 0), (-1, 1), (1, 1), (0, 3)):
+            yy = (y + dy) % 16
+            if c >= 1 or px[x, yy][:3] in DEEP:
+                px[x, yy] = VEIN[c] + (255,)
+    # branch to the top and bottom edges at x=8 so veins also join vertically
+    for y in list(range(0, 6)) + list(range(10, 16)):
+        x = 8 if y < 3 or y > 12 else (9 if y < 6 else 7)
+        px[x, y] = VEIN[2] + (255,)
+        px[(x + 1) % 16, y] = VEIN[0] + (255,)
+    for x, y in ((5, 5), (11, 10)):
+        px[x, y] = VEIN[4] + (255,)
+    px[8, 7] = VEIN[4] + (255,)
+    save_png(img, TEX / "awakening_core.png")
+
+
+def awakening_cluster():
+    """Small spiky growth on the formation surface: lit facet on the left, ridge, shadow facet,
+    with a pale tip at the top of the texture (the model maps the tips there)."""
+    img = Image.new("RGBA", (16, 16))
+    px = img.load()
+    for y in range(16):
+        for x in range(16):
+            if x < 7:
+                v = 3 if x > 2 else 4
+            elif x == 7:
+                v = 5
+            else:
+                v = 1 if x < 12 else 0
+            if y < 4:
+                v = min(5, v + 1)
+            if y > 12:
+                v = max(0, v - 1)
+            px[x, y] = SHELL[v] + (255,)
+    for (x, y) in ((9, 8), (10, 8), (9, 9), (10, 10)):
+        px[x, y] = VEIN[1] + (255,)
+    px[9, 9] = VEIN[2] + (255,)
+    save_png(img, TEX / "awakening_cluster.png")
+
+
 def main():
+    awakening_crystal_shell()
+    awakening_crystal_deep()
+    awakening_core()
+    awakening_cluster()
     crystal_moss()
     mana_crystal_block()
     awakening_stone_crystal()
