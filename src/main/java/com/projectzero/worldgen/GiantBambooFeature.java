@@ -52,8 +52,8 @@ public class GiantBambooFeature extends Feature<NoneFeatureConfiguration> {
     private static long noiseSeed = Long.MIN_VALUE;
 
     private static BlockState culmState() { return ModNature.SPIRIT_BAMBOO_BLOCK.get().defaultBlockState(); }
-    private static final BlockState LEAF = Blocks.JUNGLE_LEAVES.defaultBlockState().setValue(LeavesBlock.PERSISTENT, true);
-    private static final BlockState LEAF_PALE = Blocks.AZALEA_LEAVES.defaultBlockState().setValue(LeavesBlock.PERSISTENT, true);
+    private static final BlockState LEAF = ModNature.SPIRIT_BAMBOO_LEAVES.get().defaultBlockState().setValue(LeavesBlock.PERSISTENT, true);
+    private static final BlockState LEAF_PALE = ModNature.SPIRIT_BAMBOO_LEAVES.get().defaultBlockState().setValue(LeavesBlock.PERSISTENT, true);
 
     public GiantBambooFeature() { super(NoneFeatureConfiguration.CODEC); }
 

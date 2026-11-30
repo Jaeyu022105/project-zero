@@ -1,8 +1,7 @@
 {
   "variants": {
     "": {
-      "model": "minecraft:block/cube_all",
-      "tintindex": 0
+      "model": "projectzero:block/mana_glass"
     }
   }
 }

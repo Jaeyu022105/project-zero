@@ -41,12 +41,12 @@ public final class BackpackLayer extends RenderLayer<AbstractClientPlayer, Playe
     public static LayerDefinition create(boolean slim) {
         MeshDefinition mesh = new MeshDefinition();
         PartDefinition root = mesh.getRoot();
-        float width = slim ? 6.5F : 8F;
+        float width = slim ? 7.5F : 9F;
         float x = -width / 2F;
         PartDefinition pack = root.addOrReplaceChild("pack", CubeListBuilder.create(), PartPose.ZERO);
         pack.addOrReplaceChild("bag", CubeListBuilder.create()
-                .texOffs(0, 0).addBox(x, -4F, 2.45F, width, 8F, 3F, CubeDeformation.NONE)
-                .texOffs(32, 0).addBox(x, 3F, 2.2F, width, 1F, 1F, CubeDeformation.NONE), PartPose.ZERO);
+                .texOffs(0, 0).addBox(x, -4.5F, 2.45F, width, 9F, 3.5F, CubeDeformation.NONE)
+                .texOffs(32, 0).addBox(x, 3.5F, 2.2F, width, 1.2F, 1F, CubeDeformation.NONE), PartPose.ZERO);
         pack.addOrReplaceChild("strap_left", CubeListBuilder.create()
                 .texOffs(24, 0).addBox(x + 0.45F, -6F, 2.15F, 1.1F, 9F, 1F, CubeDeformation.NONE), PartPose.ZERO);
         pack.addOrReplaceChild("strap_right", CubeListBuilder.create()

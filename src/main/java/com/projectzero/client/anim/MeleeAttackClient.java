@@ -11,7 +11,9 @@ import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.EntityHitResult;
+import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.InputEvent;
 import net.minecraftforge.event.TickEvent;
@@ -35,8 +37,7 @@ public final class MeleeAttackClient {
         Minecraft mc = Minecraft.getInstance();
         LocalPlayer player = mc.player;
         if (player == null || mc.screen != null || player.isUsingItem()
-                || !(mc.hitResult instanceof EntityHitResult hit)
-                || !(hit.getEntity() instanceof LivingEntity target)
+                || !(findAttackTarget(mc, player) instanceof LivingEntity target)
                 || !WeaponFeelRules.isMelee(player.getMainHandItem())
                 || player.getAttackStrengthScale(0F) < 0.9F || active) return;
 
@@ -54,6 +55,31 @@ public final class MeleeAttackClient {
         ClientSkillVisuals.add(player.getId(), ClientSkillVisuals.Kind.ANIM.ordinal(), animation, duration);
         ModNetwork.sendToServer(new MeleeAttackPacket(false, false, targetId, sequence, combo));
         event.setSwingHand(false);
+    }
+
+    /**
+     * Keep vanilla's exact entity pick first, then allow a small crosshair tolerance
+     * for animated swings whose pose makes a narrow mob box easy to miss visually.
+     * The server still validates range, life state, dimension and line of sight.
+     */
+    private static Entity findAttackTarget(Minecraft mc, LocalPlayer player) {
+        if (mc.hitResult instanceof EntityHitResult hit && hit.getEntity() instanceof LivingEntity living) return living;
+        Vec3 eye = player.getEyePosition();
+        Vec3 look = player.getViewVector(1F);
+        double reach = 3.75D;
+        Vec3 end = eye.add(look.scale(reach));
+        AABB search = player.getBoundingBox().expandTowards(look.scale(reach)).inflate(0.9D);
+        Entity best = null;
+        double bestDistance = Double.MAX_VALUE;
+        for (Entity candidate : mc.level.getEntities(player, search,
+                entity -> entity instanceof LivingEntity && entity.isAlive())) {
+            if (!player.hasLineOfSight(candidate)) continue;
+            var intersection = candidate.getBoundingBox().inflate(0.3D).clip(eye, end);
+            if (intersection.isEmpty()) continue;
+            double distance = eye.distanceToSqr(intersection.get());
+            if (distance < bestDistance) { bestDistance = distance; best = candidate; }
+        }
+        return best;
     }
 
     @SubscribeEvent

@@ -1,3 +1,6 @@
 {
-  "parent": "projectzero:block/mana_glass_pane_post"
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "projectzero:item/mana_glass_pane"
+  }
 }

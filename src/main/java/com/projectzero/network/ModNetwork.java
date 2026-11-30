@@ -133,6 +133,16 @@ public final class ModNetwork {
                 .decoder(RenameWaypointPacket::decode)
                 .consumerMainThread(RenameWaypointPacket::handle)
                 .add();
+        CHANNEL.messageBuilder(DeleteWaypointPacket.class, NetworkDirection.PLAY_TO_SERVER)
+                .encoder(DeleteWaypointPacket::encode)
+                .decoder(DeleteWaypointPacket::decode)
+                .consumerMainThread(DeleteWaypointPacket::handle)
+                .add();
+        CHANNEL.messageBuilder(RequestWaypointRenamePacket.class, NetworkDirection.PLAY_TO_SERVER)
+                .encoder(RequestWaypointRenamePacket::encode)
+                .decoder(RequestWaypointRenamePacket::decode)
+                .consumerMainThread(RequestWaypointRenamePacket::handle)
+                .add();
 
         CHANNEL.messageBuilder(SyncCompanionsPacket.class, NetworkDirection.PLAY_TO_CLIENT)
                 .encoder(SyncCompanionsPacket::encode)

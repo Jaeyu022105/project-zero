@@ -69,6 +69,7 @@ public final class ModCreativeTabs {
                         output.accept(ModNature.BAOBAB_BUTTON.get());
                         output.accept(ModNature.BAOBAB_PRESSURE_PLATE.get());
                         output.accept(ModNature.BAOBAB_SAPLING.get());
+                        output.accept(ModNature.BAOBAB_LEAVES.get());
                         output.accept(ModNature.SALT_CRUST.get());
                         output.accept(ModItems.SALT.get());
                         output.accept(ModNature.SALT_BLOCK.get());
@@ -81,6 +82,7 @@ public final class ModCreativeTabs {
                         output.accept(ModNature.BRINE_REEDS.get());
                         output.accept(ModNature.REED_BASKET.get());
                         output.accept(ModNature.SPIRIT_BAMBOO_BLOCK.get());
+                        output.accept(ModNature.SPIRIT_BAMBOO_LEAVES.get());
                         output.accept(ModNature.SPIRIT_BAMBOO_PLANKS.get());
                         output.accept(ModNature.SPIRIT_BAMBOO_SLAB.get());
                         output.accept(ModNature.SPIRIT_BAMBOO_STAIRS.get());
@@ -110,6 +112,7 @@ public final class ModCreativeTabs {
                         output.accept(ModNature.THORNWOOD_TRAPDOOR.get());
                         output.accept(ModNature.THORNWOOD_THORNS.get());
                         output.accept(ModNature.THORNWOOD_SAPLING.get());
+                        output.accept(ModNature.THORNWOOD_LEAVES.get());
                         output.accept(ModNature.MANA_GLASS.get());
                         output.accept(ModNature.MANA_GLASS_PANE.get());
                         output.accept(ModNature.CRYSTAL_MOSS.get());

@@ -86,7 +86,7 @@ Version **0.1.0** plus the job system (no new version number yet). Implemented:
 - Melee attacks use `combat/WeaponFeelRules` wind-up timings. The client previews the keyed pose, then the strike-frame request validates target, reach, line of sight, cooldown and held item on the server before invoking vanilla `Player.attack`; block breaking remains immediate. Cancelled wind-ups clear their pending pose.
 - Top-right minimap (`client/MinimapOverlay`): client-only dynamic terrain texture updated 12 rows per tick, loaded-chunk-only gate scan every 20 ticks, nearby player dots, objective-marker hook, biome tint and name, coordinates, and cave-floor sampling in ceiling/dungeon dimensions. Options are under `ui.minimap`, `ui.minimapSize`, `ui.minimapZoom`, and `ui.minimapCoords`.
 - Waypoint stones (`waypoints/`): craftable waist-high rune markers (light 7), placed-world records stored per dimension and player-known locations in persistent player NBT. First use attunes a stone; known use opens a System list; owners can sneak-use to rename; server-validated travel finds a safe arrival point, plays effects and enforces a 30-second cooldown. Placement and cross-dimension travel exclude the dungeon and Library; travel is limited to natural, skylit, non-ceiling dimensions. The minimap draws known stones as cyan diamonds with rim arrows.
-- Nature sets (`ModNature`, `NatureEvents`, `tools/textures/nature.py`): Skywood and Baobab have logs, planks, stripped logs, wood and stripped wood, slabs, stairs, fences, gates, doors, trapdoors, buttons, pressure plates and saplings. Axe stripping preserves pillar orientation; each set has recipes, loot, block/item tags, creative entries, translations, original 16×16 textures, and distinct held-item placement poses. Skywood leaves have a 5% sapling drop. Bloodmoon Steppe has blood grass/fibre and Thornwood; Mana Wastes has mana glass, crystal moss/carpet and mana lamps. Salt Mirror Flats now has salt blocks and bricks, brine reeds and reed baskets; Spirit Bamboo Sea has harvestable spirit bamboo and its building set, lotus pads, pink lotus dye and light-13 spirit lanterns.
+- Nature sets (`ModNature`, `NatureEvents`, `tools/textures/nature.py`): Skywood and Baobab have logs, planks, stripped logs, wood and stripped wood, slabs, stairs, fences, gates, doors, trapdoors, buttons, pressure plates and saplings. Axe stripping preserves pillar orientation; each set has recipes, loot, block/item tags, creative entries, translations, original 16×16 textures, and distinct held-item placement poses. Skywood, Baobab, Thornwood and Spirit Bamboo foliage use tree-specific face textures with slight translucency. Skywood leaves have a 5% sapling drop. Bloodmoon Steppe has blood grass/fibre and Thornwood; Mana Wastes has mana glass, crystal moss/carpet and mana lamps. Salt Mirror Flats now has salt blocks and bricks, shallow-water brine reeds and reed baskets; Spirit Bamboo Sea has harvestable spirit bamboo and its building set, lotus pads, pink lotus dye and light-13 spirit lanterns.
 - Companions (`companions/`): persistent player roster for summons and pets, XP from companion kills and owner finishing blows after a recent companion hit, three random stat points per level, and Pack Howl Spirit Hounds scaled from the roster entry. Beastcaller gets the SUMMONS screen from K; it shows stats, abilities and four named gear slots. Point-spend and Bond Crystal packets validate the job, roster ownership, points and inventory on the server. Bond Crystal resets spent points; its Pillow-drawn placeholder texture and Spirit Hound visuals are `TODO(claude-art)`.
 - Data saved with the player and kept on death (accessories follow `keepInventory`).
 - Operator test commands: `/pz xp <amount>`, `/pz info`, `/pz reset`, `/pz job set <id>`, `/pz job reroll`, `/pz job clear`, `/pz companion list|add <entity> <name>|xp <name> <amount>`, `/pz shard give [count] [tier]`, `/pz vessel charge <xp>`, `/pz crystal small|large|colossal`, `/pz domain`, `/pz reawaken`, `/pz skill learn|forget|list|slot|mana|book`, `/pz title list|equip <id|none>`, `/pz milestone add <stat> <n>`, `/pz gear roll <slot> <rarity> <rank>`, `/pz mob spawn <entity> <rank> [level]`, `/pz gate spawn <rank> <size> [sea|ancient]`, `/pz gate leave`, `/pz gate age <days>`, `/pz gate break`.
@@ -169,7 +169,7 @@ Resources:
 
 - `META-INF/mods.toml`, `pack.mcmeta` (pack format 34): filled from `gradle.properties` at build time.
 - `assets/projectzero/lang/en_us.json`: all user-facing text that goes through translation keys, including monster part/crystal names and source/value tooltips.
-- `assets/projectzero/blockstates/`, `models/`, `textures/`: Awakening Stone two-block crystal model, glassy animated `awakening_crystal` (`.png` + `.png.mcmeta`) and `awakening_core` block/item models/textures, and Awakening Shard item model/texture.
+- `assets/projectzero/blockstates/`, `models/`, `textures/`: Awakening Stone two-block crystal model, partially translucent animated `awakening_crystal` (`.png` + `.png.mcmeta`) and `awakening_core` block/item models/textures, and Awakening Shard item model/texture.
 - `data/projectzero/tags/entity_type/gate_monsters.json`: gate monster tag (empty).
 - `data/projectzero/loot_modifiers/material_drops.json`, registered in `data/forge/loot_modifiers/global_loot_modifiers.json`; meat cooking recipes and generated 16×16 material icons live under the usual data/assets paths.
 - `data/projectzero/jobs/*.json`: job definitions. Format: `{"id": "projectzero:duelist", "rarity": "uncommon", "upgradesTo": "projectzero:veilstalker", "trial": "projectzero:trial/veilstalker"}`; `upgradesTo` and `trial` are optional, `id` is only checked against the file name. Placeholder jobs: Brawler, Slinger (common); Duelist (upgrades to Veilstalker), Bulwark (uncommon); Hexblade (upgrades to Stormweaver), Beastcaller (rare); Stormweaver, Veilstalker (epic); Gravewarden, Sunbreaker (legendary).
@@ -1440,26 +1440,127 @@ Tested: `gradlew build` passes on the owner's PC. Not yet tested in game (runCli
 
 ---
 
-### Session Log — 2026-11-30 (Merge all branches; unique-texture rule)
+### Session Log — 2026-11-30 (Block asset and waypoint repair)
 
 **Context & Direction Check**
 
-- The owner asked to fold every branch into `main`, delete the branches, and review the cinematic block overhaul. The owner's new rule: every block has its own identity and nothing of a different nature shares a texture.
+- The owner reported broken mana glass and pane visuals, lookalike recolored woods, missing species foliage, failed tree growth, unmanageable waypoints, a poor Violet Cap, and crystal outcrops that read like trees.
 
 **Changes Made**
 
-- `main` now holds everything. `art/4-shapes` already contained every `codex/*` branch, `gemini/reset-backlog`, `claude/project-thread-88zwxa` and `cb4uq0`. Merged `claude/project-thread-ca3i59` (its plateau polish was already in as `5748df0`, so the conflicts kept the newer side) and `claude/visual-pass` (Codex 6 to 11 prompts and the "no vanilla mobs" owner direction, kept alongside the [Built] notes in §13 and §18).
-- Review of the cinematic refresh: wood, biome and System textures are cleaner and tile well, but `tools/textures/nature.py` draws all four wood sets from shared `_draw_planks`, `_draw_log_side`, `_draw_log_top`, `_draw_door_pair`, `_draw_trapdoor` and `_draw_sapling` templates that only change colors. Bamboo planks lost their own look and log ends lost their rings.
-- Added `DESIGN-DOCUMENT.md` §17a (every block is its own thing), `AGENTS.md` §4c, the rule in the `pixel-art-style` and `add-game-content` skills, and `tools/textures/check_unique.py`, which flags textures sharing one drawing across different natures.
+- Bound the Mana Glass blockstate to its Project Zero model and based the pane properties on vanilla glass panes.
+- Added Baobab, Thornwood and Spirit Bamboo leaves with original cutout textures, block/item models, harvest loot, tags and creative entries. Updated the associated tree features to use those leaves; Thornwood now grows small leaf crowns. Baobab growth accepts its savanna's terracotta ground.
+- Made the main wood grain and plank textures species-specific. Split Violet Cap into side, top and gill-underside textures. Connected the mana-crystal model through a shared base, added angular facet artwork and shortened/angled Crystal Tundra outcrops.
+- Repaired missing Thornwood stripped-wood and fence/trapdoor item models, added its missing trapdoor texture, and corrected the Spirit Bamboo trapdoor item parent.
+- Added owner-only Edit/Delete buttons to the waypoint list. Rename and delete requests are validated on the server; delete removes the marker and refreshes online lists.
+- Updated `DESIGN-DOCUMENT.md`, `PROGRESS.md` and the asset generation script.
 
 **Verification Executed**
 
-- `python tools/textures/check_unique.py` reports 10 clash groups (the four wood sets and the two backpacks), recorded in §17a as open violations.
-- Could not run `gradlew build`: the cloud sandbox cannot reach `maven.minecraftforge.net`. All Java and resources outside the docs match `art/4-shapes`, which built on the owner's PC, so risk is low, but the build is not verified here.
+- Ran `python tools/textures/nature.py` and generated `tools/textures/preview/blocks.png` for visual review. Parsed all resource JSON files and checked Project Zero model, blockstate and texture references; found no missing references after repairing the wood models.
+- Ran `git diff --check`.
+- On Java 21, ran `gradlew.bat build --no-daemon`; **BUILD SUCCESSFUL**.
+- Did not run `runClient`; bonemeal behavior, pane placement and waypoint button interactions still need an in-game check.
 
 **Remaining Recommendations**
 
-1. Run `gradlew build` and `runClient` on the owner's PC.
-2. Redraw the wood sets and backpacks per material until `check_unique.py` reports no clashes.
+1. In the client, bonemeal each custom sapling on dirt, inspect Mana Glass and panes from above and from the side, compare the four wood families, and check the new foliage and Violet Cap from multiple views.
+2. In the waypoint list, rename and delete an owned marker, and verify another player's waypoint has no owner controls.
+3. Continue the block design overhaul after this repair review; the separate portal/FX pass and §17 item-texture pass are still open.
+
+---
+
+### Session Log — 2026-11-30 (Portal, textures and gameplay repair)
+
+**Context & Direction Check**
+- The owner reported that portals still read as spinning discs, the worn backpack was broken, hits felt harder to land, multiple awakening/moss/door textures were missing or malformed, several materials and tree families looked too similar, and brine reeds displaced water above them.
+
+**Changes Made**
+- Replaced the portal's broad spinning vortex cards with a dark, recessed throat, three narrowing depth bands and thicker front/rear lips; reduced spin speed while preserving rank colors and unstable-gate behavior.
+- Repainted the 64×32 satchel, hunter and rank backpack atlases and increased the worn bag's dimensions so its body and overlays are legible.
+- Changed melee target validation to measure reach from the player's eye to the closest point of the target bounding box, with a modest reach increase and a small client-side crosshair tolerance for living mob hitboxes. The server still checks line of sight and range.
+- Corrected Crystal Moss and carpet blockstate model references, added a dedicated Awakening Cluster texture, made the awakening animation backing opaque, and selected cutout rendering to prevent checkerboard/black holes.
+- Added the missing placed Thornwood door pair and gave the Skywood, Baobab, Bamboo and Thornwood door families distinct in-world patterns. Reworked salt and crystal moss as chalk/mineral crust and organic green growth; kept raw mana crystal and deep awakening stone in different visual families.
+- Gave the three saplings distinct branching, crown and thorn silhouettes. Preserved waterlogged source states in both brine reed halves.
+- Added `tools/textures/backpacks.py` and wired it into the main asset generator; updated §17 and progress tracking.
+
+**Verification Executed**
+- Ran `python tools/textures/nature.py`; generators completed and regenerated the assets.
+- Visually inspected generated texture previews for all three backpack atlases, the four door families, salt, crystal moss, awakening stone and awakening cluster; they show separate silhouettes/materials and opaque backpack areas.
+- `git diff --check` passed (with line-ending conversion warnings only).
+- Ran Java 21 `gradlew.bat build --no-daemon`; **BUILD SUCCESSFUL**. Gradle reported `test NO-SOURCE`. Did not run `runClient`; portal depth, actual backpack placement, combat reach, reed water retention, and door/texture placements still need in-game review.
+
+**Remaining Recommendations**
+1. In client, inspect the portal from front and side, hit a large and small mob at the edge of reach, and place backpacks, doors, awakening blocks, crystal moss/carpet and reeds submerged with water above.
+2. Continue the owner-requested full block-design overhaul after the in-game repair review.
+
+---
+
+### Session Log — 2026-11-30 (Foliage, Violet Cap and Awakening visuals)
+
+**Context & Direction Check**
+- The owner reported repeated Violet Cap patterns and a flat held item, sparse custom leaves that looked like cutout art, and Awakening Crystal faces/structure that read as strange repeated floating shards.
+
+**Changes Made**
+- Repainted Skywood, Baobab, Thornwood and Spirit Bamboo leaves as dense, individually shaped canopies with species-specific silhouettes, shading, veins and limited transparent edge gaps. Kept their cube foliage model, but removed the sparse icon-like coverage.
+- Gave Violet Cap four distinct side textures, a separate mushroom top and gill underside, and changed its item model to inherit the full 3D block model.
+- Reworked animated Awakening Crystal frames into full-face faceted mineral surfaces, added a separate Awakening Stone base texture, and replaced the lower half's repeated shard pile with a clear two-block altar and single rising crystal.
+- Updated the generators so these models and textures remain reproducible; updated §17 and progress tracking.
+
+**Verification Executed**
+- Ran `python tools/textures/nature.py`; the leaf, cap, crystal, and model assets regenerated. Reviewed the generated leaf/cap/crystal sheet.
+- Ran Java 21 `gradlew.bat build --no-daemon`; **BUILD SUCCESSFUL** (`test NO-SOURCE`). Parsed 1,423 resource JSON files with zero missing model/texture references; `git diff --check` passed. Did not run `runClient`; the foliage density, held cap, and awakening formation need in-game review.
+
+**Remaining Recommendations**
+1. Inspect all four leaf types at close range and from distance; check Violet Cap in hand and in the world; view Awakening Stone and crystal formations from multiple sides.
+
+---
+
+### Session Log — 2026-11-30 (Leaf transparency and material texture corrections)
+
+**Context & Direction Check**
+- The owner reported opaque leaf cubes that hid trunks, a broken Mana Glass pane and inventory rendering, unchanged Salt Crust and Polished Salt art, a repeated-looking raw mana block, and Thornwood bark that no longer read as a log.
+
+**Changes Made**
+- Added controlled transparent gaps to all four custom leaf textures so inner branches show through overlapping foliage while retaining dense, species-specific leaf clusters.
+- Gave Mana Glass panes a pane-specific translucent block texture and explicit translucent model render type, plus a dedicated flat inventory icon/model instead of the thin post model.
+- Replaced the old Salt Crust, Polished Salt and raw Mana Crystal drawings with distinct chalky crust, polished halite planes and embedded large crystal veins.
+- Reworked Thornwood side bark into longitudinal wood grain and its log top into concentric end-grain rings.
+- Updated the main generator and §17 progress notes.
+
+**Verification Executed**
+- Ran `python tools/textures/nature.py`; the updated textures and pane item model generated.
+- Reviewed generated texture previews; all four leaf textures now have 150–166 opaque pixels per 16×16 tile, leaving irregular canopy gaps. Parsed 1,423 resource JSON files with zero missing references, and `git diff --check` passed. Java 21 `gradlew.bat build --no-daemon` succeeded (`test NO-SOURCE`). Did not run `runClient`; inspect pane connections, canopy transparency, salt blocks and Thornwood logs in game.
+
+**Remaining Recommendations**
+1. In game, inspect each leaf type around a trunk, connect multiple Mana Glass panes, and compare the salt/raw mana/Thornwood blocks with their inventory icons and placed forms.
+
+---
+
+### Session Log — 2026-11-30 (Foliage, Glass and Reed Follow-up)
+
+**Context & Direction Check**
+- The owner reported shallow-water brine reeds could no longer be placed, asked for better night lighting in Capwood and Skyfall Isles, and reiterated that tree leaves must have species-specific leafy forms with visible core gaps. Also requested a Mana Glass pane gap fix, a unique polished-salt texture, and partial transparency for Awakening Crystal.
+- Follow-up direction: add small irregular foliage openings comparable to vanilla Java leaf textures while retaining dense, species-specific leaf mass.
+
+**Changes Made**
+- `src/main/java/com/projectzero/nature/BrineReedBlock.java`: bypassed the dry-default placement check in `DoublePlantBlock`; placement now validates the wet lower half and space for its upper half, while retaining water at either occupied position.
+- `src/main/java/com/projectzero/worldgen/FireflyBushFeature.java` and `src/main/resources/data/projectzero/tags/worldgen/biome/has_fireflies.json`: increased bush attempts in Capwood and included Skyfall Isles in existing ambient firefly placement.
+- `tools/textures/nature.py`: generated six deterministic, species-specific leaf face textures for Skywood, Baobab, Thornwood and Spirit Bamboo. Dense translucent canopy color with small random irregular gaps lets the core show through. Raised the Mana Glass pane's face opacity to reduce apparent gaps. Polished Salt now writes the unique `halite_polished.png` resource referenced by its block model.
+- `tools/textures/system_blocks.py`: Awakening Crystal animation frames now use partial alpha while preserving bright facet highlights; the block model uses translucent rendering.
+- `DESIGN-DOCUMENT.md`, `PROGRESS.md`, and this handoff: documented the added ambient foliage and visual behavior.
+
+**Verification Executed**
+- `python tools/textures/nature.py` — completed; regenerated textures and models.
+- Resource audit over project asset JSON — zero missing Project Zero model or texture references. Confirmed each of the four leaf models has six unique face textures and translucent rendering.
+- `git diff --check` — passed; only reports existing LF-to-CRLF normalization warnings for texture scripts.
+- `gradlew.bat build --no-daemon` initially selected Java 8 and could not locate the required toolchain. Re-ran with `JAVA_HOME` set to the installed Minecraft Java 21 runtime: `BUILD SUCCESSFUL` (3 tasks executed; Gradle reports `test NO-SOURCE`).
+- `runClient` and in-game checks were not run. Verify pane joins, foliage core visibility, Awakening Crystal alpha, and reed placement in a shallow source-water block in game.
+
+**Remaining Recommendations**
+1. Load the built mod and check the translucent foliage in a lit and dark grove; tune the small gaps if they reveal too much or too little of the core.
+2. Place Mana Glass panes in a 2x2 connection and inspect the posts/joins from multiple angles.
+3. Test Brine Reeds on the shallow shoreline and confirm source water remains beneath/above the two halves as applicable.
+4. Confirm the polished salt model resolves to the new halite texture after a resource reload.
 
 ---

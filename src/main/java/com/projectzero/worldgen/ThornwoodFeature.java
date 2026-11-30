@@ -1,6 +1,7 @@
 package com.projectzero.worldgen;
 
 import com.projectzero.registry.ModNature;
+import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.tags.BlockTags;
@@ -41,7 +42,8 @@ public final class ThornwoodFeature extends Feature<NoneFeatureConfiguration> {
         int branches = 3 + random.nextInt(3);
         for (int i = 0; i < branches; i++) {
             BlockPos start = anchors[height / 2 + random.nextInt(height - height / 2)];
-            branch(level, start, Direction.Plane.HORIZONTAL.getRandomDirection(random), 3 + random.nextInt(3), random);
+            BlockPos tip = branch(level, start, Direction.Plane.HORIZONTAL.getRandomDirection(random), 3 + random.nextInt(3), random);
+            crown(level, tip, random);
         }
         // Low roots and thorn clusters make the tree silhouette uneven without spreading to a neighbour chunk.
         for (Direction direction : Direction.Plane.HORIZONTAL) {
@@ -53,7 +55,7 @@ public final class ThornwoodFeature extends Feature<NoneFeatureConfiguration> {
         return true;
     }
 
-    private static void branch(WorldGenLevel level, BlockPos start, Direction direction, int length, RandomSource random) {
+    private static BlockPos branch(WorldGenLevel level, BlockPos start, Direction direction, int length, RandomSource random) {
         BlockPos.MutableBlockPos p = start.mutable();
         BlockState log = ModNature.THORNWOOD_LOG.get().defaultBlockState();
         for (int i = 0; i < length; i++) {
@@ -69,6 +71,16 @@ public final class ThornwoodFeature extends Feature<NoneFeatureConfiguration> {
                 placeIfOpen(level, p.above().above(), thorns);
             }
             if (i == 1 && random.nextBoolean()) direction = direction.getClockWise();
+        }
+        return p.immutable();
+    }
+
+    private static void crown(WorldGenLevel level, BlockPos tip, RandomSource random) {
+        BlockState leaves = ModNature.THORNWOOD_LEAVES.get().defaultBlockState().setValue(LeavesBlock.PERSISTENT, true);
+        for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) for (int dy = -1; dy <= 1; dy++) {
+            if (Math.abs(dx) + Math.abs(dz) + Math.abs(dy) > 2 || random.nextFloat() < 0.22F) continue;
+            BlockPos pos = tip.offset(dx, dy, dz);
+            if (level.getBlockState(pos).isAir()) level.setBlock(pos, leaves, 2);
         }
     }
 

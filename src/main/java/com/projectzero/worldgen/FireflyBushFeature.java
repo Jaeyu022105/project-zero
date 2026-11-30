@@ -1,6 +1,7 @@
 package com.projectzero.worldgen;
 
 import com.projectzero.registry.ModNature;
+import com.projectzero.worldgen.ModBiomes;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.WorldGenLevel;
@@ -34,7 +35,10 @@ public class FireflyBushFeature extends Feature<NoneFeatureConfiguration> {
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
         BlockPos.MutableBlockPos below = new BlockPos.MutableBlockPos();
 
-        int attempts = 2 + r.nextInt(3);
+        // Mushroom canopies make the floor unusually dark, so Capwood gets a
+        // denser scatter of the existing low-light shrubs.
+        boolean capwood = level.getBiome(origin).is(ModBiomes.CAPWOOD);
+        int attempts = capwood ? 6 + r.nextInt(3) : 2 + r.nextInt(3);
         boolean placedAny = false;
         for (int i = 0; i < attempts; i++) {
             int x = origin.getX() + r.nextInt(9) - 4;

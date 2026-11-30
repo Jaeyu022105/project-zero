@@ -38,19 +38,20 @@ public class CrystalOutcropFeature extends Feature<NoneFeatureConfiguration> {
             if (cur.isAir() || cur.canBeReplaced() || cur.is(BlockTags.DIRT) || cur.is(BlockTags.SNOW) || cur.is(BlockTags.BASE_STONE_OVERWORLD))
                 level.setBlock(p, Blocks.CALCITE.defaultBlockState(), 2);
         }
-        int shards = 3 + r.nextInt(5);
+        int shards = 3 + r.nextInt(3);
         for (int s = 0; s < shards; s++) {
-            double yaw = r.nextDouble() * Math.PI * 2, tilt = (s == 0 ? 0.1 : 0.25 + r.nextDouble() * 0.55);
+            double yaw = r.nextDouble() * Math.PI * 2, tilt = (s == 0 ? 0.16 : 0.42 + r.nextDouble() * 0.36);
             double dx = Math.sin(tilt) * Math.cos(yaw), dy = Math.cos(tilt), dz = Math.sin(tilt) * Math.sin(yaw);
-            int len = (s == 0 ? 9 : 4) + r.nextInt(s == 0 ? 8 : 7);
-            double rad = s == 0 ? 1.6 : 0.9 + r.nextDouble() * 0.5;
+            int len = (s == 0 ? 6 : 4) + r.nextInt(s == 0 ? 4 : 3);
+            double rad = s == 0 ? 1.8 : 1.25 + r.nextDouble() * 0.35;
             for (int k = 0; k <= len; k++) {
                 double t = k / (double) len;
                 double rr = rad * (1 - t * 0.85);
                 double cx = dx * k, cy = dy * k, cz = dz * k;
                 int ri = (int) Math.ceil(rr);
                 for (int ox = -ri; ox <= ri; ox++) for (int oy = -ri; oy <= ri; oy++) for (int oz = -ri; oz <= ri; oz++) {
-                    if (ox * ox + oy * oy + oz * oz > rr * rr + 0.2) continue;
+                    // Diamond-cut cross sections make angular crystal faces instead of rounded trunks.
+                    if (Math.abs(ox) + Math.abs(oy) + Math.abs(oz) > rr * 1.65 + 0.5) continue;
                     p.set(o.getX() + Mth.floor(cx + ox + 0.5), o.getY() + 1 + Mth.floor(cy + oy + 0.5), o.getZ() + Mth.floor(cz + oz + 0.5));
                     BlockState cur = level.getBlockState(p);
                     if (cur.isAir() || cur.canBeReplaced() || cur.is(BlockTags.SNOW)) level.setBlock(p, crystal, 2);
@@ -58,8 +59,8 @@ public class CrystalOutcropFeature extends Feature<NoneFeatureConfiguration> {
             }
         }
         // Little crystals sprouting on the shards.
-        for (int i = 0; i < 14; i++) {
-            BlockPos at = o.offset(r.nextInt(7) - 3, 1 + r.nextInt(10), r.nextInt(7) - 3);
+        for (int i = 0; i < 7; i++) {
+            BlockPos at = o.offset(r.nextInt(5) - 2, 1 + r.nextInt(6), r.nextInt(5) - 2);
             if (!level.getBlockState(at).isAir()) continue;
             for (Direction d : Direction.values()) {
                 if (!level.getBlockState(at.relative(d.getOpposite())).is(crystal.getBlock())) continue;

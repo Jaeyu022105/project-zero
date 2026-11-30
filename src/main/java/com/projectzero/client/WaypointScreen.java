@@ -1,6 +1,8 @@
 package com.projectzero.client;
 
 import com.projectzero.network.ModNetwork;
+import com.projectzero.network.DeleteWaypointPacket;
+import com.projectzero.network.RequestWaypointRenamePacket;
 import com.projectzero.network.WaypointTravelPacket;
 import com.projectzero.waypoints.WaypointService;
 import net.minecraft.ChatFormatting;
@@ -50,16 +52,26 @@ public final class WaypointScreen extends Screen {
             g.fill(left + 8, y, left + panelW - 8, y + 24, hover ? 0x603FD0FF : DEEP);
             g.renderOutline(left + 8, y, panelW - 16, 24, entry.valid() ? (hover ? 0xFFFFFFFF : 0x803FD0FF) : 0xFF39434D);
             int color = entry.valid() ? 0xFFFFFFFF : MUTED;
-            g.drawString(font, font.plainSubstrByWidth(entry.name(), panelW - 112), left + 14, y + 3, color, false);
+            g.drawString(font, font.plainSubstrByWidth(entry.name(), panelW - (entry.owned() ? 180 : 112)), left + 14, y + 3, color, false);
             String dim = Component.translatable(net.minecraft.Util.makeDescriptionId("dimension", entry.dimension())).getString();
             String detail = Component.translatable("screen.projectzero.waypoints.dimension", dim).getString();
             if (entry.distance() >= 0) detail += " · " + Component.translatable("screen.projectzero.waypoints.distance",
                     Math.round(Math.sqrt(entry.distance()))).getString();
-            g.drawString(font, font.plainSubstrByWidth(detail, panelW - 100), left + 14, y + 13, MUTED, false);
-            int bx = left + panelW - 67;
-            g.fill(bx, y + 3, bx + 50, y + 21, entry.valid() ? 0xFF0D2733 : DEEP);
-            g.renderOutline(bx, y + 3, 50, 18, entry.valid() ? BORDER : 0xFF39434D);
-            g.drawCenteredString(font, Component.translatable("screen.projectzero.waypoints.travel"), bx + 25, y + 8,
+            g.drawString(font, font.plainSubstrByWidth(detail, panelW - (entry.owned() ? 180 : 100)), left + 14, y + 13, MUTED, false);
+            if (entry.owned()) {
+                int dx = left + panelW - 142;
+                g.fill(dx, y + 3, dx + 40, y + 21, 0xFF27131A);
+                g.renderOutline(dx, y + 3, 40, 18, 0xFFB75262);
+                g.drawCenteredString(font, Component.translatable("screen.projectzero.waypoints.delete"), dx + 20, y + 8, 0xFFFF9CA8);
+                int rx = left + panelW - 96;
+                g.fill(rx, y + 3, rx + 40, y + 21, 0xFF0D2733);
+                g.renderOutline(rx, y + 3, 40, 18, BORDER);
+                g.drawCenteredString(font, Component.translatable("screen.projectzero.waypoints.rename"), rx + 20, y + 8, LABEL);
+            }
+            int bx = left + panelW - 50;
+            g.fill(bx, y + 3, bx + 42, y + 21, entry.valid() ? 0xFF0D2733 : DEEP);
+            g.renderOutline(bx, y + 3, 42, 18, entry.valid() ? BORDER : 0xFF39434D);
+            g.drawCenteredString(font, Component.translatable("screen.projectzero.waypoints.travel"), bx + 21, y + 8,
                     entry.valid() ? GOLD : MUTED);
         }
         g.drawCenteredString(font, Component.translatable("screen.projectzero.waypoints.close"), left + panelW / 2, top + panelH - 16, MUTED);
@@ -68,14 +80,20 @@ public final class WaypointScreen extends Screen {
     @Override public boolean mouseClicked(double mouseX, double mouseY, int button) {
         if (button == 0) {
             int row = (int) ((mouseY - top - 33) / 27);
-            int bx = left + panelW - 67;
-            if (row >= 0 && row < visibleRows() && mouseX >= bx && mouseX < bx + 50) {
+            if (row >= 0 && row < visibleRows()) {
                 int index = row + scroll;
                 List<WaypointService.Entry> entries = ClientWaypointCache.entries();
-                if (index < entries.size() && entries.get(index).valid()) {
-                    WaypointService.Entry entry = entries.get(index);
+                if (index >= entries.size()) return true;
+                WaypointService.Entry entry = entries.get(index);
+                int bx = left + panelW - 50;
+                if (mouseX >= bx && mouseX < bx + 42 && entry.valid()) {
                     ModNetwork.sendToServer(new WaypointTravelPacket(entry.dimension(), entry.pos()));
                     onClose();
+                } else if (entry.owned() && mouseX >= left + panelW - 96 && mouseX < left + panelW - 56) {
+                    ModNetwork.sendToServer(new RequestWaypointRenamePacket(entry.dimension(), entry.pos()));
+                    onClose();
+                } else if (entry.owned() && mouseX >= left + panelW - 142 && mouseX < left + panelW - 102) {
+                    ModNetwork.sendToServer(new DeleteWaypointPacket(entry.dimension(), entry.pos()));
                 }
                 return true;
             }
