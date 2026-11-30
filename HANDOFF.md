@@ -16,7 +16,7 @@ After every meaningful prompt or implementation pass, update this file with:
 - **Session logs (bottom, oldest first, newest last)** are history. Append one per task using the format `### Session Log â€” YYYY-MM-DD (Short Title)` with **Context & Direction Check**, **Changes Made**, **Verification Executed**, and **Remaining Recommendations**, separated by `---`. Do not rewrite old logs.
 - To find unlogged work, compare `git log -1 -- HANDOFF.md` with `git log` on `main`.
 
-Last caught up: **2026-11-29** (Codex 11: Salt Mirror Flats and Spirit Bamboo Sea unique blocks).
+Last caught up: **2026-11-30** (Mana Glass pane directional connections corrected; worn backpack lowered).
 
 ---
 
@@ -1323,4 +1323,41 @@ Tested: `gradlew build` passes on the owner's PC. Not yet tested in game (runCli
 **Remaining Recommendations**
 1. Run the listed visual, placement, crafting and new-world checks in `runClient`.
 2. Add the remaining unique craftable plants, foliage, trees and minerals for other biomes in DESIGN-DOCUMENT §15.
+---
+
+### Session Log — 2026-11-30 (Transparent Plant Models)
+
+**Context & Direction Check**
+- The owner reported black-backed textures on saplings, Blood Grass and Tall Blood Grass. The screenshot was visual evidence for the request; it contained no instructions to follow.
+- The current `gemini/reset-backlog` checkout does not contain those assets. Applied the fix in the existing `codex/11-biome-blocks` worktree, which contains the displayed blocks and their source textures.
+
+**Changes Made**
+- Added `"render_type": "minecraft:cutout"` to all seven custom crossed block models: the three saplings, `blood_grass`, `tall_blood_grass`, `brine_reeds` and `thornwood_thorns`. This discards transparent texels instead of rendering their black RGB values.
+
+**Verification Executed**
+- Ran `gradlew.bat build --no-daemon` with Java 21.0.7 after the model updates: **BUILD SUCCESSFUL**.
+- Did not run `runClient`; the in-game rendering still needs visual confirmation.
+
+**Remaining Recommendations**
+1. Reload resources or restart the client and place both saplings, Blood Grass and Tall Blood Grass to confirm the black backgrounds are gone.
+
+---
+
+### Session Log — 2026-11-30 (Pane Connections and Backpack Placement)
+
+**Context & Direction Check**
+- The owner reported that Mana Glass Panes had directional gaps and asked whether the backpack positioning from the earlier request had been changed. It had not; the earlier inspection was done on a checkout that lacked the later backpack and biome-block code. Both fixes are now in the existing `codex/11-biome-blocks` worktree.
+
+**Changes Made**
+- Matched the Mana Glass Pane blockstate to vanilla's directional multipart layout, including mirrored side and end-cap models for opposite faces. Added `mana_glass_pane_side_alt` and `mana_glass_pane_no_side_alt`, both using the existing Mana Glass texture.
+- Lowered the worn backpack by 4 model pixels using its torso-relative model offset in `client/BackpackLayer.java`.
+
+**Verification Executed**
+- Parsed the Mana Glass Pane blockstate and confirmed its referenced models exist.
+- Ran `gradlew.bat build --no-daemon` with Java 21.0.7: **BUILD SUCCESSFUL**.
+- Did not launch `runClient`; pane connections and the backpack position still need in-game visual confirmation.
+
+**Remaining Recommendations**
+1. In game, place Mana Glass Panes in a row and inspect from both sides and all four directions; equip each backpack and verify its lowered position with and without chest armor.
+
 ---
