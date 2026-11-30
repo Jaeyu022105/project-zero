@@ -16,7 +16,7 @@ After every meaningful prompt or implementation pass, update this file with:
 - **Session logs (bottom, oldest first, newest last)** are history. Append one per task using the format `### Session Log â€” YYYY-MM-DD (Short Title)` with **Context & Direction Check**, **Changes Made**, **Verification Executed**, and **Remaining Recommendations**, separated by `---`. Do not rewrite old logs.
 - To find unlogged work, compare `git log -1 -- HANDOFF.md` with `git log` on `main`.
 
-Last caught up: **2026-11-30** (all branches merged into `main`; unique-texture rule added; build not re-run after the merge).
+Last caught up: **2026-11-30** (all branches and the local art/Codex backups merged into `main`; unique-texture rule added; build not re-run after the merge).
 
 ---
 
@@ -1596,5 +1596,31 @@ Tested: `gradlew build` passes on the owner's PC. Not yet tested in game (runCli
 
 **Remaining Recommendations**
 1. In game, place Mana Glass Panes in a row and inspect from both sides and all four directions; equip each backpack and verify its lowered position with and without chest armor.
+
+---
+
+### Session Log — 2026-11-30 (Merge the local art and Codex backups)
+
+**Context & Direction Check**
+
+- The newest art overhaul had never been committed: it lived uncommitted in the local `pz-art-4` worktree. The Downloads cleanup pushed it and two other local folders as `backup/*` branches, and this pass merged them into `main`.
+
+**Changes Made**
+
+- Merged `backup/pz-art-4-wip-2026-11-30`: species leaves, doors, saplings and wood grain, the six-face Violet Cap, halite salt, Mana Glass pane texture and item, the deeper gate throat, waypoint rename/delete packets, melee reach and other fixes logged above. Deleted the orphan `polished_salt.png`, which was identical to the `halite_polished.png` the model now uses.
+- Merged `backup/pz-codex-4-wip-2026-11-30`: cutout render type for the saplings, Blood Grass, Tall Blood Grass and the reshaped Thornwood thorns; the vanilla-style directional Mana Glass pane blockstate, with its new `_alt` models pointed at the newer translucent `mana_glass_pane` texture; and the worn backpack 4 pixels lower, applied on top of the art pass's larger backpack.
+- Left `backup/waypoint-stage-c-backup-2026-11-30` out of `main`: it is a folder of copies from an earlier waypoint stage that the built waypoint system has replaced. The branch keeps it.
+- Updated the §17a open-violation list: 5 clash groups remain.
+
+**Verification Executed**
+
+- All Project Zero blockstate and model references resolve to existing models and textures.
+- `python tools/textures/check_unique.py`: 5 clash groups (trapdoors, stripped logs and ends, door items, two backpack icons).
+- `gradlew build` not run: the cloud sandbox cannot reach `maven.minecraftforge.net`.
+
+**Remaining Recommendations**
+
+1. Run `gradlew build` and `runClient` on the owner's PC, then check pane joins, plant cutouts and the backpack height in game.
+2. Redraw the five remaining shared drawings.
 
 ---

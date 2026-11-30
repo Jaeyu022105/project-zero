@@ -453,7 +453,7 @@ Our biomes are placed with **TerraBlender** (`worldgen/ProjectZeroRegion`, weigh
 - **Let the material lead.** Decide what the thing is made of and how it grew or was built, then draw that: bamboo is segmented culms with nodes, baobab is fibrous and swollen, thornwood is twisted and barbed, skywood is pale and wind-polished. A shared helper is fine for the mechanics (tiling, shading, palettes); the shapes on the face must be the block's own.
 - **Custom shapes are welcome.** When a full cube does not fit the feel (lanterns, lamps, baskets, plants, crystals, waystones, furniture, ruins), give the block its own non-cube model, as art pass 4 did. Keep collision and outlines matching the model.
 - **Check before committing:** `python tools/textures/check_unique.py` lists every group of textures that share a drawing across different natures. It must report no clashes before an art pass is called done.
-- **Open violations (2026-11-30):** the cinematic refresh drew the four wood sets from one template each, so Skywood, Baobab, Thornwood and Spirit Bamboo share planks, log sides, log ends, doors, door items, trapdoors and saplings with only the colors changed. The Hunter's Pack and Leather Satchel also share one drawing (item and worn model). Redraw these per material.
+- **Open violations (2026-11-30):** the latest art pass gave each wood its own planks, bark, log ends, placed doors, saplings and leaves, but a few pieces still share one drawing with only the colors changed: the Baobab and Skywood trapdoors, the stripped Baobab and Skywood logs, the stripped log ends of Baobab, Skywood and Thornwood, all four wooden door items, and the Hunter's Pack and Leather Satchel item icons. Redraw these per material.
 
 ### 17b. Cinematic look and progress
 
