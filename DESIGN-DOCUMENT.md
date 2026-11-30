@@ -258,6 +258,7 @@ Our own mechanic, not in Solo Leveling.
 
 ## 13. Summons and pets
 
+- **Owner direction 2026-11-29: no vanilla mobs.** Every summon, pet, gate monster and boss will be an original mob of ours. Anything that uses a vanilla mob today (Spirit Hounds as wolves, gate monsters as zombies and skeletons, monster parts dropping from wolves and spiders) is a placeholder, replaced as our mobs land.
 - **[Built] Companion roster foundation:** saved per player with `SUMMON` and `PET` kinds, level, XP, five stats, unspent points, gear slots and a live entity UUID. The Beastcaller's Pack Howl creates a Spirit Hound entry; its temporary hounds scale from the entry and earn companion XP from their own kills or when their owner finishes a target they recently hit. Companion balance lives in `CompanionRules`.
 - **[Built] Spirit Hound roster hook:** the first Beastcaller Pack Howl creates a summon entry. Temporary hounds take health and damage from its level and stats, credit their kills (and recent-hit owner assists) with XP, and return to the roster when the temporary summon ends. They currently use vanilla Wolf visuals.
 - **[Planned] Summons (job-based, combat):** expand beyond the Spirit Hound prototype so summoner-type jobs (Summoner, Beastcaller, Gravewarden...) can call different creatures with skills and mana. Summons should follow the player, fight, return to the roster when dismissed or killed (never lost for good), and evolve into stronger forms. This remains the road to the Monarch path (§8): a Shadow Monarch can raise defeated bosses as summons.
@@ -450,6 +451,7 @@ Our biomes are placed with **TerraBlender** (`worldgen/ProjectZeroRegion`, weigh
 
 ## 18. Monster materials and drops (owner direction 2026-11-27)
 
+- **No vanilla mobs (owner, 2026-11-29):** parts dropping from vanilla wolves, spiders and so on are placeholders until our own mobs exist; then the drop table moves to them.
 - **[Built]** Vanilla beasts drop `beast_fang`, `beast_claw`, `beast_pelt`, and `raw_beast_meat`; spider types drop `chitin_plate` and `venom_gland`; skeleton types drop `bone_shard`; zombie types drop `rotten_sinew`. Beast meat cooks into `cooked_beast_meat` by smelting, smoking, or campfire cooking.
 - **[Built]** All nine parts and the six crystals (`monster_crystal_e`, `_d`, `_c`, `_b`, `_a`, `_s`) have a sell value in `MaterialRules` and display a translated source and `Value` tooltip. The values are reserved for future Association and merchant trading; no currency item or shop is added yet.
 - **[Built]** Player kills roll material drops from an entity table in `MaterialRules`. Base part chances are 20 to 40%; Looting adds up to 15 percentage points. Ranked mobs gain one extra part roll and 4 percentage points of chance per rank above E.
