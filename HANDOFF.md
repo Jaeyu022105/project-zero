@@ -16,7 +16,7 @@ After every meaningful prompt or implementation pass, update this file with:
 - **Session logs (bottom, oldest first, newest last)** are history. Append one per task using the format `### Session Log â€” YYYY-MM-DD (Short Title)` with **Context & Direction Check**, **Changes Made**, **Verification Executed**, and **Remaining Recommendations**, separated by `---`. Do not rewrite old logs.
 - To find unlogged work, compare `git log -1 -- HANDOFF.md` with `git log` on `main`.
 
-Last caught up: **2026-11-30** (cinematic block texture refresh; scripts, asset checks and build pass, in-game review pending).
+Last caught up: **2026-11-30** (all branches merged into `main`; unique-texture rule added; build not re-run after the merge).
 
 ---
 
@@ -1437,5 +1437,29 @@ Tested: `gradlew build` passes on the owner's PC. Not yet tested in game (runCli
 
 1. Run `runClient` with the updated jar; inspect shaped blocks from above and at distance, the four wood sets next to vanilla, biome blocks, and the portal rim from front and side.
 2. If the portal still reads flat in game, adjust the rim depth and layering from a screenshot. Then finish §17's later item-texture pass.
+
+---
+
+### Session Log — 2026-11-30 (Merge all branches; unique-texture rule)
+
+**Context & Direction Check**
+
+- The owner asked to fold every branch into `main`, delete the branches, and review the cinematic block overhaul. The owner's new rule: every block has its own identity and nothing of a different nature shares a texture.
+
+**Changes Made**
+
+- `main` now holds everything. `art/4-shapes` already contained every `codex/*` branch, `gemini/reset-backlog`, `claude/project-thread-88zwxa` and `cb4uq0`. Merged `claude/project-thread-ca3i59` (its plateau polish was already in as `5748df0`, so the conflicts kept the newer side) and `claude/visual-pass` (Codex 6 to 11 prompts and the "no vanilla mobs" owner direction, kept alongside the [Built] notes in §13 and §18).
+- Review of the cinematic refresh: wood, biome and System textures are cleaner and tile well, but `tools/textures/nature.py` draws all four wood sets from shared `_draw_planks`, `_draw_log_side`, `_draw_log_top`, `_draw_door_pair`, `_draw_trapdoor` and `_draw_sapling` templates that only change colors. Bamboo planks lost their own look and log ends lost their rings.
+- Added `DESIGN-DOCUMENT.md` §17a (every block is its own thing), `AGENTS.md` §4c, the rule in the `pixel-art-style` and `add-game-content` skills, and `tools/textures/check_unique.py`, which flags textures sharing one drawing across different natures.
+
+**Verification Executed**
+
+- `python tools/textures/check_unique.py` reports 10 clash groups (the four wood sets and the two backpacks), recorded in §17a as open violations.
+- Could not run `gradlew build`: the cloud sandbox cannot reach `maven.minecraftforge.net`. All Java and resources outside the docs match `art/4-shapes`, which built on the owner's PC, so risk is low, but the build is not verified here.
+
+**Remaining Recommendations**
+
+1. Run `gradlew build` and `runClient` on the owner's PC.
+2. Redraw the wood sets and backpacks per material until `check_unique.py` reports no clashes.
 
 ---

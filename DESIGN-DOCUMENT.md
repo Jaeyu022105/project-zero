@@ -444,6 +444,18 @@ Our biomes are placed with **TerraBlender** (`worldgen/ProjectZeroRegion`, weigh
 
 ## 17. Art direction (owner direction 2026-11-27)
 
+### 17a. Every block is its own thing (owner rule, 2026-11-30)
+
+- **One block, one identity.** Every block and item has a texture drawn for it alone. You should be able to tell what a block is, and which biome it came from, from a single face at a few blocks' distance.
+- **Nothing of a different nature shares a texture.** A recolor of another block's drawing is not a new texture. Skywood planks and Baobab planks are different woods, so they need different board widths, grain, knots and seams, not the same pattern in a new palette. The same goes for logs, log ends, doors, trapdoors, saplings, leaves, stones, ores, crystals and items such as backpacks.
+- **What may share a drawing:** only tiers or ranks of the *same* thing (the E to S gate portals, shard tiers, copper, silver and gold rings) and the parts of one block (a door's top and bottom, a basket's rim and inside). Say so in `tools/textures/check_unique.py` when you add such a family.
+- **Let the material lead.** Decide what the thing is made of and how it grew or was built, then draw that: bamboo is segmented culms with nodes, baobab is fibrous and swollen, thornwood is twisted and barbed, skywood is pale and wind-polished. A shared helper is fine for the mechanics (tiling, shading, palettes); the shapes on the face must be the block's own.
+- **Custom shapes are welcome.** When a full cube does not fit the feel (lanterns, lamps, baskets, plants, crystals, waystones, furniture, ruins), give the block its own non-cube model, as art pass 4 did. Keep collision and outlines matching the model.
+- **Check before committing:** `python tools/textures/check_unique.py` lists every group of textures that share a drawing across different natures. It must report no clashes before an art pass is called done.
+- **Open violations (2026-11-30):** the cinematic refresh drew the four wood sets from one template each, so Skywood, Baobab, Thornwood and Spirit Bamboo share planks, log sides, log ends, doors, door items, trapdoors and saplings with only the colors changed. The Hunter's Pack and Leather Satchel also share one drawing (item and worn model). Redraw these per material.
+
+### 17b. Cinematic look and progress
+
 - **[In progress] Cinematic texture refresh:** move block textures toward richer shading and color ramps, more depth and contrast, sharper silhouettes, and lighting that sets a mood (warm sunsets, cold caves, gate glow). Keep standard textures 16x16 and readable at a distance; no copied resource packs. Shared pixel-art rules, helpers, generators and contact sheets now live in `.agents/skills/pixel-art-style/SKILL.md` and `tools/textures/`.
 - Order: new blocks first (so they set the style), then our existing blocks, then the items.
 - **[In progress] Block-texture refresh:** refreshed the Skywood, Baobab, Thornwood and Spirit Bamboo sets; biome stone, crystal, moss, plant and salt textures; animated rank portals, Awakening Crystal, Void Sea, and the Ancient rune/seal/sigil textures. Generated before/after, tiling and animation sheets; compilation and asset checks pass. Live in-game review remains pending, and item textures are a later pass.
