@@ -1624,3 +1624,20 @@ Tested: `gradlew build` passes on the owner's PC. Not yet tested in game (runCli
 2. Redraw the five remaining shared drawings.
 
 ---
+
+---
+
+### Session Log — 2026-11-30 (Crystal moss, raw mana crystal, Awakening Stone spike and formations)
+
+**Context & Direction Check:** Owner was unhappy that Crystal Moss did not look like moss, that Block of Raw Mana Crystal did not look like crystal, and that the Awakening Stone (both the placeable block and the `/pz crystal` formations) was not "a massive crystal spike". Owner picked "reshape the colossal into one massive spike" on a decision card.
+
+**Changes Made:**
+- New generator `tools/textures/redo_mana.py` draws Crystal Moss (soft lumps, light tufts, two cyan sprigs), Block of Raw Mana Crystal (big blue facets), the Awakening Stone spike texture (`awakening_stone_crystal`, animated glint) and plinth, the formation shell `awakening_crystal` (seamless, translucent, animated glint), `awakening_crystal_deep`, `awakening_core` (veins join across neighbouring blocks) and `awakening_cluster`. `system_blocks.generate()` calls it last so the old drawings no longer overwrite these.
+- Awakening Stone model: lower half draws the plinth and spike to y=32, upper half draws the tip to y=47; the item model is the whole spike scaled to 2/3. `AwakeningStoneBlock` placement now also needs `pos.above(2)` free.
+- `CrystalFormation.place` builds one thick spire (1.3x height, 1.25x radius, no needles), 3-7 steep hugging spikes and foot shards. Removed the needle branch helpers; `footprintRadius` updated.
+- Preview tools: `tools/textures/render_model.py` (block models) and `tools/textures/render_formation.py` (Python port of the formation shape). Previews in the project files under `previews/`.
+
+**Verification Executed:** `check_unique.py` reports no clashes for the new textures (5 older groups remain). Could not run `gradlew build` or `runClient`: the sandbox cannot reach the Forge maven. Owner needs to build and check in game.
+
+**Remaining Recommendations:** Check in game that the 3-block tip renders without culling issues, that formation glass looks right with light levels, and that the formation sizes feel right in villages.
+

@@ -18,7 +18,7 @@ SIZES = {  # minH maxH mainR minSp maxSp minLen maxLen spikeR core
 }
 
 
-def build(size, seed):
+def build(size, seed, spire=True):
     rnd = random.Random(seed)
     minH, maxH, mainR, minSp, maxSp, minLen, maxLen, spikeR, core = SIZES[size]
     blocks = {}
@@ -53,9 +53,9 @@ def build(size, seed):
     def cross(a, b):
         return (a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0])
 
-    def spike(start, d, length, radius):
+    def spike(start, d, length, radius, needles=True):
         fill(start, d, length, radius)
-        if length < 5:
+        if length < 5 or not needles:
             return
         for _ in range(max(1, length // 5) + rnd.randrange(2)):
             along = length * (0.25 + rnd.random() * 0.5)
@@ -74,9 +74,29 @@ def build(size, seed):
 
     base = (0, -2, 0)
     height = rnd.randint(minH, maxH) + 2
-    spike(base, norm(((rnd.random() - .5) * .25, 1, (rnd.random() - .5) * .25)), height, mainR)
-    n = rnd.randint(minSp, maxSp)
-    step = math.tau / n
+    if spire:
+        # proposed shape: one taller, thicker spire, a few steep leaning spikes hugging it
+        height = round(height * 1.3)
+        spike(base, norm(((rnd.random() - .5) * .12, 1, (rnd.random() - .5) * .12)), height, mainR * 1.25, needles=False)
+        n = max(3, (minSp + maxSp) // 2 - 2)
+        step = math.tau / n
+        for i in range(n):
+            ang = i * step + (rnd.random() - .5) * step * .5
+            tilt = math.radians(12 + rnd.random() * 18)
+            d = (math.cos(ang) * math.sin(tilt), math.cos(tilt), math.sin(ang) * math.sin(tilt))
+            off = mainR * (0.7 + rnd.random() * .4)
+            st = (base[0] + round(math.cos(ang) * off), base[1], base[2] + round(math.sin(ang) * off))
+            spike(st, d, round(height * (0.35 + rnd.random() * 0.3)), mainR * (0.55 + rnd.random() * 0.25), needles=False)
+        for _ in range(n + 2):
+            ang = rnd.random() * math.tau
+            dist = mainR * (1.6 + rnd.random() * 1.2)
+            st = (round(math.cos(ang) * dist), base[1] + 1, round(math.sin(ang) * dist))
+            fill(st, norm((math.cos(ang) * .5, 1, math.sin(ang) * .5)), rnd.randint(3, 7), 1.0 + rnd.random() * 0.6)
+        n = 0
+    else:
+        spike(base, norm(((rnd.random() - .5) * .25, 1, (rnd.random() - .5) * .25)), height, mainR)
+        n = rnd.randint(minSp, maxSp)
+    step = math.tau / max(n, 1)
     for i in range(n):
         ang = i * step + (rnd.random() - .5) * step * .6
         tilt = math.radians(20 + rnd.random() * 30)
@@ -84,7 +104,7 @@ def build(size, seed):
         off = mainR * (0.4 + rnd.random() * .5)
         st = (base[0] + round(math.cos(ang) * off), base[1] + rnd.randrange(2), base[2] + round(math.sin(ang) * off))
         spike(st, d, rnd.randint(minLen, maxLen), spikeR * (0.75 + rnd.random() * .5))
-    if size == "colossal":
+    if size == "colossal" and not spire:
         foot = math.ceil(mainR + maxLen * 0.6)
         for _ in range(6):
             ang = rnd.random() * math.tau

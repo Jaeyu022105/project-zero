@@ -57,7 +57,7 @@ public final class CrystalFormation {
 
         /** Horizontal distance from the center to the edge of the formation, roughly. */
         public int footprintRadius() {
-            return (int) Math.ceil(mainRadius + maxSpikeLength * 0.6);
+            return (int) Math.ceil(mainRadius * 2.8 + 3);
         }
     }
 
@@ -70,40 +70,40 @@ public final class CrystalFormation {
         BlockPos base = ground.below(2);
         int height = Mth.nextInt(random, size.minHeight, size.maxHeight) + 2;
 
-        // Main spire: slight random lean.
-        Vec3 mainDir = new Vec3((random.nextDouble() - 0.5) * 0.25, 1.0, (random.nextDouble() - 0.5) * 0.25).normalize();
-        spike(level, base, mainDir, height, size.mainRadius, size, random);
+        // One massive spire (owner direction 2026-11-30: "a massive crystal spike"), nearly
+        // straight, with no thin needles on it.
+        height = (int) Math.round(height * 1.3);
+        Vec3 mainDir = new Vec3((random.nextDouble() - 0.5) * 0.12, 1.0, (random.nextDouble() - 0.5) * 0.12).normalize();
+        fillSpike(level, base, mainDir, height, size.mainRadius * 1.25, size, random);
 
-        // Side spikes fanning out around the base.
-        int spikes = Mth.nextInt(random, size.minSpikes, size.maxSpikes);
+        // A few steep, thick spikes hugging the base of the spire.
+        int spikes = Math.max(3, (size.minSpikes + size.maxSpikes) / 2 - 2);
         double angleStep = Math.PI * 2 / spikes;
         for (int i = 0; i < spikes; i++) {
-            double angle = i * angleStep + (random.nextDouble() - 0.5) * angleStep * 0.6;
-            double tilt = Math.toRadians(20 + random.nextDouble() * 30);    // 20-50° from vertical
+            double angle = i * angleStep + (random.nextDouble() - 0.5) * angleStep * 0.5;
+            double tilt = Math.toRadians(12 + random.nextDouble() * 18);    // 12-30° from vertical
             Vec3 dir = new Vec3(Math.cos(angle) * Math.sin(tilt), Math.cos(tilt), Math.sin(angle) * Math.sin(tilt));
-            double offset = size.mainRadius * (0.4 + random.nextDouble() * 0.5);
-            BlockPos start = base.offset((int) Math.round(Math.cos(angle) * offset), random.nextInt(2),
+            double offset = size.mainRadius * (0.7 + random.nextDouble() * 0.4);
+            BlockPos start = base.offset((int) Math.round(Math.cos(angle) * offset), 0,
                     (int) Math.round(Math.sin(angle) * offset));
-            int length = Mth.nextInt(random, size.minSpikeLength, size.maxSpikeLength);
-            double radius = size.spikeRadius * (0.75 + random.nextDouble() * 0.5);
-            spike(level, start, dir, length, radius, size, random);
+            int length = (int) Math.round(height * (0.35 + random.nextDouble() * 0.3));
+            double radius = size.mainRadius * (0.55 + random.nextDouble() * 0.25);
+            fillSpike(level, start, dir, length, radius, size, random);
         }
 
-        // Colossal formations get a ring of small shards around them, like broken-off pieces.
-        if (size == Size.COLOSSAL) {
-            for (int i = 0; i < 6; i++) {
-                double angle = random.nextDouble() * Math.PI * 2;
-                double dist = size.footprintRadius() * (0.8 + random.nextDouble() * 0.4);
-                BlockPos start = base.offset((int) (Math.cos(angle) * dist), 1, (int) (Math.sin(angle) * dist));
-                Vec3 dir = new Vec3(Math.cos(angle) * 0.4, 1.0, Math.sin(angle) * 0.4).normalize();
-                fillSpike(level, start, dir, Mth.nextInt(random, 3, 6), 1.0, size, random);
-            }
+        // Broken-off shards around the foot.
+        for (int i = 0; i < spikes + 2; i++) {
+            double angle = random.nextDouble() * Math.PI * 2;
+            double dist = size.mainRadius * (1.6 + random.nextDouble() * 1.2);
+            BlockPos start = base.offset((int) Math.round(Math.cos(angle) * dist), 1, (int) Math.round(Math.sin(angle) * dist));
+            Vec3 dir = new Vec3(Math.cos(angle) * 0.5, 1.0, Math.sin(angle) * 0.5).normalize();
+            fillSpike(level, start, dir, Mth.nextInt(random, 3, 7), 1.0 + random.nextDouble() * 0.6, size, random);
         }
 
         finish(level, random);
 
         // Fill under the base so it never floats over a dip.
-        int r = (int) Math.ceil(size.mainRadius) + 1;
+        int r = (int) Math.ceil(size.mainRadius * 1.25) + 1;
         for (int dx = -r; dx <= r; dx++) {
             for (int dz = -r; dz <= r; dz++) {
                 if (dx * dx + dz * dz > r * r) continue;
@@ -114,41 +114,6 @@ public final class CrystalFormation {
                 }
             }
         }
-    }
-
-    /** A spike plus its branch needles (owner idea: sharp straight spikes growing out of the big ones). */
-    private static void spike(LevelAccessor level, BlockPos start, Vec3 dir, int length, double radius,
-                              Size size, RandomSource random) {
-        fillSpike(level, start, dir, length, radius, size, random);
-        if (length < 5) return;     // tiny shards stay plain
-
-        // 1 branch per ~5 blocks of length: thin, straight and sharp, angled out of the parent.
-        int branches = Math.max(1, length / 5) + random.nextInt(2);
-        Vec3 origin = Vec3.atCenterOf(start);
-        for (int i = 0; i < branches; i++) {
-            double along = length * (0.25 + random.nextDouble() * 0.5);
-            Vec3 from = origin.add(dir.scale(along));
-            Vec3 branchDir = branchDirection(dir, random);
-            // Start on the parent's surface so the needle grows out of it.
-            double parentRadius = radius * Math.pow(1.0 - along / length, 0.85);
-            from = from.add(branchDir.scale(Math.max(0, parentRadius - 0.5)));
-            int branchLength = Math.max(3, (int) Math.round(length * (0.25 + random.nextDouble() * 0.2)));
-            double branchRadius = Math.max(0.6, radius * 0.3);
-            fillSpike(level, BlockPos.containing(from), branchDir, branchLength, branchRadius, size, random);
-        }
-    }
-
-    /** A direction 45-70° away from the parent, around it at a random angle, never pointing down. */
-    private static Vec3 branchDirection(Vec3 parent, RandomSource random) {
-        Vec3 helper = Math.abs(parent.y) < 0.9 ? new Vec3(0, 1, 0) : new Vec3(1, 0, 0);
-        Vec3 side1 = parent.cross(helper).normalize();
-        Vec3 side2 = parent.cross(side1).normalize();
-        double around = random.nextDouble() * Math.PI * 2;
-        Vec3 out = side1.scale(Math.cos(around)).add(side2.scale(Math.sin(around)));
-        double tilt = Math.toRadians(45 + random.nextDouble() * 25);
-        Vec3 d = parent.scale(Math.cos(tilt)).add(out.scale(Math.sin(tilt))).normalize();
-        if (d.y < 0.1) d = new Vec3(d.x, 0.1, d.z).normalize();
-        return d;
     }
 
     /** Fills a tapering cone along {@code dir} from {@code start}. */

@@ -99,8 +99,8 @@ Up to 4 active skill slots on keys, more slots as the player levels. **[Idea]**
 
 Our own mechanic, not in Solo Leveling.
 
-- **[Built]** Small Awakening Stone: `AwakeningStoneBlock`, two blocks tall, can be placed anywhere.
-- **[Built] Formations (owner idea 2026-11-26):** village stones are huge iceberg-like crystal formations built from `awakening_crystal` blocks with glowing `awakening_core` veins (`CrystalFormation`). Three sizes: **small** (~6-8 tall), **large** (~14-18), **colossal** (~26-32, with broken shards around it). Bigger villages get bigger stones. Right-clicking any part of a formation works. Test with `/pz crystal small|large|colossal`.
+- **[Built]** Small Awakening Stone: `AwakeningStoneBlock`, two blocks tall, can be placed anywhere. Since 2026-11-30 it is drawn as a crystal spike almost three blocks high (four leaning side spikes on a dark plinth), so it needs one more free block above it to be placed.
+- **[Built] Formations (owner idea 2026-11-26):** village stones are huge iceberg-like crystal formations built from `awakening_crystal` blocks with glowing `awakening_core` veins (`CrystalFormation`). Three sizes: **small** (~10 tall), **large** (~20-25), **colossal** (~36-44). Since 2026-11-30 (owner: "a massive crystal spike") every formation is one thick, nearly straight spire with a few steep spikes hugging its base and broken shards around its foot, instead of a bush of thin needles. The formation textures tile seamlessly so a formation reads as one crystal. Bigger villages get bigger stones. Right-clicking any part of a formation works. Test with `/pz crystal small|large|colossal`.
 - Earlier note: Generation in **custom villages** (not vanilla villages) and a System confirmation window are **[Planned]**; right-clicking with an Awakening Shard rerolls directly for now.
 - **Rerolling**:
   - **[Built]** Draws a new random job (different from the current one) with the same rarity weights.
