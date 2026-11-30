@@ -33,8 +33,8 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * A huge spiky blue crystal found in some villages. Two blocks tall: the lower half draws the
- * whole crystal (the model reaches up to y=32), the upper half only gives it a hitbox.
+ * A huge spiky blue crystal found in some villages. Two blocks tall, drawn almost three: the lower
+ * half draws the plinth and the spike up to y=32, the upper half draws the point (up to y=47).
  *
  * Right-click while holding an Awakening Shard to reroll your job ({@link AwakeningService}).
  *
@@ -68,7 +68,9 @@ public class AwakeningStoneBlock extends Block {
     public @Nullable BlockState getStateForPlacement(BlockPlaceContext ctx) {
         BlockPos pos = ctx.getClickedPos();
         Level level = ctx.getLevel();
-        if (pos.getY() < level.getMaxBuildHeight() - 1 && level.getBlockState(pos.above()).canBeReplaced(ctx)) {
+        // The spike is drawn almost three blocks tall, so keep the block above the top half clear too.
+        if (pos.getY() < level.getMaxBuildHeight() - 2 && level.getBlockState(pos.above()).canBeReplaced(ctx)
+                && level.getBlockState(pos.above(2)).canBeReplaced(ctx)) {
             return defaultBlockState();
         }
         return null;
