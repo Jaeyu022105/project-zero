@@ -46,6 +46,7 @@ public final class ParryEvents {
     public static void onLevelTick(TickEvent.LevelTickEvent.Post event) {
         if (event.level instanceof ServerLevel level) {
             ParryService.tickServerLevel(level);
+            TrainingDummyService.tickServerLevel(level);
         }
     }
 

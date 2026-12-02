@@ -18,9 +18,13 @@ public final class ParryRules {
 
     /** Base clean-parry window in ticks after raising guard. */
     public static final int BASE_PARRY_WINDOW_TICKS = 4;
-    /** Max extra parry window ticks granted by Sense: +3 * p / (p + 100), floored (at most +2 -> 6 ticks). */
+    /** Max extra parry window ticks granted by Sense: +3 * p / (p + 100). */
     public static final double SENSE_WINDOW_MAX_BONUS = 3.0;
-    public static final double SENSE_WINDOW_SOFT_K = 100.0;
+    /** Max extra parry window ticks granted by Agility (half of Sense): +1.5 * p / (p + 100). */
+    public static final double AGILITY_WINDOW_MAX_BONUS = 1.5;
+    public static final double WINDOW_STAT_SOFT_K = 100.0;
+    /** Cap on total stat bonus ticks added to BASE_PARRY_WINDOW_TICKS (max 7t total). */
+    public static final int MAX_STAT_WINDOW_BONUS = 3;
 
     /** Damage multiplier when a hit is caught by a plain block from the front (outside parry window). */
     public static final float BLOCK_DAMAGE_MULT = 0.5F;
@@ -51,12 +55,18 @@ public final class ParryRules {
         return BossAffinity.isBoss(target) ? RIPOSTE_BOSS_DAMAGE_MULT : RIPOSTE_DAMAGE_MULT;
     }
 
-    /** Returns the player's clean parry window in ticks: 4 base + floor(3 * p / (p + 100)) from effective Sense. */
+    /**
+     * Returns the player's clean parry window in ticks:
+     * 4 base + floor(3 * senseP / (senseP + 100) + 1.5 * agilityP / (agilityP + 100)), capped at +3 (7 ticks).
+     */
     public static int parryWindowTicks(Player player) {
         PlayerStats stats = LevelingService.get(player);
-        int senseBonus = StatEffects.effectiveBonus(player, stats, Stat.SENSE);
-        int extra = (int) Math.floor(SENSE_WINDOW_MAX_BONUS * senseBonus / (senseBonus + SENSE_WINDOW_SOFT_K));
-        return BASE_PARRY_WINDOW_TICKS + Math.max(0, extra);
+        int senseP = StatEffects.effectiveBonus(player, stats, Stat.SENSE);
+        int agilityP = StatEffects.effectiveBonus(player, stats, Stat.AGILITY);
+        double senseBonus = SENSE_WINDOW_MAX_BONUS * senseP / (senseP + WINDOW_STAT_SOFT_K);
+        double agilityBonus = AGILITY_WINDOW_MAX_BONUS * agilityP / (agilityP + WINDOW_STAT_SOFT_K);
+        int extra = Math.min(MAX_STAT_WINDOW_BONUS, Math.max(0, (int) Math.floor(senseBonus + agilityBonus)));
+        return BASE_PARRY_WINDOW_TICKS + extra;
     }
 
     /** True if the player is holding a non-empty melee weapon or a shield capable of guarding. */

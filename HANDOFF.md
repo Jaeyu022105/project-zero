@@ -16,7 +16,7 @@ After every meaningful prompt or implementation pass, update this file with:
 - **Session logs (bottom, oldest first, newest last)** are history. Append one per task using the format `### Session Log â€” YYYY-MM-DD (Short Title)` with **Context & Direction Check**, **Changes Made**, **Verification Executed**, and **Remaining Recommendations**, separated by `---`. Do not rewrite old logs.
 - To find unlogged work, compare `git log -1 -- HANDOFF.md` with `git log` on `main`.
 
-Last caught up: **2026-12-02** (Parry & Poise Task 5 on `gemini/parry-poise`: `HardStartRules` rank-band knobs, `projectzeroHardStart` gamerule, `MobScaling` + `PoiseRules` integration).
+Last caught up: **2026-12-02** (Parry, Poise, Riposte, Hard-Start & Bonus complete on `gemini/parry-poise`: Tasks 1–5 + Agility parry sliver + `/pz combat dummy`).
 
 ---
 
@@ -1817,5 +1817,50 @@ Tested: `gradlew build` passes on the owner's PC. Not yet tested in game (runCli
 **Remaining Recommendations**
 
 1. Bonus items: Agility sliver on parry window + `/pz combat dummy` 40-tick training dummy, then final handoff summary.
+
+---
+
+### Session Log — 2026-12-02 (Parry & Poise Bonus + Final Wrap-Up on `gemini/parry-poise`)
+
+**Context & Direction Check**
+
+- Completed the two bonus items from `gemini-parry-poise.md` (Agility parry-window sliver + `/pz combat dummy`) and finalized branch `gemini/parry-poise` for Claude's visual polish and merge.
+- No dodge roll or stamina bar was built (kept as open question per §10).
+
+**Changes Made**
+
+- `combat/ParryRules.java`: added Agility sliver (`+1.5 * agilityP / (agilityP + 100)`, half of Sense's `3.0`, combined bonus floored and capped at `+3` -> `7` ticks max). Feels responsive without making timing trivial: base `4t`, `+100 Sense` `5t`, `+100 Sense & +100 Agility` `6t`.
+- `combat/TrainingDummyService.java` (new), `combat/ParryCommands.java`, `combat/ParryEvents.java`: added `/pz combat dummy` (spawns a NoAI 1000 HP `[Training Dummy]` zombie that swings on a fixed 40-tick timer with a 10-tick wind-up swish and deals `4.0` melee damage for practicing parry/riposte timing) and `/pz combat dummy clear`.
+- `PROGRESS.md`: moved Parry, Poise, Riposte & Hard-Start backend to **Done** and added a **Next** item for Claude's visual polish pass.
+
+**Verification Executed**
+
+- `gradlew.bat build --no-daemon`: **BUILD SUCCESSFUL**.
+- `gradlew.bat runClient --no-daemon` (survival mode, Normal difficulty):
+  - Verified parry window scaling with Agility sliver (`base=4`, `+100 Sense=5`, `+100 Sense +100 Agility=6`).
+  - Verified `/pz combat dummy` deals `4.0` unguarded on tick 40, cleanly parries for `0.0` with `POISE BREAK!` when guarded 2 ticks before impact, and `/pz combat dummy clear` removes it. Zero mod errors from our changes in `run/logs/latest.log`.
+
+**Final Branch Summary (`gemini/parry-poise`)**
+
+- **Task Status:**
+  - Task 1 (Block and parry timing): **done** (`4cd8f45`)
+  - Task 2 (Poise and stagger): **done** (`de4df86`)
+  - Task 3 (What can be parried / `ParryableAttack`): **done** (`f879473`)
+  - Task 4 (Riposte finisher): **done** (`2ad7958`)
+  - Task 5 (Hard-start scaling knobs / `HardStartRules`): **done** (`a98853b`)
+  - Bonus (Agility sliver + `/pz combat dummy`): **done** (this commit)
+- **`TODO(claude-art)` Checklist:**
+  1. Per-weapon-class `PlayerAnim.GUARD_RAISE`, `PlayerAnim.PARRY_DEFLECT`, and `PlayerAnim.RIPOSTE` poses in `client/anim/PlayerPoses` (currently mapped to `GUARD` and `AXE[0]`).
+  2. Custom parry clang & block sounds and contact sparks in `ParryService` (currently pitched `ANVIL_PLACE`, `SHIELD_BLOCK`, `PLAYER_ATTACK_CRIT`, and vanilla `CRIT`/`ELECTRIC_SPARK`).
+  3. Client hitstop freeze / camera punch hook in `client/ClientParryFeedback.onFeedback` (already receives `ParryFeedbackPacket(playerId, attackerId, kind, hitstopTicks)` with `4t` parry, `2t` block, `6t` riposte).
+  4. Per-mob stagger animation & sound in `PoiseService.triggerStagger` (currently `setNoAi(true)` + Slowness IV + `IRON_GOLEM_DAMAGE` + `CLOUD` particles; `PoiseService.registerOnStagger` hook is ready for bosses).
+- **Default Numbers Picked:**
+  - `ParryRules`: `BASE_PARRY_WINDOW_TICKS = 4`, `SENSE_WINDOW_MAX_BONUS = 3.0`, `AGILITY_WINDOW_MAX_BONUS = 1.5`, `WINDOW_STAT_SOFT_K = 100.0`, `MAX_STAT_WINDOW_BONUS = 3` (`4..7t`), `BLOCK_DAMAGE_MULT = 0.5F`, `BLOCK_RECOVERY_TICKS = 8`, `WHIFF_RECOVERY_TICKS = 6`, `GUARD_PACKET_MIN_INTERVAL_TICKS = 2`, `PARRY_KNOCKBACK = 0.75`, `RIPOSTE_WINDOW_TICKS = 20`, `RIPOSTE_DAMAGE_MULT = 2.5F` (`2.0F` bosses), `RIPOSTE_HITSTOP_TICKS = 6`.
+  - `PoiseRules`: `MIN_POISE = 10.0`, normal `maxHealth * 0.5`, boss `maxHealth * 1.2`, melee poise `4.0` (2t light) to `14.0` (8t heavy), fist `2.0`, boss parry `35%` pool (3 parries break stance), `POISE_REGEN_DELAY_TICKS = 60`, `POISE_REGEN_PER_TICK = 0.5`, stagger `30t` normal / `50t` boss, `STAGGERED_DAMAGE_MULT = 1.25F`.
+  - `HardStartRules` (`projectzeroHardStart = true`): bottom of rank band `2.0x` HP / `2.0x` damage / `1.5x` poise, linear to `1.0x` at top of band (Lv 1 player with Iron Sword vs E-rank Lv 1 Zombie: **7** hits to kill mob & **4** mob hits to kill player with hard start ON, vs **4** & **7** with hard start OFF).
+- **Open Questions for Jaime:**
+  1. Should we add a dedicated dodge roll with i-frames and/or a stamina bar (§10), or keep Dash + cooldowns/mana as the commitment cost?
+  2. Should bare hands be allowed to parry (currently melee weapons & shields only)?
+  3. Do the hard-start bottom-of-band defaults (`2.0x` HP, `2.0x` damage, `1.5x` poise; 7 hits to kill / 4 hits to die at E-rank Lv 1) feel right in playtesting?
 
 ---

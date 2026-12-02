@@ -26,6 +26,7 @@ Last updated: **2026-12-02**
 - Backpack screen fix: System-style player inventory and hotbar slots at the real menu positions, clear divider/label spacing, and a cyan hover treatment.
 - Worn backpacks: original 64×32 textures and distinct third-person satchel, bedroll pack and crystal-trimmed rank pack models; tracking clients sync the equipped pack, with step bounce, turn sway, landing settle and a quiet opening rustle.
 - Weighty melee attacks: client wind-ups by weapon weight, server-validated strike-frame hits, keyed first/third-person poses, and impact feedback; block breaking remains immediate.
+- Parry, poise, riposte and hard-start backend (`gemini/parry-poise`, §10, §2): server-authoritative guard/parry timing (Sense + Agility window, plain block, block/whiff recovery, `/pz parry debug`), mob poise pools & stagger (3-parry boss stance break, `/pz poise`), `ParryableAttack` rules + unparryable tags + `markUnparryable` boss API, 20t riposte finisher (`MeleeAttackPacket` hook), `HardStartRules` (`projectzeroHardStart` gamerule), and `/pz combat dummy`.
 - Skywood and Baobab building sets: stripped logs, wood, slabs, stairs, fences, gates, doors, trapdoors, buttons, pressure plates, feature-growing saplings, crafting, loot, tags, original textures and item-specific placement animations (§15).
 - Player animations for every movement and held item; enemy blood and skill marks; boss weakness table.
 
@@ -41,7 +42,6 @@ Last updated: **2026-12-02**
 
 ## In progress
 
-- **Parry, poise, riposte and hard-start backend [Done on `gemini/parry-poise`]** (§10, §2): server-authoritative guard/parry timing (`GuardPacket`, `ParryFeedbackPacket`, Sense window, plain block + recovery, `/pz parry debug`), mob poise/stagger + 3-parry boss stance break (`/pz poise`), `ParryableAttack` rules + unparryable tags + `markUnparryable` boss API, 20t riposte finisher (`MeleeAttackPacket` hook), and `HardStartRules` (`projectzeroHardStart` gamerule). Per-weapon poses, sparks/clang, hitstop polish, and stagger animations remain for Claude.
 - **Gemini's reset backlog** (`.agents/prompts/gemini-reset-backlog.md`): Tasks 1 to 6 are done on their task branches (System notices bottom right, level ceiling at 100, storming a breaking gate, corruption spread, fireflies, companions foundation and screen). Task 7 (bamboo and plateau polish) moved to Claude.
 - **Spirit Bamboo Sea polish [Built] 2026-11-27:** thick 2x2/3x3 culms with node rings, per-grove lean and height, leaf sprays, noise lanes with stone lanterns (now fitted with Spirit Lanterns), moss floor; biome enlarged by mapping Flower Forest to it.
 - **Shattered Sky Plateau polish [Built] 2026-11-27:** flat table, stepped misty chasms, big slabs and arches (in-game look not yet checked).
@@ -57,7 +57,7 @@ In roughly this order (see `ROADMAP.md` for the full list):
 
 1. Continue the remaining unique plants, foliage, trees and minerals per biome (§15); Bloodmoon Steppe, Mana Wastes, Salt Mirror Flats and Spirit Bamboo Sea are now built. Then add crater basins.
 2. First gate monsters with full animation sets, using the built material drop and crystal system (§18, roadmap 8).
-3. First Souls-style boss (§10, roadmap 12).
+3. First Souls-style boss (§10, roadmap 12), plus Claude's visual polish for parry/guard/riposte poses per weapon class, sparks/clang, client hitstop hook, and mob stagger animations.
 4. Civilizations: lowest-tier town first, with the shabby-shed spawn, house waypoint stones, an Awakening Stone in the center, the Hunter's Association, currency and basic NPC roles (§16a to 16d).
 5. Connect Association quests to the minimap objective hook; add civilization discovery and a full-screen map (§11).
 6. Trains between civilization tiers, then subways (§16f).
