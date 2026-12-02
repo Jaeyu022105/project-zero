@@ -4,6 +4,8 @@ import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.math.Axis;
 import com.projectzero.ProjectZero;
 import com.projectzero.config.ClientConfig;
+import com.projectzero.client.map.ClientExploration;
+import com.projectzero.client.map.MapTerrainSampler;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.BiomeColors;
@@ -67,6 +69,7 @@ public final class MinimapOverlay {
     public static void setObjective(@Nullable Component line, @Nullable BlockPos target) {
         objectiveLine = line;
         objectiveTarget = target == null ? null : target.immutable();
+        com.projectzero.client.map.WorldMapMarkers.setObjective(line, target);
     }
 
     @SubscribeEvent
@@ -101,7 +104,8 @@ public final class MinimapOverlay {
         int px = mc.player.blockPosition().getX();
         int pz = mc.player.blockPosition().getZ();
         boolean caveLayer = mc.level.dimensionType().hasCeiling()
-                || mc.level.dimension().location().equals(ProjectZero.id("dungeon"));
+                || mc.level.dimension().location().equals(ProjectZero.id("dungeon"))
+                || mc.level.hasChunkAt(mc.player.blockPosition()) && !mc.level.canSeeSky(mc.player.blockPosition());
         int playerLayerY = mc.player.blockPosition().getY();
         if (!hasCenter || Math.abs(px - centerX) >= 4 || Math.abs(pz - centerZ) >= 4
                 || (caveLayer && playerLayerY != centerLayerY)) {
@@ -145,6 +149,9 @@ public final class MinimapOverlay {
             }
         }
         gateMarkers = List.copyOf(found.values());
+        com.projectzero.client.map.WorldMapMarkers.reconcileGates(level, playerPos, 160,
+                found.values().stream().map(g -> new com.projectzero.client.map.WorldMapMarkers.Gate(
+                        g.pos(), g.rank(), g.broken())).toList());
     }
 
     private static void ensureTexture(Minecraft mc, int size) {
@@ -175,102 +182,13 @@ public final class MinimapOverlay {
             }
             int wx = centerX + dx * zoom;
             int wz = centerZ + dz * zoom;
-            BlockPos probe = new BlockPos(wx, level.getMaxBuildHeight() - 1, wz);
-            if (!level.hasChunkAt(probe)) {
+            if (!ClientExploration.discovered(level.dimension().location(), wx, wz)) {
                 image.setPixelRGBA(x, row, packAbgr(NAVY));
                 continue;
             }
-            int surfaceY;
-            BlockPos surface;
-            if (caveLayer) {
-                surfaceY = layerY;
-                int floorY = surfaceY - 1;
-                while (floorY >= Math.max(level.getMinBuildHeight(), surfaceY - 12)
-                        && level.getBlockState(new BlockPos(wx, floorY, wz)).isAir()) floorY--;
-                if (floorY < Math.max(level.getMinBuildHeight(), surfaceY - 12)) {
-                    image.setPixelRGBA(x, row, packAbgr(NAVY));
-                    continue;
-                }
-                surfaceY = floorY + 1;
-                surface = new BlockPos(wx, floorY, wz);
-            } else {
-                surfaceY = level.getHeight(Heightmap.Types.WORLD_SURFACE, wx, wz);
-                if (surfaceY <= level.getMinBuildHeight()) {
-                    image.setPixelRGBA(x, row, packAbgr(NAVY));
-                    continue;
-                }
-                surface = new BlockPos(wx, surfaceY - 1, wz);
-            }
-            BlockState state = level.getBlockState(surface);
-            int color = state.getMapColor(level, surface).col | 0xFF000000;
-            if (state.getFluidState().isEmpty()) {
-                if (state.is(BlockTags.LEAVES)) {
-                    color = multiplyRgb(color, BiomeColors.getAverageFoliageColor(level, surface));
-                } else if (state.is(Blocks.GRASS_BLOCK) || state.is(Blocks.SHORT_GRASS)
-                        || state.is(Blocks.TALL_GRASS) || state.is(Blocks.FERN) || state.is(Blocks.LARGE_FERN)) {
-                    color = multiplyRgb(color, BiomeColors.getAverageGrassColor(level, surface));
-                }
-            } else {
-                color = multiplyRgb(color, BiomeColors.getAverageWaterColor(level, surface));
-            }
-            if (state.getFluidState().isSource()) {
-                int depth = 1;
-                for (int y = surfaceY - 2; y >= Math.max(level.getMinBuildHeight(), surfaceY - 12); y--) {
-                    BlockState below = level.getBlockState(new BlockPos(wx, y, wz));
-                    if (below.getFluidState().isEmpty()) break;
-                    depth++;
-                }
-                int darken = Math.max(100, 255 - (depth - 1) * 13);
-                color = scaleRgb(color, darken / 255F);
-            }
-            float slope = caveLayer ? heightShadeCave(level, wx, wz, layerY) : heightShade(level, wx, wz, surfaceY);
-            image.setPixelRGBA(x, row, packAbgr(scaleRgb(color, slope)));
+            int color = MapTerrainSampler.sample(level, wx, wz, caveLayer, layerY);
+            image.setPixelRGBA(x, row, packAbgr(color));
         }
-    }
-
-    private static float heightShadeCave(Level level, int x, int z, int layerY) {
-        int north = caveFloor(level, x, z - 1, layerY);
-        int west = caveFloor(level, x - 1, z, layerY);
-        int south = caveFloor(level, x, z + 1, layerY);
-        int east = caveFloor(level, x + 1, z, layerY);
-        int light = (north + west) - (south + east);
-        return Math.max(0.68F, Math.min(1.22F, 1F + light * 0.035F));
-    }
-
-    private static int caveFloor(Level level, int x, int z, int layerY) {
-        if (!level.hasChunkAt(new BlockPos(x, layerY, z))) return layerY;
-        for (int y = layerY - 1; y >= Math.max(level.getMinBuildHeight(), layerY - 12); y--) {
-            if (!level.getBlockState(new BlockPos(x, y, z)).isAir()) return y;
-        }
-        return layerY;
-    }
-
-    private static int multiplyRgb(int base, int tint) {
-        int r = ((base >> 16) & 255) * ((tint >> 16) & 255) / 255;
-        int g = ((base >> 8) & 255) * ((tint >> 8) & 255) / 255;
-        int b = (base & 255) * (tint & 255) / 255;
-        return 0xFF000000 | (r << 16) | (g << 8) | b;
-    }
-
-    private static float heightShade(Level level, int x, int z, int height) {
-        int north = loadedHeight(level, x, z - 1, height);
-        int west = loadedHeight(level, x - 1, z, height);
-        int south = loadedHeight(level, x, z + 1, height);
-        int east = loadedHeight(level, x + 1, z, height);
-        int light = (north + west) - (south + east);
-        return Math.max(0.68F, Math.min(1.22F, 1F + light * 0.035F));
-    }
-
-    private static int loadedHeight(Level level, int x, int z, int fallback) {
-        if (!level.hasChunkAt(new BlockPos(x, level.getMaxBuildHeight() - 1, z))) return fallback;
-        return level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z);
-    }
-
-    private static int scaleRgb(int color, float scale) {
-        int r = Math.min(255, Math.round(((color >> 16) & 255) * scale));
-        int g = Math.min(255, Math.round(((color >> 8) & 255) * scale));
-        int b = Math.min(255, Math.round((color & 255) * scale));
-        return 0xFF000000 | (r << 16) | (g << 8) | b;
     }
 
     private static int packAbgr(int argb) {
