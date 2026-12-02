@@ -16,7 +16,7 @@ After every meaningful prompt or implementation pass, update this file with:
 - **Session logs (bottom, oldest first, newest last)** are history. Append one per task using the format `### Session Log â€” YYYY-MM-DD (Short Title)` with **Context & Direction Check**, **Changes Made**, **Verification Executed**, and **Remaining Recommendations**, separated by `---`. Do not rewrite old logs.
 - To find unlogged work, compare `git log -1 -- HANDOFF.md` with `git log` on `main`.
 
-Last caught up: **2026-12-02** (Parry & Poise Task 2 on `gemini/parry-poise`: mob poise pools, weapon-weight poise damage, stagger, 3-parry boss stance break, `/pz poise`).
+Last caught up: **2026-12-02** (Parry & Poise Task 3 on `gemini/parry-poise`: `ParryableAttack` rules, unparryable tags, and boss `markUnparryable` API).
 
 ---
 
@@ -1723,5 +1723,37 @@ Tested: `gradlew build` passes on the owner's PC. Not yet tested in game (runCli
 **Remaining Recommendations**
 
 1. Task 3: What can be parried (`combat/ParryableAttack`, `#projectzero:unparryable` damage type tag, `#projectzero:unparryable_attackers` entity tag, `markUnparryable(LivingEntity, int)` API).
+
+---
+
+### Session Log — 2026-12-02 (Parry & Poise Task 3: What can be parried)
+
+**Context & Direction Check**
+
+- Implemented Task 3 of `gemini-parry-poise.md` (`DESIGN-DOCUMENT.md` §10 "Not everything can be parried") on branch `gemini/parry-poise`.
+
+**Changes Made**
+
+- `combat/ParryableAttack.java` (new): single authority for `canParry(DamageSource)` and `canPlainBlock(DamageSource)` plus `markUnparryable(LivingEntity attacker, int ticks)` (with boss wind-up Javadoc example) and `clear(Entity)`.
+  - Parryable: direct melee from a living attacker not in `#projectzero:unparryable_attackers`, not marked via `markUnparryable`, and not an unparryable damage type.
+  - Projectiles fall through to plain block only; explosions, magic, indirect magic, fire, fall, drowning, thorns, sonic boom, and `#projectzero:unparryable` pass straight through without parry or melee plain block.
+- `data/projectzero/tags/damage_type/unparryable.json` (new): `minecraft:sonic_boom`, `minecraft:explosion`, `minecraft:player_explosion`, `minecraft:magic`, `minecraft:indirect_magic`.
+- `data/projectzero/tags/entity_type/unparryable_attackers.json` (new): `minecraft:ravager`.
+- `combat/ParryService.java` & `combat/PoiseEvents.java`: wired `ParryableAttack.canParry` / `canPlainBlock` and death cleanup.
+- `PROGRESS.md`: updated parry/poise in-progress summary.
+
+**Verification Executed**
+
+- `gradlew.bat build --no-daemon`: **BUILD SUCCESSFUL**.
+- `gradlew.bat runClient --no-daemon` (survival mode, Normal difficulty):
+  - Skeleton arrow in parry window → plain block (`3.0` damage, not parried).
+  - Creeper explosion in parry window → unblockable (`6.0` full damage, no effect).
+  - Ravager in parry window → no parry (`staggered=false`, plain block `3.0`).
+  - `ParryableAttack.markUnparryable(zombie, 10)` → no parry while marked (`staggered=false`), then clean parry (`0.0` damage, staggered) once expired. Zero mod errors from our changes in `run/logs/latest.log`.
+- Placeholders: none added in Task 3.
+
+**Remaining Recommendations**
+
+1. Task 4: Riposte (`RIPOSTE_WINDOW_TICKS = 20`, `2.5x`/`2.0x` finisher damage, hooked into `MeleeAttackPacket` / `MeleeAttackEvents`, `PlayerAnim.RIPOSTE` placeholder).
 
 ---

@@ -40,6 +40,7 @@ public final class PoiseEvents {
     public static void onDeath(LivingDeathEvent event) {
         if (!event.getEntity().level().isClientSide()) {
             PoiseService.remove(event.getEntity());
+            ParryableAttack.clear(event.getEntity());
         }
     }
 

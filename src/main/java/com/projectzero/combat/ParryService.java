@@ -134,13 +134,8 @@ public final class ParryService {
             return;
         }
 
-        // Direct melee check (expanded into combat/ParryableAttack in Task 3).
-        Entity direct = source.getDirectEntity();
         Entity attackerEntity = source.getEntity();
-        boolean isDirectMelee = direct instanceof LivingEntity && direct == attackerEntity;
-
-        if (offset >= 0 && offset <= window && isDirectMelee) {
-            LivingEntity attacker = (LivingEntity) attackerEntity;
+        if (offset >= 0 && offset <= window && ParryableAttack.canParry(source) && attackerEntity instanceof LivingEntity attacker) {
             event.setCanceled(true);
             s.caughtHit = true;
 
@@ -170,7 +165,13 @@ public final class ParryService {
             return;
         }
 
-        // Outside parry window (or projectile/non-parryable): plain block.
+        // Unblockable damage (explosions, magic, fire, fall, sonic boom, etc.) passes straight through.
+        if (!ParryableAttack.canPlainBlock(source)) {
+            debugLog(player, s, "HIT (unblockable, offset=" + offset + "t)");
+            return;
+        }
+
+        // Outside parry window (or unparryable projectile / unparryable attacker): plain block.
         if (player.isBlocking()) {
             // Shield keeps vanilla blocking; mark caughtHit so dropping shield does not trigger whiff recovery.
             s.caughtHit = true;

@@ -1,0 +1,10 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:sonic_boom",
+    "minecraft:explosion",
+    "minecraft:player_explosion",
+    "minecraft:magic",
+    "minecraft:indirect_magic"
+  ]
+}
