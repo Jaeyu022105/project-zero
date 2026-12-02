@@ -26,12 +26,19 @@ public final class TrainingDummyService {
 
     public static final String DUMMY_TAG = ProjectZero.MOD_ID + ":training_dummy";
     private static final String TIMER_TAG = ProjectZero.MOD_ID + ":dummy_timer";
+    private static final String PERIOD_TAG = ProjectZero.MOD_ID + ":dummy_period";
+    private static final String UNPARRYABLE_TAG = ProjectZero.MOD_ID + ":dummy_unparryable";
     public static final int SWING_PERIOD_TICKS = 40;
-    public static final int WINDUP_TICK = 30;
+    public static final int WINDUP_OFFSET = 10;
     public static final double REACH = 4.5;
     public static final float STRIKE_DAMAGE = 4.0F;
 
     public static Zombie spawn(ServerPlayer player) {
+        return spawn(player, SWING_PERIOD_TICKS, false);
+    }
+
+    public static Zombie spawn(ServerPlayer player, int periodTicks, boolean unparryable) {
+        int period = Math.max(15, Math.min(200, periodTicks));
         ServerLevel level = player.serverLevel();
         Vec3 look = player.getLookAngle();
         Vec3 horiz = new Vec3(look.x, 0, look.z);
@@ -52,13 +59,16 @@ public final class TrainingDummyService {
         dummy.setHealth(1000.0F);
         // Iron helmet prevents daylight burning without adding armor clutter.
         dummy.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.IRON_HELMET));
-        dummy.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.IRON_SWORD));
+        dummy.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(unparryable ? Items.IRON_AXE : Items.IRON_SWORD));
         dummy.setDropChance(EquipmentSlot.HEAD, 0.0F);
         dummy.setDropChance(EquipmentSlot.MAINHAND, 0.0F);
-        dummy.setCustomName(Component.literal("[Training Dummy]").withStyle(ChatFormatting.AQUA));
+        String label = unparryable ? "[Training Dummy · Unparryable · " + period + "t]" : "[Training Dummy · " + period + "t]";
+        dummy.setCustomName(Component.literal(label).withStyle(unparryable ? ChatFormatting.RED : ChatFormatting.AQUA));
         dummy.setCustomNameVisible(true);
         dummy.getPersistentData().putBoolean(DUMMY_TAG, true);
         dummy.getPersistentData().putInt(TIMER_TAG, 0);
+        dummy.getPersistentData().putInt(PERIOD_TAG, period);
+        dummy.getPersistentData().putBoolean(UNPARRYABLE_TAG, unparryable);
         level.addFreshEntity(dummy);
         return dummy;
     }
@@ -101,15 +111,27 @@ public final class TrainingDummyService {
             dummy.setYHeadRot(yaw);
             dummy.yBodyRot = yaw;
 
+            int period = dummy.getPersistentData().contains(PERIOD_TAG)
+                    ? Math.max(15, dummy.getPersistentData().getInt(PERIOD_TAG))
+                    : SWING_PERIOD_TICKS;
+            boolean unparryable = dummy.getPersistentData().getBoolean(UNPARRYABLE_TAG);
+            int windupTick = Math.max(1, period - WINDUP_OFFSET);
+
             int timer = dummy.getPersistentData().getInt(TIMER_TAG) + 1;
-            if (timer == WINDUP_TICK) {
-                // Readable wind-up cue (arm swing + soft swish, no warning overlay).
+            if (timer == windupTick) {
+                // Readable wind-up cue (arm swing + swish, no warning overlay).
                 dummy.swing(InteractionHand.MAIN_HAND);
+                if (unparryable) {
+                    ParryableAttack.markUnparryable(dummy, WINDUP_OFFSET + 4);
+                }
                 level.playSound(null, dummy.getX(), dummy.getY() + 1.0, dummy.getZ(),
-                        SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.HOSTILE, 0.5F, 0.85F);
-            } else if (timer >= SWING_PERIOD_TICKS) {
+                        SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.HOSTILE, 0.5F, unparryable ? 0.55F : 0.85F);
+            } else if (timer >= period) {
                 timer = 0;
                 dummy.swing(InteractionHand.MAIN_HAND);
+                if (unparryable) {
+                    ParryableAttack.markUnparryable(dummy, 2);
+                }
                 target.hurt(level.damageSources().mobAttack(dummy), STRIKE_DAMAGE);
             }
             dummy.getPersistentData().putInt(TIMER_TAG, timer);

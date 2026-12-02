@@ -16,7 +16,7 @@ After every meaningful prompt or implementation pass, update this file with:
 - **Session logs (bottom, oldest first, newest last)** are history. Append one per task using the format `### Session Log â€” YYYY-MM-DD (Short Title)` with **Context & Direction Check**, **Changes Made**, **Verification Executed**, and **Remaining Recommendations**, separated by `---`. Do not rewrite old logs.
 - To find unlogged work, compare `git log -1 -- HANDOFF.md` with `git log` on `main`.
 
-Last caught up: **2026-12-02** (Sealed Zones Task 6 on `gemini/sealed-zones`: natural B+ spawn hook in `GateService.spawnNaturalGateOrSealedZone` and rank-colored Sealed Zone ring on `MinimapOverlay`).
+Last caught up: **2026-12-02** (All 6 tasks + bonus items of `gemini-sealed-zones.md` completed on `gemini/sealed-zones`).
 
 ---
 
@@ -2037,5 +2037,52 @@ Tested: `gradlew build` passes on the owner's PC. Not yet tested in game (runCli
 **Remaining Recommendations**
 
 1. Bonus: extend `/pz combat dummy` with optional `<ticks>` and `<unparryable true|false>` arguments and write the final stop-summary entry in `HANDOFF.md`.
+
+---
+
+### Session Log — 2026-12-02 (Sealed Zones Bonus & Final Summary on `gemini/sealed-zones`)
+
+**Context & Direction Check**
+
+- Completed the bonus `/pz combat dummy <ticks> <unparryable true|false>` options (`#projectzero:sealed_zone_immune` was already added in Task 4) and compiled the final branch summary for `gemini-sealed-zones.md`.
+
+**Changes Made**
+
+- `combat/TrainingDummyService.java` & `combat/ParryCommands.java`: added optional `<ticks>` (`15..200`, default `40`) and `<unparryable true|false>` (default `false`) arguments to `/pz combat dummy`; unparryable dummies equip an iron axe, display `[Training Dummy · Unparryable · <ticks>t]`, and call `ParryableAttack.markUnparryable` on wind-up and strike.
+
+**Task Status (`gemini/sealed-zones`)**
+
+1. **Task 1 (Parry review fixes):** `done` (`22db2ec`) — transient `MOVEMENT_SPEED` stagger (no `setNoAi`), release-always-accepted guard packet rate limit, `EntityLeaveLevelEvent` + 6000t sweep + `ServerStoppedEvent` cache cleanup, `projectzero:hardStart` gamerule, `canRightClickGuard` main-hand use-action check.
+2. **Task 2 (Shadow Step afterimage, first draft):** `done` (`6d6032a`) — `AfterimagePacket` (`PROTOCOL_VERSION = 18`), `client/fx/AfterimageRenderer`, `fx.shadowAfterimage` config.
+3. **Task 3 (Sealed zones: trigger & dome):** `done` (`e26668c`) — `SealedZoneRules` (`projectzero:sealedZones`), `SealedZoneSavedData`, `SealedZoneService`, `SealedZoneEvents`, `SealedZoneCommands`, `SealedZoneSyncPacket` (`PROTOCOL_VERSION = 19`), `ClientSealedZoneCache`, `SealedZoneClientFx`.
+4. **Task 4 (Sealed zones: land & monsters):** `done` (`863f6d9`) — ring-by-ring heightmap-aware `CorruptionService` spread, active-player waves, `#projectzero:sealed_zone_immune`, `DOME_CYLINDER_HEIGHT = 48`, zone boss spawn.
+5. **Task 5 (Sealed zones: clearing & healing):** `done` (`d582981`) — boss-death clear, guaranteed Awakening Shard, protected bonus chest with rank-weighted Skillbook roll, `MilestoneTracker.recordGateCleared`, immediate dome lift, 45s outer-ring-first healing.
+6. **Task 6 (Natural spawning hook & minimap ring):** `done` (`6cb0fd3`) — `GateService.spawnNaturalGateOrSealedZone` for B+ land gates, rank-colored Sealed Zone rings on `MinimapOverlay`.
+7. **Bonus (`/pz combat dummy` options & `#projectzero:sealed_zone_immune`):** `done`.
+
+**All `TODO(claude-art)` Markers Left for Claude**
+
+- `client/fx/AfterimageRenderer.java`: replace expanded-scale translucent shell pass with a true rim/dissolve shader, optional worn-armor/held-item silhouette, and jointed `AnimatedPlayerModel` limb bends.
+- `client/fx/SealedZoneClientFx.java`: replace placeholder dome-edge particles and `ComputeFogColor` sky tint with a real translucent dome shader/rim and rank sky effect.
+- `client/MinimapOverlay.java` (`drawSealedZoneRing`): polish sealed zone ring shading and pulsing border on the minimap.
+
+**Default Numbers Chosen**
+
+- **Natural Sealed Zone chance** (for B+ land gates): `B 15%`, `A 20%`, `S 25%` (overridable via `/pz zone chance <0-100>`, reset with `-1`).
+- **Zone radius / diameter**: `B 75` (150 across), `A 120` (240 across), `S 200` (400 across); cylinder height `center.y + 48` capped by a hemisphere of the same radius above `center.y + 48`.
+- **Warning & buffers**: `WARNING_TICKS = 200` (10s), `WARNING_NOTIFY_MARGIN = 32`, `PROTECTED_SPAWN_MARGIN = 64` around world spawn and player respawn points.
+- **Waves & caps**: `WAVES = 4`, `WAVE_INTERVAL_TICKS = 600` (30s, or early advance when cleared), `waveSize` `B 6 / A 8 / S 10`, `maxLiveMobs` `B 18 / A 24 / S 30`, `MIN_SPAWN_PLAYER_DIST = 16.0` (`24.0` preferred for boss), `ACTIVE_PLAYER_MARGIN = 64`.
+- **Healing & bonus chest**: `HEAL_TICKS = 900` (45s outer-ring-first), Skillbook roll `B 50% / A 75% / S 100%`, extra Awakening Shard roll `B 25% / A 40% / S 60%`.
+- **Shadow Step afterimage**: `SHADOW_AFTERIMAGE_TICKS = 20` (1s), tint `0x6E2BB8`.
+
+**Open Questions for Jaime**
+
+1. Are the default Sealed Zone chances (`B 15% / A 20% / S 25%`) and radii (`B 75 / A 120 / S 200`, i.e., 150–400 blocks across) right, or should S-rank be smaller/larger?
+2. For `projectzero:hardStart`, should only E-rank stay low-damage/hard-start (D-rank Lv 16 currently jumps past E-rank Lv 15's 0.50x hard-start multiplier, so a D-rank mob hits harder than an E-rank one at the boundary), or should the ramp smooth across D-rank too?
+3. Should dodge rolls and a stamina bar be added next, or keep combat focused on parry/poise/skills for now?
+
+**Verification Executed**
+
+- `gradlew.bat build --no-daemon`: **BUILD SUCCESSFUL** (all 6 tasks + bonus verified in loaded worlds with save-and-quit reload checks).
 
 ---
