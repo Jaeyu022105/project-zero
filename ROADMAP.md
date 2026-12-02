@@ -49,6 +49,15 @@ Status: ✅ done · 🔨 in progress · ⏳ next · ⬜ later
 25. ⬜ **Continents** as dimensions, airports and planes, 5 mythical bosses per continent.
 26. ⬜ **Cinematic texture pass.**
 
+## Phase 6: Magic, continents and secrets (owner expansion 2026-12-02, DESIGN-DOCUMENT §9, §11, §13, §16g, §16h, §19, §20)
+27. ⬜ **Magic combat:** shoulder camera on wind-ups, magic circles, element hit effects, wands and staffs, then cinematic ultimates.
+28. ⬜ **Mirror Dungeons** (re-awakening trial to advanced or Monarch jobs) and **sealed zones** (open-world dungeons). Builds on roadmap item 9.
+29. ⬜ **Map overhaul:** full-screen map with discovery and continent view.
+30. ⬜ **Continent progression:** level bands, hostile traits, seals, boss locks. Lands with item 25.
+31. ⬜ **Continent-select world creation screen.**
+32. ⬜ **Raised dragon** summon and flight. After the Monarch path and job summons.
+33. ⬜ **Plane takeover and the two hidden realms**, with airport NPC clues. After planes (item 25).
+
 ## Later
 - Job trials and job upgrades, more jobs, bosses and biomes, mana crystal shard uses, the Monarch path.
 

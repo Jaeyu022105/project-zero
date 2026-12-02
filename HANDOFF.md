@@ -16,7 +16,7 @@ After every meaningful prompt or implementation pass, update this file with:
 - **Session logs (bottom, oldest first, newest last)** are history. Append one per task using the format `### Session Log â€” YYYY-MM-DD (Short Title)` with **Context & Direction Check**, **Changes Made**, **Verification Executed**, and **Remaining Recommendations**, separated by `---`. Do not rewrite old logs.
 - To find unlogged work, compare `git log -1 -- HANDOFF.md` with `git log` on `main`.
 
-Last caught up: **2026-11-30** (all branches and the local art/Codex backups merged into `main`; unique-texture rule added; build not re-run after the merge).
+Last caught up: **2026-12-02** (plan-only update: magic combat, Mirror Dungeons, sealed zones, map overhaul, continent gating, world-creation screen, raised dragon, hidden realms added to the design doc; no code changed).
 
 ---
 
@@ -1641,3 +1641,21 @@ Tested: `gradlew build` passes on the owner's PC. Not yet tested in game (runCli
 
 **Remaining Recommendations:** Check in game that the 3-block tip renders without culling issues, that formation glass looks right with light levels, and that the formation sizes feel right in villages.
 
+### Session Log — 2026-12-02 (Plan: magic, continents and secrets)
+
+**Context & Direction Check**
+- The owner asked to add a batch of ideas to the plan: continent progression gating, a map overhaul, magic combat (shoulder camera, magic circles, hit effects, wands vs staffs, cinematic skills), the "double dungeon" re-awakening, open-world sealed dungeons, a continent-select world creation screen, a raised dragon summon with a falling summon and momentum flight, and a secret plane takeover into heaven-like and hell-like realms with airport NPC clues. Also: other AIs may make the graphics and Claude polishes them.
+- Kept everything original (AGENTS.md §3): the "double dungeon" is our **Mirror Dungeon**, the open-world dungeon is a **sealed zone**, the realms have working names (Upper Reach, Under Reach) for the owner to confirm, and the dragon is our own creature.
+
+**Changes Made**
+- `DESIGN-DOCUMENT.md`: §5 and §8 (re-awakening via Mirror Dungeons), §9 (Mirror Dungeons, sealed zones), §11 (map overhaul), §13 (raised dragon), §16f (plane takeover and clues), §16g (continent progression), new §16h (hidden realms), new §17c (art pipeline), new §19 (magic combat), new §20 (continent-select world screen). All **[Planned]**.
+- `PROGRESS.md`: plan log entry and a "Next" line. `ROADMAP.md`: new Phase 6 (items 27 to 33).
+
+**Verification Executed**
+- Docs only. No build needed and none run.
+
+**Remaining Recommendations**
+1. Owner's open calls: number of continents and their traits and level bands, Monarch odds from a Mirror Dungeon, names for the hidden realms, whether enemy casters show magic circles, and whether plane passengers get a warning before a takeover.
+2. Magic combat (§19) is the cheapest of these to start, since skills, mana and the animation code already exist.
+
+---

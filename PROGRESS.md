@@ -4,7 +4,7 @@ Where the project stands against the plan, in one page. `DESIGN-DOCUMENT.md` is 
 
 **Every agent keeps this file current** (AGENTS.md §3): when you finish or start a piece of work, move it between the lists below, and when the owner adds to the plan, add a line to the plan log at the bottom in the same commit as the design doc change.
 
-Last updated: **2026-11-30**
+Last updated: **2026-12-02**
 
 ---
 
@@ -63,6 +63,7 @@ In roughly this order (see `ROADMAP.md` for the full list):
 7. Skill workbench and the chosen-and-stacking skill retention on reroll (§4, §6), crafting stations like the Synthesizer.
 8. Finish the cinematic art passes (§17): complete the shared style kit and review existing block, item, FX, and reshaped-block work in game.
 9. Later: land and apartments, builder schematics with holograms and worker NPCs (§16e), auctions, arenas, magic stores, civilization-locked NPCs, continents as dimensions with airports and planes, 5 mythical bosses per continent (§16g).
+10. Later, from the 2026-12-02 additions: magic combat (§19), Mirror Dungeons and sealed zones (§9), the map overhaul (§11), continent progression gating (§16g), the continent-select world screen (§20), the raised dragon (§13), and the hidden realms behind the plane takeover (§16f, §16h).
 
 ## Plan log
 
@@ -93,3 +94,13 @@ Additions and changes to the plan, newest last. One line each, with the design d
 - 2026-11-27: Elves live in tree houses; their main civilization is built around the World Tree (§16a).
 - 2026-11-29: No vanilla mobs: every summon, pet, gate monster and boss will be our own; vanilla stand-ins (Spirit Hounds, gate zombies, part drops) get replaced (§13, §18).
 - 2026-11-30: Every block and item has its own texture; nothing of a different nature shares one, recolors don't count; custom shapes welcome when they fit (§17a).
+- 2026-12-02: **Owner's combat and world expansion:**
+  - Continents are progression: each has a level band, a hostile trait, element leanings and a seal needed to fly on; mythical bosses can't be cheesed early (§16g).
+  - Map overhaul: full-screen world map with discovery and a continent view, minimap restyle (§11).
+  - Magic combat: shoulder camera on wind-ups, magic circles, element hit effects, wands (cheap, weak) vs staffs (level-gated, strong), cinematic ultimate skills (§19).
+  - Mirror Dungeons (owner's "double dungeon"): a hidden trial behind a dungeon that re-awakens the job to its advanced form or rarely a Monarch class (§5, §8, §9).
+  - Sealed zones: open-world dungeons that dome off part of the overworld until the boss dies (§9).
+  - Continent-select world creation screen (§20).
+  - Raised dragon summon: caught mid-fall from a sigil, momentum-based flight (§13).
+  - Secret plane takeover into two hidden realms, heaven-like and hell-like, with clues from airport NPCs (§16f, §16h).
+  - Other AIs may draw art first; Claude polishes and wires it in (§17c).
