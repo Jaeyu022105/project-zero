@@ -288,6 +288,38 @@ Our own mechanic, not in Solo Leveling.
 - **[Built] Rank Pack recipe:** eight Beast Pelts around a C-rank Monster Crystal. The Hunter's Pack upgrades a Leather Satchel with eight leather; the satchel uses eight leather and string.
 - **[Planned] Backpack item-icon art pass:** replace the original placeholder 16×16 backpack item icons in the later texture pass (`TODO(claude-art)`).
 
+### 12b. Hunter armor, shields and weapons (owner direction 2026-12-02)
+
+**[Planned].** The owner wants the full range of gear a hunter in this genre carries: bulky hunter armor with big shoulder pads, shields and every kind of weapon. Every design is our own; nothing is copied from Solo Leveling or any other work.
+
+- **Armor is our own 3D gear, not vanilla armor:** each piece has its own model on the player (like the worn backpacks), so armor can be bulky and layered: big shoulder pads, raised collars, bracers, greaves, belts with pouches, cloaks and coats that sway, masks and visors.
+- **Weight classes:**
+
+  | Class | Look | Feel |
+  |---|---|---|
+  | Light | Hunter coats, leather and cloth, light pads | Fastest movement and dodges, least protection |
+  | Medium | Plates over a coat, one big shoulder pad, bracers | Balanced |
+  | Heavy | Bulky full plate, huge layered shoulder pads, tower-like helms | Most protection and poise (harder to stagger), slower wind-ups and movement, heavier landing animations |
+
+- **Slots:** helm or mask, chest, **shoulders (its own slot)**, arms, legs, boots, and a cloak or coat. Shoulders and cloak are new slots next to the vanilla four.
+- **Sets:** ranked hunter sets made from monster materials and crystals (section 18) for each rank E to S, Association issue sets sold by rank (section 16c), civilization sets with their people's style (elven leafplate, martial lacquer, forge-folk plate), and named boss sets that drop in pieces from bosses (section 12). Wearing a full set gives a set bonus.
+- **Shields:** buckler (small, fast, best parry window), round shield (balanced), kite shield, and tower shield (blocks almost everything from the front but slows you and can't parry). Shields block and parry (section 10), can shield-bash, and each has its own animations. Some boss shields have a skill.
+- **Weapon classes:** each with its own wind-up weight (`WeaponFeelRules`), combo chain, parry and riposte, and every swing animated per the "every item gets its own animation" rule.
+  - Daggers and twin daggers (fast chains, backstabs, throwable)
+  - Short swords and longswords
+  - Greatswords and cleavers (slow, huge stagger)
+  - Curved blades (draw-cut opener)
+  - Spears, glaives and halberds (reach, thrusts and sweeps)
+  - Axes and great axes
+  - Hammers and maces (break guards and shields)
+  - Gauntlets and knuckles (boxing chains, section 10)
+  - Scythes (wide arcs)
+  - Bows, longbows and crossbows; throwing knives and javelins
+  - Whips and chain blades
+  - Wands and staffs (section 19)
+- **Weapon art:** System-tinged designs that glow by rank, mana-crystal inlays, monster bone and fang weapons, and boss weapons with unique shapes and one special skill each.
+- Gear rolls stats like accessories (section 12). Blacksmiths repair, forge and enhance them (section 16b).
+
 ## 13. Summons and pets
 
 - **Owner direction 2026-11-29: no vanilla mobs.** Every summon, pet, gate monster and boss will be an original mob of ours. Anything that uses a vanilla mob today (Spirit Hounds as wolves, gate monsters as zombies and skeletons, monster parts dropping from wolves and spiders) is a placeholder, replaced as our mobs land.

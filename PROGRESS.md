@@ -107,3 +107,4 @@ Additions and changes to the plan, newest last. One line each, with the design d
   - Subways are the quick way to reach far biomes on a continent for Association quests (§16f).
   - Parry with a short timing window, poise break and riposte; some attacks can't be parried (§10).
   - A hard start: a new low-rank player is nearly helpless even in E-rank gates, so they must grind, parry and learn combos (§2, §9).
+  - Our own 3D hunter armor (light, medium, bulky heavy with big shoulder pads; shoulder and cloak slots; ranked, civilization and boss sets), shields, and every weapon class (§12b).
