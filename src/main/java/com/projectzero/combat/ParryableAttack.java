@@ -76,6 +76,17 @@ public final class ParryableAttack {
         return UNPARRYABLE_UNTIL.size();
     }
 
+    /** True if {@code source} can be cleanly parried by {@code defender} (checks shield parry capability too). */
+    public static boolean canParry(DamageSource source, net.minecraft.world.entity.player.Player defender) {
+        if (defender != null) {
+            ShieldKind shield = ShieldRules.activeShieldKind(defender);
+            if (shield != null && !ShieldRules.stats(shield).canParry()) {
+                return false;
+            }
+        }
+        return canParry(source);
+    }
+
     /**
      * True if {@code source} can be cleanly parried: must be a direct melee strike from a living
      * attacker not in {@link #UNPARRYABLE_ATTACKERS}, not marked via {@link #markUnparryable},

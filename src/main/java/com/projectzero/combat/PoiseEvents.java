@@ -40,8 +40,9 @@ public final class PoiseEvents {
             event.setAmount(event.getAmount() * PoiseRules.STAGGERED_DAMAGE_MULT);
         }
 
-        // Direct player melee hits deal poise damage by WeaponClass (skip on riposte finisher).
+        // Direct player melee hits deal poise damage by WeaponClass (skip on riposte finisher or shield bash).
         if (!ParryService.isRiposteStrikeThisTick(target)
+                && !ShieldRules.isBashHitThisTick(target)
                 && event.getSource().getDirectEntity() instanceof ServerPlayer attacker
                 && event.getSource().getEntity() == attacker) {
             double atkSpeed = WeaponFeelRules.attackSpeed(attacker);

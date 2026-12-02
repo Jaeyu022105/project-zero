@@ -16,7 +16,7 @@ After every meaningful prompt or implementation pass, update this file with:
 - **Session logs (bottom, oldest first, newest last)** are history. Append one per task using the format `### Session Log â€” YYYY-MM-DD (Short Title)` with **Context & Direction Check**, **Changes Made**, **Verification Executed**, and **Remaining Recommendations**, separated by `---`. Do not rewrite old logs.
 - To find unlogged work, compare `git log -1 -- HANDOFF.md` with `git log` on `main`.
 
-Last caught up: **2026-12-02** (Weapon-Classes Task 2 on `gemini/weapon-classes`: `WeaponClass`, `WeaponClassRules`, 16 `#projectzero:weapon_class/*` item tags, reach modifier, hammer/mace guard-break hook, and item tooltip).
+Last caught up: **2026-12-02** (Weapon-Classes Task 3 on `gemini/weapon-classes`: four hunter shields with unique textures & recipes, parry/block/projectile/slow rules, and shield bash).
 
 ---
 
@@ -2143,5 +2143,41 @@ Tested: `gradlew build` passes on the owner's PC. Not yet tested in game (runCli
 
 1. Task 3: Four shields (`buckler`, `round_shield`, `kite_shield`, `tower_shield`), `ShieldKind`/`ShieldRules`, parry/block hooks, and shield bash.
 2. `TODO(claude-art)`: replace placeholder per-class `PlayerAnim` mappings in `WeaponClassRules.stats` with dedicated per-class swing poses.
+
+---
+
+### Session Log — 2026-12-02 (Weapon-Classes Task 3: Four shields & shield bash)
+
+**Context & Direction Check**
+
+- Implemented Task 3 of `gemini-weapon-classes.md` (`DESIGN-DOCUMENT.md` §12b "Shields", §10 parry) on branch `gemini/weapon-classes`.
+- **In-hand visual choice**: flat 16x16 `minecraft:item/generated` placeholder item models (`TODO(claude-art)` for 3D shield models / entity renderer).
+
+**Changes Made**
+
+- `combat/ShieldKind.java`, `combat/ShieldRules.java`, `combat/HunterShieldItem.java` (new): four shields extending `ShieldItem` (`buckler`, `round_shield`, `kite_shield`, `tower_shield`; vanilla `minecraft:shield` maps to `ROUND`):
+  - `BUCKLER`: `220` durability, parry window `+2`t, `0.65x` plain block, cannot block projectiles, bash `2.0` dmg / `0.45` kb / `5.0` poise / `2`t windup / `18`t cd.
+  - `ROUND`: `336` durability, parry window `+0`t, `0.50x` plain block, blocks projectiles, bash `3.0` dmg / `0.65` kb / `8.0` poise / `3`t windup / `24`t cd.
+  - `KITE`: `480` durability, parry window `-1`t, `0.30x` plain block, blocks projectiles, `-5%` raised speed, bash `3.5` dmg / `0.85` kb / `11.0` poise / `4`t windup / `28`t cd.
+  - `TOWER`: `720` durability, **cannot parry** (`canParry=false`), `0.10x` plain block, negates frontal projectiles completely, `-25%` raised speed (`projectzero:shield_raise_slow` transient modifier), bash `4.5` dmg / `1.15` kb / `16.0` poise / `5`t windup / `34`t cd.
+- `registry/ModItems.java`, `registry/ModCreativeTabs.java`, `assets/projectzero/lang/en_us.json`, `assets/projectzero/textures/item/{buckler,round_shield,kite_shield,tower_shield}.png`, `assets/projectzero/models/item/*.json`, `data/projectzero/recipe/*.json`: registered items, recipes (planks, iron, leather; iron blocks for tower), and 4 unique 16x16 textures (`TODO(claude-art)`).
+- `combat/ParryRules.java`, `combat/ParryableAttack.java`, `combat/ParryService.java`: wired shield parry window deltas, `canParry` gate for Tower Shield, per-shield plain block multipliers, projectile blocking rules (Tower negates frontal arrows, Buckler lets arrows through), and transient raised-speed slow.
+- `network/MeleeAttackPacket.java`, `combat/PoiseEvents.java`, `anim/PlayerAnim.java`, `client/anim/PlayerPoses.java`: added shield bash through the existing `MeleeAttackPacket` strike-validation path (no protocol bump) using `PlayerAnim.SHIELD_BASH` (mapped to `PUSH` placeholder, `TODO(claude-art)`), with `ShieldRules.isBashHitThisTick` preventing double poise damage.
+- `DESIGN-DOCUMENT.md` §12b & `PROGRESS.md`: marked the Shields bullet `[Built]`.
+
+**Verification Executed**
+
+- `python tools/textures/check_unique.py`: 0 clashes on all 4 new shield textures.
+- `gradlew.bat build --no-daemon`: **BUILD SUCCESSFUL**.
+- `gradlew.bat runClient --no-daemon` (`pz_parry_test`):
+  - All 4 recipes loaded (`recipesOk=true`), zero missing-model warnings.
+  - Parry windows verified (`b=6, r=4, k=3, t=0`), Tower Shield raised slow applied (`towerSlowed=true`), Tower blocked frontal arrow (`towerBlockedArrow=true`) and refused parry (`towerNoParry=true`), Buckler let arrow through (`bucklerDidNotBlockArrow=true`).
+  - Tower Shield bash staggered a zombie (`poiseBefore=10.0, staggeredByBash=true`).
+  - Save-and-quit reload persisted Tower Shield (`towerShieldPersisted=true`). Zero mod errors in `run/logs/latest.log`.
+
+**Remaining Recommendations**
+
+1. Task 4: Armor weight (`ArmorWeight`, `ArmorWeightRules`, `#projectzero:armor_weight/*` tags), player poise (`PoiseRules.playerPoise`), wind-up interrupt thresholds, parry window bonus/penalty, and StatusScreen `ARMOR:` line.
+2. `TODO(claude-art)`: 3D shield models/in-hand rendering, final 16x16 shield icons, and `SHIELD_BASH` pose.
 
 ---

@@ -21,7 +21,8 @@ import java.util.concurrent.ConcurrentHashMap;
 /** Two-step, server-validated melee request: register the wind-up, then strike its original target. */
 public record MeleeAttackPacket(boolean strike, boolean cancel, int targetId, int sequence, int combo) {
     private static final Map<UUID, Pending> PENDING = new ConcurrentHashMap<>();
-    private record Pending(int targetId, int sequence, int started, int windup, ItemStack weapon) {}
+    private record Pending(int targetId, int sequence, int started, int windup, ItemStack weapon,
+                           @org.jetbrains.annotations.Nullable com.projectzero.combat.ShieldKind bashShield) {}
 
     /** Cancels vanilla's immediate entity hit when the matching wind-up was registered first. */
     public static void cancelImmediateHit(AttackEntityEvent event) {
@@ -44,12 +45,16 @@ public record MeleeAttackPacket(boolean strike, boolean cancel, int targetId, in
 
     public static void handle(MeleeAttackPacket msg, CustomPayloadEvent.Context ctx) {
         ServerPlayer player = ctx.getSender();
-        if (player != null && player.isAlive() && player.serverLevel() != null) {
+        if (player != null) handleServer(player, msg);
+        ctx.setPacketHandled(true);
+    }
+
+    public static void handleServer(ServerPlayer player, MeleeAttackPacket msg) {
+        if (player.isAlive() && player.serverLevel() != null) {
             if (msg.cancel) cancel(player, msg);
             else if (!msg.strike) begin(player, msg);
             else finish(player, msg);
         }
-        ctx.setPacketHandled(true);
     }
 
     private static void cancel(ServerPlayer player, MeleeAttackPacket msg) {
@@ -63,11 +68,27 @@ public record MeleeAttackPacket(boolean strike, boolean cancel, int targetId, in
     private static void begin(ServerPlayer player, MeleeAttackPacket msg) {
         if (com.projectzero.combat.ParryService.isInRecovery(player)) return;
         ItemStack held = player.getMainHandItem();
-        if (!WeaponFeelRules.isMelee(held) || msg.combo < 0 || msg.combo > 11) return;
         Entity entity = player.serverLevel().getEntity(msg.targetId);
         if (!(entity instanceof LivingEntity target) || !validTarget(player, target)) return;
+
+        // Shield bash: attacking while guarding with a shield bashes instead of swinging.
+        com.projectzero.combat.ShieldKind bashShield =
+                (com.projectzero.combat.ParryService.isGuarding(player) || player.isBlocking())
+                        ? com.projectzero.combat.ShieldRules.activeShieldKind(player)
+                        : null;
+        if (bashShield != null) {
+            long now = player.serverLevel().getGameTime();
+            if (!com.projectzero.combat.ShieldRules.isBashReady(player, now)) return;
+            int windup = com.projectzero.combat.ShieldRules.stats(bashShield).bashWindupTicks();
+            PENDING.put(player.getUUID(), new Pending(target.getId(), msg.sequence, player.tickCount, windup, held.copy(), bashShield));
+            ModNetwork.sendToTrackingAndSelf(player, new SkillVisualPacket(player.getId(),
+                    ClientSkillVisuals.Kind.ANIM.ordinal(), PlayerAnim.SHIELD_BASH.ordinal(), PlayerAnim.SHIELD_BASH.ticks));
+            return;
+        }
+
+        if (!WeaponFeelRules.isMelee(held) || msg.combo < 0 || msg.combo > 11) return;
         int windup = WeaponFeelRules.strikeTicks(held, WeaponFeelRules.attackSpeed(player));
-        PENDING.put(player.getUUID(), new Pending(target.getId(), msg.sequence, player.tickCount, windup, held.copy()));
+        PENDING.put(player.getUUID(), new Pending(target.getId(), msg.sequence, player.tickCount, windup, held.copy(), null));
         PlayerAnim anim = com.projectzero.combat.ParryService.canRiposte(player, target)
                 ? PlayerAnim.RIPOSTE
                 : WeaponFeelRules.animation(held, msg.combo, WeaponFeelRules.attackSpeed(player));
@@ -83,10 +104,28 @@ public record MeleeAttackPacket(boolean strike, boolean cancel, int targetId, in
         if (com.projectzero.combat.ParryService.isInRecovery(player)) return;
         int elapsed = player.tickCount - pending.started;
         if (elapsed < pending.windup || elapsed > pending.windup + 8) return;
-        ItemStack held = player.getMainHandItem();
-        if (!ItemStack.isSameItemSameComponents(pending.weapon, held)) return;
         Entity entity = player.serverLevel().getEntity(pending.targetId);
         if (!(entity instanceof LivingEntity target) || !validTarget(player, target)) return;
+
+        if (pending.bashShield != null) {
+            long now = player.serverLevel().getGameTime();
+            com.projectzero.combat.ShieldRules.Stats bs = com.projectzero.combat.ShieldRules.stats(pending.bashShield);
+            com.projectzero.combat.ShieldRules.startBashCooldown(player, pending.bashShield, now);
+            com.projectzero.combat.ShieldRules.markBashHit(target, now);
+            target.hurt(player.serverLevel().damageSources().playerAttack(player), bs.bashDamage());
+            target.knockback(bs.bashKnockback(), player.getX() - target.getX(), player.getZ() - target.getZ());
+            com.projectzero.combat.PoiseService.damagePoise(target, bs.bashPoiseDamage(), player);
+            player.serverLevel().playSound(null, target.getX(), target.getY() + 1.0, target.getZ(),
+                    SoundEvents.SHIELD_BLOCK, SoundSource.PLAYERS, 0.75F, 0.8F);
+            ModNetwork.sendToTrackingEntity(target, new SkillVisualPacket(target.getId(),
+                    ClientSkillVisuals.Kind.HIT_FLASH.ordinal(), 0xFFFFFF, 3));
+            ModNetwork.sendToPlayer(player, new SkillVisualPacket(player.getId(),
+                    ClientSkillVisuals.Kind.SHAKE.ordinal(), 0, 3));
+            return;
+        }
+
+        ItemStack held = player.getMainHandItem();
+        if (!ItemStack.isSameItemSameComponents(pending.weapon, held)) return;
         if (player.getAttackStrengthScale(0F) < 0.9F) return;
 
         // Keep vanilla damage calculation: enchantments, critical hits, sweeps and attack hooks all run here.

@@ -304,7 +304,7 @@ Our own mechanic, not in Solo Leveling.
 
 - **Slots:** helm or mask, chest, **shoulders (its own slot)**, arms, legs, boots, and a cloak or coat. Shoulders and cloak are new slots next to the vanilla four.
 - **Sets:** ranked hunter sets made from monster materials and crystals (section 18) for each rank E to S, Association issue sets sold by rank (section 16c), civilization sets with their people's style (elven leafplate, martial lacquer, forge-folk plate), and named boss sets that drop in pieces from bosses (section 12). Wearing a full set gives a set bonus.
-- **Shields:** buckler (small, fast, best parry window), round shield (balanced), kite shield, and tower shield (blocks almost everything from the front but slows you and can't parry). Shields block and parry (section 10), can shield-bash, and each has its own animations. Some boss shields have a skill.
+- **[Built] Shields** (four shield items, recipes, parry/block/projectile/slow rules, and shield bash built on `gemini/weapon-classes`; 3D models & poses `TODO(claude-art)`): buckler (small, fast, best parry window), round shield (balanced), kite shield, and tower shield (blocks almost everything from the front but slows you and can't parry). Shields block and parry (section 10), can shield-bash, and each has its own animations. Some boss shields have a skill.
 - **[Built] Weapon classes** (classification, tags, rules, reach, guard-break & tooltips built on `gemini/weapon-classes`; per-class poses `TODO(claude-art)`): each with its own wind-up weight (`WeaponFeelRules`), combo chain, parry and riposte, and every swing animated per the "every item gets its own animation" rule.
   - Daggers and twin daggers (fast chains, backstabs, throwable)
   - Short swords and longswords

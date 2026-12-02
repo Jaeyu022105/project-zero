@@ -102,4 +102,14 @@ public final class ModItems {
             () -> new AccessoryItem(AccessorySlotType.CHARM, new Item.Properties().stacksTo(1)));
     public static final RegistryObject<Item> MANA_CHARM = ITEMS.register("mana_charm",
             () -> new AccessoryItem(AccessorySlotType.CHARM, new Item.Properties().stacksTo(1)));
+
+    // ---- Hunter Shields (DESIGN-DOCUMENT.md §12b; textures/models TODO(claude-art)) ----
+    public static final RegistryObject<Item> BUCKLER = ITEMS.register("buckler",
+            () -> new com.projectzero.combat.HunterShieldItem(com.projectzero.combat.ShieldKind.BUCKLER, new Item.Properties().stacksTo(1)));
+    public static final RegistryObject<Item> ROUND_SHIELD = ITEMS.register("round_shield",
+            () -> new com.projectzero.combat.HunterShieldItem(com.projectzero.combat.ShieldKind.ROUND, new Item.Properties().stacksTo(1)));
+    public static final RegistryObject<Item> KITE_SHIELD = ITEMS.register("kite_shield",
+            () -> new com.projectzero.combat.HunterShieldItem(com.projectzero.combat.ShieldKind.KITE, new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON)));
+    public static final RegistryObject<Item> TOWER_SHIELD = ITEMS.register("tower_shield",
+            () -> new com.projectzero.combat.HunterShieldItem(com.projectzero.combat.ShieldKind.TOWER, new Item.Properties().stacksTo(1).rarity(Rarity.RARE)));
 }

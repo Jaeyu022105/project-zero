@@ -74,10 +74,12 @@ public final class ParryService {
         STATES.clear();
         RIPOSTE_WINDOWS.clear();
         ACTIVE_RIPOSTE_TICK.clear();
+        ShieldRules.clearAll();
     }
 
     public static void clear(ServerPlayer player) {
         STATES.remove(player.getUUID());
+        ShieldRules.clear(player);
     }
 
     public static boolean isInRecovery(ServerPlayer player) {
@@ -138,6 +140,24 @@ public final class ParryService {
         if (s != null && s.guarding && !ParryRules.canGuard(player)) {
             endGuard(player, s, player.serverLevel().getGameTime());
         }
+        // Apply or clear transient movement slow when raising heavy shields (e.g. Tower Shield).
+        var speedAttr = player.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED);
+        if (speedAttr != null) {
+            boolean raised = (s != null && s.guarding) || player.isBlocking();
+            ShieldKind shield = raised ? ShieldRules.activeShieldKind(player) : null;
+            double penalty = shield != null ? ShieldRules.stats(shield).raisedSpeedPenalty() : 0.0;
+            var existing = speedAttr.getModifier(ShieldRules.RAISE_SLOW_ID);
+            if (penalty < 0.0) {
+                if (existing == null || Math.abs(existing.amount() - penalty) > 1.0E-4) {
+                    speedAttr.removeModifier(ShieldRules.RAISE_SLOW_ID);
+                    speedAttr.addTransientModifier(new net.minecraft.world.entity.ai.attributes.AttributeModifier(
+                            ShieldRules.RAISE_SLOW_ID, penalty,
+                            net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
+                }
+            } else if (existing != null) {
+                speedAttr.removeModifier(ShieldRules.RAISE_SLOW_ID);
+            }
+        }
     }
 
     public static void tickServerLevel(ServerLevel level) {
@@ -170,7 +190,7 @@ public final class ParryService {
         }
 
         Entity attackerEntity = source.getEntity();
-        if (offset >= 0 && offset <= window && ParryableAttack.canParry(source) && attackerEntity instanceof LivingEntity attacker) {
+        if (offset >= 0 && offset <= window && ParryableAttack.canParry(source, player) && attackerEntity instanceof LivingEntity attacker) {
             event.setCanceled(true);
             s.caughtHit = true;
 
@@ -210,14 +230,32 @@ public final class ParryService {
             return;
         }
 
+        // Shield projectile rules: Buckler is too small to block arrows; Tower Shield blocks frontal projectiles completely.
+        ShieldKind activeShield = ShieldRules.activeShieldKind(player);
+        if (source.is(DamageTypeTags.IS_PROJECTILE) && activeShield != null) {
+            if (!ShieldRules.stats(activeShield).blocksProjectiles()) {
+                debugLog(player, s, "HIT (buckler cannot block projectiles)");
+                return;
+            }
+            if (activeShield == ShieldKind.TOWER) {
+                event.setCanceled(true);
+                s.caughtHit = true;
+                level.playSound(null, player.getX(), player.getY() + 1.0, player.getZ(),
+                        SoundEvents.SHIELD_BLOCK, SoundSource.PLAYERS, 0.7F, 0.85F);
+                debugLog(player, s, "BLOCK (tower shield projectile negated)");
+                return;
+            }
+        }
+
         // Outside parry window (or unparryable projectile / unparryable attacker): plain block.
-        if (player.isBlocking()) {
+        if (player.isBlocking() && activeShield != ShieldKind.BUCKLER) {
             // Shield keeps vanilla blocking; mark caughtHit so dropping shield does not trigger whiff recovery.
             s.caughtHit = true;
             debugLog(player, s, "BLOCK (vanilla shield, offset=" + offset + "t / window=" + window + "t)");
             return;
         }
 
+        float blockMult = ParryRules.plainBlockMultiplier(player);
         s.caughtHit = true;
         s.pendingBlockTick = now;
         s.guarding = false;
@@ -229,7 +267,7 @@ public final class ParryService {
         int attackerId = attackerEntity != null ? attackerEntity.getId() : -1;
         ModNetwork.sendToPlayer(player, new ParryFeedbackPacket(
                 player.getId(), attackerId, ParryFeedbackPacket.KIND_BLOCK, 2));
-        debugLog(player, s, "BLOCK (offset=" + offset + "t / window=" + window + "t, dmg x" + ParryRules.BLOCK_DAMAGE_MULT + ")");
+        debugLog(player, s, "BLOCK (offset=" + offset + "t / window=" + window + "t, dmg x" + blockMult + ")");
     }
 
     public static void onLivingHurt(LivingHurtEvent event) {
@@ -242,7 +280,7 @@ public final class ParryService {
                 long now = player.serverLevel().getGameTime();
                 if (s.pendingBlockTick == now) {
                     s.pendingBlockTick = -1L;
-                    event.setAmount(event.getAmount() * ParryRules.BLOCK_DAMAGE_MULT);
+                    event.setAmount(event.getAmount() * ParryRules.plainBlockMultiplier(player));
                 }
             }
             return;

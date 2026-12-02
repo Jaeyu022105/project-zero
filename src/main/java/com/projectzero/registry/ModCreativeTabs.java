@@ -141,6 +141,10 @@ public final class ModCreativeTabs {
                         output.accept(ModItems.LEATHER_BELT.get());
                         output.accept(ModItems.HUNTER_CHARM.get());
                         output.accept(ModItems.MANA_CHARM.get());
+                        output.accept(ModItems.BUCKLER.get());
+                        output.accept(ModItems.ROUND_SHIELD.get());
+                        output.accept(ModItems.KITE_SHIELD.get());
+                        output.accept(ModItems.TOWER_SHIELD.get());
                     })
                     .build());
 }

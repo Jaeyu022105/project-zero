@@ -57,16 +57,27 @@ public final class ParryRules {
 
     /**
      * Returns the player's clean parry window in ticks:
-     * 4 base + floor(3 * senseP / (senseP + 100) + 1.5 * agilityP / (agilityP + 100)), capped at +3 (7 ticks).
+     * 4 base + stat bonus (capped at +3) + shield kind delta (buckler +2, kite -1; tower = 0 / cannot parry).
      */
     public static int parryWindowTicks(Player player) {
+        ShieldKind shield = ShieldRules.activeShieldKind(player);
+        if (shield != null && !ShieldRules.stats(shield).canParry()) {
+            return 0;
+        }
         PlayerStats stats = LevelingService.get(player);
         int senseP = StatEffects.effectiveBonus(player, stats, Stat.SENSE);
         int agilityP = StatEffects.effectiveBonus(player, stats, Stat.AGILITY);
         double senseBonus = SENSE_WINDOW_MAX_BONUS * senseP / (senseP + WINDOW_STAT_SOFT_K);
         double agilityBonus = AGILITY_WINDOW_MAX_BONUS * agilityP / (agilityP + WINDOW_STAT_SOFT_K);
         int extra = Math.min(MAX_STAT_WINDOW_BONUS, Math.max(0, (int) Math.floor(senseBonus + agilityBonus)));
-        return BASE_PARRY_WINDOW_TICKS + extra;
+        int shieldDelta = shield != null ? ShieldRules.stats(shield).parryWindowDelta() : 0;
+        return Math.max(2, BASE_PARRY_WINDOW_TICKS + extra + shieldDelta);
+    }
+
+    /** Plain-block incoming damage multiplier for {@code player} (shield kind overrides base weapon block). */
+    public static float plainBlockMultiplier(Player player) {
+        ShieldKind shield = ShieldRules.activeShieldKind(player);
+        return shield != null ? ShieldRules.stats(shield).blockDamageMult() : BLOCK_DAMAGE_MULT;
     }
 
     /** True if the player is holding a non-empty melee weapon or a shield capable of guarding. */

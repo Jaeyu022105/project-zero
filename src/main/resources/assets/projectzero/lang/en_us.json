@@ -337,5 +337,9 @@
   "block.projectzero.flowering_lotus": "Flowering Lotus",
   "block.projectzero.spirit_lantern": "Spirit Lantern",
   "item.projectzero.pink_lotus": "Pink Lotus",
+  "item.projectzero.buckler": "Buckler",
+  "item.projectzero.round_shield": "Round Shield",
+  "item.projectzero.kite_shield": "Kite Shield",
+  "item.projectzero.tower_shield": "Tower Shield",
   "key.projectzero.guard": "Guard / Parry"
 }
