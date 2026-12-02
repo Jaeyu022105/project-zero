@@ -112,3 +112,4 @@ Additions and changes to the plan, newest last. One line each, with the design d
   - Combat style from the dragon video: weapons worn on the body with draw/sheathe, swap flourishes, big colored slash arcs, glowing weapons with sparks, slashes on the run, an optional chase camera (§12b).
   - Shadow Step leaves a fading shadow afterimage where the player stood (§4).
   - Slash effects in three layers from the third reference video: white-core trail gone in 0.2 s, varied arc angles, a ground wave on the combo finisher (§12b).
+  - The dragon's downdraft ripples water, leaves a wake and spray, and flattens grass when flying low; our own effects, no shader needed (§13).
