@@ -22,13 +22,14 @@ public final class PoiseEvents {
         LivingEntity target = event.getEntity();
         if (target.level().isClientSide() || target instanceof Player) return;
 
-        // Staggered mobs take bonus damage (1.25x).
-        if (PoiseService.isStaggered(target)) {
+        // Staggered mobs take bonus damage (1.25x), unless this hit is already a riposte finisher.
+        if (PoiseService.isStaggered(target) && !ParryService.isRiposteStrikeThisTick(target)) {
             event.setAmount(event.getAmount() * PoiseRules.STAGGERED_DAMAGE_MULT);
         }
 
-        // Direct player melee hits deal poise damage scaled by WeaponFeelRules.strikeTicks.
-        if (event.getSource().getDirectEntity() instanceof ServerPlayer attacker
+        // Direct player melee hits deal poise damage scaled by WeaponFeelRules.strikeTicks (skip on riposte finisher).
+        if (!ParryService.isRiposteStrikeThisTick(target)
+                && event.getSource().getDirectEntity() instanceof ServerPlayer attacker
                 && event.getSource().getEntity() == attacker) {
             double poiseDmg = PoiseRules.meleePoiseDamage(
                     attacker.getMainHandItem(), WeaponFeelRules.attackSpeed(attacker));
@@ -41,6 +42,7 @@ public final class PoiseEvents {
         if (!event.getEntity().level().isClientSide()) {
             PoiseService.remove(event.getEntity());
             ParryableAttack.clear(event.getEntity());
+            ParryService.clearTarget(event.getEntity());
         }
     }
 

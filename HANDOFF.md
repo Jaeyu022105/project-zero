@@ -16,7 +16,7 @@ After every meaningful prompt or implementation pass, update this file with:
 - **Session logs (bottom, oldest first, newest last)** are history. Append one per task using the format `### Session Log â€” YYYY-MM-DD (Short Title)` with **Context & Direction Check**, **Changes Made**, **Verification Executed**, and **Remaining Recommendations**, separated by `---`. Do not rewrite old logs.
 - To find unlogged work, compare `git log -1 -- HANDOFF.md` with `git log` on `main`.
 
-Last caught up: **2026-12-02** (Parry & Poise Task 3 on `gemini/parry-poise`: `ParryableAttack` rules, unparryable tags, and boss `markUnparryable` API).
+Last caught up: **2026-12-02** (Parry & Poise Task 4 on `gemini/parry-poise`: riposte finisher window, `2.5x`/`2.0x` boss damage, `MeleeAttackPacket` hook, `PlayerAnim.RIPOSTE` placeholder).
 
 ---
 
@@ -1755,5 +1755,36 @@ Tested: `gradlew build` passes on the owner's PC. Not yet tested in game (runCli
 **Remaining Recommendations**
 
 1. Task 4: Riposte (`RIPOSTE_WINDOW_TICKS = 20`, `2.5x`/`2.0x` finisher damage, hooked into `MeleeAttackPacket` / `MeleeAttackEvents`, `PlayerAnim.RIPOSTE` placeholder).
+
+---
+
+### Session Log — 2026-12-02 (Parry & Poise Task 4: Riposte)
+
+**Context & Direction Check**
+
+- Implemented Task 4 of `gemini-parry-poise.md` (`DESIGN-DOCUMENT.md` §10 "riposte") on branch `gemini/parry-poise`.
+
+**Changes Made**
+
+- `combat/ParryRules.java`: added `RIPOSTE_WINDOW_TICKS = 20`, `RIPOSTE_DAMAGE_MULT = 2.5F`, `RIPOSTE_BOSS_DAMAGE_MULT = 2.0F`, `RIPOSTE_HITSTOP_TICKS = 6`, and `riposteMultiplier(LivingEntity)`.
+- `combat/ParryService.java`: opens a 20-tick riposte window keyed to `(target, parrier)` whenever a clean parry breaks poise (`PoiseService.parried` returns `true`). The parrier's next direct melee hit within the window multiplies damage by `2.5x` (`2.0x` on bosses), skips double-stacking with `STAGGERED_DAMAGE_MULT` in `PoiseEvents`, ends stagger immediately via `PoiseService.endStagger(target)`, sends finisher hitstop (`ParryFeedbackPacket.KIND_RIPOSTE`, `6t`) + `HIT_FLASH`/`SHAKE`/`PUNCH`, plays `PlayerAnim.RIPOSTE` + placeholder `PLAYER_ATTACK_CRIT` sound + `CRIT` sparks, and logs `[Parry] RIPOSTE`.
+- `network/MeleeAttackPacket.java`: plays `PlayerAnim.RIPOSTE` on wind-up when `ParryService.canRiposte(player, target)` is true (no duplicate reach/LOS path).
+- `anim/PlayerAnim.java` & `client/anim/PlayerPoses.java`: added `PlayerAnim.RIPOSTE(18)` mapped to `AXE[0]` placeholder (`TODO(claude-art)`).
+- `DESIGN-DOCUMENT.md` §10 & `PROGRESS.md`: marked Parry backend `[Built]` and updated progress summary.
+
+**Verification Executed**
+
+- `gradlew.bat build --no-daemon`: **BUILD SUCCESSFUL**.
+- `gradlew.bat runClient --no-daemon` (survival mode, Normal difficulty):
+  - Verified normal `MeleeAttackPacket` Iron Sword hit = `6.0`.
+  - Verified riposte inside 20t window via `MeleeAttackPacket` = `15.0` (`2.5x`), `[Parry] RIPOSTE (x2.5)`, `KIND_RIPOSTE` with `6t` hitstop, and stagger ended (`stillStaggered=false`).
+  - Verified late hit after 22t = `7.5` (`1.25x` staggered, not riposte).
+  - Verified another player UUID cannot riposte (`otherCanRiposte=false`).
+  - Verified C-rank boss riposte = `12.0` (`2.0x`), `[Parry] RIPOSTE (x2.0)`, and boss stagger ended. Zero mod errors from our changes in `run/logs/latest.log`.
+- Placeholders (`TODO(claude-art)`): `PlayerAnim.RIPOSTE` mapped to `AXE[0]`; `PLAYER_ATTACK_CRIT` sound + `CRIT` particles.
+
+**Remaining Recommendations**
+
+1. Task 5: Hard-start knobs (`gates/HardStartRules`, `projectzeroHardStart` gamerule, `MobScaling` integration, and level-1 vs E-rank hit count comparison).
 
 ---

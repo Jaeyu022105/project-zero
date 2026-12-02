@@ -68,7 +68,9 @@ public record MeleeAttackPacket(boolean strike, boolean cancel, int targetId, in
         if (!(entity instanceof LivingEntity target) || !validTarget(player, target)) return;
         int windup = WeaponFeelRules.strikeTicks(held, WeaponFeelRules.attackSpeed(player));
         PENDING.put(player.getUUID(), new Pending(target.getId(), msg.sequence, player.tickCount, windup, held.copy()));
-        PlayerAnim anim = WeaponFeelRules.animation(held, msg.combo, WeaponFeelRules.attackSpeed(player));
+        PlayerAnim anim = com.projectzero.combat.ParryService.canRiposte(player, target)
+                ? PlayerAnim.RIPOSTE
+                : WeaponFeelRules.animation(held, msg.combo, WeaponFeelRules.attackSpeed(player));
         int duration = Math.max(windup + 3, Math.round(windup / 0.42F));
         ModNetwork.sendToTracking(player, new SkillVisualPacket(player.getId(),
                 ClientSkillVisuals.Kind.ANIM.ordinal(), anim.ordinal(), duration));

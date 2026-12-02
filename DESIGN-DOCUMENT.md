@@ -250,7 +250,7 @@ Our own mechanic, not in Solo Leveling.
   - The slash trail traces the real blade tip.
   - Every item swings its own way: bare hands box (guard, jab, cross, hook, uppercut), and pickaxe, axe, shovel, hoe, trident, mace, fishing rod, thrown items and blocks each have their own motion. **Owner rule:** every new item or action gets a unique animation.
   - **Owner rule:** all our future mobs ship with full movement and attack animation sets (game-feel skill §8).
-- **[Planned] Parry** (owner direction 2026-12-02):
+- **[Built] Parry** (backend on `gemini/parry-poise`; per-weapon poses & FX **[Planned]** for Claude; owner direction 2026-12-02):
   - Press block (right-click with a melee weapon or shield, or a dedicated key) just before an enemy's strike lands. The parry window is short (about 4 ticks at first, a little wider with Sense) and opens with a quick guard pose.
   - **Clean parry:** no damage, a sharp clang with sparks and a short hitstop, and the attacker is knocked off balance. Normal mobs stagger outright. Bosses take a big chunk of poise damage, and a few parries in a row break their stance and open a **riposte**, a heavy counter that does bonus damage with its own animation per weapon class.
   - **Late or early:** holding block too early or too late becomes a plain block that takes reduced damage and costs a moment of recovery, so spamming it is worse than timing it.

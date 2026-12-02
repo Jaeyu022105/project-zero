@@ -13,8 +13,8 @@ public enum PlayerAnim {
     BOND_CRYSTAL(18), INTERACT(10), BACKPACK_OPEN(12),
     WEAPON_FIST(8), WEAPON_DAGGER(10), WEAPON_SWORD(14), WEAPON_SWORD_BACK(14),
     WEAPON_TRIDENT(16), WEAPON_AXE(20), WEAPON_MACE(24), WEAPON_HEAVY(20),
-    // TODO(claude-art): placeholder guard/parry durations until per-weapon poses exist.
-    GUARD_RAISE(12), PARRY_DEFLECT(10);
+    // TODO(claude-art): placeholder guard/parry/riposte durations until per-weapon poses exist.
+    GUARD_RAISE(12), PARRY_DEFLECT(10), RIPOSTE(18);
 
     public final int ticks;
 

@@ -38,6 +38,19 @@ public final class ParryRules {
     /** Dot-product cutoff in XZ for frontal guarding (>= 0.0 means within 90 degrees of look direction). */
     public static final double FRONT_DOT_THRESHOLD = 0.0;
 
+    /** Ticks after a poise-breaking parry during which the parrier can land a riposte. */
+    public static final int RIPOSTE_WINDOW_TICKS = 20;
+    /** Riposte damage multiplier on normal mobs. */
+    public static final float RIPOSTE_DAMAGE_MULT = 2.5F;
+    /** Riposte damage multiplier on bosses. */
+    public static final float RIPOSTE_BOSS_DAMAGE_MULT = 2.0F;
+    /** Finisher hitstop ticks sent to the client on a riposte. */
+    public static final int RIPOSTE_HITSTOP_TICKS = 6;
+
+    public static float riposteMultiplier(net.minecraft.world.entity.LivingEntity target) {
+        return BossAffinity.isBoss(target) ? RIPOSTE_BOSS_DAMAGE_MULT : RIPOSTE_DAMAGE_MULT;
+    }
+
     /** Returns the player's clean parry window in ticks: 4 base + floor(3 * p / (p + 100)) from effective Sense. */
     public static int parryWindowTicks(Player player) {
         PlayerStats stats = LevelingService.get(player);

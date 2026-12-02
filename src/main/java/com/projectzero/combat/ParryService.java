@@ -35,6 +35,36 @@ public final class ParryService {
     private ParryService() {}
 
     private static final Map<UUID, GuardState> STATES = new ConcurrentHashMap<>();
+    private record RiposteWindow(UUID parrierId, long expiresAt) {}
+    /** Keyed by staggered target UUID -> parrier + expiry tick. */
+    private static final Map<UUID, RiposteWindow> RIPOSTE_WINDOWS = new ConcurrentHashMap<>();
+    /** Marks a target currently receiving a riposte hurt event so PoiseEvents skips the 1.25x stagger mult. */
+    private static final Map<UUID, Long> ACTIVE_RIPOSTE_TICK = new ConcurrentHashMap<>();
+
+    public static boolean canRiposte(ServerPlayer player, LivingEntity target) {
+        return canRiposte(player.getUUID(), target);
+    }
+
+    public static boolean canRiposte(UUID playerId, LivingEntity target) {
+        RiposteWindow w = RIPOSTE_WINDOWS.get(target.getUUID());
+        if (w == null) return false;
+        long now = target.level().getGameTime();
+        if (now > w.expiresAt || !PoiseService.isStaggered(target)) {
+            RIPOSTE_WINDOWS.remove(target.getUUID(), w);
+            return false;
+        }
+        return w.parrierId.equals(playerId);
+    }
+
+    public static boolean isRiposteStrikeThisTick(LivingEntity target) {
+        Long t = ACTIVE_RIPOSTE_TICK.get(target.getUUID());
+        return t != null && t == target.level().getGameTime();
+    }
+
+    public static void clearTarget(Entity entity) {
+        RIPOSTE_WINDOWS.remove(entity.getUUID());
+        ACTIVE_RIPOSTE_TICK.remove(entity.getUUID());
+    }
 
     public static GuardState state(ServerPlayer player) {
         return STATES.computeIfAbsent(player.getUUID(), id -> new GuardState());
@@ -146,6 +176,10 @@ public final class ParryService {
 
             // Apply poise damage via PoiseService (staggers normal mobs at once, chunks boss poise).
             boolean brokePoise = PoiseService.parried(attacker, player);
+            if (brokePoise) {
+                RIPOSTE_WINDOWS.put(attacker.getUUID(),
+                        new RiposteWindow(player.getUUID(), now + ParryRules.RIPOSTE_WINDOW_TICKS));
+            }
 
             // TODO(claude-art): placeholder parry clang (pitched anvil) and vanilla sparks at contact point.
             Vec3 contact = player.getEyePosition().lerp(attacker.getEyePosition(), 0.45);
@@ -194,14 +228,57 @@ public final class ParryService {
     }
 
     public static void onLivingHurt(LivingHurtEvent event) {
-        if (!(event.getEntity() instanceof ServerPlayer player)) return;
-        if (player.level().isClientSide()) return;
-        GuardState s = STATES.get(player.getUUID());
-        if (s == null) return;
-        long now = player.serverLevel().getGameTime();
-        if (s.pendingBlockTick == now) {
-            s.pendingBlockTick = -1L;
-            event.setAmount(event.getAmount() * ParryRules.BLOCK_DAMAGE_MULT);
+        if (event.getEntity().level().isClientSide()) return;
+
+        // 1. Incoming plain-block damage reduction on the defending player.
+        if (event.getEntity() instanceof ServerPlayer player) {
+            GuardState s = STATES.get(player.getUUID());
+            if (s != null) {
+                long now = player.serverLevel().getGameTime();
+                if (s.pendingBlockTick == now) {
+                    s.pendingBlockTick = -1L;
+                    event.setAmount(event.getAmount() * ParryRules.BLOCK_DAMAGE_MULT);
+                }
+            }
+            return;
+        }
+
+        // 2. Outgoing riposte finisher check (direct melee strike by the parrier within RIPOSTE_WINDOW_TICKS).
+        LivingEntity target = event.getEntity();
+        if (event.getSource().getDirectEntity() instanceof ServerPlayer attacker
+                && event.getSource().getEntity() == attacker
+                && canRiposte(attacker, target)) {
+            RIPOSTE_WINDOWS.remove(target.getUUID());
+            long now = attacker.serverLevel().getGameTime();
+            ACTIVE_RIPOSTE_TICK.put(target.getUUID(), now);
+
+            float mult = ParryRules.riposteMultiplier(target);
+            event.setAmount(event.getAmount() * mult);
+
+            // End stagger immediately after this riposte hit lands.
+            PoiseService.endStagger(target);
+
+            // Finisher hitstop + placeholder FX/sound/pose (TODO(claude-art)).
+            ServerLevel level = attacker.serverLevel();
+            double cy = target.getY() + target.getBbHeight() * 0.55;
+            level.playSound(null, target.getX(), cy, target.getZ(),
+                    SoundEvents.PLAYER_ATTACK_CRIT, SoundSource.PLAYERS, 1.0F, 0.7F);
+            level.sendParticles(ParticleTypes.CRIT, target.getX(), cy, target.getZ(), 18, 0.35, 0.35, 0.35, 0.3);
+            ModNetwork.sendToTrackingAndSelf(attacker, new SkillVisualPacket(attacker.getId(),
+                    ClientSkillVisuals.Kind.ANIM.ordinal(), PlayerAnim.RIPOSTE.ordinal(), PlayerAnim.RIPOSTE.ticks));
+            ModNetwork.sendToTrackingEntity(target, new SkillVisualPacket(target.getId(),
+                    ClientSkillVisuals.Kind.HIT_FLASH.ordinal(), 0xFFFFFF, ParryRules.RIPOSTE_HITSTOP_TICKS));
+            ModNetwork.sendToPlayer(attacker, new SkillVisualPacket(attacker.getId(),
+                    ClientSkillVisuals.Kind.SHAKE.ordinal(), 0, ParryRules.RIPOSTE_HITSTOP_TICKS));
+            ModNetwork.sendToPlayer(attacker, new SkillVisualPacket(attacker.getId(),
+                    ClientSkillVisuals.Kind.PUNCH.ordinal(), 0, ParryRules.RIPOSTE_HITSTOP_TICKS));
+            ModNetwork.sendToPlayer(attacker, new ParryFeedbackPacket(
+                    attacker.getId(), target.getId(), ParryFeedbackPacket.KIND_RIPOSTE, ParryRules.RIPOSTE_HITSTOP_TICKS));
+
+            GuardState gs = STATES.get(attacker.getUUID());
+            if (gs != null) {
+                debugLog(attacker, gs, "RIPOSTE (x" + mult + ")");
+            }
         }
     }
 
