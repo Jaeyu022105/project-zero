@@ -105,3 +105,5 @@ Additions and changes to the plan, newest last. One line each, with the design d
   - Secret plane takeover into two hidden realms, heaven-like and hell-like, with clues from airport NPCs (§16f, §16h).
   - Other AIs may draw art first; Claude polishes and wires it in (§17c).
   - Subways are the quick way to reach far biomes on a continent for Association quests (§16f).
+  - Parry with a short timing window, poise break and riposte; some attacks can't be parried (§10).
+  - A hard start: a new low-rank player is nearly helpless even in E-rank gates, so they must grind, parry and learn combos (§2, §9).

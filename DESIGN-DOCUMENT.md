@@ -33,6 +33,13 @@ Where we branch off from Solo Leveling: **Awakening Stones** in custom villages 
 - **[Idea]** Hunter rank (E to S, then National Level) shown on the status window, derived from level. Gates check rank, not level.
 - **[Built] The level ceiling** (`LevelingRules.CEILING_LEVEL = 100`, `PlayerStats.ceilingBroken`, `LevelingService.breakCeiling`; owner decision 2026-11-27): XP stops at **level 100** (`LEVEL CEILING` on the status window XP bar + one-time warning notice; temporary `MAX_LEVEL = 200` pending owner's final cap). To break the ceiling, the player takes a quest from a high-ranked NPC who lives only in an advanced civilization, completes it, and reports back to them (`LevelingService.breakCeiling` is built; the NPC quest itself is **[Planned]** in section 16). Monarch-class jobs have **no ceiling** (`"no_ceiling": true` in job JSON, section 8). Debug: `/pz ceiling status|break|reset` and `/pz level <n>`.
 
+- **[Planned] A hard start** (owner direction 2026-12-02): a fresh, low-rank player should feel weak. Even the lowest gates are dangerous at first, so players have to grind, learn enemy patterns, parry (section 10) and chain combos to survive, and every level and stat point is felt.
+  - **Gate monsters outclass a new player:** an E-rank gate monster hits hard enough to kill an unprepared level 1 player in a few hits and takes many hits to bring down. Being careless means dying. Rushing in with a crowd of monsters around means dying.
+  - **The way through is skill and grinding:** fighting one monster at a time, reading wind-ups, parrying and punishing, and leveling on weaker mobs outside the gates before going back in. By around the top of the E band (level 15) the same dungeon should feel fair, and later it should feel easy, so the growth is something the player can see.
+  - **Combos reward learning:** the melee combo chains (section 10) and early skills should deal noticeably more damage when chained cleanly (a finisher bonus on the last hit of a full chain), so learning them is how a weak player gets through.
+  - **Fair, not cruel:** deaths cost time, not hours of progress. Dungeons keep their return rift below S rank, and the first quests point new players to the right place to grind.
+  - This changes the tuning goal in section 9 ("an on-level player needs as many hits as vanilla"): at the bottom of each rank band, gate monsters should be clearly harder than that; at the top of the band, about even. Numbers need playtesting.
+
 ## 3. Stats
 
 All five start at 10. Points are spent in the status window (key **K**). **[Built]** Soft-cap rebalance **[Built]**.
@@ -194,7 +201,7 @@ Our own mechanic, not in Solo Leveling.
 
   - Each gate monster gets a **mob level** inside its rank's range (shown on its name tag). Bosses sit at the top of the range.
   - **Level gap XP:** a mob more than 5 levels below the player gives 5% less XP per extra level, down to 10%. Farming easy gates stops paying.
-  - Tune with playtests: an on-level player with a fitting weapon should need roughly as many hits on an on-rank monster as a vanilla player needs on a vanilla mob of the same type.
+  - Tune with playtests: at the top of a rank's level band, a player with a fitting weapon should need roughly as many hits on an on-rank monster as a vanilla player needs on a vanilla mob of the same type. At the bottom of the band the monster should be clearly harder (see "A hard start" in section 2).
 
 ## 10. Bosses (Souls-like)
 
@@ -243,6 +250,12 @@ Our own mechanic, not in Solo Leveling.
   - The slash trail traces the real blade tip.
   - Every item swings its own way: bare hands box (guard, jab, cross, hook, uppercut), and pickaxe, axe, shovel, hoe, trident, mace, fishing rod, thrown items and blocks each have their own motion. **Owner rule:** every new item or action gets a unique animation.
   - **Owner rule:** all our future mobs ship with full movement and attack animation sets (game-feel skill §8).
+- **[Planned] Parry** (owner direction 2026-12-02):
+  - Press block (right-click with a melee weapon or shield, or a dedicated key) just before an enemy's strike lands. The parry window is short (about 4 ticks at first, a little wider with Sense) and opens with a quick guard pose.
+  - **Clean parry:** no damage, a sharp clang with sparks and a short hitstop, and the attacker is knocked off balance. Normal mobs stagger outright. Bosses take a big chunk of poise damage, and a few parries in a row break their stance and open a **riposte**, a heavy counter that does bonus damage with its own animation per weapon class.
+  - **Late or early:** holding block too early or too late becomes a plain block that takes reduced damage and costs a moment of recovery, so spamming it is worse than timing it.
+  - **Not everything can be parried:** grabs, sweeps, magic blasts and some boss finishers must be dodged. Players learn which from the wind-up pose and sound alone, keeping the "no warning overlays" rule.
+  - Each weapon class gets its own parry and riposte animation (rule in §4b of AGENTS.md). Numbers live in a `ParryRules` class.
 - **[Idea]** A dodge dash with i-frames needs the owner's approval. There is no separate stamina bar; cooldowns and mana are the commitment cost.
 
 ## 11. The System's feel (UI and messages)
