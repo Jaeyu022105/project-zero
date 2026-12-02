@@ -7,7 +7,8 @@ public final class GuardState {
     public boolean guarding;
     public long guardStartTick = -100L;
     public long recoveryUntil = -100L;
-    public long lastPacketTick = -100L;
+    /** Rate-limits guard-raise (down) packets only; guard-release (up) packets are always accepted. */
+    public long lastDownPacketTick = -100L;
     public boolean caughtHit;
     public long pendingBlockTick = -1L;
     public boolean debug;
@@ -20,7 +21,7 @@ public final class GuardState {
         guarding = false;
         guardStartTick = -100L;
         recoveryUntil = -100L;
-        lastPacketTick = -100L;
+        lastDownPacketTick = -100L;
         caughtHit = false;
         pendingBlockTick = -1L;
     }

@@ -17,7 +17,7 @@ public final class HardStartRules {
 
     /** Gamerule toggling hard-start rank-band multipliers (default true). */
     public static final GameRules.Key<GameRules.BooleanValue> RULE_HARD_START =
-            GameRules.register("projectzeroHardStart", GameRules.Category.MOBS,
+            GameRules.register("projectzero:hardStart", GameRules.Category.MOBS,
                     GameRules.BooleanValue.create(true));
 
     // ---- Defaults at the bottom of a rank's level band (t = 0.0, e.g. E-rank Lv 1) ----

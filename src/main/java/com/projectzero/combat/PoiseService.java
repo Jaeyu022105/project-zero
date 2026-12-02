@@ -1,15 +1,18 @@
 package com.projectzero.combat;
 
+import com.projectzero.ProjectZero;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.world.effect.MobEffectInstance;
-import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import org.jetbrains.annotations.Nullable;
 
@@ -24,21 +27,30 @@ import java.util.function.BiConsumer;
 /**
  * Server-side poise pools, regen, stagger state, and stagger callbacks for all non-player living mobs
  * (DESIGN-DOCUMENT.md §10). Transient (not saved across reloads).
+ *
+ * <p>Staggering uses a transient movement-speed attribute modifier + navigation stop + attack
+ * cancellation rather than {@code Mob#setNoAi}, so gravity and knockback still work and mobs never
+ * remain frozen after a world reload.
  */
 public final class PoiseService {
     private PoiseService() {}
+
+    public static final ResourceLocation STAGGER_SPEED_ID = ProjectZero.id("stagger");
+    /** Entries untouched for this many ticks are evicted to prevent memory leaks. */
+    public static final long STALE_ENTRY_TICKS = 6000L;
 
     public static final class PoiseState {
         public double current;
         public double max;
         public long lastPoiseHitTick;
+        public long lastTouchedTick;
         public long staggeredUntil;
-        public boolean hadNoAiBefore;
 
-        PoiseState(double max) {
+        PoiseState(double max, long now) {
             this.max = max;
             this.current = max;
             this.lastPoiseHitTick = -1000L;
+            this.lastTouchedTick = now;
             this.staggeredUntil = -1L;
         }
     }
@@ -53,8 +65,10 @@ public final class PoiseService {
 
     public static PoiseState state(LivingEntity entity) {
         double expectedMax = PoiseRules.poiseFor(entity);
+        long now = entity.level().getGameTime();
         return STATES.compute(entity.getUUID(), (id, existing) -> {
-            if (existing == null) return new PoiseState(expectedMax);
+            if (existing == null) return new PoiseState(expectedMax, now);
+            existing.lastTouchedTick = now;
             if (Math.abs(existing.max - expectedMax) > 0.01) {
                 double ratio = existing.max > 0 ? existing.current / existing.max : 1.0;
                 existing.max = expectedMax;
@@ -86,6 +100,10 @@ public final class PoiseService {
         return Math.max(0L, s.staggeredUntil - entity.level().getGameTime());
     }
 
+    public static int trackedCount() {
+        return STATES.size();
+    }
+
     /**
      * Applies poise damage to {@code target}. Returns true if this hit broke poise and triggered stagger.
      */
@@ -96,9 +114,10 @@ public final class PoiseService {
         long now = target.level().getGameTime();
         PoiseState s = state(target);
         if (now < s.staggeredUntil) {
-            return false; // already staggered
+            return false;
         }
         s.lastPoiseHitTick = now;
+        s.lastTouchedTick = now;
         s.current = Math.max(0.0, s.current - amount);
         if (s.current <= 0.0) {
             triggerStagger(target, s, now, source);
@@ -124,11 +143,14 @@ public final class PoiseService {
         int duration = PoiseRules.staggerTicks(target);
         s.current = 0.0;
         s.staggeredUntil = now + duration;
+        s.lastTouchedTick = now;
+
+        // Transient speed lock + navigation stop: keeps gravity/knockback intact and never persists in NBT.
+        applyStaggerSlow(target);
         if (target instanceof Mob mob) {
-            s.hadNoAiBefore = mob.isNoAi();
-            mob.setNoAi(true);
+            mob.getNavigation().stop();
+            mob.setTarget(null);
         }
-        target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, duration, 4, false, false));
 
         // TODO(claude-art): placeholder stagger sound and particles until per-mob stagger animations exist.
         if (target.level() instanceof ServerLevel level) {
@@ -144,47 +166,85 @@ public final class PoiseService {
         }
     }
 
+    private static void applyStaggerSlow(LivingEntity target) {
+        AttributeInstance spd = target.getAttribute(Attributes.MOVEMENT_SPEED);
+        if (spd != null) {
+            spd.removeModifier(STAGGER_SPEED_ID);
+            spd.addTransientModifier(new AttributeModifier(
+                    STAGGER_SPEED_ID, -1.0, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
+        }
+    }
+
+    private static void removeStaggerSlow(LivingEntity target) {
+        AttributeInstance spd = target.getAttribute(Attributes.MOVEMENT_SPEED);
+        if (spd != null) {
+            spd.removeModifier(STAGGER_SPEED_ID);
+        }
+    }
+
     /** Ends a mob's stagger early (e.g. after a riposte finisher) and refills its poise pool. */
     public static void endStagger(LivingEntity target) {
         PoiseState s = STATES.get(target.getUUID());
         if (s == null) return;
         if (s.staggeredUntil > 0L) {
             s.staggeredUntil = -1L;
-            if (target instanceof Mob mob && !s.hadNoAiBefore) {
-                mob.setNoAi(false);
-            }
-            target.removeEffect(MobEffects.MOVEMENT_SLOWDOWN);
+            removeStaggerSlow(target);
             s.current = s.max;
+            s.lastTouchedTick = target.level().getGameTime();
         }
     }
 
-    public static void remove(LivingEntity entity) {
+    public static void clearAll() {
+        STATES.clear();
+    }
+
+    public static void remove(Entity entity) {
+        if (entity instanceof LivingEntity living) {
+            removeStaggerSlow(living);
+        }
         STATES.remove(entity.getUUID());
     }
 
     public static void tickServerLevel(ServerLevel level) {
-        if (STATES.isEmpty()) return;
         long now = level.getGameTime();
+        if (now % 200L == 0L) {
+            ParryableAttack.purgeExpired(now);
+        }
+        if (STATES.isEmpty()) return;
+
         Iterator<Map.Entry<UUID, PoiseState>> it = STATES.entrySet().iterator();
         while (it.hasNext()) {
             Map.Entry<UUID, PoiseState> entry = it.next();
+            PoiseState s = entry.getValue();
             Entity raw = level.getEntity(entry.getKey());
-            if (raw == null) continue; // may belong to another dimension or be unloaded
+            if (raw == null) {
+                if (now - s.lastTouchedTick >= STALE_ENTRY_TICKS) {
+                    it.remove();
+                }
+                continue;
+            }
             if (!(raw instanceof LivingEntity living) || !living.isAlive()) {
                 it.remove();
                 continue;
             }
-            PoiseState s = entry.getValue();
             if (s.staggeredUntil > 0L) {
                 if (now >= s.staggeredUntil) {
                     s.staggeredUntil = -1L;
-                    if (living instanceof Mob mob && !s.hadNoAiBefore) {
-                        mob.setNoAi(false);
-                    }
+                    removeStaggerSlow(living);
                     s.current = s.max;
+                    s.lastTouchedTick = now;
+                } else {
+                    s.lastTouchedTick = now;
+                    if (living instanceof Mob mob) {
+                        mob.getNavigation().stop();
+                        mob.setTarget(null);
+                    }
                 }
             } else if (s.current < s.max && now - s.lastPoiseHitTick >= PoiseRules.POISE_REGEN_DELAY_TICKS) {
                 s.current = Math.min(s.max, s.current + PoiseRules.POISE_REGEN_PER_TICK);
+                s.lastTouchedTick = now;
+            } else if (s.current >= s.max && now - s.lastTouchedTick >= STALE_ENTRY_TICKS) {
+                it.remove();
             }
         }
     }

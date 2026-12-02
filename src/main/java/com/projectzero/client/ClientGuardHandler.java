@@ -17,6 +17,9 @@ import net.minecraftforge.fml.common.Mod;
  * Client-side guard input tracker: watches right-click (with melee weapons or shields) and the
  * optional {@link ModKeyBindings#GUARD} key, sending {@link GuardPacket} on press/release.
  * Leaves vanilla food, blocks, bows, potions, and shield blocking intact.
+ *
+ * <p>Note: after absorbing a plain block, the server drops the guard into block recovery; holding
+ * right-click through a block requires releasing and pressing again to raise a fresh guard.
  */
 @Mod.EventBusSubscriber(modid = ProjectZero.MOD_ID, bus = Mod.EventBusSubscriber.Bus.FORGE, value = Dist.CLIENT)
 public final class ClientGuardHandler {

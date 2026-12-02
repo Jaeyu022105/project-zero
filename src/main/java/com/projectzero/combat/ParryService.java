@@ -70,6 +70,12 @@ public final class ParryService {
         return STATES.computeIfAbsent(player.getUUID(), id -> new GuardState());
     }
 
+    public static void clearAll() {
+        STATES.clear();
+        RIPOSTE_WINDOWS.clear();
+        ACTIVE_RIPOSTE_TICK.clear();
+    }
+
     public static void clear(ServerPlayer player) {
         STATES.remove(player.getUUID());
     }
@@ -94,13 +100,12 @@ public final class ParryService {
         long now = level.getGameTime();
         GuardState s = state(player);
 
-        // Rate-limit C2S guard packets to at most once every 2 ticks.
-        if (now - s.lastPacketTick < ParryRules.GUARD_PACKET_MIN_INTERVAL_TICKS) {
-            return;
-        }
-        s.lastPacketTick = now;
-
         if (down) {
+            // Rate-limit guard-raise packets only; guard-release (down=false) is always accepted.
+            if (now - s.lastDownPacketTick < ParryRules.GUARD_PACKET_MIN_INTERVAL_TICKS) {
+                return;
+            }
+            s.lastDownPacketTick = now;
             if (s.guarding) return;
             if (s.inRecovery(now)) {
                 debugLog(player, s, "GUARD IGNORED (recovery " + (s.recoveryUntil - now) + "t left)");

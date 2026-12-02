@@ -16,7 +16,7 @@ After every meaningful prompt or implementation pass, update this file with:
 - **Session logs (bottom, oldest first, newest last)** are history. Append one per task using the format `### Session Log â€” YYYY-MM-DD (Short Title)` with **Context & Direction Check**, **Changes Made**, **Verification Executed**, and **Remaining Recommendations**, separated by `---`. Do not rewrite old logs.
 - To find unlogged work, compare `git log -1 -- HANDOFF.md` with `git log` on `main`.
 
-Last caught up: **2026-12-02** (Parry, Poise, Riposte, Hard-Start & Bonus complete on `gemini/parry-poise`: Tasks 1–5 + Agility parry sliver + `/pz combat dummy`).
+Last caught up: **2026-12-02** (Sealed Zones Task 1 on `gemini/sealed-zones`: parry/poise review fixes — transient stagger without `NoAI`, guard-release never dropped, leak cleanup, `projectzero:hardStart` rename, offhand-shield food fix).
 
 ---
 
@@ -1862,5 +1862,38 @@ Tested: `gradlew build` passes on the owner's PC. Not yet tested in game (runCli
   1. Should we add a dedicated dodge roll with i-frames and/or a stamina bar (§10), or keep Dash + cooldowns/mana as the commitment cost?
   2. Should bare hands be allowed to parry (currently melee weapons & shields only)?
   3. Do the hard-start bottom-of-band defaults (`2.0x` HP, `2.0x` damage, `1.5x` poise; 7 hits to kill / 4 hits to die at E-rank Lv 1) feel right in playtesting?
+
+---
+
+### Session Log — 2026-12-02 (Sealed Zones Task 1: Parry review fixes)
+
+**Context & Direction Check**
+
+- Implemented Task 1 of `gemini-sealed-zones.md` on branch `gemini/sealed-zones` (branched from `origin/gemini/parry-poise` + merged `origin/claude/project-thread-30r18i`). Fixed all 3 review bugs and the 3 small polish items from Claude's review of `gemini/parry-poise`.
+
+**Changes Made**
+
+- `combat/PoiseService.java` & `combat/PoiseEvents.java`:
+  - Removed `hadNoAiBefore` and every `setNoAi` call. Stagger now applies a transient `Attributes.MOVEMENT_SPEED` modifier (`projectzero:stagger`, `-1.0` `ADD_MULTIPLIED_TOTAL`), stops navigation and clears target each tick while staggered, and cancels staggered mob attacks at `EventPriority.HIGHEST` (before `ParryEvents`). Gravity and knockback stay active, and nothing persists across reloads.
+  - Added `EntityLeaveLevelEvent` cleanup (`reason != null && reason.shouldDestroy()`), 6000-tick stale-entry eviction in `PoiseService.tickServerLevel` + `ParryableAttack.purgeExpired`, and `ServerStoppedEvent` full map reset so singleplayer reloads never retain stale state.
+- `combat/GuardState.java`, `combat/ParryService.java`, `client/ClientGuardHandler.java`:
+  - Rate-limited only `down == true` `GuardPacket`s (`lastDownPacketTick`); guard release (`down == false`) is always accepted so a 1-tick tap can never leave the server stuck guarding. Documented in `ClientGuardHandler` that holding through a plain block requires releasing and re-pressing.
+- `combat/ParryRules.java`: `canRightClickGuard` now skips guard whenever the main hand has a vanilla use action (food, bow, potion, etc.), even with a shield in the off hand.
+- `gates/HardStartRules.java`: renamed gamerule from `projectzeroHardStart` to `projectzero:hardStart` to match the other rules.
+
+**Verification Executed**
+
+- `gradlew.bat build --no-daemon`: **BUILD SUCCESSFUL**.
+- `gradlew.bat runClient --no-daemon` (survival mode, Normal difficulty, including save-and-quit reload):
+  - Ledge parry: `staggered=true, noAi=false, staggeredAtkDmg=0.0`, zombie knocked back off ledge fell from `y=203.0` to `y=200.0`.
+  - Discard cleanup: `PoiseService` `1->0`, `ParryableAttack` `1->0`.
+  - 1-tick tap (`down` then `up` 1t later): `stuckGuarding=false`, next zombie hit dealt full `6.0` (`HIT`).
+  - Save and quit while staggered + reload: `noAi=false`, `hasStaggerMod=false`, zombie attacked normally for `6.0`.
+  - Verified `canRightClickGuard(COOKED_BEEF, SHIELD) == false` and `/gamerule projectzero:hardStart` toggles cleanly. Zero mod errors from our changes in `run/logs/latest.log`.
+- Open question for Jaime: `HardStartRules` currently restarts at `2.0x` at the bottom of **every** rank, so a Lv 16 D-rank mob (`2.0x * 2.0x = 4.0x` HP/dmg) jumps 4x over a Lv 15 E-rank mob (`1.0x * 1.0x = 1.0x`). Confirm whether only E-rank should get the hard-start curve or if all ranks should keep a softer bottom-of-band step.
+
+**Remaining Recommendations**
+
+1. Task 2: Shadow Step afterimage first draft (`AfterimagePacket`, `client/fx/AfterimageRenderer`, `fx.shadowAfterimage` config).
 
 ---

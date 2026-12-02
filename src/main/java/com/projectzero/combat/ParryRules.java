@@ -79,11 +79,16 @@ public final class ParryRules {
         return !main.isEmpty() && WeaponFeelRules.isMelee(main);
     }
 
-    /** True if right-click with this held pair should also trigger guard without hijacking vanilla use items. */
+    /**
+     * True if right-click with this held pair should also trigger guard without hijacking vanilla use items.
+     * Skips guard whenever the main hand has a vanilla use action (food, bow, potion, etc.), even with a shield in the off hand.
+     */
     public static boolean canRightClickGuard(ItemStack main, ItemStack off) {
+        if (!main.isEmpty() && !(main.getItem() instanceof ShieldItem) && hasVanillaUseAction(main)) {
+            return false;
+        }
         if (main.getItem() instanceof ShieldItem || off.getItem() instanceof ShieldItem) return true;
         if (main.isEmpty() || !WeaponFeelRules.isMelee(main)) return false;
-        if (hasVanillaUseAction(main)) return false;
         return off.isEmpty() || !hasVanillaUseAction(off);
     }
 

@@ -60,8 +60,20 @@ public final class ParryableAttack {
         return true;
     }
 
+    public static void clearAll() {
+        UNPARRYABLE_UNTIL.clear();
+    }
+
     public static void clear(Entity entity) {
         UNPARRYABLE_UNTIL.remove(entity.getUUID());
+    }
+
+    public static void purgeExpired(long now) {
+        UNPARRYABLE_UNTIL.entrySet().removeIf(e -> now >= e.getValue());
+    }
+
+    public static int trackedCount() {
+        return UNPARRYABLE_UNTIL.size();
     }
 
     /**
