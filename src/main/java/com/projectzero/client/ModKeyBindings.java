@@ -4,6 +4,7 @@ import com.mojang.blaze3d.platform.InputConstants;
 import com.projectzero.ProjectZero;
 import com.projectzero.network.CastSkillPacket;
 import com.projectzero.network.ModNetwork;
+import com.projectzero.client.map.WorldMapScreen;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraftforge.api.distmarker.Dist;
@@ -66,6 +67,12 @@ public final class ModKeyBindings {
             GLFW.GLFW_KEY_B,
             CATEGORY);
 
+    public static final KeyMapping OPEN_WORLD_MAP = new KeyMapping(
+            "key." + ProjectZero.MOD_ID + ".world_map",
+            InputConstants.Type.KEYSYM,
+            GLFW.GLFW_KEY_M,
+            CATEGORY);
+
     /** Swaps to the next skill preset, usable mid-fight. */
     public static final KeyMapping CYCLE_PRESET = new KeyMapping(
             "key." + ProjectZero.MOD_ID + ".cycle_preset",
@@ -90,6 +97,7 @@ public final class ModKeyBindings {
             event.register(OPEN_SKILLS);
             event.register(OPEN_COMPANIONS);
             event.register(OPEN_BACKPACK);
+            event.register(OPEN_WORLD_MAP);
             event.register(CYCLE_PRESET);
             event.register(GUARD);
             for (KeyMapping key : SKILL_KEYS) {
@@ -132,6 +140,10 @@ public final class ModKeyBindings {
                     }
                     ModNetwork.sendToServer(new com.projectzero.network.OpenBackpackPacket());
                 }
+            }
+            while (OPEN_WORLD_MAP.consumeClick()) {
+                if (mc.player != null && mc.screen == null) mc.setScreen(new WorldMapScreen());
+                else if (mc.screen instanceof WorldMapScreen) mc.setScreen(null);
             }
             while (CYCLE_PRESET.consumeClick()) {
                 if (mc.player != null && mc.screen == null) {
