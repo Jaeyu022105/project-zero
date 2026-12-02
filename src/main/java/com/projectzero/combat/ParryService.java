@@ -288,7 +288,8 @@ public final class ParryService {
 
         // 2. Outgoing riposte finisher check (direct melee strike by the parrier within RIPOSTE_WINDOW_TICKS).
         LivingEntity target = event.getEntity();
-        if (event.getSource().getDirectEntity() instanceof ServerPlayer attacker
+        if (!ShieldRules.isBashHitThisTick(target)
+                && event.getSource().getDirectEntity() instanceof ServerPlayer attacker
                 && event.getSource().getEntity() == attacker
                 && canRiposte(attacker, target)) {
             RIPOSTE_WINDOWS.remove(target.getUUID());

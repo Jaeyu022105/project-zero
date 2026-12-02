@@ -131,6 +131,7 @@ public record MeleeAttackPacket(boolean strike, boolean cancel, int targetId, in
         if (!(entity instanceof LivingEntity target) || !validTarget(player, target)) return;
 
         if (pending.bashShield != null) {
+            if (com.projectzero.combat.ShieldRules.activeShieldKind(player) != pending.bashShield) return;
             long now = player.serverLevel().getGameTime();
             com.projectzero.combat.ShieldRules.Stats bs = com.projectzero.combat.ShieldRules.stats(pending.bashShield);
             com.projectzero.combat.ShieldRules.startBashCooldown(player, pending.bashShield, now);

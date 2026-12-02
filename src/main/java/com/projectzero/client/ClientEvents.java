@@ -28,6 +28,7 @@ public final class ClientEvents {
         SystemNoticeOverlay.clear();
         ClientAfterimageCache.clear();
         ClientSealedZoneCache.clear();
+        com.projectzero.client.anim.MeleeAttackClient.resetDrawState();
         GauntletLayer.clearCache();
         BackpackMotion.clear();
     }

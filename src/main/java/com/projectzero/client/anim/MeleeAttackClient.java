@@ -3,6 +3,8 @@ package com.projectzero.client.anim;
 import com.projectzero.ProjectZero;
 import com.projectzero.client.ClientSkillVisuals;
 import com.projectzero.anim.PlayerAnim;
+import com.projectzero.combat.WeaponClass;
+import com.projectzero.combat.WeaponClassRules;
 import com.projectzero.combat.WeaponFeelRules;
 import com.projectzero.network.MeleeAttackPacket;
 import com.projectzero.network.ModNetwork;
@@ -30,13 +32,23 @@ public final class MeleeAttackClient {
     private static ItemStack weapon = ItemStack.EMPTY;
     private static int targetId = -1, sequence, age, windup, hurtAtStart, combo, selectedSlot;
     private static boolean active;
+    private static ItemStack observedWeapon = ItemStack.EMPTY;
+    private static int drawUntilTick;
+    private static boolean hasObservedWeapon;
 
     @SubscribeEvent
     public static void onInteraction(InputEvent.InteractionKeyMappingTriggered event) {
         if (!event.isAttack()) return;
         Minecraft mc = Minecraft.getInstance();
         LocalPlayer player = mc.player;
-        if (player == null || mc.screen != null || player.isUsingItem()
+        if (player == null) return;
+        observeWeapon(player);
+        if (isDrawing(player)) {
+            event.setCanceled(true);
+            event.setSwingHand(false);
+            return;
+        }
+        if (mc.screen != null || player.isUsingItem()
                 || !(findAttackTarget(mc, player) instanceof LivingEntity target)
                 || !WeaponFeelRules.isMelee(player.getMainHandItem())
                 || player.getAttackStrengthScale(0F) < 0.9F || active) return;
@@ -86,7 +98,9 @@ public final class MeleeAttackClient {
     public static void onClientTick(TickEvent.ClientTickEvent.Post event) {
         Minecraft mc = Minecraft.getInstance();
         LocalPlayer player = mc.player;
-        if (!active || player == null || mc.isPaused()) return;
+        if (player == null) return;
+        if (!mc.isPaused()) observeWeapon(player);
+        if (!active || mc.isPaused()) return;
         if (selectedSlot != player.getInventory().selected
                 || !ItemStack.isSameItemSameComponents(weapon, player.getMainHandItem())
                 || player.hurtTime > hurtAtStart || player.isDeadOrDying() || mc.level == null) {
@@ -112,5 +126,31 @@ public final class MeleeAttackClient {
         active = false;
         weapon = ItemStack.EMPTY;
         targetId = -1;
+    }
+
+    private static void observeWeapon(LocalPlayer player) {
+        ItemStack held = player.getMainHandItem();
+        if (!hasObservedWeapon) {
+            observedWeapon = held.copy();
+            hasObservedWeapon = true;
+            return;
+        }
+        if (ItemStack.isSameItemSameComponents(observedWeapon, held)) return;
+        WeaponClass from = WeaponClassRules.classifyByItemType(observedWeapon);
+        WeaponClass to = WeaponClassRules.classify(held, WeaponFeelRules.attackSpeed(player));
+        observedWeapon = held.copy();
+        if (to != null && to != WeaponClass.FIST && to != from) {
+            drawUntilTick = player.tickCount + WeaponClassRules.drawTicks(to);
+        }
+    }
+
+    private static boolean isDrawing(LocalPlayer player) {
+        return player.tickCount < drawUntilTick;
+    }
+
+    public static void resetDrawState() {
+        observedWeapon = ItemStack.EMPTY;
+        drawUntilTick = 0;
+        hasObservedWeapon = false;
     }
 }

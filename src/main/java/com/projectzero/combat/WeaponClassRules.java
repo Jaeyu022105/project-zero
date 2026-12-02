@@ -76,6 +76,24 @@ public final class WeaponClassRules {
         return res == null ? null : res.weaponClass();
     }
 
+    /** Classifies an outgoing stack by its own tags and vanilla item type, without player attributes. */
+    public static @Nullable WeaponClass classifyByItemType(ItemStack stack) {
+        if (stack.isEmpty()) return WeaponClass.FIST;
+        for (WeaponClass wc : WeaponClass.values()) {
+            if (stack.is(wc.itemTag)) return wc;
+        }
+        Item item = stack.getItem();
+        if (item instanceof ProjectileWeaponItem || item instanceof FishingRodItem || item instanceof ShieldItem
+                || item instanceof ThrowablePotionItem || item instanceof BlockItem
+                || item instanceof FoodOnAStickItem) return null;
+        if (item instanceof SwordItem) return WeaponClass.LONGSWORD;
+        if (item instanceof AxeItem) return WeaponClass.AXE;
+        if (item instanceof MaceItem) return WeaponClass.HAMMER;
+        if (item instanceof TridentItem) return WeaponClass.SPEAR;
+        if (item instanceof DiggerItem) return WeaponClass.TOOL;
+        return null;
+    }
+
     public static @Nullable Resolution resolve(ItemStack stack, double attackSpeed) {
         if (stack.isEmpty()) {
             return new Resolution(WeaponClass.FIST, false);

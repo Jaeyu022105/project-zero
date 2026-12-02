@@ -49,7 +49,7 @@ public final class WeaponClassEvents {
         if (event.getEntity() instanceof ServerPlayer player) {
             applyReachModifier(player);
             double atkSpeed = WeaponFeelRules.attackSpeed(player);
-            WeaponClass from = WeaponClassRules.classify(event.getFrom(), atkSpeed);
+            WeaponClass from = WeaponClassRules.classifyByItemType(event.getFrom());
             WeaponClass to = WeaponClassRules.classify(event.getTo(), atkSpeed);
             if (to != null && to != WeaponClass.FIST && to != from) {
                 int drawTicks = WeaponClassRules.drawTicks(to);
