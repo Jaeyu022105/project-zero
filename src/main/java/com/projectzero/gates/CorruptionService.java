@@ -18,6 +18,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.levelgen.Heightmap;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -64,8 +65,27 @@ public final class CorruptionService {
         return spreadStep(level, data, zone, 240);
     }
 
+    /** Advances ring-by-ring Sealed Zone corruption for wave {@code waveNumber} (1..totalWaves). */
+    public static void onSealedZoneWave(ServerLevel level, BlockPos center, int themeSeed, GateRank rank,
+                                        boolean sea, int maxRadius, int waveNumber, int totalWaves) {
+        if (!SealedZoneRules.isEnabled(level)) return;
+        int rampWaves = Math.max(1, totalWaves - 1);
+        int targetR = Mth.clamp(
+                (int) Math.round(maxRadius * Math.min(1.0, waveNumber / (double) rampWaves)),
+                Math.min(16, maxRadius), maxRadius);
+        CorruptionSavedData data = CorruptionSavedData.get(level);
+        CorruptionSavedData.CorruptionZone zone = data.getOrCreate(
+                center, themeSeed, rank, sea, targetR, maxRadius, true);
+        spreadStep(level, data, zone, 72);
+    }
+
     /** Starts the ~30s outer-ring-first receding cleanup after a Dungeon Break is contained. */
     public static void startRecede(ServerLevel level, BlockPos anchorPos) {
+        startRecede(level, anchorPos, GateRules.CORRUPTION_RECEDE_TICKS);
+    }
+
+    /** Starts an outer-ring-first receding cleanup over {@code durationTicks}. */
+    public static void startRecede(ServerLevel level, BlockPos anchorPos, int durationTicks) {
         CorruptionSavedData data = CorruptionSavedData.get(level);
         CorruptionSavedData.CorruptionZone zone = data.zone(anchorPos);
         if (zone == null) return;
@@ -74,7 +94,7 @@ public final class CorruptionService {
             return;
         }
         zone.receding = true;
-        zone.recedeTicksRemaining = GateRules.CORRUPTION_RECEDE_TICKS;
+        zone.recedeTicksRemaining = Math.max(20, durationTicks);
         data.setDirty();
     }
 
@@ -127,6 +147,12 @@ public final class CorruptionService {
                 if (zone.originalBlocks.isEmpty()) {
                     finished.add(zone.anchor);
                 }
+            } else if (zone.sealedZone) {
+                if (now % 10L != 0L) continue;
+                if (!SealedZoneRules.isEnabled(level)) continue;
+                int checkRadius = Math.max(zone.maxRadius, zone.targetRadius) + SealedZoneRules.ACTIVE_PLAYER_MARGIN;
+                if (!GateService.hasPlayerNear(level, zone.anchor, checkRadius)) continue;
+                spreadStep(level, data, zone, 48);
             } else {
                 if (now % GateRules.CORRUPTION_SPREAD_INTERVAL_TICKS != 0L) continue;
                 if (!level.getGameRules().getBoolean(GateRules.RULE_BREAK_CORRUPTION)) continue;
@@ -143,7 +169,8 @@ public final class CorruptionService {
 
     private static int spreadStep(ServerLevel level, CorruptionSavedData data,
                                   CorruptionSavedData.CorruptionZone zone, int maxConvert) {
-        int r = Math.min(zone.targetRadius, GateRules.corruptionRadius(zone.rank));
+        int cap = zone.maxRadius > 0 ? zone.maxRadius : GateRules.corruptionRadius(zone.rank);
+        int r = Math.min(zone.targetRadius, cap);
         if (r <= 0 || maxConvert <= 0) return 0;
 
         GateDungeonArena.CorruptionPalette palette = GateDungeonArena.themePaletteFor(zone.slot, zone.rank, zone.sea);
@@ -167,8 +194,23 @@ public final class CorruptionService {
             mpos.set(x, zone.anchor.getY(), z);
             if (!level.isLoaded(mpos)) continue;
 
-            int dy = random.nextInt(ySpan * 2 + 1) - ySpan;
-            BlockPos pos = new BlockPos(x, zone.anchor.getY() + dy, z);
+            int y;
+            if (zone.sealedZone) {
+                // Use surface heightmap in loaded chunk so large hilly domes corrupt across all elevations.
+                int surface = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+                int pick = random.nextInt(5);
+                if (pick < 3) {
+                    y = surface - 1;
+                } else if (pick == 3) {
+                    y = surface - 2;
+                } else {
+                    y = surface + random.nextInt(5);
+                }
+            } else {
+                int dy = random.nextInt(ySpan * 2 + 1) - ySpan;
+                y = zone.anchor.getY() + dy;
+            }
+            BlockPos pos = new BlockPos(x, y, z);
             if (pos.getY() <= level.getMinBuildHeight() || pos.getY() >= level.getMaxBuildHeight() - 1) continue;
             if (zone.originalBlocks.containsKey(pos)) continue;
 

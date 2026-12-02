@@ -1,5 +1,6 @@
 package com.projectzero.gates;
 
+import com.projectzero.ProjectZero;
 import com.projectzero.network.ModNetwork;
 import com.projectzero.network.SealedZoneSyncPacket;
 import com.projectzero.ui.NoticeType;
@@ -7,6 +8,7 @@ import com.projectzero.ui.SystemNotices;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundSetSubtitleTextPacket;
 import net.minecraft.network.protocol.game.ClientboundSetTitleTextPacket;
@@ -14,6 +16,14 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.tags.TagKey;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
@@ -29,6 +39,10 @@ import java.util.concurrent.ConcurrentHashMap;
  */
 public final class SealedZoneService {
     private SealedZoneService() {}
+
+    public static final String SEALED_ZONE_ID_KEY = ProjectZero.MOD_ID + ":sealed_zone_id";
+    public static final TagKey<EntityType<?>> SEALED_ZONE_IMMUNE =
+            TagKey.create(Registries.ENTITY_TYPE, ProjectZero.id("sealed_zone_immune"));
 
     private static final Map<UUID, Long> PUSH_NOTICE_COOLDOWN = new ConcurrentHashMap<>();
 
@@ -128,8 +142,9 @@ public final class SealedZoneService {
         return best;
     }
 
-    /** Aborts a zone immediately, lifts the dome, and restores any corrupted land. */
+    /** Aborts a zone immediately, lifts the dome, clears zone mobs, and restores any corrupted land. */
     public static boolean abortZone(ServerLevel level, SealedZoneSavedData.SealedZone zone) {
+        discardZoneMobs(level, zone);
         CorruptionService.clearImmediate(level, zone.center);
         SealedZoneSavedData.get(level).remove(zone.id);
         syncDimension(level);
@@ -212,6 +227,13 @@ public final class SealedZoneService {
                         pushPlayerInside(level, z, p, now);
                     }
                 }
+
+                // Wave progression & boss spawn only while a player is inside or within 64 blocks of the dome edge.
+                if (now % 10L == 0L && hasActivePlayer(level, z)) {
+                    if (tickSealedWaves(level, z, now)) {
+                        dirty = true;
+                    }
+                }
             }
         }
 
@@ -239,9 +261,10 @@ public final class SealedZoneService {
     private static void pushPlayerInside(ServerLevel level, SealedZoneSavedData.SealedZone z, ServerPlayer p, long now) {
         double cx = z.center.getX() + 0.5;
         double cz = z.center.getZ() + 0.5;
+        double capY = z.center.getY() + SealedZoneRules.DOME_CYLINDER_HEIGHT;
         double dx = p.getX() - cx;
         double dz = p.getZ() - cz;
-        double dy = Math.max(0.0, p.getY() - z.center.getY());
+        double dy = Math.max(0.0, p.getY() - capY);
         double dist3d = Math.sqrt(dx * dx + dy * dy + dz * dz);
         double horizDist = Math.sqrt(dx * dx + dz * dz);
 
@@ -249,7 +272,7 @@ public final class SealedZoneService {
         Vec3 inward;
         double clampedX, clampedY, clampedZ;
 
-        if (p.getY() <= z.center.getY()) {
+        if (p.getY() <= capY) {
             double len = Math.max(1.0E-4, horizDist);
             inward = new Vec3(-dx / len, 0.15, -dz / len);
             clampedX = cx + (dx / len) * targetR;
@@ -259,14 +282,14 @@ public final class SealedZoneService {
             double len = Math.max(1.0E-4, dist3d);
             inward = new Vec3(-dx / len, -dy / len, -dz / len);
             clampedX = cx + (dx / len) * targetR;
-            clampedY = z.center.getY() + (dy / len) * targetR;
+            clampedY = capY + (dy / len) * targetR;
             clampedZ = cz + (dz / len) * targetR;
         }
 
         // Apply inward pushback velocity + teleport fallback if more than 1 block past the wall.
         p.setDeltaMovement(inward.scale(0.65));
         p.hurtMarked = true;
-        double overshoot = (p.getY() <= z.center.getY() ? horizDist : dist3d) - z.radius;
+        double overshoot = (p.getY() <= capY ? horizDist : dist3d) - z.radius;
         if (overshoot > 0.75) {
             p.teleportTo(level, clampedX, clampedY, clampedZ, p.getYRot(), p.getXRot());
         }
@@ -276,6 +299,169 @@ public final class SealedZoneService {
             PUSH_NOTICE_COOLDOWN.put(p.getUUID(), now);
             p.displayClientMessage(Component.literal("The Sealed Zone dome bars your exit.").withStyle(ChatFormatting.RED), true);
             level.playSound(null, p.blockPosition(), SoundEvents.GLASS_HIT, SoundSource.BLOCKS, 0.6F, 0.65F);
+        }
+    }
+
+    private static boolean hasActivePlayer(ServerLevel level, SealedZoneSavedData.SealedZone z) {
+        double activeRange = z.radius + SealedZoneRules.ACTIVE_PLAYER_MARGIN;
+        for (ServerPlayer p : level.players()) {
+            if (p.isSpectator()) continue;
+            if (z.playersInside.contains(p.getUUID())) return true;
+            if (SealedZoneRules.horizontalDistance(z.center, p.getX(), p.getZ()) <= activeRange) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean tickSealedWaves(ServerLevel level, SealedZoneSavedData.SealedZone z, long now) {
+        if (z.bossId != null) return false;
+
+        int liveMobs = countLiveZoneMobs(level, z);
+        if (z.wave < SealedZoneRules.WAVES) {
+            boolean timerReady = now >= z.nextWaveTick;
+            boolean clearedEarly = z.wave > 0 && liveMobs == 0 && now >= z.stateStartTick + 60L;
+            if (!timerReady && !clearedEarly) return false;
+
+            z.wave++;
+            z.nextWaveTick = now + SealedZoneRules.WAVE_INTERVAL_TICKS;
+
+            // Spread terrain corruption ring-by-ring across the dome.
+            CorruptionService.onSealedZoneWave(
+                    level, z.center, z.themeSeed, z.rank, false, z.radius, z.wave, SealedZoneRules.WAVES);
+
+            int cap = SealedZoneRules.maxLiveMobs(z.rank);
+            int toSpawn = Math.min(SealedZoneRules.waveSize(z.rank), Math.max(0, cap - liveMobs));
+            spawnWaveMonsters(level, z, toSpawn);
+
+            Component body = Component.literal("Wave " + z.wave + " / " + SealedZoneRules.WAVES + " has emerged inside the ")
+                    .withStyle(ChatFormatting.WHITE)
+                    .append(Component.literal(z.rank.name() + "-Rank Sealed Zone").withStyle(z.rank.chatColor(), ChatFormatting.BOLD))
+                    .append(Component.literal(".").withStyle(ChatFormatting.WHITE));
+            for (ServerPlayer p : level.players()) {
+                if (SealedZoneRules.horizontalDistance(z.center, p.getX(), p.getZ()) <= z.radius + SealedZoneRules.ACTIVE_PLAYER_MARGIN) {
+                    SystemNotices.system(p, NoticeType.WARNING,
+                            Component.literal("WAVE " + z.wave + " / " + SealedZoneRules.WAVES), body, null);
+                }
+            }
+            return true;
+        }
+
+        // All waves spawned: bring out the boss once the last wave is cleared or the wave timer expires.
+        if (liveMobs == 0 || now >= z.nextWaveTick) {
+            Mob boss = spawnZoneBoss(level, z);
+            if (boss != null) {
+                z.bossId = boss.getUUID();
+                Component title = Component.literal("ZONE BOSS EMERGED").withStyle(ChatFormatting.RED, ChatFormatting.BOLD);
+                Component sub = boss.getDisplayName().copy();
+                for (ServerPlayer p : level.players()) {
+                    if (SealedZoneRules.horizontalDistance(z.center, p.getX(), p.getZ()) <= z.radius + SealedZoneRules.ACTIVE_PLAYER_MARGIN) {
+                        p.connection.send(new ClientboundSetTitleTextPacket(title));
+                        p.connection.send(new ClientboundSetSubtitleTextPacket(sub));
+                        SystemNotices.system(p, NoticeType.WARNING, title, sub, sub);
+                        level.playSound(null, p.blockPosition(), SoundEvents.WITHER_SPAWN, SoundSource.HOSTILE, 0.9F, 0.85F);
+                    }
+                }
+                return true;
+            }
+        }
+        return false;
+    }
+
+    public static int countLiveZoneMobs(ServerLevel level, SealedZoneSavedData.SealedZone z) {
+        String idStr = z.id.toString();
+        AABB box = new AABB(z.center).inflate(z.radius + 32.0, 256.0, z.radius + 32.0);
+        return level.getEntitiesOfClass(Mob.class, box,
+                m -> m.isAlive()
+                        && idStr.equals(m.getPersistentData().getString(SEALED_ZONE_ID_KEY))
+                        && !m.getPersistentData().getBoolean(MobScaling.GATE_BOSS_KEY)).size();
+    }
+
+    private static int spawnWaveMonsters(ServerLevel level, SealedZoneSavedData.SealedZone z, int count) {
+        if (count <= 0) return 0;
+        RandomSource random = level.getRandom();
+        String idStr = z.id.toString();
+        int spawned = 0;
+        for (int i = 0; i < count; i++) {
+            BlockPos spot = findSafeGroundSpot(level, z, SealedZoneRules.MIN_SPAWN_PLAYER_DIST, random);
+            if (spot == null) continue;
+            Vec3 pos = new Vec3(spot.getX() + 0.5, spot.getY(), spot.getZ() + 0.5);
+            Mob mob = GateDungeonArena.createGateMonster(level, z.themeSeed, z.rank, 0, false, pos, random);
+            if (mob == null || mob.getType().is(SEALED_ZONE_IMMUNE)) continue;
+            mob.getPersistentData().putString(SEALED_ZONE_ID_KEY, idStr);
+            if (level.addFreshEntity(mob)) {
+                spawned++;
+            }
+        }
+        return spawned;
+    }
+
+    private static @Nullable Mob spawnZoneBoss(ServerLevel level, SealedZoneSavedData.SealedZone z) {
+        RandomSource random = level.getRandom();
+        BlockPos spot = findSafeGroundSpot(level, z, 24.0, random);
+        if (spot == null) {
+            spot = findSafeGroundSpot(level, z, SealedZoneRules.MIN_SPAWN_PLAYER_DIST, random);
+        }
+        if (spot == null) return null;
+        Vec3 pos = new Vec3(spot.getX() + 0.5, spot.getY(), spot.getZ() + 0.5);
+        Mob boss = GateDungeonArena.createGateBoss(level, z.themeSeed, z.rank, false, pos);
+        if (boss == null || boss.getType().is(SEALED_ZONE_IMMUNE)) return null;
+        boss.getPersistentData().putString(SEALED_ZONE_ID_KEY, z.id.toString());
+        if (!level.addFreshEntity(boss)) return null;
+        return boss;
+    }
+
+    /** Finds a valid ground spot inside {@code z.radius} in a loaded chunk at least {@code minPlayerDist} from all players. */
+    private static @Nullable BlockPos findSafeGroundSpot(ServerLevel level, SealedZoneSavedData.SealedZone z,
+                                                         double minPlayerDist, RandomSource random) {
+        double minDistSq = minPlayerDist * minPlayerDist;
+        double maxR = Math.max(8.0, z.radius - 6.0);
+        BlockPos.MutableBlockPos mpos = new BlockPos.MutableBlockPos();
+
+        for (int attempt = 0; attempt < 40; attempt++) {
+            double angle = random.nextDouble() * Math.PI * 2.0;
+            double frac = 0.12 + 0.88 * Math.sqrt(random.nextDouble());
+            int x = z.center.getX() + (int) Math.round(Math.cos(angle) * maxR * frac);
+            int zc = z.center.getZ() + (int) Math.round(Math.sin(angle) * maxR * frac);
+            mpos.set(x, z.center.getY(), zc);
+            if (!level.isLoaded(mpos)) continue;
+
+            int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, zc);
+            if (y <= level.getMinBuildHeight() + 2 || y >= level.getMaxBuildHeight() - 3) continue;
+            if (SealedZoneRules.horizontalDistance(z.center, x + 0.5, zc + 0.5) > z.radius - 3.0) continue;
+
+            BlockPos floorPos = new BlockPos(x, y - 1, zc);
+            BlockState floor = level.getBlockState(floorPos);
+            if (!floor.blocksMotion() || !floor.getFluidState().isEmpty() || floor.is(Blocks.MAGMA_BLOCK)) continue;
+
+            BlockPos feet = new BlockPos(x, y, zc);
+            BlockState s1 = level.getBlockState(feet);
+            BlockState s2 = level.getBlockState(feet.above());
+            if (s1.blocksMotion() || !s1.getFluidState().isEmpty() || s2.blocksMotion()) continue;
+
+            boolean tooClose = false;
+            for (ServerPlayer p : level.players()) {
+                if (p.isSpectator()) continue;
+                double dx = (x + 0.5) - p.getX();
+                double dz = (zc + 0.5) - p.getZ();
+                if (dx * dx + dz * dz < minDistSq) {
+                    tooClose = true;
+                    break;
+                }
+            }
+            if (tooClose) continue;
+
+            return feet;
+        }
+        return null;
+    }
+
+    private static void discardZoneMobs(ServerLevel level, SealedZoneSavedData.SealedZone z) {
+        String idStr = z.id.toString();
+        AABB box = new AABB(z.center).inflate(z.radius + 48.0, 256.0, z.radius + 48.0);
+        for (Mob m : level.getEntitiesOfClass(Mob.class, box,
+                mob -> idStr.equals(mob.getPersistentData().getString(SEALED_ZONE_ID_KEY)))) {
+            m.discard();
         }
     }
 

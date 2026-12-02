@@ -16,7 +16,7 @@ After every meaningful prompt or implementation pass, update this file with:
 - **Session logs (bottom, oldest first, newest last)** are history. Append one per task using the format `### Session Log â€” YYYY-MM-DD (Short Title)` with **Context & Direction Check**, **Changes Made**, **Verification Executed**, and **Remaining Recommendations**, separated by `---`. Do not rewrite old logs.
 - To find unlogged work, compare `git log -1 -- HANDOFF.md` with `git log` on `main`.
 
-Last caught up: **2026-12-02** (Sealed Zones Task 3 on `gemini/sealed-zones`: Sealed Zone trigger, warning phase, dome containment & teleport blocking, persistence, `/pz zone` commands).
+Last caught up: **2026-12-02** (Sealed Zones Task 4 on `gemini/sealed-zones`: ring-by-ring Sealed Zone land corruption, wave spawning `>= 16` blocks from players, `#projectzero:sealed_zone_immune`, and zone boss spawn).
 
 ---
 
@@ -1956,5 +1956,33 @@ Tested: `gradlew build` passes on the owner's PC. Not yet tested in game (runCli
 
 1. Task 4: Sealed zones — land corruption (`CorruptionService` ring-by-ring across zone radius), wave spawning (`>= 16` blocks from players, live cap), and zone boss spawn.
 2. `TODO(claude-art)`: replace placeholder `SealedZoneClientFx` dome-edge particles and fog tint with a true dome shader/rim and rank sky effect.
+
+---
+
+### Session Log — 2026-12-02 (Sealed Zones Task 4: Land corruption, waves & boss)
+
+**Context & Direction Check**
+
+- Implemented Task 4 of `gemini-sealed-zones.md` (`DESIGN-DOCUMENT.md` §9 "Sealed zones") on branch `gemini/sealed-zones`: ring-by-ring terrain corruption across the full zone radius, active-player-gated wave spawning with live-mob cap and safe ground placement, `#projectzero:sealed_zone_immune` tag, and zone boss spawning.
+
+**Changes Made**
+
+- `gates/CorruptionSavedData.java` & `gates/CorruptionService.java`: added `maxRadius` and `sealedZone` fields to `CorruptionZone`, `onSealedZoneWave(...)` for ring-by-ring expansion across waves, `startRecede(level, anchor, durationTicks)` overload, and heightmap-aware surface corruption in loaded chunks only (`#projectzero:corruptible`, never touching block entities or persistent player-placed leaves).
+- `gates/SealedZoneRules.java`: added `DOME_CYLINDER_HEIGHT = 48` vertical cylinder headroom above `center.y` before the hemisphere cap so hilly terrain fits inside the dome while still blocking flying/pillaring over.
+- `gates/SealedZoneService.java`: added `SEALED_ZONE_ID_KEY`, `SEALED_ZONE_IMMUNE` entity type tag, active-player wave progression (`4` waves, `600`t interval or early advance on wave clear, live cap `18/24/30`, wave size `6/8/10`), `findSafeGroundSpot` (`>= 16` blocks from players, `>= 24` preferred for boss, loaded chunks only), zone boss spawning via `GateDungeonArena.createGateBoss` (full `MobScaling`, `GATE_BOSS_KEY`, `BossAffinity`, parry/poise support), and zone-mob cleanup on `/pz zone abort`.
+- `data/projectzero/tags/entity_type/sealed_zone_immune.json` (new): excludes villagers, wandering traders, iron golems, and armor stands from sealed-zone spawning.
+
+**Verification Executed**
+
+- `gradlew.bat build --no-daemon`: **BUILD SUCCESSFUL**.
+- `gradlew.bat runClient --no-daemon` (`pz_parry_test` at `(700, 64, 700)`):
+  - Wave 1 spawned `live=6` mobs (`minPlayerDist=23.0 >= 16`, `allInside=true`) and corrupted `93` blocks at `targetR=25`.
+  - Save-and-quit reload mid-wave persisted `wave=1`, `live=6`, and `corrupted=143`.
+  - Final wave 4 expanded corruption to full `targetR=75 (zone radius=75)`.
+  - Boss spawned at `dist=39.1`: `[B · BOSS · Lv 70] Vindicator` (`valid=true`, `GATE_BOSS_KEY` + `BossAffinity.isBoss`). Zero mod errors in `run/logs/latest.log`.
+
+**Remaining Recommendations**
+
+1. Task 5: Sealed zones — clearing on boss death, normal gate rewards + bonus chest with rank-weighted skillbook roll, outer-ring-first ~45s healing, and verifying zone stays sealed when players die.
 
 ---

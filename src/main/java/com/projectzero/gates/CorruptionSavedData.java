@@ -31,17 +31,26 @@ public class CorruptionSavedData extends SavedData {
         public GateRank rank;
         public boolean sea;
         public int targetRadius;
+        public int maxRadius;
+        public boolean sealedZone;
         public boolean receding;
         public int recedeTicksRemaining;
         /** Original block states prior to corruption, keyed by immutable world position. */
         public final LinkedHashMap<BlockPos, BlockState> originalBlocks = new LinkedHashMap<>();
 
         public CorruptionZone(BlockPos anchor, int slot, GateRank rank, boolean sea, int targetRadius) {
+            this(anchor, slot, rank, sea, targetRadius, GateRules.corruptionRadius(rank), false);
+        }
+
+        public CorruptionZone(BlockPos anchor, int slot, GateRank rank, boolean sea,
+                              int targetRadius, int maxRadius, boolean sealedZone) {
             this.anchor = anchor.immutable();
             this.slot = slot;
             this.rank = rank;
             this.sea = sea;
             this.targetRadius = targetRadius;
+            this.maxRadius = maxRadius > 0 ? maxRadius : GateRules.corruptionRadius(rank);
+            this.sealedZone = sealedZone;
         }
     }
 
@@ -62,17 +71,25 @@ public class CorruptionSavedData extends SavedData {
     }
 
     public CorruptionZone getOrCreate(BlockPos anchor, int slot, GateRank rank, boolean sea, int targetRadius) {
+        return getOrCreate(anchor, slot, rank, sea, targetRadius, GateRules.corruptionRadius(rank), false);
+    }
+
+    public CorruptionZone getOrCreate(BlockPos anchor, int slot, GateRank rank, boolean sea,
+                                      int targetRadius, int maxRadius, boolean sealedZone) {
+        int cap = maxRadius > 0 ? maxRadius : GateRules.corruptionRadius(rank);
         CorruptionZone z = zones.get(anchor);
         if (z == null) {
-            z = new CorruptionZone(anchor, slot, rank, sea, targetRadius);
+            z = new CorruptionZone(anchor, slot, rank, sea, Math.min(cap, targetRadius), cap, sealedZone);
             zones.put(anchor.immutable(), z);
             setDirty();
         } else {
             z.slot = slot;
             z.rank = rank;
             z.sea = sea;
+            z.maxRadius = Math.max(z.maxRadius, cap);
+            z.sealedZone = z.sealedZone || sealedZone;
             if (targetRadius > z.targetRadius) {
-                z.targetRadius = Math.min(GateRules.corruptionRadius(rank), targetRadius);
+                z.targetRadius = Math.min(z.maxRadius, targetRadius);
             }
             z.receding = false;
             setDirty();
@@ -96,6 +113,8 @@ public class CorruptionSavedData extends SavedData {
             zt.putString("Rank", z.rank.name());
             zt.putBoolean("Sea", z.sea);
             zt.putInt("TargetRadius", z.targetRadius);
+            zt.putInt("MaxRadius", z.maxRadius);
+            zt.putBoolean("SealedZone", z.sealedZone);
             zt.putBoolean("Receding", z.receding);
             zt.putInt("RecedeTicks", z.recedeTicksRemaining);
 
@@ -125,8 +144,10 @@ public class CorruptionSavedData extends SavedData {
             if (rank == null) rank = GateRank.E;
             boolean sea = zt.getBoolean("Sea");
             int targetRadius = zt.getInt("TargetRadius");
+            int maxRadius = zt.contains("MaxRadius") ? zt.getInt("MaxRadius") : GateRules.corruptionRadius(rank);
+            boolean sealedZone = zt.getBoolean("SealedZone");
 
-            CorruptionZone z = new CorruptionZone(anchor, slot, rank, sea, targetRadius);
+            CorruptionZone z = new CorruptionZone(anchor, slot, rank, sea, targetRadius, maxRadius, sealedZone);
             z.receding = zt.getBoolean("Receding");
             z.recedeTicksRemaining = zt.getInt("RecedeTicks");
 

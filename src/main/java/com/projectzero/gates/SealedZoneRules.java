@@ -93,18 +93,23 @@ public final class SealedZoneRules {
         };
     }
 
+    /** Vertical cylinder headroom above {@code center.y} before the dome curves into a hemisphere. */
+    public static final int DOME_CYLINDER_HEIGHT = 48;
+
     /**
      * Cylinder-plus-hemisphere containment check:
-     * horizontal distance <= radius below/at {@code center.y}, and 3D sphere <= radius above {@code center.y}.
+     * horizontal distance <= radius up to {@code center.y + DOME_CYLINDER_HEIGHT}, and 3D hemisphere
+     * of the same radius above that, so hilly terrain fits inside while blocking flying/pillaring over.
      */
     public static boolean isInsideDome(BlockPos center, int radius, double x, double y, double z) {
         double dx = x - (center.getX() + 0.5);
         double dz = z - (center.getZ() + 0.5);
         double r2 = (double) radius * radius;
-        if (y <= center.getY()) {
+        double capY = center.getY() + DOME_CYLINDER_HEIGHT;
+        if (y <= capY) {
             return dx * dx + dz * dz <= r2;
         }
-        double dy = y - center.getY();
+        double dy = y - capY;
         return dx * dx + dy * dy + dz * dz <= r2;
     }
 
