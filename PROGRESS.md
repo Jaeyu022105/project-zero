@@ -111,3 +111,4 @@ Additions and changes to the plan, newest last. One line each, with the design d
   - Our own 3D hunter armor (light, medium, bulky heavy with big shoulder pads; shoulder and cloak slots; ranked, civilization and boss sets), shields, and every weapon class (§12b).
   - Notes from the owner's learning-set videos: dragon flight chase camera and wingtip wind trails (§13); a System dialogue in the starry void before the continent choice (§20).
   - Combat style from the dragon video: weapons worn on the body with draw/sheathe, swap flourishes, big colored slash arcs, glowing weapons with sparks, slashes on the run, an optional chase camera (§12b).
+  - Shadow Step leaves a fading shadow afterimage where the player stood (§4).
