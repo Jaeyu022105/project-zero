@@ -16,7 +16,7 @@ After every meaningful prompt or implementation pass, update this file with:
 - **Session logs (bottom, oldest first, newest last)** are history. Append one per task using the format `### Session Log â€” YYYY-MM-DD (Short Title)` with **Context & Direction Check**, **Changes Made**, **Verification Executed**, and **Remaining Recommendations**, separated by `---`. Do not rewrite old logs.
 - To find unlogged work, compare `git log -1 -- HANDOFF.md` with `git log` on `main`.
 
-Last caught up: **2026-12-02** (Weapon-Classes Task 4 on `gemini/weapon-classes`: `ArmorWeight`, `ArmorWeightRules`, `#projectzero:armor_weight/*` tags, `PoiseRules.playerPoise` wind-up interrupt thresholds, and `StatusScreen` `ARMOR:` line).
+Last caught up: **2026-12-02** (Weapon-Classes Task 5 on `gemini/weapon-classes`: slashes on the run keeping sprint + class-scaled forward lunge, `SPRINT_KEEP`, and `PlayerAnim.RUN_SLASH`).
 
 ---
 
@@ -2213,5 +2213,32 @@ Tested: `gradlew build` passes on the owner's PC. Not yet tested in game (runCli
 **Remaining Recommendations**
 
 1. Task 5: Slashes on the run (keep sprint + forward lunge per `WeaponClassRules.runLunge` + `PlayerAnim.RUN_SLASH`).
+
+---
+
+### Session Log — 2026-12-02 (Weapon-Classes Task 5: Slashes on the run)
+
+**Context & Direction Check**
+
+- Implemented Task 5 of `gemini-weapon-classes.md` (`DESIGN-DOCUMENT.md` §12b "Attacking on the run") on branch `gemini/weapon-classes`, without any vanilla mixins.
+- **How sprint-clear is handled without mixins**: vanilla `Player#attack` runs normally inside `MeleeAttackPacket.finish` (preserving damage, enchantments, sweeps, and food exhaustion) and clears sprint + scales horizontal velocity by `0.6`. Right after `player.attack(target)`, when `wasSprinting` is true and food > 6 (or creative/fly), we restore `player.setSprinting(true)`, apply `preVel * 0.65 + lookHoriz * WeaponClassRules.runLunge(wc)` (`hurtMarked = true`), and send `SkillVisualPacket(SPRINT_KEEP, 3t)` so `ClientEvents.onClientTick` keeps client sprint active with zero flicker.
+
+**Changes Made**
+
+- `network/MeleeAttackPacket.java`: records `wasSprinting` on `Pending`, plays `PlayerAnim.RUN_SLASH` (mapped to `SWING` placeholder in `PlayerPoses`, `TODO(claude-art)` for legs-still-running pose), restores sprint + adds class-scaled forward lunge after `player.attack(target)`, and sends `SPRINT_KEEP` to the player.
+- `client/ClientSkillVisuals.java` & `client/ClientEvents.java`: added `Kind.SPRINT_KEEP` and client tick handler keeping `mc.player.setSprinting(true)` during the 3-tick keep window.
+- `DESIGN-DOCUMENT.md` §12b & `PROGRESS.md`: marked Attacking on the run `[Built]`.
+
+**Verification Executed**
+
+- `gradlew.bat build --no-daemon`: **BUILD SUCCESSFUL**.
+- `gradlew.bat runClient --no-daemon` (`pz_parry_test`):
+  - Sword run-slash: `stillSprinting=true`, `swordVz=0.365`, `hungerDrained=true`.
+  - Hammer (Mace) run-slash: `stillSprinting=true`, `hammerVz=0.200 (< swordVz=0.365)`.
+  - Save-and-quit reload: post-reload run-slash `ok=true sprinting=true vz=0.360`. Zero mod errors in `run/logs/latest.log`.
+
+**Remaining Recommendations**
+
+1. Bonus: server-side weapon draw timing (`WeaponClassRules.drawTicks`), `/pz weapon class` command, and final stop-summary entry in `HANDOFF.md`.
 
 ---

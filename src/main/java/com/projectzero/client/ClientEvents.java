@@ -38,4 +38,19 @@ public final class ClientEvents {
         GauntletLayer.renderFirstPerson(event.getPoseStack(), event.getMultiBufferSource(),
                 event.getPackedLight(), event.getPlayer(), event.getArm());
     }
+
+    /** Restores client sprint state during a run-slash keep window so vanilla attack stop-sprint does not flicker. */
+    @SubscribeEvent
+    public static void onClientTick(net.minecraftforge.event.TickEvent.ClientTickEvent.Post event) {
+        var mc = net.minecraft.client.Minecraft.getInstance();
+        if (mc.player == null) return;
+        for (ClientSkillVisuals.Visual v : ClientSkillVisuals.active()) {
+            if (v.kind == ClientSkillVisuals.Kind.SPRINT_KEEP && v.entityId == mc.player.getId()) {
+                if (mc.player.getFoodData().getFoodLevel() > 6 || mc.player.getAbilities().mayfly) {
+                    mc.player.setSprinting(true);
+                }
+                break;
+            }
+        }
+    }
 }

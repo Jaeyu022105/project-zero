@@ -328,7 +328,7 @@ Our own mechanic, not in Solo Leveling.
     3. **Ground wave:** the **last hit of a combo** sends a low shockwave out along the ground: a fading ring of the weapon's color, dust and leaves kicked up, and grass and flowers flattened and springing back as it passes. It sells the finisher as heavy and pairs with the finisher hitstop in section 10.
     These are the default for every melee weapon; heavier weapons get thicker trails and bigger ground waves.
   - **Glowing weapons:** rank and boss weapons have a glow, and some throw small sparks or embers while held and in motion (a red curved blade trailing red sparks).
-  - **Attacking on the run:** slashes while sprinting keep the player moving forward in a lunge instead of stopping dead, with the legs still running.
+  - **[Built] Attacking on the run** (server sprint-keep + class-scaled forward lunge & client `SPRINT_KEEP` built on `gemini/weapon-classes`; legs-still-running `RUN_SLASH` pose `TODO(claude-art)`): slashes while sprinting keep the player moving forward in a lunge instead of stopping dead, with the legs still running.
   - **Third-person chase camera:** an optional camera that trails a little behind and above the player with a soft lag, so runs, slashes and jumps look like the video. It hands over to the dragon's chase camera (section 13) when the dragon catches the player.
 - **Weapon art:** System-tinged designs that glow by rank, mana-crystal inlays, monster bone and fang weapons, and boss weapons with unique shapes and one special skill each.
 - Gear rolls stats like accessories (section 12). Blacksmiths repair, forge and enhance them (section 16b).

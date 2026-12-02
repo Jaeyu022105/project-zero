@@ -32,7 +32,9 @@ public final class ClientSkillVisuals {
         /** A floating WEAK (rgb 1) or RESIST (rgb 0) tag above a boss, for the attacker. */
         TAG,
         /** Remove a pending player attack animation after its wind-up was cancelled. */
-        ANIM_CANCEL;
+        ANIM_CANCEL,
+        /** Keep the local player's sprint state active right after a run-slash (no flicker). */
+        SPRINT_KEEP;
 
         public static Kind byId(int id) {
             Kind[] all = values();

@@ -22,7 +22,8 @@ import java.util.concurrent.ConcurrentHashMap;
 public record MeleeAttackPacket(boolean strike, boolean cancel, int targetId, int sequence, int combo) {
     private static final Map<UUID, Pending> PENDING = new ConcurrentHashMap<>();
     private record Pending(int targetId, int sequence, int started, int windup, ItemStack weapon,
-                           @org.jetbrains.annotations.Nullable com.projectzero.combat.ShieldKind bashShield) {}
+                           @org.jetbrains.annotations.Nullable com.projectzero.combat.ShieldKind bashShield,
+                           boolean wasSprinting) {}
 
     /** Cancels vanilla's immediate entity hit when the matching wind-up was registered first. */
     public static void cancelImmediateHit(AttackEntityEvent event) {
@@ -94,7 +95,7 @@ public record MeleeAttackPacket(boolean strike, boolean cancel, int targetId, in
             long now = player.serverLevel().getGameTime();
             if (!com.projectzero.combat.ShieldRules.isBashReady(player, now)) return;
             int windup = com.projectzero.combat.ShieldRules.stats(bashShield).bashWindupTicks();
-            PENDING.put(player.getUUID(), new Pending(target.getId(), msg.sequence, player.tickCount, windup, held.copy(), bashShield));
+            PENDING.put(player.getUUID(), new Pending(target.getId(), msg.sequence, player.tickCount, windup, held.copy(), bashShield, false));
             ModNetwork.sendToTrackingAndSelf(player, new SkillVisualPacket(player.getId(),
                     ClientSkillVisuals.Kind.ANIM.ordinal(), PlayerAnim.SHIELD_BASH.ordinal(), PlayerAnim.SHIELD_BASH.ticks));
             return;
@@ -102,10 +103,17 @@ public record MeleeAttackPacket(boolean strike, boolean cancel, int targetId, in
 
         if (!WeaponFeelRules.isMelee(held) || msg.combo < 0 || msg.combo > 11) return;
         int windup = WeaponFeelRules.strikeTicks(player, held, WeaponFeelRules.attackSpeed(player));
-        PENDING.put(player.getUUID(), new Pending(target.getId(), msg.sequence, player.tickCount, windup, held.copy(), null));
-        PlayerAnim anim = com.projectzero.combat.ParryService.canRiposte(player, target)
-                ? PlayerAnim.RIPOSTE
-                : WeaponFeelRules.animation(held, msg.combo, WeaponFeelRules.attackSpeed(player));
+        boolean sprinting = player.isSprinting();
+        PENDING.put(player.getUUID(), new Pending(target.getId(), msg.sequence, player.tickCount, windup, held.copy(), null, sprinting));
+        PlayerAnim anim;
+        if (com.projectzero.combat.ParryService.canRiposte(player, target)) {
+            anim = PlayerAnim.RIPOSTE;
+        } else if (sprinting) {
+            // TODO(claude-art): legs-still-running slash animation; mapped to SWING placeholder.
+            anim = PlayerAnim.RUN_SLASH;
+        } else {
+            anim = WeaponFeelRules.animation(held, msg.combo, WeaponFeelRules.attackSpeed(player));
+        }
         int duration = Math.max(windup + 3, Math.round(windup / 0.42F));
         ModNetwork.sendToTracking(player, new SkillVisualPacket(player.getId(),
                 ClientSkillVisuals.Kind.ANIM.ordinal(), anim.ordinal(), duration));
@@ -142,8 +150,31 @@ public record MeleeAttackPacket(boolean strike, boolean cancel, int targetId, in
         if (!ItemStack.isSameItemSameComponents(pending.weapon, held)) return;
         if (player.getAttackStrengthScale(0F) < 0.9F) return;
 
-        // Keep vanilla damage calculation: enchantments, critical hits, sweeps and attack hooks all run here.
+        boolean runSlash = player.isSprinting() || pending.wasSprinting;
+        net.minecraft.world.phys.Vec3 preVel = player.getDeltaMovement();
+
+        // Keep vanilla damage calculation: enchantments, critical hits, sweeps, exhaustion and attack hooks all run here.
         player.attack(target);
+
+        // Slashes on the run (§12b): vanilla Player#attack clears sprinting and scales velocity x0.6;
+        // restore sprint and add a class-scaled forward lunge so sprinting slashes keep momentum.
+        if (runSlash && (player.getFoodData().getFoodLevel() > 6 || player.getAbilities().mayfly)) {
+            var wc = com.projectzero.combat.WeaponClassRules.classify(held, WeaponFeelRules.attackSpeed(player));
+            double lunge = wc != null ? com.projectzero.combat.WeaponClassRules.runLunge(wc) : 0.30;
+            net.minecraft.world.phys.Vec3 look = player.getLookAngle();
+            net.minecraft.world.phys.Vec3 horiz = new net.minecraft.world.phys.Vec3(look.x, 0.0, look.z);
+            if (horiz.lengthSqr() > 1.0E-4) {
+                horiz = horiz.normalize();
+                player.setDeltaMovement(
+                        preVel.x * 0.65 + horiz.x * lunge,
+                        player.getDeltaMovement().y,
+                        preVel.z * 0.65 + horiz.z * lunge);
+                player.hurtMarked = true;
+            }
+            player.setSprinting(true);
+            ModNetwork.sendToPlayer(player, new SkillVisualPacket(player.getId(),
+                    ClientSkillVisuals.Kind.SPRINT_KEEP.ordinal(), 0, 3));
+        }
         float weight = Math.min(1F, pending.windup / 8F);
         player.serverLevel().playSound(null, player.getX(), player.getY(), player.getZ(),
                 SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.PLAYERS, 0.45F + weight * 0.2F,
