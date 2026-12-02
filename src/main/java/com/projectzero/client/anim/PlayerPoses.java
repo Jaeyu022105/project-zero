@@ -369,11 +369,12 @@ public final class PlayerPoses {
             case WEAPON_AXE -> AXE[0];
             case WEAPON_MACE -> SLAM;
             case WEAPON_HEAVY -> AXE[0];
-            // TODO(claude-art): per-weapon-class guard raise, parry deflect, riposte, shield bash, and run-slash poses.
+            // TODO(claude-art): per-weapon-class guard raise, parry deflect, riposte, shield bash, run-slash, and draw poses.
             case GUARD_RAISE, PARRY_DEFLECT -> GUARD;
             case RIPOSTE -> AXE[0];
             case SHIELD_BASH -> PUSH;
             case RUN_SLASH -> SWING;
+            case DRAW_LIGHT, DRAW_MEDIUM, DRAW_HEAVY -> INTERACT;
         };
     }
 

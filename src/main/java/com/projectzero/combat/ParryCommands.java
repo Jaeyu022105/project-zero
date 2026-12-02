@@ -28,7 +28,33 @@ public final class ParryCommands {
                                         .then(Commands.argument("unparryable", BoolArgumentType.bool())
                                                 .executes(ctx -> spawnDummy(ctx.getSource(),
                                                         IntegerArgumentType.getInteger(ctx, "ticks"),
-                                                        BoolArgumentType.getBool(ctx, "unparryable"))))))));
+                                                        BoolArgumentType.getBool(ctx, "unparryable")))))))
+                .then(Commands.literal("weapon")
+                        .then(Commands.literal("class").executes(ctx -> weaponClassInfo(ctx.getSource())))));
+    }
+
+    private static int weaponClassInfo(CommandSourceStack src) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+        ServerPlayer player = src.getPlayerOrException();
+        var held = player.getMainHandItem();
+        double atkSpeed = WeaponFeelRules.attackSpeed(player);
+        var res = WeaponClassRules.resolve(held, atkSpeed);
+        if (res == null) {
+            src.sendSuccess(() -> Component.literal("Held item is not a melee weapon (" + held.getHoverName().getString() + ")."), false);
+            return 0;
+        }
+        WeaponClass wc = res.weaponClass();
+        WeaponClassRules.Stats st = WeaponClassRules.stats(wc);
+        int effWindup = WeaponFeelRules.strikeTicks(player, held, atkSpeed);
+        String msg = "Class: " + wc.displayName + " [" + (res.fromTag() ? "tag: #projectzero:weapon_class/" + wc.id : "fallback") + "]"
+                + " | windup=" + effWindup + "t (base " + st.windupTicks() + "t)"
+                + " | poise=" + st.poiseDamage()
+                + " | combo=" + st.comboLength()
+                + " | reach=+" + st.reachBonus()
+                + " | lunge=" + st.runLunge()
+                + " | draw=" + st.drawTicks() + "t"
+                + (st.breaksGuards() ? " | BREAKS GUARDS" : "");
+        src.sendSuccess(() -> Component.literal(msg), false);
+        return 1;
     }
 
     private static int spawnDummy(CommandSourceStack src, int periodTicks, boolean unparryable)

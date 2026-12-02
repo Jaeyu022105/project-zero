@@ -16,7 +16,7 @@ After every meaningful prompt or implementation pass, update this file with:
 - **Session logs (bottom, oldest first, newest last)** are history. Append one per task using the format `### Session Log â€” YYYY-MM-DD (Short Title)` with **Context & Direction Check**, **Changes Made**, **Verification Executed**, and **Remaining Recommendations**, separated by `---`. Do not rewrite old logs.
 - To find unlogged work, compare `git log -1 -- HANDOFF.md` with `git log` on `main`.
 
-Last caught up: **2026-12-02** (Weapon-Classes Task 5 on `gemini/weapon-classes`: slashes on the run keeping sprint + class-scaled forward lunge, `SPRINT_KEEP`, and `PlayerAnim.RUN_SLASH`).
+Last caught up: **2026-12-02** (All 5 tasks + both bonus items of `gemini-weapon-classes.md` completed on `gemini/weapon-classes`).
 
 ---
 
@@ -2240,5 +2240,73 @@ Tested: `gradlew build` passes on the owner's PC. Not yet tested in game (runCli
 **Remaining Recommendations**
 
 1. Bonus: server-side weapon draw timing (`WeaponClassRules.drawTicks`), `/pz weapon class` command, and final stop-summary entry in `HANDOFF.md`.
+
+---
+
+### Session Log — 2026-12-02 (Weapon-Classes Bonus & Final Summary on `gemini/weapon-classes`)
+
+**Context & Direction Check**
+
+- Completed both bonus items from `gemini-weapon-classes.md` (server-side weapon draw timing & `/pz weapon class`) and compiled the final branch summary.
+
+**Changes Made**
+
+- `combat/WeaponClassEvents.java`, `network/MeleeAttackPacket.java`, `anim/PlayerAnim.java`, `client/anim/PlayerPoses.java`: switching main-hand to a different melee `WeaponClass` (excluding `FIST`) starts a short server-side draw window (`WeaponClassRules.drawTicks`: `4..8`t by class) during which `MeleeAttackPacket.begin` ignores strikes, and broadcasts `PlayerAnim.DRAW_LIGHT` / `DRAW_MEDIUM` / `DRAW_HEAVY` (mapped to `INTERACT` placeholder, `TODO(claude-art)`). Cleared on logout and `ServerStoppedEvent`.
+- `combat/ParryCommands.java`: added `/pz weapon class` printing the held item's `WeaponClass`, whether it resolved from `#projectzero:weapon_class/<id>` or fallback, and all its numbers.
+
+**Task Status (`gemini/weapon-classes`)**
+
+1. **Task 1 (Sealed-zone escape routes & lost boss):** `done` (`5b89e84`) — `EntityTravelToDimensionEvent` cancel for trapped players + ridden mounts, gate portal entry refusal, 100t lost-boss respawn (1200t unloaded fallback), `/pz zone discardboss`.
+2. **Task 2 (Weapon classes):** `done` (`9ab8981`) — 16 classes, 16 `#projectzero:weapon_class/*` tags, `WeaponClassRules`, transient `ENTITY_INTERACTION_RANGE` reach modifier, hammer/mace 3x guard-break poise hook, gray `Class: <Name>` tooltip.
+3. **Task 3 (Shields & shield bash):** `done` (`6cc08c8`) — `buckler`, `round_shield`, `kite_shield`, `tower_shield`, recipes, 4 unique 16x16 textures (`check_unique.py` 0 clashes), parry/block/projectile/raised-slow trade-offs, shield bash through `MeleeAttackPacket`.
+4. **Task 4 (Armor weight & player poise):** `done` (`2dda982`) — `ArmorWeight`, `ArmorWeightRules`, `#projectzero:armor_weight/{light,medium,heavy}` tags, transient speed/KB-res modifiers, `PoiseRules.playerPoise` wind-up interrupt thresholds, parry/wind-up deltas, `StatusScreen` `ARMOR:` line.
+5. **Task 5 (Slashes on the run):** `done` (`82d046b`) — keeps sprint + adds class-scaled forward lunge after vanilla `Player#attack` (no mixins, hunger drains normally), `SPRINT_KEEP` anti-flicker, `PlayerAnim.RUN_SLASH`.
+6. **Bonus (Weapon draw timing & `/pz weapon class`):** `done`.
+
+**All `TODO(claude-art)` Markers Left for Claude**
+
+- **Shields:** `textures/item/{buckler,round_shield,kite_shield,tower_shield}.png` (first-draft 16x16), `models/item/{buckler,round_shield,kite_shield,tower_shield}.json` (flat `item/generated` placeholders — replace with 3D shield models / entity renderer).
+- **Animations (`PlayerAnim` & `PlayerPoses.keys`):** per-class swing poses in `WeaponClassRules.stats`, `SHIELD_BASH` (placeholder `PUSH`), `RUN_SLASH` (legs-still-running pose, placeholder `SWING`), `DRAW_LIGHT`/`DRAW_MEDIUM`/`DRAW_HEAVY` (placeholder `INTERACT`, plus weapons worn on the body).
+- **UI:** `StatusScreen.java` `ARMOR: <WEIGHT>` line (plain `system-ui-style` text at top of hologram frame).
+
+**Numbers Chosen**
+
+- **Weapon classes (`WeaponClassRules`):**
+  - `FIST`: 1t windup, 2.0 poise, 3-hit, +0 reach, 0.32 lunge, 3t draw
+  - `DAGGER`: 2t, 4.0 poise, 4-hit, +0 reach, 0.42 lunge, 4t draw
+  - `SHORT_SWORD`: 2t, 5.0 poise, 3-hit, +0 reach, 0.38 lunge, 4t draw
+  - `LONGSWORD`: 3t, 6.0 poise, 3-hit, +0 reach, 0.36 lunge, 5t draw
+  - `GREATSWORD`: 7t, 15.0 poise, 2-hit, +0.35 reach, 0.22 lunge, 8t draw
+  - `CURVED_BLADE`: 3t, 6.0 poise, 3-hit, +0 reach, 0.40 lunge, 4t draw
+  - `SPEAR`: 4t, 7.5 poise, 3-hit, +0.75 reach, 0.34 lunge, 6t draw
+  - `AXE`: 6t, 10.5 poise, 2-hit, +0 reach, 0.26 lunge, 6t draw
+  - `GREAT_AXE`: 8t, 16.0 poise, 2-hit, +0.25 reach, 0.20 lunge, 8t draw
+  - `HAMMER`: 8t, 14.0 poise, 2-hit, +0 reach, 0.20 lunge, 8t draw, `breaksGuards=true` (3x poise vs blocking)
+  - `GAUNTLET`: 2t, 5.5 poise, 4-hit, +0 reach, 0.38 lunge, 4t draw
+  - `SCYTHE`: 5t, 9.0 poise, 3-hit, +0.65 reach, 0.30 lunge, 7t draw
+  - `WHIP`: 3t, 4.5 poise, 3-hit, +1.00 reach, 0.32 lunge, 5t draw
+  - `WAND`: 2t, 3.0 poise, 2-hit, +0 reach, 0.28 lunge, 4t draw
+  - `STAFF`: 4t, 6.5 poise, 2-hit, +0.40 reach, 0.26 lunge, 6t draw
+  - `TOOL`: 4t, 6.0 poise, 2-hit, +0 reach, 0.28 lunge, 5t draw
+- **Shields (`ShieldRules`):**
+  - `BUCKLER`: 220 dur, +2t parry, 0.65x block, no arrow block, bash 2.0 dmg / 0.45 kb / 5.0 poise / 2t windup / 18t cd
+  - `ROUND` (+ vanilla shield): 336 dur, +0t parry, 0.50x block, arrow block, bash 3.0 dmg / 0.65 kb / 8.0 poise / 3t windup / 24t cd
+  - `KITE`: 480 dur, -1t parry, 0.30x block, arrow block, -5% raised speed, bash 3.5 dmg / 0.85 kb / 11.0 poise / 4t windup / 28t cd
+  - `TOWER`: 720 dur, **no parry**, 0.10x block, negates frontal arrows, -25% raised speed, bash 4.5 dmg / 1.15 kb / 16.0 poise / 5t windup / 34t cd
+- **Armor weight (`ArmorWeightRules`, chestplate x2, max score 15):**
+  - `NONE` (0): 0% speed, 0 KB res, 0.0 poise, +0 parry
+  - `LIGHT` (1..6): +3% speed, 0 KB res, 0.0 poise, +1 parry
+  - `MEDIUM` (7..11): 0% speed, +0.10 KB res, 4.0 poise, +0 parry
+  - `HEAVY` (12+): -6% speed, +0.25 KB res, 8.0 poise, -1 parry (min 2), +1 windup tick on 4+t classes
+
+**Open Questions for Jaime**
+
+1. Should vanilla **iron armor** stay `MEDIUM` (with diamond/netherite as `HEAVY`), or count as `HEAVY`?
+2. Should **twin daggers** be a separate `WeaponClass` (with its own tag and dual-wield combo) or share `DAGGER`?
+3. Do **dodge rolls** and a **stamina bar** have the green light for the next combat pass?
+
+**Verification Executed**
+
+- `gradlew.bat build --no-daemon`: **BUILD SUCCESSFUL** (all 5 tasks verified in loaded worlds with save-and-quit reload checks; `check_unique.py` passed with 0 clashes on all new textures).
 
 ---

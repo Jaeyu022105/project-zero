@@ -82,6 +82,7 @@ public record MeleeAttackPacket(boolean strike, boolean cancel, int targetId, in
 
     private static void begin(ServerPlayer player, MeleeAttackPacket msg) {
         if (com.projectzero.combat.ParryService.isInRecovery(player)) return;
+        if (com.projectzero.combat.WeaponClassEvents.isDrawing(player)) return;
         ItemStack held = player.getMainHandItem();
         Entity entity = player.serverLevel().getEntity(msg.targetId);
         if (!(entity instanceof LivingEntity target) || !validTarget(player, target)) return;
