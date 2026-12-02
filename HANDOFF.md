@@ -16,7 +16,7 @@ After every meaningful prompt or implementation pass, update this file with:
 - **Session logs (bottom, oldest first, newest last)** are history. Append one per task using the format `### Session Log â€” YYYY-MM-DD (Short Title)` with **Context & Direction Check**, **Changes Made**, **Verification Executed**, and **Remaining Recommendations**, separated by `---`. Do not rewrite old logs.
 - To find unlogged work, compare `git log -1 -- HANDOFF.md` with `git log` on `main`.
 
-Last caught up: **2026-12-02** (All 5 tasks + both bonus items of `gemini-weapon-classes.md` completed on `gemini/weapon-classes`).
+Last caught up: **2026-12-03** (Codex 12 combat review fixes and the discovery-backed world map completed on `codex/12-world-map`).
 
 ---
 
@@ -85,6 +85,8 @@ Version **0.1.0** plus the job system (no new version number yet). Implemented:
 - Backpacks: Leather Satchel (9 slots), Hunter's Pack (18), Rank Pack (27); equip in the extra GEAR slot, then press **B**. The screen draws the 27 player inventory and 9 hotbar slots at their real menu positions, supports shift-click both ways and displays each pack's active capacity. Contents persist on the item. Pack contents cannot contain another backpack. Third-person models use original 64×32 textures, sync to tracking players, follow the animated torso and move with steps, turns and landings. Opening an equipped pack plays a quiet leather rustle. The 16×16 inventory item icons remain placeholders.
 - Melee attacks use `combat/WeaponFeelRules` wind-up timings. The client previews the keyed pose, then the strike-frame request validates target, reach, line of sight, cooldown and held item on the server before invoking vanilla `Player.attack`; block breaking remains immediate. Cancelled wind-ups clear their pending pose.
 - Top-right minimap (`client/MinimapOverlay`): client-only dynamic terrain texture updated 12 rows per tick, loaded-chunk-only gate scan every 20 ticks, nearby player dots, objective-marker hook, biome tint and name, coordinates, and cave-floor sampling in ceiling/dungeon dimensions. Options are under `ui.minimap`, `ui.minimapSize`, `ui.minimapZoom`, and `ui.minimapCoords`.
+- World map and exploration (`map/`, `client/map/`): per-player/per-dimension discovery is saved by the server and synced as full snapshots/deltas; regional maps chart a square area; the `M` screen shows saved discovered terrain in cached, incrementally sampled PNG-backed tiles and pans/zooms from local to continent-stub scale. Gates, sealed zones, attuned waypoints, players and the objective have toggles and hover names. Minimap terrain now follows the same discovery fog. Continent data, civilization/route markers and quest connections remain future work.
+- Map item art and marker symbols are first drafts (`TODO(claude-art)`): review the map frame, marker icons and regional map texture in the art pass.
 - Waypoint stones (`waypoints/`): craftable waist-high rune markers (light 7), placed-world records stored per dimension and player-known locations in persistent player NBT. First use attunes a stone; known use opens a System list; owners can sneak-use to rename; server-validated travel finds a safe arrival point, plays effects and enforces a 30-second cooldown. Placement and cross-dimension travel exclude the dungeon and Library; travel is limited to natural, skylit, non-ceiling dimensions. The minimap draws known stones as cyan diamonds with rim arrows.
 - Nature sets (`ModNature`, `NatureEvents`, `tools/textures/nature.py`): Skywood and Baobab have logs, planks, stripped logs, wood and stripped wood, slabs, stairs, fences, gates, doors, trapdoors, buttons, pressure plates and saplings. Axe stripping preserves pillar orientation; each set has recipes, loot, block/item tags, creative entries, translations, original 16×16 textures, and distinct held-item placement poses. Skywood, Baobab, Thornwood and Spirit Bamboo foliage use tree-specific face textures with slight translucency. Skywood leaves have a 5% sapling drop. Bloodmoon Steppe has blood grass/fibre and Thornwood; Mana Wastes has mana glass, crystal moss/carpet and mana lamps. Salt Mirror Flats now has salt blocks and bricks, shallow-water brine reeds and reed baskets; Spirit Bamboo Sea has harvestable spirit bamboo and its building set, lotus pads, pink lotus dye and light-13 spirit lanterns.
 - Companions (`companions/`): persistent player roster for summons and pets, XP from companion kills and owner finishing blows after a recent companion hit, three random stat points per level, and Pack Howl Spirit Hounds scaled from the roster entry. Beastcaller gets the SUMMONS screen from K; it shows stats, abilities and four named gear slots. Point-spend and Bond Crystal packets validate the job, roster ownership, points and inventory on the server. Bond Crystal resets spent points; its Pillow-drawn placeholder texture and Spirit Hound visuals are `TODO(claude-art)`.
@@ -240,7 +242,7 @@ Additional player NBT keys (all copied on `PlayerEvent.Clone`):
 - Open owner question: confirm the final level cap above 100.
 - Move `LevelingRules` numbers into a Forge config file so they can be tuned without rebuilding.
 - HUD: small level / XP / mana display.
-- Minimap follow-ups: connect Association quests and civilization discovery; implement the full-screen map (§11).
+- Map follow-ups: connect Association quests and civilization discovery, add real continent/biome/route data, and review the first-draft map frame, symbols and regional map texture (§11).
 - Data storage: move from persistent NBT to a capability if player data gets large.
 
 ### Low Priority / Nice To Have
@@ -2308,5 +2310,31 @@ Tested: `gradlew build` passes on the owner's PC. Not yet tested in game (runCli
 **Verification Executed**
 
 - `gradlew.bat build --no-daemon`: **BUILD SUCCESSFUL** (all 5 tasks verified in loaded worlds with save-and-quit reload checks; `check_unique.py` passed with 0 clashes on all new textures).
+
+---
+
+### Session Log — 2026-12-03 (Codex 12: combat fixes + world map)
+
+**Context & Direction Check**
+- Implemented the attached Codex task 12: four combat review fixes, then server-backed map discovery, regional charting, the full-screen map and its marker/minimap hooks. Instructions in the attachment were treated as task requirements; repository `AGENTS.md` remained authoritative.
+
+**Changes Made**
+- Combat: client-side weapon draw-window suppression; old weapon class uses item type/tags rather than new-hand attack speed; shield bash does not count as a riposte and validates the shield kind at strike; tool wind-up scales by attack speed.
+- Discovery: per-player/per-dimension saved chunks in 32×32 regions, chunk-radius rules for surface/dungeon/caves, login/dimension snapshots and movement deltas, client discovery cache, regional map item/recipe/texture/animation, and `/pz map reveal|chart|reset|stats`.
+- Full map: shared terrain sampling with the minimap; loaded-chunk-only incremental terrain tiles cached as PNG; fog for undiscovered terrain, charted biome/hatch fill, pan/zoom/recenter/scale, cave layer, map key and marker toggles/tooltips. The minimap now hides undiscovered terrain and retains known gate sightings. Added placeholder civilization/route methods and the continent-view stub.
+- UI strings and the vanilla dimension header are localized/displayed correctly. The first-draft map frame, marker symbols and regional map art remain `TODO(claude-art)` review items.
+- Main implementation files: `map/`, `client/map/`, `network/SyncExplorationPacket.java`, `client/MinimapOverlay.java`, `client/ModKeyBindings.java`, `registry/ModItems.java`, `registry/ModCreativeTabs.java`, `anim/PlayerAnim.java`, `client/anim/PlayerPoses.java`, `network/ModNetwork.java`, and the regional-map resources/script.
+
+**Verification Executed**
+- With the Java 21 runtime from Minecraft: `gradlew.bat build --no-daemon` — **BUILD SUCCESSFUL** after the final code change.
+- `gradlew.bat runClient --no-daemon` — opened the `pz-map-test` world and loaded the mod. Visually checked the map header, terrain/player marker, marker toggles, pan and zoom; the final build displays the `OVERWORLD` name and localized controls.
+- In the temporary LAN-enabled test world: `/pz map stats`, `/pz map reveal 2`, `/pz map chart 2`, `/give @s projectzero:regional_map` and item use, `/pz map reset`; counts reached 25 discovered/25 charted after charting, reset to 0/0, and a new reveal remained at 25/0 after save/reopen. The item displayed its charted-region notice.
+- `python tools/textures/check_unique.py` reports the same five pre-existing clash groups (wood trapdoors, stripped logs/log ends, door item art, and backpack icons); the regional map introduces no new clash. `git diff --check` passed.
+- Combat interactions (rapid sword-to-axe swap, bash after parry, iron-pickaxe wind-up) were not manually exercised in this client pass. Dungeon/cave map sampling, gate close reconciliation, waypoint/zone/objective marker interactions and recipe crafting were also not individually exercised. The marker systems share caches/hooks already used by the minimap.
+
+**Remaining Recommendations**
+1. Review the map frame, marker icons and regional map texture in the original art pass (`TODO(claude-art)`).
+2. Add real continent outlines/biome regions, civilization discovery and subway/airport/plane route layers; connect Association quests and marker clicks.
+3. Run a multiplayer server/client check for snapshot/delta behavior and dimension transitions; manually retest the four combat review scenarios.
 
 ---

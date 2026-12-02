@@ -4,7 +4,7 @@ Where the project stands against the plan, in one page. `DESIGN-DOCUMENT.md` is 
 
 **Every agent keeps this file current** (AGENTS.md §3): when you finish or start a piece of work, move it between the lists below, and when the owner adds to the plan, add a line to the plan log at the bottom in the same commit as the design doc change.
 
-Last updated: **2026-12-02**
+Last updated: **2026-12-03**
 
 ---
 
@@ -17,6 +17,8 @@ Last updated: **2026-12-02**
 - Titles and milestones, milestone skills.
 - System notices (bottom right), level ceiling at 100, storming a breaking gate, corruption spread around dungeon breaks, fireflies.
 - Top-right minimap (first version): north-up terrain, rank-colored nearby gates, player dots, objective-marker hook, biome tint, coordinates, and cave layer.
+- Combat review fixes (Codex 12, `codex/12-world-map`): weapon draw-window prediction, old-item classification, bash/riposte separation and held-shield validation, and attack-speed-scaled tool wind-ups.
+- World map and discovery (§11, Codex 12): server-saved per-player/per-dimension chunk discovery, regional map charting, loaded-chunk-only cached terrain tiles, full-screen `M` map with pan/zoom, known gate/waypoint/zone/objective/player markers and toggles, and discovered terrain on the minimap.
 - Waypoint stones (§16f): craftable rune marker, dimension restrictions, per-dimension saved locations, player attunement, owner rename/delete controls in the list, validated safe travel with cooldown, and cyan minimap markers.
 - Equipment: 8 accessory slots with rolled stats, mob drops, GEAR screen.
 - Awakening Stones and crystal formations, Awakening Shards, Shard Vessel charging, Reawakening vision, reroll that keeps 3 random skills.
@@ -64,12 +66,12 @@ In roughly this order (see `ROADMAP.md` for the full list):
 2. First gate monsters with full animation sets, using the built material drop and crystal system (§18, roadmap 8).
 3. First Souls-style boss (§10, roadmap 12), plus Claude's visual polish for parry/guard/riposte poses per weapon class, sparks/clang, client hitstop hook, and mob stagger animations.
 4. Civilizations: lowest-tier town first, with the shabby-shed spawn, house waypoint stones, an Awakening Stone in the center, the Hunter's Association, currency and basic NPC roles (§16a to 16d).
-5. Connect Association quests to the minimap objective hook; add civilization discovery and a full-screen map (§11).
+5. Connect Association quests to the objective hook and add civilization discovery and markers to the world map (§11).
 6. Trains between civilization tiers, then subways (§16f).
 7. Skill workbench and the chosen-and-stacking skill retention on reroll (§4, §6), crafting stations like the Synthesizer.
 8. Finish the cinematic art passes (§17): complete the shared style kit and review existing block, item, FX, and reshaped-block work in game.
 9. Later: land and apartments, builder schematics with holograms and worker NPCs (§16e), auctions, arenas, magic stores, civilization-locked NPCs, continents as dimensions with airports and planes, 5 mythical bosses per continent (§16g).
-10. Later, from the 2026-12-02 additions: magic combat (§19), Mirror Dungeons and sealed zones (§9), the map overhaul (§11), continent progression gating (§16g), the continent-select world screen (§20), the raised dragon (§13), and the hidden realms behind the plane takeover (§16f, §16h).
+10. Later, from the 2026-12-02 additions: magic combat (§19), Mirror Dungeons and sealed zones (§9), continent map data and travel routes (§11, §16g), continent progression gating (§16g), the continent-select world screen (§20), the raised dragon (§13), and the hidden realms behind the plane takeover (§16f, §16h).
 
 ## Plan log
 
