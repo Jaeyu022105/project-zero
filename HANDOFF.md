@@ -16,7 +16,7 @@ After every meaningful prompt or implementation pass, update this file with:
 - **Session logs (bottom, oldest first, newest last)** are history. Append one per task using the format `### Session Log â€” YYYY-MM-DD (Short Title)` with **Context & Direction Check**, **Changes Made**, **Verification Executed**, and **Remaining Recommendations**, separated by `---`. Do not rewrite old logs.
 - To find unlogged work, compare `git log -1 -- HANDOFF.md` with `git log` on `main`.
 
-Last caught up: **2026-12-02** (Parry & Poise Task 4 on `gemini/parry-poise`: riposte finisher window, `2.5x`/`2.0x` boss damage, `MeleeAttackPacket` hook, `PlayerAnim.RIPOSTE` placeholder).
+Last caught up: **2026-12-02** (Parry & Poise Task 5 on `gemini/parry-poise`: `HardStartRules` rank-band knobs, `projectzeroHardStart` gamerule, `MobScaling` + `PoiseRules` integration).
 
 ---
 
@@ -1786,5 +1786,36 @@ Tested: `gradlew build` passes on the owner's PC. Not yet tested in game (runCli
 **Remaining Recommendations**
 
 1. Task 5: Hard-start knobs (`gates/HardStartRules`, `projectzeroHardStart` gamerule, `MobScaling` integration, and level-1 vs E-rank hit count comparison).
+
+---
+
+### Session Log — 2026-12-02 (Parry & Poise Task 5: Hard-start scaling knobs)
+
+**Context & Direction Check**
+
+- Implemented Task 5 of `gemini-parry-poise.md` (`DESIGN-DOCUMENT.md` §2 "A hard start", §9 tuning line) on branch `gemini/parry-poise`.
+- Built tunable knobs in `gates/HardStartRules` behind gamerule `projectzeroHardStart` (default `true`) without retuning baseline combat.
+
+**Changes Made**
+
+- `gates/HardStartRules.java` (new): registers `projectzeroHardStart` gamerule (default `true`) and linear band interpolation (`bandProgress(rank, mobLevel)` from `0.0` at `minLevel` to `1.0` at `maxLevel`).
+  - Chosen defaults at bottom of rank band (`t = 0.0`, e.g. E-rank Lv 1): `BOTTOM_HEALTH_MULT = 2.0`, `BOTTOM_DAMAGE_MULT = 2.0`, `BOTTOM_POISE_MULT = 1.5`.
+  - Chosen defaults at top of rank band (`t = 1.0`, e.g. E-rank Lv 15): `TOP_HEALTH_MULT = 1.0`, `TOP_DAMAGE_MULT = 1.0`, `TOP_POISE_MULT = 1.0` (exact match to prior baseline).
+  - Reasoning: at E-rank Lv 1, `2.0x` HP + `2.0x` damage turns a vanilla-equivalent zombie into a real threat that drops an unprepared Lv 1 player in 4 hits and takes 7 Iron Sword hits to brute-force, while `1.5x` poise rewards timing a clean parry + `2.5x` riposte over trading swings. By Lv 15 (top of E band) all three multipliers taper smoothly to `1.0x`.
+- `gates/MobScaling.java`, `combat/PoiseRules.java`, `ProjectZero.java`: applied `HardStartRules` HP/damage/poise multipliers inside `MobScaling.apply`, saved `HP_MULT_KEY` & `POISE_MULT_KEY` so `unscaledMaxHealth` keeps XP accurate and `PoiseRules.poiseFor` scales poise cleanly, and called `HardStartRules.init()` on mod init. When `projectzeroHardStart` is `false`, all multipliers are `1.0`.
+- `DESIGN-DOCUMENT.md` §2 & `PROGRESS.md`: updated hard-start status.
+
+**Verification Executed**
+
+- `gradlew.bat build --no-daemon`: **BUILD SUCCESSFUL**.
+- `gradlew.bat runClient --no-daemon` (survival mode, Normal difficulty, Level 1 unarmored player with Iron Sword vs E-rank Zombie):
+  - **`projectzeroHardStart = true`, E-rank Lv 1 (bottom):** `hp=40.0`, `atk=6.0`, `poise=30.0` → **7** Iron Sword hits to kill mob, **4** mob hits to kill Lv 1 player.
+  - **`projectzeroHardStart = true`, E-rank Lv 15 (top):** `hp=20.0`, `atk=3.0`, `poise=10.0` (exact baseline match).
+  - **`projectzeroHardStart = false`, E-rank Lv 1:** `hp=20.0`, `atk=3.0`, `poise=10.0` → **4** Iron Sword hits to kill mob, **7** mob hits to kill Lv 1 player. Zero mod errors from our changes in `run/logs/latest.log`.
+- Placeholders: none added in Task 5.
+
+**Remaining Recommendations**
+
+1. Bonus items: Agility sliver on parry window + `/pz combat dummy` 40-tick training dummy, then final handoff summary.
 
 ---

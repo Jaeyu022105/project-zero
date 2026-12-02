@@ -24,6 +24,8 @@ public final class MobScaling {
     public static final String SCALED_KEY = ProjectZero.MOD_ID + ":mob_scaled";
     public static final String GATE_MONSTER_KEY = ProjectZero.MOD_ID + ":gate_monster";
     public static final String GATE_BOSS_KEY = ProjectZero.MOD_ID + ":gate_boss";
+    public static final String HP_MULT_KEY = ProjectZero.MOD_ID + ":mob_hp_mult";
+    public static final String POISE_MULT_KEY = ProjectZero.MOD_ID + ":mob_poise_mult";
 
     public static final ResourceLocation HEALTH_MODIFIER_ID = ProjectZero.id("mob_rank_health");
     public static final ResourceLocation DAMAGE_MODIFIER_ID = ProjectZero.id("mob_rank_damage");
@@ -35,23 +37,28 @@ public final class MobScaling {
      */
     public static void apply(LivingEntity entity, GateRank rank, int mobLevel) {
         int clampedLevel = Math.max(1, Math.min(LevelingRules.MAX_LEVEL, mobLevel));
-        double multBonus = rank.multiplier() - 1.0;
+        boolean hardStart = HardStartRules.isEnabled(entity.level());
+        double hpTotalMult = rank.multiplier() * HardStartRules.healthMultiplier(rank, clampedLevel, hardStart);
+        double dmgTotalMult = rank.multiplier() * HardStartRules.damageMultiplier(rank, clampedLevel, hardStart);
+        double poiseMult = HardStartRules.poiseMultiplier(rank, clampedLevel, hardStart);
+        double hpBonus = hpTotalMult - 1.0;
+        double dmgBonus = dmgTotalMult - 1.0;
 
         AttributeInstance hpInst = entity.getAttribute(Attributes.MAX_HEALTH);
         if (hpInst != null) {
             hpInst.removeModifier(HEALTH_MODIFIER_ID);
-            if (multBonus != 0.0) {
+            if (hpBonus != 0.0) {
                 hpInst.addPermanentModifier(new AttributeModifier(
-                        HEALTH_MODIFIER_ID, multBonus, AttributeModifier.Operation.ADD_MULTIPLIED_BASE));
+                        HEALTH_MODIFIER_ID, hpBonus, AttributeModifier.Operation.ADD_MULTIPLIED_BASE));
             }
         }
 
         AttributeInstance atkInst = entity.getAttribute(Attributes.ATTACK_DAMAGE);
         if (atkInst != null) {
             atkInst.removeModifier(DAMAGE_MODIFIER_ID);
-            if (multBonus != 0.0) {
+            if (dmgBonus != 0.0) {
                 atkInst.addPermanentModifier(new AttributeModifier(
-                        DAMAGE_MODIFIER_ID, multBonus, AttributeModifier.Operation.ADD_MULTIPLIED_BASE));
+                        DAMAGE_MODIFIER_ID, dmgBonus, AttributeModifier.Operation.ADD_MULTIPLIED_BASE));
             }
         }
 
@@ -60,6 +67,8 @@ public final class MobScaling {
         entity.getPersistentData().putBoolean(SCALED_KEY, true);
         entity.getPersistentData().putString(RANK_KEY, rank.name());
         entity.getPersistentData().putInt(LEVEL_KEY, clampedLevel);
+        entity.getPersistentData().putDouble(HP_MULT_KEY, hpTotalMult);
+        entity.getPersistentData().putDouble(POISE_MULT_KEY, poiseMult);
 
         Component baseName = entity.getType().getDescription();
         entity.setCustomName(Component.literal("[" + rank.name() + " · Lv " + clampedLevel + "] ")
@@ -88,10 +97,25 @@ public final class MobScaling {
 
     /** Returns the entity's max health prior to {@link #HEALTH_MODIFIER_ID}, so XP doesn't double-count rank. */
     public static double unscaledMaxHealth(LivingEntity entity) {
-        GateRank rank = getRank(entity);
-        if (rank != null && isScaled(entity) && rank.multiplier() > 0.0) {
-            return entity.getMaxHealth() / rank.multiplier();
+        if (isScaled(entity)) {
+            if (entity.getPersistentData().contains(HP_MULT_KEY)) {
+                double m = entity.getPersistentData().getDouble(HP_MULT_KEY);
+                if (m > 0.0) return entity.getMaxHealth() / m;
+            }
+            GateRank rank = getRank(entity);
+            if (rank != null && rank.multiplier() > 0.0) {
+                return entity.getMaxHealth() / rank.multiplier();
+            }
         }
         return entity.getMaxHealth();
+    }
+
+    /** Returns the hard-start poise multiplier saved on a scaled gate mob (1.0 if unscaled or disabled). */
+    public static double poiseMultiplier(LivingEntity entity) {
+        if (isScaled(entity) && entity.getPersistentData().contains(POISE_MULT_KEY)) {
+            double m = entity.getPersistentData().getDouble(POISE_MULT_KEY);
+            return m > 0.0 ? m : 1.0;
+        }
+        return 1.0;
     }
 }

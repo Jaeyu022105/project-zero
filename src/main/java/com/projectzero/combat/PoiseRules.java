@@ -40,10 +40,10 @@ public final class PoiseRules {
     /** Damage multiplier against a staggered mob. */
     public static final float STAGGERED_DAMAGE_MULT = 1.25F;
 
-    /** Computes a mob's maximum poise pool from its max health and boss status. */
+    /** Computes a mob's maximum poise pool from its max health, boss status, and hard-start scaling. */
     public static double poiseFor(LivingEntity entity) {
         double mult = BossAffinity.isBoss(entity) ? BOSS_POISE_PER_HP : NORMAL_POISE_PER_HP;
-        return Math.max(MIN_POISE, entity.getMaxHealth() * mult);
+        return Math.max(MIN_POISE, entity.getMaxHealth() * mult * com.projectzero.gates.MobScaling.poiseMultiplier(entity));
     }
 
     /** Computes poise damage for a player's melee strike using WeaponFeelRules.strikeTicks as weight class. */

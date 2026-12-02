@@ -55,6 +55,7 @@ public final class ProjectZero {
         modBus.addListener(com.projectzero.worldgen.ModWorldgen::onCommonSetup);
 
         GateRules.init();
+        com.projectzero.gates.HardStartRules.init();
         context.registerConfig(net.minecraftforge.fml.config.ModConfig.Type.CLIENT, com.projectzero.config.ClientConfig.SPEC);
         ModNetwork.register();
         LOGGER.info("[System] Project Zero loaded. Welcome, Player.");
