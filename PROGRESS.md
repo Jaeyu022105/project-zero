@@ -108,3 +108,4 @@ Additions and changes to the plan, newest last. One line each, with the design d
   - Parry with a short timing window, poise break and riposte; some attacks can't be parried (§10).
   - A hard start: a new low-rank player is nearly helpless even in E-rank gates, so they must grind, parry and learn combos (§2, §9).
   - Our own 3D hunter armor (light, medium, bulky heavy with big shoulder pads; shoulder and cloak slots; ranked, civilization and boss sets), shields, and every weapon class (§12b).
+  - Notes from the owner's learning-set videos: dragon flight chase camera and wingtip wind trails (§13); a System dialogue in the starry void before the continent choice (§20).
