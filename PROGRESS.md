@@ -13,7 +13,7 @@ Last updated: **2026-12-02**
 **Character and the System**
 - Leveling 1 to 100, XP from every mob (gate monsters ×3, bosses ×10), 5 points a level, soft-capped stats, status window (K).
 - Random jobs by rarity at level 10, chosen in the Library domain (orbiting face-down cards).
-- Skills: mana, cooldowns, 4 basic skills, 10 job signature skills, Skillbooks, Skills window with 3 presets (J, R to cycle).
+- Skills: mana, cooldowns, 4 basic skills, 10 job signature skills (with Shadow Step afterimage first draft on `gemini/sealed-zones`), Skillbooks, Skills window with 3 presets (J, R to cycle).
 - Titles and milestones, milestone skills.
 - System notices (bottom right), level ceiling at 100, storming a breaking gate, corruption spread around dungeon breaks, fireflies.
 - Top-right minimap (first version): north-up terrain, rank-colored nearby gates, player dots, objective-marker hook, biome tint, coordinates, and cave layer.

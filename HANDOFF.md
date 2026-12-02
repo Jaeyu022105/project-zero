@@ -16,7 +16,7 @@ After every meaningful prompt or implementation pass, update this file with:
 - **Session logs (bottom, oldest first, newest last)** are history. Append one per task using the format `### Session Log â€” YYYY-MM-DD (Short Title)` with **Context & Direction Check**, **Changes Made**, **Verification Executed**, and **Remaining Recommendations**, separated by `---`. Do not rewrite old logs.
 - To find unlogged work, compare `git log -1 -- HANDOFF.md` with `git log` on `main`.
 
-Last caught up: **2026-12-02** (Sealed Zones Task 1 on `gemini/sealed-zones`: parry/poise review fixes — transient stagger without `NoAI`, guard-release never dropped, leak cleanup, `projectzero:hardStart` rename, offhand-shield food fix).
+Last caught up: **2026-12-02** (Sealed Zones Task 2 on `gemini/sealed-zones`: Shadow Step afterimage first draft — `AfterimagePacket`, `client/fx/AfterimageRenderer`, `fx.shadowAfterimage` config).
 
 ---
 
@@ -1895,5 +1895,33 @@ Tested: `gradlew build` passes on the owner's PC. Not yet tested in game (runCli
 **Remaining Recommendations**
 
 1. Task 2: Shadow Step afterimage first draft (`AfterimagePacket`, `client/fx/AfterimageRenderer`, `fx.shadowAfterimage` config).
+
+---
+
+### Session Log — 2026-12-02 (Sealed Zones Task 2: Shadow Step afterimage, first draft)
+
+**Context & Direction Check**
+
+- Implemented Task 2 of `gemini-sealed-zones.md` (`DESIGN-DOCUMENT.md` §4 "Shadow Step afterimage") on branch `gemini/sealed-zones`. Purely client-visual (no entity, no hitbox, nothing saved).
+
+**Changes Made**
+
+- `skills/SkillRules.java` & `skills/SkillBehaviors.java`: added `SHADOW_AFTERIMAGE_TICKS = 20`, `SHADOW_AFTERIMAGE_TINT = 0x6E2BB8`, and reusable `SkillBehaviors.spawnAfterimage(ServerPlayer, int, int)` (also overload with `animId`/`animProgress`), called in `castShadowStep` **before** teleporting so the afterimage stays at the departure spot and broadcasts via `ModNetwork.sendToTrackingAndSelf`.
+- `network/AfterimagePacket.java` & `network/ModNetwork.java`: added S2C `AfterimagePacket` (playerId, position, body/head yaw, pitch, crouch, anim pose + progress, duration, tint) and bumped `PROTOCOL_VERSION` to `18`.
+- `config/ClientConfig.java`: added `fx.shadowAfterimage` (default `true`).
+- `client/ClientAfterimageCache.java`, `client/ClientEvents.java`, `client/fx/AfterimageRenderer.java` (new): renders a frozen two-pass silhouette using the player's `PlayerRenderer` model (`RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS`): slightly expanded translucent violet rim shell + smoky near-black core fading from `~0.62` alpha to `0`, with rising `SMOKE` + violet `Fx.mote` wisps that respect `ParticleStatus` (`MINIMAL` hides wisps while keeping the silhouette).
+- `DESIGN-DOCUMENT.md` §4 & `PROGRESS.md`: marked Shadow Step afterimage `[Built]` (first draft; polish for Claude).
+
+**Verification Executed**
+
+- `gradlew.bat build --no-daemon`: **BUILD SUCCESSFUL**.
+- `gradlew.bat runClient --no-daemon` (`pz_parry_test`, Veilstalker with `shadow_step`):
+  - Cast into empty air in 3rd person (`Particles=ALL`): `received=1`, `wisps=5`, `posAtOrigin=true` (at departure spot, player teleported away), expired cleanly after 20t.
+  - Cast at a zombie in 1st person (`Particles=MINIMAL`): `totalRx=2`, `active=1`, `wisps=0` (wisps hidden, silhouette kept). Zero mod errors in `run/logs/latest.log`.
+- `TODO(claude-art)` / polish ideas for Claude: replace the expanded-scale shell pass with a true rim/dissolve shader, include worn armor / held item silhouette if desired, and capture jointed elbow/knee bends from `AnimatedPlayerModel`.
+
+**Remaining Recommendations**
+
+1. Task 3: Sealed zones — trigger, warning, dome pushback/teleport blocking, `SealedZoneSyncPacket`, and `/pz zone` commands.
 
 ---

@@ -398,6 +398,26 @@ public final class SkillBehaviors {
         }
     }
 
+    /**
+     * Reusable server helper to spawn a fading player afterimage at {@code player}'s current position
+     * and pose, broadcast to tracking clients and the caster. Ready for Dash or other blink skills later.
+     */
+    public static void spawnAfterimage(ServerPlayer player, int durationTicks, int tintRgb) {
+        spawnAfterimage(player, durationTicks, tintRgb, com.projectzero.anim.PlayerAnim.DASH.ordinal(), 0.25F);
+    }
+
+    public static void spawnAfterimage(ServerPlayer player, int durationTicks, int tintRgb, int animId, float animProgress) {
+        ModNetwork.sendToTrackingAndSelf(player, new com.projectzero.network.AfterimagePacket(
+                player.getId(),
+                player.getX(), player.getY(), player.getZ(),
+                player.yBodyRot, player.getYHeadRot(), player.getXRot(),
+                player.isCrouching(),
+                animId, animProgress,
+                durationTicks,
+                tintRgb
+        ));
+    }
+
     /** Veilstalker: blinks behind the aimed target (or forward) and empowers the next strike. */
     private static boolean castShadowStep(ServerPlayer player, Skill skill, JsonObject params) {
         double range = GsonHelper.getAsDouble(params, "range", 14.0);
@@ -406,6 +426,8 @@ public final class SkillBehaviors {
 
         ServerLevel level = player.serverLevel();
         Vec3 origin = player.position();
+        // Capture the dark shadow afterimage at the departure pose before teleporting (DESIGN-DOCUMENT §4).
+        spawnAfterimage(player, SkillRules.SHADOW_AFTERIMAGE_TICKS, SkillRules.SHADOW_AFTERIMAGE_TINT);
         level.sendParticles(Fx.mote(SkillFx.SHADOW, 1.5F), player.getX(), player.getY() + 1.0, player.getZ(),
                 24, 0.3, 0.6, 0.3, 0.08);
 

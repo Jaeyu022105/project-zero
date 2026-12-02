@@ -26,6 +26,7 @@ public final class ClientEvents {
         ClientWornGear.clear();
         ClientSkillVisuals.clear();
         SystemNoticeOverlay.clear();
+        ClientAfterimageCache.clear();
         GauntletLayer.clearCache();
         BackpackMotion.clear();
     }

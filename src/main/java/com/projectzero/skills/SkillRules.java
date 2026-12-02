@@ -10,6 +10,10 @@ public final class SkillRules {
     public static final int PRESETS = 3;
     /** Ticks after a preset swap before skills can be cast: swapping is a choice, not free (0.5 s). */
     public static final int PRESET_SWAP_LOCK_TICKS = 10;
+    /** Duration in ticks for the Shadow Step shadow-copy afterimage (~1 second). */
+    public static final int SHADOW_AFTERIMAGE_TICKS = 20;
+    /** Violet edge tint RGB for Shadow Step afterimages. */
+    public static final int SHADOW_AFTERIMAGE_TINT = 0x6E2BB8;
 
     /** Base flat mana regenerated per second. */
     public static final double MANA_REGEN_BASE_PER_SECOND = 1.0;

@@ -22,7 +22,8 @@ public final class ModNetwork {
     // 13: companion stat spending and Bond Crystal use; job companion flag.
     // 14: backpack menu-open request.
     // 17: guard / parry timing packets (GuardPacket, ParryFeedbackPacket).
-    private static final int PROTOCOL_VERSION = 17;
+    // 18: Shadow Step afterimage packet (AfterimagePacket).
+    private static final int PROTOCOL_VERSION = 18;
 
     public static final SimpleChannel CHANNEL = ChannelBuilder
             .named(ProjectZero.id("main"))
@@ -182,6 +183,12 @@ public final class ModNetwork {
                 .encoder(ParryFeedbackPacket::encode)
                 .decoder(ParryFeedbackPacket::decode)
                 .consumerMainThread(ParryFeedbackPacket::handle)
+                .add();
+
+        CHANNEL.messageBuilder(AfterimagePacket.class, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(AfterimagePacket::encode)
+                .decoder(AfterimagePacket::decode)
+                .consumerMainThread(AfterimagePacket::handle)
                 .add();
     }
 
