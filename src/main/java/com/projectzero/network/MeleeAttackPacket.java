@@ -103,6 +103,9 @@ public record MeleeAttackPacket(boolean strike, boolean cancel, int targetId, in
 
     private static boolean validTarget(ServerPlayer player, LivingEntity target) {
         double reach = player.getAbilities().instabuild ? 5.0 : 3.75;
+        com.projectzero.combat.WeaponClass wc = com.projectzero.combat.WeaponClassRules.classify(
+                player.getMainHandItem(), WeaponFeelRules.attackSpeed(player));
+        if (wc != null) reach += com.projectzero.combat.WeaponClassRules.reachBonus(wc);
         net.minecraft.world.phys.Vec3 eye = player.getEyePosition();
         net.minecraft.world.phys.AABB box = target.getBoundingBox();
         net.minecraft.world.phys.Vec3 closest = new net.minecraft.world.phys.Vec3(

@@ -46,12 +46,11 @@ public final class PoiseRules {
         return Math.max(MIN_POISE, entity.getMaxHealth() * mult * com.projectzero.gates.MobScaling.poiseMultiplier(entity));
     }
 
-    /** Computes poise damage for a player's melee strike using WeaponFeelRules.strikeTicks as weight class. */
+    /** Computes poise damage for a player's melee strike using its {@link WeaponClass}. */
     public static double meleePoiseDamage(ItemStack held, double attackSpeed) {
-        if (held.isEmpty()) return FIST_POISE_DAMAGE;
-        int strikeTicks = WeaponFeelRules.strikeTicks(held, attackSpeed);
-        double t = Mth.clamp((strikeTicks - LIGHT_STRIKE_TICKS) / (HEAVY_STRIKE_TICKS - LIGHT_STRIKE_TICKS), 0.0, 1.0);
-        return Mth.lerp(t, LIGHT_POISE_DAMAGE, HEAVY_POISE_DAMAGE);
+        WeaponClass wc = WeaponClassRules.classify(held, attackSpeed);
+        if (wc == null) return FIST_POISE_DAMAGE;
+        return WeaponClassRules.poiseDamage(wc);
     }
 
     /** Poise damage dealt by a clean parry (breaks normal mobs immediately, 35% of pool on bosses). */

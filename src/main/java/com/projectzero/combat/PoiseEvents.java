@@ -40,12 +40,17 @@ public final class PoiseEvents {
             event.setAmount(event.getAmount() * PoiseRules.STAGGERED_DAMAGE_MULT);
         }
 
-        // Direct player melee hits deal poise damage scaled by WeaponFeelRules.strikeTicks (skip on riposte finisher).
+        // Direct player melee hits deal poise damage by WeaponClass (skip on riposte finisher).
         if (!ParryService.isRiposteStrikeThisTick(target)
                 && event.getSource().getDirectEntity() instanceof ServerPlayer attacker
                 && event.getSource().getEntity() == attacker) {
-            double poiseDmg = PoiseRules.meleePoiseDamage(
-                    attacker.getMainHandItem(), WeaponFeelRules.attackSpeed(attacker));
+            double atkSpeed = WeaponFeelRules.attackSpeed(attacker);
+            WeaponClass wc = WeaponClassRules.classify(attacker.getMainHandItem(), atkSpeed);
+            double poiseDmg = PoiseRules.meleePoiseDamage(attacker.getMainHandItem(), atkSpeed);
+            // Hammers and maces deal triple poise damage against shield-blocking targets (§12b).
+            if (wc != null && WeaponClassRules.breaksGuards(wc) && target.isBlocking()) {
+                poiseDmg *= 3.0;
+            }
             PoiseService.damagePoise(target, poiseDmg, attacker);
         }
     }

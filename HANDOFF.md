@@ -16,7 +16,7 @@ After every meaningful prompt or implementation pass, update this file with:
 - **Session logs (bottom, oldest first, newest last)** are history. Append one per task using the format `### Session Log â€” YYYY-MM-DD (Short Title)` with **Context & Direction Check**, **Changes Made**, **Verification Executed**, and **Remaining Recommendations**, separated by `---`. Do not rewrite old logs.
 - To find unlogged work, compare `git log -1 -- HANDOFF.md` with `git log` on `main`.
 
-Last caught up: **2026-12-02** (Weapon-Classes Task 1 on `gemini/weapon-classes`: sealed-zone dimension-travel & gate-entry blocking plus lost-boss respawn recovery).
+Last caught up: **2026-12-02** (Weapon-Classes Task 2 on `gemini/weapon-classes`: `WeaponClass`, `WeaponClassRules`, 16 `#projectzero:weapon_class/*` item tags, reach modifier, hammer/mace guard-break hook, and item tooltip).
 
 ---
 
@@ -2111,5 +2111,37 @@ Tested: `gradlew build` passes on the owner's PC. Not yet tested in game (runCli
 **Remaining Recommendations**
 
 1. Task 2: Weapon classes (`WeaponClass`, `WeaponClassRules`, item tags, tooltip line, guard-break hook for hammers/maces).
+
+---
+
+### Session Log — 2026-12-02 (Weapon-Classes Task 2: Weapon classes, tags, rules & tooltips)
+
+**Context & Direction Check**
+
+- Implemented Task 2 of `gemini-weapon-classes.md` (`DESIGN-DOCUMENT.md` §12b "Weapon classes") on branch `gemini/weapon-classes`.
+
+**Changes Made**
+
+- `combat/WeaponClass.java` & `combat/WeaponClassRules.java` (new): 16 melee classes (`FIST`, `DAGGER`, `SHORT_SWORD`, `LONGSWORD`, `GREATSWORD`, `CURVED_BLADE`, `SPEAR`, `AXE`, `GREAT_AXE`, `HAMMER`, `GAUNTLET`, `SCYTHE`, `WHIP`, `WAND`, `STAFF`, `TOOL`). Resolves from `#projectzero:weapon_class/<name>` item tags first, excludes non-melee items (bows, crossbows, shields, fishing rods, throwables, blocks), then falls back by item type (`SwordItem -> LONGSWORD`, `AxeItem -> AXE`, `MaceItem -> HAMMER`, `TridentItem -> SPEAR`, `DiggerItem -> TOOL`) and attack speed.
+  - Per-class numbers: `FIST` (1t, 2.0 poise, 3-hit), `DAGGER` (2t, 4.0, 4-hit), `SHORT_SWORD` (2t, 5.0, 3-hit), `LONGSWORD` (3t, 6.0, 3-hit — vanilla swords were 3t / 5.67), `GREATSWORD` (7t, 15.0, 2-hit, +0.35 reach), `CURVED_BLADE` (3t, 6.0, 3-hit), `SPEAR` (4t, 7.5, 3-hit, +0.75 reach), `AXE` (6t, 10.5, 2-hit — vanilla axes were 6t / 10.67), `GREAT_AXE` (8t, 16.0, 2-hit, +0.25 reach), `HAMMER` (8t, 14.0, 2-hit, `breaksGuards=true`), `GAUNTLET` (2t, 5.5, 4-hit), `SCYTHE` (5t, 9.0, 3-hit, +0.65 reach), `WHIP` (3t, 4.5, 3-hit, +1.0 reach), `WAND` (2t, 3.0, 2-hit), `STAFF` (4t, 6.5, 2-hit, +0.40 reach), `TOOL` (4t, 6.0, 2-hit).
+- `data/projectzero/tags/item/weapon_class/*.json` (new, 16 files): populates `longsword`, `axe`, `hammer`, `spear`, `tool` with vanilla items so datapacks can reclassify them; remaining 11 empty tags ready for datapacks and future mod weapons.
+- `combat/WeaponFeelRules.java` & `combat/PoiseRules.java`: rewritten to read wind-up, animation, and poise damage from `WeaponClassRules`.
+- `combat/WeaponClassEvents.java` & `network/MeleeAttackPacket.java`: applies transient `Attributes.ENTITY_INTERACTION_RANGE` modifier (`projectzero:weapon_class_reach`) on main-hand change/login/respawn AND adds `reachBonus` in `MeleeAttackPacket.validTarget`.
+- `combat/PoiseEvents.java`: hammers/maces (`WeaponClassRules.breaksGuards`) deal 3x poise damage against shield-blocking targets.
+- `client/WeaponClassClientEvents.java` (new): appends gray `Class: <Name>` tooltip line to melee items.
+- `DESIGN-DOCUMENT.md` §12b & `PROGRESS.md`: marked the Weapon classes bullet `[Built]`.
+
+**Verification Executed**
+
+- `gradlew.bat build --no-daemon`: **BUILD SUCCESSFUL**.
+- `gradlew.bat runClient --no-daemon` (`pz_parry_test`):
+  - Verified fist (1t/2.0), iron sword (3t/6.0), iron axe (6t/10.5), mace (8t/14.0, `breaksGuards=true`), trident (4t/7.5, `ENTITY_INTERACTION_RANGE` modifier active), iron pickaxe (4t/6.0), bow (`null`), and actual zombie hit dealing `6.0` poise.
+  - Verified live datapack `/reload` moving `minecraft:iron_sword` into `#projectzero:weapon_class/greatsword` changed it to `GREATSWORD (7t, 15.0 poise)`.
+  - Verified save-and-quit reload restored `LONGSWORD` and preserved trident reach modifier (`tridentReachMod=true`). Zero mod errors in `run/logs/latest.log`.
+
+**Remaining Recommendations**
+
+1. Task 3: Four shields (`buckler`, `round_shield`, `kite_shield`, `tower_shield`), `ShieldKind`/`ShieldRules`, parry/block hooks, and shield bash.
+2. `TODO(claude-art)`: replace placeholder per-class `PlayerAnim` mappings in `WeaponClassRules.stats` with dedicated per-class swing poses.
 
 ---
