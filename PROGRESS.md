@@ -104,3 +104,4 @@ Additions and changes to the plan, newest last. One line each, with the design d
   - Raised dragon summon: caught mid-fall from a sigil, momentum-based flight (§13).
   - Secret plane takeover into two hidden realms, heaven-like and hell-like, with clues from airport NPCs (§16f, §16h).
   - Other AIs may draw art first; Claude polishes and wires it in (§17c).
+  - Subways are the quick way to reach far biomes on a continent for Association quests (§16f).
