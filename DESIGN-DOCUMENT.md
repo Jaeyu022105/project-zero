@@ -294,7 +294,7 @@ Our own mechanic, not in Solo Leveling.
 **[Planned].** The owner wants the full range of gear a hunter in this genre carries: bulky hunter armor with big shoulder pads, shields and every kind of weapon. Every design is our own; nothing is copied from Solo Leveling or any other work.
 
 - **Armor is our own 3D gear, not vanilla armor:** each piece has its own model on the player (like the worn backpacks), so armor can be bulky and layered: big shoulder pads, raised collars, bracers, greaves, belts with pouches, cloaks and coats that sway, masks and visors.
-- **Weight classes:**
+- **[Built] Weight classes** (classification, tags, transient speed/KB-res modifiers, player poise interrupt thresholds, parry/wind-up deltas, and `StatusScreen` line built on `gemini/weapon-classes`; 3D armor models & extra slots `TODO(claude-art)`):
 
   | Class | Look | Feel |
   |---|---|---|

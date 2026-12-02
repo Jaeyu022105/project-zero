@@ -71,7 +71,8 @@ public final class ParryRules {
         double agilityBonus = AGILITY_WINDOW_MAX_BONUS * agilityP / (agilityP + WINDOW_STAT_SOFT_K);
         int extra = Math.min(MAX_STAT_WINDOW_BONUS, Math.max(0, (int) Math.floor(senseBonus + agilityBonus)));
         int shieldDelta = shield != null ? ShieldRules.stats(shield).parryWindowDelta() : 0;
-        return Math.max(2, BASE_PARRY_WINDOW_TICKS + extra + shieldDelta);
+        int armorDelta = ArmorWeightRules.parryWindowDelta(player);
+        return Math.max(2, BASE_PARRY_WINDOW_TICKS + extra + shieldDelta + armorDelta);
     }
 
     /** Plain-block incoming damage multiplier for {@code player} (shield kind overrides base weapon block). */

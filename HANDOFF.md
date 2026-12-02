@@ -16,7 +16,7 @@ After every meaningful prompt or implementation pass, update this file with:
 - **Session logs (bottom, oldest first, newest last)** are history. Append one per task using the format `### Session Log â€” YYYY-MM-DD (Short Title)` with **Context & Direction Check**, **Changes Made**, **Verification Executed**, and **Remaining Recommendations**, separated by `---`. Do not rewrite old logs.
 - To find unlogged work, compare `git log -1 -- HANDOFF.md` with `git log` on `main`.
 
-Last caught up: **2026-12-02** (Weapon-Classes Task 3 on `gemini/weapon-classes`: four hunter shields with unique textures & recipes, parry/block/projectile/slow rules, and shield bash).
+Last caught up: **2026-12-02** (Weapon-Classes Task 4 on `gemini/weapon-classes`: `ArmorWeight`, `ArmorWeightRules`, `#projectzero:armor_weight/*` tags, `PoiseRules.playerPoise` wind-up interrupt thresholds, and `StatusScreen` `ARMOR:` line).
 
 ---
 
@@ -2179,5 +2179,39 @@ Tested: `gradlew build` passes on the owner's PC. Not yet tested in game (runCli
 
 1. Task 4: Armor weight (`ArmorWeight`, `ArmorWeightRules`, `#projectzero:armor_weight/*` tags), player poise (`PoiseRules.playerPoise`), wind-up interrupt thresholds, parry window bonus/penalty, and StatusScreen `ARMOR:` line.
 2. `TODO(claude-art)`: 3D shield models/in-hand rendering, final 16x16 shield icons, and `SHIELD_BASH` pose.
+
+---
+
+### Session Log — 2026-12-02 (Weapon-Classes Task 4: Armor weight & player poise)
+
+**Context & Direction Check**
+
+- Implemented Task 4 of `gemini-weapon-classes.md` (`DESIGN-DOCUMENT.md` §12b "Weight classes", `PoiseRules.playerPoise`) on branch `gemini/weapon-classes`. No new armor items or armor slots (shoulders/cloak and 3D armor models stay Claude's).
+
+**Changes Made**
+
+- `combat/ArmorWeight.java`, `combat/ArmorWeightRules.java`, `combat/ArmorWeightEvents.java` (new):
+  - Classifies each armor slot via `#projectzero:armor_weight/{light,medium,heavy}` tags first, then vanilla material fallback (`LEATHER`/`TURTLE` = `LIGHT` score 1, `CHAIN`/`GOLD`/`IRON` = `MEDIUM` score 2, `DIAMOND`/`NETHERITE` = `HEAVY` score 3).
+  - Weighted sum with chestplate counting double (max 15): `0` = `NONE`, `1..6` = `LIGHT`, `7..11` = `MEDIUM`, `12+` = `HEAVY`.
+  - Transient attribute modifiers recomputed on `LivingEquipmentChangeEvent` (armor slots), login, and respawn:
+    - `LIGHT`: `+3%` speed, `0` KB res, `0.0` poise threshold, `+1` parry window tick.
+    - `MEDIUM`: `0%` speed, `+0.10` KB res, `4.0` poise threshold, `0` parry delta.
+    - `HEAVY`: `-6%` speed, `+0.25` KB res, `8.0` poise threshold, `-1` parry window tick (min 2), `+1` wind-up tick on classes with `>= 4` base wind-up ticks.
+- `data/projectzero/tags/item/armor_weight/{light,medium,heavy}.json` (new): populates vanilla leather/turtle, chain/gold/iron, and diamond/netherite sets.
+- `combat/PoiseRules.java`, `combat/ParryRules.java`, `combat/WeaponFeelRules.java`, `network/MeleeAttackPacket.java`: filled `PoiseRules.playerPoise(Player)`, added `MeleeAttackPacket.interruptWindup(player)` called from `ArmorWeightEvents.onPlayerHurt` when damage exceeds `playerPoise`, wired armor parry delta and heavy wind-up penalty.
+- `client/StatusScreen.java`: renders `ARMOR: <WEIGHT>` inside the top of the hologram frame (`TODO(claude-art)`).
+- `DESIGN-DOCUMENT.md` §12b & `PROGRESS.md`: marked the Weight classes bullet `[Built]`.
+
+**Verification Executed**
+
+- `gradlew.bat build --no-daemon`: **BUILD SUCCESSFUL**.
+- `gradlew.bat runClient --no-daemon` (`pz_parry_test`):
+  - Leather (`LIGHT`: +3% speed, +1 parry, 0 poise), Iron (`MEDIUM`: 0% speed, +0.10 KB res, 4.0 poise), Diamond (`HEAVY`: -6% speed, +0.25 KB res, -1 parry, axe 7t wind-up while sword stays 3t, 8.0 poise) all verified (`lightOk=true medOk=true heavyOk=true`).
+  - Wind-up interrupt in `HEAVY` armor: 4.0 dmg hit kept wind-up alive (`survivedSmall=true`), 12.0 dmg hit canceled it (`canceledBig=true`).
+  - `StatusScreen` rendered with `ARMOR: HEAVY` for 15 ticks without error; save-and-quit reload kept `weight=HEAVY` and transient modifiers (`reloadOk=true`). Zero mod errors in `run/logs/latest.log`.
+
+**Remaining Recommendations**
+
+1. Task 5: Slashes on the run (keep sprint + forward lunge per `WeaponClassRules.runLunge` + `PlayerAnim.RUN_SLASH`).
 
 ---

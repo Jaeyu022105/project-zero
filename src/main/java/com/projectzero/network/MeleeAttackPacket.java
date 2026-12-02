@@ -57,6 +57,20 @@ public record MeleeAttackPacket(boolean strike, boolean cancel, int targetId, in
         }
     }
 
+    /** Cancels any active melee wind-up on {@code player} (e.g. interrupted by a hit exceeding player poise). */
+    public static boolean interruptWindup(ServerPlayer player) {
+        if (PENDING.remove(player.getUUID()) != null) {
+            ModNetwork.sendToTrackingAndSelf(player, new SkillVisualPacket(player.getId(),
+                    ClientSkillVisuals.Kind.ANIM_CANCEL.ordinal(), 0, 1));
+            return true;
+        }
+        return false;
+    }
+
+    public static boolean hasPendingWindup(ServerPlayer player) {
+        return PENDING.containsKey(player.getUUID());
+    }
+
     private static void cancel(ServerPlayer player, MeleeAttackPacket msg) {
         Pending pending = PENDING.get(player.getUUID());
         if (pending == null || pending.sequence != msg.sequence) return;
@@ -87,7 +101,7 @@ public record MeleeAttackPacket(boolean strike, boolean cancel, int targetId, in
         }
 
         if (!WeaponFeelRules.isMelee(held) || msg.combo < 0 || msg.combo > 11) return;
-        int windup = WeaponFeelRules.strikeTicks(held, WeaponFeelRules.attackSpeed(player));
+        int windup = WeaponFeelRules.strikeTicks(player, held, WeaponFeelRules.attackSpeed(player));
         PENDING.put(player.getUUID(), new Pending(target.getId(), msg.sequence, player.tickCount, windup, held.copy(), null));
         PlayerAnim anim = com.projectzero.combat.ParryService.canRiposte(player, target)
                 ? PlayerAnim.RIPOSTE

@@ -63,10 +63,10 @@ public final class PoiseRules {
     }
 
     /**
-     * Player poise stub: players do not get a poise bar; heavy hunter armor will reduce hit-flinch
-     * duration once DESIGN-DOCUMENT.md §12b armor weight classes are implemented.
+     * Player poise threshold: players do not get a poise bar; incoming damage above this threshold
+     * cancels a pending melee wind-up (NONE/LIGHT = 0, MEDIUM = 4.0, HEAVY = 8.0).
      */
     public static double playerPoise(Player player) {
-        return 0.0;
+        return ArmorWeightRules.interruptThreshold(player);
     }
 }

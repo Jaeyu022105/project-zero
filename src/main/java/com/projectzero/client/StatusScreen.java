@@ -156,6 +156,12 @@ public class StatusScreen extends Screen {
         }
         g.fill(cx - 36, base + 6, cx + 36, base + 7, BORDER);
         g.drawCenteredString(font, Component.literal("PLAYER"), cx, HY + HH - 11, MUTED);
+        // TODO(claude-art): style armor weight indicator on the Status window.
+        Player p = Minecraft.getInstance().player;
+        if (p != null) {
+            var weight = com.projectzero.combat.ArmorWeightRules.overall(p);
+            g.drawCenteredString(font, Component.literal("ARMOR: " + weight.displayName), cx, HY + 5, LABEL);
+        }
     }
 
     private void renderHologramEntity(GuiGraphics g) {

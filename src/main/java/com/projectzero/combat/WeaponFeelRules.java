@@ -18,6 +18,11 @@ public final class WeaponFeelRules {
         return WeaponClassRules.windupTicks(wc);
     }
 
+    public static int strikeTicks(net.minecraft.world.entity.player.Player player, ItemStack stack, double attackSpeed) {
+        int base = strikeTicks(stack, attackSpeed);
+        return base + ArmorWeightRules.windupPenalty(player, base);
+    }
+
     public static PlayerAnim animation(ItemStack stack, int combo, double attackSpeed) {
         WeaponClass wc = WeaponClassRules.classify(stack, attackSpeed);
         if (wc == null) return PlayerAnim.WEAPON_FIST;
