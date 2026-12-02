@@ -322,6 +322,11 @@ Our own mechanic, not in Solo Leveling.
   - **Weapons are worn, not hidden:** a weapon that is not in hand sits on the body where it belongs (a long blade across the back, short blades and wands at the hip, a shield on the back). Switching to it plays a draw animation, switching away plays a sheathe.
   - **Swap flourish:** drawing a weapon mid-run includes a quick spin or twirl before it settles into the guard, so changing weapons looks deliberate and cool, not like a hotbar flicker.
   - **Big energy slash arcs:** heavy and skill swings leave a wide crescent of light in the weapon's color (cyan for a crystal blade, red for a blood or hex blade) that sweeps past the player and fades over a few frames, with a few straight speed streaks. Light swings keep the thin blade-tip trail from section 10.
+  - **Slash recipe in three layers** (from the owner's third reference video, 2026-12-02, a sword-effect breakdown):
+    1. **Trail:** a ribbon behind the blade with a bright **white core** and the weapon's color at the edges, gone in about **0.2 s** (4 ticks). Short life is what makes it feel sharp and expensive.
+    2. **Arc:** each swing's angle varies a little (overhead, rising, flat, diagonal, with a small random tilt), so the arc **never looks the same twice**, even in a repeated combo.
+    3. **Ground wave:** the **last hit of a combo** sends a low shockwave out along the ground: a fading ring of the weapon's color, dust and leaves kicked up, and grass and flowers flattened and springing back as it passes. It sells the finisher as heavy and pairs with the finisher hitstop in section 10.
+    These are the default for every melee weapon; heavier weapons get thicker trails and bigger ground waves.
   - **Glowing weapons:** rank and boss weapons have a glow, and some throw small sparks or embers while held and in motion (a red curved blade trailing red sparks).
   - **Attacking on the run:** slashes while sprinting keep the player moving forward in a lunge instead of stopping dead, with the legs still running.
   - **Third-person chase camera:** an optional camera that trails a little behind and above the player with a soft lag, so runs, slashes and jumps look like the video. It hands over to the dragon's chase camera (section 13) when the dragon catches the player.
