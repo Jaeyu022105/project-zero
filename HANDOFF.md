@@ -16,7 +16,7 @@ After every meaningful prompt or implementation pass, update this file with:
 - **Session logs (bottom, oldest first, newest last)** are history. Append one per task using the format `### Session Log â€” YYYY-MM-DD (Short Title)` with **Context & Direction Check**, **Changes Made**, **Verification Executed**, and **Remaining Recommendations**, separated by `---`. Do not rewrite old logs.
 - To find unlogged work, compare `git log -1 -- HANDOFF.md` with `git log` on `main`.
 
-Last caught up: **2026-12-02** (Sealed Zones Task 4 on `gemini/sealed-zones`: ring-by-ring Sealed Zone land corruption, wave spawning `>= 16` blocks from players, `#projectzero:sealed_zone_immune`, and zone boss spawn).
+Last caught up: **2026-12-02** (Sealed Zones Task 5 on `gemini/sealed-zones`: boss-death zone clearing, Awakening Shard + bonus chest with rank-weighted Skillbook, dome lift, and ~45s outer-ring-first land healing).
 
 ---
 
@@ -1984,5 +1984,33 @@ Tested: `gradlew build` passes on the owner's PC. Not yet tested in game (runCli
 **Remaining Recommendations**
 
 1. Task 5: Sealed zones — clearing on boss death, normal gate rewards + bonus chest with rank-weighted skillbook roll, outer-ring-first ~45s healing, and verifying zone stays sealed when players die.
+
+---
+
+### Session Log — 2026-12-02 (Sealed Zones Task 5: Clearing, bonus chest & 45s healing)
+
+**Context & Direction Check**
+
+- Implemented Task 5 of `gemini-sealed-zones.md` (`DESIGN-DOCUMENT.md` §9 "Sealed zones") on branch `gemini/sealed-zones`: boss-death clear trigger, normal gate rewards + bonus chest with rank-weighted Skillbook roll, immediate dome lift, and ~45s outer-ring-first terrain healing.
+
+**Changes Made**
+
+- `gates/SealedZoneEvents.java`: extended `LivingDeathEvent` handler to detect Sealed Zone boss death (`GATE_BOSS_KEY` + `projectzero:sealed_zone_id`) and call `SealedZoneService.onZoneBossDeath(...)`; player deaths still only release the player from `playersInside` while leaving the zone `SEALED`.
+- `gates/SealedZoneService.java`:
+  - Removed `DUNGEON_SLOT_KEY` from spawned Sealed Zone bosses so `GateService.onDungeonBossKilled` never misattributes them to a dungeon slot.
+  - Updated `clearZone(...)` to drop a guaranteed `Awakening Shard`, place a protected bonus chest (`placeBonusChest` — rank loot table, guaranteed boss-rarity rolled accessory, `Mana Crystal Shards`, extra `Awakening Shard` chance `25/40/60%`, and rank-weighted `SkillbookItem` roll `50/75/100%`), call `CorruptionService.dropPositions` on the chest so healing preserves it, credit `MilestoneTracker.recordGateCleared` to participants/nearby players, lift the dome & sync clients immediately, and call `CorruptionService.startRecede(level, zone.center, SealedZoneRules.HEAL_TICKS)` (`900` ticks = 45s outer-ring-first).
+- `DESIGN-DOCUMENT.md` §9: marked Sealed zones `[Built]` (core loop built; dome/sky visuals `TODO(claude-art)`).
+
+**Verification Executed**
+
+- `gradlew.bat build --no-daemon`: **BUILD SUCCESSFUL**.
+- `gradlew.bat runClient --no-daemon` (`pz_parry_test`):
+  - Player death release left zone `SEALED` (`stayedSealed=true`).
+  - Killing the B-rank zone boss lifted the dome (`zoneCleared=true`), incremented `gatesCleared` (`gatesDelta=1`), placed the bonus chest with loot (`chestFound=true chestItems=5`), allowed Ender Pearls again (`pearlCanceled=false`), and started receding heal (`healing=true remBlocks=113`).
+  - Save-and-quit reload mid-heal persisted healing (`stillHealing=true remBlocks=83`), and healing completed cleanly (`fullyHealed=true`). Zero mod errors in `run/logs/latest.log`.
+
+**Remaining Recommendations**
+
+1. Task 6: Natural spawning hook in `GateService.tickNaturalSpawning` for B+ gates + minimap ring in `client/MinimapOverlay.java`.
 
 ---

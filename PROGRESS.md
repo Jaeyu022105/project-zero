@@ -42,7 +42,7 @@ Last updated: **2026-12-02**
 
 ## In progress
 
-- **Sealed zones (`gemini/sealed-zones`, §9):** Tasks 3 & 4 (trigger, 10s warning, dome containment/pushback, teleport/waypoint blocking, reload persistence, ring-by-ring land corruption, active-player waves, `#projectzero:sealed_zone_immune`, and zone boss spawn) are built and tested; boss-death clearing/rewards/45s healing, natural spawn hook, and minimap ring are next.
+- **Sealed zones (`gemini/sealed-zones`, §9):** Core loop (Tasks 3–5: trigger, 10s warning, dome containment & teleport/waypoint blocking, ring-by-ring land corruption, active-player waves, `#projectzero:sealed_zone_immune`, boss spawn, boss-death clearing with bonus chest & Skillbook roll, and 45s outer-ring-first healing) is built and tested; Task 6 (natural spawn hook & minimap ring) is next.
 
 - **Gemini's reset backlog** (`.agents/prompts/gemini-reset-backlog.md`): Tasks 1 to 6 are done on their task branches (System notices bottom right, level ceiling at 100, storming a breaking gate, corruption spread, fireflies, companions foundation and screen). Task 7 (bamboo and plateau polish) moved to Claude.
 - **Spirit Bamboo Sea polish [Built] 2026-11-27:** thick 2x2/3x3 culms with node rings, per-grove lean and height, leaf sprays, noise lanes with stone lanterns (now fitted with Spirit Lanterns), moss floor; biome enlarged by mapping Flower Forest to it.

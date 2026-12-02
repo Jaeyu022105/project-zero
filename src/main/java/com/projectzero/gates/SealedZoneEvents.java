@@ -7,6 +7,7 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Mob;
 import net.minecraftforge.event.RegisterCommandsEvent;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.EntityTeleportEvent;
@@ -55,6 +56,15 @@ public final class SealedZoneEvents {
     public static void onDeath(LivingDeathEvent event) {
         if (event.getEntity() instanceof ServerPlayer player && !player.level().isClientSide()) {
             SealedZoneService.onPlayerDeath(player);
+            return;
+        }
+        if (event.getEntity() instanceof Mob mob && mob.level() instanceof ServerLevel level
+                && mob.getPersistentData().getBoolean(MobScaling.GATE_BOSS_KEY)) {
+            String zoneIdStr = mob.getPersistentData().getString(SealedZoneService.SEALED_ZONE_ID_KEY);
+            if (!zoneIdStr.isEmpty()) {
+                ServerPlayer killer = event.getSource().getEntity() instanceof ServerPlayer sp ? sp : null;
+                SealedZoneService.onZoneBossDeath(level, zoneIdStr, mob, killer);
+            }
         }
     }
 

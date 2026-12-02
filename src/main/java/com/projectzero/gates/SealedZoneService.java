@@ -1,28 +1,44 @@
 package com.projectzero.gates;
 
 import com.projectzero.ProjectZero;
+import com.projectzero.equipment.EquipmentRules;
 import com.projectzero.network.ModNetwork;
 import com.projectzero.network.SealedZoneSyncPacket;
+import com.projectzero.registry.ModItems;
+import com.projectzero.skills.Skill;
+import com.projectzero.skills.SkillRegistry;
+import com.projectzero.skills.SkillbookItem;
+import com.projectzero.titles.MilestoneTracker;
 import com.projectzero.ui.NoticeType;
 import com.projectzero.ui.SystemNotices;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundSetSubtitleTextPacket;
 import net.minecraft.network.protocol.game.ClientboundSetTitleTextPacket;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.TagKey;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.Container;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.ChestBlock;
+import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.storage.loot.LootTable;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
@@ -151,24 +167,119 @@ public final class SealedZoneService {
         return true;
     }
 
-    /** Clears a zone as if its boss died (Task 5 will add full clear rewards, bonus chest, and 45s outer-ring heal). */
+    /** Handles death of a Sealed Zone boss: drops rewards, places bonus chest, lifts dome, and starts ~45s heal. */
+    public static void onZoneBossDeath(ServerLevel level, String zoneIdStr, Mob boss, @Nullable ServerPlayer killer) {
+        UUID zoneId;
+        try {
+            zoneId = UUID.fromString(zoneIdStr);
+        } catch (IllegalArgumentException ignored) {
+            return;
+        }
+        SealedZoneSavedData.SealedZone zone = SealedZoneSavedData.get(level).get(zoneId);
+        if (zone == null || zone.state == SealedZoneSavedData.State.CLEARED) return;
+        clearZone(level, zone, killer, boss.blockPosition());
+    }
+
+    /** Clears a zone (from boss death or {@code /pz zone clear}). */
     public static boolean clearZone(ServerLevel level, SealedZoneSavedData.SealedZone zone, @Nullable ServerPlayer killer) {
+        BlockPos rewardPos = killer != null ? killer.blockPosition() : zone.center;
+        return clearZone(level, zone, killer, rewardPos);
+    }
+
+    public static boolean clearZone(ServerLevel level, SealedZoneSavedData.SealedZone zone,
+                                    @Nullable ServerPlayer killer, BlockPos rewardPos) {
         zone.state = SealedZoneSavedData.State.CLEARED;
+
+        // Collect participants before clearing playersInside.
+        java.util.Set<UUID> credited = new java.util.HashSet<>(zone.playersInside);
+        if (killer != null) credited.add(killer.getUUID());
         zone.playersInside.clear();
-        CorruptionService.startRecede(level, zone.center);
+
+        // Guaranteed Awakening Shard drop (matches normal gate boss clear).
+        ItemEntity shardDrop = new ItemEntity(level, rewardPos.getX() + 0.5, rewardPos.getY() + 0.5, rewardPos.getZ() + 0.5,
+                new ItemStack(ModItems.AWAKENING_SHARD.get()));
+        shardDrop.setDefaultPickUpDelay();
+        level.addFreshEntity(shardDrop);
+
+        // Place Sealed Zone bonus chest at the boss's spot (protected from receding land heal).
+        BlockPos chestPos = placeBonusChest(level, rewardPos, zone.rank);
+        if (chestPos != null) {
+            CorruptionService.dropPositions(level, List.of(chestPos));
+        }
+
+        // Lift dome and begin outer-ring-first ~45s terrain restoration.
+        CorruptionService.startRecede(level, zone.center, SealedZoneRules.HEAL_TICKS);
         SealedZoneSavedData.get(level).remove(zone.id);
         syncDimension(level);
 
         Component title = Component.literal("SEALED ZONE CLEARED").withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD);
-        Component body = Component.literal("The " + zone.rank.name() + "-Rank dome has lifted.").withStyle(ChatFormatting.WHITE);
+        Component body = Component.literal("The " + zone.rank.name() + "-Rank dome has lifted. The land is healing.")
+                .withStyle(ChatFormatting.WHITE);
         for (ServerPlayer p : level.players()) {
-            if (SealedZoneRules.horizontalDistance(zone.center, p.getX(), p.getZ()) <= zone.radius + 64) {
+            boolean near = SealedZoneRules.horizontalDistance(zone.center, p.getX(), p.getZ()) <= zone.radius + 64;
+            if (credited.contains(p.getUUID()) || near) {
+                MilestoneTracker.recordGateCleared(p);
                 p.connection.send(new ClientboundSetTitleTextPacket(title));
                 p.connection.send(new ClientboundSetSubtitleTextPacket(body));
                 SystemNotices.system(p, NoticeType.GATE, Component.literal("ZONE CLEARED"), body, body);
+                p.level().playSound(null, p.blockPosition(), SoundEvents.UI_TOAST_CHALLENGE_COMPLETE,
+                        SoundSource.PLAYERS, 1.0F, 1.0F);
             }
         }
         return true;
+    }
+
+    private static @Nullable BlockPos placeBonusChest(ServerLevel level, BlockPos origin, GateRank rank) {
+        if (!level.isLoaded(origin)) return null;
+        BlockPos target = origin;
+        for (int dy = 0; dy <= 3; dy++) {
+            BlockPos candidate = origin.above(dy);
+            BlockState st = level.getBlockState(candidate);
+            if (!st.hasBlockEntity() && (st.isAir() || st.canBeReplaced())) {
+                target = candidate;
+                break;
+            }
+        }
+        if (level.getBlockState(target).hasBlockEntity()) return null;
+
+        RandomSource random = level.getRandom();
+        level.setBlock(target, Blocks.CHEST.defaultBlockState().setValue(ChestBlock.FACING, Direction.NORTH), Block.UPDATE_ALL);
+        if (level.getBlockEntity(target) instanceof ChestBlockEntity chest) {
+            ResourceKey<LootTable> table = ResourceKey.create(Registries.LOOT_TABLE,
+                    ResourceLocation.withDefaultNamespace(rank == GateRank.S
+                            ? "chests/end_city_treasure" : "chests/stronghold_corridor"));
+            chest.setLootTable(table, random.nextLong());
+            Container box = chest;
+
+            // Guaranteed rank-rolled boss accessory.
+            box.setItem(4, EquipmentRules.rollItem(random, EquipmentRules.randomDroppableSlot(random),
+                    EquipmentRules.rollStandardRarity(random, true), rank));
+            // Mana Crystal Shards scaled by rank.
+            box.setItem(12, new ItemStack(ModItems.MANA_CRYSTAL_SHARD.get(), 3 + rank.ordinal() * 2));
+
+            // Bonus Awakening Shard chance by rank.
+            float extraShardChance = switch (rank) {
+                case S -> 0.60F;
+                case A -> 0.40F;
+                default -> 0.25F;
+            };
+            if (random.nextFloat() < extraShardChance) {
+                box.setItem(14, new ItemStack(ModItems.AWAKENING_SHARD.get()));
+            }
+
+            // Rank-weighted Skillbook roll (B 50%, A 75%, S 100%).
+            float bookChance = switch (rank) {
+                case S -> 1.0F;
+                case A -> 0.75F;
+                default -> 0.50F;
+            };
+            List<Skill> allSkills = new ArrayList<>(SkillRegistry.all());
+            if (!allSkills.isEmpty() && random.nextFloat() < bookChance) {
+                Skill pick = allSkills.get(random.nextInt(allSkills.size()));
+                box.setItem(22, SkillbookItem.createFor(pick.id()));
+            }
+        }
+        return target;
     }
 
     public static void onPlayerDeath(ServerPlayer player) {
@@ -406,6 +517,7 @@ public final class SealedZoneService {
         Vec3 pos = new Vec3(spot.getX() + 0.5, spot.getY(), spot.getZ() + 0.5);
         Mob boss = GateDungeonArena.createGateBoss(level, z.themeSeed, z.rank, false, pos);
         if (boss == null || boss.getType().is(SEALED_ZONE_IMMUNE)) return null;
+        boss.getPersistentData().remove(GateDungeonArena.DUNGEON_SLOT_KEY);
         boss.getPersistentData().putString(SEALED_ZONE_ID_KEY, z.id.toString());
         if (!level.addFreshEntity(boss)) return null;
         return boss;
