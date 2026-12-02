@@ -41,6 +41,7 @@ Last updated: **2026-12-02**
 
 ## In progress
 
+- **Parry, poise, riposte and hard-start backend [In progress]** (§10, §2): Task 1 built on `gemini/parry-poise` (block/parry timing, `GuardPacket`, `ParryFeedbackPacket`, Sense parry window, plain block + recovery, anti-spam whiff recovery, `/pz parry debug`). Next: poise/stagger, parryable attack rules, riposte, hard-start scaling knobs.
 - **Gemini's reset backlog** (`.agents/prompts/gemini-reset-backlog.md`): Tasks 1 to 6 are done on their task branches (System notices bottom right, level ceiling at 100, storming a breaking gate, corruption spread, fireflies, companions foundation and screen). Task 7 (bamboo and plateau polish) moved to Claude.
 - **Spirit Bamboo Sea polish [Built] 2026-11-27:** thick 2x2/3x3 culms with node rings, per-grove lean and height, leaf sprays, noise lanes with stone lanterns (now fitted with Spirit Lanterns), moss floor; biome enlarged by mapping Flower Forest to it.
 - **Shattered Sky Plateau polish [Built] 2026-11-27:** flat table, stepped misty chasms, big slabs and arches (in-game look not yet checked).

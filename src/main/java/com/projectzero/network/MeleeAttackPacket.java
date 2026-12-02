@@ -61,6 +61,7 @@ public record MeleeAttackPacket(boolean strike, boolean cancel, int targetId, in
     }
 
     private static void begin(ServerPlayer player, MeleeAttackPacket msg) {
+        if (com.projectzero.combat.ParryService.isInRecovery(player)) return;
         ItemStack held = player.getMainHandItem();
         if (!WeaponFeelRules.isMelee(held) || msg.combo < 0 || msg.combo > 11) return;
         Entity entity = player.serverLevel().getEntity(msg.targetId);
@@ -77,6 +78,7 @@ public record MeleeAttackPacket(boolean strike, boolean cancel, int targetId, in
         Pending pending = PENDING.get(player.getUUID());
         if (pending == null || pending.sequence != msg.sequence || pending.targetId != msg.targetId) return;
         PENDING.remove(player.getUUID());
+        if (com.projectzero.combat.ParryService.isInRecovery(player)) return;
         int elapsed = player.tickCount - pending.started;
         if (elapsed < pending.windup || elapsed > pending.windup + 8) return;
         ItemStack held = player.getMainHandItem();

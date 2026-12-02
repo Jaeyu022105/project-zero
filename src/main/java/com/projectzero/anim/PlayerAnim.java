@@ -12,7 +12,9 @@ public enum PlayerAnim {
     SLASH(12), SLAM(14), PUNCH(10), THROW(10), GUARD(16), CAST_UP(16), NOVA(18), PUSH(14), ROAR(16), DASH(10),
     BOND_CRYSTAL(18), INTERACT(10), BACKPACK_OPEN(12),
     WEAPON_FIST(8), WEAPON_DAGGER(10), WEAPON_SWORD(14), WEAPON_SWORD_BACK(14),
-    WEAPON_TRIDENT(16), WEAPON_AXE(20), WEAPON_MACE(24), WEAPON_HEAVY(20);
+    WEAPON_TRIDENT(16), WEAPON_AXE(20), WEAPON_MACE(24), WEAPON_HEAVY(20),
+    // TODO(claude-art): placeholder guard/parry durations until per-weapon poses exist.
+    GUARD_RAISE(12), PARRY_DEFLECT(10);
 
     public final int ticks;
 

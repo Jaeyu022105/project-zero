@@ -16,7 +16,7 @@ After every meaningful prompt or implementation pass, update this file with:
 - **Session logs (bottom, oldest first, newest last)** are history. Append one per task using the format `### Session Log â€” YYYY-MM-DD (Short Title)` with **Context & Direction Check**, **Changes Made**, **Verification Executed**, and **Remaining Recommendations**, separated by `---`. Do not rewrite old logs.
 - To find unlogged work, compare `git log -1 -- HANDOFF.md` with `git log` on `main`.
 
-Last caught up: **2026-12-02** (plan-only update: magic combat, Mirror Dungeons, sealed zones, map overhaul, continent gating, world-creation screen, raised dragon, hidden realms added to the design doc; no code changed).
+Last caught up: **2026-12-02** (Parry & Poise Task 1 on `gemini/parry-poise`: server-authoritative guard/parry timing, plain block, recovery, and `/pz parry debug`).
 
 ---
 
@@ -1657,5 +1657,40 @@ Tested: `gradlew build` passes on the owner's PC. Not yet tested in game (runCli
 **Remaining Recommendations**
 1. Owner's open calls: number of continents and their traits and level bands, Monarch odds from a Mirror Dungeon, names for the hidden realms, whether enemy casters show magic circles, and whether plane passengers get a warning before a takeover.
 2. Magic combat (§19) is the cheapest of these to start, since skills, mana and the animation code already exist.
+
+---
+
+### Session Log — 2026-12-02 (Parry & Poise Task 1: Block and parry timing)
+
+**Context & Direction Check**
+
+- Implemented Task 1 of `gemini-parry-poise.md` (`DESIGN-DOCUMENT.md` §10 "Parry") on branch `gemini/parry-poise` (branched from `origin/claude/project-thread-30r18i`).
+- Server-authoritative timing only; no warning overlays (§10). Placeholder animations, sounds, and vanilla particles marked `TODO(claude-art)`.
+
+**Changes Made**
+
+- `combat/ParryRules.java`, `combat/GuardState.java`, `combat/ParryService.java`, `combat/ParryEvents.java`, `combat/ParryCommands.java` (new):
+  - Base parry window `4` ticks + Sense scaling `+floor(3 * p / (p + 100))` (up to `6` ticks) via `StatEffects.effectiveBonus`.
+  - Clean parry on frontal direct melee cancels damage, knocks attacker back (`0.75`), temporarily staggers non-boss mobs (`30t`, replaced by `PoiseService` in Task 2), plays pitched `ANVIL_PLACE` + `CRIT`/`ELECTRIC_SPARK` particles, triggers `PlayerAnim.PARRY_DEFLECT`, and sends `ParryFeedbackPacket`.
+  - Plain block from front outside window takes `0.5x` damage and applies `8t` block recovery (cannot attack or re-guard); hits from behind take full damage; shields keep vanilla blocking while also receiving the parry window.
+  - Dropping an empty guard triggers `6t` whiff recovery; C2S `GuardPacket` is rate-limited to `2t` minimum interval.
+  - `/pz parry debug on|off` prints `PARRY` / `BLOCK` / `HIT` with tick offset.
+- `network/GuardPacket.java`, `network/ParryFeedbackPacket.java`, `network/ModNetwork.java` (`PROTOCOL_VERSION` bumped `16 -> 17`), `network/MeleeAttackPacket.java` (rejects strikes during guard recovery).
+- `client/ClientGuardHandler.java`, `client/ClientParryFeedback.java`, `client/ModKeyBindings.java` (`key.projectzero.guard`, default unbound), `anim/PlayerAnim.java` (`GUARD_RAISE`, `PARRY_DEFLECT`), `client/anim/PlayerPoses.java` (mapped to `GUARD` placeholder), `lang/en_us.json`.
+- `PROGRESS.md`: added `Parry, poise, riposte and hard-start backend [In progress]`.
+
+**Verification Executed**
+
+- `gradlew.bat build --no-daemon`: **BUILD SUCCESSFUL**.
+- `gradlew.bat runClient --no-daemon` (survival mode, Normal difficulty):
+  - Verified Sense parry window scaling (`base=4, +100 Sense=5, +300 Sense=6`).
+  - Verified clean parry at offset `2t/4t` (`dmg=0.0`, zombie staggered, `KIND_PARRY` received on client).
+  - Verified plain block at offset `12t/4t` (`dmg=3.0` vs `6.0` baseline, `8t` recovery active).
+  - Verified whiff recovery (`6t`) ignores re-press (`guarding=false`), hit from behind deals full `6.0` damage, skeleton arrow in parry window blocks for `3.0` (not parried), and food items do not trigger right-click guard. Zero mod errors from our changes in `run/logs/latest.log`.
+- Placeholders (`TODO(claude-art)`): `PlayerAnim.GUARD_RAISE` & `PARRY_DEFLECT` mapped to `GUARD`; pitched `ANVIL_PLACE` + `SHIELD_BLOCK` sounds; `CRIT`/`ELECTRIC_SPARK` contact sparks; `ClientParryFeedback` hitstop hook.
+
+**Remaining Recommendations**
+
+1. Task 2: Poise and stagger (`PoiseService`, `PoiseRules`, `/pz poise <entity selector>`).
 
 ---

@@ -1,0 +1,70 @@
+package com.projectzero.combat;
+
+import com.projectzero.leveling.LevelingService;
+import com.projectzero.leveling.PlayerStats;
+import com.projectzero.leveling.Stat;
+import com.projectzero.leveling.StatEffects;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.ShieldItem;
+import net.minecraft.world.item.UseAnim;
+
+/**
+ * Balance numbers for blocking, parrying, and riposte timing (DESIGN-DOCUMENT.md §10).
+ */
+public final class ParryRules {
+    private ParryRules() {}
+
+    /** Base clean-parry window in ticks after raising guard. */
+    public static final int BASE_PARRY_WINDOW_TICKS = 4;
+    /** Max extra parry window ticks granted by Sense: +3 * p / (p + 100), floored (at most +2 -> 6 ticks). */
+    public static final double SENSE_WINDOW_MAX_BONUS = 3.0;
+    public static final double SENSE_WINDOW_SOFT_K = 100.0;
+
+    /** Damage multiplier when a hit is caught by a plain block from the front (outside parry window). */
+    public static final float BLOCK_DAMAGE_MULT = 0.5F;
+    /** Recovery ticks after absorbing a plain block; cannot attack or re-guard during recovery. */
+    public static final int BLOCK_RECOVERY_TICKS = 8;
+    /** Anti-spam recovery ticks when dropping a guard that caught nothing. */
+    public static final int WHIFF_RECOVERY_TICKS = 6;
+    /** Minimum ticks between accepted C2S GuardPackets from the same player. */
+    public static final int GUARD_PACKET_MIN_INTERVAL_TICKS = 2;
+
+    /** Knockback impulse applied to the attacker on a clean parry. */
+    public static final double PARRY_KNOCKBACK = 0.75;
+    /** Placeholder stagger duration for normal mobs before PoiseService is wired in Task 2. */
+    public static final int MOB_STAGGER_TICKS = 30;
+    /** Dot-product cutoff in XZ for frontal guarding (>= 0.0 means within 90 degrees of look direction). */
+    public static final double FRONT_DOT_THRESHOLD = 0.0;
+
+    /** Returns the player's clean parry window in ticks: 4 base + floor(3 * p / (p + 100)) from effective Sense. */
+    public static int parryWindowTicks(Player player) {
+        PlayerStats stats = LevelingService.get(player);
+        int senseBonus = StatEffects.effectiveBonus(player, stats, Stat.SENSE);
+        int extra = (int) Math.floor(SENSE_WINDOW_MAX_BONUS * senseBonus / (senseBonus + SENSE_WINDOW_SOFT_K));
+        return BASE_PARRY_WINDOW_TICKS + Math.max(0, extra);
+    }
+
+    /** True if the player is holding a non-empty melee weapon or a shield capable of guarding. */
+    public static boolean canGuard(Player player) {
+        return canGuard(player.getMainHandItem(), player.getOffhandItem());
+    }
+
+    public static boolean canGuard(ItemStack main, ItemStack off) {
+        if (main.getItem() instanceof ShieldItem || off.getItem() instanceof ShieldItem) return true;
+        return !main.isEmpty() && WeaponFeelRules.isMelee(main);
+    }
+
+    /** True if right-click with this held pair should also trigger guard without hijacking vanilla use items. */
+    public static boolean canRightClickGuard(ItemStack main, ItemStack off) {
+        if (main.getItem() instanceof ShieldItem || off.getItem() instanceof ShieldItem) return true;
+        if (main.isEmpty() || !WeaponFeelRules.isMelee(main)) return false;
+        if (hasVanillaUseAction(main)) return false;
+        return off.isEmpty() || !hasVanillaUseAction(off);
+    }
+
+    private static boolean hasVanillaUseAction(ItemStack stack) {
+        return stack.has(DataComponents.FOOD) || stack.getUseAnimation() != UseAnim.NONE;
+    }
+}

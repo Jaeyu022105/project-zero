@@ -21,7 +21,8 @@ public final class ModNetwork {
     // 12: companion roster sync.
     // 13: companion stat spending and Bond Crystal use; job companion flag.
     // 14: backpack menu-open request.
-    private static final int PROTOCOL_VERSION = 16;
+    // 17: guard / parry timing packets (GuardPacket, ParryFeedbackPacket).
+    private static final int PROTOCOL_VERSION = 17;
 
     public static final SimpleChannel CHANNEL = ChannelBuilder
             .named(ProjectZero.id("main"))
@@ -170,6 +171,17 @@ public final class ModNetwork {
                 .encoder(MeleeAttackPacket::encode)
                 .decoder(MeleeAttackPacket::decode)
                 .consumerMainThread(MeleeAttackPacket::handle)
+                .add();
+
+        CHANNEL.messageBuilder(GuardPacket.class, NetworkDirection.PLAY_TO_SERVER)
+                .encoder(GuardPacket::encode)
+                .decoder(GuardPacket::decode)
+                .consumerMainThread(GuardPacket::handle)
+                .add();
+        CHANNEL.messageBuilder(ParryFeedbackPacket.class, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(ParryFeedbackPacket::encode)
+                .decoder(ParryFeedbackPacket::decode)
+                .consumerMainThread(ParryFeedbackPacket::handle)
                 .add();
     }
 

@@ -73,6 +73,13 @@ public final class ModKeyBindings {
             GLFW.GLFW_KEY_R,
             CATEGORY);
 
+    /** Optional dedicated guard/parry key (unbound by default; works with any melee item or shield). */
+    public static final KeyMapping GUARD = new KeyMapping(
+            "key." + ProjectZero.MOD_ID + ".guard",
+            InputConstants.Type.KEYSYM,
+            InputConstants.UNKNOWN.getValue(),
+            CATEGORY);
+
     public static final KeyMapping[] SKILL_KEYS = {SKILL_1, SKILL_2, SKILL_3, SKILL_4};
 
     @Mod.EventBusSubscriber(modid = ProjectZero.MOD_ID, bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
@@ -84,6 +91,7 @@ public final class ModKeyBindings {
             event.register(OPEN_COMPANIONS);
             event.register(OPEN_BACKPACK);
             event.register(CYCLE_PRESET);
+            event.register(GUARD);
             for (KeyMapping key : SKILL_KEYS) {
                 event.register(key);
             }

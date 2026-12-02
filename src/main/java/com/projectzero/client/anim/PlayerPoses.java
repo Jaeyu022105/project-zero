@@ -369,6 +369,8 @@ public final class PlayerPoses {
             case WEAPON_AXE -> AXE[0];
             case WEAPON_MACE -> SLAM;
             case WEAPON_HEAVY -> AXE[0];
+            // TODO(claude-art): per-weapon-class guard raise and parry deflect poses.
+            case GUARD_RAISE, PARRY_DEFLECT -> GUARD;
         };
     }
 
