@@ -98,6 +98,11 @@ public final class WaypointService {
         BlockPos pos = BlockPos.of(packedPos);
         PlayerWaypoints.Key key = new PlayerWaypoints.Key(dimension, packedPos);
         if (!PlayerWaypoints.knows(player, dimension, packedPos)) return;
+        if (com.projectzero.gates.SealedZoneService.isTrappedInSealedZone(player)) {
+            SystemNotices.system(player, NoticeType.WARNING, Component.literal("SEALED ZONE"),
+                    Component.literal("Waypoint stones cannot be used inside a Sealed Zone.").withStyle(ChatFormatting.WHITE), null);
+            return;
+        }
         ServerLevel source = player.serverLevel();
         ServerLevel target = player.getServer().getLevel(net.minecraft.resources.ResourceKey.create(
                 net.minecraft.core.registries.Registries.DIMENSION, dimension));

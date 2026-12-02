@@ -56,6 +56,7 @@ public final class ProjectZero {
 
         GateRules.init();
         com.projectzero.gates.HardStartRules.init();
+        com.projectzero.gates.SealedZoneRules.init();
         context.registerConfig(net.minecraftforge.fml.config.ModConfig.Type.CLIENT, com.projectzero.config.ClientConfig.SPEC);
         ModNetwork.register();
         LOGGER.info("[System] Project Zero loaded. Welcome, Player.");

@@ -16,7 +16,7 @@ After every meaningful prompt or implementation pass, update this file with:
 - **Session logs (bottom, oldest first, newest last)** are history. Append one per task using the format `### Session Log â€” YYYY-MM-DD (Short Title)` with **Context & Direction Check**, **Changes Made**, **Verification Executed**, and **Remaining Recommendations**, separated by `---`. Do not rewrite old logs.
 - To find unlogged work, compare `git log -1 -- HANDOFF.md` with `git log` on `main`.
 
-Last caught up: **2026-12-02** (Sealed Zones Task 2 on `gemini/sealed-zones`: Shadow Step afterimage first draft — `AfterimagePacket`, `client/fx/AfterimageRenderer`, `fx.shadowAfterimage` config).
+Last caught up: **2026-12-02** (Sealed Zones Task 3 on `gemini/sealed-zones`: Sealed Zone trigger, warning phase, dome containment & teleport blocking, persistence, `/pz zone` commands).
 
 ---
 
@@ -1923,5 +1923,38 @@ Tested: `gradlew build` passes on the owner's PC. Not yet tested in game (runCli
 **Remaining Recommendations**
 
 1. Task 3: Sealed zones — trigger, warning, dome pushback/teleport blocking, `SealedZoneSyncPacket`, and `/pz zone` commands.
+
+---
+
+### Session Log — 2026-12-02 (Sealed Zones Task 3: Trigger, warning & dome containment)
+
+**Context & Direction Check**
+
+- Implemented Task 3 of `gemini-sealed-zones.md` (`DESIGN-DOCUMENT.md` §9 "Sealed zones") on branch `gemini/sealed-zones`: trigger, 10-second warning, invisible-with-placeholder-edge dome containment, escape/teleport blocking, reload persistence, and `/pz zone` debug commands.
+- **Dome shape decision**: cylinder from world bottom to `center.y` capped by a hemisphere of the same radius above `center.y` (`SealedZoneRules.isInsideDome`), so players cannot dig under the dome in 448-height terrain or pillar/fly over the top.
+
+**Changes Made**
+
+- `gates/SealedZoneRules.java` (new): `projectzero:sealedZones` gamerule (default `true`), natural chance per rank (`B 15%`, `A 20%`, `S 25%`) + runtime debug override, radii (`B 75`, `A 120`, `S 200`), `WARNING_TICKS = 200`, `WARNING_NOTIFY_MARGIN = 32`, `PROTECTED_SPAWN_MARGIN = 64`, wave/heal constants, and `isInsideDome`.
+- `gates/SealedZoneSavedData.java` (new): per-dimension `SavedData` (`projectzero_sealed_zones`) persisting `id, center, radius, rank, themeSeed, state (WARNING/SEALED/CLEARED), stateStartTick, wave, nextWaveTick, bossId, playersInside`.
+- `gates/SealedZoneService.java`, `gates/SealedZoneEvents.java`, `gates/SealedZoneCommands.java` (new): `isProtected` hook (§16a/§16e stub) + world-spawn/respawn-point 64-block buffer; warning title/notice + edge `REVERSE_PORTAL` shimmer; sealing into dome (`playersInside` tracked; outside players can still enter later and become trapped); inward pushback + snap-back containment; blocks `EnderPearl` and `ChorusFruit` teleports outside the dome, plus `WaypointService.travel` and `GateService.returnFromDungeon` while trapped; death releases the player from `playersInside`; `/pz zone start <rank> | status | clear | abort | chance <0-100>`.
+- `network/SealedZoneSyncPacket.java` (new) & `network/ModNetwork.java`: S2C full-list zone sync on change and dimension join (`PROTOCOL_VERSION = 19`).
+- `client/ClientSealedZoneCache.java`, `client/ClientEvents.java`, `client/fx/SealedZoneClientFx.java` (new): placeholder dome-edge particles + `ComputeFogColor` sky tint when inside a sealed zone (both marked `TODO(claude-art)`).
+- `waypoints/WaypointService.java`, `gates/GateService.java`, `ProjectZero.java`: hooked trapped-player travel refusal and gamerule registration.
+
+**Verification Executed**
+
+- `gradlew.bat build --no-daemon`: **BUILD SUCCESSFUL**.
+- `gradlew.bat runClient --no-daemon` (`pz_parry_test`):
+  - `/pz zone start b` created `WARNING` B-rank zone `r=75` and synced to client (`clientZones=1`).
+  - Walked outside before warning finished -> remained outside (`outsideAllowed=true playersInside=0`).
+  - Walked back inside after sealing -> trapped; escape attempt pushed back to `dist=73.25 (< 75)`; `EntityTeleportEvent.EnderPearl` canceled (`pearlCanceled=true`); `WaypointService.travel` refused (`wpRefused=true`).
+  - Save-and-quit reload -> zone persisted (`persisted=true clientZones=1`) and post-reload escape pushback held (`dist=73.25`).
+  - `/pz zone status` and `/pz zone abort` verified cleanly; zero mod errors in `run/logs/latest.log`.
+
+**Remaining Recommendations**
+
+1. Task 4: Sealed zones — land corruption (`CorruptionService` ring-by-ring across zone radius), wave spawning (`>= 16` blocks from players, live cap), and zone boss spawn.
+2. `TODO(claude-art)`: replace placeholder `SealedZoneClientFx` dome-edge particles and fog tint with a true dome shader/rim and rank sky effect.
 
 ---

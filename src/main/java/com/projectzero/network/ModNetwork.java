@@ -23,7 +23,8 @@ public final class ModNetwork {
     // 14: backpack menu-open request.
     // 17: guard / parry timing packets (GuardPacket, ParryFeedbackPacket).
     // 18: Shadow Step afterimage packet (AfterimagePacket).
-    private static final int PROTOCOL_VERSION = 18;
+    // 19: Sealed Zone sync packet (SealedZoneSyncPacket).
+    private static final int PROTOCOL_VERSION = 19;
 
     public static final SimpleChannel CHANNEL = ChannelBuilder
             .named(ProjectZero.id("main"))
@@ -189,6 +190,12 @@ public final class ModNetwork {
                 .encoder(AfterimagePacket::encode)
                 .decoder(AfterimagePacket::decode)
                 .consumerMainThread(AfterimagePacket::handle)
+                .add();
+
+        CHANNEL.messageBuilder(SealedZoneSyncPacket.class, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(SealedZoneSyncPacket::encode)
+                .decoder(SealedZoneSyncPacket::decode)
+                .consumerMainThread(SealedZoneSyncPacket::handle)
                 .add();
     }
 
