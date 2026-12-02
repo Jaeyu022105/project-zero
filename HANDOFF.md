@@ -16,7 +16,7 @@ After every meaningful prompt or implementation pass, update this file with:
 - **Session logs (bottom, oldest first, newest last)** are history. Append one per task using the format `### Session Log â€” YYYY-MM-DD (Short Title)` with **Context & Direction Check**, **Changes Made**, **Verification Executed**, and **Remaining Recommendations**, separated by `---`. Do not rewrite old logs.
 - To find unlogged work, compare `git log -1 -- HANDOFF.md` with `git log` on `main`.
 
-Last caught up: **2026-12-02** (Sealed Zones Task 5 on `gemini/sealed-zones`: boss-death zone clearing, Awakening Shard + bonus chest with rank-weighted Skillbook, dome lift, and ~45s outer-ring-first land healing).
+Last caught up: **2026-12-02** (Sealed Zones Task 6 on `gemini/sealed-zones`: natural B+ spawn hook in `GateService.spawnNaturalGateOrSealedZone` and rank-colored Sealed Zone ring on `MinimapOverlay`).
 
 ---
 
@@ -2012,5 +2012,30 @@ Tested: `gradlew build` passes on the owner's PC. Not yet tested in game (runCli
 **Remaining Recommendations**
 
 1. Task 6: Natural spawning hook in `GateService.tickNaturalSpawning` for B+ gates + minimap ring in `client/MinimapOverlay.java`.
+
+---
+
+### Session Log — 2026-12-02 (Sealed Zones Task 6: Natural spawn hook & minimap ring)
+
+**Context & Direction Check**
+
+- Implemented Task 6 of `gemini-sealed-zones.md` (`DESIGN-DOCUMENT.md` §9 & §11) on branch `gemini/sealed-zones`: natural B+ gate spawn conversion into Sealed Zones and rank-colored Sealed Zone rings on the minimap.
+
+**Changes Made**
+
+- `gates/GateService.java`: extracted `spawnNaturalGateOrSealedZone(...)` called by `tickNaturalSpawning`; when a naturally spawned land gate rolls `B`, `A`, or `S` and `projectzero:sealedZones` is enabled, it rolls `SealedZoneRules.naturalChance(rank)` (`15% / 20% / 25%`, or `/pz zone chance <0-100>` debug override) and calls `SealedZoneService.startZone(level, pos, rank, false)`. If placement succeeds, it skips placing a gate portal; if blocked by spawn/respawn/protected-area/overlap limits, it falls back cleanly to placing a normal gate.
+- `client/MinimapOverlay.java`: draws every active `ClientSealedZoneCache.zones()` entry as a rank-colored ring clipped to the minimap frame (`g.enableScissor`/`disableScissor`), pulsing during the `WARNING` phase (`TODO(claude-art)` for final shading/border polish).
+
+**Verification Executed**
+
+- `gradlew.bat build --no-daemon`: **BUILD SUCCESSFUL**.
+- `gradlew.bat runClient --no-daemon` (`pz_parry_test`):
+  - `/pz zone chance 100` + `GateService.spawnNaturalGateOrSealedZone` for `B` rank created a `B`-rank Sealed Zone (`spawned=true isGateBlock=false zoneCreated=true`).
+  - Minimap rendered active ring over 20 ticks (`clientZones=1`) with zero errors.
+  - Save-and-quit reload persisted zone and client minimap cache (`persisted=true`); `/pz zone chance -1` restored default per-rank chances (`resetChance=-1`).
+
+**Remaining Recommendations**
+
+1. Bonus: extend `/pz combat dummy` with optional `<ticks>` and `<unparryable true|false>` arguments and write the final stop-summary entry in `HANDOFF.md`.
 
 ---

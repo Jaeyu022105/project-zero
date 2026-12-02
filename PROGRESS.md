@@ -34,6 +34,7 @@ Last updated: **2026-12-02**
 - Rank-colored rifts, sea gates, ancient stone-ring gates.
 - Dungeon dimension: big multi-chamber cave dungeons in 8 world themes, mana crystals, chests, return and exit rifts.
 - Gate aging (surges, rank-ups) and dungeon breaks (waves plus a boss outside).
+- Sealed zones (`gemini/sealed-zones`, §9): B/A/S natural-spawn open-world domes (15/20/25% chance, `projectzero:sealedZones` gamerule), 10s warning shimmer, cylinder+hemisphere dome pushback & Ender Pearl/Chorus/Waypoint/Return-rift blocking, ring-by-ring terrain corruption, active-player wave spawning (`>= 16` blocks from players, `#projectzero:sealed_zone_immune`), zone boss spawn, boss-death clearing with Awakening Shard + bonus chest (rank-weighted Skillbook roll) + 45s outer-ring-first healing, reload persistence, `/pz zone` commands, and rank-colored minimap rings (`TODO(claude-art)` for dome/sky/minimap visual polish).
 
 **World**
 - Large biomes, taller terrain (to y 383), detail on 36 vanilla biomes, roots on vanilla trees, falling leaves.
@@ -41,8 +42,6 @@ Last updated: **2026-12-02**
 - **Bloodmoon Steppe unique blocks [Built] 2026-11-29:** blood grass, blood fibre recipes and the Thornwood tree/building set, with crooked-tree worldgen and damaging thorns. **Mana Wastes unique blocks [Built] 2026-11-29:** light-4 mana glass and panes, a shard/sand mix smelted into glass, mana lamp, and bonemeal-spreading crystal moss/carpet registered for composting and placed in craters/on the ground. **Salt Mirror Flats [Built] 2026-11-29:** salt block and brick set, salt mining, preserved-meat recipe, brine reeds and woven baskets. **Spirit Bamboo Sea [Built] 2026-11-29:** harvestable culm block and bamboo building set, lotus patches and pink dye, light-13 lanterns in grove lanes.
 
 ## In progress
-
-- **Sealed zones (`gemini/sealed-zones`, §9):** Core loop (Tasks 3–5: trigger, 10s warning, dome containment & teleport/waypoint blocking, ring-by-ring land corruption, active-player waves, `#projectzero:sealed_zone_immune`, boss spawn, boss-death clearing with bonus chest & Skillbook roll, and 45s outer-ring-first healing) is built and tested; Task 6 (natural spawn hook & minimap ring) is next.
 
 - **Gemini's reset backlog** (`.agents/prompts/gemini-reset-backlog.md`): Tasks 1 to 6 are done on their task branches (System notices bottom right, level ceiling at 100, storming a breaking gate, corruption spread, fireflies, companions foundation and screen). Task 7 (bamboo and plateau polish) moved to Claude.
 - **Spirit Bamboo Sea polish [Built] 2026-11-27:** thick 2x2/3x3 culms with node rings, per-grove lean and height, leaf sprays, noise lanes with stone lanterns (now fitted with Spirit Lanterns), moss floor; biome enlarged by mapping Flower Forest to it.

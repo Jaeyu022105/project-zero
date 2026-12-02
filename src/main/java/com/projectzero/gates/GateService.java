@@ -977,6 +977,23 @@ public final class GateService {
         GateRank rank = GateRules.randomRank(random);
         GateSize size = GateRules.randomSize(random);
         BlockPos pos = new BlockPos(gx, gy, gz);
+        spawnNaturalGateOrSealedZone(level, anchor, pos, rank, size, sea, random);
+    }
+
+    /**
+     * Places either a Sealed Zone (for B+ land gates rolling {@link SealedZoneRules#naturalChance})
+     * or a normal/ancient/sea Gate portal.
+     */
+    public static boolean spawnNaturalGateOrSealedZone(ServerLevel level, ServerPlayer anchor, BlockPos pos,
+                                                       GateRank rank, GateSize size, boolean sea, RandomSource random) {
+        if (!sea && rank.ordinal() >= GateRank.B.ordinal() && SealedZoneRules.isEnabled(level)) {
+            double chance = SealedZoneRules.naturalChance(rank);
+            if (chance > 0.0 && random.nextDouble() < chance) {
+                if (SealedZoneService.startZone(level, pos, rank, false) != null) {
+                    return true;
+                }
+            }
+        }
         boolean ancient = !sea && random.nextDouble() < GateRules.ANCIENT_NATURAL_SHARE;
         boolean alongX = random.nextBoolean();
         var rec = ancient ? spawnAncientGate(level, pos.below(), rank, size, alongX)
@@ -988,7 +1005,9 @@ public final class GateService {
                     .append(Component.literal(rank.name() + "-Rank " + kind).withStyle(rank.chatColor()))
                     .append(Component.literal(" has opened nearby!").withStyle(ChatFormatting.WHITE));
             SystemNotices.system(anchor, NoticeType.GATE, Component.literal("GATE OPENED"), msg, msg);
+            return true;
         }
+        return false;
     }
 
     public static void system(ServerPlayer player, Component msg) {

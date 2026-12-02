@@ -296,6 +296,20 @@ public final class MinimapOverlay {
 
         int zoom = ClientConfig.MINIMAP_ZOOM.get();
         int radius = size / 2 - 3;
+
+        // Draw active Sealed Zone domes as rank-colored rings clipped to the minimap frame.
+        if (!ClientSealedZoneCache.zones().isEmpty()) {
+            g.enableScissor(x, y, x + size, y + size);
+            for (var zone : ClientSealedZoneCache.zones()) {
+                int dx = Math.round((zone.center().getX() - mc.player.blockPosition().getX()) / (float) zoom);
+                int dz = Math.round((zone.center().getZ() - mc.player.blockPosition().getZ()) / (float) zoom);
+                int rPx = Math.max(4, Math.round(zone.radius() / (float) zoom));
+                drawSealedZoneRing(g, x + size / 2 + dx, y + size / 2 + dz, rPx,
+                        zone.rank().argb(), zone.stateOrdinal() == 0, mc.level.getGameTime());
+            }
+            g.disableScissor();
+        }
+
         for (GateMarker marker : gateMarkers) {
             int dx = Math.round((marker.pos().getX() - mc.player.blockPosition().getX()) / (float) zoom);
             int dz = Math.round((marker.pos().getZ() - mc.player.blockPosition().getZ()) / (float) zoom);
@@ -382,5 +396,20 @@ public final class MinimapOverlay {
         g.fill(px, py - 2, px + 1, py - 1, color);
         g.fill(px - 1, py - 1, px + 2, py + 1, color);
         g.fill(px, py + 1, px + 1, py + 2, color);
+    }
+
+    // TODO(claude-art): polish sealed zone ring shading and pulsing border on the minimap.
+    private static void drawSealedZoneRing(GuiGraphics g, int cx, int cy, int rPx, int argb,
+                                           boolean warning, long gameTime) {
+        int ringColor = warning && ((gameTime / 6L) % 2L == 0L)
+                ? (0x88000000 | (argb & 0x00FFFFFF))
+                : (0xDD000000 | (argb & 0x00FFFFFF));
+        int steps = Math.max(24, Math.min(180, rPx * 6));
+        for (int i = 0; i < steps; i++) {
+            double a = (i / (double) steps) * Math.PI * 2.0;
+            int px = cx + (int) Math.round(Math.cos(a) * rPx);
+            int py = cy + (int) Math.round(Math.sin(a) * rPx);
+            g.fill(px, py, px + 2, py + 2, ringColor);
+        }
     }
 }
