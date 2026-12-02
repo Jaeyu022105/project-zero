@@ -83,6 +83,9 @@ public final class ModItems {
     public static final RegistryObject<Item> WAYPOINT_STONE = ITEMS.register("waypoint_stone",
             () -> new com.projectzero.waypoints.WaypointStoneItem(ModBlocks.WAYPOINT_STONE.get(), new Item.Properties()));
 
+    public static final RegistryObject<Item> REGIONAL_MAP = ITEMS.register("regional_map",
+            () -> new com.projectzero.map.RegionalMapItem(new Item.Properties().stacksTo(16)));
+
     // ---- Starter Accessories (icons + worn gauntlet layer done; see client/GauntletLayer) ----
     public static final RegistryObject<Item> IRON_GAUNTLETS = ITEMS.register("iron_gauntlets",
             () -> new AccessoryItem(AccessorySlotType.GAUNTLETS, new Item.Properties().stacksTo(1)));

@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [" PC", "SP ", "P  "],
+  "key": {
+    "P": { "item": "minecraft:paper" },
+    "C": { "item": "minecraft:compass" },
+    "S": { "item": "projectzero:mana_crystal_shard" }
+  },
+  "result": { "id": "projectzero:regional_map", "count": 1 }
+}

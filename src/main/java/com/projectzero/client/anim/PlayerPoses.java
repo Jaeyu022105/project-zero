@@ -194,6 +194,10 @@ public final class PlayerPoses {
     public static final Key[] USE_LEATHER_SATCHEL = placement(0.08F, 0.13F, -2F, 196F);
     public static final Key[] USE_HUNTERS_PACK = placement(-0.12F, 0.19F, -3F, 208F);
     public static final Key[] USE_RANK_PACK = placement(-0.24F, 0.30F, -5F, 222F);
+    public static final Key[] USE_REGIONAL_MAP = {
+            k(0.12F, -1.35F, -0.22F, 0.06F, -0.38F, 0F, -0.12F, 0.08F, -2F, 0.14F, 0.10F, 0.02F, -18, 5, 0),
+            k(0.38F, -1.72F, -0.08F, 0.02F, -0.54F, 0F, -0.08F, -0.06F, 3F, 0.18F, 0.08F, -0.12F, -45, 0, 0),
+            k(0.76F, -1.55F, -0.10F, 0.02F, -0.46F, 0F, -0.08F, -0.04F, 2F, 0.16F, 0.08F, -0.10F, -38, 0, 0)};
     public static final Key[] OPEN_BACKPACK = {
             k(0.16F, -1.05F, -0.38F, 0.2F, -0.55F, 0.3F, -0.15F, 0.2F, -4F, 0.05F, 0.12F, 0.05F, -8, 8, 0),
             k(0.44F, -1.42F, -0.22F, 0.04F, -0.72F, 0.22F, -0.08F, -0.12F, 5F, 0.02F, 0.04F, -0.28F, -30, 0, 8),
@@ -259,6 +263,7 @@ public final class PlayerPoses {
         if (item == com.projectzero.registry.ModItems.LEATHER_SATCHEL.get()) return USE_LEATHER_SATCHEL;
         if (item == com.projectzero.registry.ModItems.HUNTERS_PACK.get()) return USE_HUNTERS_PACK;
         if (item == com.projectzero.registry.ModItems.RANK_PACK.get()) return USE_RANK_PACK;
+        if (item == com.projectzero.registry.ModItems.REGIONAL_MAP.get()) return USE_REGIONAL_MAP;
         if (item instanceof net.minecraft.world.item.BlockItem) return PLACE;
         return TAP;
     }
@@ -328,6 +333,7 @@ public final class PlayerPoses {
         joints(PLACE_BAOBAB_PRESSURE_PLATE, 0.55F, 0.25F, 0.1F, 0.15F, 0.25F, 0.1F, 0.2F, 0.25F, 0.1F);
         joints(PLACE_BAOBAB_SAPLING, 0.45F, 0.25F, 0.1F, 0.2F, 0.25F, 0.1F, 0.2F, 0.25F, 0.1F);
         joints(USE_BOND_CRYSTAL, 0.72F, 0.34F, 0.08F, 0.22F, 0.32F, 0.08F, 0.31F, 0.3F, 0.08F);
+        joints(USE_REGIONAL_MAP, 0.72F, 0.34F, 0.08F, 0.22F, 0.32F, 0.08F, 0.31F, 0.3F, 0.08F);
         joints(OPEN_BACKPACK, 0.9F, 0.6F, 0.12F, 0.55F, 0.6F, 0.12F, 0.15F, 0.4F, 0.08F);
     }
 
@@ -361,6 +367,7 @@ public final class PlayerPoses {
             case BOND_CRYSTAL -> USE_BOND_CRYSTAL;
             case INTERACT -> INTERACT;
             case BACKPACK_OPEN -> OPEN_BACKPACK;
+            case MAP_CHART -> USE_REGIONAL_MAP;
             case WEAPON_FIST -> JAB;
             case WEAPON_DAGGER -> STAB;
             case WEAPON_SWORD -> SWING;

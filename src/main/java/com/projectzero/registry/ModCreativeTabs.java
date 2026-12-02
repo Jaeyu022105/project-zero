@@ -21,6 +21,7 @@ public final class ModCreativeTabs {
                     .displayItems((params, output) -> {
                         output.accept(ModItems.AWAKENING_STONE.get());
                         output.accept(ModItems.WAYPOINT_STONE.get());
+                        output.accept(ModItems.REGIONAL_MAP.get());
                         output.accept(ModMaterials.BEAST_FANG.get());
                         output.accept(ModMaterials.BEAST_CLAW.get());
                         output.accept(ModMaterials.BEAST_PELT.get());

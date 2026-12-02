@@ -24,7 +24,10 @@ public final class ModNetwork {
     // 17: guard / parry timing packets (GuardPacket, ParryFeedbackPacket).
     // 18: Shadow Step afterimage packet (AfterimagePacket).
     // 19: Sealed Zone sync packet (SealedZoneSyncPacket).
-    private static final int PROTOCOL_VERSION = 19;
+    // 20: visited and charted chunk discovery (SyncExplorationPacket).
+    // 21: map chart animation ordinal.
+    // 22: map reset terrain-cache flag.
+    private static final int PROTOCOL_VERSION = 22;
 
     public static final SimpleChannel CHANNEL = ChannelBuilder
             .named(ProjectZero.id("main"))
@@ -196,6 +199,12 @@ public final class ModNetwork {
                 .encoder(SealedZoneSyncPacket::encode)
                 .decoder(SealedZoneSyncPacket::decode)
                 .consumerMainThread(SealedZoneSyncPacket::handle)
+                .add();
+
+        CHANNEL.messageBuilder(SyncExplorationPacket.class, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(SyncExplorationPacket::encode)
+                .decoder(SyncExplorationPacket::decode)
+                .consumerMainThread(SyncExplorationPacket::handle)
                 .add();
     }
 
