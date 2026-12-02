@@ -28,6 +28,7 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.TagKey;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.Container;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -60,7 +61,23 @@ public final class SealedZoneService {
     public static final TagKey<EntityType<?>> SEALED_ZONE_IMMUNE =
             TagKey.create(Registries.ENTITY_TYPE, ProjectZero.id("sealed_zone_immune"));
 
+    private static final int BOSS_CHECK_INTERVAL_TICKS = 100;
+    private static final int BOSS_UNLOADED_TIMEOUT_TICKS = 1200;
+
     private static final Map<UUID, Long> PUSH_NOTICE_COOLDOWN = new ConcurrentHashMap<>();
+    private static final Map<UUID, Long> DIM_NOTICE_COOLDOWN = new ConcurrentHashMap<>();
+    private static final Map<UUID, BlockPos> BOSS_LAST_POS = new ConcurrentHashMap<>();
+    private static final Map<UUID, Integer> BOSS_MISSING_TICKS = new ConcurrentHashMap<>();
+
+    public static void notifyDimensionBlocked(ServerPlayer player) {
+        long now = player.serverLevel().getGameTime();
+        Long last = DIM_NOTICE_COOLDOWN.get(player.getUUID());
+        if (last != null && now - last < 40L) return;
+        DIM_NOTICE_COOLDOWN.put(player.getUUID(), now);
+        SystemNotices.system(player, NoticeType.WARNING, Component.literal("SEALED ZONE"),
+                Component.literal("You cannot leave this dimension while trapped inside a Sealed Zone.")
+                        .withStyle(ChatFormatting.WHITE), null);
+    }
 
     /**
      * Future hook for civilization centers (§16a) and player claimed land plots (§16e).
@@ -161,6 +178,8 @@ public final class SealedZoneService {
     /** Aborts a zone immediately, lifts the dome, clears zone mobs, and restores any corrupted land. */
     public static boolean abortZone(ServerLevel level, SealedZoneSavedData.SealedZone zone) {
         discardZoneMobs(level, zone);
+        BOSS_LAST_POS.remove(zone.id);
+        BOSS_MISSING_TICKS.remove(zone.id);
         CorruptionService.clearImmediate(level, zone.center);
         SealedZoneSavedData.get(level).remove(zone.id);
         syncDimension(level);
@@ -208,6 +227,8 @@ public final class SealedZoneService {
         }
 
         // Lift dome and begin outer-ring-first ~45s terrain restoration.
+        BOSS_LAST_POS.remove(zone.id);
+        BOSS_MISSING_TICKS.remove(zone.id);
         CorruptionService.startRecede(level, zone.center, SealedZoneRules.HEAL_TICKS);
         SealedZoneSavedData.get(level).remove(zone.id);
         syncDimension(level);
@@ -342,6 +363,13 @@ public final class SealedZoneService {
                 // Wave progression & boss spawn only while a player is inside or within 64 blocks of the dome edge.
                 if (now % 10L == 0L && hasActivePlayer(level, z)) {
                     if (tickSealedWaves(level, z, now)) {
+                        dirty = true;
+                    }
+                }
+
+                // Every 100 ticks while sealed and a player is inside, verify the boss hasn't vanished without dying.
+                if (now % BOSS_CHECK_INTERVAL_TICKS == 0L && z.bossId != null && !z.playersInside.isEmpty()) {
+                    if (checkLostBoss(level, z, now)) {
                         dirty = true;
                     }
                 }
@@ -520,7 +548,40 @@ public final class SealedZoneService {
         boss.getPersistentData().remove(GateDungeonArena.DUNGEON_SLOT_KEY);
         boss.getPersistentData().putString(SEALED_ZONE_ID_KEY, z.id.toString());
         if (!level.addFreshEntity(boss)) return null;
+        BOSS_LAST_POS.put(z.id, boss.blockPosition());
+        BOSS_MISSING_TICKS.remove(z.id);
         return boss;
+    }
+
+    private static boolean checkLostBoss(ServerLevel level, SealedZoneSavedData.SealedZone z, long now) {
+        if (z.bossId == null) return false;
+        Entity boss = level.getEntity(z.bossId);
+        if (boss != null && boss.isAlive()) {
+            BOSS_LAST_POS.put(z.id, boss.blockPosition());
+            BOSS_MISSING_TICKS.remove(z.id);
+            return false;
+        }
+        BlockPos checkPos = BOSS_LAST_POS.getOrDefault(z.id, z.center);
+        if (level.isLoaded(checkPos)) {
+            ProjectZero.LOGGER.info("Sealed Zone {} boss {} vanished in loaded chunk at {}; clearing bossId to respawn.",
+                    z.id, z.bossId, checkPos);
+            z.bossId = null;
+            z.nextWaveTick = now;
+            BOSS_LAST_POS.remove(z.id);
+            BOSS_MISSING_TICKS.remove(z.id);
+            return true;
+        }
+        int missing = BOSS_MISSING_TICKS.merge(z.id, BOSS_CHECK_INTERVAL_TICKS, Integer::sum);
+        if (missing >= BOSS_UNLOADED_TIMEOUT_TICKS) {
+            ProjectZero.LOGGER.info("Sealed Zone {} boss {} missing in unloaded chunk for {}t; clearing bossId to respawn.",
+                    z.id, z.bossId, missing);
+            z.bossId = null;
+            z.nextWaveTick = now;
+            BOSS_LAST_POS.remove(z.id);
+            BOSS_MISSING_TICKS.remove(z.id);
+            return true;
+        }
+        return false;
     }
 
     /** Finds a valid ground spot inside {@code z.radius} in a loaded chunk at least {@code minPlayerDist} from all players. */
@@ -598,5 +659,8 @@ public final class SealedZoneService {
 
     public static void clearServerCaches() {
         PUSH_NOTICE_COOLDOWN.clear();
+        DIM_NOTICE_COOLDOWN.clear();
+        BOSS_LAST_POS.clear();
+        BOSS_MISSING_TICKS.clear();
     }
 }

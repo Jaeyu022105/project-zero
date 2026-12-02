@@ -27,6 +27,7 @@ public final class SealedZoneCommands {
                         .then(Commands.literal("status").executes(ctx -> status(ctx.getSource())))
                         .then(Commands.literal("clear").executes(ctx -> clear(ctx.getSource())))
                         .then(Commands.literal("abort").executes(ctx -> abort(ctx.getSource())))
+                        .then(Commands.literal("discardboss").executes(ctx -> discardBoss(ctx.getSource())))
                         .then(Commands.literal("chance")
                                 .then(Commands.argument("percent", IntegerArgumentType.integer(-1, 100))
                                         .executes(ctx -> chance(ctx.getSource(), IntegerArgumentType.getInteger(ctx, "percent")))))));
@@ -99,6 +100,24 @@ public final class SealedZoneCommands {
         }
         SealedZoneService.abortZone(level, z);
         src.sendSuccess(() -> Component.literal("Aborted " + z.rank.name() + "-Rank Sealed Zone and restored land."), false);
+        return 1;
+    }
+
+    private static int discardBoss(CommandSourceStack src) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+        ServerPlayer player = src.getPlayerOrException();
+        ServerLevel level = player.serverLevel();
+        var z = SealedZoneService.nearestZone(level, player.blockPosition());
+        if (z == null || z.bossId == null) {
+            src.sendFailure(Component.literal("No active Sealed Zone boss to discard."));
+            return 0;
+        }
+        var boss = level.getEntity(z.bossId);
+        if (boss == null) {
+            src.sendFailure(Component.literal("Boss entity is already missing from loaded chunks."));
+            return 0;
+        }
+        boss.discard();
+        src.sendSuccess(() -> Component.literal("Discarded Sealed Zone boss without killing it (will respawn on check)."), false);
         return 1;
     }
 

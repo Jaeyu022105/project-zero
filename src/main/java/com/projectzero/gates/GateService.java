@@ -714,6 +714,13 @@ public final class GateService {
             return;
         }
 
+        if (SealedZoneService.isTrappedInSealedZone(player)) {
+            SystemNotices.system(player, NoticeType.WARNING, Component.literal("SEALED ZONE"),
+                    Component.literal("You cannot enter a Gate while trapped inside a Sealed Zone.")
+                            .withStyle(ChatFormatting.WHITE), null);
+            return;
+        }
+
         if (!(player.level().getBlockEntity(pos) instanceof GateBlockEntity touchedBe)) return;
         BlockPos anchorPos = touchedBe.anchorPos();
         GateBlockEntity anchorBe = player.level().getBlockEntity(anchorPos) instanceof GateBlockEntity abe ? abe : touchedBe;

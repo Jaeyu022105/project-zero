@@ -16,7 +16,7 @@ After every meaningful prompt or implementation pass, update this file with:
 - **Session logs (bottom, oldest first, newest last)** are history. Append one per task using the format `### Session Log â€” YYYY-MM-DD (Short Title)` with **Context & Direction Check**, **Changes Made**, **Verification Executed**, and **Remaining Recommendations**, separated by `---`. Do not rewrite old logs.
 - To find unlogged work, compare `git log -1 -- HANDOFF.md` with `git log` on `main`.
 
-Last caught up: **2026-12-02** (All 6 tasks + bonus items of `gemini-sealed-zones.md` completed on `gemini/sealed-zones`).
+Last caught up: **2026-12-02** (Weapon-Classes Task 1 on `gemini/weapon-classes`: sealed-zone dimension-travel & gate-entry blocking plus lost-boss respawn recovery).
 
 ---
 
@@ -2084,5 +2084,32 @@ Tested: `gradlew build` passes on the owner's PC. Not yet tested in game (runCli
 **Verification Executed**
 
 - `gradlew.bat build --no-daemon`: **BUILD SUCCESSFUL** (all 6 tasks + bonus verified in loaded worlds with save-and-quit reload checks).
+
+---
+
+### Session Log — 2026-12-02 (Weapon-Classes Task 1: Sealed-zone escape routes & lost-boss recovery)
+
+**Context & Direction Check**
+
+- Implemented Task 1 of `gemini-weapon-classes.md` (`DESIGN-DOCUMENT.md` §9 "No leaving") on branch `gemini/weapon-classes` (branched from `origin/gemini/sealed-zones` + merged `origin/claude/project-thread-30r18i`).
+
+**Changes Made**
+
+- `gates/SealedZoneEvents.java`: added `EntityTravelToDimensionEvent` handler cancelling dimension travel for any trapped `ServerPlayer` and for any vehicle/mount carrying a trapped `ServerPlayer` (blocks Nether/End/modded portals while leaving `/tp` and `/pz` debug commands working).
+- `gates/GateService.java` (`onEnterPortal`): refuses gate portal entry while `SealedZoneService.isTrappedInSealedZone(player)` with a `[System]` `WARNING` notice matching the return rift.
+- `gates/SealedZoneService.java`: added `notifyDimensionBlocked`, tracked `BOSS_LAST_POS` & `BOSS_MISSING_TICKS` (cleared on `ServerStoppedEvent`, `abortZone`, `clearZone`), and added a 100-tick `checkLostBoss` check while sealed with players inside: clears `bossId` and respawns immediately (with INFO log) if the boss vanished in a loaded chunk, or after `1200` ticks if missing in an unloaded chunk.
+- `gates/SealedZoneCommands.java`: added `/pz zone discardboss` debug command to test boss vanishing without death.
+
+**Verification Executed**
+
+- `gradlew.bat build --no-daemon`: **BUILD SUCCESSFUL**.
+- `gradlew.bat runClient --no-daemon` (`pz_parry_test`):
+  - Trapped in B-rank Sealed Zone: Nether portal travel canceled (`netherCanceled=true`), ridden horse dimension travel canceled (`mountCanceled=true`), C-rank gate portal entry refused (`stayedInOverworld=true`).
+  - Save-and-quit reload with boss alive preserved zone & boss (`bossPersisted=true`).
+  - `/pz zone discardboss` triggered the 100-tick INFO log and respawned a fresh boss UUID (`respawned=true`). Zero mod errors in `run/logs/latest.log`.
+
+**Remaining Recommendations**
+
+1. Task 2: Weapon classes (`WeaponClass`, `WeaponClassRules`, item tags, tooltip line, guard-break hook for hammers/maces).
 
 ---

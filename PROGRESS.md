@@ -34,7 +34,7 @@ Last updated: **2026-12-02**
 - Rank-colored rifts, sea gates, ancient stone-ring gates.
 - Dungeon dimension: big multi-chamber cave dungeons in 8 world themes, mana crystals, chests, return and exit rifts.
 - Gate aging (surges, rank-ups) and dungeon breaks (waves plus a boss outside).
-- Sealed zones (`gemini/sealed-zones`, §9): B/A/S natural-spawn open-world domes (15/20/25% chance, `projectzero:sealedZones` gamerule), 10s warning shimmer, cylinder+hemisphere dome pushback & Ender Pearl/Chorus/Waypoint/Return-rift blocking, ring-by-ring terrain corruption, active-player wave spawning (`>= 16` blocks from players, `#projectzero:sealed_zone_immune`), zone boss spawn, boss-death clearing with Awakening Shard + bonus chest (rank-weighted Skillbook roll) + 45s outer-ring-first healing, reload persistence, `/pz zone` commands, and rank-colored minimap rings (`TODO(claude-art)` for dome/sky/minimap visual polish).
+- Sealed zones (`gemini/weapon-classes`, §9): B/A/S natural-spawn open-world domes (15/20/25% chance, `projectzero:sealedZones` gamerule), 10s warning shimmer, cylinder+hemisphere dome pushback & Ender Pearl/Chorus/Waypoint/Gate/dimension-travel blocking, ring-by-ring terrain corruption, active-player wave spawning (`>= 16` blocks from players, `#projectzero:sealed_zone_immune`), zone boss spawn with lost-boss respawn recovery, boss-death clearing with Awakening Shard + bonus chest (rank-weighted Skillbook roll) + 45s outer-ring-first healing, reload persistence, `/pz zone` commands, and rank-colored minimap rings (`TODO(claude-art)` for dome/sky/minimap visual polish).
 
 **World**
 - Large biomes, taller terrain (to y 383), detail on 36 vanilla biomes, roots on vanilla trees, falling leaves.
