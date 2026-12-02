@@ -35,8 +35,6 @@ public final class ParryService {
     private ParryService() {}
 
     private static final Map<UUID, GuardState> STATES = new ConcurrentHashMap<>();
-    /** Temporary Task 1 stagger tracker (replaced by PoiseService in Task 2). */
-    private static final Map<UUID, Long> TEMP_STAGGER_UNTIL = new ConcurrentHashMap<>();
 
     public static GuardState state(ServerPlayer player) {
         return STATES.computeIfAbsent(player.getUUID(), id -> new GuardState());
@@ -107,21 +105,8 @@ public final class ParryService {
         }
     }
 
-    /** Temporary Task 1 stagger tick for normal mobs (replaced by PoiseService in Task 2). */
     public static void tickServerLevel(ServerLevel level) {
-        if (TEMP_STAGGER_UNTIL.isEmpty()) return;
-        long now = level.getGameTime();
-        Iterator<Map.Entry<UUID, Long>> it = TEMP_STAGGER_UNTIL.entrySet().iterator();
-        while (it.hasNext()) {
-            Map.Entry<UUID, Long> entry = it.next();
-            if (now >= entry.getValue()) {
-                Entity e = level.getEntity(entry.getKey());
-                if (e instanceof Mob mob) {
-                    mob.setNoAi(false);
-                }
-                it.remove();
-            }
-        }
+        // Poise stagger expiration is owned by PoiseService.tickServerLevel.
     }
 
     public static void onLivingAttack(LivingAttackEvent event) {
@@ -164,12 +149,8 @@ public final class ParryService {
                     player.getX() - attacker.getX(),
                     player.getZ() - attacker.getZ());
 
-            // Temporary Task 1 mob stagger (replaced by PoiseService.parried in Task 2).
-            if (attacker instanceof Mob mob && !BossAffinity.isBoss(mob)) {
-                mob.setNoAi(true);
-                mob.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, ParryRules.MOB_STAGGER_TICKS, 4, false, false));
-                TEMP_STAGGER_UNTIL.put(mob.getUUID(), now + ParryRules.MOB_STAGGER_TICKS);
-            }
+            // Apply poise damage via PoiseService (staggers normal mobs at once, chunks boss poise).
+            boolean brokePoise = PoiseService.parried(attacker, player);
 
             // TODO(claude-art): placeholder parry clang (pitched anvil) and vanilla sparks at contact point.
             Vec3 contact = player.getEyePosition().lerp(attacker.getEyePosition(), 0.45);
@@ -184,7 +165,8 @@ public final class ParryService {
             ModNetwork.sendToPlayer(player, new ParryFeedbackPacket(
                     player.getId(), attacker.getId(), ParryFeedbackPacket.KIND_PARRY, 4));
 
-            debugLog(player, s, "PARRY (offset=" + offset + "t / window=" + window + "t)");
+            debugLog(player, s, "PARRY (offset=" + offset + "t / window=" + window + "t"
+                    + (brokePoise ? ", POISE BREAK!" : "") + ")");
             return;
         }
 

@@ -16,7 +16,7 @@ After every meaningful prompt or implementation pass, update this file with:
 - **Session logs (bottom, oldest first, newest last)** are history. Append one per task using the format `### Session Log â€” YYYY-MM-DD (Short Title)` with **Context & Direction Check**, **Changes Made**, **Verification Executed**, and **Remaining Recommendations**, separated by `---`. Do not rewrite old logs.
 - To find unlogged work, compare `git log -1 -- HANDOFF.md` with `git log` on `main`.
 
-Last caught up: **2026-12-02** (Parry & Poise Task 1 on `gemini/parry-poise`: server-authoritative guard/parry timing, plain block, recovery, and `/pz parry debug`).
+Last caught up: **2026-12-02** (Parry & Poise Task 2 on `gemini/parry-poise`: mob poise pools, weapon-weight poise damage, stagger, 3-parry boss stance break, `/pz poise`).
 
 ---
 
@@ -1692,5 +1692,36 @@ Tested: `gradlew build` passes on the owner's PC. Not yet tested in game (runCli
 **Remaining Recommendations**
 
 1. Task 2: Poise and stagger (`PoiseService`, `PoiseRules`, `/pz poise <entity selector>`).
+
+---
+
+### Session Log — 2026-12-02 (Parry & Poise Task 2: Poise and stagger)
+
+**Context & Direction Check**
+
+- Implemented Task 2 of `gemini-parry-poise.md` (`DESIGN-DOCUMENT.md` §10 "Stagger/poise", §12b heavy armor stub) on branch `gemini/parry-poise`.
+- Transient server-side poise pools with no HUD bar (no warning overlays).
+
+**Changes Made**
+
+- `combat/PoiseRules.java` (new): pool sizing (`max(10, maxHealth * 0.5)` normal, `max(10, maxHealth * 1.2)` bosses via `BossAffinity.isBoss`), melee poise damage scaled linearly from `WeaponFeelRules.strikeTicks` (`2t = 4`, `8t = 14`, bare hand `2`), clean-parry poise damage (`100%` normal, `35%` boss -> 3 parries break stance), `POISE_REGEN_DELAY_TICKS = 60`, `POISE_REGEN_PER_TICK = 0.5`, stagger durations (`30t` normal, `50t` boss), `STAGGERED_DAMAGE_MULT = 1.25F`, and `playerPoise(Player)` stub returning `0.0` (pointing to §12b heavy armor).
+- `combat/PoiseService.java` (new): server-side poise map, `damagePoise`, `parried`, `isStaggered`, `endStagger`, `registerOnStagger` callback hook for future bosses, and per-tick regen/stagger expiry.
+- `combat/PoiseEvents.java` & `combat/PoiseCommands.java` (new): applies `1.25x` damage to staggered mobs, deals melee poise damage on player hits, cleans up dead mobs, ticks regen/stagger, and adds `/pz poise <entity selector>`.
+- `combat/ParryService.java`: replaced Task 1's temporary stagger map with `PoiseService.parried(attacker, player)`.
+- `PROGRESS.md`: updated parry/poise in-progress summary.
+
+**Verification Executed**
+
+- `gradlew.bat build --no-daemon`: **BUILD SUCCESSFUL**.
+- `gradlew.bat runClient --no-daemon` (survival mode, Normal difficulty):
+  - Verified sword staggered an unarmored 20 HP zombie in `2` hits vs axe in `1` hit, staggered damage `5.0` from `4.0` raw (`1.25x`), and `onStagger` callback fired.
+  - Verified `/pz poise` printed `Zombie: poise 0.0 / 10.0 [STAGGERED 30t]`.
+  - Verified C-rank gate boss (`maxHp=96.0`, `maxPoise=115.2`) took 3 clean parries to break stance (`74.88 -> 34.56 -> 0.0 [STAGGERED 50t]`).
+  - Verified poise regenerated after `60t` delay and refilled to max after stagger expiry. Zero mod errors from our changes in `run/logs/latest.log`.
+- Placeholders (`TODO(claude-art)`): `PoiseService.triggerStagger` uses `IRON_GOLEM_DAMAGE` sound + `CLOUD` particles + `setNoAi(true)` / Slowness IV until per-mob stagger animations exist.
+
+**Remaining Recommendations**
+
+1. Task 3: What can be parried (`combat/ParryableAttack`, `#projectzero:unparryable` damage type tag, `#projectzero:unparryable_attackers` entity tag, `markUnparryable(LivingEntity, int)` API).
 
 ---
