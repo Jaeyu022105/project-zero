@@ -12,7 +12,14 @@ public enum PlayerAnim {
     SLASH(12), SLAM(14), PUNCH(10), THROW(10), GUARD(16), CAST_UP(16), NOVA(18), PUSH(14), ROAR(16), DASH(10),
     BOND_CRYSTAL(18), INTERACT(10), BACKPACK_OPEN(12),
     WEAPON_FIST(8), WEAPON_DAGGER(10), WEAPON_SWORD(14), WEAPON_SWORD_BACK(14),
-    WEAPON_TRIDENT(16), WEAPON_AXE(20), WEAPON_MACE(24), WEAPON_HEAVY(20);
+    WEAPON_TRIDENT(16), WEAPON_AXE(20), WEAPON_MACE(24), WEAPON_HEAVY(20),
+    // Appended to preserve the ordinals already used by SkillVisualPacket.
+    SKILL_CURSED_EDGE(16), SKILL_COLOSSUS_BREAKER(16), SKILL_IRON_KNUCKLE(12),
+    SKILL_RICOCHET_BOLT(14), SKILL_RIPOSTE_STANCE(18), SKILL_AEGIS_BASTION(20),
+    SKILL_TEMPEST_CALL(20), SKILL_PACK_HOWL(18), SKILL_SOLAR_CATACLYSM(24),
+    SKILL_SOUL_SHACKLE(20), SKILL_SECOND_WIND(18), SKILL_BLOODLUST(18),
+    SKILL_DASH(10), SKILL_SHADOW_STEP(14),
+    INTERACT_BLOCK(12), INTERACT_ENTITY(12), PLACE_BLOCK(14);
 
     public final int ticks;
 
@@ -28,16 +35,20 @@ public enum PlayerAnim {
     /** Which body animation a skill behavior plays, or null for none. */
     public static @Nullable PlayerAnim forBehavior(ResourceLocation behavior) {
         return switch (behavior.getPath()) {
-            case "cursed_edge" -> SLASH;
-            case "colossus_breaker" -> SLAM;
-            case "iron_knuckle" -> PUNCH;
-            case "ricochet_bolt" -> THROW;
-            case "riposte_stance", "aegis_bastion" -> GUARD;
-            case "tempest_call", "pack_howl" -> CAST_UP;
-            case "solar_cataclysm" -> NOVA;
-            case "soul_shackle" -> PUSH;
-            case "second_wind", "bloodlust" -> ROAR;
-            case "dash", "shadow_step" -> DASH;
+            case "cursed_edge" -> SKILL_CURSED_EDGE;
+            case "colossus_breaker" -> SKILL_COLOSSUS_BREAKER;
+            case "iron_knuckle" -> SKILL_IRON_KNUCKLE;
+            case "ricochet_bolt" -> SKILL_RICOCHET_BOLT;
+            case "riposte_stance" -> SKILL_RIPOSTE_STANCE;
+            case "aegis_bastion" -> SKILL_AEGIS_BASTION;
+            case "tempest_call" -> SKILL_TEMPEST_CALL;
+            case "pack_howl" -> SKILL_PACK_HOWL;
+            case "solar_cataclysm" -> SKILL_SOLAR_CATACLYSM;
+            case "soul_shackle" -> SKILL_SOUL_SHACKLE;
+            case "second_wind" -> SKILL_SECOND_WIND;
+            case "bloodlust" -> SKILL_BLOODLUST;
+            case "dash" -> SKILL_DASH;
+            case "shadow_step" -> SKILL_SHADOW_STEP;
             default -> null;
         };
     }

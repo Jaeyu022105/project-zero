@@ -4,7 +4,7 @@ Where the project stands against the plan, in one page. `DESIGN-DOCUMENT.md` is 
 
 **Every agent keeps this file current** (AGENTS.md §3): when you finish or start a piece of work, move it between the lists below, and when the owner adds to the plan, add a line to the plan log at the bottom in the same commit as the design doc change.
 
-Last updated: **2026-11-30**
+Last updated: **2026-12-01**
 
 ---
 
@@ -30,7 +30,7 @@ Last updated: **2026-11-30**
 - Player animations for every movement and held item; enemy blood and skill marks; boss weakness table.
 
 **Gates and dungeons**
-- Rank-colored rifts, sea gates, ancient stone-ring gates.
+- Rank-colored rifts with a dark throat filling the circle and inward mana streams; sea gates; ancient stone-ring gates with carved rank-lit stone details and terrain-safe placement.
 - Dungeon dimension: big multi-chamber cave dungeons in 8 world themes, mana crystals, chests, return and exit rifts.
 - Gate aging (surges, rank-ups) and dungeon breaks (waves plus a boss outside).
 
@@ -41,13 +41,14 @@ Last updated: **2026-11-30**
 
 ## In progress
 
+- **Animation polish [Implemented, build passed] 2026-12-01:** stronger walk/run, sprint, idle, jump, fall, landing, crouch and turning accents in first and third person; distinct block/entity interactions and block placement; unique poses for 14 active skills; full-body sword/axe/slam chains with torso bracing and leg counter-steps; Colossus Breaker hit and ground wave aligned to its strike pose, with block debris and nearby camera quake. Build passed with the owner's Java 21 runtime; in-game review is still pending.
 - **Gemini's reset backlog** (`.agents/prompts/gemini-reset-backlog.md`): Tasks 1 to 6 are done on their task branches (System notices bottom right, level ceiling at 100, storming a breaking gate, corruption spread, fireflies, companions foundation and screen). Task 7 (bamboo and plateau polish) moved to Claude.
 - **Spirit Bamboo Sea polish [Built] 2026-11-27:** thick 2x2/3x3 culms with node rings, per-grove lean and height, leaf sprays, noise lanes with stone lanterns (now fitted with Spirit Lanterns), moss floor; biome enlarged by mapping Flower Forest to it.
 - **Shattered Sky Plateau polish [Built] 2026-11-27:** flat table, stepped misty chasms, big slabs and arches (in-game look not yet checked).
 - **Unique blocks, plants, trees and foliage per biome** (DESIGN-DOCUMENT §15): Codex 10 built the Bloodmoon Steppe and Mana Wastes blocks; Codex 11 built Salt Mirror Flats and Spirit Bamboo Sea. Remaining biomes still need their unique craftable plants, foliage, trees or minerals.
 - **Claude, polish pass on every existing biome** (DESIGN-DOCUMENT §15): built rounds 1 to 4 cover Bloodmoon Steppe, Baobab Savanna, Salt Mirror Flats, Geyser Basin, Crystal Tundra, Mana Wastes, Capwood, Elderwood, Cloud Forest, Ice Cathedral and Sunken Ruins Marsh. The separate Codex pass completed the remaining four: Sky Pillars arches and valley boulder heaps; Skyfall Isles splash pools and sky fragments; Tsingy weathered needle tips, rubble and slot pools; Karst Tower Bay low sand-coved islets and sea arches. The Spirit Bamboo Sea and the Shattered Sky Plateau each have their own polish thread.
-- **Codex art pass 4, fantasy block reshapes [In progress]** (§17): textures and non-cube models for the spirit lantern, mana lamp, open reed basket, lotus pads/bloom, brine reeds, thornwood thorns, firefly bush, mana crystal cluster, and waypoint stone. Corrected generated UVs, double-plant halves, overlapping parts, rune depth, duplicate texture generation, and mana-glass block model binding; build and asset parsing pass. Final in-game placement review is pending. The cinematic gate portal depth concern remains for the separate portal/FX pass.
-- **Cinematic block texture refresh [In progress]** (§17): added the pixel-art style guide, shared Pillow helpers and contact/tiling/animation sheets. Refreshed custom wood sets, biome stone/crystal/moss/salt/plant textures, System blocks and rank portal animations; added a recessed dimensional throat and raised lips to the gate. Species foliage and saplings have distinct forms, leaf canopies use translucent species-specific full-face patterns with varied sides and visible core gaps instead of sparse floating cutouts, placed wood doors have species motifs, Violet Cap has six unique face textures and a block-shaped held model, Awakening Crystal uses full-face animated facets with a rebuilt two-block altar model and partial transparency; Mana Glass panes have translucent placed models and a dedicated inventory sprite; salt crust, polished salt, raw mana ore and Thornwood logs have unique material textures, worn-backpack atlases are fully painted, and brine reeds retain source water at either half and place in shallow source-water blocks. Capwood now gets denser firefly shrubs, and Skyfall Isles join the ambient firefly feature. Owner-only rename/delete controls are available in the waypoint list. Script and resource checks pass; inspect the results in a client before marking the pass complete. Item textures remain for their separate pass.
+- **Codex art pass 4, fantasy block reshapes [In progress]** (§17): textures and non-cube models for the spirit lantern, mana lamp, open reed basket, lotus pads/bloom, brine reeds, thornwood thorns, firefly bush, mana crystal cluster, and waypoint stone. Corrected generated UVs, double-plant halves, overlapping parts, rune depth, duplicate texture generation, and mana-glass block model binding; build and asset parsing pass. Final in-game placement review is pending. The separate gate portal/FX update now has a centered, opaque planar face with dark faceted blocks pulsing in and out, bilateral inward mana streams, refreshed carved-stone/paving details, and terrain-safe placement; inspect it in game.
+- **Cinematic block texture refresh [In progress]** (§17): added the pixel-art style guide, shared Pillow helpers and contact/tiling/animation sheets. Refreshed custom wood sets, biome stone/crystal/moss/salt/plant textures, System blocks and rank portal animations; the gate has an opaque planar face with numerous smaller, randomly scattered dark blocks fluctuating through it, plus raised outer lips. Species foliage and saplings have distinct forms, leaf canopies use translucent species-specific full-face patterns with varied sides and visible core gaps instead of sparse floating cutouts, placed wood doors have species motifs, Violet Cap has six unique face textures and a block-shaped held model, Awakening Crystal uses full-face animated facets with a rebuilt two-block altar model and partial transparency; Mana Glass panes have translucent placed models and a dedicated inventory sprite; salt crust, polished salt, raw mana ore and Thornwood logs have unique material textures, worn-backpack atlases are fully painted, and brine reeds retain source water at either half and place in shallow source-water blocks. Capwood now gets denser firefly shrubs, and Skyfall Isles join the ambient firefly feature. Owner-only rename/delete controls are available in the waypoint list. Script and resource checks pass; inspect the results in a client before marking the pass complete. Item textures remain for their separate pass.
 - **Unique textures per block [Planned]** (§17a, owner rule 2026-11-30): redraw the last shared drawings so no two different things look alike: Baobab/Skywood trapdoors, stripped Baobab/Skywood logs, stripped log ends, the four door items, and the Hunter's Pack / Leather Satchel icons. `tools/textures/check_unique.py` lists 5 clash groups.
 
 ## Next, from the plan
@@ -60,8 +61,8 @@ In roughly this order (see `ROADMAP.md` for the full list):
 4. Civilizations: lowest-tier town first, with the shabby-shed spawn, house waypoint stones, an Awakening Stone in the center, the Hunter's Association, currency and basic NPC roles (§16a to 16d).
 5. Connect Association quests to the minimap objective hook; add civilization discovery and a full-screen map (§11).
 6. Trains between civilization tiers, then subways (§16f).
-7. Skill workbench and the chosen-and-stacking skill retention on reroll (§4, §6), crafting stations like the Synthesizer.
-8. Finish the cinematic art passes (§17): complete the shared style kit and review existing block, item, FX, and reshaped-block work in game.
+7. Skill point progression and level-gated skill upgrades, then the skill workbench and chosen-and-stacking skill retention on reroll (§4, §6); crafting stations like the Synthesizer.
+8. Build out 3D portal motion and use the same dimensional VFX approach for skills and other magic effects (§9, §17); finish the cinematic art passes and review block, item, FX, and reshaped-block work in game.
 9. Later: land and apartments, builder schematics with holograms and worker NPCs (§16e), auctions, arenas, magic stores, civilization-locked NPCs, continents as dimensions with airports and planes, 5 mythical bosses per continent (§16g).
 
 ## Plan log
@@ -93,3 +94,8 @@ Additions and changes to the plan, newest last. One line each, with the design d
 - 2026-11-27: Elves live in tree houses; their main civilization is built around the World Tree (§16a).
 - 2026-11-29: No vanilla mobs: every summon, pet, gate monster and boss will be our own; vanilla stand-ins (Spirit Hounds, gate zombies, part drops) get replaced (§13, §18).
 - 2026-11-30: Every block and item has its own texture; nothing of a different nature shares one, recolors don't count; custom shapes welcome when they fit (§17a).
+- 2026-12-01: Owner added a vanilla combat overhaul: retune player and enemy attack patterns and timing for a distinctive Project Zero feel, carrying enemy patterns into original mob replacements (§10).
+- 2026-12-01: Owner requested stronger gate visuals: no rotating swirl, visible mana sucked into a dimensional throat, carved circle and surrounding stones, and ancient gate placement that preserves terrain (§9).
+- 2026-12-01: Owner corrected the gate visual: the dark surface should fill the opening behind the rim; armor and worn gear should follow the animated body without clipping (§9, §17).
+- 2026-12-01: Owner added skill points earned at level-up intervals and skill upgrades unlocked at level milestones (§4).
+- 2026-12-01: Owner asked for 3D portal animation and a dimensional motion approach for other magic effects (§9, §17).

@@ -62,7 +62,7 @@ def main():
         "glowcap_gills.png", "void_mote.png", "gate_portal_e.png", "gate_portal_d.png", "gate_portal_c.png",
         "gate_portal_b.png", "gate_portal_a.png", "gate_portal_s.png", "gate_portal_exit.png",
         "awakening_crystal.png", "awakening_crystal_deep.png", "awakening_core.png", "void_sea.png",
-        "ancient_runes.png", "ancient_seal.png", "ancient_sigil.png"
+        "ancient_runes.png", "ancient_seal.png", "ancient_sigil.png", "ancient_paving.png"
     }]
     tcell, cols = 52, 10
     rows = (len(full) + cols - 1) // cols

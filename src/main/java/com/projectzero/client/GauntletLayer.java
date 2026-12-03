@@ -46,6 +46,7 @@ public final class GauntletLayer extends RenderLayer<AbstractClientPlayer, Playe
 
     private static ModelPart wideModel;
     private static ModelPart slimModel;
+    private static boolean renderingCustomArm;
 
     private final ModelPart right;
     private final ModelPart left;
@@ -113,10 +114,37 @@ public final class GauntletLayer extends RenderLayer<AbstractClientPlayer, Playe
         ModelPart root = slim ? slimModel : wideModel;
         if (root == null) return;
         boolean isRight = arm == HumanoidArm.RIGHT;
+        if (!(Minecraft.getInstance().getEntityRenderDispatcher().getRenderer(player)
+                instanceof net.minecraft.client.renderer.entity.player.PlayerRenderer renderer)) return;
+        PlayerModel<AbstractClientPlayer> playerModel = renderer.getModel();
+        ModelPart armPart = isRight ? playerModel.rightArm : playerModel.leftArm;
         pose.pushPose();
-        pose.translate((isRight ? -5F : 5F) / 16F, (slim ? 2.5F : 2F) / 16F, 0F);
+        // Use the live arm pivot so the glove stays aligned with the exact first-person hand pose.
+        armPart.translateAndRotate(pose);
+        // Close small side gaps without scaling the arm or extending the glove along the hand.
+        float centerX = slim ? (isRight ? -0.5F : 0.5F) : (isRight ? -1F : 1F);
+        pose.translate(centerX / 16F, 7F / 16F, 0F);
+        pose.scale(1.12F, 1F, 1.12F);
+        pose.translate(-centerX / 16F, -7F / 16F, 0F);
         draw(root.getChild(isRight ? "right" : "left"), pose, buffers, light, OverlayTexture.NO_OVERLAY, worn);
         pose.popPose();
+    }
+
+    /** Render a custom first-person arm, then the gauntlet over its skin instead of underneath it. */
+    public static void renderCustomFirstPerson(PoseStack pose, MultiBufferSource buffers, int light,
+                                               AbstractClientPlayer player, HumanoidArm arm, Runnable renderArm) {
+        renderingCustomArm = true;
+        try {
+            renderArm.run();
+        } finally {
+            renderingCustomArm = false;
+        }
+        renderFirstPerson(pose, buffers, light, player, arm);
+    }
+
+    /** The RenderArmEvent hook draws vanilla arms only; custom poses add their gauntlet afterward. */
+    public static boolean shouldRenderFromArmEvent() {
+        return !renderingCustomArm;
     }
 
     private static void draw(ModelPart part, PoseStack pose, MultiBufferSource buffers, int light,

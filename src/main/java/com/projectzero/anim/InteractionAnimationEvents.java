@@ -9,27 +9,28 @@ import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
-/** Broadcasts a light open-hand touch for bare-handed block and entity interactions. */
+/** Broadcasts distinct hand poses for bare-hand interactions and block placement. */
 @Mod.EventBusSubscriber(modid = ProjectZero.MOD_ID, bus = Mod.EventBusSubscriber.Bus.FORGE)
 public final class InteractionAnimationEvents {
     private InteractionAnimationEvents() {}
 
     @SubscribeEvent
     public static void onBlockUse(PlayerInteractEvent.RightClickBlock event) {
-        play(event);
+        PlayerAnim animation = event.getItemStack().isEmpty() ? PlayerAnim.INTERACT_BLOCK
+                : event.getItemStack().getItem() instanceof net.minecraft.world.item.BlockItem ? PlayerAnim.PLACE_BLOCK : null;
+        play(event, animation);
     }
 
     @SubscribeEvent
     public static void onEntityUse(PlayerInteractEvent.EntityInteract event) {
-        play(event);
+        play(event, event.getItemStack().isEmpty() ? PlayerAnim.INTERACT_ENTITY : null);
     }
 
-    private static void play(PlayerInteractEvent event) {
-        if (event.getHand() != net.minecraft.world.InteractionHand.MAIN_HAND
-                || !event.getItemStack().isEmpty()
+    private static void play(PlayerInteractEvent event, PlayerAnim animation) {
+        if (animation == null || event.getHand() != net.minecraft.world.InteractionHand.MAIN_HAND
                 || !(event.getEntity() instanceof ServerPlayer player)
                 || player.level().isClientSide()) return;
         ModNetwork.sendToTrackingAndSelf(player, new SkillVisualPacket(player.getId(),
-                ClientSkillVisuals.Kind.ANIM.ordinal(), PlayerAnim.INTERACT.ordinal(), PlayerAnim.INTERACT.ticks));
+                ClientSkillVisuals.Kind.ANIM.ordinal(), animation.ordinal(), animation.ticks));
     }
 }

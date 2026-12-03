@@ -16,7 +16,7 @@ After every meaningful prompt or implementation pass, update this file with:
 - **Session logs (bottom, oldest first, newest last)** are history. Append one per task using the format `### Session Log â€” YYYY-MM-DD (Short Title)` with **Context & Direction Check**, **Changes Made**, **Verification Executed**, and **Remaining Recommendations**, separated by `---`. Do not rewrite old logs.
 - To find unlogged work, compare `git log -1 -- HANDOFF.md` with `git log` on `main`.
 
-Last caught up: **2026-11-30** (all branches and the local art/Codex backups merged into `main`; unique-texture rule added; build not re-run after the merge).
+Last caught up: **2026-12-01** (gate rifts use an opaque planar dark face with many smaller, irregularly scattered blocks independently fluctuating close to the surface; the texture's blue flecks are now near-black while the separate purple mana particles remain unchanged; dimensional motion for other magic VFX remains planned; first-person gauntlets preserve vanilla hand size; skill points and level-gated skill upgrades are planned in §4).
 
 ---
 
@@ -29,7 +29,7 @@ Last caught up: **2026-11-30** (all branches and the local art/Codex backups mer
 - A job system: Job Change Quest at level 10 (auto-complete for now), weighted random jobs by rarity loaded from JSON.
 - Basic skills, job signature skills, milestone titles and milestone skills, and skillbooks.
 - Awakening Stones & Awakening Shards: two-block crystal block, crystal formations, shard item + Shard Vessel, real job reroll backend, and Gate boss shard drops (custom village worldgen still planned).
-- Gates & Dungeons: free-floating rank-colored rifts (`GateBlock`, `GateBlockEntity`, `GateRiftRenderer`; `E..S`, `SMALL`/`MEDIUM`/`LARGE`), sea gates, carved stone-ring ancient gates (`AncientGate`, 1/700 chunk worldgen + 10% natural share + ruin on clear), `projectzero:dungeon` void dimension with multi-chamber remnant-world cave dungeons (8 themes + flooded sea caves, `mana_crystal` clusters, scattered loot chests, return/exit rifts), gate aging surges & rank-ups (`projectzero:gateAging`, `AncientGate.setRank`), and 5-wave + boss dungeon breaks (`projectzero:dungeonBreaks`).
+- Gates & Dungeons: free-floating rank-colored rifts with a planar opaque dark face and blocks pulsing in/out through it, inward mana streams, and central flecks (`GateBlock`, `GateBlockEntity`, `GateRiftRenderer`; `E..S`, `SMALL`, `MEDIUM`, `LARGE`), sea gates, carved stone-ring ancient gates with rank-lit stone and paving details and terrain-safe placement (`AncientGate`, 1/700 chunk worldgen + 10% natural share + ruin on clear), `projectzero:dungeon` void dimension with multi-chamber remnant-world cave dungeons (8 themes + flooded sea caves, `mana_crystal` clusters, scattered loot chests, return/exit rifts), gate aging surges & rank-ups (`projectzero:gateAging`, `AncientGate.setRank`), and 5-wave + boss dungeon breaks (`projectzero:dungeonBreaks`).
 - (Long term) A Monarch path.
 
 **What Project Zero is not** (see Exclusions section below).
@@ -1640,4 +1640,411 @@ Tested: `gradlew build` passes on the owner's PC. Not yet tested in game (runCli
 **Verification Executed:** `check_unique.py` reports no clashes for the new textures (5 older groups remain). Could not run `gradlew build` or `runClient`: the sandbox cannot reach the Forge maven. Owner needs to build and check in game.
 
 **Remaining Recommendations:** Check in game that the 3-block tip renders without culling issues, that formation glass looks right with light levels, and that the formation sizes feel right in villages.
+
+---
+
+### Session Log — 2026-12-01 (Animation exaggeration and variety)
+
+**Context & Direction Check**
+- Owner asked for more exaggerated movement, more unique interaction animations, and a unique animation for every skill; clarified that the pass should improve the overall animation system, not focus only on skills.
+
+**Changes Made**
+- Increased the visible range of player locomotion in first and third person: walk/run stride, sprint pump and lean, idle breathing, jump/fall reach, landing squash, crouch, turn lag, and flight lean.
+- Added distinct keyframed first/third-person poses for all 14 active skills. Added separate empty-hand block and entity interactions and a block-placement animation. Existing animation IDs remain stable because new `PlayerAnim` values are appended.
+- Files: `src/main/java/com/projectzero/anim/PlayerAnim.java`, `src/main/java/com/projectzero/anim/InteractionAnimationEvents.java`, `src/main/java/com/projectzero/client/anim/PlayerPoses.java`, `src/main/java/com/projectzero/client/anim/AnimatedPlayerModel.java`, `src/main/java/com/projectzero/client/anim/PlayerAnimEvents.java`, `src/main/java/com/projectzero/client/anim/MoveState.java`.
+- Updated `PROGRESS.md` to record the completed animation pass.
+
+**Verification Executed**
+- `git diff --check`: passed.
+- `gradlew.bat build`: the sandbox run stalled without output. An escalated retry reached Gradle configuration and failed because Java 21 is not installed; the only detected Java is 8. The configured Foojay toolchain resolver also failed to reach its vendor list (error 1010).
+- `git diff --check`: passed after the final source edit.
+- `runClient` and in-game visual review were not run.
+
+**Remaining Recommendations**
+1. Install/select Java 21, rerun `gradlew.bat build`, then inspect movement and skill poses in first and third person in game; tune any poses that clip or feel too extreme.
+
+---
+
+### Session Log — 2026-12-01 (Full-body attacks and slam environment)
+
+**Context & Direction Check**
+- Owner clarified that heavy skills should affect their surroundings and that convincing combat needs linked whole-body motion, such as the hips and legs driving sword swings.
+
+**Changes Made**
+- Extended player pose keys with torso pitch and counter-stepping leg rotations. Sword combo strikes, axe chops, Cursed Edge, Iron Knuckle, Colossus Breaker, Solar Cataclysm and mace slams now brace through the torso and legs as they wind up, strike and recover.
+- Colossus Breaker now sends a six-point ring of actual ground-block fragments outward over five ticks and shakes nearby viewers' cameras for five ticks. The effect is visual only; it does not change blocks.
+- Files: `src/main/java/com/projectzero/client/anim/PlayerPoses.java`, `src/main/java/com/projectzero/client/anim/AnimatedPlayerModel.java`, `src/main/java/com/projectzero/skills/SkillFx.java`, `src/main/java/com/projectzero/skills/HitJuice.java`, and `src/main/java/com/projectzero/skills/SkillBehaviors.java`.
+- Updated the animation-polish status in `PROGRESS.md`.
+
+**Verification Executed**
+- `git diff --check`: passed.
+- `gradlew.bat build`: failed before Java compilation because no Java 21 installation is present. The configured Foojay resolver still returns error 1010. `runClient` and in-game review were not run.
+
+**Remaining Recommendations**
+1. Build with JDK 21 and review the sword/axe/skill chains and block-fragment wave in first and third person.
+2. Tune strike timing against the pose frames if the hit appears before or after the body reaches its impact pose.
+
+---
+
+### Session Log — 2026-12-01 (Align Colossus impact timing)
+
+**Context & Direction Check**
+- Owner clarified that heavy skills should affect their surroundings and that convincing combat needs linked whole-body motion, such as hips and legs driving sword swings.
+
+**Changes Made**
+- Extended pose keys with torso pitch and counter-stepping leg rotations. Sword combo strikes, axe chops, Cursed Edge, Iron Knuckle, Colossus Breaker, Solar Cataclysm and mace slams now brace through torso and legs during wind-up, strike and recovery.
+- Colossus Breaker now delays its hit by seven ticks to meet its strike pose. At that frame it sends a six-point ring of nearby ground-block fragments outward, plays its impact feedback, and shakes nearby viewers' cameras for five ticks. The effect does not change blocks.
+- Files: `src/main/java/com/projectzero/anim/PlayerAnim.java`, `src/main/java/com/projectzero/client/anim/PlayerPoses.java`, `src/main/java/com/projectzero/client/anim/AnimatedPlayerModel.java`, `src/main/java/com/projectzero/skills/SkillFx.java`, `src/main/java/com/projectzero/skills/HitJuice.java`, and `src/main/java/com/projectzero/skills/SkillBehaviors.java`.
+- Updated the animation-polish status in `PROGRESS.md`.
+
+**Verification Executed**
+- `git diff --check`: passed.
+- `gradlew.bat build`: failed before Java compilation because Java 21 is not installed. Java 8 is the only detected runtime; Foojay returns error 1010. `runClient` and in-game review were not run.
+
+**Remaining Recommendations**
+1. Build with JDK 21 and review the sword/axe/skill chains and block-fragment wave in first and third person.
+2. Tune strike timing against the pose frames if the hit appears early or late in game.
+
+---
+
+### Session Log — 2026-12-01 (Vanilla combat feel plan)
+
+**Context & Direction Check**
+- Owner asked to add the ability to alter vanilla Minecraft attack patterns and timing so Project Zero can establish a distinct combat feel.
+
+**Changes Made**
+- Added a **Planned** item to `DESIGN-DOCUMENT.md` §10 covering vanilla player and enemy attack rhythms: wind-ups, strike frames, recoveries and combinations. It calls for carrying the intended enemy patterns into original mobs as vanilla stand-ins are replaced.
+- Added the matching owner plan entry to `PROGRESS.md` and updated this handoff's caught-up note.
+
+**Verification Executed**
+- `git diff --check`: passed.
+
+**Remaining Recommendations**
+1. When implementation is scheduled, decide which vanilla player weapon and enemy patterns to retune first, then translate those patterns to their original mob replacements.
+
+---
+
+### Session Log — 2026-12-01 (Portal suction and terrain-safe gates)
+
+**Context & Direction Check**
+- Owner asked to improve the portal circle and surrounding ancient-gate stones, stop natural gates from carving a hole, and make the portal visibly pull in mana. The attached screenshot was a visual reference only.
+
+**Changes Made**
+- Natural ancient gates now sit on the high side of the sampled slope. The footprint cleanup keeps solid terrain and only clears vegetation/tree growth, preventing the gate builder from excavating a crater.
+- Replaced the rotating swirl with a still, deeper throat and animated rank-colored contraction streaks. Increased the visible mana inflow particle stream.
+- Refreshed ancient ring, paving and seal overlays with new carved channel, fracture and glyph textures. Added rank-marked paving overlays through the generator; added reproducible art generation at `tools/textures/gate_rift.py`.
+- Updated `DESIGN-DOCUMENT.md` §9, `PROGRESS.md`, and this handoff.
+- Files: `src/main/java/com/projectzero/gates/AncientGate.java`, `src/main/java/com/projectzero/gates/AncientGateFeature.java`, `src/main/java/com/projectzero/client/GateRiftRenderer.java`, `tools/ancient_gate/gen.py`, `tools/textures/gate_rift.py`, `src/main/resources/assets/projectzero/textures/block/ancient_{runes,sigil,seal,paving}.png`, and `src/main/resources/assets/projectzero/textures/entity/gate/{rift_core,rift_stream}.png` plus generated paving model variants.
+
+**Verification Executed**
+- With the owner's Java 21 runtime, `gradlew.bat build`: passed.
+- `git diff --check`: passed.
+- `python tools/textures/sheet.py`: generated the block contact and tiling previews; gate overlays and the throat texture were inspected at enlarged pixel scale.
+- `python tools/textures/check_unique.py`: reports five pre-existing clash groups in unrelated Baobab/Skywood/trapdoor/log/door/backpack textures; none involve the gate assets changed here.
+- `runClient` and in-game visual review were not run.
+
+**Remaining Recommendations**
+1. Launch `runClient` and inspect a natural ancient gate for remaining terrain overlap and the visibility of the new stone/rift details.
+2. Tune the stream count or brightness if the mana pull is too dense or too subtle in game.
+
+---
+
+### Session Log — 2026-12-01 (Forward aperture and armor render fix)
+
+**Context & Direction Check**
+- Owner clarified that the dark portal aperture should project forward, sit slightly off-center, and stay small within the rift. They also reported armor UV artifacts and unwanted geometry at the hands.
+
+**Changes Made**
+- The portal now draws a single small, two-sided aperture forward of and slightly off the rift plane. Suction streaks and mana motes converge on that aperture; it no longer draws the two separated black discs that looked stacked.
+- Restored vanilla armor models to keep Mojang's armor UV layout intact. Moved the Project Zero gauntlet layer under the armor layer so it does not overlay the hand and sleeve; removed the unused split-armor model and layer definitions.
+- Updated the §9 visual description, `PROGRESS.md`, and current handoff state.
+- Files: `src/main/java/com/projectzero/client/GateRiftRenderer.java`, `src/main/java/com/projectzero/client/anim/PlayerAnimEvents.java`, `src/main/java/com/projectzero/client/anim/AnimatedPlayerModel.java`, `src/main/java/com/projectzero/client/anim/Joints.java`, `src/main/java/com/projectzero/client/ClientModEvents.java`, and removed `src/main/java/com/projectzero/client/anim/JointedArmorModel.java`.
+
+**Verification Executed**
+- With the owner's Java 21 runtime, `gradlew.bat build`: passed.
+- `git diff --check`: passed.
+- `runClient` and in-game armor/portal review were not run.
+
+**Remaining Recommendations**
+1. Check the aperture depth and armor/gauntlet overlap in the client; tune the forward offset if it clips from either side of the gate.
+
+---
+
+### Session Log — 2026-12-01 (Restore full portal throat and matching gear motion)
+
+**Context & Direction Check**
+- Owner corrected the visual direction: the dark throat should fill the portal opening. They also reported the animated character clipping through armor and worn equipment.
+
+**Changes Made**
+- Expanded the dark throat to fill the circular opening behind the luminous rim. Mana streaks and motes now converge into the filled surface.
+- Restored the split armor models and copied the player's elbow and knee angles onto them, so armor follows the same poses as the skin. Gauntlets remain under armor and use the animated forearm transform; backpacks remain attached to the animated torso.
+- Updated the current gate visual design and progress summary. Earlier session entries record the superseded small-aperture interpretation.
+- Files: `src/main/java/com/projectzero/client/GateRiftRenderer.java`, `src/main/java/com/projectzero/client/anim/Joints.java`, `src/main/java/com/projectzero/client/anim/JointedArmorModel.java`, `src/main/java/com/projectzero/client/anim/AnimatedPlayerModel.java`, `src/main/java/com/projectzero/client/anim/PlayerAnimEvents.java`, and `src/main/java/com/projectzero/client/ClientModEvents.java`.
+
+**Verification Executed**
+- With the owner's Java 21 runtime, `gradlew.bat build`: passed.
+- `git diff --check`: passed.
+- `runClient` and in-game review were not run.
+
+**Remaining Recommendations**
+1. Recheck the full dark portal surface and armored elbow/knee poses in game; adjust sizing or joint overlap if any seams remain.
+
+---
+
+### Session Log — 2026-12-01 (Center portal and cover gauntlets)
+
+**Context & Direction Check**
+- Owner reported that the black portal surface still appeared off-center and that the hand artifact and first-person skin bleed through gauntlets had returned. Screenshots were visual references only.
+
+**Changes Made**
+- Aligned the broad dark portal aperture and inward streak endpoints to the portal plane center so the opening remains filled without a recessed offset core.
+- Removed a duplicate first-person gauntlet draw from custom hand poses; the arm render hook now supplies the single draw for both custom and vanilla arm paths.
+- Repainted the gauntlet fallback atlas across all wide/slim and right/left UV regions, including the arm sides, caps and cuff strip, to eliminate transparent faces that exposed skin.
+- Updated the current gate description and progress summary.
+- Files: `src/main/java/com/projectzero/client/GateRiftRenderer.java`, `src/main/java/com/projectzero/client/anim/PlayerAnimEvents.java`, `tools/textures/gauntlets.py`, and `src/main/resources/assets/projectzero/textures/entity/gauntlets/iron_gauntlets.png`.
+
+**Verification Executed**
+- `python -m py_compile tools/textures/gauntlets.py`: passed.
+- Ran `python tools/textures/gauntlets.py`; checked all arm-side and cuff UV pixels are opaque: passed.
+- With the owner's Java 21 runtime, `gradlew.bat build`: passed.
+- `git diff --check`: passed.
+- `runClient` and in-game portal/armor review were not run.
+
+**Remaining Recommendations**
+1. Inspect the dark surface from the front and side, and check first-person plus third-person gauntlets on both wide and slim player skins.
+2. If a custom gauntlet item texture is added later, make its arm-side and cap UV cells opaque too.
+
+---
+
+### Session Log — 2026-12-01 (Two-sided portal flow and offhand)
+
+**Context & Direction Check**
+- Owner reported sparse or missing mana effects on the far portal face and a missing first-person hand on the other side. Screenshots were visual references only.
+
+**Changes Made**
+- Added matching inward-flow ribbons on both portal faces, with outward-facing winding and normals.
+- Mana motes now spawn as mirrored pairs on opposite sides of the portal plane for balanced coverage.
+- Custom first-person poses now draw the gauntlet after the skin arm, while suppressing the earlier arm-event draw to prevent duplicates. When paired gauntlets are equipped and the offhand is empty, the first-person view now renders the offhand arm and gauntlet as well.
+- Updated the current gate visual description and progress summary.
+- Files: `src/main/java/com/projectzero/client/GateRiftRenderer.java`, `src/main/java/com/projectzero/client/GauntletLayer.java`, `src/main/java/com/projectzero/client/ClientEvents.java`, and `src/main/java/com/projectzero/client/anim/PlayerAnimEvents.java`.
+
+**Verification Executed**
+- With the owner's Java 21 runtime, `gradlew.bat build`: passed.
+- `git diff --check`: passed (only pre-existing line-ending notices in unrelated files).
+- `runClient` and in-game review were not run.
+
+**Remaining Recommendations**
+1. Check mana particles and streaks from both sides of a gate and verify both first-person gauntlets appear without clipping.
+
+---
+
+### Session Log — 2026-12-01 (Correct offhand and exposed-hand interpretation)
+
+**Context & Direction Check**
+- Owner clarified that “the hand is still missing from the other side” meant skin was visible outside the gauntlet; they did not want an additional first-person offhand. The screenshot showed the extra arm added by the prior interpretation.
+
+**Changes Made**
+- Removed the extra offhand render so the first-person view keeps Minecraft's normal hand layout.
+- Removed the brown leather-colored exterior panels from the fallback gauntlet atlas and repainted them in the same steel ramp, so the glove no longer reads as exposed skin. Custom-pose gauntlets continue to render after the arm skin.
+- Kept the separate two-face portal particle fix.
+- Files: `src/main/java/com/projectzero/client/anim/PlayerAnimEvents.java`, `tools/textures/gauntlets.py`, and `src/main/resources/assets/projectzero/textures/entity/gauntlets/iron_gauntlets.png`.
+
+**Verification Executed**
+- `python tools/textures/gauntlets.py`: passed; verified all wide/slim arm-side, cap, and cuff UV cells are opaque and leather-colored panels are gone.
+- With the owner's Java 21 runtime, `gradlew.bat build`: passed.
+- `git diff --check`: passed (line-ending notices only in unrelated files).
+- `runClient` and in-game visual review were not run.
+
+**Remaining Recommendations**
+1. Confirm the first-person gauntlet no longer shows a skin-colored exterior panel and that no extra arm appears.
+
+---
+
+### Session Log — 2026-12-01 (Enlarge first-person gauntlet)
+
+**Context & Direction Check**
+- Owner clarified that the issue was exposed hand skin outside the first-person gauntlet, and suggested the glove was too small. The attached screenshot was a visual reference only.
+
+**Changes Made**
+- Enlarged only the first-person gauntlet around its arm center: widened it slightly and extended it past the visible fingertips. Third-person gauntlet proportions remain unchanged.
+- Kept the normal single first-person hand; no extra offhand arm is added.
+- File: `src/main/java/com/projectzero/client/GauntletLayer.java`.
+
+**Verification Executed**
+- With the owner's Java 21 runtime, `gradlew.bat build`: passed.
+- `git diff --check`: passed (line-ending notices only in unrelated files).
+- `runClient` and in-game visual review were not run.
+
+**Remaining Recommendations**
+1. Check the first-person glove at idle and through fist/weapon poses for exposed skin or excessive bulk.
+
+---
+
+### Session Log — 2026-12-01 (Keep vanilla hand size under glove)
+
+**Context & Direction Check**
+- Owner clarified that the previous first-person scaling made the hand appear elongated/lowered. The goal is a glove fitted around the hand, preserving the normal hand size and pose.
+
+**Changes Made**
+- Removed the first-person Y-axis stretch that extended the glove down the arm.
+- Aligned the glove through the live PlayerModel arm pivot and kept only a small width/depth margin to cover side gaps. Vanilla hand geometry and pose remain unscaled.
+- File: `src/main/java/com/projectzero/client/GauntletLayer.java`.
+
+**Verification Executed**
+- With the owner's Java 21 runtime, `gradlew.bat build`: passed.
+- `git diff --check`: passed (line-ending notices only in unrelated files).
+- `runClient` and in-game visual review were not run.
+
+**Remaining Recommendations**
+1. Review the glove at rest and during fist/weapon poses for side gaps while confirming the hand keeps vanilla proportions.
+
+---
+
+### Session Log — 2026-12-01 (Two-face core motes and skill upgrades plan)
+
+**Context & Direction Check**
+- Owner asked whether the center motes had been removed and reiterated that they should appear from both sides of the portal. They also added a plan for skill points and skill improvements gated by character level-ups. The screenshot is a visual reference only.
+
+**Changes Made**
+- Kept the star flecks in `rift_core.png`; they were not removed. Updated inward mana motes to converge just outside their respective front/back portal faces instead of the same opaque center plane, so each face can show its own incoming particles.
+- Added **Planned** skill points earned at level-up intervals and skill upgrades unlocked at level milestones to `DESIGN-DOCUMENT.md` §4. Added the matching next-step and owner plan-log entry in `PROGRESS.md`.
+- Files: `src/main/java/com/projectzero/client/GateRiftRenderer.java`, `DESIGN-DOCUMENT.md`, `PROGRESS.md`, and `HANDOFF.md`.
+
+**Verification Executed**
+- With the owner's Java 21 runtime, `gradlew.bat build`: passed.
+- `git diff --check`: passed (line-ending notices only in unrelated files).
+- `runClient` and in-game review were not run.
+
+**Remaining Recommendations**
+1. Inspect particle visibility from both portal faces in game.
+2. Set the skill-point interval, upgrade milestones, costs and effects when the system is implemented.
+
+---
+
+### Session Log — 2026-12-01 (Plan 3D portal and magic motion)
+
+**Context & Direction Check**
+- Owner suggested adding 3D animation to portals and similar effects.
+
+**Changes Made**
+- Added planned spatial portal animation: layered depth, parallax, contracting suction motion and moving/pulsing rim elements, preserving the current non-swirling aperture direction.
+- Extended the dimensional motion approach to skill VFX and other magic effects; implementation details remain to be defined.
+- Added the matching art-pass next step and owner plan-log entry.
+- Files: `DESIGN-DOCUMENT.md`, `PROGRESS.md`, and `HANDOFF.md`.
+
+**Verification Executed**
+- `git diff --check`: passed (line-ending notices only in unrelated files).
+- No code or in-game changes were made in this plan update.
+
+**Remaining Recommendations**
+1. When the VFX pass is scheduled, prototype 3D portal layers first, then apply the same depth and motion principles to selected skill effects.
+
+---
+
+### Session Log — 2026-12-01 (Implement 3D portal animation)
+
+**Context & Direction Check**
+- Owner asked to implement the planned 3D portal animation now. Preserve the centered, still aperture and inward mana pull; do not restore a rotating swirl.
+
+**Changes Made**
+- Replaced the flat dark aperture quad with a camera-facing concave mesh whose center depth subtly breathes and ripples while staying centered and filling the opening.
+- Added staged inhale motion to the layered funnel bands, strengthened the ring's radial/depth flex, and added a pulsing inner parallax ring. The aperture itself does not spin.
+- Updated §9 and the in-progress art summary to describe the implemented portal motion. Skill and other magic effects remain on the plan for a later VFX pass.
+- Files: `src/main/java/com/projectzero/client/GateRiftRenderer.java`, `DESIGN-DOCUMENT.md`, `PROGRESS.md`, and `HANDOFF.md`.
+
+**Verification Executed**
+- With the owner's Java 21 runtime, `gradlew.bat build`: passed.
+- `git diff --check`: passed (line-ending notices only in unrelated files).
+- `runClient` and in-game visual review were not run.
+
+**Remaining Recommendations**
+1. Review the throat depth and ring flex in game from both portal faces; adjust intensity if the center looks too bulged or the bands too busy.
+
+---
+
+### Session Log — 2026-12-01 (Make portal throat opaque and inset)
+
+**Context & Direction Check**
+- Owner reported that the 3D throat showed holes, looked convex, and appeared to extend beyond the portal border. The attached image is a visual reference only.
+
+**Changes Made**
+- Made every pixel inside the rift-core texture opaque, including its edge and mana flecks, so the mesh cannot show the world through alpha gaps.
+- Inset the throat mesh farther within the raised rim while retaining a camera-facing concave profile that recedes into the opening.
+- Files: `tools/textures/gate_rift.py`, `src/main/resources/assets/projectzero/textures/entity/gate/rift_core.png`, `src/main/java/com/projectzero/client/GateRiftRenderer.java`, `DESIGN-DOCUMENT.md`, `PROGRESS.md`, and `HANDOFF.md`.
+
+**Verification Executed**
+- Regenerated `rift_core.png` with `save_core()` and checked the disk center, edge and fleck pixels are opaque; only pixels outside the circle remain transparent: passed.
+- With the owner's Java 21 runtime, `gradlew.bat build`: passed.
+- `git diff --check`: passed (line-ending notices only in unrelated files).
+- `runClient` and in-game visual review were not run.
+
+**Remaining Recommendations**
+1. Check the throat from front and side views for holes, convexity and border alignment.
+
+---
+
+### Session Log — 2026-12-01 (Replace portal throat with fluctuating blocks)
+
+**Context & Direction Check**
+- Owner reiterated that the portal must not have holes or a concave surface and asked for dark blocks fluctuating in and out instead. The attached screenshot is a visual reference only.
+
+**Changes Made**
+- Removed the concave throat mesh and contracting funnel bands. The portal now has a flat, opaque circular face inset within the raised outer rim.
+- Added separately animated dark faceted cuboids that cross the face plane; the opaque core hides the portions that recede behind it. Preserved centered texture flecks, two-sided suction ribbons/motes and the raised outer lip.
+- Added a dedicated opaque void-block texture. Updated current gate descriptions in `DESIGN-DOCUMENT.md`, `PROGRESS.md`, and this reference section.
+- Files: `src/main/java/com/projectzero/client/GateRiftRenderer.java`, `src/main/resources/assets/projectzero/textures/entity/gate/rift_block.png`, `tools/textures/gate_rift.py`, `DESIGN-DOCUMENT.md`, `PROGRESS.md`, and `HANDOFF.md`.
+
+**Verification Executed**
+- Generated the new block texture with `save_void_block()`; all 16×16 texels have alpha 255.
+- With the owner's Java 21 runtime, `gradlew.bat build`: passed.
+- `git diff --check`: passed (line-ending notices only in unrelated files).
+- `runClient` was not run.
+
+**Remaining Recommendations**
+1. Review from both sides in game to confirm the face remains solid and the blocks visibly cross the portal plane without exceeding the rim.
+
+---
+
+### Session Log — 2026-12-01 (Scatter smaller portal blocks over a full dark face)
+
+**Context & Direction Check**
+- Owner asked to restore a full dark portal face, make the fluctuating blocks smaller and more numerous, and scatter their movement across random positions. The screenshot is a visual reference only.
+
+**Changes Made**
+- Fixed the portal disk, block faces and raised torus lip to emit complete quads; the previous triangle batches were being consumed as quads, creating the large wedge/spike artifacts visible in the screenshot.
+- Kept the opaque dark circular backing and changed the block field from 21 large grid pieces to 72 smaller pieces distributed irregularly across the face. Each piece independently bobs through the plane and disappears behind the opaque surface.
+- Updated current gate descriptions in `DESIGN-DOCUMENT.md`, `PROGRESS.md`, and this reference section.
+- Files: `src/main/java/com/projectzero/client/GateRiftRenderer.java`, `DESIGN-DOCUMENT.md`, `PROGRESS.md`, and `HANDOFF.md`.
+
+**Verification Executed**
+- With the owner's Java 21 runtime, `gradlew.bat build`: passed.
+- `git diff --check`: passed (line-ending notices only in unrelated files).
+- `runClient` and in-game visual review were not run.
+
+**Remaining Recommendations**
+1. Check from both sides in game that the aperture stays fully dark while scattered blocks pop through its face.
+
+---
+
+### Session Log — 2026-12-01 (Tighten portal block motion and darken texture flecks)
+
+**Context & Direction Check**
+- Owner asked to keep the dark portal face, reduce the blocks' travel to about half, and darken the blue flecks baked into the face texture. They clarified that the bright purple particles should stay as they are.
+
+**Changes Made**
+- Halved the block depth oscillation while retaining their scattered positions and independent motion.
+- Recolored only the five embedded core-texture flecks to subtle near-black shades; inflow particles were not changed.
+- Updated the current portal description in `DESIGN-DOCUMENT.md` and this handoff reference.
+- Files: `src/main/java/com/projectzero/client/GateRiftRenderer.java`, `tools/textures/gate_rift.py`, `src/main/resources/assets/projectzero/textures/entity/gate/rift_core.png`, `DESIGN-DOCUMENT.md`, and `HANDOFF.md`.
+
+**Verification Executed**
+- Regenerated only `rift_core.png` with `save_core()`.
+- With the owner's Java 21 runtime, `gradlew.bat build`: passed.
+- `git diff --check`: passed (line-ending notices only in unrelated files).
+- `runClient` was not run.
+
+**Remaining Recommendations**
+1. Review the reduced block travel and dark flecks in game.
+
+---
 

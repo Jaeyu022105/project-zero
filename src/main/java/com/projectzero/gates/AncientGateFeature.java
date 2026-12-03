@@ -46,8 +46,8 @@ public class AncientGateFeature extends Feature<NoneFeatureConfiguration> {
         }
         if (max - min > MAX_SLOPE) return false;
 
-        // Sit on the low side so the foundation, not the dais, absorbs the slope.
-        BlockPos ground = new BlockPos(origin.getX(), min - 1, origin.getZ());
+        // Sit on the high side so the foundation, not terrain excavation, absorbs the slope.
+        BlockPos ground = new BlockPos(origin.getX(), max - 1, origin.getZ());
         if (ground.getY() <= level.getMinBuildHeight() + 4 || ground.getY() > level.getMaxBuildHeight() - 24) return false;
 
         GateRank rank = GateRules.randomRank(random);

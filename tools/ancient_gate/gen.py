@@ -59,7 +59,9 @@ def model(name, mat, lit):
         top = PLATES[name]
         stone = base if lit else cracked
         runes = 'projectzero:block/ancient_runes'
-        els = [{'from': [0, 0, 0], 'to': [16, top, 16], 'faces': {f: {'texture': '#stone'} for f in ALL}}]
+        els = [{'from': [0, 0, 0], 'to': [16, top, 16], 'faces': {f: {'texture': '#stone'} for f in ALL}},
+               {'from': [0, top + 0.02, 0], 'to': [16, top + 0.05, 16], 'shade': False,
+                'faces': {'up': dict({'texture': '#runes', 'tintindex': 0}, **glow(lit))}}]
     elif name == 'seal':
         stone = base
         runes = 'projectzero:block/ancient_seal'

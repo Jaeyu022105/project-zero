@@ -179,7 +179,8 @@ public final class AncientGate {
         int top = ringTop(size);
         BlockState stone = stone(palette.material(), alongX, rank, lit);
 
-        // 1. Clear plants, trees and a little hillside out of the footprint and the ring's span.
+        // 1. Clear plants and tree growth from the structure's air space. Keep terrain intact:
+        //    carving solid ground here made natural gates appear inside a fresh crater.
         for (int u = uMin - 1; u <= uMax + 1; u++) {
             for (int n = -PAVE_HALF_DEPTH - 1; n <= PAVE_HALF_DEPTH + 1; n++) {
                 int height = n == 0 && u >= uMin && u <= uMax ? top + 2 : 3;
@@ -250,6 +251,7 @@ public final class AncientGate {
         BlockState st = level.getBlockState(p);
         if (st.isAir() || st.getBlock() instanceof GateBlock) return;
         if (st.getDestroySpeed(level, p) < 0) return;
+        if (st.blocksMotion() && !st.is(BlockTags.LEAVES) && !st.is(BlockTags.LOGS)) return;
         level.setBlock(p, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
     }
 

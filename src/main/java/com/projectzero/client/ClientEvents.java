@@ -33,6 +33,7 @@ public final class ClientEvents {
     /** Gauntlets on the first-person arm (empty hand). Vanilla draws the arm right after. */
     @SubscribeEvent
     public static void onRenderArm(RenderArmEvent event) {
+        if (!GauntletLayer.shouldRenderFromArmEvent()) return;
         GauntletLayer.renderFirstPerson(event.getPoseStack(), event.getMultiBufferSource(),
                 event.getPackedLight(), event.getPlayer(), event.getArm());
     }
