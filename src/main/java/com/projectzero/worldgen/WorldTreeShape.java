@@ -5,14 +5,17 @@ import java.util.List;
 import java.util.Random;
 
 /**
- * The shape of the dead World Tree (DESIGN-DOCUMENT §15), as tapered capsules. Pure geometry with no
- * Minecraft classes, so the same seed always gives the same tree and the shape can be previewed
- * offline ({@code tools/worldgen/world_tree_preview.py}).
+ * The shape of a World Tree (DESIGN-DOCUMENT §15), as tapered capsules for wood plus tip spots for
+ * leaf clouds or crystals. Pure geometry with no Minecraft classes, so the same seed always gives the
+ * same tree and the shape can be previewed offline ({@code tools/worldgen/world_tree_preview.py}).
  *
- * <p>The tree is long dead and bleached pale. Six or seven trunk strands twist around a core like a
- * braided rope, pinching in at the waist and splaying out at the bottom into buttress roots. Around
- * two fifths of the way up the braid comes apart: each strand becomes a great limb that forks again
- * and again into a vast bare crown, with a central leader climbing above them.
+ * <p>Two kinds share the code but not the look:
+ * <ul>
+ *   <li><b>Living</b> (Elderwood, the elves' tree): three thick strands twisted gently into a rope,
+ *   a low split into broad, spreading limbs, and a wide umbrella canopy of leaf clouds.</li>
+ *   <li><b>Dead</b> (Mana Wastes, a petrified tree): six or seven thin strands braided tightly, pinched
+ *   at the waist, splaying into buttress roots, opening high into a tall, bare, finely forking crown.</li>
+ * </ul>
  */
 public final class WorldTreeShape {
     /** Farthest a block may be from the trunk axis. A structure only reaches 8 chunks from its start chunk. */
@@ -25,38 +28,59 @@ public final class WorldTreeShape {
     /** A tapered capsule from a to b. */
     public record Seg(double ax, double ay, double az, double bx, double by, double bz, double r0, double r1, Part part) {}
 
-    private final List<Seg> out = new ArrayList<>();
-    private final Random r;
-    private final double cx, by, cz, top;
-    private double crownTop;
+    /** A leaf cloud (living) or a crystal spot (dead) at the end of a twig. */
+    public record Ball(double x, double y, double z, double r) {}
 
-    private WorldTreeShape(double cx, double by, double cz, long seed) {
+    public record Tree(List<Seg> wood, List<Ball> tips) {}
+
+    /** Per-kind proportions. */
+    private record Style(int minHeight, int extraHeight, double split, int minStrands, int extraStrands, double turns,
+                         double helixBase, double helixWaist, double helixTop, double strandBase, double strandTop,
+                         double limbPitch, double limbPitchJitter, double limbLen, int depth, double childLen,
+                         double leaderLen, double leaderPitch, int lone, double rootLen) {}
+
+    private static final Style LIVING = new Style(215, 31, 0.40, 3, 0, 0.7,
+            11, 8, 10, 9.5, 7, 0.55, 0.3, 40, 5, 0.74, 40, 1.25, 5, 36);
+    private static final Style DEAD = new Style(240, 41, 0.42, 6, 2, 1.3,
+            15, 9, 13, 6.6, 4.6, 0.5, 0.35, 48, 6, 0.72, 44, 1.32, 4, 30);
+
+    private final List<Seg> out = new ArrayList<>();
+    private final List<Ball> tips = new ArrayList<>();
+    private final Random r;
+    private final Style st;
+    private final boolean dead;
+    private final double cx, by, cz, top;
+    private double crownTop, split;
+
+    private WorldTreeShape(double cx, double by, double cz, long seed, boolean dead) {
         this.cx = cx;
         this.by = by;
         this.cz = cz;
         this.r = new Random(seed);
-        this.top = MAX_TOP - 4;
+        this.dead = dead;
+        this.st = dead ? DEAD : LIVING;
+        this.top = MAX_TOP - (dead ? 4 : 12);   // living trees leave room for the canopy above the wood
     }
 
     /** Builds the whole tree standing on (x, y, z). */
-    public static List<Seg> build(double x, double y, double z, long seed) {
-        WorldTreeShape s = new WorldTreeShape(x, y, z, seed);
+    public static Tree build(double x, double y, double z, long seed, boolean dead) {
+        WorldTreeShape s = new WorldTreeShape(x, y, z, seed, dead);
         s.grow();
-        return s.out;
+        return new Tree(s.out, s.tips);
     }
 
     private void grow() {
-        double height = Math.min(240 + r.nextInt(41), top - by);
-        double split = height * 0.42;
+        double height = Math.min(st.minHeight + r.nextInt(st.extraHeight), top - by);
+        split = height * st.split;
         crownTop = by + height;
-        int strands = 6 + r.nextInt(2);
+        int strands = st.minStrands + (st.extraStrands > 0 ? r.nextInt(st.extraStrands) : 0);
         double phase = r.nextDouble() * Math.PI * 2;
-        double turn = Math.PI * 2 * (1.15 + r.nextDouble() * 0.3) / split;   // a bit over one full twist up the braid
+        double turn = Math.PI * 2 * (st.turns + r.nextDouble() * 0.3) / split;
 
         // Core: fills the middle of the braid so the grooves read as shadow, not holes.
         for (double y = -10; y < split; y += 4) {
             double y2 = Math.min(split, y + 4);
-            add(axisX(y), by + y, axisZ(y), axisX(y2), by + y2, axisZ(y2), core(y, split), core(y2, split), Part.HEART);
+            add(axisX(y), by + y, axisZ(y), axisX(y2), by + y2, axisZ(y2), core(y), core(y2), Part.HEART);
         }
 
         // Strands twisting around the core.
@@ -72,36 +96,46 @@ public final class WorldTreeShape {
             }
             endX[i] = px; endY[i] = py; endZ[i] = pz; endA[i] = a0 + turn * split;
 
-            // Each strand splays out at the bottom into a buttress root that dives into the ground.
+            // Each strand splays out at the bottom into a root that dives into the ground.
             double ra = a0 + turn * 4;
             root(axisX(4) + Math.cos(ra) * helix(4 / split), by + 4, axisZ(4) + Math.sin(ra) * helix(4 / split), ra,
-                    30 + r.nextDouble() * 14, strand(0) * 0.95);
-            // A smaller root between each pair of strands.
-            double ma = ra + Math.PI / strands;
-            root(axisX(2) + Math.cos(ma) * 8, by + 2, axisZ(2) + Math.sin(ma) * 8, ma, 16 + r.nextDouble() * 10, 3.2);
+                    st.rootLen + r.nextDouble() * 14, strand(0) * 0.9);
+            // Smaller roots between the strands.
+            int between = dead ? 1 : 2;
+            for (int k = 1; k <= between; k++) {
+                double ma = ra + Math.PI * 2 / strands * k / (between + 1);
+                root(axisX(2) + Math.cos(ma) * helix(0) * 0.7, by + 2, axisZ(2) + Math.sin(ma) * helix(0) * 0.7, ma,
+                        16 + r.nextDouble() * 12, dead ? 3.2 : 4.2);
+            }
         }
 
-        // A few lone limbs breaking out of the upper braid.
-        int lone = 3 + r.nextInt(3);
-        for (int i = 0; i < lone; i++) {
-            double y = split * (0.62 + 0.3 * r.nextDouble());
+        // Lone limbs breaking out of the upper trunk.
+        for (int i = 0; i < st.lone; i++) {
+            double y = split * (0.6 + 0.32 * r.nextDouble());
             double a = r.nextDouble() * Math.PI * 2, rr = helix(y / split);
             branch(axisX(y) + Math.cos(a) * rr, by + y, axisZ(y) + Math.sin(a) * rr,
-                    a, 0.35 + r.nextDouble() * 0.35, 28 + r.nextDouble() * 12, 2.6, 5);
+                    a, dead ? 0.35 + r.nextDouble() * 0.35 : 0.15 + r.nextDouble() * 0.25,
+                    28 + r.nextDouble() * 12, dead ? 2.6 : 3.4, dead ? 5 : 4);
         }
 
-        // The braid comes apart: every strand becomes a great limb.
+        // The trunk comes apart: every strand becomes a great limb. Living trees fork each one again
+        // at once so the canopy is broad; dead ones keep one limb per strand.
         for (int i = 0; i < strands; i++) {
-            branch(endX[i], endY[i], endZ[i], endA[i] + (r.nextDouble() - 0.5) * 0.4,
-                    0.5 + r.nextDouble() * 0.35, 48 + r.nextDouble() * 14, strand(1), 6);
+            int limbs = dead ? 1 : 2;
+            for (int k = 0; k < limbs; k++) {
+                double yaw = endA[i] + (limbs == 1 ? (r.nextDouble() - 0.5) * 0.4 : (k - 0.5) * 0.9);
+                branch(endX[i], endY[i], endZ[i], yaw, st.limbPitch + r.nextDouble() * st.limbPitchJitter,
+                        st.limbLen + r.nextDouble() * 14, strand(1) * (limbs == 1 ? 1 : 0.85), st.depth);
+            }
         }
         // And a central leader climbs above them.
-        branch(axisX(split), by + split, axisZ(split), r.nextDouble() * Math.PI * 2, 1.32, 44, strand(1) * 1.1, 6);
+        branch(axisX(split), by + split, axisZ(split), r.nextDouble() * Math.PI * 2, st.leaderPitch,
+                st.leaderLen, strand(1) * 1.1, st.depth);
     }
 
     /** A limb: three gently bending pieces, then two or three forks, until {@code depth} runs out. */
     private void branch(double x, double y, double z, double yaw, double pitch, double len, double rad, int depth) {
-        // Limbs near the top of the crown grow shorter and flatter, so it ends in a rounded dome.
+        // Limbs near the top of the crown grow shorter and flatter, so it ends in a dome.
         double room = crownTop - y;
         if (room < len) {
             len = Math.max(5, len * Math.max(0.25, room / len));
@@ -110,7 +144,7 @@ public final class WorldTreeShape {
         double step = len / 3, endRad = Math.max(0.9, rad * 0.86);
         for (int k = 1; k <= 3; k++) {
             yaw += r.nextGaussian() * 0.10;
-            pitch += r.nextGaussian() * 0.08 - 0.015;   // a slight droop, as old limbs have
+            pitch += r.nextGaussian() * 0.08 - (dead ? 0.015 : 0.04);   // old limbs droop; living ones arch out
             double h = Math.cos(pitch) * step, nx = x + Math.cos(yaw) * h, nz = z + Math.sin(yaw) * h, ny = y + Math.sin(pitch) * step;
             double fit = fit(x, y, z, nx, ny, nz);
             double nr = rad + (endRad - rad) * k / 3.0;
@@ -119,21 +153,38 @@ public final class WorldTreeShape {
             }
             add(x, y, z, nx, ny, nz, rad + (endRad - rad) * (k - 1) / 3.0, nr, nr < 1.6 ? Part.TWIG : Part.LIMB);
             x = nx; y = ny; z = nz;
-            if (fit < 1) return;   // reached the edge of the space the tree may use
+            if (fit < 1) {
+                tip(x, y, z, depth);
+                return;   // reached the edge of the space the tree may use
+            }
         }
-        if (depth <= 0) return;
+        if (!dead && depth <= 2) tip(x, y, z, depth);
+        if (depth <= 0) {
+            if (dead) tip(x, y, z, depth);
+            return;
+        }
         int forks = r.nextDouble() < 0.35 ? 3 : 2;
         double spread = 0.45 + r.nextDouble() * 0.35;
+        double rise = dead ? 0.6 : 0.3;   // the angle forks lean back toward
         for (int i = 0; i < forks; i++) {
             double off = (i - (forks - 1) / 2.0) * spread + (r.nextDouble() - 0.5) * 0.25;
             double p = pitch + (r.nextDouble() - 0.4) * 0.5;
-            p = p * 0.85 + 0.6 * 0.15;   // forks lean back toward a rising angle
-            branch(x, y, z, yaw + off, p, len * (0.72 + r.nextDouble() * 0.14),
+            p = p * 0.85 + rise * 0.15;
+            branch(x, y, z, yaw + off, p, len * (st.childLen + r.nextDouble() * 0.14),
                     endRad * (forks == 2 ? 0.86 : 0.78), depth - 1);
         }
     }
 
-    /** A buttress root: arcs out from the trunk and dives into the ground. */
+    /** Leaf cloud (living) or crystal spot (dead) at a twig end. */
+    private void tip(double x, double y, double z, int depth) {
+        if (dead) {
+            if (r.nextDouble() < 0.18) tips.add(new Ball(x, y, z, 1));
+        } else {
+            tips.add(new Ball(x, y + 1.5, z, (depth >= 2 ? 8.5 : depth == 1 ? 7 : 5.5) + r.nextDouble() * 2.5));
+        }
+    }
+
+    /** A root: arcs out from the trunk and dives into the ground. */
     private void root(double x, double y, double z, double angle, double len, double rad) {
         double sx = x, sy = y, sz = z, px = x, py = y, pz = z, pr = rad;
         for (int k = 1; k <= 7; k++) {
@@ -150,7 +201,7 @@ public final class WorldTreeShape {
     /** How much of the step from a to b fits inside the tree's space (1 = all of it). */
     private double fit(double ax, double ay, double az, double bx, double by2, double bz) {
         double f = 1;
-        double limit = REACH - 4;
+        double limit = REACH - (dead ? 4 : 10);
         double dx = bx - cx, dz = bz - cz;
         if (dx * dx + dz * dz > limit * limit) {
             double lo = 0, hi = 1;
@@ -174,15 +225,16 @@ public final class WorldTreeShape {
     }
 
     /** Distance of a strand from the axis: wide at the roots, pinched at the waist, opening at the split. */
-    private static double helix(double f) {
-        return f < 0.55 ? 9 + 6 * sq(1 - f / 0.55) : 9 + 4 * sq((f - 0.55) / 0.45);
+    private double helix(double f) {
+        return f < 0.55 ? st.helixWaist + (st.helixBase - st.helixWaist) * sq(1 - f / 0.55)
+                : st.helixWaist + (st.helixTop - st.helixWaist) * sq((f - 0.55) / 0.45);
     }
 
-    private static double strand(double f) {
-        return 6.6 - 2 * Math.min(1, Math.max(0, f));
+    private double strand(double f) {
+        return st.strandBase - (st.strandBase - st.strandTop) * Math.min(1, Math.max(0, f));
     }
 
-    private static double core(double y, double split) {
+    private double core(double y) {
         double f = Math.max(0, y) / split;
         return Math.max(3, helix(f) - strand(f) * 0.8) + (y < 6 ? (6 - y) * 0.15 : 0);
     }
@@ -195,13 +247,19 @@ public final class WorldTreeShape {
         out.add(new Seg(ax, ay, az, bx, by2, bz, r0, r1, part));
     }
 
-    /** Prints the segments as CSV for the offline preview. */
+    /** Prints a tree as CSV for the offline preview: {@code seed baseY living|dead}. */
     public static void main(String[] args) {
         long seed = args.length > 0 ? Long.parseLong(args[0]) : 42L;
         double y = args.length > 1 ? Double.parseDouble(args[1]) : 80;
-        for (Seg s : build(0, y, 0, seed)) {
+        boolean dead = args.length > 2 && args[2].equals("dead");
+        Tree t = build(0, y, 0, seed, dead);
+        for (Seg s : t.wood()) {
             System.out.printf(java.util.Locale.ROOT, "%.2f,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f,%s%n",
                     s.ax, s.ay, s.az, s.bx, s.by, s.bz, s.r0, s.r1, s.part);
+        }
+        for (Ball b : t.tips()) {
+            System.out.printf(java.util.Locale.ROOT, "%.2f,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f,%s%n",
+                    b.x, b.y, b.z, b.x, b.y, b.z, b.r, b.r, dead ? "CRYSTAL" : "LEAF");
         }
     }
 }

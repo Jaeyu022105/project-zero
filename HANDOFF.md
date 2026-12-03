@@ -3007,3 +3007,16 @@ Owner direction from learning-set video R030: the World Tree should be far bigge
 
 **Next**
 - The ring arches and capital city around the tree (§15) as a prompt for Gemini/Codex, then Claude polishes the look.
+
+### Session Log — 2026-12-03 (Claude: living and dead World Trees)
+Owner correction: take the video as inspiration only and make it our own (colors, shapes) to avoid copying; keep a living World Tree with leaves and add a dead one.
+
+**What changed**
+- `WorldTreeShape.build(x, y, z, seed, dead)` now has two styles. Living: 3 thick strands in a gentle rope twist, split at 40%, two arching limbs per strand, 5 forks deep, leaf-cloud tips (returned in `Tree.tips`). Dead: the braided 6-7 strand tree from the previous session.
+- `WorldTreePiece` saves `dead` in NBT and picks the palette. Living: jungle wood bark, dark oak core, moss patches on roots above ground, azalea leaves with flowering-azalea patches, rare shroomlight inside clouds, glow berry vines. Dead: basalt / smooth basalt patches / amethyst veins, blackstone core, amethyst block + cluster on ~18% of twig ends.
+- `WorldTreeStructure` codec has `"dead"` (default false). New `worldgen/structure/dead_world_tree.json`, `structure_set/dead_world_tree.json` (salt 482193607) and biome tag `has_structure/dead_world_tree` (Mana Wastes).
+- Preview tool takes `--dead`. Docs §15, §21e and the PROGRESS plan log updated.
+
+**Verification Executed**
+- `WorldTreeShape` compiles and runs standalone; previews of living seeds 42/7/1234 and dead seeds 42/7 look right.
+- Piece/structure/codec not compiled here. Needs a build, then in a new world `/locate structure projectzero:world_tree` and `projectzero:dead_world_tree`: check leaves don't decay (persistent), vines hang, crystals sit on twig ends, no cut-off at chunk borders, chunk generation time.

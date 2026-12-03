@@ -2,23 +2,27 @@
 
 Compiles WorldTreeShape on its own (it has no Minecraft imports), voxelizes the capsules and renders a
 front view and a top view with simple depth shading. Run from the repo root:
-    python tools/worldgen/world_tree_preview.py [seed ...] [--out preview.png]
+    python tools/worldgen/world_tree_preview.py [seed ...] [--dead] [--out preview.png]
 """
 import os, subprocess, sys, tempfile
 import numpy as np
 from PIL import Image
 
 SRC = "src/main/java/com/projectzero/worldgen/WorldTreeShape.java"
-COLORS = {"BARK": (226, 218, 196), "HEART": (168, 160, 150), "ROOT": (214, 205, 182),
-          "LIMB": (232, 226, 208), "TWIG": (240, 236, 222)}
+# Rough block colors: living = jungle wood, dark oak in the grooves, azalea leaves;
+# dead = basalt, blackstone in the grooves, amethyst at the tips.
+COLORS = {"BARK": (150, 112, 74), "HEART": (72, 54, 36), "ROOT": (140, 104, 68),
+          "LIMB": (158, 118, 80), "TWIG": (166, 126, 86), "LEAF": (96, 140, 60), "CRYSTAL": (170, 120, 220)}
+DEAD_COLORS = {"BARK": (98, 98, 104), "HEART": (40, 36, 42), "ROOT": (90, 90, 96),
+               "LIMB": (104, 104, 110), "TWIG": (112, 112, 118)}
 KIND = {k: i + 1 for i, k in enumerate(COLORS)}
 PAL = np.array([(150, 190, 235)] + list(COLORS.values()), dtype=np.float32)
 
 
-def segments(seed, base_y=80):
+def segments(seed, kind, base_y=80):
     tmp = tempfile.mkdtemp()
     subprocess.run(["javac", "-d", tmp, SRC], check=True)
-    out = subprocess.run(["java", "-cp", tmp, "com.projectzero.worldgen.WorldTreeShape", str(seed), str(base_y)],
+    out = subprocess.run(["java", "-cp", tmp, "com.projectzero.worldgen.WorldTreeShape", str(seed), str(base_y), kind],
                          check=True, capture_output=True, text=True).stdout
     rows = [l.split(",") for l in out.strip().splitlines()]
     return [(list(map(float, r[:8])), r[8]) for r in rows]
@@ -35,6 +39,13 @@ def voxelize(segs, base_y):
         x0, x1 = max(x0, -R), min(x1, R); z0, z1 = max(z0, -R), min(z1, R); y0, y1 = max(y0, lo), min(y1, hi)
         if x0 > x1 or y0 > y1 or z0 > z1:
             continue
+        if part in ("LEAF", "CRYSTAL"):
+            r = r0 + (1.5 if part == "CRYSTAL" else 0)
+            X, Y, Z = np.meshgrid(np.arange(x0, x1 + 1) + .5, np.arange(y0, y1 + 1) + .5, np.arange(z0, z1 + 1) + .5, indexing="ij")
+            m = (X - ax) ** 2 + ((Y - ay) / 0.7) ** 2 + (Z - az) ** 2 <= r * r
+            sub = grid[x0 + R:x1 + R + 1, y0 - lo:y1 - lo + 1, z0 + R:z1 + R + 1]
+            sub[m & (sub == 0)] = KIND[part]
+            continue
         X, Y, Z = np.meshgrid(np.arange(x0, x1 + 1) + .5, np.arange(y0, y1 + 1) + .5, np.arange(z0, z1 + 1) + .5, indexing="ij")
         d = np.array([bx - ax, by - ay, bz - az]); l2 = d @ d
         qx, qy, qz = X - ax, Y - ay, Z - az
@@ -47,7 +58,7 @@ def voxelize(segs, base_y):
     return grid, lo
 
 
-def render(grid, axis):
+def render(grid, axis, pal):
     """Front view (axis=2, looking along +z) or top view (axis=1, looking down)."""
     g = grid if axis == 2 else np.flip(grid, 1)
     filled = g > 0
@@ -59,8 +70,8 @@ def render(grid, axis):
     gx, gy = np.gradient(depth)
     light = np.clip(0.78 - 0.16 * gx + 0.10 * gy, 0.35, 1.05)   # light from the upper left
     fog = 1.0 - 0.35 * (depth / g.shape[axis])
-    rgb = PAL[kind] * (light * fog)[..., None]
-    rgb[~any_] = PAL[0]
+    rgb = pal[kind] * (light * fog)[..., None]
+    rgb[~any_] = pal[0]
     img = rgb.transpose(1, 0, 2) if axis == 2 else rgb.transpose(1, 0, 2)
     if axis == 2:
         img = img[::-1]   # y up
@@ -70,13 +81,17 @@ def render(grid, axis):
 def main():
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     out = sys.argv[sys.argv.index("--out") + 1] if "--out" in sys.argv else "world_tree_preview.png"
+    kind = "dead" if "--dead" in sys.argv else "living"
     seeds = [int(a) for a in args if a != out] or [42]
+    pal = PAL.copy()
+    if kind == "dead":
+        pal = np.array([(205, 180, 215)] + [DEAD_COLORS.get(k, c) for k, c in COLORS.items()], dtype=np.float32)
     tiles = []
     for seed in seeds:
-        segs = segments(seed)
+        segs = segments(seed, kind)
         grid, lo = voxelize(segs, 80)
-        print(f"seed {seed}: {len(segs)} segments, {int((grid > 0).sum())} blocks")
-        front, top = render(grid, 2), render(grid, 1)
+        print(f"{kind} seed {seed}: {len(segs)} shapes, {int((grid > 0).sum())} blocks")
+        front, top = render(grid, 2, pal), render(grid, 1, pal)
         tile = Image.new("RGB", (front.width + top.width + 8, max(front.height, top.height)), (30, 30, 36))
         tile.paste(front, (0, 0)); tile.paste(top, (front.width + 8, 0))
         tiles.append(tile)
