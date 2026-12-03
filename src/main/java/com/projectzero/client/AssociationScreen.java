@@ -14,10 +14,10 @@ import java.util.Locale;
 /**
  * Hunter Association counter window: register, sell materials, take quests.
  * Drawn in the System look (see StatusScreen and the system-ui-style skill). Layout and click
- * regions are fixed in a 360x220 window; buttons are drawn and hit-tested here.
+ * regions are fixed in a 360x250 window; buttons are drawn and hit-tested here.
  */
 public class AssociationScreen extends Screen {
-    private static final int W = 360, H = 220;
+    private static final int W = 360, H = 250;
 
     private static final int PANEL = 0xE00A1220;
     private static final int PANEL_DEEP = 0xF0060C16;
@@ -34,6 +34,8 @@ public class AssociationScreen extends Screen {
 
     private static final String[] TABS = {"REGISTER", "SELL", "QUESTS"};
     private static final int[] TAB_X = {20, 112, 180};
+
+    private static final int SELL_GRID_Y = 78, SELL_ROW = 33, SELL_SLOT_H = 29;
 
     private final BlockPos desk;
     private int tab;
@@ -88,22 +90,31 @@ public class AssociationScreen extends Screen {
     }
 
     private void renderSell(GuiGraphics g, int x, int y, int mx, int my) {
-        g.drawString(font, "Click an item to sell one. Shift-click sells the stack.", x + 20, y + 60, MUTED, false);
-        button(g, x + 232, y + 54, 108, 22, "SELL ALL", mx, my, false);
+        g.drawString(font, "Click an item to sell one. Shift-click sells the stack.", x + 20, y + 62, MUTED, false);
+        // SELL ALL sits in the footer, right of MARKS, so the help line has the full width.
+        button(g, x + W - 128, y + H - 23, 108, 18, "SELL ALL", mx, my, false);
         var p = minecraft.player;
         if (p == null) return;
         ItemStack hovered = ItemStack.EMPTY;
         for (int i = 0; i < Math.min(36, p.getInventory().getContainerSize()); i++) {
             ItemStack st = p.getInventory().getItem(i);
             int row = i / 9, col = i % 9;
-            int sx = x + 18 + col * 36, sy = y + 82 + row * 29;
-            boolean over = mx >= sx && mx < sx + 32 && my >= sy && my < sy + 25;
+            int sx = x + 18 + col * 36, sy = y + SELL_GRID_Y + row * SELL_ROW;
+            boolean over = mx >= sx && mx < sx + 32 && my >= sy && my < sy + SELL_SLOT_H;
             int price = MaterialRules.sellValue(st.getItem());
-            g.fill(sx, sy, sx + 32, sy + 25, over ? SLOT_HOVER : SLOT);
-            g.renderOutline(sx, sy, 32, 25, price > 0 ? BORDER_DIM : 0xFF14283A);
+            g.fill(sx, sy, sx + 32, sy + SELL_SLOT_H, over ? SLOT_HOVER : SLOT);
+            g.renderOutline(sx, sy, 32, SELL_SLOT_H, price > 0 ? BORDER_DIM : 0xFF14283A);
             g.renderItem(st, sx + 8, sy + 2);
             g.renderItemDecorations(font, st, sx + 8, sy + 2);
-            if (price > 0) g.drawCenteredString(font, price + "M", sx + 16, sy + 17, HIGHLIGHT);
+            if (price > 0) {
+                // Price under the icon, small, so it never collides with the stack count.
+                String text = price + "M";
+                g.pose().pushPose();
+                g.pose().translate(sx + 16, sy + 20, 200);
+                g.pose().scale(0.75F, 0.75F, 1F);
+                g.drawString(font, text, -font.width(text) / 2, 0, HIGHLIGHT, true);
+                g.pose().popPose();
+            }
             if (over && !st.isEmpty()) hovered = st;
         }
         if (!hovered.isEmpty()) g.renderTooltip(font, hovered, mx, my);
@@ -158,13 +169,14 @@ public class AssociationScreen extends Screen {
             ModNetwork.sendToServer(new AssociationActionPacket(desk, 0, 0, 0));
             return true;
         }
-        if (tab == 1 && mx >= x + 232 && mx < x + 340 && my >= y + 54 && my < y + 76) {
+        if (tab == 1 && mx >= x + W - 128 && mx < x + W - 20 && my >= y + H - 23 && my < y + H - 5) {
             ModNetwork.sendToServer(new AssociationActionPacket(desk, 2, 0, 64));
             return true;
         }
         if (tab == 1) {
-            int col = (int) Math.floor((mx - (x + 18)) / 36), row = (int) Math.floor((my - (y + 82)) / 29);
-            if (col >= 0 && col < 9 && row >= 0 && row < 4) {
+            int col = (int) Math.floor((mx - (x + 18)) / 36), row = (int) Math.floor((my - (y + SELL_GRID_Y)) / SELL_ROW);
+            boolean inSlot = (mx - (x + 18)) - col * 36 < 32 && (my - (y + SELL_GRID_Y)) - row * SELL_ROW < SELL_SLOT_H;
+            if (col >= 0 && col < 9 && row >= 0 && row < 4 && inSlot) {
                 int slot = row * 9 + col;
                 ModNetwork.sendToServer(new AssociationActionPacket(desk, 1, slot, hasShiftDown() ? 64 : 1));
                 return true;

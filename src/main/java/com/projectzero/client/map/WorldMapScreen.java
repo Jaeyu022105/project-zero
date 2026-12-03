@@ -1,9 +1,9 @@
 package com.projectzero.client.map;
 
-import com.mojang.math.Axis;
 import com.projectzero.ProjectZero;
 import com.projectzero.client.ClientSealedZoneCache;
 import com.projectzero.client.ClientWaypointCache;
+import com.projectzero.client.hud.HudShapes;
 import com.projectzero.gates.GateRank;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -75,6 +75,8 @@ public final class WorldMapScreen extends Screen {
     @Override public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         layout();
         hoverTooltip = null;
+        // Opaque backdrop first, so the HUD and hotbar don't show through the window.
+        renderBackground(g, mouseX, mouseY, partialTick);
         g.fill(12, 10, width - 12, height - 10, PANEL);
         g.renderOutline(12, 10, width - 24, height - 20, FRAME);
         g.renderOutline(14, 12, width - 28, height - 24, 0x553FD0FF);
@@ -121,11 +123,15 @@ public final class WorldMapScreen extends Screen {
         for (MapTileCache.TileView tile : MapTileCache.visibleTiles(scale)) {
             double left = tile.x() * (double) MapTileCache.TILE_BLOCKS;
             double top = tile.z() * (double) MapTileCache.TILE_BLOCKS;
+            // Exact edges from both corners, so neighboring tiles meet without gaps or overlap at any zoom.
             int x = (int) Math.floor(mapX + mapW / 2D + (left - centerX) * scale);
             int y = (int) Math.floor(mapY + mapH / 2D + (top - centerZ) * scale);
-            int size = Math.max(1, (int) Math.ceil(MapTileCache.TILE_BLOCKS * scale));
-            if (x + size < mapX || y + size < mapY || x > mapX + mapW || y > mapY + mapH) continue;
-            g.blit(tile.texture(), x, y, 0, 0, size, size, tile.textureSize(), tile.textureSize());
+            int x2 = (int) Math.floor(mapX + mapW / 2D + (left + MapTileCache.TILE_BLOCKS - centerX) * scale);
+            int y2 = (int) Math.floor(mapY + mapH / 2D + (top + MapTileCache.TILE_BLOCKS - centerZ) * scale);
+            if (x2 < mapX || y2 < mapY || x > mapX + mapW || y > mapY + mapH) continue;
+            int ts = tile.textureSize();
+            // Stretch the whole texture over the tile's screen size (the old call cropped or repeated it).
+            g.blit(tile.texture(), x, y, Math.max(1, x2 - x), Math.max(1, y2 - y), 0F, 0F, ts, ts, ts, ts);
         }
     }
 
@@ -154,20 +160,28 @@ public final class WorldMapScreen extends Screen {
         }
     }
 
+    private static final int[] MARKER_COLORS = {0xFFFF9A3C, 0xFFC060FF, 0xFF55E8FF, 0xFFE8F4FF, 0xFFFFD34D};
+    private static final int NAVY = 0xFF071321;
+
     private void drawMarkers(GuiGraphics g, Level level, int mouseX, int mouseY) {
-        if (visible[0]) {
-            for (WorldMapMarkers.Gate gate : WorldMapMarkers.gates(level.dimension().location())) {
-                int[] p = screen(gate.pos().getX(), gate.pos().getZ());
-                g.fill(p[0] - 3, p[1] - 3, p[0] + 4, p[1] + 4, gate.rank().argb());
-                g.renderOutline(p[0] - 4, p[1] - 4, 9, 9, gate.broken() ? 0xFFFF6573 : 0xFF071321);
-                if (near(mouseX, mouseY, p[0], p[1], 7)) hoverTooltip = List.of(Component.literal(gate.rank().name() + "-RANK GATE"));
-            }
-        }
         if (visible[1]) {
             for (var zone : ClientSealedZoneCache.zones()) {
                 int[] p = screen(zone.center().getX(), zone.center().getZ());
-                int r = Math.max(3, (int) Math.round(zone.radius() * zoom()));
-                circle(g, p[0], p[1], r, zone.rank().argb(), 0xA8000000 | (zone.rank().argb() & 0x00FFFFFF));
+                float r = Math.max(3F, (float) (zone.radius() * zoom()));
+                int c = zone.rank().argb();
+                HudShapes.disc(g, p[0], p[1], r, 0x30000000 | (c & 0xFFFFFF));
+                HudShapes.ring(g, p[0], p[1], r - 1F, r + 0.5F, 0xD0000000 | (c & 0xFFFFFF));
+                if (near(mouseX, mouseY, p[0], p[1], Math.max(6, r))) {
+                    hoverTooltip = List.of(Component.literal(zone.rank().name() + "-RANK SEALED ZONE"));
+                }
+            }
+        }
+        if (visible[0]) {
+            for (WorldMapMarkers.Gate gate : WorldMapMarkers.gates(level.dimension().location())) {
+                int[] p = screen(gate.pos().getX(), gate.pos().getZ());
+                HudShapes.disc(g, p[0], p[1], 4.6F, gate.broken() ? 0xFFFF6573 : NAVY);
+                HudShapes.disc(g, p[0], p[1], 3.4F, gate.rank().argb());
+                if (near(mouseX, mouseY, p[0], p[1], 7)) hoverTooltip = List.of(Component.literal(gate.rank().name() + "-RANK GATE"));
             }
         }
         if (visible[2]) {
@@ -175,7 +189,7 @@ public final class WorldMapScreen extends Screen {
                 if (!waypoint.valid() || !waypoint.dimension().equals(level.dimension().location())) continue;
                 BlockPos pos = BlockPos.of(waypoint.pos());
                 int[] p = screen(pos.getX(), pos.getZ());
-                g.fill(p[0] - 2, p[1] - 2, p[0] + 3, p[1] + 3, 0xFF55E8FF);
+                HudShapes.diamond(g, p[0], p[1], 3F, MARKER_COLORS[2], NAVY);
                 if (near(mouseX, mouseY, p[0], p[1], 6)) hoverTooltip = List.of(Component.literal(waypoint.name()));
             }
         }
@@ -183,30 +197,42 @@ public final class WorldMapScreen extends Screen {
             for (var player : level.players()) {
                 if (player == Minecraft.getInstance().player) continue;
                 int[] p = screen(player.getBlockX(), player.getBlockZ());
-                g.fill(p[0] - 2, p[1] - 2, p[0] + 3, p[1] + 3, 0xFFFFFFFF);
+                HudShapes.arrow(g, p[0], p[1], (float) Math.toRadians(player.getYRot() - 180F), 3.5F,
+                        MARKER_COLORS[3], NAVY, 0);
                 if (near(mouseX, mouseY, p[0], p[1], 6)) hoverTooltip = List.of(Component.literal(player.getGameProfile().getName()));
             }
         }
         if (visible[4] && WorldMapMarkers.objective() != null) {
             BlockPos objective = WorldMapMarkers.objective();
             int[] p = screen(objective.getX(), objective.getZ());
-            g.fill(p[0] - 3, p[1] - 3, p[0] + 4, p[1] + 4, 0xFFFFD34D);
+            HudShapes.diamond(g, p[0], p[1], 4F, MARKER_COLORS[4], NAVY);
             if (WorldMapMarkers.objectiveLine() != null && near(mouseX, mouseY, p[0], p[1], 8)) {
                 hoverTooltip = List.of(WorldMapMarkers.objectiveLine());
             }
         }
     }
 
+    /** Same outlined chevron as the minimap; the world map is north-up, so it turns with the player. */
     private void drawPlayerArrow(GuiGraphics g, net.minecraft.client.player.LocalPlayer player) {
         if (player == null) return;
-        int x = mapX + mapW / 2, y = mapY + mapH / 2;
-        g.pose().pushPose();
-        g.pose().translate(x, y, 0);
-        g.pose().mulPose(Axis.ZP.rotationDegrees(180F - player.getYRot()));
-        g.fill(-1, -6, 2, 3, 0xFFFFFFFF);
-        g.fill(-4, 1, -1, 5, LABEL);
-        g.fill(2, 1, 5, 5, LABEL);
-        g.pose().popPose();
+        float pt = Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(true);
+        double px = net.minecraft.util.Mth.lerp(pt, player.xo, player.getX());
+        double pz = net.minecraft.util.Mth.lerp(pt, player.zo, player.getZ());
+        float x = (float) (mapX + mapW / 2D + (px - centerX) * zoom());
+        float y = (float) (mapY + mapH / 2D + (pz - centerZ) * zoom());
+        HudShapes.arrow(g, x, y, (float) Math.toRadians(player.getViewYRot(pt) - 180F), 6F,
+                0xFF3FD0FF, 0xFFFFFFFF, 0x90000000);
+    }
+
+    /** Legend icon in the marker's own color and shape; gray when that marker type is hidden. */
+    private void legendIcon(GuiGraphics g, int index, float cx, float cy, boolean on) {
+        int c = on ? MARKER_COLORS[index] : 0xFF3A4A5A;
+        switch (index) {
+            case 0 -> { HudShapes.disc(g, cx, cy, 4.4F, NAVY); HudShapes.disc(g, cx, cy, 3.2F, c); }
+            case 1 -> HudShapes.ring(g, cx, cy, 2.6F, 4.2F, c);
+            case 2, 4 -> HudShapes.diamond(g, cx, cy, 3F, c, NAVY);
+            default -> HudShapes.arrow(g, cx, cy, 0F, 3.6F, c, NAVY, 0);
+        }
     }
 
     private void drawSidePanel(GuiGraphics g, int mouseX, int mouseY) {
@@ -221,7 +247,7 @@ public final class WorldMapScreen extends Screen {
         for (int i = 0; i < names.length; i++) {
             int rowY = y + 20 + i * 19;
             int c = visible[i] ? LABEL : MUTED;
-            g.fill(sideX + 8, rowY + 2, sideX + 15, rowY + 9, visible[i] ? 0xFF3FD0FF : 0xFF243443);
+            legendIcon(g, i, sideX + 11.5F, rowY + 3.5F, visible[i]);
             g.drawString(font, Component.translatable(names[i]).getString(), sideX + 20, rowY, c, false);
             if (mouseX >= sideX + 6 && mouseX <= width - 28 && mouseY >= rowY - 3 && mouseY <= rowY + 12) {
                 g.fill(sideX + 5, rowY - 3, width - 27, rowY + 12, 0x203FD0FF);
@@ -243,17 +269,6 @@ public final class WorldMapScreen extends Screen {
         g.fill(x, y - 2, x + 2, y + 4, 0xFFFFFFFF);
         g.fill(x + px - 2, y - 2, x + px, y + 4, 0xFFFFFFFF);
         g.drawString(font, Component.translatable("screen.projectzero.world_map.scale", blocks).getString(), x, y + 6, 0xFFFFFFFF, false);
-    }
-
-    private static void circle(GuiGraphics g, int cx, int cy, int radius, int color, int fill) {
-        int steps = Math.max(20, Math.min(180, radius * 5));
-        for (int i = 0; i < steps; i++) {
-            double a = i * Math.PI * 2D / steps;
-            int x = cx + (int) Math.round(Math.cos(a) * radius);
-            int y = cy + (int) Math.round(Math.sin(a) * radius);
-            g.fill(x - 1, y - 1, x + 2, y + 2, color);
-        }
-        if (radius > 5) g.fill(cx - 1, cy - 1, cx + 2, cy + 2, fill);
     }
 
     private int[] screen(int blockX, int blockZ) {

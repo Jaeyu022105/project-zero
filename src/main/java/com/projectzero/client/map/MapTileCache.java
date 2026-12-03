@@ -253,8 +253,11 @@ public final class MapTileCache {
     private static String worldId(Minecraft mc) {
         String name;
         if (mc.getSingleplayerServer() != null) {
-            Path saveFolder = mc.getSingleplayerServer().getWorldPath(LevelResource.ROOT).getFileName();
-            name = saveFolder != null ? saveFolder.toString() : mc.getSingleplayerServer().getWorldData().getLevelName();
+            // LevelResource.ROOT is ".", so normalize first or every save gets the same "." folder name and
+            // worlds share (and show) each other's tiles. The seed keeps a deleted-and-recreated save apart too.
+            Path saveFolder = mc.getSingleplayerServer().getWorldPath(LevelResource.ROOT).toAbsolutePath().normalize().getFileName();
+            name = (saveFolder != null ? saveFolder.toString() : mc.getSingleplayerServer().getWorldData().getLevelName())
+                    + "#" + mc.getSingleplayerServer().getWorldData().worldGenOptions().seed();
         }
         else if (mc.getCurrentServer() != null) name = mc.getCurrentServer().ip;
         else name = "unknown";

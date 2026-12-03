@@ -2832,3 +2832,13 @@ Tested: `gradlew build` passes on the owner's PC. Not yet tested in game (runCli
 - New `client/hud/HudShapes.java` (triangle discs, rings, slanted bars, arrows, textured disc), `client/hud/PlayerFrameHud.java`, `client/hud/ClientPartyCache.java`.
 - `SkillHudOverlay`: HP/MP rows removed (moved to the player frame); panel is LV, job and XP.
 - Not compiled: the sandbox cannot reach maven.minecraftforge.net. Needs `build-main.bat` on the owner's PC and an in-game look. Raw `Tesselator`/`BufferUploader` calls follow the 1.21.1 API; if the build complains, the fix will be in `HudShapes`.
+
+### Session Log — 2026-12-03 (Claude: world map and Association window fixes)
+
+- Owner screenshots: world map showed the HUD through it, the old blob arrow, a stray explored patch and same-color legend squares; Association Sell tab text ran under SELL ALL, prices overlapped stack counts, the grid broke the bottom divider; Quests tab MARKS overlapped DELIVER ACTIVE.
+- `WorldMapScreen`: draws its opaque backdrop in `render` (the override never called it), tiles are stretched with the scaled `blit` overload (the old call cropped zoomed-out tiles and repeated zoomed-in ones), the player is the minimap's outlined chevron, gates/zones/waypoints/players/objective use `HudShapes`, and the legend icons use each marker's own color and shape.
+- `MapTileCache.worldId`: `getWorldPath(LevelResource.ROOT).getFileName()` was "." for every save, so all single-player worlds shared one tile folder and showed each other's terrain. Now the normalized folder name plus the seed.
+- `AssociationScreen`: window 360x250, SELL ALL moved to the footer, taller sell slots with the price under the icon, MARKS footer clear of the quest buttons. Kept small because the Association is moving to an NPC building (other thread).
+- Known, left to the Association building thread: `AssociationActionPacket` action 1 (sell one slot) removes the item without paying Marks.
+- Not compiled here (no Forge maven access).
+
