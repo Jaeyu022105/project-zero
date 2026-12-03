@@ -19,6 +19,8 @@ public final class ClientConfig {
     public static final ForgeConfigSpec.ConfigValue<Integer> MINIMAP_ZOOM;
     public static final ForgeConfigSpec.BooleanValue MINIMAP_COORDS;
     public static final ForgeConfigSpec.BooleanValue MINIMAP_NORTH_UP;
+    public static final ForgeConfigSpec.IntValue DIALOGUE_TEXT_SPEED;
+    public static final ForgeConfigSpec.BooleanValue DIALOGUE_TYPE_SOUND;
 
     static {
         ForgeConfigSpec.Builder b = new ForgeConfigSpec.Builder();
@@ -33,6 +35,10 @@ public final class ClientConfig {
         MINIMAP_COORDS = b.comment("Show coordinates under the minimap's area tab.").define("minimapCoords", true);
         MINIMAP_NORTH_UP = b.comment("Keep north at the top of the minimap. Off (default) turns the map with your view.")
                 .define("minimapNorthUp", false);
+        DIALOGUE_TEXT_SPEED = b.comment("Characters per second when NPC dialogue lines type out (10 to 200).")
+                .defineInRange("dialogueTextSpeed", 40, 10, 200);
+        DIALOGUE_TYPE_SOUND = b.comment("Play a quiet tick sound as NPC dialogue lines type out.")
+                .define("dialogueTypeSound", true);
         b.pop();
         b.push("feel");
         SCREEN_SHAKE = b.comment("Small camera shake and FOV punch-in on heavy skill hits.")

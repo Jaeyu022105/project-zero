@@ -30,7 +30,8 @@ public final class ModNetwork {
     // 23: persistent wallet synchronization.
     // 24: Association desk open/action and license/rank sync. 25: objective updates.
     // 26: Appraiser open/action packets (OpenAppraiserPacket, AppraiseActionPacket).
-    private static final int PROTOCOL_VERSION = 26;
+    // 27: NPC dialogue framework packets (OpenDialoguePacket, CloseDialoguePacket, DialogueChoicePacket).
+    private static final int PROTOCOL_VERSION = 27;
 
     public static final SimpleChannel CHANNEL = ChannelBuilder
             .named(ProjectZero.id("main"))
@@ -42,6 +43,9 @@ public final class ModNetwork {
         CHANNEL.messageBuilder(AssociationActionPacket.class, NetworkDirection.PLAY_TO_SERVER).encoder(AssociationActionPacket::encode).decoder(AssociationActionPacket::decode).consumerMainThread(AssociationActionPacket::handle).add();
         CHANNEL.messageBuilder(OpenAppraiserPacket.class, NetworkDirection.PLAY_TO_CLIENT).encoder(OpenAppraiserPacket::encode).decoder(OpenAppraiserPacket::decode).consumerMainThread(OpenAppraiserPacket::handle).add();
         CHANNEL.messageBuilder(AppraiseActionPacket.class, NetworkDirection.PLAY_TO_SERVER).encoder(AppraiseActionPacket::encode).decoder(AppraiseActionPacket::decode).consumerMainThread(AppraiseActionPacket::handle).add();
+        CHANNEL.messageBuilder(OpenDialoguePacket.class, NetworkDirection.PLAY_TO_CLIENT).encoder(OpenDialoguePacket::encode).decoder(OpenDialoguePacket::decode).consumerMainThread(OpenDialoguePacket::handle).add();
+        CHANNEL.messageBuilder(CloseDialoguePacket.class, NetworkDirection.PLAY_TO_CLIENT).encoder(CloseDialoguePacket::encode).decoder(CloseDialoguePacket::decode).consumerMainThread(CloseDialoguePacket::handle).add();
+        CHANNEL.messageBuilder(DialogueChoicePacket.class, NetworkDirection.PLAY_TO_SERVER).encoder(DialogueChoicePacket::encode).decoder(DialogueChoicePacket::decode).consumerMainThread(DialogueChoicePacket::handle).add();
         CHANNEL.messageBuilder(SyncAssociationPacket.class, NetworkDirection.PLAY_TO_CLIENT).encoder(SyncAssociationPacket::encode).decoder(SyncAssociationPacket::decode).consumerMainThread(SyncAssociationPacket::handle).add();
         CHANNEL.messageBuilder(SyncObjectivePacket.class, NetworkDirection.PLAY_TO_CLIENT).encoder(SyncObjectivePacket::encode).decoder(SyncObjectivePacket::decode).consumerMainThread(SyncObjectivePacket::handle).add();
         CHANNEL.messageBuilder(SyncStatsPacket.class, NetworkDirection.PLAY_TO_CLIENT)

@@ -411,6 +411,7 @@ public class AssociationStaffEntity extends PathfinderMob {
 
         @Override
         public boolean canUse() {
+            if (com.projectzero.npc.dialogue.DialogueService.isEntityTalking(staff)) return false;
             BlockPos home = staff.homePos;
             return home != null && staff.distanceToSqr(home.getX() + 0.5, home.getY(), home.getZ() + 0.5) > 2.25;
         }
