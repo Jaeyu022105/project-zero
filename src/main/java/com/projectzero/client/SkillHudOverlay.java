@@ -29,7 +29,8 @@ import java.util.Map;
 
 /**
  * The System HUD, bottom left: four skill slots (icon, key, cooldown sweep, out-of-mana tint)
- * above a small panel with level, job, HP, MP and XP bars. Follows the System look
+ * above a small panel with level, job and the XP bar. HP and MP moved to the slanted player frame, top left
+ * ({@link com.projectzero.client.hud.PlayerFrameHud}). Follows the System look
  * ({@code .agents/skills/system-ui-style}). Hidden with F1 and during the Reawakening vision.
  */
 @Mod.EventBusSubscriber(modid = ProjectZero.MOD_ID, bus = Mod.EventBusSubscriber.Bus.FORGE, value = Dist.CLIENT)
@@ -70,19 +71,14 @@ public final class SkillHudOverlay {
     private static final int VALUE = 0xFFFFFFFF;
     private static final int MUTED = 0xFF8090A0;
     private static final int BAR_BG = 0xFF1A2A3A;
-    private static final int HP_FILL = 0xFFE0404A;
-    private static final int HP_HI = 0xFFFF7A80;
-    private static final int MP_FILL = 0xFF3A7CFF;
-    private static final int MP_HI = 0xFF8AB8FF;
     private static final int XP_FILL = 0xFF3FD0FF;
-    private static final int LAG = 0xFFFFE0A0;
 
     private static final int SLOT = 20;
     private static final int PANEL_W = 104;
-    private static final int PANEL_H = 44;
+    private static final int PANEL_H = 19;
 
-    /** Bars ease toward their value; the HP bar leaves a pale "lag" trail when you take damage. */
-    private static float hpShown = 1F, hpLag = 1F, mpShown = 1F, xpShown = 0F;
+    /** The XP bar eases toward its value. HP and MP live in the top-left player frame ({@code hud.PlayerFrameHud}). */
+    private static float xpShown = 0F;
     /** Longest cooldown seen per skill since it started, for the sweep. */
     private static final Map<ResourceLocation, Integer> COOLDOWN_TOTAL = new HashMap<>();
     private static final Map<ResourceLocation, Boolean> ICON_EXISTS = new HashMap<>();
@@ -139,21 +135,6 @@ public final class SkillHudOverlay {
             g.drawString(mc.font, none, x + PANEL_W - 4 - mc.font.width(none), panelY + 4, MUTED, false);
         }
 
-        // HP
-        float hp = player.getHealth();
-        float maxHp = Math.max(1F, player.getMaxHealth());
-        float hpFrac = Mth.clamp(hp / maxHp, 0F, 1F);
-        hpShown += (hpFrac - hpShown) * 0.35F;
-        hpLag = hpFrac > hpLag ? hpFrac : hpLag + (hpFrac - hpLag) * 0.06F;
-        barRow(g, mc, x + 4, panelY + 15, "HP", Math.round(hp), Math.round(maxHp), hpShown, hpLag, HP_FILL, HP_HI);
-
-        // MP
-        int mp = ClientSkillsCache.currentMana();
-        int maxMp = Math.max(0, ClientSkillsCache.maxMana());
-        float mpFrac = maxMp <= 0 ? 0F : Mth.clamp(mp / (float) maxMp, 0F, 1F);
-        mpShown += (mpFrac - mpShown) * 0.35F;
-        barRow(g, mc, x + 4, panelY + 27, "MP", mp, maxMp, mpShown, mpShown, MP_FILL, MP_HI);
-
         // XP, thin line along the bottom of the panel
         boolean atCeiling = stats.isAtCeiling(ClientJobCache.noCeiling());
         float xpFrac = (stats.isMaxLevel() || atCeiling) ? 1F : Mth.clamp(stats.xp() / (float) Math.max(1L, stats.xpToNext()), 0F, 1F);
@@ -161,24 +142,6 @@ public final class SkillHudOverlay {
         int xpY = panelY + PANEL_H - 4;
         g.fill(x + 4, xpY, x + PANEL_W - 4, xpY + 2, BAR_BG);
         g.fill(x + 4, xpY, x + 4 + Math.round((PANEL_W - 8) * xpShown), xpY + 2, XP_FILL);
-    }
-
-    private static void barRow(GuiGraphics g, Minecraft mc, int x, int y, String label, int value, int max,
-                               float shown, float lag, int fill, int hi) {
-        int w = PANEL_W - 8;
-        g.drawString(mc.font, label, x, y, LABEL, false);
-        String nums = value + " / " + max;
-        g.pose().pushPose();
-        g.pose().translate(x + w, y + 1, 0);
-        g.pose().scale(0.75F, 0.75F, 1F);
-        g.drawString(mc.font, nums, -mc.font.width(nums), 0, VALUE, false);
-        g.pose().popPose();
-        int by = y + 9;
-        g.fill(x, by, x + w, by + 3, BAR_BG);
-        if (lag > shown) g.fill(x, by, x + Math.round(w * lag), by + 3, LAG);
-        int fw = Math.round(w * shown);
-        g.fill(x, by, x + fw, by + 3, fill);
-        g.fill(x, by, x + fw, by + 1, hi);
     }
 
     private static void drawSlot(GuiGraphics g, Minecraft mc, int x, int y, int index, PlayerSkills skills) {

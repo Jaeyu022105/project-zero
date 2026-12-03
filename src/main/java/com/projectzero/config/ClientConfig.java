@@ -18,6 +18,7 @@ public final class ClientConfig {
     public static final ForgeConfigSpec.IntValue MINIMAP_SIZE;
     public static final ForgeConfigSpec.ConfigValue<Integer> MINIMAP_ZOOM;
     public static final ForgeConfigSpec.BooleanValue MINIMAP_COORDS;
+    public static final ForgeConfigSpec.BooleanValue MINIMAP_NORTH_UP;
 
     static {
         ForgeConfigSpec.Builder b = new ForgeConfigSpec.Builder();
@@ -26,10 +27,12 @@ public final class ClientConfig {
                 .define("noticeChatLines", false);
         MINIMAP = b.comment("Show the top-right terrain minimap.").define("minimap", true);
         MINIMAP_SIZE = b.comment("Minimap diameter in GUI pixels (48 to 128).")
-                .defineInRange("minimapSize", 64, 48, 128);
+                .defineInRange("minimapSize", 72, 48, 128);
         MINIMAP_ZOOM = b.comment("World blocks represented by one minimap pixel (1, 2, or 4).")
                 .define("minimapZoom", 1, value -> value instanceof Integer i && (i == 1 || i == 2 || i == 4));
-        MINIMAP_COORDS = b.comment("Show biome and coordinates under the minimap.").define("minimapCoords", true);
+        MINIMAP_COORDS = b.comment("Show coordinates under the minimap's area tab.").define("minimapCoords", true);
+        MINIMAP_NORTH_UP = b.comment("Keep north at the top of the minimap. Off (default) turns the map with your view.")
+                .define("minimapNorthUp", false);
         b.pop();
         b.push("feel");
         SCREEN_SHAKE = b.comment("Small camera shake and FOV punch-in on heavy skill hits.")

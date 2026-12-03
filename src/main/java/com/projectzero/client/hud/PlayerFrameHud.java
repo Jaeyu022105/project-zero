@@ -1,0 +1,169 @@
+package com.projectzero.client.hud;
+
+import com.projectzero.ProjectZero;
+import com.projectzero.client.ClientSkillsCache;
+import com.projectzero.client.ClientStatsCache;
+import com.projectzero.client.VisionOverlayState;
+import net.minecraft.Util;
+import net.minecraft.client.DeltaTracker;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Gui;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.LayeredDraw;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.network.chat.Component;
+import net.minecraft.util.Mth;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+
+import java.lang.reflect.Field;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+/**
+ * Player frame, top left (DESIGN-DOCUMENT §11, minimap rework): a small slanted level tab and the player's name,
+ * a thick slanted HP bar with a thin MP line under it, and party members' bars stacked below in a smaller size.
+ * Same clean, slanted shapes as the minimap's area tab; palette from {@code system-ui-style}.
+ */
+@Mod.EventBusSubscriber(modid = ProjectZero.MOD_ID, bus = Mod.EventBusSubscriber.Bus.FORGE, value = Dist.CLIENT)
+public final class PlayerFrameHud {
+    private PlayerFrameHud() {}
+
+    private static final int PANEL = 0xE00A1220;
+    private static final int EDGE = 0x803FD0FF;
+    private static final int CYAN = 0xFF3FD0FF;
+    private static final int LABEL = 0xFF7FE8FF;
+    private static final int VALUE = 0xFFFFFFFF;
+    private static final int MUTED = 0xFF8090A0;
+    private static final int BAR_BG = 0xD01A2A3A;
+    private static final int HP_FILL = 0xFFE0404A;
+    private static final int HP_HI = 0xFFFF7A80;
+    private static final int HP_LOW = 0xFFFF2A36;
+    private static final int MP_FILL = 0xFF3A7CFF;
+    private static final int MP_HI = 0xFF8AB8FF;
+    private static final int LAG = 0xFFFFE0A0;
+
+    private static final int BAR_W = 118;
+    private static final int BAR_H = 7;
+    /** Horizontal lean per pixel of height; every slanted shape uses the same angle. */
+    private static final float LEAN = 0.5F;
+    private static final int PARTY_W = 76;
+
+    private static boolean installed;
+    private static float hpShown = 1F, hpLag = 1F, mpShown = 1F;
+    private static final Map<UUID, float[]> PARTY_SHOWN = new HashMap<>();
+
+    @SubscribeEvent
+    public static void onClientTick(TickEvent.ClientTickEvent.Post event) {
+        if (installed) return;
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.gui == null) return;
+        installed = true;
+        try {
+            for (Field f : Gui.class.getDeclaredFields()) {
+                if (f.getType() == LayeredDraw.class) {
+                    f.setAccessible(true);
+                    ((LayeredDraw) f.get(mc.gui)).add(PlayerFrameHud::render);
+                    return;
+                }
+            }
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            ProjectZero.LOGGER.warn("Player frame: could not attach to Gui LayeredDraw", e);
+        }
+    }
+
+    private static void render(GuiGraphics g, DeltaTracker delta) {
+        Minecraft mc = Minecraft.getInstance();
+        LocalPlayer player = mc.player;
+        if (player == null || mc.options.hideGui || player.isSpectator() || mc.getDebugOverlay().showDebugScreen()
+                || VisionOverlayState.coverage() > 0.5F) {
+            return;
+        }
+
+        int x = 8, y = 7;
+
+        // Level tab + name.
+        String lv = "LV " + ClientStatsCache.get().level();
+        int tabW = mc.font.width(lv) + 10;
+        HudShapes.slant(g, x - 1, y - 1, tabW + 2, 12, 12 * LEAN, EDGE);
+        HudShapes.slant(g, x, y, tabW, 10, 10 * LEAN, PANEL);
+        HudShapes.slant(g, x, y, 2, 10, 10 * LEAN, CYAN);
+        g.drawString(mc.font, lv, x + 7, y + 1, LABEL, false);
+        g.drawString(mc.font, player.getName(), x + tabW + 9, y + 1, VALUE, true);
+        y += 14;
+
+        // HP: thick bar, lag trail when hurt, pulses when low.
+        float hp = player.getHealth();
+        float maxHp = Math.max(1F, player.getMaxHealth());
+        float hpFrac = Mth.clamp(hp / maxHp, 0F, 1F);
+        hpShown += (hpFrac - hpShown) * 0.35F;
+        hpLag = hpFrac > hpLag ? hpFrac : hpLag + (hpFrac - hpLag) * 0.06F;
+        int hpColor = HP_FILL;
+        if (hpFrac <= 0.25F && (Util.getMillis() / 350L) % 2L == 0L) hpColor = HP_LOW;
+        slantBar(g, x, y, BAR_W, BAR_H, hpShown, hpLag, hpColor, HP_HI);
+        small(g, mc, Math.round(hp) + " / " + Math.round(maxHp), x + BAR_W + BAR_H * LEAN + 5, y, VALUE);
+
+        // MP: thin line just under it, continuing the same lean.
+        int mp = ClientSkillsCache.currentMana();
+        int maxMp = Math.max(0, ClientSkillsCache.maxMana());
+        float mpFrac = maxMp <= 0 ? 0F : Mth.clamp(mp / (float) maxMp, 0F, 1F);
+        mpShown += (mpFrac - mpShown) * 0.35F;
+        int mpY = y + BAR_H + 2;
+        float mpX = x - (BAR_H + 2) * LEAN + 1;
+        HudShapes.slant(g, mpX - 1, mpY - 1, BAR_W - 14 + 2, 4, 4 * LEAN, 0x90000000);
+        HudShapes.slant(g, mpX, mpY, BAR_W - 14, 2, 2 * LEAN, BAR_BG);
+        HudShapes.slant(g, mpX, mpY, (BAR_W - 14) * mpShown, 2, 2 * LEAN, MP_FILL);
+        if (maxMp > 0) small(g, mc, mp + " MP", mpX + BAR_W - 14 + 4, mpY - 2, MP_HI);
+        y = mpY + 8;
+
+        // Party, stacked smaller under the player.
+        List<ClientPartyCache.Member> party = ClientPartyCache.members();
+        if (party.isEmpty()) {
+            PARTY_SHOWN.clear();
+            return;
+        }
+        small(g, mc, Component.translatable("hud.projectzero.party").getString(), x, y, LABEL);
+        y += 8;
+        for (ClientPartyCache.Member m : party) {
+            if (m.id().equals(player.getUUID())) continue;
+            float[] shown = PARTY_SHOWN.computeIfAbsent(m.id(), id -> new float[]{1F, 1F, 1F});
+            float mFrac = Mth.clamp(m.health() / Math.max(1F, m.maxHealth()), 0F, 1F);
+            float mMp = m.maxMana() <= 0 ? 0F : Mth.clamp(m.mana() / (float) m.maxMana(), 0F, 1F);
+            shown[0] += (mFrac - shown[0]) * 0.35F;
+            shown[1] = mFrac > shown[1] ? mFrac : shown[1] + (mFrac - shown[1]) * 0.06F;
+            shown[2] += (mMp - shown[2]) * 0.35F;
+
+            small(g, mc, m.name() + "  LV " + m.level(), x + 2, y, m.health() <= 0F ? MUTED : VALUE);
+            y += 7;
+            slantBar(g, x, y, PARTY_W, 4, shown[0], shown[1], HP_FILL, HP_HI);
+            float lineX = x - 5 * LEAN + 1;
+            HudShapes.slant(g, lineX, y + 5, PARTY_W - 8, 1, LEAN, BAR_BG);
+            HudShapes.slant(g, lineX, y + 5, (PARTY_W - 8) * shown[2], 1, LEAN, MP_FILL);
+            y += 10;
+        }
+    }
+
+    /** Slanted bar with a dark edge, background, optional lag trail, fill and a 1px highlight on top. */
+    private static void slantBar(GuiGraphics g, float x, float y, float w, float h, float shown, float lag,
+                                 int fill, int hi) {
+        float s = h * LEAN;
+        HudShapes.slant(g, x - 1, y - 1, w + 2, h + 2, (h + 2) * LEAN, 0x90000000);
+        HudShapes.slant(g, x - 1, y - 1, w + 2, 1, LEAN, EDGE);
+        HudShapes.slant(g, x, y, w, h, s, BAR_BG);
+        if (lag > shown) HudShapes.slant(g, x, y, w * lag, h, s, LAG);
+        HudShapes.slant(g, x, y, w * shown, h, s, fill);
+        if (h >= 4) HudShapes.slant(g, x + (h - 1) * LEAN, y, w * shown, 1, LEAN, hi);
+    }
+
+    private static void small(GuiGraphics g, Minecraft mc, String text, float x, float y, int color) {
+        g.pose().pushPose();
+        g.pose().translate(x, y + 0.5F, 0);
+        g.pose().scale(0.75F, 0.75F, 1F);
+        g.drawString(mc.font, text, 0, 0, color, true);
+        g.pose().popPose();
+    }
+}
