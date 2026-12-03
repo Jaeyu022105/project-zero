@@ -124,4 +124,14 @@ public final class ModItems {
     /** Creative/op item placing a Frontier Office Association building. TODO(claude-art): placeholder texture. */
     public static final RegistryObject<Item> ASSOCIATION_CHARTER = ITEMS.register("association_charter",
             () -> new com.projectzero.association.building.AssociationCharterItem(new Item.Properties().stacksTo(1).rarity(Rarity.RARE)));
+
+    // ---- Association Staff Spawn Eggs ----
+    public static final RegistryObject<Item> ASSOCIATION_RECEPTIONIST_SPAWN_EGG = ITEMS.register("association_receptionist_spawn_egg",
+            () -> new net.minecraftforge.common.ForgeSpawnEggItem(ModEntities.ASSOCIATION_RECEPTIONIST, 0x1D4E6E, 0x3FD0FF, new Item.Properties()));
+    public static final RegistryObject<Item> ASSOCIATION_QUEST_CLERK_SPAWN_EGG = ITEMS.register("association_quest_clerk_spawn_egg",
+            () -> new net.minecraftforge.common.ForgeSpawnEggItem(ModEntities.ASSOCIATION_QUEST_CLERK, 0x2F4F3E, 0xE5C158, new Item.Properties()));
+    public static final RegistryObject<Item> ASSOCIATION_APPRAISER_SPAWN_EGG = ITEMS.register("association_appraiser_spawn_egg",
+            () -> new net.minecraftforge.common.ForgeSpawnEggItem(ModEntities.ASSOCIATION_APPRAISER, 0x5A3A28, 0xD4AF37, new Item.Properties()));
+    public static final RegistryObject<Item> ASSOCIATION_LOUNGE_HUNTER_SPAWN_EGG = ITEMS.register("association_lounge_hunter_spawn_egg",
+            () -> new net.minecraftforge.common.ForgeSpawnEggItem(ModEntities.ASSOCIATION_LOUNGE_HUNTER, 0x3A3F4B, 0x9BB0C4, new Item.Properties()));
 }

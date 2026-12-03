@@ -149,6 +149,10 @@ public final class ModCreativeTabs {
                         output.accept(ModItems.ASSOCIATION_DESK.get());
                         output.accept(ModItems.HUNTER_LICENSE.get());
                         output.accept(ModItems.ASSOCIATION_CHARTER.get());
+                        output.accept(ModItems.ASSOCIATION_RECEPTIONIST_SPAWN_EGG.get());
+                        output.accept(ModItems.ASSOCIATION_QUEST_CLERK_SPAWN_EGG.get());
+                        output.accept(ModItems.ASSOCIATION_APPRAISER_SPAWN_EGG.get());
+                        output.accept(ModItems.ASSOCIATION_LOUNGE_HUNTER_SPAWN_EGG.get());
                     })
                     .build());
 }

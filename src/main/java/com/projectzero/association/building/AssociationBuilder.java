@@ -265,6 +265,27 @@ public final class AssociationBuilder {
             level.setBlock(toWorld(origin, facing, lc[0], h - 2, lc[1]), hangingLantern, Block.UPDATE_CLIENTS);
         }
 
+        // Pass 4: spawn Association staff NPCs at their saved posts.
+        for (StaffPost post : staffPosts) {
+            var type = switch (post.roleKey()) {
+                case "receptionist" -> com.projectzero.registry.ModEntities.ASSOCIATION_RECEPTIONIST.get();
+                case "quest_clerk" -> com.projectzero.registry.ModEntities.ASSOCIATION_QUEST_CLERK.get();
+                case "appraiser" -> com.projectzero.registry.ModEntities.ASSOCIATION_APPRAISER.get();
+                default -> com.projectzero.registry.ModEntities.ASSOCIATION_LOUNGE_HUNTER.get();
+            };
+            var staff = type.create(level);
+            if (staff != null) {
+                float yaw = post.facing().toYRot();
+                staff.moveTo(post.pos().getX() + 0.5, post.pos().getY(), post.pos().getZ() + 0.5, yaw, 0.0F);
+                staff.setYHeadRot(yaw);
+                staff.setHomePost(post.pos(), yaw);
+                staff.setVariant(post.variant());
+                staff.finalizeSpawn(level, level.getCurrentDifficultyAt(post.pos()),
+                        net.minecraft.world.entity.MobSpawnType.STRUCTURE, null);
+                level.addFreshEntity(staff);
+            }
+        }
+
         return new BuildResult(origin, facing, staffPosts, bountyBoards, rankingBoard);
     }
 

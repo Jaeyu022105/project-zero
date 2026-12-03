@@ -27,6 +27,10 @@ public final class ClientModEvents {
     @SubscribeEvent
     public static void onRegisterRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(ModEntities.JOB_CARD.get(), JobCardRenderer::new);
+        event.registerEntityRenderer(ModEntities.ASSOCIATION_RECEPTIONIST.get(), AssociationStaffRenderer::new);
+        event.registerEntityRenderer(ModEntities.ASSOCIATION_QUEST_CLERK.get(), AssociationStaffRenderer::new);
+        event.registerEntityRenderer(ModEntities.ASSOCIATION_APPRAISER.get(), AssociationStaffRenderer::new);
+        event.registerEntityRenderer(ModEntities.ASSOCIATION_LOUNGE_HUNTER.get(), AssociationStaffRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.GATE_PORTAL.get(), GateRiftRenderer::new);
     }
 

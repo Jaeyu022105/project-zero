@@ -1,13 +1,19 @@
 package com.projectzero.registry;
 
 import com.projectzero.ProjectZero;
+import com.projectzero.association.npc.AssociationStaffEntity;
+import com.projectzero.association.npc.StaffRole;
 import com.projectzero.domain.JobCardEntity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
+import net.minecraftforge.event.entity.EntityAttributeCreationEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraftforge.registries.RegistryObject;
 
+@Mod.EventBusSubscriber(modid = ProjectZero.MOD_ID, bus = Mod.EventBusSubscriber.Bus.MOD)
 public final class ModEntities {
     private ModEntities() {}
 
@@ -22,4 +28,30 @@ public final class ModEntities {
                     .updateInterval(1)
                     .noSummon()
                     .build("job_card"));
+
+    public static final RegistryObject<EntityType<AssociationStaffEntity>> ASSOCIATION_RECEPTIONIST =
+            registerStaff("association_receptionist", StaffRole.RECEPTIONIST);
+    public static final RegistryObject<EntityType<AssociationStaffEntity>> ASSOCIATION_QUEST_CLERK =
+            registerStaff("association_quest_clerk", StaffRole.QUEST_CLERK);
+    public static final RegistryObject<EntityType<AssociationStaffEntity>> ASSOCIATION_APPRAISER =
+            registerStaff("association_appraiser", StaffRole.APPRAISER);
+    public static final RegistryObject<EntityType<AssociationStaffEntity>> ASSOCIATION_LOUNGE_HUNTER =
+            registerStaff("association_lounge_hunter", StaffRole.LOUNGE_HUNTER);
+
+    private static RegistryObject<EntityType<AssociationStaffEntity>> registerStaff(String name, StaffRole role) {
+        return ENTITIES.register(name,
+                () -> EntityType.Builder.<AssociationStaffEntity>of((t, l) -> new AssociationStaffEntity(t, l, role), MobCategory.CREATURE)
+                        .sized(0.6F, 1.8F)
+                        .clientTrackingRange(10)
+                        .build(name));
+    }
+
+    @SubscribeEvent
+    public static void onEntityAttributes(EntityAttributeCreationEvent event) {
+        var attrs = AssociationStaffEntity.createAttributes().build();
+        event.put(ASSOCIATION_RECEPTIONIST.get(), attrs);
+        event.put(ASSOCIATION_QUEST_CLERK.get(), attrs);
+        event.put(ASSOCIATION_APPRAISER.get(), attrs);
+        event.put(ASSOCIATION_LOUNGE_HUNTER.get(), attrs);
+    }
 }

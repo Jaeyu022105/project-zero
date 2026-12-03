@@ -31,6 +31,7 @@ public final class AssociationCommands {
     @SubscribeEvent
     public static void onServerStopped(ServerStoppedEvent event) {
         AssociationCharterItem.clearPending();
+        com.projectzero.association.npc.AssociationStaffEntity.clearServerCaches();
     }
 
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
