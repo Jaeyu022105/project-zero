@@ -84,14 +84,17 @@ public final class PlayerAnimEvents {
         float target = p.isSprinting() && p.onGround() && !p.isSwimming() ? SPRINT_LEAN : 0F;
         cur[0] += (target - cur[0]) * 0.12F;
         MoveState ms = MoveState.of(p);
-        // Flight leans into the direction of travel, harder the faster you go.
-        float lean = cur[0] + AnimatedPlayerModel.animLean(p, partial) + ms.fly(partial) * ms.flySpeed(partial) * 22F;
+        // Forward flight leans in; backward flight leans away and sideways flight banks.
+        float forward = ms.flyForward(partial), side = ms.flyStrafe(partial);
+        float flyLean = ms.fly(partial) * ms.flySpeed(partial) * (Math.max(0F, forward) * 22F - Math.max(0F, -forward) * 12F);
+        float lean = cur[0] + AnimatedPlayerModel.animLean(p, partial) + flyLean;
         PoseStack pose = event.getPoseStack();
         pose.pushPose();
-        if (Math.abs(lean) > 0.05F) {
+        if (Math.abs(lean) > 0.05F || Math.abs(side * ms.fly(partial)) > 0.02F) {
             float yaw = Mth.rotLerp(partial, p.yBodyRotO, p.yBodyRot);
             pose.mulPose(Axis.YP.rotationDegrees(-yaw));
             pose.mulPose(Axis.XP.rotationDegrees(lean));
+            pose.mulPose(Axis.ZP.rotationDegrees(-side * ms.fly(partial) * ms.flySpeed(partial) * 14F));
             pose.mulPose(Axis.YP.rotationDegrees(yaw));
         }
         float land = MoveState.of(p).land(partial) * MoveState.of(p).landPower;
@@ -359,9 +362,10 @@ public final class PlayerAnimEvents {
         float walk = Mth.lerp(pt, p.walkDistO, p.walkDist);
         float speed = Mth.clamp(Mth.lerp(pt, p.oBob, p.bob) * 10F, 0F, 1F) * (1F - air);
         float phase = walk * Mth.PI;
+        if (air > 0.01F) st.captureJumpPose(phase);
         // Hands swing opposite each other with the stride (like arms pumping), harder when sprinting.
-        float swing = Mth.sin(phase) * i;
-        float pump = speed * (0.35F + sprint * 0.65F);
+        float swing = Mth.sin(Mth.lerp(air, phase, st.jumpArmPhase())) * i;
+        float pump = speed * (0.35F + sprint * 0.65F) + air * 0.18F / (1F + st.airTicks() * 0.08F);
         float tx = -i * sprint * speed * 0.06F;
         float ty = -Math.abs(Mth.cos(phase)) * pump * 0.05F - sprint * speed * 0.07F;
         float tz = swing * pump * 0.06F;

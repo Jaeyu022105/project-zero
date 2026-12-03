@@ -22,6 +22,8 @@ public final class MoveState {
     public float turn, turnO;        // smoothed yaw speed (deg/tick), signed
     public float fly, flyO;          // 0 .. 1 creative/ability flight (not elytra)
     public float flySpeed, flySpeedO; // 0 .. 1 horizontal flight speed
+    public float flyForward, flyForwardO; // -1 backward .. +1 forward, relative to body yaw
+    public float flyStrafe, flyStrafeO;   // -1 left .. +1 right, relative to body yaw
     public float climb, climbO;      // 0 .. 1 on a ladder or vines, off the ground
     public float climbPhase, climbPhaseO; // advances with vertical movement on a ladder
     public float rise;               // + going up, - falling (for jump vs fall poses)
@@ -37,6 +39,9 @@ public final class MoveState {
     private float lastYaw = Float.NaN;
     private int airTicks;
     private double peakY;
+    private boolean jumpPoseCaptured;
+    private float jumpLead = 1F;
+    private float jumpArmPhase;
 
     private static final Map<Player, MoveState> STATES = new WeakHashMap<>();
 
@@ -52,10 +57,17 @@ public final class MoveState {
 
     private void tick(AbstractClientPlayer p) {
         airO = air; sprintO = sprint; crouchO = crouch; landO = land; turnO = turn; flyO = fly; flySpeedO = flySpeed;
+        flyForwardO = flyForward; flyStrafeO = flyStrafe;
         boolean flying = p.getAbilities().flying && !p.onGround() && !p.isPassenger();
         fly += ((flying ? 1F : 0F) - fly) * 0.2F;
         float hs = (float) p.getDeltaMovement().horizontalDistance();
         flySpeed += (Mth.clamp(hs / 0.5F, 0F, 1F) - flySpeed) * 0.2F;
+        float yawRad = p.yBodyRot * Mth.DEG_TO_RAD;
+        double dx = p.getDeltaMovement().x, dz = p.getDeltaMovement().z;
+        float forwardTarget = Mth.clamp((float) (-dx * Mth.sin(yawRad) + dz * Mth.cos(yawRad)) / 0.5F, -1F, 1F);
+        float strafeTarget = Mth.clamp((float) (dx * Mth.cos(yawRad) + dz * Mth.sin(yawRad)) / 0.5F, -1F, 1F);
+        flyForward += (forwardTarget - flyForward) * 0.2F;
+        flyStrafe += (strafeTarget - flyStrafe) * 0.2F;
         climbO = climb; climbPhaseO = climbPhase;
         boolean climbing = p.onClimbable() && !p.onGround() && !flying;
         climb += ((climbing ? 1F : 0F) - climb) * 0.3F;
@@ -70,13 +82,14 @@ public final class MoveState {
         boxing += ((guardUp ? 1F : 0F) - boxing) * 0.15F;
         rise += ((float) Mth.clamp(p.getDeltaMovement().y * 4, -1, 1) - rise) * 0.4F;
         if (!ground) {
-            if (wasGround) { airTicks = 0; peakY = p.getY(); }
+            if (wasGround) { airTicks = 0; peakY = p.getY(); jumpPoseCaptured = false; }
             airTicks++;
             peakY = Math.max(peakY, p.getY());
         } else if (!wasGround && airTicks > 2) {
             float drop = (float) (peakY - p.getY());
             landPower = Mth.clamp(0.3F + drop * 0.12F, 0.3F, 1F);
             land = 1F;
+            jumpPoseCaptured = false;
         }
         land = Math.max(0F, land - 0.2F);
         wasGround = ground;
@@ -110,4 +123,18 @@ public final class MoveState {
     public float climb(float pt) { return Mth.lerp(pt, climbO, climb); }
     public float climbPhase(float pt) { return Mth.lerp(pt, climbPhaseO, climbPhase); }
     public float flySpeed(float pt) { return Mth.lerp(pt, flySpeedO, flySpeed); }
+    public float flyForward(float pt) { return Mth.lerp(pt, flyForwardO, flyForward); }
+    public float flyStrafe(float pt) { return Mth.lerp(pt, flyStrafeO, flyStrafe); }
+
+    /** Freezes the leg lead and arm phase once per jump so the air pose follows take-off. */
+    public void captureJumpPose(float phase) {
+        if (jumpPoseCaptured) return;
+        jumpLead = Mth.cos(phase) >= 0F ? 1F : -1F;
+        jumpArmPhase = phase;
+        jumpPoseCaptured = true;
+    }
+
+    public float jumpLead() { return jumpLead; }
+    public float jumpArmPhase() { return jumpArmPhase; }
+    public float airTicks() { return airTicks; }
 }

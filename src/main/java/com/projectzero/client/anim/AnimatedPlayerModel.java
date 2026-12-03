@@ -11,6 +11,12 @@ import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.item.AxeItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.SwordItem;
+import net.minecraft.world.item.ShieldItem;
+import net.minecraft.world.item.Items;
+import com.projectzero.combat.ShieldKind;
+import com.projectzero.combat.ShieldRules;
+import com.projectzero.combat.HunterShieldItem;
+import com.projectzero.client.ClientGuardHandler;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.phys.BlockHitResult;
 
@@ -38,7 +44,8 @@ public class AnimatedPlayerModel extends PlayerModel<AbstractClientPlayer> {
         }
         float partial = Mth.clamp(ageInTicks - player.tickCount, 0F, 1F);
         float[] loco = {0F, 0F, 0F, 0F};    // right elbow, left elbow, right knee, left knee
-        if (!player.isSwimming() && !player.isFallFlying() && !player.isSleeping()) {
+        boolean vanillaShieldBlock = player.isUsingItem() && player.getUseItem().is(Items.SHIELD);
+        if (!vanillaShieldBlock && !player.isSwimming() && !player.isFallFlying() && !player.isSleeping()) {
             loco = locomotion(player, limbSwing, limbSwingAmount, ageInTicks, partial);
         }
         joints = new Joints.Angles(loco[0], loco[1], loco[2], loco[3]);
@@ -50,7 +57,7 @@ public class AnimatedPlayerModel extends PlayerModel<AbstractClientPlayer> {
         PlayerPoses.Key[] keys = null;
         float t = 0F;
         ClientSkillVisuals.Visual v = ClientSkillVisuals.find(player.getId(), ClientSkillVisuals.Kind.ANIM);
-        if (v != null) {
+        if (v != null && !vanillaShieldBlock) {
             keys = PlayerPoses.keys(PlayerAnim.byId(v.rgb));
             t = v.progress(partial);
         } else if (attackTime > 0F && !player.isUsingItem()) {
@@ -64,10 +71,42 @@ public class AnimatedPlayerModel extends PlayerModel<AbstractClientPlayer> {
             keys = PlayerPoses.forHeld(player.getMainHandItem(), st.combo, logChop, player.isSprinting());
             t = attackTime;
         }
-        if (keys != null) applyPose(keys, t, PlayerPoses.weight(t, keys), left);
+        if (keys != null && !vanillaShieldBlock) applyPose(keys, t, PlayerPoses.weight(t, keys), left);
+        applyHunterShieldGuard(player, v, partial);
         copySkins();
         applyJoints();
         if (isBlade(player.getMainHandItem())) BladeTrail.recordWorld(this, player, partial);
+    }
+
+    private void applyHunterShieldGuard(AbstractClientPlayer player, ClientSkillVisuals.Visual visual, float partial) {
+        if (player.isUsingItem() && player.getUseItem().is(Items.SHIELD)) return;
+        ItemStack used = player.isUsingItem() && player.getUseItem().getItem() instanceof ShieldItem
+                ? player.getUseItem() : ItemStack.EMPTY;
+        ItemStack shield = used.isEmpty() ? player.getOffhandItem() : used;
+        HunterShieldItem hunter;
+        if (shield.getItem() instanceof HunterShieldItem custom) {
+            hunter = custom;
+        } else {
+            shield = player.getMainHandItem();
+            if (!(shield.getItem() instanceof HunterShieldItem mainShield)) return;
+            hunter = mainShield;
+        }
+        boolean poseGuard = player.isUsingItem() && player.getUseItem().getItem() instanceof ShieldItem
+                || (player == Minecraft.getInstance().player && ClientGuardHandler.isGuarding())
+                || (visual != null && PlayerAnim.byId(visual.rgb) == PlayerAnim.GUARD);
+        if (!poseGuard) return;
+        ShieldKind kind = hunter.kind();
+        boolean mainHand = shield == player.getMainHandItem();
+        boolean left = mainHand == (player.getMainArm() == HumanoidArm.LEFT);
+        ModelPart arm = left ? leftArm : rightArm;
+        float target = kind == ShieldKind.TOWER ? -0.78F : kind == ShieldKind.BUCKLER ? -1.38F : -1.15F;
+        arm.xRot = Mth.lerp(0.92F, arm.xRot, target);
+        arm.yRot = Mth.lerp(0.92F, arm.yRot, left ? 0.22F : -0.22F);
+        arm.zRot = Mth.lerp(0.92F, arm.zRot, left ? -0.22F : 0.22F);
+        if (kind == ShieldKind.TOWER) arm.y += 1.2F;
+        else if (kind == ShieldKind.BUCKLER) arm.y -= 0.35F;
+        ModelPart support = left ? rightArm : leftArm;
+        support.xRot = Mth.lerp(0.45F, support.xRot, -0.48F);
     }
 
     /** Blends a keyed pose (arms, torso twist, elbows, knees) over the current one with weight w. */
@@ -138,10 +177,10 @@ public class AnimatedPlayerModel extends PlayerModel<AbstractClientPlayer> {
         float fly = st.fly(pt), flySpeed = st.flySpeed(pt);
         // Flying is not running: fade the walk cycle out and float instead.
         float walkKeep = 1F - fly;
-        rightLeg.xRot *= walkKeep; leftLeg.xRot *= walkKeep;
-        rightArm.xRot *= walkKeep; leftArm.xRot *= walkKeep;
         float move = Mth.clamp(amount, 0F, 1F) * (1F - air) * walkKeep;
         float ground = 1F - air;
+        rightLeg.xRot *= ground * walkKeep; leftLeg.xRot *= ground * walkKeep;
+        rightArm.xRot *= ground * walkKeep; leftArm.xRot *= ground * walkKeep;
 
         // Stride: the body dips twice per cycle (each footfall) and twists against the legs.
         float bob = Math.abs(Mth.cos(phase)) * move * (0.6F + sprint * 0.9F);
@@ -154,14 +193,21 @@ public class AnimatedPlayerModel extends PlayerModel<AbstractClientPlayer> {
         // Idle breathing: a slow chest rise and arm drift, fading out as you move.
         float idle = (1F - Math.min(1F, amount * 3F)) * ground;
         float breathe = Mth.sin(age * 0.075F) * 0.35F * idle;
-        // Airborne: arms lift out for balance; tuck one leg rising, reach both down when falling.
+        // Airborne: keep the take-off leg lead and arm phase, then ease both toward the landing pose.
         float rise = Math.max(0F, st.rise), fall = Math.max(0F, -st.rise);
+        if (air > 0.01F) st.captureJumpPose(phase);
+        float jumpSpeed = Mth.clamp((float) player.getDeltaMovement().horizontalDistance() / 0.28F, 0F, 1F);
+        float legSplit = Mth.lerp(jumpSpeed, 0.12F, 0.62F);
+        float lead = st.jumpLead();
+        float airArmCycle = Mth.sin(st.jumpArmPhase()) * 0.18F / (1F + st.airTicks() * 0.08F);
+        rightArm.xRot += air * (airArmCycle - 0.18F * rise + 0.10F + fall * 0.16F);
+        leftArm.xRot += air * (-airArmCycle - 0.18F * rise + 0.10F + fall * 0.16F);
         rightArm.zRot += air * 0.35F;
         leftArm.zRot -= air * 0.35F;
-        rightArm.xRot += air * (-0.25F * rise + 0.1F);
-        leftArm.xRot += air * (-0.25F * rise + 0.1F);
-        rightLeg.xRot = Mth.lerp(air, rightLeg.xRot, -0.55F * rise - 0.15F * fall);
-        leftLeg.xRot = Mth.lerp(air, leftLeg.xRot, 0.25F * rise - 0.15F * fall);
+        float rightAir = lead * legSplit * (0.72F + 0.22F * rise - 0.2F * fall) - 0.42F * rise + 0.22F * fall;
+        float leftAir = -lead * legSplit * (0.72F + 0.22F * rise - 0.2F * fall) - 0.42F * rise + 0.22F * fall;
+        rightLeg.xRot = Mth.lerp(air, rightLeg.xRot, rightAir);
+        leftLeg.xRot = Mth.lerp(air, leftLeg.xRot, leftAir);
         // Landing: knees give and arms drop, scaled by how hard you landed.
         float dip = land * 2.2F;
         rightArm.zRot += land * 0.25F;
@@ -173,14 +219,16 @@ public class AnimatedPlayerModel extends PlayerModel<AbstractClientPlayer> {
         if (fly > 0.01F) {
             float drift = Mth.sin(age * 0.09F);
             float up = Math.max(0F, st.rise), down = Math.max(0F, -st.rise);
-            rightLeg.xRot += fly * (0.20F + flySpeed * 0.35F + drift * 0.06F + down * 0.2F);
-            leftLeg.xRot += fly * (0.32F + flySpeed * 0.35F - drift * 0.06F + down * 0.3F);
-            rightLeg.zRot += fly * 0.04F;
-            leftLeg.zRot -= fly * 0.04F;
-            rightArm.xRot += fly * (flySpeed * 0.55F + drift * 0.05F - up * 0.1F);
-            leftArm.xRot += fly * (flySpeed * 0.55F - drift * 0.05F - up * 0.1F);
-            rightArm.zRot += fly * (0.15F + up * 0.15F);
-            leftArm.zRot -= fly * (0.15F + up * 0.15F);
+            float forward = st.flyForward(pt), side = st.flyStrafe(pt);
+            float back = Math.max(0F, -forward), ahead = Math.max(0F, forward);
+            rightLeg.xRot += fly * (0.20F + flySpeed * (0.22F + ahead * 0.13F) - back * 0.42F + drift * 0.06F + down * 0.2F);
+            leftLeg.xRot += fly * (0.32F + flySpeed * (0.22F + ahead * 0.13F) - back * 0.42F - drift * 0.06F + down * 0.3F);
+            rightLeg.zRot += fly * (0.04F - side * 0.24F);
+            leftLeg.zRot -= fly * (0.04F - side * 0.24F);
+            rightArm.xRot += fly * (ahead * 0.55F - back * 0.18F + drift * 0.05F - up * 0.1F);
+            leftArm.xRot += fly * (ahead * 0.55F - back * 0.18F - drift * 0.05F - up * 0.1F);
+            rightArm.zRot += fly * (0.15F + up * 0.15F + side * 0.18F);
+            leftArm.zRot -= fly * (0.15F + up * 0.15F - side * 0.18F);
         }
         float floatBob = fly * Mth.sin(age * 0.09F) * 0.5F;
         // Ladders: hand over hand, alternating feet, driven by how far you climb.
@@ -222,8 +270,8 @@ public class AnimatedPlayerModel extends PlayerModel<AbstractClientPlayer> {
         float kneeK = move * (0.6F + sprint * 0.7F);
         float rKnee = 0.08F * move + Math.max(0F, Mth.sin(phase)) * kneeK + climb * (0.5F + Math.max(0F, Mth.cos(st.climbPhase(pt))) * 0.7F);
         float lKnee = 0.08F * move + Math.max(0F, -Mth.sin(phase)) * kneeK + climb * (0.5F + Math.max(0F, -Mth.cos(st.climbPhase(pt))) * 0.7F);
-        rKnee += air * (1.1F * rise + 0.3F * fall) + land * 0.9F + crouch * 0.45F + fly * (0.25F + 0.2F * fall);
-        lKnee += air * (0.4F * rise + 0.3F * fall) + land * 0.9F + crouch * 0.45F + fly * (0.45F + 0.2F * fall);
+        rKnee += air * (lead > 0F ? 0.68F + 0.28F * rise : 0.28F * rise + 0.3F * fall) + land * 0.9F + crouch * 0.45F + fly * (0.25F + 0.2F * fall);
+        lKnee += air * (lead < 0F ? 0.68F + 0.28F * rise : 0.28F * rise + 0.3F * fall) + land * 0.9F + crouch * 0.45F + fly * (0.45F + 0.2F * fall);
         return new float[] {rElbow, lElbow, rKnee, lKnee};
     }
 

@@ -94,6 +94,17 @@ public final class ClientModEvents {
                 Integer tier = stack.get(ModDataComponents.SHARD_CHARGE_TIER.get());
                 return tier == null ? 0F : tier / 10F;
             });
+            var blocking = net.minecraft.resources.ResourceLocation.withDefaultNamespace("blocking");
+            for (var shield : java.util.List.of(ModItems.BUCKLER.get(), ModItems.ROUND_SHIELD.get(),
+                    ModItems.KITE_SHIELD.get(), ModItems.TOWER_SHIELD.get())) {
+                ItemProperties.register(shield, blocking, (stack, level, entity, seed) -> {
+                    if (!(entity instanceof net.minecraft.world.entity.LivingEntity living)) return 0F;
+                    boolean using = living.isUsingItem() && living.getUseItem().getItem() == stack.getItem();
+                    boolean guarding = living == net.minecraft.client.Minecraft.getInstance().player
+                            && com.projectzero.client.ClientGuardHandler.isGuarding();
+                    return using || guarding ? 1F : 0F;
+                });
+            }
         });
     }
 }

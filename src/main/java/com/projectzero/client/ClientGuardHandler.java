@@ -27,6 +27,8 @@ public final class ClientGuardHandler {
 
     private static boolean guarding;
 
+    public static boolean isGuarding() { return guarding; }
+
     @SubscribeEvent
     public static void onClientTick(TickEvent.ClientTickEvent.Post event) {
         Minecraft mc = Minecraft.getInstance();
