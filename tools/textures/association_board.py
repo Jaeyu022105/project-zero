@@ -425,7 +425,7 @@ def board_models():
                                                 "east": {"texture": "#wood"}, "west": {"texture": "#wood"},
                                                 "up": {"texture": "#wood"}, "down": {"texture": "#wood"}}),
             # crown moulding along the top and a ledge along the bottom
-            cube([-16.5, 31, 13.5], [32.5, 32.5, 16], all_faces("#wood")),
+            cube([-16, 31, 13.5], [32, 32, 16], all_faces("#wood")),
             cube([-16, -0.5, 13.75], [32, 0.75, 14.5], all_faces("#wood")),
         ],
     }
