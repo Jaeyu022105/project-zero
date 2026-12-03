@@ -2802,3 +2802,24 @@ Tested: `gradlew build` passes on the owner's PC. Not yet tested in game (runCli
 1. Review the reduced block travel and dark flecks in game.
 
 ---
+
+---
+
+### Session Log — 2026-12-03 (Fix invisible shields, polish Codex 13 art)
+
+**Context**
+
+- Owner reported the shields render with nothing at all, the Association desk shows a see-through hole under it with a stray light patch, and the gate's drifting void blocks lost their texture. Owner rule from today: Codex no longer does design or graphics work; its prompts stay code-only. Keep the style of 3D item models that don't fill the whole block.
+
+**Causes and fixes**
+
+- Shields: Codex's 3D shield models (`f0e7a8f`) kept `"parent": "minecraft:item/generated"`. That parent makes the game rebuild the model from `layer0` and throw the elements away; with no `layer0` the model was empty, so the shield was invisible. New generator `tools/textures/shields.py` draws a front and a back texture per shield (`item/<name>.png`, `item/<name>_back.png`), extrudes the front silhouette 1.5px thick with raised boss/rib/spine and a back grip, and computes display transforms from vanilla's shield placement so the shields sit on the forearm in third person and on the screen edge in first person, including the blocking variants. Inventory icons are centered with a slight 3D tilt.
+- Association desk: the block was a full occluding cube with a non-full model, so neighbors culled their faces and the ground showed through. `AssociationDeskBlock` is now a `HorizontalDirectionalBlock` (faces the placer) with `noOcclusion` and a collision/outline shape that matches the new model. New generator `tools/textures/association_desk.py`: a reception counter with a polished top, brass nosing and cyan inlay, a paneled front with the Association crest, side panels, an open staff side with a shelf, a ledger and a cyan registration crystal on top. Textures `block/association_desk{,_side,_top,_inner,_props}.png`.
+- Portal void blocks: `rift_block.png` and `rift_stream.png` are in git but were missing from the owner's working copy (several other files from the 2026-12-01 WIP commit were too). Restored those two directly; a `git status` on the owner's PC lists any other deleted tracked files.
+- Hunter License icon redrawn as a System-palette ID card (`tools/textures/hunter_license.py`).
+- `AssociationScreen` restyled to the System look (palette, glow border, tab underline and hover, button hover/disabled states, centered item slots with stack counts and prices, readable quest rows). Click regions are unchanged except two fixes: clicks left of the sell grid no longer sell slot 0, and the quest TAKE rows line up with their buttons.
+
+**Verification**
+
+- `python tools/textures/check_unique.py`: no new clashes (the 5 open violations listed in DESIGN-DOCUMENT §17a remain). Model previews rendered with `tools/textures/render_model.py`.
+- Not compiled in the cloud sandbox (no access to maven.minecraftforge.net); build and in-game check run on the owner's PC.

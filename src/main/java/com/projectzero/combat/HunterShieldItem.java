@@ -10,7 +10,7 @@ import java.util.List;
 
 /**
  * Hunter shield extending vanilla {@link ShieldItem} so vanilla blocking and other mods keep working.
- * TODO(claude-art): replace flat 16x16 placeholder model with 3D shield model / entity renderer.
+ * Models and textures: tools/textures/shields.py (3D front/back with a grip, vanilla shield hand placement).
  */
 public class HunterShieldItem extends ShieldItem {
     private final ShieldKind kind;

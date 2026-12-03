@@ -111,7 +111,7 @@ public final class ModItems {
     public static final RegistryObject<Item> MANA_CHARM = ITEMS.register("mana_charm",
             () -> new AccessoryItem(AccessorySlotType.CHARM, new Item.Properties().stacksTo(1)));
 
-    // ---- Hunter Shields (DESIGN-DOCUMENT.md §12b; textures/models TODO(claude-art)) ----
+    // ---- Hunter Shields (DESIGN-DOCUMENT.md §12b; art from tools/textures/shields.py) ----
     public static final RegistryObject<Item> BUCKLER = ITEMS.register("buckler",
             () -> new com.projectzero.combat.HunterShieldItem(com.projectzero.combat.ShieldKind.BUCKLER, new Item.Properties().stacksTo(1)));
     public static final RegistryObject<Item> ROUND_SHIELD = ITEMS.register("round_shield",

@@ -25,6 +25,11 @@ SAME_NATURE = [
     r"shard_vessel(?:_t\d)?",                # vessel fill tiers
     r"(?:copper|silver|gold)_ring",          # one ring, metal tiers
     r"reed_basket(?:_inside|_rim)?",         # parts of one block
+    r"association_desk(?:_side|_top|_inner|_props)?",  # parts of one block
+    r"buckler(?:_back)?",                   # front and back of one shield
+    r"round_shield(?:_back)?",              # front and back of one shield
+    r"kite_shield(?:_back)?",               # front and back of one shield
+    r"tower_shield(?:_back)?",              # front and back of one shield
 ]
 # A GUI slot icon is the ghost of the item that goes in it.
 SLOT_GHOSTS = {"gui/slots/charm.png": "item/hunter_charm.png", "gui/slots/amulet.png": "item/bone_amulet.png"}

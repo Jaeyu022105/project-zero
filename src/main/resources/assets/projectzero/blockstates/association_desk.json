@@ -1,1 +1,19 @@
-{"variants":{"":{"model":"projectzero:block/association_desk"}}}
+{
+  "variants": {
+    "facing=north": {
+      "model": "projectzero:block/association_desk"
+    },
+    "facing=east": {
+      "model": "projectzero:block/association_desk",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "projectzero:block/association_desk",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "projectzero:block/association_desk",
+      "y": 270
+    }
+  }
+}
