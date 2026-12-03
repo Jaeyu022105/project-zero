@@ -2990,3 +2990,20 @@ Tested: `gradlew build` passes on the owner's PC. Not yet tested in game (runCli
 
 **Verification Executed**
 - Not compiled here. Needs a build and a look: board wall joins with one outer frame, notices still clickable per panel, ranking board and signs line up with the walls, hanging signs readable from both sides.
+
+### Session Log — 2026-12-03 (Claude: dead World Tree)
+Owner direction from learning-set video R030: the World Tree should be far bigger and look like a dead world tree.
+
+**What changed**
+- New `worldgen/WorldTreeShape` (pure geometry, no Minecraft imports): six or seven strands braided around a core that pinch at the waist and splay into buttress roots; at about 42% of the height every strand becomes a great limb that forks 6 levels deep into a bare crown, plus a central leader and a few lone limbs out of the upper braid. 240-280 tall, crown about 220 across. Limbs shorten and flatten near the crown top so the crown ends in a dome, and a binary search stops them at `REACH` (112 blocks from the axis, inside the 8-chunk structure reference limit) and `MAX_TOP` (372).
+- `WorldTreePiece` now draws only wood from that shape: stripped birch wood with bleached calcite patches (4-block cells), mushroom stem for the core showing in the grooves. Leaves and glow-berry vines are gone (it's dead). The shape is cached per piece. Bounding box grew to ±112 and up to y=372.
+- `WorldTreeStructure` skips spots higher than y=212 (no room for the crown).
+- `tools/worldgen/world_tree_preview.py`: compiles `WorldTreeShape` with javac and renders front and top views of any seeds (`python tools/worldgen/world_tree_preview.py 42 7 --out preview.png`).
+- Docs: §15 World Tree bullet rewritten, new World Tree city bullet (ring arches, colosseum city, radiating water channels), §16c note that higher tiers scale far bigger, §21e video R030 note, PROGRESS plan log.
+
+**Verification Executed**
+- `WorldTreeShape` compiles and runs standalone (javac 21); previews of seeds 42, 7, 1234 look right (2.5-3.3k segments, ~190k blocks each).
+- `WorldTreePiece`/`WorldTreeStructure` not compiled here (no Forge maven). Needs a build, then `/locate structure projectzero:world_tree` in a new Elderwood area: check the braid, roots in the ground, crown not clipped at chunk edges, and how long the chunks take to generate. Old worlds keep their old tree in chunks already generated; new chunks near it will draw parts of the new shape, so test in a fresh world.
+
+**Next**
+- The ring arches and capital city around the tree (§15) as a prompt for Gemini/Codex, then Claude polishes the look.

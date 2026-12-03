@@ -140,3 +140,4 @@ Additions and changes to the plan, newest last. One line each, with the design d
 - 2026-12-03: Frame-by-frame notes from all six new learning-set videos (melee effects, spell scale, weapons and armor, mobs and bosses, UI and HUD, world and weather) replace the short summary (§21e).
 - 2026-12-03: Bounties are paper notices on the Association's board; take the slip, bring it to the quest clerk to stamp and start the quest, return to a clerk to collect (§16c).
 - 2026-12-03: The Association building grows with each civilization's tier: hunter stores, a butchery, a material exchange for animal and monster parts, and training rooms in bigger cities (§16c).
+- 2026-12-03: The World Tree is a colossal dead tree (braided trunk, bare forking crown, ~250 tall), ringed later by giant ring arches and a round capital city. Civilizations and the Association should scale much bigger than the Frontier Office (§15, §16c, §21e).

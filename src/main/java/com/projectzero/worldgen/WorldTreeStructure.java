@@ -11,8 +11,8 @@ import net.minecraft.world.level.levelgen.structure.StructureType;
 import java.util.Optional;
 
 /**
- * The World Tree: a rare colossal tree in the Elderwood, far too big for a feature, so it is a
- * structure drawn chunk by chunk ({@link WorldTreePiece}). Find one with
+ * The World Tree: a rare colossal dead tree in the Elderwood, far too big for a feature, so it is a
+ * structure drawn chunk by chunk ({@link WorldTreePiece}, shape in {@link WorldTreeShape}). Find one with
  * {@code /locate structure projectzero:world_tree}.
  */
 public class WorldTreeStructure extends Structure {
@@ -28,6 +28,7 @@ public class WorldTreeStructure extends Structure {
         int x = cp.getMiddleBlockX(), z = cp.getMiddleBlockZ();
         int y = ctx.chunkGenerator().getFirstOccupiedHeight(x, z, Heightmap.Types.WORLD_SURFACE_WG, ctx.heightAccessor(), ctx.randomState());
         if (y <= ctx.chunkGenerator().getSeaLevel()) return Optional.empty();
+        if (y > WorldTreeShape.MAX_TOP - 160) return Optional.empty();   // no room under the sky for the crown
         BlockPos base = new BlockPos(x, y, z);
         long seed = ctx.random().nextLong();
         return Optional.of(new GenerationStub(base, builder -> builder.addPiece(new WorldTreePiece(base, seed))));
