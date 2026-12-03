@@ -1,1 +1,0 @@
-{"type":"minecraft:crafting_shaped","category":"misc","pattern":["PIP","M#M","PPP"],"key":{"P":{"item":"minecraft:oak_planks"},"I":{"item":"minecraft:iron_ingot"},"M":{"item":"projectzero:mana_crystal_shard"},"#":{"item":"minecraft:paper"}},"result":{"id":"projectzero:association_desk","count":1}}

@@ -236,6 +236,20 @@ public class AssociationStaffEntity extends PathfinderMob {
     }
 
     private void interactQuestClerk(ServerPlayer player) {
+        // Legacy compatibility: if the player completed an older desk-started quest (no slip), turn it in first.
+        String activePre = com.projectzero.association.PlayerQuests.active(player);
+        if (!activePre.isEmpty() && com.projectzero.association.PlayerQuests.complete(player)
+                && !com.projectzero.association.PlayerQuests.fromSlip(player)) {
+            var qLegacy = com.projectzero.association.QuestService.byId(activePre);
+            if (qLegacy != null && com.projectzero.association.QuestService.turnIn(player)) {
+                player.level().playSound(null, player.blockPosition(), SoundEvents.EXPERIENCE_ORB_PICKUP,
+                        SoundSource.PLAYERS, 0.85F, 1.1F);
+                say(player, Component.translatable("dialogue.projectzero.association.clerk.turn_in",
+                        qLegacy.rewardMarks(), qLegacy.rewardXp()));
+                return;
+            }
+        }
+
         // Look for a bounty slip in main hand first, then anywhere in the player's inventory.
         net.minecraft.world.item.ItemStack slip = findBountySlip(player);
         if (slip.isEmpty()) {
