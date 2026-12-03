@@ -8,6 +8,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.storage.LevelResource;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -251,7 +252,10 @@ public final class MapTileCache {
 
     private static String worldId(Minecraft mc) {
         String name;
-        if (mc.getSingleplayerServer() != null) name = mc.getSingleplayerServer().getWorldData().getLevelName();
+        if (mc.getSingleplayerServer() != null) {
+            Path saveFolder = mc.getSingleplayerServer().getWorldPath(LevelResource.ROOT).getFileName();
+            name = saveFolder != null ? saveFolder.toString() : mc.getSingleplayerServer().getWorldData().getLevelName();
+        }
         else if (mc.getCurrentServer() != null) name = mc.getCurrentServer().ip;
         else name = "unknown";
         try {
