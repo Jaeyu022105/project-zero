@@ -242,6 +242,7 @@ public class AssociationStaffEntity extends PathfinderMob {
                 && !com.projectzero.association.PlayerQuests.fromSlip(player)) {
             var qLegacy = com.projectzero.association.QuestService.byId(activePre);
             if (qLegacy != null && com.projectzero.association.QuestService.turnIn(player)) {
+                com.projectzero.association.board.BountyEvents.removeStampedSlips(player, qLegacy.id());
                 player.level().playSound(null, player.blockPosition(), SoundEvents.EXPERIENCE_ORB_PICKUP,
                         SoundSource.PLAYERS, 0.85F, 1.1F);
                 say(player, Component.translatable("dialogue.projectzero.association.clerk.turn_in",
@@ -320,6 +321,8 @@ public class AssociationStaffEntity extends PathfinderMob {
 
         String active = com.projectzero.association.PlayerQuests.active(player);
         if (!q.id().equals(active)) {
+            // The contract is closed (turned in, abandoned or replaced): the clerk files the old slip away.
+            slip.shrink(1);
             say(player, Component.translatable("dialogue.projectzero.association.clerk.expired"));
             return;
         }
@@ -327,6 +330,7 @@ public class AssociationStaffEntity extends PathfinderMob {
         if (com.projectzero.association.PlayerQuests.complete(player)) {
             if (com.projectzero.association.QuestService.turnIn(player)) {
                 slip.shrink(1);
+                com.projectzero.association.board.BountyEvents.removeStampedSlips(player, q.id());
                 player.level().playSound(null, player.blockPosition(), SoundEvents.EXPERIENCE_ORB_PICKUP,
                         SoundSource.PLAYERS, 0.85F, 1.1F);
                 say(player, Component.translatable("dialogue.projectzero.association.clerk.turn_in",

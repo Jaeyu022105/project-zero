@@ -98,9 +98,27 @@ public final class BountyEvents {
     }
 
     public static void abandonBounty(ServerPlayer player, Component notice) {
+        String active = PlayerQuests.active(player);
+        if (!active.isEmpty()) removeStampedSlips(player, active);
         PlayerQuests.clear(player);
         MISSING_SLIP_SINCE.remove(player.getUUID());
         ModNetwork.sendToPlayer(player, new SyncObjectivePacket("", null));
         SystemNotices.system(player, NoticeType.QUEST, notice);
+    }
+
+    /** Takes every stamped slip for {@code questId} owned by this player out of their inventory. */
+    public static int removeStampedSlips(ServerPlayer player, String questId) {
+        String uuid = player.getUUID().toString();
+        int removed = 0;
+        for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
+            ItemStack s = player.getInventory().getItem(i);
+            if (s.is(ModItems.BOUNTY_SLIP.get()) && BountySlipItem.isStamped(s)
+                    && questId.equals(BountySlipItem.questId(s)) && uuid.equals(BountySlipItem.ownerUuid(s))) {
+                removed += s.getCount();
+                player.getInventory().setItem(i, ItemStack.EMPTY);
+            }
+        }
+        if (removed > 0) player.inventoryMenu.broadcastChanges();
+        return removed;
     }
 }

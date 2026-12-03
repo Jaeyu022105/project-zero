@@ -388,7 +388,7 @@
   "dialogue.projectzero.association.clerk.rank_too_low": "This one's above your license, hunter. You need at least %s-Rank.",
   "dialogue.projectzero.association.clerk.stamped": "Stamped and logged: %s. Bring this slip back once it's done.",
   "dialogue.projectzero.association.clerk.not_yours": "This slip is stamped to someone else.",
-  "dialogue.projectzero.association.clerk.expired": "This slip doesn't match your active contract.",
+  "dialogue.projectzero.association.clerk.expired": "That contract is already closed. I'll file this old slip away.",
   "dialogue.projectzero.association.clerk.delivered": "Delivery verified and logged. Talk to me once more to collect your reward.",
   "dialogue.projectzero.association.clerk.progress": "Progress on %3$s: %1$s/%2$s so far.",
   "dialogue.projectzero.association.clerk.turn_in": "Good work, hunter. Here's your payout: %s Marks and %s XP.",

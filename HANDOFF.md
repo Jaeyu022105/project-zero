@@ -2924,3 +2924,14 @@ Tested: `gradlew build` passes on the owner's PC. Not yet tested in game (runCli
 
 **Remaining Recommendations**
 - `TODO(claude-art)` still open: NPC dialogue box (chat lines for now) and a wax-stamp sound.
+
+---
+
+### Session Log — 2026-12-03 (Claude: bounty slip cleanup, weapon class on ordinary items)
+
+**Changes Made**
+- Owner report: the stamped slip stayed in the inventory after a finished bounty. Turn-in now removes every stamped slip for that quest owned by the player (`BountyEvents.removeStampedSlips`), as does abandoning. A stamped slip whose contract is already closed is taken by the clerk ("I'll file this old slip away") instead of lingering forever.
+- Owner report: every item showed a `Class:` line. `WeaponClassRules.resolve` gave any item a class from the player's attack speed (paper counted as a dagger). Items with no attack-damage modifier now resolve to `FIST` (they fight like a bare hand); the attack-speed guess is kept only for unknown modded weapons that add damage. The tooltip uses `classifyByItemType` and hides `FIST`, so only weapons and tools show a class.
+
+**Verification Executed**
+- Not compiled here (no Forge maven access). Needs a build and a check: finish and turn in a hunt bounty (slip gone), abandon one, tooltip of paper/bread (no class) vs a sword/axe/pickaxe (class shown).

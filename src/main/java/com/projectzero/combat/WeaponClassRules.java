@@ -120,11 +120,23 @@ public final class WeaponClassRules {
         if (item instanceof TridentItem) return new Resolution(WeaponClass.SPEAR, false);
         if (item instanceof DiggerItem) return new Resolution(WeaponClass.TOOL, false);
 
+        // Ordinary items (paper, food, materials, slips) carry no attack damage: they fight like a bare hand.
+        // Only unknown modded weapons that really add attack damage fall through to the attack-speed guess.
+        if (!addsAttackDamage(stack)) return new Resolution(WeaponClass.FIST, false);
         if (attackSpeed >= 3.2) return new Resolution(WeaponClass.DAGGER, false);
         if (attackSpeed >= 2.2) return new Resolution(WeaponClass.SHORT_SWORD, false);
         if (attackSpeed >= 1.5) return new Resolution(WeaponClass.LONGSWORD, false);
         if (attackSpeed >= 0.9) return new Resolution(WeaponClass.AXE, false);
         return new Resolution(WeaponClass.GREATSWORD, false);
+    }
+
+    private static boolean addsAttackDamage(ItemStack stack) {
+        var mods = stack.getOrDefault(net.minecraft.core.component.DataComponents.ATTRIBUTE_MODIFIERS,
+                net.minecraft.world.item.component.ItemAttributeModifiers.EMPTY);
+        for (var entry : mods.modifiers()) {
+            if (entry.attribute().equals(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE)) return true;
+        }
+        return false;
     }
 
     public static int windupTicks(WeaponClass wc) {
