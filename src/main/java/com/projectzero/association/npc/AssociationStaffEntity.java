@@ -236,8 +236,111 @@ public class AssociationStaffEntity extends PathfinderMob {
     }
 
     private void interactQuestClerk(ServerPlayer player) {
-        // Stage 3 wires full bounty slip stamping, delivery, and turn-in here.
-        say(player, Component.translatable("dialogue.projectzero.association.clerk.no_slip"));
+        // Look for a bounty slip in main hand first, then anywhere in the player's inventory.
+        net.minecraft.world.item.ItemStack slip = findBountySlip(player);
+        if (slip.isEmpty()) {
+            String active = com.projectzero.association.PlayerQuests.active(player);
+            if (!active.isEmpty()) {
+                var q = com.projectzero.association.QuestService.byId(active);
+                // Legacy compatibility: allow turning in a completed pre-slip quest from an older save.
+                if (q != null && com.projectzero.association.PlayerQuests.complete(player)
+                        && !com.projectzero.association.PlayerQuests.fromSlip(player)) {
+                    com.projectzero.association.QuestService.turnIn(player);
+                    say(player, Component.translatable("dialogue.projectzero.association.clerk.turn_in",
+                            q.rewardMarks(), q.rewardXp()));
+                    return;
+                }
+                if (q != null) {
+                    say(player, Component.translatable("dialogue.projectzero.association.clerk.progress",
+                            com.projectzero.association.PlayerQuests.progress(player), q.count(),
+                            com.projectzero.association.board.BountyRules.formatSummary(q)));
+                    return;
+                }
+            }
+            say(player, Component.translatable("dialogue.projectzero.association.clerk.no_slip"));
+            return;
+        }
+
+        String questId = com.projectzero.association.board.BountySlipItem.questId(slip);
+        var q = questId == null ? null : com.projectzero.association.QuestService.byId(questId);
+        if (q == null) {
+            say(player, Component.translatable("dialogue.projectzero.association.clerk.no_slip"));
+            return;
+        }
+
+        if (!com.projectzero.association.board.BountySlipItem.isStamped(slip)) {
+            // Unstamped slip: check registration + license, no active quest, and rank >= minimumRank.
+            if (!AssociationService.registered(player) || !AssociationService.hasLicense(player)) {
+                say(player, Component.translatable("dialogue.projectzero.association.clerk.need_license"));
+                return;
+            }
+            if (!com.projectzero.association.PlayerQuests.active(player).isEmpty()) {
+                say(player, Component.translatable("dialogue.projectzero.association.clerk.already_active"));
+                return;
+            }
+            if (AssociationService.rank(player).ordinal() < q.minimumRank().ordinal()) {
+                say(player, Component.translatable("dialogue.projectzero.association.clerk.rank_too_low",
+                        q.minimumRank().name()));
+                return;
+            }
+            // All checks passed: stamp the slip and start the quest!
+            // TODO: party sharing of stamped bounties once a party system exists (§16c).
+            com.projectzero.association.board.BountySlipItem.stamp(slip, player);
+            com.projectzero.association.PlayerQuests.startFromSlip(player, q.id());
+            com.projectzero.association.QuestService.objective(player, q);
+            // TODO(claude-art): dedicated wax-stamp sound effect.
+            player.level().playSound(null, player.blockPosition(), SoundEvents.VILLAGER_WORK_CARTOGRAPHER,
+                    SoundSource.PLAYERS, 0.9F, 1.1F);
+            say(player, Component.translatable("dialogue.projectzero.association.clerk.stamped",
+                    com.projectzero.association.board.BountyRules.formatSummary(q)));
+            return;
+        }
+
+        // Stamped slip: verify ownership, then handle deliver / turn-in / progress.
+        // TODO: restrict turn-in to a clerk of the same Association once multiple civilizations exist (§16c).
+        String ownerUuid = com.projectzero.association.board.BountySlipItem.ownerUuid(slip);
+        if (!player.getUUID().toString().equals(ownerUuid)) {
+            say(player, Component.translatable("dialogue.projectzero.association.clerk.not_yours"));
+            return;
+        }
+
+        String active = com.projectzero.association.PlayerQuests.active(player);
+        if (!q.id().equals(active)) {
+            say(player, Component.translatable("dialogue.projectzero.association.clerk.expired"));
+            return;
+        }
+
+        if (com.projectzero.association.PlayerQuests.complete(player)) {
+            if (com.projectzero.association.QuestService.turnIn(player)) {
+                slip.shrink(1);
+                player.level().playSound(null, player.blockPosition(), SoundEvents.EXPERIENCE_ORB_PICKUP,
+                        SoundSource.PLAYERS, 0.85F, 1.1F);
+                say(player, Component.translatable("dialogue.projectzero.association.clerk.turn_in",
+                        q.rewardMarks(), q.rewardXp()));
+            }
+            return;
+        }
+
+        if (q.type() == com.projectzero.association.QuestTemplate.Type.DELIVER) {
+            if (com.projectzero.association.QuestService.deliver(player)) {
+                say(player, Component.translatable("dialogue.projectzero.association.clerk.delivered"));
+                return;
+            }
+        }
+
+        say(player, Component.translatable("dialogue.projectzero.association.clerk.progress",
+                com.projectzero.association.PlayerQuests.progress(player), q.count(),
+                com.projectzero.association.board.BountyRules.formatSummary(q)));
+    }
+
+    private static net.minecraft.world.item.ItemStack findBountySlip(ServerPlayer player) {
+        var main = player.getMainHandItem();
+        if (main.is(com.projectzero.registry.ModItems.BOUNTY_SLIP.get())) return main;
+        for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
+            var s = player.getInventory().getItem(i);
+            if (s.is(com.projectzero.registry.ModItems.BOUNTY_SLIP.get())) return s;
+        }
+        return net.minecraft.world.item.ItemStack.EMPTY;
     }
 
     private void interactAppraiser(ServerPlayer player) {

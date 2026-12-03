@@ -134,6 +134,11 @@ public final class ModBlocks {
             () -> new com.projectzero.association.AssociationDeskBlock(BlockBehaviour.Properties.of()
                     .mapColor(MapColor.WOOD).strength(2.5F).sound(SoundType.WOOD).noOcclusion()));
 
+    /** Wall-mounted Hunter Association bounty board with 4 paper notice slots. TODO(claude-art). */
+    public static final RegistryObject<Block> BOUNTY_BOARD = BLOCKS.register("bounty_board",
+            () -> new com.projectzero.association.board.BountyBoardBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.WOOD).strength(2.5F).sound(SoundType.WOOD).noOcclusion()));
+
     private static BlockBehaviour.Properties crystalProperties(int light) {
         return BlockBehaviour.Properties.of()
                 .mapColor(MapColor.COLOR_LIGHT_BLUE)

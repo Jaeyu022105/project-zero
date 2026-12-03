@@ -1,0 +1,14 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "projectzero:item/bounty_slip"
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "projectzero:stamped": 1.0
+      },
+      "model": "projectzero:item/bounty_slip_stamped"
+    }
+  ]
+}

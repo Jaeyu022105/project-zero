@@ -101,6 +101,9 @@ public final class ClientModEvents {
                 Integer tier = stack.get(ModDataComponents.SHARD_CHARGE_TIER.get());
                 return tier == null ? 0F : tier / 10F;
             });
+            // Bounty slip: 0 unstamped, 1 stamped. TODO(claude-art): stamped slip sprite.
+            ItemProperties.register(ModItems.BOUNTY_SLIP.get(), ProjectZero.id("stamped"), (stack, level, entity, seed) ->
+                    com.projectzero.association.board.BountySlipItem.isStamped(stack) ? 1F : 0F);
             var blocking = net.minecraft.resources.ResourceLocation.withDefaultNamespace("blocking");
             for (var shield : java.util.List.of(ModItems.BUCKLER.get(), ModItems.ROUND_SHIELD.get(),
                     ModItems.KITE_SHIELD.get(), ModItems.TOWER_SHIELD.get())) {

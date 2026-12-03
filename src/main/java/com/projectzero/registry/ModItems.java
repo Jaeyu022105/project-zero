@@ -125,6 +125,13 @@ public final class ModItems {
     public static final RegistryObject<Item> ASSOCIATION_CHARTER = ITEMS.register("association_charter",
             () -> new com.projectzero.association.building.AssociationCharterItem(new Item.Properties().stacksTo(1).rarity(Rarity.RARE)));
 
+    public static final RegistryObject<Item> BOUNTY_BOARD = ITEMS.register("bounty_board",
+            () -> new BlockItem(ModBlocks.BOUNTY_BOARD.get(), new Item.Properties()));
+
+    /** Paper notice pulled from a Bounty Board; stamped by the Quest Clerk to start a quest. TODO(claude-art). */
+    public static final RegistryObject<Item> BOUNTY_SLIP = ITEMS.register("bounty_slip",
+            () -> new com.projectzero.association.board.BountySlipItem(new Item.Properties().stacksTo(1)));
+
     // ---- Association Staff Spawn Eggs ----
     public static final RegistryObject<Item> ASSOCIATION_RECEPTIONIST_SPAWN_EGG = ITEMS.register("association_receptionist_spawn_egg",
             () -> new net.minecraftforge.common.ForgeSpawnEggItem(ModEntities.ASSOCIATION_RECEPTIONIST, 0x1D4E6E, 0x3FD0FF, new Item.Properties()));

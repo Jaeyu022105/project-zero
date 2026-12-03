@@ -6,7 +6,10 @@ public final class PlayerQuests {
  public static String active(net.minecraft.world.entity.player.Player p){return p.getPersistentData().getCompound(KEY).getString("active");}
  public static int progress(net.minecraft.world.entity.player.Player p){return p.getPersistentData().getCompound(KEY).getInt("progress");}
  public static boolean complete(net.minecraft.world.entity.player.Player p){return p.getPersistentData().getCompound(KEY).getBoolean("complete");}
- public static void start(net.minecraft.world.entity.player.Player p,String id){CompoundTag t=new CompoundTag();t.putString("active",id);t.putInt("progress",0);t.putBoolean("complete",false);t.putLong("day",p.level().getDayTime()/24000L);p.getPersistentData().put(KEY,t);}
+ public static boolean fromSlip(net.minecraft.world.entity.player.Player p){return p.getPersistentData().getCompound(KEY).getBoolean("fromSlip");}
+ public static void start(net.minecraft.world.entity.player.Player p,String id){start(p,id,false);}
+ public static void startFromSlip(net.minecraft.world.entity.player.Player p,String id){start(p,id,true);}
+ private static void start(net.minecraft.world.entity.player.Player p,String id,boolean slip){CompoundTag t=new CompoundTag();t.putString("active",id);t.putInt("progress",0);t.putBoolean("complete",false);t.putBoolean("fromSlip",slip);t.putLong("day",p.level().getDayTime()/24000L);p.getPersistentData().put(KEY,t);}
  public static void advance(net.minecraft.world.entity.player.Player p,int n){CompoundTag t=p.getPersistentData().getCompound(KEY);t.putInt("progress",Math.min(9999,t.getInt("progress")+n));p.getPersistentData().put(KEY,t);}
  public static void finish(net.minecraft.world.entity.player.Player p){CompoundTag t=p.getPersistentData().getCompound(KEY);t.putBoolean("complete",true);p.getPersistentData().put(KEY,t);}
  public static void clear(net.minecraft.world.entity.player.Player p){p.getPersistentData().remove(KEY);}

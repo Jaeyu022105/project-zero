@@ -51,6 +51,16 @@ public final class ModDataComponents {
     public static final RegistryObject<DataComponentType<String>> LICENSE_RANK = textComponent("license_rank");
     public static final RegistryObject<DataComponentType<Long>> LICENSE_DAY = DATA_COMPONENTS.register("license_day", () -> DataComponentType.<Long>builder().persistent(Codec.LONG).networkSynchronized(ByteBufCodecs.VAR_LONG).build());
 
+    // ---- Bounty Slip components (DESIGN-DOCUMENT.md §16c) ----
+    public static final RegistryObject<DataComponentType<String>> BOUNTY_QUEST = textComponent("bounty_quest");
+    public static final RegistryObject<DataComponentType<Boolean>> BOUNTY_STAMPED =
+            DATA_COMPONENTS.register("bounty_stamped", () -> DataComponentType.<Boolean>builder()
+                    .persistent(Codec.BOOL)
+                    .networkSynchronized(ByteBufCodecs.BOOL)
+                    .build());
+    public static final RegistryObject<DataComponentType<String>> BOUNTY_OWNER = textComponent("bounty_owner");
+    public static final RegistryObject<DataComponentType<String>> BOUNTY_OWNER_NAME = textComponent("bounty_owner_name");
+
     private static RegistryObject<DataComponentType<String>> textComponent(String name) {
         return DATA_COMPONENTS.register(name, () -> DataComponentType.<String>builder().persistent(Codec.STRING).networkSynchronized(ByteBufCodecs.STRING_UTF8).build());
     }

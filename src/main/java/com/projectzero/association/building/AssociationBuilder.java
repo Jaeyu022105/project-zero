@@ -227,8 +227,15 @@ public final class AssociationBuilder {
                                     .setValue(StairBlock.HALF, Half.BOTTOM),
                             Block.UPDATE_CLIENTS);
                 } else if (ch == 'B') {
-                    // Bounty board wall spot (Stage 3 replaces with ModBlocks.BOUNTY_BOARD)
+                    // Wall-mounted Bounty Board facing into the room (rightDir)
                     BlockPos boardPos = toWorld(origin, facing, x, 2, z);
+                    level.setBlock(boardPos,
+                            ModBlocks.BOUNTY_BOARD.get().defaultBlockState()
+                                    .setValue(HorizontalDirectionalBlock.FACING, rightDir),
+                            Block.UPDATE_ALL);
+                    if (level.getBlockEntity(boardPos) instanceof com.projectzero.association.board.BountyBoardBlockEntity be) {
+                        be.tryRefill(level);
+                    }
                     bountyBoards.add(boardPos);
                 } else if (ch == 'K') {
                     // Partition pillar + Ranking board spot on its front face (Stage 4 replaces with ModBlocks.RANKING_BOARD)
