@@ -519,7 +519,14 @@ Our biomes are placed with **TerraBlender** (`worldgen/ProjectZeroRegion`, weigh
   - Only one player can take a given notice. In multiplayer, the board shows a gap where a notice was taken, and party members can share a stamped bounty.
   - **Appraisal and buying counter** with an **appraiser NPC** who buys monster parts and crystals (§18).
   - **Ranking board** showing the top hunters on the server, and a **lounge** where other hunter NPCs sit, chat and drop rumors and tips.
-  - **Higher tiers add:** a training yard with a trainer NPC, a briefing room for gate raids, a records hall, and the **Association master**'s office upstairs (a high-ranked NPC from §16, the late-game quest giver).
+  - **The building grows with each civilization's tier** (owner direction 2026-12-03). Every civilization you travel to has a bigger, better-equipped Association than the last, so reaching a new city is also a reason to visit its Association:
+    - **Frontier office (lowest tier):** reception counter, bounty board and quest clerk, appraiser, ranking board, small lounge.
+    - **Hunter stores:** shops inside the building selling hunter gear, potions, tools and Association-issue sets by rank (section 12), with stock and quality rising with the tier.
+    - **Butchery:** a room where a butcher NPC breaks down whole monster carcasses and big animal kills into parts (more and better parts than a field kill), for a fee or a share.
+    - **Material exchange:** a counter for buying and selling animal and monster materials (hides, bones, meat, crystals), not only selling to the appraiser. Prices and what's in stock depend on the tier and the region's monsters.
+    - **Training rooms:** practice dummies, a sparring ring and a trainer NPC who teaches skills and drills, with harder rooms in higher tiers.
+    - **Higher tiers also add:** a briefing room for gate raids, a records hall, and the **Association master**'s office upstairs (a high-ranked NPC from §16, the late-game quest giver).
+    - The builder code keeps one layout per tier, so each civilization tier places its own version and new rooms can be added without rewriting the rest.
   - NPCs keep working hours, walk around, and react to your rank (§16b).
 - **[Built]** A craftable Association desk stands in for a future Association building. Register at it for a component-backed hunter license; missing licenses can be reissued for a fee. Civilization buildings and staff NPCs remain planned.
 - **[Built]** Hunter rank follows player level (E through S). Rank is shown after registration and raises the monster-material sell rate up to 1.25×. Transport discounts, NPC discounts and other rank-locked services remain planned.
