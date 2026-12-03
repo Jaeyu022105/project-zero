@@ -244,6 +244,8 @@ Additional player NBT keys (all copied on `PlayerEvent.Clone`):
 - Move `LevelingRules` numbers into a Forge config file so they can be tuned without rebuilding.
 - HUD: small level / XP / mana display.
 - Map follow-ups: connect Association quests and civilization discovery, add real continent/biome/route data, and review the first-draft map frame, symbols and regional map texture (§11).
+- Minimap follow-ups (§11): move it to the top left, detail/readability pass, Sense-scaled hostile sensing (all planned 2026-11-30, not built).
+- JEI plugin once the items are finished (§14, planned 2026-11-30).
 - Data storage: move from persistent NBT to a capability if player data gets large.
 
 ### Low Priority / Nice To Have
@@ -1643,6 +1645,24 @@ Tested: `gradlew build` passes on the owner's PC. Not yet tested in game (runCli
 **Verification Executed:** `check_unique.py` reports no clashes for the new textures (5 older groups remain). Could not run `gradlew build` or `runClient`: the sandbox cannot reach the Forge maven. Owner needs to build and check in game.
 
 **Remaining Recommendations:** Check in game that the 3-block tip renders without culling issues, that formation glass looks right with light levels, and that the formation sizes feel right in villages.
+
+---
+
+### Session Log — 2026-11-30 (Minimap and JEI plans)
+
+**Context & Direction Check:** Owner asked to only add these to the plan for now: move the minimap to the top left, make it more detailed and readable by taking ideas from other minimap mods, let higher Sense reveal approaching hostile mobs on the map from farther away, and add JEI support once the items are finished.
+
+**Changes Made:**
+- `DESIGN-DOCUMENT.md` §3 (Sense row), §11 (three planned minimap items) and §14 (JEI as an optional dependency).
+- `PROGRESS.md` next list and plan log; `ROADMAP.md` item 21; `HANDOFF.md` Known Gaps.
+- No code changed.
+
+**Verification Executed:** Docs only; nothing to build.
+
+**Remaining Recommendations:**
+1. When the minimap work starts: position first, then the detail pass, then the server-synced Sense hostile dots.
+
+---
 
 ### Session Log — 2026-12-02 (Plan: magic, continents and secrets)
 

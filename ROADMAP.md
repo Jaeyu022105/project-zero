@@ -42,7 +42,7 @@ Status: ✅ done · 🔨 in progress · ⏳ next · ⬜ later
 18. ⬜ **Lowest-tier town:** shabby-shed spawn, waypoint stone in every house, Awakening Stone in the center.
 19. 🔨 **Hunter's Association:** Marks wallet, rank-based licenses, craftable desk, rank-scaled selling, and eight E–C starter quests are built; civilization buildings, staff NPCs, buying materials, and wider quest content remain.
 20. ⬜ **NPC roles** (blacksmith, artisan, merchant, guard, realtor, builder) and crafting stations (Synthesizer, skill workbench).
-21. 🔨 **Minimap with quest markers**, Association quests: minimap/world-map objective hooks and the first eight Association quests are built; escorts and civilization discovery remain.
+21. 🔨 **Minimap with quest markers**, Association quests: minimap/world-map objective hooks and the first eight Association quests are built; escorts and civilization discovery remain. Still planned: move it to the top left, detail/readability pass, Sense-scaled hostile sensing (DESIGN-DOCUMENT §11).
 22. ⬜ **Trains between tiers**, then subways, craftable waypoint stones.
 23. ✅ **Backpacks** are built. ⬜ Chosen-and-stacking skill retention on reroll.
 24. ⬜ **Land, apartments, builder schematics** with hologram and worker NPCs; magic stores, auctions, arenas; civilization-locked NPCs.

@@ -73,6 +73,8 @@ In roughly this order (see `ROADMAP.md` for the full list):
 8. Finish the cinematic art passes (§17): complete the shared style kit and review existing block, item, FX, and reshaped-block work in game.
 9. Later: land and apartments, builder schematics with holograms and worker NPCs (§16e), auctions, arenas, magic stores, civilization-locked NPCs, continents as dimensions with airports and planes, 5 mythical bosses per continent (§16g).
 10. Later, from the 2026-12-02 additions: magic combat (§19), Mirror Dungeons and sealed zones (§9), continent map data and travel routes (§11, §16g), continent progression gating (§16g), the continent-select world screen (§20), the raised dragon (§13), and the hidden realms behind the plane takeover (§16f, §16h).
+11. Minimap rework (§11): move it to the top left, raise its detail and readability with ideas from popular minimap mods, then show approaching hostile mobs within a Sense-scaled radius.
+12. JEI support once the items are finished (§14).
 
 ## Plan log
 
@@ -103,6 +105,7 @@ Additions and changes to the plan, newest last. One line each, with the design d
 - 2026-11-27: Elves live in tree houses; their main civilization is built around the World Tree (§16a).
 - 2026-11-29: No vanilla mobs: every summon, pet, gate monster and boss will be our own; vanilla stand-ins (Spirit Hounds, gate zombies, part drops) get replaced (§13, §18).
 - 2026-11-30: Every block and item has its own texture; nothing of a different nature shares one, recolors don't count; custom shapes welcome when they fit (§17a).
+- 2026-11-30: Minimap moves to the top left and gets a detail/readability pass inspired by popular minimap mods; higher Sense shows approaching hostile mobs on the map from farther away (§3, §11). JEI support once the items are finished (§14).
 - 2026-12-02: **Owner's combat and world expansion:**
   - Continents are progression: each has a level band, a hostile trait, element leanings and a seal needed to fly on; mythical bosses can't be cheesed early (§16g).
   - Map overhaul: full-screen world map with discovery and a continent view, minimap restyle (§11).
