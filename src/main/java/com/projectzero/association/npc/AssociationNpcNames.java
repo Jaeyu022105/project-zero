@@ -7,6 +7,7 @@ public final class AssociationNpcNames {
     private AssociationNpcNames() {}
 
     public static final int LOUNGE_RUMOR_COUNT = 12;
+    public static final int LOUNGE_ADVICE_PER_VARIANT = 3;
 
     private static final String[] RECEPTIONIST_NAMES = {
             "Maren", "Sera", "Talia", "Corin", "Nadia", "Linnea"

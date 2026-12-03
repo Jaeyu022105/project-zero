@@ -11,4 +11,23 @@ public enum HunterRank {
         return E;
     }
     public double sellMultiplier() { return 1.0 + ordinal() * 0.05; }
+    public int nextRankLevel() {
+        return switch (this) {
+            case E -> 15;
+            case D -> 30;
+            case C -> 50;
+            case B -> 70;
+            case A -> 90;
+            case S -> -1;
+        };
+    }
+    public HunterRank nextRank() {
+        return switch (this) {
+            case E -> D;
+            case D -> C;
+            case C -> B;
+            case B -> A;
+            case A, S -> S;
+        };
+    }
 }

@@ -3,6 +3,20 @@ package com.projectzero.association.npc;
 import com.projectzero.association.AssociationRules;
 import com.projectzero.association.AssociationService;
 import com.projectzero.association.HunterRank;
+import com.projectzero.association.PlayerQuests;
+import com.projectzero.association.QuestService;
+import com.projectzero.association.QuestTemplate;
+import com.projectzero.association.board.BountyEvents;
+import com.projectzero.association.board.BountyRules;
+import com.projectzero.association.board.BountySlipItem;
+import com.projectzero.network.ModNetwork;
+import com.projectzero.network.OpenAppraiserPacket;
+import com.projectzero.npc.dialogue.DialogueOption;
+import com.projectzero.npc.dialogue.DialogueOption.OptionKind;
+import com.projectzero.npc.dialogue.DialogueService;
+import com.projectzero.npc.dialogue.DialogueSpeaker;
+import com.projectzero.npc.dialogue.DialogueView;
+import com.projectzero.registry.ModItems;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
@@ -28,11 +42,14 @@ import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
 import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.ArrayList;
 import java.util.EnumSet;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
@@ -40,15 +57,14 @@ import java.util.concurrent.ConcurrentHashMap;
 /**
  * Hunter Association staff NPC (Receptionist, Quest Clerk, Appraiser, Lounge Hunter).
  * Stands at its saved home post, cannot be pushed or harmed in survival, never despawns,
- * and handles role interactions via right-click (TODO(claude-art): dialogue box).
+ * and talks to players through the server-driven {@link DialogueSpeaker} framework.
  */
-public class AssociationStaffEntity extends PathfinderMob {
+public class AssociationStaffEntity extends PathfinderMob implements DialogueSpeaker {
     private static final EntityDataAccessor<Integer> DATA_VARIANT =
             SynchedEntityData.defineId(AssociationStaffEntity.class, EntityDataSerializers.INT);
 
-    private static final int REISSUE_CONFIRM_TICKS = 200;
-    private static final Map<UUID, Long> PENDING_REISSUE = new ConcurrentHashMap<>();
     private static final Map<UUID, Integer> LAST_RUMOR = new ConcurrentHashMap<>();
+    private static final Map<UUID, Integer> LAST_ADVICE = new ConcurrentHashMap<>();
 
     private final StaffRole role;
     private @Nullable BlockPos homePos;
@@ -69,8 +85,8 @@ public class AssociationStaffEntity extends PathfinderMob {
     }
 
     public static void clearServerCaches() {
-        PENDING_REISSUE.clear();
         LAST_RUMOR.clear();
+        LAST_ADVICE.clear();
     }
 
     public StaffRole role() {
@@ -174,200 +190,441 @@ public class AssociationStaffEntity extends PathfinderMob {
         if (level().isClientSide()) return InteractionResult.SUCCESS;
         if (!(player instanceof ServerPlayer sp)) return InteractionResult.PASS;
 
-        switch (role) {
-            case RECEPTIONIST -> interactReceptionist(sp);
-            case LOUNGE_HUNTER -> interactLoungeHunter(sp);
-            case QUEST_CLERK -> interactQuestClerk(sp);
-            case APPRAISER -> interactAppraiser(sp);
+        if (!DialogueService.open(this, sp)) {
+            // Fallback only if the dialogue screen cannot open (e.g. out of range).
+            DialogueView fallback = open(sp);
+            if (fallback != null) {
+                say(sp, fallback.line());
+            }
         }
         return InteractionResult.CONSUME;
     }
 
-    /** Sends a formatted {@code <Role · Name> line} chat line in System colors (TODO(claude-art): dialogue box). */
+    /** Chat fallback used only when a dialogue screen is not open. */
     public void say(ServerPlayer player, Component line) {
         Component prefix = Component.literal("<" + role.displayName + " · " + staffName() + "> ")
                 .withStyle(ChatFormatting.AQUA);
         player.sendSystemMessage(prefix.copy().append(line.copy().withStyle(ChatFormatting.WHITE)));
     }
 
-    private void interactReceptionist(ServerPlayer player) {
-        long now = player.serverLevel().getGameTime();
+    // ---- DialogueSpeaker implementation ----
+
+    private DialogueView view(Component line, List<DialogueOption> options) {
+        return new DialogueView(
+                getId(),
+                Component.literal(staffName()),
+                Component.literal(role.displayName),
+                line,
+                options
+        );
+    }
+
+    private static DialogueOption opt(String id, String langKey, OptionKind kind, Object... args) {
+        return new DialogueOption(id, Component.translatable(langKey, args), kind);
+    }
+
+    private List<DialogueOption> backAndBye() {
+        return List.of(
+                opt("back", "dialogue.projectzero.choice.back", OptionKind.TALK),
+                opt("bye", "dialogue.projectzero.choice.goodbye", OptionKind.LEAVE)
+        );
+    }
+
+    @Override
+    public DialogueView open(ServerPlayer player) {
+        return switch (role) {
+            case RECEPTIONIST -> openReceptionist(player);
+            case QUEST_CLERK -> openQuestClerk(player);
+            case APPRAISER -> openAppraiser(player);
+            case LOUNGE_HUNTER -> openLoungeHunter(player);
+        };
+    }
+
+    @Override
+    public @Nullable DialogueView choose(ServerPlayer player, String optionId) {
+        if ("bye".equals(optionId)) return null;
+        if ("back".equals(optionId)) return open(player);
+        return switch (role) {
+            case RECEPTIONIST -> chooseReceptionist(player, optionId);
+            case QUEST_CLERK -> chooseQuestClerk(player, optionId);
+            case APPRAISER -> chooseAppraiser(player, optionId);
+            case LOUNGE_HUNTER -> chooseLoungeHunter(player, optionId);
+        };
+    }
+
+    // ---- Receptionist ----
+
+    private DialogueView openReceptionist(ServerPlayer player) {
         if (!AssociationService.registered(player)) {
-            AssociationService.register(player);
-            player.level().playSound(null, player.blockPosition(), SoundEvents.EXPERIENCE_ORB_PICKUP,
-                    SoundSource.PLAYERS, 0.7F, 1.15F);
-            say(player, Component.translatable("dialogue.projectzero.association.receptionist.register",
-                    player.getGameProfile().getName(), AssociationService.rank(player).name()));
-            return;
+            return view(
+                    Component.translatable("dialogue.projectzero.association.receptionist.greet_unregistered"),
+                    List.of(
+                            opt("register", "dialogue.projectzero.association.receptionist.choice.register", OptionKind.ACTION),
+                            opt("about", "dialogue.projectzero.association.receptionist.choice.about", OptionKind.TALK),
+                            opt("bye", "dialogue.projectzero.choice.goodbye", OptionKind.LEAVE)
+                    )
+            );
         }
         if (!AssociationService.hasLicense(player)) {
-            Long expires = PENDING_REISSUE.get(player.getUUID());
-            if (player.isShiftKeyDown() && expires != null && now <= expires) {
-                PENDING_REISSUE.remove(player.getUUID());
+            return view(
+                    Component.translatable("dialogue.projectzero.association.receptionist.greet_no_license"),
+                    List.of(
+                            opt("lost_license", "dialogue.projectzero.association.receptionist.choice.lost_license",
+                                    OptionKind.ACTION, AssociationRules.LICENSE_REISSUE_FEE),
+                            opt("rank", "dialogue.projectzero.association.receptionist.choice.rank", OptionKind.TALK),
+                            opt("bye", "dialogue.projectzero.choice.goodbye", OptionKind.LEAVE)
+                    )
+            );
+        }
+        HunterRank rank = AssociationService.rank(player);
+        return view(
+                Component.translatable("dialogue.projectzero.association.receptionist.greet_registered", rank.name()),
+                List.of(
+                        opt("rank", "dialogue.projectzero.association.receptionist.choice.rank", OptionKind.TALK),
+                        opt("bounties", "dialogue.projectzero.association.receptionist.choice.bounties", OptionKind.TALK),
+                        opt("appraiser", "dialogue.projectzero.association.receptionist.choice.appraiser", OptionKind.TALK),
+                        opt("bye", "dialogue.projectzero.choice.goodbye", OptionKind.LEAVE)
+                )
+        );
+    }
+
+    private @Nullable DialogueView chooseReceptionist(ServerPlayer player, String optionId) {
+        return switch (optionId) {
+            case "register" -> {
+                if (!AssociationService.registered(player)) {
+                    AssociationService.register(player);
+                    player.level().playSound(null, player.blockPosition(), SoundEvents.EXPERIENCE_ORB_PICKUP,
+                            SoundSource.PLAYERS, 0.7F, 1.15F);
+                }
+                yield view(
+                        Component.translatable("dialogue.projectzero.association.receptionist.register",
+                                player.getGameProfile().getName(), AssociationService.rank(player).name()),
+                        backAndBye()
+                );
+            }
+            case "about" -> view(
+                    Component.translatable("dialogue.projectzero.association.receptionist.about"),
+                    backAndBye()
+            );
+            case "lost_license" -> view(
+                    Component.translatable("dialogue.projectzero.association.receptionist.confirm_reissue",
+                            AssociationRules.LICENSE_REISSUE_FEE),
+                    List.of(
+                            opt("confirm_reissue", "dialogue.projectzero.association.receptionist.choice.pay_reissue",
+                                    OptionKind.ACTION, AssociationRules.LICENSE_REISSUE_FEE),
+                            opt("back", "dialogue.projectzero.choice.never_mind", OptionKind.TALK)
+                    )
+            );
+            case "confirm_reissue" -> {
                 if (AssociationService.reissue(player)) {
                     AssociationService.sync(player);
                     player.level().playSound(null, player.blockPosition(), SoundEvents.BOOK_PAGE_TURN,
                             SoundSource.PLAYERS, 0.8F, 1.0F);
-                    say(player, Component.translatable("dialogue.projectzero.association.receptionist.reissued",
-                            AssociationRules.LICENSE_REISSUE_FEE));
-                } else {
-                    say(player, Component.translatable("dialogue.projectzero.association.receptionist.no_funds",
-                            AssociationRules.LICENSE_REISSUE_FEE));
+                    yield view(
+                            Component.translatable("dialogue.projectzero.association.receptionist.reissued",
+                                    AssociationRules.LICENSE_REISSUE_FEE),
+                            backAndBye()
+                    );
                 }
-            } else {
-                PENDING_REISSUE.put(player.getUUID(), now + REISSUE_CONFIRM_TICKS);
-                say(player, Component.translatable("dialogue.projectzero.association.receptionist.lost_license",
-                        AssociationRules.LICENSE_REISSUE_FEE));
+                yield view(
+                        Component.translatable("dialogue.projectzero.association.receptionist.no_funds",
+                                AssociationRules.LICENSE_REISSUE_FEE),
+                        backAndBye()
+                );
             }
-            return;
-        }
-        HunterRank rank = AssociationService.rank(player);
-        say(player, Component.translatable("dialogue.projectzero.association.receptionist.status", rank.name()));
+            case "rank" -> {
+                HunterRank rank = AssociationService.rank(player);
+                int nextLv = rank.nextRankLevel();
+                Component line = nextLv < 0
+                        ? Component.translatable("dialogue.projectzero.association.receptionist.rank_max", rank.name())
+                        : Component.translatable("dialogue.projectzero.association.receptionist.rank_info",
+                                rank.name(), rank.nextRank().name(), nextLv);
+                yield view(line, backAndBye());
+            }
+            case "bounties" -> view(
+                    Component.translatable("dialogue.projectzero.association.receptionist.bounties"),
+                    backAndBye()
+            );
+            case "appraiser" -> view(
+                    Component.translatable("dialogue.projectzero.association.receptionist.appraiser"),
+                    backAndBye()
+            );
+            default -> null;
+        };
     }
 
-    private void interactLoungeHunter(ServerPlayer player) {
+    // ---- Quest Clerk ----
+
+    private DialogueView openQuestClerk(ServerPlayer player) {
+        String activeId = PlayerQuests.active(player);
+        QuestTemplate activeQ = activeId.isEmpty() ? null : QuestService.byId(activeId);
+        boolean activeComplete = activeQ != null && PlayerQuests.complete(player);
+        boolean legacyComplete = activeComplete && !PlayerQuests.fromSlip(player);
+
+        ItemStack unstamped = findUnstampedSlip(player);
+        ItemStack activeStamped = activeQ == null ? ItemStack.EMPTY : findOwnedStampedSlip(player, activeQ.id());
+
+        boolean canTurnIn = legacyComplete || (activeComplete && !activeStamped.isEmpty());
+        boolean canDeliver = !activeComplete && activeQ != null
+                && activeQ.type() == QuestTemplate.Type.DELIVER
+                && !activeStamped.isEmpty();
+        boolean hasUnstamped = !unstamped.isEmpty();
+
+        List<DialogueOption> opts = new ArrayList<>();
+        if (canTurnIn) {
+            opts.add(opt("turn_in", "dialogue.projectzero.association.clerk.choice.turn_in", OptionKind.ACTION));
+        }
+        if (canDeliver) {
+            opts.add(opt("deliver", "dialogue.projectzero.association.clerk.choice.deliver", OptionKind.ACTION));
+        }
+        if (hasUnstamped) {
+            opts.add(opt("stamp", "dialogue.projectzero.association.clerk.choice.stamp", OptionKind.ACTION));
+        }
+        if (activeQ != null) {
+            opts.add(opt("progress", "dialogue.projectzero.association.clerk.choice.progress", OptionKind.TALK));
+            opts.add(opt("abandon", "dialogue.projectzero.association.clerk.choice.abandon", OptionKind.ACTION));
+        }
+        if (opts.size() < 5) {
+            opts.add(opt("how_bounties", "dialogue.projectzero.association.clerk.choice.how_bounties", OptionKind.TALK));
+        }
+        opts.add(opt("bye", "dialogue.projectzero.choice.goodbye", OptionKind.LEAVE));
+
+        Component greeting;
+        if (canTurnIn) {
+            greeting = Component.translatable("dialogue.projectzero.association.clerk.greet_complete");
+        } else if (hasUnstamped && activeQ == null) {
+            greeting = Component.translatable("dialogue.projectzero.association.clerk.greet_unstamped");
+        } else if (activeQ != null) {
+            greeting = Component.translatable("dialogue.projectzero.association.clerk.greet_active");
+        } else {
+            greeting = Component.translatable("dialogue.projectzero.association.clerk.greet_idle");
+        }
+        return view(greeting, opts);
+    }
+
+    private @Nullable DialogueView chooseQuestClerk(ServerPlayer player, String optionId) {
+        return switch (optionId) {
+            case "stamp" -> handleClerkStamp(player);
+            case "turn_in" -> handleClerkTurnIn(player);
+            case "deliver" -> handleClerkDeliver(player);
+            case "progress" -> {
+                String activeId = PlayerQuests.active(player);
+                QuestTemplate q = activeId.isEmpty() ? null : QuestService.byId(activeId);
+                if (q == null) {
+                    yield view(Component.translatable("dialogue.projectzero.association.clerk.no_slip"), backAndBye());
+                }
+                yield view(
+                        Component.translatable("dialogue.projectzero.association.clerk.progress",
+                                PlayerQuests.progress(player), q.count(), BountyRules.formatSummary(q)),
+                        backAndBye()
+                );
+            }
+            case "abandon" -> view(
+                    Component.translatable("dialogue.projectzero.association.clerk.confirm_abandon"),
+                    List.of(
+                            opt("confirm_abandon", "dialogue.projectzero.association.clerk.choice.confirm_abandon", OptionKind.ACTION),
+                            opt("back", "dialogue.projectzero.choice.never_mind", OptionKind.TALK)
+                    )
+            );
+            case "confirm_abandon" -> {
+                String activeId = PlayerQuests.active(player);
+                if (!activeId.isEmpty()) {
+                    PlayerQuests.clear(player);
+                    BountyEvents.removeStampedSlips(player, activeId);
+                    QuestService.syncObjective(player);
+                }
+                yield view(Component.translatable("dialogue.projectzero.association.clerk.abandoned"), backAndBye());
+            }
+            case "how_bounties" -> view(
+                    Component.translatable("dialogue.projectzero.association.clerk.how_bounties"),
+                    backAndBye()
+            );
+            default -> null;
+        };
+    }
+
+    private DialogueView handleClerkStamp(ServerPlayer player) {
+        ItemStack slip = findUnstampedSlip(player);
+        if (slip.isEmpty()) {
+            return view(Component.translatable("dialogue.projectzero.association.clerk.no_slip"), backAndBye());
+        }
+        String questId = BountySlipItem.questId(slip);
+        QuestTemplate q = questId == null ? null : QuestService.byId(questId);
+        if (q == null) {
+            return view(Component.translatable("dialogue.projectzero.association.clerk.no_slip"), backAndBye());
+        }
+        if (!AssociationService.registered(player) || !AssociationService.hasLicense(player)) {
+            return view(Component.translatable("dialogue.projectzero.association.clerk.need_license"), backAndBye());
+        }
+        if (!PlayerQuests.active(player).isEmpty()) {
+            return view(Component.translatable("dialogue.projectzero.association.clerk.already_active"), backAndBye());
+        }
+        if (AssociationService.rank(player).ordinal() < q.minimumRank().ordinal()) {
+            return view(Component.translatable("dialogue.projectzero.association.clerk.rank_too_low",
+                    q.minimumRank().name()), backAndBye());
+        }
+        // TODO: party sharing of stamped bounties once a party system exists (§16c).
+        BountySlipItem.stamp(slip, player);
+        PlayerQuests.startFromSlip(player, q.id());
+        QuestService.objective(player, q);
+        // TODO(claude-art): dedicated wax-stamp sound effect.
+        player.level().playSound(null, player.blockPosition(), SoundEvents.VILLAGER_WORK_CARTOGRAPHER,
+                SoundSource.PLAYERS, 0.9F, 1.1F);
+        return view(Component.translatable("dialogue.projectzero.association.clerk.stamped",
+                BountyRules.formatSummary(q)), backAndBye());
+    }
+
+    private DialogueView handleClerkTurnIn(ServerPlayer player) {
+        String activeId = PlayerQuests.active(player);
+        QuestTemplate q = activeId.isEmpty() ? null : QuestService.byId(activeId);
+        if (q == null || !PlayerQuests.complete(player)) {
+            return view(Component.translatable("dialogue.projectzero.association.clerk.no_slip"), backAndBye());
+        }
+        boolean legacy = !PlayerQuests.fromSlip(player);
+        ItemStack slip = legacy ? ItemStack.EMPTY : findOwnedStampedSlip(player, q.id());
+        if (!legacy && slip.isEmpty()) {
+            return view(Component.translatable("dialogue.projectzero.association.clerk.no_slip"), backAndBye());
+        }
+        if (QuestService.turnIn(player)) {
+            if (!slip.isEmpty()) slip.shrink(1);
+            BountyEvents.removeStampedSlips(player, q.id());
+            player.level().playSound(null, player.blockPosition(), SoundEvents.EXPERIENCE_ORB_PICKUP,
+                    SoundSource.PLAYERS, 0.85F, 1.1F);
+            return view(Component.translatable("dialogue.projectzero.association.clerk.turn_in",
+                    q.rewardMarks(), q.rewardXp()), backAndBye());
+        }
+        return view(Component.translatable("dialogue.projectzero.association.clerk.no_slip"), backAndBye());
+    }
+
+    private DialogueView handleClerkDeliver(ServerPlayer player) {
+        String activeId = PlayerQuests.active(player);
+        QuestTemplate q = activeId.isEmpty() ? null : QuestService.byId(activeId);
+        if (q == null || q.type() != QuestTemplate.Type.DELIVER) {
+            return view(Component.translatable("dialogue.projectzero.association.clerk.no_slip"), backAndBye());
+        }
+        if (QuestService.deliver(player)) {
+            return view(
+                    Component.translatable("dialogue.projectzero.association.clerk.delivered"),
+                    List.of(
+                            opt("turn_in", "dialogue.projectzero.association.clerk.choice.turn_in", OptionKind.ACTION),
+                            opt("bye", "dialogue.projectzero.choice.goodbye", OptionKind.LEAVE)
+                    )
+            );
+        }
+        return view(Component.translatable("dialogue.projectzero.association.clerk.deliver_missing",
+                BountyRules.formatSummary(q)), backAndBye());
+    }
+
+    private static ItemStack findUnstampedSlip(ServerPlayer player) {
+        ItemStack main = player.getMainHandItem();
+        if (main.is(ModItems.BOUNTY_SLIP.get()) && !BountySlipItem.isStamped(main)) return main;
+        for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
+            ItemStack s = player.getInventory().getItem(i);
+            if (s.is(ModItems.BOUNTY_SLIP.get()) && !BountySlipItem.isStamped(s)) return s;
+        }
+        return ItemStack.EMPTY;
+    }
+
+    private static ItemStack findOwnedStampedSlip(ServerPlayer player, String questId) {
+        String uuid = player.getUUID().toString();
+        ItemStack main = player.getMainHandItem();
+        if (isMatchingStampedSlip(main, questId, uuid)) return main;
+        for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
+            ItemStack s = player.getInventory().getItem(i);
+            if (isMatchingStampedSlip(s, questId, uuid)) return s;
+        }
+        return ItemStack.EMPTY;
+    }
+
+    private static boolean isMatchingStampedSlip(ItemStack stack, String questId, String ownerUuid) {
+        return stack.is(ModItems.BOUNTY_SLIP.get())
+                && BountySlipItem.isStamped(stack)
+                && questId.equals(BountySlipItem.questId(stack))
+                && ownerUuid.equals(BountySlipItem.ownerUuid(stack));
+    }
+
+    // ---- Appraiser ----
+
+    private DialogueView openAppraiser(ServerPlayer player) {
+        if (!AssociationService.hasLicense(player)) {
+            return view(
+                    Component.translatable("dialogue.projectzero.association.appraiser.no_license"),
+                    List.of(opt("bye", "dialogue.projectzero.choice.goodbye", OptionKind.LEAVE))
+            );
+        }
+        return view(
+                Component.translatable("dialogue.projectzero.association.appraiser.greeting"),
+                List.of(
+                        opt("trade", "dialogue.projectzero.association.appraiser.choice.trade", OptionKind.TRADE),
+                        opt("what_buy", "dialogue.projectzero.association.appraiser.choice.what_buy", OptionKind.TALK),
+                        opt("bye", "dialogue.projectzero.choice.goodbye", OptionKind.LEAVE)
+                )
+        );
+    }
+
+    private @Nullable DialogueView chooseAppraiser(ServerPlayer player, String optionId) {
+        return switch (optionId) {
+            case "trade" -> {
+                if (!AssociationService.hasLicense(player)) {
+                    yield openAppraiser(player);
+                }
+                AssociationService.sync(player);
+                ModNetwork.sendToPlayer(player, new OpenAppraiserPacket(getId()));
+                yield null;
+            }
+            case "what_buy" -> view(
+                    Component.translatable("dialogue.projectzero.association.appraiser.what_buy"),
+                    backAndBye()
+            );
+            default -> null;
+        };
+    }
+
+    // ---- Lounge Hunter ----
+
+    private DialogueView openLoungeHunter(ServerPlayer player) {
+        return loungeView(nextRumor(player));
+    }
+
+    private @Nullable DialogueView chooseLoungeHunter(ServerPlayer player, String optionId) {
+        return switch (optionId) {
+            case "more_news" -> loungeView(nextRumor(player));
+            case "advice" -> loungeView(nextAdvice(player));
+            default -> null;
+        };
+    }
+
+    private DialogueView loungeView(Component line) {
+        return view(
+                line,
+                List.of(
+                        opt("more_news", "dialogue.projectzero.association.lounge.choice.more_news", OptionKind.TALK),
+                        opt("advice", "dialogue.projectzero.association.lounge.choice.advice", OptionKind.TALK),
+                        opt("bye", "dialogue.projectzero.association.lounge.choice.bye", OptionKind.LEAVE)
+                )
+        );
+    }
+
+    private Component nextRumor(ServerPlayer player) {
         int last = LAST_RUMOR.getOrDefault(player.getUUID(), -1);
         int pick = random.nextInt(AssociationNpcNames.LOUNGE_RUMOR_COUNT);
         if (pick == last) {
             pick = (pick + 1) % AssociationNpcNames.LOUNGE_RUMOR_COUNT;
         }
         LAST_RUMOR.put(player.getUUID(), pick);
-        say(player, Component.translatable("dialogue.projectzero.association.lounge.rumor_" + pick));
+        return Component.translatable("dialogue.projectzero.association.lounge.rumor_" + pick);
     }
 
-    private void interactQuestClerk(ServerPlayer player) {
-        // Legacy compatibility: if the player completed an older desk-started quest (no slip), turn it in first.
-        String activePre = com.projectzero.association.PlayerQuests.active(player);
-        if (!activePre.isEmpty() && com.projectzero.association.PlayerQuests.complete(player)
-                && !com.projectzero.association.PlayerQuests.fromSlip(player)) {
-            var qLegacy = com.projectzero.association.QuestService.byId(activePre);
-            if (qLegacy != null && com.projectzero.association.QuestService.turnIn(player)) {
-                com.projectzero.association.board.BountyEvents.removeStampedSlips(player, qLegacy.id());
-                player.level().playSound(null, player.blockPosition(), SoundEvents.EXPERIENCE_ORB_PICKUP,
-                        SoundSource.PLAYERS, 0.85F, 1.1F);
-                say(player, Component.translatable("dialogue.projectzero.association.clerk.turn_in",
-                        qLegacy.rewardMarks(), qLegacy.rewardXp()));
-                return;
-            }
+    private Component nextAdvice(ServerPlayer player) {
+        int v = Math.floorMod(variant(), 3);
+        int count = AssociationNpcNames.LOUNGE_ADVICE_PER_VARIANT;
+        int last = LAST_ADVICE.getOrDefault(player.getUUID(), -1);
+        int pick = random.nextInt(count);
+        if (pick == last) {
+            pick = (pick + 1) % count;
         }
-
-        // Look for a bounty slip in main hand first, then anywhere in the player's inventory.
-        net.minecraft.world.item.ItemStack slip = findBountySlip(player);
-        if (slip.isEmpty()) {
-            String active = com.projectzero.association.PlayerQuests.active(player);
-            if (!active.isEmpty()) {
-                var q = com.projectzero.association.QuestService.byId(active);
-                // Legacy compatibility: allow turning in a completed pre-slip quest from an older save.
-                if (q != null && com.projectzero.association.PlayerQuests.complete(player)
-                        && !com.projectzero.association.PlayerQuests.fromSlip(player)) {
-                    com.projectzero.association.QuestService.turnIn(player);
-                    say(player, Component.translatable("dialogue.projectzero.association.clerk.turn_in",
-                            q.rewardMarks(), q.rewardXp()));
-                    return;
-                }
-                if (q != null) {
-                    say(player, Component.translatable("dialogue.projectzero.association.clerk.progress",
-                            com.projectzero.association.PlayerQuests.progress(player), q.count(),
-                            com.projectzero.association.board.BountyRules.formatSummary(q)));
-                    return;
-                }
-            }
-            say(player, Component.translatable("dialogue.projectzero.association.clerk.no_slip"));
-            return;
-        }
-
-        String questId = com.projectzero.association.board.BountySlipItem.questId(slip);
-        var q = questId == null ? null : com.projectzero.association.QuestService.byId(questId);
-        if (q == null) {
-            say(player, Component.translatable("dialogue.projectzero.association.clerk.no_slip"));
-            return;
-        }
-
-        if (!com.projectzero.association.board.BountySlipItem.isStamped(slip)) {
-            // Unstamped slip: check registration + license, no active quest, and rank >= minimumRank.
-            if (!AssociationService.registered(player) || !AssociationService.hasLicense(player)) {
-                say(player, Component.translatable("dialogue.projectzero.association.clerk.need_license"));
-                return;
-            }
-            if (!com.projectzero.association.PlayerQuests.active(player).isEmpty()) {
-                say(player, Component.translatable("dialogue.projectzero.association.clerk.already_active"));
-                return;
-            }
-            if (AssociationService.rank(player).ordinal() < q.minimumRank().ordinal()) {
-                say(player, Component.translatable("dialogue.projectzero.association.clerk.rank_too_low",
-                        q.minimumRank().name()));
-                return;
-            }
-            // All checks passed: stamp the slip and start the quest!
-            // TODO: party sharing of stamped bounties once a party system exists (§16c).
-            com.projectzero.association.board.BountySlipItem.stamp(slip, player);
-            com.projectzero.association.PlayerQuests.startFromSlip(player, q.id());
-            com.projectzero.association.QuestService.objective(player, q);
-            // TODO(claude-art): dedicated wax-stamp sound effect.
-            player.level().playSound(null, player.blockPosition(), SoundEvents.VILLAGER_WORK_CARTOGRAPHER,
-                    SoundSource.PLAYERS, 0.9F, 1.1F);
-            say(player, Component.translatable("dialogue.projectzero.association.clerk.stamped",
-                    com.projectzero.association.board.BountyRules.formatSummary(q)));
-            return;
-        }
-
-        // Stamped slip: verify ownership, then handle deliver / turn-in / progress.
-        // TODO: restrict turn-in to a clerk of the same Association once multiple civilizations exist (§16c).
-        String ownerUuid = com.projectzero.association.board.BountySlipItem.ownerUuid(slip);
-        if (!player.getUUID().toString().equals(ownerUuid)) {
-            say(player, Component.translatable("dialogue.projectzero.association.clerk.not_yours"));
-            return;
-        }
-
-        String active = com.projectzero.association.PlayerQuests.active(player);
-        if (!q.id().equals(active)) {
-            // The contract is closed (turned in, abandoned or replaced): the clerk files the old slip away.
-            slip.shrink(1);
-            say(player, Component.translatable("dialogue.projectzero.association.clerk.expired"));
-            return;
-        }
-
-        if (com.projectzero.association.PlayerQuests.complete(player)) {
-            if (com.projectzero.association.QuestService.turnIn(player)) {
-                slip.shrink(1);
-                com.projectzero.association.board.BountyEvents.removeStampedSlips(player, q.id());
-                player.level().playSound(null, player.blockPosition(), SoundEvents.EXPERIENCE_ORB_PICKUP,
-                        SoundSource.PLAYERS, 0.85F, 1.1F);
-                say(player, Component.translatable("dialogue.projectzero.association.clerk.turn_in",
-                        q.rewardMarks(), q.rewardXp()));
-            }
-            return;
-        }
-
-        if (q.type() == com.projectzero.association.QuestTemplate.Type.DELIVER) {
-            if (com.projectzero.association.QuestService.deliver(player)) {
-                say(player, Component.translatable("dialogue.projectzero.association.clerk.delivered"));
-                return;
-            }
-        }
-
-        say(player, Component.translatable("dialogue.projectzero.association.clerk.progress",
-                com.projectzero.association.PlayerQuests.progress(player), q.count(),
-                com.projectzero.association.board.BountyRules.formatSummary(q)));
-    }
-
-    private static net.minecraft.world.item.ItemStack findBountySlip(ServerPlayer player) {
-        var main = player.getMainHandItem();
-        if (main.is(com.projectzero.registry.ModItems.BOUNTY_SLIP.get())) return main;
-        for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
-            var s = player.getInventory().getItem(i);
-            if (s.is(com.projectzero.registry.ModItems.BOUNTY_SLIP.get())) return s;
-        }
-        return net.minecraft.world.item.ItemStack.EMPTY;
-    }
-
-    private void interactAppraiser(ServerPlayer player) {
-        if (!AssociationService.hasLicense(player)) {
-            say(player, Component.translatable("dialogue.projectzero.association.appraiser.no_license"));
-            return;
-        }
-        AssociationService.sync(player);
-        com.projectzero.network.ModNetwork.sendToPlayer(player, new com.projectzero.network.OpenAppraiserPacket(this.getId()));
+        LAST_ADVICE.put(player.getUUID(), pick);
+        return Component.translatable("dialogue.projectzero.association.lounge.advice_" + v + "_" + pick);
     }
 
     @Override
@@ -411,7 +668,7 @@ public class AssociationStaffEntity extends PathfinderMob {
 
         @Override
         public boolean canUse() {
-            if (com.projectzero.npc.dialogue.DialogueService.isEntityTalking(staff)) return false;
+            if (DialogueService.isEntityTalking(staff)) return false;
             BlockPos home = staff.homePos;
             return home != null && staff.distanceToSqr(home.getX() + 0.5, home.getY(), home.getZ() + 0.5) > 2.25;
         }
@@ -426,6 +683,7 @@ public class AssociationStaffEntity extends PathfinderMob {
 
         @Override
         public boolean canContinueToUse() {
+            if (DialogueService.isEntityTalking(staff)) return false;
             BlockPos home = staff.homePos;
             return home != null && !staff.getNavigation().isDone()
                     && staff.distanceToSqr(home.getX() + 0.5, home.getY(), home.getZ() + 0.5) > 1.0;
