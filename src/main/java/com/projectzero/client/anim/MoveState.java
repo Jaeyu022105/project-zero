@@ -74,8 +74,8 @@ public final class MoveState {
         if (climbing) climbPhase += (float) Math.abs(p.getDeltaMovement().y) * 9F;
         boolean ground = p.onGround() || p.isPassenger() || p.isInWater() || p.getAbilities().flying || p.onClimbable();
         air += ((ground ? 0F : 1F) - air) * (ground ? 0.6F : 0.35F);
-        sprint += ((p.isSprinting() && !p.isSwimming() ? 1F : 0F) - sprint) * 0.25F;
-        crouch += ((p.isCrouching() ? 1F : 0F) - crouch) * 0.35F;
+        sprint += ((p.isSprinting() && !p.isSwimming() ? 1F : 0F) - sprint) * 0.32F;
+        crouch += ((p.isCrouching() ? 1F : 0F) - crouch) * 0.4F;
         boxingO = boxing;
         boolean guardUp = p.getMainHandItem().isEmpty() && p.tickCount - lastFist < GUARD_HOLD
                 && !p.isUsingItem() && fly < 0.5F && climb < 0.5F && !p.isSwimming();
@@ -91,7 +91,7 @@ public final class MoveState {
             land = 1F;
             jumpPoseCaptured = false;
         }
-        land = Math.max(0F, land - 0.2F);
+        land = Math.max(0F, land - 0.16F);
         wasGround = ground;
         float yaw = p.getYRot();
         if (!Float.isNaN(lastYaw)) turn += (Mth.clamp(Mth.wrapDegrees(yaw - lastYaw), -30F, 30F) - turn) * 0.4F;

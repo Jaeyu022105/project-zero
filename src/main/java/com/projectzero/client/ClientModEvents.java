@@ -73,7 +73,10 @@ public final class ClientModEvents {
         for (PlayerSkin.Model skin : event.getSkins()) {
             if (event.getPlayerSkin(skin) instanceof PlayerRenderer renderer) {
                 com.projectzero.client.anim.PlayerAnimEvents.install(renderer, event.getEntityModels(), skin == PlayerSkin.Model.SLIM);
-                renderer.addLayer(new GauntletLayer(renderer, event.getEntityModels(), skin == PlayerSkin.Model.SLIM));
+                GauntletLayer gauntlets = new GauntletLayer(renderer, event.getEntityModels(), skin == PlayerSkin.Model.SLIM);
+                if (!com.projectzero.client.anim.PlayerAnimEvents.addLayerBeforeArmor(renderer, gauntlets)) {
+                    renderer.addLayer(gauntlets);
+                }
                 renderer.addLayer(new BackpackLayer(renderer, event.getEntityModels(), skin == PlayerSkin.Model.SLIM));
             }
         }

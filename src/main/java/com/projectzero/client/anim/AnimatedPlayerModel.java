@@ -26,6 +26,7 @@ import net.minecraft.world.phys.BlockHitResult;
  * {@link PlayerAnimEvents#install}. Blocky part rotations only, so it still reads as Minecraft.
  */
 public class AnimatedPlayerModel extends PlayerModel<AbstractClientPlayer> {
+    private static final float POSE_EXAGGERATION = 1.12F;
     private Joints.Angles joints = Joints.Angles.ZERO;
 
     public AnimatedPlayerModel(ModelPart root, boolean slim) {
@@ -43,6 +44,11 @@ public class AnimatedPlayerModel extends PlayerModel<AbstractClientPlayer> {
             return;
         }
         float partial = Mth.clamp(ageInTicks - player.tickCount, 0F, 1F);
+        // Push vanilla's basic stride farther into the pose before layering our movement accents.
+        rightLeg.xRot *= 1.16F;
+        leftLeg.xRot *= 1.16F;
+        rightArm.xRot *= 1.10F;
+        leftArm.xRot *= 1.10F;
         float[] loco = {0F, 0F, 0F, 0F};    // right elbow, left elbow, right knee, left knee
         boolean vanillaShieldBlock = player.isUsingItem() && player.getUseItem().is(Items.SHIELD);
         if (!vanillaShieldBlock && !player.isSwimming() && !player.isFallFlying() && !player.isSleeping()) {
@@ -119,13 +125,16 @@ public class AnimatedPlayerModel extends PlayerModel<AbstractClientPlayer> {
         // Undo the torso-follow from earlier passes before blending, then redo it.
         rightArm.yRot -= body.yRot;
         leftArm.yRot -= body.yRot;
-        main.xRot = Mth.lerp(w, main.xRot, p.rx());
-        main.yRot = Mth.lerp(w, main.yRot, p.ry() * m);
-        main.zRot = Mth.lerp(w, main.zRot, p.rz() * m);
-        off.xRot = Mth.lerp(w, off.xRot, p.lx());
-        off.yRot = Mth.lerp(w, off.yRot, p.ly() * m);
-        off.zRot = Mth.lerp(w, off.zRot, p.lz() * m);
-        body.yRot = Mth.lerp(w, body.yRot, p.body() * m);
+        main.xRot = Mth.lerp(w, main.xRot, p.rx() * POSE_EXAGGERATION);
+        main.yRot = Mth.lerp(w, main.yRot, p.ry() * m * POSE_EXAGGERATION);
+        main.zRot = Mth.lerp(w, main.zRot, p.rz() * m * POSE_EXAGGERATION);
+        off.xRot = Mth.lerp(w, off.xRot, p.lx() * POSE_EXAGGERATION);
+        off.yRot = Mth.lerp(w, off.yRot, p.ly() * m * POSE_EXAGGERATION);
+        off.zRot = Mth.lerp(w, off.zRot, p.lz() * m * POSE_EXAGGERATION);
+        body.yRot = Mth.lerp(w, body.yRot, p.body() * m * POSE_EXAGGERATION);
+        body.xRot = Mth.lerp(w, body.xRot, p.torsoPitch() * POSE_EXAGGERATION);
+        rightLeg.xRot = Mth.lerp(w, rightLeg.xRot, p.rightLeg() * m * POSE_EXAGGERATION);
+        leftLeg.xRot = Mth.lerp(w, leftLeg.xRot, p.leftLeg() * m * POSE_EXAGGERATION);
         // Arms follow the twisting torso, like vanilla's attack swing.
         float by = body.yRot;
         rightArm.z = Mth.sin(by) * 5F;
@@ -136,10 +145,10 @@ public class AnimatedPlayerModel extends PlayerModel<AbstractClientPlayer> {
         leftArm.yRot += by;
         float[] j = PlayerPoses.sampleJoints(keys, t);
         float mainElbow = left ? joints.leftElbow() : joints.rightElbow(), offElbow = left ? joints.rightElbow() : joints.leftElbow();
-        mainElbow = Mth.lerp(w, mainElbow, j[0]);
-        offElbow = Mth.lerp(w, offElbow, j[1]);
-        float rk = Mth.lerp(w, joints.rightKnee(), Math.max(joints.rightKnee(), j[2]));
-        float lk = Mth.lerp(w, joints.leftKnee(), Math.max(joints.leftKnee(), j[2]));
+        mainElbow = Mth.lerp(w, mainElbow, j[0] * 1.08F);
+        offElbow = Mth.lerp(w, offElbow, j[1] * 1.08F);
+        float rk = Mth.lerp(w, joints.rightKnee(), Math.max(joints.rightKnee(), j[2] * 1.08F));
+        float lk = Mth.lerp(w, joints.leftKnee(), Math.max(joints.leftKnee(), j[2] * 1.08F));
         joints = left ? new Joints.Angles(offElbow, mainElbow, rk, lk) : new Joints.Angles(mainElbow, offElbow, rk, lk);
     }
 
@@ -151,7 +160,7 @@ public class AnimatedPlayerModel extends PlayerModel<AbstractClientPlayer> {
         Joints.lower(leftPants).xRot = Joints.lower(leftLeg).xRot;
     }
 
-    /** Armor layers copy our pose; give jointed armor our elbows and knees too. */
+    /** Armor uses the same whole-body pose and elbow/knee angles as the player skin. */
     @Override
     public void copyPropertiesTo(net.minecraft.client.model.HumanoidModel<AbstractClientPlayer> other) {
         super.copyPropertiesTo(other);
@@ -183,16 +192,16 @@ public class AnimatedPlayerModel extends PlayerModel<AbstractClientPlayer> {
         rightArm.xRot *= ground * walkKeep; leftArm.xRot *= ground * walkKeep;
 
         // Stride: the body dips twice per cycle (each footfall) and twists against the legs.
-        float bob = Math.abs(Mth.cos(phase)) * move * (0.6F + sprint * 0.9F);
-        float twist = Mth.sin(phase) * move * (0.08F + sprint * 0.12F);
+        float bob = Math.abs(Mth.cos(phase)) * move * (0.72F + sprint * 1.05F);
+        float twist = Mth.sin(phase) * move * (0.11F + sprint * 0.16F);
         // Sprint: arms pump harder and bend forward; the head counters the twist so the view stays level.
-        rightArm.xRot += Mth.cos(phase + Mth.PI) * move * sprint * 0.55F - sprint * move * 0.25F;
-        leftArm.xRot += Mth.cos(phase) * move * sprint * 0.55F - sprint * move * 0.25F;
-        rightArm.zRot += sprint * move * 0.12F;
-        leftArm.zRot -= sprint * move * 0.12F;
+        rightArm.xRot += Mth.cos(phase + Mth.PI) * move * sprint * 0.72F - sprint * move * 0.32F;
+        leftArm.xRot += Mth.cos(phase) * move * sprint * 0.72F - sprint * move * 0.32F;
+        rightArm.zRot += sprint * move * 0.18F;
+        leftArm.zRot -= sprint * move * 0.18F;
         // Idle breathing: a slow chest rise and arm drift, fading out as you move.
         float idle = (1F - Math.min(1F, amount * 3F)) * ground;
-        float breathe = Mth.sin(age * 0.075F) * 0.35F * idle;
+        float breathe = Mth.sin(age * 0.075F) * 0.42F * idle;
         // Airborne: keep the take-off leg lead and arm phase, then ease both toward the landing pose.
         float rise = Math.max(0F, st.rise), fall = Math.max(0F, -st.rise);
         if (air > 0.01F) st.captureJumpPose(phase);
@@ -202,18 +211,27 @@ public class AnimatedPlayerModel extends PlayerModel<AbstractClientPlayer> {
         float airArmCycle = Mth.sin(st.jumpArmPhase()) * 0.18F / (1F + st.airTicks() * 0.08F);
         rightArm.xRot += air * (airArmCycle - 0.18F * rise + 0.10F + fall * 0.16F);
         leftArm.xRot += air * (-airArmCycle - 0.18F * rise + 0.10F + fall * 0.16F);
-        rightArm.zRot += air * 0.35F;
-        leftArm.zRot -= air * 0.35F;
+        rightArm.zRot += air * 0.44F;
+        leftArm.zRot -= air * 0.44F;
         float rightAir = lead * legSplit * (0.72F + 0.22F * rise - 0.2F * fall) - 0.42F * rise + 0.22F * fall;
         float leftAir = -lead * legSplit * (0.72F + 0.22F * rise - 0.2F * fall) - 0.42F * rise + 0.22F * fall;
         rightLeg.xRot = Mth.lerp(air, rightLeg.xRot, rightAir);
         leftLeg.xRot = Mth.lerp(air, leftLeg.xRot, leftAir);
         // Landing: knees give and arms drop, scaled by how hard you landed.
-        float dip = land * 2.2F;
-        rightArm.zRot += land * 0.25F;
-        leftArm.zRot -= land * 0.25F;
-        rightLeg.xRot -= land * 0.35F * (1F - crouch);
-        leftLeg.xRot -= land * 0.35F * (1F - crouch);
+        float dip = land * 2.7F;
+        rightArm.zRot += land * 0.32F;
+        leftArm.zRot -= land * 0.32F;
+        rightLeg.xRot -= land * 0.44F * (1F - crouch);
+        leftLeg.xRot -= land * 0.44F * (1F - crouch);
+
+        // Crouching has a clear low, forward-ready silhouette even when standing still.
+        body.y += crouch * 1.1F;
+        head.y += crouch * 0.9F;
+        rightArm.y += crouch * 0.6F;
+        leftArm.y += crouch * 0.6F;
+        body.xRot += crouch * 0.12F;
+        rightArm.xRot += crouch * 0.14F;
+        leftArm.xRot += crouch * 0.14F;
 
         // Flight: legs trail together and drift, arms hang back with speed, a slow float bob.
         if (fly > 0.01F) {
@@ -250,8 +268,9 @@ public class AnimatedPlayerModel extends PlayerModel<AbstractClientPlayer> {
         body.y += dy;
         rightArm.y += dy + breathe * 0.4F;
         leftArm.y += dy + breathe * 0.4F;
-        body.yRot += twist;
-        head.yRot -= twist * 0.6F;
+        float turnLag = st.turn(pt);
+        body.yRot += twist - turnLag * 0.004F;
+        head.yRot -= twist * 0.6F - turnLag * 0.0025F;
         // Arms ride the twisting torso.
         float by = body.yRot;
         rightArm.z = Mth.sin(by) * 5F;
@@ -268,10 +287,10 @@ public class AnimatedPlayerModel extends PlayerModel<AbstractClientPlayer> {
         float lElbow = elbowBase + Math.max(0F, -leftArm.xRot) * 0.3F;
         // Knees: the leg swinging forward folds; jumping tucks; landing and crouching give.
         float kneeK = move * (0.6F + sprint * 0.7F);
-        float rKnee = 0.08F * move + Math.max(0F, Mth.sin(phase)) * kneeK + climb * (0.5F + Math.max(0F, Mth.cos(st.climbPhase(pt))) * 0.7F);
-        float lKnee = 0.08F * move + Math.max(0F, -Mth.sin(phase)) * kneeK + climb * (0.5F + Math.max(0F, -Mth.cos(st.climbPhase(pt))) * 0.7F);
-        rKnee += air * (lead > 0F ? 0.68F + 0.28F * rise : 0.28F * rise + 0.3F * fall) + land * 0.9F + crouch * 0.45F + fly * (0.25F + 0.2F * fall);
-        lKnee += air * (lead < 0F ? 0.68F + 0.28F * rise : 0.28F * rise + 0.3F * fall) + land * 0.9F + crouch * 0.45F + fly * (0.45F + 0.2F * fall);
+        float rKnee = 0.1F * move + Math.max(0F, Mth.sin(phase)) * kneeK + climb * (0.55F + Math.max(0F, Mth.cos(st.climbPhase(pt))) * 0.8F);
+        float lKnee = 0.1F * move + Math.max(0F, -Mth.sin(phase)) * kneeK + climb * (0.55F + Math.max(0F, -Mth.cos(st.climbPhase(pt))) * 0.8F);
+        rKnee += air * (lead > 0F ? 0.68F + 0.28F * rise : 0.28F * rise + 0.3F * fall) + land * 1.1F + crouch * 0.62F + fly * (0.3F + 0.25F * fall);
+        lKnee += air * (lead < 0F ? 0.68F + 0.28F * rise : 0.28F * rise + 0.3F * fall) + land * 1.1F + crouch * 0.62F + fly * (0.52F + 0.25F * fall);
         return new float[] {rElbow, lElbow, rKnee, lKnee};
     }
 
@@ -294,6 +313,6 @@ public class AnimatedPlayerModel extends PlayerModel<AbstractClientPlayer> {
         if (v == null) return 0F;
         PlayerPoses.Key[] keys = PlayerPoses.keys(PlayerAnim.byId(v.rgb));
         float t = v.progress(partial);
-        return PlayerPoses.sample(keys, t).lean() * PlayerPoses.weight(t, keys);
+        return PlayerPoses.sample(keys, t).lean() * 1.15F * PlayerPoses.weight(t, keys);
     }
 }

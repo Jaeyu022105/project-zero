@@ -39,6 +39,29 @@
      "texture": "#stone"
     }
    }
+  },
+  {
+   "from": [
+    0,
+    2.02,
+    0
+   ],
+   "to": [
+    16,
+    2.05,
+    16
+   ],
+   "shade": false,
+   "faces": {
+    "up": {
+     "texture": "#runes",
+     "tintindex": 0,
+     "forge_data": {
+      "block_light": 15,
+      "sky_light": 15
+     }
+    }
+   }
   }
  ]
 }

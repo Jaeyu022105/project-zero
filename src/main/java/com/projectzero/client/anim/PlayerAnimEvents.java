@@ -37,12 +37,11 @@ import java.util.WeakHashMap;
 public final class PlayerAnimEvents {
     private PlayerAnimEvents() {}
 
-    private static final float SPRINT_LEAN = 6F;
+    private static final float SPRINT_LEAN = 9F;
     private static final Map<Player, float[]> LEAN = new WeakHashMap<>();
 
     /**
-     * Swaps each player renderer's model for {@link AnimatedPlayerModel} (with elbows and knees),
-     * and its armor models for jointed ones. Called from AddLayers, after vanilla added its layers.
+     * Swaps each player renderer's model and armor models for versions with matching elbows and knees.
      */
     public static void install(PlayerRenderer renderer, EntityModelSet models, boolean slim) {
         try {
@@ -53,7 +52,9 @@ public final class PlayerAnimEvents {
                 } else if (java.util.List.class.isAssignableFrom(f.getType())) {
                     f.setAccessible(true);
                     for (Object layer : (java.util.List<?>) f.get(renderer)) {
-                        if (layer instanceof net.minecraft.client.renderer.entity.layers.HumanoidArmorLayer<?, ?, ?>) jointArmor(layer, models);
+                        if (layer instanceof net.minecraft.client.renderer.entity.layers.HumanoidArmorLayer<?, ?, ?>) {
+                            jointArmor(layer, models);
+                        }
                     }
                 }
             }
@@ -71,6 +72,28 @@ public final class PlayerAnimEvents {
             f.set(layer, new JointedArmorModel(models.bakeLayer(n++ == 0 ? Joints.ARMOR_INNER : Joints.ARMOR_OUTER)));
             if (n == 2) return;
         }
+    }
+
+    /** Place accessory gauntlets beneath vanilla armor so they do not draw across the hand or sleeve. */
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    public static boolean addLayerBeforeArmor(PlayerRenderer renderer,
+            net.minecraft.client.renderer.entity.layers.RenderLayer layer) {
+        try {
+            for (Field f : LivingEntityRenderer.class.getDeclaredFields()) {
+                if (!java.util.List.class.isAssignableFrom(f.getType())) continue;
+                f.setAccessible(true);
+                java.util.List layers = (java.util.List) f.get(renderer);
+                for (int i = 0; i < layers.size(); i++) {
+                    if (layers.get(i) instanceof net.minecraft.client.renderer.entity.layers.HumanoidArmorLayer<?, ?, ?>) {
+                        layers.add(i, layer);
+                        return true;
+                    }
+                }
+            }
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            ProjectZero.LOGGER.warn("Could not place gauntlet layer under armor", e);
+        }
+        return false;
     }
 
     // ---- whole-body lean ----
@@ -147,11 +170,13 @@ public final class PlayerAnimEvents {
         ItemStack stack = event.getItemStack();
         ClientSkillVisuals.Visual v = ClientSkillVisuals.find(player.getId(), ClientSkillVisuals.Kind.ANIM);
         boolean weaponAnimation = MeleeAttackClient.isWeaponAnimation(v);
-        boolean interacting = v != null && PlayerAnim.byId(v.rgb) == PlayerAnim.INTERACT;
+        PlayerAnim activeAnim = v == null ? null : PlayerAnim.byId(v.rgb);
+        boolean interacting = activeAnim == PlayerAnim.INTERACT || activeAnim == PlayerAnim.INTERACT_BLOCK
+                || activeAnim == PlayerAnim.INTERACT_ENTITY;
         if (mainHand && interacting && stack.isEmpty()) {
             event.setCanceled(true);
             float t = v.progress(partial);
-            PlayerPoses.Key[] keys = PlayerPoses.INTERACT;
+            PlayerPoses.Key[] keys = PlayerPoses.keys(activeAnim);
             float w = PlayerPoses.weight(t, keys);
             float[] fp = PlayerPoses.sample(keys, t).fp();
             pose.pushPose();
@@ -257,9 +282,10 @@ public final class PlayerAnimEvents {
         pose.mulPose(Axis.XP.rotationDegrees(200F));
         pose.mulPose(Axis.YP.rotationDegrees(i * -135F));
         pose.translate(i * 5.6F, 0F, 0F);
-        com.projectzero.client.GauntletLayer.renderFirstPerson(pose, buffers, light, player, arm);
-        if (arm == HumanoidArm.RIGHT) renderer.renderRightHand(pose, buffers, light, player);
-        else renderer.renderLeftHand(pose, buffers, light, player);
+        com.projectzero.client.GauntletLayer.renderCustomFirstPerson(pose, buffers, light, player, arm, () -> {
+            if (arm == HumanoidArm.RIGHT) renderer.renderRightHand(pose, buffers, light, player);
+            else renderer.renderLeftHand(pose, buffers, light, player);
+        });
         pose.popPose();
     }
 
@@ -289,9 +315,10 @@ public final class PlayerAnimEvents {
         // The arm mesh hangs from the shoulder pivot (5 px out, 2 down) and is 12 px long: move its
         // hand end onto the origin.
         pose.translate(f * 6F / 16F, -12F / 16F, 0F);
-        com.projectzero.client.GauntletLayer.renderFirstPerson(pose, buffers, light, player, arm);
-        if (arm == HumanoidArm.RIGHT) renderer.renderRightHand(pose, buffers, light, player);
-        else renderer.renderLeftHand(pose, buffers, light, player);
+        com.projectzero.client.GauntletLayer.renderCustomFirstPerson(pose, buffers, light, player, arm, () -> {
+            if (arm == HumanoidArm.RIGHT) renderer.renderRightHand(pose, buffers, light, player);
+            else renderer.renderLeftHand(pose, buffers, light, player);
+        });
         pose.popPose();
     }
 
@@ -365,31 +392,31 @@ public final class PlayerAnimEvents {
         if (air > 0.01F) st.captureJumpPose(phase);
         // Hands swing opposite each other with the stride (like arms pumping), harder when sprinting.
         float swing = Mth.sin(Mth.lerp(air, phase, st.jumpArmPhase())) * i;
-        float pump = speed * (0.35F + sprint * 0.65F) + air * 0.18F / (1F + st.airTicks() * 0.08F);
-        float tx = -i * sprint * speed * 0.06F;
-        float ty = -Math.abs(Mth.cos(phase)) * pump * 0.05F - sprint * speed * 0.07F;
-        float tz = swing * pump * 0.06F;
-        float rx = swing * pump * 5F - sprint * speed * 5F;
-        float rz = i * sprint * speed * 7F;
+        float pump = speed * (0.48F + sprint * 0.82F) + air * 0.18F / (1F + st.airTicks() * 0.08F);
+        float tx = -i * sprint * speed * 0.085F;
+        float ty = -Math.abs(Mth.cos(phase)) * pump * 0.065F - sprint * speed * 0.09F;
+        float tz = swing * pump * 0.085F;
+        float rx = swing * pump * 7F - sprint * speed * 10F;
+        float rz = i * sprint * speed * 10F;
         // Idle breathing.
         float age = p.tickCount + pt;
         float idle = (1F - speed) * (1F - air);
-        ty += Mth.sin(age * 0.075F + (main ? 0F : 1.3F)) * 0.008F * idle;
+        ty += Mth.sin(age * 0.075F + (main ? 0F : 1.3F)) * 0.012F * idle;
         // Jump lifts the hands, falling lets them float up a bit more, landing pushes them down.
-        ty += air * (0.05F * Math.max(0F, st.rise) + 0.07F * Math.max(0F, -st.rise)) - land * 0.12F;
-        rx += air * -4F + land * 6F;
+        ty += air * (0.07F * Math.max(0F, st.rise) + 0.09F * Math.max(0F, -st.rise)) - land * 0.17F;
+        rx += air * -6F + land * 9F;
         // Flight: hands float on a slow bob and trail a little with speed.
         float fly = st.fly(pt), flySpeed = st.flySpeed(pt);
         ty += fly * (Mth.sin(age * 0.09F + (main ? 0F : 0.8F)) * 0.012F - flySpeed * 0.04F);
         tz += fly * flySpeed * 0.05F;
         rx -= fly * flySpeed * 6F;
         // Crouch: hands sink and pull in.
-        ty -= crouch * 0.05F;
-        tx -= i * crouch * 0.03F;
+        ty -= crouch * 0.075F;
+        tx -= i * crouch * 0.045F;
         // Turning: the hands lag behind the view.
-        float lag = Mth.clamp(turn, -20F, 20F);
-        tx -= lag * 0.0035F;
-        float ry = -lag * 0.35F;
+        float lag = Mth.clamp(turn, -30F, 30F);
+        tx -= lag * 0.005F;
+        float ry = -lag * 0.52F;
         pose.translate(tx, ty, tz);
         pose.mulPose(Axis.XP.rotationDegrees(rx));
         pose.mulPose(Axis.YP.rotationDegrees(ry));

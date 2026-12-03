@@ -18,3 +18,6 @@ tools/textures/preview/
 
 __pycache__/
 *.pyc
+
+# Owner reference videos, kept local only
+learning set/

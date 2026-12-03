@@ -13,13 +13,19 @@ import net.minecraft.util.Mth;
 public final class PlayerPoses {
     private PlayerPoses() {}
 
-    /** One keyframe. fp = first-person offset {tx, ty, tz, rotX, rotY, rotZ} (degrees). */
+    /** One frame: arm keys, torso twist/lean, braced torso and leg poses, plus first-person hand offset. */
     public record Key(float t, float rx, float ry, float rz, float lx, float ly, float lz,
-                      float body, float lean, float[] fp) {}
+                      float body, float lean, float torsoPitch, float rightLeg, float leftLeg, float[] fp) {}
 
     private static Key k(float t, float rx, float ry, float rz, float lx, float ly, float lz, float body, float lean,
                          float... fp) {
-        return new Key(t, rx, ry, rz, lx, ly, lz, body, lean, fp);
+        return new Key(t, rx, ry, rz, lx, ly, lz, body, lean, 0F, 0F, 0F, fp);
+    }
+
+    /** Adds bracing through the torso and counter-stepping hips/legs to an existing arm key. */
+    private static Key full(Key key, float torsoPitch, float rightLeg, float leftLeg) {
+        return new Key(key.t(), key.rx(), key.ry(), key.rz(), key.lx(), key.ly(), key.lz(), key.body(), key.lean(),
+                torsoPitch, rightLeg, leftLeg, key.fp());
     }
 
     // Wind-up, strike, held end pose (game-feel skill, section 1).
@@ -28,9 +34,9 @@ public final class PlayerPoses {
             k(0.42F, -1.5F, -1.1F, 0.1F, 0.3F, 0F, -0.3F, -0.6F, 4F, -0.35F, -0.05F, -0.15F, -10, -60, 35),
             k(0.70F, -1.4F, -1.2F, 0.1F, 0.3F, 0F, -0.3F, -0.6F, 3F, -0.35F, -0.05F, -0.15F, -10, -60, 35)};
     private static final Key[] SLAM = {
-            k(0.30F, -3.0F, 0F, 0F, -3.0F, 0F, 0F, 0F, -6F, 0F, 0.30F, 0.10F, 45, 0, 0),
-            k(0.45F, -0.7F, 0F, 0F, -0.7F, 0F, 0F, 0F, 12F, 0F, -0.25F, -0.20F, -70, 0, 0),
-            k(0.70F, -0.6F, 0F, 0F, -0.6F, 0F, 0F, 0F, 10F, 0F, -0.25F, -0.20F, -70, 0, 0)};
+            full(k(0.20F, -3.0F, 0F, 0F, -3.0F, 0F, 0F, 0F, -8F, 0F, 0.35F, 0.12F, 52, 0, 0), -0.32F, -0.48F, 0.25F),
+            full(k(0.44F, -0.55F, 0F, 0F, -0.55F, 0F, 0F, 0F, 15F, 0F, -0.28F, -0.25F, -78, 0, 0), 0.28F, 0.55F, 0.65F),
+            full(k(0.70F, -0.6F, 0F, 0F, -0.6F, 0F, 0F, 0F, 11F, 0F, -0.25F, -0.20F, -70, 0, 0), 0.12F, 0.25F, 0.28F)};
     private static final Key[] PUNCH = {
             k(0.28F, 0.7F, 0F, 0.25F, -0.6F, 0F, -0.1F, 0.5F, -2F, 0.05F, -0.05F, 0.15F, 0, 0, 0),
             k(0.42F, -1.65F, -0.1F, 0F, 0.5F, 0F, -0.1F, -0.45F, 6F, -0.10F, 0.05F, -0.45F, -10, 0, 0),
@@ -59,27 +65,96 @@ public final class PlayerPoses {
     private static final Key[] DASH = {
             k(0.20F, 0.9F, 0F, 0.25F, 0.9F, 0F, -0.25F, 0F, 16F, 0F, -0.15F, 0.10F, -20, 0, 0),
             k(0.60F, 0.9F, 0F, 0.25F, 0.9F, 0F, -0.25F, 0F, 16F, 0F, -0.15F, 0.10F, -20, 0, 0)};
+    // Each active skill has its own silhouette and first-person follow-through.
+    public static final Key[] SKILL_CURSED_EDGE = {
+            full(k(0.12F, -2.75F, 1.2F, 0.55F, -0.65F, 0.1F, -0.2F, 0.65F, -13F, 0.3F, 0.18F, 0.04F, 35, 55, -35), -0.16F, -0.28F, 0.16F),
+            full(k(0.38F, -0.85F, -1.25F, -0.15F, 0.35F, -0.15F, -0.3F, -0.72F, 17F, -0.42F, -0.04F, -0.28F, -18, -72, 48), 0.14F, 0.25F, -0.2F),
+            full(k(0.72F, -0.75F, -1.15F, -0.12F, 0.3F, -0.1F, -0.25F, -0.62F, 12F, -0.38F, -0.02F, -0.24F, -12, -65, 40), 0.06F, 0.12F, -0.1F)};
+    public static final Key[] SKILL_COLOSSUS_BREAKER = {
+            full(k(0.16F, -3.10F, 0.1F, 0.15F, -2.75F, -0.1F, -0.2F, 0.1F, -14F, 0.08F, 0.35F, 0.08F, 62, 5, -10), -0.38F, -0.55F, 0.3F),
+            full(k(0.43F, -0.45F, -0.1F, 0F, -0.35F, 0.1F, 0F, -0.1F, 20F, -0.02F, -0.12F, -0.52F, -68, 0, 5), 0.34F, 0.72F, 0.82F),
+            full(k(0.76F, -0.38F, -0.08F, 0F, -0.3F, 0.1F, 0F, -0.08F, 14F, -0.02F, -0.08F, -0.4F, -55, 0, 4), 0.14F, 0.35F, 0.42F)};
+    public static final Key[] SKILL_IRON_KNUCKLE = {
+            full(k(0.12F, -1.65F, -0.4F, 0.1F, -1.55F, 0.5F, 0F, 0.55F, -11F, 0.1F, 0.15F, 0.02F, 5, -30, 15), -0.22F, -0.32F, 0.18F),
+            full(k(0.35F, -1.95F, 0.05F, 0F, -1.25F, 0.4F, 0F, -0.65F, 15F, -0.05F, -0.04F, -0.55F, -18, 5, -5), 0.18F, 0.38F, 0.24F),
+            full(k(0.68F, -1.7F, -0.05F, 0F, -1.2F, 0.35F, 0F, -0.5F, 10F, -0.03F, -0.02F, -0.4F, -12, 0, 0), 0.08F, 0.18F, 0.12F)};
+    public static final Key[] SKILL_RICOCHET_BOLT = {
+            k(0.14F, -2.9F, 0.2F, 0.4F, -0.85F, 0.1F, -0.2F, 0.55F, -8F, 0.16F, 0.25F, 0.12F, 48, 10, -20),
+            k(0.4F, -1.0F, -0.3F, 0F, 0.1F, 0F, -0.1F, -0.48F, 11F, -0.12F, -0.02F, -0.72F, -52, 0, 0),
+            k(0.7F, -0.85F, -0.25F, 0F, 0.05F, 0F, -0.1F, -0.35F, 7F, -0.08F, -0.02F, -0.48F, -38, 0, 0)};
+    public static final Key[] SKILL_RIPOSTE_STANCE = {
+            k(0.12F, -1.4F, 0.8F, 0.1F, -1.1F, -0.55F, -0.15F, 0.48F, -7F, 0.08F, 0.1F, 0F, 8, 40, -5),
+            k(0.35F, -1.25F, -0.75F, 0F, -1.7F, 0.45F, 0F, -0.35F, 8F, -0.08F, 0.04F, -0.18F, -8, -35, 15),
+            k(0.8F, -1.25F, -0.75F, 0F, -1.7F, 0.45F, 0F, -0.35F, 8F, -0.08F, 0.04F, -0.18F, -8, -35, 15)};
+    public static final Key[] SKILL_AEGIS_BASTION = {
+            k(0.14F, -1.0F, -0.65F, -0.1F, -1.45F, 0.65F, 0.15F, 0.1F, -12F, -0.18F, 0.1F, 0.05F, -12, -42, 20),
+            k(0.42F, -1.65F, -0.35F, 0F, -1.85F, 0.35F, 0F, -0.05F, 16F, -0.3F, 0.04F, -0.25F, -45, -20, 10),
+            k(0.82F, -1.55F, -0.35F, 0F, -1.75F, 0.35F, 0F, -0.05F, 12F, -0.28F, 0.04F, -0.2F, -38, -20, 10)};
+    public static final Key[] SKILL_TEMPEST_CALL = {
+            k(0.14F, -2.9F, 0F, 0.5F, -2.3F, 0F, -0.55F, 0F, -13F, 0.1F, 0.3F, 0.08F, 52, 0, -22),
+            k(0.43F, 0.35F, 0F, 1.1F, 0.2F, 0F, -1.1F, 0F, 15F, 0.18F, -0.05F, -0.12F, -12, 0, -35),
+            k(0.76F, 0.25F, 0F, 0.95F, 0.12F, 0F, -0.95F, 0F, 12F, 0.15F, -0.04F, -0.08F, -8, 0, -30)};
+    public static final Key[] SKILL_PACK_HOWL = {
+            k(0.12F, 0.25F, 0.15F, 0.75F, 0.25F, -0.15F, -0.75F, 0F, -18F, 0.18F, 0.08F, 0.02F, -20, 0, -25),
+            k(0.4F, -0.15F, 0F, 1.0F, -0.15F, 0F, -1.0F, 0F, 18F, 0.25F, 0F, -0.15F, -15, 0, -40),
+            k(0.76F, -0.1F, 0F, 0.9F, -0.1F, 0F, -0.9F, 0F, 14F, 0.22F, 0F, -0.12F, -12, 0, -35)};
+    public static final Key[] SKILL_SOLAR_CATACLYSM = {
+            full(k(0.15F, -3.0F, 0F, 0.65F, -3.0F, 0F, -0.65F, 0F, -18F, 0.28F, 0.28F, 0.05F, 62, 0, -30), -0.28F, -0.42F, 0.42F),
+            full(k(0.42F, -1.0F, 0F, 1.35F, -1.0F, 0F, -1.35F, 0F, -14F, 0.42F, 0.02F, -0.18F, -5, 0, -45), 0.18F, 0.3F, 0.35F),
+            full(k(0.78F, -0.85F, 0F, 1.2F, -0.85F, 0F, -1.2F, 0F, -11F, 0.38F, 0.02F, -0.16F, -5, 0, -40), 0.08F, 0.15F, 0.18F)};
+    public static final Key[] SKILL_SOUL_SHACKLE = {
+            k(0.12F, -2.6F, -0.7F, 0.2F, -0.5F, 0.5F, -0.1F, 0.45F, -12F, -0.2F, 0.22F, 0.12F, 40, -30, 10),
+            k(0.42F, -0.35F, -0.2F, 0F, -2.2F, 0.4F, 0.1F, -0.45F, 15F, 0.1F, -0.05F, -0.65F, -55, 10, 5),
+            k(0.78F, -0.3F, -0.18F, 0F, -2.0F, 0.35F, 0.08F, -0.4F, 12F, 0.08F, -0.04F, -0.5F, -45, 8, 4)};
+    public static final Key[] SKILL_SECOND_WIND = {
+            k(0.14F, 0.45F, -0.5F, 0.5F, 0.45F, 0.5F, -0.5F, 0F, 18F, 0.16F, -0.02F, 0.08F, -25, 0, -15),
+            k(0.4F, -2.35F, -0.2F, 0.25F, -2.35F, 0.2F, -0.25F, 0F, -14F, 0.08F, 0.22F, -0.08F, 45, 0, 0),
+            k(0.78F, -2.05F, -0.15F, 0.2F, -2.05F, 0.15F, -0.2F, 0F, -10F, 0.08F, 0.18F, -0.06F, 35, 0, 0)};
+    public static final Key[] SKILL_BLOODLUST = {
+            k(0.13F, -1.1F, 0.6F, 0.2F, -1.1F, -0.6F, -0.2F, 0.7F, -14F, 0.22F, 0.12F, 0.02F, 8, 28, -10),
+            k(0.4F, 0.4F, 0.1F, 0.95F, 0.4F, -0.1F, -0.95F, 0F, 16F, 0.18F, -0.04F, -0.08F, -12, 0, -38),
+            k(0.78F, 0.3F, 0.1F, 0.8F, 0.3F, -0.1F, -0.8F, 0F, 12F, 0.15F, -0.04F, -0.06F, -10, 0, -32)};
+    public static final Key[] SKILL_DASH = {
+            k(0.12F, 0.9F, 0F, 0.35F, 0.8F, 0F, -0.35F, 0F, 20F, -0.02F, -0.2F, 0.15F, -28, 0, -10),
+            k(0.38F, -0.1F, 0.15F, 0.45F, -0.1F, -0.15F, -0.45F, 0F, -8F, 0.02F, -0.04F, -0.12F, 12, 0, -8),
+            k(0.72F, 0.15F, 0F, 0.25F, 0.15F, 0F, -0.25F, 0F, 7F, 0F, -0.02F, 0.02F, -8, 0, 0)};
+    public static final Key[] SKILL_SHADOW_STEP = {
+            k(0.14F, -2.0F, 0.7F, 0.3F, -1.0F, -0.4F, -0.2F, 0.7F, -12F, 0.2F, 0.08F, 0.12F, 28, 35, -18),
+            k(0.4F, -0.8F, -1.0F, 0.1F, 0.8F, 0.4F, -0.2F, -0.6F, 13F, -0.25F, -0.03F, -0.2F, -12, -50, 25),
+            k(0.74F, -0.7F, -0.8F, 0.08F, 0.6F, 0.3F, -0.15F, -0.45F, 9F, -0.2F, -0.02F, -0.15F, -8, -40, 20)};
+    public static final Key[] INTERACT_BLOCK = {
+            k(0.12F, -0.55F, -0.25F, 0.08F, -0.1F, 0F, -0.05F, 0.1F, -3F, 0.08F, 0F, -0.12F, -20, 0, 8),
+            k(0.38F, -1.25F, -0.05F, 0F, -0.35F, 0.1F, -0.05F, -0.08F, 5F, 0.02F, 0.04F, -0.5F, -55, 0, 2),
+            k(0.76F, -0.82F, -0.1F, 0F, -0.22F, 0F, -0.05F, -0.03F, 2F, 0.02F, 0.02F, -0.26F, -28, 0, 0)};
+    public static final Key[] INTERACT_ENTITY = {
+            k(0.12F, -0.65F, 0.45F, 0.12F, -0.45F, -0.2F, -0.08F, 0.35F, -5F, 0.12F, 0F, -0.16F, -24, 18, 12),
+            k(0.4F, -1.2F, -0.22F, 0.02F, -0.7F, 0.18F, -0.08F, -0.28F, 7F, 0.04F, 0.02F, -0.45F, -48, -12, 4),
+            k(0.76F, -0.95F, -0.15F, 0.02F, -0.5F, 0.08F, -0.05F, -0.16F, 4F, 0.02F, 0.01F, -0.28F, -30, -8, 2)};
+    public static final Key[] PLACE_BLOCK = {
+            k(0.12F, -1.25F, 0.18F, 0.08F, -0.6F, 0.25F, -0.08F, 0.22F, -6F, 0.12F, 0.16F, 0.08F, 28, 10, -8),
+            k(0.4F, -1.65F, -0.12F, 0F, -0.55F, 0.1F, -0.05F, -0.22F, 10F, -0.16F, 0.01F, -0.5F, -40, -8, 8),
+            k(0.76F, -1.35F, -0.1F, 0F, -0.38F, 0.05F, -0.04F, -0.14F, 6F, -0.1F, 0.01F, -0.32F, -28, -5, 5)};
     /** A plain sword or axe swing: a diagonal slice instead of the vanilla chop. t = attack progress. */
     public static final Key[] SWING = {
-            k(0.10F, -2.2F, 0.9F, 0.4F, -0.3F, 0F, -0.1F, 0.35F, 0F, 0.25F, 0.12F, 0F, 10, 45, -30),
-            k(0.50F, -1.0F, -0.9F, 0.1F, 0.2F, 0F, -0.2F, -0.40F, 3F, -0.35F, 0.04F, -0.15F, -5, -55, 35),
-            k(0.85F, -0.9F, -0.9F, 0.1F, 0.2F, 0F, -0.2F, -0.40F, 2F, -0.35F, 0.04F, -0.15F, -5, -55, 35)};
+            full(k(0.10F, -2.2F, 0.9F, 0.4F, -0.3F, 0F, -0.1F, 0.35F, -4F, 0.25F, 0.12F, 0F, 10, 45, -30), -0.15F, -0.25F, 0.12F),
+            full(k(0.50F, -1.0F, -0.9F, 0.1F, 0.2F, 0F, -0.2F, -0.40F, 5F, -0.35F, 0.04F, -0.15F, -5, -55, 35), 0.12F, 0.24F, -0.2F),
+            full(k(0.85F, -0.9F, -0.9F, 0.1F, 0.2F, 0F, -0.2F, -0.40F, 3F, -0.35F, 0.04F, -0.15F, -5, -55, 35), 0.08F, 0.14F, -0.12F)};
 
     /** Combo step 2: backhand, from low left rising to high right. */
     public static final Key[] SWING_BACK = {
-            k(0.10F, -1.2F, -1.0F, 0.1F, 0.2F, 0F, -0.2F, -0.40F, 0F, -0.30F, 0.04F, -0.05F, -5, -50, 35),
-            k(0.50F, -2.0F, 0.9F, 0.5F, -0.3F, 0F, -0.1F, 0.40F, 2F, 0.30F, 0.15F, -0.10F, 15, 50, -35),
-            k(0.85F, -1.9F, 0.9F, 0.5F, -0.3F, 0F, -0.1F, 0.40F, 1F, 0.30F, 0.15F, -0.10F, 15, 50, -35)};
+            full(k(0.10F, -1.2F, -1.0F, 0.1F, 0.2F, 0F, -0.2F, -0.40F, -3F, -0.30F, 0.04F, -0.05F, -5, -50, 35), -0.08F, 0.18F, -0.22F),
+            full(k(0.50F, -2.0F, 0.9F, 0.5F, -0.3F, 0F, -0.1F, 0.40F, 5F, 0.30F, 0.15F, -0.10F, 15, 50, -35), 0.14F, -0.22F, 0.28F),
+            full(k(0.85F, -1.9F, 0.9F, 0.5F, -0.3F, 0F, -0.1F, 0.40F, 3F, 0.30F, 0.15F, -0.10F, 15, 50, -35), 0.08F, -0.12F, 0.18F)};
     /** Combo step 3: overhead chop straight down. */
     public static final Key[] SWING_CHOP = {
-            k(0.12F, -3.0F, 0.1F, 0.1F, -0.6F, 0F, -0.2F, 0F, -3F, 0F, 0.28F, 0.10F, 50, 0, -10),
-            k(0.50F, -0.6F, -0.1F, 0F, 0.3F, 0F, -0.2F, 0F, 7F, -0.05F, -0.05F, -0.25F, -40, 0, 5),
-            k(0.85F, -0.5F, -0.1F, 0F, 0.3F, 0F, -0.2F, 0F, 6F, -0.05F, -0.05F, -0.25F, -40, 0, 5)};
+            full(k(0.12F, -3.0F, 0.1F, 0.1F, -0.6F, 0F, -0.2F, 0F, -7F, 0F, 0.28F, 0.10F, 50, 0, -10), -0.24F, -0.38F, 0.18F),
+            full(k(0.50F, -0.6F, -0.1F, 0F, 0.3F, 0F, -0.2F, 0F, 10F, -0.05F, -0.05F, -0.25F, -40, 0, 5), 0.22F, 0.48F, 0.58F),
+            full(k(0.85F, -0.5F, -0.1F, 0F, 0.3F, 0F, -0.2F, 0F, 7F, -0.05F, -0.05F, -0.25F, -40, 0, 5), 0.10F, 0.22F, 0.28F)};
     /** Combo step 4: pull back and thrust. */
     public static final Key[] SWING_THRUST = {
-            k(0.15F, -1.3F, 0.2F, 0.1F, -0.4F, 0F, -0.2F, 0.45F, -2F, 0.05F, 0.08F, 0.15F, -30, 0, 0),
-            k(0.45F, -1.6F, -0.05F, 0F, 0.4F, 0F, -0.2F, -0.35F, 6F, -0.10F, 0.12F, -0.40F, -35, 0, 0),
-            k(0.85F, -1.55F, -0.05F, 0F, 0.4F, 0F, -0.2F, -0.35F, 5F, -0.10F, 0.12F, -0.40F, -35, 0, 0)};
+            full(k(0.15F, -1.3F, 0.2F, 0.1F, -0.4F, 0F, -0.2F, 0.45F, -5F, 0.05F, 0.08F, 0.15F, -30, 0, 0), -0.12F, -0.3F, 0.18F),
+            full(k(0.45F, -1.6F, -0.05F, 0F, 0.4F, 0F, -0.2F, -0.35F, 8F, -0.10F, 0.12F, -0.40F, -35, 0, 0), 0.15F, 0.35F, -0.28F),
+            full(k(0.85F, -1.55F, -0.05F, 0F, 0.4F, 0F, -0.2F, -0.35F, 5F, -0.10F, 0.12F, -0.40F, -35, 0, 0), 0.07F, 0.12F, -0.12F)};
     // ---- bare hands: boxing ----
     /** Loose guard, fists by the chin. Held (t = 0.5) while you've been punching. */
     public static final Key[] BOX_GUARD = {
@@ -111,19 +186,19 @@ public final class PlayerPoses {
             k(0.75F, -0.95F, -0.10F, 0F, -0.20F, 0F, -0.1F, -0.10F, 5F, 0F, -0.02F, -0.15F, -45, 0, 5)};
     /** Axe: a heavy two-step, big wind-up chop then a rising backhand. */
     public static final Key[] AXE_CHOP = {
-            k(0.16F, -2.85F, 0.55F, 0.35F, -1.45F, 0.25F, -0.35F, 0.35F, -5F, 0.22F, 0.24F, -0.02F, 42, 30, -28),
-            k(0.46F, -0.62F, -0.82F, 0.08F, -0.40F, -0.25F, -0.10F, -0.55F, 10F, -0.24F, -0.04F, -0.18F, -52, -42, 28),
-            k(0.78F, -0.55F, -0.78F, 0.08F, -0.34F, -0.20F, -0.10F, -0.50F, 8F, -0.22F, -0.02F, -0.16F, -48, -40, 25)};
+            full(k(0.16F, -2.85F, 0.55F, 0.35F, -1.45F, 0.25F, -0.35F, 0.35F, -8F, 0.22F, 0.24F, -0.02F, 42, 30, -28), -0.2F, -0.35F, 0.18F),
+            full(k(0.46F, -0.62F, -0.82F, 0.08F, -0.40F, -0.25F, -0.10F, -0.55F, 13F, -0.24F, -0.04F, -0.18F, -52, -42, 28), 0.18F, 0.34F, 0.45F),
+            full(k(0.78F, -0.55F, -0.78F, 0.08F, -0.34F, -0.20F, -0.10F, -0.50F, 9F, -0.22F, -0.02F, -0.16F, -48, -40, 25), 0.08F, 0.16F, 0.22F)};
     /** Overhead log chop, with the off hand bracing the haft through the strike. */
     public static final Key[] AXE_LOG_CHOP = {
-            k(0.16F, -3.05F, 0.05F, 0.12F, -2.05F, 0.12F, -0.15F, 0F, -7F, 0.04F, 0.30F, -0.08F, 58, 4, -8),
-            k(0.46F, -0.42F, -0.10F, 0F, -0.86F, -0.08F, 0F, 0F, 13F, -0.02F, -0.02F, -0.26F, -48, -4, 4),
-            k(0.80F, -0.38F, -0.10F, 0F, -0.72F, -0.05F, 0F, 0F, 10F, -0.02F, -0.02F, -0.23F, -42, -4, 4)};
+            full(k(0.16F, -3.05F, 0.05F, 0.12F, -2.05F, 0.12F, -0.15F, 0F, -9F, 0.04F, 0.30F, -0.08F, 58, 4, -8), -0.3F, -0.42F, 0.28F),
+            full(k(0.46F, -0.42F, -0.10F, 0F, -0.86F, -0.08F, 0F, 0F, 17F, -0.02F, -0.02F, -0.26F, -48, -4, 4), 0.3F, 0.55F, 0.68F),
+            full(k(0.80F, -0.38F, -0.10F, 0F, -0.72F, -0.05F, 0F, 0F, 12F, -0.02F, -0.02F, -0.23F, -42, -4, 4), 0.12F, 0.25F, 0.35F)};
     /** Sprinting axe attack: a broad horizontal sweep with the torso carrying through. */
     public static final Key[] AXE_SPRINT = {
-            k(0.14F, -1.90F, 1.12F, 0.30F, -0.95F, 0.48F, -0.20F, 0.58F, -5F, 0.24F, 0.14F, 0.04F, 8, 48, -25),
-            k(0.44F, -1.18F, -1.10F, 0.04F, -0.35F, -0.45F, -0.08F, -0.78F, 10F, -0.34F, -0.04F, -0.16F, -5, -62, 38),
-            k(0.80F, -1.05F, -1.02F, 0.04F, -0.30F, -0.40F, -0.08F, -0.70F, 8F, -0.30F, -0.02F, -0.14F, -5, -58, 34)};
+            full(k(0.14F, -1.90F, 1.12F, 0.30F, -0.95F, 0.48F, -0.20F, 0.58F, -8F, 0.24F, 0.14F, 0.04F, 8, 48, -25), -0.1F, -0.25F, 0.14F),
+            full(k(0.44F, -1.18F, -1.10F, 0.04F, -0.35F, -0.45F, -0.08F, -0.78F, 14F, -0.34F, -0.04F, -0.16F, -5, -62, 38), 0.14F, 0.25F, -0.22F),
+            full(k(0.80F, -1.05F, -1.02F, 0.04F, -0.30F, -0.40F, -0.08F, -0.70F, 10F, -0.30F, -0.02F, -0.14F, -5, -58, 34), 0.06F, 0.1F, -0.08F)};
     /** Bare-hand block/entity interaction: reach with an open hand, then ease it back. */
     public static final Key[] INTERACT = {
             k(0.12F, -0.78F, -0.18F, 0.12F, -0.25F, 0.10F, -0.05F, 0.08F, -2F, 0.08F, -0.01F, -0.12F, -32, -4, 14),
@@ -335,6 +410,23 @@ public final class PlayerPoses {
         joints(USE_BOND_CRYSTAL, 0.72F, 0.34F, 0.08F, 0.22F, 0.32F, 0.08F, 0.31F, 0.3F, 0.08F);
         joints(USE_REGIONAL_MAP, 0.72F, 0.34F, 0.08F, 0.22F, 0.32F, 0.08F, 0.31F, 0.3F, 0.08F);
         joints(OPEN_BACKPACK, 0.9F, 0.6F, 0.12F, 0.55F, 0.6F, 0.12F, 0.15F, 0.4F, 0.08F);
+        joints(SKILL_CURSED_EDGE, 1.6F, 0.7F, 0.25F, 0.1F, 0.6F, 0.45F, 0.15F, 0.6F, 0.4F);
+        joints(SKILL_COLOSSUS_BREAKER, 1.5F, 1.1F, 0.6F, 0.1F, 0.2F, 0.9F, 0.15F, 0.2F, 0.75F);
+        joints(SKILL_IRON_KNUCKLE, 1.8F, 1.6F, 0.35F, 0.05F, 1.6F, 0.45F, 0.1F, 1.6F, 0.4F);
+        joints(SKILL_RICOCHET_BOLT, 1.4F, 0.6F, 0.2F, 0.1F, 0.55F, 0.25F, 0.15F, 0.55F, 0.2F);
+        joints(SKILL_RIPOSTE_STANCE, 1.35F, 1.05F, 0.25F, 1.1F, 1.2F, 0.25F, 1.15F, 1.1F, 0.2F);
+        joints(SKILL_AEGIS_BASTION, 1.15F, 1.4F, 0.4F, 1.35F, 1.1F, 0.45F, 1.3F, 1.1F, 0.4F);
+        joints(SKILL_TEMPEST_CALL, 0.4F, 0.55F, 0.2F, 0.2F, 0.5F, 0.2F, 0.2F, 0.5F, 0.2F);
+        joints(SKILL_PACK_HOWL, 0.65F, 0.65F, 0.35F, 0.65F, 0.65F, 0.35F, 0.65F, 0.65F, 0.35F);
+        joints(SKILL_SOLAR_CATACLYSM, 1.3F, 1.3F, 0.35F, 0.15F, 0.2F, 0.5F, 0.2F, 0.2F, 0.45F);
+        joints(SKILL_SOUL_SHACKLE, 1.3F, 1.5F, 0.4F, 0.15F, 1.3F, 0.35F, 0.2F, 1.3F, 0.3F);
+        joints(SKILL_SECOND_WIND, 0.8F, 0.8F, 0.55F, 0.8F, 0.8F, 0.55F, 0.8F, 0.8F, 0.5F);
+        joints(SKILL_BLOODLUST, 1.0F, 1.0F, 0.35F, 0.75F, 0.75F, 0.35F, 0.75F, 0.75F, 0.35F);
+        joints(SKILL_DASH, 1.1F, 0.9F, 0.65F, 1.0F, 0.9F, 0.6F, 1.0F, 0.9F, 0.6F);
+        joints(SKILL_SHADOW_STEP, 1.25F, 0.85F, 0.45F, 0.1F, 0.65F, 0.4F, 0.15F, 0.65F, 0.4F);
+        joints(INTERACT_BLOCK, 0.5F, 0.3F, 0.1F, 0.3F, 0.25F, 0.08F, 0.2F, 0.2F, 0.08F);
+        joints(INTERACT_ENTITY, 0.7F, 0.45F, 0.12F, 0.4F, 0.35F, 0.1F, 0.25F, 0.25F, 0.08F);
+        joints(PLACE_BLOCK, 0.9F, 0.55F, 0.2F, 0.65F, 0.45F, 0.15F, 0.55F, 0.4F, 0.15F);
     }
 
     private static void joints(Key[] keys, float... v) {
@@ -382,6 +474,23 @@ public final class PlayerPoses {
             case SHIELD_BASH -> PUSH;
             case RUN_SLASH -> SWING;
             case DRAW_LIGHT, DRAW_MEDIUM, DRAW_HEAVY -> INTERACT;
+            case SKILL_CURSED_EDGE -> SKILL_CURSED_EDGE;
+            case SKILL_COLOSSUS_BREAKER -> SKILL_COLOSSUS_BREAKER;
+            case SKILL_IRON_KNUCKLE -> SKILL_IRON_KNUCKLE;
+            case SKILL_RICOCHET_BOLT -> SKILL_RICOCHET_BOLT;
+            case SKILL_RIPOSTE_STANCE -> SKILL_RIPOSTE_STANCE;
+            case SKILL_AEGIS_BASTION -> SKILL_AEGIS_BASTION;
+            case SKILL_TEMPEST_CALL -> SKILL_TEMPEST_CALL;
+            case SKILL_PACK_HOWL -> SKILL_PACK_HOWL;
+            case SKILL_SOLAR_CATACLYSM -> SKILL_SOLAR_CATACLYSM;
+            case SKILL_SOUL_SHACKLE -> SKILL_SOUL_SHACKLE;
+            case SKILL_SECOND_WIND -> SKILL_SECOND_WIND;
+            case SKILL_BLOODLUST -> SKILL_BLOODLUST;
+            case SKILL_DASH -> SKILL_DASH;
+            case SKILL_SHADOW_STEP -> SKILL_SHADOW_STEP;
+            case INTERACT_BLOCK -> INTERACT_BLOCK;
+            case INTERACT_ENTITY -> INTERACT_ENTITY;
+            case PLACE_BLOCK -> PLACE_BLOCK;
         };
     }
 
@@ -404,7 +513,9 @@ public final class PlayerPoses {
                 for (int j = 0; j < 6; j++) fp[j] = Mth.lerp(f, a.fp()[j], b.fp()[j]);
                 return new Key(t, Mth.lerp(f, a.rx(), b.rx()), Mth.lerp(f, a.ry(), b.ry()), Mth.lerp(f, a.rz(), b.rz()),
                         Mth.lerp(f, a.lx(), b.lx()), Mth.lerp(f, a.ly(), b.ly()), Mth.lerp(f, a.lz(), b.lz()),
-                        Mth.lerp(f, a.body(), b.body()), Mth.lerp(f, a.lean(), b.lean()), fp);
+                        Mth.lerp(f, a.body(), b.body()), Mth.lerp(f, a.lean(), b.lean()),
+                        Mth.lerp(f, a.torsoPitch(), b.torsoPitch()), Mth.lerp(f, a.rightLeg(), b.rightLeg()),
+                        Mth.lerp(f, a.leftLeg(), b.leftLeg()), fp);
             }
         }
         return keys[keys.length - 1];

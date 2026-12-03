@@ -2,8 +2,12 @@ package com.projectzero.skills;
 
 import com.projectzero.ProjectZero;
 import com.projectzero.fx.Fx;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleOptions;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.TickEvent;
@@ -100,6 +104,35 @@ public final class SkillFx {
             double r = from + (to - from) * t / (double) ticks;
             if (t == 0) ring(level, c, r, p);
             else later(t, () -> ring(level, c, r, p));
+        }
+    }
+
+    /** Sends a small ring of nearby ground-block fragments outward without changing any blocks. */
+    public static void blockShockwave(ServerLevel level, Vec3 center, double from, double to, int ticks) {
+        int frames = Math.max(1, ticks);
+        for (int tick = 0; tick <= frames; tick++) {
+            int frame = tick;
+            double radius = from + (to - from) * tick / frames;
+            Runnable burst = () -> {
+                for (int i = 0; i < 6; i++) {
+                    double angle = i * Math.PI / 3.0 + frame * 0.11;
+                    double x = center.x + Math.cos(angle) * radius;
+                    double z = center.z + Math.sin(angle) * radius;
+                    BlockPos pos = BlockPos.containing(x, center.y - 0.05, z);
+                    var state = level.getBlockState(pos);
+                    for (int down = 0; down < 2 && (state.isAir() || !state.isSolidRender(level, pos)); down++) {
+                        pos = pos.below();
+                        state = level.getBlockState(pos);
+                    }
+                    if (state.isAir() || state.getRenderShape() != RenderShape.MODEL || !state.isSolidRender(level, pos)) continue;
+                    double speed = 0.12 + level.random.nextDouble() * 0.08;
+                    level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, state), x, pos.getY() + 1.02, z,
+                            0, Math.cos(angle) * speed, 0.16 + level.random.nextDouble() * 0.12,
+                            Math.sin(angle) * speed, 1.0);
+                }
+            };
+            if (tick == 0) burst.run();
+            else later(tick, burst);
         }
     }
 

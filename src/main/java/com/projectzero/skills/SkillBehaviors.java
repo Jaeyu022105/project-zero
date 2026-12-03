@@ -558,27 +558,38 @@ public final class SkillBehaviors {
             targets.add(primary);
         }
 
-        for (LivingEntity target : targets) {
-            float hpBonus = Math.min(maxBonus, target.getMaxHealth() * maxHpFraction);
-            target.hurt(player.damageSources().playerAttack(player), atkPart + hpBonus);
-            target.knockback(0.9, -look.x, -look.z);
-            HitJuice.impact(player, target, SkillFx.EMBER, HitJuice.Weight.FINISHER);
-        }
-        HitJuice.slash(player, SkillFx.EMBER, 9);
-        if (!targets.isEmpty()) HitJuice.casterFeel(player, HitJuice.Weight.FINISHER);
+        List<LivingEntity> strikeTargets = List.copyOf(targets);
+        SkillFx.later(7, () -> {
+            if (player.isRemoved() || !player.isAlive() || player.serverLevel() != level) return;
+            boolean hit = false;
+            for (LivingEntity target : strikeTargets) {
+                if (!target.isAlive() || target.level() != level || !isValidTarget(player, target)
+                        || target.position().distanceToSqr(center) > 3.5 * 3.5) continue;
+                float hpBonus = Math.min(maxBonus, target.getMaxHealth() * maxHpFraction);
+                target.hurt(player.damageSources().playerAttack(player), atkPart + hpBonus);
+                target.knockback(0.9, -look.x, -look.z);
+                HitJuice.impact(player, target, SkillFx.EMBER, HitJuice.Weight.FINISHER);
+                hit = true;
+            }
+            HitJuice.slash(player, SkillFx.EMBER, 9);
+            if (hit) HitJuice.casterFeel(player, HitJuice.Weight.FINISHER);
 
-        level.sendParticles(ParticleTypes.SONIC_BOOM, center.x, center.y + 0.8, center.z, 1, 0.0, 0.0, 0.0, 0.0);
-        level.sendParticles(Fx.shard(SkillFx.EMBER, 1.4F), center.x, center.y + 0.8, center.z, 24, 0.5, 0.5, 0.5, 0.25);
-        level.playSound(null, player.getX(), player.getY(), player.getZ(),
-                SoundEvents.ANVIL_LAND, SoundSource.PLAYERS, 0.7F, 0.75F);
-        ParticleOptions crack = SkillFx.dust(SkillFx.EMBER, 1.2F);
-        Vec3 ground = new Vec3(center.x, center.y + 0.1, center.z);
-        for (int k = 0; k < 8; k++) {
-            double a = k * Math.PI / 4 + level.random.nextDouble() * 0.3;
-            double len = 2.5 + level.random.nextDouble() * 1.5;
-            SkillFx.line(level, ground, ground.add(Math.cos(a) * len, 0, Math.sin(a) * len), 0.2, crack);
-        }
-        SkillFx.shockwave(level, ground, 0.5, 4.0, 5, SkillFx.dust(0xFFE0B0, 1.0F));
+            level.sendParticles(ParticleTypes.SONIC_BOOM, center.x, center.y + 0.8, center.z, 1, 0.0, 0.0, 0.0, 0.0);
+            level.sendParticles(Fx.shard(SkillFx.EMBER, 1.4F), center.x, center.y + 0.8, center.z,
+                    24, 0.5, 0.5, 0.5, 0.25);
+            level.playSound(null, center.x, center.y, center.z,
+                    SoundEvents.ANVIL_LAND, SoundSource.PLAYERS, 0.7F, 0.75F);
+            ParticleOptions crack = SkillFx.dust(SkillFx.EMBER, 1.2F);
+            Vec3 ground = new Vec3(center.x, center.y + 0.1, center.z);
+            for (int k = 0; k < 8; k++) {
+                double a = k * Math.PI / 4 + level.random.nextDouble() * 0.3;
+                double len = 2.5 + level.random.nextDouble() * 1.5;
+                SkillFx.line(level, ground, ground.add(Math.cos(a) * len, 0, Math.sin(a) * len), 0.2, crack);
+            }
+            SkillFx.shockwave(level, ground, 0.5, 4.0, 5, SkillFx.dust(0xFFE0B0, 1.0F));
+            SkillFx.blockShockwave(level, ground, 0.6, 4.0, 5);
+            HitJuice.groundImpact(player, center, 12.0);
+        });
         return true;
     }
 

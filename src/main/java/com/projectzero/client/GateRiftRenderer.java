@@ -16,6 +16,7 @@ import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
@@ -25,14 +26,15 @@ import java.util.Map;
 import java.util.WeakHashMap;
 
 /**
- * Gates are drawn as a free-floating rift: a thin bright ring around a dark swirling core,
- * in the gate's rank color (exit rifts pale cyan, sea gates swirl teal). Motes are pulled into
+ * Gates are drawn as a free-floating rift: a bright, dimensional rim around a dark throat,
+ * in the gate's rank color (exit rifts pale cyan, sea gates glow teal). Mana streams are pulled into
  * the core from all around. A broken gate (dungeon break) jitters, flickers and bleeds red.
  * The portal blocks are invisible; only the lowest-corner block draws the whole rift.
  */
 public class GateRiftRenderer implements BlockEntityRenderer<GateBlockEntity> {
     private static final ResourceLocation CORE = ProjectZero.id("textures/entity/gate/rift_core.png");
-    private static final ResourceLocation SWIRL = ProjectZero.id("textures/entity/gate/rift_swirl.png");
+    private static final ResourceLocation VOID_BLOCK = ProjectZero.id("textures/entity/gate/rift_block.png");
+    private static final ResourceLocation STREAM = ProjectZero.id("textures/entity/gate/rift_stream.png");
     private static final ResourceLocation RING = ProjectZero.id("textures/entity/gate/rift_ring.png");
     private static final ResourceLocation HALO = ProjectZero.id("textures/entity/gate/rift_halo.png");
     private static final int EXIT_COLOR = 0x9FF4FF;
@@ -82,14 +84,13 @@ public class GateRiftRenderer implements BlockEntityRenderer<GateBlockEntity> {
         GateRank rank = state.getValue(GateBlock.RANK);
         int rgb = exit ? EXIT_COLOR : rank.argb() & 0xFFFFFF;
         float r = ((rgb >> 16) & 0xFF) / 255F, g = ((rgb >> 8) & 0xFF) / 255F, b = (rgb & 0xFF) / 255F;
-        int swirlRgb = sea ? SEA_COLOR : broken ? BROKEN_COLOR : rgb;
-        float sr = ((swirlRgb >> 16) & 0xFF) / 255F, sg = ((swirlRgb >> 8) & 0xFF) / 255F, sb = (swirlRgb & 0xFF) / 255F;
+        int flowRgb = sea ? SEA_COLOR : broken ? BROKEN_COLOR : rgb;
+        float sr = ((flowRgb >> 16) & 0xFF) / 255F, sg = ((flowRgb >> 8) & 0xFF) / 255F, sb = (flowRgb & 0xFF) / 255F;
 
         float radius = shape.radius();
         long gameTime = level.getGameTime();
         float t = (gameTime + partialTick) / 20F;
         float breathe = 1F + 0.025F * (float) Math.sin(t * 2.1F);
-        float spinMul = broken ? 1.35F : 1F;
         if (broken) {
             // Unstable: random flicker and a shaking ring.
             RandomSource rs = RandomSource.create(gameTime * 31L + be.getBlockPos().asLong());
@@ -107,20 +108,20 @@ public class GateRiftRenderer implements BlockEntityRenderer<GateBlockEntity> {
 
         disc(pose, buffers.getBuffer(RenderType.eyes(HALO)), radius * 1.45F * breathe, t * 8F, r * 0.55F, g * 0.55F, b * 0.55F, 0F);
         disc(pose, buffers.getBuffer(RenderType.eyes(HALO)), radius * 1.4F * breathe, t * 4F, r * 0.25F, g * 0.25F, b * 0.25F, 0F);
-        // The mouth has a raised lip and a deep, receding throat. Keep the animated
-        // texture small at the back so the portal reads as a hole, not a spinning card.
-        funnelBand(pose, buffers.getBuffer(RenderType.eyes(RING)), radius * 0.9F, radius * 0.64F, 0.01F, -radius * 0.10F, t, r * 0.42F, g * 0.42F, b * 0.42F);
-        funnelBand(pose, buffers.getBuffer(RenderType.eyes(RING)), radius * 0.64F, radius * 0.4F, -radius * 0.10F, -radius * 0.26F, t, sr * 0.52F, sg * 0.52F, sb * 0.52F);
-        funnelBand(pose, buffers.getBuffer(RenderType.eyes(RING)), radius * 0.4F, radius * 0.2F, -radius * 0.26F, -radius * 0.43F, t, sr * 0.36F, sg * 0.36F, sb * 0.36F);
-        disc(pose, buffers.getBuffer(RenderType.entityTranslucent(CORE)), radius * 0.22F, -t * 3F * spinMul, 0.12F, 0.1F, 0.2F, -radius * 0.46F);
-        disc(pose, buffers.getBuffer(RenderType.eyes(SWIRL)), radius * 0.2F, -t * 10F * spinMul, sr * 0.8F, sg * 0.8F, sb * 0.8F, -radius * 0.45F);
+        // Keep the portal face planar and solid. Individual void blocks rise through
+        // the plane, then sink behind it, where the opaque face hides them completely.
+        Vec3 portalNormal = new Vec3(shape.across().z, 0, shape.across().x);
+        Vec3 cameraFromPlane = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition().subtract(shape.center());
+        int visibleFace = cameraFromPlane.dot(portalNormal) >= 0D ? 1 : -1;
+        float faceRadius = radius * 0.88F;
+        float faceZ = visibleFace * radius * 0.018F;
+        flatCore(pose, buffers.getBuffer(RenderType.entityCutoutNoCull(CORE)), faceRadius, faceZ, visibleFace);
+        voidBlocks(pose, buffers.getBuffer(RenderType.entityCutoutNoCull(VOID_BLOCK)), radius, faceZ, t, visibleFace);
+        suctionStreams(pose, buffers.getBuffer(RenderType.eyes(STREAM)), radius, t, sr, sg, sb, broken);
         disc(pose, buffers.getBuffer(RenderType.eyes(RING)), radius * breathe, 0F, r * 0.5F + 0.5F, g * 0.5F + 0.5F, b * 0.5F + 0.5F, 0.015F);
         // Three dimensional toroidal lips catch light at different depths.
         tubeRing(pose, buffers.getBuffer(RenderType.eyes(RING)), radius * 0.98F * breathe,
                 Math.max(0.055F, radius * 0.085F), radius * 0.11F, t, r, g, b);
-        tubeRing(pose, buffers.getBuffer(RenderType.eyes(RING)), radius * 0.75F,
-                Math.max(0.03F, radius * 0.04F), -radius * 0.09F, -t * 0.35F,
-                sr * 0.68F + 0.3F, sg * 0.68F + 0.3F, sb * 0.68F + 0.3F);
         if (broken) {
             // A second, offset ring: the rift is tearing.
             disc(pose, buffers.getBuffer(RenderType.eyes(RING)), radius * 1.12F, -t * 35F, 1F, 0.15F, 0.1F, 0.025F);
@@ -128,19 +129,120 @@ public class GateRiftRenderer implements BlockEntityRenderer<GateBlockEntity> {
         pose.popPose();
     }
 
-    private static void funnelBand(PoseStack pose, VertexConsumer vc, float outer, float inner,
-                                   float outerZ, float innerZ, float time, float r, float g, float b) {
-        PoseStack.Pose p = pose.last(); int segments = 48;
-        for (int i=0;i<segments;i++) {
-            float a0=(float)(Math.PI*2*i/segments), a1=(float)(Math.PI*2*(i+1)/segments);
-            float wobble=(float)Math.sin(a0*5F-time*0.7F)*outer*0.012F;
-            float[][] q={{(outer+wobble)*(float)Math.cos(a0),(outer+wobble)*(float)Math.sin(a0),outerZ},
-                    {(outer+wobble)*(float)Math.cos(a1),(outer+wobble)*(float)Math.sin(a1),outerZ},
-                    {inner*(float)Math.cos(a1),inner*(float)Math.sin(a1),innerZ},
-                    {inner*(float)Math.cos(a0),inner*(float)Math.sin(a0),innerZ}};
-            float[][] uv={{0,0},{1,0},{1,1},{0,1}}; int[] order={0,1,2,0,2,3};
-            for(int k:order) emitTubeVertex(vc,p,q[k],new float[]{0,0,1},uv[k],r,g,b);
-            for(int n:new int[]{3,2,1,3,1,0}) emitTubeVertex(vc,p,q[n],new float[]{0,0,-1},uv[n],r*0.48F,g*0.48F,b*0.48F);
+    /** A fully opaque, flat disk mapped to the round core texture. */
+    private static void flatCore(PoseStack pose, VertexConsumer vc, float radius, float z, int facing) {
+        PoseStack.Pose p = pose.last();
+        int segments = 64;
+        for (int i = 0; i < segments; i++) {
+            float a0 = (float) (Math.PI * 2D * i / segments);
+            float a1 = (float) (Math.PI * 2D * (i + 1) / segments);
+            coreVertex(vc, p, 0F, 0F, z, 0.5F, 0.5F, facing);
+            coreVertex(vc, p, radius * Mth.cos(a0), radius * Mth.sin(a0), z,
+                    0.5F + 0.5F * Mth.cos(a0), 0.5F - 0.5F * Mth.sin(a0), facing);
+            coreVertex(vc, p, radius * Mth.cos(a1), radius * Mth.sin(a1), z,
+                    0.5F + 0.5F * Mth.cos(a1), 0.5F - 0.5F * Mth.sin(a1), facing);
+            // This render type consumes quads; duplicate the final rim vertex to close
+            // each fan triangle without shifting subsequent primitives.
+            coreVertex(vc, p, radius * Mth.cos(a1), radius * Mth.sin(a1), z,
+                    0.5F + 0.5F * Mth.cos(a1), 0.5F - 0.5F * Mth.sin(a1), facing);
+        }
+    }
+
+    private static void coreVertex(VertexConsumer vc, PoseStack.Pose pose, float x, float y, float z,
+                                   float u, float v, int facing) {
+        vc.addVertex(pose, x, y, z).setColor(1F, 1F, 1F, 1F).setUv(u, v)
+                .setOverlay(OverlayTexture.NO_OVERLAY).setLight(0xF000F0)
+                .setNormal(pose, 0F, 0F, facing);
+    }
+
+    /** Dark cuboid fragments independently bob through the solid portal plane. */
+    private static void voidBlocks(PoseStack pose, VertexConsumer vc, float radius, float faceZ,
+                                   float time, int facing) {
+        PoseStack.Pose p = pose.last();
+        for (int index = 0; index < 72; index++) {
+                float u = fract(index * 0.6180339F + 0.137F);
+                float v = fract(index * 0.7548777F + 0.419F);
+                float angle = u * Mth.TWO_PI;
+                float distance = Mth.sqrt(v) * radius * 0.71F;
+                float phase = time * 2.15F + index * 1.731F + u * Mth.TWO_PI;
+                float size = radius * (0.035F + 0.035F * fract(index * 0.5698403F + 0.263F));
+                float x = Mth.cos(angle) * distance + Mth.sin(phase * 0.63F) * radius * 0.009F;
+                float y = Mth.sin(angle) * distance + Mth.cos(phase * 0.71F) * radius * 0.009F;
+                float z = faceZ + facing * (Mth.sin(phase) * radius * 0.06F);
+                float half = size * 0.5F;
+                float thick = size * 0.38F;
+                drawDarkCube(vc, p, x - half, y - half, z - thick, x + half, y + half, z + thick, index);
+        }
+    }
+
+    private static float fract(float value) {
+        return value - Mth.floor(value);
+    }
+
+    private static void drawDarkCube(VertexConsumer vc, PoseStack.Pose p, float x0, float y0, float z0,
+                                     float x1, float y1, float z1, int seed) {
+        float shade = 0.66F + (seed % 4) * 0.055F;
+        cubeFace(vc, p, new float[][]{{x0,y0,z1},{x1,y0,z1},{x1,y1,z1},{x0,y1,z1}}, 0F,0F,1F, shade*0.88F);
+        cubeFace(vc, p, new float[][]{{x1,y0,z0},{x0,y0,z0},{x0,y1,z0},{x1,y1,z0}}, 0F,0F,-1F, shade*0.58F);
+        cubeFace(vc, p, new float[][]{{x0,y1,z1},{x1,y1,z1},{x1,y1,z0},{x0,y1,z0}}, 0F,1F,0F, shade*1.12F);
+        cubeFace(vc, p, new float[][]{{x0,y0,z0},{x1,y0,z0},{x1,y0,z1},{x0,y0,z1}}, 0F,-1F,0F, shade*0.44F);
+        cubeFace(vc, p, new float[][]{{x1,y0,z1},{x1,y0,z0},{x1,y1,z0},{x1,y1,z1}}, 1F,0F,0F, shade*0.76F);
+        cubeFace(vc, p, new float[][]{{x0,y0,z0},{x0,y0,z1},{x0,y1,z1},{x0,y1,z0}}, -1F,0F,0F, shade*0.66F);
+    }
+
+    private static void cubeFace(VertexConsumer vc, PoseStack.Pose p, float[][] q,
+                                 float nx, float ny, float nz, float shade) {
+        for (int i = 0; i < 4; i++) {
+            float[] v = q[i];
+            vc.addVertex(p, v[0], v[1], v[2]).setColor(shade, shade, Math.min(1F, shade * 1.16F), 1F)
+                    .setUv((i == 1 || i == 2) ? 1F : 0F, (i >= 2) ? 1F : 0F)
+                    .setOverlay(OverlayTexture.NO_OVERLAY).setLight(0xF000F0).setNormal(p, nx, ny, nz);
+        }
+    }
+
+    /** Short luminous streaks visibly contract from the lip down into the throat. */
+    private static void suctionStreams(PoseStack pose, VertexConsumer vc, float radius, float time,
+                                       float r, float g, float b, boolean broken) {
+        PoseStack.Pose p = pose.last();
+        int count = 18;
+        float speed = broken ? 0.86F : 0.68F;
+        for (int i = 0; i < count; i++) {
+            float phase = (time * speed + i * 0.381966F) % 1F;
+            float progress = phase * phase;
+            float angle = i * 2.399963F;
+            float ca = (float) Math.cos(angle), sa = (float) Math.sin(angle);
+            float startX = radius * 0.94F * ca, startY = radius * 0.94F * sa;
+            float endX = 0F, endY = 0F;
+            float tail = Math.min(1F, progress + 0.11F);
+            float x0 = Mth.lerp(progress, startX, endX), y0 = Mth.lerp(progress, startY, endY);
+            float x1 = Mth.lerp(tail, startX, endX), y1 = Mth.lerp(tail, startY, endY);
+            float z0 = Mth.lerp(progress, -radius * 0.035F, 0F);
+            float z1 = Mth.lerp(tail, -radius * 0.035F, 0F);
+            float backZ0 = Mth.lerp(progress, radius * 0.035F, 0F);
+            float backZ1 = Mth.lerp(tail, radius * 0.035F, 0F);
+            float width = Math.max(0.012F, radius * (0.018F - progress * 0.008F));
+            float dx = x1 - x0, dy = y1 - y0, length = Math.max(0.001F, Mth.sqrt(dx * dx + dy * dy));
+            float tx = -dy / length * width, ty = dx / length * width;
+            float pulse = 0.72F + 0.28F * (float) Math.sin(time * 5F - i * 1.7F);
+            emitSuctionRibbon(vc, p, x0, y0, x1, y1, z0, z1, tx, ty, r, g, b, pulse, 1F);
+            emitSuctionRibbon(vc, p, x0, y0, x1, y1, backZ0, backZ1, tx, ty, r, g, b, pulse, -1F);
+        }
+    }
+
+    /** Draw matching, outward-facing ribbons on both portal faces. */
+    private static void emitSuctionRibbon(VertexConsumer vc, PoseStack.Pose pose, float x0, float y0,
+                                          float x1, float y1, float z0, float z1, float tx, float ty,
+                                          float r, float g, float b, float alpha, float facing) {
+        float[][] q = {{x0 + tx, y0 + ty, z0, 0F, 0F}, {x0 - tx, y0 - ty, z0, 1F, 0F},
+                {x1 - tx, y1 - ty, z1, 1F, 1F}, {x1 + tx, y1 + ty, z1, 0F, 1F}};
+        int[] order = facing > 0F ? new int[] {0, 1, 2, 0, 2, 3} : new int[] {3, 2, 1, 3, 1, 0};
+        for (int k : order) {
+            float[] v = q[k];
+            vc.addVertex(pose, v[0], v[1], v[2])
+                    .setColor(Math.min(1F, r * 0.75F + 0.25F), Math.min(1F, g * 0.75F + 0.25F),
+                            Math.min(1F, b * 0.75F + 0.25F), alpha)
+                    .setUv(v[3], v[4]).setOverlay(OverlayTexture.NO_OVERLAY)
+                    .setLight(0xF000F0).setNormal(pose, 0F, 0F, facing);
         }
     }
 
@@ -152,19 +254,25 @@ public class GateRiftRenderer implements BlockEntityRenderer<GateBlockEntity> {
         if (Minecraft.getInstance().isPaused()) return;
         Vec3 c = shape.center();
         float radius = shape.radius();
+        Vec3 across = shape.across();
+        Vec3 normal = new Vec3(across.z, 0, across.x);
         RandomSource rs = level.random;
-        int count = broken ? 1 : 2;
-        for (int i = 0; i < count; i++) {
-            // A random point on a sphere shell 1.4x-2.4x the ring radius, flattened toward the portal plane.
-            double u = rs.nextDouble() * 2 - 1, a = rs.nextDouble() * Math.PI * 2;
-            double s = Math.sqrt(1 - u * u);
-            double dist = radius * (1.4 + rs.nextDouble());
-            Vec3 across = shape.across();
-            Vec3 normal = new Vec3(across.z, 0, across.x);
-            Vec3 start = c.add(across.scale(Math.cos(a) * s * dist)).add(0, Math.sin(a) * s * dist, 0)
-                    .add(normal.scale(u * dist * 0.6));
-            Vec3 v = c.subtract(start).scale(1 / Fx.INFLOW_DIVISOR);
-            level.addParticle(Fx.inflow(rgb, 1.2F + rs.nextFloat() * 0.6F), start.x, start.y, start.z, v.x, v.y, v.z);
+        int count = broken ? 2 : 4;
+        for (int i = 0; i < count / 2; i++) {
+            // Spawn mirrored pairs so both faces get a steady, balanced mana stream.
+            double axial = 0.2 + rs.nextDouble() * 0.8;
+            double angle = rs.nextDouble() * Math.PI * 2;
+            double planar = Math.sqrt(1 - axial * axial);
+            double dist = radius * (1.25 + rs.nextDouble() * 0.85);
+            for (double side : new double[] {-1D, 1D}) {
+                Vec3 target = c.add(normal.scale(side * radius * 0.025));
+                Vec3 start = c.add(across.scale(Math.cos(angle) * planar * dist))
+                        .add(0, Math.sin(angle) * planar * dist, 0)
+                        .add(normal.scale(side * axial * dist * 0.6));
+                Vec3 velocity = target.subtract(start).scale(1 / Fx.INFLOW_DIVISOR);
+                level.addParticle(Fx.inflow(rgb, 1.8F + rs.nextFloat() * 0.9F),
+                        start.x, start.y, start.z, velocity.x, velocity.y, velocity.z);
+            }
         }
         if (broken && rs.nextInt(3) == 0) {
             // Bleeding outward too.
@@ -215,9 +323,10 @@ public class GateRiftRenderer implements BlockEntityRenderer<GateBlockEntity> {
                 float[][] ns = {tubeNormal(a0,b0), tubeNormal(a1,b0), tubeNormal(a1,b1), tubeNormal(a0,b1)};
                 float light = 0.62F + 0.38F * Math.max(0F, -ns[0][0] * 0.35F + ns[0][1] * 0.8F + ns[0][2] * 0.3F);
                 float[][] uv = {{0.5F,0.015F},{0.5F,0.015F},{0.5F,0.015F},{0.5F,0.015F}};
-                int[] order = {0,1,2,0,2,3};
-                for (int k : order) emitTubeVertex(vc,p,q[k],ns[k],uv[k],r*light,g*light,b*light);
-                for (int k : new int[] {3,2,1,3,1,0}) {
+                // `eyes` uses quads. Keep each face to four vertices; feeding it
+                // triangle lists here turns the torus into long, spiky wedges.
+                for (int k : new int[] {0,1,2,3}) emitTubeVertex(vc,p,q[k],ns[k],uv[k],r*light,g*light,b*light);
+                for (int k : new int[] {3,2,1,0}) {
                     float[] back = {-ns[k][0],-ns[k][1],-ns[k][2]};
                     emitTubeVertex(vc,p,q[k],back,uv[k],r*light*0.72F,g*light*0.72F,b*light*0.72F);
                 }
@@ -227,10 +336,10 @@ public class GateRiftRenderer implements BlockEntityRenderer<GateBlockEntity> {
 
     private static float[] tubePoint(float angle, float around, float major, float tube,
                                     float depth, float time) {
-        float pulse = (float) Math.sin(angle * 3F + time * 1.4F) * tube * 0.12F;
+        float pulse = (float) Math.sin(angle * 3F + time * 1.4F) * tube * 0.24F;
         float ring = major + (float) Math.cos(around) * tube + pulse;
         return new float[] {ring * (float) Math.cos(angle), ring * (float) Math.sin(angle),
-                depth + (float) Math.sin(around) * tube + (float) Math.sin(angle * 4F - time) * tube * 0.12F};
+                depth + (float) Math.sin(around) * tube + (float) Math.sin(angle * 4F - time) * tube * 0.26F};
     }
 
     private static float[] tubeNormal(float angle, float around) {

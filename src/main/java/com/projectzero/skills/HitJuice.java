@@ -77,6 +77,16 @@ public final class HitJuice {
         }
     }
 
+    /** A heavy ground impact shakes the view of nearby players, including observers of the slam. */
+    public static void groundImpact(ServerPlayer caster, Vec3 center, double radius) {
+        double radiusSqr = radius * radius;
+        for (ServerPlayer viewer : caster.serverLevel().players()) {
+            if (viewer.distanceToSqr(center) > radiusSqr) continue;
+            ModNetwork.sendToPlayer(viewer, new SkillVisualPacket(viewer.getId(),
+                    ClientSkillVisuals.Kind.SHAKE.ordinal(), 0, 5));
+        }
+    }
+
     /** A crescent slash arc swept around the caster, facing where they look. */
     public static void slash(ServerPlayer caster, int rgb, int ticks) {
         ModNetwork.sendToTrackingAndSelf(caster, new SkillVisualPacket(caster.getId(),
