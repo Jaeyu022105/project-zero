@@ -368,6 +368,7 @@
   "block.projectzero.association_desk": "Association Desk",
   "item.projectzero.association_desk": "Association Desk",
   "item.projectzero.hunter_license": "Hunter License",
+  "item.projectzero.association_charter": "Association Charter",
   "item.projectzero.hunter_license.owner": "Holder: %s",
   "item.projectzero.hunter_license.rank": "Rank: %s",
   "item.projectzero.hunter_license.day": "Registered day: %s",

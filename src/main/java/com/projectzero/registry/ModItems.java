@@ -120,4 +120,8 @@ public final class ModItems {
             () -> new com.projectzero.combat.HunterShieldItem(com.projectzero.combat.ShieldKind.KITE, new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON)));
     public static final RegistryObject<Item> TOWER_SHIELD = ITEMS.register("tower_shield",
             () -> new com.projectzero.combat.HunterShieldItem(com.projectzero.combat.ShieldKind.TOWER, new Item.Properties().stacksTo(1).rarity(Rarity.RARE)));
+
+    /** Creative/op item placing a Frontier Office Association building. TODO(claude-art): placeholder texture. */
+    public static final RegistryObject<Item> ASSOCIATION_CHARTER = ITEMS.register("association_charter",
+            () -> new com.projectzero.association.building.AssociationCharterItem(new Item.Properties().stacksTo(1).rarity(Rarity.RARE)));
 }

@@ -148,6 +148,7 @@ public final class ModCreativeTabs {
                         output.accept(ModItems.TOWER_SHIELD.get());
                         output.accept(ModItems.ASSOCIATION_DESK.get());
                         output.accept(ModItems.HUNTER_LICENSE.get());
+                        output.accept(ModItems.ASSOCIATION_CHARTER.get());
                     })
                     .build());
 }
