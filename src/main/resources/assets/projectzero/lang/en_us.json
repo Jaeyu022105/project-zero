@@ -363,5 +363,6 @@
   "item.projectzero.round_shield": "Round Shield",
   "item.projectzero.kite_shield": "Kite Shield",
   "item.projectzero.tower_shield": "Tower Shield",
-  "key.projectzero.guard": "Guard / Parry"
+  "key.projectzero.guard": "Guard / Parry",
+  "currency.projectzero.name": "Marks"
 }

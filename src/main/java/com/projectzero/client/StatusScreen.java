@@ -223,7 +223,10 @@ public class StatusScreen extends Screen {
         int col1 = RX, col2 = RX + RW / 2 + 4;
         String name = player != null ? player.getGameProfile().getName() : "?";
         field(g, "NAME", font.plainSubstrByWidth(name, RW / 2 - 40), col1, 32);
-        field(g, "LEVEL", String.valueOf(s.level()), col2, 32);
+        String wallet = s.level() + " · " + com.projectzero.client.ClientWalletCache.balance() + " "
+                + Component.translatable("currency.projectzero.name").getString();
+        field(g, "LEVEL", font.plainSubstrByWidth(wallet,
+                RX + RW - col2 - font.width("LEVEL: ")), col2, 32);
 
         // JOB
         PlayerJob job = ClientJobCache.get();

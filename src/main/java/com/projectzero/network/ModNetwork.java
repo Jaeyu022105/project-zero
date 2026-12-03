@@ -27,7 +27,8 @@ public final class ModNetwork {
     // 20: visited and charted chunk discovery (SyncExplorationPacket).
     // 21: map chart animation ordinal.
     // 22: map reset terrain-cache flag.
-    private static final int PROTOCOL_VERSION = 22;
+    // 23: persistent wallet synchronization.
+    private static final int PROTOCOL_VERSION = 23;
 
     public static final SimpleChannel CHANNEL = ChannelBuilder
             .named(ProjectZero.id("main"))
@@ -205,6 +206,12 @@ public final class ModNetwork {
                 .encoder(SyncExplorationPacket::encode)
                 .decoder(SyncExplorationPacket::decode)
                 .consumerMainThread(SyncExplorationPacket::handle)
+                .add();
+
+        CHANNEL.messageBuilder(SyncWalletPacket.class, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(SyncWalletPacket::encode)
+                .decoder(SyncWalletPacket::decode)
+                .consumerMainThread(SyncWalletPacket::handle)
                 .add();
     }
 
