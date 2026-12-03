@@ -29,7 +29,8 @@ public final class ModNetwork {
     // 22: map reset terrain-cache flag.
     // 23: persistent wallet synchronization.
     // 24: Association desk open/action and license/rank sync. 25: objective updates.
-    private static final int PROTOCOL_VERSION = 25;
+    // 26: Appraiser open/action packets (OpenAppraiserPacket, AppraiseActionPacket).
+    private static final int PROTOCOL_VERSION = 26;
 
     public static final SimpleChannel CHANNEL = ChannelBuilder
             .named(ProjectZero.id("main"))
@@ -39,6 +40,8 @@ public final class ModNetwork {
     public static void register() {
         CHANNEL.messageBuilder(OpenAssociationPacket.class, NetworkDirection.PLAY_TO_CLIENT).encoder(OpenAssociationPacket::encode).decoder(OpenAssociationPacket::decode).consumerMainThread(OpenAssociationPacket::handle).add();
         CHANNEL.messageBuilder(AssociationActionPacket.class, NetworkDirection.PLAY_TO_SERVER).encoder(AssociationActionPacket::encode).decoder(AssociationActionPacket::decode).consumerMainThread(AssociationActionPacket::handle).add();
+        CHANNEL.messageBuilder(OpenAppraiserPacket.class, NetworkDirection.PLAY_TO_CLIENT).encoder(OpenAppraiserPacket::encode).decoder(OpenAppraiserPacket::decode).consumerMainThread(OpenAppraiserPacket::handle).add();
+        CHANNEL.messageBuilder(AppraiseActionPacket.class, NetworkDirection.PLAY_TO_SERVER).encoder(AppraiseActionPacket::encode).decoder(AppraiseActionPacket::decode).consumerMainThread(AppraiseActionPacket::handle).add();
         CHANNEL.messageBuilder(SyncAssociationPacket.class, NetworkDirection.PLAY_TO_CLIENT).encoder(SyncAssociationPacket::encode).decoder(SyncAssociationPacket::decode).consumerMainThread(SyncAssociationPacket::handle).add();
         CHANNEL.messageBuilder(SyncObjectivePacket.class, NetworkDirection.PLAY_TO_CLIENT).encoder(SyncObjectivePacket::encode).decoder(SyncObjectivePacket::decode).consumerMainThread(SyncObjectivePacket::handle).add();
         CHANNEL.messageBuilder(SyncStatsPacket.class, NetworkDirection.PLAY_TO_CLIENT)

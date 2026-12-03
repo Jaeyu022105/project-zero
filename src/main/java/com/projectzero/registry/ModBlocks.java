@@ -139,6 +139,11 @@ public final class ModBlocks {
             () -> new com.projectzero.association.board.BountyBoardBlock(BlockBehaviour.Properties.of()
                     .mapColor(MapColor.WOOD).strength(2.5F).sound(SoundType.WOOD).noOcclusion()));
 
+    /** Wall-mounted Hunter Association ranking board. TODO(claude-art). */
+    public static final RegistryObject<Block> RANKING_BOARD = BLOCKS.register("ranking_board",
+            () -> new com.projectzero.association.board.RankingBoardBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.WOOD).strength(2.5F).sound(SoundType.WOOD).noOcclusion()));
+
     private static BlockBehaviour.Properties crystalProperties(int light) {
         return BlockBehaviour.Properties.of()
                 .mapColor(MapColor.COLOR_LIGHT_BLUE)

@@ -344,12 +344,12 @@ public class AssociationStaffEntity extends PathfinderMob {
     }
 
     private void interactAppraiser(ServerPlayer player) {
-        // Stage 4 opens AppraiserScreen here.
         if (!AssociationService.hasLicense(player)) {
             say(player, Component.translatable("dialogue.projectzero.association.appraiser.no_license"));
             return;
         }
-        say(player, Component.translatable("dialogue.projectzero.association.appraiser.greeting"));
+        AssociationService.sync(player);
+        com.projectzero.network.ModNetwork.sendToPlayer(player, new com.projectzero.network.OpenAppraiserPacket(this.getId()));
     }
 
     @Override

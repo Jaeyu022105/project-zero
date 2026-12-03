@@ -238,11 +238,15 @@ public final class AssociationBuilder {
                     }
                     bountyBoards.add(boardPos);
                 } else if (ch == 'K') {
-                    // Partition pillar + Ranking board spot on its front face (Stage 4 replaces with ModBlocks.RANKING_BOARD)
+                    // Partition pillar + wall-mounted Ranking Board on its front face
                     for (int y = 1; y <= h - 3; y++) {
                         level.setBlock(toWorld(origin, facing, x, y, z), Blocks.STONE_BRICKS.defaultBlockState(), Block.UPDATE_CLIENTS);
                     }
                     rankingBoard = toWorld(origin, facing, x, 2, z - 1);
+                    level.setBlock(rankingBoard,
+                            ModBlocks.RANKING_BOARD.get().defaultBlockState()
+                                    .setValue(HorizontalDirectionalBlock.FACING, frontDir),
+                            Block.UPDATE_ALL);
                 } else if (ch == '1') {
                     staffPosts.add(new StaffPost("receptionist", toWorld(origin, facing, x, 1, z), frontDir, 0));
                 } else if (ch == '2') {

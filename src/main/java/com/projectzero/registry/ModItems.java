@@ -128,6 +128,9 @@ public final class ModItems {
     public static final RegistryObject<Item> BOUNTY_BOARD = ITEMS.register("bounty_board",
             () -> new BlockItem(ModBlocks.BOUNTY_BOARD.get(), new Item.Properties()));
 
+    public static final RegistryObject<Item> RANKING_BOARD = ITEMS.register("ranking_board",
+            () -> new BlockItem(ModBlocks.RANKING_BOARD.get(), new Item.Properties()));
+
     /** Paper notice pulled from a Bounty Board; stamped by the Quest Clerk to start a quest. TODO(claude-art). */
     public static final RegistryObject<Item> BOUNTY_SLIP = ITEMS.register("bounty_slip",
             () -> new com.projectzero.association.board.BountySlipItem(new Item.Properties().stacksTo(1)));
