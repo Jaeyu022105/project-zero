@@ -19,7 +19,7 @@ import java.util.List;
 /**
  * Paper notice pulled from a {@link BountyBoardBlock}. Unstamped slips are not active quests yet;
  * bringing one to an Association Quest Clerk stamps it and starts the quest (DESIGN-DOCUMENT.md §16c).
- * TODO(claude-art): replace placeholder unstamped and stamped slip textures.
+ * Art: tools/textures/association_board.py (plain and stamped slips).
  */
 public class BountySlipItem extends Item {
     public BountySlipItem(Properties properties) {

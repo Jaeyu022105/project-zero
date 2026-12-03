@@ -7,7 +7,7 @@ import java.util.List;
  * Each tier declares its room set so higher tiers can add rooms without rewriting the builder.
  */
 public enum AssociationTier {
-    FRONTIER_OFFICE("Frontier Office", 23, 17, 8, List.of(
+    FRONTIER_OFFICE("Frontier Office", 23, 17, 16, List.of(
             AssociationRoom.RECEPTION,
             AssociationRoom.QUEST_COUNTER,
             AssociationRoom.APPRAISAL,

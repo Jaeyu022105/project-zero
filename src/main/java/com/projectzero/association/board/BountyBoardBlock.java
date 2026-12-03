@@ -39,7 +39,7 @@ import java.util.Map;
 /**
  * Wall-mounted Hunter Association bounty board with four paper notice slots (DESIGN-DOCUMENT.md §16c).
  * Right-click pulls a notice off as an unstamped {@link BountySlipItem}; sneak + right-click reads it.
- * TODO(claude-art): replace placeholder wood/paper textures and multiparts.
+ * Art and models: tools/textures/association_board.py (frame, cork, four notice multiparts with pins).
  */
 public class BountyBoardBlock extends HorizontalDirectionalBlock implements EntityBlock {
     public static final MapCodec<BountyBoardBlock> CODEC = simpleCodec(BountyBoardBlock::new);

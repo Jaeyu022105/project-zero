@@ -6,7 +6,6 @@ import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.*;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.level.block.state.properties.Half;
 import net.minecraft.world.level.block.state.properties.SlabType;
 import org.jetbrains.annotations.Nullable;
@@ -20,44 +19,51 @@ import java.util.List;
  *
  * <p>Local coordinates: X = 0..width-1 (left to right when looking at the front entrance),
  * Z = 0..depth-1 (front entrance at Z=0 toward back lounge at Z=16), Y = 0..height-1 (Y=0 floor).
- * Vanilla blocks only for now; TODO(claude-art) restyle palette and architectural trim.
+ * Vanilla blocks only: deepslate plinth, stone brick walls in a dark-oak timber frame, deepslate-tile
+ * gable roof, cyan Association accents.
  */
 public final class AssociationBuilder {
     private AssociationBuilder() {}
 
     /**
-     * Frontier Office layout (23 wide x 17 deep, Y=1 interior floor plan).
-     * Legend:
-     *   '#' = stone brick wall / pillar    'G' = glass pane window
-     *   'D' = front entrance doors         '.' = open floor (spruce/stone)
-     *   'c' = cyan carpet runner           'r' = red/blue lounge carpet
-     *   'R' = reception desk (faces front) 'Q' = quest desk (faces right/center)
-     *   'A' = appraisal desk (faces left)  'S' = display shelf (chiseled bookshelf)
-     *   'T' = lounge table (fence+plate)   'H' = lounge chair (stair)
-     *   'B' = bounty board wall anchor     'K' = ranking board wall anchor
-     *   '1' = receptionist post            '2' = quest clerk post
-     *   '3' = appraiser post               '4','5','6' = lounge hunter posts
+     * Frontier Office ground floor (23 wide x 17 deep), front entrance at Z=0, lounge at the back.
+     * The walls rise to Y=5 under a timber ceiling at Y=6, and a deepslate-tile gable roof runs
+     * along X from Y=7 to the ridge at Y=15. Legend:
+     *   'P' = timber post (outer wall)      '#' = outer wall        'W' = window bay
+     *   'O' = entrance arch                  '.' = open floor        'c' = cyan runner carpet
+     *   'r' = lounge rug                     'Y' = potted plant      'X' = decorated pot display
+     *   'Q' = quest counter desk             'R' = reception desk    'A' = appraisal desk
+     *   'S' = bookshelf (records)            'L' = barrels (crates)  'p' = partition wall
+     *   'T' = lounge table                   'H' = lounge chair      'C' = brick hearth / chimney
+     *   'F' = hearth fire                    'B' = bounty board      'K' = ranking board
+     *   '1' receptionist, '2' quest clerk, '3' appraiser, '4'-'6' lounge hunters (posts)
+     * Row Z=8 is the half-wall between the hall and the lounge: every non-floor cell in it is
+     * built up to the ceiling. Art by Claude; edit the grid to restyle without touching logic.
      */
     private static final String[] FRONTIER_FLOOR_PLAN = {
-            //01234567890123456789012  (23 chars wide)
-            "###GGG###D.D###GGG#####", // Z=0  front wall & double door at X=9..11 (center X=11)
-            "#.....................#", // Z=1  entrance foyer
-            "#B....Q...c...A.....S.#", // Z=2  quest counter left, appraisal counter right
-            "#.2...Q...c...A..3..S.#", // Z=3  quest clerk (2) & appraiser (3) posts
-            "#B....Q...c...A.....S.#", // Z=4  second bounty board on west wall
-            "#.........R.R.........#", // Z=5  reception counter facing entrance
-            "#..........1..........#", // Z=6  receptionist post (1) behind counter
-            "#.....................#", // Z=7  hallway across building
-            "####...###K###...######", // Z=8  hallway divider with Ranking Board (K) at center
-            "#.....................#", // Z=9  lounge entry
-            "#..H.T.H.....H.T.H....#", // Z=10 lounge seating west & east
-            "#...4.r.......r.5.....#", // Z=11 lounge hunters 4 & 5
-            "#..H.T.H..r..H.T.H....#", // Z=12 lounge tables
-            "#........r6r..........#", // Z=13 lounge hunter 6
-            "#..S...............S..#", // Z=14 lounge bookshelves
-            "#.....................#", // Z=15 back aisle
-            "###GGG###GGG###GGG#####"  // Z=16 back wall with windows
+            //01234567890123456789012
+            "P#WWW#P###OOO###P#WWW#P", // Z=0  front: windows, timber posts, 3-wide arch
+            "#.......KY.c.Y........#", // Z=1  foyer: ranking board left of the arch, plants
+            "#B.........c.........LW", // Z=2  bounty boards on the west wall, crates east
+            "#..........c.........XW", // Z=3
+            "PB.........c.........LP", // Z=4
+            "#..........c..........#", // Z=5  runner up to the counter
+            "#QQQQQ...RRRRR...AAAAA#", // Z=6  quest | reception | appraisal counters
+            "#..2.......1.......3..#", // Z=7  staff behind the counters
+            "PSSSSS...ppppp...LLLLLP", // Z=8  records shelves | wall with banners | stock
+            "#Y...................Y#", // Z=9  lounge
+            "W..HTH...rrrrr...HTH..W", // Z=10
+            "W.....4..rrrrr..5.....W", // Z=11
+            "P..HTH...rr6rr...HTH..P", // Z=12
+            "W........rrrrr........W", // Z=13
+            "WS.......rrrrr.......SW", // Z=14
+            "#YSS......CFC......SSY#", // Z=15 hearth on the back wall
+            "P#WWW#P#WW#C#WW#P#WWW#P"  // Z=16 back wall with the chimney
     };
+
+    private static final int WALL_TOP = 5;   // interior wall height (Y=1..5)
+    private static final int CEILING = 6;    // timber ceiling and eave beams
+    private static final int ROOF_BASE = 7;  // first roof course
 
     public record StaffPost(String roleKey, BlockPos pos, Direction facing, int variant) {}
 
@@ -119,166 +125,215 @@ public final class AssociationBuilder {
         int w = tier.width;
         int d = tier.depth;
         int h = tier.height;
+        Placer at = new Placer(level, origin, facing);
 
         List<StaffPost> staffPosts = new ArrayList<>();
         List<BlockPos> bountyBoards = new ArrayList<>();
         BlockPos rankingBoard = null;
 
-        // Pass 1: clear interior volume to air, lay flat floor (Y=0) and solid roof (Y=h-1).
+        Direction frontDir = facing;                    // from inside toward the entrance
+        Direction backDir = facing.getOpposite();       // inward
+        Direction rightDir = facing.getCounterClockWise(); // local +X
+        Direction leftDir = facing.getClockWise();         // local -X
+        Direction.Axis xAxis = rightDir.getAxis();
+        Direction.Axis zAxis = facing.getAxis();
+
+        BlockState stone = Blocks.STONE_BRICKS.defaultBlockState();
+        BlockState plinth = Blocks.DEEPSLATE_BRICKS.defaultBlockState();
+        BlockState post = Blocks.STRIPPED_DARK_OAK_LOG.defaultBlockState();
+
+        // Pass 1: foundation under the footprint, floor, and clear the whole volume.
         for (int z = 0; z < d; z++) {
             for (int x = 0; x < w; x++) {
                 boolean border = x == 0 || x == w - 1 || z == 0 || z == d - 1;
-                BlockState floor = border ? Blocks.STONE_BRICKS.defaultBlockState()
-                        : ((x + z) % 2 == 0 ? Blocks.SPRUCE_PLANKS.defaultBlockState() : Blocks.DARK_OAK_PLANKS.defaultBlockState());
-                level.setBlock(toWorld(origin, facing, x, 0, z), floor, Block.UPDATE_CLIENTS);
-
-                for (int y = 1; y < h - 1; y++) {
-                    level.setBlock(toWorld(origin, facing, x, y, z), Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+                for (int y = -1; y >= -8; y--) {
+                    BlockPos below = at.pos(x, y, z);
+                    BlockState st = level.getBlockState(below);
+                    if (!st.canBeReplaced() && st.getFluidState().isEmpty()) break;
+                    at.set(x, y, z, border ? plinth : Blocks.COBBLESTONE.defaultBlockState());
                 }
-
-                // Roof: stone brick rim with dark oak slab/plank ceiling
-                BlockState roof = border
-                        ? Blocks.STONE_BRICK_SLAB.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.BOTTOM)
-                        : Blocks.DARK_OAK_PLANKS.defaultBlockState();
-                level.setBlock(toWorld(origin, facing, x, h - 1, z), roof, Block.UPDATE_CLIENTS);
+                BlockState floor;
+                if (border) floor = plinth;
+                else if (z < 8) floor = (z == 6 || z == 7) ? Blocks.DARK_OAK_PLANKS.defaultBlockState()
+                        : Blocks.SPRUCE_PLANKS.defaultBlockState();
+                else floor = (x + z) % 2 == 0 ? Blocks.DARK_OAK_PLANKS.defaultBlockState()
+                        : Blocks.STRIPPED_DARK_OAK_WOOD.defaultBlockState();
+                at.set(x, 0, z, floor);
+                for (int y = 1; y < h; y++) at.set(x, y, z, Blocks.AIR.defaultBlockState());
             }
         }
 
-        // Pass 2: build walls, windows, doors, interior counters, furniture, and record NPC/board anchors.
-        Direction frontDir = facing;
-        Direction backDir = facing.getOpposite();
-        Direction rightDir = facing.getCounterClockWise(); // local +X
-        Direction leftDir = facing.getClockWise();         // local -X
-
+        // Pass 2: walls, counters, furniture and anchors from the grid.
         for (int z = 0; z < d; z++) {
             String row = FRONTIER_FLOOR_PLAN[z];
+            boolean frontOrBack = z == 0 || z == d - 1;
+            Direction.Axis wallAxis = frontOrBack ? xAxis : zAxis;
             for (int x = 0; x < w; x++) {
                 char ch = row.charAt(x);
-                boolean isOuter = x == 0 || x == w - 1 || z == 0 || z == d - 1;
-
-                if (ch == '#') {
-                    int wallTop = isOuter ? h - 2 : h - 3;
-                    for (int y = 1; y <= wallTop; y++) {
-                        BlockState b = (y == 1 || y == wallTop)
-                                ? Blocks.STONE_BRICKS.defaultBlockState()
-                                : (isOuter && (x == 0 || x == w - 1) && z % 4 == 0
-                                        ? Blocks.STRIPPED_DARK_OAK_LOG.defaultBlockState()
-                                        : Blocks.STONE_BRICKS.defaultBlockState());
-                        level.setBlock(toWorld(origin, facing, x, y, z), b, Block.UPDATE_CLIENTS);
+                switch (ch) {
+                    case 'P' -> {
+                        for (int y = 1; y <= CEILING; y++) at.set(x, y, z, post);
                     }
-                } else if (ch == 'G') {
-                    // Window bay: stone sill at Y=1, glass panes at Y=2..4, stone header at Y=5..6
-                    level.setBlock(toWorld(origin, facing, x, 1, z), Blocks.STONE_BRICKS.defaultBlockState(), Block.UPDATE_CLIENTS);
-                    for (int y = 2; y <= 4; y++) {
-                        level.setBlock(toWorld(origin, facing, x, y, z), Blocks.GLASS_PANE.defaultBlockState(), Block.UPDATE_CLIENTS);
+                    case '#' -> {
+                        at.set(x, 1, z, plinth);
+                        for (int y = 2; y <= WALL_TOP; y++) at.set(x, y, z, stone);
+                        at.set(x, CEILING, z, axis(post, wallAxis));
                     }
-                    for (int y = 5; y <= h - 2; y++) {
-                        level.setBlock(toWorld(origin, facing, x, y, z), Blocks.STONE_BRICKS.defaultBlockState(), Block.UPDATE_CLIENTS);
+                    case 'W' -> {
+                        at.set(x, 1, z, plinth);
+                        BlockState pane = Blocks.GLASS_PANE.defaultBlockState();
+                        for (Direction side : frontOrBack ? new Direction[]{rightDir, leftDir} : new Direction[]{frontDir, backDir}) {
+                            pane = pane.setValue(CrossCollisionBlock.PROPERTY_BY_DIRECTION.get(side), true);
+                        }
+                        for (int y = 2; y <= 4; y++) at.set(x, y, z, pane);
+                        at.set(x, WALL_TOP, z, stone);
+                        at.set(x, CEILING, z, axis(post, wallAxis));
                     }
-                } else if (ch == 'D') {
-                    // Entrance door (Y=1..2), stone lintel above
-                    BlockPos lower = toWorld(origin, facing, x, 1, z);
-                    BlockPos upper = toWorld(origin, facing, x, 2, z);
-                    BlockState door = Blocks.DARK_OAK_DOOR.defaultBlockState()
-                            .setValue(DoorBlock.FACING, backDir);
-                    level.setBlock(lower, door.setValue(DoorBlock.HALF, DoubleBlockHalf.LOWER), Block.UPDATE_CLIENTS);
-                    level.setBlock(upper, door.setValue(DoorBlock.HALF, DoubleBlockHalf.UPPER), Block.UPDATE_CLIENTS);
-                    for (int y = 3; y <= h - 2; y++) {
-                        level.setBlock(toWorld(origin, facing, x, y, z), Blocks.STONE_BRICKS.defaultBlockState(), Block.UPDATE_CLIENTS);
+                    case 'O' -> {
+                        boolean edge = x == 10 || x == 12;
+                        if (edge) {
+                            at.set(x, 4, z, Blocks.STONE_BRICK_STAIRS.defaultBlockState()
+                                    .setValue(StairBlock.FACING, x == 10 ? leftDir : rightDir)
+                                    .setValue(StairBlock.HALF, Half.TOP));
+                        }
+                        at.set(x, WALL_TOP, z, x == 11
+                                ? Blocks.CYAN_GLAZED_TERRACOTTA.defaultBlockState()
+                                : Blocks.CHISELED_STONE_BRICKS.defaultBlockState());
+                        at.set(x, CEILING, z, axis(post, xAxis));
                     }
-                } else if (z == 0 && ch == '.') {
-                    // Center door opening frame
-                    for (int y = 3; y <= h - 2; y++) {
-                        level.setBlock(toWorld(origin, facing, x, y, z), Blocks.STONE_BRICKS.defaultBlockState(), Block.UPDATE_CLIENTS);
+                    case 'c' -> at.set(x, 1, z, Blocks.CYAN_CARPET.defaultBlockState());
+                    case 'r' -> at.set(x, 1, z, (x == 9 || x == 13 || z == 10 || z == 14)
+                            ? Blocks.LIGHT_BLUE_CARPET.defaultBlockState() : Blocks.BLUE_CARPET.defaultBlockState());
+                    case 'Y' -> at.set(x, 1, z, (x + z) % 2 == 0
+                            ? Blocks.POTTED_FERN.defaultBlockState() : Blocks.POTTED_AZALEA.defaultBlockState());
+                    case 'X' -> at.set(x, 1, z, Blocks.DECORATED_POT.defaultBlockState());
+                    case 'Q', 'R', 'A' -> at.set(x, 1, z, ModBlocks.ASSOCIATION_DESK.get().defaultBlockState()
+                            .setValue(HorizontalDirectionalBlock.FACING, frontDir));
+                    case 'S' -> {
+                        at.set(x, 1, z, Blocks.BOOKSHELF.defaultBlockState());
+                        at.set(x, 2, z, Blocks.BOOKSHELF.defaultBlockState());
                     }
-                } else if (ch == 'c') {
-                    level.setBlock(toWorld(origin, facing, x, 1, z), Blocks.CYAN_CARPET.defaultBlockState(), Block.UPDATE_CLIENTS);
-                } else if (ch == 'r') {
-                    level.setBlock(toWorld(origin, facing, x, 1, z), Blocks.LIGHT_BLUE_CARPET.defaultBlockState(), Block.UPDATE_CLIENTS);
-                } else if (ch == 'R') {
-                    // Reception desk facing front door
-                    level.setBlock(toWorld(origin, facing, x, 1, z),
-                            ModBlocks.ASSOCIATION_DESK.get().defaultBlockState().setValue(HorizontalDirectionalBlock.FACING, frontDir),
-                            Block.UPDATE_CLIENTS);
-                } else if (ch == 'Q') {
-                    // Quest counter desk facing right/center
-                    level.setBlock(toWorld(origin, facing, x, 1, z),
-                            ModBlocks.ASSOCIATION_DESK.get().defaultBlockState().setValue(HorizontalDirectionalBlock.FACING, rightDir),
-                            Block.UPDATE_CLIENTS);
-                } else if (ch == 'A') {
-                    // Appraisal counter desk facing left/center
-                    level.setBlock(toWorld(origin, facing, x, 1, z),
-                            ModBlocks.ASSOCIATION_DESK.get().defaultBlockState().setValue(HorizontalDirectionalBlock.FACING, leftDir),
-                            Block.UPDATE_CLIENTS);
-                } else if (ch == 'S') {
-                    // Display shelf / bookshelf
-                    level.setBlock(toWorld(origin, facing, x, 1, z), Blocks.BOOKSHELF.defaultBlockState(), Block.UPDATE_CLIENTS);
-                    level.setBlock(toWorld(origin, facing, x, 2, z), Blocks.BOOKSHELF.defaultBlockState(), Block.UPDATE_CLIENTS);
-                } else if (ch == 'T') {
-                    // Lounge table (spruce fence + dark oak pressure plate)
-                    level.setBlock(toWorld(origin, facing, x, 1, z), Blocks.SPRUCE_FENCE.defaultBlockState(), Block.UPDATE_CLIENTS);
-                    level.setBlock(toWorld(origin, facing, x, 2, z), Blocks.DARK_OAK_PRESSURE_PLATE.defaultBlockState(), Block.UPDATE_CLIENTS);
-                } else if (ch == 'H') {
-                    // Lounge chair (spruce stair facing nearest table)
-                    Direction chairDir = (x == 3 || x == 13) ? rightDir : leftDir;
-                    level.setBlock(toWorld(origin, facing, x, 1, z),
-                            Blocks.SPRUCE_STAIRS.defaultBlockState()
-                                    .setValue(StairBlock.FACING, chairDir)
-                                    .setValue(StairBlock.HALF, Half.BOTTOM),
-                            Block.UPDATE_CLIENTS);
-                } else if (ch == 'B') {
-                    // Wall-mounted Bounty Board facing into the room (rightDir)
-                    BlockPos boardPos = toWorld(origin, facing, x, 2, z);
-                    level.setBlock(boardPos,
-                            ModBlocks.BOUNTY_BOARD.get().defaultBlockState()
-                                    .setValue(HorizontalDirectionalBlock.FACING, rightDir),
-                            Block.UPDATE_ALL);
-                    if (level.getBlockEntity(boardPos) instanceof com.projectzero.association.board.BountyBoardBlockEntity be) {
-                        be.tryRefill(level);
+                    case 'L' -> {
+                        at.set(x, 1, z, Blocks.BARREL.defaultBlockState().setValue(BarrelBlock.FACING, Direction.UP));
+                        if (z == 8) at.set(x, 2, z, Blocks.BARREL.defaultBlockState().setValue(BarrelBlock.FACING, frontDir));
                     }
-                    bountyBoards.add(boardPos);
-                } else if (ch == 'K') {
-                    // Partition pillar + wall-mounted Ranking Board on its front face
-                    for (int y = 1; y <= h - 3; y++) {
-                        level.setBlock(toWorld(origin, facing, x, y, z), Blocks.STONE_BRICKS.defaultBlockState(), Block.UPDATE_CLIENTS);
+                    case 'p' -> {
+                        at.set(x, 1, z, plinth);
+                        for (int y = 2; y <= 4; y++) at.set(x, y, z, stone);
                     }
-                    rankingBoard = toWorld(origin, facing, x, 2, z - 1);
-                    level.setBlock(rankingBoard,
-                            ModBlocks.RANKING_BOARD.get().defaultBlockState()
-                                    .setValue(HorizontalDirectionalBlock.FACING, frontDir),
-                            Block.UPDATE_ALL);
-                } else if (ch == '1') {
-                    staffPosts.add(new StaffPost("receptionist", toWorld(origin, facing, x, 1, z), frontDir, 0));
-                } else if (ch == '2') {
-                    staffPosts.add(new StaffPost("quest_clerk", toWorld(origin, facing, x, 1, z), rightDir, 0));
-                } else if (ch == '3') {
-                    staffPosts.add(new StaffPost("appraiser", toWorld(origin, facing, x, 1, z), leftDir, 0));
-                } else if (ch == '4' || ch == '5' || ch == '6') {
-                    staffPosts.add(new StaffPost("lounge_hunter", toWorld(origin, facing, x, 1, z), frontDir, ch - '4'));
+                    case 'T' -> {
+                        at.set(x, 1, z, Blocks.SPRUCE_FENCE.defaultBlockState());
+                        at.set(x, 2, z, Blocks.SPRUCE_PRESSURE_PLATE.defaultBlockState());
+                    }
+                    case 'H' -> {
+                        // Seat faces the table beside it, so the backrest (stair FACING) points away.
+                        boolean tableToRight = x + 1 < w && row.charAt(x + 1) == 'T';
+                        at.set(x, 1, z, Blocks.DARK_OAK_STAIRS.defaultBlockState()
+                                .setValue(StairBlock.FACING, tableToRight ? leftDir : rightDir)
+                                .setValue(StairBlock.HALF, Half.BOTTOM));
+                    }
+                    case 'C' -> {
+                        int top = z == d - 1 ? ROOF_BASE + 3 : WALL_TOP;
+                        for (int y = 1; y <= top; y++) at.set(x, y, z, Blocks.BRICKS.defaultBlockState());
+                        if (z == d - 1) at.set(x, top + 1, z, Blocks.BRICK_SLAB.defaultBlockState());
+                    }
+                    case 'F' -> {
+                        at.set(x, 1, z, Blocks.CAMPFIRE.defaultBlockState()
+                                .setValue(CampfireBlock.FACING, frontDir));
+                        for (int y = 3; y <= WALL_TOP; y++) at.set(x, y, z, Blocks.BRICKS.defaultBlockState());
+                    }
+                    case 'B' -> {
+                        BlockPos boardPos = at.pos(x, 2, z);
+                        level.setBlock(boardPos, ModBlocks.BOUNTY_BOARD.get().defaultBlockState()
+                                .setValue(HorizontalDirectionalBlock.FACING, rightDir), Block.UPDATE_ALL);
+                        if (level.getBlockEntity(boardPos) instanceof com.projectzero.association.board.BountyBoardBlockEntity be) {
+                            be.tryRefill(level);
+                        }
+                        bountyBoards.add(boardPos);
+                    }
+                    case 'K' -> {
+                        rankingBoard = at.pos(x, 2, z);
+                        level.setBlock(rankingBoard, ModBlocks.RANKING_BOARD.get().defaultBlockState()
+                                .setValue(HorizontalDirectionalBlock.FACING, backDir), Block.UPDATE_ALL);
+                    }
+                    case '1' -> staffPosts.add(new StaffPost("receptionist", at.pos(x, 1, z), frontDir, 0));
+                    case '2' -> staffPosts.add(new StaffPost("quest_clerk", at.pos(x, 1, z), frontDir, 0));
+                    case '3' -> staffPosts.add(new StaffPost("appraiser", at.pos(x, 1, z), frontDir, 0));
+                    case '4' -> staffPosts.add(new StaffPost("lounge_hunter", at.pos(x, 1, z), rightDir, 0));
+                    case '5' -> staffPosts.add(new StaffPost("lounge_hunter", at.pos(x, 1, z), leftDir, 1));
+                    case '6' -> staffPosts.add(new StaffPost("lounge_hunter", at.pos(x, 1, z), backDir, 2));
+                    default -> { }
+                }
+                // The half-wall between hall and lounge runs up to the ceiling wherever it is built.
+                if (z == 8 && ch != '.' && ch != 'P') {
+                    for (int y = 1; y < WALL_TOP; y++) {
+                        if (level.getBlockState(at.pos(x, y, z)).isAir()) at.set(x, y, z, stone);
+                    }
+                    at.set(x, WALL_TOP, z, axis(post, xAxis));
                 }
             }
         }
 
-        // Fill middle desk of reception counter at (11, 1, 5)
-        level.setBlock(toWorld(origin, facing, 11, 1, 5),
-                ModBlocks.ASSOCIATION_DESK.get().defaultBlockState().setValue(HorizontalDirectionalBlock.FACING, frontDir),
-                Block.UPDATE_CLIENTS);
-
-        // Pass 3: hanging lanterns for bright, mob-safe interior lighting.
-        int[][] lanternCoords = {
-                {5, 3}, {11, 3}, {17, 3},
-                {5, 7}, {11, 6}, {17, 7},
-                {5, 11}, {11, 12}, {17, 11},
-                {5, 14}, {17, 14}
-        };
-        BlockState hangingLantern = Blocks.LANTERN.defaultBlockState().setValue(LanternBlock.HANGING, true);
-        for (int[] lc : lanternCoords) {
-            level.setBlock(toWorld(origin, facing, lc[0], h - 2, lc[1]), hangingLantern, Block.UPDATE_CLIENTS);
+        // Pass 3: timber ceiling with cross beams, Association banners on the reception wall.
+        for (int z = 1; z < d - 1; z++) {
+            for (int x = 1; x < w - 1; x++) {
+                boolean beam = z == 4 || z == 8 || z == 12;
+                at.set(x, CEILING, z, beam ? axis(post, xAxis) : Blocks.DARK_OAK_PLANKS.defaultBlockState());
+            }
+        }
+        for (int x : new int[]{10, 12}) {
+            at.set(x, 3, 7, Blocks.CYAN_WALL_BANNER.defaultBlockState().setValue(WallBannerBlock.FACING, frontDir));
+        }
+        for (int x : new int[]{7, 15}) {   // outside, flanking the arch
+            BlockPos out = at.pos(x, 3, -1);
+            if (level.getBlockState(out).canBeReplaced()) {
+                level.setBlock(out, Blocks.CYAN_WALL_BANNER.defaultBlockState()
+                        .setValue(WallBannerBlock.FACING, frontDir), Block.UPDATE_CLIENTS);
+            }
         }
 
-        // Pass 4: spawn Association staff NPCs at their saved posts.
-        for (StaffPost post : staffPosts) {
-            var type = switch (post.roleKey()) {
+        // Pass 4: gable roof of deepslate tiles along X, timber-framed gable ends.
+        BlockState frontStair = Blocks.DEEPSLATE_TILE_STAIRS.defaultBlockState()
+                .setValue(StairBlock.FACING, backDir).setValue(StairBlock.HALF, Half.BOTTOM);
+        BlockState backStair = Blocks.DEEPSLATE_TILE_STAIRS.defaultBlockState()
+                .setValue(StairBlock.FACING, frontDir).setValue(StairBlock.HALF, Half.BOTTOM);
+        int mid = (d - 1) / 2;
+        for (int k = 0; k < mid; k++) {
+            int y = ROOF_BASE + k;
+            for (int x = 0; x < w; x++) {
+                if (!(x == 11 && k == 0)) at.set(x, y, d - 1 - k, backStair);   // chimney passes the eave
+                at.set(x, y, k, frontStair);
+            }
+            for (int x : new int[]{0, w - 1}) {
+                for (int z = k + 1; z < d - 1 - k; z++) {
+                    boolean frame = z == mid || z == k + 1 || z == d - 2 - k || k == 0;
+                    at.set(x, y, z, frame ? post : Blocks.SPRUCE_PLANKS.defaultBlockState());
+                }
+            }
+        }
+        for (int x = 0; x < w; x++) {
+            at.set(x, ROOF_BASE + mid - 1, mid, Blocks.DEEPSLATE_TILES.defaultBlockState());
+            at.set(x, ROOF_BASE + mid, mid, Blocks.DEEPSLATE_TILE_SLAB.defaultBlockState()
+                    .setValue(SlabBlock.TYPE, SlabType.BOTTOM));
+        }
+        // gable windows facing out of each end
+        for (int x : new int[]{0, w - 1}) {
+            at.set(x, ROOF_BASE + 3, mid, Blocks.CYAN_STAINED_GLASS.defaultBlockState());
+        }
+
+        // Pass 5: hanging lanterns under the ceiling.
+        int[][] lanterns = {
+                {5, 3}, {11, 3}, {17, 3},
+                {3, 7}, {11, 7}, {19, 7},
+                {4, 11}, {18, 11}, {11, 11},
+                {6, 14}, {16, 14}
+        };
+        BlockState hanging = Blocks.LANTERN.defaultBlockState().setValue(LanternBlock.HANGING, true);
+        for (int[] lc : lanterns) at.set(lc[0], WALL_TOP, lc[1], hanging);
+
+        // Pass 6: spawn Association staff NPCs at their posts.
+        for (StaffPost staffPost : staffPosts) {
+            var type = switch (staffPost.roleKey()) {
                 case "receptionist" -> com.projectzero.registry.ModEntities.ASSOCIATION_RECEPTIONIST.get();
                 case "quest_clerk" -> com.projectzero.registry.ModEntities.ASSOCIATION_QUEST_CLERK.get();
                 case "appraiser" -> com.projectzero.registry.ModEntities.ASSOCIATION_APPRAISER.get();
@@ -286,18 +341,34 @@ public final class AssociationBuilder {
             };
             var staff = type.create(level);
             if (staff != null) {
-                float yaw = post.facing().toYRot();
-                staff.moveTo(post.pos().getX() + 0.5, post.pos().getY(), post.pos().getZ() + 0.5, yaw, 0.0F);
+                float yaw = staffPost.facing().toYRot();
+                staff.moveTo(staffPost.pos().getX() + 0.5, staffPost.pos().getY(), staffPost.pos().getZ() + 0.5, yaw, 0.0F);
                 staff.setYHeadRot(yaw);
-                staff.setHomePost(post.pos(), yaw);
-                staff.setVariant(post.variant());
-                staff.finalizeSpawn(level, level.getCurrentDifficultyAt(post.pos()),
+                staff.setYBodyRot(yaw);
+                staff.setHomePost(staffPost.pos(), yaw);
+                staff.setVariant(staffPost.variant());
+                staff.finalizeSpawn(level, level.getCurrentDifficultyAt(staffPost.pos()),
                         net.minecraft.world.entity.MobSpawnType.STRUCTURE, null);
                 level.addFreshEntity(staff);
             }
         }
 
         return new BuildResult(origin, facing, staffPosts, bountyBoards, rankingBoard);
+    }
+
+    private static BlockState axis(BlockState log, Direction.Axis axis) {
+        return log.setValue(RotatedPillarBlock.AXIS, axis);
+    }
+
+    /** Places blocks by local building coordinates. */
+    private record Placer(ServerLevel level, BlockPos origin, Direction facing) {
+        BlockPos pos(int x, int y, int z) {
+            return toWorld(origin, facing, x, y, z);
+        }
+
+        void set(int x, int y, int z, BlockState state) {
+            level.setBlock(pos(x, y, z), state, Block.UPDATE_CLIENTS);
+        }
     }
 
     /**

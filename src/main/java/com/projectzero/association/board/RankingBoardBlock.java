@@ -26,7 +26,7 @@ import java.util.Map;
 
 /**
  * Wall-mounted Hunter Association Ranking Board displaying the top 10 hunters by level
- * (DESIGN-DOCUMENT.md §16c). TODO(claude-art): placeholder texture & model.
+ * (DESIGN-DOCUMENT.md §16c). Art: tools/textures/association_board.py.
  */
 public class RankingBoardBlock extends HorizontalDirectionalBlock {
     public static final MapCodec<RankingBoardBlock> CODEC = simpleCodec(RankingBoardBlock::new);

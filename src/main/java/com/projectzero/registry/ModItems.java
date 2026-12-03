@@ -121,7 +121,7 @@ public final class ModItems {
     public static final RegistryObject<Item> TOWER_SHIELD = ITEMS.register("tower_shield",
             () -> new com.projectzero.combat.HunterShieldItem(com.projectzero.combat.ShieldKind.TOWER, new Item.Properties().stacksTo(1).rarity(Rarity.RARE)));
 
-    /** Creative/op item placing a Frontier Office Association building. TODO(claude-art): placeholder texture. */
+    /** Creative/op item placing a Frontier Office Association building. */
     public static final RegistryObject<Item> ASSOCIATION_CHARTER = ITEMS.register("association_charter",
             () -> new com.projectzero.association.building.AssociationCharterItem(new Item.Properties().stacksTo(1).rarity(Rarity.RARE)));
 
@@ -131,7 +131,7 @@ public final class ModItems {
     public static final RegistryObject<Item> RANKING_BOARD = ITEMS.register("ranking_board",
             () -> new BlockItem(ModBlocks.RANKING_BOARD.get(), new Item.Properties()));
 
-    /** Paper notice pulled from a Bounty Board; stamped by the Quest Clerk to start a quest. TODO(claude-art). */
+    /** Paper notice pulled from a Bounty Board; stamped by the Quest Clerk to start a quest. */
     public static final RegistryObject<Item> BOUNTY_SLIP = ITEMS.register("bounty_slip",
             () -> new com.projectzero.association.board.BountySlipItem(new Item.Properties().stacksTo(1)));
 

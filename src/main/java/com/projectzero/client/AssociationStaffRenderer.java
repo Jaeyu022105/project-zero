@@ -12,7 +12,7 @@ import net.minecraft.resources.ResourceLocation;
 /**
  * Renders Association staff NPCs using vanilla {@link PlayerModel} so Claude can repaint the
  * 64x64 skins without code changes.
- * TODO(claude-art): replace placeholder flat-color 64x64 skins in textures/entity/association/.
+ * Skins are drawn by tools/textures/association_npcs.py. The receptionist uses the slim-arm model.
  */
 public class AssociationStaffRenderer extends HumanoidMobRenderer<AssociationStaffEntity, PlayerModel<AssociationStaffEntity>> {
     private static final ResourceLocation RECEPTIONIST = ProjectZero.id("textures/entity/association/receptionist.png");
@@ -24,8 +24,21 @@ public class AssociationStaffRenderer extends HumanoidMobRenderer<AssociationSta
             ProjectZero.id("textures/entity/association/lounge_hunter_2.png")
     };
 
+    private final PlayerModel<AssociationStaffEntity> wide;
+    private final PlayerModel<AssociationStaffEntity> slim;
+
     public AssociationStaffRenderer(EntityRendererProvider.Context ctx) {
         super(ctx, new PlayerModel<>(ctx.bakeLayer(ModelLayers.PLAYER), false), 0.5F);
+        this.wide = this.model;
+        this.slim = new PlayerModel<>(ctx.bakeLayer(ModelLayers.PLAYER_SLIM), true);
+    }
+
+    @Override
+    public void render(AssociationStaffEntity entity, float yaw, float partialTicks,
+                       com.mojang.blaze3d.vertex.PoseStack pose,
+                       net.minecraft.client.renderer.MultiBufferSource buffers, int light) {
+        this.model = entity.role() == StaffRole.RECEPTIONIST ? slim : wide;
+        super.render(entity, yaw, partialTicks, pose, buffers, light);
     }
 
     @Override

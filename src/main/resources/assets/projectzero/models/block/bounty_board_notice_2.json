@@ -6,33 +6,119 @@
   "elements": [
     {
       "from": [
-        9,
+        8.25,
         1.5,
-        14.0
+        14.75
       ],
       "to": [
-        14.5,
-        7,
-        14.5
+        14.25,
+        7.5,
+        15
       ],
       "faces": {
         "north": {
-          "texture": "#paper"
-        },
-        "south": {
-          "texture": "#paper"
+          "texture": "#paper",
+          "uv": [
+            1,
+            9,
+            7,
+            15
+          ]
         },
         "east": {
-          "texture": "#paper"
+          "texture": "#paper",
+          "uv": [
+            1,
+            9,
+            7,
+            10
+          ]
         },
         "west": {
-          "texture": "#paper"
+          "texture": "#paper",
+          "uv": [
+            1,
+            9,
+            7,
+            10
+          ]
         },
         "up": {
-          "texture": "#paper"
+          "texture": "#paper",
+          "uv": [
+            1,
+            9,
+            7,
+            10
+          ]
         },
         "down": {
-          "texture": "#paper"
+          "texture": "#paper",
+          "uv": [
+            1,
+            9,
+            7,
+            10
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        10.75,
+        6.25,
+        14.25
+      ],
+      "to": [
+        11.75,
+        7.25,
+        14.75
+      ],
+      "faces": {
+        "north": {
+          "texture": "#paper",
+          "uv": [
+            3,
+            8,
+            4,
+            9
+          ]
+        },
+        "east": {
+          "texture": "#paper",
+          "uv": [
+            3,
+            8,
+            4,
+            9
+          ]
+        },
+        "west": {
+          "texture": "#paper",
+          "uv": [
+            3,
+            8,
+            4,
+            9
+          ]
+        },
+        "up": {
+          "texture": "#paper",
+          "uv": [
+            3,
+            8,
+            4,
+            9
+          ]
+        },
+        "down": {
+          "texture": "#paper",
+          "uv": [
+            3,
+            8,
+            4,
+            9
+          ]
         }
       }
     }

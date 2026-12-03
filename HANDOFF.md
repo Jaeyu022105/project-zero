@@ -2902,3 +2902,25 @@ Tested: `gradlew build` passes on the owner's PC. Not yet tested in game (runCli
 2. Claude art pass on all `TODO(claude-art)` items above, plus in-game visual walk-through of the Frontier Office.
 
 
+
+---
+
+### Session Log — 2026-12-03 (Claude: Association art pass)
+
+**Context & Direction Check**
+- Art pass on Gemini's Frontier Office (`70c84c3`..`01751ef`), per the owner's split: builders are code-only, Claude does the look (§16c, §17a).
+
+**Changes Made**
+- **Staff skins** (`tools/textures/association_npcs.py`, writes `textures/entity/association/*.png`): six original characters in the player skin layout, using both layers. Receptionist (slim arms): teal-black bob with a low bun and cyan pin, headset, navy blazer with cyan piping and crest, ribbon bow, peplum and pencil skirt. Quest clerk: grey-streaked hair, round brass spectacles, green eyeshade, quill behind the ear, waistcoat with watch chain, red sleeve garters, Association armband, ink-stained fingers. Appraiser: silver ponytail, brass loupe with a cyan lens, leather apron with crossed back straps, work gloves, three crystal vials on the belt. Lounge hunters: 0 blade runner (red scarf, steel pauldron, sword on the back, scar), 1 rune-caster (pale hood and cloak with cyan rune stitching, violet eyes), 2 gate-breaker (buzz cut, plated olive vest, taped fists, big buckle). Preview with `--preview <png>`.
+- `client/AssociationStaffRenderer`: the receptionist renders with `ModelLayers.PLAYER_SLIM`; everyone else with the wide model (model swapped per entity in `render`).
+- **Building** (`association/building/AssociationBuilder`, `AssociationTier` height 8 → 16): new symmetric floor plan and look. Deepslate-brick plinth and floor border, stone brick walls in a stripped dark-oak timber frame, connected glass panes, a 3-wide stone arch with a cyan glazed-terracotta keystone, deepslate-tile gable roof along X with timber-framed gable ends and cyan glass gable windows, brick hearth with campfire and a chimney through the back eave, dark-oak ceiling with cross beams. Inside: bounty boards on the west wall of the foyer, ranking board on the front wall by the arch, one counter line (quest | reception | appraisal) with staff behind it and walkways to the lounge, records shelves / banner wall / stock barrels as the half-wall, lounge with tables, rugs and plants. Chairs now face their tables. A cobble/deepslate foundation fills gaps under the footprint (up to 8 down), and two cyan banners hang outside the entrance (only into replaceable blocks).
+- **Board, slips, charter** (`tools/textures/association_board.py`, writes textures + `models/block/bounty_board_*.json`, `ranking_board.json`): dark framed cork board with a header lip, four different notices (hunt, gate, delivery, text) from one atlas, each with a colored pin, so a taken notice leaves a gap with an old pin hole. Slate ranking board with gold header crest and gold/silver/bronze rows. Bounty slip and a stamped slip with a red Association seal. Charter is a rolled parchment with a cyan ribbon and wax seal.
+- Quest data fix: `slime_survey` and `spider_sweep` pointed at `#minecraft:slimes` / `#minecraft:spiders`, which vanilla does not have. Added `#projectzero:slimes` (slime, magma cube) and `#projectzero:spiders` (spider, cave spider) and pointed the quests at them.
+
+**Verification Executed**
+- Not compiled here (no Forge maven access); needs `build-main.bat` on the owner's PC.
+- `check_unique.py`: no new clashes (the 5 existing wood/backpack clashes are older).
+- Skins checked on a flat preview sheet only. **Not checked in game:** skins on the 3D model, the new building in all four facings, roof/chimney, board notice alignment.
+
+**Remaining Recommendations**
+- `TODO(claude-art)` still open: NPC dialogue box (chat lines for now) and a wax-stamp sound.

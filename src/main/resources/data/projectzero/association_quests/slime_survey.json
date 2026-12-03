@@ -3,7 +3,7 @@
   "type": "HUNT",
   "minimum_rank": "E",
   "count": 6,
-  "target": "minecraft:slimes",
+  "target": "projectzero:slimes",
   "reward_marks": 80,
   "reward_xp": 50
 }

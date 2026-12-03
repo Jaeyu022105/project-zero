@@ -23,7 +23,7 @@ import java.util.concurrent.ConcurrentHashMap;
 /**
  * Creative/op charter item that places a Hunter Association Frontier Office on flat ground
  * (DESIGN-DOCUMENT.md §16c). First right-click confirms footprint; second click within 10s builds.
- * TODO(claude-art): placeholder 16x16 scroll texture.
+ * Art: tools/textures/association_board.py (rolled charter with ribbon and seal).
  */
 public class AssociationCharterItem extends Item {
     private static final int CONFIRM_WINDOW_TICKS = 200;

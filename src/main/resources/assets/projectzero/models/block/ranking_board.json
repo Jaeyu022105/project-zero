@@ -1,6 +1,8 @@
 {
+  "parent": "minecraft:block/block",
   "textures": {
     "board": "projectzero:block/ranking_board",
+    "wood": "projectzero:block/bounty_board_wood",
     "particle": "projectzero:block/ranking_board"
   },
   "elements": [
@@ -17,22 +19,119 @@
       ],
       "faces": {
         "north": {
-          "texture": "#board"
+          "texture": "#board",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
         },
         "south": {
-          "texture": "#board"
+          "texture": "#wood"
         },
         "east": {
-          "texture": "#board"
+          "texture": "#wood"
         },
         "west": {
-          "texture": "#board"
+          "texture": "#wood"
         },
         "up": {
-          "texture": "#board"
+          "texture": "#wood"
         },
         "down": {
-          "texture": "#board"
+          "texture": "#wood"
+        }
+      }
+    },
+    {
+      "from": [
+        3,
+        12,
+        14
+      ],
+      "to": [
+        13,
+        14,
+        14.5
+      ],
+      "faces": {
+        "north": {
+          "texture": "#board",
+          "uv": [
+            3,
+            2,
+            13,
+            4
+          ]
+        },
+        "east": {
+          "texture": "#board",
+          "uv": [
+            12,
+            2,
+            13,
+            4
+          ]
+        },
+        "west": {
+          "texture": "#board",
+          "uv": [
+            3,
+            2,
+            4,
+            4
+          ]
+        },
+        "up": {
+          "texture": "#board",
+          "uv": [
+            3,
+            2,
+            13,
+            3
+          ]
+        },
+        "down": {
+          "texture": "#board",
+          "uv": [
+            3,
+            3,
+            13,
+            4
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        -0.5,
+        15.5,
+        13.5
+      ],
+      "to": [
+        16.5,
+        16.5,
+        16
+      ],
+      "faces": {
+        "north": {
+          "texture": "#wood"
+        },
+        "south": {
+          "texture": "#wood"
+        },
+        "east": {
+          "texture": "#wood"
+        },
+        "west": {
+          "texture": "#wood"
+        },
+        "up": {
+          "texture": "#wood"
+        },
+        "down": {
+          "texture": "#wood"
         }
       }
     }
