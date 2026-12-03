@@ -73,6 +73,13 @@ public final class ModKeyBindings {
             GLFW.GLFW_KEY_M,
             CATEGORY);
 
+    /** Switches the minimap between turning with the view and north-up. */
+    public static final KeyMapping MINIMAP_ROTATION = new KeyMapping(
+            "key." + ProjectZero.MOD_ID + ".minimap_rotation",
+            InputConstants.Type.KEYSYM,
+            GLFW.GLFW_KEY_N,
+            CATEGORY);
+
     /** Swaps to the next skill preset, usable mid-fight. */
     public static final KeyMapping CYCLE_PRESET = new KeyMapping(
             "key." + ProjectZero.MOD_ID + ".cycle_preset",
@@ -98,6 +105,7 @@ public final class ModKeyBindings {
             event.register(OPEN_COMPANIONS);
             event.register(OPEN_BACKPACK);
             event.register(OPEN_WORLD_MAP);
+            event.register(MINIMAP_ROTATION);
             event.register(CYCLE_PRESET);
             event.register(GUARD);
             for (KeyMapping key : SKILL_KEYS) {
@@ -144,6 +152,9 @@ public final class ModKeyBindings {
             while (OPEN_WORLD_MAP.consumeClick()) {
                 if (mc.player != null && mc.screen == null) mc.setScreen(new WorldMapScreen());
                 else if (mc.screen instanceof WorldMapScreen) mc.setScreen(null);
+            }
+            while (MINIMAP_ROTATION.consumeClick()) {
+                if (mc.player != null && mc.screen == null) MinimapOverlay.toggleNorthUp();
             }
             while (CYCLE_PRESET.consumeClick()) {
                 if (mc.player != null && mc.screen == null) {

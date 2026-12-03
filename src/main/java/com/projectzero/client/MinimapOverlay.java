@@ -1,67 +1,107 @@
 package com.projectzero.client;
 
 import com.mojang.blaze3d.platform.NativeImage;
-import com.mojang.math.Axis;
 import com.projectzero.ProjectZero;
-import com.projectzero.config.ClientConfig;
+import com.projectzero.client.hud.HudShapes;
 import com.projectzero.client.map.ClientExploration;
 import com.projectzero.client.map.MapTerrainSampler;
+import com.projectzero.config.ClientConfig;
+import com.projectzero.gates.GateBlock;
+import com.projectzero.gates.GateBlockEntity;
+import com.projectzero.gates.GateRank;
+import net.minecraft.Util;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.BiomeColors;
 import net.minecraft.client.gui.Gui;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.LayeredDraw;
+import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.Mth;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.block.Blocks;
-import net.minecraft.tags.BlockTags;
-import net.minecraft.world.level.levelgen.Heightmap;
-import net.minecraft.Util;
-import com.projectzero.gates.GateBlock;
-import com.projectzero.gates.GateBlockEntity;
-import com.projectzero.gates.GateRank;
-import org.jetbrains.annotations.Nullable;
+import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
+import org.jetbrains.annotations.Nullable;
 
 import java.lang.reflect.Field;
-import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-/** Client-only north-up terrain map, attached above the vanilla HUD layers. */
+/**
+ * Client-only round terrain map, top right (DESIGN-DOCUMENT §11, minimap rework 2026-12-03).
+ *
+ * <p>By default the map turns with the player's view, so "up" is always where they look; north-up is a client
+ * option ({@code ui.minimapNorthUp}, toggled in game with the "Minimap: Rotate / North Up" key). A bold outlined
+ * arrow sits fixed in the center, a compass bezel with ticks and N/E/S/W letters turns with the map, and a slanted
+ * area tab under the map slides in when the player enters a new area.
+ *
+ * <p>Terrain lives in a world-aligned texture a little larger than the visible disc. It is shifted (not redrawn)
+ * when the player walks, refreshed a few rows a tick, and drawn as a textured disc through a rotating UV map, so
+ * the rotation and the player's sub-block movement are smooth and the edge stays a clean circle.
+ */
 @Mod.EventBusSubscriber(modid = ProjectZero.MOD_ID, bus = Mod.EventBusSubscriber.Bus.FORGE, value = Dist.CLIENT)
 public final class MinimapOverlay {
     private MinimapOverlay() {}
 
-    private static final int NAVY = 0xFF071321;
-    private static final int PANEL = 0xD00A1220;
+    // ---- palette (system-ui-style) ----
+    private static final int FOG = 0xFF0B1626;
+    private static final int BEZEL = 0xD00A1220;
+    private static final int GLOW = 0x303FD0FF;
     private static final int CYAN = 0xFF3FD0FF;
+    private static final int CYAN_DIM = 0x803FD0FF;
     private static final int LIGHT_CYAN = 0xFF7FE8FF;
+    private static final int RIM = 0xFFB8F2FF;
+    private static final int NORTH = 0xFFFFD34D;
+    private static final int WHITE = 0xFFFFFFFF;
+    private static final int NAVY = 0xFF071321;
+    private static final int SHADOW = 0x90000000;
+    private static final int WAYPOINT = 0xFF55E8FF;
+    private static final int OBJECTIVE = 0xFFFFD34D;
+    private static final int OTHER_PLAYER = 0xFFE8F4FF;
+
+    /** Width of the compass band around the map, in GUI pixels. */
+    private static final int BEZEL_W = 8;
+    /** Spare texture pixels on each side of the disc, so walking shifts the image instead of redrawing it. */
+    private static final int MARGIN = 10;
+    /** Map alpha: slightly see-through. */
+    private static final int MAP_ALPHA = 0xE6;
+
     private static boolean installed;
     private static DynamicTexture texture;
     private static ResourceLocation textureId;
     private static NativeImage image;
+    /** Texture side in pixels; one pixel covers {@code zoom} blocks. */
     private static int textureSize;
+    private static int textureZoom;
+    /** World block of texture pixel (0, 0). */
+    private static int originX, originZ;
+    private static boolean hasOrigin;
+    private static ResourceLocation textureDimension;
+    private static boolean textureCave;
+    private static int textureLayerY;
     private static int nextRow;
-    private static int centerX;
-    private static int centerZ;
-    private static boolean hasCenter;
-    private static int centerLayerY;
+
     private static Level markerLevel;
     private static long lastMarkerScan = Long.MIN_VALUE;
     private static List<GateMarker> gateMarkers = List.of();
     private static Component objectiveLine;
     private static BlockPos objectiveTarget;
+
+    // Area tab
+    private static String areaShown;
+    private static String areaCandidate;
+    private static long areaCandidateSince;
+    private static long areaShownAt;
 
     private record GateMarker(BlockPos pos, GateRank rank, boolean broken) {}
 
@@ -71,6 +111,23 @@ public final class MinimapOverlay {
         objectiveTarget = target == null ? null : target.immutable();
         com.projectzero.client.map.WorldMapMarkers.setObjective(line, target);
     }
+
+    /** Flips between rotating and north-up, saves the choice, and tells the player. */
+    public static void toggleNorthUp() {
+        boolean northUp = !ClientConfig.MINIMAP_NORTH_UP.get();
+        ClientConfig.MINIMAP_NORTH_UP.set(northUp);
+        ClientConfig.MINIMAP_NORTH_UP.save();
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player != null) {
+            mc.player.displayClientMessage(Component.translatable(northUp
+                    ? "message.projectzero.minimap.north_up" : "message.projectzero.minimap.rotating")
+                    .withStyle(net.minecraft.ChatFormatting.AQUA), true);
+        }
+    }
+
+    // ------------------------------------------------------------------------------------------------
+    // Tick: keep the terrain texture current
+    // ------------------------------------------------------------------------------------------------
 
     @SubscribeEvent
     public static void onClientTick(TickEvent.ClientTickEvent.Post event) {
@@ -100,29 +157,48 @@ public final class MinimapOverlay {
             scanGateMarkers(mc.level, mc.player.blockPosition());
             lastMarkerScan = mc.level.getGameTime();
         }
-        ensureTexture(mc, ClientConfig.MINIMAP_SIZE.get());
-        int px = mc.player.blockPosition().getX();
-        int pz = mc.player.blockPosition().getZ();
+        updateArea(mc);
+
+        int size = ClientConfig.MINIMAP_SIZE.get();
+        int zoom = ClientConfig.MINIMAP_ZOOM.get();
+        ensureTexture(mc, size + MARGIN * 2);
+
+        BlockPos playerPos = mc.player.blockPosition();
         boolean caveLayer = mc.level.dimensionType().hasCeiling()
                 || mc.level.dimension().location().equals(ProjectZero.id("dungeon"))
-                || mc.level.hasChunkAt(mc.player.blockPosition()) && !mc.level.canSeeSky(mc.player.blockPosition());
-        int playerLayerY = mc.player.blockPosition().getY();
-        if (!hasCenter || Math.abs(px - centerX) >= 4 || Math.abs(pz - centerZ) >= 4
-                || (caveLayer && playerLayerY != centerLayerY)) {
-            centerX = px;
-            centerZ = pz;
-            centerLayerY = playerLayerY;
-            hasCenter = true;
+                || mc.level.hasChunkAt(playerPos) && !mc.level.canSeeSky(playerPos);
+        int layerY = playerPos.getY();
+        ResourceLocation dim = mc.level.dimension().location();
+
+        int half = textureSize / 2;
+        if (!hasOrigin || zoom != textureZoom || !dim.equals(textureDimension) || caveLayer != textureCave) {
+            // Different view entirely: start over.
+            textureZoom = zoom;
+            textureDimension = dim;
+            textureCave = caveLayer;
+            textureLayerY = layerY;
+            originX = playerPos.getX() - half * zoom;
+            originZ = playerPos.getZ() - half * zoom;
+            hasOrigin = true;
+            clear();
             nextRow = 0;
+        } else {
+            if (caveLayer && layerY != textureLayerY) {
+                // New cave floor: redraw in place, rows refresh over the next few ticks.
+                textureLayerY = layerY;
+                nextRow = 0;
+            }
+            int shiftX = Math.floorDiv(playerPos.getX() - (originX + half * zoom), zoom);
+            int shiftZ = Math.floorDiv(playerPos.getZ() - (originZ + half * zoom), zoom);
+            if (Math.abs(shiftX) > MARGIN - 3 || Math.abs(shiftZ) > MARGIN - 3) {
+                shift(mc.level, shiftX, shiftZ);
+            }
         }
+
         int rows = Math.min(12, textureSize);
         for (int i = 0; i < rows; i++) {
-            int y = nextRow++;
-            if (y >= textureSize) {
-                nextRow = 0;
-                y = nextRow++;
-            }
-            renderMapRow(mc.level, y, ClientConfig.MINIMAP_ZOOM.get(), caveLayer, centerLayerY);
+            if (nextRow >= textureSize) nextRow = 0;
+            renderRow(mc.level, nextRow++);
         }
         texture.upload();
     }
@@ -162,33 +238,79 @@ public final class MinimapOverlay {
         texture = new DynamicTexture(image);
         textureId = ProjectZero.id("minimap");
         mc.getTextureManager().register(textureId, texture);
-        nextRow = 0;
-        hasCenter = false;
-        for (int y = 0; y < size; y++) {
-            for (int x = 0; x < size; x++) image.setPixelRGBA(x, y, packAbgr(NAVY));
-        }
+        hasOrigin = false;
+        clear();
         texture.upload();
     }
 
-    private static void renderMapRow(Level level, int row, int zoom, boolean caveLayer, int layerY) {
-        int radius = textureSize / 2;
-        int dz = row - radius;
-        for (int x = 0; x < textureSize; x++) {
-            int dx = x - radius;
-            double distance = Math.sqrt(dx * dx + dz * dz);
-            if (distance > radius - 1.5) {
-                image.setPixelRGBA(x, row, packAbgr(distance <= radius ? CYAN : 0x00000000));
-                continue;
-            }
-            int wx = centerX + dx * zoom;
-            int wz = centerZ + dz * zoom;
-            if (!ClientExploration.discovered(level.dimension().location(), wx, wz)) {
-                image.setPixelRGBA(x, row, packAbgr(NAVY));
-                continue;
-            }
-            int color = MapTerrainSampler.sample(level, wx, wz, caveLayer, layerY);
-            image.setPixelRGBA(x, row, packAbgr(color));
+    private static void clear() {
+        int fog = packAbgr(FOG);
+        for (int y = 0; y < textureSize; y++) {
+            for (int x = 0; x < textureSize; x++) image.setPixelRGBA(x, y, fog);
         }
+    }
+
+    /** Moves the image by whole pixels as the player walks, then draws only the strips that came into view. */
+    private static void shift(Level level, int dx, int dz) {
+        int n = textureSize;
+        int[] old = new int[n * n];
+        for (int y = 0; y < n; y++) {
+            for (int x = 0; x < n; x++) old[y * n + x] = image.getPixelRGBA(x, y);
+        }
+        int fog = packAbgr(FOG);
+        for (int y = 0; y < n; y++) {
+            int sy = y + dz;
+            for (int x = 0; x < n; x++) {
+                int sx = x + dx;
+                image.setPixelRGBA(x, y, sx >= 0 && sx < n && sy >= 0 && sy < n ? old[sy * n + sx] : fog);
+            }
+        }
+        originX += dx * textureZoom;
+        originZ += dz * textureZoom;
+        if (Math.abs(dx) > n / 3 || Math.abs(dz) > n / 3) {
+            // Teleport or long jump: let the rolling refresh fill it in instead of a big one-tick spike.
+            nextRow = 0;
+            return;
+        }
+        // Fill the freshly exposed rows and columns right away so no fog strip shows at the edge.
+        int rowFrom = dz > 0 ? n - dz : 0, rowTo = dz > 0 ? n : -dz;
+        for (int y = rowFrom; y < rowTo; y++) renderRow(level, y);
+        int colFrom = dx > 0 ? n - dx : 0, colTo = dx > 0 ? n : -dx;
+        for (int y = 0; y < n; y++) {
+            if (y >= rowFrom && y < rowTo) continue;
+            for (int x = colFrom; x < colTo; x++) renderPixel(level, x, y);
+        }
+    }
+
+    private static void renderRow(Level level, int row) {
+        for (int x = 0; x < textureSize; x++) renderPixel(level, x, row);
+    }
+
+    private static void renderPixel(Level level, int x, int y) {
+        int wx = originX + x * textureZoom;
+        int wz = originZ + y * textureZoom;
+        int color;
+        if (!ClientExploration.discovered(level.dimension().location(), wx, wz)) {
+            color = FOG;
+        } else {
+            int raw = MapTerrainSampler.sample(level, wx, wz, textureCave, textureLayerY);
+            color = raw == MapTerrainSampler.UNAVAILABLE ? FOG : flatten(raw);
+        }
+        image.setPixelRGBA(x, y, packAbgr(color));
+    }
+
+    /** Calmer map colors: a little less saturation and contrast, so markers stand out over busy terrain. */
+    private static int flatten(int argb) {
+        int r = (argb >> 16) & 255, g = (argb >> 8) & 255, b = argb & 255;
+        int lum = (r * 30 + g * 59 + b * 11) / 100;
+        r = r + (lum - r) * 18 / 100;
+        g = g + (lum - g) * 18 / 100;
+        b = b + (lum - b) * 18 / 100;
+        // Pull slightly toward the System navy.
+        r = r + (10 - r) * 8 / 100;
+        g = g + (18 - g) * 8 / 100;
+        b = b + (32 - b) * 8 / 100;
+        return 0xFF000000 | (Mth.clamp(r, 0, 255) << 16) | (Mth.clamp(g, 0, 255) << 8) | Mth.clamp(b, 0, 255);
     }
 
     private static int packAbgr(int argb) {
@@ -199,135 +321,277 @@ public final class MinimapOverlay {
         return (a << 24) | (b << 16) | (g << 8) | r;
     }
 
+    // ------------------------------------------------------------------------------------------------
+    // Area name
+    // ------------------------------------------------------------------------------------------------
+
+    private static void updateArea(Minecraft mc) {
+        String name = currentAreaName(mc);
+        long now = mc.level.getGameTime();
+        if (areaShown == null) {
+            areaShown = name;
+            areaCandidate = name;
+            areaShownAt = Util.getMillis();
+            return;
+        }
+        if (!name.equals(areaCandidate)) {
+            areaCandidate = name;
+            areaCandidateSince = now;
+        }
+        // Wait a moment before announcing, so walking along a biome border does not flicker the tab.
+        if (!areaCandidate.equals(areaShown) && now - areaCandidateSince >= 15) {
+            areaShown = areaCandidate;
+            areaShownAt = Util.getMillis();
+        }
+    }
+
+    private static String currentAreaName(Minecraft mc) {
+        LocalPlayer player = mc.player;
+        for (var zone : ClientSealedZoneCache.zones()) {
+            double dx = player.getX() - (zone.center().getX() + 0.5);
+            double dz = player.getZ() - (zone.center().getZ() + 0.5);
+            if (dx * dx + dz * dz <= (double) zone.radius() * zone.radius()) {
+                return Component.translatable("minimap.projectzero.area.sealed_zone",
+                        zone.rank().name()).getString();
+            }
+        }
+        return mc.level.getBiome(player.blockPosition()).unwrapKey()
+                .map(key -> Component.translatable(Util.makeDescriptionId("biome", key.location())).getString())
+                .orElse("");
+    }
+
+    // ------------------------------------------------------------------------------------------------
+    // Render
+    // ------------------------------------------------------------------------------------------------
+
+    /** Screen-space view: world offsets in blocks to GUI pixels around the map center. */
+    private static final class View {
+        final float fx, fz, rx, rz, zoom;
+        final double px, pz;
+
+        View(double px, double pz, float yawDegrees, float zoom) {
+            this.px = px;
+            this.pz = pz;
+            this.zoom = zoom;
+            double yaw = Math.toRadians(yawDegrees);
+            // Facing direction in world x/z, and the direction to the player's right.
+            fx = (float) -Math.sin(yaw);
+            fz = (float) Math.cos(yaw);
+            rx = -fz;
+            rz = fx;
+        }
+
+        float sx(double wx, double wz) {
+            double dx = wx - px, dz = wz - pz;
+            return (float) ((dx * rx + dz * rz) / zoom);
+        }
+
+        float sy(double wx, double wz) {
+            double dx = wx - px, dz = wz - pz;
+            return (float) (-(dx * fx + dz * fz) / zoom);
+        }
+
+        /** Screen angle (radians, 0 = up, clockwise) of a world direction. */
+        float screenAngle(double dirX, double dirZ) {
+            float sx = (float) (dirX * rx + dirZ * rz);
+            float sy = (float) -(dirX * fx + dirZ * fz);
+            return (float) Math.atan2(sx, -sy);
+        }
+    }
+
     private static void render(GuiGraphics g, DeltaTracker delta) {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.player == null || mc.level == null || mc.options.hideGui || !ClientConfig.MINIMAP.get()
-                || mc.screen != null || mc.getDebugOverlay().showDebugScreen() || textureId == null) return;
+        LocalPlayer player = mc.player;
+        if (player == null || mc.level == null || mc.options.hideGui || !ClientConfig.MINIMAP.get()
+                || mc.screen != null || mc.getDebugOverlay().showDebugScreen() || textureId == null || !hasOrigin) {
+            return;
+        }
 
+        float pt = delta.getGameTimeDeltaPartialTick(true);
+        boolean northUp = ClientConfig.MINIMAP_NORTH_UP.get();
         int size = ClientConfig.MINIMAP_SIZE.get();
-        int x = g.guiWidth() - size - 8;
-        int effectCount = mc.player.getActiveEffects().size();
-        int y = 6 + effectCount * 28;
-        g.fill(x - 2, y - 2, x + size + 2, y + size + 2, 0x553FD0FF);
-        g.fill(x, y, x + size, y + size, PANEL);
-        g.blit(textureId, x, y, 0, 0, size, size, textureSize, textureSize);
+        float r = size / 2F;
+        float outer = r + BEZEL_W;
+        float cx = g.guiWidth() - 8 - outer;
+        float cy = 6 + effectRowsHeight(player) + outer;
+        double px = Mth.lerp(pt, player.xo, player.getX());
+        double pz = Mth.lerp(pt, player.zo, player.getZ());
+        View view = new View(px, pz, northUp ? 180F : player.getViewYRot(pt), textureZoom);
+        long time = mc.level.getGameTime();
 
-        int zoom = ClientConfig.MINIMAP_ZOOM.get();
-        int radius = size / 2 - 3;
+        // Frame: soft glow, bezel band, then the map.
+        HudShapes.ring(g, cx, cy, outer, outer + 2.5F, GLOW);
+        HudShapes.ring(g, cx, cy, r, outer, BEZEL);
+        float texPerPx = 1F / textureSize;
+        HudShapes.texturedDisc(g, textureId, cx, cy, r, (sx, sy, out) -> {
+            // Screen offset -> world offset -> texture pixel.
+            double wx = px + (sx * view.rx - sy * view.fx) * view.zoom;
+            double wz = pz + (sx * view.rz - sy * view.fz) * view.zoom;
+            out[0] = (float) ((wx - originX) / textureZoom) * texPerPx;
+            out[1] = (float) ((wz - originZ) / textureZoom) * texPerPx;
+        }, MAP_ALPHA);
 
-        // Draw active Sealed Zone domes as rank-colored rings clipped to the minimap frame.
-        if (!ClientSealedZoneCache.zones().isEmpty()) {
-            g.enableScissor(x, y, x + size, y + size);
-            for (var zone : ClientSealedZoneCache.zones()) {
-                int dx = Math.round((zone.center().getX() - mc.player.blockPosition().getX()) / (float) zoom);
-                int dz = Math.round((zone.center().getZ() - mc.player.blockPosition().getZ()) / (float) zoom);
-                int rPx = Math.max(4, Math.round(zone.radius() / (float) zoom));
-                drawSealedZoneRing(g, x + size / 2 + dx, y + size / 2 + dz, rPx,
-                        zone.rank().argb(), zone.stateOrdinal() == 0, mc.level.getGameTime());
-            }
-            g.disableScissor();
+        float inner = r - 2F;
+
+        // Sealed zone domes: rank-colored rings, clipped to the map.
+        for (var zone : ClientSealedZoneCache.zones()) {
+            double zx = zone.center().getX() + 0.5, zz = zone.center().getZ() + 0.5;
+            float rr = zone.radius() / view.zoom;
+            int color = zone.rank().argb();
+            boolean warning = zone.stateOrdinal() == 0;
+            int alpha = warning && (time / 6L) % 2L == 0L ? 0x70 : 0xD0;
+            HudShapes.ringClipped(g, cx + view.sx(zx, zz), cy + view.sy(zx, zz), Math.max(2F, rr - 0.75F),
+                    Math.max(3F, rr + 0.75F), (alpha << 24) | (color & 0xFFFFFF), cx, cy, inner);
         }
 
         for (GateMarker marker : gateMarkers) {
-            int dx = Math.round((marker.pos().getX() - mc.player.blockPosition().getX()) / (float) zoom);
-            int dz = Math.round((marker.pos().getZ() - mc.player.blockPosition().getZ()) / (float) zoom);
-            drawMarker(g, x + size / 2, y + size / 2, radius, dx, dz, marker.rank().argb(),
-                    marker.broken(), mc.level.getGameTime());
+            double gx = marker.pos().getX() + 0.5, gz = marker.pos().getZ() + 0.5;
+            float sx = view.sx(gx, gz), sy = view.sy(gx, gz);
+            if (sx * sx + sy * sy <= inner * inner) {
+                float pulse = marker.broken() && (time / 5) % 2 == 0 ? 3.2F : 2.3F;
+                HudShapes.disc(g, cx + sx, cy + sy, pulse + 1F, NAVY);
+                HudShapes.disc(g, cx + sx, cy + sy, pulse, marker.rank().argb());
+            } else {
+                edge(g, cx, cy, inner, sx, sy, marker.rank().argb());
+            }
         }
         for (var waypoint : ClientWaypointCache.entries()) {
             if (!waypoint.valid() || !waypoint.dimension().equals(mc.level.dimension().location())) continue;
             BlockPos pos = BlockPos.of(waypoint.pos());
-            int dx = Math.round((pos.getX() - mc.player.blockPosition().getX()) / (float) zoom);
-            int dz = Math.round((pos.getZ() - mc.player.blockPosition().getZ()) / (float) zoom);
-            drawWaypointMarker(g, x + size / 2, y + size / 2, radius, dx, dz);
-        }
-        for (var other : mc.level.players()) {
-            if (other == mc.player || other.isSpectator()) continue;
-            int dx = (int) Math.round((other.getX() - mc.player.getX()) / zoom);
-            int dz = (int) Math.round((other.getZ() - mc.player.getZ()) / zoom);
-            if (dx * dx + dz * dz <= radius * radius) {
-                g.fill(x + size / 2 + dx - 1, y + size / 2 + dz - 1,
-                        x + size / 2 + dx + 2, y + size / 2 + dz + 2, 0xFFFFFFFF);
+            double wx = pos.getX() + 0.5, wz = pos.getZ() + 0.5;
+            float sx = view.sx(wx, wz), sy = view.sy(wx, wz);
+            if (sx * sx + sy * sy <= inner * inner) {
+                HudShapes.diamond(g, cx + sx, cy + sy, 2.2F, WAYPOINT, NAVY);
+            } else {
+                edge(g, cx, cy, inner, sx, sy, WAYPOINT);
             }
         }
+        for (Player other : mc.level.players()) {
+            if (other == player || other.isSpectator()) continue;
+            double ox = Mth.lerp(pt, other.xo, other.getX()), oz = Mth.lerp(pt, other.zo, other.getZ());
+            float sx = view.sx(ox, oz), sy = view.sy(ox, oz);
+            if (sx * sx + sy * sy > inner * inner) continue;
+            double yaw = Math.toRadians(other.getViewYRot(pt));
+            float angle = view.screenAngle(-Math.sin(yaw), Math.cos(yaw));
+            HudShapes.arrow(g, cx + sx, cy + sy, angle, 2.6F, OTHER_PLAYER, NAVY, 0);
+        }
         if (objectiveTarget != null) {
-            int dx = Math.round((objectiveTarget.getX() - mc.player.blockPosition().getX()) / (float) zoom);
-            int dz = Math.round((objectiveTarget.getZ() - mc.player.blockPosition().getZ()) / (float) zoom);
-            drawMarker(g, x + size / 2, y + size / 2, radius, dx, dz, 0xFFFFD34D, false, 0L);
+            double ox = objectiveTarget.getX() + 0.5, oz = objectiveTarget.getZ() + 0.5;
+            float sx = view.sx(ox, oz), sy = view.sy(ox, oz);
+            if (sx * sx + sy * sy <= inner * inner) {
+                HudShapes.diamond(g, cx + sx, cy + sy, 2.8F, OBJECTIVE, NAVY);
+            } else {
+                edge(g, cx, cy, inner, sx, sy, OBJECTIVE);
+            }
         }
 
-        int cx = x + size / 2;
-        int cy = y + size / 2;
-        g.pose().pushPose();
-        g.pose().translate(cx, cy, 0);
-        g.pose().mulPose(Axis.ZP.rotationDegrees(180F - mc.player.getYRot()));
-        g.fill(-1, -5, 2, 4, 0xFFFFFFFF);
-        g.fill(-4, 1, -1, 4, LIGHT_CYAN);
-        g.fill(2, 1, 5, 4, LIGHT_CYAN);
-        g.pose().popPose();
-        g.drawString(mc.font, "N", cx - mc.font.width("N") / 2, y + 2, LIGHT_CYAN, false);
+        // The player: fixed and pointing up while the map turns; in north-up mode it turns instead.
+        float playerAngle = northUp ? (float) Math.toRadians(player.getViewYRot(pt) - 180F) : 0F;
+        HudShapes.arrow(g, cx, cy, playerAngle, 5F, CYAN, WHITE, SHADOW);
+
+        drawBezel(g, mc, cx, cy, r, outer, view);
+        float bottom = cy + outer + 4;
+        drawAreaTab(g, mc, cx + outer + 2, bottom, player);
+    }
+
+    private static void edge(GuiGraphics g, float cx, float cy, float inner, float sx, float sy, int color) {
+        float angle = (float) Math.atan2(sy, sx);
+        float ex = cx + (float) Math.cos(angle) * (inner - 2.5F);
+        float ey = cy + (float) Math.sin(angle) * (inner - 2.5F);
+        HudShapes.edgePointer(g, ex, ey, angle, 2.6F, color, NAVY);
+    }
+
+    /** Compass ring: rim lines, ticks every 15°, and N/E/S/W letters that turn with the map. */
+    private static void drawBezel(GuiGraphics g, Minecraft mc, float cx, float cy, float r, float outer, View view) {
+        HudShapes.ring(g, cx, cy, r - 0.5F, r + 0.5F, CYAN_DIM);
+        HudShapes.ring(g, cx, cy, outer - 1F, outer, RIM);
+
+        for (int bearing = 0; bearing < 360; bearing += 15) {
+            if (bearing % 90 == 0) continue;
+            double b = Math.toRadians(bearing);
+            float a = view.screenAngle(Math.sin(b), -Math.cos(b));
+            float dx = (float) Math.sin(a), dy = (float) -Math.cos(a);
+            float len = bearing % 45 == 0 ? 3.2F : 1.8F;
+            float from = outer - 1.5F - len;
+            HudShapes.line(g, cx + dx * from, cy + dy * from, cx + dx * (outer - 1.5F), cy + dy * (outer - 1.5F),
+                    bearing % 45 == 0 ? 1F : 0.75F, bearing % 45 == 0 ? LIGHT_CYAN : CYAN_DIM);
+        }
+
+        String[] letters = {"N", "E", "S", "W"};
+        float mid = r + BEZEL_W / 2F;
+        for (int i = 0; i < 4; i++) {
+            double b = Math.toRadians(i * 90);
+            float a = view.screenAngle(Math.sin(b), -Math.cos(b));
+            float lx = cx + (float) Math.sin(a) * mid;
+            float ly = cy - (float) Math.cos(a) * mid;
+            if (i == 0) HudShapes.disc(g, lx, ly, 4.2F, 0xF00A1220);
+            g.pose().pushPose();
+            g.pose().translate(lx, ly, 0);
+            float scale = i == 0 ? 0.85F : 0.7F;
+            g.pose().scale(scale, scale, 1F);
+            g.drawString(mc.font, letters[i], -mc.font.width(letters[i]) / 2, -4,
+                    i == 0 ? NORTH : LIGHT_CYAN, false);
+            g.pose().popPose();
+        }
+    }
+
+    /**
+     * Slanted area tab right-aligned under the map. It slides in from the screen edge when the area changes,
+     * glows for a moment, then settles. Coordinates and the objective line sit under it.
+     */
+    private static void drawAreaTab(GuiGraphics g, Minecraft mc, float right, float top, LocalPlayer player) {
+        float y = top;
+        if (areaShown != null && !areaShown.isEmpty()) {
+            float t = Mth.clamp((Util.getMillis() - areaShownAt) / 380F, 0F, 1F);
+            float ease = 1F - (1F - t) * (1F - t) * (1F - t);
+            float glow = Mth.clamp(1F - (Util.getMillis() - areaShownAt - 380L) / 1800F, 0F, 1F);
+            int textW = mc.font.width(areaShown);
+            float h = 12F, slant = 4F;
+            float w = textW + 14F;
+            float x = right - w - slant + (1F - ease) * (w + 24F);
+            int alpha = Math.round(255 * Mth.clamp(ease * 1.4F, 0F, 1F));
+            HudShapes.slant(g, x - 1F, y - 1F, w + 2F, h + 2F, slant, withAlpha(0x553FD0FF, alpha));
+            HudShapes.slant(g, x, y, w, h, slant, withAlpha(0xE00A1220, alpha));
+            if (glow > 0F) HudShapes.slant(g, x, y, w, h, slant, withAlpha(0x3FD0FF, Math.round(70 * glow * ease)));
+            // Accent stripe on the leading edge, and a thin underline.
+            HudShapes.slant(g, x, y, 2.5F, h, slant, withAlpha(CYAN, alpha));
+            HudShapes.slant(g, x + 4F, y + h - 1F, w - 4F, 1F, 0.33F, withAlpha(CYAN_DIM, alpha));
+            if (alpha > 8) {
+                g.drawString(mc.font, areaShown, Math.round(x + 9F + slant / 2F), Math.round(y + 2F),
+                        withAlpha(WHITE, alpha), false);
+            }
+            y += h + 3F;
+        }
         if (ClientConfig.MINIMAP_COORDS.get()) {
-            var biomeKey = mc.level.getBiome(mc.player.blockPosition()).unwrapKey();
-            Component biomeName = biomeKey
-                    .<Component>map(key -> Component.translatable(Util.makeDescriptionId("biome", key.location())))
-                    .orElse(Component.empty());
-            String text = biomeName.getString() + "  " + mc.player.blockPosition().getX() + ", "
-                    + mc.player.blockPosition().getY() + ", " + mc.player.blockPosition().getZ();
-            int textX = Math.max(0, x + size - mc.font.width(text));
-            g.drawString(mc.font, text, textX, y + size + 4, LIGHT_CYAN, false);
+            BlockPos p = player.blockPosition();
+            String coords = p.getX() + ", " + p.getY() + ", " + p.getZ();
+            g.pose().pushPose();
+            g.pose().translate(right - 6F, y, 0);
+            g.pose().scale(0.75F, 0.75F, 1F);
+            g.drawString(mc.font, coords, -mc.font.width(coords), 0, LIGHT_CYAN, true);
+            g.pose().popPose();
+            y += 8F;
         }
         if (objectiveLine != null) {
-            g.drawString(mc.font, objectiveLine, x, y + size + 14, 0xFFFFFFFF, false);
+            int w = mc.font.width(objectiveLine);
+            g.drawString(mc.font, objectiveLine, Math.round(right - 6F - w), Math.round(y + 1F), WHITE, true);
         }
     }
 
-    private static void drawMarker(GuiGraphics g, int cx, int cy, int radius, int dx, int dz,
-                                   int color, boolean broken, long gameTime) {
-        int distanceSq = dx * dx + dz * dz;
-        if (distanceSq <= radius * radius) {
-            int pulse = broken && (gameTime / 5) % 2 == 0 ? 5 : 3;
-            int x = cx + dx;
-            int y = cy + dz;
-            g.fill(x - pulse / 2, y - pulse / 2, x + (pulse + 1) / 2, y + (pulse + 1) / 2, color);
-            return;
+    /** Height of the vanilla status-effect icon rows at the top right, so the map sits under them. */
+    private static int effectRowsHeight(Player player) {
+        boolean good = false, bad = false;
+        for (MobEffectInstance effect : player.getActiveEffects()) {
+            if (!effect.showIcon()) continue;
+            if (effect.getEffect().value().isBeneficial()) good = true;
+            else bad = true;
         }
-
-        double angle = Math.atan2(dz, dx);
-        int px = cx + (int) Math.round(Math.cos(angle) * radius);
-        int py = cy + (int) Math.round(Math.sin(angle) * radius);
-        g.pose().pushPose();
-        g.pose().translate(px, py, 0);
-        g.pose().mulPose(Axis.ZP.rotation((float) angle));
-        g.fill(-2, -2, 3, 3, color);
-        g.fill(1, -4, 5, -1, color);
-        g.fill(1, 1, 5, 4, color);
-        g.pose().popPose();
+        return (good ? 26 : 0) + (bad ? 26 : 0);
     }
 
-    private static void drawWaypointMarker(GuiGraphics g, int cx, int cy, int radius, int dx, int dz) {
-        if (dx * dx + dz * dz > radius * radius) {
-            drawMarker(g, cx, cy, radius, dx, dz, 0xFF55E8FF, false, 0L);
-            return;
-        }
-        int px = cx + dx, py = cy + dz;
-        int color = 0xFF55E8FF;
-        g.fill(px, py - 2, px + 1, py - 1, color);
-        g.fill(px - 1, py - 1, px + 2, py + 1, color);
-        g.fill(px, py + 1, px + 1, py + 2, color);
-    }
-
-    // TODO(claude-art): polish sealed zone ring shading and pulsing border on the minimap.
-    private static void drawSealedZoneRing(GuiGraphics g, int cx, int cy, int rPx, int argb,
-                                           boolean warning, long gameTime) {
-        int ringColor = warning && ((gameTime / 6L) % 2L == 0L)
-                ? (0x88000000 | (argb & 0x00FFFFFF))
-                : (0xDD000000 | (argb & 0x00FFFFFF));
-        int steps = Math.max(24, Math.min(180, rPx * 6));
-        for (int i = 0; i < steps; i++) {
-            double a = (i / (double) steps) * Math.PI * 2.0;
-            int px = cx + (int) Math.round(Math.cos(a) * rPx);
-            int py = cy + (int) Math.round(Math.sin(a) * rPx);
-            g.fill(px, py, px + 2, py + 2, ringColor);
-        }
+    private static int withAlpha(int argb, int alpha) {
+        int base = (argb >>> 24) == 0 ? 255 : (argb >>> 24);
+        int a = Mth.clamp(base * alpha / 255, 0, 255);
+        return (a << 24) | (argb & 0xFFFFFF);
     }
 }

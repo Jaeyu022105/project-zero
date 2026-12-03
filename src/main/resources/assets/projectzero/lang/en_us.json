@@ -370,5 +370,10 @@
   "item.projectzero.hunter_license": "Hunter License",
   "item.projectzero.hunter_license.owner": "Holder: %s",
   "item.projectzero.hunter_license.rank": "Rank: %s",
-  "item.projectzero.hunter_license.day": "Registered day: %s"
+  "item.projectzero.hunter_license.day": "Registered day: %s",
+  "key.projectzero.minimap_rotation": "Minimap: Rotate / North Up",
+  "message.projectzero.minimap.north_up": "Minimap: north up",
+  "message.projectzero.minimap.rotating": "Minimap: turns with your view",
+  "minimap.projectzero.area.sealed_zone": "Sealed Zone (%s-Rank)",
+  "hud.projectzero.party": "PARTY"
 }

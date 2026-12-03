@@ -85,7 +85,8 @@ Version **0.1.0** plus the job system (no new version number yet). Implemented:
 - First use of a waypoint stone attunes it, shows the attunement notice and opens the travel list immediately.
 - Backpacks: Leather Satchel (9 slots), Hunter's Pack (18), Rank Pack (27); equip in the extra GEAR slot, then press **B**. The screen draws the 27 player inventory and 9 hotbar slots at their real menu positions, supports shift-click both ways and displays each pack's active capacity. Contents persist on the item. Pack contents cannot contain another backpack. Third-person models use original 64×32 textures, sync to tracking players, follow the animated torso and move with steps, turns and landings. Opening an equipped pack plays a quiet leather rustle. The 16×16 inventory item icons remain placeholders.
 - Melee attacks use `combat/WeaponFeelRules` wind-up timings. The client previews the keyed pose, then the strike-frame request validates target, reach, line of sight, cooldown and held item on the server before invoking vanilla `Player.attack`; block breaking remains immediate. Cancelled wind-ups clear their pending pose.
-- Top-right minimap (`client/MinimapOverlay`): client-only dynamic terrain texture updated 12 rows per tick, loaded-chunk-only gate scan every 20 ticks, nearby player dots, objective-marker hook, biome tint and name, coordinates, and cave-floor sampling in ceiling/dungeon dimensions. Options are under `ui.minimap`, `ui.minimapSize`, `ui.minimapZoom`, and `ui.minimapCoords`.
+- Top-right minimap (`client/MinimapOverlay`, reworked 2026-12-03): world-aligned terrain texture (disc + 10px margin) that shifts by whole pixels as the player walks and refreshes 12 rows per tick; drawn as a textured triangle disc through a rotating UV map (`client/hud/HudShapes`), so it turns with the view and moves smoothly. Fixed outlined chevron for the player, compass bezel with ticks and turning N/E/S/W, gates/waypoints/objective with rim pointers, other players as facing arrows, sealed-zone rings clipped to the disc, slanted area tab (biome or sealed zone, 15-tick debounce) with coords and objective line under it. Options: `ui.minimap`, `ui.minimapSize` (default 72), `ui.minimapZoom`, `ui.minimapCoords`, `ui.minimapNorthUp`; key N toggles north-up.
+- Player frame (`client/hud/PlayerFrameHud`, top left): slanted LV tab and name, thick slanted HP bar with lag trail and low-HP pulse, thin MP line, and smaller party rows from `client/hud/ClientPartyCache` (empty until a party system syncs it). The bottom-left skill panel now only shows LV, job and XP.
 - World map and exploration (`map/`, `client/map/`): per-player/per-dimension discovery is saved by the server and synced as full snapshots/deltas; regional maps chart a square area; the `M` screen shows saved discovered terrain in cached, incrementally sampled PNG-backed tiles and pans/zooms from local to continent-stub scale. Gates, sealed zones, attuned waypoints, players and the objective have toggles and hover names. Minimap terrain now follows the same discovery fog. Continent data, civilization/route markers and quest connections remain future work.
 - Map item art and marker symbols are first drafts (`TODO(claude-art)`): review the map frame, marker icons and regional map texture in the art pass.
 - Waypoint stones (`waypoints/`): craftable waist-high rune markers (light 7), placed-world records stored per dimension and player-known locations in persistent player NBT. First use attunes a stone; known use opens a System list; owners can sneak-use to rename; server-validated travel finds a safe arrival point, plays effects and enforces a 30-second cooldown. Placement and cross-dimension travel exclude the dungeon and Library; travel is limited to natural, skylit, non-ceiling dimensions. The minimap draws known stones as cyan diamonds with rim arrows.
@@ -244,7 +245,7 @@ Additional player NBT keys (all copied on `PlayerEvent.Clone`):
 - Move `LevelingRules` numbers into a Forge config file so they can be tuned without rebuilding.
 - HUD: small level / XP / mana display.
 - Map follow-ups: connect Association quests and civilization discovery, add real continent/biome/route data, and review the first-draft map frame, symbols and regional map texture (§11).
-- Minimap follow-ups (§11): move it to the top left, detail/readability pass, Sense-scaled hostile sensing (all planned 2026-11-30, not built).
+- Minimap follow-ups (§11): Sense-scaled hostile sensing and name labels for party members/tracked NPCs (planned, not built). The 2026-12-03 rework keeps the map top right because the player frame now takes the top left.
 - JEI plugin once the items are finished (§14, planned 2026-11-30).
 - Data storage: move from persistent NBT to a capability if player data gets large.
 
@@ -2803,8 +2804,6 @@ Tested: `gradlew build` passes on the owner's PC. Not yet tested in game (runCli
 
 ---
 
----
-
 ### Session Log — 2026-12-03 (Fix invisible shields, polish Codex 13 art)
 
 **Context**
@@ -2822,4 +2821,14 @@ Tested: `gradlew build` passes on the owner's PC. Not yet tested in game (runCli
 **Verification**
 
 - `python tools/textures/check_unique.py`: no new clashes (the 5 open violations listed in DESIGN-DOCUMENT §17a remain). Model previews rendered with `tools/textures/render_model.py`.
-- Not compiled in the cloud sandbox (no access to maven.minecraftforge.net); build and in-game check run on the owner's PC.
+- `gradlew build` on the owner's PC (Java 21 from the launcher): BUILD SUCCESSFUL. In-game check of shields in hand and the desk still to do.
+
+---
+
+### Session Log — 2026-12-03 (Claude: rotating minimap and slanted HUD)
+
+- Owner feedback: "our map is still old" (screenshot: north-up map, unclear white/blue player blob, square frame). Built the §11 minimap rework.
+- `client/MinimapOverlay.java` rewritten: rotating view by default, north-up option (`ui.minimapNorthUp`, key N `key.projectzero.minimap_rotation`), outlined chevron player arrow, compass bezel, flatter colors, other players as arrows, slanted area tab that slides in, coords and objective right-aligned under it (the objective line used to run off screen). The map now sits under the vanilla effect rows instead of moving 28px per effect.
+- New `client/hud/HudShapes.java` (triangle discs, rings, slanted bars, arrows, textured disc), `client/hud/PlayerFrameHud.java`, `client/hud/ClientPartyCache.java`.
+- `SkillHudOverlay`: HP/MP rows removed (moved to the player frame); panel is LV, job and XP.
+- Not compiled: the sandbox cannot reach maven.minecraftforge.net. Needs `build-main.bat` on the owner's PC and an in-game look. Raw `Tesselator`/`BufferUploader` calls follow the 1.21.1 API; if the build complains, the fix will be in `HudShapes`.
