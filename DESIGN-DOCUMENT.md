@@ -669,13 +669,63 @@ Already all over this doc: the System and its windows, gates and ranks, dungeon 
 | Crafting job, legendary crafts, hidden jobs, growing items | Overgeared | §21b, §12, §16b |
 | Sword skills, stances, switch, towers and floor bosses | Sword Art Online | §21c, §10, §4 |
 
-### 21e. Notes from the learning set (2026-12-03)
+### 21e. Notes from the learning set, frame by frame (2026-12-03)
 
-The owner added more reference videos. What we take, as ideas only:
+The owner added six more reference videos and asked for a frame-by-frame study (about 1.5 frames a second, every scene). Below is everything worth taking, sorted by system. These are **targets for feel and quality**; every model, texture, name and screen we make is our own (AGENTS.md §3). Sources: two RPG modpack trailers (T1, T2), an armor and weapon showcase (W), a spell showcase (S), an MMO-style server (M) and "Ruin inspiration" (R).
 
-- **RPG modpack trailers (two videos):** knights in bulky plate fighting on castle walls; long red slash arcs with embers; magic circles in rings around the caster's body; glowing orbs that orbit a caster before firing; a green energy wave fired from a weapon; dragons with riders flying over a castle town; dark mage bosses inside a purple orb; a bone-winged boss in a throne hall. These back up §12b (bulky armor, slash arcs), §19 (circles and orbiting orbs as a casting style), §13 (dragons) and §10 (boss presence).
-- **A weapon and armor showcase:** chunky armor with oversized pauldrons, and big, detailed first-person weapon models that fill the corner of the screen. Our first-person weapon models should be large and shaped, not flat sprites (§12b).
-- **A spell showcase:** spells drawn at sky scale: a lightning serpent curling through storm clouds, a beam of light driven down from a ring in the sky, wings of golden flame, a long purple lightning beam across the land. These are the target scale for the cinematic skills in §19.
-- **An MMO-style server:** a town plaza with a quest board, clean light-grey translucent menus, stacked party HP bars, a round rotating minimap with a compass ring. Used for the minimap rework (§11) and the Association building (§16c).
-- **Ruin inspiration:** the overgrown marble sea-ruins described in §9 (red gate worlds).
+**Melee effects and hit feel** (adds to §10 and §12b)
+- **Crescent slash arcs** in white, red or cyan that sweep past the body and fade fast, with a thin bright edge (T1). Matches our three-layer slash.
+- **Giant energy blade wave:** a finisher throws a huge pixel-edged red crescent forward along the ground, bigger than the player (T1).
+- **Ground slam crater:** a heavy weapon smashes the floor, nearby floor blocks jump up and settle back tilted (visual only, restored after), a dust ring rolls out and debris chunks fly (T1). Use for greatsword and hammer finishers and boss slams.
+- **Spinning vortex skill:** a red spiral of streaks wraps the player while they spin-attack, filling the screen (T1).
+- **Lightning sparks on hit:** jagged yellow-white sparks and small square shards burst from the target on heavy hits (T1, W).
+- **Conjured spectral weapon:** a translucent cyan weapon (an anchor shape in the video) appears in the air and slams down with the player's swing (T1). Fits a summoner or Forgewright skill (§21b).
+- **Dash with motion blur:** a short forward dash smears the frame and leaves a white wind arc behind (T1). Use for Dash (§4) and Shadow Step.
+- **Wind feathers:** raising a blade throws soft white streaks upward like wind off the edge (T1).
+- **Damage flash:** hit enemies flash red for a few frames (W, M), on top of our white flash.
 
+**Magic and spell scale** (adds to §19)
+- **Stacked magic circles:** a mage stands in an orange rune circle on the ground while a second, tilted circle hangs in front of them (T1). Big casts show two or three circles at different angles.
+- **Spreading ground runes:** a huge pink rune pattern rolls outward across the grass from the caster in rings (T1).
+- **Orbiting orbs:** colored orbs (blue, red) circle a caster before firing, and a boss hangs inside a glowing purple sphere with rings around it (T2). A summoning pose with six blue orbs in a ring around a hovering, soul-flamed caster (T2).
+- **Sky-scale spells** (S): a glowing halo ring opens in the clouds; a serpent made of lightning winds down from it; a strike leaves a white shockwave ring on the ground. A golden burst of light with star sparkles. **Wings of flame** sweep across a field and leave a wall of fire along their path. A **pillar of light** drives down from the sky. The caster raises both arms, golden rings appear at the feet, then a tall lattice of white rune circles wraps them top to bottom. A long purple lightning beam with dark smoke crosses the whole view.
+- **Fire walk:** a caster moving over water leaves a molten yellow trail with fires bursting along it (T2).
+- **Poison pillar:** a tall green column erupts from the ground (T2).
+- **Teleport effect:** a flash to white, a brief colour-inverted frame with streak lines and a white ring around the player, then they appear elsewhere (T2). Good for waypoint travel and boss blinks.
+
+**Weapons and armor** (adds to §12b)
+- **Big, shaped first-person weapons:** crossbows, cannons and blades are chunky 3D models that fill the lower right of the screen, with recoil and muzzle bursts (W). The held item's name appears above the hotbar when switched (W).
+- **Oversized armor:** full plate with blocky, stacked pauldrons and gauntlets, a long hunter coat with a wide-brim hat, a crown with gems on plate (W); dark knights with layered capes; mage robes with tall hats (T1, T2).
+- **Main hand plus off-hand catalyst:** a scythe in one hand and an open glowing spellbook in the other (M). Our mages can hold a weapon with a tome or orb in the off-hand.
+- **Greatsword and buster-blade shapes,** spears that fire green energy waves, staffs with spiked crystal heads that glow (T1, T2).
+- **Cosmetic wings and back pieces** shown on the character in the inventory (M). Optional cosmetic slot later.
+
+**Mobs and bosses** (adds to §10 and §13)
+- **Boss entrance from a storm:** in a blizzard, wind spirals of snow, the ruin behind a dark knight crumbles into flying blocks, and the boss is revealed (T1). Bosses get an entrance.
+- **Bone-winged boss** in a colosseum with a red floor, spiky bone wings that open, cyan soul fire at its hands (T2).
+- **Dark mage bosses:** one hovering inside a purple orb with orbiting fire and ice orbs, one in a long cape on a foggy black plain (T2).
+- **Dragons with real variety:** one with pale crystal-blue membrane wings, one with orange-scaled wings, a grey-scaled one with a long snout carrying a rider over a town (T1, T2). Our dragons should differ this much in silhouette and wing material.
+- **Armoured mounts** at a gallop with motion blur (T2).
+- **World bosses in town:** giant spiders and beasts wandering a plaza, with name plates and health bars (M).
+- **Name plates:** a name and an HP number (like 39 / 40) above a hit enemy, fading after a few seconds (T1).
+- **Corrupted forest** with dead trees and pink fog where shadow figures stand (T2): a look for a dungeon world.
+
+**UI and HUD** (adds to §11)
+- **Party HP bars** stacked top left, slanted, with a thin blue MP line (M).
+- **Round rotating minimap** with a compass ring, top right (M) — see the minimap rework above.
+- **Quest tracker** in a translucent panel under the minimap (M).
+- **Skill bar:** round skill icons above the hotbar with cooldown seconds written on them (M).
+- **Inventory screen:** character model in the middle, equipment and accessory slots in columns on the left, item grid on the right, tooltip frames coloured by rarity (purple, green, blue, red) with stat lines (M). Our GEAR and inventory screens should follow this layout in the System style.
+- **Loot markers:** a rare drop shows a big floating gem marker over it and a banner with the item's name and a rarity badge when picked up (M).
+- **Clean menus:** guild, profile and shop windows are flat, translucent, with a tab list on the left and one accent colour (M). Our System windows keep their blue style but should be this clean.
+- **Mob info panel:** looking at a creature shows its name, health and type in a small panel (T1).
+- **Title reveal:** the trailers slam a crest logo into the camera with motion blur (T1, T2). Our title screen and big System announcements can use a crest-slam.
+
+**World, lighting and terrain** (adds to §15 and §9)
+- **Weather with presence:** blizzards with wind-driven snow spirals, sandstorms with drifting dust and a huge dust cloud on the horizon, heavy rain over dark beaches (T1, T2).
+- **Colossal natural stone arches** you walk under (T2), like our Sky Pillars arches.
+- **Castle towns and harbours** with tall ships, ramparts, spires (T1, T2) for advanced civilizations.
+- **Festival plaza:** a marble plaza with a colonnade, fountains and a sky of confetti (M), an idea for a city event.
+- **Sea ruins** (R): see §9 red gate worlds.
+
+What this changes in the build order: nothing new is started by these notes. They raise the bar for the art and effect passes (§17), magic (§19), weapons and armor (§12b) and the HUD (§11).
