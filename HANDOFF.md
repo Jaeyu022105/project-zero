@@ -16,7 +16,7 @@ After every meaningful prompt or implementation pass, update this file with:
 - **Session logs (bottom, oldest first, newest last)** are history. Append one per task using the format `### Session Log â€” YYYY-MM-DD (Short Title)` with **Context & Direction Check**, **Changes Made**, **Verification Executed**, and **Remaining Recommendations**, separated by `---`. Do not rewrite old logs.
 - To find unlogged work, compare `git log -1 -- HANDOFF.md` with `git log` on `main`.
 
-Last caught up: **2026-12-03** (Codex 13 map/animation fixes, Marks wallet, Association desk and starter quests on `codex/13-association`). Also merged the uncommitted 2026-12-01 local work (gate rift look, ancient gate terrain/stones, animation exaggeration, skill poses, Colossus Breaker ground wave).
+Last caught up: **2026-12-03** (Association Frontier Office building, staff NPCs, wall bounty board & slips, appraiser, ranking board, and reception-only desk on `main`: `70c84c3`..`dc3a249`). Also includes Codex 13 map/animation fixes, Marks wallet, and Claude's rotating minimap/slanted HUD/world-map fixes.
 
 ---
 
@@ -28,7 +28,7 @@ Last caught up: **2026-12-03** (Codex 13 map/animation fixes, Marks wallet, Asso
 - A leveling system: levels, XP from kills, five stats, a System-style status window.
 - A job system: Job Change Quest at level 10 (auto-complete for now), weighted random jobs by rarity loaded from JSON.
 - Basic skills, job signature skills, milestone titles and milestone skills, and skillbooks.
-- Marks wallet (`projectzero:wallet`), status display, admin money commands, and threshold-based notices. The Hunter's Association currently has a craftable desk, owner-bound rank license, rank bonus for selling monster materials, and eight starter quests with saved progress/objectives. This is a first playable stand-in; town buildings and staff NPCs remain planned.
+- Marks wallet (`projectzero:wallet`), status display, admin money commands, and threshold-based notices. The Hunter's Association now has a placeable **Frontier Office** building (`AssociationCharterItem`, `/pz association build [facing]`, `AssociationBuilder`), four staff NPC roles (Receptionist, Quest Clerk, Appraiser, Lounge Hunters), wall-mounted **Bounty Boards** with physical **Bounty Slips** stamped by the Quest Clerk, an **Appraiser** buying monster parts/crystals with rank bonuses, a server-wide **Ranking Board**, and the reception-only `AssociationDeskBlock`. Higher-tier buildings, working hours, hunter stores, and wider quest content remain planned.
 - Awakening Stones & Awakening Shards: two-block crystal block, crystal formations, shard item + Shard Vessel, real job reroll backend, and Gate boss shard drops (custom village worldgen still planned).
 - Gates & Dungeons: free-floating rank-colored rifts with a planar opaque dark face and blocks pulsing in/out through it, inward mana streams, and central flecks (`GateBlock`, `GateBlockEntity`, `GateRiftRenderer`; `E..S`, `SMALL`, `MEDIUM`, `LARGE`), sea gates, carved stone-ring ancient gates with rank-lit stone and paving details and terrain-safe placement (`AncientGate`, 1/700 chunk worldgen + 10% natural share + ruin on clear), `projectzero:dungeon` void dimension with multi-chamber remnant-world cave dungeons (8 themes + flooded sea caves, `mana_crystal` clusters, scattered loot chests, return/exit rifts), gate aging surges & rank-ups (`projectzero:gateAging`, `AncientGate.setRank`), and 5-wave + boss dungeon breaks (`projectzero:dungeonBreaks`).
 - (Long term) A Monarch path.
@@ -2841,4 +2841,64 @@ Tested: `gradlew build` passes on the owner's PC. Not yet tested in game (runCli
 - `AssociationScreen`: window 360x250, SELL ALL moved to the footer, taller sell slots with the price under the icon, MARKS footer clear of the quest buttons. Kept small because the Association is moving to an NPC building (other thread).
 - `AssociationActionPacket` action 1 (sell one slot) now pays Marks; it used to remove the item for nothing.
 - Not compiled here (no Forge maven access).
+
+---
+
+### Session Log — 2026-12-03 (Gemini: Association building, staff, bounty board)
+
+**Context & Direction Check**
+- Built the five-stage Hunter's Association Frontier Office pass directly on `main` (`70c84c3`, `3412d11`, `5ead8db`, `03a8a0c`, `dc3a249`), turning the Association from a standalone craftable bench into a placeable multi-room building staffed by NPCs with wall bounty boards, stamped bounty slips, an appraiser, and a ranking board (§16c).
+- Code-only pass: all new skins, textures, and models are flat-color placeholders marked `TODO(claude-art)` for Claude's art pass. Did not touch `client/MinimapOverlay`, `client/map/*`, `client/hud/*`, `client/anim/*`, `client/fx/*`, worldgen, or biomes.
+
+**Changes Made**
+- **Stage 1 — Placeable Frontier Office building (`70c84c3`)**:
+  - `association/building/AssociationTier.java` (`FRONTIER_OFFICE`, commented higher tiers for future civilizations), `AssociationRoom.java`, `AssociationBuilder.java` (data-driven 23×17×8 char-grid rotated to all 4 horizontal facings; refuses to overwrite gates, ancient gate stones, waypoint stones, or bedrock; supports unloaded-chunk check).
+  - `association/building/AssociationCharterItem.java` (creative tab item, 2-click 10s confirmation to place a Frontier Office facing the player; placeholder scroll texture), `association/AssociationCommands.java` (`/pz association build [facing]`).
+- **Stage 2 — Association staff NPCs & Receptionist (`3412d11`)**:
+  - `association/npc/StaffRole.java`, `AssociationNpcNames.java` (original names + 12 non-repeating lounge rumors), `AssociationStaffEntity.java` (4 entity types in `ModEntities` + attributes + 4 `ForgeSpawnEggItem`s, home-post return, no-push, survival invulnerable, creative removable, Receptionist register/10s sneak-confirm reissue/status dialogue, Lounge Hunter rumor dialogue).
+  - `client/AssociationStaffRenderer.java` (`HumanoidMobRenderer` + `PlayerModel`, 6 flat-color 64×64 placeholder skins under `textures/entity/association/`).
+  - `AssociationBuilder.build` spawns 6 staff NPCs inside the office (1 Receptionist, 1 Quest Clerk, 1 Appraiser, 3 Lounge Hunters with variants 0..2).
+- **Stage 3 — Bounty board, bounty slips & Quest Clerk (`5ead8db`)**:
+  - `association/board/BountyRules.java`, `BountyBoardBlock.java`, `BountyBoardBlockEntity.java` (wall-mounted 2px `noOcclusion()`, 4 slots `NOTICE_0..3` multipart cuboids so taking a slip leaves a visible gap, daily refill from `QuestTemplate.STARTERS`, sneak-read / click-take).
+  - `association/board/BountySlipItem.java` (`BOUNTY_QUEST`, `BOUNTY_STAMPED`, `BOUNTY_OWNER`, `BOUNTY_OWNER_NAME` data components; `projectzero:stamped` item property), `BountyEvents.java` (`ItemTossEvent` abandon + 20t slow inventory check with 30s grace).
+  - `PlayerQuests.fromSlip` / `startFromSlip`, `AssociationBuilder` places & refills the 2 wall Bounty Boards, and `AssociationStaffEntity.interactQuestClerk` handles rank check, stamping, deliver turn-in, and reward payout.
+- **Stage 4 — Appraiser & Ranking Board (`03a8a0c`)**:
+  - `network/OpenAppraiserPacket.java`, `network/AppraiseActionPacket.java` (`ModNetwork.PROTOCOL_VERSION` bumped to `26`; server validates entity, `StaffRole.APPRAISER`, `<= 8` blocks, license; pays sell-one/stack/all with rank bonus; praise line on payouts `>= 50` Marks).
+  - `client/AppraiserScreen.java`, `client/AssociationClientHooks.openAppraiser`, `association/AssociationRankingData.java` (Overworld `SavedData`, updated on login & `PlayerLevelUpEvent`), `association/board/RankingBoardBlock.java` (wall-mounted top-10 + self chat list, placed by `AssociationBuilder`).
+- **Stage 5 — Desk becomes reception counter only (`dc3a249`)**:
+  - `network/AssociationActionPacket.java`: kept action `0` (register/reissue) only; removed actions 1–5.
+  - `client/AssociationScreen.java`: removed `SELL` and `QUESTS` tabs, kept `REGISTER` only, added muted hint line (`"Bounties are on the board. The appraiser buys materials."`), preserved Claude's layout fixes.
+  - Deleted `src/main/resources/data/projectzero/recipe/association_desk.json` (kept loot table).
+  - `association/QuestService.java`: removed unused `offers` and `accept`.
+  - `association/npc/AssociationStaffEntity.java`: checked completed legacy (non-slip) quest turn-in before `findBountySlip` so older saves with desk-started quests always turn in cleanly at a clerk.
+
+**Verification Executed**
+- Every stage built cleanly with `.\gradlew.bat build --no-daemon` (Java 21.0.7).
+- Every stage tested in a loaded single-player world (`run/saves/pz_task5_fresh`) with a save-and-quit reload pass and `run/logs/latest.log` checked for mod errors/exceptions (only pre-existing `projectzero:waypoint_stone` recipe parse error appeared):
+  - **Stage 1**: Done — bedrock & waypoint refusal, all 4 facings, 2-click charter confirmation, `/pz association build east`, reload persistence.
+  - **Stage 2**: Done — 6 staff NPCs spawned & persisted across reload, no-push/survival invulnerable, creative removable, Receptionist register & reissue, Lounge Hunter rumors.
+  - **Stage 3**: Done — board 4-slot fill, sneak-read, click-take gap, high-rank refusal, Hunt slip stamp, second-slip refusal, mid-quest reload persistence, Hunt turn-in payout, Deliver completion & turn-in, toss-abandon.
+  - **Stage 4**: Done — sell 1/stack/all payouts (`p1=4, pStack=36, pAll=20`), 12-block exploit refusal, `AppraiserScreen` render, Ranking Board click + automatic `PlayerLevelUpEvent` update, reload persistence.
+  - **Stage 5**: Done — `association_desk` recipe absent, reception-only desk screen opened cleanly, legacy non-slip `zombie_cleanup` quest persisted across reload and turned in at Quest Clerk.
+- **Not checked in game**: Visual inspection of the building proportions, NPC skin readability, bounty board cuboid alignment, and UI polish on the owner's PC (all art is placeholder `TODO(claude-art)`).
+
+**`TODO(claude-art)` Handoff List**
+- Building architecture, palette & interior dressing: `src/main/java/com/projectzero/association/building/AssociationBuilder.java`
+- Six NPC skins (Receptionist, Quest Clerk, Appraiser, 3 Lounge Hunter variants): `src/main/resources/assets/projectzero/textures/entity/association/{receptionist,quest_clerk,appraiser,lounge_hunter_0,lounge_hunter_1,lounge_hunter_2}.png`
+- Bounty board wood/paper textures & multipart notice cuboids: `src/main/resources/assets/projectzero/textures/block/{bounty_board_wood,bounty_notice_paper}.png`, `src/main/resources/assets/projectzero/blockstates/bounty_board.json`, `src/main/resources/assets/projectzero/models/block/bounty_board_*.json`
+- Bounty slip & stamped bounty slip icons/models: `src/main/resources/assets/projectzero/textures/item/{bounty_slip,bounty_slip_stamped}.png`, `src/main/resources/assets/projectzero/models/item/bounty_slip*.json`
+- Association Charter scroll icon/model: `src/main/resources/assets/projectzero/textures/item/association_charter.png`, `src/main/resources/assets/projectzero/models/item/association_charter.json`
+- Ranking board texture & model: `src/main/resources/assets/projectzero/textures/block/ranking_board.png`, `src/main/resources/assets/projectzero/models/block/ranking_board.json`
+- NPC dialogue box UI & wax-stamp sound effect: `src/main/java/com/projectzero/association/npc/AssociationStaffEntity.java` (currently uses chat lines and `SoundEvents.VILLAGER_WORK_CARTOGRAPHER`)
+
+**Open Questions for Owner**
+1. How many notices should fit on one bounty board? (Currently 4 in a 2×2 grid, with 2 boards per Frontier Office = 8 notices total.)
+2. How fast should boards refill? (Currently once per Minecraft day = 24,000 ticks.)
+3. Should lounge hunters eventually give small side bounties in addition to rumors?
+4. Should staff NPCs keep working hours now, or wait until civilizations/towns land?
+
+**Remaining Recommendations**
+1. Pre-existing starter quest `data/projectzero/association_quests/slime_survey.json` targets `#minecraft:slimes`, which is not a vanilla 1.21.1 entity_type tag (so killing slimes won't advance it until a `projectzero:slimes` tag or direct entity match is added).
+2. Claude art pass on all `TODO(claude-art)` items above, plus in-game visual walk-through of the Frontier Office.
+
 

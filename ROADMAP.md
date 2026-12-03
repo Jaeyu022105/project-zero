@@ -40,7 +40,7 @@ Status: ✅ done · 🔨 in progress · ⏳ next · ⬜ later
 
 ## Phase 5: Living civilizations (owner expansion 2026-11-27, DESIGN-DOCUMENT §16a to §18)
 18. ⬜ **Lowest-tier town:** shabby-shed spawn, waypoint stone in every house, Awakening Stone in the center.
-19. 🔨 **Hunter's Association:** Marks wallet, rank-based licenses, craftable desk, rank-scaled selling, and eight E–C starter quests are built; civilization buildings, staff NPCs, buying materials, and wider quest content remain.
+19. 🔨 **Hunter's Association:** Marks wallet, rank-based licenses, placeable Frontier Office building (`AssociationCharterItem`, `/pz association build`), staff NPCs (Receptionist, Quest Clerk, Appraiser, Lounge Hunters), wall Bounty Boards & stamped Bounty Slips, Appraiser material selling, server-wide Ranking Board, and reception-only desk are built (`TODO(claude-art)` for art polish); higher-tier buildings, working hours, hunter stores/butchery/training rooms, escorts, and wider quest content remain.
 20. ⬜ **NPC roles** (blacksmith, artisan, merchant, guard, realtor, builder) and crafting stations (Synthesizer, skill workbench).
 21. 🔨 **Minimap with quest markers**, Association quests: minimap/world-map objective hooks and the first eight Association quests are built; escorts and civilization discovery remain. Still planned: move it to the top left, detail/readability pass, Sense-scaled hostile sensing (DESIGN-DOCUMENT §11).
 22. ⬜ **Trains between tiers**, then subways, craftable waypoint stones.
