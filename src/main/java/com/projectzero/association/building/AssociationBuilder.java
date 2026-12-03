@@ -1,5 +1,6 @@
 package com.projectzero.association.building;
 
+import com.projectzero.association.board.AssociationSignBlock;
 import com.projectzero.registry.ModBlocks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -35,7 +36,7 @@ public final class AssociationBuilder {
      *   'Q' = quest counter desk             'R' = reception desk    'A' = appraisal desk
      *   'S' = bookshelf (records)            'L' = barrels (crates)  'p' = partition wall
      *   'T' = lounge table                   'H' = lounge chair      'C' = brick hearth / chimney
-     *   'F' = hearth fire                    'B' = bounty board      'K' = ranking board
+     *   'F' = hearth fire                    'B' = bounty board panel (Y=2..3)  'K' = ranking board (3x2)
      *   '1' receptionist, '2' quest clerk, '3' appraiser, '4'-'6' lounge hunters (posts)
      * Row Z=8 is the half-wall between the hall and the lounge: every non-floor cell in it is
      * built up to the ceiling. Art by Claude; edit the grid to restyle without touching logic.
@@ -44,8 +45,8 @@ public final class AssociationBuilder {
             //01234567890123456789012
             "P#WWW#P###OOO###P#WWW#P", // Z=0  front: windows, timber posts, 3-wide arch
             "#.......KY.c.Y........#", // Z=1  foyer: ranking board left of the arch, plants
-            "#B.........c.........LW", // Z=2  bounty boards on the west wall, crates east
-            "#..........c.........XW", // Z=3
+            "#B.........c.........LW", // Z=2  bounty board wall (3 wide, 2 tall) west, crates east
+            "#B.........c.........XW", // Z=3
             "PB.........c.........LP", // Z=4
             "#..........c..........#", // Z=5  runner up to the counter
             "#QQQQQ...RRRRR...AAAAA#", // Z=6  quest | reception | appraisal counters
@@ -243,13 +244,18 @@ public final class AssociationBuilder {
                         for (int y = 3; y <= WALL_TOP; y++) at.set(x, y, z, Blocks.BRICKS.defaultBlockState());
                     }
                     case 'B' -> {
-                        BlockPos boardPos = at.pos(x, 2, z);
-                        level.setBlock(boardPos, ModBlocks.BOUNTY_BOARD.get().defaultBlockState()
-                                .setValue(HorizontalDirectionalBlock.FACING, rightDir), Block.UPDATE_ALL);
-                        if (level.getBlockEntity(boardPos) instanceof com.projectzero.association.board.BountyBoardBlockEntity be) {
-                            be.tryRefill(level);
+                        // One panel per cell, two high; neighbours join into a single framed board wall.
+                        for (int y = 2; y <= 3; y++) {
+                            BlockPos boardPos = at.pos(x, y, z);
+                            BlockState board = ModBlocks.BOUNTY_BOARD.get().defaultBlockState()
+                                    .setValue(HorizontalDirectionalBlock.FACING, rightDir);
+                            level.setBlock(boardPos, com.projectzero.association.board.BountyBoardBlock
+                                    .withEdges(board, level, boardPos), Block.UPDATE_ALL);
+                            if (level.getBlockEntity(boardPos) instanceof com.projectzero.association.board.BountyBoardBlockEntity be) {
+                                be.tryRefill(level);
+                            }
+                            bountyBoards.add(boardPos);
                         }
-                        bountyBoards.add(boardPos);
                     }
                     case 'K' -> {
                         rankingBoard = at.pos(x, 2, z);
@@ -291,6 +297,16 @@ public final class AssociationBuilder {
                         .setValue(WallBannerBlock.FACING, frontDir), Block.UPDATE_CLIENTS);
             }
         }
+
+        // Signage: plaques over the board wall and the ranking board, hanging signs over each counter
+        // and the two lounge walkways. Each plaque is drawn three blocks wide around its block.
+        sign(at, 1, 4, 3, AssociationSignBlock.Kind.BOUNTIES, false, rightDir);
+        sign(at, 8, 4, 1, AssociationSignBlock.Kind.RANKINGS, false, backDir);
+        sign(at, 3, WALL_TOP, 5, AssociationSignBlock.Kind.QUESTS, true, frontDir);
+        sign(at, 11, WALL_TOP, 5, AssociationSignBlock.Kind.RECEPTION, true, frontDir);
+        sign(at, 19, WALL_TOP, 5, AssociationSignBlock.Kind.APPRAISAL, true, frontDir);
+        sign(at, 7, WALL_TOP, 8, AssociationSignBlock.Kind.LOUNGE, true, frontDir);
+        sign(at, 15, WALL_TOP, 8, AssociationSignBlock.Kind.LOUNGE, true, frontDir);
 
         // Pass 4: gable roof of deepslate tiles along X, timber-framed gable ends.
         BlockState frontStair = Blocks.DEEPSLATE_TILE_STAIRS.defaultBlockState()
@@ -363,6 +379,13 @@ public final class AssociationBuilder {
             case EAST -> CrossCollisionBlock.EAST;
             default -> CrossCollisionBlock.WEST;
         };
+    }
+
+    private static void sign(Placer at, int x, int y, int z, AssociationSignBlock.Kind kind, boolean hanging, Direction facing) {
+        at.set(x, y, z, ModBlocks.ASSOCIATION_SIGN.get().defaultBlockState()
+                .setValue(HorizontalDirectionalBlock.FACING, facing)
+                .setValue(AssociationSignBlock.KIND, kind)
+                .setValue(AssociationSignBlock.HANGING, hanging));
     }
 
     private static BlockState axis(BlockState log, Direction.Axis axis) {

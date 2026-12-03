@@ -1,0 +1,49 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "plaque": "projectzero:block/association_sign_reception",
+    "wood": "projectzero:block/bounty_board_wood",
+    "chain": "minecraft:block/chain",
+    "particle": "projectzero:block/bounty_board_wood"
+  },
+  "elements": [
+    {
+      "from": [
+        -16,
+        0,
+        14.5
+      ],
+      "to": [
+        32,
+        16,
+        16
+      ],
+      "faces": {
+        "north": {
+          "texture": "#plaque",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "south": {
+          "texture": "#wood"
+        },
+        "east": {
+          "texture": "#wood"
+        },
+        "west": {
+          "texture": "#wood"
+        },
+        "up": {
+          "texture": "#wood"
+        },
+        "down": {
+          "texture": "#wood"
+        }
+      }
+    }
+  ]
+}

@@ -14,6 +14,7 @@ from pz_art import save
 
 TEX = Path("src/main/resources/assets/projectzero/textures")
 MODELS = Path("src/main/resources/assets/projectzero/models")
+BLOCKSTATES = Path("src/main/resources/assets/projectzero/blockstates")
 
 
 def hexc(h, a=255):
@@ -123,26 +124,144 @@ def notices():
     return im
 
 
+FONT = {  # 3x5 capitals, rows top to bottom
+    "A": ["010", "101", "111", "101", "101"], "B": ["110", "101", "110", "101", "110"],
+    "C": ["011", "100", "100", "100", "011"], "D": ["110", "101", "101", "101", "110"],
+    "E": ["111", "100", "110", "100", "111"], "G": ["011", "100", "101", "101", "011"],
+    "H": ["101", "101", "111", "101", "101"], "I": ["111", "010", "010", "010", "111"],
+    "K": ["101", "101", "110", "101", "101"], "L": ["100", "100", "100", "100", "111"],
+    "N": ["111", "101", "101", "101", "101"], "O": ["010", "101", "101", "101", "010"],
+    "P": ["110", "101", "110", "100", "100"], "Q": ["010", "101", "101", "111", "011"],
+    "R": ["110", "101", "110", "101", "101"], "S": ["011", "100", "010", "001", "110"],
+    "T": ["111", "010", "010", "010", "010"], "U": ["101", "101", "101", "101", "011"],
+    "W": ["101", "101", "111", "111", "101"], " ": ["000"] * 5,
+}
+RANK_COLORS = {"S": GOLD[2], "A": hexc("d9483f"), "B": hexc("a35ee0"), "C": hexc("3f8fe0"),
+               "D": hexc("4fb862"), "E": hexc("9aa4ae")}
+
+
+def text(px, word, x, y, color, shadow=None):
+    for ch in word:
+        for r, row in enumerate(FONT[ch]):
+            for c, bit in enumerate(row):
+                if bit == "1":
+                    if shadow:
+                        px[x + c, y + r + 1] = shadow if px[x + c, y + r + 1] != color else color
+                    px[x + c, y + r] = color
+        x += 4
+
+
+def text_width(word):
+    return len(word) * 4 - 1
+
+
 def ranking_board():
-    """Slate honor board in a dark frame: gold header plaque, then gold, silver and bronze rows."""
-    im, px = canvas()
-    for y in range(16):
-        for x in range(16):
-            px[x, y] = SLATE[1] if (x + y) % 7 else SLATE[2]
-    for i in range(16):
-        px[i, 0] = FRAME[3]; px[0, i] = FRAME[3]
-        px[i, 15] = FRAME[0]; px[15, i] = FRAME[0]
-        px[i, 1] = FRAME[1] if 0 < i < 15 else px[i, 1]
-    for x in range(3, 13):                                    # header plaque
-        px[x, 2] = GOLD[2]; px[x, 3] = GOLD[1]
-    px[3, 2] = GOLD[3]
-    px[7, 2] = CYAN[2]; px[8, 2] = CYAN[2]; px[7, 3] = CYAN[1]; px[8, 3] = CYAN[1]   # crest
-    rows = [(5, GOLD[2], 11), (7, hexc("c8d0da"), 10), (9, hexc("b07a4a"), 10), (11, SLATE[3], 9), (13, SLATE[3], 8)]
-    for y, c, length in rows:
-        px[2, y] = c                                          # place marker
-        for x in range(4, 4 + length - 2):
-            px[x, y] = hexc("aab6c4") if x < 4 + length - 5 else c
-    px[13, 5] = GOLD[3]                                       # top hunter glint
+    """48x32 honor board: carved frame, crest and title, a gold/silver/bronze podium, then ranked rows."""
+    w, h = 48, 32
+    im = Image.new("RGBA", (w, h), CLEAR)
+    px = im.load()
+    for y in range(h):
+        for x in range(w):
+            c = SLATE[1] if (x * 3 + y * 5) % 17 else SLATE[2]
+            if y > 26:
+                c = SLATE[0] if c == SLATE[1] else SLATE[1]
+            px[x, y] = c
+    for x in range(w):                                         # frame, lit top-left
+        px[x, 0] = FRAME[4]; px[x, 1] = FRAME[2]
+        px[x, h - 1] = FRAME[0]; px[x, h - 2] = FRAME[1]
+    for y in range(h):
+        px[0, y] = FRAME[3]; px[1, y] = FRAME[2]
+        px[w - 1, y] = FRAME[0]; px[w - 2, y] = FRAME[1]
+    for x, y in ((2, 2), (w - 3, 2), (2, h - 3), (w - 3, h - 3)):   # brass corner studs
+        px[x, y] = GOLD[2]
+    # title band with the crest in the middle
+    for x in range(4, w - 4):
+        px[x, 3] = GOLD[1]; px[x, 9] = GOLD[0]
+    text(px, "HUNTERS", (w - text_width("HUNTERS")) // 2, 4, GOLD[3], SLATE[0])
+    for cx in (4, w - 8):                                     # Association crest at both ends
+        for x, y, c in ((cx + 1, 4, SILVER_L), (cx + 2, 4, SILVER_L), (cx, 5, SILVER_L), (cx + 3, 5, SILVER_D),
+                        (cx + 1, 5, CYAN[2]), (cx + 2, 5, CYAN[3]), (cx, 6, SILVER_D), (cx + 3, 6, SILVER_D),
+                        (cx + 1, 6, CYAN[1]), (cx + 2, 6, CYAN[2]), (cx + 1, 7, SILVER_D), (cx + 2, 7, SILVER_D)):
+            px[x, y] = c
+    # podium: three portrait plaques, the winner raised in the middle
+    for (x0, top, metal, place) in ((18, 11, GOLD, 1), (6, 13, [hexc("6f7882"), hexc("aab4be"), hexc("dfe6ec")], 2),
+                                    (30, 14, [hexc("5e3a20"), hexc("9a6234"), hexc("c88a52")], 3)):
+        for y in range(top, 21):
+            for x in range(x0, x0 + 12):
+                edge = x in (x0, x0 + 11) or y in (top, 20)
+                px[x, y] = metal[1] if edge else SLATE[3]
+        px[x0, top] = metal[2]
+        hx = x0 + 5                                               # bust silhouette
+        for x, y in ((hx, top + 2), (hx + 1, top + 2), (hx, top + 3), (hx + 1, top + 3)):
+            px[x, y] = metal[2]
+        for x in range(hx - 2, hx + 4):
+            px[x, top + 5] = metal[1]
+        for x in range(x0 + 2, x0 + 10):
+            px[x, 19] = metal[0] if x % 2 else metal[1]          # name line
+        px[x0 + 10, top + 1] = metal[2]
+        for dy in range(place):                                   # place pips
+            px[x0 + 1, top + 2 + dy * 2] = metal[2]
+    # ranked rows 4..9: number tick, name line, rank badge
+    ranks = ["A", "B", "B", "C", "D", "E"]
+    for i, r in enumerate(ranks):
+        col, row = divmod(i, 3)
+        x0, y = 4 + col * 22, 23 + row * 2 + (1 if row else 0)
+        if y >= h - 2:
+            continue
+        px[x0, y] = hexc("aab6c4")
+        for x in range(x0 + 2, x0 + 14 - (i % 3) * 2):
+            px[x, y] = hexc("7d8a99") if x % 3 else hexc("aab6c4")
+        px[x0 + 16, y] = RANK_COLORS[r]
+        px[x0 + 17, y] = RANK_COLORS[r]
+    return im
+
+
+SILVER_L = hexc("dfe6ec")
+SILVER_D = hexc("8a97a6")
+PLAQUE = [hexc("2a1a12"), hexc("3a2619"), hexc("4e3322"), hexc("6a4630")]
+SIGN_ICONS = {
+    "BOUNTIES": [(0, 1), (1, 0), (1, 1), (1, 2), (2, 1), (1, 3), (1, 4)],          # pinned note
+    "RANKINGS": [(0, 1), (1, 0), (2, 1), (0, 2), (1, 2), (2, 2), (1, 3), (0, 4), (1, 4), (2, 4)],  # cup
+    "RECEPTION": [(1, 0), (0, 1), (1, 1), (2, 1), (0, 2), (2, 2), (0, 3), (1, 3), (2, 3)],  # bell
+    "QUESTS": [(1, 0), (1, 1), (0, 2), (1, 2), (2, 2), (1, 3), (1, 4)],            # stamp
+    "APPRAISAL": [(1, 0), (0, 1), (2, 1), (0, 2), (2, 2), (1, 3)],                 # gem
+    "LOUNGE": [(0, 1), (1, 1), (2, 1), (0, 2), (2, 2), (3, 2), (0, 3), (1, 3), (2, 3)],  # mug
+}
+
+
+def sign(word):
+    """48x16 plaque: dark carved wood, gold trim, the area name in gold capitals and an icon at each end."""
+    w, h = 48, 16
+    im = Image.new("RGBA", (w, h), CLEAR)
+    px = im.load()
+    for y in range(h):
+        for x in range(w):
+            c = PLAQUE[1] if (x // 6 + y // 5) % 2 else PLAQUE[2]
+            if (x * 5 + y * 3) % 13 == 0:
+                c = PLAQUE[3]
+            px[x, y] = c
+    for x in range(w):
+        px[x, 0] = PLAQUE[3]; px[x, h - 1] = PLAQUE[0]
+        px[x, 2] = GOLD[1]; px[x, h - 3] = GOLD[0]
+    for y in range(h):
+        px[0, y] = PLAQUE[3]; px[w - 1, y] = PLAQUE[0]
+        if 2 <= y <= h - 3:
+            px[2, y] = GOLD[1]; px[w - 3, y] = GOLD[0]
+    for x in range(3, w - 3):
+        px[x, 3] = PLAQUE[0]                                    # inner shadow under the top trim
+    for x, y in ((1, 1), (w - 2, 1), (1, h - 2), (w - 2, h - 2)):
+        px[x, y] = SILVER_L                                     # nail heads
+    tw = text_width(word)
+    tx = (w - tw) // 2
+    text(px, word, tx, 6, GOLD[3], PLAQUE[0])
+    icon = SIGN_ICONS[word]
+    if tw + 2 * 7 <= w - 8:
+        for ix in (tx - 6, tx + tw + 3):
+            for dx, dy in icon:
+                px[ix + dx, 6 + dy] = CYAN[2]
+    else:
+        for ix in (4, w - 6):                                    # long words: a small cyan stud instead
+            px[ix, 7] = CYAN[2]; px[ix + 1, 7] = CYAN[1]; px[ix, 8] = CYAN[1]; px[ix + 1, 8] = CYAN[0]
     return im
 
 
@@ -233,59 +352,137 @@ def all_faces(tex, uv=None, skip=()):
     return out
 
 
+FACING_Y = {"north": 0, "east": 90, "south": 180, "west": 270}
+
+
 def board_models():
+    """Bounty board panels: cork back, a frame rail per outer edge, four pinned notices.
+
+    Panels on one wall join into a single board, so the rails are separate multipart pieces switched
+    by the block's edge_* properties. Model space faces north, mounted on the south side of the block;
+    the reader's left is +x.
+    """
     wood, cork = "#wood", "#cork"
-    frame = {
-        "parent": "minecraft:block/block",
-        "textures": {"wood": "projectzero:block/bounty_board_wood",
-                     "cork": "projectzero:block/bounty_board_cork",
-                     "particle": "projectzero:block/bounty_board_wood"},
-        "elements": [
-            cube([1, 1, 15], [15, 15, 16], {"north": {"texture": cork}, "south": {"texture": wood}}),
-            cube([0, 0, 14], [1, 16, 16], all_faces(wood)),
-            cube([15, 0, 14], [16, 16, 16], all_faces(wood)),
-            cube([1, 0, 14], [15, 1, 16], all_faces(wood)),
-            cube([0, 15, 13.5], [16, 16.5, 16], all_faces(wood)),   # header rail with a small lip
-        ],
+    tex = {"wood": "projectzero:block/bounty_board_wood", "cork": "projectzero:block/bounty_board_cork",
+           "particle": "projectzero:block/bounty_board_wood"}
+    parts = {
+        "bounty_board_cork": [cube([0, 0, 15], [16, 16, 16], {"north": {"texture": cork}, "south": {"texture": wood},
+                                                              "up": {"texture": wood}, "down": {"texture": wood},
+                                                              "east": {"texture": wood}, "west": {"texture": wood}})],
+        "bounty_board_edge_left": [cube([15, 0, 14], [16, 16, 15], all_faces(wood, skip=("south",)))],
+        "bounty_board_edge_right": [cube([0, 0, 14], [1, 16, 15], all_faces(wood, skip=("south",)))],
+        "bounty_board_edge_down": [cube([0, 0, 14], [16, 1, 15], all_faces(wood, skip=("south",)))],
+        # top rail carries a little lip that catches the light
+        "bounty_board_edge_up": [cube([0, 15, 13.5], [16, 16.5, 15], all_faces(wood, skip=("south",)))],
     }
-    save_json(MODELS / "block/bounty_board_frame.json", frame)
-    # (x0, y0) of each notice on the board face, seen from the front; slot 0 is top-left.
+    for name, elements in parts.items():
+        save_json(MODELS / f"block/{name}.json", {"parent": "minecraft:block/block", "textures": tex, "elements": elements})
+    old = MODELS / "block/bounty_board_frame.json"
+    if old.exists():
+        old.unlink()
+    # (x0, y0) of each notice on the face; slot 0 is the reader's top-left (high x).
     spots = [(8.5, 8.25), (1.5, 8.75), (8.25, 1.5), (1.75, 1.25)]
+    notice_elements = []
     for i, ((ox, oy), (ax, ay)) in enumerate(zip(spots, NOTICE_AT)):
         uv = [ax, ay, ax + 6, ay + 6]
         edge = [ax, ay, ax + 6, ay + 1]
         pin = [ax + 2, ay - 1, ax + 3, ay]
         cx = ox + 3
-        model = {
+        els = [
+            cube([ox, oy, 14.75], [ox + 6, oy + 6, 15],
+                 {"north": {"texture": "#paper", "uv": uv},
+                  "east": {"texture": "#paper", "uv": edge}, "west": {"texture": "#paper", "uv": edge},
+                  "up": {"texture": "#paper", "uv": edge}, "down": {"texture": "#paper", "uv": edge}}),
+            cube([cx - 0.5, oy + 4.75, 14.25], [cx + 0.5, oy + 5.75, 14.75], all_faces("#paper", pin, skip=("south",))),
+        ]
+        notice_elements += els
+        save_json(MODELS / f"block/bounty_board_notice_{i}.json", {
             "textures": {"paper": "projectzero:block/bounty_notice_paper",
                          "particle": "projectzero:block/bounty_notice_paper"},
-            "elements": [
-                cube([ox, oy, 14.75], [ox + 6, oy + 6, 15],
-                     {"north": {"texture": "#paper", "uv": uv},
-                      "east": {"texture": "#paper", "uv": edge}, "west": {"texture": "#paper", "uv": edge},
-                      "up": {"texture": "#paper", "uv": edge}, "down": {"texture": "#paper", "uv": edge}}),
-                cube([cx - 0.5, oy + 4.75, 14.25], [cx + 0.5, oy + 5.75, 14.75], all_faces("#paper", pin, skip=("south",))),
-            ],
-        }
-        save_json(MODELS / f"block/bounty_board_notice_{i}.json", model)
+            "elements": els})
+    multipart = []
+    for facing, y in FACING_Y.items():
+        multipart.append({"when": {"facing": facing}, "apply": {"model": "projectzero:block/bounty_board_cork", "y": y}})
+        for edge in ("up", "down", "left", "right"):
+            multipart.append({"when": {"facing": facing, f"edge_{edge}": "true"},
+                              "apply": {"model": f"projectzero:block/bounty_board_edge_{edge}", "y": y}})
+        for i in range(4):
+            multipart.append({"when": {"facing": facing, f"notice_{i}": "true"},
+                              "apply": {"model": f"projectzero:block/bounty_board_notice_{i}", "y": y}})
+    save_json(BLOCKSTATES / "bounty_board.json", {"multipart": multipart})
+    item = {"parent": "minecraft:block/block", "textures": {**tex, "paper": "projectzero:block/bounty_notice_paper"},
+            "elements": [e for name in parts for e in parts[name]] + notice_elements}
+    save_json(MODELS / "item/bounty_board.json", item)
+
+    # Ranking board: one block drawn three wide and two tall (x -16..32, y 0..32) on a 48x32 face.
     ranking = {
         "parent": "minecraft:block/block",
         "textures": {"board": "projectzero:block/ranking_board", "wood": "projectzero:block/bounty_board_wood",
                      "particle": "projectzero:block/ranking_board"},
         "elements": [
-            cube([0, 0, 14.5], [16, 16, 16], {"north": {"texture": "#board", "uv": [0, 0, 16, 16]},
-                                              "south": {"texture": "#wood"},
-                                              "east": {"texture": "#wood"}, "west": {"texture": "#wood"},
-                                              "up": {"texture": "#wood"}, "down": {"texture": "#wood"}}),
-            cube([3, 12, 14], [13, 14, 14.5], {"north": {"texture": "#board", "uv": [3, 2, 13, 4]},
-                                                "east": {"texture": "#board", "uv": [12, 2, 13, 4]},
-                                                "west": {"texture": "#board", "uv": [3, 2, 4, 4]},
-                                                "up": {"texture": "#board", "uv": [3, 2, 13, 3]},
-                                                "down": {"texture": "#board", "uv": [3, 3, 13, 4]}}),
-            cube([-0.5, 15.5, 13.5], [16.5, 16.5, 16], all_faces("#wood")),   # crown moulding
+            cube([-16, 0, 14.5], [32, 32, 16], {"north": {"texture": "#board", "uv": [0, 0, 16, 16]},
+                                                "south": {"texture": "#wood"},
+                                                "east": {"texture": "#wood"}, "west": {"texture": "#wood"},
+                                                "up": {"texture": "#wood"}, "down": {"texture": "#wood"}}),
+            # crown moulding along the top and a ledge along the bottom
+            cube([-16.5, 31, 13.5], [32.5, 32.5, 16], all_faces("#wood")),
+            cube([-16, -0.5, 13.75], [32, 0.75, 14.5], all_faces("#wood")),
         ],
     }
     save_json(MODELS / "block/ranking_board.json", ranking)
+    save_json(MODELS / "item/ranking_board.json", {
+        "parent": "projectzero:block/ranking_board",
+        "display": {
+            "gui": {"rotation": [0, 180, 0], "translation": [0, -2, 0], "scale": [0.32, 0.32, 0.32]},
+            "fixed": {"rotation": [0, 180, 0], "scale": [0.3, 0.3, 0.3]},
+            "ground": {"translation": [0, 3, 0], "scale": [0.12, 0.12, 0.12]},
+            "thirdperson_righthand": {"rotation": [75, 225, 0], "translation": [0, 2.5, 0], "scale": [0.15, 0.15, 0.15]},
+            "firstperson_righthand": {"rotation": [0, 225, 0], "translation": [0, 2, 0], "scale": [0.18, 0.18, 0.18]},
+            "firstperson_lefthand": {"rotation": [0, 225, 0], "translation": [0, 2, 0], "scale": [0.18, 0.18, 0.18]},
+        }})
+
+
+SIGN_KINDS = ["bounties", "rankings", "reception", "quests", "appraisal", "lounge"]
+
+
+def sign_models():
+    """Three-block plaques. Wall: on the south side, y 0..16. Hanging: centered, on two chains."""
+    variants = {}
+    for kind in SIGN_KINDS:
+        tex = {"plaque": f"projectzero:block/association_sign_{kind}", "wood": "projectzero:block/bounty_board_wood",
+               "chain": "minecraft:block/chain", "particle": "projectzero:block/bounty_board_wood"}
+        edge_h = {"texture": "#wood"}
+        wall = {"parent": "minecraft:block/block", "textures": tex, "elements": [
+            cube([-16, 0, 14.5], [32, 16, 16], {"north": {"texture": "#plaque", "uv": [0, 0, 16, 16]},
+                                               "south": edge_h, "east": edge_h, "west": edge_h,
+                                               "up": edge_h, "down": edge_h}),
+        ]}
+        hanging = {"parent": "minecraft:block/block", "render_type": "minecraft:cutout", "textures": tex, "elements": [
+            cube([-16, -3, 7.25], [32, 13, 8.75], {"north": {"texture": "#plaque", "uv": [0, 0, 16, 16]},
+                                                  "south": {"texture": "#plaque", "uv": [0, 0, 16, 16]},
+                                                  "east": edge_h, "west": edge_h, "up": edge_h, "down": edge_h}),
+        ]}
+        for cx in (-9.5, 23.5):
+            hanging["elements"].append(cube([cx, 13, 8], [cx + 3, 16, 8], {
+                "north": {"texture": "#chain", "uv": [0, 0, 3, 3]}, "south": {"texture": "#chain", "uv": [0, 0, 3, 3]}}))
+            hanging["elements"].append(cube([cx + 1.5, 13, 6.5], [cx + 1.5, 16, 9.5], {
+                "east": {"texture": "#chain", "uv": [3, 0, 6, 3]}, "west": {"texture": "#chain", "uv": [3, 0, 6, 3]}}))
+        save_json(MODELS / f"block/association_sign_{kind}.json", wall)
+        save_json(MODELS / f"block/association_sign_{kind}_hanging.json", hanging)
+        for facing, y in FACING_Y.items():
+            variants[f"facing={facing},hanging=false,kind={kind}"] = {"model": f"projectzero:block/association_sign_{kind}", "y": y}
+            variants[f"facing={facing},hanging=true,kind={kind}"] = {"model": f"projectzero:block/association_sign_{kind}_hanging", "y": y}
+    save_json(BLOCKSTATES / "association_sign.json", {"variants": variants})
+    save_json(MODELS / "item/association_sign.json", {
+        "parent": "projectzero:block/association_sign_bounties",
+        "display": {
+            "gui": {"rotation": [0, 180, 0], "translation": [0, 0, 0], "scale": [0.3, 0.3, 0.3]},
+            "fixed": {"rotation": [0, 180, 0], "scale": [0.3, 0.3, 0.3]},
+            "ground": {"translation": [0, 3, 0], "scale": [0.12, 0.12, 0.12]},
+            "thirdperson_righthand": {"rotation": [75, 225, 0], "translation": [0, 2.5, 0], "scale": [0.15, 0.15, 0.15]},
+            "firstperson_righthand": {"rotation": [0, 225, 0], "translation": [0, 2, 0], "scale": [0.18, 0.18, 0.18]},
+            "firstperson_lefthand": {"rotation": [0, 225, 0], "translation": [0, 2, 0], "scale": [0.18, 0.18, 0.18]},
+        }})
 
 
 def save_json(path, data):
@@ -300,7 +497,10 @@ def main():
     save(slip(False), TEX / "item/bounty_slip.png")
     save(slip(True), TEX / "item/bounty_slip_stamped.png")
     save(charter(), TEX / "item/association_charter.png")
+    for kind in SIGN_KINDS:
+        save(sign(kind.upper()), TEX / f"block/association_sign_{kind}.png")
     board_models()
+    sign_models()
 
 
 if __name__ == "__main__":

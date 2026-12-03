@@ -5,7 +5,47 @@
         "facing": "north"
       },
       "apply": {
-        "model": "projectzero:block/bounty_board_frame",
+        "model": "projectzero:block/bounty_board_cork",
+        "y": 0
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "edge_up": "true"
+      },
+      "apply": {
+        "model": "projectzero:block/bounty_board_edge_up",
+        "y": 0
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "edge_down": "true"
+      },
+      "apply": {
+        "model": "projectzero:block/bounty_board_edge_down",
+        "y": 0
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "edge_left": "true"
+      },
+      "apply": {
+        "model": "projectzero:block/bounty_board_edge_left",
+        "y": 0
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "edge_right": "true"
+      },
+      "apply": {
+        "model": "projectzero:block/bounty_board_edge_right",
         "y": 0
       }
     },
@@ -54,7 +94,47 @@
         "facing": "east"
       },
       "apply": {
-        "model": "projectzero:block/bounty_board_frame",
+        "model": "projectzero:block/bounty_board_cork",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "edge_up": "true"
+      },
+      "apply": {
+        "model": "projectzero:block/bounty_board_edge_up",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "edge_down": "true"
+      },
+      "apply": {
+        "model": "projectzero:block/bounty_board_edge_down",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "edge_left": "true"
+      },
+      "apply": {
+        "model": "projectzero:block/bounty_board_edge_left",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "edge_right": "true"
+      },
+      "apply": {
+        "model": "projectzero:block/bounty_board_edge_right",
         "y": 90
       }
     },
@@ -103,7 +183,47 @@
         "facing": "south"
       },
       "apply": {
-        "model": "projectzero:block/bounty_board_frame",
+        "model": "projectzero:block/bounty_board_cork",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "edge_up": "true"
+      },
+      "apply": {
+        "model": "projectzero:block/bounty_board_edge_up",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "edge_down": "true"
+      },
+      "apply": {
+        "model": "projectzero:block/bounty_board_edge_down",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "edge_left": "true"
+      },
+      "apply": {
+        "model": "projectzero:block/bounty_board_edge_left",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "edge_right": "true"
+      },
+      "apply": {
+        "model": "projectzero:block/bounty_board_edge_right",
         "y": 180
       }
     },
@@ -152,7 +272,47 @@
         "facing": "west"
       },
       "apply": {
-        "model": "projectzero:block/bounty_board_frame",
+        "model": "projectzero:block/bounty_board_cork",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "edge_up": "true"
+      },
+      "apply": {
+        "model": "projectzero:block/bounty_board_edge_up",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "edge_down": "true"
+      },
+      "apply": {
+        "model": "projectzero:block/bounty_board_edge_down",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "edge_left": "true"
+      },
+      "apply": {
+        "model": "projectzero:block/bounty_board_edge_left",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "edge_right": "true"
+      },
+      "apply": {
+        "model": "projectzero:block/bounty_board_edge_right",
         "y": 270
       }
     },

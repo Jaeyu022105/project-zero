@@ -1,0 +1,196 @@
+{
+  "variants": {
+    "facing=north,hanging=false,kind=bounties": {
+      "model": "projectzero:block/association_sign_bounties",
+      "y": 0
+    },
+    "facing=north,hanging=true,kind=bounties": {
+      "model": "projectzero:block/association_sign_bounties_hanging",
+      "y": 0
+    },
+    "facing=east,hanging=false,kind=bounties": {
+      "model": "projectzero:block/association_sign_bounties",
+      "y": 90
+    },
+    "facing=east,hanging=true,kind=bounties": {
+      "model": "projectzero:block/association_sign_bounties_hanging",
+      "y": 90
+    },
+    "facing=south,hanging=false,kind=bounties": {
+      "model": "projectzero:block/association_sign_bounties",
+      "y": 180
+    },
+    "facing=south,hanging=true,kind=bounties": {
+      "model": "projectzero:block/association_sign_bounties_hanging",
+      "y": 180
+    },
+    "facing=west,hanging=false,kind=bounties": {
+      "model": "projectzero:block/association_sign_bounties",
+      "y": 270
+    },
+    "facing=west,hanging=true,kind=bounties": {
+      "model": "projectzero:block/association_sign_bounties_hanging",
+      "y": 270
+    },
+    "facing=north,hanging=false,kind=rankings": {
+      "model": "projectzero:block/association_sign_rankings",
+      "y": 0
+    },
+    "facing=north,hanging=true,kind=rankings": {
+      "model": "projectzero:block/association_sign_rankings_hanging",
+      "y": 0
+    },
+    "facing=east,hanging=false,kind=rankings": {
+      "model": "projectzero:block/association_sign_rankings",
+      "y": 90
+    },
+    "facing=east,hanging=true,kind=rankings": {
+      "model": "projectzero:block/association_sign_rankings_hanging",
+      "y": 90
+    },
+    "facing=south,hanging=false,kind=rankings": {
+      "model": "projectzero:block/association_sign_rankings",
+      "y": 180
+    },
+    "facing=south,hanging=true,kind=rankings": {
+      "model": "projectzero:block/association_sign_rankings_hanging",
+      "y": 180
+    },
+    "facing=west,hanging=false,kind=rankings": {
+      "model": "projectzero:block/association_sign_rankings",
+      "y": 270
+    },
+    "facing=west,hanging=true,kind=rankings": {
+      "model": "projectzero:block/association_sign_rankings_hanging",
+      "y": 270
+    },
+    "facing=north,hanging=false,kind=reception": {
+      "model": "projectzero:block/association_sign_reception",
+      "y": 0
+    },
+    "facing=north,hanging=true,kind=reception": {
+      "model": "projectzero:block/association_sign_reception_hanging",
+      "y": 0
+    },
+    "facing=east,hanging=false,kind=reception": {
+      "model": "projectzero:block/association_sign_reception",
+      "y": 90
+    },
+    "facing=east,hanging=true,kind=reception": {
+      "model": "projectzero:block/association_sign_reception_hanging",
+      "y": 90
+    },
+    "facing=south,hanging=false,kind=reception": {
+      "model": "projectzero:block/association_sign_reception",
+      "y": 180
+    },
+    "facing=south,hanging=true,kind=reception": {
+      "model": "projectzero:block/association_sign_reception_hanging",
+      "y": 180
+    },
+    "facing=west,hanging=false,kind=reception": {
+      "model": "projectzero:block/association_sign_reception",
+      "y": 270
+    },
+    "facing=west,hanging=true,kind=reception": {
+      "model": "projectzero:block/association_sign_reception_hanging",
+      "y": 270
+    },
+    "facing=north,hanging=false,kind=quests": {
+      "model": "projectzero:block/association_sign_quests",
+      "y": 0
+    },
+    "facing=north,hanging=true,kind=quests": {
+      "model": "projectzero:block/association_sign_quests_hanging",
+      "y": 0
+    },
+    "facing=east,hanging=false,kind=quests": {
+      "model": "projectzero:block/association_sign_quests",
+      "y": 90
+    },
+    "facing=east,hanging=true,kind=quests": {
+      "model": "projectzero:block/association_sign_quests_hanging",
+      "y": 90
+    },
+    "facing=south,hanging=false,kind=quests": {
+      "model": "projectzero:block/association_sign_quests",
+      "y": 180
+    },
+    "facing=south,hanging=true,kind=quests": {
+      "model": "projectzero:block/association_sign_quests_hanging",
+      "y": 180
+    },
+    "facing=west,hanging=false,kind=quests": {
+      "model": "projectzero:block/association_sign_quests",
+      "y": 270
+    },
+    "facing=west,hanging=true,kind=quests": {
+      "model": "projectzero:block/association_sign_quests_hanging",
+      "y": 270
+    },
+    "facing=north,hanging=false,kind=appraisal": {
+      "model": "projectzero:block/association_sign_appraisal",
+      "y": 0
+    },
+    "facing=north,hanging=true,kind=appraisal": {
+      "model": "projectzero:block/association_sign_appraisal_hanging",
+      "y": 0
+    },
+    "facing=east,hanging=false,kind=appraisal": {
+      "model": "projectzero:block/association_sign_appraisal",
+      "y": 90
+    },
+    "facing=east,hanging=true,kind=appraisal": {
+      "model": "projectzero:block/association_sign_appraisal_hanging",
+      "y": 90
+    },
+    "facing=south,hanging=false,kind=appraisal": {
+      "model": "projectzero:block/association_sign_appraisal",
+      "y": 180
+    },
+    "facing=south,hanging=true,kind=appraisal": {
+      "model": "projectzero:block/association_sign_appraisal_hanging",
+      "y": 180
+    },
+    "facing=west,hanging=false,kind=appraisal": {
+      "model": "projectzero:block/association_sign_appraisal",
+      "y": 270
+    },
+    "facing=west,hanging=true,kind=appraisal": {
+      "model": "projectzero:block/association_sign_appraisal_hanging",
+      "y": 270
+    },
+    "facing=north,hanging=false,kind=lounge": {
+      "model": "projectzero:block/association_sign_lounge",
+      "y": 0
+    },
+    "facing=north,hanging=true,kind=lounge": {
+      "model": "projectzero:block/association_sign_lounge_hanging",
+      "y": 0
+    },
+    "facing=east,hanging=false,kind=lounge": {
+      "model": "projectzero:block/association_sign_lounge",
+      "y": 90
+    },
+    "facing=east,hanging=true,kind=lounge": {
+      "model": "projectzero:block/association_sign_lounge_hanging",
+      "y": 90
+    },
+    "facing=south,hanging=false,kind=lounge": {
+      "model": "projectzero:block/association_sign_lounge",
+      "y": 180
+    },
+    "facing=south,hanging=true,kind=lounge": {
+      "model": "projectzero:block/association_sign_lounge_hanging",
+      "y": 180
+    },
+    "facing=west,hanging=false,kind=lounge": {
+      "model": "projectzero:block/association_sign_lounge",
+      "y": 270
+    },
+    "facing=west,hanging=true,kind=lounge": {
+      "model": "projectzero:block/association_sign_lounge_hanging",
+      "y": 270
+    }
+  }
+}

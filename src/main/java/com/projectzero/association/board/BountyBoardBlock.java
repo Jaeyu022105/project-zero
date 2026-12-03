@@ -39,7 +39,8 @@ import java.util.Map;
 /**
  * Wall-mounted Hunter Association bounty board with four paper notice slots (DESIGN-DOCUMENT.md §16c).
  * Right-click pulls a notice off as an unstamped {@link BountySlipItem}; sneak + right-click reads it.
- * Art and models: tools/textures/association_board.py (frame, cork, four notice multiparts with pins).
+ * Art and models: tools/textures/association_board.py. Panels on one wall join into a single framed
+ * board (edge properties), each panel holding four notices.
  */
 public class BountyBoardBlock extends HorizontalDirectionalBlock implements EntityBlock {
     public static final MapCodec<BountyBoardBlock> CODEC = simpleCodec(BountyBoardBlock::new);
@@ -48,6 +49,11 @@ public class BountyBoardBlock extends HorizontalDirectionalBlock implements Enti
     public static final BooleanProperty NOTICE_1 = BooleanProperty.create("notice_1");
     public static final BooleanProperty NOTICE_2 = BooleanProperty.create("notice_2");
     public static final BooleanProperty NOTICE_3 = BooleanProperty.create("notice_3");
+    /** Frame rails: true where this panel is the outer edge of a board wall (no board beside it). */
+    public static final BooleanProperty EDGE_UP = BooleanProperty.create("edge_up");
+    public static final BooleanProperty EDGE_DOWN = BooleanProperty.create("edge_down");
+    public static final BooleanProperty EDGE_LEFT = BooleanProperty.create("edge_left");
+    public static final BooleanProperty EDGE_RIGHT = BooleanProperty.create("edge_right");
 
     private static final Map<Direction, VoxelShape> SHAPES = new EnumMap<>(Direction.class);
 
@@ -66,7 +72,11 @@ public class BountyBoardBlock extends HorizontalDirectionalBlock implements Enti
                 .setValue(NOTICE_0, true)
                 .setValue(NOTICE_1, true)
                 .setValue(NOTICE_2, true)
-                .setValue(NOTICE_3, true));
+                .setValue(NOTICE_3, true)
+                .setValue(EDGE_UP, true)
+                .setValue(EDGE_DOWN, true)
+                .setValue(EDGE_LEFT, true)
+                .setValue(EDGE_RIGHT, true));
     }
 
     @Override
@@ -76,14 +86,38 @@ public class BountyBoardBlock extends HorizontalDirectionalBlock implements Enti
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(FACING, NOTICE_0, NOTICE_1, NOTICE_2, NOTICE_3);
+        builder.add(FACING, NOTICE_0, NOTICE_1, NOTICE_2, NOTICE_3, EDGE_UP, EDGE_DOWN, EDGE_LEFT, EDGE_RIGHT);
     }
 
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext ctx) {
         Direction clicked = ctx.getClickedFace();
         Direction facing = clicked.getAxis().isHorizontal() ? clicked : ctx.getHorizontalDirection().getOpposite();
-        return defaultBlockState().setValue(FACING, facing);
+        return withEdges(defaultBlockState().setValue(FACING, facing), ctx.getLevel(), ctx.getClickedPos());
+    }
+
+    @Override
+    public BlockState updateShape(BlockState state, Direction direction, BlockState neighbor,
+                                  net.minecraft.world.level.LevelAccessor level, BlockPos pos, BlockPos neighborPos) {
+        return withEdges(state, level, pos);
+    }
+
+    /**
+     * Boards placed side by side or stacked on the same wall join into one board: the frame is only
+     * drawn on the outer edges. Left and right are as seen by someone reading the board.
+     */
+    public static BlockState withEdges(BlockState state, BlockGetter level, BlockPos pos) {
+        Direction facing = state.getValue(FACING);
+        Direction left = facing.getClockWise();
+        return state
+                .setValue(EDGE_UP, !joins(state, level.getBlockState(pos.above())))
+                .setValue(EDGE_DOWN, !joins(state, level.getBlockState(pos.below())))
+                .setValue(EDGE_LEFT, !joins(state, level.getBlockState(pos.relative(left))))
+                .setValue(EDGE_RIGHT, !joins(state, level.getBlockState(pos.relative(left.getOpposite()))));
+    }
+
+    private static boolean joins(BlockState self, BlockState other) {
+        return other.getBlock() == self.getBlock() && other.getValue(FACING) == self.getValue(FACING);
     }
 
     @Override

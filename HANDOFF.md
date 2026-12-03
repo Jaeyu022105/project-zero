@@ -2977,3 +2977,16 @@ Tested: `gradlew build` passes on the owner's PC. Not yet tested in game (runCli
 1. Claude art pass on `DialogueScreen` and `TradeScreen` (`TODO(claude-art)` list above).
 2. In-game feel check of typing speed (`dialogueTextSpeed` default 40 cps in `ClientConfig`) and frontier shop prices.
 
+
+---
+
+### Session Log — 2026-12-03 (Claude: board wall, big ranking board, Association signage)
+
+**Changes Made**
+- Owner ask: boards should take up a wall, with more detail and signs.
+- `BountyBoardBlock` gets `edge_up/down/left/right` (computed in placement and `updateShape`): panels with the same facing that touch on one wall join into one board, with the frame drawn only around the outside. Models split into `bounty_board_cork` + `bounty_board_edge_*` multiparts (`tools/textures/association_board.py` writes them and the blockstate). The Frontier Office now has a 3-wide, 2-tall board wall (6 panels, 24 notices) on the west wall.
+- Ranking board: still one block (the clickable one), but its model draws a 3x2 honor board (48x32 texture): crests and title, a gold/silver/bronze podium of portrait plaques, and ranked rows with rank-colored badges. Item model scaled down for the inventory.
+- New `association_sign` block (`association/board/AssociationSignBlock`): `kind` (bounties, rankings, reception, quests, appraisal, lounge) and `hanging`. A carved plaque three blocks wide with gold lettering and a cyan icon, on a wall or hanging from the ceiling on chains (no collision when hanging). Placing it against a ceiling makes it hang; in creative, right-click cycles the text. The builder hangs QUESTS / RECEPTION / APPRAISAL over the counters, LOUNGE over both walkways, and mounts BOUNTIES and RANKINGS over the boards.
+
+**Verification Executed**
+- Not compiled here. Needs a build and a look: board wall joins with one outer frame, notices still clickable per panel, ranking board and signs line up with the walls, hanging signs readable from both sides.

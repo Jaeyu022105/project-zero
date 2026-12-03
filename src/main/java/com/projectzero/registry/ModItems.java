@@ -128,6 +128,8 @@ public final class ModItems {
     public static final RegistryObject<Item> BOUNTY_BOARD = ITEMS.register("bounty_board",
             () -> new BlockItem(ModBlocks.BOUNTY_BOARD.get(), new Item.Properties()));
 
+    public static final RegistryObject<Item> ASSOCIATION_SIGN = ITEMS.register("association_sign",
+            () -> new BlockItem(ModBlocks.ASSOCIATION_SIGN.get(), new Item.Properties()));
     public static final RegistryObject<Item> RANKING_BOARD = ITEMS.register("ranking_board",
             () -> new BlockItem(ModBlocks.RANKING_BOARD.get(), new Item.Properties()));
 

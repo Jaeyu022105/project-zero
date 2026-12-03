@@ -440,6 +440,8 @@
   "screen.projectzero.trade.title": "Association Trade",
   "block.projectzero.ranking_board": "Ranking Board",
   "item.projectzero.ranking_board": "Ranking Board",
+  "block.projectzero.association_sign": "Association Sign",
+  "item.projectzero.association_sign": "Association Sign",
   "dialogue.projectzero.association.lounge.choice.more_news": "Any other news?",
   "dialogue.projectzero.association.lounge.choice.advice": "Got any advice?",
   "dialogue.projectzero.association.lounge.choice.bye": "See you around",
