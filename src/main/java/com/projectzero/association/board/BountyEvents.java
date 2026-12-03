@@ -76,11 +76,13 @@ public final class BountyEvents {
     @SubscribeEvent
     public static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
         MISSING_SLIP_SINCE.remove(event.getEntity().getUUID());
+        BountyBoardBlock.clearPendingAbandon(event.getEntity().getUUID());
     }
 
     @SubscribeEvent
     public static void onServerStopped(ServerStoppedEvent event) {
         MISSING_SLIP_SINCE.clear();
+        BountyBoardBlock.clearAllPendingAbandon();
     }
 
     private static boolean hasMatchingStampedSlip(ServerPlayer player, String questId) {

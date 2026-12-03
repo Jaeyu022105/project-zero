@@ -1,9 +1,11 @@
 package com.projectzero.association.board;
 
 import com.mojang.serialization.MapCodec;
+import com.projectzero.association.PlayerQuests;
 import com.projectzero.association.QuestService;
 import com.projectzero.association.QuestTemplate;
 import com.projectzero.registry.ModBlockEntities;
+import com.projectzero.registry.ModItems;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -12,7 +14,10 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
@@ -34,6 +39,8 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.EnumMap;
 import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Wall-mounted Hunter Association bounty board panel (DESIGN-DOCUMENT.md §16c).
@@ -50,6 +57,16 @@ public class BountyBoardBlock extends HorizontalDirectionalBlock implements Enti
     public static final BooleanProperty EDGE_RIGHT = BooleanProperty.create("edge_right");
 
     private static final Map<Direction, VoxelShape> SHAPES = new EnumMap<>(Direction.class);
+    private record PendingAbandonPin(BlockPos pos, String questId, long expiresTick) {}
+    private static final Map<UUID, PendingAbandonPin> PENDING_ABANDON = new ConcurrentHashMap<>();
+
+    public static void clearPendingAbandon(UUID playerId) {
+        PENDING_ABANDON.remove(playerId);
+    }
+
+    public static void clearAllPendingAbandon() {
+        PENDING_ABANDON.clear();
+    }
 
     static {
         // Thin 2-pixel board mounted against the opposite wall (facing = front outward direction).
@@ -128,6 +145,71 @@ public class BountyBoardBlock extends HorizontalDirectionalBlock implements Enti
         return type == ModBlockEntities.BOUNTY_BOARD.get()
                 ? (BlockEntityTicker<T>) (BlockEntityTicker<BountyBoardBlockEntity>) BountyBoardBlockEntity::serverTick
                 : null;
+    }
+
+    @Override
+    protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,
+                                              Player player, InteractionHand hand, BlockHitResult hit) {
+        if (!stack.is(ModItems.BOUNTY_SLIP.get())) {
+            return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+        }
+        if (level.isClientSide() || !(level instanceof ServerLevel sl) || !(player instanceof ServerPlayer sp)) {
+            return ItemInteractionResult.SUCCESS;
+        }
+        if (!(level.getBlockEntity(pos) instanceof BountyBoardBlockEntity be)) {
+            return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+        }
+        be.tryRefill(sl);
+
+        String questId = BountySlipItem.questId(stack);
+        if (questId == null || QuestService.byId(questId) == null) {
+            return ItemInteractionResult.CONSUME;
+        }
+
+        float[] uv = BountyRules.hitToFaceUV(state.getValue(FACING), pos, hit.getLocation());
+        if (be.notices().size() >= BountyRules.MAX_NOTICES_PER_PANEL
+                || !BountyRules.canPlace(state, be.notices(), uv[0], uv[1])) {
+            sp.displayClientMessage(Component.translatable("message.projectzero.bounty_board.no_room")
+                    .withStyle(ChatFormatting.GRAY), true);
+            return ItemInteractionResult.CONSUME;
+        }
+
+        boolean isActiveOwnStamped = BountySlipItem.isStamped(stack)
+                && sp.getUUID().toString().equals(BountySlipItem.ownerUuid(stack))
+                && questId.equals(PlayerQuests.active(sp));
+
+        if (isActiveOwnStamped) {
+            long now = sl.getGameTime();
+            PendingAbandonPin prev = PENDING_ABANDON.get(sp.getUUID());
+            if (prev == null || now > prev.expiresTick() || !pos.equals(prev.pos()) || !questId.equals(prev.questId())) {
+                PENDING_ABANDON.put(sp.getUUID(), new PendingAbandonPin(pos.immutable(), questId, now + BountyRules.ABANDON_CONFIRM_TICKS));
+                sp.displayClientMessage(Component.translatable("message.projectzero.bounty_board.pin_abandon_warn")
+                        .withStyle(ChatFormatting.YELLOW), true);
+                return ItemInteractionResult.CONSUME;
+            }
+            PENDING_ABANDON.remove(sp.getUUID());
+            RandomSource random = sl.getRandom();
+            float tilt = (random.nextFloat() * 2.0F - 1.0F) * BountyRules.MAX_TILT_DEG;
+            int pin = random.nextInt(BountyRules.PIN_COLOR_COUNT);
+            PinnedNotice pinned = new PinnedNotice(questId, uv[0], uv[1], tilt, pin, sp.getGameProfile().getName());
+            if (be.pinNotice(sl, state, pinned)) {
+                BountyEvents.abandonBounty(sp, Component.translatable("message.projectzero.bounty.abandoned"));
+                sl.playSound(null, pos, SoundEvents.ITEM_FRAME_ADD_ITEM, SoundSource.BLOCKS, 0.85F, 1.15F);
+            }
+            return ItemInteractionResult.CONSUME;
+        }
+
+        // Unstamped slip, closed/expired stamped slip, or someone else's stamped slip: pin back unstamped.
+        RandomSource random = sl.getRandom();
+        float tilt = (random.nextFloat() * 2.0F - 1.0F) * BountyRules.MAX_TILT_DEG;
+        int pin = random.nextInt(BountyRules.PIN_COLOR_COUNT);
+        PinnedNotice pinned = new PinnedNotice(questId, uv[0], uv[1], tilt, pin, sp.getGameProfile().getName());
+        if (be.pinNotice(sl, state, pinned)) {
+            stack.shrink(1);
+            sp.inventoryMenu.broadcastChanges();
+            sl.playSound(null, pos, SoundEvents.ITEM_FRAME_ADD_ITEM, SoundSource.BLOCKS, 0.85F, 1.15F);
+        }
+        return ItemInteractionResult.CONSUME;
     }
 
     @Override

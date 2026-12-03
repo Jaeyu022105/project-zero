@@ -429,6 +429,8 @@
   "item.projectzero.bounty_slip": "Bounty Slip",
   "message.projectzero.bounty_board.taken": "That notice has been taken.",
   "message.projectzero.bounty_board.empty": "There's no notice there.",
+  "message.projectzero.bounty_board.no_room": "No room there.",
+  "message.projectzero.bounty_board.pin_abandon_warn": "Pinning this back abandons your bounty. Click again to confirm.",
   "message.projectzero.bounty_board.took": "Pulled bounty notice: %s (take it to the Quest Clerk to stamp).",
   "message.projectzero.bounty.abandoned": "Bounty abandoned.",
   "message.projectzero.bounty.abandoned_lost": "Bounty abandoned (stamped slip lost).",
