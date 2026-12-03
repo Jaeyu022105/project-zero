@@ -32,6 +32,7 @@ public final class ClientModEvents {
         event.registerEntityRenderer(ModEntities.ASSOCIATION_APPRAISER.get(), AssociationStaffRenderer::new);
         event.registerEntityRenderer(ModEntities.ASSOCIATION_LOUNGE_HUNTER.get(), AssociationStaffRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.GATE_PORTAL.get(), GateRiftRenderer::new);
+        event.registerBlockEntityRenderer(ModBlockEntities.BOUNTY_BOARD.get(), BountyBoardRenderer::new);
     }
 
     /** Ancient gate runes take the gate's rank color while it is open, and a dead grey once cleared. */

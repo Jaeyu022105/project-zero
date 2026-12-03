@@ -406,9 +406,6 @@ def board_models():
         for edge in ("up", "down", "left", "right"):
             multipart.append({"when": {"facing": facing, f"edge_{edge}": "true"},
                               "apply": {"model": f"projectzero:block/bounty_board_edge_{edge}", "y": y}})
-        for i in range(4):
-            multipart.append({"when": {"facing": facing, f"notice_{i}": "true"},
-                              "apply": {"model": f"projectzero:block/bounty_board_notice_{i}", "y": y}})
     save_json(BLOCKSTATES / "bounty_board.json", {"multipart": multipart})
     item = {"parent": "minecraft:block/block", "textures": {**tex, "paper": "projectzero:block/bounty_notice_paper"},
             "elements": [e for name in parts for e in parts[name]] + notice_elements}

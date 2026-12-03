@@ -428,6 +428,7 @@
   "item.projectzero.bounty_board": "Bounty Board",
   "item.projectzero.bounty_slip": "Bounty Slip",
   "message.projectzero.bounty_board.taken": "That notice has been taken.",
+  "message.projectzero.bounty_board.empty": "There's no notice there.",
   "message.projectzero.bounty_board.took": "Pulled bounty notice: %s (take it to the Quest Clerk to stamp).",
   "message.projectzero.bounty.abandoned": "Bounty abandoned.",
   "message.projectzero.bounty.abandoned_lost": "Bounty abandoned (stamped slip lost).",

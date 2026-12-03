@@ -51,46 +51,6 @@
     },
     {
       "when": {
-        "facing": "north",
-        "notice_0": "true"
-      },
-      "apply": {
-        "model": "projectzero:block/bounty_board_notice_0",
-        "y": 0
-      }
-    },
-    {
-      "when": {
-        "facing": "north",
-        "notice_1": "true"
-      },
-      "apply": {
-        "model": "projectzero:block/bounty_board_notice_1",
-        "y": 0
-      }
-    },
-    {
-      "when": {
-        "facing": "north",
-        "notice_2": "true"
-      },
-      "apply": {
-        "model": "projectzero:block/bounty_board_notice_2",
-        "y": 0
-      }
-    },
-    {
-      "when": {
-        "facing": "north",
-        "notice_3": "true"
-      },
-      "apply": {
-        "model": "projectzero:block/bounty_board_notice_3",
-        "y": 0
-      }
-    },
-    {
-      "when": {
         "facing": "east"
       },
       "apply": {
@@ -135,46 +95,6 @@
       },
       "apply": {
         "model": "projectzero:block/bounty_board_edge_right",
-        "y": 90
-      }
-    },
-    {
-      "when": {
-        "facing": "east",
-        "notice_0": "true"
-      },
-      "apply": {
-        "model": "projectzero:block/bounty_board_notice_0",
-        "y": 90
-      }
-    },
-    {
-      "when": {
-        "facing": "east",
-        "notice_1": "true"
-      },
-      "apply": {
-        "model": "projectzero:block/bounty_board_notice_1",
-        "y": 90
-      }
-    },
-    {
-      "when": {
-        "facing": "east",
-        "notice_2": "true"
-      },
-      "apply": {
-        "model": "projectzero:block/bounty_board_notice_2",
-        "y": 90
-      }
-    },
-    {
-      "when": {
-        "facing": "east",
-        "notice_3": "true"
-      },
-      "apply": {
-        "model": "projectzero:block/bounty_board_notice_3",
         "y": 90
       }
     },
@@ -229,46 +149,6 @@
     },
     {
       "when": {
-        "facing": "south",
-        "notice_0": "true"
-      },
-      "apply": {
-        "model": "projectzero:block/bounty_board_notice_0",
-        "y": 180
-      }
-    },
-    {
-      "when": {
-        "facing": "south",
-        "notice_1": "true"
-      },
-      "apply": {
-        "model": "projectzero:block/bounty_board_notice_1",
-        "y": 180
-      }
-    },
-    {
-      "when": {
-        "facing": "south",
-        "notice_2": "true"
-      },
-      "apply": {
-        "model": "projectzero:block/bounty_board_notice_2",
-        "y": 180
-      }
-    },
-    {
-      "when": {
-        "facing": "south",
-        "notice_3": "true"
-      },
-      "apply": {
-        "model": "projectzero:block/bounty_board_notice_3",
-        "y": 180
-      }
-    },
-    {
-      "when": {
         "facing": "west"
       },
       "apply": {
@@ -313,46 +193,6 @@
       },
       "apply": {
         "model": "projectzero:block/bounty_board_edge_right",
-        "y": 270
-      }
-    },
-    {
-      "when": {
-        "facing": "west",
-        "notice_0": "true"
-      },
-      "apply": {
-        "model": "projectzero:block/bounty_board_notice_0",
-        "y": 270
-      }
-    },
-    {
-      "when": {
-        "facing": "west",
-        "notice_1": "true"
-      },
-      "apply": {
-        "model": "projectzero:block/bounty_board_notice_1",
-        "y": 270
-      }
-    },
-    {
-      "when": {
-        "facing": "west",
-        "notice_2": "true"
-      },
-      "apply": {
-        "model": "projectzero:block/bounty_board_notice_2",
-        "y": 270
-      }
-    },
-    {
-      "when": {
-        "facing": "west",
-        "notice_3": "true"
-      },
-      "apply": {
-        "model": "projectzero:block/bounty_board_notice_3",
         "y": 270
       }
     }

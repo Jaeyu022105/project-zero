@@ -28,7 +28,6 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.phys.BlockHitResult;
-import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jetbrains.annotations.Nullable;
@@ -37,18 +36,13 @@ import java.util.EnumMap;
 import java.util.Map;
 
 /**
- * Wall-mounted Hunter Association bounty board with four paper notice slots (DESIGN-DOCUMENT.md §16c).
- * Right-click pulls a notice off as an unstamped {@link BountySlipItem}; sneak + right-click reads it.
- * Art and models: tools/textures/association_board.py. Panels on one wall join into a single framed
- * board (edge properties), each panel holding four notices.
+ * Wall-mounted Hunter Association bounty board panel (DESIGN-DOCUMENT.md §16c).
+ * Panels on one wall join into a single framed cork board via {@code edge_*} properties.
+ * Notices are free-pinned in {@link BountyBoardBlockEntity} and rendered by {@code BountyBoardRenderer}.
  */
 public class BountyBoardBlock extends HorizontalDirectionalBlock implements EntityBlock {
     public static final MapCodec<BountyBoardBlock> CODEC = simpleCodec(BountyBoardBlock::new);
 
-    public static final BooleanProperty NOTICE_0 = BooleanProperty.create("notice_0");
-    public static final BooleanProperty NOTICE_1 = BooleanProperty.create("notice_1");
-    public static final BooleanProperty NOTICE_2 = BooleanProperty.create("notice_2");
-    public static final BooleanProperty NOTICE_3 = BooleanProperty.create("notice_3");
     /** Frame rails: true where this panel is the outer edge of a board wall (no board beside it). */
     public static final BooleanProperty EDGE_UP = BooleanProperty.create("edge_up");
     public static final BooleanProperty EDGE_DOWN = BooleanProperty.create("edge_down");
@@ -69,10 +63,6 @@ public class BountyBoardBlock extends HorizontalDirectionalBlock implements Enti
         super(properties);
         registerDefaultState(stateDefinition.any()
                 .setValue(FACING, Direction.NORTH)
-                .setValue(NOTICE_0, true)
-                .setValue(NOTICE_1, true)
-                .setValue(NOTICE_2, true)
-                .setValue(NOTICE_3, true)
                 .setValue(EDGE_UP, true)
                 .setValue(EDGE_DOWN, true)
                 .setValue(EDGE_LEFT, true)
@@ -86,7 +76,7 @@ public class BountyBoardBlock extends HorizontalDirectionalBlock implements Enti
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(FACING, NOTICE_0, NOTICE_1, NOTICE_2, NOTICE_3, EDGE_UP, EDGE_DOWN, EDGE_LEFT, EDGE_RIGHT);
+        builder.add(FACING, EDGE_UP, EDGE_DOWN, EDGE_LEFT, EDGE_RIGHT);
     }
 
     @Override
@@ -150,15 +140,16 @@ public class BountyBoardBlock extends HorizontalDirectionalBlock implements Enti
         }
         be.tryRefill(sl);
 
-        int slot = slotFromHit(state.getValue(FACING), pos, hit.getLocation());
-        String questId = be.slotQuestId(slot);
-        if (questId.isEmpty()) {
-            sp.sendSystemMessage(Component.translatable("message.projectzero.bounty_board.taken")
+        float[] uv = BountyRules.hitToFaceUV(state.getValue(FACING), pos, hit.getLocation());
+        int idx = be.noticeIndexAt(uv[0], uv[1]);
+        if (idx < 0) {
+            sp.sendSystemMessage(Component.translatable("message.projectzero.bounty_board.empty")
                     .withStyle(ChatFormatting.GRAY));
             return InteractionResult.SUCCESS;
         }
 
-        QuestTemplate q = QuestService.byId(questId);
+        PinnedNotice notice = be.noticeAt(idx);
+        QuestTemplate q = notice == null ? null : QuestService.byId(notice.questId());
         if (q == null) return InteractionResult.PASS;
 
         if (sp.isShiftKeyDown()) {
@@ -170,9 +161,9 @@ public class BountyBoardBlock extends HorizontalDirectionalBlock implements Enti
             return InteractionResult.SUCCESS;
         }
 
-        String taken = be.takeSlot(sl, slot);
+        PinnedNotice taken = be.takeNotice(sl, idx);
         if (taken == null) return InteractionResult.PASS;
-        ItemStack slip = BountySlipItem.create(taken);
+        ItemStack slip = BountySlipItem.create(taken.questId());
         if (!sp.getInventory().add(slip)) {
             sp.drop(slip, false);
         }
@@ -180,22 +171,5 @@ public class BountyBoardBlock extends HorizontalDirectionalBlock implements Enti
         sp.sendSystemMessage(Component.translatable("message.projectzero.bounty_board.took",
                 BountyRules.formatSummary(q)).withStyle(ChatFormatting.AQUA));
         return InteractionResult.CONSUME;
-    }
-
-    /** Maps a click on the board's front face to slot 0 (TL), 1 (TR), 2 (BL), or 3 (BR). */
-    public static int slotFromHit(Direction facing, BlockPos pos, Vec3 hitLoc) {
-        double rx = hitLoc.x - pos.getX();
-        double ry = hitLoc.y - pos.getY();
-        double rz = hitLoc.z - pos.getZ();
-        double u = switch (facing) {
-            case NORTH -> 1.0 - rx;
-            case SOUTH -> rx;
-            case EAST -> 1.0 - rz;
-            case WEST -> rz;
-            default -> rx;
-        };
-        int col = u < 0.5 ? 0 : 1;
-        int row = ry >= 0.5 ? 0 : 1;
-        return row * 2 + col;
     }
 }
