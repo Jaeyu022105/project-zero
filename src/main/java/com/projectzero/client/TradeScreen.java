@@ -1,0 +1,292 @@
+package com.projectzero.client;
+
+import com.projectzero.association.AssociationRules;
+import com.projectzero.association.HunterRank;
+import com.projectzero.association.shop.ShopOffer;
+import com.projectzero.materials.MaterialRules;
+import com.projectzero.network.ModNetwork;
+import com.projectzero.network.TradeActionPacket;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.ItemStack;
+
+import java.util.List;
+
+/**
+ * Placeholder System-styled buy/sell trade screen for the Association Appraiser (DESIGN-DOCUMENT.md §16c).
+ * TODO(claude-art): final trade screen layout, tabs, offer row styling, and stock badges.
+ */
+public class TradeScreen extends Screen {
+    private static final int W = 380, H = 264;
+
+    private static final int PANEL = 0xE00A1220;
+    private static final int PANEL_DEEP = 0xF0060C16;
+    private static final int GLOW = 0x553FD0FF;
+    private static final int BORDER = 0xFF3FD0FF;
+    private static final int BORDER_DIM = 0xFF1F5A78;
+    private static final int DIVIDER = 0x803FD0FF;
+    private static final int LABEL = 0xFF7FE8FF;
+    private static final int VALUE = 0xFFFFFFFF;
+    private static final int MUTED = 0xFF8090A0;
+    private static final int HIGHLIGHT = 0xFFFFD34D;
+    private static final int LOCKED = 0xFF556270;
+    private static final int SLOT = 0xFF0E1C2C;
+    private static final int SLOT_HOVER = 0xFF16324A;
+    private static final int SLOT_DISABLED = 0xFF0A111A;
+
+    private static final int TAB_Y = 30, TAB_H = 18, TAB_W = 86;
+    private static final int SELL_GRID_Y = 76, SELL_ROW = 34, SELL_SLOT_H = 30;
+    private static final int BUY_LIST_Y = 66, BUY_ROW_H = 21, BUY_VISIBLE = 8;
+
+    private final int entityId;
+    private final String shopId;
+    private List<ShopOffer> offers;
+    private int[] stock;
+    private boolean sellTab = false;
+    private int scrollOffset = 0;
+
+    public TradeScreen(int entityId, String shopId, List<ShopOffer> offers, int[] stock) {
+        super(Component.translatable("screen.projectzero.trade.title"));
+        this.entityId = entityId;
+        this.shopId = shopId;
+        this.offers = offers;
+        this.stock = stock;
+    }
+
+    public int entityId() {
+        return entityId;
+    }
+
+    public void updateOffers(List<ShopOffer> offers, int[] stock) {
+        this.offers = offers;
+        this.stock = stock;
+    }
+
+    @Override
+    public void renderBackground(GuiGraphics g, int mx, int my, float pt) {
+        super.renderBackground(g, mx, my, pt);
+        int x = (width - W) / 2, y = (height - H) / 2;
+        g.fill(x - 3, y - 3, x + W + 3, y + H + 3, GLOW);
+        g.fill(x - 1, y - 1, x + W + 1, y + H + 1, BORDER);
+        g.fill(x, y, x + W, y + H, PANEL);
+        g.fill(x, y, x + W, y + 26, PANEL_DEEP);
+        g.fill(x + 12, y + 26, x + W - 12, y + 27, DIVIDER);
+        g.fill(x + 12, y + H - 28, x + W - 12, y + H - 27, DIVIDER);
+    }
+
+    @Override
+    public void render(GuiGraphics g, int mx, int my, float pt) {
+        super.render(g, mx, my, pt);
+        int x = (width - W) / 2, y = (height - H) / 2;
+        g.drawCenteredString(font, "ASSOCIATION TRADE", width / 2, y + 9, LABEL);
+
+        // Tabs: BUY | SELL (TODO(claude-art): styled tab bar)
+        tabButton(g, x + 18, y + TAB_Y, TAB_W, TAB_H, "BUY", !sellTab, mx, my);
+        tabButton(g, x + 18 + TAB_W + 6, y + TAB_Y, TAB_W, TAB_H, "SELL", sellTab, mx, my);
+
+        HunterRank rank = currentRank();
+        String rankLabel = "RANK: " + rank.name();
+        g.drawString(font, rankLabel, x + W - font.width(rankLabel) - 20, y + TAB_Y + 5, LABEL, false);
+
+        if (sellTab) {
+            renderSellTab(g, x, y, mx, my, rank);
+        } else {
+            renderBuyTab(g, x, y, mx, my, rank);
+        }
+
+        // Wallet footer
+        g.drawString(font, "MARKS", x + 20, y + H - 18, LABEL, false);
+        g.drawString(font, String.valueOf(ClientWalletCache.balance()),
+                x + 20 + font.width("MARKS") + 6, y + H - 18, HIGHLIGHT, false);
+    }
+
+    private void renderBuyTab(GuiGraphics g, int x, int y, int mx, int my, HunterRank rank) {
+        g.drawString(font, "Click to buy 1. Shift-click to buy 5.", x + 18, y + 53, MUTED, false);
+
+        ItemStack hovered = ItemStack.EMPTY;
+        int listX = x + 18;
+        int listW = W - 36;
+        int maxScroll = Math.max(0, offers.size() - BUY_VISIBLE);
+        scrollOffset = Math.max(0, Math.min(scrollOffset, maxScroll));
+
+        long wallet = ClientWalletCache.balance();
+
+        for (int row = 0; row < BUY_VISIBLE && (row + scrollOffset) < offers.size(); row++) {
+            int idx = row + scrollOffset;
+            ShopOffer offer = offers.get(idx);
+            int left = idx < stock.length ? stock[idx] : 0;
+            boolean rankLocked = rank.ordinal() < offer.minimumRank().ordinal();
+            boolean outOfStock = left <= 0;
+            boolean canAfford = wallet >= offer.price();
+            boolean enabled = !rankLocked && !outOfStock && canAfford;
+
+            int ry = y + BUY_LIST_Y + row * BUY_ROW_H;
+            boolean over = mx >= listX && mx < listX + listW && my >= ry && my < ry + BUY_ROW_H - 2;
+
+            int bg = rankLocked || outOfStock ? SLOT_DISABLED : (over ? SLOT_HOVER : SLOT);
+            int outline = rankLocked || outOfStock ? 0xFF14202C : (over ? BORDER : BORDER_DIM);
+            g.fill(listX, ry, listX + listW, ry + BUY_ROW_H - 2, bg);
+            g.renderOutline(listX, ry, listW, BUY_ROW_H - 2, outline);
+
+            ItemStack stack = offer.createStack();
+            g.renderItem(stack, listX + 4, ry + 1);
+            g.renderItemDecorations(font, stack, listX + 4, ry + 1);
+
+            String name = stack.getHoverName().getString();
+            if (offer.count() > 1) {
+                name = name + " x" + offer.count();
+            }
+            g.drawString(font, name, listX + 26, ry + 6, rankLocked ? LOCKED : (outOfStock ? MUTED : VALUE), false);
+
+            if (rankLocked) {
+                String req = "REQUIRES " + offer.minimumRank().name() + "-RANK";
+                g.drawString(font, req, listX + listW - font.width(req) - 8, ry + 6, LOCKED, false);
+            } else {
+                String stockStr = outOfStock ? "SOLD OUT" : (left + "/" + offer.stockPerDay() + " left");
+                int stockX = listX + listW - font.width(stockStr) - 8;
+                g.drawString(font, stockStr, stockX, ry + 6, outOfStock ? MUTED : LABEL, false);
+
+                String priceStr = offer.price() + "M";
+                int priceColor = canAfford && !outOfStock ? HIGHLIGHT : 0xFFAA5555;
+                g.drawString(font, priceStr, listX + listW - 115, ry + 6, priceColor, false);
+            }
+
+            if (over && !stack.isEmpty()) {
+                hovered = stack;
+            }
+        }
+
+        if (!hovered.isEmpty()) {
+            g.renderTooltip(font, hovered, mx, my);
+        }
+    }
+
+    private void renderSellTab(GuiGraphics g, int x, int y, int mx, int my, HunterRank rank) {
+        g.drawString(font, "Click to sell 1. Shift-click sells the stack.", x + 18, y + 53, MUTED, false);
+        button(g, x + W - 128, y + H - 23, 108, 18, "SELL ALL", mx, my);
+
+        var p = minecraft == null ? null : minecraft.player;
+        if (p == null) return;
+
+        ItemStack hovered = ItemStack.EMPTY;
+        for (int i = 0; i < Math.min(36, p.getInventory().getContainerSize()); i++) {
+            ItemStack st = p.getInventory().getItem(i);
+            int row = i / 9, col = i % 9;
+            int sx = x + 26 + col * 36, sy = y + SELL_GRID_Y + row * SELL_ROW;
+            boolean over = mx >= sx && mx < sx + 32 && my >= sy && my < sy + SELL_SLOT_H;
+            int base = MaterialRules.sellValue(st.getItem());
+            int price = base > 0 ? AssociationRules.sellPrice(base, rank) : 0;
+
+            g.fill(sx, sy, sx + 32, sy + SELL_SLOT_H, over ? SLOT_HOVER : SLOT);
+            g.renderOutline(sx, sy, 32, SELL_SLOT_H, price > 0 ? BORDER_DIM : 0xFF14283A);
+            g.renderItem(st, sx + 8, sy + 2);
+            g.renderItemDecorations(font, st, sx + 8, sy + 2);
+            if (price > 0) {
+                String text = price + "M";
+                g.pose().pushPose();
+                g.pose().translate(sx + 16, sy + 20, 200);
+                g.pose().scale(0.75F, 0.75F, 1F);
+                g.drawString(font, text, -font.width(text) / 2, 0, HIGHLIGHT, true);
+                g.pose().popPose();
+            }
+            if (over && !st.isEmpty()) hovered = st;
+        }
+        if (!hovered.isEmpty()) g.renderTooltip(font, hovered, mx, my);
+    }
+
+    private void tabButton(GuiGraphics g, int bx, int by, int bw, int bh, String text, boolean active, int mx, int my) {
+        boolean over = mx >= bx && mx < bx + bw && my >= by && my < by + bh;
+        g.fill(bx, by, bx + bw, by + bh, active || over ? SLOT_HOVER : SLOT);
+        g.renderOutline(bx, by, bw, bh, active ? BORDER : BORDER_DIM);
+        g.drawCenteredString(font, text, bx + bw / 2, by + (bh - 8) / 2, active ? HIGHLIGHT : VALUE);
+    }
+
+    private void button(GuiGraphics g, int bx, int by, int bw, int bh, String text, int mx, int my) {
+        boolean over = mx >= bx && mx < bx + bw && my >= by && my < by + bh;
+        g.fill(bx, by, bx + bw, by + bh, over ? SLOT_HOVER : SLOT);
+        g.renderOutline(bx, by, bw, bh, over ? BORDER : BORDER_DIM);
+        g.drawCenteredString(font, text, bx + bw / 2, by + (bh - 8) / 2, over ? HIGHLIGHT : VALUE);
+    }
+
+    @Override
+    public boolean mouseScrolled(double mx, double my, double scrollX, double scrollY) {
+        if (!sellTab && offers.size() > BUY_VISIBLE) {
+            int maxScroll = offers.size() - BUY_VISIBLE;
+            scrollOffset = Math.max(0, Math.min(maxScroll, scrollOffset - (int) Math.signum(scrollY)));
+            return true;
+        }
+        return super.mouseScrolled(mx, my, scrollX, scrollY);
+    }
+
+    @Override
+    public boolean mouseClicked(double mx, double my, int btn) {
+        if (btn != 0) return super.mouseClicked(mx, my, btn);
+        int x = (width - W) / 2, y = (height - H) / 2;
+
+        // Tab clicks
+        if (my >= y + TAB_Y && my < y + TAB_Y + TAB_H) {
+            if (mx >= x + 18 && mx < x + 18 + TAB_W) {
+                sellTab = false;
+                return true;
+            }
+            if (mx >= x + 18 + TAB_W + 6 && mx < x + 18 + TAB_W * 2 + 6) {
+                sellTab = true;
+                return true;
+            }
+        }
+
+        if (sellTab) {
+            if (mx >= x + W - 128 && mx < x + W - 20 && my >= y + H - 23 && my < y + H - 5) {
+                ModNetwork.sendToServer(new TradeActionPacket(entityId, TradeActionPacket.ACTION_SELL_ALL, 0, 0));
+                return true;
+            }
+            var p = minecraft == null ? null : minecraft.player;
+            if (p != null) {
+                for (int i = 0; i < Math.min(36, p.getInventory().getContainerSize()); i++) {
+                    int row = i / 9, col = i % 9;
+                    int sx = x + 26 + col * 36, sy = y + SELL_GRID_Y + row * SELL_ROW;
+                    if (mx >= sx && mx < sx + 32 && my >= sy && my < sy + SELL_SLOT_H) {
+                        ItemStack st = p.getInventory().getItem(i);
+                        if (MaterialRules.sellValue(st.getItem()) > 0) {
+                            ModNetwork.sendToServer(new TradeActionPacket(
+                                    entityId, TradeActionPacket.ACTION_SELL_SLOT, i, hasShiftDown() ? st.getCount() : 1));
+                            return true;
+                        }
+                    }
+                }
+            }
+        } else {
+            int listX = x + 18;
+            int listW = W - 36;
+            HunterRank rank = currentRank();
+            for (int row = 0; row < BUY_VISIBLE && (row + scrollOffset) < offers.size(); row++) {
+                int idx = row + scrollOffset;
+                int ry = y + BUY_LIST_Y + row * BUY_ROW_H;
+                if (mx >= listX && mx < listX + listW && my >= ry && my < ry + BUY_ROW_H - 2) {
+                    ShopOffer offer = offers.get(idx);
+                    int left = idx < stock.length ? stock[idx] : 0;
+                    if (rank.ordinal() >= offer.minimumRank().ordinal() && left > 0) {
+                        int qty = hasShiftDown() ? AssociationRules.BUY_SHIFT_COUNT : 1;
+                        ModNetwork.sendToServer(new TradeActionPacket(entityId, TradeActionPacket.ACTION_BUY, idx, qty));
+                        return true;
+                    }
+                }
+            }
+        }
+        return super.mouseClicked(mx, my, btn);
+    }
+
+    private static HunterRank currentRank() {
+        try {
+            return HunterRank.valueOf(ClientAssociationCache.rank());
+        } catch (IllegalArgumentException ignored) {
+            return HunterRank.E;
+        }
+    }
+
+    @Override
+    public boolean isPauseScreen() {
+        return false;
+    }
+}

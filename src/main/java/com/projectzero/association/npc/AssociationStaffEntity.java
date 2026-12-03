@@ -9,8 +9,11 @@ import com.projectzero.association.QuestTemplate;
 import com.projectzero.association.board.BountyEvents;
 import com.projectzero.association.board.BountyRules;
 import com.projectzero.association.board.BountySlipItem;
+import com.projectzero.association.shop.AssociationShopRegistry;
+import com.projectzero.association.shop.ShopOffer;
+import com.projectzero.association.shop.ShopStockData;
 import com.projectzero.network.ModNetwork;
-import com.projectzero.network.OpenAppraiserPacket;
+import com.projectzero.network.OpenTradePacket;
 import com.projectzero.npc.dialogue.DialogueOption;
 import com.projectzero.npc.dialogue.DialogueOption.OptionKind;
 import com.projectzero.npc.dialogue.DialogueService;
@@ -569,7 +572,10 @@ public class AssociationStaffEntity extends PathfinderMob implements DialogueSpe
                     yield openAppraiser(player);
                 }
                 AssociationService.sync(player);
-                ModNetwork.sendToPlayer(player, new OpenAppraiserPacket(getId()));
+                String shopId = AssociationShopRegistry.FRONTIER_SUPPLIES;
+                List<ShopOffer> offers = AssociationShopRegistry.offers(shopId);
+                int[] stock = ShopStockData.remaining(player, shopId, offers);
+                ModNetwork.sendToPlayer(player, new OpenTradePacket(getId(), shopId, offers, stock));
                 yield null;
             }
             case "what_buy" -> view(

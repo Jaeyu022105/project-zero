@@ -29,9 +29,10 @@ public final class ModNetwork {
     // 22: map reset terrain-cache flag.
     // 23: persistent wallet synchronization.
     // 24: Association desk open/action and license/rank sync. 25: objective updates.
-    // 26: Appraiser open/action packets (OpenAppraiserPacket, AppraiseActionPacket).
+    // 26: Appraiser open/action packets (replaced in 28).
     // 27: NPC dialogue framework packets (OpenDialoguePacket, CloseDialoguePacket, DialogueChoicePacket).
-    private static final int PROTOCOL_VERSION = 27;
+    // 28: Association buy/sell TradeScreen packets (OpenTradePacket, TradeActionPacket).
+    private static final int PROTOCOL_VERSION = 28;
 
     public static final SimpleChannel CHANNEL = ChannelBuilder
             .named(ProjectZero.id("main"))
@@ -41,8 +42,8 @@ public final class ModNetwork {
     public static void register() {
         CHANNEL.messageBuilder(OpenAssociationPacket.class, NetworkDirection.PLAY_TO_CLIENT).encoder(OpenAssociationPacket::encode).decoder(OpenAssociationPacket::decode).consumerMainThread(OpenAssociationPacket::handle).add();
         CHANNEL.messageBuilder(AssociationActionPacket.class, NetworkDirection.PLAY_TO_SERVER).encoder(AssociationActionPacket::encode).decoder(AssociationActionPacket::decode).consumerMainThread(AssociationActionPacket::handle).add();
-        CHANNEL.messageBuilder(OpenAppraiserPacket.class, NetworkDirection.PLAY_TO_CLIENT).encoder(OpenAppraiserPacket::encode).decoder(OpenAppraiserPacket::decode).consumerMainThread(OpenAppraiserPacket::handle).add();
-        CHANNEL.messageBuilder(AppraiseActionPacket.class, NetworkDirection.PLAY_TO_SERVER).encoder(AppraiseActionPacket::encode).decoder(AppraiseActionPacket::decode).consumerMainThread(AppraiseActionPacket::handle).add();
+        CHANNEL.messageBuilder(OpenTradePacket.class, NetworkDirection.PLAY_TO_CLIENT).encoder(OpenTradePacket::encode).decoder(OpenTradePacket::decode).consumerMainThread(OpenTradePacket::handle).add();
+        CHANNEL.messageBuilder(TradeActionPacket.class, NetworkDirection.PLAY_TO_SERVER).encoder(TradeActionPacket::encode).decoder(TradeActionPacket::decode).consumerMainThread(TradeActionPacket::handle).add();
         CHANNEL.messageBuilder(OpenDialoguePacket.class, NetworkDirection.PLAY_TO_CLIENT).encoder(OpenDialoguePacket::encode).decoder(OpenDialoguePacket::decode).consumerMainThread(OpenDialoguePacket::handle).add();
         CHANNEL.messageBuilder(CloseDialoguePacket.class, NetworkDirection.PLAY_TO_CLIENT).encoder(CloseDialoguePacket::encode).decoder(CloseDialoguePacket::decode).consumerMainThread(CloseDialoguePacket::handle).add();
         CHANNEL.messageBuilder(DialogueChoicePacket.class, NetworkDirection.PLAY_TO_SERVER).encoder(DialogueChoicePacket::encode).decoder(DialogueChoicePacket::decode).consumerMainThread(DialogueChoicePacket::handle).add();

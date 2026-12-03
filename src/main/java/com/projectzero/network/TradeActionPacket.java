@@ -1,0 +1,144 @@
+package com.projectzero.network;
+
+import com.projectzero.association.AssociationRules;
+import com.projectzero.association.AssociationService;
+import com.projectzero.association.HunterRank;
+import com.projectzero.association.npc.AssociationStaffEntity;
+import com.projectzero.association.npc.StaffRole;
+import com.projectzero.association.shop.AssociationShopRegistry;
+import com.projectzero.association.shop.ShopOffer;
+import com.projectzero.association.shop.ShopStockData;
+import com.projectzero.economy.WalletService;
+import com.projectzero.materials.MaterialRules;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraftforge.event.network.CustomPayloadEvent;
+
+import java.util.List;
+
+/**
+ * Client to server: buy an offer or sell monster materials at an Association Appraiser NPC.
+ * Server validates entity role, 6-block distance, hunter license, rank, daily stock, and Marks balance.
+ */
+public record TradeActionPacket(int entityId, int action, int index, int count) {
+    public static final int ACTION_BUY = 0;
+    public static final int ACTION_SELL_SLOT = 1;
+    public static final int ACTION_SELL_ALL = 2;
+
+    public static void encode(TradeActionPacket msg, FriendlyByteBuf buf) {
+        buf.writeVarInt(msg.entityId);
+        buf.writeVarInt(msg.action);
+        buf.writeVarInt(msg.index);
+        buf.writeVarInt(msg.count);
+    }
+
+    public static TradeActionPacket decode(FriendlyByteBuf buf) {
+        return new TradeActionPacket(buf.readVarInt(), buf.readVarInt(), buf.readVarInt(), buf.readVarInt());
+    }
+
+    public static void handle(TradeActionPacket msg, CustomPayloadEvent.Context ctx) {
+        ServerPlayer player = ctx.getSender();
+        if (player != null) {
+            process(player, msg.entityId, msg.action, msg.index, msg.count);
+        }
+        ctx.setPacketHandled(true);
+    }
+
+    /** Server-authoritative trade execution (callable directly in tests). */
+    public static boolean process(ServerPlayer player, int entityId, int action, int index, int count) {
+        Entity target = player.serverLevel().getEntity(entityId);
+        if (!(target instanceof AssociationStaffEntity staff) || !staff.isAlive()
+                || staff.role() != StaffRole.APPRAISER) {
+            return false;
+        }
+        if (staff.distanceToSqr(player) > AssociationRules.TRADE_MAX_DISTANCE_SQR) {
+            return false;
+        }
+        if (!AssociationService.hasLicense(player)) {
+            return false;
+        }
+
+        if (action == ACTION_BUY) {
+            return handleBuy(player, staff, index, count);
+        }
+        if (action == ACTION_SELL_SLOT) {
+            return handleSellSlot(player, index, count);
+        }
+        if (action == ACTION_SELL_ALL) {
+            return handleSellAll(player);
+        }
+        return false;
+    }
+
+    private static boolean handleBuy(ServerPlayer player, AssociationStaffEntity staff, int index, int requested) {
+        String shopId = AssociationShopRegistry.FRONTIER_SUPPLIES;
+        List<ShopOffer> offers = AssociationShopRegistry.offers(shopId);
+        if (index < 0 || index >= offers.size()) return false;
+
+        ShopOffer offer = offers.get(index);
+        HunterRank rank = AssociationService.rank(player);
+        if (rank.ordinal() < offer.minimumRank().ordinal()) return false;
+
+        int remaining = ShopStockData.remainingFor(player, shopId, offers, index);
+        if (remaining <= 0) return false;
+
+        int qty = Math.max(1, Math.min(Math.min(requested, AssociationRules.BUY_SHIFT_COUNT), remaining));
+        long totalCost = offer.price() * (long) qty;
+        if (!WalletService.charge(player, totalCost)) {
+            return false;
+        }
+
+        ShopStockData.recordPurchase(player, shopId, index, qty);
+        for (int i = 0; i < qty; i++) {
+            ItemStack stack = offer.createStack();
+            if (!stack.isEmpty() && !player.getInventory().add(stack)) {
+                player.drop(stack, false);
+            }
+        }
+        player.inventoryMenu.broadcastChanges();
+        player.level().playSound(null, player.blockPosition(), SoundEvents.EXPERIENCE_ORB_PICKUP,
+                SoundSource.PLAYERS, 0.55F, 1.2F);
+        int[] updatedStock = ShopStockData.remaining(player, shopId, offers);
+        ModNetwork.sendToPlayer(player, new OpenTradePacket(staff.getId(), shopId, offers, updatedStock));
+        return true;
+    }
+
+    private static boolean handleSellSlot(ServerPlayer player, int slot, int count) {
+        if (slot < 0 || slot >= player.getInventory().getContainerSize()) return false;
+        ItemStack stack = player.getInventory().getItem(slot);
+        int base = MaterialRules.sellValue(stack.getItem());
+        if (base <= 0 || stack.isEmpty()) return false;
+
+        int sold = Math.max(1, Math.min(count, stack.getCount()));
+        long total = (long) AssociationRules.sellPrice(base, AssociationService.rank(player)) * sold;
+        stack.shrink(sold);
+        WalletService.pay(player, total);
+        player.inventoryMenu.broadcastChanges();
+        player.level().playSound(null, player.blockPosition(), SoundEvents.EXPERIENCE_ORB_PICKUP,
+                SoundSource.PLAYERS, 0.5F, 1.15F);
+        return true;
+    }
+
+    private static boolean handleSellAll(ServerPlayer player) {
+        HunterRank rank = AssociationService.rank(player);
+        long total = 0L;
+        for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
+            ItemStack stack = player.getInventory().getItem(i);
+            int base = MaterialRules.sellValue(stack.getItem());
+            if (base > 0 && !stack.isEmpty()) {
+                total += (long) AssociationRules.sellPrice(base, rank) * stack.getCount();
+                player.getInventory().setItem(i, ItemStack.EMPTY);
+            }
+        }
+        if (total <= 0L) return false;
+        WalletService.pay(player, total);
+        player.inventoryMenu.broadcastChanges();
+        player.level().playSound(null, player.blockPosition(), SoundEvents.EXPERIENCE_ORB_PICKUP,
+                SoundSource.PLAYERS, 0.65F, 1.2F);
+        return true;
+    }
+}

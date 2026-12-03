@@ -1,4 +1,28 @@
 package com.projectzero.client;
+
+import com.projectzero.association.shop.ShopOffer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
-public final class AssociationClientHooks { private AssociationClientHooks(){} public static void open(BlockPos pos){Minecraft.getInstance().setScreen(new AssociationScreen(pos));} public static void openAppraiser(int entityId){Minecraft.getInstance().setScreen(new AppraiserScreen(entityId));} public static void objective(String line,BlockPos pos){MinimapOverlay.setObjective(line.isEmpty()?null:net.minecraft.network.chat.Component.literal(line),pos);} }
+
+import java.util.List;
+
+public final class AssociationClientHooks {
+    private AssociationClientHooks() {}
+
+    public static void open(BlockPos pos) {
+        Minecraft.getInstance().setScreen(new AssociationScreen(pos));
+    }
+
+    public static void openTrade(int entityId, String shopId, List<ShopOffer> offers, int[] stock) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.screen instanceof TradeScreen current && current.entityId() == entityId) {
+            current.updateOffers(offers, stock);
+        } else {
+            mc.setScreen(new TradeScreen(entityId, shopId, offers, stock));
+        }
+    }
+
+    public static void objective(String line, BlockPos pos) {
+        MinimapOverlay.setObjective(line.isEmpty() ? null : net.minecraft.network.chat.Component.literal(line), pos);
+    }
+}

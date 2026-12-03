@@ -1,0 +1,54 @@
+package com.projectzero.association.shop;
+
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import com.projectzero.association.HunterRank;
+import net.minecraft.resources.ResourceLocation;
+
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+
+/** Loads data-driven Association shop lists from {@code data/projectzero/association_shop/*.json}. */
+public final class AssociationShopRegistry {
+    private AssociationShopRegistry() {}
+
+    public static final String FRONTIER_SUPPLIES = "frontier_supplies";
+
+    private static final Map<String, List<ShopOffer>> SHOPS = Map.of(
+            FRONTIER_SUPPLIES, load(FRONTIER_SUPPLIES)
+    );
+
+    public static List<ShopOffer> offers(String shopId) {
+        return SHOPS.getOrDefault(shopId, List.of());
+    }
+
+    private static List<ShopOffer> load(String id) {
+        String path = "data/projectzero/association_shop/" + id + ".json";
+        try (var in = AssociationShopRegistry.class.getClassLoader().getResourceAsStream(path)) {
+            if (in == null) {
+                throw new IllegalStateException("Missing Association shop definition: " + path);
+            }
+            JsonObject root = JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8)).getAsJsonObject();
+            JsonArray arr = root.getAsJsonArray("offers");
+            List<ShopOffer> out = new ArrayList<>();
+            for (JsonElement el : arr) {
+                JsonObject o = el.getAsJsonObject();
+                ResourceLocation itemId = ResourceLocation.parse(o.get("item").getAsString());
+                ResourceLocation potionId = o.has("potion") ? ResourceLocation.parse(o.get("potion").getAsString()) : null;
+                int count = Math.max(1, o.get("count").getAsInt());
+                long price = Math.max(1L, o.get("price").getAsLong());
+                int stock = Math.max(1, o.get("stock_per_day").getAsInt());
+                HunterRank rank = HunterRank.valueOf(o.get("minimum_rank").getAsString());
+                out.add(new ShopOffer(itemId, potionId, count, price, stock, rank));
+            }
+            return List.copyOf(out);
+        } catch (Exception e) {
+            throw new IllegalStateException("Invalid Association shop definition: " + id, e);
+        }
+    }
+}

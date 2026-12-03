@@ -1,0 +1,62 @@
+{
+  "id": "frontier_supplies",
+  "offers": [
+    {
+      "item": "minecraft:bread",
+      "count": 4,
+      "price": 20,
+      "stock_per_day": 12,
+      "minimum_rank": "E"
+    },
+    {
+      "item": "minecraft:cooked_beef",
+      "count": 3,
+      "price": 30,
+      "stock_per_day": 10,
+      "minimum_rank": "E"
+    },
+    {
+      "item": "minecraft:torch",
+      "count": 16,
+      "price": 25,
+      "stock_per_day": 8,
+      "minimum_rank": "E"
+    },
+    {
+      "item": "minecraft:arrow",
+      "count": 16,
+      "price": 35,
+      "stock_per_day": 8,
+      "minimum_rank": "E"
+    },
+    {
+      "item": "minecraft:splash_potion",
+      "potion": "minecraft:healing",
+      "count": 1,
+      "price": 60,
+      "stock_per_day": 4,
+      "minimum_rank": "E"
+    },
+    {
+      "item": "minecraft:iron_ingot",
+      "count": 4,
+      "price": 80,
+      "stock_per_day": 6,
+      "minimum_rank": "E"
+    },
+    {
+      "item": "projectzero:leather_satchel",
+      "count": 1,
+      "price": 240,
+      "stock_per_day": 1,
+      "minimum_rank": "E"
+    },
+    {
+      "item": "projectzero:waypoint_stone",
+      "count": 1,
+      "price": 400,
+      "stock_per_day": 1,
+      "minimum_rank": "D"
+    }
+  ]
+}

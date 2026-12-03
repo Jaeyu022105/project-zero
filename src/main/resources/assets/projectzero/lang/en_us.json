@@ -437,6 +437,7 @@
   "dialogue.projectzero.association.appraiser.choice.what_buy": "What do you buy?",
   "dialogue.projectzero.association.appraiser.what_buy": "Monster parts, fresh meat, and mana crystals — anything you haul out of a hunt or a gate. Higher hunter rank earns you a better cut, up to a quarter more.",
   "dialogue.projectzero.association.appraiser.sold": "Clean cut. I'll give you a fair price — %s Marks added to your wallet.",
+  "screen.projectzero.trade.title": "Association Trade",
   "block.projectzero.ranking_board": "Ranking Board",
   "item.projectzero.ranking_board": "Ranking Board",
   "dialogue.projectzero.association.lounge.choice.more_news": "Any other news?",
