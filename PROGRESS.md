@@ -124,3 +124,8 @@ Additions and changes to the plan, newest last. One line each, with the design d
   - Combat style from the dragon video: weapons worn on the body with draw/sheathe, swap flourishes, big colored slash arcs, glowing weapons with sparks, slashes on the run, an optional chase camera (§12b).
   - Shadow Step leaves a fading shadow afterimage where the player stood (§4).
   - Slash effects in three layers from the third reference video: white-core trail gone in 0.2 s, varied arc angles, a ground wave on the combo finisher (§12b).
+  - The dragon's downdraft ripples water, leaves a wake and spray, and flattens grass when flying low; our own effects, no shader needed (§13).
+  - Red gate worlds hold ruins of old, fallen civilizations with loot, lore murals and vaults (§9).
+- 2026-12-03: Two more inspirations next to Solo Leveling, with original names: a crafting road (Forgewright job, named legendary crafts, hidden jobs, items that grow with you, world firsts, NPC affinity) and sword skills (pre-motion stances, post-skill freeze, chaining, Switch in parties, floor-boss towers, weapon sharpness, hidden dual-wield) (§1, §21).
+- 2026-12-03: The Hunter's Association is a full NPC-staffed building (receptionist, quest board and clerk, appraiser, ranking board, lounge, master's office), not a craftable bench (§16c). Minimap rework: rotates with the view, bold center arrow, compass ring, cleaner look, location banner, matching HUD bars (§11). Notes from five new learning-set videos, including the sea-ruin look for red gate worlds (§9, §21e).
+- 2026-12-03: Frame-by-frame notes from all six new learning-set videos (melee effects, spell scale, weapons and armor, mobs and bosses, UI and HUD, world and weather) replace the short summary (§21e).

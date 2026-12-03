@@ -16,6 +16,8 @@ Three pillars:
 2. **Growth is earned in gates.** You can level anywhere, but gates and dungeons are where real progress happens.
 3. **Bosses are fights, not damage sponges.** Telegraphed attacks, phases, punishes, and dodging that matters.
 
+**Inspirations** (owner, 2026-12-03): Solo Leveling first, plus two more for mobs, weapons, fighting styles, animations and systems: a crafting-hero web novel (*Overgeared*) and a VR sword-MMO story (*Sword Art Online*). Section 21 lists what we take from each. Like everything else, we take ideas, never names, characters, art or text.
+
 Where we branch off from Solo Leveling: **Awakening Stones** in custom villages let players reroll their job at a price (section 6).
 
 ---
@@ -181,6 +183,11 @@ Our own mechanic, not in Solo Leveling.
     - **Tuning:** gamerule `projectzero:breakCorruption` (default on), `GateRules` knobs (`CORRUPTION_SPREAD_INTERVAL_TICKS`, `CORRUPTION_BLOCKS_PER_STEP`, `CORRUPTION_RECEDE_TICKS`), and `/pz gate corruption grow|clear`.
 - **Sea gates [Built, Claude 2026-11-27]:** gates that open over ocean water are sea gates (`GateBlock.SEA`, `DungeonRecord.sea`; `/pz gate spawn <rank> <size> sea`). The rift swirls teal. The dungeon is the same cave plan, flooded: every cave floor sits below the entrance floor and the water reaches it, so tunnels are swims and chambers have an air pocket under the dome. Seagrass, kelp and sea pickles below; crystals and chests are waterlogged. Monsters: drowned and guardians; the boss is a drowned, or an elder guardian for A and S. Entering grants 3 minutes of water breathing. The exit rift opens on an island in the boss cavern.
 - **Ancient gates [Built, Claude 2026-11-27]:** some gates are old. The rift stands at ground level in a ring of carved stones that sits flush against the glowing ring, its lower arc sunk into the earth. Around it lies worn paving, quarter-block plates near the ring and eighth-block plates at the edge, much of it missing, with a broken pillar stub here and there (owner, 2026-11-27: subtle, not a pedestal). The stones are not full blocks: each one is the slice of a circular band that falls in its cell, so the ring reads as a real circle. Runes on the stones and on floor plates beside the rift glow in the gate's rank color; the crown has a keystone with a sigil. About a quarter of the upper stones have already fallen and lie around as rubble. The structure is dressed for its biome: jungle (mossy stone, leaf clumps on the ring, hanging vines, ferns), desert and badlands (sandstone half buried in drifted sand, dead bushes), snowy biomes (deepslate, snow layers, packed ice), swamps (mud bricks, mangrove roots, moss), forests (mossy stone, moss, ferns) and plains or hills (stone bricks, grass, cobble). **Where they come from:** rarely with the terrain (about one per 700 chunks on dry, fairly flat land; the dungeon is created the first time someone steps in), 1 in 10 natural gate spawns, and `/pz gate spawn <rank> <size> ancient`. **When cleared** the rift closes but the stones stay: the runes go dark, about a third of the ring stones fall as rubble, the paving cracks, and a dark rune seal marks where the rift hung.
+- **[Planned] Red gate worlds** (roadmap item 14; owner addition 2026-12-02): a rare red gate does not lead into a cave dungeon but into a whole **other world**, its own dimension with its own terrain, sky, weather and monsters. The way back stays shut until its boss dies.
+  - **Ruins of old civilizations:** these worlds were once lived in. Each one is scattered with the remains of the people who lived there, in a style that matches nothing on the continents: toppled cities, overgrown temples, broken walls, roads that lead nowhere, statues of forgotten rulers, and graveyards. Each world rolls one fallen civilization with its own architecture and palette.
+  - **Look** (from the owner's "Ruin inspiration" video, 2026-12-03): pale marble ruins swallowed by nature over turquoise water. Arched aqueducts and broken bridges spanning sea channels, colonnades half sunk in shallow lagoons, terraced cliff cities with waterfalls pouring from their arches, a colossal tree grown straight through a ruin, floating fragments of the old city hanging in the sky, and great stone wheels and mechanisms grown over with vines. One of the fallen civilizations should look like this.
+  - **What the ruins hold:** loot caches and the best chests in the world, murals and tablets that tell in pieces what destroyed them (lore that ties into the Monarch story, section 8), and sometimes a sealed vault guarded by a mini-boss. The boss itself often waits in the ruin's heart (a throne hall, a temple, a citadel).
+  - **Danger:** the monsters there are what is left of that world (its hunters' killers, or its people turned into monsters), so each fallen civilization brings its own enemy set.
 - **[Planned] Mirror Dungeons** (owner's "double dungeon" idea, 2026-12-02; the in-game name and look are our own): a hidden second dungeon behind a normal one. Roadmap item 9 already lists "a dungeon inside the dungeon"; this sets its rules.
   - **Finding one:** a rare roll when a dungeon is built (more likely at higher ranks). After the boss dies, instead of only the exit rift, a sealed door or a dark mirror surface in the boss cavern wakes up. The player can leave normally or step through.
   - **Inside:** a different, older place than the dungeon around it, with its own rules the player has to work out (a hall of statues that move when you look away, a room that punishes running, a door that opens only when you kneel). The rules are puzzles with lethal consequences, not just harder monsters. The exit stays shut until the trial ends.
@@ -271,6 +278,19 @@ Our own mechanic, not in Solo Leveling.
 - **[Built] World map and discovery** (Codex 12, 2026-12-03): server-saved chunk discovery per player and dimension, synced in bounded snapshots and deltas; `regional_map` charts an area for flat biome-tinted/hatch coverage until visited; the System-style `M` screen renders discovered loaded terrain from incrementally sampled, disk-cached tiles and supports pan, nearest-neighbor zoom, a scale bar and double-click/player recenter. It includes marker toggles and hover labels for gates, sealed zones, attuned waypoint stones, other players and the objective. A lowest-zoom continent-view placeholder is present. Association quests, civilization tiers, stations/subway/airport/plane routes and real continent shapes/biomes remain planned.
 - **[Built] Continent view hook** (Codex 12, 2026-12-03): a not-charted-yet placeholder at minimum zoom and a `ContinentMapProvider` integration point; there is no continent data yet.
 - Our own code, no map library (adding one needs the owner's OK).
+- **[Planned] Minimap rework** (owner feedback 2026-12-03: "ours is clunky and it's not even an arrow, so it's confusing"; style ideas from an MMO-server reference video, made our own):
+  - **The map rotates with the player's view** by default, so "up" on the minimap is always where the player is looking. A **north-up mode** stays as a client option.
+  - **A clear arrow:** a bold, fixed chevron arrow in the center, always pointing up, with a bright outline so it reads on any terrain. Other players are small arrows pointing where they face, not dots.
+  - **Compass bezel:** a thin ring around the map with tick marks and N, E, S, W letters that turn with the map, so north is easy to find while the map rotates.
+  - **Cleaner look:** a thin, light System-blue ring, a slightly translucent map, flatter colors with less noise, and name labels only for party members, NPCs you are tracking and the quest target.
+  - **Location banner:** the current town, district or biome name sits on a small angled tab beside the map and slides in when you enter a new area.
+  - **Matching HUD bars:** the HP and MP bars and the party list (top left) get the same clean, slanted style: a thick HP bar with a thin MP line under it, and party members' bars stacked below in smaller size.
+- **[Planned] Map overhaul** (owner direction 2026-12-02; the world map, discovery and continent hook above are the built part, the rest is still planned). Continents (section 16g) and the travel system need a real map, not only the minimap:
+  - **Full-screen world map (key `M`):** System-styled, zoomable from a local area out to the whole continent. Shows discovered terrain, civilizations and their tier, stations, subway lines and the airport, waypoint stones, nearby and known gates, sealed zones, the active quest's marker, and other players in the party.
+  - **Discovery:** the map fills in only where the player has been or has bought a regional map from a merchant or the Association. Civilizations show once visited or once a quest points to them.
+  - **Continent view:** zoomed all the way out, the map shows the continent's outline, its biomes as broad colored regions and the plane routes to other continents. Continents the player has not reached are shown as dark shapes with a recommended level.
+  - **Minimap restyle:** the minimap gets the same look, continent name and the quest arrow.
+  - Our own code, no map library (adding one needs the owner's OK).
 - Notification sound: a soft chime. Avoid vanilla sounds long term.
 - Daily quest ("Preparation to Become Strong": push-ups, sit-ups, running) is a fun nod. **[Idea]**, only if the owner wants it.
 
@@ -345,6 +365,7 @@ Our own mechanic, not in Solo Leveling.
   - **Animation:** the full set from the animation rule (rise, catch, takeoff, flap, glide, bank, dive, hover, land, roar, bite, tail sweep, breath attack, hurt, death), plus the summon-in and dismiss (sinking back into the sigil).
   - **Flight feel:** momentum, not hover-and-strafe. The dragon banks into turns and loses height in sharp ones, gains speed in a dive and trades it back for height when pulling up, flaps to climb (which costs its stamina), glides when the player lets go, stalls if it gets too slow and skids when it lands fast. The rider steers with the look direction and uses keys to flap, dive and use its attacks. Wind and storms push it around a little. Numbers live in a `DragonFlightRules` class.
   - **Look of the flight** (from the owner's reference video, 2026-12-02; the feel, not the assets): a chase camera behind and a little below the dragon that swings out wide on banks and drops low in dives; thin white **wind trails** streaming off the wingtips that curl through turns and dives; slow, heavy wingbeats on the climb and wings tucked in a dive; long low passes over the land at sunset. Takeoff starts from a run along the ground.
+  - **Wake over water and ground** (owner idea 2026-12-02): flying low over water, the wingbeats' downdraft leaves **ripples** spreading out on the surface below, a V-shaped wake trailing behind, and a mist of spray on each downstroke; the lower and faster the dragon, the stronger it is. Over land the same wind flattens grass and flowers in a moving path and kicks up dust, leaves and snow. This is the mod's own particles and a ripple decal drawn on the water surface, so it works without a shader pack (shaders just make it prettier).
   - **Weapons and maneuvers:** breath attack in a cone, a diving claw strike that throws the rider's weapon swing into a heavy hit, a tail sweep when landing, and a roar that staggers weaker mobs. Riders can fight from its back with melee and magic.
   - **Limits:** cannot be ridden into dungeons or sealed zones whose ceilings are too low; dismissed inside civilizations unless there is a landing field.
 - **[Planned] Pets (anyone, light).** Small creatures anyone can tame or hatch (eggs from gates and hidden dungeons). They follow you, give a small passive bonus (e.g. pick up XP orbs, glow in dark dungeons, warn of nearby gate monsters), and can wear one accessory. A few rare pets help a little in fights.
@@ -486,6 +507,14 @@ Our biomes are placed with **TerraBlender** (`worldgen/ProjectZeroRegion`, weigh
 
 ### 16c. Hunter's Association (owner direction 2026-11-27)
 
+- Every civilization has a **Hunter's Association** building. Register **inside the building** to get a **hunter license**. The license carries your hunter rank.
+- **[Planned] A real building, not a crafting bench** (owner direction 2026-12-03). The Association is a whole multi-room building staffed by NPCs, one of the biggest in every civilization, and it grows with the tier (a frontier office in a low-tier town, a grand guild hall in an advanced city). Inside:
+  - **Reception counter** with a **receptionist NPC** for registration, license and rank checks. (Codex's `AssociationDeskBlock` on `codex/13-association` becomes this counter piece, placed inside the building, never a standalone station a player crafts and drops anywhere.)
+  - **Quest board** covered in pinned notices you browse, plus a **quest clerk** who hands out and takes in the bigger quests.
+  - **Appraisal and buying counter** with an **appraiser NPC** who buys monster parts and crystals (§18).
+  - **Ranking board** showing the top hunters on the server, and a **lounge** where other hunter NPCs sit, chat and drop rumors and tips.
+  - **Higher tiers add:** a training yard with a trainer NPC, a briefing room for gate raids, a records hall, and the **Association master**'s office upstairs (a high-ranked NPC from §16, the late-game quest giver).
+  - NPCs keep working hours, walk around, and react to your rank (§16b).
 - **[Built]** A craftable Association desk stands in for a future Association building. Register at it for a component-backed hunter license; missing licenses can be reissued for a fee. Civilization buildings and staff NPCs remain planned.
 - **[Built]** Hunter rank follows player level (E through S). Rank is shown after registration and raises the monster-material sell rate up to 1.25×. Transport discounts, NPC discounts and other rank-locked services remain planned.
 - **[Built]** Eight starter quests across E to C cover hunts, gate clears and deliveries. Three offers rotate each Minecraft day; one quest can be active; progress and registration persist on the player. Completing a quest and claiming its reward are separate steps. Escort quests and subway routing remain planned.
@@ -612,3 +641,100 @@ Our biomes are placed with **TerraBlender** (`worldgen/ProjectZeroRegion`, weigh
 - **Continent choice:** a slowly turning globe or map of the continents (section 16g) in the System style. Selecting one shows its name, tier, level band, its hostile trait, its main biomes with small preview images and the civilizations living there. Continents above the first tier are marked as harder starts. This is where "you choose which continent you spawn on" from section 16g happens.
 - **World options:** the mod's gamerules as plain toggles with one line each: natural gate spawning, gate aging, dungeon breaks, break corruption, sealed zones, gore. Plus a seed field and the world name.
 - **The start:** confirming plays a short System sequence (dark screen, a blue window, "Player registered") and the player wakes up in the shabby shed in the lowest-tier town of their chosen continent (section 16a).
+
+## 21. Inspirations and what we take from them (owner direction 2026-12-03)
+
+**[Planned]** unless noted. These are idea sources, not things to copy (AGENTS.md §3). Every name, class, mob and item below is ours.
+
+### 21a. Solo Leveling (the base)
+
+Already all over this doc: the System and its windows, gates and ranks, dungeon breaks, jobs and the Monarch path, the hard start (§2), the Mirror Dungeon (§9), raised summons (§13).
+
+### 21b. From *Overgeared*: the crafter's road
+
+- **A crafting job that is a real path to power:** a rare job (working name **Forgewright**) that levels mostly by crafting, not killing. It can forge gear far above what NPC blacksmiths sell, and it has its own combat skills built around its creations (calling forged blades to fly at a target, swapping gear mid-fight, temporary weapons made from mana).
+- **Crafted items can be unique:** every craft rolls a grade (Normal, Fine, Masterwork, Epic, Legendary). A Legendary craft is one of a kind: the crafter **names it**, it gets a lore line, its own look, and at least one built-in skill. The server announces it in a [System] notice. Crafting quality improves with the crafter's level, the materials (monster parts and crystals, §18) and a short **forging minigame** (hammer timing on a glowing ingot, with its own animation).
+- **Hidden jobs from hidden conditions:** some jobs never come from the Library cards or rerolls. They unlock only by doing something strange enough: crafting 1,000 items, finishing a lost questline, or clearing a Mirror Dungeon a certain way. The System tells nobody how. Ties into §5 and §9.
+- **Items that grow with you:** a few legendary weapons level up alongside their owner, unlocking new skills and changing look at set levels, so a player can keep a favourite weapon all game.
+- **Legacy of a legendary smith:** an old smith's lost workshop and notes are scattered through red gate ruins (§9); finding them all teaches recipes nobody else has.
+- **World firsts:** the first player on a server to clear a rank, kill a mythical boss or craft a Legendary gets a server-wide [System] notice and a unique title (§7).
+- **NPC affinity:** NPCs remember how you treat them. High affinity unlocks better prices, secret quests and, for smiths and elves, techniques they teach no one else (§16b).
+
+### 21c. From *Sword Art Online*: sword skills and floor bosses
+
+- **Sword skills with a pre-motion stance:** many weapon skills start from a **stance** (a held pose the player takes with the weapon, shown with a faint glow on the blade in the skill's color). When the stance is right, the System takes over and plays the skill's motion at full speed and power: a three-hit rising combo, a lunging thrust, a spinning sweep. Afterwards comes a short **post-skill freeze** where the player can't act, which is the cost and the enemy's punish window. Fits the five-phase timing in the game-feel skill.
+- **Skill chaining:** experienced players can cancel the end of one skill into another with a different hand or weapon, at a mana cost, for long combos. Hard to learn, rewarding to master (fits the hard start in §2).
+- **Switch (party combat):** one player staggers or parries the enemy (§10) and calls **Switch** (a key), and a teammate steps in for a free opening while the first player recovers. A successful switch gives the incoming player a short damage bonus.
+- **Floor-style towers:** some continents have a great **tower** whose floors are each a sealed level with its own biome and a **floor boss** at the top. The boss room opens for a raid. Clearing a floor opens the next for everyone on the server and posts a [System] notice. Floor bosses have health bars split into several bars, change weapons or styles when one empties, and are guarded by lesser guardians that respawn in waves.
+- **Weapon maintenance:** weapons lose sharpness with use and hit a little softer until a smith (or the Forgewright) sharpens them; breaking one is rare but possible on a boss's armor.
+- **Unique dual-wield skill:** a hidden skill that lets the player wield two one-handed weapons with their own combo chains and stances, unlocked by a hidden condition (one of the hidden jobs or a milestone).
+- **Mob feel:** packs with roles (a leader that buffs or calls others, flankers, a shield bearer), and beasts with clear attack patterns that teach new players to read wind-ups. Boss arenas with a lord and its guards.
+
+### 21d. How they fit together
+
+| System | Mostly from | Where in this doc |
+|---|---|---|
+| Levels, ranks, gates, jobs, Monarchs | Solo Leveling | §2, §5, §8, §9 |
+| Crafting job, legendary crafts, hidden jobs, growing items | Overgeared | §21b, §12, §16b |
+| Sword skills, stances, switch, towers and floor bosses | Sword Art Online | §21c, §10, §4 |
+
+### 21e. Notes from the learning set, frame by frame (2026-12-03)
+
+The owner added six more reference videos and asked for a frame-by-frame study (about 1.5 frames a second, every scene). Below is everything worth taking, sorted by system. These are **targets for feel and quality**; every model, texture, name and screen we make is our own (AGENTS.md §3). Sources: two RPG modpack trailers (T1, T2), an armor and weapon showcase (W), a spell showcase (S), an MMO-style server (M) and "Ruin inspiration" (R).
+
+**Melee effects and hit feel** (adds to §10 and §12b)
+- **Crescent slash arcs** in white, red or cyan that sweep past the body and fade fast, with a thin bright edge (T1). Matches our three-layer slash.
+- **Giant energy blade wave:** a finisher throws a huge pixel-edged red crescent forward along the ground, bigger than the player (T1).
+- **Ground slam crater:** a heavy weapon smashes the floor, nearby floor blocks jump up and settle back tilted (visual only, restored after), a dust ring rolls out and debris chunks fly (T1). Use for greatsword and hammer finishers and boss slams.
+- **Spinning vortex skill:** a red spiral of streaks wraps the player while they spin-attack, filling the screen (T1).
+- **Lightning sparks on hit:** jagged yellow-white sparks and small square shards burst from the target on heavy hits (T1, W).
+- **Conjured spectral weapon:** a translucent cyan weapon (an anchor shape in the video) appears in the air and slams down with the player's swing (T1). Fits a summoner or Forgewright skill (§21b).
+- **Dash with motion blur:** a short forward dash smears the frame and leaves a white wind arc behind (T1). Use for Dash (§4) and Shadow Step.
+- **Wind feathers:** raising a blade throws soft white streaks upward like wind off the edge (T1).
+- **Damage flash:** hit enemies flash red for a few frames (W, M), on top of our white flash.
+
+**Magic and spell scale** (adds to §19)
+- **Stacked magic circles:** a mage stands in an orange rune circle on the ground while a second, tilted circle hangs in front of them (T1). Big casts show two or three circles at different angles.
+- **Spreading ground runes:** a huge pink rune pattern rolls outward across the grass from the caster in rings (T1).
+- **Orbiting orbs:** colored orbs (blue, red) circle a caster before firing, and a boss hangs inside a glowing purple sphere with rings around it (T2). A summoning pose with six blue orbs in a ring around a hovering, soul-flamed caster (T2).
+- **Sky-scale spells** (S): a glowing halo ring opens in the clouds; a serpent made of lightning winds down from it; a strike leaves a white shockwave ring on the ground. A golden burst of light with star sparkles. **Wings of flame** sweep across a field and leave a wall of fire along their path. A **pillar of light** drives down from the sky. The caster raises both arms, golden rings appear at the feet, then a tall lattice of white rune circles wraps them top to bottom. A long purple lightning beam with dark smoke crosses the whole view.
+- **Fire walk:** a caster moving over water leaves a molten yellow trail with fires bursting along it (T2).
+- **Poison pillar:** a tall green column erupts from the ground (T2).
+- **Teleport effect:** a flash to white, a brief colour-inverted frame with streak lines and a white ring around the player, then they appear elsewhere (T2). Good for waypoint travel and boss blinks.
+
+**Weapons and armor** (adds to §12b)
+- **Big, shaped first-person weapons:** crossbows, cannons and blades are chunky 3D models that fill the lower right of the screen, with recoil and muzzle bursts (W). The held item's name appears above the hotbar when switched (W).
+- **Oversized armor:** full plate with blocky, stacked pauldrons and gauntlets, a long hunter coat with a wide-brim hat, a crown with gems on plate (W); dark knights with layered capes; mage robes with tall hats (T1, T2).
+- **Main hand plus off-hand catalyst:** a scythe in one hand and an open glowing spellbook in the other (M). Our mages can hold a weapon with a tome or orb in the off-hand.
+- **Greatsword and buster-blade shapes,** spears that fire green energy waves, staffs with spiked crystal heads that glow (T1, T2).
+- **Cosmetic wings and back pieces** shown on the character in the inventory (M). Optional cosmetic slot later.
+
+**Mobs and bosses** (adds to §10 and §13)
+- **Boss entrance from a storm:** in a blizzard, wind spirals of snow, the ruin behind a dark knight crumbles into flying blocks, and the boss is revealed (T1). Bosses get an entrance.
+- **Bone-winged boss** in a colosseum with a red floor, spiky bone wings that open, cyan soul fire at its hands (T2).
+- **Dark mage bosses:** one hovering inside a purple orb with orbiting fire and ice orbs, one in a long cape on a foggy black plain (T2).
+- **Dragons with real variety:** one with pale crystal-blue membrane wings, one with orange-scaled wings, a grey-scaled one with a long snout carrying a rider over a town (T1, T2). Our dragons should differ this much in silhouette and wing material.
+- **Armoured mounts** at a gallop with motion blur (T2).
+- **World bosses in town:** giant spiders and beasts wandering a plaza, with name plates and health bars (M).
+- **Name plates:** a name and an HP number (like 39 / 40) above a hit enemy, fading after a few seconds (T1).
+- **Corrupted forest** with dead trees and pink fog where shadow figures stand (T2): a look for a dungeon world.
+
+**UI and HUD** (adds to §11)
+- **Party HP bars** stacked top left, slanted, with a thin blue MP line (M).
+- **Round rotating minimap** with a compass ring, top right (M) — see the minimap rework above.
+- **Quest tracker** in a translucent panel under the minimap (M).
+- **Skill bar:** round skill icons above the hotbar with cooldown seconds written on them (M).
+- **Inventory screen:** character model in the middle, equipment and accessory slots in columns on the left, item grid on the right, tooltip frames coloured by rarity (purple, green, blue, red) with stat lines (M). Our GEAR and inventory screens should follow this layout in the System style.
+- **Loot markers:** a rare drop shows a big floating gem marker over it and a banner with the item's name and a rarity badge when picked up (M).
+- **Clean menus:** guild, profile and shop windows are flat, translucent, with a tab list on the left and one accent colour (M). Our System windows keep their blue style but should be this clean.
+- **Mob info panel:** looking at a creature shows its name, health and type in a small panel (T1).
+- **Title reveal:** the trailers slam a crest logo into the camera with motion blur (T1, T2). Our title screen and big System announcements can use a crest-slam.
+
+**World, lighting and terrain** (adds to §15 and §9)
+- **Weather with presence:** blizzards with wind-driven snow spirals, sandstorms with drifting dust and a huge dust cloud on the horizon, heavy rain over dark beaches (T1, T2).
+- **Colossal natural stone arches** you walk under (T2), like our Sky Pillars arches.
+- **Castle towns and harbours** with tall ships, ramparts, spires (T1, T2) for advanced civilizations.
+- **Festival plaza:** a marble plaza with a colonnade, fountains and a sky of confetti (M), an idea for a city event.
+- **Sea ruins** (R): see §9 red gate worlds.
+
+What this changes in the build order: nothing new is started by these notes. They raise the bar for the art and effect passes (§17), magic (§19), weapons and armor (§12b) and the HUD (§11).
