@@ -16,7 +16,7 @@ After every meaningful prompt or implementation pass, update this file with:
 - **Session logs (bottom, oldest first, newest last)** are history. Append one per task using the format `### Session Log â€” YYYY-MM-DD (Short Title)` with **Context & Direction Check**, **Changes Made**, **Verification Executed**, and **Remaining Recommendations**, separated by `---`. Do not rewrite old logs.
 - To find unlogged work, compare `git log -1 -- HANDOFF.md` with `git log` on `main`.
 
-Last caught up: **2026-12-03** (Codex 12 combat review fixes and the discovery-backed world map completed on `codex/12-world-map`).
+Last caught up: **2026-12-03** (Codex 13 map/animation fixes, Marks wallet, Association desk and starter quests on `codex/13-association`).
 
 ---
 
@@ -28,6 +28,7 @@ Last caught up: **2026-12-03** (Codex 12 combat review fixes and the discovery-b
 - A leveling system: levels, XP from kills, five stats, a System-style status window.
 - A job system: Job Change Quest at level 10 (auto-complete for now), weighted random jobs by rarity loaded from JSON.
 - Basic skills, job signature skills, milestone titles and milestone skills, and skillbooks.
+- Marks wallet (`projectzero:wallet`), status display, admin money commands, and threshold-based notices. The Hunter's Association currently has a craftable desk, owner-bound rank license, rank bonus for selling monster materials, and eight starter quests with saved progress/objectives. This is a first playable stand-in; town buildings and staff NPCs remain planned.
 - Awakening Stones & Awakening Shards: two-block crystal block, crystal formations, shard item + Shard Vessel, real job reroll backend, and Gate boss shard drops (custom village worldgen still planned).
 - Gates & Dungeons: free-floating rank-colored rifts (`GateBlock`, `GateBlockEntity`, `GateRiftRenderer`; `E..S`, `SMALL`/`MEDIUM`/`LARGE`), sea gates, carved stone-ring ancient gates (`AncientGate`, 1/700 chunk worldgen + 10% natural share + ruin on clear), `projectzero:dungeon` void dimension with multi-chamber remnant-world cave dungeons (8 themes + flooded sea caves, `mana_crystal` clusters, scattered loot chests, return/exit rifts), gate aging surges & rank-ups (`projectzero:gateAging`, `AncientGate.setRank`), and 5-wave + boss dungeon breaks (`projectzero:dungeonBreaks`).
 - (Long term) A Monarch path.
@@ -2336,5 +2337,43 @@ Tested: `gradlew build` passes on the owner's PC. Not yet tested in game (runCli
 1. Review the map frame, marker icons and regional map texture in the original art pass (`TODO(claude-art)`).
 2. Add real continent outlines/biome regions, civilization discovery and subway/airport/plane route layers; connect Association quests and marker clicks.
 3. Run a multiplayer server/client check for snapshot/delta behavior and dimension transitions; manually retest the four combat review scenarios.
+
+---
+
+### Session Log — 2026-12-03 (Codex 13: animation fixes, Association and economy)
+
+**Context & Direction Check**
+- Implemented the attached Codex task 13 in `C:\Users\Jaime\Downloads\pz-codex-13` on `codex/13-association`. The attachment supplied task requirements; repository `AGENTS.md` remained authoritative. No files in the original checkout were changed.
+
+**Changes Made**
+- **Stage 0 — map cache:** single-player tile IDs now hash the save-folder name from `getWorldPath(LevelResource.ROOT)`; multiplayer continues to hash the server address. Files: `client/map/MapTileCache.java`.
+- **Stage 1 — animation and shields:** airborne jump poses retain and bend the take-off stride, scale by horizontal speed, damp walk-arm pumping and blend the first-person hand bob; `MoveState` tracks smoothed body-relative flight direction and third-person flight leans/banks for backward and sideways travel. Four custom shield items have 3D JSON board models, vanilla blocking item properties and a custom raised guard pose that leaves vanilla shield blocking intact. Files: `client/anim/MoveState.java`, `client/anim/AnimatedPlayerModel.java`, `client/anim/PlayerAnimEvents.java`, `client/ClientGuardHandler.java`, `client/ClientModEvents.java`, and shield model JSON.
+- **Stage 2 — wallet:** added persistent `projectzero:wallet` long balance, server wallet API, clone copy, client sync, status balance, configurable change-notice threshold, Marks language key, and `/pz money get|give|take|set`. Files: `economy/`, `client/ClientWalletCache.java`, `network/SyncWalletPacket.java`, `network/ModNetwork.java`, `client/StatusScreen.java`, language JSON.
+- **Stage 3 — Association:** added a craftable counter block with a custom model/texture and recipe, owner/name/rank/day license data components, E–S level ranks on the status screen, license reissue fee, and server-validated slot/stack/all selling using current rank rates. Files: `association/`, `client/AssociationScreen.java`, `network/AssociationActionPacket.java`, `network/OpenAssociationPacket.java`, `network/SyncAssociationPacket.java`, registry and desk/license resources.
+- **Stage 4 — starter quests:** added eight JSON-backed E–C HUNT, GATE_CLEAR and DELIVER templates, daily three-offer rotation, one active quest saved/copy-on-clone, kill/delivery/gate progress, separate completion/turn-in, Marks/XP rewards, and S2C objective text/known nearby loaded gate targets for the minimap and world map. Files: `association/QuestTemplate.java`, `association/PlayerQuests.java`, `association/QuestService.java`, `association/AssociationEvents.java`, `network/SyncObjectivePacket.java`, `client/AssociationClientHooks.java`, `client/MinimapOverlay.java` (existing hook), `client/map/WorldMapMarkers.java` (existing hook), `client/map/WorldMapScreen.java`, `gates/GateService.java`, `gates/DungeonSavedData.java`, and `data/projectzero/association_quests/*.json`.
+
+**Verification Executed**
+- Java 21 `gradlew.bat build --no-daemon`: **BUILD SUCCESSFUL** after the last code changes. `git diff --check` passed. Python parsed all 1,351 JSON resources. `python tools/textures/check_unique.py` reported the same five pre-existing clash groups; neither new texture adds a clash.
+- **Stage 0:** build passed. Two same-display-name worlds were present, but opening/exploring both full maps and proving their tiles stay separate was **not checked in game**.
+- **Stage 1:** loaded a world and saved/reloaded. The running/standing/walking jump matrix, W/S/A/D/diagonal flight, shield main/off-hand, block/guard, and inventory/dropped shield views were **not checked in game**. Shield JSON parsed; the pose/model behavior needs a deliberate play pass.
+- **Stage 2:** in a loaded world, `/pz money get`, `give 500`, `take 200`, and `set 777` ran; change notices appeared. K status displayed the balance. After save/reload, `/pz money get` returned the persisted balance; `/kill @s` followed by respawn retained 777 Marks. **Relog, death, and threshold notice checked in game.**
+- **Stage 3:** the desk and license rendered in a loaded world; right-click opened the screen; registration showed rank E and put the license in inventory. After reload, the license remained and the desk reported an active license. Desk crafting, reissue after deliberately losing the license, actual item sales, and E/S price comparison were **not checked in game**.
+- **Stage 4:** accepted a Hunt quest from the desk, saw its objective on the minimap, opened the full world map, and saved/reloaded. The objective line returned after reload. HUNT kill completion, GATE_CLEAR and DELIVER completion, turn-in/rewards, and a location-bearing gate objective were **not checked in game**. The final full-map footer objective text and latest `LICENSE ACTIVE` label compiled after these visual checks but were **not rechecked in the client**.
+- `runClient` loaded the mod and the Association screen. An initial launch while an older Minecraft window was still open ended in a native GLFW crash; closing the stale client and relaunching succeeded. The log still reports the pre-existing `projectzero:waypoint_stone` recipe parse error; no new Association quest/resource parse error was observed.
+
+**TODO(claude-art)**
+- Polish the four shield models and their first/third-person transforms.
+- Polish the Association desk texture/model and hunter-license icon.
+- Add a currency icon to the status display.
+
+**Open Questions for Jaime**
+1. What is the final currency name instead of working name “Marks”?
+2. Should death ever cost Marks? Current wallet persists through death.
+3. Are the current base sell values and E-to-S bonus (1.00× to 1.25×) right?
+
+**Remaining Recommendations**
+1. Run the omitted Stage 0/1/3/4 gameplay checks above, especially same-name world map isolation, all jump/flight/shield combinations, actual sales at two ranks, and full quest turn-in/reward flow.
+2. Test networking with a dedicated server/client pair and test a gate-clear objective with a nearby known gate.
+3. Build the Association into the civilization buildings and staff/NPC systems when those are added.
 
 ---

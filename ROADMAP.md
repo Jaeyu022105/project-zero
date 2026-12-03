@@ -30,7 +30,7 @@ Status: ✅ done · 🔨 in progress · ⏳ next · ⬜ later
 
 ## Phase 3: The Souls part
 12. ⬜ **First boss** (telegraphs, phases, stagger, arena lock, drops Awakening Shards).
-13. ⬜ **Combat feel:** stamina, dodge roll, Agility/Sense effects.
+13. 🔨 **Combat feel:** parry, poise, riposte, weapon classes, shields, and armor weight are built; stamina and dodge roll need the owner's OK.
 
 ## Phase 4: Beyond the gates
 14. ⬜ **Red gates:** entering one locks the exit and takes you to a whole *other world* (its own dimension with its own terrain, sky, mobs and rules) until its boss dies.
@@ -40,19 +40,19 @@ Status: ✅ done · 🔨 in progress · ⏳ next · ⬜ later
 
 ## Phase 5: Living civilizations (owner expansion 2026-11-27, DESIGN-DOCUMENT §16a to §18)
 18. ⬜ **Lowest-tier town:** shabby-shed spawn, waypoint stone in every house, Awakening Stone in the center.
-19. ⬜ **Hunter's Association, licenses, currency, selling monster parts and crystals.**
+19. 🔨 **Hunter's Association:** Marks wallet, rank-based licenses, craftable desk, rank-scaled selling, and eight E–C starter quests are built; civilization buildings, staff NPCs, buying materials, and wider quest content remain.
 20. ⬜ **NPC roles** (blacksmith, artisan, merchant, guard, realtor, builder) and crafting stations (Synthesizer, skill workbench).
-21. ⬜ **Minimap with quest markers**, Association quests.
+21. 🔨 **Minimap with quest markers**, Association quests: minimap/world-map objective hooks and the first eight Association quests are built; escorts and civilization discovery remain.
 22. ⬜ **Trains between tiers**, then subways, craftable waypoint stones.
-23. ⬜ **Backpacks**, chosen-and-stacking skill retention on reroll.
+23. ✅ **Backpacks** are built. ⬜ Chosen-and-stacking skill retention on reroll.
 24. ⬜ **Land, apartments, builder schematics** with hologram and worker NPCs; magic stores, auctions, arenas; civilization-locked NPCs.
 25. ⬜ **Continents** as dimensions, airports and planes, 5 mythical bosses per continent.
 26. ⬜ **Cinematic texture pass.**
 
 ## Phase 6: Magic, continents and secrets (owner expansion 2026-12-02, DESIGN-DOCUMENT §9, §11, §13, §16g, §16h, §19, §20)
 27. ⬜ **Magic combat:** shoulder camera on wind-ups, magic circles, element hit effects, wands and staffs, then cinematic ultimates.
-28. ⬜ **Mirror Dungeons** (re-awakening trial to advanced or Monarch jobs) and **sealed zones** (open-world dungeons). Builds on roadmap item 9.
-29. ⬜ **Map overhaul:** full-screen map with discovery and continent view.
+28. 🔨 **Mirror Dungeons** (re-awakening trial to advanced or Monarch jobs) remain planned; ✅ **sealed zones** (open-world dungeons) are built. Builds on roadmap item 9.
+29. 🔨 **Map overhaul:** full-screen map, chunk discovery, regional charting and marker toggles are built; real continent shape/data remains planned.
 30. ⬜ **Continent progression:** level bands, hostile traits, seals, boss locks. Lands with item 25.
 31. ⬜ **Continent-select world creation screen.**
 32. ⬜ **Raised dragon** summon and flight. After the Monarch path and job summons.

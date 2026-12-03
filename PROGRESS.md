@@ -17,6 +17,7 @@ Last updated: **2026-12-03**
 - Titles and milestones, milestone skills.
 - System notices (bottom right), level ceiling at 100, storming a breaking gate, corruption spread around dungeon breaks, fireflies.
 - Top-right minimap (first version): north-up terrain, rank-colored nearby gates, player dots, objective-marker hook, biome tint, coordinates, and cave layer.
+- Codex 13 foundation: single-player map tiles key off the save folder; jumps, directional flight and custom-shield guard poses have first-pass animation fixes; Marks wallet and commands; craftable Association desk, rank license, rank-based selling and eight starter Association quests with saved objective progress.
 - Combat review fixes (Codex 12, `codex/12-world-map`): weapon draw-window prediction, old-item classification, bash/riposte separation and held-shield validation, and attack-speed-scaled tool wind-ups.
 - World map and discovery (§11, Codex 12): server-saved per-player/per-dimension chunk discovery, regional map charting, loaded-chunk-only cached terrain tiles, full-screen `M` map with pan/zoom, known gate/waypoint/zone/objective/player markers and toggles, and discovered terrain on the minimap.
 - Waypoint stones (§16f): craftable rune marker, dimension restrictions, per-dimension saved locations, player attunement, owner rename/delete controls in the list, validated safe travel with cooldown, and cyan minimap markers.
@@ -65,8 +66,8 @@ In roughly this order (see `ROADMAP.md` for the full list):
 1. Continue the remaining unique plants, foliage, trees and minerals per biome (§15); Bloodmoon Steppe, Mana Wastes, Salt Mirror Flats and Spirit Bamboo Sea are now built. Then add crater basins.
 2. First gate monsters with full animation sets, using the built material drop and crystal system (§18, roadmap 8).
 3. First Souls-style boss (§10, roadmap 12), plus Claude's visual polish for parry/guard/riposte poses per weapon class, sparks/clang, client hitstop hook, and mob stagger animations.
-4. Civilizations: lowest-tier town first, with the shabby-shed spawn, house waypoint stones, an Awakening Stone in the center, the Hunter's Association, currency and basic NPC roles (§16a to 16d).
-5. Connect Association quests to the objective hook and add civilization discovery and markers to the world map (§11).
+4. Civilizations: lowest-tier town first, with the shabby-shed spawn, house waypoint stones, an Awakening Stone in the center, Association buildings, staff NPCs and basic NPC roles (§16a to 16d).
+5. Expand quest content with escorts, civilization discovery and subway routing; test location markers and completed quest rewards in game (§11, §16c).
 6. Trains between civilization tiers, then subways (§16f).
 7. Skill workbench and the chosen-and-stacking skill retention on reroll (§4, §6), crafting stations like the Synthesizer.
 8. Finish the cinematic art passes (§17): complete the shared style kit and review existing block, item, FX, and reshaped-block work in game.

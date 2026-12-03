@@ -482,15 +482,16 @@ Our biomes are placed with **TerraBlender** (`worldgen/ProjectZeroRegion`, weigh
 
 ### 16c. Hunter's Association (owner direction 2026-11-27)
 
-- Every civilization has a **Hunter's Association** building. Register **inside the building** to get a **hunter license**. The license carries your hunter rank.
-- **Higher rank, more benefits:** discounts with NPCs and on transport, access to harder quests, and rank-locked services.
-- **Quests:** the Association hands out quests: hunts, gate clears, deliveries, escorts. Some send you somewhere you reach by **subway** (16f). Accepting a quest updates the minimap's quest marker (section 11).
-- **Buying your loot:** the Association buys monster materials and mana crystals at good prices.
+- **[Built]** A craftable Association desk stands in for a future Association building. Register at it for a component-backed hunter license; missing licenses can be reissued for a fee. Civilization buildings and staff NPCs remain planned.
+- **[Built]** Hunter rank follows player level (E through S). Rank is shown after registration and raises the monster-material sell rate up to 1.25×. Transport discounts, NPC discounts and other rank-locked services remain planned.
+- **[Built]** Eight starter quests across E to C cover hunts, gate clears and deliveries. Three offers rotate each Minecraft day; one quest can be active; progress and registration persist on the player. Completing a quest and claiming its reward are separate steps. Escort quests and subway routing remain planned.
+- **[Built]** Accepting a quest syncs objective text to the minimap and world map; a nearby loaded gate of a sufficient rank gets a map target for gate-clear quests.
+- **Monster-material selling [Built]:** the desk buys items with a positive `MaterialRules.sellValue`; server-side prices use the player's current hunter rank. NPC buying services and mana-crystal purchasing remain planned.
 
 ### 16d. Economy (owner direction 2026-11-27)
 
-- **[Planned] Currency:** one money for everything (name to decide). You pay NPCs, stores, tickets, land and auctions with it.
-- **Income:** selling monster drops pays well, and **monster crystals** (cores dropped by gate monsters, see section 18) pay the most.
+- **[Built] Currency foundation:** the neutral `currency` id currently displays as **Marks** in one language entry. The server-owned wallet is a saved and synced `long`; `/pz money get|give|take|set` supports administration, and the status screen and change notices show the balance. The final currency name remains to be decided.
+- **[Built] Income foundation:** the Association pays for sellable monster parts, meat and monster crystals using `MaterialRules` values and a rank bonus. Shop, ticket, land and auction payments remain planned.
 - **Magic stores:** shops that sell magical items with rolled stats, like gear drops (section 12). Stock and quality grow with the civilization's tier.
 - **Auctions** in bigger cities: buy rare items, put your own up for sale.
 - **Arenas** in some civilizations: fights for money and rank. Conceptual for now; depends on the civilization type.
@@ -572,7 +573,7 @@ Our biomes are placed with **TerraBlender** (`worldgen/ProjectZeroRegion`, weigh
 
 - **No vanilla mobs (owner, 2026-11-29):** parts dropping from vanilla wolves, spiders and so on are placeholders until our own mobs exist; then the drop table moves to them.
 - **[Built]** Vanilla beasts drop `beast_fang`, `beast_claw`, `beast_pelt`, and `raw_beast_meat`; spider types drop `chitin_plate` and `venom_gland`; skeleton types drop `bone_shard`; zombie types drop `rotten_sinew`. Beast meat cooks into `cooked_beast_meat` by smelting, smoking, or campfire cooking.
-- **[Built]** All nine parts and the six crystals (`monster_crystal_e`, `_d`, `_c`, `_b`, `_a`, `_s`) have a sell value in `MaterialRules` and display a translated source and `Value` tooltip. The values are reserved for future Association and merchant trading; no currency item or shop is added yet.
+- **[Built]** All nine parts and the six crystals (`monster_crystal_e`, `_d`, `_c`, `_b`, `_a`, `_s`) have a sell value in `MaterialRules`, display a translated source and `Value` tooltip, and can be sold at the Association desk for Marks.
 - **[Built]** Player kills roll material drops from an entity table in `MaterialRules`. Base part chances are 20 to 40%; Looting adds up to 15 percentage points. Ranked mobs gain one extra part roll and 4 percentage points of chance per rank above E.
 - **[Built]** Gate monsters drop the crystal matching their rank: 20% at E, rising by 8 percentage points per rank to 60% at S. Bosses always drop one matching crystal. A and S crystals have an enchantment glint.
 - **[Planned]** Extend the table as original Project Zero mobs arrive. Crafting uses for parts and crystals will be designed with those mobs and stations (roadmap Phase 2 and 4).
