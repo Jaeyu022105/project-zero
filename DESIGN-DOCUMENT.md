@@ -16,6 +16,8 @@ Three pillars:
 2. **Growth is earned in gates.** You can level anywhere, but gates and dungeons are where real progress happens.
 3. **Bosses are fights, not damage sponges.** Telegraphed attacks, phases, punishes, and dodging that matters.
 
+**Inspirations** (owner, 2026-12-03): Solo Leveling first, plus two more for mobs, weapons, fighting styles, animations and systems: a crafting-hero web novel (*Overgeared*) and a VR sword-MMO story (*Sword Art Online*). Section 21 lists what we take from each. Like everything else, we take ideas, never names, characters, art or text.
+
 Where we branch off from Solo Leveling: **Awakening Stones** in custom villages let players reroll their job at a price (section 6).
 
 ---
@@ -615,3 +617,40 @@ Our biomes are placed with **TerraBlender** (`worldgen/ProjectZeroRegion`, weigh
 - **Continent choice:** a slowly turning globe or map of the continents (section 16g) in the System style. Selecting one shows its name, tier, level band, its hostile trait, its main biomes with small preview images and the civilizations living there. Continents above the first tier are marked as harder starts. This is where "you choose which continent you spawn on" from section 16g happens.
 - **World options:** the mod's gamerules as plain toggles with one line each: natural gate spawning, gate aging, dungeon breaks, break corruption, sealed zones, gore. Plus a seed field and the world name.
 - **The start:** confirming plays a short System sequence (dark screen, a blue window, "Player registered") and the player wakes up in the shabby shed in the lowest-tier town of their chosen continent (section 16a).
+
+## 21. Inspirations and what we take from them (owner direction 2026-12-03)
+
+**[Planned]** unless noted. These are idea sources, not things to copy (AGENTS.md §3). Every name, class, mob and item below is ours.
+
+### 21a. Solo Leveling (the base)
+
+Already all over this doc: the System and its windows, gates and ranks, dungeon breaks, jobs and the Monarch path, the hard start (§2), the Mirror Dungeon (§9), raised summons (§13).
+
+### 21b. From *Overgeared*: the crafter's road
+
+- **A crafting job that is a real path to power:** a rare job (working name **Forgewright**) that levels mostly by crafting, not killing. It can forge gear far above what NPC blacksmiths sell, and it has its own combat skills built around its creations (calling forged blades to fly at a target, swapping gear mid-fight, temporary weapons made from mana).
+- **Crafted items can be unique:** every craft rolls a grade (Normal, Fine, Masterwork, Epic, Legendary). A Legendary craft is one of a kind: the crafter **names it**, it gets a lore line, its own look, and at least one built-in skill. The server announces it in a [System] notice. Crafting quality improves with the crafter's level, the materials (monster parts and crystals, §18) and a short **forging minigame** (hammer timing on a glowing ingot, with its own animation).
+- **Hidden jobs from hidden conditions:** some jobs never come from the Library cards or rerolls. They unlock only by doing something strange enough: crafting 1,000 items, finishing a lost questline, or clearing a Mirror Dungeon a certain way. The System tells nobody how. Ties into §5 and §9.
+- **Items that grow with you:** a few legendary weapons level up alongside their owner, unlocking new skills and changing look at set levels, so a player can keep a favourite weapon all game.
+- **Legacy of a legendary smith:** an old smith's lost workshop and notes are scattered through red gate ruins (§9); finding them all teaches recipes nobody else has.
+- **World firsts:** the first player on a server to clear a rank, kill a mythical boss or craft a Legendary gets a server-wide [System] notice and a unique title (§7).
+- **NPC affinity:** NPCs remember how you treat them. High affinity unlocks better prices, secret quests and, for smiths and elves, techniques they teach no one else (§16b).
+
+### 21c. From *Sword Art Online*: sword skills and floor bosses
+
+- **Sword skills with a pre-motion stance:** many weapon skills start from a **stance** (a held pose the player takes with the weapon, shown with a faint glow on the blade in the skill's color). When the stance is right, the System takes over and plays the skill's motion at full speed and power: a three-hit rising combo, a lunging thrust, a spinning sweep. Afterwards comes a short **post-skill freeze** where the player can't act, which is the cost and the enemy's punish window. Fits the five-phase timing in the game-feel skill.
+- **Skill chaining:** experienced players can cancel the end of one skill into another with a different hand or weapon, at a mana cost, for long combos. Hard to learn, rewarding to master (fits the hard start in §2).
+- **Switch (party combat):** one player staggers or parries the enemy (§10) and calls **Switch** (a key), and a teammate steps in for a free opening while the first player recovers. A successful switch gives the incoming player a short damage bonus.
+- **Floor-style towers:** some continents have a great **tower** whose floors are each a sealed level with its own biome and a **floor boss** at the top. The boss room opens for a raid. Clearing a floor opens the next for everyone on the server and posts a [System] notice. Floor bosses have health bars split into several bars, change weapons or styles when one empties, and are guarded by lesser guardians that respawn in waves.
+- **Weapon maintenance:** weapons lose sharpness with use and hit a little softer until a smith (or the Forgewright) sharpens them; breaking one is rare but possible on a boss's armor.
+- **Unique dual-wield skill:** a hidden skill that lets the player wield two one-handed weapons with their own combo chains and stances, unlocked by a hidden condition (one of the hidden jobs or a milestone).
+- **Mob feel:** packs with roles (a leader that buffs or calls others, flankers, a shield bearer), and beasts with clear attack patterns that teach new players to read wind-ups. Boss arenas with a lord and its guards.
+
+### 21d. How they fit together
+
+| System | Mostly from | Where in this doc |
+|---|---|---|
+| Levels, ranks, gates, jobs, Monarchs | Solo Leveling | §2, §5, §8, §9 |
+| Crafting job, legendary crafts, hidden jobs, growing items | Overgeared | §21b, §12, §16b |
+| Sword skills, stances, switch, towers and floor bosses | Sword Art Online | §21c, §10, §4 |
+

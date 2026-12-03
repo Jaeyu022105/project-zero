@@ -114,3 +114,4 @@ Additions and changes to the plan, newest last. One line each, with the design d
   - Slash effects in three layers from the third reference video: white-core trail gone in 0.2 s, varied arc angles, a ground wave on the combo finisher (§12b).
   - The dragon's downdraft ripples water, leaves a wake and spray, and flattens grass when flying low; our own effects, no shader needed (§13).
   - Red gate worlds hold ruins of old, fallen civilizations with loot, lore murals and vaults (§9).
+- 2026-12-03: Two more inspirations next to Solo Leveling, with original names: a crafting road (Forgewright job, named legendary crafts, hidden jobs, items that grow with you, world firsts, NPC affinity) and sword skills (pre-motion stances, post-skill freeze, chaining, Switch in parties, floor-boss towers, weapon sharpness, hidden dual-wield) (§1, §21).
