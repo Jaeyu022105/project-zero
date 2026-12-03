@@ -35,7 +35,7 @@ public class AssociationScreen extends Screen {
             }
         } else {
             var p=minecraft.player;
-            if(p!=null){var rank=com.projectzero.association.HunterRank.valueOf(ClientAssociationCache.rank());var eligible=com.projectzero.association.QuestTemplate.STARTERS.stream().filter(q->q.minimumRank().ordinal()<=rank.ordinal()).toList();int day=(int)(p.level().getGameTime()/24000L);int start=eligible.isEmpty()?0:Math.floorMod(day*3+p.getUUID().hashCode(),eligible.size());
+            if(p!=null){var rank=com.projectzero.association.HunterRank.valueOf(ClientAssociationCache.rank());var eligible=com.projectzero.association.QuestTemplate.STARTERS.stream().filter(q->q.minimumRank().ordinal()<=rank.ordinal()).toList();int day=(int)(p.level().getDayTime()/24000L);int start=eligible.isEmpty()?0:Math.floorMod(day*3+p.getUUID().hashCode(),eligible.size());
                 for(int i=0;i<Math.min(3,eligible.size());i++){var q=eligible.get((start+i)%eligible.size());int yy=y+62+i*34;g.drawString(font,q.type()+"  "+q.id().replace('_',' ')+"  "+q.count()+" · "+q.rewardMarks()+" Marks",x+20,yy,0xffd8efff);button(g,x+278,yy-5,60,20,"TAKE "+(i+1));}
             }
             g.drawString(font,"One active quest. Offers refresh each Minecraft day.",x+20,y+169,0xff8fa9ba);
