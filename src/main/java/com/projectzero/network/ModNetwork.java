@@ -32,7 +32,8 @@ public final class ModNetwork {
     // 26: Appraiser open/action packets (replaced in 28).
     // 27: NPC dialogue framework packets (OpenDialoguePacket, CloseDialoguePacket, DialogueChoicePacket).
     // 28: Association buy/sell TradeScreen packets (OpenTradePacket, TradeActionPacket).
-    private static final int PROTOCOL_VERSION = 28;
+    // 29: SyncObjectivePacket carries active quest id, progress, and count for live bounty slip reading.
+    private static final int PROTOCOL_VERSION = 29;
 
     public static final SimpleChannel CHANNEL = ChannelBuilder
             .named(ProjectZero.id("main"))

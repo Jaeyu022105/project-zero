@@ -22,7 +22,8 @@ public final class AssociationClientHooks {
         }
     }
 
-    public static void objective(String line, BlockPos pos) {
+    public static void objective(String line, BlockPos pos, String questId, int progress, int count) {
+        ClientAssociationCache.setActiveQuest(questId, progress, count);
         MinimapOverlay.setObjective(line.isEmpty() ? null : net.minecraft.network.chat.Component.literal(line), pos);
     }
 }

@@ -51,6 +51,10 @@ public class BountySlipItem extends Item {
         return stack.get(ModDataComponents.BOUNTY_OWNER.get());
     }
 
+    public static @Nullable String ownerName(ItemStack stack) {
+        return stack.get(ModDataComponents.BOUNTY_OWNER_NAME.get());
+    }
+
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
         String id = questId(stack);

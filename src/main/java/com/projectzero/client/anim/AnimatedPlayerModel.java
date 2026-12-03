@@ -79,9 +79,36 @@ public class AnimatedPlayerModel extends PlayerModel<AbstractClientPlayer> {
         }
         if (keys != null && !vanillaShieldBlock) applyPose(keys, t, PlayerPoses.weight(t, keys), left);
         applyHunterShieldGuard(player, v, partial);
+        applyBountySlipHold(player);
         copySkins();
         applyJoints();
         if (isBlade(player.getMainHandItem())) BladeTrail.recordWorld(this, player, partial);
+    }
+
+    private void applyBountySlipHold(AbstractClientPlayer player) {
+        ItemStack main = player.getMainHandItem();
+        ItemStack off = player.getOffhandItem();
+        boolean mainSlip = main.is(com.projectzero.registry.ModItems.BOUNTY_SLIP.get());
+        boolean offSlip = off.is(com.projectzero.registry.ModItems.BOUNTY_SLIP.get());
+        if (!mainSlip && !offSlip) return;
+
+        boolean leftMain = player.getMainArm() == HumanoidArm.LEFT;
+        if (mainSlip && off.isEmpty()) {
+            // Two-handed map reading hold: both arms raised forward and angled slightly inward.
+            rightArm.xRot = -0.88F;
+            rightArm.yRot = -0.32F;
+            leftArm.xRot = -0.88F;
+            leftArm.yRot = 0.32F;
+            return;
+        }
+        if ((mainSlip && !leftMain) || (offSlip && leftMain)) {
+            rightArm.xRot = -0.82F;
+            rightArm.yRot = -0.18F;
+        }
+        if ((mainSlip && leftMain) || (offSlip && !leftMain)) {
+            leftArm.xRot = -0.82F;
+            leftArm.yRot = 0.18F;
+        }
     }
 
     private void applyHunterShieldGuard(AbstractClientPlayer player, ClientSkillVisuals.Visual visual, float partial) {
