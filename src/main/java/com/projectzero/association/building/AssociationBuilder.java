@@ -183,7 +183,7 @@ public final class AssociationBuilder {
                         at.set(x, 1, z, plinth);
                         BlockState pane = Blocks.GLASS_PANE.defaultBlockState();
                         for (Direction side : frontOrBack ? new Direction[]{rightDir, leftDir} : new Direction[]{frontDir, backDir}) {
-                            pane = pane.setValue(CrossCollisionBlock.PROPERTY_BY_DIRECTION.get(side), true);
+                            pane = pane.setValue(paneSide(side), true);
                         }
                         for (int y = 2; y <= 4; y++) at.set(x, y, z, pane);
                         at.set(x, WALL_TOP, z, stone);
@@ -354,6 +354,15 @@ public final class AssociationBuilder {
         }
 
         return new BuildResult(origin, facing, staffPosts, bountyBoards, rankingBoard);
+    }
+
+    private static net.minecraft.world.level.block.state.properties.BooleanProperty paneSide(Direction side) {
+        return switch (side) {
+            case NORTH -> CrossCollisionBlock.NORTH;
+            case SOUTH -> CrossCollisionBlock.SOUTH;
+            case EAST -> CrossCollisionBlock.EAST;
+            default -> CrossCollisionBlock.WEST;
+        };
     }
 
     private static BlockState axis(BlockState log, Direction.Axis axis) {
