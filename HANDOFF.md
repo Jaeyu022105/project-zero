@@ -16,7 +16,7 @@ After every meaningful prompt or implementation pass, update this file with:
 - **Session logs (bottom, oldest first, newest last)** are history. Append one per task using the format `### Session Log â€” YYYY-MM-DD (Short Title)` with **Context & Direction Check**, **Changes Made**, **Verification Executed**, and **Remaining Recommendations**, separated by `---`. Do not rewrite old logs.
 - To find unlogged work, compare `git log -1 -- HANDOFF.md` with `git log` on `main`.
 
-Last caught up: **2026-12-03** (Association Frontier Office building, staff NPCs, wall bounty board & slips, appraiser, ranking board, and reception-only desk on `main`: `70c84c3`..`dc3a249`). Also includes Codex 13 map/animation fixes, Marks wallet, and Claude's rotating minimap/slanted HUD/world-map fixes.
+Last caught up: **2026-12-03** (NPC dialogue framework, Association staff dialogue trees, and buy/sell `TradeScreen` with `frontier_supplies` on `main`: `a886fa5`..`912d4a3`). Also includes Claude's Association art pass (`aef1d91`..`0c3da36`), Frontier Office building (`70c84c3`..`dc3a249`), Codex 13 map/animation fixes, and Claude's rotating minimap/slanted HUD/world-map fixes.
 
 ---
 
@@ -2935,3 +2935,45 @@ Tested: `gradlew build` passes on the owner's PC. Not yet tested in game (runCli
 
 **Verification Executed**
 - Not compiled here (no Forge maven access). Needs a build and a check: finish and turn in a hunt bounty (slip gone), abandon one, tooltip of paper/bread (no class) vs a sword/axe/pickaxe (class shown).
+
+---
+
+### Session Log — 2026-12-03 (Gemini: NPC dialogue and trading)
+
+**Context & Direction Check**
+- Built the three-stage reusable NPC dialogue framework, Association staff dialogue trees, and villager-style System buy/sell trading screen directly on `main` (`a886fa5`, `9e42c61`, `912d4a3`) per `DESIGN-DOCUMENT.md` §16, §16c, §16d.
+- Code-only pass: `DialogueScreen` and `TradeScreen` use clean placeholder System-colored rectangles and text marked `TODO(claude-art)`. Did not touch NPC skins, `AssociationStaffRenderer`, `AssociationBuilder`, board models/textures, world map, minimap, `client/anim/*`, `client/fx/*`, or worldgen.
+
+**Changes Made**
+- **Stage 1 — Dialogue framework and screen (`a886fa5`)**:
+  - Added `npc/dialogue/DialogueOption.java` (`TALK`, `ACTION`, `TRADE`, `LEAVE`), `DialogueView.java`, `DialogueSpeaker.java`, `DialogueRules.java` (6-block max distance, 2-minute timeout, max 6 options, 40 cps default), `DialogueService.java` (server-authoritative session tracking, option-id whitelist, distance/death/timeout auto-close, NPC head+body tracking & hold-still while talking), and `DialogueEvents.java` (tick/death/logout/shutdown hooks + op-only `/pz dialogue test`).
+  - Added `network/OpenDialoguePacket.java`, `CloseDialoguePacket.java`, `DialogueChoicePacket.java` (`PROTOCOL_VERSION` -> 27).
+  - Added `client/DialogueClientHooks.java`, `client/DialogueScreen.java` (bottom-third box, top-left name plate with role title, typewriter text reveal with configurable speed/tick sound in `ClientConfig`, click/Space/Enter skip, choice fade-in stacked on the right with `1`–`6` keys + Up/Down/Enter + mouse hover, soft bottom gradient without blur, hotbar/crosshair hidden while open), and `ReturnToHomeGoal` pause while talking.
+- **Stage 2 — Association staff dialogue trees (`9e42c61`)**:
+  - Implemented `DialogueSpeaker` on `AssociationStaffEntity` (right-click opens dialogue; `say` kept only as fallback) with full stateful trees in `en_us.json`:
+    - **Receptionist**: unregistered (`Register as a hunter`, `What is the Association?`, `Goodbye`), registered without license (`I lost my license` -> 250 Marks confirm node, `What's my rank?`, `Goodbye`), registered with license (`What's my rank?` with next-rank level via `HunterRank.nextRankLevel()`, `How do bounties work?`, `What does the appraiser buy?`, `Goodbye`).
+    - **Quest Clerk**: dynamic choices for `Stamp this bounty` (with distinct refusal lines for missing license, active quest, or rank too low), `Turn in my bounty` (including legacy desk-started quests), `Hand over the goods` (DELIVER quests), `How's my bounty going?`, `Abandon my bounty` (confirm node that clears quest + stamped slips), `How do bounties work?`, `Goodbye`.
+    - **Appraiser**: no-license redirect line + `Goodbye`; with license: `Let's trade`, `What do you buy?`, `Goodbye`.
+    - **Lounge Hunters**: non-repeating rumor greeting + `Any other news?` + `Got any advice?` (3 variant-specific voice lines each for swordsman/rune mage/brawler) + `See you around`.
+- **Stage 3 — Buy and sell trade screen (`912d4a3`)**:
+  - Added `association/shop/ShopOffer.java` (supports potion contents for Splash Potion of Healing), `AssociationShopRegistry.java`, `ShopStockData.java` (per-player, per-Overworld-day stock under `projectzero:shop_stock`, copied on player clone in `WalletEvents`), and `data/projectzero/association_shop/frontier_supplies.json` (bread, cooked beef, torches, arrows, splash potion of healing, iron ingots, leather satchel, and D-rank waypoint stone, with E-rank bounty pricing comments in `AssociationRules`).
+  - Added `network/OpenTradePacket.java`, `TradeActionPacket.java` (`PROTOCOL_VERSION` -> 28; server validates appraiser role, 6-block range, license, rank, daily stock, charges Marks before giving items, drops overflow when inventory is full), and `client/TradeScreen.java` (BUY and SELL tabs, click 1 / shift-click 5 on BUY, click 1 / shift-click stack / `SELL ALL` on SELL, rank-locked offers greyed out with required rank, live stock & wallet updates).
+  - Deleted obsolete `client/AppraiserScreen.java`, `network/OpenAppraiserPacket.java`, and `network/AppraiseActionPacket.java`.
+
+**Verification Executed**
+- All 3 stages built cleanly with `.\gradlew.bat build --no-daemon` (Java 21.0.7).
+- All 3 stages tested in `runClient` (`run/saves/pz_task5_fresh`) with save-and-quit reload passes and `run/logs/latest.log` checked (only pre-existing `projectzero:waypoint_stone` recipe parse error appeared):
+  - **Stage 1**: Done — `/pz dialogue test` opens session and `DialogueScreen` with `hideGui=true`, invalid option id rejected, 3-line progression + `bye` closes & restores HUD, >6-block separation auto-closes, reload clean.
+  - **Stage 2**: Done — Receptionist register / lost-license never mind / 0-Marks refusal / 250-Marks reissue / rank / bounties / appraiser; Quest Clerk stamp ok & all 3 refusals / progress / abandon / deliver missing & ok / turn-in / legacy turn-in; Appraiser without license & with license -> trade; Lounge Hunter non-repeating rumors & distinct advice by variant 0/1/2; >6-block auto-close; reload clean.
+  - **Stage 3**: Done — `TradeScreen` opens from Appraiser dialogue, buy 1 & buy 5, out-of-stock block & next-day refill, D-rank lock refused at E-rank & allowed at D-rank, insufficient Marks refused, full-inventory overflow drops item on ground, sell 1/stack/all pays Marks, >6-block trade refused, `projectzero:shop_stock` persisted across reload.
+- **Not checked in game**: Visual feel/layout of `DialogueScreen` typing cadence and `TradeScreen` tabs/rows on the owner's PC (both are placeholder `TODO(claude-art)`).
+
+**`TODO(claude-art)` Handoff List**
+- Dialogue box, frame corners, name plate, choice rows, kind icons (`TALK`/`ACTION`/`TRADE`/`LEAVE`), and typing tick sound: `src/main/java/com/projectzero/client/DialogueScreen.java`
+- Trade screen layout, BUY/SELL tab bar, offer row styling, and stock/rank-lock badges: `src/main/java/com/projectzero/client/TradeScreen.java`
+- Wax-stamp sound effect on Quest Clerk stamping: `src/main/java/com/projectzero/association/npc/AssociationStaffEntity.java`
+
+**Remaining Recommendations**
+1. Claude art pass on `DialogueScreen` and `TradeScreen` (`TODO(claude-art)` list above).
+2. In-game feel check of typing speed (`dialogueTextSpeed` default 40 cps in `ClientConfig`) and frontier shop prices.
+
