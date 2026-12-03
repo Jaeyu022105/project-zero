@@ -3020,3 +3020,42 @@ Owner correction: take the video as inspiration only and make it our own (colors
 **Verification Executed**
 - `WorldTreeShape` compiles and runs standalone; previews of living seeds 42/7/1234 and dead seeds 42/7 look right.
 - Piece/structure/codec not compiled here. Needs a build, then in a new world `/locate structure projectzero:world_tree` and `projectzero:dead_world_tree`: check leaves don't decay (persistent), vines hang, crystals sit on twig ends, no cut-off at chunk borders, chunk generation time.
+
+---
+
+### Session Log — 2026-12-03 (Gemini: bounty board v2)
+
+**Context & Direction Check**
+- Built the three-stage Bounty Board v2 pass directly on `main` (`bd37293`, `e206e31`, `a3b857b`) per `DESIGN-DOCUMENT.md` §16c: free-pinned tilted notices on joined panels, pinning slips back onto the board at the clicked spot, and reading held bounty slips like a vanilla map with live progress and target picture.
+- Code-only pass: placeholder paper/pins/icons marked `TODO(claude-art)` with all sprite/UV/texture paths centralized in `client/BountyBoardArt.java`. Did not touch World Tree/worldgen, NPC skins, building layout, signs, ranking board, dialogue/trade screens, minimap, world map, or `client/fx/*`.
+
+**Changes Made**
+- **Stage 1 — Free-pinned bounty notices (`bd37293`)**:
+  - Added `association/board/PinnedNotice.java` (`questId`, `u`, `v` in 0..16px, `tiltDeg` -12..+12°, `pinColor`, `pinnedBy`, NBT save/load, hit test).
+  - Updated `association/board/BountyRules.java` (`NOTICES_PER_PANEL=3`, `MAX_NOTICES_PER_PANEL=5`, `NOTICE_SIZE=6`, `MAX_TILT_DEG=12`, `MAX_OVERLAP_FRACTION=0.25`, `hitToFaceUV`, `centerBounds`, `overlapArea`, `canPlace`).
+  - Rewrote `association/board/BountyBoardBlockEntity.java` to store and sync `List<PinnedNotice>` (`getUpdateTag`, `getUpdatePacket`, `sendBlockUpdated`), refill up to 3 notices per panel per Overworld day at random free spots (with coarse-grid fallback for corner panels), migrate old worlds with no `Notices` tag, and support `takeNotice` / `pinNotice`.
+  - Removed `NOTICE_0..3` from `BountyBoardBlock.java` and regenerated `blockstates/bounty_board.json` via `tools/textures/association_board.py` (keeping `facing` and `edge_*` rails). Added `"There's no notice there."` in `en_us.json`.
+  - Added `client/BountyBoardArt.java` and `client/BountyBoardRenderer.java` (registered in `ClientModEvents`), rendering tilted paper quads in pass 1 and rank corner pips + colored pins in pass 2 with packed front-block lighting.
+- **Stage 2 — Pin slips back on the board (`e206e31`)**:
+  - Implemented `BountyBoardBlock.useItemOn`: right-clicking a panel with a `BountySlipItem` checks panel capacity (`<= 5`), frame bounds, and overlap limit (`<= 25%`); refuses with action-bar `"No room there."` if blocked.
+  - Unstamped, closed/expired, or other-player stamped slips pin back immediately unstamped at the exact clicked `(u, v)` with fresh tilt/pin color and pin sound (`ITEM_FRAME_ADD_ITEM`).
+  - Active stamped slips warn on the action bar (`"Pinning this back abandons your bounty. Click again to confirm."`) and require a second click within 5s (`ABANDON_CONFIRM_TICKS`) on the same panel to abandon via `BountyEvents.abandonBounty` and pin back unstamped. Cleared pending confirmations on logout/server stop in `BountyEvents`.
+- **Stage 3 — Read bounty slips like a map (`a3b857b`)**:
+  - Extended `SyncObjectivePacket` (`PROTOCOL_VERSION` -> 29) and `ClientAssociationCache` to carry `questId`, `progress`, and `count` from `QuestService.objective` so held stamped slips update progress live after kills. Added `BountySlipItem.ownerName`.
+  - Added `client/BountySlipView.java` (128×128 local-space paper face: `BOUNTY` header + rank letter in rank color, framed target picture checking `textures/gui/bounty/<target_path>.png` first then falling back to posed entity model for `HUNT` / rank gate emblem for `GATE_CLEAR` / item icon for `DELIVER`, task summary, `"Area: Anywhere"`, Marks/XP reward, stamped owner + live progress + corner seal or unstamped `"Take to the quest clerk"`).
+  - Added `client/BountySlipHandRenderer.java` (`RenderHandEvent` at `EventPriority.HIGH`: two-handed pitch-tilting map view when main hand holds slip with empty off hand; smaller one-handed side view in off hand or when off hand holds another item).
+  - Added third-person raised-arm hold pose in `client/anim/AnimatedPlayerModel.java` (`applyBountySlipHold`). Inventory and item frames retain the normal flat slip icon.
+
+**Verification Executed**
+- All 3 stages built cleanly with `.\gradlew.bat build --no-daemon` (Java 21.0.7).
+- All 3 stages tested in `runClient` (`run/saves/pz_task5_fresh`) with save-and-quit reload passes and `run/logs/latest.log` checked (only pre-existing `projectzero:waypoint_stone` recipe parse error appeared):
+  - **Stage 1**: Done — 3×2 joined wall filled 18 notices inside bounds/overlap/tilt limits, taking left a gap, client BE received synced notices and `BountyBoardRenderer` rendered cleanly, reload preserved exact `(u, v, tilt)`, next-day refill filled only the gap.
+  - **Stage 2**: Done — unstamped slip pinned at exact clicked spots, near-edge and overlapping spots refused, active stamped slip warned on first click and abandoned+pinned unstamped on second click, other-player and closed stamped slips pinned unstamped, re-taking yielded unstamped slip, reload preserved pinned coordinates.
+  - **Stage 3**: Done — two-handed HUNT/GATE_CLEAR/DELIVER rendering, pitch up/down sweep, one-handed main+shield and off-hand rendering, stamped vs unstamped, live progress update after kills (`ClientAssociationCache`), third-person F5 raised-arm pose, reload clean.
+- **Not checked in game**: Visual feel/readability of notice tilt, paper text scale, and two-handed arm placement on the owner's PC (placeholder art `TODO(claude-art)`).
+
+**`TODO(claude-art)` Handoff List**
+- Notice sprites per quest type & pin sprites/colors: `src/main/java/com/projectzero/client/BountyBoardArt.java`, `src/main/java/com/projectzero/client/BountyBoardRenderer.java`
+- Held bounty slip parchment face, header/rank badge, picture frame, and corner wax-stamp seal: `src/main/java/com/projectzero/client/BountySlipView.java`
+- Per-target hand-drawn sketches folder (automatically picked up before model fallback): `src/main/resources/assets/projectzero/textures/gui/bounty/<target_path>.png`
+
