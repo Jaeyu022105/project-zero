@@ -1,0 +1,9 @@
+{
+  "id": "zombie_cleanup",
+  "type": "HUNT",
+  "minimum_rank": "E",
+  "count": 8,
+  "target": "minecraft:zombies",
+  "reward_marks": 100,
+  "reward_xp": 70
+}

@@ -81,6 +81,8 @@ public class DungeonSavedData extends SavedData {
         return records.get(slot);
     }
 
+    public java.util.Collection<DungeonRecord> records() { return java.util.List.copyOf(records.values()); }
+
     public void markBuilt(int slot) {
         DungeonRecord r = records.get(slot);
         if (r != null) {

@@ -87,6 +87,10 @@ public final class WorldMapScreen extends Screen {
         g.fill(22, 34, width - 22, 35, 0x803FD0FF);
         drawMap(g, mouseX, mouseY);
         drawSidePanel(g, mouseX, mouseY);
+        if (WorldMapMarkers.objectiveLine() != null) {
+            String objective = font.plainSubstrByWidth(WorldMapMarkers.objectiveLine().getString(), Math.max(0, width - 48));
+            g.drawString(font, objective, 24, height - 42, 0xFF7FE8FF, false);
+        }
         g.drawString(font, Component.translatable("screen.projectzero.world_map.close").getString(), 24, height - 24, MUTED, false);
         if (hoverTooltip != null) g.renderComponentTooltip(font, hoverTooltip, mouseX, mouseY);
     }

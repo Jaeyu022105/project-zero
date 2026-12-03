@@ -130,6 +130,10 @@ public final class ModBlocks {
                     .noOcclusion()
                     .pushReaction(PushReaction.BLOCK)));
 
+    public static final RegistryObject<Block> ASSOCIATION_DESK = BLOCKS.register("association_desk",
+            () -> new com.projectzero.association.AssociationDeskBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.WOOD).strength(2.5F).sound(SoundType.WOOD)));
+
     private static BlockBehaviour.Properties crystalProperties(int light) {
         return BlockBehaviour.Properties.of()
                 .mapColor(MapColor.COLOR_LIGHT_BLUE)

@@ -1,0 +1,9 @@
+{
+  "id": "crystal_delivery",
+  "type": "DELIVER",
+  "minimum_rank": "D",
+  "count": 2,
+  "target": "projectzero:monster_crystal_e",
+  "reward_marks": 160,
+  "reward_xp": 120
+}

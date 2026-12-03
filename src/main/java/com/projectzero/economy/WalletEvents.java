@@ -13,11 +13,11 @@ public final class WalletEvents {
     private WalletEvents() {}
 
     @SubscribeEvent public static void onLogin(PlayerEvent.PlayerLoggedInEvent event) {
-        if (event.getEntity() instanceof ServerPlayer player) WalletService.sync(player);
+        if (event.getEntity() instanceof ServerPlayer player) { WalletService.sync(player); com.projectzero.association.AssociationService.updateLicenseRank(player); com.projectzero.association.QuestService.syncObjective(player); }
     }
-    @SubscribeEvent public static void onClone(PlayerEvent.Clone event) { WalletService.copy(event.getOriginal(), event.getEntity()); }
+    @SubscribeEvent public static void onClone(PlayerEvent.Clone event) { WalletService.copy(event.getOriginal(), event.getEntity()); com.projectzero.association.AssociationService.copy(event.getOriginal(),event.getEntity()); com.projectzero.association.PlayerQuests.copy(event.getOriginal(),event.getEntity()); }
     @SubscribeEvent public static void onRespawn(PlayerEvent.PlayerRespawnEvent event) {
-        if (event.getEntity() instanceof ServerPlayer player) WalletService.sync(player);
+        if (event.getEntity() instanceof ServerPlayer player) { WalletService.sync(player); com.projectzero.association.AssociationService.updateLicenseRank(player); com.projectzero.association.QuestService.syncObjective(player); }
     }
     @SubscribeEvent public static void onDimension(PlayerEvent.PlayerChangedDimensionEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) WalletService.sync(player);

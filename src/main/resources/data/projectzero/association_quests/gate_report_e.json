@@ -1,0 +1,9 @@
+{
+  "id": "gate_report_e",
+  "type": "GATE_CLEAR",
+  "minimum_rank": "E",
+  "count": 1,
+  "target": "E",
+  "reward_marks": 120,
+  "reward_xp": 100
+}

@@ -1,0 +1,9 @@
+{
+  "id": "skeleton_watch",
+  "type": "HUNT",
+  "minimum_rank": "D",
+  "count": 8,
+  "target": "minecraft:skeletons",
+  "reward_marks": 180,
+  "reward_xp": 130
+}

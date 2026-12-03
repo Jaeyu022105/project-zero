@@ -249,7 +249,9 @@ public class StatusScreen extends Screen {
         g.drawString(font, "TITLE: ", col2, 46, LABEL, false);
         int titleX = col2 + font.width("TITLE: ");
         ResourceLocation eq = titles.equipped();
-        String titleText = font.plainSubstrByWidth(eq != null ? Title.displayName(eq).getString() : "None",
+        String titleValue = eq != null ? Title.displayName(eq).getString() : "None";
+        if (ClientAssociationCache.registered()) titleValue += " · Rank " + ClientAssociationCache.rank();
+        String titleText = font.plainSubstrByWidth(titleValue,
                 RX + RW - titleX);
         g.drawString(font, titleText, titleX, 46, eq != null ? HIGHLIGHT : (titles.unlocked().isEmpty() ? MUTED : VALUE), false);
         if (in(mx, my, col2, 44, RX + RW - col2, 12)) {

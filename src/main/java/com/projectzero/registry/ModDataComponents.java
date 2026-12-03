@@ -45,4 +45,13 @@ public final class ModDataComponents {
                     .persistent(AccessoryData.CODEC)
                     .networkSynchronized(AccessoryData.STREAM_CODEC)
                     .build());
+
+    public static final RegistryObject<DataComponentType<String>> LICENSE_OWNER = textComponent("license_owner");
+    public static final RegistryObject<DataComponentType<String>> LICENSE_NAME = textComponent("license_name");
+    public static final RegistryObject<DataComponentType<String>> LICENSE_RANK = textComponent("license_rank");
+    public static final RegistryObject<DataComponentType<Long>> LICENSE_DAY = DATA_COMPONENTS.register("license_day", () -> DataComponentType.<Long>builder().persistent(Codec.LONG).networkSynchronized(ByteBufCodecs.VAR_LONG).build());
+
+    private static RegistryObject<DataComponentType<String>> textComponent(String name) {
+        return DATA_COMPONENTS.register(name, () -> DataComponentType.<String>builder().persistent(Codec.STRING).networkSynchronized(ByteBufCodecs.STRING_UTF8).build());
+    }
 }

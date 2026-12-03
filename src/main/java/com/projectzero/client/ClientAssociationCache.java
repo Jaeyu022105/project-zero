@@ -1,0 +1,2 @@
+package com.projectzero.client;
+public final class ClientAssociationCache {private static boolean registered,hasLicense;private static String rank="E";private ClientAssociationCache(){} public static void set(boolean r,boolean l,String k){registered=r;hasLicense=l;rank=k;} public static boolean registered(){return registered;} public static boolean hasLicense(){return hasLicense;} public static String rank(){return rank;}}

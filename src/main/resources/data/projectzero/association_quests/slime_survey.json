@@ -1,0 +1,9 @@
+{
+  "id": "slime_survey",
+  "type": "HUNT",
+  "minimum_rank": "E",
+  "count": 6,
+  "target": "minecraft:slimes",
+  "reward_marks": 80,
+  "reward_xp": 50
+}

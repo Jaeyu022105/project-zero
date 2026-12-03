@@ -1,0 +1,9 @@
+{
+  "id": "sinew_delivery",
+  "type": "DELIVER",
+  "minimum_rank": "E",
+  "count": 5,
+  "target": "projectzero:rotten_sinew",
+  "reward_marks": 60,
+  "reward_xp": 40
+}

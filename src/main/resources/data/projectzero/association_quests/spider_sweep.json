@@ -1,0 +1,9 @@
+{
+  "id": "spider_sweep",
+  "type": "HUNT",
+  "minimum_rank": "C",
+  "count": 10,
+  "target": "minecraft:spiders",
+  "reward_marks": 320,
+  "reward_xp": 280
+}
