@@ -16,7 +16,7 @@ After every meaningful prompt or implementation pass, update this file with:
 - **Session logs (bottom, oldest first, newest last)** are history. Append one per task using the format `### Session Log â€” YYYY-MM-DD (Short Title)` with **Context & Direction Check**, **Changes Made**, **Verification Executed**, and **Remaining Recommendations**, separated by `---`. Do not rewrite old logs.
 - To find unlogged work, compare `git log -1 -- HANDOFF.md` with `git log` on `main`.
 
-Last caught up: **2026-12-04** (studio roles and five new agent skills adapted from Claude Code Game Studios; before that living World Tree canopy now fills the sky; before that NPC dialogue framework, Association staff dialogue trees, and buy/sell `TradeScreen` with `frontier_supplies` on `main`: `a886fa5`..`912d4a3`). Also includes Claude's Association art pass (`aef1d91`..`0c3da36`), Frontier Office building (`70c84c3`..`dc3a249`), Codex 13 map/animation fixes, and Claude's rotating minimap/slanted HUD/world-map fixes.
+Last caught up: **2026-12-04** (plan for biome lords, mythical beasts, monsters, the Hanging Mist Sect and affinities, DESIGN-DOCUMENT §22; before that studio roles and five new agent skills adapted from Claude Code Game Studios; before that living World Tree canopy now fills the sky; before that NPC dialogue framework, Association staff dialogue trees, and buy/sell `TradeScreen` with `frontier_supplies` on `main`: `a886fa5`..`912d4a3`). Also includes Claude's Association art pass (`aef1d91`..`0c3da36`), Frontier Office building (`70c84c3`..`dc3a249`), Codex 13 map/animation fixes, and Claude's rotating minimap/slanted HUD/world-map fixes.
 
 ---
 
@@ -3116,5 +3116,24 @@ Owner correction: take the video as inspiration only and make it our own (colors
 **Remaining Recommendations**
 1. Gemini users: re-copy `.agents\skills` to `.gemini\skills` (GEMINI.md) to pick up the new skills.
 2. Next builder prompts can cite `design-a-system` acceptance checks and the `playtest-and-bugs` smoke test as their acceptance steps.
+
+---
+
+### Session Log — 2026-12-04 (Claude: plan for biome lords, mythical beasts, monsters, the sect and affinities)
+
+**Context & Direction Check**
+- Owner brainstormed content: biome-themed bosses with lairs (a Monkey King and his cave in the Sky Pillars), the bridges between the pillars, a monk sect from fantasy novels whose NPCs teach a learnable skill, corrupted Fenrir, Cerberus, dragons and wyverns, regular hostile mobs (dark elves, goblins, orcs, hobgoblins, slimes, mutated plants, treants, our own), and attributes that matter for certain mobs. The deliverable is a plan, not a build. Inspiration only: public myths are fine as ideas, with our own names and looks; no franchise names or designs.
+
+**Changes Made**
+- `DESIGN-DOCUMENT.md` new §22 (all **[Planned]**): how it fits the enemy attack framework and ranks (22a); Affinity 2.0 with every mob getting a kind, Frost and Blight elements, Slash/Pierce/Blunt from `WeaponClass`, a damage formula, ailments and the Hunter's Notes bestiary (22b); the Sky Pillars set: Pillar Way bridges, the Hanging Mist Sect with NPCs, ranks, trials and seven technique skills, and Houzhan the Cloudstep Ape in Mistfall Cave (22c); a lord per biome with shared lair rules (22d); five mythical beasts (22e); monster families (22f); build order with the prompt each becomes and open questions (22g); short summary (22h).
+- `ROADMAP.md`: new Phase 7 (items 34 to 38).
+- `PROGRESS.md`: plan-log line.
+
+**Verification Executed**
+- Docs only; no code changed, nothing to build.
+
+**Remaining Recommendations**
+1. Owner answers the §22g open questions (Ape King biome, names, the scripture choice, new elements, GeckoLib for huge creatures).
+2. Build the Sentinel prompt (`gemini-first-boss.md`) first; then write the Affinity 2.0 Codex prompt.
 
 ---

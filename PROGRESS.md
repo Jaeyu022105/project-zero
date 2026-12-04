@@ -4,7 +4,7 @@ Where the project stands against the plan, in one page. `DESIGN-DOCUMENT.md` is 
 
 **Every agent keeps this file current** (AGENTS.md §3): when you finish or start a piece of work, move it between the lists below, and when the owner adds to the plan, add a line to the plan log at the bottom in the same commit as the design doc change.
 
-Last updated: **2026-12-03**
+Last updated: **2026-12-04**
 
 ---
 
@@ -142,3 +142,4 @@ Additions and changes to the plan, newest last. One line each, with the design d
 - 2026-12-03: The Association building grows with each civilization's tier: hunter stores, a butchery, a material exchange for animal and monster parts, and training rooms in bigger cities (§16c).
 - 2026-12-03: Two World Trees, both much bigger (~250 tall): a living one with leaves in the Elderwood and a petrified dead one in the Mana Wastes, inspired by the learning set but our own in shape and color (don't copy reference builds). Later: ring arches and a capital city around the living one. Civilizations and the Association should scale much bigger than the Frontier Office (§15, §16c, §21e).
 - 2026-12-04: The living World Tree's canopy should fill the sky from below: many more branches and leaves.
+- 2026-12-04: Biome lords with lairs (first: an Ape King inspired by the Monkey King, in a cave in the Sky Pillars), the Pillar Way bridges between the pillars, a monk sect (Hanging Mist Sect) whose NPCs teach learnable skills through trials, five mythical beasts (our own versions of Fenrir, Cerberus, Nidhogg, the world serpent and a crystal dragon), monster families (goblins, hobgoblins, orcs, Duskborn dark elves, slimes, mutated plants, Rootwalker tree giants, wyverns), and affinities on every mob with Frost, Blight and Slash/Pierce/Blunt (§22).

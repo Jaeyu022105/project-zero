@@ -58,6 +58,13 @@ Status: ✅ done · 🔨 in progress · ⏳ next · ⬜ later
 32. ⬜ **Raised dragon** summon and flight. After the Monarch path and job summons.
 33. ⬜ **Plane takeover and the two hidden realms**, with airport NPC clues. After planes (item 25).
 
+## Phase 7: Lords, beasts and monsters (owner idea 2026-12-04, DESIGN-DOCUMENT §22)
+34. ⬜ **Affinity 2.0:** every mob gets a kind, new Frost and Blight elements, Slash/Pierce/Blunt from weapon classes, element ailments, Hunter's Notes bestiary. Codex, code only. Can run beside item 12.
+35. ⬜ **Monster families** in rounds: goblins and hobgoblins first, then slimes, mutated plants, Rootwalkers, orcs and wargs, Duskborn, wyverns. Needs the enemy attack framework (item 12). Codex/Gemini code, Claude art.
+36. ⬜ **Sky Pillars set:** Pillar Way bridges (static, then physics from §15), the Hanging Mist Sect (monastery, NPCs, ranks, trials, seven technique skills), and the first biome lord, Houzhan the Cloudstep Ape, in Mistfall Cave. Claude: structures and art. Gemini: sect NPCs and the boss.
+37. ⬜ **Biome lords** for the other biomes, each in a lair, with Association bounties.
+38. ⬜ **The first continent's five mythical beasts:** Varghast (Fenrir-inspired), Trimaw (Cerberus-inspired), Nithrak the Root-Gnawer, the Coil Beneath the Bay, Glasswing the Crystal Dragon (raisable, item 32).
+
 ## Later
 - ⬜ **Music, once the mod is finished (owner 2026-12-04):** original boss and dungeon music made with ACE-Step 1.5 (MIT, free, local). Tracks: Riftbound Sentinel phase 1, phase 2, 50% transition sting, defeated sting; one ambience loop per dungeon world (8); gate rift hum. The owner's AMD RX 6650 XT isn't supported by ACE-Step's official Windows ROCm route, so the plan is acestep.cpp (Vulkan) on his PC, with acemusic.ai or CPU mode as fallbacks. Claude: setup, prompts, OGG conversion and loop prep. Codex (code only): `ModSounds`, `sounds.json` with `stream: true`, server-driven boss music (arena seal, phase change, death/reset), per-theme dungeon music. Setup guide and prompts: Claude Doc "Project Zero music with ACE-Step".
 - Job trials and job upgrades, more jobs, bosses and biomes, mana crystal shard uses, the Monarch path.
