@@ -16,7 +16,7 @@ After every meaningful prompt or implementation pass, update this file with:
 - **Session logs (bottom, oldest first, newest last)** are history. Append one per task using the format `### Session Log â€” YYYY-MM-DD (Short Title)` with **Context & Direction Check**, **Changes Made**, **Verification Executed**, and **Remaining Recommendations**, separated by `---`. Do not rewrite old logs.
 - To find unlogged work, compare `git log -1 -- HANDOFF.md` with `git log` on `main`.
 
-Last caught up: **2026-12-03** (NPC dialogue framework, Association staff dialogue trees, and buy/sell `TradeScreen` with `frontier_supplies` on `main`: `a886fa5`..`912d4a3`). Also includes Claude's Association art pass (`aef1d91`..`0c3da36`), Frontier Office building (`70c84c3`..`dc3a249`), Codex 13 map/animation fixes, and Claude's rotating minimap/slanted HUD/world-map fixes.
+Last caught up: **2026-12-04** (living World Tree canopy now fills the sky; before that NPC dialogue framework, Association staff dialogue trees, and buy/sell `TradeScreen` with `frontier_supplies` on `main`: `a886fa5`..`912d4a3`). Also includes Claude's Association art pass (`aef1d91`..`0c3da36`), Frontier Office building (`70c84c3`..`dc3a249`), Codex 13 map/animation fixes, and Claude's rotating minimap/slanted HUD/world-map fixes.
 
 ---
 
@@ -3059,3 +3059,23 @@ Owner correction: take the video as inspiration only and make it our own (colors
 - Held bounty slip parchment face, header/rank badge, picture frame, and corner wax-stamp seal: `src/main/java/com/projectzero/client/BountySlipView.java`
 - Per-target hand-drawn sketches folder (automatically picked up before model fallback): `src/main/resources/assets/projectzero/textures/gui/bounty/<target_path>.png`
 
+
+### Session Log — 2026-12-04 (Claude: World Tree canopy fills the sky)
+
+**Context & Direction Check**
+- Owner: "we should add more branches and leaves enough to fill the sky." Read as the living World Tree; the dead one stays bare.
+
+**Changes Made**
+- `worldgen/WorldTreeShape.java` (living only): 3 great limbs per strand instead of 2, 12 lone limbs instead of 5, leaf clouds at every fork from depth 3 down and along twigs, and a new `fillCanopy()` pass that walks a jittered 9-block grid over the crown and, wherever no leaf cloud is within 7.5 blocks, grows an arching leafy twig out from the nearest limb. Seen from the ground within 90 blocks of the trunk the canopy now hides 98-99% of the sky (was 50-56%, seeds 42, 7, 1234). About 1.1M blocks per tree instead of 0.5M.
+- The dead tree's random stream is untouched: its shape output is byte-identical for seeds 42, 7, 1234.
+- `tools/worldgen/world_tree_preview.py`: adds a third view from the ground looking up and prints the sky coverage.
+- Preview: `/mnt/project-files/previews/world-tree-full-canopy.png` (project files, not in the repo).
+
+**Verification Executed**
+- `javac` of `WorldTreeShape` alone and the preview tool for seeds 42, 7, 1234 (living and dead). The mod itself was not built here (no Forge maven in the sandbox).
+
+**Remaining Recommendations**
+1. Build with `build-main.bat`, then `/locate structure projectzero:world_tree` in a fresh world: check the canopy under the tree, that no leaf clouds are cut at chunk edges, and how long the chunks take now that the tree is twice the blocks.
+2. Under the canopy it is now dark; hostile mobs may spawn on the ground there. If that is unwanted, add more shroomlight or lanterns under it.
+
+---

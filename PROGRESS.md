@@ -141,3 +141,4 @@ Additions and changes to the plan, newest last. One line each, with the design d
 - 2026-12-03: Bounties are paper notices on the Association's board; take the slip, bring it to the quest clerk to stamp and start the quest, return to a clerk to collect (§16c).
 - 2026-12-03: The Association building grows with each civilization's tier: hunter stores, a butchery, a material exchange for animal and monster parts, and training rooms in bigger cities (§16c).
 - 2026-12-03: Two World Trees, both much bigger (~250 tall): a living one with leaves in the Elderwood and a petrified dead one in the Mana Wastes, inspired by the learning set but our own in shape and color (don't copy reference builds). Later: ring arches and a capital city around the living one. Civilizations and the Association should scale much bigger than the Frontier Office (§15, §16c, §21e).
+- 2026-12-04: The living World Tree's canopy should fill the sky from below: many more branches and leaves.
