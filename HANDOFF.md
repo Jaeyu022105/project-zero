@@ -3079,3 +3079,21 @@ Owner correction: take the video as inspiration only and make it our own (colors
 2. Under the canopy it is now dark; hostile mobs may spawn on the ground there. If that is unwanted, add more shroomlight or lanterns under it.
 
 ---
+
+### Session Log — 2026-12-04 (Claude: more branches on the dead World Tree)
+
+**Context & Direction Check**
+- Owner: "for the dead world tree can we also have it have more tree branches." It stays leafless.
+
+**Changes Made**
+- `worldgen/WorldTreeShape.java` (dead only): 2 great limbs per strand instead of 1, 10 lone limbs instead of 4, and a new `fillCrown()` pass: on a jittered 12-block grid over the crown, wherever no limb end is within 9 blocks, the nearest limb grows a small forking branch (`branch(..., depth 2)`) into the gap. Shapes per tree about 2x (5.9-6.2k), blocks 248-266k (was 183-199k). From the ground the bare crown now hides 66-68% of the sky (was 42-49%).
+- The living tree's shape output is byte-identical to the previous commit (seed 42 checked).
+- Preview: `/mnt/project-files/previews/dead-world-tree-more-branches.png`.
+
+**Verification Executed**
+- `javac` of `WorldTreeShape` alone and `python tools/worldgen/world_tree_preview.py 42 7 1234 --dead`. The mod was not built here (no Forge maven).
+
+**Remaining Recommendations**
+1. Build and `/locate structure projectzero:dead_world_tree` in a fresh world to check the crown and chunk generation time.
+
+---

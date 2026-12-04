@@ -42,7 +42,7 @@ public final class WorldTreeShape {
     private static final Style LIVING = new Style(215, 31, 0.40, 3, 0, 0.7,
             11, 8, 10, 9.5, 7, 0.55, 0.3, 40, 5, 0.74, 40, 1.25, 12, 36);
     private static final Style DEAD = new Style(240, 41, 0.42, 6, 2, 1.3,
-            15, 9, 13, 6.6, 4.6, 0.5, 0.35, 48, 6, 0.72, 44, 1.32, 4, 30);
+            15, 9, 13, 6.6, 4.6, 0.5, 0.35, 48, 6, 0.72, 44, 1.32, 10, 30);
 
     private final List<Seg> out = new ArrayList<>();
     private final List<Ball> tips = new ArrayList<>();
@@ -119,20 +119,48 @@ public final class WorldTreeShape {
         }
 
         // The trunk comes apart: every strand becomes a great limb. Living trees fork each one into
-        // three at once so the canopy is broad all the way round; dead ones keep one limb per strand.
+        // three at once so the canopy is broad all the way round; dead ones fork each into two.
         for (int i = 0; i < strands; i++) {
-            int limbs = dead ? 1 : 3;
+            int limbs = dead ? 2 : 3;
             for (int k = 0; k < limbs; k++) {
-                double yaw = endA[i] + (limbs == 1 ? (r.nextDouble() - 0.5) * 0.4 : (k - 1) * 0.75 + (r.nextDouble() - 0.5) * 0.2);
+                double yaw = endA[i] + (k - (limbs - 1) / 2.0) * (dead ? 0.6 : 0.75) + (r.nextDouble() - 0.5) * 0.2;
                 branch(endX[i], endY[i], endZ[i], yaw, st.limbPitch + r.nextDouble() * st.limbPitchJitter,
-                        st.limbLen + r.nextDouble() * 14, strand(1) * (limbs == 1 ? 1 : 0.85), st.depth);
+                        st.limbLen + r.nextDouble() * 14, strand(1) * (dead ? 0.9 : 0.85), st.depth);
             }
         }
         // And a central leader climbs above them.
         branch(axisX(split), by + split, axisZ(split), r.nextDouble() * Math.PI * 2, st.leaderPitch,
                 st.leaderLen, strand(1) * 1.1, st.depth);
 
-        if (!dead) fillCanopy();
+        if (dead) fillCrown(); else fillCanopy();
+    }
+
+    /**
+     * The dead tree's version of {@link #fillCanopy()}: no leaves, but wherever the crown has an empty
+     * patch of sky the nearest limb sends a small forking branch into it, so the bare crown is a dense
+     * net of branches all the way round.
+     */
+    private void fillCrown() {
+        double floor = by + split * 0.8, radius = REACH - 12, cell = 12, gap = 9;
+        for (double gx = -radius; gx <= radius; gx += cell) {
+            for (double gz = -radius; gz <= radius; gz += cell) {
+                double tx = cx + gx + (r.nextDouble() - 0.5) * cell * 0.8, tz = cz + gz + (r.nextDouble() - 0.5) * cell * 0.8;
+                double dx0 = tx - cx, dz0 = tz - cz;
+                if (dx0 * dx0 + dz0 * dz0 > radius * radius) continue;
+                Seg from = null;
+                double best = Double.MAX_VALUE;
+                for (Seg s : out) {
+                    if ((s.part() != Part.LIMB && s.part() != Part.TWIG) || s.by() < floor) continue;
+                    double dx = s.bx() - tx, dz = s.bz() - tz, d = dx * dx + dz * dz;
+                    if (d < best) { best = d; from = s; }
+                }
+                if (from == null || best < gap * gap) continue;
+                double reach = Math.sqrt(best);
+                double yaw = Math.atan2(tz - from.bz(), tx - from.bx());
+                branch(from.bx(), from.by(), from.bz(), yaw, 0.35 + r.nextDouble() * 0.3, reach * 0.75 + 6,
+                        Math.min(2.4, Math.max(1.2, from.r1())), 2);
+            }
+        }
     }
 
     /**
