@@ -31,7 +31,6 @@ Status: ✅ done · 🔨 in progress · ⏳ next · ⬜ later
 ## Phase 3: The Souls part
 12. ⬜ **First boss** (telegraphs, phases, stagger, arena lock, drops Awakening Shards).
 13. 🔨 **Combat feel:** parry, poise, riposte, weapon classes, shields, and armor weight are built; stamina and dodge roll need the owner's OK.
-13b. ⬜ **Music (paused, owner 2026-12-04):** original boss and dungeon music made with ACE-Step 1.5 (MIT, free, local). Tracks: Riftbound Sentinel phase 1, phase 2, 50% transition sting, defeated sting; one ambience loop per dungeon world (8); gate rift hum. The owner's AMD RX 6650 XT isn't supported by ACE-Step's official Windows ROCm route, so the plan is acestep.cpp (Vulkan) on his PC, with acemusic.ai or CPU mode as fallbacks. Claude: setup, prompts, OGG conversion and loop prep. Codex (code only): `ModSounds`, `sounds.json` with `stream: true`, server-driven boss music (arena seal, phase change, death/reset), per-theme dungeon music. Boss music waits for item 12. Setup guide and prompts: Claude Doc "Project Zero music with ACE-Step".
 
 ## Phase 4: Beyond the gates
 14. ⬜ **Red gates:** entering one locks the exit and takes you to a whole *other world* (its own dimension with its own terrain, sky, mobs and rules) until its boss dies.
@@ -60,6 +59,7 @@ Status: ✅ done · 🔨 in progress · ⏳ next · ⬜ later
 33. ⬜ **Plane takeover and the two hidden realms**, with airport NPC clues. After planes (item 25).
 
 ## Later
+- ⬜ **Music, once the mod is finished (owner 2026-12-04):** original boss and dungeon music made with ACE-Step 1.5 (MIT, free, local). Tracks: Riftbound Sentinel phase 1, phase 2, 50% transition sting, defeated sting; one ambience loop per dungeon world (8); gate rift hum. The owner's AMD RX 6650 XT isn't supported by ACE-Step's official Windows ROCm route, so the plan is acestep.cpp (Vulkan) on his PC, with acemusic.ai or CPU mode as fallbacks. Claude: setup, prompts, OGG conversion and loop prep. Codex (code only): `ModSounds`, `sounds.json` with `stream: true`, server-driven boss music (arena seal, phase change, death/reset), per-theme dungeon music. Setup guide and prompts: Claude Doc "Project Zero music with ACE-Step".
 - Job trials and job upgrades, more jobs, bosses and biomes, mana crystal shard uses, the Monarch path.
 
 ## Open decisions (owner)
