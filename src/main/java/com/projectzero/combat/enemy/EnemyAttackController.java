@@ -1,0 +1,465 @@
+package com.projectzero.combat.enemy;
+
+import com.projectzero.combat.ParryableAttack;
+import com.projectzero.combat.PoiseService;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+
+/**
+ * Server-authoritative five-phase enemy attack state machine (DESIGN-DOCUMENT.md §10, game-feel §1).
+ * Ticked from the owning mob's {@code aiStep()} on the server; syncs attack id, phase, and phase tick
+ * through {@link EnemyAttackMob}'s {@code SynchedEntityData}.
+ */
+public final class EnemyAttackController {
+    private final Mob mob;
+    private final EnemyAttackMob owner;
+
+    private @Nullable EnemyAttack currentAttack;
+    private EnemyAttackPhase phase = EnemyAttackPhase.IDLE;
+    private int phaseTick = 0;
+    private int phaseDuration = 0;
+    private float lockedYaw = 0.0F;
+
+    private final Set<UUID> hitThisStrike = new HashSet<>();
+    private boolean hitAnythingThisStrike = false;
+    private final Map<String, Long> cooldowns = new HashMap<>();
+
+    private @Nullable String lastAttackId;
+    private int consecutiveSameCount = 0;
+    private @Nullable String forcedAttackId;
+
+    private long idleReadyTick = 0L;
+    private int transitionTicks = 0;
+
+    public EnemyAttackController(Mob mob, EnemyAttackMob owner) {
+        this.mob = mob;
+        this.owner = owner;
+    }
+
+    public EnemyAttackPhase phase() {
+        return phase;
+    }
+
+    public @Nullable EnemyAttack currentAttack() {
+        return currentAttack;
+    }
+
+    public int phaseTick() {
+        return phaseTick;
+    }
+
+    public boolean isIdle() {
+        return phase == EnemyAttackPhase.IDLE;
+    }
+
+    public boolean isAttacking() {
+        return phase.isActiveAttack();
+    }
+
+    public boolean hitAnythingThisStrike() {
+        return hitAnythingThisStrike;
+    }
+
+    public void forceNextAttack(String attackId) {
+        this.forcedAttackId = attackId;
+    }
+
+    /** Enters a non-combat transition state (e.g. boss phase 2 roar) for {@code ticks} ticks. */
+    public void startTransition(int ticks) {
+        ParryableAttack.clear(mob);
+        currentAttack = null;
+        phase = EnemyAttackPhase.TRANSITION;
+        phaseTick = 0;
+        phaseDuration = Math.max(1, ticks);
+        transitionTicks = phaseDuration;
+        mob.getNavigation().stop();
+        sync();
+        EnemyAttackEvents.broadcastDebug(mob, owner.debugLabel() + ": TRANSITION " + phaseDuration + "t");
+    }
+
+    /** Resets all combat state back to idle (used when a dungeon boss resets). */
+    public void reset() {
+        ParryableAttack.clear(mob);
+        currentAttack = null;
+        phase = EnemyAttackPhase.IDLE;
+        phaseTick = 0;
+        phaseDuration = 0;
+        transitionTicks = 0;
+        forcedAttackId = null;
+        lastAttackId = null;
+        consecutiveSameCount = 0;
+        cooldowns.clear();
+        hitThisStrike.clear();
+        hitAnythingThisStrike = false;
+        idleReadyTick = 0L;
+        sync();
+    }
+
+    /** Must be called every server tick from the owning mob's {@code aiStep()}. */
+    public void tick() {
+        if (mob.level().isClientSide() || !mob.isAlive()) return;
+        long now = mob.level().getGameTime();
+
+        // 1. Stagger always interrupts active attacks (not boss phase transitions).
+        if (phase != EnemyAttackPhase.TRANSITION && PoiseService.isStaggered(mob)) {
+            if (phase != EnemyAttackPhase.STAGGER) {
+                enterStagger();
+            } else {
+                phaseTick++;
+                mob.getNavigation().stop();
+                sync();
+            }
+            return;
+        }
+        if (phase == EnemyAttackPhase.STAGGER) {
+            // Stagger ended (timer expired or riposte ended it).
+            enterIdle(now);
+            return;
+        }
+
+        // 2. Boss phase transition.
+        if (phase == EnemyAttackPhase.TRANSITION) {
+            mob.getNavigation().stop();
+            phaseTick++;
+            transitionTicks--;
+            sync();
+            if (transitionTicks <= 0) {
+                enterIdle(now);
+                owner.onTransitionComplete();
+            }
+            return;
+        }
+
+        // 3. Idle: look for a forced attack or choose one for our target.
+        if (phase == EnemyAttackPhase.IDLE) {
+            LivingEntity target = mob.getTarget();
+            if (forcedAttackId != null) {
+                EnemyAttack forced = EnemyAttackRegistry.get(owner.enemyMobKey(), forcedAttackId);
+                forcedAttackId = null;
+                if (forced != null) {
+                    startAttack(forced, target, false);
+                    return;
+                }
+            }
+            if (target != null && target.isAlive() && now >= idleReadyTick && owner.canStartAttack(target)) {
+                double dist = mob.distanceTo(target);
+                EnemyAttack chosen = pickAttack(dist, now);
+                if (chosen != null) {
+                    startAttack(chosen, target, false);
+                    return;
+                }
+            }
+            sync();
+            return;
+        }
+
+        // 4. Active five-phase attack progression.
+        EnemyAttack atk = currentAttack;
+        if (atk == null) {
+            enterIdle(now);
+            return;
+        }
+
+        mob.getNavigation().stop();
+
+        switch (phase) {
+            case WINDUP -> {
+                LivingEntity target = mob.getTarget();
+                if (target != null && target.isAlive()) {
+                    trackTargetYaw(target);
+                }
+                phaseTick++;
+                if (phaseTick >= phaseDuration) {
+                    lockedYaw = mob.getYRot();
+                    enterPhase(atk, EnemyAttackPhase.SIGNAL);
+                } else {
+                    sync();
+                }
+            }
+            case SIGNAL -> {
+                applyLockedYaw();
+                phaseTick++;
+                if (phaseTick >= phaseDuration) {
+                    enterPhase(atk, EnemyAttackPhase.STRIKE);
+                    applyStrikeLunge(atk);
+                } else {
+                    sync();
+                }
+            }
+            case STRIKE -> {
+                applyLockedYaw();
+                performStrikeHitCheck(atk);
+                // A clean parry that breaks poise will stagger the mob mid-strike.
+                if (PoiseService.isStaggered(mob)) {
+                    enterStagger();
+                    return;
+                }
+                phaseTick++;
+                if (phaseTick >= phaseDuration) {
+                    enterPhase(atk, EnemyAttackPhase.END_POSE);
+                } else {
+                    sync();
+                }
+            }
+            case END_POSE -> {
+                applyLockedYaw();
+                phaseTick++;
+                if (phaseTick >= phaseDuration) {
+                    if (atk.hasChain()) {
+                        EnemyAttack next = EnemyAttackRegistry.get(owner.enemyMobKey(), atk.chain());
+                        LivingEntity target = mob.getTarget();
+                        if (next != null && (target == null || target.isAlive())) {
+                            startAttack(next, target, true);
+                            return;
+                        }
+                    }
+                    enterPhase(atk, EnemyAttackPhase.RECOVER);
+                } else {
+                    sync();
+                }
+            }
+            case RECOVER -> {
+                applyLockedYaw();
+                phaseTick++;
+                if (phaseTick >= phaseDuration) {
+                    cooldowns.put(atk.id(), now + atk.cooldown());
+                    idleReadyTick = now + EnemyAttackRules.POST_ATTACK_IDLE_TICKS;
+                    enterIdle(now);
+                } else {
+                    sync();
+                }
+            }
+            default -> enterIdle(now);
+        }
+    }
+
+    private void startAttack(EnemyAttack atk, @Nullable LivingEntity target, boolean isChain) {
+        currentAttack = atk;
+        hitThisStrike.clear();
+        hitAnythingThisStrike = false;
+
+        if (!isChain) {
+            if (atk.id().equals(lastAttackId)) {
+                consecutiveSameCount++;
+            } else {
+                lastAttackId = atk.id();
+                consecutiveSameCount = 1;
+            }
+        }
+
+        if (target != null && target.isAlive()) {
+            trackTargetYaw(target);
+        }
+        lockedYaw = mob.getYRot();
+
+        int windupDur = atk.durationOf(EnemyAttackPhase.WINDUP, owner.windupAdjustment(atk));
+        if (!atk.parryable()) {
+            // Mark unparryable through the entire wind-up + signal + strike window.
+            ParryableAttack.markUnparryable(mob, windupDur + atk.signal() + atk.strike() + 2);
+        } else {
+            ParryableAttack.clear(mob);
+        }
+
+        mob.getNavigation().stop();
+        enterPhase(atk, EnemyAttackPhase.WINDUP);
+    }
+
+    private void enterPhase(EnemyAttack atk, EnemyAttackPhase nextPhase) {
+        phase = nextPhase;
+        phaseTick = 0;
+        phaseDuration = atk.durationOf(nextPhase, owner.windupAdjustment(atk));
+        if (nextPhase == EnemyAttackPhase.STRIKE) {
+            hitThisStrike.clear();
+            hitAnythingThisStrike = false;
+        }
+        sync();
+        playPhaseSound(atk, nextPhase);
+        owner.onAttackPhaseStart(atk, nextPhase);
+        EnemyAttackEvents.broadcastDebug(mob,
+                owner.debugLabel() + ": " + atk.id() + " " + nextPhase.name() + " " + phaseDuration + "t");
+    }
+
+    private void enterStagger() {
+        ParryableAttack.clear(mob);
+        currentAttack = null;
+        phase = EnemyAttackPhase.STAGGER;
+        phaseTick = 0;
+        phaseDuration = (int) Math.max(1L, PoiseService.staggerTicksRemaining(mob));
+        mob.getNavigation().stop();
+        sync();
+        EnemyAttackEvents.broadcastDebug(mob, owner.debugLabel() + ": STAGGER " + phaseDuration + "t");
+    }
+
+    private void enterIdle(long now) {
+        ParryableAttack.clear(mob);
+        currentAttack = null;
+        phase = EnemyAttackPhase.IDLE;
+        phaseTick = 0;
+        phaseDuration = 0;
+        sync();
+    }
+
+    private void sync() {
+        owner.setSyncedAttackId(currentAttack != null ? currentAttack.id() : "");
+        owner.setSyncedAttackPhase(phase);
+        owner.setSyncedPhaseTick(phaseTick);
+    }
+
+    private void trackTargetYaw(LivingEntity target) {
+        double dx = target.getX() - mob.getX();
+        double dz = target.getZ() - mob.getZ();
+        if (dx * dx + dz * dz < 1.0E-5) return;
+        float desired = (float) (Mth.atan2(dz, dx) * (180.0 / Math.PI)) - 90.0F;
+        float next = Mth.approachDegrees(mob.getYRot(), desired, EnemyAttackRules.WINDUP_TURN_RATE_DEG);
+        mob.setYRot(next);
+        mob.yBodyRot = next;
+        mob.yHeadRot = next;
+    }
+
+    private void applyLockedYaw() {
+        mob.setYRot(lockedYaw);
+        mob.yBodyRot = lockedYaw;
+        mob.yHeadRot = lockedYaw;
+    }
+
+    private void applyStrikeLunge(EnemyAttack atk) {
+        if (atk.lunge() <= 0.0) return;
+        float rad = lockedYaw * ((float) Math.PI / 180.0F);
+        double vx = -Mth.sin(rad) * atk.lunge();
+        double vz = Mth.cos(rad) * atk.lunge();
+        Vec3 cur = mob.getDeltaMovement();
+        mob.setDeltaMovement(vx, Math.max(cur.y, 0.05), vz);
+        mob.hasImpulse = true;
+    }
+
+    private void performStrikeHitCheck(EnemyAttack atk) {
+        if (!(mob.level() instanceof ServerLevel level)) return;
+
+        double reach = atk.reach();
+        AABB box = mob.getBoundingBox().inflate(reach + 1.0, EnemyAttackRules.HITBOX_VERTICAL_MARGIN, reach + 1.0);
+        List<LivingEntity> candidates = level.getEntitiesOfClass(LivingEntity.class, box, e ->
+                e != mob && e.isAlive() && !e.isSpectator() && isValidVictim(e));
+
+        float rad = lockedYaw * ((float) Math.PI / 180.0F);
+        double fwdX = -Mth.sin(rad);
+        double fwdZ = Mth.cos(rad);
+        double cosHalfArc = atk.isArea() ? -2.0 : Math.cos(Math.toRadians(atk.arc() * 0.5));
+
+        double baseDmg = mob.getAttributeValue(Attributes.ATTACK_DAMAGE);
+        float finalDmg = (float) Math.max(0.5, baseDmg * atk.damage());
+
+        for (LivingEntity target : candidates) {
+            if (hitThisStrike.contains(target.getUUID())) continue;
+
+            // Ground-only attacks miss airborne targets (jumping beats them).
+            if (atk.groundOnly() && !target.onGround()) continue;
+
+            double dx = target.getX() - mob.getX();
+            double dz = target.getZ() - mob.getZ();
+            double horizDist = Math.hypot(dx, dz);
+            double effectiveReach = reach + target.getBbWidth() * 0.5;
+            if (horizDist > effectiveReach) continue;
+
+            // Vertical overlap check.
+            double mobMinY = mob.getY() - 0.8;
+            double mobMaxY = mob.getY() + mob.getBbHeight() + 0.8;
+            if (target.getY() > mobMaxY || (target.getY() + target.getBbHeight()) < mobMinY) continue;
+
+            if (!atk.isArea() && horizDist > 0.25) {
+                double dot = (dx * fwdX + dz * fwdZ) / horizDist;
+                if (dot < cosHalfArc) continue;
+            }
+
+            hitThisStrike.add(target.getUUID());
+            boolean landed = target.hurt(mob.damageSources().mobAttack(mob), finalDmg);
+            if (landed) {
+                hitAnythingThisStrike = true;
+                playSoundAt(level, target.getX(), target.getY() + target.getBbHeight() * 0.5, target.getZ(),
+                        atk.sounds().impact(), 1.0F, 1.0F);
+                owner.onAttackHit(atk, target);
+            }
+        }
+    }
+
+    private boolean isValidVictim(LivingEntity candidate) {
+        if (candidate instanceof Player p) {
+            return !p.isCreative() && !p.isSpectator();
+        }
+        return candidate == mob.getTarget();
+    }
+
+    private @Nullable EnemyAttack pickAttack(double dist, long now) {
+        List<EnemyAttack> all = EnemyAttackRegistry.attacksFor(owner.enemyMobKey());
+        if (all.isEmpty()) return null;
+
+        int bossPhase = owner.bossPhase();
+        List<EnemyAttack> eligible = new ArrayList<>();
+        List<EnemyAttack> fallbackSame = new ArrayList<>();
+
+        for (EnemyAttack atk : all) {
+            if (atk.weight() <= 0) continue;
+            if (atk.minPhase() > bossPhase) continue;
+            if (dist < atk.minRange() || dist > atk.maxRange()) continue;
+            long ready = cooldowns.getOrDefault(atk.id(), 0L);
+            if (now < ready) continue;
+
+            if (atk.id().equals(lastAttackId) && consecutiveSameCount >= EnemyAttackRules.MAX_CONSECUTIVE_SAME_ATTACK) {
+                fallbackSame.add(atk);
+            } else {
+                eligible.add(atk);
+            }
+        }
+
+        List<EnemyAttack> pool = !eligible.isEmpty() ? eligible : fallbackSame;
+        if (pool.isEmpty()) return null;
+
+        int totalWeight = 0;
+        for (EnemyAttack atk : pool) totalWeight += atk.weight();
+        int roll = mob.getRandom().nextInt(totalWeight);
+        int acc = 0;
+        for (EnemyAttack atk : pool) {
+            acc += atk.weight();
+            if (roll < acc) return atk;
+        }
+        return pool.get(pool.size() - 1);
+    }
+
+    private void playPhaseSound(EnemyAttack atk, EnemyAttackPhase p) {
+        if (!(mob.level() instanceof ServerLevel level)) return;
+        ResourceLocation soundId = switch (p) {
+            case WINDUP -> atk.sounds().windup();
+            case SIGNAL -> atk.sounds().signal();
+            case STRIKE -> atk.sounds().strike();
+            default -> null;
+        };
+        playSoundAt(level, mob.getX(), mob.getY() + mob.getBbHeight() * 0.6, mob.getZ(), soundId, 0.9F, 1.0F);
+    }
+
+    private static void playSoundAt(ServerLevel level, double x, double y, double z,
+                                    @Nullable ResourceLocation soundId, float volume, float pitch) {
+        if (soundId == null) return;
+        SoundEvent se = BuiltInRegistries.SOUND_EVENT.get(soundId);
+        if (se != null) {
+            level.playSound(null, x, y, z, se, SoundSource.HOSTILE, volume, pitch);
+        }
+    }
+}
