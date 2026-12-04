@@ -31,6 +31,24 @@ The owner works with several AI chats at once. One acts as **adviser/reviewer**:
 
 **Art ownership (owner, 2026-12-03):** Codex/ChatGPT builders do code only: no textures, models, GUI art or visual design. Where art is needed, leave a `TODO(claude-art)` marker; Claude draws and polishes it. Gemini art still goes through Claude's review (DESIGN-DOCUMENT §17b).
 
+## 4a. Studio roles (hats)
+
+Ideas from Claude Code Game Studios (MIT, `.agents/CREDITS.md`): a game team has roles, and each role has a playbook. We do not run one agent per role. Each role is a hat that one of our AIs wears, and the skill is its playbook.
+
+| Role | Who wears it | Skill |
+|---|---|---|
+| Creative director (final say on what the game is and how it feels) | The owner | — |
+| Game and systems designer (rules, formulas, tuning knobs) | Claude | `design-a-system` |
+| Level designer (gate dungeons, arenas, structures) | Claude | `design-gate-layout` |
+| Producer and lead (scope, builder prompts, reviews) | Claude | `review-and-direct` |
+| Gameplay programmer (big feature builds) | Codex, Gemini | `forge-mod-dev`, `add-game-content` |
+| Art director and technical artist (textures, models, FX, UI art) | Claude (Gemini art goes through Claude's review) | `pixel-art-style`, `system-ui-style`, `game-feel` |
+| Audio director and sound designer | Claude plans, the owner approves tracks | `sound-and-music` |
+| Balance | Claude | `balance-check` |
+| QA (smoke test, test cases, bug reports) | Whoever built it runs it; Claude checks | `playtest-and-bugs` |
+
+A feature goes through the hats in this order: design (owner idea → `design-a-system`, owner approves) → prompt (`review-and-direct` with a scope check) → build (Codex or Gemini) → art and sound (Claude, at the `TODO(claude-art)` markers) → QA (`playtest-and-bugs`) → owner sign-off. Skip the hats a change does not need.
+
 ## 4b. Owner rule: everything is animated
 
 Every movement of the player is animated in third **and** first person: walk, run, jump, land, crouch, idle, turn, attacks and skills. Every mob we add, in dungeons or the overworld, ships with a full movement and attack animation set and a blood type. The specifics are in `.agents/skills/game-feel/SKILL.md` §8.
@@ -52,6 +70,11 @@ Every block and item gets its own texture, drawn for its material. Nothing of a 
 | `system-ui-style` | Building any screen, HUD or [System] message |
 | `game-feel` | Making a skill, attack, boss move or mob animation feel weighty and readable (Souls timing + hit juice, Minecraft-safe) |
 | `pixel-art-style` | Drawing or reviewing original 16x16 Project Zero textures |
+| `design-a-system` | Turning an owner idea into a buildable design (rules, formulas, tuning knobs, acceptance checks) |
+| `design-gate-layout` | Planning a gate dungeon, red-gate world, boss arena or structure layout |
+| `balance-check` | Checking numbers in `*Rules` classes: time-to-kill, XP curve, Marks economy, loot, dominant options |
+| `playtest-and-bugs` | Smoke testing a build, writing test cases and playtest notes, reporting bugs |
+| `sound-and-music` | Planning or adding sounds, ambience and music |
 
 Each skill is a folder with a `SKILL.md` (YAML front matter `name` + `description`, then instructions). Claude Code and Gemini CLI both read this format.
 

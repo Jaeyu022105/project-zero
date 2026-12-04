@@ -16,7 +16,7 @@ After every meaningful prompt or implementation pass, update this file with:
 - **Session logs (bottom, oldest first, newest last)** are history. Append one per task using the format `### Session Log â€” YYYY-MM-DD (Short Title)` with **Context & Direction Check**, **Changes Made**, **Verification Executed**, and **Remaining Recommendations**, separated by `---`. Do not rewrite old logs.
 - To find unlogged work, compare `git log -1 -- HANDOFF.md` with `git log` on `main`.
 
-Last caught up: **2026-12-04** (living World Tree canopy now fills the sky; before that NPC dialogue framework, Association staff dialogue trees, and buy/sell `TradeScreen` with `frontier_supplies` on `main`: `a886fa5`..`912d4a3`). Also includes Claude's Association art pass (`aef1d91`..`0c3da36`), Frontier Office building (`70c84c3`..`dc3a249`), Codex 13 map/animation fixes, and Claude's rotating minimap/slanted HUD/world-map fixes.
+Last caught up: **2026-12-04** (studio roles and five new agent skills adapted from Claude Code Game Studios; before that living World Tree canopy now fills the sky; before that NPC dialogue framework, Association staff dialogue trees, and buy/sell `TradeScreen` with `frontier_supplies` on `main`: `a886fa5`..`912d4a3`). Also includes Claude's Association art pass (`aef1d91`..`0c3da36`), Frontier Office building (`70c84c3`..`dc3a249`), Codex 13 map/animation fixes, and Claude's rotating minimap/slanted HUD/world-map fixes.
 
 ---
 
@@ -3095,5 +3095,26 @@ Owner correction: take the video as inspiration only and make it our own (colors
 
 **Remaining Recommendations**
 1. Build and `/locate structure projectzero:dead_world_tree` in a fresh world to check the crown and chunk generation time.
+
+---
+
+### Session Log — 2026-12-04 (Claude: studio roles and skills from Claude Code Game Studios)
+
+**Context & Direction Check**
+- Owner wanted to use Claude Code Game Studios (github.com/Donchitos/Claude-Code-Game-Studios, MIT) for Project Zero. It is a Claude Code template with ~49 agent roles and ~70 skills, built for Unity/Unreal/Godot projects. We took the roles and playbooks that fit a Forge mod and kept our own AI split (Codex/Gemini build, Claude designs, directs, polishes art, verifies; owner decides).
+
+**Changes Made**
+- New skills in `.agents/skills/`: `design-a-system` (game + systems designer: design section format, formula tables, feel/curve/gate tuning knobs in `*Rules`, binary acceptance checks), `design-gate-layout` (level designer: dungeon/arena layout doc, pacing, boss arena rules, worldgen limits), `balance-check` (TTK per rank, XP curve, Marks faucets/sinks, loops, "NOT ASSESSED" when data is missing), `playtest-and-bugs` (10-step `runClient` smoke test, test case and bug report templates), `sound-and-music` (sound event list, ambience layers, music originality and AI-tool licence notes, Forge `sounds.json`/`SoundEvent` wiring).
+- `review-and-direct`: new scope check section (additions vs design, defer list, one sitting per prompt, no art in Codex prompts).
+- `AGENTS.md`: new §4a Studio roles (which AI wears which hat, and the order a feature goes through them) and the new skills in the §5 index.
+- `.agents/CREDITS.md`: credit and the MIT licence text for the adapted material.
+- Not taken: the engine-specific agents and docs, the 49-agent hierarchy, sprint/story/epic tooling, hooks and settings. They assume a studio pipeline we do not run.
+
+**Verification Executed**
+- Docs only; no code changed, nothing to build.
+
+**Remaining Recommendations**
+1. Gemini users: re-copy `.agents\skills` to `.gemini\skills` (GEMINI.md) to pick up the new skills.
+2. Next builder prompts can cite `design-a-system` acceptance checks and the `playtest-and-bugs` smoke test as their acceptance steps.
 
 ---
