@@ -16,7 +16,7 @@ After every meaningful prompt or implementation pass, update this file with:
 - **Session logs (bottom, oldest first, newest last)** are history. Append one per task using the format `### Session Log â€” YYYY-MM-DD (Short Title)` with **Context & Direction Check**, **Changes Made**, **Verification Executed**, and **Remaining Recommendations**, separated by `---`. Do not rewrite old logs.
 - To find unlogged work, compare `git log -1 -- HANDOFF.md` with `git log` on `main`.
 
-Last caught up: **2026-12-03** (NPC dialogue framework, Association staff dialogue trees, and buy/sell `TradeScreen` with `frontier_supplies` on `main`: `a886fa5`..`912d4a3`). Also includes Claude's Association art pass (`aef1d91`..`0c3da36`), Frontier Office building (`70c84c3`..`dc3a249`), Codex 13 map/animation fixes, and Claude's rotating minimap/slanted HUD/world-map fixes.
+Last caught up: **2026-12-04** (Enemy attack framework, Riftbound Sentinel boss with arena lock, and Rift Scavenger gate monster on `main`). Previously: NPC dialogue framework, Association staff dialogue trees, and buy/sell `TradeScreen` with `frontier_supplies` (`a886fa5`..`912d4a3`), Bounty Board v2 (`bd37293`..`a3b857b`), Claude's Association art pass (`aef1d91`..`0c3da36`), Frontier Office building (`70c84c3`..`dc3a249`), Codex 13 map/animation fixes, and Claude's rotating minimap/slanted HUD/world-map fixes.
 
 ---
 
@@ -92,6 +92,7 @@ Version **0.1.0** plus the job system (no new version number yet). Implemented:
 - Waypoint stones (`waypoints/`): craftable waist-high rune markers (light 7), placed-world records stored per dimension and player-known locations in persistent player NBT. First use attunes a stone; known use opens a System list; owners can sneak-use to rename; server-validated travel finds a safe arrival point, plays effects and enforces a 30-second cooldown. Placement and cross-dimension travel exclude the dungeon and Library; travel is limited to natural, skylit, non-ceiling dimensions. The minimap draws known stones as cyan diamonds with rim arrows.
 - Nature sets (`ModNature`, `NatureEvents`, `tools/textures/nature.py`): Skywood and Baobab have logs, planks, stripped logs, wood and stripped wood, slabs, stairs, fences, gates, doors, trapdoors, buttons, pressure plates and saplings. Axe stripping preserves pillar orientation; each set has recipes, loot, block/item tags, creative entries, translations, original 16×16 textures, and distinct held-item placement poses. Skywood, Baobab, Thornwood and Spirit Bamboo foliage use tree-specific face textures with slight translucency. Skywood leaves have a 5% sapling drop. Bloodmoon Steppe has blood grass/fibre and Thornwood; Mana Wastes has mana glass, crystal moss/carpet and mana lamps. Salt Mirror Flats now has salt blocks and bricks, shallow-water brine reeds and reed baskets; Spirit Bamboo Sea has harvestable spirit bamboo and its building set, lotus pads, pink lotus dye and light-13 spirit lanterns.
 - Companions (`companions/`): persistent player roster for summons and pets, XP from companion kills and owner finishing blows after a recent companion hit, three random stat points per level, and Pack Howl Spirit Hounds scaled from the roster entry. Beastcaller gets the SUMMONS screen from K; it shows stats, abilities and four named gear slots. Point-spend and Bond Crystal packets validate the job, roster ownership, points and inventory on the server. Bond Crystal resets spent points; its Pillow-drawn placeholder texture and Spirit Hound visuals are `TODO(claude-art)`.
+- Enemy attack framework, first gate boss & first gate monster (`combat/enemy/`, `mobs/sentinel/`, `mobs/scavenger/`, `gates/BossArenaLockService`): data-driven five-phase attack state machine (`data/projectzero/enemy_attacks/<mob>/<attack>.json`, validated on load for `signal+strike >= 7`, `end_pose >= 4`, non-chaining `recover` longest), facing lock at signal, strike-only hitboxes wired into `ParryService`/`ParryableAttack`/`PoiseService`, stagger interruption, and `/pz enemy debug|attack <id>`. **Riftbound Sentinel** (`projectzero:riftbound_sentinel`, `CONSTRUCT` boss in `#projectzero:bosses`, Phase 1/2 transition at 50% HP, rank-colored `ServerBossEvent`, `projectzero:rift_seal` dungeon cavern tunnel lock persisted in `DungeonSavedData` with wipe-reset and server-start stale cleanup, E..B land gate boss + dungeon break wave 5, drops `sentinel_crystal_plate`). **Rift Scavenger** (`projectzero:rift_scavenger`, `#projectzero:gate_monsters`, `VOID` blood, 2-attacker pack cap, pounce whiff backoff, E..C gate pool ~1/3 share, drops `scavenger_talon`). Placeholder models, skins, poses, and textures marked `TODO(claude-art)`.
 - Data saved with the player and kept on death (accessories follow `keepInventory`).
 - Operator test commands: `/pz xp <amount>`, `/pz info`, `/pz reset`, `/pz job set <id>`, `/pz job reroll`, `/pz job clear`, `/pz companion list|add <entity> <name>|xp <name> <amount>`, `/pz shard give [count] [tier]`, `/pz vessel charge <xp>`, `/pz crystal small|large|colossal`, `/pz domain`, `/pz reawaken`, `/pz skill learn|forget|list|slot|mana|book`, `/pz title list|equip <id|none>`, `/pz milestone add <stat> <n>`, `/pz gear roll <slot> <rarity> <rank>`, `/pz mob spawn <entity> <rank> [level]`, `/pz gate spawn <rank> <size> [sea|ancient]`, `/pz gate leave`, `/pz gate age <days>`, `/pz gate break`.
 
@@ -3059,3 +3060,55 @@ Owner correction: take the video as inspiration only and make it our own (colors
 - Held bounty slip parchment face, header/rank badge, picture frame, and corner wax-stamp seal: `src/main/java/com/projectzero/client/BountySlipView.java`
 - Per-target hand-drawn sketches folder (automatically picked up before model fallback): `src/main/resources/assets/projectzero/textures/gui/bounty/<target_path>.png`
 
+
+---
+
+### Session Log — 2026-12-04 (Enemy Attack Framework, Riftbound Sentinel & Rift Scavenger)
+
+**Context & Direction Check**
+- Built the four-stage Souls-like enemy combat pass directly on `main` per `DESIGN-DOCUMENT.md` §10 and `ROADMAP.md` items 8 & 12:
+  1. Reusable five-phase enemy attack framework (`combat/enemy/`).
+  2. First original gate boss: **Riftbound Sentinel** (`projectzero:riftbound_sentinel`) with Phase 1/2 transition, boss bar, and dungeon cavern arena lock (`projectzero:rift_seal`).
+  3. First original gate monster: **Rift Scavenger** (`projectzero:rift_scavenger`) with pack 2-attacker cap and pounce whiff backoff.
+  4. Gate integration (E..B land bosses, E..C scavenger pool, dungeon break wave 5) and appraiser-sellable monster part drops (`scavenger_talon`, `sentinel_crystal_plate`).
+- Code-only pass: placeholder `HumanoidModel` renderers, flat 64x64 skins, stub pose classes, translucent `rift_seal` block texture, and 16x16 item icons marked `TODO(claude-art)`. No warning overlays, no dodge roll, no stamina bar, no new dependencies. Did not touch `client/anim/*`, `client/fx/*`, minimap/world map, `client/hud/*`, worldgen, Association, or sea gate bosses.
+
+**Changes Made**
+- **Stage 1 — Enemy attack framework (`combat/enemy/`)**:
+  - Added `EnemyAttackPhase.java` (`IDLE`, `WINDUP`, `SIGNAL`, `STRIKE`, `END_POSE`, `RECOVER`, `STAGGER`, `TRANSITION`), `EnemyAttack.java`, `EnemyAttackRules.java`, `EnemyAttackRegistry.java` (loads `data/<ns>/enemy_attacks/<mob>/<attack>.json` and validates/clamps `signal+strike >= 7`, `end_pose >= 4`, non-chaining `recover` longest), `EnemyAttackMob.java`, `EnemyAttackController.java` (server-authoritative attack selection with no-3-in-a-row, wind-up target tracking, facing lock at `SIGNAL`, strike-only reach+arc+groundOnly hitbox routed through `mobAttack` so `ParryService`/`ParryableAttack`/`PoiseService` work automatically, strike-tick lunge, end-pose chaining, `PoiseService.isStaggered` interruption, `SynchedEntityData` sync), `EnemyApproachGoal.java`, and `EnemyAttackEvents.java` (`/pz enemy debug`, `/pz enemy attack <id>`).
+- **Stage 2 — Riftbound Sentinel & Arena Lock (`mobs/sentinel/`, `gates/`, `client/mob/`)**:
+  - Added `SentinelRules.java` (base HP 120, ATK 8, knockback resist 0.85, armor 6, 1.4x scale, 0.9x2.6 hitbox, 50% phase 2, 40t transition, -2t Phase 1 opening windup in Phase 2, 48-block outdoor boss bar) and `RiftboundSentinelEntity.java` (`pz_boss_kind = CONSTRUCT`, `#projectzero:bosses`, `#projectzero:gate_monsters`, iron sword placeholder, `ServerBossEvent` colored by `GateRank`, Phase 2 roar + `"The Sentinel's crystals flare."` `[System]` line + full poise reset, dungeon cavern lock/wipe-reset/death-unlock).
+  - Added `gates/RiftSealBlock.java` (`ModBlocks.RIFT_SEAL`), `gates/BossArenaLockService.java` (seals boss tunnel mouth air blocks, persists `SealedBlocks` in `DungeonSavedData`, cleans stale seals for cleared dungeons on `ServerStartedEvent`), and `GateDungeonArena.bossArenaBounds` / `bossTunnelMouthPositions`.
+  - Added 8 Sentinel JSON attacks in `data/projectzero/enemy_attacks/riftbound_sentinel/`: `overhead_chop`, `wide_sweep` (unparryable), `piercing_thrust` (lunge), `three_cut_chain` -> `three_cut_2` (unparryable) -> `three_cut_3`, `held_chop` (28t delayed), `crystal_slam` (unparryable, `ground_only`, 360°).
+  - Added placeholder `client/mob/SentinelPoses.java`, `client/mob/RiftboundSentinelRenderer.java`, `textures/entity/riftbound_sentinel.png`, `blockstates/rift_seal.json`, `models/block/rift_seal.json`, and `textures/block/rift_seal.png`.
+- **Stage 3 — Rift Scavenger (`mobs/scavenger/`, `client/mob/`)**:
+  - Added `ScavengerRules.java` (base HP 18, ATK 4, max 2 concurrent attackers per target within 16 blocks, pounce whiff backoff) and `RiftScavengerEntity.java` (`#projectzero:gate_monsters`, `Blood.VOID` in `EnemyReactions.bloodOf`).
+  - Added 3 Scavenger JSON attacks in `data/projectzero/enemy_attacks/rift_scavenger/`: `pounce` (lunge 1.1), `claw_flurry` -> `claw_flurry_2`.
+  - Added placeholder `client/mob/ScavengerPoses.java`, `client/mob/RiftScavengerRenderer.java`, and `textures/entity/rift_scavenger.png`.
+- **Stage 4 — Gate Integration & Drops**:
+  - Updated `GateDungeonArena.createGateBoss` (E..B land gates -> `RIFTBOUND_SENTINEL`, A/S -> `WITHER_SKELETON`, sea gates unchanged) and `GateDungeonArena.mobsFor` (`RIFT_SCAVENGER` at 1/3 share in E, D, C). Dungeon break wave 5 uses `createGateBoss`, so E..B land breaks bring out the Sentinel outdoors without placing seals.
+  - Added `ModMaterials.SCAVENGER_TALON` (8 Marks, 45% base drop) and `ModMaterials.SENTINEL_CRYSTAL_PLATE` (45 Marks, 85% base drop) with lazy-safe `MaterialRules.partDrops`/`sellValue`, `ModCreativeTabs` entries, item models, placeholder textures, and `en_us.json` translations.
+
+**Verification Executed**
+- **Build**: Passed cleanly with Java 21.0.7 (`.\gradlew.bat build --no-daemon`, `BUILD SUCCESSFUL`).
+- **Texture uniqueness**: `python tools/textures/check_unique.py` — zero clashes introduced by new textures (only the 5 pre-existing wood/pack clash groups remain).
+- **Server datapack & registry boot (`runServer --args="nogui"`)**: Done — booted cleanly in 8.8s, `run/logs/latest.log` confirmed `Loaded 11 enemy attacks across 2 mobs` with zero validation warnings and zero errors from new code (only pre-existing `projectzero:waypoint_stone` recipe parse error).
+- **Not checked in interactive `runClient` gameplay**: Live combat feel, parry/riposte timing against Sentinel & Scavenger, jumping over `crystal_slam`, Sentinel 50% Phase 2 transition, dungeon `rift_seal` lock/wipe-reset/clear flow, 4-Scavenger pack cap, and mid-fight save/quit/reload. Please playtest these in `runClient` on the owner's PC.
+
+**`TODO(claude-art)` Handoff List**
+- Riftbound Sentinel custom model, greatblade, and renderer: `src/main/java/com/projectzero/client/mob/RiftboundSentinelRenderer.java`
+- Riftbound Sentinel skin (64x64 placeholder): `src/main/resources/assets/projectzero/textures/entity/riftbound_sentinel.png`
+- Riftbound Sentinel keyframed attack/idle/stagger/transition poses: `src/main/java/com/projectzero/client/mob/SentinelPoses.java`
+- Riftbound Sentinel blood color (currently `Blood.STONE`, optional crystal-tinted stone chips): `src/main/java/com/projectzero/client/EnemyReactions.java`
+- Rift Scavenger custom model and renderer: `src/main/java/com/projectzero/client/mob/RiftScavengerRenderer.java`
+- Rift Scavenger skin (64x64 placeholder): `src/main/resources/assets/projectzero/textures/entity/rift_scavenger.png`
+- Rift Scavenger keyframed crouched/pounce/flurry/stagger poses: `src/main/java/com/projectzero/client/mob/ScavengerPoses.java`
+- Rift Seal block translucent texture & optional shimmer particles: `src/main/resources/assets/projectzero/textures/block/rift_seal.png`, `src/main/java/com/projectzero/gates/RiftSealBlock.java`
+- Monster part item textures: `src/main/resources/assets/projectzero/textures/item/scavenger_talon.png`, `src/main/resources/assets/projectzero/textures/item/sentinel_crystal_plate.png`
+
+**Remaining Recommendations**
+1. In-game playtest in `runClient`: test `/pz enemy debug`, `/pz mob spawn projectzero:riftbound_sentinel C`, `/pz mob spawn projectzero:rift_scavenger D`, parry/riposte/jump-dodge timing, and a real C-rank dungeon arena lock + wipe-reset + clear + relog.
+2. Claude art pass on the `TODO(claude-art)` list above (custom models, skins, keyframed poses, `rift_seal` texture, and part icons).
+3. Tune attack timings/ranges in `data/projectzero/enemy_attacks/` after playtesting.
+
+---

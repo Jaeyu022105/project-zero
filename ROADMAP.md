@@ -23,13 +23,13 @@ Status: ✅ done · 🔨 in progress · ⏳ next · ⬜ later
 5. 🔨 **New terrain:** 17 biomes built; polish pass on all of them, crater basins and unique blocks per biome in progress. Original note: medieval to comic-fantasy biomes (e.g. banner-dotted highlands, giant-mushroom woods, floating-rock fields, crystal tundra). Claude. *Needs the owner's OK on a biome library (TerraBlender), see Open decisions.*
 6. ✅ **Gates, ancient/sea variants, aging & dungeon breaks:** free-floating rank-colored rifts (`GateRiftRenderer`), sea gates, carved stone-ring ancient gates (`AncientGate` + worldgen), `GateRank` & `MobScaling`, `XpRewards` rank & level-gap formula, gate aging surges/rank-ups (`projectzero:gateAging`, `AncientGate.setRank`), 5-wave + boss dungeon breaks (`projectzero:dungeonBreaks`), `/pz gate spawn|leave|age|break` & `/pz mob spawn`.
 7. ✅ **First dungeon:** `projectzero:dungeon` void dimension, `DungeonSavedData` instance slots, multi-chamber remnant-world cave networks (`GateDungeonArena`, 8 world themes + flooded sea caves, mana crystal clusters, scattered chests, entrance return rift except S-rank, boss exit rift, and overworld gate closure / ancient ruin).
-8. ⬜ **First gate monsters** (2-3 original mobs, models + animation). Claude.
+8. 🔨 **First gate monsters:** Rift Scavenger built (`RiftScavengerEntity`, five-phase framework, pack cap, pounce backoff, `scavenger_talon` drop, E..C gate pool; placeholder art `TODO(claude-art)`); more original monsters remain.
 9. ⬜ **Hidden ruins and hidden dungeons:** ruins in the overworld that hide a sealed dungeon, and "a dungeon inside the dungeon": a secret second dungeon behind a normal one, far more dangerous. Claude: structures. Gemini: triggers and seals.
 10. ⬜ **Civilizations:** two village styles, *medieval* and *new/fantasy*, every town built around its Awakening Stone formation (bigger town, bigger stone). Claude: buildings and layouts.
 11. ⬜ **NPCs with jobs and homes:** townsfolk with professions (smith, scholar, guild clerk, merchant...), their own house, daily routine, and interaction (trade, quests, gossip). Claude: models, homes, schedules' look. Gemini: AI routines, trades, quests, saving.
 
 ## Phase 3: The Souls part
-12. ⬜ **First boss** (telegraphs, phases, stagger, arena lock, drops Awakening Shards).
+12. 🔨 **First boss:** Riftbound Sentinel built (`combat/enemy/` five-phase framework, two phases at 50% HP, stagger/riposte, `BossArenaLockService` + `rift_seal` dungeon lock/reset, boss bar, E..B land gates + break wave 5, `sentinel_crystal_plate` drop; placeholder art `TODO(claude-art)`); custom art and more bosses remain.
 13. 🔨 **Combat feel:** parry, poise, riposte, weapon classes, shields, and armor weight are built; stamina and dodge roll need the owner's OK.
 
 ## Phase 4: Beyond the gates

@@ -216,10 +216,10 @@ Our own mechanic, not in Solo Leveling.
 
 ## 10. Bosses (Souls-like)
 
-- **[Planned]** Bosses use a state machine of attacks with clear wind-ups, active frames and recovery windows. Players learn the patterns.
-- Phases at health thresholds that add new attacks.
-- Stagger/poise: enough hits in a window stagger the boss and open a punish.
-- Boss arenas lock the exit until the fight ends.
+- **[Built]** Bosses and original gate monsters use a five-phase data-driven attack state machine (`combat/enemy/`: `EnemyAttack`, `EnemyAttackRegistry`, `EnemyAttackController`, `EnemyAttackPhase`, `EnemyApproachGoal`, `EnemyAttackRules`, `/pz enemy debug|attack <id>`) with clear wind-ups, facing lock at signal, active strike frames, end-pose chaining, and recovery punish windows. Players learn the patterns.
+- **[Built]** Phases at health thresholds that add new attacks (`RiftboundSentinelEntity`: Phase 2 transition at 50% HP with 40t invulnerable roar, `[System]` notice, poise reset, faster Phase 1 openings, and new Phase 2 moves).
+- **[Built]** Stagger/poise (`PoiseService` + `EnemyAttackController` stagger interruption): enough hits or clean parries stagger the boss, cancel its active attack, and open a riposte punish.
+- **[Built]** Boss arenas lock the tunnel entrance until the fight ends (`BossArenaLockService`, `RiftSealBlock`, persisted in `DungeonSavedData`), lifting on boss death or full-party wipe (with boss reset to full health, phase 1, and spawn spot).
 - Use GeckoLib (or similar) for animated models when we get there; this adds a dependency, so confirm with the owner first.
 - **Attack timing and feel follow `.agents/skills/game-feel/SKILL.md`.** Every attack has five phases: opening pose, signal, strike, end pose, return. For enemy attacks, signal + strike lasts at least 7 ticks. The return is the punish window. Make fights harder through timing, not damage.
 - **[Planned] Distinctive vanilla combat patterns and timing:** retune the attack patterns and timing of vanilla player attacks and enemy attacks to establish Project Zero's own combat feel. Shape wind-ups, strike frames, recoveries and combinations around our readable, weighty timing. As vanilla enemy stand-ins are replaced by our original mobs, carry the intended combat patterns into those replacements.
