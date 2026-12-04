@@ -1,0 +1,25 @@
+{
+  "windup": 28,
+  "signal": 6,
+  "strike": 2,
+  "end_pose": 6,
+  "recover": 28,
+  "reach": 3.6,
+  "arc": 65,
+  "damage": 1.35,
+  "poise_damage": 18.0,
+  "parryable": true,
+  "ground_only": false,
+  "lunge": 0.0,
+  "min_range": 0.0,
+  "max_range": 4.2,
+  "weight": 14,
+  "cooldown": 45,
+  "min_phase": 2,
+  "sounds": {
+    "windup": "minecraft:block.amethyst_block.chime",
+    "signal": "minecraft:entity.iron_golem.attack",
+    "strike": "minecraft:entity.player.attack.sweep",
+    "impact": "minecraft:entity.player.attack.crit"
+  }
+}

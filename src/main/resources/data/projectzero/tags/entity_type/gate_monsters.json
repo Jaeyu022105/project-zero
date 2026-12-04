@@ -1,1 +1,7 @@
-{ "replace": false, "values": [] }
+{
+  "replace": false,
+  "values": [
+    "projectzero:rift_scavenger",
+    "projectzero:riftbound_sentinel"
+  ]
+}

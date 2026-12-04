@@ -21,6 +21,8 @@ public final class MaterialRules {
     public static final float VENOM_GLAND_CHANCE = 0.20F;
     public static final float BONE_SHARD_CHANCE = 0.35F;
     public static final float ROTTEN_SINEW_CHANCE = 0.30F;
+    public static final float SCAVENGER_TALON_CHANCE = 0.45F;
+    public static final float SENTINEL_CRYSTAL_PLATE_CHANCE = 0.85F;
     public static final float LOOTING_CHANCE_PER_LEVEL = 0.025F;
     public static final float MAX_LOOTING_BONUS = 0.15F;
     public static final float MAX_PART_CHANCE = 0.70F;
@@ -55,8 +57,12 @@ public final class MaterialRules {
             List.of(new PartDrop(ModMaterials.BONE_SHARD, BONE_SHARD_CHANCE));
     private static final List<PartDrop> ZOMBIE_DROPS =
             List.of(new PartDrop(ModMaterials.ROTTEN_SINEW, ROTTEN_SINEW_CHANCE));
+    private static final List<PartDrop> SCAVENGER_DROPS =
+            List.of(new PartDrop(ModMaterials.SCAVENGER_TALON, SCAVENGER_TALON_CHANCE));
+    private static final List<PartDrop> SENTINEL_DROPS =
+            List.of(new PartDrop(ModMaterials.SENTINEL_CRYSTAL_PLATE, SENTINEL_CRYSTAL_PLATE_CHANCE));
 
-    private static final Map<EntityType<?>, List<PartDrop>> PART_DROPS = Map.ofEntries(
+    private static final Map<EntityType<?>, List<PartDrop>> VANILLA_PART_DROPS = Map.ofEntries(
             Map.entry(EntityType.WOLF, BEAST_DROPS), Map.entry(EntityType.FOX, BEAST_DROPS),
             Map.entry(EntityType.POLAR_BEAR, BEAST_DROPS), Map.entry(EntityType.HOGLIN, BEAST_DROPS),
             Map.entry(EntityType.RAVAGER, BEAST_DROPS), Map.entry(EntityType.SPIDER, ARACHNID_DROPS),
@@ -65,26 +71,38 @@ public final class MaterialRules {
             Map.entry(EntityType.ZOMBIE, ZOMBIE_DROPS), Map.entry(EntityType.HUSK, ZOMBIE_DROPS),
             Map.entry(EntityType.DROWNED, ZOMBIE_DROPS));
 
-    private static final Map<Item, Integer> SELL_VALUES = Map.ofEntries(
-            Map.entry(ModMaterials.BEAST_FANG.get(), 4),
-            Map.entry(ModMaterials.BEAST_CLAW.get(), 4),
-            Map.entry(ModMaterials.BEAST_PELT.get(), 5),
-            Map.entry(ModMaterials.RAW_BEAST_MEAT.get(), 2),
-            Map.entry(ModMaterials.COOKED_BEAST_MEAT.get(), 3),
-            Map.entry(ModMaterials.SALTED_MEAT.get(), 4),
-            Map.entry(ModMaterials.CHITIN_PLATE.get(), 5),
-            Map.entry(ModMaterials.VENOM_GLAND.get(), 7),
-            Map.entry(ModMaterials.BONE_SHARD.get(), 3),
-            Map.entry(ModMaterials.ROTTEN_SINEW.get(), 3),
-            Map.entry(ModMaterials.MONSTER_CRYSTAL_E.get(), 40),
-            Map.entry(ModMaterials.MONSTER_CRYSTAL_D.get(), 80),
-            Map.entry(ModMaterials.MONSTER_CRYSTAL_C.get(), 160),
-            Map.entry(ModMaterials.MONSTER_CRYSTAL_B.get(), 320),
-            Map.entry(ModMaterials.MONSTER_CRYSTAL_A.get(), 640),
-            Map.entry(ModMaterials.MONSTER_CRYSTAL_S.get(), 1280));
+    private static volatile Map<Item, Integer> sellValues;
+
+    private static Map<Item, Integer> sellValues() {
+        Map<Item, Integer> current = sellValues;
+        if (current != null) return current;
+        Map<Item, Integer> built = Map.ofEntries(
+                Map.entry(ModMaterials.BEAST_FANG.get(), 4),
+                Map.entry(ModMaterials.BEAST_CLAW.get(), 4),
+                Map.entry(ModMaterials.BEAST_PELT.get(), 5),
+                Map.entry(ModMaterials.RAW_BEAST_MEAT.get(), 2),
+                Map.entry(ModMaterials.COOKED_BEAST_MEAT.get(), 3),
+                Map.entry(ModMaterials.SALTED_MEAT.get(), 4),
+                Map.entry(ModMaterials.CHITIN_PLATE.get(), 5),
+                Map.entry(ModMaterials.VENOM_GLAND.get(), 7),
+                Map.entry(ModMaterials.BONE_SHARD.get(), 3),
+                Map.entry(ModMaterials.ROTTEN_SINEW.get(), 3),
+                Map.entry(ModMaterials.SCAVENGER_TALON.get(), 8),
+                Map.entry(ModMaterials.SENTINEL_CRYSTAL_PLATE.get(), 45),
+                Map.entry(ModMaterials.MONSTER_CRYSTAL_E.get(), 40),
+                Map.entry(ModMaterials.MONSTER_CRYSTAL_D.get(), 80),
+                Map.entry(ModMaterials.MONSTER_CRYSTAL_C.get(), 160),
+                Map.entry(ModMaterials.MONSTER_CRYSTAL_B.get(), 320),
+                Map.entry(ModMaterials.MONSTER_CRYSTAL_A.get(), 640),
+                Map.entry(ModMaterials.MONSTER_CRYSTAL_S.get(), 1280));
+        sellValues = built;
+        return built;
+    }
 
     public static List<PartDrop> partDrops(EntityType<?> type) {
-        return PART_DROPS.getOrDefault(type, List.of());
+        if (type == com.projectzero.registry.ModEntities.RIFT_SCAVENGER.get()) return SCAVENGER_DROPS;
+        if (type == com.projectzero.registry.ModEntities.RIFTBOUND_SENTINEL.get()) return SENTINEL_DROPS;
+        return VANILLA_PART_DROPS.getOrDefault(type, List.of());
     }
 
     public static int crystalChancePercent(GateRank rank) {
@@ -94,6 +112,6 @@ public final class MaterialRules {
 
     /** Returns the future merchant value, or zero for items outside the material system. */
     public static int sellValue(Item item) {
-        return SELL_VALUES.getOrDefault(item, 0);
+        return sellValues().getOrDefault(item, 0);
     }
 }

@@ -1,0 +1,25 @@
+{
+  "windup": 20,
+  "signal": 8,
+  "strike": 2,
+  "end_pose": 8,
+  "recover": 36,
+  "reach": 5.0,
+  "arc": 360,
+  "damage": 1.4,
+  "poise_damage": 24.0,
+  "parryable": false,
+  "ground_only": true,
+  "lunge": 0.0,
+  "min_range": 0.0,
+  "max_range": 5.2,
+  "weight": 14,
+  "cooldown": 75,
+  "min_phase": 2,
+  "sounds": {
+    "windup": "minecraft:block.amethyst_cluster.hit",
+    "signal": "minecraft:entity.ravager.roar",
+    "strike": "minecraft:entity.generic.explode",
+    "impact": "minecraft:block.amethyst_block.break"
+  }
+}

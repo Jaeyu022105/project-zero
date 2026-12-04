@@ -1,0 +1,25 @@
+{
+  "windup": 16,
+  "signal": 6,
+  "strike": 3,
+  "end_pose": 5,
+  "recover": 18,
+  "reach": 4.5,
+  "arc": 200,
+  "damage": 1.1,
+  "poise_damage": 16.0,
+  "parryable": false,
+  "ground_only": false,
+  "lunge": 0.0,
+  "min_range": 0.0,
+  "max_range": 4.8,
+  "weight": 16,
+  "cooldown": 30,
+  "min_phase": 1,
+  "sounds": {
+    "windup": "minecraft:item.armor.equip_iron",
+    "signal": "minecraft:entity.ravager.attack",
+    "strike": "minecraft:entity.player.attack.sweep",
+    "impact": "minecraft:entity.iron_golem.damage"
+  }
+}

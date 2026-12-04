@@ -32,6 +32,8 @@ public final class ModCreativeTabs {
                         output.accept(ModMaterials.VENOM_GLAND.get());
                         output.accept(ModMaterials.BONE_SHARD.get());
                         output.accept(ModMaterials.ROTTEN_SINEW.get());
+                        output.accept(ModMaterials.SCAVENGER_TALON.get());
+                        output.accept(ModMaterials.SENTINEL_CRYSTAL_PLATE.get());
                         output.accept(ModMaterials.MONSTER_CRYSTAL_E.get());
                         output.accept(ModMaterials.MONSTER_CRYSTAL_D.get());
                         output.accept(ModMaterials.MONSTER_CRYSTAL_C.get());
