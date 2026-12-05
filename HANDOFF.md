@@ -16,7 +16,7 @@ After every meaningful prompt or implementation pass, update this file with:
 - **Session logs (bottom, oldest first, newest last)** are history. Append one per task using the format `### Session Log â€” YYYY-MM-DD (Short Title)` with **Context & Direction Check**, **Changes Made**, **Verification Executed**, and **Remaining Recommendations**, separated by `---`. Do not rewrite old logs.
 - To find unlogged work, compare `git log -1 -- HANDOFF.md` with `git log` on `main`.
 
-Last caught up: **2026-12-05** (2-day backlog Chapter 1: Affinity 2.0 with ailments/oils/Hunter's Notes + reusable overworld Lair Framework on `main`). Previously: Hanging Mist Sect (`6b2c611`..`67043ca`), Enemy attack framework pack/ranged upgrades, Goblins & Hobgoblins (`cd7ef2f`..`66ea1b0`), Riftbound Sentinel & Rift Scavenger (`4c3f0ff`..`82ab140`).
+Last caught up: **2026-12-05** (2-day backlog Chapter 2: Mist Macaques, Houzhan the Cloudstep Ape, Mist Doubles, Pillarstone Staff, Stone Circlet, Founding Scripture, Stolen Relics trial, and Elder's Chosen + Mist Mirror on `main`). Previously: Chapter 1 Affinity 2.0 & Lair Framework (`6768075`..`9483230`), Hanging Mist Sect (`6b2c611`..`67043ca`), Goblins & Hobgoblins (`cd7ef2f`..`66ea1b0`).
 
 ---
 
@@ -3254,5 +3254,37 @@ Place `projectzero:sect_post` with block-entity NBT `SectRole` set to the exact 
 **Remaining Recommendations**
 1. Owner playtests Chapter 1 in `runClient` (and pushes `main` from terminal).
 2. Next: **Chapter 2** — Task 3 (Mist Macaques + Houzhan, the Cloudstep Ape, Pillarstone Staff, Stone Circlet, Mist Mirror).
+
+---
+
+
+### Session Log — 2026-12-05 (2-Day Backlog Chapter 2: Mist Macaques & Houzhan, the Cloudstep Ape)
+
+**Context & Direction Check**
+- Completed **Task 3** of `gemini-2day-backlog.md` (`DESIGN-DOCUMENT.md` §22c, roadmap item 36): Mist Macaques, Houzhan the Cloudstep Ape (lair lord), Mist Doubles, Pillarstone Staff, Stone Circlet, Founding Scripture, Stolen Relics trial, and Elder's Chosen + Mist Mirror.
+- **Owner rules respected:** Houzhan is a lair-framework overworld biome lord and is never spawned by `GateDungeonArena.createGateBoss` or dungeon breaks; real creature hitbox sizes (`1.1 x 2.75` for Houzhan, `0.55 x 0.95` for Mist Macaque); no warning overlays; "keep the scripture" branch left as `// TODO` per prompt.
+
+**Changes Made (`521abb7`)**
+- Added `mobs/ape/`: `ApeRules.java`, `MistMacaqueEntity.java` (D-rank Beast, hotbar theft with NBT persistence & guaranteed drop on death/escape, Stolen Sect Relic trial drops, bridge-shake hook TODO), `MistDoubleEntity.java` (shared by Houzhan Phase 2 copies and player Mist Mirror decoys — bursts into blinding fog on hit or expiry), `HouzhanEntity.java` (B-rank Beast lair lord, Phase 1/2 transition at 50% HP, boss bar, audible stone footsteps in Phase 2, <20% bridge stretch hook TODO, first-kill trophy bundle), and `PillarstoneStaffItem.java` (tagged `#projectzero:weapon_class/spear`, right-click 6.5-block lengthened heavy thrust).
+- Added 8 attack JSONs (`mist_macaque`: `snatch_swipe`, `leap_scratch`; `houzhan`: `long_sweep` jumpable unparryable, `vaulting_drop`, 8-block `reaching_thrust`, `stone_plum_toss` projectile, Phase 2 `cloud_ride` & `pillar_slam`), 2 affinity JSONs (`mist_macaque.json`, `houzhan.json`), Sky Pillars biome modifier (`macaque_spawns.json`), and unlocked `mist_mirror.json`.
+- Wired `SectTrialService` & `SectEvents` for Trial 4 (*The Stolen Relics* from Scripture Keeper) and returning `founding_scripture` to the Sect Master (-> `SectRank.ELDERS_CHOSEN` + `sect_chosen` title + `Mist Mirror` skill), plus `SectSkillBehaviors.castMistMirror`.
+- Registered `MIST_MACAQUE`, `HOUZHAN`, `MIST_DOUBLE`, `PILLARSTONE_STAFF`, `STONE_CIRCLET` (rolled B-rank `CHARM` accessory), `FOUNDING_SCRIPTURE`, `STOLEN_SECT_RELIC`, and Appraiser parts `CLOUDSTEP_FUR` (14M) & `PILLARSTONE_PLATE` (48M).
+- Added placeholder renderers/poses (`MistMacaqueRenderer`, `MistMacaquePoses`, `HouzhanRenderer`, `HouzhanPoses`, `MistDoubleRenderer`), 2 placeholder skins, 6 unique 16x16 item icons, and `en_us.json` entries.
+
+**`TODO(claude-art)` Handoff List**
+- Mist Macaque 3D model, skin & poses: `src/main/java/com/projectzero/client/mob/MistMacaqueRenderer.java`, `MistMacaquePoses.java`, `textures/entity/mist_macaque.png`
+- Houzhan 3D stone-plated ape model, segmented stone staff, skin & poses: `src/main/java/com/projectzero/client/mob/HouzhanRenderer.java`, `HouzhanPoses.java`, `textures/entity/houzhan.png`
+- Mist Double translucent model/VFX: `src/main/java/com/projectzero/client/mob/MistDoubleRenderer.java`
+- Item icons (6 placeholders): `src/main/resources/assets/projectzero/textures/item/{pillarstone_staff,stone_circlet,founding_scripture,stolen_sect_relic,cloudstep_fur,pillarstone_plate}.png`
+
+**Verification Executed**
+- **Build**: Passed cleanly with Java 21.0.7 (`.\gradlew.bat build --no-daemon`, `BUILD SUCCESSFUL`).
+- **Texture uniqueness**: `python tools/textures/check_unique.py` — zero new clashes (only the 5 pre-existing wood/pack clash groups remain).
+- **Server boot (`runServer --args="nogui"`)**: Done — booted cleanly in 6.210s; `run/logs/latest.log` confirmed `Loaded 12 mob affinity profiles`, `Loaded 41 enemy attacks across 13 mobs`, `Loaded 22 skills`, `Loaded 10 titles` with zero validation or range-gap warnings and zero errors from new code.
+- **Not checked in interactive `runClient`**: `/pz lair test houzhan` full Phase 1 -> 50% Phase 2 Mist Doubles fight, Pillarstone Staff right-click lengthened thrust, Stone Circlet equipping, returning Founding Scripture to Sect Master -> Elder's Chosen + Mist Mirror decoy, and Mist Macaque hotbar theft + Stolen Relics trial on Sky Pillars.
+
+**Remaining Recommendations**
+1. Owner playtests Chapter 2 in `runClient` (and pushes `main` from terminal).
+2. Next: **Chapter 3** — Task 4 (Slimes with cores) + Task 5 (Mutated Plants & The Spore Mother).
 
 ---
