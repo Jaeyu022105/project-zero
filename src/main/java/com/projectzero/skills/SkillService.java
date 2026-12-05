@@ -239,6 +239,10 @@ public final class SkillService {
             if (data.rawMana() < max) {
                 double regen = SkillRules.manaRegenPerSecond(max)
                         + com.projectzero.equipment.EquipmentService.manaRegenBonus(player);
+                long clearBreathUntil = player.getPersistentData().getLong("projectzero:clear_breath_until");
+                if (clearBreathUntil > 0L && player.serverLevel().getGameTime() < clearBreathUntil) {
+                    regen += com.projectzero.sect.SectRules.CLEAR_BREATH_MANA_PER_SEC;
+                }
                 data.setMana(data.rawMana() + regen, max);
                 changed = true;
                 if (data.currentMana() != beforeInt) syncNow = true;

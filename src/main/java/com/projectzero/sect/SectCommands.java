@@ -1,11 +1,14 @@
 package com.projectzero.sect;
 
 import com.mojang.brigadier.CommandDispatcher;
+import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.projectzero.ProjectZero;
 import com.projectzero.registry.ModBlocks;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -15,13 +18,20 @@ import net.minecraftforge.event.RegisterCommandsEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
+import java.util.Arrays;
+import java.util.List;
+
 /**
  * Operator commands for testing the Hanging Mist Sect:
  *   /pz sect camp
+ *   /pz sect rank <player> <rank>
+ *   /pz sect reset <player>
  */
 @Mod.EventBusSubscriber(modid = ProjectZero.MOD_ID, bus = Mod.EventBusSubscriber.Bus.FORGE)
 public final class SectCommands {
     private SectCommands() {}
+
+    private static final List<String> RANK_IDS = Arrays.stream(SectRank.values()).map(SectRank::id).toList();
 
     @SubscribeEvent
     public static void onRegisterCommands(RegisterCommandsEvent event) {
@@ -33,7 +43,37 @@ public final class SectCommands {
                 .requires(s -> s.hasPermission(2))
                 .then(Commands.literal("sect")
                         .then(Commands.literal("camp")
-                                .executes(ctx -> buildTestCamp(ctx.getSource())))));
+                                .executes(ctx -> buildTestCamp(ctx.getSource())))
+                        .then(Commands.literal("rank")
+                                .then(Commands.argument("player", EntityArgument.player())
+                                        .then(Commands.argument("rank", StringArgumentType.word())
+                                                .suggests((c, b) -> SharedSuggestionProvider.suggest(RANK_IDS, b))
+                                                .executes(ctx -> setRank(ctx.getSource(),
+                                                        EntityArgument.getPlayer(ctx, "player"),
+                                                        StringArgumentType.getString(ctx, "rank"))))))
+                        .then(Commands.literal("reset")
+                                .then(Commands.argument("player", EntityArgument.player())
+                                        .executes(ctx -> resetPlayer(ctx.getSource(),
+                                                EntityArgument.getPlayer(ctx, "player")))))));
+    }
+
+    private static int setRank(CommandSourceStack source, ServerPlayer target, String rankRaw) {
+        SectRank rank = SectRank.byName(rankRaw);
+        if (rank == null) {
+            source.sendFailure(Component.literal("Unknown sect rank: " + rankRaw));
+            return 0;
+        }
+        SectService.setRankDirect(target, rank);
+        source.sendSuccess(() -> Component.literal("Set " + target.getGameProfile().getName()
+                + " Hanging Mist Sect rank to " + rank.id()), true);
+        return 1;
+    }
+
+    private static int resetPlayer(CommandSourceStack source, ServerPlayer target) {
+        SectService.reset(target);
+        source.sendSuccess(() -> Component.literal("Reset Hanging Mist Sect rank and standing for "
+                + target.getGameProfile().getName()), true);
+        return 1;
     }
 
     /**

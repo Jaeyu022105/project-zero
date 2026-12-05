@@ -78,6 +78,21 @@ public final class TitleService {
         return true;
     }
 
+    /** Directly unlocks a non-milestone title (such as a sect rank title) and announces it. */
+    public static boolean unlockDirect(ServerPlayer player, ResourceLocation titleId) {
+        Title title = TitleRegistry.get(titleId);
+        if (title == null) return false;
+        PlayerTitles data = get(player);
+        if (data.hasUnlocked(titleId)) return false;
+        data.unlock(titleId);
+        if (data.equipped() == null) {
+            data.equip(titleId);
+        }
+        announceUnlock(player, title);
+        set(player, data);
+        return true;
+    }
+
     public static @Nullable ResourceLocation cycleEquipped(ServerPlayer player) {
         PlayerTitles data = get(player);
         ResourceLocation next = data.cycleNext();

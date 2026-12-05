@@ -277,6 +277,13 @@ public class StatusScreen extends Screen {
         String xpText = xpBarLabel(s);
         g.drawCenteredString(font, xpText, RX + RW / 2, 87, atCeiling ? HIGHLIGHT : MUTED);
 
+        com.projectzero.sect.SectRank sectRank = ClientSectCache.rank();
+        if (sectRank != com.projectzero.sect.SectRank.OUTSIDER) {
+            String sectLine = Component.translatable("screen.projectzero.status.sect_line",
+                    Component.translatable(sectRank.displayKey()).getString()).getString();
+            g.drawString(font, font.plainSubstrByWidth(sectLine, RW), col1, 90, HIGHLIGHT, false);
+        }
+
         g.fill(RX, 98, RX + RW, 99, DIVIDER);
 
         // Stats.
