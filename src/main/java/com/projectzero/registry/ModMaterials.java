@@ -65,6 +65,10 @@ public final class ModMaterials {
     public static final RegistryObject<Item> WARBOSS_CLEAVER_SHARD = material("warboss_cleaver_shard", "tooltip.projectzero.source.orc_warboss");
     public static final RegistryObject<Item> ROOTWALKER_HEART = material("rootwalker_heart", "tooltip.projectzero.source.rootwalker");
     public static final RegistryObject<Item> MOSSBACK_AMBER = material("mossback_amber", "tooltip.projectzero.source.old_mossback");
+    // TODO(claude-art): replace placeholder item textures for Duskborn and Wyvern parts.
+    public static final RegistryObject<Item> DUSK_CLOTH = material("dusk_cloth", "tooltip.projectzero.source.duskborn");
+    public static final RegistryObject<Item> HEXWEAVER_SIGIL = material("hexweaver_sigil", "tooltip.projectzero.source.hexweaver");
+    public static final RegistryObject<Item> WYVERN_SCALE = material("wyvern_scale", "tooltip.projectzero.source.young_wyvern");
 
     public static final RegistryObject<Item> MONSTER_CRYSTAL_E = crystal("monster_crystal_e", Rarity.COMMON, false);
     public static final RegistryObject<Item> MONSTER_CRYSTAL_D = crystal("monster_crystal_d", Rarity.UNCOMMON, false);

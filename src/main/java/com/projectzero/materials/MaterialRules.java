@@ -106,6 +106,11 @@ public final class MaterialRules {
             new PartDrop(ModMaterials.WARBOSS_CLEAVER_SHARD, BOSS_PART_CHANCE));
     private static final List<PartDrop> ROOTWALKER_DROPS = List.of(new PartDrop(ModMaterials.ROOTWALKER_HEART, ORC_PART_CHANCE));
     private static final List<PartDrop> OLD_MOSSBACK_DROPS = List.of(new PartDrop(ModMaterials.MOSSBACK_AMBER, BOSS_PART_CHANCE));
+    private static final List<PartDrop> DUSKBORN_COMMON_DROPS = List.of(new PartDrop(ModMaterials.DUSK_CLOTH, ORC_PART_CHANCE));
+    private static final List<PartDrop> HEXWEAVER_DROPS = List.of(
+            new PartDrop(ModMaterials.DUSK_CLOTH, ORC_PART_CHANCE),
+            new PartDrop(ModMaterials.HEXWEAVER_SIGIL, 0.45F));
+    private static final List<PartDrop> WYVERN_DROPS = List.of(new PartDrop(ModMaterials.WYVERN_SCALE, 0.55F));
 
     private static final Map<EntityType<?>, List<PartDrop>> VANILLA_PART_DROPS = Map.ofEntries(
             Map.entry(EntityType.WOLF, BEAST_DROPS), Map.entry(EntityType.FOX, BEAST_DROPS),
@@ -157,6 +162,9 @@ public final class MaterialRules {
                 Map.entry(ModMaterials.WARBOSS_CLEAVER_SHARD.get(), 52),
                 Map.entry(ModMaterials.ROOTWALKER_HEART.get(), 22),
                 Map.entry(ModMaterials.MOSSBACK_AMBER.get(), 44),
+                Map.entry(ModMaterials.DUSK_CLOTH.get(), 24),
+                Map.entry(ModMaterials.HEXWEAVER_SIGIL.get(), 34),
+                Map.entry(ModMaterials.WYVERN_SCALE.get(), 38),
                 Map.entry(ModMaterials.MONSTER_CRYSTAL_E.get(), 40),
                 Map.entry(ModMaterials.MONSTER_CRYSTAL_D.get(), 80),
                 Map.entry(ModMaterials.MONSTER_CRYSTAL_C.get(), 160),
@@ -196,6 +204,11 @@ public final class MaterialRules {
         if (type == com.projectzero.registry.ModEntities.ORC_WARBOSS.get()) return ORC_WARBOSS_DROPS;
         if (type == com.projectzero.registry.ModEntities.ROOTWALKER.get()) return ROOTWALKER_DROPS;
         if (type == com.projectzero.registry.ModEntities.OLD_MOSSBACK.get()) return OLD_MOSSBACK_DROPS;
+        if (type == com.projectzero.registry.ModEntities.DUSK_BLADE.get()
+                || type == com.projectzero.registry.ModEntities.DUSK_ARCHER.get()
+                || type == com.projectzero.registry.ModEntities.DUSK_WARDEN.get()) return DUSKBORN_COMMON_DROPS;
+        if (type == com.projectzero.registry.ModEntities.HEXWEAVER.get()) return HEXWEAVER_DROPS;
+        if (type == com.projectzero.registry.ModEntities.YOUNG_WYVERN.get()) return WYVERN_DROPS;
         return VANILLA_PART_DROPS.getOrDefault(type, List.of());
     }
 

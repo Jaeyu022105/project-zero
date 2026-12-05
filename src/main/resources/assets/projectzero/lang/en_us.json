@@ -745,5 +745,21 @@
   "tooltip.projectzero.source.warg": "Dropped by Wargs",
   "tooltip.projectzero.source.orc_warboss": "Dropped by The Orc Warboss",
   "tooltip.projectzero.source.rootwalker": "Dropped by Rootwalkers",
-  "tooltip.projectzero.source.old_mossback": "Dropped by Old Mossback"
+  "tooltip.projectzero.source.old_mossback": "Dropped by Old Mossback",
+  "item.projectzero.captains_war_horn": "Captain's War Horn",
+  "tooltip.projectzero.captains_war_horn": "Right-click: rally nearby summons & allies (Strength, Speed, Resistance for 10s).",
+  "message.projectzero.captains_horn.rallied": "War horn rallied %s allies!",
+  "entity.projectzero.dusk_blade": "Dusk Blade",
+  "entity.projectzero.dusk_archer": "Dusk Archer",
+  "entity.projectzero.hexweaver": "Hexweaver",
+  "entity.projectzero.dusk_warden": "Dusk Warden",
+  "entity.projectzero.dusk_bolt": "Dusk Bolt",
+  "entity.projectzero.young_wyvern": "Young Wyvern",
+  "entity.projectzero.wyvern_bolt": "Wyvern Firebolt",
+  "item.projectzero.dusk_cloth": "Dusk Cloth",
+  "item.projectzero.hexweaver_sigil": "Hexweaver Sigil",
+  "item.projectzero.wyvern_scale": "Wyvern Scale",
+  "tooltip.projectzero.source.duskborn": "Dropped by Duskborn",
+  "tooltip.projectzero.source.hexweaver": "Dropped by Hexweavers",
+  "tooltip.projectzero.source.young_wyvern": "Dropped by Young Wyverns"
 }

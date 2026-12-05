@@ -196,4 +196,8 @@ public final class ModItems {
     public static final RegistryObject<Item> MOSSBACK_HEARTWOOD = ITEMS.register("mossback_heartwood",
             () -> new com.projectzero.equipment.AccessoryItem(
                     com.projectzero.equipment.AccessorySlotType.CHARM, new Item.Properties().stacksTo(1)));
+
+    // ---- Captain's War Horn (usable summon/ally buff crafted from captains_horn, TODO(claude-art)) ----
+    public static final RegistryObject<Item> CAPTAINS_WAR_HORN = ITEMS.register("captains_war_horn",
+            com.projectzero.mobs.hobgoblin.CaptainsWarHornItem::new);
 }

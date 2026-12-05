@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " I ",
+    "IHI",
+    " L "
+  ],
+  "key": {
+    "H": { "item": "projectzero:captains_horn" },
+    "I": { "item": "minecraft:iron_ingot" },
+    "L": { "item": "minecraft:leather" }
+  },
+  "result": {
+    "id": "projectzero:captains_war_horn",
+    "count": 1
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "type": "forge:add_spawns",
+  "biomes": ["projectzero:shattered_plateau"],
+  "spawners": [
+    {
+      "type": "projectzero:young_wyvern",
+      "weight": 10,
+      "minCount": 1,
+      "maxCount": 2
+    }
+  ]
+}

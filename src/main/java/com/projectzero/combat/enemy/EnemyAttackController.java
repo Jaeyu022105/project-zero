@@ -432,6 +432,13 @@ public final class EnemyAttackController {
         if (ProjectZero.id("root_boulder").equals(spec.entity())) {
             return new com.projectzero.mobs.rootwalker.RootBoulderEntity(level, mob, damage, parryable, knockback);
         }
+        if (ProjectZero.id("dusk_bolt").equals(spec.entity())) {
+            boolean curse = mob instanceof com.projectzero.mobs.duskborn.HexweaverEntity;
+            return new com.projectzero.mobs.duskborn.DuskBoltEntity(level, mob, damage, parryable, knockback, curse);
+        }
+        if (ProjectZero.id("wyvern_bolt").equals(spec.entity())) {
+            return new com.projectzero.mobs.wyvern.WyvernBoltEntity(level, mob, damage, parryable, knockback);
+        }
         EntityType<?> type = BuiltInRegistries.ENTITY_TYPE.get(spec.entity());
         Entity created = type.create(level);
         if (created instanceof Projectile proj) {

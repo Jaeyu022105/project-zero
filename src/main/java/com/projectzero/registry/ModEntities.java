@@ -337,6 +337,65 @@ public final class ModEntities {
                             .updateInterval(4)
                             .build("root_boulder"));
 
+    // ---- Duskborn & Young Wyvern (§22f) ----
+    public static final RegistryObject<EntityType<com.projectzero.mobs.duskborn.DuskBladeEntity>> DUSK_BLADE =
+            ENTITIES.register("dusk_blade",
+                    () -> EntityType.Builder.<com.projectzero.mobs.duskborn.DuskBladeEntity>of(
+                                    com.projectzero.mobs.duskborn.DuskBladeEntity::new, MobCategory.MONSTER)
+                            .sized(com.projectzero.mobs.duskborn.DuskbornRules.BLADE_WIDTH, com.projectzero.mobs.duskborn.DuskbornRules.BLADE_HEIGHT)
+                            .clientTrackingRange(10)
+                            .build("dusk_blade"));
+
+    public static final RegistryObject<EntityType<com.projectzero.mobs.duskborn.DuskArcherEntity>> DUSK_ARCHER =
+            ENTITIES.register("dusk_archer",
+                    () -> EntityType.Builder.<com.projectzero.mobs.duskborn.DuskArcherEntity>of(
+                                    com.projectzero.mobs.duskborn.DuskArcherEntity::new, MobCategory.MONSTER)
+                            .sized(com.projectzero.mobs.duskborn.DuskbornRules.ARCHER_WIDTH, com.projectzero.mobs.duskborn.DuskbornRules.ARCHER_HEIGHT)
+                            .clientTrackingRange(10)
+                            .build("dusk_archer"));
+
+    public static final RegistryObject<EntityType<com.projectzero.mobs.duskborn.HexweaverEntity>> HEXWEAVER =
+            ENTITIES.register("hexweaver",
+                    () -> EntityType.Builder.<com.projectzero.mobs.duskborn.HexweaverEntity>of(
+                                    com.projectzero.mobs.duskborn.HexweaverEntity::new, MobCategory.MONSTER)
+                            .sized(com.projectzero.mobs.duskborn.DuskbornRules.HEXWEAVER_WIDTH, com.projectzero.mobs.duskborn.DuskbornRules.HEXWEAVER_HEIGHT)
+                            .clientTrackingRange(10)
+                            .build("hexweaver"));
+
+    public static final RegistryObject<EntityType<com.projectzero.mobs.duskborn.DuskWardenEntity>> DUSK_WARDEN =
+            ENTITIES.register("dusk_warden",
+                    () -> EntityType.Builder.<com.projectzero.mobs.duskborn.DuskWardenEntity>of(
+                                    com.projectzero.mobs.duskborn.DuskWardenEntity::new, MobCategory.MONSTER)
+                            .sized(com.projectzero.mobs.duskborn.DuskbornRules.WARDEN_WIDTH, com.projectzero.mobs.duskborn.DuskbornRules.WARDEN_HEIGHT)
+                            .clientTrackingRange(10)
+                            .build("dusk_warden"));
+
+    public static final RegistryObject<EntityType<com.projectzero.mobs.duskborn.DuskBoltEntity>> DUSK_BOLT =
+            ENTITIES.register("dusk_bolt",
+                    () -> EntityType.Builder.<com.projectzero.mobs.duskborn.DuskBoltEntity>of(
+                                    com.projectzero.mobs.duskborn.DuskBoltEntity::new, MobCategory.MISC)
+                            .sized(0.30F, 0.30F)
+                            .clientTrackingRange(8)
+                            .updateInterval(4)
+                            .build("dusk_bolt"));
+
+    public static final RegistryObject<EntityType<com.projectzero.mobs.wyvern.YoungWyvernEntity>> YOUNG_WYVERN =
+            ENTITIES.register("young_wyvern",
+                    () -> EntityType.Builder.<com.projectzero.mobs.wyvern.YoungWyvernEntity>of(
+                                    com.projectzero.mobs.wyvern.YoungWyvernEntity::new, MobCategory.MONSTER)
+                            .sized(com.projectzero.mobs.wyvern.WyvernRules.WYVERN_WIDTH, com.projectzero.mobs.wyvern.WyvernRules.WYVERN_HEIGHT)
+                            .clientTrackingRange(12)
+                            .build("young_wyvern"));
+
+    public static final RegistryObject<EntityType<com.projectzero.mobs.wyvern.WyvernBoltEntity>> WYVERN_BOLT =
+            ENTITIES.register("wyvern_bolt",
+                    () -> EntityType.Builder.<com.projectzero.mobs.wyvern.WyvernBoltEntity>of(
+                                    com.projectzero.mobs.wyvern.WyvernBoltEntity::new, MobCategory.MISC)
+                            .sized(0.45F, 0.45F)
+                            .clientTrackingRange(10)
+                            .updateInterval(4)
+                            .build("wyvern_bolt"));
+
     private static RegistryObject<EntityType<AssociationStaffEntity>> registerStaff(String name, StaffRole role) {
         return ENTITIES.register(name,
                 () -> EntityType.Builder.<AssociationStaffEntity>of((t, l) -> new AssociationStaffEntity(t, l, role), MobCategory.CREATURE)
@@ -384,6 +443,11 @@ public final class ModEntities {
         event.put(ORC_WARBOSS.get(), com.projectzero.mobs.orc.OrcWarbossEntity.createAttributes().build());
         event.put(ROOTWALKER.get(), com.projectzero.mobs.rootwalker.RootwalkerEntity.createAttributes().build());
         event.put(OLD_MOSSBACK.get(), com.projectzero.mobs.rootwalker.OldMossbackEntity.createAttributes().build());
+        event.put(DUSK_BLADE.get(), com.projectzero.mobs.duskborn.DuskBladeEntity.createAttributes().build());
+        event.put(DUSK_ARCHER.get(), com.projectzero.mobs.duskborn.DuskArcherEntity.createAttributes().build());
+        event.put(HEXWEAVER.get(), com.projectzero.mobs.duskborn.HexweaverEntity.createAttributes().build());
+        event.put(DUSK_WARDEN.get(), com.projectzero.mobs.duskborn.DuskWardenEntity.createAttributes().build());
+        event.put(YOUNG_WYVERN.get(), com.projectzero.mobs.wyvern.YoungWyvernEntity.createAttributes().build());
     }
 
     @SubscribeEvent
@@ -465,6 +529,11 @@ public final class ModEntities {
                 net.minecraft.world.entity.monster.Monster::checkMonsterSpawnRules,
                 net.minecraftforge.event.entity.SpawnPlacementRegisterEvent.Operation.REPLACE);
         event.register(ROOTWALKER.get(),
+                net.minecraft.world.entity.SpawnPlacementTypes.ON_GROUND,
+                net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                net.minecraft.world.entity.Mob::checkMobSpawnRules,
+                net.minecraftforge.event.entity.SpawnPlacementRegisterEvent.Operation.REPLACE);
+        event.register(YOUNG_WYVERN.get(),
                 net.minecraft.world.entity.SpawnPlacementTypes.ON_GROUND,
                 net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
                 net.minecraft.world.entity.Mob::checkMobSpawnRules,

@@ -197,6 +197,10 @@ public final class ModCreativeTabs {
                         output.accept(ModMaterials.WARBOSS_CLEAVER_SHARD.get());
                         output.accept(ModMaterials.ROOTWALKER_HEART.get());
                         output.accept(ModMaterials.MOSSBACK_AMBER.get());
+                        output.accept(ModItems.CAPTAINS_WAR_HORN.get());
+                        output.accept(ModMaterials.DUSK_CLOTH.get());
+                        output.accept(ModMaterials.HEXWEAVER_SIGIL.get());
+                        output.accept(ModMaterials.WYVERN_SCALE.get());
                     })
                     .build());
 }

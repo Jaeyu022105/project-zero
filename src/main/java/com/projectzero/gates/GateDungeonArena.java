@@ -375,6 +375,11 @@ public final class GateDungeonArena {
         EntityType<?> warg = com.projectzero.registry.ModEntities.WARG.get();
         EntityType<?> wargRider = com.projectzero.registry.ModEntities.WARG_RIDER.get();
         EntityType<?> rootwalker = com.projectzero.registry.ModEntities.ROOTWALKER.get();
+        EntityType<?> duskBlade = com.projectzero.registry.ModEntities.DUSK_BLADE.get();
+        EntityType<?> duskArcher = com.projectzero.registry.ModEntities.DUSK_ARCHER.get();
+        EntityType<?> hexweaver = com.projectzero.registry.ModEntities.HEXWEAVER.get();
+        EntityType<?> duskWarden = com.projectzero.registry.ModEntities.DUSK_WARDEN.get();
+        EntityType<?> youngWyvern = com.projectzero.registry.ModEntities.YOUNG_WYVERN.get();
         return switch (rank) {
             case E -> new EntityType<?>[]{EntityType.ZOMBIE, EntityType.SPIDER, EntityType.SKELETON,
                     scavenger, scavenger, scavenger, gobCutter, gobCutter, gobSlinger};
@@ -386,9 +391,11 @@ public final class GateDungeonArena {
                     manaSlime, sulfurSlime, rimeSlime, snapjaw, spitbloom, thornwalker, rootwalker};
             case B -> new EntityType<?>[]{EntityType.VINDICATOR, EntityType.SKELETON, EntityType.STRAY, EntityType.HUSK,
                     sulfurSlime, rimeSlime, thornwalker, rootwalker,
-                    orcBrute, orcRavager, orcBonecaller, warg, wargRider};
-            case A -> new EntityType<?>[]{EntityType.DROWNED, EntityType.STRAY, EntityType.VINDICATOR, EntityType.EVOKER};
-            case S -> new EntityType<?>[]{EntityType.WITHER_SKELETON, EntityType.VINDICATOR, EntityType.BLAZE, EntityType.SKELETON};
+                    orcBrute, orcRavager, orcBonecaller, warg, wargRider, duskBlade, duskArcher};
+            case A -> new EntityType<?>[]{EntityType.DROWNED, EntityType.STRAY, EntityType.VINDICATOR, EntityType.EVOKER,
+                    duskBlade, duskArcher, hexweaver, duskWarden, youngWyvern};
+            case S -> new EntityType<?>[]{EntityType.WITHER_SKELETON, EntityType.VINDICATOR, EntityType.BLAZE, EntityType.SKELETON,
+                    hexweaver, duskWarden, youngWyvern};
         };
     }
 
