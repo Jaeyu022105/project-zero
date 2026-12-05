@@ -6,9 +6,9 @@ package com.projectzero.mobs.wyvern;
 public final class WyvernRules {
     private WyvernRules() {}
 
-    /** Real creature size: winged drake. */
-    public static final float WYVERN_WIDTH = 1.80F;
-    public static final float WYVERN_HEIGHT = 1.50F;
+    /** Real creature size: large winged drake (~8.5-block wingspan, imposing perched stance). */
+    public static final float WYVERN_WIDTH = 2.40F;
+    public static final float WYVERN_HEIGHT = 2.20F;
     public static final double WYVERN_HEALTH = 95.0;
     public static final double WYVERN_ATTACK = 11.5;
     public static final double WYVERN_ARMOR = 6.0;
