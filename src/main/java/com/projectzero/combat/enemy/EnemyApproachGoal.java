@@ -13,7 +13,7 @@ import java.util.EnumSet;
  */
 public class EnemyApproachGoal extends Goal {
     private final PathfinderMob mob;
-    private final EnemyAttackController controller;
+    private EnemyAttackController controller;
     private final double speedModifier;
     private final double preferredDistance;
     private final float strafeSpeed;
@@ -28,20 +28,29 @@ public class EnemyApproachGoal extends Goal {
         this.controller = controller;
         this.speedModifier = speedModifier;
         this.preferredDistance = preferredDistance;
-        this.strafeSpeed = strafeSpeed;
+        this.strafeSpeed = strafeSpeed > 1.0F ? 0.35F : Math.max(0.0F, strafeSpeed);
         this.setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
+    }
+
+    private EnemyAttackController resolveController() {
+        if (controller == null && mob instanceof EnemyAttackMob attackMob) {
+            controller = attackMob.attackController();
+        }
+        return controller;
     }
 
     @Override
     public boolean canUse() {
         LivingEntity target = mob.getTarget();
-        return target != null && target.isAlive() && controller.isIdle();
+        EnemyAttackController ctrl = resolveController();
+        return target != null && target.isAlive() && (ctrl == null || ctrl.isIdle());
     }
 
     @Override
     public boolean canContinueToUse() {
         LivingEntity target = mob.getTarget();
-        return target != null && target.isAlive() && controller.isIdle();
+        EnemyAttackController ctrl = resolveController();
+        return target != null && target.isAlive() && (ctrl == null || ctrl.isIdle());
     }
 
     @Override
