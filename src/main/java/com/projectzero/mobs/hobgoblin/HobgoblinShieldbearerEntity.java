@@ -89,6 +89,15 @@ public class HobgoblinShieldbearerEntity extends AbstractHobgoblinEntity {
         return isShieldRaised();
     }
 
+    /**
+     * Only the front-arc check in {@link #hurt} may block. Without this, vanilla's own shield check
+     * (a 180 degree front) would also block hits from the side, which must land.
+     */
+    @Override
+    public boolean isDamageSourceBlocked(DamageSource source) {
+        return false;
+    }
+
     @Override
     public void aiStep() {
         super.aiStep();

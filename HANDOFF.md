@@ -3061,6 +3061,82 @@ Owner correction: take the video as inspiration only and make it our own (colors
 - Per-target hand-drawn sketches folder (automatically picked up before model fallback): `src/main/resources/assets/projectzero/textures/gui/bounty/<target_path>.png`
 
 
+### Session Log — 2026-12-04 (Claude: World Tree canopy fills the sky)
+
+**Context & Direction Check**
+- Owner: "we should add more branches and leaves enough to fill the sky." Read as the living World Tree; the dead one stays bare.
+
+**Changes Made**
+- `worldgen/WorldTreeShape.java` (living only): 3 great limbs per strand instead of 2, 12 lone limbs instead of 5, leaf clouds at every fork from depth 3 down and along twigs, and a new `fillCanopy()` pass that walks a jittered 9-block grid over the crown and, wherever no leaf cloud is within 7.5 blocks, grows an arching leafy twig out from the nearest limb. Seen from the ground within 90 blocks of the trunk the canopy now hides 98-99% of the sky (was 50-56%, seeds 42, 7, 1234). About 1.1M blocks per tree instead of 0.5M.
+- The dead tree's random stream is untouched: its shape output is byte-identical for seeds 42, 7, 1234.
+- `tools/worldgen/world_tree_preview.py`: adds a third view from the ground looking up and prints the sky coverage.
+- Preview: `/mnt/project-files/previews/world-tree-full-canopy.png` (project files, not in the repo).
+
+**Verification Executed**
+- `javac` of `WorldTreeShape` alone and the preview tool for seeds 42, 7, 1234 (living and dead). The mod itself was not built here (no Forge maven in the sandbox).
+
+**Remaining Recommendations**
+1. Build with `build-main.bat`, then `/locate structure projectzero:world_tree` in a fresh world: check the canopy under the tree, that no leaf clouds are cut at chunk edges, and how long the chunks take now that the tree is twice the blocks.
+2. Under the canopy it is now dark; hostile mobs may spawn on the ground there. If that is unwanted, add more shroomlight or lanterns under it.
+
+---
+
+### Session Log — 2026-12-04 (Claude: more branches on the dead World Tree)
+
+**Context & Direction Check**
+- Owner: "for the dead world tree can we also have it have more tree branches." It stays leafless.
+
+**Changes Made**
+- `worldgen/WorldTreeShape.java` (dead only): 2 great limbs per strand instead of 1, 10 lone limbs instead of 4, and a new `fillCrown()` pass: on a jittered 12-block grid over the crown, wherever no limb end is within 9 blocks, the nearest limb grows a small forking branch (`branch(..., depth 2)`) into the gap. Shapes per tree about 2x (5.9-6.2k), blocks 248-266k (was 183-199k). From the ground the bare crown now hides 66-68% of the sky (was 42-49%).
+- The living tree's shape output is byte-identical to the previous commit (seed 42 checked).
+- Preview: `/mnt/project-files/previews/dead-world-tree-more-branches.png`.
+
+**Verification Executed**
+- `javac` of `WorldTreeShape` alone and `python tools/worldgen/world_tree_preview.py 42 7 1234 --dead`. The mod was not built here (no Forge maven).
+
+**Remaining Recommendations**
+1. Build and `/locate structure projectzero:dead_world_tree` in a fresh world to check the crown and chunk generation time.
+
+---
+
+### Session Log — 2026-12-04 (Claude: studio roles and skills from Claude Code Game Studios)
+
+**Context & Direction Check**
+- Owner wanted to use Claude Code Game Studios (github.com/Donchitos/Claude-Code-Game-Studios, MIT) for Project Zero. It is a Claude Code template with ~49 agent roles and ~70 skills, built for Unity/Unreal/Godot projects. We took the roles and playbooks that fit a Forge mod and kept our own AI split (Codex/Gemini build, Claude designs, directs, polishes art, verifies; owner decides).
+
+**Changes Made**
+- New skills in `.agents/skills/`: `design-a-system` (game + systems designer: design section format, formula tables, feel/curve/gate tuning knobs in `*Rules`, binary acceptance checks), `design-gate-layout` (level designer: dungeon/arena layout doc, pacing, boss arena rules, worldgen limits), `balance-check` (TTK per rank, XP curve, Marks faucets/sinks, loops, "NOT ASSESSED" when data is missing), `playtest-and-bugs` (10-step `runClient` smoke test, test case and bug report templates), `sound-and-music` (sound event list, ambience layers, music originality and AI-tool licence notes, Forge `sounds.json`/`SoundEvent` wiring).
+- `review-and-direct`: new scope check section (additions vs design, defer list, one sitting per prompt, no art in Codex prompts).
+- `AGENTS.md`: new §4a Studio roles (which AI wears which hat, and the order a feature goes through them) and the new skills in the §5 index.
+- `.agents/CREDITS.md`: credit and the MIT licence text for the adapted material.
+- Not taken: the engine-specific agents and docs, the 49-agent hierarchy, sprint/story/epic tooling, hooks and settings. They assume a studio pipeline we do not run.
+
+**Verification Executed**
+- Docs only; no code changed, nothing to build.
+
+**Remaining Recommendations**
+1. Gemini users: re-copy `.agents\skills` to `.gemini\skills` (GEMINI.md) to pick up the new skills.
+2. Next builder prompts can cite `design-a-system` acceptance checks and the `playtest-and-bugs` smoke test as their acceptance steps.
+
+---
+
+### Session Log — 2026-12-04 (Claude: plan for biome lords, mythical beasts, monsters, the sect and affinities)
+
+**Context & Direction Check**
+- Owner brainstormed content: biome-themed bosses with lairs (a Monkey King and his cave in the Sky Pillars), the bridges between the pillars, a monk sect from fantasy novels whose NPCs teach a learnable skill, corrupted Fenrir, Cerberus, dragons and wyverns, regular hostile mobs (dark elves, goblins, orcs, hobgoblins, slimes, mutated plants, treants, our own), and attributes that matter for certain mobs. The deliverable is a plan, not a build. Inspiration only: public myths are fine as ideas, with our own names and looks; no franchise names or designs.
+
+**Changes Made**
+- `DESIGN-DOCUMENT.md` new §22 (all **[Planned]**): how it fits the enemy attack framework and ranks (22a); Affinity 2.0 with every mob getting a kind, Frost and Blight elements, Slash/Pierce/Blunt from `WeaponClass`, a damage formula, ailments and the Hunter's Notes bestiary (22b); the Sky Pillars set: Pillar Way bridges, the Hanging Mist Sect with NPCs, ranks, trials and seven technique skills, and Houzhan the Cloudstep Ape in Mistfall Cave (22c); a lord per biome with shared lair rules (22d); five mythical beasts (22e); monster families (22f); build order with the prompt each becomes and open questions (22g); short summary (22h).
+- `ROADMAP.md`: new Phase 7 (items 34 to 38).
+- `PROGRESS.md`: plan-log line.
+
+**Verification Executed**
+- Docs only; no code changed, nothing to build.
+
+**Remaining Recommendations**
+1. Owner answers the §22g open questions (Ape King biome, names, the scripture choice, new elements, GeckoLib for huge creatures).
+2. Build the Sentinel prompt (`gemini-first-boss.md`) first; then write the Affinity 2.0 Codex prompt.
+
 ---
 
 ### Session Log — 2026-12-04 (Enemy Attack Framework, Riftbound Sentinel & Rift Scavenger)
@@ -3113,6 +3189,27 @@ Owner correction: take the video as inspiration only and make it our own (colors
 
 ---
 
+---
+
+### Session Log — 2026-12-05 (Claude: review and merge of the Sentinel pass)
+
+**Context & Direction Check**
+- Gemini's three Sentinel commits (`4c3f0ff`, `3348d1a`, `82ab140`) were made on the owner's PC on top of `a1fb2b8` and never pushed. Claude copied them from the PC, merged them with the 2026-12-04 docs commits (HANDOFF conflict only: kept both session logs) and pushed to `main`.
+
+**Changes Made**
+- Review against `gemini-first-boss.md`: all four stages are there and match the prompt (five phases, JSON attacks with validation, facing lock, strike-only hitbox through `mobAttack`, stagger interrupt, two Sentinel phases with a 40-tick invulnerable transition, boss bar, rift seal lock/reset/stale cleanup, Scavenger pack cap, gate and break integration, parts).
+- Fix: `BossArenaLockService.lockArena` now waits while any player stands inside the tunnel-mouth strip, so the seal can't encase a player (the arena box reaches past the cave rim, so this could happen).
+- Next prompt: `prompts/gemini-goblins-hobgoblins.md` (goblins, hobgoblins, and framework upgrades for ranged attacks, attack tokens, knockback and a range-gap check).
+
+**Verification Executed**
+- Not built in the cloud sandbox (no access to the Forge maven). Gemini reports a clean build and server boot. The one-line fix uses only `ServerLevel.players()` and `AABB` and needs the owner's build to confirm.
+
+**Remaining Recommendations**
+1. Owner playtest of the Sentinel and Scavenger (nothing was checked in `runClient`): parry timing, jumping the slam, phase 2, seal lock/wipe-reset/clear, relog.
+2. Known small issues handed to the goblin prompt: hits have no knockback; two Scavengers can both start an attack on the same tick; the Scavenger has no attack between 3.4 and 4.0 blocks.
+3. Claude art pass at the `TODO(claude-art)` list in the Sentinel log.
+
+---
 
 ### Session Log — 2026-12-05 (Enemy Framework Pack Upgrades, Goblins & Hobgoblins)
 
@@ -3171,7 +3268,6 @@ Owner correction: take the video as inspiration only and make it our own (colors
 4. Claude art pass on the `TODO(claude-art)` list above.
 
 ---
-
 
 ### Session Log — 2026-12-05 (Hanging Mist Sect: NPCs, Ranks, Four Trials & Six Techniques)
 
@@ -3471,5 +3567,38 @@ Place `projectzero:sect_post` with block-entity NBT `SectRole` set to the exact 
 - **Texture uniqueness**: `python tools/textures/check_unique.py` — zero new clashes (only the 5 pre-existing wood/pack clash groups remain).
 - **Server boot (`runServer --args="nogui"`)**: Done — booted cleanly in 6.150s; `run/logs/latest.log` confirmed `Loaded 1386 recipes` (+10/10 new recipes parsed cleanly) with zero warnings or errors from new code.
 - **Not checked in interactive `runClient`**: `/pz hidden place B` unsealing with 3 Mana Crystal Shards, entering the linked Hidden Dungeon, Double-Dungeon spawn behind a cleared boss, and crafting all 10 new recipes at a crafting table.
+
+---
+
+### Session Log — 2026-12-05 (Claude: review of goblins and hobgoblins)
+
+**Context & Direction Check**
+- Gemini built `gemini-goblins-hobgoblins.md` on top of `82ab140` again (it never pulled), and the owner merged it as `22e7b95` with `HANDOFF.md` resolved to one side, which dropped five Claude logs. Claude re-ran that merge three-way and restored them (`docs: restore Claude's handoff logs...`).
+
+**Changes Made**
+- Review: all four stages match the prompt (projectile attacks with aim locked at the signal, `EnemyAttackTokens` melee/ranged pools, knockback, range-gap check, goblin roles with totem, flee and theft, hobgoblin shield wall and formation, gate packs, savanna/tsingy spawns, five parts).
+- Fix: `HobgoblinShieldbearerEntity.isDamageSourceBlocked` returns false, so vanilla's 180° shield check no longer blocks side hits; only the 120° front check in `hurt` blocks.
+- Fix: `GoblinWarTotemEntity.hurt` ignores non-player damage (fire, lava, stray sling stones no longer smash it).
+- Next prompt: `prompts/gemini-hanging-mist-sect.md` (sect NPCs with post blocks, ranks, Thousand Steps/sparring/Stillness trials, six techniques as `SkillSource.SECT`).
+
+**Verification Executed**
+- Not built in the cloud sandbox (no Forge maven). Both fixes are small overrides; the owner's build confirms them.
+- The owner's two modified gate textures (`rift_block.png`, `rift_stream.png`) are pixel-identical to `main` (re-encoded only); safe to discard with `git checkout --`.
+
+**Remaining Recommendations**
+1. Owner playtest of the Sentinel, Scavenger, goblin pack and hobgoblin squad (none checked in `runClient`).
+2. Claude art pass for the Sentinel, Scavenger, goblins and hobgoblins (`TODO(claude-art)` lists in the two Gemini logs).
+3. Claude worldgen: Pillar Way, sect monastery and Mistfall Cave, placing the sect post blocks from the sect prompt.
+
+---
+
+### Session Log — 2026-12-05 (Claude: owner notes on world bosses and mob art)
+
+**Changes Made**
+- DESIGN-DOCUMENT §22a: dungeon bosses stay in gates; biome lords and mythical beasts live only in overworld structures and never come from gates or dungeon breaks.
+- DESIGN-DOCUMENT §22a and ROADMAP items 39-40: owner says mob scale is off and skins are flat 2D on scaled human bodies. Every mob needs its own 3D model, shaded skins and real-creature scale. Claude's art task, next before more placeholder families.
+
+**Remaining Recommendations**
+1. Claude: mob art overhaul for the Sentinel, Scavenger, goblins and hobgoblins.
 
 ---
