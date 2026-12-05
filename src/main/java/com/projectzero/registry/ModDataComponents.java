@@ -61,6 +61,14 @@ public final class ModDataComponents {
     public static final RegistryObject<DataComponentType<String>> BOUNTY_OWNER = textComponent("bounty_owner");
     public static final RegistryObject<DataComponentType<String>> BOUNTY_OWNER_NAME = textComponent("bounty_owner_name");
 
+    // ---- Weapon Oil Coating components (DESIGN-DOCUMENT.md §22b) ----
+    public static final RegistryObject<DataComponentType<String>> WEAPON_OIL_ELEMENT = textComponent("weapon_oil_element");
+    public static final RegistryObject<DataComponentType<Long>> WEAPON_OIL_UNTIL =
+            DATA_COMPONENTS.register("weapon_oil_until", () -> DataComponentType.<Long>builder()
+                    .persistent(Codec.LONG)
+                    .networkSynchronized(ByteBufCodecs.VAR_LONG)
+                    .build());
+
     private static RegistryObject<DataComponentType<String>> textComponent(String name) {
         return DATA_COMPONENTS.register(name, () -> DataComponentType.<String>builder().persistent(Codec.STRING).networkSynchronized(ByteBufCodecs.STRING_UTF8).build());
     }

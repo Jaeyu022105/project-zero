@@ -51,6 +51,14 @@ public final class BossAffinity {
         element = null;
     }
 
+    public static @Nullable ServerPlayer activeCaster() {
+        return caster;
+    }
+
+    public static @Nullable Element activeElement() {
+        return element;
+    }
+
     public static Element elementOf(ResourceLocation behavior) {
         return switch (behavior.getPath()) {
             case "solar_cataclysm" -> Element.SUN;
@@ -90,17 +98,5 @@ public final class BossAffinity {
         };
     }
 
-    @SubscribeEvent
-    public static void onHurt(LivingHurtEvent event) {
-        ServerPlayer p = caster;
-        Element el = element;
-        if (p == null || el == null || event.getSource().getEntity() != p) return;
-        LivingEntity target = event.getEntity();
-        if (!isBoss(target)) return;
-        float m = multiplier(kindOf(target), el);
-        if (m == 1F) return;
-        event.setAmount(event.getAmount() * m);
-        ModNetwork.sendToPlayer(p, new SkillVisualPacket(target.getId(), ClientSkillVisuals.Kind.TAG.ordinal(),
-                m > 1F ? 1 : 0, 24));
-    }
+    // Damage scaling & [WEAK]/[RESIST] hit tags are now unified in AffinityService (Affinity 2.0, §22b).
 }

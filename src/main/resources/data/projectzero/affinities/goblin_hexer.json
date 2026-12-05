@@ -1,0 +1,9 @@
+{
+  "kind": "humanoid",
+  "weak": [
+    "blunt"
+  ],
+  "resist": [
+    "hex"
+  ]
+}

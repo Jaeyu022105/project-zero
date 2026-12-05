@@ -156,4 +156,12 @@ public final class ModItems {
             () -> new com.projectzero.sect.SectPillItem(com.projectzero.sect.SectPillItem.Kind.STEADY_ROOT));
     public static final RegistryObject<Item> LIGHT_BODY_PILL = ITEMS.register("light_body_pill",
             () -> new com.projectzero.sect.SectPillItem(com.projectzero.sect.SectPillItem.Kind.LIGHT_BODY));
+
+    // ---- Affinity 2.0 Weapon Oils (TODO(claude-art) icons) ----
+    public static final RegistryObject<Item> SUN_OIL = ITEMS.register("sun_oil",
+            () -> new com.projectzero.affinity.WeaponOilItem(com.projectzero.affinity.DamageTag.SUN));
+    public static final RegistryObject<Item> FROST_OIL = ITEMS.register("frost_oil",
+            () -> new com.projectzero.affinity.WeaponOilItem(com.projectzero.affinity.DamageTag.FROST));
+    public static final RegistryObject<Item> BLIGHT_OIL = ITEMS.register("blight_oil",
+            () -> new com.projectzero.affinity.WeaponOilItem(com.projectzero.affinity.DamageTag.BLIGHT));
 }

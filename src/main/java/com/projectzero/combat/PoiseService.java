@@ -241,7 +241,10 @@ public final class PoiseService {
                     }
                 }
             } else if (s.current < s.max && now - s.lastPoiseHitTick >= PoiseRules.POISE_REGEN_DELAY_TICKS) {
-                s.current = Math.min(s.max, s.current + PoiseRules.POISE_REGEN_PER_TICK);
+                double regen = com.projectzero.affinity.AilmentService.isCursed(living)
+                        ? PoiseRules.POISE_REGEN_PER_TICK * 0.35
+                        : PoiseRules.POISE_REGEN_PER_TICK;
+                s.current = Math.min(s.max, s.current + regen);
                 s.lastTouchedTick = now;
             } else if (s.current >= s.max && now - s.lastTouchedTick >= STALE_ENTRY_TICKS) {
                 it.remove();

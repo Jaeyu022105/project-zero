@@ -168,6 +168,9 @@ public final class ModCreativeTabs {
                         output.accept(ModItems.CLEAR_BREATH_PILL.get());
                         output.accept(ModItems.STEADY_ROOT_PILL.get());
                         output.accept(ModItems.LIGHT_BODY_PILL.get());
+                        output.accept(ModItems.SUN_OIL.get());
+                        output.accept(ModItems.FROST_OIL.get());
+                        output.accept(ModItems.BLIGHT_OIL.get());
                     })
                     .build());
 }

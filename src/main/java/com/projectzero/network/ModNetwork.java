@@ -34,7 +34,8 @@ public final class ModNetwork {
     // 28: Association buy/sell TradeScreen packets (OpenTradePacket, TradeActionPacket).
     // 29: SyncObjectivePacket carries active quest id, progress, and count for live bounty slip reading.
     // 30: SyncSectPacket (Hanging Mist Sect rank, standing, cold-shoulder sync).
-    private static final int PROTOCOL_VERSION = 30;
+    // 31: SyncNotesPacket (Hunter's Notes bestiary sync).
+    private static final int PROTOCOL_VERSION = 31;
 
     public static final SimpleChannel CHANNEL = ChannelBuilder
             .named(ProjectZero.id("main"))
@@ -51,6 +52,7 @@ public final class ModNetwork {
         CHANNEL.messageBuilder(DialogueChoicePacket.class, NetworkDirection.PLAY_TO_SERVER).encoder(DialogueChoicePacket::encode).decoder(DialogueChoicePacket::decode).consumerMainThread(DialogueChoicePacket::handle).add();
         CHANNEL.messageBuilder(SyncAssociationPacket.class, NetworkDirection.PLAY_TO_CLIENT).encoder(SyncAssociationPacket::encode).decoder(SyncAssociationPacket::decode).consumerMainThread(SyncAssociationPacket::handle).add();
         CHANNEL.messageBuilder(SyncSectPacket.class, NetworkDirection.PLAY_TO_CLIENT).encoder(SyncSectPacket::encode).decoder(SyncSectPacket::decode).consumerMainThread(SyncSectPacket::handle).add();
+        CHANNEL.messageBuilder(SyncNotesPacket.class, NetworkDirection.PLAY_TO_CLIENT).encoder(SyncNotesPacket::encode).decoder(SyncNotesPacket::decode).consumerMainThread(SyncNotesPacket::handle).add();
         CHANNEL.messageBuilder(SyncObjectivePacket.class, NetworkDirection.PLAY_TO_CLIENT).encoder(SyncObjectivePacket::encode).decoder(SyncObjectivePacket::decode).consumerMainThread(SyncObjectivePacket::handle).add();
         CHANNEL.messageBuilder(SyncStatsPacket.class, NetworkDirection.PLAY_TO_CLIENT)
                 .encoder(SyncStatsPacket::encode)

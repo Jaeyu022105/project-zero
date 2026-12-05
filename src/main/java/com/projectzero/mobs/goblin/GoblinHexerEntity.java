@@ -67,9 +67,8 @@ public class GoblinHexerEntity extends AbstractGoblinEntity {
         // Player can dodge the curse by breaking line of sight during the opening wind-up.
         if (!this.hasLineOfSight(target)) return;
 
-        // Affinity 2.0: replace vanilla Weakness I + Slowness I with the Hex "Curse" ailment.
-        target.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, GoblinRules.CURSE_DURATION_TICKS, 0));
-        target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, GoblinRules.CURSE_DURATION_TICKS, 0));
+        // Inflicts the real Hex "Curse" ailment (Affinity 2.0 §22b).
+        com.projectzero.affinity.AilmentService.applyCurse(target, GoblinRules.CURSE_DURATION_TICKS);
 
         if (this.level() instanceof ServerLevel sLevel) {
             sLevel.sendParticles(ParticleTypes.WITCH, target.getX(), target.getY() + 1.0, target.getZ(),
