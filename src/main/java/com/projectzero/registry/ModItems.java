@@ -181,4 +181,9 @@ public final class ModItems {
             () -> new Item(new Item.Properties().stacksTo(1)));
     public static final RegistryObject<Item> STOLEN_SECT_RELIC = ITEMS.register("stolen_sect_relic",
             () -> new Item(new Item.Properties().stacksTo(16)));
+
+    // ---- Spore Mother Lair Trophy (TODO(claude-art) icon) ----
+    public static final RegistryObject<Item> SPORE_CROWN = ITEMS.register("spore_crown",
+            () -> new com.projectzero.equipment.AccessoryItem(
+                    com.projectzero.equipment.AccessorySlotType.CHARM, new Item.Properties().stacksTo(1)));
 }

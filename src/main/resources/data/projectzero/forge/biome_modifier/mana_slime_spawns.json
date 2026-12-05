@@ -1,0 +1,12 @@
+{
+  "type": "forge:add_spawns",
+  "biomes": ["projectzero:mana_wastes"],
+  "spawners": [
+    {
+      "type": "projectzero:mana_slime",
+      "weight": 14,
+      "minCount": 1,
+      "maxCount": 3
+    }
+  ]
+}

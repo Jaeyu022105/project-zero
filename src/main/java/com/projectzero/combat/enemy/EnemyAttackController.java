@@ -426,6 +426,9 @@ public final class EnemyAttackController {
         if (ProjectZero.id("sling_stone").equals(spec.entity())) {
             return new SlingStoneEntity(level, mob, damage, parryable, knockback);
         }
+        if (ProjectZero.id("poison_seed").equals(spec.entity())) {
+            return new com.projectzero.mobs.plant.PoisonSeedEntity(level, mob, damage, parryable, knockback);
+        }
         EntityType<?> type = BuiltInRegistries.ENTITY_TYPE.get(spec.entity());
         Entity created = type.create(level);
         if (created instanceof Projectile proj) {

@@ -1,0 +1,12 @@
+{
+  "type": "forge:add_spawns",
+  "biomes": ["projectzero:salt_flats"],
+  "spawners": [
+    {
+      "type": "projectzero:brine_slime",
+      "weight": 14,
+      "minCount": 1,
+      "maxCount": 3
+    }
+  ]
+}

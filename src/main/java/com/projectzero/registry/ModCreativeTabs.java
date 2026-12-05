@@ -177,6 +177,17 @@ public final class ModCreativeTabs {
                         output.accept(ModItems.STOLEN_SECT_RELIC.get());
                         output.accept(ModMaterials.CLOUDSTEP_FUR.get());
                         output.accept(ModMaterials.PILLARSTONE_PLATE.get());
+                        output.accept(ModMaterials.MANA_GEL.get());
+                        output.accept(ModMaterials.BRINE_JELLY.get());
+                        output.accept(ModMaterials.SULFUR_CORE.get());
+                        output.accept(ModMaterials.BOG_OOZE.get());
+                        output.accept(ModMaterials.RIME_SLIMEBALL.get());
+                        output.accept(ModItems.SPORE_CROWN.get());
+                        output.accept(ModMaterials.SNAPJAW_PETAL.get());
+                        output.accept(ModMaterials.SPITBLOOM_SAC.get());
+                        output.accept(ModMaterials.THORNWALKER_BARK.get());
+                        output.accept(ModMaterials.RIFT_VINE_TENDRIL.get());
+                        output.accept(ModMaterials.SPORE_MOTHER_CAP.get());
                     })
                     .build());
 }

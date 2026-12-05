@@ -361,14 +361,25 @@ public final class GateDungeonArena {
         EntityType<?> gobHexer = com.projectzero.registry.ModEntities.GOBLIN_HEXER.get();
         EntityType<?> hobShield = com.projectzero.registry.ModEntities.HOBGOBLIN_SHIELDBEARER.get();
         EntityType<?> hobSpear = com.projectzero.registry.ModEntities.HOBGOBLIN_SPEARMAN.get();
+        EntityType<?> manaSlime = com.projectzero.registry.ModEntities.MANA_SLIME.get();
+        EntityType<?> brineSlime = com.projectzero.registry.ModEntities.BRINE_SLIME.get();
+        EntityType<?> sulfurSlime = com.projectzero.registry.ModEntities.SULFUR_SLIME.get();
+        EntityType<?> bogSlime = com.projectzero.registry.ModEntities.BOG_SLIME.get();
+        EntityType<?> rimeSlime = com.projectzero.registry.ModEntities.RIME_SLIME.get();
+        EntityType<?> snapjaw = com.projectzero.registry.ModEntities.SNAPJAW.get();
+        EntityType<?> spitbloom = com.projectzero.registry.ModEntities.SPITBLOOM.get();
+        EntityType<?> thornwalker = com.projectzero.registry.ModEntities.THORNWALKER.get();
         return switch (rank) {
             case E -> new EntityType<?>[]{EntityType.ZOMBIE, EntityType.SPIDER, EntityType.SKELETON,
                     scavenger, scavenger, scavenger, gobCutter, gobCutter, gobSlinger};
             case D -> new EntityType<?>[]{EntityType.ZOMBIE, EntityType.SKELETON, EntityType.SPIDER,
-                    EntityType.CAVE_SPIDER, scavenger, scavenger, gobCutter, gobCutter, gobHexer};
+                    EntityType.CAVE_SPIDER, scavenger, scavenger, gobCutter, gobCutter, gobHexer,
+                    manaSlime, brineSlime, bogSlime, snapjaw, spitbloom};
             case C -> new EntityType<?>[]{EntityType.SKELETON, EntityType.ZOMBIE, EntityType.VINDICATOR,
-                    scavenger, scavenger, gobCutter, hobShield, hobSpear, hobShield};
-            case B -> new EntityType<?>[]{EntityType.VINDICATOR, EntityType.SKELETON, EntityType.STRAY, EntityType.HUSK};
+                    scavenger, scavenger, gobCutter, hobShield, hobSpear, hobShield,
+                    manaSlime, sulfurSlime, rimeSlime, snapjaw, spitbloom, thornwalker};
+            case B -> new EntityType<?>[]{EntityType.VINDICATOR, EntityType.SKELETON, EntityType.STRAY, EntityType.HUSK,
+                    sulfurSlime, rimeSlime, thornwalker};
             case A -> new EntityType<?>[]{EntityType.DROWNED, EntityType.STRAY, EntityType.VINDICATOR, EntityType.EVOKER};
             case S -> new EntityType<?>[]{EntityType.WITHER_SKELETON, EntityType.VINDICATOR, EntityType.BLAZE, EntityType.SKELETON};
         };

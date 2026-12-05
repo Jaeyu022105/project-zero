@@ -171,6 +171,97 @@ public final class ModEntities {
                             .clientTrackingRange(10)
                             .build("mist_double"));
 
+    // ---- Slimes with Cores (§22f) ----
+    public static final RegistryObject<EntityType<com.projectzero.mobs.slime.ManaSlimeEntity>> MANA_SLIME =
+            ENTITIES.register("mana_slime",
+                    () -> EntityType.Builder.<com.projectzero.mobs.slime.ManaSlimeEntity>of(
+                                    com.projectzero.mobs.slime.ManaSlimeEntity::new, MobCategory.MONSTER)
+                            .sized(com.projectzero.mobs.slime.SlimeRules.sizeForTier(2), com.projectzero.mobs.slime.SlimeRules.sizeForTier(2))
+                            .clientTrackingRange(10)
+                            .build("mana_slime"));
+
+    public static final RegistryObject<EntityType<com.projectzero.mobs.slime.BrineSlimeEntity>> BRINE_SLIME =
+            ENTITIES.register("brine_slime",
+                    () -> EntityType.Builder.<com.projectzero.mobs.slime.BrineSlimeEntity>of(
+                                    com.projectzero.mobs.slime.BrineSlimeEntity::new, MobCategory.MONSTER)
+                            .sized(com.projectzero.mobs.slime.SlimeRules.sizeForTier(2), com.projectzero.mobs.slime.SlimeRules.sizeForTier(2))
+                            .clientTrackingRange(10)
+                            .build("brine_slime"));
+
+    public static final RegistryObject<EntityType<com.projectzero.mobs.slime.SulfurSlimeEntity>> SULFUR_SLIME =
+            ENTITIES.register("sulfur_slime",
+                    () -> EntityType.Builder.<com.projectzero.mobs.slime.SulfurSlimeEntity>of(
+                                    com.projectzero.mobs.slime.SulfurSlimeEntity::new, MobCategory.MONSTER)
+                            .sized(com.projectzero.mobs.slime.SlimeRules.sizeForTier(2), com.projectzero.mobs.slime.SlimeRules.sizeForTier(2))
+                            .clientTrackingRange(10)
+                            .build("sulfur_slime"));
+
+    public static final RegistryObject<EntityType<com.projectzero.mobs.slime.BogSlimeEntity>> BOG_SLIME =
+            ENTITIES.register("bog_slime",
+                    () -> EntityType.Builder.<com.projectzero.mobs.slime.BogSlimeEntity>of(
+                                    com.projectzero.mobs.slime.BogSlimeEntity::new, MobCategory.MONSTER)
+                            .sized(com.projectzero.mobs.slime.SlimeRules.sizeForTier(2), com.projectzero.mobs.slime.SlimeRules.sizeForTier(2))
+                            .clientTrackingRange(10)
+                            .build("bog_slime"));
+
+    public static final RegistryObject<EntityType<com.projectzero.mobs.slime.RimeSlimeEntity>> RIME_SLIME =
+            ENTITIES.register("rime_slime",
+                    () -> EntityType.Builder.<com.projectzero.mobs.slime.RimeSlimeEntity>of(
+                                    com.projectzero.mobs.slime.RimeSlimeEntity::new, MobCategory.MONSTER)
+                            .sized(com.projectzero.mobs.slime.SlimeRules.sizeForTier(2), com.projectzero.mobs.slime.SlimeRules.sizeForTier(2))
+                            .clientTrackingRange(10)
+                            .build("rime_slime"));
+
+    // ---- Mutated Plants & The Spore Mother (§22f & §22d) ----
+    public static final RegistryObject<EntityType<com.projectzero.mobs.plant.SnapjawEntity>> SNAPJAW =
+            ENTITIES.register("snapjaw",
+                    () -> EntityType.Builder.<com.projectzero.mobs.plant.SnapjawEntity>of(
+                                    com.projectzero.mobs.plant.SnapjawEntity::new, MobCategory.MONSTER)
+                            .sized(com.projectzero.mobs.plant.PlantRules.SNAPJAW_WIDTH, com.projectzero.mobs.plant.PlantRules.SNAPJAW_HEIGHT)
+                            .clientTrackingRange(10)
+                            .build("snapjaw"));
+
+    public static final RegistryObject<EntityType<com.projectzero.mobs.plant.SpitbloomEntity>> SPITBLOOM =
+            ENTITIES.register("spitbloom",
+                    () -> EntityType.Builder.<com.projectzero.mobs.plant.SpitbloomEntity>of(
+                                    com.projectzero.mobs.plant.SpitbloomEntity::new, MobCategory.MONSTER)
+                            .sized(com.projectzero.mobs.plant.PlantRules.SPITBLOOM_WIDTH, com.projectzero.mobs.plant.PlantRules.SPITBLOOM_HEIGHT)
+                            .clientTrackingRange(10)
+                            .build("spitbloom"));
+
+    public static final RegistryObject<EntityType<com.projectzero.mobs.plant.ThornwalkerEntity>> THORNWALKER =
+            ENTITIES.register("thornwalker",
+                    () -> EntityType.Builder.<com.projectzero.mobs.plant.ThornwalkerEntity>of(
+                                    com.projectzero.mobs.plant.ThornwalkerEntity::new, MobCategory.MONSTER)
+                            .sized(com.projectzero.mobs.plant.PlantRules.THORNWALKER_WIDTH, com.projectzero.mobs.plant.PlantRules.THORNWALKER_HEIGHT)
+                            .clientTrackingRange(10)
+                            .build("thornwalker"));
+
+    public static final RegistryObject<EntityType<com.projectzero.mobs.plant.RiftVineEntity>> RIFT_VINE =
+            ENTITIES.register("rift_vine",
+                    () -> EntityType.Builder.<com.projectzero.mobs.plant.RiftVineEntity>of(
+                                    com.projectzero.mobs.plant.RiftVineEntity::new, MobCategory.MONSTER)
+                            .sized(com.projectzero.mobs.plant.PlantRules.RIFT_VINE_WIDTH, com.projectzero.mobs.plant.PlantRules.RIFT_VINE_HEIGHT)
+                            .clientTrackingRange(10)
+                            .build("rift_vine"));
+
+    public static final RegistryObject<EntityType<com.projectzero.mobs.plant.SporeMotherEntity>> SPORE_MOTHER =
+            ENTITIES.register("spore_mother",
+                    () -> EntityType.Builder.<com.projectzero.mobs.plant.SporeMotherEntity>of(
+                                    com.projectzero.mobs.plant.SporeMotherEntity::new, MobCategory.MONSTER)
+                            .sized(com.projectzero.mobs.plant.PlantRules.SPORE_MOTHER_WIDTH, com.projectzero.mobs.plant.PlantRules.SPORE_MOTHER_HEIGHT)
+                            .clientTrackingRange(12)
+                            .build("spore_mother"));
+
+    public static final RegistryObject<EntityType<com.projectzero.mobs.plant.PoisonSeedEntity>> POISON_SEED =
+            ENTITIES.register("poison_seed",
+                    () -> EntityType.Builder.<com.projectzero.mobs.plant.PoisonSeedEntity>of(
+                                    com.projectzero.mobs.plant.PoisonSeedEntity::new, MobCategory.MISC)
+                            .sized(0.28F, 0.28F)
+                            .clientTrackingRange(8)
+                            .updateInterval(4)
+                            .build("poison_seed"));
+
     private static RegistryObject<EntityType<AssociationStaffEntity>> registerStaff(String name, StaffRole role) {
         return ENTITIES.register(name,
                 () -> EntityType.Builder.<AssociationStaffEntity>of((t, l) -> new AssociationStaffEntity(t, l, role), MobCategory.CREATURE)
@@ -200,6 +291,16 @@ public final class ModEntities {
         event.put(MIST_MACAQUE.get(), com.projectzero.mobs.ape.MistMacaqueEntity.createAttributes().build());
         event.put(HOUZHAN.get(), com.projectzero.mobs.ape.HouzhanEntity.createAttributes().build());
         event.put(MIST_DOUBLE.get(), com.projectzero.mobs.ape.MistDoubleEntity.createAttributes().build());
+        event.put(MANA_SLIME.get(), com.projectzero.mobs.slime.AbstractCoreSlimeEntity.createAttributes(com.projectzero.mobs.slime.SlimeKind.MANA).build());
+        event.put(BRINE_SLIME.get(), com.projectzero.mobs.slime.AbstractCoreSlimeEntity.createAttributes(com.projectzero.mobs.slime.SlimeKind.BRINE).build());
+        event.put(SULFUR_SLIME.get(), com.projectzero.mobs.slime.AbstractCoreSlimeEntity.createAttributes(com.projectzero.mobs.slime.SlimeKind.SULFUR).build());
+        event.put(BOG_SLIME.get(), com.projectzero.mobs.slime.AbstractCoreSlimeEntity.createAttributes(com.projectzero.mobs.slime.SlimeKind.BOG).build());
+        event.put(RIME_SLIME.get(), com.projectzero.mobs.slime.AbstractCoreSlimeEntity.createAttributes(com.projectzero.mobs.slime.SlimeKind.RIME).build());
+        event.put(SNAPJAW.get(), com.projectzero.mobs.plant.SnapjawEntity.createAttributes().build());
+        event.put(SPITBLOOM.get(), com.projectzero.mobs.plant.SpitbloomEntity.createAttributes().build());
+        event.put(THORNWALKER.get(), com.projectzero.mobs.plant.ThornwalkerEntity.createAttributes().build());
+        event.put(RIFT_VINE.get(), com.projectzero.mobs.plant.RiftVineEntity.createAttributes().build());
+        event.put(SPORE_MOTHER.get(), com.projectzero.mobs.plant.SporeMotherEntity.createAttributes().build());
     }
 
     @SubscribeEvent
@@ -228,6 +329,32 @@ public final class ModEntities {
                 net.minecraft.world.entity.SpawnPlacementTypes.ON_GROUND,
                 net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
                 net.minecraft.world.entity.Mob::checkMobSpawnRules,
+                net.minecraftforge.event.entity.SpawnPlacementRegisterEvent.Operation.REPLACE);
+        for (EntityType<?> slimeType : java.util.List.of(
+                MANA_SLIME.get(), BRINE_SLIME.get(), SULFUR_SLIME.get(), BOG_SLIME.get(), RIME_SLIME.get())) {
+            @SuppressWarnings("unchecked")
+            EntityType<com.projectzero.mobs.slime.AbstractCoreSlimeEntity> st =
+                    (EntityType<com.projectzero.mobs.slime.AbstractCoreSlimeEntity>) slimeType;
+            event.register(st,
+                    net.minecraft.world.entity.SpawnPlacementTypes.ON_GROUND,
+                    net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                    net.minecraft.world.entity.Mob::checkMobSpawnRules,
+                    net.minecraftforge.event.entity.SpawnPlacementRegisterEvent.Operation.REPLACE);
+        }
+        event.register(SNAPJAW.get(),
+                net.minecraft.world.entity.SpawnPlacementTypes.ON_GROUND,
+                net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                net.minecraft.world.entity.Mob::checkMobSpawnRules,
+                net.minecraftforge.event.entity.SpawnPlacementRegisterEvent.Operation.REPLACE);
+        event.register(SPITBLOOM.get(),
+                net.minecraft.world.entity.SpawnPlacementTypes.ON_GROUND,
+                net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                net.minecraft.world.entity.Mob::checkMobSpawnRules,
+                net.minecraftforge.event.entity.SpawnPlacementRegisterEvent.Operation.REPLACE);
+        event.register(THORNWALKER.get(),
+                net.minecraft.world.entity.SpawnPlacementTypes.ON_GROUND,
+                net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                net.minecraft.world.entity.monster.Monster::checkMonsterSpawnRules,
                 net.minecraftforge.event.entity.SpawnPlacementRegisterEvent.Operation.REPLACE);
     }
 }

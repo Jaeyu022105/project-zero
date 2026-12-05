@@ -1,0 +1,12 @@
+{
+  "type": "forge:add_spawns",
+  "biomes": ["projectzero:geyser_basin"],
+  "spawners": [
+    {
+      "type": "projectzero:sulfur_slime",
+      "weight": 12,
+      "minCount": 1,
+      "maxCount": 2
+    }
+  ]
+}

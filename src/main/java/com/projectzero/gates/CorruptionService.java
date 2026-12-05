@@ -51,6 +51,29 @@ public final class CorruptionService {
         CorruptionSavedData.CorruptionZone zone = data.zone(anchorPos);
         if (zone != null) {
             spreadStep(level, data, zone, GateRules.CORRUPTION_BLOCKS_PER_STEP * 3);
+            spawnBreakRiftVines(level, anchorPos, targetR);
+        }
+    }
+
+    private static void spawnBreakRiftVines(ServerLevel level, BlockPos anchorPos, int radius) {
+        net.minecraft.world.phys.AABB scan = new net.minecraft.world.phys.AABB(anchorPos).inflate(48.0);
+        int existing = level.getEntitiesOfClass(com.projectzero.mobs.plant.RiftVineEntity.class, scan,
+                v -> v.isAlive() && anchorPos.equals(v.breakAnchor())).size();
+        int toSpawn = Math.min(2, com.projectzero.mobs.plant.PlantRules.RIFT_VINE_MAX_PER_BREAK - existing);
+        for (int i = 0; i < toSpawn; i++) {
+            double angle = level.random.nextDouble() * Math.PI * 2.0;
+            double dist = 3.0 + level.random.nextDouble() * Math.max(2.0, radius - 2.0);
+            int x = anchorPos.getX() + (int) Math.round(Math.cos(angle) * dist);
+            int z = anchorPos.getZ() + (int) Math.round(Math.sin(angle) * dist);
+            int y = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+            BlockPos pos = new BlockPos(x, y, z);
+            if (!level.getBlockState(pos).isAir()) continue;
+            com.projectzero.mobs.plant.RiftVineEntity vine =
+                    com.projectzero.registry.ModEntities.RIFT_VINE.get().create(level);
+            if (vine == null) continue;
+            vine.moveTo(x + 0.5, y, z + 0.5, level.random.nextFloat() * 360.0F, 0.0F);
+            vine.setBreakAnchor(anchorPos);
+            level.addFreshEntity(vine);
         }
     }
 
@@ -86,6 +109,7 @@ public final class CorruptionService {
 
     /** Starts an outer-ring-first receding cleanup over {@code durationTicks}. */
     public static void startRecede(ServerLevel level, BlockPos anchorPos, int durationTicks) {
+        com.projectzero.mobs.plant.RiftVineEntity.killForBreak(level, anchorPos);
         CorruptionSavedData data = CorruptionSavedData.get(level);
         CorruptionSavedData.CorruptionZone zone = data.zone(anchorPos);
         if (zone == null) return;
@@ -112,6 +136,7 @@ public final class CorruptionService {
 
     /** Debug {@code /pz gate corruption clear}: immediately restores all corrupted blocks for {@code anchorPos}. */
     public static int clearImmediate(ServerLevel level, BlockPos anchorPos) {
+        com.projectzero.mobs.plant.RiftVineEntity.killForBreak(level, anchorPos);
         CorruptionSavedData data = CorruptionSavedData.get(level);
         CorruptionSavedData.CorruptionZone zone = data.zone(anchorPos);
         if (zone == null) return 0;

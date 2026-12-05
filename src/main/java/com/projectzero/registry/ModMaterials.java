@@ -46,6 +46,18 @@ public final class ModMaterials {
     public static final RegistryObject<Item> CAPTAINS_HORN = material("captains_horn", "tooltip.projectzero.source.hobgoblin_captain");
     public static final RegistryObject<Item> CLOUDSTEP_FUR = material("cloudstep_fur", "tooltip.projectzero.source.ape");
     public static final RegistryObject<Item> PILLARSTONE_PLATE = material("pillarstone_plate", "tooltip.projectzero.source.houzhan");
+    // TODO(claude-art): replace placeholder item textures for slime parts.
+    public static final RegistryObject<Item> MANA_GEL = material("mana_gel", "tooltip.projectzero.source.mana_slime");
+    public static final RegistryObject<Item> BRINE_JELLY = material("brine_jelly", "tooltip.projectzero.source.brine_slime");
+    public static final RegistryObject<Item> SULFUR_CORE = material("sulfur_core", "tooltip.projectzero.source.sulfur_slime");
+    public static final RegistryObject<Item> BOG_OOZE = material("bog_ooze", "tooltip.projectzero.source.bog_slime");
+    public static final RegistryObject<Item> RIME_SLIMEBALL = material("rime_slimeball", "tooltip.projectzero.source.rime_slime");
+    // TODO(claude-art): replace placeholder item textures for mutated plant & Spore Mother parts.
+    public static final RegistryObject<Item> SNAPJAW_PETAL = material("snapjaw_petal", "tooltip.projectzero.source.snapjaw");
+    public static final RegistryObject<Item> SPITBLOOM_SAC = material("spitbloom_sac", "tooltip.projectzero.source.spitbloom");
+    public static final RegistryObject<Item> THORNWALKER_BARK = material("thornwalker_bark", "tooltip.projectzero.source.thornwalker");
+    public static final RegistryObject<Item> RIFT_VINE_TENDRIL = material("rift_vine_tendril", "tooltip.projectzero.source.rift_vine");
+    public static final RegistryObject<Item> SPORE_MOTHER_CAP = material("spore_mother_cap", "tooltip.projectzero.source.spore_mother");
 
     public static final RegistryObject<Item> MONSTER_CRYSTAL_E = crystal("monster_crystal_e", Rarity.COMMON, false);
     public static final RegistryObject<Item> MONSTER_CRYSTAL_D = crystal("monster_crystal_d", Rarity.UNCOMMON, false);

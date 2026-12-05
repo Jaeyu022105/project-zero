@@ -29,6 +29,9 @@ public final class MaterialRules {
     public static final float CAPTAINS_HORN_CHANCE = 0.85F;
     public static final float CLOUDSTEP_FUR_CHANCE = 0.45F;
     public static final float PILLARSTONE_PLATE_CHANCE = 0.85F;
+    public static final float SLIME_PART_CHANCE = 0.50F;
+    public static final float PLANT_PART_CHANCE = 0.45F;
+    public static final float SPORE_MOTHER_CAP_CHANCE = 0.85F;
     public static final float LOOTING_CHANCE_PER_LEVEL = 0.025F;
     public static final float MAX_LOOTING_BONUS = 0.15F;
     public static final float MAX_PART_CHANCE = 0.70F;
@@ -81,6 +84,16 @@ public final class MaterialRules {
     private static final List<PartDrop> HOUZHAN_DROPS = List.of(
             new PartDrop(ModMaterials.CLOUDSTEP_FUR, 0.90F),
             new PartDrop(ModMaterials.PILLARSTONE_PLATE, PILLARSTONE_PLATE_CHANCE));
+    private static final List<PartDrop> MANA_SLIME_DROPS = List.of(new PartDrop(ModMaterials.MANA_GEL, SLIME_PART_CHANCE));
+    private static final List<PartDrop> BRINE_SLIME_DROPS = List.of(new PartDrop(ModMaterials.BRINE_JELLY, SLIME_PART_CHANCE));
+    private static final List<PartDrop> SULFUR_SLIME_DROPS = List.of(new PartDrop(ModMaterials.SULFUR_CORE, SLIME_PART_CHANCE));
+    private static final List<PartDrop> BOG_SLIME_DROPS = List.of(new PartDrop(ModMaterials.BOG_OOZE, SLIME_PART_CHANCE));
+    private static final List<PartDrop> RIME_SLIME_DROPS = List.of(new PartDrop(ModMaterials.RIME_SLIMEBALL, SLIME_PART_CHANCE));
+    private static final List<PartDrop> SNAPJAW_DROPS = List.of(new PartDrop(ModMaterials.SNAPJAW_PETAL, PLANT_PART_CHANCE));
+    private static final List<PartDrop> SPITBLOOM_DROPS = List.of(new PartDrop(ModMaterials.SPITBLOOM_SAC, PLANT_PART_CHANCE));
+    private static final List<PartDrop> THORNWALKER_DROPS = List.of(new PartDrop(ModMaterials.THORNWALKER_BARK, PLANT_PART_CHANCE));
+    private static final List<PartDrop> RIFT_VINE_DROPS = List.of(new PartDrop(ModMaterials.RIFT_VINE_TENDRIL, PLANT_PART_CHANCE));
+    private static final List<PartDrop> SPORE_MOTHER_DROPS = List.of(new PartDrop(ModMaterials.SPORE_MOTHER_CAP, SPORE_MOTHER_CAP_CHANCE));
 
     private static final Map<EntityType<?>, List<PartDrop>> VANILLA_PART_DROPS = Map.ofEntries(
             Map.entry(EntityType.WOLF, BEAST_DROPS), Map.entry(EntityType.FOX, BEAST_DROPS),
@@ -116,6 +129,16 @@ public final class MaterialRules {
                 Map.entry(ModMaterials.CAPTAINS_HORN.get(), 60),
                 Map.entry(ModMaterials.CLOUDSTEP_FUR.get(), 14),
                 Map.entry(ModMaterials.PILLARSTONE_PLATE.get(), 48),
+                Map.entry(ModMaterials.MANA_GEL.get(), 10),
+                Map.entry(ModMaterials.BRINE_JELLY.get(), 10),
+                Map.entry(ModMaterials.SULFUR_CORE.get(), 16),
+                Map.entry(ModMaterials.BOG_OOZE.get(), 10),
+                Map.entry(ModMaterials.RIME_SLIMEBALL.get(), 16),
+                Map.entry(ModMaterials.SNAPJAW_PETAL.get(), 8),
+                Map.entry(ModMaterials.SPITBLOOM_SAC.get(), 10),
+                Map.entry(ModMaterials.THORNWALKER_BARK.get(), 18),
+                Map.entry(ModMaterials.RIFT_VINE_TENDRIL.get(), 12),
+                Map.entry(ModMaterials.SPORE_MOTHER_CAP.get(), 42),
                 Map.entry(ModMaterials.MONSTER_CRYSTAL_E.get(), 40),
                 Map.entry(ModMaterials.MONSTER_CRYSTAL_D.get(), 80),
                 Map.entry(ModMaterials.MONSTER_CRYSTAL_C.get(), 160),
@@ -137,6 +160,16 @@ public final class MaterialRules {
         if (type == com.projectzero.registry.ModEntities.HOBGOBLIN_CAPTAIN.get()) return HOBGOBLIN_CAPTAIN_DROPS;
         if (type == com.projectzero.registry.ModEntities.MIST_MACAQUE.get()) return MACAQUE_DROPS;
         if (type == com.projectzero.registry.ModEntities.HOUZHAN.get()) return HOUZHAN_DROPS;
+        if (type == com.projectzero.registry.ModEntities.MANA_SLIME.get()) return MANA_SLIME_DROPS;
+        if (type == com.projectzero.registry.ModEntities.BRINE_SLIME.get()) return BRINE_SLIME_DROPS;
+        if (type == com.projectzero.registry.ModEntities.SULFUR_SLIME.get()) return SULFUR_SLIME_DROPS;
+        if (type == com.projectzero.registry.ModEntities.BOG_SLIME.get()) return BOG_SLIME_DROPS;
+        if (type == com.projectzero.registry.ModEntities.RIME_SLIME.get()) return RIME_SLIME_DROPS;
+        if (type == com.projectzero.registry.ModEntities.SNAPJAW.get()) return SNAPJAW_DROPS;
+        if (type == com.projectzero.registry.ModEntities.SPITBLOOM.get()) return SPITBLOOM_DROPS;
+        if (type == com.projectzero.registry.ModEntities.THORNWALKER.get()) return THORNWALKER_DROPS;
+        if (type == com.projectzero.registry.ModEntities.RIFT_VINE.get()) return RIFT_VINE_DROPS;
+        if (type == com.projectzero.registry.ModEntities.SPORE_MOTHER.get()) return SPORE_MOTHER_DROPS;
         return VANILLA_PART_DROPS.getOrDefault(type, List.of());
     }
 

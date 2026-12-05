@@ -47,6 +47,17 @@ public final class ClientModEvents {
         event.registerEntityRenderer(ModEntities.MIST_MACAQUE.get(), com.projectzero.client.mob.MistMacaqueRenderer::new);
         event.registerEntityRenderer(ModEntities.HOUZHAN.get(), com.projectzero.client.mob.HouzhanRenderer::new);
         event.registerEntityRenderer(ModEntities.MIST_DOUBLE.get(), com.projectzero.client.mob.MistDoubleRenderer::new);
+        event.registerEntityRenderer(ModEntities.MANA_SLIME.get(), com.projectzero.client.mob.CoreSlimeRenderer::new);
+        event.registerEntityRenderer(ModEntities.BRINE_SLIME.get(), com.projectzero.client.mob.CoreSlimeRenderer::new);
+        event.registerEntityRenderer(ModEntities.SULFUR_SLIME.get(), com.projectzero.client.mob.CoreSlimeRenderer::new);
+        event.registerEntityRenderer(ModEntities.BOG_SLIME.get(), com.projectzero.client.mob.CoreSlimeRenderer::new);
+        event.registerEntityRenderer(ModEntities.RIME_SLIME.get(), com.projectzero.client.mob.CoreSlimeRenderer::new);
+        event.registerEntityRenderer(ModEntities.SNAPJAW.get(), com.projectzero.client.mob.PlantMobRenderer::new);
+        event.registerEntityRenderer(ModEntities.SPITBLOOM.get(), com.projectzero.client.mob.PlantMobRenderer::new);
+        event.registerEntityRenderer(ModEntities.THORNWALKER.get(), com.projectzero.client.mob.PlantMobRenderer::new);
+        event.registerEntityRenderer(ModEntities.RIFT_VINE.get(), com.projectzero.client.mob.PlantMobRenderer::new);
+        event.registerEntityRenderer(ModEntities.SPORE_MOTHER.get(), com.projectzero.client.mob.SporeMotherRenderer::new);
+        event.registerEntityRenderer(ModEntities.POISON_SEED.get(), com.projectzero.client.mob.PoisonSeedRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.GATE_PORTAL.get(), GateRiftRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.BOUNTY_BOARD.get(), BountyBoardRenderer::new);
     }
