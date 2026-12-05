@@ -1,0 +1,9 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    { "item": "projectzero:cloudstep_fur" },
+    { "item": "projectzero:brine_jelly" },
+    { "item": "minecraft:feather" }
+  ],
+  "result": { "id": "projectzero:light_body_pill", "count": 2 }
+}

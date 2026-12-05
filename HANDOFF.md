@@ -3447,3 +3447,29 @@ Place `projectzero:sect_post` with block-entity NBT `SectRole` set to the exact 
 1. Next pure backend chapters setting the stage for Claude: **Systems Chapter B** (Monster-Part & Mana-Crystal Crafting Recipes + Hidden Dungeon Seals/Triggers for Claude's ruin & double-dungeon structures).
 
 ---
+
+
+### Session Log — 2026-12-05 (Systems Chapter B: Hidden Ruin Seals, Double-Dungeon Triggers & Monster-Part Crafting)
+
+**Context & Direction Check**
+- Built the Gemini backend half of `ROADMAP.md` item 9 (*Hidden ruins and hidden dungeons — triggers and seals*) and item 15 (*Mana Crystal Shard & monster-part crafting recipes*) to set the stage cleanly for Claude's ruin structures and station art.
+
+**Changes Made**
+- **Hidden Ruin Seals & Double-Dungeon Triggers (`gates/hidden/`):**
+  - Added `HiddenDungeonRules.java`, `HiddenSealBlock.java` (`projectzero:hidden_seal` with `AWAKENED` state), `HiddenSealBlockEntity.java` (unsealing with 3 Mana Crystal Shards for overworld ruins, allocating `GateSize.LARGE` +2-surge `hidden = true` dungeon slots in `projectzero:dungeon`, teleporting players inside), and `HiddenDungeonCommands.java` (`/pz hidden place <rank>`).
+  - Added `public boolean hidden` (NBT-persisted) to `DungeonSavedData.DungeonRecord`.
+  - Hooked `GateService.onDungeonBossKilled`: clearing a normal dungeon rolls `HiddenDungeonRules.doubleDungeonChance(rank)` (5%–35% by rank) to awaken a +2-rank Double-Dungeon `hidden_seal` behind the boss dais; clearing a hidden dungeon drops a bonus Awakening Shard.
+- **Mana Crystal & Monster-Part Crafting Recipes (`data/projectzero/recipe/`):**
+  - Added 10 1.21.1 crafting recipes: `sun_oil`, `frost_oil`, `blight_oil`, `awakening_shard_from_mana`, `clear_breath_pill`, `steady_root_pill`, `light_body_pill`, `hunter_charm_from_parts`, `mana_charm_from_parts`, and `kite_shield_from_boss`.
+
+**`TODO(claude-art)` & Structure Hook**
+- Overworld ruin structures: place `projectzero:hidden_seal` (dormant, `awakened=false`) and configure its `HiddenSealBlockEntity` rank (default C, 3 Mana Crystal Shards to unseal).
+- Block art: `src/main/resources/assets/projectzero/textures/block/{hidden_seal,hidden_seal_awakened}.png` and custom runic seal / mirror-door model.
+
+**Verification Executed**
+- **Build**: Passed cleanly with Java 21.0.7 (`.\gradlew.bat build --no-daemon`, `BUILD SUCCESSFUL`).
+- **Texture uniqueness**: `python tools/textures/check_unique.py` — zero new clashes (only the 5 pre-existing wood/pack clash groups remain).
+- **Server boot (`runServer --args="nogui"`)**: Done — booted cleanly in 6.150s; `run/logs/latest.log` confirmed `Loaded 1386 recipes` (+10/10 new recipes parsed cleanly) with zero warnings or errors from new code.
+- **Not checked in interactive `runClient`**: `/pz hidden place B` unsealing with 3 Mana Crystal Shards, entering the linked Hidden Dungeon, Double-Dungeon spawn behind a cleared boss, and crafting all 10 new recipes at a crafting table.
+
+---

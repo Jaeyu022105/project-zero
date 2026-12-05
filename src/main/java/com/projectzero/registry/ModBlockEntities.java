@@ -39,4 +39,11 @@ public final class ModBlockEntities {
                     () -> BlockEntityType.Builder.of(
                             com.projectzero.lairs.LairHeartBlockEntity::new,
                             ModBlocks.LAIR_HEART.get()).build(null));
+
+    @SuppressWarnings("DataFlowIssue")
+    public static final RegistryObject<BlockEntityType<com.projectzero.gates.hidden.HiddenSealBlockEntity>> HIDDEN_SEAL =
+            BLOCK_ENTITIES.register("hidden_seal",
+                    () -> BlockEntityType.Builder.of(
+                            com.projectzero.gates.hidden.HiddenSealBlockEntity::new,
+                            ModBlocks.HIDDEN_SEAL.get()).build(null));
 }

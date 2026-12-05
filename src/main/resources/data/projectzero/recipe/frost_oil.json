@@ -1,0 +1,9 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    { "item": "projectzero:rime_slimeball" },
+    { "item": "projectzero:mana_crystal_shard" },
+    { "item": "minecraft:glass_bottle" }
+  ],
+  "result": { "id": "projectzero:frost_oil", "count": 1 }
+}

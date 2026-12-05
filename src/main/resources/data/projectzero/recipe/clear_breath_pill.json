@@ -1,0 +1,9 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    { "item": "projectzero:mana_gel" },
+    { "item": "projectzero:snapjaw_petal" },
+    { "item": "minecraft:sugar" }
+  ],
+  "result": { "id": "projectzero:clear_breath_pill", "count": 2 }
+}

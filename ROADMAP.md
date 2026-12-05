@@ -24,7 +24,7 @@ Status: ✅ done · 🔨 in progress · ⏳ next · ⬜ later
 6. ✅ **Gates, ancient/sea variants, aging & dungeon breaks:** free-floating rank-colored rifts (`GateRiftRenderer`), sea gates, carved stone-ring ancient gates (`AncientGate` + worldgen), `GateRank` & `MobScaling`, `XpRewards` rank & level-gap formula, gate aging surges/rank-ups (`projectzero:gateAging`, `AncientGate.setRank`), 5-wave + boss dungeon breaks (`projectzero:dungeonBreaks`), `/pz gate spawn|leave|age|break` & `/pz mob spawn`.
 7. ✅ **First dungeon:** `projectzero:dungeon` void dimension, `DungeonSavedData` instance slots, multi-chamber remnant-world cave networks (`GateDungeonArena`, 8 world themes + flooded sea caves, mana crystal clusters, scattered chests, entrance return rift except S-rank, boss exit rift, and overworld gate closure / ancient ruin).
 8. 🔨 **First gate monsters:** Rift Scavenger (`RiftScavengerEntity`), **Goblins** (`GoblinCutterEntity`, `GoblinSlingerEntity`, `GoblinHexerEntity`, `GoblinTotemBearerEntity`, `GoblinWarTotemEntity`, `GoblinPack` — E/D/C gates + Baobab Savanna/Tsingy spawns) and **Hobgoblins** (`HobgoblinShieldbearerEntity`, `HobgoblinSpearmanEntity`, `HobgoblinCaptainEntity`, `HobgoblinPack` — C gates with front-120° shield wall & horn formation) built with placeholder art (`TODO(claude-art)`); slimes, plants, Rootwalkers, orcs, Duskborn, wyverns remain (roadmap item 35 🔨).
-9. ⬜ **Hidden ruins and hidden dungeons:** ruins in the overworld that hide a sealed dungeon, and "a dungeon inside the dungeon": a secret second dungeon behind a normal one, far more dangerous. Claude: structures. Gemini: triggers and seals.
+9. 🔨 **Hidden ruins and hidden dungeons:** triggers & seals backend built (`projectzero:hidden_seal`, `HiddenSealBlockEntity`, `HiddenDungeonRules`, Double-Dungeon boss-clear roll +2 ranks, bonus Awakening Shard clear reward, `/pz hidden place <rank>`); Claude's overworld ruin & Mirror Dungeon structures remain.
 10. ⬜ **Civilizations:** two village styles, *medieval* and *new/fantasy*, every town built around its Awakening Stone formation (bigger town, bigger stone). Claude: buildings and layouts.
 11. ⬜ **NPCs with jobs and homes:** townsfolk with professions (smith, scholar, guild clerk, merchant...), their own house, daily routine, and interaction (trade, quests, gossip). Claude: models, homes, schedules' look. Gemini: AI routines, trades, quests, saving.
 
@@ -34,7 +34,7 @@ Status: ✅ done · 🔨 in progress · ⏳ next · ⬜ later
 
 ## Phase 4: Beyond the gates
 14. ⬜ **Red gates:** entering one locks the exit and takes you to a whole *other world* (its own dimension with its own terrain, sky, mobs and rules) until its boss dies.
-15. ⬜ **New materials and weapon crafting:** ores and monster parts from gates and red-gate worlds (e.g. mana-steel, beast fangs, essence stones) feeding new weapons and armor with their own recipes and stations. Gemini: items, recipes, stats. Claude: textures, models, stations.
+15. 🔨 **New materials and weapon crafting:** Mana Crystal Shard & monster-part crafting recipes built (Weapon Oils, Awakening Shard synthesis, Sect Pills, Hunter/Mana Charms, Hobgoblin Kite Shield); custom stations & extra monster-forged weapons remain for Claude/future passes.
 16. ⬜ **Weapon-themed mobs:** monsters whose drops are the parts for specific weapons.
 17. ⬜ **Summons and pets**, DESIGN-DOCUMENT.md §13. Pets can start with the first gate monsters (Phase 2); job summons after the skills foundation and first mobs. Gemini: roster, AI, leveling, saving. Claude: creature models, summon sigil effects.
 

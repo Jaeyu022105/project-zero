@@ -177,6 +177,10 @@ public final class ModBlocks {
     public static final RegistryObject<Block> CAMP_POST = BLOCKS.register("camp_post",
             com.projectzero.mobs.orc.CampPostBlock::new);
 
+    /** Hidden Ruin & Double-Dungeon trigger seal (ROADMAP item 9). TODO(claude-art) */
+    public static final RegistryObject<Block> HIDDEN_SEAL = BLOCKS.register("hidden_seal",
+            com.projectzero.gates.hidden.HiddenSealBlock::new);
+
     private static BlockBehaviour.Properties crystalProperties(int light) {
         return BlockBehaviour.Properties.of()
                 .mapColor(MapColor.COLOR_LIGHT_BLUE)

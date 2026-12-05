@@ -50,8 +50,8 @@ public final class GateService {
             ResourceKey.create(Registries.DIMENSION, ProjectZero.id("dungeon"));
 
     private static final String RETURN_KEY = ProjectZero.MOD_ID + ":gate_return";
-    private static final String COOLDOWN_KEY = ProjectZero.MOD_ID + ":gate_cooldown_until";
-    private static final String ACTIVE_SLOT_KEY = ProjectZero.MOD_ID + ":active_dungeon_slot";
+    public static final String COOLDOWN_KEY = ProjectZero.MOD_ID + ":gate_cooldown_until";
+    public static final String ACTIVE_SLOT_KEY = ProjectZero.MOD_ID + ":active_dungeon_slot";
     public static final String BREAK_WAVE_KEY = ProjectZero.MOD_ID + ":break_wave";
 
     /** Spawns a Gate rift at {@code basePos} linked to a fresh slot in {@code projectzero:dungeon}. */
@@ -820,6 +820,32 @@ public final class GateService {
                 new ItemStack(ModItems.AWAKENING_SHARD.get()));
         shardDrop.setDefaultPickUpDelay();
         level.addFreshEntity(shardDrop);
+
+        // Hidden Dungeon clear bonus: extra Awakening Shard!
+        if (rec.hidden) {
+            ItemEntity bonusShard = new ItemEntity(level, boss.getX() + 0.4, boss.getY() + 0.5, boss.getZ(),
+                    new ItemStack(ModItems.AWAKENING_SHARD.get()));
+            bonusShard.setDefaultPickUpDelay();
+            level.addFreshEntity(bonusShard);
+        } else if (rec.built && level == dungeonLevel
+                && dungeonLevel.random.nextDouble() < com.projectzero.gates.hidden.HiddenDungeonRules.doubleDungeonChance(rec.rank)) {
+            // Double Dungeon roll (DESIGN-DOCUMENT.md §9, ROADMAP item 9): awaken a Hidden Seal behind the boss!
+            BlockPos sealPos = boss.blockPosition().offset(0, 0, 5);
+            dungeonLevel.setBlock(sealPos,
+                    ModBlocks.HIDDEN_SEAL.get().defaultBlockState()
+                            .setValue(com.projectzero.gates.hidden.HiddenSealBlock.AWAKENED, true),
+                    Block.UPDATE_ALL);
+            if (dungeonLevel.getBlockEntity(sealPos) instanceof com.projectzero.gates.hidden.HiddenSealBlockEntity sealBe) {
+                sealBe.configure(com.projectzero.gates.hidden.HiddenDungeonRules.boostedRank(rec.rank), 0, true);
+            }
+            BlockPos originCheck = GateDungeonArena.origin(slot);
+            for (ServerPlayer p : dungeonLevel.players()) {
+                if (Math.abs(p.getX() - originCheck.getX()) < GateRules.DUNGEON_SLOT_STRIDE / 2.0) {
+                    system(p, Component.literal("A Hidden Seal awakens deeper in the boss cavern... Step through for a Double Dungeon, or leave through the exit rift.")
+                            .withStyle(ChatFormatting.LIGHT_PURPLE));
+                }
+            }
+        }
 
         // Seal/close the Overworld Gate
         closeOverworldGate(server, rec);

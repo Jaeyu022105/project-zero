@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " S ",
+    "CDM",
+    " S "
+  ],
+  "key": {
+    "S": { "item": "minecraft:string" },
+    "C": { "item": "projectzero:mana_gel" },
+    "D": { "item": "projectzero:dusk_cloth" },
+    "M": { "item": "projectzero:mana_crystal_shard" }
+  },
+  "result": { "id": "projectzero:mana_charm", "count": 1 }
+}

@@ -1,0 +1,6 @@
+{
+  "variants": {
+    "awakened=false": { "model": "projectzero:block/hidden_seal" },
+    "awakened=true": { "model": "projectzero:block/hidden_seal_awakened" }
+  }
+}

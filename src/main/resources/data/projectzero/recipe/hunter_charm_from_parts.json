@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " S ",
+    "GTM",
+    " S "
+  ],
+  "key": {
+    "S": { "item": "minecraft:string" },
+    "G": { "item": "projectzero:goblin_ear" },
+    "T": { "item": "projectzero:orc_tusk" },
+    "M": { "item": "projectzero:mana_crystal_shard" }
+  },
+  "result": { "id": "projectzero:hunter_charm", "count": 1 }
+}

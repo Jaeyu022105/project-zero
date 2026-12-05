@@ -761,5 +761,6 @@
   "item.projectzero.wyvern_scale": "Wyvern Scale",
   "tooltip.projectzero.source.duskborn": "Dropped by Duskborn",
   "tooltip.projectzero.source.hexweaver": "Dropped by Hexweavers",
-  "tooltip.projectzero.source.young_wyvern": "Dropped by Young Wyverns"
+  "tooltip.projectzero.source.young_wyvern": "Dropped by Young Wyverns",
+  "block.projectzero.hidden_seal": "Hidden Ruin Seal"
 }

@@ -41,6 +41,8 @@ public class DungeonSavedData extends SavedData {
         public boolean broken;
         /** True once Wave 5 has walked the dungeon boss out into the overworld. */
         public boolean bossWalkedOut;
+        /** True when this slot is a Hidden Ruin or Double Dungeon instance (ROADMAP item 9). */
+        public boolean hidden;
         /** Origin-dimension gameTime when players entered this dungeon during a break (-1 when nobody inside). */
         public long insidePauseStartedAt = -1L;
         /** Positions currently sealed with {@code projectzero:rift_seal} across the boss tunnel mouth. */
@@ -157,6 +159,7 @@ public class DungeonSavedData extends SavedData {
             rt.putInt("PendingReinforcements", r.pendingReinforcements);
             rt.putBoolean("Broken", r.broken);
             if (r.bossWalkedOut) rt.putBoolean("BossWalkedOut", true);
+            if (r.hidden) rt.putBoolean("Hidden", true);
             if (r.insidePauseStartedAt >= 0L) rt.putLong("InsidePauseStartedAt", r.insidePauseStartedAt);
             if (!r.sealedBlocks.isEmpty()) {
                 long[] arr = new long[r.sealedBlocks.size()];
@@ -191,6 +194,7 @@ public class DungeonSavedData extends SavedData {
                 rec.pendingReinforcements = rt.getInt("PendingReinforcements");
                 rec.broken = rt.getBoolean("Broken");
                 rec.bossWalkedOut = rt.getBoolean("BossWalkedOut");
+                rec.hidden = rt.getBoolean("Hidden");
                 rec.insidePauseStartedAt = rt.contains("InsidePauseStartedAt") ? rt.getLong("InsidePauseStartedAt") : -1L;
                 if (rt.contains("SealedBlocks", Tag.TAG_LONG_ARRAY)) {
                     for (long packed : rt.getLongArray("SealedBlocks")) {

@@ -1,0 +1,9 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    { "item": "projectzero:spitbloom_sac" },
+    { "item": "projectzero:mana_crystal_shard" },
+    { "item": "minecraft:glass_bottle" }
+  ],
+  "result": { "id": "projectzero:blight_oil", "count": 1 }
+}

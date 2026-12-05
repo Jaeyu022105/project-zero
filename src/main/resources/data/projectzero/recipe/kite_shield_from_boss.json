@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "PIP",
+    "PBP",
+    " P "
+  ],
+  "key": {
+    "P": { "tag": "minecraft:planks" },
+    "I": { "item": "minecraft:iron_ingot" },
+    "B": { "item": "projectzero:hobgoblin_shield_boss" }
+  },
+  "result": { "id": "projectzero:kite_shield", "count": 1 }
+}

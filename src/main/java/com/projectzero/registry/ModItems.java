@@ -200,4 +200,8 @@ public final class ModItems {
     // ---- Captain's War Horn (usable summon/ally buff crafted from captains_horn, TODO(claude-art)) ----
     public static final RegistryObject<Item> CAPTAINS_WAR_HORN = ITEMS.register("captains_war_horn",
             com.projectzero.mobs.hobgoblin.CaptainsWarHornItem::new);
+
+    // ---- Hidden Ruin & Double-Dungeon Seal BlockItem (TODO(claude-art)) ----
+    public static final RegistryObject<Item> HIDDEN_SEAL = ITEMS.register("hidden_seal",
+            () -> new BlockItem(ModBlocks.HIDDEN_SEAL.get(), new Item.Properties()));
 }

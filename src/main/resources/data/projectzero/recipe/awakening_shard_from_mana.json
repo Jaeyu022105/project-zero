@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "SSS",
+    "SBS",
+    "SSS"
+  ],
+  "key": {
+    "S": { "item": "projectzero:mana_crystal_shard" },
+    "B": { "item": "projectzero:mana_crystal_block" }
+  },
+  "result": { "id": "projectzero:awakening_shard", "count": 1 }
+}

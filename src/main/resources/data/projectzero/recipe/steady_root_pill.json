@@ -1,0 +1,9 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    { "item": "projectzero:rootwalker_heart" },
+    { "item": "projectzero:bog_ooze" },
+    { "item": "minecraft:honey_bottle" }
+  ],
+  "result": { "id": "projectzero:steady_root_pill", "count": 2 }
+}

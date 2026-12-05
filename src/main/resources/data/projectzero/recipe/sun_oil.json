@@ -1,0 +1,9 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    { "item": "projectzero:sulfur_core" },
+    { "item": "projectzero:mana_crystal_shard" },
+    { "item": "minecraft:glass_bottle" }
+  ],
+  "result": { "id": "projectzero:sun_oil", "count": 1 }
+}
