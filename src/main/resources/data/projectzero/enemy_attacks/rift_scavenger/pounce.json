@@ -11,7 +11,7 @@
   "parryable": true,
   "ground_only": false,
   "lunge": 1.1,
-  "min_range": 4.0,
+  "min_range": 3.2,
   "max_range": 7.0,
   "weight": 20,
   "cooldown": 30,
@@ -21,5 +21,6 @@
     "signal": "minecraft:entity.fox.aggro",
     "strike": "minecraft:entity.player.attack.sweep",
     "impact": "minecraft:entity.player.attack.strong"
-  }
+  },
+  "knockback": 0.25
 }

@@ -194,10 +194,13 @@ public final class ParryService {
             event.setCanceled(true);
             s.caughtHit = true;
 
-            // Knock attacker back a little.
-            attacker.knockback(ParryRules.PARRY_KNOCKBACK,
-                    player.getX() - attacker.getX(),
-                    player.getZ() - attacker.getZ());
+            // Knock melee attackers back a little (ranged projectiles deflect at contact).
+            Entity directEntity = source.getDirectEntity();
+            if (directEntity == attacker) {
+                attacker.knockback(ParryRules.PARRY_KNOCKBACK,
+                        player.getX() - attacker.getX(),
+                        player.getZ() - attacker.getZ());
+            }
 
             // Apply poise damage via PoiseService (staggers normal mobs at once, chunks boss poise).
             boolean brokePoise = PoiseService.parried(attacker, player);
@@ -207,7 +210,9 @@ public final class ParryService {
             }
 
             // TODO(claude-art): placeholder parry clang (pitched anvil) and vanilla sparks at contact point.
-            Vec3 contact = player.getEyePosition().lerp(attacker.getEyePosition(), 0.45);
+            Vec3 contact = (directEntity != null && directEntity != attacker)
+                    ? player.getEyePosition().lerp(directEntity.position(), 0.5)
+                    : player.getEyePosition().lerp(attacker.getEyePosition(), 0.45);
             level.playSound(null, contact.x, contact.y, contact.z,
                     SoundEvents.ANVIL_PLACE, SoundSource.PLAYERS, 0.55F, 1.75F);
             level.sendParticles(ParticleTypes.CRIT, contact.x, contact.y, contact.z, 10, 0.25, 0.25, 0.25, 0.2);

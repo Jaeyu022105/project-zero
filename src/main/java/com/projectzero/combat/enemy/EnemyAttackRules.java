@@ -33,4 +33,16 @@ public final class EnemyAttackRules {
 
     /** Maximum yaw turn per tick during the opening wind-up pose (degrees). */
     public static final float WINDUP_TURN_RATE_DEG = 18.0F;
+
+    /** Shared melee attack-token budget per target (prevents pack dogpiling). */
+    public static final int DEFAULT_TOKENS_PER_TARGET = 2;
+
+    /** Separate ranged attack-token budget per target so slingers do not block melee attackers. */
+    public static final int RANGED_TOKENS_PER_TARGET = 2;
+
+    /** Safety timeout (ticks) after which an unreturned attack token expires automatically. */
+    public static final int TOKEN_TIMEOUT_TICKS = 200;
+
+    /** Default knockback strength applied on a landed enemy attack when omitted from JSON. */
+    public static final double DEFAULT_KNOCKBACK = 0.4;
 }

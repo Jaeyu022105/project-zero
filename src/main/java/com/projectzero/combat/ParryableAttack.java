@@ -88,15 +88,21 @@ public final class ParryableAttack {
     }
 
     /**
-     * True if {@code source} can be cleanly parried: must be a direct melee strike from a living
-     * attacker not in {@link #UNPARRYABLE_ATTACKERS}, not marked via {@link #markUnparryable},
-     * and not an unparryable damage type (projectile, explosion, magic, fire, fall, drowning,
-     * thorns, sonic boom, or {@link #UNPARRYABLE}).
+     * True if {@code source} can be cleanly parried: direct melee strikes from a living attacker,
+     * or projectiles implementing {@link ParryableProjectile} with {@code isParryable() == true},
+     * provided the attacker is not in {@link #UNPARRYABLE_ATTACKERS}, not marked via
+     * {@link #markUnparryable}, and not an unparryable damage type.
      */
     public static boolean canParry(DamageSource source) {
-        if (isUnparryableType(source) || source.is(DamageTypeTags.IS_PROJECTILE)) return false;
+        if (isUnparryableType(source)) return false;
         Entity direct = source.getDirectEntity();
         Entity attacker = source.getEntity();
+        if (source.is(DamageTypeTags.IS_PROJECTILE)) {
+            if (!(direct instanceof ParryableProjectile pp && pp.isParryable())) return false;
+            if (!(attacker instanceof LivingEntity living)) return false;
+            if (living.getType().is(UNPARRYABLE_ATTACKERS)) return false;
+            return !isMarkedUnparryable(living);
+        }
         if (!(direct instanceof LivingEntity living) || direct != attacker) return false;
         if (living.getType().is(UNPARRYABLE_ATTACKERS)) return false;
         return !isMarkedUnparryable(living);

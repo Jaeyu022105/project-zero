@@ -21,5 +21,6 @@
     "signal": "minecraft:entity.ravager.attack",
     "strike": "minecraft:entity.player.attack.sweep",
     "impact": "minecraft:entity.iron_golem.damage"
-  }
+  },
+  "knockback": 0.8
 }

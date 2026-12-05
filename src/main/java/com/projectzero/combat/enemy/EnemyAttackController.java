@@ -1,5 +1,6 @@
 package com.projectzero.combat.enemy;
 
+import com.projectzero.ProjectZero;
 import com.projectzero.combat.ParryableAttack;
 import com.projectzero.combat.PoiseService;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -8,10 +9,13 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
@@ -26,8 +30,8 @@ import java.util.UUID;
 
 /**
  * Server-authoritative five-phase enemy attack state machine (DESIGN-DOCUMENT.md §10, game-feel §1).
- * Ticked from the owning mob's {@code aiStep()} on the server; syncs attack id, phase, and phase tick
- * through {@link EnemyAttackMob}'s {@code SynchedEntityData}.
+ * Supports melee cone/ring strikes and ranged projectile volleys with aim-lock at SIGNAL,
+ * shared per-target attack tokens, knockback on hit, and mob behaviour hooks.
  */
 public final class EnemyAttackController {
     private final Mob mob;
@@ -38,6 +42,8 @@ public final class EnemyAttackController {
     private int phaseTick = 0;
     private int phaseDuration = 0;
     private float lockedYaw = 0.0F;
+    private @Nullable Vec3 lockedTargetPos;
+    private boolean firedProjectileThisStrike = false;
 
     private final Set<UUID> hitThisStrike = new HashSet<>();
     private boolean hitAnythingThisStrike = false;
@@ -83,10 +89,12 @@ public final class EnemyAttackController {
         this.forcedAttackId = attackId;
     }
 
-    /** Enters a non-combat transition state (e.g. boss phase 2 roar) for {@code ticks} ticks. */
+    /** Enters a non-combat transition state (e.g. boss phase 2 roar or channel) for {@code ticks} ticks. */
     public void startTransition(int ticks) {
         ParryableAttack.clear(mob);
+        EnemyAttackTokens.release(mob);
         currentAttack = null;
+        lockedTargetPos = null;
         phase = EnemyAttackPhase.TRANSITION;
         phaseTick = 0;
         phaseDuration = Math.max(1, ticks);
@@ -99,7 +107,9 @@ public final class EnemyAttackController {
     /** Resets all combat state back to idle (used when a dungeon boss resets). */
     public void reset() {
         ParryableAttack.clear(mob);
+        EnemyAttackTokens.release(mob);
         currentAttack = null;
+        lockedTargetPos = null;
         phase = EnemyAttackPhase.IDLE;
         phaseTick = 0;
         phaseDuration = 0;
@@ -110,6 +120,7 @@ public final class EnemyAttackController {
         cooldowns.clear();
         hitThisStrike.clear();
         hitAnythingThisStrike = false;
+        firedProjectileThisStrike = false;
         idleReadyTick = 0L;
         sync();
     }
@@ -131,12 +142,11 @@ public final class EnemyAttackController {
             return;
         }
         if (phase == EnemyAttackPhase.STAGGER) {
-            // Stagger ended (timer expired or riposte ended it).
             enterIdle(now);
             return;
         }
 
-        // 2. Boss phase transition.
+        // 2. Boss phase transition / channel.
         if (phase == EnemyAttackPhase.TRANSITION) {
             mob.getNavigation().stop();
             phaseTick++;
@@ -149,9 +159,11 @@ public final class EnemyAttackController {
             return;
         }
 
-        // 3. Idle: look for a forced attack or choose one for our target.
+        // 3. Idle: run idle behaviour hook, then check for a forced or eligible attack.
         if (phase == EnemyAttackPhase.IDLE) {
             LivingEntity target = mob.getTarget();
+            owner.tickIdleBehaviour(target);
+
             if (forcedAttackId != null) {
                 EnemyAttack forced = EnemyAttackRegistry.get(owner.enemyMobKey(), forcedAttackId);
                 forcedAttackId = null;
@@ -162,10 +174,13 @@ public final class EnemyAttackController {
             }
             if (target != null && target.isAlive() && now >= idleReadyTick && owner.canStartAttack(target)) {
                 double dist = mob.distanceTo(target);
-                EnemyAttack chosen = pickAttack(dist, now);
+                EnemyAttack chosen = pickAttack(target, dist, now);
                 if (chosen != null) {
-                    startAttack(chosen, target, false);
-                    return;
+                    int cost = owner.attackTokenCost(chosen);
+                    if (EnemyAttackTokens.tryAcquire(mob, target, chosen.isProjectile(), cost, now)) {
+                        startAttack(chosen, target, false);
+                        return;
+                    }
                 }
             }
             sync();
@@ -190,6 +205,9 @@ public final class EnemyAttackController {
                 phaseTick++;
                 if (phaseTick >= phaseDuration) {
                     lockedYaw = mob.getYRot();
+                    lockedTargetPos = target != null && target.isAlive()
+                            ? new Vec3(target.getX(), target.getY(0.6), target.getZ())
+                            : null;
                     enterPhase(atk, EnemyAttackPhase.SIGNAL);
                 } else {
                     sync();
@@ -207,7 +225,14 @@ public final class EnemyAttackController {
             }
             case STRIKE -> {
                 applyLockedYaw();
-                performStrikeHitCheck(atk);
+                if (atk.isProjectile()) {
+                    if (!firedProjectileThisStrike) {
+                        firedProjectileThisStrike = true;
+                        fireProjectiles(atk);
+                    }
+                } else {
+                    performStrikeHitCheck(atk);
+                }
                 // A clean parry that breaks poise will stagger the mob mid-strike.
                 if (PoiseService.isStaggered(mob)) {
                     enterStagger();
@@ -256,6 +281,8 @@ public final class EnemyAttackController {
         currentAttack = atk;
         hitThisStrike.clear();
         hitAnythingThisStrike = false;
+        firedProjectileThisStrike = false;
+        lockedTargetPos = null;
 
         if (!isChain) {
             if (atk.id().equals(lastAttackId)) {
@@ -273,7 +300,6 @@ public final class EnemyAttackController {
 
         int windupDur = atk.durationOf(EnemyAttackPhase.WINDUP, owner.windupAdjustment(atk));
         if (!atk.parryable()) {
-            // Mark unparryable through the entire wind-up + signal + strike window.
             ParryableAttack.markUnparryable(mob, windupDur + atk.signal() + atk.strike() + 2);
         } else {
             ParryableAttack.clear(mob);
@@ -290,6 +316,7 @@ public final class EnemyAttackController {
         if (nextPhase == EnemyAttackPhase.STRIKE) {
             hitThisStrike.clear();
             hitAnythingThisStrike = false;
+            firedProjectileThisStrike = false;
         }
         sync();
         playPhaseSound(atk, nextPhase);
@@ -300,7 +327,9 @@ public final class EnemyAttackController {
 
     private void enterStagger() {
         ParryableAttack.clear(mob);
+        EnemyAttackTokens.release(mob);
         currentAttack = null;
+        lockedTargetPos = null;
         phase = EnemyAttackPhase.STAGGER;
         phaseTick = 0;
         phaseDuration = (int) Math.max(1L, PoiseService.staggerTicksRemaining(mob));
@@ -311,7 +340,9 @@ public final class EnemyAttackController {
 
     private void enterIdle(long now) {
         ParryableAttack.clear(mob);
+        EnemyAttackTokens.release(mob);
         currentAttack = null;
+        lockedTargetPos = null;
         phase = EnemyAttackPhase.IDLE;
         phaseTick = 0;
         phaseDuration = 0;
@@ -351,6 +382,59 @@ public final class EnemyAttackController {
         mob.hasImpulse = true;
     }
 
+    /** Fires {@code spec.count()} projectiles toward the position locked at SIGNAL start. */
+    private void fireProjectiles(EnemyAttack atk) {
+        if (!(mob.level() instanceof ServerLevel level)) return;
+        EnemyAttack.ProjectileSpec spec = atk.projectile();
+        if (spec == null) return;
+
+        Vec3 origin = new Vec3(mob.getX(), mob.getEyeY() - 0.15, mob.getZ());
+        Vec3 aimDir;
+        if (lockedTargetPos != null) {
+            Vec3 delta = lockedTargetPos.subtract(origin);
+            double horiz = Math.hypot(delta.x, delta.z);
+            double arcLift = spec.gravity() ? horiz * 0.14 : 0.0;
+            aimDir = new Vec3(delta.x, delta.y + arcLift, delta.z);
+        } else {
+            float rad = lockedYaw * ((float) Math.PI / 180.0F);
+            aimDir = new Vec3(-Mth.sin(rad), 0.05, Mth.cos(rad));
+        }
+        if (aimDir.lengthSqr() < 1.0E-5) {
+            aimDir = new Vec3(0.0, 0.0, 1.0);
+        }
+
+        double baseDmg = mob.getAttributeValue(Attributes.ATTACK_DAMAGE);
+        float finalDmg = (float) Math.max(0.5, baseDmg * atk.damage());
+        int count = spec.count();
+        float spreadRad = spec.spread() * ((float) Math.PI / 180.0F);
+        float startAngle = count > 1 ? -spreadRad * (count - 1) * 0.5F : 0.0F;
+
+        for (int i = 0; i < count; i++) {
+            float angle = startAngle + i * spreadRad;
+            Vec3 shotDir = angle == 0.0F ? aimDir : aimDir.yRot(angle);
+            Projectile proj = createProjectile(level, spec, finalDmg, atk.parryable(), atk.knockback());
+            if (proj == null) continue;
+            proj.setPos(origin.x, origin.y, origin.z);
+            proj.setNoGravity(!spec.gravity());
+            proj.shoot(shotDir.x, shotDir.y, shotDir.z, spec.speed(), spec.inaccuracy());
+            level.addFreshEntity(proj);
+        }
+    }
+
+    private @Nullable Projectile createProjectile(ServerLevel level, EnemyAttack.ProjectileSpec spec,
+                                                  float damage, boolean parryable, double knockback) {
+        if (ProjectZero.id("sling_stone").equals(spec.entity())) {
+            return new SlingStoneEntity(level, mob, damage, parryable, knockback);
+        }
+        EntityType<?> type = BuiltInRegistries.ENTITY_TYPE.get(spec.entity());
+        Entity created = type.create(level);
+        if (created instanceof Projectile proj) {
+            proj.setOwner(mob);
+            return proj;
+        }
+        return new SlingStoneEntity(level, mob, damage, parryable, knockback);
+    }
+
     private void performStrikeHitCheck(EnemyAttack atk) {
         if (!(mob.level() instanceof ServerLevel level)) return;
 
@@ -365,7 +449,7 @@ public final class EnemyAttackController {
         double cosHalfArc = atk.isArea() ? -2.0 : Math.cos(Math.toRadians(atk.arc() * 0.5));
 
         double baseDmg = mob.getAttributeValue(Attributes.ATTACK_DAMAGE);
-        float finalDmg = (float) Math.max(0.5, baseDmg * atk.damage());
+        float finalDmg = atk.damage() <= 0.0 ? 0.0F : (float) Math.max(0.5, baseDmg * atk.damage());
 
         for (LivingEntity target : candidates) {
             if (hitThisStrike.contains(target.getUUID())) continue;
@@ -390,9 +474,18 @@ public final class EnemyAttackController {
             }
 
             hitThisStrike.add(target.getUUID());
-            boolean landed = target.hurt(mob.damageSources().mobAttack(mob), finalDmg);
+            boolean landed;
+            if (finalDmg > 0.0F) {
+                landed = target.hurt(mob.damageSources().mobAttack(mob), finalDmg);
+            } else {
+                // Zero-damage utility/debuff attacks (e.g. Hexer curse) still resolve hit callback.
+                landed = true;
+            }
             if (landed) {
                 hitAnythingThisStrike = true;
+                if (finalDmg > 0.0F && atk.knockback() > 0.0) {
+                    target.knockback(atk.knockback(), mob.getX() - target.getX(), mob.getZ() - target.getZ());
+                }
                 playSoundAt(level, target.getX(), target.getY() + target.getBbHeight() * 0.5, target.getZ(),
                         atk.sounds().impact(), 1.0F, 1.0F);
                 owner.onAttackHit(atk, target);
@@ -407,7 +500,7 @@ public final class EnemyAttackController {
         return candidate == mob.getTarget();
     }
 
-    private @Nullable EnemyAttack pickAttack(double dist, long now) {
+    private @Nullable EnemyAttack pickAttack(LivingEntity target, double dist, long now) {
         List<EnemyAttack> all = EnemyAttackRegistry.attacksFor(owner.enemyMobKey());
         if (all.isEmpty()) return null;
 
@@ -421,6 +514,7 @@ public final class EnemyAttackController {
             if (dist < atk.minRange() || dist > atk.maxRange()) continue;
             long ready = cooldowns.getOrDefault(atk.id(), 0L);
             if (now < ready) continue;
+            if (!owner.canPickAttack(atk, target)) continue;
 
             if (atk.id().equals(lastAttackId) && consecutiveSameCount >= EnemyAttackRules.MAX_CONSECUTIVE_SAME_ATTACK) {
                 fallbackSame.add(atk);

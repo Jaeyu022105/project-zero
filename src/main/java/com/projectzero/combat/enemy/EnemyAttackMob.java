@@ -1,9 +1,10 @@
 package com.projectzero.combat.enemy;
 
 import net.minecraft.world.entity.LivingEntity;
+import org.jetbrains.annotations.Nullable;
 
 /**
- * Implemented by mobs whose melee attacks are driven by {@link EnemyAttackController}
+ * Implemented by mobs whose melee and ranged attacks are driven by {@link EnemyAttackController}
  * and synced via {@code SynchedEntityData} (DESIGN-DOCUMENT.md §10).
  */
 public interface EnemyAttackMob {
@@ -31,10 +32,23 @@ public interface EnemyAttackMob {
         return 0;
     }
 
-    /** Optional gate checked before starting a new attack (e.g. pack attack cap). */
+    /** Optional gate checked before starting a new attack (e.g. whiff backoff or fleeing). */
     default boolean canStartAttack(LivingEntity target) {
         return true;
     }
+
+    /** Optional per-attack filter evaluated when picking an attack (e.g. "only if an ally is nearby"). */
+    default boolean canPickAttack(EnemyAttack attack, LivingEntity target) {
+        return true;
+    }
+
+    /** Number of shared attack tokens required to start {@code attack} (default 1; heavy bosses/captains may cost 2). */
+    default int attackTokenCost(EnemyAttack attack) {
+        return 1;
+    }
+
+    /** Called every server tick while the controller is {@link EnemyAttackPhase#IDLE}. */
+    default void tickIdleBehaviour(@Nullable LivingEntity target) {}
 
     /** Called on the server whenever an attack enters a new phase. */
     default void onAttackPhaseStart(EnemyAttack attack, EnemyAttackPhase phase) {}

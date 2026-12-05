@@ -10,6 +10,7 @@ import org.jetbrains.annotations.Nullable;
 public record EnemyAttack(
         String id,
         String mob,
+        Type type,
         int windup,
         int signal,
         int strike,
@@ -19,6 +20,7 @@ public record EnemyAttack(
         double arc,
         double damage,
         double poiseDamage,
+        double knockback,
         boolean parryable,
         boolean groundOnly,
         double lunge,
@@ -28,8 +30,25 @@ public record EnemyAttack(
         int cooldown,
         int minPhase,
         @Nullable String chain,
+        @Nullable ProjectileSpec projectile,
         Sounds sounds
 ) {
+    /** Attack delivery mode: melee cone/ring or ranged projectile volley. */
+    public enum Type {
+        MELEE,
+        PROJECTILE
+    }
+
+    /** Optional projectile parameters when {@link #type()} is {@link Type#PROJECTILE}. */
+    public record ProjectileSpec(
+            ResourceLocation entity,
+            float speed,
+            float inaccuracy,
+            boolean gravity,
+            int count,
+            float spread
+    ) {}
+
     /** Sound ids played on each phase start and on impact. Any field may be null. */
     public record Sounds(
             @Nullable ResourceLocation windup,
@@ -38,6 +57,10 @@ public record EnemyAttack(
             @Nullable ResourceLocation impact
     ) {
         public static final Sounds NONE = new Sounds(null, null, null, null);
+    }
+
+    public boolean isProjectile() {
+        return type == Type.PROJECTILE && projectile != null;
     }
 
     /** True when the attack hits a full 360-degree ring around the attacker. */

@@ -91,15 +91,8 @@ public class RiftScavengerEntity extends Monster implements EnemyAttackMob {
 
     @Override
     public boolean canStartAttack(LivingEntity target) {
-        if (whiffBackoffTicks > 0) return false;
-        if (!(this.level() instanceof ServerLevel sLevel)) return true;
-
-        // Pack cap: at most MAX_CONCURRENT_ATTACKERS scavengers near the same target may attack at once.
-        List<RiftScavengerEntity> nearby = sLevel.getEntitiesOfClass(
-                RiftScavengerEntity.class,
-                target.getBoundingBox().inflate(ScavengerRules.PACK_CHECK_RADIUS),
-                s -> s != this && s.isAlive() && s.attackController.isAttacking());
-        return nearby.size() < ScavengerRules.MAX_CONCURRENT_ATTACKERS;
+        // Concurrent pack-attack cap is enforced by EnemyAttackTokens (DEFAULT_TOKENS_PER_TARGET = 2).
+        return whiffBackoffTicks <= 0;
     }
 
     @Override

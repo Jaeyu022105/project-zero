@@ -21,5 +21,6 @@
     "signal": "minecraft:entity.ravager.roar",
     "strike": "minecraft:entity.generic.explode",
     "impact": "minecraft:block.amethyst_block.break"
-  }
+  },
+  "knockback": 1.2
 }

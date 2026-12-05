@@ -12,6 +12,8 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Mob;
 import net.minecraftforge.event.AddReloadListenerEvent;
 import net.minecraftforge.event.RegisterCommandsEvent;
+import net.minecraftforge.event.entity.EntityLeaveLevelEvent;
+import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.event.server.ServerStoppingEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -46,11 +48,26 @@ public final class EnemyAttackEvents {
     @SubscribeEvent
     public static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
         DEBUG_PLAYERS.remove(event.getEntity().getUUID());
+        EnemyAttackTokens.releaseForTarget(event.getEntity().getUUID());
+    }
+
+    @SubscribeEvent
+    public static void onDeath(LivingDeathEvent event) {
+        if (event.getEntity().level().isClientSide()) return;
+        EnemyAttackTokens.release(event.getEntity().getUUID());
+        EnemyAttackTokens.releaseForTarget(event.getEntity().getUUID());
+    }
+
+    @SubscribeEvent
+    public static void onEntityLeaveLevel(EntityLeaveLevelEvent event) {
+        if (event.getLevel().isClientSide()) return;
+        EnemyAttackTokens.release(event.getEntity().getUUID());
     }
 
     @SubscribeEvent
     public static void onServerStopping(ServerStoppingEvent event) {
         DEBUG_PLAYERS.clear();
+        EnemyAttackTokens.clearAll();
     }
 
     /** Sends a debug chat line to any player with {@code /pz enemy debug} active for whom {@code mob} is nearest within 32 blocks. */

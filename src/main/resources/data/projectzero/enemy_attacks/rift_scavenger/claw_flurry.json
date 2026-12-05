@@ -22,5 +22,6 @@
     "signal": "minecraft:entity.cat.hiss",
     "strike": "minecraft:entity.player.attack.sweep",
     "impact": "minecraft:entity.player.attack.weak"
-  }
+  },
+  "knockback": 0.25
 }

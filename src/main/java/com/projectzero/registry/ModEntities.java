@@ -3,6 +3,7 @@ package com.projectzero.registry;
 import com.projectzero.ProjectZero;
 import com.projectzero.association.npc.AssociationStaffEntity;
 import com.projectzero.association.npc.StaffRole;
+import com.projectzero.combat.enemy.SlingStoneEntity;
 import com.projectzero.domain.JobCardEntity;
 import com.projectzero.mobs.scavenger.RiftScavengerEntity;
 import com.projectzero.mobs.scavenger.ScavengerRules;
@@ -55,6 +56,14 @@ public final class ModEntities {
                             .sized(ScavengerRules.HITBOX_WIDTH, ScavengerRules.HITBOX_HEIGHT)
                             .clientTrackingRange(10)
                             .build("rift_scavenger"));
+
+    public static final RegistryObject<EntityType<SlingStoneEntity>> SLING_STONE =
+            ENTITIES.register("sling_stone",
+                    () -> EntityType.Builder.<SlingStoneEntity>of(SlingStoneEntity::new, MobCategory.MISC)
+                            .sized(0.25F, 0.25F)
+                            .clientTrackingRange(6)
+                            .updateInterval(10)
+                            .build("sling_stone"));
 
     private static RegistryObject<EntityType<AssociationStaffEntity>> registerStaff(String name, StaffRole role) {
         return ENTITIES.register(name,
