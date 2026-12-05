@@ -1,7 +1,7 @@
 """Offline preview of the World Tree shape (worldgen/WorldTreeShape.java).
 
 Compiles WorldTreeShape on its own (it has no Minecraft imports), voxelizes the capsules and renders a
-front view and a top view with simple depth shading. Run from the repo root:
+front view, a top view and a view from the ground looking up, with simple depth shading. Run from the repo root:
     python tools/worldgen/world_tree_preview.py [seed ...] [--dead] [--out preview.png]
 """
 import os, subprocess, sys, tempfile
@@ -58,9 +58,10 @@ def voxelize(segs, base_y):
     return grid, lo
 
 
-def render(grid, axis, pal):
-    """Front view (axis=2, looking along +z) or top view (axis=1, looking down)."""
-    g = grid if axis == 2 else np.flip(grid, 1)
+def render(grid, axis, pal, up=False):
+    """Front view (axis=2, looking along +z), top view (axis=1, looking down) or, with up, the view
+    from the ground looking straight up (how much sky the canopy hides)."""
+    g = grid if axis == 2 or up else np.flip(grid, 1)
     filled = g > 0
     first = np.argmax(filled, axis=axis)
     any_ = filled.any(axis=axis)
@@ -91,9 +92,15 @@ def main():
         segs = segments(seed, kind)
         grid, lo = voxelize(segs, 80)
         print(f"{kind} seed {seed}: {len(segs)} shapes, {int((grid > 0).sum())} blocks")
-        front, top = render(grid, 2, pal), render(grid, 1, pal)
-        tile = Image.new("RGB", (front.width + top.width + 8, max(front.height, top.height)), (30, 30, 36))
-        tile.paste(front, (0, 0)); tile.paste(top, (front.width + 8, 0))
+        # Sky hidden by the canopy, seen from the ground within 90 blocks of the trunk (above the trunk split).
+        R = grid.shape[0] // 2
+        xs, zs = np.meshgrid(np.arange(-R, R + 1), np.arange(-R, R + 1), indexing="ij")
+        disk = xs ** 2 + zs ** 2 <= 90 ** 2
+        canopy = (grid[:, 150 - lo:, :] > 0).any(axis=1)
+        print(f"  sky covered from below (r<=90): {100 * canopy[disk].mean():.0f}%")
+        front, top, below = render(grid, 2, pal), render(grid, 1, pal), render(grid, 1, pal, up=True)
+        tile = Image.new("RGB", (front.width + top.width + below.width + 16, max(front.height, top.height)), (30, 30, 36))
+        tile.paste(front, (0, 0)); tile.paste(top, (front.width + 8, 0)); tile.paste(below, (front.width + top.width + 16, 0))
         tiles.append(tile)
     sheet = Image.new("RGB", (max(t.width for t in tiles), sum(t.height + 8 for t in tiles)), (30, 30, 36))
     y = 0

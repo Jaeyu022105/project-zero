@@ -39,6 +39,15 @@ public final class BossArenaLockService {
         List<BlockPos> candidates = GateDungeonArena.bossTunnelMouthPositions(slot, rec.size, rec.sea);
         if (candidates.isEmpty()) return false;
 
+        // Never seal a block a player is standing in: they would suffocate inside the plug.
+        // Wait (the Sentinel retries every few ticks) until the tunnel mouth is clear.
+        for (net.minecraft.server.level.ServerPlayer player : dungeonLevel.players()) {
+            net.minecraft.world.phys.AABB box = player.getBoundingBox();
+            for (BlockPos pos : candidates) {
+                if (box.intersects(new net.minecraft.world.phys.AABB(pos))) return false;
+            }
+        }
+
         BlockState seal = ModBlocks.RIFT_SEAL.get().defaultBlockState();
         List<BlockPos> placed = new ArrayList<>();
         for (BlockPos pos : candidates) {

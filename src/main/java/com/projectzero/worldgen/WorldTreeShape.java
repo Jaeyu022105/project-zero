@@ -40,9 +40,9 @@ public final class WorldTreeShape {
                          double leaderLen, double leaderPitch, int lone, double rootLen) {}
 
     private static final Style LIVING = new Style(215, 31, 0.40, 3, 0, 0.7,
-            11, 8, 10, 9.5, 7, 0.55, 0.3, 40, 5, 0.74, 40, 1.25, 5, 36);
+            11, 8, 10, 9.5, 7, 0.55, 0.3, 40, 5, 0.74, 40, 1.25, 12, 36);
     private static final Style DEAD = new Style(240, 41, 0.42, 6, 2, 1.3,
-            15, 9, 13, 6.6, 4.6, 0.5, 0.35, 48, 6, 0.72, 44, 1.32, 4, 30);
+            15, 9, 13, 6.6, 4.6, 0.5, 0.35, 48, 6, 0.72, 44, 1.32, 10, 30);
 
     private final List<Seg> out = new ArrayList<>();
     private final List<Ball> tips = new ArrayList<>();
@@ -118,19 +118,94 @@ public final class WorldTreeShape {
                     28 + r.nextDouble() * 12, dead ? 2.6 : 3.4, dead ? 5 : 4);
         }
 
-        // The trunk comes apart: every strand becomes a great limb. Living trees fork each one again
-        // at once so the canopy is broad; dead ones keep one limb per strand.
+        // The trunk comes apart: every strand becomes a great limb. Living trees fork each one into
+        // three at once so the canopy is broad all the way round; dead ones fork each into two.
         for (int i = 0; i < strands; i++) {
-            int limbs = dead ? 1 : 2;
+            int limbs = dead ? 2 : 3;
             for (int k = 0; k < limbs; k++) {
-                double yaw = endA[i] + (limbs == 1 ? (r.nextDouble() - 0.5) * 0.4 : (k - 0.5) * 0.9);
+                double yaw = endA[i] + (k - (limbs - 1) / 2.0) * (dead ? 0.6 : 0.75) + (r.nextDouble() - 0.5) * 0.2;
                 branch(endX[i], endY[i], endZ[i], yaw, st.limbPitch + r.nextDouble() * st.limbPitchJitter,
-                        st.limbLen + r.nextDouble() * 14, strand(1) * (limbs == 1 ? 1 : 0.85), st.depth);
+                        st.limbLen + r.nextDouble() * 14, strand(1) * (dead ? 0.9 : 0.85), st.depth);
             }
         }
         // And a central leader climbs above them.
         branch(axisX(split), by + split, axisZ(split), r.nextDouble() * Math.PI * 2, st.leaderPitch,
                 st.leaderLen, strand(1) * 1.1, st.depth);
+
+        if (dead) fillCrown(); else fillCanopy();
+    }
+
+    /**
+     * The dead tree's version of {@link #fillCanopy()}: no leaves, but wherever the crown has an empty
+     * patch of sky the nearest limb sends a small forking branch into it, so the bare crown is a dense
+     * net of branches all the way round.
+     */
+    private void fillCrown() {
+        double floor = by + split * 0.8, radius = REACH - 12, cell = 12, gap = 9;
+        for (double gx = -radius; gx <= radius; gx += cell) {
+            for (double gz = -radius; gz <= radius; gz += cell) {
+                double tx = cx + gx + (r.nextDouble() - 0.5) * cell * 0.8, tz = cz + gz + (r.nextDouble() - 0.5) * cell * 0.8;
+                double dx0 = tx - cx, dz0 = tz - cz;
+                if (dx0 * dx0 + dz0 * dz0 > radius * radius) continue;
+                Seg from = null;
+                double best = Double.MAX_VALUE;
+                for (Seg s : out) {
+                    if ((s.part() != Part.LIMB && s.part() != Part.TWIG) || s.by() < floor) continue;
+                    double dx = s.bx() - tx, dz = s.bz() - tz, d = dx * dx + dz * dz;
+                    if (d < best) { best = d; from = s; }
+                }
+                if (from == null || best < gap * gap) continue;
+                double reach = Math.sqrt(best);
+                double yaw = Math.atan2(tz - from.bz(), tx - from.bx());
+                branch(from.bx(), from.by(), from.bz(), yaw, 0.35 + r.nextDouble() * 0.3, reach * 0.75 + 6,
+                        Math.min(2.4, Math.max(1.2, from.r1())), 2);
+            }
+        }
+    }
+
+    /**
+     * Closes the gaps in a living canopy so that standing under it the leaves fill the sky. Walks a
+     * jittered grid over the crown's disk; wherever no leaf cloud is near, the closest limb sends out a
+     * leafy twig to it. Clouds added on the way count for the cells after them, so twigs never pile up.
+     */
+    private void fillCanopy() {
+        List<double[]> wood = new ArrayList<>();
+        double floor = by + split * 0.75;
+        for (Seg s : out) {
+            if ((s.part() == Part.LIMB || s.part() == Part.TWIG) && s.by() > floor) wood.add(new double[]{s.bx(), s.by(), s.bz()});
+        }
+        if (wood.isEmpty()) return;
+        double radius = REACH - 16, cell = 9, gap = 7.5;
+        for (double gx = -radius; gx <= radius; gx += cell) {
+            for (double gz = -radius; gz <= radius; gz += cell) {
+                double tx = cx + gx + (r.nextDouble() - 0.5) * cell * 0.8, tz = cz + gz + (r.nextDouble() - 0.5) * cell * 0.8;
+                double dx0 = tx - cx, dz0 = tz - cz;
+                if (dx0 * dx0 + dz0 * dz0 > radius * radius) continue;
+                boolean covered = false;
+                for (Ball b : tips) {
+                    double dx = b.x() - tx, dz = b.z() - tz;
+                    if (dx * dx + dz * dz < gap * gap) { covered = true; break; }
+                }
+                if (covered) continue;
+                double[] from = null;
+                double best = Double.MAX_VALUE;
+                for (double[] w : wood) {
+                    double dx = w[0] - tx, dz = w[2] - tz, d = dx * dx + dz * dz;
+                    if (d < best) { best = d; from = w; }
+                }
+                double reach = Math.sqrt(best);
+                double ty = Math.min(top - 4, from[1] + 1 + r.nextDouble() * 4 - reach * 0.08);
+                if (reach > 1.5) {
+                    // A twig that rises a little in the middle, so it reads as grown, not stuck on.
+                    double mx = (from[0] + tx) * 0.5, mz = (from[2] + tz) * 0.5, my = Math.max(from[1], ty) + reach * 0.12;
+                    double rad = Math.min(2.2, 1.0 + reach * 0.03);
+                    add(from[0], from[1], from[2], mx, my, mz, rad, rad * 0.85, Part.TWIG);
+                    add(mx, my, mz, tx, ty, tz, rad * 0.85, 0.9, Part.TWIG);
+                    wood.add(new double[]{tx, ty, tz});
+                }
+                tips.add(new Ball(tx, ty + 1.5, tz, 6.5 + r.nextDouble() * 2.5));
+            }
+        }
     }
 
     /** A limb: three gently bending pieces, then two or three forks, until {@code depth} runs out. */
@@ -152,13 +227,15 @@ public final class WorldTreeShape {
                 nx = x + (nx - x) * fit; ny = y + (ny - y) * fit; nz = z + (nz - z) * fit;
             }
             add(x, y, z, nx, ny, nz, rad + (endRad - rad) * (k - 1) / 3.0, nr, nr < 1.6 ? Part.TWIG : Part.LIMB);
+            // Living twigs are leafy all along their length, not only at the end.
+            if (!dead && depth <= 2 && k < 3) tips.add(new Ball(nx, ny + 1, nz, 5 + r.nextDouble() * 2));
             x = nx; y = ny; z = nz;
             if (fit < 1) {
                 tip(x, y, z, depth);
                 return;   // reached the edge of the space the tree may use
             }
         }
-        if (!dead && depth <= 2) tip(x, y, z, depth);
+        if (!dead && depth <= 3) tip(x, y, z, depth);
         if (depth <= 0) {
             if (dead) tip(x, y, z, depth);
             return;

@@ -17,6 +17,13 @@ Check, in this order, and report only real problems:
 
 Format: verdict first (Ship / Fix first / Rethink), then numbered issues with file and line, each with the fix. Be blunt and specific; no praise padding.
 
+## Scope check (before writing a prompt, and when reviewing finished work)
+Adapted from Claude Code Game Studios' scope-check (MIT, see `.agents/CREDITS.md`).
+- List what the design doc section asked for, and what the prompt (or the finished branch) does. Mark every addition that is not in the design and every item that was dropped.
+- An addition is fine only if it is needed for the asked feature to work. Anything else goes to **Defer** (a later numbered prompt) or to the owner as a question.
+- Size: one prompt should be one builder sitting. If it touches more than about three feature packages, or mixes code with art, split it.
+- Art never goes in a Codex prompt (AGENTS.md §4); leave `TODO(claude-art)` markers instead.
+
 ## Writing instructions for another chat
 Write one self-contained block the owner can paste. Include:
 - **Goal** in one sentence.

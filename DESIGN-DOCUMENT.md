@@ -407,8 +407,8 @@ Our biomes are placed with **TerraBlender** (`worldgen/ProjectZeroRegion`, weigh
 - **[Built] Sky Pillars** (after Zhangjiajie; replaces the three Windswept biomes and Jungle, Sparse Jungle and Bamboo Jungle in our region): a crowded forest of sheer stone pillars 40 to 170 blocks tall (`worldgen/StoneSpireFeature`, 1 to 3 a chunk, mostly slender with some broad ones). Banded rock (stone, andesite, tuff, calcite), weathered outlines, mossy streaks, pines and leafy shrubs growing sideways out of cracks in the cliffs, a crowded cap of wind-bent pines and shrubs, and long vines down the cliffs. Below is a lush valley of jungle trees, pines and oaks. **Valley mist** (`client/BiomeMist`): fog closes in near the valley floor so rows of pillars fade into haze, and clears as you climb above the tops.
 - **[Built] Skyfall Isles** (a rare biome of its own: replaces only Meadow in our region; villages can spawn here): a dense sky of floating islands 35 to 110 blocks up (`worldgen/FloatingIslandFeature`, 1 to 3 a chunk). Islands never hang over a neighbouring biome: the feature skips any island whose edge would cross the biome border. Each is an upside-down rocky cone with a grassy, flowered top, a skywood or two, hanging roots and glowing berry vines underneath, and sometimes a spring that pours a waterfall to the land below. The ground is lush and full of flowers.
 - **[Built] World Trees** (`worldgen/WorldTreeStructure`, `WorldTreePiece`, shape in `WorldTreeShape`; one structure type, two structures, spacing 48 chunks each; owner direction 2026-12-03). Inspired by a learning-set video, deliberately made our own in shape and color (the reference is a pale white dead tree; ours are a leafy living tree and a dark petrified one). Both are drawn chunk by chunk from their seed, up to 8 chunks from the center and the build height. Preview any seed offline: `python tools/worldgen/world_tree_preview.py <seed> [--dead]`.
-  - **Living World Tree** (Elderwood, the elves' tree; `/locate structure projectzero:world_tree`): 215 to 245 tall. Three thick strands of warm jungle wood twist gently into a rope over dark oak, the roots splay out mossy, and at two fifths of the height the rope opens into broad, arching limbs under a canopy about 200 across: azalea leaves with pink blossom patches, shroomlight fruit glowing inside the leaf clouds, and glow berry vines hanging below.
-  - **Dead World Tree** (Mana Wastes, killed by the dead gate there; `/locate structure projectzero:dead_world_tree`): 240 to 280 tall, petrified into grey basalt with smooth patches and amethyst veins, blackstone in the grooves. Six or seven thin strands braided tightly, pinched at the waist and splayed into buttress roots, opening into a tall, bare crown that forks six times, with amethyst clusters growing from the twig ends.
+  - **Living World Tree** (Elderwood, the elves' tree; `/locate structure projectzero:world_tree`): 215 to 245 tall. Three thick strands of warm jungle wood twist gently into a rope over dark oak, the roots splay out mossy, and at two fifths of the height the rope opens into broad, arching limbs (three per strand, plus a dozen lone limbs lower down) under a canopy about 200 across that **fills the sky** when you stand under it (owner direction 2026-12-04; leafy all along the twigs, and twigs grown out into any gap): azalea leaves with pink blossom patches, shroomlight fruit glowing inside the leaf clouds, and glow berry vines hanging below.
+  - **Dead World Tree** (Mana Wastes, killed by the dead gate there; `/locate structure projectzero:dead_world_tree`): 240 to 280 tall, petrified into grey basalt with smooth patches and amethyst veins, blackstone in the grooves. Six or seven thin strands braided tightly, pinched at the waist and splayed into buttress roots, opening into a tall, bare crown that forks six times (two great limbs per strand, ten lone limbs below, and small forking branches grown into any empty patch of sky so the crown is a dense net all the way round; owner direction 2026-12-04), with amethyst clusters growing from the twig ends.
   - Next: a hollow heart chamber, and a quest tie-in for the main path.
 - **World Tree city** (owner direction 2026-12-03, idea from learning set video R030, our own design to come): the living tree stands inside **giant ring arches** with walkways running around them, and a round **capital city** at its foot, with walkways and water channels radiating out from the trunk and patterned plazas. Our version needs its own materials and motifs (elven, not white marble). This is the top-tier capital the Association and civilizations scale up toward (§16c); the elven capital (§16a) is built here.
 - **[Built] Skywood** (`ModNature`, textures from `tools/textures/nature.py`): the first tree species of our own, growing on and under the Skyfall Isles. Pale silver bark with sky-blue streaks, blue-white leaves that trail down in strands. Two shapes: a branching one with hanging leaves and a tall broad one (`configured_feature/skywood`, `skywood_tall`). Blocks: Skywood Log, Planks (4 from a log, counts as planks for sticks, tables and so on), Leaves (5% sapling drop), sapling, stripped log, wood, stripped wood, slabs, stairs, fences, fence gates, doors, trapdoors, buttons and pressure plates. Axe stripping preserves log axis; all set pieces have recipes, loot, tags and dedicated held-item placement poses.
@@ -758,3 +758,188 @@ The owner added six more reference videos and asked for a frame-by-frame study (
 - **Dead world tree** (video R030, added 2026-12-03): a pale, leafless tree hundreds of blocks tall with a braided multi-strand trunk and a huge forking crown, ringed by giant colonnaded ring arches, with a round colosseum city, radiating water channels and white walkways around it. Statues built from loose, particle-like blocks. Taken as an idea only (owner: make it our own, don't copy): our World Trees (§15) borrow the scale and the braided trunk but are a leafy living tree and a dark petrified dead one; the city is planned there with its own look.
 
 What this changes in the build order: nothing new is started by these notes. They raise the bar for the art and effect passes (§17), magic (§19), weapons and armor (§12b) and the HUD (§11).
+
+## 22. Biome lords, mythical beasts, monsters and affinities (owner idea 2026-12-04)
+
+**[Planned]**, all of it. Owner's words: *"biome themed bosses, like for the sky pillars a monkey king and the monkey king's cave, the bridges we talked about around those pillars, a monk or sect from fantasy novels with NPCs, maybe earn a learnable skill from interacting with them; corrupted Fenrir, Cerberus, dragons and wyverns; mythological, Norse and fantasy-novel creatures; for non-boss aggressive creatures dark elves, goblins, orcs, hobgoblins, slimes, then our own like mutated plants and treants; attributes matter too for certain mobs."*
+
+Pillars served: **bosses are fights** (every lord and beast is a Souls-style fight built on the enemy attack framework in `.agents/prompts/gemini-first-boss.md`) and **growth is earned** (lairs, sect ranks and affinities reward preparation). The player should feel **curiosity** when they first see a lair, **dread** before a mythical beast, and **mastery** when the right element or weapon turns a wall into a fight.
+
+**Originality rule (AGENTS.md §3).** Public myths (Chinese, Norse, Greek, Japanese folklore) are free to use as *ideas*. Every creature below gets **our own name, look, palette and moves**. Nothing comes from a game, show or novel: no names, designs or move sets from any existing Monkey King game, wolf god, three-headed dog, dragon or elf franchise. We also avoid franchise words: our tree giants are **Rootwalkers** (not "Ents" or "treants") and our dark elves are the **Duskborn** (not any franchise's dark elf race). When a design is drawn, say what was changed from the myth.
+
+### 22a. How it fits what we already have
+
+- **Every fight uses the enemy attack framework** (`combat/enemy/`, five phases, JSON attacks, parry and poise hooks, arena seal, boss reset) that the Riftbound Sentinel prompt builds. Nothing in this section starts until that framework is on `main`. Timings follow the `game-feel` skill (signal + strike at least 7 ticks; the return is the punish window). **No warning overlays:** tells are pose and sound only.
+- **Ranks and scaling** reuse `GateRank` and `MobScaling`: a lord or monster has a fixed rank (E to S), so its health, damage and XP use that rank's multiplier, and its level sits in that rank's band (§9). When continents arrive (§16g), each creature moves to its continent and rescales to that continent's band.
+- **Three tiers of enemy:**
+  1. **Monsters:** regular hostile mobs that spawn in their biomes, in camps and warrens, and inside gates whose world theme fits (§9).
+  2. **Biome lords:** one boss per biome, living in a **lair** structure in that biome. Findable by exploring, posted as Association bounties (§16c) once the player's license rank matches.
+  3. **Mythical beasts:** the hidden **5 mythical bosses per continent** (§16g). Always S-rank for their continent, hidden in deep places, and the hardest fights in the game.
+- **Everything is animated** (AGENTS.md §4b): every mob below ships with idle, walk, run, every attack, hurt, stagger and death poses, plus a blood type (§10).
+- **Drops** follow §18: every creature gets its own monster parts for weapons and armor (§15 of the roadmap), and lords and beasts drop a unique trophy.
+
+### 22b. Affinities: attributes that matter
+
+Today only bosses have a kind, and only skill damage checks it (`combat/BossAffinity`, §10). The owner wants attributes to matter on regular mobs too. The plan:
+
+1. **Every Project Zero mob gets an affinity**, not only bosses. Each mob JSON names a **kind** (gives default weaknesses) and may add its own `weak` and `resist` lists that override the kind.
+2. **Two new elements** next to Physical, Sun, Storm, Hex and Soul: **Frost** (cold, chill, freeze) and **Blight** (poison, rot, spores). Ice and plant creatures need them.
+3. **Physical splits into three damage types**, read from the weapon class that already exists (`WeaponClass`): **Slash** (swords, axes, sickles), **Pierce** (spears, rapiers, daggers, arrows) and **Blunt** (hammers, maces, gauntlets, shield bash). A Physical skill uses its weapon's type.
+4. **New kinds** next to Undead, Beast, Construct, Abyssal, Aquatic and Infernal:
+
+   | New kind | Weak to | Resists | Examples |
+   |---|---|---|---|
+   | Plant | Sun, Frost, Slash | Blight, Pierce, Storm | mutated plants, Rootwalkers, the Spore Mother |
+   | Ooze | Blunt (only the core), its element's opposite | Slash, Pierce | slimes |
+   | Draconic | set per dragon breed | Blight, Pierce | wyverns, dragons, the Root-Gnawer |
+   | Spirit | Soul, Hex | Physical (all three types) | the Lantern Fox, mist wraiths |
+   | Humanoid | nothing by default | nothing by default | goblins, orcs, Duskborn: each sets its own |
+
+   Existing kinds gain damage types too: **Undead** weak to Blunt, **Construct** weak to Blunt and resists Slash, **Beast** weak to Pierce.
+5. **Multipliers stay as built:** weak ×1.5, resist ×0.6 (`AffinityRules.WEAK`, `RESIST`). A creature may be marked **immune** (×0.25) to one thing only when the fight is built around it (the Goldhide Lion's skin against Slash and Pierce). Melee now checks damage type as well as skills checking element. Weak and resist stack additively and clamp between ×0.25 and ×2.0.
+
+   `finalDamage = baseDamage * clamp(1 + Σ(bonus per matching weakness) − Σ(cut per matching resistance), 0.25, 2.0)`, with bonus 0.5 and cut 0.4 by default. Example: a frost greatsword (Blunt + Frost) on a Spore Mother (weak Frost, resists Pierce): 1 + 0.5 = ×1.5. A spear (Pierce) on the same boss: 1 − 0.4 = ×0.6.
+6. **Element ailments** when an elemental hit lands (both ways: mobs inflict them on players too). Numbers in `AffinityRules`.
+
+   | Element | Ailment | What it does |
+   |---|---|---|
+   | Sun | Burn | damage over time; stops a Hydra head regrowing |
+   | Frost | Chill → Freeze | slows; enough Chill freezes for 1 s (a stagger on mobs) |
+   | Storm | Shock | interrupts a cast or wind-up on small mobs; jumps to one nearby mob |
+   | Hex | Curse | less healing and poise regen |
+   | Soul | Drain | steals mana; spirits take the full hit |
+   | Blight | Poison | stacking damage over time; plants and Duskborn shrug it off |
+
+7. **Getting elements without being a mage:** weapon **oils and coatings** from the alchemist or herbalist (a few minutes of Sun, Frost or Blight on any melee weapon), elemental weapons forged from monster parts (§18), and accessories with a rolled element (§12).
+8. **Learning a creature's affinity:** the existing [WEAK] and [RESIST] tags show on a hit. On top, the Association keeps **Hunter's Notes**, a bestiary in a System window: a creature's page fills in after the player kills a few of it, or at once if the Appraiser studies its parts for a fee. Nothing is drawn over the creature itself (no warning overlays).
+
+### 22c. Sky Pillars: the Ape King, his cave, the bridges and the sect
+
+This is the flagship and the first biome lord to build, because it ties together a lair, a sect, the bridges and a learnable skill.
+
+**The Pillar Way (the bridges).** The rope bridges with physics are already planned (§15). In the Sky Pillars they become a network between pillar tops:
+- **Rope plank bridges** between pillar tops 12 to 40 blocks apart: they sag and sway as §15 describes. **Chain bridges** (iron chains with stone planks) near the sect, sturdier and quieter. **Stone spans:** the natural arches we already generate (`SkyArchFeature`) plus carved ledge paths cut into the cliff faces. **Broken bridges:** a snapped rope hanging down a cliff (climbable), so some gaps must be jumped or found another way round.
+- **Built as a structure, not a feature** (worldgen rule in AGENTS.md: features only see 3×3 chunks; a bridge between two pillars often crosses that), the same way the World Tree is a structure. First version: static block bridges drawn with a sag. Second version: swap the decks for the physics bridge entity once §15's bridge is built.
+- **Life on the bridges:** Mist Macaques shake them, harpies (§15) dive at players crossing, wind gusts sway the high ones. Falling is the danger, so the sect's Falling Leaf skill (below) matters here.
+
+**The Hanging Mist Sect** (inspired by the martial sects of cultivation novels; our own name and order). A monastery spread over five or six neighbouring pillar tops, joined by chain and rope bridges:
+- **Places:** the **Thousand Steps**, a stair spiralling up the tallest pillar from the misty valley (the way in); the **Gate Pavilion** at its top; the **Main Hall** (sect master); the **training yard** pillar; the **scripture pavilion**; an **herb terrace**; and a **waterfall ledge** for meditation. Roofs in our own style: grey-green tile, pale calcite walls and pillar-stone foundations, not a copy of any real temple.
+- **NPCs** (dialogue framework from `npc/dialogue/`): the **Gatekeeper** (lets visitors in after the first trial), the **Sect Master**, four **Elders** (Steps, Palm, Stillness, Staff), a **Senior Disciple** (rival and sparring partner), **Outer Disciples** (chores, gossip, small quests), an **Herbalist** (sells pills: short buffs, and weapon oils from §22b) and the **Scripture Keeper**. They follow daily routines (§16b): training at dawn, meals, meditation at dusk.
+- **Sect ranks:** Visitor → Outer Disciple → Inner Disciple → Core Disciple → Elder's Chosen. Each rank is earned with **trials**, and NPC affinity (§21b) opens extra lessons.
+- **Trials:**
+  1. *The Thousand Steps:* reach the Gate Pavilion before dusk without falling (gusts, missing steps).
+  2. *Water across the bridge:* carry full buckets across a swaying rope bridge without spilling (uses the bridge physics).
+  3. *Sparring:* beat the Senior Disciple without hitting below a set health; he uses the enemy attack framework but never kills (he yields at low health, and so does the player).
+  4. *The stolen relics:* hunt Mist Macaques that robbed the sect and return the relics.
+  5. *Stillness:* meditate on the waterfall ledge through a night while mist wraiths (Spirit kind) test you.
+  6. *The Ape King* (below).
+- **Learnable skills (techniques).** Taught by the Elders, not from Skillbooks. Like milestone skills (§4) they are **kept through a job reroll**. Active ones use the normal skill slots and mana; numbers live in `SectRules`.
+
+  | Rank | Skill | Elder | What it does |
+  |---|---|---|---|
+  | Outer | **Cloud Step** | Steps | Step once in mid-air off a puff of mist (a second jump). Short cooldown. |
+  | Outer | **Falling Leaf** | Steps | Hold sneak in the air to drift down slowly; no fall damage while drifting. |
+  | Inner | **Still Water Breath** | Stillness | Stand still and breathe: fast mana regen; a hit breaks it. |
+  | Inner | **Iron Palm** | Palm | A bare-hand or gauntlet strike with heavy poise damage; links into the boxing chain (§10). |
+  | Core | **Rooted Stance** | Palm | 5 s of no knockback and double poise, at walking speed. |
+  | Core | **Ninefold Staff** | Staff | A polearm combo that ends with the staff lengthening for a long sweep. |
+  | Elder's Chosen | **Mist Mirror** | Sect Master | Leave a mist double that draws aggro, then bursts into blinding fog. Learned only after the Ape King falls. |
+
+**The Ape King: Houzhan, the Cloudstep Ape** (biome lord, **B-rank**, kind Beast; weak to Hex and Blunt, resists Storm). Inspired by the Monkey King of Chinese myth (stone-born, a staff that changes length, cloud riding, copies of himself). Our version:
+- **Look:** a tall, lean ape with long grey-white fur streaked moss-green, plates of banded pillar rock (stone, tuff, calcite bands like our pillars) grown into his shoulders and forearms, a plain **calcite stone circlet** (not gold), amber eyes, and valley mist trailing from his tail. His staff is **segmented pillar stone bound with vines** that slides longer and shorter. No gold armor, no red cape, no feather plumes: those belong to other versions.
+- **Story:** born from the rock of the tallest pillar, he watched the sect train for centuries, learned their arts and stole their founding scripture. The sect cannot beat him. That is the hook for trial 6.
+- **Lair: Mistfall Cave.** A cave hollowed halfway up the broadest pillar, behind a curtain of falling mist and water, reached only over the Pillar Way. Inside: a throne of stacked pillar stones, mist-plum trees (glowing fruit, a healing food), his troop of Mist Macaques, the scripture on a ledge, and murals of the sect's founding. The cave mouth seals with a mist wall when the fight starts (arena lock, like the Sentinel's rift seal).
+- **Phase 1 (staff):** *Long Sweep* (not parryable, jump it); *Vaulting Drop* (plants the staff, vaults up and drops from above, parryable); *Reaching Thrust* (the staff lengthens to about 8 blocks, parryable, closes gaps); *Stone Plum Toss* (thrown hard fruit, can be shield-blocked).
+- **Phase 2 (below 50%):** *Mist Doubles* (he splits into three; the two copies burst into blinding fog when hit; the real one's footsteps can be heard, no overlay); *Cloud Ride* (circles the cave on a mist cloud and dives); *Pillar Slam* (the staff grows huge and slams, not parryable, ground wave, big punish window after).
+- **Stretch phase (below 20%):** he bursts out of the cave mouth onto the Pillar Way and the fight finishes on the bridges and the neighbouring pillar top; he can cut a rope bridge. Build this only after the physics bridge exists.
+- **Drops:** the **Pillarstone Staff** (a polearm whose heavy attack lengthens it), the **Stone Circlet** (a unique accessory), the sect's **scripture**, an Awakening Shard and his own parts (Cloudstep fur, pillarstone plates).
+- **The scripture choice (owner to decide):** returning it to the sect makes the player Elder's Chosen and teaches Mist Mirror. Keeping it could teach a wilder skill of the Ape King's own, but the sect turns cold. One path or both is an open question.
+- **Mist Macaques** (monster, D-rank, Beast): small grey monkeys in troops on the pillars. They snatch one item from the hotbar (never armor or the held weapon) and flee across the bridges and cliffs; kill or corner one to get it back. They shake bridges when the player is on them.
+
+### 22d. Biome lords
+
+One lord per biome, each in its own lair. Ranks place them along the path: early lords near the lowest-tier towns, A-rank lords in the dangerous biomes. All names are working names and ours.
+
+| Biome | Lord (inspired by) | Rank | Kind, weak / resists | Lair | Signature moves |
+|---|---|---|---|---|---|
+| Elderwood | **Dawnantler**, the elder stag (the stags of the Norse world tree) | D | Beast; weak Hex / resists Sun | a glade of elven ruins (`ElvenRuinFeature`) | antler charge, root-snare stomp, a call that wakes Rootwalkers |
+| Cloud Forest | **Old Mossback**, the eldest Rootwalker | C | Plant; weak Sun, Slash / resists Storm, Pierce | a waterfall hollow under giant oaks | root eruption lines, boulder throw, waterfall-wall shove |
+| Capwood | **The Spore Mother**, a mutated fungus | C | Plant; weak Sun, Frost / resists Blight, Pierce | a rotting cavern under a fallen mega mushroom | spore clouds (Poison), tendril grabs, buds that hatch Snapjaws |
+| Baobab Savanna | **Goldhide**, the lion whose hide turns blades (the Nemean lion) | C | Beast; **immune** to Slash and Pierce, weak Blunt and Hex | a den inside a kopje (`KopjeFeature`) | pounce, mane-roar stagger, rolling maul. A blunt weapon or magic is the answer. |
+| Tsingy Blade Forest | **Needlequeen**, a manticore | C | Beast; weak Blunt / resists Pierce | a slot canyon nest | spine volleys from the tail, wall-running between needles |
+| Salt Mirror Flats | **Saltgaze**, a basilisk | C | Beast; weak Storm / resists Frost | a half-sunk salt temple | its gaze crusts the player in salt (slow, then stuck) while they look at it. Watch it in the mirror water instead. |
+| Spirit Bamboo Sea | **Ninelamp**, the lantern fox (nine-tailed fox folklore) | B | Spirit; weak Soul, Hex / resists Physical | a fox shrine ringed by spirit lanterns | each tail is a spirit lantern: put out tails with Soul hits to shorten her moves, fox-fire volleys, illusion lanes |
+| Sunken Ruins Marsh | **The Mire Hydra** (the Lernaean hydra) | B | Aquatic; weak Storm / resists Blight. A cut head regrows unless burned (Sun). | a drowned temple | multi-head bites, bog spit, regrowth. Each head has its own health. |
+| Sky Pillars | **Houzhan, the Cloudstep Ape** (§22c) | B | Beast; weak Hex, Blunt / resists Storm | Mistfall Cave | §22c |
+| Skyfall Isles | **Stormroc**, a giant thunderbird | B | Beast; weak Frost / resists Storm | a nest on the highest island | dive strikes, wing gusts that push players toward the edge, lightning feathers |
+| Ice Cathedral | **The Rime Jarl**, a frost giant (Norse jötnar) | A | Humanoid; weak Sun, Blunt / resists Frost | a frozen hall under the greatest ice arch | ice-club combos, frozen ground (Freeze), calls Rime Husks |
+| Shattered Sky Plateau | **Vyre, the Wyvern Matriarch** | A | Draconic; weak Frost / resists Blight, Pierce | a nest on the biggest floating slab | venom tail (Poison), grab-and-drop, her brood of young wyverns |
+| Bloodmoon Steppe | **The Orc Warboss** (camp boss) and, deeper, Varghast (§22e) | B | Humanoid; weak Hex / resists Blunt | the largest orc war camp | war-cry buffs his orcs, cleaver chain, warg charge |
+
+Biomes not listed (Geyser Basin, Mana Wastes, Karst Tower Bay, Crystal Tundra) hold the mythical beasts instead. Vanilla biomes get no lord.
+
+**Lair rules (shared):**
+- A lair is a worldgen structure, one per region of its biome (spacing about 64 chunks), with a guarded approach, the arena and a lore mural that hints at the lord's story.
+- The arena seals when the lord takes aggro, and the lord **resets** (full health, phase 1) if every player in it dies or leaves, like the Sentinel.
+- After a kill the lord comes back after 3 in-game days for other hunters. **First kill per player** gives the unique trophy (weapon, accessory or skill) and a [System] notice; later kills give parts, crystals and shards.
+- The lair shows on the world map once discovered (§11), and the Association posts the lord as a bounty when the player's license rank reaches the lord's rank.
+
+### 22e. Mythical beasts (the first continent's five)
+
+The hardest fights, hidden as §16g says. Each is S-rank for its continent, has three phases, and drops a mythical trophy and a piece of the continent's **seal**.
+
+1. **Varghast, the Unchained Wolf** (inspired by Fenrir). **Bloodmoon Steppe**, the **Chainpit**: a crater ringed by giant broken chains anchored into the bones of something huge (`BoneRemainsFeature`). A colossal wolf, corrupted by an old dungeon break: black-red fur with thornwood spikes growing through it, chain cuffs still on its legs, one eye burning moon-white. Kind Abyssal; weak Sun / resists Hex. **Phase 1:** chained to three anchors, so its reach is limited and players can learn its bites and swipes from outside the chain's reach. **Phase 2:** a chain snaps and it charges across the pit. **Phase 3:** free; it howls the sky blood-red, and its packs of Bloodmoon Wargs join.
+2. **Trimaw, Warden of the Scalding Gate** (inspired by Cerberus). **Geyser Basin**, a steaming vent cavern below the biggest hot spring, where the heat comes from something below. A three-headed hound with sinter-white crust over rust-orange hide (the basin's colours). Each head has **its own element, health and weakness**: the Flame head (Sun, weak to Frost), the Steam head (Storm, weak to Blight), the Sulfur head (Blight, weak to Sun). Killing a head silences its attacks and enrages the body. Kind Infernal. This is the fight that teaches affinities.
+3. **Nithrak, the Root-Gnawer** (inspired by Nidhogg, the serpent at the world tree's roots). **Mana Wastes**, the **Root Hollow** under the Dead World Tree (fills the planned hollow heart chamber, §15). A wingless wyrm whose scales have turned to basalt and amethyst like the dead tree it chewed to death. The Duskborn (§22f) worship it. Kind Draconic; weak Storm, Blunt / resists Hex, Soul. It burrows through the roots and erupts under players.
+4. **The Coil Beneath the Bay** (inspired by the Norse world serpent). **Karst Tower Bay**: a sea serpent whose body loops through the sea caves of the karst towers. The fight is on the tower tops and in the caves as it surfaces. Kind Aquatic; weak Storm / resists Sun. Its loops can crush a tower's sea cave shut.
+5. **Glasswing, the Crystal Dragon.** **Crystal Tundra**, a frozen crystal cavern. Our own dragon: wings of **overlapping mana-crystal fins** instead of membranes (so it does not copy the pale crystal-membrane dragon in the learning set, §21e), a long low body, breath of crystal shards. Kind Draconic; weak Blunt (it shatters) / resists Pierce, Frost. It is the first dragon a Monarch can **raise** (§13).
+
+Later continents and the hidden realms get their own dragons, each with a different silhouette and wing material (§21e): an ember drake in the Under Reach (§16h), a storm dragon of the Upper Reach, and so on.
+
+### 22f. Monsters (non-boss)
+
+Packs use roles (§21c): a leader that calls or buffs, flankers, a shield bearer. Ranks below are where each family usually appears; bigger and rarer variants sit one rank higher.
+
+| Family | Ranks | Where | Kind, weak / resists | Roles and behaviour |
+|---|---|---|---|---|
+| **Goblins** | E-D | warrens in caves under the Baobab Savanna and Tsingy, E-D gates | Humanoid; weak Blunt / none | Cutter (knife rush), Slinger (stones), Hexer (curses), Totem-bearer (buffs nearby goblins until the totem is smashed). They steal from chests in camps and flee when their leader dies. |
+| **Hobgoblins** | C | fortified warrens, C gates | Humanoid; weak Blunt / resists Slash | disciplined soldiers: a **shield wall** that blocks from the front (flank it or break it with a hammer's guard-break), spear line, Hobgoblin Captain with a horn |
+| **Orcs** | B | war camps in the Bloodmoon Steppe, B gates | Humanoid; weak Hex / resists Blunt | Brute (unparryable shoulder charge), Ravager (stronger at low health), Bonecaller (shaman, raises bone shields), Warg Rider; the Warboss leads the biggest camp (§22d) |
+| **Duskborn** (our dark elves) | A | under the Mana Wastes and around the Dead World Tree, A gates | Humanoid; weak Sun / resists Hex, Blight | elves of the dead World Tree, turned when it died. Ash-grey skin, amber eyes, armor of petrified bark and amethyst. Dusk Blade (vanishes and reappears behind you, leaving a shadow), Dusk Archer, Hexweaver, Dusk Warden. They avoid bright light, so lanterns and Sun skills matter. |
+| **Slimes** (ours: each has a visible **core**) | E-B | by biome | Ooze; Blunt only hurts when it hits the core / Slash and Pierce split it | **Mana Slime** (Mana Wastes, Crystal Grotto; splits on Physical, Storm pops it), **Brine Slime** (Salt Flats; resists Frost, leaves slippery salt), **Sulfur Slime** (Geyser Basin; bursts when burned), **Bog Slime** (Marsh; sticky, slows), **Rime Slime** (Ice Cathedral; weak Sun) |
+| **Mutated plants** | D-B | Capwood, Cloud Forest, Bloodmoon Steppe, around dungeon breaks | Plant; weak Sun, Frost / resists Blight | **Snapjaw** (looks like a bush, bites when you pass), **Spitbloom** (a turret flower spitting poison seeds), **Thornwalker** (a thornwood that pulls up its roots and walks), **Rift-vine** (grows out of corrupted ground near breaks, §9) |
+| **Rootwalkers** (our tree giants) | C-B | Cloud Forest, Elderwood | Plant; weak Sun, Slash / resists Pierce, Storm | stand still as trees. They wake when someone cuts trees nearby or at night, and fight slowly and hard. Elves treat them as guardians. |
+| **Wyverns** | A | Shattered Sky Plateau, Skyfall Isles | Draconic; weak Frost / resists Blight | dive, grab and drop, venom tail. Young ones in packs around the Matriarch. |
+| **Our own others** | various | — | — | **Mist Macaques** (§22c), **harpies** and **fairies** (§15), **Bloodmoon Wargs** (Beast, the wolf packs of the steppe), **Rime Husks** (Undead frozen dead, Ice Cathedral and Frozen Tomb gates), **Salt-walkers** (Undead crusted in salt, Salt Flats), **mist wraiths** (Spirit, Sky Pillars at night), and the gate originals **Rift Scavenger** and **Riftbound Sentinel** (gate prompt). |
+
+**In the gates:** each dungeon world theme (§9) draws from the families that fit it: Fungal Hollow from mutated plants and Bog Slimes, Frozen Tomb from Rime Husks and Rime Slimes, Crystal Grotto from Mana Slimes, Bone Ossuary from goblins and undead, Ember Depths from Sulfur Slimes and orcs, Mossy Crypt from Rootwalkers and Snapjaws. The vanilla stand-ins leave as our mobs arrive (§18).
+
+### 22g. Build order and which prompt each becomes
+
+Big builds go to Codex or Gemini as prompts; Claude draws the art and animations at the `TODO(claude-art)` markers and checks the work. Nothing here is a prompt yet.
+
+1. **Enemy attack framework, Riftbound Sentinel, Rift Scavenger:** built from `gemini-first-boss.md` (on `main` 2026-12-05). Everything else needs it.
+2. **Affinity 2.0** (§22b, code only, Codex): mob kinds from JSON, Frost and Blight, Slash/Pierce/Blunt from `WeaponClass`, ailments, the formula and `AffinityRules`, Hunter's Notes data. Can run in parallel with step 1.
+3. **Goblins and hobgoblins** (Gemini, code only, prompt `gemini-goblins-hobgoblins.md`): the first pack-role monsters, plus ranged attacks, attack tokens and knockback in the framework; warrens later.
+4. **Pillar Way and the sect's buildings, Mistfall Cave** (Claude, worldgen structures): static bridges first.
+5. **Hanging Mist Sect NPCs, ranks, trials and techniques** (Gemini): uses `npc/dialogue/`.
+6. **Houzhan, the Cloudstep Ape** (Gemini, code) + **Mist Macaques**.
+7. **Rope bridge physics** (§15, Codex): then upgrade the Pillar Way decks and add the Ape King's bridge phase.
+8. Then in rounds: slimes and mutated plants; Rootwalkers and Old Mossback; orcs, wargs and the Warboss; the other lords; Duskborn and the Root-Gnawer; wyverns and the Matriarch; the remaining mythical beasts.
+
+**Open questions for the owner:**
+- Is the Sky Pillars biome right for the Ape King (the Shattered Sky Plateau is the other choice)? This plan says Sky Pillars, and gives the plateau to the Wyvern Matriarch.
+- Names: are the working names good (Houzhan, Hanging Mist Sect, Varghast, Trimaw, Nithrak, Glasswing, Duskborn, Rootwalkers)?
+- The scripture: return it, keep it, or let the player choose?
+- Add Frost and Blight as new elements, and split Physical into Slash, Pierce and Blunt?
+- Huge creatures (dragons, the serpent, Varghast) are hard to animate well on plain vanilla model parts. GeckoLib would help but is a new dependency (§10 asks the owner first). Try without it first, or allow it for the big ones?
+
+### 22h. Short summary
+
+- **Biome bosses with lairs:** every biome of ours gets a lord in its own lair. The first and flagship is **Houzhan, the Cloudstep Ape** (our Monkey King) in **Mistfall Cave** in the Sky Pillars.
+- **Bridges:** the **Pillar Way** links the pillar tops with rope, chain and stone bridges; it becomes the swaying physics bridge once that is built.
+- **Monk sect:** the **Hanging Mist Sect** lives on the pillars. Its NPCs teach **seven learnable skills** (Cloud Step, Falling Leaf, Iron Palm and more) as you rise through its ranks by trials, the last one after beating the Ape King.
+- **Mythical beasts:** our versions of **Fenrir** (Varghast), **Cerberus** (Trimaw), **Nidhogg** (Nithrak), the **world serpent**, and a **crystal dragon** (Glasswing). Wyverns are monsters with a Matriarch boss.
+- **Monsters:** goblins, hobgoblins, orcs, our dark elves (**Duskborn**), slimes with cores, mutated plants, tree giants (**Rootwalkers**), wyverns and our own extras.
+- **Attributes matter:** every mob gets a kind, two new elements (**Frost**, **Blight**), weapon damage types (**Slash, Pierce, Blunt**) and ailments, so the right weapon or element makes a hard fight fair.
+- **Next step:** the enemy attack framework (Sentinel prompt) first, then Affinity 2.0 and the Ape King's pillars.
