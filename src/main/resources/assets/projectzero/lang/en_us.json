@@ -662,5 +662,8 @@
   "message.projectzero.oil.applied": "Coated weapon with %s oil for 3 minutes.",
   "screen.projectzero.hunters_notes": "Hunter's Notes",
   "screen.projectzero.hunters_notes.empty": "Defeat 5 of any creature to record its affinities here.",
-  "message.projectzero.notes.unlocked": "Hunter's Notes updated: %s affinities recorded."
+  "message.projectzero.notes.unlocked": "Hunter's Notes updated: %s affinities recorded.",
+  "block.projectzero.lair_heart": "Lair Heart",
+  "block.projectzero.lair_seal_marker": "Lair Seal Marker",
+  "message.projectzero.lair.first_kill": "First victory over %s! Lair trophy awarded."
 }

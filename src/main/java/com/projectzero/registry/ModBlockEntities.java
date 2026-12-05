@@ -32,4 +32,11 @@ public final class ModBlockEntities {
                     () -> BlockEntityType.Builder.of(
                             com.projectzero.sect.SectPostBlockEntity::new,
                             ModBlocks.SECT_POST.get()).build(null));
+
+    @SuppressWarnings("DataFlowIssue")
+    public static final RegistryObject<BlockEntityType<com.projectzero.lairs.LairHeartBlockEntity>> LAIR_HEART =
+            BLOCK_ENTITIES.register("lair_heart",
+                    () -> BlockEntityType.Builder.of(
+                            com.projectzero.lairs.LairHeartBlockEntity::new,
+                            ModBlocks.LAIR_HEART.get()).build(null));
 }

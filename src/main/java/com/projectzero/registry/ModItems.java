@@ -164,4 +164,10 @@ public final class ModItems {
             () -> new com.projectzero.affinity.WeaponOilItem(com.projectzero.affinity.DamageTag.FROST));
     public static final RegistryObject<Item> BLIGHT_OIL = ITEMS.register("blight_oil",
             () -> new com.projectzero.affinity.WeaponOilItem(com.projectzero.affinity.DamageTag.BLIGHT));
+
+    // ---- Lair Framework Structure Blocks (TODO(claude-art)) ----
+    public static final RegistryObject<Item> LAIR_HEART = ITEMS.register("lair_heart",
+            () -> new BlockItem(ModBlocks.LAIR_HEART.get(), new Item.Properties()));
+    public static final RegistryObject<Item> LAIR_SEAL_MARKER = ITEMS.register("lair_seal_marker",
+            () -> new BlockItem(ModBlocks.LAIR_SEAL_MARKER.get(), new Item.Properties()));
 }

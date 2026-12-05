@@ -167,6 +167,12 @@ public final class ModBlocks {
     public static final RegistryObject<Block> SECT_POST = BLOCKS.register("sect_post",
             com.projectzero.sect.SectPostBlock::new);
 
+    /** Overworld biome-lord lair arena centre & doorway seal marker. TODO(claude-art) */
+    public static final RegistryObject<Block> LAIR_HEART = BLOCKS.register("lair_heart",
+            com.projectzero.lairs.LairHeartBlock::new);
+    public static final RegistryObject<Block> LAIR_SEAL_MARKER = BLOCKS.register("lair_seal_marker",
+            com.projectzero.lairs.LairSealMarkerBlock::new);
+
     private static BlockBehaviour.Properties crystalProperties(int light) {
         return BlockBehaviour.Properties.of()
                 .mapColor(MapColor.COLOR_LIGHT_BLUE)
