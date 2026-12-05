@@ -11,6 +11,10 @@ import com.projectzero.mobs.goblin.GoblinRules;
 import com.projectzero.mobs.goblin.GoblinSlingerEntity;
 import com.projectzero.mobs.goblin.GoblinTotemBearerEntity;
 import com.projectzero.mobs.goblin.GoblinWarTotemEntity;
+import com.projectzero.mobs.hobgoblin.HobgoblinCaptainEntity;
+import com.projectzero.mobs.hobgoblin.HobgoblinRules;
+import com.projectzero.mobs.hobgoblin.HobgoblinShieldbearerEntity;
+import com.projectzero.mobs.hobgoblin.HobgoblinSpearmanEntity;
 import com.projectzero.mobs.scavenger.RiftScavengerEntity;
 import com.projectzero.mobs.scavenger.ScavengerRules;
 import com.projectzero.mobs.sentinel.RiftboundSentinelEntity;
@@ -106,6 +110,27 @@ public final class ModEntities {
                             .clientTrackingRange(8)
                             .build("goblin_war_totem"));
 
+    public static final RegistryObject<EntityType<HobgoblinShieldbearerEntity>> HOBGOBLIN_SHIELDBEARER =
+            ENTITIES.register("hobgoblin_shieldbearer",
+                    () -> EntityType.Builder.<HobgoblinShieldbearerEntity>of(HobgoblinShieldbearerEntity::new, MobCategory.MONSTER)
+                            .sized(HobgoblinRules.HITBOX_WIDTH, HobgoblinRules.HITBOX_HEIGHT)
+                            .clientTrackingRange(10)
+                            .build("hobgoblin_shieldbearer"));
+
+    public static final RegistryObject<EntityType<HobgoblinSpearmanEntity>> HOBGOBLIN_SPEARMAN =
+            ENTITIES.register("hobgoblin_spearman",
+                    () -> EntityType.Builder.<HobgoblinSpearmanEntity>of(HobgoblinSpearmanEntity::new, MobCategory.MONSTER)
+                            .sized(HobgoblinRules.HITBOX_WIDTH, HobgoblinRules.HITBOX_HEIGHT)
+                            .clientTrackingRange(10)
+                            .build("hobgoblin_spearman"));
+
+    public static final RegistryObject<EntityType<HobgoblinCaptainEntity>> HOBGOBLIN_CAPTAIN =
+            ENTITIES.register("hobgoblin_captain",
+                    () -> EntityType.Builder.<HobgoblinCaptainEntity>of(HobgoblinCaptainEntity::new, MobCategory.MONSTER)
+                            .sized(HobgoblinRules.HITBOX_WIDTH, HobgoblinRules.HITBOX_HEIGHT)
+                            .clientTrackingRange(10)
+                            .build("hobgoblin_captain"));
+
     private static RegistryObject<EntityType<AssociationStaffEntity>> registerStaff(String name, StaffRole role) {
         return ENTITIES.register(name,
                 () -> EntityType.Builder.<AssociationStaffEntity>of((t, l) -> new AssociationStaffEntity(t, l, role), MobCategory.CREATURE)
@@ -127,5 +152,8 @@ public final class ModEntities {
         event.put(GOBLIN_SLINGER.get(), GoblinSlingerEntity.createAttributes().build());
         event.put(GOBLIN_HEXER.get(), GoblinHexerEntity.createAttributes().build());
         event.put(GOBLIN_TOTEM_BEARER.get(), GoblinTotemBearerEntity.createAttributes().build());
+        event.put(HOBGOBLIN_SHIELDBEARER.get(), HobgoblinShieldbearerEntity.createAttributes().build());
+        event.put(HOBGOBLIN_SPEARMAN.get(), HobgoblinSpearmanEntity.createAttributes().build());
+        event.put(HOBGOBLIN_CAPTAIN.get(), HobgoblinCaptainEntity.createAttributes().build());
     }
 }

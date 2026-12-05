@@ -1,0 +1,27 @@
+{
+  "windup": 10,
+  "signal": 5,
+  "strike": 2,
+  "end_pose": 5,
+  "recover": 14,
+  "reach": 3.0,
+  "arc": 95,
+  "damage": 1.0,
+  "poise_damage": 8.0,
+  "knockback": 0.45,
+  "parryable": true,
+  "ground_only": false,
+  "lunge": 0.2,
+  "min_range": 0.0,
+  "max_range": 3.4,
+  "weight": 24,
+  "cooldown": 24,
+  "min_phase": 1,
+  "chain": "captain_combo_2",
+  "sounds": {
+    "windup": "minecraft:entity.vindicator.ambient",
+    "signal": "minecraft:entity.player.attack.nodamage",
+    "strike": "minecraft:entity.player.attack.sweep",
+    "impact": "minecraft:entity.player.attack.strong"
+  }
+}

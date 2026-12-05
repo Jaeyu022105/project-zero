@@ -6,6 +6,9 @@
     "projectzero:goblin_cutter",
     "projectzero:goblin_slinger",
     "projectzero:goblin_hexer",
-    "projectzero:goblin_totem_bearer"
+    "projectzero:goblin_totem_bearer",
+    "projectzero:hobgoblin_shieldbearer",
+    "projectzero:hobgoblin_spearman",
+    "projectzero:hobgoblin_captain"
   ]
 }

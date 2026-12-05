@@ -39,6 +39,9 @@ public final class ClientModEvents {
         event.registerEntityRenderer(ModEntities.GOBLIN_HEXER.get(), com.projectzero.client.mob.GoblinRenderer::new);
         event.registerEntityRenderer(ModEntities.GOBLIN_TOTEM_BEARER.get(), com.projectzero.client.mob.GoblinRenderer::new);
         event.registerEntityRenderer(ModEntities.GOBLIN_WAR_TOTEM.get(), com.projectzero.client.mob.GoblinWarTotemRenderer::new);
+        event.registerEntityRenderer(ModEntities.HOBGOBLIN_SHIELDBEARER.get(), com.projectzero.client.mob.HobgoblinRenderer::new);
+        event.registerEntityRenderer(ModEntities.HOBGOBLIN_SPEARMAN.get(), com.projectzero.client.mob.HobgoblinRenderer::new);
+        event.registerEntityRenderer(ModEntities.HOBGOBLIN_CAPTAIN.get(), com.projectzero.client.mob.HobgoblinRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.GATE_PORTAL.get(), GateRiftRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.BOUNTY_BOARD.get(), BountyBoardRenderer::new);
     }

@@ -58,7 +58,7 @@ public final class MobCommands {
                                                                 IntegerArgumentType.getInteger(ctx, "level")))))))
                         .then(Commands.literal("pack")
                                 .then(Commands.argument("family", StringArgumentType.word())
-                                        .suggests((c, b) -> SharedSuggestionProvider.suggest(List.of("goblin"), b))
+                                        .suggests((c, b) -> SharedSuggestionProvider.suggest(List.of("goblin", "hobgoblin"), b))
                                         .then(Commands.argument("rank", StringArgumentType.word())
                                                 .suggests((c, b) -> SharedSuggestionProvider.suggest(RANKS, b))
                                                 .executes(ctx -> spawnPack(
@@ -83,6 +83,13 @@ public final class MobCommands {
             var spawned = com.projectzero.mobs.goblin.GoblinPack.spawnStandardPack(
                     level, center, rank, -1, MobSpawnType.COMMAND);
             source.sendSuccess(() -> Component.literal("Spawned goblin pack (" + spawned.size()
+                    + " mobs, rank " + rank.name() + ")"), false);
+            return spawned.size();
+        }
+        if ("hobgoblin".equals(family)) {
+            var spawned = com.projectzero.mobs.hobgoblin.HobgoblinPack.spawnStandardSquad(
+                    level, center, rank, -1, MobSpawnType.COMMAND);
+            source.sendSuccess(() -> Component.literal("Spawned hobgoblin squad (" + spawned.size()
                     + " mobs, rank " + rank.name() + ")"), false);
             return spawned.size();
         }

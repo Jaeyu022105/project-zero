@@ -57,6 +57,8 @@ public final class EnemyReactions {
         if (e instanceof com.projectzero.mobs.sentinel.RiftboundSentinelEntity) return Blood.STONE;
         if (e instanceof com.projectzero.mobs.scavenger.RiftScavengerEntity) return Blood.VOID;
         if (e instanceof com.projectzero.mobs.goblin.AbstractGoblinEntity) return Blood.ICHOR;
+        // TODO(claude-art): confirm hobgoblin blood color (currently RED).
+        if (e instanceof com.projectzero.mobs.hobgoblin.AbstractHobgoblinEntity) return Blood.RED;
         if (e instanceof AbstractSkeleton || e instanceof SkeletonHorse || e instanceof WitherBoss) return Blood.BONE;
         if (e instanceof MagmaCube || e instanceof Blaze) return Blood.EMBER;
         if (e instanceof Slime) return Blood.GOO;

@@ -1,0 +1,26 @@
+{
+  "windup": 12,
+  "signal": 5,
+  "strike": 2,
+  "end_pose": 6,
+  "recover": 24,
+  "reach": 4.2,
+  "arc": 30,
+  "damage": 1.05,
+  "poise_damage": 6.0,
+  "knockback": 0.45,
+  "parryable": true,
+  "ground_only": false,
+  "lunge": 0.25,
+  "min_range": 0.0,
+  "max_range": 4.4,
+  "weight": 28,
+  "cooldown": 22,
+  "min_phase": 1,
+  "sounds": {
+    "windup": "minecraft:entity.vindicator.ambient",
+    "signal": "minecraft:item.trident.throw",
+    "strike": "minecraft:entity.player.attack.sweep",
+    "impact": "minecraft:item.trident.hit"
+  }
+}
