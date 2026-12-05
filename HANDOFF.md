@@ -3290,3 +3290,15 @@ Owner correction: take the video as inspiration only and make it our own (colors
 1. Owner playtest of the Sentinel, Scavenger, goblin pack and hobgoblin squad (none checked in `runClient`).
 2. Claude art pass for the Sentinel, Scavenger, goblins and hobgoblins (`TODO(claude-art)` lists in the two Gemini logs).
 3. Claude worldgen: Pillar Way, sect monastery and Mistfall Cave, placing the sect post blocks from the sect prompt.
+
+---
+
+### Session Log — 2026-12-05 (Claude: owner notes on world bosses and mob art)
+
+**Changes Made**
+- DESIGN-DOCUMENT §22a: dungeon bosses stay in gates; biome lords and mythical beasts live only in overworld structures and never come from gates or dungeon breaks.
+- DESIGN-DOCUMENT §22a and ROADMAP items 39-40: owner says mob scale is off and skins are flat 2D on scaled human bodies. Every mob needs its own 3D model, shaded skins and real-creature scale. Claude's art task, next before more placeholder families.
+
+**Remaining Recommendations**
+1. Claude: mob art overhaul for the Sentinel, Scavenger, goblins and hobgoblins.
+

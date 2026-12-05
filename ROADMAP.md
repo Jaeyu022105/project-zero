@@ -65,6 +65,9 @@ Status: ✅ done · 🔨 in progress · ⏳ next · ⬜ later
 37. ⬜ **Biome lords** for the other biomes, each in a lair, with Association bounties.
 38. ⬜ **The first continent's five mythical beasts:** Varghast (Fenrir-inspired), Trimaw (Cerberus-inspired), Nithrak the Root-Gnawer, the Coil Beneath the Bay, Glasswing the Crystal Dragon (raisable, item 32).
 
+39. ⏳ **Mob art overhaul (Claude, owner 2026-12-05):** real 3D models with depth and detail, shaded skins and correct scale for the Sentinel, Scavenger, goblins, hobgoblins and every later mob; no scaled human bodies. Do this before more monster families get placeholder art.
+40. ⬜ **World bosses live outside gates:** biome lords and mythical beasts sit in their own overworld structures, never in a gate or a dungeon break (DESIGN-DOCUMENT §22a).
+
 ## Later
 - ⬜ **Music, once the mod is finished (owner 2026-12-04):** original boss and dungeon music made with ACE-Step 1.5 (MIT, free, local). Tracks: Riftbound Sentinel phase 1, phase 2, 50% transition sting, defeated sting; one ambience loop per dungeon world (8); gate rift hum. The owner's AMD RX 6650 XT isn't supported by ACE-Step's official Windows ROCm route, so the plan is acestep.cpp (Vulkan) on his PC, with acemusic.ai or CPU mode as fallbacks. Claude: setup, prompts, OGG conversion and loop prep. Codex (code only): `ModSounds`, `sounds.json` with `stream: true`, server-driven boss music (arena seal, phase change, death/reset), per-theme dungeon music. Setup guide and prompts: Claude Doc "Project Zero music with ACE-Step".
 - Job trials and job upgrades, more jobs, bosses and biomes, mana crystal shard uses, the Monarch path.
