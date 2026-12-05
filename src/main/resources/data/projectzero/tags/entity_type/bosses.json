@@ -4,6 +4,7 @@
     "minecraft:elder_guardian",
     "minecraft:warden",
     "minecraft:wither",
-    "minecraft:ender_dragon"
+    "minecraft:ender_dragon",
+    "projectzero:riftbound_sentinel"
   ]
 }

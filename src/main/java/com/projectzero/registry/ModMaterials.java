@@ -36,6 +36,9 @@ public final class ModMaterials {
     public static final RegistryObject<Item> VENOM_GLAND = material("venom_gland", "tooltip.projectzero.source.arachnid");
     public static final RegistryObject<Item> BONE_SHARD = material("bone_shard", "tooltip.projectzero.source.undead");
     public static final RegistryObject<Item> ROTTEN_SINEW = material("rotten_sinew", "tooltip.projectzero.source.undead");
+    // TODO(claude-art): replace placeholder item textures for scavenger_talon and sentinel_crystal_plate.
+    public static final RegistryObject<Item> SCAVENGER_TALON = material("scavenger_talon", "tooltip.projectzero.source.rift_scavenger");
+    public static final RegistryObject<Item> SENTINEL_CRYSTAL_PLATE = material("sentinel_crystal_plate", "tooltip.projectzero.source.riftbound_sentinel");
 
     public static final RegistryObject<Item> MONSTER_CRYSTAL_E = crystal("monster_crystal_e", Rarity.COMMON, false);
     public static final RegistryObject<Item> MONSTER_CRYSTAL_D = crystal("monster_crystal_d", Rarity.UNCOMMON, false);

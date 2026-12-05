@@ -4,6 +4,10 @@ import com.projectzero.ProjectZero;
 import com.projectzero.association.npc.AssociationStaffEntity;
 import com.projectzero.association.npc.StaffRole;
 import com.projectzero.domain.JobCardEntity;
+import com.projectzero.mobs.scavenger.RiftScavengerEntity;
+import com.projectzero.mobs.scavenger.ScavengerRules;
+import com.projectzero.mobs.sentinel.RiftboundSentinelEntity;
+import com.projectzero.mobs.sentinel.SentinelRules;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraftforge.event.entity.EntityAttributeCreationEvent;
@@ -38,6 +42,20 @@ public final class ModEntities {
     public static final RegistryObject<EntityType<AssociationStaffEntity>> ASSOCIATION_LOUNGE_HUNTER =
             registerStaff("association_lounge_hunter", StaffRole.LOUNGE_HUNTER);
 
+    public static final RegistryObject<EntityType<RiftboundSentinelEntity>> RIFTBOUND_SENTINEL =
+            ENTITIES.register("riftbound_sentinel",
+                    () -> EntityType.Builder.<RiftboundSentinelEntity>of(RiftboundSentinelEntity::new, MobCategory.MONSTER)
+                            .sized(SentinelRules.HITBOX_WIDTH, SentinelRules.HITBOX_HEIGHT)
+                            .clientTrackingRange(10)
+                            .build("riftbound_sentinel"));
+
+    public static final RegistryObject<EntityType<RiftScavengerEntity>> RIFT_SCAVENGER =
+            ENTITIES.register("rift_scavenger",
+                    () -> EntityType.Builder.<RiftScavengerEntity>of(RiftScavengerEntity::new, MobCategory.MONSTER)
+                            .sized(ScavengerRules.HITBOX_WIDTH, ScavengerRules.HITBOX_HEIGHT)
+                            .clientTrackingRange(10)
+                            .build("rift_scavenger"));
+
     private static RegistryObject<EntityType<AssociationStaffEntity>> registerStaff(String name, StaffRole role) {
         return ENTITIES.register(name,
                 () -> EntityType.Builder.<AssociationStaffEntity>of((t, l) -> new AssociationStaffEntity(t, l, role), MobCategory.CREATURE)
@@ -53,5 +71,7 @@ public final class ModEntities {
         event.put(ASSOCIATION_QUEST_CLERK.get(), attrs);
         event.put(ASSOCIATION_APPRAISER.get(), attrs);
         event.put(ASSOCIATION_LOUNGE_HUNTER.get(), attrs);
+        event.put(RIFTBOUND_SENTINEL.get(), RiftboundSentinelEntity.createAttributes().build());
+        event.put(RIFT_SCAVENGER.get(), RiftScavengerEntity.createAttributes().build());
     }
 }

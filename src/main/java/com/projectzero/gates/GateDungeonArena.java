@@ -209,6 +209,64 @@ public final class GateDungeonArena {
         return new BlockPos(b.x, sea ? waterLevel(slot) + 1 : b.floor + 2, b.z + b.rz - 7);
     }
 
+    /** Bounding box enclosing the boss cavern of {@code slot}. */
+    public static AABB bossArenaBounds(int slot, GateSize size, boolean sea) {
+        Cave b = layout(slot, size, sea).boss();
+        return new AABB(
+                b.x - b.rx - 2, b.floor - 2, b.z - b.rz - 2,
+                b.x + b.rx + 3, b.floor + b.h + 4, b.z + b.rz + 3);
+    }
+
+    /**
+     * Candidate block positions spanning the tunnel mouth into the boss cavern so
+     * {@link BossArenaLockService} can plug all air cells with {@code rift_seal}.
+     */
+    public static List<BlockPos> bossTunnelMouthPositions(int slot, GateSize size, boolean sea) {
+        Layout layout = layout(slot, size, sea);
+        Cave boss = layout.boss();
+        Tunnel entrance = null;
+        for (Tunnel t : layout.tunnels) {
+            if (t.b == boss || t.a == boss) {
+                entrance = t;
+                break;
+            }
+        }
+        if (entrance == null) return List.of();
+
+        double dx = entrance.bendX - boss.x;
+        double dz = entrance.bendZ - boss.z;
+        double len = Math.hypot(dx, dz);
+        if (len < 1.0E-4) return List.of();
+        double dirX = dx / len;
+        double dirZ = dz / len;
+        double perpX = -dirZ;
+        double perpZ = dirX;
+
+        // Place the plug just outside the boss cavern rim inside the incoming tunnel.
+        double rimDist = Math.min(len * 0.75, boss.reach() + 2.0);
+        double cx = boss.x + dirX * rimDist;
+        double cz = boss.z + dirZ * rimDist;
+        Cave other = entrance.b == boss ? entrance.a : entrance.b;
+        double f = rimDist / len;
+        int floorY = (int) Math.round(boss.floor + (((boss.floor + other.floor) / 2.0) - boss.floor) * f);
+
+        int halfWidth = entrance.w + 3;
+        int minY = floorY - 1;
+        int maxY = floorY + entrance.hgt + 3;
+
+        java.util.LinkedHashSet<BlockPos> out = new java.util.LinkedHashSet<>();
+        for (int along = -1; along <= 1; along++) {
+            for (int side = -halfWidth; side <= halfWidth; side++) {
+                int bx = (int) Math.round(cx + dirX * along + perpX * side);
+                int bz = (int) Math.round(cz + dirZ * along + perpZ * side);
+                for (int y = minY; y <= maxY; y++) {
+                    out.add(new BlockPos(bx, y, bz));
+                }
+            }
+        }
+        return new ArrayList<>(out);
+    }
+
     /** Sea dungeons are flooded up to (and including) this Y: the entrance floor. */
     static int waterLevel(int slot) {
         return origin(slot).getY();
@@ -297,10 +355,11 @@ public final class GateDungeonArena {
     }
 
     private static EntityType<?>[] mobsFor(GateRank rank) {
+        EntityType<?> scavenger = com.projectzero.registry.ModEntities.RIFT_SCAVENGER.get();
         return switch (rank) {
-            case E -> new EntityType<?>[]{EntityType.ZOMBIE, EntityType.SPIDER, EntityType.SKELETON};
-            case D -> new EntityType<?>[]{EntityType.ZOMBIE, EntityType.SKELETON, EntityType.SPIDER, EntityType.CAVE_SPIDER};
-            case C -> new EntityType<?>[]{EntityType.SKELETON, EntityType.ZOMBIE, EntityType.VINDICATOR, EntityType.SPIDER};
+            case E -> new EntityType<?>[]{EntityType.ZOMBIE, EntityType.SPIDER, EntityType.SKELETON, EntityType.ZOMBIE, scavenger, scavenger};
+            case D -> new EntityType<?>[]{EntityType.ZOMBIE, EntityType.SKELETON, EntityType.SPIDER, EntityType.CAVE_SPIDER, scavenger, scavenger};
+            case C -> new EntityType<?>[]{EntityType.SKELETON, EntityType.ZOMBIE, EntityType.VINDICATOR, EntityType.SPIDER, scavenger, scavenger};
             case B -> new EntityType<?>[]{EntityType.VINDICATOR, EntityType.SKELETON, EntityType.STRAY, EntityType.HUSK};
             case A -> new EntityType<?>[]{EntityType.DROWNED, EntityType.STRAY, EntityType.VINDICATOR, EntityType.EVOKER};
             case S -> new EntityType<?>[]{EntityType.WITHER_SKELETON, EntityType.VINDICATOR, EntityType.BLAZE, EntityType.SKELETON};
@@ -801,8 +860,7 @@ public final class GateDungeonArena {
         EntityType<? extends Mob> bossType = sea
                 ? (rank.ordinal() >= GateRank.A.ordinal() ? EntityType.ELDER_GUARDIAN : EntityType.DROWNED)
                 : switch (rank) {
-                    case E, D -> EntityType.HUSK;
-                    case C, B -> EntityType.VINDICATOR;
+                    case E, D, C, B -> com.projectzero.registry.ModEntities.RIFTBOUND_SENTINEL.get();
                     case A, S -> EntityType.WITHER_SKELETON;
                 };
         Mob boss = bossType.create(level);

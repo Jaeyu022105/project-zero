@@ -149,6 +149,20 @@ public final class ModBlocks {
             () -> new com.projectzero.association.board.AssociationSignBlock(BlockBehaviour.Properties.of()
                     .mapColor(MapColor.WOOD).strength(1.5F).sound(SoundType.WOOD).noOcclusion()));
 
+    /** Unbreakable translucent barrier sealing a dungeon boss cavern's tunnel mouth during combat. TODO(claude-art) */
+    public static final RegistryObject<Block> RIFT_SEAL = BLOCKS.register("rift_seal",
+            () -> new com.projectzero.gates.RiftSealBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.COLOR_CYAN)
+                    .strength(-1.0F, 3600000.0F)
+                    .noLootTable()
+                    .sound(SoundType.AMETHYST)
+                    .lightLevel(state -> 9)
+                    .noOcclusion()
+                    .isViewBlocking((state, level, pos) -> false)
+                    .isSuffocating((state, level, pos) -> false)
+                    .isRedstoneConductor((state, level, pos) -> false)
+                    .pushReaction(PushReaction.BLOCK)));
+
     private static BlockBehaviour.Properties crystalProperties(int light) {
         return BlockBehaviour.Properties.of()
                 .mapColor(MapColor.COLOR_LIGHT_BLUE)

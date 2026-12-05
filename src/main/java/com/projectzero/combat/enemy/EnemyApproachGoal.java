@@ -1,0 +1,85 @@
+package com.projectzero.combat.enemy;
+
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.PathfinderMob;
+import net.minecraft.world.entity.ai.goal.Goal;
+
+import java.util.EnumSet;
+
+/**
+ * Replaces vanilla {@code MeleeAttackGoal} for framework mobs: approaches the target to
+ * {@code preferredDistance}, strafes lightly while idle between attacks, and yields completely
+ * while {@link EnemyAttackController} is executing an attack, stagger, or transition.
+ */
+public class EnemyApproachGoal extends Goal {
+    private final PathfinderMob mob;
+    private final EnemyAttackController controller;
+    private final double speedModifier;
+    private final double preferredDistance;
+    private final float strafeSpeed;
+
+    private int repathTicks = 0;
+    private int strafeDir = 1;
+    private int strafeFlipTicks = 0;
+
+    public EnemyApproachGoal(PathfinderMob mob, EnemyAttackController controller,
+                             double speedModifier, double preferredDistance, float strafeSpeed) {
+        this.mob = mob;
+        this.controller = controller;
+        this.speedModifier = speedModifier;
+        this.preferredDistance = preferredDistance;
+        this.strafeSpeed = strafeSpeed;
+        this.setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
+    }
+
+    @Override
+    public boolean canUse() {
+        LivingEntity target = mob.getTarget();
+        return target != null && target.isAlive() && controller.isIdle();
+    }
+
+    @Override
+    public boolean canContinueToUse() {
+        LivingEntity target = mob.getTarget();
+        return target != null && target.isAlive() && controller.isIdle();
+    }
+
+    @Override
+    public void start() {
+        repathTicks = 0;
+        strafeDir = mob.getRandom().nextBoolean() ? 1 : -1;
+        strafeFlipTicks = 30 + mob.getRandom().nextInt(30);
+    }
+
+    @Override
+    public void stop() {
+        mob.getNavigation().stop();
+        mob.getMoveControl().strafe(0.0F, 0.0F);
+    }
+
+    @Override
+    public void tick() {
+        LivingEntity target = mob.getTarget();
+        if (target == null) return;
+
+        mob.getLookControl().setLookAt(target, 30.0F, 30.0F);
+        double dist = mob.distanceTo(target);
+
+        if (--strafeFlipTicks <= 0) {
+            strafeDir = -strafeDir;
+            strafeFlipTicks = 30 + mob.getRandom().nextInt(35);
+        }
+
+        if (dist > preferredDistance + 0.75) {
+            mob.getMoveControl().strafe(0.0F, 0.0F);
+            if (--repathTicks <= 0) {
+                repathTicks = 4 + mob.getRandom().nextInt(4);
+                mob.getNavigation().moveTo(target, speedModifier);
+            }
+        } else {
+            mob.getNavigation().stop();
+            float forward = dist < preferredDistance - 1.1 ? -0.35F : 0.0F;
+            mob.getMoveControl().strafe(forward, strafeDir * strafeSpeed);
+        }
+    }
+}

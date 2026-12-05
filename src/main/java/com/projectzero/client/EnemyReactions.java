@@ -53,6 +53,9 @@ public final class EnemyReactions {
     private static final double RANGE_SQ = 48 * 48;
 
     public static Blood bloodOf(Entity e) {
+        // TODO(claude-art): give Riftbound Sentinel its own crystal-tinted stone chip blood color if desired.
+        if (e instanceof com.projectzero.mobs.sentinel.RiftboundSentinelEntity) return Blood.STONE;
+        if (e instanceof com.projectzero.mobs.scavenger.RiftScavengerEntity) return Blood.VOID;
         if (e instanceof AbstractSkeleton || e instanceof SkeletonHorse || e instanceof WitherBoss) return Blood.BONE;
         if (e instanceof MagmaCube || e instanceof Blaze) return Blood.EMBER;
         if (e instanceof Slime) return Blood.GOO;

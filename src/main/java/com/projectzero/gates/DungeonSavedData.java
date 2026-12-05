@@ -4,13 +4,16 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.LongArrayTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.saveddata.SavedData;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -40,6 +43,8 @@ public class DungeonSavedData extends SavedData {
         public boolean bossWalkedOut;
         /** Origin-dimension gameTime when players entered this dungeon during a break (-1 when nobody inside). */
         public long insidePauseStartedAt = -1L;
+        /** Positions currently sealed with {@code projectzero:rift_seal} across the boss tunnel mouth. */
+        public final List<BlockPos> sealedBlocks = new ArrayList<>();
 
         public DungeonRecord(int slot, GateRank rank, GateSize size, ResourceLocation originDim,
                              BlockPos gateAnchor, boolean alongX, boolean built, boolean cleared) {
@@ -116,6 +121,23 @@ public class DungeonSavedData extends SavedData {
         }
     }
 
+    public void setSealedBlocks(int slot, List<BlockPos> positions) {
+        DungeonRecord r = records.get(slot);
+        if (r != null) {
+            r.sealedBlocks.clear();
+            r.sealedBlocks.addAll(positions);
+            setDirty();
+        }
+    }
+
+    public void clearSealedBlocks(int slot) {
+        DungeonRecord r = records.get(slot);
+        if (r != null && !r.sealedBlocks.isEmpty()) {
+            r.sealedBlocks.clear();
+            setDirty();
+        }
+    }
+
     @Override
     public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
         tag.putInt("NextSlot", nextSlot);
@@ -136,6 +158,11 @@ public class DungeonSavedData extends SavedData {
             rt.putBoolean("Broken", r.broken);
             if (r.bossWalkedOut) rt.putBoolean("BossWalkedOut", true);
             if (r.insidePauseStartedAt >= 0L) rt.putLong("InsidePauseStartedAt", r.insidePauseStartedAt);
+            if (!r.sealedBlocks.isEmpty()) {
+                long[] arr = new long[r.sealedBlocks.size()];
+                for (int i = 0; i < r.sealedBlocks.size(); i++) arr[i] = r.sealedBlocks.get(i).asLong();
+                rt.put("SealedBlocks", new LongArrayTag(arr));
+            }
             list.add(rt);
         }
         tag.put("Records", list);
@@ -165,6 +192,11 @@ public class DungeonSavedData extends SavedData {
                 rec.broken = rt.getBoolean("Broken");
                 rec.bossWalkedOut = rt.getBoolean("BossWalkedOut");
                 rec.insidePauseStartedAt = rt.contains("InsidePauseStartedAt") ? rt.getLong("InsidePauseStartedAt") : -1L;
+                if (rt.contains("SealedBlocks", Tag.TAG_LONG_ARRAY)) {
+                    for (long packed : rt.getLongArray("SealedBlocks")) {
+                        rec.sealedBlocks.add(BlockPos.of(packed));
+                    }
+                }
                 data.records.put(slot, rec);
             }
         }

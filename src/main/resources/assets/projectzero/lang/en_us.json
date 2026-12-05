@@ -476,5 +476,13 @@
   "message.projectzero.minimap.north_up": "Minimap: north up",
   "message.projectzero.minimap.rotating": "Minimap: turns with your view",
   "minimap.projectzero.area.sealed_zone": "Sealed Zone (%s-Rank)",
-  "hud.projectzero.party": "PARTY"
+  "hud.projectzero.party": "PARTY",
+  "entity.projectzero.riftbound_sentinel": "Riftbound Sentinel",
+  "entity.projectzero.rift_scavenger": "Rift Scavenger",
+  "block.projectzero.rift_seal": "Rift Seal",
+  "item.projectzero.scavenger_talon": "Scavenger Talon",
+  "item.projectzero.sentinel_crystal_plate": "Sentinel Crystal Plate",
+  "tooltip.projectzero.source.rift_scavenger": "Dropped by Rift Scavengers",
+  "tooltip.projectzero.source.riftbound_sentinel": "Dropped by the Riftbound Sentinel",
+  "message.projectzero.sentinel.phase_two": "The Sentinel's crystals flare."
 }
