@@ -70,6 +70,17 @@ public final class SectEvents {
                 } else if (role == SectRole.ELDER_OF_STILLNESS && rank.atLeast(SectRank.INNER_DISCIPLE)) {
                     options.add(new DialogueOption("trial_info_stillness",
                             Component.translatable("dialogue.projectzero.sect.opt.info_stillness"), OptionKind.TALK));
+                } else if (role == SectRole.SCRIPTURE_KEEPER && rank.atLeast(SectRank.OUTER_DISCIPLE)) {
+                    if (SectTrialService.isInTrial(player, SectTrialService.TRIAL_RELICS)) {
+                        options.add(new DialogueOption("trial_turnin_relics",
+                                Component.translatable("dialogue.projectzero.sect.opt.turnin_relics"), OptionKind.ACTION));
+                    } else {
+                        options.add(new DialogueOption("trial_start_relics",
+                                Component.translatable("dialogue.projectzero.sect.opt.start_relics"), OptionKind.ACTION));
+                    }
+                } else if (role == SectRole.SECT_MASTER) {
+                    options.add(new DialogueOption("trial_return_scripture",
+                            Component.translatable("dialogue.projectzero.sect.opt.return_scripture"), OptionKind.ACTION));
                 }
                 if (isElder(role) && rank.atLeast(SectRank.OUTER_DISCIPLE)) {
                     options.add(new DialogueOption("trial_start_lesson",
@@ -96,6 +107,22 @@ public final class SectEvents {
                 if ("trial_start_lesson".equals(optionId) && isElder(npc.role())) {
                     SectTrialService.startEldersLesson(player, npc, lessonSkillFor(npc.role()));
                     return null;
+                }
+                if ("trial_start_relics".equals(optionId) && npc.role() == SectRole.SCRIPTURE_KEEPER) {
+                    SectTrialService.startStolenRelics(player);
+                    return SectDialogue.simpleReply(npc, Component.translatable("dialogue.projectzero.sect.relics_offer"));
+                }
+                if ("trial_turnin_relics".equals(optionId) && npc.role() == SectRole.SCRIPTURE_KEEPER) {
+                    boolean ok = SectTrialService.tryTurnInStolenRelics(player);
+                    return SectDialogue.simpleReply(npc, Component.translatable(ok
+                            ? "dialogue.projectzero.sect.relics_thanks"
+                            : "dialogue.projectzero.sect.relics_missing"));
+                }
+                if ("trial_return_scripture".equals(optionId) && npc.role() == SectRole.SECT_MASTER) {
+                    boolean ok = SectTrialService.tryReturnFoundingScripture(player);
+                    return SectDialogue.simpleReply(npc, Component.translatable(ok
+                            ? "dialogue.projectzero.sect.scripture_returned"
+                            : "dialogue.projectzero.sect.scripture_missing"));
                 }
                 return null;
             }

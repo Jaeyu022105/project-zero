@@ -44,6 +44,8 @@ public final class ModMaterials {
     public static final RegistryObject<Item> TOTEM_SHARD = material("totem_shard", "tooltip.projectzero.source.goblin_war_totem");
     public static final RegistryObject<Item> HOBGOBLIN_SHIELD_BOSS = material("hobgoblin_shield_boss", "tooltip.projectzero.source.hobgoblin_shieldbearer");
     public static final RegistryObject<Item> CAPTAINS_HORN = material("captains_horn", "tooltip.projectzero.source.hobgoblin_captain");
+    public static final RegistryObject<Item> CLOUDSTEP_FUR = material("cloudstep_fur", "tooltip.projectzero.source.ape");
+    public static final RegistryObject<Item> PILLARSTONE_PLATE = material("pillarstone_plate", "tooltip.projectzero.source.houzhan");
 
     public static final RegistryObject<Item> MONSTER_CRYSTAL_E = crystal("monster_crystal_e", Rarity.COMMON, false);
     public static final RegistryObject<Item> MONSTER_CRYSTAL_D = crystal("monster_crystal_d", Rarity.UNCOMMON, false);

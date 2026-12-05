@@ -1,0 +1,35 @@
+{
+  "type": "projectile",
+  "windup": 12,
+  "signal": 6,
+  "strike": 1,
+  "end_pose": 5,
+  "recover": 22,
+  "reach": 16.0,
+  "arc": 60,
+  "damage": 0.95,
+  "poise_damage": 6.0,
+  "knockback": 0.35,
+  "parryable": false,
+  "ground_only": false,
+  "lunge": 0.0,
+  "min_range": 5.0,
+  "max_range": 16.0,
+  "weight": 18,
+  "cooldown": 36,
+  "min_phase": 1,
+  "projectile": {
+    "entity": "projectzero:sling_stone",
+    "speed": 1.5,
+    "inaccuracy": 1.5,
+    "gravity": true,
+    "count": 1,
+    "spread": 0.0
+  },
+  "sounds": {
+    "windup": "minecraft:entity.snowball.throw",
+    "signal": "minecraft:entity.pillager.ambient",
+    "strike": "minecraft:entity.snowball.throw",
+    "impact": "minecraft:block.stone.break"
+  }
+}

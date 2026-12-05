@@ -170,4 +170,15 @@ public final class ModItems {
             () -> new BlockItem(ModBlocks.LAIR_HEART.get(), new Item.Properties()));
     public static final RegistryObject<Item> LAIR_SEAL_MARKER = ITEMS.register("lair_seal_marker",
             () -> new BlockItem(ModBlocks.LAIR_SEAL_MARKER.get(), new Item.Properties()));
+
+    // ---- Houzhan & Mist Macaque Drops (TODO(claude-art) icons) ----
+    public static final RegistryObject<Item> PILLARSTONE_STAFF = ITEMS.register("pillarstone_staff",
+            com.projectzero.mobs.ape.PillarstoneStaffItem::new);
+    public static final RegistryObject<Item> STONE_CIRCLET = ITEMS.register("stone_circlet",
+            () -> new com.projectzero.equipment.AccessoryItem(
+                    com.projectzero.equipment.AccessorySlotType.CHARM, new Item.Properties().stacksTo(1)));
+    public static final RegistryObject<Item> FOUNDING_SCRIPTURE = ITEMS.register("founding_scripture",
+            () -> new Item(new Item.Properties().stacksTo(1)));
+    public static final RegistryObject<Item> STOLEN_SECT_RELIC = ITEMS.register("stolen_sect_relic",
+            () -> new Item(new Item.Properties().stacksTo(16)));
 }

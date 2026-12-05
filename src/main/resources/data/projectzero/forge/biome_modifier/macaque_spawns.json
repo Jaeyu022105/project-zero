@@ -1,0 +1,14 @@
+{
+  "type": "forge:add_spawns",
+  "biomes": [
+    "projectzero:sky_pillars"
+  ],
+  "spawners": [
+    {
+      "type": "projectzero:mist_macaque",
+      "weight": 14,
+      "minCount": 3,
+      "maxCount": 6
+    }
+  ]
+}

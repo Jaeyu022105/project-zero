@@ -147,6 +147,30 @@ public final class ModEntities {
                             .clientTrackingRange(10)
                             .build("mist_wraith"));
 
+    public static final RegistryObject<EntityType<com.projectzero.mobs.ape.MistMacaqueEntity>> MIST_MACAQUE =
+            ENTITIES.register("mist_macaque",
+                    () -> EntityType.Builder.<com.projectzero.mobs.ape.MistMacaqueEntity>of(
+                                    com.projectzero.mobs.ape.MistMacaqueEntity::new, MobCategory.MONSTER)
+                            .sized(com.projectzero.mobs.ape.ApeRules.MACAQUE_WIDTH, com.projectzero.mobs.ape.ApeRules.MACAQUE_HEIGHT)
+                            .clientTrackingRange(10)
+                            .build("mist_macaque"));
+
+    public static final RegistryObject<EntityType<com.projectzero.mobs.ape.HouzhanEntity>> HOUZHAN =
+            ENTITIES.register("houzhan",
+                    () -> EntityType.Builder.<com.projectzero.mobs.ape.HouzhanEntity>of(
+                                    com.projectzero.mobs.ape.HouzhanEntity::new, MobCategory.MONSTER)
+                            .sized(com.projectzero.mobs.ape.ApeRules.HOUZHAN_WIDTH, com.projectzero.mobs.ape.ApeRules.HOUZHAN_HEIGHT)
+                            .clientTrackingRange(12)
+                            .build("houzhan"));
+
+    public static final RegistryObject<EntityType<com.projectzero.mobs.ape.MistDoubleEntity>> MIST_DOUBLE =
+            ENTITIES.register("mist_double",
+                    () -> EntityType.Builder.<com.projectzero.mobs.ape.MistDoubleEntity>of(
+                                    com.projectzero.mobs.ape.MistDoubleEntity::new, MobCategory.MISC)
+                            .sized(0.8F, 2.0F)
+                            .clientTrackingRange(10)
+                            .build("mist_double"));
+
     private static RegistryObject<EntityType<AssociationStaffEntity>> registerStaff(String name, StaffRole role) {
         return ENTITIES.register(name,
                 () -> EntityType.Builder.<AssociationStaffEntity>of((t, l) -> new AssociationStaffEntity(t, l, role), MobCategory.CREATURE)
@@ -173,6 +197,9 @@ public final class ModEntities {
         event.put(HOBGOBLIN_CAPTAIN.get(), HobgoblinCaptainEntity.createAttributes().build());
         event.put(SECT_MEMBER.get(), com.projectzero.sect.SectMemberEntity.createAttributes().build());
         event.put(MIST_WRAITH.get(), com.projectzero.sect.MistWraithEntity.createAttributes().build());
+        event.put(MIST_MACAQUE.get(), com.projectzero.mobs.ape.MistMacaqueEntity.createAttributes().build());
+        event.put(HOUZHAN.get(), com.projectzero.mobs.ape.HouzhanEntity.createAttributes().build());
+        event.put(MIST_DOUBLE.get(), com.projectzero.mobs.ape.MistDoubleEntity.createAttributes().build());
     }
 
     @SubscribeEvent
@@ -196,6 +223,11 @@ public final class ModEntities {
                 net.minecraft.world.entity.SpawnPlacementTypes.ON_GROUND,
                 net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
                 net.minecraft.world.entity.monster.Monster::checkMonsterSpawnRules,
+                net.minecraftforge.event.entity.SpawnPlacementRegisterEvent.Operation.REPLACE);
+        event.register(MIST_MACAQUE.get(),
+                net.minecraft.world.entity.SpawnPlacementTypes.ON_GROUND,
+                net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                net.minecraft.world.entity.Mob::checkMobSpawnRules,
                 net.minecraftforge.event.entity.SpawnPlacementRegisterEvent.Operation.REPLACE);
     }
 }

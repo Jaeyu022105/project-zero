@@ -171,6 +171,12 @@ public final class ModCreativeTabs {
                         output.accept(ModItems.SUN_OIL.get());
                         output.accept(ModItems.FROST_OIL.get());
                         output.accept(ModItems.BLIGHT_OIL.get());
+                        output.accept(ModItems.PILLARSTONE_STAFF.get());
+                        output.accept(ModItems.STONE_CIRCLET.get());
+                        output.accept(ModItems.FOUNDING_SCRIPTURE.get());
+                        output.accept(ModItems.STOLEN_SECT_RELIC.get());
+                        output.accept(ModMaterials.CLOUDSTEP_FUR.get());
+                        output.accept(ModMaterials.PILLARSTONE_PLATE.get());
                     })
                     .build());
 }

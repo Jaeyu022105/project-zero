@@ -53,6 +53,7 @@ public final class SectSkillBehaviors {
     public static final ResourceLocation IRON_PALM = ProjectZero.id("iron_palm");
     public static final ResourceLocation ROOTED_STANCE = ProjectZero.id("rooted_stance");
     public static final ResourceLocation NINEFOLD_STAFF = ProjectZero.id("ninefold_staff");
+    public static final ResourceLocation MIST_MIRROR = ProjectZero.id("mist_mirror");
 
     private record StillWaterState(Vec3 origin, long expiresAt) {}
     private record ComboState(int step, long expiresAt) {}
@@ -69,6 +70,18 @@ public final class SectSkillBehaviors {
         SkillBehaviors.register(IRON_PALM, SectSkillBehaviors::castIronPalm);
         SkillBehaviors.register(ROOTED_STANCE, SectSkillBehaviors::castRootedStance);
         SkillBehaviors.register(NINEFOLD_STAFF, SectSkillBehaviors::castNinefoldStaff);
+        SkillBehaviors.register(MIST_MIRROR, SectSkillBehaviors::castMistMirror);
+    }
+
+    // ---- 7. Mist Mirror (Elder's Chosen) ----
+    private static boolean castMistMirror(ServerPlayer player, Skill skill, JsonObject params) {
+        ServerLevel level = player.serverLevel();
+        com.projectzero.mobs.ape.MistDoubleEntity.spawnForPlayer(level, player);
+        level.sendParticles(ParticleTypes.CLOUD, player.getX(), player.getY() + 1.0, player.getZ(),
+                18, 0.5, 0.6, 0.5, 0.05);
+        level.playSound(null, player.getX(), player.getY() + 1.0, player.getZ(),
+                SoundEvents.BREEZE_INHALE, SoundSource.PLAYERS, 0.9F, 1.15F);
+        return true;
     }
 
     public static void clearPlayer(UUID id) {

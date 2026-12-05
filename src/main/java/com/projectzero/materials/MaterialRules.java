@@ -27,6 +27,8 @@ public final class MaterialRules {
     public static final float HEXERS_CHARM_CHANCE = 0.40F;
     public static final float HOBGOBLIN_SHIELD_BOSS_CHANCE = 0.50F;
     public static final float CAPTAINS_HORN_CHANCE = 0.85F;
+    public static final float CLOUDSTEP_FUR_CHANCE = 0.45F;
+    public static final float PILLARSTONE_PLATE_CHANCE = 0.85F;
     public static final float LOOTING_CHANCE_PER_LEVEL = 0.025F;
     public static final float MAX_LOOTING_BONUS = 0.15F;
     public static final float MAX_PART_CHANCE = 0.70F;
@@ -74,6 +76,11 @@ public final class MaterialRules {
             List.of(new PartDrop(ModMaterials.HOBGOBLIN_SHIELD_BOSS, HOBGOBLIN_SHIELD_BOSS_CHANCE));
     private static final List<PartDrop> HOBGOBLIN_CAPTAIN_DROPS =
             List.of(new PartDrop(ModMaterials.CAPTAINS_HORN, CAPTAINS_HORN_CHANCE));
+    private static final List<PartDrop> MACAQUE_DROPS =
+            List.of(new PartDrop(ModMaterials.CLOUDSTEP_FUR, CLOUDSTEP_FUR_CHANCE));
+    private static final List<PartDrop> HOUZHAN_DROPS = List.of(
+            new PartDrop(ModMaterials.CLOUDSTEP_FUR, 0.90F),
+            new PartDrop(ModMaterials.PILLARSTONE_PLATE, PILLARSTONE_PLATE_CHANCE));
 
     private static final Map<EntityType<?>, List<PartDrop>> VANILLA_PART_DROPS = Map.ofEntries(
             Map.entry(EntityType.WOLF, BEAST_DROPS), Map.entry(EntityType.FOX, BEAST_DROPS),
@@ -107,6 +114,8 @@ public final class MaterialRules {
                 Map.entry(ModMaterials.TOTEM_SHARD.get(), 10),
                 Map.entry(ModMaterials.HOBGOBLIN_SHIELD_BOSS.get(), 18),
                 Map.entry(ModMaterials.CAPTAINS_HORN.get(), 60),
+                Map.entry(ModMaterials.CLOUDSTEP_FUR.get(), 14),
+                Map.entry(ModMaterials.PILLARSTONE_PLATE.get(), 48),
                 Map.entry(ModMaterials.MONSTER_CRYSTAL_E.get(), 40),
                 Map.entry(ModMaterials.MONSTER_CRYSTAL_D.get(), 80),
                 Map.entry(ModMaterials.MONSTER_CRYSTAL_C.get(), 160),
@@ -126,6 +135,8 @@ public final class MaterialRules {
                 || type == com.projectzero.registry.ModEntities.GOBLIN_TOTEM_BEARER.get()) return GOBLIN_COMMON_DROPS;
         if (type == com.projectzero.registry.ModEntities.HOBGOBLIN_SHIELDBEARER.get()) return HOBGOBLIN_SHIELDBEARER_DROPS;
         if (type == com.projectzero.registry.ModEntities.HOBGOBLIN_CAPTAIN.get()) return HOBGOBLIN_CAPTAIN_DROPS;
+        if (type == com.projectzero.registry.ModEntities.MIST_MACAQUE.get()) return MACAQUE_DROPS;
+        if (type == com.projectzero.registry.ModEntities.HOUZHAN.get()) return HOUZHAN_DROPS;
         return VANILLA_PART_DROPS.getOrDefault(type, List.of());
     }
 

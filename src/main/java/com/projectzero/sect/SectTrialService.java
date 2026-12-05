@@ -41,6 +41,7 @@ public final class SectTrialService {
     public static final String TRIAL_SPAR = "sparring";
     public static final String TRIAL_STILLNESS = "stillness";
     public static final String TRIAL_LESSON = "elders_lesson";
+    public static final String TRIAL_RELICS = "stolen_relics";
 
     public static final class TrialSession {
         public final SectTrial trial;
@@ -371,6 +372,68 @@ public final class SectTrialService {
             sendSystem(player, Component.translatable("message.projectzero.sect.lesson_progress",
                     s.lessonUses, SectRules.ELDER_LESSON_REQUIRED_USES), ChatFormatting.AQUA);
         }
+    }
+
+    // ---- 5. The Stolen Relics (Mist Macaques) & Founding Scripture Return (Ape King) ----
+
+    public static boolean startStolenRelics(ServerPlayer player) {
+        if (SectService.isColdShouldered(player) || !checkCooldown(player)) return false;
+        cancel(player, false);
+        SectTrial trial = new SectTrial() {
+            @Override public String id() { return TRIAL_RELICS; }
+            @Override public SectRank requiredRank() { return SectRank.OUTER_DISCIPLE; }
+            @Override public @Nullable SectRank rewardRank() { return null; }
+            @Override public void onTick(ServerPlayer p, TrialSession s) {}
+        };
+        ACTIVE.put(player.getUUID(), new TrialSession(trial, player.serverLevel().getGameTime()));
+        sendSystem(player, Component.translatable("message.projectzero.sect.relics_start"), ChatFormatting.AQUA);
+        return true;
+    }
+
+    public static boolean tryTurnInStolenRelics(ServerPlayer player) {
+        var relicItem = com.projectzero.registry.ModItems.STOLEN_SECT_RELIC.get();
+        int count = 0;
+        for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
+            var st = player.getInventory().getItem(i);
+            if (st.is(relicItem)) count += st.getCount();
+        }
+        if (count < 3) return false;
+        int rem = 3;
+        for (int i = 0; i < player.getInventory().getContainerSize() && rem > 0; i++) {
+            var st = player.getInventory().getItem(i);
+            if (st.is(relicItem)) {
+                int take = Math.min(rem, st.getCount());
+                st.shrink(take);
+                rem -= take;
+            }
+        }
+        player.inventoryMenu.broadcastChanges();
+        succeed(player, null, "message.projectzero.sect.relics_pass");
+        return true;
+    }
+
+    /** Returns the Founding Scripture to the Sect Master: grants Elder's Chosen + Mist Mirror. */
+    public static boolean tryReturnFoundingScripture(ServerPlayer player) {
+        // TODO: add optional "keep the scripture" branch once the owner decides (§22c).
+        var scriptureItem = com.projectzero.registry.ModItems.FOUNDING_SCRIPTURE.get();
+        int slot = -1;
+        for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
+            if (player.getInventory().getItem(i).is(scriptureItem)) {
+                slot = i;
+                break;
+            }
+        }
+        if (slot < 0) return false;
+        player.getInventory().getItem(slot).shrink(1);
+        player.inventoryMenu.broadcastChanges();
+
+        SectService.addStanding(player, 100);
+        SectService.promoteTo(player, SectRank.ELDERS_CHOSEN);
+        var mirror = com.projectzero.skills.SkillRegistry.get(SectSkillBehaviors.MIST_MIRROR);
+        if (mirror != null) {
+            com.projectzero.skills.SkillService.learn(player, mirror, true);
+        }
+        return true;
     }
 
     // ---- Shared lifecycle ----
