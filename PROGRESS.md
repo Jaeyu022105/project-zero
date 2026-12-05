@@ -4,7 +4,7 @@ Where the project stands against the plan, in one page. `DESIGN-DOCUMENT.md` is 
 
 **Every agent keeps this file current** (AGENTS.md §3): when you finish or start a piece of work, move it between the lists below, and when the owner adds to the plan, add a line to the plan log at the bottom in the same commit as the design doc change.
 
-Last updated: **2026-12-04**
+Last updated: **2026-12-05**
 
 ---
 
@@ -39,6 +39,7 @@ Last updated: **2026-12-04**
 - Skywood and Baobab building sets: stripped logs, wood, slabs, stairs, fences, gates, doors, trapdoors, buttons, pressure plates, feature-growing saplings, crafting, loot, tags, original textures and item-specific placement animations (§15).
 - Player animations for every movement and held item; enemy blood and skill marks; boss weakness table.
 - Enemy attack framework, first gate boss & first gate monster (`main`, §10, roadmap 8 & 12): data-driven five-phase `combat/enemy/` state machine (`EnemyAttack`, `EnemyAttackRegistry`, `EnemyAttackController`, `EnemyApproachGoal`, `/pz enemy debug|attack <id>`), **Riftbound Sentinel** (`projectzero:riftbound_sentinel`, two phases at 50% HP, boss bar, dungeon tunnel `projectzero:rift_seal` lock + reset via `BossArenaLockService` + `DungeonSavedData`, E..B land gates + dungeon break wave 5, `sentinel_crystal_plate` drop), and **Rift Scavenger** (`projectzero:rift_scavenger`, pack 2-attacker cap, pounce whiff backoff, E..C gate pool, `scavenger_talon` drop). Placeholder models/skins/poses/textures marked `TODO(claude-art)`.
+- Goblins & Hobgoblins pack-role monsters + framework pack upgrades (`main`, §10, §22f, roadmap 8 / 35): ranged projectile attacks (`projectzero:sling_stone`, aim-locked at signal, shield-blockable, parryable), shared per-target attack tokens (`EnemyAttackTokens`, separate melee/ranged pools), knockback on hit, load-time range-gap check; **Goblins** (Cutter with 15% theft + NBT persistence, Slinger, Hexer LOS curse, Totem-bearer + 3-hit/1-hammer `GoblinWarTotemEntity`, `GoblinPack` leader/half-dead flee, E/D/C gate packs & Baobab Savanna/Tsingy natural E-rank spawns); **Hobgoblins** (Shieldbearer front-120° shield wall with bounce & triple-poise hammer guard-break, Spearman behind shieldbearer, Captain 40t horn + armor buff + shield-wall formation + 2-token swings, C-rank gate squads); `/pz mob pack goblin|hobgoblin <rank>`, 5 Appraiser parts (`goblin_ear`, `hexers_charm`, `totem_shard`, `hobgoblin_shield_boss`, `captains_horn`). Placeholder art marked `TODO(claude-art)`.
 
 **Gates and dungeons**
 - Rank-colored rifts with a dark throat filling the circle and inward mana streams; sea gates; ancient stone-ring gates with carved rank-lit stone details and terrain-safe placement.

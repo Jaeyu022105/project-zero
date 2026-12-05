@@ -16,7 +16,7 @@ After every meaningful prompt or implementation pass, update this file with:
 - **Session logs (bottom, oldest first, newest last)** are history. Append one per task using the format `### Session Log â€” YYYY-MM-DD (Short Title)` with **Context & Direction Check**, **Changes Made**, **Verification Executed**, and **Remaining Recommendations**, separated by `---`. Do not rewrite old logs.
 - To find unlogged work, compare `git log -1 -- HANDOFF.md` with `git log` on `main`.
 
-Last caught up: **2026-12-04** (Enemy attack framework, Riftbound Sentinel boss with arena lock, and Rift Scavenger gate monster on `main`). Previously: NPC dialogue framework, Association staff dialogue trees, and buy/sell `TradeScreen` with `frontier_supplies` (`a886fa5`..`912d4a3`), Bounty Board v2 (`bd37293`..`a3b857b`), Claude's Association art pass (`aef1d91`..`0c3da36`), Frontier Office building (`70c84c3`..`dc3a249`), Codex 13 map/animation fixes, and Claude's rotating minimap/slanted HUD/world-map fixes.
+Last caught up: **2026-12-05** (Enemy attack framework pack/ranged upgrades, Goblins pack family + War Totem, Hobgoblins shield-wall squad family, gate/biome integration, and 5 Appraiser parts on `main`). Previously: Enemy attack framework, Riftbound Sentinel boss with arena lock, and Rift Scavenger gate monster (`4c3f0ff`..`82ab140`), NPC dialogue framework, Association staff dialogue trees, and buy/sell `TradeScreen` with `frontier_supplies` (`a886fa5`..`912d4a3`), Bounty Board v2 (`bd37293`..`a3b857b`), Claude's Association art pass (`aef1d91`..`0c3da36`), Frontier Office building (`70c84c3`..`dc3a249`), Codex 13 map/animation fixes, and Claude's rotating minimap/slanted HUD/world-map fixes.
 
 ---
 
@@ -3110,5 +3110,64 @@ Owner correction: take the video as inspiration only and make it our own (colors
 1. In-game playtest in `runClient`: test `/pz enemy debug`, `/pz mob spawn projectzero:riftbound_sentinel C`, `/pz mob spawn projectzero:rift_scavenger D`, parry/riposte/jump-dodge timing, and a real C-rank dungeon arena lock + wipe-reset + clear + relog.
 2. Claude art pass on the `TODO(claude-art)` list above (custom models, skins, keyframed poses, `rift_seal` texture, and part icons).
 3. Tune attack timings/ranges in `data/projectzero/enemy_attacks/` after playtesting.
+
+---
+
+
+### Session Log — 2026-12-05 (Enemy Framework Pack Upgrades, Goblins & Hobgoblins)
+
+**Context & Direction Check**
+- Built the four-stage pack-role monster pass (`gemini-goblins-hobgoblins.md`, `DESIGN-DOCUMENT.md` §10 & §22f, roadmap item 35 / 8) on `main`:
+  1. Framework upgrades (`combat/enemy/`): ranged projectile attacks (`type: projectile`, aim locked at `SIGNAL`, `projectzero:sling_stone`), shared per-target attack tokens (`EnemyAttackTokens` with separate melee/ranged pools), knockback on hit, load-time range-gap check, and `EnemyAttackMob` behaviour hooks.
+  2. **Goblins** (`mobs/goblin/`): Cutter (with 15% theft + NBT persistence + guaranteed drop on death/escape), Slinger, Hexer (8-block LOS curse -> Weakness I + Slowness I 5s), Totem-bearer + `GoblinWarTotemEntity` (+20% ATK/SPD in 10 blocks, 3 hits or 1 hammer/mace guard-break hit), `GoblinPack` morale fleeing.
+  3. **Hobgoblins** (`mobs/hobgoblin/`): Shieldbearer (front-120° shield wall with bounce & triple-poise hammer guard-break), Spearman (positions behind Shieldbearers, 4.2 reach thrust), Captain (40t interruptible horn channel -> +2 armor 20s + shield-wall formation, 2-token swings), `HobgoblinPack`.
+  4. World integration: E/D/C gate pack spawning (`GateDungeonArena`), natural E-rank goblin pack spawns in `projectzero:baobab_savanna` and `projectzero:tsingy` (`goblin_spawns.json` + `SpawnPlacementRegisterEvent` using `MobScaling` on `MobSpawnType.NATURAL`), 5 Appraiser-sellable parts (`goblin_ear`, `hexers_charm`, `totem_shard`, `hobgoblin_shield_boss`, `captains_horn`), `/pz mob pack goblin|hobgoblin <rank>`, and `en_us.json` entries.
+- **Notes on scope & environment:**
+  - Association bounty board quests ("Cull the goblin pack" / "Break the shield wall") were skipped because `QuestTemplate.STARTERS` is hardcoded in `association/*` (which is off-limits for this pass); entity tags `data/projectzero/tags/entity_type/goblins.json` and `hobgoblin_shieldbearers.json` were added so wiring them later is trivial.
+  - `git fetch origin` / `git push origin main` failed in this environment with `schannel: SEC_E_UNTRUSTED_ROOT (0x80090325)`, so all commits are cleanly on local `main` ready for the owner to push (and `DESIGN-DOCUMENT.md` §22f / `ROADMAP.md` item 35 from remote were not present locally; §10 and item 8 were updated locally).
+  - Pre-existing modified files `rift_block.png` and `rift_stream.png` were left untouched.
+
+**Changes Made**
+- **Stage 1 — Framework upgrades (`cd7ef2f`)**:
+  - Added `combat/ParryableProjectile.java`, `combat/enemy/EnemyAttackTokens.java`, `combat/enemy/SlingStoneEntity.java`, `client/mob/SlingStoneRenderer.java`.
+  - Updated `EnemyAttack.java` (`Type`, `ProjectileSpec`, `knockback`), `EnemyAttackRules.java` (token caps, timeout, default knockback), `EnemyAttackMob.java` (`canPickAttack`, `attackTokenCost`, `tickIdleBehaviour`), `EnemyAttackRegistry.java` (projectile/knockback parsing + phase-1 range-gap warning check), `EnemyAttackController.java` (aim-lock at `SIGNAL`, projectile fan firing, token acquire/release, knockback on landed hit), `EnemyAttackEvents.java` (token cleanup on death/leave/logout/stop), `ParryableAttack.java` & `ParryService.java` (parryable projectile support), `RiftScavengerEntity.java` (migrated onto `EnemyAttackTokens`), `ModEntities.java` (`SLING_STONE`), `ClientModEvents.java`, and all 11 existing Sentinel/Scavenger attack JSONs (knockback values + Scavenger `pounce.json` `min_range: 3.2`).
+- **Stage 2 — Goblins (`c3b2ae4`)**:
+  - Added `mobs/goblin/GoblinRules.java` (`KIND = "humanoid"` // Affinity 2.0), `GoblinRole.java`, `AbstractGoblinEntity.java`, `GoblinCutterEntity.java`, `GoblinSlingerEntity.java`, `GoblinHexerEntity.java`, `GoblinTotemBearerEntity.java`, `GoblinWarTotemEntity.java`, `GoblinPack.java`.
+  - Added 8 attack JSONs under `data/projectzero/enemy_attacks/goblin_{cutter,slinger,hexer,totem_bearer}/`.
+  - Added placeholder `client/mob/GoblinPoses.java`, `GoblinRenderer.java`, `GoblinWarTotemRenderer.java`, and 4 flat 64x64 skins (`textures/entity/goblin_*.png`).
+  - Wired `ModEntities`, `ClientModEvents`, `EnemyReactions` (`Blood.ICHOR`), `gate_monsters.json`, and `/pz mob pack goblin <rank>` in `MobCommands.java`.
+- **Stage 3 — Hobgoblins (`ec05247`)**:
+  - Added `mobs/hobgoblin/HobgoblinRules.java` (`KIND = "humanoid"` // Affinity 2.0), `HobgoblinRole.java`, `AbstractHobgoblinEntity.java`, `HobgoblinShieldbearerEntity.java`, `HobgoblinSpearmanEntity.java`, `HobgoblinCaptainEntity.java`, `HobgoblinPack.java`.
+  - Added 7 attack JSONs under `data/projectzero/enemy_attacks/hobgoblin_{shieldbearer,spearman,captain}/`.
+  - Added placeholder `client/mob/HobgoblinPoses.java`, `HobgoblinRenderer.java`, and 3 flat 64x64 skins (`textures/entity/hobgoblin_*.png`).
+  - Wired `ModEntities`, `ClientModEvents`, `EnemyReactions` (`Blood.RED`), `gate_monsters.json`, and `/pz mob pack hobgoblin <rank>` in `MobCommands.java`.
+- **Stage 4 — World integration & parts (`3eccde1`)**:
+  - Updated `GateDungeonArena.mobsFor` (E/D ~1/3 goblins; C hobgoblins + goblins) and `populate` (spawns 3-5 goblin packs and 3-4 hobgoblin squads with Captain only in MEDIUM/LARGE gates while keeping overall mob count balanced).
+  - Added `data/projectzero/forge/biome_modifier/goblin_spawns.json` (`baobab_savanna`, `tsingy`), `SpawnPlacementRegisterEvent` in `ModEntities.java` (`Monster::checkMonsterSpawnRules`), and natural E-rank `MobScaling` + `GoblinPackGroupData` in `AbstractGoblinEntity.finalizeSpawn`.
+  - Added 5 Appraiser parts in `ModMaterials.java`, `MaterialRules.java`, `ModCreativeTabs.java`, and `GoblinWarTotemEntity`: `goblin_ear` (3 Marks), `hexers_charm` (12 Marks), `totem_shard` (10 Marks), `hobgoblin_shield_boss` (18 Marks), `captains_horn` (60 Marks), plus item models, placeholder 16x16 icons, entity tags (`goblins.json`, `hobgoblin_shieldbearers.json`), and `en_us.json` translations.
+
+**Verification Executed**
+- **Build**: Passed cleanly after every stage with Java 21.0.7 (`.\gradlew.bat build --no-daemon`, `BUILD SUCCESSFUL`).
+- **Texture uniqueness**: `python tools/textures/check_unique.py` — zero new clashes (only the 5 pre-existing wood/pack clash groups remain).
+- **Server datapack & registry boot (`runServer --args="nogui"`)**: Done — booted cleanly in 6.538s; `run/logs/latest.log` confirmed `Loaded 26 enemy attacks across 9 mobs` with zero validation warnings, zero range-gap warnings, and zero errors from new code (only pre-existing `projectzero:waypoint_stone` recipe parse error).
+- **Not checked in interactive `runClient` gameplay**: Live combat feel, parrying/blocking `sling_stone` and `sling_volley`, Cutter 15% theft + escape/reload recovery, Hexer LOS curse dodge, War Totem buff + 1-hit hammer break, Shieldbearer front-120° shield wall & hammer/sword poise break, Captain horn formation & death breakup, and live E/D/C gate + Baobab Savanna night spawns. Please playtest these in `runClient` on the owner's PC.
+
+**`TODO(claude-art)` Handoff List**
+- Goblin models & renderer (4 roles): `src/main/java/com/projectzero/client/mob/GoblinRenderer.java`
+- Goblin placeholder 64x64 skins (4 files): `src/main/resources/assets/projectzero/textures/entity/goblin_cutter.png`, `goblin_slinger.png`, `goblin_hexer.png`, `goblin_totem_bearer.png`
+- Goblin keyframed poses: `src/main/java/com/projectzero/client/mob/GoblinPoses.java`
+- Goblin War Totem custom model & texture: `src/main/java/com/projectzero/client/mob/GoblinWarTotemRenderer.java`
+- Sling Stone custom model/sprite: `src/main/java/com/projectzero/client/mob/SlingStoneRenderer.java`
+- Hobgoblin models & renderer (3 roles): `src/main/java/com/projectzero/client/mob/HobgoblinRenderer.java`
+- Hobgoblin placeholder 64x64 skins (3 files): `src/main/resources/assets/projectzero/textures/entity/hobgoblin_shieldbearer.png`, `hobgoblin_spearman.png`, `hobgoblin_captain.png`
+- Hobgoblin keyframed poses: `src/main/java/com/projectzero/client/mob/HobgoblinPoses.java`
+- Monster part item textures (5 icons): `src/main/resources/assets/projectzero/textures/item/goblin_ear.png`, `hexers_charm.png`, `totem_shard.png`, `hobgoblin_shield_boss.png`, `captains_horn.png`
+- Blood types (Goblins `ICHOR`, Hobgoblins `RED`): `src/main/java/com/projectzero/client/EnemyReactions.java`
+
+**Remaining Recommendations**
+1. Push local `main` commits (`cd7ef2f`..doc commit) to `origin/main` from a terminal with working GitHub TLS (and mark `DESIGN-DOCUMENT.md` §22f + `ROADMAP.md` item 35 if pulled from remote).
+2. In-game playtest in `runClient`: test `/pz mob pack goblin E`, `/pz mob pack hobgoblin C`, `/pz enemy debug`, Cutter theft + relog, War Totem hammer break, Shieldbearer flanking vs hammer/sword guard-break, and fresh E/D/C gates + Baobab Savanna night spawns.
+3. Wire "Cull the goblin pack" (`#projectzero:goblins`) and "Break the shield wall" (`#projectzero:hobgoblin_shieldbearers`) in `association/` when Association quest data becomes JSON-driven.
+4. Claude art pass on the `TODO(claude-art)` list above.
 
 ---
