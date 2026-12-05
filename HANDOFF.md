@@ -3268,3 +3268,25 @@ Owner correction: take the video as inspiration only and make it our own (colors
 4. Claude art pass on the `TODO(claude-art)` list above.
 
 ---
+
+---
+
+### Session Log — 2026-12-05 (Claude: review of goblins and hobgoblins)
+
+**Context & Direction Check**
+- Gemini built `gemini-goblins-hobgoblins.md` on top of `82ab140` again (it never pulled), and the owner merged it as `22e7b95` with `HANDOFF.md` resolved to one side, which dropped five Claude logs. Claude re-ran that merge three-way and restored them (`docs: restore Claude's handoff logs...`).
+
+**Changes Made**
+- Review: all four stages match the prompt (projectile attacks with aim locked at the signal, `EnemyAttackTokens` melee/ranged pools, knockback, range-gap check, goblin roles with totem, flee and theft, hobgoblin shield wall and formation, gate packs, savanna/tsingy spawns, five parts).
+- Fix: `HobgoblinShieldbearerEntity.isDamageSourceBlocked` returns false, so vanilla's 180° shield check no longer blocks side hits; only the 120° front check in `hurt` blocks.
+- Fix: `GoblinWarTotemEntity.hurt` ignores non-player damage (fire, lava, stray sling stones no longer smash it).
+- Next prompt: `prompts/gemini-hanging-mist-sect.md` (sect NPCs with post blocks, ranks, Thousand Steps/sparring/Stillness trials, six techniques as `SkillSource.SECT`).
+
+**Verification Executed**
+- Not built in the cloud sandbox (no Forge maven). Both fixes are small overrides; the owner's build confirms them.
+- The owner's two modified gate textures (`rift_block.png`, `rift_stream.png`) are pixel-identical to `main` (re-encoded only); safe to discard with `git checkout --`.
+
+**Remaining Recommendations**
+1. Owner playtest of the Sentinel, Scavenger, goblin pack and hobgoblin squad (none checked in `runClient`).
+2. Claude art pass for the Sentinel, Scavenger, goblins and hobgoblins (`TODO(claude-art)` lists in the two Gemini logs).
+3. Claude worldgen: Pillar Way, sect monastery and Mistfall Cave, placing the sect post blocks from the sect prompt.
