@@ -55,7 +55,39 @@ public final class MobCommands {
                                                                 ctx.getSource(),
                                                                 ResourceLocationArgument.getId(ctx, "entity"),
                                                                 StringArgumentType.getString(ctx, "rank"),
-                                                                IntegerArgumentType.getInteger(ctx, "level")))))))));
+                                                                IntegerArgumentType.getInteger(ctx, "level")))))))
+                        .then(Commands.literal("pack")
+                                .then(Commands.argument("family", StringArgumentType.word())
+                                        .suggests((c, b) -> SharedSuggestionProvider.suggest(List.of("goblin"), b))
+                                        .then(Commands.argument("rank", StringArgumentType.word())
+                                                .suggests((c, b) -> SharedSuggestionProvider.suggest(RANKS, b))
+                                                .executes(ctx -> spawnPack(
+                                                        ctx.getSource(),
+                                                        StringArgumentType.getString(ctx, "family"),
+                                                        StringArgumentType.getString(ctx, "rank"))))))));
+    }
+
+    private static int spawnPack(CommandSourceStack source, String familyRaw, String rankRaw)
+            throws CommandSyntaxException {
+        ServerPlayer player = source.getPlayerOrException();
+        ServerLevel level = player.serverLevel();
+        GateRank rank = GateRank.byName(rankRaw);
+        if (rank == null) {
+            source.sendFailure(Component.literal("Unknown gate rank: " + rankRaw));
+            return 0;
+        }
+        Vec3 look = player.getLookAngle().normalize();
+        Vec3 center = new Vec3(player.getX() + look.x * 5.0, player.getY(), player.getZ() + look.z * 5.0);
+        String family = familyRaw.toLowerCase(Locale.ROOT);
+        if ("goblin".equals(family)) {
+            var spawned = com.projectzero.mobs.goblin.GoblinPack.spawnStandardPack(
+                    level, center, rank, -1, MobSpawnType.COMMAND);
+            source.sendSuccess(() -> Component.literal("Spawned goblin pack (" + spawned.size()
+                    + " mobs, rank " + rank.name() + ")"), false);
+            return spawned.size();
+        }
+        source.sendFailure(Component.literal("Unknown pack family: " + familyRaw));
+        return 0;
     }
 
     private static int spawnMob(CommandSourceStack source, ResourceLocation entityId, String rankRaw, int explicitLevel)

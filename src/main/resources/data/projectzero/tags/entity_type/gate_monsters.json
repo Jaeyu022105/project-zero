@@ -2,6 +2,10 @@
   "replace": false,
   "values": [
     "projectzero:rift_scavenger",
-    "projectzero:riftbound_sentinel"
+    "projectzero:riftbound_sentinel",
+    "projectzero:goblin_cutter",
+    "projectzero:goblin_slinger",
+    "projectzero:goblin_hexer",
+    "projectzero:goblin_totem_bearer"
   ]
 }

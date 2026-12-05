@@ -5,6 +5,12 @@ import com.projectzero.association.npc.AssociationStaffEntity;
 import com.projectzero.association.npc.StaffRole;
 import com.projectzero.combat.enemy.SlingStoneEntity;
 import com.projectzero.domain.JobCardEntity;
+import com.projectzero.mobs.goblin.GoblinCutterEntity;
+import com.projectzero.mobs.goblin.GoblinHexerEntity;
+import com.projectzero.mobs.goblin.GoblinRules;
+import com.projectzero.mobs.goblin.GoblinSlingerEntity;
+import com.projectzero.mobs.goblin.GoblinTotemBearerEntity;
+import com.projectzero.mobs.goblin.GoblinWarTotemEntity;
 import com.projectzero.mobs.scavenger.RiftScavengerEntity;
 import com.projectzero.mobs.scavenger.ScavengerRules;
 import com.projectzero.mobs.sentinel.RiftboundSentinelEntity;
@@ -65,6 +71,41 @@ public final class ModEntities {
                             .updateInterval(10)
                             .build("sling_stone"));
 
+    public static final RegistryObject<EntityType<GoblinCutterEntity>> GOBLIN_CUTTER =
+            ENTITIES.register("goblin_cutter",
+                    () -> EntityType.Builder.<GoblinCutterEntity>of(GoblinCutterEntity::new, MobCategory.MONSTER)
+                            .sized(GoblinRules.HITBOX_WIDTH, GoblinRules.HITBOX_HEIGHT)
+                            .clientTrackingRange(10)
+                            .build("goblin_cutter"));
+
+    public static final RegistryObject<EntityType<GoblinSlingerEntity>> GOBLIN_SLINGER =
+            ENTITIES.register("goblin_slinger",
+                    () -> EntityType.Builder.<GoblinSlingerEntity>of(GoblinSlingerEntity::new, MobCategory.MONSTER)
+                            .sized(GoblinRules.HITBOX_WIDTH, GoblinRules.HITBOX_HEIGHT)
+                            .clientTrackingRange(10)
+                            .build("goblin_slinger"));
+
+    public static final RegistryObject<EntityType<GoblinHexerEntity>> GOBLIN_HEXER =
+            ENTITIES.register("goblin_hexer",
+                    () -> EntityType.Builder.<GoblinHexerEntity>of(GoblinHexerEntity::new, MobCategory.MONSTER)
+                            .sized(GoblinRules.HITBOX_WIDTH, GoblinRules.HITBOX_HEIGHT)
+                            .clientTrackingRange(10)
+                            .build("goblin_hexer"));
+
+    public static final RegistryObject<EntityType<GoblinTotemBearerEntity>> GOBLIN_TOTEM_BEARER =
+            ENTITIES.register("goblin_totem_bearer",
+                    () -> EntityType.Builder.<GoblinTotemBearerEntity>of(GoblinTotemBearerEntity::new, MobCategory.MONSTER)
+                            .sized(GoblinRules.HITBOX_WIDTH, GoblinRules.HITBOX_HEIGHT)
+                            .clientTrackingRange(10)
+                            .build("goblin_totem_bearer"));
+
+    public static final RegistryObject<EntityType<GoblinWarTotemEntity>> GOBLIN_WAR_TOTEM =
+            ENTITIES.register("goblin_war_totem",
+                    () -> EntityType.Builder.<GoblinWarTotemEntity>of(GoblinWarTotemEntity::new, MobCategory.MISC)
+                            .sized(0.5F, 1.3F)
+                            .clientTrackingRange(8)
+                            .build("goblin_war_totem"));
+
     private static RegistryObject<EntityType<AssociationStaffEntity>> registerStaff(String name, StaffRole role) {
         return ENTITIES.register(name,
                 () -> EntityType.Builder.<AssociationStaffEntity>of((t, l) -> new AssociationStaffEntity(t, l, role), MobCategory.CREATURE)
@@ -82,5 +123,9 @@ public final class ModEntities {
         event.put(ASSOCIATION_LOUNGE_HUNTER.get(), attrs);
         event.put(RIFTBOUND_SENTINEL.get(), RiftboundSentinelEntity.createAttributes().build());
         event.put(RIFT_SCAVENGER.get(), RiftScavengerEntity.createAttributes().build());
+        event.put(GOBLIN_CUTTER.get(), GoblinCutterEntity.createAttributes().build());
+        event.put(GOBLIN_SLINGER.get(), GoblinSlingerEntity.createAttributes().build());
+        event.put(GOBLIN_HEXER.get(), GoblinHexerEntity.createAttributes().build());
+        event.put(GOBLIN_TOTEM_BEARER.get(), GoblinTotemBearerEntity.createAttributes().build());
     }
 }
