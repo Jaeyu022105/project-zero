@@ -936,6 +936,20 @@ Big builds go to Codex or Gemini as prompts; Claude draws the art and animations
 - Add Frost and Blight as new elements, and split Physical into Slash, Pierce and Blunt?
 - Huge creatures (dragons, the serpent, Varghast) are hard to animate well on plain vanilla model parts. GeckoLib would help but is a new dependency (§10 asks the owner first). Try without it first, or allow it for the big ones?
 
+### 22i. Owner additions (2026-12-05): NPC life, faction standing, grandmaster paths, boss movesets
+
+**[Planned]**, all of it.
+
+- **Staffs and brooms.** Monks should not hold tridents. Add a **staff** weapon family (wooden training staff, iron-shod staff, the Pillarstone Staff from Houzhan) in the polearm class, and a **broom** as a sect chore tool and a weak improvised weapon. Sect NPCs carry staffs and brooms instead of tridents.
+- **NPCs live by the clock, not by anchor posts.** Every NPC (sect, Association, townsfolk, elves, dwarves...) gets a **home** (their quarters), a **workplace** and **leisure places**, and moves between them by time of day like villagers do: work in working hours, then the **pub or tavern** after work (workers drink and gossip), then back to **their quarters** at night to sleep. Monks: dawn training, chores, meals in the hall, evening meditation, dorms at night. Posts or markers placed by structures only say *where* home, work and leisure are; they are not leashes. This replaces the "stay near your post" idea from the sect prompt.
+- **Faction standing.** Standing (favorability) is kept per **faction**, not only per NPC: the Hanging Mist monks, the elves, the dwarves, the Association, towns, and later others. Quests, chores, gifts, trades and helping in fights raise it; attacking members, stealing or failing their trials lowers it. Bands like Hostile, Wary, Neutral, Friendly, Honored, Revered, Exalted unlock prices, lessons, quests and places.
+- **Grandmaster paths (very hard on purpose).** At the top of a faction's standing and after its hardest quest line, a player can earn that faction's **grandmaster status** and a **unique stat** no job gives:
+  - Hanging Mist monks: **Martial Sum** (a stat that boosts unarmed and staff damage, poise damage and sect technique strength).
+  - Elves: **Spirit Affinity** (stronger Soul and nature magic, spirits and Rootwalkers treat you as kin).
+  - Dwarves: a forging or stone stat (name to be chosen), and so on for other races.
+  It must be **very hard**: maximum standing, every trial of that faction, a unique final trial (for the monks, beating the Sect Master in a duel after Houzhan), long cooldowns between steps, and only **one** grandmaster path per character (or a costly switch). The stat grows slowly with use and has no shortcut item.
+- **Every boss has its own moveset that uses its body and its arena.** No boss is just a big mob with a sword. Example for Houzhan: he **leaps from wall to wall** around Mistfall Cave several times in a row (the player tracks him by sound and the rock dust where he lands) and ends with a **plunging staff slam** from the last wall; he also plants his staff and spins around it, and balances on the staff's tip to strike down. Inspiration may come from Souls games and action games with a monkey king (the owner named one), but **only the feel**: no move, name, animation or design is copied, and each move is described here in our own terms before it is built.
+
 ### 22h. Short summary
 
 - **Biome bosses with lairs:** every biome of ours gets a lord in its own lair. The first and flagship is **Houzhan, the Cloudstep Ape** (our Monkey King) in **Mistfall Cave** in the Sky Pillars.
