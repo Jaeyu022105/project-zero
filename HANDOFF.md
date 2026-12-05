@@ -3359,3 +3359,40 @@ Place `projectzero:sect_post` with block-entity NBT `SectRole` set to the exact 
 2. Optional stretch items from `gemini-2day-backlog.md` if wanted next: Captain's Horn usable buff item, Duskborn (4 mobs), and young Wyverns (Shattered Sky Plateau).
 
 ---
+
+
+### Session Log — 2026-12-05 (2-Day Backlog Chapter 5: Stretch Items — Captain's War Horn, Duskborn & Young Wyverns)
+
+**Context & Direction Check**
+- Completed all three stretch items in `gemini-2day-backlog.md` (§22f): **Captain's War Horn**, **Duskborn** (4 mobs), and **Young Wyverns** (Shattered Sky Plateau).
+- **Owner rules respected:** Real creature hitbox sizes (`Dusk Warden 0.90 x 2.35`, `Young Wyvern 1.80 x 1.50`); zero block damage on `WyvernBoltEntity`; no warning overlays; placeholder art marked `TODO(claude-art)`.
+
+**Changes Made**
+- **Captain's War Horn (`mobs/hobgoblin/CaptainsWarHornItem.java`):**
+  - Craftable (`data/projectzero/recipe/captains_war_horn.json`) from `projectzero:captains_horn` + 3 Iron Ingots + 1 Leather.
+  - Right-click (20s cooldown) blows a raid horn and rallies the player + all nearby tamed/owned summons & allied players within 18 blocks with Strength I, Speed I, and Resistance I for 10s.
+- **Duskborn (`mobs/duskborn/`):**
+  - Added `DuskbornRules.java`, `DuskBoltEntity.java`, `AbstractDuskbornEntity.java` (flees sun and weakens with smoke when in light >= 12), `DuskBladeEntity.java` (`shadow_vanish` turns invisible and teleports behind target right before striking), `DuskArcherEntity.java` (`dusk_shot`), `HexweaverEntity.java` (`hex_bolt` applying real Curse ailment), and `DuskWardenEntity.java` (`warden_cleave`, unparryable `shadow_slam`).
+  - Added 6 attack JSONs, 4 affinity JSONs (`spirit`), B/A/S gate pool entries, `#projectzero:gate_monsters` entries, and 2 Appraiser parts (`dusk_cloth` 24M, `hexweaver_sigil` 34M).
+- **Young Wyvern (`mobs/wyvern/`):**
+  - Added `WyvernRules.java`, `WyvernBoltEntity.java` (fire bolt applying Burn, zero block damage), and `YoungWyvernEntity.java` (A-rank Draconic, fall-damage immune with wing-glide descent, `wing_rake`, unparryable `tail_whip`, `wyvern_fireball`).
+  - Added 3 attack JSONs, `young_wyvern.json` affinity (`draconic`), `wyvern_spawns.json` (`projectzero:shattered_plateau`), A/S gate pool entries, `#projectzero:gate_monsters` entry, and Appraiser part `wyvern_scale` (38M).
+  - Added placeholder renderers/poses (`DuskbornRenderer`, `DuskbornPoses`, `DuskBoltRenderer`, `YoungWyvernRenderer`, `WyvernPoses`, `WyvernBoltRenderer`), 5 entity placeholder skins, 4 unique 16x16 item icons, and `en_us.json` entries.
+
+**`TODO(claude-art)` Handoff List**
+- Captain's War Horn 3D item/blow pose & icon: `CaptainsWarHornItem.java`, `textures/item/captains_war_horn.png`
+- Duskborn 3D models/skins/poses: `DuskbornRenderer.java`, `DuskbornPoses.java`, `DuskBoltRenderer.java`, `textures/entity/{dusk_blade,dusk_archer,hexweaver,dusk_warden}.png`
+- Young Wyvern 3D winged drake model/skin/poses: `YoungWyvernRenderer.java`, `WyvernPoses.java`, `WyvernBoltRenderer.java`, `textures/entity/young_wyvern.png`
+- Item icons (3 part placeholders): `textures/item/{dusk_cloth,hexweaver_sigil,wyvern_scale}.png`
+
+**Verification Executed**
+- **Build**: Passed on the first try with Java 21.0.7 (`.\gradlew.bat build --no-daemon`, `BUILD SUCCESSFUL`).
+- **Texture uniqueness**: `python tools/textures/check_unique.py` — zero new clashes (only the 5 pre-existing wood/pack clash groups remain).
+- **Server boot (`runServer --args="nogui"`)**: Done — booted cleanly in 6.322s; `run/logs/latest.log` confirmed `Loaded 1376 recipes` (+1), `Loaded 35 mob affinity profiles` (+5), and `Loaded 79 enemy attacks across 32 mobs` (+9 attacks across +5 mobs) with zero warnings/errors from new code.
+- **Not checked in interactive `runClient`**: Captain's War Horn crafting & summon rally feel, Dusk Blade vanish-behind-target timing, Duskborn bright-light aversion, Hexweaver Curse bolts, and Young Wyvern gliding/firebolts on Shattered Sky Plateau.
+
+**Remaining Recommendations**
+1. Owner playtests Chapter 5 in `runClient` and pushes `main` (`git push origin main`).
+2. Entire `gemini-2day-backlog.md` (Tasks 1–7 + all 3 stretch items) is now ready for Claude's art, 3D model, and lair/war-camp structure pass.
+
+---
