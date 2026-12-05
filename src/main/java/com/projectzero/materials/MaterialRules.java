@@ -32,6 +32,8 @@ public final class MaterialRules {
     public static final float SLIME_PART_CHANCE = 0.50F;
     public static final float PLANT_PART_CHANCE = 0.45F;
     public static final float SPORE_MOTHER_CAP_CHANCE = 0.85F;
+    public static final float ORC_PART_CHANCE = 0.50F;
+    public static final float BOSS_PART_CHANCE = 0.85F;
     public static final float LOOTING_CHANCE_PER_LEVEL = 0.025F;
     public static final float MAX_LOOTING_BONUS = 0.15F;
     public static final float MAX_PART_CHANCE = 0.70F;
@@ -94,6 +96,16 @@ public final class MaterialRules {
     private static final List<PartDrop> THORNWALKER_DROPS = List.of(new PartDrop(ModMaterials.THORNWALKER_BARK, PLANT_PART_CHANCE));
     private static final List<PartDrop> RIFT_VINE_DROPS = List.of(new PartDrop(ModMaterials.RIFT_VINE_TENDRIL, PLANT_PART_CHANCE));
     private static final List<PartDrop> SPORE_MOTHER_DROPS = List.of(new PartDrop(ModMaterials.SPORE_MOTHER_CAP, SPORE_MOTHER_CAP_CHANCE));
+    private static final List<PartDrop> ORC_COMMON_DROPS = List.of(new PartDrop(ModMaterials.ORC_TUSK, ORC_PART_CHANCE));
+    private static final List<PartDrop> ORC_BONECALLER_DROPS = List.of(
+            new PartDrop(ModMaterials.ORC_TUSK, ORC_PART_CHANCE),
+            new PartDrop(ModMaterials.BONECALLER_FETISH, 0.45F));
+    private static final List<PartDrop> WARG_DROPS = List.of(new PartDrop(ModMaterials.WARG_PELT, ORC_PART_CHANCE));
+    private static final List<PartDrop> ORC_WARBOSS_DROPS = List.of(
+            new PartDrop(ModMaterials.ORC_TUSK, 0.90F),
+            new PartDrop(ModMaterials.WARBOSS_CLEAVER_SHARD, BOSS_PART_CHANCE));
+    private static final List<PartDrop> ROOTWALKER_DROPS = List.of(new PartDrop(ModMaterials.ROOTWALKER_HEART, ORC_PART_CHANCE));
+    private static final List<PartDrop> OLD_MOSSBACK_DROPS = List.of(new PartDrop(ModMaterials.MOSSBACK_AMBER, BOSS_PART_CHANCE));
 
     private static final Map<EntityType<?>, List<PartDrop>> VANILLA_PART_DROPS = Map.ofEntries(
             Map.entry(EntityType.WOLF, BEAST_DROPS), Map.entry(EntityType.FOX, BEAST_DROPS),
@@ -139,6 +151,12 @@ public final class MaterialRules {
                 Map.entry(ModMaterials.THORNWALKER_BARK.get(), 18),
                 Map.entry(ModMaterials.RIFT_VINE_TENDRIL.get(), 12),
                 Map.entry(ModMaterials.SPORE_MOTHER_CAP.get(), 42),
+                Map.entry(ModMaterials.ORC_TUSK.get(), 18),
+                Map.entry(ModMaterials.BONECALLER_FETISH.get(), 24),
+                Map.entry(ModMaterials.WARG_PELT.get(), 16),
+                Map.entry(ModMaterials.WARBOSS_CLEAVER_SHARD.get(), 52),
+                Map.entry(ModMaterials.ROOTWALKER_HEART.get(), 22),
+                Map.entry(ModMaterials.MOSSBACK_AMBER.get(), 44),
                 Map.entry(ModMaterials.MONSTER_CRYSTAL_E.get(), 40),
                 Map.entry(ModMaterials.MONSTER_CRYSTAL_D.get(), 80),
                 Map.entry(ModMaterials.MONSTER_CRYSTAL_C.get(), 160),
@@ -170,6 +188,14 @@ public final class MaterialRules {
         if (type == com.projectzero.registry.ModEntities.THORNWALKER.get()) return THORNWALKER_DROPS;
         if (type == com.projectzero.registry.ModEntities.RIFT_VINE.get()) return RIFT_VINE_DROPS;
         if (type == com.projectzero.registry.ModEntities.SPORE_MOTHER.get()) return SPORE_MOTHER_DROPS;
+        if (type == com.projectzero.registry.ModEntities.ORC_BRUTE.get()
+                || type == com.projectzero.registry.ModEntities.ORC_RAVAGER.get()
+                || type == com.projectzero.registry.ModEntities.WARG_RIDER.get()) return ORC_COMMON_DROPS;
+        if (type == com.projectzero.registry.ModEntities.ORC_BONECALLER.get()) return ORC_BONECALLER_DROPS;
+        if (type == com.projectzero.registry.ModEntities.WARG.get()) return WARG_DROPS;
+        if (type == com.projectzero.registry.ModEntities.ORC_WARBOSS.get()) return ORC_WARBOSS_DROPS;
+        if (type == com.projectzero.registry.ModEntities.ROOTWALKER.get()) return ROOTWALKER_DROPS;
+        if (type == com.projectzero.registry.ModEntities.OLD_MOSSBACK.get()) return OLD_MOSSBACK_DROPS;
         return VANILLA_PART_DROPS.getOrDefault(type, List.of());
     }
 

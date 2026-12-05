@@ -186,4 +186,14 @@ public final class ModItems {
     public static final RegistryObject<Item> SPORE_CROWN = ITEMS.register("spore_crown",
             () -> new com.projectzero.equipment.AccessoryItem(
                     com.projectzero.equipment.AccessorySlotType.CHARM, new Item.Properties().stacksTo(1)));
+
+    // ---- Orc War Camp & Chapter 4 Lair Trophies (TODO(claude-art) icons) ----
+    public static final RegistryObject<Item> CAMP_POST = ITEMS.register("camp_post",
+            () -> new BlockItem(ModBlocks.CAMP_POST.get(), new Item.Properties()));
+    public static final RegistryObject<Item> WARBOSS_TUSK_CHARM = ITEMS.register("warboss_tusk_charm",
+            () -> new com.projectzero.equipment.AccessoryItem(
+                    com.projectzero.equipment.AccessorySlotType.CHARM, new Item.Properties().stacksTo(1)));
+    public static final RegistryObject<Item> MOSSBACK_HEARTWOOD = ITEMS.register("mossback_heartwood",
+            () -> new com.projectzero.equipment.AccessoryItem(
+                    com.projectzero.equipment.AccessorySlotType.CHARM, new Item.Properties().stacksTo(1)));
 }

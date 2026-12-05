@@ -1,0 +1,10 @@
+{
+  "type": "forge:add_spawns",
+  "biomes": [
+    "projectzero:cloud_forest",
+    "projectzero:elderwood"
+  ],
+  "spawners": [
+    { "type": "projectzero:rootwalker", "weight": 8, "minCount": 1, "maxCount": 2 }
+  ]
+}

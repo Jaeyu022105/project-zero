@@ -173,6 +173,10 @@ public final class ModBlocks {
     public static final RegistryObject<Block> LAIR_SEAL_MARKER = BLOCKS.register("lair_seal_marker",
             com.projectzero.lairs.LairSealMarkerBlock::new);
 
+    /** War-camp home anchor post for Orc warbands. TODO(claude-art) */
+    public static final RegistryObject<Block> CAMP_POST = BLOCKS.register("camp_post",
+            com.projectzero.mobs.orc.CampPostBlock::new);
+
     private static BlockBehaviour.Properties crystalProperties(int light) {
         return BlockBehaviour.Properties.of()
                 .mapColor(MapColor.COLOR_LIGHT_BLUE)

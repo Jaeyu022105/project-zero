@@ -1,0 +1,27 @@
+{
+  "type": "melee",
+  "windup": 16,
+  "signal": 6,
+  "strike": 3,
+  "end_pose": 6,
+  "recover": 22,
+  "reach": 4.8,
+  "arc": 140,
+  "damage": 1.1,
+  "poise_damage": 26.0,
+  "knockback": 1.3,
+  "parryable": false,
+  "ground_only": false,
+  "lunge": 0.35,
+  "min_range": 0.0,
+  "max_range": 4.8,
+  "weight": 44,
+  "cooldown": 36,
+  "min_phase": 1,
+  "sounds": {
+    "windup": "minecraft:block.wood.step",
+    "signal": "minecraft:entity.iron_golem.attack",
+    "strike": "minecraft:entity.ravager.attack",
+    "impact": "minecraft:block.stone.hit"
+  }
+}

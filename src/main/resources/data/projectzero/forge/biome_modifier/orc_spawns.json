@@ -1,0 +1,11 @@
+{
+  "type": "forge:add_spawns",
+  "biomes": ["projectzero:bloodmoon_steppe"],
+  "spawners": [
+    { "type": "projectzero:orc_brute", "weight": 10, "minCount": 1, "maxCount": 2 },
+    { "type": "projectzero:orc_ravager", "weight": 12, "minCount": 1, "maxCount": 3 },
+    { "type": "projectzero:orc_bonecaller", "weight": 6, "minCount": 1, "maxCount": 1 },
+    { "type": "projectzero:warg", "weight": 12, "minCount": 2, "maxCount": 4 },
+    { "type": "projectzero:warg_rider", "weight": 6, "minCount": 1, "maxCount": 2 }
+  ]
+}

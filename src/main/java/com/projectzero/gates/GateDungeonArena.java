@@ -369,6 +369,12 @@ public final class GateDungeonArena {
         EntityType<?> snapjaw = com.projectzero.registry.ModEntities.SNAPJAW.get();
         EntityType<?> spitbloom = com.projectzero.registry.ModEntities.SPITBLOOM.get();
         EntityType<?> thornwalker = com.projectzero.registry.ModEntities.THORNWALKER.get();
+        EntityType<?> orcBrute = com.projectzero.registry.ModEntities.ORC_BRUTE.get();
+        EntityType<?> orcRavager = com.projectzero.registry.ModEntities.ORC_RAVAGER.get();
+        EntityType<?> orcBonecaller = com.projectzero.registry.ModEntities.ORC_BONECALLER.get();
+        EntityType<?> warg = com.projectzero.registry.ModEntities.WARG.get();
+        EntityType<?> wargRider = com.projectzero.registry.ModEntities.WARG_RIDER.get();
+        EntityType<?> rootwalker = com.projectzero.registry.ModEntities.ROOTWALKER.get();
         return switch (rank) {
             case E -> new EntityType<?>[]{EntityType.ZOMBIE, EntityType.SPIDER, EntityType.SKELETON,
                     scavenger, scavenger, scavenger, gobCutter, gobCutter, gobSlinger};
@@ -377,9 +383,10 @@ public final class GateDungeonArena {
                     manaSlime, brineSlime, bogSlime, snapjaw, spitbloom};
             case C -> new EntityType<?>[]{EntityType.SKELETON, EntityType.ZOMBIE, EntityType.VINDICATOR,
                     scavenger, scavenger, gobCutter, hobShield, hobSpear, hobShield,
-                    manaSlime, sulfurSlime, rimeSlime, snapjaw, spitbloom, thornwalker};
+                    manaSlime, sulfurSlime, rimeSlime, snapjaw, spitbloom, thornwalker, rootwalker};
             case B -> new EntityType<?>[]{EntityType.VINDICATOR, EntityType.SKELETON, EntityType.STRAY, EntityType.HUSK,
-                    sulfurSlime, rimeSlime, thornwalker};
+                    sulfurSlime, rimeSlime, thornwalker, rootwalker,
+                    orcBrute, orcRavager, orcBonecaller, warg, wargRider};
             case A -> new EntityType<?>[]{EntityType.DROWNED, EntityType.STRAY, EntityType.VINDICATOR, EntityType.EVOKER};
             case S -> new EntityType<?>[]{EntityType.WITHER_SKELETON, EntityType.VINDICATOR, EntityType.BLAZE, EntityType.SKELETON};
         };

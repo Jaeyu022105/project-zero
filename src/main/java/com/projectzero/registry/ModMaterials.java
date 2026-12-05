@@ -58,6 +58,13 @@ public final class ModMaterials {
     public static final RegistryObject<Item> THORNWALKER_BARK = material("thornwalker_bark", "tooltip.projectzero.source.thornwalker");
     public static final RegistryObject<Item> RIFT_VINE_TENDRIL = material("rift_vine_tendril", "tooltip.projectzero.source.rift_vine");
     public static final RegistryObject<Item> SPORE_MOTHER_CAP = material("spore_mother_cap", "tooltip.projectzero.source.spore_mother");
+    // TODO(claude-art): replace placeholder item textures for orc, warg, and rootwalker parts.
+    public static final RegistryObject<Item> ORC_TUSK = material("orc_tusk", "tooltip.projectzero.source.orc");
+    public static final RegistryObject<Item> BONECALLER_FETISH = material("bonecaller_fetish", "tooltip.projectzero.source.orc_bonecaller");
+    public static final RegistryObject<Item> WARG_PELT = material("warg_pelt", "tooltip.projectzero.source.warg");
+    public static final RegistryObject<Item> WARBOSS_CLEAVER_SHARD = material("warboss_cleaver_shard", "tooltip.projectzero.source.orc_warboss");
+    public static final RegistryObject<Item> ROOTWALKER_HEART = material("rootwalker_heart", "tooltip.projectzero.source.rootwalker");
+    public static final RegistryObject<Item> MOSSBACK_AMBER = material("mossback_amber", "tooltip.projectzero.source.old_mossback");
 
     public static final RegistryObject<Item> MONSTER_CRYSTAL_E = crystal("monster_crystal_e", Rarity.COMMON, false);
     public static final RegistryObject<Item> MONSTER_CRYSTAL_D = crystal("monster_crystal_d", Rarity.UNCOMMON, false);

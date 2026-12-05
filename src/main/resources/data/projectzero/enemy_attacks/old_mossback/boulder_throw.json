@@ -1,0 +1,35 @@
+{
+  "type": "projectile",
+  "windup": 18,
+  "signal": 6,
+  "strike": 1,
+  "end_pose": 6,
+  "recover": 28,
+  "reach": 20.0,
+  "arc": 75,
+  "damage": 1.25,
+  "poise_damage": 22.0,
+  "knockback": 1.0,
+  "parryable": false,
+  "ground_only": false,
+  "lunge": 0.0,
+  "min_range": 9.0,
+  "max_range": 20.0,
+  "weight": 32,
+  "cooldown": 72,
+  "min_phase": 1,
+  "projectile": {
+    "entity": "projectzero:root_boulder",
+    "speed": 1.25,
+    "inaccuracy": 1.2,
+    "gravity": true,
+    "count": 1,
+    "spread": 0.0
+  },
+  "sounds": {
+    "windup": "minecraft:block.stone.step",
+    "signal": "minecraft:block.stone.break",
+    "strike": "minecraft:entity.iron_golem.attack",
+    "impact": "minecraft:block.stone.break"
+  }
+}

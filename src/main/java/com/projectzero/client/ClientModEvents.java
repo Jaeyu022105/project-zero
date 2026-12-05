@@ -58,6 +58,15 @@ public final class ClientModEvents {
         event.registerEntityRenderer(ModEntities.RIFT_VINE.get(), com.projectzero.client.mob.PlantMobRenderer::new);
         event.registerEntityRenderer(ModEntities.SPORE_MOTHER.get(), com.projectzero.client.mob.SporeMotherRenderer::new);
         event.registerEntityRenderer(ModEntities.POISON_SEED.get(), com.projectzero.client.mob.PoisonSeedRenderer::new);
+        event.registerEntityRenderer(ModEntities.ORC_BRUTE.get(), com.projectzero.client.mob.OrcRenderer::new);
+        event.registerEntityRenderer(ModEntities.ORC_RAVAGER.get(), com.projectzero.client.mob.OrcRenderer::new);
+        event.registerEntityRenderer(ModEntities.ORC_BONECALLER.get(), com.projectzero.client.mob.OrcRenderer::new);
+        event.registerEntityRenderer(ModEntities.WARG.get(), com.projectzero.client.mob.WargRenderer::new);
+        event.registerEntityRenderer(ModEntities.WARG_RIDER.get(), com.projectzero.client.mob.OrcRenderer::new);
+        event.registerEntityRenderer(ModEntities.ORC_WARBOSS.get(), com.projectzero.client.mob.OrcRenderer::new);
+        event.registerEntityRenderer(ModEntities.ROOTWALKER.get(), com.projectzero.client.mob.RootwalkerRenderer::new);
+        event.registerEntityRenderer(ModEntities.OLD_MOSSBACK.get(), com.projectzero.client.mob.OldMossbackRenderer::new);
+        event.registerEntityRenderer(ModEntities.ROOT_BOULDER.get(), com.projectzero.client.mob.RootBoulderRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.GATE_PORTAL.get(), GateRiftRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.BOUNTY_BOARD.get(), BountyBoardRenderer::new);
     }

@@ -262,6 +262,81 @@ public final class ModEntities {
                             .updateInterval(4)
                             .build("poison_seed"));
 
+    // ---- Orcs, Wargs & The Orc Warboss (§22f & §22d) ----
+    public static final RegistryObject<EntityType<com.projectzero.mobs.orc.OrcBruteEntity>> ORC_BRUTE =
+            ENTITIES.register("orc_brute",
+                    () -> EntityType.Builder.<com.projectzero.mobs.orc.OrcBruteEntity>of(
+                                    com.projectzero.mobs.orc.OrcBruteEntity::new, MobCategory.MONSTER)
+                            .sized(com.projectzero.mobs.orc.OrcRules.BRUTE_WIDTH, com.projectzero.mobs.orc.OrcRules.BRUTE_HEIGHT)
+                            .clientTrackingRange(10)
+                            .build("orc_brute"));
+
+    public static final RegistryObject<EntityType<com.projectzero.mobs.orc.OrcRavagerEntity>> ORC_RAVAGER =
+            ENTITIES.register("orc_ravager",
+                    () -> EntityType.Builder.<com.projectzero.mobs.orc.OrcRavagerEntity>of(
+                                    com.projectzero.mobs.orc.OrcRavagerEntity::new, MobCategory.MONSTER)
+                            .sized(com.projectzero.mobs.orc.OrcRules.RAVAGER_WIDTH, com.projectzero.mobs.orc.OrcRules.RAVAGER_HEIGHT)
+                            .clientTrackingRange(10)
+                            .build("orc_ravager"));
+
+    public static final RegistryObject<EntityType<com.projectzero.mobs.orc.OrcBonecallerEntity>> ORC_BONECALLER =
+            ENTITIES.register("orc_bonecaller",
+                    () -> EntityType.Builder.<com.projectzero.mobs.orc.OrcBonecallerEntity>of(
+                                    com.projectzero.mobs.orc.OrcBonecallerEntity::new, MobCategory.MONSTER)
+                            .sized(com.projectzero.mobs.orc.OrcRules.BONECALLER_WIDTH, com.projectzero.mobs.orc.OrcRules.BONECALLER_HEIGHT)
+                            .clientTrackingRange(10)
+                            .build("orc_bonecaller"));
+
+    public static final RegistryObject<EntityType<com.projectzero.mobs.orc.WargEntity>> WARG =
+            ENTITIES.register("warg",
+                    () -> EntityType.Builder.<com.projectzero.mobs.orc.WargEntity>of(
+                                    com.projectzero.mobs.orc.WargEntity::new, MobCategory.MONSTER)
+                            .sized(com.projectzero.mobs.orc.OrcRules.WARG_WIDTH, com.projectzero.mobs.orc.OrcRules.WARG_HEIGHT)
+                            .clientTrackingRange(10)
+                            .build("warg"));
+
+    public static final RegistryObject<EntityType<com.projectzero.mobs.orc.WargRiderEntity>> WARG_RIDER =
+            ENTITIES.register("warg_rider",
+                    () -> EntityType.Builder.<com.projectzero.mobs.orc.WargRiderEntity>of(
+                                    com.projectzero.mobs.orc.WargRiderEntity::new, MobCategory.MONSTER)
+                            .sized(com.projectzero.mobs.orc.OrcRules.RIDER_WIDTH, com.projectzero.mobs.orc.OrcRules.RIDER_HEIGHT)
+                            .clientTrackingRange(10)
+                            .build("warg_rider"));
+
+    public static final RegistryObject<EntityType<com.projectzero.mobs.orc.OrcWarbossEntity>> ORC_WARBOSS =
+            ENTITIES.register("orc_warboss",
+                    () -> EntityType.Builder.<com.projectzero.mobs.orc.OrcWarbossEntity>of(
+                                    com.projectzero.mobs.orc.OrcWarbossEntity::new, MobCategory.MONSTER)
+                            .sized(com.projectzero.mobs.orc.OrcRules.WARBOSS_WIDTH, com.projectzero.mobs.orc.OrcRules.WARBOSS_HEIGHT)
+                            .clientTrackingRange(12)
+                            .build("orc_warboss"));
+
+    // ---- Rootwalkers & Old Mossback (§22f & §22d) ----
+    public static final RegistryObject<EntityType<com.projectzero.mobs.rootwalker.RootwalkerEntity>> ROOTWALKER =
+            ENTITIES.register("rootwalker",
+                    () -> EntityType.Builder.<com.projectzero.mobs.rootwalker.RootwalkerEntity>of(
+                                    com.projectzero.mobs.rootwalker.RootwalkerEntity::new, MobCategory.MONSTER)
+                            .sized(com.projectzero.mobs.rootwalker.RootwalkerRules.ROOTWALKER_WIDTH, com.projectzero.mobs.rootwalker.RootwalkerRules.ROOTWALKER_HEIGHT)
+                            .clientTrackingRange(10)
+                            .build("rootwalker"));
+
+    public static final RegistryObject<EntityType<com.projectzero.mobs.rootwalker.OldMossbackEntity>> OLD_MOSSBACK =
+            ENTITIES.register("old_mossback",
+                    () -> EntityType.Builder.<com.projectzero.mobs.rootwalker.OldMossbackEntity>of(
+                                    com.projectzero.mobs.rootwalker.OldMossbackEntity::new, MobCategory.MONSTER)
+                            .sized(com.projectzero.mobs.rootwalker.RootwalkerRules.MOSSBACK_WIDTH, com.projectzero.mobs.rootwalker.RootwalkerRules.MOSSBACK_HEIGHT)
+                            .clientTrackingRange(12)
+                            .build("old_mossback"));
+
+    public static final RegistryObject<EntityType<com.projectzero.mobs.rootwalker.RootBoulderEntity>> ROOT_BOULDER =
+            ENTITIES.register("root_boulder",
+                    () -> EntityType.Builder.<com.projectzero.mobs.rootwalker.RootBoulderEntity>of(
+                                    com.projectzero.mobs.rootwalker.RootBoulderEntity::new, MobCategory.MISC)
+                            .sized(0.55F, 0.55F)
+                            .clientTrackingRange(10)
+                            .updateInterval(4)
+                            .build("root_boulder"));
+
     private static RegistryObject<EntityType<AssociationStaffEntity>> registerStaff(String name, StaffRole role) {
         return ENTITIES.register(name,
                 () -> EntityType.Builder.<AssociationStaffEntity>of((t, l) -> new AssociationStaffEntity(t, l, role), MobCategory.CREATURE)
@@ -301,6 +376,14 @@ public final class ModEntities {
         event.put(THORNWALKER.get(), com.projectzero.mobs.plant.ThornwalkerEntity.createAttributes().build());
         event.put(RIFT_VINE.get(), com.projectzero.mobs.plant.RiftVineEntity.createAttributes().build());
         event.put(SPORE_MOTHER.get(), com.projectzero.mobs.plant.SporeMotherEntity.createAttributes().build());
+        event.put(ORC_BRUTE.get(), com.projectzero.mobs.orc.OrcBruteEntity.createAttributes().build());
+        event.put(ORC_RAVAGER.get(), com.projectzero.mobs.orc.OrcRavagerEntity.createAttributes().build());
+        event.put(ORC_BONECALLER.get(), com.projectzero.mobs.orc.OrcBonecallerEntity.createAttributes().build());
+        event.put(WARG.get(), com.projectzero.mobs.orc.WargEntity.createAttributes().build());
+        event.put(WARG_RIDER.get(), com.projectzero.mobs.orc.WargRiderEntity.createAttributes().build());
+        event.put(ORC_WARBOSS.get(), com.projectzero.mobs.orc.OrcWarbossEntity.createAttributes().build());
+        event.put(ROOTWALKER.get(), com.projectzero.mobs.rootwalker.RootwalkerEntity.createAttributes().build());
+        event.put(OLD_MOSSBACK.get(), com.projectzero.mobs.rootwalker.OldMossbackEntity.createAttributes().build());
     }
 
     @SubscribeEvent
@@ -355,6 +438,36 @@ public final class ModEntities {
                 net.minecraft.world.entity.SpawnPlacementTypes.ON_GROUND,
                 net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
                 net.minecraft.world.entity.monster.Monster::checkMonsterSpawnRules,
+                net.minecraftforge.event.entity.SpawnPlacementRegisterEvent.Operation.REPLACE);
+        event.register(ORC_BRUTE.get(),
+                net.minecraft.world.entity.SpawnPlacementTypes.ON_GROUND,
+                net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                net.minecraft.world.entity.monster.Monster::checkMonsterSpawnRules,
+                net.minecraftforge.event.entity.SpawnPlacementRegisterEvent.Operation.REPLACE);
+        event.register(ORC_RAVAGER.get(),
+                net.minecraft.world.entity.SpawnPlacementTypes.ON_GROUND,
+                net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                net.minecraft.world.entity.monster.Monster::checkMonsterSpawnRules,
+                net.minecraftforge.event.entity.SpawnPlacementRegisterEvent.Operation.REPLACE);
+        event.register(ORC_BONECALLER.get(),
+                net.minecraft.world.entity.SpawnPlacementTypes.ON_GROUND,
+                net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                net.minecraft.world.entity.monster.Monster::checkMonsterSpawnRules,
+                net.minecraftforge.event.entity.SpawnPlacementRegisterEvent.Operation.REPLACE);
+        event.register(WARG.get(),
+                net.minecraft.world.entity.SpawnPlacementTypes.ON_GROUND,
+                net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                net.minecraft.world.entity.monster.Monster::checkMonsterSpawnRules,
+                net.minecraftforge.event.entity.SpawnPlacementRegisterEvent.Operation.REPLACE);
+        event.register(WARG_RIDER.get(),
+                net.minecraft.world.entity.SpawnPlacementTypes.ON_GROUND,
+                net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                net.minecraft.world.entity.monster.Monster::checkMonsterSpawnRules,
+                net.minecraftforge.event.entity.SpawnPlacementRegisterEvent.Operation.REPLACE);
+        event.register(ROOTWALKER.get(),
+                net.minecraft.world.entity.SpawnPlacementTypes.ON_GROUND,
+                net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                net.minecraft.world.entity.Mob::checkMobSpawnRules,
                 net.minecraftforge.event.entity.SpawnPlacementRegisterEvent.Operation.REPLACE);
     }
 }

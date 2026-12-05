@@ -188,6 +188,15 @@ public final class ModCreativeTabs {
                         output.accept(ModMaterials.THORNWALKER_BARK.get());
                         output.accept(ModMaterials.RIFT_VINE_TENDRIL.get());
                         output.accept(ModMaterials.SPORE_MOTHER_CAP.get());
+                        output.accept(ModItems.CAMP_POST.get());
+                        output.accept(ModItems.WARBOSS_TUSK_CHARM.get());
+                        output.accept(ModItems.MOSSBACK_HEARTWOOD.get());
+                        output.accept(ModMaterials.ORC_TUSK.get());
+                        output.accept(ModMaterials.BONECALLER_FETISH.get());
+                        output.accept(ModMaterials.WARG_PELT.get());
+                        output.accept(ModMaterials.WARBOSS_CLEAVER_SHARD.get());
+                        output.accept(ModMaterials.ROOTWALKER_HEART.get());
+                        output.accept(ModMaterials.MOSSBACK_AMBER.get());
                     })
                     .build());
 }
