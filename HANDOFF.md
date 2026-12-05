@@ -16,7 +16,7 @@ After every meaningful prompt or implementation pass, update this file with:
 - **Session logs (bottom, oldest first, newest last)** are history. Append one per task using the format `### Session Log â€” YYYY-MM-DD (Short Title)` with **Context & Direction Check**, **Changes Made**, **Verification Executed**, and **Remaining Recommendations**, separated by `---`. Do not rewrite old logs.
 - To find unlogged work, compare `git log -1 -- HANDOFF.md` with `git log` on `main`.
 
-Last caught up: **2026-12-05** (Enemy attack framework pack/ranged upgrades, Goblins pack family + War Totem, Hobgoblins shield-wall squad family, gate/biome integration, and 5 Appraiser parts on `main`). Previously: Enemy attack framework, Riftbound Sentinel boss with arena lock, and Rift Scavenger gate monster (`4c3f0ff`..`82ab140`), NPC dialogue framework, Association staff dialogue trees, and buy/sell `TradeScreen` with `frontier_supplies` (`a886fa5`..`912d4a3`), Bounty Board v2 (`bd37293`..`a3b857b`), Claude's Association art pass (`aef1d91`..`0c3da36`), Frontier Office building (`70c84c3`..`dc3a249`), Codex 13 map/animation fixes, and Claude's rotating minimap/slanted HUD/world-map fixes.
+Last caught up: **2026-12-05** (Hanging Mist Sect NPCs, lantern posts, ranks, `NpcAffinity`, four trials + Mist Wraith, and six `SkillSource.SECT` techniques on `main`). Previously: Enemy attack framework pack/ranged upgrades, Goblins pack family + War Totem, Hobgoblins shield-wall squad family, gate/biome integration, and 5 Appraiser parts (`cd7ef2f`..`66ea1b0`), Enemy attack framework, Riftbound Sentinel boss with arena lock, and Rift Scavenger gate monster (`4c3f0ff`..`82ab140`), NPC dialogue framework, Association staff dialogue trees, and buy/sell `TradeScreen` with `frontier_supplies` (`a886fa5`..`912d4a3`), Bounty Board v2 (`bd37293`..`a3b857b`), Claude's Association art pass (`aef1d91`..`0c3da36`), Frontier Office building (`70c84c3`..`dc3a249`), Codex 13 map/animation fixes, and Claude's rotating minimap/slanted HUD/world-map fixes.
 
 ---
 
@@ -3169,5 +3169,52 @@ Owner correction: take the video as inspiration only and make it our own (colors
 2. In-game playtest in `runClient`: test `/pz mob pack goblin E`, `/pz mob pack hobgoblin C`, `/pz enemy debug`, Cutter theft + relog, War Totem hammer break, Shieldbearer flanking vs hammer/sword guard-break, and fresh E/D/C gates + Baobab Savanna night spawns.
 3. Wire "Cull the goblin pack" (`#projectzero:goblins`) and "Break the shield wall" (`#projectzero:hobgoblin_shieldbearers`) in `association/` when Association quest data becomes JSON-driven.
 4. Claude art pass on the `TODO(claude-art)` list above.
+
+---
+
+
+### Session Log — 2026-12-05 (Hanging Mist Sect: NPCs, Ranks, Four Trials & Six Techniques)
+
+**Context & Direction Check**
+- Built the four-stage Hanging Mist Sect pass (`gemini-hanging-mist-sect.md`, `DESIGN-DOCUMENT.md` §22c & §21b, `ROADMAP.md` item 36) directly on `main` (starting from merged `22e7b95`):
+  1. **Sect NPCs, posts, schedule, pills & camp (`6b2c611`)**: `projectzero:sect_member` (10 roles), `projectzero:sect_post` block + BE, daily routine (`SectSchedule`: dawn training, day chores, dusk meditation, night watch), 12-block post leash, Herbalist `sect_herbs` shop with 3 consumable pills (`clear_breath_pill`, `steady_root_pill`, `light_body_pill`), multi-line lore dialogue, and `/pz sect camp`.
+  2. **Sect ranks, standing, `NpcAffinity`, chores & titles (`297af76`)**: `SectRank`, `SectData` (survives death, relog, job reroll), reusable `com.projectzero.npc.NpcAffinity` (warning on 1st hostile attempt, 1-day cold shoulder on 2nd+), daily stone/food chores, 4 rank titles (`sect_outer`..`sect_chosen`), `SyncSectPacket` (`PROTOCOL_VERSION` 30), `ClientSectCache`, `StatusScreen` sect line, `/pz sect rank|reset`.
+  3. **Four trials & Mist Wraith (`7e27153`)**: `SectTrial` interface, `SectTrialService`, `projectzero:mist_wraith` (`KIND = "spirit"` // Affinity 2.0, translucent placeholder renderer/poses), C-rank Senior Disciple Souls-like sparring (non-lethal yield at 15% HP, player must stay >30% HP, 8-block ring, parryable jab/chain + jumpable `low_sweep`), The Thousand Steps (no fall damage before dusk), Stillness (seated dusk-to-dawn, sneak stands & fails, parry/riposte wraiths without standing, <50% HP damage taken), and repeatable Elder's Lesson (5 technique uses).
+  4. **Six techniques & `SkillSource.SECT` (`d4b8521`)**: `SkillSource.SECT` (survives job rerolls), `SectSkillBehaviors`, 7 skill JSONs (`cloud_step`, `falling_leaf`, `still_water_breath`, `iron_palm`, `rooted_stance`, `ninefold_staff`, and locked `mist_mirror` placeholder), Elder teaching dialogue (rank + standing + Marks), `SkillService` Still Water Breath 4x regen + Clear Breath pill bonus, and `PoiseRules` Rooted Stance 2x player poise.
+- **Did not touch:** worldgen structures/features/biomes, `association/*`, `client/anim/*`, `client/hud/*`, map/minimap, or goblin/hobgoblin/Sentinel fight logic.
+
+**Structure Hooks for Claude (Every `projectzero:sect_post` `SectRole` ID)**
+Place `projectzero:sect_post` with block-entity NBT `SectRole` set to the exact string below:
+- `gatekeeper` — Gate Pavilion at the top of the Thousand Steps (spawns Gatekeeper; also completes Thousand Steps trial)
+- `steps_foot` — Bottom of the Thousand Steps stair (marker only, no NPC; right-click starts Thousand Steps timer)
+- `sect_master` — Main Hall (spawns Sect Master)
+- `elder_of_steps` — Steps / bridge terrace (spawns Elder of Steps; teaches Cloud Step, Falling Leaf)
+- `elder_of_palm` — Training yard / palm courtyard (spawns Elder of the Palm; teaches Iron Palm, Rooted Stance)
+- `elder_of_stillness` — Near waterfall ledge (spawns Elder of Stillness; teaches Still Water Breath)
+- `stillness_seat` — Waterfall meditation ledge (marker only, no NPC; right-click at dusk seats player for Stillness trial)
+- `elder_of_staff` — Training yard / staff rack (spawns Elder of the Staff; teaches Ninefold Staff)
+- `senior_disciple` — Center of the 8-block sparring ring in the training yard (spawns Senior Disciple)
+- `outer_disciple` — Courtyard / steps (spawns Outer Disciple; multiple posts allowed — each spawns its own disciple)
+- `herbalist` — Herb terrace (spawns Sect Herbalist; opens `sect_herbs` pill shop)
+- `scripture_keeper` — Scripture Pavilion (spawns Scripture Keeper)
+
+**`TODO(claude-art)` Handoff List**
+- Sect NPC skins (10 flat 64x64 placeholders): `src/main/resources/assets/projectzero/textures/entity/sect/{gatekeeper,sect_master,elder_of_steps,elder_of_palm,elder_of_stillness,elder_of_staff,senior_disciple,outer_disciple,herbalist,scripture_keeper}.png`
+- Sect NPC poses & renderer: `src/main/java/com/projectzero/client/mob/SectMemberPoses.java`, `SectMemberRenderer.java`
+- Sect Post block model & texture: `src/main/resources/assets/projectzero/models/block/sect_post.json`, `textures/block/sect_post.png`
+- Pill icons (3 placeholders): `src/main/resources/assets/projectzero/textures/item/{clear_breath_pill,steady_root_pill,light_body_pill}.png`
+- Mist Wraith custom model, translucent skin & poses: `src/main/java/com/projectzero/client/mob/MistWraithRenderer.java`, `MistWraithPoses.java`, `src/main/resources/assets/projectzero/textures/entity/mist_wraith.png`, blood reaction in `EnemyReactions.java`
+- Technique particle/sound FX (currently vanilla particles/sounds): `src/main/java/com/projectzero/sect/SectSkillBehaviors.java`
+
+**Verification Executed**
+- **Build**: Passed cleanly after all 4 stages with Java 21.0.7 (`.\gradlew.bat build --no-daemon`, `BUILD SUCCESSFUL`).
+- **Texture uniqueness**: `python tools/textures/check_unique.py` — zero new clashes (only the 5 pre-existing wood/pack clash groups remain).
+- **Server datapack & registry boot (`runServer --args="nogui"`)**: Done — booted cleanly in 6.544s; `run/logs/latest.log` confirmed `Loaded 33 enemy attacks across 11 mobs`, `Loaded 22 skills`, `Loaded 10 titles` with zero validation warnings, zero range-gap warnings, and zero errors from new code (only pre-existing `projectzero:waypoint_stone` recipe parse error).
+- **Not checked in interactive `runClient` gameplay**: `/pz sect camp` NPC spawning/routines/leash, Herbalist `TradeScreen` pill buying, hostile attack warning & 1-day cold shoulder, Thousand Steps fail-on-fall & dusk timeout, Senior Disciple C-rank spar & non-lethal yield, Stillness seated parry/riposte vs Mist Wraiths & dawn completion, and live testing of all 6 techniques + job reroll persistence. Please playtest these in `runClient` on the owner's PC.
+
+**Remaining Recommendations**
+1. Push local `main` commits (`6b2c611`..doc commit) to `origin/main` from a terminal with working GitHub TLS (git push in this sandbox hits `schannel: SEC_E_UNTRUSTED_ROOT`).
+2. In-game playtest in `runClient`: run `/pz sect camp`, test the four trials, buy pills from the Herbalist, learn all six techniques, and verify they survive a job reroll.
+3. Claude structure & art pass using the post role IDs and `TODO(claude-art)` list above.
 
 ---

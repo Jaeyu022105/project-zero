@@ -61,7 +61,7 @@ Status: ✅ done · 🔨 in progress · ⏳ next · ⬜ later
 ## Phase 7: Lords, beasts and monsters (owner idea 2026-12-04, DESIGN-DOCUMENT §22)
 34. ⬜ **Affinity 2.0:** every mob gets a kind, new Frost and Blight elements, Slash/Pierce/Blunt from weapon classes, element ailments, Hunter's Notes bestiary. Codex, code only. Can run beside item 12.
 35. ⬜ **Monster families** in rounds: goblins and hobgoblins first, then slimes, mutated plants, Rootwalkers, orcs and wargs, Duskborn, wyverns. Needs the enemy attack framework (item 12). Codex/Gemini code, Claude art.
-36. ⬜ **Sky Pillars set:** Pillar Way bridges (static, then physics from §15), the Hanging Mist Sect (monastery, NPCs, ranks, trials, seven technique skills), and the first biome lord, Houzhan the Cloudstep Ape, in Mistfall Cave. Claude: structures and art. Gemini: sect NPCs and the boss.
+36. 🔨 **Sky Pillars set:** Hanging Mist Sect NPCs, lantern posts, daily schedule, ranks, standing/affinity, Thousand Steps, Sparring, Stillness (+ Mist Wraith), Elder's Lesson, and six learnable `SkillSource.SECT` techniques built (`sect/`, placeholder art `TODO(claude-art)`); monastery/bridge structures, Pillar Way bridges, Houzhan the Cloudstep Ape, Mist Macaques, stolen-relics & water-bridge trials, and Mist Mirror remain.
 37. ⬜ **Biome lords** for the other biomes, each in a lair, with Association bounties.
 38. ⬜ **The first continent's five mythical beasts:** Varghast (Fenrir-inspired), Trimaw (Cerberus-inspired), Nithrak the Root-Gnawer, the Coil Beneath the Bay, Glasswing the Crystal Dragon (raisable, item 32).
 

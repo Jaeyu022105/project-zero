@@ -824,16 +824,16 @@ This is the flagship and the first biome lord to build, because it ties together
 
 **The Hanging Mist Sect** (inspired by the martial sects of cultivation novels; our own name and order). A monastery spread over five or six neighbouring pillar tops, joined by chain and rope bridges:
 - **Places:** the **Thousand Steps**, a stair spiralling up the tallest pillar from the misty valley (the way in); the **Gate Pavilion** at its top; the **Main Hall** (sect master); the **training yard** pillar; the **scripture pavilion**; an **herb terrace**; and a **waterfall ledge** for meditation. Roofs in our own style: grey-green tile, pale calcite walls and pillar-stone foundations, not a copy of any real temple.
-- **NPCs** (dialogue framework from `npc/dialogue/`): the **Gatekeeper** (lets visitors in after the first trial), the **Sect Master**, four **Elders** (Steps, Palm, Stillness, Staff), a **Senior Disciple** (rival and sparring partner), **Outer Disciples** (chores, gossip, small quests), an **Herbalist** (sells pills: short buffs, and weapon oils from §22b) and the **Scripture Keeper**. They follow daily routines (§16b): training at dawn, meals, meditation at dusk.
-- **Sect ranks:** Visitor → Outer Disciple → Inner Disciple → Core Disciple → Elder's Chosen. Each rank is earned with **trials**, and NPC affinity (§21b) opens extra lessons.
-- **Trials:**
-  1. *The Thousand Steps:* reach the Gate Pavilion before dusk without falling (gusts, missing steps).
+- **NPCs** (**[Built]**, `sect/`: `SectMemberEntity`, `SectRole`, `SectPostBlock`, `SectPostBlockEntity`, `SectSchedule`, `SectDialogue`, `SectShop`, `SectPillItem`, `/pz sect camp|rank|reset`): the **Gatekeeper**, the **Sect Master**, four **Elders** (Steps, Palm, Stillness, Staff), a **Senior Disciple**, **Outer Disciples**, an **Herbalist** (sells Clear Breath, Steady Root, Light Body pills via `TradeScreen` / `sect_herbs`), and the **Scripture Keeper**. Daily routine (dawn training, day chores, dusk meditation, night watch) and 12-block post leash.
+- **Sect ranks** (**[Built]**, `SectRank`, `SectData`, `SectService`, `NpcAffinity`, `SyncSectPacket`, `ClientSectCache`, `StatusScreen` line, rank titles `sect_outer`..`sect_chosen`): Visitor → Outer Disciple → Inner Disciple → Core Disciple → Elder's Chosen (locked until Ape King). Standing + NPC affinity (§21b, warning then 1-day cold shoulder on hostile attempts) + daily chores.
+- **Trials** (**[Built]**: `SectTrial`, `SectTrialService`, `MistWraithEntity`):
+  1. **[Built]** *The Thousand Steps* (`thousand_steps`): `steps_foot` to Gatekeeper before dusk without fall damage -> Outer Disciple.
   2. *Water across the bridge:* carry full buckets across a swaying rope bridge without spilling (uses the bridge physics).
-  3. *Sparring:* beat the Senior Disciple without hitting below a set health; he uses the enemy attack framework but never kills (he yields at low health, and so does the player).
+  3. **[Built]** *Sparring* (`sparring`): C-rank Senior Disciple duel in 8-block ring using `combat/enemy/` (`staff_jab`, jumpable `low_sweep`, `twin_strike` chain), non-lethal yield at 15% HP, player must stay above 30% HP -> Inner Disciple.
   4. *The stolen relics:* hunt Mist Macaques that robbed the sect and return the relics.
-  5. *Stillness:* meditate on the waterfall ledge through a night while mist wraiths (Spirit kind) test you.
+  5. **[Built]** *Stillness* (`stillness`): sit on `stillness_seat` dusk-to-dawn, parry/riposte C-rank `MistWraithEntity` without standing up or taking >50% HP -> Core Disciple. Also **[Built]** repeatable *The Elder's Lesson* (`elders_lesson`, 5 technique uses for standing).
   6. *The Ape King* (below).
-- **Learnable skills (techniques).** Taught by the Elders, not from Skillbooks. Like milestone skills (§4) they are **kept through a job reroll**. Active ones use the normal skill slots and mana; numbers live in `SectRules`.
+- **Learnable skills (techniques)** (**[Built]** 6 of 7 + locked `mist_mirror` placeholder; `SkillSource.SECT` survives job rerolls, `SectSkillBehaviors`, `SectRules`, `data/projectzero/skills/`). Active ones use the normal skill slots and mana; numbers live in `SectRules`.
 
   | Rank | Skill | Elder | What it does |
   |---|---|---|---|
