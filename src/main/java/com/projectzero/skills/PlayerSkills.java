@@ -25,6 +25,13 @@ public final class PlayerSkills {
     private final ResourceLocation[][] presets = new ResourceLocation[SkillRules.PRESETS][SkillRules.ACTIVE_SLOTS];
     private int activePreset;
     private final Map<ResourceLocation, Integer> cooldowns = new HashMap<>();
+    // Skill Points & Level-Gated Upgrades (§4)
+    private int skillPoints = 0;
+    private int highestSkillPointLevel = 0;
+    private final Map<ResourceLocation, Integer> skillTiers = new HashMap<>();
+    // Chosen-and-stacking reroll retention (§6)
+    private final LinkedHashSet<ResourceLocation> chosenRerollKeeps = new LinkedHashSet<>();
+    private final Map<ResourceLocation, LinkedHashSet<ResourceLocation>> keptSkillsByJob = new HashMap<>();
 
     public double rawMana() { return mana; }
     public int currentMana() { return Math.max(0, (int) Math.floor(mana)); }
@@ -160,6 +167,68 @@ public final class PlayerSkills {
         return Collections.unmodifiableMap(cooldowns);
     }
 
+    // ---- skill points & upgrade tiers (§4) ----
+
+    public int skillPoints() { return skillPoints; }
+    public void setSkillPoints(int points) { this.skillPoints = Math.max(0, points); }
+    public void addSkillPoints(int delta) { this.skillPoints = Math.max(0, this.skillPoints + delta); }
+
+    public int highestSkillPointLevel() { return highestSkillPointLevel; }
+    public void setHighestSkillPointLevel(int lvl) { this.highestSkillPointLevel = Math.max(this.highestSkillPointLevel, lvl); }
+
+    public int tierOf(ResourceLocation skillId) {
+        return Math.max(1, Math.min(SkillRules.MAX_SKILL_TIER, skillTiers.getOrDefault(skillId, 1)));
+    }
+
+    public void setTier(ResourceLocation skillId, int tier) {
+        int clamped = Math.max(1, Math.min(SkillRules.MAX_SKILL_TIER, tier));
+        if (clamped <= 1) skillTiers.remove(skillId);
+        else skillTiers.put(skillId, clamped);
+    }
+
+    public Map<ResourceLocation, Integer> tiersView() {
+        return Collections.unmodifiableMap(skillTiers);
+    }
+
+    // ---- chosen & stacking reroll retention (§6) ----
+
+    public Set<ResourceLocation> chosenRerollKeeps() {
+        return Collections.unmodifiableSet(chosenRerollKeeps);
+    }
+
+    public boolean toggleChosenRerollKeep(ResourceLocation skillId, int maxPicks) {
+        if (chosenRerollKeeps.remove(skillId)) return false;
+        if (chosenRerollKeeps.size() >= maxPicks) return false;
+        chosenRerollKeeps.add(skillId);
+        return true;
+    }
+
+    public void clearChosenRerollKeeps() {
+        chosenRerollKeeps.clear();
+    }
+
+    public Set<ResourceLocation> keptSkillsForJob(ResourceLocation jobId) {
+        LinkedHashSet<ResourceLocation> set = keptSkillsByJob.get(jobId);
+        return set == null ? Set.of() : Collections.unmodifiableSet(set);
+    }
+
+    public Map<ResourceLocation, Set<ResourceLocation>> allKeptSkillsByJob() {
+        Map<ResourceLocation, Set<ResourceLocation>> out = new HashMap<>();
+        for (var e : keptSkillsByJob.entrySet()) {
+            out.put(e.getKey(), Collections.unmodifiableSet(e.getValue()));
+        }
+        return Collections.unmodifiableMap(out);
+    }
+
+    public void bankKeptSkillForJob(ResourceLocation jobId, ResourceLocation skillId) {
+        keptSkillsByJob.computeIfAbsent(jobId, k -> new LinkedHashSet<>()).add(skillId);
+    }
+
+    public boolean isPermanentlyKept(ResourceLocation jobId, ResourceLocation skillId) {
+        LinkedHashSet<ResourceLocation> set = keptSkillsByJob.get(jobId);
+        return set != null && set.contains(skillId);
+    }
+
     // ---- persistence ----
 
     public CompoundTag save() {
@@ -188,6 +257,28 @@ public final class PlayerSkills {
             if (e.getValue() > 0) cdTag.putInt(e.getKey().toString(), e.getValue());
         }
         tag.put("cooldowns", cdTag);
+
+        tag.putInt("skillPoints", skillPoints);
+        tag.putInt("highestSpLevel", highestSkillPointLevel);
+        CompoundTag tierTag = new CompoundTag();
+        for (Map.Entry<ResourceLocation, Integer> e : skillTiers.entrySet()) {
+            if (e.getValue() > 1) tierTag.putInt(e.getKey().toString(), e.getValue());
+        }
+        tag.put("tiers", tierTag);
+
+        ListTag chosenList = new ListTag();
+        for (ResourceLocation id : chosenRerollKeeps) {
+            chosenList.add(StringTag.valueOf(id.toString()));
+        }
+        tag.put("chosenKeeps", chosenList);
+
+        CompoundTag keptTag = new CompoundTag();
+        for (var e : keptSkillsByJob.entrySet()) {
+            ListTag list = new ListTag();
+            for (ResourceLocation id : e.getValue()) list.add(StringTag.valueOf(id.toString()));
+            keptTag.put(e.getKey().toString(), list);
+        }
+        tag.put("keptByJob", keptTag);
         return tag;
     }
 
@@ -221,6 +312,29 @@ public final class PlayerSkills {
             int ticks = cdTag.getInt(key);
             if (id != null && ticks > 0) s.cooldowns.put(id, ticks);
         }
+        s.skillPoints = Math.max(0, tag.getInt("skillPoints"));
+        s.highestSkillPointLevel = Math.max(0, tag.getInt("highestSpLevel"));
+        CompoundTag tierTag = tag.getCompound("tiers");
+        for (String key : tierTag.getAllKeys()) {
+            ResourceLocation id = ResourceLocation.tryParse(key);
+            int t = tierTag.getInt(key);
+            if (id != null && t > 1) s.setTier(id, t);
+        }
+        ListTag chosenList = tag.getList("chosenKeeps", Tag.TAG_STRING);
+        for (int i = 0; i < chosenList.size(); i++) {
+            ResourceLocation id = ResourceLocation.tryParse(chosenList.getString(i));
+            if (id != null && s.learned.contains(id)) s.chosenRerollKeeps.add(id);
+        }
+        CompoundTag keptTag = tag.getCompound("keptByJob");
+        for (String jobKey : keptTag.getAllKeys()) {
+            ResourceLocation jobId = ResourceLocation.tryParse(jobKey);
+            if (jobId == null) continue;
+            ListTag list = keptTag.getList(jobKey, Tag.TAG_STRING);
+            for (int i = 0; i < list.size(); i++) {
+                ResourceLocation sid = ResourceLocation.tryParse(list.getString(i));
+                if (sid != null) s.bankKeptSkillForJob(jobId, sid);
+            }
+        }
         return s;
     }
 
@@ -244,6 +358,16 @@ public final class PlayerSkills {
             buf.writeResourceLocation(e.getKey());
             buf.writeVarInt(e.getValue());
         }
+        buf.writeVarInt(skillPoints);
+        buf.writeVarInt(skillTiers.size());
+        for (Map.Entry<ResourceLocation, Integer> e : skillTiers.entrySet()) {
+            buf.writeResourceLocation(e.getKey());
+            buf.writeVarInt(e.getValue());
+        }
+        buf.writeVarInt(chosenRerollKeeps.size());
+        for (ResourceLocation id : chosenRerollKeeps) {
+            buf.writeResourceLocation(id);
+        }
     }
 
     public static PlayerSkills read(FriendlyByteBuf buf) {
@@ -264,6 +388,16 @@ public final class PlayerSkills {
             ResourceLocation id = buf.readResourceLocation();
             int rem = buf.readVarInt();
             if (rem > 0) s.cooldowns.put(id, rem);
+        }
+        s.skillPoints = buf.readVarInt();
+        int tierCount = buf.readVarInt();
+        for (int i = 0; i < tierCount; i++) {
+            ResourceLocation id = buf.readResourceLocation();
+            s.setTier(id, buf.readVarInt());
+        }
+        int keepCount = buf.readVarInt();
+        for (int i = 0; i < keepCount; i++) {
+            s.chosenRerollKeeps.add(buf.readResourceLocation());
         }
         return s;
     }

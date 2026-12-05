@@ -178,8 +178,10 @@ public final class SkillService {
             return false;
         }
 
-        if (data.currentMana() < skill.manaCost()) {
-            player.displayClientMessage(Component.literal("Not enough mana (" + skill.manaCost() + " MP)")
+        int tier = data.tierOf(skillId);
+        int manaCost = effectiveManaCost(skill, tier);
+        if (data.currentMana() < manaCost) {
+            player.displayClientMessage(Component.literal("Not enough mana (" + manaCost + " MP)")
                     .withStyle(ChatFormatting.RED), true);
             return false;
         }
@@ -207,12 +209,108 @@ public final class SkillService {
         }
 
         int max = maxMana(player);
-        data.setMana(data.rawMana() - skill.manaCost(), max);
-        if (skill.cooldownTicks() > 0) {
-            data.setCooldown(skillId, skill.cooldownTicks());
+        data.setMana(data.rawMana() - manaCost, max);
+        int effCd = effectiveCooldownTicks(skill, tier);
+        if (effCd > 0) {
+            data.setCooldown(skillId, effCd);
         }
         set(player, data);
         return true;
+    }
+
+    /** Effective mana cost after skill upgrade tier discount. */
+    public static int effectiveManaCost(Skill skill, int tier) {
+        if (skill.manaCost() <= 0) return 0;
+        return Math.max(1, (int) Math.round(skill.manaCost() * SkillRules.tierManaCostMultiplier(tier)));
+    }
+
+    /** Effective cooldown ticks after skill upgrade tier reduction. */
+    public static int effectiveCooldownTicks(Skill skill, int tier) {
+        if (skill.cooldownTicks() <= 0) return 0;
+        return Math.max(5, (int) Math.round(skill.cooldownTicks() * SkillRules.tierCooldownMultiplier(tier)));
+    }
+
+    /** Power/damage multiplier for a player's skill based on its current upgrade tier (1..5). */
+    public static double skillPowerMultiplier(ServerPlayer player, ResourceLocation skillId) {
+        return SkillRules.tierPowerMultiplier(get(player).tierOf(skillId));
+    }
+
+    /** Awards +1 Skill Point for every new 5-level milestone reached (never re-farmed after reroll). */
+    public static void awardSkillPointsForLevel(ServerPlayer player, int playerLevel, boolean notify) {
+        PlayerSkills data = get(player);
+        int prevMilestones = data.highestSkillPointLevel() / SkillRules.SKILL_POINT_LEVEL_INTERVAL;
+        int curMilestones = Math.max(0, playerLevel) / SkillRules.SKILL_POINT_LEVEL_INTERVAL;
+        if (curMilestones <= prevMilestones) return;
+
+        int gained = curMilestones - prevMilestones;
+        data.addSkillPoints(gained);
+        data.setHighestSkillPointLevel(playerLevel);
+        set(player, data);
+        if (notify) {
+            Component chat = Component.literal("Earned +" + gained + " Skill Point" + (gained > 1 ? "s" : "")
+                    + " (Total: " + data.skillPoints() + "). Use /pz skill upgrade <skill>.").withStyle(ChatFormatting.AQUA);
+            SystemNotices.system(player, NoticeType.SKILL, Component.literal("SKILL POINT"),
+                    Component.literal("+" + gained + " SP").withStyle(ChatFormatting.AQUA), chat);
+        }
+    }
+
+    /** Attempts to upgrade a learned skill to the next tier (2..5), checking level gate and SP cost. */
+    public static String upgradeSkill(ServerPlayer player, ResourceLocation skillId) {
+        PlayerSkills data = get(player);
+        if (!data.hasLearned(skillId)) return "You have not learned " + skillId + ".";
+        int current = data.tierOf(skillId);
+        if (current >= SkillRules.MAX_SKILL_TIER) return "Skill is already at maximum tier (Tier " + roman(current) + ").";
+
+        int nextTier = current + 1;
+        int reqLevel = SkillRules.requiredLevelForTier(nextTier);
+        int playerLevel = LevelingService.get(player).level();
+        if (playerLevel < reqLevel) {
+            return "Requires character level " + reqLevel + " for Tier " + roman(nextTier) + " (currently level " + playerLevel + ").";
+        }
+        int cost = SkillRules.skillPointCostForTier(nextTier);
+        if (data.skillPoints() < cost) {
+            return "Requires " + cost + " Skill Point" + (cost > 1 ? "s" : "") + " (you have " + data.skillPoints() + ").";
+        }
+
+        data.addSkillPoints(-cost);
+        data.setTier(skillId, nextTier);
+        set(player, data);
+        Skill def = SkillRegistry.get(skillId);
+        Component name = def != null ? def.displayName() : Skill.displayName(skillId);
+        Component chat = Component.literal("Upgraded ").withStyle(ChatFormatting.WHITE)
+                .append(name.copy().withStyle(ChatFormatting.AQUA))
+                .append(Component.literal(" to Tier " + roman(nextTier) + " (SP left: " + data.skillPoints() + ").").withStyle(ChatFormatting.WHITE));
+        SystemNotices.system(player, NoticeType.SKILL, Component.literal("SKILL UPGRADE"),
+                name.copy().append(" " + roman(nextTier)).withStyle(ChatFormatting.AQUA), chat);
+        return null; // null = success
+    }
+
+    public static void addSkillPoints(ServerPlayer player, int amount) {
+        PlayerSkills data = get(player);
+        data.addSkillPoints(amount);
+        set(player, data);
+    }
+
+    /** Toggles a current-job skill in the player's chosen reroll-keep list (max 3; §6). */
+    public static String toggleChosenRerollKeep(ServerPlayer player, ResourceLocation skillId) {
+        PlayerSkills data = get(player);
+        if (!data.hasLearned(skillId)) return "You have not learned " + skillId + ".";
+        Skill def = SkillRegistry.get(skillId);
+        var currentJob = com.projectzero.jobs.JobService.get(player).jobId();
+        if (currentJob == null) return "You do not have an active job yet.";
+        if (def == null || def.source() != SkillSource.JOB || def.job().filter(currentJob::equals).isEmpty()) {
+            return "Only skills belonging to your current job need to be picked for reroll retention.";
+        }
+        if (data.isPermanentlyKept(currentJob, skillId)) {
+            return "That skill is already permanently banked from a previous reroll!";
+        }
+        boolean wasChosen = data.chosenRerollKeeps().contains(skillId);
+        if (!wasChosen && data.chosenRerollKeeps().size() >= JobRules.REROLL_KEPT_JOB_SKILLS) {
+            return "You already picked " + JobRules.REROLL_KEPT_JOB_SKILLS + " skills to keep. Unpick one first.";
+        }
+        data.toggleChosenRerollKeep(skillId, JobRules.REROLL_KEPT_JOB_SKILLS);
+        set(player, data);
+        return null;
     }
 
     /** Called each server tick on the player to decrement cooldowns and regenerate mana once per second. */
@@ -269,30 +367,59 @@ public final class SkillService {
     }
 
     /**
-     * Job reroll hook (DESIGN-DOCUMENT.md §6): keeps up to {@link JobRules#REROLL_KEPT_JOB_SKILLS}
-     * random learned skills belonging to {@code previousJobId} and removes the remaining skills of that job.
+     * Job reroll retention (DESIGN-DOCUMENT.md §6 — chosen and stacking per job):
+     * keeps all previously banked skills for {@code previousJobId}, adds up to
+     * {@link JobRules#REROLL_KEPT_JOB_SKILLS} newly chosen skills (filling any unpicked slots
+     * randomly from remaining unbanked skills of that job) into the permanent per-job bank,
+     * and removes only the unkept skills of {@code previousJobId}.
      */
     public static void retainRandomJobSkillsOnReroll(ServerPlayer player, ResourceLocation previousJobId) {
         PlayerSkills data = get(player);
-        List<ResourceLocation> oldJobSkills = new ArrayList<>();
+        List<ResourceLocation> unbankedJobSkills = new ArrayList<>();
         for (ResourceLocation id : data.learned()) {
             Skill def = SkillRegistry.get(id);
-            if (def != null && def.source() == SkillSource.JOB && def.job().filter(previousJobId::equals).isPresent()) {
-                oldJobSkills.add(id);
+            if (def != null && def.source() == SkillSource.JOB
+                    && def.job().filter(previousJobId::equals).isPresent()
+                    && !data.isPermanentlyKept(previousJobId, id)) {
+                unbankedJobSkills.add(id);
             }
         }
-        if (oldJobSkills.size() <= JobRules.REROLL_KEPT_JOB_SKILLS) return;
 
+        // 1. Bank player's chosen picks first (up to REROLL_KEPT_JOB_SKILLS).
+        List<ResourceLocation> newlyKept = new ArrayList<>();
+        for (ResourceLocation pick : data.chosenRerollKeeps()) {
+            if (newlyKept.size() >= JobRules.REROLL_KEPT_JOB_SKILLS) break;
+            if (unbankedJobSkills.contains(pick)) {
+                newlyKept.add(pick);
+            }
+        }
+        // 2. Fill remaining keep slots randomly if the player picked fewer than 3.
+        List<ResourceLocation> remainder = new ArrayList<>();
+        for (ResourceLocation id : unbankedJobSkills) {
+            if (!newlyKept.contains(id)) remainder.add(id);
+        }
         RandomSource random = player.getRandom();
-        for (int i = oldJobSkills.size() - 1; i > 0; i--) {
+        for (int i = remainder.size() - 1; i > 0; i--) {
             int j = random.nextInt(i + 1);
-            ResourceLocation tmp = oldJobSkills.get(i);
-            oldJobSkills.set(i, oldJobSkills.get(j));
-            oldJobSkills.set(j, tmp);
+            ResourceLocation tmp = remainder.get(i);
+            remainder.set(i, remainder.get(j));
+            remainder.set(j, tmp);
         }
-        for (int i = JobRules.REROLL_KEPT_JOB_SKILLS; i < oldJobSkills.size(); i++) {
-            data.removeSkill(oldJobSkills.get(i));
+        for (ResourceLocation id : remainder) {
+            if (newlyKept.size() >= JobRules.REROLL_KEPT_JOB_SKILLS) break;
+            newlyKept.add(id);
         }
+
+        // 3. Permanently stack newly kept skills into this job's bank and remove unkept ones.
+        for (ResourceLocation keep : newlyKept) {
+            data.bankKeptSkillForJob(previousJobId, keep);
+        }
+        for (ResourceLocation id : unbankedJobSkills) {
+            if (!newlyKept.contains(id)) {
+                data.removeSkill(id);
+            }
+        }
+        data.clearChosenRerollKeeps();
         set(player, data);
     }
 

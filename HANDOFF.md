@@ -3419,3 +3419,31 @@ Place `projectzero:sect_post` with block-entity NBT `SectRole` set to the exact 
 - **Not checked in interactive `runClient`**: Live 3D silhouette/UV alignment, shadow radius, and animation feel in-game. Owner will inspect all 4 trial mobs in `runClient` to evaluate the trial.
 
 ---
+
+
+### Session Log — 2026-12-05 (Systems Chapter A: Skill Points, Level-Gated Skill Upgrades & Chosen-and-Stacking Reroll Retention)
+
+**Context & Direction Check**
+- Built unambiguous server-authoritative backend systems from `DESIGN-DOCUMENT.md` §4 & §6 (`ROADMAP.md` item 23) to set the stage for Claude's UI polish later.
+- **No UI/art guesswork:** all state is synced via `PlayerSkills` (`PROTOCOL_VERSION` 32) and exposed through clean `SkillService` methods + player commands so Claude only needs to wire buttons into `SkillLoadoutScreen` / reroll confirmation UI.
+
+**Changes Made**
+- **Skill Points & Level-Gated Skill Upgrades (`SkillRules`, `PlayerSkills`, `SkillService`, `SkillEvents`):**
+  - +1 Skill Point awarded every 5 character levels (`highestSkillPointLevel` prevents re-farming SP after rerolling back to Lv 10).
+  - Upgrade tiers II–V gated by character level: Tier II (Lv 15, 1 SP), Tier III (Lv 30, 1 SP), Tier IV (Lv 50, 2 SP), Tier V (Lv 75, 2 SP).
+  - Live combat scaling: each tier above I gives +12% power (`SkillService.skillPowerMultiplier`), -8% cooldown, and -5% mana cost (applied directly in `SkillService.castSlot`).
+- **Chosen-and-Stacking Skill Retention on Reroll (`PlayerSkills`, `SkillService`):**
+  - Added `chosenRerollKeeps` (up to 3 current-job picks) and permanent per-job `keptSkillsByJob` NBT bank.
+  - On Awakening Stone reroll (`SkillService.retainRandomJobSkillsOnReroll`), previously banked skills for that job stay forever, up to 3 chosen (auto-filled randomly if fewer than 3 chosen) are permanently stacked into that job's bank (`3 -> 6 -> 9 -> ...` across rerolls), and only unkept skills are removed.
+- **Commands (`SkillCommands`):**
+  - Player-usable: `/pz skill points`, `/pz skill upgrade <skill>`, `/pz skill keep <skill>`, `/pz skill kept`, and tier display in `/pz skill list`.
+  - OP testing helper: `/pz skill points add <amount>`.
+
+**Verification Executed**
+- **Build**: Passed on the first try with Java 21.0.7 (`.\gradlew.bat build --no-daemon`, `BUILD SUCCESSFUL`).
+- **Not checked in interactive `runClient`**: live level-up SP notice, `/pz skill upgrade`, and multi-reroll stacking retention.
+
+**Remaining Recommendations**
+1. Next pure backend chapters setting the stage for Claude: **Systems Chapter B** (Monster-Part & Mana-Crystal Crafting Recipes + Hidden Dungeon Seals/Triggers for Claude's ruin & double-dungeon structures).
+
+---

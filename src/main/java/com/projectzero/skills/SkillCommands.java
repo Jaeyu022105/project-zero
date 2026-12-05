@@ -76,6 +76,10 @@ public final class SkillCommands {
                                         if (!first) msg.append(Component.literal(", ").withStyle(ChatFormatting.GRAY));
                                         first = false;
                                         msg.append(Skill.displayName(id).copy().withStyle(ChatFormatting.AQUA));
+                                        int t = data.tierOf(id);
+                                        if (t > 1) {
+                                            msg.append(Component.literal(" " + SkillService.roman(t)).withStyle(ChatFormatting.GOLD));
+                                        }
                                     }
                                     ctx.getSource().sendSuccess(() -> msg, false);
                                     return 1;
@@ -123,7 +127,76 @@ public final class SkillCommands {
                                         .suggests((ctx, builder) -> SharedSuggestionProvider.suggestResource(
                                                 SkillRegistry.all().stream().map(Skill::id), builder))
                                         .executes(ctx -> giveBook(ctx.getSource(),
-                                                find(ResourceLocationArgument.getId(ctx, "skill"))))))));
+                                                find(ResourceLocationArgument.getId(ctx, "skill"))))))
+                        .then(Commands.literal("points")
+                                .then(Commands.literal("add")
+                                        .then(Commands.argument("amount", IntegerArgumentType.integer(1, 100))
+                                                .executes(ctx -> {
+                                                    ServerPlayer player = ctx.getSource().getPlayerOrException();
+                                                    int amt = IntegerArgumentType.getInteger(ctx, "amount");
+                                                    SkillService.addSkillPoints(player, amt);
+                                                    ctx.getSource().sendSuccess(() -> Component.literal(
+                                                            "Added " + amt + " Skill Points (total: "
+                                                                    + SkillService.get(player).skillPoints() + ")."), false);
+                                                    return 1;
+                                                }))))));
+
+        // Player-accessible skill upgrade & reroll-retention commands (§4 & §6).
+        dispatcher.register(Commands.literal("pz")
+                .then(Commands.literal("skill")
+                        .then(Commands.literal("points")
+                                .executes(ctx -> {
+                                    ServerPlayer player = ctx.getSource().getPlayerOrException();
+                                    PlayerSkills data = SkillService.get(player);
+                                    ctx.getSource().sendSuccess(() -> Component.literal(
+                                            "Skill Points: " + data.skillPoints()
+                                                    + " | Upgrade milestones: Tier II (Lv15, 1 SP), Tier III (Lv30, 1 SP), Tier IV (Lv50, 2 SP), Tier V (Lv75, 2 SP).")
+                                            .withStyle(ChatFormatting.AQUA), false);
+                                    return 1;
+                                }))
+                        .then(Commands.literal("upgrade")
+                                .then(Commands.argument("skill", ResourceLocationArgument.id())
+                                        .suggests((ctx, builder) -> SharedSuggestionProvider.suggestResource(
+                                                SkillService.get(ctx.getSource().getPlayerOrException()).learned(), builder))
+                                        .executes(ctx -> {
+                                            ServerPlayer player = ctx.getSource().getPlayerOrException();
+                                            ResourceLocation id = resolveId(ResourceLocationArgument.getId(ctx, "skill"));
+                                            String err = SkillService.upgradeSkill(player, id);
+                                            if (err != null) {
+                                                ctx.getSource().sendFailure(Component.literal(err));
+                                                return 0;
+                                            }
+                                            return 1;
+                                        })))
+                        .then(Commands.literal("keep")
+                                .then(Commands.argument("skill", ResourceLocationArgument.id())
+                                        .suggests((ctx, builder) -> SharedSuggestionProvider.suggestResource(
+                                                SkillService.get(ctx.getSource().getPlayerOrException()).learned(), builder))
+                                        .executes(ctx -> {
+                                            ServerPlayer player = ctx.getSource().getPlayerOrException();
+                                            ResourceLocation id = resolveId(ResourceLocationArgument.getId(ctx, "skill"));
+                                            String err = SkillService.toggleChosenRerollKeep(player, id);
+                                            if (err != null) {
+                                                ctx.getSource().sendFailure(Component.literal(err));
+                                                return 0;
+                                            }
+                                            PlayerSkills data = SkillService.get(player);
+                                            boolean picked = data.chosenRerollKeeps().contains(id);
+                                            ctx.getSource().sendSuccess(() -> Component.literal(
+                                                    (picked ? "Marked " : "Unmarked ") + id + " for next reroll ("
+                                                            + data.chosenRerollKeeps().size() + "/3 picked)."), false);
+                                            return 1;
+                                        })))
+                        .then(Commands.literal("kept")
+                                .executes(ctx -> {
+                                    ServerPlayer player = ctx.getSource().getPlayerOrException();
+                                    PlayerSkills data = SkillService.get(player);
+                                    ctx.getSource().sendSuccess(() -> Component.literal(
+                                            "Chosen for next reroll (" + data.chosenRerollKeeps().size() + "/3): "
+                                                    + data.chosenRerollKeeps()
+                                                    + " | Banked per job: " + data.allKeptSkillsByJob()), false);
+                                    return 1;
+                                }))));
     }
 
     private static int giveBook(CommandSourceStack source, Skill skill) throws CommandSyntaxException {

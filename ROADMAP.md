@@ -44,7 +44,7 @@ Status: ✅ done · 🔨 in progress · ⏳ next · ⬜ later
 20. ⬜ **NPC roles** (blacksmith, artisan, merchant, guard, realtor, builder) and crafting stations (Synthesizer, skill workbench).
 21. 🔨 **Minimap with quest markers**, Association quests: minimap/world-map objective hooks and the first eight Association quests are built; escorts and civilization discovery remain. Still planned: move it to the top left, detail/readability pass, Sense-scaled hostile sensing (DESIGN-DOCUMENT §11).
 22. ⬜ **Trains between tiers**, then subways, craftable waypoint stones.
-23. ✅ **Backpacks** are built. ⬜ Chosen-and-stacking skill retention on reroll.
+23. ✅ **Backpacks** are built. ✅ **Chosen-and-stacking skill retention on reroll** & **skill points / level-gated skill upgrades** backend (`SkillRules`, `PlayerSkills`, `SkillService`, `/pz skill upgrade|points|keep|kept`; Claude UI buttons in `SkillLoadoutScreen` later).
 24. ⬜ **Land, apartments, builder schematics** with hologram and worker NPCs; magic stores, auctions, arenas; civilization-locked NPCs.
 25. ⬜ **Continents** as dimensions, airports and planes, 5 mythical bosses per continent.
 26. ⬜ **Cinematic texture pass.**

@@ -38,12 +38,15 @@ public final class SkillEvents {
     @SubscribeEvent
     public static void onLevelUp(PlayerLevelUpEvent event) {
         SkillService.grantBasicSkillsForLevel(event.getPlayer(), event.getNewLevel(), true);
+        SkillService.awardSkillPointsForLevel(event.getPlayer(), event.getNewLevel(), true);
     }
 
     @SubscribeEvent
     public static void onLogin(PlayerEvent.PlayerLoggedInEvent event) {
         if (event.getEntity() instanceof ServerPlayer sp) {
-            SkillService.grantBasicSkillsForLevel(sp, LevelingService.get(sp).level(), false);
+            int lvl = LevelingService.get(sp).level();
+            SkillService.grantBasicSkillsForLevel(sp, lvl, false);
+            SkillService.awardSkillPointsForLevel(sp, lvl, false);
             PlayerJob job = JobService.get(sp);
             if (job.hasJob()) {
                 SkillService.grantJobSkills(sp, job.jobId(), job.jobLevel(), false);

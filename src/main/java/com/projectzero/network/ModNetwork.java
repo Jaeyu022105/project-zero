@@ -35,7 +35,8 @@ public final class ModNetwork {
     // 29: SyncObjectivePacket carries active quest id, progress, and count for live bounty slip reading.
     // 30: SyncSectPacket (Hanging Mist Sect rank, standing, cold-shoulder sync).
     // 31: SyncNotesPacket (Hunter's Notes bestiary sync).
-    private static final int PROTOCOL_VERSION = 31;
+    // 32: PlayerSkills carries skillPoints, skillTiers, and chosenRerollKeeps.
+    private static final int PROTOCOL_VERSION = 32;
 
     public static final SimpleChannel CHANNEL = ChannelBuilder
             .named(ProjectZero.id("main"))
