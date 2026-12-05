@@ -239,6 +239,9 @@ public final class SkillService {
             if (data.rawMana() < max) {
                 double regen = SkillRules.manaRegenPerSecond(max)
                         + com.projectzero.equipment.EquipmentService.manaRegenBonus(player);
+                if (com.projectzero.sect.SectSkillBehaviors.isStillWaterActive(player)) {
+                    regen *= com.projectzero.sect.SectRules.STILL_WATER_REGEN_MULT;
+                }
                 long clearBreathUntil = player.getPersistentData().getLong("projectzero:clear_breath_until");
                 if (clearBreathUntil > 0L && player.serverLevel().getGameTime() < clearBreathUntil) {
                     regen += com.projectzero.sect.SectRules.CLEAR_BREATH_MANA_PER_SEC;

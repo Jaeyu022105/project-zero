@@ -1,0 +1,10 @@
+{
+  "id": "projectzero:cloud_step",
+  "type": "active",
+  "source": "sect",
+  "mana_cost": 12,
+  "cooldown_ticks": 60,
+  "unlock_level": 1,
+  "behavior": "projectzero:cloud_step",
+  "params": {}
+}

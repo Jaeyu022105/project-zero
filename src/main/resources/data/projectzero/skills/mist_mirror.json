@@ -1,0 +1,12 @@
+{
+  "id": "projectzero:mist_mirror",
+  "type": "active",
+  "source": "sect",
+  "mana_cost": 40,
+  "cooldown_ticks": 400,
+  "unlock_level": 999,
+  "behavior": "projectzero:noop",
+  "params": {
+    "locked": true
+  }
+}

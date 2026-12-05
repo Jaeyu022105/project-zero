@@ -6,7 +6,8 @@ public enum SkillSource {
     BASIC,
     JOB,
     MILESTONE,
-    SKILLBOOK;
+    SKILLBOOK,
+    SECT;
 
     public String key() {
         return name().toLowerCase(Locale.ROOT);

@@ -100,6 +100,7 @@ public final class SectEvents {
                 return null;
             }
         };
+        SectDialogue.lessonContributor = SectSkillBehaviors.dialogueContributor();
     }
 
     private static boolean isElder(SectRole role) {
@@ -133,6 +134,7 @@ public final class SectEvents {
     public static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
             SectTrialService.cancel(player, true);
+            SectSkillBehaviors.clearPlayer(player.getUUID());
         }
     }
 
@@ -154,14 +156,17 @@ public final class SectEvents {
     @SubscribeEvent
     public static void onServerStopping(ServerStoppingEvent event) {
         SectTrialService.clearAll();
+        SectSkillBehaviors.clearAll();
     }
 
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void onLivingAttack(LivingAttackEvent event) {
         if (event.getEntity().level().isClientSide()) return;
-        if (event.getSource().getDirectEntity() instanceof ServerPlayer player
-                && SectTrialService.shouldCancelSeatedAttack(player, event.getEntity())) {
-            event.setCanceled(true);
+        if (event.getSource().getDirectEntity() instanceof ServerPlayer player) {
+            SectSkillBehaviors.breakStillWater(player);
+            if (SectTrialService.shouldCancelSeatedAttack(player, event.getEntity())) {
+                event.setCanceled(true);
+            }
         }
     }
 
@@ -171,7 +176,13 @@ public final class SectEvents {
         if (victim.level().isClientSide()) return;
 
         if (victim instanceof ServerPlayer player) {
+            SectSkillBehaviors.breakStillWater(player);
             if (event.getSource().is(DamageTypeTags.IS_FALL) && event.getAmount() > 0.0F) {
+                if (!player.isInWater() && !player.isFallFlying() && player.isShiftKeyDown()
+                        && com.projectzero.skills.SkillService.get(player).hasLearned(SectSkillBehaviors.FALLING_LEAF)) {
+                    event.setCanceled(true);
+                    return;
+                }
                 SectTrialService.onPlayerFallDamage(player);
             }
             if (SectTrialService.handleSparDamage(player, player, event.getAmount())) {
@@ -205,6 +216,7 @@ public final class SectEvents {
         if (!(event.player instanceof ServerPlayer player)) return;
 
         SectTrialService.tickPlayer(player);
+        SectSkillBehaviors.tickPlayer(player);
 
         if (player.tickCount % 10 != 0) return;
 

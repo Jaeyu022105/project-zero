@@ -1,0 +1,10 @@
+{
+  "id": "projectzero:falling_leaf",
+  "type": "passive",
+  "source": "sect",
+  "mana_cost": 0,
+  "cooldown_ticks": 0,
+  "unlock_level": 1,
+  "behavior": "projectzero:falling_leaf",
+  "params": {}
+}

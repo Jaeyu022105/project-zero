@@ -1,0 +1,10 @@
+{
+  "id": "projectzero:ninefold_staff",
+  "type": "active",
+  "source": "sect",
+  "mana_cost": 18,
+  "cooldown_ticks": 40,
+  "unlock_level": 1,
+  "behavior": "projectzero:ninefold_staff",
+  "params": {}
+}

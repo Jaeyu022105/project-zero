@@ -73,6 +73,8 @@ public final class SkillBehaviors {
         register(ProjectZero.id("solar_cataclysm"), SkillBehaviors::castSolarCataclysm); // Sunbreaker
         // Milestone skills
         register(ProjectZero.id("colossus_breaker"), SkillBehaviors::castColossusBreaker);
+        // Hanging Mist Sect techniques
+        com.projectzero.sect.SectSkillBehaviors.registerAll();
     }
 
     public static void register(ResourceLocation id, SkillBehavior behavior) {

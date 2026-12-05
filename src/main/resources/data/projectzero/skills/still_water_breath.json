@@ -1,0 +1,10 @@
+{
+  "id": "projectzero:still_water_breath",
+  "type": "active",
+  "source": "sect",
+  "mana_cost": 0,
+  "cooldown_ticks": 240,
+  "unlock_level": 1,
+  "behavior": "projectzero:still_water_breath",
+  "params": {}
+}

@@ -1,0 +1,10 @@
+{
+  "id": "projectzero:iron_palm",
+  "type": "active",
+  "source": "sect",
+  "mana_cost": 20,
+  "cooldown_ticks": 120,
+  "unlock_level": 1,
+  "behavior": "projectzero:iron_palm",
+  "params": {}
+}

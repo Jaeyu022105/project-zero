@@ -1,0 +1,10 @@
+{
+  "id": "projectzero:rooted_stance",
+  "type": "active",
+  "source": "sect",
+  "mana_cost": 25,
+  "cooldown_ticks": 600,
+  "unlock_level": 1,
+  "behavior": "projectzero:rooted_stance",
+  "params": {}
+}

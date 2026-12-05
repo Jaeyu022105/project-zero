@@ -67,6 +67,10 @@ public final class PoiseRules {
      * cancels a pending melee wind-up (NONE/LIGHT = 0, MEDIUM = 4.0, HEAVY = 8.0).
      */
     public static double playerPoise(Player player) {
-        return ArmorWeightRules.interruptThreshold(player);
+        double base = ArmorWeightRules.interruptThreshold(player);
+        if (com.projectzero.sect.SectSkillBehaviors.isRooted(player)) {
+            return Math.max(8.0, base * 2.0);
+        }
+        return base;
     }
 }
