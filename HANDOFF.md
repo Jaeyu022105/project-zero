@@ -3324,3 +3324,38 @@ Place `projectzero:sect_post` with block-entity NBT `SectRole` set to the exact 
 2. Next: **Chapter 4** — Task 6 (Orcs, Wargs & Orc Warboss) + Task 7 (Rootwalkers & Old Mossback).
 
 ---
+
+
+### Session Log — 2026-12-05 (2-Day Backlog Chapter 4: Orcs, Wargs & Warboss + Rootwalkers & Old Mossback)
+
+**Context & Direction Check**
+- Completed **Task 6** (Orcs, Wargs & The Orc Warboss, `DESIGN-DOCUMENT.md` §22f & §22d) and **Task 7** (Rootwalkers & Old Mossback, `DESIGN-DOCUMENT.md` §22f & §22d) — all 7 core tasks of `gemini-2day-backlog.md` are now built.
+- **Owner rules respected:** The Orc Warboss and Old Mossback are lair-framework overworld biome lords and are never spawned by `GateDungeonArena.createGateBoss` or dungeon breaks; real creature hitbox sizes in `OrcRules` (`Warboss 1.35 x 2.80`, `Brute 0.95 x 2.20`, `Warg 1.15 x 1.05`) and `RootwalkerRules` (`Rootwalker 1.15 x 2.75`, `Old Mossback 1.95 x 3.20`); no warning overlays; zero block damage on `RootBoulderEntity`.
+
+**Changes Made**
+- **Task 6 — Orcs, Wargs & The Orc Warboss (`mobs/orc/`):**
+  - Added `OrcRules.java`, `CampPostBlock.java` (`projectzero:camp_post` war-camp home anchor block for Claude's structures), `AbstractOrcEntity.java` (camp leash hook + Bone Shield helpers), `OrcBruteEntity.java` (unparryable `shoulder_charge` + `brute_cleave`), `OrcRavagerEntity.java` (low-HP rage scaling up to +60% attack / +25% speed), `OrcBonecallerEntity.java` (raises 3-hit Bone Shields on up to 3 nearby orc/warg allies), `OrcEvents.java` (`LivingHurtEvent` Bone Shield absorption + crack SFX/particles), `WargEntity.java` (fast pack wolf), `WargRiderEntity.java` (spawns mounted on a `WargEntity`, dismounts cleanly on mount death), and `OrcWarbossEntity.java` (B-rank `LairLord`: `war_cry` ally Strength/Speed buff, `cleaver_chain`, unparryable `warg_charge`, 2-token attacks, first-kill **Warboss Tusk Charm** rolled B-rank accessory + Awakening Shard).
+  - Added 12 attack JSONs (`orc_brute`, `orc_ravager`, `orc_bonecaller`, `warg`, `warg_rider`, `orc_warboss`), 6 affinity JSONs (`humanoid` weak Hex / resist Blunt for orcs; `beast` for warg), `orc_spawns.json` (Bloodmoon Steppe night warbands), B-gate pool entries in `GateDungeonArena.mobsFor`, `#projectzero:gate_monsters` tag entries (not Warboss), and 4 Appraiser parts (`orc_tusk` 18M, `bonecaller_fetish` 24M, `warg_pelt` 16M, `warboss_cleaver_shard` 52M).
+- **Task 7 — Rootwalkers & Old Mossback (`mobs/rootwalker/`):**
+  - Added `RootwalkerRules.java`, `RootBoulderEntity.java` (heavy thrown boulder wired into `EnemyAttackController`), `RootwalkerEntity.java` (C-B Plant disguised as motionless tree trunk until log chop within 16 blocks, night proximity within 7 blocks, or damage; sleeps again after 300 calm ticks; `bark_slam`, 1s `root_snare`, `boulder_throw`), `RootwalkerEvents.java` (`BlockEvent.BreakEvent` `#minecraft:logs` 16-block wake listener), and `OldMossbackEntity.java` (C-rank Cloud Forest `LairLord`: `root_eruption` ground line, `boulder_throw`, `moss_shove` with bonus wall-slam damage, first-kill **Mossback Heartwood** rolled C-rank accessory + Awakening Shard).
+  - Added 6 attack JSONs (`rootwalker`, `old_mossback`), 2 affinity JSONs, `rootwalker_spawns.json` (Cloud Forest & Elderwood), C/B gate pool entries (Rootwalker only), `#projectzero:gate_monsters` entry (Rootwalker only), and 2 Appraiser parts (`rootwalker_heart` 22M, `mossback_amber` 44M).
+  - Added placeholder renderers/poses (`OrcRenderer`, `OrcPoses`, `WargRenderer`, `WargPoses`, `RootwalkerRenderer`, `RootwalkerPoses`, `OldMossbackRenderer`, `OldMossbackPoses`, `RootBoulderRenderer`), `camp_post` blockstate/models/texture, 8 entity placeholder skins, 8 unique 16x16 item icons, and `en_us.json` entries.
+
+**`TODO(claude-art)` & Structure Hooks Handoff List**
+- Orcs & Wargs 3D models/skins/poses: `OrcRenderer.java`, `OrcPoses.java`, `WargRenderer.java`, `WargPoses.java`, `textures/entity/{orc_brute,orc_ravager,orc_bonecaller,warg,warg_rider,orc_warboss}.png`
+- War Camp structure hook: place `projectzero:camp_post` (`textures/block/camp_post.png`) as camp anchor; nearby orcs auto-bind on spawn. Place `projectzero:lair_heart` configured with `projectzero:orc_warboss` + `projectzero:lair_seal_marker` doorways for the Warboss lair.
+- Rootwalker & Old Mossback 3D models/skins/poses: `RootwalkerRenderer.java`, `RootwalkerPoses.java`, `OldMossbackRenderer.java`, `OldMossbackPoses.java`, `RootBoulderRenderer.java`, `textures/entity/{rootwalker,old_mossback}.png`
+- Cloud Forest Old Mossback lair structure hook: place `projectzero:lair_heart` configured with `projectzero:old_mossback` + `projectzero:lair_seal_marker` doorways.
+- Item icons (8 placeholders): `textures/item/{warboss_tusk_charm,mossback_heartwood,orc_tusk,bonecaller_fetish,warg_pelt,warboss_cleaver_shard,rootwalker_heart,mossback_amber}.png`
+
+**Verification Executed**
+- **Build**: Passed on the first try with Java 21.0.7 (`.\gradlew.bat build --no-daemon`, `BUILD SUCCESSFUL`).
+- **Texture uniqueness**: `python tools/textures/check_unique.py` — zero new clashes (only the 5 pre-existing wood/pack clash groups remain).
+- **Server boot (`runServer --args="nogui"`)**: Done — booted cleanly in 6.584s; `run/logs/latest.log` confirmed `Loaded 30 mob affinity profiles` (+8) and `Loaded 70 enemy attacks across 27 mobs` (+18 attacks across +8 mobs) with zero validation/range-gap warnings and zero errors from new code.
+- **Not checked in interactive `runClient`**: Orc Bonecaller 3-hit Bone Shield feel, Warg Rider dismount-on-warg-death, `/pz lair test orc_warboss`, Rootwalker tree-disguise wake on chopping logs within 16 blocks / night proximity & sleep reset, and `/pz lair test old_mossback` root eruption line & wall-slam shove.
+
+**Remaining Recommendations**
+1. Owner playtests Chapter 4 in `runClient` and pushes `main` from terminal.
+2. Optional stretch items from `gemini-2day-backlog.md` if wanted next: Captain's Horn usable buff item, Duskborn (4 mobs), and young Wyverns (Shattered Sky Plateau).
+
+---
