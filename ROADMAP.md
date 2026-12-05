@@ -59,7 +59,7 @@ Status: ✅ done · 🔨 in progress · ⏳ next · ⬜ later
 33. ⬜ **Plane takeover and the two hidden realms**, with airport NPC clues. After planes (item 25).
 
 ## Phase 7: Lords, beasts and monsters (owner idea 2026-12-04, DESIGN-DOCUMENT §22)
-34. ⬜ **Affinity 2.0:** every mob gets a kind, new Frost and Blight elements, Slash/Pierce/Blunt from weapon classes, element ailments, Hunter's Notes bestiary. Codex, code only. Can run beside item 12.
+34. ✅ **Affinity 2.0:** every mob gets a kind (`MobKind`, `AffinityRegistry` JSONs), Frost and Blight elements, Slash/Pierce/Blunt from `WeaponClass`, melee+skill `[WEAK]`/`[RESIST]` scaling (`AffinityService`), 6 ailments (`AilmentService`), Sun/Frost/Blight weapon oils (`WeaponOilItem`), and Hunter's Notes bestiary (`HuntersNotes`, `/pz notes`, `HuntersNotesScreen`). Placeholder icons/screen styling `TODO(claude-art)`.
 35. ⬜ **Monster families** in rounds: goblins and hobgoblins first, then slimes, mutated plants, Rootwalkers, orcs and wargs, Duskborn, wyverns. Needs the enemy attack framework (item 12). Codex/Gemini code, Claude art.
 36. 🔨 **Sky Pillars set:** Hanging Mist Sect NPCs, lantern posts, daily schedule, ranks, standing/affinity, Thousand Steps, Sparring, Stillness (+ Mist Wraith), Elder's Lesson, and six learnable `SkillSource.SECT` techniques built (`sect/`, placeholder art `TODO(claude-art)`); monastery/bridge structures, Pillar Way bridges, Houzhan the Cloudstep Ape, Mist Macaques, stolen-relics & water-bridge trials, and Mist Mirror remain.
 37. ⬜ **Biome lords** for the other biomes, each in a lair, with Association bounties.

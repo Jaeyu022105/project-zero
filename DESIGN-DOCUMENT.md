@@ -778,7 +778,7 @@ Pillars served: **bosses are fights** (every lord and beast is a Souls-style fig
 - **Everything is animated** (AGENTS.md §4b): every mob below ships with idle, walk, run, every attack, hurt, stagger and death poses, plus a blood type (§10).
 - **Drops** follow §18: every creature gets its own monster parts for weapons and armor (§15 of the roadmap), and lords and beasts drop a unique trophy.
 
-### 22b. Affinities: attributes that matter
+### 22b. Affinities: attributes that matter (**[Built]**: `affinity/`: `DamageTag`, `MobKind`, `AffinityProfile`, `AffinityRules`, `AffinityRegistry`, `AffinityService`, `AilmentService`, `WeaponOilItem`, `HuntersNotes`, `HuntersNotesScreen`, `/pz notes`)
 
 Today only bosses have a kind, and only skill damage checks it (`combat/BossAffinity`, §10). The owner wants attributes to matter on regular mobs too. The plan:
 
@@ -878,7 +878,7 @@ One lord per biome, each in its own lair. Ranks place them along the path: early
 
 Biomes not listed (Geyser Basin, Mana Wastes, Karst Tower Bay, Crystal Tundra) hold the mythical beasts instead. Vanilla biomes get no lord.
 
-**Lair rules (shared):**
+**Lair rules (shared, [Built] core framework: `lairs/`: `LairRules`, `LairLord`, `LairHeartBlock`, `LairHeartBlockEntity`, `LairSealMarkerBlock`, `LairSavedData`, `LairEvents`, `/pz lair test <lord>`):**
 - A lair is a worldgen structure, one per region of its biome (spacing about 64 chunks), with a guarded approach, the arena and a lore mural that hints at the lord's story.
 - The arena seals when the lord takes aggro, and the lord **resets** (full health, phase 1) if every player in it dies or leaves, like the Sentinel.
 - After a kill the lord comes back after 3 in-game days for other hunters. **First kill per player** gives the unique trophy (weapon, accessory or skill) and a [System] notice; later kills give parts, crystals and shards.

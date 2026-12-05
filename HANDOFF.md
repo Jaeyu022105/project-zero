@@ -16,7 +16,7 @@ After every meaningful prompt or implementation pass, update this file with:
 - **Session logs (bottom, oldest first, newest last)** are history. Append one per task using the format `### Session Log â€” YYYY-MM-DD (Short Title)` with **Context & Direction Check**, **Changes Made**, **Verification Executed**, and **Remaining Recommendations**, separated by `---`. Do not rewrite old logs.
 - To find unlogged work, compare `git log -1 -- HANDOFF.md` with `git log` on `main`.
 
-Last caught up: **2026-12-05** (Hanging Mist Sect NPCs, lantern posts, ranks, `NpcAffinity`, four trials + Mist Wraith, and six `SkillSource.SECT` techniques on `main`). Previously: Enemy attack framework pack/ranged upgrades, Goblins pack family + War Totem, Hobgoblins shield-wall squad family, gate/biome integration, and 5 Appraiser parts (`cd7ef2f`..`66ea1b0`), Enemy attack framework, Riftbound Sentinel boss with arena lock, and Rift Scavenger gate monster (`4c3f0ff`..`82ab140`), NPC dialogue framework, Association staff dialogue trees, and buy/sell `TradeScreen` with `frontier_supplies` (`a886fa5`..`912d4a3`), Bounty Board v2 (`bd37293`..`a3b857b`), Claude's Association art pass (`aef1d91`..`0c3da36`), Frontier Office building (`70c84c3`..`dc3a249`), Codex 13 map/animation fixes, and Claude's rotating minimap/slanted HUD/world-map fixes.
+Last caught up: **2026-12-05** (2-day backlog Chapter 1: Affinity 2.0 with ailments/oils/Hunter's Notes + reusable overworld Lair Framework on `main`). Previously: Hanging Mist Sect (`6b2c611`..`67043ca`), Enemy attack framework pack/ranged upgrades, Goblins & Hobgoblins (`cd7ef2f`..`66ea1b0`), Riftbound Sentinel & Rift Scavenger (`4c3f0ff`..`82ab140`).
 
 ---
 
@@ -3216,5 +3216,43 @@ Place `projectzero:sect_post` with block-entity NBT `SectRole` set to the exact 
 1. Push local `main` commits (`6b2c611`..doc commit) to `origin/main` from a terminal with working GitHub TLS (git push in this sandbox hits `schannel: SEC_E_UNTRUSTED_ROOT`).
 2. In-game playtest in `runClient`: run `/pz sect camp`, test the four trials, buy pills from the Herbalist, learn all six techniques, and verify they survive a job reroll.
 3. Claude structure & art pass using the post role IDs and `TODO(claude-art)` list above.
+
+---
+
+
+### Session Log — 2026-12-05 (2-Day Backlog Chapter 1: Affinity 2.0 & Lair Framework)
+
+**Context & Direction Check**
+- Working through `gemini-2day-backlog.md` in chapters so the owner can playtest between chapters.
+- **Chapter 1** completed **Task 1 (Affinity 2.0, §22b, roadmap item 34)** and **Task 2 (Reusable Lair Framework, §22d)**.
+- **Scope notes:**
+  - Map marker rendering for discovered lairs and Association bounty auto-posting were not wired because `client/hud/*`, map/minimap, and `association/*` are off-limits; `LairHeartBlockEntity` & `LairSavedData` are ready for one-line hooks when those systems open up.
+
+**Changes Made**
+- **Task 1 — Affinity 2.0 (`6768075`)**:
+  - Added `affinity/`: `DamageTag.java` (`SLASH`, `PIERCE`, `BLUNT`, `SUN`, `FROST`, `STORM`, `HEX`, `SOUL`, `BLIGHT`), `MobKind.java` (11 kinds with §22b defaults), `AffinityProfile.java` (clamped additive formula `clamp(1 + Σ0.5 − Σ0.4 − Σ0.75, 0.25, 2.0)`), `AffinityRules.java`, `AffinityRegistry.java` (`data/projectzero/affinities/*.json`), `AffinityService.java` (unified melee + skill + oil + arrow + shield-bash resolution & `[WEAK]`/`[RESIST]` hit tags on ALL mobs), `AilmentService.java` (Burn, Chill -> 3-stack Freeze stagger, Shock windup-interrupt + arc jump, Curse heal/poise-regen cut, Drain mana steal, stacking Poison ignored by Plant kind), `WeaponOilItem.java` (`sun_oil`, `frost_oil`, `blight_oil`, 3-minute data component coating applied from offhand to mainhand melee weapon), `HuntersNotes.java` (5-kill unlock per entity type), `AffinityEvents.java` (`/pz notes`, `/pz notes unlock <entity>`, tooltips).
+  - Added `SyncNotesPacket.java` (`PROTOCOL_VERSION` 31), `ClientNotesCache.java`, `HuntersNotesScreen.java` (plain System-style bestiary screen).
+  - Wired `BossAffinity` (delegates hurt scaling to `AffinityService`), `PoiseService` (Curse cuts poise regen), `GoblinHexerEntity` (now inflicts real Hex Curse ailment), `ModDataComponents`, `ModItems`, `ModCreativeTabs`, `sect_herbs.json` & `frontier_supplies.json` oil offers, and 10 mob affinity JSONs under `data/projectzero/affinities/`.
+- **Task 2 — Reusable Lair Framework (`4d9e06c`)**:
+  - Added `lairs/`: `LairRules.java` (32-block spawn trigger, 16-block default arena, 3-day = 72000t respawn), `LairLord.java`, `LairHeartBlock.java`, `LairHeartBlockEntity.java` (spawns lord on approach, seals `lair_seal_marker` openings on aggro, lifts seals & resets lord on arena wipe/empty, starts 3-day respawn & awards per-player first-kill trophies on death), `LairSealMarkerBlock.java` (invisible non-solid when unsealed, translucent mist barrier when sealed), `LairSavedData.java`, and `LairEvents.java` (`/pz lair test <lord>`).
+
+**Structure Hooks for Claude (Lair Framework)**
+- Place `projectzero:lair_heart` at the arena centre with block-entity NBT: `LordId` (e.g. `"projectzero:houzhan"`), `Rank` (`"C"`, `"B"`, `"A"`, `"S"`), `ArenaRadius` (double), and `Seals` (list of `{x, y, z}` doorway block positions).
+- Place `projectzero:lair_seal_marker` (`sealed=false`) across every arena doorway/exit matching the `Seals` list.
+
+**`TODO(claude-art)` Handoff List**
+- Weapon oil 16x16 icons (3 placeholders): `src/main/resources/assets/projectzero/textures/item/{sun_oil,frost_oil,blight_oil}.png`
+- Hunter's Notes bestiary UI styling: `src/main/java/com/projectzero/client/HuntersNotesScreen.java`
+- Lair Heart & Lair Seal Marker block textures/models: `src/main/resources/assets/projectzero/textures/block/{lair_heart,lair_seal_marker}.png`
+
+**Verification Executed**
+- **Build**: Passed cleanly with Java 21.0.7 (`.\gradlew.bat build --no-daemon`, `BUILD SUCCESSFUL`).
+- **Texture uniqueness**: `python tools/textures/check_unique.py` — zero new clashes (only the 5 pre-existing wood/pack clash groups remain).
+- **Server boot (`runServer --args="nogui"`)**: Done — booted cleanly in 6.157s; `run/logs/latest.log` confirmed `Loaded 10 mob affinity profiles`, `Loaded 33 enemy attacks across 11 mobs`, `Loaded 22 skills`, `Loaded 10 titles` with zero errors from new code.
+- **Not checked in interactive `runClient`**: Melee `[WEAK]`/`[RESIST]` tags (e.g. mace vs sword on Sentinel/Skeleton), Frost 3-hit Freeze stagger, Sun/Frost/Blight offhand oil application + tooltip, `/pz notes` screen after 5 kills, and `/pz lair test projectzero:riftbound_sentinel` seal/wipe-reset/first-kill flow.
+
+**Remaining Recommendations**
+1. Owner playtests Chapter 1 in `runClient` (and pushes `main` from terminal).
+2. Next: **Chapter 2** — Task 3 (Mist Macaques + Houzhan, the Cloudstep Ape, Pillarstone Staff, Stone Circlet, Mist Mirror).
 
 ---
