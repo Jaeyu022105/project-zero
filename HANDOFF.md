@@ -3188,3 +3188,23 @@ Owner correction: take the video as inspiration only and make it our own (colors
 3. Tune attack timings/ranges in `data/projectzero/enemy_attacks/` after playtesting.
 
 ---
+
+---
+
+### Session Log — 2026-12-05 (Claude: review and merge of the Sentinel pass)
+
+**Context & Direction Check**
+- Gemini's three Sentinel commits (`4c3f0ff`, `3348d1a`, `82ab140`) were made on the owner's PC on top of `a1fb2b8` and never pushed. Claude copied them from the PC, merged them with the 2026-12-04 docs commits (HANDOFF conflict only: kept both session logs) and pushed to `main`.
+
+**Changes Made**
+- Review against `gemini-first-boss.md`: all four stages are there and match the prompt (five phases, JSON attacks with validation, facing lock, strike-only hitbox through `mobAttack`, stagger interrupt, two Sentinel phases with a 40-tick invulnerable transition, boss bar, rift seal lock/reset/stale cleanup, Scavenger pack cap, gate and break integration, parts).
+- Fix: `BossArenaLockService.lockArena` now waits while any player stands inside the tunnel-mouth strip, so the seal can't encase a player (the arena box reaches past the cave rim, so this could happen).
+- Next prompt: `prompts/gemini-goblins-hobgoblins.md` (goblins, hobgoblins, and framework upgrades for ranged attacks, attack tokens, knockback and a range-gap check).
+
+**Verification Executed**
+- Not built in the cloud sandbox (no access to the Forge maven). Gemini reports a clean build and server boot. The one-line fix uses only `ServerLevel.players()` and `AABB` and needs the owner's build to confirm.
+
+**Remaining Recommendations**
+1. Owner playtest of the Sentinel and Scavenger (nothing was checked in `runClient`): parry timing, jumping the slam, phase 2, seal lock/wipe-reset/clear, relog.
+2. Known small issues handed to the goblin prompt: hits have no knockback; two Scavengers can both start an attack on the same tick; the Scavenger has no attack between 3.4 and 4.0 blocks.
+3. Claude art pass at the `TODO(claude-art)` list in the Sentinel log.

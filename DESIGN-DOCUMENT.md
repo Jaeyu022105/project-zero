@@ -917,9 +917,9 @@ Packs use roles (§21c): a leader that calls or buffs, flankers, a shield bearer
 
 Big builds go to Codex or Gemini as prompts; Claude draws the art and animations at the `TODO(claude-art)` markers and checks the work. Nothing here is a prompt yet.
 
-1. **Enemy attack framework, Riftbound Sentinel, Rift Scavenger:** the existing prompt `gemini-first-boss.md`. Everything else needs it.
+1. **Enemy attack framework, Riftbound Sentinel, Rift Scavenger:** built from `gemini-first-boss.md` (on `main` 2026-12-05). Everything else needs it.
 2. **Affinity 2.0** (§22b, code only, Codex): mob kinds from JSON, Frost and Blight, Slash/Pierce/Blunt from `WeaponClass`, ailments, the formula and `AffinityRules`, Hunter's Notes data. Can run in parallel with step 1.
-3. **Goblins and hobgoblins** (Codex, code only): the first pack-role monsters, warrens later.
+3. **Goblins and hobgoblins** (Gemini, code only, prompt `gemini-goblins-hobgoblins.md`): the first pack-role monsters, plus ranged attacks, attack tokens and knockback in the framework; warrens later.
 4. **Pillar Way and the sect's buildings, Mistfall Cave** (Claude, worldgen structures): static bridges first.
 5. **Hanging Mist Sect NPCs, ranks, trials and techniques** (Gemini): uses `npc/dialogue/`.
 6. **Houzhan, the Cloudstep Ape** (Gemini, code) + **Mist Macaques**.
