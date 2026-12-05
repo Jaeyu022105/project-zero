@@ -356,10 +356,18 @@ public final class GateDungeonArena {
 
     private static EntityType<?>[] mobsFor(GateRank rank) {
         EntityType<?> scavenger = com.projectzero.registry.ModEntities.RIFT_SCAVENGER.get();
+        EntityType<?> gobCutter = com.projectzero.registry.ModEntities.GOBLIN_CUTTER.get();
+        EntityType<?> gobSlinger = com.projectzero.registry.ModEntities.GOBLIN_SLINGER.get();
+        EntityType<?> gobHexer = com.projectzero.registry.ModEntities.GOBLIN_HEXER.get();
+        EntityType<?> hobShield = com.projectzero.registry.ModEntities.HOBGOBLIN_SHIELDBEARER.get();
+        EntityType<?> hobSpear = com.projectzero.registry.ModEntities.HOBGOBLIN_SPEARMAN.get();
         return switch (rank) {
-            case E -> new EntityType<?>[]{EntityType.ZOMBIE, EntityType.SPIDER, EntityType.SKELETON, EntityType.ZOMBIE, scavenger, scavenger};
-            case D -> new EntityType<?>[]{EntityType.ZOMBIE, EntityType.SKELETON, EntityType.SPIDER, EntityType.CAVE_SPIDER, scavenger, scavenger};
-            case C -> new EntityType<?>[]{EntityType.SKELETON, EntityType.ZOMBIE, EntityType.VINDICATOR, EntityType.SPIDER, scavenger, scavenger};
+            case E -> new EntityType<?>[]{EntityType.ZOMBIE, EntityType.SPIDER, EntityType.SKELETON,
+                    scavenger, scavenger, scavenger, gobCutter, gobCutter, gobSlinger};
+            case D -> new EntityType<?>[]{EntityType.ZOMBIE, EntityType.SKELETON, EntityType.SPIDER,
+                    EntityType.CAVE_SPIDER, scavenger, scavenger, gobCutter, gobCutter, gobHexer};
+            case C -> new EntityType<?>[]{EntityType.SKELETON, EntityType.ZOMBIE, EntityType.VINDICATOR,
+                    scavenger, scavenger, gobCutter, hobShield, hobSpear, hobShield};
             case B -> new EntityType<?>[]{EntityType.VINDICATOR, EntityType.SKELETON, EntityType.STRAY, EntityType.HUSK};
             case A -> new EntityType<?>[]{EntityType.DROWNED, EntityType.STRAY, EntityType.VINDICATOR, EntityType.EVOKER};
             case S -> new EntityType<?>[]{EntityType.WITHER_SKELETON, EntityType.VINDICATOR, EntityType.BLAZE, EntityType.SKELETON};
@@ -905,9 +913,34 @@ public final class GateDungeonArena {
             Cave c = fights.get(i % fights.size());
             BlockPos spot = spawnSpot(g, c, random);
             if (spot == null) continue;
-            Mob mob = createGateMonster(level, slot, rank, surges, sea,
-                    new Vec3(spot.getX() + 0.5, spot.getY(), spot.getZ() + 0.5), random);
-            if (mob != null) level.addFreshEntity(mob);
+            Vec3 center = new Vec3(spot.getX() + 0.5, spot.getY(), spot.getZ() + 0.5);
+            Mob mob = createGateMonster(level, slot, rank, surges, sea, center, random);
+            if (mob == null) continue;
+
+            if (mob instanceof com.projectzero.mobs.goblin.AbstractGoblinEntity) {
+                int packSize = Math.min(3 + random.nextInt(3), Math.max(3, total - i));
+                var pack = com.projectzero.mobs.goblin.GoblinPack.spawnRandomPack(
+                        level, center, packSize, rank, surgedMobLevel(rank, surges, random), MobSpawnType.EVENT);
+                for (var gMob : pack) {
+                    gMob.setPersistenceRequired();
+                    gMob.getPersistentData().putBoolean(MobScaling.GATE_MONSTER_KEY, true);
+                    gMob.getPersistentData().putInt(DUNGEON_SLOT_KEY, slot);
+                }
+                i += Math.max(0, pack.size() - 1);
+            } else if (mob instanceof com.projectzero.mobs.hobgoblin.AbstractHobgoblinEntity) {
+                int squadSize = Math.min(3 + random.nextInt(2), Math.max(3, total - i));
+                boolean withCaptain = size != GateSize.SMALL;
+                var squad = com.projectzero.mobs.hobgoblin.HobgoblinPack.spawnGateSquad(
+                        level, center, squadSize, withCaptain, rank, surgedMobLevel(rank, surges, random), MobSpawnType.EVENT);
+                for (var hMob : squad) {
+                    hMob.setPersistenceRequired();
+                    hMob.getPersistentData().putBoolean(MobScaling.GATE_MONSTER_KEY, true);
+                    hMob.getPersistentData().putInt(DUNGEON_SLOT_KEY, slot);
+                }
+                i += Math.max(0, squad.size() - 1);
+            } else {
+                level.addFreshEntity(mob);
+            }
         }
 
         Cave bossCave = layout.boss();

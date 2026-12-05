@@ -223,6 +223,34 @@ public abstract class AbstractGoblinEntity extends Monster implements EnemyAttac
         }
     }
 
+    public static final class GoblinPackGroupData implements net.minecraft.world.entity.SpawnGroupData {
+        public final UUID packId = UUID.randomUUID();
+        public int members = 0;
+    }
+
+    @Override
+    public @Nullable net.minecraft.world.entity.SpawnGroupData finalizeSpawn(
+            net.minecraft.world.level.ServerLevelAccessor level,
+            net.minecraft.world.DifficultyInstance difficulty,
+            net.minecraft.world.entity.MobSpawnType spawnType,
+            @Nullable net.minecraft.world.entity.SpawnGroupData groupData) {
+        net.minecraft.world.entity.SpawnGroupData result = super.finalizeSpawn(level, difficulty, spawnType, groupData);
+        if (spawnType == net.minecraft.world.entity.MobSpawnType.NATURAL) {
+            GoblinPackGroupData packData = groupData instanceof GoblinPackGroupData existing
+                    ? existing
+                    : new GoblinPackGroupData();
+            boolean leader = packData.members == 0 || role() == GoblinRole.TOTEM_BEARER;
+            packData.members++;
+            setPackInfo(packData.packId, Math.max(3, packData.members), leader);
+            if (!com.projectzero.gates.MobScaling.isScaled(this)) {
+                com.projectzero.gates.MobScaling.apply(this, com.projectzero.gates.GateRank.E,
+                        com.projectzero.gates.GateRank.E.randomLevel(level.getRandom()));
+            }
+            return packData;
+        }
+        return result;
+    }
+
     @Override
     public void die(DamageSource source) {
         super.die(source);

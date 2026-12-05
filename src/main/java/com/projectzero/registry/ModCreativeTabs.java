@@ -34,6 +34,11 @@ public final class ModCreativeTabs {
                         output.accept(ModMaterials.ROTTEN_SINEW.get());
                         output.accept(ModMaterials.SCAVENGER_TALON.get());
                         output.accept(ModMaterials.SENTINEL_CRYSTAL_PLATE.get());
+                        output.accept(ModMaterials.GOBLIN_EAR.get());
+                        output.accept(ModMaterials.HEXERS_CHARM.get());
+                        output.accept(ModMaterials.TOTEM_SHARD.get());
+                        output.accept(ModMaterials.HOBGOBLIN_SHIELD_BOSS.get());
+                        output.accept(ModMaterials.CAPTAINS_HORN.get());
                         output.accept(ModMaterials.MONSTER_CRYSTAL_E.get());
                         output.accept(ModMaterials.MONSTER_CRYSTAL_D.get());
                         output.accept(ModMaterials.MONSTER_CRYSTAL_C.get());

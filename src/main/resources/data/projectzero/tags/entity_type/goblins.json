@@ -1,0 +1,9 @@
+{
+  "replace": false,
+  "values": [
+    "projectzero:goblin_cutter",
+    "projectzero:goblin_slinger",
+    "projectzero:goblin_hexer",
+    "projectzero:goblin_totem_bearer"
+  ]
+}

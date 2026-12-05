@@ -23,6 +23,10 @@ public final class MaterialRules {
     public static final float ROTTEN_SINEW_CHANCE = 0.30F;
     public static final float SCAVENGER_TALON_CHANCE = 0.45F;
     public static final float SENTINEL_CRYSTAL_PLATE_CHANCE = 0.85F;
+    public static final float GOBLIN_EAR_CHANCE = 0.45F;
+    public static final float HEXERS_CHARM_CHANCE = 0.40F;
+    public static final float HOBGOBLIN_SHIELD_BOSS_CHANCE = 0.50F;
+    public static final float CAPTAINS_HORN_CHANCE = 0.85F;
     public static final float LOOTING_CHANCE_PER_LEVEL = 0.025F;
     public static final float MAX_LOOTING_BONUS = 0.15F;
     public static final float MAX_PART_CHANCE = 0.70F;
@@ -61,6 +65,15 @@ public final class MaterialRules {
             List.of(new PartDrop(ModMaterials.SCAVENGER_TALON, SCAVENGER_TALON_CHANCE));
     private static final List<PartDrop> SENTINEL_DROPS =
             List.of(new PartDrop(ModMaterials.SENTINEL_CRYSTAL_PLATE, SENTINEL_CRYSTAL_PLATE_CHANCE));
+    private static final List<PartDrop> GOBLIN_COMMON_DROPS =
+            List.of(new PartDrop(ModMaterials.GOBLIN_EAR, GOBLIN_EAR_CHANCE));
+    private static final List<PartDrop> GOBLIN_HEXER_DROPS = List.of(
+            new PartDrop(ModMaterials.GOBLIN_EAR, GOBLIN_EAR_CHANCE),
+            new PartDrop(ModMaterials.HEXERS_CHARM, HEXERS_CHARM_CHANCE));
+    private static final List<PartDrop> HOBGOBLIN_SHIELDBEARER_DROPS =
+            List.of(new PartDrop(ModMaterials.HOBGOBLIN_SHIELD_BOSS, HOBGOBLIN_SHIELD_BOSS_CHANCE));
+    private static final List<PartDrop> HOBGOBLIN_CAPTAIN_DROPS =
+            List.of(new PartDrop(ModMaterials.CAPTAINS_HORN, CAPTAINS_HORN_CHANCE));
 
     private static final Map<EntityType<?>, List<PartDrop>> VANILLA_PART_DROPS = Map.ofEntries(
             Map.entry(EntityType.WOLF, BEAST_DROPS), Map.entry(EntityType.FOX, BEAST_DROPS),
@@ -89,6 +102,11 @@ public final class MaterialRules {
                 Map.entry(ModMaterials.ROTTEN_SINEW.get(), 3),
                 Map.entry(ModMaterials.SCAVENGER_TALON.get(), 8),
                 Map.entry(ModMaterials.SENTINEL_CRYSTAL_PLATE.get(), 45),
+                Map.entry(ModMaterials.GOBLIN_EAR.get(), 3),
+                Map.entry(ModMaterials.HEXERS_CHARM.get(), 12),
+                Map.entry(ModMaterials.TOTEM_SHARD.get(), 10),
+                Map.entry(ModMaterials.HOBGOBLIN_SHIELD_BOSS.get(), 18),
+                Map.entry(ModMaterials.CAPTAINS_HORN.get(), 60),
                 Map.entry(ModMaterials.MONSTER_CRYSTAL_E.get(), 40),
                 Map.entry(ModMaterials.MONSTER_CRYSTAL_D.get(), 80),
                 Map.entry(ModMaterials.MONSTER_CRYSTAL_C.get(), 160),
@@ -102,6 +120,12 @@ public final class MaterialRules {
     public static List<PartDrop> partDrops(EntityType<?> type) {
         if (type == com.projectzero.registry.ModEntities.RIFT_SCAVENGER.get()) return SCAVENGER_DROPS;
         if (type == com.projectzero.registry.ModEntities.RIFTBOUND_SENTINEL.get()) return SENTINEL_DROPS;
+        if (type == com.projectzero.registry.ModEntities.GOBLIN_HEXER.get()) return GOBLIN_HEXER_DROPS;
+        if (type == com.projectzero.registry.ModEntities.GOBLIN_CUTTER.get()
+                || type == com.projectzero.registry.ModEntities.GOBLIN_SLINGER.get()
+                || type == com.projectzero.registry.ModEntities.GOBLIN_TOTEM_BEARER.get()) return GOBLIN_COMMON_DROPS;
+        if (type == com.projectzero.registry.ModEntities.HOBGOBLIN_SHIELDBEARER.get()) return HOBGOBLIN_SHIELDBEARER_DROPS;
+        if (type == com.projectzero.registry.ModEntities.HOBGOBLIN_CAPTAIN.get()) return HOBGOBLIN_CAPTAIN_DROPS;
         return VANILLA_PART_DROPS.getOrDefault(type, List.of());
     }
 

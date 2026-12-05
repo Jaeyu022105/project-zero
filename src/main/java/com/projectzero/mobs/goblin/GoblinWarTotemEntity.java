@@ -129,7 +129,12 @@ public class GoblinWarTotemEntity extends Entity {
             sLevel.sendParticles(ParticleTypes.POOF, this.getX(), this.getY() + 0.6, this.getZ(),
                     8, 0.25, 0.3, 0.25, 0.04);
         }
-        if (smashedByAttack) {
+        if (smashedByAttack && this.level() instanceof ServerLevel sLevel) {
+            net.minecraft.world.entity.item.ItemEntity shard = new net.minecraft.world.entity.item.ItemEntity(
+                    sLevel, this.getX(), this.getY() + 0.5, this.getZ(),
+                    new net.minecraft.world.item.ItemStack(com.projectzero.registry.ModMaterials.TOTEM_SHARD.get()));
+            shard.setDefaultPickUpDelay();
+            sLevel.addFreshEntity(shard);
             onSmashedHook.accept(this);
         }
         this.discard();
