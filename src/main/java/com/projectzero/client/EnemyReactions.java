@@ -59,6 +59,8 @@ public final class EnemyReactions {
         if (e instanceof com.projectzero.mobs.goblin.AbstractGoblinEntity) return Blood.ICHOR;
         // TODO(claude-art): confirm hobgoblin blood color (currently RED).
         if (e instanceof com.projectzero.mobs.hobgoblin.AbstractHobgoblinEntity) return Blood.RED;
+        // TODO(claude-art): optional wispy mist reaction for Mist Wraith (currently SNOW).
+        if (e instanceof com.projectzero.sect.MistWraithEntity) return Blood.SNOW;
         if (e instanceof AbstractSkeleton || e instanceof SkeletonHorse || e instanceof WitherBoss) return Blood.BONE;
         if (e instanceof MagmaCube || e instanceof Blaze) return Blood.EMBER;
         if (e instanceof Slime) return Blood.GOO;

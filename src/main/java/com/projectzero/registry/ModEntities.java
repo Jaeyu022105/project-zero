@@ -139,6 +139,14 @@ public final class ModEntities {
                             .clientTrackingRange(10)
                             .build("sect_member"));
 
+    public static final RegistryObject<EntityType<com.projectzero.sect.MistWraithEntity>> MIST_WRAITH =
+            ENTITIES.register("mist_wraith",
+                    () -> EntityType.Builder.<com.projectzero.sect.MistWraithEntity>of(
+                                    com.projectzero.sect.MistWraithEntity::new, MobCategory.MONSTER)
+                            .sized(0.65F, 1.85F)
+                            .clientTrackingRange(10)
+                            .build("mist_wraith"));
+
     private static RegistryObject<EntityType<AssociationStaffEntity>> registerStaff(String name, StaffRole role) {
         return ENTITIES.register(name,
                 () -> EntityType.Builder.<AssociationStaffEntity>of((t, l) -> new AssociationStaffEntity(t, l, role), MobCategory.CREATURE)
@@ -164,6 +172,7 @@ public final class ModEntities {
         event.put(HOBGOBLIN_SPEARMAN.get(), HobgoblinSpearmanEntity.createAttributes().build());
         event.put(HOBGOBLIN_CAPTAIN.get(), HobgoblinCaptainEntity.createAttributes().build());
         event.put(SECT_MEMBER.get(), com.projectzero.sect.SectMemberEntity.createAttributes().build());
+        event.put(MIST_WRAITH.get(), com.projectzero.sect.MistWraithEntity.createAttributes().build());
     }
 
     @SubscribeEvent

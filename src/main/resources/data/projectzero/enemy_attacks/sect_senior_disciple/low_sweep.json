@@ -1,0 +1,26 @@
+{
+  "windup": 14,
+  "signal": 6,
+  "strike": 3,
+  "end_pose": 5,
+  "recover": 24,
+  "reach": 3.4,
+  "arc": 180,
+  "damage": 1.15,
+  "poise_damage": 10.0,
+  "knockback": 0.55,
+  "parryable": false,
+  "ground_only": true,
+  "lunge": 0.2,
+  "min_range": 0.0,
+  "max_range": 3.6,
+  "weight": 18,
+  "cooldown": 45,
+  "min_phase": 1,
+  "sounds": {
+    "windup": "minecraft:entity.breeze.inhale",
+    "signal": "minecraft:entity.player.attack.sweep",
+    "strike": "minecraft:entity.player.attack.sweep",
+    "impact": "minecraft:entity.player.attack.knockback"
+  }
+}
