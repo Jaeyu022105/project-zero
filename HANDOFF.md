@@ -3288,3 +3288,39 @@ Place `projectzero:sect_post` with block-entity NBT `SectRole` set to the exact 
 2. Next: **Chapter 3** — Task 4 (Slimes with cores) + Task 5 (Mutated Plants & The Spore Mother).
 
 ---
+
+
+### Session Log — 2026-12-05 (2-Day Backlog Chapter 3: Slimes with Cores + Mutated Plants & The Spore Mother)
+
+**Context & Direction Check**
+- Completed **Task 4** (Slimes with Cores, `DESIGN-DOCUMENT.md` §22f) and **Task 5** (Mutated Plants & The Spore Mother, `DESIGN-DOCUMENT.md` §22f & §22d) of `gemini-2day-backlog.md`.
+- **Owner rules respected:** The Spore Mother is a lair-framework Capwood biome lord and is never spawned by `GateDungeonArena.createGateBoss` or dungeon breaks; real creature hitbox sizes in `SlimeRules` (tiered `1.40 / 0.95 / 0.55`) and `PlantRules` (`Spore Mother 1.85 x 2.85`, `Thornwalker 0.95 x 2.35`, `Snapjaw 0.85 x 0.85`, `Spitbloom 0.95 x 1.25`, `Rift-vine 0.75 x 1.80`); Sulfur Slime burst uses `Level.ExplosionInteraction.NONE` (zero block damage); no warning overlays.
+
+**Changes Made**
+- **Task 4 — Slimes with Cores (`mobs/slime/`):**
+  - Added `SlimeKind.java`, `SlimeRules.java`, `AbstractCoreSlimeEntity.java`, and 5 concrete entity types (`ManaSlimeEntity`, `BrineSlimeEntity`, `SulfurSlimeEntity`, `BogSlimeEntity`, `RimeSlimeEntity`).
+  - Core & split mechanics: orbiting core (`coreLocalOffset`) rendered opaque inside translucent outer jelly (`CoreSlimeRenderer`, `CoreSlimePoses`); Blunt melee deals full damage when the attacker's aim ray intersects the core (else 0.25x with dull squish); Slash/Pierce deals 0.25x and splits large/medium slimes into 2 smaller slimes (max 2 splits: tier 2 -> 1 -> 0). Variant traits: Mana (splits on Physical, Storm pops for 1.65x), Brine (resists Frost, slick slide impulse), Sulfur (no-block-damage explosion on burn/Sun), Bog (Slowness II), Rime (weak Sun, Chill ailment).
+  - Added `core_slime` attacks (`hop_slam.json`, `slime_lunge.json`), 5 affinity JSONs, 5 biome modifiers (`mana_wastes`, `salt_flats`, `geyser_basin`, `sunken_marsh`, `ice_cathedral`), D/C/B gate pool entries in `GateDungeonArena.mobsFor`, `#projectzero:gate_monsters` tag entries, and 5 Appraiser parts (`mana_gel`, `brine_jelly`, `sulfur_core`, `bog_ooze`, `rime_slimeball`).
+- **Task 5 — Mutated Plants & The Spore Mother (`mobs/plant/`):**
+  - Added `PlantRules.java`, `PoisonSeedEntity.java` (Blight projectile wired into `EnemyAttackController`), `SnapjawEntity.java` (bush ambush until within 4.5 blocks, reveals with snap sound), `SpitbloomEntity.java` (rooted Blight poison turret), `ThornwalkerEntity.java` (uproots on approach/hit, slow heavy swings), `RiftVineEntity.java` (spawned on dungeon-break corrupted ground via `CorruptionService.onBreakWave`, dies automatically on `CorruptionService.startRecede` / `clearImmediate`), and `SporeMotherEntity.java` (C-rank Capwood `LairLord`: `spore_cloud` Blight AOE, `tendril_grab` pull broken immediately on hit, `hatch_bud` Snapjaws capped at 3 active, first-kill **Spore Crown** C-rank accessory trophy + Awakening Shard).
+  - Added 9 attack JSONs (`snapjaw`: `bush_snap`, `lunge_bite`; `spitbloom`: `poison_spit`; `thornwalker`: `thorn_slam`, `root_lash`; `rift_vine`: `vine_lash`; `spore_mother`: `spore_cloud`, `tendril_grab`, `hatch_bud`), 5 affinity JSONs, `plant_spawns.json` biome modifier (Capwood, Cloud Forest, Bloodmoon Steppe), D/C/B gate pool entries, `#projectzero:gate_monsters` tag entries (plants only, not Spore Mother), 5 Appraiser parts (`snapjaw_petal`, `spitbloom_sac`, `thornwalker_bark`, `rift_vine_tendril`, `spore_mother_cap`), and `SPORE_CROWN` accessory.
+  - Added placeholder renderers/poses (`CoreSlimeRenderer`, `CoreSlimePoses`, `PlantMobRenderer`, `PlantPoses`, `SporeMotherRenderer`, `SporeMotherPoses`, `PoisonSeedRenderer`), 10 entity placeholder PNGs, 11 unique 16x16 item icons, and `en_us.json` entries.
+
+**`TODO(claude-art)` Handoff List**
+- Core Slimes 3D jelly + orbiting core models/textures: `src/main/java/com/projectzero/client/mob/CoreSlimeRenderer.java`, `CoreSlimePoses.java`, `textures/entity/{mana,brine,sulfur,bog,rime}_slime.png`
+- Mutated Plants 3D models/textures: `src/main/java/com/projectzero/client/mob/PlantMobRenderer.java`, `PlantPoses.java`, `PoisonSeedRenderer.java`, `textures/entity/{snapjaw,spitbloom,thornwalker,rift_vine}.png`
+- Spore Mother 3D fungal matriarch model/tendril VFX: `src/main/java/com/projectzero/client/mob/SporeMotherRenderer.java`, `SporeMotherPoses.java`, `textures/entity/spore_mother.png`
+- Item icons (11 placeholders): `textures/item/{mana_gel,brine_jelly,sulfur_core,bog_ooze,rime_slimeball,spore_crown,snapjaw_petal,spitbloom_sac,thornwalker_bark,rift_vine_tendril,spore_mother_cap}.png`
+- Structure hook: Capwood Spore Mother lair structure places `projectzero:lair_heart` configured with `projectzero:spore_mother` + `projectzero:lair_seal_marker` doorway seals.
+
+**Verification Executed**
+- **Build**: Passed cleanly with Java 21.0.7 (`.\gradlew.bat build --no-daemon`, `BUILD SUCCESSFUL`).
+- **Texture uniqueness**: `python tools/textures/check_unique.py` — zero new clashes (only the 5 pre-existing wood/pack clash groups remain).
+- **Server boot (`runServer --args="nogui"`)**: Done — booted cleanly in 6.700s; `run/logs/latest.log` confirmed `Loaded 22 mob affinity profiles` (+10) and `Loaded 52 enemy attacks across 19 mobs` (+11 attacks across +6 mobs) with zero validation/range-gap warnings and zero errors from new code.
+- **Not checked in interactive `runClient`**: Core Slime Blunt core-aiming vs Slash/Pierce splitting, Sulfur Slime zero-block-damage fire burst, Snapjaw ambush reveal, Spitbloom poison seeds, Thornwalker uprooting, Rift-vine dungeon-break spawn/death, and `/pz lair test spore_mother` fight & Spore Crown trophy.
+
+**Remaining Recommendations**
+1. Owner playtests Chapter 3 in `runClient` (and pushes `main` from terminal).
+2. Next: **Chapter 4** — Task 6 (Orcs, Wargs & Orc Warboss) + Task 7 (Rootwalkers & Old Mossback).
+
+---
