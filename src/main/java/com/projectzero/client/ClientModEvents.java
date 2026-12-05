@@ -114,6 +114,15 @@ public final class ClientModEvents {
                 () -> com.projectzero.client.anim.Joints.armor(com.projectzero.client.anim.Joints.INNER, true));
         event.registerLayerDefinition(com.projectzero.client.anim.Joints.ARMOR_OUTER,
                 () -> com.projectzero.client.anim.Joints.armor(com.projectzero.client.anim.Joints.OUTER, false));
+        // TODO(claude-art) [GEMINI-ART-TRIAL — OVERWRITABLE]: 3D mob art trial layers.
+        event.registerLayerDefinition(com.projectzero.client.mob.trial.HouzhanTrialModel.LAYER,
+                com.projectzero.client.mob.trial.HouzhanTrialModel::createBodyLayer);
+        event.registerLayerDefinition(com.projectzero.client.mob.trial.SporeMotherTrialModel.LAYER,
+                com.projectzero.client.mob.trial.SporeMotherTrialModel::createBodyLayer);
+        event.registerLayerDefinition(com.projectzero.client.mob.trial.WargTrialModel.LAYER,
+                com.projectzero.client.mob.trial.WargTrialModel::createBodyLayer);
+        event.registerLayerDefinition(com.projectzero.client.mob.trial.YoungWyvernTrialModel.LAYER,
+                com.projectzero.client.mob.trial.YoungWyvernTrialModel::createBodyLayer);
     }
 
     @SubscribeEvent

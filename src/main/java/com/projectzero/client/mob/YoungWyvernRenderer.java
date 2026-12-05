@@ -1,46 +1,26 @@
 package com.projectzero.client.mob;
 
-import com.mojang.blaze3d.vertex.PoseStack;
 import com.projectzero.ProjectZero;
+import com.projectzero.client.mob.trial.YoungWyvernTrialModel;
 import com.projectzero.mobs.wyvern.YoungWyvernEntity;
-import net.minecraft.client.model.HumanoidModel;
-import net.minecraft.client.model.geom.ModelLayers;
-import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
-import net.minecraft.client.renderer.entity.HumanoidMobRenderer;
+import net.minecraft.client.renderer.entity.MobRenderer;
 import net.minecraft.resources.ResourceLocation;
 
 /**
- * Placeholder renderer for Young Wyvern (Shattered Sky Plateau).
- *
- * <p>TODO(claude-art): swap to custom 3D winged drake model & scales texture.
+ * TODO(claude-art) [GEMINI-ART-TRIAL — OVERWRITABLE]:
+ * Trial 3D winged drake renderer for Young Wyvern using {@link YoungWyvernTrialModel}.
+ * Claude may polish or overwrite this renderer/model/texture freely.
  */
-public class YoungWyvernRenderer
-        extends HumanoidMobRenderer<YoungWyvernEntity, YoungWyvernRenderer.WyvernModel> {
+public class YoungWyvernRenderer extends MobRenderer<YoungWyvernEntity, YoungWyvernTrialModel> {
     public static final ResourceLocation TEXTURE = ProjectZero.id("textures/entity/young_wyvern.png");
 
     public YoungWyvernRenderer(EntityRendererProvider.Context ctx) {
-        super(ctx, new WyvernModel(ctx.bakeLayer(ModelLayers.PLAYER)), 1.0F);
-    }
-
-    @Override
-    protected void scale(YoungWyvernEntity entity, PoseStack poseStack, float partialTick) {
-        poseStack.scale(1.55F, 0.95F, 1.75F);
+        super(ctx, new YoungWyvernTrialModel(ctx.bakeLayer(YoungWyvernTrialModel.LAYER)), 1.15F);
     }
 
     @Override
     public ResourceLocation getTextureLocation(YoungWyvernEntity entity) {
         return TEXTURE;
-    }
-
-    public static class WyvernModel extends HumanoidModel<YoungWyvernEntity> {
-        public WyvernModel(ModelPart root) { super(root); }
-
-        @Override
-        public void setupAnim(YoungWyvernEntity entity, float limbSwing, float limbSwingAmount,
-                              float ageInTicks, float netHeadYaw, float headPitch) {
-            super.setupAnim(entity, limbSwing, limbSwingAmount, ageInTicks, netHeadYaw, headPitch);
-            WyvernPoses.apply(this, entity, ageInTicks);
-        }
     }
 }

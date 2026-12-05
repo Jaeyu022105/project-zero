@@ -3396,3 +3396,26 @@ Place `projectzero:sect_post` with block-entity NBT `SectRole` set to the exact 
 2. Entire `gemini-2day-backlog.md` (Tasks 1–7 + all 3 stretch items) is now ready for Claude's art, 3D model, and lair/war-camp structure pass.
 
 ---
+
+
+### Session Log — 2026-12-05 (3D Mob Art Trial — OVERWRITABLE)
+
+**Context & Direction Check**
+- **Status: TRIAL ONLY — OVERWRITABLE BY CLAUDE (`DESIGN-DOCUMENT.md` §17b, §22a).**
+- Requested by the owner as an art trial after reviewing reference videos in `learning set/` (layered 3D depth, non-humanoid anatomical silhouettes, varied real creature sizes, and procedural animation).
+- **Important for Claude:** Every file listed below is tagged `TODO(claude-art) [GEMINI-ART-TRIAL — OVERWRITABLE]`. Treat these 4 models and textures as a disposable trial—polish, rework, or completely overwrite them as needed.
+
+**Changes Made**
+- Added dedicated `com.projectzero.client.mob.trial` package with 4 custom `HierarchicalModel` + `LayerDefinition` 3D models (registered in `ClientModEvents.onRegisterLayerDefinitions`) and updated their renderers:
+  1. **Houzhan, the Cloudstep Ape (`HouzhanTrialModel.java`, `houzhan.png` 128x64):** ~2.65-block tall hunched primate anatomy (broad chest, extruded 3D stone chestplate/backplate/belt/pauldrons/bracers/shin guards, brow ridge & snout, 3D gold-trimmed stone circlet, long knuckle-reaching arms, 3-segment curled tail, 3D segmented Pillarstone Staff with thrust extension & sweep poses).
+  2. **The Spore Mother (`SporeMotherTrialModel.java`, `spore_mother.png` 128x144):** ~2.8-block tall multi-tier 3D fungal matriarch (wide 3-tier violet-crimson mushroom canopy with glowing lime-cyan spore spots and ribbed under-gills, bulbous stalk with glowing protruding bud sacs, rooted skirt base, 4 articulated writhing 2-segment tendrils).
+  3. **Warg (`WargTrialModel.java`, `warg.png` 96x64):** true quadruped wolf-beast (deep shoulder mane ruff + dorsal spike ridge, hindquarters, elongated head with ears, snout & articulated snapping lower jaw, 4 galloping legs, bushy tail).
+  4. **Young Wyvern (`YoungWyvernTrialModel.java`, `young_wyvern.png` 128x80):** true winged drake (horned dragon head with snapping jaw, arched scaly neck, ribbed chest + dorsal spines, 2 articulated multi-segment wings with phase-offset flapping and ember membranes, 2 hind talon legs, 2-segment spade-barbed sweeping tail).
+- Painted 4 UV-mapped pixel-art textures following `pixel-art-style` (5–6 color hue-shifted ramps, top-left directional lighting, clustered fur/stone/scale/gill detail, zero pillow shading).
+
+**Verification Executed**
+- **Build**: Passed on the first try with Java 21.0.7 (`.\gradlew.bat build --no-daemon`, `BUILD SUCCESSFUL`).
+- **Texture uniqueness**: `python tools/textures/check_unique.py` — zero new clashes (only the 5 pre-existing wood/pack clash groups remain).
+- **Not checked in interactive `runClient`**: Live 3D silhouette/UV alignment, shadow radius, and animation feel in-game. Owner will inspect all 4 trial mobs in `runClient` to evaluate the trial.
+
+---
