@@ -163,6 +163,10 @@ public final class ModBlocks {
                     .isRedstoneConductor((state, level, pos) -> false)
                     .pushReaction(PushReaction.BLOCK)));
 
+    /** Anchor post for Hanging Mist Sect NPC roles and trial markers. TODO(claude-art) */
+    public static final RegistryObject<Block> SECT_POST = BLOCKS.register("sect_post",
+            com.projectzero.sect.SectPostBlock::new);
+
     private static BlockBehaviour.Properties crystalProperties(int light) {
         return BlockBehaviour.Properties.of()
                 .mapColor(MapColor.COLOR_LIGHT_BLUE)

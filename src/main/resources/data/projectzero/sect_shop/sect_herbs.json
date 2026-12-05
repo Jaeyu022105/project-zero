@@ -1,0 +1,25 @@
+{
+  "offers": [
+    {
+      "item": "projectzero:clear_breath_pill",
+      "count": 1,
+      "price": 25,
+      "stock_per_day": 6,
+      "minimum_rank": "E"
+    },
+    {
+      "item": "projectzero:steady_root_pill",
+      "count": 1,
+      "price": 30,
+      "stock_per_day": 6,
+      "minimum_rank": "E"
+    },
+    {
+      "item": "projectzero:light_body_pill",
+      "count": 1,
+      "price": 30,
+      "stock_per_day": 6,
+      "minimum_rank": "E"
+    }
+  ]
+}

@@ -164,6 +164,10 @@ public final class ModCreativeTabs {
                         output.accept(ModItems.ASSOCIATION_QUEST_CLERK_SPAWN_EGG.get());
                         output.accept(ModItems.ASSOCIATION_APPRAISER_SPAWN_EGG.get());
                         output.accept(ModItems.ASSOCIATION_LOUNGE_HUNTER_SPAWN_EGG.get());
+                        output.accept(ModItems.SECT_POST.get());
+                        output.accept(ModItems.CLEAR_BREATH_PILL.get());
+                        output.accept(ModItems.STEADY_ROOT_PILL.get());
+                        output.accept(ModItems.LIGHT_BODY_PILL.get());
                     })
                     .build());
 }

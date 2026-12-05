@@ -51,6 +51,14 @@ public record TradeActionPacket(int entityId, int action, int index, int count) 
     /** Server-authoritative trade execution (callable directly in tests). */
     public static boolean process(ServerPlayer player, int entityId, int action, int index, int count) {
         Entity target = player.serverLevel().getEntity(entityId);
+        if (target instanceof com.projectzero.sect.SectMemberEntity member && member.isAlive()
+                && member.role() == com.projectzero.sect.SectRole.HERBALIST) {
+            if (member.distanceToSqr(player) > AssociationRules.TRADE_MAX_DISTANCE_SQR) return false;
+            if (action == ACTION_BUY) {
+                return handleSectBuy(player, member, index, count);
+            }
+            return false;
+        }
         if (!(target instanceof AssociationStaffEntity staff) || !staff.isAlive()
                 || staff.role() != StaffRole.APPRAISER) {
             return false;
@@ -104,6 +112,36 @@ public record TradeActionPacket(int entityId, int action, int index, int count) 
                 SoundSource.PLAYERS, 0.55F, 1.2F);
         int[] updatedStock = ShopStockData.remaining(player, shopId, offers);
         ModNetwork.sendToPlayer(player, new OpenTradePacket(staff.getId(), shopId, offers, updatedStock));
+        return true;
+    }
+
+    private static boolean handleSectBuy(ServerPlayer player, com.projectzero.sect.SectMemberEntity member, int index, int requested) {
+        String shopId = com.projectzero.sect.SectShop.SECT_HERBS;
+        List<ShopOffer> offers = com.projectzero.sect.SectShop.offers();
+        if (index < 0 || index >= offers.size()) return false;
+
+        ShopOffer offer = offers.get(index);
+        int remaining = ShopStockData.remainingFor(player, shopId, offers, index);
+        if (remaining <= 0) return false;
+
+        int qty = Math.max(1, Math.min(Math.min(requested, AssociationRules.BUY_SHIFT_COUNT), remaining));
+        long totalCost = offer.price() * (long) qty;
+        if (!WalletService.charge(player, totalCost)) {
+            return false;
+        }
+
+        ShopStockData.recordPurchase(player, shopId, index, qty);
+        for (int i = 0; i < qty; i++) {
+            ItemStack stack = offer.createStack();
+            if (!stack.isEmpty() && !player.getInventory().add(stack)) {
+                player.drop(stack, false);
+            }
+        }
+        player.inventoryMenu.broadcastChanges();
+        player.level().playSound(null, player.blockPosition(), SoundEvents.EXPERIENCE_ORB_PICKUP,
+                SoundSource.PLAYERS, 0.55F, 1.2F);
+        int[] updatedStock = ShopStockData.remaining(player, shopId, offers);
+        ModNetwork.sendToPlayer(player, new OpenTradePacket(member.getId(), shopId, offers, updatedStock));
         return true;
     }
 

@@ -25,4 +25,11 @@ public final class ModBlockEntities {
                     () -> BlockEntityType.Builder.of(
                             com.projectzero.association.board.BountyBoardBlockEntity::new,
                             ModBlocks.BOUNTY_BOARD.get()).build(null));
+
+    @SuppressWarnings("DataFlowIssue")
+    public static final RegistryObject<BlockEntityType<com.projectzero.sect.SectPostBlockEntity>> SECT_POST =
+            BLOCK_ENTITIES.register("sect_post",
+                    () -> BlockEntityType.Builder.of(
+                            com.projectzero.sect.SectPostBlockEntity::new,
+                            ModBlocks.SECT_POST.get()).build(null));
 }

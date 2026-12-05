@@ -146,4 +146,14 @@ public final class ModItems {
             () -> new net.minecraftforge.common.ForgeSpawnEggItem(ModEntities.ASSOCIATION_APPRAISER, 0x5A3A28, 0xD4AF37, new Item.Properties()));
     public static final RegistryObject<Item> ASSOCIATION_LOUNGE_HUNTER_SPAWN_EGG = ITEMS.register("association_lounge_hunter_spawn_egg",
             () -> new net.minecraftforge.common.ForgeSpawnEggItem(ModEntities.ASSOCIATION_LOUNGE_HUNTER, 0x3A3F4B, 0x9BB0C4, new Item.Properties()));
+
+    // ---- Hanging Mist Sect Post & Herbalist Pills (TODO(claude-art) icons) ----
+    public static final RegistryObject<Item> SECT_POST = ITEMS.register("sect_post",
+            () -> new BlockItem(ModBlocks.SECT_POST.get(), new Item.Properties()));
+    public static final RegistryObject<Item> CLEAR_BREATH_PILL = ITEMS.register("clear_breath_pill",
+            () -> new com.projectzero.sect.SectPillItem(com.projectzero.sect.SectPillItem.Kind.CLEAR_BREATH));
+    public static final RegistryObject<Item> STEADY_ROOT_PILL = ITEMS.register("steady_root_pill",
+            () -> new com.projectzero.sect.SectPillItem(com.projectzero.sect.SectPillItem.Kind.STEADY_ROOT));
+    public static final RegistryObject<Item> LIGHT_BODY_PILL = ITEMS.register("light_body_pill",
+            () -> new com.projectzero.sect.SectPillItem(com.projectzero.sect.SectPillItem.Kind.LIGHT_BODY));
 }
