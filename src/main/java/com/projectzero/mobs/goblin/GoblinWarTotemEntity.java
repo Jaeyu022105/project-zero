@@ -100,6 +100,8 @@ public class GoblinWarTotemEntity extends Entity {
             crumble(true);
             return true;
         }
+        // Only hits from hunters count: fire, lava, stray goblin sling stones or other mobs never smash it.
+        if (!(source.getEntity() instanceof net.minecraft.world.entity.player.Player)) return false;
         int damageHits = 1;
         if (source.getDirectEntity() instanceof ServerPlayer player) {
             double atkSpeed = WeaponFeelRules.attackSpeed(player);
