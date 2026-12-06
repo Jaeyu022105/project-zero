@@ -474,32 +474,94 @@ public final class MagicRenderer {
         quad(pose, buffers.getBuffer(RenderType.eyes(GLOW)), half * 1.1F, m.rgb(), k * 0.35F);
     }
 
-    /** Jagged lightning between two points; the zig-zag re-rolls every tick, so it crackles (§9d). */
+    /**
+     * A tether between two points, shaped by its element (owner, 2026-12-06): Storm is jagged lightning
+     * that re-rolls every tick (§9d); Sun a flame whip; Frost a straight ice line strung with crystals;
+     * Hex a sagging chain of links; Soul a slow wave; Blight a twisting vine with thorns; Geomancy a thick
+     * rough cord of stone; Arcane a clean thread with turning rune beads.
+     */
     private static void arc(PoseStack pose, MultiBufferSource buffers, ClientMagicFx.Fx fx, float partial, Vec3 cam) {
         SpellFxPacket m = fx.m;
         float life = fx.progress(partial);
+        float t = fx.age + partial;
         Vec3 a = new Vec3(m.x0(), m.y0(), m.z0()).subtract(cam), b = new Vec3(m.x1(), m.y1(), m.z1()).subtract(cam);
         Vec3 dir = b.subtract(a);
         double len = dir.length();
         if (len < 1.0E-3) return;
-        int segs = Math.max(3, (int) Math.ceil(len / 0.7));
+        MagicElement el = ElementFx.byColor(m.rgb());
+        int segs = Math.max(3, (int) Math.ceil(len / (el == MagicElement.STORM ? 0.7 : 0.3)));
         java.util.Random rnd = new java.util.Random(fx.age * 31L + (long) (m.x0() * 977 + m.z1() * 131));
         Vec3 side = dir.cross(new Vec3(0, 1, 0));
         if (side.lengthSqr() < 1.0E-6) side = new Vec3(1, 0, 0);
         side = side.normalize();
         Vec3 up = side.cross(dir).normalize();
-        double jag = Math.min(0.5, len * 0.08);
+        double jag = switch (el) {
+            case STORM -> Math.min(0.5, len * 0.08);
+            case GEOMANCY -> Math.min(0.08, len * 0.02);
+            default -> 0.0;
+        };
         Vec3[] pts = new Vec3[segs + 1];
         for (int i = 0; i <= segs; i++) {
-            Vec3 p = a.add(dir.scale(i / (double) segs));
-            if (i > 0 && i < segs) p = p.add(side.scale((rnd.nextDouble() - 0.5) * 2 * jag)).add(up.scale((rnd.nextDouble() - 0.5) * 2 * jag));
+            double f = i / (double) segs, env = Math.sin(Math.PI * f);
+            Vec3 p = a.add(dir.scale(f));
+            switch (el) {
+                case SUN -> p = p.add(side.scale(Math.sin(f * len * 1.8 - t * 0.9) * 0.25 * env)).add(up.scale(Math.cos(f * len * 2.6 - t * 1.3) * 0.12 * env));
+                case HEX -> p = p.add(0, -env * Math.min(1.2, len * 0.12), 0);
+                case SOUL -> p = p.add(up.scale(Math.sin(f * len * 1.1 - t * 0.3) * 0.35 * env));
+                case BLIGHT -> p = p.add(side.scale(Math.sin(f * len * 3.0) * 0.12 * env)).add(up.scale(Math.cos(f * len * 3.0) * 0.12 * env));
+                default -> {}
+            }
+            if (jag > 0 && i > 0 && i < segs) p = p.add(side.scale((rnd.nextDouble() - 0.5) * 2 * jag)).add(up.scale((rnd.nextDouble() - 0.5) * 2 * jag));
             pts[i] = p;
         }
         float k = (1F - life) * (FLASHES() ? 1.1F : 0.8F);
+        float w = m.width() * (el == MagicElement.GEOMANCY ? 1.8F : el == MagicElement.HEX ? 0.7F : 1F);
+        int coreRgb = switch (el) {
+            case SUN -> 0xFFE27A;
+            case HEX -> 0x2A0A48;
+            case SOUL -> 0xB8FFF4;
+            case BLIGHT -> 0x3E7A22;
+            case GEOMANCY -> 0x5E4E38;
+            default -> 0xFFFFFF;
+        };
         VertexConsumer vc = buffers.getBuffer(RenderType.eyes(BEAM));
         for (int i = 0; i < segs; i++) {
-            strip(pose, vc, pts[i], pts[i + 1], m.width(), m.rgb(), k);
-            strip(pose, vc, pts[i], pts[i + 1], m.width() * 0.35F, 0xFFFFFF, k * 0.9F);
+            strip(pose, vc, pts[i], pts[i + 1], w, m.rgb(), k);
+            strip(pose, vc, pts[i], pts[i + 1], w * 0.35F, coreRgb, k * 0.9F);
+        }
+        // Beads along the tether: links, crystals, thorns, rune beads.
+        double step = switch (el) {
+            case HEX -> 0.35;
+            case FROST, ARCANE -> 0.7;
+            case BLIGHT -> 0.45;
+            default -> 0.0;
+        };
+        if (step <= 0) return;
+        Vec3 fwd = dir.normalize();
+        int beads = (int) Math.min(64, len / step);
+        for (int j = 1; j < beads; j++) {
+            double f = j * step / len;
+            int i = Math.min(segs - 1, (int) (f * segs));
+            Vec3 c = pts[i].lerp(pts[i + 1], f * segs - i);
+            switch (el) {
+                case HEX -> {
+                    // Links alternate flat and edge-on, so the chain reads as links.
+                    Vec3 o = (j % 2 == 0 ? side : up).scale(w * 1.2);
+                    strip(pose, vc, c.subtract(fwd.scale(0.16)), c.add(fwd.scale(0.16)), w * (j % 2 == 0 ? 2.4F : 1.2F), 0xB06CFF, k * 0.9F);
+                    strip(pose, vc, c.subtract(o.scale(0.3)), c.add(o.scale(0.3)), w * 0.25F, 0xE3B6FF, k * 0.5F);
+                }
+                case FROST -> strip(pose, vc, c.subtract(fwd.scale(0.18)), c.add(fwd.scale(0.18)), w * 3.0F, 0xDDF6FF, k * 0.8F);
+                case ARCANE -> {
+                    double ang = t * 0.4 + j;
+                    Vec3 o = side.scale(Math.cos(ang)).add(up.scale(Math.sin(ang))).scale(w * 1.6);
+                    strip(pose, vc, c.add(o).subtract(fwd.scale(0.1)), c.add(o).add(fwd.scale(0.1)), w * 1.6F, m.rgb(), k * 0.8F);
+                }
+                case BLIGHT -> {
+                    Vec3 o = (j % 2 == 0 ? side : up).scale((j % 4 < 2 ? 1 : -1) * w * 2.5);
+                    strip(pose, vc, c, c.add(o).add(fwd.scale(0.08)), w * 0.4F, 0x8FD14F, k * 0.8F);
+                }
+                default -> {}
+            }
         }
     }
 
@@ -507,11 +569,11 @@ public final class MagicRenderer {
      * Each element's beam shape on top of the plain beam (owner, 2026-12-06: each element its own attack
      * design). Sun: flame tongues licking along it. Frost: ice crystals strung along it. Storm: two
      * crackling strands that re-jag every two ticks. Hex: a violet double helix. Soul: a slow ghostly wave.
-     * Blight: dripping globs. Geomancy: chunks of rock. Arcane stays the clean lance.
+     * Blight: dripping globs. Geomancy: chunks of rock. Arcane: rune beads orbiting the lance.
      */
     private static void beamDeco(PoseStack pose, VertexConsumer vc, MagicElement el, Vec3 a, Vec3 b, float width,
                                  float k, float t, long seed) {
-        if (el == MagicElement.ARCANE || k <= 0.01F) return;
+        if (k <= 0.01F) return;
         Vec3 dir = b.subtract(a);
         double len = dir.length();
         if (len < 0.5) return;
@@ -594,6 +656,16 @@ public final class MagicRenderer {
                     strip(pose, vc, c.subtract(fwd.scale(sz)), c.add(fwd.scale(sz)), (float) (sz * 2.2), 0xB89A6A, k * 0.9F);
                 }
             }
+            case ARCANE -> {
+                // Rune beads orbiting the lance, three to a turn.
+                for (double d = 0.5; d < len; d += 0.8) {
+                    for (int s = 0; s < 3; s++) {
+                        double ang = t * 0.35 + d * 1.3 + s * Math.PI * 2 / 3;
+                        Vec3 c = a.add(fwd.scale(d)).add(side.scale(Math.cos(ang) * width * 1.5)).add(up.scale(Math.sin(ang) * width * 1.5));
+                        strip(pose, vc, c.subtract(fwd.scale(0.08)), c.add(fwd.scale(0.08)), width * 0.7F, 0xC8F0FF, k * 0.8F);
+                    }
+                }
+            }
             default -> {}
         }
     }
@@ -613,7 +685,13 @@ public final class MagicRenderer {
         for (int j = 3; j >= 0; j--) vertex(vc, p, (float) q[j].x, (float) q[j].y, (float) q[j].z, uv[j][0], uv[j][1], r, g, bl, 0, -1, 0);
     }
 
-    /** An ice spike that shoots up in 3 ticks, holds, then sinks (Glacial Spire). Two crossed tapered blades. */
+    /**
+     * A spike that shoots from (x0,y0,z0) towards (x1,y1,z1) in 3 ticks, holds, then sinks back. Any
+     * direction: up for Glacial Spire, slanted for Hex Chains and Thornbind, straight down for Spectral
+     * Blade. Shaped by element (owner, 2026-12-06): Frost a sharp ice spike with side shards, Geomancy a
+     * flat-topped stone pillar, Hex a chain of links, Blight a twisting thorny vine, Arcane a blade with a
+     * crossguard, the rest a tapered spike.
+     */
     private static void spike(PoseStack pose, MultiBufferSource buffers, ClientMagicFx.Fx fx, float partial, Vec3 cam) {
         SpellFxPacket m = fx.m;
         float t = fx.age + partial;
@@ -621,22 +699,85 @@ public final class MagicRenderer {
         float rise = Math.min(1F, t / 3F);
         rise = 1F - (1F - rise) * (1F - rise);
         float sink = life > 0.7F ? 1F - (life - 0.7F) / 0.3F : 1F;
-        float h = (float) (m.y1() - m.y0()) * rise * sink;
-        if (h <= 0.02F) return;
+        Vec3 a = new Vec3(m.x0(), m.y0(), m.z0()).subtract(cam), b = new Vec3(m.x1(), m.y1(), m.z1()).subtract(cam);
+        Vec3 dir = b.subtract(a);
+        double full = dir.length();
+        double h = full * rise * sink;
+        if (h <= 0.02) return;
+        Vec3 axis = dir.scale(1.0 / full);
+        Vec3 u = axis.cross(Math.abs(axis.y) > 0.9 ? new Vec3(1, 0, 0) : new Vec3(0, 1, 0)).normalize();
+        double spin = (m.x0() * 37 + m.z0() * 91) % 360 * Mth.DEG_TO_RAD;
+        u = u.scale(Math.cos(spin)).add(axis.cross(u).scale(Math.sin(spin))).normalize();
+        Vec3 v = axis.cross(u).normalize();
+        Vec3 tip = a.add(axis.scale(h));
         float w = m.width();
-        pose.translate(m.x0() - cam.x, m.y0() - cam.y, m.z0() - cam.z);
-        pose.mulPose(Axis.YP.rotationDegrees((float) ((m.x0() * 37 + m.z0() * 91) % 360)));
+        float k = 0.85F * sink;
+        int rgb = m.rgb();
+        MagicElement el = ElementFx.byColor(rgb);
         VertexConsumer vc = buffers.getBuffer(RenderType.eyes(BEAM));
         PoseStack.Pose p = pose.last();
-        int rgb = m.rgb();
-        float k = 0.85F * sink;
-        float r = ((rgb >> 16) & 0xFF) / 255F * k, g = ((rgb >> 8) & 0xFF) / 255F * k, b = (rgb & 0xFF) / 255F * k;
-        for (int blade = 0; blade < 2; blade++) {
-            float dx = blade == 0 ? w : 0, dz = blade == 0 ? 0 : w;
-            float[][] q = {{-dx, 0, -dz, 0, 1}, {dx, 0, dz, 1, 1}, {0.02F, h, 0.02F, 0.5F, 0}, {-0.02F, h, -0.02F, 0.5F, 0}};
-            for (float[] c : q) vertex(vc, p, c[0], c[1], c[2], c[3], c[4], r, g, b, 0, 1, 0);
-            for (int j = 3; j >= 0; j--) { float[] c = q[j]; vertex(vc, p, c[0], c[1], c[2], c[3], c[4], r, g, b, 0, -1, 0); }
+        switch (el) {
+            case HEX -> {
+                for (double d = 0; d < h; d += 0.3) {
+                    Vec3 c = a.add(axis.scale(d + 0.15));
+                    boolean flat = ((int) (d / 0.3)) % 2 == 0;
+                    strip(pose, vc, c.subtract(axis.scale(0.15)), c.add(axis.scale(0.15)), w * (flat ? 2.2F : 1.1F), rgb, k);
+                    strip(pose, vc, c.subtract(axis.scale(0.12)), c.add(axis.scale(0.12)), w * (flat ? 0.9F : 0.4F), 0x2A0A48, k * 0.8F);
+                }
+            }
+            case BLIGHT -> {
+                int n = Math.max(3, (int) (h / 0.15));
+                Vec3 prev = a;
+                for (int i = 1; i <= n; i++) {
+                    double f = i / (double) n, ang = f * h * 4 + t * 0.2;
+                    double r = w * 0.8 * (1 - f * 0.6);
+                    Vec3 pnt = a.add(axis.scale(f * h)).add(u.scale(Math.cos(ang) * r)).add(v.scale(Math.sin(ang) * r));
+                    strip(pose, vc, prev, pnt, w * 0.7F * (float) (1 - f * 0.6), rgb, k);
+                    if (i % 3 == 0) strip(pose, vc, pnt, pnt.add(u.scale(Math.cos(ang) * w * 1.4)).add(v.scale(Math.sin(ang) * w * 1.4)), w * 0.25F, 0x8FD14F, k * 0.8F);
+                    prev = pnt;
+                }
+            }
+            default -> {
+                float topW = el == MagicElement.GEOMANCY ? 0.75F : el == MagicElement.ARCANE ? 0.0F : 0.05F;
+                float baseW = el == MagicElement.ARCANE ? 0.45F : 1F;
+                for (Vec3 o : new Vec3[] {u, v}) {
+                    blade(vc, p, a, tip, o.scale(w * baseW), o.scale(w * topW), rgb, k);
+                    if (el != MagicElement.GEOMANCY) blade(vc, p, a, tip, o.scale(w * baseW * 0.35), o.scale(0.01), 0xFFFFFF, k * 0.6F);
+                }
+                if (el == MagicElement.ARCANE) {
+                    // Crossguard and grip at the base of the blade.
+                    Vec3 guard = a.add(axis.scale(Math.min(h, full * 0.12)));
+                    strip(pose, vc, guard.subtract(u.scale(w * 1.3)), guard.add(u.scale(w * 1.3)), w * 0.35F, rgb, k);
+                    strip(pose, vc, a, guard, w * 0.3F, el.core, k * 0.8F);
+                }
+                if (el == MagicElement.FROST && h > 0.6) {
+                    // Two smaller shards leaning out of the base.
+                    for (int s = -1; s <= 1; s += 2) {
+                        Vec3 base = a.add(u.scale(s * w * 0.8));
+                        Vec3 st = base.add(axis.scale(h * 0.45)).add(u.scale(s * h * 0.18));
+                        blade(vc, p, base, st, v.scale(w * 0.45), v.scale(0.01), rgb, k * 0.9F);
+                    }
+                }
+                if (el == MagicElement.GEOMANCY) {
+                    // Strata: darker bands across the pillar.
+                    for (double d = 0.25; d < h; d += 0.45) {
+                        Vec3 c = a.add(axis.scale(d));
+                        double hw = w * (1 - (1 - topW) * d / Math.max(h, 0.01));
+                        strip(pose, vc, c.subtract(u.scale(hw)), c.add(u.scale(hw)), 0.08F, 0x5E4E38, k * 0.7F);
+                    }
+                }
+            }
         }
+    }
+
+    /** A flat tapered quad from base to tip, half-width {@code baseHalf} at the base and {@code tipHalf} at the tip. */
+    private static void blade(VertexConsumer vc, PoseStack.Pose p, Vec3 base, Vec3 tip, Vec3 baseHalf, Vec3 tipHalf, int rgb, float k) {
+        if (k <= 0.01F) return;
+        float r = ((rgb >> 16) & 0xFF) / 255F * k, g = ((rgb >> 8) & 0xFF) / 255F * k, b = (rgb & 0xFF) / 255F * k;
+        Vec3[] q = {base.subtract(baseHalf), base.add(baseHalf), tip.add(tipHalf), tip.subtract(tipHalf)};
+        float[][] uv = {{0, 1}, {1, 1}, {1, 0}, {0, 0}};
+        for (int j = 0; j < 4; j++) vertex(vc, p, (float) q[j].x, (float) q[j].y, (float) q[j].z, uv[j][0], uv[j][1], r, g, b, 0, 1, 0);
+        for (int j = 3; j >= 0; j--) vertex(vc, p, (float) q[j].x, (float) q[j].y, (float) q[j].z, uv[j][0], uv[j][1], r, g, b, 0, -1, 0);
     }
 
     /** The caster's own sigil: a ground circle, dim while arming, then bright and slowly turning (§3c). */

@@ -756,6 +756,38 @@ The owner said to leave the wand designs for later and focus on effects.
 
 ---
 
+### Session Log — 2026-12-06 (Claude: element effects round 3)
+
+The owner said "continue" on effects.
+
+**Changes Made**
+- **Tethers** (`MagicRenderer.arc`, used by chain lightning, reaction arcs, the Spellblade counter and other links) are shaped by element:
+  - Storm: the old jagged lightning.
+  - Sun: a flame whip.
+  - Frost: a straight ice line strung with crystals.
+  - Hex: a sagging chain of links.
+  - Soul: a slow wave.
+  - Blight: a twisting vine with thorns.
+  - Geomancy: a thick rough stone cord.
+  - Arcane: a thread with turning rune beads.
+- **Spikes** (`MagicRenderer.spike`) now point from start to end in any direction. Before, they only went straight up and used the height alone. Shapes by element:
+  - Frost: an ice spike with two side shards.
+  - Geomancy: a flat-topped stone pillar with strata.
+  - Hex: a chain of links (Hex Chains).
+  - Blight: a thorny vine (Thornbind).
+  - Arcane: a blade with a crossguard.
+  - Other elements: a tapered spike.
+- **Arcane beam**: rune beads orbit the lance, so Arcane is no longer the plain beam.
+
+**Bugs fixed**
+- Spectral Blade's falling blade was never drawn. It is sent from top to bottom, so the height was negative and the renderer returned early.
+- Hex Chains and Thornbind drew as upright spikes instead of reaching into the target.
+
+**Verification Executed**
+- `gradlew build` passed. runClient reached the title screen with no errors in the log (it also covers round 2). I left the game open for the owner. I have not cast the new effects in a world.
+
+---
+
 ## Known Gaps & What Needs Work
 
 ### Critical / Blocking
