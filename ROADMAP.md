@@ -50,7 +50,22 @@ Status: ✅ done · 🔨 in progress · ⏳ next · ⬜ later
 26. ⬜ **Cinematic texture pass.**
 
 ## Phase 6: Magic, continents and secrets (owner expansion 2026-12-02, DESIGN-DOCUMENT §9, §11, §13, §16g, §16h, §19, §20)
-27. ⬜ **Magic combat:** shoulder camera on wind-ups, magic circles, element hit effects, wands and staffs, then cinematic ultimates.
+27. ⬜ **Pure magic combat** (DESIGN-DOCUMENT §19a, full plan `.agents/plans/MAGIC-COMBAT-PLAN.md` §13):
+    - M1 ⬜ Casting core: `MagicRules`, `CastService`, `CATALYST` class, wand and staff, Mana Bolt chain, Piercing Ray, spell projectiles, packets, Arcane test wand.
+    - M2 ⬜ Circles and cast poses v1, bolt and ray VFX, sounds.
+    - M3 ⬜ Wards: Lattice Ward, Perfect Ward, Ward Break, Mana Skin, Repulse, Blink.
+    - M4 ⬜ Shoulder camera, aim assist, spell wheel.
+    - M5 ⬜ School pack 1 (Arcane, Sun, Frost, Storm), reactions, environment bonuses, Arcane damage tag.
+    - M6 ⬜ Enemy casters and counters (Counterseal, Unweave, Mirror Ward, Goblin Hexer, Rift Magus).
+    - M7 ⬜ Mana control: Veil, Ambush, Unveil, Mana Sense, veins and mana-dead zones.
+    - M8 ⬜ Progression: Mage Circles, Spell Analysis, attunement, mastery, tier upgrades, Arcanist job.
+    - M9 ⬜ School pack 2: Hex, Soul, Blight, Geomancy, Spatial, Conjuration.
+    - M10 ⬜ Off-hands and gear: tome, orb, catalyst cores, magic store.
+    - M10b ⬜ Mage armor and clothing.
+    - M11 ⬜ Mage faction and Circle Trials.
+    - M12 ⬜ Cinematic ultimates with level-scaled size, Skyfall, healing terrain scars.
+    - M12b ⬜ Element specialty and weather-shaping zones.
+    - M13 ⬜ Balance pass and art polish.
 28. 🔨 **Mirror Dungeons** (re-awakening trial to advanced or Monarch jobs) remain planned; ✅ **sealed zones** (open-world dungeons) are built. Builds on roadmap item 9.
 29. 🔨 **Map overhaul:** full-screen map, chunk discovery, regional charting and marker toggles are built; real continent shape/data remains planned.
 30. ⬜ **Continent progression:** level bands, hostile traits, seals, boss locks. Lands with item 25.

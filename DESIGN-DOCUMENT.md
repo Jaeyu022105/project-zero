@@ -635,7 +635,7 @@ Our biomes are placed with **TerraBlender** (`worldgen/ProjectZeroRegion`, weigh
 **[Planned].** Magic should feel as weighty as melee: a wind-up you commit to, a visible build of power, and an impact you feel. Timing follows `.agents/skills/game-feel/SKILL.md` (opening pose, signal, strike, end pose, return).
 
 - **Shoulder camera for wind-ups:** when a magic skill with a wind-up starts, the camera eases from first person (or normal third person) to an over-the-shoulder view with a small aim reticle, so the player can aim the cast and see their own casting pose. It eases back when the cast ends or is cancelled. Instant spells don't switch. Client option to turn it off.
-- **Magic circles:** casting draws a glowing circle of runes in front of or under the caster, in the skill's element color (Sun, Storm, Hex, Soul, section 10). It grows and adds rotating rings through the wind-up, bigger for stronger skills, and bursts when the spell fires. Circles are on the caster only, never ground markers at the target, which keeps the "no warning overlays" rule in section 10. Open question for the owner: whether enemy casters show circles (that would be their wind-up tell).
+- **Magic circles:** casting draws a glowing circle of runes in front of or under the caster, in the skill's element color (Sun, Storm, Hex, Soul, section 10). It grows and adds rotating rings through the wind-up, bigger for stronger skills, and bursts when the spell fires. Circles are on the caster only, never ground markers at the target, which keeps the "no warning overlays" rule in section 10. Enemy casters do show circles as their wind-up tell (owner approved, 2026-12-06).
 - **Hit effects:** every magic hit gets its own impact by element (sun flare and scorch, storm arcs that jump to a nearby mob, hex smoke that clings, soul wisps that pull out of the target), on top of the hit juice in section 10 and the skill marks in `client/EnemyReactions`.
 - **Wands and staffs:**
 
@@ -649,6 +649,22 @@ Our biomes are placed with **TerraBlender** (`worldgen/ProjectZeroRegion`, weigh
 
   Both roll stats like accessories (section 12). Each wand and staff gets its own casting animation per the "every item gets its own animation" rule.
 - **Cinematic skills:** the strongest magic skills (ultimates and some Monarch skills) play a short cinematic: the camera pulls out to show the whole spell, a brief slow-motion moment (client visual only, the server does not slow down, so multiplayer is unaffected), the circle fills the sky or ground, and the impact leaves temporary scars on the terrain (craters, scorch, frozen ground) that heal afterwards, recorded and restored like corruption spread (section 9). Each one is short (2 to 4 seconds), the player keeps control at the end, and a client option shortens it to the impact only.
+
+### 19a. Pure magic combat plan (owner approved 2026-12-06) **[Planned]**
+
+The full design lives in `.agents/plans/MAGIC-COMBAT-PLAN.md`; it is the source of truth for spells, numbers and build order. Summary:
+
+- **Four verbs:** Strike (catalyst left-click: Mana Bolt chain, hold for Piercing Ray), Ward (right-click hex-panel Lattice Ward, Perfect Ward on the parry timing), Shape (Z/X/C/V spells and the spell wheel), Read (Mana Sense and Mana Veil).
+- **Catalysts:** a new `CATALYST` weapon class. Wands (one hand, off-hand free) and staffs (two hands) both quick-cast (tap) and full-cast (hold through charge tiers); wands work at smaller scale (spell size ×0.65, charge ceiling ×1.25 vs ×1.6, ultimate radius ×0.75). Tomes and orbs as off-hands. Creative test wands per element (op/creative only) with Normal / Free / Free+no-cooldown modes, a test level 1-200 and a wand/staff scale toggle.
+- **Cast state machine** (Opening, Signal, Release, End pose, Return) on the server, cast types snap / charged / channel / sigil / stance / ritual, cast poise and Backlash interrupts, queueing.
+- **Spell wheel:** hold R with a catalyst for a GTA-style 8-segment wheel by role. **No time slowdown** (owner, 2026-12-06): the player moves at 50% while it is open.
+- **Defense:** Lattice Ward panels (weak to physical: Slash/Pierce ×1.5, Blunt ×2), Perfect Ward reflects projectiles, Ward Break stagger, Counterseal against enemy casts, Mirror Ward, Sanctuary Dome, Mana Skin, Repulse, Blink.
+- **About 70 spells in 11 schools** (Arcane, Warding, Sun, Frost, Storm, Hex, Soul, Blight, Geomancy, Spatial, Conjuration, Utility), elemental reactions (Shatter, Steam, Combust, Hollow, Conduct, Rupture) and environment bonuses.
+- **Ultimates are wide and grow with level:** at least 7-8 blocks radius; Skyfall (meteor shower) radius 12 at level 75, 22 at level 100, 32 max, with more meteors.
+- **Weather-shaping:** element specialists (Circle IV pick) conjure local weather zones at Circle V (Conjure Tempest, Whiteout, Heatwave, Miasma, Eclipse, Spirit Tide), radius 48-96 blocks; the vanilla weather is never changed (a Circle VII real-weather gamerule exists, default off).
+- **Progression:** Mage Circles I-VII (halo rings on every circle you cast), Circle Trials at the mage faction, mana attunement, Spell Analysis, mastery; mage armor sets (§10h of the plan).
+- **Decisions taken (plan §16, recommended answers):** enemy casters show circles as their wind-up tell; new Arcanist job; new Arcane damage tag; ward on right-click with Perfect Ward on the parry timing; Glide only (no full flight); mage faction after faction standing; real-weather gamerule default off; switching specialty costs an Awakening Shard; terrain-lifting spells restore their blocks.
+- **Build order:** roadmap items M1-M13 (plus M10b, M12b), replacing roadmap item 27.
 
 ## 20. Creating a world: the continent select (owner direction 2026-12-02)
 
