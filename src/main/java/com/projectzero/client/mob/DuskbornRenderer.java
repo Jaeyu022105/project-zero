@@ -24,6 +24,7 @@ public class DuskbornRenderer<T extends AbstractDuskbornEntity>
     public static final ResourceLocation ARCHER_TEX = ProjectZero.id("textures/entity/dusk_archer.png");
     public static final ResourceLocation HEXWEAVER_TEX = ProjectZero.id("textures/entity/hexweaver.png");
     public static final ResourceLocation WARDEN_TEX = ProjectZero.id("textures/entity/dusk_warden.png");
+    public static final ResourceLocation SPELLBLADE_TEX = ProjectZero.id("textures/entity/duskborn_spellblade.png");
 
     public DuskbornRenderer(EntityRendererProvider.Context ctx) {
         super(ctx, new DuskbornModel<>(ctx.bakeLayer(ModelLayers.PLAYER)), 0.55F);
@@ -40,6 +41,7 @@ public class DuskbornRenderer<T extends AbstractDuskbornEntity>
 
     @Override
     public ResourceLocation getTextureLocation(T entity) {
+        if (entity instanceof com.projectzero.mobs.duskborn.DuskSpellbladeEntity) return SPELLBLADE_TEX;
         if (entity instanceof DuskBladeEntity) return BLADE_TEX;
         if (entity instanceof DuskArcherEntity) return ARCHER_TEX;
         if (entity instanceof DuskWardenEntity) return WARDEN_TEX;

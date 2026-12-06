@@ -498,6 +498,31 @@ Additional player NBT keys (all copied on `PlayerEvent.Clone`):
 
 ---
 
+### Session Log — 2026-12-06 (Claude: M6 finished, Rift Magus and Duskborn Spellblade)
+
+**Changes Made**
+- `mobs/duskborn/DuskSpellbladeEntity` (`projectzero:duskborn_spellblade`, C-B, in the B and A gate pools): a shadow duelist that answers magic with magic.
+  - Counter: when its target starts a cast within 12 blocks, it opens a small hex circle. 8 ticks later it breaks the cast with a Backlash, then waits 6 s. A feint (start a cast and let it go) baits the counter out.
+  - Ward: the first spell that reaches it raises a dark ward that soaks spells for 2 s. A melee hit breaks it.
+  - It blinks away when crowded.
+  - Attacks in `enemy_attacks/duskborn_spellblade/`: a two-hit spell edge, and Dusk Lance, which can be learned at the Skill Workbench as Spectral Blade.
+  - Skin: the Dusk Blade skin cooled to violet (`tools/textures/spire.py`).
+- `mobs/magus/RiftMagusEntity` (`projectzero:rift_magus`): the B-rank gate boss, a 50% roll against the Sentinel. It floats in Ascendant Hex robes with a masked rift face (`RiftMagusRenderer`) and shows a purple boss bar.
+  - It cycles Sun, Frost and Storm every 15 s; the colour of the orbs shows the element. Its spells are Sun Orbfall, Frost Lance (learnable as Rime Shards) and Storm Chain.
+  - Below 50% it veils and splits into 4 Mirror Doubles that shuffle. The real one flickers now and then, and Mana Sense makes it glow. A double pops on any hit. Only the real one casts Orb Nova (360°).
+  - Loot: shards, a school robe piece, a 35% chance of an Awakening Shard, and a tier-4 skillbook.
+  - All numbers are `MagicRules.SPELLBLADE_*` and `MAGUS_*`.
+- Commands: `/pz magic riftmagus` and `/pz magic spellblade` (op) spawn one in front of you.
+
+**Verification Executed**
+- `gradlew build` passed. runClient loaded to the title screen with no mod errors in the log. Not played in a world yet; I cannot drive the game window from this session.
+
+**Remaining Recommendations**
+1. Owner check: `/pz magic spellblade`, then start a charged cast near it. It should counter you. Let a cast go to bait the counter, then hit it with a spell (ward) and then a melee hit (shatter).
+2. `/pz magic riftmagus`: watch the orbs change colour, bring it under half health, and use Mana Sense to find the real one.
+
+---
+
 ## Known Gaps & What Needs Work
 
 ### Critical / Blocking

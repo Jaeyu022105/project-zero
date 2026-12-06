@@ -104,13 +104,11 @@ public final class MagicCommands {
                                         .suggests((c, b) -> SharedSuggestionProvider.suggest(
                                                 new String[]{"sun", "frost", "storm", "hex", "soul", "blight"}, b))
                                         .executes(ctx -> specialty(ctx.getSource(), StringArgumentType.getString(ctx, "element")))))
-                        // TODO(M6b): Rift Magus boss (§8a) needs its own model, orb sphere and phase AI; not built yet.
+                        // Spawns the Rift Magus (§8a) 8 blocks ahead as a B-rank boss; "spellblade" a Duskborn Spellblade.
                         .then(Commands.literal("riftmagus").requires(src -> src.hasPermission(2))
-                                .executes(ctx -> {
-                                    ctx.getSource().sendFailure(Component.literal(
-                                            "Rift Magus is not built yet (TODO M6b). Test enemy circles with a Goblin Hexer: /pz enemy attack curse."));
-                                    return 0;
-                                }))));
+                                .executes(ctx -> spawnCaster(ctx.getSource(), true)))
+                        .then(Commands.literal("spellblade").requires(src -> src.hasPermission(2))
+                                .executes(ctx -> spawnCaster(ctx.getSource(), false)))));
     }
 
     private static int giveWand(CommandSourceStack src, String raw) throws CommandSyntaxException {
@@ -216,6 +214,30 @@ public final class MagicCommands {
             src.sendFailure(Component.literal(err));
             return 0;
         }
+        return 1;
+    }
+
+    private static int spawnCaster(CommandSourceStack src, boolean magus) throws CommandSyntaxException {
+        ServerPlayer player = src.getPlayerOrException();
+        net.minecraft.server.level.ServerLevel level = player.serverLevel();
+        net.minecraft.world.phys.Vec3 at = player.position().add(player.getLookAngle().multiply(8, 0, 8));
+        net.minecraft.world.entity.Mob mob;
+        if (magus) {
+            var m = com.projectzero.registry.ModEntities.RIFT_MAGUS.get().create(level);
+            if (m == null) return 0;
+            m.dress();
+            m.moveTo(at.x, player.getY() + 1, at.z, player.getYRot() + 180F, 0F);
+            com.projectzero.gates.GateDungeonArena.applyBossRankScaling(m, com.projectzero.gates.GateRank.B);
+            mob = m;
+        } else {
+            var m = com.projectzero.registry.ModEntities.DUSKBORN_SPELLBLADE.get().create(level);
+            if (m == null) return 0;
+            m.moveTo(at.x, player.getY(), at.z, player.getYRot() + 180F, 0F);
+            com.projectzero.gates.MobScaling.apply(m, com.projectzero.gates.GateRank.B, 55);
+            mob = m;
+        }
+        level.addFreshEntity(mob);
+        src.sendSuccess(() -> Component.literal("Spawned " + mob.getType().getDescription().getString() + "."), false);
         return 1;
     }
 

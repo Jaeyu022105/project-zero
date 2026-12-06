@@ -1134,5 +1134,8 @@
   "item.projectzero.spire_charter": "Spire Charter",
   "item.projectzero.spire_charter.desc": "Raises an Azure Spire. The block you click becomes the trial courtyard; the tower stands behind it.",
   "item.projectzero.spire_charter.confirm": "[Spire] Right-click the same spot again within 10 s to raise the tower (about 26x40 blocks).",
-  "item.projectzero.spire_charter.built": "[Spire] The Azure Spire stands. The examiner waits in the courtyard."
+  "item.projectzero.spire_charter.built": "[Spire] The Azure Spire stands. The examiner waits in the courtyard.",
+  "entity.projectzero.duskborn_spellblade": "Duskborn Spellblade",
+  "entity.projectzero.rift_magus": "Rift Magus",
+  "magic.projectzero.spellblade.countered": "Countered! The Spellblade broke your cast."
 }

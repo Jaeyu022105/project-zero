@@ -566,5 +566,37 @@ public final class MagicRules {
     public static final java.util.Map<String, String> WORKBENCH_SPELLS = java.util.Map.of(
             "goblin_hexer/curse", "projectzero:curse_brand",
             "spire_examiner/arcane_lance", "projectzero:ricochet_bolt",
-            "spire_examiner/sundering_ring", "projectzero:repulse");
+            "spire_examiner/sundering_ring", "projectzero:repulse",
+            "duskborn_spellblade/dusk_lance", "projectzero:spectral_blade",
+            "rift_magus/frost_lance", "projectzero:rime_shards");
+
+    // ---- M6b: enemy mages (§8a) ----
+
+    /** Duskborn Spellblade: base stats (B rank before gate scaling). */
+    public static final double SPELLBLADE_HEALTH = 40.0;
+    public static final double SPELLBLADE_ATTACK = 7.5;
+    public static final double SPELLBLADE_SPEED = 0.31;
+    /** Its counter: reaction delay after the player starts a cast, the range it reads, and the wait after (ticks). */
+    public static final int SPELLBLADE_COUNTER_DELAY = 8;
+    public static final double SPELLBLADE_COUNTER_RANGE = 12.0;
+    public static final int SPELLBLADE_COUNTER_COOLDOWN = 120;
+    /** Its ward: how long it soaks spells, the wait after, and the blink wait (ticks). */
+    public static final int SPELLBLADE_WARD_TICKS = 40;
+    public static final int SPELLBLADE_WARD_COOLDOWN = 160;
+    public static final int SPELLBLADE_BLINK_COOLDOWN = 70;
+
+    /** Rift Magus (B dungeon boss): base stats before boss scaling, hover height and the element swap (ticks). */
+    public static final double MAGUS_HEALTH = 70.0;
+    public static final double MAGUS_ATTACK = 8.0;
+    public static final double MAGUS_SPEED = 0.24;
+    public static final double MAGUS_HOVER = 1.6;
+    public static final int MAGUS_ELEMENT_TICKS = 300;
+    /** Phase 2 (under half health): Mirror Doubles, their shuffle, the real one's flicker, a new set after all pop (ticks). */
+    public static final float MAGUS_PHASE2 = 0.5F;
+    public static final int MAGUS_DOUBLES = 4;
+    public static final int MAGUS_SHUFFLE_TICKS = 200;
+    public static final int MAGUS_FLICKER_TICKS = 50;
+    public static final int MAGUS_DOUBLES_RESPAWN = 400;
+    /** Chance a B-rank land gate's boss is the Rift Magus instead of the Riftbound Sentinel. */
+    public static final float MAGUS_GATE_BOSS_CHANCE = 0.5F;
 }

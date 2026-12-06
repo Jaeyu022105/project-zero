@@ -70,6 +70,8 @@ public final class ClientModEvents {
         event.registerEntityRenderer(ModEntities.OLD_MOSSBACK.get(), com.projectzero.client.mob.OldMossbackRenderer::new);
         event.registerEntityRenderer(ModEntities.ROOT_BOULDER.get(), com.projectzero.client.mob.RootBoulderRenderer::new);
         event.registerEntityRenderer(ModEntities.DUSK_BLADE.get(), com.projectzero.client.mob.DuskbornRenderer::new);
+        event.registerEntityRenderer(ModEntities.DUSKBORN_SPELLBLADE.get(), com.projectzero.client.mob.DuskbornRenderer::new);
+        event.registerEntityRenderer(ModEntities.RIFT_MAGUS.get(), com.projectzero.client.mob.RiftMagusRenderer::new);
         event.registerEntityRenderer(ModEntities.DUSK_ARCHER.get(), com.projectzero.client.mob.DuskbornRenderer::new);
         event.registerEntityRenderer(ModEntities.HEXWEAVER.get(), com.projectzero.client.mob.DuskbornRenderer::new);
         event.registerEntityRenderer(ModEntities.DUSK_WARDEN.get(), com.projectzero.client.mob.DuskbornRenderer::new);

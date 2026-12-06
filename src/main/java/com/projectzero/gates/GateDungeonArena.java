@@ -379,6 +379,7 @@ public final class GateDungeonArena {
         EntityType<?> duskArcher = com.projectzero.registry.ModEntities.DUSK_ARCHER.get();
         EntityType<?> hexweaver = com.projectzero.registry.ModEntities.HEXWEAVER.get();
         EntityType<?> duskWarden = com.projectzero.registry.ModEntities.DUSK_WARDEN.get();
+        EntityType<?> spellblade = com.projectzero.registry.ModEntities.DUSKBORN_SPELLBLADE.get();
         EntityType<?> youngWyvern = com.projectzero.registry.ModEntities.YOUNG_WYVERN.get();
         return switch (rank) {
             case E -> new EntityType<?>[]{EntityType.ZOMBIE, EntityType.SPIDER, EntityType.SKELETON,
@@ -391,9 +392,9 @@ public final class GateDungeonArena {
                     manaSlime, sulfurSlime, rimeSlime, snapjaw, spitbloom, thornwalker, rootwalker};
             case B -> new EntityType<?>[]{EntityType.VINDICATOR, EntityType.SKELETON, EntityType.STRAY, EntityType.HUSK,
                     sulfurSlime, rimeSlime, thornwalker, rootwalker,
-                    orcBrute, orcRavager, orcBonecaller, warg, wargRider, duskBlade, duskArcher};
+                    orcBrute, orcRavager, orcBonecaller, warg, wargRider, duskBlade, duskArcher, spellblade};
             case A -> new EntityType<?>[]{EntityType.DROWNED, EntityType.STRAY, EntityType.VINDICATOR, EntityType.EVOKER,
-                    duskBlade, duskArcher, hexweaver, duskWarden, youngWyvern};
+                    duskBlade, duskArcher, hexweaver, duskWarden, youngWyvern, spellblade};
             case S -> new EntityType<?>[]{EntityType.WITHER_SKELETON, EntityType.VINDICATOR, EntityType.BLAZE, EntityType.SKELETON,
                     hexweaver, duskWarden, youngWyvern};
         };
@@ -894,11 +895,15 @@ public final class GateDungeonArena {
         EntityType<? extends Mob> bossType = sea
                 ? (rank.ordinal() >= GateRank.A.ordinal() ? EntityType.ELDER_GUARDIAN : EntityType.DROWNED)
                 : switch (rank) {
-                    case E, D, C, B -> com.projectzero.registry.ModEntities.RIFTBOUND_SENTINEL.get();
+                    case B -> level.random.nextFloat() < com.projectzero.magic.MagicRules.MAGUS_GATE_BOSS_CHANCE
+                            ? com.projectzero.registry.ModEntities.RIFT_MAGUS.get()
+                            : com.projectzero.registry.ModEntities.RIFTBOUND_SENTINEL.get();
+                    case E, D, C -> com.projectzero.registry.ModEntities.RIFTBOUND_SENTINEL.get();
                     case A, S -> EntityType.WITHER_SKELETON;
                 };
         Mob boss = bossType.create(level);
         if (boss == null) return null;
+        if (boss instanceof com.projectzero.mobs.magus.RiftMagusEntity magus) magus.dress();
         boss.moveTo(pos.x, pos.y, pos.z, 180.0F, 0.0F);
         boss.finalizeSpawn(level, level.getCurrentDifficultyAt(boss.blockPosition()), MobSpawnType.EVENT, null);
         boss.setPersistenceRequired();

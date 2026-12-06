@@ -207,7 +207,8 @@ public final class MaterialRules {
         if (type == com.projectzero.registry.ModEntities.DUSK_BLADE.get()
                 || type == com.projectzero.registry.ModEntities.DUSK_ARCHER.get()
                 || type == com.projectzero.registry.ModEntities.DUSK_WARDEN.get()) return DUSKBORN_COMMON_DROPS;
-        if (type == com.projectzero.registry.ModEntities.HEXWEAVER.get()) return HEXWEAVER_DROPS;
+        if (type == com.projectzero.registry.ModEntities.HEXWEAVER.get()
+                || type == com.projectzero.registry.ModEntities.DUSKBORN_SPELLBLADE.get()) return HEXWEAVER_DROPS;
         if (type == com.projectzero.registry.ModEntities.YOUNG_WYVERN.get()) return WYVERN_DROPS;
         return VANILLA_PART_DROPS.getOrDefault(type, List.of());
     }

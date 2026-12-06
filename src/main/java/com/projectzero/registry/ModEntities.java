@@ -364,6 +364,22 @@ public final class ModEntities {
                             .clientTrackingRange(10)
                             .build("dusk_blade"));
 
+    public static final RegistryObject<EntityType<com.projectzero.mobs.duskborn.DuskSpellbladeEntity>> DUSKBORN_SPELLBLADE =
+            ENTITIES.register("duskborn_spellblade",
+                    () -> EntityType.Builder.<com.projectzero.mobs.duskborn.DuskSpellbladeEntity>of(
+                                    com.projectzero.mobs.duskborn.DuskSpellbladeEntity::new, MobCategory.MONSTER)
+                            .sized(com.projectzero.mobs.duskborn.DuskbornRules.BLADE_WIDTH, com.projectzero.mobs.duskborn.DuskbornRules.BLADE_HEIGHT)
+                            .clientTrackingRange(10)
+                            .build("duskborn_spellblade"));
+
+    public static final RegistryObject<EntityType<com.projectzero.mobs.magus.RiftMagusEntity>> RIFT_MAGUS =
+            ENTITIES.register("rift_magus",
+                    () -> EntityType.Builder.<com.projectzero.mobs.magus.RiftMagusEntity>of(
+                                    com.projectzero.mobs.magus.RiftMagusEntity::new, MobCategory.MONSTER)
+                            .sized(0.7F, 1.95F)
+                            .clientTrackingRange(12)
+                            .build("rift_magus"));
+
     public static final RegistryObject<EntityType<com.projectzero.mobs.duskborn.DuskArcherEntity>> DUSK_ARCHER =
             ENTITIES.register("dusk_archer",
                     () -> EntityType.Builder.<com.projectzero.mobs.duskborn.DuskArcherEntity>of(
@@ -463,6 +479,8 @@ public final class ModEntities {
         event.put(ROOTWALKER.get(), com.projectzero.mobs.rootwalker.RootwalkerEntity.createAttributes().build());
         event.put(OLD_MOSSBACK.get(), com.projectzero.mobs.rootwalker.OldMossbackEntity.createAttributes().build());
         event.put(DUSK_BLADE.get(), com.projectzero.mobs.duskborn.DuskBladeEntity.createAttributes().build());
+        event.put(DUSKBORN_SPELLBLADE.get(), com.projectzero.mobs.duskborn.DuskSpellbladeEntity.createAttributes().build());
+        event.put(RIFT_MAGUS.get(), com.projectzero.mobs.magus.RiftMagusEntity.createAttributes().build());
         event.put(DUSK_ARCHER.get(), com.projectzero.mobs.duskborn.DuskArcherEntity.createAttributes().build());
         event.put(HEXWEAVER.get(), com.projectzero.mobs.duskborn.HexweaverEntity.createAttributes().build());
         event.put(DUSK_WARDEN.get(), com.projectzero.mobs.duskborn.DuskWardenEntity.createAttributes().build());

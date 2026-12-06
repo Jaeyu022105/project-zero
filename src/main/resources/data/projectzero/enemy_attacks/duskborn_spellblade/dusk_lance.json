@@ -1,0 +1,33 @@
+{
+  "type": "spell",
+  "windup": 20,
+  "signal": 6,
+  "strike": 2,
+  "end_pose": 6,
+  "recover": 20,
+  "reach": 11.0,
+  "arc": 30,
+  "damage": 1.1,
+  "poise_damage": 8.0,
+  "knockback": 0.3,
+  "parryable": false,
+  "ground_only": false,
+  "lunge": 0.0,
+  "min_range": 3.5,
+  "max_range": 11.0,
+  "weight": 30,
+  "cooldown": 70,
+  "min_phase": 1,
+  "sounds": {
+    "windup": "minecraft:entity.evoker.prepare_attack",
+    "signal": "minecraft:entity.evoker.cast_spell",
+    "strike": "minecraft:entity.illusioner.cast_spell",
+    "impact": "minecraft:block.amethyst_block.break"
+  },
+  "spell": {
+    "element": "hex",
+    "circle": 0.7,
+    "counters": 1,
+    "learnable": true
+  }
+}

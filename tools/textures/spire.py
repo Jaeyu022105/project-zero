@@ -131,6 +131,48 @@ def candidate():
     return s.finish()
 
 
+def rift_magus():
+    """The Rift Magus: a smooth porcelain mask split by a glowing rift, dark hood-hair, violet undercloth."""
+    s = Skin()
+    mask = [hexc("b9b2c4"), hexc("d9d3e2"), hexc("f1edf6")]
+    hood = [hexc("120c1a"), hexc("1e1429"), hexc("2c1f3b"), hexc("3d2c52")]
+    rift = hexc("c07bff")
+    head_base(s, mask, hood)
+    s.rect("head", "front", 0, 0, 7, 0, hood[1])
+    s.rect("head", "front", 1, 1, 6, 6, mask[1])
+    s.rect("head", "front", 1, 1, 6, 1, mask[2])
+    s.rect("head", "front", 1, 4, 2, 4, hood[0])        # eye slits
+    s.rect("head", "front", 5, 4, 6, 4, hood[0])
+    for x, y in ((4, 1), (4, 2), (3, 3), (4, 4), (3, 5), (4, 6), (4, 7)):
+        s.dot("head", "front", x, y, rift, glow=True)
+    s.dot("head", "front", 1, 4, rift, glow=True)
+    s.dot("head", "front", 6, 4, rift, glow=True)
+    for f in ("front", "right", "back", "left"):
+        s.rect("hat", f, 0, 0, 7, 0, hood[2])
+    s.rect("hat", "top", 0, 0, 7, 7, hood[2])
+    undershirt(s, [hexc("2a1a3c"), hexc("3a2652"), hexc("4e3570")])
+    for side in "rl":
+        a = "rarm" if side == "r" else "larm"
+        s.band(a, 10, 11, mask[0])                       # pale gloved hands
+        s.rect(a, "bottom", 0, 0, 3, 3, mask[0])
+    return s.finish()
+
+
+def spellblade():
+    """Duskborn Spellblade: our Dusk Blade skin, cooled to violet, with hex runes along the arms."""
+    base = Image.open(ROOT / "entity" / "dusk_blade.png").convert("RGBA")
+    px = base.load()
+    for y in range(base.height):
+        for x in range(base.width):
+            r, g, b, a = px[x, y]
+            if a:
+                px[x, y] = (min(255, int(r * 0.8 + b * 0.25)), int(g * 0.75), min(255, int(b * 1.15 + r * 0.1)), a)
+    rune = hexc("b06cff")
+    for (u, v) in ((44, 22), (44, 25), (45, 28), (36, 54), (36, 57), (37, 60)):
+        px[u, v] = rune
+    return base
+
+
 def charter():
     """A rolled azure charter with a lapis seal and a tiny tower stamp."""
     im = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
@@ -199,6 +241,8 @@ def main():
     for name, fn in (("examiner", examiner), ("tailor", tailor), ("archivist", archivist), ("candidate", candidate)):
         save(fn(), out / f"{name}.png")
     save(charter(), ROOT / "item" / "spire_charter.png")
+    save(rift_magus(), ROOT / "entity" / "rift_magus.png")
+    save(spellblade(), ROOT / "entity" / "duskborn_spellblade.png")
     top, side, leg = workbench()
     save(top, ROOT / "block" / "skill_workbench_top.png")
     save(side, ROOT / "block" / "skill_workbench_side.png")
