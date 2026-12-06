@@ -27,6 +27,7 @@ public final class MagicEvents {
             WardService.tickManaSkin(player);
             StanceService.tick(player);
             MoteService.tick(player);
+            if (player.tickCount % 100 == 0) MageProgress.tickCircle(player);
         }
     }
 
@@ -82,6 +83,7 @@ public final class MagicEvents {
     public static void onClone(PlayerEvent.Clone event) {
         int circle = event.getOriginal().getPersistentData().getInt(CircleRank.KEY);
         if (circle > 0) event.getEntity().getPersistentData().putInt(CircleRank.KEY, circle);
+        MageProgress.copy(event.getOriginal(), event.getEntity());
     }
 
     @SubscribeEvent
@@ -92,6 +94,7 @@ public final class MagicEvents {
             StanceService.clear(player);
             MoteService.clear(player);
             ManaControl.clear(player);
+            MageProgress.clear(player);
         }
     }
 
@@ -128,6 +131,7 @@ public final class MagicEvents {
         EnemyCasting.clearAll();
         WardingSpells.clearAll();
         ManaControl.clearAll();
+        MageProgress.clearAll();
     }
 
     @SubscribeEvent

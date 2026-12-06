@@ -1,0 +1,175 @@
+package com.projectzero.magic;
+
+import com.projectzero.ProjectZero;
+import com.projectzero.combat.enemy.EnemyAttack;
+import com.projectzero.jobs.Job;
+import com.projectzero.jobs.JobService;
+import com.projectzero.leveling.LevelingService;
+import com.projectzero.skills.SkillService;
+import net.minecraft.ChatFormatting;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.player.Player;
+import org.jetbrains.annotations.Nullable;
+
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+
+/**
+ * Mage progression (MAGIC-COMBAT-PLAN §10): Mage Circles by level (Circle Trials come with the mage
+ * faction, M11), spell tiers gated by Circle, mage job bonuses, mana attunement, spell mastery and
+ * spell analysis. Saved in the player's persistent data under {@link #KEY}; copied on respawn.
+ */
+public final class MageProgress {
+    private MageProgress() {}
+
+    public static final String KEY = ProjectZero.MOD_ID + ":mage_progress";
+
+    // ---- data ----
+
+    private static CompoundTag data(Player p) {
+        return p.getPersistentData().getCompound(KEY);
+    }
+
+    private static void save(Player p, CompoundTag tag) {
+        p.getPersistentData().put(KEY, tag);
+    }
+
+    public static void copy(Player from, Player to) {
+        if (from.getPersistentData().contains(KEY)) to.getPersistentData().put(KEY, data(from).copy());
+    }
+
+    // ---- Mage Circles (§10b) ----
+
+    /** The Circle the player's level allows (VII needs the grandmaster path, so it never comes from level). */
+    public static int circleForLevel(int level) {
+        int c = 1;
+        for (int i = 1; i < MagicRules.CIRCLE_LEVELS.length; i++) {
+            if (level >= MagicRules.CIRCLE_LEVELS[i]) c = i + 1;
+        }
+        return Math.min(c, CircleRank.MAX - 1);
+    }
+
+    /**
+     * Raises the player's Circle as their level allows. TODO(M11): each Circle should need its
+     * Circle Trial at the mage faction; until trials exist, the level alone is enough.
+     */
+    public static void tickCircle(ServerPlayer p) {
+        int allowed = circleForLevel(LevelingService.get(p).level());
+        int now = CircleRank.of(p);
+        if (allowed > now) {
+            CircleRank.set(p, allowed);
+            p.sendSystemMessage(Component.translatable("magic.projectzero.circle_up", SkillService.roman(allowed))
+                    .withStyle(ChatFormatting.AQUA));
+        }
+    }
+
+    /** The highest spell tier this player may cast in {@code spec}'s school (a mage job opens its own school a Circle early). */
+    public static int tierCap(Player p, SpellSpec spec) {
+        int cap = CircleRank.of(p);
+        MagicElement je = jobElement(p);
+        if (je != null && spec.school().equals(je.id())) cap++;
+        return cap;
+    }
+
+    // ---- mage jobs (§10a) ----
+
+    public static @Nullable MagicElement jobElement(Player p) {
+        Job job = JobService.currentJob(p);
+        return job == null ? null : MagicRules.jobElement(job.id());
+    }
+
+    public static double jobPowerMult(Player p, MagicElement el) {
+        return el == jobElement(p) ? 1.0 + MagicRules.JOB_ELEMENT_POWER : 1.0;
+    }
+
+    public static double jobCostMult(Player p, MagicElement el) {
+        return el == jobElement(p) ? 1.0 - MagicRules.JOB_ELEMENT_COST : 1.0;
+    }
+
+    // ---- attunement and mastery (§10d, §10f, §12d) ----
+
+    private record Pending(ResourceLocation skill, int cost, long tick) {}
+
+    private static final Map<UUID, Pending> PENDING = new ConcurrentHashMap<>();
+
+    /** A spell fired; its cost counts toward attunement only if it lands on a hostile soon after. */
+    static void castFired(ServerPlayer p, ResourceLocation skill, int cost) {
+        PENDING.put(p.getUUID(), new Pending(skill, cost, p.serverLevel().getGameTime()));
+    }
+
+    /** One of the player's spells hit something hostile: credit the pending cast (once). */
+    static void spellLanded(ServerPlayer p) {
+        Pending pend = PENDING.remove(p.getUUID());
+        if (pend == null || p.serverLevel().getGameTime() - pend.tick > MagicRules.ATTUNE_WINDOW_TICKS) return;
+        CompoundTag tag = data(p);
+        tag.putDouble("attune", tag.getDouble("attune") + pend.cost);
+        CompoundTag mastery = tag.getCompound("mastery");
+        String key = pend.skill.toString();
+        mastery.putInt(key, Math.min(MagicRules.MASTERY_USES, mastery.getInt(key) + 1));
+        tag.put("mastery", mastery);
+        save(p, tag);
+    }
+
+    /** A ward absorbed real damage for {@code mana}: that counts toward attunement too. */
+    static void wardAbsorbed(ServerPlayer p, double mana) {
+        if (mana <= 0) return;
+        CompoundTag tag = data(p);
+        tag.putDouble("attune", tag.getDouble("attune") + mana);
+        save(p, tag);
+    }
+
+    /** bonusMaxMana = min(5 × level, manaSpentOnValidHits / 50). */
+    public static int attunementBonus(Player p) {
+        double spent = data(p).getDouble("attune");
+        int level = LevelingService.get(p).level();
+        return (int) Math.min(MagicRules.ATTUNE_CAP_PER_LEVEL * level, spent / MagicRules.ATTUNE_MANA_PER_POINT);
+    }
+
+    public static int masteryUses(Player p, ResourceLocation skill) {
+        return data(p).getCompound("mastery").getInt(skill.toString());
+    }
+
+    /** Up to -10% wind-up at full mastery. */
+    public static double masteryWindupMult(Player p, ResourceLocation skill) {
+        double k = Math.min(1.0, masteryUses(p, skill) / (double) MagicRules.MASTERY_USES);
+        return 1.0 - MagicRules.MASTERY_WINDUP * k;
+    }
+
+    // ---- Spell Analysis (§10e) ----
+
+    /** Adds analysis points for a learnable enemy spell; at the threshold the spell is deciphered. */
+    public static void analyse(ServerPlayer p, Mob caster, EnemyAttack atk, int points) {
+        if (!atk.isSpell() || !atk.spell().learnable()) return;
+        String key = atk.mob() + "/" + atk.id();
+        CompoundTag tag = data(p);
+        CompoundTag analysis = tag.getCompound("analysis");
+        int before = analysis.getInt(key);
+        if (before >= MagicRules.ANALYSIS_POINTS) return;
+        int after = Math.min(MagicRules.ANALYSIS_POINTS, before + points);
+        analysis.putInt(key, after);
+        tag.put("analysis", analysis);
+        save(p, tag);
+        if (after >= MagicRules.ANALYSIS_POINTS) {
+            p.sendSystemMessage(Component.translatable("magic.projectzero.deciphered", caster.getDisplayName(), atk.id())
+                    .withStyle(ChatFormatting.AQUA));
+            // TODO(M8b): Hunter's Notes entry with the spell's timings, and a weaker skillbook at the Skill Workbench.
+        }
+    }
+
+    public static boolean deciphered(Player p, String mobKey, String attackId) {
+        return data(p).getCompound("analysis").getInt(mobKey + "/" + attackId) >= MagicRules.ANALYSIS_POINTS;
+    }
+
+    public static void clear(ServerPlayer p) {
+        PENDING.remove(p.getUUID());
+    }
+
+    public static void clearAll() {
+        PENDING.clear();
+    }
+}

@@ -51,6 +51,7 @@ public final class SchoolSpells {
     public static final ResourceLocation SEEKER_MOTES = ProjectZero.id("seeker_motes");
     public static final ResourceLocation MANA_CLEAVE = ProjectZero.id("mana_cleave");
     public static final ResourceLocation ARCANE_DETONATION = ProjectZero.id("arcane_detonation");
+    public static final ResourceLocation PRISM_LANCE = ProjectZero.id("prism_lance");
     // Sun
     public static final ResourceLocation EMBER_LANCE = ProjectZero.id("ember_lance");
     public static final ResourceLocation FLASHPOINT = ProjectZero.id("flashpoint");
@@ -68,6 +69,7 @@ public final class SchoolSpells {
         reg(SEEKER_MOTES, SchoolSpells::seekerMotes);
         reg(MANA_CLEAVE, SchoolSpells::manaCleave);
         reg(ARCANE_DETONATION, SchoolSpells::arcaneDetonation);
+        reg(PRISM_LANCE, SchoolSpells::prismLance);
         reg(EMBER_LANCE, SchoolSpells::emberLance);
         reg(FLASHPOINT, SchoolSpells::flashpoint);
         reg(RIME_SHARDS, SchoolSpells::rimeShards);
@@ -96,6 +98,54 @@ public final class SchoolSpells {
     }
 
     // ================= Arcane (§6a) =================
+
+    /**
+     * Prism Lance (charged, tier IV, the Arcanist's signature): the ray splits through a crystal
+     * prism into 3 / 4 / 5 rays that fan out (quick-cast: 3 short rays).
+     */
+    private static boolean prismLance(CastContext c) {
+        JsonObject params = c.skill().params();
+        ServerPlayer p = c.player();
+        ServerLevel level = p.serverLevel();
+        int idx = Math.max(0, c.tier() - 1);
+        int rays = c.quick() ? 3 : (int) MagicSpells.pick(params, "rays", idx, new double[]{3, 4, 5});
+        double base = MagicSpells.pick(params, "damage", idx, new double[]{7, 10, 14});
+        int pierce = (int) MagicSpells.pick(params, "pierce", idx, new double[]{1, 2, 3});
+        double poise = MagicSpells.pick(params, "poise", idx, new double[]{3, 5, 8});
+        double range = d(params, "range", 28.0) * (c.quick() ? 0.6 : 1.0);
+        double spread = d(params, "spread_degrees", 7.0);
+        double width = (0.12 + 0.06 * c.tier()) * c.scale();
+        Vec3 eye = p.getEyePosition();
+        Vec3 from = c.castOrigin();
+        // The prism: a bright point a little in front of the catalyst where the rays split.
+        Vec3 prism = from.add(p.getLookAngle().scale(0.8));
+        int rgb = c.spec().element().edge;
+        HitJuice.Weight weight = c.fullCast() ? HitJuice.Weight.HEAVY : HitJuice.Weight.LIGHT;
+        Set<UUID> struck = new HashSet<>();
+        int landed = 0;
+        for (int i = 0; i < rays; i++) {
+            double yawOff = (i - (rays - 1) / 2.0) * spread;
+            Vec3 dir = Vec3.directionFromRotation(p.getXRot(), p.getYRot() + (float) yawOff);
+            Vec3 end = eye.add(dir.scale(range));
+            BlockHitResult block = level.clip(new ClipContext(eye, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, p));
+            if (block.getType() != HitResult.Type.MISS) end = block.getLocation();
+            for (LivingEntity t : MagicSpells.beamTargets(p, eye, end, width, pierce)) {
+                // A target crossed by two rays takes the second at half damage.
+                double dmg = c.damage(base) * (struck.add(t.getUUID()) ? 1.0 : 0.5);
+                if (MagicDamage.hit(p, t, dmg, poise * c.chargeMult(), c.spec().element(), null, weight)) landed++;
+            }
+            ModNetwork.sendToTrackingAndSelf(p, new SpellFxPacket(SpellFxPacket.KIND_BEAM, prism.x, prism.y, prism.z,
+                    end.x, end.y, end.z, (float) width, rgb, 8 + 2 * c.tier(), c.tier()));
+            level.sendParticles(Fx.spark(rgb, 0.9F), end.x, end.y, end.z, 4, 0.1, 0.1, 0.1, 0.1);
+        }
+        if (landed > 0) HitJuice.casterFeel(p, weight);
+        level.sendParticles(Fx.glow(0xFFFFFF, 1.4F + 0.3F * c.tier()), prism.x, prism.y, prism.z, 1, 0, 0, 0, 0);
+        level.sendParticles(Fx.shard(c.spec().element().core, 0.8F), prism.x, prism.y, prism.z, 6, 0.1, 0.1, 0.1, 0.05);
+        // TODO(sound): our own prism split.
+        sound(p, SoundEvents.AMETHYST_CLUSTER_BREAK, 0.8F, 1.6F);
+        sound(p, SoundEvents.BEACON_POWER_SELECT, 0.6F, 1.8F);
+        return true;
+    }
 
     /** Bolt Stream (channel): rapid small bolts, about 6 a second, slight spread. */
     private static boolean boltStream(CastContext c, int t) {

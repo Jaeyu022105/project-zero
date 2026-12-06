@@ -324,6 +324,29 @@ Additional player NBT keys (all copied on `PlayerEvent.Clone`):
 
 ---
 
+### Session Log — 2026-12-06 (Claude: pure magic combat M8)
+
+**Changes Made**
+- `magic/MageProgress` (§10), saved under `projectzero:mage_progress` and copied on respawn:
+  - Mage Circles rise with level (II at 15, III 30, IV 45, V 60, VI 75; VII waits for the grandmaster path). `TODO(M11)`: each Circle should need its Circle Trial; until the mage faction exists, the level is enough. A [System] line announces each new Circle.
+  - Spell tiers are gated by Circle ("Needs Mage Circle III"); a mage job opens its own school one Circle early. Test wands skip the gate.
+  - Mage jobs: Stormweaver (Storm), Sunbreaker (Sun), Gravewarden (Soul), Hexblade (Hex) and the new **Arcanist** (Uncommon, Arcane) get +20% spell power and -20% mana cost in their element.
+  - Mana attunement: mana spent on casts that land on a hostile within 5 s, plus mana a ward spends soaking hostile hits, raises max mana by min(5 × level, spent / 50). Hooked into `SkillService.maxMana`.
+  - Mastery: each landed cast adds a use (up to 200); full mastery cuts the wind-up by 10%.
+  - Spell Analysis: learnable enemy spells (`"learnable": true` in the attack's `spell` block; the Hexer curse is) gain points per player: Counterseal 3, Mirror Ward reflect 2, hit taken 1. At 10 a "[Spell Deciphered]" line shows. `TODO(M8b)`: Hunter's Notes entry and the weaker skillbook at the Skill Workbench.
+- Prism Lance (Arcane tier IV, charged, the Arcanist's signature): the ray splits at a prism point into 3/4/5 fanned rays (quick-cast 3 short rays).
+- Numbers in `MagicRules` (`CIRCLE_LEVELS`, `JOB_ELEMENT_*`, `ATTUNE_*`, `MASTERY_*`, `ANALYSIS_*`).
+- Not done: tier II-V spell riders (extra charge tier, reaction rider, second projectile) beyond the existing skill-tier damage multiplier; the Archmage advancement (needs Mirror Dungeon re-awakening).
+
+**Verification Executed**
+- `gradlew build` passed; the spell data check passed for all 26 spells. Not played in `runClient`.
+
+**Remaining Recommendations**
+1. Owner check: a level 1 player who learned a tier II spell is refused ("Needs Mage Circle II"); `/pz level` to 15 and the Circle rises within 5 s. Counterseal the Hexer's curse 4 times to see "[Spell Deciphered]".
+2. Decide whether Circle should wait for the trials (M11) or keep rising with level.
+
+---
+
 ## Known Gaps & What Needs Work
 
 ### Critical / Blocking

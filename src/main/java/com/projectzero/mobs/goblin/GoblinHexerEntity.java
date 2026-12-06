@@ -69,7 +69,15 @@ public class GoblinHexerEntity extends AbstractGoblinEntity {
         if (!this.hasLineOfSight(target)) return;
 
         // A Mirror Ward facing the Hexer sends the curse back (MAGIC-COMBAT-PLAN §5d).
-        if (com.projectzero.magic.WardingSpells.reflectsSpell(target, this)) target = this;
+        LivingEntity victim = target;
+        if (com.projectzero.magic.WardingSpells.reflectsSpell(target, this)) {
+            target = this;
+            if (victim instanceof net.minecraft.server.level.ServerPlayer sp) {
+                com.projectzero.magic.MageProgress.analyse(sp, this, attack, com.projectzero.magic.MagicRules.ANALYSIS_REFLECT);
+            }
+        } else if (victim instanceof net.minecraft.server.level.ServerPlayer sp) {
+            com.projectzero.magic.MageProgress.analyse(sp, this, attack, com.projectzero.magic.MagicRules.ANALYSIS_HIT);
+        }
 
         // Inflicts the real Hex "Curse" ailment (Affinity 2.0 §22b).
         com.projectzero.affinity.AilmentService.applyCurse(target, GoblinRules.CURSE_DURATION_TICKS);

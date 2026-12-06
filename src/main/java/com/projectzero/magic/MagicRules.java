@@ -158,6 +158,38 @@ public final class MagicRules {
     /** Gate. Unweave reach in blocks when stripping an enemy. */
     public static final double UNWEAVE_RANGE = 12.0;
 
+    // ---- Progression (§10, §12d) ----
+    /** Gate. Level needed for each Circle I..VII (VII also needs the grandmaster path). */
+    public static final int[] CIRCLE_LEVELS = {0, 15, 30, 45, 60, 75, 90};
+    /** Curve. Mage job bonus in its own element: +20% spell power, -20% mana cost (§10a). */
+    public static final double JOB_ELEMENT_POWER = 0.2;
+    public static final double JOB_ELEMENT_COST = 0.2;
+    /** Gate. A cast counts for attunement and mastery if it lands within this many ticks. */
+    public static final int ATTUNE_WINDOW_TICKS = 100;
+    /** Curve. bonusMaxMana = min(5 × level, manaSpentOnValidHits / 50). */
+    public static final int ATTUNE_CAP_PER_LEVEL = 5;
+    public static final double ATTUNE_MANA_PER_POINT = 50.0;
+    /** Curve. Landed casts for full mastery, and the wind-up cut at full mastery. */
+    public static final int MASTERY_USES = 200;
+    public static final double MASTERY_WINDUP = 0.10;
+    /** Gate. Analysis points to decipher an enemy spell; points per Counterseal, Mirror Ward reflect, hit taken. */
+    public static final int ANALYSIS_POINTS = 10;
+    public static final int ANALYSIS_COUNTER = 3;
+    public static final int ANALYSIS_REFLECT = 2;
+    public static final int ANALYSIS_HIT = 1;
+
+    /** The element a mage job boosts, or null (§10a). */
+    public static @org.jetbrains.annotations.Nullable MagicElement jobElement(net.minecraft.resources.ResourceLocation job) {
+        return switch (job.getPath()) {
+            case "stormweaver" -> MagicElement.STORM;
+            case "sunbreaker" -> MagicElement.SUN;
+            case "gravewarden" -> MagicElement.SOUL;
+            case "hexblade" -> MagicElement.HEX;
+            case "arcanist", "archmage" -> MagicElement.ARCANE;
+            default -> null;
+        };
+    }
+
     // ---- Mana control (§4) ----
     /** Curve. Regen multiplier after {@link #CALM_TICKS} without casting or being hit (§4a). */
     public static final double CALM_REGEN_MULT = 2.0;
@@ -204,10 +236,6 @@ public final class MagicRules {
     public static final double BLINK_MIN_RANGE = 6.0;
     /** Gate. Invulnerable ticks after a Blink (our own i-frames; vanilla invulnerableTime does not stop hits). */
     public static final int BLINK_IFRAME_TICKS = 6;
-
-    // ---- Mana (§4a) ----
-    /** Gate. Max mana attunement cap per level (M8). */
-    public static final int ATTUNE_CAP_PER_LEVEL = 5;
 
     // ---- Stat helpers ----
     public static int intPoints(Player player) {

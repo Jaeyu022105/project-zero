@@ -220,6 +220,8 @@ public final class WardService {
             if (data.rawMana() < cost) outOfMana = true;
             data.setMana(Math.max(0, data.rawMana() - cost), SkillService.maxMana(player));
             SkillService.set(player, data);
+            // Real damage soaked from a hostile counts toward attunement (§10d).
+            if (source.getEntity() instanceof net.minecraft.world.entity.monster.Enemy) MageProgress.wardAbsorbed(player, cost);
         }
         s.panels[panel] -= absorbed;
         ServerLevel level = player.serverLevel();

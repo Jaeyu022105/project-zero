@@ -180,7 +180,8 @@ public final class EnemyAttackRegistry extends SimpleJsonResourceReloadListener 
             JsonObject sp = json.has("spell") && json.get("spell").isJsonObject() ? json.getAsJsonObject("spell") : new JsonObject();
             spell = new EnemyAttack.SpellCast(GsonHelper.getAsString(sp, "element", "arcane"),
                     Math.max(0.3F, GsonHelper.getAsFloat(sp, "circle", 0.8F)),
-                    Math.max(1, GsonHelper.getAsInt(sp, "counters", 1)));
+                    Math.max(1, GsonHelper.getAsInt(sp, "counters", 1)),
+                    GsonHelper.getAsBoolean(sp, "learnable", false));
         }
 
         EnemyAttack.Sounds sounds = EnemyAttack.Sounds.NONE;

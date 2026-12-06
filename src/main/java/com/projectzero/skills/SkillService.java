@@ -33,7 +33,9 @@ public final class SkillService {
     public static final String DATA_KEY = ProjectZero.MOD_ID + ":skills";
 
     public static int maxMana(Player player) {
-        return StatEffects.maxMana(player, LevelingService.get(player));
+        // Mana attunement grows max mana from use (MAGIC-COMBAT-PLAN §10d).
+        return StatEffects.maxMana(player, LevelingService.get(player))
+                + com.projectzero.magic.MageProgress.attunementBonus(player);
     }
 
     public static PlayerSkills get(Player player) {

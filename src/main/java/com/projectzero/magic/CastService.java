@@ -192,7 +192,7 @@ public final class CastService {
         s.phaseStart = now;
         s.phase = CastState.Phase.OPENING;
         s.selectedSlot = player.getInventory().selected;
-        s.windup = windup(player, s.spec, cat);
+        s.windup = windup(player, skill, cat);
         player.setSprinting(false);
         broadcast(player, s, CastStatePacket.PHASE_OPENING, cat);
         // TODO(sound): our own circle-draw shimmer.
@@ -211,24 +211,30 @@ public final class CastService {
         if (!testCovers && !data.hasLearned(skill.id())) {
             return "You have not learned " + skill.displayName().getString() + ".";
         }
+        if (!testCovers && spec.tier() > MageProgress.tierCap(player, spec)) {
+            return "Needs Mage Circle " + SkillService.roman(spec.tier()) + ".";
+        }
         if (!cat.noCooldown()) {
             int cd = data.cooldownRemaining(skill.id());
             if (cd > 0) return "Cooldown: " + String.format("%.1fs", cd / 20.0);
         }
         if (!cat.free()) {
-            int cost = manaCost(skill, data.tierOf(skill.id()), spec.castType() == CastType.CHARGED && !atRelease);
+            int cost = manaCost(player, skill, data.tierOf(skill.id()), spec.castType() == CastType.CHARGED && !atRelease);
             if (data.currentMana() < cost) return "Not enough mana (" + cost + " MP)";
         }
         return null;
     }
 
-    private static int manaCost(Skill skill, int skillTier, boolean quick) {
-        int cost = SkillService.effectiveManaCost(skill, skillTier);
-        return quick ? (int) Math.ceil(cost * MagicRules.QUICK_CAST_MANA_MULT) : cost;
+    private static int manaCost(ServerPlayer player, Skill skill, int skillTier, boolean quick) {
+        double cost = SkillService.effectiveManaCost(skill, skillTier);
+        if (skill.spell() != null) cost *= MageProgress.jobCostMult(player, skill.spell().element());
+        return (int) Math.ceil(quick ? cost * MagicRules.QUICK_CAST_MANA_MULT : cost);
     }
 
-    private static int windup(ServerPlayer player, SpellSpec spec, Catalyst cat) {
-        double w = spec.windupTicks() * MagicRules.castSpeedMult(MagicRules.agiPoints(player));
+    private static int windup(ServerPlayer player, Skill skill, Catalyst cat) {
+        SpellSpec spec = skill.spell();
+        double w = spec.windupTicks() * MagicRules.castSpeedMult(MagicRules.agiPoints(player))
+                * MageProgress.masteryWindupMult(player, skill.id());
         if (cat.present() && cat.wand()) w *= MagicRules.WAND_WINDUP_MULT;
         return Math.max(1, (int) Math.round(w));
     }
@@ -487,8 +493,9 @@ public final class CastService {
         }
         data = SkillService.get(player);
         if (!cat.free()) {
-            int cost = manaCost(skill, skillTier, ctx.quick());
+            int cost = manaCost(player, skill, skillTier, ctx.quick());
             data.setMana(data.rawMana() - cost, SkillService.maxMana(player));
+            MageProgress.castFired(player, skill.id(), cost);
         }
         if (!cat.noCooldown()) {
             int cd = SkillService.effectiveCooldownTicks(skill, skillTier);

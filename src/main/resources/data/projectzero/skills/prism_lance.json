@@ -1,0 +1,19 @@
+{
+  "id": "projectzero:prism_lance",
+  "type": "active",
+  "source": "school",
+  "school": "arcane",
+  "element": "arcane",
+  "tier": 4,
+  "role": "attack",
+  "cast": { "type": "charged", "windup_ticks": 6, "charge_tiers": [12, 28, 46], "overcharge_ticks": 40,
+            "move_speed": 0.55, "interruptible": true },
+  "circle": { "style": "arcane", "radius": 1.5, "placement": "catalyst" },
+  "mana_cost": 34,
+  "cooldown_ticks": 60,
+  "unlock_level": 45,
+  "behavior": "projectzero:prism_lance",
+  "params": { "rays": [3, 4, 5], "damage": [7.0, 10.0, 14.0], "pierce": [1, 2, 3], "poise": [3.0, 5.0, 8.0],
+              "range": 28.0, "spread_degrees": 7.0 },
+  "analysis": { "learnable": false }
+}

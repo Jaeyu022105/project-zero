@@ -1,6 +1,6 @@
 {
   "type": "spell",
-  "spell": { "element": "hex", "circle": 0.7, "counters": 1 },
+  "spell": { "element": "hex", "circle": 0.7, "counters": 1, "learnable": true },
   "windup": 24,
   "signal": 8,
   "strike": 2,

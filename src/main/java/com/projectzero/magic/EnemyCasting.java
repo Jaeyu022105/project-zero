@@ -108,12 +108,12 @@ public final class EnemyCasting {
         Open o = OPEN.get(mob.getId());
         if (o == null) return false;
         o.countersLanded++;
+        MageProgress.analyse(by, mob, o.attack, MagicRules.ANALYSIS_COUNTER);
         if (o.countersLanded < o.attack.spell().counters()) return false;
         OPEN.remove(mob.getId());
         send(mob, CastStatePacket.PHASE_BACKLASH, o.element, o.attack.spell().circle(), 1);
         // A full poise break routes through the normal stagger, which also cancels the attack.
         PoiseService.damagePoise(mob, PoiseService.currentPoise(mob) + 1.0, by);
-        // TODO(M8): spell analysis counter (+3 for a Counterseal) once analysis exists.
         return true;
     }
 

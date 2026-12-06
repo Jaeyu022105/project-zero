@@ -48,8 +48,9 @@ public record EnemyAttack(
      * @param element  {@code MagicElement} name (circle color and geometry)
      * @param circle   circle radius in blocks (size tells the spell's size)
      * @param counters Counterseals needed to cancel it (bosses' biggest spells take 2)
+     * @param learnable whether players can analyse it (§10e)
      */
-    public record SpellCast(String element, float circle, int counters) {}
+    public record SpellCast(String element, float circle, int counters, boolean learnable) {}
 
     public boolean isSpell() {
         return type == Type.SPELL && spell != null;
