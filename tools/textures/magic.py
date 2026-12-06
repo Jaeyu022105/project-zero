@@ -436,3 +436,6 @@ def main():
 
 if __name__ == "__main__":
     main()
+    # Additive (eyes) textures must be premultiplied or their transparent square shows.
+    import premultiply
+    premultiply.run(premultiply.glob.glob(premultiply.os.path.join(premultiply.ROOT, "entity", "magic", "*.png")))
