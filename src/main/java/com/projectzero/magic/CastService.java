@@ -539,7 +539,8 @@ public final class CastService {
         ManaControl.markCombat(player);
         boolean ambush = ManaControl.beginAmbush(player, skill.id());
         boolean fired = false;
-        int prevTier = MagicDamage.beginCastTier(skillTier);
+        int prevTier = MagicDamage.beginCastTier(skill.id().equals(MagicSpells.MANA_BOLT)
+                ? Math.min(skillTier, MagicRules.BOLT_MAX_RIDER_TIER) : skillTier);
         try {
             fired = behavior.fire(ctx);
         } finally {

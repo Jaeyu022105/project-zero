@@ -116,7 +116,7 @@ public final class WeatherZoneService {
         List<LivingEntity> foes = level.getEntitiesOfClass(LivingEntity.class, dead.getBoundingBox().inflate(16),
                 e -> e != dead && e.isAlive() && e instanceof Enemy && MagicDamage.canHit(owner, e));
         foes.sort((a, b) -> Double.compare(a.distanceToSqr(dead), b.distanceToSqr(dead)));
-        double dmg = MagicRules.spiritWispDamage(z.ownerLevel);
+        double dmg = MagicRules.spiritWispDamage(z.ownerLevel) * MagicRules.zoneSpellMult(owner);
         for (int k = 0; k < MagicRules.SPIRIT_TIDE_WISPS; k++) {
             SpellProjectileEntity w = SpellProjectileEntity.create(level, owner, MagicElement.SOUL, 0.2F, (float) dmg, 2.0F, 0,
                     MagicRules.SPIRIT_TIDE_WISP_LIFE).kind(SpellProjectileEntity.KIND_MOTE).burst(1.2F);
@@ -281,7 +281,7 @@ public final class WeatherZoneService {
             bolt.setVisualOnly(true);
             level.addFreshEntity(bolt);
         }
-        double dmg = MagicRules.tempestStrikeDamage(z.ownerLevel);
+        double dmg = MagicRules.tempestStrikeDamage(z.ownerLevel) * MagicRules.zoneSpellMult(owner);
         MagicDamage.hit(owner, target, dmg, 6.0, MagicElement.STORM, null, HitJuice.Weight.HEAVY);
     }
 

@@ -65,7 +65,7 @@ Status: ✅ done · 🔨 in progress · ⏳ next · ⬜ later
     - M11 🔨 Mage faction and Circle Trials: the Azure Spire (tower, examiner, tailor, archivist), four-stage trials, tower standing, lessons, ultimates, Skill Workbench (in-game check pending).
     - M12 🔨 Cinematic ultimates with level-scaled size and healing terrain scars: all seven built (Skyfall, Starfall Lattice, Stormcall, Requiem Bell, Winter's Verdict, Dawnbreak, Aegis of Panels); the ritual camera pull-out and our own sounds to do.
     - M12b 🔨 Element specialty and weather-shaping zones: all six built (Conjure Tempest, Whiteout, Heatwave, Miasma, Eclipse, Spirit Tide); ground effects, Heatwave Burn +50% and a real cloud layer to do.
-    - M13 ⬜ Balance pass and art polish.
+    - M13 🔨 Balance pass done on paper (sustained damage, tiers, bosses, zones; see HANDOFF); playtest tuning of wards and mana, and the art polish, to do.
 28. 🔨 **Mirror Dungeons** (re-awakening trial to advanced or Monarch jobs) remain planned; ✅ **sealed zones** (open-world dungeons) are built. Builds on roadmap item 9.
 29. 🔨 **Map overhaul:** full-screen map, chunk discovery, regional charting and marker toggles are built; real continent shape/data remains planned.
 30. ⬜ **Continent progression:** level bands, hostile traits, seals, boss locks. Lands with item 25.

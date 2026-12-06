@@ -201,6 +201,14 @@ public final class MagicRules {
         return 4.0 + 0.08 * Math.max(0, level - 60);
     }
 
+    /**
+     * Zone damage (Tempest bolts, Spirit Tide wisps) × this, from the caster's Intelligence. M13: the flat
+     * numbers alone did 2-5% of a B-rank mob's health, so the zone did nothing at the rank it opens at.
+     */
+    public static double zoneSpellMult(net.minecraft.world.entity.player.Player owner) {
+        return 1.0 + spellPower(intPoints(owner));
+    }
+
     /** Aegis of Panels (Warding VI): ticks each ally keeps the lattice; its pool is a full staff lattice of the caster's. */
     public static final int AEGIS_TICKS = 160;
     public static final double AEGIS_POOL_MULT = 1.0;
@@ -601,7 +609,9 @@ public final class MagicRules {
     public static final int SPELLBLADE_BLINK_COOLDOWN = 70;
 
     /** Rift Magus (B dungeon boss): base stats before boss scaling, hover height and the element swap (ticks). */
-    public static final double MAGUS_HEALTH = 70.0;
+    // M13: 70 gave 1400 HP as a B boss, 58% of the Sentinel's 2400; 100 gives 2000 (about 40 s of
+    // staff bolts at level 70), a little under the Sentinel because its doubles waste the player's hits.
+    public static final double MAGUS_HEALTH = 100.0;
     public static final double MAGUS_ATTACK = 8.0;
     public static final double MAGUS_SPEED = 0.24;
     public static final double MAGUS_HOVER = 1.6;
@@ -627,8 +637,13 @@ public final class MagicRules {
     public static final int TIER_WIDE = 4;
     /** Curve. Area and size multiplier at tier IV+. */
     public static final double TIER_AREA_MULT = 1.25;
-    /** Curve. A tier IV+ projectile spell fires a twin at this share of the damage, this many degrees off. */
-    public static final float TIER_TWIN_DAMAGE = 0.5F;
+    /**
+     * Curve. A tier IV+ projectile spell fires a twin at this share of the damage, this many degrees off.
+     * M13: 0.5 made tier IV ×2.04 of tier I (melee skills ×1.36); 0.25 gives ×1.70, and the twin can miss.
+     */
+    public static final float TIER_TWIN_DAMAGE = 0.25F;
+    /** Gate. Mana Bolt (the basic attack) stops at this rider tier: no twins, so sustained damage stays level with melee. */
+    public static final int BOLT_MAX_RIDER_TIER = TIER_RIDER;
     public static final float TIER_TWIN_DEGREES = 7.0F;
     /** Gate. Upgrade tier that shortens the cooldown further. */
     public static final int TIER_QUICKEN = 5;

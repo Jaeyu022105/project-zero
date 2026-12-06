@@ -581,6 +581,70 @@ Additional player NBT keys (all copied on `PlayerEvent.Clone`):
 
 ---
 
+### Session Log — 2026-12-06 (Claude: M13 magic balance pass)
+
+## Balance check: magic combat (2026-12-06)
+
+**Sources**
+- `MagicRules`, `SkillRules`, `LevelingRules`, `StatEffects`, `GateRank`, `HardStartRules`, `GateRules`, `SentinelRules`, `DuskbornRules`.
+- Skill JSONs: mana_bolt, piercing_ray, ember_lance, bolt_stream and the ultimates.
+- The targets in MAGIC-COMBAT-PLAN §12e.
+
+**Missing**
+- Real melee DPS data. I used a vanilla sword at 1.6 attacks a second with Strength, the same curve as Intelligence; weapon-class bonuses and crits are left out.
+- Boss attack cadence.
+- Whether mana regen pauses while warding.
+
+**Verdict: CONCERNS** (three fixes applied, one open concern needing playtest).
+
+### Assumptions behind the tables
+- Every stat point goes into Intelligence for the mage, or Strength for the melee build: 5 points a level.
+- Mana Bolt chain: 15.2 base damage per 3 casts, over 21 ticks (3 windup and 4 end pose each).
+
+### Sustained single-target, per second
+
+The target is a mage within ±10% of melee.
+
+| Level | Power ×  | Staff Mana Bolt | Wand Mana Bolt | Netherite sword | Iron sword |
+|---|---|---|---|---|---|
+| 15 | 2.04 | 29.5 | 22.9 | 29.3 | 22.8 |
+| 30 | 2.68 | 38.8 | 30.1 | 38.6 | 30.0 |
+| 60 | 3.38 | 49.0 | 38.0 | 48.7 | 37.9 |
+| 90 | 3.76 | 54.4 | 42.2 | 54.1 | 42.1 |
+| 100 | 3.85 | 55.7 | 43.2 | 55.4 | 43.1 |
+
+- Starter staff ≈ netherite sword and starter wand ≈ iron sword. **OK.**
+- Robes (up to about +30% in one school) push a dressed mage above melee. That is acceptable only while weapons also get rank upgrades; to watch.
+- Mana Bolt costs about 11 mana a second, and in-combat regen is 17-100 a second, so the basic attack never runs dry. That is the same as melee. OK.
+
+### Burst
+- Tier-3 Piercing Ray on a staff is 2.0× a bolt chain's per-second rate in one hit (77 at level 30), but it needs about 2 s of charge. Per second it is below bolt spam. **OK** (target: up to +40% burst).
+
+### Outliers
+
+| Value | Now | Was | Why |
+|---|---|---|---|
+| `TIER_TWIN_DAMAGE` | 0.25 | 0.5 | Tier IV was ×2.04 of tier I against ×1.36 for melee skill tiers (a dominant spike); now ×1.70. |
+| `BOLT_MAX_RIDER_TIER` (new) | 3 | — | Mana Bolt gets no twins, so sustained damage stays level with melee. |
+| `MAGUS_HEALTH` | 100 | 70 | As a B boss it had 1400 HP, 58% of the Sentinel's 2400. Now 2000: about 40 s of staff bolts at level 70. |
+| `zoneSpellMult` (new) | ×(1 + spellPower) | ×1 | Tempest bolts and Spirit Tide wisps did 2-5% of a B mob's health at Circle V. |
+
+### Open concern (needs playtest, not changed)
+- **Ward vs mana.**
+  - The target is that a fully warded boss fight without Perfect Wards runs a pure mage dry in 45-60 s.
+  - On paper, at level 60 a B boss hit of about 64 Slash costs 77 mana. Mana is 3050 with 62/s regen, so mana never runs out.
+  - The panels (95 HP each) break first: about one per hit, so the ward breaks in about 14-20 s.
+  - Wards are therefore limited by panels, not mana. If playtest agrees, pause mana regen while warding, or raise `WARD_MANA_PER_DAMAGE` to about 2.0, and raise panel HP together.
+- Ultimates at level 90 all-in hit for about 80-110 at the centre against about 640 HP for S mobs. **No target, not judged** (4-5 minute cooldowns, area value).
+
+### Loops
+- None found. Attunement only counts hits on hostiles. Wisps and twins don't refund mana. Thorns are capped at 20 a panel.
+
+**Verification Executed**
+- `gradlew build` passed. Numbers only; nothing was played.
+
+---
+
 ## Known Gaps & What Needs Work
 
 ### Critical / Blocking
