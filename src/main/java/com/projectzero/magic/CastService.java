@@ -252,6 +252,8 @@ public final class CastService {
         if (!testCovers && spec.tier() > MageProgress.tierCap(player, spec)) {
             return "Needs Mage Circle " + SkillService.roman(spec.tier()) + ".";
         }
+        String weather = WeatherZoneService.refusal(player, skill, testCovers);
+        if (weather != null) return weather;
         if (!cat.noCooldown()) {
             int cd = data.cooldownRemaining(skill.id());
             if (cd > 0) return "Cooldown: " + String.format("%.1fs", cd / 20.0);

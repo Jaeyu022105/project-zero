@@ -83,8 +83,49 @@ public final class MageProgress {
         return job == null ? null : MagicRules.jobElement(job.id());
     }
 
+    /** Job bonus and, from Circle IV, the element specialty bonus (+10%, §7b). */
     public static double jobPowerMult(Player p, MagicElement el) {
-        return el == jobElement(p) ? 1.0 + MagicRules.JOB_ELEMENT_POWER : 1.0;
+        double m = el == jobElement(p) ? 1.0 + MagicRules.JOB_ELEMENT_POWER : 1.0;
+        if (el == specialty(p)) m *= 1.0 + MagicRules.SPECIALTY_POWER;
+        return m;
+    }
+
+    // ---- element specialty (§7b, M12b) ----
+
+    /** The player's element specialty from Circle IV: a mage job's own element, else the one they picked. */
+    public static @Nullable MagicElement specialty(Player p) {
+        if (CircleRank.of(p) < MagicRules.SPECIALTY_CIRCLE) return null;
+        MagicElement je = jobElement(p);
+        if (je != null) return je;
+        String s = data(p).getString("specialty");
+        return s.isEmpty() ? null : MagicElement.byName(s);
+    }
+
+    /**
+     * Picks a specialty. The first pick is free; a change costs an Awakening Shard (creative: free).
+     * TODO(M11): the change moves to the mage faction. Returns an error, or null on success.
+     */
+    public static @Nullable String setSpecialty(ServerPlayer p, MagicElement el) {
+        if (CircleRank.of(p) < MagicRules.SPECIALTY_CIRCLE) return "Element specialty opens at Mage Circle IV.";
+        if (jobElement(p) != null) return "Your mage job already sets your specialty.";
+        if (el == MagicElement.ARCANE || el == MagicElement.GEOMANCY) return "Pick Sun, Frost, Storm, Hex, Soul or Blight.";
+        CompoundTag tag = data(p);
+        String old = tag.getString("specialty");
+        if (old.equals(el.id())) return "That is already your specialty.";
+        if (!old.isEmpty() && !p.getAbilities().instabuild) {
+            int slot = -1;
+            for (int i = 0; i < p.getInventory().getContainerSize(); i++) {
+                if (p.getInventory().getItem(i).is(com.projectzero.registry.ModItems.AWAKENING_SHARD.get())) {
+                    slot = i;
+                    break;
+                }
+            }
+            if (slot < 0) return "Changing your specialty costs an Awakening Shard.";
+            p.getInventory().getItem(slot).shrink(1);
+        }
+        tag.putString("specialty", el.id());
+        save(p, tag);
+        return null;
     }
 
     public static double jobCostMult(Player p, MagicElement el) {

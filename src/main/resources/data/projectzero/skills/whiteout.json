@@ -1,0 +1,28 @@
+{
+  "id": "projectzero:whiteout",
+  "type": "active",
+  "source": "school",
+  "school": "frost",
+  "element": "frost",
+  "tier": 5,
+  "role": "utility",
+  "cast": {
+    "type": "ritual",
+    "windup_ticks": 60,
+    "move_speed": 0.0,
+    "interruptible": true
+  },
+  "circle": {
+    "style": "frost",
+    "radius": 2.5,
+    "placement": "ground"
+  },
+  "mana_cost": 100,
+  "cooldown_ticks": 12000,
+  "unlock_level": 60,
+  "behavior": "projectzero:whiteout",
+  "params": {},
+  "analysis": {
+    "learnable": false
+  }
+}

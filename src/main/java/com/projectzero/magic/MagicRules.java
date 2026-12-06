@@ -181,6 +181,35 @@ public final class MagicRules {
         return Math.min(48, 12 + Math.max(0, level - 75) / 2);
     }
 
+    // ---- Element specialty and weather-shaping (§7b, §12d2, M12b) ----
+    /** Gate. The element specialty is picked at this Circle and gives this much power in its element. */
+    public static final int SPECIALTY_CIRCLE = 4;
+    public static final double SPECIALTY_POWER = 0.10;
+    /** Tick. Whiteout Chill, Miasma Poison, Heatwave smoking and Tempest fire-quench pulse this often. */
+    public static final int WEATHER_PULSE_TICKS = 40;
+    /** Tick. Tempest lightning: every 2-4 s at level 60, down to every 2 s by level 140. */
+    public static final int TEMPEST_STRIKE_MIN_TICKS = 40;
+    public static final int HEATWAVE_UNDEAD_FIRE_TICKS = 60;
+
+    /** weatherRadius = min(96, 48 + 0.6 × (level − 60)) blocks. */
+    public static double weatherRadius(int level) {
+        return Math.min(96.0, 48.0 + 0.6 * Math.max(0, level - 60));
+    }
+
+    /** weatherSeconds = min(150, 90 + (level − 60)), in ticks. */
+    public static int weatherTicks(int level) {
+        return 20 * Math.min(150, 90 + Math.max(0, level - 60));
+    }
+
+    public static int tempestStrikeMaxTicks(int level) {
+        return Math.max(TEMPEST_STRIKE_MIN_TICKS, 80 - Math.max(0, level - 60) / 2);
+    }
+
+    /** Tempest bolt damage: 8 at level 60, +0.1 a level. */
+    public static double tempestStrikeDamage(int level) {
+        return 8.0 + 0.1 * Math.max(0, level - 60);
+    }
+
     // ---- Off-hands and cores (§3a, M10) ----
     /** Gate. An orb beside a wand adds this many ward panels (3 -> 5) and this much panel HP. */
     public static final int ORB_BONUS_PANELS = 2;
@@ -306,14 +335,31 @@ public final class MagicRules {
     public static final int FROST_WATER_RADIUS = 3;
 
     /**
-     * Element x environment multiplier at the caster. TODO(M12b): ask WeatherZoneService first
-     * (conjured Tempest / Whiteout / Heatwave), then vanilla weather.
+     * Element x environment multiplier at the caster. A conjured weather zone (§7b) rules first, then
+     * the vanilla weather.
      */
     public static double environmentMult(MagicElement element, net.minecraft.server.level.ServerLevel level,
                                          net.minecraft.core.BlockPos pos) {
         boolean rain = level.isRainingAt(pos.above()) || level.isRainingAt(pos);
         boolean snow = level.isRaining() && level.getBiome(pos).value().coldEnoughToSnow(pos);
         boolean nether = level.dimension() == net.minecraft.world.level.Level.NETHER;
+        MagicElement weather = WeatherZoneService.weatherAt(level, pos);
+        if (weather != null) {
+            switch (weather) {
+                case STORM -> rain = true;
+                case FROST -> snow = true;
+                case SUN -> {
+                    // Heatwave: rain stops, Sun +25%, Frost -15%.
+                    if (element == MagicElement.SUN) return 1.0 + ENV_BONUS;
+                    if (element == MagicElement.FROST) return 1.0 - ENV_PENALTY;
+                    rain = snow = false;
+                }
+                case BLIGHT -> {
+                    if (element == MagicElement.BLIGHT) return 1.0 + ENV_BONUS;
+                }
+                default -> {}
+            }
+        }
         return switch (element) {
             case FROST -> {
                 boolean desert = level.getBiome(pos).is(net.minecraftforge.common.Tags.Biomes.IS_DESERT);
@@ -339,6 +385,8 @@ public final class MagicRules {
 
     /** Wet for Conduct and Storm jumps: in water, rain or bubbles (§6e, §7). */
     public static boolean isWet(net.minecraft.world.entity.Entity e) {
+        Boolean zone = WeatherZoneService.wetOverride(e);
+        if (zone != null) return zone;
         return e.isInWaterRainOrBubble();
     }
 

@@ -61,6 +61,12 @@ public final class MagicCommands {
                         .then(Commands.literal("mana").requires(src -> src.hasPermission(2))
                                 .executes(ctx -> mana(ctx.getSource())))
                         .then(Commands.literal("info").executes(ctx -> info(ctx.getSource())))
+                        // Picks the element specialty (§7b). TODO(M11): the pick and the paid change move to the mage faction.
+                        .then(Commands.literal("specialty")
+                                .then(Commands.argument("element", StringArgumentType.word())
+                                        .suggests((c, b) -> SharedSuggestionProvider.suggest(
+                                                new String[]{"sun", "frost", "storm", "hex", "soul", "blight"}, b))
+                                        .executes(ctx -> specialty(ctx.getSource(), StringArgumentType.getString(ctx, "element")))))
                         // TODO(M6b): Rift Magus boss (§8a) needs its own model, orb sphere and phase AI; not built yet.
                         .then(Commands.literal("riftmagus").requires(src -> src.hasPermission(2))
                                 .executes(ctx -> {
@@ -140,6 +146,23 @@ public final class MagicCommands {
         return 1;
     }
 
+    private static int specialty(CommandSourceStack src, String name) throws CommandSyntaxException {
+        ServerPlayer player = src.getPlayerOrException();
+        MagicElement el = MagicElement.byName(name);
+        if (el == null) {
+            src.sendFailure(Component.literal("Unknown element: " + name));
+            return 0;
+        }
+        String err = MageProgress.setSpecialty(player, el);
+        if (err != null) {
+            src.sendFailure(Component.literal(err));
+            return 0;
+        }
+        src.sendSuccess(() -> Component.literal("Element specialty: " + el.id() + " (+"
+                + Math.round(MagicRules.SPECIALTY_POWER * 100) + "% power, weather ritual at Circle V)"), false);
+        return 1;
+    }
+
     private static int info(CommandSourceStack src) throws CommandSyntaxException {
         ServerPlayer player = src.getPlayerOrException();
         CastService.Catalyst cat = CastService.catalyst(player);
@@ -152,7 +175,8 @@ public final class MagicCommands {
                 + " | Perfect Ward " + MagicRules.perfectWardTicks(MagicRules.sensePoints(player), cat.wand()) + "t"
                 + " | ward panel HP " + String.format("%.1f", MagicRules.panelHp(SkillService.maxMana(player)))
                 + " | mana " + data.currentMana() + "/" + SkillService.maxMana(player)
-                + " | Circle " + SkillService.roman(CircleRank.of(player));
+                + " | Circle " + SkillService.roman(CircleRank.of(player))
+                + " | specialty " + (MageProgress.specialty(player) == null ? "none" : MageProgress.specialty(player).id());
         src.sendSuccess(() -> Component.literal(msg), false);
         return 1;
     }

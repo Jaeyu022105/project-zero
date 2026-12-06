@@ -411,6 +411,29 @@ Additional player NBT keys (all copied on `PlayerEvent.Clone`):
 
 ---
 
+### Session Log — 2026-12-06 (Claude: pure magic combat M12b)
+
+**Changes Made**
+- Element specialty (`MageProgress.specialty`): from Mage Circle IV, a mage job's own element, otherwise the one picked with `/pz magic specialty <sun|frost|storm|hex|soul|blight>`. The first pick is free; a change costs an Awakening Shard (free in creative). +10% power in that element. `TODO(M11)`: the pick moves to the mage faction.
+- Weather-shaping (`magic/WeatherZoneService`): four Circle V rituals (3 s windup, roots the caster, needs open sky, 10 min cooldown, specialists only; test wands skip the specialty check):
+  - Conjure Tempest (Storm): everything inside is Wet, Storm +25%, Sun -15%, a visual-only lightning bolt hits a hostile every 2-4 s (faster with level, our damage, no fires), fires on entities go out.
+  - Whiteout (Frost): Frost +25%, hostiles inside build Chill every 2 s.
+  - Heatwave (Sun): rain stops, Sun +25%, Frost -15%, undead in the open catch fire.
+  - Miasma (Blight): Blight +25%, hostiles inside build Poison every 2 s.
+  - Radius `min(96, 48 + 0.6 × (level − 60))`, lasts `min(150, 90 + (level − 60))` s. The zone stays where it was cast. A new zone from the same caster replaces the old one; it ends if the caster dies or logs out. Where zones overlap, the higher-level caster wins.
+- The vanilla weather is never changed. `MagicRules.environmentMult` and `isWet` ask the zone first.
+- Sync: `WeatherZonePacket` sends every zone in the dimension on change, login, respawn and dimension change. The client (`WeatherZoneClientFx`) draws rain drops, sideways snow, heat shimmer or spores only inside the zone, a misty wall at the edge, a fog tint with an 8-block soft edge (Whiteout and Miasma also close the view in), and a rain sound bed in a Tempest.
+- `PROTOCOL_VERSION` 39.
+- Not done: Eclipse (Hex) and Spirit Tide (Soul); ground effects (freezing water, wilting) and the town/claim rules for them; Heatwave Burn +50%; Miasma potion healing -25%; a real cloud layer and wind sway (`TODO(claude-art)`); the real-weather gamerule (left off, as recommended); our own sounds.
+
+**Verification Executed**
+- `gradlew build` passed. `runClient` reached the title screen; not played in a world.
+
+**Remaining Recommendations**
+1. Owner check (plan acceptance 17): `/pz wand storm`, test level 60, cast Conjure Tempest outdoors. Rain, dark fog and lightning on hostiles inside 48 blocks; walk 60 blocks away and it is dry; the server weather stays clear. A second player far away sees no rain.
+
+---
+
 ## Known Gaps & What Needs Work
 
 ### Critical / Blocking

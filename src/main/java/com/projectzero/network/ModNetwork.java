@@ -39,7 +39,7 @@ public final class ModNetwork {
     // 33: SkillProgressPacket (Skills window upgrade/keep buttons); SkillMeta carries keep state.
     // 34: magic casting (CastInputPacket, CastStatePacket, SpellFxPacket, WardPacket, WardStatePacket, TestWandPacket).
     // 35: spell wheel (SpellWheelPacket, SpellWheelDataPacket).
-    private static final int PROTOCOL_VERSION = 38;
+    private static final int PROTOCOL_VERSION = 39;
 
     public static final SimpleChannel CHANNEL = ChannelBuilder
             .named(ProjectZero.id("main"))
@@ -239,6 +239,7 @@ public final class ModNetwork {
         CHANNEL.messageBuilder(CastInputPacket.class, NetworkDirection.PLAY_TO_SERVER).encoder(CastInputPacket::encode).decoder(CastInputPacket::decode).consumerMainThread(CastInputPacket::handle).add();
         CHANNEL.messageBuilder(CastStatePacket.class, NetworkDirection.PLAY_TO_CLIENT).encoder(CastStatePacket::encode).decoder(CastStatePacket::decode).consumerMainThread(CastStatePacket::handle).add();
         CHANNEL.messageBuilder(SpellFxPacket.class, NetworkDirection.PLAY_TO_CLIENT).encoder(SpellFxPacket::encode).decoder(SpellFxPacket::decode).consumerMainThread(SpellFxPacket::handle).add();
+        CHANNEL.messageBuilder(WeatherZonePacket.class, NetworkDirection.PLAY_TO_CLIENT).encoder(WeatherZonePacket::encode).decoder(WeatherZonePacket::decode).consumerMainThread(WeatherZonePacket::handle).add();
         CHANNEL.messageBuilder(WardPacket.class, NetworkDirection.PLAY_TO_SERVER).encoder(WardPacket::encode).decoder(WardPacket::decode).consumerMainThread(WardPacket::handle).add();
         CHANNEL.messageBuilder(WardStatePacket.class, NetworkDirection.PLAY_TO_CLIENT).encoder(WardStatePacket::encode).decoder(WardStatePacket::decode).consumerMainThread(WardStatePacket::handle).add();
         CHANNEL.messageBuilder(TestWandPacket.class, NetworkDirection.PLAY_TO_SERVER).encoder(TestWandPacket::encode).decoder(TestWandPacket::decode).consumerMainThread(TestWandPacket::handle).add();

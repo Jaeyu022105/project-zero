@@ -1,0 +1,28 @@
+{
+  "id": "projectzero:conjure_tempest",
+  "type": "active",
+  "source": "school",
+  "school": "storm",
+  "element": "storm",
+  "tier": 5,
+  "role": "utility",
+  "cast": {
+    "type": "ritual",
+    "windup_ticks": 60,
+    "move_speed": 0.0,
+    "interruptible": true
+  },
+  "circle": {
+    "style": "storm",
+    "radius": 2.5,
+    "placement": "ground"
+  },
+  "mana_cost": 100,
+  "cooldown_ticks": 12000,
+  "unlock_level": 60,
+  "behavior": "projectzero:conjure_tempest",
+  "params": {},
+  "analysis": {
+    "learnable": false
+  }
+}

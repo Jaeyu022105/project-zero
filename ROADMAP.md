@@ -64,7 +64,7 @@ Status: ✅ done · 🔨 in progress · ⏳ next · ⬜ later
     - M10b ⬜ Mage armor and clothing.
     - M11 ⬜ Mage faction and Circle Trials.
     - M12 🔨 Cinematic ultimates with level-scaled size, Skyfall, healing terrain scars.
-    - M12b ⬜ Element specialty and weather-shaping zones.
+    - M12b 🔨 Element specialty and weather-shaping zones.
     - M13 ⬜ Balance pass and art polish.
 28. 🔨 **Mirror Dungeons** (re-awakening trial to advanced or Monarch jobs) remain planned; ✅ **sealed zones** (open-world dungeons) are built. Builds on roadmap item 9.
 29. 🔨 **Map overhaul:** full-screen map, chunk discovery, regional charting and marker toggles are built; real continent shape/data remains planned.

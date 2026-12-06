@@ -958,5 +958,15 @@
   "skill.projectzero.requiem_bell": "Requiem Bell",
   "skill.projectzero.requiem_bell.desc": "A spirit bell tolls three times. Each toll drains foes in the area and heals you for part of it.",
   "skill.projectzero.winters_verdict": "Winter's Verdict",
-  "skill.projectzero.winters_verdict.desc": "Snow and ice spread across the land, roots every foe in place, then shatters them all at once. The frost melts later."
+  "skill.projectzero.winters_verdict.desc": "Snow and ice spread across the land, roots every foe in place, then shatters them all at once. The frost melts later.",
+  "skill.projectzero.conjure_tempest": "Conjure Tempest",
+  "skill.projectzero.conjure_tempest.desc": "A 3 s ritual under open sky: black clouds, heavy rain and thunder over a wide area (48 blocks radius at level 60, up to 96). Everything inside is Wet, Storm spells +25%, Sun spells -15%, lightning strikes hostiles every few seconds and fires go out. Storm specialists only.",
+  "skill.projectzero.whiteout": "Whiteout",
+  "skill.projectzero.whiteout.desc": "A 3 s ritual under open sky: sideways snow and fog over a wide area. Frost spells +25% and hostiles inside slowly build Chill. Frost specialists only.",
+  "skill.projectzero.heatwave": "Heatwave",
+  "skill.projectzero.heatwave.desc": "A 3 s ritual under open sky: the clouds burn away over a wide area. Rain stops, Sun spells +25%, Frost spells -15% and undead in the open start to burn. Sun specialists only.",
+  "skill.projectzero.miasma": "Miasma",
+  "skill.projectzero.miasma.desc": "A 3 s ritual under open sky: a low green fog full of spores over a wide area. Blight spells +25% and hostiles who stay build Poison. Blight specialists only.",
+  "magic.projectzero.weather.on": "%s: the sky turns over a %s-block radius",
+  "magic.projectzero.weather.off": "Your conjured weather fades"
 }

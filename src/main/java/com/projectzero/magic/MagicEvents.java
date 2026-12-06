@@ -66,6 +66,7 @@ public final class MagicEvents {
         MagicReactions.tick(event.getServer());
         SigilService.tick(event.getServer());
         for (net.minecraft.server.level.ServerLevel level : event.getServer().getAllLevels()) TerrainScars.tick(level);
+        WeatherZoneService.tick(event.getServer());
     }
 
     /** Ultimate scars heal at once when the server stops, so a crater never outlives the session by accident. */
@@ -88,6 +89,7 @@ public final class MagicEvents {
             if (s != null) s.clearCast(); // no refund (§14)
             StanceService.clear(player);
             MoteService.clear(player);
+            WeatherZoneService.endFor(player);
         }
     }
 
@@ -108,7 +110,13 @@ public final class MagicEvents {
             ManaControl.clear(player);
             MageProgress.clear(player);
             SchoolSpellsTwo.clear(player);
+            WeatherZoneService.endFor(player);
         }
+    }
+
+    @SubscribeEvent
+    public static void onLogin(PlayerEvent.PlayerLoggedInEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player) WeatherZoneService.sync(player);
     }
 
     @SubscribeEvent
@@ -118,6 +126,7 @@ public final class MagicEvents {
             WardService.clear(player);
             StanceService.clear(player);
             MoteService.clear(player);
+            WeatherZoneService.sync(player);
         }
     }
 
@@ -129,6 +138,7 @@ public final class MagicEvents {
             WardService.clear(player);
             StanceService.clear(player);
             MoteService.clear(player);
+            WeatherZoneService.sync(player);
         }
     }
 
@@ -146,6 +156,7 @@ public final class MagicEvents {
         ManaControl.clearAll();
         MageProgress.clearAll();
         SchoolSpellsTwo.clearAll();
+        WeatherZoneService.clearAll();
     }
 
     @SubscribeEvent

@@ -1,0 +1,162 @@
+package com.projectzero.client.magic;
+
+import com.projectzero.ProjectZero;
+import com.projectzero.fx.Fx;
+import com.projectzero.magic.MagicElement;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.ParticleStatus;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.client.renderer.FogRenderer;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.Mth;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
+import net.minecraftforge.client.event.ViewportEvent;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+
+/**
+ * Client side of conjured weather (MAGIC-COMBAT-PLAN §7b): rain, snow, heat shimmer or spores fall
+ * only inside the zone, a misty wall marks its edge, and the fog takes the zone's tint with a soft
+ * edge. Everything is drawn from {@link ClientWeatherZones}; the vanilla weather is never touched.
+ * TODO(claude-art): a real cloud layer over the zone and wind sway on grass and leaves.
+ */
+@Mod.EventBusSubscriber(modid = ProjectZero.MOD_ID, bus = Mod.EventBusSubscriber.Bus.FORGE, value = Dist.CLIENT)
+public final class WeatherZoneClientFx {
+    private WeatherZoneClientFx() {}
+
+    /** How strongly the player feels the zone, 0..1, eased over the last 8 blocks of the edge. */
+    private static float inside, insideO;
+    private static int insideElement = -1;
+
+    @SubscribeEvent
+    public static void onClientTick(TickEvent.ClientTickEvent.Post event) {
+        Minecraft mc = Minecraft.getInstance();
+        ClientLevel level = mc.level;
+        LocalPlayer player = mc.player;
+        if (mc.isPaused()) return;
+        ClientWeatherZones.tick();
+        insideO = inside;
+        if (level == null || player == null) {
+            inside = 0;
+            return;
+        }
+        ClientWeatherZones.Zone here = ClientWeatherZones.at(player.getX(), player.getZ());
+        float target = 0;
+        if (here != null) {
+            double dist = Math.sqrt(Mth.square(player.getX() - here.v.x()) + Mth.square(player.getZ() - here.v.z()));
+            target = (float) Mth.clamp((here.v.radius() - dist) / 8.0, 0.0, 1.0);
+            target *= Math.min(1F, here.ticksLeft / 40F);
+            insideElement = here.v.element();
+        }
+        inside += (target - inside) * 0.08F;
+        if (ClientWeatherZones.zones().isEmpty()) return;
+        ParticleStatus ps = mc.options.particles().get();
+        if (ps == ParticleStatus.MINIMAL) return;
+        int samples = ps == ParticleStatus.DECREASED ? 14 : 40;
+        RandomSource r = level.random;
+        // Weather inside the zone, around the player.
+        for (int i = 0; i < samples; i++) {
+            double x = player.getX() + (r.nextDouble() - 0.5) * 36, z = player.getZ() + (r.nextDouble() - 0.5) * 36;
+            ClientWeatherZones.Zone zone = ClientWeatherZones.at(x, z);
+            if (zone == null) continue;
+            int ground = level.getHeight(Heightmap.Types.MOTION_BLOCKING, Mth.floor(x), Mth.floor(z));
+            double top = Math.max(ground, player.getY() + 10 + r.nextDouble() * 6);
+            MagicElement el = MagicElement.byId(zone.v.element());
+            switch (el) {
+                case STORM -> level.addParticle(Fx.drop(0x9DB8D8, 0.9F), x, top, z, 0.06, -0.9, 0.02);
+                case FROST -> level.addParticle(ParticleTypes.SNOWFLAKE, x, top - 4, z, 0.18, -0.12, 0.06);
+                case SUN -> {
+                    if (i % 3 == 0) level.addParticle(Fx.glow(0xFFE6B0, 0.5F), x, ground + 0.2 + r.nextDouble() * 1.5, z, 0, 0.03, 0);
+                }
+                case BLIGHT -> {
+                    if (i % 2 == 0) level.addParticle(ParticleTypes.SPORE_BLOSSOM_AIR, x, ground + 0.5 + r.nextDouble() * 3, z, 0, 0, 0);
+                    else if (i % 5 == 1) level.addParticle(Fx.mote(0x6BBF3A, 1.4F), x, ground + 0.4, z, 0, 0.005, 0);
+                }
+                default -> {}
+            }
+        }
+        // A misty wall at the edge when the player is near it.
+        for (ClientWeatherZones.Zone zone : ClientWeatherZones.zones()) {
+            double dx = player.getX() - zone.v.x(), dz = player.getZ() - zone.v.z();
+            double dist = Math.sqrt(dx * dx + dz * dz);
+            if (Math.abs(dist - zone.v.radius()) > 40) continue;
+            double base = Math.atan2(dz, dx);
+            int rgb = edgeColor(MagicElement.byId(zone.v.element()));
+            for (int i = 0; i < samples / 4; i++) {
+                double a = base + (r.nextDouble() - 0.5) * 0.9;
+                double x = zone.v.x() + Math.cos(a) * zone.v.radius(), z = zone.v.z() + Math.sin(a) * zone.v.radius();
+                level.addParticle(Fx.mote(rgb, 2.2F), x, player.getY() - 2 + r.nextDouble() * 18, z, 0, -0.01, 0);
+            }
+        }
+        // The zone's sound bed. TODO(sound): our own wind, blizzard, heat hum and spore hiss.
+        if (here != null && level.getGameTime() % 15 == 0 && MagicElement.byId(here.v.element()) == MagicElement.STORM) {
+            level.playLocalSound(player.getX(), player.getY() + 4, player.getZ(), SoundEvents.WEATHER_RAIN,
+                    SoundSource.WEATHER, 0.25F * inside, 0.6F + r.nextFloat() * 0.2F, false);
+        }
+    }
+
+    private static int edgeColor(MagicElement el) {
+        return switch (el) {
+            case STORM -> 0x4A5468;
+            case FROST -> 0xE8F4FF;
+            case SUN -> 0xFFD48A;
+            case BLIGHT -> 0x6E8F3A;
+            default -> el.edge;
+        };
+    }
+
+    private static int tint(MagicElement el) {
+        return switch (el) {
+            case STORM -> 0x2E3644;
+            case FROST -> 0xDDE8F2;
+            case SUN -> 0xFFE2A8;
+            case BLIGHT -> 0x5E7A34;
+            default -> el.edge;
+        };
+    }
+
+    @SubscribeEvent
+    public static void onFogColor(ViewportEvent.ComputeFogColor event) {
+        float k = Mth.lerp((float) event.getPartialTick(), insideO, inside);
+        if (k < 0.01F || insideElement < 0) return;
+        int rgb = tint(MagicElement.byId(insideElement));
+        float s = 0.6F * k;
+        event.setRed(Mth.lerp(s, event.getRed(), ((rgb >> 16) & 0xFF) / 255F));
+        event.setGreen(Mth.lerp(s, event.getGreen(), ((rgb >> 8) & 0xFF) / 255F));
+        event.setBlue(Mth.lerp(s, event.getBlue(), (rgb & 0xFF) / 255F));
+    }
+
+    @SubscribeEvent
+    public static void onFog(ViewportEvent.RenderFog event) {
+        if (event.getMode() != FogRenderer.FogMode.FOG_TERRAIN) return;
+        float k = Mth.lerp((float) event.getPartialTick(), insideO, inside);
+        if (k < 0.01F || insideElement < 0) return;
+        MagicElement el = MagicElement.byId(insideElement);
+        // Whiteout and Miasma close the view in; a Tempest darkens it a little; a Heatwave leaves it clear.
+        float far = switch (el) {
+            case FROST -> 40F;
+            case BLIGHT -> 56F;
+            case STORM -> 96F;
+            default -> event.getFarPlaneDistance();
+        };
+        if (far >= event.getFarPlaneDistance()) return;
+        float end = Mth.lerp(k, event.getFarPlaneDistance(), far);
+        event.setNearPlaneDistance(Math.min(event.getNearPlaneDistance(), end * 0.2F));
+        event.setFarPlaneDistance(end);
+        event.setCanceled(true);
+    }
+
+    @SubscribeEvent
+    public static void onLogout(ClientPlayerNetworkEvent.LoggingOut event) {
+        ClientWeatherZones.clear();
+        inside = insideO = 0;
+        insideElement = -1;
+    }
+}
