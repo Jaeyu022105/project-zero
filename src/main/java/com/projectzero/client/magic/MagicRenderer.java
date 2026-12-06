@@ -129,6 +129,7 @@ public final class MagicRenderer {
                 case SpellFxPacket.KIND_MIRROR -> mirror(pose, buffers, fx, partial, cam);
                 case SpellFxPacket.KIND_SKY -> sky(pose, buffers, fx, partial, cam);
                 case SpellFxPacket.KIND_METEOR -> meteor(pose, buffers, camera, fx, partial, cam);
+                case SpellFxPacket.KIND_CONJURE -> conjure(pose, buffers, mc, camera, fx, partial, cam);
                 default -> {}
             }
             pose.popPose();
@@ -792,6 +793,56 @@ public final class MagicRenderer {
         float[][] uv = {{0, 1}, {1, 1}, {1, 0}, {0, 0}};
         for (int j = 0; j < 4; j++) vertex(vc, p, (float) q[j].x, (float) q[j].y, (float) q[j].z, uv[j][0], uv[j][1], r, g, b, 0, 1, 0);
         for (int j = 3; j >= 0; j--) vertex(vc, p, (float) q[j].x, (float) q[j].y, (float) q[j].z, uv[j][0], uv[j][1], r, g, b, 0, -1, 0);
+    }
+
+    /**
+     * A click bolt's small circle beside the caster (owner, 2026-12-06): it draws in, the bolt forms as a
+     * growing light in its core, then the circle flares and fades as the bolt leaves. In first person the
+     * caster's own circles are pushed forward to the edges of the view so they show without covering the
+     * crosshair.
+     */
+    private static void conjure(PoseStack pose, MultiBufferSource buffers, Minecraft mc, Camera camera,
+                                ClientMagicFx.Fx fx, float partial, Vec3 cam) {
+        SpellFxPacket m = fx.m;
+        int extra = m.extra();
+        MagicElement[] els = MagicElement.values();
+        MagicElement el = els[Math.min(els.length - 1, extra & 15)];
+        int launch = Math.max(1, (extra >> 4) & 15);
+        int owner = extra >>> 8;
+        float t = fx.age + partial;
+        float draw = Mth.clamp(t / launch, 0F, 1F);
+        float fade = t < launch ? 1F : Mth.clamp(1F - (t - launch) / Math.max(1F, m.ticks() - launch), 0F, 1F);
+        if (fade <= 0.01F) return;
+        Vec3 at = new Vec3(m.x0(), m.y0(), m.z0());
+        Vec3 dir = new Vec3(m.x1(), m.y1(), m.z1());
+        boolean fp = mc.player != null && owner == mc.player.getId() && mc.options.getCameraType().isFirstPerson();
+        float radius = m.width();
+        if (fp) {
+            // Camera space: keep the circle in view at the edge, never over the centre.
+            Vec3 fwd = new Vec3(camera.getLookVector());
+            Vec3 up = new Vec3(camera.getUpVector());
+            Vec3 right = fwd.cross(up);
+            Vec3 rel = at.subtract(cam);
+            double r = rel.dot(right), u = rel.dot(up), f = rel.dot(fwd);
+            f = Math.max(f, Math.max(Math.abs(r) * 1.25, Math.abs(u) * 2.0));
+            f = Math.max(f, 0.9);
+            at = cam.add(right.scale(r)).add(up.scale(u)).add(fwd.scale(f));
+            radius *= 0.8F;
+        }
+        float flare = t >= launch ? 1F + 0.35F * (1F - fade) : 1F;
+        float yaw = (float) Math.toDegrees(Math.atan2(-dir.x, dir.z));
+        float pitch = (float) Math.toDegrees(-Math.asin(Mth.clamp(dir.y, -1.0, 1.0)));
+        pose.translate(at.x - cam.x, at.y - cam.y, at.z - cam.z);
+        pose.mulPose(Axis.YP.rotationDegrees(-yaw));
+        pose.mulPose(Axis.XP.rotationDegrees(pitch));
+        float b = fade * elementBright(el, t);
+        nested(pose, buffers, el, radius * flare * (0.7F + 0.3F * draw), elementSpin(el, t * 4F), draw, b, t, fp ? 0.7F : 1F);
+        // The bolt forming in the core, gone once it leaves.
+        if (t < launch + 1) {
+            float core = Mth.clamp(t / launch, 0F, 1F);
+            pose.translate(0, 0, 0.01F);
+            quad(pose, buffers.getBuffer(RenderType.eyes(GLOW)), radius * (0.15F + 0.3F * core), el.core, core);
+        }
     }
 
     /** The caster's own sigil: a ground circle, dim while arming, then bright and slowly turning (§3c). */

@@ -40,6 +40,11 @@ public record SpellFxPacket(int kind, double x0, double y0, double z0, double x1
     public static final int KIND_CINEMATIC = 11;
     /** Manga-burst impact frame over this client's screen; ticks = frames to show (3-4). */
     public static final int KIND_IMPACT_FRAME = 12;
+    /**
+     * A click bolt's small circle conjured beside the caster: (x0,y0,z0) centre, (x1,y1,z1) launch direction,
+     * width = radius, ticks = life; extra = element ordinal | launch tick << 4 | caster entity id << 8.
+     */
+    public static final int KIND_CONJURE = 13;
 
     public static void encode(SpellFxPacket m, FriendlyByteBuf buf) {
         buf.writeByte(m.kind);

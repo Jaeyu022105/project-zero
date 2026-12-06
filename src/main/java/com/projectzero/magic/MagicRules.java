@@ -30,6 +30,20 @@ public final class MagicRules {
     public static final int BOLT_CHAIN_RESET_TICKS = 16;
     /** Feel. Mana Bolt chain length: bolt, bolt, split shot. */
     public static final int BOLT_CHAIN_LENGTH = 3;
+    /** Feel. Click bolts are conjured in small circles around the caster (owner, 2026-12-06). Circle radius before wand scale. */
+    public static final double CONJURE_CIRCLE_RADIUS = 0.42;
+    /** Feel. Ticks a click circle takes to draw before its bolt leaves. Safe 2-4. */
+    public static final int CONJURE_DRAW_TICKS = 3;
+    /** Feel. Extra ticks between the split shot's three bolts. Safe 0-2. */
+    public static final int CONJURE_STAGGER_TICKS = 1;
+    /** Feel. Ticks a click circle stays (fading) after its bolt leaves. */
+    public static final int CONJURE_LINGER_TICKS = 7;
+    /** Feel. How far out to the side the shoulder circles hang (blocks). Safe 1.0-1.5. */
+    public static final double CONJURE_SIDE_DISTANCE = 1.2;
+    /** Feel. Random offset of each circle so clicks never repeat exactly (blocks). */
+    public static final double CONJURE_JITTER = 0.14;
+    /** Safety. A queued bolt whose circle is this far from the caster's eyes (they blinked away) fires from the catalyst. */
+    public static final double CONJURE_MAX_DRIFT = 4.0;
     /** Feel. Walking speed while casting (commitment). Safe 0.4-0.8. */
     public static final double CAST_MOVE_SPEED = 0.6;
     /** Feel. Walking speed while channeling. */

@@ -146,6 +146,7 @@ public final class MagicEvents {
     public static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
             CastService.clear(player);
+            ConjuredBolts.forget(player);
             WardService.clear(player);
             StanceService.clear(player);
             MoteService.clear(player);
@@ -175,6 +176,7 @@ public final class MagicEvents {
     public static void onRespawn(PlayerEvent.PlayerRespawnEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
             CastService.clear(player);
+            ConjuredBolts.forget(player);
             WardService.clear(player);
             StanceService.clear(player);
             MoteService.clear(player);

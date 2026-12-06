@@ -109,17 +109,12 @@ public final class MagicSpells {
         double speed = GsonHelper.getAsDouble(params, "speed", 1.8);
         int life = GsonHelper.getAsInt(params, "life_ticks", 24);
         float size = (float) (0.22 * c.scale());
-        Vec3 origin = c.castOrigin();
-        Vec3 look = aimAssist(p, origin, p.getLookAngle());
-        if (c.chainStep() < MagicRules.BOLT_CHAIN_LENGTH - 1) {
-            shoot(level, p, origin, look, speed, size, c.damage(base), 2.0F, life, c.spec().element());
+        // Conjured around the caster, not from the catalyst (owner, 2026-12-06): see ConjuredBolts.
+        if (c.chainStep() % MagicRules.BOLT_CHAIN_LENGTH < MagicRules.BOLT_CHAIN_LENGTH - 1) {
+            ConjuredBolts.conjure(c, speed, size, c.damage(base), 2.0F, life);
         } else {
             double split = GsonHelper.getAsDouble(params, "split_damage_mult", 0.6);
-            double spread = GsonHelper.getAsDouble(params, "split_spread_degrees", 8.0);
-            for (int i = -1; i <= 1; i++) {
-                Vec3 dir = look.yRot((float) Math.toRadians(spread * i));
-                shoot(level, p, origin, dir, speed, size * 0.85F, c.damage(base * split), 1.5F, life, c.spec().element());
-            }
+            ConjuredBolts.conjure(c, speed, size * 0.85F, c.damage(base * split), 1.5F, life);
         }
         // TODO(sound): our own glassy flick per chain step.
         level.playSound(null, p.getX(), p.getEyeY(), p.getZ(), SoundEvents.AMETHYST_BLOCK_CHIME,
