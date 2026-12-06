@@ -26,6 +26,7 @@ public final class ElementFx {
         boolean reduced = mc.options.particles().get() == ParticleStatus.DECREASED;
         for (var entry : ClientCastCache.all().entrySet()) {
             ClientCastCache.Cast c = entry.getValue();
+            if (c.tap) continue; // taps conjure around the caster: nothing at the catalyst
             if (c.ending()) {
                 if (c.endAge == 1) endBurst(level, entry.getKey(), c, mc);
                 continue;

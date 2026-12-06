@@ -223,6 +223,7 @@ public final class MagicRenderer {
 
     private static void circle(PoseStack pose, MultiBufferSource buffers, Minecraft mc, Entity e,
                                ClientCastCache.Cast c, float partial, Vec3 cam) {
+        if (c.tap) return; // a left-click tap shows only its conjured circles
         MagicElement el = MagicElement.byId(c.element);
         boolean firstPerson = e == mc.player && mc.options.getCameraType().isFirstPerson();
         boolean staff = c.staff();
@@ -232,6 +233,8 @@ public final class MagicRenderer {
         // Life of the circle: drawing in, live, or ending.
         float draw = c.phase == CastStatePacket.PHASE_OPENING
                 ? Mth.clamp((c.phaseAge + partial) / c.windup, 0F, 1F) : 1F;
+        // A tap that became a hold: the circle draws in quickly from the moment it turned.
+        if (c.fromTap && c.phase == CastStatePacket.PHASE_CHARGING) draw = Mth.clamp((c.phaseAge + partial) / 4F, 0F, 1F);
         float scale = 1F, bright = 1F, shock = -1F;
         if (c.ending()) {
             float k = Mth.clamp((c.endAge + partial) / ClientCastCache.END_TICKS, 0F, 1F);

@@ -40,6 +40,14 @@ public final class ClientCastCache {
         /** The spell's upgrade tier (1..5, §10f). */
         public int upgrade() { return Math.max(1, (flags >> CastStatePacket.UPGRADE_SHIFT) & 7); }
         public boolean ending() { return endPhase != 0; }
+        /**
+         * A left-click tap still waiting to see if it becomes a hold: its bolts are conjured around the
+         * caster, so no catalyst circle, particles or release flash at all (owner, 2026-12-06). Stays set
+         * through the release; cleared when the press turns into a hold (charging).
+         */
+        public boolean tap;
+        /** Set when a held left-click turned into a charge: its circle draws in quickly instead of popping. */
+        public boolean fromTap;
     }
 
     private static final Map<Integer, Cast> CASTS = new HashMap<>();
@@ -63,6 +71,13 @@ public final class ClientCastCache {
         c.circle = m.circle() * com.projectzero.magic.MagicRules.CIRCLE_VISUAL_SCALE; // big circles (owner, 2026-12-06)
         c.rank = m.rank();
         c.flags = m.flags();
+        boolean strike = (m.flags() & CastStatePacket.FLAG_STRIKE) != 0;
+        if (m.phase() == CastStatePacket.PHASE_OPENING) {
+            c.tap = strike && m.castType() == com.projectzero.magic.CastType.SNAP.ordinal();
+        } else if (m.phase() == CastStatePacket.PHASE_CHARGING && c.tap) {
+            c.tap = false;
+            c.fromTap = true;
+        }
         if (ends) {
             c.endPhase = m.phase();
             c.endAge = 0;
