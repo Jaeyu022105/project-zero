@@ -93,6 +93,27 @@ public final class ShoulderCamera {
         }
     }
 
+    private static float pinch, pinchO;
+
+    /** Pressure stage: the view pinches in a little while the last charge tier is held (owner, 2026-12-06). */
+    @SubscribeEvent
+    public static void onPinchTick(TickEvent.ClientTickEvent.Post event) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.isPaused()) return;
+        pinchO = pinch;
+        ClientCastCache.Cast c = mc.player == null ? null : ClientCastCache.get(mc.player.getId());
+        boolean want = c != null && ElementFx.pressure(c);
+        pinch = Mth.clamp(pinch + (want ? 0.1F : -0.25F), 0F, 1F);
+    }
+
+    @SubscribeEvent
+    public static void onFov(ViewportEvent.ComputeFov event) {
+        float k = Mth.lerp((float) event.getPartialTick(), pinchO, pinch);
+        if (k <= 0.001F) return;
+        k = k * k * (3F - 2F * k);
+        event.setFOV(event.getFOV() * (1.0 - com.projectzero.magic.MagicRules.PRESSURE_FOV_PINCH * k));
+    }
+
     @SubscribeEvent
     public static void onLogout(ClientPlayerNetworkEvent.LoggingOut event) {
         if (switched) Minecraft.getInstance().options.setCameraType(CameraType.FIRST_PERSON);

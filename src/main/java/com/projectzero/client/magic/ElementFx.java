@@ -40,7 +40,21 @@ public final class ElementFx {
             Vec3 at = e.getEyePosition().add(look.scale(MagicRenderer.circleDistance(fp, c.staff(), c.circle))).add(0, fp ? -0.12 : -0.2, 0);
             float r = c.circle * (fp ? 0.8F : 1F);
             int count = 1 + c.tier;
-            for (int i = 0; i < count; i++) around(level, MagicElement.byId(c.element), at, look, r, level.random);
+            MagicElement el = MagicElement.byId(c.element);
+            for (int i = 0; i < count; i++) around(level, el, at, look, r, level.random);
+            if (pressure(c)) {
+                // Pressure: mana rushes in from the rim, faster and faster, before it lets go.
+                float p = Math.min(1F, c.tierAge / 10F);
+                Vec3 right = look.cross(new Vec3(0, 1, 0));
+                right = right.lengthSqr() < 1.0E-4 ? new Vec3(1, 0, 0) : right.normalize();
+                Vec3 up = right.cross(look).normalize();
+                for (int i = 0; i < 3 + c.tier; i++) {
+                    double a = level.random.nextDouble() * Math.PI * 2;
+                    Vec3 from = at.add(right.scale(Math.cos(a) * r * 1.1)).add(up.scale(Math.sin(a) * r * 1.1));
+                    Vec3 v = at.subtract(from).scale((0.7 + 0.8 * p) / com.projectzero.fx.Fx.INFLOW_DIVISOR);
+                    level.addParticle(com.projectzero.fx.Fx.inflow(el.edge, 0.9F + c.circle * 0.2F), from.x, from.y, from.z, v.x, v.y, v.z);
+                }
+            }
         }
     }
 
@@ -136,6 +150,11 @@ public final class ElementFx {
                 }
             }
         }
+    }
+
+    /** The last charge tier, held: the pressure stage before a full release. */
+    public static boolean pressure(ClientCastCache.Cast c) {
+        return !c.ending() && c.phase == CastStatePacket.PHASE_CHARGING && c.maxTier >= 2 && c.tier >= c.maxTier;
     }
 
     /** One particle on the rim of a circle facing {@code look}. */

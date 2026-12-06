@@ -179,6 +179,10 @@ public final class MagicRules {
     public static final double IMPACT_FRAME_RANGE = 32.0;
     /** Impact frame opacity on screen (0..1). */
     public static final float IMPACT_FRAME_ALPHA = 0.28F;
+    /** Movement while charging a staff spell or a ritual (pose lock): 15% of normal speed. */
+    public static final double CAST_POSE_LOCK_SPEED = 0.15;
+    /** Pressure stage (last charge tier held): field-of-view pinch at full pressure. */
+    public static final float PRESSURE_FOV_PINCH = 0.06F;
     /** How far the camera stands back: 2.2 blocks per block of radius plus 6, from 8 up to 80 blocks. */
     public static final double CINEMATIC_DISTANCE_PER_RADIUS = 2.2, CINEMATIC_MIN_DISTANCE = 8.0, CINEMATIC_MAX_DISTANCE = 80.0;
 

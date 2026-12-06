@@ -318,7 +318,13 @@ public final class CastService {
             }
             default -> {}
         }
-        applySlow(player, s.busy() && s.spec != null ? s.spec.moveSpeed() : 1.0);
+        double move = s.busy() && s.spec != null ? s.spec.moveSpeed() : 1.0;
+        // Cast pose lock (owner, 2026-12-06: big spells): a staff charge or a ritual roots you in the pose.
+        if (s.phase == CastState.Phase.CHARGING && s.spec != null
+                && (s.spec.castType() == CastType.RITUAL || (s.spec.castType() == CastType.CHARGED && !catalyst(player).wand()))) {
+            move = Math.min(move, MagicRules.CAST_POSE_LOCK_SPEED);
+        }
+        applySlow(player, move);
     }
 
     private static void startQueued(ServerPlayer player, CastState s) {
