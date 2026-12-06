@@ -47,6 +47,10 @@ public record SpellFxPacket(int kind, double x0, double y0, double z0, double x1
     public static final int KIND_CONJURE = 13;
     /** A tumbling chunk of a broken block: (x0..) start, (x1..) velocity per tick, width = size, extra = block state id. */
     public static final int KIND_DEBRIS = 14;
+    /** A dome of the element's fire or light: (x0..) base centre, width = radius, extra = element ordinal. */
+    public static final int KIND_DOME = 15;
+    /** Great Lattice: (x0..) centre, (x1..) normal, width = half width, extra = half height ×100. */
+    public static final int KIND_LATTICE = 16;
 
     public static void encode(SpellFxPacket m, FriendlyByteBuf buf) {
         buf.writeByte(m.kind);

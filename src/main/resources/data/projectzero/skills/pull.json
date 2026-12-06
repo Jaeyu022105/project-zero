@@ -1,0 +1,34 @@
+{
+  "id": "projectzero:pull",
+  "type": "active",
+  "source": "school",
+  "school": "spatial",
+  "element": "arcane",
+  "tier": 4,
+  "role": "control",
+  "cast": {
+    "type": "snap",
+    "windup_ticks": 6,
+    "move_speed": 0.8,
+    "interruptible": false
+  },
+  "circle": {
+    "style": "arcane",
+    "radius": 1.0,
+    "placement": "catalyst"
+  },
+  "mana_cost": 30,
+  "cooldown_ticks": 120,
+  "unlock_level": 30,
+  "behavior": "projectzero:pull",
+  "params": {
+    "reach": 9.0,
+    "vortex_ticks": 70,
+    "tick_damage": 0.6,
+    "speed": 0.7,
+    "flight_ticks": 26
+  },
+  "analysis": {
+    "learnable": true
+  }
+}

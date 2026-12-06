@@ -131,6 +131,8 @@ public final class MagicRenderer {
                 case SpellFxPacket.KIND_METEOR -> meteor(pose, buffers, camera, fx, partial, cam);
                 case SpellFxPacket.KIND_CONJURE -> conjure(pose, buffers, mc, camera, fx, partial, cam);
                 case SpellFxPacket.KIND_DEBRIS -> debris(pose, buffers, mc, fx, partial, cam);
+                case SpellFxPacket.KIND_DOME -> dome(pose, buffers, fx, partial, cam);
+                case SpellFxPacket.KIND_LATTICE -> lattice(pose, buffers, fx, partial, cam);
                 default -> {}
             }
             pose.popPose();
@@ -876,6 +878,100 @@ public final class MagicRenderer {
             float core = Mth.clamp(t / launch, 0F, 1F);
             pose.translate(0, 0, 0.01F);
             quad(pose, buffers.getBuffer(RenderType.eyes(GLOW)), radius * (0.15F + 0.3F * core), el.core, core);
+        }
+    }
+
+    /**
+     * A dome of the element's fire or light (Pyre Arrow, Zero Point's blast): latitude rings and
+     * meridian arcs that rise from the ground, turning slowly, flickering for fire, then fading.
+     */
+    private static void dome(PoseStack pose, MultiBufferSource buffers, ClientMagicFx.Fx fx, float partial, Vec3 cam) {
+        SpellFxPacket m = fx.m;
+        float t = fx.age + partial;
+        float life = fx.progress(partial);
+        float rise = Mth.clamp(t / 6F, 0F, 1F);
+        float k = (life > 0.75F ? (1F - life) / 0.25F : 1F) * (0.75F + 0.25F * Mth.sin(t * 0.9F));
+        float r = m.width() * (0.6F + 0.4F * rise);
+        int rgb = m.rgb();
+        VertexConsumer vc = buffers.getBuffer(RenderType.eyes(HALO));
+        pose.translate(m.x0() - cam.x, m.y0() - cam.y + 0.05, m.z0() - cam.z);
+        pose.mulPose(Axis.YP.rotationDegrees(t * 2F));
+        // Latitude rings.
+        for (int i = 0; i < 5; i++) {
+            float lat = i / 5F * Mth.HALF_PI;
+            float rr = r * Mth.cos(lat), h = r * Mth.sin(lat) * rise;
+            pose.pushPose();
+            pose.translate(0, h, 0);
+            pose.mulPose(Axis.XP.rotationDegrees(90F));
+            float w = Math.max(0.08F, r * 0.04F);
+            ring(pose, vc, rr - w, rr + w, t * 3F, 1F, 48, 6, rgb, k * (0.9F - i * 0.1F));
+            pose.popPose();
+        }
+        // Meridian arcs over the top.
+        for (int i = 0; i < 6; i++) {
+            pose.pushPose();
+            pose.mulPose(Axis.YP.rotationDegrees(i * 30F));
+            pose.scale(1F, rise, 1F);
+            pose.mulPose(Axis.ZP.rotationDegrees(90F));
+            float w = Math.max(0.06F, r * 0.03F);
+            ring(pose, vc, r - w, r + w, 0F, 0.5F, 40, 4, rgb, k * 0.7F);
+            pose.popPose();
+        }
+        // A soft glow at the heart.
+        pose.mulPose(Axis.XP.rotationDegrees(90F));
+        quad(pose, buffers.getBuffer(RenderType.eyes(GLOW)), r * 1.1F, rgb, k * 0.35F);
+    }
+
+    /**
+     * Great Lattice: a huge flat ward of hexagon tiles (a wall, or a floor when cast looking down) with a
+     * bright rim, flickering in as it forms and out as it fades.
+     */
+    private static void lattice(PoseStack pose, MultiBufferSource buffers, ClientMagicFx.Fx fx, float partial, Vec3 cam) {
+        SpellFxPacket m = fx.m;
+        float t = fx.age + partial;
+        float life = fx.progress(partial);
+        float in = Mth.clamp(t / 8F, 0F, 1F);
+        float k = in * (life > 0.85F ? (1F - life) / 0.15F : 1F) * (0.8F + 0.2F * Mth.sin(t * 0.25F));
+        float hu = m.width(), hv = m.extra() / 100F;
+        pose.translate(m.x0() - cam.x, m.y0() - cam.y, m.z0() - cam.z);
+        if (m.y1() > 0.5) {
+            pose.mulPose(Axis.XP.rotationDegrees(90F));
+        } else {
+            pose.mulPose(Axis.YP.rotationDegrees((float) Math.toDegrees(Math.atan2(m.x1(), m.z1()))));
+        }
+        VertexConsumer vc = buffers.getBuffer(RenderType.eyes(HEX));
+        float tile = 1.5F;
+        int nu = Math.max(1, Math.round(hu * 2 / tile)), nv = Math.max(1, Math.round(hv * 2 / tile));
+        float du = hu * 2 / nu, dv = hv * 2 / nv;
+        PoseStack.Pose p = pose.last();
+        int rgb = m.rgb();
+        for (int a = 0; a < nu; a++) {
+            for (int b = 0; b < nv; b++) {
+                float x0 = -hu + a * du, y0 = -hv + b * dv, x1 = x0 + du, y1 = y0 + dv;
+                // Tiles light up in a sweep from the centre as the lattice forms.
+                float dist = Mth.sqrt(((x0 + x1) * 0.5F) * ((x0 + x1) * 0.5F) + ((y0 + y1) * 0.5F) * ((y0 + y1) * 0.5F));
+                float on = Mth.clamp(t * 2.5F - dist, 0F, 1F);
+                float kk = k * on * 0.75F;
+                if (kk <= 0.01F) continue;
+                float r = ((rgb >> 16) & 0xFF) / 255F * kk, g = ((rgb >> 8) & 0xFF) / 255F * kk, bl = (rgb & 0xFF) / 255F * kk;
+                float[][] q = {{x0, y0, 0, 1}, {x1, y0, 1, 1}, {x1, y1, 1, 0}, {x0, y1, 0, 0}};
+                for (float[] c : q) vertex(vc, p, c[0], c[1], 0, c[2], c[3], r, g, bl, 0, 0, 1);
+                for (int j = 3; j >= 0; j--) { float[] c = q[j]; vertex(vc, p, c[0], c[1], 0, c[2], c[3], r, g, bl, 0, 0, -1); }
+            }
+        }
+        // The rim.
+        VertexConsumer glow = buffers.getBuffer(RenderType.eyes(BEAM));
+        float w = 0.12F, kr = k;
+        float r = ((rgb >> 16) & 0xFF) / 255F * kr, g = ((rgb >> 8) & 0xFF) / 255F * kr, bl = (rgb & 0xFF) / 255F * kr;
+        float[][][] edges = {
+                {{-hu, -hv - w}, {hu, -hv - w}, {hu, -hv + w}, {-hu, -hv + w}},
+                {{-hu, hv - w}, {hu, hv - w}, {hu, hv + w}, {-hu, hv + w}},
+                {{-hu - w, -hv}, {-hu + w, -hv}, {-hu + w, hv}, {-hu - w, hv}},
+                {{hu - w, -hv}, {hu + w, -hv}, {hu + w, hv}, {hu - w, hv}}};
+        float[][] uv = {{0, 1}, {1, 1}, {1, 0}, {0, 0}};
+        for (float[][] e : edges) {
+            for (int j = 0; j < 4; j++) vertex(glow, p, e[j][0], e[j][1], 0.01F, uv[j][0], uv[j][1], r, g, bl, 0, 0, 1);
+            for (int j = 3; j >= 0; j--) vertex(glow, p, e[j][0], e[j][1], -0.01F, uv[j][0], uv[j][1], r, g, bl, 0, 0, -1);
         }
     }
 

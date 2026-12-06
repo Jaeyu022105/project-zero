@@ -1,0 +1,42 @@
+{
+  "id": "projectzero:thousand_blade_gate",
+  "type": "active",
+  "source": "school",
+  "school": "conjuration",
+  "element": "arcane",
+  "tier": 5,
+  "role": "attack",
+  "cast": {
+    "type": "charged",
+    "windup_ticks": 8,
+    "charge_tiers": [
+      12,
+      28,
+      48,
+      72
+    ],
+    "overcharge_ticks": 40,
+    "move_speed": 0.5,
+    "interruptible": true
+  },
+  "circle": {
+    "style": "arcane",
+    "radius": 1.2,
+    "placement": "catalyst"
+  },
+  "mana_cost": 50,
+  "cooldown_ticks": 160,
+  "unlock_level": 45,
+  "behavior": "projectzero:thousand_blade_gate",
+  "params": {
+    "damage": [
+      5.0,
+      6.0,
+      7.0,
+      8.0
+    ]
+  },
+  "analysis": {
+    "learnable": true
+  }
+}

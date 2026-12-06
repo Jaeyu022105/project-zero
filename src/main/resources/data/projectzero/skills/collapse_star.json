@@ -1,0 +1,38 @@
+{
+  "id": "projectzero:collapse_star",
+  "type": "active",
+  "source": "school",
+  "school": "spatial",
+  "element": "arcane",
+  "tier": 6,
+  "role": "area",
+  "cast": {
+    "type": "charged",
+    "windup_ticks": 20,
+    "charge_tiers": [
+      140
+    ],
+    "overcharge_ticks": 60,
+    "move_speed": 0.15,
+    "interruptible": true
+  },
+  "circle": {
+    "style": "arcane",
+    "radius": 2.4,
+    "placement": "ground"
+  },
+  "mana_cost": 120,
+  "cooldown_ticks": 1200,
+  "unlock_level": 60,
+  "behavior": "projectzero:collapse_star",
+  "params": {
+    "range": 180.0,
+    "radius": 7.0,
+    "damage": 34.0,
+    "column_ticks": 24,
+    "pull_ticks": 50
+  },
+  "analysis": {
+    "learnable": true
+  }
+}

@@ -69,6 +69,8 @@ public final class BlockBlast {
         final double rimRadius;
         /** Staff NPCs of Association buildings and the mage tower near the blast: nothing near them breaks. */
         final List<Vec3> keepers;
+        /** Debris flies in toward the centre (a black hole) instead of out. */
+        boolean implode;
         int next, debris, flung, broken;
 
         Job(ServerLevel level, ServerPlayer caster, List<BlockPos> queue, Vec3 center, float maxHardness,
@@ -106,9 +108,18 @@ public final class BlockBlast {
      * The rim takes on the element (scorch, frost, rot...).
      */
     public static void crater(ServerPlayer caster, String spell, Vec3 center, double radius, MagicElement el, float maxHardness) {
+        crater(caster, spell, center, radius, el, maxHardness, MagicRules.BLAST_MAX_RADIUS, MagicRules.BLAST_MAX_BLOCKS, false);
+    }
+
+    /**
+     * As {@link #crater(ServerPlayer, String, Vec3, double, MagicElement, float)} with its own size cap and
+     * block cap (ultimates), and {@code implode}: the debris is sucked in instead of thrown out.
+     */
+    public static void crater(ServerPlayer caster, String spell, Vec3 center, double radius, MagicElement el, float maxHardness,
+                              double maxRadius, int maxBlocks, boolean implode) {
         ServerLevel level = caster.serverLevel();
         if (!enabled(level, spell) || radius < 0.8) return;
-        double r = Math.min(radius, MagicRules.BLAST_MAX_RADIUS);
+        double r = Math.min(radius, maxRadius);
         int ri = (int) Math.ceil(r + 1);
         BlockPos c = BlockPos.containing(center);
         RandomSource rnd = level.getRandom();
@@ -124,7 +135,33 @@ public final class BlockBlast {
             }
         }
         list.sort(Comparator.comparingDouble(p -> p.distToCenterSqr(center)));
-        add(new Job(level, caster, cap(list), center, maxHardness, el, r));
+        // Skip open air up front so the cap counts real blocks.
+        list.removeIf(p -> level.getBlockState(p).isAir());
+        Job job = new Job(level, caster, list.size() > maxBlocks ? new ArrayList<>(list.subList(0, maxBlocks)) : list,
+                center, maxHardness, el, r);
+        job.implode = implode;
+        add(job);
+    }
+
+    /**
+     * Tears one block out for a spell that throws it (Terrakinesis): the same rules and modes as a blast.
+     * Returns the block's state, or null if it may not be taken.
+     */
+    public static @org.jetbrains.annotations.Nullable BlockState take(ServerPlayer caster, String spell, BlockPos pos) {
+        ServerLevel level = caster.serverLevel();
+        if (!enabled(level, spell)) return null;
+        Job j = new Job(level, caster, List.of(pos), Vec3.atCenterOf(pos), MagicRules.BLAST_HARDNESS, MagicElement.GEOMANCY, 0);
+        BlockState st = level.getBlockState(pos);
+        if (!breakable(j, pos, st) || !st.isCollisionShapeFullBlock(level, pos)) return null;
+        if (heals(level)) {
+            long at = level.getGameTime() + MagicRules.BLAST_HEAL_MIN_TICKS
+                    + level.getRandom().nextInt(MagicRules.BLAST_HEAL_MAX_TICKS - MagicRules.BLAST_HEAL_MIN_TICKS);
+            if (TerrainScars.scar(level, caster, List.of(pos), s -> Blocks.AIR.defaultBlockState(), 1, at, null) == 0) return null;
+        } else {
+            level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+        }
+        level.levelEvent(2001, pos, Block.getId(st));
+        return st;
     }
 
     /** A round tunnel bored along {@code dir} from {@code from}, {@code length} long, nearest blocks first. */
@@ -148,6 +185,7 @@ public final class BlockBlast {
             list.add(p.immutable());
         }
         list.sort(Comparator.comparingDouble(p -> Vec3.atCenterOf(p).subtract(from).dot(d)));
+        list.removeIf(p -> level.getBlockState(p).isAir());
         add(new Job(level, caster, cap(list), to, maxHardness, el, 0));
     }
 
@@ -172,9 +210,12 @@ public final class BlockBlast {
                 continue;
             }
             int share = Math.max(8, budget / Math.max(1, JOBS.size()));
-            while (share-- > 0 && j.next < j.queue.size()) {
-                budget--;
-                breakOne(j, j.queue.get(j.next++));
+            int scans = share * 4; // positions that turn out unbreakable cost little
+            while (share > 0 && scans-- > 0 && j.next < j.queue.size()) {
+                if (breakOne(j, j.queue.get(j.next++))) {
+                    share--;
+                    budget--;
+                }
             }
             if (j.next >= j.queue.size()) {
                 it.remove();
@@ -199,18 +240,18 @@ public final class BlockBlast {
         return key == null || !ProjectZero.MOD_ID.equals(key.getNamespace());
     }
 
-    private static void breakOne(Job j, BlockPos pos) {
+    private static boolean breakOne(Job j, BlockPos pos) {
         ServerLevel level = j.level;
         BlockState st = level.getBlockState(pos);
-        if (!breakable(j, pos, st)) return;
+        if (!breakable(j, pos, st)) return false;
         boolean heal = heals(level);
         if (heal) {
             long at = level.getGameTime() + MagicRules.BLAST_HEAL_MIN_TICKS
                     + level.getRandom().nextInt(MagicRules.BLAST_HEAL_MAX_TICKS - MagicRules.BLAST_HEAL_MIN_TICKS);
-            if (TerrainScars.scar(level, j.caster, List.of(pos), s -> Blocks.AIR.defaultBlockState(), 1, at, null) == 0) return;
+            if (TerrainScars.scar(level, j.caster, List.of(pos), s -> Blocks.AIR.defaultBlockState(), 1, at, null) == 0) return false;
         } else {
             // Some blocks near the surface are flung out whole and land as rubble.
-            if (j.flung < MagicRules.BLAST_FLUNG_CAP && level.getRandom().nextInt(MagicRules.BLAST_FLUNG_CHANCE) == 0
+            if (!j.implode && j.flung < MagicRules.BLAST_FLUNG_CAP && level.getRandom().nextInt(MagicRules.BLAST_FLUNG_CHANCE) == 0
                     && level.getBlockState(pos.above()).isAir() && st.isCollisionShapeFullBlock(level, pos)) {
                 j.flung++;
                 fling(level, pos, st, j.center);
@@ -223,8 +264,9 @@ public final class BlockBlast {
         if (j.broken % MagicRules.BLAST_DUST_EVERY == 1) level.levelEvent(2001, pos, Block.getId(st));
         if (j.debris < MagicRules.BLAST_DEBRIS_CAP && level.getRandom().nextInt(MagicRules.BLAST_DEBRIS_CHANCE) == 0) {
             j.debris++;
-            debris(level, pos, st, j.center);
+            debris(level, pos, st, j.center, j.implode);
         }
+        return true;
     }
 
     /** A real falling block thrown out of the crater; it lands as rubble and never drops an item. */
@@ -240,14 +282,14 @@ public final class BlockBlast {
     }
 
     /** One tumbling chunk thrown out from the blast (drawn by the client, never placed). */
-    private static void debris(ServerLevel level, BlockPos pos, BlockState st, Vec3 center) {
+    private static void debris(ServerLevel level, BlockPos pos, BlockState st, Vec3 center, boolean implode) {
         RandomSource r = level.getRandom();
         Vec3 at = Vec3.atCenterOf(pos);
         Vec3 out = at.subtract(center);
         out = new Vec3(out.x, 0, out.z);
         out = out.lengthSqr() < 1.0E-3 ? new Vec3(r.nextDouble() - 0.5, 0, r.nextDouble() - 0.5).normalize() : out.normalize();
         double speed = 0.25 + 0.35 * r.nextDouble();
-        Vec3 v = out.scale(speed).add(0, 0.45 + 0.45 * r.nextDouble(), 0);
+        Vec3 v = implode ? center.subtract(at).scale(0.07).add(0, 0.2, 0) : out.scale(speed).add(0, 0.45 + 0.45 * r.nextDouble(), 0);
         float size = 0.35F + 0.4F * r.nextFloat();
         int life = 28 + r.nextInt(18);
         SpellFxPacket m = new SpellFxPacket(SpellFxPacket.KIND_DEBRIS, at.x, at.y, at.z, v.x, v.y, v.z, size, 0, life, Block.getId(st));

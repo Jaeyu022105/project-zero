@@ -1,0 +1,39 @@
+{
+  "id": "projectzero:blade_rain",
+  "type": "active",
+  "source": "school",
+  "school": "conjuration",
+  "element": "arcane",
+  "tier": 5,
+  "role": "area",
+  "cast": {
+    "type": "charged",
+    "windup_ticks": 10,
+    "charge_tiers": [
+      24,
+      56
+    ],
+    "overcharge_ticks": 40,
+    "move_speed": 0.5,
+    "interruptible": true
+  },
+  "circle": {
+    "style": "arcane",
+    "radius": 1.6,
+    "placement": "ground"
+  },
+  "mana_cost": 60,
+  "cooldown_ticks": 400,
+  "unlock_level": 50,
+  "behavior": "projectzero:blade_rain",
+  "params": {
+    "range": 48.0,
+    "radius": 6.0,
+    "duration_ticks": 60,
+    "blades_per_tick": 2.0,
+    "damage": 5.0
+  },
+  "analysis": {
+    "learnable": true
+  }
+}

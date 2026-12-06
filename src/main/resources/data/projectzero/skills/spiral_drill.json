@@ -1,0 +1,43 @@
+{
+  "id": "projectzero:spiral_drill",
+  "type": "active",
+  "source": "school",
+  "school": "geomancy",
+  "element": "geomancy",
+  "tier": 4,
+  "role": "attack",
+  "cast": {
+    "type": "charged",
+    "windup_ticks": 10,
+    "charge_tiers": [
+      14,
+      30,
+      50,
+      72
+    ],
+    "overcharge_ticks": 40,
+    "move_speed": 0.35,
+    "interruptible": true
+  },
+  "circle": {
+    "style": "geomancy",
+    "radius": 1.8,
+    "placement": "catalyst"
+  },
+  "mana_cost": 40,
+  "cooldown_ticks": 140,
+  "unlock_level": 35,
+  "behavior": "projectzero:spiral_drill",
+  "params": {
+    "damage": [
+      10.0,
+      16.0,
+      24.0,
+      36.0
+    ],
+    "tunnel_length": 3.0
+  },
+  "analysis": {
+    "learnable": true
+  }
+}

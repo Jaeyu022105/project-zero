@@ -38,6 +38,12 @@ import java.util.Set;
  */
 public class SpellProjectileEntity extends Projectile implements ParryableProjectile {
     public static final int KIND_BOLT = 0, KIND_LANCE = 1, KIND_BALL = 2, KIND_MOTE = 3, KIND_SHARD = 4;
+    /** A real block, drawn from {@link #model()} (a block state id): Terrakinesis rocks, Spiral Drill. */
+    public static final int KIND_ROCK = 5;
+    /** A conjured weapon, drawn from {@link #model()} (an index into the renderer's weapon list). */
+    public static final int KIND_WEAPON = 6;
+    /** A slow dark orb (Pull). */
+    public static final int KIND_ORB = 7;
 
     private static final EntityDataAccessor<Integer> ELEMENT =
             SynchedEntityData.defineId(SpellProjectileEntity.class, EntityDataSerializers.INT);
@@ -45,6 +51,14 @@ public class SpellProjectileEntity extends Projectile implements ParryableProjec
             SynchedEntityData.defineId(SpellProjectileEntity.class, EntityDataSerializers.FLOAT);
     private static final EntityDataAccessor<Integer> KIND =
             SynchedEntityData.defineId(SpellProjectileEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> MODEL =
+            SynchedEntityData.defineId(SpellProjectileEntity.class, EntityDataSerializers.INT);
+
+    /** Server only, not saved: what a spell does where this lands (crater, dome, vortex...). */
+    private java.util.function.Consumer<SpellProjectileEntity> onImpact;
+    /** Held in place by its spell (orbiting rocks): no movement, no hits, no ageing. */
+    private boolean held;
+    private boolean impacted;
 
     private float damage = 2.0F;
     private float poise = 1.0F;
@@ -93,7 +107,7 @@ public class SpellProjectileEntity extends Projectile implements ParryableProjec
     /** Tier IV+: on its first tick the projectile splits off a weaker twin a few degrees aside (§10f). */
     private void splitTwin() {
         twinPending = false;
-        if (kind() == KIND_MOTE) return; // motes already come in swarms
+        if (kind() == KIND_MOTE || kind() >= KIND_ROCK) return; // motes come in swarms; rocks, weapons and orbs are one of a kind
         SpellProjectileEntity twin = new SpellProjectileEntity(ModEntities.SPELL_PROJECTILE.get(), level());
         twin.setOwner(getOwner());
         twin.entityData.set(ELEMENT, entityData.get(ELEMENT));
@@ -118,6 +132,53 @@ public class SpellProjectileEntity extends Projectile implements ParryableProjec
         return this;
     }
 
+    public SpellProjectileEntity model(int model) {
+        entityData.set(MODEL, model);
+        return this;
+    }
+
+    /** Changes the drawn size (a growing vortex). */
+    public void setSizeVisual(float size) {
+        entityData.set(SIZE, size);
+    }
+
+    public int model() {
+        return entityData.get(MODEL);
+    }
+
+    /** Runs once where this projectile lands or ends (server). */
+    public SpellProjectileEntity onImpact(java.util.function.Consumer<SpellProjectileEntity> hook) {
+        this.onImpact = hook;
+        return this;
+    }
+
+    public SpellProjectileEntity hold(boolean held) {
+        this.held = held;
+        return this;
+    }
+
+    public boolean held() {
+        return held;
+    }
+
+    /** Clears the struck list and life: a held rock launched for real. */
+    public void launch(Vec3 velocity) {
+        held = false;
+        life = 0;
+        setDeltaMovement(velocity);
+        hasImpulse = true;
+    }
+
+    private void impact() {
+        if (impacted || onImpact == null) return;
+        impacted = true;
+        try {
+            onImpact.accept(this);
+        } catch (RuntimeException e) {
+            com.projectzero.ProjectZero.LOGGER.warn("Spell impact failed", e);
+        }
+    }
+
     public SpellProjectileEntity burst(float radius) {
         this.burstRadius = radius;
         return this;
@@ -139,6 +200,7 @@ public class SpellProjectileEntity extends Projectile implements ParryableProjec
         builder.define(ELEMENT, 0);
         builder.define(SIZE, 0.25F);
         builder.define(KIND, KIND_BOLT);
+        builder.define(MODEL, 0);
     }
 
     public MagicElement element() {
@@ -166,10 +228,15 @@ public class SpellProjectileEntity extends Projectile implements ParryableProjec
     public void tick() {
         super.tick();
         int kind = kind();
+        if (held) {
+            if (level().isClientSide()) trail(kind);
+            return;
+        }
         if (!level().isClientSide()) {
             if (twinPending) splitTwin();
             if (++life > maxLife) {
                 if (kind == KIND_BALL || kind == KIND_LANCE) areaBurst();
+                impact();
                 fizzle();
                 return;
             }
@@ -286,6 +353,7 @@ public class SpellProjectileEntity extends Projectile implements ParryableProjec
         if (kind() == KIND_BALL) return;
         if (pierce-- <= 0) {
             if (kind() == KIND_LANCE) areaBurst();
+            impact();
             burstFx();
             discard();
         } else {
@@ -298,6 +366,7 @@ public class SpellProjectileEntity extends Projectile implements ParryableProjec
         if (level().isClientSide()) return;
         setPos(result.getLocation());
         if (kind() == KIND_LANCE || kind() == KIND_BALL) areaBurst();
+        impact();
         burstFx();
         discard();
     }
@@ -363,6 +432,7 @@ public class SpellProjectileEntity extends Projectile implements ParryableProjec
         tag.putInt("Element", entityData.get(ELEMENT));
         tag.putFloat("Size", size());
         tag.putInt("Kind", kind());
+        tag.putInt("Model", model());
         tag.putFloat("Damage", damage);
         tag.putFloat("Poise", poise);
         tag.putInt("Pierce", pierce);
@@ -379,6 +449,7 @@ public class SpellProjectileEntity extends Projectile implements ParryableProjec
         entityData.set(ELEMENT, tag.getInt("Element"));
         entityData.set(SIZE, tag.getFloat("Size"));
         entityData.set(KIND, tag.getInt("Kind"));
+        entityData.set(MODEL, tag.getInt("Model"));
         damage = tag.getFloat("Damage");
         poise = tag.getFloat("Poise");
         pierce = tag.getInt("Pierce");

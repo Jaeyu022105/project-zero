@@ -1,0 +1,33 @@
+{
+  "id": "projectzero:great_lattice",
+  "type": "active",
+  "source": "school",
+  "school": "warding",
+  "element": "arcane",
+  "tier": 5,
+  "role": "defense",
+  "cast": {
+    "type": "snap",
+    "windup_ticks": 8,
+    "move_speed": 0.6,
+    "interruptible": false
+  },
+  "circle": {
+    "style": "arcane",
+    "radius": 1.4,
+    "placement": "catalyst"
+  },
+  "mana_cost": 50,
+  "cooldown_ticks": 600,
+  "unlock_level": 45,
+  "behavior": "projectzero:great_lattice",
+  "params": {
+    "duration_ticks": 200,
+    "half_width": 7.0,
+    "half_height": 4.5,
+    "distance": 4.0
+  },
+  "analysis": {
+    "learnable": true
+  }
+}

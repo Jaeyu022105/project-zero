@@ -1,0 +1,43 @@
+{
+  "id": "projectzero:condensed_mana",
+  "type": "active",
+  "source": "school",
+  "school": "arcane",
+  "element": "arcane",
+  "tier": 5,
+  "role": "attack",
+  "cast": {
+    "type": "charged",
+    "windup_ticks": 8,
+    "charge_tiers": [
+      20,
+      45,
+      80
+    ],
+    "overcharge_ticks": 40,
+    "move_speed": 0.4,
+    "interruptible": true
+  },
+  "circle": {
+    "style": "arcane",
+    "radius": 1.6,
+    "placement": "catalyst"
+  },
+  "mana_cost": 45,
+  "cooldown_ticks": 160,
+  "unlock_level": 45,
+  "behavior": "projectzero:condensed_mana",
+  "params": {
+    "damage": [
+      8.0,
+      14.0,
+      24.0
+    ],
+    "range": 64.0,
+    "blast_radius": 4.5,
+    "pop_every": 5.0
+  },
+  "analysis": {
+    "learnable": true
+  }
+}

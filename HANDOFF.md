@@ -970,6 +970,26 @@ The owner shared two magic mods (they say they have the creators' permission) an
 - **Tuning.** Knobs are `MagicRules.CONJURE_*`.
 - **Test.** Click three times with a test wand of any element, then a staff, in first and third person. Click with a wall beside you, then aim at a mob past a corner.
 
+**Follow-ups (owner, 2026-12-06)**
+- **2d3d7af: white square around circles.** Every additive (`RenderType.eyes`) magic texture is now premultiplied: the glow under each nested circle was white on transparent, and ONE/ONE blending ignores alpha.
+  - `tools/textures/premultiply.py` fixes a folder. `magic.py` and `magic_elements.py` call it.
+  - Not done: the gate rift and gauntlet glow textures are also unpremultiplied (`rift_stream`, `iron_gauntlets_glow`). Check them if they show squares.
+- **57821a9: taps show no catalyst circle.** A left-click tap draws only its conjured circles (`ClientCastCache.Cast.tap`). When the press becomes a hold, the staff circle draws in over 4 ticks.
+- **baf4058: MagicTerrain block destruction** (`BlockBlast`, DESIGN-DOCUMENT §19).
+  - Craters and tunnels break block by block. Some blocks are flung as falling blocks; more fly as client debris (`KIND_DEBRIS`).
+  - Gamerules: `projectzero:magicTerrain`, `projectzero:magicTerrain.<spell>`, `projectzero:magicTerrainHeal` (default off, so destruction is permanent).
+  - Hooked into: full-charge Piercing Ray (tunnel), lance and ball bursts of radius 1.8+, Skyfall meteors, and the Dawnbreak heart.
+  - `TerrainScars` no longer heals a block into a living thing standing in the hole.
+- **Batch 1 grand spells** (`GrandSpells`, data in `skills/*.json`, lang added): condensed_mana, spiral_drill, collapse_star, terrakinesis, pull, push (Erasure while your Pull is up), blade_rain, thousand_blade_gate, pyre_arrow, zero_point (ultimate), great_lattice.
+  - New projectile kinds: ROCK (a real block model), WEAPON (vanilla swords and axes), ORB (dark core, `orb_dark.png`). Projectiles also gained an impact hook and held state.
+  - New fx kinds: DOME, LATTICE.
+  - **Test.** In creative, hold a test wand: arcane covers conjuration, spatial and warding; also geomancy and sun. Run `/pz magic load projectzero:<id>` and cast. Try the gamerules above on a test world first: destruction is permanent.
+  - **Known gaps:**
+    - Thousand-Blade Gate opens its ripples on release, not during the hold.
+    - Pyre Arrow has no bow pose yet.
+    - Collapse Star has no long-range camera.
+    - No custom sounds (no ogg encoder here).
+
 ---
 
 ## Known Gaps & What Needs Work

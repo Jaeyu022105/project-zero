@@ -1,0 +1,41 @@
+{
+  "id": "projectzero:terrakinesis",
+  "type": "active",
+  "source": "school",
+  "school": "geomancy",
+  "element": "geomancy",
+  "tier": 5,
+  "role": "attack",
+  "cast": {
+    "type": "charged",
+    "windup_ticks": 8,
+    "charge_tiers": [
+      16,
+      36,
+      60
+    ],
+    "overcharge_ticks": 40,
+    "move_speed": 0.5,
+    "interruptible": true
+  },
+  "circle": {
+    "style": "geomancy",
+    "radius": 1.4,
+    "placement": "ground"
+  },
+  "mana_cost": 50,
+  "cooldown_ticks": 200,
+  "unlock_level": 50,
+  "behavior": "projectzero:terrakinesis",
+  "params": {
+    "damage": [
+      6.0,
+      9.0,
+      13.0
+    ],
+    "orbit_ticks": 18
+  },
+  "analysis": {
+    "learnable": true
+  }
+}

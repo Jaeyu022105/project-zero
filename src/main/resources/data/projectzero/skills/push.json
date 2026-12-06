@@ -1,0 +1,36 @@
+{
+  "id": "projectzero:push",
+  "type": "active",
+  "source": "school",
+  "school": "spatial",
+  "element": "arcane",
+  "tier": 4,
+  "role": "attack",
+  "cast": {
+    "type": "snap",
+    "windup_ticks": 4,
+    "move_speed": 0.8,
+    "interruptible": false
+  },
+  "circle": {
+    "style": "arcane",
+    "radius": 0.9,
+    "placement": "catalyst"
+  },
+  "mana_cost": 25,
+  "cooldown_ticks": 60,
+  "unlock_level": 30,
+  "behavior": "projectzero:push",
+  "params": {
+    "damage": 7.0,
+    "blast_radius": 2.2,
+    "speed": 2.4,
+    "erasure_length": 60.0,
+    "erasure_radius": 2.6,
+    "erasure_damage": 30.0,
+    "erasure_link_range": 64.0
+  },
+  "analysis": {
+    "learnable": true
+  }
+}

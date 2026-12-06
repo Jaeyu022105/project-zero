@@ -236,6 +236,9 @@ public final class MagicRules {
     /** Feel. In permanent mode about one surface block in this many is flung out whole as rubble, up to the cap per blast. */
     public static final int BLAST_FLUNG_CHANCE = 7;
     public static final int BLAST_FLUNG_CAP = 14;
+    /** Feel. Ultimate-scale blasts (Zero Point, Collapse Star): their own size and block caps. */
+    public static final double BLAST_ULT_MAX_RADIUS = 16.0;
+    public static final int BLAST_ULT_MAX_BLOCKS = 9000;
     /** Feel. Healing ground (gamerule magicTerrainHeal) comes back after 60-120 s. */
     public static final int BLAST_HEAL_MIN_TICKS = 1200;
     public static final int BLAST_HEAL_MAX_TICKS = 2400;

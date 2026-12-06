@@ -656,6 +656,14 @@ Our biomes are placed with **TerraBlender** (`worldgen/ProjectZeroRegion`, weigh
   - Everything else stays pixel art: particles, items, blocks, mobs, UI.
   - Scale knobs are in `MagicRules`: visuals ×2, circles ×2 and non-ultimate areas ×1.5 (damage unchanged). A full charge has a pressure stage (the circle tightens and shakes, mana rushes in, the view pinches) and a cast pose lock.
 
+- **[Built] MagicTerrain, spell block destruction (owner, 2026-12-06: "like in Mahou Tsukai"):** big spells really break blocks. Craters, bored tunnels and erasure lines grow block by block from the centre over a few ticks. Some surface blocks are flung out as falling blocks that land as rubble, and more tumble as client-only debris. Crater rims take on the element (scorch, frost, rot, soul soil...). `magic/BlockBlast`.
+  - **Permanent by default** (recommended answer while the owner decides). Gamerule `projectzero:magicTerrainHeal true` makes the ground heal after 60-120 s instead.
+  - **Switches:** `projectzero:magicTerrain` (master) and `projectzero:magicTerrain.<spell>` (per spell), all on.
+  - **Never touched:** villages, anything within 40 blocks of Association or mage tower staff, protected and sealed zones, spawn protection, block entities, fluids, very hard blocks (obsidian and up), and Project Zero's own blocks.
+  - **Limits:** nothing drops, so blasting is never a mining tool. Gate dungeons and our other dimensions always heal. Caps per cast and per tick.
+- **[Built, batch 1] Grand spells, inspired by the owner's reference mods (scale and feel only; our own mechanics, names and art; no names or signature items from other works):** Condensed Mana (beam with blasts along it), Spiral Drill (boulder drill that bores and craters), Collapse Star (light-column marker up to 180 blocks, black hole, detonation), Terrakinesis (rip up blocks, orbit, hurl), Pull and Push (vortex orb, blast shot; Push into a ready Pull fires Erasure, a line of deleted terrain), Blade Rain, Thousand-Blade Gate (ripples behind you fire conjured weapons), Pyre Arrow (fire dome), Zero Point (arcane ultimate detonation) and Great Lattice (huge flat ward wall or floor that bounces mobs and you and deletes hostile projectiles). `magic/GrandSpells`.
+  - **Next batches:** a blade-arena ultimate and legendary items, then the boundaries, displacement, exchange, eyes and secret groups (coordinator list, 2026-12-06).
+
 ### 19a. Pure magic combat plan (owner approved 2026-12-06) **[Planned]**
 
 The full design lives in `.agents/plans/MAGIC-COMBAT-PLAN.md`; it is the source of truth for spells, numbers and build order. Summary:

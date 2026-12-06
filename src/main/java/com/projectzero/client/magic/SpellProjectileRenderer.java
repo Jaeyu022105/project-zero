@@ -51,6 +51,21 @@ public class SpellProjectileRenderer extends EntityRenderer<SpellProjectileEntit
                        MultiBufferSource buffer, int packedLight) {
         MagicElement el = entity.element();
         float t = entity.tickCount + partialTick;
+        switch (entity.kind()) {
+            case SpellProjectileEntity.KIND_ROCK -> {
+                rock(entity, t, partialTick, pose, buffer);
+                return;
+            }
+            case SpellProjectileEntity.KIND_WEAPON -> {
+                weapon(entity, t, partialTick, pose, buffer);
+                return;
+            }
+            case SpellProjectileEntity.KIND_ORB -> {
+                orb(entity, t, pose, buffer);
+                return;
+            }
+            default -> {}
+        }
         float size = (0.3F + entity.size()) * com.projectzero.magic.MagicRules.SPELL_VISUAL_SCALE; // big spells
         float pulse = 0.92F + 0.08F * Mth.sin(t * 0.9F);
         float glowK = 1F;
@@ -149,6 +164,92 @@ public class SpellProjectileRenderer extends EntityRenderer<SpellProjectileEntit
         pose.popPose();
         super.render(entity, entityYaw, partialTick, pose, buffer, packedLight);
     }
+
+    /** A torn-up block (Terrakinesis, Spiral Drill): the real block model, tumbling or spinning on its flight line. */
+    private void rock(SpellProjectileEntity e, float t, float partial, PoseStack pose, MultiBufferSource buffer) {
+        BlockState st = net.minecraft.world.level.block.Block.stateById(e.model());
+        if (st.isAir()) st = Blocks.COBBLESTONE.defaultBlockState();
+        float s = e.size();
+        MagicElement el = e.element();
+        pose.pushPose();
+        pose.mulPose(Axis.YP.rotationDegrees(Mth.lerp(partial, e.yRotO, e.getYRot())));
+        pose.mulPose(Axis.XP.rotationDegrees(-Mth.lerp(partial, e.xRotO, e.getXRot())));
+        boolean drill = s > 1.2F;
+        if (drill) {
+            // A drill: spins fast around its flight line, stretched forward.
+            pose.mulPose(Axis.ZP.rotationDegrees(t * 38F));
+            pose.scale(s * 0.8F, s * 0.8F, s * 1.5F);
+        } else {
+            pose.mulPose(Axis.XP.rotationDegrees(t * 13F + e.getId() * 40));
+            pose.mulPose(Axis.YP.rotationDegrees(t * 9F));
+            pose.scale(s, s, s);
+        }
+        pose.translate(-0.5F, -0.5F, -0.5F);
+        int light = net.minecraft.client.renderer.LevelRenderer.getLightColor(e.level(), e.blockPosition());
+        Minecraft.getInstance().getBlockRenderer().renderSingleBlock(st, pose, buffer, light, OverlayTexture.NO_OVERLAY);
+        pose.popPose();
+        // A faint element rim so it reads as magic.
+        pose.pushPose();
+        pose.mulPose(this.entityRenderDispatcher.cameraOrientation());
+        quad(pose, buffer.getBuffer(RenderType.eyes(GLOW)), s * (drill ? 1.3F : 0.9F), el.edge, 0.35F);
+        pose.popPose();
+    }
+
+    /** Conjured weapons (Thousand-Blade Gate, Blade Rain): vanilla tools and swords, point first, glowing. */
+    private static final net.minecraft.world.item.ItemStack[] WEAPONS = {
+            new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.IRON_SWORD),
+            new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.GOLDEN_SWORD),
+            new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIAMOND_SWORD),
+            new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.IRON_AXE),
+            new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.NETHERITE_SWORD),
+            new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.TRIDENT),
+            new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.STONE_SWORD),
+            new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIAMOND_AXE)};
+
+    public static int weaponCount() {
+        return WEAPONS.length;
+    }
+
+    private void weapon(SpellProjectileEntity e, float t, float partial, PoseStack pose, MultiBufferSource buffer) {
+        net.minecraft.world.item.ItemStack stack = WEAPONS[Math.floorMod(e.model(), WEAPONS.length)];
+        float s = e.size();
+        pose.pushPose();
+        pose.mulPose(Axis.YP.rotationDegrees(Mth.lerp(partial, e.yRotO, e.getYRot())));
+        pose.mulPose(Axis.XP.rotationDegrees(-Mth.lerp(partial, e.xRotO, e.getXRot())));
+        // Item art points up-right: turn it so the tip leads the flight (+Z).
+        pose.mulPose(Axis.XP.rotationDegrees(90F));
+        pose.mulPose(Axis.ZP.rotationDegrees(-45F));
+        pose.scale(s, s, s);
+        Minecraft.getInstance().getItemRenderer().renderStatic(stack, net.minecraft.world.item.ItemDisplayContext.FIXED,
+                LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, pose, buffer, e.level(), e.getId());
+        pose.popPose();
+        pose.pushPose();
+        pose.mulPose(this.entityRenderDispatcher.cameraOrientation());
+        quad(pose, buffer.getBuffer(RenderType.eyes(GLOW)), s * 0.9F, e.element().edge, 0.45F);
+        pose.popPose();
+    }
+
+    /** Pull's orb: a black core (drawn translucent so it darkens) inside a turning element ring. */
+    private void orb(SpellProjectileEntity e, float t, PoseStack pose, MultiBufferSource buffer) {
+        float s = e.size();
+        MagicElement el = e.element();
+        pose.pushPose();
+        pose.mulPose(this.entityRenderDispatcher.cameraOrientation());
+        VertexConsumer dark = buffer.getBuffer(RenderType.entityTranslucent(DARK));
+        PoseStack.Pose p = pose.last();
+        float[][] q = {{-s, -s, 0, 1}, {s, -s, 1, 1}, {s, s, 1, 0}, {-s, s, 0, 0}};
+        for (float[] c : q) {
+            dark.addVertex(p, c[0], c[1], 0).setColor(0, 0, 0, 255).setUv(c[2], c[3])
+                    .setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(p, 0, 0, 1);
+        }
+        VertexConsumer vc = buffer.getBuffer(RenderType.eyes(GLOW));
+        pose.mulPose(Axis.ZP.rotationDegrees(t * 25F));
+        quad(pose, vc, s * 1.8F, el.edge, 0.55F + 0.15F * Mth.sin(t * 0.6F));
+        pose.popPose();
+    }
+
+    /** A soft round alpha mask (black, so the translucent orb darkens what is behind it). */
+    private static final ResourceLocation DARK = ProjectZero.id("textures/entity/magic/orb_dark.png");
 
     /** A tail of shrinking glows behind the spell, fading from {@code head} to {@code tip}, with an optional sway. */
     private void tail(PoseStack pose, VertexConsumer vc, net.minecraft.world.phys.Vec3 back, float size, float t, int n,
