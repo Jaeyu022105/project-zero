@@ -956,6 +956,20 @@ The owner shared two magic mods (they say they have the creators' permission) an
 - runClient reached the title screen with no errors, and the log shows "Screen shaders: projectzero:shaders/post/spell_burst.json loaded" (the GLSL compiled).
 - Not yet seen in a world: circles, frames, ripple, pressure and pose lock still need the owner's eyes.
 
+**Follow-up: click bolts conjured around the caster (owner request, 2026-12-06)**
+- **12a1b55.** Left-click taps (Mana Bolt, or the wand or core element's click bolt) no longer leave the catalyst tip. Each bolt forms in a small element circle (`ConjuredBolts`, fx `KIND_CONJURE`) that hangs in the air around the caster:
+  - Hit 1: right shoulder, about 1.2 blocks out.
+  - Hit 2: left shoulder.
+  - Hit 3: three circles above and behind (the split shot).
+  - Each spot has ±0.14 jitter, mirrored for left-handed players.
+- **Launch.** The circle draws in 3 ticks while the bolt forms as light in its core, then the bolt flies at what the crosshair is on, with aim assist (the split shot staggers 1 tick per bolt).
+  - If the circle has no line of sight to the target, or the caster moved over 4 blocks away, the bolt fires from the catalyst instead.
+  - A spot inside a block is pulled back toward the eyes.
+- **Size.** Circles use the element's nested design, radius 0.42, ×0.65 on a wand. In first person your own circles are pushed forward to the screen edges, never the centre.
+- **Unchanged.** The hold charge (Piercing Ray and so on) still comes from the catalyst.
+- **Tuning.** Knobs are `MagicRules.CONJURE_*`.
+- **Test.** Click three times with a test wand of any element, then a staff, in first and third person. Click with a wall beside you, then aim at a mob past a corner.
+
 ---
 
 ## Known Gaps & What Needs Work
