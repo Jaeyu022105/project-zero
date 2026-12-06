@@ -912,7 +912,7 @@ The owner wants every spell bigger, with large flashy spells. The coordinator re
 - 1.5× radius is 2.25× the area, so AoE spells hit more mobs per cast at the same mana. This is worth a look in the next balance pass (Arcane Detonation at 18 blocks and Bloomfield at 6 are the big ones).
 
 **Verification Executed**
-- `gradlew build` passed. runClient result below.
+- `gradlew build` passed. runClient reached the title screen with no errors. Not yet seen in a world.
 
 ---
 
