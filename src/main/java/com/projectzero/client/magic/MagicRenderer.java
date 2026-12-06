@@ -210,6 +210,19 @@ public final class MagicRenderer {
         double dist = circleDistance(firstPerson, staff, c.circle);
         Vec3 at = eye.add(look.scale(dist)).add(0, firstPerson ? -0.12 : -0.2, 0).subtract(cam);
         float radius = c.circle * scale * (firstPerson ? 0.8F : 1F);
+        // Pressure (the last charge tier, held): the circle tightens and shakes before it lets go.
+        boolean pressure = !c.ending() && c.phase == CastStatePacket.PHASE_CHARGING && c.maxTier >= 2 && c.tier >= c.maxTier;
+        if (pressure) {
+            float p = Mth.clamp((c.tierAge + partial) / 10F, 0F, 1F);
+            radius *= 1F - 0.1F * p;
+            java.util.Random shake = new java.util.Random(c.age * 31L + e.getId());
+            float amp = 0.03F * p * (1F + c.circle * 0.2F);
+            at = at.add((shake.nextFloat() - 0.5F) * amp, (shake.nextFloat() - 0.5F) * amp, (shake.nextFloat() - 0.5F) * amp);
+        }
+        // Never hidden by the ground: a big circle rises until its lowest point clears the caster's feet.
+        double lowest = at.y - radius * Math.cos(Math.toRadians(pitch));
+        double feetY = e.getPosition(partial).y - cam.y + 0.08;
+        if (lowest < feetY) at = at.add(0, feetY - lowest, 0);
         float fp = firstPerson ? 0.6F : 1F; // keep the centre readable when it fills the view
 
         // Staff ground circle from tier 2 (§9b).
@@ -220,8 +233,7 @@ public final class MagicRenderer {
             pose.mulPose(Axis.XP.rotationDegrees(90F));
             float gr = (c.circle * 1.6F + 0.15F * c.tier) * scale;
             float gb = bright * (0.5F + 0.1F * c.tier);
-            ring(pose, buffers.getBuffer(RenderType.eyes(outer(el))), gr * 0.82F, gr, elementSpin(el, t * 0.6F), 1F, 64, 8, el.edge, gb);
-            ring(pose, buffers.getBuffer(RenderType.eyes(inner(el))), gr * 0.52F, gr * 0.64F, -elementSpin(el, t * 0.9F), 1F, 48, 6, el.core, gb * 0.8F);
+            nested(pose, buffers, el, gr, elementSpin(el, t * 0.6F), 1F, gb, t, 1F);
             pose.popPose();
         }
 
@@ -240,19 +252,7 @@ public final class MagicRenderer {
             float b = bright * pulse * elementBright(el, t);
             float spin = elementSpin(el, t * (staff ? 1.6F : 2.4F));
             radius *= elementScale(el, t);
-            // Outer ring (the element's own band) draws in clockwise from the top; the inner one follows a moment later.
-            ring(pose, buffers.getBuffer(RenderType.eyes(outer(el))), radius * 0.78F, radius, spin, draw, 64, 8, el.edge, b);
-            float innerDraw = Mth.clamp(draw * 1.4F - 0.4F, 0F, 1F);
-            ring(pose, buffers.getBuffer(RenderType.eyes(inner(el))), radius * 0.5F, radius * 0.64F, -spin * 1.5F, innerDraw,
-                    48, 6, el.core, b * 0.9F);
-            // Geometry fades in at the end of the draw.
-            float geo = Mth.clamp(draw * 2F - 1F, 0F, 1F) * b * fp;
-            if (geo > 0.01F) {
-                pose.pushPose();
-                pose.mulPose(Axis.ZP.rotationDegrees(spin * 0.5F));
-                quad(pose, buffers.getBuffer(RenderType.eyes(GEO[el.ordinal()])), radius * 0.5F, el.edge, geo * 0.85F);
-                pose.popPose();
-            }
+            nested(pose, buffers, el, radius, spin, draw, b, t, fp);
             // Mage Circle halos: one thin ring per Circle past the first (§9b, §12b).
             int halos = Math.min(3, Math.max(0, c.rank - 1));
             for (int k = 0; k < halos && draw >= 1F; k++) {
@@ -434,14 +434,9 @@ public final class MagicRenderer {
         int rgb = m.rgb();
         pose.translate(m.x0() - cam.x, m.y0() - cam.y, m.z0() - cam.z);
         pose.mulPose(Axis.XP.rotationDegrees(90F));
-        int segs = Math.min(160, 48 + (int) (r * 4));
         MagicElement el = MagicElement.byId(m.extra());
         k *= elementBright(el, t);
-        ring(pose, buffers.getBuffer(RenderType.eyes(outer(el))), r * 0.86F, r, elementSpin(el, t * 0.6F), 1F, segs, Math.max(8, (int) (r * 1.5F)), rgb, k);
-        ring(pose, buffers.getBuffer(RenderType.eyes(inner(el))), r * 0.58F, r * 0.66F, -elementSpin(el, t * 1.1F), 1F, segs, Math.max(6, (int) r), rgb, k * 0.9F);
-        ring(pose, buffers.getBuffer(RenderType.eyes(HALO)), r * 0.98F, r * 1.04F, 0F, 1F, segs, 8, rgb, k * 0.6F);
-        pose.mulPose(Axis.ZP.rotationDegrees(t * 0.8F));
-        quad(pose, buffers.getBuffer(RenderType.eyes(GEO[el.ordinal()])), r * 0.5F, rgb, k * 0.8F);
+        nested(pose, buffers, el, r, elementSpin(el, t * 0.6F), 1F, k, t, 1F);
     }
 
     /** A meteor: a burning head with a long tail, falling from the sky ring to its landing point. */
@@ -794,10 +789,65 @@ public final class MagicRenderer {
         for (MagicElement e : MagicElement.values()) if (e.edge == m.rgb()) el = e;
         pose.translate(m.x0() - cam.x, m.y0() - cam.y + 0.02, m.z0() - cam.z);
         pose.mulPose(Axis.XP.rotationDegrees(90F));
-        ring(pose, buffers.getBuffer(RenderType.eyes(outer(el))), r * 0.8F, r, elementSpin(el, t * 0.8F), draw, 48, 6, el.edge, k);
-        ring(pose, buffers.getBuffer(RenderType.eyes(inner(el))), r * 0.45F, r * 0.58F, -elementSpin(el, t * 1.2F), draw, 32, 4, el.core, k * 0.8F);
-        pose.mulPose(Axis.ZP.rotationDegrees(t * 0.6F));
-        quad(pose, buffers.getBuffer(RenderType.eyes(GEO[el.ordinal()])), r * 0.42F, el.edge, k * draw);
+        nested(pose, buffers, el, r, elementSpin(el, t * 0.8F), draw, k, t, 1F);
+    }
+
+    /**
+     * The nested circle every element uses (owner, 2026-12-06: big, crisp, layered circles), our own
+     * layout, outside in: a soft glow, a double ring, the element's own band, a ring of small orbiting
+     * sub-circles each carrying the element's glyph, the element's inner band, and the sigil in the centre.
+     * Every layer turns at its own speed and direction; the layers draw in from the outside.
+     * Local XY plane facing +Z, like {@link #ring}. {@code fp} dims the centre when it fills the view.
+     */
+    private static void nested(PoseStack pose, MultiBufferSource buffers, MagicElement el, float radius, float spin,
+                               float draw, float b, float t, float fp) {
+        if (radius <= 0.01F || b <= 0.01F) return;
+        int segs = Mth.clamp((int) (48 + radius * 6), 48, 192);
+        int outerReps = Math.max(8, (int) (radius * 3F)), innerReps = Math.max(6, (int) (radius * 2F));
+        // Soft glow behind it all.
+        if (draw > 0.3F) quad(pose, buffers.getBuffer(RenderType.eyes(GLOW)), radius * 1.2F, el.edge, b * 0.22F * draw);
+        // Double ring.
+        VertexConsumer halo = buffers.getBuffer(RenderType.eyes(HALO));
+        ring(pose, halo, radius * 0.965F, radius, 0F, draw, segs, 8, el.edge, b);
+        ring(pose, halo, radius * 0.905F, radius * 0.925F, 0F, draw, segs, 8, el.core, b * 0.8F);
+        // The element's band.
+        ring(pose, buffers.getBuffer(RenderType.eyes(outer(el))), radius * 0.78F, radius * 0.895F, spin, draw, segs, outerReps, el.edge, b);
+        // Orbiting sub-circles, each with the element's glyph turning inside.
+        int n = subCircles(el);
+        float orbit = radius * 0.685F, sub = radius * 0.088F;
+        VertexConsumer geo = buffers.getBuffer(RenderType.eyes(GEO[el.ordinal()]));
+        for (int i = 0; i < n; i++) {
+            float appear = Mth.clamp(draw * 2F - 0.8F - i * 0.08F, 0F, 1F);
+            if (appear <= 0.01F) continue;
+            float a = (-spin * 0.6F + i * 360F / n) * Mth.DEG_TO_RAD;
+            pose.pushPose();
+            pose.translate(Mth.cos(a) * orbit, Mth.sin(a) * orbit, 0.002F);
+            ring(pose, halo, sub * 0.86F, sub, 0F, appear, 24, 4, el.edge, b * 0.95F);
+            ring(pose, halo, sub * 1.12F, sub * 1.18F, 0F, appear, 24, 4, el.core, b * 0.5F);
+            pose.mulPose(Axis.ZP.rotationDegrees(t * (i % 2 == 0 ? 4F : -4F)));
+            quad(pose, geo, sub * 0.8F, el.core, b * appear * 0.9F);
+            pose.popPose();
+        }
+        // The inner band, and the sigil in the centre.
+        float innerDraw = Mth.clamp(draw * 1.4F - 0.4F, 0F, 1F);
+        ring(pose, buffers.getBuffer(RenderType.eyes(inner(el))), radius * 0.5F, radius * 0.585F, -spin * 1.5F, innerDraw,
+                segs, innerReps, el.core, b * 0.9F);
+        ring(pose, halo, radius * 0.47F, radius * 0.485F, 0F, innerDraw, segs, 6, el.edge, b * 0.7F);
+        float g = Mth.clamp(draw * 2F - 1F, 0F, 1F) * b * fp;
+        if (g > 0.01F) {
+            pose.pushPose();
+            pose.mulPose(Axis.ZP.rotationDegrees(spin * 0.5F));
+            quad(pose, geo, radius * 0.44F, el.edge, g * 0.85F);
+            pose.popPose();
+        }
+    }
+
+    /** How many sub-circles orbit an element's circle. */
+    private static int subCircles(MagicElement el) {
+        return switch (el) {
+            case STORM, HEX, SOUL, BLIGHT -> 5;
+            default -> 6;
+        };
     }
 
     /** Big-spell visual knob (MagicRules). */
