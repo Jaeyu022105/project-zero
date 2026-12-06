@@ -44,9 +44,16 @@ public final class MagicRenderer {
     private static final ResourceLocation HEX = ProjectZero.id("textures/entity/magic/ward_hex.png");
     private static final ResourceLocation CRACK = ProjectZero.id("textures/entity/magic/ward_crack.png");
     private static final ResourceLocation[] GEO = new ResourceLocation[MagicElement.values().length];
+    /** Each element's own outer and inner ring band (flames, ice crystals, lightning, thorns, wisps, vines, stone). */
+    private static final ResourceLocation[] OUTER_EL = new ResourceLocation[MagicElement.values().length];
+    private static final ResourceLocation[] INNER_EL = new ResourceLocation[MagicElement.values().length];
 
     static {
-        for (MagicElement e : MagicElement.values()) GEO[e.ordinal()] = ProjectZero.id("textures/entity/magic/geo_" + e.id() + ".png");
+        for (MagicElement e : MagicElement.values()) {
+            GEO[e.ordinal()] = ProjectZero.id("textures/entity/magic/geo_" + e.id() + ".png");
+            OUTER_EL[e.ordinal()] = ProjectZero.id("textures/entity/magic/circle_outer_" + e.id() + ".png");
+            INNER_EL[e.ordinal()] = ProjectZero.id("textures/entity/magic/circle_inner_" + e.id() + ".png");
+        }
     }
 
     @SubscribeEvent
@@ -55,6 +62,8 @@ public final class MagicRenderer {
         ClientCastCache.tick();
         ClientWardCache.tick();
         ClientMagicFx.tick();
+        ElementFx.tickCircles();
+        ElementFx.tickFx();
     }
 
     @SubscribeEvent
@@ -113,6 +122,50 @@ public final class MagicRenderer {
             buffers.endBatch(RenderType.eyes(tex));
         }
         for (ResourceLocation tex : GEO) buffers.endBatch(RenderType.eyes(tex));
+        for (ResourceLocation tex : OUTER_EL) buffers.endBatch(RenderType.eyes(tex));
+        for (ResourceLocation tex : INNER_EL) buffers.endBatch(RenderType.eyes(tex));
+    }
+
+    private static ResourceLocation outer(MagicElement el) {
+        return OUTER_EL[el.ordinal()];
+    }
+
+    private static ResourceLocation inner(MagicElement el) {
+        return INNER_EL[el.ordinal()];
+    }
+
+    /**
+     * How each element's circle moves (owner, 2026-12-06: every element its own circle). Sun spins fast;
+     * Frost and Geomancy tick round in steps like gears of ice and stone; Storm jerks; Hex runs backwards;
+     * Soul and Blight drift slowly.
+     */
+    private static float elementSpin(MagicElement el, float spin) {
+        return switch (el) {
+            case SUN -> spin * 1.3F;
+            case FROST -> (float) Math.floor(spin * 0.6F / 15F) * 15F;
+            case GEOMANCY -> (float) Math.floor(spin * 0.4F / 30F) * 30F;
+            case STORM -> spin * 1.1F + (Mth.sin(spin * 7.3F) > 0.92F ? 12F : 0F);
+            case HEX -> -spin * 0.9F;
+            case SOUL -> spin * 0.5F + 8F * Mth.sin(spin * 0.05F);
+            case BLIGHT -> spin * 0.35F;
+            default -> spin;
+        };
+    }
+
+    /** Brightness wobble: fire flickers, lightning flashes, a soul circle breathes, hex pulses like a heartbeat. */
+    private static float elementBright(MagicElement el, float t) {
+        return switch (el) {
+            case SUN -> 0.85F + 0.15F * Mth.sin(t * 1.7F) * Mth.sin(t * 0.63F);
+            case STORM -> ((int) t % 11 == 0) ? 1.35F : 0.85F + 0.1F * Mth.sin(t * 3.1F);
+            case SOUL -> 0.8F + 0.2F * Mth.sin(t * 0.12F);
+            case HEX -> 0.85F + 0.25F * Math.max(0F, Mth.sin(t * 0.4F)) * Math.max(0F, Mth.sin(t * 0.4F));
+            default -> 1F;
+        };
+    }
+
+    /** A soul circle swells and shrinks a little as it breathes. */
+    private static float elementScale(MagicElement el, float t) {
+        return el == MagicElement.SOUL ? 1F + 0.04F * Mth.sin(t * 0.12F) : 1F;
     }
 
     // ---- casting circles (§9b) ----
@@ -166,8 +219,8 @@ public final class MagicRenderer {
             pose.mulPose(Axis.XP.rotationDegrees(90F));
             float gr = (c.circle * 1.6F + 0.15F * c.tier) * scale;
             float gb = bright * (0.5F + 0.1F * c.tier);
-            ring(pose, buffers.getBuffer(RenderType.eyes(OUTER)), gr * 0.82F, gr, t * 0.6F, 1F, 64, 8, el.edge, gb);
-            ring(pose, buffers.getBuffer(RenderType.eyes(INNER)), gr * 0.52F, gr * 0.64F, -t * 0.9F, 1F, 48, 6, el.core, gb * 0.8F);
+            ring(pose, buffers.getBuffer(RenderType.eyes(outer(el))), gr * 0.82F, gr, elementSpin(el, t * 0.6F), 1F, 64, 8, el.edge, gb);
+            ring(pose, buffers.getBuffer(RenderType.eyes(inner(el))), gr * 0.52F, gr * 0.64F, -elementSpin(el, t * 0.9F), 1F, 48, 6, el.core, gb * 0.8F);
             pose.popPose();
         }
 
@@ -183,12 +236,13 @@ public final class MagicRenderer {
         }
         if (radius > 0.01F && bright > 0.01F) {
             float pulse = 0.9F + 0.1F * Mth.sin(t * 0.35F);
-            float b = bright * pulse;
-            float spin = t * (staff ? 1.6F : 2.4F);
-            // Outer rune ring draws in clockwise from the top; the inner one follows a moment later.
-            ring(pose, buffers.getBuffer(RenderType.eyes(OUTER)), radius * 0.78F, radius, spin, draw, 64, 8, el.edge, b);
+            float b = bright * pulse * elementBright(el, t);
+            float spin = elementSpin(el, t * (staff ? 1.6F : 2.4F));
+            radius *= elementScale(el, t);
+            // Outer ring (the element's own band) draws in clockwise from the top; the inner one follows a moment later.
+            ring(pose, buffers.getBuffer(RenderType.eyes(outer(el))), radius * 0.78F, radius, spin, draw, 64, 8, el.edge, b);
             float innerDraw = Mth.clamp(draw * 1.4F - 0.4F, 0F, 1F);
-            ring(pose, buffers.getBuffer(RenderType.eyes(INNER)), radius * 0.5F, radius * 0.64F, -spin * 1.5F, innerDraw,
+            ring(pose, buffers.getBuffer(RenderType.eyes(inner(el))), radius * 0.5F, radius * 0.64F, -spin * 1.5F, innerDraw,
                     48, 6, el.core, b * 0.9F);
             // Geometry fades in at the end of the draw.
             float geo = Mth.clamp(draw * 2F - 1F, 0F, 1F) * b * fp;
@@ -378,11 +432,12 @@ public final class MagicRenderer {
         pose.translate(m.x0() - cam.x, m.y0() - cam.y, m.z0() - cam.z);
         pose.mulPose(Axis.XP.rotationDegrees(90F));
         int segs = Math.min(160, 48 + (int) (r * 4));
-        ring(pose, buffers.getBuffer(RenderType.eyes(OUTER)), r * 0.86F, r, t * 0.6F, 1F, segs, Math.max(8, (int) (r * 1.5F)), rgb, k);
-        ring(pose, buffers.getBuffer(RenderType.eyes(INNER)), r * 0.58F, r * 0.66F, -t * 1.1F, 1F, segs, Math.max(6, (int) r), rgb, k * 0.9F);
+        MagicElement el = MagicElement.byId(m.extra());
+        k *= elementBright(el, t);
+        ring(pose, buffers.getBuffer(RenderType.eyes(outer(el))), r * 0.86F, r, elementSpin(el, t * 0.6F), 1F, segs, Math.max(8, (int) (r * 1.5F)), rgb, k);
+        ring(pose, buffers.getBuffer(RenderType.eyes(inner(el))), r * 0.58F, r * 0.66F, -elementSpin(el, t * 1.1F), 1F, segs, Math.max(6, (int) r), rgb, k * 0.9F);
         ring(pose, buffers.getBuffer(RenderType.eyes(HALO)), r * 0.98F, r * 1.04F, 0F, 1F, segs, 8, rgb, k * 0.6F);
         pose.mulPose(Axis.ZP.rotationDegrees(t * 0.8F));
-        MagicElement el = MagicElement.byId(m.extra());
         quad(pose, buffers.getBuffer(RenderType.eyes(GEO[el.ordinal()])), r * 0.5F, rgb, k * 0.8F);
     }
 
@@ -500,8 +555,8 @@ public final class MagicRenderer {
         for (MagicElement e : MagicElement.values()) if (e.edge == m.rgb()) el = e;
         pose.translate(m.x0() - cam.x, m.y0() - cam.y + 0.02, m.z0() - cam.z);
         pose.mulPose(Axis.XP.rotationDegrees(90F));
-        ring(pose, buffers.getBuffer(RenderType.eyes(OUTER)), r * 0.8F, r, t * 0.8F, draw, 48, 6, el.edge, k);
-        ring(pose, buffers.getBuffer(RenderType.eyes(INNER)), r * 0.45F, r * 0.58F, -t * 1.2F, draw, 32, 4, el.core, k * 0.8F);
+        ring(pose, buffers.getBuffer(RenderType.eyes(outer(el))), r * 0.8F, r, elementSpin(el, t * 0.8F), draw, 48, 6, el.edge, k);
+        ring(pose, buffers.getBuffer(RenderType.eyes(inner(el))), r * 0.45F, r * 0.58F, -elementSpin(el, t * 1.2F), draw, 32, 4, el.core, k * 0.8F);
         pose.mulPose(Axis.ZP.rotationDegrees(t * 0.6F));
         quad(pose, buffers.getBuffer(RenderType.eyes(GEO[el.ordinal()])), r * 0.42F, el.edge, k * draw);
     }

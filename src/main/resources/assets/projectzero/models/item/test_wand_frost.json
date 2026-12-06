@@ -1,6 +1,3 @@
 {
-  "parent": "minecraft:item/handheld",
-  "textures": {
-    "layer0": "projectzero:item/test_wand_frost"
-  }
+  "parent": "projectzero:item/catalyst/frost_wand"
 }

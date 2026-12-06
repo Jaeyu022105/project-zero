@@ -154,6 +154,13 @@ public final class ClientModEvents {
                 ShardCharge charge = ShardCharge.get(stack);
                 return charge.hasShard() ? (charge.tier() + 1) / 10F : 0F;
             });
+            // Catalysts: the socketed core gem's element picks that element's 3D wand or staff (catalyst_models.py).
+            for (var cat : java.util.List.of(ModItems.APPRENTICE_WAND.get(), ModItems.APPRENTICE_STAFF.get())) {
+                ItemProperties.register(cat, ProjectZero.id("core"), (stack, level, entity, seed) -> {
+                    com.projectzero.magic.MagicElement core = com.projectzero.magic.CoreGemItem.coreOf(stack);
+                    return core == null ? 0F : (core.ordinal() + 1) / 10F;
+                });
+            }
             // Charged shards: tier / 10. Picks awakening_shard_t<tier>.
             ItemProperties.register(ModItems.AWAKENING_SHARD.get(), ProjectZero.id("tier"), (stack, level, entity, seed) -> {
                 Integer tier = stack.get(ModDataComponents.SHARD_CHARGE_TIER.get());

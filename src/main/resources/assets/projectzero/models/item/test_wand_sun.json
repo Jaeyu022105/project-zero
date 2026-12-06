@@ -1,6 +1,3 @@
 {
-  "parent": "minecraft:item/handheld",
-  "textures": {
-    "layer0": "projectzero:item/test_wand_sun"
-  }
+  "parent": "projectzero:item/catalyst/sun_wand"
 }

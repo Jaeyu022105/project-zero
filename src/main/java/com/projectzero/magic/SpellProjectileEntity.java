@@ -188,10 +188,15 @@ public class SpellProjectileEntity extends Projectile implements ParryableProjec
         ProjectileUtil.rotateTowardsMovement(this, 1.0F);
     }
 
-    /** Client trail: short and sharp for bolts, embers for lances, crackle for balls (§9d). */
+    /** Client trail: short and sharp for bolts, embers for lances, crackle for balls (§9d), in the element's own particles. */
     private void trail(int kind) {
         Vec3 vel = getDeltaMovement();
         MagicElement el = element();
+        if (tickCount % (kind == KIND_SHARD ? 3 : 1) == 0) {
+            com.projectzero.fx.ElementParticles.burst(com.projectzero.fx.ElementParticles.client(level()), el,
+                    getX() - vel.x * 0.4, getY() - vel.y * 0.4, getZ() - vel.z * 0.4, random,
+                    kind == KIND_BALL || kind == KIND_LANCE ? 2 : 1, 0.1 + size(), 0.01);
+        }
         switch (kind) {
             case KIND_LANCE -> {
                 level().addParticle(Fx.spark(el.edge, 0.7F), getX() - vel.x * 0.6, getY() - vel.y * 0.6, getZ() - vel.z * 0.6,
@@ -330,13 +335,10 @@ public class SpellProjectileEntity extends Projectile implements ParryableProjec
     private void burstFx() {
         if (!(level() instanceof ServerLevel sl)) return;
         MagicElement el = element();
-        int n = kind() == KIND_SHARD ? 3 : 6;
-        sl.sendParticles(Fx.shard(el.edge, 0.9F), getX(), getY(), getZ(), n, 0.08, 0.08, 0.08, 0.12);
-        if (kind() != KIND_SHARD) sl.sendParticles(Fx.rune(el.edge, 0.7F), getX(), getY(), getZ(), 2, 0.1, 0.1, 0.1, 0.02);
+        // Each element lands its own way: a puff of fire, a spray of ice, a crack of sparks... (owner, 2026-12-06).
+        com.projectzero.fx.ElementParticles.impact(sl, el, getX(), getY(), getZ(), kind() == KIND_SHARD ? 0.1F : size());
         sl.sendParticles(Fx.glow(el.core, 1.0F + size()), getX(), getY(), getZ(), 1, 0, 0, 0, 0);
-        // TODO(sound): our own crystal ping per element.
-        sl.playSound(null, getX(), getY(), getZ(), el == MagicElement.FROST ? SoundEvents.GLASS_HIT : SoundEvents.AMETHYST_CLUSTER_HIT,
-                SoundSource.PLAYERS, kind() == KIND_SHARD ? 0.3F : 0.6F, 1.6F);
+        com.projectzero.fx.ElementParticles.impactSound(sl, el, getX(), getY(), getZ(), kind() == KIND_SHARD ? 0.3F : 0.6F);
     }
 
     private void fizzle() {

@@ -1,6 +1,53 @@
 {
-  "parent": "minecraft:item/handheld",
-  "textures": {
-    "layer0": "projectzero:item/apprentice_wand"
-  }
+  "parent": "projectzero:item/catalyst/apprentice_wand",
+  "overrides": [
+    {
+      "predicate": {
+        "projectzero:core": 0.09000000000000001
+      },
+      "model": "projectzero:item/catalyst/arcane_wand"
+    },
+    {
+      "predicate": {
+        "projectzero:core": 0.19
+      },
+      "model": "projectzero:item/catalyst/sun_wand"
+    },
+    {
+      "predicate": {
+        "projectzero:core": 0.29
+      },
+      "model": "projectzero:item/catalyst/frost_wand"
+    },
+    {
+      "predicate": {
+        "projectzero:core": 0.39
+      },
+      "model": "projectzero:item/catalyst/storm_wand"
+    },
+    {
+      "predicate": {
+        "projectzero:core": 0.49
+      },
+      "model": "projectzero:item/catalyst/hex_wand"
+    },
+    {
+      "predicate": {
+        "projectzero:core": 0.59
+      },
+      "model": "projectzero:item/catalyst/soul_wand"
+    },
+    {
+      "predicate": {
+        "projectzero:core": 0.69
+      },
+      "model": "projectzero:item/catalyst/blight_wand"
+    },
+    {
+      "predicate": {
+        "projectzero:core": 0.79
+      },
+      "model": "projectzero:item/catalyst/geomancy_wand"
+    }
+  ]
 }

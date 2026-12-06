@@ -645,6 +645,84 @@ The target is a mage within ±10% of melee.
 
 ---
 
+### Session Log — 2026-12-06 (Claude: every element its own look)
+
+The owner asked for each element to have its own attack design, its own magic circle, and blocky 3D wands and staffs.
+
+**Changes Made**
+
+**Casting circles**
+- Each element has its own outer and inner ring band (`tools/textures/magic_elements.py` → `circle_outer_<el>.png`, `circle_inner_<el>.png`):
+  - Sun: flame tongues.
+  - Frost: an ice-crystal chain.
+  - Storm: broken lightning.
+  - Hex: a thorned chain with eyes.
+  - Soul: wisps on a wave.
+  - Blight: a vine with leaves and spores.
+  - Geomancy: laid stone blocks.
+  - Arcane keeps the rune rails.
+- The bands are used for cast circles, staff ground circles, ultimate sky circles and sigils.
+- Each element also has its own motion (`MagicRenderer.elementSpin`, `elementBright`, `elementScale`):
+  - Sun spins fast and flickers.
+  - Frost and Geomancy tick round in steps.
+  - Storm jerks and flashes.
+  - Hex runs backwards with a heartbeat pulse.
+  - Soul breathes.
+  - Blight drifts.
+- `client/magic/ElementFx` sheds the element's particles around every charging circle. More particles appear per charge tier.
+
+**Particles**
+- `fx/ElementParticles` is one palette per element, used on both client and server:
+  - Sun: flames, embers, smoke.
+  - Frost: snowflakes and ice glints.
+  - Storm: electric sparks.
+  - Hex: violet motes, witch sparkle, ink.
+  - Soul: soul fire and wisps.
+  - Blight: leaves, spores, drips.
+  - Geomancy: stone chips and ash.
+  - Arcane: runes.
+- Spell trails use this palette.
+- Impacts use it too, plus one big piece per element (lava pop, snowball spray, flash, dragon breath, sculk soul, slime, dust burst) and an impact sound per element. The sounds are vanilla placeholders, `TODO(sound)`.
+- Beams, arcs and spikes get the element's particles along their length.
+
+**Spell projectiles** (`SpellProjectileRenderer`)
+- A blocky body turned to its flight:
+  - Sun: a tumbling magma cube (a fireball).
+  - Frost: a long packed-ice shard.
+  - Hex: a crying-obsidian core in a wide violet halo.
+  - Blight: a wobbling moss clump.
+  - Geomancy: a heavy tumbling stone block.
+- Storm, Soul and Arcane have no body. They show their sigil inside the glow: Storm's jitters each tick, Soul's sways, Arcane's turns.
+
+**3D wands and staffs** (`tools/textures/catalyst_models.py`)
+- Cube models (`models/item/catalyst/<style>_staff|_wand.json`), each with a 16x16 parts sheet. One design per element:
+  - Arcane: a floating diamond with orbiting studs.
+  - Sun: a gold sunburst.
+  - Frost: an ice-spike cluster.
+  - Storm: a copper fork with a zigzag lightning gem.
+  - Hex: a black crook with a hanging eye gem.
+  - Soul: an iron lantern cage.
+  - Blight: a gnarled branch with a mushroom cap.
+  - Geomancy: a hewn stone block with orbiting chunks.
+  - Plus a plain oak-and-brass Apprentice look.
+- Gems glow in the dark (Forge face `forge_data` light).
+- The Apprentice Wand and Staff switch to an element's model when a core gem of that element is socketed (item property `projectzero:core`). The test wands use their element's wand.
+- Orb, tome and the Pillarstone Staff are unchanged.
+
+**Verification Executed**
+- `gradlew build` passed.
+- I checked the models in a preview render. runClient loads to the title screen with no model or texture errors in the log.
+- I have not seen the in-game hand poses. The display transforms are first guesses.
+
+**Remaining Recommendations**
+1. Owner check:
+   - Hold each test wand in first and third person and check how it sits in the hand. If needed, tune `display` in `catalyst_models.py` and rerun it.
+   - Cast one spell per element and compare circles, trails and impacts.
+   - Socket a Sun core into an Apprentice Staff: it should turn into the sunburst staff.
+2. Still open: element-specific beam meshes (beams are still one shape, tinted), our own sounds, and School robe models per element.
+
+---
+
 ## Known Gaps & What Needs Work
 
 ### Critical / Blocking
