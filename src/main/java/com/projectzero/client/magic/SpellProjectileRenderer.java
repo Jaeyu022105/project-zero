@@ -51,7 +51,7 @@ public class SpellProjectileRenderer extends EntityRenderer<SpellProjectileEntit
                        MultiBufferSource buffer, int packedLight) {
         MagicElement el = entity.element();
         float t = entity.tickCount + partialTick;
-        float size = 0.3F + entity.size();
+        float size = (0.3F + entity.size()) * com.projectzero.magic.MagicRules.SPELL_VISUAL_SCALE; // big spells
         float pulse = 0.92F + 0.08F * Mth.sin(t * 0.9F);
         float glowK = 1F;
         switch (el) {

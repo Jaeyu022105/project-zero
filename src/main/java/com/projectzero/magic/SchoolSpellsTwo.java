@@ -322,7 +322,7 @@ public final class SchoolSpellsTwo {
             double a = k * Math.PI * 2 / n + p.getYRot() * Math.PI / 180;
             Vec3 start = origin.add(Math.cos(a) * 0.8, 0.3, Math.sin(a) * 0.8);
             SpellProjectileEntity w = SpellProjectileEntity.create(level, p, c.spec().element(), (float) (0.2 * c.scale()),
-                    (float) dmg, 2.0F, 0, 120).kind(SpellProjectileEntity.KIND_MOTE).burst((float) (1.5 * c.scale()));
+                    (float) dmg, 2.0F, 0, 120).kind(SpellProjectileEntity.KIND_MOTE).burst((float) c.area(1.5));
             if (!foes.isEmpty()) w.homing(foes.get(k % foes.size()));
             w.setPos(start);
             w.setDeltaMovement(p.getLookAngle().add(0, 0.15, 0).normalize().scale(0.45));
@@ -398,7 +398,7 @@ public final class SchoolSpellsTwo {
         ServerPlayer p = c.player();
         ServerLevel level = p.serverLevel();
         Vec3 at = aimPoint(p, d(params, "range", 12.0));
-        double r = c.size(d(params, "radius", 3.0));
+        double r = c.area(d(params, "radius", 3.0));
         double dmg = c.damage(d(params, "damage", 3.0));
         for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, new AABB(at, at).inflate(r),
                 e -> MagicDamage.canHit(p, e) && e.distanceToSqr(at) <= r * r)) {
@@ -418,7 +418,7 @@ public final class SchoolSpellsTwo {
         ServerPlayer p = c.player();
         ServerLevel level = p.serverLevel();
         Vec3 center = p.position();
-        double r = c.size(d(params, "radius", 4.0)) + 0.5;
+        double r = c.area(d(params, "radius", 4.0)) + 0.5;
         int seconds = i(params, "seconds", 10);
         int rgb = c.spec().element().edge;
         for (int s = 0; s < seconds; s++) {
@@ -449,7 +449,7 @@ public final class SchoolSpellsTwo {
         flat = flat.lengthSqr() < 1.0E-4 ? new Vec3(0, 0, 1) : flat.normalize();
         Vec3 side = new Vec3(-flat.z, 0, flat.x);
         Vec3 mid = p.position().add(flat.scale(d(params, "distance", 3.0)));
-        int half = (int) Math.round(c.size(d(params, "half_width", 2.0)));
+        int half = (int) Math.round(c.area(d(params, "half_width", 2.0)));
         int height = i(params, "height", 3);
         int life = i(params, "life_ticks", 160);
         BlockState root = Blocks.MANGROVE_ROOTS.defaultBlockState();
@@ -536,7 +536,7 @@ public final class SchoolSpellsTwo {
         Vec3 dir = MagicSpells.aimAssist(p, origin, p.getLookAngle());
         SpellProjectileEntity rock = SpellProjectileEntity.create(level, p, c.spec().element(), size, (float) dmg,
                 (float) poise, pierce, i(params, "life_ticks", 40)).kind(SpellProjectileEntity.KIND_LANCE)
-                .burst((float) (c.fullCast() ? 1.5 * c.scale() : 0));
+                .burst((float) (c.fullCast() ? c.area(1.5) : 0));
         rock.setPos(origin);
         rock.setDeltaMovement(dir.normalize().scale(1.4 + 0.15 * c.tier()));
         level.addFreshEntity(rock);
@@ -624,7 +624,7 @@ public final class SchoolSpellsTwo {
         Vec3 at = t != null ? t.position() : aimPoint(p, d(params, "range", 16.0));
         Vec3 ground = SchoolSpells.groundAt(level, at);
         Vec3 hit = ground != null ? ground : at;
-        double r = c.size(d(params, "radius", 1.6));
+        double r = c.area(d(params, "radius", 1.6));
         double dmg = c.damage(d(params, "damage", 8.0));
         int rgb = c.spec().element().edge;
         int delay = i(params, "delay_ticks", 6);

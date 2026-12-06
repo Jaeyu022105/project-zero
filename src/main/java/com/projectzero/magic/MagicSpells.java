@@ -238,7 +238,7 @@ public final class MagicSpells {
     private static boolean repulse(CastContext c) {
         ServerPlayer p = c.player();
         ServerLevel level = p.serverLevel();
-        double radius = MagicRules.REPULSE_RADIUS * (c.wand() ? 0.85 : 1.0);
+        double radius = MagicRules.REPULSE_RADIUS * (c.wand() ? 0.85 : 1.0) * MagicRules.SPELL_AREA_SCALE;
         double dmg = c.damage(GsonHelper.getAsDouble(c.skill().params(), "damage", 2.0));
         List<LivingEntity> targets = level.getEntitiesOfClass(LivingEntity.class, p.getBoundingBox().inflate(radius),
                 e -> MagicDamage.canHit(p, e) && e.distanceToSqr(p) <= radius * radius);

@@ -54,7 +54,17 @@ public final class MagicRules {
     /** Curve. Spell size on a wand (area, projectile, beam width). Safe 0.5-0.85. */
     public static final double WAND_SPELL_SCALE = 0.65;
     /** Curve. Circle size on a wand. */
-    public static final double WAND_CIRCLE_SCALE = 0.6;
+    public static final double WAND_CIRCLE_SCALE = 0.65;
+    /**
+     * Big spells (owner, 2026-12-06: "every spell bigger"). Knobs for the scale pass:
+     * visuals (projectile bodies, glow, beam and tether width, trails, impact bursts, shockwave rings),
+     * casting circles (snap about 1.2 m, charged 2-4 m, staff ground circle with them), and the
+     * gameplay areas of non-ultimate spells (blasts, cones, sigils, walls, chain jumps). Damage is
+     * unchanged and ultimates keep their §6n sizes. Bigger sprites and meshes, not more particles.
+     */
+    public static final float SPELL_VISUAL_SCALE = 2.0F;
+    public static final float CIRCLE_VISUAL_SCALE = 2.0F;
+    public static final double SPELL_AREA_SCALE = 1.5;
     /** Curve. Ultimate radius on a wand. */
     public static final double WAND_ULT_SCALE = 0.75;
     /** Feel. Wand wind-ups are quicker. */

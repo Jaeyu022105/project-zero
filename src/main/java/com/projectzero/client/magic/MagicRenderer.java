@@ -207,7 +207,7 @@ public final class MagicRenderer {
         // Where the circle hangs (§9b): in front of the casting hand; first person pushed out and scaled.
         Vec3 eye = e.getEyePosition(partial);
         Vec3 look = Vec3.directionFromRotation(pitch, yaw);
-        double dist = firstPerson ? 1.55 : staff ? 1.1 : 0.85;
+        double dist = circleDistance(firstPerson, staff, c.circle);
         Vec3 at = eye.add(look.scale(dist)).add(0, firstPerson ? -0.12 : -0.2, 0).subtract(cam);
         float radius = c.circle * scale * (firstPerson ? 0.8F : 1F);
         float fp = firstPerson ? 0.6F : 1F; // keep the centre readable when it fills the view
@@ -365,7 +365,7 @@ public final class MagicRenderer {
         if (side.lengthSqr() < 1.0E-6) side = dir.cross(new Vec3(0, 1, 0));
         if (side.lengthSqr() < 1.0E-6) side = new Vec3(1, 0, 0);
         float fade = (1F - life);
-        float width = m.width() * (0.35F + 0.65F * fade * fade) * (1F + 0.15F * m.extra());
+        float width = m.width() * VS * (0.35F + 0.65F * fade * fade) * (1F + 0.15F * m.extra());
         Vec3 s = side.normalize().scale(width / 2);
         float k = fade * strength * (0.8F + 0.1F * m.extra());
         int rgb = m.rgb();
@@ -411,7 +411,7 @@ public final class MagicRenderer {
         float life = fx.progress(partial);
         float ease = 1F - (1F - life) * (1F - life);
         float r = Mth.lerp(ease, m.extra() / 100F, m.width());
-        float thick = 0.45F * (1F - life) + 0.05F;
+        float thick = (0.45F * (1F - life) + 0.05F) * VS;
         pose.translate(m.x0() - cam.x, m.y0() - cam.y + 0.05, m.z0() - cam.z);
         pose.mulPose(Axis.XP.rotationDegrees(90F));
         ring(pose, buffers.getBuffer(RenderType.eyes(HALO)), Math.max(0F, r - thick), r, 0F, 1F, 64, 8, m.rgb(),
@@ -516,7 +516,7 @@ public final class MagicRenderer {
             pts[i] = p;
         }
         float k = (1F - life) * (FLASHES() ? 1.1F : 0.8F);
-        float w = m.width() * (el == MagicElement.GEOMANCY ? 1.8F : el == MagicElement.HEX ? 0.7F : 1F);
+        float w = m.width() * VS * (el == MagicElement.GEOMANCY ? 1.8F : el == MagicElement.HEX ? 0.7F : 1F);
         int coreRgb = switch (el) {
             case SUN -> 0xFFE27A;
             case HEX -> 0x2A0A48;
@@ -711,7 +711,7 @@ public final class MagicRenderer {
         u = u.scale(Math.cos(spin)).add(axis.cross(u).scale(Math.sin(spin))).normalize();
         Vec3 v = axis.cross(u).normalize();
         Vec3 tip = a.add(axis.scale(h));
-        float w = m.width();
+        float w = m.width() * (1F + (VS - 1F) * 0.5F); // spikes mark real ground: half the visual boost
         float k = 0.85F * sink;
         int rgb = m.rgb();
         MagicElement el = ElementFx.byColor(rgb);
@@ -798,6 +798,17 @@ public final class MagicRenderer {
         ring(pose, buffers.getBuffer(RenderType.eyes(inner(el))), r * 0.45F, r * 0.58F, -elementSpin(el, t * 1.2F), draw, 32, 4, el.core, k * 0.8F);
         pose.mulPose(Axis.ZP.rotationDegrees(t * 0.6F));
         quad(pose, buffers.getBuffer(RenderType.eyes(GEO[el.ordinal()])), r * 0.42F, el.edge, k * draw);
+    }
+
+    /** Big-spell visual knob (MagicRules). */
+    private static final float VS = com.projectzero.magic.MagicRules.SPELL_VISUAL_SCALE;
+
+    /**
+     * How far in front of the eyes a casting circle hangs: bigger circles hang further out, so a 4 m
+     * charged circle frames the view in first person instead of swallowing it.
+     */
+    public static double circleDistance(boolean firstPerson, boolean staff, float circle) {
+        return firstPerson ? 1.55 + circle * 0.55 : (staff ? 1.1 : 0.85) + circle * 0.25;
     }
 
     private static boolean FLASHES() {

@@ -49,6 +49,16 @@ public record CastContext(ServerPlayer player, Skill skill, SpellSpec spec, int 
         return base * scale;
     }
 
+    /** Area scale of a non-ultimate spell: wand ×0.65 and tier IV, times the big-spell area knob. */
+    public double areaScale() {
+        return scale * MagicRules.SPELL_AREA_SCALE;
+    }
+
+    /** {@code base} blocks of area, scaled by {@link #areaScale()}. */
+    public double area(double base) {
+        return base * areaScale();
+    }
+
     /** Where spells leave the catalyst: in front of the main hand, a little below the eye. */
     public Vec3 castOrigin() {
         Vec3 look = player.getLookAngle();

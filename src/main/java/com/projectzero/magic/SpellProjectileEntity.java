@@ -195,13 +195,13 @@ public class SpellProjectileEntity extends Projectile implements ParryableProjec
         if (tickCount % (kind == KIND_SHARD ? 3 : 1) == 0) {
             com.projectzero.fx.ElementParticles.burst(com.projectzero.fx.ElementParticles.client(level()), el,
                     getX() - vel.x * 0.4, getY() - vel.y * 0.4, getZ() - vel.z * 0.4, random,
-                    kind == KIND_BALL || kind == KIND_LANCE ? 2 : 1, 0.1 + size(), 0.01);
+                    kind == KIND_BALL || kind == KIND_LANCE ? 2 : 1, (0.1 + size()) * MagicRules.SPELL_VISUAL_SCALE, 0.01);
         }
         switch (kind) {
             case KIND_LANCE -> {
                 level().addParticle(Fx.spark(el.edge, 0.7F), getX() - vel.x * 0.6, getY() - vel.y * 0.6, getZ() - vel.z * 0.6,
                         (random.nextDouble() - 0.5) * 0.05, -0.04, (random.nextDouble() - 0.5) * 0.05);
-                if (tickCount % 2 == 0) level().addParticle(Fx.glow(el.core, 0.6F + size()), getX(), getY(), getZ(), 0, 0, 0);
+                if (tickCount % 2 == 0) level().addParticle(Fx.glow(el.core, (0.6F + size()) * MagicRules.SPELL_VISUAL_SCALE), getX(), getY(), getZ(), 0, 0, 0);
             }
             case KIND_BALL -> {
                 if (tickCount % 2 == 0) level().addParticle(Fx.spark(el.edge, 0.9F),
@@ -337,7 +337,7 @@ public class SpellProjectileEntity extends Projectile implements ParryableProjec
         MagicElement el = element();
         // Each element lands its own way: a puff of fire, a spray of ice, a crack of sparks... (owner, 2026-12-06).
         com.projectzero.fx.ElementParticles.impact(sl, el, getX(), getY(), getZ(), kind() == KIND_SHARD ? 0.1F : size());
-        sl.sendParticles(Fx.glow(el.core, 1.0F + size()), getX(), getY(), getZ(), 1, 0, 0, 0, 0);
+        sl.sendParticles(Fx.glow(el.core, (1.0F + size()) * MagicRules.SPELL_VISUAL_SCALE), getX(), getY(), getZ(), 1, 0, 0, 0, 0);
         com.projectzero.fx.ElementParticles.impactSound(sl, el, getX(), getY(), getZ(), kind() == KIND_SHARD ? 0.3F : 0.6F);
     }
 

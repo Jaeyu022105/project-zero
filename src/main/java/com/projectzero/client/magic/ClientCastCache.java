@@ -60,7 +60,7 @@ public final class ClientCastCache {
         c.tier = m.tier();
         c.maxTier = m.maxTier();
         c.windup = Math.max(1, m.windup());
-        c.circle = m.circle();
+        c.circle = m.circle() * com.projectzero.magic.MagicRules.CIRCLE_VISUAL_SCALE; // big circles (owner, 2026-12-06)
         c.rank = m.rank();
         c.flags = m.flags();
         if (ends) {

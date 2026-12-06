@@ -85,8 +85,11 @@ public final class ElementParticles {
 
     /** A spell landing: a burst of its element plus a few big pieces (a puff of fire, a spray of ice...). */
     public static void impact(ServerLevel level, MagicElement el, double x, double y, double z, float size) {
+        // Big spells: the same particle count spread wider, plus one big flash of the element's colour.
+        float big = com.projectzero.magic.MagicRules.SPELL_VISUAL_SCALE;
         int n = 6 + (int) (size * 10);
-        burst(server(level), el, x, y, z, level.random, n, 0.4 + size, 0.12 + size * 0.1);
+        burst(server(level), el, x, y, z, level.random, n, (0.4 + size) * big, (0.12 + size * 0.1) * big);
+        level.sendParticles(com.projectzero.fx.Fx.glow(el.edge, (0.8F + size) * big * 1.5F), x, y, z, 1, 0, 0, 0, 0);
         switch (el) {
             case SUN -> level.sendParticles(ParticleTypes.LAVA, x, y, z, 2, 0.1, 0.1, 0.1, 0);
             case FROST -> level.sendParticles(ParticleTypes.ITEM_SNOWBALL, x, y, z, 6, 0.15, 0.15, 0.15, 0.1);

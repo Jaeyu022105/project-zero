@@ -180,7 +180,7 @@ public final class SchoolSpells {
     private static boolean manaCleave(CastContext c) {
         JsonObject params = c.skill().params();
         ServerPlayer p = c.player();
-        double r = Math.max(2.0, d(params, "radius", 2.5) * (c.wand() ? 0.85 : 1.0));
+        double r = Math.max(2.0, d(params, "radius", 2.5) * (c.wand() ? 0.85 : 1.0) * MagicRules.SPELL_AREA_SCALE);
         Vec3 look = p.getLookAngle();
         Vec3 flat = new Vec3(look.x, 0, look.z).normalize();
         double dmg = c.damage(d(params, "damage", 6.0));
@@ -207,8 +207,8 @@ public final class SchoolSpells {
         JsonObject params = c.skill().params();
         ServerPlayer p = c.player();
         ServerLevel level = p.serverLevel();
-        double r = d(params, "radius", 12.0) * c.scale();
-        int motes = MoteService.detonate(p, Math.max(3.0, 4.0 * c.scale()));
+        double r = c.area(d(params, "radius", 12.0));
+        int motes = MoteService.detonate(p, Math.max(3.0, c.area(4.0)));
         int sigils = SigilService.detonateAll(p);
         double scale = c.damage(d(params, "rupture_mult", 1.0));
         int ruptured = 0;
@@ -238,7 +238,7 @@ public final class SchoolSpells {
         Vec3 origin = c.castOrigin();
         Vec3 dir = MagicSpells.aimAssist(p, origin, p.getLookAngle());
         double dmg = c.damage(MagicSpells.pick(params, "damage", i, new double[]{5, 9, 14}));
-        double burst = MagicSpells.pick(params, "burst_radius", i, new double[]{1.0, 1.8, 2.6}) * c.scale();
+        double burst = MagicSpells.pick(params, "burst_radius", i, new double[]{1.0, 1.8, 2.6}) * c.areaScale();
         MagicSpells.shoot(p.serverLevel(), p, origin, dir, 1.5 + 0.25 * i, (float) ((0.2 + 0.06 * i) * c.scale()),
                 dmg, (float) (3 + 2 * i), 30, c.spec().element(), SpellProjectileEntity.KIND_LANCE).burst((float) burst);
         // TODO(sound): our own fire spear launch.
@@ -251,7 +251,7 @@ public final class SchoolSpells {
         JsonObject params = c.skill().params();
         ServerPlayer p = c.player();
         ServerLevel level = p.serverLevel();
-        double range = d(params, "range", 8.0) * c.scale();
+        double range = c.area(d(params, "range", 8.0));
         int blind = GsonHelper.getAsInt(params, "blind_ticks", 40);
         Vec3 eye = p.getEyePosition(), look = p.getLookAngle();
         for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, p.getBoundingBox().inflate(range),
@@ -352,7 +352,7 @@ public final class SchoolSpells {
         ServerPlayer p = c.player();
         ServerLevel level = p.serverLevel();
         int i = c.tier();
-        int length = (int) Math.round(MagicSpells.pick(params, "length", i, new double[]{6, 9, 12}) * c.scale());
+        int length = (int) Math.round(MagicSpells.pick(params, "length", i, new double[]{6, 9, 12}) * c.areaScale());
         double dmg = c.damage(MagicSpells.pick(params, "damage", i, new double[]{5, 8, 12}));
         double height = 1.1 + 0.35 * i;
         Vec3 look = p.getLookAngle();
@@ -410,7 +410,7 @@ public final class SchoolSpells {
         ServerPlayer p = c.player();
         ServerLevel level = p.serverLevel();
         double range = d(params, "range", 10.0);
-        double jump = d(params, "jump_radius", 5.0) * (c.wand() ? 0.85 : 1.0);
+        double jump = d(params, "jump_radius", 5.0) * (c.wand() ? 0.85 : 1.0) * MagicRules.SPELL_AREA_SCALE;
         double dmg = c.damage(d(params, "damage", 5.0));
         Vec3 eye = p.getEyePosition(), look = p.getLookAngle();
         Vec3 end = eye.add(look.scale(range));
@@ -504,7 +504,7 @@ public final class SchoolSpells {
         }
         Vec3 at = hit.getDirection() == net.minecraft.core.Direction.UP ? hit.getLocation()
                 : Vec3.atBottomCenterOf(hit.getBlockPos().relative(hit.getDirection()));
-        double radius = d(params, "radius", 1.5) * c.scale() + 0.4;
+        double radius = c.area(d(params, "radius", 1.5)) + 0.4;
         double dmg = c.damage(d(params, "damage", 6.0));
         int root = GsonHelper.getAsInt(params, "root_ticks", 40);
         SigilService.place(c, at, radius, GsonHelper.getAsInt(params, "arm_ticks", MagicRules.SIGIL_ARM_TICKS),
@@ -538,10 +538,10 @@ public final class SchoolSpells {
         Vec3 dir = p.getLookAngle();
         double dmg = c.damage(MagicSpells.pick(params, "damage", i, new double[]{4, 6, 9}));
         double zap = c.damage(MagicSpells.pick(params, "zap_damage", i, new double[]{1.5, 2.5, 3.5}));
-        double zapR = (2.0 + 0.5 * i) * c.scale();
+        double zapR = c.area(2.0 + 0.5 * i);
         MagicSpells.shoot(p.serverLevel(), p, origin, dir, 0.32 + 0.05 * i, (float) ((0.3 + 0.1 * i) * c.scale()), dmg, 4.0F,
                 GsonHelper.getAsInt(params, "life_ticks", 60), c.spec().element(), SpellProjectileEntity.KIND_BALL)
-                .zap((float) zapR, (float) zap).burst((float) (2.5 * c.scale()));
+                .zap((float) zapR, (float) zap).burst((float) c.area(2.5));
         // TODO(sound): our own ball hum.
         sound(p, SoundEvents.BEACON_ACTIVATE, 0.6F, 1.8F);
         return true;

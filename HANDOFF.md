@@ -890,6 +890,32 @@ The coordinator relayed the owner's "continue": next are the ultimate cinematic 
 
 ---
 
+### Session Log — 2026-12-06 (Claude: big spells scale pass)
+
+The owner wants every spell bigger, with large flashy spells. The coordinator relayed the spec.
+
+**Changes Made** (all knobs in `MagicRules`)
+- **`SPELL_VISUAL_SCALE` 2.0**: visuals only, hitboxes unchanged.
+  - Projectile bodies and glows, beam and tether width (with their element decorations), trail spread, impact burst spread and flash, hit sparks, and shockwave ring thickness.
+  - Spikes get half the boost, since they mark real ground.
+  - Impacts keep the same particle count, spread wider, plus one big element-coloured glow sprite. The particle budget is unchanged.
+- **`CIRCLE_VISUAL_SCALE` 2.0**: applied on the client in `ClientCastCache`, so it covers players and enemy casters.
+  - A snap circle is about 1.2 m, charged circles 2-4.4 m, and the staff ground circle grows with them.
+  - Bigger circles hang further out (`MagicRenderer.circleDistance`), so in first person they frame the view instead of filling it.
+- **`SPELL_AREA_SCALE` 1.5**: gameplay areas of non-ultimate spells, via `CastContext.area()`/`areaScale()`. It covers:
+  - Mana Cleave, Arcane Detonation (and the motes it sets off), Ember Lance burst, Flashpoint cone, Glacial Spire line, Arc Lash jumps, Static Snare, Ball Lightning zap and burst.
+  - Wisp Lanterns burst, Spore Burst, Bloomfield, Rootwall width, Stone Cannon burst, Spectral Blade, Repulse.
+  - Damage is unchanged. Ultimates keep their §6n sizes.
+- **`WAND_CIRCLE_SCALE`** 0.6 → 0.65, the same as the wand spell scale.
+
+**Balance note**
+- 1.5× radius is 2.25× the area, so AoE spells hit more mobs per cast at the same mana. This is worth a look in the next balance pass (Arcane Detonation at 18 blocks and Bloomfield at 6 are the big ones).
+
+**Verification Executed**
+- `gradlew build` passed. runClient result below.
+
+---
+
 ## Known Gaps & What Needs Work
 
 ### Critical / Blocking

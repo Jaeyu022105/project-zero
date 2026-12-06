@@ -37,7 +37,7 @@ public final class ElementFx {
             if (e == null) continue;
             boolean fp = e == mc.player && mc.options.getCameraType().isFirstPerson();
             Vec3 look = e.getLookAngle();
-            Vec3 at = e.getEyePosition().add(look.scale(fp ? 1.55 : c.staff() ? 1.1 : 0.85)).add(0, fp ? -0.12 : -0.2, 0);
+            Vec3 at = e.getEyePosition().add(look.scale(MagicRenderer.circleDistance(fp, c.staff(), c.circle))).add(0, fp ? -0.12 : -0.2, 0);
             float r = c.circle * (fp ? 0.8F : 1F);
             int count = 1 + c.tier;
             for (int i = 0; i < count; i++) around(level, MagicElement.byId(c.element), at, look, r, level.random);
@@ -56,7 +56,7 @@ public final class ElementFx {
         if (e == null) return;
         boolean fp = e == mc.player && mc.options.getCameraType().isFirstPerson();
         Vec3 look = e.getLookAngle();
-        Vec3 at = e.getEyePosition().add(look.scale(fp ? 1.55 : c.staff() ? 1.1 : 0.85)).add(0, fp ? -0.12 : -0.2, 0);
+        Vec3 at = e.getEyePosition().add(look.scale(MagicRenderer.circleDistance(fp, c.staff(), c.circle))).add(0, fp ? -0.12 : -0.2, 0);
         float r = c.circle * (fp ? 0.8F : 1F);
         MagicElement el = MagicElement.byId(c.element);
         Vec3 right = look.cross(new Vec3(0, 1, 0));
