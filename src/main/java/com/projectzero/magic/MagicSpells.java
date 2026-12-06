@@ -197,6 +197,11 @@ public final class MagicSpells {
         // Scorch dot where the ray ends, and a fading line of motes in the air (§6a).
         level.sendParticles(Fx.glow(c.spec().element().core, 1.2F + c.tier() * 0.4F), end.x, end.y, end.z, 1, 0, 0, 0, 0);
         level.sendParticles(Fx.spark(rgb, 1.0F), end.x, end.y, end.z, 6 + 3 * c.tier(), 0.1, 0.1, 0.1, 0.15);
+        // A full charge bores a tunnel on from where the ray meets the ground (block destruction, owner 2026-12-06).
+        if (full && block.getType() != HitResult.Type.MISS) {
+            BlockBlast.tunnel(p, "piercingRay", end.subtract(look.scale(0.5)), look, MagicRules.BLAST_TUNNEL_LENGTH * c.scale(),
+                    MagicRules.BLAST_TUNNEL_RADIUS * (c.wand() ? 0.8 : 1.0), c.spec().element(), MagicRules.BLAST_HARDNESS);
+        }
         if (full && !c.wand()) {
             // Staff full-cast recoil pushes the caster back a little (§9c).
             p.push(-look.x * 0.25, 0.02, -look.z * 0.25);

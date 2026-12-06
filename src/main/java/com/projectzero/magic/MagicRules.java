@@ -212,6 +212,42 @@ public final class MagicRules {
     public static final int METEOR_MAX_IN_FLIGHT = 8;
     /** Gate. Changed blocks per ultimate, and when scars heal (30-60 s). */
     public static final int SCAR_CAP = 600;
+    /** Feel. Spell block destruction (BlockBlast, owner 2026-12-06). Largest crater radius (blocks). */
+    public static final double BLAST_MAX_RADIUS = 10.0;
+    /** Feel. Craters are this much shallower than wide (a bowl, not a ball). */
+    public static final double BLAST_DEPTH_FACTOR = 0.6;
+    /** Safety. Most blocks one blast may break. */
+    public static final int BLAST_MAX_BLOCKS = 1600;
+    /** Safety. Blasts running at once (the oldest is dropped). */
+    public static final int BLAST_MAX_JOBS = 24;
+    /** Feel/perf. Blocks broken per server tick across all blasts, so a crater grows over a few ticks. */
+    public static final int BLAST_BLOCKS_PER_TICK = 90;
+    /** Feel. Break dust and sound on one block in this many. */
+    public static final int BLAST_DUST_EVERY = 5;
+    /** Feel. About one broken block in this many flies out as debris, up to the cap per blast. */
+    public static final int BLAST_DEBRIS_CHANCE = 4;
+    public static final int BLAST_DEBRIS_CAP = 28;
+    /** Gate. Hardest block (destroy speed) a normal blast breaks: stone, deepslate, ores; not iron blocks or obsidian. */
+    public static final float BLAST_HARDNESS = 4.5F;
+    /** Gate. Hardest block an ultimate breaks (still not obsidian). */
+    public static final float BLAST_HARDNESS_ULTIMATE = 25F;
+    /** Safety. Nothing breaks this close to Association or mage tower staff (their buildings). */
+    public static final double BLAST_KEEPER_RADIUS = 40.0;
+    /** Feel. In permanent mode about one surface block in this many is flung out whole as rubble, up to the cap per blast. */
+    public static final int BLAST_FLUNG_CHANCE = 7;
+    public static final int BLAST_FLUNG_CAP = 14;
+    /** Feel. Healing ground (gamerule magicTerrainHeal) comes back after 60-120 s. */
+    public static final int BLAST_HEAL_MIN_TICKS = 1200;
+    public static final int BLAST_HEAL_MAX_TICKS = 2400;
+    /** Feel. A lance or ball burst this big or bigger also blows a crater, of this fraction of its radius. */
+    public static final double BLAST_MIN_BURST = 1.8;
+    public static final double BLAST_BURST_CRATER = 0.6;
+    /** Feel. A full-charge Piercing Ray bores a tunnel this long (wand ×0.65) and wide. */
+    public static final double BLAST_TUNNEL_LENGTH = 14.0;
+    public static final double BLAST_TUNNEL_RADIUS = 1.3;
+    /** Feel. Skyfall meteor crater and Dawnbreak crater (fraction of the ultimate's radius, capped by BLAST_MAX_RADIUS). */
+    public static final double BLAST_METEOR_CRATER = 2.6;
+    public static final double BLAST_DAWNBREAK_CRATER = 0.3;
     public static final int SCAR_RESTORE_MIN_TICKS = 600;
     public static final int SCAR_RESTORE_MAX_TICKS = 1200;
 

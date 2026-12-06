@@ -272,6 +272,11 @@ public final class ModNetwork {
         CHANNEL.send(message, PacketDistributor.TRACKING_ENTITY_AND_SELF.with(entity));
     }
 
+    /** Sends to every client that has the chunk at {@code pos} loaded. */
+    public static void sendNear(net.minecraft.server.level.ServerLevel level, net.minecraft.core.BlockPos pos, Object message) {
+        CHANNEL.send(message, PacketDistributor.TRACKING_CHUNK.with(level.getChunkAt(pos)));
+    }
+
     public static void sendToServer(Object message) {
         CHANNEL.send(message, PacketDistributor.SERVER.noArg());
     }

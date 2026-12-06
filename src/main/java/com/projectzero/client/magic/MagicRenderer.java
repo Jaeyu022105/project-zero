@@ -130,6 +130,7 @@ public final class MagicRenderer {
                 case SpellFxPacket.KIND_SKY -> sky(pose, buffers, fx, partial, cam);
                 case SpellFxPacket.KIND_METEOR -> meteor(pose, buffers, camera, fx, partial, cam);
                 case SpellFxPacket.KIND_CONJURE -> conjure(pose, buffers, mc, camera, fx, partial, cam);
+                case SpellFxPacket.KIND_DEBRIS -> debris(pose, buffers, mc, fx, partial, cam);
                 default -> {}
             }
             pose.popPose();
@@ -144,6 +145,36 @@ public final class MagicRenderer {
             for (ResourceLocation[] pair : set) for (ResourceLocation tex : pair) buffers.endBatch(RenderType.eyes(tex));
         }
         for (ResourceLocation tex : HD_SUB) buffers.endBatch(RenderType.eyes(tex));
+        buffers.endBatch(); // debris blocks (solid and cutout block layers)
+    }
+
+    /**
+     * A tumbling chunk of a broken block thrown out of a spell crater (MagicTerrain): the real block
+     * model, shrunk, spinning on a random axis, falling under gravity and shrinking away at the end.
+     * Client only; it never lands.
+     */
+    private static void debris(PoseStack pose, MultiBufferSource buffers, Minecraft mc, ClientMagicFx.Fx fx,
+                               float partial, Vec3 cam) {
+        SpellFxPacket m = fx.m;
+        net.minecraft.world.level.block.state.BlockState st = net.minecraft.world.level.block.Block.stateById(m.extra());
+        if (st.isAir() || st.getRenderShape() != net.minecraft.world.level.block.RenderShape.MODEL) return;
+        float t = fx.age + partial;
+        double g = 0.045;
+        double x = m.x0() + m.x1() * t, y = m.y0() + m.y1() * t - 0.5 * g * t * t, z = m.z0() + m.z1() * t;
+        float shrink = Mth.clamp((m.ticks() - t) / 8F, 0F, 1F);
+        float s = m.width() * shrink;
+        if (s <= 0.01F) return;
+        java.util.Random seed = new java.util.Random(fx.hashCode());
+        org.joml.Vector3f axis = new org.joml.Vector3f(seed.nextFloat() - 0.5F, seed.nextFloat() - 0.5F, seed.nextFloat() - 0.5F);
+        if (axis.lengthSquared() < 1.0E-4F) axis.set(0, 1, 0);
+        axis.normalize();
+        float spin = (8F + seed.nextFloat() * 14F) * t;
+        int light = net.minecraft.client.renderer.LevelRenderer.getLightColor(mc.level, net.minecraft.core.BlockPos.containing(x, y, z));
+        pose.translate(x - cam.x, y - cam.y, z - cam.z);
+        pose.mulPose(new org.joml.Quaternionf().rotateAxis(spin * Mth.DEG_TO_RAD, axis));
+        pose.scale(s, s, s);
+        pose.translate(-0.5F, -0.5F, -0.5F);
+        mc.getBlockRenderer().renderSingleBlock(st, pose, buffers, light, net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY);
     }
 
     private static ResourceLocation outer(MagicElement el) {

@@ -14,7 +14,7 @@ public final class ClientMagicFx {
     private ClientMagicFx() {}
 
     /** Hard cap so a flood of packets can never stall a frame. */
-    private static final int MAX = 64;
+    private static final int MAX = 192;
 
     public static final class Fx {
         public final SpellFxPacket m;

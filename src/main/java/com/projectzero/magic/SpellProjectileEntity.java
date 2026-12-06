@@ -319,6 +319,10 @@ public class SpellProjectileEntity extends Projectile implements ParryableProjec
     private void areaBurst() {
         if (burstRadius <= 0 || !(getOwner() instanceof ServerPlayer caster) || !(level() instanceof ServerLevel sl)) return;
         float r = burstRadius;
+        // A big burst blows a crater (owner, 2026-12-06).
+        if (r >= MagicRules.BLAST_MIN_BURST) {
+            BlockBlast.crater(caster, "spellBursts", position(), r * MagicRules.BLAST_BURST_CRATER, element(), MagicRules.BLAST_HARDNESS);
+        }
         for (LivingEntity e : sl.getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(r),
                 e -> MagicDamage.canHit(caster, e) && e.distanceToSqr(this) <= r * r && !struck.contains(e.getId()))) {
             MagicDamage.hit(caster, e, damage * 0.5, poise * 0.5, element(), this, HitJuice.Weight.LIGHT);

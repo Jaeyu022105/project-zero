@@ -100,7 +100,15 @@ public final class TerrainScars extends SavedData {
             Map.Entry<BlockPos, Scar> e = it.next();
             if (e.getValue().restoreAt > now) continue;
             if (!level.isLoaded(e.getKey())) continue;
-            restore(level, e.getKey(), e.getValue());
+            // Never heal a block into someone standing in the hole: try again a little later.
+            Scar s = e.getValue();
+            if (!s.original.isAir() && s.placed.isAir() && !level.getEntitiesOfClass(net.minecraft.world.entity.LivingEntity.class,
+                    new net.minecraft.world.phys.AABB(e.getKey())).isEmpty()) {
+                e.setValue(new Scar(s.original, s.placed, now + 40 + level.getRandom().nextInt(60)));
+                dirty = true;
+                continue;
+            }
+            restore(level, e.getKey(), s);
             it.remove();
             dirty = true;
         }

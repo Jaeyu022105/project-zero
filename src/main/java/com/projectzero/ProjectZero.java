@@ -58,6 +58,7 @@ public final class ProjectZero {
         GateRules.init();
         com.projectzero.gates.HardStartRules.init();
         com.projectzero.gates.SealedZoneRules.init();
+        com.projectzero.magic.BlockBlast.init();
         context.registerConfig(net.minecraftforge.fml.config.ModConfig.Type.CLIENT, com.projectzero.config.ClientConfig.SPEC);
         ModNetwork.register();
         com.projectzero.magic.MagicSpells.init();

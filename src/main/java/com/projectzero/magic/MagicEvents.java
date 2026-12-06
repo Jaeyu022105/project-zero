@@ -82,11 +82,13 @@ public final class MagicEvents {
         for (net.minecraft.server.level.ServerLevel level : event.getServer().getAllLevels()) TerrainScars.tick(level);
         WeatherZoneService.tick(event.getServer());
         Ultimates.tickAegis(event.getServer());
+        BlockBlast.tick();
     }
 
     /** Ultimate scars heal at once when the server stops, so a crater never outlives the session by accident. */
     @SubscribeEvent
     public static void onServerStopping(net.minecraftforge.event.server.ServerStoppingEvent event) {
+        BlockBlast.clear();
         for (net.minecraft.server.level.ServerLevel level : event.getServer().getAllLevels()) TerrainScars.restoreAll(level);
     }
 

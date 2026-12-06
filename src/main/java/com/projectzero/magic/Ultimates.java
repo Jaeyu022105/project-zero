@@ -185,8 +185,9 @@ public final class Ultimates {
                 level.sendParticles(ParticleTypes.LAVA, land.x, land.y + 0.3, land.z, 6, 0.6, 0.2, 0.6, 0.1);
                 level.sendParticles(ParticleTypes.LARGE_SMOKE, land.x, land.y + 0.5, land.z, 8, 0.8, 0.4, 0.8, 0.02);
                 level.playSound(null, land.x, land.y, land.z, SoundEvents.GENERIC_EXPLODE.value(), SoundSource.PLAYERS, 1.6F, 0.7F);
-                // A small crater that heals: blackstone with a magma heart.
-                if (scarBudget[0] > 0) {
+                // Each meteor blows a real crater (owner, 2026-12-06); the rim takes the element.
+                BlockBlast.crater(p, "skyfall", land, MagicRules.BLAST_METEOR_CRATER * c.scale(), el, MagicRules.BLAST_HARDNESS_ULTIMATE);
+                if (scarBudget[0] > 0 && !BlockBlast.enabled(level, "skyfall")) {
                     BlockPos c0 = BlockPos.containing(land.x, land.y - 1, land.z);
                     scarBudget[0] -= TerrainScars.scar(level, p, TerrainScars.surfaceDisc(level, c0, 1.6),
                             st -> st.getFluidState().isEmpty() && st.isCollisionShapeFullBlock(level, c0)
@@ -411,10 +412,12 @@ public final class Ultimates {
             level.sendParticles(ParticleTypes.EXPLOSION_EMITTER, center.x, center.y + 1, center.z, 2, 1.0, 0.5, 1.0, 0);
             level.sendParticles(ParticleTypes.FLAME, center.x, center.y + 1, center.z, (int) Math.min(300, r * 12), r * 0.5, 1.0, r * 0.5, 0.15);
             level.playSound(null, center.x, center.y, center.z, SoundEvents.GENERIC_EXPLODE.value(), SoundSource.PLAYERS, 5.0F, 0.5F);
-            // Scorched ground that heals: the inner half turns to coarse dirt, magma at the heart.
+            // The sun strikes a crater at the heart (owner, 2026-12-06), and the ground around it scorches.
+            BlockBlast.crater(p, "dawnbreak", center, r * MagicRules.BLAST_DAWNBREAK_CRATER, el, MagicRules.BLAST_HARDNESS_ULTIMATE);
             BlockPos c0 = BlockPos.containing(center.x, center.y - 1, center.z);
-            TerrainScars.scar(level, p, TerrainScars.surfaceDisc(level, c0, r * 0.5), st -> scorched(st, level.getRandom()),
-                    MagicRules.SCAR_CAP);
+            // After the crater has opened, so the scorch never shields the blocks it should break.
+            MagicScheduler.later(30, () -> TerrainScars.scar(level, p, TerrainScars.surfaceDisc(level, c0, r * 0.5),
+                    st -> scorched(st, level.getRandom()), MagicRules.SCAR_CAP));
         });
         return true;
     }

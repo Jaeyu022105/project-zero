@@ -45,6 +45,8 @@ public record SpellFxPacket(int kind, double x0, double y0, double z0, double x1
      * width = radius, ticks = life; extra = element ordinal | launch tick << 4 | caster entity id << 8.
      */
     public static final int KIND_CONJURE = 13;
+    /** A tumbling chunk of a broken block: (x0..) start, (x1..) velocity per tick, width = size, extra = block state id. */
+    public static final int KIND_DEBRIS = 14;
 
     public static void encode(SpellFxPacket m, FriendlyByteBuf buf) {
         buf.writeByte(m.kind);
