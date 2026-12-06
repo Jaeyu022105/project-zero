@@ -26,12 +26,12 @@ import org.jetbrains.annotations.Nullable;
  * <ul>
  *   <li>Sun: a tumbling magma cube wrapped in flame glow (a fireball).</li>
  *   <li>Frost: a long packed-ice shard pointing where it flies.</li>
- *   <li>Storm: no body, a jittering bolt sigil that flickers every tick.</li>
+ *   <li>Storm: no body, a jittering bolt sigil with crackling arcs that re-roll every tick.</li>
  *   <li>Hex: a crying-obsidian core inside a slow violet halo.</li>
- *   <li>Soul: no body, a pale wisp that wobbles with a soul-teal rim.</li>
+ *   <li>Soul: no body, a pale wisp with a long swaying ghost tail.</li>
  *   <li>Blight: a lumpy moss clump that wobbles as it flies.</li>
  *   <li>Geomancy: a heavy tumbling stone block, bigger than the rest.</li>
- *   <li>Arcane: the plain bright bolt with its square sigil turning inside.</li>
+ *   <li>Arcane: the bright bolt with its square sigil turning inside and three rune motes orbiting it.</li>
  * </ul>
  */
 public class SpellProjectileRenderer extends EntityRenderer<SpellProjectileEntity> {
@@ -88,8 +88,36 @@ public class SpellProjectileRenderer extends EntityRenderer<SpellProjectileEntit
             pose.popPose();
         }
 
-        // 2. The glow, always facing the camera.
         VertexConsumer vc = buffer.getBuffer(RenderType.eyes(GLOW));
+        // 2. Tails and orbits in world space (owner, 2026-12-06: every element its own attack design).
+        net.minecraft.world.phys.Vec3 vel = entity.getDeltaMovement();
+        net.minecraft.world.phys.Vec3 back = vel.lengthSqr() < 1.0E-6 ? new net.minecraft.world.phys.Vec3(0, 0, -1) : vel.normalize().scale(-1);
+        switch (el) {
+            case SUN -> tail(pose, vc, back, size, t, 7, 0.16F, 0.0F, 0xFF6A1E, 0xFFD24A);   // a comet of flame
+            case SOUL -> tail(pose, vc, back, size, t, 9, 0.2F, 0.22F, el.edge, 0xE9FFFB);   // a swaying ghost tail
+            case FROST -> tail(pose, vc, back, size * 0.6F, t, 4, 0.18F, 0.0F, el.edge, 0xFFFFFF); // a cold streak
+            case BLIGHT -> tail(pose, vc, back, size * 0.7F, t, 5, 0.14F, 0.1F, 0x6BBF3A, 0x3E7A22);
+            case ARCANE -> {
+                // Three rune motes orbiting the flight line.
+                net.minecraft.world.phys.Vec3 side = back.cross(new net.minecraft.world.phys.Vec3(0, 1, 0));
+                if (side.lengthSqr() < 1.0E-6) side = new net.minecraft.world.phys.Vec3(1, 0, 0);
+                side = side.normalize();
+                net.minecraft.world.phys.Vec3 up = side.cross(back).normalize();
+                for (int i = 0; i < 3; i++) {
+                    double a = t * 0.45 + i * Math.PI * 2 / 3;
+                    net.minecraft.world.phys.Vec3 o = side.scale(Math.cos(a) * size * 1.4).add(up.scale(Math.sin(a) * size * 1.4));
+                    pose.pushPose();
+                    pose.translate(o.x, o.y, o.z);
+                    pose.mulPose(this.entityRenderDispatcher.cameraOrientation());
+                    pose.mulPose(Axis.ZP.rotationDegrees(45F));
+                    quad(pose, vc, size * 0.28F, 0xC8F0FF, 0.9F);
+                    pose.popPose();
+                }
+            }
+            default -> {}
+        }
+
+        // 3. The glow, always facing the camera.
         pose.pushPose();
         pose.mulPose(this.entityRenderDispatcher.cameraOrientation());
         pose.mulPose(Axis.ZP.rotationDegrees(t * 18F));
@@ -97,6 +125,17 @@ public class SpellProjectileRenderer extends EntityRenderer<SpellProjectileEntit
         if (el == MagicElement.HEX) halo = 1.7F;
         quad(pose, vc, size * pulse * halo, el.edge, glowK * (body != null ? 0.7F : 1F));
         if (body == null) quad(pose, vc, size * 0.45F, el.core, glowK);
+        if (el == MagicElement.STORM) {
+            // Crackling arcs out of the ball, re-rolled every tick.
+            java.util.Random rnd = new java.util.Random(entity.getId() * 31L + entity.tickCount);
+            for (int i = 0; i < 4; i++) {
+                float a = rnd.nextFloat() * Mth.TWO_PI, len = size * (1.1F + rnd.nextFloat() * 0.9F);
+                float kink = (rnd.nextFloat() - 0.5F) * 0.9F;
+                float mx = Mth.cos(a + kink) * len * 0.5F, my = Mth.sin(a + kink) * len * 0.5F;
+                line(pose, vc, 0, 0, mx, my, size * 0.12F, 0xFFFDE0);
+                line(pose, vc, mx, my, Mth.cos(a) * len, Mth.sin(a) * len, size * 0.09F, el.edge);
+            }
+        }
         // 3. A sigil inside the bodiless spells: the storm bolt jitters, the soul wisp sways, arcane turns.
         if (el == MagicElement.STORM || el == MagicElement.SOUL || el == MagicElement.ARCANE) {
             float rot = switch (el) {
@@ -109,6 +148,42 @@ public class SpellProjectileRenderer extends EntityRenderer<SpellProjectileEntit
         }
         pose.popPose();
         super.render(entity, entityYaw, partialTick, pose, buffer, packedLight);
+    }
+
+    /** A tail of shrinking glows behind the spell, fading from {@code head} to {@code tip}, with an optional sway. */
+    private void tail(PoseStack pose, VertexConsumer vc, net.minecraft.world.phys.Vec3 back, float size, float t, int n,
+                      float spacing, float sway, int head, int tip) {
+        net.minecraft.world.phys.Vec3 side = back.cross(new net.minecraft.world.phys.Vec3(0, 1, 0));
+        if (side.lengthSqr() < 1.0E-6) side = new net.minecraft.world.phys.Vec3(1, 0, 0);
+        side = side.normalize();
+        for (int i = 1; i <= n; i++) {
+            float f = i / (float) n;
+            double d = i * spacing * (1 + size);
+            net.minecraft.world.phys.Vec3 o = back.scale(d).add(side.scale(Math.sin(t * 0.5 - i * 0.8) * sway * f));
+            int rgb = lerpRgb(head, tip, f);
+            pose.pushPose();
+            pose.translate(o.x, o.y, o.z);
+            pose.mulPose(this.entityRenderDispatcher.cameraOrientation());
+            quad(pose, vc, size * (1F - f * 0.75F), rgb, 0.8F * (1F - f * 0.8F));
+            pose.popPose();
+        }
+    }
+
+    private static int lerpRgb(int a, int b, float f) {
+        int r = (int) Mth.lerp(f, (a >> 16) & 0xFF, (b >> 16) & 0xFF), g = (int) Mth.lerp(f, (a >> 8) & 0xFF, (b >> 8) & 0xFF),
+                bl = (int) Mth.lerp(f, a & 0xFF, b & 0xFF);
+        return (r << 16) | (g << 8) | bl;
+    }
+
+    /** A thin flat line in the billboard plane. */
+    private static void line(PoseStack pose, VertexConsumer vc, float x0, float y0, float x1, float y1, float w, int rgb) {
+        float dx = x1 - x0, dy = y1 - y0, l = Mth.sqrt(dx * dx + dy * dy);
+        if (l < 1.0E-4F) return;
+        float nx = -dy / l * w, ny = dx / l * w;
+        PoseStack.Pose p = pose.last();
+        float r = ((rgb >> 16) & 0xFF) / 255F, g = ((rgb >> 8) & 0xFF) / 255F, b = (rgb & 0xFF) / 255F;
+        float[][] q = {{x0 - nx, y0 - ny, 0.5F, 1}, {x1 - nx, y1 - ny, 0.5F, 1}, {x1 + nx, y1 + ny, 0.5F, 0}, {x0 + nx, y0 + ny, 0.5F, 0}};
+        for (float[] c : q) MagicRenderer.vertex(vc, p, c[0], c[1], 0, c[2], c[3], r, g, b, 0, 0, 1);
     }
 
     private static @Nullable BlockState body(MagicElement el) {
