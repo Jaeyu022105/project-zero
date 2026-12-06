@@ -545,7 +545,7 @@ Additional player NBT keys (all copied on `PlayerEvent.Clone`):
 
 **Remaining Recommendations**
 1. Owner check:
-   - `/pz skill tier` (or the upgrade button) to put Ember Lance on tier IV: two lances should fly.
+   - `/pz skill points add 6` and `/pz skill upgrade projectzero:ember_lance` three times (needs level 50) to put Ember Lance on tier IV: two lances should fly.
    - Piercing Ray on V: shorter cooldown.
    - Cast Frost and then Storm on tier III: a bigger shatter.
 
