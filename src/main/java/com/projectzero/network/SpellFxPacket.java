@@ -29,6 +29,10 @@ public record SpellFxPacket(int kind, double x0, double y0, double z0, double x1
     public static final int KIND_CRACK = 7;
     /** Mirror Ward pane: (x0,y0,z0) centre, (x1,z1) facing, width = half size. */
     public static final int KIND_MIRROR = 8;
+    /** Ultimate sky circle: (x0,y0,z0) centre in the sky, width = radius, extra = element ordinal. */
+    public static final int KIND_SKY = 9;
+    /** A falling meteor from (x0..) to (x1..) over {@code ticks}, width = head size. */
+    public static final int KIND_METEOR = 10;
 
     public static void encode(SpellFxPacket m, FriendlyByteBuf buf) {
         buf.writeByte(m.kind);

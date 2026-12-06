@@ -39,7 +39,7 @@ public final class ModNetwork {
     // 33: SkillProgressPacket (Skills window upgrade/keep buttons); SkillMeta carries keep state.
     // 34: magic casting (CastInputPacket, CastStatePacket, SpellFxPacket, WardPacket, WardStatePacket, TestWandPacket).
     // 35: spell wheel (SpellWheelPacket, SpellWheelDataPacket).
-    private static final int PROTOCOL_VERSION = 37;
+    private static final int PROTOCOL_VERSION = 38;
 
     public static final SimpleChannel CHANNEL = ChannelBuilder
             .named(ProjectZero.id("main"))

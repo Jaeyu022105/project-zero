@@ -1,0 +1,35 @@
+{
+  "id": "projectzero:skyfall",
+  "type": "active",
+  "source": "school",
+  "school": "sun",
+  "element": "sun",
+  "tier": 6,
+  "role": "ultimate",
+  "cast": {
+    "type": "ritual",
+    "windup_ticks": 60,
+    "move_speed": 0.0,
+    "interruptible": true
+  },
+  "circle": {
+    "style": "sun",
+    "radius": 3.0,
+    "placement": "ground"
+  },
+  "mana_cost": 180,
+  "cooldown_ticks": 6000,
+  "unlock_level": 75,
+  "behavior": "projectzero:skyfall",
+  "params": {
+    "base_radius": 12.0,
+    "growth": 0.4,
+    "max_radius": 32.0,
+    "damage": 14.0,
+    "blast_radius": 3.0,
+    "duration_ticks": 100
+  },
+  "analysis": {
+    "learnable": false
+  }
+}

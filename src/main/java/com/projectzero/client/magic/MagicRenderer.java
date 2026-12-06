@@ -103,6 +103,8 @@ public final class MagicRenderer {
                 case SpellFxPacket.KIND_SPIKE -> spike(pose, buffers, fx, partial, cam);
                 case SpellFxPacket.KIND_SIGIL -> sigil(pose, buffers, fx, partial, cam);
                 case SpellFxPacket.KIND_MIRROR -> mirror(pose, buffers, fx, partial, cam);
+                case SpellFxPacket.KIND_SKY -> sky(pose, buffers, fx, partial, cam);
+                case SpellFxPacket.KIND_METEOR -> meteor(pose, buffers, camera, fx, partial, cam);
                 default -> {}
             }
             pose.popPose();
@@ -347,6 +349,48 @@ public final class MagicRenderer {
                 (1F - life) * 0.9F);
         ring(pose, buffers.getBuffer(RenderType.eyes(INNER)), Math.max(0F, r * 0.92F - 0.12F), r * 0.92F, life * 40F, 1F,
                 64, 8, m.rgb(), (1F - life) * 0.6F);
+    }
+
+    /**
+     * Ultimate sky circle (§6n, §9g): rune rings the size of the ultimate hang overhead, counter-
+     * rotating, with the element geometry in the middle. Fades in over 10 ticks and out over 15.
+     */
+    private static void sky(PoseStack pose, MultiBufferSource buffers, ClientMagicFx.Fx fx, float partial, Vec3 cam) {
+        SpellFxPacket m = fx.m;
+        float t = fx.age + partial;
+        int total = Math.max(1, m.ticks());
+        float k = Math.min(1F, t / 10F) * Math.min(1F, (total - t) / 15F);
+        if (k <= 0.01F) return;
+        float r = m.width();
+        int rgb = m.rgb();
+        pose.translate(m.x0() - cam.x, m.y0() - cam.y, m.z0() - cam.z);
+        pose.mulPose(Axis.XP.rotationDegrees(90F));
+        int segs = Math.min(160, 48 + (int) (r * 4));
+        ring(pose, buffers.getBuffer(RenderType.eyes(OUTER)), r * 0.86F, r, t * 0.6F, 1F, segs, Math.max(8, (int) (r * 1.5F)), rgb, k);
+        ring(pose, buffers.getBuffer(RenderType.eyes(INNER)), r * 0.58F, r * 0.66F, -t * 1.1F, 1F, segs, Math.max(6, (int) r), rgb, k * 0.9F);
+        ring(pose, buffers.getBuffer(RenderType.eyes(HALO)), r * 0.98F, r * 1.04F, 0F, 1F, segs, 8, rgb, k * 0.6F);
+        pose.mulPose(Axis.ZP.rotationDegrees(t * 0.8F));
+        MagicElement el = MagicElement.byId(m.extra());
+        quad(pose, buffers.getBuffer(RenderType.eyes(GEO[el.ordinal()])), r * 0.5F, rgb, k * 0.8F);
+    }
+
+    /** A meteor: a burning head with a long tail, falling from the sky ring to its landing point. */
+    private static void meteor(PoseStack pose, MultiBufferSource buffers, Camera camera, ClientMagicFx.Fx fx, float partial, Vec3 cam) {
+        SpellFxPacket m = fx.m;
+        float life = fx.progress(partial);
+        Vec3 a = new Vec3(m.x0(), m.y0(), m.z0()).subtract(cam), b = new Vec3(m.x1(), m.y1(), m.z1()).subtract(cam);
+        float ease = life * life; // speeds up as it falls
+        Vec3 head = a.add(b.subtract(a).scale(ease));
+        Vec3 tail = a.add(b.subtract(a).scale(Math.max(0F, ease - 0.35F)));
+        float w = m.width();
+        strip(pose, buffers.getBuffer(RenderType.eyes(BEAM)), tail, head, w * 1.6F, m.rgb(), 0.9F);
+        strip(pose, buffers.getBuffer(RenderType.eyes(BEAM)), tail.add(head.subtract(tail).scale(0.5)), head, w * 0.6F, 0xFFFFFF, 0.8F);
+        pose.pushPose();
+        pose.translate(head.x, head.y, head.z);
+        pose.mulPose(camera.rotation());
+        quad(pose, buffers.getBuffer(RenderType.eyes(GLOW)), w * 2.2F, m.rgb(), 1F);
+        quad(pose, buffers.getBuffer(RenderType.eyes(GLOW)), w * 1.0F, 0xFFFFFF, 1F);
+        pose.popPose();
     }
 
     /** Mirror Ward (§5d): a flat silver pane of hex tiles that flashes in and thins out over its second. */

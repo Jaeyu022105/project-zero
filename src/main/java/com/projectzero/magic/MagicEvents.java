@@ -65,6 +65,13 @@ public final class MagicEvents {
         MagicScheduler.tick(event.getServer());
         MagicReactions.tick(event.getServer());
         SigilService.tick(event.getServer());
+        for (net.minecraft.server.level.ServerLevel level : event.getServer().getAllLevels()) TerrainScars.tick(level);
+    }
+
+    /** Ultimate scars heal at once when the server stops, so a crater never outlives the session by accident. */
+    @SubscribeEvent
+    public static void onServerStopping(net.minecraftforge.event.server.ServerStoppingEvent event) {
+        for (net.minecraft.server.level.ServerLevel level : event.getServer().getAllLevels()) TerrainScars.restoreAll(level);
     }
 
     /** Hollow (Curse then Soul): the target cannot heal (§7). */

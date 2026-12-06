@@ -82,6 +82,7 @@ public final class MagicSpells {
         SchoolSpells.registerAll();
         WardingSpells.registerAll();
         SchoolSpellsTwo.registerAll();
+        Ultimates.registerAll();
         ManaControl.registerAll();
     }
 

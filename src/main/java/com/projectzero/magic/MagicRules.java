@@ -156,6 +156,31 @@ public final class MagicRules {
     /** Gate. Unweave reach in blocks when stripping an enemy. */
     public static final double UNWEAVE_RANGE = 12.0;
 
+    // ---- Ultimates (§6n, §12d2) ----
+    /** Gate. Ultimates aim at ground this far away; their sky circle hangs this high. */
+    public static final double ULT_AIM_RANGE = 48.0;
+    public static final double ULT_SKY_HEIGHT = 22.0;
+    /** Curve. Ultimates on a wand are ×0.75 (not the ×0.65 of ordinary spells). */
+    public static final double ULT_WAND_SCALE = 0.75;
+    /** Feel/Gate. Meteor flight time, and at most this many meteors in the air at once (client cost, §6n). */
+    public static final int METEOR_FLIGHT_TICKS = 14;
+    public static final int METEOR_MAX_IN_FLIGHT = 8;
+    /** Gate. Changed blocks per ultimate, and when scars heal (30-60 s). */
+    public static final int SCAR_CAP = 600;
+    public static final int SCAR_RESTORE_MIN_TICKS = 600;
+    public static final int SCAR_RESTORE_MAX_TICKS = 1200;
+
+    /** ultRadius = min(maxRadius, baseRadius + growth × (level − unlockLevel)) × catalystScale. */
+    public static double ultRadius(double base, double growth, double max, int level, int unlockLevel, boolean wand) {
+        double r = Math.min(max, base + growth * Math.max(0, level - unlockLevel));
+        return r * (wand ? ULT_WAND_SCALE : 1.0);
+    }
+
+    /** meteorCount = min(48, 12 + (level − 75) / 2). */
+    public static int meteorCount(int level) {
+        return Math.min(48, 12 + Math.max(0, level - 75) / 2);
+    }
+
     // ---- Off-hands and cores (§3a, M10) ----
     /** Gate. An orb beside a wand adds this many ward panels (3 -> 5) and this much panel HP. */
     public static final int ORB_BONUS_PANELS = 2;

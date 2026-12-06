@@ -389,6 +389,28 @@ Additional player NBT keys (all copied on `PlayerEvent.Clone`):
 
 ---
 
+### Session Log — 2026-12-06 (Claude: pure magic combat M12)
+
+**Changes Made**
+- Five level-scaled ultimates (`magic/Ultimates`), all ritual casts: a long windup that roots the caster, then a sky circle (`SpellFxPacket.KIND_SKY`) the size of the effect opens overhead. Radius = `min(max, base + growth × (level − unlock))`, ×0.75 with a wand (`MagicRules.ultRadius`). No time slowdown for anyone.
+  - Skyfall (Sun, Lv 75): radius 12 to 32 (about two chunks across at the top). Meteors (`KIND_METEOR`) fall over 5 s; count = `min(48, 12 + (level − 75) / 2)`. Each impact damages and leaves a blackstone/magma crater scar.
+  - Starfall Lattice (Arcane, Lv 75): radius 9 to 20, 24+ falling rays on foes.
+  - Stormcall (Storm, Lv 75): radius 9 to 20, 12+ lightning strikes (visual-only bolts, so no fires; our own damage).
+  - Requiem Bell (Soul, Lv 75): radius 8 to 18, 3 tolls that drain foes and heal the caster.
+  - Winter's Verdict (Frost, Lv 90): radius 12 to 24, snow and ice spread, foes are rooted, then shatter.
+- Terrain scars (`magic/TerrainScars`, saved data `projectzero_terrain_scars`): every block an ultimate changes is remembered and restored 30-60 s later, but only if it is still the scar block, and never inside protected areas. Cap 600 blocks per level. All scars are restored when the server stops.
+- Hits only Enemy mobs, or players when PvP rules allow it (`MagicDamage.canHit`).
+- `PROTOCOL_VERSION` 38. Sounds are vanilla placeholders (`TODO(sound)`).
+
+**Verification Executed**
+- `gradlew build` passed. `runClient` reached the title screen; not played in a world. Spell data check: all spells parse and have lang.
+
+**Remaining Recommendations**
+1. Owner check: `/pz wand sun`, set the test wand's level to 75, staff scale, then cast Skyfall from the wheel: 12 meteors, a sky circle about 12 blocks wide, craters that heal after about a minute. At level 140: 32 meteors over a circle about 32 blocks wide.
+2. Still to do: Dawnbreak and Aegis of Panels ultimates, the ShoulderCamera pull-out during rituals, and our own sounds.
+
+---
+
 ## Known Gaps & What Needs Work
 
 ### Critical / Blocking

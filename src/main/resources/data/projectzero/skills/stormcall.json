@@ -1,0 +1,36 @@
+{
+  "id": "projectzero:stormcall",
+  "type": "active",
+  "source": "school",
+  "school": "storm",
+  "element": "storm",
+  "tier": 6,
+  "role": "ultimate",
+  "cast": {
+    "type": "ritual",
+    "windup_ticks": 50,
+    "move_speed": 0.0,
+    "interruptible": true
+  },
+  "circle": {
+    "style": "storm",
+    "radius": 3.0,
+    "placement": "ground"
+  },
+  "mana_cost": 150,
+  "cooldown_ticks": 4800,
+  "unlock_level": 75,
+  "behavior": "projectzero:stormcall",
+  "params": {
+    "base_radius": 9.0,
+    "growth": 0.25,
+    "max_radius": 20.0,
+    "damage": 10.0,
+    "strikes": 12,
+    "max_strikes": 40,
+    "duration_ticks": 80
+  },
+  "analysis": {
+    "learnable": false
+  }
+}

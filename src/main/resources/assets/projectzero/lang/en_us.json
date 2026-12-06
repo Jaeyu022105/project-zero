@@ -948,5 +948,15 @@
   "skill.projectzero.blink.desc": "Teleport 6-10 blocks where you look, untouchable for a moment.",
   "skill.projectzero.mana_skin": "Mana Skin",
   "skill.projectzero.mana_skin.desc": "Passive: a thin layer worth 10% of your max mana soaks damage. Refills after 6 seconds out of combat.",
-  "key.projectzero.spell_wheel": "Spell Wheel (hold)"
+  "key.projectzero.spell_wheel": "Spell Wheel (hold)",
+  "skill.projectzero.skyfall": "Skyfall",
+  "skill.projectzero.skyfall.desc": "A rune circle the size of a village opens overhead and rains meteors that scar the ground. More meteors and a wider sky at higher levels; the craters heal later.",
+  "skill.projectzero.starfall_lattice": "Starfall Lattice",
+  "skill.projectzero.starfall_lattice.desc": "A lattice of light opens overhead and lances every foe beneath it with falling rays. Wider with level.",
+  "skill.projectzero.stormcall": "Stormcall",
+  "skill.projectzero.stormcall.desc": "A storm wheel turns overhead and calls lightning onto foes inside it. Strikes do not start fires. Wider with level.",
+  "skill.projectzero.requiem_bell": "Requiem Bell",
+  "skill.projectzero.requiem_bell.desc": "A spirit bell tolls three times. Each toll drains foes in the area and heals you for part of it.",
+  "skill.projectzero.winters_verdict": "Winter's Verdict",
+  "skill.projectzero.winters_verdict.desc": "Snow and ice spread across the land, roots every foe in place, then shatters them all at once. The frost melts later."
 }

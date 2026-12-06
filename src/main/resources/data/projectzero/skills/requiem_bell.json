@@ -1,0 +1,36 @@
+{
+  "id": "projectzero:requiem_bell",
+  "type": "active",
+  "source": "school",
+  "school": "soul",
+  "element": "soul",
+  "tier": 6,
+  "role": "ultimate",
+  "cast": {
+    "type": "ritual",
+    "windup_ticks": 40,
+    "move_speed": 0.0,
+    "interruptible": true
+  },
+  "circle": {
+    "style": "soul",
+    "radius": 3.0,
+    "placement": "ground"
+  },
+  "mana_cost": 120,
+  "cooldown_ticks": 3600,
+  "unlock_level": 75,
+  "behavior": "projectzero:requiem_bell",
+  "params": {
+    "base_radius": 8.0,
+    "growth": 0.2,
+    "max_radius": 18.0,
+    "damage": 9.0,
+    "tolls": 3,
+    "toll_gap_ticks": 30,
+    "heal_fraction": 0.15
+  },
+  "analysis": {
+    "learnable": false
+  }
+}

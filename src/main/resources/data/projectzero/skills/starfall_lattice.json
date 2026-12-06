@@ -1,0 +1,36 @@
+{
+  "id": "projectzero:starfall_lattice",
+  "type": "active",
+  "source": "school",
+  "school": "arcane",
+  "element": "arcane",
+  "tier": 6,
+  "role": "ultimate",
+  "cast": {
+    "type": "ritual",
+    "windup_ticks": 50,
+    "move_speed": 0.0,
+    "interruptible": true
+  },
+  "circle": {
+    "style": "arcane",
+    "radius": 3.0,
+    "placement": "ground"
+  },
+  "mana_cost": 150,
+  "cooldown_ticks": 4800,
+  "unlock_level": 75,
+  "behavior": "projectzero:starfall_lattice",
+  "params": {
+    "base_radius": 9.0,
+    "growth": 0.25,
+    "max_radius": 20.0,
+    "damage": 7.0,
+    "rays": 24,
+    "max_rays": 60,
+    "duration_ticks": 60
+  },
+  "analysis": {
+    "learnable": false
+  }
+}
