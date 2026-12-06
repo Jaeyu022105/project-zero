@@ -47,12 +47,26 @@ public final class MagicRenderer {
     /** Each element's own outer and inner ring band (flames, ice crystals, lightning, thorns, wisps, vines, stone). */
     private static final ResourceLocation[] OUTER_EL = new ResourceLocation[MagicElement.values().length];
     private static final ResourceLocation[] INNER_EL = new ResourceLocation[MagicElement.values().length];
+    /** High-res nested circle layers per element: [element][0 = 256 px, 1 = 512 px]. */
+    private static final ResourceLocation[][] HD_OUTER = new ResourceLocation[MagicElement.values().length][2];
+    private static final ResourceLocation[][] HD_BAND = new ResourceLocation[MagicElement.values().length][2];
+    private static final ResourceLocation[][] HD_INNER = new ResourceLocation[MagicElement.values().length][2];
+    private static final ResourceLocation[][] HD_SIGIL = new ResourceLocation[MagicElement.values().length][2];
+    private static final ResourceLocation[] HD_SUB = new ResourceLocation[MagicElement.values().length];
 
     static {
         for (MagicElement e : MagicElement.values()) {
             GEO[e.ordinal()] = ProjectZero.id("textures/entity/magic/geo_" + e.id() + ".png");
             OUTER_EL[e.ordinal()] = ProjectZero.id("textures/entity/magic/circle_outer_" + e.id() + ".png");
             INNER_EL[e.ordinal()] = ProjectZero.id("textures/entity/magic/circle_inner_" + e.id() + ".png");
+            for (int h = 0; h < 2; h++) {
+                String tag = h == 1 ? "_hi" : "";
+                HD_OUTER[e.ordinal()][h] = ProjectZero.id("textures/entity/magic/hd/outer_" + e.id() + tag + ".png");
+                HD_BAND[e.ordinal()][h] = ProjectZero.id("textures/entity/magic/hd/band_" + e.id() + tag + ".png");
+                HD_INNER[e.ordinal()][h] = ProjectZero.id("textures/entity/magic/hd/inner_" + e.id() + tag + ".png");
+                HD_SIGIL[e.ordinal()][h] = ProjectZero.id("textures/entity/magic/hd/sigil_" + e.id() + tag + ".png");
+            }
+            HD_SUB[e.ordinal()] = ProjectZero.id("textures/entity/magic/hd/sub_" + e.id() + ".png");
         }
     }
 
@@ -125,6 +139,10 @@ public final class MagicRenderer {
         for (ResourceLocation tex : GEO) buffers.endBatch(RenderType.eyes(tex));
         for (ResourceLocation tex : OUTER_EL) buffers.endBatch(RenderType.eyes(tex));
         for (ResourceLocation tex : INNER_EL) buffers.endBatch(RenderType.eyes(tex));
+        for (ResourceLocation[][] set : new ResourceLocation[][][] {HD_OUTER, HD_BAND, HD_INNER, HD_SIGIL}) {
+            for (ResourceLocation[] pair : set) for (ResourceLocation tex : pair) buffers.endBatch(RenderType.eyes(tex));
+        }
+        for (ResourceLocation tex : HD_SUB) buffers.endBatch(RenderType.eyes(tex));
     }
 
     private static ResourceLocation outer(MagicElement el) {
@@ -793,53 +811,50 @@ public final class MagicRenderer {
     }
 
     /**
-     * The nested circle every element uses (owner, 2026-12-06: big, crisp, layered circles), our own
-     * layout, outside in: a soft glow, a double ring, the element's own band, a ring of small orbiting
-     * sub-circles each carrying the element's glyph, the element's inner band, and the sigil in the centre.
-     * Every layer turns at its own speed and direction; the layers draw in from the outside.
-     * Local XY plane facing +Z, like {@link #ring}. {@code fp} dims the centre when it fills the view.
+     * The nested circle every element uses (owner, 2026-12-06: big, crisp, layered circles; high-res
+     * line art allowed for magic only). Our own procedural line art (tools/textures/magic_circles_hd.py),
+     * outside in: a soft glow, the outer ring of runes, the element's figure, a ring of small orbiting
+     * sub-circles each with the element's sign, the inner ring, and the sign in the centre. Every layer
+     * turns at its own speed and direction and grows in from the outside as the circle draws. Big circles
+     * (staff charges, sky circles, sigils) use the 512 px set. Local XY plane facing +Z, like {@link #ring};
+     * {@code fp} dims the centre when it fills the view.
      */
     private static void nested(PoseStack pose, MultiBufferSource buffers, MagicElement el, float radius, float spin,
                                float draw, float b, float t, float fp) {
         if (radius <= 0.01F || b <= 0.01F) return;
-        int segs = Mth.clamp((int) (48 + radius * 6), 48, 192);
-        int outerReps = Math.max(8, (int) (radius * 3F)), innerReps = Math.max(6, (int) (radius * 2F));
-        // Soft glow behind it all.
-        if (draw > 0.3F) quad(pose, buffers.getBuffer(RenderType.eyes(GLOW)), radius * 1.2F, el.edge, b * 0.22F * draw);
-        // Double ring.
-        VertexConsumer halo = buffers.getBuffer(RenderType.eyes(HALO));
-        ring(pose, halo, radius * 0.965F, radius, 0F, draw, segs, 8, el.edge, b);
-        ring(pose, halo, radius * 0.905F, radius * 0.925F, 0F, draw, segs, 8, el.core, b * 0.8F);
-        // The element's band.
-        ring(pose, buffers.getBuffer(RenderType.eyes(outer(el))), radius * 0.78F, radius * 0.895F, spin, draw, segs, outerReps, el.edge, b);
-        // Orbiting sub-circles, each with the element's glyph turning inside.
+        int hi = radius > 1.8F ? 1 : 0;
+        int i = el.ordinal();
+        float s = radius / 0.98F; // the art fills 98% of its square
+        if (draw > 0.3F) quad(pose, buffers.getBuffer(RenderType.eyes(GLOW)), radius * 1.2F, el.edge, b * 0.2F * draw);
+        layer(pose, buffers, HD_OUTER[i][hi], s, spin * 0.35F, Mth.clamp(draw * 2F, 0F, 1F), el.edge, b);
+        layer(pose, buffers, HD_BAND[i][hi], s, spin, Mth.clamp(draw * 2F - 0.3F, 0F, 1F), el.edge, b);
+        // Orbiting sub-circles, each with the element's sign turning inside.
         int n = subCircles(el);
-        float orbit = radius * 0.685F, sub = radius * 0.088F;
-        VertexConsumer geo = buffers.getBuffer(RenderType.eyes(GEO[el.ordinal()]));
-        for (int i = 0; i < n; i++) {
-            float appear = Mth.clamp(draw * 2F - 0.8F - i * 0.08F, 0F, 1F);
+        float orbit = radius * 0.685F, sub = radius * 0.095F;
+        VertexConsumer vc = buffers.getBuffer(RenderType.eyes(HD_SUB[i]));
+        for (int k = 0; k < n; k++) {
+            float appear = Mth.clamp(draw * 2F - 0.8F - k * 0.08F, 0F, 1F);
             if (appear <= 0.01F) continue;
-            float a = (-spin * 0.6F + i * 360F / n) * Mth.DEG_TO_RAD;
+            float a = (-spin * 0.6F + k * 360F / n) * Mth.DEG_TO_RAD;
             pose.pushPose();
             pose.translate(Mth.cos(a) * orbit, Mth.sin(a) * orbit, 0.002F);
-            ring(pose, halo, sub * 0.86F, sub, 0F, appear, 24, 4, el.edge, b * 0.95F);
-            ring(pose, halo, sub * 1.12F, sub * 1.18F, 0F, appear, 24, 4, el.core, b * 0.5F);
-            pose.mulPose(Axis.ZP.rotationDegrees(t * (i % 2 == 0 ? 4F : -4F)));
-            quad(pose, geo, sub * 0.8F, el.core, b * appear * 0.9F);
+            pose.mulPose(Axis.ZP.rotationDegrees(t * (k % 2 == 0 ? 4F : -4F)));
+            quad(pose, vc, sub * (0.6F + 0.4F * appear), el.core, b * appear);
             pose.popPose();
         }
-        // The inner band, and the sigil in the centre.
-        float innerDraw = Mth.clamp(draw * 1.4F - 0.4F, 0F, 1F);
-        ring(pose, buffers.getBuffer(RenderType.eyes(inner(el))), radius * 0.5F, radius * 0.585F, -spin * 1.5F, innerDraw,
-                segs, innerReps, el.core, b * 0.9F);
-        ring(pose, halo, radius * 0.47F, radius * 0.485F, 0F, innerDraw, segs, 6, el.edge, b * 0.7F);
-        float g = Mth.clamp(draw * 2F - 1F, 0F, 1F) * b * fp;
-        if (g > 0.01F) {
-            pose.pushPose();
-            pose.mulPose(Axis.ZP.rotationDegrees(spin * 0.5F));
-            quad(pose, geo, radius * 0.44F, el.edge, g * 0.85F);
-            pose.popPose();
-        }
+        layer(pose, buffers, HD_INNER[i][hi], s, -spin * 1.5F, Mth.clamp(draw * 1.4F - 0.4F, 0F, 1F), el.core, b * 0.9F);
+        layer(pose, buffers, HD_SIGIL[i][hi], s, spin * 0.5F, Mth.clamp(draw * 2F - 1F, 0F, 1F) * fp, el.edge, b * 0.9F);
+    }
+
+    /** One full-disc layer of a nested circle, grown in by {@code appear} (0..1). */
+    private static void layer(PoseStack pose, MultiBufferSource buffers, ResourceLocation tex, float s, float rotDeg,
+                              float appear, int rgb, float b) {
+        if (appear <= 0.01F) return;
+        pose.pushPose();
+        pose.translate(0, 0, 0.001F);
+        pose.mulPose(Axis.ZP.rotationDegrees(rotDeg));
+        quad(pose, buffers.getBuffer(RenderType.eyes(tex)), s * (0.85F + 0.15F * appear), rgb, b * appear);
+        pose.popPose();
     }
 
     /** How many sub-circles orbit an element's circle. */

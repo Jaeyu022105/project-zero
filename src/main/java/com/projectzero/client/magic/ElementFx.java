@@ -51,7 +51,7 @@ public final class ElementFx {
                 for (int i = 0; i < 3 + c.tier; i++) {
                     double a = level.random.nextDouble() * Math.PI * 2;
                     Vec3 from = at.add(right.scale(Math.cos(a) * r * 1.1)).add(up.scale(Math.sin(a) * r * 1.1));
-                    Vec3 v = at.subtract(from).scale((0.7 + 0.8 * p) / com.projectzero.fx.Fx.INFLOW_DIVISOR);
+                    Vec3 v = at.subtract(from).scale((0.6 + 0.4 * p) / com.projectzero.fx.Fx.INFLOW_DIVISOR);
                     level.addParticle(com.projectzero.fx.Fx.inflow(el.edge, 0.9F + c.circle * 0.2F), from.x, from.y, from.z, v.x, v.y, v.z);
                 }
             }
