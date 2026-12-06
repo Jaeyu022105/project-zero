@@ -230,8 +230,8 @@ public final class CastService {
         s.source = source;
         s.skill = skill;
         s.spec = skill.spell();
-        // A catalyst core sets the element of the Strike spells (§3a).
-        MagicElement core = cat.present() ? CoreGemItem.coreOf(cat.stack()) : null;
+        // A catalyst core (or a test wand's own element) sets the element of the Strike spells (§3a).
+        MagicElement core = strikeElement(cat);
         if (core != null && (skill.id().equals(MagicSpells.MANA_BOLT) || skill.id().equals(MagicSpells.PIERCING_RAY))) {
             s.spec = s.spec.withElement(core);
         }
@@ -460,6 +460,16 @@ public final class CastService {
                 com.projectzero.skills.SkillRules.tierPowerMultiplier(skillTier), chain, skillTier);
     }
 
+    /**
+     * The element of the Strike spells (Mana Bolt, Piercing Ray) for this catalyst: its socketed core, or
+     * a test wand's own element (owner, 2026-12-06: each wand's click and hold looked the same). Null = Arcane.
+     */
+    private static @org.jetbrains.annotations.Nullable MagicElement strikeElement(Catalyst cat) {
+        if (!cat.present()) return null;
+        if (cat.stack().getItem() instanceof TestWandItem tw && tw.element() != MagicElement.ARCANE) return tw.element();
+        return CoreGemItem.coreOf(cat.stack());
+    }
+
     /** Holding left-click past the tap threshold turns the default Strike into a Piercing Ray charge. */
     private static void convertStrikeToCharge(ServerPlayer player, CastState s) {
         Skill ray = SkillRegistry.get(MagicSpells.PIERCING_RAY);
@@ -474,6 +484,8 @@ public final class CastService {
         }
         s.skill = ray;
         s.spec = ray.spell();
+        MagicElement core = strikeElement(cat);
+        if (core != null) s.spec = s.spec.withElement(core);
         s.phase = CastState.Phase.CHARGING;
         s.phaseStart = player.serverLevel().getGameTime();
         s.tier = tierFor(s.spec, s.phaseStart - s.pressTick);

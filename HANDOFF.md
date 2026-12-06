@@ -809,6 +809,24 @@ The owner said "continue with coding".
 
 ---
 
+### Session Log — 2026-12-06 (Claude: test wand Strike element)
+
+The owner reported that the click (Mana Bolt) and hold (Piercing Ray) attacks looked the same on every wand.
+
+**Bugs fixed** (`CastService.strikeElement`)
+- Test wands now give the Strike spells their own element. Before, only a socketed core gem did, so every test wand shot Arcane bolts and rays.
+- Holding a click into Piercing Ray dropped the core's element, so the ray was always Arcane, even on a cored Apprentice catalyst. It now keeps the element.
+
+**Result**
+- Each test wand's bolt now has its element's body, trail and impact: a fireball, an ice shard, a stone block and so on.
+- Each test wand's ray has its element's beam shape, and its circle has the element's bands.
+
+**Verification Executed**
+- `gradlew build` passed.
+- Not cast in game yet: the owner's game was open with the old code.
+
+---
+
 ## Known Gaps & What Needs Work
 
 ### Critical / Blocking
