@@ -23,6 +23,7 @@ public final class MagicEvents {
     public static void onPlayerTick(TickEvent.PlayerTickEvent.Post event) {
         if (event.player instanceof ServerPlayer player) {
             CastService.tick(player);
+            com.projectzero.magic.armor.MageArmor.tick(player);
             WardService.tick(player);
             WardService.tickManaSkin(player);
             StanceService.tick(player);
@@ -40,6 +41,14 @@ public final class MagicEvents {
     @SubscribeEvent(priority = EventPriority.LOW)
     public static void onLivingHurt(LivingHurtEvent event) {
         if (event.getEntity() instanceof ServerPlayer player && !event.isCanceled()) {
+            // Spell resistance from robes (§10h): magic damage only, capped at 40%.
+            var src = event.getSource();
+            boolean magic = src.is(net.minecraft.tags.DamageTypeTags.WITCH_RESISTANT_TO)
+                    || src.getEntity() instanceof net.minecraft.world.entity.Mob mob && EnemyCasting.isCasting(mob);
+            if (magic) {
+                double resist = com.projectzero.magic.armor.MageArmor.spellResist(player);
+                if (resist > 0) event.setAmount((float) (event.getAmount() * (1.0 - resist)));
+            }
             CastService.onHurt(player, event.getAmount());
             ManaControl.markCombat(player);
         }
@@ -83,6 +92,12 @@ public final class MagicEvents {
 
     @SubscribeEvent
     public static void onDeath(LivingDeathEvent event) {
+        // The Apprentice's First Lesson counts monsters defeated by spells (§10a0).
+        if (event.getEntity() instanceof net.minecraft.world.entity.monster.Enemy
+                && event.getSource().is(net.minecraft.world.damagesource.DamageTypes.INDIRECT_MAGIC)
+                && event.getSource().getEntity() instanceof ServerPlayer caster) {
+            MagicLessons.spellKill(caster);
+        }
         if (event.getEntity() instanceof net.minecraft.world.entity.Mob mob && !mob.level().isClientSide()) EnemyCasting.clear(mob);
         if (event.getEntity() instanceof ServerPlayer player) {
             CastState s = CastService.peek(player);
@@ -111,6 +126,16 @@ public final class MagicEvents {
             MageProgress.clear(player);
             SchoolSpellsTwo.clear(player);
             WeatherZoneService.endFor(player);
+            com.projectzero.magic.armor.MageArmor.clear(player);
+        }
+    }
+
+    /** Robe pieces change max mana: resync the mana bar. */
+    @SubscribeEvent
+    public static void onEquipmentChange(net.minecraftforge.event.entity.living.LivingEquipmentChangeEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player && event.getSlot().isArmor()
+                && (com.projectzero.magic.armor.MageArmor.isMage(event.getFrom()) || com.projectzero.magic.armor.MageArmor.isMage(event.getTo()))) {
+            com.projectzero.skills.SkillService.sync(player);
         }
     }
 

@@ -21,7 +21,9 @@ public final class PlayerAccessories {
             AccessorySlotType.BELT,      // 5
             AccessorySlotType.CHARM,     // 6
             AccessorySlotType.CHARM,     // 7
-            AccessorySlotType.RELIC      // 8 (disabled for now)
+            AccessorySlotType.RELIC,     // 8 (disabled for now)
+            AccessorySlotType.MANTLE,    // 9 mage mantle
+            AccessorySlotType.CLOAK      // 10 mage cape
     };
 
     public static final int ACTIVE_SLOTS = 8;

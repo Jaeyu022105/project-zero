@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "projectzero:item/mage_hat",
+    "layer1": "projectzero:item/mage_hat_trim"
+  }
+}

@@ -88,7 +88,7 @@ public final class ManaControl {
         if (last == null || p.serverLevel().getGameTime() - last >= MagicRules.CALM_TICKS) mult *= MagicRules.CALM_REGEN_MULT;
         if (onVein(p)) mult *= MagicRules.VEIN_REGEN_MULT;
         if (manaDead(p)) mult *= MagicRules.DEAD_REGEN_MULT;
-        return mult;
+        return mult * com.projectzero.magic.armor.MageArmor.regenMult(p);
     }
 
     /** Surface vein chunks: a fixed, rare scatter by world seed (seen with Mana Sense). */
@@ -208,7 +208,7 @@ public final class ManaControl {
     @SubscribeEvent
     public static void onVisibility(LivingEvent.LivingVisibilityEvent event) {
         if (event.getEntity() instanceof ServerPlayer p && event.getLookingEntity() instanceof Enemy && veiled(p)) {
-            event.modifyVisibility(MagicRules.VEIL_NOTICE);
+            event.modifyVisibility(MagicRules.VEIL_NOTICE * com.projectzero.magic.armor.MageArmor.veilVisibility(p));
         }
     }
 

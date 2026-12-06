@@ -38,7 +38,21 @@ public final class MagicCommands {
                                 .suggests((c, b) -> SharedSuggestionProvider.suggest(
                                         Arrays.stream(MagicElement.values()).map(MagicElement::id), b))
                                 .executes(ctx -> giveWand(ctx.getSource(), StringArgumentType.getString(ctx, "element")))))
+                // Test kit: a full robe outfit of one set (MAGIC-COMBAT-PLAN §10h).
+                .then(Commands.literal("robe").requires(src -> src.hasPermission(2))
+                        .then(Commands.argument("set", StringArgumentType.word())
+                                .suggests((c, b) -> SharedSuggestionProvider.suggest(
+                                        Arrays.stream(com.projectzero.magic.armor.MageSet.values()).map(com.projectzero.magic.armor.MageSet::id), b))
+                                .executes(ctx -> robe(ctx.getSource(), StringArgumentType.getString(ctx, "set"), false))
+                                .then(Commands.literal("ascendant")
+                                        .executes(ctx -> robe(ctx.getSource(), StringArgumentType.getString(ctx, "set"), true)))))
                 .then(Commands.literal("magic")
+                        .then(Commands.literal("lesson")
+                                .then(Commands.argument("spell", ResourceLocationArgument.id())
+                                        .executes(ctx -> lessonPick(ctx.getSource(), ResourceLocationArgument.getId(ctx, "spell")))))
+                        .then(Commands.literal("weave")
+                                .then(Commands.argument("spell", ResourceLocationArgument.id())
+                                        .executes(ctx -> weave(ctx.getSource(), ResourceLocationArgument.getId(ctx, "spell")))))
                         .then(Commands.literal("load")
                                 .then(Commands.literal("clear").executes(ctx -> load(ctx.getSource(), null)))
                                 .then(Commands.argument("spell", ResourceLocationArgument.id())
@@ -143,6 +157,40 @@ public final class MagicCommands {
         ServerPlayer player = src.getPlayerOrException();
         SkillService.setMana(player, SkillService.maxMana(player));
         src.sendSuccess(() -> Component.literal("Mana refilled."), false);
+        return 1;
+    }
+
+    private static int robe(CommandSourceStack src, String name, boolean ascendant) throws CommandSyntaxException {
+        ServerPlayer player = src.getPlayerOrException();
+        com.projectzero.magic.armor.MageSet set = com.projectzero.magic.armor.MageSet.byName(name);
+        if (set == null) {
+            src.sendFailure(Component.literal("Unknown robe set: " + name));
+            return 0;
+        }
+        for (Item item : com.projectzero.magic.armor.MageArmor.allItems()) {
+            ItemStack s = com.projectzero.magic.armor.MageArmor.create(item, set);
+            if (ascendant && set.isSchool()) s.set(com.projectzero.registry.ModDataComponents.MAGE_ASCENDANT.get(), true);
+            if (!player.getInventory().add(s)) player.drop(s, false);
+        }
+        src.sendSuccess(() -> Component.literal("Gave a " + set.id() + " robe outfit."), false);
+        return 1;
+    }
+
+    private static int lessonPick(CommandSourceStack src, ResourceLocation spell) throws CommandSyntaxException {
+        String err = MagicLessons.pick(src.getPlayerOrException(), spell);
+        if (err != null) {
+            src.sendFailure(Component.literal(err));
+            return 0;
+        }
+        return 1;
+    }
+
+    private static int weave(CommandSourceStack src, ResourceLocation spell) throws CommandSyntaxException {
+        String err = com.projectzero.magic.armor.RuneloomBlock.weave(src.getPlayerOrException(), spell);
+        if (err != null) {
+            src.sendFailure(Component.literal(err));
+            return 0;
+        }
         return 1;
     }
 

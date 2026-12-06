@@ -100,6 +100,22 @@ public class AccessoryMenu extends AbstractContainerMenu {
             }
         });
 
+        // Slots 9-10: mage mantle and cape (MAGIC-COMBAT-PLAN §10h).
+        for (int i = 9; i <= 10; i++) {
+            AccessorySlotType expected = PlayerAccessories.SLOT_LAYOUT[i];
+            addSlot(new Slot(accessoryContainer, i, 156, i == 9 ? 34 : 58) {
+                @Override
+                public boolean mayPlace(ItemStack stack) {
+                    return stack.getItem() instanceof com.projectzero.magic.armor.MageGarbItem g && g.slotType() == expected;
+                }
+
+                @Override
+                public int getMaxStackSize() {
+                    return 1;
+                }
+            });
+        }
+
         addSlot(new Slot(backpackContainer, 0, 138, 58) {
             @Override public boolean mayPlace(ItemStack stack) { return stack.getItem() instanceof BackpackItem; }
             @Override public boolean mayPickup(Player player) {
@@ -140,6 +156,9 @@ public class AccessoryMenu extends AbstractContainerMenu {
             // Player inventory -> matching active accessory slot
             if (stack.getItem() instanceof BackpackItem && !slots.get(BACKPACK_SLOT).hasItem()) {
                 if (!moveItemStackTo(stack, BACKPACK_SLOT, BACKPACK_SLOT + 1, false)) return ItemStack.EMPTY;
+            } else if (stack.getItem() instanceof com.projectzero.magic.armor.MageGarbItem g) {
+                int target = g.slotType() == AccessorySlotType.MANTLE ? 9 : 10;
+                if (slots.get(target).hasItem() || !moveItemStackTo(stack, target, target + 1, false)) return ItemStack.EMPTY;
             } else {
             if (!(stack.getItem() instanceof AccessoryItem accItem)
                     || accItem.slotType() == AccessorySlotType.RELIC) {

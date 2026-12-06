@@ -206,6 +206,23 @@ public final class ModCreativeTabs {
                         output.accept(ModItems.APPRENTICE_STAFF.get());
                         output.accept(ModItems.APPRENTICE_TOME.get());
                         output.accept(ModItems.APPRENTICE_ORB.get());
+                        for (com.projectzero.magic.armor.MageSet set : com.projectzero.magic.armor.MageSet.values()) {
+                            for (net.minecraft.world.item.Item it : com.projectzero.magic.armor.MageArmor.allItems()) {
+                                output.accept(com.projectzero.magic.armor.MageArmor.create(it, set));
+                            }
+                        }
+                        for (com.projectzero.magic.MagicElement e : com.projectzero.magic.MagicElement.values()) {
+                            for (net.minecraft.world.item.Item it : new net.minecraft.world.item.Item[] {ModItems.SCHOOL_RUNE.get(), ModItems.SCHOOL_STITCH.get()}) {
+                                net.minecraft.world.item.ItemStack st = new net.minecraft.world.item.ItemStack(it);
+                                st.set(com.projectzero.registry.ModDataComponents.RUNE_ELEMENT.get(), e.id());
+                                output.accept(st);
+                            }
+                        }
+                        output.accept(ModItems.MANA_STITCH.get());
+                        output.accept(ModItems.SWIFTWEAVE_STITCH.get());
+                        output.accept(ModItems.WARDTHREAD_STITCH.get());
+                        output.accept(ModItems.UNPICKING_NEEDLE.get());
+                        output.accept(ModItems.RUNELOOM.get());
                         for (com.projectzero.magic.MagicElement e : com.projectzero.magic.MagicElement.values()) {
                             net.minecraft.world.item.Item gem = ModItems.coreGem(e);
                             if (gem != null) output.accept(gem);

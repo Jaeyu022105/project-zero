@@ -1,0 +1,25 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "projectzero:rime_slimeball"
+    },
+    {
+      "item": "projectzero:mana_crystal_shard"
+    },
+    {
+      "item": "minecraft:string"
+    },
+    {
+      "item": "minecraft:string"
+    }
+  ],
+  "result": {
+    "id": "projectzero:school_stitch",
+    "count": 1,
+    "components": {
+      "projectzero:rune_element": "frost"
+    }
+  }
+}

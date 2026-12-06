@@ -1,0 +1,28 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "minecraft:loom"
+    },
+    {
+      "item": "projectzero:mana_crystal_shard"
+    },
+    {
+      "item": "projectzero:mana_crystal_shard"
+    },
+    {
+      "item": "projectzero:mana_crystal_shard"
+    },
+    {
+      "item": "projectzero:mana_crystal_shard"
+    },
+    {
+      "item": "minecraft:gold_ingot"
+    }
+  ],
+  "result": {
+    "id": "projectzero:runeloom",
+    "count": 1
+  }
+}

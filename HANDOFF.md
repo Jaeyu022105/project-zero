@@ -434,6 +434,30 @@ Additional player NBT keys (all copied on `PlayerEvent.Clone`):
 
 ---
 
+### Session Log — 2026-12-06 (Claude: starting out as a mage, M10b robes)
+
+**Changes Made**
+- Starting out (`magic/MagicLessons`): the first spell that hits a monster offers "The Apprentice's First Lesson" (kill 10 monsters with spells, 3 Perfect Wards). The reward is an Apprentice Tome, a Hedge-mage hat and robe, and a pick of one first skillbook (Ember Lance, Rime Shards or Arc Lash; clickable chat, `/pz magic lesson <id>`).
+- Spell drops: gate chests roll a skillbook (25%, tier up to the gate rank), and E-D gates roll an Apprentice wand (10%) or an early robe piece (15%); higher gates roll a school robe piece (15%). Sealed-zone and gate skillbooks never hold ultimates or weather rituals (`MagicLessons.droppable`).
+- Robes (`magic/armor`):
+  - Four worn pieces (hat, robe, skirt, boots) on our own `mage_cloth` armor material, plus a Mantle and a Cape in two new accessory slots (index 9 and 10).
+  - Ten sets: Hedge-mage, Apprentice and eight schools. Each piece gives max mana, spell resistance (capped at 40%) and spell power. School pieces add a secondary and a four-piece set bonus. Ascendant pieces count 1.5× toward the set.
+  - Pieces are dyeable (cloth) with a fixed school trim.
+  - Runeloom block (`RuneloomBlock`): school rune converts, Awakening Shard + 8 shards ascends, 4 iron fits Battlemage plates (Medium weight), sew up to 3 stitches (mana, swiftweave, wardthread, school), Unpicking Needle, hat/hood toggle, and weave one learned spell into the robe top for the tome key.
+- Client: a 3D robe model (`MageRobeModel`) with a pointed hat or hood, jointed sleeves and boots, and four skirt panels that swing with walking and lift in the mana updraft. `MageGarbLayer` draws the mantle with one glowing ring per Circle, the cape that sways with speed, and trim glow that brightens with each charge tier. Textures are drawn by `tools/textures/mage_robes.py`.
+- Recipes for Hedge and Apprentice pieces, mantle, cape, runes (from each school's monster part), stitches, needle and Runeloom. Creative tab entries for every set. `/pz robe <set> [ascendant]` (op).
+- `SyncWornGearPacket` carries the mantle, cape and Circle; `PROTOCOL_VERSION` 40.
+- Not done: Apprentice robe offers at the Association store (moves to the mage tower Tailor in M11); our own sounds.
+
+**Verification Executed**
+- `gradlew build` passed. `runClient` reached the title screen; not played in a world.
+
+**Remaining Recommendations**
+1. Owner check: `/pz robe frost ascendant`, wear it, cast and charge a staff spell. The skirt lifts, the trim glows brighter per tier, the mantle shows the Circle rings. Dye the robe and check the trim keeps its colour.
+2. New world, cast a spell at a zombie with an Apprentice Wand: the lesson notice appears; finish it and pick a skillbook.
+
+---
+
 ## Known Gaps & What Needs Work
 
 ### Critical / Blocking

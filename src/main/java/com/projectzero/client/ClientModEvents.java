@@ -136,6 +136,7 @@ public final class ClientModEvents {
                     renderer.addLayer(gauntlets);
                 }
                 renderer.addLayer(new BackpackLayer(renderer, event.getEntityModels(), skin == PlayerSkin.Model.SLIM));
+                renderer.addLayer(new com.projectzero.client.magic.MageGarbLayer(renderer, event.getEntityModels()));
             }
         }
     }

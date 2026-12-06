@@ -294,7 +294,10 @@ public final class SealedZoneService {
                 case A -> 0.75F;
                 default -> 0.50F;
             };
-            List<Skill> allSkills = new ArrayList<>(SkillRegistry.all());
+            // Ultimates and weather rituals never drop; spells stay within the rank's tier band (§10a0).
+            int maxTier = com.projectzero.magic.MagicLessons.maxTierFor(rank);
+            List<Skill> allSkills = new ArrayList<>(SkillRegistry.all().stream()
+                    .filter(s -> com.projectzero.magic.MagicLessons.droppable(s, maxTier)).toList());
             if (!allSkills.isEmpty() && random.nextFloat() < bookChance) {
                 Skill pick = allSkills.get(random.nextInt(allSkills.size()));
                 box.setItem(22, SkillbookItem.createFor(pick.id()));

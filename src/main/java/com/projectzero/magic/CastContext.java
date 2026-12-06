@@ -38,7 +38,8 @@ public record CastContext(ServerPlayer player, Skill skill, SpellSpec spec, int 
         return base * (1.0 + MagicRules.spellPower(pInt)) * power * chargeMult * skillTierMult
                 * MagicRules.environmentMult(spec.element(), player.serverLevel(), player.blockPosition())
                 * ManaControl.veilDamageMult(player)
-                * MageProgress.jobPowerMult(player, spec.element());
+                * MageProgress.jobPowerMult(player, spec.element())
+                * com.projectzero.magic.armor.MageArmor.powerMult(player, spec.element());
     }
 
     /** Area and size scale (wand ×0.65). */

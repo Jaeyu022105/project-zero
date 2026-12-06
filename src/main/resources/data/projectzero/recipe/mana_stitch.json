@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "minecraft:string"
+    },
+    {
+      "item": "minecraft:string"
+    },
+    {
+      "item": "projectzero:mana_crystal_shard"
+    },
+    {
+      "item": "projectzero:mana_crystal_shard"
+    }
+  ],
+  "result": {
+    "id": "projectzero:mana_stitch",
+    "count": 1
+  }
+}

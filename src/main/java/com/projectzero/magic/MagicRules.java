@@ -210,6 +210,66 @@ public final class MagicRules {
         return 8.0 + 0.1 * Math.max(0, level - 60);
     }
 
+    // ---- Starting out (§10a0) ----
+    /** The Apprentice's First Lesson: monsters defeated with spells, and Perfect Wards. */
+    public static final int LESSON_KILLS = 10;
+    public static final int LESSON_WARDS = 3;
+    /** Gate chests: chance of a spell skillbook, a starter wand (E-D) and a robe piece. */
+    public static final float GATE_SPELLBOOK_CHANCE = 0.25F;
+    public static final float GATE_WAND_CHANCE = 0.10F;
+    public static final float GATE_ROBE_CHANCE = 0.15F;
+
+    // ---- Mage robes (§10h, M10b) ----
+    /** Per core piece: spell power. Apprentice helps every school; school robes help their school. */
+    public static final double ROBE_APPRENTICE_POWER = 0.03;
+    public static final double ROBE_SCHOOL_POWER = 0.05;
+    public static final double ROBE_ASCENDANT_POWER = 0.07;
+    /** Mantle and cape: a smaller element bonus (Apprentice: to every school, half of it). */
+    public static final double GARB_POWER = 0.02;
+    /** Per piece: max mana and spell resistance (Hedge-mage, Apprentice, school, Ascendant). */
+    public static final int[] ROBE_MANA = {30, 20, 30, 50};
+    public static final double[] ROBE_RESIST = {0.0, 0.02, 0.03, 0.04};
+    /** Mantle and cape give half the mana and 1% spell resistance. */
+    public static final double GARB_RESIST = 0.01;
+    /** Spell resistance from all sources caps here. */
+    public static final double SPELL_RESIST_CAP = 0.40;
+    /** Battlemage upgrade: extra armor per piece and toughness; Medium weight. */
+    public static final int BATTLEMAGE_ARMOR = 2;
+    public static final double BATTLEMAGE_TOUGHNESS = 1.0;
+    /** Secondaries per piece (Ascendant ×1.5). */
+    public static final int ROBE_APPRENTICE_MANA_SECONDARY = 5;
+    public static final double ROBE_CAST_SPEED = 0.015;          // Arcane
+    public static final double ROBE_BURN_EXTEND = 0.05;          // Sun: Burn lasts longer
+    public static final double ROBE_PANEL_HP = 0.04;             // Frost
+    public static final double ROBE_RIDER_CHANCE = 0.05;         // Storm Shock, Hex Curse, Blight Poison
+    public static final double ROBE_SIPHON = 0.03;               // Soul: heal this part of the hit
+    public static final double ROBE_CAST_POISE = 0.04;           // Geomancy
+    public static final double ASCENDANT_SECONDARY_MULT = 1.5;
+    /** Full set bonuses (4 core pieces of one school; Ascendant pieces count, numbers ×1.5 if all four are). */
+    public static final double STEADY_STUDY_REGEN = 0.10;
+    public static final double PRISM_THREAD_QUICK_COST = 0.15;
+    public static final int CINDER_HEM_TICKS = 60;
+    public static final double CINDER_HEM_DPS = 2.0;
+    public static final int STATIC_CHARGE_EVERY = 5;
+    public static final double STATIC_CHARGE_FRACTION = 0.5;
+    public static final double LANTERN_FRACTION = 0.2;
+    public static final int LANTERN_COOLDOWN_TICKS = 40;
+    public static final int ROOTBOUND_STILL_TICKS = 20;
+    public static final double ROOTBOUND_POISE = 0.20;
+    public static final double STONESKIN_SKIN_MULT = 1.5;
+    /** Runestitches (§10h): 3 sockets a piece. */
+    public static final int STITCH_SOCKETS = 3;
+    public static final int STITCH_MANA = 25;
+    public static final double STITCH_COOLDOWN = 0.03;
+    public static final double STITCH_RESIST = 0.02;
+    public static final double STITCH_PANEL_HP = 0.03;
+    public static final double STITCH_SCHOOL_POWER = 0.03;
+    /** Runeloom costs in Mana Crystal Shards. */
+    public static final int CONVERT_SHARDS = 1;
+    public static final int ASCEND_SHARDS = 8;
+    public static final int BATTLEMAGE_INGOTS = 4;
+    public static final int WEAVE_SHARDS = 2;
+
     // ---- Off-hands and cores (§3a, M10) ----
     /** Gate. An orb beside a wand adds this many ward panels (3 -> 5) and this much panel HP. */
     public static final int ORB_BONUS_PANELS = 2;

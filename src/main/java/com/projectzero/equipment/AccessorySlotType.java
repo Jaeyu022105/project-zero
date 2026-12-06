@@ -16,7 +16,10 @@ public enum AccessorySlotType {
     EARRINGS("earrings", "EAR"),
     BELT("belt", "BLT"),
     CHARM("charm", "CHM"),
-    RELIC("relic", "RLC");
+    RELIC("relic", "RLC"),
+    /** Mage mantle and cape (MAGIC-COMBAT-PLAN §10h): slots 9 and 10. */
+    MANTLE("mantle", "MTL"),
+    CLOAK("cloak", "CLK");
 
     private final String key;
     private final String shortLabel;

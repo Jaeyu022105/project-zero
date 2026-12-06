@@ -83,7 +83,8 @@ public final class WardService {
     private static void fit(ServerPlayer player, WardState s, CastService.Catalyst cat) {
         int count = panelCount(player, cat);
         double max = MagicRules.panelHp(SkillService.maxMana(player))
-                * (FocusItem.active(player) == FocusItem.Kind.ORB ? MagicRules.ORB_PANEL_HP_MULT : 1.0);
+                * (FocusItem.active(player) == FocusItem.Kind.ORB ? MagicRules.ORB_PANEL_HP_MULT : 1.0)
+                * com.projectzero.magic.armor.MageArmor.panelHpMult(player);
         if (s.panels.length != count) {
             s.panels = new double[count];
             Arrays.fill(s.panels, max);
@@ -271,6 +272,8 @@ public final class WardService {
         ModNetwork.sendToPlayer(player, new ParryFeedbackPacket(player.getId(), attacker != null ? attacker.getId() : -1,
                 ParryFeedbackPacket.KIND_PARRY, 4));
         player.displayClientMessage(Component.translatable("magic.projectzero.perfect_ward").withStyle(ChatFormatting.AQUA), true);
+        com.projectzero.magic.armor.MageArmor.onPerfectWard(player, attacker instanceof LivingEntity le ? le : null);
+        MagicLessons.perfectWard(player);
     }
 
     /**
@@ -382,7 +385,7 @@ public final class WardService {
         long now = player.serverLevel().getGameTime();
         cs.lastHurtTick = now;
         if (!SkillService.get(player).hasLearned(MagicSpells.MANA_SKIN)) return;
-        double max = SkillService.maxMana(player) * MagicRules.MANA_SKIN_FRACTION;
+        double max = SkillService.maxMana(player) * MagicRules.MANA_SKIN_FRACTION * com.projectzero.magic.armor.MageArmor.manaSkinMult(player);
         if (cs.manaSkin < 0) cs.manaSkin = max;
         if (cs.manaSkin <= 0) return;
         double absorbed = Math.min(cs.manaSkin, event.getAmount());
@@ -397,7 +400,7 @@ public final class WardService {
     public static void tickManaSkin(ServerPlayer player) {
         CastState cs = CastService.peek(player);
         if (cs == null || player.tickCount % 20 != 0) return;
-        double max = SkillService.maxMana(player) * MagicRules.MANA_SKIN_FRACTION;
+        double max = SkillService.maxMana(player) * MagicRules.MANA_SKIN_FRACTION * com.projectzero.magic.armor.MageArmor.manaSkinMult(player);
         if (player.serverLevel().getGameTime() - cs.lastHurtTick >= MagicRules.MANA_SKIN_RECHARGE_TICKS) cs.manaSkin = max;
     }
 }

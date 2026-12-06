@@ -54,6 +54,10 @@ public final class ArmorWeightRules {
         if (stack.is(ArmorWeight.MEDIUM.itemTag)) return ArmorWeight.MEDIUM;
         if (stack.is(ArmorWeight.LIGHT.itemTag)) return ArmorWeight.LIGHT;
 
+        if (stack.getItem() instanceof com.projectzero.magic.armor.MageArmorItem) {
+            // Robes are Light; Battlemage plates make them Medium (MAGIC-COMBAT-PLAN §10h).
+            return com.projectzero.magic.armor.MageArmor.battlemage(stack) ? ArmorWeight.MEDIUM : ArmorWeight.LIGHT;
+        }
         if (!(stack.getItem() instanceof ArmorItem armor)) {
             return ArmorWeight.NONE;
         }

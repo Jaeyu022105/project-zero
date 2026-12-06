@@ -61,7 +61,7 @@ Status: ✅ done · 🔨 in progress · ⏳ next · ⬜ later
     - M8 🔨 Progression: Mage Circles, Spell Analysis, attunement, mastery, Arcanist job built; tier II-V spell upgrades and Circle Trials (M11) to do.
     - M9 🔨 School pack 2: Hex, Soul, Blight, Geomancy, Spatial, Conjuration (tiers I-III built; tier IV+ to do).
     - M10 🔨 Off-hands and gear: tome, orb, catalyst cores, magic store.
-    - M10b ⬜ Mage armor and clothing.
+    - M10b 🔨 Mage armor and clothing: robes, mantle, cape, Runeloom (in-game check pending).
     - M11 ⬜ Mage faction and Circle Trials (blocked on item 43, faction standing).
     - M12 🔨 Cinematic ultimates with level-scaled size, Skyfall, healing terrain scars.
     - M12b 🔨 Element specialty and weather-shaping zones.

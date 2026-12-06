@@ -802,6 +802,7 @@ public final class GateDungeonArena {
                 box.setItem(13, new ItemStack(ModItems.AWAKENING_SHARD.get()));
             }
             box.setItem(22, new ItemStack(ModItems.MANA_CRYSTAL_SHARD.get(), 1 + random.nextInt(3 + rank.ordinal())));
+            com.projectzero.magic.MagicLessons.fillGateChest(box, rank, random);
         }
     }
 

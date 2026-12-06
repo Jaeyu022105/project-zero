@@ -150,6 +150,17 @@ public final class CastService {
 
     /** The tome key (§3a): casts the tome page's spell, beside a wand, from Mage Circle II. */
     private static void pressTome(ServerPlayer player, CastState s, int source) {
+        // No tome: the tome key casts the spell woven into the robe top (§10h).
+        ResourceLocation woven = com.projectzero.magic.armor.MageArmor.wornWoven(player);
+        if (FocusItem.active(player) != FocusItem.Kind.TOME && woven != null && source == CastInputPacket.SOURCE_TOME_1
+                && catalyst(player).present()) {
+            Skill w = SkillRegistry.get(woven);
+            if (w == null || !w.isSpell()) return;
+            long now = player.serverLevel().getGameTime();
+            if (now < s.lockUntil || WardService.isWarding(player) || s.busy()) return;
+            begin(player, s, source, w, false, false);
+            return;
+        }
         if (FocusItem.active(player) != FocusItem.Kind.TOME) {
             boolean tome = player.getOffhandItem().getItem() instanceof FocusItem f && f.kind() == FocusItem.Kind.TOME;
             if (tome) player.displayClientMessage(Component.translatable("magic.projectzero.tome.needs_wand")
@@ -268,13 +279,14 @@ public final class CastService {
     private static int manaCost(ServerPlayer player, Skill skill, int skillTier, boolean quick) {
         double cost = SkillService.effectiveManaCost(skill, skillTier);
         if (skill.spell() != null) cost *= MageProgress.jobCostMult(player, skill.spell().element());
-        return (int) Math.ceil(quick ? cost * MagicRules.QUICK_CAST_MANA_MULT : cost);
+        return (int) Math.ceil(quick ? cost * MagicRules.QUICK_CAST_MANA_MULT * com.projectzero.magic.armor.MageArmor.quickCostMult(player) : cost);
     }
 
     private static int windup(ServerPlayer player, Skill skill, Catalyst cat) {
         SpellSpec spec = skill.spell();
         double w = spec.windupTicks() * MagicRules.castSpeedMult(MagicRules.agiPoints(player))
-                * MageProgress.masteryWindupMult(player, skill.id());
+                * MageProgress.masteryWindupMult(player, skill.id())
+                * com.projectzero.magic.armor.MageArmor.windupMult(player);
         if (cat.present() && cat.wand()) w *= MagicRules.WAND_WINDUP_MULT;
         return Math.max(1, (int) Math.round(w));
     }
@@ -413,7 +425,8 @@ public final class CastService {
         Catalyst cat = catalyst(player);
         if (s.skill != null && !cat.noCooldown()) {
             PlayerSkills data = SkillService.get(player);
-            int cd = SkillService.effectiveCooldownTicks(s.skill, data.tierOf(s.skill.id()));
+            int cd = (int) (SkillService.effectiveCooldownTicks(s.skill, data.tierOf(s.skill.id()))
+                    * com.projectzero.magic.armor.MageArmor.cooldownMult(player));
             if (cd > 0) {
                 data.setCooldown(s.skill.id(), cd);
                 SkillService.set(player, data);
@@ -527,6 +540,7 @@ public final class CastService {
             cancel(player, s);
             return;
         }
+        com.projectzero.magic.armor.MageArmor.onFire(player, ctx.fullCast());
         if (skill.id().equals(MagicSpells.MANA_BOLT)) {
             s.boltChain = (chain + 1) % MagicRules.BOLT_CHAIN_LENGTH;
             s.lastBoltTick = now;
@@ -538,7 +552,7 @@ public final class CastService {
             MageProgress.castFired(player, skill.id(), cost);
         }
         if (!cat.noCooldown()) {
-            int cd = SkillService.effectiveCooldownTicks(skill, skillTier);
+            int cd = (int) (SkillService.effectiveCooldownTicks(skill, skillTier) * com.projectzero.magic.armor.MageArmor.cooldownMult(player));
             if (cd > 0) data.setCooldown(skill.id(), cd);
         }
         SkillService.set(player, data);
@@ -588,7 +602,7 @@ public final class CastService {
                 || s.phase == CastState.Phase.CHANNEL)) return;
         if (!s.spec.interruptible() && !(s.phase == CastState.Phase.CHARGING)) return;
         // TODO(M8): armor poise and Steady Mind raise cast poise (§12c).
-        if (amount >= MagicRules.CAST_POISE_BASE) backlash(player, s, false);
+        if (amount >= MagicRules.CAST_POISE_BASE * com.projectzero.magic.armor.MageArmor.castPoiseMult(player)) backlash(player, s, false);
     }
 
     // ---- helpers ----

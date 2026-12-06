@@ -51,9 +51,25 @@ public final class EquipmentService {
             AccessoryData data = AccessoryData.get(s);
             return new SyncWornGearPacket(player.getId(),
                     BuiltInRegistries.ITEM.getKey(s.getItem()),
-                    data == null ? -1 : data.rarity().ordinal(), backpackId(player));
+                    data == null ? -1 : data.rarity().ordinal(), backpackId(player), garb(player));
         }
-        return new SyncWornGearPacket(player.getId(), null, -1, backpackId(player));
+        return new SyncWornGearPacket(player.getId(), null, -1, backpackId(player), garb(player));
+    }
+
+    /** The mage mantle and cape the player wears, for the garb render layer (MAGIC-COMBAT-PLAN §10h). */
+    private static com.projectzero.client.ClientWornGear.Garb garb(Player player) {
+        PlayerAccessories acc = get(player);
+        ItemStack mantle = acc.get(com.projectzero.magic.armor.MageArmor.MANTLE_INDEX);
+        ItemStack cloak = acc.get(com.projectzero.magic.armor.MageArmor.CLOAK_INDEX);
+        return new com.projectzero.client.ClientWornGear.Garb(
+                mantle.isEmpty() ? -1 : com.projectzero.magic.armor.MageArmor.set(mantle).ordinal(), dye(mantle),
+                cloak.isEmpty() ? -1 : com.projectzero.magic.armor.MageArmor.set(cloak).ordinal(), dye(cloak),
+                com.projectzero.magic.CircleRank.of(player));
+    }
+
+    private static int dye(ItemStack s) {
+        net.minecraft.world.item.component.DyedItemColor c = s.get(net.minecraft.core.component.DataComponents.DYED_COLOR);
+        return c == null ? com.projectzero.magic.armor.MageArmor.set(s).cloth : c.rgb();
     }
 
     private static @Nullable net.minecraft.resources.ResourceLocation backpackId(Player player) {

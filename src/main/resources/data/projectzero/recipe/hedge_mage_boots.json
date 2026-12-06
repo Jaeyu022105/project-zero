@@ -1,0 +1,30 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "B B",
+    "LSL"
+  ],
+  "key": {
+    "B": {
+      "item": "minecraft:brown_wool"
+    },
+    "S": {
+      "item": "minecraft:string"
+    },
+    "L": {
+      "item": "minecraft:leather"
+    }
+  },
+  "result": {
+    "id": "projectzero:mage_boots",
+    "count": 1,
+    "components": {
+      "projectzero:mage_set": 0,
+      "minecraft:dyed_color": {
+        "rgb": 9075555,
+        "show_in_tooltip": false
+      }
+    }
+  }
+}

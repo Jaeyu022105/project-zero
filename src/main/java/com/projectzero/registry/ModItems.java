@@ -235,6 +235,32 @@ public final class ModItems {
     public static final RegistryObject<Item> GEOMANCY_CORE_GEM = ITEMS.register("geomancy_core_gem",
             () -> new com.projectzero.magic.CoreGemItem(com.projectzero.magic.MagicElement.GEOMANCY, new Item.Properties()));
 
+    // ---- Mage robes (MAGIC-COMBAT-PLAN §10h) ----
+    public static final RegistryObject<Item> MAGE_HAT = ITEMS.register("mage_hat",
+            () -> new com.projectzero.magic.armor.MageArmorItem(net.minecraft.world.item.ArmorItem.Type.HELMET));
+    public static final RegistryObject<Item> MAGE_ROBE = ITEMS.register("mage_robe",
+            () -> new com.projectzero.magic.armor.MageArmorItem(net.minecraft.world.item.ArmorItem.Type.CHESTPLATE));
+    public static final RegistryObject<Item> MAGE_SKIRT = ITEMS.register("mage_skirt",
+            () -> new com.projectzero.magic.armor.MageArmorItem(net.minecraft.world.item.ArmorItem.Type.LEGGINGS));
+    public static final RegistryObject<Item> MAGE_BOOTS = ITEMS.register("mage_boots",
+            () -> new com.projectzero.magic.armor.MageArmorItem(net.minecraft.world.item.ArmorItem.Type.BOOTS));
+    public static final RegistryObject<Item> MAGE_MANTLE = ITEMS.register("mage_mantle",
+            () -> new com.projectzero.magic.armor.MageGarbItem(com.projectzero.equipment.AccessorySlotType.MANTLE));
+    public static final RegistryObject<Item> MAGE_CLOAK = ITEMS.register("mage_cloak",
+            () -> new com.projectzero.magic.armor.MageGarbItem(com.projectzero.equipment.AccessorySlotType.CLOAK));
+    /** School rune (element in a component): converts an Apprentice piece at the Runeloom. */
+    public static final RegistryObject<Item> SCHOOL_RUNE = ITEMS.register("school_rune",
+            () -> new com.projectzero.magic.armor.RuneItem(new Item.Properties()));
+    public static final RegistryObject<Item> MANA_STITCH = ITEMS.register("mana_stitch", () -> new Item(new Item.Properties()));
+    public static final RegistryObject<Item> SWIFTWEAVE_STITCH = ITEMS.register("swiftweave_stitch", () -> new Item(new Item.Properties()));
+    public static final RegistryObject<Item> WARDTHREAD_STITCH = ITEMS.register("wardthread_stitch", () -> new Item(new Item.Properties()));
+    public static final RegistryObject<Item> SCHOOL_STITCH = ITEMS.register("school_stitch",
+            () -> new com.projectzero.magic.armor.RuneItem(new Item.Properties()));
+    public static final RegistryObject<Item> UNPICKING_NEEDLE = ITEMS.register("unpicking_needle",
+            () -> new Item(new Item.Properties().durability(32)));
+    public static final RegistryObject<Item> RUNELOOM = ITEMS.register("runeloom",
+            () -> new BlockItem(ModBlocks.RUNELOOM.get(), new Item.Properties()));
+
     /** The core gem item for {@code element}, or null for Arcane (the default, no gem). */
     public static Item coreGem(com.projectzero.magic.MagicElement element) {
         return switch (element) {

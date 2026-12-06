@@ -80,7 +80,7 @@ public final class EquipmentRules {
             case AMULET -> ModItems.BONE_AMULET.get();
             case EARRINGS -> ModItems.OBSIDIAN_EARRINGS.get();
             case BELT -> ModItems.LEATHER_BELT.get();
-            case CHARM, RELIC -> random.nextBoolean() ? ModItems.HUNTER_CHARM.get() : ModItems.MANA_CHARM.get();
+            case CHARM, RELIC, MANTLE, CLOAK -> random.nextBoolean() ? ModItems.HUNTER_CHARM.get() : ModItems.MANA_CHARM.get();
         };
     }
 

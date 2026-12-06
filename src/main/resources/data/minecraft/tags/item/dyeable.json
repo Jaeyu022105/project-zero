@@ -1,0 +1,11 @@
+{
+  "replace": false,
+  "values": [
+    "projectzero:mage_hat",
+    "projectzero:mage_robe",
+    "projectzero:mage_skirt",
+    "projectzero:mage_boots",
+    "projectzero:mage_mantle",
+    "projectzero:mage_cloak"
+  ]
+}

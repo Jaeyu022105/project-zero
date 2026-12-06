@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "projectzero:item/mage_boots",
+    "layer1": "projectzero:item/mage_boots_trim"
+  }
+}

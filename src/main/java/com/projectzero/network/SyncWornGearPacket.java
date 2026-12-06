@@ -12,7 +12,7 @@ import org.jetbrains.annotations.Nullable;
  * Sent to the player and everyone tracking them. {@code itemId} null means bare hands.
  */
 public record SyncWornGearPacket(int entityId, @Nullable ResourceLocation itemId, int rarityOrdinal,
-                                 @Nullable ResourceLocation backpackId) {
+                                 @Nullable ResourceLocation backpackId, ClientWornGear.Garb garb) {
     public static void encode(SyncWornGearPacket msg, FriendlyByteBuf buf) {
         buf.writeVarInt(msg.entityId);
         buf.writeBoolean(msg.itemId != null);
@@ -20,6 +20,12 @@ public record SyncWornGearPacket(int entityId, @Nullable ResourceLocation itemId
         buf.writeVarInt(msg.rarityOrdinal + 1);
         buf.writeBoolean(msg.backpackId != null);
         if (msg.backpackId != null) buf.writeResourceLocation(msg.backpackId);
+        ClientWornGear.Garb g = msg.garb;
+        buf.writeVarInt(g.mantleSet() + 1);
+        buf.writeInt(g.mantleColor());
+        buf.writeVarInt(g.cloakSet() + 1);
+        buf.writeInt(g.cloakColor());
+        buf.writeVarInt(g.circle());
     }
 
     public static SyncWornGearPacket decode(FriendlyByteBuf buf) {
@@ -27,7 +33,9 @@ public record SyncWornGearPacket(int entityId, @Nullable ResourceLocation itemId
         ResourceLocation item = buf.readBoolean() ? buf.readResourceLocation() : null;
         int rarity = buf.readVarInt() - 1;
         ResourceLocation backpack = buf.readBoolean() ? buf.readResourceLocation() : null;
-        return new SyncWornGearPacket(id, item, rarity, backpack);
+        ClientWornGear.Garb garb = new ClientWornGear.Garb(buf.readVarInt() - 1, buf.readInt(), buf.readVarInt() - 1, buf.readInt(),
+                buf.readVarInt());
+        return new SyncWornGearPacket(id, item, rarity, backpack, garb);
     }
 
     public static void handle(SyncWornGearPacket msg, CustomPayloadEvent.Context ctx) {
@@ -35,6 +43,7 @@ public record SyncWornGearPacket(int entityId, @Nullable ResourceLocation itemId
                 : new ClientWornGear.Worn(msg.itemId, JobRarity.byOrdinal(msg.rarityOrdinal)));
         ClientWornGear.setBackpack(msg.entityId, msg.backpackId == null ? null
                 : new ClientWornGear.WornBackpack(msg.backpackId));
+        ClientWornGear.setGarb(msg.entityId, msg.garb);
         ctx.setPacketHandled(true);
     }
 }

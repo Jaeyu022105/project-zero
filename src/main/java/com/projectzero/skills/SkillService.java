@@ -35,7 +35,8 @@ public final class SkillService {
     public static int maxMana(Player player) {
         // Mana attunement grows max mana from use (MAGIC-COMBAT-PLAN §10d).
         return StatEffects.maxMana(player, LevelingService.get(player))
-                + com.projectzero.magic.MageProgress.attunementBonus(player);
+                + com.projectzero.magic.MageProgress.attunementBonus(player)
+                + com.projectzero.magic.armor.MageArmor.bonusMana(player);
     }
 
     public static PlayerSkills get(Player player) {

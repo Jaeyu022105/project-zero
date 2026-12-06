@@ -49,7 +49,11 @@ public final class MagicDamage {
         }
         if (landed) {
             PoiseService.damagePoise(target, poise * ManaControl.poiseMult(caster), caster);
-            if (target instanceof net.minecraft.world.entity.monster.Enemy) MageProgress.spellLanded(caster);
+            if (target instanceof net.minecraft.world.entity.monster.Enemy) {
+                MageProgress.spellLanded(caster);
+                MagicLessons.spellLanded(caster);
+            }
+            com.projectzero.magic.armor.MageArmor.onSpellHit(caster, target, element, amount);
             HitJuice.impact(caster, target, element.edge, weight);
         }
         return landed;

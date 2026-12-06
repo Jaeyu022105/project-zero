@@ -92,6 +92,27 @@ public final class ModDataComponents {
                     .networkSynchronized(ByteBufCodecs.BOOL)
                     .build());
 
+    // ---- Mage robes (MAGIC-COMBAT-PLAN §10h) ----
+    /** {@code MageSet} ordinal of a robe piece (school); absent = Apprentice. */
+    public static final RegistryObject<DataComponentType<Integer>> MAGE_SET = intComponent("mage_set");
+    /** Robe flags: Ascendant tier, Battlemage plates, hood instead of hat. */
+    public static final RegistryObject<DataComponentType<Boolean>> MAGE_ASCENDANT = boolComponent("mage_ascendant");
+    public static final RegistryObject<DataComponentType<Boolean>> MAGE_BATTLEMAGE = boolComponent("mage_battlemage");
+    public static final RegistryObject<DataComponentType<Boolean>> MAGE_HOOD = boolComponent("mage_hood");
+    /** Runestitches in a robe piece, comma separated ("mana", "swiftweave", "wardthread", "school:frost"). */
+    public static final RegistryObject<DataComponentType<String>> MAGE_STITCHES = textComponent("mage_stitches");
+    /** The spell woven into a robe top (cast with the tome key when no tome is held). */
+    public static final RegistryObject<DataComponentType<ResourceLocation>> WOVEN_SPELL = idComponent("woven_spell");
+    /** Element of a school rune or school stitch item. */
+    public static final RegistryObject<DataComponentType<String>> RUNE_ELEMENT = textComponent("rune_element");
+
+    private static RegistryObject<DataComponentType<Boolean>> boolComponent(String name) {
+        return DATA_COMPONENTS.register(name, () -> DataComponentType.<Boolean>builder()
+                .persistent(Codec.BOOL)
+                .networkSynchronized(ByteBufCodecs.BOOL)
+                .build());
+    }
+
     private static RegistryObject<DataComponentType<Integer>> intComponent(String name) {
         return DATA_COMPONENTS.register(name, () -> DataComponentType.<Integer>builder()
                 .persistent(Codec.INT)

@@ -17,6 +17,21 @@ public final class ClientWornGear {
 
     public record Worn(ResourceLocation itemId, @Nullable JobRarity rarity) {}
     public record WornBackpack(ResourceLocation itemId) {}
+    /** Mage mantle and cape (set ordinal, -1 none; dye colour) and the Mage Circle for the mantle rings. */
+    public record Garb(int mantleSet, int mantleColor, int cloakSet, int cloakColor, int circle) {
+        public static final Garb NONE = new Garb(-1, 0, -1, 0, 0);
+    }
+
+    private static final Map<Integer, Garb> GARB = new HashMap<>();
+
+    public static void setGarb(int entityId, Garb garb) {
+        if (garb.mantleSet() < 0 && garb.cloakSet() < 0) GARB.remove(entityId);
+        else GARB.put(entityId, garb);
+    }
+
+    public static Garb garb(int entityId) {
+        return GARB.getOrDefault(entityId, Garb.NONE);
+    }
 
     private static final Map<Integer, Worn> GAUNTLETS = new HashMap<>();
     private static final Map<Integer, WornBackpack> BACKPACKS = new HashMap<>();
@@ -42,5 +57,6 @@ public final class ClientWornGear {
     public static void clear() {
         GAUNTLETS.clear();
         BACKPACKS.clear();
+        GARB.clear();
     }
 }
