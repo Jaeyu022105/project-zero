@@ -17,7 +17,7 @@ import net.minecraftforge.event.network.CustomPayloadEvent;
  * @param windup     Opening length in ticks
  * @param circle     circle radius in blocks, catalyst scale applied
  * @param rank       Mage Circle (halo rings)
- * @param flags      bit 0 = staff placement, bit 1 = strike (left-click), bit 2 = enemy caster, bits 4-7 = bolt chain step / variant
+ * @param flags      bit 0 = staff placement, bit 1 = strike (left-click), bit 2 = enemy caster, bits 4-7 = bolt chain step / variant, bits 8-15 = pose, bits 16-18 = upgrade tier
  */
 public record CastStatePacket(int entityId, int phase, int element, int castType, int tier, int maxTier,
                               int windup, float circle, int rank, int flags) {
@@ -26,6 +26,8 @@ public record CastStatePacket(int entityId, int phase, int element, int castType
     public static final int FLAG_STAFF = 1, FLAG_STRIKE = 2;
     /** An enemy caster's circle (§8a): no player pose. */
     public static final int FLAG_ENEMY = 4;
+    /** Bits 16-18 of the flags: the spell's upgrade tier (1..5), drawn as extra rune rings (§10f). */
+    public static final int UPGRADE_SHIFT = 16;
 
     public static void encode(CastStatePacket m, FriendlyByteBuf buf) {
         buf.writeVarInt(m.entityId);

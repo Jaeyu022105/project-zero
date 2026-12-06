@@ -205,6 +205,18 @@ public final class MagicRenderer {
                 ring(pose, buffers.getBuffer(RenderType.eyes(HALO)), hr - 0.025F, hr + 0.025F, 0F, 1F, 48, 6,
                         el.core, b * 0.6F);
             }
+            // Upgrade tiers II-V (§10f): a thin counter-spinning rune band inside the geometry per tier,
+            // and from tier IV a second dotted outer band.
+            int up = c.upgrade() - 1;
+            for (int k = 0; k < up && draw >= 1F; k++) {
+                float ur = radius * (0.36F - 0.06F * k);
+                ring(pose, buffers.getBuffer(RenderType.eyes(INNER)), ur - 0.02F, ur, spin * (k % 2 == 0 ? -2.2F : 1.8F), 1F,
+                        32, 4, k >= 2 ? el.core : el.edge, b * 0.7F);
+            }
+            if (up >= 3 && draw >= 1F) {
+                ring(pose, buffers.getBuffer(RenderType.eyes(OUTER)), radius * 1.3F, radius * 1.36F, -spin * 0.7F, 1F,
+                        64, 16, el.edge, b * 0.45F);
+            }
             // Charge rings stack forward along the cast axis and snap in per tier (§3c).
             for (int k = 1; k <= c.tier; k++) {
                 boolean fresh = k == c.tier && c.tierAge < 4;

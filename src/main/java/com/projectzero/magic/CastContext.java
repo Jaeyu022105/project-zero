@@ -17,10 +17,12 @@ import net.minecraft.world.phys.Vec3;
  * @param pInt        Intelligence points used for spell power
  * @param skillTierMult the spell's upgrade tier multiplier (tiers II-V)
  * @param chainStep   Mana Bolt chain step (0, 1, 2)
+ * @param skillTier   the spell's upgrade tier (1..5): III adds the reaction rider, IV widens areas and
+ *                    splits projectiles, V shortens the cooldown (§10f)
  */
 public record CastContext(ServerPlayer player, Skill skill, SpellSpec spec, int tier, int maxTier,
                           double chargeMult, double scale, double power, boolean wand, int level, int pInt,
-                          double skillTierMult, int chainStep) {
+                          double skillTierMult, int chainStep, int skillTier) {
 
     public boolean quick() {
         return maxTier > 0 && tier == 0;

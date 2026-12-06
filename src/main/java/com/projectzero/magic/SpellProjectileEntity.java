@@ -53,6 +53,9 @@ public class SpellProjectileEntity extends Projectile implements ParryableProjec
     private int life;
     /** LANCE / BALL: area of the end burst (blocks). */
     private float burstRadius;
+    /** Upgrade tier of the spell that made it (rider on hit); a tier IV+ bolt splits off a twin once. */
+    private int upgradeTier;
+    private boolean twinPending;
     /** BALL: zaps hostiles this close every few ticks, for this damage. */
     private float zapRadius;
     private float zapDamage;
@@ -78,7 +81,36 @@ public class SpellProjectileEntity extends Projectile implements ParryableProjec
         p.poise = poise;
         p.pierce = pierce;
         p.maxLife = maxLife;
+        p.upgradeTier = MagicDamage.castTier();
+        p.twinPending = owner instanceof ServerPlayer && p.upgradeTier >= MagicRules.TIER_WIDE;
         return p;
+    }
+
+    public int upgradeTier() {
+        return upgradeTier;
+    }
+
+    /** Tier IV+: on its first tick the projectile splits off a weaker twin a few degrees aside (§10f). */
+    private void splitTwin() {
+        twinPending = false;
+        if (kind() == KIND_MOTE) return; // motes already come in swarms
+        SpellProjectileEntity twin = new SpellProjectileEntity(ModEntities.SPELL_PROJECTILE.get(), level());
+        twin.setOwner(getOwner());
+        twin.entityData.set(ELEMENT, entityData.get(ELEMENT));
+        twin.entityData.set(SIZE, entityData.get(SIZE) * 0.8F);
+        twin.entityData.set(KIND, entityData.get(KIND));
+        twin.damage = damage * MagicRules.TIER_TWIN_DAMAGE;
+        twin.poise = poise * MagicRules.TIER_TWIN_DAMAGE;
+        twin.pierce = pierce;
+        twin.maxLife = maxLife;
+        twin.burstRadius = burstRadius * 0.7F;
+        twin.zapRadius = zapRadius;
+        twin.zapDamage = zapDamage * MagicRules.TIER_TWIN_DAMAGE;
+        twin.upgradeTier = upgradeTier;
+        float side = random.nextBoolean() ? 1F : -1F;
+        twin.setDeltaMovement(getDeltaMovement().yRot((float) Math.toRadians(MagicRules.TIER_TWIN_DEGREES * side)));
+        twin.setPos(getX(), getY(), getZ());
+        level().addFreshEntity(twin);
     }
 
     public SpellProjectileEntity kind(int kind) {
@@ -135,6 +167,7 @@ public class SpellProjectileEntity extends Projectile implements ParryableProjec
         super.tick();
         int kind = kind();
         if (!level().isClientSide()) {
+            if (twinPending) splitTwin();
             if (++life > maxLife) {
                 if (kind == KIND_BALL || kind == KIND_LANCE) areaBurst();
                 fizzle();

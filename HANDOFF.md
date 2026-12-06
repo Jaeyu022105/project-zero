@@ -523,6 +523,34 @@ Additional player NBT keys (all copied on `PlayerEvent.Clone`):
 
 ---
 
+### Session Log — 2026-12-06 (Claude: spell upgrade tiers II-V)
+
+**Changes Made**
+- Spells now get more from the existing skill upgrade tiers (skill points, Lv 15/30/50/75; MAGIC-COMBAT-PLAN §10f). The power, mana and cooldown per tier in `SkillRules` are unchanged. On top of them:
+  - II: a counter-spinning rune band inside the casting circle.
+  - III: the reaction rider. Reaction bonuses (shatter, conduct, steam and the rest) ×1.5, and every hit does ×1.3 poise damage. (Elemental ailments already land on every spell hit, so a plain "element rider" would add nothing.)
+  - IV: areas and sizes ×1.25 (through `CastContext.scale`). Every projectile splits off a twin 7° aside at half damage, keeping its burst and zap. Motes don't split.
+  - V: a further ×0.8 cooldown.
+  - From IV, a dotted outer band shows on the circle as well.
+  - All numbers are `MagicRules.TIER_*`.
+- How it works:
+  - `MagicDamage.beginCastTier`/`endCastTier` wrap each release and channel tick. Projectiles copy the tier when they are made, so the rider works on hits that land later.
+  - Hits from delayed scheduler effects (sigils, motes after the cast) don't get the rider.
+  - The tier travels in bits 16-18 of the `CastStatePacket` flags, so the packet format is unchanged (no protocol bump).
+- Thorned Lattice (§5): from Circle IV, a Lattice Ward panel that breaks throws its shards at whoever broke it. That deals 60% of the hit it soaked, up to 20 (`THORN_*`).
+- The skill upgrade tooltip now lists what spells gain at the next tier.
+
+**Verification Executed**
+- `gradlew build` passed. Not played in game. runClient was not started again, because the changes are on cast paths that a title-screen smoke test does not reach.
+
+**Remaining Recommendations**
+1. Owner check:
+   - `/pz skill tier` (or the upgrade button) to put Ember Lance on tier IV: two lances should fly.
+   - Piercing Ray on V: shorter cooldown.
+   - Cast Frost and then Storm on tier III: a bigger shatter.
+
+---
+
 ## Known Gaps & What Needs Work
 
 ### Critical / Blocking

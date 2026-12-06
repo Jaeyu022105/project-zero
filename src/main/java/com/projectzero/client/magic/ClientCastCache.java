@@ -37,6 +37,8 @@ public final class ClientCastCache {
         public int endAge;
 
         public boolean staff() { return (flags & CastStatePacket.FLAG_STAFF) != 0; }
+        /** The spell's upgrade tier (1..5, §10f). */
+        public int upgrade() { return Math.max(1, (flags >> CastStatePacket.UPGRADE_SHIFT) & 7); }
         public boolean ending() { return endPhase != 0; }
     }
 

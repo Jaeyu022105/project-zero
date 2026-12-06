@@ -20,6 +20,24 @@ public final class MagicDamage {
         return activeElement;
     }
 
+    /** Upgrade tier of the spell firing right now (0 outside a cast); projectiles made meanwhile keep it. */
+    private static int castTier;
+
+    public static int castTier() {
+        return castTier;
+    }
+
+    /** Marks a spell firing at {@code tier}; returns the previous value for {@link #endCastTier}. */
+    public static int beginCastTier(int tier) {
+        int prev = castTier;
+        castTier = tier;
+        return prev;
+    }
+
+    public static void endCastTier(int prev) {
+        castTier = prev;
+    }
+
     /** True when {@code target} is something a player's spell should hurt (not the caster, pets or allies). */
     public static boolean canHit(ServerPlayer caster, Entity target) {
         if (!(target instanceof LivingEntity living) || !living.isAlive() || target == caster) return false;
@@ -37,7 +55,10 @@ public final class MagicDamage {
                               MagicElement element, @Nullable Entity direct, HitJuice.Weight weight) {
         if (!canHit(caster, target) || amount <= 0) return false;
         target.invulnerableTime = 0;
-        amount += MagicReactions.beforeHit(caster, target, element, amount);
+        int tier = Math.max(castTier, direct instanceof SpellProjectileEntity sp ? sp.upgradeTier() : 0);
+        boolean rider = tier >= MagicRules.TIER_RIDER;
+        amount += MagicReactions.beforeHit(caster, target, element, amount) * (rider ? MagicRules.TIER_RIDER_REACTION_MULT : 1.0);
+        if (rider) poise *= MagicRules.TIER_RIDER_POISE_MULT;
         if (!target.isAlive()) return false;
         target.invulnerableTime = 0;
         activeElement = element;

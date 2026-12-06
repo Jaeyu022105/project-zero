@@ -285,11 +285,28 @@ public class SkillLoadoutScreen extends Screen {
                 SkillRules.tierPowerMultiplier(next),
                 Math.round((1 - SkillRules.tierManaCostMultiplier(next)) * 100),
                 Math.round((1 - SkillRules.tierCooldownMultiplier(next)) * 100))).withStyle(ChatFormatting.WHITE));
+        String spell = spellUpgradeLine(next);
+        if (spell != null) lines.add(Component.literal(spell).withStyle(ChatFormatting.LIGHT_PURPLE));
         lines.add(Component.literal("Needs level " + req + (level >= req ? "" : " (you are " + level + ")"))
                 .withStyle(level >= req ? ChatFormatting.GRAY : ChatFormatting.RED));
         lines.add(Component.literal("Costs " + cost + " Skill Point" + (cost > 1 ? "s" : "") + (sp >= cost ? "" : " (you have " + sp + ")"))
                 .withStyle(sp >= cost ? ChatFormatting.GRAY : ChatFormatting.RED));
         return wrap(lines.toArray(Component[]::new));
+    }
+
+    /** What a spell gains at an upgrade tier on top of the numbers (MAGIC-COMBAT-PLAN §10f). */
+    private static String spellUpgradeLine(int tier) {
+        return switch (tier) {
+            case 2 -> "Spells: a rune band joins the casting circle";
+            case com.projectzero.magic.MagicRules.TIER_RIDER -> String.format("Spells: reaction rider (reactions +%d%%, poise +%d%%)",
+                    Math.round((com.projectzero.magic.MagicRules.TIER_RIDER_REACTION_MULT - 1) * 100),
+                    Math.round((com.projectzero.magic.MagicRules.TIER_RIDER_POISE_MULT - 1) * 100));
+            case com.projectzero.magic.MagicRules.TIER_WIDE -> String.format("Spells: area +%d%%, projectiles split off a twin",
+                    Math.round((com.projectzero.magic.MagicRules.TIER_AREA_MULT - 1) * 100));
+            case com.projectzero.magic.MagicRules.TIER_QUICKEN -> String.format("Spells: cooldown a further -%d%%",
+                    Math.round((1 - com.projectzero.magic.MagicRules.TIER_QUICKEN_COOLDOWN) * 100));
+            default -> null;
+        };
     }
 
     private List<FormattedCharSequence> keepTip(ResourceLocation id) {

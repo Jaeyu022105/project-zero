@@ -237,6 +237,7 @@ public final class WardService {
             level.sendParticles(Fx.shard(rgb, 1.0F), at.x, at.y, at.z, 6, 0.3, 0.3, 0.3, 0.12);
             // TODO(sound): our own panel shatter.
             level.playSound(null, at.x, at.y, at.z, SoundEvents.AMETHYST_CLUSTER_BREAK, SoundSource.PLAYERS, 0.8F, 1.3F);
+            thorns(player, source.getEntity(), absorbed, at);
         } else {
             broadcast(player, s, WardStatePacket.EVENT_HIT, panel);
             level.playSound(null, at.x, at.y, at.z, SoundEvents.AMETHYST_BLOCK_HIT, SoundSource.PLAYERS, 0.9F, 1.2F);
@@ -312,6 +313,16 @@ public final class WardService {
     }
 
     /** Every panel broke or mana hit zero: the caster is staggered (§5a). */
+    /** Thorned Lattice (Circle IV+, §5): a panel that breaks throws its shards at whoever broke it. */
+    private static void thorns(ServerPlayer player, @Nullable Entity attacker, double absorbed, Vec3 at) {
+        if (CircleRank.of(player) < MagicRules.THORNED_LATTICE_CIRCLE || !(attacker instanceof LivingEntity target)
+                || !MagicDamage.canHit(player, target) || target.distanceToSqr(player) > 24 * 24) return;
+        double dmg = Math.min(MagicRules.THORN_DAMAGE_CAP, absorbed * MagicRules.THORN_DAMAGE_FRACTION);
+        ModNetwork.sendToTrackingAndSelf(player, new com.projectzero.network.SpellFxPacket(com.projectzero.network.SpellFxPacket.KIND_ARC,
+                at.x, at.y, at.z, target.getX(), target.getY(0.6), target.getZ(), 0.06F, MagicElement.ARCANE.edge, 5, 0));
+        MagicDamage.hit(player, target, dmg, 2.0, MagicElement.ARCANE, null, com.projectzero.skills.HitJuice.Weight.LIGHT);
+    }
+
     private static void wardBreak(ServerPlayer player, WardState s) {
         s.warding = false;
         Arrays.fill(s.panels, 0);

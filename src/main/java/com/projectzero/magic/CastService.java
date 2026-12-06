@@ -414,7 +414,14 @@ public final class CastService {
             SkillService.set(player, data);
         }
         MagicSpells.ChannelBehavior behavior = MagicSpells.getChannel(s.skill.behavior());
-        if (behavior == null || !behavior.tick(s.channelCtx, s.channelTicks)) {
+        boolean going;
+        int prevTier = MagicDamage.beginCastTier(s.channelCtx != null ? s.channelCtx.skillTier() : 0);
+        try {
+            going = behavior != null && behavior.tick(s.channelCtx, s.channelTicks);
+        } finally {
+            MagicDamage.endCastTier(prevTier);
+        }
+        if (!going) {
             endChannel(player, s);
             return;
         }
@@ -426,7 +433,8 @@ public final class CastService {
         if (s.skill != null && !cat.noCooldown()) {
             PlayerSkills data = SkillService.get(player);
             int cd = (int) (SkillService.effectiveCooldownTicks(s.skill, data.tierOf(s.skill.id()))
-                    * com.projectzero.magic.armor.MageArmor.cooldownMult(player));
+                    * com.projectzero.magic.armor.MageArmor.cooldownMult(player)
+                    * MagicRules.tierCooldownMult(data.tierOf(s.skill.id())));
             if (cd > 0) {
                 data.setCooldown(s.skill.id(), cd);
                 SkillService.set(player, data);
@@ -443,13 +451,13 @@ public final class CastService {
         SpellSpec spec = s.spec;
         int maxTier = spec.maxChargeTier();
         boolean wand = !cat.present() || cat.wand();
-        double scale = cat.present() ? (cat.wand() ? MagicRules.WAND_SPELL_SCALE : 1.0) : 1.0;
+        int skillTier = SkillService.get(player).tierOf(s.skill.id());
+        double scale = (cat.present() ? (cat.wand() ? MagicRules.WAND_SPELL_SCALE : 1.0) : 1.0) * MagicRules.tierAreaMult(skillTier);
         int level = cat.test() ? cat.testLevel() : MagicRules.level(player);
         int pInt = cat.test() ? (cat.testLevel() - 1) * MagicRules.TEST_INT_PER_LEVEL : MagicRules.intPoints(player);
-        int skillTier = SkillService.get(player).tierOf(s.skill.id());
         return new CastContext(player, s.skill, spec, tier, maxTier,
                 MagicRules.chargeMult(tier, maxTier, wand), scale, cat.power(), wand, level, pInt,
-                com.projectzero.skills.SkillRules.tierPowerMultiplier(skillTier), chain);
+                com.projectzero.skills.SkillRules.tierPowerMultiplier(skillTier), chain, skillTier);
     }
 
     /** Holding left-click past the tap threshold turns the default Strike into a Piercing Ray charge. */
@@ -531,9 +539,11 @@ public final class CastService {
         ManaControl.markCombat(player);
         boolean ambush = ManaControl.beginAmbush(player, skill.id());
         boolean fired = false;
+        int prevTier = MagicDamage.beginCastTier(skillTier);
         try {
             fired = behavior.fire(ctx);
         } finally {
+            MagicDamage.endCastTier(prevTier);
             if (ambush) ManaControl.endAmbush(player, fired);
         }
         if (!fired) {
@@ -552,7 +562,8 @@ public final class CastService {
             MageProgress.castFired(player, skill.id(), cost);
         }
         if (!cat.noCooldown()) {
-            int cd = (int) (SkillService.effectiveCooldownTicks(skill, skillTier) * com.projectzero.magic.armor.MageArmor.cooldownMult(player));
+            int cd = (int) (SkillService.effectiveCooldownTicks(skill, skillTier) * com.projectzero.magic.armor.MageArmor.cooldownMult(player)
+                    * MagicRules.tierCooldownMult(skillTier));
             if (cd > 0) data.setCooldown(skill.id(), cd);
         }
         SkillService.set(player, data);
@@ -619,7 +630,8 @@ public final class CastService {
         int flags = (staff ? CastStatePacket.FLAG_STAFF : 0)
                 | (s.source == CastInputPacket.SOURCE_STRIKE ? CastStatePacket.FLAG_STRIKE : 0)
                 | ((variant & 0xF) << 4)
-                | (poseFor(s, phase, staff, variant).ordinal() << 8);
+                | (poseFor(s, phase, staff, variant).ordinal() << 8)
+                | ((s.skill != null ? SkillService.get(player).tierOf(s.skill.id()) : 1) & 7) << CastStatePacket.UPGRADE_SHIFT;
         int castType = s.strikePending ? CastType.SNAP.ordinal() : (spec != null ? spec.castType().ordinal() : 0);
         int maxTier = spec != null && !s.strikePending ? spec.maxChargeTier() : 0;
         ModNetwork.sendToTrackingAndSelf(player, new CastStatePacket(player.getId(), phase, el.ordinal(), castType,

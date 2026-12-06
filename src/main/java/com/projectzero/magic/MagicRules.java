@@ -599,4 +599,40 @@ public final class MagicRules {
     public static final int MAGUS_DOUBLES_RESPAWN = 400;
     /** Chance a B-rank land gate's boss is the Rift Magus instead of the Riftbound Sentinel. */
     public static final float MAGUS_GATE_BOSS_CHANCE = 0.5F;
+
+    // ---- Spell upgrade tiers II-V (§10f). Tier power, cooldown and mana per tier stay in SkillRules. ----
+
+    /** Gate. Upgrade tier from which hits carry the reaction rider. */
+    public static final int TIER_RIDER = 3;
+    /** Curve. Rider: reaction bonus damage multiplier (shatter, conduct, steam...). */
+    public static final double TIER_RIDER_REACTION_MULT = 1.5;
+    /** Curve. Rider: poise damage multiplier of every hit. */
+    public static final double TIER_RIDER_POISE_MULT = 1.3;
+    /** Gate. Upgrade tier from which areas grow and projectiles split. */
+    public static final int TIER_WIDE = 4;
+    /** Curve. Area and size multiplier at tier IV+. */
+    public static final double TIER_AREA_MULT = 1.25;
+    /** Curve. A tier IV+ projectile spell fires a twin at this share of the damage, this many degrees off. */
+    public static final float TIER_TWIN_DAMAGE = 0.5F;
+    public static final float TIER_TWIN_DEGREES = 7.0F;
+    /** Gate. Upgrade tier that shortens the cooldown further. */
+    public static final int TIER_QUICKEN = 5;
+    /** Curve. Extra cooldown multiplier at tier V (stacks with SkillRules' per-tier cooldown). */
+    public static final double TIER_QUICKEN_COOLDOWN = 0.8;
+
+    /** Cooldown multiplier of the upgrade tier on top of SkillRules (tier V only). */
+    public static double tierCooldownMult(int skillTier) {
+        return skillTier >= TIER_QUICKEN ? TIER_QUICKEN_COOLDOWN : 1.0;
+    }
+
+    /** Area multiplier of the upgrade tier. */
+    public static double tierAreaMult(int skillTier) {
+        return skillTier >= TIER_WIDE ? TIER_AREA_MULT : 1.0;
+    }
+
+    /** Circle at which Lattice Ward becomes Thorned Lattice: broken panels throw their shards at the attacker. */
+    public static final int THORNED_LATTICE_CIRCLE = 4;
+    /** Curve. Thorn damage as a share of the damage the breaking panel soaked, and its cap. */
+    public static final double THORN_DAMAGE_FRACTION = 0.6;
+    public static final double THORN_DAMAGE_CAP = 20.0;
 }
