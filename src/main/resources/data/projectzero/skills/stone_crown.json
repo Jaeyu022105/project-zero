@@ -1,0 +1,39 @@
+{
+  "id": "projectzero:stone_crown",
+  "type": "active",
+  "source": "school",
+  "school": "geomancy",
+  "element": "geomancy",
+  "tier": 5,
+  "role": "utility",
+  "cast": {
+    "type": "snap",
+    "windup_ticks": 3,
+    "move_speed": 1.0,
+    "interruptible": false
+  },
+  "circle": {
+    "style": "geomancy",
+    "radius": 1.4,
+    "placement": "catalyst"
+  },
+  "mana_cost": 15,
+  "cooldown_ticks": 10,
+  "unlock_level": 50,
+  "behavior": "projectzero:stone_crown",
+  "params": {
+    "capacity": 24,
+    "gather_radius": 5.0,
+    "crown_ticks": 1200,
+    "block_damage": 7.0,
+    "block_blast": 1.4,
+    "cage_reach": 40.0,
+    "cage_blocks": 8,
+    "cage_ticks": 60,
+    "cage_damage": 24.0,
+    "dive_damage": 10.0
+  },
+  "analysis": {
+    "learnable": true
+  }
+}

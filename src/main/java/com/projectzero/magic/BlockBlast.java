@@ -47,7 +47,8 @@ public final class BlockBlast {
     public static final String[] SPELLS = {"piercingRay", "spellBursts", "skyfall", "dawnbreak",
             "condensedStaff", "spiralDrill", "collapseStar", "terrakinesis", "erasure", "push", "bladeRain",
             "thousandBlades", "pyreArrow", "zeroPoint", "legendary",
-            "armoryBow", "drownedBlade", "titansFist", "graveFall"};
+            "armoryBow", "drownedBlade", "titansFist", "graveFall",
+            "starheartNova", "watchersGate", "stoneCrown", "hangingArmory"};
     private static final java.util.Map<String, GameRules.Key<GameRules.BooleanValue>> SPELL_RULES = new java.util.HashMap<>();
 
     static {

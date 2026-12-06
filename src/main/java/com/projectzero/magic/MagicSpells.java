@@ -88,6 +88,7 @@ public final class MagicSpells {
         BoundarySpells.registerAll();
         PathSpells.registerAll();
         SecretArts.registerAll();
+        WorldbreakerSpells.registerAll();
         WeatherZoneService.registerAll();
         ManaControl.registerAll();
     }

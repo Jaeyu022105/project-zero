@@ -94,6 +94,7 @@ public final class MagicEvents {
     public static void onServerStopping(net.minecraftforge.event.server.ServerStoppingEvent event) {
         BlockBlast.clear();
         GrandSpells.clearAll();
+        WorldbreakerSpells.clearAll();
         ArcanaKit.clearAll();
         SecretArts.clearAll();
         BladeDomain.endAll(event.getServer());
@@ -156,6 +157,7 @@ public final class MagicEvents {
     public static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
             BladeDomain.onLogout(player);
+            WorldbreakerSpells.clear(player);
             ArcanaKit.clear(player);
             PathSpells.clear(player);
             CastService.clear(player);
@@ -192,6 +194,7 @@ public final class MagicEvents {
     @SubscribeEvent
     public static void onRespawn(PlayerEvent.PlayerRespawnEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
+            WorldbreakerSpells.clear(player);
             ArcanaKit.clear(player);
             PathSpells.clear(player);
             CastService.clear(player);

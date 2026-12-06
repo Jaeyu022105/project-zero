@@ -681,6 +681,12 @@ Our biomes are placed with **TerraBlender** (`worldgen/ProjectZeroRegion`, weigh
   - **Secret arts:** Hex Shot, Grave Fall, Reversal, Fate Bender.
   - The numbers live in `MagicRules` and each spell's `params`.
   - **[Planned]** Each spell gets its own circle art; today they use their element's circle.
+- **[Built, batch 4] Spells at the scale of the second reference mod (God Wand)**, our own designs (`WorldbreakerSpells`). Most of that mod's set was already covered here: Spiral Drill, Stone Cannon, Collapse Star, Pull/Push/Erasure, Zero Point, Pyre Arrow, Blade Rain and Pathweaver. New:
+  - **Starheart Nova** (Sun ultimate): the ground rises around a forming sun, then everything detonates. Foes with at most 40 max health are erased.
+  - **Watcher's Gate** (Arcane ultimate): a sky circle fires lances wherever you look for 15 s. Sneak to close it.
+  - **Stone Crown** (Geomancy): blocks ripped from the ground orbit you for 60 s. Recast to volley them. Sneak to cage a foe in monoliths, or sneak while looking down to gather more. Cast in the air to meteor-dive. In the air the blocks become wings you glide on; sprint to drive forward.
+  - **Skywalk** (Spatial): a road of light forms under your feet in mid-air. Sneak to drop through.
+  - **Hanging Armory** (Conjuration ultimate): 48 swords hang in the sky and fall in waves on your gaze. Sneak drops the rest as a finisher.
   - **Next batches:** a blade-arena ultimate and legendary items, then the boundaries, displacement, exchange, eyes and secret groups (coordinator list, 2026-12-06).
 
 ### 19a. Pure magic combat plan (owner approved 2026-12-06) **[Planned]**

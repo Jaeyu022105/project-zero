@@ -1,0 +1,31 @@
+{
+  "id": "projectzero:skywalk",
+  "type": "active",
+  "source": "school",
+  "school": "spatial",
+  "element": "arcane",
+  "tier": 4,
+  "role": "mobility",
+  "cast": {
+    "type": "snap",
+    "windup_ticks": 4,
+    "move_speed": 1.0,
+    "interruptible": false
+  },
+  "circle": {
+    "style": "arcane",
+    "radius": 1.0,
+    "placement": "catalyst"
+  },
+  "mana_cost": 40,
+  "cooldown_ticks": 900,
+  "unlock_level": 42,
+  "behavior": "projectzero:skywalk",
+  "params": {
+    "duration_ticks": 600,
+    "tile_ticks": 40
+  },
+  "analysis": {
+    "learnable": true
+  }
+}

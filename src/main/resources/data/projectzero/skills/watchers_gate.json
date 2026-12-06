@@ -1,0 +1,36 @@
+{
+  "id": "projectzero:watchers_gate",
+  "type": "active",
+  "source": "school",
+  "school": "arcane",
+  "element": "arcane",
+  "tier": 6,
+  "role": "ultimate",
+  "cast": {
+    "type": "ritual",
+    "windup_ticks": 40,
+    "move_speed": 0.0,
+    "interruptible": true
+  },
+  "circle": {
+    "style": "arcane",
+    "radius": 3.0,
+    "placement": "ground"
+  },
+  "mana_cost": 160,
+  "cooldown_ticks": 6000,
+  "unlock_level": 75,
+  "behavior": "projectzero:watchers_gate",
+  "params": {
+    "duration_ticks": 300,
+    "fire_every_ticks": 8,
+    "height": 22.0,
+    "gate_radius": 10.0,
+    "damage": 14.0,
+    "blast_radius": 2.6,
+    "reach": 120.0
+  },
+  "analysis": {
+    "learnable": true
+  }
+}

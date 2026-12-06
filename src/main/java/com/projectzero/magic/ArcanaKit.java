@@ -71,6 +71,17 @@ public final class ArcanaKit {
 
     private record TempBlock(ServerLevel level, BlockState placed, long until) {}
 
+    /** Thrown from a timed effect's tick to end it now (its end hook still runs). */
+    static final class End extends RuntimeException {
+        End() {
+            super("end", null, false, false);
+        }
+    }
+
+    static End end() {
+        return new End();
+    }
+
     static Timed every(ServerPlayer caster, int length, IntConsumer tick, Runnable end) {
         Timed t = new Timed(caster, length, tick, end);
         TIMED.add(t);
@@ -88,6 +99,8 @@ public final class ArcanaKit {
                 }
                 try {
                     t.tick.accept(t.age);
+                } catch (End ex) {
+                    t.stop();
                 } catch (RuntimeException ex) {
                     ProjectZero.LOGGER.error("Arcana effect failed", ex);
                     t.stop();
@@ -126,6 +139,11 @@ public final class ArcanaKit {
     static boolean tempBlock(ServerPlayer caster, BlockPos pos, BlockState state, int ticks) {
         ServerLevel level = caster.serverLevel();
         BlockState there = level.getBlockState(pos);
+        TempBlock mine = TEMP.get(pos);
+        if (mine != null && there == state) { // still standing: keep it longer
+            TEMP.put(pos.immutable(), new TempBlock(level, state, Math.max(mine.until, level.getGameTime() + ticks)));
+            return false;
+        }
         if (!there.canBeReplaced() || !there.getFluidState().isEmpty() || !level.mayInteract(caster, pos)) return false;
         if (!level.getEntitiesOfClass(LivingEntity.class, new AABB(pos)).isEmpty()) return false;
         level.setBlock(pos, state, 3);

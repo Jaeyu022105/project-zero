@@ -268,6 +268,10 @@ public final class MagicRules {
     public static final double MANA_EXCHANGE_MANA_PER_HEALTH = 4.0;
     public static final double MANA_EXCHANGE_FRACTION = 0.3;
     public static final double MANA_EXCHANGE_HEAL_PER_MANA = 0.15;
+    /** Balance. Starheart Nova erases any foe whose max health is at most this (bosses take normal damage). */
+    public static final float NOVA_ERASE_HEALTH = 40F;
+    /** Feel. Blocks the Stone Crown needs before it spreads into wings in the air. */
+    public static final int CROWN_WING_MIN = 6;
     /** Feel. Hex Shot stacks fall off after this long without a new hit. */
     public static final int HEX_STACK_TICKS = 160;
     /** Feel. Healing ground (gamerule magicTerrainHeal) comes back after 60-120 s. */

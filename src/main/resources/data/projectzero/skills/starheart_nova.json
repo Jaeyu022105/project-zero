@@ -1,0 +1,35 @@
+{
+  "id": "projectzero:starheart_nova",
+  "type": "active",
+  "source": "school",
+  "school": "sun",
+  "element": "sun",
+  "tier": 6,
+  "role": "ultimate",
+  "cast": {
+    "type": "ritual",
+    "windup_ticks": 60,
+    "move_speed": 0.0,
+    "interruptible": true
+  },
+  "circle": {
+    "style": "sun",
+    "radius": 3.4,
+    "placement": "ground"
+  },
+  "mana_cost": 200,
+  "cooldown_ticks": 7200,
+  "unlock_level": 80,
+  "behavior": "projectzero:starheart_nova",
+  "params": {
+    "damage": 60.0,
+    "radius_mult": 1.3,
+    "gather_ticks": 70,
+    "lift_blocks": 48,
+    "sun_height": 12.0,
+    "crater_fraction": 0.65
+  },
+  "analysis": {
+    "learnable": true
+  }
+}

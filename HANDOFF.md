@@ -1022,6 +1022,14 @@ The owner shared two magic mods (they say they have the creators' permission) an
     - No new poses or sounds.
     - Far Sight's glow is the vanilla Glowing effect, so everyone sees it.
     - Not tried in game by me.
+- **Batch 4: God Wand-scale spells** (owner, 2026-12-06: "do the same for God Wand too"). File: `magic/WorldbreakerSpells`. Spells: starheart_nova, watchers_gate, stone_crown, skywalk, hanging_armory. DESIGN-DOCUMENT §19 has the details.
+  - New terrain gamerules: `magicTerrain.starheartNova`, `.watchersGate`, `.stoneCrown`, `.hangingArmory`.
+  - Skywalk's tiles are temporary light-blue glass (`ArcanaKit.tempBlock`).
+  - Timed effects can end themselves with `throw ArcanaKit.end()`.
+  - **Test.** Creative, `/pz magic load projectzero:<id>`, then cast. Test wands: sun for Starheart Nova, geomancy for Stone Crown, arcane for the rest.
+  - **Known gaps:**
+    - The Stone Crown lasts 60 s from the first gather. Gathering again does not extend it.
+    - Not tried in game by me.
 
 ---
 
