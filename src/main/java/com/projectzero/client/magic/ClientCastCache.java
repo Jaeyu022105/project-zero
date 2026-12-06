@@ -66,7 +66,8 @@ public final class ClientCastCache {
             c.endAge = 0;
         }
 
-        // Body pose (§9c): the server picks it and sends the ordinal in bits 8+.
+        // Body pose (§9c): the server picks it and sends the ordinal in bits 8+. Enemies keep their own animations.
+        if ((m.flags() & CastStatePacket.FLAG_ENEMY) != 0) return;
         int animId = (m.flags() >> 8) & 0xFF;
         PlayerAnim anim = PlayerAnim.byId(animId);
         switch (m.phase()) {

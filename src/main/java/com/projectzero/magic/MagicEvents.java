@@ -68,6 +68,7 @@ public final class MagicEvents {
 
     @SubscribeEvent
     public static void onDeath(LivingDeathEvent event) {
+        if (event.getEntity() instanceof net.minecraft.world.entity.Mob mob && !mob.level().isClientSide()) EnemyCasting.clear(mob);
         if (event.getEntity() instanceof ServerPlayer player) {
             CastState s = CastService.peek(player);
             if (s != null) s.clearCast(); // no refund (§14)
@@ -122,6 +123,8 @@ public final class MagicEvents {
         SigilService.clearAll();
         StanceService.clearAll();
         MoteService.clearAll();
+        EnemyCasting.clearAll();
+        WardingSpells.clearAll();
     }
 
     @SubscribeEvent

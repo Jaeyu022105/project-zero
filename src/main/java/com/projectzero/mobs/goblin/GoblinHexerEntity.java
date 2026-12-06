@@ -21,7 +21,8 @@ import org.jetbrains.annotations.Nullable;
 
 /**
  * Goblin Hexer: stays behind the pack, pokes weakly in melee, and casts a short-range (8 block)
- * line-of-sight curse that applies Weakness I and Slowness I for 5 seconds.
+ * line-of-sight curse that applies Weakness I and Slowness I for 5 seconds. The curse is a spell
+ * attack (MAGIC-COMBAT-PLAN §8a): a small Hex circle opens on the Hexer and Counterseal cancels it.
  */
 public class GoblinHexerEntity extends AbstractGoblinEntity {
     public GoblinHexerEntity(EntityType<? extends Monster> type, Level level) {
@@ -66,6 +67,9 @@ public class GoblinHexerEntity extends AbstractGoblinEntity {
         if (!"curse".equals(attack.id())) return;
         // Player can dodge the curse by breaking line of sight during the opening wind-up.
         if (!this.hasLineOfSight(target)) return;
+
+        // A Mirror Ward facing the Hexer sends the curse back (MAGIC-COMBAT-PLAN §5d).
+        if (com.projectzero.magic.WardingSpells.reflectsSpell(target, this)) target = this;
 
         // Inflicts the real Hex "Curse" ailment (Affinity 2.0 §22b).
         com.projectzero.affinity.AilmentService.applyCurse(target, GoblinRules.CURSE_DURATION_TICKS);

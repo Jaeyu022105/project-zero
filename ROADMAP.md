@@ -55,8 +55,8 @@ Status: ✅ done · 🔨 in progress · ⏳ next · ⬜ later
     - M2 🔨 Circles and cast poses v1, bolt and ray VFX, sounds.
     - M3 🔨 Wards: Lattice Ward, Perfect Ward, Ward Break, Mana Skin, Repulse, Blink.
     - M4 ✅ Shoulder camera, aim assist, spell wheel.
-    - M5 🔨 School pack 1 (Arcane, Sun, Frost, Storm), reactions, environment bonuses, Arcane damage tag.
-    - M6 ⬜ Enemy casters and counters (Counterseal, Unweave, Mirror Ward, Goblin Hexer, Rift Magus).
+    - M5 ✅ School pack 1 (Arcane, Sun, Frost, Storm), reactions, environment bonuses, Arcane damage tag.
+    - M6 🔨 Enemy casters and counters (Counterseal, Unweave, Mirror Ward, Goblin Hexer, Rift Magus).
     - M7 ⬜ Mana control: Veil, Ambush, Unveil, Mana Sense, veins and mana-dead zones.
     - M8 ⬜ Progression: Mage Circles, Spell Analysis, attunement, mastery, tier upgrades, Arcanist job.
     - M9 ⬜ School pack 2: Hex, Soul, Blight, Geomancy, Spatial, Conjuration.

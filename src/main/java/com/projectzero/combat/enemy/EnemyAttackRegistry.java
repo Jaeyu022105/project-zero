@@ -104,7 +104,11 @@ public final class EnemyAttackRegistry extends SimpleJsonResourceReloadListener 
 
     private static EnemyAttack parse(ResourceLocation fileId, String mobKey, String attackId, JsonObject json) {
         String rawType = GsonHelper.getAsString(json, "type", "melee").toLowerCase(Locale.ROOT);
-        EnemyAttack.Type type = "projectile".equals(rawType) ? EnemyAttack.Type.PROJECTILE : EnemyAttack.Type.MELEE;
+        EnemyAttack.Type type = switch (rawType) {
+            case "projectile" -> EnemyAttack.Type.PROJECTILE;
+            case "spell" -> EnemyAttack.Type.SPELL;
+            default -> EnemyAttack.Type.MELEE;
+        };
 
         int windup = Math.max(1, GsonHelper.getAsInt(json, "windup", 10));
         int signal = Math.max(1, GsonHelper.getAsInt(json, "signal", 5));
@@ -171,6 +175,14 @@ public final class EnemyAttackRegistry extends SimpleJsonResourceReloadListener 
             }
         }
 
+        EnemyAttack.SpellCast spell = null;
+        if (type == EnemyAttack.Type.SPELL) {
+            JsonObject sp = json.has("spell") && json.get("spell").isJsonObject() ? json.getAsJsonObject("spell") : new JsonObject();
+            spell = new EnemyAttack.SpellCast(GsonHelper.getAsString(sp, "element", "arcane"),
+                    Math.max(0.3F, GsonHelper.getAsFloat(sp, "circle", 0.8F)),
+                    Math.max(1, GsonHelper.getAsInt(sp, "counters", 1)));
+        }
+
         EnemyAttack.Sounds sounds = EnemyAttack.Sounds.NONE;
         if (json.has("sounds") && json.get("sounds").isJsonObject()) {
             JsonObject s = json.getAsJsonObject("sounds");
@@ -183,7 +195,7 @@ public final class EnemyAttackRegistry extends SimpleJsonResourceReloadListener 
 
         return new EnemyAttack(attackId, mobKey, type, windup, signal, strike, endPose, recover,
                 reach, arc, damage, poiseDamage, knockback, parryable, groundOnly, lunge,
-                minRange, maxRange, weight, cooldown, minPhase, chain, projectile, sounds);
+                minRange, maxRange, weight, cooldown, minPhase, chain, projectile, spell, sounds);
     }
 
     private static @Nullable ResourceLocation parseSound(JsonObject obj, String key) {

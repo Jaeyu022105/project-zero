@@ -1,0 +1,17 @@
+{
+  "id": "projectzero:unweave",
+  "type": "active",
+  "source": "school",
+  "school": "warding",
+  "element": "arcane",
+  "tier": 3,
+  "role": "defense",
+  "cast": { "type": "snap", "windup_ticks": 3, "move_speed": 0.9, "interruptible": false },
+  "circle": { "style": "arcane", "radius": 0.7, "placement": "catalyst" },
+  "mana_cost": 12,
+  "cooldown_ticks": 160,
+  "unlock_level": 20,
+  "behavior": "projectzero:unweave",
+  "params": { "range": 12.0 },
+  "analysis": { "learnable": false }
+}

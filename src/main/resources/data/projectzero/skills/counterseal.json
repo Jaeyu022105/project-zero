@@ -1,0 +1,17 @@
+{
+  "id": "projectzero:counterseal",
+  "type": "active",
+  "source": "school",
+  "school": "warding",
+  "element": "arcane",
+  "tier": 2,
+  "role": "defense",
+  "cast": { "type": "snap", "windup_ticks": 2, "move_speed": 0.9, "interruptible": false },
+  "circle": { "style": "arcane", "radius": 0.6, "placement": "catalyst" },
+  "mana_cost": 10,
+  "cooldown_ticks": 30,
+  "unlock_level": 10,
+  "behavior": "projectzero:counterseal",
+  "params": { "range": 16.0 },
+  "analysis": { "learnable": false }
+}

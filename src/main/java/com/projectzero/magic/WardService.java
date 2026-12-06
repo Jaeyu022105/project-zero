@@ -169,6 +169,10 @@ public final class WardService {
             event.setCanceled(true);
             return;
         }
+        if (WardingSpells.mirror(player, event)) {
+            event.setCanceled(true);
+            return;
+        }
         WardState s = STATES.get(player.getUUID());
         if (s == null || !s.warding) return;
         Vec3 from = sourcePos(source);
@@ -247,6 +251,32 @@ public final class WardService {
         Vec3 back = attacker != null ? attacker.getEyePosition().subtract(player.getEyePosition())
                 : player.getLookAngle();
         double mult = MagicRules.PERFECT_WARD_REFLECT;
+        if (!returnProjectile(player, direct, attacker, back, amount, mult)
+                && attacker instanceof LivingEntity melee && direct == attacker) {
+            // Melee: a mana pulse knocks the attacker back with parry poise damage (§5b).
+            melee.knockback(MagicRules.PERFECT_WARD_KNOCKBACK, player.getX() - melee.getX(), player.getZ() - melee.getZ());
+            PoiseService.parried(melee, player);
+        }
+        // Spell beams split around you (no damage) by the cancel itself.
+        Vec3 at = player.getEyePosition().add(player.getLookAngle().scale(0.9)).add(0, -0.3, 0);
+        level.sendParticles(Fx.glow(0xFFFFFF, 2.2F), at.x, at.y, at.z, 1, 0, 0, 0, 0);
+        level.sendParticles(Fx.rune(MagicElement.ARCANE.edge, 1.0F), at.x, at.y, at.z, 8, 0.4, 0.4, 0.4, 0.08);
+        // TODO(sound): our own crystalline ring.
+        level.playSound(null, at.x, at.y, at.z, SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.PLAYERS, 1.0F, 1.9F);
+        level.playSound(null, at.x, at.y, at.z, SoundEvents.BELL_BLOCK, SoundSource.PLAYERS, 0.5F, 1.9F);
+        broadcast(player, s, WardStatePacket.EVENT_PERFECT, 0);
+        ModNetwork.sendToPlayer(player, new ParryFeedbackPacket(player.getId(), attacker != null ? attacker.getId() : -1,
+                ParryFeedbackPacket.KIND_PARRY, 4));
+        player.displayClientMessage(Component.translatable("magic.projectzero.perfect_ward").withStyle(ChatFormatting.AQUA), true);
+    }
+
+    /**
+     * Sends a projectile back toward {@code back} (Perfect Ward, Mirror Ward). Returns false if
+     * {@code direct} is not a projectile.
+     */
+    static boolean returnProjectile(ServerPlayer player, @Nullable Entity direct, @Nullable Entity attacker, Vec3 back,
+                                    float amount, double mult) {
+        ServerLevel level = player.serverLevel();
         if (direct instanceof SpellProjectileEntity bolt) {
             bolt.reflect(player, back, mult);
         } else if (direct instanceof SlingStoneEntity stone) {
@@ -268,22 +298,10 @@ public final class WardService {
         } else if (direct instanceof Projectile other && attacker instanceof LivingEntity shooter) {
             other.discard();
             shooter.hurt(player.damageSources().indirectMagic(player, player), (float) (amount * mult));
-        } else if (attacker instanceof LivingEntity melee && direct == attacker) {
-            // Melee: a mana pulse knocks the attacker back with parry poise damage (§5b).
-            melee.knockback(MagicRules.PERFECT_WARD_KNOCKBACK, player.getX() - melee.getX(), player.getZ() - melee.getZ());
-            PoiseService.parried(melee, player);
+        } else {
+            return false;
         }
-        // Spell beams split around you (no damage) by the cancel itself.
-        Vec3 at = player.getEyePosition().add(player.getLookAngle().scale(0.9)).add(0, -0.3, 0);
-        level.sendParticles(Fx.glow(0xFFFFFF, 2.2F), at.x, at.y, at.z, 1, 0, 0, 0, 0);
-        level.sendParticles(Fx.rune(MagicElement.ARCANE.edge, 1.0F), at.x, at.y, at.z, 8, 0.4, 0.4, 0.4, 0.08);
-        // TODO(sound): our own crystalline ring.
-        level.playSound(null, at.x, at.y, at.z, SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.PLAYERS, 1.0F, 1.9F);
-        level.playSound(null, at.x, at.y, at.z, SoundEvents.BELL_BLOCK, SoundSource.PLAYERS, 0.5F, 1.9F);
-        broadcast(player, s, WardStatePacket.EVENT_PERFECT, 0);
-        ModNetwork.sendToPlayer(player, new ParryFeedbackPacket(player.getId(), attacker != null ? attacker.getId() : -1,
-                ParryFeedbackPacket.KIND_PARRY, 4));
-        player.displayClientMessage(Component.translatable("magic.projectzero.perfect_ward").withStyle(ChatFormatting.AQUA), true);
+        return true;
     }
 
     /** Every panel broke or mana hit zero: the caster is staggered (§5a). */

@@ -1,0 +1,17 @@
+{
+  "id": "projectzero:mirror_ward",
+  "type": "active",
+  "source": "school",
+  "school": "warding",
+  "element": "arcane",
+  "tier": 3,
+  "role": "defense",
+  "cast": { "type": "snap", "windup_ticks": 3, "move_speed": 0.9, "interruptible": false },
+  "circle": { "style": "arcane", "radius": 0.9, "placement": "catalyst" },
+  "mana_cost": 16,
+  "cooldown_ticks": 100,
+  "unlock_level": 20,
+  "behavior": "projectzero:mirror_ward",
+  "params": { "ticks": 20, "size": 1.0 },
+  "analysis": { "learnable": false }
+}

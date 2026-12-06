@@ -31,12 +31,28 @@ public record EnemyAttack(
         int minPhase,
         @Nullable String chain,
         @Nullable ProjectileSpec projectile,
+        @Nullable SpellCast spell,
         Sounds sounds
 ) {
     /** Attack delivery mode: melee cone/ring or ranged projectile volley. */
     public enum Type {
         MELEE,
-        PROJECTILE
+        PROJECTILE,
+        /** A spell (MAGIC-COMBAT-PLAN §8a): resolves like melee, but shows a casting circle and can be Countersealed. */
+        SPELL
+    }
+
+    /**
+     * Spell data for {@link Type#SPELL} attacks.
+     *
+     * @param element  {@code MagicElement} name (circle color and geometry)
+     * @param circle   circle radius in blocks (size tells the spell's size)
+     * @param counters Counterseals needed to cancel it (bosses' biggest spells take 2)
+     */
+    public record SpellCast(String element, float circle, int counters) {}
+
+    public boolean isSpell() {
+        return type == Type.SPELL && spell != null;
     }
 
     /** Optional projectile parameters when {@link #type()} is {@link Type#PROJECTILE}. */

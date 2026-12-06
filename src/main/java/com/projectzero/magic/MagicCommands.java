@@ -50,7 +50,14 @@ public final class MagicCommands {
                                         .executes(ctx -> circle(ctx.getSource(), IntegerArgumentType.getInteger(ctx, "circle")))))
                         .then(Commands.literal("mana").requires(src -> src.hasPermission(2))
                                 .executes(ctx -> mana(ctx.getSource())))
-                        .then(Commands.literal("info").executes(ctx -> info(ctx.getSource())))));
+                        .then(Commands.literal("info").executes(ctx -> info(ctx.getSource())))
+                        // TODO(M6b): Rift Magus boss (§8a) needs its own model, orb sphere and phase AI; not built yet.
+                        .then(Commands.literal("riftmagus").requires(src -> src.hasPermission(2))
+                                .executes(ctx -> {
+                                    ctx.getSource().sendFailure(Component.literal(
+                                            "Rift Magus is not built yet (TODO M6b). Test enemy circles with a Goblin Hexer: /pz enemy attack curse."));
+                                    return 0;
+                                }))));
     }
 
     private static int giveWand(CommandSourceStack src, String raw) throws CommandSyntaxException {

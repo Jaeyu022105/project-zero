@@ -287,6 +287,24 @@ Additional player NBT keys (all copied on `PlayerEvent.Clone`):
 
 ---
 
+### Session Log — 2026-12-06 (Claude: pure magic combat M6)
+
+**Changes Made**
+- `spell` enemy attack type (§8a): `EnemyAttack.Type.SPELL` with a `spell` block (`element`, `circle`, `counters`). It resolves like melee, but `magic/EnemyCasting` opens a casting circle on the caster during wind-up and signal (sent as `CastStatePacket` with `FLAG_ENEMY`, so no player pose), releases it on the strike, and fades it if the caster is staggered or reset. Enemy circles always show (they are the body tell); the "other casters' circles" option only hides players'.
+- Goblin Hexer upgrade: its curse is now a spell (small Hex circle, 32-tick window, 1 counter).
+- Warding spells in `magic/WardingSpells`: Counterseal (aimed at a casting enemy within 16 blocks; cancels the spell, Backlash circle, full poise break into stagger, half mana back; a miss wastes the mana), Mirror Ward (1 s mirror pane; projectiles and the Hexer curse from the front go back, melee passes), Unweave (strips one buff from the aimed enemy, or clears your own ailments). Projectile return code is shared with Perfect Ward (`WardService.returnProjectile`). New fx kind `KIND_MIRROR`.
+- `PROTOCOL_VERSION` 36. Numbers in `MagicRules` (`COUNTER_*`, `MIRROR_*`, `UNWEAVE_RANGE`).
+- Rift Magus is not built: it needs its own model, orb sphere and phase AI (Claude art). `/pz magic riftmagus` says so (`TODO(M6b)`).
+
+**Verification Executed**
+- `gradlew build` passed. Not played in `runClient`.
+
+**Remaining Recommendations**
+1. Owner check §15 #6: Arcane test wand, load Counterseal, spawn a Goblin Hexer, `/pz enemy attack curse` (or wait for it), Counterseal during the purple circle: the circle backlashes, the Hexer staggers, half the mana returns. Counterseal with no cast: mana spent, "No spell to counter". Mirror Ward facing the Hexer: the curse lands on the Hexer.
+2. Rift Magus boss and Duskborn Spellblade (enemy wards, its own counter) are still to do; the analysis counter for Countersealed spells waits for M8.
+
+---
+
 ## Known Gaps & What Needs Work
 
 ### Critical / Blocking

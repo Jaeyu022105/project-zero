@@ -102,6 +102,7 @@ public final class MagicRenderer {
                 case SpellFxPacket.KIND_ARC -> arc(pose, buffers, fx, partial, cam);
                 case SpellFxPacket.KIND_SPIKE -> spike(pose, buffers, fx, partial, cam);
                 case SpellFxPacket.KIND_SIGIL -> sigil(pose, buffers, fx, partial, cam);
+                case SpellFxPacket.KIND_MIRROR -> mirror(pose, buffers, fx, partial, cam);
                 default -> {}
             }
             pose.popPose();
@@ -346,6 +347,18 @@ public final class MagicRenderer {
                 (1F - life) * 0.9F);
         ring(pose, buffers.getBuffer(RenderType.eyes(INNER)), Math.max(0F, r * 0.92F - 0.12F), r * 0.92F, life * 40F, 1F,
                 64, 8, m.rgb(), (1F - life) * 0.6F);
+    }
+
+    /** Mirror Ward (§5d): a flat silver pane of hex tiles that flashes in and thins out over its second. */
+    private static void mirror(PoseStack pose, MultiBufferSource buffers, ClientMagicFx.Fx fx, float partial, Vec3 cam) {
+        SpellFxPacket m = fx.m;
+        float life = fx.progress(partial);
+        float k = life < 0.15F ? life / 0.15F : 1F - (life - 0.15F) / 0.85F * 0.7F;
+        float half = m.width();
+        pose.translate(m.x0() - cam.x, m.y0() - cam.y, m.z0() - cam.z);
+        pose.mulPose(Axis.YP.rotationDegrees((float) Math.toDegrees(Math.atan2(m.x1(), m.z1()))));
+        panel(pose, buffers.getBuffer(RenderType.eyes(HEX)), -half, 0F, half, 0F, -half, half, m.rgb(), k * 0.8F);
+        quad(pose, buffers.getBuffer(RenderType.eyes(GLOW)), half * 1.1F, m.rgb(), k * 0.35F);
     }
 
     /** Jagged lightning between two points; the zig-zag re-rolls every tick, so it crackles (§9d). */

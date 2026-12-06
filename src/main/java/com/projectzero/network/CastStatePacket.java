@@ -17,13 +17,15 @@ import net.minecraftforge.event.network.CustomPayloadEvent;
  * @param windup     Opening length in ticks
  * @param circle     circle radius in blocks, catalyst scale applied
  * @param rank       Mage Circle (halo rings)
- * @param flags      bit 0 = staff placement, bit 1 = strike (left-click), bits 4-7 = bolt chain step / variant
+ * @param flags      bit 0 = staff placement, bit 1 = strike (left-click), bit 2 = enemy caster, bits 4-7 = bolt chain step / variant
  */
 public record CastStatePacket(int entityId, int phase, int element, int castType, int tier, int maxTier,
                               int windup, float circle, int rank, int flags) {
     public static final int PHASE_IDLE = 0, PHASE_OPENING = 1, PHASE_CHARGING = 2, PHASE_RELEASE = 3,
             PHASE_BACKLASH = 4, PHASE_CANCEL = 5, PHASE_CHANNEL = 6;
     public static final int FLAG_STAFF = 1, FLAG_STRIKE = 2;
+    /** An enemy caster's circle (§8a): no player pose. */
+    public static final int FLAG_ENEMY = 4;
 
     public static void encode(CastStatePacket m, FriendlyByteBuf buf) {
         buf.writeVarInt(m.entityId);

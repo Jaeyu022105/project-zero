@@ -142,6 +142,22 @@ public final class MagicRules {
     /** Feel. Pool refills after this long out of combat. */
     public static final int MANA_SKIN_RECHARGE_TICKS = 120;
 
+    // ---- Counterseal, Mirror Ward, Unweave (§5c, §5d) ----
+    /** Gate. Counterseal reach in blocks. */
+    public static final double COUNTER_RANGE = 16.0;
+    /** Gate. Aim cone for Counterseal and Unweave (cos of about 20°). */
+    public static final double COUNTER_AIM_COS = 0.94;
+    /** Curve. Share of Counterseal's mana returned on a landed counter. */
+    public static final double COUNTER_REFUND = 0.5;
+    /** Gate. Mirror Ward life in ticks (snap, 1 s). */
+    public static final int MIRROR_TICKS = 20;
+    /** Gate. Mirror Ward faces this cone (dot of look and direction to the source, flat). */
+    public static final double MIRROR_FRONT_DOT = 0.2;
+    /** Curve. Damage multiplier on what the mirror sends back. */
+    public static final double MIRROR_REFLECT = 1.0;
+    /** Gate. Unweave reach in blocks when stripping an enemy. */
+    public static final double UNWEAVE_RANGE = 12.0;
+
     // ---- Repulse and Blink (§5d) ----
     public static final double REPULSE_RADIUS = 3.0;
     public static final double REPULSE_KNOCKBACK = 1.4;

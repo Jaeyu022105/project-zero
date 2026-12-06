@@ -91,6 +91,7 @@ public final class EnemyAttackController {
 
     /** Enters a non-combat transition state (e.g. boss phase 2 roar or channel) for {@code ticks} ticks. */
     public void startTransition(int ticks) {
+        com.projectzero.magic.EnemyCasting.interrupted(mob);
         ParryableAttack.clear(mob);
         EnemyAttackTokens.release(mob);
         currentAttack = null;
@@ -106,6 +107,7 @@ public final class EnemyAttackController {
 
     /** Resets all combat state back to idle (used when a dungeon boss resets). */
     public void reset() {
+        com.projectzero.magic.EnemyCasting.interrupted(mob);
         ParryableAttack.clear(mob);
         EnemyAttackTokens.release(mob);
         currentAttack = null;
@@ -177,7 +179,7 @@ public final class EnemyAttackController {
                 EnemyAttack chosen = pickAttack(target, dist, now);
                 if (chosen != null) {
                     int cost = owner.attackTokenCost(chosen);
-                    if (EnemyAttackTokens.tryAcquire(mob, target, chosen.isProjectile(), cost, now)) {
+                    if (EnemyAttackTokens.tryAcquire(mob, target, chosen.isProjectile() || chosen.isSpell(), cost, now)) {
                         startAttack(chosen, target, false);
                         return;
                     }
@@ -320,12 +322,14 @@ public final class EnemyAttackController {
         }
         sync();
         playPhaseSound(atk, nextPhase);
+        com.projectzero.magic.EnemyCasting.onPhase(mob, atk, nextPhase);
         owner.onAttackPhaseStart(atk, nextPhase);
         EnemyAttackEvents.broadcastDebug(mob,
                 owner.debugLabel() + ": " + atk.id() + " " + nextPhase.name() + " " + phaseDuration + "t");
     }
 
     private void enterStagger() {
+        com.projectzero.magic.EnemyCasting.interrupted(mob);
         ParryableAttack.clear(mob);
         EnemyAttackTokens.release(mob);
         currentAttack = null;
@@ -339,6 +343,7 @@ public final class EnemyAttackController {
     }
 
     private void enterIdle(long now) {
+        com.projectzero.magic.EnemyCasting.interrupted(mob);
         ParryableAttack.clear(mob);
         EnemyAttackTokens.release(mob);
         currentAttack = null;
