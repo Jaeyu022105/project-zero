@@ -26,6 +26,7 @@ public final class ClientConfig {
     public static final ForgeConfigSpec.BooleanValue SPELL_FLASHES;
     public static final ForgeConfigSpec.EnumValue<CinematicLength> ULTIMATE_CINEMATIC;
     public static final ForgeConfigSpec.BooleanValue IMPACT_FRAMES;
+    public static final ForgeConfigSpec.BooleanValue SCREEN_SHADERS;
 
     /** How long the ultimate camera pull-out runs (§9g, §9i). */
     public enum CinematicLength { FULL, SHORT, OFF }
@@ -77,6 +78,9 @@ public final class ClientConfig {
                 .defineEnum("ultimateCinematic", CinematicLength.FULL);
         IMPACT_FRAMES = b.comment("Black-and-white burst frames over the screen when an ultimate or a full-charge spell lands.")
                 .define("impactFrames", true);
+        SCREEN_SHADERS = b.comment("Screen shaders for full-charge spells and ultimates: bloom, a shockwave ripple and a release flash.",
+                        "Always off while a shader-pack mod (Iris, Oculus) is loaded.")
+                .define("screenShaders", true);
         b.pop();
         SPEC = b.build();
     }

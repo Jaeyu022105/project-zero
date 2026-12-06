@@ -106,7 +106,10 @@ public final class ElementFx {
         ClientMagicFx.add(new com.projectzero.network.SpellFxPacket(com.projectzero.network.SpellFxPacket.KIND_RING,
                 e.getX(), e.getY(), e.getZ(), 0, 0, 0, reach, el.edge, 14, 30));
         if (e != mc.player) return;
-        if (com.projectzero.config.ClientConfig.SPELL_FLASHES.get()) {
+        if (ScreenShaders.enabled()) {
+            ScreenShaders.burst(e.getEyePosition().add(e.getLookAngle().scale(MagicRenderer.circleDistance(false, c.staff(), c.circle))),
+                    c.staff() ? 1F : 0.6F, true);
+        } else if (com.projectzero.config.ClientConfig.SPELL_FLASHES.get()) {
             ClientMagicFx.flashTicks = ClientMagicFx.flashTotal = 3;
             ClientMagicFx.flashStrength = 0.35F;
         }

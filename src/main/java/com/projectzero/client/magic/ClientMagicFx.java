@@ -54,10 +54,12 @@ public final class ClientMagicFx {
             }
             case SpellFxPacket.KIND_IMPACT_FRAME -> {
                 impactFrame(m.ticks());
+                ScreenShaders.burst(new net.minecraft.world.phys.Vec3(m.x0(), m.y0(), m.z0()), 1F, false);
                 return;
             }
             case SpellFxPacket.KIND_CINEMATIC -> {
                 UltimateCamera.start(m);
+                ScreenShaders.burst(new net.minecraft.world.phys.Vec3(m.x0(), m.y0() + com.projectzero.magic.MagicRules.ULT_SKY_HEIGHT, m.z0()), 0.8F, true);
                 return;
             }
             case SpellFxPacket.KIND_CRACK -> {
