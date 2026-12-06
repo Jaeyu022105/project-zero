@@ -492,4 +492,79 @@ public final class MagicRules {
     /** Frostwalk: freeze radius under the feet and how long the frost trail chills (ticks). */
     public static final int FROSTWALK_RADIUS = 2;
     public static final int FROST_TRAIL_TICKS = 80;
+
+    // ---- M11: the mage tower, Circle Trials and standing (§10b, §10c) ----
+
+    /** Off: Circles come from level alone (the pre-M11 rule, for test worlds). */
+    public static final boolean CIRCLE_TRIALS_REQUIRED = true;
+    /** Trial fee in Marks by the Circle being tried for (index = target Circle). */
+    public static final long[] TRIAL_FEE = {0, 0, 200, 800, 2500, 6000, 12000, 25000};
+    /** Wait after a failed trial before trying again (ticks). */
+    public static final int TRIAL_RETRY_TICKS = 6000;
+    /** Pause between stages (ticks) and the trial ring radius (blocks from the examiner's post). */
+    public static final int TRIAL_STAGE_PAUSE = 60;
+    public static final double TRIAL_RING = 14.0;
+    /** A trial stops (failed, nobody hurt) when the candidate drops under this share of max health. */
+    public static final float TRIAL_MIN_HEALTH = 0.30F;
+
+    /** Ward test: Perfect Wards needed, by target Circle; extra bolts allowed; ticks between bolts. */
+    public static final int[] WARD_TEST_NEED = {0, 0, 3, 4, 5, 6, 7, 8};
+    public static final int WARD_TEST_SLACK = 4;
+    public static final int[] WARD_TEST_INTERVAL = {0, 0, 50, 44, 38, 34, 30, 26};
+    public static final int WARD_TEST_TELL = 16;
+    /** Ward-test bolt damage as a share of the candidate's max health (it never kills). */
+    public static final float WARD_TEST_BOLT = 0.12F;
+
+    /** Reading test: doubles beside the examiner, wrong guesses allowed, shuffle and flicker timing (ticks). */
+    public static final int[] READING_DOUBLES = {0, 0, 0, 3, 4, 5, 6, 7};
+    public static final int READING_STRIKES = 2;
+    public static final int READING_SHUFFLE = 160;
+    public static final int[] READING_FLICKER = {0, 0, 0, 40, 55, 70, 85, 100};
+    public static final int READING_TIME = 1200;
+
+    /** Duel: the examiner fights at the gate rank and level of the Circle tried for; yields at 15%. */
+    public static final float DUEL_YIELD = 0.15F;
+    public static final int DUEL_TIME = 2400;
+    public static final double EXAMINER_BASE_HP = 60.0;
+    public static final double EXAMINER_BASE_DAMAGE = 4.0;
+    public static final int EXAMINER_BLINK_COOLDOWN = 80;
+
+    /** Team stage (from Circle V): waves the candidate and two NPC candidates hold off. */
+    public static final int TEAM_FIRST_CIRCLE = 5;
+    public static final int TEAM_WAVES = 3;
+    public static final int TEAM_TIME = 3600;
+    /** An NPC candidate's ray: damage as a share of the wave mob's max health, and its cooldown (ticks). */
+    public static final float CANDIDATE_RAY = 0.08F;
+    public static final int CANDIDATE_RAY_TICKS = 30;
+    public static final float CANDIDATE_DOWNED = 0.25F;
+
+    /** Standing with the tower (thresholds for Initiate, Adept, Magister, Archmage). */
+    public static final int[] STANDING_RANKS = {0, 10, 40, 100, 200};
+    /** Standing from a passed trial: base plus per Circle. */
+    public static final int STANDING_TRIAL_BASE = 10;
+    public static final int STANDING_TRIAL_PER_CIRCLE = 5;
+    /** Daily commission: monster parts asked for, the standing and Marks it gives. */
+    public static final int COMMISSION_COUNT = 6;
+    public static final int COMMISSION_STANDING = 5;
+    public static final long COMMISSION_MARKS = 400;
+    /** A hostile swing at a tower mage costs standing. */
+    public static final int STANDING_HOSTILE = 3;
+
+    /** Spell lessons from the Archivist: Marks by spell tier; three on offer each day. */
+    public static final long[] LESSON_PRICE = {0, 300, 900, 2400, 6000, 14000, 40000, 80000};
+    public static final int LESSONS_PER_DAY = 3;
+    /** Ultimates need this standing rank (Magister) and the Circle of their tier. */
+    public static final int ULTIMATE_STANDING_RANK = 3;
+    /** Circle VII (the grandmaster path) needs Magister standing. Mana Purity: cost and Arcane power. */
+    public static final int GRANDMASTER_STANDING_RANK = 3;
+    public static final double PURITY_COST = 0.10;
+    public static final double PURITY_ARCANE = 0.10;
+
+    /** Skill Workbench: Mana Crystal Shards to bind a deciphered enemy spell into a skillbook. */
+    public static final int WORKBENCH_SHARDS = 6;
+    /** Which player spell each learnable enemy spell ("mob/attack") binds into at the Skill Workbench. */
+    public static final java.util.Map<String, String> WORKBENCH_SPELLS = java.util.Map.of(
+            "goblin_hexer/curse", "projectzero:curse_brand",
+            "spire_examiner/arcane_lance", "projectzero:ricochet_bolt",
+            "spire_examiner/sundering_ring", "projectzero:repulse");
 }

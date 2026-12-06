@@ -117,6 +117,16 @@ public final class EnemyCasting {
         return true;
     }
 
+    /** A scripted cast outside the attack framework (the trial examiner's ward-test bolts): open the circle. */
+    public static void showCircle(Mob mob, MagicElement el, float circle, int windup) {
+        send(mob, CastStatePacket.PHASE_OPENING, el, circle, windup);
+    }
+
+    /** The scripted cast went off: the circle releases. */
+    public static void releaseCircle(Mob mob, MagicElement el, float circle) {
+        send(mob, CastStatePacket.PHASE_RELEASE, el, circle, 1);
+    }
+
     private static void send(Mob mob, int phase, MagicElement el, float circle, int windup) {
         ModNetwork.sendToTrackingEntity(mob, new CastStatePacket(mob.getId(), phase, el.ordinal(), CastType.SNAP.ordinal(),
                 0, 0, Math.max(1, windup), circle, 0, CastStatePacket.FLAG_ENEMY));

@@ -134,6 +134,9 @@ public final class ModBlocks {
     public static final RegistryObject<Block> RUNELOOM = BLOCKS.register("runeloom",
             () -> new com.projectzero.magic.armor.RuneloomBlock(BlockBehaviour.Properties.of()
                     .mapColor(MapColor.WOOD).strength(2.5F).sound(SoundType.WOOD).noOcclusion()));
+    public static final RegistryObject<Block> SKILL_WORKBENCH = BLOCKS.register("skill_workbench",
+            () -> new com.projectzero.magic.tower.SkillWorkbenchBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.WOOD).strength(2.5F).sound(SoundType.WOOD).noOcclusion()));
     public static final RegistryObject<Block> ASSOCIATION_DESK = BLOCKS.register("association_desk",
             () -> new com.projectzero.association.AssociationDeskBlock(BlockBehaviour.Properties.of()
                     .mapColor(MapColor.WOOD).strength(2.5F).sound(SoundType.WOOD).noOcclusion()));

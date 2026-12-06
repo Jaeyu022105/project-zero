@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "SBS",
+    "PLP",
+    "P P"
+  ],
+  "key": {
+    "S": {
+      "item": "projectzero:mana_crystal_shard"
+    },
+    "B": {
+      "item": "minecraft:book"
+    },
+    "P": {
+      "item": "minecraft:spruce_planks"
+    },
+    "L": {
+      "item": "minecraft:lectern"
+    }
+  },
+  "result": {
+    "id": "projectzero:skill_workbench",
+    "count": 1
+  }
+}

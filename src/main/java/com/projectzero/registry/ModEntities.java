@@ -141,6 +141,14 @@ public final class ModEntities {
                             .clientTrackingRange(10)
                             .build("hobgoblin_captain"));
 
+    public static final RegistryObject<EntityType<com.projectzero.magic.tower.SpireMageEntity>> SPIRE_MAGE =
+            ENTITIES.register("spire_mage",
+                    () -> EntityType.Builder.<com.projectzero.magic.tower.SpireMageEntity>of(
+                                    com.projectzero.magic.tower.SpireMageEntity::new, MobCategory.CREATURE)
+                            .sized(0.6F, 1.8F)
+                            .clientTrackingRange(10)
+                            .build("spire_mage"));
+
     public static final RegistryObject<EntityType<com.projectzero.sect.SectMemberEntity>> SECT_MEMBER =
             ENTITIES.register("sect_member",
                     () -> EntityType.Builder.<com.projectzero.sect.SectMemberEntity>of(
@@ -431,6 +439,7 @@ public final class ModEntities {
         event.put(HOBGOBLIN_SPEARMAN.get(), HobgoblinSpearmanEntity.createAttributes().build());
         event.put(HOBGOBLIN_CAPTAIN.get(), HobgoblinCaptainEntity.createAttributes().build());
         event.put(SECT_MEMBER.get(), com.projectzero.sect.SectMemberEntity.createAttributes().build());
+        event.put(SPIRE_MAGE.get(), com.projectzero.magic.tower.SpireMageEntity.createAttributes().build());
         event.put(MIST_WRAITH.get(), com.projectzero.sect.MistWraithEntity.createAttributes().build());
         event.put(MIST_MACAQUE.get(), com.projectzero.mobs.ape.MistMacaqueEntity.createAttributes().build());
         event.put(HOUZHAN.get(), com.projectzero.mobs.ape.HouzhanEntity.createAttributes().build());

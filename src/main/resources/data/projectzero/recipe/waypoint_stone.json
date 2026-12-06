@@ -5,5 +5,5 @@
     "S": { "item": "minecraft:stone_bricks" },
     "C": { "item": "projectzero:mana_crystal_shard" }
   },
-  "result": { "item": "projectzero:waypoint_stone", "count": 1 }
+  "result": { "id": "projectzero:waypoint_stone", "count": 1 }
 }

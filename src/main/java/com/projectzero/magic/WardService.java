@@ -274,6 +274,7 @@ public final class WardService {
         player.displayClientMessage(Component.translatable("magic.projectzero.perfect_ward").withStyle(ChatFormatting.AQUA), true);
         com.projectzero.magic.armor.MageArmor.onPerfectWard(player, attacker instanceof LivingEntity le ? le : null);
         MagicLessons.perfectWard(player);
+        com.projectzero.magic.tower.CircleTrialService.perfectWard(player);
     }
 
     /**

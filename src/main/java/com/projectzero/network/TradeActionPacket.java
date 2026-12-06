@@ -51,6 +51,14 @@ public record TradeActionPacket(int entityId, int action, int index, int count) 
     /** Server-authoritative trade execution (callable directly in tests). */
     public static boolean process(ServerPlayer player, int entityId, int action, int index, int count) {
         Entity target = player.serverLevel().getEntity(entityId);
+        if (target instanceof com.projectzero.magic.tower.SpireMageEntity mage && mage.isAlive()
+                && (mage.role() == com.projectzero.magic.tower.SpireRole.TAILOR
+                || mage.role() == com.projectzero.magic.tower.SpireRole.ARCHIVIST)) {
+            if (mage.distanceToSqr(player) > AssociationRules.TRADE_MAX_DISTANCE_SQR) return false;
+            if (action != ACTION_BUY) return false;
+            String shopId = com.projectzero.magic.tower.SpireShop.shopFor(mage.role());
+            return handleListBuy(player, mage, shopId, com.projectzero.magic.tower.SpireShop.offers(shopId), index, count);
+        }
         if (target instanceof com.projectzero.sect.SectMemberEntity member && member.isAlive()
                 && member.role() == com.projectzero.sect.SectRole.HERBALIST) {
             if (member.distanceToSqr(player) > AssociationRules.TRADE_MAX_DISTANCE_SQR) return false;
@@ -112,6 +120,25 @@ public record TradeActionPacket(int entityId, int action, int index, int count) 
                 SoundSource.PLAYERS, 0.55F, 1.2F);
         int[] updatedStock = ShopStockData.remaining(player, shopId, offers);
         ModNetwork.sendToPlayer(player, new OpenTradePacket(staff.getId(), shopId, offers, updatedStock));
+        return true;
+    }
+
+    /** Buy from a fixed offer list (no rank gate): the Spire's tailor and archivist. */
+    private static boolean handleListBuy(ServerPlayer player, Entity npc, String shopId, List<ShopOffer> offers, int index, int requested) {
+        if (index < 0 || index >= offers.size()) return false;
+        ShopOffer offer = offers.get(index);
+        int remaining = ShopStockData.remainingFor(player, shopId, offers, index);
+        if (remaining <= 0) return false;
+        int qty = Math.max(1, Math.min(Math.min(requested, AssociationRules.BUY_SHIFT_COUNT), remaining));
+        if (!WalletService.charge(player, offer.price() * (long) qty)) return false;
+        ShopStockData.recordPurchase(player, shopId, index, qty);
+        for (int i = 0; i < qty; i++) {
+            ItemStack stack = offer.createStack();
+            if (!stack.isEmpty() && !player.getInventory().add(stack)) player.drop(stack, false);
+        }
+        player.inventoryMenu.broadcastChanges();
+        player.level().playSound(null, player.blockPosition(), SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.PLAYERS, 0.55F, 1.2F);
+        ModNetwork.sendToPlayer(player, new OpenTradePacket(npc.getId(), shopId, offers, ShopStockData.remaining(player, shopId, offers)));
         return true;
     }
 

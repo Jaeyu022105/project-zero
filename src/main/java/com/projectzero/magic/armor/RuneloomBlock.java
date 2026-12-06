@@ -232,7 +232,7 @@ public class RuneloomBlock extends HorizontalDirectionalBlock {
     }
 
     /** Takes {@code n} of {@code item} from the inventory (free in creative). */
-    static boolean pay(ServerPlayer p, Item item, int n) {
+    public static boolean pay(ServerPlayer p, Item item, int n) {
         if (p.getAbilities().instabuild) return true;
         int have = 0;
         for (int i = 0; i < p.getInventory().getContainerSize(); i++) {

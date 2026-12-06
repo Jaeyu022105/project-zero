@@ -41,6 +41,7 @@ public final class MageProgress {
 
     public static void copy(Player from, Player to) {
         if (from.getPersistentData().contains(KEY)) to.getPersistentData().put(KEY, data(from).copy());
+        com.projectzero.magic.tower.SpireStanding.copy(from, to);
     }
 
     // ---- Mage Circles (§10b) ----
@@ -55,12 +56,22 @@ public final class MageProgress {
     }
 
     /**
-     * Raises the player's Circle as their level allows. TODO(M11): each Circle should need its
-     * Circle Trial at the mage faction; until trials exist, the level alone is enough.
+     * Circles come from Circle Trials at the mage tower (M11): when the level allows the next one, the
+     * System says so once. With {@link MagicRules#CIRCLE_TRIALS_REQUIRED} off, the level alone raises it.
      */
     public static void tickCircle(ServerPlayer p) {
         int allowed = circleForLevel(LevelingService.get(p).level());
         int now = CircleRank.of(p);
+        if (MagicRules.CIRCLE_TRIALS_REQUIRED) {
+            CompoundTag tag = data(p);
+            if (allowed > now && tag.getInt("trial_notice") < now + 1) {
+                tag.putInt("trial_notice", now + 1);
+                save(p, tag);
+                p.sendSystemMessage(Component.translatable("magic.projectzero.trial.ready", SkillService.roman(now + 1))
+                        .withStyle(ChatFormatting.AQUA));
+            }
+            return;
+        }
         if (allowed > now) {
             CircleRank.set(p, allowed);
             p.sendSystemMessage(Component.translatable("magic.projectzero.circle_up", SkillService.roman(allowed))
@@ -87,6 +98,7 @@ public final class MageProgress {
     public static double jobPowerMult(Player p, MagicElement el) {
         double m = el == jobElement(p) ? 1.0 + MagicRules.JOB_ELEMENT_POWER : 1.0;
         if (el == specialty(p)) m *= 1.0 + MagicRules.SPECIALTY_POWER;
+        if (el == MagicElement.ARCANE && com.projectzero.magic.tower.SpireStanding.purity(p)) m *= 1.0 + MagicRules.PURITY_ARCANE;
         return m;
     }
 
@@ -102,8 +114,8 @@ public final class MageProgress {
     }
 
     /**
-     * Picks a specialty. The first pick is free; a change costs an Awakening Shard (creative: free).
-     * TODO(M11): the change moves to the mage faction. Returns an error, or null on success.
+     * Picks a specialty (at the tower examiner, or {@code /pz magic specialty} for ops). The first pick
+     * is free; a change costs an Awakening Shard (creative: free). Returns an error, or null on success.
      */
     public static @Nullable String setSpecialty(ServerPlayer p, MagicElement el) {
         if (CircleRank.of(p) < MagicRules.SPECIALTY_CIRCLE) return "Element specialty opens at Mage Circle IV.";
@@ -129,7 +141,24 @@ public final class MageProgress {
     }
 
     public static double jobCostMult(Player p, MagicElement el) {
-        return el == jobElement(p) ? 1.0 - MagicRules.JOB_ELEMENT_COST : 1.0;
+        double m = el == jobElement(p) ? 1.0 - MagicRules.JOB_ELEMENT_COST : 1.0;
+        if (com.projectzero.magic.tower.SpireStanding.purity(p)) m *= 1.0 - MagicRules.PURITY_COST;
+        return m;
+    }
+
+    /**
+     * From Circle V a specialist knows the weather-shaping ritual of their element (§7b): granted on
+     * the Circle V trial and whenever the specialty changes. Never from skillbooks.
+     */
+    public static void grantRitual(ServerPlayer p) {
+        if (CircleRank.of(p) < 5) return;
+        MagicElement spec = specialty(p);
+        if (spec == null) return;
+        for (com.projectzero.skills.Skill s : com.projectzero.skills.SkillRegistry.all()) {
+            if (s.isSpell() && WeatherZoneService.isWeatherRitual(s.id()) && s.spell().element() == spec) {
+                SkillService.learn(p, s, true);
+            }
+        }
     }
 
     // ---- attunement and mastery (§10d, §10f, §12d) ----

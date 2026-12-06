@@ -1,0 +1,46 @@
+{
+  "offers": [
+    {
+      "item": "projectzero:apprentice_wand",
+      "count": 1,
+      "price": 250,
+      "stock_per_day": 2,
+      "minimum_rank": "E"
+    },
+    {
+      "item": "projectzero:apprentice_staff",
+      "count": 1,
+      "price": 900,
+      "stock_per_day": 1,
+      "minimum_rank": "E"
+    },
+    {
+      "item": "projectzero:apprentice_tome",
+      "count": 1,
+      "price": 700,
+      "stock_per_day": 1,
+      "minimum_rank": "E"
+    },
+    {
+      "item": "projectzero:apprentice_orb",
+      "count": 1,
+      "price": 700,
+      "stock_per_day": 1,
+      "minimum_rank": "E"
+    },
+    {
+      "item": "projectzero:mana_crystal_shard",
+      "count": 4,
+      "price": 200,
+      "stock_per_day": 4,
+      "minimum_rank": "E"
+    },
+    {
+      "item": "projectzero:skill_workbench",
+      "count": 1,
+      "price": 2000,
+      "stock_per_day": 1,
+      "minimum_rank": "E"
+    }
+  ]
+}

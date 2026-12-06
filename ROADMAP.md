@@ -62,7 +62,7 @@ Status: ✅ done · 🔨 in progress · ⏳ next · ⬜ later
     - M9 🔨 School pack 2: Hex, Soul, Blight, Geomancy, Spatial, Conjuration (tiers I-III built; tier IV+ to do).
     - M10 🔨 Off-hands and gear: tome, orb, catalyst cores, magic store.
     - M10b 🔨 Mage armor and clothing: robes, mantle, cape, Runeloom (in-game check pending).
-    - M11 ⬜ Mage faction and Circle Trials (blocked on item 43, faction standing).
+    - M11 🔨 Mage faction and Circle Trials: the Azure Spire (tower, examiner, tailor, archivist), four-stage trials, tower standing, lessons, ultimates, Skill Workbench (in-game check pending).
     - M12 🔨 Cinematic ultimates with level-scaled size, Skyfall, healing terrain scars.
     - M12b 🔨 Element specialty and weather-shaping zones.
     - M13 ⬜ Balance pass and art polish.

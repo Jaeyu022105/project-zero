@@ -1,0 +1,81 @@
+{
+  "offers": [
+    {
+      "item": "projectzero:mage_hat",
+      "count": 1,
+      "price": 300,
+      "stock_per_day": 2,
+      "minimum_rank": "E"
+    },
+    {
+      "item": "projectzero:mage_robe",
+      "count": 1,
+      "price": 600,
+      "stock_per_day": 2,
+      "minimum_rank": "E"
+    },
+    {
+      "item": "projectzero:mage_skirt",
+      "count": 1,
+      "price": 450,
+      "stock_per_day": 2,
+      "minimum_rank": "E"
+    },
+    {
+      "item": "projectzero:mage_boots",
+      "count": 1,
+      "price": 300,
+      "stock_per_day": 2,
+      "minimum_rank": "E"
+    },
+    {
+      "item": "projectzero:mage_mantle",
+      "count": 1,
+      "price": 500,
+      "stock_per_day": 1,
+      "minimum_rank": "E"
+    },
+    {
+      "item": "projectzero:mage_cloak",
+      "count": 1,
+      "price": 500,
+      "stock_per_day": 1,
+      "minimum_rank": "E"
+    },
+    {
+      "item": "projectzero:mana_stitch",
+      "count": 1,
+      "price": 350,
+      "stock_per_day": 2,
+      "minimum_rank": "E"
+    },
+    {
+      "item": "projectzero:swiftweave_stitch",
+      "count": 1,
+      "price": 450,
+      "stock_per_day": 2,
+      "minimum_rank": "E"
+    },
+    {
+      "item": "projectzero:wardthread_stitch",
+      "count": 1,
+      "price": 450,
+      "stock_per_day": 2,
+      "minimum_rank": "E"
+    },
+    {
+      "item": "projectzero:unpicking_needle",
+      "count": 1,
+      "price": 120,
+      "stock_per_day": 2,
+      "minimum_rank": "E"
+    },
+    {
+      "item": "projectzero:runeloom",
+      "count": 1,
+      "price": 1500,
+      "stock_per_day": 1,
+      "minimum_rank": "E"
+    }
+  ]
+}

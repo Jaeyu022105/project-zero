@@ -44,6 +44,7 @@ public final class ClientModEvents {
         event.registerEntityRenderer(ModEntities.HOBGOBLIN_SPEARMAN.get(), com.projectzero.client.mob.HobgoblinRenderer::new);
         event.registerEntityRenderer(ModEntities.HOBGOBLIN_CAPTAIN.get(), com.projectzero.client.mob.HobgoblinRenderer::new);
         event.registerEntityRenderer(ModEntities.SECT_MEMBER.get(), com.projectzero.client.mob.SectMemberRenderer::new);
+        event.registerEntityRenderer(ModEntities.SPIRE_MAGE.get(), com.projectzero.client.mob.SpireMageRenderer::new);
         event.registerEntityRenderer(ModEntities.MIST_WRAITH.get(), com.projectzero.client.mob.MistWraithRenderer::new);
         event.registerEntityRenderer(ModEntities.MIST_MACAQUE.get(), com.projectzero.client.mob.MistMacaqueRenderer::new);
         event.registerEntityRenderer(ModEntities.HOUZHAN.get(), com.projectzero.client.mob.HouzhanRenderer::new);

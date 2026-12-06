@@ -229,6 +229,7 @@ public final class ManaControl {
                 0, 0, 0, 0.12F, rgb, 16, 0));
         // TODO(sound): our own sense chime.
         level.playSound(null, p.getX(), p.getY(), p.getZ(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 0.8F, 0.7F);
+        com.projectzero.magic.tower.CircleTrialService.onManaSense(p);
         int found = 0;
         for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, p.getBoundingBox().inflate(range),
                 e -> e != p && e.isAlive() && e.distanceToSqr(p) <= range * range)) {

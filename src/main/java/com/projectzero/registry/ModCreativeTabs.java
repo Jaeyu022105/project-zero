@@ -223,6 +223,8 @@ public final class ModCreativeTabs {
                         output.accept(ModItems.WARDTHREAD_STITCH.get());
                         output.accept(ModItems.UNPICKING_NEEDLE.get());
                         output.accept(ModItems.RUNELOOM.get());
+                        output.accept(ModItems.SKILL_WORKBENCH.get());
+                        output.accept(ModItems.SPIRE_CHARTER.get());
                         for (com.projectzero.magic.MagicElement e : com.projectzero.magic.MagicElement.values()) {
                             net.minecraft.world.item.Item gem = ModItems.coreGem(e);
                             if (gem != null) output.accept(gem);

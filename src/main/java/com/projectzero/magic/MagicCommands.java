@@ -75,8 +75,31 @@ public final class MagicCommands {
                         .then(Commands.literal("mana").requires(src -> src.hasPermission(2))
                                 .executes(ctx -> mana(ctx.getSource())))
                         .then(Commands.literal("info").executes(ctx -> info(ctx.getSource())))
-                        // Picks the element specialty (§7b). TODO(M11): the pick and the paid change move to the mage faction.
-                        .then(Commands.literal("specialty")
+                        // M11: build an Azure Spire here, set tower standing, bind a deciphered spell at a Skill Workbench.
+                        .then(Commands.literal("tower").requires(src -> src.hasPermission(2))
+                                .executes(ctx -> tower(ctx.getSource())))
+                        .then(Commands.literal("standing").requires(src -> src.hasPermission(2))
+                                .then(Commands.argument("value", IntegerArgumentType.integer(0, 1000))
+                                        .executes(ctx -> {
+                                            ServerPlayer pl = ctx.getSource().getPlayerOrException();
+                                            com.projectzero.magic.tower.SpireStanding.set(pl, IntegerArgumentType.getInteger(ctx, "value"));
+                                            ctx.getSource().sendSuccess(() -> Component.literal("Tower standing set."), false);
+                                            return 1;
+                                        })))
+                        .then(Commands.literal("workbench")
+                                .then(Commands.argument("key", StringArgumentType.greedyString())
+                                        .executes(ctx -> {
+                                            ServerPlayer pl = ctx.getSource().getPlayerOrException();
+                                            String err = com.projectzero.magic.tower.SkillWorkbenchBlock.bind(pl,
+                                                    StringArgumentType.getString(ctx, "key"));
+                                            if (err != null) {
+                                                ctx.getSource().sendFailure(Component.literal(err));
+                                                return 0;
+                                            }
+                                            return 1;
+                                        })))
+                        // Picks the element specialty (§7b) for testing; players pick it at the tower examiner (M11).
+                        .then(Commands.literal("specialty").requires(src -> src.hasPermission(2))
                                 .then(Commands.argument("element", StringArgumentType.word())
                                         .suggests((c, b) -> SharedSuggestionProvider.suggest(
                                                 new String[]{"sun", "frost", "storm", "hex", "soul", "blight"}, b))
@@ -149,6 +172,8 @@ public final class MagicCommands {
     private static int circle(CommandSourceStack src, int circle) throws CommandSyntaxException {
         ServerPlayer player = src.getPlayerOrException();
         CircleRank.set(player, circle);
+        MageProgress.grantRitual(player);
+        com.projectzero.equipment.EquipmentService.refreshEffects(player);
         src.sendSuccess(() -> Component.literal("Mage Circle set to " + SkillService.roman(circle) + "."), false);
         return 1;
     }
@@ -194,6 +219,15 @@ public final class MagicCommands {
         return 1;
     }
 
+    private static int tower(CommandSourceStack src) throws CommandSyntaxException {
+        ServerPlayer player = src.getPlayerOrException();
+        net.minecraft.core.Direction facing = player.getDirection().getOpposite();
+        net.minecraft.core.BlockPos anchor = player.blockPosition().below().relative(player.getDirection(), 22);
+        com.projectzero.magic.tower.SpireBuilder.build(player.serverLevel(), anchor, facing);
+        src.sendSuccess(() -> Component.literal("Azure Spire built 22 blocks ahead; its courtyard faces you."), false);
+        return 1;
+    }
+
     private static int specialty(CommandSourceStack src, String name) throws CommandSyntaxException {
         ServerPlayer player = src.getPlayerOrException();
         MagicElement el = MagicElement.byName(name);
@@ -206,6 +240,7 @@ public final class MagicCommands {
             src.sendFailure(Component.literal(err));
             return 0;
         }
+        MageProgress.grantRitual(player);
         src.sendSuccess(() -> Component.literal("Element specialty: " + el.id() + " (+"
                 + Math.round(MagicRules.SPECIALTY_POWER * 100) + "% power, weather ritual at Circle V)"), false);
         return 1;

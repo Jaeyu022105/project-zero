@@ -458,6 +458,46 @@ Additional player NBT keys (all copied on `PlayerEvent.Clone`):
 
 ---
 
+### Session Log — 2026-12-06 (Claude: M11 the Azure Spire and Circle Trials)
+
+**Changes Made**
+- `magic/tower/`: the mage faction (MAGIC-COMBAT-PLAN §10b, §10c), a tower-only system like the Hanging Mist Sect.
+  - `SpireBuilder`: a round calcite tower with three floors, a roof deck and a blue spire. In front of it is a paved trial courtyard with a lapis ring. Placed by `/pz magic tower` (op, 22 blocks ahead) or the creative Spire Charter (click twice).
+  - `SpireMageEntity` (`projectzero:spire_mage`), with role faces in `textures/entity/spire/` drawn by `tools/textures/spire.py`. The mages wear real robes, so the 3D robe renders on them.
+    - Examiner: courtyard centre.
+    - Tailor: ground floor, with a Runeloom.
+    - Archivist: second floor, with the Skill Workbench.
+    - Candidates and doubles exist only during a trial.
+  - `CircleTrialService`: the next Circle now needs a trial. The level only makes you eligible, and the System says so once. Old Circles are kept. `MagicRules.CIRCLE_TRIALS_REQUIRED=false` restores level-only Circles.
+    - Trial fee in Marks.
+    - Stages:
+      - Ward Test: Perfect Ward N telegraphed bolts.
+      - Reading Test (III+): strike the examiner among doubles by its mana flicker; Mana Sense makes it flare; 2 wrong strikes fail.
+      - Duel: the examiner fights with `enemy_attacks/spire_examiner/` at the gate rank of the Circle (via `MobScaling`); it blinks away when crowded and yields at 15%.
+      - Team Stage (V+): three waves of hobgoblins, orcs or Duskborn beside two NPC candidates; it fails if both fall.
+    - Nobody dies: under 30% health the trial stops and fails, with a 5-minute retry wait.
+    - Leaving the ring, logging out or changing dimension ends the trial.
+    - Wave mobs drop nothing.
+  - `SpireStanding`: Visitor, Initiate, Adept, Magister, Archmage. Earned from trials and the Archivist's daily commission (6 monster parts). Lost by hitting a tower mage.
+  - Gates:
+    - Circle VII (the grandmaster path) needs Magister standing and grants Mana Purity (-10% mana cost, +10% Arcane).
+    - Ultimates are taught only by the Archivist, to Magisters of their Circle.
+  - The Archivist teaches three spell lessons a day for Marks, within the Circle cap (tier III+ needs Initiate), and runs the `spire_store`. The Tailor sells robes, stitches and the Runeloom (`spire_tailor`).
+  - Specialty: the element pick moves to the examiner. `/pz magic specialty` is now op-only. The weather ritual of the specialty is granted from Circle V (`MageProgress.grantRitual`).
+  - `SkillWorkbenchBlock` (craftable): binds a deciphered enemy spell into a skillbook for 6 shards (`MagicRules.WORKBENCH_SPELLS`: hexer curse → Curse Brand, examiner lance → Ricochet Bolt, examiner ring → Repulse).
+- Commands: `/pz magic tower`, `/pz magic standing <n>` (op), `/pz magic workbench <mob/attack>`. `/pz magic circle` now also grants the ritual and resyncs.
+- Fixed the pre-existing `waypoint_stone` recipe (`result.item` → `result.id`). It failed to parse at load.
+
+**Verification Executed**
+- `gradlew build` passed. `runClient` started (sound engine up); the only load error was the waypoint recipe, now fixed. I could not drive the game window from this session, so the tower and a trial are not played yet.
+
+**Remaining Recommendations**
+1. Owner check: on flat ground run `/pz magic tower`, `/pz level set 15` (or your level command), and hold an Apprentice Wand. Talk to the examiner in the courtyard and take the Circle II Trial: Perfect Ward 3 bolts, then win the duel. You should see "Mage Circle II", and the mantle shows two rings.
+2. Then `/pz magic circle 4` and `/pz magic standing 100`, take the Circle V Trial for all four stages, and visit the Archivist for lessons and ultimates.
+3. Tuning to watch in M13: ward-test bolt timing, examiner damage at C-B rank, wave sizes.
+
+---
+
 ## Known Gaps & What Needs Work
 
 ### Critical / Blocking

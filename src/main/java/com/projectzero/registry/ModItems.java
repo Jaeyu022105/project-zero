@@ -260,6 +260,10 @@ public final class ModItems {
             () -> new Item(new Item.Properties().durability(32)));
     public static final RegistryObject<Item> RUNELOOM = ITEMS.register("runeloom",
             () -> new BlockItem(ModBlocks.RUNELOOM.get(), new Item.Properties()));
+    public static final RegistryObject<Item> SKILL_WORKBENCH = ITEMS.register("skill_workbench",
+            () -> new BlockItem(ModBlocks.SKILL_WORKBENCH.get(), new Item.Properties()));
+    public static final RegistryObject<Item> SPIRE_CHARTER = ITEMS.register("spire_charter",
+            () -> new com.projectzero.magic.tower.SpireCharterItem(new Item.Properties().stacksTo(1)));
 
     /** The core gem item for {@code element}, or null for Arcane (the default, no gem). */
     public static Item coreGem(com.projectzero.magic.MagicElement element) {
