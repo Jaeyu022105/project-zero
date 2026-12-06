@@ -65,6 +65,8 @@ public final class WeatherZoneService {
 
     private static final Map<UUID, Zone> ZONES = new HashMap<>();
     private static final Map<UUID, Long> NEXT_STRIKE = new HashMap<>();
+    /** Ground each zone has changed (frozen water, wilted or dried grass), healed when the zone ends. */
+    private static final Map<UUID, List<BlockPos>> GROUND = new HashMap<>();
 
     static void registerAll() {
         reg(CONJURE_TEMPEST);
@@ -180,6 +182,7 @@ public final class WeatherZoneService {
         Zone zone = new Zone(p.getUUID(), level.dimension(), p.getX(), p.getY(), p.getZ(), r, el, c.level(),
                 now, now + MagicRules.weatherTicks(c.level()));
         Zone old = ZONES.put(p.getUUID(), zone); // a new zone replaces the caster's old one
+        if (old != null) releaseGround(p.server.getLevel(old.dim), p.getUUID());
         NEXT_STRIKE.put(p.getUUID(), now + 40);
         Ultimates.sky(p, new Vec3(zone.x, zone.y + 6, zone.z), Math.min(r, 40), el, 60, false);
         // TODO(sound): our own weather swell per element.
@@ -197,12 +200,16 @@ public final class WeatherZoneService {
     public static void endFor(ServerPlayer p) {
         Zone z = ZONES.remove(p.getUUID());
         NEXT_STRIKE.remove(p.getUUID());
-        if (z != null) syncLevel(p.server, z.dim);
+        if (z != null) {
+            releaseGround(p.server.getLevel(z.dim), p.getUUID());
+            syncLevel(p.server, z.dim);
+        }
     }
 
     public static void clearAll() {
         ZONES.clear();
         NEXT_STRIKE.clear();
+        GROUND.clear(); // the server is stopping: TerrainScars puts every block back
     }
 
     // ---- tick ----
@@ -218,6 +225,7 @@ public final class WeatherZoneService {
             if (level == null || owner == null || !owner.isAlive() || level.getGameTime() >= z.end) {
                 it.remove();
                 NEXT_STRIKE.remove(entry.getKey());
+                releaseGround(level, entry.getKey());
                 if (!changed.contains(z.dim)) changed.add(z.dim);
                 if (owner != null) owner.displayClientMessage(Component.translatable("magic.projectzero.weather.off")
                         .withStyle(ChatFormatting.GRAY), true);
@@ -263,8 +271,67 @@ public final class WeatherZoneService {
                 default -> {}
             }
         }
-        // TODO(M12b): ground effects (freezing water at the edges, wilting) blocked in towns and claims; Heatwave
-        // Burn +50% duration.
+        groundEffects(level, owner, z);
+        // TODO(M12b): Heatwave Burn +50% duration.
+    }
+
+    /**
+     * Ground effects (§7b): Whiteout freezes still water round its edge, Miasma wilts grass to mycelium and
+     * podzol and kills small plants, Heatwave dries grass to coarse dirt. A handful of columns per pulse, up
+     * to {@link MagicRules#WEATHER_GROUND_CAP}; every block goes back when the zone ends (TerrainScars).
+     * Never in villages (towns), claimed land or spawn protection; Tempest and the sky rituals leave the
+     * ground alone.
+     */
+    private static void groundEffects(ServerLevel level, ServerPlayer owner, Zone z) {
+        if (z.element != MagicElement.FROST && z.element != MagicElement.BLIGHT && z.element != MagicElement.SUN) return;
+        List<BlockPos> done = GROUND.computeIfAbsent(owner.getUUID(), k -> new ArrayList<>());
+        if (done.size() >= MagicRules.WEATHER_GROUND_CAP) return;
+        RandomSource rnd = level.random;
+        List<BlockPos> picks = new ArrayList<>();
+        for (int i = 0; i < MagicRules.WEATHER_GROUND_COLUMNS; i++) {
+            double a = rnd.nextDouble() * Math.PI * 2;
+            // Whiteout works inward from its edge; the others anywhere in the zone.
+            double d = z.element == MagicElement.FROST
+                    ? z.radius * (1.0 - rnd.nextDouble() * MagicRules.WHITEOUT_FREEZE_BAND)
+                    : Math.sqrt(rnd.nextDouble()) * z.radius;
+            int x = (int) Math.floor(z.x + Math.cos(a) * d), zz = (int) Math.floor(z.z + Math.sin(a) * d);
+            BlockPos column = new BlockPos(x, (int) z.y, zz);
+            if (!level.isLoaded(column)) continue;
+            int groundY = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, zz) - 1;
+            int surfaceY = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, x, zz) - 1;
+            BlockPos ground = new BlockPos(x, groundY, zz);
+            if (level.isVillage(ground)) continue; // towns keep their fields and wells
+            if (surfaceY > groundY) picks.add(ground.above());
+            picks.add(ground);
+        }
+        long restoreAt = z.end + 20 + rnd.nextInt(MagicRules.WEATHER_GROUND_HEAL_SPREAD);
+        TerrainScars.scar(level, owner, picks, st -> groundChange(z.element, st, rnd),
+                MagicRules.WEATHER_GROUND_CAP - done.size(), restoreAt, done);
+    }
+
+    private static @Nullable net.minecraft.world.level.block.state.BlockState groundChange(
+            MagicElement el, net.minecraft.world.level.block.state.BlockState st, RandomSource rnd) {
+        boolean plant = st.is(net.minecraft.world.level.block.Blocks.SHORT_GRASS) || st.is(net.minecraft.world.level.block.Blocks.FERN)
+                || st.is(net.minecraft.tags.BlockTags.SMALL_FLOWERS);
+        return switch (el) {
+            case FROST -> st.is(net.minecraft.world.level.block.Blocks.WATER) && st.getFluidState().isSource()
+                    ? net.minecraft.world.level.block.Blocks.ICE.defaultBlockState() : null;
+            case BLIGHT -> plant ? net.minecraft.world.level.block.Blocks.DEAD_BUSH.defaultBlockState()
+                    : st.is(net.minecraft.world.level.block.Blocks.GRASS_BLOCK)
+                    ? (rnd.nextInt(3) == 0 ? net.minecraft.world.level.block.Blocks.MYCELIUM : net.minecraft.world.level.block.Blocks.PODZOL).defaultBlockState()
+                    : null;
+            case SUN -> plant ? net.minecraft.world.level.block.Blocks.DEAD_BUSH.defaultBlockState()
+                    : st.is(net.minecraft.world.level.block.Blocks.GRASS_BLOCK) ? net.minecraft.world.level.block.Blocks.COARSE_DIRT.defaultBlockState()
+                    : null;
+            default -> null;
+        };
+    }
+
+    /** The zone is over: its changed ground recedes over the next few seconds. */
+    private static void releaseGround(@Nullable ServerLevel level, UUID owner) {
+        List<BlockPos> done = GROUND.remove(owner);
+        if (level == null || done == null || done.isEmpty()) return;
+        TerrainScars.healSoon(level, done, MagicRules.WEATHER_GROUND_HEAL_SPREAD);
     }
 
     /** Tempest lightning: aimed only at hostiles (never the party), visual-only bolt so it never lights fires. */

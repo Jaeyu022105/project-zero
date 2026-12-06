@@ -195,6 +195,10 @@ public final class MagicRules {
     public static final double SPECIALTY_POWER = 0.10;
     /** Tick. Whiteout Chill, Miasma Poison, Heatwave smoking and Tempest fire-quench pulse this often. */
     public static final int WEATHER_PULSE_TICKS = 40;
+    /** Ground effects (§7b): columns tried per pulse, the most blocks one zone may change, and how long it takes to recede. */
+    public static final int WEATHER_GROUND_COLUMNS = 24, WEATHER_GROUND_CAP = 900, WEATHER_GROUND_HEAL_SPREAD = 200;
+    /** Whiteout freezes water in this outer share of its radius (its edges). */
+    public static final double WHITEOUT_FREEZE_BAND = 0.3;
     /** Tick. Tempest lightning: every 2-4 s at level 60, down to every 2 s by level 140. */
     public static final int TEMPEST_STRIKE_MIN_TICKS = 40;
     public static final int HEATWAVE_UNDEAD_FIRE_TICKS = 60;

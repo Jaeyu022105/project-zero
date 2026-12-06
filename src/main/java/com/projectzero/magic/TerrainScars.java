@@ -55,6 +55,16 @@ public final class TerrainScars extends SavedData {
      */
     public static int scar(ServerLevel level, ServerPlayer caster, Iterable<BlockPos> positions,
                            Function<BlockState, BlockState> toScar, int budget) {
+        return scar(level, caster, positions, toScar, budget, -1L, null);
+    }
+
+    /**
+     * As {@link #scar(ServerLevel, ServerPlayer, Iterable, Function, int)}, but heals at {@code restoreAt}
+     * (game time; negative = the usual 30-60 s) and adds every changed position to {@code changedOut}.
+     */
+    public static int scar(ServerLevel level, ServerPlayer caster, Iterable<BlockPos> positions,
+                           Function<BlockState, BlockState> toScar, int budget, long restoreAt,
+                           @org.jetbrains.annotations.Nullable List<BlockPos> changedOut) {
         TerrainScars data = get(level);
         long now = level.getGameTime();
         int changed = 0;
@@ -68,10 +78,11 @@ public final class TerrainScars extends SavedData {
             if (com.projectzero.gates.SealedZoneService.isProtected(level, pos, 0)) continue;
             BlockState to = toScar.apply(st);
             if (to == null || to == st) continue;
-            long at = now + MagicRules.SCAR_RESTORE_MIN_TICKS
+            long at = restoreAt >= 0 ? restoreAt : now + MagicRules.SCAR_RESTORE_MIN_TICKS
                     + level.getRandom().nextInt(MagicRules.SCAR_RESTORE_MAX_TICKS - MagicRules.SCAR_RESTORE_MIN_TICKS);
             data.scars.put(pos, new Scar(st, to, at));
             level.setBlock(pos, to, Block.UPDATE_CLIENTS);
+            if (changedOut != null) changedOut.add(pos);
             changed++;
         }
         if (changed > 0) data.setDirty();
@@ -92,6 +103,23 @@ public final class TerrainScars extends SavedData {
             restore(level, e.getKey(), e.getValue());
             it.remove();
             dirty = true;
+        }
+        if (dirty) data.setDirty();
+    }
+
+    /** Brings these scars' healing forward: each heals at a random time within the next {@code spreadTicks}. */
+    public static void healSoon(ServerLevel level, Iterable<BlockPos> positions, int spreadTicks) {
+        TerrainScars data = get(level);
+        long now = level.getGameTime();
+        boolean dirty = false;
+        for (BlockPos pos : positions) {
+            Scar s = data.scars.get(pos);
+            if (s == null) continue;
+            long at = now + 1 + level.getRandom().nextInt(Math.max(1, spreadTicks));
+            if (at < s.restoreAt) {
+                data.scars.put(pos, new Scar(s.original, s.placed, at));
+                dirty = true;
+            }
         }
         if (dirty) data.setDirty();
     }

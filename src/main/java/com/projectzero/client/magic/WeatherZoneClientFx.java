@@ -25,7 +25,9 @@ import net.minecraftforge.fml.common.Mod;
  * Client side of conjured weather (MAGIC-COMBAT-PLAN §7b): rain, snow, heat shimmer or spores fall
  * only inside the zone, a misty wall marks its edge, and the fog takes the zone's tint with a soft
  * edge. Everything is drawn from {@link ClientWeatherZones}; the vanilla weather is never touched.
- * TODO(claude-art): a real cloud layer over the zone and wind sway on grass and leaves.
+ * A real cloud layer hangs over each zone (owner, 2026-12-06): overlapping puffs tinted by element,
+ * thick in the middle and thinning to nothing over the last blocks of the edge, drifting with the wind.
+ * TODO(claude-art): wind sway on grass and leaves.
  */
 @Mod.EventBusSubscriber(modid = ProjectZero.MOD_ID, bus = Mod.EventBusSubscriber.Bus.FORGE, value = Dist.CLIENT)
 public final class WeatherZoneClientFx {
@@ -166,6 +168,114 @@ public final class WeatherZoneClientFx {
         event.setNearPlaneDistance(Math.min(event.getNearPlaneDistance(), end * 0.2F));
         event.setFarPlaneDistance(end);
         event.setCanceled(true);
+    }
+
+    // ---- cloud layer ----
+
+    private static final net.minecraft.resources.ResourceLocation CLOUD = ProjectZero.id("textures/environment/zone_cloud.png");
+    /** Puff grid spacing, puff half-size, soft edge width and draw distance (blocks). */
+    private static final float SPACING = 7F, PUFF = 6.5F, EDGE = 16F, DRAW = 192F;
+
+    /** Cloud colour and opacity per element; Heatwave keeps a clear sky (a faint, high haze only). */
+    private static int cloudColor(MagicElement el) {
+        return switch (el) {
+            case STORM -> 0x3C4352;
+            case FROST -> 0xE6EEF6;
+            case SUN -> 0xFFE9C4;
+            case BLIGHT -> 0x6F7F3A;
+            case HEX -> 0x2A1A3E;
+            case SOUL -> 0xC9E4E0;
+            default -> 0xB0B8C4;
+        };
+    }
+
+    private static float cloudAlpha(MagicElement el) {
+        return switch (el) {
+            case STORM, HEX -> 0.9F;
+            case FROST -> 0.8F;
+            case BLIGHT -> 0.75F;
+            case SOUL -> 0.55F;
+            case SUN -> 0.18F;
+            default -> 0.6F;
+        };
+    }
+
+    @SubscribeEvent
+    public static void onRenderLevel(net.minecraftforge.client.event.RenderLevelStageEvent event) {
+        if (event.getStage() != net.minecraftforge.client.event.RenderLevelStageEvent.Stage.AFTER_WEATHER) return;
+        if (ClientWeatherZones.zones().isEmpty()) return;
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level == null) return;
+        float partial = mc.getTimer().getGameTimeDeltaPartialTick(false);
+        net.minecraft.world.phys.Vec3 cam = mc.gameRenderer.getMainCamera().getPosition();
+        com.mojang.blaze3d.vertex.PoseStack pose = new com.mojang.blaze3d.vertex.PoseStack();
+        pose.mulPose(event.getPoseStack());
+        net.minecraft.client.renderer.MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
+        net.minecraft.client.renderer.RenderType type = net.minecraft.client.renderer.RenderType.entityTranslucent(CLOUD);
+        com.mojang.blaze3d.vertex.VertexConsumer vc = buffers.getBuffer(type);
+        float time = mc.level.getGameTime() + partial;
+        for (ClientWeatherZones.Zone zone : ClientWeatherZones.zones()) {
+            MagicElement el = MagicElement.byId(zone.v.element());
+            float fade = Math.min(1F, (zone.ticksLeft - partial) / 60F);
+            if (fade <= 0F) continue;
+            int rgb = cloudColor(el);
+            float alpha = cloudAlpha(el) * fade;
+            float r = zone.v.radius();
+            double height = zone.v.y() + (el == MagicElement.SUN ? 40 : el == MagicElement.SOUL ? 18 : 26);
+            // Wind: the whole layer drifts slowly east; puffs fade in and out at the soft edge as they pass.
+            float wind = el == MagicElement.STORM ? 0.08F : el == MagicElement.FROST ? 0.06F : 0.025F;
+            // Each puff keeps its own lumps as it drifts: the grid slides, and a puff's identity slides with it.
+            double travel = time * wind;
+            long shift = (long) Math.floor(travel / SPACING);
+            float drift = (float) (travel - shift * SPACING);
+            int cells = Mth.ceil(r / SPACING) + 1;
+            for (int layer = 0; layer < 2; layer++) {
+                double y = height + layer * 2.5;
+                float lift = layer * SPACING * 0.5F;
+                for (int i = -cells; i <= cells; i++) {
+                    for (int j = -cells; j <= cells; j++) {
+                        long h = ((i - shift) * 73856093L) ^ (j * 19349663L) ^ (layer * 83492791L) ^ (long) (zone.v.x() * 31);
+                        float jx = ((h & 0xFF) / 255F - 0.5F) * SPACING * 0.8F, jz = (((h >> 8) & 0xFF) / 255F - 0.5F) * SPACING * 0.8F;
+                        float size = PUFF * (0.75F + ((h >> 16) & 0xFF) / 255F * 0.6F);
+                        double x = zone.v.x() + i * SPACING + lift + jx + drift, z = zone.v.z() + j * SPACING + lift + jz;
+                        double d = Math.sqrt(Mth.square(x - zone.v.x()) + Mth.square(z - zone.v.z()));
+                        float edge = (float) Mth.clamp((r - d) / EDGE, 0.0, 1.0);
+                        if (edge <= 0F) continue;
+                        if (Mth.square(x - cam.x) + Mth.square(z - cam.z) > DRAW * DRAW) continue;
+                        edge = edge * edge * (3F - 2F * edge);
+                        float density = 0.55F + 0.45F * (((h >> 24) & 0xFF) / 255F);
+                        float a = alpha * edge * density * (layer == 0 ? 1F : 0.7F);
+                        // Storm clouds darken at the core; the rest stay one colour.
+                        int c = el == MagicElement.STORM ? shade(rgb, 0.75F + 0.25F * (1F - edge)) : rgb;
+                        puff(pose, vc, (float) (x - cam.x), (float) (y - cam.y), (float) (z - cam.z), size,
+                                (float) ((h >> 32) & 3) * 90F, c, a);
+                    }
+                }
+            }
+        }
+        buffers.endBatch(type);
+    }
+
+    private static int shade(int rgb, float k) {
+        return ((int) (((rgb >> 16) & 0xFF) * k) << 16) | ((int) (((rgb >> 8) & 0xFF) * k) << 8) | (int) ((rgb & 0xFF) * k);
+    }
+
+    /** One flat puff, seen from above and below, turned by {@code rotDeg} so the lumps don't line up. */
+    private static void puff(com.mojang.blaze3d.vertex.PoseStack pose, com.mojang.blaze3d.vertex.VertexConsumer vc,
+                             float x, float y, float z, float s, float rotDeg, int rgb, float a) {
+        if (a <= 0.01F) return;
+        com.mojang.blaze3d.vertex.PoseStack.Pose p = pose.last();
+        float cr = ((rgb >> 16) & 0xFF) / 255F, cg = ((rgb >> 8) & 0xFF) / 255F, cb = (rgb & 0xFF) / 255F;
+        float co = Mth.cos(rotDeg * Mth.DEG_TO_RAD) * s, si = Mth.sin(rotDeg * Mth.DEG_TO_RAD) * s;
+        float[][] q = {{-co + si, -si - co, 0, 1}, {co + si, si - co, 1, 1}, {co - si, si + co, 1, 0}, {-co - si, -si + co, 0, 0}};
+        for (float[] c : q) cloudVertex(vc, p, x + c[0], y, z + c[1], c[2], c[3], cr, cg, cb, a, 1);
+        for (int i = 3; i >= 0; i--) { float[] c = q[i]; cloudVertex(vc, p, x + c[0], y, z + c[1], c[2], c[3], cr, cg, cb, a, -1); }
+    }
+
+    private static void cloudVertex(com.mojang.blaze3d.vertex.VertexConsumer vc, com.mojang.blaze3d.vertex.PoseStack.Pose p,
+                                    float x, float y, float z, float u, float v, float r, float g, float b, float a, float ny) {
+        vc.addVertex(p, x, y, z).setColor(r, g, b, a).setUv(u, v)
+                .setOverlay(net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY).setLight(0xF00000).setNormal(p, 0, ny, 0); // sky light only: dark at night
     }
 
     @SubscribeEvent

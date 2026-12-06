@@ -852,6 +852,34 @@ The coordinator relayed the owner's "continue": next are the ultimate cinematic 
 **Verification Executed**
 - `gradlew build` passed. In-game check below, after the weather work.
 
+### Weather visuals and ground effects (same day, §7b)
+
+**Cloud layer** (`WeatherZoneClientFx.onRenderLevel`, stage AFTER_WEATHER)
+- Two layers of overlapping cloud puffs (`textures/environment/zone_cloud.png`, drawn by `tools/textures/weather_clouds.py`) hang over each zone.
+- The layer is thick in the middle and thins to nothing over the last 16 blocks of the edge.
+- It drifts with the wind. Each puff keeps its shape as it drifts.
+- Colour by element:
+  - Tempest: dark storm grey, darkest at the core.
+  - Whiteout: snow white.
+  - Miasma: a sickly green murk.
+  - Eclipse: dusk violet.
+  - Spirit Tide: low and pale.
+  - Heatwave: only a faint high haze; the sky stays clear.
+- Clouds are lit by sky light only, so they darken at night. The layer fades out over the zone's last 3 s.
+
+**Ground effects** (`WeatherZoneService.groundEffects`)
+- Each pulse changes a few columns, up to 900 blocks per zone:
+  - Whiteout freezes still water in its outer 30% (the edges).
+  - Miasma wilts grass to podzol or mycelium and kills small plants (dead bushes).
+  - Heatwave dries grass to coarse dirt and kills small plants.
+  - Tempest and the sky rituals leave the ground alone.
+- Every block is recorded in `TerrainScars` with a heal time at the zone's end. When the zone ends, or its caster dies or logs out, the ground recedes over 10 s (`TerrainScars.healSoon`).
+- A block a player changed in the meantime is kept. Everything is put back when the server stops.
+- Never in villages (`ServerLevel.isVillage`), protected land (the `SealedZoneService.isProtected` hook) or spawn protection (`mayInteract`).
+
+**Verification Executed**
+- `gradlew build` passed. runClient result below.
+
 ---
 
 ## Known Gaps & What Needs Work
