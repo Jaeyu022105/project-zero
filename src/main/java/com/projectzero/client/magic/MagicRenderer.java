@@ -4,6 +4,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import com.projectzero.ProjectZero;
+import com.projectzero.config.ClientConfig;
 import com.projectzero.magic.MagicElement;
 import com.projectzero.network.CastStatePacket;
 import com.projectzero.network.SpellFxPacket;
@@ -79,6 +80,8 @@ public final class MagicRenderer {
         for (var entry : ClientCastCache.all().entrySet()) {
             Entity e = mc.level.getEntity(entry.getKey());
             if (e == null) continue;
+            if (e != mc.player && e instanceof net.minecraft.world.entity.player.Player
+                    && !ClientConfig.OTHER_CASTERS_CIRCLES.get()) continue;
             pose.pushPose();
             circle(pose, buffers, mc, e, entry.getValue(), partial, cam);
             pose.popPose();
@@ -127,7 +130,7 @@ public final class MagicRenderer {
                     // Collapse into the cast point, with a shockwave ring thrown outward (§9b).
                     float col = Mth.clamp((c.endAge + partial) / 4F, 0F, 1F);
                     scale = 1F - col * col;
-                    bright = 1F + 0.6F * (1F - col);
+                    bright = 1F + (FLASHES() ? 0.6F : 0F) * (1F - col);
                     shock = k;
                 }
                 case CastStatePacket.PHASE_BACKLASH -> {
@@ -221,7 +224,7 @@ public final class MagicRenderer {
         boolean firstPerson = e == mc.player && mc.options.getCameraType().isFirstPerson();
         float fade = w.active ? 1F : 1F - Mth.clamp((w.dropAge + partial) / ClientWardCache.FADE_TICKS, 0F, 1F);
         float unfold = w.active ? Mth.clamp((w.age + partial) / 4F, 0F, 1F) : 1F;
-        float perfect = w.perfectAge < 6 ? 1F - (w.perfectAge + partial) / 6F : 0F;
+        float perfect = w.perfectAge < 6 ? (1F - (w.perfectAge + partial) / 6F) * (FLASHES() ? 1F : 0.35F) : 0F;
         float base = (firstPerson ? 0.45F : 0.75F) * fade;
 
         Vec3 feet = e.getPosition(partial).subtract(cam);
@@ -242,7 +245,7 @@ public final class MagicRenderer {
             float r = radius + (shattering ? (w.shatter[i] + partial) * 0.12F : 0F);
             float k = shattering ? base * (1F - (w.shatter[i] + partial) / 6F) * 1.4F
                     : base * (0.35F + 0.45F * hp);
-            if (w.flash[i] < 4) k += 0.8F * (1F - (w.flash[i] + partial) / 4F) * fade;
+            if (w.flash[i] < 4) k += (FLASHES() ? 0.8F : 0.3F) * (1F - (w.flash[i] + partial) / 4F) * fade;
             k += perfect * 0.9F * fade;
             // Panel i spans its slice of the arc: negative angles are on the caster's left (local +X).
             float a0 = (-half + i * step + 1.2F) * Mth.DEG_TO_RAD, a1 = (-half + (i + 1) * step - 1.2F) * Mth.DEG_TO_RAD;
@@ -316,6 +319,7 @@ public final class MagicRenderer {
             for (int j = 3; j >= 0; j--) vertex(vc, p, (float) q[j].x, (float) q[j].y, (float) q[j].z, uv[j][0], uv[j][1], wk, wk, wk, 0, -1, 0);
         }
         // Glow caps at both ends, facing the camera.
+        if (!FLASHES()) return;
         VertexConsumer glow = buffers.getBuffer(RenderType.eyes(GLOW));
         for (Vec3 end : new Vec3[] {a, b}) {
             pose.pushPose();
@@ -339,6 +343,10 @@ public final class MagicRenderer {
                 (1F - life) * 0.9F);
         ring(pose, buffers.getBuffer(RenderType.eyes(INNER)), Math.max(0F, r * 0.92F - 0.12F), r * 0.92F, life * 40F, 1F,
                 64, 8, m.rgb(), (1F - life) * 0.6F);
+    }
+
+    private static boolean FLASHES() {
+        return ClientConfig.SPELL_FLASHES.get();
     }
 
     // ---- primitives ----

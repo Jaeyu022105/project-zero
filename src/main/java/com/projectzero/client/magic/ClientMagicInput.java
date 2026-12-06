@@ -7,6 +7,7 @@ import com.projectzero.magic.CatalystItem;
 import com.projectzero.magic.TestWandItem;
 import com.projectzero.network.CastInputPacket;
 import com.projectzero.network.ModNetwork;
+import com.projectzero.network.SwitchPresetPacket;
 import com.projectzero.network.TestWandPacket;
 import com.projectzero.network.WardPacket;
 import net.minecraft.client.Minecraft;
@@ -35,6 +36,9 @@ public final class ClientMagicInput {
     private static boolean strikeDown;
     private static boolean warding;
     private static final boolean[] slotDown = new boolean[4];
+    private static int rHeld;
+    /** Hold R this long with a catalyst to open the spell wheel; shorter is a preset tap (§3e). */
+    private static final int WHEEL_HOLD_TICKS = 5;
 
     private static boolean holdingCatalyst(LocalPlayer player) {
         return player != null && CatalystItem.isCatalyst(player.getMainHandItem());
@@ -59,6 +63,12 @@ public final class ClientMagicInput {
         Minecraft mc = Minecraft.getInstance();
         LocalPlayer player = mc.player;
         if (!holdingCatalyst(player) || mc.screen != null) return;
+        if (SpellWheel.isOpen() && (event.isAttack() || event.isUseItem())) {
+            // The wheel is open: no attacks or wards (§3e.5).
+            event.setCanceled(true);
+            event.setSwingHand(false);
+            return;
+        }
         if (event.isAttack()) {
             // A catalyst never swings or mines: left-click is the strike (§3a).
             event.setCanceled(true);
@@ -83,9 +93,16 @@ public final class ClientMagicInput {
     public static void onScroll(InputEvent.MouseScrollingEvent event) {
         Minecraft mc = Minecraft.getInstance();
         LocalPlayer player = mc.player;
-        if (player == null || mc.screen != null || !testWand(player) || !shift()) return;
+        if (player == null || mc.screen != null) return;
         double d = event.getDeltaY();
         if (d == 0) return;
+        if (SpellWheel.isOpen()) {
+            // Scroll cycles spells inside the hovered segment instead of the hotbar.
+            event.setCanceled(true);
+            SpellWheel.scroll(d > 0 ? -1 : 1);
+            return;
+        }
+        if (!testWand(player) || !shift()) return;
         event.setCanceled(true);
         int step = (d > 0 ? 1 : -1) * (ctrl() ? 10 : 1);
         ModNetwork.sendToServer(new TestWandPacket(TestWandPacket.LEVEL, step));
@@ -103,13 +120,24 @@ public final class ClientMagicInput {
         boolean blocked = mc.screen != null || mc.isPaused() || !player.isAlive();
 
         // Strike release: the server needs it to tell a tap from a hold.
-        if (strikeDown && (blocked || !mc.options.keyAttack.isDown() || !holdingCatalyst(player))) {
+        if (strikeDown && (blocked || SpellWheel.isOpen() || !mc.options.keyAttack.isDown() || !holdingCatalyst(player))) {
             strikeDown = false;
             ModNetwork.sendToServer(new CastInputPacket(CastInputPacket.SOURCE_STRIKE, false));
         }
 
         // Ward: held right-click with a catalyst (shift + right-click is the test wand's mode switch).
-        boolean wantWard = !blocked && holdingCatalyst(player) && mc.options.keyUse.isDown()
+        // Spell wheel: hold R (0.25 s) with a catalyst; a tap still cycles presets (§3e).
+        boolean rDown = !blocked && holdingCatalyst(player) && ModKeyBindings.CYCLE_PRESET.isDown();
+        if (rDown) {
+            rHeld++;
+            if (rHeld >= WHEEL_HOLD_TICKS && !SpellWheel.isOpen()) SpellWheel.openWheel(player);
+        } else if (rHeld > 0) {
+            if (SpellWheel.isOpen()) SpellWheel.closeWheel(!blocked);
+            else if (!blocked && holdingCatalyst(player)) ModNetwork.sendToServer(new SwitchPresetPacket(-1));
+            rHeld = 0;
+        }
+
+        boolean wantWard = !blocked && !SpellWheel.isOpen() && holdingCatalyst(player) && mc.options.keyUse.isDown()
                 && !(testWand(player) && shift());
         if (wantWard != warding) {
             warding = wantWard;
@@ -128,7 +156,10 @@ public final class ClientMagicInput {
     public static void onLogout(ClientPlayerNetworkEvent.LoggingOut event) {
         strikeDown = false;
         warding = false;
+        rHeld = 0;
         java.util.Arrays.fill(slotDown, false);
+        SpellWheel.closeWheel(false);
+        ClientWheelCache.clear();
     }
 
     /** True while the local player holds a catalyst (other input code steps aside). */

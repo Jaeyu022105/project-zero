@@ -87,7 +87,7 @@ public final class MagicSpells {
         int life = GsonHelper.getAsInt(params, "life_ticks", 24);
         float size = (float) (0.22 * c.scale());
         Vec3 origin = c.castOrigin();
-        Vec3 look = p.getLookAngle();
+        Vec3 look = aimAssist(p, origin, p.getLookAngle());
         if (c.chainStep() < MagicRules.BOLT_CHAIN_LENGTH - 1) {
             shoot(level, p, origin, look, speed, size, c.damage(base), 2.0F, life, c.spec().element());
         } else {
@@ -102,6 +102,33 @@ public final class MagicSpells {
         level.playSound(null, p.getX(), p.getEyeY(), p.getZ(), SoundEvents.AMETHYST_BLOCK_CHIME,
                 SoundSource.PLAYERS, 0.8F, 1.4F + c.chainStep() * 0.15F);
         return true;
+    }
+
+    /**
+     * Soft aim assist (§3d): a projectile bends up to {@link MagicRules#AIM_ASSIST_DEGREES} toward the
+     * hostile mob nearest the reticle. Never toward players (off in PvP).
+     */
+    static Vec3 aimAssist(ServerPlayer p, Vec3 origin, Vec3 look) {
+        Vec3 eye = p.getEyePosition();
+        double range = MagicRules.AIM_ASSIST_RANGE;
+        double best = Math.cos(Math.toRadians(MagicRules.AIM_ASSIST_DEGREES));
+        net.minecraft.world.entity.LivingEntity pick = null;
+        for (net.minecraft.world.entity.LivingEntity e : p.serverLevel().getEntitiesOfClass(net.minecraft.world.entity.LivingEntity.class,
+                p.getBoundingBox().expandTowards(look.scale(range)).inflate(3.0),
+                e -> e != p && e.isAlive() && e instanceof net.minecraft.world.entity.monster.Enemy && !(e instanceof net.minecraft.world.entity.player.Player))) {
+            Vec3 to = e.getBoundingBox().getCenter().subtract(eye);
+            double len = to.length();
+            if (len < 1.0E-3 || len > range) continue;
+            double dot = to.scale(1.0 / len).dot(look);
+            if (dot > best && p.hasLineOfSight(e)) {
+                best = dot;
+                pick = e;
+            }
+        }
+        if (pick == null) return look;
+        Vec3 dir = pick.getBoundingBox().getCenter().subtract(origin).normalize();
+        // Never bend more than the cap from the real look (the origin is the hand, not the eye).
+        return dir.dot(look) >= Math.cos(Math.toRadians(MagicRules.AIM_ASSIST_DEGREES * 2)) ? dir : look;
     }
 
     private static void shoot(ServerLevel level, ServerPlayer p, Vec3 origin, Vec3 dir, double speed, float size,

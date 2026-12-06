@@ -157,7 +157,8 @@ public final class ModKeyBindings {
                 if (mc.player != null && mc.screen == null) MinimapOverlay.toggleNorthUp();
             }
             while (CYCLE_PRESET.consumeClick()) {
-                if (mc.player != null && mc.screen == null) {
+                // With a catalyst, R is tap = preset / hold = spell wheel (ClientMagicInput).
+                if (mc.player != null && mc.screen == null && !com.projectzero.client.magic.ClientMagicInput.active()) {
                     ModNetwork.sendToServer(new com.projectzero.network.SwitchPresetPacket(-1));
                 }
             }

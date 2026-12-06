@@ -37,6 +37,11 @@ public final class MagicRules {
     /** Gate. Wheel switch lock (M4) and ward/cast transitions. */
     public static final int WHEEL_SWITCH_LOCK_TICKS = 6;
 
+    /** Soft aim assist (§3d): projectiles bend up to this many degrees toward a hostile under the reticle. */
+    public static final double AIM_ASSIST_DEGREES = 3.0;
+    /** Aim assist search range in blocks. */
+    public static final double AIM_ASSIST_RANGE = 40.0;
+
     // ---- Quick-cast vs full-cast (§3a) ----
     /** Curve. chargeMult of a quick-cast (tier 0). */
     public static final double QUICK_CAST_MULT = 0.5;

@@ -38,7 +38,8 @@ public final class ModNetwork {
     // 32: PlayerSkills carries skillPoints, skillTiers, and chosenRerollKeeps.
     // 33: SkillProgressPacket (Skills window upgrade/keep buttons); SkillMeta carries keep state.
     // 34: magic casting (CastInputPacket, CastStatePacket, SpellFxPacket, WardPacket, WardStatePacket, TestWandPacket).
-    private static final int PROTOCOL_VERSION = 34;
+    // 35: spell wheel (SpellWheelPacket, SpellWheelDataPacket).
+    private static final int PROTOCOL_VERSION = 35;
 
     public static final SimpleChannel CHANNEL = ChannelBuilder
             .named(ProjectZero.id("main"))
@@ -241,6 +242,8 @@ public final class ModNetwork {
         CHANNEL.messageBuilder(WardPacket.class, NetworkDirection.PLAY_TO_SERVER).encoder(WardPacket::encode).decoder(WardPacket::decode).consumerMainThread(WardPacket::handle).add();
         CHANNEL.messageBuilder(WardStatePacket.class, NetworkDirection.PLAY_TO_CLIENT).encoder(WardStatePacket::encode).decoder(WardStatePacket::decode).consumerMainThread(WardStatePacket::handle).add();
         CHANNEL.messageBuilder(TestWandPacket.class, NetworkDirection.PLAY_TO_SERVER).encoder(TestWandPacket::encode).decoder(TestWandPacket::decode).consumerMainThread(TestWandPacket::handle).add();
+        CHANNEL.messageBuilder(SpellWheelPacket.class, NetworkDirection.PLAY_TO_SERVER).encoder(SpellWheelPacket::encode).decoder(SpellWheelPacket::decode).consumerMainThread(SpellWheelPacket::handle).add();
+        CHANNEL.messageBuilder(SpellWheelDataPacket.class, NetworkDirection.PLAY_TO_CLIENT).encoder(SpellWheelDataPacket::encode).decoder(SpellWheelDataPacket::decode).consumerMainThread(SpellWheelDataPacket::handle).add();
 
         CHANNEL.messageBuilder(SyncWalletPacket.class, NetworkDirection.PLAY_TO_CLIENT)
                 .encoder(SyncWalletPacket::encode)

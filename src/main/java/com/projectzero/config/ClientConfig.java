@@ -21,6 +21,9 @@ public final class ClientConfig {
     public static final ForgeConfigSpec.BooleanValue MINIMAP_NORTH_UP;
     public static final ForgeConfigSpec.IntValue DIALOGUE_TEXT_SPEED;
     public static final ForgeConfigSpec.BooleanValue DIALOGUE_TYPE_SOUND;
+    public static final ForgeConfigSpec.BooleanValue SHOULDER_CAMERA;
+    public static final ForgeConfigSpec.BooleanValue OTHER_CASTERS_CIRCLES;
+    public static final ForgeConfigSpec.BooleanValue SPELL_FLASHES;
 
     static {
         ForgeConfigSpec.Builder b = new ForgeConfigSpec.Builder();
@@ -57,6 +60,14 @@ public final class ClientConfig {
         b.push("fx");
         SHADOW_AFTERIMAGE = b.comment("Leave a fading shadow copy behind when casting Shadow Step.")
                 .define("shadowAfterimage", true);
+        b.pop();
+        b.push("magic");
+        SHOULDER_CAMERA = b.comment("Ease to an over-the-shoulder camera while charging or channelling a spell from first person.")
+                .define("shoulderCamera", true);
+        OTHER_CASTERS_CIRCLES = b.comment("Draw other players' casting circles (your own and enemy casters' always show).")
+                .define("otherCastersCircles", true);
+        SPELL_FLASHES = b.comment("Bright flashes on spell release, Perfect Ward and beams.")
+                .define("spellFlashes", true);
         b.pop();
         SPEC = b.build();
     }

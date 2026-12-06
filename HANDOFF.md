@@ -248,6 +248,24 @@ Additional player NBT keys (all copied on `PlayerEvent.Clone`):
 
 ---
 
+### Session Log — 2026-12-06 (Claude: pure magic combat M4)
+
+**Changes Made**
+- Spell wheel (§3e): `client/magic/SpellWheel` is a HUD layer, not a screen, so nothing pauses and the player keeps moving (input halved). Hold `R` 5 ticks with a catalyst to open; a shorter tap still cycles presets (`ModKeyBindings` steps aside for catalysts). Mouse look steers the selector while the view stays locked (`ViewportEvent.ComputeCameraAngles`). 8 role segments (Attack at top, clockwise), element rim, cooldown wedge, loaded spell in gold, scroll cycles inside the hovered segment, centre card with element, cast type, tiers, cost. Releasing `R` sends `SpellWheelPacket(LOAD)`; the server (`SpellWheelService` -> `CastService.loadSpell`) checks learned / test-wand school / no cast running and adds the 6-tick switch lock. Strike and ward are blocked while it is open. `SpellWheelDataPacket` carries the list; `PROTOCOL_VERSION` 35.
+- Shoulder camera (§3d): `ShoulderCamera` switches first person to third-person-back during a charged/channel/ritual charge, pulls the camera in to 2.1 blocks behind and 0.6 right of the eyes (vanilla's wall clipping kept), eases 5 ticks each way, draws a small reticle, and hands the camera back on F5.
+- Aim assist (§3d): `MagicSpells.aimAssist` bends Mana Bolts up to 3° (`MagicRules.AIM_ASSIST_DEGREES`) toward the `Enemy` mob nearest the reticle within 40 blocks; never toward players.
+- Client options (`projectzero-client.toml`, `[magic]`): `shoulderCamera`, `otherCastersCircles`, `spellFlashes`.
+
+**Verification Executed**
+- `gradlew build` passed. Not played in `runClient` (same limit as M1-M3).
+
+**Remaining Recommendations**
+1. Owner check §15 #16 (hold vs tap R, scroll, load, two players and nothing slows) and #14 for the three new options.
+2. Per-catalyst memory of each segment's scroll choice is client-session only; the loaded spell is saved on the item.
+3. Off-hand tome inner ring waits for tomes (M6).
+
+---
+
 ## Known Gaps & What Needs Work
 
 ### Critical / Blocking
