@@ -1,0 +1,30 @@
+{
+  "id": "projectzero:reinforce",
+  "type": "active",
+  "source": "school",
+  "school": "conjuration",
+  "element": "arcane",
+  "tier": 2,
+  "role": "utility",
+  "cast": {
+    "type": "snap",
+    "windup_ticks": 6,
+    "move_speed": 1.0,
+    "interruptible": false
+  },
+  "circle": {
+    "style": "arcane",
+    "radius": 0.8,
+    "placement": "catalyst"
+  },
+  "mana_cost": 25,
+  "cooldown_ticks": 600,
+  "unlock_level": 14,
+  "behavior": "projectzero:reinforce",
+  "params": {
+    "duration_ticks": 400
+  },
+  "analysis": {
+    "learnable": true
+  }
+}

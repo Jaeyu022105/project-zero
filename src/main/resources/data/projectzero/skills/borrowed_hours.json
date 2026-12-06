@@ -1,0 +1,31 @@
+{
+  "id": "projectzero:borrowed_hours",
+  "type": "active",
+  "source": "school",
+  "school": "utility",
+  "element": "arcane",
+  "tier": 5,
+  "role": "utility",
+  "cast": {
+    "type": "snap",
+    "windup_ticks": 4,
+    "move_speed": 1.0,
+    "interruptible": false
+  },
+  "circle": {
+    "style": "arcane",
+    "radius": 1.0,
+    "placement": "catalyst"
+  },
+  "mana_cost": 30,
+  "cooldown_ticks": 2400,
+  "unlock_level": 50,
+  "behavior": "projectzero:borrowed_hours",
+  "params": {
+    "debt_after_ticks": 300,
+    "debt_ticks": 200
+  },
+  "analysis": {
+    "learnable": true
+  }
+}

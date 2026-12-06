@@ -1,0 +1,30 @@
+{
+  "id": "projectzero:reversal",
+  "type": "active",
+  "source": "school",
+  "school": "hex",
+  "element": "hex",
+  "tier": 5,
+  "role": "defense",
+  "cast": {
+    "type": "snap",
+    "windup_ticks": 2,
+    "move_speed": 1.0,
+    "interruptible": false
+  },
+  "circle": {
+    "style": "hex",
+    "radius": 1.0,
+    "placement": "catalyst"
+  },
+  "mana_cost": 50,
+  "cooldown_ticks": 1800,
+  "unlock_level": 55,
+  "behavior": "projectzero:reversal",
+  "params": {
+    "duration_ticks": 80
+  },
+  "analysis": {
+    "learnable": true
+  }
+}

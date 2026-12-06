@@ -1,0 +1,30 @@
+{
+  "id": "projectzero:fate_bender",
+  "type": "active",
+  "source": "school",
+  "school": "hex",
+  "element": "hex",
+  "tier": 6,
+  "role": "defense",
+  "cast": {
+    "type": "snap",
+    "windup_ticks": 6,
+    "move_speed": 1.0,
+    "interruptible": false
+  },
+  "circle": {
+    "style": "hex",
+    "radius": 1.2,
+    "placement": "catalyst"
+  },
+  "mana_cost": 80,
+  "cooldown_ticks": 6000,
+  "unlock_level": 65,
+  "behavior": "projectzero:fate_bender",
+  "params": {
+    "duration_ticks": 600
+  },
+  "analysis": {
+    "learnable": true
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "id": "projectzero:grave_fall",
+  "type": "active",
+  "source": "school",
+  "school": "hex",
+  "element": "hex",
+  "tier": 4,
+  "role": "attack",
+  "cast": {
+    "type": "snap",
+    "windup_ticks": 8,
+    "move_speed": 0.7,
+    "interruptible": false
+  },
+  "circle": {
+    "style": "hex",
+    "radius": 1.2,
+    "placement": "catalyst"
+  },
+  "mana_cost": 40,
+  "cooldown_ticks": 300,
+  "unlock_level": 42,
+  "behavior": "projectzero:grave_fall",
+  "params": {
+    "reach": 36.0,
+    "damage": 26.0,
+    "lift": 2.4,
+    "slam_after_ticks": 18
+  },
+  "analysis": {
+    "learnable": true
+  }
+}

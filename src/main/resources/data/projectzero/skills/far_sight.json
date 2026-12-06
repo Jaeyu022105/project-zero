@@ -1,0 +1,31 @@
+{
+  "id": "projectzero:far_sight",
+  "type": "active",
+  "source": "school",
+  "school": "utility",
+  "element": "arcane",
+  "tier": 2,
+  "role": "utility",
+  "cast": {
+    "type": "snap",
+    "windup_ticks": 8,
+    "move_speed": 0.8,
+    "interruptible": false
+  },
+  "circle": {
+    "style": "arcane",
+    "radius": 0.9,
+    "placement": "catalyst"
+  },
+  "mana_cost": 15,
+  "cooldown_ticks": 400,
+  "unlock_level": 12,
+  "behavior": "projectzero:far_sight",
+  "params": {
+    "radius": 96.0,
+    "duration_ticks": 200
+  },
+  "analysis": {
+    "learnable": true
+  }
+}

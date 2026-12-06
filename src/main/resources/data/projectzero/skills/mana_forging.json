@@ -1,0 +1,32 @@
+{
+  "id": "projectzero:mana_forging",
+  "type": "active",
+  "source": "school",
+  "school": "conjuration",
+  "element": "arcane",
+  "tier": 3,
+  "role": "attack",
+  "cast": {
+    "type": "snap",
+    "windup_ticks": 10,
+    "move_speed": 0.8,
+    "interruptible": false
+  },
+  "circle": {
+    "style": "arcane",
+    "radius": 1.1,
+    "placement": "catalyst"
+  },
+  "mana_cost": 40,
+  "cooldown_ticks": 600,
+  "unlock_level": 24,
+  "behavior": "projectzero:mana_forging",
+  "params": {
+    "duration_ticks": 400,
+    "blades": 3,
+    "damage": 7.0
+  },
+  "analysis": {
+    "learnable": true
+  }
+}

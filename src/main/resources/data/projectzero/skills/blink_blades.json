@@ -1,0 +1,32 @@
+{
+  "id": "projectzero:blink_blades",
+  "type": "active",
+  "source": "school",
+  "school": "conjuration",
+  "element": "arcane",
+  "tier": 3,
+  "role": "attack",
+  "cast": {
+    "type": "snap",
+    "windup_ticks": 6,
+    "move_speed": 0.9,
+    "interruptible": false
+  },
+  "circle": {
+    "style": "arcane",
+    "radius": 1.0,
+    "placement": "catalyst"
+  },
+  "mana_cost": 30,
+  "cooldown_ticks": 140,
+  "unlock_level": 22,
+  "behavior": "projectzero:blink_blades",
+  "params": {
+    "reach": 40.0,
+    "blades": 8,
+    "damage": 6.0
+  },
+  "analysis": {
+    "learnable": true
+  }
+}

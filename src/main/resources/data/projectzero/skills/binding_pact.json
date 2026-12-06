@@ -1,0 +1,32 @@
+{
+  "id": "projectzero:binding_pact",
+  "type": "active",
+  "source": "school",
+  "school": "hex",
+  "element": "hex",
+  "tier": 3,
+  "role": "control",
+  "cast": {
+    "type": "snap",
+    "windup_ticks": 6,
+    "move_speed": 0.8,
+    "interruptible": false
+  },
+  "circle": {
+    "style": "hex",
+    "radius": 1.0,
+    "placement": "catalyst"
+  },
+  "mana_cost": 30,
+  "cooldown_ticks": 500,
+  "unlock_level": 28,
+  "behavior": "projectzero:binding_pact",
+  "params": {
+    "reach": 32.0,
+    "leash": 5.0,
+    "duration_ticks": 300
+  },
+  "analysis": {
+    "learnable": true
+  }
+}

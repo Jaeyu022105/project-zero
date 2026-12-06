@@ -1,0 +1,31 @@
+{
+  "id": "projectzero:soul_ledger",
+  "type": "active",
+  "source": "school",
+  "school": "hex",
+  "element": "hex",
+  "tier": 2,
+  "role": "utility",
+  "cast": {
+    "type": "snap",
+    "windup_ticks": 6,
+    "move_speed": 0.8,
+    "interruptible": false
+  },
+  "circle": {
+    "style": "hex",
+    "radius": 0.9,
+    "placement": "catalyst"
+  },
+  "mana_cost": 15,
+  "cooldown_ticks": 300,
+  "unlock_level": 14,
+  "behavior": "projectzero:soul_ledger",
+  "params": {
+    "radius": 48.0,
+    "duration_ticks": 200
+  },
+  "analysis": {
+    "learnable": true
+  }
+}

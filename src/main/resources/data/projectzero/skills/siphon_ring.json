@@ -1,0 +1,33 @@
+{
+  "id": "projectzero:siphon_ring",
+  "type": "active",
+  "source": "school",
+  "school": "warding",
+  "element": "arcane",
+  "tier": 3,
+  "role": "area",
+  "cast": {
+    "type": "snap",
+    "windup_ticks": 10,
+    "move_speed": 0.8,
+    "interruptible": false
+  },
+  "circle": {
+    "style": "arcane",
+    "radius": 1.2,
+    "placement": "catalyst"
+  },
+  "mana_cost": 35,
+  "cooldown_ticks": 400,
+  "unlock_level": 28,
+  "behavior": "projectzero:siphon_ring",
+  "params": {
+    "reach": 24.0,
+    "radius": 7.0,
+    "duration_ticks": 160,
+    "tick_damage": 2.0
+  },
+  "analysis": {
+    "learnable": true
+  }
+}

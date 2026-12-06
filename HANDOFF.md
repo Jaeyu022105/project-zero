@@ -994,7 +994,7 @@ The owner shared two magic mods (they say they have the creators' permission) an
   - Planted weapons rise and fire at the foes in volleys. It ends when time runs out, no foes are left, or the caster is gone; everyone still alive returns where they stood.
   - Return points are saved in persistent data, so a crash, logout or server stop still sends people home (`onLogin`, `endAll`).
   - **Test.** Creative, arcane test wand, hostile mobs near you: `/pz magic load projectzero:domain_of_blades`, then cast.
-  - **Naming risk (older code, not this batch):** `LibraryDomain` shows the title "DOMAIN EXPANSION", a term from another work. Rename it if the owner agrees.
+  - **Renamed:** the Library domain title is now "LIBRARY UNSEALED". It was "DOMAIN EXPANSION", a term from another work.
 - **Batch 2 legendary items** (`magic/legendary/`, our own designs; textures from `tools/textures/legendary.py`; Mirrorwall from `shields.py`). All are in the main creative tab.
   - **Lakelight** (sword): hits sweep a light crescent; undead take double. Right-click: a 48-block surge beam that cuts a trench (8 s cooldown).
   - **Thornwake** (cursed blade): for 10 s after a hit, the target takes damage every half second while it moves fast.
@@ -1007,6 +1007,21 @@ The owner shared two magic mods (they say they have the creators' permission) an
   - **Known gaps:**
     - The mana-lake quest that should award Lakelight is not built; the item is creative-only.
     - None of the items has its own sounds or animations.
+- **Batch 3: 38 spells.** Files: `magic/BoundarySpells`, `PathSpells`, `SecretArts`, `ArcanaKit` (timed effects, temporary blocks, aim helpers), `ArcanaEvents` (damage hooks). Data is in `skills/*.json`; lang is added. Full list in DESIGN-DOCUMENT §19.
+  - Timed effects end on logout, respawn and server stop.
+  - Earthen Keep's walls are temporary blocks. They go away on their timer and on server stop; a crash can leave them.
+  - Transmute and Polygon Seal turn a mob's AI off. `ArcanaEvents.FROZEN` turns it back on, also on server stop.
+  - New terrain gamerules: `magicTerrain.armoryBow`, `.drownedBlade`, `.titansFist`, `.graveFall`.
+  - Also renamed the Library domain title to "LIBRARY UNSEALED".
+  - **Test.** Creative, `/pz magic load projectzero:<id>`. Which test wand to hold:
+    - Arcane wand: warding, spatial, utility and conjuration spells.
+    - Hex wand: transmute, binding_pact, pain_link, foresight, ashen_gaze, soul_ledger, undoing_eyes, hex_shot, grave_fall, reversal, fate_bender.
+    - Geomancy wand: earthen_keep, titans_fist, gravity_toss.
+  - **Known gaps:**
+    - Every spell uses its element's circle; no spell has its own circle art yet.
+    - No new poses or sounds.
+    - Far Sight's glow is the vanilla Glowing effect, so everyone sees it.
+    - Not tried in game by me.
 
 ---
 

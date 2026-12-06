@@ -1,0 +1,32 @@
+{
+  "id": "projectzero:hex_shot",
+  "type": "active",
+  "source": "school",
+  "school": "hex",
+  "element": "hex",
+  "tier": 2,
+  "role": "attack",
+  "cast": {
+    "type": "snap",
+    "windup_ticks": 2,
+    "move_speed": 1.0,
+    "interruptible": false
+  },
+  "circle": {
+    "style": "hex",
+    "radius": 0.7,
+    "placement": "catalyst"
+  },
+  "mana_cost": 12,
+  "cooldown_ticks": 30,
+  "unlock_level": 10,
+  "behavior": "projectzero:hex_shot",
+  "params": {
+    "damage": 6.0,
+    "burst_damage": 24.0,
+    "speed": 3.2
+  },
+  "analysis": {
+    "learnable": true
+  }
+}

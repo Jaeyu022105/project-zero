@@ -1,0 +1,31 @@
+{
+  "id": "projectzero:polygon_seal",
+  "type": "active",
+  "source": "school",
+  "school": "warding",
+  "element": "arcane",
+  "tier": 4,
+  "role": "control",
+  "cast": {
+    "type": "snap",
+    "windup_ticks": 8,
+    "move_speed": 0.7,
+    "interruptible": false
+  },
+  "circle": {
+    "style": "arcane",
+    "radius": 1.2,
+    "placement": "catalyst"
+  },
+  "mana_cost": 40,
+  "cooldown_ticks": 500,
+  "unlock_level": 36,
+  "behavior": "projectzero:polygon_seal",
+  "params": {
+    "reach": 36.0,
+    "duration_ticks": 120
+  },
+  "analysis": {
+    "learnable": true
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "id": "projectzero:ashen_gaze",
+  "type": "active",
+  "source": "school",
+  "school": "hex",
+  "element": "hex",
+  "tier": 3,
+  "role": "attack",
+  "cast": {
+    "type": "snap",
+    "windup_ticks": 6,
+    "move_speed": 0.8,
+    "interruptible": false
+  },
+  "circle": {
+    "style": "hex",
+    "radius": 0.9,
+    "placement": "catalyst"
+  },
+  "mana_cost": 25,
+  "cooldown_ticks": 160,
+  "unlock_level": 22,
+  "behavior": "projectzero:ashen_gaze",
+  "params": {
+    "reach": 48.0,
+    "damage": 12.0,
+    "burn_ticks": 100
+  },
+  "analysis": {
+    "learnable": true
+  }
+}

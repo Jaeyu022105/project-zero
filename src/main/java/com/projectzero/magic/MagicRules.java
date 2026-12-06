@@ -247,6 +247,29 @@ public final class MagicRules {
     public static final double DOMAIN_FOE_RING = 12.0;
     /** Feel. Ticks a blade takes to climb out of the ground before it flies. */
     public static final int DOMAIN_RISE_TICKS = 6;
+
+    // ---- Batch 3 arcana (BoundarySpells, PathSpells, SecretArts, ArcanaEvents) ----
+    /** Balance. Mana gained per point of damage Siphon Ring deals. */
+    public static final double SIPHON_MANA_PER_DAMAGE = 1.5;
+    /** Feel. Blocks Evasive Blink carries you away from the blow. */
+    public static final double EVASIVE_DISTANCE = 6.0;
+    /** Balance. Share of the blocked damage Reversal heals. */
+    public static final float REVERSAL_HEAL = 0.5F;
+    /** Balance. Adaptive Ward cuts a damage type it has already seen by this much. */
+    public static final float ADAPTIVE_RESIST = 0.6F;
+    /** Balance. Soul Ledger's mark multiplies the caster's next hit on it. */
+    public static final float LEDGER_MULT = 1.5F;
+    /** Balance. Health Fate Bender leaves you at when it saves you. */
+    public static final float FATE_HEALTH = 8.0F;
+    /** Balance. Share of a linked foe's wound the others take (Pain Link). */
+    public static final float PAIN_LINK_SHARE = 0.5F;
+    /** Balance. Mana Exchange: share of max health spent, mana per health, share of max mana spent, health per mana. */
+    public static final float MANA_EXCHANGE_HEALTH = 0.2F;
+    public static final double MANA_EXCHANGE_MANA_PER_HEALTH = 4.0;
+    public static final double MANA_EXCHANGE_FRACTION = 0.3;
+    public static final double MANA_EXCHANGE_HEAL_PER_MANA = 0.15;
+    /** Feel. Hex Shot stacks fall off after this long without a new hit. */
+    public static final int HEX_STACK_TICKS = 160;
     /** Feel. Healing ground (gamerule magicTerrainHeal) comes back after 60-120 s. */
     public static final int BLAST_HEAL_MIN_TICKS = 1200;
     public static final int BLAST_HEAL_MAX_TICKS = 2400;

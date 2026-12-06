@@ -1,0 +1,31 @@
+{
+  "id": "projectzero:skyward_step",
+  "type": "active",
+  "source": "school",
+  "school": "spatial",
+  "element": "arcane",
+  "tier": 2,
+  "role": "mobility",
+  "cast": {
+    "type": "snap",
+    "windup_ticks": 2,
+    "move_speed": 1.0,
+    "interruptible": false
+  },
+  "circle": {
+    "style": "arcane",
+    "radius": 0.7,
+    "placement": "catalyst"
+  },
+  "mana_cost": 15,
+  "cooldown_ticks": 120,
+  "unlock_level": 12,
+  "behavior": "projectzero:skyward_step",
+  "params": {
+    "lift": 1.9,
+    "glide_ticks": 120
+  },
+  "analysis": {
+    "learnable": true
+  }
+}

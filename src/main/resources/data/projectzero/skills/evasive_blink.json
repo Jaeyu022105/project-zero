@@ -1,0 +1,30 @@
+{
+  "id": "projectzero:evasive_blink",
+  "type": "active",
+  "source": "school",
+  "school": "spatial",
+  "element": "arcane",
+  "tier": 2,
+  "role": "defense",
+  "cast": {
+    "type": "snap",
+    "windup_ticks": 1,
+    "move_speed": 1.0,
+    "interruptible": false
+  },
+  "circle": {
+    "style": "arcane",
+    "radius": 0.6,
+    "placement": "catalyst"
+  },
+  "mana_cost": 15,
+  "cooldown_ticks": 160,
+  "unlock_level": 10,
+  "behavior": "projectzero:evasive_blink",
+  "params": {
+    "window_ticks": 80
+  },
+  "analysis": {
+    "learnable": true
+  }
+}

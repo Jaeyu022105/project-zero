@@ -1,0 +1,32 @@
+{
+  "id": "projectzero:hushed_gate",
+  "type": "active",
+  "source": "school",
+  "school": "warding",
+  "element": "arcane",
+  "tier": 5,
+  "role": "control",
+  "cast": {
+    "type": "snap",
+    "windup_ticks": 12,
+    "move_speed": 0.6,
+    "interruptible": false
+  },
+  "circle": {
+    "style": "arcane",
+    "radius": 1.5,
+    "placement": "catalyst"
+  },
+  "mana_cost": 60,
+  "cooldown_ticks": 900,
+  "unlock_level": 48,
+  "behavior": "projectzero:hushed_gate",
+  "params": {
+    "reach": 28.0,
+    "radius": 8.0,
+    "duration_ticks": 200
+  },
+  "analysis": {
+    "learnable": true
+  }
+}

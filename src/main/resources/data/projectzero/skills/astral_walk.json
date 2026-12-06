@@ -1,0 +1,30 @@
+{
+  "id": "projectzero:astral_walk",
+  "type": "active",
+  "source": "school",
+  "school": "spatial",
+  "element": "arcane",
+  "tier": 4,
+  "role": "mobility",
+  "cast": {
+    "type": "snap",
+    "windup_ticks": 6,
+    "move_speed": 1.0,
+    "interruptible": false
+  },
+  "circle": {
+    "style": "arcane",
+    "radius": 1.0,
+    "placement": "catalyst"
+  },
+  "mana_cost": 35,
+  "cooldown_ticks": 700,
+  "unlock_level": 36,
+  "behavior": "projectzero:astral_walk",
+  "params": {
+    "duration_ticks": 120
+  },
+  "analysis": {
+    "learnable": true
+  }
+}

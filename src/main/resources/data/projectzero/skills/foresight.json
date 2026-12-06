@@ -1,0 +1,31 @@
+{
+  "id": "projectzero:foresight",
+  "type": "active",
+  "source": "school",
+  "school": "hex",
+  "element": "hex",
+  "tier": 3,
+  "role": "defense",
+  "cast": {
+    "type": "snap",
+    "windup_ticks": 2,
+    "move_speed": 1.0,
+    "interruptible": false
+  },
+  "circle": {
+    "style": "hex",
+    "radius": 0.8,
+    "placement": "catalyst"
+  },
+  "mana_cost": 25,
+  "cooldown_ticks": 600,
+  "unlock_level": 24,
+  "behavior": "projectzero:foresight",
+  "params": {
+    "duration_ticks": 200,
+    "dodges": 3
+  },
+  "analysis": {
+    "learnable": true
+  }
+}

@@ -671,6 +671,16 @@ Our biomes are placed with **TerraBlender** (`worldgen/ProjectZeroRegion`, weigh
   - Mirrorwall: shield that throws a shockwave and reflects projectiles.
   - Dawnlance: spear that calls sky pillars.
   - Pactbreaker: dagger that strips buffs, wards and taming bonds.
+- **[Built, batch 3] 38 spells**, our own mechanics and names (`BoundarySpells`, `PathSpells`, `SecretArts`, with shared `ArcanaKit` and `ArcanaEvents`):
+  - **Boundaries:** Warding Bell, Siphon Ring, Veil Wall, Heavy Ground, Turnabout Ring, Earthen Keep, Hushed Gate.
+  - **Projection:** Reinforce, Mana Forging, Armory Bow, Blink Blades, The Drowned Blade.
+  - **Displacement:** Skyward Step, Circle Gates, Swap Circle, Arrow Step, Evasive Blink, Astral Walk, Far Sight, Exchange, Pathweaver.
+  - **Exchange:** Mana Exchange, Adaptive Ward, Transmute, Borrowed Hours, Binding Pact.
+  - **Mystic arts:** Titan's Fist, Gravity Toss, Polygon Seal, Pain Link.
+  - **Eyes:** Foresight, Ashen Gaze, Soul Ledger, Undoing Eyes.
+  - **Secret arts:** Hex Shot, Grave Fall, Reversal, Fate Bender.
+  - The numbers live in `MagicRules` and each spell's `params`.
+  - **[Planned]** Each spell gets its own circle art; today they use their element's circle.
   - **Next batches:** a blade-arena ultimate and legendary items, then the boundaries, displacement, exchange, eyes and secret groups (coordinator list, 2026-12-06).
 
 ### 19a. Pure magic combat plan (owner approved 2026-12-06) **[Planned]**

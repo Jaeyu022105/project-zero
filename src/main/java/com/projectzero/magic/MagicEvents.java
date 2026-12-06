@@ -85,6 +85,8 @@ public final class MagicEvents {
         BlockBlast.tick();
         GrandSpells.tick(event.getServer());
         BladeDomain.tick(event.getServer());
+        ArcanaKit.tick(event.getServer());
+        ArcanaEvents.tickFrozen();
     }
 
     /** Ultimate scars heal at once when the server stops, so a crater never outlives the session by accident. */
@@ -92,6 +94,8 @@ public final class MagicEvents {
     public static void onServerStopping(net.minecraftforge.event.server.ServerStoppingEvent event) {
         BlockBlast.clear();
         GrandSpells.clearAll();
+        ArcanaKit.clearAll();
+        SecretArts.clearAll();
         BladeDomain.endAll(event.getServer());
         for (net.minecraft.server.level.ServerLevel level : event.getServer().getAllLevels()) TerrainScars.restoreAll(level);
     }
@@ -152,6 +156,8 @@ public final class MagicEvents {
     public static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
             BladeDomain.onLogout(player);
+            ArcanaKit.clear(player);
+            PathSpells.clear(player);
             CastService.clear(player);
             ConjuredBolts.forget(player);
             GrandSpells.clear(player);
@@ -186,6 +192,8 @@ public final class MagicEvents {
     @SubscribeEvent
     public static void onRespawn(PlayerEvent.PlayerRespawnEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
+            ArcanaKit.clear(player);
+            PathSpells.clear(player);
             CastService.clear(player);
             ConjuredBolts.forget(player);
             GrandSpells.clear(player);

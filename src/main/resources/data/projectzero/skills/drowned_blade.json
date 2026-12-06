@@ -1,0 +1,34 @@
+{
+  "id": "projectzero:drowned_blade",
+  "type": "active",
+  "source": "school",
+  "school": "conjuration",
+  "element": "arcane",
+  "tier": 6,
+  "role": "area",
+  "cast": {
+    "type": "ritual",
+    "windup_ticks": 50,
+    "move_speed": 0.0,
+    "interruptible": true
+  },
+  "circle": {
+    "style": "arcane",
+    "radius": 3.0,
+    "placement": "ground"
+  },
+  "mana_cost": 150,
+  "cooldown_ticks": 3600,
+  "unlock_level": 70,
+  "behavior": "projectzero:drowned_blade",
+  "params": {
+    "reach": 64.0,
+    "radius": 7.0,
+    "damage": 40.0,
+    "fall_ticks": 30,
+    "size": 7.0
+  },
+  "analysis": {
+    "learnable": true
+  }
+}

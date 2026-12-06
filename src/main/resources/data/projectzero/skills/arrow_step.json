@@ -1,0 +1,31 @@
+{
+  "id": "projectzero:arrow_step",
+  "type": "active",
+  "source": "school",
+  "school": "spatial",
+  "element": "arcane",
+  "tier": 3,
+  "role": "mobility",
+  "cast": {
+    "type": "snap",
+    "windup_ticks": 2,
+    "move_speed": 1.0,
+    "interruptible": false
+  },
+  "circle": {
+    "style": "arcane",
+    "radius": 0.8,
+    "placement": "catalyst"
+  },
+  "mana_cost": 20,
+  "cooldown_ticks": 100,
+  "unlock_level": 18,
+  "behavior": "projectzero:arrow_step",
+  "params": {
+    "distance": 14.0,
+    "damage": 10.0
+  },
+  "analysis": {
+    "learnable": true
+  }
+}

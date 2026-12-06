@@ -1,0 +1,32 @@
+{
+  "id": "projectzero:earthen_keep",
+  "type": "active",
+  "source": "school",
+  "school": "warding",
+  "element": "geomancy",
+  "tier": 4,
+  "role": "defense",
+  "cast": {
+    "type": "ritual",
+    "windup_ticks": 24,
+    "move_speed": 0.0,
+    "interruptible": true
+  },
+  "circle": {
+    "style": "geomancy",
+    "radius": 2.4,
+    "placement": "ground"
+  },
+  "mana_cost": 50,
+  "cooldown_ticks": 1200,
+  "unlock_level": 38,
+  "behavior": "projectzero:earthen_keep",
+  "params": {
+    "radius": 5.0,
+    "height": 4,
+    "duration_ticks": 400
+  },
+  "analysis": {
+    "learnable": true
+  }
+}

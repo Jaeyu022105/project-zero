@@ -1,0 +1,32 @@
+{
+  "id": "projectzero:transmute",
+  "type": "active",
+  "source": "school",
+  "school": "hex",
+  "element": "hex",
+  "tier": 4,
+  "role": "control",
+  "cast": {
+    "type": "snap",
+    "windup_ticks": 10,
+    "move_speed": 0.6,
+    "interruptible": false
+  },
+  "circle": {
+    "style": "hex",
+    "radius": 1.3,
+    "placement": "catalyst"
+  },
+  "mana_cost": 45,
+  "cooldown_ticks": 500,
+  "unlock_level": 38,
+  "behavior": "projectzero:transmute",
+  "params": {
+    "reach": 32.0,
+    "radius": 5.0,
+    "stone_ticks": 80
+  },
+  "analysis": {
+    "learnable": true
+  }
+}

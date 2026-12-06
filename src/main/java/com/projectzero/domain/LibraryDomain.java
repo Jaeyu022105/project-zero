@@ -133,7 +133,7 @@ public final class LibraryDomain {
             session.jobs.put(card.getUUID(), job);
         }
 
-        title(player, Component.literal("DOMAIN EXPANSION").withStyle(ChatFormatting.AQUA, ChatFormatting.BOLD),
+        title(player, Component.literal("LIBRARY UNSEALED").withStyle(ChatFormatting.AQUA, ChatFormatting.BOLD),
                 Component.literal("The Library of Paths").withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC));
         SystemNotices.system(player, NoticeType.QUEST,
                 Component.literal("Choose your path. Touch a card.").withStyle(ChatFormatting.WHITE));

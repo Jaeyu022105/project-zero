@@ -1,0 +1,31 @@
+{
+  "id": "projectzero:undoing_eyes",
+  "type": "active",
+  "source": "school",
+  "school": "hex",
+  "element": "hex",
+  "tier": 4,
+  "role": "control",
+  "cast": {
+    "type": "snap",
+    "windup_ticks": 4,
+    "move_speed": 1.0,
+    "interruptible": false
+  },
+  "circle": {
+    "style": "hex",
+    "radius": 1.0,
+    "placement": "catalyst"
+  },
+  "mana_cost": 35,
+  "cooldown_ticks": 400,
+  "unlock_level": 40,
+  "behavior": "projectzero:undoing_eyes",
+  "params": {
+    "reach": 40.0,
+    "radius": 10.0
+  },
+  "analysis": {
+    "learnable": true
+  }
+}

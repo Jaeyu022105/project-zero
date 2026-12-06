@@ -1,0 +1,30 @@
+{
+  "id": "projectzero:swap_circle",
+  "type": "active",
+  "source": "school",
+  "school": "spatial",
+  "element": "arcane",
+  "tier": 3,
+  "role": "mobility",
+  "cast": {
+    "type": "snap",
+    "windup_ticks": 4,
+    "move_speed": 1.0,
+    "interruptible": false
+  },
+  "circle": {
+    "style": "arcane",
+    "radius": 0.9,
+    "placement": "catalyst"
+  },
+  "mana_cost": 25,
+  "cooldown_ticks": 200,
+  "unlock_level": 20,
+  "behavior": "projectzero:swap_circle",
+  "params": {
+    "reach": 40.0
+  },
+  "analysis": {
+    "learnable": true
+  }
+}

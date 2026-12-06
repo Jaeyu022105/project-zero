@@ -1,0 +1,31 @@
+{
+  "id": "projectzero:warding_bell",
+  "type": "active",
+  "source": "school",
+  "school": "warding",
+  "element": "arcane",
+  "tier": 4,
+  "role": "defense",
+  "cast": {
+    "type": "ritual",
+    "windup_ticks": 30,
+    "move_speed": 0.0,
+    "interruptible": true
+  },
+  "circle": {
+    "style": "arcane",
+    "radius": 2.6,
+    "placement": "ground"
+  },
+  "mana_cost": 60,
+  "cooldown_ticks": 900,
+  "unlock_level": 40,
+  "behavior": "projectzero:warding_bell",
+  "params": {
+    "radius": 7.0,
+    "duration_ticks": 240
+  },
+  "analysis": {
+    "learnable": true
+  }
+}

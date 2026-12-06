@@ -1,0 +1,31 @@
+{
+  "id": "projectzero:veil_wall",
+  "type": "active",
+  "source": "school",
+  "school": "warding",
+  "element": "arcane",
+  "tier": 3,
+  "role": "defense",
+  "cast": {
+    "type": "snap",
+    "windup_ticks": 8,
+    "move_speed": 0.6,
+    "interruptible": false
+  },
+  "circle": {
+    "style": "arcane",
+    "radius": 1.2,
+    "placement": "catalyst"
+  },
+  "mana_cost": 40,
+  "cooldown_ticks": 600,
+  "unlock_level": 30,
+  "behavior": "projectzero:veil_wall",
+  "params": {
+    "radius": 5.5,
+    "duration_ticks": 200
+  },
+  "analysis": {
+    "learnable": true
+  }
+}

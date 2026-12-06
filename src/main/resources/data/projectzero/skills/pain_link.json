@@ -1,0 +1,33 @@
+{
+  "id": "projectzero:pain_link",
+  "type": "active",
+  "source": "school",
+  "school": "hex",
+  "element": "hex",
+  "tier": 4,
+  "role": "control",
+  "cast": {
+    "type": "snap",
+    "windup_ticks": 8,
+    "move_speed": 0.8,
+    "interruptible": false
+  },
+  "circle": {
+    "style": "hex",
+    "radius": 1.2,
+    "placement": "catalyst"
+  },
+  "mana_cost": 35,
+  "cooldown_ticks": 500,
+  "unlock_level": 32,
+  "behavior": "projectzero:pain_link",
+  "params": {
+    "reach": 32.0,
+    "radius": 7.0,
+    "max_links": 5,
+    "duration_ticks": 240
+  },
+  "analysis": {
+    "learnable": true
+  }
+}
