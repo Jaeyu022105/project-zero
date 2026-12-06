@@ -24,6 +24,10 @@ public final class ClientConfig {
     public static final ForgeConfigSpec.BooleanValue SHOULDER_CAMERA;
     public static final ForgeConfigSpec.BooleanValue OTHER_CASTERS_CIRCLES;
     public static final ForgeConfigSpec.BooleanValue SPELL_FLASHES;
+    public static final ForgeConfigSpec.EnumValue<CinematicLength> ULTIMATE_CINEMATIC;
+
+    /** How long the ultimate camera pull-out runs (§9g, §9i). */
+    public enum CinematicLength { FULL, SHORT, OFF }
 
     static {
         ForgeConfigSpec.Builder b = new ForgeConfigSpec.Builder();
@@ -68,6 +72,8 @@ public final class ClientConfig {
                 .define("otherCastersCircles", true);
         SPELL_FLASHES = b.comment("Bright flashes on spell release, Perfect Ward and beams.")
                 .define("spellFlashes", true);
+        ULTIMATE_CINEMATIC = b.comment("Ultimate camera pull-out: FULL (2-4 s), SHORT (about 1 s, straight to the impact) or OFF.")
+                .defineEnum("ultimateCinematic", CinematicLength.FULL);
         b.pop();
         SPEC = b.build();
     }

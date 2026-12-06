@@ -834,6 +834,26 @@ The owner reported that the click (Mana Bolt) and hold (Piercing Ray) attacks lo
 
 ---
 
+### Session Log — 2026-12-06 (Claude: ultimate camera pull-out, §9g)
+
+The coordinator relayed the owner's "continue": next are the ultimate cinematic and the weather visuals.
+
+**Changes Made**
+- **Packet:** `SpellFxPacket.KIND_CINEMATIC` (11). Only the caster gets it, sent from `Ultimates.sky` for every ultimate. Weather rituals call `sky(..., false)` and get no cinematic. The packet format is unchanged, so `PROTOCOL_VERSION` is unchanged.
+- **Camera** (`client/magic/UltimateCamera`):
+  - It eases up and back from the spell on the caster's side, holds while the spell plays, then eases back to the player.
+  - It aims at a point a little above the ground centre, so the sky circle and the ground are both in frame.
+  - It stops short of the first block on the way out, so it never shows through a hill or ceiling.
+  - Length is `MagicRules.cinematicTicks(radius)`: 2 s for small ultimates up to 4 s for the widest.
+  - No slow motion. The player keeps control throughout; only the camera moves.
+  - The shoulder camera yields while it runs. At the end the view returns to the mode it was in (first person if the shoulder camera had switched it).
+- **Client option** `magic.ultimateCinematic`: FULL, SHORT (24 ticks, straight to the impact) or OFF.
+
+**Verification Executed**
+- `gradlew build` passed. In-game check below, after the weather work.
+
+---
+
 ## Known Gaps & What Needs Work
 
 ### Critical / Blocking

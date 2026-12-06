@@ -58,11 +58,22 @@ public final class ShoulderCamera {
         return switched && ease > 0F;
     }
 
+    /** True while this camera has the view in third person on the player's behalf (they were in first person). */
+    public static boolean switchedFromFirstPerson() {
+        return switched;
+    }
+
+    /** The ultimate cinematic takes the camera over: drop the shoulder ease without touching the view mode. */
+    public static void yieldCamera() {
+        switched = false;
+        ease = easeO = 0F;
+    }
+
     @SubscribeEvent
     public static void onClientTick(TickEvent.ClientTickEvent.Post event) {
         Minecraft mc = Minecraft.getInstance();
         installOverlay(mc);
-        if (mc.isPaused()) return;
+        if (mc.isPaused() || UltimateCamera.active()) return;
         easeO = ease;
         boolean want = wanted(mc);
         if (want && !switched && mc.options.getCameraType() == CameraType.FIRST_PERSON) {
@@ -92,7 +103,7 @@ public final class ShoulderCamera {
     /** Pull vanilla's 4-block third-person camera in to the shoulder, eased. */
     @SubscribeEvent
     public static void onCameraAngles(ViewportEvent.ComputeCameraAngles event) {
-        if (!switched) return;
+        if (!switched || UltimateCamera.active()) return;
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null) return;
         Camera camera = event.getCamera();

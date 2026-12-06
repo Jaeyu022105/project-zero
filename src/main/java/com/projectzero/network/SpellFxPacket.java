@@ -33,6 +33,11 @@ public record SpellFxPacket(int kind, double x0, double y0, double z0, double x1
     public static final int KIND_SKY = 9;
     /** A falling meteor from (x0..) to (x1..) over {@code ticks}, width = head size. */
     public static final int KIND_METEOR = 10;
+    /**
+     * Ultimate cinematic for the caster only (§9g): the camera pulls out to frame the spell. (x0,y0,z0) =
+     * the spot to frame, width = the spell's radius, ticks = length, extra = element ordinal.
+     */
+    public static final int KIND_CINEMATIC = 11;
 
     public static void encode(SpellFxPacket m, FriendlyByteBuf buf) {
         buf.writeByte(m.kind);

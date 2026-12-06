@@ -130,8 +130,17 @@ public final class Ultimates {
     }
 
     static void sky(ServerPlayer p, Vec3 center, double radius, MagicElement el, int ticks) {
+        sky(p, center, radius, el, ticks, true);
+    }
+
+    /** The sky circle; {@code cinematic} also pulls the caster's camera out to frame it (§9g, ultimates only). */
+    static void sky(ServerPlayer p, Vec3 center, double radius, MagicElement el, int ticks, boolean cinematic) {
         ModNetwork.sendToTrackingAndSelf(p, new SpellFxPacket(SpellFxPacket.KIND_SKY, center.x, center.y + MagicRules.ULT_SKY_HEIGHT,
                 center.z, 0, 0, 0, (float) radius, el.edge, ticks, el.ordinal()));
+        if (cinematic) {
+            ModNetwork.sendToPlayer(p, new SpellFxPacket(SpellFxPacket.KIND_CINEMATIC, center.x, center.y, center.z,
+                    0, 0, 0, (float) radius, el.edge, MagicRules.cinematicTicks(radius), el.ordinal()));
+        }
     }
 
     // ---- Skyfall (Sun VI, §6c, §6n) ----

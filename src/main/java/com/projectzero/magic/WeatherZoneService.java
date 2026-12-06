@@ -181,7 +181,7 @@ public final class WeatherZoneService {
                 now, now + MagicRules.weatherTicks(c.level()));
         Zone old = ZONES.put(p.getUUID(), zone); // a new zone replaces the caster's old one
         NEXT_STRIKE.put(p.getUUID(), now + 40);
-        Ultimates.sky(p, new Vec3(zone.x, zone.y + 6, zone.z), Math.min(r, 40), el, 60);
+        Ultimates.sky(p, new Vec3(zone.x, zone.y + 6, zone.z), Math.min(r, 40), el, 60, false);
         // TODO(sound): our own weather swell per element.
         level.playSound(null, p.getX(), p.getY(), p.getZ(), el == MagicElement.STORM ? SoundEvents.LIGHTNING_BOLT_THUNDER
                 : el == MagicElement.HEX ? SoundEvents.WITHER_AMBIENT : el == MagicElement.SOUL ? SoundEvents.SOUL_ESCAPE.value()

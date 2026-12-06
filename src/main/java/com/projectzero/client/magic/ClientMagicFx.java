@@ -44,6 +44,10 @@ public final class ClientMagicFx {
                 flashStrength = m.width();
                 return;
             }
+            case SpellFxPacket.KIND_CINEMATIC -> {
+                UltimateCamera.start(m);
+                return;
+            }
             case SpellFxPacket.KIND_CRACK -> {
                 crackTicks = crackTotal = Math.max(1, m.ticks());
                 crackStrength = m.width();

@@ -160,6 +160,14 @@ public final class MagicRules {
     /** Gate. Ultimates aim at ground this far away; their sky circle hangs this high. */
     public static final double ULT_AIM_RANGE = 48.0;
     public static final double ULT_SKY_HEIGHT = 22.0;
+    /** Ultimate camera pull-out (§9g): 2 s for a small ultimate up to 4 s for the widest; no slow motion. */
+    public static final int CINEMATIC_MIN_TICKS = 40, CINEMATIC_MAX_TICKS = 80;
+    /** Client "short" cinematic option: cut to this many ticks (straight to the impact). */
+    public static final int CINEMATIC_SHORT_TICKS = 24;
+
+    public static int cinematicTicks(double radius) {
+        return (int) Math.max(CINEMATIC_MIN_TICKS, Math.min(CINEMATIC_MAX_TICKS, CINEMATIC_MIN_TICKS + radius * 1.25));
+    }
     /** Curve. Ultimates on a wand are ×0.75 (not the ×0.65 of ordinary spells). */
     public static final double ULT_WAND_SCALE = 0.75;
     /** Feel/Gate. Meteor flight time, and at most this many meteors in the air at once (client cost, §6n). */
