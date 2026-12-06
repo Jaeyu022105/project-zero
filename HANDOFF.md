@@ -551,6 +551,36 @@ Additional player NBT keys (all copied on `PlayerEvent.Clone`):
 
 ---
 
+### Session Log — 2026-12-06 (Claude: Dawnbreak, Aegis of Panels, Eclipse, Spirit Tide)
+
+**Changes Made**
+- `Ultimates`:
+  - **Dawnbreak** (`dawnbreak.json`, Sun VII, level 90, radius 12 +0.3/level up to 24).
+    - A second sun swells 22 blocks over the target for 3 s and fires 6 heat rays at foes under it.
+    - Then it falls as a giant meteor. The blast deals 50-100% of the damage, more toward the centre.
+    - The inner half of the area scorches (coarse dirt, magma and blackstone), and the scorch heals through `TerrainScars`.
+  - **Aegis of Panels** (`aegis_of_panels.json`, Warding VI, level 75, radius 8 +0.15/level up to 16).
+    - Every ally in range gets a 7-panel lattice for 8 s: the caster, their pets, and players the caster cannot harm.
+    - Each panel holds the caster's panel HP and soaks hits from its side, with the same type multipliers as the Lattice Ward.
+    - It runs before the Lattice Ward in `MagicEvents.onLivingAttack`, and allies shimmer while they have it.
+- `WeatherZoneService`:
+  - **Eclipse** (Hex): dusk tint, violet motes, fog closes to 80 blocks. Hostiles inside can't heal and don't recover poise (`stopsRecovery`, checked in `PoiseService` and the heal event).
+  - **Spirit Tide** (Soul): pale mist and wisps, fog closes to 64 blocks. Each hostile defeated inside releases 2 homing Soul wisps that fly at the nearest foes (`SPIRIT_TIDE_*`, `spiritWispDamage`).
+  - Both give their own element +25%, like Miasma does. The examiner already let players pick Hex and Soul specialties, so `grantRitual` now grants these two at Circle V.
+  - **Miasma** now cuts the healing of hostiles inside it by 25%. That applies to all healing, not only potions.
+
+**Verification Executed**
+- `gradlew build` passed. Not played in game. The new skill JSONs copy the shape of the existing ones, but they load only when a world loads, so their parsing is not checked yet.
+
+**Remaining Recommendations**
+1. Owner check:
+   - `/pz magic circle 7`, then load `projectzero:dawnbreak` on a test wand (`/pz magic load`). Cast at a group of mobs: the sun should rise, rays should hit, and it should fall.
+   - Load `aegis_of_panels` and let a zombie hit you: you should see shards and take no damage.
+   - With the Hex specialty (`/pz magic specialty hex`), cast Eclipse and check that a hit zombie doesn't regain poise.
+2. Still open for M12/M12b: the ritual camera pull-out, ground effects (freezing water, wilting) with the town and claim rules, Heatwave Burn +50%, and our own sounds.
+
+---
+
 ## Known Gaps & What Needs Work
 
 ### Critical / Blocking

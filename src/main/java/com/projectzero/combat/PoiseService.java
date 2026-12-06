@@ -240,7 +240,8 @@ public final class PoiseService {
                         mob.setTarget(null);
                     }
                 }
-            } else if (s.current < s.max && now - s.lastPoiseHitTick >= PoiseRules.POISE_REGEN_DELAY_TICKS) {
+            } else if (s.current < s.max && now - s.lastPoiseHitTick >= PoiseRules.POISE_REGEN_DELAY_TICKS
+                    && !com.projectzero.magic.WeatherZoneService.stopsRecovery(living)) {
                 double regen = com.projectzero.affinity.AilmentService.isCursed(living)
                         ? PoiseRules.POISE_REGEN_PER_TICK * 0.35
                         : PoiseRules.POISE_REGEN_PER_TICK;

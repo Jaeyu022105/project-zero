@@ -35,7 +35,12 @@ public final class MagicEvents {
     /** Before parry (HIGH): i-frames and the Lattice Ward get first look at every hit. */
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void onLivingAttack(LivingAttackEvent event) {
-        if (!event.getEntity().level().isClientSide()) WardService.onLivingAttack(event);
+        if (event.getEntity().level().isClientSide()) return;
+        if (Ultimates.aegisAbsorb(event)) {
+            event.setCanceled(true);
+            return;
+        }
+        WardService.onLivingAttack(event);
     }
 
     @SubscribeEvent(priority = EventPriority.LOW)
@@ -76,6 +81,7 @@ public final class MagicEvents {
         SigilService.tick(event.getServer());
         for (net.minecraft.server.level.ServerLevel level : event.getServer().getAllLevels()) TerrainScars.tick(level);
         WeatherZoneService.tick(event.getServer());
+        Ultimates.tickAegis(event.getServer());
     }
 
     /** Ultimate scars heal at once when the server stops, so a crater never outlives the session by accident. */
@@ -87,7 +93,13 @@ public final class MagicEvents {
     /** Hollow (Curse then Soul): the target cannot heal (§7). */
     @SubscribeEvent
     public static void onHeal(net.minecraftforge.event.entity.living.LivingHealEvent event) {
-        if (!event.getEntity().level().isClientSide() && MagicReactions.isHollow(event.getEntity())) event.setCanceled(true);
+        if (event.getEntity().level().isClientSide()) return;
+        if (MagicReactions.isHollow(event.getEntity()) || WeatherZoneService.stopsRecovery(event.getEntity())) {
+            event.setCanceled(true);
+            return;
+        }
+        double miasma = WeatherZoneService.healMult(event.getEntity());
+        if (miasma < 1.0) event.setAmount((float) (event.getAmount() * miasma));
     }
 
     @SubscribeEvent
@@ -98,7 +110,10 @@ public final class MagicEvents {
                 && event.getSource().getEntity() instanceof ServerPlayer caster) {
             MagicLessons.spellKill(caster);
         }
-        if (event.getEntity() instanceof net.minecraft.world.entity.Mob mob && !mob.level().isClientSide()) EnemyCasting.clear(mob);
+        if (event.getEntity() instanceof net.minecraft.world.entity.Mob mob && !mob.level().isClientSide()) {
+            EnemyCasting.clear(mob);
+            WeatherZoneService.onDeath(mob);
+        }
         if (event.getEntity() instanceof ServerPlayer player) {
             CastState s = CastService.peek(player);
             if (s != null) s.clearCast(); // no refund (§14)
@@ -182,6 +197,7 @@ public final class MagicEvents {
         MageProgress.clearAll();
         SchoolSpellsTwo.clearAll();
         WeatherZoneService.clearAll();
+        Ultimates.clearAll();
     }
 
     @SubscribeEvent

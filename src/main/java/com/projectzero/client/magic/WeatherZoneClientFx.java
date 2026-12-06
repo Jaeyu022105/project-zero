@@ -79,6 +79,15 @@ public final class WeatherZoneClientFx {
                     if (i % 2 == 0) level.addParticle(ParticleTypes.SPORE_BLOSSOM_AIR, x, ground + 0.5 + r.nextDouble() * 3, z, 0, 0, 0);
                     else if (i % 5 == 1) level.addParticle(Fx.mote(0x6BBF3A, 1.4F), x, ground + 0.4, z, 0, 0.005, 0);
                 }
+                case HEX -> {
+                    // Dusk: slow violet motes sinking out of a dimmed sky.
+                    if (i % 3 == 0) level.addParticle(Fx.mote(0x6E2BB8, 1.6F), x, ground + 1 + r.nextDouble() * 6, z, 0, -0.01, 0);
+                }
+                case SOUL -> {
+                    // Pale mist low on the ground and wisps drifting up.
+                    if (i % 2 == 0) level.addParticle(Fx.mote(0xCFEFEA, 2.0F), x, ground + 0.3 + r.nextDouble() * 0.6, z, 0.01, 0, 0);
+                    else if (i % 7 == 1) level.addParticle(ParticleTypes.SOUL_FIRE_FLAME, x, ground + 0.5 + r.nextDouble() * 3, z, 0, 0.02, 0);
+                }
                 default -> {}
             }
         }
@@ -108,6 +117,8 @@ public final class WeatherZoneClientFx {
             case FROST -> 0xE8F4FF;
             case SUN -> 0xFFD48A;
             case BLIGHT -> 0x6E8F3A;
+            case HEX -> 0x2A1840;
+            case SOUL -> 0xCFEFEA;
             default -> el.edge;
         };
     }
@@ -118,6 +129,8 @@ public final class WeatherZoneClientFx {
             case FROST -> 0xDDE8F2;
             case SUN -> 0xFFE2A8;
             case BLIGHT -> 0x5E7A34;
+            case HEX -> 0x1E1430;
+            case SOUL -> 0xC8E2E0;
             default -> el.edge;
         };
     }
@@ -144,6 +157,8 @@ public final class WeatherZoneClientFx {
             case FROST -> 40F;
             case BLIGHT -> 56F;
             case STORM -> 96F;
+            case HEX -> 80F;
+            case SOUL -> 64F;
             default -> event.getFarPlaneDistance();
         };
         if (far >= event.getFarPlaneDistance()) return;

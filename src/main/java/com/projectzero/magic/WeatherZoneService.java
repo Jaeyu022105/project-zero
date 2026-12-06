@@ -51,7 +51,9 @@ public final class WeatherZoneService {
     public static final ResourceLocation WHITEOUT = ProjectZero.id("whiteout");
     public static final ResourceLocation HEATWAVE = ProjectZero.id("heatwave");
     public static final ResourceLocation MIASMA = ProjectZero.id("miasma");
-    // TODO(M12b): Eclipse (Hex) and Spirit Tide (Soul) sky changes.
+    /** Hex and Soul don't shape weather; they change the sky (§7b). */
+    public static final ResourceLocation ECLIPSE = ProjectZero.id("eclipse");
+    public static final ResourceLocation SPIRIT_TIDE = ProjectZero.id("spirit_tide");
 
     public record Zone(UUID owner, ResourceKey<Level> dim, double x, double y, double z, double radius,
                        MagicElement element, int ownerLevel, long start, long end) {
@@ -69,6 +71,8 @@ public final class WeatherZoneService {
         reg(WHITEOUT);
         reg(HEATWAVE);
         reg(MIASMA);
+        reg(ECLIPSE);
+        reg(SPIRIT_TIDE);
     }
 
     private static void reg(ResourceLocation id) {
@@ -77,7 +81,54 @@ public final class WeatherZoneService {
     }
 
     public static boolean isWeatherRitual(ResourceLocation id) {
-        return id.equals(CONJURE_TEMPEST) || id.equals(WHITEOUT) || id.equals(HEATWAVE) || id.equals(MIASMA);
+        return id.equals(CONJURE_TEMPEST) || id.equals(WHITEOUT) || id.equals(HEATWAVE) || id.equals(MIASMA)
+                || id.equals(ECLIPSE) || id.equals(SPIRIT_TIDE);
+    }
+
+    /** The zone's caster, if they are online and could hurt {@code e} (so allies and pets are never touched). */
+    private static @Nullable ServerPlayer hostileOwner(Zone z, LivingEntity e) {
+        if (!(e instanceof Enemy) || e.level().getServer() == null) return null;
+        ServerPlayer owner = e.level().getServer().getPlayerList().getPlayer(z.owner);
+        return owner != null && MagicDamage.canHit(owner, e) ? owner : null;
+    }
+
+    /** Eclipse: enemies under the dimmed sky neither heal nor recover poise (§7b). */
+    public static boolean stopsRecovery(LivingEntity e) {
+        if (ZONES.isEmpty() || e.level().isClientSide()) return false;
+        Zone z = zoneAt(e.level(), e.getX(), e.getZ());
+        return z != null && z.element == MagicElement.HEX && hostileOwner(z, e) != null;
+    }
+
+    /** Miasma: hostiles in the fog heal this much less (§7b: potion healing -25%; all healing here). */
+    public static double healMult(LivingEntity e) {
+        if (ZONES.isEmpty() || e.level().isClientSide()) return 1.0;
+        Zone z = zoneAt(e.level(), e.getX(), e.getZ());
+        return z != null && z.element == MagicElement.BLIGHT && hostileOwner(z, e) != null ? MagicRules.MIASMA_HEAL_MULT : 1.0;
+    }
+
+    /** Spirit Tide: wisps rise from an enemy defeated in the zone and fly at the nearest foes for a while (§7b). */
+    public static void onDeath(LivingEntity dead) {
+        if (ZONES.isEmpty() || !(dead.level() instanceof ServerLevel level)) return;
+        Zone z = zoneAt(level, dead.getX(), dead.getZ());
+        if (z == null || z.element != MagicElement.SOUL) return;
+        ServerPlayer owner = hostileOwner(z, dead);
+        if (owner == null) return;
+        List<LivingEntity> foes = level.getEntitiesOfClass(LivingEntity.class, dead.getBoundingBox().inflate(16),
+                e -> e != dead && e.isAlive() && e instanceof Enemy && MagicDamage.canHit(owner, e));
+        foes.sort((a, b) -> Double.compare(a.distanceToSqr(dead), b.distanceToSqr(dead)));
+        double dmg = MagicRules.spiritWispDamage(z.ownerLevel);
+        for (int k = 0; k < MagicRules.SPIRIT_TIDE_WISPS; k++) {
+            SpellProjectileEntity w = SpellProjectileEntity.create(level, owner, MagicElement.SOUL, 0.2F, (float) dmg, 2.0F, 0,
+                    MagicRules.SPIRIT_TIDE_WISP_LIFE).kind(SpellProjectileEntity.KIND_MOTE).burst(1.2F);
+            if (!foes.isEmpty()) w.homing(foes.get(k % foes.size()));
+            w.setPos(dead.getX(), dead.getY(0.8), dead.getZ());
+            double a = level.random.nextDouble() * Math.PI * 2;
+            w.setDeltaMovement(Math.cos(a) * 0.15, 0.35, Math.sin(a) * 0.15);
+            level.addFreshEntity(w);
+        }
+        level.sendParticles(net.minecraft.core.particles.ParticleTypes.SOUL, dead.getX(), dead.getY(0.6), dead.getZ(), 8, 0.3, 0.4, 0.3, 0.04);
+        // TODO(sound): our own wisp rise.
+        level.playSound(null, dead.getX(), dead.getY(), dead.getZ(), SoundEvents.SOUL_ESCAPE.value(), SoundSource.PLAYERS, 1.0F, 1.3F);
     }
 
     // ---- queries ----
@@ -133,6 +184,7 @@ public final class WeatherZoneService {
         Ultimates.sky(p, new Vec3(zone.x, zone.y + 6, zone.z), Math.min(r, 40), el, 60);
         // TODO(sound): our own weather swell per element.
         level.playSound(null, p.getX(), p.getY(), p.getZ(), el == MagicElement.STORM ? SoundEvents.LIGHTNING_BOLT_THUNDER
+                : el == MagicElement.HEX ? SoundEvents.WITHER_AMBIENT : el == MagicElement.SOUL ? SoundEvents.SOUL_ESCAPE.value()
                 : SoundEvents.ELYTRA_FLYING, SoundSource.WEATHER, 1.2F, 0.7F);
         p.displayClientMessage(Component.translatable("magic.projectzero.weather.on", c.skill().displayName(), (int) r)
                 .withStyle(ChatFormatting.AQUA), true);
@@ -212,7 +264,7 @@ public final class WeatherZoneService {
             }
         }
         // TODO(M12b): ground effects (freezing water at the edges, wilting) blocked in towns and claims; Heatwave
-        // Burn +50% duration; Miasma enemy potion healing -25%.
+        // Burn +50% duration.
     }
 
     /** Tempest lightning: aimed only at hostiles (never the party), visual-only bolt so it never lights fires. */

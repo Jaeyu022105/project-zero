@@ -1,0 +1,36 @@
+{
+  "id": "projectzero:dawnbreak",
+  "type": "active",
+  "source": "school",
+  "school": "sun",
+  "element": "sun",
+  "tier": 7,
+  "role": "ultimate",
+  "cast": {
+    "type": "ritual",
+    "windup_ticks": 70,
+    "move_speed": 0.0,
+    "interruptible": true
+  },
+  "circle": {
+    "style": "sun",
+    "radius": 3.0,
+    "placement": "ground"
+  },
+  "mana_cost": 200,
+  "cooldown_ticks": 6000,
+  "unlock_level": 90,
+  "behavior": "projectzero:dawnbreak",
+  "params": {
+    "base_radius": 12.0,
+    "growth": 0.3,
+    "max_radius": 24.0,
+    "damage": 30.0,
+    "ray_damage": 6.0,
+    "rays": 6,
+    "rise_ticks": 60
+  },
+  "analysis": {
+    "learnable": false
+  }
+}

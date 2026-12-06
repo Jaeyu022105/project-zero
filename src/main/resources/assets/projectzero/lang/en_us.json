@@ -1137,5 +1137,13 @@
   "item.projectzero.spire_charter.built": "[Spire] The Azure Spire stands. The examiner waits in the courtyard.",
   "entity.projectzero.duskborn_spellblade": "Duskborn Spellblade",
   "entity.projectzero.rift_magus": "Rift Magus",
-  "magic.projectzero.spellblade.countered": "Countered! The Spellblade broke your cast."
+  "magic.projectzero.spellblade.countered": "Countered! The Spellblade broke your cast.",
+  "skill.projectzero.eclipse": "Eclipse",
+  "skill.projectzero.eclipse.desc": "A 3 s ritual under open sky: the sky dims to dusk over a wide area. Hex spells +25%, and hostiles under it can't heal or recover poise. Hex specialists only.",
+  "skill.projectzero.spirit_tide": "Spirit Tide",
+  "skill.projectzero.spirit_tide.desc": "A 3 s ritual under open sky: pale mist and drifting wisps over a wide area. Soul spells +25%, and every hostile defeated in it releases wisps that fly at its allies. Soul specialists only.",
+  "skill.projectzero.dawnbreak": "Dawnbreak",
+  "skill.projectzero.dawnbreak.desc": "A second sun rises over the battlefield and burns foes with heat rays, then collapses into the target. The blast is strongest at the centre; the scorched ground heals later.",
+  "skill.projectzero.aegis_of_panels": "Aegis of Panels",
+  "skill.projectzero.aegis_of_panels.desc": "Every ally near you, you included, gets a full lattice ward for 8 s that soaks hits from every side. The circle grows with your level."
 }

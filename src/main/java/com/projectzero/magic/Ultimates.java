@@ -36,6 +36,11 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.level.Level;
 
 /**
  * Ultimates (MAGIC-COMBAT-PLAN §6n, §9g): Ritual spells of tier VI-VII, nearly a chunk wide at
@@ -51,6 +56,13 @@ public final class Ultimates {
     public static final ResourceLocation STORMCALL = ProjectZero.id("stormcall");
     public static final ResourceLocation REQUIEM_BELL = ProjectZero.id("requiem_bell");
     public static final ResourceLocation WINTERS_VERDICT = ProjectZero.id("winters_verdict");
+    public static final ResourceLocation DAWNBREAK = ProjectZero.id("dawnbreak");
+    public static final ResourceLocation AEGIS_OF_PANELS = ProjectZero.id("aegis_of_panels");
+
+    /** Aegis of Panels: the lattice pool each ally holds, and when it fades. */
+    private record Aegis(UUID caster, double[] hp, long until, ResourceKey<Level> dim) {}
+
+    private static final Map<UUID, Aegis> AEGIS = new ConcurrentHashMap<>();
 
     static void registerAll() {
         reg(SKYFALL, Ultimates::skyfall);
@@ -58,6 +70,8 @@ public final class Ultimates {
         reg(STORMCALL, Ultimates::stormcall);
         reg(REQUIEM_BELL, Ultimates::requiemBell);
         reg(WINTERS_VERDICT, Ultimates::wintersVerdict);
+        reg(DAWNBREAK, Ultimates::dawnbreak);
+        reg(AEGIS_OF_PANELS, Ultimates::aegisOfPanels);
     }
 
     private static void reg(ResourceLocation id, MagicSpells.SpellBehavior b) {
@@ -322,6 +336,180 @@ public final class Ultimates {
             level.playSound(null, center.x, center.y, center.z, SoundEvents.GLASS_BREAK, SoundSource.PLAYERS, 3.0F, 0.6F);
         });
         return true;
+    }
+
+    // ---- Dawnbreak (Sun VII, §6c) ----
+
+    /**
+     * A second sun rises over the battlefield for a few seconds, scorching every enemy under it with
+     * heat rays, then collapses into the target. The blast is strongest at the centre; the scorched
+     * ground heals later.
+     */
+    private static boolean dawnbreak(CastContext c) {
+        ServerPlayer p = c.player();
+        ServerLevel level = p.serverLevel();
+        JsonObject params = c.skill().params();
+        Vec3 center = target(p);
+        double r = radius(c);
+        int rise = i(params, "rise_ticks", 60);
+        int rays = i(params, "rays", 6);
+        double rayDmg = c.damage(d(params, "ray_damage", 6.0));
+        double dmg = c.damage(d(params, "damage", 30.0));
+        MagicElement el = c.spec().element();
+        Vec3 sun = center.add(0, MagicRules.ULT_SKY_HEIGHT, 0);
+        sky(p, center, r, el, rise + 50);
+        level.playSound(null, center.x, center.y + 10, center.z, SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, 4.0F, 0.4F);
+        // The sun swells: a growing ball of light high over the target.
+        for (int t = 0; t < rise; t += 4) {
+            float grow = (t + 4) / (float) rise;
+            MagicScheduler.later(t, () -> {
+                if (p.serverLevel() != level) return;
+                level.sendParticles(Fx.glow(el.core, 2.0F + 4.0F * grow), sun.x, sun.y, sun.z, 6, 1.5 * grow, 1.5 * grow, 1.5 * grow, 0.0);
+                level.sendParticles(Fx.glow(el.edge, 1.5F + 3.0F * grow), sun.x, sun.y, sun.z, 4, 2.5 * grow, 2.5 * grow, 2.5 * grow, 0.0);
+                level.sendParticles(ParticleTypes.FLAME, sun.x, sun.y, sun.z, 6, 2.0 * grow, 2.0 * grow, 2.0 * grow, 0.02);
+            });
+        }
+        // Heat rays while it rises, each at a foe in the area.
+        for (int k = 0; k < rays; k++) {
+            MagicScheduler.later(15 + k * Math.max(1, (rise - 15) / rays), () -> {
+                if (p.serverLevel() != level) return;
+                List<LivingEntity> foes = victims(p, center, r, 8);
+                if (foes.isEmpty()) return;
+                LivingEntity e = foes.get(p.getRandom().nextInt(foes.size()));
+                ModNetwork.sendToTrackingAndSelf(p, new SpellFxPacket(SpellFxPacket.KIND_BEAM, sun.x, sun.y, sun.z,
+                        e.getX(), e.getY(0.5), e.getZ(), (float) (0.3 * c.scale()), el.edge, 8, 2));
+                MagicDamage.hit(p, e, rayDmg, 3.0, el, null, HitJuice.Weight.LIGHT);
+            });
+        }
+        // The collapse: the sun falls into the target.
+        int fall = MagicRules.METEOR_FLIGHT_TICKS;
+        MagicScheduler.later(rise, () -> {
+            if (p.serverLevel() != level) return;
+            ModNetwork.sendToTrackingAndSelf(p, new SpellFxPacket(SpellFxPacket.KIND_METEOR, sun.x, sun.y, sun.z,
+                    center.x, center.y, center.z, (float) (2.0 * c.scale()), el.edge, fall, 0));
+            level.playSound(null, center.x, center.y + 10, center.z, SoundEvents.BLAZE_SHOOT, SoundSource.PLAYERS, 4.0F, 0.4F);
+        });
+        MagicScheduler.later(rise + fall, () -> {
+            if (p.serverLevel() != level) return;
+            for (LivingEntity e : victims(p, center, r, 8)) {
+                double near = 1.0 - Math.min(1.0, Math.sqrt(e.distanceToSqr(center.x, e.getY(), center.z)) / r);
+                MagicDamage.hit(p, e, dmg * (0.5 + 0.5 * near), 20.0, el, null, HitJuice.Weight.FINISHER);
+            }
+            ModNetwork.sendToTrackingAndSelf(p, new SpellFxPacket(SpellFxPacket.KIND_RING, center.x, center.y + 0.1, center.z,
+                    0, 0, 0, (float) r, el.edge, 20, 100));
+            ModNetwork.sendToTrackingAndSelf(p, new SpellFxPacket(SpellFxPacket.KIND_FLASH, center.x, center.y + 1, center.z,
+                    0, 0, 0, (float) r, el.core, 10, 0));
+            level.sendParticles(ParticleTypes.EXPLOSION_EMITTER, center.x, center.y + 1, center.z, 2, 1.0, 0.5, 1.0, 0);
+            level.sendParticles(ParticleTypes.FLAME, center.x, center.y + 1, center.z, (int) Math.min(300, r * 12), r * 0.5, 1.0, r * 0.5, 0.15);
+            level.playSound(null, center.x, center.y, center.z, SoundEvents.GENERIC_EXPLODE.value(), SoundSource.PLAYERS, 5.0F, 0.5F);
+            // Scorched ground that heals: the inner half turns to coarse dirt, magma at the heart.
+            BlockPos c0 = BlockPos.containing(center.x, center.y - 1, center.z);
+            TerrainScars.scar(level, p, TerrainScars.surfaceDisc(level, c0, r * 0.5), st -> scorched(st, level.getRandom()),
+                    MagicRules.SCAR_CAP);
+        });
+        return true;
+    }
+
+    private static @org.jetbrains.annotations.Nullable BlockState scorched(BlockState st, RandomSource rnd) {
+        if (!st.getFluidState().isEmpty()) return null;
+        if (st.is(Blocks.GRASS_BLOCK) || st.is(Blocks.DIRT) || st.is(Blocks.PODZOL) || st.is(Blocks.SAND) || st.is(Blocks.MYCELIUM)) {
+            return rnd.nextInt(6) == 0 ? Blocks.MAGMA_BLOCK.defaultBlockState() : Blocks.COARSE_DIRT.defaultBlockState();
+        }
+        if (st.is(Blocks.STONE) || st.is(Blocks.GRAVEL)) return Blocks.BLACKSTONE.defaultBlockState();
+        return null;
+    }
+
+    // ---- Aegis of Panels (Warding VI, §5) ----
+
+    /** Every ally within the radius (the caster too) gets a full lattice for 8 s that soaks hits from any side. */
+    private static boolean aegisOfPanels(CastContext c) {
+        ServerPlayer p = c.player();
+        ServerLevel level = p.serverLevel();
+        double r = radius(c);
+        double panel = MagicRules.panelHp(com.projectzero.skills.SkillService.maxMana(p)) * MagicRules.AEGIS_POOL_MULT;
+        long until = level.getGameTime() + MagicRules.AEGIS_TICKS;
+        MagicElement el = c.spec().element();
+        List<LivingEntity> allies = level.getEntitiesOfClass(LivingEntity.class, p.getBoundingBox().inflate(r, 6, r),
+                e -> e.isAlive() && e.distanceToSqr(p) <= r * r && ally(p, e));
+        for (LivingEntity e : allies) {
+            double[] hp = new double[MagicRules.STAFF_PANELS];
+            java.util.Arrays.fill(hp, panel);
+            AEGIS.put(e.getUUID(), new Aegis(p.getUUID(), hp, until, level.dimension()));
+            ModNetwork.sendToTrackingEntity(e, new SpellFxPacket(SpellFxPacket.KIND_RING, e.getX(), e.getY() + 0.1, e.getZ(),
+                    0, 0, 0, 1.4F, el.edge, 14, 0));
+            level.sendParticles(Fx.rune(el.edge, 1.0F), e.getX(), e.getY(1.0), e.getZ(), 10, 0.5, 0.6, 0.5, 0.02);
+        }
+        ModNetwork.sendToTrackingAndSelf(p, new SpellFxPacket(SpellFxPacket.KIND_RING, p.getX(), p.getY() + 0.1, p.getZ(),
+                0, 0, 0, (float) r, el.edge, 24, 100));
+        level.playSound(null, p.getX(), p.getY(), p.getZ(), SoundEvents.BEACON_POWER_SELECT, SoundSource.PLAYERS, 2.0F, 0.8F);
+        // TODO(sound): our own lattice chord.
+        return true;
+    }
+
+    /** The caster, their pets, and players the caster cannot harm (party, or PvP off). */
+    private static boolean ally(ServerPlayer p, LivingEntity e) {
+        if (e == p) return true;
+        if (e instanceof net.minecraft.world.entity.TamableAnimal pet && p.getUUID().equals(pet.getOwnerUUID())) return true;
+        if (e instanceof Player other) return !p.canHarmPlayer(other) || p.isAlliedTo(other);
+        return p.isAlliedTo(e);
+    }
+
+    /** Called first on every hit: an Aegis lattice soaks it on the panel that faces the attacker. */
+    public static boolean aegisAbsorb(net.minecraftforge.event.entity.living.LivingAttackEvent event) {
+        if (AEGIS.isEmpty()) return false;
+        LivingEntity e = event.getEntity();
+        Aegis a = AEGIS.get(e.getUUID());
+        if (a == null) return false;
+        if (e.level().getGameTime() >= a.until || e.level().dimension() != a.dim) {
+            AEGIS.remove(e.getUUID());
+            return false;
+        }
+        if (event.getSource().is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)) return false;
+        Vec3 from = event.getSource().getSourcePosition();
+        int panel = 0;
+        if (from != null) {
+            double ang = Math.atan2(from.z - e.getZ(), from.x - e.getX());
+            panel = Math.floorMod((int) Math.floor((ang + Math.PI) / (Math.PI * 2) * a.hp.length), a.hp.length);
+        }
+        if (a.hp[panel] <= 0) return false; // that side is open
+        double soak = event.getAmount() * WardService.typeMult(event.getSource());
+        a.hp[panel] -= soak;
+        ServerLevel level = (ServerLevel) e.level();
+        Vec3 at = from == null ? e.position().add(0, 1, 0)
+                : e.position().add(0, 1, 0).add(from.subtract(e.position()).multiply(1, 0, 1).normalize().scale(0.9));
+        MagicElement el = MagicElement.ARCANE;
+        if (a.hp[panel] <= 0) {
+            level.sendParticles(Fx.shard(el.edge, 1.0F), at.x, at.y, at.z, 6, 0.3, 0.3, 0.3, 0.12);
+            level.playSound(null, at.x, at.y, at.z, SoundEvents.AMETHYST_CLUSTER_BREAK, SoundSource.PLAYERS, 0.8F, 1.3F);
+            boolean all = true;
+            for (double h : a.hp) all &= h <= 0;
+            if (all) AEGIS.remove(e.getUUID());
+        } else {
+            level.sendParticles(Fx.glow(el.edge, 1.2F), at.x, at.y, at.z, 3, 0.2, 0.3, 0.2, 0.0);
+            level.playSound(null, at.x, at.y, at.z, SoundEvents.AMETHYST_BLOCK_HIT, SoundSource.PLAYERS, 0.9F, 1.2F);
+        }
+        return true;
+    }
+
+    /** A faint shimmer on every ally holding an Aegis lattice; expired ones fade. */
+    public static void tickAegis(net.minecraft.server.MinecraftServer server) {
+        if (AEGIS.isEmpty()) return;
+        for (var it = AEGIS.entrySet().iterator(); it.hasNext(); ) {
+            var en = it.next();
+            ServerLevel level = server.getLevel(en.getValue().dim);
+            net.minecraft.world.entity.Entity ent = level == null ? null : level.getEntity(en.getKey());
+            if (!(ent instanceof LivingEntity e) || !e.isAlive() || level.getGameTime() >= en.getValue().until) {
+                it.remove();
+                continue;
+            }
+            if (level.getGameTime() % 6 == 0) {
+                level.sendParticles(Fx.rune(MagicElement.ARCANE.edge, 0.6F), e.getX(), e.getY(0.6), e.getZ(), 2, 0.6, 0.6, 0.6, 0.0);
+            }
+        }
+    }
+
+    public static void clearAll() {
+        AEGIS.clear();
     }
 
     private static BlockState frozen(BlockState st) {

@@ -63,8 +63,8 @@ Status: ✅ done · 🔨 in progress · ⏳ next · ⬜ later
     - M10 🔨 Off-hands and gear: tome, orb, catalyst cores, magic store.
     - M10b 🔨 Mage armor and clothing: robes, mantle, cape, Runeloom (in-game check pending).
     - M11 🔨 Mage faction and Circle Trials: the Azure Spire (tower, examiner, tailor, archivist), four-stage trials, tower standing, lessons, ultimates, Skill Workbench (in-game check pending).
-    - M12 🔨 Cinematic ultimates with level-scaled size, Skyfall, healing terrain scars.
-    - M12b 🔨 Element specialty and weather-shaping zones.
+    - M12 🔨 Cinematic ultimates with level-scaled size and healing terrain scars: all seven built (Skyfall, Starfall Lattice, Stormcall, Requiem Bell, Winter's Verdict, Dawnbreak, Aegis of Panels); the ritual camera pull-out and our own sounds to do.
+    - M12b 🔨 Element specialty and weather-shaping zones: all six built (Conjure Tempest, Whiteout, Heatwave, Miasma, Eclipse, Spirit Tide); ground effects, Heatwave Burn +50% and a real cloud layer to do.
     - M13 ⬜ Balance pass and art polish.
 28. 🔨 **Mirror Dungeons** (re-awakening trial to advanced or Monarch jobs) remain planned; ✅ **sealed zones** (open-world dungeons) are built. Builds on roadmap item 9.
 29. 🔨 **Map overhaul:** full-screen map, chunk discovery, regional charting and marker toggles are built; real continent shape/data remains planned.

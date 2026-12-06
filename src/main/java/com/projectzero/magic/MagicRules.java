@@ -190,6 +190,20 @@ public final class MagicRules {
     /** Tick. Tempest lightning: every 2-4 s at level 60, down to every 2 s by level 140. */
     public static final int TEMPEST_STRIKE_MIN_TICKS = 40;
     public static final int HEATWAVE_UNDEAD_FIRE_TICKS = 60;
+    /** Curve. Miasma: healing of hostiles inside it. */
+    public static final double MIASMA_HEAL_MULT = 0.75;
+    /** Spirit Tide: wisps that rise from each defeated enemy in the zone (§7b). */
+    public static final int SPIRIT_TIDE_WISPS = 2;
+    public static final int SPIRIT_TIDE_WISP_LIFE = 100;
+
+    /** Curve. Spirit Tide wisp damage = 4 + 0.08 × (level − 60). */
+    public static double spiritWispDamage(int level) {
+        return 4.0 + 0.08 * Math.max(0, level - 60);
+    }
+
+    /** Aegis of Panels (Warding VI): ticks each ally keeps the lattice; its pool is a full staff lattice of the caster's. */
+    public static final int AEGIS_TICKS = 160;
+    public static final double AEGIS_POOL_MULT = 1.0;
 
     /** weatherRadius = min(96, 48 + 0.6 × (level − 60)) blocks. */
     public static double weatherRadius(int level) {
@@ -414,8 +428,9 @@ public final class MagicRules {
                     if (element == MagicElement.FROST) return 1.0 - ENV_PENALTY;
                     rain = snow = false;
                 }
-                case BLIGHT -> {
-                    if (element == MagicElement.BLIGHT) return 1.0 + ENV_BONUS;
+                case BLIGHT, HEX, SOUL -> {
+                    // Miasma, Eclipse and Spirit Tide: their own element +25%.
+                    if (element == weather) return 1.0 + ENV_BONUS;
                 }
                 default -> {}
             }
