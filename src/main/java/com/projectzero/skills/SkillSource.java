@@ -7,7 +7,9 @@ public enum SkillSource {
     JOB,
     MILESTONE,
     SKILLBOOK,
-    SECT;
+    SECT,
+    /** Mage school spells: granted by catalysts, skillbooks and lessons (MAGIC-COMBAT-PLAN §6). */
+    SCHOOL;
 
     public String key() {
         return name().toLowerCase(Locale.ROOT);

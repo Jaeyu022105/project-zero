@@ -298,6 +298,7 @@ public final class PlayerPoses {
     public static Key[] forHeld(net.minecraft.world.item.ItemStack stack, int combo, boolean choppingLog, boolean sprinting) {
         net.minecraft.world.item.Item item = stack.getItem();
         if (stack.isEmpty()) return FIST_COMBO[combo % FIST_COMBO.length];
+        if (item instanceof com.projectzero.magic.CatalystItem) return MAGIC_WAND_FLICK;
         if (item instanceof net.minecraft.world.item.SwordItem) return COMBO[combo % COMBO.length];
         if (item instanceof net.minecraft.world.item.AxeItem) return choppingLog ? AXE_LOG_CHOP
                 : sprinting ? AXE_SPRINT : AXE[combo % AXE.length];
@@ -350,6 +351,72 @@ public final class PlayerPoses {
      * Joint bends per key, as {main elbow, off elbow, knees} in radians (elbow + = forearm forward,
      * knee + = shin back). Wind-ups coil the arm; strikes snap it straight; casts stay loose.
      */
+    // ---- Magic (MAGIC-COMBAT-PLAN §9c): wand flick chain, staff charge and thrust, wards. ----
+    // Wand snap: wrist cocks back and the elbow coils, flick forward, arm held out, return low.
+    public static final Key[] MAGIC_WAND_OPEN = {
+            k(0.30F, -1.15F, 0.55F, 0.2F, -0.45F, -0.2F, -0.1F, 0.25F, -3F, 0.08F, 0.04F, 0.08F, 14, 22, 0),
+            k(0.80F, -1.15F, 0.55F, 0.2F, -0.45F, -0.2F, -0.1F, 0.25F, -3F, 0.08F, 0.04F, 0.08F, 14, 22, 0)};
+    public static final Key[] MAGIC_WAND_FLICK = {
+            k(0.12F, -1.15F, 0.55F, 0.2F, -0.45F, -0.2F, -0.1F, 0.25F, -3F, 0.08F, 0.04F, 0.08F, 14, 22, 0),
+            k(0.30F, -1.68F, -0.12F, 0F, -0.3F, -0.1F, -0.1F, -0.18F, 4F, -0.05F, 0.02F, -0.16F, -9, -8, 0),
+            k(0.62F, -1.52F, -0.08F, 0.05F, -0.3F, -0.1F, -0.1F, -0.12F, 3F, -0.03F, 0.01F, -0.1F, -5, -5, 0)};
+    // Chain hit 2: a backhand flick across the body.
+    public static final Key[] MAGIC_WAND_BACKHAND = {
+            k(0.12F, -1.3F, -0.75F, -0.15F, -0.35F, 0.1F, -0.1F, -0.3F, -2F, -0.06F, 0.04F, 0.06F, -8, -25, 10),
+            k(0.30F, -1.6F, 0.45F, 0.15F, -0.3F, 0.0F, -0.1F, 0.25F, 4F, 0.06F, 0.02F, -0.14F, 8, 18, -6),
+            k(0.62F, -1.5F, 0.4F, 0.12F, -0.3F, 0.0F, -0.1F, 0.2F, 3F, 0.04F, 0.01F, -0.1F, 5, 12, -4)};
+    // Chain hit 3: a two-handed push that throws the split shot.
+    public static final Key[] MAGIC_WAND_PUSH = {
+            full(k(0.16F, -0.9F, 0.25F, 0.1F, -0.9F, -0.25F, -0.1F, 0F, -5F, 0F, 0.08F, 0.12F, 20, 0, 0), -0.08F, 0.15F, -0.05F),
+            full(k(0.36F, -1.7F, -0.18F, 0F, -1.7F, 0.18F, 0F, 0F, 7F, 0F, 0.02F, -0.22F, -12, 0, 0), 0.1F, -0.1F, 0.28F),
+            full(k(0.66F, -1.6F, -0.15F, 0F, -1.6F, 0.15F, 0F, 0F, 5F, 0F, 0.01F, -0.16F, -8, 0, 0), 0.06F, -0.05F, 0.18F)};
+    // Wand charge: arm out pointing, off-hand open beside it, weight settling as the circle grows.
+    public static final Key[] MAGIC_WAND_CHARGE = {
+            full(k(0.006F, -1.55F, -0.05F, 0.02F, -0.85F, 0.35F, -0.2F, 0.08F, -2F, 0F, 0.02F, -0.12F, -4, -2, 0), 0.04F, 0.12F, -0.06F),
+            full(k(0.70F, -1.55F, -0.05F, 0.02F, -0.95F, 0.38F, -0.22F, 0.08F, -3F, 0F, 0.02F, -0.12F, -4, -2, 0), 0.06F, 0.16F, -0.08F)};
+    // Staff charged cast: back foot steps back, staff swings forward, off-hand rises palm-out by the head.
+    public static final Key[] MAGIC_STAFF_OPEN = {
+            full(k(0.35F, -1.05F, 0.3F, 0.05F, -1.55F, 0.35F, -0.1F, 0.2F, -4F, 0.05F, 0.1F, 0.05F, 10, 10, 0), -0.05F, 0.28F, -0.18F),
+            full(k(0.80F, -1.05F, 0.3F, 0.05F, -1.55F, 0.35F, -0.1F, 0.2F, -4F, 0.05F, 0.1F, 0.05F, 10, 10, 0), -0.05F, 0.28F, -0.18F)};
+    public static final Key[] MAGIC_STAFF_CHARGE = {
+            full(k(0.006F, -1.35F, 0.15F, 0.03F, -1.75F, 0.45F, -0.12F, 0.18F, -5F, 0.03F, 0.08F, -0.02F, 6, 6, 0), -0.1F, 0.32F, -0.22F),
+            full(k(0.70F, -1.38F, 0.15F, 0.03F, -1.8F, 0.48F, -0.12F, 0.18F, -6F, 0.03F, 0.08F, -0.02F, 6, 6, 0), -0.12F, 0.36F, -0.26F)};
+    // Release: a forward lunge of the staff, recoil, held thrust while the head smokes.
+    public static final Key[] MAGIC_STAFF_THRUST = {
+            full(k(0.10F, -1.35F, 0.15F, 0.03F, -1.75F, 0.45F, -0.12F, 0.18F, -5F, 0.03F, 0.08F, -0.02F, 6, 6, 0), -0.1F, 0.32F, -0.22F),
+            full(k(0.26F, -1.72F, -0.05F, 0F, -1.55F, 0.2F, 0F, -0.1F, 9F, -0.02F, 0F, -0.32F, -14, 0, 0), 0.14F, -0.3F, 0.4F),
+            full(k(0.66F, -1.62F, -0.04F, 0F, -1.5F, 0.18F, 0F, -0.08F, 6F, -0.01F, 0F, -0.24F, -10, 0, 0), 0.08F, -0.18F, 0.26F)};
+    // Backlash: the circle cracks and the caster stumbles back, arms flung.
+    public static final Key[] MAGIC_BACKLASH = {
+            full(k(0.18F, -0.5F, 0.2F, 0.65F, -0.5F, -0.2F, -0.65F, 0F, -12F, 0.05F, 0.12F, 0.2F, 25, 0, -15), -0.18F, 0.25F, -0.12F),
+            full(k(0.70F, -0.35F, 0.1F, 0.45F, -0.35F, -0.1F, -0.45F, 0F, -6F, 0.03F, 0.06F, 0.1F, 12, 0, -8), -0.08F, 0.12F, -0.05F)};
+    // Generic slot snap: the off-hand pushes the spell out while the catalyst stays ready.
+    public static final Key[] MAGIC_SNAP = {
+            k(0.14F, -0.7F, 0.25F, 0.1F, -0.9F, 0.45F, -0.1F, 0.25F, -3F, 0.05F, 0.03F, 0.08F, 8, 10, 0),
+            k(0.32F, -0.75F, 0.2F, 0.1F, -1.7F, 0.1F, 0F, -0.3F, 5F, -0.05F, 0F, -0.12F, -6, -6, 0),
+            k(0.66F, -0.7F, 0.2F, 0.1F, -1.6F, 0.1F, 0F, -0.25F, 4F, -0.04F, 0F, -0.1F, -4, -4, 0)};
+    // Blink: body tucks and leans into the streak.
+    public static final Key[] MAGIC_BLINK = {
+            full(k(0.15F, 0.6F, 0F, 0.3F, 0.6F, 0F, -0.3F, 0F, 14F, 0F, -0.1F, 0.08F, -18, 0, 0), 0.15F, -0.2F, 0.25F),
+            full(k(0.65F, 0.2F, 0F, 0.2F, 0.2F, 0F, -0.2F, 0F, 6F, 0F, -0.04F, 0.02F, -8, 0, 0), 0.06F, -0.08F, 0.1F)};
+    // Repulse: both palms shove outward, wide.
+    public static final Key[] MAGIC_REPULSE = {
+            k(0.16F, -0.8F, 0.4F, 0.15F, -0.8F, -0.4F, -0.15F, 0F, -5F, 0F, 0.08F, 0.12F, 18, 0, 0),
+            k(0.32F, -1.5F, -0.35F, -0.3F, -1.5F, 0.35F, 0.3F, 0F, 8F, 0F, 0F, -0.25F, -10, 0, 0),
+            k(0.66F, -1.45F, -0.35F, -0.3F, -1.45F, 0.35F, 0.3F, 0F, 6F, 0F, 0F, -0.2F, -8, 0, 0)};
+    // Ward: off-hand palm pushed out, catalyst held low; impacts jolt it (client adds the jolt).
+    public static final Key[] MAGIC_WARD = {
+            full(k(0.003F, -0.55F, 0.25F, 0.1F, -1.55F, 0.28F, -0.05F, -0.15F, -2F, -0.05F, -0.04F, 0.1F, 0, -15, 10), 0.02F, 0.1F, -0.08F),
+            full(k(0.70F, -0.55F, 0.25F, 0.1F, -1.55F, 0.28F, -0.05F, -0.15F, -2F, -0.05F, -0.04F, 0.1F, 0, -15, 10), 0.02F, 0.1F, -0.08F)};
+    // Perfect Ward: a sharp palm snap.
+    public static final Key[] MAGIC_WARD_PERFECT = {
+            k(0.12F, -0.55F, 0.25F, 0.1F, -1.75F, 0.0F, 0F, -0.3F, 5F, -0.1F, -0.02F, -0.1F, -6, -20, 10),
+            k(0.60F, -0.55F, 0.25F, 0.1F, -1.6F, 0.15F, 0F, -0.22F, 3F, -0.07F, -0.02F, -0.05F, -3, -15, 8)};
+    // Ward Break: the shell bursts and the caster is knocked off balance.
+    public static final Key[] MAGIC_WARD_BREAK = {
+            full(k(0.15F, -0.3F, 0.2F, 0.4F, -0.6F, -0.3F, -0.55F, 0.2F, -14F, 0.02F, 0.15F, 0.2F, 25, 10, -20), -0.2F, 0.3F, -0.15F),
+            full(k(0.70F, -0.25F, 0.15F, 0.3F, -0.45F, -0.2F, -0.4F, 0.1F, -8F, 0.01F, 0.08F, 0.1F, 12, 5, -10), -0.1F, 0.15F, -0.06F)};
+
     private static final java.util.Map<Key[], float[][]> JOINTS = new java.util.IdentityHashMap<>();
 
     static {
@@ -426,6 +493,21 @@ public final class PlayerPoses {
         joints(SKILL_SHADOW_STEP, 1.25F, 0.85F, 0.45F, 0.1F, 0.65F, 0.4F, 0.15F, 0.65F, 0.4F);
         joints(INTERACT_BLOCK, 0.5F, 0.3F, 0.1F, 0.3F, 0.25F, 0.08F, 0.2F, 0.2F, 0.08F);
         joints(INTERACT_ENTITY, 0.7F, 0.45F, 0.12F, 0.4F, 0.35F, 0.1F, 0.25F, 0.25F, 0.08F);
+        joints(MAGIC_WAND_OPEN, 0.9F, 0.4F, 0.12F, 0.9F, 0.4F, 0.12F);
+        joints(MAGIC_WAND_FLICK, 0.9F, 0.4F, 0.12F, 0.08F, 0.35F, 0.15F, 0.15F, 0.35F, 0.12F);
+        joints(MAGIC_WAND_BACKHAND, 1.1F, 0.4F, 0.12F, 0.1F, 0.35F, 0.15F, 0.15F, 0.35F, 0.12F);
+        joints(MAGIC_WAND_PUSH, 1.3F, 1.3F, 0.25F, 0.05F, 0.05F, 0.3F, 0.1F, 0.1F, 0.25F);
+        joints(MAGIC_WAND_CHARGE, 0.15F, 0.6F, 0.25F, 0.15F, 0.6F, 0.3F);
+        joints(MAGIC_STAFF_OPEN, 0.7F, 0.5F, 0.3F, 0.7F, 0.5F, 0.3F);
+        joints(MAGIC_STAFF_CHARGE, 0.55F, 0.35F, 0.4F, 0.55F, 0.35F, 0.5F);
+        joints(MAGIC_STAFF_THRUST, 0.55F, 0.35F, 0.4F, 0.1F, 0.4F, 0.55F, 0.15F, 0.4F, 0.45F);
+        joints(MAGIC_BACKLASH, 0.9F, 0.9F, 0.45F, 0.5F, 0.5F, 0.25F);
+        joints(MAGIC_SNAP, 0.7F, 0.6F, 0.12F, 0.6F, 0.1F, 0.15F, 0.6F, 0.15F, 0.12F);
+        joints(MAGIC_BLINK, 1.2F, 1.2F, 0.6F, 0.6F, 0.6F, 0.3F);
+        joints(MAGIC_REPULSE, 1.2F, 1.2F, 0.3F, 0.1F, 0.1F, 0.35F, 0.15F, 0.15F, 0.3F);
+        joints(MAGIC_WARD, 0.7F, 0.15F, 0.2F, 0.7F, 0.15F, 0.2F);
+        joints(MAGIC_WARD_PERFECT, 0.7F, 0.05F, 0.2F, 0.7F, 0.1F, 0.18F);
+        joints(MAGIC_WARD_BREAK, 0.8F, 0.9F, 0.45F, 0.6F, 0.6F, 0.25F);
         joints(PLACE_BLOCK, 0.9F, 0.55F, 0.2F, 0.65F, 0.45F, 0.15F, 0.55F, 0.4F, 0.15F);
     }
 
@@ -491,6 +573,21 @@ public final class PlayerPoses {
             case INTERACT_BLOCK -> INTERACT_BLOCK;
             case INTERACT_ENTITY -> INTERACT_ENTITY;
             case PLACE_BLOCK -> PLACE_BLOCK;
+            case CAST_OPEN_WAND -> MAGIC_WAND_OPEN;
+            case CAST_WAND_FLICK -> MAGIC_WAND_FLICK;
+            case CAST_WAND_BACKHAND -> MAGIC_WAND_BACKHAND;
+            case CAST_WAND_PUSH -> MAGIC_WAND_PUSH;
+            case CAST_CHARGE_WAND -> MAGIC_WAND_CHARGE;
+            case CAST_OPEN_STAFF -> MAGIC_STAFF_OPEN;
+            case CAST_CHARGE_STAFF -> MAGIC_STAFF_CHARGE;
+            case CAST_STAFF_THRUST -> MAGIC_STAFF_THRUST;
+            case CAST_BACKLASH -> MAGIC_BACKLASH;
+            case CAST_SNAP -> MAGIC_SNAP;
+            case CAST_BLINK -> MAGIC_BLINK;
+            case CAST_REPULSE -> MAGIC_REPULSE;
+            case WARD_RAISE -> MAGIC_WARD;
+            case WARD_PERFECT -> MAGIC_WARD_PERFECT;
+            case WARD_BREAK -> MAGIC_WARD_BREAK;
         };
     }
 

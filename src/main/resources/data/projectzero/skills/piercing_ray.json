@@ -1,0 +1,18 @@
+{
+  "id": "projectzero:piercing_ray",
+  "type": "active",
+  "source": "school",
+  "school": "arcane",
+  "element": "arcane",
+  "tier": 1,
+  "role": "attack",
+  "cast": { "type": "charged", "windup_ticks": 4, "charge_tiers": [10, 24, 40], "overcharge_ticks": 40,
+            "move_speed": 0.6, "interruptible": true },
+  "circle": { "style": "arcane", "radius": 1.2, "placement": "catalyst" },
+  "mana_cost": 20,
+  "cooldown_ticks": 30,
+  "unlock_level": 1,
+  "behavior": "projectzero:piercing_ray",
+  "params": { "damage": [6.0, 11.0, 18.0], "pierce": [1, 3, 6], "poise": [3.0, 6.0, 12.0], "range": 32.0 },
+  "analysis": { "learnable": false }
+}

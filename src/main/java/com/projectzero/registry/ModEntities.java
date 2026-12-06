@@ -35,6 +35,16 @@ public final class ModEntities {
     public static final DeferredRegister<EntityType<?>> ENTITIES =
             DeferredRegister.create(ForgeRegistries.ENTITY_TYPES, ProjectZero.MOD_ID);
 
+    /** Spell bolts (Mana Bolt, split shot, reflected bolts): MAGIC-COMBAT-PLAN §9d. */
+    public static final RegistryObject<EntityType<com.projectzero.magic.SpellProjectileEntity>> SPELL_PROJECTILE =
+            ENTITIES.register("spell_projectile",
+                    () -> EntityType.Builder.<com.projectzero.magic.SpellProjectileEntity>of(
+                                    com.projectzero.magic.SpellProjectileEntity::new, MobCategory.MISC)
+                            .sized(0.3F, 0.3F)
+                            .clientTrackingRange(8)
+                            .updateInterval(2)
+                            .build("spell_projectile"));
+
     /** A floating job card in the Library domain. Never saved, never summoned by hand. */
     public static final RegistryObject<EntityType<JobCardEntity>> JOB_CARD = ENTITIES.register("job_card",
             () -> EntityType.Builder.<JobCardEntity>of(JobCardEntity::new, MobCategory.MISC)

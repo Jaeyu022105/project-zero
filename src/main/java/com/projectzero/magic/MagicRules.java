@@ -1,0 +1,173 @@
+package com.projectzero.magic;
+
+import com.projectzero.leveling.LevelingService;
+import com.projectzero.leveling.PlayerStats;
+import com.projectzero.leveling.Stat;
+import com.projectzero.leveling.StatEffects;
+import net.minecraft.world.entity.player.Player;
+
+/**
+ * Every magic number in one place (MAGIC-COMBAT-PLAN §12). Starting points to playtest; the balance
+ * check is NOT ASSESSED until spells are tried in game. Each knob notes its intent and safe range.
+ */
+public final class MagicRules {
+    private MagicRules() {}
+
+    // ---- Cast timing (§3b, §12f) ----
+    /** Feel. Snap wind-up for player spells (game-feel player rule). Safe 2-6. */
+    public static final int SNAP_WINDUP_TICKS = 3;
+    /** Feel. Ticks from the press at which charge tiers 1, 2 and 3 are reached; one beat per tier. ±50%. */
+    public static final int[] DEFAULT_CHARGE_TIER_TICKS = {10, 24, 40};
+    /** Feel. Ticks held past the top tier before an overcharge backlash. */
+    public static final int OVERCHARGE_TICKS = 40;
+    /** Feel. Hand stays out after a release. */
+    public static final int END_POSE_TICKS = 4;
+    /** Feel. Back to guard; the enemy's punish window. Pressing a spell here starts it at once. */
+    public static final int RETURN_TICKS = 6;
+    /** Feel. A left-click held at least this long becomes a charge of the loaded spell; shorter is a tap. */
+    public static final int STRIKE_HOLD_TICKS = 5;
+    /** Feel. Mana Bolt chain resets when the next tap comes later than this after the last bolt. */
+    public static final int BOLT_CHAIN_RESET_TICKS = 16;
+    /** Feel. Mana Bolt chain length: bolt, bolt, split shot. */
+    public static final int BOLT_CHAIN_LENGTH = 3;
+    /** Feel. Walking speed while casting (commitment). Safe 0.4-0.8. */
+    public static final double CAST_MOVE_SPEED = 0.6;
+    /** Feel. Walking speed while channeling. */
+    public static final double CHANNEL_MOVE_SPEED = 0.4;
+    /** Gate. Wheel switch lock (M4) and ward/cast transitions. */
+    public static final int WHEEL_SWITCH_LOCK_TICKS = 6;
+
+    // ---- Quick-cast vs full-cast (§3a) ----
+    /** Curve. chargeMult of a quick-cast (tier 0). */
+    public static final double QUICK_CAST_MULT = 0.5;
+    /** Curve. Mana cost multiplier of a quick-cast. */
+    public static final double QUICK_CAST_MANA_MULT = 0.6;
+    /** Curve. Full-cast power ceiling on a staff (chargeMult at the top tier). */
+    public static final double STAFF_CHARGE_CEILING = 1.6;
+    /** Curve. Full-cast power ceiling on a wand: weaker than a staff's. Safe 1.1-1.4. */
+    public static final double WAND_CHARGE_CEILING = 1.25;
+    /** Curve. Spell size on a wand (area, projectile, beam width). Safe 0.5-0.85. */
+    public static final double WAND_SPELL_SCALE = 0.65;
+    /** Curve. Circle size on a wand. */
+    public static final double WAND_CIRCLE_SCALE = 0.6;
+    /** Curve. Ultimate radius on a wand. */
+    public static final double WAND_ULT_SCALE = 0.75;
+    /** Feel. Wand wind-ups are quicker. */
+    public static final double WAND_WINDUP_MULT = 0.85;
+    /** Curve. Spells cast with no catalyst (slots only) work at this power. */
+    public static final double NO_CATALYST_POWER = 0.7;
+
+    // ---- Damage (§12a) ----
+    /** Curve. Spell power from Intelligence points above 10: 0.02p / (1 + p/200), the Strength soft cap. */
+    public static double spellPower(int pInt) {
+        int p = Math.max(0, pInt);
+        return 0.02 * p / (1.0 + p / 200.0);
+    }
+
+    /** Curve. Cast speed from Agility points: never below 0.75 of the base wind-up. */
+    public static double castSpeedMult(int pAgi) {
+        int p = Math.max(0, pAgi);
+        return 1.0 - 0.25 * p / (p + 80.0);
+    }
+
+    /** chargeMult for a charge tier: quick-cast 0.5, tier 1 = 1.0, top tier = the catalyst's ceiling. */
+    public static double chargeMult(int tier, int maxTier, boolean wand) {
+        if (tier <= 0 || maxTier <= 0) return maxTier <= 0 ? 1.0 : QUICK_CAST_MULT;
+        double ceiling = wand ? WAND_CHARGE_CEILING : STAFF_CHARGE_CEILING;
+        if (maxTier == 1) return ceiling;
+        return 1.0 + (ceiling - 1.0) * (Math.min(tier, maxTier) - 1) / (double) (maxTier - 1);
+    }
+
+    /** Gate. Test wands turn their test level into Intelligence points at this rate (an all-in build). */
+    public static final int TEST_INT_PER_LEVEL = 5;
+
+    /** Base catalyst power of a starter wand and a starter staff (§12a: 0.8 starter wand - 2.2 S staff). */
+    public static final double STARTER_WAND_POWER = 0.8;
+    public static final double STARTER_STAFF_POWER = 1.0;
+
+    // ---- Interrupts (§3b, §12c) ----
+    /** Gate. Cast poise: a hit at or above this (damage as the poise proxy) during Opening or charging backlashes. */
+    public static final double CAST_POISE_BASE = 4.0;
+    /** Curve. Share of the spell's mana lost on a Backlash. */
+    public static final double BACKLASH_MANA_FRACTION = 0.25;
+    /** Feel. Stumble after a Backlash: no casting or warding. */
+    public static final int BACKLASH_LOCK_TICKS = 12;
+
+    // ---- Wards (§5a, §12b) ----
+    public static final int WAND_PANELS = 3;
+    public static final int STAFF_PANELS = 7;
+    /** Orb off-hand bonus panels (M10). */
+    public static final int ORB_BONUS_PANELS = 2;
+    /** Curve. Panel HP = 4 + 0.03 * max mana. */
+    public static double panelHp(int maxMana) {
+        return 4.0 + 0.03 * Math.max(0, maxMana);
+    }
+    /** Curve. Mana spent per point of damage a panel absorbs, before the type multiplier. */
+    public static final double WARD_MANA_PER_DAMAGE = 0.8;
+    /** Curve. Slash and Pierce count this much against panels: wards are weak to physical. Safe 1.2-2.5. */
+    public static final double WARD_PHYSICAL_MULT = 1.5;
+    /** Curve. Blunt counts this much against panels. */
+    public static final double WARD_BLUNT_MULT = 2.0;
+    /** Shape. Ward covers a front cone of about 100 degrees: cos(50°). */
+    public static final double WARD_CONE_DOT = 0.64;
+    /** Shape. The cone the panels span, in degrees. */
+    public static final double WARD_ARC_DEGREES = 100.0;
+    /** Feel. Panels start to regrow after this long without a hit, then one per interval. */
+    public static final int PANEL_REGROW_DELAY_TICKS = 20;
+    public static final int PANEL_REGROW_INTERVAL_TICKS = 10;
+    /** Gate. Ward Break stagger: no casting, warding, slowed. */
+    public static final int WARD_BREAK_STAGGER_TICKS = 20;
+    /** Gate. Perfect Ward window: 4 + 2 * pSense / (pSense + 100) ticks after raising the ward. */
+    public static int perfectWardTicks(int pSense, boolean wand) {
+        int p = Math.max(0, pSense);
+        return 4 + (int) Math.floor(2.0 * p / (p + 100.0)) + (wand ? 1 : 0);
+    }
+    /** Curve. Reflected projectiles hit back for this share of their damage. Safe 0.5-1.0. */
+    public static final double PERFECT_WARD_REFLECT = 0.75;
+    /** Feel. Knockback on a melee attacker caught by a Perfect Ward. */
+    public static final double PERFECT_WARD_KNOCKBACK = 0.9;
+    /** Gate. Raising the ward again sooner than this after dropping it costs nothing but is ignored (spam guard). */
+    public static final int WARD_PACKET_MIN_INTERVAL_TICKS = 2;
+    /** Curve. Mana cost of a Perfect Ward attempt that catches nothing (spamming costs mana). */
+    public static final int WARD_WHIFF_MANA = 2;
+
+    // ---- Mana Skin (§5d) ----
+    /** Curve. Absorb pool as a share of max mana. */
+    public static final double MANA_SKIN_FRACTION = 0.10;
+    /** Feel. Pool refills after this long out of combat. */
+    public static final int MANA_SKIN_RECHARGE_TICKS = 120;
+
+    // ---- Repulse and Blink (§5d) ----
+    public static final double REPULSE_RADIUS = 3.0;
+    public static final double REPULSE_KNOCKBACK = 1.4;
+    public static final double REPULSE_POISE = 4.0;
+    /** Shape. Blink range on a staff; a wand scales it down, never below the minimum. */
+    public static final double BLINK_MAX_RANGE = 10.0;
+    public static final double BLINK_MIN_RANGE = 6.0;
+    /** Gate. Invulnerable ticks after a Blink (our own i-frames; vanilla invulnerableTime does not stop hits). */
+    public static final int BLINK_IFRAME_TICKS = 6;
+
+    // ---- Mana (§4a) ----
+    /** Gate. Max mana attunement cap per level (M8). */
+    public static final int ATTUNE_CAP_PER_LEVEL = 5;
+
+    // ---- Stat helpers ----
+    public static int intPoints(Player player) {
+        PlayerStats stats = LevelingService.get(player);
+        return StatEffects.effectiveBonus(player, stats, Stat.INTELLIGENCE);
+    }
+
+    public static int agiPoints(Player player) {
+        PlayerStats stats = LevelingService.get(player);
+        return StatEffects.effectiveBonus(player, stats, Stat.AGILITY);
+    }
+
+    public static int sensePoints(Player player) {
+        PlayerStats stats = LevelingService.get(player);
+        return StatEffects.effectiveBonus(player, stats, Stat.SENSE);
+    }
+
+    public static int level(Player player) {
+        return LevelingService.get(player).level();
+    }
+}

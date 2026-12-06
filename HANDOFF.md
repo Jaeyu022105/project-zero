@@ -223,6 +223,31 @@ Additional player NBT keys (all copied on `PlayerEvent.Clone`):
 
 ---
 
+### Session Log — 2026-12-06 (Claude: pure magic combat M1-M3)
+
+**Context & Direction Check**
+- Owner approved the magic combat plan (`.agents/plans/MAGIC-COMBAT-PLAN.md`) with its recommended answers; build M1 onward on `claude/magic-combat` (no push, no merge). Wands and staffs both quick-cast and full-cast, the wand at smaller scale; no time slowdown anywhere.
+
+**Changes Made**
+- `magic/` package: `MagicRules` (every number), `MagicElement`, `CastType`, `SpellSpec` (parsed from the skill JSON's `school`/`cast` fields), `CatalystItem` (wand/staff, power, loaded spell), `TestWandItem` (Normal / Free / Free+no cooldown, level 1-200, staff-scale toggle, op or creative only), `CastState`/`CastContext`/`CastService` (state machine §3b-3c), `MagicSpells` (Mana Bolt chain, Piercing Ray, Repulse, Blink), `MagicDamage`, `SpellProjectileEntity` (parryable, reflectable), `WardService` (Lattice Ward, Perfect Ward, Ward Break, Mana Skin), `CircleRank` (`projectzero:mage_circle`), `MagicEvents`, `MagicCommands`.
+- Skills: `Skill.spell` + `isSpell()`, `SkillSource.SCHOOL`; slotted spells route from `SkillService.castSlot` to `CastService.pressSlot`. Five skill JSONs (mana_bolt, piercing_ray, repulse, blink, mana_skin). First time a catalyst is held the player gets Circle I (bolt, ray, Repulse, Blink, Mana Skin).
+- Network: `CastInputPacket`, `CastStatePacket` (pose ordinal in flags bits 8+), `SpellFxPacket`, `WardPacket`, `WardStatePacket`, `TestWandPacket`; `PROTOCOL_VERSION` 34.
+- Client `client/magic/`: `ClientCastCache`, `ClientWardCache`, `ClientMagicFx` (no client imports), `MagicRenderer` (circles, charge rings, ground circle, collapse/shockwave, backlash, beams, rings, blink streaks, hex ward panels with cracks and flashes), `SpellProjectileRenderer`, `ClientMagicInput` (left-click strike press/release, right-click ward, slot releases, test wand shift + right-click / scroll / middle-click).
+- Poses: 15 appended `PlayerAnim` entries with `PlayerPoses` keys; catalysts skip melee and guard.
+- Art: `tools/textures/magic.py` draws the circle bands, eight element geometries, ward hex/crack, beam, glow, and the wand/staff/test-wand icons. Sounds are vanilla placeholders marked `TODO(sound)`.
+- Fix found while wiring: a Perfect-Warded bolt was discarded by the same hit that reflected it; it now keeps flying.
+
+**Verification Executed**
+- `gradlew build` passed (JDK 21.0.8).
+- `runClient` launched to the title screen with no mod errors in the log. I could not drive the game window from this session, so none of the acceptance checks (§15: 1, 2, 3, 4, 5, 11, 15, 21) were played.
+
+**Remaining Recommendations**
+1. Owner playtest: `/pz wand arcane`, then the §15 checks 1-5, 11, 15, 21 (circle `/pz magic circle 4` for check 11).
+2. M4: shoulder camera, aim assist, spell wheel (hold R, no slowdown).
+3. TODO: off-hand orb (+2 panels), armor poise for cast poise, screen-edge crack overlay on Ward Break, own sounds.
+
+---
+
 ## Known Gaps & What Needs Work
 
 ### Critical / Blocking

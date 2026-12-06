@@ -19,7 +19,9 @@ public record Skill(
         int cooldownTicks,
         int unlockLevel,
         ResourceLocation behavior,
-        JsonObject params
+        JsonObject params,
+        /** Magic fields (MAGIC-COMBAT-PLAN §11h); null for non-spell skills. */
+        @org.jetbrains.annotations.Nullable com.projectzero.magic.SpellSpec spell
 ) {
     public static String translationKey(ResourceLocation id) {
         return Util.makeDescriptionId("skill", id);
@@ -35,6 +37,10 @@ public record Skill(
 
     public Component displayName() {
         return displayName(id);
+    }
+
+    public boolean isSpell() {
+        return spell != null;
     }
 
     public Component description() {

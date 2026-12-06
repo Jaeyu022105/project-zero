@@ -184,6 +184,11 @@ public final class SkillService {
             return false;
         }
 
+        // Spells run through the cast state machine (wind-up, charge tiers, release): MAGIC-COMBAT-PLAN §3b.
+        if (skill.isSpell()) {
+            return com.projectzero.magic.CastService.pressSlot(player, slotIndex, skill);
+        }
+
         int tier = data.tierOf(skillId);
         int manaCost = effectiveManaCost(skill, tier);
         if (data.currentMana() < manaCost) {

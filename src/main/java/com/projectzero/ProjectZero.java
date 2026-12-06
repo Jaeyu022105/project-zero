@@ -59,6 +59,7 @@ public final class ProjectZero {
         com.projectzero.gates.SealedZoneRules.init();
         context.registerConfig(net.minecraftforge.fml.config.ModConfig.Type.CLIENT, com.projectzero.config.ClientConfig.SPEC);
         ModNetwork.register();
+        com.projectzero.magic.MagicSpells.init();
         LOGGER.info("[System] Project Zero loaded. Welcome, Player.");
     }
 

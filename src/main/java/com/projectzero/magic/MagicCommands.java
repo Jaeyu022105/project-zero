@@ -1,0 +1,117 @@
+package com.projectzero.magic;
+
+import com.mojang.brigadier.CommandDispatcher;
+import com.mojang.brigadier.arguments.IntegerArgumentType;
+import com.mojang.brigadier.arguments.StringArgumentType;
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import com.projectzero.registry.ModItems;
+import com.projectzero.skills.PlayerSkills;
+import com.projectzero.skills.Skill;
+import com.projectzero.skills.SkillRegistry;
+import com.projectzero.skills.SkillService;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.Commands;
+import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.commands.arguments.ResourceLocationArgument;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+
+import java.util.Arrays;
+
+/**
+ * Magic test commands (MAGIC-COMBAT-PLAN §3a2):
+ * {@code /pz wand <element>} (op) gives a creative test wand;
+ * {@code /pz magic load <spell>|clear} loads a spell on the held catalyst's left-click (the wheel's server side);
+ * {@code /pz magic circle <1-7>}, {@code /pz magic mana} (op) set the Mage Circle and refill mana;
+ * {@code /pz magic info} prints the held catalyst and cast numbers.
+ */
+public final class MagicCommands {
+    private MagicCommands() {}
+
+    public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
+        dispatcher.register(Commands.literal("pz")
+                .then(Commands.literal("wand").requires(src -> src.hasPermission(2))
+                        .then(Commands.argument("element", StringArgumentType.word())
+                                .suggests((c, b) -> SharedSuggestionProvider.suggest(
+                                        Arrays.stream(MagicElement.values()).map(MagicElement::id), b))
+                                .executes(ctx -> giveWand(ctx.getSource(), StringArgumentType.getString(ctx, "element")))))
+                .then(Commands.literal("magic")
+                        .then(Commands.literal("load")
+                                .then(Commands.literal("clear").executes(ctx -> load(ctx.getSource(), null)))
+                                .then(Commands.argument("spell", ResourceLocationArgument.id())
+                                        .suggests((c, b) -> SharedSuggestionProvider.suggestResource(
+                                                SkillRegistry.all().stream().filter(Skill::isSpell).map(Skill::id), b))
+                                        .executes(ctx -> load(ctx.getSource(), ResourceLocationArgument.getId(ctx, "spell")))))
+                        .then(Commands.literal("circle").requires(src -> src.hasPermission(2))
+                                .then(Commands.argument("circle", IntegerArgumentType.integer(1, CircleRank.MAX))
+                                        .executes(ctx -> circle(ctx.getSource(), IntegerArgumentType.getInteger(ctx, "circle")))))
+                        .then(Commands.literal("mana").requires(src -> src.hasPermission(2))
+                                .executes(ctx -> mana(ctx.getSource())))
+                        .then(Commands.literal("info").executes(ctx -> info(ctx.getSource())))));
+    }
+
+    private static int giveWand(CommandSourceStack src, String raw) throws CommandSyntaxException {
+        ServerPlayer player = src.getPlayerOrException();
+        MagicElement element = MagicElement.byName(raw);
+        if (element == null) {
+            src.sendFailure(Component.literal("Unknown element '" + raw + "'."));
+            return 0;
+        }
+        Item item = ModItems.testWand(element);
+        if (item == null) {
+            // TODO(M5, M9): each school's test wand ships with that school.
+            src.sendFailure(Component.literal("The " + element.id() + " test wand ships with its school (M5/M9)."));
+            return 0;
+        }
+        ItemStack stack = new ItemStack(item);
+        if (!player.getInventory().add(stack)) player.drop(stack, false);
+        src.sendSuccess(() -> Component.literal("Gave the " + element.id() + " test wand."), false);
+        return 1;
+    }
+
+    private static int load(CommandSourceStack src, ResourceLocation spell) throws CommandSyntaxException {
+        ServerPlayer player = src.getPlayerOrException();
+        String err = CastService.loadSpell(player, spell);
+        if (err != null) {
+            src.sendFailure(Component.literal(err));
+            return 0;
+        }
+        src.sendSuccess(() -> Component.literal(spell == null ? "Left-click: Mana Bolt / hold: Piercing Ray."
+                : "Loaded " + Skill.displayName(spell).getString() + " on left-click."), false);
+        return 1;
+    }
+
+    private static int circle(CommandSourceStack src, int circle) throws CommandSyntaxException {
+        ServerPlayer player = src.getPlayerOrException();
+        CircleRank.set(player, circle);
+        src.sendSuccess(() -> Component.literal("Mage Circle set to " + SkillService.roman(circle) + "."), false);
+        return 1;
+    }
+
+    private static int mana(CommandSourceStack src) throws CommandSyntaxException {
+        ServerPlayer player = src.getPlayerOrException();
+        SkillService.setMana(player, SkillService.maxMana(player));
+        src.sendSuccess(() -> Component.literal("Mana refilled."), false);
+        return 1;
+    }
+
+    private static int info(CommandSourceStack src) throws CommandSyntaxException {
+        ServerPlayer player = src.getPlayerOrException();
+        CastService.Catalyst cat = CastService.catalyst(player);
+        PlayerSkills data = SkillService.get(player);
+        int pInt = cat.test() ? (cat.testLevel() - 1) * MagicRules.TEST_INT_PER_LEVEL : MagicRules.intPoints(player);
+        String msg = (cat.present() ? (cat.wand() ? "Wand scale" : "Staff scale") + ", power " + String.format("%.2f", cat.power())
+                + (cat.test() ? ", TEST mode " + cat.testMode() + " level " + cat.testLevel() : "") : "No catalyst (slots at 70%)")
+                + " | INT points " + pInt + " -> spell power +" + Math.round(MagicRules.spellPower(pInt) * 100) + "%"
+                + " | cast speed x" + String.format("%.2f", MagicRules.castSpeedMult(MagicRules.agiPoints(player)))
+                + " | Perfect Ward " + MagicRules.perfectWardTicks(MagicRules.sensePoints(player), cat.wand()) + "t"
+                + " | ward panel HP " + String.format("%.1f", MagicRules.panelHp(SkillService.maxMana(player)))
+                + " | mana " + data.currentMana() + "/" + SkillService.maxMana(player)
+                + " | Circle " + SkillService.roman(CircleRank.of(player));
+        src.sendSuccess(() -> Component.literal(msg), false);
+        return 1;
+    }
+}

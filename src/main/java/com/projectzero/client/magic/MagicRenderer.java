@@ -1,0 +1,385 @@
+package com.projectzero.client.magic;
+
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.math.Axis;
+import com.projectzero.ProjectZero;
+import com.projectzero.magic.MagicElement;
+import com.projectzero.network.CastStatePacket;
+import com.projectzero.network.SpellFxPacket;
+import net.minecraft.client.Camera;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
+import net.minecraftforge.client.event.RenderLevelStageEvent;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+
+/**
+ * Draws magic as meshes after particles (MAGIC-COMBAT-PLAN §9): casting circles that draw themselves
+ * in during the Opening, rotating rune rings, the element's geometry, Mage Circle halos, charge rings
+ * that snap in per tier, the staff's ground circle from tier 2, collapse + shockwave on release,
+ * flicker-and-shatter on backlash; beams, shockwave rings and blink streaks; Lattice Ward panels.
+ * All textures are white masks tinted per element and drawn additively ({@code eyes}).
+ */
+@Mod.EventBusSubscriber(modid = ProjectZero.MOD_ID, bus = Mod.EventBusSubscriber.Bus.FORGE, value = Dist.CLIENT)
+public final class MagicRenderer {
+    private MagicRenderer() {}
+
+    private static final ResourceLocation OUTER = ProjectZero.id("textures/entity/magic/circle_outer.png");
+    private static final ResourceLocation INNER = ProjectZero.id("textures/entity/magic/circle_inner.png");
+    private static final ResourceLocation HALO = ProjectZero.id("textures/entity/magic/circle_halo.png");
+    private static final ResourceLocation CHARGE = ProjectZero.id("textures/entity/magic/circle_charge.png");
+    private static final ResourceLocation BEAM = ProjectZero.id("textures/entity/magic/beam.png");
+    private static final ResourceLocation GLOW = ProjectZero.id("textures/entity/magic/glow.png");
+    private static final ResourceLocation HEX = ProjectZero.id("textures/entity/magic/ward_hex.png");
+    private static final ResourceLocation CRACK = ProjectZero.id("textures/entity/magic/ward_crack.png");
+    private static final ResourceLocation[] GEO = new ResourceLocation[MagicElement.values().length];
+
+    static {
+        for (MagicElement e : MagicElement.values()) GEO[e.ordinal()] = ProjectZero.id("textures/entity/magic/geo_" + e.id() + ".png");
+    }
+
+    @SubscribeEvent
+    public static void onClientTick(TickEvent.ClientTickEvent.Post event) {
+        if (Minecraft.getInstance().isPaused()) return;
+        ClientCastCache.tick();
+        ClientWardCache.tick();
+        ClientMagicFx.tick();
+    }
+
+    @SubscribeEvent
+    public static void onLogout(ClientPlayerNetworkEvent.LoggingOut event) {
+        ClientCastCache.clear();
+        ClientWardCache.clear();
+        ClientMagicFx.clear();
+    }
+
+    @SubscribeEvent
+    public static void onRenderLevel(RenderLevelStageEvent event) {
+        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES) return;
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level == null) return;
+        if (ClientCastCache.all().isEmpty() && ClientWardCache.all().isEmpty() && ClientMagicFx.active().isEmpty()) return;
+        float partial = mc.getTimer().getGameTimeDeltaPartialTick(false);
+        Camera camera = mc.gameRenderer.getMainCamera();
+        Vec3 cam = camera.getPosition();
+        PoseStack pose = new PoseStack();
+        pose.mulPose(event.getPoseStack());
+        MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
+
+        for (var entry : ClientCastCache.all().entrySet()) {
+            Entity e = mc.level.getEntity(entry.getKey());
+            if (e == null) continue;
+            pose.pushPose();
+            circle(pose, buffers, mc, e, entry.getValue(), partial, cam);
+            pose.popPose();
+        }
+        for (var entry : ClientWardCache.all().entrySet()) {
+            Entity e = mc.level.getEntity(entry.getKey());
+            if (e == null) continue;
+            pose.pushPose();
+            ward(pose, buffers, mc, e, entry.getValue(), partial, cam);
+            pose.popPose();
+        }
+        for (ClientMagicFx.Fx fx : ClientMagicFx.active()) {
+            pose.pushPose();
+            switch (fx.m.kind()) {
+                case SpellFxPacket.KIND_BEAM -> beam(pose, buffers, camera, fx, partial, cam, 1F);
+                case SpellFxPacket.KIND_RING -> shockRing(pose, buffers, fx, partial, cam);
+                case SpellFxPacket.KIND_BLINK -> beam(pose, buffers, camera, fx, partial, cam, 0.6F);
+                default -> {}
+            }
+            pose.popPose();
+        }
+        for (ResourceLocation tex : new ResourceLocation[] {OUTER, INNER, HALO, CHARGE, BEAM, GLOW, HEX, CRACK}) {
+            buffers.endBatch(RenderType.eyes(tex));
+        }
+        for (ResourceLocation tex : GEO) buffers.endBatch(RenderType.eyes(tex));
+    }
+
+    // ---- casting circles (§9b) ----
+
+    private static void circle(PoseStack pose, MultiBufferSource buffers, Minecraft mc, Entity e,
+                               ClientCastCache.Cast c, float partial, Vec3 cam) {
+        MagicElement el = MagicElement.byId(c.element);
+        boolean firstPerson = e == mc.player && mc.options.getCameraType().isFirstPerson();
+        boolean staff = c.staff();
+        float yaw = e.getViewYRot(partial), pitch = e.getViewXRot(partial);
+        float t = (c.age + partial);
+
+        // Life of the circle: drawing in, live, or ending.
+        float draw = c.phase == CastStatePacket.PHASE_OPENING
+                ? Mth.clamp((c.phaseAge + partial) / c.windup, 0F, 1F) : 1F;
+        float scale = 1F, bright = 1F, shock = -1F;
+        if (c.ending()) {
+            float k = Mth.clamp((c.endAge + partial) / ClientCastCache.END_TICKS, 0F, 1F);
+            switch (c.endPhase) {
+                case CastStatePacket.PHASE_RELEASE -> {
+                    // Collapse into the cast point, with a shockwave ring thrown outward (§9b).
+                    float col = Mth.clamp((c.endAge + partial) / 4F, 0F, 1F);
+                    scale = 1F - col * col;
+                    bright = 1F + 0.6F * (1F - col);
+                    shock = k;
+                }
+                case CastStatePacket.PHASE_BACKLASH -> {
+                    // Flicker, then shatter outward.
+                    bright = ((c.endAge * 7) % 3 == 0 ? 1.1F : 0.25F) * (1F - k);
+                    scale = 1F + 0.35F * k;
+                }
+                default -> bright = 1F - k;
+            }
+            draw = Math.max(draw, 1F);
+            if (bright <= 0.01F && shock < 0) return;
+        }
+
+        // Where the circle hangs (§9b): in front of the casting hand; first person pushed out and scaled.
+        Vec3 eye = e.getEyePosition(partial);
+        Vec3 look = Vec3.directionFromRotation(pitch, yaw);
+        double dist = firstPerson ? 1.55 : staff ? 1.1 : 0.85;
+        Vec3 at = eye.add(look.scale(dist)).add(0, firstPerson ? -0.12 : -0.2, 0).subtract(cam);
+        float radius = c.circle * scale * (firstPerson ? 0.8F : 1F);
+        float fp = firstPerson ? 0.6F : 1F; // keep the centre readable when it fills the view
+
+        // Staff ground circle from tier 2 (§9b).
+        if (staff && c.tier >= 2 && (c.phase == CastStatePacket.PHASE_CHARGING || c.ending())) {
+            pose.pushPose();
+            Vec3 feet = e.getPosition(partial).subtract(cam);
+            pose.translate(feet.x, feet.y + 0.03, feet.z);
+            pose.mulPose(Axis.XP.rotationDegrees(90F));
+            float gr = (c.circle * 1.6F + 0.15F * c.tier) * scale;
+            float gb = bright * (0.5F + 0.1F * c.tier);
+            ring(pose, buffers.getBuffer(RenderType.eyes(OUTER)), gr * 0.82F, gr, t * 0.6F, 1F, 64, 8, el.edge, gb);
+            ring(pose, buffers.getBuffer(RenderType.eyes(INNER)), gr * 0.52F, gr * 0.64F, -t * 0.9F, 1F, 48, 6, el.core, gb * 0.8F);
+            pose.popPose();
+        }
+
+        pose.pushPose();
+        pose.translate(at.x, at.y, at.z);
+        pose.mulPose(Axis.YP.rotationDegrees(-yaw));
+        pose.mulPose(Axis.XP.rotationDegrees(pitch));
+
+        if (shock >= 0F) {
+            float sr = c.circle * (1F + shock * 2.2F) * (firstPerson ? 0.8F : 1F);
+            float sb = (1F - shock) * (1F - shock) * 0.9F;
+            ring(pose, buffers.getBuffer(RenderType.eyes(HALO)), sr * 0.9F, sr, 0F, 1F, 48, 6, el.edge, sb);
+        }
+        if (radius > 0.01F && bright > 0.01F) {
+            float pulse = 0.9F + 0.1F * Mth.sin(t * 0.35F);
+            float b = bright * pulse;
+            float spin = t * (staff ? 1.6F : 2.4F);
+            // Outer rune ring draws in clockwise from the top; the inner one follows a moment later.
+            ring(pose, buffers.getBuffer(RenderType.eyes(OUTER)), radius * 0.78F, radius, spin, draw, 64, 8, el.edge, b);
+            float innerDraw = Mth.clamp(draw * 1.4F - 0.4F, 0F, 1F);
+            ring(pose, buffers.getBuffer(RenderType.eyes(INNER)), radius * 0.5F, radius * 0.64F, -spin * 1.5F, innerDraw,
+                    48, 6, el.core, b * 0.9F);
+            // Geometry fades in at the end of the draw.
+            float geo = Mth.clamp(draw * 2F - 1F, 0F, 1F) * b * fp;
+            if (geo > 0.01F) {
+                pose.pushPose();
+                pose.mulPose(Axis.ZP.rotationDegrees(spin * 0.5F));
+                quad(pose, buffers.getBuffer(RenderType.eyes(GEO[el.ordinal()])), radius * 0.5F, el.edge, geo * 0.85F);
+                pose.popPose();
+            }
+            // Mage Circle halos: one thin ring per Circle past the first (§9b, §12b).
+            int halos = Math.min(3, Math.max(0, c.rank - 1));
+            for (int k = 0; k < halos && draw >= 1F; k++) {
+                float hr = radius * (1.08F + 0.07F * k);
+                ring(pose, buffers.getBuffer(RenderType.eyes(HALO)), hr - 0.025F, hr + 0.025F, 0F, 1F, 48, 6,
+                        el.core, b * 0.6F);
+            }
+            // Charge rings stack forward along the cast axis and snap in per tier (§3c).
+            for (int k = 1; k <= c.tier; k++) {
+                boolean fresh = k == c.tier && c.tierAge < 4;
+                float snap = fresh ? 1F + 0.5F * (1F - c.tierAge / 4F) : 1F;
+                float cr = radius * (0.62F + 0.1F * k) * (fresh ? 1F + 0.25F * (1F - c.tierAge / 4F) : 1F);
+                pose.pushPose();
+                pose.translate(0, 0, 0.14F * k * (staff ? 1.3F : 1F));
+                ring(pose, buffers.getBuffer(RenderType.eyes(CHARGE)), cr - 0.05F, cr, spin * (k % 2 == 0 ? -2F : 2F), 1F,
+                        48, 6, k == c.maxTier ? el.core : el.edge, b * 0.8F * snap);
+                pose.popPose();
+            }
+        }
+        pose.popPose();
+    }
+
+    // ---- Lattice Ward (§9e) ----
+
+    private static void ward(PoseStack pose, MultiBufferSource buffers, Minecraft mc, Entity e,
+                             ClientWardCache.Ward w, float partial, Vec3 cam) {
+        int n = w.hp.length;
+        if (n == 0) return;
+        MagicElement el = MagicElement.byId(w.element);
+        boolean firstPerson = e == mc.player && mc.options.getCameraType().isFirstPerson();
+        float fade = w.active ? 1F : 1F - Mth.clamp((w.dropAge + partial) / ClientWardCache.FADE_TICKS, 0F, 1F);
+        float unfold = w.active ? Mth.clamp((w.age + partial) / 4F, 0F, 1F) : 1F;
+        float perfect = w.perfectAge < 6 ? 1F - (w.perfectAge + partial) / 6F : 0F;
+        float base = (firstPerson ? 0.45F : 0.75F) * fade;
+
+        Vec3 feet = e.getPosition(partial).subtract(cam);
+        pose.translate(feet.x, feet.y, feet.z);
+        pose.mulPose(Axis.YP.rotationDegrees(-e.getViewYRot(partial)));
+
+        float radius = (n > 3 ? 1.25F : 1.0F) * (1F + 0.08F * perfect);
+        float step = (float) (com.projectzero.magic.MagicRules.WARD_ARC_DEGREES / n);
+        float half = (float) (com.projectzero.magic.MagicRules.WARD_ARC_DEGREES / 2.0);
+        float bottom = 0.05F, top = e.getBbHeight() + 0.15F;
+        float mid = (n - 1) / 2F;
+        for (int i = 0; i < n; i++) {
+            float spread = Math.abs(i - mid) / ((n + 1) / 2F);
+            if (spread > unfold) continue;
+            float hp = w.hp[i];
+            boolean shattering = hp <= 0F && w.shatter[i] < 6;
+            if (hp <= 0F && !shattering) continue;
+            float r = radius + (shattering ? (w.shatter[i] + partial) * 0.12F : 0F);
+            float k = shattering ? base * (1F - (w.shatter[i] + partial) / 6F) * 1.4F
+                    : base * (0.35F + 0.45F * hp);
+            if (w.flash[i] < 4) k += 0.8F * (1F - (w.flash[i] + partial) / 4F) * fade;
+            k += perfect * 0.9F * fade;
+            // Panel i spans its slice of the arc: negative angles are on the caster's left (local +X).
+            float a0 = (-half + i * step + 1.2F) * Mth.DEG_TO_RAD, a1 = (-half + (i + 1) * step - 1.2F) * Mth.DEG_TO_RAD;
+            float x0 = -Mth.sin(a0) * r, z0 = Mth.cos(a0) * r, x1 = -Mth.sin(a1) * r, z1 = Mth.cos(a1) * r;
+            int rgb = perfect > 0.5F ? el.core : el.edge;
+            panel(pose, buffers.getBuffer(RenderType.eyes(HEX)), x0, z0, x1, z1, bottom, top, rgb, k);
+            if (hp < 0.5F && !shattering) {
+                panel(pose, buffers.getBuffer(RenderType.eyes(CRACK)), x0 * 0.99F, z0 * 0.99F, x1 * 0.99F, z1 * 0.99F,
+                        bottom, top, el.core, (0.5F - hp) * 2F * base * 1.2F);
+            }
+        }
+    }
+
+    /** A vertical panel from (x0,z0) to (x1,z1), hex-tiled up its height (textures clamp: one tile per quad). */
+    private static void panel(PoseStack pose, VertexConsumer vc, float x0, float z0, float x1, float z1,
+                              float bottom, float top, int rgb, float k) {
+        if (k <= 0.01F) return;
+        PoseStack.Pose p = pose.last();
+        float w = Mth.sqrt((x1 - x0) * (x1 - x0) + (z1 - z0) * (z1 - z0));
+        int tiles = Math.max(1, Math.round((top - bottom) / Math.max(0.2F, w)));
+        float h = (top - bottom) / tiles;
+        float r = ((rgb >> 16) & 0xFF) / 255F * k, g = ((rgb >> 8) & 0xFF) / 255F * k, b = (rgb & 0xFF) / 255F * k;
+        for (int t = 0; t < tiles; t++) {
+            float y0 = bottom + t * h, y1 = y0 + h;
+            float[][] q = {{x0, y0, z0, 0, 1}, {x1, y0, z1, 1, 1}, {x1, y1, z1, 1, 0}, {x0, y1, z0, 0, 0}};
+            for (float[] c : q) vertex(vc, p, c[0], c[1], c[2], c[3], c[4], r, g, b, 0, 0, 1);
+            for (int j = 3; j >= 0; j--) { float[] c = q[j]; vertex(vc, p, c[0], c[1], c[2], c[3], c[4], r, g, b, 0, 0, -1); }
+        }
+    }
+
+    // ---- one-off meshes ----
+
+    /** A camera-facing beam (Piercing Ray, blink streak) that thins out over its life, with glow caps. */
+    private static void beam(PoseStack pose, MultiBufferSource buffers, Camera camera, ClientMagicFx.Fx fx,
+                             float partial, Vec3 cam, float strength) {
+        SpellFxPacket m = fx.m;
+        float life = fx.progress(partial);
+        Vec3 a = new Vec3(m.x0(), m.y0(), m.z0()).subtract(cam), b = new Vec3(m.x1(), m.y1(), m.z1()).subtract(cam);
+        Vec3 dir = b.subtract(a);
+        double len = dir.length();
+        if (len < 1.0E-3) return;
+        Vec3 mid = a.add(b).scale(0.5);
+        Vec3 side = dir.cross(mid.scale(-1));
+        if (side.lengthSqr() < 1.0E-6) side = dir.cross(new Vec3(0, 1, 0));
+        if (side.lengthSqr() < 1.0E-6) side = new Vec3(1, 0, 0);
+        float fade = (1F - life);
+        float width = m.width() * (0.35F + 0.65F * fade * fade) * (1F + 0.15F * m.extra());
+        Vec3 s = side.normalize().scale(width / 2);
+        float k = fade * strength * (0.8F + 0.1F * m.extra());
+        int rgb = m.rgb();
+        VertexConsumer vc = buffers.getBuffer(RenderType.eyes(BEAM));
+        PoseStack.Pose p = pose.last();
+        int segs = Math.max(1, (int) Math.ceil(len / 1.5));
+        float cr = ((rgb >> 16) & 0xFF) / 255F * k, cg = ((rgb >> 8) & 0xFF) / 255F * k, cb = (rgb & 0xFF) / 255F * k;
+        for (int i = 0; i < segs; i++) {
+            Vec3 p0 = a.add(dir.scale(i / (double) segs)), p1 = a.add(dir.scale((i + 1) / (double) segs));
+            float u0 = 0F, u1 = 1F;
+            Vec3[] q = {p0.add(s), p1.add(s), p1.subtract(s), p0.subtract(s)};
+            float[][] uv = {{u0, 0}, {u1, 0}, {u1, 1}, {u0, 1}};
+            for (int j = 0; j < 4; j++) vertex(vc, p, (float) q[j].x, (float) q[j].y, (float) q[j].z, uv[j][0], uv[j][1], cr, cg, cb, 0, 1, 0);
+            for (int j = 3; j >= 0; j--) vertex(vc, p, (float) q[j].x, (float) q[j].y, (float) q[j].z, uv[j][0], uv[j][1], cr, cg, cb, 0, -1, 0);
+        }
+        // White-hot core: a narrower pass in white.
+        Vec3 sc = s.scale(0.35);
+        float wk = k * 0.8F;
+        for (int i = 0; i < segs; i++) {
+            Vec3 p0 = a.add(dir.scale(i / (double) segs)), p1 = a.add(dir.scale((i + 1) / (double) segs));
+            Vec3[] q = {p0.add(sc), p1.add(sc), p1.subtract(sc), p0.subtract(sc)};
+            float[][] uv = {{0, 0}, {1, 0}, {1, 1}, {0, 1}};
+            for (int j = 0; j < 4; j++) vertex(vc, p, (float) q[j].x, (float) q[j].y, (float) q[j].z, uv[j][0], uv[j][1], wk, wk, wk, 0, 1, 0);
+            for (int j = 3; j >= 0; j--) vertex(vc, p, (float) q[j].x, (float) q[j].y, (float) q[j].z, uv[j][0], uv[j][1], wk, wk, wk, 0, -1, 0);
+        }
+        // Glow caps at both ends, facing the camera.
+        VertexConsumer glow = buffers.getBuffer(RenderType.eyes(GLOW));
+        for (Vec3 end : new Vec3[] {a, b}) {
+            pose.pushPose();
+            pose.translate(end.x, end.y, end.z);
+            pose.mulPose(camera.rotation());
+            quad(pose, glow, width * 1.4F, rgb, k);
+            pose.popPose();
+        }
+    }
+
+    /** A flat shockwave ring on the ground that expands and thins (Repulse, impacts). */
+    private static void shockRing(PoseStack pose, MultiBufferSource buffers, ClientMagicFx.Fx fx, float partial, Vec3 cam) {
+        SpellFxPacket m = fx.m;
+        float life = fx.progress(partial);
+        float ease = 1F - (1F - life) * (1F - life);
+        float r = Mth.lerp(ease, m.extra() / 100F, m.width());
+        float thick = 0.45F * (1F - life) + 0.05F;
+        pose.translate(m.x0() - cam.x, m.y0() - cam.y + 0.05, m.z0() - cam.z);
+        pose.mulPose(Axis.XP.rotationDegrees(90F));
+        ring(pose, buffers.getBuffer(RenderType.eyes(HALO)), Math.max(0F, r - thick), r, 0F, 1F, 64, 8, m.rgb(),
+                (1F - life) * 0.9F);
+        ring(pose, buffers.getBuffer(RenderType.eyes(INNER)), Math.max(0F, r * 0.92F - 0.12F), r * 0.92F, life * 40F, 1F,
+                64, 8, m.rgb(), (1F - life) * 0.6F);
+    }
+
+    // ---- primitives ----
+
+    /**
+     * An annulus in the local XY plane facing +Z. {@code sweep} 0..1 draws only that much of it, clockwise
+     * from the top (the draw-in). The band texture wraps {@code reps} times; textures clamp, so each
+     * segment maps its own slice of one repeat.
+     */
+    private static void ring(PoseStack pose, VertexConsumer vc, float rIn, float rOut, float rotDeg, float sweep,
+                             int segs, int reps, int rgb, float k) {
+        if (k <= 0.01F || sweep <= 0F || rOut <= 0F) return;
+        PoseStack.Pose p = pose.last();
+        float r = ((rgb >> 16) & 0xFF) / 255F * k, g = ((rgb >> 8) & 0xFF) / 255F * k, b = (rgb & 0xFF) / 255F * k;
+        int perRep = Math.max(1, segs / reps);
+        float rot = rotDeg * Mth.DEG_TO_RAD + Mth.HALF_PI;
+        float drawn = segs * Mth.clamp(sweep, 0F, 1F);
+        for (int i = 0; i < Mth.ceil(drawn); i++) {
+            float f1 = Math.min(1F, drawn - i);
+            float a0 = rot - i * Mth.TWO_PI / segs, a1 = rot - (i + f1) * Mth.TWO_PI / segs;
+            float u0 = (i % perRep) / (float) perRep, u1 = u0 + f1 / perRep;
+            float c0 = Mth.cos(a0), s0 = Mth.sin(a0), c1 = Mth.cos(a1), s1 = Mth.sin(a1);
+            float[][] q = {{c0 * rIn, s0 * rIn, u0, 1}, {c1 * rIn, s1 * rIn, u1, 1},
+                           {c1 * rOut, s1 * rOut, u1, 0}, {c0 * rOut, s0 * rOut, u0, 0}};
+            for (float[] c : q) vertex(vc, p, c[0], c[1], 0, c[2], c[3], r, g, b, 0, 0, 1);
+            for (int j = 3; j >= 0; j--) { float[] c = q[j]; vertex(vc, p, c[0], c[1], 0, c[2], c[3], r, g, b, 0, 0, -1); }
+        }
+    }
+
+    private static void quad(PoseStack pose, VertexConsumer vc, float s, int rgb, float k) {
+        if (k <= 0.01F) return;
+        PoseStack.Pose p = pose.last();
+        float r = ((rgb >> 16) & 0xFF) / 255F * k, g = ((rgb >> 8) & 0xFF) / 255F * k, b = (rgb & 0xFF) / 255F * k;
+        float[][] front = {{-s, -s, 0, 1}, {s, -s, 1, 1}, {s, s, 1, 0}, {-s, s, 0, 0}};
+        for (float[] c : front) vertex(vc, p, c[0], c[1], 0, c[2], c[3], r, g, b, 0, 0, 1);
+        for (int i = 3; i >= 0; i--) { float[] c = front[i]; vertex(vc, p, c[0], c[1], 0, c[2], c[3], r, g, b, 0, 0, -1); }
+    }
+
+    static void vertex(VertexConsumer vc, PoseStack.Pose p, float x, float y, float z, float u, float v,
+                       float r, float g, float b, float nx, float ny, float nz) {
+        vc.addVertex(p, x, y, z).setColor(Math.min(1F, r), Math.min(1F, g), Math.min(1F, b), 1F).setUv(u, v)
+                .setOverlay(OverlayTexture.NO_OVERLAY).setLight(0xF000F0).setNormal(p, nx, ny, nz);
+    }
+}

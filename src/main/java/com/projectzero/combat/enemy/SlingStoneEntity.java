@@ -49,6 +49,15 @@ public class SlingStoneEntity extends ThrowableProjectile implements ParryablePr
         return parryable;
     }
 
+    /** Damage this stone deals (read by Perfect Ward reflection). */
+    public float damage() {
+        return damage;
+    }
+
+    public double knockbackStrength() {
+        return knockback;
+    }
+
     @Override
     public void tick() {
         super.tick();

@@ -51,6 +51,7 @@ public final class MeleeAttackClient {
         if (mc.screen != null || player.isUsingItem()
                 || !(findAttackTarget(mc, player) instanceof LivingEntity target)
                 || !WeaponFeelRules.isMelee(player.getMainHandItem())
+                || player.getMainHandItem().getItem() instanceof com.projectzero.magic.CatalystItem
                 || player.getAttackStrengthScale(0F) < 0.9F || active) return;
 
         weapon = player.getMainHandItem().copy();

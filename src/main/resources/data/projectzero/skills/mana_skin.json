@@ -1,0 +1,10 @@
+{
+  "id": "projectzero:mana_skin",
+  "type": "passive",
+  "source": "school",
+  "school": "warding",
+  "tier": 1,
+  "unlock_level": 1,
+  "behavior": "projectzero:mana_skin",
+  "params": {}
+}

@@ -87,6 +87,8 @@ public final class ParryRules {
     }
 
     public static boolean canGuard(ItemStack main, ItemStack off) {
+        // Catalysts ward instead of guarding (MAGIC-COMBAT-PLAN §5a).
+        if (main.getItem() instanceof com.projectzero.magic.CatalystItem) return false;
         if (main.getItem() instanceof ShieldItem || off.getItem() instanceof ShieldItem) return true;
         return !main.isEmpty() && WeaponFeelRules.isMelee(main);
     }
@@ -96,6 +98,7 @@ public final class ParryRules {
      * Skips guard whenever the main hand has a vanilla use action (food, bow, potion, etc.), even with a shield in the off hand.
      */
     public static boolean canRightClickGuard(ItemStack main, ItemStack off) {
+        if (main.getItem() instanceof com.projectzero.magic.CatalystItem) return false;
         if (!main.isEmpty() && !(main.getItem() instanceof ShieldItem) && hasVanillaUseAction(main)) {
             return false;
         }

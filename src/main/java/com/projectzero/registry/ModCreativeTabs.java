@@ -202,6 +202,22 @@ public final class ModCreativeTabs {
                         output.accept(ModMaterials.DUSK_CLOTH.get());
                         output.accept(ModMaterials.HEXWEAVER_SIGIL.get());
                         output.accept(ModMaterials.WYVERN_SCALE.get());
+                        output.accept(ModItems.APPRENTICE_WAND.get());
+                        output.accept(ModItems.APPRENTICE_STAFF.get());
+                    })
+                    .build());
+
+    /** "Project Zero: Testing": creative test wands only (MAGIC-COMBAT-PLAN §3a2). */
+    public static final RegistryObject<CreativeModeTab> TESTING = TABS.register("testing",
+            () -> CreativeModeTab.builder()
+                    .title(Component.translatable("itemGroup.projectzero.testing"))
+                    .icon(() -> new ItemStack(ModItems.TEST_WAND_ARCANE.get()))
+                    .withTabsBefore(MAIN.getKey())
+                    .displayItems((params, output) -> {
+                        for (com.projectzero.magic.MagicElement e : com.projectzero.magic.MagicElement.values()) {
+                            net.minecraft.world.item.Item wand = ModItems.testWand(e);
+                            if (wand != null) output.accept(wand);
+                        }
                     })
                     .build());
 }

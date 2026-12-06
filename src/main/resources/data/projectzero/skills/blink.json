@@ -1,0 +1,16 @@
+{
+  "id": "projectzero:blink",
+  "type": "active",
+  "source": "school",
+  "school": "spatial",
+  "element": "arcane",
+  "tier": 1,
+  "role": "mobility",
+  "cast": { "type": "snap", "windup_ticks": 2, "move_speed": 1.0, "interruptible": false },
+  "circle": { "style": "arcane", "radius": 0.5, "placement": "catalyst" },
+  "mana_cost": 15,
+  "cooldown_ticks": 120,
+  "unlock_level": 1,
+  "behavior": "projectzero:blink",
+  "params": {}
+}

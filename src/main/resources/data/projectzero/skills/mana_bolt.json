@@ -1,0 +1,17 @@
+{
+  "id": "projectzero:mana_bolt",
+  "type": "active",
+  "source": "school",
+  "school": "arcane",
+  "element": "arcane",
+  "tier": 1,
+  "role": "attack",
+  "cast": { "type": "snap", "windup_ticks": 3, "move_speed": 0.85, "interruptible": false },
+  "circle": { "style": "arcane", "radius": 0.6, "placement": "catalyst" },
+  "mana_cost": 4,
+  "cooldown_ticks": 0,
+  "unlock_level": 1,
+  "behavior": "projectzero:mana_bolt",
+  "params": { "damage": 4.0, "speed": 1.8, "life_ticks": 24, "split_damage_mult": 0.6, "split_spread_degrees": 8.0 },
+  "analysis": { "learnable": false }
+}

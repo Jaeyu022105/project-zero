@@ -34,6 +34,7 @@ public final class ClientModEvents {
         event.registerEntityRenderer(ModEntities.RIFTBOUND_SENTINEL.get(), com.projectzero.client.mob.RiftboundSentinelRenderer::new);
         event.registerEntityRenderer(ModEntities.RIFT_SCAVENGER.get(), com.projectzero.client.mob.RiftScavengerRenderer::new);
         event.registerEntityRenderer(ModEntities.SLING_STONE.get(), com.projectzero.client.mob.SlingStoneRenderer::new);
+        event.registerEntityRenderer(ModEntities.SPELL_PROJECTILE.get(), com.projectzero.client.magic.SpellProjectileRenderer::new);
         event.registerEntityRenderer(ModEntities.GOBLIN_CUTTER.get(), com.projectzero.client.mob.GoblinRenderer::new);
         event.registerEntityRenderer(ModEntities.GOBLIN_SLINGER.get(), com.projectzero.client.mob.GoblinRenderer::new);
         event.registerEntityRenderer(ModEntities.GOBLIN_HEXER.get(), com.projectzero.client.mob.GoblinRenderer::new);

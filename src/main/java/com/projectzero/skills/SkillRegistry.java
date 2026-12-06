@@ -82,7 +82,8 @@ public final class SkillRegistry extends SimpleJsonResourceReloadListener {
                 ? GsonHelper.getAsJsonObject(json, "params")
                 : new JsonObject();
 
-        return new Skill(id, type, source, job, manaCost, cooldownTicks, unlockLevel, behavior, params);
+        return new Skill(id, type, source, job, manaCost, cooldownTicks, unlockLevel, behavior, params,
+                com.projectzero.magic.SpellSpec.parse(json));
     }
 
     public static @Nullable Skill get(ResourceLocation id) {

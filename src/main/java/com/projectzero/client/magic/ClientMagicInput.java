@@ -1,0 +1,139 @@
+package com.projectzero.client.magic;
+
+import com.mojang.blaze3d.platform.InputConstants;
+import com.projectzero.ProjectZero;
+import com.projectzero.client.ModKeyBindings;
+import com.projectzero.magic.CatalystItem;
+import com.projectzero.magic.TestWandItem;
+import com.projectzero.network.CastInputPacket;
+import com.projectzero.network.ModNetwork;
+import com.projectzero.network.TestWandPacket;
+import com.projectzero.network.WardPacket;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
+import net.minecraftforge.client.event.InputEvent;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.eventbus.api.EventPriority;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+import org.lwjgl.glfw.GLFW;
+
+/**
+ * Catalyst input (MAGIC-COMBAT-PLAN §3a, §3b, §5a). Holding a wand or staff:
+ * left-click press/release drives the strike (tap = Mana Bolt chain, hold = Piercing Ray charge,
+ * or the spell loaded from the wheel); right-click holds the Lattice Ward; Z/X/C/V releases are
+ * sent so slotted charge spells can be held. The server decides everything; this only reports keys.
+ * Creative test wand: shift + right-click cycles its mode, shift + scroll the test level
+ * (ctrl for steps of 10), shift + middle-click toggles wand/staff scale.
+ */
+@Mod.EventBusSubscriber(modid = ProjectZero.MOD_ID, bus = Mod.EventBusSubscriber.Bus.FORGE, value = Dist.CLIENT)
+public final class ClientMagicInput {
+    private ClientMagicInput() {}
+
+    private static boolean strikeDown;
+    private static boolean warding;
+    private static final boolean[] slotDown = new boolean[4];
+
+    private static boolean holdingCatalyst(LocalPlayer player) {
+        return player != null && CatalystItem.isCatalyst(player.getMainHandItem());
+    }
+
+    private static boolean shift() {
+        long win = Minecraft.getInstance().getWindow().getWindow();
+        return InputConstants.isKeyDown(win, GLFW.GLFW_KEY_LEFT_SHIFT) || InputConstants.isKeyDown(win, GLFW.GLFW_KEY_RIGHT_SHIFT);
+    }
+
+    private static boolean ctrl() {
+        long win = Minecraft.getInstance().getWindow().getWindow();
+        return InputConstants.isKeyDown(win, GLFW.GLFW_KEY_LEFT_CONTROL) || InputConstants.isKeyDown(win, GLFW.GLFW_KEY_RIGHT_CONTROL);
+    }
+
+    private static boolean testWand(LocalPlayer player) {
+        return player.getMainHandItem().getItem() instanceof TestWandItem;
+    }
+
+    @SubscribeEvent(priority = EventPriority.HIGH)
+    public static void onInteraction(InputEvent.InteractionKeyMappingTriggered event) {
+        Minecraft mc = Minecraft.getInstance();
+        LocalPlayer player = mc.player;
+        if (!holdingCatalyst(player) || mc.screen != null) return;
+        if (event.isAttack()) {
+            // A catalyst never swings or mines: left-click is the strike (§3a).
+            event.setCanceled(true);
+            event.setSwingHand(false);
+            if (!strikeDown) {
+                strikeDown = true;
+                ModNetwork.sendToServer(new CastInputPacket(CastInputPacket.SOURCE_STRIKE, true));
+            }
+        } else if (event.isUseItem()) {
+            event.setCanceled(true);
+            event.setSwingHand(false);
+            if (testWand(player) && shift() && event.getHand() == net.minecraft.world.InteractionHand.MAIN_HAND) {
+                ModNetwork.sendToServer(new TestWandPacket(TestWandPacket.CYCLE_MODE, 0));
+            }
+        } else if (event.isPickBlock() && testWand(player) && shift()) {
+            event.setCanceled(true);
+            ModNetwork.sendToServer(new TestWandPacket(TestWandPacket.TOGGLE_SCALE, 0));
+        }
+    }
+
+    @SubscribeEvent
+    public static void onScroll(InputEvent.MouseScrollingEvent event) {
+        Minecraft mc = Minecraft.getInstance();
+        LocalPlayer player = mc.player;
+        if (player == null || mc.screen != null || !testWand(player) || !shift()) return;
+        double d = event.getDeltaY();
+        if (d == 0) return;
+        event.setCanceled(true);
+        int step = (d > 0 ? 1 : -1) * (ctrl() ? 10 : 1);
+        ModNetwork.sendToServer(new TestWandPacket(TestWandPacket.LEVEL, step));
+    }
+
+    @SubscribeEvent
+    public static void onClientTick(TickEvent.ClientTickEvent.Post event) {
+        Minecraft mc = Minecraft.getInstance();
+        LocalPlayer player = mc.player;
+        if (player == null || mc.getConnection() == null) {
+            strikeDown = false;
+            warding = false;
+            return;
+        }
+        boolean blocked = mc.screen != null || mc.isPaused() || !player.isAlive();
+
+        // Strike release: the server needs it to tell a tap from a hold.
+        if (strikeDown && (blocked || !mc.options.keyAttack.isDown() || !holdingCatalyst(player))) {
+            strikeDown = false;
+            ModNetwork.sendToServer(new CastInputPacket(CastInputPacket.SOURCE_STRIKE, false));
+        }
+
+        // Ward: held right-click with a catalyst (shift + right-click is the test wand's mode switch).
+        boolean wantWard = !blocked && holdingCatalyst(player) && mc.options.keyUse.isDown()
+                && !(testWand(player) && shift());
+        if (wantWard != warding) {
+            warding = wantWard;
+            ModNetwork.sendToServer(new WardPacket(wantWard));
+        }
+
+        // Slot releases (presses go through the normal skill packet).
+        for (int i = 0; i < slotDown.length && i < ModKeyBindings.SKILL_KEYS.length; i++) {
+            boolean down = !blocked && ModKeyBindings.SKILL_KEYS[i].isDown();
+            if (slotDown[i] && !down) ModNetwork.sendToServer(new CastInputPacket(i + 1, false));
+            slotDown[i] = down;
+        }
+    }
+
+    @SubscribeEvent
+    public static void onLogout(ClientPlayerNetworkEvent.LoggingOut event) {
+        strikeDown = false;
+        warding = false;
+        java.util.Arrays.fill(slotDown, false);
+    }
+
+    /** True while the local player holds a catalyst (other input code steps aside). */
+    public static boolean active() {
+        LocalPlayer player = Minecraft.getInstance().player;
+        return holdingCatalyst(player);
+    }
+}

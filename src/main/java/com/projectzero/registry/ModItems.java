@@ -204,4 +204,25 @@ public final class ModItems {
     // ---- Hidden Ruin & Double-Dungeon Seal BlockItem (TODO(claude-art)) ----
     public static final RegistryObject<Item> HIDDEN_SEAL = ITEMS.register("hidden_seal",
             () -> new BlockItem(ModBlocks.HIDDEN_SEAL.get(), new Item.Properties()));
+
+    // ---- Catalysts (MAGIC-COMBAT-PLAN §3a, §3a2) ----
+    /** Apprentice wand: cheap, one hand, wand scale, off-hand free. */
+    public static final RegistryObject<Item> APPRENTICE_WAND = ITEMS.register("apprentice_wand",
+            () -> new com.projectzero.magic.CatalystItem(com.projectzero.magic.CatalystItem.Kind.WAND,
+                    com.projectzero.magic.MagicRules.STARTER_WAND_POWER, new Item.Properties()));
+    /** Apprentice mage staff: two hands, full scale. Not the monk's polearm staff. */
+    public static final RegistryObject<Item> APPRENTICE_STAFF = ITEMS.register("apprentice_staff",
+            () -> new com.projectzero.magic.CatalystItem(com.projectzero.magic.CatalystItem.Kind.STAFF,
+                    com.projectzero.magic.MagicRules.STARTER_STAFF_POWER, new Item.Properties()));
+    /** Creative test wands: testing tools only, never loot. Each school's wand ships with its school. */
+    public static final RegistryObject<Item> TEST_WAND_ARCANE = ITEMS.register("test_wand_arcane",
+            () -> new com.projectzero.magic.TestWandItem(com.projectzero.magic.MagicElement.ARCANE));
+
+    /** The registered test wand for {@code element}, or null if its school has not shipped yet. */
+    public static Item testWand(com.projectzero.magic.MagicElement element) {
+        return switch (element) {
+            case ARCANE -> TEST_WAND_ARCANE.get();
+            default -> null;
+        };
+    }
 }

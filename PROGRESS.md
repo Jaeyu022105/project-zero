@@ -4,7 +4,7 @@ Where the project stands against the plan, in one page. `DESIGN-DOCUMENT.md` is 
 
 **Every agent keeps this file current** (AGENTS.md §3): when you finish or start a piece of work, move it between the lists below, and when the owner adds to the plan, add a line to the plan log at the bottom in the same commit as the design doc change.
 
-Last updated: **2026-12-05**
+Last updated: **2026-12-06**
 
 ---
 
@@ -63,6 +63,7 @@ Last updated: **2026-12-05**
 
 ## In progress
 
+- **Pure magic combat M1-M3 [Implemented, build passed, in-game check pending] 2026-12-06** (§19a, `.agents/plans/MAGIC-COMBAT-PLAN.md`, branch `claude/magic-combat`): Apprentice Wand and Staff (`CatalystItem`), Arcane creative test wand with modes/level/scale; server cast state machine (`CastService`: Opening, charge tiers, release, Backlash, cast poise, queued casts, mana/cooldown, wand ×0.65 scale); left-click Mana Bolt chain (bolt, bolt, split shot) and held Piercing Ray (tiers at 10/24/40 ticks, pierce 1/3/6); `SpellProjectileEntity`; casting circles with draw-in, rune rings, element geometry, Mage Circle halos, charge rings, staff ground circle, collapse/shockwave and backlash flicker; 15 cast/ward poses; Lattice Ward on right-click (3 wand / 7 staff panels, regrow, type multipliers, Ward Break), Perfect Ward reflect/knockback, Mana Skin, Repulse, Blink; `/pz wand`, `/pz magic load|circle|mana|info`. `PROTOCOL_VERSION` 34. Spell wheel, shoulder camera and M5+ are next.
 - **Minimap rework and slanted HUD [Implemented, build pending] 2026-12-03** (§11): the minimap turns with the view (N key or `ui.minimapNorthUp` for north-up), has a bold outlined center arrow, a compass bezel with turning N/E/S/W, smooth sub-block movement, other players as facing arrows, and a slanted area tab that slides in on a new biome or sealed zone. HP and MP moved to a slanted player frame top left, with party rows ready for a future party system. Needs a build and an in-game look on the owner's PC.
 - **Design polish pass [Implemented, in-game look pending] 2026-12-05:** shared `SystemUi` kit; Hunter's Notes, Dialogue and Trade screens restyled; Skills window gets Skill Point upgrade buttons, tier pips and reroll keep pins (`SkillProgressPacket`); frame-rate-independent HUD bars; parry hitstop flash, camera shake and FOV punch.
 - **Animation polish [Implemented, build passed] 2026-12-01:** stronger walk/run, sprint, idle, jump, fall, landing, crouch and turning accents in first and third person; distinct block/entity interactions and block placement; unique poses for 14 active skills; full-body sword/axe/slam chains with torso bracing and leg counter-steps; Colossus Breaker hit and ground wave aligned to its strike pose, with block debris and nearby camera quake. Build passed with the owner's Java 21 runtime; in-game review is still pending.

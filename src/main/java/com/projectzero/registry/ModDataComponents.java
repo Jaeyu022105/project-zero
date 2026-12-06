@@ -69,6 +69,31 @@ public final class ModDataComponents {
                     .networkSynchronized(ByteBufCodecs.VAR_LONG)
                     .build());
 
+    // ---- Catalysts (MAGIC-COMBAT-PLAN §3a, §3a2, §3e) ----
+    /** The spell a catalyst's left-click casts (spell wheel). Absent = Mana Bolt chain / Piercing Ray. */
+    public static final RegistryObject<DataComponentType<ResourceLocation>> CATALYST_LOADED_SPELL =
+            DATA_COMPONENTS.register("catalyst_loaded_spell", () -> DataComponentType.<ResourceLocation>builder()
+                    .persistent(ResourceLocation.CODEC)
+                    .networkSynchronized(ResourceLocation.STREAM_CODEC)
+                    .build());
+    /** Test wands: 0 Normal, 1 Free (no mana), 2 Free + no cooldown. */
+    public static final RegistryObject<DataComponentType<Integer>> TEST_WAND_MODE = intComponent("test_wand_mode");
+    /** Test wands: the level (1..200) used for spell power and spell size. */
+    public static final RegistryObject<DataComponentType<Integer>> TEST_WAND_LEVEL = intComponent("test_wand_level");
+    /** Test wands: true = cast at staff scale instead of wand scale. */
+    public static final RegistryObject<DataComponentType<Boolean>> TEST_WAND_STAFF_SCALE =
+            DATA_COMPONENTS.register("test_wand_staff_scale", () -> DataComponentType.<Boolean>builder()
+                    .persistent(Codec.BOOL)
+                    .networkSynchronized(ByteBufCodecs.BOOL)
+                    .build());
+
+    private static RegistryObject<DataComponentType<Integer>> intComponent(String name) {
+        return DATA_COMPONENTS.register(name, () -> DataComponentType.<Integer>builder()
+                .persistent(Codec.INT)
+                .networkSynchronized(ByteBufCodecs.VAR_INT)
+                .build());
+    }
+
     private static RegistryObject<DataComponentType<String>> textComponent(String name) {
         return DATA_COMPONENTS.register(name, () -> DataComponentType.<String>builder().persistent(Codec.STRING).networkSynchronized(ByteBufCodecs.STRING_UTF8).build());
     }

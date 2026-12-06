@@ -51,10 +51,10 @@ Status: ✅ done · 🔨 in progress · ⏳ next · ⬜ later
 
 ## Phase 6: Magic, continents and secrets (owner expansion 2026-12-02, DESIGN-DOCUMENT §9, §11, §13, §16g, §16h, §19, §20)
 27. ⬜ **Pure magic combat** (DESIGN-DOCUMENT §19a, full plan `.agents/plans/MAGIC-COMBAT-PLAN.md` §13):
-    - M1 ⬜ Casting core: `MagicRules`, `CastService`, `CATALYST` class, wand and staff, Mana Bolt chain, Piercing Ray, spell projectiles, packets, Arcane test wand.
-    - M2 ⬜ Circles and cast poses v1, bolt and ray VFX, sounds.
-    - M3 ⬜ Wards: Lattice Ward, Perfect Ward, Ward Break, Mana Skin, Repulse, Blink.
-    - M4 ⬜ Shoulder camera, aim assist, spell wheel.
+    - M1 🔨 Casting core: `MagicRules`, `CastService`, `CATALYST` class, wand and staff, Mana Bolt chain, Piercing Ray, spell projectiles, packets, Arcane test wand.
+    - M2 🔨 Circles and cast poses v1, bolt and ray VFX, sounds.
+    - M3 🔨 Wards: Lattice Ward, Perfect Ward, Ward Break, Mana Skin, Repulse, Blink.
+    - M4 ⏳ Shoulder camera, aim assist, spell wheel.
     - M5 ⬜ School pack 1 (Arcane, Sun, Frost, Storm), reactions, environment bonuses, Arcane damage tag.
     - M6 ⬜ Enemy casters and counters (Counterseal, Unweave, Mirror Ward, Goblin Hexer, Rift Magus).
     - M7 ⬜ Mana control: Veil, Ambush, Unveil, Mana Sense, veins and mana-dead zones.
