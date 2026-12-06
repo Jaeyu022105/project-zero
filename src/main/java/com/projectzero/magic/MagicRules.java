@@ -174,6 +174,8 @@ public final class MagicRules {
     public static final int CINEMATIC_MIN_TICKS = 40, CINEMATIC_MAX_TICKS = 80;
     /** Client "short" cinematic option: cut to this many ticks (straight to the impact). */
     public static final int CINEMATIC_SHORT_TICKS = 24;
+    /** How far the camera stands back: 2.2 blocks per block of radius plus 6, from 8 up to 80 blocks. */
+    public static final double CINEMATIC_DISTANCE_PER_RADIUS = 2.2, CINEMATIC_MIN_DISTANCE = 8.0, CINEMATIC_MAX_DISTANCE = 80.0;
 
     public static int cinematicTicks(double radius) {
         return (int) Math.max(CINEMATIC_MIN_TICKS, Math.min(CINEMATIC_MAX_TICKS, CINEMATIC_MIN_TICKS + radius * 1.25));

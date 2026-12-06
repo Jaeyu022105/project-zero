@@ -98,7 +98,9 @@ public final class UltimateCamera {
             away = new Vec3(-look.x, 0, -look.z);
         }
         away = away.lengthSqr() < 1.0E-6 ? new Vec3(0, 0, 1) : away.normalize();
-        double dist = Mth.clamp(radius * 1.1 + 6.0, 8.0, 44.0);
+        // The widest ultimates (Skyfall at high level, Winter's Verdict, Dawnbreak) pull out 60-80 blocks.
+        double dist = Mth.clamp(radius * MagicRules.CINEMATIC_DISTANCE_PER_RADIUS + 6.0,
+                MagicRules.CINEMATIC_MIN_DISTANCE, MagicRules.CINEMATIC_MAX_DISTANCE);
         Vec3 shot = focus.add(away.scale(dist)).add(0, dist * 0.55 + 4.0, 0);
         Vec3 target = focus.add(0, Math.min(MagicRules.ULT_SKY_HEIGHT * 0.4, 4.0 + radius * 0.3), 0);
         // Never through a hill or a ceiling: stop short of the first block on the way out from the eyes.
