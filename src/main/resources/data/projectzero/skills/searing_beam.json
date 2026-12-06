@@ -1,0 +1,35 @@
+{
+  "id": "projectzero:searing_beam",
+  "type": "active",
+  "source": "school",
+  "school": "sun",
+  "element": "sun",
+  "tier": 3,
+  "role": "attack",
+  "cast": {
+    "type": "channel",
+    "windup_ticks": 6,
+    "move_speed": 0.45,
+    "interruptible": true
+  },
+  "circle": {
+    "style": "sun",
+    "radius": 1.1,
+    "placement": "catalyst"
+  },
+  "mana_cost": 22,
+  "cooldown_ticks": 100,
+  "unlock_level": 20,
+  "behavior": "projectzero:searing_beam",
+  "params": {
+    "damage": 2.0,
+    "range": 16.0,
+    "interval_ticks": 4,
+    "ramp_per_hit": 0.15,
+    "ramp_max": 10,
+    "max_ticks": 100
+  },
+  "analysis": {
+    "learnable": true
+  }
+}

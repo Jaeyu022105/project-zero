@@ -165,6 +165,10 @@ public final class WardService {
             event.setCanceled(true);
             return;
         }
+        if (StanceService.absorb(player, event)) {
+            event.setCanceled(true);
+            return;
+        }
         WardState s = STATES.get(player.getUUID());
         if (s == null || !s.warding) return;
         Vec3 from = sourcePos(source);
@@ -294,6 +298,9 @@ public final class WardService {
         // TODO(sound): our own glass burst.
         level.playSound(null, at.x, at.y, at.z, SoundEvents.GLASS_BREAK, SoundSource.PLAYERS, 1.0F, 0.8F);
         broadcast(player, s, WardStatePacket.EVENT_BREAK, 0);
+        // Screen-edge cracks for the warder (§9e).
+        com.projectzero.network.ModNetwork.sendToPlayer(player, new com.projectzero.network.SpellFxPacket(
+                com.projectzero.network.SpellFxPacket.KIND_CRACK, 0, 0, 0, 0, 0, 0, 1.0F, MagicElement.ARCANE.edge, 30, 0));
         player.displayClientMessage(Component.translatable("magic.projectzero.ward_break").withStyle(ChatFormatting.RED), true);
     }
 

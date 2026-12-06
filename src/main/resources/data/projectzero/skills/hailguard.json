@@ -1,0 +1,30 @@
+{
+  "id": "projectzero:hailguard",
+  "type": "active",
+  "source": "school",
+  "school": "frost",
+  "element": "frost",
+  "tier": 3,
+  "role": "defense",
+  "cast": {
+    "type": "stance",
+    "windup_ticks": 8,
+    "move_speed": 0.8,
+    "interruptible": false
+  },
+  "circle": {
+    "style": "frost",
+    "radius": 0.9,
+    "placement": "catalyst"
+  },
+  "mana_cost": 20,
+  "cooldown_ticks": 100,
+  "unlock_level": 20,
+  "behavior": "projectzero:hailguard",
+  "params": {
+    "drain_per_second": 3.0
+  },
+  "analysis": {
+    "learnable": true
+  }
+}

@@ -2,6 +2,8 @@ package com.projectzero.magic;
 
 import com.projectzero.combat.ParryableProjectile;
 import com.projectzero.fx.Fx;
+import com.projectzero.network.ModNetwork;
+import com.projectzero.network.SpellFxPacket;
 import com.projectzero.registry.ModEntities;
 import com.projectzero.skills.HitJuice;
 import net.minecraft.nbt.CompoundTag;
@@ -24,24 +26,38 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 
 /**
- * A data-driven spell projectile (Mana Bolt, split shot, reflected bolts; later every school's
- * bolts). Straight flight, no gravity, white core and element rim drawn by
- * {@code SpellProjectileRenderer}. Server decides every hit.
+ * A data-driven spell projectile. Straight flight, no gravity, white core and element rim drawn by
+ * {@code SpellProjectileRenderer}; the server decides every hit. Kinds (§6, §9d):
+ * BOLT (Mana Bolt, Bolt Stream), LANCE (Ember Lance: bursts in an area), BALL (Ball Lightning:
+ * slow, zaps what is near its path, pops at the end), MOTE (Seeker Motes: homes on a target),
+ * SHARD (Rime Shards: short-lived, small).
  */
 public class SpellProjectileEntity extends Projectile implements ParryableProjectile {
+    public static final int KIND_BOLT = 0, KIND_LANCE = 1, KIND_BALL = 2, KIND_MOTE = 3, KIND_SHARD = 4;
+
     private static final EntityDataAccessor<Integer> ELEMENT =
             SynchedEntityData.defineId(SpellProjectileEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Float> SIZE =
             SynchedEntityData.defineId(SpellProjectileEntity.class, EntityDataSerializers.FLOAT);
+    private static final EntityDataAccessor<Integer> KIND =
+            SynchedEntityData.defineId(SpellProjectileEntity.class, EntityDataSerializers.INT);
 
     private float damage = 2.0F;
     private float poise = 1.0F;
     private int pierce;
     private int maxLife = 30;
     private int life;
+    /** LANCE / BALL: area of the end burst (blocks). */
+    private float burstRadius;
+    /** BALL: zaps hostiles this close every few ticks, for this damage. */
+    private float zapRadius;
+    private float zapDamage;
+    /** MOTE: the entity it homes on (-1 = none). */
+    private int homingId = -1;
     private final Set<Integer> struck = new HashSet<>();
 
     /** Set by {@link #reflect} so the hit that triggered it does not also consume the bolt. */
@@ -65,10 +81,32 @@ public class SpellProjectileEntity extends Projectile implements ParryableProjec
         return p;
     }
 
+    public SpellProjectileEntity kind(int kind) {
+        entityData.set(KIND, kind);
+        return this;
+    }
+
+    public SpellProjectileEntity burst(float radius) {
+        this.burstRadius = radius;
+        return this;
+    }
+
+    public SpellProjectileEntity zap(float radius, float dmg) {
+        this.zapRadius = radius;
+        this.zapDamage = dmg;
+        return this;
+    }
+
+    public SpellProjectileEntity homing(Entity target) {
+        this.homingId = target.getId();
+        return this;
+    }
+
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         builder.define(ELEMENT, 0);
         builder.define(SIZE, 0.25F);
+        builder.define(KIND, KIND_BOLT);
     }
 
     public MagicElement element() {
@@ -77,6 +115,10 @@ public class SpellProjectileEntity extends Projectile implements ParryableProjec
 
     public float size() {
         return entityData.get(SIZE);
+    }
+
+    public int kind() {
+        return entityData.get(KIND);
     }
 
     public float damage() {
@@ -91,28 +133,90 @@ public class SpellProjectileEntity extends Projectile implements ParryableProjec
     @Override
     public void tick() {
         super.tick();
-        Vec3 vel = getDeltaMovement();
+        int kind = kind();
         if (!level().isClientSide()) {
             if (++life > maxLife) {
+                if (kind == KIND_BALL || kind == KIND_LANCE) areaBurst();
                 fizzle();
                 return;
             }
+            if (kind == KIND_MOTE) steer();
+            if (kind == KIND_BALL && zapRadius > 0 && life % 5 == 0) zapAround();
             HitResult hit = ProjectileUtil.getHitResultOnMoveVector(this, this::canHitEntity);
             if (hit.getType() != HitResult.Type.MISS) {
                 this.onHit(hit);
                 if (isRemoved()) return;
             }
         } else {
-            // Trail: a few motes in the element rim, short and sharp (§9d).
-            MagicElement el = element();
-            level().addParticle(Fx.mote(el.edge, 0.6F + size()), getX(), getY(), getZ(), 0, 0, 0);
-            if (tickCount % 2 == 0) {
-                level().addParticle(Fx.glow(el.core, 0.4F + size()), getX() - vel.x * 0.5, getY() - vel.y * 0.5,
-                        getZ() - vel.z * 0.5, 0, 0, 0);
-            }
+            trail(kind);
         }
+        Vec3 vel = getDeltaMovement();
         setPos(getX() + vel.x, getY() + vel.y, getZ() + vel.z);
         ProjectileUtil.rotateTowardsMovement(this, 1.0F);
+    }
+
+    /** Client trail: short and sharp for bolts, embers for lances, crackle for balls (§9d). */
+    private void trail(int kind) {
+        Vec3 vel = getDeltaMovement();
+        MagicElement el = element();
+        switch (kind) {
+            case KIND_LANCE -> {
+                level().addParticle(Fx.spark(el.edge, 0.7F), getX() - vel.x * 0.6, getY() - vel.y * 0.6, getZ() - vel.z * 0.6,
+                        (random.nextDouble() - 0.5) * 0.05, -0.04, (random.nextDouble() - 0.5) * 0.05);
+                if (tickCount % 2 == 0) level().addParticle(Fx.glow(el.core, 0.6F + size()), getX(), getY(), getZ(), 0, 0, 0);
+            }
+            case KIND_BALL -> {
+                if (tickCount % 2 == 0) level().addParticle(Fx.spark(el.edge, 0.9F),
+                        getX() + (random.nextDouble() - 0.5) * size() * 2, getY() + (random.nextDouble() - 0.5) * size() * 2,
+                        getZ() + (random.nextDouble() - 0.5) * size() * 2, 0, 0, 0);
+            }
+            case KIND_SHARD -> {
+                if (tickCount % 2 == 0) level().addParticle(Fx.mote(el.edge, 0.4F), getX(), getY(), getZ(), 0, 0, 0);
+            }
+            default -> {
+                level().addParticle(Fx.mote(el.edge, 0.6F + size()), getX(), getY(), getZ(), 0, 0, 0);
+                if (tickCount % 2 == 0) {
+                    level().addParticle(Fx.glow(el.core, 0.4F + size()), getX() - vel.x * 0.5, getY() - vel.y * 0.5,
+                            getZ() - vel.z * 0.5, 0, 0, 0);
+                }
+            }
+        }
+    }
+
+    /** Motes turn toward their target, up to 25° a tick. */
+    private void steer() {
+        if (homingId < 0) return;
+        Entity t = level().getEntity(homingId);
+        if (t == null || !t.isAlive()) {
+            homingId = -1;
+            return;
+        }
+        Vec3 vel = getDeltaMovement();
+        double speed = Math.max(0.6, vel.length());
+        Vec3 want = t.getBoundingBox().getCenter().subtract(position()).normalize();
+        Vec3 cur = vel.normalize();
+        double dot = Math.max(-1, Math.min(1, cur.dot(want)));
+        double ang = Math.acos(dot);
+        double max = Math.toRadians(25);
+        Vec3 dir = ang <= max ? want : cur.scale(Math.sin(ang - max)).add(want.scale(Math.sin(max))).normalize();
+        setDeltaMovement(dir.scale(speed));
+        hasImpulse = true;
+    }
+
+    /** Ball Lightning: zap every hostile near the ball with a little arc. */
+    private void zapAround() {
+        if (!(getOwner() instanceof ServerPlayer caster) || !(level() instanceof ServerLevel sl)) return;
+        List<LivingEntity> near = sl.getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(zapRadius),
+                e -> MagicDamage.canHit(caster, e) && e.distanceToSqr(this) <= zapRadius * zapRadius);
+        for (LivingEntity e : near) {
+            MagicDamage.hit(caster, e, zapDamage, 1.0, element(), this, HitJuice.Weight.LIGHT);
+            ModNetwork.sendToTrackingEntity(this, new SpellFxPacket(SpellFxPacket.KIND_ARC, getX(), getY(), getZ(),
+                    e.getX(), e.getY(0.6), e.getZ(), 0.08F, element().edge, 4, 0));
+        }
+        if (!near.isEmpty()) {
+            // TODO(sound): our own crackle.
+            sl.playSound(null, getX(), getY(), getZ(), SoundEvents.TRIDENT_HIT, SoundSource.PLAYERS, 0.4F, 1.8F);
+        }
     }
 
     @Override
@@ -129,7 +233,8 @@ public class SpellProjectileEntity extends Projectile implements ParryableProjec
         struck.add(target.getId());
         if (target instanceof LivingEntity living) {
             if (getOwner() instanceof ServerPlayer caster) {
-                MagicDamage.hit(caster, living, damage, poise, element(), this, HitJuice.Weight.LIGHT);
+                MagicDamage.hit(caster, living, damage, poise, element(), this,
+                        kind() == KIND_LANCE ? HitJuice.Weight.HEAVY : HitJuice.Weight.LIGHT);
             } else {
                 living.hurt(damageSources().indirectMagic(this, getOwner()), damage);
             }
@@ -139,15 +244,23 @@ public class SpellProjectileEntity extends Projectile implements ParryableProjec
             reflected = false;
             return;
         }
-        burst();
-        if (pierce-- <= 0) discard();
+        // Ball Lightning rolls on through mobs and pops at the end of its life.
+        if (kind() == KIND_BALL) return;
+        if (pierce-- <= 0) {
+            if (kind() == KIND_LANCE) areaBurst();
+            burstFx();
+            discard();
+        } else {
+            burstFx();
+        }
     }
 
     @Override
     protected void onHitBlock(BlockHitResult result) {
         if (level().isClientSide()) return;
         setPos(result.getLocation());
-        burst();
+        if (kind() == KIND_LANCE || kind() == KIND_BALL) areaBurst();
+        burstFx();
         discard();
     }
 
@@ -158,19 +271,39 @@ public class SpellProjectileEntity extends Projectile implements ParryableProjec
         damage = (float) (damage * mult);
         struck.clear();
         life = 0;
+        homingId = -1;
         double speed = Math.max(1.2, getDeltaMovement().length());
         setDeltaMovement(dir.normalize().scale(speed));
         hasImpulse = true;
     }
 
-    private void burst() {
+    /** Lance burst / ball pop: half damage to every hostile in the radius (the direct target already took its hit). */
+    private void areaBurst() {
+        if (burstRadius <= 0 || !(getOwner() instanceof ServerPlayer caster) || !(level() instanceof ServerLevel sl)) return;
+        float r = burstRadius;
+        for (LivingEntity e : sl.getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(r),
+                e -> MagicDamage.canHit(caster, e) && e.distanceToSqr(this) <= r * r && !struck.contains(e.getId()))) {
+            MagicDamage.hit(caster, e, damage * 0.5, poise * 0.5, element(), this, HitJuice.Weight.LIGHT);
+        }
+        MagicElement el = element();
+        ModNetwork.sendToTrackingEntity(this, new SpellFxPacket(SpellFxPacket.KIND_RING, getX(), getY() - 0.4, getZ(), 0, 1, 0,
+                r, el.edge, 10, 20));
+        sl.sendParticles(Fx.spark(el.edge, 1.1F), getX(), getY(), getZ(), 14, r * 0.3, r * 0.3, r * 0.3, 0.2);
+        // TODO(sound): our own element burst.
+        sl.playSound(null, getX(), getY(), getZ(), el == MagicElement.SUN ? SoundEvents.FIRECHARGE_USE : SoundEvents.TRIDENT_THUNDER.value(),
+                SoundSource.PLAYERS, el == MagicElement.SUN ? 0.8F : 0.35F, 1.4F);
+    }
+
+    private void burstFx() {
         if (!(level() instanceof ServerLevel sl)) return;
         MagicElement el = element();
-        sl.sendParticles(Fx.shard(el.edge, 0.9F), getX(), getY(), getZ(), 6, 0.08, 0.08, 0.08, 0.12);
-        sl.sendParticles(Fx.rune(el.edge, 0.7F), getX(), getY(), getZ(), 2, 0.1, 0.1, 0.1, 0.02);
+        int n = kind() == KIND_SHARD ? 3 : 6;
+        sl.sendParticles(Fx.shard(el.edge, 0.9F), getX(), getY(), getZ(), n, 0.08, 0.08, 0.08, 0.12);
+        if (kind() != KIND_SHARD) sl.sendParticles(Fx.rune(el.edge, 0.7F), getX(), getY(), getZ(), 2, 0.1, 0.1, 0.1, 0.02);
         sl.sendParticles(Fx.glow(el.core, 1.0F + size()), getX(), getY(), getZ(), 1, 0, 0, 0, 0);
         // TODO(sound): our own crystal ping per element.
-        sl.playSound(null, getX(), getY(), getZ(), SoundEvents.AMETHYST_CLUSTER_HIT, SoundSource.PLAYERS, 0.6F, 1.6F);
+        sl.playSound(null, getX(), getY(), getZ(), el == MagicElement.FROST ? SoundEvents.GLASS_HIT : SoundEvents.AMETHYST_CLUSTER_HIT,
+                SoundSource.PLAYERS, kind() == KIND_SHARD ? 0.3F : 0.6F, 1.6F);
     }
 
     private void fizzle() {
@@ -190,11 +323,15 @@ public class SpellProjectileEntity extends Projectile implements ParryableProjec
         super.addAdditionalSaveData(tag);
         tag.putInt("Element", entityData.get(ELEMENT));
         tag.putFloat("Size", size());
+        tag.putInt("Kind", kind());
         tag.putFloat("Damage", damage);
         tag.putFloat("Poise", poise);
         tag.putInt("Pierce", pierce);
         tag.putInt("MaxLife", maxLife);
         tag.putInt("Life", life);
+        tag.putFloat("Burst", burstRadius);
+        tag.putFloat("ZapRadius", zapRadius);
+        tag.putFloat("ZapDamage", zapDamage);
     }
 
     @Override
@@ -202,10 +339,14 @@ public class SpellProjectileEntity extends Projectile implements ParryableProjec
         super.readAdditionalSaveData(tag);
         entityData.set(ELEMENT, tag.getInt("Element"));
         entityData.set(SIZE, tag.getFloat("Size"));
+        entityData.set(KIND, tag.getInt("Kind"));
         damage = tag.getFloat("Damage");
         poise = tag.getFloat("Poise");
         pierce = tag.getInt("Pierce");
         maxLife = tag.getInt("MaxLife");
         life = tag.getInt("Life");
+        burstRadius = tag.getFloat("Burst");
+        zapRadius = tag.getFloat("ZapRadius");
+        zapDamage = tag.getFloat("ZapDamage");
     }
 }

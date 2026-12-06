@@ -1,0 +1,44 @@
+{
+  "id": "projectzero:glacial_spire",
+  "type": "active",
+  "source": "school",
+  "school": "frost",
+  "element": "frost",
+  "tier": 2,
+  "role": "area",
+  "cast": {
+    "type": "charged",
+    "windup_ticks": 4,
+    "charge_tiers": [
+      10,
+      24
+    ],
+    "overcharge_ticks": 40,
+    "move_speed": 0.6,
+    "interruptible": true
+  },
+  "circle": {
+    "style": "frost",
+    "radius": 1.1,
+    "placement": "catalyst"
+  },
+  "mana_cost": 18,
+  "cooldown_ticks": 60,
+  "unlock_level": 10,
+  "behavior": "projectzero:glacial_spire",
+  "params": {
+    "length": [
+      6,
+      9,
+      12
+    ],
+    "damage": [
+      5.0,
+      8.0,
+      12.0
+    ]
+  },
+  "analysis": {
+    "learnable": true
+  }
+}

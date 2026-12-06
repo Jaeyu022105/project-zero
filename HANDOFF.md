@@ -266,6 +266,27 @@ Additional player NBT keys (all copied on `PlayerEvent.Clone`):
 
 ---
 
+### Session Log — 2026-12-06 (Claude: pure magic combat M5)
+
+**Changes Made**
+- School pack 1 (§6a-§6d), 15 spells as skill JSONs with behaviors in `magic/SchoolSpells`: Arcane (Bolt Stream channel, Seeker Motes, Mana Cleave, Arcane Detonation), Sun (Ember Lance, Flashpoint, Searing Beam channel with heat ramp), Frost (Rime Shards, Glacial Spire, Frostwalk and Hailguard stances), Storm (Arc Lash chain, Thunderstep, Static Snare sigil, Ball Lightning). Creative test wands `test_wand_sun|frost|storm` cover each school.
+- New cast types: CHANNEL (mana slices every 5 ticks, max 200 ticks, sprint cancels, Backlash on hit), STANCE (`StanceService`, toggled, drains 15% of cost per second, casting anything else keeps it), SIGIL (`SigilService`, armed after 1 s, 3 per caster, seen only by the owner), motes (`MoteService`).
+- Reactions (§7) in `MagicReactions`: Shatter, Steam, Combust, Hollow (no healing), Conduct; bosses take half. A guard stops reactions chaining off their own splash.
+- Environment (§8): `MagicRules.environmentMult` (+25% / -15%: Frost near water or snow, Storm in rain, Sun in daylight, etc.). Weather zones are M12b (TODO).
+- Arcane damage tag: `DamageTag.ARCANE`; spell hits now feed their element into affinity and ailments.
+- `SpellProjectileEntity` gained kinds (bolt, lance, ball, mote, shard), homing, area burst and zaps. `MagicScheduler` runs delayed spell steps. New fx kinds: arc, spike, sigil, flash, crack (`MagicHudFx` draws the screen flash and the Ward Break edge cracks).
+- Numbers all in `MagicRules`. Placeholder vanilla sounds marked `TODO(sound)`. New spells have no HUD icons yet: the HUD shows initials (`TODO(claude-art)`).
+
+**Verification Executed**
+- `gradlew build` passed. A script checked every spell JSON has a behavior, a valid cast type and lang text. Not played in `runClient` (same limit as M1-M4).
+
+**Remaining Recommendations**
+1. Owner check §15 #6-#10 with `/pz wand sun|frost|storm`: reactions on a zombie (chill then Arcane bolt for Shatter, burn then frost for Steam), Frostwalk over water, Hailguard taking 3 hits, Static Snare arming, Arc Lash jumping farther in rain.
+2. Channel turn-rate cap (6°/tick) not added yet.
+3. Spell icons for all magic spells.
+
+---
+
 ## Known Gaps & What Needs Work
 
 ### Critical / Blocking

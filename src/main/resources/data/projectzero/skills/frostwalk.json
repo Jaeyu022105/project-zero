@@ -1,0 +1,30 @@
+{
+  "id": "projectzero:frostwalk",
+  "type": "active",
+  "source": "school",
+  "school": "frost",
+  "element": "frost",
+  "tier": 2,
+  "role": "mobility",
+  "cast": {
+    "type": "stance",
+    "windup_ticks": 6,
+    "move_speed": 0.8,
+    "interruptible": false
+  },
+  "circle": {
+    "style": "frost",
+    "radius": 0.8,
+    "placement": "catalyst"
+  },
+  "mana_cost": 10,
+  "cooldown_ticks": 40,
+  "unlock_level": 10,
+  "behavior": "projectzero:frostwalk",
+  "params": {
+    "drain_per_second": 1.5
+  },
+  "analysis": {
+    "learnable": true
+  }
+}

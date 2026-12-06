@@ -89,6 +89,14 @@ public final class AffinityService {
         Entity attacker = source.getEntity();
         Entity direct = source.getDirectEntity();
 
+        // 0. A player's spell hit carries its element (MAGIC-COMBAT-PLAN §7, §11).
+        com.projectzero.magic.MagicElement spellEl = com.projectzero.magic.MagicDamage.activeElement();
+        if (spellEl != null && attacker instanceof ServerPlayer) {
+            DamageTag t = spellEl.damageTag();
+            if (t != null) tags.add(t);
+            return tags;
+        }
+
         // 1. Active skill cast via BossAffinity.begin/end.
         ServerPlayer skillCaster = BossAffinity.activeCaster();
         BossAffinity.Element skillEl = BossAffinity.activeElement();

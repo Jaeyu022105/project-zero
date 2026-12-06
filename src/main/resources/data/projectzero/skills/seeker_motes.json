@@ -1,0 +1,32 @@
+{
+  "id": "projectzero:seeker_motes",
+  "type": "active",
+  "source": "school",
+  "school": "arcane",
+  "element": "arcane",
+  "tier": 2,
+  "role": "attack",
+  "cast": {
+    "type": "snap",
+    "windup_ticks": 4,
+    "move_speed": 0.85,
+    "interruptible": false
+  },
+  "circle": {
+    "style": "arcane",
+    "radius": 0.8,
+    "placement": "catalyst"
+  },
+  "mana_cost": 18,
+  "cooldown_ticks": 240,
+  "unlock_level": 10,
+  "behavior": "projectzero:seeker_motes",
+  "params": {
+    "motes": 5,
+    "damage": 3.0,
+    "poise": 1.5
+  },
+  "analysis": {
+    "learnable": true
+  }
+}

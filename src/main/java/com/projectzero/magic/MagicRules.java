@@ -175,4 +175,90 @@ public final class MagicRules {
     public static int level(Player player) {
         return LevelingService.get(player).level();
     }
+
+    // ---- M5: environment (§6d, §6e, §7) ----
+
+    /** Frost and Storm spells are stronger in their weather (§6d, §6e). */
+    public static final double ENV_BONUS = 0.25;
+    /** Frost in deserts and the Nether, Sun in the rain (§6d, §7b). */
+    public static final double ENV_PENALTY = 0.15;
+    /** Frost counts water this close as its environment (blocks). */
+    public static final int FROST_WATER_RADIUS = 3;
+
+    /**
+     * Element x environment multiplier at the caster. TODO(M12b): ask WeatherZoneService first
+     * (conjured Tempest / Whiteout / Heatwave), then vanilla weather.
+     */
+    public static double environmentMult(MagicElement element, net.minecraft.server.level.ServerLevel level,
+                                         net.minecraft.core.BlockPos pos) {
+        boolean rain = level.isRainingAt(pos.above()) || level.isRainingAt(pos);
+        boolean snow = level.isRaining() && level.getBiome(pos).value().coldEnoughToSnow(pos);
+        boolean nether = level.dimension() == net.minecraft.world.level.Level.NETHER;
+        return switch (element) {
+            case FROST -> {
+                boolean desert = level.getBiome(pos).is(net.minecraftforge.common.Tags.Biomes.IS_DESERT);
+                if (nether || desert) yield 1.0 - ENV_PENALTY;
+                yield rain || snow || nearWater(level, pos) ? 1.0 + ENV_BONUS : 1.0;
+            }
+            case STORM -> rain || level.isThundering() && level.canSeeSky(pos) ? 1.0 + ENV_BONUS : 1.0;
+            case SUN -> rain ? 1.0 - ENV_PENALTY : 1.0;
+            default -> 1.0;
+        };
+    }
+
+    private static boolean nearWater(net.minecraft.server.level.ServerLevel level, net.minecraft.core.BlockPos pos) {
+        int r = FROST_WATER_RADIUS;
+        for (net.minecraft.core.BlockPos p : net.minecraft.core.BlockPos.betweenClosed(pos.offset(-r, -2, -r), pos.offset(r, 1, r))) {
+            if (level.getFluidState(p).is(net.minecraft.tags.FluidTags.WATER)) return true;
+        }
+        return false;
+    }
+
+    /** Wet for Conduct and Storm jumps: in water, rain or bubbles (§6e, §7). */
+    public static boolean isWet(net.minecraft.world.entity.Entity e) {
+        return e.isInWaterRainOrBubble();
+    }
+
+    // ---- M5: reactions (§7) ----
+
+    /** Shatter (Chill then Storm): bonus burst as a fraction of the hit, and poise. */
+    public static final double SHATTER_BONUS = 0.40;
+    public static final double SHATTER_POISE = 14.0;
+    /** Steam (Burn then Frost): blinds mobs in this radius for this long. */
+    public static final double STEAM_RADIUS = 2.5;
+    public static final int STEAM_BLIND_TICKS = 40;
+    /** Combust (Poison then Sun): small explosion damage as a fraction of the hit, radius. */
+    public static final double COMBUST_FRACTION = 0.6;
+    public static final double COMBUST_RADIUS = 2.5;
+    /** Hollow (Curse then Soul): no healing and mana leak to the caster. */
+    public static final int HOLLOW_TICKS = 100;
+    public static final int HOLLOW_MANA_PER_SECOND = 3;
+    /** Conduct (Storm on a wet target): jumps to every wet target in this radius at this fraction. */
+    public static final double CONDUCT_RADIUS = 4.0;
+    public static final double CONDUCT_FRACTION = 0.5;
+    /** Bosses take reactions at half strength (§7). */
+    public static final double BOSS_REACTION_MULT = 0.5;
+
+    // ---- M5: cast types ----
+
+    /** Channels spend their mana_cost per second in slices this often (ticks). */
+    public static final int CHANNEL_MANA_INTERVAL = 5;
+    /** Longest a channel runs if the button is never released (ticks). */
+    public static final int CHANNEL_MAX_TICKS = 200;
+    /** Stances drain this fraction of their mana_cost every second. */
+    public static final double STANCE_DRAIN_FRACTION = 0.15;
+    /** Sigils: default arm delay and lifetime (ticks), and how many a caster may keep at once. */
+    public static final int SIGIL_ARM_TICKS = 20;
+    public static final int SIGIL_LIFE_TICKS = 600;
+    public static final int SIGIL_MAX_PER_CASTER = 3;
+    public static final double SIGIL_PLACE_RANGE = 16.0;
+    /** Seeker Motes: motes, how long they orbit, and the most motes kept at once. */
+    public static final int MOTE_COUNT = 5;
+    public static final int MOTE_TICKS = 160;
+    /** Hailguard: plates and the time a used plate takes to re-form (ticks). */
+    public static final int HAILGUARD_PLATES = 3;
+    public static final int HAILGUARD_REFORM_TICKS = 100;
+    /** Frostwalk: freeze radius under the feet and how long the frost trail chills (ticks). */
+    public static final int FROSTWALK_RADIUS = 2;
+    public static final int FROST_TRAIL_TICKS = 80;
 }

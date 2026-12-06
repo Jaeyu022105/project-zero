@@ -1,0 +1,44 @@
+{
+  "id": "projectzero:ember_lance",
+  "type": "active",
+  "source": "school",
+  "school": "sun",
+  "element": "sun",
+  "tier": 1,
+  "role": "attack",
+  "cast": {
+    "type": "charged",
+    "windup_ticks": 4,
+    "charge_tiers": [
+      8,
+      20
+    ],
+    "overcharge_ticks": 40,
+    "move_speed": 0.6,
+    "interruptible": true
+  },
+  "circle": {
+    "style": "sun",
+    "radius": 1.0,
+    "placement": "catalyst"
+  },
+  "mana_cost": 14,
+  "cooldown_ticks": 30,
+  "unlock_level": 1,
+  "behavior": "projectzero:ember_lance",
+  "params": {
+    "damage": [
+      5.0,
+      9.0,
+      14.0
+    ],
+    "burst_radius": [
+      1.0,
+      1.8,
+      2.6
+    ]
+  },
+  "analysis": {
+    "learnable": true
+  }
+}

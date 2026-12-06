@@ -37,6 +37,9 @@ public final class MagicDamage {
                               MagicElement element, @Nullable Entity direct, HitJuice.Weight weight) {
         if (!canHit(caster, target) || amount <= 0) return false;
         target.invulnerableTime = 0;
+        amount += MagicReactions.beforeHit(caster, target, element, amount);
+        if (!target.isAlive()) return false;
+        target.invulnerableTime = 0;
         activeElement = element;
         boolean landed;
         try {

@@ -54,8 +54,8 @@ Status: ✅ done · 🔨 in progress · ⏳ next · ⬜ later
     - M1 🔨 Casting core: `MagicRules`, `CastService`, `CATALYST` class, wand and staff, Mana Bolt chain, Piercing Ray, spell projectiles, packets, Arcane test wand.
     - M2 🔨 Circles and cast poses v1, bolt and ray VFX, sounds.
     - M3 🔨 Wards: Lattice Ward, Perfect Ward, Ward Break, Mana Skin, Repulse, Blink.
-    - M4 🔨 Shoulder camera, aim assist, spell wheel.
-    - M5 ⬜ School pack 1 (Arcane, Sun, Frost, Storm), reactions, environment bonuses, Arcane damage tag.
+    - M4 ✅ Shoulder camera, aim assist, spell wheel.
+    - M5 🔨 School pack 1 (Arcane, Sun, Frost, Storm), reactions, environment bonuses, Arcane damage tag.
     - M6 ⬜ Enemy casters and counters (Counterseal, Unweave, Mirror Ward, Goblin Hexer, Rift Magus).
     - M7 ⬜ Mana control: Veil, Ambush, Unveil, Mana Sense, veins and mana-dead zones.
     - M8 ⬜ Progression: Mage Circles, Spell Analysis, attunement, mastery, tier upgrades, Arcanist job.

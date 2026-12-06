@@ -1,0 +1,33 @@
+{
+  "id": "projectzero:rime_shards",
+  "type": "active",
+  "source": "school",
+  "school": "frost",
+  "element": "frost",
+  "tier": 1,
+  "role": "attack",
+  "cast": {
+    "type": "snap",
+    "windup_ticks": 3,
+    "move_speed": 0.85,
+    "interruptible": false
+  },
+  "circle": {
+    "style": "frost",
+    "radius": 0.7,
+    "placement": "catalyst"
+  },
+  "mana_cost": 10,
+  "cooldown_ticks": 20,
+  "unlock_level": 1,
+  "behavior": "projectzero:rime_shards",
+  "params": {
+    "shards": 7,
+    "damage": 2.2,
+    "spread_degrees": 12.0,
+    "life_ticks": 7
+  },
+  "analysis": {
+    "learnable": true
+  }
+}

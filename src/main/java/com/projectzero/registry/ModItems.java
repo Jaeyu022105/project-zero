@@ -217,11 +217,20 @@ public final class ModItems {
     /** Creative test wands: testing tools only, never loot. Each school's wand ships with its school. */
     public static final RegistryObject<Item> TEST_WAND_ARCANE = ITEMS.register("test_wand_arcane",
             () -> new com.projectzero.magic.TestWandItem(com.projectzero.magic.MagicElement.ARCANE));
+    public static final RegistryObject<Item> TEST_WAND_SUN = ITEMS.register("test_wand_sun",
+            () -> new com.projectzero.magic.TestWandItem(com.projectzero.magic.MagicElement.SUN));
+    public static final RegistryObject<Item> TEST_WAND_FROST = ITEMS.register("test_wand_frost",
+            () -> new com.projectzero.magic.TestWandItem(com.projectzero.magic.MagicElement.FROST));
+    public static final RegistryObject<Item> TEST_WAND_STORM = ITEMS.register("test_wand_storm",
+            () -> new com.projectzero.magic.TestWandItem(com.projectzero.magic.MagicElement.STORM));
 
     /** The registered test wand for {@code element}, or null if its school has not shipped yet. */
     public static Item testWand(com.projectzero.magic.MagicElement element) {
         return switch (element) {
             case ARCANE -> TEST_WAND_ARCANE.get();
+            case SUN -> TEST_WAND_SUN.get();
+            case FROST -> TEST_WAND_FROST.get();
+            case STORM -> TEST_WAND_STORM.get();
             default -> null;
         };
     }

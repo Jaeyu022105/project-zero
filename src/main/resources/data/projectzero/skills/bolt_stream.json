@@ -1,0 +1,35 @@
+{
+  "id": "projectzero:bolt_stream",
+  "type": "active",
+  "source": "school",
+  "school": "arcane",
+  "element": "arcane",
+  "tier": 2,
+  "role": "attack",
+  "cast": {
+    "type": "channel",
+    "windup_ticks": 5,
+    "move_speed": 0.5,
+    "interruptible": true
+  },
+  "circle": {
+    "style": "arcane",
+    "radius": 0.8,
+    "placement": "catalyst"
+  },
+  "mana_cost": 16,
+  "cooldown_ticks": 60,
+  "unlock_level": 10,
+  "behavior": "projectzero:bolt_stream",
+  "params": {
+    "damage": 1.8,
+    "speed": 2.0,
+    "interval_ticks": 3,
+    "spread_degrees": 3.0,
+    "life_ticks": 18,
+    "max_ticks": 100
+  },
+  "analysis": {
+    "learnable": true
+  }
+}

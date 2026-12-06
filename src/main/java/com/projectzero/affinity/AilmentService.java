@@ -44,6 +44,32 @@ public final class AilmentService {
         CURSED_UNTIL.remove(id);
     }
 
+    /** True while the target carries Chill stacks (Frost), for reactions (MAGIC-COMBAT-PLAN §7). */
+    public static boolean isChilled(LivingEntity entity) {
+        ChillState s = CHILL.get(entity.getUUID());
+        if (s != null && entity.level().getGameTime() < s.expiresAt) return true;
+        return entity.getTicksFrozen() > 0;
+    }
+
+    /** Chill stacks right now (0 if none). */
+    public static int chillStacks(LivingEntity entity) {
+        ChillState s = CHILL.get(entity.getUUID());
+        return s != null && entity.level().getGameTime() < s.expiresAt ? s.stacks : 0;
+    }
+
+    /** Removes Chill (a reaction consumed it). */
+    public static void consumeChill(LivingEntity entity) {
+        CHILL.remove(entity.getUUID());
+        entity.removeEffect(MobEffects.MOVEMENT_SLOWDOWN);
+        entity.setTicksFrozen(0);
+    }
+
+    /** Removes Curse (a reaction consumed it). */
+    public static void consumeCurse(LivingEntity entity) {
+        CURSED_UNTIL.remove(entity.getUUID());
+        entity.removeEffect(MobEffects.WEAKNESS);
+    }
+
     public static boolean isCursed(LivingEntity entity) {
         Long until = CURSED_UNTIL.get(entity.getUUID());
         if (until == null) return false;

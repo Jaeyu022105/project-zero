@@ -31,7 +31,7 @@ public enum MagicElement {
         return name().toLowerCase(Locale.ROOT);
     }
 
-    /** The affinity tag hits of this element carry. Arcane is neutral (no tag) until M5 adds its own. */
+    /** The affinity tag hits of this element carry; Geomancy hits are Blunt (§6i). */
     public @Nullable DamageTag damageTag() {
         return switch (this) {
             case SUN -> DamageTag.SUN;
@@ -41,7 +41,7 @@ public enum MagicElement {
             case SOUL -> DamageTag.SOUL;
             case BLIGHT -> DamageTag.BLIGHT;
             case GEOMANCY -> DamageTag.BLUNT;
-            case ARCANE -> null;
+            case ARCANE -> DamageTag.ARCANE;
         };
     }
 

@@ -1,0 +1,31 @@
+{
+  "id": "projectzero:thunderstep",
+  "type": "active",
+  "source": "school",
+  "school": "storm",
+  "element": "storm",
+  "tier": 2,
+  "role": "mobility",
+  "cast": {
+    "type": "snap",
+    "windup_ticks": 2,
+    "move_speed": 0.9,
+    "interruptible": false
+  },
+  "circle": {
+    "style": "storm",
+    "radius": 0.7,
+    "placement": "catalyst"
+  },
+  "mana_cost": 14,
+  "cooldown_ticks": 80,
+  "unlock_level": 10,
+  "behavior": "projectzero:thunderstep",
+  "params": {
+    "range": 8.0,
+    "damage": 4.0
+  },
+  "analysis": {
+    "learnable": true
+  }
+}

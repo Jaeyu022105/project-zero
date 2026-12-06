@@ -35,6 +35,9 @@ public final class CastState {
     /** Mana Skin pool and the last tick this player was hurt (for its recharge). */
     public double manaSkin = -1;
     public long lastHurtTick = -1000L;
+    /** CHANNEL: the context built when the channel opened, and how long it has run. */
+    public CastContext channelCtx;
+    public int channelTicks;
     /** True once the Circle I spells were granted on first holding a catalyst (checked once per login). */
     public boolean catalystChecked;
 
@@ -52,5 +55,7 @@ public final class CastState {
         tier = 0;
         queuedSource = -1;
         queuedSkill = null;
+        channelCtx = null;
+        channelTicks = 0;
     }
 }

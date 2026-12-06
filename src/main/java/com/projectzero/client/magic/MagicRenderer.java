@@ -99,6 +99,9 @@ public final class MagicRenderer {
                 case SpellFxPacket.KIND_BEAM -> beam(pose, buffers, camera, fx, partial, cam, 1F);
                 case SpellFxPacket.KIND_RING -> shockRing(pose, buffers, fx, partial, cam);
                 case SpellFxPacket.KIND_BLINK -> beam(pose, buffers, camera, fx, partial, cam, 0.6F);
+                case SpellFxPacket.KIND_ARC -> arc(pose, buffers, fx, partial, cam);
+                case SpellFxPacket.KIND_SPIKE -> spike(pose, buffers, fx, partial, cam);
+                case SpellFxPacket.KIND_SIGIL -> sigil(pose, buffers, fx, partial, cam);
                 default -> {}
             }
             pose.popPose();
@@ -343,6 +346,95 @@ public final class MagicRenderer {
                 (1F - life) * 0.9F);
         ring(pose, buffers.getBuffer(RenderType.eyes(INNER)), Math.max(0F, r * 0.92F - 0.12F), r * 0.92F, life * 40F, 1F,
                 64, 8, m.rgb(), (1F - life) * 0.6F);
+    }
+
+    /** Jagged lightning between two points; the zig-zag re-rolls every tick, so it crackles (§9d). */
+    private static void arc(PoseStack pose, MultiBufferSource buffers, ClientMagicFx.Fx fx, float partial, Vec3 cam) {
+        SpellFxPacket m = fx.m;
+        float life = fx.progress(partial);
+        Vec3 a = new Vec3(m.x0(), m.y0(), m.z0()).subtract(cam), b = new Vec3(m.x1(), m.y1(), m.z1()).subtract(cam);
+        Vec3 dir = b.subtract(a);
+        double len = dir.length();
+        if (len < 1.0E-3) return;
+        int segs = Math.max(3, (int) Math.ceil(len / 0.7));
+        java.util.Random rnd = new java.util.Random(fx.age * 31L + (long) (m.x0() * 977 + m.z1() * 131));
+        Vec3 side = dir.cross(new Vec3(0, 1, 0));
+        if (side.lengthSqr() < 1.0E-6) side = new Vec3(1, 0, 0);
+        side = side.normalize();
+        Vec3 up = side.cross(dir).normalize();
+        double jag = Math.min(0.5, len * 0.08);
+        Vec3[] pts = new Vec3[segs + 1];
+        for (int i = 0; i <= segs; i++) {
+            Vec3 p = a.add(dir.scale(i / (double) segs));
+            if (i > 0 && i < segs) p = p.add(side.scale((rnd.nextDouble() - 0.5) * 2 * jag)).add(up.scale((rnd.nextDouble() - 0.5) * 2 * jag));
+            pts[i] = p;
+        }
+        float k = (1F - life) * (FLASHES() ? 1.1F : 0.8F);
+        VertexConsumer vc = buffers.getBuffer(RenderType.eyes(BEAM));
+        for (int i = 0; i < segs; i++) {
+            strip(pose, vc, pts[i], pts[i + 1], m.width(), m.rgb(), k);
+            strip(pose, vc, pts[i], pts[i + 1], m.width() * 0.35F, 0xFFFFFF, k * 0.9F);
+        }
+    }
+
+    /** One camera-facing quad from a to b (camera-relative points). */
+    private static void strip(PoseStack pose, VertexConsumer vc, Vec3 a, Vec3 b, float width, int rgb, float k) {
+        if (k <= 0.01F) return;
+        Vec3 dir = b.subtract(a);
+        Vec3 side = dir.cross(a.add(b).scale(-0.5));
+        if (side.lengthSqr() < 1.0E-8) return;
+        Vec3 s = side.normalize().scale(width / 2);
+        PoseStack.Pose p = pose.last();
+        float r = ((rgb >> 16) & 0xFF) / 255F * k, g = ((rgb >> 8) & 0xFF) / 255F * k, bl = (rgb & 0xFF) / 255F * k;
+        Vec3[] q = {a.add(s), b.add(s), b.subtract(s), a.subtract(s)};
+        float[][] uv = {{0, 0}, {1, 0}, {1, 1}, {0, 1}};
+        for (int j = 0; j < 4; j++) vertex(vc, p, (float) q[j].x, (float) q[j].y, (float) q[j].z, uv[j][0], uv[j][1], r, g, bl, 0, 1, 0);
+        for (int j = 3; j >= 0; j--) vertex(vc, p, (float) q[j].x, (float) q[j].y, (float) q[j].z, uv[j][0], uv[j][1], r, g, bl, 0, -1, 0);
+    }
+
+    /** An ice spike that shoots up in 3 ticks, holds, then sinks (Glacial Spire). Two crossed tapered blades. */
+    private static void spike(PoseStack pose, MultiBufferSource buffers, ClientMagicFx.Fx fx, float partial, Vec3 cam) {
+        SpellFxPacket m = fx.m;
+        float t = fx.age + partial;
+        float life = fx.progress(partial);
+        float rise = Math.min(1F, t / 3F);
+        rise = 1F - (1F - rise) * (1F - rise);
+        float sink = life > 0.7F ? 1F - (life - 0.7F) / 0.3F : 1F;
+        float h = (float) (m.y1() - m.y0()) * rise * sink;
+        if (h <= 0.02F) return;
+        float w = m.width();
+        pose.translate(m.x0() - cam.x, m.y0() - cam.y, m.z0() - cam.z);
+        pose.mulPose(Axis.YP.rotationDegrees((float) ((m.x0() * 37 + m.z0() * 91) % 360)));
+        VertexConsumer vc = buffers.getBuffer(RenderType.eyes(BEAM));
+        PoseStack.Pose p = pose.last();
+        int rgb = m.rgb();
+        float k = 0.85F * sink;
+        float r = ((rgb >> 16) & 0xFF) / 255F * k, g = ((rgb >> 8) & 0xFF) / 255F * k, b = (rgb & 0xFF) / 255F * k;
+        for (int blade = 0; blade < 2; blade++) {
+            float dx = blade == 0 ? w : 0, dz = blade == 0 ? 0 : w;
+            float[][] q = {{-dx, 0, -dz, 0, 1}, {dx, 0, dz, 1, 1}, {0.02F, h, 0.02F, 0.5F, 0}, {-0.02F, h, -0.02F, 0.5F, 0}};
+            for (float[] c : q) vertex(vc, p, c[0], c[1], c[2], c[3], c[4], r, g, b, 0, 1, 0);
+            for (int j = 3; j >= 0; j--) { float[] c = q[j]; vertex(vc, p, c[0], c[1], c[2], c[3], c[4], r, g, b, 0, -1, 0); }
+        }
+    }
+
+    /** The caster's own sigil: a ground circle, dim while arming, then bright and slowly turning (§3c). */
+    private static void sigil(PoseStack pose, MultiBufferSource buffers, ClientMagicFx.Fx fx, float partial, Vec3 cam) {
+        SpellFxPacket m = fx.m;
+        float t = fx.age + partial;
+        boolean armed = fx.age >= m.extra();
+        float draw = Math.min(1F, t / 6F);
+        float end = Math.min(1F, (m.ticks() - t) / 10F);
+        float k = (armed ? 0.75F + 0.15F * Mth.sin(t * 0.2F) : 0.3F) * Math.max(0F, end);
+        float r = m.width();
+        MagicElement el = MagicElement.ARCANE;
+        for (MagicElement e : MagicElement.values()) if (e.edge == m.rgb()) el = e;
+        pose.translate(m.x0() - cam.x, m.y0() - cam.y + 0.02, m.z0() - cam.z);
+        pose.mulPose(Axis.XP.rotationDegrees(90F));
+        ring(pose, buffers.getBuffer(RenderType.eyes(OUTER)), r * 0.8F, r, t * 0.8F, draw, 48, 6, el.edge, k);
+        ring(pose, buffers.getBuffer(RenderType.eyes(INNER)), r * 0.45F, r * 0.58F, -t * 1.2F, draw, 32, 4, el.core, k * 0.8F);
+        pose.mulPose(Axis.ZP.rotationDegrees(t * 0.6F));
+        quad(pose, buffers.getBuffer(RenderType.eyes(GEO[el.ordinal()])), r * 0.42F, el.edge, k * draw);
     }
 
     private static boolean FLASHES() {

@@ -170,6 +170,11 @@ public final class CastService {
     private static boolean begin(ServerPlayer player, CastState s, int source, Skill skill, boolean strikePending,
                                  boolean alreadyReleased) {
         Catalyst cat = catalyst(player);
+        // A running stance ends on its own key at once, free (§3c).
+        if (skill.spell() != null && skill.spell().castType() == CastType.STANCE && StanceService.isActive(player, skill.id())) {
+            StanceService.end(player, true);
+            return true;
+        }
         String refusal = refusal(player, skill, cat, false);
         if (refusal != null) {
             player.displayClientMessage(Component.literal(refusal).withStyle(ChatFormatting.RED), true);
@@ -239,7 +244,7 @@ public final class CastService {
         switch (s.phase) {
             case OPENING -> tickOpening(player, s, now);
             case CHARGING -> tickCharging(player, s, now);
-            case CHANNEL -> fire(player, s); // TODO(M5): real channels (Bolt Stream, Searing Beam).
+            case CHANNEL -> tickChannel(player, s, now);
             case END -> {
                 if (now - s.phaseStart >= MagicRules.END_POSE_TICKS) {
                     s.phase = CastState.Phase.RETURN;
@@ -297,9 +302,94 @@ public final class CastService {
             s.tier = tierFor(s.spec, held);
             broadcast(player, s, CastStatePacket.PHASE_CHARGING, catalyst(player));
             if (s.released) fire(player, s);
+        } else if (s.spec.castType() == CastType.CHANNEL) {
+            startChannel(player, s, now);
         } else {
             fire(player, s);
         }
+    }
+
+    // ---- channels (§3c: hold to keep it going, mana per tick) ----
+
+    private static void startChannel(ServerPlayer player, CastState s, long now) {
+        Catalyst cat = catalyst(player);
+        if (MagicSpells.getChannel(s.skill.behavior()) == null) {
+            cancel(player, s);
+            return;
+        }
+        String refusal = refusal(player, s.skill, cat, false);
+        if (refusal != null) {
+            player.displayClientMessage(Component.literal(refusal).withStyle(ChatFormatting.RED), true);
+            cancel(player, s);
+            return;
+        }
+        s.channelCtx = context(player, s, cat, 0, 0);
+        s.channelTicks = 0;
+        s.phase = CastState.Phase.CHANNEL;
+        s.phaseStart = now;
+        broadcast(player, s, CastStatePacket.PHASE_CHANNEL, cat);
+    }
+
+    private static void tickChannel(ServerPlayer player, CastState s, long now) {
+        if (!stillValid(player, s) || player.isSprinting() || s.channelCtx == null) {
+            endChannel(player, s);
+            return;
+        }
+        int max = net.minecraft.util.GsonHelper.getAsInt(s.skill.params(), "max_ticks", MagicRules.CHANNEL_MAX_TICKS);
+        int min = net.minecraft.util.GsonHelper.getAsInt(s.skill.params(), "min_ticks", 8);
+        if ((s.released && s.channelTicks >= min) || s.channelTicks >= max) {
+            endChannel(player, s);
+            return;
+        }
+        Catalyst cat = catalyst(player);
+        if (s.channelTicks % MagicRules.CHANNEL_MANA_INTERVAL == 0 && !cat.free()) {
+            PlayerSkills data = SkillService.get(player);
+            double slice = SkillService.effectiveManaCost(s.skill, data.tierOf(s.skill.id()))
+                    * MagicRules.CHANNEL_MANA_INTERVAL / 20.0;
+            if (data.rawMana() < slice) {
+                player.displayClientMessage(Component.translatable("magic.projectzero.out_of_mana").withStyle(ChatFormatting.RED), true);
+                endChannel(player, s);
+                return;
+            }
+            data.setMana(data.rawMana() - slice, SkillService.maxMana(player));
+            SkillService.set(player, data);
+        }
+        MagicSpells.ChannelBehavior behavior = MagicSpells.getChannel(s.skill.behavior());
+        if (behavior == null || !behavior.tick(s.channelCtx, s.channelTicks)) {
+            endChannel(player, s);
+            return;
+        }
+        s.channelTicks++;
+    }
+
+    private static void endChannel(ServerPlayer player, CastState s) {
+        Catalyst cat = catalyst(player);
+        if (s.skill != null && !cat.noCooldown()) {
+            PlayerSkills data = SkillService.get(player);
+            int cd = SkillService.effectiveCooldownTicks(s.skill, data.tierOf(s.skill.id()));
+            if (cd > 0) {
+                data.setCooldown(s.skill.id(), cd);
+                SkillService.set(player, data);
+            }
+        }
+        s.phase = CastState.Phase.END;
+        s.phaseStart = player.serverLevel().getGameTime();
+        broadcast(player, s, CastStatePacket.PHASE_RELEASE, cat);
+        s.channelCtx = null;
+    }
+
+    /** The numbers a spell fires with (§12a). */
+    private static CastContext context(ServerPlayer player, CastState s, Catalyst cat, int tier, int chain) {
+        SpellSpec spec = s.spec;
+        int maxTier = spec.maxChargeTier();
+        boolean wand = !cat.present() || cat.wand();
+        double scale = cat.present() ? (cat.wand() ? MagicRules.WAND_SPELL_SCALE : 1.0) : 1.0;
+        int level = cat.test() ? cat.testLevel() : MagicRules.level(player);
+        int pInt = cat.test() ? (cat.testLevel() - 1) * MagicRules.TEST_INT_PER_LEVEL : MagicRules.intPoints(player);
+        int skillTier = SkillService.get(player).tierOf(s.skill.id());
+        return new CastContext(player, s.skill, spec, tier, maxTier,
+                MagicRules.chargeMult(tier, maxTier, wand), scale, cat.power(), wand, level, pInt,
+                com.projectzero.skills.SkillRules.tierPowerMultiplier(skillTier), chain);
     }
 
     /** Holding left-click past the tap threshold turns the default Strike into a Piercing Ray charge. */
@@ -371,19 +461,13 @@ public final class CastService {
         }
         int maxTier = spec.maxChargeTier();
         int tier = spec.castType() == CastType.CHARGED ? Math.min(s.tier, maxTier) : 0;
-        boolean wand = !cat.present() || cat.wand();
-        double scale = cat.present() ? (cat.wand() ? MagicRules.WAND_SPELL_SCALE : 1.0) : 1.0;
-        int level = cat.test() ? cat.testLevel() : MagicRules.level(player);
-        int pInt = cat.test() ? (cat.testLevel() - 1) * MagicRules.TEST_INT_PER_LEVEL : MagicRules.intPoints(player);
         int chain = 0;
         if (skill.id().equals(MagicSpells.MANA_BOLT)) {
             chain = now - s.lastBoltTick > MagicRules.BOLT_CHAIN_RESET_TICKS ? 0 : s.boltChain;
         }
         PlayerSkills data = SkillService.get(player);
         int skillTier = data.tierOf(skill.id());
-        CastContext ctx = new CastContext(player, skill, spec, tier, maxTier,
-                MagicRules.chargeMult(tier, maxTier, wand), scale, cat.power(), wand, level, pInt,
-                com.projectzero.skills.SkillRules.tierPowerMultiplier(skillTier), chain);
+        CastContext ctx = context(player, s, cat, tier, chain);
         if (!behavior.fire(ctx)) {
             cancel(player, s);
             return;
@@ -444,7 +528,8 @@ public final class CastService {
         CastState s = STATES.get(player.getUUID());
         if (s == null) return;
         s.lastHurtTick = player.serverLevel().getGameTime();
-        if (s.spec == null || !(s.phase == CastState.Phase.OPENING || s.phase == CastState.Phase.CHARGING)) return;
+        if (s.spec == null || !(s.phase == CastState.Phase.OPENING || s.phase == CastState.Phase.CHARGING
+                || s.phase == CastState.Phase.CHANNEL)) return;
         if (!s.spec.interruptible() && !(s.phase == CastState.Phase.CHARGING)) return;
         // TODO(M8): armor poise and Steady Mind raise cast poise (§12c).
         if (amount >= MagicRules.CAST_POISE_BASE) backlash(player, s, false);
@@ -477,7 +562,7 @@ public final class CastService {
         return switch (phase) {
             case CastStatePacket.PHASE_OPENING -> staff ? com.projectzero.anim.PlayerAnim.CAST_OPEN_STAFF
                     : com.projectzero.anim.PlayerAnim.CAST_OPEN_WAND;
-            case CastStatePacket.PHASE_CHARGING -> staff ? com.projectzero.anim.PlayerAnim.CAST_CHARGE_STAFF
+            case CastStatePacket.PHASE_CHARGING, CastStatePacket.PHASE_CHANNEL -> staff ? com.projectzero.anim.PlayerAnim.CAST_CHARGE_STAFF
                     : com.projectzero.anim.PlayerAnim.CAST_CHARGE_WAND;
             case CastStatePacket.PHASE_BACKLASH -> com.projectzero.anim.PlayerAnim.CAST_BACKLASH;
             case CastStatePacket.PHASE_RELEASE -> {

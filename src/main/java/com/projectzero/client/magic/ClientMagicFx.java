@@ -31,7 +31,30 @@ public final class ClientMagicFx {
 
     private static final List<Fx> ACTIVE = new ArrayList<>();
 
+    /** Screen flash and screen-edge cracks for this client (drawn by {@code MagicHudFx}). */
+    public static int flashTicks, flashTotal = 1, crackTicks, crackTotal = 1;
+    public static float flashStrength, crackStrength;
+
     public static void add(SpellFxPacket m) {
+        switch (m.kind()) {
+            case SpellFxPacket.KIND_FLASH -> {
+                flashTicks = flashTotal = Math.max(1, m.ticks());
+                flashStrength = m.width();
+                return;
+            }
+            case SpellFxPacket.KIND_CRACK -> {
+                crackTicks = crackTotal = Math.max(1, m.ticks());
+                crackStrength = m.width();
+                return;
+            }
+            case SpellFxPacket.KIND_SIGIL -> {
+                // A sigil is replaced or removed (ticks 0) at the same spot.
+                ACTIVE.removeIf(f -> f.m.kind() == SpellFxPacket.KIND_SIGIL
+                        && Math.abs(f.m.x0() - m.x0()) < 0.01 && Math.abs(f.m.y0() - m.y0()) < 0.01 && Math.abs(f.m.z0() - m.z0()) < 0.01);
+                if (m.ticks() <= 0) return;
+            }
+            default -> {}
+        }
         if (ACTIVE.size() >= MAX) ACTIVE.remove(0);
         ACTIVE.add(new Fx(m));
     }
@@ -41,6 +64,8 @@ public final class ClientMagicFx {
     }
 
     public static void tick() {
+        if (flashTicks > 0) flashTicks--;
+        if (crackTicks > 0) crackTicks--;
         for (Iterator<Fx> it = ACTIVE.iterator(); it.hasNext(); ) {
             Fx f = it.next();
             if (++f.age >= Math.max(1, f.m.ticks())) it.remove();
@@ -48,6 +73,7 @@ public final class ClientMagicFx {
     }
 
     public static void clear() {
+        flashTicks = crackTicks = 0;
         ACTIVE.clear();
     }
 }

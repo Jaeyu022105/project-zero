@@ -1,0 +1,31 @@
+{
+  "id": "projectzero:arcane_detonation",
+  "type": "active",
+  "source": "school",
+  "school": "arcane",
+  "element": "arcane",
+  "tier": 3,
+  "role": "area",
+  "cast": {
+    "type": "snap",
+    "windup_ticks": 5,
+    "move_speed": 0.8,
+    "interruptible": true
+  },
+  "circle": {
+    "style": "arcane",
+    "radius": 1.1,
+    "placement": "catalyst"
+  },
+  "mana_cost": 24,
+  "cooldown_ticks": 200,
+  "unlock_level": 20,
+  "behavior": "projectzero:arcane_detonation",
+  "params": {
+    "radius": 12.0,
+    "rupture_mult": 1.0
+  },
+  "analysis": {
+    "learnable": true
+  }
+}

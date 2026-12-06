@@ -1,0 +1,33 @@
+{
+  "id": "projectzero:flashpoint",
+  "type": "active",
+  "source": "school",
+  "school": "sun",
+  "element": "sun",
+  "tier": 2,
+  "role": "control",
+  "cast": {
+    "type": "snap",
+    "windup_ticks": 3,
+    "move_speed": 0.85,
+    "interruptible": false
+  },
+  "circle": {
+    "style": "sun",
+    "radius": 0.9,
+    "placement": "catalyst"
+  },
+  "mana_cost": 16,
+  "cooldown_ticks": 200,
+  "unlock_level": 10,
+  "behavior": "projectzero:flashpoint",
+  "params": {
+    "range": 8.0,
+    "blind_ticks": 40,
+    "undead_poise": 10.0,
+    "undead_damage": 3.0
+  },
+  "analysis": {
+    "learnable": true
+  }
+}

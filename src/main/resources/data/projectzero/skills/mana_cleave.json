@@ -1,0 +1,32 @@
+{
+  "id": "projectzero:mana_cleave",
+  "type": "active",
+  "source": "school",
+  "school": "arcane",
+  "element": "arcane",
+  "tier": 2,
+  "role": "defense",
+  "cast": {
+    "type": "snap",
+    "windup_ticks": 2,
+    "move_speed": 0.9,
+    "interruptible": false
+  },
+  "circle": {
+    "style": "arcane",
+    "radius": 0.7,
+    "placement": "catalyst"
+  },
+  "mana_cost": 10,
+  "cooldown_ticks": 40,
+  "unlock_level": 10,
+  "behavior": "projectzero:mana_cleave",
+  "params": {
+    "radius": 2.5,
+    "damage": 6.0,
+    "poise": 6.0
+  },
+  "analysis": {
+    "learnable": true
+  }
+}

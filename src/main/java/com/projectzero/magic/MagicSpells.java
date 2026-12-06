@@ -44,6 +44,23 @@ public final class MagicSpells {
         boolean fire(CastContext ctx);
     }
 
+    /** A channel spell's tick ({@code t} counts from 0); return false to end the channel. */
+    @FunctionalInterface
+    public interface ChannelBehavior {
+        boolean tick(CastContext ctx, int t);
+    }
+
+    private static final Map<ResourceLocation, ChannelBehavior> CHANNELS = new HashMap<>();
+
+    public static void registerChannel(ResourceLocation id, ChannelBehavior behavior) {
+        CHANNELS.put(id, behavior);
+        SkillBehaviors.register(id, (player, skill, params) -> false);
+    }
+
+    public static @Nullable ChannelBehavior getChannel(ResourceLocation behavior) {
+        return CHANNELS.get(behavior);
+    }
+
     public static final ResourceLocation MANA_BOLT = ProjectZero.id("mana_bolt");
     public static final ResourceLocation PIERCING_RAY = ProjectZero.id("piercing_ray");
     public static final ResourceLocation REPULSE = ProjectZero.id("repulse");
@@ -62,6 +79,7 @@ public final class MagicSpells {
             SkillBehaviors.register(id, (player, skill, params) -> false);
         }
         SkillBehaviors.register(MANA_SKIN, (player, skill, params) -> false); // passive: WardService absorbs
+        SchoolSpells.registerAll();
     }
 
     public static void register(ResourceLocation id, SpellBehavior behavior) {
@@ -131,12 +149,18 @@ public final class MagicSpells {
         return dir.dot(look) >= Math.cos(Math.toRadians(MagicRules.AIM_ASSIST_DEGREES * 2)) ? dir : look;
     }
 
-    private static void shoot(ServerLevel level, ServerPlayer p, Vec3 origin, Vec3 dir, double speed, float size,
+    static SpellProjectileEntity shoot(ServerLevel level, ServerPlayer p, Vec3 origin, Vec3 dir, double speed, float size,
                               double damage, float poise, int life, MagicElement element) {
-        SpellProjectileEntity bolt = SpellProjectileEntity.create(level, p, element, size, (float) damage, poise, 0, life);
+        return shoot(level, p, origin, dir, speed, size, damage, poise, life, element, SpellProjectileEntity.KIND_BOLT);
+    }
+
+    static SpellProjectileEntity shoot(ServerLevel level, ServerPlayer p, Vec3 origin, Vec3 dir, double speed, float size,
+                                       double damage, float poise, int life, MagicElement element, int kind) {
+        SpellProjectileEntity bolt = SpellProjectileEntity.create(level, p, element, size, (float) damage, poise, 0, life).kind(kind);
         bolt.setPos(origin);
         bolt.setDeltaMovement(dir.normalize().scale(speed));
         level.addFreshEntity(bolt);
+        return bolt;
     }
 
     /** Piercing Ray: a straight beam that pierces 1/3/6 mobs by charge tier (§6a). */
@@ -267,7 +291,7 @@ public final class MagicSpells {
     }
 
     /** A spot near {@code at} where the player's box fits with ground below, or null. */
-    private static @Nullable Vec3 findStanding(ServerPlayer p, Vec3 at) {
+    static @Nullable Vec3 findStanding(ServerPlayer p, Vec3 at) {
         for (int dy : new int[]{0, 1, -1, 2, -2}) {
             Vec3 c = new Vec3(at.x, Math.floor(at.y) + dy, at.z);
             AABB box = p.getDimensions(p.getPose()).makeBoundingBox(c);
@@ -281,7 +305,7 @@ public final class MagicSpells {
 
     // ---- helpers ----
 
-    private static double pick(JsonObject params, String key, int idx, double[] fallback) {
+    static double pick(JsonObject params, String key, int idx, double[] fallback) {
         if (params.has(key) && params.get(key).isJsonArray()) {
             JsonArray arr = params.getAsJsonArray(key);
             if (arr.isEmpty()) return fallback[Math.min(idx, fallback.length - 1)];

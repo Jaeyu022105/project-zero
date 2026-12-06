@@ -17,6 +17,16 @@ import net.minecraftforge.event.network.CustomPayloadEvent;
 public record SpellFxPacket(int kind, double x0, double y0, double z0, double x1, double y1, double z1,
                             float width, int rgb, int ticks, int extra) {
     public static final int KIND_BEAM = 0, KIND_RING = 1, KIND_BLINK = 2;
+    /** Jagged lightning between two points, re-jittered every tick (Arc Lash, Conduct, Ball Lightning). */
+    public static final int KIND_ARC = 3;
+    /** An ice spike erupting at (x0,y0,z0) to height y1-y0, width = base radius (Glacial Spire). */
+    public static final int KIND_SPIKE = 4;
+    /** The caster's own sigil on the ground (only the caster gets it); ticks = 0 removes the one at that spot. */
+    public static final int KIND_SIGIL = 5;
+    /** A full-screen flash for this client (Flashpoint); width = strength. Respects the flashes option. */
+    public static final int KIND_FLASH = 6;
+    /** Cracks at the screen edges for this client (Ward Break, §9e); width = strength. */
+    public static final int KIND_CRACK = 7;
 
     public static void encode(SpellFxPacket m, FriendlyByteBuf buf) {
         buf.writeByte(m.kind);

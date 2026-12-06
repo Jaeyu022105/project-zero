@@ -19,7 +19,9 @@ public enum DamageTag {
     STORM(true),
     HEX(true),
     SOUL(true),
-    BLIGHT(true);
+    BLIGHT(true),
+    /** Pure mana (MAGIC-COMBAT-PLAN §6a, owner-approved): neutral, no ailment; a few mobs resist or fear it. */
+    ARCANE(true);
 
     private final boolean elemental;
 

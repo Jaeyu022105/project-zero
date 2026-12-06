@@ -318,6 +318,9 @@ def main():
     wand_icon().save(os.path.join(ITEM, "apprentice_wand.png"))
     staff_icon().save(os.path.join(ITEM, "apprentice_staff.png"))
     test_wand_icon().save(os.path.join(ITEM, "test_wand_arcane.png"))
+    test_wand_icon((255, 154, 46)).save(os.path.join(ITEM, "test_wand_sun.png"))
+    test_wand_icon((205, 238, 255)).save(os.path.join(ITEM, "test_wand_frost.png"))
+    test_wand_icon((154, 182, 255)).save(os.path.join(ITEM, "test_wand_storm.png"))
     print("magic textures written")
 
 

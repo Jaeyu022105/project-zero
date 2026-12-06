@@ -30,9 +30,18 @@ public record CastContext(ServerPlayer player, Skill skill, SpellSpec spec, int 
         return maxTier > 0 && tier >= maxTier;
     }
 
-    /** spellDamage = base × (1 + spellPower) × catalystPower × chargeMult × skill tier. Affinity applies on hit. */
+    /**
+     * spellDamage = base × (1 + spellPower) × catalystPower × chargeMult × skill tier × environment.
+     * Affinity and reactions apply on hit.
+     */
     public double damage(double base) {
-        return base * (1.0 + MagicRules.spellPower(pInt)) * power * chargeMult * skillTierMult;
+        return base * (1.0 + MagicRules.spellPower(pInt)) * power * chargeMult * skillTierMult
+                * MagicRules.environmentMult(spec.element(), player.serverLevel(), player.blockPosition());
+    }
+
+    /** Area and size scale (wand ×0.65). */
+    public double size(double base) {
+        return base * scale;
     }
 
     /** Where spells leave the catalyst: in front of the main hand, a little below the eye. */

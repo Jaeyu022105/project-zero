@@ -1,0 +1,45 @@
+{
+  "id": "projectzero:ball_lightning",
+  "type": "active",
+  "source": "school",
+  "school": "storm",
+  "element": "storm",
+  "tier": 3,
+  "role": "area",
+  "cast": {
+    "type": "charged",
+    "windup_ticks": 4,
+    "charge_tiers": [
+      12,
+      28
+    ],
+    "overcharge_ticks": 40,
+    "move_speed": 0.6,
+    "interruptible": true
+  },
+  "circle": {
+    "style": "storm",
+    "radius": 1.1,
+    "placement": "catalyst"
+  },
+  "mana_cost": 22,
+  "cooldown_ticks": 80,
+  "unlock_level": 20,
+  "behavior": "projectzero:ball_lightning",
+  "params": {
+    "damage": [
+      4.0,
+      6.0,
+      9.0
+    ],
+    "zap_damage": [
+      1.5,
+      2.5,
+      3.5
+    ],
+    "life_ticks": 60
+  },
+  "analysis": {
+    "learnable": true
+  }
+}

@@ -25,6 +25,8 @@ public final class MagicEvents {
             CastService.tick(player);
             WardService.tick(player);
             WardService.tickManaSkin(player);
+            StanceService.tick(player);
+            MoteService.tick(player);
         }
     }
 
@@ -39,6 +41,11 @@ public final class MagicEvents {
         if (event.getEntity() instanceof ServerPlayer player && !event.isCanceled()) {
             CastService.onHurt(player, event.getAmount());
         }
+        // Seeker Motes fire at whatever their caster hits (§6a).
+        if (!event.isCanceled() && event.getSource().getEntity() instanceof ServerPlayer attacker
+                && !(event.getSource().getDirectEntity() instanceof SpellProjectileEntity bolt && bolt.kind() == SpellProjectileEntity.KIND_MOTE)) {
+            MoteService.onOwnerHit(attacker, event.getEntity());
+        }
     }
 
     @SubscribeEvent(priority = EventPriority.LOW)
@@ -47,10 +54,25 @@ public final class MagicEvents {
     }
 
     @SubscribeEvent
+    public static void onServerTick(TickEvent.ServerTickEvent.Post event) {
+        MagicScheduler.tick(event.getServer());
+        MagicReactions.tick(event.getServer());
+        SigilService.tick(event.getServer());
+    }
+
+    /** Hollow (Curse then Soul): the target cannot heal (§7). */
+    @SubscribeEvent
+    public static void onHeal(net.minecraftforge.event.entity.living.LivingHealEvent event) {
+        if (!event.getEntity().level().isClientSide() && MagicReactions.isHollow(event.getEntity())) event.setCanceled(true);
+    }
+
+    @SubscribeEvent
     public static void onDeath(LivingDeathEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
             CastState s = CastService.peek(player);
             if (s != null) s.clearCast(); // no refund (§14)
+            StanceService.clear(player);
+            MoteService.clear(player);
         }
     }
 
@@ -65,6 +87,8 @@ public final class MagicEvents {
         if (event.getEntity() instanceof ServerPlayer player) {
             CastService.clear(player);
             WardService.clear(player);
+            StanceService.clear(player);
+            MoteService.clear(player);
         }
     }
 
@@ -73,6 +97,8 @@ public final class MagicEvents {
         if (event.getEntity() instanceof ServerPlayer player) {
             CastService.clear(player);
             WardService.clear(player);
+            StanceService.clear(player);
+            MoteService.clear(player);
         }
     }
 
@@ -82,6 +108,8 @@ public final class MagicEvents {
             CastState s = CastService.peek(player);
             if (s != null) s.clearCast();
             WardService.clear(player);
+            StanceService.clear(player);
+            MoteService.clear(player);
         }
     }
 
@@ -89,6 +117,11 @@ public final class MagicEvents {
     public static void onServerStopped(ServerStoppedEvent event) {
         CastService.clearAll();
         WardService.clearAll();
+        MagicScheduler.clear();
+        MagicReactions.clear();
+        SigilService.clearAll();
+        StanceService.clearAll();
+        MoteService.clearAll();
     }
 
     @SubscribeEvent
