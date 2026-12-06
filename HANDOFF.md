@@ -825,6 +825,13 @@ The owner reported that the click (Mana Bolt) and hold (Piercing Ray) attacks lo
 - `gradlew build` passed.
 - Not cast in game yet: the owner's game was open with the old code.
 
+### Bolt shapes (same day, `SpellProjectileRenderer`)
+- Storm bolts crackle with four jagged arcs that re-roll every tick.
+- Soul bolts trail a long swaying ghost tail.
+- Arcane bolts have three rune motes orbiting the flight line.
+- Sun has a flame comet tail, Frost a cold streak and Blight a spore tail.
+- `gradlew build` passed. runClient reached the title screen with no errors. I left it open for the owner.
+
 ---
 
 ## Known Gaps & What Needs Work
