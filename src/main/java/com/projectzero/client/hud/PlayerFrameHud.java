@@ -55,6 +55,9 @@ public final class PlayerFrameHud {
 
     private static boolean installed;
     private static float hpShown = 1F, hpLag = 1F, mpShown = 1F;
+    private static long lastFrameMs = -1L;
+    /** Per-frame easing factors, rescaled from their 60 fps tuning so bars move the same at any frame rate. */
+    private static float ease = 0.35F, lagEase = 0.06F;
     private static final Map<UUID, float[]> PARTY_SHOWN = new HashMap<>();
 
     @SubscribeEvent
@@ -84,6 +87,12 @@ public final class PlayerFrameHud {
             return;
         }
 
+        long now = Util.getMillis();
+        float frames = lastFrameMs < 0L ? 1F : Mth.clamp((now - lastFrameMs) / 16.667F, 0F, 12F);
+        lastFrameMs = now;
+        ease = 1F - (float) Math.pow(1F - 0.35F, frames);
+        lagEase = 1F - (float) Math.pow(1F - 0.06F, frames);
+
         int x = 8, y = 7;
 
         // Level tab + name.
@@ -100,10 +109,10 @@ public final class PlayerFrameHud {
         float hp = player.getHealth();
         float maxHp = Math.max(1F, player.getMaxHealth());
         float hpFrac = Mth.clamp(hp / maxHp, 0F, 1F);
-        hpShown += (hpFrac - hpShown) * 0.35F;
-        hpLag = hpFrac > hpLag ? hpFrac : hpLag + (hpFrac - hpLag) * 0.06F;
+        hpShown += (hpFrac - hpShown) * ease;
+        hpLag = hpFrac > hpLag ? hpFrac : hpLag + (hpFrac - hpLag) * lagEase;
         int hpColor = HP_FILL;
-        if (hpFrac <= 0.25F && (Util.getMillis() / 350L) % 2L == 0L) hpColor = HP_LOW;
+        if (hpFrac <= 0.25F && (now / 350L) % 2L == 0L) hpColor = HP_LOW;
         slantBar(g, x, y, BAR_W, BAR_H, hpShown, hpLag, hpColor, HP_HI);
         small(g, mc, Math.round(hp) + " / " + Math.round(maxHp), x + BAR_W + BAR_H * LEAN + 5, y, VALUE);
 
@@ -111,7 +120,7 @@ public final class PlayerFrameHud {
         int mp = ClientSkillsCache.currentMana();
         int maxMp = Math.max(0, ClientSkillsCache.maxMana());
         float mpFrac = maxMp <= 0 ? 0F : Mth.clamp(mp / (float) maxMp, 0F, 1F);
-        mpShown += (mpFrac - mpShown) * 0.35F;
+        mpShown += (mpFrac - mpShown) * ease;
         int mpY = y + BAR_H + 2;
         float mpX = x - (BAR_H + 2) * LEAN + 1;
         HudShapes.slant(g, mpX - 1, mpY - 1, BAR_W - 14 + 2, 4, 4 * LEAN, 0x90000000);
@@ -133,9 +142,9 @@ public final class PlayerFrameHud {
             float[] shown = PARTY_SHOWN.computeIfAbsent(m.id(), id -> new float[]{1F, 1F, 1F});
             float mFrac = Mth.clamp(m.health() / Math.max(1F, m.maxHealth()), 0F, 1F);
             float mMp = m.maxMana() <= 0 ? 0F : Mth.clamp(m.mana() / (float) m.maxMana(), 0F, 1F);
-            shown[0] += (mFrac - shown[0]) * 0.35F;
-            shown[1] = mFrac > shown[1] ? mFrac : shown[1] + (mFrac - shown[1]) * 0.06F;
-            shown[2] += (mMp - shown[2]) * 0.35F;
+            shown[0] += (mFrac - shown[0]) * ease;
+            shown[1] = mFrac > shown[1] ? mFrac : shown[1] + (mFrac - shown[1]) * lagEase;
+            shown[2] += (mMp - shown[2]) * ease;
 
             small(g, mc, m.name() + "  LV " + m.level(), x + 2, y, m.health() <= 0F ? MUTED : VALUE);
             y += 7;

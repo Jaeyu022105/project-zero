@@ -36,7 +36,8 @@ public final class ModNetwork {
     // 30: SyncSectPacket (Hanging Mist Sect rank, standing, cold-shoulder sync).
     // 31: SyncNotesPacket (Hunter's Notes bestiary sync).
     // 32: PlayerSkills carries skillPoints, skillTiers, and chosenRerollKeeps.
-    private static final int PROTOCOL_VERSION = 32;
+    // 33: SkillProgressPacket (Skills window upgrade/keep buttons); SkillMeta carries keep state.
+    private static final int PROTOCOL_VERSION = 33;
 
     public static final SimpleChannel CHANNEL = ChannelBuilder
             .named(ProjectZero.id("main"))
@@ -130,6 +131,12 @@ public final class ModNetwork {
                 .encoder(AssignSkillSlotPacket::encode)
                 .decoder(AssignSkillSlotPacket::decode)
                 .consumerMainThread(AssignSkillSlotPacket::handle)
+                .add();
+
+        CHANNEL.messageBuilder(SkillProgressPacket.class, NetworkDirection.PLAY_TO_SERVER)
+                .encoder(SkillProgressPacket::encode)
+                .decoder(SkillProgressPacket::decode)
+                .consumerMainThread(SkillProgressPacket::handle)
                 .add();
 
         CHANNEL.messageBuilder(SkillVisualPacket.class, NetworkDirection.PLAY_TO_CLIENT)

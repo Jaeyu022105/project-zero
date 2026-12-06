@@ -18,8 +18,9 @@ import org.lwjgl.glfw.GLFW;
 import java.util.List;
 
 /**
- * Placeholder System-styled NPC dialogue overlay (DESIGN-DOCUMENT.md §16).
- * TODO(claude-art): final dialogue box, name plate, choice rows, kind icons, and typing sound.
+ * System-styled NPC dialogue overlay (DESIGN-DOCUMENT.md §16): framed box, name plate with a
+ * caps title, side-stacked choice rows, and a waiting caret.
+ * TODO(claude-art): custom kind icon textures and a dedicated typing sound.
  */
 public class DialogueScreen extends Screen {
     // System palette (ARGB)
@@ -117,26 +118,28 @@ public class DialogueScreen extends Screen {
         int boxX = (width - boxW) / 2;
         int boxY = height - boxH - 18;
 
-        // Dialogue box (TODO(claude-art): frame corners, accent lines)
-        g.fill(boxX - 2, boxY - 2, boxX + boxW + 2, boxY + boxH + 2, GLOW);
-        g.fill(boxX - 1, boxY - 1, boxX + boxW + 1, boxY + boxH + 1, BORDER);
-        g.fill(boxX, boxY, boxX + boxW, boxY + boxH, PANEL);
+        // Dialogue box: System window with corner ticks and a faint top accent band.
+        SystemUi.window(g, boxX, boxY, boxW, boxH);
+        g.fillGradient(boxX + 1, boxY + 1, boxX + boxW - 1, boxY + 14, 0x203FD0FF, 0x003FD0FF);
 
-        // Name plate anchored on top-left edge of the box (TODO(claude-art): styled plate)
+        // Name plate on the top-left edge: deep panel, cyan accent bar, name over a caps title.
         String nameStr = view.speakerName().getString();
         String titleStr = view.speakerTitle().getString();
         int nameW = font.width(nameStr);
-        int titleW = titleStr.isEmpty() ? 0 : font.width(titleStr);
-        int plateW = Math.max(110, Math.max(nameW, titleW) + 24);
-        int plateH = titleStr.isEmpty() ? 20 : 28;
-        int plateX = boxX + 10;
-        int plateY = boxY - plateH + 2;
+        int titleW = titleStr.isEmpty() ? 0 : font.width(titleStr.toUpperCase());
+        int plateW = Math.max(110, Math.max(nameW, titleW) + 26);
+        int plateH = titleStr.isEmpty() ? 18 : 27;
+        int plateX = boxX + 12;
+        int plateY = boxY - plateH + 3;
 
-        g.fill(plateX - 1, plateY - 1, plateX + plateW + 1, plateY + plateH + 1, BORDER);
+        g.fill(plateX - 2, plateY - 2, plateX + plateW + 2, plateY + plateH + 2, SystemUi.GLOW);
         g.fill(plateX, plateY, plateX + plateW, plateY + plateH, PANEL_DEEP);
-        g.drawString(font, nameStr, plateX + 10, plateY + 5, VALUE, true);
+        g.renderOutline(plateX, plateY, plateW, plateH, BORDER);
+        g.fill(plateX + 1, plateY + 1, plateX + 4, plateY + plateH - 1, BORDER);
+        SystemUi.cornerTicks(g, plateX, plateY, plateW, plateH, 4, VALUE);
+        g.drawString(font, nameStr, plateX + 11, plateY + 5, VALUE, true);
         if (!titleStr.isEmpty()) {
-            g.drawString(font, titleStr.toUpperCase(), plateX + 10, plateY + 16, LABEL, false);
+            g.drawString(font, titleStr.toUpperCase(), plateX + 11, plateY + 16, LABEL, false);
         }
 
         // Typed dialogue text wrapped cleanly inside the box
@@ -156,7 +159,16 @@ public class DialogueScreen extends Screen {
 
         // Choices stacked on the right side above the box, fading in once the line finishes.
         List<DialogueOption> options = view.options();
-        if (options.isEmpty()) return;
+        if (options.isEmpty()) {
+            // Line done and nothing to pick: a slow-blinking caret says the box is waiting.
+            if ((now / 450L) % 2L == 0L) {
+                int cx = boxX + boxW - 16, cy = boxY + boxH - 12;
+                g.fill(cx, cy, cx + 5, cy + 1, LABEL);
+                g.fill(cx + 1, cy + 1, cx + 4, cy + 2, LABEL);
+                g.fill(cx + 2, cy + 2, cx + 3, cy + 3, LABEL);
+            }
+            return;
+        }
 
         float fade = Math.min(1.0F, (now - finishedMs) / (float) DialogueRules.CHOICE_FADE_MS);
         int alpha = Math.max(12, Math.min(255, (int) (fade * 255.0F)));
@@ -178,13 +190,18 @@ public class DialogueScreen extends Screen {
             int bg = applyAlpha(active ? CHOICE_HOVER : CHOICE_BG, alpha);
             int outline = applyAlpha(active ? BORDER : BORDER_DIM, alpha);
             g.fill(choiceX, ry, choiceX + choiceW, ry + CHOICE_H, bg);
-            g.renderOutline(choiceX, ry, choiceX + choiceW, CHOICE_H, outline);
+            g.renderOutline(choiceX, ry, choiceW, CHOICE_H, outline);
+            if (active) {
+                // Selected row: cyan bar on the left and corner ticks, matching System buttons.
+                g.fill(choiceX + 1, ry + 1, choiceX + 3, ry + CHOICE_H - 1, applyAlpha(BORDER, alpha));
+                SystemUi.cornerTicks(g, choiceX, ry, choiceW, CHOICE_H, 3, applyAlpha(VALUE, alpha));
+            }
 
             // Key number [1]..[6]
             String num = (i + 1) + ".";
             g.drawString(font, num, choiceX + 7, ry + 7, applyAlpha(MUTED, alpha), false);
 
-            // Small kind icon (TODO(claude-art): custom icon textures)
+            // Small kind icon (glyph for now; see class TODO).
             String icon = kindIcon(opt.kind());
             int iconColor = applyAlpha(kindColor(opt.kind()), alpha);
             g.drawString(font, icon, choiceX + 22, ry + 7, iconColor, false);

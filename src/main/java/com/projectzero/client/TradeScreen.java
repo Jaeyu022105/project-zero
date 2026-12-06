@@ -14,8 +14,8 @@ import net.minecraft.world.item.ItemStack;
 import java.util.List;
 
 /**
- * Placeholder System-styled buy/sell trade screen for the Association Appraiser (DESIGN-DOCUMENT.md §16c).
- * TODO(claude-art): final trade screen layout, tabs, offer row styling, and stock badges.
+ * System-styled buy/sell trade screen for the Association Appraiser (DESIGN-DOCUMENT.md §16c):
+ * tab strip, offer rows with price and stock badges, and a sell grid priced at the player's rank.
  */
 public class TradeScreen extends Screen {
     private static final int W = 380, H = 264;
@@ -67,27 +67,31 @@ public class TradeScreen extends Screen {
     public void renderBackground(GuiGraphics g, int mx, int my, float pt) {
         super.renderBackground(g, mx, my, pt);
         int x = (width - W) / 2, y = (height - H) / 2;
-        g.fill(x - 3, y - 3, x + W + 3, y + H + 3, GLOW);
-        g.fill(x - 1, y - 1, x + W + 1, y + H + 1, BORDER);
-        g.fill(x, y, x + W, y + H, PANEL);
-        g.fill(x, y, x + W, y + 26, PANEL_DEEP);
-        g.fill(x + 12, y + 26, x + W - 12, y + 27, DIVIDER);
-        g.fill(x + 12, y + H - 28, x + W - 12, y + H - 27, DIVIDER);
+        SystemUi.window(g, x, y, W, H);
+        g.fill(x + 1, y + 1, x + W - 1, y + 24, PANEL_DEEP);
+        SystemUi.divider(g, x + 12, y + H - 28, W - 24);
     }
 
     @Override
     public void render(GuiGraphics g, int mx, int my, float pt) {
         super.render(g, mx, my, pt);
         int x = (width - W) / 2, y = (height - H) / 2;
-        g.drawCenteredString(font, "ASSOCIATION TRADE", width / 2, y + 9, LABEL);
+        SystemUi.header(g, font, x, y, W, "Association Trade");
 
-        // Tabs: BUY | SELL (TODO(claude-art): styled tab bar)
-        tabButton(g, x + 18, y + TAB_Y, TAB_W, TAB_H, "BUY", !sellTab, mx, my);
-        tabButton(g, x + 18 + TAB_W + 6, y + TAB_Y, TAB_W, TAB_H, "SELL", sellTab, mx, my);
+        // Tab strip: BUY | SELL, with the active tab opening into the content.
+        int buyX = x + 18, sellX = x + 18 + TAB_W + 4;
+        SystemUi.tab(g, font, buyX, y + TAB_Y, TAB_W, TAB_H, "BUY", !sellTab, mx, my);
+        SystemUi.tab(g, font, sellX, y + TAB_Y, TAB_W, TAB_H, "SELL", sellTab, mx, my);
+        int activeX = sellTab ? sellX : buyX;
+        SystemUi.tabBaseline(g, x + 12, y + TAB_Y + TAB_H, W - 24, activeX, TAB_W);
 
         HunterRank rank = currentRank();
-        String rankLabel = "RANK: " + rank.name();
-        g.drawString(font, rankLabel, x + W - font.width(rankLabel) - 20, y + TAB_Y + 5, LABEL, false);
+        int badgeW = 16;
+        int badgeX = x + W - 20 - badgeW;
+        g.drawString(font, "RANK", badgeX - font.width("RANK") - 5, y + TAB_Y + 5, LABEL, false);
+        g.fill(badgeX, y + TAB_Y + 1, badgeX + badgeW, y + TAB_Y + TAB_H - 3, PANEL_DEEP);
+        g.renderOutline(badgeX, y + TAB_Y + 1, badgeW, TAB_H - 4, HIGHLIGHT);
+        g.drawCenteredString(font, rank.name(), badgeX + badgeW / 2, y + TAB_Y + 5, HIGHLIGHT);
 
         if (sellTab) {
             renderSellTab(g, x, y, mx, my, rank);
@@ -122,12 +126,9 @@ public class TradeScreen extends Screen {
             boolean enabled = !rankLocked && !outOfStock && canAfford;
 
             int ry = y + BUY_LIST_Y + row * BUY_ROW_H;
-            boolean over = mx >= listX && mx < listX + listW && my >= ry && my < ry + BUY_ROW_H - 2;
+            boolean over = mx >= listX && mx < listX + listW - 6 && my >= ry && my < ry + BUY_ROW_H - 2;
 
-            int bg = rankLocked || outOfStock ? SLOT_DISABLED : (over ? SLOT_HOVER : SLOT);
-            int outline = rankLocked || outOfStock ? 0xFF14202C : (over ? BORDER : BORDER_DIM);
-            g.fill(listX, ry, listX + listW, ry + BUY_ROW_H - 2, bg);
-            g.renderOutline(listX, ry, listW, BUY_ROW_H - 2, outline);
+            SystemUi.row(g, listX, ry, listW - 6, BUY_ROW_H - 2, over, rankLocked || outOfStock);
 
             ItemStack stack = offer.createStack();
             g.renderItem(stack, listX + 4, ry + 1);
@@ -139,23 +140,30 @@ public class TradeScreen extends Screen {
             }
             g.drawString(font, name, listX + 26, ry + 6, rankLocked ? LOCKED : (outOfStock ? MUTED : VALUE), false);
 
+            int rowRight = listX + listW - 6;
             if (rankLocked) {
-                String req = "REQUIRES " + offer.minimumRank().name() + "-RANK";
-                g.drawString(font, req, listX + listW - font.width(req) - 8, ry + 6, LOCKED, false);
+                String req = offer.minimumRank().name() + "-RANK";
+                int cw = font.width(req) + 6;
+                SystemUi.chip(g, font, rowRight - cw - 6, ry + 4, req, LOCKED);
             } else {
-                String stockStr = outOfStock ? "SOLD OUT" : (left + "/" + offer.stockPerDay() + " left");
-                int stockX = listX + listW - font.width(stockStr) - 8;
-                g.drawString(font, stockStr, stockX, ry + 6, outOfStock ? MUTED : LABEL, false);
+                // Stock badge: a chip that dims as the day's stock runs out.
+                String stockStr = outOfStock ? "SOLD OUT" : left + "/" + offer.stockPerDay();
+                int stockColor = outOfStock ? MUTED : (left * 3 <= offer.stockPerDay() ? HIGHLIGHT : LABEL);
+                int cw = font.width(stockStr) + 6;
+                SystemUi.chip(g, font, rowRight - cw - 6, ry + 4, stockStr, stockColor);
 
-                String priceStr = offer.price() + "M";
-                int priceColor = canAfford && !outOfStock ? HIGHLIGHT : 0xFFAA5555;
-                g.drawString(font, priceStr, listX + listW - 115, ry + 6, priceColor, false);
+                String priceStr = offer.price() + " M";
+                int priceColor = canAfford && !outOfStock ? HIGHLIGHT : SystemUi.DANGER;
+                g.drawString(font, priceStr, rowRight - 70 - font.width(priceStr), ry + 6, priceColor, false);
             }
 
             if (over && !stack.isEmpty()) {
                 hovered = stack;
             }
         }
+
+        SystemUi.scrollbar(g, listX + listW - 3, y + BUY_LIST_Y, BUY_VISIBLE * BUY_ROW_H - 2,
+                scrollOffset, BUY_VISIBLE, offers.size());
 
         if (!hovered.isEmpty()) {
             g.renderTooltip(font, hovered, mx, my);
@@ -178,8 +186,10 @@ public class TradeScreen extends Screen {
             int base = MaterialRules.sellValue(st.getItem());
             int price = base > 0 ? AssociationRules.sellPrice(base, rank) : 0;
 
-            g.fill(sx, sy, sx + 32, sy + SELL_SLOT_H, over ? SLOT_HOVER : SLOT);
-            g.renderOutline(sx, sy, 32, SELL_SLOT_H, price > 0 ? BORDER_DIM : 0xFF14283A);
+            boolean sellable = price > 0;
+            g.fill(sx, sy, sx + 32, sy + SELL_SLOT_H, !sellable ? SLOT_DISABLED : (over ? SLOT_HOVER : SLOT));
+            g.renderOutline(sx, sy, 32, SELL_SLOT_H, !sellable ? 0xFF14283A : (over ? BORDER : BORDER_DIM));
+            if (over && sellable) SystemUi.cornerTicks(g, sx, sy, 32, SELL_SLOT_H, 3, VALUE);
             g.renderItem(st, sx + 8, sy + 2);
             g.renderItemDecorations(font, st, sx + 8, sy + 2);
             if (price > 0) {
@@ -195,18 +205,8 @@ public class TradeScreen extends Screen {
         if (!hovered.isEmpty()) g.renderTooltip(font, hovered, mx, my);
     }
 
-    private void tabButton(GuiGraphics g, int bx, int by, int bw, int bh, String text, boolean active, int mx, int my) {
-        boolean over = mx >= bx && mx < bx + bw && my >= by && my < by + bh;
-        g.fill(bx, by, bx + bw, by + bh, active || over ? SLOT_HOVER : SLOT);
-        g.renderOutline(bx, by, bw, bh, active ? BORDER : BORDER_DIM);
-        g.drawCenteredString(font, text, bx + bw / 2, by + (bh - 8) / 2, active ? HIGHLIGHT : VALUE);
-    }
-
     private void button(GuiGraphics g, int bx, int by, int bw, int bh, String text, int mx, int my) {
-        boolean over = mx >= bx && mx < bx + bw && my >= by && my < by + bh;
-        g.fill(bx, by, bx + bw, by + bh, over ? SLOT_HOVER : SLOT);
-        g.renderOutline(bx, by, bw, bh, over ? BORDER : BORDER_DIM);
-        g.drawCenteredString(font, text, bx + bw / 2, by + (bh - 8) / 2, over ? HIGHLIGHT : VALUE);
+        SystemUi.button(g, font, bx, by, bw, bh, text, mx, my, true);
     }
 
     @Override
@@ -230,7 +230,7 @@ public class TradeScreen extends Screen {
                 sellTab = false;
                 return true;
             }
-            if (mx >= x + 18 + TAB_W + 6 && mx < x + 18 + TAB_W * 2 + 6) {
+            if (mx >= x + 18 + TAB_W + 4 && mx < x + 18 + TAB_W * 2 + 4) {
                 sellTab = true;
                 return true;
             }
@@ -263,7 +263,7 @@ public class TradeScreen extends Screen {
             for (int row = 0; row < BUY_VISIBLE && (row + scrollOffset) < offers.size(); row++) {
                 int idx = row + scrollOffset;
                 int ry = y + BUY_LIST_Y + row * BUY_ROW_H;
-                if (mx >= listX && mx < listX + listW && my >= ry && my < ry + BUY_ROW_H - 2) {
+                if (mx >= listX && mx < listX + listW - 6 && my >= ry && my < ry + BUY_ROW_H - 2) {
                     ShopOffer offer = offers.get(idx);
                     int left = idx < stock.length ? stock[idx] : 0;
                     if (rank.ordinal() >= offer.minimumRank().ordinal() && left > 0) {

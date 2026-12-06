@@ -3602,3 +3602,28 @@ Place `projectzero:sect_post` with block-entity NBT `SectRole` set to the exact 
 1. Claude: mob art overhaul for the Sentinel, Scavenger, goblins and hobgoblins.
 
 ---
+
+### Session Log — 2026-12-05 (Claude: design polish pass on built UI)
+
+**Context & Direction Check**
+- Owner asked to "polish design of current progress so far". Audit found every System screen copying its own palette (drifted on Hunter's Notes), three `TODO(claude-art)` placeholder screens, Skill Point / tier / reroll-keep backend with no buttons, and parry feedback that only logged.
+
+**Changes Made**
+- New `client/SystemUi.java`: one shared System kit (palette, window with glow + corner ticks, caps header with flanking accents, fading dividers, inset bays, list rows with hover bar, buttons, tab strip + baseline, chips, scrollbar, alpha helper). Use it for every new or restyled screen.
+- `HuntersNotesScreen`: rebuilt as cards (kind badge colored per `MobKind`, name, WEAK/RESIST/IMMUNE chips that clip with "..."), legend, studied count, scrollbar, plain-words hover tooltip, framed empty state.
+- `DialogueScreen`: System window frame, accent band, name plate with accent bar and corner ticks, selected-choice bar and ticks, blinking caret when a line waits with no choices. Fixed the choice outline drawing past the right edge (`renderOutline` was given x+w as width).
+- `TradeScreen`: shared window/header, real tab strip, rank badge, offer rows via `SystemUi.row`, stock chips (gold when a third or less is left), red price when unaffordable, buy-list scrollbar, sell slots dim when unsellable and tick on hover.
+- Skills window (J): Skill Points counter top right with tooltip; each learned tile shows five tier pips, a "+" upgrade button (gold when level and SP allow, tooltip with exact gains/cost/level), and a keep pin for current-job skills (cyan picked, gold banked); header shows `KEEP n/3`. New `SkillProgressPacket` (UPGRADE / TOGGLE_KEEP) reuses `SkillService.upgradeSkill` / `toggleChosenRerollKeep`, failures on the action bar. `SkillMeta` now carries the effective (tier-discounted) mana cost and a keep state; this also fixes the HUD greying out a discounted skill that was affordable. `PROTOCOL_VERSION` 33.
+- `PlayerFrameHud`: HP/MP/lag easing rescaled by frame time so bars move the same at 30 or 240 fps.
+- `ClientParryFeedback`: parry freezes the attacker in a white hit flash for the hitstop, shakes the camera and gives a 3-tick FOV punch; plain block gives a small shake (both respect the screen-shake config).
+
+**Verification Executed**
+- Build: `gradlew build` passed (`BUILD SUCCESSFUL`) with JDK 21.0.8 from `C:\Program Files\Android\openjdk\jdk-21.0.8`; the jar contains `SystemUi`, `SkillProgressPacket` and the restyled screens.
+- Not checked in `runClient`: any of the screens above, the upgrade/keep buttons, parry feel, the minimap/player frame.
+
+**Remaining Recommendations**
+1. Owner in-game look at the minimap + player frame, then a tuning pass from screenshots.
+2. Bounty slip/board art (paper face, wax seal, rank badge, pins) and the parry clang/spark sprites.
+3. Move `StatusScreen`, `SkillLoadoutScreen`, `AccessoryScreen`, `AssociationScreen`, `CompanionsScreen` and the waypoint screens onto `SystemUi` constants to stop palette drift.
+
+---

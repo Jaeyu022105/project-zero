@@ -61,10 +61,16 @@ public final class SkillService {
         int max = maxMana(player);
         skills.ensureInitialized(max);
         Map<ResourceLocation, SyncSkillsPacket.SkillMeta> meta = new HashMap<>();
+        ResourceLocation currentJob = com.projectzero.jobs.JobService.get(player).jobId();
         for (ResourceLocation id : skills.learned()) {
             Skill def = SkillRegistry.get(id);
             if (def != null) {
-                meta.put(id, new SyncSkillsPacket.SkillMeta(def.type() == SkillType.ACTIVE, def.manaCost()));
+                int keep = SyncSkillsPacket.KEEP_NONE;
+                if (currentJob != null && def.source() == SkillSource.JOB && def.job().filter(currentJob::equals).isPresent()) {
+                    keep = skills.isPermanentlyKept(currentJob, id) ? SyncSkillsPacket.KEEP_BANKED : SyncSkillsPacket.KEEP_PICKABLE;
+                }
+                meta.put(id, new SyncSkillsPacket.SkillMeta(def.type() == SkillType.ACTIVE,
+                        effectiveManaCost(def, skills.tierOf(id)), keep));
             }
         }
         ModNetwork.sendToPlayer(player, new SyncSkillsPacket(skills, max, meta));

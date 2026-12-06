@@ -2,12 +2,14 @@ package com.projectzero.client;
 
 import com.projectzero.network.AssignSkillSlotPacket;
 import com.projectzero.network.ModNetwork;
+import com.projectzero.network.SkillProgressPacket;
 import com.projectzero.network.SwitchPresetPacket;
 import com.projectzero.network.SyncSkillsPacket;
 import com.projectzero.skills.PlayerSkills;
 import com.projectzero.skills.Skill;
 import com.projectzero.skills.SkillRules;
 import com.projectzero.skills.SkillService;
+import com.projectzero.jobs.JobRules;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
@@ -29,6 +31,10 @@ import java.util.List;
  * swap, drag a slot out to clear it, right-click a slot to clear it. Click a preset's header to
  * make it live; the cycle key (R) swaps presets mid-fight. Same logical-space scaling as the
  * Status window, and the System palette.
+ *
+ * <p>Each learned tile also shows its upgrade tier as five pips, a "+" button that spends Skill
+ * Points on the next tier once the level gate is met, and, for current-job skills, a keep pin that
+ * picks it to survive the next job reroll. The server re-checks both (SkillProgressPacket).
  */
 public class SkillLoadoutScreen extends Screen {
     private static final int W = 372, H = 224;
@@ -105,17 +111,30 @@ public class SkillLoadoutScreen extends Screen {
         g.pose().scale(scale, scale, 1F);
 
         // Window.
-        g.fill(-2, -2, W + 2, H + 2, GLOW);
-        g.fill(0, 0, W, H, PANEL);
-        g.renderOutline(0, 0, W, H, BORDER);
+        SystemUi.window(g, 0, 0, W, H);
         String title = "SKILLS";
         g.drawString(font, title, (W - font.width(title)) / 2, 8, LABEL, false);
-        g.fill(10, 20, W - 10, 21, DIVIDER);
+        SystemUi.divider(g, 10, 20, W - 20);
+
+        // Skill Points, top right: gold while there are points to spend.
+        int sp = skills.skillPoints();
+        String spVal = String.valueOf(sp);
+        int spX = W - 10 - font.width(spVal);
+        g.drawString(font, spVal, spX, 8, sp > 0 ? HIGHLIGHT : MUTED, false);
+        small(g, "SKILL POINTS", spX - 4 - Math.round(font.width("SKILL POINTS") * 0.75F), 9, LABEL);
+        if (in(mx, my, spX - 60, 6, W - 10 - (spX - 60), 12)) {
+            tip = wrap(Component.literal("Skill Points").withStyle(ChatFormatting.AQUA),
+                    Component.literal("+1 every " + SkillRules.SKILL_POINT_LEVEL_INTERVAL
+                            + " levels. Spend them with the + on a skill to raise its tier: more power, less mana, shorter cooldown.")
+                            .withStyle(ChatFormatting.GRAY));
+        }
 
         // Learned skills.
         g.drawString(font, "LEARNED", LX, 24, LABEL, false);
-        String count = pool.size() + " ACTIVE";
-        g.drawString(font, count, LX + LW - font.width(count), 24, MUTED, false);
+        int keeps = skills.chosenRerollKeeps().size();
+        boolean anyKeepable = pool.stream().anyMatch(id -> keepState(id) != SyncSkillsPacket.KEEP_NONE);
+        String count = anyKeepable ? "KEEP " + keeps + "/" + JobRules.REROLL_KEPT_JOB_SKILLS : pool.size() + " ACTIVE";
+        g.drawString(font, count, LX + LW - font.width(count), 24, anyKeepable && keeps > 0 ? HIGHLIGHT : MUTED, false);
         g.fill(LX - 2, LY - 2, LX + LW + 2, LY + LH + 2, PANEL_DEEP);
         g.enableScissor(Math.round(left + LX * scale), Math.round(top + LY * scale),
                 Math.round(left + (LX + LW) * scale), Math.round(top + (LY + LH) * scale));
@@ -123,15 +142,43 @@ public class SkillLoadoutScreen extends Screen {
             ResourceLocation id = pool.get(i);
             int tx = LX + (i % COLS) * (TILE_W + 4), ty = LY + (i / COLS) * (TILE_H + 4) - scroll;
             if (ty + TILE_H < LY || ty > LY + LH) continue;
-            boolean hover = in(mx, my, tx, ty, TILE_W, TILE_H) && in(mx, my, LX, LY, LW, LH);
+            boolean inList = in(mx, my, LX, LY, LW, LH);
+            boolean hover = in(mx, my, tx, ty, TILE_W, TILE_H) && inList;
             boolean slotted = skills.slotOf(id) >= 0;
             g.fill(tx, ty, tx + TILE_W, ty + TILE_H, hover ? 0x40FFFFFF : 0x200A1A2A);
             g.renderOutline(tx, ty, TILE_W, TILE_H, id.equals(held) ? HIGHLIGHT : hover ? VALUE : slotted ? BORDER : BORDER_DIM);
+            if (slotted) g.fill(tx + 1, ty + 1, tx + 3, ty + TILE_H - 1, BORDER);
             icon(g, id, tx + 4, ty + 4);
-            g.drawString(font, font.plainSubstrByWidth(Skill.displayName(id).getString(), TILE_W - 30), tx + 26, ty + 4, VALUE, false);
+            g.drawString(font, font.plainSubstrByWidth(Skill.displayName(id).getString(), TILE_W - 40), tx + 24, ty + 4, VALUE, false);
             SyncSkillsPacket.SkillMeta meta = ClientSkillsCache.meta(id);
-            if (meta != null) small(g, meta.manaCost() + " MP", tx + 26, ty + 15, MANA);
-            if (hover && held == null) tip = skillTip(id, "Drag onto a slot, or click it, then click a slot.");
+            if (meta != null) small(g, meta.manaCost() + " MP", tx + 24, ty + 16, MANA);
+            tierPips(g, skills.tierOf(id), tx + TILE_W - 26, ty + 18);
+
+            // Upgrade "+" (top right) and keep pin (left of it).
+            int ux = tx + TILE_W - 12, uy = ty + 3;
+            int up = upgradeState(id);
+            boolean upHover = hover && up != UP_MAX && in(mx, my, ux, uy, 9, 9);
+            if (up != UP_MAX) {
+                int c = up == UP_READY ? (upHover ? VALUE : HIGHLIGHT) : BORDER_DIM;
+                g.fill(ux, uy, ux + 9, uy + 9, up == UP_READY ? (upHover ? 0x90FFD34D : 0x40FFD34D) : PANEL_DEEP);
+                g.renderOutline(ux, uy, 9, 9, c);
+                g.fill(ux + 2, uy + 4, ux + 7, uy + 5, c);
+                g.fill(ux + 4, uy + 2, ux + 5, uy + 7, c);
+            }
+            int ks = keepState(id);
+            int kx = tx + TILE_W - 23, ky = ty + 3;
+            boolean keepHover = hover && ks == SyncSkillsPacket.KEEP_PICKABLE && in(mx, my, kx, ky, 9, 9);
+            if (ks != SyncSkillsPacket.KEEP_NONE) {
+                boolean picked = skills.chosenRerollKeeps().contains(id);
+                pin(g, kx, ky, ks == SyncSkillsPacket.KEEP_BANKED ? HIGHLIGHT : picked ? BORDER : (keepHover ? VALUE : BORDER_DIM),
+                        ks == SyncSkillsPacket.KEEP_BANKED || picked);
+            }
+
+            if (hover && held == null) {
+                if (upHover) tip = upgradeTip(id);
+                else if (keepHover) tip = keepTip(id);
+                else tip = skillTip(id, "Drag onto a slot, or click it, then click a slot.");
+            }
         }
         g.disableScissor();
         if (pool.isEmpty()) {
@@ -191,6 +238,69 @@ public class SkillLoadoutScreen extends Screen {
         }
     }
 
+    private static final int UP_READY = 0, UP_LOCKED = 1, UP_MAX = 2;
+
+    /** Whether the next tier can be bought now, is gated by level or points, or is maxed. */
+    private static int upgradeState(ResourceLocation id) {
+        PlayerSkills skills = ClientSkillsCache.get();
+        int tier = skills.tierOf(id);
+        if (tier >= SkillRules.MAX_SKILL_TIER) return UP_MAX;
+        int next = tier + 1;
+        boolean levelOk = ClientStatsCache.get().level() >= SkillRules.requiredLevelForTier(next);
+        boolean pointsOk = skills.skillPoints() >= SkillRules.skillPointCostForTier(next);
+        return levelOk && pointsOk ? UP_READY : UP_LOCKED;
+    }
+
+    private static int keepState(ResourceLocation id) {
+        SyncSkillsPacket.SkillMeta meta = ClientSkillsCache.meta(id);
+        return meta == null ? SyncSkillsPacket.KEEP_NONE : meta.keepState();
+    }
+
+    /** Five small pips: filled up to the skill's tier. */
+    private static void tierPips(GuiGraphics g, int tier, int x, int y) {
+        for (int i = 0; i < SkillRules.MAX_SKILL_TIER; i++) {
+            int px = x + i * 4;
+            boolean on = i < tier;
+            g.fill(px, y, px + 3, y + 3, on ? (tier >= SkillRules.MAX_SKILL_TIER ? HIGHLIGHT : BORDER) : 0xFF1A2A3A);
+        }
+    }
+
+    /** A small pin: a 5x5 head on a short stem. Filled when picked or banked. */
+    private static void pin(GuiGraphics g, int x, int y, int color, boolean filled) {
+        if (filled) g.fill(x + 2, y, x + 7, y + 5, color);
+        else g.renderOutline(x + 2, y, 5, 5, color);
+        g.fill(x + 4, y + 5, x + 5, y + 9, color);
+    }
+
+    private List<FormattedCharSequence> upgradeTip(ResourceLocation id) {
+        int tier = ClientSkillsCache.get().tierOf(id);
+        int next = tier + 1;
+        int req = SkillRules.requiredLevelForTier(next);
+        int cost = SkillRules.skillPointCostForTier(next);
+        int level = ClientStatsCache.get().level();
+        int sp = ClientSkillsCache.get().skillPoints();
+        List<Component> lines = new ArrayList<>();
+        lines.add(Component.literal("Upgrade to Tier " + SkillService.roman(next)).withStyle(ChatFormatting.AQUA));
+        lines.add(Component.literal(String.format("Power x%.2f, mana -%d%%, cooldown -%d%%",
+                SkillRules.tierPowerMultiplier(next),
+                Math.round((1 - SkillRules.tierManaCostMultiplier(next)) * 100),
+                Math.round((1 - SkillRules.tierCooldownMultiplier(next)) * 100))).withStyle(ChatFormatting.WHITE));
+        lines.add(Component.literal("Needs level " + req + (level >= req ? "" : " (you are " + level + ")"))
+                .withStyle(level >= req ? ChatFormatting.GRAY : ChatFormatting.RED));
+        lines.add(Component.literal("Costs " + cost + " Skill Point" + (cost > 1 ? "s" : "") + (sp >= cost ? "" : " (you have " + sp + ")"))
+                .withStyle(sp >= cost ? ChatFormatting.GRAY : ChatFormatting.RED));
+        return wrap(lines.toArray(Component[]::new));
+    }
+
+    private List<FormattedCharSequence> keepTip(ResourceLocation id) {
+        boolean picked = ClientSkillsCache.get().chosenRerollKeeps().contains(id);
+        return wrap(Component.literal(picked ? "Kept on reroll" : "Keep on reroll").withStyle(ChatFormatting.AQUA),
+                Component.literal("Pick up to " + JobRules.REROLL_KEPT_JOB_SKILLS
+                        + " skills of your current job to keep when you reroll it. Kept skills stay with this job for good.")
+                        .withStyle(ChatFormatting.GRAY),
+                Component.literal(picked ? "Click to unpick." : "Click to pick.").withStyle(ChatFormatting.DARK_GRAY));
+    }
+
     private void icon(GuiGraphics g, ResourceLocation id, int x, int y) {
         if (SkillHudOverlay.hasIcon(minecraft, id)) {
             g.blit(SkillHudOverlay.iconOf(id), x, y, 0, 0, 16, 16, 16, 16);
@@ -213,6 +323,12 @@ public class SkillLoadoutScreen extends Screen {
         lines.add(Skill.displayName(id).copy().withStyle(ChatFormatting.AQUA));
         SyncSkillsPacket.SkillMeta meta = ClientSkillsCache.meta(id);
         if (meta != null) lines.add(Component.literal(meta.manaCost() + " MP").withStyle(ChatFormatting.BLUE));
+        int tier = ClientSkillsCache.get().tierOf(id);
+        lines.add(Component.literal("Tier " + SkillService.roman(tier) + " / " + SkillService.roman(SkillRules.MAX_SKILL_TIER))
+                .withStyle(ChatFormatting.GOLD));
+        if (keepState(id) == SyncSkillsPacket.KEEP_BANKED) {
+            lines.add(Component.literal("Kept for this job across rerolls.").withStyle(ChatFormatting.YELLOW));
+        }
         lines.add(Component.translatable("skill." + id.getNamespace() + "." + id.getPath() + ".desc").withStyle(ChatFormatting.WHITE));
         int cd = ClientSkillsCache.get().cooldownRemaining(id);
         if (cd > 0) lines.add(Component.literal(String.format("Cooldown: %.1fs", cd / 20.0)).withStyle(ChatFormatting.GRAY));
@@ -248,6 +364,13 @@ public class SkillLoadoutScreen extends Screen {
         return null;
     }
 
+    private @Nullable int[] tilePos(ResourceLocation id) {
+        List<ResourceLocation> pool = activeLearned();
+        int i = pool.indexOf(id);
+        if (i < 0) return null;
+        return new int[] {LX + (i % COLS) * (TILE_W + 4), LY + (i / COLS) * (TILE_H + 4) - scroll};
+    }
+
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
         double mx = lx(mouseX), my = ly(mouseY);
@@ -272,6 +395,22 @@ public class SkillLoadoutScreen extends Screen {
         }
         ResourceLocation tile = tileAt(mx, my);
         if (tile != null) {
+            int[] pos = tilePos(tile);
+            if (pos != null && upgradeState(tile) != UP_MAX && in(mx, my, pos[0] + TILE_W - 12, pos[1] + 3, 9, 9)) {
+                if (upgradeState(tile) == UP_READY) {
+                    ModNetwork.sendToServer(new SkillProgressPacket(SkillProgressPacket.UPGRADE, tile));
+                    upgradeSound();
+                } else {
+                    deny();
+                }
+                return true;
+            }
+            if (pos != null && keepState(tile) == SyncSkillsPacket.KEEP_PICKABLE
+                    && in(mx, my, pos[0] + TILE_W - 23, pos[1] + 3, 9, 9)) {
+                ModNetwork.sendToServer(new SkillProgressPacket(SkillProgressPacket.TOGGLE_KEEP, tile));
+                click();
+                return true;
+            }
             pick(tile, -1, -1, mx, my);
             return true;
         }
@@ -351,6 +490,18 @@ public class SkillLoadoutScreen extends Screen {
         ClientSkillsCache.get().setSlot(preset, slot, id);
         ModNetwork.sendToServer(new AssignSkillSlotPacket(preset, slot, id));
         click();
+    }
+
+    private void upgradeSound() {
+        if (minecraft != null) {
+            minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.PLAYER_LEVELUP, 1.8F, 0.4F));
+        }
+    }
+
+    private void deny() {
+        if (minecraft != null) {
+            minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK.value(), 0.7F, 0.3F));
+        }
     }
 
     private void click() {
