@@ -36,7 +36,8 @@ public record CastContext(ServerPlayer player, Skill skill, SpellSpec spec, int 
      */
     public double damage(double base) {
         return base * (1.0 + MagicRules.spellPower(pInt)) * power * chargeMult * skillTierMult
-                * MagicRules.environmentMult(spec.element(), player.serverLevel(), player.blockPosition());
+                * MagicRules.environmentMult(spec.element(), player.serverLevel(), player.blockPosition())
+                * ManaControl.veilDamageMult(player);
     }
 
     /** Area and size scale (wand ×0.65). */

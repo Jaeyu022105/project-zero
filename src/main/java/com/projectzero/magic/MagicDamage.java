@@ -48,7 +48,7 @@ public final class MagicDamage {
             activeElement = null;
         }
         if (landed) {
-            PoiseService.damagePoise(target, poise, caster);
+            PoiseService.damagePoise(target, poise * ManaControl.poiseMult(caster), caster);
             HitJuice.impact(caster, target, element.edge, weight);
         }
         return landed;

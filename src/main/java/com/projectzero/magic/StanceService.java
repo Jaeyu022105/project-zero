@@ -81,7 +81,10 @@ public final class StanceService {
         if (c.skill().id().equals(HAILGUARD)) s.plates = MagicRules.HAILGUARD_PLATES;
         ACTIVE.put(p.getUUID(), s);
         MagicElement el = c.spec().element();
-        p.serverLevel().sendParticles(Fx.rune(el.edge, 1.0F), p.getX(), p.getY() + 1, p.getZ(), 14, 0.5, 0.6, 0.5, 0.05);
+        // The veil goes quiet: no flare (§9f).
+        if (!c.skill().id().equals(ManaControl.MANA_VEIL)) {
+            p.serverLevel().sendParticles(Fx.rune(el.edge, 1.0F), p.getX(), p.getY() + 1, p.getZ(), 14, 0.5, 0.6, 0.5, 0.05);
+        }
         // TODO(sound): our own stance hum per element.
         p.serverLevel().playSound(null, p.getX(), p.getY(), p.getZ(), SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.PLAYERS, 0.8F, 0.8F);
         p.displayClientMessage(Component.translatable("magic.projectzero.stance.on", c.skill().displayName())
@@ -128,6 +131,10 @@ public final class StanceService {
         }
         if (s.skill.id().equals(FROSTWALK)) tickFrostwalk(p, s, level, now);
         else if (s.skill.id().equals(HAILGUARD)) tickHailguard(p, s, level, now);
+        else if (s.skill.id().equals(ManaControl.MANA_VEIL) && now % MagicRules.VEIL_FLICKER_TICKS == 0) {
+            // Veil flicker (§4c, §9f): a one-tick glint at the chest that sharp eyes can catch.
+            level.sendParticles(Fx.glow(0xFFFFFF, 0.5F), p.getX(), p.getY() + 1.1, p.getZ(), 1, 0, 0, 0, 0);
+        }
     }
 
     // ---- Frostwalk (§6d) ----

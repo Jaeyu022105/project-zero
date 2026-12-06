@@ -1,0 +1,17 @@
+{
+  "id": "projectzero:mana_sense",
+  "type": "active",
+  "source": "school",
+  "school": "utility",
+  "element": "arcane",
+  "tier": 1,
+  "role": "utility",
+  "cast": { "type": "snap", "windup_ticks": 4, "move_speed": 0.9, "interruptible": false },
+  "circle": { "style": "arcane", "radius": 0.6, "placement": "catalyst" },
+  "mana_cost": 8,
+  "cooldown_ticks": 200,
+  "unlock_level": 1,
+  "behavior": "projectzero:mana_sense",
+  "params": {},
+  "analysis": { "learnable": false }
+}

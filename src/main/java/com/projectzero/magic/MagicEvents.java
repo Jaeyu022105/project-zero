@@ -40,6 +40,7 @@ public final class MagicEvents {
     public static void onLivingHurt(LivingHurtEvent event) {
         if (event.getEntity() instanceof ServerPlayer player && !event.isCanceled()) {
             CastService.onHurt(player, event.getAmount());
+            ManaControl.markCombat(player);
         }
         // Seeker Motes fire at whatever their caster hits (§6a).
         if (!event.isCanceled() && event.getSource().getEntity() instanceof ServerPlayer attacker
@@ -90,6 +91,7 @@ public final class MagicEvents {
             WardService.clear(player);
             StanceService.clear(player);
             MoteService.clear(player);
+            ManaControl.clear(player);
         }
     }
 
@@ -125,6 +127,7 @@ public final class MagicEvents {
         MoteService.clearAll();
         EnemyCasting.clearAll();
         WardingSpells.clearAll();
+        ManaControl.clearAll();
     }
 
     @SubscribeEvent

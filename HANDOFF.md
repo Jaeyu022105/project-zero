@@ -305,6 +305,25 @@ Additional player NBT keys (all copied on `PlayerEvent.Clone`):
 
 ---
 
+### Session Log — 2026-12-06 (Claude: pure magic combat M7)
+
+**Changes Made**
+- `magic/ManaControl` (§4):
+  - Regen: ×2 after 5 s without casting or being hit; ×1.5 on a mana vein (inside C+ gates, within 6 blocks of Awakening crystals, or on a seed-scattered surface vein chunk, about 1 in 48); ×0.5 when mana-dead (sealed zones; red gates later). Hooked into `SkillService` regen.
+  - Mana Veil: a stance with no drain. Spells are held to 70%; hostile mobs notice you from 60% of their range (`LivingVisibilityEvent`); a one-tick glint every 3 s gives you away. The first spell from the veil is an Ambush (×1.4 damage, ×1.5 poise on instant hits), then the veil drops.
+  - Unveil: casting the veil again drops it in a burst (ring and flare in your element, radius 4 + max mana / 40, up to 16). Mobs two or more hunter ranks below you flee for 3 s, bosses only recoil, players are never scared.
+  - Mana Sense pulse: a ring and a soft edge shimmer for the caster; for 4 s, invisible mobs and veiled players in range glow, and vein chunks in range show rising motes. Range 16 + 0.2 per Sense point.
+- Numbers in `MagicRules` (`CALM_*`, `VEIN_*`, `DEAD_*`, `VEIL_*`, `AMBUSH_*`, `UNVEIL_*`, `SENSE_*`).
+- TODO: mana tier in the mob info panel (no panel yet), hidden seals humming, veiled enemies (Rift Magus), red-gate mana-dead areas.
+
+**Verification Executed**
+- `gradlew build` passed. Not played in `runClient`.
+
+**Remaining Recommendations**
+1. Owner check §15 #8 and #9: veil near a zombie (it should notice you closer), first bolt shows "Ambush"; at level 40, `/pz` spawn some E-rank gate mobs and recast the veil to unveil (they flee, a boss does not).
+
+---
+
 ## Known Gaps & What Needs Work
 
 ### Critical / Blocking

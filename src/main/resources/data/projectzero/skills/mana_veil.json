@@ -1,0 +1,17 @@
+{
+  "id": "projectzero:mana_veil",
+  "type": "active",
+  "source": "school",
+  "school": "utility",
+  "element": "arcane",
+  "tier": 1,
+  "role": "utility",
+  "cast": { "type": "stance", "windup_ticks": 6, "move_speed": 0.9, "interruptible": false },
+  "circle": { "style": "arcane", "radius": 0.5, "placement": "catalyst" },
+  "mana_cost": 4,
+  "cooldown_ticks": 60,
+  "unlock_level": 5,
+  "behavior": "projectzero:mana_veil",
+  "params": { "drain_per_second": 0.0 },
+  "analysis": { "learnable": false }
+}

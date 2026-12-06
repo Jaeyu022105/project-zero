@@ -158,6 +158,43 @@ public final class MagicRules {
     /** Gate. Unweave reach in blocks when stripping an enemy. */
     public static final double UNWEAVE_RANGE = 12.0;
 
+    // ---- Mana control (§4) ----
+    /** Curve. Regen multiplier after {@link #CALM_TICKS} without casting or being hit (§4a). */
+    public static final double CALM_REGEN_MULT = 2.0;
+    /** Gate. Ticks without casting or being hit before the calm regen bonus. */
+    public static final int CALM_TICKS = 100;
+    /** Curve. Regen multiplier on a mana vein (§4a). */
+    public static final double VEIN_REGEN_MULT = 1.5;
+    /** Curve. Regen multiplier in a mana-dead area (§4a). */
+    public static final double DEAD_REGEN_MULT = 0.5;
+    /** Gate. One overworld chunk in this many is a surface mana vein. */
+    public static final int VEIN_CHUNK_ODDS = 48;
+    /** Gate. Awakening crystals within this many blocks make a vein. */
+    public static final int VEIN_CRYSTAL_RADIUS = 6;
+    /** Curve. Spell damage while veiled (spell power capped at 70%, §4b). */
+    public static final double VEIL_POWER_CAP = 0.7;
+    /** Gate. Hostile mobs notice a veiled player at this share of their normal range. */
+    public static final double VEIL_NOTICE = 0.6;
+    /** Curve. Ambush: the first spell from the veil. */
+    public static final double AMBUSH_DAMAGE = 1.4;
+    public static final double AMBUSH_POISE = 1.5;
+    /** Feel. Ticks between veil flickers (a one-tick glint at the chest). */
+    public static final int VEIL_FLICKER_TICKS = 60;
+    /** Curve. Unveil burst radius: base plus max mana / 40, capped. */
+    public static final double UNVEIL_RADIUS_BASE = 4.0;
+    public static final double UNVEIL_RADIUS_MAX = 16.0;
+    /** Gate. Mobs this many hunter ranks below the player flee from an Unveil. */
+    public static final int UNVEIL_RANK_GAP = 2;
+    public static final int UNVEIL_FLEE_TICKS = 60;
+    /** Gate. Mana Sense pulse: range = base + Sense points × per-point, for {@link #SENSE_PULSE_TICKS}. */
+    public static final double SENSE_RANGE_BASE = 16.0;
+    public static final double SENSE_RANGE_PER_POINT = 0.2;
+    public static final int SENSE_PULSE_TICKS = 80;
+
+    public static double unveilRadius(int maxMana) {
+        return Math.min(UNVEIL_RADIUS_MAX, UNVEIL_RADIUS_BASE + maxMana / 40.0);
+    }
+
     // ---- Repulse and Blink (§5d) ----
     public static final double REPULSE_RADIUS = 3.0;
     public static final double REPULSE_KNOCKBACK = 1.4;

@@ -355,6 +355,8 @@ public final class SkillService {
                 if (clearBreathUntil > 0L && player.serverLevel().getGameTime() < clearBreathUntil) {
                     regen += com.projectzero.sect.SectRules.CLEAR_BREATH_MANA_PER_SEC;
                 }
+                // Calm bonus, mana veins and mana-dead areas (MAGIC-COMBAT-PLAN §4a).
+                regen *= com.projectzero.magic.ManaControl.regenMult(player);
                 data.setMana(data.rawMana() + regen, max);
                 changed = true;
                 if (data.currentMana() != beforeInt) syncNow = true;

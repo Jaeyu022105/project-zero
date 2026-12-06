@@ -173,6 +173,7 @@ public final class CastService {
         // A running stance ends on its own key at once, free (§3c).
         if (skill.spell() != null && skill.spell().castType() == CastType.STANCE && StanceService.isActive(player, skill.id())) {
             StanceService.end(player, true);
+            if (ManaControl.MANA_VEIL.equals(skill.id())) ManaControl.unveil(player); // dropped on purpose (§4b)
             return true;
         }
         String refusal = refusal(player, skill, cat, false);
@@ -468,7 +469,15 @@ public final class CastService {
         PlayerSkills data = SkillService.get(player);
         int skillTier = data.tierOf(skill.id());
         CastContext ctx = context(player, s, cat, tier, chain);
-        if (!behavior.fire(ctx)) {
+        ManaControl.markCombat(player);
+        boolean ambush = ManaControl.beginAmbush(player, skill.id());
+        boolean fired = false;
+        try {
+            fired = behavior.fire(ctx);
+        } finally {
+            if (ambush) ManaControl.endAmbush(player, fired);
+        }
+        if (!fired) {
             cancel(player, s);
             return;
         }
