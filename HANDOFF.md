@@ -878,7 +878,15 @@ The coordinator relayed the owner's "continue": next are the ultimate cinematic 
 - Never in villages (`ServerLevel.isVillage`), protected land (the `SealedZoneService.isProtected` hook) or spawn protection (`mayInteract`).
 
 **Verification Executed**
-- `gradlew build` passed. runClient result below.
+- `gradlew build` passed. runClient reached the title screen with no errors. That run covers the camera and the weather work.
+- I have not seen the camera, clouds or ground effects in a world.
+
+**Owner test steps**
+1. Pick up a test wand (Sun for Dawnbreak, Frost for Winter's Verdict and Whiteout, Storm for Stormcall and Conjure Tempest, Blight for Miasma).
+2. Use shift + scroll to set the test level to 100 or more.
+3. Cast an ultimate from the spell wheel. The camera should pull up and back over 2-4 s and return; you can keep walking the whole time.
+4. Set `magic.ultimateCinematic` in the client config to SHORT or OFF to check the option.
+5. Cast Whiteout near a lake: the edge water should freeze. Cast Miasma or Heatwave on grass: it should wilt or dry. Wait for the zone to end, or die: the ground should come back over about 10 s.
 
 ---
 
