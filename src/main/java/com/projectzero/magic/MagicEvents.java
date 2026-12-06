@@ -90,6 +90,18 @@ public final class MagicEvents {
         for (net.minecraft.server.level.ServerLevel level : event.getServer().getAllLevels()) TerrainScars.restoreAll(level);
     }
 
+    /** Ailment auras: chilled, cursed and hollow targets show what they carry (owner, 2026-12-06). */
+    @SubscribeEvent
+    public static void onLivingTick(net.minecraftforge.event.entity.living.LivingEvent.LivingTickEvent event) {
+        var e = event.getEntity();
+        if (e.tickCount % 6 != 0 || e.level().isClientSide()) return;
+        if (com.projectzero.affinity.AilmentService.hasAura(e)) com.projectzero.affinity.AilmentService.aura(e);
+        if (MagicReactions.isHollow(e) && e.level() instanceof net.minecraft.server.level.ServerLevel sl) {
+            sl.sendParticles(net.minecraft.core.particles.ParticleTypes.SOUL, e.getX(), e.getY(0.8), e.getZ(), 1,
+                    e.getBbWidth() * 0.4, 0.3, e.getBbWidth() * 0.4, 0.02);
+        }
+    }
+
     /** Hollow (Curse then Soul): the target cannot heal (§7). */
     @SubscribeEvent
     public static void onHeal(net.minecraftforge.event.entity.living.LivingHealEvent event) {

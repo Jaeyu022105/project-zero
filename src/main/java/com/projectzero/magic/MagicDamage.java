@@ -76,6 +76,10 @@ public final class MagicDamage {
             }
             com.projectzero.magic.armor.MageArmor.onSpellHit(caster, target, element, amount);
             HitJuice.impact(caster, target, element.edge, weight);
+            // The element bursts off whatever it hits (owner, 2026-12-06: fire with fire effects etc).
+            com.projectzero.fx.ElementParticles.burst(com.projectzero.fx.ElementParticles.server(caster.serverLevel()), element,
+                    target.getX(), target.getY(0.6), target.getZ(), caster.getRandom(),
+                    weight == HitJuice.Weight.LIGHT ? 3 : 7, target.getBbWidth() * 0.8, 0.08);
         }
         return landed;
     }

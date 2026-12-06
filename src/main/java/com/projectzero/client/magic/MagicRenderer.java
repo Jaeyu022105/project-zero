@@ -390,6 +390,8 @@ public final class MagicRenderer {
             for (int j = 0; j < 4; j++) vertex(vc, p, (float) q[j].x, (float) q[j].y, (float) q[j].z, uv[j][0], uv[j][1], wk, wk, wk, 0, 1, 0);
             for (int j = 3; j >= 0; j--) vertex(vc, p, (float) q[j].x, (float) q[j].y, (float) q[j].z, uv[j][0], uv[j][1], wk, wk, wk, 0, -1, 0);
         }
+        beamDeco(pose, vc, ElementFx.byColor(rgb), a, b, width, k, fx.age + partial,
+                (long) (m.x0() * 977 + m.z1() * 131 + m.y1() * 17));
         // Glow caps at both ends, facing the camera.
         if (!FLASHES()) return;
         VertexConsumer glow = buffers.getBuffer(RenderType.eyes(GLOW));
@@ -413,8 +415,8 @@ public final class MagicRenderer {
         pose.mulPose(Axis.XP.rotationDegrees(90F));
         ring(pose, buffers.getBuffer(RenderType.eyes(HALO)), Math.max(0F, r - thick), r, 0F, 1F, 64, 8, m.rgb(),
                 (1F - life) * 0.9F);
-        ring(pose, buffers.getBuffer(RenderType.eyes(INNER)), Math.max(0F, r * 0.92F - 0.12F), r * 0.92F, life * 40F, 1F,
-                64, 8, m.rgb(), (1F - life) * 0.6F);
+        ring(pose, buffers.getBuffer(RenderType.eyes(inner(ElementFx.byColor(m.rgb())))), Math.max(0F, r * 0.92F - 0.12F), r * 0.92F,
+                life * 40F, 1F, 64, 8, m.rgb(), (1F - life) * 0.6F);
     }
 
     /**
@@ -498,6 +500,101 @@ public final class MagicRenderer {
         for (int i = 0; i < segs; i++) {
             strip(pose, vc, pts[i], pts[i + 1], m.width(), m.rgb(), k);
             strip(pose, vc, pts[i], pts[i + 1], m.width() * 0.35F, 0xFFFFFF, k * 0.9F);
+        }
+    }
+
+    /**
+     * Each element's beam shape on top of the plain beam (owner, 2026-12-06: each element its own attack
+     * design). Sun: flame tongues licking along it. Frost: ice crystals strung along it. Storm: two
+     * crackling strands that re-jag every two ticks. Hex: a violet double helix. Soul: a slow ghostly wave.
+     * Blight: dripping globs. Geomancy: chunks of rock. Arcane stays the clean lance.
+     */
+    private static void beamDeco(PoseStack pose, VertexConsumer vc, MagicElement el, Vec3 a, Vec3 b, float width,
+                                 float k, float t, long seed) {
+        if (el == MagicElement.ARCANE || k <= 0.01F) return;
+        Vec3 dir = b.subtract(a);
+        double len = dir.length();
+        if (len < 0.5) return;
+        Vec3 fwd = dir.scale(1.0 / len);
+        Vec3 side = fwd.cross(new Vec3(0, 1, 0));
+        side = side.lengthSqr() < 1.0E-6 ? new Vec3(1, 0, 0) : side.normalize();
+        Vec3 up = side.cross(fwd).normalize();
+        int n = (int) Math.min(160, Math.ceil(len / 0.25));
+        java.util.Random rnd = new java.util.Random(seed + (el == MagicElement.STORM ? (long) (t / 2) * 7919L : 0L));
+        switch (el) {
+            case SUN -> {
+                // Two tongues of flame, flickering, wrapped round the beam.
+                for (int s = 0; s < 2; s++) {
+                    Vec3 prev = null;
+                    for (int i = 0; i <= n; i++) {
+                        double f = i / (double) n;
+                        double ang = f * len * 2.4 + t * 0.9 + s * Math.PI;
+                        double r = width * (0.6 + 0.35 * Math.sin(f * 37 + t * 1.3 + s));
+                        Vec3 pnt = a.add(dir.scale(f)).add(side.scale(Math.cos(ang) * r)).add(up.scale(Math.sin(ang) * r + width * 0.2));
+                        if (prev != null) strip(pose, vc, prev, pnt, width * 0.35F, s == 0 ? 0xFF5A1E : 0xFFD24A, k * 0.9F);
+                        prev = pnt;
+                    }
+                }
+            }
+            case FROST -> {
+                // Diamonds of ice every ~0.9 blocks, with small side spikes.
+                for (double d = 0.4; d < len; d += 0.9) {
+                    Vec3 c = a.add(fwd.scale(d));
+                    strip(pose, vc, c.subtract(fwd.scale(0.3)), c.add(fwd.scale(0.3)), width * 2.2F, 0xDDF6FF, k * 0.8F);
+                    Vec3 sp = (rnd.nextBoolean() ? side : up).scale((rnd.nextBoolean() ? 1 : -1) * width * 1.6);
+                    strip(pose, vc, c, c.add(sp).add(fwd.scale(0.15)), width * 0.3F, 0xFFFFFF, k * 0.7F);
+                }
+            }
+            case STORM -> {
+                for (int s = 0; s < 2; s++) {
+                    Vec3 prev = a;
+                    int segs = (int) Math.max(3, len / 0.6);
+                    for (int i = 1; i <= segs; i++) {
+                        Vec3 pnt = a.add(dir.scale(i / (double) segs));
+                        if (i < segs) pnt = pnt.add(side.scale((rnd.nextDouble() - 0.5) * width * 4)).add(up.scale((rnd.nextDouble() - 0.5) * width * 4));
+                        strip(pose, vc, prev, pnt, width * 0.25F, s == 0 ? 0xFFFDE0 : 0x9AB6FF, k);
+                        prev = pnt;
+                    }
+                }
+            }
+            case HEX -> {
+                for (int s = 0; s < 2; s++) {
+                    Vec3 prev = null;
+                    for (int i = 0; i <= n; i++) {
+                        double f = i / (double) n;
+                        double ang = f * len * 1.6 - t * 0.35 + s * Math.PI;
+                        double r = width * 1.1;
+                        Vec3 pnt = a.add(dir.scale(f)).add(side.scale(Math.cos(ang) * r)).add(up.scale(Math.sin(ang) * r));
+                        if (prev != null) strip(pose, vc, prev, pnt, width * 0.28F, s == 0 ? 0xB06CFF : 0x3A1060, k * 0.95F);
+                        prev = pnt;
+                    }
+                }
+            }
+            case SOUL -> {
+                Vec3 prev = null;
+                for (int i = 0; i <= n; i++) {
+                    double f = i / (double) n;
+                    Vec3 pnt = a.add(dir.scale(f)).add(up.scale(Math.sin(f * len * 1.2 - t * 0.25) * width * 1.4));
+                    if (prev != null) strip(pose, vc, prev, pnt, width * 0.5F, 0x9FFFF0, k * 0.6F * (float) (1.0 - f * 0.5));
+                    prev = pnt;
+                }
+            }
+            case BLIGHT -> {
+                for (double d = 0.3; d < len; d += 0.7 + rnd.nextDouble() * 0.6) {
+                    Vec3 c = a.add(fwd.scale(d));
+                    double drip = (0.15 + rnd.nextDouble() * 0.35) * Math.min(1.0, t / 8.0);
+                    strip(pose, vc, c.subtract(fwd.scale(0.15)), c.add(fwd.scale(0.15)), width * 1.8F, 0x8FD14F, k * 0.85F);
+                    strip(pose, vc, c, c.add(0, -drip, 0), width * 0.4F, 0x6BBF3A, k * 0.8F);
+                }
+            }
+            case GEOMANCY -> {
+                for (double d = 0.2; d < len; d += 0.6 + rnd.nextDouble() * 0.5) {
+                    Vec3 c = a.add(fwd.scale(d)).add(side.scale((rnd.nextDouble() - 0.5) * width)).add(up.scale((rnd.nextDouble() - 0.5) * width));
+                    double sz = 0.12 + rnd.nextDouble() * 0.18;
+                    strip(pose, vc, c.subtract(fwd.scale(sz)), c.add(fwd.scale(sz)), (float) (sz * 2.2), 0xB89A6A, k * 0.9F);
+                }
+            }
+            default -> {}
         }
     }
 

@@ -34,6 +34,27 @@ public final class AilmentService {
     private static final Map<UUID, ChillState> CHILL = new ConcurrentHashMap<>();
     private static final Map<UUID, Long> CURSED_UNTIL = new ConcurrentHashMap<>();
 
+    /**
+     * Ailment auras (owner, 2026-12-06): a chilled target sheds frost, a cursed one smokes violet, so
+     * players can read what a mob carries before they set off a reaction. Called every few ticks.
+     */
+    public static void aura(LivingEntity e) {
+        if (!(e.level() instanceof ServerLevel sl)) return;
+        if (CHILL.isEmpty() && CURSED_UNTIL.isEmpty()) return;
+        double y = e.getY(0.7), w = e.getBbWidth() * 0.5;
+        if (chillStacks(e) > 0) {
+            sl.sendParticles(ParticleTypes.SNOWFLAKE, e.getX(), y, e.getZ(), 1 + chillStacks(e), w, 0.4, w, 0.01);
+        }
+        if (isCursed(e)) {
+            sl.sendParticles(ParticleTypes.WITCH, e.getX(), y + 0.3, e.getZ(), 2, w, 0.3, w, 0.0);
+        }
+    }
+
+    public static boolean hasAura(LivingEntity e) {
+        return !(CHILL.isEmpty() && CURSED_UNTIL.isEmpty())
+                && (CHILL.containsKey(e.getUUID()) || CURSED_UNTIL.containsKey(e.getUUID()));
+    }
+
     public static void clearAll() {
         CHILL.clear();
         CURSED_UNTIL.clear();

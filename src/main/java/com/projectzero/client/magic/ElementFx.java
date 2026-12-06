@@ -59,9 +59,20 @@ public final class ElementFx {
         for (ClientMagicFx.Fx f : ClientMagicFx.active()) {
             if (f.age != 1) continue;
             var m = f.m;
+            MagicElement el = byColor(m.rgb());
+            if (m.kind() == com.projectzero.network.SpellFxPacket.KIND_RING) {
+                // A shockwave sheds its element round its edge: a ring of fire, frost, sparks...
+                double r = m.width();
+                int n = (int) Math.min(48, 6 + r * 6);
+                for (int i = 0; i < n; i++) {
+                    double ang = i * Math.PI * 2 / n;
+                    burst(level, el, new Vec3(m.x0() + Math.cos(ang) * r * 0.8, m.y0() + 0.3, m.z0() + Math.sin(ang) * r * 0.8),
+                            level.random, 1, 0.3);
+                }
+                continue;
+            }
             if (m.kind() != com.projectzero.network.SpellFxPacket.KIND_BEAM && m.kind() != com.projectzero.network.SpellFxPacket.KIND_ARC
                     && m.kind() != com.projectzero.network.SpellFxPacket.KIND_SPIKE) continue;
-            MagicElement el = byColor(m.rgb());
             Vec3 a = new Vec3(m.x0(), m.y0(), m.z0()), b = new Vec3(m.x1(), m.y1(), m.z1());
             double len = a.distanceTo(b);
             int n = (int) Math.min(40, len * (mc.options.particles().get() == ParticleStatus.DECREASED ? 0.7 : 1.5));

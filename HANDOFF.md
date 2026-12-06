@@ -723,6 +723,39 @@ The owner asked for each element to have its own attack design, its own magic ci
 
 ---
 
+### Session Log — 2026-12-06 (Claude: element effects round 2)
+
+The owner said to leave the wand designs for later and focus on effects.
+
+**Changes Made**
+- **Element beams** (`MagicRenderer.beamDeco`): each beam carries its own shape around the core:
+  - Sun: two flickering flame tongues.
+  - Frost: ice diamonds with side spikes.
+  - Storm: two zigzag strands that re-jag every 2 ticks.
+  - Hex: a violet double helix.
+  - Soul: a ghost wave.
+  - Blight: dripping globs.
+  - Geomancy: tumbling rock chunks.
+  - Arcane keeps the plain beam.
+- **Shockwave rings** use the element's inner band texture, and the ring sheds the element's particles around its edge (`ElementFx.tickFx`, KIND_RING).
+- **Hit sparks**: every spell hit bursts the element's particles on the target (`MagicDamage.hit`, 3 for light hits, 7 otherwise).
+- **Ailment auras** (`AilmentService.aura`, `MagicEvents.onLivingTick`, every 6 ticks, server side):
+  - Chilled mobs shed snowflakes, more with more stacks.
+  - Cursed mobs shed witch sparkle.
+  - Hollow targets shed soul flames.
+
+**Verification Executed**
+- `gradlew build` passed.
+- Not loaded in game: the owner's game was still open, and I did not close it.
+
+**Remaining Recommendations**
+1. Owner check, after restarting the game:
+   - Hold Piercing Ray with each element's test wand and compare the beams.
+   - Chill and curse a mob and watch the aura.
+2. Still open: our own sounds.
+
+---
+
 ## Known Gaps & What Needs Work
 
 ### Critical / Blocking
