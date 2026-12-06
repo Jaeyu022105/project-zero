@@ -24,6 +24,11 @@ SS = 4  # supersampling
 TAU = math.tau
 
 
+# Share of the texture's half-width the drawing fills. Below 1 so the soft glow fades out before the
+# border: a glow cut off at the edge draws straight lines, a faint square, under additive blending.
+FILL = 0.93
+
+
 class Pen:
     """Draws in unit coordinates: the disc is radius 1 around (0, 0)."""
 
@@ -35,18 +40,18 @@ class Pen:
 
     def p(self, x, y):
         h = self.size / 2
-        return (h + x * h * 0.98, h - y * h * 0.98)
+        return (h + x * h * FILL, h - y * h * FILL)
 
     def w(self, width):
         return max(1, int(round(width * self.px / 256 * SS)))
 
     def circle(self, r, width=2.0, v=255):
-        h = self.size / 2 * 0.98
+        h = self.size / 2 * FILL
         c = self.size / 2
         self.d.ellipse([c - r * h, c - r * h, c + r * h, c + r * h], outline=v, width=self.w(width))
 
     def disc(self, x, y, r, v=255):
-        h = self.size / 2 * 0.98
+        h = self.size / 2 * FILL
         cx, cy = self.p(x, y)
         self.d.ellipse([cx - r * h, cy - r * h, cx + r * h, cy + r * h], fill=v)
 
@@ -77,9 +82,13 @@ class Pen:
         a.paste(Image.eval(Image.merge("L", (lines,)), lambda x: x))
         out = Image.new("RGBA", lines.size)
         lp, gp, op = lines.load(), glow.load(), out.load()
+        half = lines.width / 2
         for y in range(lines.height):
             for x in range(lines.width):
-                v = min(255, lp[x, y] + gp[x, y])
+                # Round mask: full inside the drawing, fading to nothing just inside the border.
+                r = math.hypot(x + 0.5 - half, y + 0.5 - half) / half
+                mask = max(0.0, min(1.0, (0.995 - r) / 0.04))
+                v = int(min(255, lp[x, y] + gp[x, y]) * mask)
                 op[x, y] = (v, v, v, v)  # premultiplied white: drawn additive, tinted at runtime
         return out
 

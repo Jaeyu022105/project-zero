@@ -974,6 +974,7 @@ The owner shared two magic mods (they say they have the creators' permission) an
 - **2d3d7af: white square around circles.** Every additive (`RenderType.eyes`) magic texture is now premultiplied: the glow under each nested circle was white on transparent, and ONE/ONE blending ignores alpha.
   - `tools/textures/premultiply.py` fixes a folder. `magic.py` and `magic_elements.py` call it.
   - Not done: the gate rift and gauntlet glow textures are also unpremultiplied (`rift_stream`, `iron_gauntlets_glow`). Check them if they show squares.
+- **Square outside the rune ring (owner, 2026-12-06).** The HD circle art filled 98% of its texture, so the ring's soft glow was cut flat at the four borders. Under additive blending the cut edges drew faint straight lines around the circle. `magic_circles_hd.py` now draws at 93% (`FILL`) with a round fade mask, so the edges are black.
 - **57821a9: taps show no catalyst circle.** A left-click tap draws only its conjured circles (`ClientCastCache.Cast.tap`). When the press becomes a hold, the staff circle draws in over 4 ticks.
 - **baf4058: MagicTerrain block destruction** (`BlockBlast`, DESIGN-DOCUMENT §19).
   - Craters and tunnels break block by block. Some blocks are flung as falling blocks; more fly as client debris (`KIND_DEBRIS`).
