@@ -35,7 +35,8 @@ public class TestWandItem extends CatalystItem {
     public boolean coversSchool(String school) {
         if (school.equals(element.id())) return true;
         return element == MagicElement.ARCANE
-                && (school.equals("warding") || school.equals("spatial") || school.equals("utility"));
+                && (school.equals("warding") || school.equals("spatial") || school.equals("utility")
+                || school.equals("conjuration"));
     }
 
     public static boolean canUse(Player player) {

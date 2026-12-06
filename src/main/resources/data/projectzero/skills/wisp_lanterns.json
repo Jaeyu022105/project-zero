@@ -1,0 +1,32 @@
+{
+  "id": "projectzero:wisp_lanterns",
+  "type": "active",
+  "source": "school",
+  "school": "soul",
+  "element": "soul",
+  "tier": 2,
+  "role": "attack",
+  "cast": {
+    "type": "snap",
+    "windup_ticks": 6,
+    "move_speed": 0.85,
+    "interruptible": false
+  },
+  "circle": {
+    "style": "soul",
+    "radius": 0.9,
+    "placement": "catalyst"
+  },
+  "mana_cost": 16,
+  "cooldown_ticks": 140,
+  "unlock_level": 10,
+  "behavior": "projectzero:wisp_lanterns",
+  "params": {
+    "range": 16.0,
+    "wisps": 3,
+    "damage": 4.0
+  },
+  "analysis": {
+    "learnable": true
+  }
+}

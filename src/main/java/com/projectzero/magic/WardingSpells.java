@@ -213,7 +213,7 @@ public final class WardingSpells {
         return true;
     }
 
-    private static @Nullable LivingEntity aimed(ServerPlayer p, double range) {
+    static @Nullable LivingEntity aimed(ServerPlayer p, double range) {
         Vec3 eye = p.getEyePosition();
         Vec3 look = p.getLookAngle();
         LivingEntity best = null;

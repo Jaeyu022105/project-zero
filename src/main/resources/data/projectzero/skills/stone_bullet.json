@@ -1,0 +1,33 @@
+{
+  "id": "projectzero:stone_bullet",
+  "type": "active",
+  "source": "school",
+  "school": "geomancy",
+  "element": "geomancy",
+  "tier": 1,
+  "role": "attack",
+  "cast": {
+    "type": "snap",
+    "windup_ticks": 4,
+    "move_speed": 0.85,
+    "interruptible": false
+  },
+  "circle": {
+    "style": "geomancy",
+    "radius": 0.7,
+    "placement": "catalyst"
+  },
+  "mana_cost": 8,
+  "cooldown_ticks": 24,
+  "unlock_level": 1,
+  "behavior": "projectzero:stone_bullet",
+  "params": {
+    "speed": 1.8,
+    "damage": 6.0,
+    "poise": 6.0,
+    "life_ticks": 30
+  },
+  "analysis": {
+    "learnable": true
+  }
+}

@@ -1,0 +1,35 @@
+{
+  "id": "projectzero:soul_siphon",
+  "type": "active",
+  "source": "school",
+  "school": "soul",
+  "element": "soul",
+  "tier": 1,
+  "role": "attack",
+  "cast": {
+    "type": "channel",
+    "windup_ticks": 6,
+    "move_speed": 0.6,
+    "interruptible": true
+  },
+  "circle": {
+    "style": "soul",
+    "radius": 0.8,
+    "placement": "catalyst"
+  },
+  "mana_cost": 4,
+  "cooldown_ticks": 100,
+  "unlock_level": 1,
+  "behavior": "projectzero:soul_siphon",
+  "params": {
+    "range": 12.0,
+    "damage": 1.5,
+    "interval_ticks": 5,
+    "heal_fraction": 0.5,
+    "mana_per_hit": 1.0,
+    "max_ticks": 120
+  },
+  "analysis": {
+    "learnable": true
+  }
+}

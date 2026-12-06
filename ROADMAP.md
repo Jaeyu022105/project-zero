@@ -58,8 +58,8 @@ Status: ✅ done · 🔨 in progress · ⏳ next · ⬜ later
     - M5 ✅ School pack 1 (Arcane, Sun, Frost, Storm), reactions, environment bonuses, Arcane damage tag.
     - M6 ✅ Enemy casters and counters (Counterseal, Unweave, Mirror Ward, Goblin Hexer, Rift Magus).
     - M7 ✅ Mana control: Veil, Ambush, Unveil, Mana Sense, veins and mana-dead zones.
-    - M8 🔨 Progression: Mage Circles, Spell Analysis, attunement, mastery, tier upgrades, Arcanist job.
-    - M9 ⬜ School pack 2: Hex, Soul, Blight, Geomancy, Spatial, Conjuration.
+    - M8 ✅ Progression: Mage Circles, Spell Analysis, attunement, mastery, tier upgrades, Arcanist job.
+    - M9 🔨 School pack 2: Hex, Soul, Blight, Geomancy, Spatial, Conjuration.
     - M10 ⬜ Off-hands and gear: tome, orb, catalyst cores, magic store.
     - M10b ⬜ Mage armor and clothing.
     - M11 ⬜ Mage faction and Circle Trials.

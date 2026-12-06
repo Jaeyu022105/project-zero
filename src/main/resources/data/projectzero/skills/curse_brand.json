@@ -1,0 +1,32 @@
+{
+  "id": "projectzero:curse_brand",
+  "type": "active",
+  "source": "school",
+  "school": "hex",
+  "element": "hex",
+  "tier": 1,
+  "role": "control",
+  "cast": {
+    "type": "snap",
+    "windup_ticks": 4,
+    "move_speed": 0.85,
+    "interruptible": false
+  },
+  "circle": {
+    "style": "hex",
+    "radius": 0.7,
+    "placement": "catalyst"
+  },
+  "mana_cost": 10,
+  "cooldown_ticks": 80,
+  "unlock_level": 1,
+  "behavior": "projectzero:curse_brand",
+  "params": {
+    "range": 20.0,
+    "ticks": 200,
+    "damage": 2.0
+  },
+  "analysis": {
+    "learnable": true
+  }
+}

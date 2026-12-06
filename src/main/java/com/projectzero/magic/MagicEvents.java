@@ -43,6 +43,11 @@ public final class MagicEvents {
             CastService.onHurt(player, event.getAmount());
             ManaControl.markCombat(player);
         }
+        // Curse Brand: +10% damage from the brand's caster (§6f).
+        if (!event.isCanceled() && !event.getEntity().level().isClientSide()) {
+            float mult = SchoolSpellsTwo.brandMult(event.getEntity(), event.getSource().getEntity());
+            if (mult != 1F) event.setAmount(event.getAmount() * mult);
+        }
         // Seeker Motes fire at whatever their caster hits (§6a).
         if (!event.isCanceled() && event.getSource().getEntity() instanceof ServerPlayer attacker
                 && !(event.getSource().getDirectEntity() instanceof SpellProjectileEntity bolt && bolt.kind() == SpellProjectileEntity.KIND_MOTE)) {
@@ -95,6 +100,7 @@ public final class MagicEvents {
             MoteService.clear(player);
             ManaControl.clear(player);
             MageProgress.clear(player);
+            SchoolSpellsTwo.clear(player);
         }
     }
 
@@ -132,6 +138,7 @@ public final class MagicEvents {
         WardingSpells.clearAll();
         ManaControl.clearAll();
         MageProgress.clearAll();
+        SchoolSpellsTwo.clearAll();
     }
 
     @SubscribeEvent

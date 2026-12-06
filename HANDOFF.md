@@ -347,6 +347,28 @@ Additional player NBT keys (all copied on `PlayerEvent.Clone`):
 
 ---
 
+### Session Log — 2026-12-06 (Claude: pure magic combat M9)
+
+**Changes Made**
+- School pack 2 (§6f-§6k, tiers I-III), 15 spells in `magic/SchoolSpellsTwo` with skill JSONs and lang:
+  - Hex: Curse Brand (Curse and +10% damage taken from you, all damage types), Binding Gaze (channel; holds while in view; bosses 1 s, players 1 s), Hex Chains (charged; drags down, roots, curses).
+  - Soul: Soul Siphon (channel tether; heals 50% of damage dealt, +1 mana per tick of damage), Wisp Lanterns (3 homing wisps that burst), Spirit Hand (pulls a target to you; bosses only take the hit).
+  - Blight: Thornbind (root and poison), Spore Burst (area poison), Bloomfield (10 s regeneration field for you and allies), Rootwall (mangrove-root wall that only fills air, skips protected zones, withers after 8 s). Blight gets +25% in forests and jungles.
+  - Geomancy (Blunt): Stone Bullet (needs ground within 4 blocks), Stone Cannon (4 charge tiers, piercing).
+  - Spatial: Recall Anchor (mark, return within 10 s), Displace (swap with a non-boss).
+  - Conjuration: Spectral Blade (a blade slams down on the target).
+- Creative test wands for Hex, Soul, Blight and Geomancy (art in `tools/textures/magic.py`). The Arcane test wand also covers Conjuration.
+- Players are rooted or held for at most 1 s (`MagicRules.PVP_ROOT_MAX_TICKS`).
+- Not built from §6f-§6k: tier IV+ spells (Withering Veil, Puppet Strings, Conviction Edge, Revenant Guard, Verdant Grasp, Upheaval, Gravity Well, Pocket Rift, Glide, Rift Gate, Mirror Double, Mana Golem, Familiar, Blade Halo). Stone shapes and the spectral blade use the existing glow/spike meshes (`TODO(claude-art)`).
+
+**Verification Executed**
+- `gradlew build` passed; the spell data check passed for all 41 spells. Not played in `runClient`.
+
+**Remaining Recommendations**
+1. Owner check §15 #7 with `/pz wand hex|soul|blight|geomancy`: Binding Gaze breaks when you look away; Rootwall blocks a skeleton's arrows and disappears; Stone Bullet refuses mid-air.
+
+---
+
 ## Known Gaps & What Needs Work
 
 ### Critical / Blocking

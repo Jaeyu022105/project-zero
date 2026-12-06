@@ -1,0 +1,31 @@
+{
+  "id": "projectzero:binding_gaze",
+  "type": "active",
+  "source": "school",
+  "school": "hex",
+  "element": "hex",
+  "tier": 2,
+  "role": "control",
+  "cast": {
+    "type": "channel",
+    "windup_ticks": 8,
+    "move_speed": 0.6,
+    "interruptible": true
+  },
+  "circle": {
+    "style": "hex",
+    "radius": 0.9,
+    "placement": "catalyst"
+  },
+  "mana_cost": 6,
+  "cooldown_ticks": 160,
+  "unlock_level": 10,
+  "behavior": "projectzero:binding_gaze",
+  "params": {
+    "range": 16.0,
+    "max_ticks": 160
+  },
+  "analysis": {
+    "learnable": true
+  }
+}

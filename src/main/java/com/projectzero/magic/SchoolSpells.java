@@ -390,7 +390,7 @@ public final class SchoolSpells {
     }
 
     /** The top of solid ground near {@code at} (within 2 up / 3 down), or null over a gap. */
-    private static @Nullable Vec3 groundAt(ServerLevel level, Vec3 at) {
+    static @Nullable Vec3 groundAt(ServerLevel level, Vec3 at) {
         BlockPos base = BlockPos.containing(at);
         for (int dy = 2; dy >= -3; dy--) {
             BlockPos pos = base.offset(0, dy, 0);

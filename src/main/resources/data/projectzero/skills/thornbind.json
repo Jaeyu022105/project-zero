@@ -1,0 +1,32 @@
+{
+  "id": "projectzero:thornbind",
+  "type": "active",
+  "source": "school",
+  "school": "blight",
+  "element": "blight",
+  "tier": 1,
+  "role": "control",
+  "cast": {
+    "type": "snap",
+    "windup_ticks": 4,
+    "move_speed": 0.85,
+    "interruptible": false
+  },
+  "circle": {
+    "style": "blight",
+    "radius": 0.7,
+    "placement": "catalyst"
+  },
+  "mana_cost": 10,
+  "cooldown_ticks": 100,
+  "unlock_level": 1,
+  "behavior": "projectzero:thornbind",
+  "params": {
+    "range": 16.0,
+    "damage": 3.0,
+    "root_ticks": 40
+  },
+  "analysis": {
+    "learnable": true
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "id": "projectzero:displace",
+  "type": "active",
+  "source": "school",
+  "school": "spatial",
+  "element": "arcane",
+  "tier": 3,
+  "role": "mobility",
+  "cast": {
+    "type": "snap",
+    "windup_ticks": 4,
+    "move_speed": 0.85,
+    "interruptible": false
+  },
+  "circle": {
+    "style": "arcane",
+    "radius": 0.9,
+    "placement": "catalyst"
+  },
+  "mana_cost": 16,
+  "cooldown_ticks": 160,
+  "unlock_level": 20,
+  "behavior": "projectzero:displace",
+  "params": {
+    "range": 16.0
+  },
+  "analysis": {
+    "learnable": true
+  }
+}

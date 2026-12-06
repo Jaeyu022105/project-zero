@@ -1,0 +1,31 @@
+{
+  "id": "projectzero:bloomfield",
+  "type": "active",
+  "source": "school",
+  "school": "blight",
+  "element": "blight",
+  "tier": 2,
+  "role": "utility",
+  "cast": {
+    "type": "snap",
+    "windup_ticks": 10,
+    "move_speed": 0.85,
+    "interruptible": false
+  },
+  "circle": {
+    "style": "blight",
+    "radius": 1.4,
+    "placement": "catalyst"
+  },
+  "mana_cost": 20,
+  "cooldown_ticks": 400,
+  "unlock_level": 10,
+  "behavior": "projectzero:bloomfield",
+  "params": {
+    "radius": 4.0,
+    "seconds": 10
+  },
+  "analysis": {
+    "learnable": true
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "id": "projectzero:rootwall",
+  "type": "active",
+  "source": "school",
+  "school": "blight",
+  "element": "blight",
+  "tier": 3,
+  "role": "defense",
+  "cast": {
+    "type": "snap",
+    "windup_ticks": 8,
+    "move_speed": 0.85,
+    "interruptible": false
+  },
+  "circle": {
+    "style": "blight",
+    "radius": 1.2,
+    "placement": "catalyst"
+  },
+  "mana_cost": 18,
+  "cooldown_ticks": 240,
+  "unlock_level": 20,
+  "behavior": "projectzero:rootwall",
+  "params": {
+    "distance": 3.0,
+    "half_width": 2.0,
+    "height": 3,
+    "life_ticks": 160
+  },
+  "analysis": {
+    "learnable": true
+  }
+}

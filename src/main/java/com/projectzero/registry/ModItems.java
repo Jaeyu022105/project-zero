@@ -223,6 +223,14 @@ public final class ModItems {
             () -> new com.projectzero.magic.TestWandItem(com.projectzero.magic.MagicElement.FROST));
     public static final RegistryObject<Item> TEST_WAND_STORM = ITEMS.register("test_wand_storm",
             () -> new com.projectzero.magic.TestWandItem(com.projectzero.magic.MagicElement.STORM));
+    public static final RegistryObject<Item> TEST_WAND_HEX = ITEMS.register("test_wand_hex",
+            () -> new com.projectzero.magic.TestWandItem(com.projectzero.magic.MagicElement.HEX));
+    public static final RegistryObject<Item> TEST_WAND_SOUL = ITEMS.register("test_wand_soul",
+            () -> new com.projectzero.magic.TestWandItem(com.projectzero.magic.MagicElement.SOUL));
+    public static final RegistryObject<Item> TEST_WAND_BLIGHT = ITEMS.register("test_wand_blight",
+            () -> new com.projectzero.magic.TestWandItem(com.projectzero.magic.MagicElement.BLIGHT));
+    public static final RegistryObject<Item> TEST_WAND_GEOMANCY = ITEMS.register("test_wand_geomancy",
+            () -> new com.projectzero.magic.TestWandItem(com.projectzero.magic.MagicElement.GEOMANCY));
 
     /** The registered test wand for {@code element}, or null if its school has not shipped yet. */
     public static Item testWand(com.projectzero.magic.MagicElement element) {
@@ -231,7 +239,10 @@ public final class ModItems {
             case SUN -> TEST_WAND_SUN.get();
             case FROST -> TEST_WAND_FROST.get();
             case STORM -> TEST_WAND_STORM.get();
-            default -> null;
+            case HEX -> TEST_WAND_HEX.get();
+            case SOUL -> TEST_WAND_SOUL.get();
+            case BLIGHT -> TEST_WAND_BLIGHT.get();
+            case GEOMANCY -> TEST_WAND_GEOMANCY.get();
         };
     }
 }

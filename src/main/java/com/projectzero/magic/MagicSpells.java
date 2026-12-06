@@ -81,6 +81,7 @@ public final class MagicSpells {
         SkillBehaviors.register(MANA_SKIN, (player, skill, params) -> false); // passive: WardService absorbs
         SchoolSpells.registerAll();
         WardingSpells.registerAll();
+        SchoolSpellsTwo.registerAll();
         ManaControl.registerAll();
     }
 

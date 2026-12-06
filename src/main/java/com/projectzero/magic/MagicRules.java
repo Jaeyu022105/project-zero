@@ -158,6 +158,15 @@ public final class MagicRules {
     /** Gate. Unweave reach in blocks when stripping an enemy. */
     public static final double UNWEAVE_RANGE = 12.0;
 
+    // ---- School pack 2 (§6f-§6k) ----
+    /** Gate. Roots and holds on players last at most 1 s (§17 PvP). */
+    public static final int PVP_ROOT_MAX_TICKS = 20;
+    /** Gate. Binding Gaze breaks when the target leaves this view cone (cos of about 25°), and bosses break free after 1 s. */
+    public static final double GAZE_VIEW_COS = 0.9;
+    public static final int GAZE_BOSS_TICKS = 20;
+    /** Curve. Curse Brand: damage the target takes from its caster. */
+    public static final double BRAND_DAMAGE_TAKEN = 1.10;
+
     // ---- Progression (§10, §12d) ----
     /** Gate. Level needed for each Circle I..VII (VII also needs the grandmaster path). */
     public static final int[] CIRCLE_LEVELS = {0, 15, 30, 45, 60, 75, 90};
@@ -283,6 +292,9 @@ public final class MagicRules {
             }
             case STORM -> rain || level.isThundering() && level.canSeeSky(pos) ? 1.0 + ENV_BONUS : 1.0;
             case SUN -> rain ? 1.0 - ENV_PENALTY : 1.0;
+            // Blight thrives in forests and jungles (§6h).
+            case BLIGHT -> level.getBiome(pos).is(net.minecraft.tags.BiomeTags.IS_FOREST)
+                    || level.getBiome(pos).is(net.minecraft.tags.BiomeTags.IS_JUNGLE) ? 1.0 + ENV_BONUS : 1.0;
             default -> 1.0;
         };
     }

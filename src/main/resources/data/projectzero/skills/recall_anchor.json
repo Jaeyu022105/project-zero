@@ -1,0 +1,30 @@
+{
+  "id": "projectzero:recall_anchor",
+  "type": "active",
+  "source": "school",
+  "school": "spatial",
+  "element": "arcane",
+  "tier": 2,
+  "role": "mobility",
+  "cast": {
+    "type": "snap",
+    "windup_ticks": 4,
+    "move_speed": 0.85,
+    "interruptible": false
+  },
+  "circle": {
+    "style": "arcane",
+    "radius": 0.8,
+    "placement": "catalyst"
+  },
+  "mana_cost": 10,
+  "cooldown_ticks": 20,
+  "unlock_level": 10,
+  "behavior": "projectzero:recall_anchor",
+  "params": {
+    "anchor_ticks": 200
+  },
+  "analysis": {
+    "learnable": true
+  }
+}

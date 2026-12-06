@@ -1,0 +1,33 @@
+{
+  "id": "projectzero:spectral_blade",
+  "type": "active",
+  "source": "school",
+  "school": "conjuration",
+  "element": "arcane",
+  "tier": 2,
+  "role": "attack",
+  "cast": {
+    "type": "snap",
+    "windup_ticks": 6,
+    "move_speed": 0.85,
+    "interruptible": false
+  },
+  "circle": {
+    "style": "arcane",
+    "radius": 1.0,
+    "placement": "catalyst"
+  },
+  "mana_cost": 16,
+  "cooldown_ticks": 100,
+  "unlock_level": 10,
+  "behavior": "projectzero:spectral_blade",
+  "params": {
+    "range": 16.0,
+    "radius": 1.6,
+    "damage": 8.0,
+    "delay_ticks": 6
+  },
+  "analysis": {
+    "learnable": true
+  }
+}
