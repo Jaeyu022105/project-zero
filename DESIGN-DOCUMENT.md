@@ -662,6 +662,15 @@ Our biomes are placed with **TerraBlender** (`worldgen/ProjectZeroRegion`, weigh
   - **Never touched:** villages, anything within 40 blocks of Association or mage tower staff, protected and sealed zones, spawn protection, block entities, fluids, very hard blocks (obsidian and up), and Project Zero's own blocks.
   - **Limits:** nothing drops, so blasting is never a mining tool. Gate dungeons and our other dimensions always heal. Caps per cast and per tick.
 - **[Built, batch 1] Grand spells, inspired by the owner's reference mods (scale and feel only; our own mechanics, names and art; no names or signature items from other works):** Condensed Mana (beam with blasts along it), Spiral Drill (boulder drill that bores and craters), Collapse Star (light-column marker up to 180 blocks, black hole, detonation), Terrakinesis (rip up blocks, orbit, hurl), Pull and Push (vortex orb, blast shot; Push into a ready Pull fires Erasure, a line of deleted terrain), Blade Rain, Thousand-Blade Gate (ripples behind you fire conjured weapons), Pyre Arrow (fire dome), Zero Point (arcane ultimate detonation) and Great Lattice (huge flat ward wall or floor that bounces mobs and you and deletes hostile projectiles). `magic/GrandSpells`.
+- **[Built, batch 2] Domain of Blades:** a conjuration ultimate. The caster and nearby foes are taken into a red-sky arena dimension. Planted weapons rise and fire in volleys, and everyone still alive returns afterward. `magic/BladeDomain`.
+- **[Built, batch 2] Legendary items, our own designs** (`magic/legendary/`):
+  - Lakelight: holy sword with a light crescent and a surge beam. **[Planned]** It will be won from a mana-lake quest.
+  - Thornwake: cursed blade whose wounds hurt the target while it moves fast.
+  - Volley Crown: a floating crossbow firing line.
+  - Stormspire: chain lightning, plus a lightning beam.
+  - Mirrorwall: shield that throws a shockwave and reflects projectiles.
+  - Dawnlance: spear that calls sky pillars.
+  - Pactbreaker: dagger that strips buffs, wards and taming bonds.
   - **Next batches:** a blade-arena ultimate and legendary items, then the boundaries, displacement, exchange, eyes and secret groups (coordinator list, 2026-12-06).
 
 ### 19a. Pure magic combat plan (owner approved 2026-12-06) **[Planned]**

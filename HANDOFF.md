@@ -989,6 +989,24 @@ The owner shared two magic mods (they say they have the creators' permission) an
     - Pyre Arrow has no bow pose yet.
     - Collapse Star has no long-range camera.
     - No custom sounds (no ogg encoder here).
+- **8833ecc: Domain of Blades** (`magic/BladeDomain`, conjuration ultimate `projectzero:domain_of_blades`).
+  - You and the foes within the cast radius are pulled into `projectzero:blade_domain`: a red-sky void with one arena per cast (1024 blocks apart, radius 36, barrier ring).
+  - Planted weapons rise and fire at the foes in volleys. It ends when time runs out, no foes are left, or the caster is gone; everyone still alive returns where they stood.
+  - Return points are saved in persistent data, so a crash, logout or server stop still sends people home (`onLogin`, `endAll`).
+  - **Test.** Creative, arcane test wand, hostile mobs near you: `/pz magic load projectzero:domain_of_blades`, then cast.
+  - **Naming risk (older code, not this batch):** `LibraryDomain` shows the title "DOMAIN EXPANSION", a term from another work. Rename it if the owner agrees.
+- **Batch 2 legendary items** (`magic/legendary/`, our own designs; textures from `tools/textures/legendary.py`; Mirrorwall from `shields.py`). All are in the main creative tab.
+  - **Lakelight** (sword): hits sweep a light crescent; undead take double. Right-click: a 48-block surge beam that cuts a trench (8 s cooldown).
+  - **Thornwake** (cursed blade): for 10 s after a hit, the target takes damage every half second while it moves fast.
+  - **Volley Crown:** right-click raises eight floating crossbows behind you; they fire three arrow volleys at your aim.
+  - **Stormspire** (staff): right-click chain lightning through up to six foes. Sneak + right-click fires a lightning beam that gouges terrain.
+  - **Mirrorwall** (shield): each block throws a knockback shockwave (1.5 s cooldown) and sends projectiles back at their shooter.
+  - **Dawnlance** (spear): right-click drops five pillars of light along the line to your aim, cratering where they land.
+  - **Pactbreaker** (dagger): hits strip helpful effects and a player's spell ward, and untame other people's pets.
+  - Terrain damage obeys `projectzero:magicTerrain.legendary`.
+  - **Known gaps:**
+    - The mana-lake quest that should award Lakelight is not built; the item is creative-only.
+    - None of the items has its own sounds or animations.
 
 ---
 

@@ -171,6 +171,15 @@ public final class ModItems {
     public static final RegistryObject<Item> LAIR_SEAL_MARKER = ITEMS.register("lair_seal_marker",
             () -> new BlockItem(ModBlocks.LAIR_SEAL_MARKER.get(), new Item.Properties()));
 
+    // ---- Legendary items (our own designs, 2026-12-07) ----
+    public static final RegistryObject<Item> LAKELIGHT = ITEMS.register("lakelight", com.projectzero.magic.legendary.LakelightItem::new);
+    public static final RegistryObject<Item> THORNWAKE = ITEMS.register("thornwake", com.projectzero.magic.legendary.ThornwakeItem::new);
+    public static final RegistryObject<Item> VOLLEY_CROWN = ITEMS.register("volley_crown", com.projectzero.magic.legendary.VolleyCrownItem::new);
+    public static final RegistryObject<Item> STORMSPIRE = ITEMS.register("stormspire", com.projectzero.magic.legendary.StormspireItem::new);
+    public static final RegistryObject<Item> MIRRORWALL = ITEMS.register("mirrorwall", com.projectzero.magic.legendary.MirrorwallItem::new);
+    public static final RegistryObject<Item> DAWNLANCE = ITEMS.register("dawnlance", com.projectzero.magic.legendary.DawnlanceItem::new);
+    public static final RegistryObject<Item> PACTBREAKER = ITEMS.register("pactbreaker", com.projectzero.magic.legendary.PactbreakerItem::new);
+
     // ---- Houzhan & Mist Macaque Drops (TODO(claude-art) icons) ----
     public static final RegistryObject<Item> PILLARSTONE_STAFF = ITEMS.register("pillarstone_staff",
             com.projectzero.mobs.ape.PillarstoneStaffItem::new);

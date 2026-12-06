@@ -206,12 +206,17 @@ public class SpellProjectileRenderer extends EntityRenderer<SpellProjectileEntit
             new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.STONE_SWORD),
             new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIAMOND_AXE)};
 
+    /** Volley Crown's floating firing line. */
+    private static final net.minecraft.world.item.ItemStack CROSSBOW =
+            new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.CROSSBOW);
+
     public static int weaponCount() {
         return WEAPONS.length;
     }
 
     private void weapon(SpellProjectileEntity e, float t, float partial, PoseStack pose, MultiBufferSource buffer) {
-        net.minecraft.world.item.ItemStack stack = WEAPONS[Math.floorMod(e.model(), WEAPONS.length)];
+        net.minecraft.world.item.ItemStack stack = e.model() == com.projectzero.magic.legendary.VolleyCrownItem.CROSSBOW_MODEL
+                ? CROSSBOW : WEAPONS[Math.floorMod(e.model(), WEAPONS.length)];
         float s = e.size();
         pose.pushPose();
         pose.mulPose(Axis.YP.rotationDegrees(Mth.lerp(partial, e.yRotO, e.getYRot())));

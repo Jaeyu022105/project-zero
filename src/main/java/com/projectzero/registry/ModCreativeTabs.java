@@ -171,6 +171,13 @@ public final class ModCreativeTabs {
                         output.accept(ModItems.SUN_OIL.get());
                         output.accept(ModItems.FROST_OIL.get());
                         output.accept(ModItems.BLIGHT_OIL.get());
+                        output.accept(ModItems.LAKELIGHT.get());
+                        output.accept(ModItems.THORNWAKE.get());
+                        output.accept(ModItems.VOLLEY_CROWN.get());
+                        output.accept(ModItems.STORMSPIRE.get());
+                        output.accept(ModItems.MIRRORWALL.get());
+                        output.accept(ModItems.DAWNLANCE.get());
+                        output.accept(ModItems.PACTBREAKER.get());
                         output.accept(ModItems.PILLARSTONE_STAFF.get());
                         output.accept(ModItems.STONE_CIRCLET.get());
                         output.accept(ModItems.FOUNDING_SCRIPTURE.get());

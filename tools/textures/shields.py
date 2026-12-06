@@ -212,6 +212,52 @@ def kite_shield_back():
     return im
 
 
+def mirrorwall():
+    """Mirrorwall (legendary): a kite of polished silver glass in a gold frame, with a bright sheen
+    running corner to corner and a small sun-gold boss."""
+    glass = ramp((172, 196, 214), 6, 16)
+    gold = ramp((214, 168, 72), 6, 14)
+    im = blank()
+    for y, (a, b) in KITE_ROWS.items():
+        for x in range(a, b + 1):
+            edge = x in (a, b) or y in (0, 15)                 or not (KITE_ROWS.get(y - 1, (99, -1))[0] <= x <= KITE_ROWS.get(y - 1, (99, -1))[1])                 or not (KITE_ROWS.get(y + 1, (99, -1))[0] <= x <= KITE_ROWS.get(y + 1, (99, -1))[1])
+            if edge:
+                im.putpixel((x, y), gold[4] if x + y < 14 else gold[2] if x + y < 20 else gold[1])
+                continue
+            band = (x + y) - 9  # diagonal sheen bands
+            if band in (0, 1):
+                c = (236, 248, 255, 255)
+            elif band in (-1, 2, 6):
+                c = glass[5]
+            elif x + y < 9:
+                c = glass[4]
+            elif x + y < 16:
+                c = glass[3]
+            else:
+                c = glass[2]
+            im.putpixel((x, y), c)
+    for x, y, c in ((7, 6, gold[5]), (8, 6, gold[4]), (7, 7, gold[4]), (8, 7, gold[2])):
+        im.putpixel((x, y), c)
+    return im
+
+
+def mirrorwall_back():
+    steel = ramp((132, 140, 156), 6, 8)
+    gold = ramp((180, 136, 60), 5, 12)
+    strap = ramp((70, 42, 60), 5, 10)
+    im = blank()
+    for y, (a, b) in KITE_ROWS.items():
+        for x in range(15 - b, 15 - a + 1):
+            edge = x in (15 - b, 15 - a) or y in (0, 15)
+            im.putpixel((x, y), gold[1] if edge else steel[2 if (x + y) % 4 else 1])
+    for y in (4, 9):
+        for x in range(4, 12):
+            if KITE_ROWS[y][0] < 15 - x < KITE_ROWS[y][1]:
+                im.putpixel((x, y), strap[3])
+                im.putpixel((x, y + 1), strap[1])
+    return im
+
+
 TOWER_ROWS = {0: (4, 11), 1: (2, 13)}
 for _y in range(2, 16):
     TOWER_ROWS[_y] = (2, 13)
@@ -389,6 +435,7 @@ SHIELDS = {
     "round_shield": (round_shield, round_shield_back, 1.15, [(6, 6, 10, 10)], (6, 7, 10, 9)),
     "kite_shield": (kite_shield, kite_shield_back, 1.2, [(7, 1, 9, 15)], (5, 4, 11, 6)),
     "tower_shield": (tower_shield, tower_shield_back, 1.3, [(7, 0, 9, 16)], (5, 6, 11, 8)),
+    "mirrorwall": (mirrorwall, mirrorwall_back, 1.2, [(7, 6, 9, 8)], (5, 4, 11, 6)),
 }
 
 

@@ -46,7 +46,7 @@ public final class BlockBlast {
     /** Spells that break blocks; each gets {@code projectzero:magicTerrain.<name>}. */
     public static final String[] SPELLS = {"piercingRay", "spellBursts", "skyfall", "dawnbreak",
             "condensedStaff", "spiralDrill", "collapseStar", "terrakinesis", "erasure", "push", "bladeRain",
-            "thousandBlades", "pyreArrow", "zeroPoint"};
+            "thousandBlades", "pyreArrow", "zeroPoint", "legendary"};
     private static final java.util.Map<String, GameRules.Key<GameRules.BooleanValue>> SPELL_RULES = new java.util.HashMap<>();
 
     static {
