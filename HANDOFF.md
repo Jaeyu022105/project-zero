@@ -916,6 +916,48 @@ The owner wants every spell bigger, with large flashy spells. The coordinator re
 
 ---
 
+### Session Log — 2026-12-06 (Claude: big spell feel, from the owner's reference mods)
+
+The owner shared two magic mods (they say they have the creators' permission) and asked for designs inspired by them, with their scale and feel.
+- I studied their textures and renderers for scale and feel only.
+- Nothing was copied into this repo: no code, textures, shaders or names. The extracted files stayed in my scratchpad.
+- The owner then approved high-res line art and screen shaders for magic only (DESIGN-DOCUMENT §19, game-feel skill).
+
+**Commits**
+- **11eca95: nested circles.**
+  - Layout: soft glow, outer ring, element figure, 5-6 orbiting sub-circles with the element's sign, inner ring, centre sign. Each layer turns its own way and grows in from the outside.
+  - Used for cast circles, the staff ground circle, sky circles and sigils.
+  - Circles rise until their lowest point clears the caster's feet, so the ground never hides them.
+- **c572dd0: wider cinematic.** The camera stands back 2.2 blocks per block of radius plus 6, up to 80 (`CINEMATIC_*_DISTANCE`).
+- **7cbe12b: impact frames.**
+  - Four of our own manga-burst frames (`tools/textures/impact_frames.py`), drawn at 28% opacity.
+  - Triggered by heavy ultimate hits (`ImpactFrames.onHit`, at most once per 1.5 s per caster, seen within 32 blocks) and by the caster's own full-charge releases.
+  - A full release also rolls a ground shockwave ring out from the caster.
+  - Client toggle `magic.impactFrames`.
+- **63875fd: pressure stage and pose lock.**
+  - Pressure (the last charge tier, held): the circle tightens 10% and shakes, mana rushes in from the rim, and the FOV pinches 6%.
+  - Pose lock: 15% move speed while charging a staff spell or a ritual (`CAST_POSE_LOCK_SPEED`).
+- **d09b309: high-res circles.** `tools/textures/magic_circles_hd.py` draws all eight elements' layers at 256 px and 512 px (`textures/entity/magic/hd/`). Thin premultiplied white lines with a soft glow, tinted at runtime. All our own geometry:
+  - Arcane: two squares.
+  - Sun: {12/5} star with flame rays.
+  - Frost: hexagram with snowflake.
+  - Storm: zigzag triangles.
+  - Hex: pentagram with thorns and an eye.
+  - Soul: trefoil with a wave.
+  - Blight: {7/3} star with a vine and a leaf.
+  - Geomancy: nested squares with an isometric cube.
+- **4767d69: screen shaders.**
+  - Our own post pass `shaders/program/spell_burst.fsh`: a shockwave ripple from the spell's screen position, a bloom burst and a release flash.
+  - Started by full-charge releases (caster only), impact-frame hits and the ultimate cinematic.
+  - Client toggle `magic.screenShaders`. It stays off when Iris or Oculus is loaded or if the pass fails to load. It is preloaded at start-up so a broken shader shows in the log.
+
+**Verification Executed**
+- `gradlew build` passed after each commit.
+- runClient reached the title screen with no errors, and the log shows "Screen shaders: projectzero:shaders/post/spell_burst.json loaded" (the GLSL compiled).
+- Not yet seen in a world: circles, frames, ripple, pressure and pose lock still need the owner's eyes.
+
+---
+
 ## Known Gaps & What Needs Work
 
 ### Critical / Blocking

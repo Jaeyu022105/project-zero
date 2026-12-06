@@ -75,6 +75,7 @@ Build effects in this order. Each step is cheap; together they turn "it works" i
 Keep it Minecraft:
 - **Blocky models.** Animate by rotating model parts (ModelPart.xRot/yRot/zRot, keyframed from a tick counter), not with smooth deforming meshes. GeckoLib is allowed later for bosses only, and only after the owner approves the dependency.
 - **Pixel-art FX.** Our particles use 8x8/16x16 sprites (fx/ package). No high-res textures and no photographic smoke.
+  - **Exception, magic only (owner, 2026-12-06):** casting circles may use high-res line art (our own, procedural, `tools/textures/magic_circles_hd.py`), and full charges and ultimates may use screen shaders (bloom, shockwave ripple, flash) and impact frames, each behind a client toggle (DESIGN-DOCUMENT §19). Particles stay pixel art.
 - **Small camera effects.** Shake has an amplitude of at most ~0.5° of pitch/yaw and lasts at most 6 ticks. Never shake for ordinary hits; use it for heavy and boss hits only. Add a config toggle for shake and flashes (accessibility).
 - **Hitstop must not desync.** The server decides hits. The client plays the freeze visually (hold the renderer's limb/attack animation and skip particle ticks for those entities). Never actually pause the server tick.
 - **Vanilla still works.** Swords, axes, shields and bows must stay valid ways to fight. Our juice adds to vanilla hits; it does not replace them.

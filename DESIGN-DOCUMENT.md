@@ -648,7 +648,13 @@ Our biomes are placed with **TerraBlender** (`worldgen/ProjectZeroRegion`, weigh
   | Level need | None | Intermediate and high staffs need the player's level to equip |
 
   Both roll stats like accessories (section 12). Each wand and staff gets its own casting animation per the "every item gets its own animation" rule.
-- **Cinematic skills:** the strongest magic skills (ultimates and some Monarch skills) play a short cinematic: the camera pulls out to show the whole spell, a brief slow-motion moment (client visual only, the server does not slow down, so multiplayer is unaffected), the circle fills the sky or ground, and the impact leaves temporary scars on the terrain (craters, scorch, frozen ground) that heal afterwards, recorded and restored like corruption spread (section 9). Each one is short (2 to 4 seconds), the player keeps control at the end, and a client option shortens it to the impact only.
+- **Cinematic skills:** the strongest magic skills (ultimates and some Monarch skills) play a short cinematic: the camera pulls out to show the whole spell (up to 60-80 blocks for the widest), with **no slow motion** (owner, 2026-12-06), the circle fills the sky or ground, and the impact leaves temporary scars on the terrain (craters, scorch, frozen ground) that heal afterwards, recorded and restored like corruption spread (section 9). Each one is short (2 to 4 seconds), the player keeps control at the end, and a client option shortens it to the impact only.
+
+- **Big spells and the magic art exception (owner, 2026-12-06):** spells should feel large and flashy, at the scale and feel of big anime-style magic mods the owner showed us. Our designs are our own (inspired, never copied from those mods). For **magic only**, the owner allows:
+  - **High-res line-art circles:** nested circles (outer rune ring, element figure, orbiting sub-circles, inner ring, centre sign) at 256 px, and 512 px for staff charges, sky circles and sigils, generated procedurally by `tools/textures/magic_circles_hd.py`.
+  - **Screen shaders:** our own post pass for a bloom burst, a shockwave ripple and a release flash, plus manga-burst impact frames (our own drawn frames, about 28% opacity). Only on full charges and ultimates. Client toggles `magic.screenShaders` and `magic.impactFrames`; shaders stay off with Iris/Oculus.
+  - Everything else stays pixel art: particles, items, blocks, mobs, UI.
+  - Scale knobs are in `MagicRules`: visuals ×2, circles ×2 and non-ultimate areas ×1.5 (damage unchanged). A full charge has a pressure stage (the circle tightens and shakes, mana rushes in, the view pinches) and a cast pose lock.
 
 ### 19a. Pure magic combat plan (owner approved 2026-12-06) **[Planned]**
 
