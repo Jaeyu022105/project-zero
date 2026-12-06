@@ -76,6 +76,11 @@ public final class ModDataComponents {
                     .persistent(ResourceLocation.CODEC)
                     .networkSynchronized(ResourceLocation.STREAM_CODEC)
                     .build());
+    /** Tome pages (§3a): the two spells the tome key casts. */
+    public static final RegistryObject<DataComponentType<ResourceLocation>> TOME_PAGE_1 = idComponent("tome_page_1");
+    public static final RegistryObject<DataComponentType<ResourceLocation>> TOME_PAGE_2 = idComponent("tome_page_2");
+    /** Catalyst core element name (§3a): the element of the catalyst's Strike. Absent = Arcane. */
+    public static final RegistryObject<DataComponentType<String>> CATALYST_CORE = textComponent("catalyst_core");
     /** Test wands: 0 Normal, 1 Free (no mana), 2 Free + no cooldown. */
     public static final RegistryObject<DataComponentType<Integer>> TEST_WAND_MODE = intComponent("test_wand_mode");
     /** Test wands: the level (1..200) used for spell power and spell size. */
@@ -91,6 +96,13 @@ public final class ModDataComponents {
         return DATA_COMPONENTS.register(name, () -> DataComponentType.<Integer>builder()
                 .persistent(Codec.INT)
                 .networkSynchronized(ByteBufCodecs.VAR_INT)
+                .build());
+    }
+
+    private static RegistryObject<DataComponentType<ResourceLocation>> idComponent(String name) {
+        return DATA_COMPONENTS.register(name, () -> DataComponentType.<ResourceLocation>builder()
+                .persistent(ResourceLocation.CODEC)
+                .networkSynchronized(ResourceLocation.STREAM_CODEC)
                 .build());
     }
 

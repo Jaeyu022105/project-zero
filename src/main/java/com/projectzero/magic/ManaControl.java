@@ -75,6 +75,12 @@ public final class ManaControl {
         LAST_COMBAT.put(p.getUUID(), p.serverLevel().getGameTime());
     }
 
+    /** True after 5 s without casting or being hit (also gates core swaps). */
+    public static boolean calm(ServerPlayer p) {
+        Long last = LAST_COMBAT.get(p.getUUID());
+        return last == null || p.serverLevel().getGameTime() - last >= MagicRules.CALM_TICKS;
+    }
+
     /** Mana regen multiplier for this second: calm ×2, vein ×1.5, mana-dead ×0.5 (they stack). */
     public static double regenMult(ServerPlayer p) {
         double mult = 1.0;

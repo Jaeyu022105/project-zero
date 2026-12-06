@@ -214,6 +214,41 @@ public final class ModItems {
     public static final RegistryObject<Item> APPRENTICE_STAFF = ITEMS.register("apprentice_staff",
             () -> new com.projectzero.magic.CatalystItem(com.projectzero.magic.CatalystItem.Kind.STAFF,
                     com.projectzero.magic.MagicRules.STARTER_STAFF_POWER, new Item.Properties()));
+    /** Off-hand foci for wands (MAGIC-COMBAT-PLAN §3a). */
+    public static final RegistryObject<Item> APPRENTICE_TOME = ITEMS.register("apprentice_tome",
+            () -> new com.projectzero.magic.FocusItem(com.projectzero.magic.FocusItem.Kind.TOME, new Item.Properties()));
+    public static final RegistryObject<Item> APPRENTICE_ORB = ITEMS.register("apprentice_orb",
+            () -> new com.projectzero.magic.FocusItem(com.projectzero.magic.FocusItem.Kind.ORB, new Item.Properties()));
+    /** Catalyst cores: set the element of a catalyst's Strike. */
+    public static final RegistryObject<Item> SUN_CORE_GEM = ITEMS.register("sun_core_gem",
+            () -> new com.projectzero.magic.CoreGemItem(com.projectzero.magic.MagicElement.SUN, new Item.Properties()));
+    public static final RegistryObject<Item> FROST_CORE_GEM = ITEMS.register("frost_core_gem",
+            () -> new com.projectzero.magic.CoreGemItem(com.projectzero.magic.MagicElement.FROST, new Item.Properties()));
+    public static final RegistryObject<Item> STORM_CORE_GEM = ITEMS.register("storm_core_gem",
+            () -> new com.projectzero.magic.CoreGemItem(com.projectzero.magic.MagicElement.STORM, new Item.Properties()));
+    public static final RegistryObject<Item> HEX_CORE_GEM = ITEMS.register("hex_core_gem",
+            () -> new com.projectzero.magic.CoreGemItem(com.projectzero.magic.MagicElement.HEX, new Item.Properties()));
+    public static final RegistryObject<Item> SOUL_CORE_GEM = ITEMS.register("soul_core_gem",
+            () -> new com.projectzero.magic.CoreGemItem(com.projectzero.magic.MagicElement.SOUL, new Item.Properties()));
+    public static final RegistryObject<Item> BLIGHT_CORE_GEM = ITEMS.register("blight_core_gem",
+            () -> new com.projectzero.magic.CoreGemItem(com.projectzero.magic.MagicElement.BLIGHT, new Item.Properties()));
+    public static final RegistryObject<Item> GEOMANCY_CORE_GEM = ITEMS.register("geomancy_core_gem",
+            () -> new com.projectzero.magic.CoreGemItem(com.projectzero.magic.MagicElement.GEOMANCY, new Item.Properties()));
+
+    /** The core gem item for {@code element}, or null for Arcane (the default, no gem). */
+    public static Item coreGem(com.projectzero.magic.MagicElement element) {
+        return switch (element) {
+            case SUN -> SUN_CORE_GEM.get();
+            case FROST -> FROST_CORE_GEM.get();
+            case STORM -> STORM_CORE_GEM.get();
+            case HEX -> HEX_CORE_GEM.get();
+            case SOUL -> SOUL_CORE_GEM.get();
+            case BLIGHT -> BLIGHT_CORE_GEM.get();
+            case GEOMANCY -> GEOMANCY_CORE_GEM.get();
+            default -> null;
+        };
+    }
+
     /** Creative test wands: testing tools only, never loot. Each school's wand ships with its school. */
     public static final RegistryObject<Item> TEST_WAND_ARCANE = ITEMS.register("test_wand_arcane",
             () -> new com.projectzero.magic.TestWandItem(com.projectzero.magic.MagicElement.ARCANE));

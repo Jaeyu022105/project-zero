@@ -101,8 +101,6 @@ public final class MagicRules {
     // ---- Wards (§5a, §12b) ----
     public static final int WAND_PANELS = 3;
     public static final int STAFF_PANELS = 7;
-    /** Orb off-hand bonus panels (M10). */
-    public static final int ORB_BONUS_PANELS = 2;
     /** Curve. Panel HP = 4 + 0.03 * max mana. */
     public static double panelHp(int maxMana) {
         return 4.0 + 0.03 * Math.max(0, maxMana);
@@ -157,6 +155,13 @@ public final class MagicRules {
     public static final double MIRROR_REFLECT = 1.0;
     /** Gate. Unweave reach in blocks when stripping an enemy. */
     public static final double UNWEAVE_RANGE = 12.0;
+
+    // ---- Off-hands and cores (§3a, M10) ----
+    /** Gate. An orb beside a wand adds this many ward panels (3 -> 5) and this much panel HP. */
+    public static final int ORB_BONUS_PANELS = 2;
+    public static final double ORB_PANEL_HP_MULT = 1.2;
+    /** Gate. The tome slot opens at Mage Circle II (§10b). */
+    public static final int TOME_MIN_CIRCLE = 2;
 
     // ---- School pack 2 (§6f-§6k) ----
     /** Gate. Roots and holds on players last at most 1 s (§17 PvP). */

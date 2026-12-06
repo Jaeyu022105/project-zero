@@ -81,6 +81,13 @@ public final class ModKeyBindings {
             CATEGORY);
 
     /** Swaps to the next skill preset, usable mid-fight. */
+    /** Tome key (MAGIC-COMBAT-PLAN §3a): page 1, Shift for page 2. Only with a tome beside a wand. */
+    public static final KeyMapping TOME = new KeyMapping(
+            "key." + ProjectZero.MOD_ID + ".tome",
+            InputConstants.Type.KEYSYM,
+            GLFW.GLFW_KEY_G,
+            CATEGORY);
+
     public static final KeyMapping CYCLE_PRESET = new KeyMapping(
             "key." + ProjectZero.MOD_ID + ".cycle_preset",
             InputConstants.Type.KEYSYM,
@@ -107,6 +114,7 @@ public final class ModKeyBindings {
             event.register(OPEN_WORLD_MAP);
             event.register(MINIMAP_ROTATION);
             event.register(CYCLE_PRESET);
+            event.register(TOME);
             event.register(GUARD);
             for (KeyMapping key : SKILL_KEYS) {
                 event.register(key);

@@ -37,6 +37,8 @@ public final class ClientMagicInput {
     private static boolean warding;
     private static final boolean[] slotDown = new boolean[4];
     private static int rHeld;
+    /** The tome page source held down (0 = none). */
+    private static int tomeSource;
     /** Hold R this long with a catalyst to open the spell wheel; shorter is a preset tap (§3e). */
     private static final int WHEEL_HOLD_TICKS = 5;
 
@@ -144,6 +146,16 @@ public final class ClientMagicInput {
             ModNetwork.sendToServer(new WardPacket(wantWard));
         }
 
+        // Tome key: press picks the page (Shift = page 2), release lets charged tome spells fire.
+        boolean tomeDown = !blocked && !SpellWheel.isOpen() && holdingCatalyst(player) && ModKeyBindings.TOME.isDown();
+        if (tomeDown && tomeSource == 0) {
+            tomeSource = shift() ? CastInputPacket.SOURCE_TOME_2 : CastInputPacket.SOURCE_TOME_1;
+            ModNetwork.sendToServer(new CastInputPacket(tomeSource, true));
+        } else if (!tomeDown && tomeSource != 0) {
+            ModNetwork.sendToServer(new CastInputPacket(tomeSource, false));
+            tomeSource = 0;
+        }
+
         // Slot releases (presses go through the normal skill packet).
         for (int i = 0; i < slotDown.length && i < ModKeyBindings.SKILL_KEYS.length; i++) {
             boolean down = !blocked && ModKeyBindings.SKILL_KEYS[i].isDown();
@@ -157,6 +169,7 @@ public final class ClientMagicInput {
         strikeDown = false;
         warding = false;
         rHeld = 0;
+        tomeSource = 0;
         java.util.Arrays.fill(slotDown, false);
         SpellWheel.closeWheel(false);
         ClientWheelCache.clear();

@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "projectzero:hexers_charm"
+    },
+    {
+      "item": "projectzero:mana_crystal_shard"
+    },
+    {
+      "item": "projectzero:mana_crystal_shard"
+    },
+    {
+      "item": "minecraft:amethyst_shard"
+    }
+  ],
+  "result": {
+    "id": "projectzero:hex_core_gem",
+    "count": 1
+  }
+}

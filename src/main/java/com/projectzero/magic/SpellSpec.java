@@ -36,6 +36,12 @@ public record SpellSpec(
         boolean interruptible,
         double circleRadius
 ) {
+    /** The same spell in another element (a catalyst core recolours the Strike, §3a). */
+    public SpellSpec withElement(MagicElement el) {
+        return new SpellSpec(school, el, tier, role, castType, windupTicks, chargeTiers, overchargeTicks, moveSpeed,
+                interruptible, circleRadius);
+    }
+
     /** Spell wheel segments (§3e). The ordinal goes over the network: append only. */
     public enum Role {
         ATTACK, AREA, DEFENSE, CONTROL, MOBILITY, SUMMON, UTILITY, ULTIMATE;

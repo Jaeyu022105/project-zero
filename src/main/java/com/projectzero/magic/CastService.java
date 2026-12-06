@@ -115,6 +115,7 @@ public final class CastService {
         CastState s = state(player);
         if (down) {
             if (source == CastInputPacket.SOURCE_STRIKE) pressStrike(player, s);
+            else if (source == CastInputPacket.SOURCE_TOME_1 || source == CastInputPacket.SOURCE_TOME_2) pressTome(player, s, source);
             return;
         }
         if (s.source == source && s.phase != CastState.Phase.IDLE) s.released = true;
@@ -145,6 +146,38 @@ public final class CastService {
         }
         if (s.busy()) return;
         begin(player, s, CastInputPacket.SOURCE_STRIKE, skill, pending, false);
+    }
+
+    /** The tome key (§3a): casts the tome page's spell, beside a wand, from Mage Circle II. */
+    private static void pressTome(ServerPlayer player, CastState s, int source) {
+        if (FocusItem.active(player) != FocusItem.Kind.TOME) {
+            boolean tome = player.getOffhandItem().getItem() instanceof FocusItem f && f.kind() == FocusItem.Kind.TOME;
+            if (tome) player.displayClientMessage(Component.translatable("magic.projectzero.tome.needs_wand")
+                    .withStyle(ChatFormatting.GRAY), true);
+            return;
+        }
+        if (CircleRank.of(player) < MagicRules.TOME_MIN_CIRCLE && !catalyst(player).test()) {
+            player.displayClientMessage(Component.translatable("magic.projectzero.tome.needs_circle")
+                    .withStyle(ChatFormatting.RED), true);
+            return;
+        }
+        ResourceLocation id = FocusItem.page(player.getOffhandItem(), source == CastInputPacket.SOURCE_TOME_2 ? 2 : 1);
+        Skill skill = id == null ? null : SkillRegistry.get(id);
+        if (skill == null || !skill.isSpell()) {
+            player.displayClientMessage(Component.translatable("magic.projectzero.tome.blank").withStyle(ChatFormatting.GRAY), true);
+            return;
+        }
+        long now = player.serverLevel().getGameTime();
+        if (now < s.lockUntil || WardService.isWarding(player)) return;
+        if (s.phase == CastState.Phase.END) {
+            s.queuedSource = source;
+            s.queuedSkill = skill;
+            s.queuedReleased = false;
+            s.queuedStrikePending = false;
+            return;
+        }
+        if (s.busy()) return;
+        begin(player, s, source, skill, false, false);
     }
 
     /**
@@ -186,6 +219,11 @@ public final class CastService {
         s.source = source;
         s.skill = skill;
         s.spec = skill.spell();
+        // A catalyst core sets the element of the Strike spells (§3a).
+        MagicElement core = cat.present() ? CoreGemItem.coreOf(cat.stack()) : null;
+        if (core != null && (skill.id().equals(MagicSpells.MANA_BOLT) || skill.id().equals(MagicSpells.PIERCING_RAY))) {
+            s.spec = s.spec.withElement(core);
+        }
         s.strikePending = strikePending;
         s.released = alreadyReleased;
         s.pressTick = now;

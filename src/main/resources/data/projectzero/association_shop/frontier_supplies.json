@@ -78,6 +78,34 @@
       "price": 45,
       "stock_per_day": 4,
       "minimum_rank": "E"
+    },
+    {
+      "item": "projectzero:apprentice_wand",
+      "count": 1,
+      "price": 150,
+      "stock_per_day": 2,
+      "minimum_rank": "E"
+    },
+    {
+      "item": "projectzero:apprentice_staff",
+      "count": 1,
+      "price": 260,
+      "stock_per_day": 1,
+      "minimum_rank": "E"
+    },
+    {
+      "item": "projectzero:apprentice_tome",
+      "count": 1,
+      "price": 320,
+      "stock_per_day": 1,
+      "minimum_rank": "D"
+    },
+    {
+      "item": "projectzero:apprentice_orb",
+      "count": 1,
+      "price": 320,
+      "stock_per_day": 1,
+      "minimum_rank": "D"
     }
   ]
 }

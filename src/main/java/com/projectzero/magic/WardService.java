@@ -74,15 +74,16 @@ public final class WardService {
         return STATES.computeIfAbsent(player.getUUID(), id -> new WardState());
     }
 
-    private static int panelCount(CastService.Catalyst cat) {
-        // TODO(M10): an orb in the off-hand adds ORB_BONUS_PANELS.
-        return cat.wand() ? MagicRules.WAND_PANELS : MagicRules.STAFF_PANELS;
+    private static int panelCount(ServerPlayer player, CastService.Catalyst cat) {
+        if (!cat.wand()) return MagicRules.STAFF_PANELS;
+        return MagicRules.WAND_PANELS + (FocusItem.active(player) == FocusItem.Kind.ORB ? MagicRules.ORB_BONUS_PANELS : 0);
     }
 
     /** Re-sizes the shell to the held catalyst, keeping damage where the count is unchanged. */
     private static void fit(ServerPlayer player, WardState s, CastService.Catalyst cat) {
-        int count = panelCount(cat);
-        double max = MagicRules.panelHp(SkillService.maxMana(player));
+        int count = panelCount(player, cat);
+        double max = MagicRules.panelHp(SkillService.maxMana(player))
+                * (FocusItem.active(player) == FocusItem.Kind.ORB ? MagicRules.ORB_PANEL_HP_MULT : 1.0);
         if (s.panels.length != count) {
             s.panels = new double[count];
             Arrays.fill(s.panels, max);

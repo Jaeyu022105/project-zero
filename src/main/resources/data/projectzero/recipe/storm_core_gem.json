@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "projectzero:cloudstep_fur"
+    },
+    {
+      "item": "projectzero:mana_crystal_shard"
+    },
+    {
+      "item": "projectzero:mana_crystal_shard"
+    },
+    {
+      "item": "minecraft:amethyst_shard"
+    }
+  ],
+  "result": {
+    "id": "projectzero:storm_core_gem",
+    "count": 1
+  }
+}

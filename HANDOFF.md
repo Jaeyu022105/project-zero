@@ -369,6 +369,26 @@ Additional player NBT keys (all copied on `PlayerEvent.Clone`):
 
 ---
 
+### Session Log — 2026-12-06 (Claude: pure magic combat M10)
+
+**Changes Made**
+- Off-hand foci (`magic/FocusItem`), working only beside a wand (a staff takes both hands):
+  - Apprentice Tome: two pages (data components `tome_page_1/2`). The new **Tome** key (`G`, Shift+G for page 2) casts the page's spell through the normal cast pipeline (charge on hold, release fires). Opens at Mage Circle II. Pages are written with `/pz magic tome <1|2> <spell|clear>` (learned spells only, any in creative); `TODO(Skill Workbench)`.
+  - Apprentice Orb: +2 ward panels (3 to 5) and ×1.2 panel HP beside a wand.
+- Catalyst cores (`magic/CoreGemItem`): seven core gems (Sun, Frost, Storm, Hex, Soul, Blight, Geomancy). Use one with the catalyst in the other hand, out of combat (5 s calm), to socket it; the old gem comes back. The core sets the element of Mana Bolt and Piercing Ray (circle colour, damage tag, ailments, reactions). The plan swaps cores at the Skill Workbench, which does not exist yet.
+- Recipes: cores from a monster part (sulfur core, rime slimeball, cloudstep fur, hexer's charm, bonecaller fetish, bog ooze, pillarstone plate) + 2 Mana Crystal Shards + an amethyst shard; tome from a book, 2 shards and a gold nugget; orb from glass, a shard and a gold nugget.
+- Magic store: until the mage tower exists (M11), the Association's Frontier Supplies sells the Apprentice Wand (150), Staff (260), Tome (320, D rank) and Orb (320, D rank).
+- Art: tome, orb and seven core icons in `tools/textures/magic.py`. The worn tome on a belt chain and the floating orb are still to draw (`TODO(claude-art)`).
+- `PROTOCOL_VERSION` 37.
+
+**Verification Executed**
+- `gradlew build` passed. Not played in `runClient`.
+
+**Remaining Recommendations**
+1. Owner check: wand + orb, hold right-click: 5 panels. Wand + tome, `/pz magic circle 2`, `/pz magic tome 1 projectzero:ember_lance`, press G. Socket a Frost core and left-click: the bolt circle is frost blue and chills.
+
+---
+
 ## Known Gaps & What Needs Work
 
 ### Critical / Blocking

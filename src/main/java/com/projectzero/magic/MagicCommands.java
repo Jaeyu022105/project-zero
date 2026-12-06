@@ -45,6 +45,16 @@ public final class MagicCommands {
                                         .suggests((c, b) -> SharedSuggestionProvider.suggestResource(
                                                 SkillRegistry.all().stream().filter(Skill::isSpell).map(Skill::id), b))
                                         .executes(ctx -> load(ctx.getSource(), ResourceLocationArgument.getId(ctx, "spell")))))
+                        // Writes a spell on a page of the off-hand tome. TODO(Skill Workbench): page writing moves there.
+                        .then(Commands.literal("tome")
+                                .then(Commands.argument("page", IntegerArgumentType.integer(1, 2))
+                                        .then(Commands.literal("clear").executes(ctx -> tome(ctx.getSource(),
+                                                IntegerArgumentType.getInteger(ctx, "page"), null)))
+                                        .then(Commands.argument("spell", ResourceLocationArgument.id())
+                                                .suggests((c, b) -> SharedSuggestionProvider.suggestResource(
+                                                        SkillRegistry.all().stream().filter(Skill::isSpell).map(Skill::id), b))
+                                                .executes(ctx -> tome(ctx.getSource(), IntegerArgumentType.getInteger(ctx, "page"),
+                                                        ResourceLocationArgument.getId(ctx, "spell"))))))
                         .then(Commands.literal("circle").requires(src -> src.hasPermission(2))
                                 .then(Commands.argument("circle", IntegerArgumentType.integer(1, CircleRank.MAX))
                                         .executes(ctx -> circle(ctx.getSource(), IntegerArgumentType.getInteger(ctx, "circle")))))
@@ -88,6 +98,31 @@ public final class MagicCommands {
         }
         src.sendSuccess(() -> Component.literal(spell == null ? "Left-click: Mana Bolt / hold: Piercing Ray."
                 : "Loaded " + Skill.displayName(spell).getString() + " on left-click."), false);
+        return 1;
+    }
+
+    private static int tome(CommandSourceStack src, int page, @org.jetbrains.annotations.Nullable ResourceLocation spell)
+            throws CommandSyntaxException {
+        ServerPlayer player = src.getPlayerOrException();
+        net.minecraft.world.item.ItemStack off = player.getOffhandItem();
+        if (!(off.getItem() instanceof FocusItem f) || f.kind() != FocusItem.Kind.TOME) {
+            src.sendFailure(Component.literal("Hold a tome in your off-hand."));
+            return 0;
+        }
+        if (spell != null) {
+            Skill skill = SkillRegistry.get(spell);
+            if (skill == null || !skill.isSpell()) {
+                src.sendFailure(Component.literal("Not a spell: " + spell));
+                return 0;
+            }
+            if (!SkillService.get(player).hasLearned(spell) && !player.isCreative()) {
+                src.sendFailure(Component.literal("You have not learned " + skill.displayName().getString() + "."));
+                return 0;
+            }
+        }
+        FocusItem.setPage(off, page, spell);
+        src.sendSuccess(() -> Component.literal(spell == null ? "Tome page " + page + " cleared."
+                : "Tome page " + page + ": " + Skill.displayName(spell).getString() + "."), false);
         return 1;
     }
 

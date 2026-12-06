@@ -293,6 +293,108 @@ def test_wand_icon(edge=(127, 216, 255)):
     return img
 
 
+def tome_icon():
+    """Apprentice tome: a deep-blue leather book seen at a slight angle, brass corners and clasp, a glowing rune on the cover."""
+    img = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+    px = img.load()
+    leather = [(24, 30, 64), (36, 46, 92), (52, 66, 124), (70, 88, 156)]
+    pages = [(200, 190, 160), (232, 224, 196)]
+    brass = [(120, 86, 34), (184, 140, 60), (232, 196, 110)]
+    rune = [(60, 150, 196), (127, 216, 255), (222, 248, 255)]
+    # Cover 3..12 x 2..13, spine on the left, page edges on the right and bottom.
+    for y in range(2, 14):
+        for x in range(3, 13):
+            shade = 2 if (x + y) % 5 else 3
+            if x == 3:
+                shade = 0
+            elif x == 4:
+                shade = 1
+            px[x, y] = leather[shade] + (255,)
+    for y in range(3, 14):
+        px[13, y] = pages[(y % 2)] + (255,)
+    for x in range(4, 13):
+        px[x, 14] = pages[(x % 2)] + (255,)
+    px[13, 14] = pages[0] + (255,)
+    # Brass corners and a clasp on the right edge.
+    for (x, y) in [(11, 2), (12, 2), (12, 3), (11, 13), (12, 13), (12, 12)]:
+        px[x, y] = brass[1] + (255,)
+    for (x, y), c in {(13, 7): brass[2], (13, 8): brass[1], (12, 7): brass[0], (12, 8): brass[0]}.items():
+        px[x, y] = c + (255,)
+    # The rune: a small diamond with a cross stroke.
+    for (x, y), c in {(8, 5): rune[1], (7, 6): rune[1], (9, 6): rune[1], (8, 6): rune[2], (6, 7): rune[0],
+                      (10, 7): rune[0], (8, 7): rune[2], (7, 8): rune[1], (9, 8): rune[1], (8, 8): rune[2],
+                      (8, 9): rune[1], (8, 10): rune[0]}.items():
+        px[x, y] = c + (255,)
+    return img
+
+
+def orb_icon():
+    """Apprentice orb: a clear mana sphere with a bright core, a rim highlight and a thin brass ring."""
+    img = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+    px = img.load()
+    glass = [(22, 60, 96), (40, 110, 160), (80, 170, 220), (150, 226, 255), (235, 252, 255)]
+    brass = [(120, 86, 34), (184, 140, 60), (232, 196, 110)]
+    cx, cy, r = 7.5, 7.0, 5.6
+    for y in range(16):
+        for x in range(16):
+            dx, dy = x - cx, y - cy
+            d = math.hypot(dx, dy)
+            if d > r:
+                continue
+            # Light from the upper left, a glowing core in the middle.
+            light = 1.0 - d / r
+            lit = max(0.0, -(dx + dy) / (2 * r))
+            k = int(min(4, round(light * 2.2 + lit * 1.8)))
+            if d > r - 1.0:
+                k = 0 if dx + dy > 0 else 1
+            px[x, y] = glass[k] + (255,)
+    px[5, 4] = glass[4] + (255,)
+    px[6, 4] = glass[3] + (255,)
+    px[5, 5] = glass[3] + (255,)
+    # Brass band around the lower half.
+    for x in range(3, 13):
+        y = 12 if 4 < x < 11 else 11
+        px[x, y] = brass[1 if x % 3 else 2] + (255,)
+    for x in range(6, 10):
+        px[x, 13] = brass[0] + (255,)
+    return img
+
+
+def core_icon(edge):
+    """Catalyst core: a faceted element gem in a small brass setting (one per element)."""
+    img = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+    px = img.load()
+    light = tuple(min(255, c + 80) for c in edge)
+    mid = edge
+    dark = tuple(c // 2 for c in edge)
+    deep = tuple(c // 4 for c in edge)
+    brass = [(120, 86, 34), (184, 140, 60), (232, 196, 110)]
+    # Diamond gem 4..11 x 3..12.
+    for y in range(3, 13):
+        half = 4 - abs(y - 7.5) * 0.85
+        for x in range(16):
+            if abs(x - 7.5) <= half:
+                left = x < 7.5
+                top = y < 7.5
+                c = light if (left and top) else mid if (top or left) else dark
+                if abs(x - 7.5) > half - 1:
+                    c = deep if not (left and top) else dark
+                px[x, y] = c + (255,)
+    px[6, 5] = (255, 255, 255, 255)
+    # Brass prongs and base.
+    for (x, y), c in {(3, 7): brass[1], (12, 7): brass[1], (3, 8): brass[0], (12, 8): brass[0],
+                      (6, 13): brass[1], (7, 13): brass[2], (8, 13): brass[2], (9, 13): brass[1],
+                      (7, 14): brass[0], (8, 14): brass[0]}.items():
+        px[x, y] = c + (255,)
+    return img
+
+
+CORE_EDGES = {
+    "sun": (255, 154, 46), "frost": (124, 200, 255), "storm": (154, 182, 255), "hex": (110, 43, 184),
+    "soul": (63, 224, 197), "blight": (107, 191, 58), "geomancy": (156, 132, 96),
+}
+
+
 def _alpha_fix(img):
     px = img.load()
     for y in range(img.height):
@@ -325,6 +427,10 @@ def main():
     test_wand_icon((63, 224, 197)).save(os.path.join(ITEM, "test_wand_soul.png"))
     test_wand_icon((107, 191, 58)).save(os.path.join(ITEM, "test_wand_blight.png"))
     test_wand_icon((156, 132, 96)).save(os.path.join(ITEM, "test_wand_geomancy.png"))
+    tome_icon().save(os.path.join(ITEM, "apprentice_tome.png"))
+    orb_icon().save(os.path.join(ITEM, "apprentice_orb.png"))
+    for name, edge in CORE_EDGES.items():
+        core_icon(edge).save(os.path.join(ITEM, f"{name}_core_gem.png"))
     print("magic textures written")
 
 

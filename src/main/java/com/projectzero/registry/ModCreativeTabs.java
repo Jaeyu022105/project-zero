@@ -204,6 +204,12 @@ public final class ModCreativeTabs {
                         output.accept(ModMaterials.WYVERN_SCALE.get());
                         output.accept(ModItems.APPRENTICE_WAND.get());
                         output.accept(ModItems.APPRENTICE_STAFF.get());
+                        output.accept(ModItems.APPRENTICE_TOME.get());
+                        output.accept(ModItems.APPRENTICE_ORB.get());
+                        for (com.projectzero.magic.MagicElement e : com.projectzero.magic.MagicElement.values()) {
+                            net.minecraft.world.item.Item gem = ModItems.coreGem(e);
+                            if (gem != null) output.accept(gem);
+                        }
                     })
                     .build());
 
