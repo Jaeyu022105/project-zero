@@ -788,6 +788,27 @@ The owner said "continue" on effects.
 
 ---
 
+### Session Log — 2026-12-06 (Claude: element effects round 4)
+
+The owner said "continue with coding".
+
+**Changes Made** (`client/magic/ElementFx`)
+- **Cast release**: when a circle releases, it throws its element outward from the rim, with more for higher charge tiers. When it breaks (Backlash), it spits smoke inward and sheds element shards.
+- **Ward panels**:
+  - A struck panel sheds its element's particles.
+  - A shattered panel throws shards and element bits outward.
+  - Panels pulse with the element's brightness: Sun flickers, Storm flashes, Hex beats, Soul breathes.
+- **Meteors** (Skyfall and the other falling stars) shed their element from the head every tick and burst where they land.
+
+**Not done**
+- Our own sounds. There is no ogg encoder on this PC (no ffmpeg, oggenc or sox), so the placeholders stay `TODO(sound)`.
+
+**Verification Executed**
+- `gradlew build` passed.
+- runClient reached the title screen with no errors. I left the game open for the owner. I have not cast the new effects in a world.
+
+---
+
 ## Known Gaps & What Needs Work
 
 ### Critical / Blocking

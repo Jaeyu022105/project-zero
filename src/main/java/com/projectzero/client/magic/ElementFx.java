@@ -26,7 +26,10 @@ public final class ElementFx {
         boolean reduced = mc.options.particles().get() == ParticleStatus.DECREASED;
         for (var entry : ClientCastCache.all().entrySet()) {
             ClientCastCache.Cast c = entry.getValue();
-            if (c.ending()) continue;
+            if (c.ending()) {
+                if (c.endAge == 1) endBurst(level, entry.getKey(), c, mc);
+                continue;
+            }
             if (c.phase != CastStatePacket.PHASE_OPENING && c.phase != CastStatePacket.PHASE_CHARGING
                     && c.phase != CastStatePacket.PHASE_CHANNEL) continue;
             if (reduced && c.age % 2 == 1) continue;
@@ -38,6 +41,81 @@ public final class ElementFx {
             float r = c.circle * (fp ? 0.8F : 1F);
             int count = 1 + c.tier;
             for (int i = 0; i < count; i++) around(level, MagicElement.byId(c.element), at, look, r, level.random);
+        }
+    }
+
+    /**
+     * The moment a circle ends: a released circle throws its element outward from the rim (more for a
+     * higher charge tier); a broken one (Backlash) spits smoke and shards inward.
+     */
+    private static void endBurst(ClientLevel level, int id, ClientCastCache.Cast c, Minecraft mc) {
+        boolean release = c.endPhase == CastStatePacket.PHASE_RELEASE;
+        boolean backlash = c.endPhase == CastStatePacket.PHASE_BACKLASH;
+        if (!release && !backlash) return;
+        Entity e = level.getEntity(id);
+        if (e == null) return;
+        boolean fp = e == mc.player && mc.options.getCameraType().isFirstPerson();
+        Vec3 look = e.getLookAngle();
+        Vec3 at = e.getEyePosition().add(look.scale(fp ? 1.55 : c.staff() ? 1.1 : 0.85)).add(0, fp ? -0.12 : -0.2, 0);
+        float r = c.circle * (fp ? 0.8F : 1F);
+        MagicElement el = MagicElement.byId(c.element);
+        Vec3 right = look.cross(new Vec3(0, 1, 0));
+        right = right.lengthSqr() < 1.0E-4 ? new Vec3(1, 0, 0) : right.normalize();
+        Vec3 up = right.cross(look).normalize();
+        int n = (mc.options.particles().get() == ParticleStatus.DECREASED ? 4 : 8) + 4 * c.tier;
+        for (int i = 0; i < n; i++) {
+            double a = i * Math.PI * 2 / n;
+            Vec3 out = right.scale(Math.cos(a)).add(up.scale(Math.sin(a)));
+            Vec3 p = at.add(out.scale(r));
+            if (release) {
+                Vec3 v = out.scale(0.12 + 0.03 * c.tier).add(look.scale(0.1));
+                com.projectzero.fx.ElementParticles.burst(com.projectzero.fx.ElementParticles.client(level), el,
+                        p.x, p.y, p.z, level.random, 1, 0.02, 0.01);
+                level.addParticle(com.projectzero.fx.Fx.spark(el.edge, 0.8F), p.x, p.y, p.z, v.x, v.y, v.z);
+            } else {
+                Vec3 v = out.scale(-0.08);
+                level.addParticle(net.minecraft.core.particles.ParticleTypes.SMOKE, p.x, p.y, p.z, v.x, v.y + 0.02, v.z);
+                if (i % 2 == 0) level.addParticle(com.projectzero.fx.Fx.shard(el.edge, 0.8F), p.x, p.y, p.z, -v.x, 0.05, -v.z);
+            }
+        }
+    }
+
+    /**
+     * Ward panels in their element: a struck panel sheds its element's particles, a shattered one throws
+     * shards and element bits outward (owner, 2026-12-06: everything in its element).
+     */
+    public static void tickWards() {
+        Minecraft mc = Minecraft.getInstance();
+        ClientLevel level = mc.level;
+        if (level == null || mc.options.particles().get() == ParticleStatus.MINIMAL) return;
+        for (var entry : ClientWardCache.all().entrySet()) {
+            ClientWardCache.Ward w = entry.getValue();
+            int n = w.hp.length;
+            if (n == 0) continue;
+            Entity e = level.getEntity(entry.getKey());
+            if (e == null) continue;
+            MagicElement el = MagicElement.byId(w.element);
+            double step = com.projectzero.magic.MagicRules.WARD_ARC_DEGREES / n, half = com.projectzero.magic.MagicRules.WARD_ARC_DEGREES / 2;
+            double radius = n > 3 ? 1.25 : 1.0;
+            double yaw = Math.toRadians(e.getYRot());
+            for (int i = 0; i < n; i++) {
+                boolean hit = w.flash[i] == 1, shatter = w.shatter[i] == 1;
+                if (!hit && !shatter) continue;
+                // Panel centre, in the same frame the renderer uses (negative angles on the caster's left).
+                double ang = Math.toRadians(-half + (i + 0.5) * step);
+                double lx = -Math.sin(ang) * radius, lz = Math.cos(ang) * radius;
+                double wx = lx * Math.cos(yaw) - lz * Math.sin(yaw), wz = lx * Math.sin(yaw) + lz * Math.cos(yaw);
+                Vec3 p = new Vec3(e.getX() + wx, e.getY() + e.getBbHeight() * 0.55, e.getZ() + wz);
+                Vec3 out = new Vec3(wx, 0, wz).normalize();
+                int count = shatter ? 10 : 4;
+                for (int j = 0; j < count; j++) {
+                    double y = (level.random.nextDouble() - 0.5) * e.getBbHeight();
+                    com.projectzero.fx.ElementParticles.burst(com.projectzero.fx.ElementParticles.client(level), el,
+                            p.x, p.y + y, p.z, level.random, 1, 0.15, 0.01);
+                    if (shatter) level.addParticle(com.projectzero.fx.Fx.shard(el.edge, 1.0F), p.x, p.y + y, p.z,
+                            out.x * 0.2 + (level.random.nextDouble() - 0.5) * 0.1, 0.05, out.z * 0.2 + (level.random.nextDouble() - 0.5) * 0.1);
+                }
+            }
         }
     }
 
@@ -57,6 +135,20 @@ public final class ElementFx {
         ClientLevel level = mc.level;
         if (level == null || mc.options.particles().get() == ParticleStatus.MINIMAL) return;
         for (ClientMagicFx.Fx f : ClientMagicFx.active()) {
+            if (f.m.kind() == com.projectzero.network.SpellFxPacket.KIND_METEOR) {
+                // A falling star sheds its element from the head every tick, and bursts where it lands.
+                var m = f.m;
+                float life = f.progress(0F);
+                double ease = life * life;
+                Vec3 head = new Vec3(m.x0(), m.y0(), m.z0()).lerp(new Vec3(m.x1(), m.y1(), m.z1()), ease);
+                MagicElement el = byColor(m.rgb());
+                burst(level, el, head, level.random, 2, m.width() * 0.5);
+                if (f.age >= m.ticks() - 1 && !f.landed) {
+                    f.landed = true;
+                    burst(level, el, new Vec3(m.x1(), m.y1() + 0.3, m.z1()), level.random, 16, m.width() * 1.5);
+                }
+                continue;
+            }
             if (f.age != 1) continue;
             var m = f.m;
             MagicElement el = byColor(m.rgb());

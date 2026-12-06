@@ -19,6 +19,8 @@ public final class ClientMagicFx {
     public static final class Fx {
         public final SpellFxPacket m;
         public int age;
+        /** Set once a meteor has thrown its landing burst. */
+        public boolean landed;
 
         Fx(SpellFxPacket m) {
             this.m = m;

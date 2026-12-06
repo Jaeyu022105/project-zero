@@ -64,6 +64,7 @@ public final class MagicRenderer {
         ClientMagicFx.tick();
         ElementFx.tickCircles();
         ElementFx.tickFx();
+        ElementFx.tickWards();
     }
 
     @SubscribeEvent
@@ -297,7 +298,7 @@ public final class MagicRenderer {
         float fade = w.active ? 1F : 1F - Mth.clamp((w.dropAge + partial) / ClientWardCache.FADE_TICKS, 0F, 1F);
         float unfold = w.active ? Mth.clamp((w.age + partial) / 4F, 0F, 1F) : 1F;
         float perfect = w.perfectAge < 6 ? (1F - (w.perfectAge + partial) / 6F) * (FLASHES() ? 1F : 0.35F) : 0F;
-        float base = (firstPerson ? 0.45F : 0.75F) * fade;
+        float base = (firstPerson ? 0.45F : 0.75F) * fade * elementBright(el, w.age + partial);
 
         Vec3 feet = e.getPosition(partial).subtract(cam);
         pose.translate(feet.x, feet.y, feet.z);
