@@ -239,6 +239,14 @@ public final class MagicRules {
     /** Feel. Ultimate-scale blasts (Zero Point, Collapse Star): their own size and block caps. */
     public static final double BLAST_ULT_MAX_RADIUS = 16.0;
     public static final int BLAST_ULT_MAX_BLOCKS = 9000;
+    /** Domain of Blades: arenas sit this far apart in the domain dimension, on ground at this height. */
+    public static final int DOMAIN_SLOT_SPACING = 1024;
+    public static final int DOMAIN_GROUND_Y = 64;
+    /** Feel. Radius of the domain's plain, and of the ring the foes arrive on. */
+    public static final int DOMAIN_RADIUS = 36;
+    public static final double DOMAIN_FOE_RING = 12.0;
+    /** Feel. Ticks a blade takes to climb out of the ground before it flies. */
+    public static final int DOMAIN_RISE_TICKS = 6;
     /** Feel. Healing ground (gamerule magicTerrainHeal) comes back after 60-120 s. */
     public static final int BLAST_HEAL_MIN_TICKS = 1200;
     public static final int BLAST_HEAL_MAX_TICKS = 2400;

@@ -1,0 +1,18 @@
+{
+  "type": "projectzero:blade_domain",
+  "generator": {
+    "type": "minecraft:flat",
+    "settings": {
+      "biome": "projectzero:blade_domain",
+      "layers": [
+        {
+          "block": "minecraft:air",
+          "height": 1
+        }
+      ],
+      "lakes": false,
+      "features": false,
+      "structure_overrides": []
+    }
+  }
+}

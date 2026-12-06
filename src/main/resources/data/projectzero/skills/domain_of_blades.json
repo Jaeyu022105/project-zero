@@ -1,0 +1,36 @@
+{
+  "id": "projectzero:domain_of_blades",
+  "type": "active",
+  "source": "school",
+  "school": "conjuration",
+  "element": "arcane",
+  "tier": 6,
+  "role": "ultimate",
+  "cast": {
+    "type": "ritual",
+    "windup_ticks": 60,
+    "move_speed": 0.0,
+    "interruptible": true
+  },
+  "circle": {
+    "style": "arcane",
+    "radius": 3.0,
+    "placement": "ground"
+  },
+  "mana_cost": 220,
+  "cooldown_ticks": 9000,
+  "unlock_level": 85,
+  "behavior": "projectzero:domain_of_blades",
+  "params": {
+    "base_radius": 16.0,
+    "growth": 0.2,
+    "max_radius": 28.0,
+    "duration_ticks": 400,
+    "damage": 9.0,
+    "volley_every": 8,
+    "blades": 48
+  },
+  "analysis": {
+    "learnable": false
+  }
+}

@@ -84,6 +84,7 @@ public final class MagicSpells {
         SchoolSpellsTwo.registerAll();
         Ultimates.registerAll();
         GrandSpells.registerAll();
+        BladeDomain.register();
         WeatherZoneService.registerAll();
         ManaControl.registerAll();
     }

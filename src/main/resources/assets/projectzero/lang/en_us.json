@@ -1167,5 +1167,10 @@
   "skill.projectzero.zero_point": "Zero Point",
   "skill.projectzero.zero_point.desc": "Light gathers to a single point over the target, then everything goes white. Leaves the biggest crater of all.",
   "skill.projectzero.great_lattice": "Great Lattice",
-  "skill.projectzero.great_lattice.desc": "A huge flat ward of hexagons: mobs bounce off, hostile projectiles vanish, and you can bounce on it. Look down to cast it as a floor."
+  "skill.projectzero.great_lattice.desc": "A huge flat ward of hexagons: mobs bounce off, hostile projectiles vanish, and you can bounce on it. Look down to cast it as a floor.",
+  "skill.projectzero.domain_of_blades": "Domain of Blades",
+  "skill.projectzero.domain_of_blades.desc": "Pull yourself and every foe nearby into your own arena: a rust-red plain under a red sky, planted with weapons that rise and fire. Everyone still standing returns when it ends.",
+  "magic.projectzero.domain.title": "Domain of Blades",
+  "magic.projectzero.domain.subtitle": "Every blade here answers to you",
+  "magic.projectzero.domain.no_foes": "No foes near enough to take with you"
 }
