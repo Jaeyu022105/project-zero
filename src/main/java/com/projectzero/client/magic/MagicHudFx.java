@@ -43,9 +43,25 @@ public final class MagicHudFx {
         }
     }
 
+    private static final net.minecraft.resources.ResourceLocation[] IMPACT = new net.minecraft.resources.ResourceLocation[4];
+
+    static {
+        for (int i = 0; i < IMPACT.length; i++) IMPACT[i] = ProjectZero.id("textures/gui/magic/impact_frame_" + i + ".png");
+    }
+
     private static void render(GuiGraphics g, DeltaTracker delta) {
         int w = g.guiWidth(), h = g.guiHeight();
         float partial = delta.getGameTimeDeltaPartialTick(false);
+        if (ClientMagicFx.impactTicks > 0 && !Minecraft.getInstance().options.hideGui) {
+            // Manga-burst impact frame: one drawn frame per tick, stretched over the screen.
+            int frame = Math.min(IMPACT.length - 1, ClientMagicFx.impactTotal - ClientMagicFx.impactTicks);
+            float a = com.projectzero.magic.MagicRules.IMPACT_FRAME_ALPHA * (frame == IMPACT.length - 1 ? 0.6F : 1F);
+            com.mojang.blaze3d.systems.RenderSystem.enableBlend();
+            g.setColor(1F, 1F, 1F, a);
+            g.blit(IMPACT[frame], 0, 0, w, h, 0F, 0F, 320, 180, 320, 180);
+            g.setColor(1F, 1F, 1F, 1F);
+            com.mojang.blaze3d.systems.RenderSystem.disableBlend();
+        }
         if (ClientMagicFx.flashTicks > 0) {
             float k = Math.max(0F, (ClientMagicFx.flashTicks - partial) / ClientMagicFx.flashTotal) * ClientMagicFx.flashStrength;
             if (ClientConfig.SPELL_FLASHES.get()) {

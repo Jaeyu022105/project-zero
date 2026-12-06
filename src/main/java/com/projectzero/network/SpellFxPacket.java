@@ -38,6 +38,8 @@ public record SpellFxPacket(int kind, double x0, double y0, double z0, double x1
      * the spot to frame, width = the spell's radius, ticks = length, extra = element ordinal.
      */
     public static final int KIND_CINEMATIC = 11;
+    /** Manga-burst impact frame over this client's screen; ticks = frames to show (3-4). */
+    public static final int KIND_IMPACT_FRAME = 12;
 
     public static void encode(SpellFxPacket m, FriendlyByteBuf buf) {
         buf.writeByte(m.kind);

@@ -59,6 +59,8 @@ public final class ElementFx {
         Vec3 at = e.getEyePosition().add(look.scale(MagicRenderer.circleDistance(fp, c.staff(), c.circle))).add(0, fp ? -0.12 : -0.2, 0);
         float r = c.circle * (fp ? 0.8F : 1F);
         MagicElement el = MagicElement.byId(c.element);
+        boolean full = release && c.maxTier >= 2 && c.tier >= c.maxTier;
+        if (full) fullRelease(level, e, c, el, mc);
         Vec3 right = look.cross(new Vec3(0, 1, 0));
         right = right.lengthSqr() < 1.0E-4 ? new Vec3(1, 0, 0) : right.normalize();
         Vec3 up = right.cross(look).normalize();
@@ -78,6 +80,23 @@ public final class ElementFx {
                 if (i % 2 == 0) level.addParticle(com.projectzero.fx.Fx.shard(el.edge, 0.8F), p.x, p.y, p.z, -v.x, 0.05, -v.z);
             }
         }
+    }
+
+    /**
+     * A full-charge release (owner, 2026-12-06: big spells): a shockwave ring rolls out over the ground
+     * from the caster's feet for everyone nearby; the caster's own screen gets a short white flash and
+     * the manga-burst impact frames (each behind its own option).
+     */
+    private static void fullRelease(ClientLevel level, Entity e, ClientCastCache.Cast c, MagicElement el, Minecraft mc) {
+        float reach = c.circle * (c.staff() ? 2.4F : 1.6F);
+        ClientMagicFx.add(new com.projectzero.network.SpellFxPacket(com.projectzero.network.SpellFxPacket.KIND_RING,
+                e.getX(), e.getY(), e.getZ(), 0, 0, 0, reach, el.edge, 14, 30));
+        if (e != mc.player) return;
+        if (com.projectzero.config.ClientConfig.SPELL_FLASHES.get()) {
+            ClientMagicFx.flashTicks = ClientMagicFx.flashTotal = 3;
+            ClientMagicFx.flashStrength = 0.35F;
+        }
+        ClientMagicFx.impactFrame(com.projectzero.magic.MagicRules.IMPACT_FRAME_TICKS);
     }
 
     /**

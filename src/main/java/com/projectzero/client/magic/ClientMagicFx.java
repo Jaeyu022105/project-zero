@@ -35,6 +35,14 @@ public final class ClientMagicFx {
 
     /** Screen flash and screen-edge cracks for this client (drawn by {@code MagicHudFx}). */
     public static int flashTicks, flashTotal = 1, crackTicks, crackTotal = 1;
+    /** Impact frame still showing (counts down one per tick) and how many it started with. */
+    public static int impactTicks, impactTotal = 1;
+
+    /** Shows the manga-burst impact frames on this client (if the option allows). */
+    public static void impactFrame(int frames) {
+        if (!com.projectzero.config.ClientConfig.IMPACT_FRAMES.get()) return;
+        impactTicks = impactTotal = Math.max(1, frames);
+    }
     public static float flashStrength, crackStrength;
 
     public static void add(SpellFxPacket m) {
@@ -42,6 +50,10 @@ public final class ClientMagicFx {
             case SpellFxPacket.KIND_FLASH -> {
                 flashTicks = flashTotal = Math.max(1, m.ticks());
                 flashStrength = m.width();
+                return;
+            }
+            case SpellFxPacket.KIND_IMPACT_FRAME -> {
+                impactFrame(m.ticks());
                 return;
             }
             case SpellFxPacket.KIND_CINEMATIC -> {
@@ -72,6 +84,7 @@ public final class ClientMagicFx {
     public static void tick() {
         if (flashTicks > 0) flashTicks--;
         if (crackTicks > 0) crackTicks--;
+        if (impactTicks > 0) impactTicks--;
         for (Iterator<Fx> it = ACTIVE.iterator(); it.hasNext(); ) {
             Fx f = it.next();
             if (++f.age >= Math.max(1, f.m.ticks())) it.remove();

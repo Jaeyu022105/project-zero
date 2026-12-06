@@ -177,7 +177,7 @@ public final class Ultimates {
             MagicScheduler.later(start + flight, () -> {
                 if (p.serverLevel() != level) return;
                 for (LivingEntity e : victims(p, land, blast, 3)) {
-                    MagicDamage.hit(p, e, dmg, 8.0, el, null, HitJuice.Weight.HEAVY);
+                    ImpactFrames.onHit(p, e, MagicDamage.hit(p, e, dmg, 8.0, el, null, HitJuice.Weight.HEAVY));
                 }
                 ModNetwork.sendToTrackingAndSelf(p, new SpellFxPacket(SpellFxPacket.KIND_RING, land.x, land.y, land.z, 0, 0, 0,
                         (float) (blast + 1.0), el.edge, 12, 40));
@@ -262,7 +262,7 @@ public final class Ultimates {
                     level.addFreshEntity(bolt);
                 }
                 for (LivingEntity e : victims(p, land, 2.2, 4)) {
-                    MagicDamage.hit(p, e, dmg * (MagicRules.isWet(e) ? 1.25 : 1.0), 6.0, el, null, HitJuice.Weight.HEAVY);
+                    ImpactFrames.onHit(p, e, MagicDamage.hit(p, e, dmg * (MagicRules.isWet(e) ? 1.25 : 1.0), 6.0, el, null, HitJuice.Weight.HEAVY));
                 }
             });
         }
@@ -294,7 +294,7 @@ public final class Ultimates {
                 float drained = 0;
                 for (LivingEntity e : victims(p, center, r, 6)) {
                     float before = e.getHealth();
-                    MagicDamage.hit(p, e, dmg, 5.0, el, null, HitJuice.Weight.HEAVY);
+                    ImpactFrames.onHit(p, e, MagicDamage.hit(p, e, dmg, 5.0, el, null, HitJuice.Weight.HEAVY));
                     drained += Math.max(0, before - e.getHealth());
                     level.sendParticles(ParticleTypes.SOUL, e.getX(), e.getY() + 1, e.getZ(), 4, 0.2, 0.3, 0.2, 0.03);
                 }
@@ -337,7 +337,7 @@ public final class Ultimates {
             if (p.serverLevel() != level) return;
             for (LivingEntity e : caught) {
                 if (!e.isAlive() || !frozen.contains(e.getId())) continue;
-                MagicDamage.hit(p, e, dmg, 20.0, el, null, HitJuice.Weight.FINISHER);
+                ImpactFrames.onHit(p, e, MagicDamage.hit(p, e, dmg, 20.0, el, null, HitJuice.Weight.FINISHER));
                 ModNetwork.sendToTrackingAndSelf(p, new SpellFxPacket(SpellFxPacket.KIND_SPIKE, e.getX(), e.getY(), e.getZ(),
                         e.getX(), e.getY() + e.getBbHeight() + 0.6, e.getZ(), 0.45F, el.edge, 16, 0));
                 level.sendParticles(Fx.shard(el.edge, 1.4F), e.getX(), e.getY() + 1, e.getZ(), 14, 0.4, 0.6, 0.4, 0.25);
@@ -402,7 +402,7 @@ public final class Ultimates {
             if (p.serverLevel() != level) return;
             for (LivingEntity e : victims(p, center, r, 8)) {
                 double near = 1.0 - Math.min(1.0, Math.sqrt(e.distanceToSqr(center.x, e.getY(), center.z)) / r);
-                MagicDamage.hit(p, e, dmg * (0.5 + 0.5 * near), 20.0, el, null, HitJuice.Weight.FINISHER);
+                ImpactFrames.onHit(p, e, MagicDamage.hit(p, e, dmg * (0.5 + 0.5 * near), 20.0, el, null, HitJuice.Weight.FINISHER));
             }
             ModNetwork.sendToTrackingAndSelf(p, new SpellFxPacket(SpellFxPacket.KIND_RING, center.x, center.y + 0.1, center.z,
                     0, 0, 0, (float) r, el.edge, 20, 100));

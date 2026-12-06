@@ -174,6 +174,11 @@ public final class MagicRules {
     public static final int CINEMATIC_MIN_TICKS = 40, CINEMATIC_MAX_TICKS = 80;
     /** Client "short" cinematic option: cut to this many ticks (straight to the impact). */
     public static final int CINEMATIC_SHORT_TICKS = 24;
+    /** Impact frames: frames shown, at most once per this many ticks per caster, seen this far from the hit. */
+    public static final int IMPACT_FRAME_TICKS = 4, IMPACT_FRAME_COOLDOWN_TICKS = 30;
+    public static final double IMPACT_FRAME_RANGE = 32.0;
+    /** Impact frame opacity on screen (0..1). */
+    public static final float IMPACT_FRAME_ALPHA = 0.28F;
     /** How far the camera stands back: 2.2 blocks per block of radius plus 6, from 8 up to 80 blocks. */
     public static final double CINEMATIC_DISTANCE_PER_RADIUS = 2.2, CINEMATIC_MIN_DISTANCE = 8.0, CINEMATIC_MAX_DISTANCE = 80.0;
 

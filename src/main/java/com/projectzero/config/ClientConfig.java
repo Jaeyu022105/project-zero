@@ -25,6 +25,7 @@ public final class ClientConfig {
     public static final ForgeConfigSpec.BooleanValue OTHER_CASTERS_CIRCLES;
     public static final ForgeConfigSpec.BooleanValue SPELL_FLASHES;
     public static final ForgeConfigSpec.EnumValue<CinematicLength> ULTIMATE_CINEMATIC;
+    public static final ForgeConfigSpec.BooleanValue IMPACT_FRAMES;
 
     /** How long the ultimate camera pull-out runs (§9g, §9i). */
     public enum CinematicLength { FULL, SHORT, OFF }
@@ -74,6 +75,8 @@ public final class ClientConfig {
                 .define("spellFlashes", true);
         ULTIMATE_CINEMATIC = b.comment("Ultimate camera pull-out: FULL (2-4 s), SHORT (about 1 s, straight to the impact) or OFF.")
                 .defineEnum("ultimateCinematic", CinematicLength.FULL);
+        IMPACT_FRAMES = b.comment("Black-and-white burst frames over the screen when an ultimate or a full-charge spell lands.")
+                .define("impactFrames", true);
         b.pop();
         SPEC = b.build();
     }
