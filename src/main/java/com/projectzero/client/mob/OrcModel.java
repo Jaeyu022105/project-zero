@@ -153,11 +153,11 @@ public class OrcModel<T extends AbstractOrcEntity> extends HierarchicalModel<T> 
         p_head.addOrReplaceChild("left_ear", CubeListBuilder.create()
                         .texOffs(0, 110).mirror(false).addBox(-0.37F, -1.02F, 0F, 0.92F, 2.03F, 3.14F)
                         .texOffs(79, 125).mirror(false).addBox(-0.55F, 0.37F, 1.11F, 0.92F, 0.92F, 0.74F),
-                PartPose.offsetAndRotation(3.7F, -4.25F, -0.37F, 0.15F, -0.55F, 0F));
+                PartPose.offsetAndRotation(3.7F, -4.25F, -0.37F, 0.15F, 0.55F, 0F));
         p_head.addOrReplaceChild("right_ear", CubeListBuilder.create()
                         .texOffs(11, 110).mirror().addBox(-0.55F, -1.02F, 0F, 0.92F, 2.03F, 3.14F)
                         .texOffs(84, 125).mirror(false).addBox(-0.37F, 0.37F, 1.11F, 0.92F, 0.92F, 0.74F),
-                PartPose.offsetAndRotation(-3.7F, -4.25F, -0.37F, 0.15F, 0.55F, 0F));
+                PartPose.offsetAndRotation(-3.7F, -4.25F, -0.37F, 0.15F, -0.55F, 0F));
         p_head.addOrReplaceChild("jaw", CubeListBuilder.create()
                         .texOffs(67, 101).mirror(false).addBox(-3.51F, 0F, -4.06F, 7.02F, 2.59F, 4.62F)
                         .texOffs(89, 125).mirror(false).addBox(-2.77F, -0.18F, -4.34F, 5.54F, 0.74F, 0.55F)
@@ -194,13 +194,13 @@ public class OrcModel<T extends AbstractOrcEntity> extends HierarchicalModel<T> 
                 PartPose.offsetAndRotation(0.55F, -2.4F, 0F, 0F, 0F, -0.18F));
         p_left_pauldron.addOrReplaceChild("pauldron_spike_0", CubeListBuilder.create()
                         .texOffs(24, 118).mirror(false).addBox(-0.55F, -2.96F, -0.55F, 1.11F, 2.96F, 1.11F),
-                PartPose.offsetAndRotation(2.4F, -1.11F, -2.22F, 0F, 0F, -0.5F));
+                PartPose.offsetAndRotation(2.4F, -1.11F, -2.22F, 0F, 0F, 0.5F));
         p_left_pauldron.addOrReplaceChild("pauldron_spike_1", CubeListBuilder.create()
                         .texOffs(33, 118).mirror(false).addBox(-0.55F, -2.96F, -0.55F, 1.11F, 2.96F, 1.11F),
-                PartPose.offsetAndRotation(2.4F, -1.11F, 0F, 0F, 0F, -0.5F));
+                PartPose.offsetAndRotation(2.4F, -1.11F, 0F, 0F, 0F, 0.5F));
         p_left_pauldron.addOrReplaceChild("pauldron_spike_2", CubeListBuilder.create()
                         .texOffs(42, 118).mirror(false).addBox(-0.55F, -2.96F, -0.55F, 1.11F, 2.96F, 1.11F),
-                PartPose.offsetAndRotation(2.4F, -1.11F, 2.22F, 0F, 0F, -0.5F));
+                PartPose.offsetAndRotation(2.4F, -1.11F, 2.22F, 0F, 0F, 0.5F));
         PartDefinition p_right_arm = p_chest.addOrReplaceChild("right_arm", CubeListBuilder.create()
                         .texOffs(97, 24).mirror().addBox(-2.77F, -2.03F, -2.86F, 5.54F, 8.87F, 5.73F),
                 PartPose.offsetAndRotation(-8.13F, -7.39F, 0F, -0.38F, 0F, 0.16F));
@@ -300,11 +300,11 @@ public class OrcModel<T extends AbstractOrcEntity> extends HierarchicalModel<T> 
         p_head.addOrReplaceChild("left_ear", CubeListBuilder.create()
                         .texOffs(65, 70).mirror(false).addBox(-0.32F, -0.89F, 0F, 0.81F, 1.78F, 2.75F)
                         .texOffs(107, 81).mirror(false).addBox(-0.49F, 0.32F, 0.97F, 0.81F, 0.81F, 0.65F),
-                PartPose.offsetAndRotation(3.24F, -3.73F, -0.32F, 0.15F, -0.55F, 0F));
+                PartPose.offsetAndRotation(3.24F, -3.73F, -0.32F, 0.15F, 0.55F, 0F));
         p_head.addOrReplaceChild("right_ear", CubeListBuilder.create()
                         .texOffs(74, 70).mirror().addBox(-0.49F, -0.89F, 0F, 0.81F, 1.78F, 2.75F)
                         .texOffs(112, 81).mirror(false).addBox(-0.32F, 0.32F, 0.97F, 0.81F, 0.81F, 0.65F),
-                PartPose.offsetAndRotation(-3.24F, -3.73F, -0.32F, 0.15F, 0.55F, 0F));
+                PartPose.offsetAndRotation(-3.24F, -3.73F, -0.32F, 0.15F, -0.55F, 0F));
         p_head.addOrReplaceChild("jaw", CubeListBuilder.create()
                         .texOffs(0, 53).mirror(false).addBox(-3.08F, 0F, -3.56F, 6.15F, 2.27F, 4.05F)
                         .texOffs(0, 84).mirror(false).addBox(-2.43F, -0.16F, -3.81F, 4.86F, 0.65F, 0.49F)
@@ -439,11 +439,11 @@ public class OrcModel<T extends AbstractOrcEntity> extends HierarchicalModel<T> 
         p_head.addOrReplaceChild("left_ear", CubeListBuilder.create()
                         .texOffs(30, 93).mirror(false).addBox(-0.33F, -0.92F, 0F, 0.84F, 1.84F, 2.84F)
                         .texOffs(119, 99).mirror(false).addBox(-0.5F, 0.33F, 1F, 0.84F, 0.84F, 0.67F),
-                PartPose.offsetAndRotation(3.35F, -3.85F, -0.33F, 0.15F, -0.55F, 0F));
+                PartPose.offsetAndRotation(3.35F, -3.85F, -0.33F, 0.15F, 0.55F, 0F));
         p_head.addOrReplaceChild("right_ear", CubeListBuilder.create()
                         .texOffs(39, 93).mirror().addBox(-0.5F, -0.92F, 0F, 0.84F, 1.84F, 2.84F)
                         .texOffs(124, 99).mirror(false).addBox(-0.33F, 0.33F, 1F, 0.84F, 0.84F, 0.67F),
-                PartPose.offsetAndRotation(-3.35F, -3.85F, -0.33F, 0.15F, 0.55F, 0F));
+                PartPose.offsetAndRotation(-3.35F, -3.85F, -0.33F, 0.15F, -0.55F, 0F));
         p_head.addOrReplaceChild("jaw", CubeListBuilder.create()
                         .texOffs(65, 76).mirror(false).addBox(-3.18F, 0F, -3.68F, 6.36F, 2.34F, 4.18F)
                         .texOffs(0, 103).mirror(false).addBox(-2.51F, -0.17F, -3.93F, 5.02F, 0.67F, 0.5F)
@@ -460,13 +460,13 @@ public class OrcModel<T extends AbstractOrcEntity> extends HierarchicalModel<T> 
                 PartPose.offsetAndRotation(0F, -5.86F, -0.84F, -0.12F, 0F, 0F));
         PartDefinition p_left_horn = p_skull_mask.addOrReplaceChild("left_horn", CubeListBuilder.create()
                         .texOffs(97, 85).mirror(false).addBox(-0.67F, -3.35F, -0.67F, 1.34F, 3.35F, 1.34F),
-                PartPose.offsetAndRotation(3.35F, -0.67F, 0.42F, 0.5F, 0F, -0.9F));
+                PartPose.offsetAndRotation(3.35F, -0.67F, 0.42F, 0.5F, 0F, 0.9F));
         p_left_horn.addOrReplaceChild("left_horn_tip", CubeListBuilder.create()
                         .texOffs(79, 93).mirror(false).addBox(-0.5F, -2.84F, -0.5F, 1F, 2.84F, 1F),
                 PartPose.offsetAndRotation(0F, -3.18F, 0F, 0.6F, 0F, 0F));
         PartDefinition p_right_horn = p_skull_mask.addOrReplaceChild("right_horn", CubeListBuilder.create()
                         .texOffs(106, 85).mirror().addBox(-0.67F, -3.35F, -0.67F, 1.34F, 3.35F, 1.34F),
-                PartPose.offsetAndRotation(-3.35F, -0.67F, 0.42F, 0.5F, 0F, 0.9F));
+                PartPose.offsetAndRotation(-3.35F, -0.67F, 0.42F, 0.5F, 0F, -0.9F));
         p_right_horn.addOrReplaceChild("right_horn_tip", CubeListBuilder.create()
                         .texOffs(84, 93).mirror().addBox(-0.5F, -2.84F, -0.5F, 1F, 2.84F, 1F),
                 PartPose.offsetAndRotation(0F, -3.18F, 0F, 0.6F, 0F, 0F));
@@ -503,10 +503,10 @@ public class OrcModel<T extends AbstractOrcEntity> extends HierarchicalModel<T> 
                 PartPose.offsetAndRotation(0F, 1.67F, 0F, 0.45F, 0F, 0F));
         p_weapon.addOrReplaceChild("staff_left_horn", CubeListBuilder.create()
                         .texOffs(100, 93).mirror(false).addBox(-0.42F, -2.51F, -0.42F, 0.84F, 2.51F, 0.84F),
-                PartPose.offsetAndRotation(1.34F, -20.92F, 0.33F, 0.3F, 0F, -1.3F));
+                PartPose.offsetAndRotation(1.34F, -20.92F, 0.33F, 0.3F, 0F, 1.3F));
         p_weapon.addOrReplaceChild("staff_right_horn", CubeListBuilder.create()
                         .texOffs(105, 93).mirror().addBox(-0.42F, -2.51F, -0.42F, 0.84F, 2.51F, 0.84F),
-                PartPose.offsetAndRotation(-1.34F, -20.92F, 0.33F, 0.3F, 0F, 1.3F));
+                PartPose.offsetAndRotation(-1.34F, -20.92F, 0.33F, 0.3F, 0F, -1.3F));
         p_weapon.addOrReplaceChild("staff_fetish", CubeListBuilder.create()
                         .texOffs(110, 93).mirror(false).addBox(-0.17F, 0F, -0.17F, 0.33F, 2.51F, 0.33F)
                         .texOffs(71, 103).mirror(false).addBox(-0.5F, 2.51F, -0.5F, 1F, 0.84F, 1F)
@@ -592,11 +592,11 @@ public class OrcModel<T extends AbstractOrcEntity> extends HierarchicalModel<T> 
         p_head.addOrReplaceChild("left_ear", CubeListBuilder.create()
                         .texOffs(65, 85).mirror(false).addBox(-0.34F, -0.92F, 0F, 0.84F, 1.85F, 2.86F)
                         .texOffs(7, 97).mirror(false).addBox(-0.5F, 0.34F, 1.01F, 0.84F, 0.84F, 0.67F),
-                PartPose.offsetAndRotation(3.36F, -3.86F, -0.34F, 0.15F, -0.55F, 0F));
+                PartPose.offsetAndRotation(3.36F, -3.86F, -0.34F, 0.15F, 0.55F, 0F));
         p_head.addOrReplaceChild("right_ear", CubeListBuilder.create()
                         .texOffs(74, 85).mirror().addBox(-0.5F, -0.92F, 0F, 0.84F, 1.85F, 2.86F)
                         .texOffs(12, 97).mirror(false).addBox(-0.34F, 0.34F, 1.01F, 0.84F, 0.84F, 0.67F),
-                PartPose.offsetAndRotation(-3.36F, -3.86F, -0.34F, 0.15F, 0.55F, 0F));
+                PartPose.offsetAndRotation(-3.36F, -3.86F, -0.34F, 0.15F, -0.55F, 0F));
         p_head.addOrReplaceChild("jaw", CubeListBuilder.create()
                         .texOffs(42, 76).mirror(false).addBox(-3.19F, 0F, -3.7F, 6.38F, 2.35F, 4.2F)
                         .texOffs(17, 97).mirror(false).addBox(-2.52F, -0.17F, -3.95F, 5.04F, 0.67F, 0.5F)
@@ -723,11 +723,11 @@ public class OrcModel<T extends AbstractOrcEntity> extends HierarchicalModel<T> 
         p_head.addOrReplaceChild("left_ear", CubeListBuilder.create()
                         .texOffs(27, 101).mirror(false).addBox(-0.45F, -1.23F, 0F, 1.12F, 2.46F, 3.8F)
                         .texOffs(160, 109).mirror(false).addBox(-0.67F, 0.45F, 1.34F, 1.12F, 1.12F, 0.89F),
-                PartPose.offsetAndRotation(4.47F, -5.14F, -0.45F, 0.15F, -0.55F, 0F));
+                PartPose.offsetAndRotation(4.47F, -5.14F, -0.45F, 0.15F, 0.55F, 0F));
         p_head.addOrReplaceChild("right_ear", CubeListBuilder.create()
                         .texOffs(40, 101).mirror().addBox(-0.67F, -1.23F, 0F, 1.12F, 2.46F, 3.8F)
                         .texOffs(167, 109).mirror(false).addBox(-0.45F, 0.45F, 1.34F, 1.12F, 1.12F, 0.89F),
-                PartPose.offsetAndRotation(-4.47F, -5.14F, -0.45F, 0.15F, 0.55F, 0F));
+                PartPose.offsetAndRotation(-4.47F, -5.14F, -0.45F, 0.15F, -0.55F, 0F));
         p_head.addOrReplaceChild("jaw", CubeListBuilder.create()
                         .texOffs(99, 90).mirror(false).addBox(-4.24F, 0F, -4.92F, 8.49F, 3.13F, 5.59F)
                         .texOffs(225, 109).mirror(false).addBox(-3.35F, -0.22F, -5.25F, 6.7F, 0.89F, 0.67F)
@@ -745,16 +745,16 @@ public class OrcModel<T extends AbstractOrcEntity> extends HierarchicalModel<T> 
                 PartPose.offsetAndRotation(0F, -8.04F, -0.45F, 0F, 0F, 0F));
         PartDefinition p_left_horn = p_helm.addOrReplaceChild("left_horn", CubeListBuilder.create()
                         .texOffs(213, 90).mirror(false).addBox(-1.12F, -4.92F, -1.12F, 2.23F, 4.92F, 2.23F),
-                PartPose.offsetAndRotation(4.92F, -0.45F, 0.45F, 0.3F, 0F, -1.2F));
+                PartPose.offsetAndRotation(4.92F, -0.45F, 0.45F, 0.3F, 0F, 1.2F));
         p_left_horn.addOrReplaceChild("left_horn_tip", CubeListBuilder.create()
                         .texOffs(62, 101).mirror(false).addBox(-0.78F, -4.47F, -0.78F, 1.56F, 4.47F, 1.56F),
-                PartPose.offsetAndRotation(0F, -4.69F, 0F, 0F, 0F, 0.9F));
+                PartPose.offsetAndRotation(0F, -4.69F, 0F, 0F, 0F, -0.9F));
         PartDefinition p_right_horn = p_helm.addOrReplaceChild("right_horn", CubeListBuilder.create()
                         .texOffs(226, 90).mirror().addBox(-1.12F, -4.92F, -1.12F, 2.23F, 4.92F, 2.23F),
-                PartPose.offsetAndRotation(-4.92F, -0.45F, 0.45F, 0.3F, 0F, 1.2F));
+                PartPose.offsetAndRotation(-4.92F, -0.45F, 0.45F, 0.3F, 0F, -1.2F));
         p_right_horn.addOrReplaceChild("right_horn_tip", CubeListBuilder.create()
                         .texOffs(71, 101).mirror().addBox(-0.78F, -4.47F, -0.78F, 1.56F, 4.47F, 1.56F),
-                PartPose.offsetAndRotation(0F, -4.69F, 0F, 0F, 0F, -0.9F));
+                PartPose.offsetAndRotation(0F, -4.69F, 0F, 0F, 0F, 0.9F));
         PartDefinition p_left_arm = p_chest.addOrReplaceChild("left_arm", CubeListBuilder.create()
                         .texOffs(0, 32).mirror(false).addBox(-3.35F, -2.46F, -3.46F, 6.7F, 10.72F, 6.93F),
                 PartPose.offsetAndRotation(10.56F, -8.94F, 0F, -0.38F, 0F, -0.16F));

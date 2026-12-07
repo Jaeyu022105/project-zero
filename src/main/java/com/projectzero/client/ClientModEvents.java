@@ -54,10 +54,14 @@ public final class ClientModEvents {
         event.registerEntityRenderer(ModEntities.SULFUR_SLIME.get(), com.projectzero.client.mob.CoreSlimeRenderer::new);
         event.registerEntityRenderer(ModEntities.BOG_SLIME.get(), com.projectzero.client.mob.CoreSlimeRenderer::new);
         event.registerEntityRenderer(ModEntities.RIME_SLIME.get(), com.projectzero.client.mob.CoreSlimeRenderer::new);
-        event.registerEntityRenderer(ModEntities.SNAPJAW.get(), com.projectzero.client.mob.PlantMobRenderer::new);
-        event.registerEntityRenderer(ModEntities.SPITBLOOM.get(), com.projectzero.client.mob.PlantMobRenderer::new);
-        event.registerEntityRenderer(ModEntities.THORNWALKER.get(), com.projectzero.client.mob.PlantMobRenderer::new);
-        event.registerEntityRenderer(ModEntities.RIFT_VINE.get(), com.projectzero.client.mob.PlantMobRenderer::new);
+        event.registerEntityRenderer(ModEntities.SNAPJAW.get(), com.projectzero.client.mob.PlantRenderer.<com.projectzero.mobs.plant.SnapjawEntity, com.projectzero.client.mob.SnapjawModel>factory(
+                ctx -> new com.projectzero.client.mob.SnapjawModel(ctx.bakeLayer(com.projectzero.client.mob.SnapjawModel.LAYER)), "snapjaw", false, 0.5F));
+        event.registerEntityRenderer(ModEntities.SPITBLOOM.get(), com.projectzero.client.mob.PlantRenderer.<com.projectzero.mobs.plant.SpitbloomEntity, com.projectzero.client.mob.SpitbloomModel>factory(
+                ctx -> new com.projectzero.client.mob.SpitbloomModel(ctx.bakeLayer(com.projectzero.client.mob.SpitbloomModel.LAYER)), "spitbloom", false, 0.45F));
+        event.registerEntityRenderer(ModEntities.THORNWALKER.get(), com.projectzero.client.mob.PlantRenderer.<com.projectzero.mobs.plant.ThornwalkerEntity, com.projectzero.client.mob.ThornwalkerModel>factory(
+                ctx -> new com.projectzero.client.mob.ThornwalkerModel(ctx.bakeLayer(com.projectzero.client.mob.ThornwalkerModel.LAYER)), "thornwalker", true, 0.55F));
+        event.registerEntityRenderer(ModEntities.RIFT_VINE.get(), com.projectzero.client.mob.PlantRenderer.<com.projectzero.mobs.plant.RiftVineEntity, com.projectzero.client.mob.RiftVineModel>factory(
+                ctx -> new com.projectzero.client.mob.RiftVineModel(ctx.bakeLayer(com.projectzero.client.mob.RiftVineModel.LAYER)), "rift_vine", true, 0.5F));
         event.registerEntityRenderer(ModEntities.SPORE_MOTHER.get(), com.projectzero.client.mob.SporeMotherRenderer::new);
         event.registerEntityRenderer(ModEntities.POISON_SEED.get(), com.projectzero.client.mob.PoisonSeedRenderer::new);
         event.registerEntityRenderer(ModEntities.ORC_BRUTE.get(),
@@ -146,6 +150,26 @@ public final class ClientModEvents {
                 com.projectzero.client.mob.OldMossbackModel::createBodyLayer);
         event.registerLayerDefinition(com.projectzero.client.mob.RootBoulderModel.LAYER,
                 com.projectzero.client.mob.RootBoulderModel::createBodyLayer);
+        event.registerLayerDefinition(com.projectzero.client.mob.CoreSlimeModel.MANA,
+                com.projectzero.client.mob.CoreSlimeModel::createManaLayer);
+        event.registerLayerDefinition(com.projectzero.client.mob.CoreSlimeModel.BRINE,
+                com.projectzero.client.mob.CoreSlimeModel::createBrineLayer);
+        event.registerLayerDefinition(com.projectzero.client.mob.CoreSlimeModel.SULFUR,
+                com.projectzero.client.mob.CoreSlimeModel::createSulfurLayer);
+        event.registerLayerDefinition(com.projectzero.client.mob.CoreSlimeModel.BOG,
+                com.projectzero.client.mob.CoreSlimeModel::createBogLayer);
+        event.registerLayerDefinition(com.projectzero.client.mob.CoreSlimeModel.RIME,
+                com.projectzero.client.mob.CoreSlimeModel::createRimeLayer);
+        event.registerLayerDefinition(com.projectzero.client.mob.SnapjawModel.LAYER,
+                com.projectzero.client.mob.SnapjawModel::createBodyLayer);
+        event.registerLayerDefinition(com.projectzero.client.mob.SpitbloomModel.LAYER,
+                com.projectzero.client.mob.SpitbloomModel::createBodyLayer);
+        event.registerLayerDefinition(com.projectzero.client.mob.ThornwalkerModel.LAYER,
+                com.projectzero.client.mob.ThornwalkerModel::createBodyLayer);
+        event.registerLayerDefinition(com.projectzero.client.mob.RiftVineModel.LAYER,
+                com.projectzero.client.mob.RiftVineModel::createBodyLayer);
+        event.registerLayerDefinition(com.projectzero.client.mob.PoisonSeedModel.LAYER,
+                com.projectzero.client.mob.PoisonSeedModel::createBodyLayer);
         event.registerLayerDefinition(com.projectzero.client.mob.WargModel.LAYER,
                 com.projectzero.client.mob.WargModel::createBodyLayer);
         event.registerLayerDefinition(com.projectzero.client.mob.YoungWyvernModel.LAYER,

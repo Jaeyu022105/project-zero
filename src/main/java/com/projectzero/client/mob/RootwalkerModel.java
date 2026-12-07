@@ -148,60 +148,60 @@ public class RootwalkerModel extends TreantModel<RootwalkerEntity> {
                 PartPose.offsetAndRotation(0F, -11F, 0F, 0F, 0F, 0F));
         PartDefinition p_branch_0 = p_crown.addOrReplaceChild("branch_0", CubeListBuilder.create()
                         .texOffs(39, 22).mirror(false).addBox(-1.1F, -11F, -1.1F, 2.2F, 11F, 2.2F),
-                PartPose.offsetAndRotation(-3F, -1.5F, -1F, -0.1F, 0F, 1.05F));
+                PartPose.offsetAndRotation(-3F, -1.5F, -1F, 0.1F, 0F, -1.05F));
         p_branch_0.addOrReplaceChild("twig_0", CubeListBuilder.create()
                         .texOffs(141, 66).mirror(false).addBox(-0.5F, -3.5F, -0.5F, 1F, 3.5F, 1F),
-                PartPose.offsetAndRotation(0F, -6.6F, 0F, 0F, 0F, -0.945F));
+                PartPose.offsetAndRotation(0F, -6.6F, 0F, 0F, 0F, 0.945F));
         p_branch_0.addOrReplaceChild("leaves_0", CubeListBuilder.create()
                         .texOffs(156, 22).mirror(false).addBox(-4F, -2.8F, -4F, 8F, 3.6F, 8F)
                         .texOffs(0, 58).mirror(false).addBox(-2.5F, -4.8F, -2.5F, 5F, 2F, 5F)
                         .texOffs(78, 49).mirror(false).addBox(-3F, 0.8F, -3F, 6F, 1.4F, 6F),
-                PartPose.offsetAndRotation(0F, -11F, 0F, 0.08F, 0F, -0.84F));
+                PartPose.offsetAndRotation(0F, -11F, 0F, -0.08F, 0F, 0.84F));
         PartDefinition p_branch_1 = p_crown.addOrReplaceChild("branch_1", CubeListBuilder.create()
                         .texOffs(210, 0).mirror(false).addBox(-1.1F, -12F, -1.1F, 2.2F, 12F, 2.2F),
-                PartPose.offsetAndRotation(3.2F, -1.5F, 0.5F, 0.15F, 0F, -1F));
+                PartPose.offsetAndRotation(3.2F, -1.5F, 0.5F, -0.15F, 0F, 1F));
         p_branch_1.addOrReplaceChild("twig_1", CubeListBuilder.create()
                         .texOffs(146, 66).mirror(false).addBox(-0.5F, -3.5F, -0.5F, 1F, 3.5F, 1F),
-                PartPose.offsetAndRotation(0F, -7.2F, 0F, 0F, 0F, 0.9F));
+                PartPose.offsetAndRotation(0F, -7.2F, 0F, 0F, 0F, -0.9F));
         p_branch_1.addOrReplaceChild("leaves_1", CubeListBuilder.create()
                         .texOffs(52, 22).mirror(false).addBox(-4.5F, -3.15F, -4.5F, 9F, 4.05F, 9F)
                         .texOffs(103, 49).mirror(false).addBox(-3F, -5.15F, -3F, 6F, 2F, 6F)
                         .texOffs(178, 37).mirror(false).addBox(-3.5F, 0.9F, -3.5F, 7F, 1.4F, 7F),
-                PartPose.offsetAndRotation(0F, -12F, 0F, -0.12F, 0.5F, 0.8F));
+                PartPose.offsetAndRotation(0F, -12F, 0F, 0.12F, 0.5F, -0.8F));
         PartDefinition p_branch_2 = p_crown.addOrReplaceChild("branch_2", CubeListBuilder.create()
                         .texOffs(189, 22).mirror(false).addBox(-1.1F, -9F, -1.1F, 2.2F, 9F, 2.2F),
-                PartPose.offsetAndRotation(0.4F, -1.5F, 2.6F, 0.85F, 0F, -0.2F));
+                PartPose.offsetAndRotation(0.4F, -1.5F, 2.6F, -0.85F, 0F, 0.2F));
         p_branch_2.addOrReplaceChild("twig_2", CubeListBuilder.create()
                         .texOffs(151, 66).mirror(false).addBox(-0.5F, -3.5F, -0.5F, 1F, 3.5F, 1F),
-                PartPose.offsetAndRotation(0F, -5.4F, 0F, 0F, 0F, 0.18F));
+                PartPose.offsetAndRotation(0F, -5.4F, 0F, 0F, 0F, -0.18F));
         p_branch_2.addOrReplaceChild("leaves_2", CubeListBuilder.create()
                         .texOffs(0, 37).mirror(false).addBox(-3.5F, -2.45F, -3.5F, 7F, 3.15F, 7F)
                         .texOffs(52, 66).mirror(false).addBox(-2F, -4.45F, -2F, 4F, 2F, 4F)
                         .texOffs(21, 58).mirror(false).addBox(-2.5F, 0.7F, -2.5F, 5F, 1.4F, 5F),
-                PartPose.offsetAndRotation(0F, -9F, 0F, -0.68F, 1F, 0.16F));
+                PartPose.offsetAndRotation(0F, -9F, 0F, 0.68F, 1F, -0.16F));
         PartDefinition p_branch_3 = p_crown.addOrReplaceChild("branch_3", CubeListBuilder.create()
                         .texOffs(100, 37).mirror(false).addBox(-1.1F, -7F, -1.1F, 2.2F, 7F, 2.2F),
-                PartPose.offsetAndRotation(-0.8F, -1.5F, -2F, -0.35F, 0F, 0.25F));
+                PartPose.offsetAndRotation(-0.8F, -1.5F, -2F, 0.35F, 0F, -0.25F));
         p_branch_3.addOrReplaceChild("twig_3", CubeListBuilder.create()
                         .texOffs(156, 66).mirror(false).addBox(-0.5F, -3.5F, -0.5F, 1F, 3.5F, 1F),
-                PartPose.offsetAndRotation(0F, -4.2F, 0F, 0F, 0F, -0.225F));
+                PartPose.offsetAndRotation(0F, -4.2F, 0F, 0F, 0F, 0.225F));
         p_branch_3.addOrReplaceChild("leaves_3", CubeListBuilder.create()
                         .texOffs(29, 37).mirror(false).addBox(-3.5F, -2.45F, -3.5F, 7F, 3.15F, 7F)
                         .texOffs(69, 66).mirror(false).addBox(-2F, -4.45F, -2F, 4F, 2F, 4F)
                         .texOffs(42, 58).mirror(false).addBox(-2.5F, 0.7F, -2.5F, 5F, 1.4F, 5F),
-                PartPose.offsetAndRotation(0F, -7F, 0F, 0.28F, 1.5F, -0.2F));
+                PartPose.offsetAndRotation(0F, -7F, 0F, -0.28F, 1.5F, 0.2F));
         p_chest.addOrReplaceChild("stub_0", CubeListBuilder.create()
                         .texOffs(86, 66).mirror(false).addBox(-0.8F, -4F, -0.8F, 1.6F, 4F, 1.6F)
                         .texOffs(45, 73).mirror(false).addBox(-0.7F, -4.1F, -0.7F, 1.4F, 0.1F, 1.4F),
-                PartPose.offsetAndRotation(-6F, -9F, 1F, 0.3F, 0F, 1.1F));
+                PartPose.offsetAndRotation(-6F, -9F, 1F, -0.3F, 0F, -1.1F));
         p_chest.addOrReplaceChild("stub_1", CubeListBuilder.create()
                         .texOffs(161, 66).mirror(false).addBox(-0.8F, -3F, -0.8F, 1.6F, 3F, 1.6F)
                         .texOffs(54, 73).mirror(false).addBox(-0.7F, -3.1F, -0.7F, 1.4F, 0.1F, 1.4F),
-                PartPose.offsetAndRotation(6F, -7F, -1.5F, -0.4F, 0F, -1.2F));
+                PartPose.offsetAndRotation(6F, -7F, -1.5F, 0.4F, 0F, 1.2F));
         p_chest.addOrReplaceChild("stub_2", CubeListBuilder.create()
                         .texOffs(170, 66).mirror(false).addBox(-0.8F, -3F, -0.8F, 1.6F, 3F, 1.6F)
                         .texOffs(63, 73).mirror(false).addBox(-0.7F, -3.1F, -0.7F, 1.4F, 0.1F, 1.4F),
-                PartPose.offsetAndRotation(-4.5F, -3F, 4.5F, 1.2F, 0F, 0.4F));
+                PartPose.offsetAndRotation(-4.5F, -3F, 4.5F, -1.2F, 0F, -0.4F));
         PartDefinition p_left_arm = p_chest.addOrReplaceChild("left_arm", CubeListBuilder.create()
                         .texOffs(84, 0).mirror(false).addBox(-2.3F, -1.6F, -2.3F, 4.6F, 12.5F, 4.6F)
                         .texOffs(207, 37).mirror(false).addBox(-2.6F, -2F, -2.6F, 5.2F, 3F, 5.2F)
@@ -210,7 +210,7 @@ public class RootwalkerModel extends TreantModel<RootwalkerEntity> {
         p_left_arm.addOrReplaceChild("left_sprig", CubeListBuilder.create()
                         .texOffs(179, 66).mirror(false).addBox(-0.5F, -4F, -0.5F, 1F, 4F, 1F)
                         .texOffs(63, 58).mirror(false).addBox(-2F, -6.4F, -2F, 4F, 3F, 4F),
-                PartPose.offsetAndRotation(2F, 6F, 0F, 0F, 0F, -0.9F));
+                PartPose.offsetAndRotation(2F, 6F, 0F, 0F, 0F, 0.9F));
         p_left_arm.addOrReplaceChild("left_moss_0", CubeListBuilder.create()
                         .texOffs(95, 66).mirror(false).addBox(-0.8F, 0F, -0.5F, 1.6F, 5F, 1F),
                 PartPose.offsetAndRotation(1.2F, 10.5F, -1F, 0F, 0F, 0F));
@@ -252,7 +252,7 @@ public class RootwalkerModel extends TreantModel<RootwalkerEntity> {
         p_right_arm.addOrReplaceChild("right_sprig", CubeListBuilder.create()
                         .texOffs(191, 66).mirror().addBox(-0.5F, -4F, -0.5F, 1F, 4F, 1F)
                         .texOffs(146, 58).mirror().addBox(-2F, -6.4F, -2F, 4F, 3F, 4F),
-                PartPose.offsetAndRotation(-2F, 6F, 0F, 0F, 0F, 0.9F));
+                PartPose.offsetAndRotation(-2F, 6F, 0F, 0F, 0F, -0.9F));
         p_right_arm.addOrReplaceChild("right_moss_0", CubeListBuilder.create()
                         .texOffs(102, 66).mirror().addBox(-0.8F, 0F, -0.5F, 1.6F, 5F, 1F),
                 PartPose.offsetAndRotation(-1.2F, 10.5F, -1F, 0F, 0F, 0F));

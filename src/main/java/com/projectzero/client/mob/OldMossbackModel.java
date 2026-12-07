@@ -161,28 +161,28 @@ public class OldMossbackModel extends TreantModel<OldMossbackEntity> {
                 PartPose.offsetAndRotation(0F, -1F, -3.6F, -0.248F, 0F, 0F));
         PartDefinition p_left_horn = p_head.addOrReplaceChild("left_horn", CubeListBuilder.create()
                         .texOffs(228, 93).mirror(false).addBox(-1.2F, -6F, -1.2F, 2.4F, 6F, 2.4F),
-                PartPose.offsetAndRotation(4.6F, -8F, -3F, -0.7F, -0.3F, -0.5F));
+                PartPose.offsetAndRotation(4.6F, -8F, -3F, -0.7F, 0.3F, 0.5F));
         PartDefinition p_left_horn_2 = p_left_horn.addOrReplaceChild("left_horn_2", CubeListBuilder.create()
                         .texOffs(158, 114).mirror(false).addBox(-0.9F, -5F, -0.9F, 1.8F, 5F, 1.8F),
-                PartPose.offsetAndRotation(0F, -5.6F, 0F, -0.8F, 0F, 0.3F));
+                PartPose.offsetAndRotation(0F, -5.6F, 0F, -0.8F, 0F, -0.3F));
         p_left_horn_2.addOrReplaceChild("left_horn_3", CubeListBuilder.create()
                         .texOffs(169, 123).mirror(false).addBox(-0.6F, -4F, -0.6F, 1.2F, 4F, 1.2F),
-                PartPose.offsetAndRotation(0F, -4.6F, 0F, -0.6F, 0F, -0.4F));
+                PartPose.offsetAndRotation(0F, -4.6F, 0F, -0.6F, 0F, 0.4F));
         p_left_horn_2.addOrReplaceChild("left_horn_fork", CubeListBuilder.create()
                         .texOffs(22, 131).mirror(false).addBox(-0.5F, -3F, -0.5F, 1F, 3F, 1F),
-                PartPose.offsetAndRotation(0F, -2F, 0F, 0.6F, 0F, -0.9F));
+                PartPose.offsetAndRotation(0F, -2F, 0F, 0.6F, 0F, 0.9F));
         PartDefinition p_right_horn = p_head.addOrReplaceChild("right_horn", CubeListBuilder.create()
                         .texOffs(241, 93).mirror().addBox(-1.2F, -6F, -1.2F, 2.4F, 6F, 2.4F),
-                PartPose.offsetAndRotation(-4.6F, -8F, -3F, -0.7F, 0.3F, 0.5F));
+                PartPose.offsetAndRotation(-4.6F, -8F, -3F, -0.7F, -0.3F, -0.5F));
         PartDefinition p_right_horn_2 = p_right_horn.addOrReplaceChild("right_horn_2", CubeListBuilder.create()
                         .texOffs(167, 114).mirror().addBox(-0.9F, -5F, -0.9F, 1.8F, 5F, 1.8F),
-                PartPose.offsetAndRotation(0F, -5.6F, 0F, -0.8F, 0F, -0.3F));
+                PartPose.offsetAndRotation(0F, -5.6F, 0F, -0.8F, 0F, 0.3F));
         p_right_horn_2.addOrReplaceChild("right_horn_3", CubeListBuilder.create()
                         .texOffs(178, 123).mirror().addBox(-0.6F, -4F, -0.6F, 1.2F, 4F, 1.2F),
-                PartPose.offsetAndRotation(0F, -4.6F, 0F, -0.6F, 0F, 0.4F));
+                PartPose.offsetAndRotation(0F, -4.6F, 0F, -0.6F, 0F, -0.4F));
         p_right_horn_2.addOrReplaceChild("right_horn_fork", CubeListBuilder.create()
                         .texOffs(27, 131).mirror().addBox(-0.5F, -3F, -0.5F, 1F, 3F, 1F),
-                PartPose.offsetAndRotation(0F, -2F, 0F, 0.6F, 0F, 0.9F));
+                PartPose.offsetAndRotation(0F, -2F, 0F, 0.6F, 0F, -0.9F));
         PartDefinition p_jaw = p_head.addOrReplaceChild("jaw", CubeListBuilder.create()
                         .texOffs(0, 93).mirror(false).addBox(-4.8F, 0F, -6.4F, 9.6F, 3F, 7F)
                         .texOffs(170, 131).mirror(false).addBox(-3.6F, -0.2F, -6.5F, 7.2F, 0.8F, 0.4F),

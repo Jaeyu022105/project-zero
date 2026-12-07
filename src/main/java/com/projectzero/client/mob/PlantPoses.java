@@ -2,45 +2,45 @@ package com.projectzero.client.mob;
 
 import com.projectzero.combat.enemy.EnemyAttackMob;
 import com.projectzero.combat.enemy.EnemyAttackPhase;
-import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.util.Mth;
-import net.minecraft.world.entity.Mob;
 
 /**
- * Placeholder poses for mutated plant mobs (Snapjaw, Spitbloom, Thornwalker, Rift-vine).
- *
- * <p>TODO(claude-art): replace with real 3D plant models & animations.
+ * Drives the mutated plants' attack poses (Snapjaw, Spitbloom, Thornwalker, Rift-vine; DESIGN-DOCUMENT §22f).
+ * Each attack is two poses blended by weight: the anticipation (wind-up and signal: a jaw gapes, a pod swells,
+ * a whip rears, a vine coils) and the strike (snap, spit, slam, lash). {@link #drive} turns the synced phase
+ * into those two weights, eased, so the models only describe the two poses.
  */
 public final class PlantPoses {
     private PlantPoses() {}
 
-    public static <T extends Mob & EnemyAttackMob> void apply(HumanoidModel<T> model, T entity, float ageInTicks) {
-        EnemyAttackPhase phase = entity.syncedAttackPhase();
-        float sway = Mth.sin(ageInTicks * 0.08F) * 0.08F;
-        model.body.zRot = sway;
-        switch (phase) {
-            case WINDUP -> {
-                model.rightArm.xRot = -1.6F;
-                model.leftArm.xRot = -1.6F;
-            }
-            case SIGNAL -> {
-                model.rightArm.xRot = -2.2F;
-                model.leftArm.xRot = -2.2F;
-                model.head.xRot = -0.35F;
-            }
+    /** Eased weights: {@code wind} (0..1 anticipation), {@code hit} (0..1 strike), {@code stagger} (0..1). */
+    public record Drive(float wind, float hit, float stagger) {
+        static final Drive NONE = new Drive(0F, 0F, 0F);
+    }
+
+    public static Drive drive(EnemyAttackMob mob, float ageInTicks) {
+        float tick = mob.syncedPhaseTick() + (ageInTicks - (int) ageInTicks);
+        return switch (mob.syncedAttackPhase()) {
+            case WINDUP -> new Drive(0.7F * ease(tick, 6F), 0F, 0F);
+            case SIGNAL -> new Drive(0.7F + 0.3F * ease(tick, 4F), 0F, 0F);
             case STRIKE -> {
-                model.rightArm.xRot = 0.6F;
-                model.leftArm.xRot = 0.6F;
-                model.head.xRot = 0.45F;
+                float e = ease(tick, 2F);
+                yield new Drive(1F - e, e, 0F);
             }
-            case END_POSE -> {
-                model.rightArm.xRot = 0.25F;
-                model.leftArm.xRot = 0.25F;
-            }
-            default -> {
-                model.rightArm.zRot = 0.12F + sway;
-                model.leftArm.zRot = -0.12F - sway;
-            }
-        }
+            case END_POSE -> new Drive(0F, 1F, 0F);
+            case RECOVER -> new Drive(0F, 1F - ease(tick, 8F), 0F);
+            case STAGGER -> new Drive(0F, 0F, ease(tick, 2F));
+            default -> Drive.NONE;
+        };
+    }
+
+    /** Which attack is playing (for plants with two). */
+    public static String attack(EnemyAttackMob mob) {
+        return mob.syncedAttackPhase() == EnemyAttackPhase.IDLE ? "" : mob.syncedAttackId();
+    }
+
+    private static float ease(float tick, float len) {
+        float t = Mth.clamp(tick / len, 0F, 1F);
+        return t * t * (3F - 2F * t);
     }
 }

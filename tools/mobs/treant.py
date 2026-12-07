@@ -107,8 +107,8 @@ def rootwalker() -> Part:
     crown.box("bark", -4.4, -2.0, -3.6, 8.8, 2.0, 7.2)
     crown.box("heart", -4.0, -2.05, -3.2, 8.0, 0.1, 6.4)               # old broken top, heartwood rings
     # four limbs fork out of the broken top, each ending in a wide flat clump of leaves
-    for i, (x, z, rz, rx, h, leaf) in enumerate(((-3.0, -1.0, 1.05, -0.1, 11, 8), (3.2, 0.5, -1.0, 0.15, 12, 9),
-                                                  (0.4, 2.6, -0.2, 0.85, 9, 7), (-0.8, -2.0, 0.25, -0.35, 7, 7))):
+    for i, (x, z, rz, rx, h, leaf) in enumerate(((-3.0, -1.0, -1.05, 0.1, 11, 8), (3.2, 0.5, 1.0, -0.15, 12, 9),
+                                                  (0.4, 2.6, 0.2, -0.85, 9, 7), (-0.8, -2.0, -0.25, 0.35, 7, 7))):
         br = crown.add(Part(f"branch_{i}", (x, -1.5, z), (rx, 0, rz)))
         br.box("bark", -1.1, -h, -1.1, 2.2, h, 2.2)
         tw = br.add(Part(f"twig_{i}", (0, -h * 0.6, 0), (0, 0, -rz * 0.9)))   # a side twig
@@ -119,8 +119,8 @@ def rootwalker() -> Part:
                leaf - 3, 2.0, leaf - 3)
         lf.box("leaf_dark", -leaf / 2 + 1, leaf * 0.1, -leaf / 2 + 1, leaf - 2, 1.4, leaf - 2)
     # broken branch stubs on the shoulders and flank
-    for i, (x, y, z, rx, rz, ln) in enumerate(((-6.0, -9.0, 1.0, 0.3, 1.1, 4.0), (6.0, -7.0, -1.5, -0.4, -1.2, 3.0),
-                                               (-4.5, -3.0, 4.5, 1.2, 0.4, 3.0))):
+    for i, (x, y, z, rx, rz, ln) in enumerate(((-6.0, -9.0, 1.0, -0.3, -1.1, 4.0), (6.0, -7.0, -1.5, 0.4, 1.2, 3.0),
+                                               (-4.5, -3.0, 4.5, -1.2, -0.4, 3.0))):
         st = chest.add(Part(f"stub_{i}", (x, y, z), (rx, 0, rz)))
         st.box("bark", -0.8, -ln, -0.8, 1.6, ln, 1.6)
         st.box("heart", -0.7, -ln - 0.1, -0.7, 1.4, 0.1, 1.4)
@@ -130,7 +130,7 @@ def rootwalker() -> Part:
         arm.box("bark", -2.3, -1.6, -2.3, 4.6, 12.5, 4.6, m)
         arm.box("bark_dark", -2.6, -2.0, -2.6, 5.2, 3.0, 5.2, m)        # the shoulder knot
         arm.box("lichen", -2.5, 4.0, -2.5 if s > 0 else 0.5, 2.0, 2.0, 2.0, m)
-        sp = arm.add(Part(f"{side}_sprig", (s * 2.0, 6.0, 0), (0, 0, s * -0.9)))  # a leafy shoot off the elbow
+        sp = arm.add(Part(f"{side}_sprig", (s * 2.0, 6.0, 0), (0, 0, s * 0.9)))  # a leafy shoot off the elbow
         sp.box("bark", -0.5, -4.0, -0.5, 1.0, 4.0, 1.0, m)
         sp.box("leaf", -2.0, -6.4, -2.0, 4.0, 3.0, 4.0, m)
         for k, z in enumerate((-1.0, 1.2)):
@@ -219,13 +219,13 @@ def mossback() -> Part:
     head.box("moss", -5.0, -10.0, -2.0, 10.0, 1.4, 7.0)                # moss cap
     for side, s in (("left", 1), ("right", -1)):
         m = side == "right"
-        hn = head.add(Part(f"{side}_horn", (s * 4.6, -8.0, -3.0), (-0.7, s * -0.3, s * -0.5)))
+        hn = head.add(Part(f"{side}_horn", (s * 4.6, -8.0, -3.0), (-0.7, s * 0.3, s * 0.5)))
         hn.box("bark", -1.2, -6.0, -1.2, 2.4, 6.0, 2.4, m)
-        hn2 = hn.add(Part(f"{side}_horn_2", (0, -5.6, 0), (-0.8, 0, s * 0.3)))
+        hn2 = hn.add(Part(f"{side}_horn_2", (0, -5.6, 0), (-0.8, 0, s * -0.3)))
         hn2.box("bark", -0.9, -5.0, -0.9, 1.8, 5.0, 1.8, m)
-        hn3 = hn2.add(Part(f"{side}_horn_3", (0, -4.6, 0), (-0.6, 0, s * -0.4)))
+        hn3 = hn2.add(Part(f"{side}_horn_3", (0, -4.6, 0), (-0.6, 0, s * 0.4)))
         hn3.box("bark_dark", -0.6, -4.0, -0.6, 1.2, 4.0, 1.2, m)
-        hn2.add(Part(f"{side}_horn_fork", (0, -2.0, 0), (0.6, 0, s * -0.9))).box("bark", -0.5, -3.0, -0.5, 1.0, 3.0, 1.0, m)
+        hn2.add(Part(f"{side}_horn_fork", (0, -2.0, 0), (0.6, 0, s * 0.9))).box("bark", -0.5, -3.0, -0.5, 1.0, 3.0, 1.0, m)
     jaw = head.add(Part("jaw", (0, 0.6, -2.0), (0, 0, 0)))
     jaw.box("bark", -4.8, 0, -6.4, 9.6, 3.0, 7.0)
     jaw.box("hollow", -3.6, -0.2, -6.5, 7.2, 0.8, 0.4)

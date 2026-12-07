@@ -4920,3 +4920,30 @@ Jaime asked to start polishing the two-day Gemini backlog. Magic (another member
 **What to try in game**: find a sleeping Rootwalker (it should pass for a small tree), cut a log nearby and watch it wake; fight Old Mossback in his lair and check the boulder spins and lands where the hitbox does.
 
 **Next (batch 6)**: slimes and mutated plants, then Duskborn and sect NPC skins.
+
+### Session Log — 2026-12-07 (Claude: Gemini backlog polish, batch 6: core slimes and mutated plants)
+
+**Changes Made**
+- **Core slimes** (`client/mob/CoreSlimeModel`, `CoreSlimeRenderer`, `CoreSlimePoses`; `tools/mobs/slimes.py`). Replaces the flat-coloured cubes. One build per kind, one block wide, scaled to the split tier (a blob may scale). A stepped, rounded see-through dome with a sagging skirt; solid decoration; and a full-bright core drawn tumbling at `coreLocalOffset`, exactly where Blunt hits are checked.
+  - Mana: violet crystal shards growing out, a faceted cyan crystal core.
+  - Brine: cloudy white, salt crusts and a salt ring round the base, a salt-cube core.
+  - Sulfur: amber, sulfur crust, a little vent, bubbles that rise through the jelly, a molten core.
+  - Bog: murky olive with silt, a lily pad, reeds with cattails, duckweed, a sunken bone.
+  - Rime: pale ice-blue, icicle spikes on the crown, a frost rim, a six-pointed ice-star core.
+  - Squash: phases ease in with a small jiggle; moving slimes sway and bob in time with their slide.
+- **Mutated plants** (`SnapjawModel`, `SpitbloomModel`, `ThornwalkerModel`, `RiftVineModel`, `PlantRenderer`, `PlantPoses`; `tools/mobs/plants.py`). Replaces `PlantMobRenderer` (deleted) and its scaled player model.
+  - Snapjaw: a leafy bush while hidden; revealed, it rises on its stalk with the upper jaw hanging open (wine-red mouth, pale thorn teeth). It gapes and rears back, then snaps shut and lunges.
+  - Spitbloom: a ribbed stem, broad leaves, a swollen pod in spotted mauve petals. It tracks the target; the stem bends back and the pod swells and the petals flare, then it whips forward and squeezes.
+  - Thornwalker: a gaunt black-green thornwood covered in thorns, root legs, three-piece whip arms, a thorn crown with ember eyes (glow). Rooted, it squats low with roots spread and whips wrapped round; it eases up when uprooted. Thorn Slam (both whips overhead, then down) and Root Lash (right whip across the body, then round flat). The whips trail on turns.
+  - Rift-vine: three violet-black vines from a corrupted bulb on rift-cracked ground, magenta veins glowing. The vines writhe; the tall one coils back and lashes its hooked bud.
+  - `PlantPoses.drive` turns the synced phase into eased anticipation/strike weights, which every plant uses.
+- **Poison seed** (`PoisonSeedModel`, `PoisonSeedRenderer`): a spiked seed with a glowing tip, nose-first and spinning. Replaces the slime-ball sprite.
+- **Fix** to the orc, treant and plant generators: horns, thorns, branch stubs, the orc ears and the Rootwalker's crown branches were tilted inward (into the body or across each other). They now point outward. (For a part that grows up, along −y, a positive zRot tilts its tip toward +x.) Orc and treant Java and textures regenerated.
+
+**Verification Executed**
+- Preview renders (`/mnt/project-files/previews/slimes-plants-3d-models.png`): the jelly is shown see-through with the core inside.
+- Not compiled here (sandbox can't reach maven.minecraftforge.net); run `build-main.bat`. Not tested in game.
+
+**What to try in game**: hit a slime's core with a mace (the glowing piece should be exactly where hits register); walk past a Snapjaw bush; cut a Thornwalker loose and watch it stand.
+
+**Next (batch 7)**: Duskborn and sect NPC skins.

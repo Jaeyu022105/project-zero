@@ -148,7 +148,7 @@ def body(v: str) -> dict:
     P["head"] = head
     for side, s in (("left", 1), ("right", -1)):
         m = side == "right"
-        ear = head.add(Part(f"{side}_ear", (s * 4.0, -4.6, -0.4), (0.15, s * -0.55, 0)))
+        ear = head.add(Part(f"{side}_ear", (s * 4.0, -4.6, -0.4), (0.15, s * 0.55, 0)))
         ear.box("skin", -0.4 if s > 0 else -0.6, -1.1, 0, 1.0, 2.2, 3.4, m)            # swept back
         ear.box("bone", -0.6 if s > 0 else -0.4, 0.4, 1.2, 1.0, 1.0, 0.8)              # bone ring
     jaw = head.add(Part("jaw", (0, -1.2, -1.2), (0.0, 0, 0)))
@@ -203,7 +203,7 @@ def build(v: str) -> Part:
         pd.box("rust", -2.8, -1.6, -3.8, 7.0, 3.2, 7.6)
         pd.box("iron", -2.4, 1.4, -3.4, 6.4, 1.6, 6.8)
         for i, z in enumerate((-2.4, 0.0, 2.4)):
-            sp = pd.add(Part(f"pauldron_spike_{i}", (2.6, -1.2, z), (0, 0, -0.5)))
+            sp = pd.add(Part(f"pauldron_spike_{i}", (2.6, -1.2, z), (0, 0, 0.5)))
             sp.box("iron", -0.6, -3.2, -0.6, 1.2, 3.2, 1.2)
         P["left_forearm"].box("rust", -3.1, 0.2, -3.1, 6.2, 3.2, 6.2)               # vambrace
         # bearded great-axe: bone-wrapped haft through the fist, rust head on a long beard
@@ -243,7 +243,7 @@ def build(v: str) -> Part:
         sk.box("hair", 0.4, -0.4, -6.0, 0.8, 0.8, 0.2, True)
         for side, s in (("left", 1), ("right", -1)):
             m = side == "right"
-            hn = sk.add(Part(f"{side}_horn", (s * 4.0, -0.8, 0.5), (0.5, 0, s * -0.9)))
+            hn = sk.add(Part(f"{side}_horn", (s * 4.0, -0.8, 0.5), (0.5, 0, s * 0.9)))
             hn.box("bone", -0.8, -4.0, -0.8, 1.6, 4.0, 1.6, m)
             hn2 = hn.add(Part(f"{side}_horn_tip", (0, -3.8, 0), (0.6, 0, 0)))
             hn2.box("bone", -0.6, -3.4, -0.6, 1.2, 3.4, 1.2, m)
@@ -266,7 +266,7 @@ def build(v: str) -> Part:
         w.box("hair", -1.4, -25.2, -2.6, 0.8, 0.8, 0.2)
         w.box("hair", 0.6, -25.2, -2.6, 0.8, 0.8, 0.2, True)
         for side, s in (("left", 1), ("right", -1)):
-            rh_ = w.add(Part(f"staff_{side}_horn", (s * 1.6, -25.0, 0.4), (0.3, 0, s * -1.3)))
+            rh_ = w.add(Part(f"staff_{side}_horn", (s * 1.6, -25.0, 0.4), (0.3, 0, s * 1.3)))
             rh_.box("bone", -0.5, -3.0, -0.5, 1.0, 3.0, 1.0, side == "right")
         fet = w.add(Part("staff_fetish", (0, -21.6, 0), (0, 0, 0)))                  # swings on its cord
         fet.box("leather_dark", -0.2, 0, -0.2, 0.4, 3.0, 0.4)
@@ -301,9 +301,9 @@ def build(v: str) -> Part:
         hm.box("iron", -0.6, -2.0, -5.0, 1.2, 4.2, 1.2)                              # nasal ridge
         for side, s in (("left", 1), ("right", -1)):
             m = side == "right"
-            hn = hm.add(Part(f"{side}_horn", (s * 4.4, -0.4, 0.4), (0.3, 0, s * -1.2)))
+            hn = hm.add(Part(f"{side}_horn", (s * 4.4, -0.4, 0.4), (0.3, 0, s * 1.2)))
             hn.box("bone", -1.0, -4.4, -1.0, 2.0, 4.4, 2.0, m)
-            hn2 = hn.add(Part(f"{side}_horn_tip", (0, -4.2, 0), (0, 0, s * 0.9)))
+            hn2 = hn.add(Part(f"{side}_horn_tip", (0, -4.2, 0), (0, 0, s * -0.9)))
             hn2.box("bone", -0.7, -4.0, -0.7, 1.4, 4.0, 1.4, m)
             hm.box("iron", s * 4.0 - 0.5, 2.4, -3.6, 1.0, 4.0, 4.6, m)                  # cheek guards
         # rust breastplate with a red handprint, chain over the shoulder
