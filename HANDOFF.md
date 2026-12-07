@@ -16,7 +16,7 @@ After every meaningful prompt or implementation pass, update this file with:
 - **Session logs (bottom, oldest first, newest last)** are history. Append one per task using the format `### Session Log â€” YYYY-MM-DD (Short Title)` with **Context & Direction Check**, **Changes Made**, **Verification Executed**, and **Remaining Recommendations**, separated by `---`. Do not rewrite old logs.
 - To find unlogged work, compare `git log -1 -- HANDOFF.md` with `git log` on `main`.
 
-Last caught up: **2026-12-05** (2-day backlog Chapter 2: Mist Macaques, Houzhan the Cloudstep Ape, Mist Doubles, Pillarstone Staff, Stone Circlet, Founding Scripture, Stolen Relics trial, and Elder's Chosen + Mist Mirror on `main`). Previously: Chapter 1 Affinity 2.0 & Lair Framework (`6768075`..`9483230`), Hanging Mist Sect (`6b2c611`..`67043ca`), Goblins & Hobgoblins (`cd7ef2f`..`66ea1b0`).
+Last caught up: **2026-12-07** (Claude: Association Ranking window, System mob nameplates, Status LEVEL/POINTS fix). Before that **2026-12-05** (2-day backlog Chapter 2: Mist Macaques, Houzhan the Cloudstep Ape, Mist Doubles, Pillarstone Staff, Stone Circlet, Founding Scripture, Stolen Relics trial, and Elder's Chosen + Mist Mirror on `main`). Previously: Chapter 1 Affinity 2.0 & Lair Framework (`6768075`..`9483230`), Hanging Mist Sect (`6b2c611`..`67043ca`), Goblins & Hobgoblins (`cd7ef2f`..`66ea1b0`).
 
 ---
 
@@ -28,7 +28,7 @@ Last caught up: **2026-12-05** (2-day backlog Chapter 2: Mist Macaques, Houzhan 
 - A leveling system: levels, XP from kills, five stats, a System-style status window.
 - A job system: Job Change Quest at level 10 (auto-complete for now), weighted random jobs by rarity loaded from JSON.
 - Basic skills, job signature skills, milestone titles and milestone skills, and skillbooks.
-- Marks wallet (`projectzero:wallet`), status display, admin money commands, and threshold-based notices. The Hunter's Association now has a placeable **Frontier Office** building (`AssociationCharterItem`, `/pz association build [facing]`, `AssociationBuilder`), four staff NPC roles (Receptionist, Quest Clerk, Appraiser, Lounge Hunters), wall-mounted **Bounty Boards** with physical **Bounty Slips** stamped by the Quest Clerk, an **Appraiser** buying monster parts/crystals with rank bonuses, a server-wide **Ranking Board**, and the reception-only `AssociationDeskBlock`. Higher-tier buildings, working hours, hunter stores, and wider quest content remain planned.
+- Marks wallet (`projectzero:wallet`), status display, admin money commands, and threshold-based notices. The Hunter's Association now has a placeable **Frontier Office** building (`AssociationCharterItem`, `/pz association build [facing]`, `AssociationBuilder`), four staff NPC roles (Receptionist, Quest Clerk, Appraiser, Lounge Hunters), wall-mounted **Bounty Boards** with physical **Bounty Slips** stamped by the Quest Clerk, an **Appraiser** buying monster parts/crystals with rank bonuses, a server-wide **Ranking Board** (click opens the System-style `RankingScreen`), and the reception-only `AssociationDeskBlock`. Higher-tier buildings, working hours, hunter stores, and wider quest content remain planned.
 - Awakening Stones & Awakening Shards: two-block crystal block, crystal formations, shard item + Shard Vessel, real job reroll backend, and Gate boss shard drops (custom village worldgen still planned).
 - Gates & Dungeons: free-floating rank-colored rifts with a planar opaque dark face and blocks pulsing in/out through it, inward mana streams, and central flecks (`GateBlock`, `GateBlockEntity`, `GateRiftRenderer`; `E..S`, `SMALL`, `MEDIUM`, `LARGE`), sea gates, carved stone-ring ancient gates with rank-lit stone and paving details and terrain-safe placement (`AncientGate`, 1/700 chunk worldgen + 10% natural share + ruin on clear), `projectzero:dungeon` void dimension with multi-chamber remnant-world cave dungeons (8 themes + flooded sea caves, `mana_crystal` clusters, scattered loot chests, return/exit rifts), gate aging surges & rank-ups (`projectzero:gateAging`, `AncientGate.setRank`), and 5-wave + boss dungeon breaks (`projectzero:dungeonBreaks`).
 - (Long term) A Monarch path.
@@ -4501,3 +4501,25 @@ Place `projectzero:sect_post` with block-entity NBT `SectRole` set to the exact 
 1. The wild wyvern only glides when it falls; the full flight states show once riding and flight AI exist (Gemini prompt `gemini-wyvern-riding.md`).
 
 ---
+
+### Session Log — 2026-12-07 (Claude: Ranking window, System mob nameplates, Status overlap)
+
+**Context & Direction Check**
+- Jaime asked for the Association ranking list as a GUI window (like Status / Accessories) instead of chat, and for the floating level/type tags over mobs redesigned "like SAO". Per the originality rule, only the idea (marker over the head + plate with an HP bar) was taken; shapes, palette and layout are the System look. Also fixed the LEVEL text overlapping POINTS on the Status screen (seen in Jaime's screenshot).
+
+**Changes Made**
+- `network/OpenRankingPacket.java` (new, protocol 41): top 10 rows, the viewer's own row when below the top 10, total hunters. `association/board/RankingBoardBlock.java` now sends it instead of chat lines.
+- `client/RankingScreen.java` (new): System window with gold/steel/copper podium badges for places 1-3, rank letter boxes in `GateRank` colors, a level bar per row, a YOU chip and highlighted pinned self row, rows sliding in on open. Opened via `AssociationClientHooks.openRanking`.
+- `client/MobNameplateRenderer.java` (new): replaces the vanilla tag on mobs whose name matches `[Rank · Lv N] Type` / `[Rank · BOSS · Lv N] Type` (`RenderNameTagEvent` DENY + own billboard). Threat chevron colored by level gap to the player, rank diamond, slanted navy plate, segmented HP bar with a white damage ghost, creature kind from Hunter's Notes ("UNRECORDED" until studied), HP numbers; bosses get a gold rim, BOSS chip and 1.35x size; fades 18-24 blocks. Server name format is unchanged, so chat/death messages keep it.
+- `client/StatusScreen.java`: LEVEL shows only the level; Marks moved to the top-left of the header; POINTS falls back to "PTS:" if it would touch LEVEL.
+- `tools/ui/preview_ui.py`: layout previews of both (stand-in font).
+
+**Verification Executed**
+- Not compiled: the cloud sandbox cannot reach `maven.minecraftforge.net`. Forge 52 `RenderNameTagEvent` API (HasResult, `getPoseStack`, `getMultiBufferSource`, `getPartialTick`) checked against the Forge 1.21.1 source. Previews rendered with `python tools/ui/preview_ui.py`.
+
+**Remaining Recommendations**
+1. Owner: run `build-main.bat`, then click the ranking board and look at a gate mob and a boss in game. Check the nameplate size on small mobs (goblins) and big ones; tune `SCALE` / the 0.45 head offset in `MobNameplateRenderer` if needed.
+2. Possible follow-up: optional client config toggle for the nameplates, and a see-through pass so plates show faintly through walls.
+
+---
+
