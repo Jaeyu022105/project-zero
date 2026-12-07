@@ -62,9 +62,9 @@ public final class WyvernCameraHooks {
         return Mth.clamp((speed - 0.55F) * 9.0F, 0.0F, 14.0F);
     }
 
-    /** Camera roll in degrees for the flight {@code bank} (degrees, +right / -left). */
+    /** Forge camera roll (+ = left) in degrees for the flight {@code bank} (degrees, +right / -left). */
     public static float roll(float bank) {
-        return bank * 0.35F;
+        return -bank * 0.35F;
     }
 
     @SubscribeEvent
@@ -126,6 +126,12 @@ public final class WyvernCameraHooks {
             player.xRotO = 0.0F;
             player.setYRot(wyvern.getYRot());
             player.yRotO = wyvern.getYRot();
+            // Over the top of a loop the heading flips 180° in one tick. Keep the rider's body, head and
+            // hand sway on exactly the wyvern's heading so nothing swings round to catch up.
+            player.yBodyRot = player.yHeadRot = wyvern.yBodyRot;
+            player.yBodyRotO = player.yHeadRotO = wyvern.yBodyRotO;
+            player.yBob = player.yBobO = player.getYRot();
+            player.xBob = player.xBobO = 0.0F;
         }
         wasFree = free;
         lastLookYaw = player.getYRot();
@@ -136,8 +142,9 @@ public final class WyvernCameraHooks {
                 float[] angles = aimAngles(wyvern.aim());
                 event.setYaw(angles[0]);
                 event.setPitch(angles[1]);
-                // a touch of the wyvern's bank in the view, for the feel of the turn
-                event.setRoll(angles[2] + wyvern.flightTiltRoll() * 0.15F);
+                // a touch of the wyvern's bank in the view, for the feel of the turn.
+                // Forge's camera roll is + = roll LEFT (rotation about the camera's +z, which points back).
+                event.setRoll(-(angles[2] + wyvern.flightTiltRoll() * 0.15F));
             } else if (wyvern.isAirborneFlying()) {
                 event.setRoll(event.getRoll() + roll(wyvern.bank(partial)));
             }
@@ -145,7 +152,22 @@ public final class WyvernCameraHooks {
 
         Camera camera = event.getCamera();
         if (view == CameraType.THIRD_PERSON_BACK) {
-            chase(camera, wyvern, player, event.getYaw(), event.getPitch(), partial);
+            Vec3 forward, up;
+            if (free) {
+                // The view's own axes: yaw/pitch angles flip 180° straight up or down (the camera itself
+                // doesn't, roll makes up for it), and an "up" rebuilt from them would throw the camera
+                // to the other side of the wyvern mid-loop.
+                org.joml.Vector3f f = wyvern.aim().transform(new org.joml.Vector3f(0, 0, 1));
+                org.joml.Vector3f u = wyvern.aim().transform(new org.joml.Vector3f(0, 1, 0));
+                forward = new Vec3(f.x, f.y, f.z);
+                up = new Vec3(u.x, u.y, u.z);
+            } else {
+                float yr = event.getYaw() * Mth.DEG_TO_RAD;
+                float pr = event.getPitch() * Mth.DEG_TO_RAD;
+                forward = new Vec3(-Mth.sin(yr) * Mth.cos(pr), -Mth.sin(pr), Mth.cos(yr) * Mth.cos(pr));
+                up = new Vec3(-Mth.sin(yr) * Mth.sin(pr), Mth.cos(pr), Mth.cos(yr) * Mth.sin(pr));
+            }
+            chase(camera, wyvern, player, forward, up, partial);
         } else if (view == CameraType.FIRST_PERSON && wyvern.bodyTurnedByRenderer()) {
             // On its side or back the rider's eyes are not straight above the feet.
             Vec3 eye = wyvern.riderSeat(partial).add(wyvern.riderUp(partial).scale(player.getEyeHeight() - 0.6));
@@ -165,16 +187,12 @@ public final class WyvernCameraHooks {
 
     /** Chase camera: behind and above the wyvern along the view direction, eased, wall-safe. */
     private static void chase(Camera camera, YoungWyvernEntity wyvern, LocalPlayer player,
-                              float yaw, float pitch, float partial) {
+                              Vec3 forward, Vec3 up, float partial) {
         float v = wyvern.visualScale();
         float speed = wyvern.isAirborneFlying() ? wyvern.airspeed(partial) : 0.0F;
         double target = (2.6 + 2.7 * v) * zoom + Mth.clamp(speed, 0.0F, 2.2F) * 2.2;
         chaseDistance = chaseDistance < 0.0 ? target : Mth.lerp(0.08, chaseDistance, target);
 
-        float yr = yaw * Mth.DEG_TO_RAD;
-        float pr = pitch * Mth.DEG_TO_RAD;
-        Vec3 forward = new Vec3(-Mth.sin(yr) * Mth.cos(pr), -Mth.sin(pr), Mth.cos(yr) * Mth.cos(pr));
-        Vec3 up = new Vec3(-Mth.sin(yr) * Mth.sin(pr), Mth.cos(pr), Mth.cos(yr) * Mth.sin(pr));
         Vec3 centre = wyvern.riderSeat(partial).subtract(wyvern.riderUp(partial).scale(0.25 * v));
         // Look over the wyvern's back so it sits in the lower half of the screen.
         Vec3 pivot = centre.add(up.scale(0.55 * v + 0.4));
@@ -188,7 +206,7 @@ public final class WyvernCameraHooks {
         setCameraPosition(camera, want);
     }
 
-    /** Minecraft camera yaw, pitch and roll (degrees) of a view orientation (+z forward, +y up). */
+    /** Camera yaw, pitch and roll (degrees, roll + = right) of a view orientation (+z forward, +y up). */
     private static float[] aimAngles(org.joml.Quaternionf q) {
         org.joml.Vector3f f = q.transform(new org.joml.Vector3f(0, 0, 1));
         org.joml.Vector3f u = q.transform(new org.joml.Vector3f(0, 1, 0));

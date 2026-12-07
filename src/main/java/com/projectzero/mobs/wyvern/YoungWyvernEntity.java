@@ -497,6 +497,12 @@ public class YoungWyvernEntity extends Monster implements EnemyAttackMob, Ownabl
         return !nearGroundOrWater(0.6);
     }
 
+    /** Bigger wyverns stride over taller ledges (an adult steps up almost three blocks). */
+    @Override
+    public float maxUpStep() {
+        return Math.max(super.maxUpStep(), WyvernRidingRules.STEP_PER_GROWTH * growthScale());
+    }
+
     /** Ground or water within {@code reach} blocks under the hitbox (or already standing or swimming). */
     public boolean nearGroundOrWater(double reach) {
         if (this.onGround() || this.isInWater()) return true;
@@ -1148,6 +1154,14 @@ public class YoungWyvernEntity extends Monster implements EnemyAttackMob, Ownabl
         // ---- AIRBORNE ----
         if (riderBrakeHeld) {
             wasBrakingInAir = true;
+        }
+
+        // A short drop (off a ledge, down a slope) is just a fall on its legs, never a switch into flight.
+        // The wings open when you press Space or the ground is more than a few blocks below.
+        if (!freeFlight && airspeed < WyvernRidingRules.LEDGE_FALL_MAX_SPEED && !riderFlapHeld
+                && nearGroundOrWater(WyvernRidingRules.LEDGE_FALL_BLOCKS * Math.max(1.0F, growthScale()))) {
+            super.travel(travelVector);
+            return;
         }
 
         if (!canFly()) {

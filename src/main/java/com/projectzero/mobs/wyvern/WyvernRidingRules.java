@@ -15,6 +15,12 @@ public final class WyvernRidingRules {
     public static final float GROUND_TURN_RATE_DEG = 14.0F;
     /** Step-up height while ridden so large wyverns climb 1-block ridges smoothly. */
     public static final float RIDDEN_STEP_HEIGHT = 1.5F;
+    /** Step height per growth scale (adult 2.30 → 2.76 blocks, juvenile 1.50 → 1.8). */
+    public static final float STEP_PER_GROWTH = 1.2F;
+    /** A slow ridden wyvern with ground this close below (blocks × growth scale) just falls, no flight. */
+    public static final float LEDGE_FALL_BLOCKS = 3.0F;
+    /** Above this airspeed (after a take-off or hop) a drop is flight, not a ledge fall. */
+    public static final double LEDGE_FALL_MAX_SPEED = 0.3;
 
     // ---- takeoff & young/juvenile hop-glide
     /** Upward velocity impulse when an adult wyvern launches off the ground. */

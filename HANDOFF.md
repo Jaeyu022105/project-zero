@@ -4811,3 +4811,13 @@ Jaime: looking up "moves my view on my own", same with A/D; wants it to stay put
 - Removed the aim auto-level (`AIM_LEVEL_RATE` gone). The free-flight view's pitch and roll never drift back to the horizon.
 - A/D now roll the view itself (`YoungWyvernEntity.turnAimRoll`, applied per frame in `WyvernCameraHooks` at `FREE_ROLL_RATE_DEG` per tick). The wyvern's roll controller always aligns its back with the view's up plus the turn lean, so it stays rolled where you leave it.
 - Not compiled here (sandbox can't reach maven.minecraftforge.net); run `build-main.bat`.
+
+## Session log: loop camera, roll direction, ledges (Claude, 2026-12-07)
+
+Jaime: the camera whips round at the top of a loop; A rolls the camera one way and the wyvern the other; the adult can't step over a few blocks; a short drop switches it into flight and it bugs out.
+
+- Roll direction: Forge 52's `Camera.setRotation(yaw, pitch, roll)` uses `rotationYXZ(..., +roll)`, which rolls the view LEFT for positive roll (checked in the Forge patch). Our free-flight roll and the glide bank roll were mirrored; both are negated now (`WyvernCameraHooks`).
+- Loop camera: the chase camera rebuilt "up" from the yaw/pitch angles, which flip 180° when the view passes straight up, throwing the camera to the other side of the wyvern. In free flight it now uses the view quaternion's own axes. The rider's body/head yaw and hand sway are pinned to the wyvern's heading each frame so nothing swings round to catch up after the flip.
+- Step height scales with growth (`STEP_PER_GROWTH` 1.2 → adult ~2.76 blocks) via a `maxUpStep()` override.
+- Ledges: a slow ridden wyvern (airspeed < `LEDGE_FALL_MAX_SPEED`) with ground within `LEDGE_FALL_BLOCKS` × growth below just falls on its legs (vanilla travel); flight starts only on Space or a real drop.
+- Not compiled here (sandbox can't reach maven.minecraftforge.net); run `build-main.bat`.
