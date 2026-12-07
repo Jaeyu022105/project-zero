@@ -26,7 +26,7 @@ import java.util.Locale;
 
 /**
  * Operator commands merged into {@code /pz}:
- *   /pz gate spawn <rank> <size> [sea|ancient]
+ *   /pz gate spawn <rank> <size> [sea|ancient [stepped_dais|earth_mound|collapsed_terrace|pillar_court]]
  *   /pz gate age <days>
  *   /pz gate break
  *   /pz gate leave
@@ -38,6 +38,8 @@ public final class GateCommands {
             .map(r -> r.name().toLowerCase(Locale.ROOT)).toList();
     private static final List<String> SIZES = Arrays.stream(GateSize.values())
             .map(GateSize::key).toList();
+    private static final List<String> LAYOUTS = Arrays.stream(AncientGatePlan.Layout.values())
+            .map(l -> l.name().toLowerCase(Locale.ROOT)).toList();
 
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         dispatcher.register(Commands.literal("pz")
@@ -80,7 +82,14 @@ public final class GateCommands {
                                                         .executes(ctx -> spawnAncient(
                                                                 ctx.getSource(),
                                                                 StringArgumentType.getString(ctx, "rank"),
-                                                                StringArgumentType.getString(ctx, "size")))))))));
+                                                                StringArgumentType.getString(ctx, "size"), null))
+                                                        .then(Commands.argument("layout", StringArgumentType.word())
+                                                                .suggests((c, b) -> SharedSuggestionProvider.suggest(LAYOUTS, b))
+                                                                .executes(ctx -> spawnAncient(
+                                                                        ctx.getSource(),
+                                                                        StringArgumentType.getString(ctx, "rank"),
+                                                                        StringArgumentType.getString(ctx, "size"),
+                                                                        StringArgumentType.getString(ctx, "layout"))))))))));
     }
 
     private static int ageLookedAtGate(CommandSourceStack source, int days) throws CommandSyntaxException {
@@ -199,8 +208,8 @@ public final class GateCommands {
     }
 
     /** {@code /pz gate spawn <rank> <size> ancient}: a stone-ringed gate on the ground ahead. */
-    private static int spawnAncient(CommandSourceStack source, String rankRaw, String sizeRaw)
-            throws CommandSyntaxException {
+    private static int spawnAncient(CommandSourceStack source, String rankRaw, String sizeRaw,
+                                    @Nullable String layoutRaw) throws CommandSyntaxException {
         ServerPlayer player = source.getPlayerOrException();
         GateRank rank = GateRank.byName(rankRaw);
         GateSize size = GateSize.byName(sizeRaw);
@@ -208,13 +217,19 @@ public final class GateCommands {
             source.sendFailure(Component.literal("Unknown gate rank or size: " + rankRaw + " " + sizeRaw));
             return 0;
         }
+        AncientGatePlan.Layout layout = layoutRaw == null ? null : AncientGatePlan.Layout.byName(layoutRaw);
+        if (layoutRaw != null && layout == null) {
+            source.sendFailure(Component.literal("Unknown ancient gate layout: " + layoutRaw));
+            return 0;
+        }
         Direction facing = player.getDirection();
         boolean alongX = facing.getAxis() == Direction.Axis.Z;
-        BlockPos col = player.blockPosition().relative(facing, 6);
+        // Far enough ahead that the plinth and its ruins don't land on the player.
+        BlockPos col = player.blockPosition().relative(facing, 6 + 3 * size.ordinal() + 4);
         int top = player.serverLevel().getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
                 col.getX(), col.getZ());
         BlockPos ground = new BlockPos(col.getX(), top - 1, col.getZ());
-        var rec = GateService.spawnAncientGate(player.serverLevel(), ground, rank, size, alongX);
+        var rec = GateService.spawnAncientGate(player.serverLevel(), ground, rank, size, alongX, layout);
         if (rec == null) {
             source.sendFailure(Component.literal("Failed to spawn gate (missing projectzero:dungeon dimension)."));
             return 0;

@@ -5,6 +5,8 @@
  "textures": {
   "stone": "minecraft:block/red_sandstone",
   "particle": "minecraft:block/red_sandstone",
+  "weather": "projectzero:block/ancient_weather_dry",
+  "weather_top": "projectzero:block/ancient_weather_dry_top",
   "runes": "projectzero:block/ancient_runes"
  },
  "elements": [
@@ -37,6 +39,65 @@
     },
     "down": {
      "texture": "#stone"
+    }
+   }
+  },
+  {
+   "from": [
+    -0.01,
+    -0.01,
+    -0.01
+   ],
+   "to": [
+    16.01,
+    2.01,
+    16.01
+   ],
+   "faces": {
+    "north": {
+     "texture": "#weather",
+     "uv": [
+      0,
+      14,
+      16,
+      16
+     ]
+    },
+    "south": {
+     "texture": "#weather",
+     "uv": [
+      0,
+      14,
+      16,
+      16
+     ]
+    },
+    "east": {
+     "texture": "#weather",
+     "uv": [
+      0,
+      14,
+      16,
+      16
+     ]
+    },
+    "west": {
+     "texture": "#weather",
+     "uv": [
+      0,
+      14,
+      16,
+      16
+     ]
+    },
+    "up": {
+     "texture": "#weather_top",
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ]
     }
    }
   },

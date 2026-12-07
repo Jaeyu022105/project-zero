@@ -22,6 +22,7 @@ import net.minecraft.world.level.block.DoublePlantBlock;
 import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.block.SlabBlock;
 import net.minecraft.world.level.block.SnowLayerBlock;
+import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.VineBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
@@ -56,8 +57,6 @@ public final class AncientGate {
 
     /** Paving half-depth along the normal: two blocks either side of the rift. */
     private static final int PAVE_HALF_DEPTH = 2;
-    /** Share of upper ring stones already fallen when the gate is found (they are old). */
-    private static final float WEATHERED_MISSING = 0.25F;
     /** Share of ring stones that fall when the gate is cleared. */
     private static final float RUIN_FALL = 0.3F;
 
@@ -135,10 +134,24 @@ public final class AncientGate {
         return alongX ? base.offset(u, h, n) : base.offset(n, h, u);
     }
 
-    /** Portal anchor for a gate centred over {@code ground} (the top solid block): the rift stands on the land. */
-    public static BlockPos baseFromGround(BlockPos ground, GateSize size, boolean alongX) {
-        return ground.above()
+    /**
+     * Portal anchor for a gate centred over {@code ground} (the top solid block of the land). The
+     * rift stands on the plinth, {@code plan.lift()} blocks above the land.
+     */
+    public static BlockPos baseFromGround(BlockPos ground, GateSize size, boolean alongX, AncientGatePlan plan) {
+        return ground.above(1 + plan.lift())
                 .relative(alongX ? Direction.WEST : Direction.NORTH, size.portalWidth() / 2);
+    }
+
+    /** A fresh ruin layout for a gate of this size; {@code layout} null picks one at random. */
+    public static AncientGatePlan plan(GateSize size, RandomSource random, @Nullable AncientGatePlan.Layout layout) {
+        List<AncientStonePiece.Cell> cells = ringCells(size);
+        int[][] ring = new int[cells.size()][];
+        for (int i = 0; i < cells.size(); i++) {
+            AncientStonePiece.Cell c = cells.get(i);
+            ring[i] = new int[] {c.u(), c.h(), c.piece().kind() == AncientStonePiece.Kind.KEYSTONE ? 1 : 0};
+        }
+        return new AncientGatePlan(size.portalWidth(), size.portalHeight(), size.ordinal(), ring, random.nextLong(), layout);
     }
 
     /**
@@ -166,76 +179,131 @@ public final class AncientGate {
     // Building
 
     /**
-     * Builds the stone ring, worn paving and biome dressing around a portal whose lowest corner is
-     * {@code base}. The ring stands at ground level with its lower arc sunk into the earth, framed by
-     * paving a quarter or an eighth of a block tall, much of it gone. Never touches gate portal
-     * blocks, so it can run before or after they are placed. Works on a live level or in worldgen.
+     * Builds the ruin around a portal whose lowest corner is {@code base}: the plinth the ring
+     * stands on, the weathered ring with whole sections fallen, worn paving, the broken masonry
+     * scattered around it ({@link AncientGatePlan}) and the biome dressing. {@code base} must come
+     * from {@link #baseFromGround} with the same plan. Never touches gate portal blocks, so it can
+     * run before or after they are placed. Works on a live level or in worldgen.
      */
     public static void build(LevelAccessor level, BlockPos base, GateRank rank, GateSize size, boolean alongX,
-                             Palette palette, RandomSource random, boolean lit) {
-        int pw = size.portalWidth();
-        int uMin = ringMinU(size) - 1;
-        int uMax = ringMaxU(size) + 1;
-        int top = ringTop(size);
+                             Palette palette, RandomSource random, boolean lit, AncientGatePlan plan) {
+        int lift = plan.lift();
         BlockState stone = stone(palette.material(), alongX, rank, lit);
+        BlockPos landTop = base.below(1 + lift).relative(alongX ? Direction.EAST : Direction.SOUTH, size.portalWidth() / 2);
+        BlockState[] soil = soil(level.getBlockState(landTop), palette);
 
-        // 1. Clear plants and tree growth from the structure's air space. Keep terrain intact:
-        //    carving solid ground here made natural gates appear inside a fresh crater.
-        for (int u = uMin - 1; u <= uMax + 1; u++) {
-            for (int n = -PAVE_HALF_DEPTH - 1; n <= PAVE_HALF_DEPTH + 1; n++) {
-                int height = n == 0 && u >= uMin && u <= uMax ? top + 2 : 3;
-                for (int h = 0; h <= height; h++) clear(level, at(base, alongX, u, h, n));
+        // 1. Lay it out against the land as it is now.
+        plan.generate((u, n) -> groundTop(level, base, alongX, u, n, lift));
+
+        // 2. Clear plants and tree growth where it will stand. Solid terrain stays: the plinth is
+        //    built over it, not dug into it.
+        java.util.Set<Long> columns = new java.util.HashSet<>();
+        for (AncientGatePlan.Block b : plan.blocks()) {
+            if (!columns.add(((long) b.u() << 32) ^ (b.n() & 0xFFFFFFFFL))) continue;
+            for (int h = -lift; h <= 6; h++) clear(level, at(base, alongX, b.u(), h, b.n()));
+        }
+        int top = ringTop(size);
+        for (int u = ringMinU(size) - 1; u <= ringMaxU(size) + 1; u++) {
+            for (int n = -1; n <= 1; n++) {
+                for (int h = 0; h <= top + 2; h++) clear(level, at(base, alongX, u, h, n));
             }
         }
 
-        // 2. Solid ground under the ring line, so no stone floats where the land dips.
-        for (int u = uMin; u <= uMax; u++) {
-            foundation(level, at(base, alongX, u, -1, 0), palette.foundation());
+        // 3. The plinth, paving and ruins, bottom up so fills meet the land first.
+        List<AncientGatePlan.Block> ordered = new ArrayList<>(plan.blocks());
+        ordered.sort(java.util.Comparator.comparingInt(AncientGatePlan.Block::h));
+        for (AncientGatePlan.Block b : ordered) {
+            BlockPos p = at(base, alongX, b.u(), b.h(), b.n());
+            if (level.getBlockState(p).getBlock() instanceof GateBlock) continue;
+            switch (b.role()) {
+                case FILL -> foundation(level, p, palette.foundation());
+                case FILL_SOIL -> foundation(level, p, soil[1]);
+                default -> {
+                    BlockState st = blockFor(b, palette, stone, soil, alongX);
+                    if (st != null) level.setBlock(p, st, Block.UPDATE_CLIENTS);
+                }
+            }
         }
 
-        // 3. The ring, weathered: some stones are already gone and lie around as rubble. The low
-        //    stones and the keystones hold, so the circle still reads.
-        for (AncientStonePiece.Cell c : ringCells(size)) {
-            boolean holds = c.piece().kind() == AncientStonePiece.Kind.KEYSTONE || c.h() == 0;
-            if (!holds && random.nextFloat() < WEATHERED_MISSING) {
-                dropRubble(level, base, alongX, size, stone, random);
-                continue;
-            }
+        // 4. The ring, with the sections the plan says have fallen left open.
+        List<AncientStonePiece.Cell> cells = ringCells(size);
+        for (int i = 0; i < cells.size(); i++) {
+            if (plan.brokenRing().contains(i)) continue;
+            AncientStonePiece.Cell c = cells.get(i);
             level.setBlock(at(base, alongX, c.u(), c.h(), 0), stone.setValue(AncientGateStoneBlock.PIECE, c.piece()),
                     Block.UPDATE_CLIENTS);
         }
 
-        // 4. Worn paving: quarter-block plates near the ring, eighth-block plates at the edge, many
-        //    missing. Each plate follows the ground under it. Rune plates flank the rift.
-        BlockState high = stone.setValue(AncientGateStoneBlock.PIECE, AncientStonePiece.PLATE_HIGH);
-        BlockState low = stone.setValue(AncientGateStoneBlock.PIECE, AncientStonePiece.PLATE_LOW);
-        BlockState seal = stone.setValue(AncientGateStoneBlock.PIECE, AncientStonePiece.SEAL);
-        for (int u = uMin; u <= uMax; u++) {
-            for (int n = -PAVE_HALF_DEPTH; n <= PAVE_HALF_DEPTH; n++) {
-                if (n == 0) continue;   // the ring line itself
-                boolean flank = Math.abs(n) == 1 && u >= 0 && u < pw;
-                boolean edge = Math.abs(n) == PAVE_HALF_DEPTH || u == uMin || u == uMax;
-                if (!flank && random.nextFloat() < (edge ? 0.6F : 0.35F)) continue;
-                BlockPos p = settle(level, at(base, alongX, u, 1, n), 3);
-                if (p == null) continue;
-                BlockState plate = flank ? seal : edge || random.nextFloat() < 0.25F ? low : high;
-                // Dark plates use the cracked texture; they never glow (see AncientGateStoneBlock).
-                if (!flank && random.nextFloat() < 0.35F) plate = plate.setValue(AncientGateStoneBlock.LIT, false);
-                level.setBlock(p, plate, Block.UPDATE_CLIENTS);
-            }
-        }
+        // 5. Biome dressing.
+        dress(level, base, alongX, size, palette, random, lift);
+    }
 
-        // 5. A broken pillar stub or two at the corners of the old floor.
-        for (int u : new int[] {uMin, uMax}) {
-            for (int n : new int[] {-PAVE_HALF_DEPTH, PAVE_HALF_DEPTH}) {
-                if (random.nextFloat() > 0.3F) continue;
-                BlockPos p = settle(level, at(base, alongX, u, 1, n), 3);
-                if (p != null) level.setBlock(p, palette.wall(), Block.UPDATE_CLIENTS);
+    /** {@code h} of the land's top solid block in a column, ignoring plants, leaves and logs. */
+    private static int groundTop(LevelAccessor level, BlockPos base, boolean alongX, int u, int n, int lift) {
+        BlockPos.MutableBlockPos p = at(base, alongX, u, 8, n).mutable();
+        for (int h = 8; h > -lift - 20; h--) {
+            BlockState st = level.getBlockState(p);
+            if (!isLoose(st) && !(st.getBlock() instanceof GateBlock) && !(st.getBlock() instanceof AncientGateStoneBlock)) {
+                return h;
             }
+            p.move(Direction.DOWN);
         }
+        return -1 - lift;
+    }
 
-        // 6. Biome dressing.
-        dress(level, base, alongX, size, palette, random, uMin, uMax);
+    /** The land's surface block and the one under it, for mounds and reclaimed edges. */
+    private static BlockState[] soil(BlockState landTop, Palette palette) {
+        if (landTop.is(Blocks.SAND) || landTop.is(Blocks.RED_SAND)) {
+            return new BlockState[] {landTop, (landTop.is(Blocks.SAND) ? Blocks.SANDSTONE : Blocks.RED_SANDSTONE).defaultBlockState()};
+        }
+        if (landTop.is(Blocks.GRASS_BLOCK) || landTop.is(Blocks.PODZOL) || landTop.is(Blocks.MYCELIUM)
+                || landTop.is(Blocks.COARSE_DIRT) || landTop.is(Blocks.MUD) || landTop.is(Blocks.SNOW_BLOCK)
+                || landTop.is(Blocks.MOSS_BLOCK) || landTop.is(Blocks.ROOTED_DIRT)) {
+            return new BlockState[] {landTop.is(Blocks.GRASS_BLOCK) ? Blocks.GRASS_BLOCK.defaultBlockState() : landTop,
+                    landTop.is(Blocks.MUD) ? Blocks.MUD.defaultBlockState() : Blocks.DIRT.defaultBlockState()};
+        }
+        return switch (palette.dressing()) {
+            case DESERT -> new BlockState[] {Blocks.SAND.defaultBlockState(), Blocks.SANDSTONE.defaultBlockState()};
+            case BADLANDS -> new BlockState[] {Blocks.RED_SAND.defaultBlockState(), Blocks.TERRACOTTA.defaultBlockState()};
+            case SWAMP -> new BlockState[] {Blocks.MUD.defaultBlockState(), Blocks.MUD.defaultBlockState()};
+            default -> new BlockState[] {Blocks.GRASS_BLOCK.defaultBlockState(), Blocks.DIRT.defaultBlockState()};
+        };
+    }
+
+    private static @Nullable BlockState blockFor(AncientGatePlan.Block b, Palette palette, BlockState stone,
+                                                 BlockState[] soil, boolean alongX) {
+        return switch (b.role()) {
+            case MAIN -> palette.main();
+            case ALT -> palette.alt();
+            case ACCENT -> palette.accent();
+            case FOUNDATION -> palette.foundation();
+            case WALL -> palette.wall();
+            case SLAB -> palette.slab().setValue(SlabBlock.TYPE, SlabType.BOTTOM);
+            case STAIRS -> palette.stairs().setValue(StairBlock.FACING, planDir(b.dir(), alongX));
+            case SOIL -> soil[0];
+            case SUBSOIL -> soil[1];
+            case RUBBLE -> stone.setValue(AncientGateStoneBlock.PIECE, AncientStonePiece.RUBBLE).setValue(AncientGateStoneBlock.LIT, false);
+            case PLATE_HIGH -> plate(stone, AncientStonePiece.PLATE_HIGH, b.dark());
+            case PLATE_LOW -> plate(stone, AncientStonePiece.PLATE_LOW, b.dark());
+            case SEAL -> stone.setValue(AncientGateStoneBlock.PIECE, AncientStonePiece.SEAL);
+            case FILL, FILL_SOIL -> null;
+        };
+    }
+
+    /** Dark plates use the cracked texture; plates never glow either way (see AncientGateStoneBlock). */
+    private static BlockState plate(BlockState stone, AncientStonePiece piece, boolean dark) {
+        BlockState st = stone.setValue(AncientGateStoneBlock.PIECE, piece);
+        return dark ? st.setValue(AncientGateStoneBlock.LIT, false) : st;
+    }
+
+    /** A plan direction (along the width or the normal) as a world direction. */
+    private static Direction planDir(int dir, boolean alongX) {
+        return switch (dir) {
+            case AncientGatePlan.POS_U -> alongX ? Direction.EAST : Direction.SOUTH;
+            case AncientGatePlan.NEG_U -> alongX ? Direction.WEST : Direction.NORTH;
+            case AncientGatePlan.POS_N -> alongX ? Direction.SOUTH : Direction.EAST;
+            default -> alongX ? Direction.NORTH : Direction.WEST;
+        };
     }
 
     /** The default ring stone for this gate. */
@@ -307,18 +375,23 @@ public final class AncientGate {
     // Biome dressing
 
     private static void dress(LevelAccessor level, BlockPos base, boolean alongX, GateSize size, Palette palette,
-                              RandomSource random, int uMin, int uMax) {
-        int reachN = PAVE_HALF_DEPTH + 3;
+                              RandomSource random, int lift) {
         Dressing d = palette.dressing();
+        int uMin = ringMinU(size) - 1;
+        int uMax = ringMaxU(size) + 1;
+        int centre = size.portalWidth() / 2;
+        int reach = AncientGatePlan.REACH;
 
-        // Ground around the ring and in the gaps of the paving (plates are not air, so they are skipped).
-        for (int u = uMin - 3; u <= uMax + 3; u++) {
-            for (int n = -reachN; n <= reachN; n++) {
+        // Every open surface from the plinth top down to the land. On the plinth only light growth
+        // (moss, sand, snow) so the steps stay climbable; the land around gets the full treatment.
+        for (int u = centre - reach; u <= centre + reach; u++) {
+            for (int n = -reach; n <= reach; n++) {
                 if (n == 0 && u >= uMin && u <= uMax) continue;
-                BlockPos spot = settle(level, at(base, alongX, u, 1, n), 6);
+                BlockPos spot = settle(level, at(base, alongX, u, 2, n), lift + 10);
                 if (spot == null) continue;
-                boolean inFootprint = Math.abs(n) <= PAVE_HALF_DEPTH && u >= uMin && u <= uMax;
-                if (inFootprint) daisDressing(level, spot, d, palette, random, false);
+                BlockState under = level.getBlockState(spot.below());
+                boolean masonry = isMasonry(under, palette);
+                if (masonry || spot.getY() >= base.getY()) daisDressing(level, spot, d, palette, random, true);
                 else groundDressing(level, spot, d, palette, random);
             }
         }
@@ -349,7 +422,7 @@ public final class AncientGate {
             }
             // Drifts over the paving too: a few plates are buried outright.
             for (int u = uMin; u <= uMax; u++) {
-                for (int n = -PAVE_HALF_DEPTH; n <= PAVE_HALF_DEPTH; n++) {
+                for (int n = -PAVE_HALF_DEPTH - 2; n <= PAVE_HALF_DEPTH + 2; n++) {
                     BlockPos p = at(base, alongX, u, 0, n);
                     if (n != 0 && random.nextFloat() < 0.2F
                             && level.getBlockState(p).getBlock() instanceof AncientGateStoneBlock) {
@@ -358,6 +431,13 @@ public final class AncientGate {
                 }
             }
         }
+    }
+
+    private static boolean isMasonry(BlockState st, Palette palette) {
+        Block b = st.getBlock();
+        return b == palette.main().getBlock() || b == palette.alt().getBlock() || b == palette.accent().getBlock()
+                || b == palette.stairs().getBlock() || b == palette.slab().getBlock() || b == palette.wall().getBlock()
+                || b instanceof AncientGateStoneBlock;
     }
 
     private static void groundDressing(LevelAccessor level, BlockPos p, Dressing d, Palette palette, RandomSource random) {

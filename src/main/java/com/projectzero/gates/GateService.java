@@ -108,11 +108,19 @@ public final class GateService {
     /** Spawns an ancient gate: the rift set in a ring of carved stones dressed for the biome ({@link AncientGate}). */
     public static @Nullable DungeonSavedData.DungeonRecord spawnAncientGate(
             ServerLevel level, BlockPos ground, GateRank rank, GateSize size, boolean alongX) {
-        BlockPos base = AncientGate.baseFromGround(ground, size, alongX);
+        return spawnAncientGate(level, ground, rank, size, alongX, null);
+    }
+
+    /** As above with a chosen ruin layout ({@code null}: random). */
+    public static @Nullable DungeonSavedData.DungeonRecord spawnAncientGate(
+            ServerLevel level, BlockPos ground, GateRank rank, GateSize size, boolean alongX,
+            @Nullable AncientGatePlan.Layout layout) {
+        AncientGatePlan plan = AncientGate.plan(size, level.getRandom(), layout);
+        BlockPos base = AncientGate.baseFromGround(ground, size, alongX, plan);
         DungeonSavedData.DungeonRecord rec = spawnGate(level, base, rank, size, alongX, false);
         if (rec == null) return null;
         AncientGate.build(level, base, rank, size, alongX,
-                AncientGate.paletteFor(level.getBiome(base), base), level.getRandom(), true);
+                AncientGate.paletteFor(level.getBiome(ground), ground), level.getRandom(), true, plan);
         return rec;
     }
 

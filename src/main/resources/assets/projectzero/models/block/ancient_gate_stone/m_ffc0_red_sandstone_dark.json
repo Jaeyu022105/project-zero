@@ -5,6 +5,8 @@
  "textures": {
   "stone": "minecraft:block/red_sandstone",
   "particle": "minecraft:block/red_sandstone",
+  "weather": "projectzero:block/ancient_weather_dry",
+  "weather_top": "projectzero:block/ancient_weather_dry_top",
   "runes": "projectzero:block/ancient_runes"
  },
  "elements": [
@@ -42,6 +44,74 @@
   },
   {
    "from": [
+    7.99,
+    3.99,
+    3.99
+   ],
+   "to": [
+    16.01,
+    8.01,
+    12.01
+   ],
+   "faces": {
+    "north": {
+     "texture": "#weather",
+     "uv": [
+      0,
+      8,
+      8,
+      12
+     ]
+    },
+    "south": {
+     "texture": "#weather",
+     "uv": [
+      8,
+      8,
+      16,
+      12
+     ]
+    },
+    "east": {
+     "texture": "#weather",
+     "uv": [
+      4,
+      8,
+      12,
+      12
+     ]
+    },
+    "west": {
+     "texture": "#weather",
+     "uv": [
+      4,
+      8,
+      12,
+      12
+     ]
+    },
+    "up": {
+     "texture": "#weather_top",
+     "uv": [
+      8,
+      4,
+      16,
+      12
+     ]
+    },
+    "down": {
+     "texture": "#weather",
+     "uv": [
+      8,
+      4,
+      16,
+      12
+     ]
+    }
+   }
+  },
+  {
+   "from": [
     0,
     8,
     4
@@ -69,6 +139,74 @@
     },
     "down": {
      "texture": "#stone"
+    }
+   }
+  },
+  {
+   "from": [
+    -0.01,
+    7.99,
+    3.99
+   ],
+   "to": [
+    16.01,
+    16.01,
+    12.01
+   ],
+   "faces": {
+    "north": {
+     "texture": "#weather",
+     "uv": [
+      0,
+      0,
+      16,
+      8
+     ]
+    },
+    "south": {
+     "texture": "#weather",
+     "uv": [
+      0,
+      0,
+      16,
+      8
+     ]
+    },
+    "east": {
+     "texture": "#weather",
+     "uv": [
+      4,
+      0,
+      12,
+      8
+     ]
+    },
+    "west": {
+     "texture": "#weather",
+     "uv": [
+      4,
+      0,
+      12,
+      8
+     ]
+    },
+    "up": {
+     "texture": "#weather_top",
+     "uv": [
+      0,
+      4,
+      16,
+      12
+     ]
+    },
+    "down": {
+     "texture": "#weather",
+     "uv": [
+      0,
+      4,
+      16,
+      12
+     ]
     }
    }
   },

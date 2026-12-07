@@ -5,7 +5,8 @@
  "textures": {
   "stone": "minecraft:block/deepslate_bricks",
   "particle": "minecraft:block/deepslate_bricks",
-  "runes": "projectzero:block/ancient_runes"
+  "weather": "projectzero:block/ancient_weather_frost",
+  "weather_top": "projectzero:block/ancient_weather_frost_top"
  },
  "elements": [
   {
@@ -42,32 +43,69 @@
   },
   {
    "from": [
-    0,
-    0,
-    3.98
+    -0.01,
+    -0.01,
+    3.99
    ],
    "to": [
-    4,
-    16,
-    12.02
+    4.01,
+    16.01,
+    12.01
    ],
-   "shade": false,
    "faces": {
     "north": {
-     "texture": "#runes",
-     "tintindex": 0,
-     "forge_data": {
-      "block_light": 15,
-      "sky_light": 15
-     }
+     "texture": "#weather",
+     "uv": [
+      12,
+      0,
+      16,
+      16
+     ]
     },
     "south": {
-     "texture": "#runes",
-     "tintindex": 0,
-     "forge_data": {
-      "block_light": 15,
-      "sky_light": 15
-     }
+     "texture": "#weather",
+     "uv": [
+      0,
+      0,
+      4,
+      16
+     ]
+    },
+    "east": {
+     "texture": "#weather",
+     "uv": [
+      4,
+      0,
+      12,
+      16
+     ]
+    },
+    "west": {
+     "texture": "#weather",
+     "uv": [
+      4,
+      0,
+      12,
+      16
+     ]
+    },
+    "up": {
+     "texture": "#weather_top",
+     "uv": [
+      0,
+      4,
+      4,
+      12
+     ]
+    },
+    "down": {
+     "texture": "#weather",
+     "uv": [
+      0,
+      4,
+      4,
+      12
+     ]
     }
    }
   }

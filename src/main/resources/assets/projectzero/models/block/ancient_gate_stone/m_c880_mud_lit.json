@@ -3,8 +3,10 @@
  "render_type": "minecraft:cutout",
  "ambientocclusion": false,
  "textures": {
-  "stone": "minecraft:block/mud_bricks",
-  "particle": "minecraft:block/mud_bricks",
+  "stone": "minecraft:block/packed_mud",
+  "particle": "minecraft:block/packed_mud",
+  "weather": "projectzero:block/ancient_weather_moss",
+  "weather_top": "projectzero:block/ancient_weather_moss_top",
   "runes": "projectzero:block/ancient_runes"
  },
  "elements": [
@@ -42,6 +44,74 @@
   },
   {
    "from": [
+    11.99,
+    3.99,
+    3.99
+   ],
+   "to": [
+    16.01,
+    12.01,
+    12.01
+   ],
+   "faces": {
+    "north": {
+     "texture": "#weather",
+     "uv": [
+      0,
+      4,
+      4,
+      12
+     ]
+    },
+    "south": {
+     "texture": "#weather",
+     "uv": [
+      12,
+      4,
+      16,
+      12
+     ]
+    },
+    "east": {
+     "texture": "#weather",
+     "uv": [
+      4,
+      4,
+      12,
+      12
+     ]
+    },
+    "west": {
+     "texture": "#weather",
+     "uv": [
+      4,
+      4,
+      12,
+      12
+     ]
+    },
+    "up": {
+     "texture": "#weather_top",
+     "uv": [
+      12,
+      4,
+      16,
+      12
+     ]
+    },
+    "down": {
+     "texture": "#weather",
+     "uv": [
+      12,
+      4,
+      16,
+      12
+     ]
+    }
+   }
+  },
+  {
+   "from": [
     8,
     12,
     4
@@ -69,6 +139,74 @@
     },
     "down": {
      "texture": "#stone"
+    }
+   }
+  },
+  {
+   "from": [
+    7.99,
+    11.99,
+    3.99
+   ],
+   "to": [
+    16.01,
+    16.01,
+    12.01
+   ],
+   "faces": {
+    "north": {
+     "texture": "#weather",
+     "uv": [
+      0,
+      0,
+      8,
+      4
+     ]
+    },
+    "south": {
+     "texture": "#weather",
+     "uv": [
+      8,
+      0,
+      16,
+      4
+     ]
+    },
+    "east": {
+     "texture": "#weather",
+     "uv": [
+      4,
+      0,
+      12,
+      4
+     ]
+    },
+    "west": {
+     "texture": "#weather",
+     "uv": [
+      4,
+      0,
+      12,
+      4
+     ]
+    },
+    "up": {
+     "texture": "#weather_top",
+     "uv": [
+      8,
+      4,
+      16,
+      12
+     ]
+    },
+    "down": {
+     "texture": "#weather",
+     "uv": [
+      8,
+      4,
+      16,
+      12
+     ]
     }
    }
   },

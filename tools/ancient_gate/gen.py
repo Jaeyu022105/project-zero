@@ -1,4 +1,4 @@
-import json, os, sys, glob
+import json, os, sys, glob, zlib
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from ring import ring, SIZES
 root = sys.argv[1]
@@ -47,6 +47,29 @@ PLATES = {'plate_high': 4, 'plate_low': 2}
 pieces['rubble'] = ([[2, 0, 13, 6], [5, 6, 10, 9]], (3, 12), False)
 ALL = ['north', 'south', 'east', 'west', 'up', 'down']
 
+# Weathering overlay kind per material (textures from tools/ancient_gate/weathering.py).
+WEATHER = {'stone': 'moss', 'mossy': 'moss', 'mud': 'moss', 'sandstone': 'dry', 'red_sandstone': 'dry',
+           'deepslate': 'frost'}
+# Ring stones aren't all alike: per piece, a stable pick of stone texture and rune wear.
+MOSSY_BASE = {'stone': 'minecraft:block/mossy_stone_bricks'}
+
+def pick(name, mat, salt):
+    return (zlib.crc32(f'{name}/{mat}/{salt}'.encode()) % 1000) / 1000.0
+
+def uv(face, a, b):
+    x0, y0, z0 = a
+    x1, y1, z1 = b
+    return {'north': [16 - x1, 16 - y1, 16 - x0, 16 - y0], 'south': [x0, 16 - y1, x1, 16 - y0],
+            'east': [16 - z1, 16 - y1, 16 - z0, 16 - y0], 'west': [z0, 16 - y1, z1, 16 - y0],
+            'up': [x0, z0, x1, z1], 'down': [x0, 16 - z1, x1, 16 - z0]}[face]
+
+def weather(a, b, faces=ALL):
+    """Untinted, unlit grime/growth skin just outside a box, with the box's own UVs."""
+    e = 0.01
+    return {'from': [a[0] - e, a[1] - e, a[2] - e], 'to': [b[0] + e, b[1] + e, b[2] + e],
+            'faces': {f: {'texture': '#weather_top' if f == 'up' else '#weather', 'uv': uv(f, a, b)}
+                      for f in faces}}
+
 def glow(lit):
     return {'forge_data': {'block_light': 15, 'sky_light': 15}} if lit else {}
 
@@ -55,11 +78,13 @@ def zrange(name, i, z0, z1):
 
 def model(name, mat, lit):
     base, keytex, cracked = MAT[mat]
+    tex = {}
     if name.startswith('plate_'):
         top = PLATES[name]
         stone = base if lit else cracked
         runes = 'projectzero:block/ancient_runes'
         els = [{'from': [0, 0, 0], 'to': [16, top, 16], 'faces': {f: {'texture': '#stone'} for f in ALL}},
+               weather([0, 0, 0], [16, top, 16], ('north', 'south', 'east', 'west', 'up')),
                {'from': [0, top + 0.02, 0], 'to': [16, top + 0.05, 16], 'shade': False,
                 'faces': {'up': dict({'texture': '#runes', 'tintindex': 0}, **glow(lit))}}]
     elif name == 'seal':
@@ -70,20 +95,43 @@ def model(name, mat, lit):
                 'faces': {'up': dict({'texture': '#runes', 'tintindex': 0}, **glow(lit))}}]
     else:
         boxes, (z0, z1), key = pieces[name]
-        stone = keytex if key else (base if lit or name == 'rubble' else cracked)
-        runes = 'projectzero:block/ancient_sigil' if key else 'projectzero:block/ancient_runes'
+        r_stone, r_runes = pick(name, mat, 'stone'), pick(name, mat, 'runes')
+        if key:
+            stone = keytex
+        elif not lit:
+            stone = cracked
+        elif name == 'rubble':
+            stone = base
+        else:
+            # Worn ring: many stones are cracked, and plain stone gates grow moss in places.
+            stone = cracked if r_stone < 0.4 else MOSSY_BASE.get(mat, base) if r_stone < 0.6 else base
+        if key:
+            runes = 'projectzero:block/ancient_sigil'
+        elif name == 'rubble':
+            runes = 'projectzero:block/ancient_runes_worn' if r_runes < 0.5 else None
+        else:
+            # Only some stones still carry whole rune channels; most are eroded, some bare.
+            runes = ('projectzero:block/ancient_runes' if r_runes < 0.35
+                     else 'projectzero:block/ancient_runes_worn' if r_runes < 0.8 else None)
         els = []
         for i, b in enumerate(boxes):
             za, zb = zrange(name, i, z0, z1)
             els.append({'from': [b[0], b[1], za], 'to': [b[2], b[3], zb], 'faces': {f: {'texture': '#stone'} for f in ALL}})
-        for i, b in enumerate(boxes):
-            if name == 'rubble' and i == 1:
-                continue
-            e = 0.02
-            els.append({'from': [b[0], b[1], z0 - e], 'to': [b[2], b[3], z1 + e], 'shade': False,
-                        'faces': {f: dict({'texture': '#runes', 'tintindex': 0}, **glow(lit)) for f in ('north', 'south')}})
+            els.append(weather([b[0], b[1], za], [b[2], b[3], zb]))
+        if runes:
+            for i, b in enumerate(boxes):
+                if name == 'rubble' and i == 1:
+                    continue
+                e = 0.02
+                els.append({'from': [b[0], b[1], z0 - e], 'to': [b[2], b[3], z1 + e], 'shade': False,
+                            'faces': {f: dict({'texture': '#runes', 'tintindex': 0}, **glow(lit)) for f in ('north', 'south')}})
+    w = WEATHER[mat]
+    tex = {'stone': stone, 'particle': stone,
+           'weather': f'projectzero:block/ancient_weather_{w}', 'weather_top': f'projectzero:block/ancient_weather_{w}_top'}
+    if runes:
+        tex['runes'] = runes
     return {'parent': 'minecraft:block/block', 'render_type': 'minecraft:cutout', 'ambientocclusion': False,
-            'textures': {'stone': stone, 'particle': stone, 'runes': runes}, 'elements': els}
+            'textures': tex, 'elements': els}
 
 mdir = os.path.join(A, 'models/block/ancient_gate_stone')
 os.makedirs(mdir, exist_ok=True)

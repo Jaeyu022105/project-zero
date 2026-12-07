@@ -5,6 +5,8 @@
  "textures": {
   "stone": "minecraft:block/stone_bricks",
   "particle": "minecraft:block/stone_bricks",
+  "weather": "projectzero:block/ancient_weather_moss",
+  "weather_top": "projectzero:block/ancient_weather_moss_top",
   "runes": "projectzero:block/ancient_seal"
  },
  "elements": [

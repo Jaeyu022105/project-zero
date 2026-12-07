@@ -11,7 +11,7 @@ import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConf
 
 /**
  * Generates a rare ancient gate with the terrain (placed by the {@code projectzero:ancient_gate}
- * biome modifier). Skips water, rivers and oceans, and slopes too steep for the dais to sit on.
+ * biome modifier). Skips water, rivers and oceans, and slopes too steep for the plinth to sit on.
  * The portal has no dungeon yet; one is allocated the first time a player steps through.
  */
 public class AncientGateFeature extends Feature<NoneFeatureConfiguration> {
@@ -55,11 +55,12 @@ public class AncientGateFeature extends Feature<NoneFeatureConfiguration> {
         GateRank rank = GateRules.randomRank(random);
         GateSize size = GateRules.randomSize(random);
         boolean alongX = random.nextBoolean();
-        BlockPos base = AncientGate.baseFromGround(ground, size, alongX);
+        AncientGatePlan plan = AncientGate.plan(size, random, null);
+        BlockPos base = AncientGate.baseFromGround(ground, size, alongX, plan);
 
         AncientGate.placeUnlinkedPortal(level, base, rank, size, alongX, level.getLevelData().getGameTime());
-        AncientGate.build(level, base, rank, size, alongX, AncientGate.paletteFor(level.getBiome(base), base),
-                random, true);
+        AncientGate.build(level, base, rank, size, alongX, AncientGate.paletteFor(level.getBiome(ground), ground),
+                random, true, plan);
         return true;
     }
 }

@@ -16,7 +16,7 @@ After every meaningful prompt or implementation pass, update this file with:
 - **Session logs (bottom, oldest first, newest last)** are history. Append one per task using the format `### Session Log â€” YYYY-MM-DD (Short Title)` with **Context & Direction Check**, **Changes Made**, **Verification Executed**, and **Remaining Recommendations**, separated by `---`. Do not rewrite old logs.
 - To find unlogged work, compare `git log -1 -- HANDOFF.md` with `git log` on `main`.
 
-Last caught up: **2026-12-07** (Wyvern taming, 3-day fed growth, saddle & inventory screen, Wyvernhide armor set & bone weapons, and momentum-based riding/flight + camera hooks; Claude: wyvern wind wings, bigger gate portals, Association Ranking window, System mob nameplates, Status LEVEL/POINTS fix; merged on `main` with `PROTOCOL_VERSION` 42). Previously: Young Wyvern art pass (`5a2ca5f`), hidden seal fixes & §23 plan (`0216844`), pure magic combat & design polish; **2026-12-05** 2-day backlog Chapter 2 (Mist Macaques, Houzhan, Mist Doubles, Stolen Relics trial).
+Last caught up: **2026-12-07** (Claude: ancient gates redesigned as raised ruins; Wyvern taming, 3-day fed growth, saddle & inventory screen, Wyvernhide armor set & bone weapons, and momentum-based riding/flight + camera hooks; Claude: wyvern wind wings, bigger gate portals, Association Ranking window, System mob nameplates, Status LEVEL/POINTS fix; merged on `main` with `PROTOCOL_VERSION` 42). Previously: Young Wyvern art pass (`5a2ca5f`), hidden seal fixes & §23 plan (`0216844`), pure magic combat & design polish; **2026-12-05** 2-day backlog Chapter 2 (Mist Macaques, Houzhan, Mist Doubles, Stolen Relics trial).
 
 ---
 
@@ -4729,5 +4729,28 @@ Place `projectzero:sect_post` with block-entity NBT `SectRole` set to the exact 
 
 **Verification Executed**
 - Not compiled (no Forge maven from the sandbox).
+
+---
+
+### Session Log — 2026-12-07 (Claude: ancient gates as raised ruins)
+
+**Context & Direction Check**
+- Jaime: ancient portals don't look ancient; raise them a few blocks off the ground, add variety and ruins around them. Overrides the 2026-11-27 owner note "subtle, not a pedestal". Builds on today's bigger portal sizes (5x7, 8x11, 12x16).
+
+**Changes Made**
+- `gates/AncientGatePlan.java` (new, plain Java, no Minecraft types): the layout. Picks one of `STEPPED_DAIS`, `EARTH_MOUND`, `COLLAPSED_TERRACE`, `PILLAR_COURT`; `lift()` 2/3/4 by size; plinth, paving, corner stubs or pillars, ring breakage in arcs (`brokenRing()`), and 5-11 scattered ruins. All blocks stay within `REACH` = 15 of the centre column (worldgen 3x3 chunk limit). Keep it free of Minecraft imports: the preview tool compiles it standalone.
+- `gates/AncientGate.java`: `plan(size, random, layout)`, `baseFromGround(ground, size, alongX, plan)` now raises the anchor by `1 + lift`, `build(..., plan)` maps plan roles to the biome palette (stairs facing, slabs, land soil sampled from the ground block), fills foundations down to the land, places the ring minus broken cells. The old flush paving/weathering steps are gone. Dressing scans every surface within the reach, light growth on masonry, full ground dressing on the land.
+- `AncientGateFeature`, `GateService.spawnAncientGate` (new overload with a layout), `GateCommands`: `/pz gate spawn <rank> <size> ancient [stepped_dais|earth_mound|collapsed_terrace|pillar_court]`; the command now spawns further ahead so the plinth misses the player.
+- Art: `tools/ancient_gate/weathering.py` (new) paints `ancient_runes_worn.png` and `ancient_weather_{moss,dry,frost}[_top].png`. `tools/ancient_gate/gen.py` now gives each ring piece a stable mix of stone (cracked/mossy), rune wear (whole, worn, none) and a weathering skin with explicit UVs; regenerated the 2448-variant model set (blockstate and `AncientStonePiece` unchanged).
+- `tools/ancient_gate/preview.py` + `PlanDump.java` (new): render preview sheets from the real plan code; `tools/ancient_gate/preview.png` updated.
+
+**Verification Executed**
+- `javac` of `AncientGatePlan.java` + `PlanDump.java` standalone: compiles; preview runs produced the sheet for all four layouts and three sizes.
+- NOT compiled against Forge (sandbox can't reach maven.minecraftforge.net). `AncientGate`, `GateService`, `GateCommands` and the feature are unverified until `build-main.bat` runs. Not tested in game.
+
+**Remaining Recommendations**
+1. Run `build-main.bat`, then `/pz gate spawn e medium ancient <layout>` for each layout, plus small and large, on flat and sloped ground; check stairs face up toward the rift, the rift sits on the plinth, nothing floats.
+2. Check new worldgen chunks for "far chunk" warnings in the log.
+3. Look at the weathering overlay in game for z-fighting at grazing angles; raise its 0.01 inflation if needed.
 
 ---

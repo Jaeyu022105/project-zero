@@ -5,6 +5,8 @@
  "textures": {
   "stone": "minecraft:block/chiseled_deepslate",
   "particle": "minecraft:block/chiseled_deepslate",
+  "weather": "projectzero:block/ancient_weather_frost",
+  "weather_top": "projectzero:block/ancient_weather_frost_top",
   "runes": "projectzero:block/ancient_sigil"
  },
  "elements": [
@@ -37,6 +39,74 @@
     },
     "down": {
      "texture": "#stone"
+    }
+   }
+  },
+  {
+   "from": [
+    -0.01,
+    3.99,
+    2.99
+   ],
+   "to": [
+    16.01,
+    16.01,
+    13.01
+   ],
+   "faces": {
+    "north": {
+     "texture": "#weather",
+     "uv": [
+      0,
+      0,
+      16,
+      12
+     ]
+    },
+    "south": {
+     "texture": "#weather",
+     "uv": [
+      0,
+      0,
+      16,
+      12
+     ]
+    },
+    "east": {
+     "texture": "#weather",
+     "uv": [
+      3,
+      0,
+      13,
+      12
+     ]
+    },
+    "west": {
+     "texture": "#weather",
+     "uv": [
+      3,
+      0,
+      13,
+      12
+     ]
+    },
+    "up": {
+     "texture": "#weather_top",
+     "uv": [
+      0,
+      3,
+      16,
+      13
+     ]
+    },
+    "down": {
+     "texture": "#weather",
+     "uv": [
+      0,
+      3,
+      16,
+      13
+     ]
     }
    }
   },
