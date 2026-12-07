@@ -154,8 +154,14 @@ public class YoungWyvernEntity extends Monster implements EnemyAttackMob, Ownabl
     private final Quaternionf orientO = new Quaternionf();
     private boolean freeFlight = false;
     private boolean serverFreeFlight = false;
-    private float pendingYaw = 0.0F;
-    private float pendingPitch = 0.0F;
+    // Look to steer (owner, 2026-12-07, reference flight video): the mouse turns the rider's view
+    // (`aim`, a free camera orientation that can go over the top), and the wyvern smoothly turns,
+    // with momentum, toward where the rider looks, banking into the turn. Client side only.
+    private final Quaternionf aim = new Quaternionf();
+    private float yawVel = 0.0F;     // degrees/tick, + = left (local frame)
+    private float pitchVel = 0.0F;   // degrees/tick, + = nose down
+    private float rollVel = 0.0F;    // degrees/tick, + = right wing down
+    private float turnRate = 0.0F;   // smoothed for effects
     // What other viewers (and the model) see: pitch and roll relative to the heading, in degrees.
     private float tiltPitch = 0.0F, tiltPitchO = 0.0F;
     private float tiltRoll = 0.0F, tiltRollO = 0.0F;
@@ -415,10 +421,26 @@ public class YoungWyvernEntity extends Monster implements EnemyAttackMob, Ownabl
         return new float[]{yaw, pitch, roll};
     }
 
-    /** Mouse turn for free flight, in degrees (positive yaw = right, positive pitch = nose down). */
-    public void addFlightInput(float dYaw, float dPitch) {
-        pendingYaw = Mth.clamp(pendingYaw + dYaw, -60.0F, 60.0F);
-        pendingPitch = Mth.clamp(pendingPitch + dPitch, -60.0F, 60.0F);
+    /**
+     * Mouse turn of the rider's view in free flight, in degrees (positive yaw = right, positive pitch
+     * = down), applied every frame by the camera so the view is smooth. The view turns in its own
+     * frame, so looking up and over the top keeps going (a loop); its roll eases back to the horizon.
+     */
+    public void turnAim(float dYaw, float dPitch) {
+        float sens = WyvernRidingRules.AIM_SENSITIVITY;
+        aim.rotateY(-dYaw * sens * Mth.DEG_TO_RAD);
+        aim.rotateX(dPitch * sens * Mth.DEG_TO_RAD);
+        aim.normalize();
+    }
+
+    /** The rider's free-flight view orientation (world = aim * local, +z forward). */
+    public Quaternionf aim() {
+        return aim;
+    }
+
+    /** How hard the wyvern is turning, 0..1, for wingtip trails. */
+    public float turnIntensity() {
+        return turnRate;
     }
 
     /** Free-flight pitch and roll to send to the server (degrees, relative to the heading). */
@@ -1139,7 +1161,8 @@ public class YoungWyvernEntity extends Monster implements EnemyAttackMob, Ownabl
             freeFlight = true;
             orient.rotationY(-this.getYRot() * Mth.DEG_TO_RAD).rotateX(flightPitch * Mth.DEG_TO_RAD);
             orientO.set(orient);
-            pendingYaw = pendingPitch = 0.0F;
+            aim.rotationY(-rider.getYRot() * Mth.DEG_TO_RAD).rotateX(rider.getXRot() * Mth.DEG_TO_RAD);
+            yawVel = pitchVel = rollVel = 0.0F;
         }
         double prevSpeed = airspeed;
         if (airspeed < WyvernRidingRules.MIN_FLIGHT_SPEED) {
@@ -1153,28 +1176,63 @@ public class YoungWyvernEntity extends Monster implements EnemyAttackMob, Ownabl
                         / (WyvernRidingRules.MAX_DIVE_SPEED - WyvernRidingRules.MIN_FLIGHT_SPEED),
                 0.0, 1.0);
 
-        // Mouse turns the wyvern in its own frame, eased by a turn-rate limit so it feels heavy:
-        // mouse up/down pitches the nose, left/right yaws (and banks into the turn), A/D roll.
-        float rateScale = 1.0F - 0.35F * speedFrac;
-        float maxPitch = WyvernRidingRules.FREE_PITCH_RATE_DEG * rateScale;
-        float maxYaw = WyvernRidingRules.FREE_YAW_RATE_DEG * rateScale;
-        float pitchStep = Mth.clamp(pendingPitch, -maxPitch, maxPitch);
-        float yawStep = Mth.clamp(pendingYaw, -maxYaw, maxYaw);
-        pendingPitch -= pitchStep;
-        pendingYaw -= yawStep;
-        pendingPitch *= 0.85F;
-        pendingYaw *= 0.85F;
-        float rollIn = -rider.xxa;   // A (left impulse > 0) rolls left
-        orient.rotateY(-yawStep * Mth.DEG_TO_RAD);
-        orient.rotateX(pitchStep * Mth.DEG_TO_RAD);
-        float rollStep = rollIn * WyvernRidingRules.FREE_ROLL_RATE_DEG
-                + Mth.clamp(yawStep * WyvernRidingRules.FREE_AUTO_BANK, -4.0F, 4.0F);
-        // With no roll input the wings slowly level out again (unless flying on its back).
-        float[] tilt = tiltOf(orient);
-        if (Math.abs(rollIn) < 0.01F && Math.abs(tilt[1]) < 100.0F && Math.abs(tilt[0]) < 75.0F) {
-            rollStep -= tilt[1] * WyvernRidingRules.FREE_LEVEL_RATE;
+        // Look to steer: find where the rider looks in the wyvern's own frame and turn toward it
+        // with momentum (a spring on the turn rates), so it settles on a heading and holds it.
+        float rateScale = 1.0F - 0.3F * speedFrac;
+        Vector3f look = new Quaternionf(orient).conjugate().transform(aim.transform(new Vector3f(0, 0, 1)));
+        float errLeft, errUp;   // + = the look is to the left / above
+        if (look.z < 0.0F && Math.abs(look.y) >= Math.abs(look.x)) {
+            // Looking back over the top (or under): pull through in pitch, which flies a loop.
+            errUp = (float) Math.toDegrees(Math.atan2(look.y, look.z));
+            errLeft = (float) Math.toDegrees(Math.atan2(look.x, Math.abs(look.y)));
+        } else {
+            errLeft = (float) Math.toDegrees(Math.atan2(look.x, look.z));
+            errUp = (float) Math.toDegrees(Math.atan2(look.y, Math.sqrt(look.x * look.x + look.z * look.z)));
         }
-        orient.rotateZ(rollStep * Mth.DEG_TO_RAD);
+        float wantYaw = Mth.clamp(errLeft * WyvernRidingRules.STEER_GAIN,
+                -WyvernRidingRules.STEER_YAW_RATE_DEG * rateScale, WyvernRidingRules.STEER_YAW_RATE_DEG * rateScale);
+        float wantPitch = Mth.clamp(-errUp * WyvernRidingRules.STEER_GAIN,
+                -WyvernRidingRules.STEER_PITCH_RATE_DEG * rateScale, WyvernRidingRules.STEER_PITCH_RATE_DEG * rateScale);
+        if (riderBrakeHeld) {
+            wantPitch = Mth.clamp(wantPitch, -2.0F, 2.0F);
+        }
+        yawVel += (wantYaw - yawVel) * WyvernRidingRules.STEER_INERTIA;
+        pitchVel += (wantPitch - pitchVel) * WyvernRidingRules.STEER_INERTIA;
+        orient.rotateY(yawVel * Mth.DEG_TO_RAD);
+        orient.rotateX(pitchVel * Mth.DEG_TO_RAD);
+        turnRate += (Mth.clamp(Math.abs(yawVel) / WyvernRidingRules.STEER_YAW_RATE_DEG + Math.abs(pitchVel)
+                / WyvernRidingRules.STEER_PITCH_RATE_DEG * 0.6F, 0F, 1F) - turnRate) * 0.2F;
+
+        // Roll: keep the back toward the rider's "up" (so a loop stays a loop), lean into turns,
+        // and A/D roll by hand (a full barrel roll if held).
+        float rollIn = -rider.xxa;   // A (left impulse > 0) rolls left
+        Vector3f nose = orient.transform(new Vector3f(0, 0, 1));
+        Vector3f back = orient.transform(new Vector3f(0, 1, 0));
+        Vector3f viewUp = aim.transform(new Vector3f(0, 1, 0));
+        viewUp.sub(new Vector3f(nose).mul(viewUp.dot(nose)));   // onto the plane across the nose
+        float wantRoll;
+        if (Math.abs(rollIn) > 0.01F) {
+            wantRoll = rollIn * WyvernRidingRules.FREE_ROLL_RATE_DEG;
+        } else if (viewUp.lengthSquared() > 1.0E-4F) {
+            viewUp.normalize();
+            float toView = (float) Math.toDegrees(Math.atan2(new Vector3f(back).cross(viewUp).dot(nose), back.dot(viewUp)));
+            float lean = Mth.clamp(-yawVel * WyvernRidingRules.STEER_BANK_PER_DEG, -WyvernRidingRules.STEER_MAX_BANK_DEG,
+                    WyvernRidingRules.STEER_MAX_BANK_DEG);
+            wantRoll = Mth.clamp((toView + lean) * 0.18F, -WyvernRidingRules.FREE_ROLL_RATE_DEG, WyvernRidingRules.FREE_ROLL_RATE_DEG);
+        } else {
+            wantRoll = 0.0F;
+        }
+        rollVel += (wantRoll - rollVel) * 0.3F;
+        orient.rotateZ(rollVel * Mth.DEG_TO_RAD);
+
+        // The view slowly levels with the horizon when not looking steeply up or down.
+        Vector3f aimF = aim.transform(new Vector3f(0, 0, 1));
+        if (Math.abs(aimF.y) < 0.85F) {
+            Vector3f aimUp = aim.transform(new Vector3f(0, 1, 0));
+            Vector3f worldUp = new Vector3f(0, 1, 0).sub(new Vector3f(aimF).mul(aimF.y)).normalize();
+            float aimRoll = (float) Math.atan2(new Vector3f(aimUp).cross(worldUp).dot(aimF), aimUp.dot(worldUp));
+            aim.rotateZ(aimRoll * WyvernRidingRules.AIM_LEVEL_RATE);
+        }
         if (riderBrakeHeld) {
             // Sneak = flare: pull level, brake, and settle down to land.
             Quaternionf level = new Quaternionf().rotationY(-headingOf(orient) * Mth.DEG_TO_RAD)
@@ -1212,22 +1270,38 @@ public class YoungWyvernEntity extends Monster implements EnemyAttackMob, Ownabl
             } else if (sinPitch < -0.05F) {
                 airspeed -= (-sinPitch) * WyvernRidingRules.CLIMB_SPEED_COST;
             }
-            // Lift comes from the wings: it pushes along the wyvern's back, so on its back it sinks.
+            // Lift comes from the wings and grows with speed: at cruise it holds height in level flight,
+            // faster it climbs a little, slower it sinks. It pushes along the back, so on its back it sinks.
             Vector3f up = orient.transform(new Vector3f(0, 1, 0));
+            double lift = Math.min(airspeed * airspeed, 1.6) * WyvernRidingRules.LIFT_PER_SPEED2;
+            boolean cruising = !canFlapNow && rider.zza > 0.0F && airspeed < WyvernRidingRules.CRUISE_SPEED
+                    && clientStamina > 0.0F;
+            if (cruising) {
+                // W keeps it beating gently to hold cruise speed (cheap on stamina).
+                clientFlapping = true;
+                clientStamina = Math.max(0.0F, clientStamina - WyvernRidingRules.STAMINA_DRAIN_CRUISE);
+                airspeed = Math.min(WyvernRidingRules.CRUISE_SPEED, airspeed + WyvernRidingRules.FLAP_THRUST * 0.6);
+                if (++flapSoundTicks >= WyvernRidingRules.FLAP_SOUND_INTERVAL + 6) {
+                    flapSoundTicks = 0;
+                    playLocalFlapSound(0.8F);
+                }
+            }
             if (canFlapNow) {
                 clientStamina = Math.max(0.0F, clientStamina - WyvernRidingRules.STAMINA_DRAIN_FLAP);
                 if (airspeed < WyvernRidingRules.FLAP_SPEED_CAP) {
                     airspeed = Math.min(WyvernRidingRules.FLAP_SPEED_CAP, airspeed + WyvernRidingRules.FLAP_THRUST);
                 }
-                vertAdjust = WyvernRidingRules.FLAP_LIFT * up.y;
+                vertAdjust = (WyvernRidingRules.FLAP_LIFT + lift - WyvernRidingRules.FLIGHT_GRAVITY) * up.y;
                 if (++flapSoundTicks >= WyvernRidingRules.FLAP_SOUND_INTERVAL) {
                     flapSoundTicks = 0;
                     playLocalFlapSound(0.85F + speedFrac * 0.15F);
                 }
             } else {
-                flapSoundTicks = WyvernRidingRules.FLAP_SOUND_INTERVAL - 2;
-                clientStamina = Math.min(WyvernRidingRules.MAX_FLIGHT_STAMINA,
-                        clientStamina + WyvernRidingRules.STAMINA_REGEN_GLIDE);
+                if (!cruising) {
+                    flapSoundTicks = WyvernRidingRules.FLAP_SOUND_INTERVAL - 2;
+                    clientStamina = Math.min(WyvernRidingRules.MAX_FLIGHT_STAMINA,
+                            clientStamina + WyvernRidingRules.STAMINA_REGEN_GLIDE);
+                }
                 double bleed = airspeed > WyvernRidingRules.CRUISE_SPEED
                         ? WyvernRidingRules.GLIDE_BLEED_ABOVE_CRUISE
                         : WyvernRidingRules.GLIDE_BLEED_LEVEL;
@@ -1235,8 +1309,7 @@ public class YoungWyvernEntity extends Monster implements EnemyAttackMob, Ownabl
                 double stallPenalty = airspeed < (WyvernRidingRules.MIN_FLIGHT_SPEED + 0.12)
                         ? WyvernRidingRules.STALL_EXTRA_SINK
                         : 0.0;
-                // Gliding level holds height a little better than gliding on its side or back.
-                vertAdjust = -(WyvernRidingRules.GLIDE_SINK + stallPenalty) * (2.0 - Math.max(0.0F, up.y));
+                vertAdjust = (lift * up.y) - WyvernRidingRules.FLIGHT_GRAVITY - stallPenalty;
             }
             airspeed = Mth.clamp(airspeed, WyvernRidingRules.MIN_FLIGHT_SPEED, WyvernRidingRules.MAX_DIVE_SPEED);
         }
@@ -1297,7 +1370,8 @@ public class YoungWyvernEntity extends Monster implements EnemyAttackMob, Ownabl
         orientO.set(orient);
         tiltPitch = tiltPitchO = 0.0F;
         tiltRoll = tiltRollO = 0.0F;
-        pendingYaw = pendingPitch = 0.0F;
+        yawVel = pitchVel = rollVel = 0.0F;
+        turnRate = 0.0F;
     }
 
     private void tickYoungGlide(Player rider) {
@@ -1385,6 +1459,13 @@ public class YoungWyvernEntity extends Monster implements EnemyAttackMob, Ownabl
                 double px = this.getX() + Mth.cos(yawRad) * off;
                 double pz = this.getZ() + Mth.sin(yawRad) * off;
                 this.level().addParticle(ParticleTypes.SPLASH, px, surface, pz, 0.0, 0.2, 0.0);
+                if (i <= 1) {
+                    // low enough to plough the surface: a wake thrown up behind it
+                    Vec3 dm = this.getDeltaMovement();
+                    this.level().addParticle(ParticleTypes.CLOUD, px - dm.x * 2.0, surface + 0.2, pz - dm.z * 2.0,
+                            -dm.x * 0.1, 0.06, -dm.z * 0.1);
+                    this.level().addParticle(ParticleTypes.FISHING, px, surface, pz, 0.0, 0.0, 0.0);
+                }
                 if (i == 0 && this.random.nextInt(3) == 0) {
                     this.level().addParticle(ParticleTypes.BUBBLE_POP, px, surface + 0.1, pz, 0.0, 0.05, 0.0);
                 }
@@ -1394,6 +1475,63 @@ public class YoungWyvernEntity extends Monster implements EnemyAttackMob, Ownabl
                         SoundSource.NEUTRAL, 0.35F, 1.2F + this.random.nextFloat() * 0.3F, false);
             }
             return;
+        }
+    }
+
+    private boolean wasInWaterFx = false;
+    private int dripTicks = 0;
+
+    /**
+     * Air and water effects (client, every wyvern; owner's reference flight video): wingtip vapour
+     * trails in fast flight and hard turns, wisps when cutting through the cloud layer, a big splash
+     * when it hits the water at speed, and water dripping off it for a few seconds after.
+     */
+    private void tickFlightEffects() {
+        boolean inWater = this.isInWater();
+        double speed = this.getDeltaMovement().length();
+        if (inWater && !wasInWaterFx && speed > 0.4) {
+            splash(20 + (int) (speed * 30));
+        }
+        if (!inWater && wasInWaterFx) {
+            dripTicks = 80;
+        }
+        wasInWaterFx = inWater;
+        float g = growthScale();
+        if (dripTicks > 0) {
+            dripTicks--;
+            if (this.random.nextInt(2) == 0) {
+                double ox = (this.random.nextDouble() - 0.5) * this.getBbWidth();
+                double oz = (this.random.nextDouble() - 0.5) * this.getBbWidth();
+                this.level().addParticle(ParticleTypes.FALLING_WATER, this.getX() + ox,
+                        this.getY() + this.getBbHeight() * (0.3 + 0.4 * this.random.nextDouble()), this.getZ() + oz, 0, 0, 0);
+            }
+        }
+        if (wingFold > 0.4F || inWater) return;
+
+        // Wingtips: about 2.5 model blocks out each side, a little behind the shoulders.
+        float heading = this.yBodyRot;
+        Quaternionf q = new Quaternionf().rotationY(-heading * Mth.DEG_TO_RAD).mul(bodyTilt(1.0F, heading));
+        float v = visualScale();
+        float turn = freeFlight ? turnRate : Mth.clamp(Math.abs(bank) / 40.0F, 0F, 1F);
+        boolean trails = speed > 1.05 || (turn > 0.55F && speed > 0.6);
+        if (trails) {
+            for (int side = -1; side <= 1; side += 2) {
+                Vector3f tip = q.transform(new Vector3f(side * 2.6F * v, stuntPivotHeight() * 0.9F, -0.3F * v));
+                this.level().addParticle(ParticleTypes.CLOUD, this.getX() + tip.x, this.getY() + tip.y, this.getZ() + tip.z,
+                        0.0, 0.0, 0.0);
+            }
+        }
+        // Cloud layer (overworld clouds sit at y 192): tear through it in wisps.
+        if (this.level().dimension() == Level.OVERWORLD && Math.abs(this.getY() + this.getBbHeight() * 0.5 - 192.5) < 3.0
+                && speed > 0.3) {
+            for (int k = 0; k < 6; k++) {
+                double ox = (this.random.nextDouble() - 0.5) * 6.0 * g;
+                double oy = (this.random.nextDouble() - 0.5) * 2.0;
+                double oz = (this.random.nextDouble() - 0.5) * 6.0 * g;
+                Vec3 dm = this.getDeltaMovement();
+                this.level().addParticle(ParticleTypes.CLOUD, this.getX() + ox, this.getY() + oy + this.getBbHeight() * 0.5,
+                        this.getZ() + oz, -dm.x * 0.3, -dm.y * 0.3, -dm.z * 0.3);
+            }
         }
     }
 
@@ -1599,6 +1737,7 @@ public class YoungWyvernEntity extends Monster implements EnemyAttackMob, Ownabl
         if (attackWindup < 0.01F && attackStrike < 0.01F && id.isEmpty()) animAttackId = "";
         swimO = swim;
         swim += ((this.isInWater() ? 1F : 0F) - swim) * 0.15F;
+        tickFlightEffects();
 
         wingFoldO = wingFold;
         boolean folded = this.onGround() || this.isInWater() || this.isCalm() || this.isSitting();

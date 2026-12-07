@@ -4772,6 +4772,20 @@ Place `projectzero:sect_post` with block-entity NBT `SectRole` set to the exact 
 
 ---
 
+## Session log: wyvern look-to-steer flight and effects (Claude, 2026-12-07)
+
+**Context:** Jaime compared our flight with two reference videos. Ours was twitchy, couldn't hold a heading, and the controls were too sensitive. He wants the third video's mechanics, physics and air/water effects. Only stills were checked (ffmpeg tiles); no audio. Mechanics and feel are matched, but no assets or look were copied.
+
+**Changes**
+- `YoungWyvernEntity`: the mouse no longer rotates the wyvern directly. It turns `aim`, a free view quaternion (`turnAim`, per frame from `WyvernCameraHooks`). Each tick the wyvern steers toward `aim` with a spring on its turn rates (`STEER_*`), pulls through in pitch when the view is behind and above (loops), keeps its back toward the view's up plus a bank into turns, and takes A/D roll. The view's roll eases back to the horizon. Lift is speed² based (`LIFT_PER_SPEED2` = `FLIGHT_GRAVITY` at cruise). W holds cruise (`STAMINA_DRAIN_CRUISE`). `tickFlightEffects` adds wingtip trails, cloud wisps at y 192, splash-down and dripping. `skimWater` adds a wake.
+- `WyvernCameraHooks`: per-frame mouse capture into `aim`; the camera uses `aim` in free flight (plus 15% of the wyvern's roll); the chase camera orbits along the view.
+- `ClientWyvernInput`: tick-based capture removed.
+- `WyvernStaminaOverlay`: speed lines.
+
+**Verification:** Java parse check only; needs `build-main.bat` and a test flight. Tuning knobs are in `WyvernRidingRules`.
+
+---
+
 ### Session Log — 2026-12-07 (Claude: 3D ancient ring stones, rift kept inside the ring)
 
 **Context & Direction Check**
