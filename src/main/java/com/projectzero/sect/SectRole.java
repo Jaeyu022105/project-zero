@@ -8,7 +8,8 @@ import java.util.Locale;
 
 /**
  * All Hanging Mist Sect NPC roles plus structure marker post roles ({@link #STEPS_FOOT},
- * {@link #STILLNESS_SEAT}) that Claude's monastery structures place without spawning an NPC.
+ * {@link #STILLNESS_SEAT} and the daily-life places {@link #QUARTERS}, {@link #DINING_HALL},
+ * {@link #TRAINING_YARD}, {@link #MEDITATION_SPOT}) that monastery structures place without spawning an NPC.
  */
 public enum SectRole {
     GATEKEEPER("gatekeeper", true),
@@ -22,7 +23,12 @@ public enum SectRole {
     HERBALIST("herbalist", true),
     SCRIPTURE_KEEPER("scripture_keeper", true),
     STEPS_FOOT("steps_foot", false),
-    STILLNESS_SEAT("stillness_seat", false);
+    STILLNESS_SEAT("stillness_seat", false),
+    // Daily-life place markers (§22i): they say where things happen, they are not leashes.
+    QUARTERS("quarters", false),
+    DINING_HALL("dining_hall", false),
+    TRAINING_YARD("training_yard", false),
+    MEDITATION_SPOT("meditation_spot", false);
 
     private final String id;
     private final boolean spawnsNpc;

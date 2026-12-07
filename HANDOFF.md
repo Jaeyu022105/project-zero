@@ -4821,3 +4821,31 @@ Jaime: the camera whips round at the top of a loop; A rolls the camera one way a
 - Step height scales with growth (`STEP_PER_GROWTH` 1.2 → adult ~2.76 blocks) via a `maxUpStep()` override.
 - Ledges: a slow ridden wyvern (airspeed < `LEDGE_FALL_MAX_SPEED`) with ground within `LEDGE_FALL_BLOCKS` × growth below just falls on its legs (vanilla travel); flight starts only on Space or a real drop.
 - Not compiled here (sandbox can't reach maven.minecraftforge.net); run `build-main.bat`.
+
+### Session Log — 2026-12-07 (Claude: Gemini backlog polish, batch 1: affinities, monk staffs, sect daily life)
+
+Jaime asked to start polishing the two-day Gemini backlog. Magic (another member's work) and the wyvern (already polished) are out of scope for this pass.
+
+**Changes Made**
+- **Affinities vs DESIGN-DOCUMENT §22b/§22d/§22f.** A JSON `weak`/`resist` list *replaces* the kind's defaults (`AffinityRegistry`), and several of Gemini's files dropped the kind's physical rules by accident:
+  - Duskborn (`dusk_blade`, `dusk_archer`, `hexweaver`, `dusk_warden`) were kind **spirit**, so they resisted every melee hit. Now **humanoid, weak Sun, resist Hex and Blight** (§22f); the Warden also resists Slash (plate of petrified bark). `duskborn_spellblade` is magic work and was left alone.
+  - Old Mossback: resist was Blunt; now **weak Sun, Slash / resist Storm, Pierce** (§22d). Spore Mother: was weak Sun, Slash; now **weak Sun, Frost / resist Blight, Pierce**. Rootwalker: explicit **weak Sun, Slash / resist Pierce, Storm**.
+  - Slimes: every slime that set its own element lost the Ooze rules (weak Blunt, resist Slash/Pierce). All five now list them, plus their element (Mana and Brine weak Storm, Sulfur/Bog/Rime weak Sun, Brine and Rime resist Frost, Bog resists Blight).
+- **Staffs and brooms (§22i).** New `training_staff`, `iron_shod_staff` and `broom` (`ModItems`, recipes, lang, creative tab), all in `#projectzero:weapon_class/staff` (Blunt). The Pillarstone Staff moved from the spear tag to the staff tag. All four use new blocky 3D models from `tools/textures/monk_staffs.py` (parts sheets in `textures/item/monk/`); the old flat Pillarstone icon is gone.
+- **Sect NPCs live by the clock, no post leash (§22i).** `SectSchedule` is now TRAINING (06-09, yard), CHORES (09-12 and 13-17, own post), MEAL (12-13, hall), MEDITATION (17-19:30), SLEEP (19:30-06, quarters; the Gatekeeper keeps the night watch at the gate). New marker roles for `projectzero:sect_post`: `quarters`, `dining_hall`, `training_yard`, `meditation_spot` (falls back to `stillness_seat`). `SectPlaces` keeps loaded markers per level; members pick one within 64 blocks of their post (spread by UUID), stroll near it, and lie down in a free bed within 4 blocks of the quarters marker (sit on the floor if none). A member still walking after 30 s with no player within 32 blocks steps there (for long bridge routes). The member's post is now its *workplace* (`workPost()`, saved under the old Home keys). The post spawns a new member only when its own member is not within 72 blocks, and a duplicate bound to the same post removes itself.
+  - Gear by role and task: Senior Disciple, Elder of the Staff and Gatekeeper carry the iron-shod staff; Outer Disciples carry a broom for chores and a training staff otherwise; hands are empty at meals and in bed. No tridents.
+  - The sparring ring is drawn where the Senior Disciple stands when the spar starts (they may be in the yard or hall now). Talking to a sleeping monk wakes them.
+  - `/pz sect camp` also places quarters with three beds, a dining hall, a training yard and a meditation spot.
+
+**Structure hooks for the monastery (adds to the sect list above)**
+- `quarters` (in each dormitory, beds within 4 blocks), `dining_hall`, `training_yard`, `meditation_spot` (waterfall ledge). Several of each are fine.
+
+**Verification Executed**
+- Staff renders with `tools/textures/render_model.py`; texture uniqueness check unchanged (13 pre-existing groups, none new).
+- Not compiled here (sandbox can't reach maven.minecraftforge.net); run `build-main.bat`. Not tested in game.
+
+**What to try in game**
+1. `/pz sect camp`, then `/time set` 0, 3000, 6000, 11000, 14000: monks should walk to the yard, their posts, the hall, the meditation spot and the beds.
+2. Hit a Duskborn Blade with a sword (no [RESIST] tag now) and a Sun skill ([WEAK]).
+
+**Next (batch 2)**: 3D models for the backlog mobs (Houzhan, Spore Mother, warg trial models first) with the shared model/preview tool.

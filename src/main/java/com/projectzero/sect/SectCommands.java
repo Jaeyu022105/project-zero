@@ -1,5 +1,9 @@
 package com.projectzero.sect;
 
+import net.minecraft.core.Direction;
+import net.minecraft.world.level.block.BedBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BedPart;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
@@ -78,7 +82,7 @@ public final class SectCommands {
 
     /**
      * Lays out a bare stone-brick test pad with one {@link SectPostBlock} per NPC role,
-     * a {@link SectRole#STILLNESS_SEAT} ledge marker, and a {@link SectRole#STEPS_FOOT} marker
+     * a {@link SectRole#STILLNESS_SEAT} ledge marker, the daily-life place markers, and a {@link SectRole#STEPS_FOOT} marker
      * 44 blocks away for testing The Thousand Steps trial.
      */
     private static int buildTestCamp(CommandSourceStack source) throws CommandSyntaxException {
@@ -109,6 +113,18 @@ public final class SectCommands {
         placePost(level, origin.offset(0, 1, 4), SectRole.SCRIPTURE_KEEPER);
         placePost(level, origin.offset(8, 1, 7), SectRole.STILLNESS_SEAT);
 
+        // Daily-life places (§22i): quarters with three beds, the dining hall, the yard and a meditation spot.
+        placePost(level, origin.offset(-8, 1, -8), SectRole.QUARTERS);
+        for (int bx : new int[]{-7, -5, -3}) {
+            BlockPos foot = origin.offset(bx, 1, -9);
+            BlockState bed = Blocks.WHITE_BED.defaultBlockState().setValue(BedBlock.FACING, Direction.SOUTH);
+            level.setBlock(foot, bed.setValue(BedBlock.PART, BedPart.FOOT), 3);
+            level.setBlock(foot.south(), bed.setValue(BedBlock.PART, BedPart.HEAD), 3);
+        }
+        placePost(level, origin.offset(8, 1, -8), SectRole.DINING_HALL);
+        placePost(level, origin.offset(-3, 1, 1), SectRole.TRAINING_YARD);
+        placePost(level, origin.offset(-8, 1, 8), SectRole.MEDITATION_SPOT);
+
         // Place Thousand Steps foot marker 44 blocks north of the Gatekeeper post.
         BlockPos footBase = origin.offset(0, 0, -52);
         for (int dx = -1; dx <= 1; dx++) {
@@ -120,7 +136,7 @@ public final class SectCommands {
         }
         placePost(level, footBase.above(), SectRole.STEPS_FOOT);
 
-        source.sendSuccess(() -> Component.literal("Hanging Mist Sect test camp placed (10 NPC posts + stillness_seat + steps_foot 44 blocks north)."), false);
+        source.sendSuccess(() -> Component.literal("Hanging Mist Sect test camp placed (10 NPC posts, stillness_seat, quarters with beds, dining_hall, training_yard, meditation_spot, steps_foot 44 blocks north)."), false);
         return 1;
     }
 

@@ -2,7 +2,6 @@
   "replace": false,
   "values": [
     "minecraft:trident",
-    "projectzero:pillarstone_staff",
     "projectzero:wyvern_bone_spear"
   ]
 }

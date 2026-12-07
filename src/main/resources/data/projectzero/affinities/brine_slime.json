@@ -1,4 +1,5 @@
 {
   "kind": "ooze",
-  "resist": ["frost"]
+  "weak": ["blunt", "storm"],
+  "resist": ["slash", "pierce", "frost"]
 }

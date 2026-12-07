@@ -1,1 +1,9 @@
-{"replace":false,"values":[]}
+{
+  "replace": false,
+  "values": [
+    "projectzero:training_staff",
+    "projectzero:iron_shod_staff",
+    "projectzero:broom",
+    "projectzero:pillarstone_staff"
+  ]
+}

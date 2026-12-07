@@ -1,1 +1,5 @@
-{ "kind": "plant" }
+{
+  "kind": "plant",
+  "weak": ["sun", "slash"],
+  "resist": ["pierce", "storm"]
+}

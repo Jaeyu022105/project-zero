@@ -24,10 +24,10 @@ import net.minecraft.world.phys.Vec3;
 import java.util.List;
 
 /**
- * Pillarstone Staff (Houzhan's trophy polearm, tagged {@code #projectzero:weapon_class/spear}).
+ * Pillarstone Staff (Houzhan's trophy polearm, tagged {@code #projectzero:weapon_class/staff}).
  * Right-click performs a lengthened heavy thrust reaching 6.5 blocks (§22c).
  *
- * <p>TODO(claude-art): replace placeholder 16x16 segmented stone staff texture.
+ * <p>Art: 3D segmented stone model from tools/textures/monk_staffs.py.
  */
 public class PillarstoneStaffItem extends SwordItem {
     public PillarstoneStaffItem() {

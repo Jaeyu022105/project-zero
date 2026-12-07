@@ -1,4 +1,5 @@
 {
   "kind": "ooze",
-  "weak": ["sun"]
+  "weak": ["blunt", "sun"],
+  "resist": ["slash", "pierce"]
 }

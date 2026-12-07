@@ -6,6 +6,7 @@ import com.projectzero.combat.enemy.EnemyAttackMob;
 import com.projectzero.combat.enemy.EnemyAttackPhase;
 import com.projectzero.npc.dialogue.DialogueService;
 import com.projectzero.npc.dialogue.DialogueSpeaker;
+import com.projectzero.registry.ModItems;
 import com.projectzero.npc.dialogue.DialogueView;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
@@ -29,7 +30,9 @@ import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
 import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.BedBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BedPart;
 import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.Nullable;
 
@@ -37,9 +40,11 @@ import java.util.function.BiConsumer;
 
 /**
  * Single entity type ({@code projectzero:sect_member}) for all ten Hanging Mist Sect NPC roles.
- * Anchored to a {@link SectPostBlock}, follows the daily {@link SectSchedule} routine, stays within
- * {@link SectRules#POST_LEASH} blocks, is invulnerable except when the Senior Disciple is sparring,
- * and implements both {@link DialogueSpeaker} and {@link EnemyAttackMob}.
+ * Its {@link SectPostBlock} is its workplace, not a leash (§22i): it lives by {@link SectSchedule}, walking
+ * to the training yard at dawn, its workplace for chores, the dining hall at midday, the meditation spot at
+ * dusk and its quarters to sleep (in a bed when one is near), using the markers in {@link SectPlaces}.
+ * Monks carry staffs and brooms, never tridents. It is invulnerable except when the Senior Disciple is
+ * sparring, and implements both {@link DialogueSpeaker} and {@link EnemyAttackMob}.
  */
 public class SectMemberEntity extends PathfinderMob implements DialogueSpeaker, EnemyAttackMob {
     private static final EntityDataAccessor<Integer> DATA_ROLE =
@@ -59,8 +64,13 @@ public class SectMemberEntity extends PathfinderMob implements DialogueSpeaker, 
     public static BiConsumer<ServerPlayer, SectMemberEntity> onPlayerHostileAttempt = (p, m) -> {};
 
     private final EnemyAttackController attackController = new EnemyAttackController(this, this);
-    private @Nullable BlockPos homePost;
+    private @Nullable BlockPos workPost;
     private int routineTimer = 0;
+    /** Where the current activity happens, and how long the member has been walking there. */
+    private @Nullable BlockPos placeTarget;
+    private @Nullable SectSchedule.Activity lastActivity;
+    private int travelTicks = 0;
+    private boolean arrived = false;
 
     public SectMemberEntity(EntityType<? extends PathfinderMob> type, Level level) {
         super(type, level);
@@ -72,7 +82,7 @@ public class SectMemberEntity extends PathfinderMob implements DialogueSpeaker, 
                 .add(Attributes.ATTACK_DAMAGE, SectRules.SENIOR_BASE_ATTACK)
                 .add(Attributes.ARMOR, SectRules.SENIOR_BASE_ARMOR)
                 .add(Attributes.MOVEMENT_SPEED, 0.27)
-                .add(Attributes.FOLLOW_RANGE, 24.0);
+                .add(Attributes.FOLLOW_RANGE, 64.0);
     }
 
     @Override
@@ -99,23 +109,35 @@ public class SectMemberEntity extends PathfinderMob implements DialogueSpeaker, 
     }
 
     private void equipRoleGear(SectRole r) {
-        if (r == SectRole.SENIOR_DISCIPLE || r == SectRole.ELDER_OF_STAFF) {
-            this.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.TRIDENT));
-            this.setDropChance(EquipmentSlot.MAINHAND, 0.0F);
-        } else if (r == SectRole.OUTER_DISCIPLE || r == SectRole.GATEKEEPER) {
-            this.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.STICK));
-            this.setDropChance(EquipmentSlot.MAINHAND, 0.0F);
-        } else {
-            this.setItemSlot(EquipmentSlot.MAINHAND, ItemStack.EMPTY);
+        equipFor(r, SectSchedule.current(this.level().getDayTime()));
+    }
+
+    /** Staffs for the fighting roles, a training staff or a broom for disciples by task, nothing for the rest. */
+    private void equipFor(SectRole r, SectSchedule.Activity activity) {
+        ItemStack held = switch (r) {
+            case SENIOR_DISCIPLE, ELDER_OF_STAFF, GATEKEEPER -> new ItemStack(ModItems.IRON_SHOD_STAFF.get());
+            case OUTER_DISCIPLE -> activity == SectSchedule.Activity.CHORES
+                    ? new ItemStack(ModItems.BROOM.get()) : new ItemStack(ModItems.TRAINING_STAFF.get());
+            default -> ItemStack.EMPTY;
+        };
+        if ((activity == SectSchedule.Activity.SLEEP || activity == SectSchedule.Activity.MEAL)
+                && r != SectRole.GATEKEEPER && !isSparring()) {
+            held = ItemStack.EMPTY;
         }
+        if (!ItemStack.isSameItem(held, this.getMainHandItem())) {
+            this.setItemSlot(EquipmentSlot.MAINHAND, held);
+        }
+        this.setDropChance(EquipmentSlot.MAINHAND, 0.0F);
     }
 
-    public @Nullable BlockPos homePost() {
-        return homePost;
+    public @Nullable BlockPos workPost() {
+        return workPost;
     }
 
-    public void setHomePost(@Nullable BlockPos pos) {
-        this.homePost = pos == null ? null : pos.immutable();
+    public void setWorkPost(@Nullable BlockPos pos) {
+        this.workPost = pos == null ? null : pos.immutable();
+        this.placeTarget = null;
+        this.lastActivity = null;
     }
 
     public boolean isMeditating() {
@@ -155,7 +177,7 @@ public class SectMemberEntity extends PathfinderMob implements DialogueSpeaker, 
                     return false;
                 }
                 SectSchedule.Activity act = SectSchedule.current(level().getDayTime());
-                return act == SectSchedule.Activity.CHORES && super.canUse();
+                return arrived && SectSchedule.wanderRadius(act) > 0.0 && super.canUse();
             }
         });
         this.goalSelector.addGoal(7, new LookAtPlayerGoal(this, Player.class, 8.0F));
@@ -173,35 +195,128 @@ public class SectMemberEntity extends PathfinderMob implements DialogueSpeaker, 
             return;
         }
 
-        // Daily schedule and home-post leash.
         if (DialogueService.isEntityTalking(this)) {
             this.getNavigation().stop();
             return;
         }
 
         SectSchedule.Activity activity = SectSchedule.current(this.level().getDayTime());
-        this.entityData.set(DATA_MEDITATING, activity == SectSchedule.Activity.MEDITATION);
+        if (activity != lastActivity) {
+            startActivity(activity);
+        }
+        if (this.tickCount % 200 == 0 && discardIfDuplicate()) return;
 
-        if (homePost != null) {
-            double distSq = this.distanceToSqr(homePost.getX() + 0.5, homePost.getY() + 1.0, homePost.getZ() + 0.5);
-            double leashSq = SectRules.POST_LEASH * SectRules.POST_LEASH;
-            if (distSq > leashSq && this.tickCount % 15 == 0) {
-                this.getNavigation().moveTo(homePost.getX() + 0.5, homePost.getY() + 1.0, homePost.getZ() + 0.5, 1.0);
-            } else if ((activity == SectSchedule.Activity.MEDITATION || activity == SectSchedule.Activity.NIGHT_WATCH)
-                    && distSq > 4.0 && this.tickCount % 25 == 0) {
-                this.getNavigation().moveTo(homePost.getX() + 0.5, homePost.getY() + 1.0, homePost.getZ() + 0.5, 0.8);
-            } else if (activity == SectSchedule.Activity.MEDITATION || activity == SectSchedule.Activity.NIGHT_WATCH) {
+        if (placeTarget != null) {
+            double dist = Math.sqrt(this.distanceToSqr(placeTarget.getX() + 0.5, placeTarget.getY() + 1.0,
+                    placeTarget.getZ() + 0.5));
+            double wander = SectSchedule.wanderRadius(activity);
+            if (!arrived && dist <= SectRules.ARRIVE_DISTANCE) {
+                arrived = true;
+                travelTicks = 0;
+                if (wander > 0.0) this.restrictTo(placeTarget, (int) Math.ceil(wander));
+                if (activity == SectSchedule.Activity.SLEEP) tryLieDown();
+            } else if (arrived && wander > 0.0 && dist > wander + 4.0) {
+                arrived = false;  // strayed (pushed, knocked off a bridge): walk back
+                this.clearRestriction();
+            }
+            if (!arrived) {
+                travelTicks++;
+                if (this.tickCount % 20 == 0) {
+                    this.getNavigation().moveTo(placeTarget.getX() + 0.5, placeTarget.getY() + 1.0,
+                            placeTarget.getZ() + 0.5, 0.85);
+                }
+                if (travelTicks > SectRules.STUCK_TELEPORT_TICKS && !seenByPlayer()) {
+                    // Long monastery walks over rope bridges can fail to path; nobody is watching, so step there.
+                    this.getNavigation().stop();
+                    this.teleportTo(placeTarget.getX() + 0.5, placeTarget.getY() + 1.0, placeTarget.getZ() + 0.5);
+                    travelTicks = 0;
+                }
+            } else if (wander <= 0.0 && !this.isSleeping()) {
                 this.getNavigation().stop();
             }
+        } else {
+            arrived = true;  // no post and no markers (spawn egg): just live where it stands
         }
 
-        if (activity == SectSchedule.Activity.TRAINING
-                && (role() == SectRole.OUTER_DISCIPLE || role() == SectRole.SENIOR_DISCIPLE)) {
+        boolean seated = arrived && (activity == SectSchedule.Activity.MEDITATION
+                || activity == SectSchedule.Activity.SLEEP && !this.isSleeping() && role() != SectRole.GATEKEEPER);
+        this.entityData.set(DATA_MEDITATING, seated);
+
+        if (activity == SectSchedule.Activity.TRAINING && arrived && trainsAtDawn(role())) {
             if (++routineTimer >= 35) {
                 routineTimer = 0;
                 this.swing(InteractionHand.MAIN_HAND);
             }
         }
+    }
+
+    private static boolean trainsAtDawn(SectRole r) {
+        return r == SectRole.OUTER_DISCIPLE || r == SectRole.SENIOR_DISCIPLE
+                || r == SectRole.ELDER_OF_STAFF || r == SectRole.ELDER_OF_PALM;
+    }
+
+    /** Picks where {@code activity} happens: its marker near the workplace, else the workplace itself. */
+    private void startActivity(SectSchedule.Activity activity) {
+        lastActivity = activity;
+        if (this.isSleeping()) this.stopSleeping();
+        this.clearRestriction();
+        arrived = false;
+        travelTicks = 0;
+        BlockPos anchor = workPost != null ? workPost : this.blockPosition();
+        SectRole marker = SectSchedule.placeFor(role(), activity);
+        BlockPos place = null;
+        if (marker != null) {
+            place = SectPlaces.pick(this.level(), marker, anchor, SectRules.PLACE_SEARCH_RADIUS, this.getUUID());
+            if (place == null && marker == SectRole.MEDITATION_SPOT) {
+                place = SectPlaces.pick(this.level(), SectRole.STILLNESS_SEAT, anchor,
+                        SectRules.PLACE_SEARCH_RADIUS, this.getUUID());
+            }
+        }
+        placeTarget = place != null ? place : workPost;
+        equipFor(role(), activity);
+    }
+
+    /** Lies down in the nearest free bed around the quarters marker; sits on the floor if there is none. */
+    private void tryLieDown() {
+        if (placeTarget == null) return;
+        int r = SectRules.BED_SEARCH;
+        BlockPos best = null;
+        double bestD = Double.MAX_VALUE;
+        for (BlockPos p : BlockPos.betweenClosed(placeTarget.offset(-r, -1, -r), placeTarget.offset(r, 2, r))) {
+            BlockState st = this.level().getBlockState(p);
+            if (st.getBlock() instanceof BedBlock && st.getValue(BedBlock.PART) == BedPart.HEAD
+                    && !st.getValue(BedBlock.OCCUPIED)) {
+                double d = p.distSqr(this.blockPosition());
+                if (d < bestD) {
+                    bestD = d;
+                    best = p.immutable();
+                }
+            }
+        }
+        if (best != null) {
+            this.getNavigation().stop();
+            this.startSleeping(best);
+        }
+    }
+
+    private boolean seenByPlayer() {
+        return this.level().getNearestPlayer(this, SectRules.UNSEEN_DISTANCE) != null;
+    }
+
+    /** Two members bound to the same post (a post that respawned one while the other was out): keep one. */
+    private boolean discardIfDuplicate() {
+        if (workPost == null) return false;
+        double r = SectRules.PLACE_SEARCH_RADIUS + 16.0;
+        for (SectMemberEntity other : this.level().getEntitiesOfClass(SectMemberEntity.class,
+                this.getBoundingBox().inflate(r), m -> m != this && m.isAlive() && workPost.equals(m.workPost())
+                        && m.role() == role())) {
+            if (other.getUUID().compareTo(this.getUUID()) < 0) {
+                if (this.isSleeping()) this.stopSleeping();
+                this.discard();
+                return true;
+            }
+        }
+        return false;
     }
 
     @Override
@@ -220,9 +335,9 @@ public class SectMemberEntity extends PathfinderMob implements DialogueSpeaker, 
 
     @Override
     public boolean removeWhenFarAway(double distanceToClosestPlayer) {
-        // Never despawn while its anchor post still stands; leave at unload if the post was broken.
-        if (homePost == null) return false;
-        return !(this.level().getBlockState(homePost).getBlock() instanceof SectPostBlock);
+        // Never despawn while its workplace post still stands; leave at unload if the post was broken.
+        if (workPost == null) return false;
+        return !(this.level().getBlockState(workPost).getBlock() instanceof SectPostBlock);
     }
 
     @Override
@@ -235,6 +350,7 @@ public class SectMemberEntity extends PathfinderMob implements DialogueSpeaker, 
         if (hand != InteractionHand.MAIN_HAND) return InteractionResult.PASS;
         if (isSparring()) return InteractionResult.PASS;
         if (!this.level().isClientSide() && player instanceof ServerPlayer sp) {
+            if (this.isSleeping()) this.stopSleeping();  // woken up to talk; stays sitting up until the next activity
             DialogueService.open(this, sp);
             return InteractionResult.CONSUME;
         }
@@ -255,10 +371,11 @@ public class SectMemberEntity extends PathfinderMob implements DialogueSpeaker, 
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
         tag.putString("SectRole", role().id());
-        if (homePost != null) {
-            tag.putInt("HomeX", homePost.getX());
-            tag.putInt("HomeY", homePost.getY());
-            tag.putInt("HomeZ", homePost.getZ());
+        if (workPost != null) {
+            // Saved under the old "Home" keys so worlds from before §22i keep their members' posts.
+            tag.putInt("HomeX", workPost.getX());
+            tag.putInt("HomeY", workPost.getY());
+            tag.putInt("HomeZ", workPost.getZ());
         }
     }
 
@@ -268,7 +385,7 @@ public class SectMemberEntity extends PathfinderMob implements DialogueSpeaker, 
         SectRole parsed = SectRole.byId(tag.getString("SectRole"));
         if (parsed != null) setRole(parsed);
         if (tag.contains("HomeX")) {
-            homePost = new BlockPos(tag.getInt("HomeX"), tag.getInt("HomeY"), tag.getInt("HomeZ"));
+            workPost = new BlockPos(tag.getInt("HomeX"), tag.getInt("HomeY"), tag.getInt("HomeZ"));
         }
     }
 

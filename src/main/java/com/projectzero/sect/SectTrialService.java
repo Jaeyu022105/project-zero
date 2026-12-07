@@ -142,7 +142,10 @@ public final class SectTrialService {
         }
         cancel(player, false);
 
-        BlockPos center = senior.homePost() != null ? senior.homePost() : senior.blockPosition();
+        // The ring is drawn where the Senior Disciple stands now: by §22i they live by the clock, so they may be
+        // in the yard, the hall or their quarters rather than at their post. (anchorPos is a floor block.)
+        if (senior.isSleeping()) senior.stopSleeping();
+        BlockPos center = senior.blockPosition().below();
         // Scale Senior Disciple to C-rank for a disciplined Souls-like duel.
         MobScaling.apply(senior, GateRank.C, GateRank.C.minLevel());
         senior.setHealth(senior.getMaxHealth());

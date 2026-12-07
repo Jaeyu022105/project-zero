@@ -10,17 +10,29 @@ import net.minecraft.resources.ResourceLocation;
 public final class SectRules {
     private SectRules() {}
 
-    // ---- Posts & daily schedule (ticks in 0..23999 Minecraft day) ----
-    /** Distance from its post before a sect member walks back. */
-    public static final double POST_LEASH = 12.0;
-    /** Radius checked by a post block before spawning its assigned member. */
-    public static final double POST_SPAWN_CHECK_RADIUS = 24.0;
+    // ---- Posts & daily schedule (ticks in 0..23999 Minecraft day; 0 = 06:00) ----
+    /** How far from its own post a member looks for the quarters, hall, yard and meditation markers. */
+    public static final double PLACE_SEARCH_RADIUS = 64.0;
     /** Dawn training hours (6:00–9:00). */
     public static final long SCHEDULE_DAWN_END = 3000L;
-    /** Day chores hours (9:00–17:00). */
+    /** Midday meal in the hall (12:00–13:00). */
+    public static final long SCHEDULE_MEAL_START = 6000L;
+    public static final long SCHEDULE_MEAL_END = 7000L;
+    /** Day chores end (17:00). */
     public static final long SCHEDULE_DAY_END = 11000L;
-    /** Dusk meditation hours (17:00–19:30); night watch runs 13500..24000. */
+    /** Dusk meditation ends (19:30); sleep runs 13500..24000. */
     public static final long SCHEDULE_DUSK_END = 13500L;
+    /** Stroll radius once a member has reached the place for its activity. */
+    public static final double WANDER_TRAINING = 5.0;
+    public static final double WANDER_CHORES = 7.0;
+    public static final double WANDER_MEAL = 4.0;
+    /** Close enough to count as arrived. */
+    public static final double ARRIVE_DISTANCE = 2.0;
+    /** A member still on the road after this long, with no player within {@link #UNSEEN_DISTANCE}, steps there. */
+    public static final int STUCK_TELEPORT_TICKS = 600;
+    public static final double UNSEEN_DISTANCE = 32.0;
+    /** Beds within this distance of a quarters marker are used for sleeping. */
+    public static final int BED_SEARCH = 4;
 
     // ---- Pills (60 seconds = 1200 ticks) ----
     public static final int PILL_DURATION_TICKS = 1200;

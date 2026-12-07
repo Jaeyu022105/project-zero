@@ -10,6 +10,8 @@ import com.projectzero.skills.SkillbookItem;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Rarity;
+import net.minecraft.world.item.SwordItem;
+import net.minecraft.world.item.Tiers;
 import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraftforge.registries.RegistryObject;
@@ -190,6 +192,17 @@ public final class ModItems {
             () -> new Item(new Item.Properties().stacksTo(1)));
     public static final RegistryObject<Item> STOLEN_SECT_RELIC = ITEMS.register("stolen_sect_relic",
             () -> new Item(new Item.Properties().stacksTo(16)));
+
+    // ---- Monk staffs and the broom (§22i: monks carry staffs and brooms, not tridents) ----
+    public static final RegistryObject<Item> TRAINING_STAFF = ITEMS.register("training_staff",
+            () -> new SwordItem(Tiers.WOOD, new Item.Properties().attributes(
+                    SwordItem.createAttributes(Tiers.WOOD, 2, -2.6F))));
+    public static final RegistryObject<Item> IRON_SHOD_STAFF = ITEMS.register("iron_shod_staff",
+            () -> new SwordItem(Tiers.IRON, new Item.Properties().attributes(
+                    SwordItem.createAttributes(Tiers.IRON, 2, -2.6F))));
+    public static final RegistryObject<Item> BROOM = ITEMS.register("broom",
+            () -> new SwordItem(Tiers.WOOD, new Item.Properties().attributes(
+                    SwordItem.createAttributes(Tiers.WOOD, 0, -2.4F))));
 
     // ---- Spore Mother Lair Trophy (TODO(claude-art) icon) ----
     public static final RegistryObject<Item> SPORE_CROWN = ITEMS.register("spore_crown",

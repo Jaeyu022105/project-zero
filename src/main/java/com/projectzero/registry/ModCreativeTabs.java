@@ -178,6 +178,9 @@ public final class ModCreativeTabs {
                         output.accept(ModItems.MIRRORWALL.get());
                         output.accept(ModItems.DAWNLANCE.get());
                         output.accept(ModItems.PACTBREAKER.get());
+                        output.accept(ModItems.TRAINING_STAFF.get());
+                        output.accept(ModItems.IRON_SHOD_STAFF.get());
+                        output.accept(ModItems.BROOM.get());
                         output.accept(ModItems.PILLARSTONE_STAFF.get());
                         output.accept(ModItems.STONE_CIRCLET.get());
                         output.accept(ModItems.FOUNDING_SCRIPTURE.get());
