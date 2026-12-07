@@ -167,7 +167,7 @@ public final class Ultimates {
         double blast = d(params, "blast_radius", 2.5);
         MagicElement el = c.spec().element();
         sky(p, center, r, el, span + flight + 20);
-        level.playSound(null, center.x, center.y + 20, center.z, SoundEvents.LIGHTNING_BOLT_THUNDER, SoundSource.PLAYERS, 4.0F, 0.5F);
+        DreadSounds.spell(level, center.x, center.y + 20, center.z, SoundEvents.LIGHTNING_BOLT_THUNDER, 4.0F, 0.5F);
         RandomSource rnd = p.getRandom();
         int[] scarBudget = {MagicRules.SCAR_CAP};
         // Spaced so no more than METEOR_MAX_IN_FLIGHT are in the air at once.
@@ -195,7 +195,7 @@ public final class Ultimates {
                 level.sendParticles(ParticleTypes.EXPLOSION, land.x, land.y + 0.5, land.z, 1, 0, 0, 0, 0);
                 level.sendParticles(ParticleTypes.LAVA, land.x, land.y + 0.3, land.z, 6, 0.6, 0.2, 0.6, 0.1);
                 level.sendParticles(ParticleTypes.LARGE_SMOKE, land.x, land.y + 0.5, land.z, 8, 0.8, 0.4, 0.8, 0.02);
-                level.playSound(null, land.x, land.y, land.z, SoundEvents.GENERIC_EXPLODE.value(), SoundSource.PLAYERS, 1.6F, 0.7F);
+                DreadSounds.spell(level, land.x, land.y, land.z, SoundEvents.GENERIC_EXPLODE.value(), 1.6F, 0.7F);
                 // Each meteor blows a real crater (owner, 2026-12-06); the rim takes the element.
                 if (carves || great) ElementBlast.crater(p, "skyfall", land, crater, el);
                 if (scarBudget[0] > 0 && !BlockBlast.enabled(level, "skyfall")) {
@@ -224,7 +224,7 @@ public final class Ultimates {
         double dmg = c.damage(d(params, "damage", 7.0));
         MagicElement el = c.spec().element();
         sky(p, center, r, el, span + 30);
-        level.playSound(null, center.x, center.y + 20, center.z, SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, 4.0F, 0.6F);
+        DreadSounds.spell(level, center.x, center.y + 20, center.z, SoundEvents.BEACON_ACTIVATE, 4.0F, 0.6F);
         RandomSource rnd = p.getRandom();
         for (int k = 0; k < rays; k++) {
             final int kk = k;
@@ -239,8 +239,7 @@ public final class Ultimates {
                 for (LivingEntity e : victims(p, land, 1.4, 3)) MagicDamage.hit(p, e, dmg, 4.0, el, null, HitJuice.Weight.LIGHT);
                 if (kk % every == 0) ElementBlast.crater(p, "starfallLattice", land, ElementBlast.radius(c, ElementBlast.Tier.BOLT) * 1.3, el);
                 level.sendParticles(Fx.spark(el.edge, 1.0F), land.x, land.y + 0.2, land.z, 5, 0.2, 0.1, 0.2, 0.15);
-                if (rnd.nextInt(4) == 0) level.playSound(null, land.x, land.y, land.z, SoundEvents.BEACON_POWER_SELECT,
-                        SoundSource.PLAYERS, 0.8F, 1.8F);
+                if (rnd.nextInt(4) == 0) DreadSounds.spell(level, land.x, land.y, land.z, SoundEvents.BEACON_POWER_SELECT, 0.8F, 1.8F);
             });
         }
         // Every ray of the lattice converges on the centre at the end: one great lance, an ultimate's crater.
@@ -252,7 +251,7 @@ public final class Ultimates {
             for (LivingEntity e : victims(p, center, r * 0.5, 6)) {
                 ImpactFrames.onHit(p, e, MagicDamage.hit(p, e, dmg * 3, 10.0, el, null, HitJuice.Weight.FINISHER));
             }
-            level.playSound(null, center.x, center.y, center.z, SoundEvents.GENERIC_EXPLODE.value(), SoundSource.PLAYERS, 4.0F, 0.6F);
+            DreadSounds.spell(level, center.x, center.y, center.z, SoundEvents.GENERIC_EXPLODE.value(), 4.0F, 0.6F);
             ElementBlast.crater(p, "starfallLattice", center, ElementBlast.radius(c, ElementBlast.Tier.ULT), el);
         });
         return true;
@@ -307,7 +306,7 @@ public final class Ultimates {
             for (LivingEntity e : victims(p, center, r * 0.5, 8)) {
                 ImpactFrames.onHit(p, e, MagicDamage.hit(p, e, dmg * 2.5, 12.0, el, null, HitJuice.Weight.FINISHER));
             }
-            level.playSound(null, center.x, center.y, center.z, SoundEvents.LIGHTNING_BOLT_THUNDER, SoundSource.PLAYERS, 6.0F, 0.5F);
+            DreadSounds.spell(level, center.x, center.y, center.z, SoundEvents.LIGHTNING_BOLT_THUNDER, 6.0F, 0.5F);
             ElementBlast.crater(p, "stormcall", center, ElementBlast.radius(c, ElementBlast.Tier.ULT), el);
         });
         return true;
@@ -334,7 +333,7 @@ public final class Ultimates {
             int at = 10 + t * gap;
             MagicScheduler.later(at, () -> {
                 if (p.serverLevel() != level) return;
-                level.playSound(null, center.x, center.y + 8, center.z, SoundEvents.BELL_BLOCK, SoundSource.PLAYERS, 4.0F, 0.5F);
+                DreadSounds.spell(level, center.x, center.y + 8, center.z, SoundEvents.BELL_BLOCK, 4.0F, 0.5F);
                 ModNetwork.sendToTrackingAndSelf(p, new SpellFxPacket(SpellFxPacket.KIND_RING, center.x, center.y + 0.1, center.z,
                         0, 0, 0, (float) r, el.edge, 24, 100));
                 float drained = 0;
@@ -372,7 +371,7 @@ public final class Ultimates {
         double dmg = c.damage(d(params, "damage", 22.0));
         MagicElement el = c.spec().element();
         sky(p, center, r, el, freeze + 40);
-        level.playSound(null, center.x, center.y, center.z, SoundEvents.POWDER_SNOW_PLACE, SoundSource.PLAYERS, 4.0F, 0.5F);
+        DreadSounds.spell(level, center.x, center.y, center.z, SoundEvents.POWDER_SNOW_PLACE, 4.0F, 0.5F);
         level.sendParticles(ParticleTypes.SNOWFLAKE, center.x, center.y + 4, center.z, (int) Math.min(400, r * r * 2), r * 0.6, 3, r * 0.6, 0.05);
         // The ground freezes: snow over the ground, ice over still water.
         BlockPos c0 = BlockPos.containing(center.x, center.y - 1, center.z);
@@ -394,7 +393,7 @@ public final class Ultimates {
                         e.getX(), e.getY() + e.getBbHeight() + 0.6, e.getZ(), 0.45F, el.edge, 16, 0));
                 level.sendParticles(Fx.shard(el.edge, 1.4F), e.getX(), e.getY() + 1, e.getZ(), 14, 0.4, 0.6, 0.4, 0.25);
             }
-            level.playSound(null, center.x, center.y, center.z, SoundEvents.GLASS_BREAK, SoundSource.PLAYERS, 3.0F, 0.6F);
+            DreadSounds.spell(level, center.x, center.y, center.z, SoundEvents.GLASS_BREAK, 3.0F, 0.6F);
             // The verdict shatters the frozen ground itself: an ultimate's crater walled in ice, water frozen round it.
             ElementBlast.crater(p, "wintersVerdict", center, ElementBlast.radius(c, ElementBlast.Tier.ULT), el);
         });
@@ -421,7 +420,7 @@ public final class Ultimates {
         MagicElement el = c.spec().element();
         Vec3 sun = center.add(0, MagicRules.ULT_SKY_HEIGHT, 0);
         sky(p, center, r, el, rise + 50);
-        level.playSound(null, center.x, center.y + 10, center.z, SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, 4.0F, 0.4F);
+        DreadSounds.spell(level, center.x, center.y + 10, center.z, SoundEvents.BEACON_ACTIVATE, 4.0F, 0.4F);
         // The sun swells: a growing ball of light high over the target.
         for (int t = 0; t < rise; t += 4) {
             float grow = (t + 4) / (float) rise;
@@ -450,7 +449,7 @@ public final class Ultimates {
             if (p.serverLevel() != level) return;
             ModNetwork.sendToTrackingAndSelf(p, new SpellFxPacket(SpellFxPacket.KIND_METEOR, sun.x, sun.y, sun.z,
                     center.x, center.y, center.z, (float) (2.0 * c.scale()), el.edge, fall, 0));
-            level.playSound(null, center.x, center.y + 10, center.z, SoundEvents.BLAZE_SHOOT, SoundSource.PLAYERS, 4.0F, 0.4F);
+            DreadSounds.spell(level, center.x, center.y + 10, center.z, SoundEvents.BLAZE_SHOOT, 4.0F, 0.4F);
         });
         MagicScheduler.later(rise + fall, () -> {
             if (p.serverLevel() != level) return;
@@ -464,7 +463,7 @@ public final class Ultimates {
                     0, 0, 0, (float) r, el.core, 10, 0));
             level.sendParticles(ParticleTypes.EXPLOSION_EMITTER, center.x, center.y + 1, center.z, 2, 1.0, 0.5, 1.0, 0);
             level.sendParticles(ParticleTypes.FLAME, center.x, center.y + 1, center.z, (int) Math.min(300, r * 12), r * 0.5, 1.0, r * 0.5, 0.15);
-            level.playSound(null, center.x, center.y, center.z, SoundEvents.GENERIC_EXPLODE.value(), SoundSource.PLAYERS, 5.0F, 0.5F);
+            DreadSounds.spell(level, center.x, center.y, center.z, SoundEvents.GENERIC_EXPLODE.value(), 5.0F, 0.5F);
             // The sun strikes a crater at the heart (owner, 2026-12-06), and the ground around it scorches.
             ElementBlast.crater(p, "dawnbreak", center, ElementBlast.radius(c, ElementBlast.Tier.ULT), el);
             BlockPos c0 = BlockPos.containing(center.x, center.y - 1, center.z);
@@ -506,7 +505,7 @@ public final class Ultimates {
         }
         ModNetwork.sendToTrackingAndSelf(p, new SpellFxPacket(SpellFxPacket.KIND_RING, p.getX(), p.getY() + 0.1, p.getZ(),
                 0, 0, 0, (float) r, el.edge, 24, 100));
-        level.playSound(null, p.getX(), p.getY(), p.getZ(), SoundEvents.BEACON_POWER_SELECT, SoundSource.PLAYERS, 2.0F, 0.8F);
+        DreadSounds.spell(level, p.getX(), p.getY(), p.getZ(), SoundEvents.BEACON_POWER_SELECT, 2.0F, 0.8F);
         // TODO(sound): our own lattice chord.
         return true;
     }
@@ -545,13 +544,13 @@ public final class Ultimates {
         MagicElement el = MagicElement.ARCANE;
         if (a.hp[panel] <= 0) {
             level.sendParticles(Fx.shard(el.edge, 1.0F), at.x, at.y, at.z, 6, 0.3, 0.3, 0.3, 0.12);
-            level.playSound(null, at.x, at.y, at.z, SoundEvents.AMETHYST_CLUSTER_BREAK, SoundSource.PLAYERS, 0.8F, 1.3F);
+            DreadSounds.spell(level, at.x, at.y, at.z, SoundEvents.AMETHYST_CLUSTER_BREAK, 0.8F, 1.3F);
             boolean all = true;
             for (double h : a.hp) all &= h <= 0;
             if (all) AEGIS.remove(e.getUUID());
         } else {
             level.sendParticles(Fx.glow(el.edge, 1.2F), at.x, at.y, at.z, 3, 0.2, 0.3, 0.2, 0.0);
-            level.playSound(null, at.x, at.y, at.z, SoundEvents.AMETHYST_BLOCK_HIT, SoundSource.PLAYERS, 0.9F, 1.2F);
+            DreadSounds.spell(level, at.x, at.y, at.z, SoundEvents.AMETHYST_BLOCK_HIT, 0.9F, 1.2F);
         }
         return true;
     }

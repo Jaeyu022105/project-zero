@@ -172,7 +172,7 @@ public final class ArcanaKit {
     }
 
     static void sound(ServerLevel level, Vec3 at, SoundEvent s, float vol, float pitch) {
-        level.playSound(null, at.x, at.y, at.z, s, SoundSource.PLAYERS, vol, pitch);
+        DreadSounds.spell(level, at.x, at.y, at.z, s, vol, pitch);
     }
 
     static void fx(ServerPlayer p, int kind, Vec3 a, Vec3 b, double width, int rgb, int ticks, int extra) {

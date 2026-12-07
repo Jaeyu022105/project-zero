@@ -132,7 +132,7 @@ public final class WeatherZoneService {
         }
         level.sendParticles(net.minecraft.core.particles.ParticleTypes.SOUL, dead.getX(), dead.getY(0.6), dead.getZ(), 8, 0.3, 0.4, 0.3, 0.04);
         // TODO(sound): our own wisp rise.
-        level.playSound(null, dead.getX(), dead.getY(), dead.getZ(), SoundEvents.SOUL_ESCAPE.value(), SoundSource.PLAYERS, 1.0F, 1.3F);
+        DreadSounds.spell(level, dead.getX(), dead.getY(), dead.getZ(), SoundEvents.SOUL_ESCAPE.value(), 1.0F, 1.3F);
     }
 
     // ---- queries ----

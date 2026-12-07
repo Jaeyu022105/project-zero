@@ -128,7 +128,7 @@ public class CondensedRuinStaffItem extends Item {
             if (player instanceof ServerPlayer p) {
                 p.displayClientMessage(Component.translatable("item.projectzero.condensed_ruin_staff.mode." + MODE_KEYS[next])
                         .withStyle(ChatFormatting.RED, ChatFormatting.BOLD), true);
-                p.serverLevel().playSound(null, p.getX(), p.getEyeY(), p.getZ(), SoundEvents.RESPAWN_ANCHOR_CHARGE, SoundSource.PLAYERS, 0.7F, 0.6F + 0.2F * next);
+                DreadSounds.spell(p.serverLevel(), p.getX(), p.getEyeY(), p.getZ(), SoundEvents.RESPAWN_ANCHOR_CHARGE, 0.7F, 0.6F + 0.2F * next);
             }
             return InteractionResultHolder.sidedSuccess(stack, level.isClientSide());
         }
@@ -223,11 +223,11 @@ public class CondensedRuinStaffItem extends Item {
             // Ready: a thin beam threads every circle.
             fx(p, SpellFxPacket.KIND_BEAM, tip, target, 0.08, CORE, 4, 1);
             if (held == MagicRules.RUIN_CHARGE_TICKS || held == MagicRules.RUIN_CHARGE_TICKS + 1 || held == MagicRules.RUIN_CHARGE_TICKS + 2) {
-                level.playSound(null, p.getX(), p.getEyeY(), p.getZ(), SoundEvents.BEACON_POWER_SELECT, SoundSource.PLAYERS, 1.2F, 0.5F);
-                level.playSound(null, p.getX(), p.getEyeY(), p.getZ(), SoundEvents.WARDEN_HEARTBEAT, SoundSource.PLAYERS, 2.0F, 0.6F);
+                DreadSounds.spell(level, p.getX(), p.getEyeY(), p.getZ(), SoundEvents.BEACON_POWER_SELECT, 1.2F, 0.5F);
+                DreadSounds.spell(level, p.getX(), p.getEyeY(), p.getZ(), SoundEvents.WARDEN_HEARTBEAT, 2.0F, 0.6F);
             }
         } else if (held % 6 == 0) {
-            level.playSound(null, p.getX(), p.getEyeY(), p.getZ(), SoundEvents.RESPAWN_ANCHOR_CHARGE, SoundSource.PLAYERS, 0.8F, 0.4F + k * 0.8F);
+            DreadSounds.spell(level, p.getX(), p.getEyeY(), p.getZ(), SoundEvents.RESPAWN_ANCHOR_CHARGE, 0.8F, 0.4F + k * 0.8F);
             DreadSounds.charge(level, p.getEyePosition(), (float) k);
         }
         level.sendParticles(Fx.inflow(RGB, 1.0F), tip.x, tip.y, tip.z, 3, 0.4, 0.4, 0.4, 0);
@@ -264,7 +264,7 @@ public class CondensedRuinStaffItem extends Item {
         Ultimates.sky(p, target, r, EL, 70, true);
         Vec3 tip = staffTip(p);
         fx(p, SpellFxPacket.KIND_BEAM, tip, target, 1.6, RGB, 10, 3);
-        level.playSound(null, p.getX(), p.getEyeY(), p.getZ(), SoundEvents.WARDEN_SONIC_BOOM, SoundSource.PLAYERS, 3.0F, 0.5F);
+        DreadSounds.spell(level, p.getX(), p.getEyeY(), p.getZ(), SoundEvents.WARDEN_SONIC_BOOM, 3.0F, 0.5F);
         MagicScheduler.later(8, () -> {
             if (p.serverLevel() != level) return;
             for (LivingEntity e : Ultimates.victims(p, target, r * 0.6, r * 0.4)) {
@@ -274,8 +274,8 @@ public class CondensedRuinStaffItem extends Item {
             fx(p, SpellFxPacket.KIND_FLASH, target.add(0, 1, 0), Vec3.ZERO, r, CORE, 12, 0);
             fx(p, SpellFxPacket.KIND_RING, target.add(0, 0.5, 0), new Vec3(0, 1, 0), r * 1.3, RGB, 30, 200);
             level.sendParticles(ParticleTypes.EXPLOSION_EMITTER, target.x, target.y + 2, target.z, 12, r * 0.25, 3, r * 0.25, 0);
-            level.playSound(null, target.x, target.y, target.z, SoundEvents.GENERIC_EXPLODE.value(), SoundSource.PLAYERS, 16.0F, 0.35F);
-            level.playSound(null, target.x, target.y, target.z, SoundEvents.LIGHTNING_BOLT_THUNDER, SoundSource.PLAYERS, 16.0F, 0.4F);
+            DreadSounds.spell(level, target.x, target.y, target.z, SoundEvents.GENERIC_EXPLODE.value(), 16.0F, 0.35F);
+            DreadSounds.spell(level, target.x, target.y, target.z, SoundEvents.LIGHTNING_BOLT_THUNDER, 16.0F, 0.4F);
             ImpactFrames.trigger(p, target);
             ElementBlast.crater(p, "condensedRuin", target, r, EL);
         });
@@ -344,12 +344,12 @@ public class CondensedRuinStaffItem extends Item {
                         MagicDamage.hit(p, v, dmg * 0.6, 4, EL, null, HitJuice.Weight.HEAVY);
                     }
                     level.sendParticles(ParticleTypes.EXPLOSION, at.x, at.y, at.z, 2, 0.5, 0.5, 0.5, 0);
-                    level.playSound(null, at.x, at.y, at.z, SoundEvents.GENERIC_EXPLODE.value(), SoundSource.PLAYERS, 2.5F, 0.6F + rnd.nextFloat() * 0.3F);
+                    DreadSounds.spell(level, at.x, at.y, at.z, SoundEvents.GENERIC_EXPLODE.value(), 2.5F, 0.6F + rnd.nextFloat() * 0.3F);
                 });
         shot.setPos(origin);
         shot.setDeltaMovement(dir.scale(MagicRules.RUIN_SCATTER_SPEED));
         level.addFreshEntity(shot);
-        if (held % 6 == 0) level.playSound(null, origin.x, origin.y, origin.z, SoundEvents.BLAZE_SHOOT, SoundSource.PLAYERS, 0.9F, 0.5F);
+        if (held % 6 == 0) DreadSounds.spell(level, origin.x, origin.y, origin.z, SoundEvents.BLAZE_SHOOT, 0.9F, 0.5F);
     }
 
     // ---- Ruin Beam ----
@@ -399,8 +399,8 @@ public class CondensedRuinStaffItem extends Item {
             }
         }
         if (held % 10 == 0) {
-            level.playSound(null, p.getX(), p.getEyeY(), p.getZ(), SoundEvents.BEACON_AMBIENT, SoundSource.PLAYERS, 2.0F, 0.5F);
-            level.playSound(null, end.x, end.y, end.z, SoundEvents.FIRE_AMBIENT, SoundSource.PLAYERS, 3.0F, 0.5F);
+            DreadSounds.spell(level, p.getX(), p.getEyeY(), p.getZ(), SoundEvents.BEACON_AMBIENT, 2.0F, 0.5F);
+            DreadSounds.spell(level, end.x, end.y, end.z, SoundEvents.FIRE_AMBIENT, 3.0F, 0.5F);
         }
     }
 
@@ -426,7 +426,7 @@ public class CondensedRuinStaffItem extends Item {
         ServerLevel level = p.serverLevel();
         fx(p, SpellFxPacket.KIND_SIGIL, p.position().add(0, 0.05, 0), Vec3.ZERO, 3.0, RGB, 30, 0);
         level.sendParticles(Fx.inflow(RGB, 1.2F), p.getX(), p.getY() + 1.2, p.getZ(), 30, 0.8, 0.6, 0.8, 0);
-        level.playSound(null, p.getX(), p.getEyeY(), p.getZ(), SoundEvents.RESPAWN_ANCHOR_SET_SPAWN, SoundSource.PLAYERS, 1.2F, 0.5F);
+        DreadSounds.spell(level, p.getX(), p.getEyeY(), p.getZ(), SoundEvents.RESPAWN_ANCHOR_SET_SPAWN, 1.2F, 0.5F);
         return true;
     }
 

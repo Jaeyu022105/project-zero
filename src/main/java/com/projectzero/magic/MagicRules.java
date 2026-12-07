@@ -328,6 +328,10 @@ public final class MagicRules {
     public static final int DREAD_ECHO_TICKS = 7;
     /** Feel. Volume of an ultimate's release; 16 blocks of hearing per point, so ~380 blocks. */
     public static final float DREAD_ULT_VOLUME = 24.0F;
+    /** Feel. Every spell sound is pitched to this share (not under the floor) and made this much louder. */
+    public static final float DREAD_PITCH = 0.72F, DREAD_MIN_PITCH = 0.35F, DREAD_VOLUME = 1.25F;
+    /** Feel. Spell sounds at least this loud get a low echo. */
+    public static final float DREAD_ECHO_FROM = 1.5F;
     /** Feel. Trench of a full-cast beam or hold attack, and its half-width (7 wide). */
     public static final double TERRAIN_TRENCH_LENGTH = 170.0;
     public static final double TERRAIN_TRENCH_RADIUS = 3.5;

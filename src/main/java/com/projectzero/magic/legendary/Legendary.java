@@ -1,5 +1,7 @@
 package com.projectzero.magic.legendary;
 
+import com.projectzero.magic.DreadSounds;
+
 import com.projectzero.magic.BlockBlast;
 import com.projectzero.magic.ImpactFrames;
 import com.projectzero.magic.MagicDamage;
@@ -113,8 +115,8 @@ public final class Legendary {
                 ImpactFrames.onHit(p, e, MagicDamage.hit(p, e, d, 14, el, null, HitJuice.Weight.HEAVY));
             }
             level.sendParticles(ParticleTypes.END_ROD, at.x, at.y + 1, at.z, 40, r * 0.4, 2.0, r * 0.4, 0.08);
-            level.playSound(null, at.x, at.y, at.z, SoundEvents.BEACON_POWER_SELECT, SoundSource.PLAYERS, 2.0F, 1.6F);
-            level.playSound(null, at.x, at.y, at.z, SoundEvents.GENERIC_EXPLODE.value(), SoundSource.PLAYERS, 1.2F, 1.2F);
+            DreadSounds.spell(level, at.x, at.y, at.z, SoundEvents.BEACON_POWER_SELECT, 2.0F, 1.6F);
+            DreadSounds.spell(level, at.x, at.y, at.z, SoundEvents.GENERIC_EXPLODE.value(), 1.2F, 1.2F);
             BlockBlast.crater(p, TERRAIN, at, r * 0.6, el, MagicRules.BLAST_HARDNESS);
         });
     }

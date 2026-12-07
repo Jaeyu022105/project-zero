@@ -39,6 +39,24 @@ public final class DreadSounds {
         return s.get();
     }
 
+    /**
+     * Every spell sound goes through here: pitched down (×{@link MagicRules#DREAD_PITCH}), a little louder,
+     * and louder ones get a low echo, so the existing spell sounds read heavier and more ominous.
+     */
+    public static void spell(net.minecraft.world.level.Level level, double x, double y, double z, SoundEvent ev, float volume, float pitch) {
+        float p = Math.max(MagicRules.DREAD_MIN_PITCH, pitch * MagicRules.DREAD_PITCH);
+        float v = volume * MagicRules.DREAD_VOLUME;
+        level.playSound(null, x, y, z, ev, SoundSource.PLAYERS, v, p);
+        if (v >= MagicRules.DREAD_ECHO_FROM && level instanceof ServerLevel sl) {
+            MagicScheduler.later(MagicRules.DREAD_ECHO_TICKS, () -> sl.playSound(null, x, y, z, ev, SoundSource.PLAYERS, v * 0.4F, p * 0.9F));
+        }
+    }
+
+    public static void spell(net.minecraft.world.level.Level level, double x, double y, double z,
+                             net.minecraft.core.Holder<SoundEvent> ev, float volume, float pitch) {
+        spell(level, x, y, z, ev.value(), volume, pitch);
+    }
+
     /** One sound now, then two lower, quieter echoes. */
     public static void echo(ServerLevel level, Vec3 at, SoundEvent ev, float volume, float pitch) {
         play(level, at, ev, volume, pitch);

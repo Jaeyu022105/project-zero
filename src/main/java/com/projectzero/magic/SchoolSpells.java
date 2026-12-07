@@ -94,7 +94,7 @@ public final class SchoolSpells {
     }
 
     private static void sound(ServerPlayer p, net.minecraft.sounds.SoundEvent s, float vol, float pitch) {
-        p.serverLevel().playSound(null, p.getX(), p.getEyeY(), p.getZ(), s, SoundSource.PLAYERS, vol, pitch);
+        DreadSounds.spell(p.serverLevel(), p.getX(), p.getEyeY(), p.getZ(), s, vol, pitch);
     }
 
     // ================= Arcane (§6a) =================
@@ -405,7 +405,7 @@ public final class SchoolSpells {
                 level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.PACKED_ICE.defaultBlockState()),
                         ground.x, ground.y + 0.2, ground.z, 8, 0.25, 0.1, 0.25, 0.1);
                 // TODO(sound): our own ice eruption.
-                level.playSound(null, ground.x, ground.y, ground.z, SoundEvents.GLASS_PLACE, SoundSource.PLAYERS, 0.7F, 0.7F + 0.05F * step);
+                DreadSounds.spell(level, ground.x, ground.y, ground.z, SoundEvents.GLASS_PLACE, 0.7F, 0.7F + 0.05F * step);
             });
         }
         sound(p, SoundEvents.AMETHYST_BLOCK_BREAK, 0.8F, 0.6F);
@@ -510,7 +510,7 @@ public final class SchoolSpells {
                 dest.x, dest.y + 1, dest.z, 0.18F, rgb, 10, 0));
         level.sendParticles(ParticleTypes.ELECTRIC_SPARK, dest.x, dest.y + 1, dest.z, 16, 0.4, 0.6, 0.4, 0.15);
         // TODO(sound): our own thunder step.
-        level.playSound(null, from.x, from.y, from.z, SoundEvents.TRIDENT_THUNDER.value(), SoundSource.PLAYERS, 0.4F, 1.7F);
+        DreadSounds.spell(level, from.x, from.y, from.z, SoundEvents.TRIDENT_THUNDER.value(), 0.4F, 1.7F);
         return true;
     }
 
@@ -548,7 +548,7 @@ public final class SchoolSpells {
                     ModNetwork.sendToTrackingAndSelf(owner, new SpellFxPacket(SpellFxPacket.KIND_RING, pos.x, pos.y, pos.z, 0, 1, 0,
                             (float) sigil.radius() + 0.5F, MagicElement.STORM.edge, 8, 10));
                     ElementBlast.crater(owner, "staticSnare", pos, ElementBlast.radius(c, ElementBlast.Tier.MID) * 0.6, MagicElement.STORM);
-                    lv.playSound(null, pos.x, pos.y, pos.z, SoundEvents.TRIDENT_THUNDER.value(), SoundSource.PLAYERS, 0.4F, 1.6F);
+                    DreadSounds.spell(lv, pos.x, pos.y, pos.z, SoundEvents.TRIDENT_THUNDER.value(), 0.4F, 1.6F);
                 });
         level.sendParticles(Fx.rune(c.spec().element().edge, 0.8F), at.x, at.y + 0.05, at.z, 4, 0.3, 0.02, 0.3, 0.01);
         sound(p, SoundEvents.AMETHYST_BLOCK_PLACE, 0.6F, 1.3F);

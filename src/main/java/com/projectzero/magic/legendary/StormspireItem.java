@@ -1,5 +1,7 @@
 package com.projectzero.magic.legendary;
 
+import com.projectzero.magic.DreadSounds;
+
 import com.projectzero.magic.MagicDamage;
 import com.projectzero.magic.MagicElement;
 import com.projectzero.network.ModNetwork;
@@ -47,7 +49,7 @@ public class StormspireItem extends Item {
                 double reach = com.projectzero.magic.MagicRules.LEGENDARY_BEAM_REACH;
                 Vec3 to = from.add(Legendary.aim(p, reach).subtract(from).normalize().scale(reach));
                 Legendary.beam(p, from, to, 1.0, 18, MagicElement.STORM, 0xBFD4FF, false, 1.2);
-                p.serverLevel().playSound(null, to.x, to.y, to.z, SoundEvents.LIGHTNING_BOLT_THUNDER, SoundSource.PLAYERS, 3.0F, 1.2F);
+                DreadSounds.spell(p.serverLevel(), to.x, to.y, to.z, SoundEvents.LIGHTNING_BOLT_THUNDER, 3.0F, 1.2F);
             }
             if (!p.isShiftKeyDown()) {
                 chain(p);
@@ -81,7 +83,7 @@ public class StormspireItem extends Item {
             Legendary.holdBeam(p, held, 1.0, 18 * 0.25, MagicElement.STORM, 0xBFD4FF);
             if (held % 25 == 0 && held > 0) {
                 Vec3 at = com.projectzero.magic.ElementBlast.farAim(p, com.projectzero.magic.MagicRules.aimRange());
-                p.serverLevel().playSound(null, at.x, at.y, at.z, SoundEvents.LIGHTNING_BOLT_THUNDER, SoundSource.PLAYERS, 3.0F, 0.6F);
+                DreadSounds.spell(p.serverLevel(), at.x, at.y, at.z, SoundEvents.LIGHTNING_BOLT_THUNDER, 3.0F, 0.6F);
             }
         }
     }
@@ -109,8 +111,7 @@ public class StormspireItem extends Item {
             cur = next;
             reach = 9;
         }
-        level.playSound(null, p.getX(), p.getY() + 1, p.getZ(), SoundEvents.TRIDENT_THUNDER.value(), SoundSource.PLAYERS, 1.0F,
-                cur == null ? 1.8F : 1.3F);
+        DreadSounds.spell(level, p.getX(), p.getY() + 1, p.getZ(), SoundEvents.TRIDENT_THUNDER.value(), 1.0F, cur == null ? 1.8F : 1.3F);
     }
 
     private static LivingEntity nearest(ServerPlayer p, Vec3 from, double reach, Set<Integer> skip, Vec3 cone) {

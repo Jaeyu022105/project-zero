@@ -109,7 +109,7 @@ public final class GrandSpells {
     }
 
     private static void sound(ServerLevel level, Vec3 at, SoundEvent s, float vol, float pitch) {
-        level.playSound(null, at.x, at.y, at.z, s, SoundSource.PLAYERS, vol, pitch);
+        DreadSounds.spell(level, at.x, at.y, at.z, s, vol, pitch);
     }
 
     /** What the crosshair is on, up to {@code range} blocks (blocks only). */
@@ -377,8 +377,7 @@ public final class GrandSpells {
                 if (r.held() && since >= k / 2) {
                     Vec3 dir = target.subtract(r.position()).normalize();
                     r.launch(dir.scale(o.speed));
-                    p.serverLevel().playSound(null, r.getX(), r.getY(), r.getZ(), SoundEvents.ARMOR_EQUIP_TURTLE.value(),
-                            SoundSource.PLAYERS, 0.7F, 0.6F);
+                    DreadSounds.spell(p.serverLevel(), r.getX(), r.getY(), r.getZ(), SoundEvents.ARMOR_EQUIP_TURTLE.value(), 0.7F, 0.6F);
                 }
             }
             if (o.rocks.stream().noneMatch(SpellProjectileEntity::held)) it.remove();
@@ -555,7 +554,7 @@ public final class GrandSpells {
             if (now % 2 == 0) {
                 level.sendParticles(Fx.mote(v.el.edge, 0.8F), v.center.x, v.center.y, v.center.z, 6, v.reach * 0.4, v.reach * 0.3, v.reach * 0.4, -0.15);
             }
-            if (now % 20 == 0) level.playSound(null, v.center.x, v.center.y, v.center.z, SoundEvents.PORTAL_AMBIENT, SoundSource.PLAYERS, 0.8F, 0.6F);
+            if (now % 20 == 0) DreadSounds.spell(level, v.center.x, v.center.y, v.center.z, SoundEvents.PORTAL_AMBIENT, 0.8F, 0.6F);
         }
     }
 
@@ -592,8 +591,7 @@ public final class GrandSpells {
                     blade.setDeltaMovement(dir.scale(1.9));
                     level.addFreshEntity(blade);
                 }
-                if (rnd.nextInt(3) == 0) level.playSound(null, target.x, target.y, target.z, SoundEvents.TRIDENT_RIPTIDE_1.value(),
-                        SoundSource.PLAYERS, 0.6F, 1.6F);
+                if (rnd.nextInt(3) == 0) DreadSounds.spell(level, target.x, target.y, target.z, SoundEvents.TRIDENT_RIPTIDE_1.value(), 0.6F, 1.6F);
             });
         }
         sound(level, p.position(), SoundEvents.ILLUSIONER_PREPARE_MIRROR, 1.2F, 0.8F);
@@ -638,7 +636,7 @@ public final class GrandSpells {
                 w.setPos(open);
                 w.setDeltaMovement(dir.scale(2.2));
                 level.addFreshEntity(w);
-                level.playSound(null, open.x, open.y, open.z, SoundEvents.TRIDENT_THROW.value(), SoundSource.PLAYERS, 0.5F, 1.2F + rnd.nextFloat() * 0.3F);
+                DreadSounds.spell(level, open.x, open.y, open.z, SoundEvents.TRIDENT_THROW.value(), 0.5F, 1.2F + rnd.nextFloat() * 0.3F);
             });
         }
         sound(level, p.position(), SoundEvents.ILLUSIONER_CAST_SPELL, 1.0F, 0.7F);
@@ -702,7 +700,7 @@ public final class GrandSpells {
                         (level.random.nextDouble() - 0.5) * d.radius * 1.6);
                 level.sendParticles(ParticleTypes.FLAME, at.x, at.y, at.z, 4, 0.3, 0.3, 0.3, 0.02);
             }
-            if (now % 16 == 0) level.playSound(null, d.center.x, d.center.y, d.center.z, SoundEvents.FIRE_AMBIENT, SoundSource.PLAYERS, 1.4F, 0.7F);
+            if (now % 16 == 0) DreadSounds.spell(level, d.center.x, d.center.y, d.center.z, SoundEvents.FIRE_AMBIENT, 1.4F, 0.7F);
         }
     }
 
@@ -746,7 +744,7 @@ public final class GrandSpells {
                     (float) (r * 0.8), 0xFFFFFF, 26, el.ordinal()));
             ElementBlast.crater(p, "zeroPoint", center, ElementBlast.radius(c, ElementBlast.Tier.ULT), el);
             ImpactFrames.trigger(p, center);
-            level.playSound(null, center.x, center.y, center.z, SoundEvents.WARDEN_SONIC_BOOM, SoundSource.PLAYERS, 8.0F, 0.4F);
+            DreadSounds.spell(level, center.x, center.y, center.z, SoundEvents.WARDEN_SONIC_BOOM, 8.0F, 0.4F);
         });
         return true;
     }
@@ -817,14 +815,14 @@ public final class GrandSpells {
                         le.setDeltaMovement(le.getDeltaMovement().x, friend ? 1.15 : 0.9, le.getDeltaMovement().z);
                         le.resetFallDistance();
                         le.hurtMarked = true;
-                        level.playSound(null, le.getX(), le.getY(), le.getZ(), SoundEvents.SLIME_JUMP, SoundSource.PLAYERS, 0.7F, 1.4F);
+                        DreadSounds.spell(level, le.getX(), le.getY(), le.getZ(), SoundEvents.SLIME_JUMP, 0.7F, 1.4F);
                     }
                 } else if (!friend) {
                     // Wall: mobs are thrown back off whichever face they hit.
                     Vec3 push = l.normal.scale(side * 1.0).add(0, 0.35, 0);
                     le.setDeltaMovement(push);
                     le.hurtMarked = true;
-                    if (le.tickCount % 10 == 0) level.playSound(null, le.getX(), le.getY(), le.getZ(), SoundEvents.SHIELD_BLOCK, SoundSource.PLAYERS, 0.6F, 1.5F);
+                    if (le.tickCount % 10 == 0) DreadSounds.spell(level, le.getX(), le.getY(), le.getZ(), SoundEvents.SHIELD_BLOCK, 0.6F, 1.5F);
                 } else if (le.getDeltaMovement().y < -0.25 && Math.abs(rel.dot(l.v) - l.halfV) < 1.2) {
                     // You can bounce off the top edge of a wall too.
                     le.setDeltaMovement(le.getDeltaMovement().x, 1.0, le.getDeltaMovement().z);

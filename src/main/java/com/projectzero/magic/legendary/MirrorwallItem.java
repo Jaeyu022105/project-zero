@@ -1,5 +1,7 @@
 package com.projectzero.magic.legendary;
 
+import com.projectzero.magic.DreadSounds;
+
 import com.projectzero.ProjectZero;
 import com.projectzero.magic.MagicDamage;
 import com.projectzero.magic.MagicElement;
@@ -64,8 +66,8 @@ public class MirrorwallItem extends ShieldItem {
         }
         ModNetwork.sendToTrackingAndSelf(p, new SpellFxPacket(SpellFxPacket.KIND_RING, c.x, c.y + 0.6, c.z, 0, 0, 0,
                 6.0F, 0xDDEEFF, 12, 60));
-        p.serverLevel().playSound(null, c.x, c.y + 1, c.z, SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.PLAYERS, 1.5F, 1.4F);
-        p.serverLevel().playSound(null, c.x, c.y + 1, c.z, SoundEvents.SHIELD_BLOCK, SoundSource.PLAYERS, 1.0F, 0.7F);
+        DreadSounds.spell(p.serverLevel(), c.x, c.y + 1, c.z, SoundEvents.AMETHYST_BLOCK_RESONATE, 1.5F, 1.4F);
+        DreadSounds.spell(p.serverLevel(), c.x, c.y + 1, c.z, SoundEvents.SHIELD_BLOCK, 1.0F, 0.7F);
     }
 
     @Override

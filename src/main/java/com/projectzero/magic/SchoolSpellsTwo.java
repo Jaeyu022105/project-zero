@@ -109,7 +109,7 @@ public final class SchoolSpellsTwo {
     }
 
     private static void sound(ServerPlayer p, SoundEvent s, float vol, float pitch) {
-        p.serverLevel().playSound(null, p.getX(), p.getEyeY(), p.getZ(), s, SoundSource.PLAYERS, vol, pitch);
+        DreadSounds.spell(p.serverLevel(), p.getX(), p.getEyeY(), p.getZ(), s, vol, pitch);
     }
 
     private static void noTarget(ServerPlayer p) {
@@ -418,7 +418,7 @@ public final class SchoolSpellsTwo {
                 (float) r, c.spec().element().edge, 14, 30));
         level.sendParticles(ParticleTypes.SPORE_BLOSSOM_AIR, at.x, at.y + 0.5, at.z, 40, r * 0.5, 0.6, r * 0.5, 0.01);
         level.sendParticles(Fx.mote(c.spec().element().edge, 1.0F), at.x, at.y + 0.5, at.z, 16, r * 0.5, 0.5, r * 0.5, 0.02);
-        level.playSound(null, at.x, at.y, at.z, SoundEvents.MOSS_BREAK, SoundSource.PLAYERS, 1.0F, 0.5F);
+        DreadSounds.spell(level, at.x, at.y, at.z, SoundEvents.MOSS_BREAK, 1.0F, 0.5F);
         ElementBlast.crater(c, "sporeBurst", at, ElementBlast.radius(c, ElementBlast.Tier.MID));
         return true;
     }
@@ -489,7 +489,7 @@ public final class SchoolSpellsTwo {
             }
             level.playSound(null, mid.x, mid.y, mid.z, SoundEvents.ROOTED_DIRT_BREAK, SoundSource.BLOCKS, 0.8F, 0.7F);
         });
-        level.playSound(null, mid.x, mid.y, mid.z, SoundEvents.ROOTS_PLACE, SoundSource.PLAYERS, 1.2F, 0.6F);
+        DreadSounds.spell(level, mid.x, mid.y, mid.z, SoundEvents.ROOTS_PLACE, 1.2F, 0.6F);
         return true;
     }
 
@@ -651,7 +651,7 @@ public final class SchoolSpellsTwo {
             ModNetwork.sendToTrackingAndSelf(p, new SpellFxPacket(SpellFxPacket.KIND_RING, hit.x, hit.y, hit.z, 0, 0, 0,
                     (float) (r + 0.6), rgb, 10, 20));
             level.sendParticles(Fx.shard(rgb, 1.0F), hit.x, hit.y + 0.3, hit.z, 12, r * 0.4, 0.2, r * 0.4, 0.15);
-            level.playSound(null, hit.x, hit.y, hit.z, SoundEvents.ANVIL_LAND, SoundSource.PLAYERS, 0.6F, 1.6F);
+            DreadSounds.spell(level, hit.x, hit.y, hit.z, SoundEvents.ANVIL_LAND, 0.6F, 1.6F);
             ElementBlast.crater(c, "spectralBlade", hit, ElementBlast.radius(c, ElementBlast.Tier.MID));
         });
         sound(p, SoundEvents.AMETHYST_BLOCK_RESONATE, 0.8F, 1.3F);

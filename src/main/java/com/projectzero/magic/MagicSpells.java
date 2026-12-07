@@ -123,8 +123,7 @@ public final class MagicSpells {
             ConjuredBolts.conjure(c, speed, size * 0.85F, c.damage(base * split), 1.5F, life);
         }
         // TODO(sound): our own glassy flick per chain step.
-        level.playSound(null, p.getX(), p.getEyeY(), p.getZ(), SoundEvents.AMETHYST_BLOCK_CHIME,
-                SoundSource.PLAYERS, 0.8F, 1.4F + c.chainStep() * 0.15F);
+        DreadSounds.spell(level, p.getX(), p.getEyeY(), p.getZ(), SoundEvents.AMETHYST_BLOCK_CHIME, 0.8F, 1.4F + c.chainStep() * 0.15F);
         return true;
     }
 
@@ -219,10 +218,8 @@ public final class MagicSpells {
             p.hurtMarked = true;
         }
         // TODO(sound): our own ray release (bright lance) by tier.
-        level.playSound(null, p.getX(), p.getEyeY(), p.getZ(), SoundEvents.BEACON_POWER_SELECT,
-                SoundSource.PLAYERS, 0.7F + 0.1F * c.tier(), 1.9F - 0.2F * c.tier());
-        level.playSound(null, p.getX(), p.getEyeY(), p.getZ(), SoundEvents.ILLUSIONER_CAST_SPELL,
-                SoundSource.PLAYERS, 0.5F, 1.5F);
+        DreadSounds.spell(level, p.getX(), p.getEyeY(), p.getZ(), SoundEvents.BEACON_POWER_SELECT, 0.7F + 0.1F * c.tier(), 1.9F - 0.2F * c.tier());
+        DreadSounds.spell(level, p.getX(), p.getEyeY(), p.getZ(), SoundEvents.ILLUSIONER_CAST_SPELL, 0.5F, 1.5F);
         return true;
     }
 
@@ -265,8 +262,7 @@ public final class MagicSpells {
                 (float) radius, c.spec().element().edge, 10, 30));
         level.sendParticles(Fx.shard(c.spec().element().edge, 0.9F), at.x, at.y, at.z, 16, radius * 0.4, 0.3, radius * 0.4, 0.2);
         // TODO(sound): our own mana shove.
-        level.playSound(null, p.getX(), p.getY(), p.getZ(), SoundEvents.BREEZE_WIND_CHARGE_BURST.value(),
-                SoundSource.PLAYERS, 0.8F, 1.3F);
+        DreadSounds.spell(level, p.getX(), p.getY(), p.getZ(), SoundEvents.BREEZE_WIND_CHARGE_BURST.value(), 0.8F, 1.3F);
         return true;
     }
 
@@ -301,8 +297,8 @@ public final class MagicSpells {
                 dest.x, dest.y + 1, dest.z, 0.2F, rgb, 8, 0));
         level.sendParticles(Fx.inflow(rgb, 0.9F), dest.x, dest.y + 1, dest.z, 14, 0.6, 0.8, 0.6, 0.0);
         // TODO(sound): our own blink whoosh.
-        level.playSound(null, from.x, from.y, from.z, SoundEvents.ENDERMAN_TELEPORT, SoundSource.PLAYERS, 0.5F, 1.6F);
-        level.playSound(null, dest.x, dest.y, dest.z, SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.PLAYERS, 0.8F, 1.8F);
+        DreadSounds.spell(level, from.x, from.y, from.z, SoundEvents.ENDERMAN_TELEPORT, 0.5F, 1.6F);
+        DreadSounds.spell(level, dest.x, dest.y, dest.z, SoundEvents.AMETHYST_BLOCK_RESONATE, 0.8F, 1.8F);
         return true;
     }
 
