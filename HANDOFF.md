@@ -4963,3 +4963,8 @@ Jaime asked to start polishing the two-day Gemini backlog. Magic (another member
 **Verification Executed**
 - Preview renders (`/mnt/project-files/previews/duskborn-3d-models.png`); feet meet the ground.
 - Not compiled here (sandbox can't reach maven.minecraftforge.net); run `build-main.bat`. Not tested in game.
+
+### 2026-12-07 Claude: backlog polish batch 8 (Hanging Mist Sect skins)
+- Redrew all ten sect role skins (gatekeeper, master, four elders, senior/outer disciple, herbalist, scripture keeper) with `tools/textures/sect_npcs.py`: layered robes with sashes, shaved heads/buns/beards per role, muted mist/stone palette, no gold. Sect members stay on the player model (they are human).
+- Magic (Duskborn Spellblade, DuskbornRenderer) and wyverns untouched by request.
+- Needs build-main.bat and an in-game look; not compiled in the sandbox (no Forge maven access).

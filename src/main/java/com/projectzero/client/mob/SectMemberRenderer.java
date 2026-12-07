@@ -12,7 +12,7 @@ import net.minecraft.resources.ResourceLocation;
  * Placeholder renderer for Hanging Mist Sect NPCs reusing vanilla {@link PlayerModel}
  * (same pattern as {@code AssociationStaffRenderer}) with role-specific flat 64x64 skins.
  *
- * <p>TODO(claude-art): replace flat placeholder skins under {@code textures/entity/sect/}.
+ * <p>Skins under {@code textures/entity/sect/} are drawn by tools/textures/sect_npcs.py.
  */
 public class SectMemberRenderer
         extends HumanoidMobRenderer<SectMemberEntity, SectMemberRenderer.SectModel> {
