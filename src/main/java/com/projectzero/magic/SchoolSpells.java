@@ -121,6 +121,8 @@ public final class SchoolSpells {
         Vec3 prism = from.add(p.getLookAngle().scale(0.8));
         int rgb = c.spec().element().edge;
         HitJuice.Weight weight = c.fullCast() ? HitJuice.Weight.HEAVY : HitJuice.Weight.LIGHT;
+        // A full charge leaves the central ray on your gaze, swelling like the Ruin Beam.
+        if (c.fullCast()) SwellBeam.linger(c, "prismLance", c.damage(base) * 0.25, MagicRules.SWELL_GROW_AFTER - 5);
         Set<UUID> struck = new HashSet<>();
         int landed = 0;
         for (int i = 0; i < rays; i++) {
@@ -307,7 +309,11 @@ public final class SchoolSpells {
         int every = GsonHelper.getAsInt(params, "interval_ticks", 4);
         if (t == 0) HEAT.remove(p.getUUID());
         // The beam melts a glassy trench ahead of where it touches (sweep it to cut a line ~95 long).
-        ElementBlast.channelDig(c, "searingBeam", t, p.getEyePosition(), p.getLookAngle());
+        // Held on, it swells like the Ruin Beam (thin for 35 ticks, then up to radius 35) and bores to full range.
+        double swell = SwellBeam.radius(c.level(), c.wand(), t, MagicRules.SWELL_START_RADIUS);
+        boolean grown = t >= MagicRules.SWELL_GROW_AFTER;
+        SwellBeam.tick(p, "searingBeam", t, c.castOrigin(), p.getLookAngle(), swell, c.spec().element(), c.spec().element().edge,
+                grown ? c.damage(d(params, "damage", 2.0)) : 0, grown);
         if (t % every != 0) return true;
         double range = d(params, "range", 16.0);
         double width = 0.25 * c.scale();

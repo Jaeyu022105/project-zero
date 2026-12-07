@@ -42,6 +42,8 @@ public class SpellProjectileEntity extends Projectile implements ParryableProjec
     public static final int KIND_ROCK = 5;
     /** A conjured weapon, drawn from {@link #model()} (an index into the renderer's weapon list). */
     public static final int KIND_WEAPON = 6;
+    /** Weapon models from here up draw as God Wand's golden blades (client option godWandArt; else a vanilla sword). */
+    public static final int GOLD_BLADE_MODEL = 1000;
     /** A slow dark orb (Pull). */
     public static final int KIND_ORB = 7;
 

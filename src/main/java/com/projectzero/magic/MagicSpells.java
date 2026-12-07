@@ -208,6 +208,7 @@ public final class MagicSpells {
         if (block.getType() != HitResult.Type.MISS) {
             if (c.tier() > 0) {
                 ElementBlast.trench(c, "piercingRay", end.subtract(look.scale(0.5)), look, ElementBlast.trenchLength(c, ElementBlast.charge(c)));
+                if (full) SwellBeam.linger(c, "piercingRay", c.damage(base) * 0.25, MagicRules.SWELL_GROW_AFTER - 5);
             } else {
                 ElementBlast.crater(c, "piercingRay", end, ElementBlast.radius(c, ElementBlast.Tier.BOLT));
             }

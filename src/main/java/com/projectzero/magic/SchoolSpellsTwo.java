@@ -289,7 +289,10 @@ public final class SchoolSpellsTwo {
             return false;
         }
         int every = i(params, "interval_ticks", 5);
-        ElementBlast.channelDig(c, "soulSiphon", t, p.getEyePosition(), target.getBoundingBox().getCenter().subtract(p.getEyePosition()));
+        // Held on, the siphon's line swells (thin for 35 ticks, then up to radius 35) and bores past the target.
+        SwellBeam.tick(p, "soulSiphon", t, p.getEyePosition(), target.getBoundingBox().getCenter().subtract(p.getEyePosition()),
+                SwellBeam.radius(c.level(), c.wand(), t, MagicRules.SWELL_START_RADIUS), c.spec().element(), c.spec().element().edge,
+                0, t >= MagicRules.SWELL_GROW_AFTER);
         if (t % every == 0) {
             float before = target.getHealth();
             MagicDamage.hit(p, target, c.damage(d(params, "damage", 1.5)), 0.5, c.spec().element(), null, HitJuice.Weight.LIGHT);

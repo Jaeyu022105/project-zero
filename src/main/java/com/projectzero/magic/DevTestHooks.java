@@ -70,7 +70,7 @@ public final class DevTestHooks {
             ok = b.fire(c);
         } else if (ch != null) {
             ok = ch.tick(c, 0);
-            for (int t = 1; t < 60; t++) {
+            for (int t = 1; t < 200; t++) {
                 int tt = t;
                 MagicScheduler.later(t, () -> {
                     if (p.isAlive()) ch.tick(c, tt);

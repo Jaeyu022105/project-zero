@@ -48,14 +48,47 @@ public class StormspireItem extends Item {
                 Vec3 to = from.add(Legendary.aim(p, reach).subtract(from).normalize().scale(reach));
                 Legendary.beam(p, from, to, 1.0, 18, MagicElement.STORM, 0xBFD4FF, false, 1.2);
                 p.serverLevel().playSound(null, to.x, to.y, to.z, SoundEvents.LIGHTNING_BOLT_THUNDER, SoundSource.PLAYERS, 3.0F, 1.2F);
-                p.getCooldowns().addCooldown(this, 120);
-            } else {
+            }
+            if (!p.isShiftKeyDown()) {
                 chain(p);
                 p.getCooldowns().addCooldown(this, 24);
             }
         }
+        if (player.isShiftKeyDown()) {
+            // Keep holding: the bolt stays as a beam and swells (cooldown when you let go).
+            player.startUsingItem(hand);
+            player.swing(hand);
+            return InteractionResultHolder.consume(stack);
+        }
         player.swing(hand);
         return InteractionResultHolder.sidedSuccess(stack, level.isClientSide());
+    }
+
+    @Override
+    public int getUseDuration(ItemStack stack, LivingEntity entity) {
+        return 72000;
+    }
+
+    @Override
+    public net.minecraft.world.item.UseAnim getUseAnimation(ItemStack stack) {
+        return net.minecraft.world.item.UseAnim.BOW;
+    }
+
+    @Override
+    public void onUseTick(Level level, LivingEntity entity, ItemStack stack, int remaining) {
+        if (entity instanceof ServerPlayer p) {
+            int held = getUseDuration(stack, entity) - remaining;
+            Legendary.holdBeam(p, held, 1.0, 18 * 0.25, MagicElement.STORM, 0xBFD4FF);
+            if (held % 25 == 0 && held > 0) {
+                Vec3 at = com.projectzero.magic.ElementBlast.farAim(p, com.projectzero.magic.MagicRules.aimRange());
+                p.serverLevel().playSound(null, at.x, at.y, at.z, SoundEvents.LIGHTNING_BOLT_THUNDER, SoundSource.PLAYERS, 3.0F, 0.6F);
+            }
+        }
+    }
+
+    @Override
+    public void releaseUsing(ItemStack stack, Level level, LivingEntity entity, int remaining) {
+        if (entity instanceof Player pl) pl.getCooldowns().addCooldown(this, 120 + (getUseDuration(stack, entity) - remaining) / 2);
     }
 
     private static void chain(ServerPlayer p) {

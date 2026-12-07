@@ -122,9 +122,13 @@ public final class ElementBlast {
      * far never makes the server load or generate terrain mid-tick. Null on a miss.
      */
     public static Vec3 farHit(ServerPlayer p, double range) {
+        return farHit(p, p.getEyePosition(), p.getLookAngle(), range);
+    }
+
+    /** {@link #farHit(ServerPlayer, double)} along any ray. */
+    public static Vec3 farHit(ServerPlayer p, Vec3 eye, Vec3 dir, double range) {
         ServerLevel level = p.serverLevel();
-        Vec3 eye = p.getEyePosition();
-        Vec3 d = p.getLookAngle().normalize();
+        Vec3 d = dir.normalize();
         for (double s = 0; s < range; s += 16) {
             Vec3 a = eye.add(d.scale(s)), b = eye.add(d.scale(Math.min(range, s + 16)));
             if (!level.hasChunkAt(net.minecraft.core.BlockPos.containing(b))) return null;

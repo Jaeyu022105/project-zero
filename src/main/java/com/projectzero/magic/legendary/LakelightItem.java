@@ -77,10 +77,33 @@ public class LakelightItem extends SwordItem {
             p.serverLevel().playSound(null, p.getX(), p.getY() + 1, p.getZ(), SoundEvents.WARDEN_SONIC_BOOM, SoundSource.PLAYERS, 1.0F, 1.8F);
             p.push(-dir.x * 0.4, 0.05, -dir.z * 0.4);
             p.hurtMarked = true;
-            p.getCooldowns().addCooldown(this, 160);
         }
+        // Keep holding: the surge stays and swells (cooldown when you let go).
+        player.startUsingItem(hand);
         player.swing(hand);
-        return InteractionResultHolder.sidedSuccess(stack, level.isClientSide());
+        return InteractionResultHolder.consume(stack);
+    }
+
+    @Override
+    public int getUseDuration(ItemStack stack, LivingEntity entity) {
+        return 72000;
+    }
+
+    @Override
+    public net.minecraft.world.item.UseAnim getUseAnimation(ItemStack stack) {
+        return net.minecraft.world.item.UseAnim.BOW;
+    }
+
+    @Override
+    public void onUseTick(Level level, LivingEntity entity, ItemStack stack, int remaining) {
+        if (entity instanceof ServerPlayer p) {
+            Legendary.holdBeam(p, getUseDuration(stack, entity) - remaining, 1.4, 22 * 0.25, MagicElement.SUN, 0xFFF2B0);
+        }
+    }
+
+    @Override
+    public void releaseUsing(ItemStack stack, Level level, LivingEntity entity, int remaining) {
+        if (entity instanceof Player pl) pl.getCooldowns().addCooldown(this, 160 + (getUseDuration(stack, entity) - remaining) / 2);
     }
 
     @Override

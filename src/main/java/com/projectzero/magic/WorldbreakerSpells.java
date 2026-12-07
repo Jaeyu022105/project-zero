@@ -451,7 +451,7 @@ public final class WorldbreakerSpells {
             Vec3 off = new Vec3((rnd.nextDouble() - 0.5) * 22, 8 + rnd.nextDouble() * 9, -3 - rnd.nextDouble() * 9);
             offsets.add(off);
             SpellProjectileEntity s = SpellProjectileEntity.create(level, p, el, 1.3F, (float) dmg, 12F, 1, ticks + 120)
-                    .kind(SpellProjectileEntity.KIND_WEAPON).model(rnd.nextInt(64)).hold(true);
+                    .kind(SpellProjectileEntity.KIND_WEAPON).model(SpellProjectileEntity.GOLD_BLADE_MODEL + rnd.nextInt(3)).hold(true);
             s.setPos(place(p, off));
             s.setXRot(-60F);
             s.xRotO = -60F;

@@ -85,6 +85,20 @@ public final class Legendary {
         }
     }
 
+    /**
+     * A legendary beam held past its first surge swells like the Ruin Beam (owner 2026-12-07): thin for
+     * 35 ticks, then wider each tick up to radius 35 at level 200, boring all it touches.
+     */
+    public static void holdBeam(ServerPlayer p, int held, double start, double dmg, MagicElement el, int rgb) {
+        if (held < 2) return;
+        double r = com.projectzero.magic.SwellBeam.radius(MagicRules.level(p), false, held, start);
+        Vec3 from = p.getEyePosition().add(0, -0.3, 0).add(p.getLookAngle().scale(1.2));
+        com.projectzero.magic.SwellBeam.tick(p, TERRAIN, held, from, p.getLookAngle(), r, el, rgb, dmg, true);
+        if (held % 20 == 0) {
+            com.projectzero.magic.DreadSounds.play(p.serverLevel(), from, com.projectzero.magic.DreadSounds.element(el), (float) (1.5 + r * 0.2), 0.8F);
+        }
+    }
+
     /** A pillar of light out of the sky onto {@code at}, after {@code delay} ticks. */
     public static void pillar(ServerPlayer p, Vec3 at, int delay, double r, double dmg, MagicElement el) {
         ServerLevel level = p.serverLevel();

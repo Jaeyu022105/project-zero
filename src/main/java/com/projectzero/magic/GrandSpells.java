@@ -235,6 +235,7 @@ public final class GrandSpells {
                 .onImpact(e -> {
                     Vec3 at = e.position();
                     ElementBlast.trench(p, "spiralDrill", at.subtract(dir.scale(0.5)), dir, tunnel, tunnelR, el);
+                    if (full) SwellBeam.linger(c, "spiralDrill", dmg * 0.15, MagicRules.SWELL_GROW_AFTER - 5);
                     Vec3 deep = at.add(dir.scale(tunnel * 0.9));
                     MagicScheduler.later(Math.max(4, (int) (tunnel * 1.5)), () -> {
                         if (p.serverLevel() != level) return;
@@ -517,6 +518,8 @@ public final class GrandSpells {
         ModNetwork.sendToTrackingAndSelf(p, new SpellFxPacket(SpellFxPacket.KIND_BEAM, from.x, from.y, from.z, end.x, end.y, end.z,
                 (float) (radius * 2.0), 0xFFFFFF, 30, 3));
         BlockBlast.tunnel(p, "erasure", from, dir, len, radius, el, MagicRules.BLAST_HARDNESS_ULTIMATE);
+        // The erasing light stays on your gaze and swells (up to radius 35 at level 200).
+        SwellBeam.linger(c, "erasure", dmg * 0.2, MagicRules.SWELL_GROW_AFTER - 5);
         boom(p, from, 3.0, el, true);
         ImpactFrames.trigger(p, from);
         sound(level, from, SoundEvents.WARDEN_SONIC_BOOM, 4.0F, 0.6F);
@@ -579,7 +582,7 @@ public final class GrandSpells {
                     Vec3 from = at.add((rnd.nextDouble() - 0.5) * 3, 16 + rnd.nextDouble() * 4, (rnd.nextDouble() - 0.5) * 3);
                     Vec3 dir = at.subtract(from).normalize();
                     SpellProjectileEntity blade = SpellProjectileEntity.create(level, p, el, 1.1F, (float) dmg, 3F, 1, 24)
-                            .kind(SpellProjectileEntity.KIND_WEAPON).model(rnd.nextInt(64))
+                            .kind(SpellProjectileEntity.KIND_WEAPON).model(SpellProjectileEntity.GOLD_BLADE_MODEL + rnd.nextInt(3))
                             .onImpact(e -> {
                                 if (rnd.nextInt(4) == 0) ElementBlast.crater(p, "bladeRain", e.position(), ElementBlast.radius(c, ElementBlast.Tier.BOLT) * 0.6, el);
                             });

@@ -271,6 +271,19 @@ public final class MagicRules {
     public static final int RUIN_DETONATION_COOLDOWN = 600;
     /** Feel. How long the storm a Grand Detonation charge calls in lasts (1 min). */
     public static final int RUIN_STORM_TICKS = 1200;
+    /**
+     * Feel. Swelling beams (owner, 2026-12-07: the same scale on every spell): held and full-charge beams
+     * start ~3 wide, then after 35 ticks widen ×1.026 a tick up to radius 35 at level 200 (scaled by level,
+     * wands ×0.65). A full-charge one-shot beam (Piercing Ray, Prism Lance, Erasure, Spiral Drill) lingers
+     * this long after it fires, following your gaze; legendary beams swell while the item is held.
+     */
+    public static final double SWELL_START_RADIUS = 1.5, SWELL_GROWTH = 1.026, SWELL_MAX_RADIUS = 35.0;
+    public static final int SWELL_GROW_AFTER = 35, SWELL_LINGER_TICKS = 160;
+    /** Feel. A swelling beam bores a stretch this long every few ticks; past the trench cap it blasts a crater this often. */
+    public static final double SWELL_DIG = 18.0;
+    public static final int SWELL_DIG_EVERY = 5, SWELL_CRATER_EVERY = 20;
+    /** Balance. A swelling beam's own hits come every this many ticks. */
+    public static final int SWELL_HIT_EVERY = 4;
     /** Feel. Falling rubble dropped round the crater after a detonation: per block of radius, and most. */
     public static final double RUIN_RAIN_PER_RADIUS = 1.5;
     public static final int RUIN_RAIN_MAX = 200;
