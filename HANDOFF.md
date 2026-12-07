@@ -4501,3 +4501,20 @@ Place `projectzero:sect_post` with block-entity NBT `SectRole` set to the exact 
 1. The wild wyvern only glides when it falls; the full flight states show once riding and flight AI exist (Gemini prompt `gemini-wyvern-riding.md`).
 
 ---
+
+## Session log: second learning set study and the wyvern riding prompt (Claude, 2026-12-07)
+
+**User Request**
+- Owner: "have you analyzed all the learning set?" and riding mechanics like the dragon-riding mod in the references.
+
+**Changes Made**
+- `DESIGN-DOCUMENT.md` §23h: frame-by-frame notes from all 17 new learning-set videos (flight and riding camera and speed cues, giant-creature scale cues for Fenrir, the layered tornado recipe, arena effects, weapon skill sets, mob and gear moods), each with what we take and how ours differs, plus who builds what.
+- Prompt `/mnt/project-files/prompts/gemini-wyvern-riding.md` (shared project folder, not in the repo): taming (young only), growth, hide/bone drops, saddle, Wyvernhide armor and bone weapons, momentum flight with mount stamina, rider attacks, and empty camera hooks for Claude.
+
+**Verification Executed**
+- Docs and prompt only; no code changed.
+
+**Remaining Recommendations**
+1. After Gemini lands riding: Claude does the chase camera, field of view and roll, wind streaks, water skim, saddle model, rider pose and armor models.
+
+---

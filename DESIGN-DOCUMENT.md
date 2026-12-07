@@ -1102,3 +1102,38 @@ The player side has weighty wind-ups, parry, poise, weapon classes and armor wei
 - Add a stamina bar and a dodge roll as part of the Souls melee overhaul?
 - Guild founding rank and fee: C rank and how many Marks?
 - Can a grown wyvern carry a second rider?
+
+### 23h. Notes from the second learning set, frame by frame (2026-12-07)
+
+The owner added 17 more reference videos (`Downloads\project-zero\learning set\`, dated Dec 7). Each was sampled to a contact sheet of up to 30 frames and read scene by scene. As with §21e these are **targets for feel and quality only**. We never copy another mod's or show's models, names, colors or screens (AGENTS.md §3); each item below says what we take and how ours differs.
+
+**Flight and riding** (feeds §23f and the riding prompt)
+- **Chase camera behind and slightly above the mount** (dragon-riding clips, a wyvern-flight HUD clip). The wings fill the bottom third of the screen, the horizon tilts with the bank, and the camera lags a little behind turns so the body swings into view. Ours: the camera pulls back with speed (field of view widens up to about +15) and rolls a little with the bank.
+- **Momentum, not hovering.** Riders dive to gain speed, then pull up and glide for long stretches with the wings held still; flapping happens on climbs and take-off. Wings sweep back in a dive and spread wide in a glide. Our model already does the sweep, glide and flare; the riding code must feed real speed and climb into it.
+- **Speed cues:** thin white wind streaks past the camera in a dive, motion blur on the ground, a spray trail when skimming water, and a cloth banner or cape behind the rider snapping in the wind. Ours: wind-streak particles above a speed threshold and a water-skim splash; no banner copy (our saddle gets short leather straps that flutter instead).
+- **Low flight through terrain:** weaving between pillars and ruins at speed is the fun part. The Sky Pillars (§22c) are the natural place for this.
+- **Wing silhouettes** in the clips are black with red or jagged tips. Ours stays charcoal with oxblood membranes and a ragged trailing edge (already built), so the shape reads as ours.
+- **Folding wings with vertex skinning** (a Blender breakdown): a paper-thin wing folds along hinged panels. Our hinged membrane panels follow the same idea within Minecraft's box models.
+
+**Giant creatures and scale**
+- **A giant white wolf beside a tiny robed figure** (concept clip): scale is sold by the dust cloud each paw raises, the slow heavy steps, the head lowering to look at the small figure and the fur moving in the wind. For our corrupted Fenrir (§22e): grey-black fur with ember cracks instead of white, dust burst and small screen shake on each step, a slow head-lower "inspect" idle when a player is close.
+- **A giant cloud serpent** made of blue water-like scales swimming through a cloud sea, with a rider on a small dragon flying beside it, and a vortex in the clouds (two concept clips). Ours: a biome-lord idea for later, a sky serpent with its own palette, flagged for the owner, not planned yet.
+- **Tree-dragon concept art:** a dragon whose body is a living tree. Fits our treant line (§22f) as a possible elder.
+
+**Combat effects** (adds to §10, §12b, §23c)
+- **Arena fight in a purple ruined coliseum:** big crescent slashes, a dark-matter shock dome, a long light beam, gold spark bursts on crits, and arrows over enemy heads showing incoming attacks. Ours: telegraph arrows already exist as our attack warnings; take the shock dome for boss phase changes, in our own colors.
+- **Glowing colored speed trails** behind fast-moving fighters and spark bursts on clashes (sunset mountain fight). Ours: short trails only on dash skills.
+- **Tornado effect breakdown:** a good tornado is layered: small and large spinning base layers, bright highlights, a soft halo, a darker contrast layer, sweeps at the base, a light, sparks, a half-cylinder that hides the inside, and ground rocks. Use this recipe for a wind skill and the Ape King's storm attack (§22c), in pale jade and white so it reads as ours.
+- **Ice and crystal skills** (an anime-themed mod showcase): ice spires, crystal walls, a snowflake shield, crimson flame wings. Take only the idea of big readable shapes for elemental skills; no designs from that show.
+- **Weapon skill sets** (an RPG trailer): separate sword, dagger and greatsword skill lists, health bars with damage numbers over mobs, a hobgoblin and a wolf-like warg. Ours: matches our §21c sword skills and §23c weapon classes. Our hobgoblins already exist; a warg is worth adding as a goblin mount.
+
+**Mobs, gear and worlds** (for the mob art overhaul)
+- **Japanese armor and weapon mod showcase:** layered samurai armor with crests, a straw-hat wanderer, a many-tailed fox spirit, katanas and a chain weapon on a wall rack. Fits the Hanging Mist Sect's region (§22c) only as a mood: our monks keep staffs and brooms (§22i), robes in our own colors.
+- **Dungeon mod showcase:** a scythe reaper and a crowned skeleton boss with purple fire, catacombs, an ice cave with icicles and crystals, a giant rat. Ours: icicle ceilings and crystal floors for an ice-gate theme.
+- **Random-power and guild promo clips:** nothing to take besides confirming guild halls as a hub (§23d).
+
+**What gets built from this, and by whom**
+- Riding camera, wind streaks, water skim, strap flutter and rider poses: Claude, after Gemini lands the riding systems (`prompts/gemini-wyvern-riding.md`).
+- Tornado recipe and shock dome: Claude, with the next skill VFX pass.
+- Fenrir footstep dust and head-lower idle: with the Fenrir build.
+- Warg as a goblin mount, sky serpent and tree-dragon: owner to decide; not on the roadmap yet.
