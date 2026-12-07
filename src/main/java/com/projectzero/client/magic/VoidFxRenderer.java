@@ -157,6 +157,32 @@ public final class VoidFxRenderer {
                     vert(vc, mat, cam, apex, i + 0.999F, v0 + 0.999F, r, g, b, a);
                     vert(vc, mat, cam, b1, i + 0.001F, v0 + 0.999F, r, g, b, a);
                 }
+                // Spiral grooves: three bright threads winding from the base to the tip, turning with the cone.
+                if (effect == VoidFx.FLOW) {
+                    VertexConsumer gv = buffers.getBuffer(type(VoidFx.RING));
+                    double len = seed * scale;
+                    int segs = 28;
+                    for (int h = 0; h < 3; h++) {
+                        Vec3 prev = null;
+                        for (int j = 0; j <= segs; j++) {
+                            double f = j / (double) segs;
+                            double ang = spin * 1.3 + h * Math.PI * 2 / 3 + f * Math.PI * 5;
+                            double rad = w * (1 - f) * 1.03;
+                            Vec3 pt = base.add(axis.scale(len * f)).add(u.scale(Math.cos(ang) * rad)).add(v.scale(Math.sin(ang) * rad));
+                            if (prev != null) {
+                                Vec3 seg = pt.subtract(prev);
+                                Vec3 mid = prev.add(pt).scale(0.5);
+                                Vec3 side = seg.cross(mid.subtract(cam));
+                                if (side.lengthSqr() > 1.0E-8) {
+                                    side = side.normalize().scale(0.25 + w * 0.09 * (1 - f));
+                                    quad(gv, mat, cam, prev.subtract(side), prev.add(side), pt.add(side), pt.subtract(side), VoidFx.RING, 40 + h,
+                                            255, 236, 190, a);
+                                }
+                            }
+                            prev = pt;
+                        }
+                    }
+                }
             }
             default -> {
                 Vec3 c = p0;

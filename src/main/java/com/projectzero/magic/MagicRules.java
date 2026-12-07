@@ -382,7 +382,7 @@ public final class MagicRules {
      * cone base radius (× the mid crater), cone length (× its radius), shaft depth at level 200, descend and bore
      * ticks, shaft radius (× cone radius), how deep the rifling grooves cut, and the bottom crater (× full crater).
      */
-    public static final double DRILL_CONE_RADIUS = 0.6, DRILL_CONE_LENGTH = 2.6, DRILL_DEPTH = 64.0;
+    public static final double DRILL_CONE_RADIUS = 1.0, DRILL_CONE_LENGTH = 2.6, DRILL_DEPTH = 64.0;
     public static final int DRILL_DESCEND_TICKS = 24, DRILL_BORE_TICKS = 70;
     public static final double DRILL_SHAFT = 0.9, DRILL_RIFLING = 0.22, DRILL_BOTTOM_CRATER = 0.5;
     /** Feel. Zero Point's sky rift: height above the sky circle (× radius), slit length and devoured column (× radius), devour ticks. */
