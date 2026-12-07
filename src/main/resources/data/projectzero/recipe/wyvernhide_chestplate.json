@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "H H",
+    "HSH",
+    "HHH"
+  ],
+  "key": {
+    "H": { "item": "projectzero:wyvern_hide" },
+    "S": { "item": "projectzero:wyvern_scale" }
+  },
+  "result": { "id": "projectzero:wyvernhide_chestplate", "count": 1 }
+}

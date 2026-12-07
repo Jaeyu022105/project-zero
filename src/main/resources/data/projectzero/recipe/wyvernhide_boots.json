@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "S S",
+    "H H"
+  ],
+  "key": {
+    "H": { "item": "projectzero:wyvern_hide" },
+    "S": { "item": "projectzero:wyvern_scale" }
+  },
+  "result": { "id": "projectzero:wyvernhide_boots", "count": 1 }
+}

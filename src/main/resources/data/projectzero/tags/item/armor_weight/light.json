@@ -1,1 +1,12 @@
-{"replace":false,"values":["minecraft:leather_helmet","minecraft:leather_chestplate","minecraft:leather_leggings","minecraft:leather_boots","minecraft:turtle_helmet"]}
+{
+  "replace": false,
+  "values": [
+    "minecraft:leather_helmet",
+    "minecraft:leather_chestplate",
+    "minecraft:leather_leggings",
+    "minecraft:leather_boots",
+    "minecraft:turtle_helmet",
+    "projectzero:wyvernhide_helmet",
+    "projectzero:wyvernhide_boots"
+  ]
+}

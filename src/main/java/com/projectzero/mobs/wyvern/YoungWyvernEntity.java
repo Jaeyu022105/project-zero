@@ -5,6 +5,7 @@ import com.projectzero.combat.enemy.EnemyAttack;
 import com.projectzero.combat.enemy.EnemyAttackController;
 import com.projectzero.combat.enemy.EnemyAttackMob;
 import com.projectzero.combat.enemy.EnemyAttackPhase;
+import com.projectzero.registry.ModItems;
 import com.projectzero.ui.NoticeType;
 import com.projectzero.ui.SystemNotices;
 import net.minecraft.ChatFormatting;
@@ -22,10 +23,13 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.SimpleMenuProvider;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.HasCustomInventoryScreen;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.OwnableEntity;
 import net.minecraft.world.entity.Pose;
@@ -45,6 +49,7 @@ import net.minecraft.world.entity.ai.targeting.TargetingConditions;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.ShearsItem;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
@@ -63,7 +68,7 @@ import java.util.UUID;
  * to tame. Wild adults can never be tamed. Tamed wyverns follow, sit, defend their owner, never
  * despawn, and never drop monster parts on death.
  */
-public class YoungWyvernEntity extends Monster implements EnemyAttackMob, OwnableEntity {
+public class YoungWyvernEntity extends Monster implements EnemyAttackMob, OwnableEntity, HasCustomInventoryScreen {
     public static final String MOB_KEY = "young_wyvern";
 
     private static final EntityDataAccessor<String> DATA_ATTACK_ID =
@@ -89,8 +94,17 @@ public class YoungWyvernEntity extends Monster implements EnemyAttackMob, Ownabl
             SynchedEntityData.defineId(YoungWyvernEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> DATA_GROWTH_STAGE =
             SynchedEntityData.defineId(YoungWyvernEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Boolean> DATA_SADDLED =
+            SynchedEntityData.defineId(YoungWyvernEntity.class, EntityDataSerializers.BOOLEAN);
 
     private final EnemyAttackController attackController = new EnemyAttackController(this, this);
+    private final SimpleContainer mountInventory = new SimpleContainer(2) {
+        @Override
+        public void setChanged() {
+            super.setChanged();
+            syncSaddleFromInventory();
+        }
+    };
     private int calmRetryCooldown = 0;
     private int fedTicks = 0;
 
@@ -128,6 +142,7 @@ public class YoungWyvernEntity extends Monster implements EnemyAttackMob, Ownabl
         builder.define(DATA_WILD_ADULT, false);
         builder.define(DATA_GROWTH_TICKS, 0);
         builder.define(DATA_GROWTH_STAGE, WyvernGrowthStage.YOUNG.index());
+        builder.define(DATA_SADDLED, false);
     }
 
     @Override
@@ -210,6 +225,42 @@ public class YoungWyvernEntity extends Monster implements EnemyAttackMob, Ownabl
 
     public boolean isFed() {
         return fedTicks > 0;
+    }
+
+    // ---- Saddle & mount inventory (§23f) ----
+
+    public SimpleContainer mountInventory() {
+        return mountInventory;
+    }
+
+    public boolean isSaddled() {
+        return this.entityData.get(DATA_SADDLED);
+    }
+
+    public ItemStack saddleStack() {
+        return mountInventory.getItem(WyvernInventoryMenu.SADDLE_SLOT);
+    }
+
+    public void setSaddleStack(ItemStack stack) {
+        mountInventory.setItem(WyvernInventoryMenu.SADDLE_SLOT, stack);
+        syncSaddleFromInventory();
+    }
+
+    private void syncSaddleFromInventory() {
+        if (!this.level().isClientSide()) {
+            boolean hasSaddle = !mountInventory.getItem(WyvernInventoryMenu.SADDLE_SLOT).isEmpty();
+            this.entityData.set(DATA_SADDLED, hasSaddle);
+        }
+    }
+
+    @Override
+    public void openCustomInventoryScreen(Player player) {
+        if (!this.level().isClientSide() && player instanceof ServerPlayer sp && isTamed() && isOwnedBy(sp)) {
+            sp.openMenu(new SimpleMenuProvider(
+                    (id, inv, p) -> new WyvernInventoryMenu(id, inv, this),
+                    Component.translatable("screen.projectzero.wyvern.title")),
+                    buf -> buf.writeVarInt(this.getId()));
+        }
     }
 
     /** Sets the growth stage directly (used by `/pz wyvern grow` and stage transitions). */
@@ -452,7 +503,8 @@ public class YoungWyvernEntity extends Monster implements EnemyAttackMob, Ownabl
 
         // Wild adult wyverns reject all taming food and saddles (§23f).
         if (isWildAdult()) {
-            if (!this.level().isClientSide() && WyvernRules.isTamingMeat(stack)) {
+            if (!this.level().isClientSide()
+                    && (WyvernRules.isTamingMeat(stack) || stack.is(ModItems.WYVERN_SADDLE.get()))) {
                 player.displayClientMessage(Component.translatable("notice.projectzero.wyvern.wild_adult_reject")
                         .withStyle(ChatFormatting.RED), true);
                 return InteractionResult.CONSUME;
@@ -534,6 +586,39 @@ public class YoungWyvernEntity extends Monster implements EnemyAttackMob, Ownabl
             return InteractionResult.CONSUME;
         }
 
+        // Put saddle on with use (owner only, tamed, not yet saddled).
+        if (stack.is(ModItems.WYVERN_SADDLE.get()) && !isSaddled() && hand == InteractionHand.MAIN_HAND) {
+            if (this.level().isClientSide()) return InteractionResult.SUCCESS;
+            ItemStack equipped = stack.copyWithCount(1);
+            if (!player.getAbilities().instabuild) {
+                stack.shrink(1);
+            }
+            setSaddleStack(equipped);
+            this.level().playSound(null, blockPosition(), SoundEvents.HORSE_SADDLE,
+                    SoundSource.NEUTRAL, 0.9F, 0.95F);
+            player.displayClientMessage(Component.translatable("notice.projectzero.wyvern.saddled")
+                    .withStyle(ChatFormatting.AQUA), true);
+            return InteractionResult.CONSUME;
+        }
+
+        // Remove saddle with shears (owner only, saddled).
+        if (stack.getItem() instanceof ShearsItem && isSaddled() && hand == InteractionHand.MAIN_HAND) {
+            if (this.level().isClientSide()) return InteractionResult.SUCCESS;
+            ItemStack removed = saddleStack().copy();
+            setSaddleStack(ItemStack.EMPTY);
+            if (!removed.isEmpty() && !player.getInventory().add(removed)) {
+                this.spawnAtLocation(removed);
+            }
+            if (!player.getAbilities().instabuild) {
+                stack.hurtAndBreak(1, player, net.minecraft.world.entity.EquipmentSlot.MAINHAND);
+            }
+            this.level().playSound(null, blockPosition(), SoundEvents.SHEEP_SHEAR,
+                    SoundSource.NEUTRAL, 0.9F, 1.0F);
+            player.displayClientMessage(Component.translatable("notice.projectzero.wyvern.unsaddled")
+                    .withStyle(ChatFormatting.AQUA), true);
+            return InteractionResult.CONSUME;
+        }
+
         // Sneak + empty main hand toggles sitting.
         if (player.isShiftKeyDown() && stack.isEmpty() && hand == InteractionHand.MAIN_HAND) {
             if (!this.level().isClientSide()) {
@@ -542,6 +627,14 @@ public class YoungWyvernEntity extends Monster implements EnemyAttackMob, Ownabl
                 player.displayClientMessage(Component.translatable(
                         nextSit ? "notice.projectzero.wyvern.sit" : "notice.projectzero.wyvern.stand")
                         .withStyle(ChatFormatting.AQUA), true);
+            }
+            return InteractionResult.sidedSuccess(this.level().isClientSide());
+        }
+
+        // Sneak + non-empty hand opens the tiny wyvern inventory screen (also opens with E while riding).
+        if (player.isShiftKeyDown() && !stack.isEmpty() && hand == InteractionHand.MAIN_HAND) {
+            if (!this.level().isClientSide()) {
+                openCustomInventoryScreen(player);
             }
             return InteractionResult.sidedSuccess(this.level().isClientSide());
         }
@@ -562,6 +655,17 @@ public class YoungWyvernEntity extends Monster implements EnemyAttackMob, Ownabl
     @Override
     protected boolean shouldDropLoot() {
         return !isTamed();
+    }
+
+    @Override
+    protected void dropEquipment() {
+        super.dropEquipment();
+        // Saddle always drops when the wyvern dies, even though tamed wyverns never drop parts (§23f).
+        ItemStack saddle = saddleStack();
+        if (!saddle.isEmpty()) {
+            this.spawnAtLocation(saddle.copy());
+            setSaddleStack(ItemStack.EMPTY);
+        }
     }
 
     @Override
@@ -649,6 +753,10 @@ public class YoungWyvernEntity extends Monster implements EnemyAttackMob, Ownabl
         tag.putInt("GrowthTicks", growthTicks());
         tag.putInt("GrowthStage", this.entityData.get(DATA_GROWTH_STAGE));
         tag.putInt("FedTicks", fedTicks);
+        ItemStack saddle = saddleStack();
+        if (!saddle.isEmpty()) {
+            tag.put("Saddle", saddle.save(this.registryAccess()));
+        }
     }
 
     @Override
@@ -671,6 +779,11 @@ public class YoungWyvernEntity extends Monster implements EnemyAttackMob, Ownabl
                 : WyvernGrowthStage.fromGrowthTicks(savedGrowth);
         this.fedTicks = tag.getInt("FedTicks");
         this.entityData.set(DATA_GROWTH_STAGE, stage.index());
+        if (tag.contains("Saddle", CompoundTag.TAG_COMPOUND)) {
+            setSaddleStack(ItemStack.parseOptional(this.registryAccess(), tag.getCompound("Saddle")));
+        } else {
+            setSaddleStack(ItemStack.EMPTY);
+        }
         applyGrowthAttributes(stage);
         this.refreshDimensions();
         if (isTamed()) {

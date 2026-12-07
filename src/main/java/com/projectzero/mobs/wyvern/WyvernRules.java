@@ -62,6 +62,22 @@ public final class WyvernRules {
     public static final double FOLLOW_TELEPORT_DIST = 34.0;
     public static final double FOLLOW_SPEED_MOD = 1.15;
 
+    // ---- Wyvernhide armor set bonus (§23f)
+    /** Durability multiplier (similar to diamond-lite / heavy leather: 26x base slot durability). */
+    public static final int WYVERNHIDE_DURABILITY_MULT = 26;
+    /** Extra safe fall distance in blocks while wearing the full Wyvernhide set. */
+    public static final float WYVERNHIDE_SAFE_FALL_BONUS = 3.0F;
+    /** Fall damage multiplier while wearing the full Wyvernhide set (50% reduction). */
+    public static final float WYVERNHIDE_FALL_DAMAGE_MULT = 0.50F;
+    /** Maximum downward fall speed while sneak-gliding in the full Wyvernhide set (blocks/tick). */
+    public static final double WYVERNHIDE_GLIDE_SINK = 0.14;
+    /** Forward glide nudge per tick while sneak-gliding in Wyvernhide armor. */
+    public static final double WYVERNHIDE_GLIDE_THRUST = 0.032;
+    /** Horizontal glide speed cap while sneak-gliding in Wyvernhide armor (blocks/tick). */
+    public static final double WYVERNHIDE_GLIDE_MAX_SPEED = 0.44;
+    /** Maximum continuous glide ticks per airtime (60 ticks = 3 seconds). */
+    public static final int WYVERNHIDE_GLIDE_MAX_TICKS = 60;
+
     // ---- client animation feel (YoungWyvernModel)
     /** How fast the wings fold or open per tick when landing or taking off (0..1). */
     public static final float WING_FOLD_RATE = 0.18F;

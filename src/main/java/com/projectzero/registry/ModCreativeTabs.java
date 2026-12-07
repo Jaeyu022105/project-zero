@@ -209,6 +209,15 @@ public final class ModCreativeTabs {
                         output.accept(ModMaterials.DUSK_CLOTH.get());
                         output.accept(ModMaterials.HEXWEAVER_SIGIL.get());
                         output.accept(ModMaterials.WYVERN_SCALE.get());
+                        output.accept(ModMaterials.WYVERN_HIDE.get());
+                        output.accept(ModMaterials.WYVERN_BONE.get());
+                        output.accept(ModItems.WYVERN_SADDLE.get());
+                        output.accept(ModItems.WYVERNHIDE_HELMET.get());
+                        output.accept(ModItems.WYVERNHIDE_CHESTPLATE.get());
+                        output.accept(ModItems.WYVERNHIDE_LEGGINGS.get());
+                        output.accept(ModItems.WYVERNHIDE_BOOTS.get());
+                        output.accept(ModItems.WYVERN_BONE_SPEAR.get());
+                        output.accept(ModItems.WYVERN_BONE_GREATSWORD.get());
                         output.accept(ModItems.APPRENTICE_WAND.get());
                         output.accept(ModItems.APPRENTICE_STAFF.get());
                         output.accept(ModItems.APPRENTICE_TOME.get());

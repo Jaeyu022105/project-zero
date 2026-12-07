@@ -274,6 +274,22 @@ public final class ModItems {
     public static final RegistryObject<Item> SPIRE_CHARTER = ITEMS.register("spire_charter",
             () -> new com.projectzero.magic.tower.SpireCharterItem(new Item.Properties().stacksTo(1)));
 
+    // ---- Wyvern saddle, Wyvernhide armor, and bone weapons (§23f; TODO(claude-art)) ----
+    public static final RegistryObject<Item> WYVERN_SADDLE = ITEMS.register("wyvern_saddle",
+            com.projectzero.mobs.wyvern.WyvernSaddleItem::new);
+    public static final RegistryObject<Item> WYVERNHIDE_HELMET = ITEMS.register("wyvernhide_helmet",
+            () -> new com.projectzero.mobs.wyvern.WyvernhideArmorItem(net.minecraft.world.item.ArmorItem.Type.HELMET));
+    public static final RegistryObject<Item> WYVERNHIDE_CHESTPLATE = ITEMS.register("wyvernhide_chestplate",
+            () -> new com.projectzero.mobs.wyvern.WyvernhideArmorItem(net.minecraft.world.item.ArmorItem.Type.CHESTPLATE));
+    public static final RegistryObject<Item> WYVERNHIDE_LEGGINGS = ITEMS.register("wyvernhide_leggings",
+            () -> new com.projectzero.mobs.wyvern.WyvernhideArmorItem(net.minecraft.world.item.ArmorItem.Type.LEGGINGS));
+    public static final RegistryObject<Item> WYVERNHIDE_BOOTS = ITEMS.register("wyvernhide_boots",
+            () -> new com.projectzero.mobs.wyvern.WyvernhideArmorItem(net.minecraft.world.item.ArmorItem.Type.BOOTS));
+    public static final RegistryObject<Item> WYVERN_BONE_SPEAR = ITEMS.register("wyvern_bone_spear",
+            () -> new com.projectzero.mobs.wyvern.WyvernBoneWeaponItem(4, -2.5F, "tooltip.projectzero.wyvern_bone_spear"));
+    public static final RegistryObject<Item> WYVERN_BONE_GREATSWORD = ITEMS.register("wyvern_bone_greatsword",
+            () -> new com.projectzero.mobs.wyvern.WyvernBoneWeaponItem(7, -3.0F, "tooltip.projectzero.wyvern_bone_greatsword"));
+
     /** The core gem item for {@code element}, or null for Arcane (the default, no gem). */
     public static Item coreGem(com.projectzero.magic.MagicElement element) {
         return switch (element) {

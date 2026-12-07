@@ -21,4 +21,9 @@ public final class ModMenus {
 
     public static final RegistryObject<MenuType<BackpackMenu>> BACKPACK = MENUS.register("backpack",
             () -> net.minecraftforge.common.extensions.IForgeMenuType.create(BackpackMenu::new));
+
+    public static final RegistryObject<MenuType<com.projectzero.mobs.wyvern.WyvernInventoryMenu>> WYVERN_INVENTORY =
+            MENUS.register("wyvern_inventory",
+                    () -> net.minecraftforge.common.extensions.IForgeMenuType.create(
+                            com.projectzero.mobs.wyvern.WyvernInventoryMenu::new));
 }
