@@ -123,10 +123,10 @@ public final class ClientModEvents {
                 com.projectzero.client.mob.HouzhanModel::createBodyLayer);
         event.registerLayerDefinition(com.projectzero.client.mob.MistMacaqueModel.LAYER,
                 com.projectzero.client.mob.MistMacaqueModel::createBodyLayer);
-        event.registerLayerDefinition(com.projectzero.client.mob.trial.SporeMotherTrialModel.LAYER,
-                com.projectzero.client.mob.trial.SporeMotherTrialModel::createBodyLayer);
-        event.registerLayerDefinition(com.projectzero.client.mob.trial.WargTrialModel.LAYER,
-                com.projectzero.client.mob.trial.WargTrialModel::createBodyLayer);
+        event.registerLayerDefinition(com.projectzero.client.mob.SporeMotherModel.LAYER,
+                com.projectzero.client.mob.SporeMotherModel::createBodyLayer);
+        event.registerLayerDefinition(com.projectzero.client.mob.WargModel.LAYER,
+                com.projectzero.client.mob.WargModel::createBodyLayer);
         event.registerLayerDefinition(com.projectzero.client.mob.YoungWyvernModel.LAYER,
                 com.projectzero.client.mob.YoungWyvernModel::createBodyLayer);
     }

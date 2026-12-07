@@ -4867,3 +4867,16 @@ Jaime asked to start polishing the two-day Gemini backlog. Magic (another member
 **What to try in game**: `/pz lair test houzhan`; watch the tail swing when he turns, the staff sliding out on the Reaching Thrust, and the mist copies at half health. Tell Claude if the turn lag swings the wrong way (one sign in `SecondaryMotion`).
 
 **Next (batch 3)**: warg and Spore Mother (replace the trial models), then orcs, Rootwalkers and Old Mossback.
+
+### Session Log — 2026-12-07 (Claude: Gemini backlog polish, batch 3: warg and Spore Mother)
+
+**Changes Made**
+- **Bloodmoon Warg** (`client/mob/WargModel`, `WargPoses`, `WargRenderer`; `tools/mobs/warg.py`). Replaces `trial/WargTrialModel` (deleted). A heavy-shouldered wolf-beast, about 1.05 blocks at the shoulder and 2 long, with the back sloping to the hips: rust fur, charcoal saddle, a black bristling mane, a long muzzle with fangs past the lip, laid-back ears, ember eye glow (`warg_eyes.png`), pale claws, a heavy brush tail. Trots in diagonal pairs and switches to a gallop when fast; pants and carries its head low when aggressive; tail, neck and mane lag on turns (`SecondaryMotion`). Bite: head drops and jaw parts, then a snapping lunge. Pounce: haunches sink, then a full-length leap with forepaws reaching.
+- **The Spore Mother** (`SporeMotherModel`, `SporeMotherPoses`, `SporeMotherRenderer`; `tools/mobs/spore_mother.py`). Replaces `trial/SporeMotherTrialModel` (deleted; the `trial` package is now empty and gone). About 2.85 blocks: six root legs that ripple as she creeps, a pale violet-veined stalk split by a vertical maw with hooks, four bud sacs that pulse, a lop-sided three-tier umber-violet cap with pale scales, cream gills and a hanging gill fringe, glowing teal pores (`spore_mother_glow.png`), and four jointed tendrils that writhe. Spore Cloud: the cap rears and swells, then pumps down. Tendril Grab: the front tendril coils, then lashes straight out and stays stretched while a player is held (`isGrabbing`). Hatch Bud: the sacs bloat and one bursts.
+- Note for future models: `ModelPart` scales are not part of `PartPose`, so `resetPose()` does not reset them; set them every frame.
+
+**Verification Executed**
+- Preview renders (`/mnt/project-files/previews/warg-3d-model.png`, `spore-mother-3d-model.png`); paws and root legs meet the ground.
+- Not compiled here (sandbox can't reach maven.minecraftforge.net); run `build-main.bat`. Not tested in game.
+
+**Next (batch 4)**: orcs (Brute, Ravager, Bonecaller, Warg Rider, Warboss), then Rootwalkers and Old Mossback, slimes, plants, Duskborn, sect skins.
