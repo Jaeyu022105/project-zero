@@ -1,46 +1,45 @@
 package com.projectzero.client.mob;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.projectzero.ProjectZero;
 import com.projectzero.mobs.rootwalker.RootwalkerEntity;
-import net.minecraft.client.model.HumanoidModel;
-import net.minecraft.client.model.geom.ModelLayers;
-import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
-import net.minecraft.client.renderer.entity.HumanoidMobRenderer;
+import net.minecraft.client.renderer.entity.MobRenderer;
+import net.minecraft.client.renderer.entity.layers.RenderLayer;
+import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.FastColor;
 
 /**
- * Placeholder renderer for Rootwalker (C-B rank Plant).
- *
- * <p>TODO(claude-art): swap to custom 3D tree-trunk disguise & uprooted treant model.
+ * Rootwalker: model and texture from {@code tools/mobs/treant.py}, at its real size. The sap-green glow in
+ * its eye hollows fades in as it wakes and is dark while it sleeps, so a sleeping one passes for a tree.
  */
-public class RootwalkerRenderer
-        extends HumanoidMobRenderer<RootwalkerEntity, RootwalkerRenderer.RootwalkerModel> {
+public class RootwalkerRenderer extends MobRenderer<RootwalkerEntity, RootwalkerModel> {
     public static final ResourceLocation TEXTURE = ProjectZero.id("textures/entity/rootwalker.png");
+    private static final RenderType EYES = RenderType.eyes(ProjectZero.id("textures/entity/rootwalker_eyes.png"));
 
     public RootwalkerRenderer(EntityRendererProvider.Context ctx) {
-        super(ctx, new RootwalkerModel(ctx.bakeLayer(ModelLayers.PLAYER)), 0.75F);
-    }
-
-    @Override
-    protected void scale(RootwalkerEntity entity, PoseStack poseStack, float partialTick) {
-        poseStack.scale(1.30F, 1.48F, 1.30F);
+        super(ctx, new RootwalkerModel(ctx.bakeLayer(RootwalkerModel.LAYER)), 0.9F);
+        this.addLayer(new RenderLayer<>(this) {
+            @Override
+            public void render(PoseStack poseStack, MultiBufferSource buffer, int packedLight, RootwalkerEntity entity,
+                               float limbSwing, float limbSwingAmount, float partialTick, float ageInTicks,
+                               float netHeadYaw, float headPitch) {
+                float glow = RootwalkerModel.wake(entity);
+                if (glow <= 0.02F) return;
+                int a = (int) (glow * 255F);
+                VertexConsumer vc = buffer.getBuffer(EYES);
+                this.getParentModel().renderToBuffer(poseStack, vc, 0xF000F0, OverlayTexture.NO_OVERLAY,
+                        FastColor.ARGB32.color(a, a, a, a));
+            }
+        });
     }
 
     @Override
     public ResourceLocation getTextureLocation(RootwalkerEntity entity) {
         return TEXTURE;
-    }
-
-    public static class RootwalkerModel extends HumanoidModel<RootwalkerEntity> {
-        public RootwalkerModel(ModelPart root) { super(root); }
-
-        @Override
-        public void setupAnim(RootwalkerEntity entity, float limbSwing, float limbSwingAmount,
-                              float ageInTicks, float netHeadYaw, float headPitch) {
-            super.setupAnim(entity, limbSwing, limbSwingAmount, ageInTicks, netHeadYaw, headPitch);
-            RootwalkerPoses.apply(this, entity, ageInTicks);
-        }
     }
 }

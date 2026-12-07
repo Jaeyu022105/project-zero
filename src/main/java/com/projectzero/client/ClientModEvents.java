@@ -140,6 +140,12 @@ public final class ClientModEvents {
                 com.projectzero.client.mob.OrcModel::createRiderLayer);
         event.registerLayerDefinition(com.projectzero.client.mob.OrcModel.WARBOSS,
                 com.projectzero.client.mob.OrcModel::createWarbossLayer);
+        event.registerLayerDefinition(com.projectzero.client.mob.RootwalkerModel.LAYER,
+                com.projectzero.client.mob.RootwalkerModel::createBodyLayer);
+        event.registerLayerDefinition(com.projectzero.client.mob.OldMossbackModel.LAYER,
+                com.projectzero.client.mob.OldMossbackModel::createBodyLayer);
+        event.registerLayerDefinition(com.projectzero.client.mob.RootBoulderModel.LAYER,
+                com.projectzero.client.mob.RootBoulderModel::createBodyLayer);
         event.registerLayerDefinition(com.projectzero.client.mob.WargModel.LAYER,
                 com.projectzero.client.mob.WargModel::createBodyLayer);
         event.registerLayerDefinition(com.projectzero.client.mob.YoungWyvernModel.LAYER,

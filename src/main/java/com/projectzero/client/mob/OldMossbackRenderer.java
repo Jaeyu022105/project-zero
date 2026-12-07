@@ -1,46 +1,30 @@
 package com.projectzero.client.mob;
 
-import com.mojang.blaze3d.vertex.PoseStack;
 import com.projectzero.ProjectZero;
 import com.projectzero.mobs.rootwalker.OldMossbackEntity;
-import net.minecraft.client.model.HumanoidModel;
-import net.minecraft.client.model.geom.ModelLayers;
-import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
-import net.minecraft.client.renderer.entity.HumanoidMobRenderer;
+import net.minecraft.client.renderer.entity.MobRenderer;
+import net.minecraft.client.renderer.entity.layers.EyesLayer;
 import net.minecraft.resources.ResourceLocation;
 
-/**
- * Placeholder renderer for Old Mossback (C-rank Cloud Forest biome lord).
- *
- * <p>TODO(claude-art): swap to custom 3D ancient mossy treant lord model.
- */
-public class OldMossbackRenderer
-        extends HumanoidMobRenderer<OldMossbackEntity, OldMossbackRenderer.OldMossbackModel> {
+/** Old Mossback: model, texture and amber eye glow from {@code tools/mobs/treant.py}, at his real size. */
+public class OldMossbackRenderer extends MobRenderer<OldMossbackEntity, OldMossbackModel> {
     public static final ResourceLocation TEXTURE = ProjectZero.id("textures/entity/old_mossback.png");
+    private static final RenderType EYES = RenderType.eyes(ProjectZero.id("textures/entity/old_mossback_eyes.png"));
 
     public OldMossbackRenderer(EntityRendererProvider.Context ctx) {
-        super(ctx, new OldMossbackModel(ctx.bakeLayer(ModelLayers.PLAYER)), 1.25F);
-    }
-
-    @Override
-    protected void scale(OldMossbackEntity entity, PoseStack poseStack, float partialTick) {
-        poseStack.scale(1.75F, 1.72F, 1.75F);
+        super(ctx, new OldMossbackModel(ctx.bakeLayer(OldMossbackModel.LAYER)), 1.5F);
+        this.addLayer(new EyesLayer<>(this) {
+            @Override
+            public RenderType renderType() {
+                return EYES;
+            }
+        });
     }
 
     @Override
     public ResourceLocation getTextureLocation(OldMossbackEntity entity) {
         return TEXTURE;
-    }
-
-    public static class OldMossbackModel extends HumanoidModel<OldMossbackEntity> {
-        public OldMossbackModel(ModelPart root) { super(root); }
-
-        @Override
-        public void setupAnim(OldMossbackEntity entity, float limbSwing, float limbSwingAmount,
-                              float ageInTicks, float netHeadYaw, float headPitch) {
-            super.setupAnim(entity, limbSwing, limbSwingAmount, ageInTicks, netHeadYaw, headPitch);
-            OldMossbackPoses.apply(this, entity, ageInTicks);
-        }
     }
 }

@@ -4902,3 +4902,21 @@ Jaime asked to start polishing the two-day Gemini backlog. Magic (another member
 **What to try in game**: summon each orc and the Warboss lair; check the Warg Rider sits on the warg's back (if it floats or sinks, change the `6.0F` seat drop in `OrcModel.setupAnim`).
 
 **Next (batch 5)**: Rootwalkers and Old Mossback, then slimes, plants, Duskborn, sect skins.
+
+### Session Log — 2026-12-07 (Claude: Gemini backlog polish, batch 5: Rootwalker, Old Mossback and the root boulder)
+
+**Changes Made**
+- **Rootwalker** (`client/mob/RootwalkerModel`, `RootwalkerRenderer`; `tools/mobs/treant.py`). Replaces the scaled player model. A walking tree, 2.75 blocks to the top of the trunk with a leaf crown above: root-bundle legs with splayed root toes, a grey-brown trunk in two pieces with bark ridges and broken branch stubs, long branch arms with five twig fingers, leafy sprigs and hanging moss, and a face that is only bark (knot brow, eye hollows, knot nose, a mouth split that drops when it roars).
+  - Asleep it stands still with its arms raised as branches and its eye hollows dark; only the leaves move in the wind. When it wakes, the arms come down over about two seconds and a sap-green glow fades into the hollows (custom glow layer driven by `RootwalkerModel.wake`).
+- **Old Mossback** (`OldMossbackModel`, `OldMossbackRenderer`). Replaces the scaled player model. About 3.2 blocks and very broad: hunched far forward on short root legs, huge arms with fists grown round boulders, a hill of moss on his back with stones, shelf fungus and a sapling, gnarled branch horns, a three-piece moss beard, amber eye glow. He walks like a great ape, swinging the boulder fists. The beard, moss strands and sapling lag on turns (`SecondaryMotion`).
+- **Shared**: `TreantModel` (common skeleton) and `TreantPoses` (replaces `RootwalkerPoses` and `OldMossbackPoses`, both deleted): bark_slam, root_snare (one hand driven into the ground), boulder_throw (tear it up, heave it overhead, hurl), moss_shove, root_eruption (fists to the sky, then pound the ground), a roar for phase changes, and a stagger.
+- **Root boulder** (`RootBoulderModel`, `RootBoulderRenderer`): a mossy stone with roots trailing, tumbling in flight. Replaces the flat mossy-cobblestone item sprite.
+- `ClientModEvents`: three layer definitions.
+
+**Verification Executed**
+- Preview renders (`/mnt/project-files/previews/rootwalker-mossback-3d-models.png`): rest, sleeping and attack poses; feet meet the ground.
+- Not compiled here (sandbox can't reach maven.minecraftforge.net); run `build-main.bat`. Not tested in game.
+
+**What to try in game**: find a sleeping Rootwalker (it should pass for a small tree), cut a log nearby and watch it wake; fight Old Mossback in his lair and check the boulder spins and lands where the hitbox does.
+
+**Next (batch 6)**: slimes and mutated plants, then Duskborn and sect NPC skins.
