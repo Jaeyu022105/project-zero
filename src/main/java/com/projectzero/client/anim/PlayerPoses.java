@@ -299,6 +299,11 @@ public final class PlayerPoses {
         net.minecraft.world.item.Item item = stack.getItem();
         if (stack.isEmpty()) return FIST_COMBO[combo % FIST_COMBO.length];
         if (item instanceof com.projectzero.magic.CatalystItem) return MAGIC_WAND_FLICK;
+        if (item == com.projectzero.registry.ModItems.WYVERN_BONE_SPEAR.get()) return STAB;
+        if (item == com.projectzero.registry.ModItems.WYVERN_BONE_GREATSWORD.get()) return AXE[combo % AXE.length];
+        if (item == com.projectzero.registry.ModItems.WYVERN_SADDLE.get()
+                || item == com.projectzero.registry.ModMaterials.WYVERN_HIDE.get()
+                || item == com.projectzero.registry.ModMaterials.WYVERN_BONE.get()) return PUSH;
         if (item instanceof net.minecraft.world.item.SwordItem) return COMBO[combo % COMBO.length];
         if (item instanceof net.minecraft.world.item.AxeItem) return choppingLog ? AXE_LOG_CHOP
                 : sprinting ? AXE_SPRINT : AXE[combo % AXE.length];

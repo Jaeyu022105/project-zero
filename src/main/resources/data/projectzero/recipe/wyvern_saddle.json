@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "HHH",
+    "LIL",
+    "I I"
+  ],
+  "key": {
+    "H": { "item": "projectzero:wyvern_hide" },
+    "L": { "item": "minecraft:leather" },
+    "I": { "item": "minecraft:iron_ingot" }
+  },
+  "result": { "id": "projectzero:wyvern_saddle", "count": 1 }
+}

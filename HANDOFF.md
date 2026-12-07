@@ -16,7 +16,7 @@ After every meaningful prompt or implementation pass, update this file with:
 - **Session logs (bottom, oldest first, newest last)** are history. Append one per task using the format `### Session Log â€” YYYY-MM-DD (Short Title)` with **Context & Direction Check**, **Changes Made**, **Verification Executed**, and **Remaining Recommendations**, separated by `---`. Do not rewrite old logs.
 - To find unlogged work, compare `git log -1 -- HANDOFF.md` with `git log` on `main`.
 
-Last caught up: **2026-12-07** (Claude: Association Ranking window, System mob nameplates, Status LEVEL/POINTS fix). Before that **2026-12-05** (2-day backlog Chapter 2: Mist Macaques, Houzhan the Cloudstep Ape, Mist Doubles, Pillarstone Staff, Stone Circlet, Founding Scripture, Stolen Relics trial, and Elder's Chosen + Mist Mirror on `main`). Previously: Chapter 1 Affinity 2.0 & Lair Framework (`6768075`..`9483230`), Hanging Mist Sect (`6b2c611`..`67043ca`), Goblins & Hobgoblins (`cd7ef2f`..`66ea1b0`).
+Last caught up: **2026-12-07** (Wyvern taming, 3-day fed growth, saddle & inventory screen, Wyvernhide armor set & bone weapons, and momentum-based riding/flight + camera hooks; Claude: wyvern wind wings, bigger gate portals, Association Ranking window, System mob nameplates, Status LEVEL/POINTS fix; merged on `main` with `PROTOCOL_VERSION` 42). Previously: Young Wyvern art pass (`5a2ca5f`), hidden seal fixes & §23 plan (`0216844`), pure magic combat & design polish; **2026-12-05** 2-day backlog Chapter 2 (Mist Macaques, Houzhan, Mist Doubles, Stolen Relics trial).
 
 ---
 
@@ -4483,6 +4483,63 @@ Place `projectzero:sect_post` with block-entity NBT `SectRole` set to the exact 
 
 ---
 
+### Session Log — 2026-12-07 (Wyvern taming, growth, saddle, gear & momentum riding flight)
+
+**Context & Direction Check**
+- Built Stages 1–4 of `gemini-wyvern-riding.md` (`DESIGN-DOCUMENT.md` §13, §23f, §23h; `ROADMAP.md` item 51) directly on fresh `main` (`5a2ca5f` with Claude's new `YoungWyvernModel` & textures). Kept strictly to code and unique placeholder item/armor textures — did not edit `YoungWyvernModel.java`, `YoungWyvernRenderer.java`, `tools/mobs/*`, `client/hud/*`, or wyvern entity skins.
+- Design choices made for clarity and clean Claude handoff:
+  - **Sneak = brake/flare vs vanilla dismount:** `WyvernMountEvents` cancels `EntityMountEvent` dismount while airborne or during a 14-tick landing grace after braking, so holding Shift in flight brakes/flares cleanly without ejecting the rider mid-air or on touchdown; releasing and pressing Shift on the ground dismounts normally.
+  - **Wyvern inventory screen access:** implements vanilla `HasCustomInventoryScreen` (press `E` while riding), and on foot owner can also sneak + right-click with any non-empty item (sneak + empty hand toggles sit/stand per Stage 1).
+  - **Rider bite pose without editing `YoungWyvernModel`:** added `data/projectzero/enemy_attacks/young_wyvern/wyvern_bite.json` (`weight: 0`, fast front cone). `YoungWyvernEntity.syncedAttackId()` maps `"wyvern_bite"` -> `"wyvern_fireball"` so `YoungWyvernModel` immediately plays its jaw-open/neck-lunge pose on bite; `rawSyncedAttackId()` exposes the exact `"wyvern_bite"` id when Claude adds a dedicated bite pose.
+  - **Synced/client getters for Claude:** `public float growthScale()`, `public boolean isFlapping()`, `public boolean isAirborneFlying()`, `public float airspeed(float partialTick)`, `public float bank(float partialTick)`, `public float climb(float partialTick)`, `public String rawSyncedAttackId()`.
+  - **Open question left for owner (not built):** can a grown wyvern carry a second rider? (`canAddPassenger` currently enforces 1 rider = owner).
+
+**Changes Made**
+- **Stage 1 — Taming (young only):**
+  - `mobs/wyvern/YoungWyvernEntity.java`, `WyvernRules.java`, `WyvernBoltEntity.java`, `WyvernCommands.java`, `materials/MaterialLootModifier.java`, `combat/enemy/EnemyAttackMob.java`, `EnemyAttackController.java`.
+  - Implemented `OwnableEntity` with synced/saved owner UUID, trust (`4..6` random), 20 s calm timer (`<= 1/3` max HP), sitting, and wild-adult guard (`isWildAdult()` rejects food/saddles). Raw beast meat (`BEEF`, `MUTTON`, `PORKCHOP`, `RABBIT`, `projectzero:raw_beast_meat`) feeds calm wild wyverns and alerts wild wyverns within 24 blocks; hitting a calm wyvern resets trust & ends calm. Tamed wyverns emit hearts + `[System]` notice, follow, sit on sneak + empty hand, defend owner (owner-hurt-by / owner-hurt), never despawn, and never drop parts/XP. Added `/pz wyvern tame` and `/pz wyvern info`.
+- **Stage 2 — Growth:**
+  - `mobs/wyvern/WyvernGrowthStage.java`, `WyvernRules.java`, `YoungWyvernEntity.java`, `WyvernCommands.java`.
+  - 3-stage growth (`YOUNG -> JUVENILE -> ADULT`) over 3 in-game days (`72,000` ticks) while fed (`fedTicks > 0`; feeding extends fed time and adds +4,800 ticks; unfed pauses growth). Transient attribute modifiers scale HP (`95 -> 140 -> 200`), attack (`11.5 -> 15.0 -> 19.0`), armor (`6 -> 8 -> 10`), and `EntityDimensions` via `refreshDimensions()` + `growthScale()` (`1.00F / 1.22F / 1.48F`). Added `/pz wyvern grow <young|juvenile|adult>`.
+- **Stage 3 — Saddle, drops & gear:**
+  - `ModMaterials.java`, `MaterialRules.java`: added `wyvern_hide` (42M, 55%) and `wyvern_bone` (34M, 50%) alongside `wyvern_scale` (38M, 55%).
+  - `ModArmorMaterials.java` (`WYVERNHIDE`), `ModItems.java`, `ModMenus.java`, `ModCreativeTabs.java`, `ClientModEvents.java`, `client/anim/PlayerPoses.java`.
+  - `WyvernSaddleItem.java`, `WyvernInventoryMenu.java`, `client/mount/WyvernInventoryScreen.java`: saddle equips on use, removes with shears, drops on wyvern death, shown in tiny wyvern inventory screen (1 active saddle slot + 1 locked armor slot placeholder TODO).
+  - `WyvernhideArmorItem.java`, `WyvernGearEvents.java`: light-to-medium armor (`wyvernhide_helmet`/`boots` in `#projectzero:armor_weight/light`, `chestplate`/`leggings` in `#projectzero:armor_weight/medium`; full set = 15 armor, 1.0 toughness, 0.05 KB resist, Medium weighted score 8); full-set bonus halves fall damage (+3 safe fall blocks) and grants up to 3 s sneak-glide while falling.
+  - `WyvernBoneWeaponItem.java`: `wyvern_bone_spear` (`#projectzero:weapon_class/spear`, 8 dmg, 1.5 atk/s, +0.75 reach) and `wyvern_bone_greatsword` (`#projectzero:weapon_class/greatsword`, 11 dmg, 1.0 atk/s, +0.35 reach, 15 poise).
+  - Added 7 shaped recipes (`wyvern_saddle`, 4 `wyvernhide_*`, `wyvern_bone_spear`, `wyvern_bone_greatsword`), 9 item models, 9 unique 16x16 placeholder item textures, 2 placeholder 64x32 armor layer textures, and `en_us.json` entries.
+- **Stage 4 — Riding, momentum flight & camera hooks:**
+  - `mobs/wyvern/WyvernRidingRules.java`, `WyvernMountEvents.java`, `YoungWyvernEntity.java`, `network/WyvernControlPacket.java`, `network/WyvernAttackPacket.java`, `network/ModNetwork.java` (`PROTOCOL_VERSION` 41), `data/projectzero/enemy_attacks/young_wyvern/wyvern_bite.json`.
+  - `client/mount/ClientWyvernInput.java`, `WyvernStaminaOverlay.java`, `WyvernCameraHooks.java`, `client/ModKeyBindings.java` (`MOUNT_FIREBALL`, default `R`), `client/anim/MeleeAttackClient.java`.
+  - Owner-only saddled riding with client-controlled movement (`getControllingPassenger`, `tickRidden`, `getRiddenInput`, `getRiddenSpeed`, `travel`) + server speed/stamina/wall-crash validation. Moves through normal `deltaMovement` and `yBodyRot` so `YoungWyvernModel`'s existing animations keep working. Ground 4-legged walk/run, jump takeoff (adults) / hop-glide (young/juvenile), momentum flight (cruise 1.0, dive cap 2.2, glide sink 0.04, flap lift 0.12, 120-tick / 6 s mount stamina, dive->speed & climb->speed cost, speed-scaled turn limit + bank, sneak brake/flare/land, high-speed wall crash). Rider attacks: left-click = `wyvern_bite` (or rear 180° `tail_whip` when an enemy is behind), `R` = `wyvern_fireball` along rider look vector. Neutral `WyvernCameraHooks.fov(speed)` & `roll(bank)` wired to `ViewportEvent.ComputeFov` / `ComputeCameraAngles`.
+- **Stage 5 — Docs:** updated `DESIGN-DOCUMENT.md` §23f, `ROADMAP.md` item 51, `PROGRESS.md`, and `HANDOFF.md`.
+
+**Balance Check: Wyvern Riding & Gear (2026-12-07)**
+- Sources: `WyvernRules.java`, `WyvernRidingRules.java`, `MaterialRules.java`, `WeaponClassRules.java`, `ArmorWeightRules.java`, `DESIGN-DOCUMENT.md` §13 & §23f. Verdict: **OK** (no loops; tamed wyverns drop zero parts/XP so taming cannot farm materials).
+- Flight numbers match brief starting points: cruise `1.0` blk/t, dive cap `2.2` blk/t, glide sink `0.04` blk/t, flap lift `0.12` blk/t, `120` ticks (`6.0 s`) continuous flapping, `0.45/t` glide regen (~13 s), `1.50/t` ground regen (~4 s).
+- Gear sits cleanly at A-rank tier without outclassing boss/netherite gear: Wyvernhide total defense `15` (same as iron, +1 toughness, light-to-medium weight score `8` = Medium), Bone Spear (`8` dmg, `1.5` atk/s) vs Pillarstone Staff (`8` dmg, `1.4` atk/s, has special heavy thrust), Bone Greatsword (`11` dmg, `1.0` atk/s, 7t windup, 15 poise).
+
+**`TODO(claude-art)` Handoff List**
+- Renderer scale wiring: call `entity.growthScale()` inside `YoungWyvernRenderer.scale(...)` (and optional wing-beat amplitude boost from `entity.isFlapping()` and bespoke jaw-snap pose from `entity.rawSyncedAttackId()` for `"wyvern_bite"` in `YoungWyvernModel`).
+- 3D saddle layer on `YoungWyvernModel` (check `entity.isSaddled()`) and rider sitting pose on the wyvern's back.
+- Wyvernhide 3D armor model & textures (`textures/models/armor/wyvernhide_layer_{1,2}.png`).
+- 9 placeholder 16x16 item icons (`textures/item/{wyvern_hide,wyvern_bone,wyvern_saddle,wyvernhide_helmet,wyvernhide_chestplate,wyvernhide_leggings,wyvernhide_boots,wyvern_bone_spear,wyvern_bone_greatsword}.png`).
+- UI styling: `client/mount/WyvernInventoryScreen.java` (plain System layout, saddle slot + future armor slot) and `client/mount/WyvernStaminaOverlay.java` (placeholder wing-stamina bar).
+- Flight camera & FX: fill in `client/mount/WyvernCameraHooks.fov(speed)` and `roll(bank)`, chase camera framing, wingtip wind streaks, and low-water downdraft splash.
+
+**Verification Executed**
+- **Build:** `.\gradlew.bat build --no-daemon` passed cleanly with Java 21.0.7 (`BUILD SUCCESSFUL`).
+- **Texture uniqueness:** `python tools/textures/check_unique.py` — zero new clashes (only the 13 pre-existing clash groups remain).
+- **Server smoke boot (`runServer --args="nogui"`):** booted cleanly in 6.622 s; log confirmed `Loaded 1435 recipes` (all 7 new wyvern recipes parsed cleanly) and `Loaded 91 enemy attacks across 35 mobs` (`wyvern_bite.json` passed validation with zero warnings) and zero errors/exceptions.
+- **Client smoke boot (`runClient`):** booted cleanly to the title screen with `[System] Project Zero loaded. Welcome, Player.` and zero missing model, texture, or mod errors in `run/logs/latest.log`.
+- **Not checked interactively in a loaded world:** live taming fight (<1/3 HP calm, 24-block wild aggro, meat feeding), growth stage transitions, saddle equip/shears/inventory screen, Wyvernhide glide feel, and interactive adult momentum flight / dive / banking / wall-crash / rider bite-tail-fireball feel.
+
+**Remaining Recommendations**
+1. Owner playtest in `runClient`: `/pz mob spawn projectzero:young_wyvern A`, test taming (or `/pz wyvern tame`), `/pz wyvern grow adult`, equip `wyvern_saddle`, mount and test takeoff, dive acceleration, glide stamina regen, sneak brake/flare landing, left-click bite/tail-whip, `R` fireball, `E` saddle screen, and Wyvernhide full-set sneak-glide.
+2. Claude art & polish pass covering the `TODO(claude-art)` list above.
+3. Open question for owner (not built): can a grown wyvern carry a second rider?
+
+---
 ### Session Log — 2026-12-07 (Claude: wyvern wings react to the wind)
 
 **Context & Direction Check**
@@ -4600,4 +4657,18 @@ Place `projectzero:sect_post` with block-entity NBT `SectRole` set to the exact 
 1. Wyvern Gear screen label overlap ("Saddle" / "Armor (Soon)") is not on main yet; it belongs to the wyvern thread.
 
 ---
+---
+### Session Log — 2026-12-07 (Claude: merge wyvern riding with origin/main)
+
+**Context & Direction Check**
+- Jaime pulled `main` (wind wings, bigger gates, Ranking window, mob nameplates) on top of the local wyvern riding commits; four files conflicted. Kept both sides.
+
+**Changes Made**
+- `ModNetwork`: both sides had claimed protocol 41; now `PROTOCOL_VERSION` 42 (41 = wyvern riding packets, 42 = `OpenRankingPacket`).
+- `YoungWyvernEntity`: kept the riding fields and getters (bank in degrees, as the camera hook expects); dropped the duplicate flight fields from the wind-wings commit. Non-ridden wyverns now smooth airspeed/climb/bank with `WyvernRules.FLIGHT_SMOOTHING`.
+- `YoungWyvernModel`: converts `entity.bank()` from degrees to radians before banking the body.
+- `WyvernRules`: kept both `isTamingMeat` and the flight-feel constants (`BANK_PER_TURN` is now unused).
+
+**Verification Executed**
+- `gradlew build` (see thread).
 

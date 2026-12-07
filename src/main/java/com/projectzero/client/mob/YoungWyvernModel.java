@@ -627,7 +627,7 @@ public class YoungWyvernModel extends HierarchicalModel<YoungWyvernEntity> {
         float wind = Mth.clamp(air / WyvernRules.FULL_WIND_SPEED, 0F, 1F) * open;
         float dive = Mth.clamp((-climb - 0.35F) / 0.4F, 0F, 1F) * open;
         float flare = Mth.clamp((0.12F - air) / 0.12F, 0F, 1F) * Mth.clamp(-climb * 5F, 0F, 1F) * open * (1F - dive);
-        float bank = entity.bank(partial) * open;
+        float bank = entity.bank(partial) * Mth.DEG_TO_RAD * open; // entity bank is in degrees
         body.zRot += bank * 0.6F;
         body.xRot += Mth.clamp(-climb * 0.9F, -0.5F, 0.6F) * open - flare * 0.45F;
 

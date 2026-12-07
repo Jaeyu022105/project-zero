@@ -69,6 +69,8 @@ public final class ModMaterials {
     public static final RegistryObject<Item> DUSK_CLOTH = material("dusk_cloth", "tooltip.projectzero.source.duskborn");
     public static final RegistryObject<Item> HEXWEAVER_SIGIL = material("hexweaver_sigil", "tooltip.projectzero.source.hexweaver");
     public static final RegistryObject<Item> WYVERN_SCALE = material("wyvern_scale", "tooltip.projectzero.source.young_wyvern");
+    public static final RegistryObject<Item> WYVERN_HIDE = material("wyvern_hide", "tooltip.projectzero.source.young_wyvern");
+    public static final RegistryObject<Item> WYVERN_BONE = material("wyvern_bone", "tooltip.projectzero.source.young_wyvern");
 
     public static final RegistryObject<Item> MONSTER_CRYSTAL_E = crystal("monster_crystal_e", Rarity.COMMON, false);
     public static final RegistryObject<Item> MONSTER_CRYSTAL_D = crystal("monster_crystal_d", Rarity.UNCOMMON, false);

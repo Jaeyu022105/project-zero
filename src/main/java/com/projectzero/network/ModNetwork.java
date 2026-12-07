@@ -39,8 +39,9 @@ public final class ModNetwork {
     // 33: SkillProgressPacket (Skills window upgrade/keep buttons); SkillMeta carries keep state.
     // 34: magic casting (CastInputPacket, CastStatePacket, SpellFxPacket, WardPacket, WardStatePacket, TestWandPacket).
     // 35: spell wheel (SpellWheelPacket, SpellWheelDataPacket).
-    // 41: OpenRankingPacket (Association Ranking window).
-    private static final int PROTOCOL_VERSION = 41;
+    // 41: wyvern riding controls and rider attacks (WyvernControlPacket, WyvernAttackPacket).
+    // 42: OpenRankingPacket (Association Ranking window).
+    private static final int PROTOCOL_VERSION = 42;
 
     public static final SimpleChannel CHANNEL = ChannelBuilder
             .named(ProjectZero.id("main"))
@@ -252,6 +253,17 @@ public final class ModNetwork {
                 .encoder(SyncWalletPacket::encode)
                 .decoder(SyncWalletPacket::decode)
                 .consumerMainThread(SyncWalletPacket::handle)
+                .add();
+
+        CHANNEL.messageBuilder(WyvernControlPacket.class, NetworkDirection.PLAY_TO_SERVER)
+                .encoder(WyvernControlPacket::encode)
+                .decoder(WyvernControlPacket::decode)
+                .consumerMainThread(WyvernControlPacket::handle)
+                .add();
+        CHANNEL.messageBuilder(WyvernAttackPacket.class, NetworkDirection.PLAY_TO_SERVER)
+                .encoder(WyvernAttackPacket::encode)
+                .decoder(WyvernAttackPacket::decode)
+                .consumerMainThread(WyvernAttackPacket::handle)
                 .add();
     }
 

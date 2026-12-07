@@ -89,6 +89,23 @@ public final class EnemyAttackController {
         this.forcedAttackId = attackId;
     }
 
+    /** Starts {@code attackId} immediately if idle and off cooldown (used by player-ridden mounts). */
+    public boolean tryStartAttack(String attackId) {
+        if (mob.level().isClientSide() || !mob.isAlive() || phase != EnemyAttackPhase.IDLE) return false;
+        long now = mob.level().getGameTime();
+        if (now < cooldowns.getOrDefault(attackId, 0L)) return false;
+        EnemyAttack atk = EnemyAttackRegistry.get(owner.enemyMobKey(), attackId);
+        if (atk == null) return false;
+        startAttack(atk, mob.getTarget(), false);
+        return true;
+    }
+
+    /** Remaining cooldown ticks for {@code attackId}, or 0 if ready. */
+    public long cooldownRemaining(String attackId) {
+        long ready = cooldowns.getOrDefault(attackId, 0L);
+        return Math.max(0L, ready - mob.level().getGameTime());
+    }
+
     /** Enters a non-combat transition state (e.g. boss phase 2 roar or channel) for {@code ticks} ticks. */
     public void startTransition(int ticks) {
         com.projectzero.magic.EnemyCasting.interrupted(mob);
@@ -372,13 +389,14 @@ public final class EnemyAttackController {
     }
 
     private void applyLockedYaw() {
+        if (!owner.lockFacingDuringAttack()) return;
         mob.setYRot(lockedYaw);
         mob.yBodyRot = lockedYaw;
         mob.yHeadRot = lockedYaw;
     }
 
     private void applyStrikeLunge(EnemyAttack atk) {
-        if (atk.lunge() <= 0.0) return;
+        if (atk.lunge() <= 0.0 || !owner.applyLungeDuringAttack(atk)) return;
         float rad = lockedYaw * ((float) Math.PI / 180.0F);
         double vx = -Mth.sin(rad) * atk.lunge();
         double vz = Mth.cos(rad) * atk.lunge();
@@ -394,8 +412,11 @@ public final class EnemyAttackController {
         if (spec == null) return;
 
         Vec3 origin = new Vec3(mob.getX(), mob.getEyeY() - 0.15, mob.getZ());
+        Vec3 customAim = owner.customAimDirection(atk);
         Vec3 aimDir;
-        if (lockedTargetPos != null) {
+        if (customAim != null && customAim.lengthSqr() > 1.0E-5) {
+            aimDir = customAim;
+        } else if (lockedTargetPos != null) {
             Vec3 delta = lockedTargetPos.subtract(origin);
             double horiz = Math.hypot(delta.x, delta.z);
             double arcLift = spec.gravity() ? horiz * 0.14 : 0.0;
@@ -461,9 +482,14 @@ public final class EnemyAttackController {
         List<LivingEntity> candidates = level.getEntitiesOfClass(LivingEntity.class, box, e ->
                 e != mob && e.isAlive() && !e.isSpectator() && isValidVictim(e));
 
-        float rad = lockedYaw * ((float) Math.PI / 180.0F);
+        float facingYaw = owner.lockFacingDuringAttack() ? lockedYaw : mob.getYRot();
+        float rad = facingYaw * ((float) Math.PI / 180.0F);
         double fwdX = -Mth.sin(rad);
         double fwdZ = Mth.cos(rad);
+        if (owner.invertAttackFacing(atk)) {
+            fwdX = -fwdX;
+            fwdZ = -fwdZ;
+        }
         double cosHalfArc = atk.isArea() ? -2.0 : Math.cos(Math.toRadians(atk.arc() * 0.5));
 
         double baseDmg = mob.getAttributeValue(Attributes.ATTACK_DAMAGE);
@@ -512,10 +538,13 @@ public final class EnemyAttackController {
     }
 
     private boolean isValidVictim(LivingEntity candidate) {
+        boolean defaultValid;
         if (candidate instanceof Player p) {
-            return !p.isCreative() && !p.isSpectator();
+            defaultValid = !p.isCreative() && !p.isSpectator();
+        } else {
+            defaultValid = candidate == mob.getTarget();
         }
-        return candidate == mob.getTarget();
+        return owner.isValidAttackVictim(candidate, defaultValid);
     }
 
     private @Nullable EnemyAttack pickAttack(LivingEntity target, double dist, long now) {

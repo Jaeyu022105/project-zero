@@ -110,7 +110,10 @@ public final class MaterialRules {
     private static final List<PartDrop> HEXWEAVER_DROPS = List.of(
             new PartDrop(ModMaterials.DUSK_CLOTH, ORC_PART_CHANCE),
             new PartDrop(ModMaterials.HEXWEAVER_SIGIL, 0.45F));
-    private static final List<PartDrop> WYVERN_DROPS = List.of(new PartDrop(ModMaterials.WYVERN_SCALE, 0.55F));
+    private static final List<PartDrop> WYVERN_DROPS = List.of(
+            new PartDrop(ModMaterials.WYVERN_SCALE, 0.55F),
+            new PartDrop(ModMaterials.WYVERN_HIDE, 0.55F),
+            new PartDrop(ModMaterials.WYVERN_BONE, 0.50F));
 
     private static final Map<EntityType<?>, List<PartDrop>> VANILLA_PART_DROPS = Map.ofEntries(
             Map.entry(EntityType.WOLF, BEAST_DROPS), Map.entry(EntityType.FOX, BEAST_DROPS),
@@ -165,6 +168,8 @@ public final class MaterialRules {
                 Map.entry(ModMaterials.DUSK_CLOTH.get(), 24),
                 Map.entry(ModMaterials.HEXWEAVER_SIGIL.get(), 34),
                 Map.entry(ModMaterials.WYVERN_SCALE.get(), 38),
+                Map.entry(ModMaterials.WYVERN_HIDE.get(), 42),
+                Map.entry(ModMaterials.WYVERN_BONE.get(), 34),
                 Map.entry(ModMaterials.MONSTER_CRYSTAL_E.get(), 40),
                 Map.entry(ModMaterials.MONSTER_CRYSTAL_D.get(), 80),
                 Map.entry(ModMaterials.MONSTER_CRYSTAL_C.get(), 160),

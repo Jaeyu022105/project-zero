@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "  S",
+    " B ",
+    "H  "
+  ],
+  "key": {
+    "S": { "item": "projectzero:wyvern_scale" },
+    "B": { "item": "projectzero:wyvern_bone" },
+    "H": { "item": "projectzero:wyvern_hide" }
+  },
+  "result": { "id": "projectzero:wyvern_bone_spear", "count": 1 }
+}

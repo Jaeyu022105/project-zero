@@ -32,4 +32,16 @@ public final class ModArmorMaterials {
                     List.of(new ArmorMaterial.Layer(ProjectZero.id("mage_cloth"), "", true),
                             new ArmorMaterial.Layer(ProjectZero.id("mage_cloth"), "_overlay", false)),
                     0.0F, 0.0F));
+
+    /** Wyvernhide armor material: light-to-medium protection crafted from wyvern hide & scales (§23f). TODO(claude-art). */
+    public static final RegistryObject<ArmorMaterial> WYVERNHIDE = MATERIALS.register("wyvernhide",
+            () -> new ArmorMaterial(Util.make(new EnumMap<>(ArmorItem.Type.class), m -> {
+                m.put(ArmorItem.Type.BOOTS, 2);
+                m.put(ArmorItem.Type.LEGGINGS, 5);
+                m.put(ArmorItem.Type.CHESTPLATE, 6);
+                m.put(ArmorItem.Type.HELMET, 2);
+                m.put(ArmorItem.Type.BODY, 6);
+            }), 14, SoundEvents.ARMOR_EQUIP_LEATHER, () -> Ingredient.of(ModMaterials.WYVERN_HIDE.get()),
+                    List.of(new ArmorMaterial.Layer(ProjectZero.id("wyvernhide"))),
+                    1.0F, 0.05F));
 }

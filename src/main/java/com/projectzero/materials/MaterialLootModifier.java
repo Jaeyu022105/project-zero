@@ -34,7 +34,8 @@ public class MaterialLootModifier extends LootModifier {
     protected ObjectArrayList<ItemStack> doApply(ObjectArrayList<ItemStack> generatedLoot, LootContext context) {
         Entity entity = context.getParamOrNull(LootContextParams.THIS_ENTITY);
         if (!(entity instanceof LivingEntity victim) || victim instanceof Player
-                || victim.getPersistentData().getBoolean(SkillEffects.SUMMON_TAG)) {
+                || victim.getPersistentData().getBoolean(SkillEffects.SUMMON_TAG)
+                || (victim instanceof com.projectzero.mobs.wyvern.YoungWyvernEntity wyvern && wyvern.isTamed())) {
             return generatedLoot;
         }
         boolean playerKill = context.hasParam(LootContextParams.LAST_DAMAGE_PLAYER)
