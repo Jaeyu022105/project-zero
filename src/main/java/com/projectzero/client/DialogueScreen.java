@@ -36,10 +36,10 @@ public class DialogueScreen extends Screen {
     private static final int CHOICE_BG = 0xD80A1424;
     private static final int CHOICE_HOVER = 0xEB153048;
 
-    private static final int CHOICE_H = 22;
-    private static final int CHOICE_GAP = 4;
-    private static final int CHOICE_MIN_W = 190;
-    private static final int CHOICE_MAX_W = 280;
+    private static final int CHOICE_H = 18;
+    private static final int CHOICE_GAP = 3;
+    private static final int CHOICE_MIN_W = 150;
+    private static final int CHOICE_MAX_W = 240;
 
     private DialogueView view;
     private String fullLine = "";
@@ -96,12 +96,40 @@ public class DialogueScreen extends Screen {
     @Override
     public void renderBackground(GuiGraphics g, int mx, int my, float pt) {
         // Keep the world crisp (no blur); draw only a soft dark gradient across the lower half.
-        g.fillGradient(0, height / 2, width, height, 0x00040810, 0xCC040810);
+        g.fillGradient(0, height * 2 / 3, width, height, 0x00040810, 0xCC040810);
     }
 
     @Override
-    public void render(GuiGraphics g, int mx, int my, float pt) {
-        renderBackground(g, mx, my, pt);
+    public void render(GuiGraphics g, int rawMx, int rawMy, float pt) {
+        renderBackground(g, rawMx, rawMy, pt);
+        float k = uiScale();
+        g.pose().pushPose();
+        g.pose().scale(k, k, 1F);
+        try {
+            renderScaled(g, Math.round(rawMx / k), Math.round(rawMy / k), Math.round(width / k), Math.round(height / k));
+        } finally {
+            g.pose().popPose();
+        }
+    }
+
+    /**
+     * Draws the dialogue at a size that does not grow with the GUI scale: one font pixel is at most
+     * 2 screen pixels up to GUI scale 4 (so it stays crisp, integer-scaled), and never bigger than the GUI scale.
+     * At large GUI scales the old box covered most of the screen.
+     */
+    private float uiScale() {
+        if (minecraft == null) return 1F;
+        double gui = minecraft.getWindow().getGuiScale();
+        double target = Math.max(2, Math.min(gui, Math.round(gui * 0.5)));
+        return (float) Math.min(1.0, target / gui);
+    }
+
+    private static final int BOX_MAX_W = 380;
+
+    private int boxW(int vw) { return Math.min(vw - 48, BOX_MAX_W); }
+    private int boxH(int vh) { return Math.max(66, Math.min(80, vh / 5)); }
+
+    private void renderScaled(GuiGraphics g, int mx, int my, int width, int height) {
 
         long now = Util.getMillis();
         int revealed = revealedLength(now);
@@ -113,10 +141,10 @@ public class DialogueScreen extends Screen {
             playTypeTick(revealed);
         }
 
-        int boxW = Math.min(width - 48, 540);
-        int boxH = Math.max(78, Math.min(110, height / 4));
+        int boxW = boxW(width);
+        int boxH = boxH(height);
         int boxX = (width - boxW) / 2;
-        int boxY = height - boxH - 18;
+        int boxY = height - boxH - 14;
 
         // Dialogue box: System window with corner ticks and a faint top accent band.
         SystemUi.window(g, boxX, boxY, boxW, boxH);
@@ -199,15 +227,15 @@ public class DialogueScreen extends Screen {
 
             // Key number [1]..[6]
             String num = (i + 1) + ".";
-            g.drawString(font, num, choiceX + 7, ry + 7, applyAlpha(MUTED, alpha), false);
+            g.drawString(font, num, choiceX + 7, ry + 5, applyAlpha(MUTED, alpha), false);
 
             // Small kind icon (glyph for now; see class TODO).
             String icon = kindIcon(opt.kind());
             int iconColor = applyAlpha(kindColor(opt.kind()), alpha);
-            g.drawString(font, icon, choiceX + 22, ry + 7, iconColor, false);
+            g.drawString(font, icon, choiceX + 22, ry + 5, iconColor, false);
 
             int labelColor = applyAlpha(active ? HIGHLIGHT : VALUE, alpha);
-            g.drawString(font, opt.label(), choiceX + 36, ry + 7, labelColor, false);
+            g.drawString(font, opt.label(), choiceX + 36, ry + 5, labelColor, false);
         }
     }
 
@@ -256,10 +284,14 @@ public class DialogueScreen extends Screen {
         }
         List<DialogueOption> options = view.options();
         if (!options.isEmpty()) {
-            int boxW = Math.min(width - 48, 540);
-            int boxH = Math.max(78, Math.min(110, height / 4));
+            float k = uiScale();
+            mx /= k;
+            my /= k;
+            int width = Math.round(this.width / k), height = Math.round(this.height / k);
+            int boxW = boxW(width);
+            int boxH = boxH(height);
             int boxX = (width - boxW) / 2;
-            int boxY = height - boxH - 18;
+            int boxY = height - boxH - 14;
             int choiceW = computeChoiceWidth(options);
             int choiceX = boxX + boxW - choiceW;
             int totalH = options.size() * CHOICE_H + Math.max(0, options.size() - 1) * CHOICE_GAP;

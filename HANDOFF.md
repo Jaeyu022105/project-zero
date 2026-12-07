@@ -4583,3 +4583,21 @@ Place `projectzero:sect_post` with block-entity NBT `SectRole` set to the exact 
 1. Riding fixes (stand still, stamina, bar size, water, camera, rolls), grown-wyvern size and detail, Wyvern Gear label overlap: wait for the owner's local riding merge (7356e94) to reach main.
 
 ---
+### Session Log — 2026-12-07 (Claude: nameplate fix, hide key, smaller dialogue)
+
+**Context & Direction Check**
+- Jaime's in-game test: nameplates showed an empty navy plate, a detached diamond and a long white streak; asked for a key to hide them. The NPC dialogue box covered almost the whole screen at his GUI scale.
+
+**Changes Made**
+- `client/MobNameplateRenderer.java`: plate layers now sit behind the text (Font's +z is toward the camera, so the old positive layer offsets put the panel in front of the text); the buffer is fetched per quad so text drawing can no longer leave a stale consumer (the streak). Diamond overlaps the panel. No plate over your own mount or tamed pets. `toggle()` with a [System] action-bar note.
+- `client/ModKeyBindings.java` + lang: `key.projectzero.nameplates`, default H.
+- `client/DialogueScreen.java`: drawn at a scale that does not grow with the GUI scale (1 font pixel = 2 screen pixels up to GUI 4), box max 380 wide and 66-80 tall, choice rows 18 tall; mouse picking uses the same scale. Dark gradient only over the bottom third.
+
+**Verification Executed**
+- Not compiled (no Forge maven from the sandbox). Owner to run `build-main.bat` and check a ranked mob, the H key, and Sera's dialogue.
+
+**Remaining Recommendations**
+1. Wyvern Gear screen label overlap ("Saddle" / "Armor (Soon)") is not on main yet; it belongs to the wyvern thread.
+
+---
+

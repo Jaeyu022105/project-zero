@@ -101,6 +101,13 @@ public final class ModKeyBindings {
             InputConstants.UNKNOWN.getValue(),
             CATEGORY);
 
+    /** Shows or hides the System nameplates over ranked monsters. */
+    public static final KeyMapping TOGGLE_NAMEPLATES = new KeyMapping(
+            "key." + ProjectZero.MOD_ID + ".nameplates",
+            InputConstants.Type.KEYSYM,
+            GLFW.GLFW_KEY_H,
+            CATEGORY);
+
     public static final KeyMapping[] SKILL_KEYS = {SKILL_1, SKILL_2, SKILL_3, SKILL_4};
 
     @Mod.EventBusSubscriber(modid = ProjectZero.MOD_ID, bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
@@ -116,6 +123,7 @@ public final class ModKeyBindings {
             event.register(CYCLE_PRESET);
             event.register(TOME);
             event.register(GUARD);
+            event.register(TOGGLE_NAMEPLATES);
             for (KeyMapping key : SKILL_KEYS) {
                 event.register(key);
             }
@@ -160,6 +168,9 @@ public final class ModKeyBindings {
             while (OPEN_WORLD_MAP.consumeClick()) {
                 if (mc.player != null && mc.screen == null) mc.setScreen(new WorldMapScreen());
                 else if (mc.screen instanceof WorldMapScreen) mc.setScreen(null);
+            }
+            while (TOGGLE_NAMEPLATES.consumeClick()) {
+                if (mc.player != null && mc.screen == null) MobNameplateRenderer.toggle();
             }
             while (MINIMAP_ROTATION.consumeClick()) {
                 if (mc.player != null && mc.screen == null) MinimapOverlay.toggleNorthUp();
