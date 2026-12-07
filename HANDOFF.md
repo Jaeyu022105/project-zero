@@ -4803,3 +4803,11 @@ Place `projectzero:sect_post` with block-entity NBT `SectRole` set to the exact 
 1. In game, look for tilted chunks that poke into the rift face or through the plinth; if any do, cap the chunk size in gen.py.
 
 ---
+
+## Session log: wyvern holds attitude like a jet (Claude, 2026-12-07)
+
+Jaime: looking up "moves my view on my own", same with A/D; wants it to stay put like flying a jet in GTA V.
+
+- Removed the aim auto-level (`AIM_LEVEL_RATE` gone). The free-flight view's pitch and roll never drift back to the horizon.
+- A/D now roll the view itself (`YoungWyvernEntity.turnAimRoll`, applied per frame in `WyvernCameraHooks` at `FREE_ROLL_RATE_DEG` per tick). The wyvern's roll controller always aligns its back with the view's up plus the turn lean, so it stays rolled where you leave it.
+- Not compiled here (sandbox can't reach maven.minecraftforge.net); run `build-main.bat`.

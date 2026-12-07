@@ -1,6 +1,7 @@
 package com.projectzero.client.mount;
 
 import com.projectzero.ProjectZero;
+import com.projectzero.mobs.wyvern.WyvernRidingRules;
 import com.projectzero.mobs.wyvern.YoungWyvernEntity;
 import net.minecraft.client.Camera;
 import net.minecraft.client.CameraType;
@@ -48,6 +49,7 @@ public final class WyvernCameraHooks {
     private static float zoom = 1.0F;
 
     private static boolean wasFree = false;
+    private static long lastRollNanos = 0L;
     private static float lastLookYaw = 0.0F;
     private static float lastLookPitch = 0.0F;
 
@@ -110,6 +112,14 @@ public final class WyvernCameraHooks {
                 float dYaw = Mth.wrapDegrees(player.getYRot() - lastLookYaw);
                 float dPitch = player.getXRot() - lastLookPitch;
                 if (dYaw != 0.0F || dPitch != 0.0F) wyvern.turnAim(dYaw, dPitch);
+                // A/D roll the view (and the wyvern with it), smoothly every frame; it stays where you leave it.
+                long now = System.nanoTime();
+                float dt = lastRollNanos == 0L ? 0.0F : Math.min(0.1F, (now - lastRollNanos) / 1.0E9F);
+                lastRollNanos = now;
+                float rollIn = (mc.options.keyRight.isDown() ? 1F : 0F) - (mc.options.keyLeft.isDown() ? 1F : 0F);
+                if (rollIn != 0.0F) wyvern.turnAimRoll(rollIn * WyvernRidingRules.FREE_ROLL_RATE_DEG * 20.0F * dt);
+            } else {
+                lastRollNanos = 0L;
             }
             // Park the rider's own look on the nose so the game's straight-up/down look limit never binds.
             player.setXRot(0.0F);

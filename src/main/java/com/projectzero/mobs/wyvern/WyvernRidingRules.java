@@ -121,8 +121,6 @@ public final class WyvernRidingRules {
     // ---- free flight (adults): look to steer (owner's reference flight video, 2026-12-07)
     /** Mouse look speed in free flight, relative to normal mouse look. */
     public static final float AIM_SENSITIVITY = 0.8F;
-    /** Share of the view's tilt taken out per tick so it settles level with the horizon. */
-    public static final float AIM_LEVEL_RATE = 0.06F;
     /** Turn rate per degree of difference between where the wyvern points and where the rider looks. */
     public static final float STEER_GAIN = 0.12F;
     /** Fastest turn left/right and nose up/down (degrees per tick); about 30% slower at dive speed. */

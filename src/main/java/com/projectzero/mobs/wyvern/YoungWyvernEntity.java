@@ -433,6 +433,12 @@ public class YoungWyvernEntity extends Monster implements EnemyAttackMob, Ownabl
         aim.normalize();
     }
 
+    /** A/D in free flight roll the view (degrees, + = right); the wyvern rolls with it and stays there. */
+    public void turnAimRoll(float degrees) {
+        aim.rotateZ(degrees * Mth.DEG_TO_RAD);
+        aim.normalize();
+    }
+
     /** The rider's free-flight view orientation (world = aim * local, +z forward). */
     public Quaternionf aim() {
         return aim;
@@ -1203,36 +1209,27 @@ public class YoungWyvernEntity extends Monster implements EnemyAttackMob, Ownabl
         turnRate += (Mth.clamp(Math.abs(yawVel) / WyvernRidingRules.STEER_YAW_RATE_DEG + Math.abs(pitchVel)
                 / WyvernRidingRules.STEER_PITCH_RATE_DEG * 0.6F, 0F, 1F) - turnRate) * 0.2F;
 
-        // Roll: keep the back toward the rider's "up" (so a loop stays a loop), lean into turns,
-        // and A/D roll by hand (a full barrel roll if held).
-        float rollIn = -rider.xxa;   // A (left impulse > 0) rolls left
+        // Roll: keep the back toward the rider's view "up" (A/D roll that view, see turnAimRoll), plus a
+        // lean into turns. Nothing levels it back on its own: it holds whatever attitude you set.
         Vector3f nose = orient.transform(new Vector3f(0, 0, 1));
         Vector3f back = orient.transform(new Vector3f(0, 1, 0));
         Vector3f viewUp = aim.transform(new Vector3f(0, 1, 0));
         viewUp.sub(new Vector3f(nose).mul(viewUp.dot(nose)));   // onto the plane across the nose
         float wantRoll;
-        if (Math.abs(rollIn) > 0.01F) {
-            wantRoll = rollIn * WyvernRidingRules.FREE_ROLL_RATE_DEG;
-        } else if (viewUp.lengthSquared() > 1.0E-4F) {
+        if (viewUp.lengthSquared() > 1.0E-4F) {
             viewUp.normalize();
             float toView = (float) Math.toDegrees(Math.atan2(new Vector3f(back).cross(viewUp).dot(nose), back.dot(viewUp)));
             float lean = Mth.clamp(-yawVel * WyvernRidingRules.STEER_BANK_PER_DEG, -WyvernRidingRules.STEER_MAX_BANK_DEG,
                     WyvernRidingRules.STEER_MAX_BANK_DEG);
-            wantRoll = Mth.clamp((toView + lean) * 0.18F, -WyvernRidingRules.FREE_ROLL_RATE_DEG, WyvernRidingRules.FREE_ROLL_RATE_DEG);
+            wantRoll = Mth.clamp((toView + lean) * 0.3F, -WyvernRidingRules.FREE_ROLL_RATE_DEG * 1.3F,
+                    WyvernRidingRules.FREE_ROLL_RATE_DEG * 1.3F);
         } else {
             wantRoll = 0.0F;
         }
         rollVel += (wantRoll - rollVel) * 0.3F;
         orient.rotateZ(rollVel * Mth.DEG_TO_RAD);
 
-        // The view slowly levels with the horizon when not looking steeply up or down.
-        Vector3f aimF = aim.transform(new Vector3f(0, 0, 1));
-        if (Math.abs(aimF.y) < 0.85F) {
-            Vector3f aimUp = aim.transform(new Vector3f(0, 1, 0));
-            Vector3f worldUp = new Vector3f(0, 1, 0).sub(new Vector3f(aimF).mul(aimF.y)).normalize();
-            float aimRoll = (float) Math.atan2(new Vector3f(aimUp).cross(worldUp).dot(aimF), aimUp.dot(worldUp));
-            aim.rotateZ(aimRoll * WyvernRidingRules.AIM_LEVEL_RATE);
-        }
+        // The view is never levelled for you (owner: hold it like a jet in GTA V); A/D roll the view itself.
         if (riderBrakeHeld) {
             // Sneak = flare: pull level, brake, and settle down to land.
             Quaternionf level = new Quaternionf().rotationY(-headingOf(orient) * Mth.DEG_TO_RAD)
