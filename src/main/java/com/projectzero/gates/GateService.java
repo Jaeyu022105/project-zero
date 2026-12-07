@@ -902,7 +902,8 @@ public final class GateService {
         }
         // Ancient gates leave their ruined stone ring behind (dark runes, fallen stones, a seal).
         java.util.Map<BlockPos, BlockState> beforeRuin = new java.util.HashMap<>();
-        for (BlockPos p : BlockPos.betweenClosed(rec.gateAnchor.offset(-8, -4, -8), rec.gateAnchor.offset(8, 8, 8))) {
+        int reach = Math.max(rec.size.portalWidth(), rec.size.portalHeight()) + 8;
+        for (BlockPos p : BlockPos.betweenClosed(rec.gateAnchor.offset(-reach, -4, -reach), rec.gateAnchor.offset(reach, reach + 4, reach))) {
             if (originLevel.isLoaded(p)) beforeRuin.put(p.immutable(), originLevel.getBlockState(p));
         }
         AncientGate.ruin(originLevel, rec.gateAnchor, rec.size, rec.alongX);
@@ -1014,8 +1015,48 @@ public final class GateService {
 
         GateRank rank = GateRules.randomRank(random);
         GateSize size = GateRules.randomSize(random);
+        boolean alongX = random.nextBoolean();
         BlockPos pos = new BlockPos(gx, gy, gz);
-        spawnNaturalGateOrSealedZone(level, anchor, pos, rank, size, sea, random);
+        if (!sea) {
+            // Big rifts need room: sit on fairly level ground and don't swallow a hill or a tree.
+            pos = fitLandPortal(level, gx, gz, size, alongX);
+            if (pos == null) {
+                alongX = !alongX;
+                pos = fitLandPortal(level, gx, gz, size, alongX);
+            }
+            if (pos == null) return;
+        }
+        spawnNaturalGateOrSealedZone(level, anchor, pos, rank, size, sea, random, alongX);
+    }
+
+    /**
+     * Base (lowest corner) for a land portal at (gx, gz), or null when the spot doesn't fit: the
+     * ground under the portal's width varies by more than {@link GateRules#PORTAL_MAX_GROUND_STEP}
+     * or more than {@link GateRules#PORTAL_MAX_BLOCKED_SHARE} of its frame is solid (hill, tree).
+     * The rift stands on the highest ground under it, so it never cuts into the land.
+     */
+    static @Nullable BlockPos fitLandPortal(ServerLevel level, int gx, int gz, GateSize size, boolean alongX) {
+        int pw = size.portalWidth();
+        int ph = size.portalHeight();
+        int lo = Integer.MAX_VALUE, hi = Integer.MIN_VALUE;
+        for (int w = 0; w < pw; w++) {
+            int x = alongX ? gx + w : gx, z = alongX ? gz : gz + w;
+            int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+            lo = Math.min(lo, y);
+            hi = Math.max(hi, y);
+        }
+        if (hi - lo > GateRules.PORTAL_MAX_GROUND_STEP) return null;
+        BlockPos base = new BlockPos(gx, hi, gz);
+        int blocked = 0;
+        for (int w = 0; w < pw; w++) {
+            for (int h = 0; h < ph; h++) {
+                BlockPos p = alongX ? base.offset(w, h, 0) : base.offset(0, h, w);
+                BlockState st = level.getBlockState(p);
+                if (!st.isAir() && !st.canBeReplaced()) blocked++;
+            }
+        }
+        if (blocked > pw * ph * GateRules.PORTAL_MAX_BLOCKED_SHARE) return null;
+        return base;
     }
 
     /**
@@ -1024,6 +1065,12 @@ public final class GateService {
      */
     public static boolean spawnNaturalGateOrSealedZone(ServerLevel level, ServerPlayer anchor, BlockPos pos,
                                                        GateRank rank, GateSize size, boolean sea, RandomSource random) {
+        return spawnNaturalGateOrSealedZone(level, anchor, pos, rank, size, sea, random, random.nextBoolean());
+    }
+
+    public static boolean spawnNaturalGateOrSealedZone(ServerLevel level, ServerPlayer anchor, BlockPos pos,
+                                                       GateRank rank, GateSize size, boolean sea, RandomSource random,
+                                                       boolean alongX) {
         if (!sea && rank.ordinal() >= GateRank.B.ordinal() && SealedZoneRules.isEnabled(level)) {
             double chance = SealedZoneRules.naturalChance(rank);
             if (chance > 0.0 && random.nextDouble() < chance) {
@@ -1033,8 +1080,7 @@ public final class GateService {
             }
         }
         boolean ancient = !sea && random.nextDouble() < GateRules.ANCIENT_NATURAL_SHARE;
-        boolean alongX = random.nextBoolean();
-        var rec = ancient ? spawnAncientGate(level, pos.below(), rank, size, alongX)
+        var rec = ancient ? spawnAncientGate(level, (alongX ? pos.east(size.portalWidth() / 2) : pos.south(size.portalWidth() / 2)).below(), rank, size, alongX)
                 : spawnGate(level, pos, rank, size, alongX, sea);
         if (rec != null) {
             String kind = sea ? "Sea Gate" : ancient ? "Ancient Gate" : "Gate";

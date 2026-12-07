@@ -89,7 +89,7 @@ Status: ✅ done · 🔨 in progress · ⏳ next · ⬜ later
 44. ⬜ **Grandmaster paths:** very hard, one per character, unique stat per faction (monks: Martial Sum; elves: Spirit Affinity).
 45. ⬜ **Unique boss movesets** using each boss's body and arena (Houzhan's wall-to-wall leaps into a slam); our own moves, inspiration only.
 
-46. ⬜ **Much bigger gate portals (owner 2026-12-05):** today's rifts are only 2x2 to 3x4 blocks (`GateSize` portal width/height). Target roughly SMALL 5x7, MEDIUM 8x11, LARGE 12x16, with the rift renderer, entry detection, terrain-safe placement, sea gates and the carved ancient-gate rings all rescaled to match. Claude polish task; test in game, since placement and the ancient rings depend on these numbers.
+46. ✅ **Much bigger gate portals (owner 2026-12-05; built 2026-12-07 at SMALL 5x7, MEDIUM 8x11, LARGE 12x16, owner may scale further later):** today's rifts are only 2x2 to 3x4 blocks (`GateSize` portal width/height). Target roughly SMALL 5x7, MEDIUM 8x11, LARGE 12x16, with the rift renderer, entry detection, terrain-safe placement, sea gates and the carved ancient-gate rings all rescaled to match. Claude polish task; test in game, since placement and the ancient rings depend on these numbers.
 
 ## Phase 8: Owner additions 2026-12-07 (DESIGN-DOCUMENT §23)
 47. ⬜ **Open boss arenas:** an `OPEN` mode in `BossArenaLockService` (radius, leash, reset), for biome lords and mythical beasts.

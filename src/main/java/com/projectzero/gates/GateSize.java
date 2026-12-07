@@ -8,9 +8,9 @@ import java.util.Locale;
  * Gate scale (DESIGN-DOCUMENT.md §9): controls portal frame dimensions, dungeon hall size, and mob count.
  */
 public enum GateSize {
-    SMALL(2, 2, 9, 22, 4),
-    MEDIUM(2, 3, 12, 30, 7),
-    LARGE(3, 4, 16, 38, 11);
+    SMALL(5, 7, 9, 22, 4),
+    MEDIUM(8, 11, 12, 30, 7),
+    LARGE(12, 16, 16, 38, 11);
 
     private final int portalWidth;
     private final int portalHeight;

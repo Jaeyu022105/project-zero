@@ -247,6 +247,8 @@ public class GateBlockEntity extends BlockEntity {
     /** The rift is drawn from one block but spans the whole portal, so widen the cull box. */
     @Override
     public AABB getRenderBoundingBox() {
-        return new AABB(worldPosition).inflate(5.0);
+        // The halo reaches about 1.45x the ring radius (0.62x the longest side) past the centre.
+        float span = Math.max(size.portalWidth(), size.portalHeight());
+        return new AABB(worldPosition).inflate(span * 1.1 + 3.0);
     }
 }
