@@ -1287,5 +1287,18 @@
   "magic.projectzero.stone_crown.dive2": "Meteor Dive: burning",
   "magic.projectzero.stone_crown.dive3": "Meteor Dive: full crown",
   "magic.projectzero.skywalk.on": "Skywalk: the air holds you",
-  "magic.projectzero.skywalk.off": "Skywalk fades"
+  "magic.projectzero.skywalk.off": "Skywalk fades",
+  "notice.projectzero.wyvern.tamed.title": "WYVERN TAMED",
+  "notice.projectzero.wyvern.tamed.body": "A young wyvern now answers to you.",
+  "notice.projectzero.wyvern.tamed.chat": "[System] You have tamed a Young Wyvern. Feed it raw beast meat to help it grow.",
+  "notice.projectzero.wyvern.calm": "The young wyvern lowers its wings and calms down. Offer it raw beast meat.",
+  "notice.projectzero.wyvern.calm_broken": "The wyvern snaps back in fury! Trust lost.",
+  "notice.projectzero.wyvern.wild_adult_reject": "A wild adult wyvern will never submit to a rider.",
+  "notice.projectzero.wyvern.too_hostile": "The wyvern is too fierce to feed. Weaken it below a third of its health first.",
+  "notice.projectzero.wyvern.trust": "Wyvern trust: %s / %s",
+  "notice.projectzero.wyvern.sit": "Wyvern holds its ground.",
+  "notice.projectzero.wyvern.stand": "Wyvern rises to follow.",
+  "command.projectzero.wyvern.none": "Look at a Young Wyvern within 24 blocks.",
+  "command.projectzero.wyvern.tamed": "Tamed the looked-at Young Wyvern.",
+  "command.projectzero.wyvern.tame_failed": "Could not tame this wyvern."
 }

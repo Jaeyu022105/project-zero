@@ -63,6 +63,9 @@ public class WyvernBoltEntity extends ThrowableProjectile implements ParryablePr
         Entity target = result.getEntity();
         Entity owner = this.getOwner();
         if (target == owner) return;
+        if (owner instanceof YoungWyvernEntity wyvern && wyvern.isTamed()) {
+            if (wyvern.isFriendlyTo(target)) return;
+        }
 
         boolean landed = target.hurt(this.damageSources().thrown(this, owner), this.damage);
         if (landed && target instanceof LivingEntity living) {

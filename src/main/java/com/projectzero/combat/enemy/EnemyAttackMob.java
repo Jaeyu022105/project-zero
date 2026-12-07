@@ -63,4 +63,29 @@ public interface EnemyAttackMob {
     default String debugLabel() {
         return enemyMobKey();
     }
+
+    /** Optional override controlling whether {@code candidate} may be damaged by this mob's attack. */
+    default boolean isValidAttackVictim(LivingEntity candidate, boolean defaultValid) {
+        return defaultValid;
+    }
+
+    /** Optional custom 3D aim direction for projectile attacks (e.g. rider-aimed wyvern fireball). */
+    default @Nullable net.minecraft.world.phys.Vec3 customAimDirection(EnemyAttack attack) {
+        return null;
+    }
+
+    /** Whether the controller should lock the mob's facing during SIGNAL/STRIKE/END_POSE/RECOVER. */
+    default boolean lockFacingDuringAttack() {
+        return true;
+    }
+
+    /** Whether the controller should apply the attack's strike lunge velocity impulse. */
+    default boolean applyLungeDuringAttack(EnemyAttack attack) {
+        return true;
+    }
+
+    /** Whether a melee attack's directional cone should sweep behind the mob instead of in front. */
+    default boolean invertAttackFacing(EnemyAttack attack) {
+        return false;
+    }
 }
