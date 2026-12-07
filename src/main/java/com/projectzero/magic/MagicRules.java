@@ -183,6 +183,11 @@ public final class MagicRules {
     // ---- Ultimates (§6n, §12d2) ----
     /** Gate. Ultimates aim at ground this far away; their sky circle hangs this high. */
     public static final double ULT_AIM_RANGE = 48.0;
+
+    /** Aim reach of ultimates and long spells: the server config maxRange (default 256, up to 512). */
+    public static double aimRange() {
+        return com.projectzero.config.ServerConfig.maxRange();
+    }
     public static final double ULT_SKY_HEIGHT = 22.0;
     /** Ultimate camera pull-out (§9g): 2 s for a small ultimate up to 4 s for the widest; no slow motion. */
     public static final int CINEMATIC_MIN_TICKS = 40, CINEMATIC_MAX_TICKS = 100;
@@ -200,7 +205,9 @@ public final class MagicRules {
     /** Pressure stage (last charge tier held): field-of-view pinch at full pressure. */
     public static final float PRESSURE_FOV_PINCH = 0.06F;
     /** How far the camera stands back: 3 blocks per block of radius plus 6, from 8 up to 140 blocks (radius-30 craters fit). */
-    public static final double CINEMATIC_DISTANCE_PER_RADIUS = 3.0, CINEMATIC_MIN_DISTANCE = 8.0, CINEMATIC_MAX_DISTANCE = 140.0;
+    public static final double CINEMATIC_DISTANCE_PER_RADIUS = 1.8, CINEMATIC_MIN_DISTANCE = 40.0, CINEMATIC_MAX_DISTANCE = 200.0;
+    /** Feel. Ultimates' effect areas (damage, sky circles, meteor spread) at world scale: ×6 at the level cap (~96). */
+    public static final double ULT_EFFECT_SCALE = 6.0;
 
     public static int cinematicTicks(double radius) {
         return (int) Math.max(CINEMATIC_MIN_TICKS, Math.min(CINEMATIC_MAX_TICKS, CINEMATIC_MIN_TICKS + radius * 1.25));
@@ -216,15 +223,15 @@ public final class MagicRules {
      * Feel. Spell block destruction (BlockBlast, owner 2026-12-06; Mahou Tsukai scale 2026-12-07: its
      * biggest blasts reach radius 30). Largest crater radius of a normal spell (blocks).
      */
-    public static final double BLAST_MAX_RADIUS = 16.0;
+    public static final double BLAST_MAX_RADIUS = 52.0;
     /** Feel. Craters are this much shallower than wide (a bowl, not a ball). */
     public static final double BLAST_DEPTH_FACTOR = 0.6;
     /** Safety. Most blocks one blast may break. */
-    public static final int BLAST_MAX_BLOCKS = 40000;
+    public static final int BLAST_MAX_BLOCKS = 260000;
     /** Safety. Blasts running at once (the oldest is dropped). */
     public static final int BLAST_MAX_JOBS = 24;
-    /** Feel/perf. Blocks broken per server tick across all blasts, so a crater grows over a few ticks. */
-    public static final int BLAST_BLOCKS_PER_TICK = 1500;
+    /** Feel/perf. Blocks broken per server tick across all blasts (server config blastBlocksPerTick overrides). */
+    public static final int BLAST_BLOCKS_PER_TICK = 2500;
     /** Perf. Above this many ms per tick the budget shrinks (never below the minimum). */
     public static final double BLAST_SLOW_MSPT = 40.0;
     public static final int BLAST_MIN_BLOCKS_PER_TICK = 200;
@@ -251,56 +258,75 @@ public final class MagicRules {
     public static final int BLAST_FLUNG_CHANCE = 7;
     public static final int BLAST_FLUNG_CAP = 14;
     /** Feel. Ultimate-scale blasts (Zero Point, Collapse Star): their own size and block caps. */
-    public static final double BLAST_ULT_MAX_RADIUS = 34.0;
-    public static final int BLAST_ULT_MAX_BLOCKS = 160000;
+    public static final double BLAST_ULT_MAX_RADIUS = 120.0;
+    public static final int BLAST_ULT_MAX_BLOCKS = 3_000_000;
+    /** Perf. A blast whose chunks are not loaded waits this long for them (a far target) before it carves what is there. */
+    public static final int BLAST_CHUNK_WAIT_TICKS = 200;
     /** Feel. Reach of Lakelight's surge and Stormspire's bolt; both bore all the way through. */
-    public static final double LEGENDARY_BEAM_REACH = 100.0;
+    public static final double LEGENDARY_BEAM_REACH = 170.0;
     /** Feel. Longest and widest bore (Erasure, Lakelight's surge). */
-    public static final double BLAST_TUNNEL_MAX_LENGTH = 128.0;
+    public static final double BLAST_TUNNEL_MAX_LENGTH = 220.0;
     public static final double BLAST_TUNNEL_MAX_RADIUS = 5.0;
+    /** Feel. Share of a blast's floor that takes on the element (glass, ice, fulgurite, rot...), and most floor spots kept. */
+    public static final float BLAST_LINING_CHANCE = 0.7F;
+    public static final int BLAST_LINING_CAP = 60000;
+    /** Feel. Frost craters freeze still water out to this many times their radius. */
+    public static final double BLAST_FREEZE_REACH = 1.5;
+    /** Feel. Geomancy craters throw up this many rim spikes per block of radius, each up to this tall. */
+    public static final double BLAST_SPIKES_PER_RADIUS = 0.8;
+    public static final int BLAST_SPIKE_MAX_HEIGHT = 10;
 
     /**
-     * Feel. How much bigger each spell's crater is than the radius its code asks for (Mahou Tsukai scale,
-     * owner 2026-12-07). At level 200 on a staff: grand ultimates about 30, mid spells 10-15.
+     * Feel. Element terrain for every spell (owner, 2026-12-07: "that same scale and destructive capability to
+     * our existing magics"; raised the same day to the biggest wand mods' scale: "virtually unlimited range with
+     * the sheer scale and destruction"). Radii at level 200 on a staff (wand ×0.65); lower levels shrink them
+     * by {@link #terrainLevelFactor}; the server config maxCraterRadius caps them all.
+     * Click bolts 3-5, mid spells ~14, full-casts 30-50, ultimates 80-120, beams and hold attacks carve
+     * trenches 160+ long.
+     */
+    public static final double TERRAIN_BOLT_RADIUS = 4.0;
+    public static final double TERRAIN_MID_RADIUS = 14.0;
+    public static final double TERRAIN_FULL_RADIUS = 40.0;
+    public static final double TERRAIN_ULT_RADIUS = 110.0;
+    /** Feel. Trench of a full-cast beam or hold attack, and its half-width (7 wide). */
+    public static final double TERRAIN_TRENCH_LENGTH = 170.0;
+    public static final double TERRAIN_TRENCH_RADIUS = 3.5;
+    /** Feel. A channelled beam digs this far ahead of where it touches, this often (sweep it to cut a trench). */
+    public static final double TERRAIN_CHANNEL_DIG = 14.0;
+    public static final int TERRAIN_CHANNEL_EVERY = 10;
+    /** Feel. Weather rituals: a calamity strike this often, at a foe or a random spot this far from the caster, up to the cap. */
+    public static final int WEATHER_STRIKE_TICKS = 100;
+    public static final double WEATHER_STRIKE_CLEAR = 16.0;
+    public static final int WEATHER_STRIKE_CAP = 16;
+
+    /** terrainLevelFactor = 0.35 + 0.65 × level / 200 (full size at the level cap). */
+    public static double terrainLevelFactor(int level) {
+        return 0.35 + 0.65 * Math.max(0, Math.min(com.projectzero.leveling.LevelingRules.MAX_LEVEL, level))
+                / (double) com.projectzero.leveling.LevelingRules.MAX_LEVEL;
+    }
+
+    /**
+     * Feel. Legacy size factors for blasts still sized in their own code (most spells now size through
+     * {@link ElementBlast} tiers). World-scale pass, owner 2026-12-07.
      */
     public static double blastScale(String spell) {
         return switch (spell) {
-            case "zeroPoint" -> 2.1;          // 14 -> 30
-            case "starheartNova" -> 2.2;      // 13.5 -> 30
-            case "collapseStar" -> 1.9;       // 16 -> 30
-            case "drownedBlade" -> 3.5;       // 8.4 -> 29
-            case "dawnbreak" -> 3.0;          // 7 -> 22
-            case "skyfall" -> 3.0;            // each meteor 2.6 -> 8
-            case "titansFist" -> 2.0;         // 6.8 -> 13.5
-            case "graveFall" -> 3.0;          // 3.8 -> 11
-            case "armoryBow" -> 3.2;          // 3.2 -> 10
-            case "legendary" -> 5.0;          // Dawnlance pillars 1.3-2.1 -> 6.5-10.5
-            case "stoneCrown" -> 2.0;         // meteor dive up to 13
-            case "hangingArmory" -> 2.0;      // finisher up to 13
-            case "watchersGate" -> 2.5;       // each lance 2.3 -> 6
-            case "pyreArrow" -> 2.5;
-            case "condensedStaff", "spiralDrill", "push" -> 2.0;
-            case "spellBursts", "terrakinesis", "bladeRain", "thousandBlades" -> 1.5;
+            case "legendary" -> 7.0;          // Dawnlance pillars 1.3-2.1 -> 9-15
+            case "spellBursts" -> 2.5;        // other bursting bolts: 3-5
+            case "terrakinesis" -> 3.0;       // a thrown block's pit: 4
+            case "thousandBlades" -> 3.0;
             default -> 1.0;
         };
     }
 
-    /** Feel. Bores: length and radius factors (beams ~100 long, 5-7 wide). */
+    /** Feel. Bore length factor of blasts sized in their own code. */
     public static double tunnelLengthScale(String spell) {
-        return switch (spell) {
-            case "piercingRay" -> 3.0;        // 14 -> 42
-            case "erasure" -> 1.65;           // 60 -> 99
-            case "spiralDrill" -> 2.0;
-            default -> 1.0;                   // legendary beams set their own 100-block reach
-        };
+        return 1.0;                           // beams set their own 170-block reach
     }
 
     public static double tunnelRadiusScale(String spell) {
         return switch (spell) {
             case "legendary" -> 2.2;          // Lakelight 1.6 -> 3.5 (7 wide), Stormspire 1.2 -> 2.6
-            case "piercingRay" -> 2.0;
-            case "erasure" -> 1.3;            // 2.6 -> 3.4
-            case "spiralDrill" -> 1.5;
             default -> 1.0;
         };
     }

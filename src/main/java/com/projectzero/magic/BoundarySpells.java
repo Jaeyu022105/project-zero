@@ -336,7 +336,7 @@ public final class BoundarySpells {
             ring(p, at, 0.5, blast * 1.6, el, 12);
             level.sendParticles(ParticleTypes.EXPLOSION_EMITTER, at.x, at.y, at.z, 1, 0, 0, 0, 0);
             sound(level, at, SoundEvents.GENERIC_EXPLODE.value(), 1.6F, 0.9F);
-            BlockBlast.crater(p, "armoryBow", at, blast * 0.7, el, MagicRules.BLAST_HARDNESS);
+            ElementBlast.crater(p, "armoryBow", at, ElementBlast.radius(p, ElementBlast.Tier.MID), el);
         });
         level.addFreshEntity(sword);
         fx(p, SpellFxPacket.KIND_BEAM, from, from.add(dir.scale(6)), 0.3, el.edge, 6, 3);
@@ -409,8 +409,7 @@ public final class BoundarySpells {
             level.sendParticles(ParticleTypes.EXPLOSION_EMITTER, at.x, at.y + 1, at.z, 3, 2, 0.5, 2, 0);
             sound(level, at, SoundEvents.GENERIC_EXPLODE.value(), 3.0F, 0.5F);
             sound(level, at, SoundEvents.ANVIL_LAND, 2.0F, 0.4F);
-            BlockBlast.crater(p, "drownedBlade", at, r * 0.8, el, MagicRules.BLAST_HARDNESS_ULTIMATE,
-                    MagicRules.BLAST_ULT_MAX_RADIUS, MagicRules.BLAST_ULT_MAX_BLOCKS, false);
+            ElementBlast.crater(p, "drownedBlade", at, ElementBlast.radius(p, ElementBlast.Tier.ULT) * 0.9, el);
         });
         return true;
     }

@@ -76,6 +76,10 @@ public class SpellProjectileEntity extends Projectile implements ParryableProjec
     /** MOTE: the entity it homes on (-1 = none). */
     private int homingId = -1;
     private final Set<Integer> struck = new HashSet<>();
+    /** Element crater where it lands (owner 2026-12-07, every spell carves): its gamerule name and radius. */
+    private String terrainSpell;
+    private float terrainRadius;
+    private boolean terrainDone;
 
     /** Set by {@link #reflect} so the hit that triggered it does not also consume the bolt. */
     private boolean reflected;
@@ -118,6 +122,8 @@ public class SpellProjectileEntity extends Projectile implements ParryableProjec
         twin.pierce = pierce;
         twin.maxLife = maxLife;
         twin.burstRadius = burstRadius * 0.7F;
+        twin.terrainSpell = terrainSpell;
+        twin.terrainRadius = terrainRadius * 0.7F;
         twin.zapRadius = zapRadius;
         twin.zapDamage = zapDamage * MagicRules.TIER_TWIN_DAMAGE;
         twin.upgradeTier = upgradeTier;
@@ -169,7 +175,21 @@ public class SpellProjectileEntity extends Projectile implements ParryableProjec
         hasImpulse = true;
     }
 
+    /** Carves an element crater of {@code radius} where this lands, under gamerule {@code spell}. */
+    public SpellProjectileEntity terrain(String spell, double radius) {
+        this.terrainSpell = spell;
+        this.terrainRadius = (float) radius;
+        return this;
+    }
+
+    private void carve() {
+        if (terrainDone || terrainSpell == null || terrainRadius <= 0 || !(getOwner() instanceof ServerPlayer caster)) return;
+        terrainDone = true;
+        ElementBlast.crater(caster, terrainSpell, position(), terrainRadius, element());
+    }
+
     private void impact() {
+        carve();
         if (impacted || onImpact == null) return;
         impacted = true;
         try {
@@ -389,7 +409,7 @@ public class SpellProjectileEntity extends Projectile implements ParryableProjec
         if (burstRadius <= 0 || !(getOwner() instanceof ServerPlayer caster) || !(level() instanceof ServerLevel sl)) return;
         float r = burstRadius;
         // A big burst blows a crater (owner, 2026-12-06).
-        if (r >= MagicRules.BLAST_MIN_BURST) {
+        if (r >= MagicRules.BLAST_MIN_BURST && terrainSpell == null) {
             BlockBlast.crater(caster, "spellBursts", position(), r * MagicRules.BLAST_BURST_CRATER, element(), MagicRules.BLAST_HARDNESS);
         }
         for (LivingEntity e : sl.getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(r),

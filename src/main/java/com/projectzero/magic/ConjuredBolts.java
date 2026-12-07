@@ -32,7 +32,7 @@ public final class ConjuredBolts {
     private ConjuredBolts() {}
 
     private record Pending(ServerPlayer caster, Vec3 origin, int fireAt, double speed, float size,
-                           double damage, float poise, int life, MagicElement element) {}
+                           double damage, float poise, int life, MagicElement element, double crater) {}
 
     private static final List<Pending> PENDING = new ArrayList<>();
 
@@ -54,7 +54,9 @@ public final class ConjuredBolts {
             int extra = el.ordinal() | (delay << 4) | (p.getId() << 8);
             ModNetwork.sendToTrackingAndSelf(p, new SpellFxPacket(SpellFxPacket.KIND_CONJURE, o.x, o.y, o.z,
                     dir.x, dir.y, dir.z, radius, el.edge, delay + MagicRules.CONJURE_LINGER_TICKS, extra));
-            PENDING.add(new Pending(p, o, now + delay, speed, size, damage, poise, life, el));
+            // Every click bolt leaves a small crater of its element (radius 2-4 at the level cap on a staff).
+            double crater = ElementBlast.radius(c, ElementBlast.Tier.BOLT) * (spots.size() > 1 ? 0.75 : 1.0);
+            PENDING.add(new Pending(p, o, now + delay, speed, size, damage, poise, life, el, crater));
         }
     }
 
@@ -137,7 +139,8 @@ public final class ConjuredBolts {
         }
         Vec3 dir = aim.subtract(origin);
         dir = dir.lengthSqr() < 1.0 ? p.getLookAngle() : dir.normalize();
-        MagicSpells.shoot(level, p, origin, dir, b.speed, b.size, b.damage, b.poise, b.life, b.element);
+        MagicSpells.shoot(level, p, origin, dir, b.speed, b.size, b.damage, b.poise, b.life, b.element)
+                .terrain("clickBolts", b.crater);
     }
 
     private static boolean clear(ServerPlayer p, Vec3 from, Vec3 to) {

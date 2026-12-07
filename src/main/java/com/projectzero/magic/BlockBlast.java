@@ -48,7 +48,13 @@ public final class BlockBlast {
             "condensedStaff", "spiralDrill", "collapseStar", "terrakinesis", "erasure", "push", "bladeRain",
             "thousandBlades", "pyreArrow", "zeroPoint", "legendary",
             "armoryBow", "drownedBlade", "titansFist", "graveFall",
-            "starheartNova", "watchersGate", "stoneCrown", "hangingArmory"};
+            "starheartNova", "watchersGate", "stoneCrown", "hangingArmory",
+            // Every original spell carves too (owner 2026-12-07): bolts, holds, full-casts, ultimates, weather.
+            "clickBolts", "prismLance", "boltStream", "emberLance", "searingBeam", "rimeShards", "glacialSpire",
+            "arcLash", "staticSnare", "ballLightning", "curseBrand", "hexChains", "soulSiphon", "wispLanterns",
+            "spiritHand", "thornbind", "sporeBurst", "stoneBullet", "stoneCannon", "spectralBlade",
+            "starfallLattice", "stormcall", "requiemBell", "wintersVerdict",
+            "conjureTempest", "whiteout", "heatwave", "miasma", "eclipse", "spiritTide", "condensedRuin"};
     private static final java.util.Map<String, GameRules.Key<GameRules.BooleanValue>> SPELL_RULES = new java.util.HashMap<>();
 
     static {
@@ -79,6 +85,14 @@ public final class BlockBlast {
         int shell = -1, lastShell, cap = Integer.MAX_VALUE, flungCap = MagicRules.BLAST_FLUNG_CAP, debrisCap = MagicRules.BLAST_DEBRIS_CAP;
         long seed;
         BlockPos origin;
+        /** Carved spots with ground under them: the floor, lined with the element when the blast ends. */
+        final List<BlockPos> floor = new ArrayList<>();
+        /** Hex and Soul erase: blocks vanish in dark wisps, nothing is thrown. */
+        final boolean erase;
+        /** A far crater keeps its chunks loaded while it is carved, and waits (up to a cap) for them to load. */
+        net.minecraft.world.level.ChunkPos ticket;
+        int ticketRadius, waited;
+        boolean ready = true;
 
         Job(ServerLevel level, ServerPlayer caster, List<BlockPos> queue, Vec3 center, float maxHardness,
             MagicElement element, double rimRadius) {
@@ -94,6 +108,7 @@ public final class BlockBlast {
             this.maxHardness = maxHardness;
             this.element = element;
             this.rimRadius = rimRadius;
+            this.erase = element == MagicElement.HEX || element == MagicElement.SOUL;
             double reach = MagicRules.BLAST_KEEPER_RADIUS + extraReach
                     + (queue.isEmpty() ? 0 : Math.sqrt(queue.get(queue.size() - 1).distToCenterSqr(center)));
             this.keepers = level.getEntitiesOfClass(net.minecraft.world.entity.Entity.class,
@@ -135,7 +150,8 @@ public final class BlockBlast {
         // Mahou Tsukai scale (owner, 2026-12-07): each spell's crater grows by its size factor; caps scale too.
         double scale = MagicRules.blastScale(spell);
         boolean ultimate = maxRadius > MagicRules.BLAST_MAX_RADIUS || maxHardness >= MagicRules.BLAST_HARDNESS_ULTIMATE;
-        double cap = ultimate ? MagicRules.BLAST_ULT_MAX_RADIUS : MagicRules.BLAST_MAX_RADIUS;
+        double cap = Math.min(com.projectzero.config.ServerConfig.maxCraterRadius(),
+                ultimate ? MagicRules.BLAST_ULT_MAX_RADIUS : MagicRules.BLAST_MAX_RADIUS);
         double r = Math.min(radius * scale, cap);
         if (r < 0.8) return;
         int blocks = ultimate ? MagicRules.BLAST_ULT_MAX_BLOCKS : MagicRules.BLAST_MAX_BLOCKS;
@@ -148,7 +164,9 @@ public final class BlockBlast {
         job.seed = level.getRandom().nextLong();
         job.origin = BlockPos.containing(center);
         job.flungCap = MagicRules.BLAST_FLUNG_CAP + (int) (r * MagicRules.BLAST_FLUNG_PER_RADIUS);
-        job.debrisCap = MagicRules.BLAST_DEBRIS_CAP + (int) (r * MagicRules.BLAST_DEBRIS_PER_RADIUS);
+        job.debrisCap = Math.min(com.projectzero.config.ServerConfig.maxDebris(),
+                MagicRules.BLAST_DEBRIS_CAP + (int) (r * MagicRules.BLAST_DEBRIS_PER_RADIUS));
+        holdChunks(job, r * MagicRules.BLAST_EDGE_MAX + 2);
         add(job);
     }
 
@@ -275,16 +293,46 @@ public final class BlockBlast {
         add(new Job(level, caster, list.size() > cap ? list.subList(0, cap) : list, to, maxHardness, el, 0));
     }
 
+    private static final net.minecraft.server.level.TicketType<net.minecraft.world.level.ChunkPos> BLAST_TICKET =
+            net.minecraft.server.level.TicketType.create("projectzero_blast", java.util.Comparator.comparingLong(
+                    net.minecraft.world.level.ChunkPos::toLong), 300);
+
+    /** Loads the crater's chunks (a far target) and keeps them loaded while it is carved. */
+    private static void holdChunks(Job j, double reach) {
+        int cr = Math.max(1, (int) Math.ceil(reach / 16.0));
+        j.ticket = new net.minecraft.world.level.ChunkPos(j.origin);
+        j.ticketRadius = cr;
+        renewTicket(j);
+        j.ready = chunksReady(j);
+    }
+
+    private static void renewTicket(Job j) {
+        if (j.ticket != null) j.level.getChunkSource().addRegionTicket(BLAST_TICKET, j.ticket, j.ticketRadius, j.ticket);
+    }
+
+    private static boolean chunksReady(Job j) {
+        for (int dx = -j.ticketRadius; dx <= j.ticketRadius; dx++) {
+            for (int dz = -j.ticketRadius; dz <= j.ticketRadius; dz++) {
+                if (!j.level.hasChunk(j.ticket.x + dx, j.ticket.z + dz)) return false;
+            }
+        }
+        return true;
+    }
+
+    private static void releaseChunks(Job j) {
+        if (j.ticket != null) j.level.getChunkSource().removeRegionTicket(BLAST_TICKET, j.ticket, j.ticketRadius, j.ticket);
+    }
+
     private static void add(Job job) {
-        if (job.queue.isEmpty()) return;
-        if (JOBS.size() >= MagicRules.BLAST_MAX_JOBS) JOBS.remove(0);
+        if (job.queue.isEmpty() && job.shell < 0) return;
+        if (JOBS.size() >= MagicRules.BLAST_MAX_JOBS) releaseChunks(JOBS.remove(0));
         JOBS.add(job);
     }
 
     /** Breaks the next blocks of every running blast (each server tick). */
     public static void tick() {
         if (JOBS.isEmpty()) return;
-        int budget = MagicRules.BLAST_BLOCKS_PER_TICK;
+        int budget = com.projectzero.config.ServerConfig.blocksPerTick();
         // Back off when the server is already slow, so a huge crater never turns into a freeze.
         var server = net.minecraftforge.server.ServerLifecycleHooks.getCurrentServer();
         if (server != null) {
@@ -296,7 +344,13 @@ public final class BlockBlast {
             Job j = it.next();
             if (j.caster.isRemoved() && j.caster.getServer() == null) {
                 it.remove();
+                releaseChunks(j);
                 continue;
+            }
+            if (j.ticket != null && j.level.getGameTime() % 100 == 0) renewTicket(j);
+            if (!j.ready) {
+                j.ready = chunksReady(j) || ++j.waited > MagicRules.BLAST_CHUNK_WAIT_TICKS;
+                if (!j.ready) continue;
             }
             int share = Math.max(8, budget / Math.max(1, JOBS.size()));
             int scans = share * 4; // positions that turn out unbreakable cost little
@@ -314,7 +368,8 @@ public final class BlockBlast {
             boolean shellsLeft = j.shell >= 0 && j.shell <= j.lastShell;
             if (j.broken >= j.cap || (j.next >= j.queue.size() && !shellsLeft)) {
                 it.remove();
-                if (j.rimRadius > 0 && j.broken > 0) rim(j);
+                if (j.broken > 0) finish(j);
+                releaseChunks(j);
             }
         }
     }
@@ -346,7 +401,7 @@ public final class BlockBlast {
             if (TerrainScars.scar(level, j.caster, List.of(pos), s -> Blocks.AIR.defaultBlockState(), 1, at, null) == 0) return false;
         } else {
             // Some blocks near the surface are flung out whole and land as rubble.
-            if (!j.implode && j.flung < j.flungCap && level.getRandom().nextInt(MagicRules.BLAST_FLUNG_CHANCE) == 0
+            if (!j.implode && !j.erase && j.flung < j.flungCap && level.getRandom().nextInt(MagicRules.BLAST_FLUNG_CHANCE) == 0
                     && level.getBlockState(pos.above()).isAir() && st.isCollisionShapeFullBlock(level, pos)) {
                 j.flung++;
                 fling(level, pos, st, j.center);
@@ -357,7 +412,16 @@ public final class BlockBlast {
             }
         }
         j.broken++;
-        // Break dust and sound on some blocks; tumbling chunks on a few.
+        if (j.floor.size() < MagicRules.BLAST_LINING_CAP && !level.getBlockState(pos.below()).isAir()) j.floor.add(pos);
+        // Break dust and sound on some blocks; tumbling chunks on a few. Erasure leaves only dark wisps.
+        if (j.erase) {
+            if (j.broken % (MagicRules.BLAST_DUST_EVERY * 2) == 1) {
+                level.sendParticles(j.element == MagicElement.SOUL ? net.minecraft.core.particles.ParticleTypes.SCULK_SOUL
+                        : net.minecraft.core.particles.ParticleTypes.SQUID_INK, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5,
+                        1, 0.3, 0.3, 0.3, 0.02);
+            }
+            return true;
+        }
         if (j.broken % MagicRules.BLAST_DUST_EVERY == 1) level.levelEvent(2001, pos, Block.getId(st));
         if (j.debris < j.debrisCap && level.getRandom().nextInt(MagicRules.BLAST_DEBRIS_CHANCE) == 0) {
             j.debris++;
@@ -391,6 +455,142 @@ public final class BlockBlast {
         int life = 28 + r.nextInt(18);
         SpellFxPacket m = new SpellFxPacket(SpellFxPacket.KIND_DEBRIS, at.x, at.y, at.z, v.x, v.y, v.z, size, 0, life, Block.getId(st));
         ModNetwork.sendNear(level, pos, m);
+    }
+
+    /**
+     * The blast is over: the floor takes on the element (Sun glasses and burns it, Frost ices it and
+     * freezes the water round it, Storm leaves fulgurite glass, Hex and Soul blacken it, Blight rots it,
+     * Geomancy throws up spikes round the rim), then the rim.
+     */
+    private static void finish(Job j) {
+        try {
+            line(j);
+            if (j.element == MagicElement.FROST) freezeWater(j);
+            if (j.rimRadius > 0) {
+                rim(j);
+                if (j.element == MagicElement.GEOMANCY && !heals(j.level)) spikes(j);
+            }
+        } catch (RuntimeException e) {
+            ProjectZero.LOGGER.warn("Blast finish failed", e);
+        }
+    }
+
+    private static void line(Job j) {
+        ServerLevel level = j.level;
+        RandomSource rnd = level.getRandom();
+        List<BlockPos> floors = new ArrayList<>();
+        for (BlockPos pos : j.floor) {
+            if (!level.getBlockState(pos).isAir()) continue;
+            BlockPos b = pos.below();
+            BlockState st = level.getBlockState(b);
+            if (st.isAir() || !st.isSolidRender(level, b) || rnd.nextFloat() > MagicRules.BLAST_LINING_CHANCE || !breakable(j, b, st)) continue;
+            floors.add(b);
+        }
+        if (floors.isEmpty()) return;
+        if (heals(level)) {
+            long at = level.getGameTime() + MagicRules.BLAST_HEAL_MIN_TICKS
+                    + rnd.nextInt(MagicRules.BLAST_HEAL_MAX_TICKS - MagicRules.BLAST_HEAL_MIN_TICKS);
+            TerrainScars.scar(level, j.caster, floors, s -> floorBlock(j.element, rnd), floors.size(), at, null);
+            return;
+        }
+        for (BlockPos b : floors) {
+            BlockState to = floorBlock(j.element, rnd);
+            level.setBlock(b, to, Block.UPDATE_CLIENTS);
+            BlockPos up = b.above();
+            BlockState deco = decoration(j.element, to, rnd);
+            if (deco != null && level.getBlockState(up).isAir() && deco.canSurvive(level, up)) level.setBlock(up, deco, Block.UPDATE_ALL);
+        }
+    }
+
+    private static BlockState floorBlock(MagicElement el, RandomSource r) {
+        int n = r.nextInt(20);
+        Block b = switch (el) {
+            case SUN -> n < 7 ? Blocks.GLASS : n < 11 ? Blocks.MAGMA_BLOCK : n < 16 ? Blocks.BLACKSTONE : Blocks.SMOOTH_BASALT;
+            case FROST -> n < 8 ? Blocks.PACKED_ICE : n < 16 ? Blocks.SNOW_BLOCK : n < 18 ? Blocks.BLUE_ICE : Blocks.ICE;
+            case STORM -> n < 6 ? Blocks.GLASS : n < 12 ? Blocks.TUFF : n < 17 ? Blocks.SMOOTH_BASALT : Blocks.COBBLED_DEEPSLATE;
+            case HEX -> n < 9 ? Blocks.BLACKSTONE : n < 13 ? Blocks.POLISHED_BLACKSTONE : n < 15 ? Blocks.CRYING_OBSIDIAN : Blocks.DEEPSLATE;
+            case SOUL -> n < 10 ? Blocks.SOUL_SOIL : n < 17 ? Blocks.SOUL_SAND : Blocks.BONE_BLOCK;
+            case BLIGHT -> n < 6 ? Blocks.PODZOL : n < 11 ? Blocks.MYCELIUM : n < 16 ? Blocks.COARSE_DIRT : Blocks.ROOTED_DIRT;
+            case GEOMANCY -> n < 7 ? Blocks.COBBLESTONE : n < 12 ? Blocks.TUFF : n < 17 ? Blocks.COBBLED_DEEPSLATE : Blocks.GRAVEL;
+            default -> n < 8 ? Blocks.CALCITE : n < 11 ? Blocks.AMETHYST_BLOCK : n < 16 ? Blocks.TUFF : Blocks.SMOOTH_STONE;
+        };
+        return b.defaultBlockState();
+    }
+
+    /** What grows or burns on a lined floor block (fire, snow, soul fire, dead brush), or null. */
+    private static @org.jetbrains.annotations.Nullable BlockState decoration(MagicElement el, BlockState floor, RandomSource r) {
+        return switch (el) {
+            case SUN -> !floor.is(Blocks.GLASS) && r.nextInt(10) < 3 ? Blocks.FIRE.defaultBlockState() : null;
+            case FROST -> floor.is(Blocks.SNOW_BLOCK) && r.nextBoolean() ? Blocks.SNOW.defaultBlockState() : null;
+            case SOUL -> r.nextInt(9) == 0 ? Blocks.SOUL_FIRE.defaultBlockState() : null;
+            case BLIGHT -> r.nextInt(12) == 0 ? Blocks.DEAD_BUSH.defaultBlockState()
+                    : r.nextInt(16) == 0 ? Blocks.BROWN_MUSHROOM.defaultBlockState() : null;
+            default -> null;
+        };
+    }
+
+    /** Frost craters freeze the still water round them. */
+    private static void freezeWater(Job j) {
+        ServerLevel level = j.level;
+        double reach = Math.max(4.0, (j.rimRadius > 0 ? j.rimRadius : 3.0) * MagicRules.BLAST_FREEZE_REACH);
+        BlockPos c = BlockPos.containing(j.center);
+        int r = (int) Math.ceil(reach);
+        List<BlockPos> water = new ArrayList<>();
+        for (int dx = -r; dx <= r; dx++) {
+            for (int dz = -r; dz <= r; dz++) {
+                if (dx * dx + dz * dz > reach * reach) continue;
+                int x = c.getX() + dx, z = c.getZ() + dz;
+                BlockPos top = new BlockPos(x, level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, x, z) - 1, z);
+                if (Math.abs(top.getY() - c.getY()) > 10 || !level.isLoaded(top)) continue;
+                BlockState st = level.getBlockState(top);
+                if (st.is(Blocks.WATER) && st.getFluidState().isSource() && level.mayInteract(j.caster, top)
+                        && !level.isVillage(top) && !com.projectzero.gates.SealedZoneService.isProtected(level, top, 0)) water.add(top);
+            }
+        }
+        if (water.isEmpty()) return;
+        if (heals(level)) {
+            long at = level.getGameTime() + MagicRules.BLAST_HEAL_MIN_TICKS
+                    + level.getRandom().nextInt(MagicRules.BLAST_HEAL_MAX_TICKS - MagicRules.BLAST_HEAL_MIN_TICKS);
+            TerrainScars.scar(level, j.caster, water, s -> Blocks.ICE.defaultBlockState(), water.size(), at, null);
+        } else {
+            for (BlockPos p : water) level.setBlock(p, Blocks.ICE.defaultBlockState(), Block.UPDATE_CLIENTS);
+        }
+    }
+
+    /** Geomancy: jagged stone spikes thrust up round the crater's rim. */
+    private static void spikes(Job j) {
+        ServerLevel level = j.level;
+        RandomSource rnd = level.getRandom();
+        int count = Math.max(3, (int) (j.rimRadius * MagicRules.BLAST_SPIKES_PER_RADIUS));
+        for (int i = 0; i < count; i++) {
+            double a = rnd.nextDouble() * Math.PI * 2;
+            double d = j.rimRadius * (0.85 + rnd.nextDouble() * 0.4);
+            int x = (int) Math.floor(j.center.x + Math.cos(a) * d), z = (int) Math.floor(j.center.z + Math.sin(a) * d);
+            BlockPos base = new BlockPos(x, level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z) - 1, z);
+            if (Math.abs(base.getY() - j.center.y) > j.rimRadius || !level.isLoaded(base)) continue;
+            BlockState under = level.getBlockState(base);
+            if (!under.isSolidRender(level, base) || !breakable(j, base, under)) continue;
+            int h = 2 + rnd.nextInt(Math.max(1, Math.min(MagicRules.BLAST_SPIKE_MAX_HEIGHT, (int) (j.rimRadius / 2.5))));
+            Block mat = switch (rnd.nextInt(4)) {
+                case 0 -> Blocks.TUFF;
+                case 1 -> Blocks.COBBLED_DEEPSLATE;
+                case 2 -> Blocks.DRIPSTONE_BLOCK;
+                default -> Blocks.STONE;
+            };
+            for (int y = 1; y <= h; y++) {
+                BlockPos p = base.above(y);
+                if (!level.getBlockState(p).isAir()) break;
+                level.setBlock(p, mat.defaultBlockState(), Block.UPDATE_CLIENTS);
+                // Thick at the foot, a point at the top.
+                if (h >= 5 && y <= h / 3) {
+                    for (net.minecraft.core.Direction dir : net.minecraft.core.Direction.Plane.HORIZONTAL) {
+                        BlockPos s = p.relative(dir);
+                        if (level.getBlockState(s).isAir()) level.setBlock(s, mat.defaultBlockState(), Block.UPDATE_CLIENTS);
+                    }
+                }
+            }
+            level.levelEvent(2001, base.above(), Block.getId(mat.defaultBlockState()));
+        }
     }
 
     /** The crater's rim takes on the element. Heals like the crater. */
@@ -436,6 +636,7 @@ public final class BlockBlast {
 
     /** Drops running blasts (server stop). */
     public static void clear() {
+        for (Job j : JOBS) releaseChunks(j);
         JOBS.clear();
     }
 }

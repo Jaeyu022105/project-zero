@@ -148,8 +148,7 @@ public final class WorldbreakerSpells {
             ring(p, sun, 1, r * 1.6, el, 26);
             level.sendParticles(ParticleTypes.EXPLOSION_EMITTER, center.x, center.y + 2, center.z, 8, r * 0.3, 2, r * 0.3, 0);
             ImpactFrames.trigger(p, center);
-            BlockBlast.crater(p, "starheartNova", center, r * d(c, "crater_fraction", 0.65), el, MagicRules.BLAST_HARDNESS_ULTIMATE,
-                    MagicRules.BLAST_ULT_MAX_RADIUS, MagicRules.BLAST_ULT_MAX_BLOCKS, false);
+            ElementBlast.crater(p, "starheartNova", center, ElementBlast.radius(c, ElementBlast.Tier.ULT) * 1.1, el);
             sound(level, center, SoundEvents.GENERIC_EXPLODE.value(), 8.0F, 0.4F);
             sound(level, center, SoundEvents.WARDEN_SONIC_BOOM, 8.0F, 0.5F);
         });
@@ -188,7 +187,7 @@ public final class WorldbreakerSpells {
             }
             ring(p, aim, 0.3, blast * 1.5, el, 10);
             level.sendParticles(ParticleTypes.END_ROD, aim.x, aim.y + 0.5, aim.z, 12, 0.4, 0.4, 0.4, 0.15);
-            BlockBlast.crater(p, "watchersGate", aim, blast * 0.6, el, MagicRules.BLAST_HARDNESS);
+            ElementBlast.crater(p, "watchersGate", aim, ElementBlast.radius(p, ElementBlast.Tier.BOLT) * 0.9, el);
             sound(level, aim, SoundEvents.BEACON_DEACTIVATE, 2.0F, 1.8F);
             sound(level, aim, SoundEvents.GENERIC_EXPLODE.value(), 1.0F, 1.4F);
         }, () -> sound(level, p.position().add(0, height, 0), SoundEvents.BEACON_DEACTIVATE, 4.0F, 0.5F));
@@ -317,7 +316,7 @@ public final class WorldbreakerSpells {
                     for (LivingEntity f : foes(p, e.position(), blast + 0.6)) {
                         MagicDamage.hit(p, f, dmg, 8, MagicElement.GEOMANCY, null, HitJuice.Weight.LIGHT);
                     }
-                    BlockBlast.crater(p, "stoneCrown", e.position(), blast * 0.6, MagicElement.GEOMANCY, MagicRules.BLAST_HARDNESS);
+                    ElementBlast.crater(p, "stoneCrown", e.position(), ElementBlast.radius(p, ElementBlast.Tier.BOLT), MagicElement.GEOMANCY);
                 });
                 rock.launch(aim.subtract(rock.position()).normalize().scale(2.4));
                 MagicScheduler.later(80, rock::discard);
@@ -403,7 +402,7 @@ public final class WorldbreakerSpells {
             ring(p, at, 1, r * 2, MagicElement.SUN, 18);
             level.sendParticles(ParticleTypes.EXPLOSION_EMITTER, at.x, at.y, at.z, 2, r * 0.3, 0.3, r * 0.3, 0);
             sound(level, at, SoundEvents.GENERIC_EXPLODE.value(), 3.0F, 0.5F);
-            BlockBlast.crater(p, "stoneCrown", at, r * 0.7, MagicElement.GEOMANCY, MagicRules.BLAST_HARDNESS);
+            ElementBlast.crater(p, "stoneCrown", at, ElementBlast.radius(p, ElementBlast.Tier.FULL), MagicElement.GEOMANCY);
             p.resetFallDistance();
         });
         return true;
@@ -505,7 +504,7 @@ public final class WorldbreakerSpells {
                     }
                     ImpactFrames.trigger(p, aim);
                     ring(p, aim, 1, r * 2, el, 16);
-                    BlockBlast.crater(p, "hangingArmory", aim, r * 0.7, el, MagicRules.BLAST_HARDNESS);
+                    ElementBlast.crater(p, "hangingArmory", aim, ElementBlast.radius(p, ElementBlast.Tier.FULL) * 0.6, el);
                     sound(level, aim, SoundEvents.GENERIC_EXPLODE.value(), 3.0F, 0.6F);
                 });
             }

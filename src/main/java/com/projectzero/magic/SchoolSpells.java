@@ -128,7 +128,16 @@ public final class SchoolSpells {
             Vec3 dir = Vec3.directionFromRotation(p.getXRot(), p.getYRot() + (float) yawOff);
             Vec3 end = eye.add(dir.scale(range));
             BlockHitResult block = level.clip(new ClipContext(eye, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, p));
-            if (block.getType() != HitResult.Type.MISS) end = block.getLocation();
+            if (block.getType() != HitResult.Type.MISS) {
+                end = block.getLocation();
+                // Each ray cuts its own trench (a quick-cast pocks the ground).
+                if (c.tier() > 0) {
+                    ElementBlast.trench(p, "prismLance", end.subtract(dir.scale(0.5)), dir, ElementBlast.trenchLength(c, ElementBlast.charge(c)),
+                            ElementBlast.trenchRadius(c) * 0.7, c.spec().element());
+                } else {
+                    ElementBlast.crater(c, "prismLance", end, ElementBlast.radius(c, ElementBlast.Tier.BOLT));
+                }
+            }
             for (LivingEntity t : MagicSpells.beamTargets(p, eye, end, width, pierce)) {
                 // A target crossed by two rays takes the second at half damage.
                 double dmg = c.damage(base) * (struck.add(t.getUUID()) ? 1.0 : 0.5);
@@ -159,7 +168,8 @@ public final class SchoolSpells {
         Vec3 dir = look.yRot((float) Math.toRadians((p.getRandom().nextDouble() - 0.5) * 2 * spread))
                 .xRot((float) Math.toRadians((p.getRandom().nextDouble() - 0.5) * spread));
         MagicSpells.shoot(p.serverLevel(), p, origin, dir, d(params, "speed", 2.0), (float) (0.13 * c.scale()),
-                c.damage(d(params, "damage", 1.8)), 0.8F, GsonHelper.getAsInt(params, "life_ticks", 18), c.spec().element());
+                c.damage(d(params, "damage", 1.8)), 0.8F, GsonHelper.getAsInt(params, "life_ticks", 18), c.spec().element())
+                .terrain("boltStream", ElementBlast.radius(c, ElementBlast.Tier.BOLT) * 0.6);
         // TODO(sound): our own stream ticks.
         if (t % (every * 2) == 0) sound(p, SoundEvents.AMETHYST_BLOCK_HIT, 0.5F, 1.8F);
         return true;
@@ -240,7 +250,8 @@ public final class SchoolSpells {
         double dmg = c.damage(MagicSpells.pick(params, "damage", i, new double[]{5, 9, 14}));
         double burst = MagicSpells.pick(params, "burst_radius", i, new double[]{1.0, 1.8, 2.6}) * c.areaScale();
         MagicSpells.shoot(p.serverLevel(), p, origin, dir, 1.5 + 0.25 * i, (float) ((0.2 + 0.06 * i) * c.scale()),
-                dmg, (float) (3 + 2 * i), 30, c.spec().element(), SpellProjectileEntity.KIND_LANCE).burst((float) burst);
+                dmg, (float) (3 + 2 * i), 30, c.spec().element(), SpellProjectileEntity.KIND_LANCE).burst((float) burst)
+                .terrain("emberLance", ElementBlast.charged(c));
         // TODO(sound): our own fire spear launch.
         sound(p, SoundEvents.BLAZE_SHOOT, 0.7F, 1.2F - 0.1F * i);
         return true;
@@ -295,6 +306,8 @@ public final class SchoolSpells {
         ServerLevel level = p.serverLevel();
         int every = GsonHelper.getAsInt(params, "interval_ticks", 4);
         if (t == 0) HEAT.remove(p.getUUID());
+        // The beam melts a glassy trench ahead of where it touches (sweep it to cut a line ~95 long).
+        ElementBlast.channelDig(c, "searingBeam", t, p.getEyePosition(), p.getLookAngle());
         if (t % every != 0) return true;
         double range = d(params, "range", 16.0);
         double width = 0.25 * c.scale();
@@ -339,7 +352,8 @@ public final class SchoolSpells {
             Vec3 dir = look.yRot((float) Math.toRadians((p.getRandom().nextDouble() - 0.5) * 2 * spread))
                     .xRot((float) Math.toRadians((p.getRandom().nextDouble() - 0.5) * spread * 0.6));
             MagicSpells.shoot(p.serverLevel(), p, origin, dir, 1.6 + p.getRandom().nextDouble() * 0.3, (float) (0.1 * c.scale()),
-                    dmg, 1.0F, GsonHelper.getAsInt(params, "life_ticks", 7), c.spec().element(), SpellProjectileEntity.KIND_SHARD);
+                    dmg, 1.0F, GsonHelper.getAsInt(params, "life_ticks", 7), c.spec().element(), SpellProjectileEntity.KIND_SHARD)
+                    .terrain("rimeShards", ElementBlast.radius(c, ElementBlast.Tier.BOLT) * 0.5);
         }
         // TODO(sound): our own ice burst.
         sound(p, SoundEvents.GLASS_BREAK, 0.6F, 1.8F);
@@ -362,6 +376,9 @@ public final class SchoolSpells {
         Vec3 start = p.position();
         Set<Integer> struck = new HashSet<>();
         MagicElement el = c.spec().element();
+        // An iced trench rips open along the line of spires, far past them at full charge.
+        ElementBlast.trench(c, "glacialSpire", start.add(flat.scale(2.5)).add(0, -0.5, 0), flat,
+                ElementBlast.trenchLength(c, ElementBlast.charge(c)));
         for (int k = 1; k <= length; k++) {
             Vec3 at = start.add(flat.scale(k + 0.5));
             int step = k;
@@ -420,6 +437,7 @@ public final class SchoolSpells {
         Vec3 from = c.castOrigin();
         int rgb = c.spec().element().edge;
         if (first.isEmpty()) {
+            if (block.getType() != HitResult.Type.MISS) ElementBlast.crater(c, "arcLash", end, ElementBlast.radius(c, ElementBlast.Tier.BOLT));
             ModNetwork.sendToTrackingAndSelf(p, new SpellFxPacket(SpellFxPacket.KIND_ARC, from.x, from.y, from.z, end.x, end.y, end.z,
                     0.12F, rgb, 6, 0));
             sound(p, SoundEvents.TRIDENT_RIPTIDE_1.value(), 0.6F, 1.8F);
@@ -444,6 +462,7 @@ public final class SchoolSpells {
         for (LivingEntity e : chain) {
             Vec3 at = e.getBoundingBox().getCenter();
             MagicDamage.hit(p, e, dmg * k, 3.0, c.spec().element(), null, HitJuice.Weight.LIGHT);
+            ElementBlast.crater(c, "arcLash", e.position(), ElementBlast.radius(c, ElementBlast.Tier.BOLT) * (0.6 + 0.4 * k));
             ModNetwork.sendToTrackingAndSelf(p, new SpellFxPacket(SpellFxPacket.KIND_ARC, prev.x, prev.y, prev.z, at.x, at.y, at.z,
                     0.12F, rgb, 6, 0));
             level.sendParticles(ParticleTypes.ELECTRIC_SPARK, at.x, at.y, at.z, 8, 0.2, 0.3, 0.2, 0.1);
@@ -522,6 +541,7 @@ public final class SchoolSpells {
                     }
                     ModNetwork.sendToTrackingAndSelf(owner, new SpellFxPacket(SpellFxPacket.KIND_RING, pos.x, pos.y, pos.z, 0, 1, 0,
                             (float) sigil.radius() + 0.5F, MagicElement.STORM.edge, 8, 10));
+                    ElementBlast.crater(owner, "staticSnare", pos, ElementBlast.radius(c, ElementBlast.Tier.MID) * 0.6, MagicElement.STORM);
                     lv.playSound(null, pos.x, pos.y, pos.z, SoundEvents.TRIDENT_THUNDER.value(), SoundSource.PLAYERS, 0.4F, 1.6F);
                 });
         level.sendParticles(Fx.rune(c.spec().element().edge, 0.8F), at.x, at.y + 0.05, at.z, 4, 0.3, 0.02, 0.3, 0.01);
@@ -541,7 +561,7 @@ public final class SchoolSpells {
         double zapR = c.area(2.0 + 0.5 * i);
         MagicSpells.shoot(p.serverLevel(), p, origin, dir, 0.32 + 0.05 * i, (float) ((0.3 + 0.1 * i) * c.scale()), dmg, 4.0F,
                 GsonHelper.getAsInt(params, "life_ticks", 60), c.spec().element(), SpellProjectileEntity.KIND_BALL)
-                .zap((float) zapR, (float) zap).burst((float) c.area(2.5));
+                .zap((float) zapR, (float) zap).burst((float) c.area(2.5)).terrain("ballLightning", ElementBlast.charged(c));
         // TODO(sound): our own ball hum.
         sound(p, SoundEvents.BEACON_ACTIVATE, 0.6F, 1.8F);
         return true;

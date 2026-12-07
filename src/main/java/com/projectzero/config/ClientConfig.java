@@ -27,6 +27,10 @@ public final class ClientConfig {
     public static final ForgeConfigSpec.EnumValue<CinematicLength> ULTIMATE_CINEMATIC;
     public static final ForgeConfigSpec.BooleanValue IMPACT_FRAMES;
     public static final ForgeConfigSpec.BooleanValue SCREEN_SHADERS;
+    public static final ForgeConfigSpec.EnumValue<ParticleQuality> SPELL_PARTICLES;
+
+    /** How many particles, debris chunks and sky circles big spells draw. */
+    public enum ParticleQuality { LOW, MEDIUM, HIGH }
 
     /** How long the ultimate camera pull-out runs (§9g, §9i). */
     public enum CinematicLength { FULL, SHORT, OFF }
@@ -81,6 +85,9 @@ public final class ClientConfig {
         SCREEN_SHADERS = b.comment("Screen shaders for full-charge spells and ultimates: bloom, a shockwave ripple and a release flash.",
                         "Always off while a shader-pack mod (Iris, Oculus) is loaded.")
                 .define("screenShaders", true);
+        SPELL_PARTICLES = b.comment("Particle quality of big spells: LOW, MEDIUM or HIGH. Lower draws fewer particles, debris and sky circles",
+                        "(useful on weaker PCs during ultimate-scale craters).")
+                .defineEnum("spellParticles", ParticleQuality.HIGH);
         b.pop();
         SPEC = b.build();
     }

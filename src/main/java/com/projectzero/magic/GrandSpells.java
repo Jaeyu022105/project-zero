@@ -113,11 +113,9 @@ public final class GrandSpells {
     }
 
     /** What the crosshair is on, up to {@code range} blocks (blocks only). */
+    /** Where the crosshair lands: virtually unlimited range (owner 2026-12-07), at least {@code range}. */
     static Vec3 aim(ServerPlayer p, double range) {
-        Vec3 eye = p.getEyePosition();
-        Vec3 end = eye.add(p.getLookAngle().scale(range));
-        BlockHitResult hit = p.level().clip(new ClipContext(eye, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, p));
-        return hit.getType() == HitResult.Type.MISS ? end : hit.getLocation();
+        return ElementBlast.farAim(p, Math.max(range, MagicRules.aimRange()));
     }
 
     private static List<LivingEntity> around(ServerPlayer p, Vec3 c, double r) {
@@ -186,7 +184,7 @@ public final class GrandSpells {
                 level.sendParticles(ParticleTypes.EXPLOSION, at.x, at.y, at.z, 1, 0, 0, 0, 0);
                 blastHits(p, at, pr, dmg * 0.3, 3, el, HitJuice.Weight.LIGHT, false);
                 if (!level.getBlockState(BlockPos.containing(at)).isAir() || !level.getBlockState(BlockPos.containing(at).below()).isAir()) {
-                    BlockBlast.crater(p, "condensedStaff", at, pr * 0.8, el, MagicRules.BLAST_HARDNESS);
+                    ElementBlast.crater(p, "condensedStaff", at, ElementBlast.radius(c, ElementBlast.Tier.BOLT), el);
                 }
             });
         }
@@ -196,7 +194,7 @@ public final class GrandSpells {
             if (p.serverLevel() != level) return;
             boom(p, end, bigR, el, c.fullCast());
             blastHits(p, end, bigR + 1, dmg * 0.8, 12, el, HitJuice.Weight.HEAVY, c.fullCast());
-            BlockBlast.crater(p, "condensedStaff", end, bigR, el, MagicRules.BLAST_HARDNESS);
+            ElementBlast.crater(p, "condensedStaff", end, ElementBlast.charged(c), el);
             if (c.fullCast()) ImpactFrames.trigger(p, end);
         });
         if (!c.wand()) {
@@ -228,21 +226,21 @@ public final class GrandSpells {
         Vec3 aimAt = aim(p, 96);
         Vec3 dir = aimAt.subtract(origin).normalize();
         MagicElement el = c.spec().element();
-        double tunnel = c.area(d(params, "tunnel_length", 3.0)) * t;
-        double tunnelR = (0.9 + 0.35 * t) * c.scale();
-        double crater = c.area(1.2 + 0.9 * t);
+        double tunnel = ElementBlast.trenchLength(c, ElementBlast.charge(c));
+        double tunnelR = ElementBlast.trenchRadius(c) * (0.6 + 0.1 * t);
+        double crater = ElementBlast.charged(c);
         boolean full = c.fullCast();
         SpellProjectileEntity drill = SpellProjectileEntity.create(level, p, el, size, (float) dmg, (float) (10 + 5 * t), 6, 70)
                 .kind(SpellProjectileEntity.KIND_ROCK).model(Block.getId(ground))
                 .onImpact(e -> {
                     Vec3 at = e.position();
-                    BlockBlast.tunnel(p, "spiralDrill", at.subtract(dir.scale(0.5)), dir, tunnel, tunnelR, el, MagicRules.BLAST_HARDNESS);
+                    ElementBlast.trench(p, "spiralDrill", at.subtract(dir.scale(0.5)), dir, tunnel, tunnelR, el);
                     Vec3 deep = at.add(dir.scale(tunnel * 0.9));
                     MagicScheduler.later(Math.max(4, (int) (tunnel * 1.5)), () -> {
                         if (p.serverLevel() != level) return;
                         boom(p, deep, crater, el, full);
                         blastHits(p, deep, crater + 1.5, dmg * 0.7, 14, el, HitJuice.Weight.HEAVY, full);
-                        BlockBlast.crater(p, "spiralDrill", deep, crater, el, MagicRules.BLAST_HARDNESS);
+                        ElementBlast.crater(p, "spiralDrill", deep, crater, el);
                         if (full) ImpactFrames.trigger(p, deep);
                     });
                 });
@@ -281,8 +279,8 @@ public final class GrandSpells {
             star.setPos(center);
             level.addFreshEntity(star);
             // The ground is torn up and sucked in.
-            BlockBlast.crater(p, "collapseStar", center.add(0, -2, 0), r * 0.7, el, MagicRules.BLAST_HARDNESS,
-                    MagicRules.BLAST_MAX_RADIUS, MagicRules.BLAST_MAX_BLOCKS, true);
+            BlockBlast.crater(p, "collapseStar", center.add(0, -2, 0), ElementBlast.radius(c, ElementBlast.Tier.FULL) * 0.6, el,
+                    MagicRules.BLAST_HARDNESS, MagicRules.BLAST_MAX_RADIUS, MagicRules.BLAST_MAX_BLOCKS, true);
             VORTICES.add(new Vortex(p, star, center, r * 2.2, dmg * 0.04, level.getGameTime() + pullTicks, 1.4F, el, false));
             sound(level, center, SoundEvents.WARDEN_SONIC_CHARGE, 6.0F, 0.4F);
         });
@@ -290,8 +288,7 @@ public final class GrandSpells {
             if (p.serverLevel() != level) return;
             boom(p, center, r * 1.6, el, true);
             blastHits(p, center, r * 1.8, dmg, 24, el, HitJuice.Weight.FINISHER, true);
-            BlockBlast.crater(p, "collapseStar", center.add(0, -1.5, 0), r * 1.5, el, MagicRules.BLAST_HARDNESS_ULTIMATE,
-                    MagicRules.BLAST_ULT_MAX_RADIUS, MagicRules.BLAST_ULT_MAX_BLOCKS, false);
+            ElementBlast.crater(p, "collapseStar", center.add(0, -1.5, 0), ElementBlast.radius(c, ElementBlast.Tier.ULT), el);
             ImpactFrames.trigger(p, center);
             for (ServerPlayer near : level.players()) {
                 if (near.distanceToSqr(center) < 64 * 64) ModNetwork.sendToPlayer(near, new SpellFxPacket(SpellFxPacket.KIND_FLASH,
@@ -489,7 +486,7 @@ public final class GrandSpells {
                         v.hurtMarked = true;
                     }
                     boom(p, at, r, el, false);
-                    BlockBlast.crater(p, "push", at, r * 0.8, el, MagicRules.BLAST_HARDNESS);
+                    ElementBlast.crater(p, "push", at, ElementBlast.radius(c, ElementBlast.Tier.MID), el);
                 });
         shot.setPos(origin);
         shot.setDeltaMovement(MagicSpells.aimAssist(p, origin, p.getLookAngle()).scale(d(params, "speed", 2.4)));
@@ -508,8 +505,8 @@ public final class GrandSpells {
         Vec3 eye = p.getEyePosition();
         Vec3 dir = from.subtract(eye);
         dir = dir.lengthSqr() < 1.0 ? p.getLookAngle() : dir.normalize();
-        double len = d(params, "erasure_length", 60.0) * c.scale();
-        double radius = d(params, "erasure_radius", 2.6) * c.scale();
+        double len = ElementBlast.trenchLength(c, 1.0) * 1.1;
+        double radius = Math.max(d(params, "erasure_radius", 2.6) * c.scale(), ElementBlast.trenchRadius(c) * 1.2);
         Vec3 end = from.add(dir.scale(len));
         double dmg = c.damage(d(params, "erasure_damage", 30.0));
         for (LivingEntity e : MagicSpells.beamTargets(p, from, end, radius, 24)) {
@@ -584,7 +581,7 @@ public final class GrandSpells {
                     SpellProjectileEntity blade = SpellProjectileEntity.create(level, p, el, 1.1F, (float) dmg, 3F, 1, 24)
                             .kind(SpellProjectileEntity.KIND_WEAPON).model(rnd.nextInt(64))
                             .onImpact(e -> {
-                                if (rnd.nextInt(4) == 0) BlockBlast.crater(p, "bladeRain", e.position(), 1.0, el, MagicRules.BLAST_HARDNESS);
+                                if (rnd.nextInt(4) == 0) ElementBlast.crater(p, "bladeRain", e.position(), ElementBlast.radius(c, ElementBlast.Tier.BOLT) * 0.6, el);
                             });
                     blade.setPos(from);
                     blade.setDeltaMovement(dir.scale(1.9));
@@ -669,7 +666,7 @@ public final class GrandSpells {
                     ModNetwork.sendToTrackingAndSelf(p, new SpellFxPacket(SpellFxPacket.KIND_DOME, base.x, base.y, base.z, 0, 0, 0,
                             (float) domeR, el.edge, domeTicks, el.ordinal()));
                     boom(p, base, domeR * 0.5, el, c.fullCast());
-                    BlockBlast.crater(p, "pyreArrow", base, domeR * 0.45, el, MagicRules.BLAST_HARDNESS);
+                    ElementBlast.crater(p, "pyreArrow", base, ElementBlast.charged(c), el);
                     blastHits(p, base, domeR, dmg * 0.6, 8, el, HitJuice.Weight.HEAVY, c.fullCast());
                 });
         arrow.setPos(origin);
@@ -742,8 +739,7 @@ public final class GrandSpells {
                     0, 0, 0, (float) (r * 2.0), 0xFFFFFF, 30, 100));
             ModNetwork.sendToTrackingAndSelf(p, new SpellFxPacket(SpellFxPacket.KIND_DOME, center.x, center.y, center.z, 0, 0, 0,
                     (float) (r * 0.8), 0xFFFFFF, 26, el.ordinal()));
-            BlockBlast.crater(p, "zeroPoint", center, r * d(params, "crater_fraction", 0.6), el, MagicRules.BLAST_HARDNESS_ULTIMATE,
-                    MagicRules.BLAST_ULT_MAX_RADIUS, MagicRules.BLAST_ULT_MAX_BLOCKS, false);
+            ElementBlast.crater(p, "zeroPoint", center, ElementBlast.radius(c, ElementBlast.Tier.ULT), el);
             ImpactFrames.trigger(p, center);
             level.playSound(null, center.x, center.y, center.z, SoundEvents.WARDEN_SONIC_BOOM, SoundSource.PLAYERS, 8.0F, 0.4F);
         });
