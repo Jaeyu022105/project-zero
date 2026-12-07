@@ -4849,3 +4849,21 @@ Jaime asked to start polishing the two-day Gemini backlog. Magic (another member
 2. Hit a Duskborn Blade with a sword (no [RESIST] tag now) and a Sun skill ([WEAK]).
 
 **Next (batch 2)**: 3D models for the backlog mobs (Houzhan, Spore Mother, warg trial models first) with the shared model/preview tool.
+
+### Session Log — 2026-12-07 (Claude: Gemini backlog polish, batch 2: Houzhan and the Mist Macaques as real 3D creatures)
+
+**Changes Made**
+- **Houzhan** (`client/mob/HouzhanModel`, `HouzhanPoses`, `HouzhanRenderer`; geometry and texture from `tools/mobs/houzhan.py`, same pipeline as the wyvern). Replaces Gemini's trial model (`trial/HouzhanTrialModel` deleted). A tall lean ape about 2.75 blocks hunched (matches the 1.1 x 2.75 hitbox, no render scaling): grey-white fur with moss-green streaks, a dark slate face and hands, amber glowing eyes (`houzhan_eyes.png`), a heavy brow, a beard and cheek fur, a plain calcite circlet with a dark stone, banded pillar-rock grown into the shoulders, forearms and shins, long arms to the knees, short bowed legs with grasping feet, a long tail, and a segmented stone staff bound with vines whose end segments telescope out (inner rods bridge the gap).
+  - Secondary motion: new reusable `client/mob/SecondaryMotion` (a per-entity spring kept client-side; no entity fields). Houzhan's tail, mane, cheek fur and ruff lag behind turns and bounce on landings.
+  - Poses: one key pose per phase for every attack (Long Sweep, Vaulting Drop, Reaching Thrust, Stone Plum Toss, Cloud Ride, Pillar Slam), eased between phases, plus the 50% roar and chest beat, and a stagger. The thrust slides the staff out 20 px; the Pillar Slam rears up with the staff growing.
+  - `ApeRules.HOUZHAN_RENDER_SCALE` removed (it scaled a human model).
+- **Mist Doubles** (`MistDoubleRenderer`): Houzhan's copies now use his model with a pale see-through mist skin (`houzhan_mist.png`, made by houzhan.py); a player's Mist Mirror decoy stays a misty human.
+- **Mist Macaque** (`MistMacaqueModel`, `MistMacaquePoses`, `MistMacaqueRenderer`, `tools/mobs/macaque.py`): a small grey monkey on all fours (about 1.2 blocks tall at the head), pale cheek tufts, a dusky face, amber eyes, a long hooked tail with the same spring lag, a bounding gait, rears up for the snatch and coils for the leap. `ApeRules.MACAQUE_RENDER_SCALE` removed.
+
+**Verification Executed**
+- Preview renders with `tools/mobs/mobmodel.py` (`/mnt/project-files/previews/houzhan-3d-model.png`, `mist-macaque-3d-model.png`). Feet touch the ground in the rest pose.
+- Not compiled here (sandbox can't reach maven.minecraftforge.net); run `build-main.bat`. Not tested in game.
+
+**What to try in game**: `/pz lair test houzhan`; watch the tail swing when he turns, the staff sliding out on the Reaching Thrust, and the mist copies at half health. Tell Claude if the turn lag swings the wrong way (one sign in `SecondaryMotion`).
+
+**Next (batch 3)**: warg and Spore Mother (replace the trial models), then orcs, Rootwalkers and Old Mossback.

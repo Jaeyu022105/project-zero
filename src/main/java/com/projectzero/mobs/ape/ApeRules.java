@@ -10,7 +10,6 @@ public final class ApeRules {
     // ---- Mist Macaque (D-rank, Beast) ----
     public static final float MACAQUE_WIDTH = 0.55F;
     public static final float MACAQUE_HEIGHT = 0.95F;
-    public static final float MACAQUE_RENDER_SCALE = 0.58F;
     public static final double MACAQUE_HEALTH = 16.0;
     public static final double MACAQUE_ATTACK = 3.5;
     public static final double MACAQUE_SPEED = 0.36;
@@ -23,7 +22,6 @@ public final class ApeRules {
     /** Real creature size: tall, lean stone-plated ape. */
     public static final float HOUZHAN_WIDTH = 1.1F;
     public static final float HOUZHAN_HEIGHT = 2.75F;
-    public static final float HOUZHAN_RENDER_SCALE = 1.45F;
     public static final double HOUZHAN_HEALTH = 180.0;
     public static final double HOUZHAN_ATTACK = 9.0;
     public static final double HOUZHAN_ARMOR = 8.0;
