@@ -42,6 +42,7 @@ public final class MeleeAttackClient {
         Minecraft mc = Minecraft.getInstance();
         LocalPlayer player = mc.player;
         if (player == null) return;
+        if (com.projectzero.client.mount.ClientWyvernInput.isRidingWyvern()) return;
         observeWeapon(player);
         if (isDrawing(player)) {
             event.setCanceled(true);

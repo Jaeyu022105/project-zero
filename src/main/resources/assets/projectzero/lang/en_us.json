@@ -1326,5 +1326,8 @@
   "tooltip.projectzero.wyvern_bone_greatsword": "Heavy serrated bone blade with crushing poise damage.",
   "screen.projectzero.wyvern.title": "WYVERN GEAR",
   "screen.projectzero.wyvern.saddle": "Saddle",
-  "screen.projectzero.wyvern.armor_todo": "Armor (Soon)"
+  "screen.projectzero.wyvern.armor_todo": "Armor (Soon)",
+  "key.projectzero.mount_fireball": "Wyvern Fireball",
+  "hud.projectzero.wyvern.flight_stamina": "WING STAMINA",
+  "hud.projectzero.wyvern.glide_only": "GLIDE ONLY (GROW TO FLY)"
 }

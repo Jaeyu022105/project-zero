@@ -101,6 +101,13 @@ public final class ModKeyBindings {
             InputConstants.UNKNOWN.getValue(),
             CATEGORY);
 
+    /** Wyvern mount fireball attack key (default R; takes priority over preset cycling while mounted). */
+    public static final KeyMapping MOUNT_FIREBALL = new KeyMapping(
+            "key." + ProjectZero.MOD_ID + ".mount_fireball",
+            InputConstants.Type.KEYSYM,
+            GLFW.GLFW_KEY_R,
+            CATEGORY);
+
     public static final KeyMapping[] SKILL_KEYS = {SKILL_1, SKILL_2, SKILL_3, SKILL_4};
 
     @Mod.EventBusSubscriber(modid = ProjectZero.MOD_ID, bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
@@ -116,6 +123,7 @@ public final class ModKeyBindings {
             event.register(CYCLE_PRESET);
             event.register(TOME);
             event.register(GUARD);
+            event.register(MOUNT_FIREBALL);
             for (KeyMapping key : SKILL_KEYS) {
                 event.register(key);
             }
@@ -166,7 +174,10 @@ public final class ModKeyBindings {
             }
             while (CYCLE_PRESET.consumeClick()) {
                 // With a catalyst, R is tap = preset / hold = spell wheel (ClientMagicInput).
-                if (mc.player != null && mc.screen == null && !com.projectzero.client.magic.ClientMagicInput.active()) {
+                // While riding a wyvern, R fires the wyvern's fireball (ClientWyvernInput).
+                if (mc.player != null && mc.screen == null
+                        && !com.projectzero.client.magic.ClientMagicInput.active()
+                        && !com.projectzero.client.mount.ClientWyvernInput.isRidingWyvern()) {
                     ModNetwork.sendToServer(new com.projectzero.network.SwitchPresetPacket(-1));
                 }
             }
