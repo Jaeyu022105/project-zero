@@ -2,10 +2,10 @@ package com.projectzero.association.board;
 
 import com.mojang.serialization.MapCodec;
 import com.projectzero.association.AssociationRankingData;
-import net.minecraft.ChatFormatting;
+import com.projectzero.network.ModNetwork;
+import com.projectzero.network.OpenRankingPacket;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
@@ -20,6 +20,7 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
+import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
@@ -74,24 +75,21 @@ public class RankingBoardBlock extends HorizontalDirectionalBlock {
         }
         AssociationRankingData.record(sp);
         List<AssociationRankingData.Entry> all = AssociationRankingData.get(sp.getServer()).sortedAll();
-        sp.sendSystemMessage(Component.literal("══ HUNTER ASSOCIATION RANKINGS ══").withStyle(ChatFormatting.AQUA, ChatFormatting.BOLD));
-        int top = Math.min(10, all.size());
+        int top = Math.min(OpenRankingPacket.MAX_ROWS, all.size());
+        List<OpenRankingPacket.Row> rows = new ArrayList<>(top);
         int selfIndex = -1;
         for (int i = 0; i < all.size(); i++) {
             AssociationRankingData.Entry e = all.get(i);
-            if (e.id().equals(sp.getUUID())) selfIndex = i;
-            if (i < top) {
-                boolean isSelf = e.id().equals(sp.getUUID());
-                sp.sendSystemMessage(Component.literal((i + 1) + ". " + e.name() + " · Lv " + e.level() + " · " + e.rank())
-                        .withStyle(isSelf ? ChatFormatting.GOLD : ChatFormatting.WHITE));
-            }
+            boolean isSelf = e.id().equals(sp.getUUID());
+            if (isSelf) selfIndex = i;
+            if (i < top) rows.add(row(i, e, isSelf));
         }
-        if (selfIndex >= top) {
-            AssociationRankingData.Entry self = all.get(selfIndex);
-            sp.sendSystemMessage(Component.literal("...").withStyle(ChatFormatting.DARK_GRAY));
-            sp.sendSystemMessage(Component.literal((selfIndex + 1) + ". " + self.name() + " · Lv " + self.level() + " · " + self.rank() + " (You)")
-                    .withStyle(ChatFormatting.GOLD));
-        }
+        OpenRankingPacket.Row self = selfIndex >= top ? row(selfIndex, all.get(selfIndex), true) : null;
+        ModNetwork.sendToPlayer(sp, new OpenRankingPacket(rows, self != null ? selfIndex + 1 : 0, self, all.size()));
         return InteractionResult.SUCCESS;
+    }
+
+    private static OpenRankingPacket.Row row(int index, AssociationRankingData.Entry e, boolean you) {
+        return new OpenRankingPacket.Row(index + 1, e.name(), e.level(), e.rank(), you);
     }
 }

@@ -12,14 +12,17 @@ import org.jetbrains.annotations.Nullable;
  * renderer and the inflow particles.
  */
 public record RiftShape(BlockPos min, boolean alongX, int width, int height) {
+    /** Longest portal side the scan follows; above the LARGE gate's 16 so it can grow later. */
+    private static final int MAX_SPAN = 32;
+
     /** The portal shape if {@code pos} is its min corner, else null (only one block draws a rift). */
     public static @Nullable RiftShape ifCorner(BlockGetter level, BlockPos pos) {
         boolean alongX = planeAlongX(level, pos);
         Direction side = alongX ? Direction.WEST : Direction.NORTH;
         if (isGate(level, pos.relative(side)) || isGate(level, pos.below())) return null;
         int w = 1, h = 1;
-        while (w < 16 && isGate(level, pos.relative(side.getOpposite(), w))) w++;
-        while (h < 16 && isGate(level, pos.above(h))) h++;
+        while (w < MAX_SPAN && isGate(level, pos.relative(side.getOpposite(), w))) w++;
+        while (h < MAX_SPAN && isGate(level, pos.above(h))) h++;
         return new RiftShape(pos, alongX, w, h);
     }
 

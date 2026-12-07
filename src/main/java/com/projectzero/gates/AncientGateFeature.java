@@ -17,6 +17,7 @@ import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConf
 public class AncientGateFeature extends Feature<NoneFeatureConfiguration> {
     /** Largest height difference across the footprint before we give up on the spot. */
     private static final int MAX_SLOPE = 3;
+    private static final int SLOPE_REACH = 10;
 
     public AncientGateFeature() {
         super(NoneFeatureConfiguration.CODEC);
@@ -35,8 +36,9 @@ public class AncientGateFeature extends Feature<NoneFeatureConfiguration> {
 
         int min = Integer.MAX_VALUE;
         int max = Integer.MIN_VALUE;
-        for (int dx = -5; dx <= 5; dx += 5) {
-            for (int dz = -5; dz <= 5; dz += 5) {
+        // Sample across the widest ring (LARGE reaches about 11 blocks from its centre).
+        for (int dx = -SLOPE_REACH; dx <= SLOPE_REACH; dx += SLOPE_REACH / 2) {
+            for (int dz = -SLOPE_REACH; dz <= SLOPE_REACH; dz += SLOPE_REACH / 2) {
                 int y = level.getHeight(Heightmap.Types.OCEAN_FLOOR_WG, origin.getX() + dx, origin.getZ() + dz);
                 int surface = level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, origin.getX() + dx, origin.getZ() + dz);
                 if (surface > y) return false;   // water (or ice) on top: not here

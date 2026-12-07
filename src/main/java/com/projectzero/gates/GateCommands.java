@@ -240,7 +240,9 @@ public final class GateCommands {
 
         Direction facing = player.getDirection();
         boolean alongX = (facing.getAxis() == Direction.Axis.Z);
-        BlockPos base = player.blockPosition().relative(facing, 4).above(1);
+        // Centred in front of the player, far enough that a big rift doesn't swallow them.
+        BlockPos base = player.blockPosition().relative(facing, 3 + size.portalWidth() / 4)
+                .relative(alongX ? Direction.WEST : Direction.NORTH, size.portalWidth() / 2);
 
         var rec = GateService.spawnGate(player.serverLevel(), base, rank, size, alongX, sea);
         if (rec == null) {

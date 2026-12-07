@@ -1262,16 +1262,20 @@ public class YoungWyvernEntity extends Monster implements EnemyAttackMob, Ownabl
         tailVel = tailVel * WyvernRules.TAIL_SPRING_DAMPING - turn * WyvernRules.TAIL_SPRING_PUSH - tailSwing * WyvernRules.TAIL_SPRING_STIFFNESS;
         tailSwing = Mth.clamp(tailSwing + tailVel, -0.9F, 0.9F);
 
+        // Riders drive airspeed/climb/bank in their own flight code; everyone else (wild wyverns,
+        // other players' mounts) smooths them from the real motion so the wings read the wind.
         if (!this.isControlledByLocalInstance()) {
+            Vec3 v = this.getDeltaMovement();
             airspeedO = airspeed;
-            airspeed = this.getDeltaMovement().horizontalDistance();
             climbO = climb;
-            climb = (float) this.getDeltaMovement().y;
             bankO = bank;
+            float k = WyvernRules.FLIGHT_SMOOTHING;
+            airspeed += (v.horizontalDistance() - airspeed) * k;
+            climb += ((float) v.y - climb) * k;
             float targetBank = Mth.clamp(
                     Mth.wrapDegrees(this.yBodyRot - this.yBodyRotO) * WyvernRidingRules.BANK_PER_TURN_DEG,
                     -WyvernRidingRules.MAX_BANK_DEG, WyvernRidingRules.MAX_BANK_DEG);
-            bank += ((folded ? 0.0F : targetBank) - bank) * WyvernRidingRules.BANK_SMOOTH;
+            bank += ((folded ? 0.0F : targetBank) - bank) * k;
         }
     }
 

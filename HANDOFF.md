@@ -16,7 +16,7 @@ After every meaningful prompt or implementation pass, update this file with:
 - **Session logs (bottom, oldest first, newest last)** are history. Append one per task using the format `### Session Log â€” YYYY-MM-DD (Short Title)` with **Context & Direction Check**, **Changes Made**, **Verification Executed**, and **Remaining Recommendations**, separated by `---`. Do not rewrite old logs.
 - To find unlogged work, compare `git log -1 -- HANDOFF.md` with `git log` on `main`.
 
-Last caught up: **2026-12-07** (Wyvern taming, 3-day fed growth, saddle & inventory screen, Wyvernhide armor set & bone weapons, and momentum-based riding/flight + camera hooks on `main`, `PROTOCOL_VERSION` 41). Previously: Young Wyvern art pass (`5a2ca5f`), hidden seal fixes & §23 plan (`0216844`), pure magic combat & design polish.
+Last caught up: **2026-12-07** (Wyvern taming, 3-day fed growth, saddle & inventory screen, Wyvernhide armor set & bone weapons, and momentum-based riding/flight + camera hooks; Claude: wyvern wind wings, bigger gate portals, Association Ranking window, System mob nameplates, Status LEVEL/POINTS fix; merged on `main` with `PROTOCOL_VERSION` 42). Previously: Young Wyvern art pass (`5a2ca5f`), hidden seal fixes & §23 plan (`0216844`), pure magic combat & design polish; **2026-12-05** 2-day backlog Chapter 2 (Mist Macaques, Houzhan, Mist Doubles, Stolen Relics trial).
 
 ---
 
@@ -28,7 +28,7 @@ Last caught up: **2026-12-07** (Wyvern taming, 3-day fed growth, saddle & invent
 - A leveling system: levels, XP from kills, five stats, a System-style status window.
 - A job system: Job Change Quest at level 10 (auto-complete for now), weighted random jobs by rarity loaded from JSON.
 - Basic skills, job signature skills, milestone titles and milestone skills, and skillbooks.
-- Marks wallet (`projectzero:wallet`), status display, admin money commands, and threshold-based notices. The Hunter's Association now has a placeable **Frontier Office** building (`AssociationCharterItem`, `/pz association build [facing]`, `AssociationBuilder`), four staff NPC roles (Receptionist, Quest Clerk, Appraiser, Lounge Hunters), wall-mounted **Bounty Boards** with physical **Bounty Slips** stamped by the Quest Clerk, an **Appraiser** buying monster parts/crystals with rank bonuses, a server-wide **Ranking Board**, and the reception-only `AssociationDeskBlock`. Higher-tier buildings, working hours, hunter stores, and wider quest content remain planned.
+- Marks wallet (`projectzero:wallet`), status display, admin money commands, and threshold-based notices. The Hunter's Association now has a placeable **Frontier Office** building (`AssociationCharterItem`, `/pz association build [facing]`, `AssociationBuilder`), four staff NPC roles (Receptionist, Quest Clerk, Appraiser, Lounge Hunters), wall-mounted **Bounty Boards** with physical **Bounty Slips** stamped by the Quest Clerk, an **Appraiser** buying monster parts/crystals with rank bonuses, a server-wide **Ranking Board** (click opens the System-style `RankingScreen`), and the reception-only `AssociationDeskBlock`. Higher-tier buildings, working hours, hunter stores, and wider quest content remain planned.
 - Awakening Stones & Awakening Shards: two-block crystal block, crystal formations, shard item + Shard Vessel, real job reroll backend, and Gate boss shard drops (custom village worldgen still planned).
 - Gates & Dungeons: free-floating rank-colored rifts with a planar opaque dark face and blocks pulsing in/out through it, inward mana streams, and central flecks (`GateBlock`, `GateBlockEntity`, `GateRiftRenderer`; `E..S`, `SMALL`, `MEDIUM`, `LARGE`), sea gates, carved stone-ring ancient gates with rank-lit stone and paving details and terrain-safe placement (`AncientGate`, 1/700 chunk worldgen + 10% natural share + ruin on clear), `projectzero:dungeon` void dimension with multi-chamber remnant-world cave dungeons (8 themes + flooded sea caves, `mana_crystal` clusters, scattered loot chests, return/exit rifts), gate aging surges & rank-ups (`projectzero:gateAging`, `AncientGate.setRank`), and 5-wave + boss dungeon breaks (`projectzero:dungeonBreaks`).
 - (Long term) A Monarch path.
@@ -4540,3 +4540,98 @@ Place `projectzero:sect_post` with block-entity NBT `SectRole` set to the exact 
 3. Open question for owner (not built): can a grown wyvern carry a second rider?
 
 ---
+### Session Log — 2026-12-07 (Claude: wyvern wings react to the wind)
+
+**Context & Direction Check**
+- Owner: more detailed wing animation, wings that interact with the wind (dragon-mod feel from the learning set). Riding comes next as a Gemini prompt.
+
+**Changes Made**
+- `tools/mobs/wyvern.py`: every membrane is now hinged panels (2 on the upper arm, 2 on the forearm, 3 per finger, each with a trailing-edge panel): 141 model parts. New `membrane_in` paint with veins and cross veins; trailing edges stay ragged.
+- `YoungWyvernModel.setupAnim`: membranes fill with wind by airspeed, push up on the downstroke and sag on the upstroke with a lag toward the tips, trailing edges flutter faster with speed; the body banks into turns (inside wing dips) and pitches with climb and dive; dives sweep the wings back and fold the tips; slow descents flare the wings forward to brake. The flap is biased to the downstroke.
+- `YoungWyvernEntity`: client-smoothed `airspeed`, `climb`, `bank`. `WyvernRules`: `FLIGHT_SMOOTHING`, `BANK_PER_TURN`, `FULL_WIND_SPEED`.
+- `tools/mobs/wyvern_flight_preview.py`: renders cruise, downstroke, upstroke and dive (mirrors the Java wing math).
+
+**Verification Executed**
+- Preview: `/mnt/project-files/previews/wyvern_wings_flight.png`. Not compiled here (no Forge maven).
+
+**Remaining Recommendations**
+1. The wild wyvern only glides when it falls; the full flight states show once riding and flight AI exist (Gemini prompt `gemini-wyvern-riding.md`).
+
+---
+
+## Session log: second learning set study and the wyvern riding prompt (Claude, 2026-12-07)
+
+**User Request**
+- Owner: "have you analyzed all the learning set?" and riding mechanics like the dragon-riding mod in the references.
+
+**Changes Made**
+- `DESIGN-DOCUMENT.md` §23h: frame-by-frame notes from all 17 new learning-set videos (flight and riding camera and speed cues, giant-creature scale cues for Fenrir, the layered tornado recipe, arena effects, weapon skill sets, mob and gear moods), each with what we take and how ours differs, plus who builds what.
+- Prompt `/mnt/project-files/prompts/gemini-wyvern-riding.md` (shared project folder, not in the repo): taming (young only), growth, hide/bone drops, saddle, Wyvernhide armor and bone weapons, momentum flight with mount stamina, rider attacks, and empty camera hooks for Claude.
+
+**Verification Executed**
+- Docs and prompt only; no code changed.
+
+**Remaining Recommendations**
+1. After Gemini lands riding: Claude does the chase camera, field of view and roll, wind streaks, water skim, saddle model, rider pose and armor models.
+
+---
+
+## Session log: bigger gate portals (Claude, 2026-12-07)
+
+**User Request**
+- Owner: make gates bigger; start with SMALL 5x7, MEDIUM 8x11, LARGE 12x16 and scale further later.
+
+**Changes Made**
+- `GateSize`: portals SMALL 5x7, MEDIUM 8x11, LARGE 12x16 (rooms and mob counts unchanged). Everything else reads these numbers.
+- Natural land gates (`GateService.fitLandPortal`): the rift stands on the highest ground under its width and is skipped when the ground steps more than `GateRules.PORTAL_MAX_GROUND_STEP` (3) or more than `PORTAL_MAX_BLOCKED_SHARE` (15%) of the frame is already solid, so big rifts don't carve hills or trees. Tries both orientations. Ancient natural gates are centred on the same fitted spot. Sea gates unchanged.
+- `AncientGateFeature` samples slope across 10 blocks (was 5) for the wider rings.
+- `RiftShape` scans up to 32 blocks (was 16); `GateBlockEntity.getRenderBoundingBox` grows with the portal so the halo isn't culled.
+- `closeOverworldGate` snapshots a ruin area sized to the gate (was a fixed 8 blocks).
+- `/pz gate spawn` centres the rift in front of the player at ground level.
+- Ancient rings regenerated by `tools/ancient_gate/gen.py` (ring.py sizes updated, scan range grows with the radius): 102 pieces, 2448 blockstate variants. Old piece models removed, new ones added.
+- Preview: `/mnt/project-files/previews/gate_sizes.png`.
+
+**Verification Executed**
+- Python generator ran; not compiled here (no Forge maven). Owner: build, then `/pz gate spawn E small|medium|large` and `/pz gate spawn E large sea`, walk through each, and find an ancient gate.
+
+**Remaining Recommendations**
+1. Existing ancient stones in old worlds whose piece names were dropped fall back to the default piece; new worlds are fine.
+2. The in-dungeon exit rift is still 2x3; enlarge with the dungeon art pass if wanted.
+
+---
+### Session Log — 2026-12-07 (Claude: Ranking window, System mob nameplates, Status overlap)
+
+**Context & Direction Check**
+- Jaime asked for the Association ranking list as a GUI window (like Status / Accessories) instead of chat, and for the floating level/type tags over mobs redesigned "like SAO". Per the originality rule, only the idea (marker over the head + plate with an HP bar) was taken; shapes, palette and layout are the System look. Also fixed the LEVEL text overlapping POINTS on the Status screen (seen in Jaime's screenshot).
+
+**Changes Made**
+- `network/OpenRankingPacket.java` (new, protocol 41): top 10 rows, the viewer's own row when below the top 10, total hunters. `association/board/RankingBoardBlock.java` now sends it instead of chat lines.
+- `client/RankingScreen.java` (new): System window with gold/steel/copper podium badges for places 1-3, rank letter boxes in `GateRank` colors, a level bar per row, a YOU chip and highlighted pinned self row, rows sliding in on open. Opened via `AssociationClientHooks.openRanking`.
+- `client/MobNameplateRenderer.java` (new): replaces the vanilla tag on mobs whose name matches `[Rank · Lv N] Type` / `[Rank · BOSS · Lv N] Type` (`RenderNameTagEvent` DENY + own billboard). Threat chevron colored by level gap to the player, rank diamond, slanted navy plate, segmented HP bar with a white damage ghost, creature kind from Hunter's Notes ("UNRECORDED" until studied), HP numbers; bosses get a gold rim, BOSS chip and 1.35x size; fades 18-24 blocks. Server name format is unchanged, so chat/death messages keep it.
+- `client/StatusScreen.java`: LEVEL shows only the level; Marks moved to the top-left of the header; POINTS falls back to "PTS:" if it would touch LEVEL.
+- `tools/ui/preview_ui.py`: layout previews of both (stand-in font).
+
+**Verification Executed**
+- Not compiled: the cloud sandbox cannot reach `maven.minecraftforge.net`. Forge 52 `RenderNameTagEvent` API (HasResult, `getPoseStack`, `getMultiBufferSource`, `getPartialTick`) checked against the Forge 1.21.1 source. Previews rendered with `python tools/ui/preview_ui.py`.
+
+**Remaining Recommendations**
+1. Owner: run `build-main.bat`, then click the ranking board and look at a gate mob and a boss in game. Check the nameplate size on small mobs (goblins) and big ones; tune `SCALE` / the 0.45 head offset in `MobNameplateRenderer` if needed.
+2. Possible follow-up: optional client config toggle for the nameplates, and a see-through pass so plates show faintly through walls.
+
+---
+
+---
+### Session Log — 2026-12-07 (Claude: merge wyvern riding with origin/main)
+
+**Context & Direction Check**
+- Jaime pulled `main` (wind wings, bigger gates, Ranking window, mob nameplates) on top of the local wyvern riding commits; four files conflicted. Kept both sides.
+
+**Changes Made**
+- `ModNetwork`: both sides had claimed protocol 41; now `PROTOCOL_VERSION` 42 (41 = wyvern riding packets, 42 = `OpenRankingPacket`).
+- `YoungWyvernEntity`: kept the riding fields and getters (bank in degrees, as the camera hook expects); dropped the duplicate flight fields from the wind-wings commit. Non-ridden wyverns now smooth airspeed/climb/bank with `WyvernRules.FLIGHT_SMOOTHING`.
+- `YoungWyvernModel`: converts `entity.bank()` from degrees to radians before banking the body.
+- `WyvernRules`: kept both `isTamingMeat` and the flight-feel constants (`BANK_PER_TURN` is now unused).
+
+**Verification Executed**
+- `gradlew build` (see thread).
+

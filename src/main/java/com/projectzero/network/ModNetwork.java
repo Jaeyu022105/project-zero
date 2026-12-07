@@ -40,7 +40,8 @@ public final class ModNetwork {
     // 34: magic casting (CastInputPacket, CastStatePacket, SpellFxPacket, WardPacket, WardStatePacket, TestWandPacket).
     // 35: spell wheel (SpellWheelPacket, SpellWheelDataPacket).
     // 41: wyvern riding controls and rider attacks (WyvernControlPacket, WyvernAttackPacket).
-    private static final int PROTOCOL_VERSION = 41;
+    // 42: OpenRankingPacket (Association Ranking window).
+    private static final int PROTOCOL_VERSION = 42;
 
     public static final SimpleChannel CHANNEL = ChannelBuilder
             .named(ProjectZero.id("main"))
@@ -51,6 +52,7 @@ public final class ModNetwork {
         CHANNEL.messageBuilder(OpenAssociationPacket.class, NetworkDirection.PLAY_TO_CLIENT).encoder(OpenAssociationPacket::encode).decoder(OpenAssociationPacket::decode).consumerMainThread(OpenAssociationPacket::handle).add();
         CHANNEL.messageBuilder(AssociationActionPacket.class, NetworkDirection.PLAY_TO_SERVER).encoder(AssociationActionPacket::encode).decoder(AssociationActionPacket::decode).consumerMainThread(AssociationActionPacket::handle).add();
         CHANNEL.messageBuilder(OpenTradePacket.class, NetworkDirection.PLAY_TO_CLIENT).encoder(OpenTradePacket::encode).decoder(OpenTradePacket::decode).consumerMainThread(OpenTradePacket::handle).add();
+        CHANNEL.messageBuilder(OpenRankingPacket.class, NetworkDirection.PLAY_TO_CLIENT).encoder(OpenRankingPacket::encode).decoder(OpenRankingPacket::decode).consumerMainThread(OpenRankingPacket::handle).add();
         CHANNEL.messageBuilder(TradeActionPacket.class, NetworkDirection.PLAY_TO_SERVER).encoder(TradeActionPacket::encode).decoder(TradeActionPacket::decode).consumerMainThread(TradeActionPacket::handle).add();
         CHANNEL.messageBuilder(OpenDialoguePacket.class, NetworkDirection.PLAY_TO_CLIENT).encoder(OpenDialoguePacket::encode).decoder(OpenDialoguePacket::decode).consumerMainThread(OpenDialoguePacket::handle).add();
         CHANNEL.messageBuilder(CloseDialoguePacket.class, NetworkDirection.PLAY_TO_CLIENT).encoder(CloseDialoguePacket::encode).decoder(CloseDialoguePacket::decode).consumerMainThread(CloseDialoguePacket::handle).add();

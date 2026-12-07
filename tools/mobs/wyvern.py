@@ -102,6 +102,19 @@ def build() -> Part:
             fr = head.add(Part(f"{side}_frill_{k}", (s * 3.3, -0.3 + k * 1.2, -0.4), (0.25 * k - 0.15, s * 0.65, 0)))
             fr.box("plate", -0.3, -0.5, 0, 0.6, 1.0, 3.8 - k * 0.8, m)
 
+    def membrane(parent, side, s, tag, x0, span, y, z0, chord, nseg):
+        """Membrane in hinged panels so it can billow and flutter: `nseg` spanwise pieces, each with an
+        inner panel (hinged on the bone, rotates about the span axis) and a trailing-edge panel hinged
+        on the inner one. Names: {side}_{tag}_{i} and {side}_{tag}_{i}_edge."""
+        m = side == "right"
+        seg = span / nseg
+        inner = chord * 0.6
+        for i in range(nseg):
+            piece = parent.add(Part(f"{side}_{tag}_{i}", (s * (x0 + i * seg), y, z0), (0, 0, 0)))
+            piece.box("membrane_in", 0 if s > 0 else -seg, 0, 0, seg + 0.05, 0.05, inner, m)
+            edge = piece.add(Part(f"{side}_{tag}_{i}_edge", (0, 0, inner), (0, 0, 0)))
+            edge.box("membrane", 0 if s > 0 else -seg, 0, 0, seg + 0.05, 0.05, chord - inner, m)
+
     # wings are arms: shoulder -> elbow -> wrist (thumb claw it walks on) -> four fingers with membranes
     for side, s in (("left", 1), ("right", -1)):
         m = side == "right"
@@ -109,10 +122,10 @@ def build() -> Part:
             return x0 if s > 0 else -x0 - w
         arm = body.add(Part(f"{side}_wing_arm", (s * 6.5, -4.5, -8.5), (0.0, s * -0.10, s * -0.30)))
         arm.box("hide", X(0, 13), -1.9, -1.9, 13, 3.8, 3.8, m)
-        arm.box("membrane", X(0, 13), 0.4, 1.9, 13, 0.05, 15, m)
+        membrane(arm, side, s, "arm_mem", 0, 13, 0.4, 1.9, 15, 2)
         fore = arm.add(Part(f"{side}_wing_forearm", (s * 12.5, 0, 0), (0, s * 0.40, s * 0.05)))
         fore.box("hide", X(0, 17), -1.4, -1.4, 17, 2.8, 2.8, m)
-        fore.box("membrane", X(0, 17), 0.3, 1.4, 17, 0.05, 15, m)
+        membrane(fore, side, s, "fore_mem", 0, 17, 0.3, 1.4, 15, 2)
         hand = fore.add(Part(f"{side}_wing_hand", (s * 16.8, 0, 0), (0, s * -0.25, 0)))
         hand.box("hide", X(-1.6, 3.2), -1.8, -1.8, 3.2, 3.6, 3.6, m)       # wrist knuckle
         thumb = hand.add(Part(f"{side}_thumb", (0, 0.6, -1.6), (0.35, 0, 0)))
@@ -122,7 +135,7 @@ def build() -> Part:
             f = hand.add(Part(f"{side}_finger_{k}", (s * 1.2, 0, 0.3 * k), (0, s * yr, s * 0.03 * k)))
             th = 1.8 - k * 0.25
             f.box("bone_dark", X(0, ln), -th / 2, -th / 2, ln, th, th, m)
-            f.box("membrane", X(0, ln - 1), 0.2, th / 2, ln - 1, 0.05, ch, m)
+            membrane(f, side, s, f"mem_{k}", 0, ln - 1, 0.2, th / 2, ch, 3)
             f.box("claw", X(ln - 0.2, 1.6), -0.4, -0.4, 1.6, 0.8, 0.8, m)
 
     # digitigrade hind legs
@@ -172,6 +185,7 @@ PAL = {
     "belly": ((92, 70, 50), (116, 90, 62), (66, 49, 35)),
     "plate": ((74, 28, 30), (104, 44, 42), (36, 13, 15)),
     "membrane": ((62, 22, 26), (90, 36, 38), (38, 12, 15)),
+    "membrane_in": ((70, 25, 29), (96, 40, 42), (52, 18, 22)),
     "horn": ((128, 116, 96), (160, 148, 124), (74, 66, 54)),
     "horntip": ((70, 62, 52), (98, 88, 72), (34, 30, 26)),
     "claw": ((150, 140, 118), (186, 176, 150), (60, 54, 46)),
@@ -225,6 +239,14 @@ def paint(root: Part):
                         elif b.mat == "belly":
                             c = hi if y % 3 == 0 else lo if y % 3 == 2 else base
                             c = jitter(c, 5)
+                        elif b.mat == "membrane_in":
+                            if fname not in ("top", "bottom"):
+                                continue
+                            # inner panel: veins along the bone, a little lighter near the bone (v1 = minZ)
+                            c = lerp(hi, base, 0.5) if (y - iv0) % 4 == 0 else lerp(lo, base, fy)
+                            if (x - iu0) % 7 == 3:
+                                c = lerp(c, hi, 0.5)      # cross veins
+                            c = jitter(c, 3)
                         elif b.mat == "membrane":
                             if fname not in ("top", "bottom"):
                                 continue          # the membrane's thin edges stay invisible

@@ -71,6 +71,11 @@ public final class GateRules {
 
     /** Share of natural (non-sea) gate spawns that come as ancient gates in a stone ring. */
     public static final double ANCIENT_NATURAL_SHARE = 0.1;
+
+    /** Natural land gates: most the ground may rise or fall under the portal's width (blocks). */
+    public static final int PORTAL_MAX_GROUND_STEP = 3;
+    /** Natural land gates: most of the portal frame that may already be solid (hill, trunk). */
+    public static final double PORTAL_MAX_BLOCKED_SHARE = 0.15;
     /**
      * Ancient gates also generate with the terrain: about one per this many chunks. The live value
      * is the rarity_filter in data/projectzero/worldgen/placed_feature/ancient_gate.json.

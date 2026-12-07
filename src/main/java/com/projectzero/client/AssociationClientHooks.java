@@ -13,6 +13,11 @@ public final class AssociationClientHooks {
         Minecraft.getInstance().setScreen(new AssociationScreen(pos));
     }
 
+    public static void openRanking(List<com.projectzero.network.OpenRankingPacket.Row> top,
+                                   com.projectzero.network.OpenRankingPacket.Row self, int total) {
+        Minecraft.getInstance().setScreen(new RankingScreen(top, self, total));
+    }
+
     public static void openTrade(int entityId, String shopId, List<ShopOffer> offers, int[] stock) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.screen instanceof TradeScreen current && current.entityId() == entityId) {
