@@ -5,8 +5,9 @@
 Art from God Wand by HyIsNoob, used with the author's permission.
 
 God Wand's assets are All Rights Reserved and may only be reused with the author's explicit written
-permission. The owner reports having that permission. Keep a copy of the written permission in
-`docs/permissions/` before this art is pushed or released.
+permission. That permission is recorded in [`docs/permissions/godwand.md`](docs/permissions/godwand.md):
+the project owner states he is HyIsNoob, God Wand's author, and permits Project Zero to use God Wand's
+art, sounds and code (2026-12-07).
 
 Files (changes: renamed, and the falling-blade sheet cropped into three single blades):
 
