@@ -14,4 +14,14 @@ public final class WyvernRules {
     public static final double WYVERN_ARMOR = 6.0;
     public static final double WYVERN_KB_RESIST = 0.65;
     public static final double WYVERN_SPEED = 0.34;
+
+    // ---- client animation feel (YoungWyvernModel)
+    /** How fast the wings fold or open per tick when landing or taking off (0..1). */
+    public static final float WING_FOLD_RATE = 0.18F;
+    /** Tail spring: share of the body's turn pushed into the tail each tick. */
+    public static final float TAIL_SPRING_PUSH = 0.35F;
+    /** Tail spring: how strongly it returns to straight. */
+    public static final float TAIL_SPRING_STIFFNESS = 0.12F;
+    /** Tail spring: velocity kept each tick (lower settles faster). */
+    public static final float TAIL_SPRING_DAMPING = 0.80F;
 }

@@ -38,6 +38,11 @@ public class YoungWyvernEntity extends Monster implements EnemyAttackMob {
 
     private final EnemyAttackController attackController = new EnemyAttackController(this, this);
 
+    // Client-only animation state (YoungWyvernModel): how folded the wings are, and a spring that
+    // makes the tail and neck swing after the body when it turns.
+    private float wingFold = 1F, wingFoldO = 1F;
+    private float tailSwing, tailSwingO, tailVel;
+
     public YoungWyvernEntity(EntityType<? extends Monster> type, Level level) {
         super(type, level);
         this.xpReward = 40;
@@ -88,7 +93,30 @@ public class YoungWyvernEntity extends Monster implements EnemyAttackMob {
         }
         if (!this.level().isClientSide) {
             attackController.tick();
+        } else {
+            tickAnimationState();
         }
+    }
+
+    private void tickAnimationState() {
+        wingFoldO = wingFold;
+        float target = this.onGround() || this.isInWater() ? 1F : 0F;
+        wingFold += (target - wingFold) * WyvernRules.WING_FOLD_RATE;
+
+        tailSwingO = tailSwing;
+        float turn = net.minecraft.util.Mth.wrapDegrees(this.yBodyRot - this.yBodyRotO) * net.minecraft.util.Mth.DEG_TO_RAD;
+        tailVel = tailVel * WyvernRules.TAIL_SPRING_DAMPING - turn * WyvernRules.TAIL_SPRING_PUSH - tailSwing * WyvernRules.TAIL_SPRING_STIFFNESS;
+        tailSwing = net.minecraft.util.Mth.clamp(tailSwing + tailVel, -0.9F, 0.9F);
+    }
+
+    /** 1 when standing (wings folded into front legs), 0 in flight. Client side. */
+    public float wingFold(float partialTick) {
+        return net.minecraft.util.Mth.lerp(partialTick, wingFoldO, wingFold);
+    }
+
+    /** Spring lag of the tail and neck after a turn, in radians. Client side. */
+    public float tailSwing(float partialTick) {
+        return net.minecraft.util.Mth.lerp(partialTick, tailSwingO, tailSwing);
     }
 
     @Override public EnemyAttackController attackController() { return attackController; }

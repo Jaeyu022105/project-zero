@@ -1078,6 +1078,7 @@ The player side has weighty wind-ups, parry, poise, weapon classes and armor wei
 
 ### 23f. Wyverns: real anatomy, taming, riding and gear
 
+- **[Built, art pass 2026-12-07] Model:** `client/mob/YoungWyvernModel`, generated with its texture by `tools/mobs/wyvern.py` (77 parts: three-part neck, layered skull with brow ridges, teeth, jaw, three-segment swept horns and frills, back and tail plates, four-finger wings with ragged oxblood membranes, digitigrade legs with talons, six-segment tail with a forked venom barb). Charcoal scales with a blue-green sheen, bronze belly, ivory claws and horns, glowing ember eyes (`young_wyvern_eyes.png`). On the ground the wings fold into front legs that walk on the thumb claws; in the air they open and beat shoulder-first with a membrane ripple; the tail and neck swing after turns (spring in `YoungWyvernEntity`, knobs in `WyvernRules`).
 - **Anatomy:** a wyvern has **two legs and two wings, and the wings are its arms.** Like a bat or a pterosaur, it walks on its hind feet and on the **clawed wrist of each folded wing** (a thumb claw at the wing's front joint). On the ground it moves on all four, wings folded and knuckled down. It reaches, grabs and climbs with those wing claws. Fix the current Young Wyvern model and poses (`YoungWyvernTrialModel`, `client/mob/WyvernPoses`) to match.
 - **More detail** per §23e: a layered skull with horns and jaw, spine plates, a tail with a venom barb, wing bones with membrane panels, and spring-chain tail and neck.
 - **Taming (young only):**

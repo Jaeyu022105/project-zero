@@ -125,8 +125,8 @@ public final class ClientModEvents {
                 com.projectzero.client.mob.trial.SporeMotherTrialModel::createBodyLayer);
         event.registerLayerDefinition(com.projectzero.client.mob.trial.WargTrialModel.LAYER,
                 com.projectzero.client.mob.trial.WargTrialModel::createBodyLayer);
-        event.registerLayerDefinition(com.projectzero.client.mob.trial.YoungWyvernTrialModel.LAYER,
-                com.projectzero.client.mob.trial.YoungWyvernTrialModel::createBodyLayer);
+        event.registerLayerDefinition(com.projectzero.client.mob.YoungWyvernModel.LAYER,
+                com.projectzero.client.mob.YoungWyvernModel::createBodyLayer);
     }
 
     @SubscribeEvent

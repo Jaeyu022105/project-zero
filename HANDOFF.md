@@ -4459,3 +4459,26 @@ Place `projectzero:sect_post` with block-entity NBT `SectRole` set to the exact 
 2. The real Mirror Dungeon (§9) still needs a design-to-prompt pass; consider renaming Gemini's "Double Dungeon" to "Deep Seal" so the names don't clash.
 
 ---
+
+### Session Log — 2026-12-07 (Claude: Young Wyvern art pass, start of the mob art overhaul)
+
+**Context & Direction Check**
+- Owner started the polish overhaul with the wyvern: more detail and darker skin. Owner rules applied: the wings are the arms (it walks on wing-wrist claws), more model parts and secondary motion (§23e, §23f). The learning set's dragon-flight clip set the quality bar only; the design, palette and silhouette are our own.
+
+**Changes Made**
+- `tools/mobs/mobmodel.py` (new): shared Python model builder: part tree, UV shelf packing, Java `createBodyLayer` writer, and a software preview renderer that follows `ModelPart.Cube` UV rules. Reusable for the next mobs.
+- `tools/mobs/wyvern.py` (new): the wyvern's geometry, painter, folded-wing stance (`FOLD`, fitted so the thumb claws and toes both touch y=24) and previews. It rewrites the GENERATED block and the `FOLD_*` constants in `YoungWyvernModel`, and writes `textures/entity/young_wyvern.png` and `young_wyvern_eyes.png`.
+- `client/mob/YoungWyvernModel` (new) replaces `client/mob/trial/YoungWyvernTrialModel` and the unused `WyvernPoses` (both deleted). Animation: wings fold on the ground and walk opposite the hind legs; in the air they beat shoulder to tip, fingers ripple the membranes, legs tuck, a smaller flutter while gliding; head tracking spread down the neck; tail idle wave plus a turn spring; attack poses for `wyvern_fireball`, `tail_whip`, `wing_rake` (rears up off the wrists and rakes with the thumb claws).
+- `client/mob/YoungWyvernRenderer`: new model, `EyesLayer` glow, shadow 1.6.
+- `mobs/wyvern/YoungWyvernEntity`: client-only `wingFold` and `tailSwing` state; `WyvernRules`: `WING_FOLD_RATE` and tail spring knobs.
+- `client/ClientModEvents`: registers `YoungWyvernModel.LAYER`.
+
+**Verification Executed**
+- `python tools/mobs/wyvern.py --preview <dir>`: part names unique, thumb claws at y=23.9 and toes at 24.0 in the stance. Previews copied to `/mnt/project-files/previews/wyvern_ground_side.png`, `wyvern_ground_front.png`, `wyvern_flight.png`. `check_unique.py`: no new clashes (13 old ones remain).
+- Not compiled: no Forge maven here. Needs `build-main.bat`, then `/pz mob spawn projectzero:young_wyvern A` on flat ground and off a cliff: check the folded walk, take-off flap, glide, the three attacks, the eye glow at night, and the hitbox against the new size.
+
+**Remaining Recommendations**
+1. In-game look; tune `FOLD` (in `wyvern.py`) and the flap numbers in `setupAnim` if anything clips.
+2. Same pipeline for the next mobs (Sentinel, Scavenger, goblins, hobgoblins), then taming, saddle and riding (§23f).
+
+---
