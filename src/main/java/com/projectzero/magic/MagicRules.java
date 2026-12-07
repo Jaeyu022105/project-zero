@@ -262,11 +262,32 @@ public final class MagicRules {
     public static final int BLAST_ULT_MAX_BLOCKS = 3_000_000;
     /** Perf. A blast whose chunks are not loaded waits this long for them (a far target) before it carves what is there. */
     public static final int BLAST_CHUNK_WAIT_TICKS = 200;
+    /**
+     * Staff of Condensed Ruin (owner 2026-12-07). Damage is a share of max mana: the source idea's shares
+     * ×4 for our much smaller pool. Costs are shares of max mana.
+     */
+    public static final int RUIN_CHARGE_TICKS = 20;
+    public static final double RUIN_DETONATION_MANA_MULT = 0.048, RUIN_DETONATION_COST = 0.5;
+    public static final int RUIN_DETONATION_COOLDOWN = 600;
+    /** Feel. Falling rubble dropped round the crater after a detonation: per block of radius, and most. */
+    public static final double RUIN_RAIN_PER_RADIUS = 1.5;
+    public static final int RUIN_RAIN_MAX = 200;
+    public static final int RUIN_SCATTER_EVERY = 3;
+    public static final double RUIN_SCATTER_MANA_MULT = 0.016, RUIN_SCATTER_COST = 0.012, RUIN_SCATTER_CONE = 6.0, RUIN_SCATTER_SPEED = 3.0;
+    public static final double RUIN_BEAM_MANA_MULT = 0.004, RUIN_BEAM_COST_PER_TICK = 0.004, RUIN_BEAM_RAMP = 1.5;
+    public static final int RUIN_BEAM_GROW_AFTER = 35;
+    public static final double RUIN_BEAM_START_RADIUS = 0.25, RUIN_BEAM_GROWTH = 1.026, RUIN_BEAM_MAX_RADIUS = 35.0;
+    /** Feel. The beam bores this far ahead of its touch point every few ticks. */
+    public static final double RUIN_BEAM_DIG = 18.0;
+    public static final int RUIN_BEAM_DIG_EVERY = 5;
+
+    /** Debug. Blasts breaking at least this many blocks log their carve time and server tick load. */
+    public static final int BLAST_REPORT_BLOCKS = 20000;
     /** Feel. Reach of Lakelight's surge and Stormspire's bolt; both bore all the way through. */
     public static final double LEGENDARY_BEAM_REACH = 170.0;
     /** Feel. Longest and widest bore (Erasure, Lakelight's surge). */
     public static final double BLAST_TUNNEL_MAX_LENGTH = 220.0;
-    public static final double BLAST_TUNNEL_MAX_RADIUS = 5.0;
+    public static final double BLAST_TUNNEL_MAX_RADIUS = 8.0;
     /** Feel. Share of a blast's floor that takes on the element (glass, ice, fulgurite, rot...), and most floor spots kept. */
     public static final float BLAST_LINING_CHANCE = 0.7F;
     public static final int BLAST_LINING_CAP = 60000;
@@ -288,6 +309,10 @@ public final class MagicRules {
     public static final double TERRAIN_MID_RADIUS = 14.0;
     public static final double TERRAIN_FULL_RADIUS = 40.0;
     public static final double TERRAIN_ULT_RADIUS = 110.0;
+    /** Feel. Ticks between a dread sound and its first fake-reverb echo. */
+    public static final int DREAD_ECHO_TICKS = 7;
+    /** Feel. Volume of an ultimate's release; 16 blocks of hearing per point, so ~380 blocks. */
+    public static final float DREAD_ULT_VOLUME = 24.0F;
     /** Feel. Trench of a full-cast beam or hold attack, and its half-width (7 wide). */
     public static final double TERRAIN_TRENCH_LENGTH = 170.0;
     public static final double TERRAIN_TRENCH_RADIUS = 3.5;

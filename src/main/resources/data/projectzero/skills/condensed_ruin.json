@@ -1,0 +1,28 @@
+{
+  "id": "projectzero:condensed_ruin",
+  "type": "active",
+  "source": "school",
+  "school": "arcane",
+  "element": "arcane",
+  "tier": 5,
+  "role": "attack",
+  "cast": {
+    "type": "snap",
+    "windup_ticks": 10,
+    "move_speed": 0.6,
+    "interruptible": false
+  },
+  "circle": {
+    "style": "arcane",
+    "radius": 1.6,
+    "placement": "ground"
+  },
+  "mana_cost": 100,
+  "cooldown_ticks": 200,
+  "unlock_level": 55,
+  "behavior": "projectzero:condensed_ruin",
+  "params": {},
+  "analysis": {
+    "learnable": true
+  }
+}

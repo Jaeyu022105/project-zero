@@ -92,6 +92,10 @@ public final class BlockBlast {
         /** A far crater keeps its chunks loaded while it is carved, and waits (up to a cap) for them to load. */
         net.minecraft.world.level.ChunkPos ticket;
         int ticketRadius, waited;
+        /** Load report for big blasts: when carving began, ticks carved, and the server's tick times meanwhile. */
+        long started = -1;
+        int carveTicks;
+        double msptSum, msptMax;
         boolean ready = true;
 
         Job(ServerLevel level, ServerPlayer caster, List<BlockPos> queue, Vec3 center, float maxHardness,
@@ -340,6 +344,7 @@ public final class BlockBlast {
             if (mspt > MagicRules.BLAST_SLOW_MSPT) budget = Math.max(MagicRules.BLAST_MIN_BLOCKS_PER_TICK,
                     (int) (budget * MagicRules.BLAST_SLOW_MSPT / mspt / 2));
         }
+        double msptNow = server != null ? server.getAverageTickTimeNanos() / 1.0E6 : 0;
         for (Iterator<Job> it = JOBS.iterator(); it.hasNext() && budget > 0; ) {
             Job j = it.next();
             if (j.caster.isRemoved() && j.caster.getServer() == null) {
@@ -352,6 +357,10 @@ public final class BlockBlast {
                 j.ready = chunksReady(j) || ++j.waited > MagicRules.BLAST_CHUNK_WAIT_TICKS;
                 if (!j.ready) continue;
             }
+            if (j.started < 0) j.started = j.level.getGameTime();
+            j.carveTicks++;
+            j.msptSum += msptNow;
+            j.msptMax = Math.max(j.msptMax, msptNow);
             int share = Math.max(8, budget / Math.max(1, JOBS.size()));
             int scans = share * 4; // positions that turn out unbreakable cost little
             while (share > 0 && scans-- > 0 && j.broken < j.cap) {
@@ -370,6 +379,11 @@ public final class BlockBlast {
                 it.remove();
                 if (j.broken > 0) finish(j);
                 releaseChunks(j);
+                if (j.broken >= MagicRules.BLAST_REPORT_BLOCKS) {
+                    ProjectZero.LOGGER.info("[MagicTerrain] crater r={} broke {} blocks in {} ticks; server mspt avg {} max {} (TPS ~{})",
+                            String.format("%.1f", j.shellR), j.broken, j.carveTicks, String.format("%.1f", j.msptSum / Math.max(1, j.carveTicks)),
+                            String.format("%.1f", j.msptMax), String.format("%.1f", Math.min(20.0, 1000.0 / Math.max(1.0, j.msptSum / Math.max(1, j.carveTicks)))));
+                }
             }
         }
     }

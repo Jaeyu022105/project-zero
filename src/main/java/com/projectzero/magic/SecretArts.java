@@ -56,6 +56,7 @@ public final class SecretArts {
 
     static void registerAll() {
         reg(id("titans_fist"), SecretArts::titansFist);
+        reg(id("condensed_ruin"), CondensedRuinStaffItem::summon);
         reg(id("gravity_toss"), SecretArts::gravityToss);
         reg(id("polygon_seal"), SecretArts::polygonSeal);
         reg(id("pain_link"), SecretArts::painLink);

@@ -516,6 +516,7 @@ public final class CastService {
             float pitch = (float) (0.9 * Math.pow(1.0595, t * 2));
             player.serverLevel().playSound(null, player.getX(), player.getEyeY(), player.getZ(),
                     SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.PLAYERS, 0.6F + 0.15F * t, pitch);
+            if (t > 0) DreadSounds.charge(player.serverLevel(), player.getEyePosition(), Math.min(1F, t / (float) Math.max(1, s.spec.chargeTiers().length)));
         }
         if (s.released) {
             fire(player, s);

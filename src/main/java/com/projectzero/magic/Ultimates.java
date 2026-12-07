@@ -115,6 +115,10 @@ public final class Ultimates {
         return surface(level, at.x, at.z, at.y);
     }
 
+    static Vec3 surfaceNear(ServerLevel level, Vec3 at) {
+        return surface(level, at.x, at.z, at.y);
+    }
+
     static Vec3 surface(ServerLevel level, double x, double z, double nearY) {
         int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, (int) Math.floor(x), (int) Math.floor(z));
         // Under a roof, stay near the aimed height instead of jumping to the top.
@@ -137,6 +141,7 @@ public final class Ultimates {
         ModNetwork.sendToTrackingAndSelf(p, new SpellFxPacket(SpellFxPacket.KIND_SKY, center.x, center.y + MagicRules.ULT_SKY_HEIGHT,
                 center.z, 0, 0, 0, (float) radius, el.edge, ticks, el.ordinal()));
         if (cinematic) {
+            DreadSounds.windup(p.serverLevel(), center, radius);
             ModNetwork.sendToPlayer(p, new SpellFxPacket(SpellFxPacket.KIND_CINEMATIC, center.x, center.y, center.z,
                     0, 0, 0, (float) radius, el.edge, MagicRules.cinematicTicks(radius), el.ordinal()));
         }

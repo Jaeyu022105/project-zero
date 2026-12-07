@@ -178,6 +178,7 @@ public final class ModItems {
     public static final RegistryObject<Item> STORMSPIRE = ITEMS.register("stormspire", com.projectzero.magic.legendary.StormspireItem::new);
     public static final RegistryObject<Item> MIRRORWALL = ITEMS.register("mirrorwall", com.projectzero.magic.legendary.MirrorwallItem::new);
     public static final RegistryObject<Item> DAWNLANCE = ITEMS.register("dawnlance", com.projectzero.magic.legendary.DawnlanceItem::new);
+    public static final RegistryObject<Item> CONDENSED_RUIN_STAFF = ITEMS.register("condensed_ruin_staff", com.projectzero.magic.CondensedRuinStaffItem::new);
     public static final RegistryObject<Item> PACTBREAKER = ITEMS.register("pactbreaker", com.projectzero.magic.legendary.PactbreakerItem::new);
 
     // ---- Houzhan & Mist Macaque Drops (TODO(claude-art) icons) ----

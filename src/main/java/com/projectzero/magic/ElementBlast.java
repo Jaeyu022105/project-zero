@@ -74,6 +74,7 @@ public final class ElementBlast {
         if (radius < 0.8) return;
         boolean ult = radius > MagicRules.TERRAIN_FULL_RADIUS * 1.3;
         if (el == MagicElement.STORM && BlockBlast.enabled(p.serverLevel(), spell)) bolt(p.serverLevel(), at);
+        DreadSounds.release(p.serverLevel(), at, el, DreadSounds.tierOf(radius));
         BlockBlast.crater(p, spell, at, radius, el, ult ? MagicRules.BLAST_HARDNESS_ULTIMATE : MagicRules.BLAST_HARDNESS,
                 ult ? MagicRules.BLAST_ULT_MAX_RADIUS : MagicRules.BLAST_MAX_RADIUS,
                 ult ? MagicRules.BLAST_ULT_MAX_BLOCKS : MagicRules.BLAST_MAX_BLOCKS, false);
