@@ -45,7 +45,7 @@ public final class DevAutoJoin {
 
     /**
      * Test sandbox ({@code projectzero.sandbox.world}): opens that save, or creates it first as a new Creative
-     * world with cheats on (default world type, random seed). Never touches any other save. The server side
+     * world with cheats on (default world type, random seed; underscores in the folder name show as spaces). Never touches any other save. The server side
      * ({@link com.projectzero.magic.MagicSandbox#firstJoin}) then moves spawn to plains and turns the sandbox on.
      */
     private static void openOrCreateSandbox(Minecraft mc, String name) {
@@ -57,7 +57,7 @@ public final class DevAutoJoin {
         ProjectZero.LOGGER.info("[Sandbox] creating world {}", name);
         net.minecraft.world.level.GameRules rules = new net.minecraft.world.level.GameRules();
         rules.getRule(net.minecraft.world.level.GameRules.RULE_KEEPINVENTORY).set(true, null);
-        net.minecraft.world.level.LevelSettings settings = new net.minecraft.world.level.LevelSettings(name,
+        net.minecraft.world.level.LevelSettings settings = new net.minecraft.world.level.LevelSettings(name.replace('_', ' '),
                 net.minecraft.world.level.GameType.CREATIVE, false, net.minecraft.world.Difficulty.NORMAL, true, rules,
                 net.minecraft.world.level.WorldDataConfiguration.DEFAULT);
         net.minecraft.world.level.levelgen.WorldOptions options = new net.minecraft.world.level.levelgen.WorldOptions(
