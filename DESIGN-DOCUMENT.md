@@ -1014,3 +1014,90 @@ Big builds go to Codex or Gemini as prompts; Claude draws the art and animations
 - **Monsters:** goblins, hobgoblins, orcs, our dark elves (**Duskborn**), slimes with cores, mutated plants, tree giants (**Rootwalkers**), wyverns and our own extras.
 - **Attributes matter:** every mob gets a kind, two new elements (**Frost**, **Blight**), weapon damage types (**Slash, Pierce, Blunt**) and ailments, so the right weapon or element makes a hard fight fair.
 - **Next step:** the enemy attack framework (Sentinel prompt) first, then Affinity 2.0 and the Ape King's pillars.
+
+## 23. Owner additions (2026-12-07): open arenas, gate spawning, melee overhaul, guilds, creature detail, wyverns
+
+**[Planned]**, all of it. The owner also added a large new learning set (graphics, physics, leaves, scale, animations, weapons, interactions). As in §21e, it is inspiration only: we take the feel and the quality bar, never a model, texture, name or move.
+
+### 23a. Open boss arenas
+
+- A boss fight does not need walls. Biome lords and mythical beasts (§22) may fight in **open arenas**: a meadow, a pillar top, a frozen lake, a crater. The Sentinel's tunnel seal stays for gate dungeons.
+- **How an open arena works:** the lair structure marks a centre and a radius (30 to 60 blocks by boss). When the boss takes aggro, the fight is "on" for every player inside the radius. A boss never chases past the edge: if all players leave the radius, die or stay outside for 10 s, the boss walks back to its centre and **resets** (full health, phase 1), like the Sentinel. No dome, no wall and no warning overlay. The edge is shown by the place itself (cliff edges, a stone ring, torn ground).
+- The boss uses the open ground: Houzhan leaps between the pillar tops and bridges, Stormroc's gusts push players toward the cliff, Varghast's chains limit its reach in its pit.
+- Code: extend `BossArenaLockService` with an `OPEN` mode (radius + leash + reset) next to today's sealed mode; the lair heart picks the mode.
+
+### 23b. Gate spawning while travelling (current state and proposed fix)
+
+**Today (`GateRules`, `GateService.tickNaturalSpawning`):**
+- Natural gate spawning is **off by default** (`projectzero:gateSpawning` false). In a normal world the only gates are terrain **ancient gates**, about one per 700 chunks (roughly one in every 420×420-block area).
+- With the gamerule on: once a minute the server rolls 25% for **one** gate near **one random player**, 20 to 44 blocks away. That is about one gate every 4 minutes for the whole server, no matter how many players there are or how far they travel. Ranks roll E 40%, D 28%, C 17%, B 9%, A 5%, S 1%. Sizes: small 55%, medium 33%, large 12%. 10% of land gates are ancient, and B/A/S land gates have a 15/20/25% chance to be a sealed zone instead.
+- Problems: there is no cap and no spacing, so a player who stays in one place for hours ends up surrounded by gates. Travelling doesn't change anything, and rank doesn't depend on where you are.
+
+**Proposed (owner to approve):**
+1. **On by default.**
+2. **Per player and by travel:** each player rolls every minute, at a base 10% plus 2% for each 16 new chunks they explored in that minute (cap 30%). Walking or flying to new land finds more gates, and standing still finds few.
+3. **Cap and spacing:** at most 3 open gates within 256 blocks of a player, and no new gate within 96 blocks of another gate.
+4. **Gates close on their own:** an E or D gate that nobody enters closes after 3 in-game days. Higher ranks keep aging into dungeon breaks as today.
+5. **Rank by danger:** dangerous biomes (Bloodmoon Steppe, Mana Wastes, Ice Cathedral, Shattered Sky Plateau) shift the rank roll up one step, and spawn towns shift it down. Later, each continent's level band (§16g) sets the range.
+6. Numbers live in `GateRules`, and `/pz gate rates` prints the live chances for the player.
+
+### 23c. Melee and PvP overhaul: whole-body, weapon-true, Souls-style
+
+The player side has weighty wind-ups, parry, poise, weapon classes and armor weight (§10, §12b). This pass makes **every** melee fight use them, including **player against player**, and makes every weapon move the whole body.
+
+- **Whole-body motion:** every swing starts from the legs and hips. Feet plant or step, hips turn, shoulders follow, and the arms come last. Heavy swings lean the torso into the strike and recover with a step. Light weapons are wrist and elbow; heavy weapons are the whole body. This applies in first and third person (AGENTS.md §4b).
+- **Weapons follow real rules:**
+  - **Mass and momentum:** heavier weapons take longer to start, carry through the target, and take longer to stop. A missed heavy swing over-rotates (a longer recovery). A light weapon can change direction mid-combo; a heavy one cannot.
+  - **Reach and spacing:** spears and polearms win at range and lose inside it. Daggers win when close. Each class has a sweet spot where it hits hardest, and the weapon's tip or edge must be the part that lands.
+  - **Edge, point and flat:** a slash needs the edge moving into the target, a thrust needs the point, a blunt weapon hits with its head. These map to Slash/Pierce/Blunt (§22b).
+  - **Two hands vs one hand:** two-handed weapons can't hold a shield and get the most poise damage. One-handed weapons can parry faster.
+  - **Armor matters:** blunt beats heavy armor, slash is weak against plate, pierce finds gaps (§12b armor weight).
+- **Giant swords (owner reference: the way an anti-magic knight swings a huge blade in a manga, and a greatsword fighter in an action RPG).** We take the *feel* only, never a character, outfit or move name. The blade is heavier than the body that swings it: it rests on the shoulder or drags behind, swings are wide arcs that pull the wielder's whole body round with them (a full spin on the third hit), the wielder plants a foot and uses the sword's weight to stop, and a charged overhead brings the blade down from behind the back into a ground crater (§21e ground slam). Between swings the sword can be used as a shield (a flat-blade block that is slow to raise but stops almost anything).
+- **Souls-style rules for everyone:** wind-up, active frames and recovery on every attack, poise and stagger, parry and riposte, no attack spam (cooldown and recovery are the cost), and back attacks and fall attacks get bonus damage. Hit-stun is short so a combo can't lock a player forever.
+- **PvP specifics:** players parry and riposte each other with the same windows as against mobs. A player's poise breaks into a stagger like a mob's. Vanilla's 0.5 s invulnerability after a hit is replaced by per-attack hit rules (each swing hits each target once). Duels can be requested (a [System] duel window, arenas in cities, §16d), and open-world PvP is a server option.
+- **Needs the owner's OK:** Souls fighting usually has a **stamina bar** and a **dodge roll with i-frames**. Both are still on hold (§10). This overhaul is the natural place to add them.
+- Code: player-side work lands in `combat/` (`WeaponClassRules`, `MeleeAttackEvents`, `ParryService`, `PoiseService`) and the poses in `client/anim` (`PlayerPoses`). The enemy side already uses `combat/enemy/`.
+
+### 23d. Guilds (inspired by the hunter guilds of Solo Leveling; our own names and rules)
+
+- **Founding:** a player of C rank or higher founds a guild at the Hunter's Association (§16c) for a Marks fee. They choose a name, a tag and an emblem (a banner pattern).
+- **Members and ranks:** Guild Master, Vice-Master, Officers, Members and Recruits, with permissions per rank (invite, kick, use the bank, claim gates).
+- **What a guild has:** a **guild hall** on a land plot (§16e) with shared storage and a guild bank in Marks; a guild chat channel; a guild level that grows from gates cleared by members; and perks at guild levels (a small XP or Marks bonus, more storage, a guild waypoint stone).
+- **Gates and raids:** a guild can **claim** a gate it finds (shown on members' maps for a while) and run it as a raid. Big gates and floor bosses (§21c) are guild content. The Association posts guild-only bounties.
+- **Rankings:** the Ranking Board (§16c) gets a guild tab: top guilds by clears, by the highest-rank gate cleared, and by level.
+- **NPC guilds:** big NPC guilds with their own halls, masters and rivalries live in the advanced cities. They compete for gates, recruit strong players, and give quests. All names and characters are our own.
+- **Multiplayer first,** with a light single-player version (a guild of NPC hunters the player can lead later).
+
+### 23e. Creature detail: more parts, more motion, air physics
+
+- "More faces" means **more geometry**: a mob model built from many small parts (a skull with brow ridges, jaw, teeth and horns; scales and plates as raised parts; separate fingers and claws; wing bones with membrane panels between them), not a few big boxes. Still blocky and pixel-textured in our style (§17), but rich enough that a creature reads well up close.
+- **Secondary motion:** tails, necks, wing membranes, manes, ears and fins follow the body with a lag (a simple spring chain per part), so turning, landing and stopping make them swing and settle.
+- **Air physics for flyers:** wing beats push air (dust, leaves and water ripples below, §13), flyers bank into turns, flare their wings to land, fold them to dive, and glide on held wings. The membranes ripple in wind and in fast flight.
+- The owner pointed to a dragon mod they like for this level of detail and air feel. We aim for that quality bar with our own creatures and code.
+- This merges with the mob art overhaul (roadmap 39). It is on hold until the owner finishes uploading the learning set.
+
+### 23f. Wyverns: real anatomy, taming, riding and gear
+
+- **Anatomy:** a wyvern has **two legs and two wings, and the wings are its arms.** Like a bat or a pterosaur, it walks on its hind feet and on the **clawed wrist of each folded wing** (a thumb claw at the wing's front joint). On the ground it moves on all four, wings folded and knuckled down. It reaches, grabs and climbs with those wing claws. Fix the current Young Wyvern model and poses (`YoungWyvernTrialModel`, `client/mob/WyvernPoses`) to match.
+- **More detail** per §23e: a layered skull with horns and jaw, spine plates, a tail with a venom barb, wing bones with membrane panels, and spring-chain tail and neck.
+- **Taming (young only):**
+  - Only **young wyverns** can be tamed. A wild adult can **never** be tamed. An adult can only be ridden if the player tamed it as a young wyvern and **raised** it.
+  - Taming: bring a young wyvern below a third of its health without killing it, then feed it raw beast meat (or its favourite food) several times while it is calm. Each feeding fills a trust meter; hitting it resets the meter. The Matriarch and nearby adults attack anyone who tries.
+  - A tamed young wyvern **grows into an adult** over several in-game days (fed and kept), gaining size, health and flight.
+- **Saddle and riding:** a **wyvern saddle** (crafted from wyvern hide, leather and iron) goes on a tamed wyvern. A young one can be ridden on the ground with short glides; a grown one **flies**, using the momentum flight model planned for the raised dragon (§13: banking, diving, flapping costs its stamina, gliding, wind trails). The rider can use the wyvern's bite and tail attacks.
+- **Drops and gear:** wyverns drop **wyvern hide**, **wyvern bone** and the existing **wyvern scale** (§18). They craft a **Wyvernhide** set (light-to-medium armor; set bonus: less fall damage and a short glide when falling), bone weapons (a bone-and-scale spear and greatsword), and the saddle. Tamed wyverns never drop parts.
+
+### 23g. Build order and prompts
+
+1. **Seal bug fixes** (done by Claude 2026-12-07): see HANDOFF.
+2. **Gate spawning rework** (§23b), after the owner approves the numbers: small Codex task.
+3. **Open arenas** (§23a): with the next biome lord built, Codex or Gemini.
+4. **Melee and PvP overhaul** (§23c): rules and timings to Codex or Gemini (code), then Claude for the whole-body poses and the giant-sword set. Waits on the owner's stamina and dodge decision.
+5. **Guilds** (§23d): Gemini (systems, saving, UI), Claude for the hall and banners.
+6. **Wyverns** (§23f): taming, growth and riding to Gemini; anatomy, model detail and armor art to Claude with the mob art overhaul after the learning set is in.
+
+**Open questions for the owner:**
+- Approve the gate spawning numbers in §23b (and turning it on by default)?
+- Add a stamina bar and a dodge roll as part of the Souls melee overhaul?
+- Guild founding rank and fee: C rank and how many Marks?
+- Can a grown wyvern carry a second rider?

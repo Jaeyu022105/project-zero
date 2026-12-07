@@ -4438,3 +4438,24 @@ Place `projectzero:sect_post` with block-entity NBT `SectRole` set to the exact 
 3. Move `StatusScreen`, `SkillLoadoutScreen`, `AccessoryScreen`, `AssociationScreen`, `CompanionsScreen` and the waypoint screens onto `SystemUi` constants to stop palette drift.
 
 ---
+
+### Session Log — 2026-12-07 (Claude: hidden seal review fixes, plan §23)
+
+**Context & Direction Check**
+- Owner asked Claude to check that Gemini understood the secret dungeons, then fix what was wrong, give the gate spawn rates, and plan new additions (open boss arenas, a melee and PvP overhaul, guilds, more detailed mob models, wyvern anatomy, taming, riding and armor).
+- Review: Gemini's "Double Dungeon" is the same cave dungeon two ranks harder, not the Mirror Dungeon of §9 (puzzle rules, the System's trial, job re-awakening). That stays planned under roadmap item 28. There are no overworld hidden ruins yet (Claude structures, item 9).
+
+**Changes Made**
+- `gates/hidden/HiddenSealBlockEntity`: entering through a seal now saves the return point (`GateService.saveReturnPoint`, now public). Before this, leaving a hidden dungeon from an overworld seal dropped the player at world spawn.
+- `gates/hidden/HiddenDungeonRules.findSealSpot`: the Double Dungeon seal goes on a free floor spot 2 to 8 blocks from where the boss died (2 air above, sturdy floor, no lava). Before this it went 5 blocks south of the boss with no check, so it could land inside a wall or in the air. If no spot is found, no seal appears.
+- `gates/GateService.onDungeonBossKilled`: a hidden dungeon clear no longer runs `closeOverworldGate` at the seal position, which deleted nearby obsidian.
+- `DESIGN-DOCUMENT.md` §23, `ROADMAP.md` Phase 8 (items 47 to 51), `PROGRESS.md` plan log.
+
+**Verification Executed**
+- Not compiled: this sandbox cannot reach maven.minecraftforge.net. Needs `build-main.bat` on the owner's PC, then test: `/pz hidden place C` in the overworld, enter, clear and use the exit rift (should come back to the seal, not spawn). Clear normal gates until a Double Dungeon rolls, and check the seal stands on the cavern floor.
+
+**Remaining Recommendations**
+1. Owner answers the §23g questions (gate spawn numbers, stamina and dodge, guild fee, wyvern passenger).
+2. The real Mirror Dungeon (§9) still needs a design-to-prompt pass; consider renaming Gemini's "Double Dungeon" to "Deep Seal" so the names don't clash.
+
+---

@@ -4,7 +4,7 @@ Where the project stands against the plan, in one page. `DESIGN-DOCUMENT.md` is 
 
 **Every agent keeps this file current** (AGENTS.md §3): when you finish or start a piece of work, move it between the lists below, and when the owner adds to the plan, add a line to the plan log at the bottom in the same commit as the design doc change.
 
-Last updated: **2026-12-06**
+Last updated: **2026-12-07**
 
 ---
 
@@ -158,3 +158,4 @@ Additions and changes to the plan, newest last. One line each, with the design d
 - 2026-12-04: Biome lords with lairs (first: an Ape King inspired by the Monkey King, in a cave in the Sky Pillars), the Pillar Way bridges between the pillars, a monk sect (Hanging Mist Sect) whose NPCs teach learnable skills through trials, five mythical beasts (our own versions of Fenrir, Cerberus, Nidhogg, the world serpent and a crystal dragon), monster families (goblins, hobgoblins, orcs, Duskborn dark elves, slimes, mutated plants, Rootwalker tree giants, wyverns), and affinities on every mob with Frost, Blight and Slash/Pierce/Blunt (§22).
 - 2026-12-06: Pure magic combat plan approved and folded in (§19a, plan file `.agents/plans/MAGIC-COMBAT-PLAN.md`): catalysts with quick-cast and full-cast on wands and staffs (wand at smaller scale), creative test wands, spell wheel with no time slowdown, wards and counters, ~70 spells in 11 schools, chunk-sized ultimates that grow with level, local weather-shaping zones for element specialists, mage armor; roadmap item 27 becomes M1-M13. Open decisions take the plan's recommendations.
 - 2026-12-06: Bigger spells, inspired by the owner's reference mods (scale and feel only, nothing copied): spell visuals ×2, circles ×2, non-ultimate areas ×1.5; nested high-res line-art circles, impact frames, a pressure stage on full charges and screen shaders (bloom, shockwave ripple, flash) on full charges and ultimates. Owner exception: high-res line art and screen shaders are allowed for magic only; particles stay pixel art (§19). Ultimate cinematics pull the camera back up to 80 blocks with no slow motion.
+- 2026-12-07: Open boss arenas (no walls, leash and reset); gate spawning by travel with a cap and spacing (proposed numbers); a whole-body, weapon-true melee and PvP overhaul with a giant-sword set; player and NPC guilds; more detailed mob models with secondary motion and air physics; wyverns with wing-arm anatomy, young-only taming, growth, saddles, riding, and Wyvernhide armor (§23). Fixed three hidden seal bugs.

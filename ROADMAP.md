@@ -91,6 +91,13 @@ Status: ✅ done · 🔨 in progress · ⏳ next · ⬜ later
 
 46. ⬜ **Much bigger gate portals (owner 2026-12-05):** today's rifts are only 2x2 to 3x4 blocks (`GateSize` portal width/height). Target roughly SMALL 5x7, MEDIUM 8x11, LARGE 12x16, with the rift renderer, entry detection, terrain-safe placement, sea gates and the carved ancient-gate rings all rescaled to match. Claude polish task; test in game, since placement and the ancient rings depend on these numbers.
 
+## Phase 8: Owner additions 2026-12-07 (DESIGN-DOCUMENT §23)
+47. ⬜ **Open boss arenas:** an `OPEN` mode in `BossArenaLockService` (radius, leash, reset), for biome lords and mythical beasts.
+48. ⬜ **Gate spawning by travel:** on by default, per-player rolls that grow with new chunks explored, a cap and spacing, quiet E/D gates that close on their own, rank shifted by biome danger. Owner to approve the numbers.
+49. ⬜ **Melee and PvP overhaul:** whole-body motion, weapon-true rules (mass, reach, edge/point/flat, armor), giant-sword set, Souls rules for PvP. Stamina and dodge need the owner's OK.
+50. ⬜ **Guilds:** founding at the Association, ranks, hall, bank, gate claims and raids, guild rankings, NPC guilds.
+51. ⬜ **Wyverns 2.0:** wing-arm anatomy and detailed models (with item 39), young-only taming, growth, saddle, ground riding and flight, Wyvernhide armor and bone weapons.
+
 ## Later
 - ⬜ **Music, once the mod is finished (owner 2026-12-04):** original boss and dungeon music made with ACE-Step 1.5 (MIT, free, local). Tracks: Riftbound Sentinel phase 1, phase 2, 50% transition sting, defeated sting; one ambience loop per dungeon world (8); gate rift hum. The owner's AMD RX 6650 XT isn't supported by ACE-Step's official Windows ROCm route, so the plan is acestep.cpp (Vulkan) on his PC, with acemusic.ai or CPU mode as fallbacks. Claude: setup, prompts, OGG conversion and loop prep. Codex (code only): `ModSounds`, `sounds.json` with `stream: true`, server-driven boss music (arena seal, phase change, death/reset), per-theme dungeon music. Setup guide and prompts: Claude Doc "Project Zero music with ACE-Step".
 - Job trials and job upgrades, more jobs, bosses and biomes, mana crystal shard uses, the Monarch path.

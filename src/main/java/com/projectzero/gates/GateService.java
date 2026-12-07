@@ -830,25 +830,28 @@ public final class GateService {
         } else if (rec.built && level == dungeonLevel
                 && dungeonLevel.random.nextDouble() < com.projectzero.gates.hidden.HiddenDungeonRules.doubleDungeonChance(rec.rank)) {
             // Double Dungeon roll (DESIGN-DOCUMENT.md §9, ROADMAP item 9): awaken a Hidden Seal behind the boss!
-            BlockPos sealPos = boss.blockPosition().offset(0, 0, 5);
-            dungeonLevel.setBlock(sealPos,
-                    ModBlocks.HIDDEN_SEAL.get().defaultBlockState()
-                            .setValue(com.projectzero.gates.hidden.HiddenSealBlock.AWAKENED, true),
-                    Block.UPDATE_ALL);
-            if (dungeonLevel.getBlockEntity(sealPos) instanceof com.projectzero.gates.hidden.HiddenSealBlockEntity sealBe) {
-                sealBe.configure(com.projectzero.gates.hidden.HiddenDungeonRules.boostedRank(rec.rank), 0, true);
-            }
-            BlockPos originCheck = GateDungeonArena.origin(slot);
-            for (ServerPlayer p : dungeonLevel.players()) {
-                if (Math.abs(p.getX() - originCheck.getX()) < GateRules.DUNGEON_SLOT_STRIDE / 2.0) {
-                    system(p, Component.literal("A Hidden Seal awakens deeper in the boss cavern... Step through for a Double Dungeon, or leave through the exit rift.")
-                            .withStyle(ChatFormatting.LIGHT_PURPLE));
+            BlockPos sealPos = com.projectzero.gates.hidden.HiddenDungeonRules.findSealSpot(dungeonLevel, boss.blockPosition());
+            if (sealPos != null) {
+                dungeonLevel.setBlock(sealPos,
+                        ModBlocks.HIDDEN_SEAL.get().defaultBlockState()
+                                .setValue(com.projectzero.gates.hidden.HiddenSealBlock.AWAKENED, true),
+                        Block.UPDATE_ALL);
+                if (dungeonLevel.getBlockEntity(sealPos) instanceof com.projectzero.gates.hidden.HiddenSealBlockEntity sealBe) {
+                    sealBe.configure(com.projectzero.gates.hidden.HiddenDungeonRules.boostedRank(rec.rank), 0, true);
+                }
+                BlockPos originCheck = GateDungeonArena.origin(slot);
+                for (ServerPlayer p : dungeonLevel.players()) {
+                    if (Math.abs(p.getX() - originCheck.getX()) < GateRules.DUNGEON_SLOT_STRIDE / 2.0) {
+                        system(p, Component.literal("A Hidden Seal awakens deeper in the boss cavern... Step through for a Double Dungeon, or leave through the exit rift.")
+                                .withStyle(ChatFormatting.LIGHT_PURPLE));
+                    }
                 }
             }
         }
 
-        // Seal/close the Overworld Gate
-        closeOverworldGate(server, rec);
+        // Seal/close the Overworld Gate. Hidden dungeons have no gate portal: their anchor is the
+        // Hidden Seal block, and the gate cleanup would wipe obsidian around it.
+        if (!rec.hidden) closeOverworldGate(server, rec);
 
         // Notify and credit all players inside this dungeon slot (or nearby in the overworld for a Dungeon Break)
         java.util.Set<java.util.UUID> credited = new java.util.HashSet<>();
@@ -971,7 +974,8 @@ public final class GateService {
         }
     }
 
-    private static void saveReturnPoint(ServerPlayer player) {
+    /** Remembers where the player stood so the exit rift brings them back (no-op inside the dungeon dimension). */
+    public static void saveReturnPoint(ServerPlayer player) {
         if (player.level().dimension().equals(DUNGEON)) return;
         Vec3 backPos = player.position().subtract(player.getLookAngle().normalize().scale(1.5));
         CompoundTag back = new CompoundTag();

@@ -100,6 +100,9 @@ public class HiddenSealBlockEntity extends BlockEntity {
             data.markBuilt(rec.slot);
         }
 
+        // Overworld ruin seals: remember the way back, or the exit rift drops the player at world spawn.
+        // A Double Dungeon seal sits inside the dungeon dimension, so the outer gate's return point is kept.
+        GateService.saveReturnPoint(player);
         player.getPersistentData().putInt(GateService.ACTIVE_SLOT_KEY, rec.slot);
         Vec3 target = GateDungeonArena.entranceSpawn(rec.slot);
         player.teleportTo(dungeonLevel, target.x, target.y, target.z, 0.0F, 0.0F);
