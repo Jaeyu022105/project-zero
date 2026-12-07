@@ -4695,3 +4695,13 @@ Place `projectzero:sect_post` with block-entity NBT `SectRole` set to the exact 
 **Open**
 - Stunts are client-side only (other players don't see the spin). Riding view is remembered per game session, not saved.
 - Watch for: setupRotations/RenderPlayerEvent signatures if the build complains; chase camera if `Camera` gains a second `Vec3` field.
+
+### Session Log — 2026-12-07 (Claude: wyvern nameplates)
+
+**Changes Made**
+- `client/MobNameplateRenderer.java`: no plate over owned `OwnableEntity` mobs (tamed wyverns are Monsters, not TamableAnimal, and keep their gate name), and the plate anchors at max(hitbox height, 80% of the culling box) so it sits above wyverns whose model outgrows the capped hitbox.
+
+**Verification Executed**
+- Not compiled (no Forge maven from the sandbox); owner to check a wild gate wyvern, a tamed one and a juvenile/adult.
+
+---
