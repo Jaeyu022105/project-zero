@@ -401,7 +401,10 @@ public final class BlockBlast {
 
     private static boolean breakable(Job j, BlockPos pos, BlockState st) {
         ServerLevel level = j.level;
-        if (st.isAir() || !st.getFluidState().isEmpty()) return false;
+        if (st.isAir()) return false;
+        // A crater drains the water inside it (lakes and rivers otherwise hang over the hole as columns).
+        if (!st.getFluidState().isEmpty()) return j.shellR > 0 && st.is(Blocks.WATER) && level.isLoaded(pos) && level.mayInteract(j.caster, pos)
+                && !com.projectzero.gates.SealedZoneService.isProtected(level, pos, 0) && !level.isVillage(pos);
         if (j.spare.contains(st.getBlock())) return false;
         if (!level.isLoaded(pos)) return false;
         float hard = st.getDestroySpeed(level, pos);
@@ -413,7 +416,14 @@ public final class BlockBlast {
         Vec3 at = Vec3.atCenterOf(pos);
         for (Vec3 k : j.keepers) if (k.distanceToSqr(at) < MagicRules.BLAST_KEEPER_RADIUS * MagicRules.BLAST_KEEPER_RADIUS) return false;
         var key = ForgeRegistries.BLOCKS.getKey(st.getBlock());
-        return key == null || !ProjectZero.MOD_ID.equals(key.getNamespace());
+        if (key == null || !ProjectZero.MOD_ID.equals(key.getNamespace())) return true;
+        // Our own blocks are spared, except the natural ones (our biomes' trees, plants, stone and soil),
+        // which otherwise float over the crater.
+        return st.is(net.minecraft.tags.BlockTags.LEAVES) || st.is(net.minecraft.tags.BlockTags.LOGS)
+                || st.is(net.minecraft.tags.BlockTags.SAPLINGS) || st.is(net.minecraft.tags.BlockTags.FLOWERS)
+                || st.is(net.minecraft.tags.BlockTags.REPLACEABLE) || st.is(net.minecraft.tags.BlockTags.BASE_STONE_OVERWORLD)
+                || st.is(net.minecraft.tags.BlockTags.DIRT) || st.is(net.minecraft.tags.BlockTags.SAND)
+                || st.is(net.minecraft.tags.BlockTags.BAMBOO_BLOCKS) || st.is(net.minecraft.tags.BlockTags.WART_BLOCKS);
     }
 
     private static boolean breakOne(Job j, BlockPos pos) {
