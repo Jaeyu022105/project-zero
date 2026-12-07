@@ -1,5 +1,6 @@
 package com.projectzero.magic;
 
+import com.projectzero.config.ServerConfig;
 import com.projectzero.fx.Fx;
 import com.projectzero.network.ModNetwork;
 import com.projectzero.network.SpellFxPacket;
@@ -59,7 +60,17 @@ import java.util.UUID;
 public class CondensedRuinStaffItem extends Item {
     public static final int GRAND = 0, SCATTER = 1, BEAM = 2;
     private static final String[] MODE_KEYS = {"grand", "scatter", "beam"};
-    private static final int RGB = 0xFF5A3C, CORE = 0xFFE0C8;
+    private static final int CORE = 0xFFE0C8;
+    private static int RGB = 0xFF5A3C;
+
+    /** Each mode has its own colour (server options colorGrand / colorScatter / colorBeam). */
+    private static int color(int mode) {
+        return switch (mode) {
+            case SCATTER -> ServerConfig.color(ServerConfig.RUIN_COLOR_SCATTER, 0xFFA531);
+            case BEAM -> ServerConfig.color(ServerConfig.RUIN_COLOR_BEAM, 0xC46BFF);
+            default -> ServerConfig.color(ServerConfig.RUIN_COLOR_GRAND, 0xFF5A3C);
+        };
+    }
     private static final MagicElement EL = MagicElement.ARCANE;
 
     /** Ruin Beam: the target it is on and since when (damage ramps ×1.5 a second on one target). */
@@ -131,6 +142,7 @@ public class CondensedRuinStaffItem extends Item {
     public void onUseTick(Level level, LivingEntity entity, ItemStack stack, int remaining) {
         if (!(entity instanceof ServerPlayer p)) return;
         int held = getUseDuration(stack, entity) - remaining;
+        RGB = color(mode(stack));
         switch (mode(stack)) {
             case SCATTER -> scatter(p, held);
             case BEAM -> beam(p, held);
@@ -143,6 +155,7 @@ public class CondensedRuinStaffItem extends Item {
         if (!(entity instanceof ServerPlayer p)) return;
         LOCKS.remove(p.getUUID());
         int held = getUseDuration(stack, entity) - remaining;
+        RGB = color(GRAND);
         if (mode(stack) == GRAND && held >= MagicRules.RUIN_CHARGE_TICKS) detonate(p);
     }
 
@@ -218,6 +231,24 @@ public class CondensedRuinStaffItem extends Item {
             DreadSounds.charge(level, p.getEyePosition(), (float) k);
         }
         level.sendParticles(Fx.inflow(RGB, 1.0F), tip.x, tip.y, tip.z, 3, 0.4, 0.4, 0.4, 0);
+        storm(p, level, target, craterR, held);
+    }
+
+    /**
+     * The sky answers the charge: rain and thunder roll in (where there is weather) and visual lightning
+     * strikes round the target, faster as the charge fills. Server option chargeStorm turns it off.
+     */
+    private static void storm(ServerPlayer p, ServerLevel level, Vec3 target, double craterR, int held) {
+        if (!ServerConfig.get(ServerConfig.RUIN_CHARGE_STORM, true)) return;
+        if (held == 0 && level.dimensionType().hasSkyLight() && !level.dimensionType().hasCeiling() && !level.isThundering()) {
+            level.setWeatherParameters(0, MagicRules.RUIN_STORM_TICKS, true, true);
+        }
+        int every = held >= MagicRules.RUIN_CHARGE_TICKS ? 6 : 12;
+        if (held % every != 0) return;
+        RandomSource rnd = level.getRandom();
+        double a = rnd.nextDouble() * Math.PI * 2, d = craterR * (0.2 + rnd.nextDouble() * 0.8);
+        Vec3 at = Ultimates.surfaceNear(level, target.add(Math.cos(a) * d, 0, Math.sin(a) * d));
+        if (level.hasChunkAt(BlockPos.containing(at))) ElementBlast.bolt(level, at);
     }
 
     private static void detonate(ServerPlayer p) {
@@ -226,8 +257,9 @@ public class CondensedRuinStaffItem extends Item {
         ServerLevel level = p.serverLevel();
         Vec3 target = Ultimates.surfaceNear(level, ElementBlast.farAim(p, MagicRules.aimRange()));
         double r = ElementBlast.radius(level(p), false, ElementBlast.Tier.ULT);
-        double dmg = maxMana(p) * MagicRules.RUIN_DETONATION_MANA_MULT;
-        p.getCooldowns().addCooldown(ModItemsHolder.staff(), MagicRules.RUIN_DETONATION_COOLDOWN);
+        double dmg = maxMana(p) * ServerConfig.get(ServerConfig.RUIN_GRAND_DAMAGE, MagicRules.RUIN_DETONATION_MANA_MULT);
+        int cd = ServerConfig.get(ServerConfig.RUIN_COOLDOWN, 0) * 20;
+        if (cd > 0) p.getCooldowns().addCooldown(ModItemsHolder.staff(), cd);
         // The far camera, the sky darkening, and the release.
         Ultimates.sky(p, target, r, EL, 70, true);
         Vec3 tip = staffTip(p);
@@ -302,7 +334,7 @@ public class CondensedRuinStaffItem extends Item {
         Vec3 dir = aim.subtract(origin).normalize();
         double spread = Math.toRadians(MagicRules.RUIN_SCATTER_CONE);
         dir = dir.add(right.scale((rnd.nextDouble() - 0.5) * 2 * spread)).add(up.scale((rnd.nextDouble() - 0.5) * 2 * spread)).normalize();
-        double dmg = maxMana(p) * MagicRules.RUIN_SCATTER_MANA_MULT;
+        double dmg = maxMana(p) * ServerConfig.get(ServerConfig.RUIN_SCATTER_DAMAGE, MagicRules.RUIN_SCATTER_MANA_MULT);
         double crater = ElementBlast.radius(level(p), false, ElementBlast.Tier.BOLT);
         SpellProjectileEntity shot = SpellProjectileEntity.create(level, p, EL, 0.35F, (float) dmg, 6F, 0, 90)
                 .kind(SpellProjectileEntity.KIND_ORB).terrain("condensedRuin", crater)
@@ -336,7 +368,7 @@ public class CondensedRuinStaffItem extends Item {
         Vec3 hit = ElementBlast.farHit(p, range);
         Vec3 end = hit != null ? hit : from.add(look.scale(range));
         // Damage: a share of max mana a tick, ×1.5 for every second it has stayed on the same target.
-        double base = maxMana(p) * MagicRules.RUIN_BEAM_MANA_MULT;
+        double base = maxMana(p) * ServerConfig.get(ServerConfig.RUIN_BEAM_DAMAGE, MagicRules.RUIN_BEAM_MANA_MULT);
         List<LivingEntity> hits = MagicSpells.beamTargets(p, from, end, Math.max(0.6, r), 32);
         long now = level.getGameTime();
         Lock lock = LOCKS.get(p.getUUID());
@@ -347,7 +379,7 @@ public class CondensedRuinStaffItem extends Item {
                 LOCKS.put(p.getUUID(), lock);
             }
         }
-        double ramp = lock == null ? 1.0 : Math.pow(MagicRules.RUIN_BEAM_RAMP, Math.min(12, (now - lock.since()) / 20.0));
+        double ramp = lock == null ? 1.0 : Math.pow(ServerConfig.get(ServerConfig.RUIN_BEAM_RAMP, MagicRules.RUIN_BEAM_RAMP), Math.min(12, (now - lock.since()) / 20.0));
         for (LivingEntity e : hits) {
             boolean locked = lock != null && e.getId() == lock.target();
             e.invulnerableTime = 0;
@@ -358,12 +390,12 @@ public class CondensedRuinStaffItem extends Item {
         fx(p, SpellFxPacket.KIND_BEAM, from, end, Math.max(0.12, r), RGB, 3, held >= MagicRules.RUIN_BEAM_GROW_AFTER ? 3 : 1);
         level.sendParticles(Fx.glow(CORE, (float) Math.min(8.0, 1.0 + r * 0.6)), end.x, end.y, end.z, 2, r * 0.2, r * 0.2, r * 0.2, 0);
         // It bores on from where it touches, as wide as it is, all the way to its full range.
-        if (hit != null && held % MagicRules.RUIN_BEAM_DIG_EVERY == 0 && BlockBlast.enabled(level, "condensedRuin")) {
+        if (hit != null && held % MagicRules.RUIN_BEAM_DIG_EVERY == 0 && BlockBlast.enabled(level, "condensedRuinBeam")) {
             double left = range - hit.distanceTo(from);
-            ElementBlast.trench(p, "condensedRuin", hit.subtract(look.scale(0.5)), look,
+            ElementBlast.trench(p, "condensedRuinBeam", hit.subtract(look.scale(0.5)), look,
                     Math.min(MagicRules.RUIN_BEAM_DIG, left), Math.max(1.2, Math.min(r, MagicRules.BLAST_TUNNEL_MAX_RADIUS)), EL);
             if (r > MagicRules.BLAST_TUNNEL_MAX_RADIUS && held % (MagicRules.RUIN_BEAM_DIG_EVERY * 4) == 0) {
-                ElementBlast.crater(p, "condensedRuin", hit, r, EL);
+                ElementBlast.crater(p, "condensedRuinBeam", hit, r, EL);
             }
         }
         if (held % 10 == 0) {

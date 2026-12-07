@@ -269,6 +269,8 @@ public final class MagicRules {
     public static final int RUIN_CHARGE_TICKS = 20;
     public static final double RUIN_DETONATION_MANA_MULT = 0.048, RUIN_DETONATION_COST = 0.5;
     public static final int RUIN_DETONATION_COOLDOWN = 600;
+    /** Feel. How long the storm a Grand Detonation charge calls in lasts (1 min). */
+    public static final int RUIN_STORM_TICKS = 1200;
     /** Feel. Falling rubble dropped round the crater after a detonation: per block of radius, and most. */
     public static final double RUIN_RAIN_PER_RADIUS = 1.5;
     public static final int RUIN_RAIN_MAX = 200;

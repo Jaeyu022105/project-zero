@@ -97,6 +97,8 @@ public final class BlockBlast {
         int carveTicks;
         double msptSum, msptMax;
         boolean ready = true;
+        /** Blocks this job never breaks (the Ruin Beam's spared list). */
+        java.util.Set<net.minecraft.world.level.block.Block> spare = java.util.Set.of();
 
         Job(ServerLevel level, ServerPlayer caster, List<BlockPos> queue, Vec3 center, float maxHardness,
             MagicElement element, double rimRadius) {
@@ -126,6 +128,12 @@ public final class BlockBlast {
 
     /** Whether {@code spell} may break blocks here (master and per-spell gamerules). */
     public static boolean enabled(ServerLevel level, String spell) {
+        // The staff's own server options sit on top of its gamerule.
+        if ("condensedRuin".equals(spell) && !com.projectzero.config.ServerConfig.get(com.projectzero.config.ServerConfig.RUIN_WORLD_DAMAGE, true)) return false;
+        if ("condensedRuinBeam".equals(spell)) {
+            if (!com.projectzero.config.ServerConfig.get(com.projectzero.config.ServerConfig.RUIN_BEAM_BREAKS, true)) return false;
+            spell = "condensedRuin";
+        }
         if (!level.getGameRules().getBoolean(RULE_TERRAIN)) return false;
         GameRules.Key<GameRules.BooleanValue> key = SPELL_RULES.get(spell);
         return key == null || level.getGameRules().getBoolean(key);
@@ -170,6 +178,7 @@ public final class BlockBlast {
         job.flungCap = MagicRules.BLAST_FLUNG_CAP + (int) (r * MagicRules.BLAST_FLUNG_PER_RADIUS);
         job.debrisCap = Math.min(com.projectzero.config.ServerConfig.maxDebris(),
                 MagicRules.BLAST_DEBRIS_CAP + (int) (r * MagicRules.BLAST_DEBRIS_PER_RADIUS));
+        if ("condensedRuinBeam".equals(spell)) job.spare = com.projectzero.config.ServerConfig.ruinBeamSpared();
         holdChunks(job, r * MagicRules.BLAST_EDGE_MAX + 2);
         add(job);
     }
@@ -294,7 +303,9 @@ public final class BlockBlast {
         List<BlockPos> list = new ArrayList<>(set);
         list.removeIf(p -> !level.isLoaded(p) || level.getBlockState(p).isAir());
         int cap = MagicRules.BLAST_MAX_BLOCKS;
-        add(new Job(level, caster, list.size() > cap ? list.subList(0, cap) : list, to, maxHardness, el, 0));
+        Job job = new Job(level, caster, list.size() > cap ? list.subList(0, cap) : list, to, maxHardness, el, 0);
+        if ("condensedRuinBeam".equals(spell)) job.spare = com.projectzero.config.ServerConfig.ruinBeamSpared();
+        add(job);
     }
 
     private static final net.minecraft.server.level.TicketType<net.minecraft.world.level.ChunkPos> BLAST_TICKET =
@@ -391,6 +402,7 @@ public final class BlockBlast {
     private static boolean breakable(Job j, BlockPos pos, BlockState st) {
         ServerLevel level = j.level;
         if (st.isAir() || !st.getFluidState().isEmpty()) return false;
+        if (j.spare.contains(st.getBlock())) return false;
         if (!level.isLoaded(pos)) return false;
         float hard = st.getDestroySpeed(level, pos);
         if (hard < 0 || hard > j.maxHardness) return false;

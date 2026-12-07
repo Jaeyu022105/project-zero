@@ -14,6 +14,13 @@ public final class ServerConfig {
     public static final ForgeConfigSpec.IntValue MAX_RANGE;
     public static final ForgeConfigSpec.IntValue BLOCKS_PER_TICK;
     public static final ForgeConfigSpec.IntValue MAX_DEBRIS;
+    public static final ForgeConfigSpec.BooleanValue RUIN_WORLD_DAMAGE;
+    public static final ForgeConfigSpec.BooleanValue RUIN_BEAM_BREAKS;
+    public static final ForgeConfigSpec.ConfigValue<java.util.List<? extends String>> RUIN_BEAM_SPARED;
+    public static final ForgeConfigSpec.BooleanValue RUIN_CHARGE_STORM;
+    public static final ForgeConfigSpec.IntValue RUIN_COOLDOWN;
+    public static final ForgeConfigSpec.DoubleValue RUIN_GRAND_DAMAGE, RUIN_SCATTER_DAMAGE, RUIN_BEAM_DAMAGE, RUIN_BEAM_RAMP;
+    public static final ForgeConfigSpec.ConfigValue<String> RUIN_COLOR_GRAND, RUIN_COLOR_SCATTER, RUIN_COLOR_BEAM;
 
     static {
         ForgeConfigSpec.Builder b = new ForgeConfigSpec.Builder();
@@ -28,6 +35,24 @@ public final class ServerConfig {
                 .defineInRange("blastBlocksPerTick", 2500, 100, 20000);
         MAX_DEBRIS = b.comment("Most flying debris chunks one blast may throw.")
                 .defineInRange("maxDebris", 1800, 0, 4000);
+        b.pop();
+        b.comment("Staff of Condensed Ruin").push("condensedRuin");
+        RUIN_WORLD_DAMAGE = b.comment("Grand Detonation and Scatter Barrage break blocks (the gamerule projectzero:magicTerrain.condensedRuin also applies).")
+                .define("worldDamage", true);
+        RUIN_BEAM_BREAKS = b.comment("Ruin Beam bores through blocks.").define("beamBreaksBlocks", true);
+        RUIN_BEAM_SPARED = b.comment("Blocks the Ruin Beam never breaks, e.g. [\"minecraft:obsidian\"].")
+                .defineListAllowEmpty("beamSparedBlocks", java.util.List.of(), o -> o instanceof String);
+        RUIN_CHARGE_STORM = b.comment("Charging Grand Detonation brings rain, thunder and lightning (changes the weather).")
+                .define("chargeStorm", true);
+        RUIN_COOLDOWN = b.comment("Seconds between Grand Detonations (0: only mana limits it).")
+                .defineInRange("detonationCooldownSeconds", 0, 0, 3600);
+        RUIN_GRAND_DAMAGE = b.comment("Grand Detonation damage, as a share of maximum mana.").defineInRange("grandDamageFactor", 0.048, 0.0, 10.0);
+        RUIN_SCATTER_DAMAGE = b.comment("Scatter Barrage damage per burst, as a share of maximum mana.").defineInRange("scatterDamageFactor", 0.016, 0.0, 10.0);
+        RUIN_BEAM_DAMAGE = b.comment("Ruin Beam damage per tick, as a share of maximum mana.").defineInRange("beamDamageFactor", 0.004, 0.0, 10.0);
+        RUIN_BEAM_RAMP = b.comment("Ruin Beam damage multiplier for each second on the same target.").defineInRange("beamDamageAcceleration", 1.5, 1.0, 10.0);
+        RUIN_COLOR_GRAND = b.comment("Colour of each mode (hex RRGGBB).").define("colorGrand", "FF5A3C");
+        RUIN_COLOR_SCATTER = b.define("colorScatter", "FFA531");
+        RUIN_COLOR_BEAM = b.define("colorBeam", "C46BFF");
         b.pop();
         SPEC = b.build();
     }
@@ -51,6 +76,46 @@ public final class ServerConfig {
 
     public static int blocksPerTick() {
         return get(BLOCKS_PER_TICK, 2500);
+    }
+
+    public static boolean get(ForgeConfigSpec.BooleanValue v, boolean fallback) {
+        try {
+            return v.get();
+        } catch (IllegalStateException e) {
+            return fallback;
+        }
+    }
+
+    public static double get(ForgeConfigSpec.DoubleValue v, double fallback) {
+        try {
+            return v.get();
+        } catch (IllegalStateException e) {
+            return fallback;
+        }
+    }
+
+    /** A hex colour option, or {@code fallback} if unset or malformed. */
+    public static int color(ForgeConfigSpec.ConfigValue<String> v, int fallback) {
+        try {
+            return Integer.parseInt(v.get().replace("#", "").trim(), 16) & 0xFFFFFF;
+        } catch (RuntimeException e) {
+            return fallback;
+        }
+    }
+
+    /** Blocks the Ruin Beam spares. */
+    public static java.util.Set<net.minecraft.world.level.block.Block> ruinBeamSpared() {
+        java.util.Set<net.minecraft.world.level.block.Block> out = new java.util.HashSet<>();
+        try {
+            for (String id : RUIN_BEAM_SPARED.get()) {
+                net.minecraft.resources.ResourceLocation rl = net.minecraft.resources.ResourceLocation.tryParse(id);
+                if (rl != null && net.minecraftforge.registries.ForgeRegistries.BLOCKS.containsKey(rl)) {
+                    out.add(net.minecraftforge.registries.ForgeRegistries.BLOCKS.getValue(rl));
+                }
+            }
+        } catch (IllegalStateException ignored) {
+        }
+        return out;
     }
 
     public static int maxDebris() {
