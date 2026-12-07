@@ -85,25 +85,7 @@ public final class ClientWyvernInput {
         boolean screenOpen = mc.screen != null;
         boolean flapHeld = !screenOpen && mc.options.keyJump.isDown();
         boolean brakeHeld = !screenOpen && mc.options.keyShift.isDown();
-        // Free flight: the mouse turns the wyvern itself. Read how far the mouse turned the rider's view
-        // since last tick, hand that to the wyvern, then point the rider back along the nose so the
-        // game's straight-up/straight-down look limit never stops a loop.
-        if (wyvern.isFreeFlying() && wasFreeFlying) {
-            float dYaw = Mth.wrapDegrees(player.getYRot() - lastLookYaw);
-            float dPitch = player.getXRot() - lastLookPitch;
-            if (!screenOpen) wyvern.addFlightInput(dYaw, dPitch);
-        }
-        if (wyvern.isFreeFlying()) {
-            player.setXRot(0.0F);
-            player.xRotO = 0.0F;
-            player.setYRot(wyvern.getYRot());
-            player.yRotO = wyvern.getYRot();
-            player.setYHeadRot(wyvern.getYRot());
-        }
-        wasFreeFlying = wyvern.isFreeFlying();
-        lastLookYaw = player.getYRot();
-        lastLookPitch = player.getXRot();
-
+        // Free flight: the mouse turns the rider's view each frame (WyvernCameraHooks) and the wyvern steers toward it.
         boolean free = wyvern.isFreeFlying();
         float lookYaw = free ? wyvern.getYRot() : player.getYRot();
         float lookPitch = free ? wyvern.flightTiltPitch() : player.getXRot();
@@ -137,7 +119,4 @@ public final class ClientWyvernInput {
     private static final int HOLD_FIRE_INTERVAL = 4;
     private static int attackRepeat = 0;
     private static int fireRepeat = 0;
-    private static boolean wasFreeFlying = false;
-    private static float lastLookYaw = 0.0F;
-    private static float lastLookPitch = 0.0F;
 }

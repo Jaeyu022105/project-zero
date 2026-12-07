@@ -118,17 +118,29 @@ public final class WyvernRidingRules {
     public static final double HOVER_RISE = 0.22;
     public static final double HOVER_SINK = 0.03;
 
-    // ---- free flight (adults): the mouse turns the wyvern in its own frame, A/D roll
-    /** Fastest nose up/down turn per tick from the mouse (degrees); a bit slower at dive speed. */
-    public static final float FREE_PITCH_RATE_DEG = 6.5F;
-    /** Fastest left/right turn per tick from the mouse (degrees). */
-    public static final float FREE_YAW_RATE_DEG = 5.0F;
+    // ---- free flight (adults): look to steer (owner's reference flight video, 2026-12-07)
+    /** Mouse look speed in free flight, relative to normal mouse look. */
+    public static final float AIM_SENSITIVITY = 0.8F;
+    /** Share of the view's tilt taken out per tick so it settles level with the horizon. */
+    public static final float AIM_LEVEL_RATE = 0.06F;
+    /** Turn rate per degree of difference between where the wyvern points and where the rider looks. */
+    public static final float STEER_GAIN = 0.12F;
+    /** Fastest turn left/right and nose up/down (degrees per tick); about 30% slower at dive speed. */
+    public static final float STEER_YAW_RATE_DEG = 4.5F;
+    public static final float STEER_PITCH_RATE_DEG = 5.0F;
+    /** How quickly the turn rate follows the steering (lower = heavier, more momentum). */
+    public static final float STEER_INERTIA = 0.16F;
+    /** Bank per degree/tick of turn, and the steepest bank in a turn. */
+    public static final float STEER_BANK_PER_DEG = 14.0F;
+    public static final float STEER_MAX_BANK_DEG = 70.0F;
     /** Roll per tick while A or D is held (degrees): a full barrel roll in about 1.5 s. */
     public static final float FREE_ROLL_RATE_DEG = 12.0F;
-    /** Bank added per degree of yaw turn, so it leans into turns. */
-    public static final float FREE_AUTO_BANK = 0.6F;
-    /** Share of the bank taken out per tick when A/D are released (wings level out). */
-    public static final float FREE_LEVEL_RATE = 0.08F;
+    /** Lift per (speed in blocks/tick) squared, and the pull of gravity, in flight: equal at cruise 1.0
+     *  so level flight at cruise holds height. */
+    public static final double LIFT_PER_SPEED2 = 0.045;
+    public static final double FLIGHT_GRAVITY = 0.045;
+    /** Stamina per tick while W keeps it beating at cruise speed. */
+    public static final float STAMINA_DRAIN_CRUISE = 0.25F;
 
     // ---- server validation & rider attacks
     /** Server-side speed slack above MAX_DIVE_SPEED before clamping client flight speed. */

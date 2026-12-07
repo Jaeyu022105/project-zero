@@ -55,6 +55,7 @@ public final class WyvernStaminaOverlay {
         int sw = mc.getWindow().getGuiScaledWidth();
         int sh = mc.getWindow().getGuiScaledHeight();
         int cx = sw / 2;
+        speedLines(graphics, wyvern, sw, sh, deltaTracker.getGameTimeDeltaPartialTick(false));
         int y = sh / 2 + 12;   // a slim bar just under the crosshair, out of the way of the hotbar
 
         if (!wyvern.canFly()) {
@@ -70,5 +71,41 @@ public final class WyvernStaminaOverlay {
         }
 
         // Adults: the stamina line lives in the player frame under the MP bar (PlayerFrameHud).
+    }
+
+    // Speed lines: thin streaks rushing out from the middle of the screen in fast flight.
+    private static final int STREAKS = 48;
+    private static final float[] ANGLE = new float[STREAKS];
+    private static final float[] DIST = new float[STREAKS];
+    private static final float[] LEN = new float[STREAKS];
+    private static final java.util.Random RNG = new java.util.Random();
+    private static long lastNanos = 0L;
+
+    private static void speedLines(GuiGraphics g, YoungWyvernEntity wyvern, int sw, int sh, float partial) {
+        float speed = wyvern.isAirborneFlying() ? wyvern.airspeed(partial) : 0.0F;
+        float amount = Mth.clamp((speed - 0.9F) / 1.1F, 0.0F, 1.0F);
+        long now = System.nanoTime();
+        float dt = lastNanos == 0L ? 0.016F : Math.min(0.1F, (now - lastNanos) / 1.0E9F);
+        lastNanos = now;
+        if (amount <= 0.0F) return;
+        float cx = sw / 2.0F, cy = sh / 2.0F;
+        float reach = (float) Math.hypot(cx, cy);
+        int count = (int) (STREAKS * amount);
+        for (int i = 0; i < count; i++) {
+            if (DIST[i] <= 0.0F || DIST[i] > reach) {
+                ANGLE[i] = RNG.nextFloat() * Mth.TWO_PI;
+                DIST[i] = reach * (0.25F + 0.3F * RNG.nextFloat());
+                LEN[i] = 10.0F + 30.0F * RNG.nextFloat();
+            }
+            DIST[i] += dt * reach * (1.2F + 1.8F * amount);
+            float ca = Mth.cos(ANGLE[i]), sa = Mth.sin(ANGLE[i]);
+            int alpha = (int) (110 * amount * Mth.clamp((DIST[i] / reach - 0.25F) * 3.0F, 0.0F, 1.0F));
+            int color = (alpha << 24) | 0xF0F4FF;
+            for (float d = 0; d < LEN[i] * amount + 4.0F; d += 1.5F) {
+                int x = (int) (cx + ca * (DIST[i] + d));
+                int y = (int) (cy + sa * (DIST[i] + d));
+                g.fill(x, y, x + 1, y + 1, color);
+            }
+        }
     }
 }

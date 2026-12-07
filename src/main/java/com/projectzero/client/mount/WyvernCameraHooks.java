@@ -47,6 +47,10 @@ public final class WyvernCameraHooks {
     /** Chase distance multiplier from the scroll wheel (1 = default). */
     private static float zoom = 1.0F;
 
+    private static boolean wasFree = false;
+    private static float lastLookYaw = 0.0F;
+    private static float lastLookPitch = 0.0F;
+
     private static Field positionField;
     private static Field blockPosField;
     private static boolean reflectionFailed = false;
@@ -99,14 +103,31 @@ public final class WyvernCameraHooks {
         CameraType view = mc.options.getCameraType();
         boolean front = view == CameraType.THIRD_PERSON_FRONT;
 
-        boolean free = wyvern.bodyTurnedByRenderer();
+        boolean free = wyvern.isFreeFlying() && wyvern.getControllingPassenger() == player;
+        if (free) {
+            // Look to steer: the mouse turns the view every frame; the wyvern turns toward it each tick.
+            if (wasFree && mc.screen == null) {
+                float dYaw = Mth.wrapDegrees(player.getYRot() - lastLookYaw);
+                float dPitch = player.getXRot() - lastLookPitch;
+                if (dYaw != 0.0F || dPitch != 0.0F) wyvern.turnAim(dYaw, dPitch);
+            }
+            // Park the rider's own look on the nose so the game's straight-up/down look limit never binds.
+            player.setXRot(0.0F);
+            player.xRotO = 0.0F;
+            player.setYRot(wyvern.getYRot());
+            player.yRotO = wyvern.getYRot();
+        }
+        wasFree = free;
+        lastLookYaw = player.getYRot();
+        lastLookPitch = player.getXRot();
+
         if (!front) {
             if (free) {
-                // Free flight: the view is the wyvern's own orientation (any pitch, any roll).
-                float[] angles = wyvern.cameraAngles(partial);
+                float[] angles = aimAngles(wyvern.aim());
                 event.setYaw(angles[0]);
                 event.setPitch(angles[1]);
-                event.setRoll(angles[2]);
+                // a touch of the wyvern's bank in the view, for the feel of the turn
+                event.setRoll(angles[2] + wyvern.flightTiltRoll() * 0.15F);
             } else if (wyvern.isAirborneFlying()) {
                 event.setRoll(event.getRoll() + roll(wyvern.bank(partial)));
             }
@@ -115,7 +136,7 @@ public final class WyvernCameraHooks {
         Camera camera = event.getCamera();
         if (view == CameraType.THIRD_PERSON_BACK) {
             chase(camera, wyvern, player, event.getYaw(), event.getPitch(), partial);
-        } else if (view == CameraType.FIRST_PERSON && free) {
+        } else if (view == CameraType.FIRST_PERSON && wyvern.bodyTurnedByRenderer()) {
             // On its side or back the rider's eyes are not straight above the feet.
             Vec3 eye = wyvern.riderSeat(partial).add(wyvern.riderUp(partial).scale(player.getEyeHeight() - 0.6));
             setCameraPosition(camera, eye);
@@ -155,6 +176,25 @@ public final class WyvernCameraHooks {
             want = hit.getLocation().add(forward.scale(0.35));
         }
         setCameraPosition(camera, want);
+    }
+
+    /** Minecraft camera yaw, pitch and roll (degrees) of a view orientation (+z forward, +y up). */
+    private static float[] aimAngles(org.joml.Quaternionf q) {
+        org.joml.Vector3f f = q.transform(new org.joml.Vector3f(0, 0, 1));
+        org.joml.Vector3f u = q.transform(new org.joml.Vector3f(0, 1, 0));
+        float pitch = (float) Math.toDegrees(Math.asin(Mth.clamp(-f.y, -1F, 1F)));
+        float yaw;
+        if (f.x * f.x + f.z * f.z > 1.0E-4F) {
+            yaw = (float) Math.toDegrees(Math.atan2(-f.x, f.z));
+        } else {
+            float sign = f.y > 0 ? 1F : -1F;   // straight up/down: heading from the view's up
+            yaw = (float) Math.toDegrees(Math.atan2(sign * u.x, -sign * u.z));
+        }
+        float yr = yaw * Mth.DEG_TO_RAD, pr = pitch * Mth.DEG_TO_RAD;
+        org.joml.Vector3f u0 = new org.joml.Vector3f(-Mth.sin(yr) * Mth.sin(pr), Mth.cos(pr), Mth.cos(yr) * Mth.sin(pr));
+        org.joml.Vector3f c = new org.joml.Vector3f(u0).cross(u);
+        float roll = (float) Math.toDegrees(Math.atan2(c.dot(f), u0.dot(u)));
+        return new float[]{yaw, pitch, roll};
     }
 
     private static void setCameraPosition(Camera camera, Vec3 pos) {
