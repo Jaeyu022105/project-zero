@@ -134,6 +134,8 @@ public final class MagicRenderer {
                 case SpellFxPacket.KIND_LIFT -> lift(pose, buffers, mc, fx, partial, cam);
                 case SpellFxPacket.KIND_DOME -> dome(pose, buffers, fx, partial, cam);
                 case SpellFxPacket.KIND_LATTICE -> lattice(pose, buffers, fx, partial, cam);
+                case SpellFxPacket.KIND_VOID -> VoidFxRenderer.render(pose, buffers, camera, fx, partial, cam);
+                case SpellFxPacket.KIND_SPIRAL -> spiral(pose, buffers, mc, fx, partial, cam);
                 default -> {}
             }
             pose.popPose();
@@ -148,6 +150,7 @@ public final class MagicRenderer {
             for (ResourceLocation[] pair : set) for (ResourceLocation tex : pair) buffers.endBatch(RenderType.eyes(tex));
         }
         for (ResourceLocation tex : HD_SUB) buffers.endBatch(RenderType.eyes(tex));
+        VoidFxRenderer.endBatch(buffers);
         buffers.endBatch(); // debris blocks (solid and cutout block layers)
     }
 
@@ -203,6 +206,40 @@ public final class MagicRenderer {
         pose.scale(s, s, s);
         pose.translate(-0.5F, -0.5F, -0.5F);
         mc.getBlockRenderer().renderSingleBlock(st, pose, buffers, light, net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY);
+    }
+
+    /**
+     * A block ripped loose by a singularity: it spirals in, faster as it closes, to a tight orbit round the core,
+     * tumbling and shrinking a little (God Wand's eaten blocks).
+     */
+    private static void spiral(PoseStack pose, MultiBufferSource buffers, Minecraft mc, ClientMagicFx.Fx fx,
+                               float partial, Vec3 cam) {
+        SpellFxPacket m = fx.m;
+        net.minecraft.world.level.block.state.BlockState st = net.minecraft.world.level.block.Block.stateById(m.extra());
+        if (st.isAir() || st.getRenderShape() != net.minecraft.world.level.block.RenderShape.MODEL) return;
+        float t = fx.age + partial;
+        float k = Mth.clamp(t / Math.max(1, m.rgb()), 0F, 1F);
+        float e = k * k * (3F - 2F * k);
+        java.util.Random seed = new java.util.Random(fx.hashCode());
+        double ox = m.x0() - m.x1(), oy = m.y0() - m.y1(), oz = m.z0() - m.z1();
+        double r0 = Math.sqrt(ox * ox + oz * oz);
+        double a0 = Math.atan2(oz, ox);
+        double orbit = 1.5 + seed.nextFloat() * 2.5;
+        double rr = Mth.lerp(e, r0, orbit);
+        double ang = a0 + t * (0.05 + 0.25 * e) * (seed.nextBoolean() ? 1 : -1);
+        double y = m.y1() + Mth.lerp(e, oy, (seed.nextFloat() - 0.5) * orbit * 0.8) + (k >= 1F ? 0.3 * Math.sin(t * 0.2 + seed.nextFloat() * 6) : 0);
+        double x = m.x1() + Math.cos(ang) * rr, z = m.z1() + Math.sin(ang) * rr;
+        float s = m.width() * Mth.clamp(t / 5F, 0.3F, 1F) * (1F - 0.35F * e);
+        org.joml.Vector3f axis = new org.joml.Vector3f(seed.nextFloat() - 0.5F, seed.nextFloat() - 0.5F, seed.nextFloat() - 0.5F);
+        if (axis.lengthSquared() < 1.0E-4F) axis.set(0, 1, 0);
+        axis.normalize();
+        float spin = (4F + seed.nextFloat() * 8F) * t;
+        int light = net.minecraft.client.renderer.LevelRenderer.getLightColor(mc.level, net.minecraft.core.BlockPos.containing(x, y, z));
+        pose.translate(x - cam.x, y - cam.y, z - cam.z);
+        pose.mulPose(new org.joml.Quaternionf().rotateAxis(spin * Mth.DEG_TO_RAD, axis));
+        pose.scale(s, s, s);
+        pose.translate(-0.5F, -0.5F, -0.5F);
+        mc.getBlockRenderer().renderSingleBlock(st, pose, buffers, Math.max(light, 0xB000B0), net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY);
     }
 
     private static ResourceLocation outer(MagicElement el) {

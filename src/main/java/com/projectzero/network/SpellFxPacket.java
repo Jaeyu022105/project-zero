@@ -56,6 +56,14 @@ public record SpellFxPacket(int kind, double x0, double y0, double z0, double x1
      * rgb = ticks to rise, extra = block state id. extra -1 instead drops every lifted chunk within width of (x0..).
      */
     public static final int KIND_LIFT = 17;
+    /** One quad of God Wand's Blue/Red/Purple shader (spheres, bolts, smoke, rifts): see {@code magic.VoidFx}. */
+    public static final int KIND_VOID = 18;
+    /**
+     * A block ripped loose spiralling into a singularity: (x0..) where it starts, (x1..) the core, width = size,
+     * rgb = ticks to reach its tight orbit, extra = block state id. extra -1 instead clears every one within
+     * width of (x0..). A KIND_VOID with ticks 0 likewise clears the void effects within width of (x0..).
+     */
+    public static final int KIND_SPIRAL = 19;
 
     public static void encode(SpellFxPacket m, FriendlyByteBuf buf) {
         buf.writeByte(m.kind);

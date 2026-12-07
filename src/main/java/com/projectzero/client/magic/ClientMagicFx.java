@@ -81,6 +81,24 @@ public final class ClientMagicFx {
                     return;
                 }
             }
+            case SpellFxPacket.KIND_SPIRAL -> {
+                if (m.extra() < 0) {
+                    double r2 = (double) m.width() * m.width();
+                    ACTIVE.removeIf(f -> f.m.kind() == SpellFxPacket.KIND_SPIRAL
+                            && (f.m.x1() - m.x0()) * (f.m.x1() - m.x0()) + (f.m.y1() - m.y0()) * (f.m.y1() - m.y0())
+                            + (f.m.z1() - m.z0()) * (f.m.z1() - m.z0()) < r2);
+                    return;
+                }
+            }
+            case SpellFxPacket.KIND_VOID -> {
+                if (m.ticks() <= 0) {
+                    double r2 = (double) m.width() * m.width();
+                    ACTIVE.removeIf(f -> f.m.kind() == SpellFxPacket.KIND_VOID
+                            && (f.m.x0() - m.x0()) * (f.m.x0() - m.x0()) + (f.m.y0() - m.y0()) * (f.m.y0() - m.y0())
+                            + (f.m.z0() - m.z0()) * (f.m.z0() - m.z0()) < r2);
+                    return;
+                }
+            }
             case SpellFxPacket.KIND_SIGIL -> {
                 // A sigil is replaced or removed (ticks 0) at the same spot.
                 ACTIVE.removeIf(f -> f.m.kind() == SpellFxPacket.KIND_SIGIL
