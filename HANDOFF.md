@@ -4771,3 +4771,21 @@ Place `projectzero:sect_post` with block-entity NBT `SectRole` set to the exact 
 1. In game, check that no bright band shows between the dark face and the stones at any angle. If the lip still pokes through, lower the ancient tube depth below 0.16.
 
 ---
+
+### Session Log — 2026-12-07 (Claude: 3D ancient ring stones, rift kept inside the ring)
+
+**Context & Direction Check**
+- Jaime: the portal must not extend past the stones; the stones should be 3D, and some should be runeless, set at different axes and rotations.
+
+**Changes Made**
+- `client/GateRiftRenderer.java`: ancient gates now skip the two halo discs; the glowing lip is fixed at 0.98R and at most 0.22 thick (0.16 deep); a broken ancient gate's tear ring is drawn at 0.94R instead of 1.12R. Inflow particles are unchanged.
+- `tools/ancient_gate/gen.py`: ring piece models now give every box its own thickness (front and back faces vary by up to 3 px), add 0 to 2 rune-free rough chunks per piece (6-9 px, protruding front or back, rotated 22.5 or 45 degrees about x, y or z, with a weathering skin), and change the rune mix to 15% whole, 25% worn and 60% bare. All 2448 models were regenerated. Collision shapes, the blockstate and `AncientStonePiece` are unchanged.
+- `tools/ancient_gate/closeup.py` (new): renders the real ring models in close-up (`closeup.png`).
+
+**Verification Executed**
+- Close-up and preview renders only. The models use vanilla-legal element rotations (22.5/45). Not compiled against Forge and not tested in game.
+
+**Remaining Recommendations**
+1. In game, look for tilted chunks that poke into the rift face or through the plinth; if any do, cap the chunk size in gen.py.
+
+---

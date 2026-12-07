@@ -113,7 +113,7 @@
    "from": [
     0,
     8,
-    4
+    2
    ],
    "to": [
     8,
@@ -145,7 +145,7 @@
    "from": [
     -0.01,
     7.99,
-    3.99
+    1.99
    ],
    "to": [
     8.01,
@@ -176,14 +176,14 @@
      "uv": [
       4,
       0,
-      12,
+      14,
       8
      ]
     },
     "west": {
      "texture": "#weather",
      "uv": [
-      4,
+      2,
       0,
       12,
       8
@@ -193,7 +193,7 @@
      "texture": "#weather_top",
      "uv": [
       0,
-      4,
+      2,
       8,
       12
      ]
@@ -204,9 +204,127 @@
       0,
       4,
       8,
-      12
+      14
      ]
     }
+   }
+  },
+  {
+   "from": [
+    2.5,
+    10.5,
+    5
+   ],
+   "to": [
+    9.5,
+    16,
+    15
+   ],
+   "rotation": {
+    "origin": [
+     6.0,
+     13.25,
+     10.0
+    ],
+    "axis": "x",
+    "angle": -22.5
+   },
+   "faces": {
+    "north": {
+     "texture": "#stone"
+    },
+    "south": {
+     "texture": "#stone"
+    },
+    "east": {
+     "texture": "#stone"
+    },
+    "west": {
+     "texture": "#stone"
+    },
+    "up": {
+     "texture": "#stone"
+    },
+    "down": {
+     "texture": "#stone"
+    }
+   }
+  },
+  {
+   "from": [
+    2.49,
+    10.49,
+    4.99
+   ],
+   "to": [
+    9.51,
+    16.01,
+    15.01
+   ],
+   "faces": {
+    "north": {
+     "texture": "#weather",
+     "uv": [
+      6.5,
+      0,
+      13.5,
+      5.5
+     ]
+    },
+    "south": {
+     "texture": "#weather",
+     "uv": [
+      2.5,
+      0,
+      9.5,
+      5.5
+     ]
+    },
+    "east": {
+     "texture": "#weather",
+     "uv": [
+      1,
+      0,
+      11,
+      5.5
+     ]
+    },
+    "west": {
+     "texture": "#weather",
+     "uv": [
+      5,
+      0,
+      15,
+      5.5
+     ]
+    },
+    "up": {
+     "texture": "#weather_top",
+     "uv": [
+      2.5,
+      5,
+      9.5,
+      15
+     ]
+    },
+    "down": {
+     "texture": "#weather",
+     "uv": [
+      2.5,
+      1,
+      9.5,
+      11
+     ]
+    }
+   },
+   "rotation": {
+    "origin": [
+     6.0,
+     13.25,
+     10.0
+    ],
+    "axis": "x",
+    "angle": -22.5
    }
   }
  ]

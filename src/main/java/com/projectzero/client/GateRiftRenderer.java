@@ -108,17 +108,19 @@ public class GateRiftRenderer implements BlockEntityRenderer<GateBlockEntity> {
         pose.translate(c.x - be.getBlockPos().getX(), c.y - be.getBlockPos().getY(), c.z - be.getBlockPos().getZ());
         if (!shape.alongX()) pose.mulPose(Axis.YP.rotationDegrees(90F));
 
-        disc(pose, buffers.getBuffer(RenderType.eyes(HALO)), radius * 1.45F * breathe, t * 8F, r * 0.55F, g * 0.55F, b * 0.55F, 0F);
-        disc(pose, buffers.getBuffer(RenderType.eyes(HALO)), radius * 1.4F * breathe, t * 4F, r * 0.25F, g * 0.25F, b * 0.25F, 0F);
+        // Ancient gates: the stones cling to the rift and nothing of the rift reaches past them, so
+        // there is no halo, the dark face runs under the stones' inner edge and the glowing lip is
+        // thinner than the stones and stays inside their outer edge (it shows where sections fell).
+        boolean ancient = isAncient(level, shape, gameTime);
+        if (!ancient) {
+            disc(pose, buffers.getBuffer(RenderType.eyes(HALO)), radius * 1.45F * breathe, t * 8F, r * 0.55F, g * 0.55F, b * 0.55F, 0F);
+            disc(pose, buffers.getBuffer(RenderType.eyes(HALO)), radius * 1.4F * breathe, t * 4F, r * 0.25F, g * 0.25F, b * 0.25F, 0F);
+        }
         // Keep the portal face planar and solid. Individual void blocks rise through
         // the plane, then sink behind it, where the opaque face hides them completely.
         Vec3 portalNormal = new Vec3(shape.across().z, 0, shape.across().x);
         Vec3 cameraFromPlane = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition().subtract(shape.center());
         int visibleFace = cameraFromPlane.dot(portalNormal) >= 0D ? 1 : -1;
-        // Ancient gates: the stones cling to the rift. The dark face reaches under the stones' inner
-        // edge so no bright band shows between them, and the glowing lip stays thinner than the
-        // stones, so it only shows where ring sections have fallen.
-        boolean ancient = isAncient(level, shape, gameTime);
         float faceRadius = radius * (ancient ? 0.97F : 0.88F);
         float faceZ = visibleFace * radius * 0.018F;
         flatCore(pose, buffers.getBuffer(RenderType.entityCutoutNoCull(CORE)), faceRadius, faceZ, visibleFace);
@@ -128,12 +130,12 @@ public class GateRiftRenderer implements BlockEntityRenderer<GateBlockEntity> {
             disc(pose, buffers.getBuffer(RenderType.eyes(RING)), radius * breathe, 0F, r * 0.5F + 0.5F, g * 0.5F + 0.5F, b * 0.5F + 0.5F, 0.015F);
         }
         // Three dimensional toroidal lips catch light at different depths.
-        tubeRing(pose, buffers.getBuffer(RenderType.eyes(RING)), radius * (ancient ? 1.02F : 0.98F) * breathe,
-                ancient ? Math.min(0.3F, Math.max(0.055F, radius * 0.06F)) : Math.max(0.055F, radius * 0.085F),
+        tubeRing(pose, buffers.getBuffer(RenderType.eyes(RING)), radius * 0.98F * (ancient ? 1F : breathe),
+                ancient ? Math.min(0.22F, Math.max(0.055F, radius * 0.05F)) : Math.max(0.055F, radius * 0.085F),
                 ancient ? 0.16F : radius * 0.11F, t, r, g, b);
         if (broken) {
             // A second, offset ring: the rift is tearing.
-            disc(pose, buffers.getBuffer(RenderType.eyes(RING)), radius * 1.12F, -t * 35F, 1F, 0.15F, 0.1F, 0.025F);
+            disc(pose, buffers.getBuffer(RenderType.eyes(RING)), radius * (ancient ? 0.94F : 1.12F), -t * 35F, 1F, 0.15F, 0.1F, 0.025F);
         }
         pose.popPose();
     }

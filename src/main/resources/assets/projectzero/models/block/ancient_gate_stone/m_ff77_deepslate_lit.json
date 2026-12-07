@@ -7,7 +7,7 @@
   "particle": "minecraft:block/cracked_deepslate_bricks",
   "weather": "projectzero:block/ancient_weather_frost",
   "weather_top": "projectzero:block/ancient_weather_frost_top",
-  "runes": "projectzero:block/ancient_runes"
+  "runes": "projectzero:block/ancient_runes_worn"
  },
  "elements": [
   {
@@ -19,7 +19,7 @@
    "to": [
     12,
     8,
-    12
+    14
    ],
    "faces": {
     "north": {
@@ -51,7 +51,7 @@
    "to": [
     12.01,
     8.01,
-    12.01
+    14.01
    ],
    "faces": {
     "north": {
@@ -75,7 +75,7 @@
     "east": {
      "texture": "#weather",
      "uv": [
-      4,
+      2,
       8,
       12,
       16
@@ -86,7 +86,7 @@
      "uv": [
       4,
       8,
-      12,
+      14,
       16
      ]
     },
@@ -96,14 +96,14 @@
       0,
       4,
       12,
-      12
+      14
      ]
     },
     "down": {
      "texture": "#weather",
      "uv": [
       0,
-      4,
+      2,
       12,
       12
      ]
@@ -212,6 +212,124 @@
   },
   {
    "from": [
+    10.0,
+    6.0,
+    4
+   ],
+   "to": [
+    16,
+    14.0,
+    15
+   ],
+   "rotation": {
+    "origin": [
+     13.0,
+     10.0,
+     9.5
+    ],
+    "axis": "y",
+    "angle": 22.5
+   },
+   "faces": {
+    "north": {
+     "texture": "#stone"
+    },
+    "south": {
+     "texture": "#stone"
+    },
+    "east": {
+     "texture": "#stone"
+    },
+    "west": {
+     "texture": "#stone"
+    },
+    "up": {
+     "texture": "#stone"
+    },
+    "down": {
+     "texture": "#stone"
+    }
+   }
+  },
+  {
+   "from": [
+    9.99,
+    5.99,
+    3.99
+   ],
+   "to": [
+    16.01,
+    14.01,
+    15.01
+   ],
+   "faces": {
+    "north": {
+     "texture": "#weather",
+     "uv": [
+      0,
+      2.0,
+      6.0,
+      10.0
+     ]
+    },
+    "south": {
+     "texture": "#weather",
+     "uv": [
+      10.0,
+      2.0,
+      16,
+      10.0
+     ]
+    },
+    "east": {
+     "texture": "#weather",
+     "uv": [
+      1,
+      2.0,
+      12,
+      10.0
+     ]
+    },
+    "west": {
+     "texture": "#weather",
+     "uv": [
+      4,
+      2.0,
+      15,
+      10.0
+     ]
+    },
+    "up": {
+     "texture": "#weather_top",
+     "uv": [
+      10.0,
+      4,
+      16,
+      15
+     ]
+    },
+    "down": {
+     "texture": "#weather",
+     "uv": [
+      10.0,
+      1,
+      16,
+      12
+     ]
+    }
+   },
+   "rotation": {
+    "origin": [
+     13.0,
+     10.0,
+     9.5
+    ],
+    "axis": "y",
+    "angle": 22.5
+   }
+  },
+  {
+   "from": [
     0,
     0,
     3.98
@@ -219,7 +337,7 @@
    "to": [
     12,
     8,
-    12.02
+    14.02
    ],
    "shade": false,
    "faces": {

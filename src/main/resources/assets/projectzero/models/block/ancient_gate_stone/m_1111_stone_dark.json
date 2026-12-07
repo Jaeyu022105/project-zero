@@ -6,8 +6,7 @@
   "stone": "minecraft:block/cracked_stone_bricks",
   "particle": "minecraft:block/cracked_stone_bricks",
   "weather": "projectzero:block/ancient_weather_moss",
-  "weather_top": "projectzero:block/ancient_weather_moss_top",
-  "runes": "projectzero:block/ancient_runes_worn"
+  "weather_top": "projectzero:block/ancient_weather_moss_top"
  },
  "elements": [
   {
@@ -19,7 +18,7 @@
    "to": [
     4,
     16,
-    12
+    14
    ],
    "faces": {
     "north": {
@@ -51,7 +50,7 @@
    "to": [
     4.01,
     16.01,
-    12.01
+    14.01
    ],
    "faces": {
     "north": {
@@ -75,7 +74,7 @@
     "east": {
      "texture": "#weather",
      "uv": [
-      4,
+      2,
       0,
       12,
       16
@@ -86,7 +85,7 @@
      "uv": [
       4,
       0,
-      12,
+      14,
       16
      ]
     },
@@ -96,40 +95,17 @@
       0,
       4,
       4,
-      12
+      14
      ]
     },
     "down": {
      "texture": "#weather",
      "uv": [
       0,
-      4,
+      2,
       4,
       12
      ]
-    }
-   }
-  },
-  {
-   "from": [
-    0,
-    0,
-    3.98
-   ],
-   "to": [
-    4,
-    16,
-    12.02
-   ],
-   "shade": false,
-   "faces": {
-    "north": {
-     "texture": "#runes",
-     "tintindex": 0
-    },
-    "south": {
-     "texture": "#runes",
-     "tintindex": 0
     }
    }
   }

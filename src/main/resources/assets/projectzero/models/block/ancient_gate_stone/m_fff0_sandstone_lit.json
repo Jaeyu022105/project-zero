@@ -18,7 +18,7 @@
    "to": [
     16,
     16,
-    12
+    14
    ],
    "faces": {
     "north": {
@@ -50,7 +50,7 @@
    "to": [
     16.01,
     16.01,
-    12.01
+    14.01
    ],
    "faces": {
     "north": {
@@ -74,7 +74,7 @@
     "east": {
      "texture": "#weather",
      "uv": [
-      4,
+      2,
       0,
       12,
       12
@@ -85,7 +85,7 @@
      "uv": [
       4,
       0,
-      12,
+      14,
       12
      ]
     },
@@ -95,18 +95,136 @@
       0,
       4,
       16,
-      12
+      14
      ]
     },
     "down": {
      "texture": "#weather",
      "uv": [
       0,
-      4,
+      2,
       16,
       12
      ]
     }
+   }
+  },
+  {
+   "from": [
+    7.0,
+    3.0,
+    5
+   ],
+   "to": [
+    13.0,
+    9.0,
+    14
+   ],
+   "rotation": {
+    "origin": [
+     10.0,
+     6.0,
+     9.5
+    ],
+    "axis": "z",
+    "angle": -22.5
+   },
+   "faces": {
+    "north": {
+     "texture": "#stone"
+    },
+    "south": {
+     "texture": "#stone"
+    },
+    "east": {
+     "texture": "#stone"
+    },
+    "west": {
+     "texture": "#stone"
+    },
+    "up": {
+     "texture": "#stone"
+    },
+    "down": {
+     "texture": "#stone"
+    }
+   }
+  },
+  {
+   "from": [
+    6.99,
+    2.99,
+    4.99
+   ],
+   "to": [
+    13.01,
+    9.01,
+    14.01
+   ],
+   "faces": {
+    "north": {
+     "texture": "#weather",
+     "uv": [
+      3.0,
+      7.0,
+      9.0,
+      13.0
+     ]
+    },
+    "south": {
+     "texture": "#weather",
+     "uv": [
+      7.0,
+      7.0,
+      13.0,
+      13.0
+     ]
+    },
+    "east": {
+     "texture": "#weather",
+     "uv": [
+      2,
+      7.0,
+      11,
+      13.0
+     ]
+    },
+    "west": {
+     "texture": "#weather",
+     "uv": [
+      5,
+      7.0,
+      14,
+      13.0
+     ]
+    },
+    "up": {
+     "texture": "#weather_top",
+     "uv": [
+      7.0,
+      5,
+      13.0,
+      14
+     ]
+    },
+    "down": {
+     "texture": "#weather",
+     "uv": [
+      7.0,
+      2,
+      13.0,
+      11
+     ]
+    }
+   },
+   "rotation": {
+    "origin": [
+     10.0,
+     6.0,
+     9.5
+    ],
+    "axis": "z",
+    "angle": -22.5
    }
   }
  ]

@@ -6,8 +6,7 @@
   "stone": "minecraft:block/cut_red_sandstone",
   "particle": "minecraft:block/cut_red_sandstone",
   "weather": "projectzero:block/ancient_weather_dry",
-  "weather_top": "projectzero:block/ancient_weather_dry_top",
-  "runes": "projectzero:block/ancient_runes_worn"
+  "weather_top": "projectzero:block/ancient_weather_dry_top"
  },
  "elements": [
   {
@@ -212,33 +211,120 @@
   },
   {
    "from": [
-    2,
+    2.5,
     0,
-    2.98
+    2
    ],
    "to": [
-    13,
-    6,
-    12.02
+    9.5,
+    5.5,
+    12
    ],
-   "shade": false,
+   "rotation": {
+    "origin": [
+     6.0,
+     2.75,
+     7.0
+    ],
+    "axis": "x",
+    "angle": 22.5
+   },
    "faces": {
     "north": {
-     "texture": "#runes",
-     "tintindex": 0,
-     "forge_data": {
-      "block_light": 15,
-      "sky_light": 15
-     }
+     "texture": "#stone"
     },
     "south": {
-     "texture": "#runes",
-     "tintindex": 0,
-     "forge_data": {
-      "block_light": 15,
-      "sky_light": 15
-     }
+     "texture": "#stone"
+    },
+    "east": {
+     "texture": "#stone"
+    },
+    "west": {
+     "texture": "#stone"
+    },
+    "up": {
+     "texture": "#stone"
+    },
+    "down": {
+     "texture": "#stone"
     }
+   }
+  },
+  {
+   "from": [
+    2.49,
+    -0.01,
+    1.99
+   ],
+   "to": [
+    9.51,
+    5.51,
+    12.01
+   ],
+   "faces": {
+    "north": {
+     "texture": "#weather",
+     "uv": [
+      6.5,
+      10.5,
+      13.5,
+      16
+     ]
+    },
+    "south": {
+     "texture": "#weather",
+     "uv": [
+      2.5,
+      10.5,
+      9.5,
+      16
+     ]
+    },
+    "east": {
+     "texture": "#weather",
+     "uv": [
+      4,
+      10.5,
+      14,
+      16
+     ]
+    },
+    "west": {
+     "texture": "#weather",
+     "uv": [
+      2,
+      10.5,
+      12,
+      16
+     ]
+    },
+    "up": {
+     "texture": "#weather_top",
+     "uv": [
+      2.5,
+      2,
+      9.5,
+      12
+     ]
+    },
+    "down": {
+     "texture": "#weather",
+     "uv": [
+      2.5,
+      4,
+      9.5,
+      14
+     ]
+    }
+   },
+   "rotation": {
+    "origin": [
+     6.0,
+     2.75,
+     7.0
+    ],
+    "axis": "x",
+    "angle": 22.5
    }
   }
  ]

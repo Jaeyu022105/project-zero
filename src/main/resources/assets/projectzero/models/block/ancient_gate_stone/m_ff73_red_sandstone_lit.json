@@ -6,20 +6,19 @@
   "stone": "minecraft:block/red_sandstone",
   "particle": "minecraft:block/red_sandstone",
   "weather": "projectzero:block/ancient_weather_dry",
-  "weather_top": "projectzero:block/ancient_weather_dry_top",
-  "runes": "projectzero:block/ancient_runes_worn"
+  "weather_top": "projectzero:block/ancient_weather_dry_top"
  },
  "elements": [
   {
    "from": [
     0,
     0,
-    4
+    2
    ],
    "to": [
     8,
     4,
-    12
+    14
    ],
    "faces": {
     "north": {
@@ -46,12 +45,12 @@
    "from": [
     -0.01,
     -0.01,
-    3.99
+    1.99
    ],
    "to": [
     8.01,
     4.01,
-    12.01
+    14.01
    ],
    "faces": {
     "north": {
@@ -75,18 +74,18 @@
     "east": {
      "texture": "#weather",
      "uv": [
-      4,
+      2,
       12,
-      12,
+      14,
       16
      ]
     },
     "west": {
      "texture": "#weather",
      "uv": [
-      4,
+      2,
       12,
-      12,
+      14,
       16
      ]
     },
@@ -94,18 +93,18 @@
      "texture": "#weather_top",
      "uv": [
       0,
-      4,
+      2,
       8,
-      12
+      14
      ]
     },
     "down": {
      "texture": "#weather",
      "uv": [
       0,
-      4,
+      2,
       8,
-      12
+      14
      ]
     }
    }
@@ -219,7 +218,7 @@
    "to": [
     16,
     16,
-    12
+    14
    ],
    "faces": {
     "north": {
@@ -251,7 +250,7 @@
    "to": [
     16.01,
     16.01,
-    12.01
+    14.01
    ],
    "faces": {
     "north": {
@@ -275,7 +274,7 @@
     "east": {
      "texture": "#weather",
      "uv": [
-      4,
+      2,
       0,
       12,
       8
@@ -286,7 +285,7 @@
      "uv": [
       4,
       0,
-      12,
+      14,
       8
      ]
     },
@@ -296,14 +295,14 @@
       0,
       4,
       16,
-      12
+      14
      ]
     },
     "down": {
      "texture": "#weather",
      "uv": [
       0,
-      4,
+      2,
       16,
       12
      ]
@@ -312,95 +311,120 @@
   },
   {
    "from": [
-    0,
-    0,
-    3.98
+    7.0,
+    3.0,
+    5
    ],
    "to": [
-    8,
-    4,
-    12.02
+    13.0,
+    9.0,
+    14
    ],
-   "shade": false,
+   "rotation": {
+    "origin": [
+     10.0,
+     6.0,
+     9.5
+    ],
+    "axis": "z",
+    "angle": -22.5
+   },
    "faces": {
     "north": {
-     "texture": "#runes",
-     "tintindex": 0,
-     "forge_data": {
-      "block_light": 15,
-      "sky_light": 15
-     }
+     "texture": "#stone"
     },
     "south": {
-     "texture": "#runes",
-     "tintindex": 0,
-     "forge_data": {
-      "block_light": 15,
-      "sky_light": 15
-     }
+     "texture": "#stone"
+    },
+    "east": {
+     "texture": "#stone"
+    },
+    "west": {
+     "texture": "#stone"
+    },
+    "up": {
+     "texture": "#stone"
+    },
+    "down": {
+     "texture": "#stone"
     }
    }
   },
   {
    "from": [
-    0,
-    4,
-    3.98
+    6.99,
+    2.99,
+    4.99
    ],
    "to": [
-    12,
-    8,
-    12.02
+    13.01,
+    9.01,
+    14.01
    ],
-   "shade": false,
    "faces": {
     "north": {
-     "texture": "#runes",
-     "tintindex": 0,
-     "forge_data": {
-      "block_light": 15,
-      "sky_light": 15
-     }
+     "texture": "#weather",
+     "uv": [
+      3.0,
+      7.0,
+      9.0,
+      13.0
+     ]
     },
     "south": {
-     "texture": "#runes",
-     "tintindex": 0,
-     "forge_data": {
-      "block_light": 15,
-      "sky_light": 15
-     }
-    }
-   }
-  },
-  {
-   "from": [
-    0,
-    8,
-    3.98
-   ],
-   "to": [
-    16,
-    16,
-    12.02
-   ],
-   "shade": false,
-   "faces": {
-    "north": {
-     "texture": "#runes",
-     "tintindex": 0,
-     "forge_data": {
-      "block_light": 15,
-      "sky_light": 15
-     }
+     "texture": "#weather",
+     "uv": [
+      7.0,
+      7.0,
+      13.0,
+      13.0
+     ]
     },
-    "south": {
-     "texture": "#runes",
-     "tintindex": 0,
-     "forge_data": {
-      "block_light": 15,
-      "sky_light": 15
-     }
+    "east": {
+     "texture": "#weather",
+     "uv": [
+      2,
+      7.0,
+      11,
+      13.0
+     ]
+    },
+    "west": {
+     "texture": "#weather",
+     "uv": [
+      5,
+      7.0,
+      14,
+      13.0
+     ]
+    },
+    "up": {
+     "texture": "#weather_top",
+     "uv": [
+      7.0,
+      5,
+      13.0,
+      14
+     ]
+    },
+    "down": {
+     "texture": "#weather",
+     "uv": [
+      7.0,
+      2,
+      13.0,
+      11
+     ]
     }
+   },
+   "rotation": {
+    "origin": [
+     10.0,
+     6.0,
+     9.5
+    ],
+    "axis": "z",
+    "angle": -22.5
    }
   }
  ]

@@ -6,8 +6,7 @@
   "stone": "minecraft:block/cracked_deepslate_bricks",
   "particle": "minecraft:block/cracked_deepslate_bricks",
   "weather": "projectzero:block/ancient_weather_frost",
-  "weather_top": "projectzero:block/ancient_weather_frost_top",
-  "runes": "projectzero:block/ancient_runes_worn"
+  "weather_top": "projectzero:block/ancient_weather_frost_top"
  },
  "elements": [
   {
@@ -212,25 +211,120 @@
   },
   {
    "from": [
-    2,
+    1.5,
     0,
-    2.98
+    1
    ],
    "to": [
-    13,
-    6,
-    12.02
+    10.5,
+    6.5,
+    13
    ],
-   "shade": false,
+   "rotation": {
+    "origin": [
+     6.0,
+     3.25,
+     7.0
+    ],
+    "axis": "x",
+    "angle": 22.5
+   },
    "faces": {
     "north": {
-     "texture": "#runes",
-     "tintindex": 0
+     "texture": "#stone"
     },
     "south": {
-     "texture": "#runes",
-     "tintindex": 0
+     "texture": "#stone"
+    },
+    "east": {
+     "texture": "#stone"
+    },
+    "west": {
+     "texture": "#stone"
+    },
+    "up": {
+     "texture": "#stone"
+    },
+    "down": {
+     "texture": "#stone"
     }
+   }
+  },
+  {
+   "from": [
+    1.49,
+    -0.01,
+    0.99
+   ],
+   "to": [
+    10.51,
+    6.51,
+    13.01
+   ],
+   "faces": {
+    "north": {
+     "texture": "#weather",
+     "uv": [
+      5.5,
+      9.5,
+      14.5,
+      16
+     ]
+    },
+    "south": {
+     "texture": "#weather",
+     "uv": [
+      1.5,
+      9.5,
+      10.5,
+      16
+     ]
+    },
+    "east": {
+     "texture": "#weather",
+     "uv": [
+      3,
+      9.5,
+      15,
+      16
+     ]
+    },
+    "west": {
+     "texture": "#weather",
+     "uv": [
+      1,
+      9.5,
+      13,
+      16
+     ]
+    },
+    "up": {
+     "texture": "#weather_top",
+     "uv": [
+      1.5,
+      1,
+      10.5,
+      13
+     ]
+    },
+    "down": {
+     "texture": "#weather",
+     "uv": [
+      1.5,
+      3,
+      10.5,
+      15
+     ]
+    }
+   },
+   "rotation": {
+    "origin": [
+     6.0,
+     3.25,
+     7.0
+    ],
+    "axis": "x",
+    "angle": 22.5
    }
   }
  ]

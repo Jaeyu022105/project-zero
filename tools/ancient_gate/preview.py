@@ -241,7 +241,7 @@ def build_scene(spec, classes):
             d = math.hypot(x + 0.5 - cxs, y + 0.5 - cys) / S
             # Ancient gates: the dark face reaches under the stones (GateRiftRenderer), and the
             # glowing lip only shows where ring sections have fallen.
-            if d < R * 1.08 and 0 <= y < H and not sc.occ[x, y, z]:
+            if d < R * 1.0 and 0 <= y < H and not sc.occ[x, y, z]:
                 sc.box(x, y, z, x + 1, y + 1, z + 1, (12, 12, 24), jitter=2)
                 for f in FACES:
                     sc.glow[(x, y, z, f)] = (12, 12, 24) if d < R * 0.97 else rgb_rank

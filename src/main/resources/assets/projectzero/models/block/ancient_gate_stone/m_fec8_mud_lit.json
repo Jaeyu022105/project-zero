@@ -6,8 +6,7 @@
   "stone": "minecraft:block/mud_bricks",
   "particle": "minecraft:block/mud_bricks",
   "weather": "projectzero:block/ancient_weather_moss",
-  "weather_top": "projectzero:block/ancient_weather_moss_top",
-  "runes": "projectzero:block/ancient_runes_worn"
+  "weather_top": "projectzero:block/ancient_weather_moss_top"
  },
  "elements": [
   {
@@ -314,7 +313,7 @@
    "from": [
     0,
     12,
-    4
+    2
    ],
    "to": [
     16,
@@ -346,7 +345,7 @@
    "from": [
     -0.01,
     11.99,
-    3.99
+    1.99
    ],
    "to": [
     16.01,
@@ -377,14 +376,14 @@
      "uv": [
       4,
       0,
-      12,
+      14,
       4
      ]
     },
     "west": {
      "texture": "#weather",
      "uv": [
-      4,
+      2,
       0,
       12,
       4
@@ -394,7 +393,7 @@
      "texture": "#weather_top",
      "uv": [
       0,
-      4,
+      2,
       16,
       12
      ]
@@ -405,133 +404,127 @@
       0,
       4,
       16,
-      12
+      14
      ]
     }
    }
   },
   {
    "from": [
-    12,
-    0,
-    3.98
+    7.0,
+    3.0,
+    5
    ],
    "to": [
-    16,
-    4,
-    12.02
+    13.0,
+    9.0,
+    14
    ],
-   "shade": false,
+   "rotation": {
+    "origin": [
+     10.0,
+     6.0,
+     9.5
+    ],
+    "axis": "y",
+    "angle": -45
+   },
    "faces": {
     "north": {
-     "texture": "#runes",
-     "tintindex": 0,
-     "forge_data": {
-      "block_light": 15,
-      "sky_light": 15
-     }
+     "texture": "#stone"
     },
     "south": {
-     "texture": "#runes",
-     "tintindex": 0,
-     "forge_data": {
-      "block_light": 15,
-      "sky_light": 15
-     }
+     "texture": "#stone"
+    },
+    "east": {
+     "texture": "#stone"
+    },
+    "west": {
+     "texture": "#stone"
+    },
+    "up": {
+     "texture": "#stone"
+    },
+    "down": {
+     "texture": "#stone"
     }
    }
   },
   {
    "from": [
-    8,
-    4,
-    3.98
+    6.99,
+    2.99,
+    4.99
    ],
    "to": [
-    16,
-    8,
-    12.02
+    13.01,
+    9.01,
+    14.01
    ],
-   "shade": false,
    "faces": {
     "north": {
-     "texture": "#runes",
-     "tintindex": 0,
-     "forge_data": {
-      "block_light": 15,
-      "sky_light": 15
-     }
+     "texture": "#weather",
+     "uv": [
+      3.0,
+      7.0,
+      9.0,
+      13.0
+     ]
     },
     "south": {
-     "texture": "#runes",
-     "tintindex": 0,
-     "forge_data": {
-      "block_light": 15,
-      "sky_light": 15
-     }
-    }
-   }
-  },
-  {
-   "from": [
-    4,
-    8,
-    3.98
-   ],
-   "to": [
-    16,
-    12,
-    12.02
-   ],
-   "shade": false,
-   "faces": {
-    "north": {
-     "texture": "#runes",
-     "tintindex": 0,
-     "forge_data": {
-      "block_light": 15,
-      "sky_light": 15
-     }
+     "texture": "#weather",
+     "uv": [
+      7.0,
+      7.0,
+      13.0,
+      13.0
+     ]
     },
-    "south": {
-     "texture": "#runes",
-     "tintindex": 0,
-     "forge_data": {
-      "block_light": 15,
-      "sky_light": 15
-     }
-    }
-   }
-  },
-  {
-   "from": [
-    0,
-    12,
-    3.98
-   ],
-   "to": [
-    16,
-    16,
-    12.02
-   ],
-   "shade": false,
-   "faces": {
-    "north": {
-     "texture": "#runes",
-     "tintindex": 0,
-     "forge_data": {
-      "block_light": 15,
-      "sky_light": 15
-     }
+    "east": {
+     "texture": "#weather",
+     "uv": [
+      2,
+      7.0,
+      11,
+      13.0
+     ]
     },
-    "south": {
-     "texture": "#runes",
-     "tintindex": 0,
-     "forge_data": {
-      "block_light": 15,
-      "sky_light": 15
-     }
+    "west": {
+     "texture": "#weather",
+     "uv": [
+      5,
+      7.0,
+      14,
+      13.0
+     ]
+    },
+    "up": {
+     "texture": "#weather_top",
+     "uv": [
+      7.0,
+      5,
+      13.0,
+      14
+     ]
+    },
+    "down": {
+     "texture": "#weather",
+     "uv": [
+      7.0,
+      2,
+      13.0,
+      11
+     ]
     }
+   },
+   "rotation": {
+    "origin": [
+     10.0,
+     6.0,
+     9.5
+    ],
+    "axis": "y",
+    "angle": -45
    }
   }
  ]

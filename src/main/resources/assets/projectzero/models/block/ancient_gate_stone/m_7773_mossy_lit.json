@@ -6,20 +6,19 @@
   "stone": "minecraft:block/mossy_stone_bricks",
   "particle": "minecraft:block/mossy_stone_bricks",
   "weather": "projectzero:block/ancient_weather_moss",
-  "weather_top": "projectzero:block/ancient_weather_moss_top",
-  "runes": "projectzero:block/ancient_runes_worn"
+  "weather_top": "projectzero:block/ancient_weather_moss_top"
  },
  "elements": [
   {
    "from": [
     0,
     0,
-    4
+    3
    ],
    "to": [
     8,
     4,
-    12
+    13
    ],
    "faces": {
     "north": {
@@ -46,12 +45,12 @@
    "from": [
     -0.01,
     -0.01,
-    3.99
+    2.99
    ],
    "to": [
     8.01,
     4.01,
-    12.01
+    13.01
    ],
    "faces": {
     "north": {
@@ -75,18 +74,18 @@
     "east": {
      "texture": "#weather",
      "uv": [
-      4,
+      3,
       12,
-      12,
+      13,
       16
      ]
     },
     "west": {
      "texture": "#weather",
      "uv": [
-      4,
+      3,
       12,
-      12,
+      13,
       16
      ]
     },
@@ -94,18 +93,18 @@
      "texture": "#weather_top",
      "uv": [
       0,
-      4,
+      3,
       8,
-      12
+      13
      ]
     },
     "down": {
      "texture": "#weather",
      "uv": [
       0,
-      4,
+      3,
       8,
-      12
+      13
      ]
     }
    }
@@ -213,63 +212,119 @@
   {
    "from": [
     0,
-    0,
-    3.98
+    6.5,
+    4
    ],
    "to": [
-    8,
-    4,
-    12.02
+    5.5,
+    13.5,
+    14
    ],
-   "shade": false,
+   "rotation": {
+    "origin": [
+     2.75,
+     10.0,
+     9.0
+    ],
+    "axis": "y",
+    "angle": 22.5
+   },
    "faces": {
     "north": {
-     "texture": "#runes",
-     "tintindex": 0,
-     "forge_data": {
-      "block_light": 15,
-      "sky_light": 15
-     }
+     "texture": "#stone"
     },
     "south": {
-     "texture": "#runes",
-     "tintindex": 0,
-     "forge_data": {
-      "block_light": 15,
-      "sky_light": 15
-     }
+     "texture": "#stone"
+    },
+    "east": {
+     "texture": "#stone"
+    },
+    "west": {
+     "texture": "#stone"
+    },
+    "up": {
+     "texture": "#stone"
+    },
+    "down": {
+     "texture": "#stone"
     }
    }
   },
   {
    "from": [
-    0,
-    4,
-    3.98
+    -0.01,
+    6.49,
+    3.99
    ],
    "to": [
-    12,
-    16,
-    12.02
+    5.51,
+    13.51,
+    14.01
    ],
-   "shade": false,
    "faces": {
     "north": {
-     "texture": "#runes",
-     "tintindex": 0,
-     "forge_data": {
-      "block_light": 15,
-      "sky_light": 15
-     }
+     "texture": "#weather",
+     "uv": [
+      10.5,
+      2.5,
+      16,
+      9.5
+     ]
     },
     "south": {
-     "texture": "#runes",
-     "tintindex": 0,
-     "forge_data": {
-      "block_light": 15,
-      "sky_light": 15
-     }
+     "texture": "#weather",
+     "uv": [
+      0,
+      2.5,
+      5.5,
+      9.5
+     ]
+    },
+    "east": {
+     "texture": "#weather",
+     "uv": [
+      2,
+      2.5,
+      12,
+      9.5
+     ]
+    },
+    "west": {
+     "texture": "#weather",
+     "uv": [
+      4,
+      2.5,
+      14,
+      9.5
+     ]
+    },
+    "up": {
+     "texture": "#weather_top",
+     "uv": [
+      0,
+      4,
+      5.5,
+      14
+     ]
+    },
+    "down": {
+     "texture": "#weather",
+     "uv": [
+      0,
+      2,
+      5.5,
+      12
+     ]
     }
+   },
+   "rotation": {
+    "origin": [
+     2.75,
+     10.0,
+     9.0
+    ],
+    "axis": "y",
+    "angle": 22.5
    }
   }
  ]
