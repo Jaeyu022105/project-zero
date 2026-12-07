@@ -149,6 +149,8 @@ public final class WorldbreakerSpells {
             level.sendParticles(ParticleTypes.EXPLOSION_EMITTER, center.x, center.y + 2, center.z, 8, r * 0.3, 2, r * 0.3, 0);
             ImpactFrames.trigger(p, center);
             ElementBlast.crater(p, "starheartNova", center, ElementBlast.radius(c, ElementBlast.Tier.ULT) * 1.1, el);
+            // A pillar of erasure through the heart of it (God Wand's supernova).
+            GodWandStrikes.pillar(p, "starheartNova", center, ElementBlast.radius(c, ElementBlast.Tier.FULL) * 0.8, el, dmg * 0.5, VoidFx.TINT_PURPLE);
             sound(level, center, SoundEvents.GENERIC_EXPLODE.value(), 8.0F, 0.4F);
             sound(level, center, SoundEvents.WARDEN_SONIC_BOOM, 8.0F, 0.5F);
         });
@@ -174,11 +176,20 @@ public final class WorldbreakerSpells {
         p.displayClientMessage(Component.translatable("magic.projectzero.watchers_gate.hint"), true);
         sound(level, open, SoundEvents.END_PORTAL_SPAWN, 4.0F, 0.6F);
         RandomSource rnd = level.getRandom();
+        // The angelic gate (God Wand): a halo of light rings and rays round the sky circle.
+        VoidFx.send(level, open, VoidFx.disc(VoidFx.RING, rnd.nextInt(256), open, new Vec3(0, 1, 0), radius * 1.15, 0xFFF2C0, ticks + 10,
+                VoidFx.GROW | VoidFx.SPIN | VoidFx.FADE));
+        VoidFx.send(level, open, VoidFx.disc(VoidFx.SHOCK, rnd.nextInt(256), open.add(0, 0.3, 0), new Vec3(0, 1, 0), radius * 1.5, 0xFFE08A, ticks + 10,
+                VoidFx.GROW | VoidFx.SPIN | VoidFx.FADE));
+        VoidFx.send(level, open, VoidFx.disc(VoidFx.RAYS, rnd.nextInt(256), open.add(0, 0.6, 0), new Vec3(0, 1, 0), radius * 2.0, 0xFFF6D8, ticks + 10,
+                VoidFx.GROW | VoidFx.SPIN | VoidFx.FADE));
+        Vec3[] last = {null};
         every(p, ticks, age -> {
             if (age > 20 && p.isShiftKeyDown()) throw end(); // sneak closes the gate
             if (age < 30 || age % every != 0) return;
             Vec3 gate = p.position().add(0, height, 0);
-            Vec3 aim = BoundarySpells.aimSpot(p, d(c, "reach", 120.0));
+            Vec3 aim = BoundarySpells.aimSpot(p, Math.max(d(c, "reach", 120.0), com.projectzero.config.ServerConfig.maxRange()));
+            last[0] = aim;
             double a = rnd.nextDouble() * Math.PI * 2;
             Vec3 from = gate.add(Math.cos(a) * radius * 0.7, 0, Math.sin(a) * radius * 0.7);
             fx(p, SpellFxPacket.KIND_BEAM, from, aim, 0.9, el.edge, 10, 3);
@@ -187,10 +198,29 @@ public final class WorldbreakerSpells {
             }
             ring(p, aim, 0.3, blast * 1.5, el, 10);
             level.sendParticles(ParticleTypes.END_ROD, aim.x, aim.y + 0.5, aim.z, 12, 0.4, 0.4, 0.4, 0.15);
-            ElementBlast.crater(p, "watchersGate", aim, ElementBlast.radius(p, ElementBlast.Tier.BOLT) * 0.9, el);
+            ElementBlast.crater(p, "watchersGate", aim, ElementBlast.radius(p, ElementBlast.Tier.MID) * MagicRules.WATCHER_LANCE_CRATER, el);
             sound(level, aim, SoundEvents.BEACON_DEACTIVATE, 2.0F, 1.8F);
             sound(level, aim, SoundEvents.GENERIC_EXPLODE.value(), 1.0F, 1.4F);
-        }, () -> sound(level, p.position().add(0, height, 0), SoundEvents.BEACON_DEACTIVATE, 4.0F, 0.5F));
+        }, () -> {
+            sound(level, p.position().add(0, height, 0), SoundEvents.BEACON_DEACTIVATE, 4.0F, 0.5F);
+            // The finale: the whole gate fires one lance that blasts a wide area.
+            Vec3 at = last[0];
+            if (at == null || p.serverLevel() != level) return;
+            Vec3 gate = p.position().add(0, height, 0);
+            double big = ElementBlast.radius(p, ElementBlast.Tier.FULL) * MagicRules.WATCHER_FINALE_CRATER;
+            VoidFx.send(level, at, VoidFx.strip(VoidFx.FLOW, rnd.nextInt(256), gate, at, radius * 0.6, 0xFFF2C0, 24, VoidFx.FADE));
+            VoidFx.send(level, at, VoidFx.billboard(VoidFx.RAYS, rnd.nextInt(256), at, null, big * 1.2, 0xFFF6D8, 16, VoidFx.FADE));
+            VoidFx.send(level, at, VoidFx.disc(VoidFx.SHOCK, rnd.nextInt(256), at.add(0, 0.5, 0), new Vec3(0, 1, 0), big * 2, 0xFFE08A, 26, VoidFx.GROW | VoidFx.FADE));
+            for (ServerPlayer near : level.players()) {
+                if (near.distanceToSqr(at) < 160 * 160) ModNetwork.sendToPlayer(near, new SpellFxPacket(SpellFxPacket.KIND_FLASH,
+                        at.x, at.y, at.z, 0, 0, 0, 1.0F, 0xFFF6D8, 10, 0));
+            }
+            for (LivingEntity e : foes(p, at, big)) {
+                ImpactFrames.onHit(p, e, MagicDamage.hit(p, e, dmg * 4, 40, el, null, HitJuice.Weight.FINISHER));
+            }
+            ImpactFrames.trigger(p, at);
+            ElementBlast.crater(p, "watchersGate", at, big, el);
+        });
         return true;
     }
 
@@ -349,6 +379,9 @@ public final class WorldbreakerSpells {
         int hold = i(c, "cage_ticks", 60);
         if (t instanceof Mob m) ArcanaEvents.freeze(m, hold);
         double dmg = c.damage(d(c, "cage_damage", 24.0));
+        // God Wand's singularity at the caged foe: the ground rips in, and it collapses when the lances drive home.
+        Singularity.deploy(p, "stoneCrown", at.add(0, t.getBbHeight() * 0.5, 0), ElementBlast.radius(p, ElementBlast.Tier.MID) * MagicRules.CROWN_CAGE_HOLLOW,
+                ElementBlast.radius(p, ElementBlast.Tier.FULL) * MagicRules.CROWN_CAGE_CRATER, dmg * 0.5, MagicElement.GEOMANCY, hold);
         sound(level, at, SoundEvents.ANVIL_PLACE, 1.6F, 0.5F);
         every(p, hold, age -> {
             if (t.isAlive() && t.position().distanceTo(at) > 0.5) ArcanaKit.teleport(t, at);

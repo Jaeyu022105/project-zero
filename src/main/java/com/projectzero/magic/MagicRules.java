@@ -344,6 +344,61 @@ public final class MagicRules {
     public static final int WEATHER_STRIKE_CAP = 16;
 
     /** terrainLevelFactor = 0.35 + 0.65 × level / 200 (full size at the level cap). */
+    /**
+     * Feel. Erasure as God Wand's Blue/Red/Purple (owner, 2026-12-07: "a purple sphere of destruction ... 64 blocks
+     * tall and wide"). Sphere radius at level 200 on a staff (scaled by level, wands ×0.65); charge-sphere size
+     * (base + per sphere radius); charge, fusion and swell ticks; travel speed (blocks/tick, out to the server's
+     * maxRange); hit interval; creatures at or under this max health are erased outright (not players); the end
+     * pillar's height above, depth below, life, column radius (× sphere radius) and outward crater (× sphere radius).
+     */
+    public static final double ERASURE_RADIUS = 32.0;
+    public static final double ERASURE_CHARGE_SPHERE = 1.6, ERASURE_CHARGE_SPHERE_PER_RADIUS = 0.06;
+    public static final int ERASURE_CHARGE_TICKS = 40, ERASURE_FUSE_TICKS = 16, ERASURE_GROW_TICKS = 14;
+    public static final double ERASURE_SPEED = 2.5;
+    public static final int ERASURE_HIT_EVERY = 5;
+    /** Balance. Erasure's per-hit damage over the skill's erasure_damage (it hits every ERASURE_HIT_EVERY ticks). */
+    public static final double ERASURE_DAMAGE_FACTOR = 2.0;
+    public static final float ERASURE_ERASE_HEALTH = 100F;
+    public static final double ERASURE_PILLAR_HEIGHT = 220.0, ERASURE_PILLAR_DEPTH = 96.0;
+    public static final int ERASURE_PILLAR_TICKS = 120;
+    public static final double ERASURE_PILLAR_RADIUS_FACTOR = 0.5, ERASURE_END_CRATER_FACTOR = 1.1;
+
+    /**
+     * Feel. A deployed singularity (Collapse Star, Stone Crown's cage): core radius (base + per hollowed radius),
+     * ticks to rip the sphere loose, the implosion before the blast, and pull damage per half second (× the
+     * spell's damage).
+     */
+    public static final double SINGULARITY_CORE = 1.2, SINGULARITY_CORE_PER_RADIUS = 0.06;
+    public static final int SINGULARITY_RIP_TICKS = 50, SINGULARITY_IMPLODE_TICKS = 10;
+    public static final double SINGULARITY_PULL_DAMAGE = 0.04;
+    /** Feel. Collapse Star's hollowed sphere (× the full-cast crater) and how long it waits for a recast to collapse. */
+    public static final double COLLAPSE_STAR_HOLLOW = 0.6;
+    public static final int COLLAPSE_STAR_HOLD = 200;
+    /** Feel. Stone Crown's cage singularity: hollowed sphere and collapse crater (× the mid and full craters). */
+    public static final double CROWN_CAGE_HOLLOW = 0.5, CROWN_CAGE_CRATER = 0.7;
+
+    /**
+     * Feel. God Wand's showcase destruction on our spells (owner, 2026-12-07). Sky drill (Spiral Drill full cast):
+     * cone base radius (× the mid crater), cone length (× its radius), shaft depth at level 200, descend and bore
+     * ticks, shaft radius (× cone radius), how deep the rifling grooves cut, and the bottom crater (× full crater).
+     */
+    public static final double DRILL_CONE_RADIUS = 0.6, DRILL_CONE_LENGTH = 2.6, DRILL_DEPTH = 64.0;
+    public static final int DRILL_DESCEND_TICKS = 24, DRILL_BORE_TICKS = 70;
+    public static final double DRILL_SHAFT = 0.9, DRILL_RIFLING = 0.22, DRILL_BOTTOM_CRATER = 0.5;
+    /** Feel. Zero Point's sky rift: height above the sky circle (× radius), slit length and devoured column (× radius), devour ticks. */
+    public static final double RIFT_HEIGHT_PER_RADIUS = 0.3, RIFT_LENGTH = 0.9, RIFT_COLUMN = 0.3;
+    public static final int RIFT_DEVOUR_TICKS = 40;
+    /**
+     * Feel. Golden blades gouge fissures where they land: God Wand's 160 blocks at full (level 200, staff), width
+     * and depth at full, and the most fissures one stream cuts.
+     */
+    public static final double FISSURE_LENGTH = 160.0, FISSURE_WIDTH = 2.2, FISSURE_DEPTH = 9.0;
+    public static final int FISSURE_MAX_PER_STREAM = 12;
+    /** Feel. Stone Cannon's meteor strike crater at no charge and full charge (God Wand's 6.5-18.5) before our tier scaling. */
+    public static final double CANNON_METEOR_MIN = 6.5, CANNON_METEOR_MAX = 18.5, CANNON_METEOR_TIER_SCALE = 2.0;
+    /** Feel. Watcher's Gate: each lance's crater (× mid crater) and the finale's (× full crater). */
+    public static final double WATCHER_LANCE_CRATER = 0.45, WATCHER_FINALE_CRATER = 1.4;
+
     public static double terrainLevelFactor(int level) {
         return 0.35 + 0.65 * Math.max(0, Math.min(com.projectzero.leveling.LevelingRules.MAX_LEVEL, level))
                 / (double) com.projectzero.leveling.LevelingRules.MAX_LEVEL;

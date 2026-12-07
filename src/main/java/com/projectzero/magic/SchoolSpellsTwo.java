@@ -545,9 +545,18 @@ public final class SchoolSpellsTwo {
         float size = (float) ((0.3 + 0.08 * c.tier()) * c.scale());
         Vec3 origin = c.castOrigin();
         Vec3 dir = MagicSpells.aimAssist(p, origin, p.getLookAngle());
-        SpellProjectileEntity rock = SpellProjectileEntity.create(level, p, c.spec().element(), size, (float) dmg,
-                (float) poise, pierce, i(params, "life_ticks", 40)).kind(SpellProjectileEntity.KIND_LANCE)
-                .burst((float) (c.fullCast() ? c.area(1.5) : 0)).terrain("stoneCannon", ElementBlast.charged(c));
+        boolean meteor = c.tier() >= 2 || c.fullCast();
+        SpellProjectileEntity rock = SpellProjectileEntity.create(level, p, c.spec().element(), meteor ? size * 2.2F : size, (float) dmg,
+                (float) poise, pierce, i(params, "life_ticks", 40)).kind(meteor ? SpellProjectileEntity.KIND_ROCK : SpellProjectileEntity.KIND_LANCE);
+        if (meteor) {
+            // The charged boulder lands as a meteor strike (God Wand's 6.5-18.5 crater, scaled up per our tiers).
+            double crater = net.minecraft.util.Mth.lerp(ElementBlast.charge(c), MagicRules.CANNON_METEOR_MIN, MagicRules.CANNON_METEOR_MAX)
+                    * MagicRules.CANNON_METEOR_TIER_SCALE * MagicRules.terrainLevelFactor(c.level()) * (c.wand() ? MagicRules.WAND_SPELL_SCALE : 1.0);
+            int groundId = net.minecraft.world.level.block.Block.getId(ground);
+            rock.model(groundId).onImpact(e -> GodWandStrikes.meteor(p, e.position(), crater, c.spec().element(), dmg * 1.5, groundId));
+        } else {
+            rock.burst((float) (c.fullCast() ? c.area(1.5) : 0)).terrain("stoneCannon", ElementBlast.charged(c));
+        }
         rock.setPos(origin);
         rock.setDeltaMovement(dir.normalize().scale(1.4 + 0.15 * c.tier()));
         level.addFreshEntity(rock);

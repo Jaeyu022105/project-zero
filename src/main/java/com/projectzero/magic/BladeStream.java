@@ -63,6 +63,10 @@ public final class BladeStream {
         List<Held> held = new ArrayList<>();
         double[] acc = {0};
         int[] shots = {0};
+        // Golden gates gouge fissures where their carving blades land (God Wand's 160 blocks at full).
+        boolean fissures = "thousandBlades".equals(s.spell()) || "hangingArmory".equals(s.spell());
+        int[] cracks = {0};
+        double crackK = MagicRules.terrainLevelFactor(lvl);
         int[] stopAt = {s.ticks()};
         boolean[] ended = {false};
         for (int t = 0; t <= s.ticks() + MagicRules.BLADE_STREAM_HOLD_TICKS + 1; t++) {
@@ -94,7 +98,18 @@ public final class BladeStream {
                                 .model(s.gold() ? SpellProjectileEntity.GOLD_BLADE_MODEL + rnd.nextInt(3) : rnd.nextInt(64))
                                 .hold(true);
                         if (carves) b.terrain(s.spell(), crater);
-                        b.onImpact(BladeStream::embed);
+                        if (carves && fissures && cracks[0] < MagicRules.FISSURE_MAX_PER_STREAM) {
+                            cracks[0]++;
+                            Vec3 from = at;
+                            b.onImpact(e -> {
+                                embed(e);
+                                double len = MagicRules.FISSURE_LENGTH * crackK * (0.45 + 0.55 * rnd.nextDouble());
+                                GodWandStrikes.fissure(p, s.spell(), e.position(), e.position().subtract(from), len,
+                                        MagicRules.FISSURE_WIDTH * crackK, MagicRules.FISSURE_DEPTH * crackK, s.el());
+                            });
+                        } else {
+                            b.onImpact(BladeStream::embed);
+                        }
                         b.setPos(at);
                         face(b, aim.subtract(at));
                         b.yRotO = b.getYRot();
@@ -105,6 +120,13 @@ public final class BladeStream {
                                 aim.x - at.x, aim.y - at.y, aim.z - at.z, 0.45F * s.size(), s.el().edge, 10,
                                 s.el().ordinal() | (2 << 4) | (p.getId() << 8)));
                         level.sendParticles(Fx.glow(s.el().core, 1.6F), at.x, at.y, at.z, 1, 0, 0, 0, 0);
+                        if (s.gold()) {
+                            // A golden ripple in the air where it comes through (God Wand's gate).
+                            VoidFx.send(level, at, VoidFx.disc(VoidFx.SHOCK, rnd.nextInt(256), at, aim.subtract(at), 0.9 * s.size(),
+                                    0xFFC83C, 12, VoidFx.GROW | VoidFx.FADE));
+                            VoidFx.send(level, at, VoidFx.disc(VoidFx.RING, rnd.nextInt(256), at, aim.subtract(at), 0.6 * s.size(),
+                                    0xFFE9A0, 10, VoidFx.GROW | VoidFx.FADE | VoidFx.SPIN));
+                        }
                         held.add(new Held(b, level.getGameTime() + MagicRules.BLADE_STREAM_HOLD_TICKS));
                     }
                 }

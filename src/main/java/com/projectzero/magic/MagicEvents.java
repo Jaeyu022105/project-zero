@@ -95,6 +95,7 @@ public final class MagicEvents {
         BlockBlast.clear();
         GrandSpells.clearAll();
         WorldbreakerSpells.clearAll();
+        Singularity.clearAll();
         ArcanaKit.clearAll();
         SecretArts.clearAll();
         BladeDomain.endAll(event.getServer());
@@ -158,6 +159,7 @@ public final class MagicEvents {
         if (event.getEntity() instanceof ServerPlayer player) {
             BladeDomain.onLogout(player);
             WorldbreakerSpells.clear(player);
+            Singularity.clear(player);
             ArcanaKit.clear(player);
             PathSpells.clear(player);
             CastService.clear(player);
@@ -195,6 +197,7 @@ public final class MagicEvents {
     public static void onRespawn(PlayerEvent.PlayerRespawnEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
             WorldbreakerSpells.clear(player);
+            Singularity.clear(player);
             ArcanaKit.clear(player);
             PathSpells.clear(player);
             CastService.clear(player);
