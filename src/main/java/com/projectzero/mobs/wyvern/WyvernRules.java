@@ -37,6 +37,25 @@ public final class WyvernRules {
     /** Health restored when feeding an already-tamed wyvern raw beast meat. */
     public static final float TAMED_FEED_HEAL = 12.0F;
 
+    // ---- growth (DESIGN-DOCUMENT.md §23f: 3 in-game days while fed)
+    /** Total ticks to reach full adulthood while fed (3 in-game days = 72,000 ticks). */
+    public static final int GROWTH_ADULT_TICKS = 3 * 24_000;
+    /** Threshold ticks to reach juvenile stage (1.5 in-game days = 36,000 ticks). */
+    public static final int GROWTH_JUVENILE_TICKS = GROWTH_ADULT_TICKS / 2;
+    /** Fed duration granted per raw beast meat feeding (18,000 ticks = 0.75 in-game day). */
+    public static final int FED_TICKS_PER_MEAT = 18_000;
+    /** Maximum stored fed duration (36,000 ticks = 1.5 in-game days). */
+    public static final int MAX_FED_TICKS = 36_000;
+    /** Immediate growth ticks added per raw beast meat feeding (0.2 in-game day). */
+    public static final int FEED_GROWTH_BOOST_TICKS = 4_800;
+
+    public static final net.minecraft.resources.ResourceLocation GROWTH_HEALTH_MOD =
+            com.projectzero.ProjectZero.id("wyvern_growth_health");
+    public static final net.minecraft.resources.ResourceLocation GROWTH_ATTACK_MOD =
+            com.projectzero.ProjectZero.id("wyvern_growth_attack");
+    public static final net.minecraft.resources.ResourceLocation GROWTH_ARMOR_MOD =
+            com.projectzero.ProjectZero.id("wyvern_growth_armor");
+
     // ---- follow / defend companion tuning
     public static final double FOLLOW_START_DIST = 11.0;
     public static final double FOLLOW_STOP_DIST = 5.0;

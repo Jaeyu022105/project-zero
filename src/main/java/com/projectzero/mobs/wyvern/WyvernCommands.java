@@ -1,9 +1,11 @@
 package com.projectzero.mobs.wyvern;
 
+import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.projectzero.ProjectZero;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.phys.AABB;
@@ -13,12 +15,13 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 
 /**
  * Operator test commands for Wyvern taming, growth, and inspection (§23f).
- * {@code /pz wyvern tame} tames the looked-at young wyvern.
+ * {@code /pz wyvern tame} tames the looked-at young wyvern; {@code /pz wyvern grow <stage>} sets stage.
  */
 @Mod.EventBusSubscriber(modid = ProjectZero.MOD_ID, bus = Mod.EventBusSubscriber.Bus.FORGE)
 public final class WyvernCommands {
@@ -31,6 +34,12 @@ public final class WyvernCommands {
                 .then(Commands.literal("wyvern")
                         .then(Commands.literal("tame")
                                 .executes(ctx -> tameLookedAt(ctx.getSource())))
+                        .then(Commands.literal("grow")
+                                .then(Commands.argument("stage", StringArgumentType.word())
+                                        .suggests((c, b) -> SharedSuggestionProvider.suggest(
+                                                Arrays.stream(WyvernGrowthStage.values()).map(WyvernGrowthStage::id), b))
+                                        .executes(ctx -> growLookedAt(ctx.getSource(),
+                                                StringArgumentType.getString(ctx, "stage")))))
                         .then(Commands.literal("info")
                                 .executes(ctx -> infoLookedAt(ctx.getSource())))));
     }
@@ -54,6 +63,27 @@ public final class WyvernCommands {
         return 1;
     }
 
+    private static int growLookedAt(CommandSourceStack source, String rawStage) throws CommandSyntaxException {
+        ServerPlayer player = source.getPlayerOrException();
+        YoungWyvernEntity wyvern = findLookedAtWyvern(player, 24.0);
+        if (wyvern == null) {
+            source.sendFailure(Component.translatable("command.projectzero.wyvern.none"));
+            return 0;
+        }
+        WyvernGrowthStage stage = WyvernGrowthStage.byName(rawStage);
+        if (stage == null) {
+            source.sendFailure(Component.literal("Unknown stage: " + rawStage + " (use young, juvenile, or adult)"));
+            return 0;
+        }
+        if (!wyvern.isTamed()) {
+            wyvern.tameTo(player);
+        }
+        wyvern.setGrowthStage(stage);
+        source.sendSuccess(() -> Component.translatable("command.projectzero.wyvern.grew",
+                Component.translatable("wyvern.projectzero.stage." + stage.id())), false);
+        return 1;
+    }
+
     private static int infoLookedAt(CommandSourceStack source) throws CommandSyntaxException {
         ServerPlayer player = source.getPlayerOrException();
         YoungWyvernEntity wyvern = findLookedAtWyvern(player, 24.0);
@@ -62,8 +92,10 @@ public final class WyvernCommands {
             return 0;
         }
         String summary = String.format(
-                "Wyvern [tamed=%s, owner=%s, trust=%d/%d, calm=%dt, sitting=%s, hp=%.1f/%.1f]",
+                "Wyvern [tamed=%s, stage=%s (%.0f%%, scale=%.2f), fed=%dt, owner=%s, trust=%d/%d, calm=%dt, sitting=%s, hp=%.1f/%.1f]",
                 wyvern.isTamed(),
+                wyvern.growthStage().id(), wyvern.growthProgress() * 100.0F, wyvern.growthScale(),
+                wyvern.fedTicks(),
                 wyvern.getOwnerUUID() != null ? wyvern.getOwnerUUID().toString().substring(0, 8) : "none",
                 wyvern.trust(), wyvern.trustRequired(), wyvern.calmTicks(), wyvern.isSitting(),
                 wyvern.getHealth(), wyvern.getMaxHealth());

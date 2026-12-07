@@ -24,9 +24,13 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.OwnableEntity;
+import net.minecraft.world.entity.Pose;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
@@ -81,9 +85,14 @@ public class YoungWyvernEntity extends Monster implements EnemyAttackMob, Ownabl
             SynchedEntityData.defineId(YoungWyvernEntity.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Boolean> DATA_WILD_ADULT =
             SynchedEntityData.defineId(YoungWyvernEntity.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Integer> DATA_GROWTH_TICKS =
+            SynchedEntityData.defineId(YoungWyvernEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> DATA_GROWTH_STAGE =
+            SynchedEntityData.defineId(YoungWyvernEntity.class, EntityDataSerializers.INT);
 
     private final EnemyAttackController attackController = new EnemyAttackController(this, this);
     private int calmRetryCooldown = 0;
+    private int fedTicks = 0;
 
     // Client-only animation state (YoungWyvernModel): how folded the wings are, and a spring that
     // makes the tail and neck swing after the body when it turns.
@@ -117,6 +126,8 @@ public class YoungWyvernEntity extends Monster implements EnemyAttackMob, Ownabl
         builder.define(DATA_CALM_TICKS, 0);
         builder.define(DATA_SITTING, false);
         builder.define(DATA_WILD_ADULT, false);
+        builder.define(DATA_GROWTH_TICKS, 0);
+        builder.define(DATA_GROWTH_STAGE, WyvernGrowthStage.YOUNG.index());
     }
 
     @Override
@@ -164,6 +175,124 @@ public class YoungWyvernEntity extends Monster implements EnemyAttackMob, Ownabl
 
     public void setWildAdult(boolean wildAdult) {
         this.entityData.set(DATA_WILD_ADULT, wildAdult);
+        this.refreshDimensions();
+    }
+
+    // ---- Growth stages (§23f) ----
+
+    public int growthTicks() {
+        return this.entityData.get(DATA_GROWTH_TICKS);
+    }
+
+    public WyvernGrowthStage growthStage() {
+        if (isWildAdult()) return WyvernGrowthStage.ADULT;
+        return WyvernGrowthStage.byIndex(this.entityData.get(DATA_GROWTH_STAGE));
+    }
+
+    /** Visual & hitbox scale multiplier read by both {@link #getDefaultDimensions(Pose)} and Claude's renderer. */
+    public float growthScale() {
+        return growthStage().scale();
+    }
+
+    /** Normalized growth progress from 0.0 (freshly tamed young) to 1.0 (full adult). */
+    public float growthProgress() {
+        return Mth.clamp(growthTicks() / (float) WyvernRules.GROWTH_ADULT_TICKS, 0.0F, 1.0F);
+    }
+
+    /** Only tamed adult wyverns can sustain full flight; young and juvenile glide only (§23f). */
+    public boolean canFly() {
+        return isTamed() && growthStage().canFly();
+    }
+
+    public int fedTicks() {
+        return fedTicks;
+    }
+
+    public boolean isFed() {
+        return fedTicks > 0;
+    }
+
+    /** Sets the growth stage directly (used by `/pz wyvern grow` and stage transitions). */
+    public void setGrowthStage(WyvernGrowthStage stage) {
+        int ticks = switch (stage) {
+            case YOUNG -> 0;
+            case JUVENILE -> WyvernRules.GROWTH_JUVENILE_TICKS;
+            case ADULT -> WyvernRules.GROWTH_ADULT_TICKS;
+        };
+        this.entityData.set(DATA_GROWTH_TICKS, ticks);
+        applyGrowthStage(stage, false);
+    }
+
+    private void addGrowthTicks(int amount, boolean notifyOwner) {
+        if (!isTamed() || amount <= 0) return;
+        int current = growthTicks();
+        if (current >= WyvernRules.GROWTH_ADULT_TICKS) return;
+        int next = Math.min(WyvernRules.GROWTH_ADULT_TICKS, current + amount);
+        this.entityData.set(DATA_GROWTH_TICKS, next);
+        WyvernGrowthStage targetStage = WyvernGrowthStage.fromGrowthTicks(next);
+        if (targetStage != growthStage()) {
+            applyGrowthStage(targetStage, notifyOwner);
+        }
+    }
+
+    private void applyGrowthStage(WyvernGrowthStage stage, boolean celebrate) {
+        float prevMax = this.getMaxHealth();
+        this.entityData.set(DATA_GROWTH_STAGE, stage.index());
+        applyGrowthAttributes(stage);
+        float hpGain = this.getMaxHealth() - prevMax;
+        if (hpGain > 0.0F) {
+            this.heal(hpGain);
+        } else if (this.getHealth() > this.getMaxHealth()) {
+            this.setHealth(this.getMaxHealth());
+        }
+        this.refreshDimensions();
+
+        if (celebrate && this.level() instanceof ServerLevel sLevel) {
+            sLevel.sendParticles(ParticleTypes.CLOUD,
+                    getX(), getY() + getBbHeight() * 0.5, getZ(),
+                    18, getBbWidth() * 0.45, getBbHeight() * 0.35, getBbWidth() * 0.45, 0.05);
+            sLevel.playSound(null, blockPosition(), SoundEvents.ENDER_DRAGON_GROWL,
+                    SoundSource.NEUTRAL, 0.9F, stage == WyvernGrowthStage.ADULT ? 0.8F : 1.05F);
+            if (getOwner() instanceof ServerPlayer sp) {
+                String key = stage == WyvernGrowthStage.ADULT
+                        ? "notice.projectzero.wyvern.grew_adult"
+                        : "notice.projectzero.wyvern.grew_juvenile";
+                SystemNotices.system(sp, NoticeType.LEVEL_UP,
+                        Component.translatable("notice.projectzero.wyvern.grew.title"),
+                        Component.translatable(key),
+                        Component.translatable(key));
+            }
+        }
+    }
+
+    private void applyGrowthAttributes(WyvernGrowthStage stage) {
+        applyModifier(Attributes.MAX_HEALTH, WyvernRules.GROWTH_HEALTH_MOD, stage.bonusHealth());
+        applyModifier(Attributes.ATTACK_DAMAGE, WyvernRules.GROWTH_ATTACK_MOD, stage.bonusAttack());
+        applyModifier(Attributes.ARMOR, WyvernRules.GROWTH_ARMOR_MOD, stage.bonusArmor());
+    }
+
+    private void applyModifier(net.minecraft.core.Holder<net.minecraft.world.entity.ai.attributes.Attribute> attr,
+                               net.minecraft.resources.ResourceLocation id, double amount) {
+        AttributeInstance inst = this.getAttribute(attr);
+        if (inst == null) return;
+        inst.removeModifier(id);
+        if (amount != 0.0) {
+            inst.addTransientModifier(new AttributeModifier(id, amount, AttributeModifier.Operation.ADD_VALUE));
+        }
+    }
+
+    @Override
+    public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
+        super.onSyncedDataUpdated(key);
+        if (DATA_GROWTH_STAGE.equals(key) || DATA_WILD_ADULT.equals(key)) {
+            this.refreshDimensions();
+        }
+    }
+
+    @Override
+    public EntityDimensions getDefaultDimensions(Pose pose) {
+        float scale = growthScale();
+        return EntityDimensions.scalable(WyvernRules.WYVERN_WIDTH * scale, WyvernRules.WYVERN_HEIGHT * scale);
     }
 
     public int trust() {
@@ -226,6 +355,8 @@ public class YoungWyvernEntity extends Monster implements EnemyAttackMob, Ownabl
         setTarget(null);
         attackController.reset();
         setPersistenceRequired();
+        this.fedTicks = Math.max(this.fedTicks, WyvernRules.FED_TICKS_PER_MEAT);
+        applyGrowthStage(WyvernGrowthStage.fromGrowthTicks(growthTicks()), false);
         setHealth(getMaxHealth());
 
         if (this.level() instanceof ServerLevel sLevel) {
@@ -374,19 +505,31 @@ public class YoungWyvernEntity extends Monster implements EnemyAttackMob, Ownabl
             return super.mobInteract(player, hand);
         }
 
-        // Feed raw beast meat to heal (and in Stage 2, speed growth).
+        // Feed raw beast meat to heal, keep fed, and speed up growth (§23f).
         if (WyvernRules.isTamingMeat(stack) && hand == InteractionHand.MAIN_HAND) {
             if (this.level().isClientSide()) return InteractionResult.SUCCESS;
             if (!player.getAbilities().instabuild) {
                 stack.shrink(1);
             }
             this.heal(WyvernRules.TAMED_FEED_HEAL);
+            this.fedTicks = Math.min(WyvernRules.MAX_FED_TICKS, this.fedTicks + WyvernRules.FED_TICKS_PER_MEAT);
+            boolean growing = growthStage() != WyvernGrowthStage.ADULT;
+            if (growing) {
+                addGrowthTicks(WyvernRules.FEED_GROWTH_BOOST_TICKS, true);
+            }
             this.level().playSound(null, blockPosition(), SoundEvents.GENERIC_EAT,
                     SoundSource.NEUTRAL, 0.9F, 1.0F);
             if (this.level() instanceof ServerLevel sLevel) {
                 sLevel.sendParticles(ParticleTypes.HEART,
                         getX(), getY() + getBbHeight() * 0.65, getZ(),
                         5, 0.4, 0.3, 0.4, 0.02);
+            }
+            if (growing) {
+                int pct = Math.round(growthProgress() * 100.0F);
+                player.displayClientMessage(Component.translatable(
+                        "notice.projectzero.wyvern.fed_growth",
+                        Component.translatable("wyvern.projectzero.stage." + growthStage().id()), pct)
+                        .withStyle(ChatFormatting.AQUA), true);
             }
             return InteractionResult.CONSUME;
         }
@@ -447,6 +590,13 @@ public class YoungWyvernEntity extends Monster implements EnemyAttackMob, Ownabl
                 }
             }
             if (isTamed()) {
+                // Passive growth while fed (3 in-game days to adult; pauses when unfed).
+                if (fedTicks > 0) {
+                    fedTicks--;
+                    if (growthStage() != WyvernGrowthStage.ADULT) {
+                        addGrowthTicks(1, true);
+                    }
+                }
                 LivingEntity target = this.getTarget();
                 if (target != null && (isFriendlyTo(target) || (target instanceof Player && target != getLastHurtByMob()))) {
                     // Tamed wyverns never proactively target players or allies.
@@ -496,6 +646,9 @@ public class YoungWyvernEntity extends Monster implements EnemyAttackMob, Ownabl
         tag.putInt("CalmTicks", calmTicks());
         tag.putBoolean("Sitting", isSitting());
         tag.putBoolean("WildAdult", this.entityData.get(DATA_WILD_ADULT));
+        tag.putInt("GrowthTicks", growthTicks());
+        tag.putInt("GrowthStage", this.entityData.get(DATA_GROWTH_STAGE));
+        tag.putInt("FedTicks", fedTicks);
     }
 
     @Override
@@ -511,6 +664,15 @@ public class YoungWyvernEntity extends Monster implements EnemyAttackMob, Ownabl
         this.entityData.set(DATA_CALM_TICKS, tag.getInt("CalmTicks"));
         this.entityData.set(DATA_SITTING, tag.getBoolean("Sitting"));
         this.entityData.set(DATA_WILD_ADULT, tag.getBoolean("WildAdult"));
+        int savedGrowth = tag.getInt("GrowthTicks");
+        this.entityData.set(DATA_GROWTH_TICKS, savedGrowth);
+        WyvernGrowthStage stage = tag.contains("GrowthStage")
+                ? WyvernGrowthStage.byIndex(tag.getInt("GrowthStage"))
+                : WyvernGrowthStage.fromGrowthTicks(savedGrowth);
+        this.fedTicks = tag.getInt("FedTicks");
+        this.entityData.set(DATA_GROWTH_STAGE, stage.index());
+        applyGrowthAttributes(stage);
+        this.refreshDimensions();
         if (isTamed()) {
             setPersistenceRequired();
         }
