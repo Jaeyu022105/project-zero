@@ -14,6 +14,8 @@ public final class ServerConfig {
     public static final ForgeConfigSpec.IntValue MAX_RANGE;
     public static final ForgeConfigSpec.IntValue BLOCKS_PER_TICK;
     public static final ForgeConfigSpec.IntValue MAX_DEBRIS;
+    public static final ForgeConfigSpec.IntValue MAX_BARRAGE;
+    public static final ForgeConfigSpec.BooleanValue ULT_POSE_LOCK;
     public static final ForgeConfigSpec.BooleanValue RUIN_WORLD_DAMAGE;
     public static final ForgeConfigSpec.BooleanValue RUIN_BEAM_BREAKS;
     public static final ForgeConfigSpec.ConfigValue<java.util.List<? extends String>> RUIN_BEAM_SPARED;
@@ -35,6 +37,10 @@ public final class ServerConfig {
                 .defineInRange("blastBlocksPerTick", 2500, 100, 20000);
         MAX_DEBRIS = b.comment("Most flying debris chunks one blast may throw.")
                 .defineInRange("maxDebris", 1800, 0, 4000);
+        MAX_BARRAGE = b.comment("Most shots one barrage ultimate fires (meteors, rays, bolts, blades).")
+                .defineInRange("maxBarrage", 1200, 10, 4000);
+        ULT_POSE_LOCK = b.comment("Ultimates hold the caster still in their casting pose through the wind-up.")
+                .define("ultimatePoseLock", true);
         b.pop();
         b.comment("Staff of Condensed Ruin").push("condensedRuin");
         RUIN_WORLD_DAMAGE = b.comment("Grand Detonation and Scatter Barrage break blocks (the gamerule projectzero:magicTerrain.condensedRuin also applies).")
@@ -116,6 +122,10 @@ public final class ServerConfig {
         } catch (IllegalStateException ignored) {
         }
         return out;
+    }
+
+    public static int maxBarrage() {
+        return get(MAX_BARRAGE, 1200);
     }
 
     public static int maxDebris() {

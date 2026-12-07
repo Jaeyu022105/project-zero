@@ -51,6 +51,11 @@ public record SpellFxPacket(int kind, double x0, double y0, double z0, double x1
     public static final int KIND_DOME = 15;
     /** Great Lattice: (x0..) centre, (x1..) normal, width = half width, extra = half height ×100. */
     public static final int KIND_LATTICE = 16;
+    /**
+     * Ground torn loose by an ultimate's wind-up: (x0..) where it starts, (x1..) where it hovers, width = size,
+     * rgb = ticks to rise, extra = block state id. extra -1 instead drops every lifted chunk within width of (x0..).
+     */
+    public static final int KIND_LIFT = 17;
 
     public static void encode(SpellFxPacket m, FriendlyByteBuf buf) {
         buf.writeByte(m.kind);

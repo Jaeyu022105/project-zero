@@ -142,6 +142,7 @@ public final class Ultimates {
                 center.z, 0, 0, 0, (float) radius, el.edge, ticks, el.ordinal()));
         if (cinematic) {
             DreadSounds.windup(p.serverLevel(), center, radius);
+            UltimateSequence.start(p, center, radius, el, ticks);
             ModNetwork.sendToPlayer(p, new SpellFxPacket(SpellFxPacket.KIND_CINEMATIC, center.x, center.y, center.z,
                     0, 0, 0, (float) radius, el.edge, MagicRules.cinematicTicks(radius), el.ordinal()));
         }
@@ -170,9 +171,12 @@ public final class Ultimates {
         RandomSource rnd = p.getRandom();
         int[] scarBudget = {MagicRules.SCAR_CAP};
         // Spaced so no more than METEOR_MAX_IN_FLIGHT are in the air at once.
-        int gap = Math.max((int) Math.ceil(flight / (double) MagicRules.METEOR_MAX_IN_FLIGHT), span / Math.max(1, count));
+        int every = MagicRules.carveEvery(count);
+        int gap = Math.max((int) Math.ceil(flight / (double) (MagicRules.METEOR_MAX_IN_FLIGHT * every)), span / Math.max(1, count));
+        int perGap = gap <= 1 && count > span ? (int) Math.ceil(count / (double) Math.max(1, span)) : 1;
         for (int k = 0; k < count; k++) {
-            int start = 10 + k * gap;
+            int start = 10 + (k / perGap) * gap;
+            boolean carves = k % every == 0;
             // The last meteor is the great one: it falls on the centre and blows an ultimate's crater.
             boolean great = k == count - 1;
             Vec3 ground = great ? center : inDisc(rnd, center, r);
@@ -193,7 +197,7 @@ public final class Ultimates {
                 level.sendParticles(ParticleTypes.LARGE_SMOKE, land.x, land.y + 0.5, land.z, 8, 0.8, 0.4, 0.8, 0.02);
                 level.playSound(null, land.x, land.y, land.z, SoundEvents.GENERIC_EXPLODE.value(), SoundSource.PLAYERS, 1.6F, 0.7F);
                 // Each meteor blows a real crater (owner, 2026-12-06); the rim takes the element.
-                ElementBlast.crater(p, "skyfall", land, crater, el);
+                if (carves || great) ElementBlast.crater(p, "skyfall", land, crater, el);
                 if (scarBudget[0] > 0 && !BlockBlast.enabled(level, "skyfall")) {
                     BlockPos c0 = BlockPos.containing(land.x, land.y - 1, land.z);
                     scarBudget[0] -= TerrainScars.scar(level, p, TerrainScars.surfaceDisc(level, c0, 1.6),
@@ -214,7 +218,8 @@ public final class Ultimates {
         JsonObject params = c.skill().params();
         Vec3 center = target(p);
         double r = radius(c);
-        int rays = (int) Math.min(i(params, "max_rays", 60), i(params, "rays", 24) + r * 1.5);
+        int rays = MagicRules.barrage((int) Math.min(i(params, "max_rays", 60), i(params, "rays", 24) + r * 1.5), c.level());
+        int every = MagicRules.carveEvery(rays);
         int span = i(params, "duration_ticks", 60);
         double dmg = c.damage(d(params, "damage", 7.0));
         MagicElement el = c.spec().element();
@@ -222,6 +227,7 @@ public final class Ultimates {
         level.playSound(null, center.x, center.y + 20, center.z, SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, 4.0F, 0.6F);
         RandomSource rnd = p.getRandom();
         for (int k = 0; k < rays; k++) {
+            final int kk = k;
             int at = 15 + k * span / rays;
             Vec3 ground = inDisc(rnd, center, r);
             Vec3 land = surface(level, ground.x, ground.z, center.y);
@@ -231,7 +237,7 @@ public final class Ultimates {
                 ModNetwork.sendToTrackingAndSelf(p, new SpellFxPacket(SpellFxPacket.KIND_BEAM, top.x, top.y, top.z,
                         land.x, land.y, land.z, (float) (0.35 * c.scale()), el.edge, 10, 2));
                 for (LivingEntity e : victims(p, land, 1.4, 3)) MagicDamage.hit(p, e, dmg, 4.0, el, null, HitJuice.Weight.LIGHT);
-                ElementBlast.crater(p, "starfallLattice", land, ElementBlast.radius(c, ElementBlast.Tier.BOLT) * 1.3, el);
+                if (kk % every == 0) ElementBlast.crater(p, "starfallLattice", land, ElementBlast.radius(c, ElementBlast.Tier.BOLT) * 1.3, el);
                 level.sendParticles(Fx.spark(el.edge, 1.0F), land.x, land.y + 0.2, land.z, 5, 0.2, 0.1, 0.2, 0.15);
                 if (rnd.nextInt(4) == 0) level.playSound(null, land.x, land.y, land.z, SoundEvents.BEACON_POWER_SELECT,
                         SoundSource.PLAYERS, 0.8F, 1.8F);
@@ -261,7 +267,8 @@ public final class Ultimates {
         JsonObject params = c.skill().params();
         Vec3 center = target(p);
         double r = radius(c);
-        int strikes = (int) Math.min(i(params, "max_strikes", 40), i(params, "strikes", 12) + r);
+        int strikes = MagicRules.barrage((int) Math.min(i(params, "max_strikes", 40), i(params, "strikes", 12) + r), c.level());
+        int every = MagicRules.carveEvery(strikes);
         int span = i(params, "duration_ticks", 80);
         double dmg = c.damage(d(params, "damage", 10.0));
         MagicElement el = c.spec().element();
@@ -269,6 +276,7 @@ public final class Ultimates {
         RandomSource rnd = p.getRandom();
         List<LivingEntity> foes = victims(p, center, r, 8);
         for (int k = 0; k < strikes; k++) {
+            final int kk = k;
             int at = 15 + k * span / strikes;
             // Half the bolts seek a foe in the area, the rest fall at random.
             LivingEntity seek = !foes.isEmpty() && k % 2 == 0 ? foes.get(rnd.nextInt(foes.size())) : null;
@@ -286,7 +294,7 @@ public final class Ultimates {
                     ImpactFrames.onHit(p, e, MagicDamage.hit(p, e, dmg * (MagicRules.isWet(e) ? 1.25 : 1.0), 6.0, el, null, HitJuice.Weight.HEAVY));
                 }
                 // Each bolt blasts a scorched pit lined with fulgurite glass.
-                ElementBlast.crater(p, "stormcall", land, ElementBlast.radius(c, ElementBlast.Tier.MID) * 0.8, el);
+                if (kk % every == 0) ElementBlast.crater(p, "stormcall", land, ElementBlast.radius(c, ElementBlast.Tier.MID) * 0.8, el);
             });
         }
         // The storm ends with one great bolt on the centre: an ultimate's crater.

@@ -428,7 +428,34 @@ public final class MagicRules {
 
     /** meteorCount = min(48, 12 + (level − 75) / 2). */
     public static int meteorCount(int level) {
-        return Math.min(48, 12 + Math.max(0, level - 75) / 2);
+        return barrage(Math.min(48, 12 + Math.max(0, level - 75) / 2), level);
+    }
+
+    /**
+     * Feel. Barrage ultimates (Skyfall, Starfall Lattice, Stormcall, Blade Rain, Hanging Armory) fire this many
+     * times their base count at level 200 (God Wand scale, owner 2026-12-07), less at lower levels; the server
+     * option maxBarrage (default 1200) caps one cast.
+     */
+    public static final double BARRAGE_MULT_AT_CAP = 5.0;
+    /** Feel. Only this many shots of one barrage carve their own crater; the rest strike without one. */
+    public static final int BARRAGE_CARVING_SHOTS = 48;
+    /** Feel. Ultimate sequence: longest wind-up held in the pose, sky rings that assemble, their height step. */
+    public static final int ULT_SEQUENCE_MAX_WINDUP = 80, ULT_SEQUENCE_RINGS = 5;
+    public static final double ULT_SEQUENCE_RING_STEP = 6.0;
+    /** Feel. Lifted ground hovers this long past the wind-up before it is flung anyway. */
+    public static final int ULT_SEQUENCE_HOLD = 60;
+    /** Feel. Chunks of ground lifted per block of ultimate radius (capped by maxDebris / 6). */
+    public static final double ULT_SEQUENCE_LIFTS_PER_RADIUS = 1.2;
+
+    public static int barrage(int base, int level) {
+        double k = (terrainLevelFactor(level) - 0.35) / 0.65;
+        int n = (int) Math.round(base * (1 + (BARRAGE_MULT_AT_CAP - 1) * k));
+        return Math.max(1, Math.min(com.projectzero.config.ServerConfig.maxBarrage(), n));
+    }
+
+    /** Of {@code count} shots, every this-many-th carves a crater (so a barrage carves about 48). */
+    public static int carveEvery(int count) {
+        return Math.max(1, (int) Math.ceil(count / (double) BARRAGE_CARVING_SHOTS));
     }
 
     // ---- Element specialty and weather-shaping (§7b, §12d2, M12b) ----

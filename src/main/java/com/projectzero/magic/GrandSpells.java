@@ -569,7 +569,9 @@ public final class GrandSpells {
         Vec3 target = aim(p, d(params, "range", 48.0));
         double r = c.area(d(params, "radius", 6.0)) * (0.8 + 0.2 * Math.max(1, c.tier()));
         int ticks = i(params, "duration_ticks", 60);
-        int perTick = Math.max(1, (int) Math.round(d(params, "blades_per_tick", 2.0) * (1 + 0.5 * Math.max(0, c.tier() - 1))));
+        int basePerTick = Math.max(1, (int) Math.round(d(params, "blades_per_tick", 2.0) * (1 + 0.5 * Math.max(0, c.tier() - 1))));
+        // God Wand scale: the blade count grows with level up to the barrage cap.
+        int perTick = Math.max(1, MagicRules.barrage(basePerTick * ticks, c.level()) / Math.max(1, ticks));
         double dmg = c.damage(d(params, "damage", 5.0));
         RandomSource rnd = level.getRandom();
         ModNetwork.sendToTrackingAndSelf(p, new SpellFxPacket(SpellFxPacket.KIND_SKY, target.x, target.y + 18, target.z, 0, 0, 0,

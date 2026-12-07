@@ -131,6 +131,7 @@ public final class MagicRenderer {
                 case SpellFxPacket.KIND_METEOR -> meteor(pose, buffers, camera, fx, partial, cam);
                 case SpellFxPacket.KIND_CONJURE -> conjure(pose, buffers, mc, camera, fx, partial, cam);
                 case SpellFxPacket.KIND_DEBRIS -> debris(pose, buffers, mc, fx, partial, cam);
+                case SpellFxPacket.KIND_LIFT -> lift(pose, buffers, mc, fx, partial, cam);
                 case SpellFxPacket.KIND_DOME -> dome(pose, buffers, fx, partial, cam);
                 case SpellFxPacket.KIND_LATTICE -> lattice(pose, buffers, fx, partial, cam);
                 default -> {}
@@ -171,6 +172,31 @@ public final class MagicRenderer {
         if (axis.lengthSquared() < 1.0E-4F) axis.set(0, 1, 0);
         axis.normalize();
         float spin = (8F + seed.nextFloat() * 14F) * t;
+        int light = net.minecraft.client.renderer.LevelRenderer.getLightColor(mc.level, net.minecraft.core.BlockPos.containing(x, y, z));
+        pose.translate(x - cam.x, y - cam.y, z - cam.z);
+        pose.mulPose(new org.joml.Quaternionf().rotateAxis(spin * Mth.DEG_TO_RAD, axis));
+        pose.scale(s, s, s);
+        pose.translate(-0.5F, -0.5F, -0.5F);
+        mc.getBlockRenderer().renderSingleBlock(st, pose, buffers, light, net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY);
+    }
+
+    /** A chunk of ground an ultimate's wind-up tears loose: eases up to hover, turning slowly and bobbing. */
+    private static void lift(PoseStack pose, MultiBufferSource buffers, Minecraft mc, ClientMagicFx.Fx fx,
+                             float partial, Vec3 cam) {
+        SpellFxPacket m = fx.m;
+        net.minecraft.world.level.block.state.BlockState st = net.minecraft.world.level.block.Block.stateById(m.extra());
+        if (st.isAir() || st.getRenderShape() != net.minecraft.world.level.block.RenderShape.MODEL) return;
+        float t = fx.age + partial;
+        float k = Mth.clamp(t / Math.max(1, m.rgb()), 0F, 1F);
+        float e = 1F - (1F - k) * (1F - k) * (1F - k); // ease out
+        java.util.Random seed = new java.util.Random(fx.hashCode());
+        float bob = k >= 1F ? 0.25F * Mth.sin(t * 0.15F + seed.nextFloat() * 6F) : 0F;
+        double x = Mth.lerp(e, m.x0(), m.x1()), y = Mth.lerp(e, m.y0(), m.y1()) + bob, z = Mth.lerp(e, m.z0(), m.z1());
+        float s = m.width() * Mth.clamp(t / 6F, 0.3F, 1F);
+        org.joml.Vector3f axis = new org.joml.Vector3f(seed.nextFloat() - 0.5F, seed.nextFloat() - 0.5F, seed.nextFloat() - 0.5F);
+        if (axis.lengthSquared() < 1.0E-4F) axis.set(0, 1, 0);
+        axis.normalize();
+        float spin = (1.5F + seed.nextFloat() * 3F) * t * e;
         int light = net.minecraft.client.renderer.LevelRenderer.getLightColor(mc.level, net.minecraft.core.BlockPos.containing(x, y, z));
         pose.translate(x - cam.x, y - cam.y, z - cam.z);
         pose.mulPose(new org.joml.Quaternionf().rotateAxis(spin * Mth.DEG_TO_RAD, axis));

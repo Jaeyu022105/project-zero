@@ -439,7 +439,7 @@ public final class WorldbreakerSpells {
         ServerPlayer p = c.player();
         ServerLevel level = p.serverLevel();
         MagicElement el = c.spec().element();
-        int count = i(c, "swords", 48);
+        int count = MagicRules.barrage(i(c, "swords", 48), c.level());
         int ticks = i(c, "duration_ticks", 400);
         int waveEvery = i(c, "wave_every_ticks", 20);
         int wave = i(c, "wave_size", 6);
