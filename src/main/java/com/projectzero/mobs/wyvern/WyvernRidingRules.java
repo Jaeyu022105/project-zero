@@ -22,7 +22,7 @@ public final class WyvernRidingRules {
     /** Initial forward speed on adult takeoff (blocks/tick). */
     public static final double ADULT_TAKEOFF_SPEED = 0.78;
     /** Stamina consumed by an adult ground takeoff beat. */
-    public static final float TAKEOFF_STAMINA_COST = 8.0F;
+    public static final float TAKEOFF_STAMINA_COST = 15.0F;
     /** Upward hop velocity for a ridden young wyvern (cannot sustain flight). */
     public static final double YOUNG_HOP_LIFT = 0.56;
     /** Upward hop velocity for a ridden juvenile wyvern. */
@@ -99,15 +99,39 @@ public final class WyvernRidingRules {
     /** Cooldown ticks between wall-crash damage ticks. */
     public static final int WALL_CRASH_COOLDOWN = 20;
 
-    // ---- flight stamina (mount's stamina, NOT player's; 6 s continuous flapping on a full bar)
-    /** Full stamina bar = 120 ticks = 6.0 seconds of continuous flapping. */
-    public static final float MAX_FLIGHT_STAMINA = 120.0F;
+    // ---- flight stamina (mount's stamina, NOT player's; 20 s continuous flapping on a full bar)
+    /** Full stamina bar = 400 ticks = 20 seconds of continuous flapping (owner: 6 s ran out too fast). */
+    public static final float MAX_FLIGHT_STAMINA = 400.0F;
     /** Stamina spent per tick while holding jump to flap. */
     public static final float STAMINA_DRAIN_FLAP = 1.0F;
     /** Stamina regenerated per tick while gliding (not flapping). */
-    public static final float STAMINA_REGEN_GLIDE = 0.45F;
+    public static final float STAMINA_REGEN_GLIDE = 0.60F;
     /** Stamina regenerated per tick while grounded or in water. */
-    public static final float STAMINA_REGEN_GROUND = 1.50F;
+    public static final float STAMINA_REGEN_GROUND = 2.50F;
+
+    // ---- hover (hold back while flying): stop in the air, jump flaps upward
+    /** Forward speed kept per tick while braking into a hover. */
+    public static final double HOVER_SPEED_DRAG = 0.90;
+    /** Sideways drift speed from left/right while hovering (blocks/tick). */
+    public static final double HOVER_STRAFE_SPEED = 0.18;
+    /** Climb speed while flapping in a hover, and the slow sink without flapping (blocks/tick). */
+    public static final double HOVER_RISE = 0.22;
+    public static final double HOVER_SINK = 0.03;
+
+    // ---- stunts: pull up past vertical to loop, tap left/right to barrel roll
+    /** Rider look pitch (degrees up) and flight pitch that start a loop. */
+    public static final float LOOP_TRIGGER_LOOK_DEG = 75.0F;
+    public static final float LOOP_TRIGGER_PITCH_DEG = 50.0F;
+    /** Minimum airspeed to loop or roll (blocks/tick). */
+    public static final double LOOP_MIN_SPEED = 0.70;
+    public static final double ROLL_MIN_SPEED = 0.45;
+    /** Length of a full loop and a barrel roll in ticks. */
+    public static final int LOOP_TICKS = 40;
+    public static final int ROLL_TICKS = 14;
+    /** Peak sideways speed of the barrel roll's dodge (blocks/tick). */
+    public static final double ROLL_SIDESTEP = 0.45;
+    /** Stamina spent per loop or roll. */
+    public static final float STUNT_STAMINA_COST = 12.0F;
 
     // ---- server validation & rider attacks
     /** Server-side speed slack above MAX_DIVE_SPEED before clamping client flight speed. */

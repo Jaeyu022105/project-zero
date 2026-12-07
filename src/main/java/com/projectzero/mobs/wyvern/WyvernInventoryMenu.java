@@ -36,7 +36,7 @@ public final class WyvernInventoryMenu extends AbstractContainerMenu {
         this.container = wyvern != null ? wyvern.mountInventory() : new SimpleContainer(WYVERN_SLOT_COUNT);
 
         // Slot 0: Saddle slot (accepts only Wyvern Saddle).
-        this.addSlot(new Slot(this.container, SADDLE_SLOT, 62, 28) {
+        this.addSlot(new Slot(this.container, SADDLE_SLOT, 44, 28) {
             @Override
             public boolean mayPlace(ItemStack stack) {
                 return stack.is(ModItems.WYVERN_SADDLE.get());
@@ -49,7 +49,7 @@ public final class WyvernInventoryMenu extends AbstractContainerMenu {
         });
 
         // Slot 1: Reserved future Wyvern Armor slot (TODO: unlock when wyvern armor ships).
-        this.addSlot(new Slot(this.container, ARMOR_SLOT_TODO, 98, 28) {
+        this.addSlot(new Slot(this.container, ARMOR_SLOT_TODO, 116, 28) {
             @Override
             public boolean mayPlace(ItemStack stack) {
                 return false;

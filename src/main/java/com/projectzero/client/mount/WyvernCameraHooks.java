@@ -2,38 +2,77 @@ package com.projectzero.client.mount;
 
 import com.projectzero.ProjectZero;
 import com.projectzero.mobs.wyvern.YoungWyvernEntity;
+import net.minecraft.client.Camera;
+import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.core.BlockPos;
+import net.minecraft.util.Mth;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.ViewportEvent;
+import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
+import java.lang.reflect.Field;
+import java.lang.reflect.Modifier;
+
 /**
- * Camera hook entry points while riding a flying {@link YoungWyvernEntity} (§23h).
- * Currently returns neutral values; Claude fills in chase-camera framing, FOV widening,
- * banking roll, wingtip wind streaks, and low-water downdraft splash.
+ * Riding camera for a {@link YoungWyvernEntity} (§23f, §23h).
  *
- * <p>TODO(claude-art): implement chase camera, FOV speed widening, camera roll, wind streaks, and water-skim splash.
+ * <ul>
+ *   <li>First or third person: F5 picks the view as usual. The view you ride in is remembered, so
+ *       mounting a wyvern switches to it (third person the first time) and dismounting puts back the
+ *       view you had on foot.</li>
+ *   <li>Third person is a chase camera: it sits further back as the wyvern grows and speeds up,
+ *       eases in and out, looks over the wyvern's back, and never clips into walls.</li>
+ *   <li>Flight widens the field of view with speed and rolls the view with the bank.</li>
+ *   <li>Loops and barrel rolls turn the camera with the wyvern, so the world goes upside down.</li>
+ * </ul>
  */
 @Mod.EventBusSubscriber(modid = ProjectZero.MOD_ID, bus = Mod.EventBusSubscriber.Bus.FORGE, value = Dist.CLIENT)
 public final class WyvernCameraHooks {
     private WyvernCameraHooks() {}
 
-    /**
-     * Additive FOV delta in degrees for the current flight {@code speed} (blocks/tick).
-     * Neutral hook (returns 0.0); Claude fills in speed-based FOV widening.
-     */
+    private static CameraType ridingView = CameraType.THIRD_PERSON_BACK;
+    private static CameraType viewOnFoot = null;
+    private static boolean wasRiding = false;
+    private static double chaseDistance = -1.0;
+
+    private static Field positionField;
+    private static Field blockPosField;
+    private static boolean reflectionFailed = false;
+
+    /** Additive FOV in degrees for the flight {@code speed} (blocks/tick): up to +14 at dive speed. */
     public static double fov(float speed) {
-        return 0.0;
+        return Mth.clamp((speed - 0.55F) * 9.0F, 0.0F, 14.0F);
     }
 
-    /**
-     * Additive camera roll in degrees for the current flight {@code bank} (degrees, +right / -left).
-     * Neutral hook (returns 0.0F); Claude fills in banking roll feel.
-     */
+    /** Camera roll in degrees for the flight {@code bank} (degrees, +right / -left). */
     public static float roll(float bank) {
-        return 0.0F;
+        return bank * 0.35F;
+    }
+
+    @SubscribeEvent
+    public static void onClientTick(TickEvent.ClientTickEvent.Post event) {
+        Minecraft mc = Minecraft.getInstance();
+        LocalPlayer player = mc.player;
+        boolean riding = player != null && player.getVehicle() instanceof YoungWyvernEntity;
+        if (riding && !wasRiding) {
+            viewOnFoot = mc.options.getCameraType();
+            mc.options.setCameraType(ridingView);
+            chaseDistance = -1.0;
+        } else if (riding) {
+            ridingView = mc.options.getCameraType();   // F5 while riding picks the riding view
+        } else if (wasRiding && viewOnFoot != null) {
+            mc.options.setCameraType(viewOnFoot);
+            viewOnFoot = null;
+        }
+        wasRiding = riding;
     }
 
     @SubscribeEvent
@@ -49,12 +88,84 @@ public final class WyvernCameraHooks {
 
     @SubscribeEvent
     public static void onComputeCameraAngles(ViewportEvent.ComputeCameraAngles event) {
-        YoungWyvernEntity wyvern = flyingMount();
-        if (wyvern == null) return;
+        Minecraft mc = Minecraft.getInstance();
+        LocalPlayer player = mc.player;
+        if (player == null || !(player.getVehicle() instanceof YoungWyvernEntity wyvern)) return;
         float partial = (float) event.getPartialTick();
-        float r = roll(wyvern.bank(partial));
-        if (r != 0.0F) {
-            event.setRoll(event.getRoll() + r);
+        CameraType view = mc.options.getCameraType();
+        boolean front = view == CameraType.THIRD_PERSON_FRONT;
+
+        float stuntPitch = wyvern.stuntPitch(partial);
+        float stuntRoll = wyvern.stuntRoll(partial);
+        if (!front) {
+            if (stuntPitch != 0.0F) {
+                // In a loop the view follows the wyvern's nose over the top.
+                event.setYaw(wyvern.getYRot());
+                event.setPitch(stuntPitch);
+            }
+            float r = stuntRoll;
+            if (wyvern.isAirborneFlying()) r += roll(wyvern.bank(partial));
+            if (r != 0.0F) event.setRoll(event.getRoll() + r);
+        }
+
+        Camera camera = event.getCamera();
+        if (view == CameraType.THIRD_PERSON_BACK) {
+            chase(camera, wyvern, player, event.getYaw(), event.getPitch(), partial);
+        } else if (view == CameraType.FIRST_PERSON && (stuntPitch != 0.0F || stuntRoll != 0.0F)) {
+            // Upside down the rider's eyes are under the seat, not above the feet.
+            Vec3 eye = wyvern.riderSeat(partial).add(wyvern.riderUp(partial).scale(player.getEyeHeight() - 0.6));
+            setCameraPosition(camera, eye);
+        }
+    }
+
+    /** Chase camera: behind and above the wyvern along the view direction, eased, wall-safe. */
+    private static void chase(Camera camera, YoungWyvernEntity wyvern, LocalPlayer player,
+                              float yaw, float pitch, float partial) {
+        float v = wyvern.visualScale();
+        float speed = wyvern.isAirborneFlying() ? wyvern.airspeed(partial) : 0.0F;
+        double target = 2.6 + 2.7 * v + Mth.clamp(speed, 0.0F, 2.2F) * 2.2;
+        chaseDistance = chaseDistance < 0.0 ? target : Mth.lerp(0.08, chaseDistance, target);
+
+        float yr = yaw * Mth.DEG_TO_RAD;
+        float pr = pitch * Mth.DEG_TO_RAD;
+        Vec3 forward = new Vec3(-Mth.sin(yr) * Mth.cos(pr), -Mth.sin(pr), Mth.cos(yr) * Mth.cos(pr));
+        Vec3 up = new Vec3(-Mth.sin(yr) * Mth.sin(pr), Mth.cos(pr), Mth.cos(yr) * Mth.sin(pr));
+        Vec3 centre = wyvern.riderSeat(partial).subtract(wyvern.riderUp(partial).scale(0.25 * v));
+        // Look over the wyvern's back so it sits in the lower half of the screen.
+        Vec3 pivot = centre.add(up.scale(0.55 * v + 0.4));
+        Vec3 want = pivot.subtract(forward.scale(chaseDistance));
+
+        BlockHitResult hit = wyvern.level().clip(new ClipContext(pivot, want, ClipContext.Block.VISUAL,
+                ClipContext.Fluid.NONE, player));
+        if (hit.getType() != HitResult.Type.MISS) {
+            want = hit.getLocation().add(forward.scale(0.35));
+        }
+        setCameraPosition(camera, want);
+    }
+
+    private static void setCameraPosition(Camera camera, Vec3 pos) {
+        if (reflectionFailed) return;
+        try {
+            if (positionField == null) {
+                for (Field f : Camera.class.getDeclaredFields()) {
+                    if (Modifier.isStatic(f.getModifiers())) continue;
+                    if (f.getType() == Vec3.class && positionField == null) {
+                        f.setAccessible(true);
+                        positionField = f;
+                    } else if (f.getType() == BlockPos.MutableBlockPos.class && blockPosField == null) {
+                        f.setAccessible(true);
+                        blockPosField = f;
+                    }
+                }
+                if (positionField == null) throw new NoSuchFieldException("Camera Vec3 position");
+            }
+            positionField.set(camera, pos);
+            if (blockPosField != null) {
+                ((BlockPos.MutableBlockPos) blockPosField.get(camera)).set(pos.x, pos.y, pos.z);
+            }
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            reflectionFailed = true;
+            ProjectZero.LOGGER.warn("Wyvern chase camera disabled: could not move the camera", e);
         }
     }
 

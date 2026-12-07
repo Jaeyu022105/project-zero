@@ -179,6 +179,55 @@ def build() -> Part:
     for side, s in (("left", 1), ("right", -1)):
         bl = barb.add(Part(f"{side}_barb_blade", (s * 0.6, 0, 1.0), (0, s * -0.55, 0)))
         bl.box("barb", -0.2 if s > 0 else -4.6, -0.3, 0, 4.8, 0.6, 5.5, side == "right")
+
+    # ---- riding saddle (shown only when saddled; back plates 1 and 2 hide under it). The rider's seat
+    # height in YoungWyvernEntity.SEAT_* follows the top of this seat.
+    saddle = body.add(Part("saddle", (0, -6.0, -5.0), (0, 0, 0)))
+    saddle.box("leather", -4.2, -1.6, -4.2, 8.4, 1.6, 8.6)        # seat
+    saddle.box("leather_dark", -3.6, -3.2, 3.0, 7.2, 1.8, 1.6)    # cantle (back rest)
+    saddle.box("leather_dark", -1.4, -3.4, -4.4, 2.8, 2.0, 1.4)   # pommel
+    saddle.box("metal", -0.6, -4.2, -4.2, 1.2, 0.9, 1.0)          # pommel cap
+    saddle.box("leather_dark", -5.0, -0.6, -3.6, 10.0, 0.6, 7.4)  # saddle cloth under the seat
+    for side, s in (("left", 1), ("right", -1)):
+        m = side == "right"
+        flap = saddle.add(Part(f"{side}_saddle_flap", (s * 6.1, 0.0, 0.0), (0, 0, s * -0.06)))
+        flap.box("leather", -0.3, 0, -0.6, 0.6, 6.0, 6.2, m)
+        flap.box("leather_dark", -0.4, 6.0, 1.4, 0.8, 7.0, 2.0, m)  # girth strap down the flank
+        stir = flap.add(Part(f"{side}_stirrup", (s * 0.5, 5.6, 4.4), (0, 0, s * 0.10)))
+        stir.box("leather_dark", -0.25, 0, -0.3, 0.5, 3.0, 0.6, m)
+        stir.box("metal", -0.4, 3.0, -1.0, 0.8, 0.6, 2.0, m)
+    saddle.box("leather_dark", -5.0, 13.0, 1.4, 10.0, 0.6, 2.0)  # girth under the keel
+    saddle.box("metal", -0.8, 12.8, 1.2, 1.6, 1.0, 2.4)          # girth buckle
+
+    # ---- adult-only detail (YoungWyvernModel shows parts named adult_* only on adults)
+    head = body.children[[c.name for c in body.children].index("neck1")]
+    for nm in ("neck2", "neck3", "head"):
+        head = head.children[[c.name for c in head.children].index(nm)]
+    nose = head.add(Part("adult_nose_horn", (0, -2.3, -13.6), (-0.45, 0, 0)))
+    nose.box("horn", -0.6, -2.6, -0.6, 1.2, 2.6, 1.2)
+    nose.box("horntip", -0.35, -3.8, -0.35, 0.7, 1.2, 0.7)
+    for side, s in (("left", 1), ("right", -1)):
+        m = side == "right"
+        ck = head.add(Part(f"adult_{side}_cheek_spikes", (s * 3.3, 0.6, -3.2), (0.25, s * 0.95, 0)))
+        ck.box("horn", -0.4, -0.4, 0, 0.8, 0.8, 3.6, m)
+        ck.box("horn", -0.3, 0.6, 0.4, 0.6, 0.6, 2.6, m)
+        crown = head.add(Part(f"adult_{side}_crown_horn", (s * 1.2, -3.6, -0.6), (0.95, s * 0.12, 0)))
+        crown.box("horn", -0.5, -0.5, 0, 1.0, 1.0, 4.2, m)
+        crown.box("horntip", -0.3, -0.3, 4.2, 0.6, 0.6, 2.0, m)
+        sh = body.add(Part(f"adult_{side}_shoulder_spikes", (s * 4.6, -6.4, -10.0), (-0.45, 0, s * 0.45)))
+        sh.box("plate", -0.4, -3.4, -1.0, 0.8, 3.4, 2.0, m)
+        sh.box("plate", -0.3, -2.4, 1.6, 0.6, 2.4, 1.6, m)
+        hp = hips.add(Part(f"adult_{side}_hip_spike", (s * 4.2, -4.6, 3.0), (-0.6, 0, s * 0.55)))
+        hp.box("plate", -0.35, -2.8, -0.9, 0.7, 2.8, 1.8, m)
+    seg = hips
+    for k in range(4):
+        seg = seg.children[[c.name for c in seg.children].index(f"tail{k + 1}")]
+        w = dims[k][0]
+        for side, s in (("left", 1), ("right", -1)):
+            m = side == "right"
+            bl = seg.add(Part(f"adult_{side}_tail_blade_{k}", (s * (w / 2 - 0.2), -0.6, dims[k][2] * 0.55),
+                              (-0.2, s * 0.85, 0)))
+            bl.box("plate", -0.25, -0.5, 0, 0.5, 1.0, max(1.4, 3.2 - k * 0.5), m)
     return root
 
 
@@ -197,6 +246,9 @@ PAL = {
     "tooth": ((204, 194, 168), (228, 220, 196), (150, 140, 118)),
     "barb": ((58, 20, 24), (120, 40, 36), (26, 8, 10)),
     "eye": ((255, 168, 40), (255, 214, 120), (20, 6, 4)),
+    "leather": ((92, 54, 32), (122, 76, 44), (58, 32, 18)),
+    "leather_dark": ((56, 32, 20), (80, 48, 30), (32, 18, 10)),
+    "metal": ((150, 128, 84), (196, 176, 120), (84, 70, 44)),
 }
 
 
@@ -272,6 +324,16 @@ def paint(root: Part):
                             if b.mat == "horn" and (x - iu0) % 3 == 0:
                                 c = lerp(c, lo, 0.35)  # growth rings
                             c = jitter(c, 4)
+                        elif b.mat in ("leather", "leather_dark"):
+                            # stitched leather: a stitch line one pixel in from each edge
+                            edge = x in (iu0 + 1, iu1 - 2) or y in (iv0 + 1, iv1 - 2)
+                            c = lerp(hi, lo, fy * 0.8)
+                            if edge and fw > 3 and fh > 3 and (x + y) % 2 == 0:
+                                c = lerp(c, (196, 170, 120), 0.6)
+                            c = jitter(c, 4)
+                        elif b.mat == "metal":
+                            c = hi if (fy < 0.3) else lerp(base, lo, fy)
+                            c = jitter(c, 3)
                         elif b.mat == "plate":
                             c = lerp(hi, lo, fy)
                             c = jitter(c, 5)
@@ -334,6 +396,17 @@ def main():
                       ("thumb", "FOLD_THUMB")):
         src = re.sub(rf"static final float\[\] {name} = \{{[^}}]*\}};", f"static final float[] {name} = {arr(FOLD[key])};", src)
     src = re.sub(r"static final float\[\] FOLD_FINGERS = \{[^}]*\};", f"static final float[] FOLD_FINGERS = {arr(FOLD_FINGERS)};", src)
+    paths = []
+    def rec(part, trail):
+        for c in part.children:
+            t = trail + [c.name]
+            if c.name.startswith("adult_"):
+                paths.append(t)
+            else:
+                rec(c, t)
+    rec(root, [])
+    jp = ", ".join("{" + ", ".join(f'"{n}"' for n in t) + "}" for t in paths)
+    src = re.sub(r"static final String\[\]\[\] ADULT_PARTS = \{.*?\};", f"static final String[][] ADULT_PARTS = {{{jp}}};", src, flags=re.S)
     JAVA.write_text(src)
     if "--preview" in sys.argv:
         out = Path(sys.argv[sys.argv.index("--preview") + 1])

@@ -14,6 +14,14 @@ public final class WyvernRules {
     /** Real creature size: large winged drake (~8.5-block wingspan, imposing perched stance). */
     public static final float WYVERN_WIDTH = 2.40F;
     public static final float WYVERN_HEIGHT = 2.20F;
+    /** Hitbox caps so a grown wyvern still fits through the world (the model grows past them). */
+    public static final float MAX_HITBOX_WIDTH = 4.2F;
+    public static final float MAX_HITBOX_HEIGHT = 4.0F;
+    /** Base render scale of the model (YoungWyvernRenderer); multiplied by the growth stage. */
+    public static final float RENDER_SCALE = 1.38F;
+    /** Saddle seat top and offset ahead of the entity centre, in model blocks (tools/mobs/wyvern.py). */
+    public static final float SEAT_HEIGHT = 1.66F;
+    public static final float SEAT_FORWARD = 0.17F;
     public static final double WYVERN_HEALTH = 95.0;
     public static final double WYVERN_ATTACK = 11.5;
     public static final double WYVERN_ARMOR = 6.0;

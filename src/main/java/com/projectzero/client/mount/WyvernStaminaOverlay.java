@@ -8,6 +8,7 @@ import net.minecraft.client.gui.Gui;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.LayeredDraw;
 import net.minecraft.network.chat.Component;
+import net.minecraft.util.Mth;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -16,10 +17,9 @@ import net.minecraftforge.fml.common.Mod;
 import java.lang.reflect.Field;
 
 /**
- * Simple placeholder flight-stamina bar shown while riding a saddled {@link YoungWyvernEntity}.
- * Lives in {@code client/mount/} without touching {@code client/hud/*}.
- *
- * <p>TODO(claude-art): restyle with the System HUD / wing-stamina bar art.
+ * Slim flight-stamina bar under the crosshair while riding an adult {@link YoungWyvernEntity}; it fades
+ * out when the wyvern rests with a full bar (owner, 2026-12-07: the old bar was too big). Young and
+ * juvenile wyverns only show a small "glide only" note while gliding.
  */
 @Mod.EventBusSubscriber(modid = ProjectZero.MOD_ID, bus = Mod.EventBusSubscriber.Bus.FORGE, value = Dist.CLIENT)
 public final class WyvernStaminaOverlay {
@@ -47,6 +47,9 @@ public final class WyvernStaminaOverlay {
         }
     }
 
+    /** Bar alpha, eased: shown while flying or not full, fades out when resting full. */
+    private static float alpha = 0.0F;
+
     private static void render(GuiGraphics graphics, DeltaTracker deltaTracker) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.options.hideGui || mc.player == null) return;
@@ -55,30 +58,34 @@ public final class WyvernStaminaOverlay {
 
         int sw = mc.getWindow().getGuiScaledWidth();
         int sh = mc.getWindow().getGuiScaledHeight();
-        int barW = 124;
-        int barH = 6;
-        int x = (sw - barW) / 2;
-        int y = sh - 52;
+        int cx = sw / 2;
+        int y = sh / 2 + 12;   // a slim bar just under the crosshair, out of the way of the hotbar
 
-        // Outer frame
-        graphics.fill(x - 2, y - 2, x + barW + 2, y + barH + 2, 0xCC0A1220);
-        graphics.renderOutline(x - 2, y - 2, barW + 4, barH + 4, 0xFF3FD0FF);
-
-        if (wyvern.canFly()) {
-            float ratio = wyvern.flightStaminaRatio();
-            int fillW = Math.round(barW * ratio);
-            int color = ratio <= 0.15F ? 0xFFFF5252 : (wyvern.isFlapping() ? 0xFFFFD34D : 0xFF3FD0FF);
-            graphics.fill(x, y, x + barW, y + barH, 0xFF142236);
-            if (fillW > 0) {
-                graphics.fill(x, y, x + fillW, y + barH, color);
+        if (!wyvern.canFly()) {
+            // Young / juvenile: a small reminder only while gliding.
+            if (wyvern.isAirborneFlying()) {
+                Component label = Component.translatable("hud.projectzero.wyvern.glide_only");
+                graphics.pose().pushPose();
+                graphics.pose().scale(0.5F, 0.5F, 1.0F);
+                graphics.drawString(mc.font, label, (cx * 2) - mc.font.width(label) / 2, y * 2, 0xB0B0C8D8, true);
+                graphics.pose().popPose();
             }
-            Component label = Component.translatable("hud.projectzero.wyvern.flight_stamina");
-            graphics.drawString(mc.font, label, x + (barW - mc.font.width(label)) / 2, y - 11, 0xFF7FE8FF, true);
-        } else {
-            // Young / juvenile: glide-only indicator
-            graphics.fill(x, y, x + barW, y + barH, 0xFF1A2A3C);
-            Component label = Component.translatable("hud.projectzero.wyvern.glide_only");
-            graphics.drawString(mc.font, label, x + (barW - mc.font.width(label)) / 2, y - 11, 0xFFB0C8D8, true);
+            return;
+        }
+
+        float ratio = wyvern.flightStaminaRatio();
+        boolean show = wyvern.isAirborneFlying() || ratio < 0.999F;
+        alpha = Mth.clamp(alpha + (show ? 0.15F : -0.04F), 0.0F, 1.0F);
+        if (alpha <= 0.01F) return;
+        int a = (int) (alpha * 255) << 24;
+
+        int barW = 50;
+        int x = cx - barW / 2;
+        graphics.fill(x - 1, y - 1, x + barW + 1, y + 3, (int) (alpha * 0x99) << 24);
+        int fillW = Math.round(barW * ratio);
+        int rgb = ratio <= 0.15F ? 0xFF5252 : (wyvern.isFlapping() ? 0xFFD34D : 0x7FE8FF);
+        if (fillW > 0) {
+            graphics.fill(x, y, x + fillW, y + 2, a | rgb);
         }
     }
 }

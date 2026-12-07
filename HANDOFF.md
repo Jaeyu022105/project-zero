@@ -4672,3 +4672,26 @@ Place `projectzero:sect_post` with block-entity NBT `SectRole` set to the exact 
 **Verification Executed**
 - `gradlew build` (see thread).
 
+
+---
+## Session log: wyvern riding polish from Jaime's playtest (Claude, 2026-12-07)
+
+**Context:** Jaime rode the wyvern: Shift did not dismount, he was not centred, it kept moving forward, stamina ran out too fast and the bar was too big, no water, wanted first/third person with a chase view, loops and 360s, a much bigger and more detailed adult, and the gear screen labels overlapped.
+
+**Changes**
+- `YoungWyvernEntity`:
+  - `getPassengerAttachmentPoint` now rotates the seat by the body yaw. It returned world axes before, so the rider sat south of the wyvern. The seat sits on the saddle top (`WyvernRules.SEAT_*` x `visualScale()`).
+  - `shouldBlockSneakDismount` checks for ground or water under the hitbox (`nearGroundOrWater`), because the server's `onGround` is unreliable for a rider-controlled mount. The sticky `wasBrakingInAir` flag no longer blocks.
+  - Ground tolerance in `travelRiddenWyvern`; young glide speed follows forward input; adult hover (`tickAdultHover`); water floating, take-off from water, `skimWater` spray.
+  - Loop (`tickLoop`) and barrel roll, with `stuntPitch/stuntRoll` getters, `riderSeat/riderUp`, `getBoundingBoxForCulling`. Navigation stops while ridden.
+- `WyvernGrowthStage`: juvenile 1.5, adult 2.3. `WyvernRules`: hitbox caps, `RENDER_SCALE`, seat. `WyvernRidingRules`: stamina 400, regen 0.6/2.5, take-off 15, hover and stunt knobs.
+- `YoungWyvernRenderer`: scales by `visualScale()`, shadow grows, stunts rotate the body around its centre.
+- `tools/mobs/wyvern.py` + `YoungWyvernModel`: saddle parts (shown when saddled, back plates 1 and 2 hidden under it) and `adult_*` parts listed in `ADULT_PARTS` (shown on adults only). Texture regenerated.
+- New `client/mount/WyvernRiderPose` (rider turns with stunts). `WyvernCameraHooks`: remembered riding view, chase camera (moves `Camera` position through its `Vec3` field by type), FOV and roll, loop view. `WyvernStaminaOverlay`: slim fading bar. `WyvernInventoryScreen`/`Menu`: slots 72 px apart.
+
+**Verification**
+- Python generator ran; saddle preview checked. Java parse check only: the sandbox cannot reach maven.minecraftforge.net, so nothing was compiled. Jaime needs to run `build-main.bat` and test in game.
+
+**Open**
+- Stunts are client-side only (other players don't see the spin). Riding view is remembered per game session, not saved.
+- Watch for: setupRotations/RenderPlayerEvent signatures if the build complains; chase camera if `Camera` gains a second `Vec3` field.

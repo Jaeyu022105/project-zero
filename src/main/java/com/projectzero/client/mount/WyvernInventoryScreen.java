@@ -38,16 +38,16 @@ public final class WyvernInventoryScreen extends AbstractContainerScreen<WyvernI
         graphics.fill(leftPos + 8, topPos + 54, leftPos + imageWidth - 8, topPos + 55, 0x803FD0FF);
 
         // Saddle slot (index 0) and locked future armor slot (index 1).
-        drawSlotBox(graphics, leftPos + 61, topPos + 27, false);
-        drawSlotBox(graphics, leftPos + 97, topPos + 27, true);
+        drawSlotBox(graphics, leftPos + 43, topPos + 27, false);
+        drawSlotBox(graphics, leftPos + 115, topPos + 27, true);
 
-        // Labels under the two mount slots.
+        // Labels under the two mount slots (slots sit 72 px apart so the labels never overlap).
         Component saddleLabel = Component.translatable("screen.projectzero.wyvern.saddle");
         Component armorLabel = Component.translatable("screen.projectzero.wyvern.armor_todo");
         graphics.drawString(font, saddleLabel,
-                leftPos + 70 - font.width(saddleLabel) / 2, topPos + 46, 0xFF7FE8FF, false);
+                leftPos + 52 - font.width(saddleLabel) / 2, topPos + 46, 0xFF7FE8FF, false);
         graphics.drawString(font, armorLabel,
-                leftPos + 106 - font.width(armorLabel) / 2, topPos + 46, 0xFF708090, false);
+                leftPos + 124 - font.width(armorLabel) / 2, topPos + 46, 0xFF708090, false);
 
         // Player inventory + hotbar slot cells.
         for (int i = 0; i < 36; i++) {

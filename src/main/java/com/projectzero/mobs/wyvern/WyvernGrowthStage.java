@@ -8,8 +8,8 @@ import java.util.Locale;
  */
 public enum WyvernGrowthStage {
     YOUNG(0, "young", 1.00F, 0.0, 0.0, 0.0, false),
-    JUVENILE(1, "juvenile", 1.22F, 45.0, 3.5, 2.0, false),
-    ADULT(2, "adult", 1.48F, 105.0, 7.5, 4.0, true);
+    JUVENILE(1, "juvenile", 1.50F, 45.0, 3.5, 2.0, false),
+    ADULT(2, "adult", 2.30F, 105.0, 7.5, 4.0, true);
 
     private final int index;
     private final String id;
