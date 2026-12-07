@@ -4712,3 +4712,22 @@ Place `projectzero:sect_post` with block-entity NBT `SectRole` set to the exact 
 **Verification:** generator ran; Java parse check only (no Forge maven here). Needs `build-main.bat` and a flight test.
 
 **Watch for:** `InputEvent.MouseScrollingEvent#getDeltaY` and `RenderPlayerEvent#getPartialTick` names if the build complains.
+### Session Log — 2026-12-07 (Claude: wyvern nameplates)
+
+**Changes Made**
+- `client/MobNameplateRenderer.java`: no plate over owned `OwnableEntity` mobs (tamed wyverns are Monsters, not TamableAnimal, and keep their gate name), and the plate anchors at max(hitbox height, 80% of the culling box) so it sits above wyverns whose model outgrows the capped hitbox.
+
+**Verification Executed**
+- Not compiled (no Forge maven from the sandbox); owner to check a wild gate wyvern, a tamed one and a juvenile/adult.
+
+---
+
+### Session Log — 2026-12-07 (Claude: nameplate HP bar streak)
+
+**Changes Made**
+- `client/MobNameplateRenderer.java`: the white streak past every plate was the damage-ghost bar. Its state stored `System.currentTimeMillis()` in a float array; floats lose ~2 minutes of precision at that size, so the frame delta went negative and the ghost grew without bound. State is now a small class with long times, and the ghost is clamped to 0..1.
+
+**Verification Executed**
+- Not compiled (no Forge maven from the sandbox).
+
+---

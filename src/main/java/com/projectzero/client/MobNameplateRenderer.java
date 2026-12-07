@@ -81,8 +81,7 @@ public final class MobNameplateRenderer {
                             .withStyle(net.minecraft.ChatFormatting.WHITE)), true);
         }
     }
-    /** Per entity id: {ghost fraction, last health fraction, hold-until millis, last seen millis}. */
-    private static final Map<Integer, float[]> GHOST_STATE = new HashMap<>();
+    private static final Map<Integer, Ghost> GHOST_STATE = new HashMap<>();
 
     @SubscribeEvent
     public static void onNameTag(RenderNameTagEvent event) {
@@ -99,6 +98,8 @@ public final class MobNameplateRenderer {
         if (!shown || mc.player == null || mc.options.hideGui || mob.isInvisibleTo(mc.player)) return;
         // Not over your own mount or pets: riding a wyvern put the plate right in your face.
         if (mob.hasPassenger(mc.player) || mob instanceof net.minecraft.world.entity.TamableAnimal t && t.isTame()) return;
+        // Wyverns are Monsters that implement OwnableEntity: a tamed one keeps its gate name, so check the owner too.
+        if (mob instanceof net.minecraft.world.entity.OwnableEntity o && o.getOwnerUUID() != null) return;
         double dist = Math.sqrt(mc.getEntityRenderDispatcher().distanceToSqr(mob));
         float alpha = 1F - Mth.clamp((float) (dist - FADE_START) / (MAX_DIST - FADE_START), 0F, 1F);
         if (mob.deathTime > 0) alpha *= 1F - Mth.clamp(mob.deathTime / 8F, 0F, 1F);
@@ -143,7 +144,7 @@ public final class MobNameplateRenderer {
         float py0 = -30, py1 = 0;
 
         pose.pushPose();
-        pose.translate(0, mob.getBbHeight() + 0.45F, 0);
+        pose.translate(0, anchorHeight(mob) + 0.45F, 0);
         pose.mulPose(mc.getEntityRenderDispatcher().cameraOrientation());
         float s = SCALE * (p.boss ? 1.35F : 1F) * (targeted ? 1.08F : 1F);
         pose.scale(s, -s, s);
@@ -225,6 +226,17 @@ public final class MobNameplateRenderer {
         pose.popPose();
     }
 
+    /**
+     * Height of the plate above the feet. Mobs whose model outgrows a capped hitbox (wyverns: the model
+     * scales with growth, the hitbox stops at 4 blocks) widen their culling box instead, so use the
+     * taller of the hitbox and 80% of the culling box, or the plate ends up inside the model.
+     */
+    private static float anchorHeight(LivingEntity mob) {
+        float box = mob.getBbHeight();
+        double cull = mob.getBoundingBoxForCulling().maxY - mob.getY();
+        return (float) Math.max(box, cull * 0.8);
+    }
+
     private static void textAt(Font font, String text, float x, float y, int color, Matrix4f base,
                                MultiBufferSource buffers, int light, float scale, PoseStack pose) {
         if (((color >>> 24) & 0xFF) < 8) return;
@@ -255,22 +267,31 @@ public final class MobNameplateRenderer {
         return null;
     }
 
+    /** Per-entity damage-ghost state. Times are longs: millis do not fit a float (that bug grew the ghost forever). */
+    private static final class Ghost {
+        float ghost, lastHp;
+        long holdUntil, lastSeen;
+    }
+
     /** White "damage ghost": holds for 0.4 s after a hit, then drains toward the real HP. */
     private static float ghost(int id, float hp) {
         long now = System.currentTimeMillis();
-        float[] st = GHOST_STATE.get(id);
-        if (st == null || now - (long) st[3] > 5000) {
-            st = new float[] {hp, hp, 0, now};
+        Ghost st = GHOST_STATE.get(id);
+        if (st == null || now - st.lastSeen > 5000) {
+            st = new Ghost();
+            st.ghost = hp;
+            st.lastHp = hp;
+            st.lastSeen = now;
             if (GHOST_STATE.size() > 256) GHOST_STATE.clear();
             GHOST_STATE.put(id, st);
         }
-        float dt = Math.min(0.1F, (now - (long) st[3]) / 1000F);
-        if (hp < st[1] - 0.0001F) st[2] = now + 400;
-        if (now > st[2]) st[0] -= dt * 0.7F;
-        st[0] = Math.max(st[0], hp);
-        st[1] = hp;
-        st[3] = now;
-        return st[0];
+        float dt = Mth.clamp((now - st.lastSeen) / 1000F, 0F, 0.1F);
+        if (hp < st.lastHp - 0.0001F) st.holdUntil = now + 400;
+        if (now > st.holdUntil) st.ghost -= dt * 0.7F;
+        st.ghost = Mth.clamp(Math.max(st.ghost, hp), 0F, 1F);
+        st.lastHp = hp;
+        st.lastSeen = now;
+        return st.ghost;
     }
 
     private static void diamond(MultiBufferSource vc, Matrix4f m, float cx, float cy, float r, float z, int argb, int light) {
