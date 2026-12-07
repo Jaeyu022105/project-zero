@@ -4482,3 +4482,22 @@ Place `projectzero:sect_post` with block-entity NBT `SectRole` set to the exact 
 2. Same pipeline for the next mobs (Sentinel, Scavenger, goblins, hobgoblins), then taming, saddle and riding (§23f).
 
 ---
+
+### Session Log — 2026-12-07 (Claude: wyvern wings react to the wind)
+
+**Context & Direction Check**
+- Owner: more detailed wing animation, wings that interact with the wind (dragon-mod feel from the learning set). Riding comes next as a Gemini prompt.
+
+**Changes Made**
+- `tools/mobs/wyvern.py`: every membrane is now hinged panels (2 on the upper arm, 2 on the forearm, 3 per finger, each with a trailing-edge panel): 141 model parts. New `membrane_in` paint with veins and cross veins; trailing edges stay ragged.
+- `YoungWyvernModel.setupAnim`: membranes fill with wind by airspeed, push up on the downstroke and sag on the upstroke with a lag toward the tips, trailing edges flutter faster with speed; the body banks into turns (inside wing dips) and pitches with climb and dive; dives sweep the wings back and fold the tips; slow descents flare the wings forward to brake. The flap is biased to the downstroke.
+- `YoungWyvernEntity`: client-smoothed `airspeed`, `climb`, `bank`. `WyvernRules`: `FLIGHT_SMOOTHING`, `BANK_PER_TURN`, `FULL_WIND_SPEED`.
+- `tools/mobs/wyvern_flight_preview.py`: renders cruise, downstroke, upstroke and dive (mirrors the Java wing math).
+
+**Verification Executed**
+- Preview: `/mnt/project-files/previews/wyvern_wings_flight.png`. Not compiled here (no Forge maven).
+
+**Remaining Recommendations**
+1. The wild wyvern only glides when it falls; the full flight states show once riding and flight AI exist (Gemini prompt `gemini-wyvern-riding.md`).
+
+---

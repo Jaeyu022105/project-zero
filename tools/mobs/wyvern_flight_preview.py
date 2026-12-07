@@ -29,4 +29,4 @@ out=Image.new('RGB',(2000,1520))
 for n,(pp,v,extra) in enumerate([(0,(25,30),{}),(math.pi/2,(0,8),{}),(math.pi*1.5,(0,8),{}),(0.3,(30,30),{'dive':1.0})]):
     im=render(root,tex,pose(pp,**extra),view=v,size=(1000,760),scale=5.0,ground=False)
     out.paste(im,((n%2)*1000,(n//2)*760))
-out.save('sys.argv[1] if len(sys.argv) > 1 else 'wyvern_wings_flight.png'')
+out.save(sys.argv[1] if len(sys.argv) > 1 else 'wyvern_wings_flight.png')
