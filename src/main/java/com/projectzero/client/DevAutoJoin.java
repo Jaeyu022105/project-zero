@@ -24,11 +24,16 @@ public final class DevAutoJoin {
     @SubscribeEvent
     public static void onTick(TickEvent.ClientTickEvent.Post event) {
         String world = System.getProperty("projectzero.autotest.world");
-        if (world == null || done) return;
+        String sandbox = System.getProperty("projectzero.sandbox.world");
+        if (world == null && sandbox == null || done) return;
         Minecraft mc = Minecraft.getInstance();
         if (!(mc.screen instanceof TitleScreen) || mc.getOverlay() != null) return;
         if (++titleTicks < 40) return;
         done = true;
+        if (world == null) {
+            openOrCreateSandbox(mc, sandbox);
+            return;
+        }
         // Never open (or create) a world that is not there: the game would show "failed to load world".
         if (!mc.getLevelSource().levelExists(world)) {
             ProjectZero.LOGGER.warn("[AutoTest] world {} not found in saves; staying on the title screen", world);
@@ -36,6 +41,32 @@ public final class DevAutoJoin {
         }
         ProjectZero.LOGGER.info("[AutoTest] opening world {}", world);
         mc.createWorldOpenFlows().openWorld(world, () -> ProjectZero.LOGGER.warn("[AutoTest] could not open {}", world));
+    }
+
+    /**
+     * Test sandbox ({@code projectzero.sandbox.world}): opens that save, or creates it first as a new Creative
+     * world with cheats on (default world type, random seed). Never touches any other save. The server side
+     * ({@link com.projectzero.magic.MagicSandbox#firstJoin}) then moves spawn to plains and turns the sandbox on.
+     */
+    private static void openOrCreateSandbox(Minecraft mc, String name) {
+        if (mc.getLevelSource().levelExists(name)) {
+            ProjectZero.LOGGER.info("[Sandbox] opening world {}", name);
+            mc.createWorldOpenFlows().openWorld(name, () -> ProjectZero.LOGGER.warn("[Sandbox] could not open {}", name));
+            return;
+        }
+        ProjectZero.LOGGER.info("[Sandbox] creating world {}", name);
+        net.minecraft.world.level.GameRules rules = new net.minecraft.world.level.GameRules();
+        rules.getRule(net.minecraft.world.level.GameRules.RULE_KEEPINVENTORY).set(true, null);
+        net.minecraft.world.level.LevelSettings settings = new net.minecraft.world.level.LevelSettings(name,
+                net.minecraft.world.level.GameType.CREATIVE, false, net.minecraft.world.Difficulty.NORMAL, true, rules,
+                net.minecraft.world.level.WorldDataConfiguration.DEFAULT);
+        net.minecraft.world.level.levelgen.WorldOptions options = new net.minecraft.world.level.levelgen.WorldOptions(
+                net.minecraft.world.level.levelgen.WorldOptions.randomSeed(), true, false);
+        mc.createWorldOpenFlows().createFreshLevel(name, settings, options,
+                reg -> reg.registryOrThrow(net.minecraft.core.registries.Registries.WORLD_PRESET)
+                        .getHolderOrThrow(net.minecraft.world.level.levelgen.presets.WorldPresets.NORMAL).value()
+                        .createWorldDimensions(),
+                mc.screen);
     }
 
     /** Saves a screenshot named {@code name} (test scripts: a line {@code <delay> !shot <name>}). */

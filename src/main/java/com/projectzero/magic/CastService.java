@@ -44,13 +44,13 @@ public final class CastService {
 
     /** What the player is casting with. */
     public record Catalyst(ItemStack stack, boolean present, boolean wand, double power, boolean test,
-                           int testMode, int testLevel) {
+                           int testMode, int testLevel, boolean sandbox) {
         public boolean free() {
-            return test && testMode >= TestWandItem.MODE_FREE;
+            return sandbox || test && testMode >= TestWandItem.MODE_FREE;
         }
 
         public boolean noCooldown() {
-            return test && testMode == TestWandItem.MODE_FREE_NO_COOLDOWN;
+            return sandbox || test && testMode == TestWandItem.MODE_FREE_NO_COOLDOWN;
         }
     }
 
@@ -81,9 +81,11 @@ public final class CastService {
         if (main.getItem() instanceof CatalystItem cat) {
             boolean test = cat instanceof TestWandItem;
             return new Catalyst(main, true, cat.wandScale(main), cat.power(main), test,
-                    test ? TestWandItem.mode(main) : 0, test ? TestWandItem.testLevel(main) : 0);
+                    test ? TestWandItem.mode(main) : 0, test ? TestWandItem.testLevel(main) : 0,
+                    MagicSandbox.on(player));
         }
-        return new Catalyst(ItemStack.EMPTY, false, false, MagicRules.NO_CATALYST_POWER, false, 0, 0);
+        return new Catalyst(ItemStack.EMPTY, false, false, MagicRules.NO_CATALYST_POWER, false, 0, 0,
+                MagicSandbox.on(player));
     }
 
     public static void grantIframes(ServerPlayer player, int ticks) {
