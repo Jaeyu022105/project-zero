@@ -360,12 +360,15 @@ public final class BoundarySpells {
                     .kind(SpellProjectileEntity.KIND_WEAPON).model(rnd.nextInt(64)).hold(true);
             b.setPos(spot);
             Vec3 in = at.subtract(spot).normalize();
-            b.setYRot((float) Math.toDegrees(Math.atan2(in.x, in.z)));
+            BladeStream.face(b, in);
             level.addFreshEntity(b);
             fx(p, SpellFxPacket.KIND_CONJURE, spot, in, 0.5, el.edge, 14, el.ordinal() | (Math.min(15, 6 + k / 2) << 4) | (p.getId() << 8));
             MagicScheduler.later(8 + k / 2, () -> {
                 if (!b.isAlive()) return;
-                Vec3 aimAt = target != null && target.isAlive() ? target.position().add(0, target.getBbHeight() * 0.5, 0) : at;
+                // Tip on the target (led by its speed), one after another round the ring.
+                Vec3 aimAt = target != null && target.isAlive()
+                        ? target.position().add(0, target.getBbHeight() * 0.5, 0).add(target.getDeltaMovement().scale(2)) : at;
+                BladeStream.face(b, aimAt.subtract(b.position()));
                 b.hold(false);
                 b.launch(aimAt.subtract(b.position()).normalize().scale(2.2));
             });

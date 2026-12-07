@@ -575,25 +575,17 @@ public final class GrandSpells {
         RandomSource rnd = level.getRandom();
         ModNetwork.sendToTrackingAndSelf(p, new SpellFxPacket(SpellFxPacket.KIND_SKY, target.x, target.y + 18, target.z, 0, 0, 0,
                 (float) (r * 1.1), el.edge, ticks + 20, el.ordinal()));
-        for (int k = 0; k < ticks; k++) {
-            MagicScheduler.later(8 + k, () -> {
-                if (p.serverLevel() != level) return;
-                for (int b = 0; b < perTick; b++) {
-                    Vec3 at = Ultimates.inDisc(rnd, target, r);
-                    Vec3 from = at.add((rnd.nextDouble() - 0.5) * 3, 16 + rnd.nextDouble() * 4, (rnd.nextDouble() - 0.5) * 3);
-                    Vec3 dir = at.subtract(from).normalize();
-                    SpellProjectileEntity blade = SpellProjectileEntity.create(level, p, el, 1.1F, (float) dmg, 3F, 1, 24)
-                            .kind(SpellProjectileEntity.KIND_WEAPON).model(SpellProjectileEntity.GOLD_BLADE_MODEL + rnd.nextInt(3))
-                            .onImpact(e -> {
-                                if (rnd.nextInt(4) == 0) ElementBlast.crater(p, "bladeRain", e.position(), ElementBlast.radius(c, ElementBlast.Tier.BOLT) * 0.6, el);
-                            });
-                    blade.setPos(from);
-                    blade.setDeltaMovement(dir.scale(1.9));
-                    level.addFreshEntity(blade);
-                }
-                if (rnd.nextInt(3) == 0) DreadSounds.spell(level, target.x, target.y, target.z, SoundEvents.TRIDENT_RIPTIDE_1.value(), 0.6F, 1.6F);
-            });
+        // A minigun of blades from a rotating ring of points in the sky over the target (owner 2026-12-07).
+        int shots = perTick * ticks;
+        int ringN = 16;
+        Vec3[] ring = new Vec3[ringN];
+        for (int k = 0; k < ringN; k++) {
+            double a = k * 2 * Math.PI / ringN;
+            ring[k] = target.add(Math.cos(a) * r * 0.9, 16 + (k % 3), Math.sin(a) * r * 0.9);
         }
+        BladeStream.run(new BladeStream.Spec(p, el, "bladeRain", ticks + 30, shots, dmg, 1.1F, true,
+                i -> ring[(i * 5) % ringN].add((rnd.nextDouble() - 0.5) * 1.5, 0, (rnd.nextDouble() - 0.5) * 1.5),
+                () -> Ultimates.inDisc(rnd, target, r), null, null));
         sound(level, p.position(), SoundEvents.ILLUSIONER_PREPARE_MIRROR, 1.2F, 0.8F);
         return true;
     }
@@ -613,32 +605,21 @@ public final class GrandSpells {
         double yaw = Math.toRadians(p.getYRot());
         Vec3 fwd = new Vec3(-Math.sin(yaw), 0, Math.cos(yaw));
         Vec3 right = new Vec3(-fwd.z, 0, fwd.x);
-        float ringR = (float) (0.5 * c.scale());
-        for (int k = 0; k < n; k++) {
-            // Ripples on a wide arc behind and above, filling outward from the middle.
-            double side = (k % 2 == 0 ? 1 : -1) * Math.ceil(k / 2.0) / Math.max(1, Math.ceil(n / 2.0));
-            Vec3 spot = p.getEyePosition().add(fwd.scale(-0.8 - 0.4 * Math.abs(side)))
-                    .add(right.scale(side * (2.2 + n * 0.08)))
-                    .add(0, 0.6 + 1.6 * (1 - side * side) + (rnd.nextDouble() - 0.5) * 0.5, 0);
-            Vec3 open = ConjuredBolts.open(p, spot);
-            int delay = Math.min(15, MagicRules.CONJURE_DRAW_TICKS + k / 2 + 1);
-            Vec3 aimNow = aim(p, 64);
-            Vec3 d0 = aimNow.subtract(open).normalize();
-            ModNetwork.sendToTrackingAndSelf(p, new SpellFxPacket(SpellFxPacket.KIND_CONJURE, open.x, open.y, open.z, d0.x, d0.y, d0.z,
-                    ringR, el.edge, delay + MagicRules.CONJURE_LINGER_TICKS, el.ordinal() | (delay << 4) | (p.getId() << 8)));
-            int model = rnd.nextInt(64);
-            MagicScheduler.later(delay, () -> {
-                if (p.serverLevel() != level || !p.isAlive()) return;
-                Vec3 target = ConjuredBolts.aimPoint(p, 64);
-                Vec3 dir = target.subtract(open).normalize();
-                SpellProjectileEntity w = SpellProjectileEntity.create(level, p, el, 1.0F, (float) dmg, 4F, 1, 40)
-                        .kind(SpellProjectileEntity.KIND_WEAPON).model(model);
-                w.setPos(open);
-                w.setDeltaMovement(dir.scale(2.2));
-                level.addFreshEntity(w);
-                DreadSounds.spell(level, open.x, open.y, open.z, SoundEvents.TRIDENT_THROW.value(), 0.5F, 1.2F + rnd.nextFloat() * 0.3F);
-            });
-        }
+        // A minigun of blades from ripples on a wide arc behind you (owner 2026-12-07): the rate spins up, the
+        // ripples fire in turn, every blade turns its tip on the target first. Stream length grows with charge.
+        int slots = Math.max(5, n);
+        int shots = MagicRules.barrage(n * 6, c.level());
+        int ticks = 30 + 20 * t;
+        BladeStream.run(new BladeStream.Spec(p, el, "thousandBlades", ticks, shots, dmg, 1.0F, false,
+                i -> {
+                    double yw = Math.toRadians(p.getYRot());
+                    Vec3 f = new Vec3(-Math.sin(yw), 0, Math.cos(yw));
+                    Vec3 rt = new Vec3(-f.z, 0, f.x);
+                    int k = (i * 3) % slots;
+                    double side = (k / (double) (slots - 1)) * 2 - 1;
+                    return p.getEyePosition().add(f.scale(-0.8 - 0.4 * Math.abs(side)))
+                            .add(rt.scale(side * (2.2 + slots * 0.08))).add(0, 0.6 + 1.6 * (1 - side * side), 0);
+                }, () -> aim(p, 64), null, null));
         sound(level, p.position(), SoundEvents.ILLUSIONER_CAST_SPELL, 1.0F, 0.7F);
         return true;
     }

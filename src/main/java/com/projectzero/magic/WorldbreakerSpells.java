@@ -441,74 +441,54 @@ public final class WorldbreakerSpells {
         MagicElement el = c.spec().element();
         int count = MagicRules.barrage(i(c, "swords", 48), c.level());
         int ticks = i(c, "duration_ticks", 400);
-        int waveEvery = i(c, "wave_every_ticks", 20);
-        int wave = i(c, "wave_size", 6);
         double dmg = c.damage(d(c, "damage", 9.0));
         RandomSource rnd = level.getRandom();
-        List<SpellProjectileEntity> swords = new ArrayList<>();
+        // The armory hangs in an arc in the sky behind you and fires like a minigun (owner 2026-12-07): the rate
+        // spins up, the slots fire in turn, each blade turns its tip on the target first. Sneak to stop: what
+        // is left of the stream comes down at once on your mark.
+        int slotN = 24;
         List<Vec3> offsets = new ArrayList<>();
-        for (int k = 0; k < count; k++) {
-            Vec3 off = new Vec3((rnd.nextDouble() - 0.5) * 22, 8 + rnd.nextDouble() * 9, -3 - rnd.nextDouble() * 9);
-            offsets.add(off);
-            SpellProjectileEntity s = SpellProjectileEntity.create(level, p, el, 1.3F, (float) dmg, 12F, 1, ticks + 120)
-                    .kind(SpellProjectileEntity.KIND_WEAPON).model(SpellProjectileEntity.GOLD_BLADE_MODEL + rnd.nextInt(3)).hold(true);
-            s.setPos(place(p, off));
-            s.setXRot(-60F);
-            s.xRotO = -60F;
-            swords.add(s);
-            int delay = k / 3;
-            MagicScheduler.later(delay, () -> {
-                if (!p.isAlive()) return;
-                Vec3 at = place(p, off);
-                s.setPos(at);
-                level.addFreshEntity(s);
-                fx(p, SpellFxPacket.KIND_CONJURE, at, new Vec3(0, -1, 0), 0.6, el.edge, 16, el.ordinal() | (6 << 4) | (p.getId() << 8));
-            });
+        for (int k = 0; k < slotN; k++) {
+            double side = (k / (double) (slotN - 1)) * 2 - 1;
+            offsets.add(new Vec3(side * 11, 9 + 6 * (1 - side * side) + (k % 2) * 2, -4 - 4 * Math.abs(side)));
         }
         ModNetwork.sendToPlayer(p, new SpellFxPacket(SpellFxPacket.KIND_CINEMATIC, p.getX(), p.getY() + 6, p.getZ(), 0, 0, 0,
                 14F, el.edge, 40, el.ordinal()));
         p.displayClientMessage(Component.translatable("magic.projectzero.hanging_armory.hint"), true);
         sound(level, p.position(), SoundEvents.ILLUSIONER_CAST_SPELL, 3.0F, 0.5F);
-        int[] next = {0};
-        every(p, ticks, age -> {
-            for (int k = 0; k < swords.size(); k++) {
-                SpellProjectileEntity s = swords.get(k);
-                if (s.isAlive() && s.held()) s.setPos(place(p, offsets.get(k)).add(0, 0.15 * Math.sin(age * 0.1 + k), 0));
-            }
-            if (age > 20 && p.isShiftKeyDown()) throw end(); // finisher in the end hook
-            if (age >= 30 && age % waveEvery == 0) {
-                Vec3 aim = aimAt(p);
-                for (int w = 0; w < wave && next[0] < swords.size(); next[0]++) {
-                    SpellProjectileEntity s = swords.get(next[0]);
-                    if (!s.isAlive() || !s.held()) continue;
-                    fire(s, aim, level);
-                    w++;
+        // The array shows as a row of circles while it fires.
+        boolean[] done = {false};
+        for (int t = 0; t < ticks; t += 10) {
+            MagicScheduler.later(t, () -> {
+                if (done[0] || !p.isAlive()) return;
+                for (int k = 0; k < slotN; k += 2) {
+                    Vec3 at = place(p, offsets.get(k));
+                    fx(p, SpellFxPacket.KIND_CONJURE, at, new Vec3(0, -1, 0), 0.6, el.edge, 12, el.ordinal() | (6 << 4) | (p.getId() << 8));
                 }
-            }
-        }, () -> {
-            // Whatever is left falls at once.
-            Vec3 aim = aimAt(p);
-            int left = 0;
-            for (SpellProjectileEntity s : swords) {
-                if (s.isAlive() && s.held()) {
-                    fire(s, aim, level);
-                    left++;
-                }
-            }
-            if (left > 0) {
-                int n = left;
-                MagicScheduler.later(14, () -> {
-                    double r = Math.min(MagicRules.BLAST_ULT_MAX_RADIUS * 0.5, 2.0 + n * 0.15);
-                    for (LivingEntity e : foes(p, aim, r)) {
-                        ImpactFrames.onHit(p, e, MagicDamage.hit(p, e, dmg * 2, 30, el, null, HitJuice.Weight.FINISHER));
-                    }
-                    ImpactFrames.trigger(p, aim);
-                    ring(p, aim, 1, r * 2, el, 16);
-                    ElementBlast.crater(p, "hangingArmory", aim, ElementBlast.radius(p, ElementBlast.Tier.FULL) * 0.6, el);
-                    sound(level, aim, SoundEvents.GENERIC_EXPLODE.value(), 3.0F, 0.6F);
-                });
-            }
-        });
+            });
+        }
+        int[] fired = {0};
+        BladeStream.run(new BladeStream.Spec(p, el, "hangingArmory", ticks, count, dmg, 1.3F, true,
+                i -> {
+                    fired[0] = i + 1;
+                    return place(p, offsets.get((i * 7) % slotN));
+                }, () -> aimAt(p), () -> p.isShiftKeyDown(), () -> {
+                    done[0] = true;
+                    int left = count - fired[0];
+                    if (left <= 0 || !p.isAlive()) return;
+                    // The rest of the armory comes down at once.
+                    Vec3 aim = aimAt(p);
+                    double r = Math.min(MagicRules.BLAST_ULT_MAX_RADIUS * 0.5, 2.0 + left * 0.15);
+                    MagicScheduler.later(6, () -> {
+                        for (LivingEntity e : foes(p, aim, r)) {
+                            ImpactFrames.onHit(p, e, MagicDamage.hit(p, e, dmg * 2, 30, el, null, HitJuice.Weight.FINISHER));
+                        }
+                        ImpactFrames.trigger(p, aim);
+                        ring(p, aim, 1, r * 2, el, 16);
+                        ElementBlast.crater(p, "hangingArmory", aim, ElementBlast.radius(p, ElementBlast.Tier.FULL) * 0.6, el);
+                        sound(level, aim, SoundEvents.GENERIC_EXPLODE.value(), 3.0F, 0.6F);
+                    });
+                }));
         return true;
     }
 

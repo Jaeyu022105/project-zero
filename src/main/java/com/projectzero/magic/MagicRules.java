@@ -443,6 +443,14 @@ public final class MagicRules {
     public static final double BARRAGE_MULT_AT_CAP = 5.0;
     /** Feel. Only this many shots of one barrage carve their own crater; the rest strike without one. */
     public static final int BARRAGE_CARVING_SHOTS = 48;
+    /**
+     * Feel. Blade minigun (Hanging Armory, Thousand-Blade Gate, Blade Rain; owner 2026-12-07): blades a second
+     * at the start and at full spin (level 200; less below), ticks to spin up and to wind down, ticks a blade
+     * holds aimed before it flies, its speed, and how long it stays stuck where it hit.
+     */
+    public static final double BLADE_STREAM_START_RATE = 4.0, BLADE_STREAM_MAX_RATE = 30.0, BLADE_STREAM_SPEED = 2.8;
+    public static final int BLADE_STREAM_SPIN_UP = 30, BLADE_STREAM_WIND_DOWN = 15, BLADE_STREAM_HOLD_TICKS = 3,
+            BLADE_STREAM_STUCK_TICKS = 30;
     /** Feel. Ultimate sequence: longest wind-up held in the pose, sky rings that assemble, their height step. */
     public static final int ULT_SEQUENCE_MAX_WINDUP = 80, ULT_SEQUENCE_RINGS = 5;
     public static final double ULT_SEQUENCE_RING_STEP = 6.0;
