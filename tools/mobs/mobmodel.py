@@ -141,6 +141,8 @@ def world_transforms(root: Part, pose: dict, root_offset=(0, 0, 0)):
         for i, dv in enumerate(p.get("drot", (0, 0, 0))):
             rot[i] += dv
         Rl = rot_matrix(*rot)
+        if "scale" in p:   # ModelPart x/y/zScale: applied after the rotation, inherited by children
+            Rl = Rl @ np.diag(np.array(p["scale"], float))
         Rw = R @ Rl
         tw = t + R @ pivot
         out[part.name] = (Rw, tw)

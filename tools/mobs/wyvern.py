@@ -109,11 +109,15 @@ def build() -> Part:
         m = side == "right"
         seg = span / nseg
         inner = chord * 0.6
+        # Neighbouring panels overlap by 12% of a panel so no slit opens between them when they bend
+        # by different amounts; every other panel sits a hair lower so the overlap never z-fights.
+        lap = seg * 0.12
         for i in range(nseg):
-            piece = parent.add(Part(f"{side}_{tag}_{i}", (s * (x0 + i * seg), y, z0), (0, 0, 0)))
-            piece.box("membrane_in", 0 if s > 0 else -seg, 0, 0, seg + 0.05, 0.05, inner, m)
-            edge = piece.add(Part(f"{side}_{tag}_{i}_edge", (0, 0, inner), (0, 0, 0)))
-            edge.box("membrane", 0 if s > 0 else -seg, 0, 0, seg + 0.05, 0.05, chord - inner, m)
+            dy = 0.06 * (i % 2)
+            piece = parent.add(Part(f"{side}_{tag}_{i}", (s * (x0 + i * seg), y + dy, z0), (0, 0, 0)))
+            piece.box("membrane_in", -lap / 2 if s > 0 else -seg - lap / 2, 0, 0, seg + lap, 0.05, inner, m)
+            edge = piece.add(Part(f"{side}_{tag}_{i}_edge", (0, 0.03, inner - 0.3), (0, 0, 0)))
+            edge.box("membrane", -lap / 2 if s > 0 else -seg - lap / 2, 0, 0, seg + lap, 0.05, chord - inner + 0.3, m)
 
     # wings are arms: shoulder -> elbow -> wrist (thumb claw it walks on) -> four fingers with membranes
     for side, s in (("left", 1), ("right", -1)):

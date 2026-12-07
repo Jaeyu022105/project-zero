@@ -4563,3 +4563,23 @@ Place `projectzero:sect_post` with block-entity NBT `SectRole` set to the exact 
 
 ---
 
+
+## Session log: wyvern crawl, idle and wing seams (Claude, 2026-12-07)
+
+**User Request**
+- Owner's in-game test: wings look broken when walking (should crawl on the wing claws), slits in the wings, wants breathing and walking animations.
+
+**Changes Made**
+- `YoungWyvernModel`: the ground walk swings each folded wing from the shoulder in the body's own forward/back plane (`preRotate`, a Z*Y*X re-decomposition), lifts the wrist and curls the thumb on the forward reach, plants the claw for the push. The old code added xRot to a folded arm, which twisted the whole wing about its own bone. Shoulder roll with a steady head while walking.
+- Folded membranes shrink to 15% chord (`ModelPart.zScale`) so the skin gathers on the bones instead of standing off the back as a sail.
+- Idle: slow breathing (body rises, neck lifts; faster after moving or flying), looking around, and a wing-resettle shrug about every 12 s.
+- `tools/mobs/wyvern.py`: membrane panels overlap 12% spanwise with alternating heights so no slits open when they bend; regenerated model and texture. `mobmodel.py` supports `scale` in poses.
+- Preview `/mnt/project-files/previews/wyvern_crawl.png`.
+
+**Verification Executed**
+- Python previews only; not compiled here (no Forge maven).
+
+**Remaining Recommendations**
+1. Riding fixes (stand still, stamina, bar size, water, camera, rolls), grown-wyvern size and detail, Wyvern Gear label overlap: wait for the owner's local riding merge (7356e94) to reach main.
+
+---
