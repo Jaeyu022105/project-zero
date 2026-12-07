@@ -78,12 +78,16 @@ public final class ClientModEvents {
         event.registerEntityRenderer(ModEntities.ROOTWALKER.get(), com.projectzero.client.mob.RootwalkerRenderer::new);
         event.registerEntityRenderer(ModEntities.OLD_MOSSBACK.get(), com.projectzero.client.mob.OldMossbackRenderer::new);
         event.registerEntityRenderer(ModEntities.ROOT_BOULDER.get(), com.projectzero.client.mob.RootBoulderRenderer::new);
-        event.registerEntityRenderer(ModEntities.DUSK_BLADE.get(), com.projectzero.client.mob.DuskbornRenderer::new);
+        event.registerEntityRenderer(ModEntities.DUSK_BLADE.get(),
+                com.projectzero.client.mob.DuskElfRenderer.factory(com.projectzero.client.mob.DuskElfModel.BLADE, "dusk_blade", 0.5F));
         event.registerEntityRenderer(ModEntities.DUSKBORN_SPELLBLADE.get(), com.projectzero.client.mob.DuskbornRenderer::new);
         event.registerEntityRenderer(ModEntities.RIFT_MAGUS.get(), com.projectzero.client.mob.RiftMagusRenderer::new);
-        event.registerEntityRenderer(ModEntities.DUSK_ARCHER.get(), com.projectzero.client.mob.DuskbornRenderer::new);
-        event.registerEntityRenderer(ModEntities.HEXWEAVER.get(), com.projectzero.client.mob.DuskbornRenderer::new);
-        event.registerEntityRenderer(ModEntities.DUSK_WARDEN.get(), com.projectzero.client.mob.DuskbornRenderer::new);
+        event.registerEntityRenderer(ModEntities.DUSK_ARCHER.get(),
+                com.projectzero.client.mob.DuskElfRenderer.factory(com.projectzero.client.mob.DuskElfModel.ARCHER, "dusk_archer", 0.5F));
+        event.registerEntityRenderer(ModEntities.HEXWEAVER.get(),
+                com.projectzero.client.mob.DuskElfRenderer.factory(com.projectzero.client.mob.DuskElfModel.HEXWEAVER, "hexweaver", 0.5F));
+        event.registerEntityRenderer(ModEntities.DUSK_WARDEN.get(),
+                com.projectzero.client.mob.DuskElfRenderer.factory(com.projectzero.client.mob.DuskElfModel.WARDEN, "dusk_warden", 0.7F));
         event.registerEntityRenderer(ModEntities.DUSK_BOLT.get(), com.projectzero.client.mob.DuskBoltRenderer::new);
         event.registerEntityRenderer(ModEntities.YOUNG_WYVERN.get(), com.projectzero.client.mob.YoungWyvernRenderer::new);
         event.registerEntityRenderer(ModEntities.WYVERN_BOLT.get(), com.projectzero.client.mob.WyvernBoltRenderer::new);
@@ -170,6 +174,14 @@ public final class ClientModEvents {
                 com.projectzero.client.mob.RiftVineModel::createBodyLayer);
         event.registerLayerDefinition(com.projectzero.client.mob.PoisonSeedModel.LAYER,
                 com.projectzero.client.mob.PoisonSeedModel::createBodyLayer);
+        event.registerLayerDefinition(com.projectzero.client.mob.DuskElfModel.BLADE,
+                com.projectzero.client.mob.DuskElfModel::createBladeLayer);
+        event.registerLayerDefinition(com.projectzero.client.mob.DuskElfModel.ARCHER,
+                com.projectzero.client.mob.DuskElfModel::createArcherLayer);
+        event.registerLayerDefinition(com.projectzero.client.mob.DuskElfModel.HEXWEAVER,
+                com.projectzero.client.mob.DuskElfModel::createHexweaverLayer);
+        event.registerLayerDefinition(com.projectzero.client.mob.DuskElfModel.WARDEN,
+                com.projectzero.client.mob.DuskElfModel::createWardenLayer);
         event.registerLayerDefinition(com.projectzero.client.mob.WargModel.LAYER,
                 com.projectzero.client.mob.WargModel::createBodyLayer);
         event.registerLayerDefinition(com.projectzero.client.mob.YoungWyvernModel.LAYER,

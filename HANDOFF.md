@@ -4947,3 +4947,19 @@ Jaime asked to start polishing the two-day Gemini backlog. Magic (another member
 **What to try in game**: hit a slime's core with a mace (the glowing piece should be exactly where hits register); walk past a Snapjaw bush; cut a Thornwalker loose and watch it stand.
 
 **Next (batch 7)**: Duskborn and sect NPC skins.
+
+### Session Log — 2026-12-07 (Claude: Gemini backlog polish, batch 7: Duskborn)
+
+**Changes Made**
+- **Duskborn** (`client/mob/DuskElfModel`, `DuskElfPoses`, `DuskElfRenderer`; `tools/mobs/duskborn.py`). The Dusk Blade, Dusk Archer, Hexweaver and Dusk Warden no longer use the player model with scale hacks. They are tall, narrow elves: long ears swept back and up, ash-grey skin, ash-white hair worn long, glowing amber eyes, and petrified-bark armour with amethyst seams and stones that glow (`<name>_glow.png`). Each build is modelled at its hitbox height.
+  - Dusk Blade: half mask, a bark pauldron with a crystal, a trailing cloak, and a long curved blade with a glowing amethyst edge.
+  - Dusk Archer: hood, quiver of crystal-fletched arrows, and a tall recurved bow with amethyst tips in the left hand.
+  - Hexweaver: split robes with glowing hem runes, wide sleeves, a circlet of petrified twigs, and an amethyst focus that floats and turns over the left palm.
+  - Dusk Warden (2.35): heavy bark plate with amethyst crystals growing from the pauldrons, a crested great helm, a cloak, and a two-handed glaive with a crystal blade.
+- Animation: a light gliding stride and a low sideways guard. Hair, cloaks and robes trail behind (`SecondaryMotion`).
+- Poses: dusk_slash (blade drawn back low across the hip, then a rising cut), shadow_vanish (crouch, cloak arm across the face), dusk_shot (bow out, draw to the cheek, release), hex_bolt (focus to the brow, then pushed out), shadow_slam, warden_cleave, and a stagger.
+- The **Duskborn Spellblade** is magic-team work. It keeps `DuskbornRenderer` and `DuskbornPoses`, which are untouched.
+
+**Verification Executed**
+- Preview renders (`/mnt/project-files/previews/duskborn-3d-models.png`); feet meet the ground.
+- Not compiled here (sandbox can't reach maven.minecraftforge.net); run `build-main.bat`. Not tested in game.
