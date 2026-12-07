@@ -81,8 +81,7 @@ public final class MobNameplateRenderer {
                             .withStyle(net.minecraft.ChatFormatting.WHITE)), true);
         }
     }
-    /** Per entity id: {ghost fraction, last health fraction, hold-until millis, last seen millis}. */
-    private static final Map<Integer, float[]> GHOST_STATE = new HashMap<>();
+    private static final Map<Integer, Ghost> GHOST_STATE = new HashMap<>();
 
     @SubscribeEvent
     public static void onNameTag(RenderNameTagEvent event) {
@@ -268,22 +267,31 @@ public final class MobNameplateRenderer {
         return null;
     }
 
+    /** Per-entity damage-ghost state. Times are longs: millis do not fit a float (that bug grew the ghost forever). */
+    private static final class Ghost {
+        float ghost, lastHp;
+        long holdUntil, lastSeen;
+    }
+
     /** White "damage ghost": holds for 0.4 s after a hit, then drains toward the real HP. */
     private static float ghost(int id, float hp) {
         long now = System.currentTimeMillis();
-        float[] st = GHOST_STATE.get(id);
-        if (st == null || now - (long) st[3] > 5000) {
-            st = new float[] {hp, hp, 0, now};
+        Ghost st = GHOST_STATE.get(id);
+        if (st == null || now - st.lastSeen > 5000) {
+            st = new Ghost();
+            st.ghost = hp;
+            st.lastHp = hp;
+            st.lastSeen = now;
             if (GHOST_STATE.size() > 256) GHOST_STATE.clear();
             GHOST_STATE.put(id, st);
         }
-        float dt = Math.min(0.1F, (now - (long) st[3]) / 1000F);
-        if (hp < st[1] - 0.0001F) st[2] = now + 400;
-        if (now > st[2]) st[0] -= dt * 0.7F;
-        st[0] = Math.max(st[0], hp);
-        st[1] = hp;
-        st[3] = now;
-        return st[0];
+        float dt = Mth.clamp((now - st.lastSeen) / 1000F, 0F, 0.1F);
+        if (hp < st.lastHp - 0.0001F) st.holdUntil = now + 400;
+        if (now > st.holdUntil) st.ghost -= dt * 0.7F;
+        st.ghost = Mth.clamp(Math.max(st.ghost, hp), 0F, 1F);
+        st.lastHp = hp;
+        st.lastSeen = now;
+        return st.ghost;
     }
 
     private static void diamond(MultiBufferSource vc, Matrix4f m, float cx, float cy, float r, float z, int argb, int light) {

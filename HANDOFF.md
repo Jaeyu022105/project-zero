@@ -4705,3 +4705,13 @@ Place `projectzero:sect_post` with block-entity NBT `SectRole` set to the exact 
 - Not compiled (no Forge maven from the sandbox); owner to check a wild gate wyvern, a tamed one and a juvenile/adult.
 
 ---
+
+### Session Log — 2026-12-07 (Claude: nameplate HP bar streak)
+
+**Changes Made**
+- `client/MobNameplateRenderer.java`: the white streak past every plate was the damage-ghost bar. Its state stored `System.currentTimeMillis()` in a float array; floats lose ~2 minutes of precision at that size, so the frame delta went negative and the ghost grew without bound. State is now a small class with long times, and the ghost is clamped to 0..1.
+
+**Verification Executed**
+- Not compiled (no Forge maven from the sandbox).
+
+---
