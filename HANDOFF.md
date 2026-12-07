@@ -16,7 +16,7 @@ After every meaningful prompt or implementation pass, update this file with:
 - **Session logs (bottom, oldest first, newest last)** are history. Append one per task using the format `### Session Log â€” YYYY-MM-DD (Short Title)` with **Context & Direction Check**, **Changes Made**, **Verification Executed**, and **Remaining Recommendations**, separated by `---`. Do not rewrite old logs.
 - To find unlogged work, compare `git log -1 -- HANDOFF.md` with `git log` on `main`.
 
-Last caught up: **2026-12-07** (world-scale magic on `claude/mt-destruction`: terrain tiers for every spell, swelling beams, ultimate sequences, Staff of Condensed Ruin, dread sounds, God Wand art). Before that, **2026-12-05** (2-day backlog Chapter 2: Mist Macaques, Houzhan the Cloudstep Ape, Mist Doubles, Pillarstone Staff, Stone Circlet, Founding Scripture, Stolen Relics trial, and Elder's Chosen + Mist Mirror on `main`). Previously: Chapter 1 Affinity 2.0 & Lair Framework (`6768075`..`9483230`), Hanging Mist Sect (`6b2c611`..`67043ca`), Goblins & Hobgoblins (`cd7ef2f`..`66ea1b0`).
+Last caught up: **2026-12-07** (world-scale magic on `claude/mt-destruction`: terrain tiers for every spell, swelling beams, ultimate sequences, Staff of Condensed Ruin, dread sounds, God Wand art; then minigun blade streams, Blue/Red/Purple Erasure, singularity, sky rift, sky drill, meteor, fissures, all drawn with God Wand's ported shader). Before that, **2026-12-05** (2-day backlog Chapter 2: Mist Macaques, Houzhan the Cloudstep Ape, Mist Doubles, Pillarstone Staff, Stone Circlet, Founding Scripture, Stolen Relics trial, and Elder's Chosen + Mist Mirror on `main`). Previously: Chapter 1 Affinity 2.0 & Lair Framework (`6768075`..`9483230`), Hanging Mist Sect (`6b2c611`..`67043ca`), Goblins & Hobgoblins (`cd7ef2f`..`66ea1b0`).
 
 ---
 
@@ -4477,5 +4477,34 @@ Place `projectzero:sect_post` with block-entity NBT `SectRole` set to the exact 
 1. Owner in-game pass on a fresh `runClient` (the open client predates `818ae66`); then tune `ULT_SEQUENCE_*`, `SWELL_*` and `BARRAGE_MULT_AT_CAP` from what feels right.
 2. Keep HyIsNoob's written permission in `docs/permissions/` before this branch is pushed or released.
 3. Optional: port God Wand's MIT engine pieces (cinematic camera paths, block-display debris) with MIT notices if our versions fall short.
+
+---
+
+### Session Log — 2026-12-07 (Minigun blades, Blue/Red/Purple Erasure, God Wand destruction)
+
+**Context & Direction Check**
+- Owner: blades should fire continuously like a minigun, tip pointed at the target; "the red and blue circles combine into a purple sphere of destruction annihilating everything in its path forward 64 blocks tall and wide" (8 God Wand reference screenshots); then "I want the destruction shown in those screenshots to the appropriate spells". God Wand's author permission for art, sounds and code is in `docs/permissions/godwand.md`.
+
+**Changes Made**
+- `magic/BladeStream` (new): minigun streams for Blade Rain, Thousand-Blade Gate (now golden) and Hanging Armory (4 → 30 blades/s, tip-first, lead the target, stick in the ground); golden ripples where blades come through; up to 12 carving blades per gate stream gouge fissures (`GodWandStrikes.fissure`, 160 long at level 200).
+- `BlockBlast`: craters drain water and break our own natural biome blocks (no floating trees / hanging water); `BlockBlast.stream` (an erase carve fed as it goes).
+- God Wand's Blue/Red/Purple shader ported to 1.21.1: `assets/projectzero/shaders/core/gw_bluered.*`, `client/magic/VoidFxRenderer` (render types, billboards, strips, discs, cones, entity spheres), `magic/VoidFx` (packet encoding), `SpellFxPacket.KIND_VOID` 18 and `KIND_SPIRAL` 19 (singularity debris). The GALAXY slit now tapers to points.
+- `magic/ErasureSequence` (new): Erasure is red + blue spheres → fusion flash → purple sphere radius 32 (level 200) travelling to `maxRange`, spherical erase tunnel, weak creatures erased, purple haze, end pillar. Pull/Push projectiles draw as blue/red spheres (`VOID_ORB_MODEL`). `UltimateSequence.hold` holds the caster for non-ultimate sequences.
+- `magic/Singularity` (new): Collapse Star deploys (rip-in, hollow sphere, recast to collapse); Stone Crown's cage drops a small one.
+- `magic/GodWandStrikes` (new): Zero Point sky rift, Spiral Drill full-cast sky drill, Stone Cannon meteor (charged), shared pillar (Erasure end, Starheart Nova), fissures, Watcher's Gate finale (and angelic halo, lance craters radius ~6).
+- Numbers in `MagicRules` (`ERASURE_*`, `SINGULARITY_*`, `COLLAPSE_STAR_*`, `CROWN_CAGE_*`, `DRILL_*`, `RIFT_*`, `FISSURE_*`, `CANNON_METEOR_*`, `WATCHER_*`).
+
+**Verification Executed**
+- `gradlew build` passed (JDK 21.0.8).
+- Scripted `runClient` at level 200 in the save copy `PZBlastTest3` (scripts `test5`-`test7` in the session scratchpad):
+  - Erasure: charge spheres, rings, lightning, fusion, purple sphere and pillar all render; stream carves 27k and 33k blocks at mspt 5.5-6.0 (20 TPS).
+  - Collapse Star: rip-in leaves a hollow sphere, recast collapses; crater r=110 broke 437,227 blocks in 175 ticks, mspt avg 6.7 / max 9.3.
+  - Zero Point rift: crater r=110 broke 1,271,795 blocks in 769 ticks, mspt avg 29.9 / max 44.4 (still 20 TPS); rift column stream 271,876 blocks at mspt avg 14.8.
+  - Nova pillar, Watcher's Gate lances and finale, golden ripples render.
+- Weak spots: the test terrain (Karst Tower Bay, mostly water and pillars) hid most craters; the drill cone reads thin; Stone Cannon's meteor and the gate fissures were not clearly caught on screen. Blade minigun close-up was seen from above only.
+
+**Remaining Recommendations**
+1. Owner pass on flat land: Spiral Drill cone size, Stone Cannon meteor, fissures.
+2. Tune `ERASURE_SPEED`, `SINGULARITY_RIP_TICKS`, `DRILL_*` by feel.
 
 ---
