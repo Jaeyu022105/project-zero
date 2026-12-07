@@ -22,7 +22,7 @@
   "unlock_level": 26,
   "behavior": "projectzero:turnabout_ring",
   "params": {
-    "radius": 4.5,
+    "radius": 7.0,
     "duration_ticks": 140
   },
   "analysis": {

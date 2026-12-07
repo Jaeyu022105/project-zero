@@ -44,7 +44,8 @@ public class StormspireItem extends Item {
         if (player instanceof ServerPlayer p) {
             if (p.isShiftKeyDown()) {
                 Vec3 from = p.getEyePosition().add(0, -0.2, 0);
-                Vec3 to = Legendary.aim(p, 56);
+                double reach = com.projectzero.magic.MagicRules.LEGENDARY_BEAM_REACH;
+                Vec3 to = from.add(Legendary.aim(p, reach).subtract(from).normalize().scale(reach));
                 Legendary.beam(p, from, to, 1.0, 18, MagicElement.STORM, 0xBFD4FF, false, 1.2);
                 p.serverLevel().playSound(null, to.x, to.y, to.z, SoundEvents.LIGHTNING_BOLT_THUNDER, SoundSource.PLAYERS, 3.0F, 1.2F);
                 p.getCooldowns().addCooldown(this, 120);

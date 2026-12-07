@@ -69,9 +69,9 @@ public class LakelightItem extends SwordItem {
         if (player.getCooldowns().isOnCooldown(this)) return InteractionResultHolder.pass(stack);
         if (player instanceof ServerPlayer p) {
             Vec3 from = p.getEyePosition().add(0, -0.3, 0);
-            Vec3 to = Legendary.aim(p, 48);
+            Vec3 to = Legendary.aim(p, com.projectzero.magic.MagicRules.LEGENDARY_BEAM_REACH);
             Vec3 dir = to.subtract(from).normalize();
-            to = from.add(dir.scale(48));
+            to = from.add(dir.scale(com.projectzero.magic.MagicRules.LEGENDARY_BEAM_REACH));
             Legendary.beam(p, from, to, 1.4, 22, MagicElement.SUN, 0xFFF2B0, true, 1.6);
             p.serverLevel().playSound(null, p.getX(), p.getY() + 1, p.getZ(), SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, 2.0F, 1.6F);
             p.serverLevel().playSound(null, p.getX(), p.getY() + 1, p.getZ(), SoundEvents.WARDEN_SONIC_BOOM, SoundSource.PLAYERS, 1.0F, 1.8F);

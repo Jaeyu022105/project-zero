@@ -22,7 +22,7 @@
   "unlock_level": 38,
   "behavior": "projectzero:earthen_keep",
   "params": {
-    "radius": 5.0,
+    "radius": 7.0,
     "height": 4,
     "duration_ticks": 400
   },

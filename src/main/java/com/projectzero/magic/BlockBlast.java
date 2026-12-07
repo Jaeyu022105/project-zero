@@ -74,17 +74,28 @@ public final class BlockBlast {
         /** Debris flies in toward the centre (a black hole) instead of out. */
         boolean implode;
         int next, debris, flung, broken;
+        /** Crater built shell by shell (big blasts): radius, shells still to make, block cap and noise seed. */
+        double shellR;
+        int shell = -1, lastShell, cap = Integer.MAX_VALUE, flungCap = MagicRules.BLAST_FLUNG_CAP, debrisCap = MagicRules.BLAST_DEBRIS_CAP;
+        long seed;
+        BlockPos origin;
 
         Job(ServerLevel level, ServerPlayer caster, List<BlockPos> queue, Vec3 center, float maxHardness,
             MagicElement element, double rimRadius) {
+            this(level, caster, queue, center, maxHardness, element, rimRadius, 0);
+        }
+
+        Job(ServerLevel level, ServerPlayer caster, List<BlockPos> queue, Vec3 center, float maxHardness,
+            MagicElement element, double rimRadius, double extraReach) {
             this.level = level;
             this.caster = caster;
-            this.queue = queue;
+            this.queue = new ArrayList<>(queue);
             this.center = center;
             this.maxHardness = maxHardness;
             this.element = element;
             this.rimRadius = rimRadius;
-            double reach = MagicRules.BLAST_KEEPER_RADIUS + (queue.isEmpty() ? 0 : Math.sqrt(queue.get(queue.size() - 1).distToCenterSqr(center)));
+            double reach = MagicRules.BLAST_KEEPER_RADIUS + extraReach
+                    + (queue.isEmpty() ? 0 : Math.sqrt(queue.get(queue.size() - 1).distToCenterSqr(center)));
             this.keepers = level.getEntitiesOfClass(net.minecraft.world.entity.Entity.class,
                     new net.minecraft.world.phys.AABB(center, center).inflate(reach),
                     e -> e instanceof com.projectzero.association.npc.AssociationStaffEntity
@@ -120,29 +131,89 @@ public final class BlockBlast {
     public static void crater(ServerPlayer caster, String spell, Vec3 center, double radius, MagicElement el, float maxHardness,
                               double maxRadius, int maxBlocks, boolean implode) {
         ServerLevel level = caster.serverLevel();
-        if (!enabled(level, spell) || radius < 0.8) return;
-        double r = Math.min(radius, maxRadius);
-        int ri = (int) Math.ceil(r + 1);
-        BlockPos c = BlockPos.containing(center);
-        RandomSource rnd = level.getRandom();
-        List<BlockPos> list = new ArrayList<>();
-        for (int dx = -ri; dx <= ri; dx++) {
-            for (int dy = -ri; dy <= ri; dy++) {
+        if (!enabled(level, spell)) return;
+        // Mahou Tsukai scale (owner, 2026-12-07): each spell's crater grows by its size factor; caps scale too.
+        double scale = MagicRules.blastScale(spell);
+        boolean ultimate = maxRadius > MagicRules.BLAST_MAX_RADIUS || maxHardness >= MagicRules.BLAST_HARDNESS_ULTIMATE;
+        double cap = ultimate ? MagicRules.BLAST_ULT_MAX_RADIUS : MagicRules.BLAST_MAX_RADIUS;
+        double r = Math.min(radius * scale, cap);
+        if (r < 0.8) return;
+        int blocks = ultimate ? MagicRules.BLAST_ULT_MAX_BLOCKS : MagicRules.BLAST_MAX_BLOCKS;
+        Job job = new Job(level, caster, List.of(), center, maxHardness, el, r, r * 1.3);
+        job.implode = implode;
+        job.shellR = r;
+        job.shell = 0;
+        job.lastShell = (int) Math.ceil(r * MagicRules.BLAST_EDGE_MAX) + 1;
+        job.cap = blocks;
+        job.seed = level.getRandom().nextLong();
+        job.origin = BlockPos.containing(center);
+        job.flungCap = MagicRules.BLAST_FLUNG_CAP + (int) (r * MagicRules.BLAST_FLUNG_PER_RADIUS);
+        job.debrisCap = MagicRules.BLAST_DEBRIS_CAP + (int) (r * MagicRules.BLAST_DEBRIS_PER_RADIUS);
+        add(job);
+    }
+
+    /**
+     * The next shell(s) of a big crater, nearest first: positions whose stretched distance from the centre
+     * falls in [k, k+1). The edge is pushed in and out by smooth noise so the crater is ragged, not a ball,
+     * and spikes of it reach further, like an explosion.
+     */
+    private static void nextShells(Job j, int want) {
+        j.queue.clear();
+        j.next = 0;
+        double r = j.shellR;
+        while (j.queue.size() < want && j.shell <= j.lastShell) {
+            int k = j.shell++;
+            int ri = k + 1;
+            double f = MagicRules.BLAST_DEPTH_FACTOR;
+            for (int dx = -ri; dx <= ri; dx++) {
                 for (int dz = -ri; dz <= ri; dz++) {
-                    double y = dy < 0 ? dy / MagicRules.BLAST_DEPTH_FACTOR : dy;
-                    double d = Math.sqrt(dx * dx + y * y + dz * dz);
-                    if (d > r * (0.82 + 0.3 * rnd.nextDouble())) continue;
-                    list.add(c.offset(dx, dy, dz));
+                    int h = dx * dx + dz * dz;
+                    if (h >= (k + 1) * (k + 1)) continue;
+                    // Solve the column's band instead of scanning it: k <= dist < k+1.
+                    double ylo = k * k > h ? Math.sqrt(k * k - h) : 0, yhi = Math.sqrt((k + 1) * (k + 1) - h);
+                    for (int dy = (int) Math.ceil(ylo); dy < yhi; dy++) shellPos(j, r, k, dx, dy, dz);
+                    for (int a = Math.max(1, (int) Math.ceil(ylo * f)); a < yhi * f; a++) shellPos(j, r, k, dx, -a, dz);
                 }
             }
         }
-        list.sort(Comparator.comparingDouble(p -> p.distToCenterSqr(center)));
-        // Skip open air up front so the cap counts real blocks.
-        list.removeIf(p -> level.getBlockState(p).isAir());
-        Job job = new Job(level, caster, list.size() > maxBlocks ? new ArrayList<>(list.subList(0, maxBlocks)) : list,
-                center, maxHardness, el, r);
-        job.implode = implode;
-        add(job);
+    }
+
+    private static void shellPos(Job j, double r, int k, int dx, int dy, int dz) {
+        double y = dy < 0 ? dy / MagicRules.BLAST_DEPTH_FACTOR : dy;
+        double d = Math.sqrt(dx * dx + y * y + dz * dz);
+        if (d < k || d >= k + 1) return;
+        double len = Math.max(1.0E-3, Math.sqrt(dx * dx + dy * dy + dz * dz));
+        double edge = r * (MagicRules.BLAST_EDGE_MIN + (MagicRules.BLAST_EDGE_MAX - MagicRules.BLAST_EDGE_MIN)
+                * noise(dx / len * 2.2, dy / len * 2.2, dz / len * 2.2, j.seed));
+        if (d > edge) return;
+        BlockPos p = j.origin.offset(dx, dy, dz);
+        if (!j.level.isLoaded(p) || j.level.getBlockState(p).isAir()) return;
+        j.queue.add(p);
+    }
+
+    /** Smooth value noise in [0, 1] (trilinear over a hashed lattice). */
+    static double noise(double x, double y, double z, long seed) {
+        int x0 = (int) Math.floor(x), y0 = (int) Math.floor(y), z0 = (int) Math.floor(z);
+        double fx = smooth(x - x0), fy = smooth(y - y0), fz = smooth(z - z0);
+        double v = 0;
+        for (int i = 0; i < 8; i++) {
+            int ox = i & 1, oy = (i >> 1) & 1, oz = (i >> 2) & 1;
+            double w = (ox == 1 ? fx : 1 - fx) * (oy == 1 ? fy : 1 - fy) * (oz == 1 ? fz : 1 - fz);
+            v += w * hash(x0 + ox, y0 + oy, z0 + oz, seed);
+        }
+        return v;
+    }
+
+    private static double smooth(double t) {
+        return t * t * (3 - 2 * t);
+    }
+
+    private static double hash(int x, int y, int z, long seed) {
+        long h = seed ^ (x * 0x9E3779B97F4A7C15L) ^ (y * 0xC2B2AE3D27D4EB4FL) ^ (z * 0x165667B19E3779F9L);
+        h = (h ^ (h >>> 33)) * 0xFF51AFD7ED558CCDL;
+        h = (h ^ (h >>> 33)) * 0xC4CEB9FE1A85EC53L;
+        h ^= h >>> 33;
+        return (h >>> 11) * 0x1.0p-53;
     }
 
     /**
@@ -170,29 +241,38 @@ public final class BlockBlast {
     public static void tunnel(ServerPlayer caster, String spell, Vec3 from, Vec3 dir, double length, double radius,
                               MagicElement el, float maxHardness) {
         ServerLevel level = caster.serverLevel();
-        if (!enabled(level, spell) || radius < 0.5 || length < 1) return;
+        if (!enabled(level, spell)) return;
+        length = Math.min(length * MagicRules.tunnelLengthScale(spell), MagicRules.BLAST_TUNNEL_MAX_LENGTH);
+        radius = Math.min(radius * MagicRules.tunnelRadiusScale(spell), MagicRules.BLAST_TUNNEL_MAX_RADIUS);
+        if (radius < 0.5 || length < 1) return;
         Vec3 d = dir.normalize();
         Vec3 to = from.add(d.scale(length));
-        int ri = (int) Math.ceil(radius) + 1;
-        BlockPos min = BlockPos.containing(Math.min(from.x, to.x) - ri, Math.min(from.y, to.y) - ri, Math.min(from.z, to.z) - ri);
-        BlockPos max = BlockPos.containing(Math.max(from.x, to.x) + ri, Math.max(from.y, to.y) + ri, Math.max(from.z, to.z) + ri);
-        List<BlockPos> list = new ArrayList<>();
-        for (BlockPos p : BlockPos.betweenClosed(min, max)) {
-            Vec3 v = Vec3.atCenterOf(p).subtract(from);
-            double along = v.dot(d);
-            if (along < -0.5 || along > length) continue;
-            double off = v.subtract(d.scale(along)).length();
-            // Wider at the far end, like the blast spent itself there.
-            if (off > radius * (0.85 + 0.3 * along / length)) continue;
-            list.add(p.immutable());
+        int ri = (int) Math.ceil(radius * 1.2) + 1;
+        long seed = level.getRandom().nextLong();
+        java.util.LinkedHashSet<BlockPos> set = new java.util.LinkedHashSet<>();
+        // Walk the line a block at a time and take the ring around each step: cheap for long, slanted bores.
+        for (double s = 0; s <= length; s += 1.0) {
+            BlockPos at = BlockPos.containing(from.add(d.scale(s)));
+            for (int dx = -ri; dx <= ri; dx++) {
+                for (int dy = -ri; dy <= ri; dy++) {
+                    for (int dz = -ri; dz <= ri; dz++) {
+                        BlockPos p = at.offset(dx, dy, dz);
+                        Vec3 v = Vec3.atCenterOf(p).subtract(from);
+                        double along = v.dot(d);
+                        if (along < -0.5 || along > length) continue;
+                        double off = v.subtract(d.scale(along)).length();
+                        // Wider at the far end, like the blast spent itself there; ragged along its walls.
+                        double wall = radius * (0.8 + 0.3 * along / length) * (0.85 + 0.3 * noise(p.getX() * 0.25, p.getY() * 0.25, p.getZ() * 0.25, seed));
+                        if (off > wall) continue;
+                        set.add(p.immutable());
+                    }
+                }
+            }
         }
-        list.sort(Comparator.comparingDouble(p -> Vec3.atCenterOf(p).subtract(from).dot(d)));
-        list.removeIf(p -> level.getBlockState(p).isAir());
-        add(new Job(level, caster, cap(list), to, maxHardness, el, 0));
-    }
-
-    private static List<BlockPos> cap(List<BlockPos> list) {
-        return list.size() > MagicRules.BLAST_MAX_BLOCKS ? new ArrayList<>(list.subList(0, MagicRules.BLAST_MAX_BLOCKS)) : list;
+        List<BlockPos> list = new ArrayList<>(set);
+        list.removeIf(p -> !level.isLoaded(p) || level.getBlockState(p).isAir());
+        int cap = MagicRules.BLAST_MAX_BLOCKS;
+        add(new Job(level, caster, list.size() > cap ? list.subList(0, cap) : list, to, maxHardness, el, 0));
     }
 
     private static void add(Job job) {
@@ -205,6 +285,13 @@ public final class BlockBlast {
     public static void tick() {
         if (JOBS.isEmpty()) return;
         int budget = MagicRules.BLAST_BLOCKS_PER_TICK;
+        // Back off when the server is already slow, so a huge crater never turns into a freeze.
+        var server = net.minecraftforge.server.ServerLifecycleHooks.getCurrentServer();
+        if (server != null) {
+            double mspt = server.getAverageTickTimeNanos() / 1.0E6;
+            if (mspt > MagicRules.BLAST_SLOW_MSPT) budget = Math.max(MagicRules.BLAST_MIN_BLOCKS_PER_TICK,
+                    (int) (budget * MagicRules.BLAST_SLOW_MSPT / mspt / 2));
+        }
         for (Iterator<Job> it = JOBS.iterator(); it.hasNext() && budget > 0; ) {
             Job j = it.next();
             if (j.caster.isRemoved() && j.caster.getServer() == null) {
@@ -213,13 +300,19 @@ public final class BlockBlast {
             }
             int share = Math.max(8, budget / Math.max(1, JOBS.size()));
             int scans = share * 4; // positions that turn out unbreakable cost little
-            while (share > 0 && scans-- > 0 && j.next < j.queue.size()) {
+            while (share > 0 && scans-- > 0 && j.broken < j.cap) {
+                if (j.next >= j.queue.size()) {
+                    if (j.shell < 0 || j.shell > j.lastShell) break;
+                    nextShells(j, share * 2);
+                    if (j.queue.isEmpty()) continue;
+                }
                 if (breakOne(j, j.queue.get(j.next++))) {
                     share--;
                     budget--;
                 }
             }
-            if (j.next >= j.queue.size()) {
+            boolean shellsLeft = j.shell >= 0 && j.shell <= j.lastShell;
+            if (j.broken >= j.cap || (j.next >= j.queue.size() && !shellsLeft)) {
                 it.remove();
                 if (j.rimRadius > 0 && j.broken > 0) rim(j);
             }
@@ -253,18 +346,20 @@ public final class BlockBlast {
             if (TerrainScars.scar(level, j.caster, List.of(pos), s -> Blocks.AIR.defaultBlockState(), 1, at, null) == 0) return false;
         } else {
             // Some blocks near the surface are flung out whole and land as rubble.
-            if (!j.implode && j.flung < MagicRules.BLAST_FLUNG_CAP && level.getRandom().nextInt(MagicRules.BLAST_FLUNG_CHANCE) == 0
+            if (!j.implode && j.flung < j.flungCap && level.getRandom().nextInt(MagicRules.BLAST_FLUNG_CHANCE) == 0
                     && level.getBlockState(pos.above()).isAir() && st.isCollisionShapeFullBlock(level, pos)) {
                 j.flung++;
                 fling(level, pos, st, j.center);
             } else {
-                level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+                // Deep inside a big crater nothing is left to react: skip neighbour updates there (much cheaper).
+                boolean inner = j.shellR > 0 && Math.sqrt(pos.distToCenterSqr(j.center)) < j.shellR * MagicRules.BLAST_INNER_FRACTION;
+                level.setBlock(pos, Blocks.AIR.defaultBlockState(), inner ? Block.UPDATE_CLIENTS : Block.UPDATE_ALL);
             }
         }
         j.broken++;
         // Break dust and sound on some blocks; tumbling chunks on a few.
         if (j.broken % MagicRules.BLAST_DUST_EVERY == 1) level.levelEvent(2001, pos, Block.getId(st));
-        if (j.debris < MagicRules.BLAST_DEBRIS_CAP && level.getRandom().nextInt(MagicRules.BLAST_DEBRIS_CHANCE) == 0) {
+        if (j.debris < j.debrisCap && level.getRandom().nextInt(MagicRules.BLAST_DEBRIS_CHANCE) == 0) {
             j.debris++;
             debris(level, pos, st, j.center, j.implode);
         }

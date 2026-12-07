@@ -1174,7 +1174,7 @@
   "magic.projectzero.domain.subtitle": "Every blade here answers to you",
   "magic.projectzero.domain.no_foes": "No foes near enough to take with you",
   "item.projectzero.lakelight": "Lakelight",
-  "item.projectzero.lakelight.tip": "Hits sweep a crescent of light; undead take double. Right-click: Lakelight Surge, a 48-block beam that cuts a trench.",
+  "item.projectzero.lakelight.tip": "Hits sweep a crescent of light; undead take double. Right-click: Lakelight Surge, a 100-block beam that cuts a trench.",
   "item.projectzero.thornwake": "Thornwake",
   "item.projectzero.thornwake.tip": "Its wounds stay open for 10 s: the target bleeds whenever it moves fast.",
   "item.projectzero.volley_crown": "Volley Crown",
