@@ -69,6 +69,18 @@ public final class MobNameplateRenderer {
 
     /** Last parse per entity id, redone only when the name text changes. */
     private static final Map<Integer, Parsed> PARSED = new HashMap<>();
+    /** Toggled by the nameplate key (H by default). Hidden plates also keep the vanilla tag off. */
+    private static boolean shown = true;
+
+    public static void toggle() {
+        shown = !shown;
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player != null) {
+            mc.player.displayClientMessage(Component.literal("[System] ").withStyle(net.minecraft.ChatFormatting.AQUA)
+                    .append(Component.literal(shown ? "Enemy nameplates shown." : "Enemy nameplates hidden.")
+                            .withStyle(net.minecraft.ChatFormatting.WHITE)), true);
+        }
+    }
     /** Per entity id: {ghost fraction, last health fraction, hold-until millis, last seen millis}. */
     private static final Map<Integer, float[]> GHOST_STATE = new HashMap<>();
 
@@ -84,7 +96,9 @@ public final class MobNameplateRenderer {
         event.setResult(Event.Result.DENY);
 
         Minecraft mc = Minecraft.getInstance();
-        if (mc.player == null || mc.options.hideGui || mob.isInvisibleTo(mc.player)) return;
+        if (!shown || mc.player == null || mc.options.hideGui || mob.isInvisibleTo(mc.player)) return;
+        // Not over your own mount or pets: riding a wyvern put the plate right in your face.
+        if (mob.hasPassenger(mc.player) || mob instanceof net.minecraft.world.entity.TamableAnimal t && t.isTame()) return;
         double dist = Math.sqrt(mc.getEntityRenderDispatcher().distanceToSqr(mob));
         float alpha = 1F - Mth.clamp((float) (dist - FADE_START) / (MAX_DIST - FADE_START), 0F, 1F);
         if (mob.deathTime > 0) alpha *= 1F - Mth.clamp(mob.deathTime / 8F, 0F, 1F);
@@ -134,7 +148,7 @@ public final class MobNameplateRenderer {
         float s = SCALE * (p.boss ? 1.35F : 1F) * (targeted ? 1.08F : 1F);
         pose.scale(s, -s, s);
         Matrix4f m = pose.last().pose();
-        VertexConsumer vc = buffers.getBuffer(RenderType.textBackground());
+        MultiBufferSource vc = buffers;
 
         // --- threat chevron over the plate, bobbing gently
         float bob = Mth.sin(time * 0.15F) * 1.5F;
@@ -158,7 +172,7 @@ public final class MobNameplateRenderer {
         }
 
         // --- rank diamond on the left, overlapping the panel's slant
-        float dcx = ox + 10, dcy = (py0 + py1) / 2F, dr = 10;
+        float dcx = ox + 12, dcy = (py0 + py1) / 2F, dr = 10;
         int rankColor = p.rank.argb();
         diamond(vc, m, dcx, dcy, dr, 0.6F, fade(rankColor, alpha), light);
         diamond(vc, m, dcx, dcy, dr - 1.5F, 0.5F, fade(0xF0060C16, alpha), light);
@@ -259,13 +273,18 @@ public final class MobNameplateRenderer {
         return st[0];
     }
 
-    private static void diamond(VertexConsumer vc, Matrix4f m, float cx, float cy, float r, float z, int argb, int light) {
+    private static void diamond(MultiBufferSource vc, Matrix4f m, float cx, float cy, float r, float z, int argb, int light) {
         quad(vc, m, cx, cy - r, cx + r, cy, cx, cy + r, cx - r, cy, z, argb, light);
     }
 
     /** One quad in both windings, so it shows whatever way the plate's scale flips it. */
-    private static void quad(VertexConsumer vc, Matrix4f m, float x1, float y1, float x2, float y2,
+    private static void quad(MultiBufferSource buffers, Matrix4f m, float x1, float y1, float x2, float y2,
                              float x3, float y3, float x4, float y4, float z, int argb, int light) {
+        // Fetch the buffer for every quad: drawing text in between hands the shared buffer to the
+        // text render type, and writing to a stale consumer corrupted vertices (the stray white streak).
+        VertexConsumer vc = buffers.getBuffer(RenderType.textBackground());
+        // Layers sit behind the text (which is at z 0): larger layer number = further back.
+        z = -z;
         int a = (argb >>> 24) & 0xFF, r = (argb >> 16) & 0xFF, g = (argb >> 8) & 0xFF, b = argb & 0xFF;
         v(vc, m, x1, y1, z, r, g, b, a, light);
         v(vc, m, x2, y2, z, r, g, b, a, light);
