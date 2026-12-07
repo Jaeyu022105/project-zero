@@ -4695,3 +4695,20 @@ Place `projectzero:sect_post` with block-entity NBT `SectRole` set to the exact 
 **Open**
 - Stunts are client-side only (other players don't see the spin). Riding view is remembered per game session, not saved.
 - Watch for: setupRotations/RenderPlayerEvent signatures if the build complains; chase camera if `Camera` gains a second `Vec3` field.
+
+---
+## Session log: wyvern free flight, attack animations, swimming (Claude, 2026-12-07)
+
+**Context:** Jaime's second ride: wanted no scripted moves (free mouse flight like the HTTYD mod), attack animations, hold to keep attacking, still saw wing slits, a way to zoom the F5 view, swimming motion, and the stamina bar under the MP bar.
+
+**Changes**
+- `YoungWyvernEntity`: the scripted loop/roll is gone. Adults in the air keep a `Quaternionf orient` turned in its own frame by mouse deltas (`addFlightInput`, rate-limited by `WyvernRidingRules.FREE_*`), A/D roll, auto-bank and slow wing levelling. Velocity follows the nose; flap lift follows the back. `bodyTilt(partial, heading)` feeds the renderer, the seat (`getPassengerAttachmentPoint`), `riderUp`, and `cameraAngles`. Remote viewers get pitch and roll through `DATA_FLIGHT_PITCH/ROLL`. In flight, rider fireballs aim along the nose. The model reads smoothed `attackWindup/attackStrike` and `swimAmount`. `syncedAttackId` no longer maps bite to fireball.
+- `ClientWyvernInput`: in free flight it reads the mouse turn from the rider's yaw and pitch each tick and then recentres the rider on the nose, so the look limit at straight up and down never stops a loop. Holding attack or R repeats every 4 ticks. `WyvernControlPacket` has a `roll` field (NaN = not free flying); protocol 43.
+- `WyvernCameraHooks`: in free flight the view takes `cameraAngles` (any pitch and roll). Scroll wheel sets the chase zoom (0.4–2.5x) while riding in third person. `WyvernRiderPose` uses the same tilt.
+- `YoungWyvernModel`: eased bite, fireball, tail whip and wing rake; swimming. The body tilt is skipped when the renderer turns the body.
+- `tools/mobs/wyvern.py`: clears the texture row the 0.05 px membrane side faces sample (these were the dotted lines around the ragged edges). Finger membranes deepen toward the tip to reach the next finger. Model and texture regenerated.
+- New `enemy_attacks/young_wyvern/rider_bite.json` and `rider_fireball.json` (weight 0, so the AI never picks them). The adult stamina line moved to `client/hud/PlayerFrameHud` under MP (lang `hud.projectzero.wyvern.wing`).
+
+**Verification:** generator ran; Java parse check only (no Forge maven here). Needs `build-main.bat` and a flight test.
+
+**Watch for:** `InputEvent.MouseScrollingEvent#getDeltaY` and `RenderPlayerEvent#getPartialTick` names if the build complains.

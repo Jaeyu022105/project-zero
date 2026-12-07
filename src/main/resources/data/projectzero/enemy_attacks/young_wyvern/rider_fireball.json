@@ -1,0 +1,33 @@
+{
+  "type": "projectile",
+  "windup": 5,
+  "signal": 0,
+  "strike": 1,
+  "end_pose": 3,
+  "recover": 3,
+  "reach": 20.0,
+  "arc": 75,
+  "damage": 1.15,
+  "poise_damage": 14.0,
+  "knockback": 0.4,
+  "parryable": true,
+  "ground_only": false,
+  "lunge": 0.0,
+  "min_range": 0.0,
+  "max_range": 40.0,
+  "weight": 0,
+  "cooldown": 6,
+  "min_phase": 1,
+  "projectile": {
+    "entity": "projectzero:wyvern_bolt",
+    "speed": 3.0,
+    "inaccuracy": 1.5,
+    "gravity": false,
+    "count": 1,
+    "spread": 0.0
+  },
+  "sounds": {
+    "strike": "minecraft:entity.blaze.shoot",
+    "impact": "minecraft:item.firecharge.use"
+  }
+}

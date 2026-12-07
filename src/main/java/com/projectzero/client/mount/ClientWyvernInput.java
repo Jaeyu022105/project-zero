@@ -8,6 +8,7 @@ import com.projectzero.network.WyvernAttackPacket;
 import com.projectzero.network.WyvernControlPacket;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.util.Mth;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.InputEvent;
 import net.minecraftforge.event.TickEvent;
@@ -48,7 +49,10 @@ public final class ClientWyvernInput {
         }
         event.setCanceled(true);
         event.setSwingHand(false);
-        ModNetwork.sendToServer(new WyvernAttackPacket(WyvernAttackPacket.PRIMARY));
+        if (attackRepeat == 0) {
+            attackRepeat = HOLD_ATTACK_INTERVAL;
+            ModNetwork.sendToServer(new WyvernAttackPacket(WyvernAttackPacket.PRIMARY));
+        }
     }
 
     @SubscribeEvent
@@ -59,7 +63,8 @@ public final class ClientWyvernInput {
                 && player.getVehicle() instanceof YoungWyvernEntity wyvern
                 && wyvern.getControllingPassenger() == player;
         while (ModKeyBindings.MOUNT_FIREBALL.consumeClick()) {
-            if (riding) {
+            if (riding && fireRepeat == 0) {
+                fireRepeat = HOLD_FIRE_INTERVAL;
                 ModNetwork.sendToServer(new WyvernAttackPacket(WyvernAttackPacket.FIREBALL));
             }
         }
@@ -80,17 +85,59 @@ public final class ClientWyvernInput {
         boolean screenOpen = mc.screen != null;
         boolean flapHeld = !screenOpen && mc.options.keyJump.isDown();
         boolean brakeHeld = !screenOpen && mc.options.keyShift.isDown();
-        float lookYaw = player.getYRot();
-        float lookPitch = player.getXRot();
+        // Free flight: the mouse turns the wyvern itself. Read how far the mouse turned the rider's view
+        // since last tick, hand that to the wyvern, then point the rider back along the nose so the
+        // game's straight-up/straight-down look limit never stops a loop.
+        if (wyvern.isFreeFlying() && wasFreeFlying) {
+            float dYaw = Mth.wrapDegrees(player.getYRot() - lastLookYaw);
+            float dPitch = player.getXRot() - lastLookPitch;
+            if (!screenOpen) wyvern.addFlightInput(dYaw, dPitch);
+        }
+        if (wyvern.isFreeFlying()) {
+            player.setXRot(0.0F);
+            player.xRotO = 0.0F;
+            player.setYRot(wyvern.getYRot());
+            player.yRotO = wyvern.getYRot();
+            player.setYHeadRot(wyvern.getYRot());
+        }
+        wasFreeFlying = wyvern.isFreeFlying();
+        lastLookYaw = player.getYRot();
+        lastLookPitch = player.getXRot();
 
-        wyvern.setLocalRiderControls(flapHeld, brakeHeld, lookYaw, lookPitch);
+        boolean free = wyvern.isFreeFlying();
+        float lookYaw = free ? wyvern.getYRot() : player.getYRot();
+        float lookPitch = free ? wyvern.flightTiltPitch() : player.getXRot();
+        float roll = free ? wyvern.flightTiltRoll() : Float.NaN;   // NaN = not in free flight
+
+        wyvern.setLocalRiderControls(flapHeld, brakeHeld, player.getYRot(), player.getXRot());
 
         boolean changed = (flapHeld != lastFlap) || (brakeHeld != lastBrake);
         if (changed || ++syncTicker >= 2) {
             syncTicker = 0;
             lastFlap = flapHeld;
             lastBrake = brakeHeld;
-            ModNetwork.sendToServer(new WyvernControlPacket(flapHeld, brakeHeld, lookYaw, lookPitch));
+            ModNetwork.sendToServer(new WyvernControlPacket(flapHeld, brakeHeld, lookYaw, lookPitch, roll));
+        }
+
+        // Hold to keep attacking: left click keeps biting, the fireball key keeps firing.
+        if (attackRepeat > 0) attackRepeat--;
+        if (fireRepeat > 0) fireRepeat--;
+        if (!screenOpen && mc.options.keyAttack.isDown() && attackRepeat == 0) {
+            attackRepeat = HOLD_ATTACK_INTERVAL;
+            ModNetwork.sendToServer(new WyvernAttackPacket(WyvernAttackPacket.PRIMARY));
+        }
+        if (!screenOpen && ModKeyBindings.MOUNT_FIREBALL.isDown() && fireRepeat == 0) {
+            fireRepeat = HOLD_FIRE_INTERVAL;
+            ModNetwork.sendToServer(new WyvernAttackPacket(WyvernAttackPacket.FIREBALL));
         }
     }
+
+    /** Ticks between repeated rider attacks while the button is held (the server's cooldowns still apply). */
+    private static final int HOLD_ATTACK_INTERVAL = 4;
+    private static final int HOLD_FIRE_INTERVAL = 4;
+    private static int attackRepeat = 0;
+    private static int fireRepeat = 0;
+    private static boolean wasFreeFlying = false;
+    private static float lastLookYaw = 0.0F;
+    private static float lastLookPitch = 0.0F;
 }

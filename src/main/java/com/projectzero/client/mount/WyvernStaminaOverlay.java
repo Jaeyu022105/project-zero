@@ -17,9 +17,8 @@ import net.minecraftforge.fml.common.Mod;
 import java.lang.reflect.Field;
 
 /**
- * Slim flight-stamina bar under the crosshair while riding an adult {@link YoungWyvernEntity}; it fades
- * out when the wyvern rests with a full bar (owner, 2026-12-07: the old bar was too big). Young and
- * juvenile wyverns only show a small "glide only" note while gliding.
+ * Small "glide only" note under the crosshair while a young or juvenile {@link YoungWyvernEntity} glides.
+ * An adult's flight stamina is drawn under the MP bar in {@code client/hud/PlayerFrameHud} (owner, 2026-12-07).
  */
 @Mod.EventBusSubscriber(modid = ProjectZero.MOD_ID, bus = Mod.EventBusSubscriber.Bus.FORGE, value = Dist.CLIENT)
 public final class WyvernStaminaOverlay {
@@ -47,9 +46,6 @@ public final class WyvernStaminaOverlay {
         }
     }
 
-    /** Bar alpha, eased: shown while flying or not full, fades out when resting full. */
-    private static float alpha = 0.0F;
-
     private static void render(GuiGraphics graphics, DeltaTracker deltaTracker) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.options.hideGui || mc.player == null) return;
@@ -73,19 +69,6 @@ public final class WyvernStaminaOverlay {
             return;
         }
 
-        float ratio = wyvern.flightStaminaRatio();
-        boolean show = wyvern.isAirborneFlying() || ratio < 0.999F;
-        alpha = Mth.clamp(alpha + (show ? 0.15F : -0.04F), 0.0F, 1.0F);
-        if (alpha <= 0.01F) return;
-        int a = (int) (alpha * 255) << 24;
-
-        int barW = 50;
-        int x = cx - barW / 2;
-        graphics.fill(x - 1, y - 1, x + barW + 1, y + 3, (int) (alpha * 0x99) << 24);
-        int fillW = Math.round(barW * ratio);
-        int rgb = ratio <= 0.15F ? 0xFF5252 : (wyvern.isFlapping() ? 0xFFD34D : 0x7FE8FF);
-        if (fillW > 0) {
-            graphics.fill(x, y, x + fillW, y + 2, a | rgb);
-        }
+        // Adults: the stamina line lives in the player frame under the MP bar (PlayerFrameHud).
     }
 }

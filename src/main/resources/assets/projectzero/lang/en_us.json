@@ -1330,5 +1330,6 @@
   "screen.projectzero.wyvern.armor_todo": "Armor (Soon)",
   "key.projectzero.mount_fireball": "Wyvern Fireball",
   "hud.projectzero.wyvern.flight_stamina": "WING STAMINA",
+  "hud.projectzero.wyvern.wing": "WING",
   "hud.projectzero.wyvern.glide_only": "GLIDE ONLY (GROW TO FLY)"
 }

@@ -102,22 +102,25 @@ def build() -> Part:
             fr = head.add(Part(f"{side}_frill_{k}", (s * 3.3, -0.3 + k * 1.2, -0.4), (0.25 * k - 0.15, s * 0.65, 0)))
             fr.box("plate", -0.3, -0.5, 0, 0.6, 1.0, 3.8 - k * 0.8, m)
 
-    def membrane(parent, side, s, tag, x0, span, y, z0, chord, nseg):
+    def membrane(parent, side, s, tag, x0, span, y, z0, chord, nseg, chord_end=None):
         """Membrane in hinged panels so it can billow and flutter: `nseg` spanwise pieces, each with an
         inner panel (hinged on the bone, rotates about the span axis) and a trailing-edge panel hinged
         on the inner one. Names: {side}_{tag}_{i} and {side}_{tag}_{i}_edge."""
         m = side == "right"
         seg = span / nseg
-        inner = chord * 0.6
         # Neighbouring panels overlap by 12% of a panel so no slit opens between them when they bend
         # by different amounts; every other panel sits a hair lower so the overlap never z-fights.
         lap = seg * 0.12
         for i in range(nseg):
+            # Finger membranes deepen toward the tip so they reach the next finger: the fingers fan
+            # apart, and a constant chord left open wedges (the "slits") between the tips.
+            ch = chord if chord_end is None else chord + (chord_end - chord) * (i + 1) / nseg
+            inner = ch * 0.6
             dy = 0.06 * (i % 2)
             piece = parent.add(Part(f"{side}_{tag}_{i}", (s * (x0 + i * seg), y + dy, z0), (0, 0, 0)))
             piece.box("membrane_in", -lap / 2 if s > 0 else -seg - lap / 2, 0, 0, seg + lap, 0.05, inner, m)
             edge = piece.add(Part(f"{side}_{tag}_{i}_edge", (0, 0.03, inner - 0.3), (0, 0, 0)))
-            edge.box("membrane", -lap / 2 if s > 0 else -seg - lap / 2, 0, 0, seg + lap, 0.05, chord - inner + 0.3, m)
+            edge.box("membrane", -lap / 2 if s > 0 else -seg - lap / 2, 0, 0, seg + lap, 0.05, ch - inner + 0.3, m)
 
     # wings are arms: shoulder -> elbow -> wrist (thumb claw it walks on) -> four fingers with membranes
     for side, s in (("left", 1), ("right", -1)):
@@ -139,7 +142,9 @@ def build() -> Part:
             f = hand.add(Part(f"{side}_finger_{k}", (s * 1.2, 0, 0.3 * k), (0, s * yr, s * 0.03 * k)))
             th = 1.8 - k * 0.25
             f.box("bone_dark", X(0, ln), -th / 2, -th / 2, ln, th, th, m)
-            membrane(f, side, s, f"mem_{k}", 0, ln - 1, 0.2, th / 2, ch, 3)
+            # reach the next finger (fanned about 0.45 rad further back) at this finger's tip
+            reach_next = ln * math.sin(0.45) + 2.0 if k < 3 else ch
+            membrane(f, side, s, f"mem_{k}", 0, ln - 1, 0.2, th / 2, ch, 3, max(ch, reach_next))
             f.box("claw", X(ln - 0.2, 1.6), -0.4, -0.4, 1.6, 0.8, 0.8, m)
 
     # digitigrade hind legs
@@ -347,6 +352,16 @@ def paint(root: Part):
                         else:
                             c = jitter(lerp(hi, lo, fy * 0.7), 4)
                         put(x, y, c)
+    # Membranes are 0.05 px thick, so their side faces sample the one texture row where the top and
+    # bottom faces end (the box depth is fractional). Clear that row, or the sides show up in game as
+    # dotted lines around the ragged trailing edge and along the panel seams.
+    for part in root.walk():
+        for b in part.boxes:
+            if b.mat in ("membrane", "membrane_in") and abs(b.d - round(b.d)) > 1e-6:
+                row = int(math.floor(b.v + b.d))
+                u1 = int(math.ceil(b.u + 2 * b.d + 2 * b.w)) + 1
+                if 0 <= row < TEX_H:
+                    img[row, max(0, int(b.u)):min(TEX_W, u1)] = 0
     return Image.fromarray(img, "RGBA"), Image.fromarray(eyes, "RGBA")
 
 

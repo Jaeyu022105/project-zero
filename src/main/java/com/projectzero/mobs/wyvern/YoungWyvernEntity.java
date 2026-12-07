@@ -58,6 +58,8 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
+import org.joml.Quaternionf;
+import org.joml.Vector3f;
 
 import java.util.EnumSet;
 import java.util.List;
@@ -106,6 +108,11 @@ public class YoungWyvernEntity extends Monster implements EnemyAttackMob, Ownabl
             SynchedEntityData.defineId(YoungWyvernEntity.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Boolean> DATA_AIRBORNE_FLIGHT =
             SynchedEntityData.defineId(YoungWyvernEntity.class, EntityDataSerializers.BOOLEAN);
+    /** Free-flight body pitch and roll in degrees (relative to the heading), sent by the rider for other viewers. */
+    private static final EntityDataAccessor<Float> DATA_FLIGHT_PITCH =
+            SynchedEntityData.defineId(YoungWyvernEntity.class, EntityDataSerializers.FLOAT);
+    private static final EntityDataAccessor<Float> DATA_FLIGHT_ROLL =
+            SynchedEntityData.defineId(YoungWyvernEntity.class, EntityDataSerializers.FLOAT);
 
     private final EnemyAttackController attackController = new EnemyAttackController(this, this);
     private final SimpleContainer mountInventory = new SimpleContainer(2) {
@@ -139,18 +146,24 @@ public class YoungWyvernEntity extends Monster implements EnemyAttackMob, Ownabl
     private int wallCrashCooldown = 0;
     private int landingGraceTicks = 0;
     private boolean wasBrakingInAir = false;
-    private float prevStrafe = 0.0F;
-    // Aerial stunts on the controlling client (§23f): a pull-up loop and a sideways barrel roll.
-    // stuntPitch is the whole-body pitch in degrees during a loop (negative = nose up, runs to -360);
-    // stuntRoll is the extra roll in degrees during a barrel roll (positive = to the right).
-    private int loopTick = -1;
-    private float loopStartPitch = 0.0F;
-    private float stuntPitch = 0.0F;
-    private float stuntPitchO = 0.0F;
-    private int rollTick = -1;
-    private int rollDir = 0;
-    private float stuntRoll = 0.0F;
-    private float stuntRollO = 0.0F;
+    // Free flight (adult, controlling client): the wyvern's full 3D orientation, turned by the mouse
+    // in its own frame (mouse up/down pitches, left/right yaws, A/D rolls), so loops, rolls and
+    // upside-down flight are all flown by hand (owner, 2026-12-07: no scripted moves).
+    // Frame: local +z = nose, +y = back, +x = left wing; world = orient * local.
+    private final Quaternionf orient = new Quaternionf();
+    private final Quaternionf orientO = new Quaternionf();
+    private boolean freeFlight = false;
+    private boolean serverFreeFlight = false;
+    private float pendingYaw = 0.0F;
+    private float pendingPitch = 0.0F;
+    // What other viewers (and the model) see: pitch and roll relative to the heading, in degrees.
+    private float tiltPitch = 0.0F, tiltPitchO = 0.0F;
+    private float tiltRoll = 0.0F, tiltRollO = 0.0F;
+    // Client animation: smoothed attack wind-up / strike weights, and swimming.
+    private String animAttackId = "";
+    private float attackWindup = 0.0F, attackWindupO = 0.0F;
+    private float attackStrike = 0.0F, attackStrikeO = 0.0F;
+    private float swim = 0.0F, swimO = 0.0F;
     private Vec3 lastServerPos = Vec3.ZERO;
     private double lastServerHorizSpeed = 0.0;
 
@@ -179,6 +192,8 @@ public class YoungWyvernEntity extends Monster implements EnemyAttackMob, Ownabl
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         super.defineSynchedData(builder);
         builder.define(DATA_ATTACK_ID, "");
+        builder.define(DATA_FLIGHT_PITCH, 0.0F);
+        builder.define(DATA_FLIGHT_ROLL, 0.0F);
         builder.define(DATA_ATTACK_PHASE, EnemyAttackPhase.IDLE.ordinal());
         builder.define(DATA_PHASE_TICK, 0);
         builder.define(DATA_OWNER_UUID, Optional.empty());
@@ -360,26 +375,70 @@ public class YoungWyvernEntity extends Monster implements EnemyAttackMob, Ownabl
         return Mth.lerp(partialTick, climbO, climb);
     }
 
-    /** Whole-body loop pitch in degrees for the renderer, rider and camera (0 unless looping). */
-    public float stuntPitch(float partialTick) {
-        return Mth.lerp(partialTick, stuntPitchO, stuntPitch);
+    /** True while the controlling rider flies it freely (the orientation drives body, rider and camera). */
+    public boolean isFreeFlying() {
+        return freeFlight;
     }
 
-    /** Extra barrel-roll angle in degrees for the renderer, rider and camera (0 unless rolling). */
-    public float stuntRoll(float partialTick) {
-        return Mth.lerp(partialTick, stuntRollO, stuntRoll);
+    /**
+     * The body's turn relative to its heading (yaw {@code headingDeg}), in the local frame (+z nose,
+     * +y back, +x left wing): pitch and roll during free flight, identity otherwise.
+     */
+    public Quaternionf bodyTilt(float partialTick, float headingDeg) {
+        if (freeFlight) {
+            Quaternionf q = new Quaternionf(orientO).slerp(orient, partialTick);
+            return new Quaternionf().rotationY(headingDeg * Mth.DEG_TO_RAD).mul(q);
+        }
+        float pitch = Mth.rotLerp(partialTick, tiltPitchO, tiltPitch);
+        float roll = Mth.rotLerp(partialTick, tiltRollO, tiltRoll);
+        if (pitch == 0.0F && roll == 0.0F) return new Quaternionf();
+        return new Quaternionf().rotationX(pitch * Mth.DEG_TO_RAD).rotateZ(roll * Mth.DEG_TO_RAD);
     }
 
-    public boolean isStunting() {
-        return loopTick >= 0 || rollTick >= 0;
+    /** True when the renderer turns the whole body (free flight), so the model adds no tilt of its own. */
+    public boolean bodyTurnedByRenderer() {
+        return freeFlight || Math.abs(tiltPitch) > 0.5F || Math.abs(tiltRoll) > 0.5F;
     }
+
+    /** The full world orientation for the camera: heading, pitch and roll in degrees (Minecraft camera angles). */
+    public float[] cameraAngles(float partialTick) {
+        float heading = Mth.rotLerp(partialTick, this.yBodyRotO, this.yBodyRot);
+        Quaternionf q = new Quaternionf().rotationY(-heading * Mth.DEG_TO_RAD).mul(bodyTilt(partialTick, heading));
+        Vector3f f = q.transform(new Vector3f(0, 0, 1));
+        Vector3f u = q.transform(new Vector3f(0, 1, 0));
+        float pitch = (float) Math.toDegrees(Math.asin(Mth.clamp(-f.y, -1F, 1F)));
+        float yaw = f.x * f.x + f.z * f.z > 1.0E-4F ? (float) Math.toDegrees(Math.atan2(-f.x, f.z)) : heading;
+        float yr = yaw * Mth.DEG_TO_RAD, pr = pitch * Mth.DEG_TO_RAD;
+        Vector3f u0 = new Vector3f(-Mth.sin(yr) * Mth.sin(pr), Mth.cos(pr), Mth.cos(yr) * Mth.sin(pr));
+        Vector3f c = new Vector3f(u0).cross(u);
+        float roll = (float) Math.toDegrees(Math.atan2(c.dot(f), u0.dot(u)));
+        return new float[]{yaw, pitch, roll};
+    }
+
+    /** Mouse turn for free flight, in degrees (positive yaw = right, positive pitch = nose down). */
+    public void addFlightInput(float dYaw, float dPitch) {
+        pendingYaw = Mth.clamp(pendingYaw + dYaw, -60.0F, 60.0F);
+        pendingPitch = Mth.clamp(pendingPitch + dPitch, -60.0F, 60.0F);
+    }
+
+    /** Free-flight pitch and roll to send to the server (degrees, relative to the heading). */
+    public float flightTiltPitch() { return tiltPitch; }
+    public float flightTiltRoll() { return tiltRoll; }
+
+    /** Smoothed attack wind-up (0..1) and strike (0..1) weights for the model, and which attack. */
+    public float attackWindup(float partialTick) { return Mth.lerp(partialTick, attackWindupO, attackWindup); }
+    public float attackStrike(float partialTick) { return Mth.lerp(partialTick, attackStrikeO, attackStrike); }
+    public String animAttackId() { return animAttackId; }
+
+    /** 1 while swimming, eased. Client side. */
+    public float swimAmount(float partialTick) { return Mth.lerp(partialTick, swimO, swim); }
 
     /** Render scale of the model: the renderer's base size times the growth stage. */
     public float visualScale() {
         return WyvernRules.RENDER_SCALE * growthScale();
     }
 
-    /** Height of the body's centre above the feet in blocks; stunts rotate the body around it. */
+    /** Height of the body's centre above the feet in blocks; free flight turns the body around it. */
     public float stuntPivotHeight() {
         return 1.22F * visualScale();
     }
@@ -391,10 +450,11 @@ public class YoungWyvernEntity extends Monster implements EnemyAttackMob, Ownabl
         return base.add(getPassengerAttachmentPoint(this, this.getDimensions(this.getPose()), partialTick));
     }
 
-    /** The rider's "up" direction, which turns over during loops and rolls. */
+    /** The rider's "up" direction, which turns over in loops and rolls. */
     public Vec3 riderUp(float partialTick) {
-        return new Vec3(0.0, 1.0, 0.0).zRot(-stuntRoll(partialTick) * Mth.DEG_TO_RAD)
-                .xRot(-stuntPitch(partialTick) * Mth.DEG_TO_RAD).yRot(-this.yBodyRot * Mth.DEG_TO_RAD);
+        float heading = Mth.rotLerp(partialTick, this.yBodyRotO, this.yBodyRot);
+        Vector3f u = bodyTilt(partialTick, heading).transform(new Vector3f(0, 1, 0));
+        return new Vec3(u.x, u.y, u.z).yRot(-heading * Mth.DEG_TO_RAD);
     }
 
     /**
@@ -428,11 +488,20 @@ public class YoungWyvernEntity extends Monster implements EnemyAttackMob, Ownabl
     }
 
     /** Called by {@link com.projectzero.network.WyvernControlPacket} on the server. */
-    public void applyRiderControls(boolean flapHeld, boolean brakeHeld, float lookYaw, float lookPitch) {
+    public void applyRiderControls(boolean flapHeld, boolean brakeHeld, float lookYaw, float lookPitch, float roll) {
         this.riderFlapHeld = flapHeld;
         this.riderBrakeHeld = brakeHeld;
         this.riderLookYaw = lookYaw;
-        this.riderLookPitch = Mth.clamp(lookPitch, -90.0F, 90.0F);
+        this.riderLookPitch = Mth.clamp(lookPitch, -180.0F, 180.0F);
+        // The rider's client sends a finite roll only while flying freely (NaN otherwise).
+        boolean free = canFly() && Float.isFinite(roll) && Float.isFinite(lookPitch);
+        this.serverFreeFlight = free;
+        float pitch = free ? Mth.wrapDegrees(lookPitch) : 0.0F;
+        float r = free ? Mth.wrapDegrees(roll) : 0.0F;
+        this.tiltPitch = pitch;
+        this.tiltRoll = r;
+        this.entityData.set(DATA_FLIGHT_PITCH, pitch);
+        this.entityData.set(DATA_FLIGHT_ROLL, r);
         if (!brakeHeld && this.onGround()) {
             this.wasBrakingInAir = false;
         }
@@ -441,17 +510,18 @@ public class YoungWyvernEntity extends Monster implements EnemyAttackMob, Ownabl
     /** Server-side rider attack trigger reusing {@link EnemyAttackController} so model poses play (§23f). */
     public void triggerRiderAttack(ServerPlayer rider, byte kind) {
         if (!isTamed() || !isOwnedBy(rider) || getControllingPassenger() != rider) return;
+        // Rider attacks use quicker rider versions so holding the button keeps attacking (owner, 2026-12-07).
         if (kind == WyvernAttackPacket.FIREBALL) {
-            attackController.tryStartAttack("wyvern_fireball");
+            attackController.tryStartAttack("rider_fireball");
             return;
         }
         // Primary left-click: tail whip if an enemy is behind and none in front, otherwise bite in front.
         if (hasEnemyBehind() && !hasEnemyInFront()) {
             if (!attackController.tryStartAttack("tail_whip")) {
-                attackController.tryStartAttack("wyvern_bite");
+                attackController.tryStartAttack("rider_bite");
             }
         } else {
-            attackController.tryStartAttack("wyvern_bite");
+            attackController.tryStartAttack("rider_bite");
         }
     }
 
@@ -906,14 +976,11 @@ public class YoungWyvernEntity extends Monster implements EnemyAttackMob, Ownabl
         // The point is in world axes, so it turns with the body; during stunts it also turns around
         // the body's centre so the rider stays on the saddle upside down.
         float v = visualScale();
-        Vec3 seat = new Vec3(0.0, WyvernRules.SEAT_HEIGHT * v, WyvernRules.SEAT_FORWARD * v);
-        float sp = stuntPitch(partialTick);
-        float sr = stuntRoll(partialTick);
-        if (sp != 0.0F || sr != 0.0F) {
-            Vec3 pivot = new Vec3(0.0, stuntPivotHeight(), 0.0);
-            seat = seat.subtract(pivot).zRot(-sr * Mth.DEG_TO_RAD).xRot(-sp * Mth.DEG_TO_RAD).add(pivot);
-        }
-        return seat.yRot(-this.yBodyRot * Mth.DEG_TO_RAD);
+        float heading = partialTick >= 1.0F ? this.yBodyRot : Mth.rotLerp(partialTick, this.yBodyRotO, this.yBodyRot);
+        float pivot = stuntPivotHeight();
+        Vector3f seat = new Vector3f(0.0F, WyvernRules.SEAT_HEIGHT * v - pivot, WyvernRules.SEAT_FORWARD * v);
+        bodyTilt(partialTick, heading).transform(seat);
+        return new Vec3(seat.x, seat.y + pivot, seat.z).yRot(-heading * Mth.DEG_TO_RAD);
     }
 
     @Override
@@ -960,11 +1027,9 @@ public class YoungWyvernEntity extends Monster implements EnemyAttackMob, Ownabl
         airspeedO = airspeed;
         bankO = bank;
         climbO = climb;
-        stuntPitchO = stuntPitch;
-        stuntRollO = stuntRoll;
-        float strafe = rider.xxa;
-        boolean strafePressed = Math.abs(strafe) > 0.01F && Math.abs(prevStrafe) <= 0.01F;
-        prevStrafe = strafe;
+        orientO.set(orient);
+        tiltPitchO = tiltPitch;
+        tiltRollO = tiltRoll;
 
         boolean jumpJustPressed = riderFlapHeld && !prevJumpHeld;
         prevJumpHeld = riderFlapHeld;
@@ -978,9 +1043,9 @@ public class YoungWyvernEntity extends Monster implements EnemyAttackMob, Ownabl
         // Ground tolerance: a slow wyvern a hair above the ground (a step, a slab, server jitter) counts as
         // standing, so it never drops into the glide code that keeps moving forward.
         boolean grounded = this.onGround() || this.isInWater()
-                || (loopTick < 0 && this.getDeltaMovement().y <= 0.0 && airspeed < 0.35 && nearGroundOrWater(0.2));
+                || (this.getDeltaMovement().y <= 0.0 && airspeed < 0.35 && nearGroundOrWater(0.2));
         if (grounded) {
-            endStunts();
+            leaveFreeFlight();
             // Landing transition from air: start grace window if rider was holding sneak to brake.
             if (wasBrakingInAir && riderBrakeHeld) {
                 landingGraceTicks = WyvernRidingRules.LANDING_DISMOUNT_GRACE_TICKS;
@@ -1063,78 +1128,79 @@ public class YoungWyvernEntity extends Monster implements EnemyAttackMob, Ownabl
             return;
         }
 
-        // ---- ADULT MOMENTUM FLIGHT ----
-        if (loopTick >= 0) {
-            tickLoop();
-            return;
-        }
-        if (rider.zza < 0.0F && !riderBrakeHeld && rollTick < 0) {
+        // ---- ADULT FREE FLIGHT ----
+        if (rider.zza < 0.0F && !riderBrakeHeld) {
+            leaveFreeFlight();
             tickAdultHover(rider);
             return;
         }
-        // Stunts: pull straight up at speed to loop; tap left/right to barrel roll.
-        if (!riderBrakeHeld && rollTick < 0 && riderLookPitch <= -WyvernRidingRules.LOOP_TRIGGER_LOOK_DEG
-                && flightPitch <= -WyvernRidingRules.LOOP_TRIGGER_PITCH_DEG
-                && airspeed >= WyvernRidingRules.LOOP_MIN_SPEED
-                && clientStamina >= WyvernRidingRules.STUNT_STAMINA_COST) {
-            clientStamina -= WyvernRidingRules.STUNT_STAMINA_COST;
-            loopTick = 0;
-            loopStartPitch = flightPitch;
-            stuntPitch = stuntPitchO = flightPitch;
-            playLocalFlapSound(0.7F);
-            tickLoop();
-            return;
-        }
-        if (strafePressed && !riderBrakeHeld && rollTick < 0 && airspeed >= WyvernRidingRules.ROLL_MIN_SPEED
-                && clientStamina >= WyvernRidingRules.STUNT_STAMINA_COST) {
-            clientStamina -= WyvernRidingRules.STUNT_STAMINA_COST;
-            rollTick = 0;
-            rollDir = strafe > 0.0F ? -1 : 1;  // A (left impulse > 0) rolls left
-            playLocalFlapSound(1.1F);
+        if (!freeFlight) {
+            // Enter free flight from the current heading and pitch.
+            freeFlight = true;
+            orient.rotationY(-this.getYRot() * Mth.DEG_TO_RAD).rotateX(flightPitch * Mth.DEG_TO_RAD);
+            orientO.set(orient);
+            pendingYaw = pendingPitch = 0.0F;
         }
         double prevSpeed = airspeed;
         if (airspeed < WyvernRidingRules.MIN_FLIGHT_SPEED) {
-            airspeed = Math.max(airspeed, Math.hypot(getDeltaMovement().x, getDeltaMovement().z));
+            airspeed = Math.max(airspeed, getDeltaMovement().length());
             if (airspeed < WyvernRidingRules.MIN_FLIGHT_SPEED) {
                 airspeed = WyvernRidingRules.MIN_FLIGHT_SPEED;
             }
         }
-
-        // Smoothed pitch following rider look (positive pitch = looking down/diving).
-        float targetPitch = riderBrakeHeld
-                ? Mth.clamp(riderLookPitch * 0.35F - 8.0F, -25.0F, 15.0F)
-                : Mth.clamp(riderLookPitch, -WyvernRidingRules.MAX_PITCH_DEG, WyvernRidingRules.MAX_PITCH_DEG);
-        flightPitch += (targetPitch - flightPitch) * WyvernRidingRules.PITCH_SMOOTH;
-
-        // Speed-dependent yaw turn limit + bank angle.
         float speedFrac = (float) Mth.clamp(
                 (airspeed - WyvernRidingRules.MIN_FLIGHT_SPEED)
                         / (WyvernRidingRules.MAX_DIVE_SPEED - WyvernRidingRules.MIN_FLIGHT_SPEED),
                 0.0, 1.0);
-        float maxTurn = Mth.lerp(speedFrac,
-                WyvernRidingRules.TURN_RATE_LOW_SPEED_DEG,
-                WyvernRidingRules.TURN_RATE_HIGH_SPEED_DEG);
-        float yawDelta = Mth.clamp(Mth.wrapDegrees(riderLookYaw - this.getYRot()), -maxTurn, maxTurn);
-        float newYaw = this.getYRot() + yawDelta;
-        this.setRot(newYaw, flightPitch);
-        this.yBodyRot = newYaw;
-        this.yHeadRot = newYaw;
 
-        float targetBank = Mth.clamp(
-                yawDelta * WyvernRidingRules.BANK_PER_TURN_DEG * (0.55F + 0.45F * speedFrac),
-                -WyvernRidingRules.MAX_BANK_DEG, WyvernRidingRules.MAX_BANK_DEG);
-        bank += (targetBank - bank) * WyvernRidingRules.BANK_SMOOTH;
+        // Mouse turns the wyvern in its own frame, eased by a turn-rate limit so it feels heavy:
+        // mouse up/down pitches the nose, left/right yaws (and banks into the turn), A/D roll.
+        float rateScale = 1.0F - 0.35F * speedFrac;
+        float maxPitch = WyvernRidingRules.FREE_PITCH_RATE_DEG * rateScale;
+        float maxYaw = WyvernRidingRules.FREE_YAW_RATE_DEG * rateScale;
+        float pitchStep = Mth.clamp(pendingPitch, -maxPitch, maxPitch);
+        float yawStep = Mth.clamp(pendingYaw, -maxYaw, maxYaw);
+        pendingPitch -= pitchStep;
+        pendingYaw -= yawStep;
+        pendingPitch *= 0.85F;
+        pendingYaw *= 0.85F;
+        float rollIn = -rider.xxa;   // A (left impulse > 0) rolls left
+        orient.rotateY(-yawStep * Mth.DEG_TO_RAD);
+        orient.rotateX(pitchStep * Mth.DEG_TO_RAD);
+        float rollStep = rollIn * WyvernRidingRules.FREE_ROLL_RATE_DEG
+                + Mth.clamp(yawStep * WyvernRidingRules.FREE_AUTO_BANK, -4.0F, 4.0F);
+        // With no roll input the wings slowly level out again (unless flying on its back).
+        float[] tilt = tiltOf(orient);
+        if (Math.abs(rollIn) < 0.01F && Math.abs(tilt[1]) < 100.0F && Math.abs(tilt[0]) < 75.0F) {
+            rollStep -= tilt[1] * WyvernRidingRules.FREE_LEVEL_RATE;
+        }
+        orient.rotateZ(rollStep * Mth.DEG_TO_RAD);
+        if (riderBrakeHeld) {
+            // Sneak = flare: pull level, brake, and settle down to land.
+            Quaternionf level = new Quaternionf().rotationY(-headingOf(orient) * Mth.DEG_TO_RAD)
+                    .rotateX(-8.0F * Mth.DEG_TO_RAD);
+            orient.slerp(level, 0.15F);
+        }
+        orient.normalize();
+
+        Vector3f fwd = orient.transform(new Vector3f(0, 0, 1));
+        float heading = headingOf(orient);
+        float[] t2 = tiltOf(orient);
+        tiltPitch = t2[0];
+        tiltRoll = t2[1];
+        flightPitch = tiltPitch;
+        this.setRot(heading, Mth.clamp(tiltPitch, -90.0F, 90.0F));
+        this.yBodyRot = heading;
+        this.yHeadRot = heading;
+        bank = 0.0F;   // the whole body rolls now; no extra model bank
 
         // Energy conversion: diving converts height -> speed; climbing spends speed.
-        float sinPitch = Mth.sin(flightPitch * Mth.DEG_TO_RAD); // > 0 diving, < 0 climbing
-        float cosPitch = Mth.cos(flightPitch * Mth.DEG_TO_RAD);
-
+        float sinPitch = -fwd.y;   // > 0 diving, < 0 climbing
         boolean canFlapNow = riderFlapHeld && !riderBrakeHeld && clientStamina > 0.0F;
         clientFlapping = canFlapNow;
 
         double vertAdjust;
         if (riderBrakeHeld) {
-            // Sneak = brake/flare and land smoothly.
             airspeed *= WyvernRidingRules.BRAKE_SPEED_DRAG;
             if (airspeed < 0.08) airspeed = 0.08;
             vertAdjust = -WyvernRidingRules.BRAKE_FLARE_SINK;
@@ -1146,19 +1212,19 @@ public class YoungWyvernEntity extends Monster implements EnemyAttackMob, Ownabl
             } else if (sinPitch < -0.05F) {
                 airspeed -= (-sinPitch) * WyvernRidingRules.CLIMB_SPEED_COST;
             }
-
+            // Lift comes from the wings: it pushes along the wyvern's back, so on its back it sinks.
+            Vector3f up = orient.transform(new Vector3f(0, 1, 0));
             if (canFlapNow) {
                 clientStamina = Math.max(0.0F, clientStamina - WyvernRidingRules.STAMINA_DRAIN_FLAP);
                 if (airspeed < WyvernRidingRules.FLAP_SPEED_CAP) {
                     airspeed = Math.min(WyvernRidingRules.FLAP_SPEED_CAP, airspeed + WyvernRidingRules.FLAP_THRUST);
                 }
-                vertAdjust = WyvernRidingRules.FLAP_LIFT;
+                vertAdjust = WyvernRidingRules.FLAP_LIFT * up.y;
                 if (++flapSoundTicks >= WyvernRidingRules.FLAP_SOUND_INTERVAL) {
                     flapSoundTicks = 0;
-                    playLocalFlapSound(0.85F + (float) (speedFrac * 0.15F));
+                    playLocalFlapSound(0.85F + speedFrac * 0.15F);
                 }
             } else {
-                // Gliding: slow sink, speed bleeds slowly, stamina regenerates.
                 flapSoundTicks = WyvernRidingRules.FLAP_SOUND_INTERVAL - 2;
                 clientStamina = Math.min(WyvernRidingRules.MAX_FLIGHT_STAMINA,
                         clientStamina + WyvernRidingRules.STAMINA_REGEN_GLIDE);
@@ -1169,32 +1235,18 @@ public class YoungWyvernEntity extends Monster implements EnemyAttackMob, Ownabl
                 double stallPenalty = airspeed < (WyvernRidingRules.MIN_FLIGHT_SPEED + 0.12)
                         ? WyvernRidingRules.STALL_EXTRA_SINK
                         : 0.0;
-                vertAdjust = -(WyvernRidingRules.GLIDE_SINK + stallPenalty);
+                // Gliding level holds height a little better than gliding on its side or back.
+                vertAdjust = -(WyvernRidingRules.GLIDE_SINK + stallPenalty) * (2.0 - Math.max(0.0F, up.y));
             }
             airspeed = Mth.clamp(airspeed, WyvernRidingRules.MIN_FLIGHT_SPEED, WyvernRidingRules.MAX_DIVE_SPEED);
         }
 
-        float yawRad = newYaw * Mth.DEG_TO_RAD;
-        double vx = -Mth.sin(yawRad) * cosPitch * airspeed;
-        double vz = Mth.cos(yawRad) * cosPitch * airspeed;
-        double vy = Mth.clamp(-sinPitch * airspeed + vertAdjust,
-                -WyvernRidingRules.MAX_DIVE_VY, WyvernRidingRules.MAX_CLIMB_VY);
+        double vx = fwd.x * airspeed;
+        double vz = fwd.z * airspeed;
+        double vy = Mth.clamp(fwd.y * airspeed + vertAdjust,
+                -WyvernRidingRules.MAX_DIVE_VY, WyvernRidingRules.MAX_DIVE_SPEED);
         if (riderBrakeHeld) {
             vy = Mth.lerp(0.35, this.getDeltaMovement().y, -WyvernRidingRules.BRAKE_FLARE_SINK);
-        }
-
-        if (rollTick >= 0) {
-            // Barrel roll: a quick 360 around the flight line with a sideways hop toward the roll.
-            rollTick++;
-            float t = Math.min(1.0F, rollTick / (float) WyvernRidingRules.ROLL_TICKS);
-            stuntRoll = rollDir * 360.0F * (t * t * (3.0F - 2.0F * t));
-            double side = rollDir * WyvernRidingRules.ROLL_SIDESTEP * Mth.sin(t * Mth.PI);
-            vx += -Mth.cos(yawRad) * side;
-            vz += -Mth.sin(yawRad) * side;
-            if (rollTick >= WyvernRidingRules.ROLL_TICKS) {
-                rollTick = -1;
-                stuntRoll = stuntRollO = 0.0F;
-            }
         }
 
         climb = (float) vy;
@@ -1208,6 +1260,44 @@ public class YoungWyvernEntity extends Monster implements EnemyAttackMob, Ownabl
             airspeed = 0.0;
             this.setDeltaMovement(-vx * 0.25, Math.min(0.1, vy), -vz * 0.25);
         }
+    }
+
+    /** Heading (Minecraft yaw, degrees) of an orientation's nose; keeps the old one when pointing straight up/down. */
+    private float headingOf(Quaternionf q) {
+        Vector3f f = q.transform(new Vector3f(0, 0, 1));
+        if (f.x * f.x + f.z * f.z < 1.0E-4F) {
+            // Nose straight up or down: use the back (or belly) direction instead.
+            Vector3f u = q.transform(new Vector3f(0, 1, 0));
+            float sign = f.y > 0 ? 1.0F : -1.0F;
+            return (float) Math.toDegrees(Math.atan2(sign * u.x, -sign * u.z));
+        }
+        return (float) Math.toDegrees(Math.atan2(-f.x, f.z));
+    }
+
+    /** Pitch and roll (degrees) of an orientation relative to its own heading: q = Ry(-heading) Rx(pitch) Rz(roll). */
+    private float[] tiltOf(Quaternionf q) {
+        float heading = headingOf(q);
+        Quaternionf r = new Quaternionf().rotationY(heading * Mth.DEG_TO_RAD).mul(q);
+        // r = Rx(pitch) Rz(roll) (heading removed): the nose gives the pitch, then the left wing the roll.
+        Vector3f f = r.transform(new Vector3f(0, 0, 1));
+        float pitch = (float) Math.atan2(-f.y, f.z);
+        Vector3f x = new Quaternionf().rotationX(-pitch).mul(r).transform(new Vector3f(1, 0, 0));
+        float roll = (float) Math.toDegrees(Math.atan2(x.y, x.x));
+        pitch = (float) Math.toDegrees(pitch);
+        return new float[]{pitch, roll};
+    }
+
+    /** Back to normal riding: level the orientation on the current heading and clear the tilt. */
+    private void leaveFreeFlight() {
+        if (freeFlight) {
+            flightPitch = 0.0F;
+        }
+        freeFlight = false;
+        orient.rotationY(-this.getYRot() * Mth.DEG_TO_RAD);
+        orientO.set(orient);
+        tiltPitch = tiltPitchO = 0.0F;
+        tiltRoll = tiltRollO = 0.0F;
+        pendingYaw = pendingPitch = 0.0F;
     }
 
     private void tickYoungGlide(Player rider) {
@@ -1278,43 +1368,6 @@ public class YoungWyvernEntity extends Monster implements EnemyAttackMob, Ownabl
         this.move(MoverType.SELF, this.getDeltaMovement());
         this.calculateEntityAnimation(false);
         skimWater(0.6);
-    }
-
-    /** One tick of the pull-up loop: the flight path turns a full circle over the top and levels out. */
-    private void tickLoop() {
-        loopTick++;
-        float t = Math.min(1.0F, loopTick / (float) WyvernRidingRules.LOOP_TICKS);
-        float pitch = loopStartPitch - (360.0F + loopStartPitch) * t;
-        stuntPitch = pitch;
-        flightPitch = pitch;
-        bank = Mth.lerp(0.3F, bank, 0.0F);
-        airspeed = Math.max(WyvernRidingRules.MIN_FLIGHT_SPEED + 0.2, airspeed * 0.996);
-        float yawRad = this.getYRot() * Mth.DEG_TO_RAD;
-        float sinP = Mth.sin(pitch * Mth.DEG_TO_RAD);
-        float cosP = Mth.cos(pitch * Mth.DEG_TO_RAD);
-        double vx = -Mth.sin(yawRad) * cosP * airspeed;
-        double vz = Mth.cos(yawRad) * cosP * airspeed;
-        double vy = -sinP * airspeed;
-        climb = 0.0F;   // the renderer turns the whole body, so the model adds no climb tilt
-        clientFlapping = false;
-        this.setDeltaMovement(vx, vy, vz);
-        this.move(MoverType.SELF, this.getDeltaMovement());
-        this.calculateEntityAnimation(false);
-        if (t >= 1.0F || this.horizontalCollision || this.verticalCollision) {
-            loopTick = -1;
-            flightPitch = 0.0F;
-            stuntPitch = stuntPitchO = 0.0F;
-            this.setXRot(0.0F);
-        } else {
-            this.setXRot(Mth.wrapDegrees(pitch));
-        }
-    }
-
-    private void endStunts() {
-        loopTick = -1;
-        rollTick = -1;
-        stuntPitch = stuntPitchO = 0.0F;
-        stuntRoll = stuntRollO = 0.0F;
     }
 
     /** Spray off the water when flying fast and low over it (client side, controlling rider). */
@@ -1394,8 +1447,8 @@ public class YoungWyvernEntity extends Monster implements EnemyAttackMob, Ownabl
     @Override
     public void tick() {
         super.tick();
-        if (this.level().isClientSide() && !this.isVehicle() && isStunting()) {
-            endStunts();
+        if (this.level().isClientSide() && !this.isVehicle() && freeFlight) {
+            leaveFreeFlight();
         }
         // Wild/unridden wing-glide slow descent over Shattered Sky Plateau chasms.
         if (!this.isVehicle()) {
@@ -1504,6 +1557,12 @@ public class YoungWyvernEntity extends Monster implements EnemyAttackMob, Ownabl
             riderFlapHeld = false;
             riderBrakeHeld = false;
             wasBrakingInAir = false;
+            if (serverFreeFlight || tiltPitch != 0.0F || tiltRoll != 0.0F) {
+                serverFreeFlight = false;
+                tiltPitch = tiltRoll = 0.0F;
+                this.entityData.set(DATA_FLIGHT_PITCH, 0.0F);
+                this.entityData.set(DATA_FLIGHT_ROLL, 0.0F);
+            }
             this.entityData.set(DATA_FLAPPING, false);
             stamina = Math.min(WyvernRidingRules.MAX_FLIGHT_STAMINA,
                     stamina + WyvernRidingRules.STAMINA_REGEN_GROUND);
@@ -1521,13 +1580,34 @@ public class YoungWyvernEntity extends Monster implements EnemyAttackMob, Ownabl
     }
 
     private void tickAnimationState() {
+        if (!this.isControlledByLocalInstance()) {
+            tiltPitchO = tiltPitch;
+            tiltRollO = tiltRoll;
+            tiltPitch = this.entityData.get(DATA_FLIGHT_PITCH);
+            tiltRoll = this.entityData.get(DATA_FLIGHT_ROLL);
+        }
+        // Attacks: ease into the wind-up, snap into the strike, ease back out (YoungWyvernModel).
+        attackWindupO = attackWindup;
+        attackStrikeO = attackStrike;
+        EnemyAttackPhase phase = syncedAttackPhase();
+        String id = syncedAttackId();
+        if (!id.isEmpty()) animAttackId = id;
+        boolean wind = phase == EnemyAttackPhase.WINDUP || phase == EnemyAttackPhase.SIGNAL;
+        boolean hit = phase == EnemyAttackPhase.STRIKE || phase == EnemyAttackPhase.END_POSE;
+        attackWindup += ((wind || hit ? 1F : 0F) - attackWindup) * (wind ? 0.35F : 0.18F);
+        attackStrike += ((hit ? 1F : 0F) - attackStrike) * (hit ? 0.65F : 0.15F);
+        if (attackWindup < 0.01F && attackStrike < 0.01F && id.isEmpty()) animAttackId = "";
+        swimO = swim;
+        swim += ((this.isInWater() ? 1F : 0F) - swim) * 0.15F;
+
         wingFoldO = wingFold;
         boolean folded = this.onGround() || this.isInWater() || this.isCalm() || this.isSitting();
         float target = folded ? 1F : 0F;
         wingFold += (target - wingFold) * WyvernRules.WING_FOLD_RATE;
 
         tailSwingO = tailSwing;
-        float turn = Mth.wrapDegrees(this.yBodyRot - this.yBodyRotO) * Mth.DEG_TO_RAD;
+        float turnDeg = Mth.wrapDegrees(this.yBodyRot - this.yBodyRotO);
+        float turn = Math.abs(turnDeg) > 60.0F ? 0.0F : turnDeg * Mth.DEG_TO_RAD;   // heading flips over the top of a loop
         tailVel = tailVel * WyvernRules.TAIL_SPRING_DAMPING - turn * WyvernRules.TAIL_SPRING_PUSH - tailSwing * WyvernRules.TAIL_SPRING_STIFFNESS;
         tailSwing = Mth.clamp(tailSwing + tailVel, -0.9F, 0.9F);
 
@@ -1629,9 +1709,7 @@ public class YoungWyvernEntity extends Monster implements EnemyAttackMob, Ownabl
 
     @Override
     public String syncedAttackId() {
-        String id = this.entityData.get(DATA_ATTACK_ID);
-        // Reuse YoungWyvernModel's jaw-open/neck-lunge pose for wyvern_bite until Claude adds a bespoke bite pose.
-        return "wyvern_bite".equals(id) ? "wyvern_fireball" : id;
+        return this.entityData.get(DATA_ATTACK_ID);
     }
 
     @Override public void setSyncedAttackId(String attackId) { this.entityData.set(DATA_ATTACK_ID, attackId); }
@@ -1665,6 +1743,10 @@ public class YoungWyvernEntity extends Monster implements EnemyAttackMob, Ownabl
     public @Nullable Vec3 customAimDirection(EnemyAttack attack) {
         LivingEntity rider = getControllingPassenger();
         if (rider != null) {
+            // In flight the wyvern breathes fire out of its nose; on the ground it follows the rider's aim.
+            if (serverFreeFlight && canFly()) {
+                return Vec3.directionFromRotation(tiltPitch, this.getYRot());
+            }
             return rider.getLookAngle();
         }
         return null;

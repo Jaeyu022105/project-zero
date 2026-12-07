@@ -1,7 +1,8 @@
 package com.projectzero.client.mount;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.math.Axis;
+import net.minecraft.util.Mth;
+import org.joml.Quaternionf;
 import com.projectzero.ProjectZero;
 import com.projectzero.mobs.wyvern.YoungWyvernEntity;
 import net.minecraft.world.entity.player.Player;
@@ -15,7 +16,7 @@ import java.util.HashSet;
 import java.util.Set;
 
 /**
- * Turns a wyvern rider with the wyvern during loops and barrel rolls (§23f), so the rider stays
+ * Turns a wyvern rider with the wyvern in free flight (§23f: loops, rolls, flying on its back), so the rider stays
  * seated upside down instead of standing upright inside the turning body. Rotates around the hips,
  * which sit on the saddle (YoungWyvernEntity.getPassengerAttachmentPoint).
  */
@@ -32,18 +33,17 @@ public final class WyvernRiderPose {
         Player player = event.getEntity();
         if (!(player.getVehicle() instanceof YoungWyvernEntity wyvern)) return;
         float pt = event.getPartialTick();
-        float pitch = wyvern.stuntPitch(pt);
-        float roll = wyvern.stuntRoll(pt);
-        if (pitch == 0.0F && roll == 0.0F) return;
+        float heading = Mth.rotLerp(pt, wyvern.yBodyRotO, wyvern.yBodyRot);
+        Quaternionf tilt = wyvern.bodyTilt(pt, heading);
+        if (tilt.x == 0.0F && tilt.y == 0.0F && tilt.z == 0.0F) return;
+        // World rotation = Ry(-heading) * tilt * Ry(heading), around the hips on the saddle.
+        Quaternionf world = new Quaternionf().rotationY(-heading * Mth.DEG_TO_RAD).mul(tilt)
+                .rotateY(heading * Mth.DEG_TO_RAD);
         PoseStack ps = event.getPoseStack();
         ps.pushPose();
         PUSHED.add(player.getId());
-        float facing = 180.0F - wyvern.yBodyRot;
         ps.translate(0.0F, HIPS, 0.0F);
-        ps.mulPose(Axis.YP.rotationDegrees(facing));
-        ps.mulPose(Axis.XP.rotationDegrees(-pitch));
-        ps.mulPose(Axis.ZP.rotationDegrees(-roll));
-        ps.mulPose(Axis.YP.rotationDegrees(-facing));
+        ps.mulPose(world);
         ps.translate(0.0F, -HIPS, 0.0F);
     }
 

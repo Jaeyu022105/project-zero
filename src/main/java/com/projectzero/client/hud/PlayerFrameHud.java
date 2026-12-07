@@ -46,6 +46,9 @@ public final class PlayerFrameHud {
     private static final int MP_FILL = 0xFF3A7CFF;
     private static final int MP_HI = 0xFF8AB8FF;
     private static final int LAG = 0xFFFFE0A0;
+    private static final int WING_FILL = 0xFFE0A040;
+    private static final int WING_FLAP = 0xFFFFD36A;
+    private static float wingShown = 1F;
 
     private static final int BAR_W = 118;
     private static final int BAR_H = 7;
@@ -128,6 +131,22 @@ public final class PlayerFrameHud {
         HudShapes.slant(g, mpX, mpY, (BAR_W - 14) * mpShown, 2, 2 * LEAN, MP_FILL);
         if (maxMp > 0) small(g, mc, mp + " MP", mpX + BAR_W - 14 + 4, mpY - 2, MP_HI);
         y = mpY + 8;
+
+        // Wyvern flight stamina: a third thin line under MP while riding an adult wyvern (owner, 2026-12-07).
+        if (player.getVehicle() instanceof com.projectzero.mobs.wyvern.YoungWyvernEntity wyvern
+                && wyvern.getControllingPassenger() == player && wyvern.canFly()) {
+            float st = wyvern.flightStaminaRatio();
+            wingShown += (st - wingShown) * ease;
+            int stY = mpY + 5;
+            float stX = mpX - 5 * LEAN;
+            int stW = BAR_W - 24;
+            int stColor = st <= 0.15F ? HP_LOW : (wyvern.isFlapping() ? WING_FLAP : WING_FILL);
+            HudShapes.slant(g, stX - 1, stY - 1, stW + 2, 4, 4 * LEAN, 0x90000000);
+            HudShapes.slant(g, stX, stY, stW, 2, 2 * LEAN, BAR_BG);
+            HudShapes.slant(g, stX, stY, stW * wingShown, 2, 2 * LEAN, stColor);
+            small(g, mc, Component.translatable("hud.projectzero.wyvern.wing").getString(), stX + stW + 4, stY - 2, WING_FLAP);
+            y = stY + 8;
+        }
 
         // Party, stacked smaller under the player.
         List<ClientPartyCache.Member> party = ClientPartyCache.members();

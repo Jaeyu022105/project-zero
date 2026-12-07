@@ -118,20 +118,17 @@ public final class WyvernRidingRules {
     public static final double HOVER_RISE = 0.22;
     public static final double HOVER_SINK = 0.03;
 
-    // ---- stunts: pull up past vertical to loop, tap left/right to barrel roll
-    /** Rider look pitch (degrees up) and flight pitch that start a loop. */
-    public static final float LOOP_TRIGGER_LOOK_DEG = 75.0F;
-    public static final float LOOP_TRIGGER_PITCH_DEG = 50.0F;
-    /** Minimum airspeed to loop or roll (blocks/tick). */
-    public static final double LOOP_MIN_SPEED = 0.70;
-    public static final double ROLL_MIN_SPEED = 0.45;
-    /** Length of a full loop and a barrel roll in ticks. */
-    public static final int LOOP_TICKS = 40;
-    public static final int ROLL_TICKS = 14;
-    /** Peak sideways speed of the barrel roll's dodge (blocks/tick). */
-    public static final double ROLL_SIDESTEP = 0.45;
-    /** Stamina spent per loop or roll. */
-    public static final float STUNT_STAMINA_COST = 12.0F;
+    // ---- free flight (adults): the mouse turns the wyvern in its own frame, A/D roll
+    /** Fastest nose up/down turn per tick from the mouse (degrees); a bit slower at dive speed. */
+    public static final float FREE_PITCH_RATE_DEG = 6.5F;
+    /** Fastest left/right turn per tick from the mouse (degrees). */
+    public static final float FREE_YAW_RATE_DEG = 5.0F;
+    /** Roll per tick while A or D is held (degrees): a full barrel roll in about 1.5 s. */
+    public static final float FREE_ROLL_RATE_DEG = 12.0F;
+    /** Bank added per degree of yaw turn, so it leans into turns. */
+    public static final float FREE_AUTO_BANK = 0.6F;
+    /** Share of the bank taken out per tick when A/D are released (wings level out). */
+    public static final float FREE_LEVEL_RATE = 0.08F;
 
     // ---- server validation & rider attacks
     /** Server-side speed slack above MAX_DIVE_SPEED before clamping client flight speed. */

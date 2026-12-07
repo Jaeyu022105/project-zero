@@ -1,7 +1,6 @@
 package com.projectzero.client.mob;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.math.Axis;
 import com.projectzero.ProjectZero;
 import com.projectzero.mobs.wyvern.YoungWyvernEntity;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -48,15 +47,13 @@ public class YoungWyvernRenderer extends MobRenderer<YoungWyvernEntity, YoungWyv
     protected void setupRotations(YoungWyvernEntity entity, PoseStack poseStack, float bob, float yBodyRot,
                                   float partialTick, float scale) {
         super.setupRotations(entity, poseStack, bob, yBodyRot, partialTick, scale);
-        // Loops and barrel rolls turn the whole body around its centre (the rider follows through
-        // YoungWyvernEntity.getPassengerAttachmentPoint and WyvernRiderPose).
-        float pitch = entity.stuntPitch(partialTick);
-        float roll = entity.stuntRoll(partialTick);
-        if (pitch != 0.0F || roll != 0.0F) {
+        // Free flight turns the whole body around its centre (pitch and roll, any angle). The tilt is
+        // in the entity frame (+z nose); this frame faces -z, so it is turned half around first.
+        org.joml.Quaternionf tilt = entity.bodyTilt(partialTick, yBodyRot);
+        if (tilt.x != 0.0F || tilt.y != 0.0F || tilt.z != 0.0F) {
             float h = entity.stuntPivotHeight();
             poseStack.translate(0.0F, h, 0.0F);
-            poseStack.mulPose(Axis.XP.rotationDegrees(-pitch));
-            poseStack.mulPose(Axis.ZP.rotationDegrees(-roll));
+            poseStack.mulPose(new org.joml.Quaternionf(-tilt.x, tilt.y, -tilt.z, tilt.w));
             poseStack.translate(0.0F, -h, 0.0F);
         }
     }

@@ -41,7 +41,8 @@ public final class ModNetwork {
     // 35: spell wheel (SpellWheelPacket, SpellWheelDataPacket).
     // 41: wyvern riding controls and rider attacks (WyvernControlPacket, WyvernAttackPacket).
     // 42: OpenRankingPacket (Association Ranking window).
-    private static final int PROTOCOL_VERSION = 42;
+    // 43: WyvernControlPacket carries free-flight roll (and pitch past straight up).
+    private static final int PROTOCOL_VERSION = 43;
 
     public static final SimpleChannel CHANNEL = ChannelBuilder
             .named(ProjectZero.id("main"))
