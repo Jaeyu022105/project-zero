@@ -88,7 +88,9 @@ public final class BlockBlast {
         /** Carved spots with ground under them: the floor, lined with the element when the blast ends. */
         final List<BlockPos> floor = new ArrayList<>();
         /** Hex and Soul erase: blocks vanish in dark wisps, nothing is thrown. */
-        final boolean erase;
+        boolean erase;
+        /** A stream (Erasure's travelling sphere): stays running while open, its caller keeps feeding it. */
+        boolean open, drain, bare;
         /** A far crater keeps its chunks loaded while it is carved, and waits (up to a cap) for them to load. */
         net.minecraft.world.level.ChunkPos ticket;
         int ticketRadius, waited;
@@ -308,6 +310,64 @@ public final class BlockBlast {
         add(job);
     }
 
+    /**
+     * A carve fed as it goes (Erasure's travelling sphere): the caller adds the blocks each step and closes it at
+     * the end. Erases (nothing thrown, no drops, no lining), drains water, keeps every protection. Null when the
+     * spell may not break blocks here.
+     */
+    public static @org.jetbrains.annotations.Nullable Stream stream(ServerPlayer caster, String spell, Vec3 center, MagicElement el,
+                                                                    float maxHardness, int cap) {
+        ServerLevel level = caster.serverLevel();
+        if (!enabled(level, spell)) return null;
+        Job job = new Job(level, caster, List.of(), center, maxHardness, el, 0, MagicRules.BLAST_KEEPER_RADIUS * 20);
+        job.open = true;
+        job.erase = true;
+        job.drain = true;
+        job.bare = true;
+        job.cap = cap;
+        if (JOBS.size() >= MagicRules.BLAST_MAX_JOBS) releaseChunks(JOBS.remove(0));
+        JOBS.add(job);
+        return new Stream(job);
+    }
+
+    /** Handle on a {@link #stream} carve. */
+    public static final class Stream {
+        private final Job job;
+
+        private Stream(Job job) {
+            this.job = job;
+        }
+
+        /** Queues these blocks (air and unloaded spots are skipped when they come up). */
+        public void add(java.util.Collection<BlockPos> blocks) {
+            if (job.next > 8192) {
+                job.queue.subList(0, job.next).clear();
+                job.next = 0;
+            }
+            job.queue.addAll(blocks);
+        }
+
+        /** Keeps the chunks round {@code at} loaded for a while (the sphere is heading there). */
+        public void load(Vec3 at, int chunkRadius) {
+            var cp = new net.minecraft.world.level.ChunkPos(BlockPos.containing(at));
+            job.level.getChunkSource().addRegionTicket(BLAST_TICKET, cp, chunkRadius, cp);
+        }
+
+        /** Blocks still waiting. */
+        public int pending() {
+            return job.queue.size() - job.next;
+        }
+
+        public int broken() {
+            return job.broken;
+        }
+
+        /** No more blocks will come: the job ends once the queue is done. */
+        public void close() {
+            job.open = false;
+        }
+    }
+
     private static final net.minecraft.server.level.TicketType<net.minecraft.world.level.ChunkPos> BLAST_TICKET =
             net.minecraft.server.level.TicketType.create("projectzero_blast", java.util.Comparator.comparingLong(
                     net.minecraft.world.level.ChunkPos::toLong), 300);
@@ -386,7 +446,7 @@ public final class BlockBlast {
                 }
             }
             boolean shellsLeft = j.shell >= 0 && j.shell <= j.lastShell;
-            if (j.broken >= j.cap || (j.next >= j.queue.size() && !shellsLeft)) {
+            if (j.broken >= j.cap || (!j.open && j.next >= j.queue.size() && !shellsLeft)) {
                 it.remove();
                 if (j.broken > 0) finish(j);
                 releaseChunks(j);
@@ -403,7 +463,7 @@ public final class BlockBlast {
         ServerLevel level = j.level;
         if (st.isAir()) return false;
         // A crater drains the water inside it (lakes and rivers otherwise hang over the hole as columns).
-        if (!st.getFluidState().isEmpty()) return j.shellR > 0 && st.is(Blocks.WATER) && level.isLoaded(pos) && level.mayInteract(j.caster, pos)
+        if (!st.getFluidState().isEmpty()) return (j.shellR > 0 || j.drain) && st.is(Blocks.WATER) && level.isLoaded(pos) && level.mayInteract(j.caster, pos)
                 && !com.projectzero.gates.SealedZoneService.isProtected(level, pos, 0) && !level.isVillage(pos);
         if (j.spare.contains(st.getBlock())) return false;
         if (!level.isLoaded(pos)) return false;
@@ -516,6 +576,7 @@ public final class BlockBlast {
         RandomSource rnd = level.getRandom();
         List<BlockPos> floors = new ArrayList<>();
         for (BlockPos pos : j.floor) {
+            if (j.bare) return;
             if (!level.getBlockState(pos).isAir()) continue;
             BlockPos b = pos.below();
             BlockState st = level.getBlockState(b);

@@ -44,6 +44,8 @@ public class SpellProjectileEntity extends Projectile implements ParryableProjec
     public static final int KIND_WEAPON = 6;
     /** Weapon models from here up draw as God Wand's golden blades (client option godWandArt; else a vanilla sword). */
     public static final int GOLD_BLADE_MODEL = 1000;
+    /** Drawn as a God Wand shader sphere instead: + 0 blue (Pull), + 1 red (Push), + 2 purple (VoidFx variants). */
+    public static final int VOID_ORB_MODEL = 1100;
     /** A slow dark orb (Pull). */
     public static final int KIND_ORB = 7;
 

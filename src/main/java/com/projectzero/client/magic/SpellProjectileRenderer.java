@@ -51,6 +51,15 @@ public class SpellProjectileRenderer extends EntityRenderer<SpellProjectileEntit
                        MultiBufferSource buffer, int packedLight) {
         MagicElement el = entity.element();
         float t = entity.tickCount + partialTick;
+        int vm = entity.model() - SpellProjectileEntity.VOID_ORB_MODEL;
+        if (vm >= 0 && vm < 3 && VoidFxRenderer.ready()) {
+            pose.pushPose();
+            pose.translate(0, entity.getBbHeight() / 2, 0);
+            VoidFxRenderer.entityOrb(pose, buffer, vm, (0.3F + entity.size()) * com.projectzero.magic.MagicRules.SPELL_VISUAL_SCALE * 0.8F,
+                    entity.held(), entity.tickCount, partialTick);
+            pose.popPose();
+            return;
+        }
         switch (entity.kind()) {
             case SpellProjectileEntity.KIND_ROCK -> {
                 rock(entity, t, partialTick, pose, buffer);

@@ -161,6 +161,36 @@ public final class UltimateSequence {
         }
     }
 
+    /**
+     * Holds the caster still with arms raised for {@code ticks} outside an ultimate sequence (Erasure's charge),
+     * if the server option allows; lets go at the end unless an ultimate sequence took over meanwhile.
+     */
+    public static void hold(ServerPlayer p, int ticks) {
+        if (!ServerConfig.get(ServerConfig.ULT_POSE_LOCK, true)) return;
+        AttributeInstance speed = p.getAttribute(Attributes.MOVEMENT_SPEED);
+        if (speed != null && speed.getModifier(LOCK_ID) == null) {
+            speed.addTransientModifier(new AttributeModifier(LOCK_ID, -1.0, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
+        }
+        AttributeInstance jump = p.getAttribute(Attributes.JUMP_STRENGTH);
+        if (jump != null && jump.getModifier(LOCK_ID) == null) {
+            jump.addTransientModifier(new AttributeModifier(LOCK_ID, -1.0, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
+        }
+        int flags = CastStatePacket.FLAG_STAFF | (com.projectzero.anim.PlayerAnim.CAST_UP.ordinal() << 8);
+        for (int t = 0; t < ticks; t += 10) {
+            MagicScheduler.later(t, () -> ModNetwork.sendToTrackingAndSelf(p, new CastStatePacket(p.getId(), CastStatePacket.PHASE_CHANNEL,
+                    MagicElement.ARCANE.ordinal(), CastType.CHANNEL.ordinal(), 0, 0, 0, 0F, CircleRank.of(p), flags)));
+        }
+        MagicScheduler.later(ticks, () -> {
+            if (PENDING.containsKey(p.getUUID())) return;
+            AttributeInstance s = p.getAttribute(Attributes.MOVEMENT_SPEED);
+            if (s != null) s.removeModifier(LOCK_ID);
+            AttributeInstance j = p.getAttribute(Attributes.JUMP_STRENGTH);
+            if (j != null) j.removeModifier(LOCK_ID);
+            ModNetwork.sendToTrackingAndSelf(p, new CastStatePacket(p.getId(), CastStatePacket.PHASE_IDLE,
+                    MagicElement.ARCANE.ordinal(), 0, 0, 0, 0, 0F, CircleRank.of(p), 0));
+        });
+    }
+
     private static void unlock(ServerPlayer p) {
         AttributeInstance speed = p.getAttribute(Attributes.MOVEMENT_SPEED);
         if (speed != null) speed.removeModifier(LOCK_ID);
