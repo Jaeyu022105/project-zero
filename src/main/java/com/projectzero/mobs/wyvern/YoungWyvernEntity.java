@@ -42,6 +42,8 @@ public class YoungWyvernEntity extends Monster implements EnemyAttackMob {
     // makes the tail and neck swing after the body when it turns.
     private float wingFold = 1F, wingFoldO = 1F;
     private float tailSwing, tailSwingO, tailVel;
+    // Flight feel: smoothed airspeed (blocks/tick), climb rate (+ up) and bank (turn rate, radians).
+    private float airspeed, airspeedO, climb, climbO, bank, bankO;
 
     public YoungWyvernEntity(EntityType<? extends Monster> type, Level level) {
         super(type, level);
@@ -107,6 +109,30 @@ public class YoungWyvernEntity extends Monster implements EnemyAttackMob {
         float turn = net.minecraft.util.Mth.wrapDegrees(this.yBodyRot - this.yBodyRotO) * net.minecraft.util.Mth.DEG_TO_RAD;
         tailVel = tailVel * WyvernRules.TAIL_SPRING_DAMPING - turn * WyvernRules.TAIL_SPRING_PUSH - tailSwing * WyvernRules.TAIL_SPRING_STIFFNESS;
         tailSwing = net.minecraft.util.Mth.clamp(tailSwing + tailVel, -0.9F, 0.9F);
+
+        Vec3 v = this.getDeltaMovement();
+        airspeedO = airspeed;
+        climbO = climb;
+        bankO = bank;
+        float k = WyvernRules.FLIGHT_SMOOTHING;
+        airspeed += ((float) v.horizontalDistance() - airspeed) * k;
+        climb += ((float) v.y - climb) * k;
+        bank += (net.minecraft.util.Mth.clamp(turn * WyvernRules.BANK_PER_TURN, -0.8F, 0.8F) - bank) * k;
+    }
+
+    /** Smoothed horizontal speed in blocks per tick. Client side. */
+    public float airspeed(float partialTick) {
+        return net.minecraft.util.Mth.lerp(partialTick, airspeedO, airspeed);
+    }
+
+    /** Smoothed vertical speed in blocks per tick, positive when climbing. Client side. */
+    public float climb(float partialTick) {
+        return net.minecraft.util.Mth.lerp(partialTick, climbO, climb);
+    }
+
+    /** Smoothed bank angle from turning, radians. Client side. */
+    public float bank(float partialTick) {
+        return net.minecraft.util.Mth.lerp(partialTick, bankO, bank);
     }
 
     /** 1 when standing (wings folded into front legs), 0 in flight. Client side. */

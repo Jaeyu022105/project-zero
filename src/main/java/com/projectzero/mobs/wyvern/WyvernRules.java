@@ -24,4 +24,10 @@ public final class WyvernRules {
     public static final float TAIL_SPRING_STIFFNESS = 0.12F;
     /** Tail spring: velocity kept each tick (lower settles faster). */
     public static final float TAIL_SPRING_DAMPING = 0.80F;
+    /** Flight feel: how fast airspeed, climb and bank follow the real motion each tick (0..1). */
+    public static final float FLIGHT_SMOOTHING = 0.2F;
+    /** Bank angle (radians) per radian of body turn per tick. */
+    public static final float BANK_PER_TURN = 6.0F;
+    /** Airspeed (blocks/tick) at which the membranes are fully filled with wind. */
+    public static final float FULL_WIND_SPEED = 0.45F;
 }
