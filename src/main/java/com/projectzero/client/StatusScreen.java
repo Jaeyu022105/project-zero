@@ -223,10 +223,12 @@ public class StatusScreen extends Screen {
         int col1 = RX, col2 = RX + RW / 2 + 4;
         String name = player != null ? player.getGameProfile().getName() : "?";
         field(g, "NAME", font.plainSubstrByWidth(name, RW / 2 - 40), col1, 32);
-        String wallet = s.level() + " · " + com.projectzero.client.ClientWalletCache.balance() + " "
-                + Component.translatable("currency.projectzero.name").getString();
-        field(g, "LEVEL", font.plainSubstrByWidth(wallet,
-                RX + RW - col2 - font.width("LEVEL: ")), col2, 32);
+        // LEVEL on the left of the second column, POINTS right-aligned on the same row. Marks moved
+        // to the header so the two never overlap (they did once the wallet shared the LEVEL field).
+        field(g, "LEVEL", String.valueOf(s.level()), col2, 32);
+        String marks = com.projectzero.client.ClientWalletCache.balance() + " "
+                + Component.translatable("currency.projectzero.name").getString().toUpperCase();
+        g.drawString(font, marks, HX, 10, HIGHLIGHT, false);
 
         // JOB
         PlayerJob job = ClientJobCache.get();
@@ -304,8 +306,10 @@ public class StatusScreen extends Screen {
             if (in(mx, my, col1, y - 2, RW - 16, STAT_ROW)) tip = wrap(stat.description());
         }
         String pts = String.valueOf(s.unspentPoints());
-        int ptsW = font.width("POINTS: " + pts);
-        g.drawString(font, "POINTS: ", RX + RW - ptsW, 32, LABEL, false);
+        int levelEnd = col2 + font.width("LEVEL: " + s.level());
+        String ptsLabel = levelEnd + 8 + font.width("POINTS: " + pts) > RX + RW ? "PTS: " : "POINTS: ";
+        int ptsW = font.width(ptsLabel + pts);
+        g.drawString(font, ptsLabel, RX + RW - ptsW, 32, LABEL, false);
         g.drawString(font, pts, RX + RW - font.width(pts), 32, hasPoints ? HIGHLIGHT : MUTED, false);
 
         g.fill(RX, SKILL_Y - 8, RX + RW, SKILL_Y - 7, DIVIDER);
