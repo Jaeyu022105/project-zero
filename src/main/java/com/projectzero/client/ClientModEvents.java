@@ -60,12 +60,17 @@ public final class ClientModEvents {
         event.registerEntityRenderer(ModEntities.RIFT_VINE.get(), com.projectzero.client.mob.PlantMobRenderer::new);
         event.registerEntityRenderer(ModEntities.SPORE_MOTHER.get(), com.projectzero.client.mob.SporeMotherRenderer::new);
         event.registerEntityRenderer(ModEntities.POISON_SEED.get(), com.projectzero.client.mob.PoisonSeedRenderer::new);
-        event.registerEntityRenderer(ModEntities.ORC_BRUTE.get(), com.projectzero.client.mob.OrcRenderer::new);
-        event.registerEntityRenderer(ModEntities.ORC_RAVAGER.get(), com.projectzero.client.mob.OrcRenderer::new);
-        event.registerEntityRenderer(ModEntities.ORC_BONECALLER.get(), com.projectzero.client.mob.OrcRenderer::new);
+        event.registerEntityRenderer(ModEntities.ORC_BRUTE.get(),
+                com.projectzero.client.mob.OrcRenderer.factory(com.projectzero.client.mob.OrcModel.BRUTE, "orc_brute", 0.8F));
+        event.registerEntityRenderer(ModEntities.ORC_RAVAGER.get(),
+                com.projectzero.client.mob.OrcRenderer.factory(com.projectzero.client.mob.OrcModel.RAVAGER, "orc_ravager", 0.7F));
+        event.registerEntityRenderer(ModEntities.ORC_BONECALLER.get(),
+                com.projectzero.client.mob.OrcRenderer.factory(com.projectzero.client.mob.OrcModel.BONECALLER, "orc_bonecaller", 0.65F));
         event.registerEntityRenderer(ModEntities.WARG.get(), com.projectzero.client.mob.WargRenderer::new);
-        event.registerEntityRenderer(ModEntities.WARG_RIDER.get(), com.projectzero.client.mob.OrcRenderer::new);
-        event.registerEntityRenderer(ModEntities.ORC_WARBOSS.get(), com.projectzero.client.mob.OrcRenderer::new);
+        event.registerEntityRenderer(ModEntities.WARG_RIDER.get(),
+                com.projectzero.client.mob.OrcRenderer.factory(com.projectzero.client.mob.OrcModel.RIDER, "warg_rider", 0.65F));
+        event.registerEntityRenderer(ModEntities.ORC_WARBOSS.get(),
+                com.projectzero.client.mob.OrcRenderer.factory(com.projectzero.client.mob.OrcModel.WARBOSS, "orc_warboss", 1.1F));
         event.registerEntityRenderer(ModEntities.ROOTWALKER.get(), com.projectzero.client.mob.RootwalkerRenderer::new);
         event.registerEntityRenderer(ModEntities.OLD_MOSSBACK.get(), com.projectzero.client.mob.OldMossbackRenderer::new);
         event.registerEntityRenderer(ModEntities.ROOT_BOULDER.get(), com.projectzero.client.mob.RootBoulderRenderer::new);
@@ -125,6 +130,16 @@ public final class ClientModEvents {
                 com.projectzero.client.mob.MistMacaqueModel::createBodyLayer);
         event.registerLayerDefinition(com.projectzero.client.mob.SporeMotherModel.LAYER,
                 com.projectzero.client.mob.SporeMotherModel::createBodyLayer);
+        event.registerLayerDefinition(com.projectzero.client.mob.OrcModel.BRUTE,
+                com.projectzero.client.mob.OrcModel::createBruteLayer);
+        event.registerLayerDefinition(com.projectzero.client.mob.OrcModel.RAVAGER,
+                com.projectzero.client.mob.OrcModel::createRavagerLayer);
+        event.registerLayerDefinition(com.projectzero.client.mob.OrcModel.BONECALLER,
+                com.projectzero.client.mob.OrcModel::createBonecallerLayer);
+        event.registerLayerDefinition(com.projectzero.client.mob.OrcModel.RIDER,
+                com.projectzero.client.mob.OrcModel::createRiderLayer);
+        event.registerLayerDefinition(com.projectzero.client.mob.OrcModel.WARBOSS,
+                com.projectzero.client.mob.OrcModel::createWarbossLayer);
         event.registerLayerDefinition(com.projectzero.client.mob.WargModel.LAYER,
                 com.projectzero.client.mob.WargModel::createBodyLayer);
         event.registerLayerDefinition(com.projectzero.client.mob.YoungWyvernModel.LAYER,

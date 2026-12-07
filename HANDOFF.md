@@ -4880,3 +4880,25 @@ Jaime asked to start polishing the two-day Gemini backlog. Magic (another member
 - Not compiled here (sandbox can't reach maven.minecraftforge.net); run `build-main.bat`. Not tested in game.
 
 **Next (batch 4)**: orcs (Brute, Ravager, Bonecaller, Warg Rider, Warboss), then Rootwalkers and Old Mossback, slimes, plants, Duskborn, sect skins.
+
+### Session Log — 2026-12-07 (Claude: Gemini backlog polish, batch 4: orcs as real 3D creatures)
+
+**Changes Made**
+- **Orcs** (`client/mob/OrcModel`, `OrcPoses`, `OrcRenderer`; `tools/mobs/orc.py`). Replaces the scaled player model and the `HumanoidModel` placeholder poses. One hunched skeleton (short heavy legs, wide gut, trapezius hump, long thick arms, underbite jaw with tusks, flat nose, heavy brow, swept-back ears) in five builds, each modelled at its hitbox height so the renderer no longer scales anything:
+  - Brute (2.2): spiked rust pauldron on the charging left shoulder, iron collar, bearded great-axe.
+  - Ravager (2.05): leaner, red war-paint stripes, hair crest, a hooked blade in each hand (`offhand`).
+  - Bonecaller (2.0): stooped, ash-grey with white bone paint, horned beast-skull mask, bone beads, two-panel hide cape, bone staff with a ram skull and a swinging fetish.
+  - Warg Rider (2.0): fur mantle and jerkin, broad chopper, hide buckler on the left forearm; sits astride with knees out and the seat dropped onto the warg's back.
+  - Warboss (2.8): near-charcoal skin, ember eyes, horned iron helm with cheek guards, rust breastplate and pauldrons with trophy tusks, a trophy pole on his back with a warg skull and blood-red rags, a huge cleaver.
+  - Our own look: umber-ochre hide (not green), red-ochre handprints, rust iron, raw hide and bone. Eye glow per build (`<name>_eyes.png`).
+- Animation: heavy rolling walk, crouched combat stance with weapon up when aggressive, breathing, neck/head look. Topknot, loincloth flaps, the cape, the staff fetish and the Warboss's rags lag on turns (`SecondaryMotion`).
+- Poses (`OrcPoses`): a key per phase for every attack id: brute_cleave, shoulder_charge (left shoulder drops first), frenzy_slash (right then left), leap_cleave, bone_staff_hit, raise_bone_shield (staff skull to the sky, then stamped down), rider_hack, cleaver_chain (forehand, then backhand), war_cry (arms wide, roar, fists shaking; also used for the phase change), warg_charge, and a stagger.
+- `ClientModEvents`: five layer definitions, and each orc type registers `OrcRenderer.factory(layer, name, shadow)`.
+
+**Verification Executed**
+- Preview renders (`/mnt/project-files/previews/orcs-3d-models.png`): lineup at true size plus ten attack poses; feet meet the ground.
+- Not compiled here (sandbox can't reach maven.minecraftforge.net); run `build-main.bat`. Not tested in game.
+
+**What to try in game**: summon each orc and the Warboss lair; check the Warg Rider sits on the warg's back (if it floats or sinks, change the `6.0F` seat drop in `OrcModel.setupAnim`).
+
+**Next (batch 5)**: Rootwalkers and Old Mossback, then slimes, plants, Duskborn, sect skins.
