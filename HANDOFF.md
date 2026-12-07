@@ -4508,3 +4508,23 @@ Place `projectzero:sect_post` with block-entity NBT `SectRole` set to the exact 
 2. Tune `ERASURE_SPEED`, `SINGULARITY_RIP_TICKS`, `DRILL_*` by feel.
 
 ---
+
+### Session Log — 2026-12-07 (Drill cone, test sandbox)
+
+**Context & Direction Check**
+- Owner, through the project chat: make the Spiral Drill cone clearly massive at level 200, then "run a sandbox on a new world for me with maximum level, mana, and no spell cooldowns so I can fully test everything".
+
+**Changes Made**
+- `MagicRules.DRILL_CONE_RADIUS` 0.6 → 1.0 (cone base 14 blocks at level 200, staff size); `VoidFxRenderer` MODE_CONE draws three spiral groove threads on FLOW cones.
+- `magic/MagicSandbox` (new) and `/pz magic sandbox on|off|kit` (op): level 200 (ceiling broken), Circle VII, every spell learned, mana held full, all skill cooldowns and held-item cooldowns cleared every tick, `Catalyst.free()/noCooldown()` true for every catalyst. The kit is the 8 test wands (level 200, staff size, Free + no cooldown), the Staff of Condensed Ruin, the 7 legendaries, the Apprentice Staff and Tome. The flag survives death (`MagicEvents.onClone`).
+- `client/DevAutoJoin`: JVM property `projectzero.sandbox.world=<folder>` opens that save, or creates it (Creative, cheats, default world type, random seed, keepInventory). On first join `MagicSandbox.firstJoin` moves the player and world spawn to the nearest plains, sets keepInventory and magicTerrain, clear weather and noon, and turns the sandbox on with the kit. Use a folder name without spaces (`PZ_Sandbox`, shown as "PZ Sandbox").
+
+**Verification Executed**
+- `gradlew build` passed (JDK 21.0.8).
+- Launched `runClient` with `JAVA_TOOL_OPTIONS=-Dprojectzero.sandbox.world=PZ_Sandbox` and left it open for the owner; no scripted tests were run in that world.
+
+**Remaining Recommendations**
+1. Owner pass in PZ Sandbox: drill cone, Stone Cannon meteor, fissures on flat land.
+2. To open the sandbox again: `$env:JAVA_TOOL_OPTIONS="-Dprojectzero.sandbox.world=PZ_Sandbox"; .\gradlew runClient`, or pick "PZ Sandbox" from the world list.
+
+---
