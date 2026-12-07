@@ -16,7 +16,7 @@ After every meaningful prompt or implementation pass, update this file with:
 - **Session logs (bottom, oldest first, newest last)** are history. Append one per task using the format `### Session Log â€” YYYY-MM-DD (Short Title)` with **Context & Direction Check**, **Changes Made**, **Verification Executed**, and **Remaining Recommendations**, separated by `---`. Do not rewrite old logs.
 - To find unlogged work, compare `git log -1 -- HANDOFF.md` with `git log` on `main`.
 
-Last caught up: **2026-12-05** (2-day backlog Chapter 2: Mist Macaques, Houzhan the Cloudstep Ape, Mist Doubles, Pillarstone Staff, Stone Circlet, Founding Scripture, Stolen Relics trial, and Elder's Chosen + Mist Mirror on `main`). Previously: Chapter 1 Affinity 2.0 & Lair Framework (`6768075`..`9483230`), Hanging Mist Sect (`6b2c611`..`67043ca`), Goblins & Hobgoblins (`cd7ef2f`..`66ea1b0`).
+Last caught up: **2026-12-07** (world-scale magic on `claude/mt-destruction`: terrain tiers for every spell, swelling beams, ultimate sequences, Staff of Condensed Ruin, dread sounds, God Wand art). Before that, **2026-12-05** (2-day backlog Chapter 2: Mist Macaques, Houzhan the Cloudstep Ape, Mist Doubles, Pillarstone Staff, Stone Circlet, Founding Scripture, Stolen Relics trial, and Elder's Chosen + Mist Mirror on `main`). Previously: Chapter 1 Affinity 2.0 & Lair Framework (`6768075`..`9483230`), Hanging Mist Sect (`6b2c611`..`67043ca`), Goblins & Hobgoblins (`cd7ef2f`..`66ea1b0`).
 
 ---
 
@@ -4436,5 +4436,46 @@ Place `projectzero:sect_post` with block-entity NBT `SectRole` set to the exact 
 1. Owner in-game look at the minimap + player frame, then a tuning pass from screenshots.
 2. Bounty slip/board art (paper face, wax seal, rank badge, pins) and the parry clang/spark sprites.
 3. Move `StatusScreen`, `SkillLoadoutScreen`, `AccessoryScreen`, `AssociationScreen`, `CompanionsScreen` and the waypoint screens onto `SystemUi` constants to stop palette drift.
+
+---
+
+### Session Log — 2026-12-07 (Claude: world-scale magic, God Wand scale and sequences)
+
+**Context & Direction Check**
+- Owner, in order: Mahou Tsukai destruction and size; "that same scale and destructive capability to our existing magics"; the Staff of Explosive Mana Condensation with "all of its powers" (built under our own name); "everything on the mod God Wand on our existing spells too with virtually unlimited range with the sheer scale and destruction and animated sequences it has"; "use the art and modify the current sounds we have to be more scary" (owner reports permission from God Wand's author, HyIsNoob).
+
+**Changes Made** (commits `8b1276f`, `0a5ef10`, `a5bf071`, `818ae66`, `5953504`; not pushed)
+- `magic/ElementBlast`: one terrain tier system for every spell; `BlockBlast` craters get element floors (`floorBlock`, frozen water, rim spikes, dark erasure), chunk tickets for far craters, a load report line `[MagicTerrain] crater r=... mspt avg/max`, and a fix for crater jobs that never started (`add()` dropped jobs with an empty queue).
+- `config/ServerConfig` (new, `projectzero-server.toml`): `maxCraterRadius` 120, `maxRange` 256, `blastBlocksPerTick` 2500, `maxDebris` 1800, `maxBarrage` 1200, `ultimatePoseLock`, and a `[condensedRuin]` section. `ClientConfig`: `spellParticles`, `godWandArt`.
+- `magic/SwellBeam` (new): swelling beams for channels, lingering full-charge beams, legendary hold beams (`Legendary.holdBeam`; Lakelight and Stormspire now hold-to-channel after the first surge).
+- `magic/UltimateSequence` (new): wind-up pose lock, assembling sky rings, lifted ground (`SpellFxPacket.KIND_LIFT`, rendered in `MagicRenderer.lift`), release fling. `ClientMagicFx` effect cap now 256/900/2400 by particle quality (was 192).
+- `MagicRules.barrage`/`carveEvery`: Skyfall, Starfall Lattice, Stormcall, Blade Rain, Hanging Armory ×5 at level 200.
+- `magic/CondensedRuinStaffItem` (new) + `skills/condensed_ruin.json`, model, texture (`tools/textures/condensed_ruin.py`).
+- `magic/DreadSounds` (new), `registry/ModSounds` (new), `assets/projectzero/sounds.json`: 16 events over vanilla sounds pitched down; hooked into craters, ultimate wind-ups, charge tiers, the staff.
+- God Wand art in `assets/projectzero/textures/godwand/` (impact frames; golden blades cropped from its sword sheet), used by `MagicHudFx` and `SpellProjectileRenderer.goldBlade`; `CREDITS.md` (new).
+- Dev tools: `magic/DevTestHooks` (`/pz magic testcast <spell> [tier]`, scripted autotest via `-Dprojectzero.autotest.script`), `client/DevAutoJoin` (`-Dprojectzero.autotest.world`, `!shot`, `!quit`).
+
+**Before / after (crater radius or trench at level 200, staff)**
+
+| Spells | Before (`984a018`) | Now |
+|---|---|---|
+| Click bolts (Mana Bolt chain, Curse Brand, Spirit Hand, Thornbind, Stone Bullet, Wisp Lanterns, Boltstream, Rime Shards) | none or radius ~2-3 | radius 4 (wand 2.6) |
+| Mid spells (Spore Burst, Static Snare, Push, Spectral Blade, Armory Bow, Arc Lash links) | 10-15 | 14 |
+| Full-charge casts (Ember Lance, Stone Cannon, Hex Chains, Ball Lightning, Pyre Arrow, Grave Fall, Spiral Drill end) | 10-15 | 40 |
+| Ultimates (Zero Point, Starheart Nova, Skyfall great meteor, Starfall Lattice, Stormcall, Requiem Bell, Winter's Verdict, Dawnbreak, Titan's Fist, Collapse Star, The Drowned Blade, Grand Detonation) | ~30 | 110 (cap 120) |
+| Beams (Piercing Ray, Prism Lance, Erasure, Glacial Spire, legendary beams) | ~100-block trench, 5-7 wide | 170-block trench, ~7 wide; full charge lingers and swells to radius 35 |
+| Channels (Searing Beam, Soul Siphon) | short trench | dig to 256 blocks, swell to radius 35 |
+| Barrages (Skyfall, Starfall Lattice, Stormcall, Blade Rain, Hanging Armory) | 48 / 60 / 40 / ~120-300 / 48 | 240 / 300 / 200 / up to 1200 / 240 |
+| Range | 96-180 | 256 (config up to 512) |
+
+**Verification Executed**
+- `gradlew build` passed with JDK 21.0.8 after `5953504`; `compileJava` after every chunk.
+- Scripted `runClient` at level 200 (save copy `PZBlastTest2`, script in the session scratchpad): Zero Point radius 110 in the overworld broke 390,282 blocks in 157 ticks, mspt avg 7.2 / max 9.9 (20 TPS). An earlier run in mixed terrain: radius 110 broke 1.87 M blocks in 800 ticks, mspt avg 19.3 / max 46.4. The owner then played in that client: radius 32-43 craters at 3.7-4.4 mspt.
+- Not checked in game: the staff (all three modes, storm), swelling beams, lingering beams, ultimate sequences and lifted ground, barrage counts, dread sounds, God Wand art, legendary hold beams.
+
+**Remaining Recommendations**
+1. Owner in-game pass on a fresh `runClient` (the open client predates `818ae66`); then tune `ULT_SEQUENCE_*`, `SWELL_*` and `BARRAGE_MULT_AT_CAP` from what feels right.
+2. Keep HyIsNoob's written permission in `docs/permissions/` before this branch is pushed or released.
+3. Optional: port God Wand's MIT engine pieces (cinematic camera paths, block-display debris) with MIT notices if our versions fall short.
 
 ---
