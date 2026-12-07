@@ -29,6 +29,11 @@ public final class DevAutoJoin {
         if (!(mc.screen instanceof TitleScreen) || mc.getOverlay() != null) return;
         if (++titleTicks < 40) return;
         done = true;
+        // Never open (or create) a world that is not there: the game would show "failed to load world".
+        if (!mc.getLevelSource().levelExists(world)) {
+            ProjectZero.LOGGER.warn("[AutoTest] world {} not found in saves; staying on the title screen", world);
+            return;
+        }
         ProjectZero.LOGGER.info("[AutoTest] opening world {}", world);
         mc.createWorldOpenFlows().openWorld(world, () -> ProjectZero.LOGGER.warn("[AutoTest] could not open {}", world));
     }
