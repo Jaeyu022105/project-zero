@@ -4754,3 +4754,20 @@ Place `projectzero:sect_post` with block-entity NBT `SectRole` set to the exact 
 3. Look at the weathering overlay in game for z-fighting at grazing angles; raise its 0.01 inflation if needed.
 
 ---
+
+### Session Log — 2026-12-07 (Claude: ancient ring stones cling to the rift)
+
+**Context & Direction Check**
+- Jaime (repeating an earlier call): there must be no space between the portal and the ring stones. They should cling to it. In game, the rift's bright lip and inner disc showed as a glowing band between the dark face and the stones.
+
+**Changes Made**
+- `client/GateRiftRenderer.java`: detects ancient ring stones around a rift (`AncientGate.isAncient`, cached per rift for 20 ticks). For ancient gates, the dark face grows from 0.88R to 0.97R so it runs under the stones' inner edge. The bright ring disc is skipped, and the glowing torus lip is kept thinner (0.16 blocks deep) than the stones (±0.25), so it only shows through fallen ring sections. Normal gates are unchanged.
+- `tools/ancient_gate/preview.py` draws the rift the same way; the preview sheet has been regenerated.
+
+**Verification Executed**
+- Preview only. NOT compiled against Forge (no maven access); needs `build-main.bat` and an in-game look.
+
+**Remaining Recommendations**
+1. In game, check that no bright band shows between the dark face and the stones at any angle. If the lip still pokes through, lower the ancient tube depth below 0.16.
+
+---

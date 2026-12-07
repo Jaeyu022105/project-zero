@@ -5,9 +5,11 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import com.projectzero.ProjectZero;
 import com.projectzero.fx.Fx;
+import com.projectzero.gates.AncientGate;
 import com.projectzero.gates.GateBlock;
 import com.projectzero.gates.GateBlockEntity;
 import com.projectzero.gates.GateRank;
+import com.projectzero.gates.GateSize;
 import com.projectzero.gates.RiftShape;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -113,15 +115,22 @@ public class GateRiftRenderer implements BlockEntityRenderer<GateBlockEntity> {
         Vec3 portalNormal = new Vec3(shape.across().z, 0, shape.across().x);
         Vec3 cameraFromPlane = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition().subtract(shape.center());
         int visibleFace = cameraFromPlane.dot(portalNormal) >= 0D ? 1 : -1;
-        float faceRadius = radius * 0.88F;
+        // Ancient gates: the stones cling to the rift. The dark face reaches under the stones' inner
+        // edge so no bright band shows between them, and the glowing lip stays thinner than the
+        // stones, so it only shows where ring sections have fallen.
+        boolean ancient = isAncient(level, shape, gameTime);
+        float faceRadius = radius * (ancient ? 0.97F : 0.88F);
         float faceZ = visibleFace * radius * 0.018F;
         flatCore(pose, buffers.getBuffer(RenderType.entityCutoutNoCull(CORE)), faceRadius, faceZ, visibleFace);
         voidBlocks(pose, buffers.getBuffer(RenderType.entityCutoutNoCull(VOID_BLOCK)), radius, faceZ, t, visibleFace);
         suctionStreams(pose, buffers.getBuffer(RenderType.eyes(STREAM)), radius, t, sr, sg, sb, broken);
-        disc(pose, buffers.getBuffer(RenderType.eyes(RING)), radius * breathe, 0F, r * 0.5F + 0.5F, g * 0.5F + 0.5F, b * 0.5F + 0.5F, 0.015F);
+        if (!ancient) {
+            disc(pose, buffers.getBuffer(RenderType.eyes(RING)), radius * breathe, 0F, r * 0.5F + 0.5F, g * 0.5F + 0.5F, b * 0.5F + 0.5F, 0.015F);
+        }
         // Three dimensional toroidal lips catch light at different depths.
-        tubeRing(pose, buffers.getBuffer(RenderType.eyes(RING)), radius * 0.98F * breathe,
-                Math.max(0.055F, radius * 0.085F), radius * 0.11F, t, r, g, b);
+        tubeRing(pose, buffers.getBuffer(RenderType.eyes(RING)), radius * (ancient ? 1.02F : 0.98F) * breathe,
+                ancient ? Math.min(0.3F, Math.max(0.055F, radius * 0.06F)) : Math.max(0.055F, radius * 0.085F),
+                ancient ? 0.16F : radius * 0.11F, t, r, g, b);
         if (broken) {
             // A second, offset ring: the rift is tearing.
             disc(pose, buffers.getBuffer(RenderType.eyes(RING)), radius * 1.12F, -t * 35F, 1F, 0.15F, 0.1F, 0.025F);
@@ -308,6 +317,24 @@ public class GateRiftRenderer implements BlockEntityRenderer<GateBlockEntity> {
     }
 
     /** Raised and recessed tube rings add visible parallax around the otherwise planar rift. */
+    /** Ancient ring stones around this rift? Rechecked once a second per rift (the stones rarely change). */
+    private static boolean isAncient(Level level, RiftShape shape, long gameTime) {
+        long[] cached = ANCIENT.get(shape.min());
+        if (cached != null && gameTime - cached[0] < 20 && gameTime >= cached[0]) return cached[1] == 1;
+        boolean found = false;
+        for (GateSize size : GateSize.values()) {
+            if (size.portalWidth() == shape.width() && size.portalHeight() == shape.height()) {
+                found = AncientGate.isAncient(level, shape.min(), size, shape.alongX());
+                break;
+            }
+        }
+        if (ANCIENT.size() > 256) ANCIENT.clear();
+        ANCIENT.put(shape.min().immutable(), new long[] {gameTime, found ? 1 : 0});
+        return found;
+    }
+
+    private static final Map<net.minecraft.core.BlockPos, long[]> ANCIENT = new java.util.HashMap<>();
+
     private static void tubeRing(PoseStack pose, VertexConsumer vc, float major, float tube,
                                  float depth, float time, float r, float g, float b) {
         PoseStack.Pose p = pose.last();

@@ -239,10 +239,12 @@ def build_scene(spec, classes):
     for x in range(int(cxs - R * S) - 1, int(cxs + R * S) + 2):
         for y in range(int(cys - R * S) - 1, int(cys + R * S) + 2):
             d = math.hypot(x + 0.5 - cxs, y + 0.5 - cys) / S
-            if d < R * 0.86 and 0 <= y < H and not sc.occ[x, y, z]:
+            # Ancient gates: the dark face reaches under the stones (GateRiftRenderer), and the
+            # glowing lip only shows where ring sections have fallen.
+            if d < R * 1.08 and 0 <= y < H and not sc.occ[x, y, z]:
                 sc.box(x, y, z, x + 1, y + 1, z + 1, (12, 12, 24), jitter=2)
                 for f in FACES:
-                    sc.glow[(x, y, z, f)] = (12, 12, 24) if d < R * 0.8 else rgb_rank
+                    sc.glow[(x, y, z, f)] = (12, 12, 24) if d < R * 0.97 else rgb_rank
     return sc, dict(U0=U0, N0=N0, Ymin=Ymin, cu=cu, base_y=base_y, pw=pw, ph=ph, rank=rgb_rank,
                     lift=lift, layout=chosen, size=size)
 
