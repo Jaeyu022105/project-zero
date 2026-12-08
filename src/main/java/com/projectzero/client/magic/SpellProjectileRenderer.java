@@ -51,6 +51,15 @@ public class SpellProjectileRenderer extends EntityRenderer<SpellProjectileEntit
                        MultiBufferSource buffer, int packedLight) {
         MagicElement el = entity.element();
         float t = entity.tickCount + partialTick;
+        int vm = entity.model() - SpellProjectileEntity.VOID_ORB_MODEL;
+        if (vm >= 0 && vm < 3 && VoidFxRenderer.ready()) {
+            pose.pushPose();
+            pose.translate(0, entity.getBbHeight() / 2, 0);
+            VoidFxRenderer.entityOrb(pose, buffer, vm, (0.3F + entity.size()) * com.projectzero.magic.MagicRules.SPELL_VISUAL_SCALE * 0.8F,
+                    entity.held(), entity.tickCount, partialTick);
+            pose.popPose();
+            return;
+        }
         switch (entity.kind()) {
             case SpellProjectileEntity.KIND_ROCK -> {
                 rock(entity, t, partialTick, pose, buffer);
@@ -214,7 +223,45 @@ public class SpellProjectileRenderer extends EntityRenderer<SpellProjectileEntit
         return WEAPONS.length;
     }
 
+    /** God Wand's golden falling blades (HyIsNoob, used with permission; see CREDITS.md), 176x715, tip up. */
+    private static final ResourceLocation[] GOLD_BLADES = {
+            ProjectZero.id("textures/godwand/misc/golden_blade_0.png"),
+            ProjectZero.id("textures/godwand/misc/golden_blade_1.png"),
+            ProjectZero.id("textures/godwand/misc/golden_blade_2.png")};
+    /** Weapon models from here up are golden blades (Blade Rain, Hanging Armory). */
+    public static final int GOLD_BLADE_MODEL = com.projectzero.magic.SpellProjectileEntity.GOLD_BLADE_MODEL;
+
+    /** A golden blade: two crossed planes along the flight line, tip first. */
+    private void goldBlade(SpellProjectileEntity e, float partial, PoseStack pose, MultiBufferSource buffer) {
+        float len = e.size() * 2.4F, half = len * 0.5F, wid = len * 176F / 715F * 0.5F;
+        pose.pushPose();
+        pose.mulPose(Axis.YP.rotationDegrees(Mth.lerp(partial, e.yRotO, e.getYRot())));
+        pose.mulPose(Axis.XP.rotationDegrees(-Mth.lerp(partial, e.xRotO, e.getXRot())));
+        VertexConsumer vc = buffer.getBuffer(RenderType.entityTranslucent(GOLD_BLADES[Math.floorMod(e.model() - GOLD_BLADE_MODEL, GOLD_BLADES.length)]));
+        PoseStack.Pose p = pose.last();
+        for (int plane = 0; plane < 2; plane++) {
+            float ax = plane == 0 ? wid : 0, ay = plane == 0 ? 0 : wid;
+            float[][] q = {{-ax, -ay, -half, 0, 1}, {ax, ay, -half, 1, 1}, {ax, ay, half, 1, 0}, {-ax, -ay, half, 0, 0}};
+            for (int side = 0; side < 2; side++) {
+                for (int i = 0; i < 4; i++) {
+                    float[] c = q[side == 0 ? i : 3 - i];
+                    vc.addVertex(p, c[0], c[1], c[2]).setColor(255, 255, 255, 255).setUv(c[3], c[4])
+                            .setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(p, 0, 1, 0);
+                }
+            }
+        }
+        pose.popPose();
+        pose.pushPose();
+        pose.mulPose(this.entityRenderDispatcher.cameraOrientation());
+        quad(pose, buffer.getBuffer(RenderType.eyes(GLOW)), e.size() * 0.9F, 0xFFD27A, 0.4F);
+        pose.popPose();
+    }
+
     private void weapon(SpellProjectileEntity e, float t, float partial, PoseStack pose, MultiBufferSource buffer) {
+        if (e.model() >= GOLD_BLADE_MODEL && com.projectzero.config.ClientConfig.GODWAND_ART.get()) {
+            goldBlade(e, partial, pose, buffer);
+            return;
+        }
         net.minecraft.world.item.ItemStack stack = e.model() == com.projectzero.magic.legendary.VolleyCrownItem.CROSSBOW_MODEL
                 ? CROSSBOW : WEAPONS[Math.floorMod(e.model(), WEAPONS.length)];
         float s = e.size();

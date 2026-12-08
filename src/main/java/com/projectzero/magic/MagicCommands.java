@@ -74,6 +74,15 @@ public final class MagicCommands {
                                         .executes(ctx -> circle(ctx.getSource(), IntegerArgumentType.getInteger(ctx, "circle")))))
                         .then(Commands.literal("mana").requires(src -> src.hasPermission(2))
                                 .executes(ctx -> mana(ctx.getSource())))
+                        // Test sandbox: level 200, Circle VII, all spells, no mana cost or cooldowns, the full test kit.
+                        .then(Commands.literal("sandbox").requires(src -> src.hasPermission(2))
+                                .then(Commands.literal("on").executes(ctx -> sandbox(ctx.getSource(), true, true)))
+                                .then(Commands.literal("off").executes(ctx -> sandbox(ctx.getSource(), false, false)))
+                                .then(Commands.literal("kit").executes(ctx -> {
+                                    MagicSandbox.giveKit(ctx.getSource().getPlayerOrException());
+                                    ctx.getSource().sendSuccess(() -> Component.literal("Sandbox kit given."), false);
+                                    return 1;
+                                })))
                         .then(Commands.literal("info").executes(ctx -> info(ctx.getSource())))
                         // M11: build an Azure Spire here, set tower standing, bind a deciphered spell at a Skill Workbench.
                         .then(Commands.literal("tower").requires(src -> src.hasPermission(2))
@@ -173,6 +182,16 @@ public final class MagicCommands {
         MageProgress.grantRitual(player);
         com.projectzero.equipment.EquipmentService.refreshEffects(player);
         src.sendSuccess(() -> Component.literal("Mage Circle set to " + SkillService.roman(circle) + "."), false);
+        return 1;
+    }
+
+    private static int sandbox(CommandSourceStack src, boolean on, boolean kit) throws CommandSyntaxException {
+        ServerPlayer player = src.getPlayerOrException();
+        if (on) MagicSandbox.enable(player, kit && !MagicSandbox.on(player));
+        else MagicSandbox.disable(player);
+        src.sendSuccess(() -> Component.literal(on
+                ? "Sandbox ON: level 200, Circle VII, every spell learned, no mana cost, no cooldowns."
+                : "Sandbox OFF (level, circle and spells stay)."), false);
         return 1;
     }
 

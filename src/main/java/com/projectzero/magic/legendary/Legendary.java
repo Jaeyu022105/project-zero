@@ -1,5 +1,7 @@
 package com.projectzero.magic.legendary;
 
+import com.projectzero.magic.DreadSounds;
+
 import com.projectzero.magic.BlockBlast;
 import com.projectzero.magic.ImpactFrames;
 import com.projectzero.magic.MagicDamage;
@@ -85,6 +87,20 @@ public final class Legendary {
         }
     }
 
+    /**
+     * A legendary beam held past its first surge swells like the Ruin Beam (owner 2026-12-07): thin for
+     * 35 ticks, then wider each tick up to radius 35 at level 200, boring all it touches.
+     */
+    public static void holdBeam(ServerPlayer p, int held, double start, double dmg, MagicElement el, int rgb) {
+        if (held < 2) return;
+        double r = com.projectzero.magic.SwellBeam.radius(MagicRules.level(p), false, held, start);
+        Vec3 from = p.getEyePosition().add(0, -0.3, 0).add(p.getLookAngle().scale(1.2));
+        com.projectzero.magic.SwellBeam.tick(p, TERRAIN, held, from, p.getLookAngle(), r, el, rgb, dmg, true);
+        if (held % 20 == 0) {
+            com.projectzero.magic.DreadSounds.play(p.serverLevel(), from, com.projectzero.magic.DreadSounds.element(el), (float) (1.5 + r * 0.2), 0.8F);
+        }
+    }
+
     /** A pillar of light out of the sky onto {@code at}, after {@code delay} ticks. */
     public static void pillar(ServerPlayer p, Vec3 at, int delay, double r, double dmg, MagicElement el) {
         ServerLevel level = p.serverLevel();
@@ -99,8 +115,8 @@ public final class Legendary {
                 ImpactFrames.onHit(p, e, MagicDamage.hit(p, e, d, 14, el, null, HitJuice.Weight.HEAVY));
             }
             level.sendParticles(ParticleTypes.END_ROD, at.x, at.y + 1, at.z, 40, r * 0.4, 2.0, r * 0.4, 0.08);
-            level.playSound(null, at.x, at.y, at.z, SoundEvents.BEACON_POWER_SELECT, SoundSource.PLAYERS, 2.0F, 1.6F);
-            level.playSound(null, at.x, at.y, at.z, SoundEvents.GENERIC_EXPLODE.value(), SoundSource.PLAYERS, 1.2F, 1.2F);
+            DreadSounds.spell(level, at.x, at.y, at.z, SoundEvents.BEACON_POWER_SELECT, 2.0F, 1.6F);
+            DreadSounds.spell(level, at.x, at.y, at.z, SoundEvents.GENERIC_EXPLODE.value(), 1.2F, 1.2F);
             BlockBlast.crater(p, TERRAIN, at, r * 0.6, el, MagicRules.BLAST_HARDNESS);
         });
     }

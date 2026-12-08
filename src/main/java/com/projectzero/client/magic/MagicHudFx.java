@@ -44,9 +44,14 @@ public final class MagicHudFx {
     }
 
     private static final net.minecraft.resources.ResourceLocation[] IMPACT = new net.minecraft.resources.ResourceLocation[4];
+    /** God Wand's impact frames (HyIsNoob, used with permission; see CREDITS.md), 1920x1080. */
+    private static final net.minecraft.resources.ResourceLocation[] GW_IMPACT = new net.minecraft.resources.ResourceLocation[4];
 
     static {
-        for (int i = 0; i < IMPACT.length; i++) IMPACT[i] = ProjectZero.id("textures/gui/magic/impact_frame_" + i + ".png");
+        for (int i = 0; i < IMPACT.length; i++) {
+            IMPACT[i] = ProjectZero.id("textures/gui/magic/impact_frame_" + i + ".png");
+            GW_IMPACT[i] = ProjectZero.id("textures/godwand/vfx/impact_frame_" + i + ".png");
+        }
     }
 
     private static void render(GuiGraphics g, DeltaTracker delta) {
@@ -58,7 +63,11 @@ public final class MagicHudFx {
             float a = com.projectzero.magic.MagicRules.IMPACT_FRAME_ALPHA * (frame == IMPACT.length - 1 ? 0.6F : 1F);
             com.mojang.blaze3d.systems.RenderSystem.enableBlend();
             g.setColor(1F, 1F, 1F, a);
-            g.blit(IMPACT[frame], 0, 0, w, h, 0F, 0F, 320, 180, 320, 180);
+            if (ClientConfig.GODWAND_ART.get()) {
+                g.blit(GW_IMPACT[frame], 0, 0, w, h, 0F, 0F, 1920, 1080, 1920, 1080);
+            } else {
+                g.blit(IMPACT[frame], 0, 0, w, h, 0F, 0F, 320, 180, 320, 180);
+            }
             g.setColor(1F, 1F, 1F, 1F);
             com.mojang.blaze3d.systems.RenderSystem.disableBlend();
         }

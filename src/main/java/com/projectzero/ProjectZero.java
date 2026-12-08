@@ -44,6 +44,7 @@ public final class ProjectZero {
         ModBlockEntities.BLOCK_ENTITIES.register(modBus);
         com.projectzero.registry.ModArmorMaterials.MATERIALS.register(modBus);
         ModItems.ITEMS.register(modBus);
+        com.projectzero.registry.ModSounds.SOUNDS.register(modBus);
         ModCreativeTabs.TABS.register(modBus);
         ModEntities.ENTITIES.register(modBus);
         ModMenus.MENUS.register(modBus);
@@ -60,6 +61,7 @@ public final class ProjectZero {
         com.projectzero.gates.SealedZoneRules.init();
         com.projectzero.magic.BlockBlast.init();
         context.registerConfig(net.minecraftforge.fml.config.ModConfig.Type.CLIENT, com.projectzero.config.ClientConfig.SPEC);
+        context.registerConfig(net.minecraftforge.fml.config.ModConfig.Type.SERVER, com.projectzero.config.ServerConfig.SPEC);
         ModNetwork.register();
         com.projectzero.magic.MagicSpells.init();
         LOGGER.info("[System] Project Zero loaded. Welcome, Player.");

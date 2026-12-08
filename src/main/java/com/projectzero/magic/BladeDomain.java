@@ -149,7 +149,7 @@ public final class BladeDomain {
         plant(domain, s, GsonHelper.getAsInt(params, "blades", 48));
         title(p, Component.translatable("magic.projectzero.domain.title").withStyle(ChatFormatting.RED, ChatFormatting.BOLD),
                 Component.translatable("magic.projectzero.domain.subtitle").withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC));
-        domain.playSound(null, center.x, center.y, center.z, SoundEvents.END_PORTAL_SPAWN, SoundSource.PLAYERS, 1.0F, 0.6F);
+        DreadSounds.spell(domain, center.x, center.y, center.z, SoundEvents.END_PORTAL_SPAWN, 1.0F, 0.6F);
         ModNetwork.sendToPlayer(p, new SpellFxPacket(SpellFxPacket.KIND_FLASH, 0, 0, 0, 0, 0, 0, 0.7F, 0xFF3020, 10, 0));
         return true;
     }
@@ -246,8 +246,7 @@ public final class BladeDomain {
                 }
                 Vec3 dir = target.position().add(0, target.getBbHeight() * 0.5, 0).subtract(w.position()).normalize();
                 w.launch(dir.scale(2.1));
-                domain.playSound(null, w.getX(), w.getY(), w.getZ(), SoundEvents.TRIDENT_THROW.value(), SoundSource.PLAYERS, 0.7F,
-                        0.9F + domain.getRandom().nextFloat() * 0.4F);
+                DreadSounds.spell(domain, w.getX(), w.getY(), w.getZ(), SoundEvents.TRIDENT_THROW.value(), 0.7F, 0.9F + domain.getRandom().nextFloat() * 0.4F);
             }
             // A volley every few ticks: blades nearest the foes rise first; the ground replants.
             if (now % s.volleyEvery == 0) {
@@ -262,7 +261,7 @@ public final class BladeDomain {
                 }
             }
             if (now % 40 == 0) {
-                domain.playSound(null, s.center.x, s.center.y, s.center.z, SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.PLAYERS, 1.5F, 0.5F);
+                DreadSounds.spell(domain, s.center.x, s.center.y, s.center.z, SoundEvents.AMETHYST_BLOCK_RESONATE, 1.5F, 0.5F);
             }
         }
     }

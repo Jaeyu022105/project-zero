@@ -13,8 +13,14 @@ import java.util.List;
 public final class ClientMagicFx {
     private ClientMagicFx() {}
 
-    /** Hard cap so a flood of packets can never stall a frame. */
-    private static final int MAX = 192;
+    /** Hard cap so a flood of packets can never stall a frame (more for ultimate-scale debris on better settings). */
+    private static int max() {
+        return switch (com.projectzero.config.ClientConfig.SPELL_PARTICLES.get()) {
+            case LOW -> 256;
+            case MEDIUM -> 900;
+            case HIGH -> 2400;
+        };
+    }
 
     public static final class Fx {
         public final SpellFxPacket m;
@@ -67,6 +73,32 @@ public final class ClientMagicFx {
                 crackStrength = m.width();
                 return;
             }
+            case SpellFxPacket.KIND_LIFT -> {
+                if (m.extra() < 0) {
+                    double r2 = (double) m.width() * m.width();
+                    ACTIVE.removeIf(f -> f.m.kind() == SpellFxPacket.KIND_LIFT
+                            && (f.m.x1() - m.x0()) * (f.m.x1() - m.x0()) + (f.m.z1() - m.z0()) * (f.m.z1() - m.z0()) < r2);
+                    return;
+                }
+            }
+            case SpellFxPacket.KIND_SPIRAL -> {
+                if (m.extra() < 0) {
+                    double r2 = (double) m.width() * m.width();
+                    ACTIVE.removeIf(f -> f.m.kind() == SpellFxPacket.KIND_SPIRAL
+                            && (f.m.x1() - m.x0()) * (f.m.x1() - m.x0()) + (f.m.y1() - m.y0()) * (f.m.y1() - m.y0())
+                            + (f.m.z1() - m.z0()) * (f.m.z1() - m.z0()) < r2);
+                    return;
+                }
+            }
+            case SpellFxPacket.KIND_VOID -> {
+                if (m.ticks() <= 0) {
+                    double r2 = (double) m.width() * m.width();
+                    ACTIVE.removeIf(f -> f.m.kind() == SpellFxPacket.KIND_VOID
+                            && (f.m.x0() - m.x0()) * (f.m.x0() - m.x0()) + (f.m.y0() - m.y0()) * (f.m.y0() - m.y0())
+                            + (f.m.z0() - m.z0()) * (f.m.z0() - m.z0()) < r2);
+                    return;
+                }
+            }
             case SpellFxPacket.KIND_SIGIL -> {
                 // A sigil is replaced or removed (ticks 0) at the same spot.
                 ACTIVE.removeIf(f -> f.m.kind() == SpellFxPacket.KIND_SIGIL
@@ -75,7 +107,7 @@ public final class ClientMagicFx {
             }
             default -> {}
         }
-        if (ACTIVE.size() >= MAX) ACTIVE.remove(0);
+        if (ACTIVE.size() >= max()) ACTIVE.remove(0);
         ACTIVE.add(new Fx(m));
     }
 

@@ -181,6 +181,7 @@ public final class ModCreativeTabs {
                         output.accept(ModItems.TRAINING_STAFF.get());
                         output.accept(ModItems.IRON_SHOD_STAFF.get());
                         output.accept(ModItems.BROOM.get());
+                        output.accept(ModItems.CONDENSED_RUIN_STAFF.get());
                         output.accept(ModItems.PILLARSTONE_STAFF.get());
                         output.accept(ModItems.STONE_CIRCLET.get());
                         output.accept(ModItems.FOUNDING_SCRIPTURE.get());

@@ -22,6 +22,7 @@ public final class MagicEvents {
     @SubscribeEvent
     public static void onPlayerTick(TickEvent.PlayerTickEvent.Post event) {
         if (event.player instanceof ServerPlayer player) {
+            MagicSandbox.tick(player);
             CastService.tick(player);
             com.projectzero.magic.armor.MageArmor.tick(player);
             WardService.tick(player);
@@ -95,6 +96,7 @@ public final class MagicEvents {
         BlockBlast.clear();
         GrandSpells.clearAll();
         WorldbreakerSpells.clearAll();
+        Singularity.clearAll();
         ArcanaKit.clearAll();
         SecretArts.clearAll();
         BladeDomain.endAll(event.getServer());
@@ -150,6 +152,7 @@ public final class MagicEvents {
     public static void onClone(PlayerEvent.Clone event) {
         int circle = event.getOriginal().getPersistentData().getInt(CircleRank.KEY);
         if (circle > 0) event.getEntity().getPersistentData().putInt(CircleRank.KEY, circle);
+        if (MagicSandbox.on(event.getOriginal())) event.getEntity().getPersistentData().putBoolean(MagicSandbox.KEY, true);
         MageProgress.copy(event.getOriginal(), event.getEntity());
     }
 
@@ -158,6 +161,7 @@ public final class MagicEvents {
         if (event.getEntity() instanceof ServerPlayer player) {
             BladeDomain.onLogout(player);
             WorldbreakerSpells.clear(player);
+            Singularity.clear(player);
             ArcanaKit.clear(player);
             PathSpells.clear(player);
             CastService.clear(player);
@@ -188,6 +192,7 @@ public final class MagicEvents {
         if (event.getEntity() instanceof ServerPlayer player) {
             WeatherZoneService.sync(player);
             BladeDomain.onLogin(player);
+            MagicScheduler.later(20, () -> MagicSandbox.firstJoin(player));
         }
     }
 
@@ -195,6 +200,7 @@ public final class MagicEvents {
     public static void onRespawn(PlayerEvent.PlayerRespawnEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
             WorldbreakerSpells.clear(player);
+            Singularity.clear(player);
             ArcanaKit.clear(player);
             PathSpells.clear(player);
             CastService.clear(player);

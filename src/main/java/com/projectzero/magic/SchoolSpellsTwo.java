@@ -109,7 +109,7 @@ public final class SchoolSpellsTwo {
     }
 
     private static void sound(ServerPlayer p, SoundEvent s, float vol, float pitch) {
-        p.serverLevel().playSound(null, p.getX(), p.getEyeY(), p.getZ(), s, SoundSource.PLAYERS, vol, pitch);
+        DreadSounds.spell(p.serverLevel(), p.getX(), p.getEyeY(), p.getZ(), s, vol, pitch);
     }
 
     private static void noTarget(ServerPlayer p) {
@@ -165,6 +165,7 @@ public final class SchoolSpellsTwo {
         BRANDS.put(t.getUUID(), new Brand(p.getUUID(), level.getGameTime() + ticks));
         AilmentService.applyCurse(t, ticks);
         MagicDamage.hit(p, t, c.damage(d(c.skill().params(), "damage", 2.0)), 1.0, c.spec().element(), null, HitJuice.Weight.LIGHT);
+        ElementBlast.crater(c, "curseBrand", t.position(), ElementBlast.radius(c, ElementBlast.Tier.BOLT));
         Vec3 at = t.getBoundingBox().getCenter();
         int rgb = c.spec().element().edge;
         Vec3 from = c.castOrigin();
@@ -253,6 +254,8 @@ public final class SchoolSpellsTwo {
             root(t, BossAffinity.isBoss(t) ? hold / 3 : hold);
             AilmentService.applyCurse(t, hold * 2);
         }
+        // The chains drag the ground under it into a dark pit (a full charge: a full-cast's crater).
+        ElementBlast.crater(c, "hexChains", t.position(), ElementBlast.charged(c));
         level.sendParticles(ParticleTypes.WITCH, t.getX(), t.getY() + 0.2, t.getZ(), 16, 0.6, 0.1, 0.6, 0.05);
         // TODO(sound): our own chain rattle.
         sound(p, SoundEvents.CHAIN_PLACE, 1.0F, 0.6F);
@@ -286,6 +289,10 @@ public final class SchoolSpellsTwo {
             return false;
         }
         int every = i(params, "interval_ticks", 5);
+        // Held on, the siphon's line swells (thin for 35 ticks, then up to radius 35) and bores past the target.
+        SwellBeam.tick(p, "soulSiphon", t, p.getEyePosition(), target.getBoundingBox().getCenter().subtract(p.getEyePosition()),
+                SwellBeam.radius(c.level(), c.wand(), t, MagicRules.SWELL_START_RADIUS), c.spec().element(), c.spec().element().edge,
+                0, t >= MagicRules.SWELL_GROW_AFTER);
         if (t % every == 0) {
             float before = target.getHealth();
             MagicDamage.hit(p, target, c.damage(d(params, "damage", 1.5)), 0.5, c.spec().element(), null, HitJuice.Weight.LIGHT);
@@ -322,7 +329,8 @@ public final class SchoolSpellsTwo {
             double a = k * Math.PI * 2 / n + p.getYRot() * Math.PI / 180;
             Vec3 start = origin.add(Math.cos(a) * 0.8, 0.3, Math.sin(a) * 0.8);
             SpellProjectileEntity w = SpellProjectileEntity.create(level, p, c.spec().element(), (float) (0.2 * c.scale()),
-                    (float) dmg, 2.0F, 0, 120).kind(SpellProjectileEntity.KIND_MOTE).burst((float) c.area(1.5));
+                    (float) dmg, 2.0F, 0, 120).kind(SpellProjectileEntity.KIND_MOTE).burst((float) c.area(1.5))
+                    .terrain("wispLanterns", ElementBlast.radius(c, ElementBlast.Tier.BOLT));
             if (!foes.isEmpty()) w.homing(foes.get(k % foes.size()));
             w.setPos(start);
             w.setDeltaMovement(p.getLookAngle().add(0, 0.15, 0).normalize().scale(0.45));
@@ -358,6 +366,7 @@ public final class SchoolSpellsTwo {
             }
         }
         level.sendParticles(ParticleTypes.SCULK_SOUL, at.x, at.y, at.z, 6, 0.3, 0.3, 0.3, 0.03);
+        ElementBlast.crater(c, "spiritHand", t.position(), ElementBlast.radius(c, ElementBlast.Tier.BOLT));
         sound(p, SoundEvents.SCULK_SHRIEKER_SHRIEK, 0.4F, 1.6F);
         return true;
     }
@@ -378,6 +387,7 @@ public final class SchoolSpellsTwo {
         if (MagicDamage.hit(p, t, c.damage(d(params, "damage", 3.0)), 2.0, c.spec().element(), null, HitJuice.Weight.LIGHT)) {
             root(t, BossAffinity.isBoss(t) ? hold / 3 : hold);
         }
+        ElementBlast.crater(c, "thornbind", t.position(), ElementBlast.radius(c, ElementBlast.Tier.BOLT));
         int rgb = c.spec().element().edge;
         for (int k = 0; k < 4; k++) {
             double a = k * Math.PI / 2 + 0.4;
@@ -408,7 +418,8 @@ public final class SchoolSpellsTwo {
                 (float) r, c.spec().element().edge, 14, 30));
         level.sendParticles(ParticleTypes.SPORE_BLOSSOM_AIR, at.x, at.y + 0.5, at.z, 40, r * 0.5, 0.6, r * 0.5, 0.01);
         level.sendParticles(Fx.mote(c.spec().element().edge, 1.0F), at.x, at.y + 0.5, at.z, 16, r * 0.5, 0.5, r * 0.5, 0.02);
-        level.playSound(null, at.x, at.y, at.z, SoundEvents.MOSS_BREAK, SoundSource.PLAYERS, 1.0F, 0.5F);
+        DreadSounds.spell(level, at.x, at.y, at.z, SoundEvents.MOSS_BREAK, 1.0F, 0.5F);
+        ElementBlast.crater(c, "sporeBurst", at, ElementBlast.radius(c, ElementBlast.Tier.MID));
         return true;
     }
 
@@ -478,7 +489,7 @@ public final class SchoolSpellsTwo {
             }
             level.playSound(null, mid.x, mid.y, mid.z, SoundEvents.ROOTED_DIRT_BREAK, SoundSource.BLOCKS, 0.8F, 0.7F);
         });
-        level.playSound(null, mid.x, mid.y, mid.z, SoundEvents.ROOTS_PLACE, SoundSource.PLAYERS, 1.2F, 0.6F);
+        DreadSounds.spell(level, mid.x, mid.y, mid.z, SoundEvents.ROOTS_PLACE, 1.2F, 0.6F);
         return true;
     }
 
@@ -509,7 +520,7 @@ public final class SchoolSpellsTwo {
         Vec3 dir = MagicSpells.aimAssist(p, origin, p.getLookAngle());
         MagicSpells.shoot(level, p, origin, dir, d(params, "speed", 1.8), (float) (0.22 * c.scale()),
                 c.damage(d(params, "damage", 6.0)), (float) d(params, "poise", 6.0), i(params, "life_ticks", 30),
-                c.spec().element(), SpellProjectileEntity.KIND_SHARD);
+                c.spec().element(), SpellProjectileEntity.KIND_SHARD).terrain("stoneBullet", ElementBlast.radius(c, ElementBlast.Tier.BOLT));
         level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, ground), p.getX(), p.getY() + 0.1, p.getZ(),
                 10, 0.3, 0.05, 0.3, 0.1);
         // TODO(claude-art): a real rock model for the bullet; it uses the shard glow for now.
@@ -534,9 +545,18 @@ public final class SchoolSpellsTwo {
         float size = (float) ((0.3 + 0.08 * c.tier()) * c.scale());
         Vec3 origin = c.castOrigin();
         Vec3 dir = MagicSpells.aimAssist(p, origin, p.getLookAngle());
-        SpellProjectileEntity rock = SpellProjectileEntity.create(level, p, c.spec().element(), size, (float) dmg,
-                (float) poise, pierce, i(params, "life_ticks", 40)).kind(SpellProjectileEntity.KIND_LANCE)
-                .burst((float) (c.fullCast() ? c.area(1.5) : 0));
+        boolean meteor = c.tier() >= 2 || c.fullCast();
+        SpellProjectileEntity rock = SpellProjectileEntity.create(level, p, c.spec().element(), meteor ? size * 2.2F : size, (float) dmg,
+                (float) poise, pierce, i(params, "life_ticks", 40)).kind(meteor ? SpellProjectileEntity.KIND_ROCK : SpellProjectileEntity.KIND_LANCE);
+        if (meteor) {
+            // The charged boulder lands as a meteor strike (God Wand's 6.5-18.5 crater, scaled up per our tiers).
+            double crater = net.minecraft.util.Mth.lerp(ElementBlast.charge(c), MagicRules.CANNON_METEOR_MIN, MagicRules.CANNON_METEOR_MAX)
+                    * MagicRules.CANNON_METEOR_TIER_SCALE * MagicRules.terrainLevelFactor(c.level()) * (c.wand() ? MagicRules.WAND_SPELL_SCALE : 1.0);
+            int groundId = net.minecraft.world.level.block.Block.getId(ground);
+            rock.model(groundId).onImpact(e -> GodWandStrikes.meteor(p, e.position(), crater, c.spec().element(), dmg * 1.5, groundId));
+        } else {
+            rock.burst((float) (c.fullCast() ? c.area(1.5) : 0)).terrain("stoneCannon", ElementBlast.charged(c));
+        }
         rock.setPos(origin);
         rock.setDeltaMovement(dir.normalize().scale(1.4 + 0.15 * c.tier()));
         level.addFreshEntity(rock);
@@ -640,7 +660,8 @@ public final class SchoolSpellsTwo {
             ModNetwork.sendToTrackingAndSelf(p, new SpellFxPacket(SpellFxPacket.KIND_RING, hit.x, hit.y, hit.z, 0, 0, 0,
                     (float) (r + 0.6), rgb, 10, 20));
             level.sendParticles(Fx.shard(rgb, 1.0F), hit.x, hit.y + 0.3, hit.z, 12, r * 0.4, 0.2, r * 0.4, 0.15);
-            level.playSound(null, hit.x, hit.y, hit.z, SoundEvents.ANVIL_LAND, SoundSource.PLAYERS, 0.6F, 1.6F);
+            DreadSounds.spell(level, hit.x, hit.y, hit.z, SoundEvents.ANVIL_LAND, 0.6F, 1.6F);
+            ElementBlast.crater(c, "spectralBlade", hit, ElementBlast.radius(c, ElementBlast.Tier.MID));
         });
         sound(p, SoundEvents.AMETHYST_BLOCK_RESONATE, 0.8F, 1.3F);
         return true;

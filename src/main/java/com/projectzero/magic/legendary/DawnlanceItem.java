@@ -1,5 +1,7 @@
 package com.projectzero.magic.legendary;
 
+import com.projectzero.magic.DreadSounds;
+
 import com.projectzero.magic.MagicElement;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
@@ -42,7 +44,7 @@ public class DawnlanceItem extends SwordItem {
                 Vec3 ground = new Vec3(at.x, groundY(p, at), at.z);
                 Legendary.pillar(p, ground, 6 + k * 4, k == 5 ? 3.5 : 2.2, k == 5 ? 20 : 12, MagicElement.SUN);
             }
-            p.serverLevel().playSound(null, p.getX(), p.getY() + 1, p.getZ(), SoundEvents.TRIDENT_RETURN, SoundSource.PLAYERS, 1.5F, 0.6F);
+            DreadSounds.spell(p.serverLevel(), p.getX(), p.getY() + 1, p.getZ(), SoundEvents.TRIDENT_RETURN, 1.5F, 0.6F);
             p.getCooldowns().addCooldown(this, 120);
         }
         player.swing(hand);

@@ -56,6 +56,7 @@ public final class SecretArts {
 
     static void registerAll() {
         reg(id("titans_fist"), SecretArts::titansFist);
+        reg(id("condensed_ruin"), CondensedRuinStaffItem::summon);
         reg(id("gravity_toss"), SecretArts::gravityToss);
         reg(id("polygon_seal"), SecretArts::polygonSeal);
         reg(id("pain_link"), SecretArts::painLink);
@@ -110,7 +111,8 @@ public final class SecretArts {
             fx(p, SpellFxPacket.KIND_CRACK, at, Vec3.ZERO, 0.6, el.edge, 20, 0);
             level.sendParticles(ParticleTypes.EXPLOSION_EMITTER, at.x, at.y + 1, at.z, 2, 1.5, 0.3, 1.5, 0);
             sound(level, at, SoundEvents.GENERIC_EXPLODE.value(), 3.0F, 0.6F);
-            BlockBlast.crater(p, "titansFist", at, r * 0.75, el, MagicRules.BLAST_HARDNESS);
+            // Geomancy's greatest blow: an ultimate's crater ringed with spikes.
+            ElementBlast.crater(p, "titansFist", at, ElementBlast.radius(c, ElementBlast.Tier.ULT), el);
         });
         return true;
     }
@@ -336,7 +338,7 @@ public final class SecretArts {
                 ring(p, at, 0.5, 5, el, 16);
                 level.sendParticles(ParticleTypes.EXPLOSION_EMITTER, at.x, at.y, at.z, 1, 0, 0, 0, 0);
                 sound(level, at, SoundEvents.GENERIC_EXPLODE.value(), 2.0F, 0.6F);
-                BlockBlast.crater(p, "graveFall", at, c.area(2.5), el, MagicRules.BLAST_HARDNESS);
+                ElementBlast.crater(p, "graveFall", at, ElementBlast.radius(c, ElementBlast.Tier.FULL), el);
             });
         });
         return true;

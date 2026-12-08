@@ -123,8 +123,7 @@ public final class MagicSpells {
             ConjuredBolts.conjure(c, speed, size * 0.85F, c.damage(base * split), 1.5F, life);
         }
         // TODO(sound): our own glassy flick per chain step.
-        level.playSound(null, p.getX(), p.getEyeY(), p.getZ(), SoundEvents.AMETHYST_BLOCK_CHIME,
-                SoundSource.PLAYERS, 0.8F, 1.4F + c.chainStep() * 0.15F);
+        DreadSounds.spell(level, p.getX(), p.getEyeY(), p.getZ(), SoundEvents.AMETHYST_BLOCK_CHIME, 0.8F, 1.4F + c.chainStep() * 0.15F);
         return true;
     }
 
@@ -203,10 +202,15 @@ public final class MagicSpells {
         // Scorch dot where the ray ends, and a fading line of motes in the air (§6a).
         level.sendParticles(Fx.glow(c.spec().element().core, 1.2F + c.tier() * 0.4F), end.x, end.y, end.z, 1, 0, 0, 0, 0);
         level.sendParticles(Fx.spark(rgb, 1.0F), end.x, end.y, end.z, 6 + 3 * c.tier(), 0.1, 0.1, 0.1, 0.15);
-        // A full charge bores a tunnel on from where the ray meets the ground (block destruction, owner 2026-12-06).
-        if (full && block.getType() != HitResult.Type.MISS) {
-            BlockBlast.tunnel(p, "piercingRay", end.subtract(look.scale(0.5)), look, MagicRules.BLAST_TUNNEL_LENGTH * c.scale(),
-                    MagicRules.BLAST_TUNNEL_RADIUS * (c.wand() ? 0.8 : 1.0), c.spec().element(), MagicRules.BLAST_HARDNESS);
+        // The ray bores a trench on from where it meets the ground: ~95 long at full charge (owner 2026-12-07,
+        // Mahou Tsukai scale), shorter for lower tiers; a quick-cast leaves a bolt's crater.
+        if (block.getType() != HitResult.Type.MISS) {
+            if (c.tier() > 0) {
+                ElementBlast.trench(c, "piercingRay", end.subtract(look.scale(0.5)), look, ElementBlast.trenchLength(c, ElementBlast.charge(c)));
+                if (full) SwellBeam.linger(c, "piercingRay", c.damage(base) * 0.25, MagicRules.SWELL_GROW_AFTER - 5);
+            } else {
+                ElementBlast.crater(c, "piercingRay", end, ElementBlast.radius(c, ElementBlast.Tier.BOLT));
+            }
         }
         if (full && !c.wand()) {
             // Staff full-cast recoil pushes the caster back a little (§9c).
@@ -214,10 +218,8 @@ public final class MagicSpells {
             p.hurtMarked = true;
         }
         // TODO(sound): our own ray release (bright lance) by tier.
-        level.playSound(null, p.getX(), p.getEyeY(), p.getZ(), SoundEvents.BEACON_POWER_SELECT,
-                SoundSource.PLAYERS, 0.7F + 0.1F * c.tier(), 1.9F - 0.2F * c.tier());
-        level.playSound(null, p.getX(), p.getEyeY(), p.getZ(), SoundEvents.ILLUSIONER_CAST_SPELL,
-                SoundSource.PLAYERS, 0.5F, 1.5F);
+        DreadSounds.spell(level, p.getX(), p.getEyeY(), p.getZ(), SoundEvents.BEACON_POWER_SELECT, 0.7F + 0.1F * c.tier(), 1.9F - 0.2F * c.tier());
+        DreadSounds.spell(level, p.getX(), p.getEyeY(), p.getZ(), SoundEvents.ILLUSIONER_CAST_SPELL, 0.5F, 1.5F);
         return true;
     }
 
@@ -260,8 +262,7 @@ public final class MagicSpells {
                 (float) radius, c.spec().element().edge, 10, 30));
         level.sendParticles(Fx.shard(c.spec().element().edge, 0.9F), at.x, at.y, at.z, 16, radius * 0.4, 0.3, radius * 0.4, 0.2);
         // TODO(sound): our own mana shove.
-        level.playSound(null, p.getX(), p.getY(), p.getZ(), SoundEvents.BREEZE_WIND_CHARGE_BURST.value(),
-                SoundSource.PLAYERS, 0.8F, 1.3F);
+        DreadSounds.spell(level, p.getX(), p.getY(), p.getZ(), SoundEvents.BREEZE_WIND_CHARGE_BURST.value(), 0.8F, 1.3F);
         return true;
     }
 
@@ -296,8 +297,8 @@ public final class MagicSpells {
                 dest.x, dest.y + 1, dest.z, 0.2F, rgb, 8, 0));
         level.sendParticles(Fx.inflow(rgb, 0.9F), dest.x, dest.y + 1, dest.z, 14, 0.6, 0.8, 0.6, 0.0);
         // TODO(sound): our own blink whoosh.
-        level.playSound(null, from.x, from.y, from.z, SoundEvents.ENDERMAN_TELEPORT, SoundSource.PLAYERS, 0.5F, 1.6F);
-        level.playSound(null, dest.x, dest.y, dest.z, SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.PLAYERS, 0.8F, 1.8F);
+        DreadSounds.spell(level, from.x, from.y, from.z, SoundEvents.ENDERMAN_TELEPORT, 0.5F, 1.6F);
+        DreadSounds.spell(level, dest.x, dest.y, dest.z, SoundEvents.AMETHYST_BLOCK_RESONATE, 0.8F, 1.8F);
         return true;
     }
 

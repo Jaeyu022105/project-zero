@@ -336,7 +336,7 @@ public final class BoundarySpells {
             ring(p, at, 0.5, blast * 1.6, el, 12);
             level.sendParticles(ParticleTypes.EXPLOSION_EMITTER, at.x, at.y, at.z, 1, 0, 0, 0, 0);
             sound(level, at, SoundEvents.GENERIC_EXPLODE.value(), 1.6F, 0.9F);
-            BlockBlast.crater(p, "armoryBow", at, blast * 0.7, el, MagicRules.BLAST_HARDNESS);
+            ElementBlast.crater(p, "armoryBow", at, ElementBlast.radius(p, ElementBlast.Tier.MID), el);
         });
         level.addFreshEntity(sword);
         fx(p, SpellFxPacket.KIND_BEAM, from, from.add(dir.scale(6)), 0.3, el.edge, 6, 3);
@@ -360,12 +360,15 @@ public final class BoundarySpells {
                     .kind(SpellProjectileEntity.KIND_WEAPON).model(rnd.nextInt(64)).hold(true);
             b.setPos(spot);
             Vec3 in = at.subtract(spot).normalize();
-            b.setYRot((float) Math.toDegrees(Math.atan2(in.x, in.z)));
+            BladeStream.face(b, in);
             level.addFreshEntity(b);
             fx(p, SpellFxPacket.KIND_CONJURE, spot, in, 0.5, el.edge, 14, el.ordinal() | (Math.min(15, 6 + k / 2) << 4) | (p.getId() << 8));
             MagicScheduler.later(8 + k / 2, () -> {
                 if (!b.isAlive()) return;
-                Vec3 aimAt = target != null && target.isAlive() ? target.position().add(0, target.getBbHeight() * 0.5, 0) : at;
+                // Tip on the target (led by its speed), one after another round the ring.
+                Vec3 aimAt = target != null && target.isAlive()
+                        ? target.position().add(0, target.getBbHeight() * 0.5, 0).add(target.getDeltaMovement().scale(2)) : at;
+                BladeStream.face(b, aimAt.subtract(b.position()));
                 b.hold(false);
                 b.launch(aimAt.subtract(b.position()).normalize().scale(2.2));
             });
@@ -409,8 +412,7 @@ public final class BoundarySpells {
             level.sendParticles(ParticleTypes.EXPLOSION_EMITTER, at.x, at.y + 1, at.z, 3, 2, 0.5, 2, 0);
             sound(level, at, SoundEvents.GENERIC_EXPLODE.value(), 3.0F, 0.5F);
             sound(level, at, SoundEvents.ANVIL_LAND, 2.0F, 0.4F);
-            BlockBlast.crater(p, "drownedBlade", at, r * 0.8, el, MagicRules.BLAST_HARDNESS_ULTIMATE,
-                    MagicRules.BLAST_ULT_MAX_RADIUS, MagicRules.BLAST_ULT_MAX_BLOCKS, false);
+            ElementBlast.crater(p, "drownedBlade", at, ElementBlast.radius(p, ElementBlast.Tier.ULT) * 0.9, el);
         });
         return true;
     }

@@ -148,8 +148,9 @@ public final class WorldbreakerSpells {
             ring(p, sun, 1, r * 1.6, el, 26);
             level.sendParticles(ParticleTypes.EXPLOSION_EMITTER, center.x, center.y + 2, center.z, 8, r * 0.3, 2, r * 0.3, 0);
             ImpactFrames.trigger(p, center);
-            BlockBlast.crater(p, "starheartNova", center, r * d(c, "crater_fraction", 0.65), el, MagicRules.BLAST_HARDNESS_ULTIMATE,
-                    MagicRules.BLAST_ULT_MAX_RADIUS, MagicRules.BLAST_ULT_MAX_BLOCKS, false);
+            ElementBlast.crater(p, "starheartNova", center, ElementBlast.radius(c, ElementBlast.Tier.ULT) * 1.1, el);
+            // A pillar of erasure through the heart of it (God Wand's supernova).
+            GodWandStrikes.pillar(p, "starheartNova", center, ElementBlast.radius(c, ElementBlast.Tier.FULL) * 0.8, el, dmg * 0.5, VoidFx.TINT_PURPLE);
             sound(level, center, SoundEvents.GENERIC_EXPLODE.value(), 8.0F, 0.4F);
             sound(level, center, SoundEvents.WARDEN_SONIC_BOOM, 8.0F, 0.5F);
         });
@@ -175,11 +176,20 @@ public final class WorldbreakerSpells {
         p.displayClientMessage(Component.translatable("magic.projectzero.watchers_gate.hint"), true);
         sound(level, open, SoundEvents.END_PORTAL_SPAWN, 4.0F, 0.6F);
         RandomSource rnd = level.getRandom();
+        // The angelic gate (God Wand): a halo of light rings and rays round the sky circle.
+        VoidFx.send(level, open, VoidFx.disc(VoidFx.RING, rnd.nextInt(256), open, new Vec3(0, 1, 0), radius * 1.15, 0xFFF2C0, ticks + 10,
+                VoidFx.GROW | VoidFx.SPIN | VoidFx.FADE));
+        VoidFx.send(level, open, VoidFx.disc(VoidFx.SHOCK, rnd.nextInt(256), open.add(0, 0.3, 0), new Vec3(0, 1, 0), radius * 1.5, 0xFFE08A, ticks + 10,
+                VoidFx.GROW | VoidFx.SPIN | VoidFx.FADE));
+        VoidFx.send(level, open, VoidFx.disc(VoidFx.RAYS, rnd.nextInt(256), open.add(0, 0.6, 0), new Vec3(0, 1, 0), radius * 2.0, 0xFFF6D8, ticks + 10,
+                VoidFx.GROW | VoidFx.SPIN | VoidFx.FADE));
+        Vec3[] last = {null};
         every(p, ticks, age -> {
             if (age > 20 && p.isShiftKeyDown()) throw end(); // sneak closes the gate
             if (age < 30 || age % every != 0) return;
             Vec3 gate = p.position().add(0, height, 0);
-            Vec3 aim = BoundarySpells.aimSpot(p, d(c, "reach", 120.0));
+            Vec3 aim = BoundarySpells.aimSpot(p, Math.max(d(c, "reach", 120.0), com.projectzero.config.ServerConfig.maxRange()));
+            last[0] = aim;
             double a = rnd.nextDouble() * Math.PI * 2;
             Vec3 from = gate.add(Math.cos(a) * radius * 0.7, 0, Math.sin(a) * radius * 0.7);
             fx(p, SpellFxPacket.KIND_BEAM, from, aim, 0.9, el.edge, 10, 3);
@@ -188,10 +198,29 @@ public final class WorldbreakerSpells {
             }
             ring(p, aim, 0.3, blast * 1.5, el, 10);
             level.sendParticles(ParticleTypes.END_ROD, aim.x, aim.y + 0.5, aim.z, 12, 0.4, 0.4, 0.4, 0.15);
-            BlockBlast.crater(p, "watchersGate", aim, blast * 0.6, el, MagicRules.BLAST_HARDNESS);
+            ElementBlast.crater(p, "watchersGate", aim, ElementBlast.radius(p, ElementBlast.Tier.MID) * MagicRules.WATCHER_LANCE_CRATER, el);
             sound(level, aim, SoundEvents.BEACON_DEACTIVATE, 2.0F, 1.8F);
             sound(level, aim, SoundEvents.GENERIC_EXPLODE.value(), 1.0F, 1.4F);
-        }, () -> sound(level, p.position().add(0, height, 0), SoundEvents.BEACON_DEACTIVATE, 4.0F, 0.5F));
+        }, () -> {
+            sound(level, p.position().add(0, height, 0), SoundEvents.BEACON_DEACTIVATE, 4.0F, 0.5F);
+            // The finale: the whole gate fires one lance that blasts a wide area.
+            Vec3 at = last[0];
+            if (at == null || p.serverLevel() != level) return;
+            Vec3 gate = p.position().add(0, height, 0);
+            double big = ElementBlast.radius(p, ElementBlast.Tier.FULL) * MagicRules.WATCHER_FINALE_CRATER;
+            VoidFx.send(level, at, VoidFx.strip(VoidFx.FLOW, rnd.nextInt(256), gate, at, radius * 0.6, 0xFFF2C0, 24, VoidFx.FADE));
+            VoidFx.send(level, at, VoidFx.billboard(VoidFx.RAYS, rnd.nextInt(256), at, null, big * 1.2, 0xFFF6D8, 16, VoidFx.FADE));
+            VoidFx.send(level, at, VoidFx.disc(VoidFx.SHOCK, rnd.nextInt(256), at.add(0, 0.5, 0), new Vec3(0, 1, 0), big * 2, 0xFFE08A, 26, VoidFx.GROW | VoidFx.FADE));
+            for (ServerPlayer near : level.players()) {
+                if (near.distanceToSqr(at) < 160 * 160) ModNetwork.sendToPlayer(near, new SpellFxPacket(SpellFxPacket.KIND_FLASH,
+                        at.x, at.y, at.z, 0, 0, 0, 1.0F, 0xFFF6D8, 10, 0));
+            }
+            for (LivingEntity e : foes(p, at, big)) {
+                ImpactFrames.onHit(p, e, MagicDamage.hit(p, e, dmg * 4, 40, el, null, HitJuice.Weight.FINISHER));
+            }
+            ImpactFrames.trigger(p, at);
+            ElementBlast.crater(p, "watchersGate", at, big, el);
+        });
         return true;
     }
 
@@ -317,7 +346,7 @@ public final class WorldbreakerSpells {
                     for (LivingEntity f : foes(p, e.position(), blast + 0.6)) {
                         MagicDamage.hit(p, f, dmg, 8, MagicElement.GEOMANCY, null, HitJuice.Weight.LIGHT);
                     }
-                    BlockBlast.crater(p, "stoneCrown", e.position(), blast * 0.6, MagicElement.GEOMANCY, MagicRules.BLAST_HARDNESS);
+                    ElementBlast.crater(p, "stoneCrown", e.position(), ElementBlast.radius(p, ElementBlast.Tier.BOLT), MagicElement.GEOMANCY);
                 });
                 rock.launch(aim.subtract(rock.position()).normalize().scale(2.4));
                 MagicScheduler.later(80, rock::discard);
@@ -350,6 +379,9 @@ public final class WorldbreakerSpells {
         int hold = i(c, "cage_ticks", 60);
         if (t instanceof Mob m) ArcanaEvents.freeze(m, hold);
         double dmg = c.damage(d(c, "cage_damage", 24.0));
+        // God Wand's singularity at the caged foe: the ground rips in, and it collapses when the lances drive home.
+        Singularity.deploy(p, "stoneCrown", at.add(0, t.getBbHeight() * 0.5, 0), ElementBlast.radius(p, ElementBlast.Tier.MID) * MagicRules.CROWN_CAGE_HOLLOW,
+                ElementBlast.radius(p, ElementBlast.Tier.FULL) * MagicRules.CROWN_CAGE_CRATER, dmg * 0.5, MagicElement.GEOMANCY, hold);
         sound(level, at, SoundEvents.ANVIL_PLACE, 1.6F, 0.5F);
         every(p, hold, age -> {
             if (t.isAlive() && t.position().distanceTo(at) > 0.5) ArcanaKit.teleport(t, at);
@@ -403,7 +435,7 @@ public final class WorldbreakerSpells {
             ring(p, at, 1, r * 2, MagicElement.SUN, 18);
             level.sendParticles(ParticleTypes.EXPLOSION_EMITTER, at.x, at.y, at.z, 2, r * 0.3, 0.3, r * 0.3, 0);
             sound(level, at, SoundEvents.GENERIC_EXPLODE.value(), 3.0F, 0.5F);
-            BlockBlast.crater(p, "stoneCrown", at, r * 0.7, MagicElement.GEOMANCY, MagicRules.BLAST_HARDNESS);
+            ElementBlast.crater(p, "stoneCrown", at, ElementBlast.radius(p, ElementBlast.Tier.FULL), MagicElement.GEOMANCY);
             p.resetFallDistance();
         });
         return true;
@@ -440,76 +472,56 @@ public final class WorldbreakerSpells {
         ServerPlayer p = c.player();
         ServerLevel level = p.serverLevel();
         MagicElement el = c.spec().element();
-        int count = i(c, "swords", 48);
+        int count = MagicRules.barrage(i(c, "swords", 48), c.level());
         int ticks = i(c, "duration_ticks", 400);
-        int waveEvery = i(c, "wave_every_ticks", 20);
-        int wave = i(c, "wave_size", 6);
         double dmg = c.damage(d(c, "damage", 9.0));
         RandomSource rnd = level.getRandom();
-        List<SpellProjectileEntity> swords = new ArrayList<>();
+        // The armory hangs in an arc in the sky behind you and fires like a minigun (owner 2026-12-07): the rate
+        // spins up, the slots fire in turn, each blade turns its tip on the target first. Sneak to stop: what
+        // is left of the stream comes down at once on your mark.
+        int slotN = 24;
         List<Vec3> offsets = new ArrayList<>();
-        for (int k = 0; k < count; k++) {
-            Vec3 off = new Vec3((rnd.nextDouble() - 0.5) * 22, 8 + rnd.nextDouble() * 9, -3 - rnd.nextDouble() * 9);
-            offsets.add(off);
-            SpellProjectileEntity s = SpellProjectileEntity.create(level, p, el, 1.3F, (float) dmg, 12F, 1, ticks + 120)
-                    .kind(SpellProjectileEntity.KIND_WEAPON).model(rnd.nextInt(64)).hold(true);
-            s.setPos(place(p, off));
-            s.setXRot(-60F);
-            s.xRotO = -60F;
-            swords.add(s);
-            int delay = k / 3;
-            MagicScheduler.later(delay, () -> {
-                if (!p.isAlive()) return;
-                Vec3 at = place(p, off);
-                s.setPos(at);
-                level.addFreshEntity(s);
-                fx(p, SpellFxPacket.KIND_CONJURE, at, new Vec3(0, -1, 0), 0.6, el.edge, 16, el.ordinal() | (6 << 4) | (p.getId() << 8));
-            });
+        for (int k = 0; k < slotN; k++) {
+            double side = (k / (double) (slotN - 1)) * 2 - 1;
+            offsets.add(new Vec3(side * 11, 9 + 6 * (1 - side * side) + (k % 2) * 2, -4 - 4 * Math.abs(side)));
         }
         ModNetwork.sendToPlayer(p, new SpellFxPacket(SpellFxPacket.KIND_CINEMATIC, p.getX(), p.getY() + 6, p.getZ(), 0, 0, 0,
                 14F, el.edge, 40, el.ordinal()));
         p.displayClientMessage(Component.translatable("magic.projectzero.hanging_armory.hint"), true);
         sound(level, p.position(), SoundEvents.ILLUSIONER_CAST_SPELL, 3.0F, 0.5F);
-        int[] next = {0};
-        every(p, ticks, age -> {
-            for (int k = 0; k < swords.size(); k++) {
-                SpellProjectileEntity s = swords.get(k);
-                if (s.isAlive() && s.held()) s.setPos(place(p, offsets.get(k)).add(0, 0.15 * Math.sin(age * 0.1 + k), 0));
-            }
-            if (age > 20 && p.isShiftKeyDown()) throw end(); // finisher in the end hook
-            if (age >= 30 && age % waveEvery == 0) {
-                Vec3 aim = aimAt(p);
-                for (int w = 0; w < wave && next[0] < swords.size(); next[0]++) {
-                    SpellProjectileEntity s = swords.get(next[0]);
-                    if (!s.isAlive() || !s.held()) continue;
-                    fire(s, aim, level);
-                    w++;
+        // The array shows as a row of circles while it fires.
+        boolean[] done = {false};
+        for (int t = 0; t < ticks; t += 10) {
+            MagicScheduler.later(t, () -> {
+                if (done[0] || !p.isAlive()) return;
+                for (int k = 0; k < slotN; k += 2) {
+                    Vec3 at = place(p, offsets.get(k));
+                    fx(p, SpellFxPacket.KIND_CONJURE, at, new Vec3(0, -1, 0), 0.6, el.edge, 12, el.ordinal() | (6 << 4) | (p.getId() << 8));
                 }
-            }
-        }, () -> {
-            // Whatever is left falls at once.
-            Vec3 aim = aimAt(p);
-            int left = 0;
-            for (SpellProjectileEntity s : swords) {
-                if (s.isAlive() && s.held()) {
-                    fire(s, aim, level);
-                    left++;
-                }
-            }
-            if (left > 0) {
-                int n = left;
-                MagicScheduler.later(14, () -> {
-                    double r = Math.min(MagicRules.BLAST_ULT_MAX_RADIUS * 0.5, 2.0 + n * 0.15);
-                    for (LivingEntity e : foes(p, aim, r)) {
-                        ImpactFrames.onHit(p, e, MagicDamage.hit(p, e, dmg * 2, 30, el, null, HitJuice.Weight.FINISHER));
-                    }
-                    ImpactFrames.trigger(p, aim);
-                    ring(p, aim, 1, r * 2, el, 16);
-                    BlockBlast.crater(p, "hangingArmory", aim, r * 0.7, el, MagicRules.BLAST_HARDNESS);
-                    sound(level, aim, SoundEvents.GENERIC_EXPLODE.value(), 3.0F, 0.6F);
-                });
-            }
-        });
+            });
+        }
+        int[] fired = {0};
+        BladeStream.run(new BladeStream.Spec(p, el, "hangingArmory", ticks, count, dmg, 1.3F, true,
+                i -> {
+                    fired[0] = i + 1;
+                    return place(p, offsets.get((i * 7) % slotN));
+                }, () -> aimAt(p), () -> p.isShiftKeyDown(), () -> {
+                    done[0] = true;
+                    int left = count - fired[0];
+                    if (left <= 0 || !p.isAlive()) return;
+                    // The rest of the armory comes down at once.
+                    Vec3 aim = aimAt(p);
+                    double r = Math.min(MagicRules.BLAST_ULT_MAX_RADIUS * 0.5, 2.0 + left * 0.15);
+                    MagicScheduler.later(6, () -> {
+                        for (LivingEntity e : foes(p, aim, r)) {
+                            ImpactFrames.onHit(p, e, MagicDamage.hit(p, e, dmg * 2, 30, el, null, HitJuice.Weight.FINISHER));
+                        }
+                        ImpactFrames.trigger(p, aim);
+                        ring(p, aim, 1, r * 2, el, 16);
+                        ElementBlast.crater(p, "hangingArmory", aim, ElementBlast.radius(p, ElementBlast.Tier.FULL) * 0.6, el);
+                        sound(level, aim, SoundEvents.GENERIC_EXPLODE.value(), 3.0F, 0.6F);
+                    });
+                }));
         return true;
     }
 

@@ -1,5 +1,7 @@
 package com.projectzero.magic.legendary;
 
+import com.projectzero.magic.DreadSounds;
+
 import com.projectzero.magic.MagicElement;
 import com.projectzero.magic.MagicScheduler;
 import com.projectzero.magic.SpellProjectileEntity;
@@ -66,7 +68,7 @@ public class VolleyCrownItem extends Item {
                 MagicScheduler.later(8 + v * 12, () -> volley(p, guns));
             }
             MagicScheduler.later(8 + 3 * 12 + 4, () -> guns.forEach(net.minecraft.world.entity.Entity::discard));
-            sl.playSound(null, p.getX(), p.getY() + 1, p.getZ(), SoundEvents.CROSSBOW_LOADING_END.value(), SoundSource.PLAYERS, 1.2F, 0.8F);
+            DreadSounds.spell(sl, p.getX(), p.getY() + 1, p.getZ(), SoundEvents.CROSSBOW_LOADING_END.value(), 1.2F, 0.8F);
             p.getCooldowns().addCooldown(this, 140);
         }
         return InteractionResultHolder.sidedSuccess(stack, level.isClientSide());
@@ -92,7 +94,7 @@ public class VolleyCrownItem extends Item {
             arrow.setCritArrow(true);
             sl.addFreshEntity(arrow);
         }
-        sl.playSound(null, p.getX(), p.getY() + 1, p.getZ(), SoundEvents.CROSSBOW_SHOOT, SoundSource.PLAYERS, 1.4F, 0.9F);
+        DreadSounds.spell(sl, p.getX(), p.getY() + 1, p.getZ(), SoundEvents.CROSSBOW_SHOOT, 1.4F, 0.9F);
     }
 
     @Override

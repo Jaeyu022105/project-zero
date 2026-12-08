@@ -1,5 +1,7 @@
 package com.projectzero.magic.legendary;
 
+import com.projectzero.magic.DreadSounds;
+
 import com.projectzero.magic.MagicDamage;
 import com.projectzero.magic.MagicElement;
 import com.projectzero.skills.HitJuice;
@@ -58,7 +60,7 @@ public class LakelightItem extends SwordItem {
                 Vec3 at = c.add(side.scale(i * 0.4)).add(fwd.scale(-Math.abs(i) * 0.12));
                 level.sendParticles(ParticleTypes.END_ROD, at.x, at.y, at.z, 1, 0.02, 0.02, 0.02, 0.01);
             }
-            level.playSound(null, p.getX(), p.getY() + 1, p.getZ(), SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.PLAYERS, 1.0F, 1.4F);
+            DreadSounds.spell(level, p.getX(), p.getY() + 1, p.getZ(), SoundEvents.PLAYER_ATTACK_SWEEP, 1.0F, 1.4F);
         }
         return super.hurtEnemy(stack, target, attacker);
     }
@@ -69,18 +71,41 @@ public class LakelightItem extends SwordItem {
         if (player.getCooldowns().isOnCooldown(this)) return InteractionResultHolder.pass(stack);
         if (player instanceof ServerPlayer p) {
             Vec3 from = p.getEyePosition().add(0, -0.3, 0);
-            Vec3 to = Legendary.aim(p, 48);
+            Vec3 to = Legendary.aim(p, com.projectzero.magic.MagicRules.LEGENDARY_BEAM_REACH);
             Vec3 dir = to.subtract(from).normalize();
-            to = from.add(dir.scale(48));
+            to = from.add(dir.scale(com.projectzero.magic.MagicRules.LEGENDARY_BEAM_REACH));
             Legendary.beam(p, from, to, 1.4, 22, MagicElement.SUN, 0xFFF2B0, true, 1.6);
-            p.serverLevel().playSound(null, p.getX(), p.getY() + 1, p.getZ(), SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, 2.0F, 1.6F);
-            p.serverLevel().playSound(null, p.getX(), p.getY() + 1, p.getZ(), SoundEvents.WARDEN_SONIC_BOOM, SoundSource.PLAYERS, 1.0F, 1.8F);
+            DreadSounds.spell(p.serverLevel(), p.getX(), p.getY() + 1, p.getZ(), SoundEvents.BEACON_ACTIVATE, 2.0F, 1.6F);
+            DreadSounds.spell(p.serverLevel(), p.getX(), p.getY() + 1, p.getZ(), SoundEvents.WARDEN_SONIC_BOOM, 1.0F, 1.8F);
             p.push(-dir.x * 0.4, 0.05, -dir.z * 0.4);
             p.hurtMarked = true;
-            p.getCooldowns().addCooldown(this, 160);
         }
+        // Keep holding: the surge stays and swells (cooldown when you let go).
+        player.startUsingItem(hand);
         player.swing(hand);
-        return InteractionResultHolder.sidedSuccess(stack, level.isClientSide());
+        return InteractionResultHolder.consume(stack);
+    }
+
+    @Override
+    public int getUseDuration(ItemStack stack, LivingEntity entity) {
+        return 72000;
+    }
+
+    @Override
+    public net.minecraft.world.item.UseAnim getUseAnimation(ItemStack stack) {
+        return net.minecraft.world.item.UseAnim.BOW;
+    }
+
+    @Override
+    public void onUseTick(Level level, LivingEntity entity, ItemStack stack, int remaining) {
+        if (entity instanceof ServerPlayer p) {
+            Legendary.holdBeam(p, getUseDuration(stack, entity) - remaining, 1.4, 22 * 0.25, MagicElement.SUN, 0xFFF2B0);
+        }
+    }
+
+    @Override
+    public void releaseUsing(ItemStack stack, Level level, LivingEntity entity, int remaining) {
+        if (entity instanceof Player pl) pl.getCooldowns().addCooldown(this, 160 + (getUseDuration(stack, entity) - remaining) / 2);
     }
 
     @Override

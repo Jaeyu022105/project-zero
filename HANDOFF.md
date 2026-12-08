@@ -16,7 +16,7 @@ After every meaningful prompt or implementation pass, update this file with:
 - **Session logs (bottom, oldest first, newest last)** are history. Append one per task using the format `### Session Log â€” YYYY-MM-DD (Short Title)` with **Context & Direction Check**, **Changes Made**, **Verification Executed**, and **Remaining Recommendations**, separated by `---`. Do not rewrite old logs.
 - To find unlogged work, compare `git log -1 -- HANDOFF.md` with `git log` on `main`.
 
-Last caught up: **2026-12-07** (Claude: ancient gates redesigned as raised ruins; Wyvern taming, 3-day fed growth, saddle & inventory screen, Wyvernhide armor set & bone weapons, and momentum-based riding/flight + camera hooks; Claude: wyvern wind wings, bigger gate portals, Association Ranking window, System mob nameplates, Status LEVEL/POINTS fix; merged on `main` with `PROTOCOL_VERSION` 42). Previously: Young Wyvern art pass (`5a2ca5f`), hidden seal fixes & §23 plan (`0216844`), pure magic combat & design polish; **2026-12-05** 2-day backlog Chapter 2 (Mist Macaques, Houzhan, Mist Doubles, Stolen Relics trial).
+Last caught up: **2026-12-07** (Claude: ancient gates redesigned as raised ruins; Wyvern taming, 3-day fed growth, saddle & inventory screen, Wyvernhide armor set & bone weapons, and momentum-based riding/flight + camera hooks; Claude: wyvern wind wings, bigger gate portals, Association Ranking window, System mob nameplates, Status LEVEL/POINTS fix; merged on `main` with `PROTOCOL_VERSION` 42). Previously: Young Wyvern art pass (`5a2ca5f`), hidden seal fixes & §23 plan (`0216844`), pure magic combat & design polish; **2026-12-05** 2-day backlog Chapter 2 (Mist Macaques, Houzhan, Mist Doubles, Stolen Relics trial). Also on `claude/mt-destruction`: world-scale magic on `claude/mt-destruction`: terrain tiers for every spell, swelling beams, ultimate sequences, Staff of Condensed Ruin, dread sounds, God Wand art; then minigun blade streams, Blue/Red/Purple Erasure, singularity, sky rift, sky drill, meteor, fissures, all drawn with God Wand's ported shader). Before that, **2026-12-05** (2-day backlog Chapter 2: Mist Macaques, Houzhan the Cloudstep Ape, Mist Doubles, Pillarstone Staff, Stone Circlet, Founding Scripture, Stolen Relics trial, and Elder's Chosen + Mist Mirror on `main`). Previously: Chapter 1 Affinity 2.0 & Lair Framework (`6768075`..`9483230`), Hanging Mist Sect (`6b2c611`..`67043ca`), Goblins & Hobgoblins (`cd7ef2f`..`66ea1b0`)..
 
 ---
 
@@ -4968,3 +4968,92 @@ Jaime asked to start polishing the two-day Gemini backlog. Magic (another member
 - Redrew all ten sect role skins (gatekeeper, master, four elders, senior/outer disciple, herbalist, scripture keeper) with `tools/textures/sect_npcs.py`: layered robes with sashes, shaved heads/buns/beards per role, muted mist/stone palette, no gold. Sect members stay on the player model (they are human).
 - Magic (Duskborn Spellblade, DuskbornRenderer) and wyverns untouched by request.
 - Needs build-main.bat and an in-game look; not compiled in the sandbox (no Forge maven access).
+### Session Log — 2026-12-07 (Claude: world-scale magic, God Wand scale and sequences)
+
+**Context & Direction Check**
+- Owner, in order: Mahou Tsukai destruction and size; "that same scale and destructive capability to our existing magics"; the Staff of Explosive Mana Condensation with "all of its powers" (built under our own name); "everything on the mod God Wand on our existing spells too with virtually unlimited range with the sheer scale and destruction and animated sequences it has"; "use the art and modify the current sounds we have to be more scary" (owner reports permission from God Wand's author, HyIsNoob).
+
+**Changes Made** (commits `8b1276f`, `0a5ef10`, `a5bf071`, `818ae66`, `5953504`; not pushed)
+- `magic/ElementBlast`: one terrain tier system for every spell; `BlockBlast` craters get element floors (`floorBlock`, frozen water, rim spikes, dark erasure), chunk tickets for far craters, a load report line `[MagicTerrain] crater r=... mspt avg/max`, and a fix for crater jobs that never started (`add()` dropped jobs with an empty queue).
+- `config/ServerConfig` (new, `projectzero-server.toml`): `maxCraterRadius` 120, `maxRange` 256, `blastBlocksPerTick` 2500, `maxDebris` 1800, `maxBarrage` 1200, `ultimatePoseLock`, and a `[condensedRuin]` section. `ClientConfig`: `spellParticles`, `godWandArt`.
+- `magic/SwellBeam` (new): swelling beams for channels, lingering full-charge beams, legendary hold beams (`Legendary.holdBeam`; Lakelight and Stormspire now hold-to-channel after the first surge).
+- `magic/UltimateSequence` (new): wind-up pose lock, assembling sky rings, lifted ground (`SpellFxPacket.KIND_LIFT`, rendered in `MagicRenderer.lift`), release fling. `ClientMagicFx` effect cap now 256/900/2400 by particle quality (was 192).
+- `MagicRules.barrage`/`carveEvery`: Skyfall, Starfall Lattice, Stormcall, Blade Rain, Hanging Armory ×5 at level 200.
+- `magic/CondensedRuinStaffItem` (new) + `skills/condensed_ruin.json`, model, texture (`tools/textures/condensed_ruin.py`).
+- `magic/DreadSounds` (new), `registry/ModSounds` (new), `assets/projectzero/sounds.json`: 16 events over vanilla sounds pitched down; hooked into craters, ultimate wind-ups, charge tiers, the staff.
+- God Wand art in `assets/projectzero/textures/godwand/` (impact frames; golden blades cropped from its sword sheet), used by `MagicHudFx` and `SpellProjectileRenderer.goldBlade`; `CREDITS.md` (new).
+- Dev tools: `magic/DevTestHooks` (`/pz magic testcast <spell> [tier]`, scripted autotest via `-Dprojectzero.autotest.script`), `client/DevAutoJoin` (`-Dprojectzero.autotest.world`, `!shot`, `!quit`).
+
+**Before / after (crater radius or trench at level 200, staff)**
+
+| Spells | Before (`984a018`) | Now |
+|---|---|---|
+| Click bolts (Mana Bolt chain, Curse Brand, Spirit Hand, Thornbind, Stone Bullet, Wisp Lanterns, Boltstream, Rime Shards) | none or radius ~2-3 | radius 4 (wand 2.6) |
+| Mid spells (Spore Burst, Static Snare, Push, Spectral Blade, Armory Bow, Arc Lash links) | 10-15 | 14 |
+| Full-charge casts (Ember Lance, Stone Cannon, Hex Chains, Ball Lightning, Pyre Arrow, Grave Fall, Spiral Drill end) | 10-15 | 40 |
+| Ultimates (Zero Point, Starheart Nova, Skyfall great meteor, Starfall Lattice, Stormcall, Requiem Bell, Winter's Verdict, Dawnbreak, Titan's Fist, Collapse Star, The Drowned Blade, Grand Detonation) | ~30 | 110 (cap 120) |
+| Beams (Piercing Ray, Prism Lance, Erasure, Glacial Spire, legendary beams) | ~100-block trench, 5-7 wide | 170-block trench, ~7 wide; full charge lingers and swells to radius 35 |
+| Channels (Searing Beam, Soul Siphon) | short trench | dig to 256 blocks, swell to radius 35 |
+| Barrages (Skyfall, Starfall Lattice, Stormcall, Blade Rain, Hanging Armory) | 48 / 60 / 40 / ~120-300 / 48 | 240 / 300 / 200 / up to 1200 / 240 |
+| Range | 96-180 | 256 (config up to 512) |
+
+**Verification Executed**
+- `gradlew build` passed with JDK 21.0.8 after `5953504`; `compileJava` after every chunk.
+- Scripted `runClient` at level 200 (save copy `PZBlastTest2`, script in the session scratchpad): Zero Point radius 110 in the overworld broke 390,282 blocks in 157 ticks, mspt avg 7.2 / max 9.9 (20 TPS). An earlier run in mixed terrain: radius 110 broke 1.87 M blocks in 800 ticks, mspt avg 19.3 / max 46.4. The owner then played in that client: radius 32-43 craters at 3.7-4.4 mspt.
+- Not checked in game: the staff (all three modes, storm), swelling beams, lingering beams, ultimate sequences and lifted ground, barrage counts, dread sounds, God Wand art, legendary hold beams.
+
+**Remaining Recommendations**
+1. Owner in-game pass on a fresh `runClient` (the open client predates `818ae66`); then tune `ULT_SEQUENCE_*`, `SWELL_*` and `BARRAGE_MULT_AT_CAP` from what feels right.
+2. Keep HyIsNoob's written permission in `docs/permissions/` before this branch is pushed or released.
+3. Optional: port God Wand's MIT engine pieces (cinematic camera paths, block-display debris) with MIT notices if our versions fall short.
+
+---
+
+### Session Log — 2026-12-07 (Minigun blades, Blue/Red/Purple Erasure, God Wand destruction)
+
+**Context & Direction Check**
+- Owner: blades should fire continuously like a minigun, tip pointed at the target; "the red and blue circles combine into a purple sphere of destruction annihilating everything in its path forward 64 blocks tall and wide" (8 God Wand reference screenshots); then "I want the destruction shown in those screenshots to the appropriate spells". God Wand's author permission for art, sounds and code is in `docs/permissions/godwand.md`.
+
+**Changes Made**
+- `magic/BladeStream` (new): minigun streams for Blade Rain, Thousand-Blade Gate (now golden) and Hanging Armory (4 → 30 blades/s, tip-first, lead the target, stick in the ground); golden ripples where blades come through; up to 12 carving blades per gate stream gouge fissures (`GodWandStrikes.fissure`, 160 long at level 200).
+- `BlockBlast`: craters drain water and break our own natural biome blocks (no floating trees / hanging water); `BlockBlast.stream` (an erase carve fed as it goes).
+- God Wand's Blue/Red/Purple shader ported to 1.21.1: `assets/projectzero/shaders/core/gw_bluered.*`, `client/magic/VoidFxRenderer` (render types, billboards, strips, discs, cones, entity spheres), `magic/VoidFx` (packet encoding), `SpellFxPacket.KIND_VOID` 18 and `KIND_SPIRAL` 19 (singularity debris). The GALAXY slit now tapers to points.
+- `magic/ErasureSequence` (new): Erasure is red + blue spheres → fusion flash → purple sphere radius 32 (level 200) travelling to `maxRange`, spherical erase tunnel, weak creatures erased, purple haze, end pillar. Pull/Push projectiles draw as blue/red spheres (`VOID_ORB_MODEL`). `UltimateSequence.hold` holds the caster for non-ultimate sequences.
+- `magic/Singularity` (new): Collapse Star deploys (rip-in, hollow sphere, recast to collapse); Stone Crown's cage drops a small one.
+- `magic/GodWandStrikes` (new): Zero Point sky rift, Spiral Drill full-cast sky drill, Stone Cannon meteor (charged), shared pillar (Erasure end, Starheart Nova), fissures, Watcher's Gate finale (and angelic halo, lance craters radius ~6).
+- Numbers in `MagicRules` (`ERASURE_*`, `SINGULARITY_*`, `COLLAPSE_STAR_*`, `CROWN_CAGE_*`, `DRILL_*`, `RIFT_*`, `FISSURE_*`, `CANNON_METEOR_*`, `WATCHER_*`).
+
+**Verification Executed**
+- `gradlew build` passed (JDK 21.0.8).
+- Scripted `runClient` at level 200 in the save copy `PZBlastTest3` (scripts `test5`-`test7` in the session scratchpad):
+  - Erasure: charge spheres, rings, lightning, fusion, purple sphere and pillar all render; stream carves 27k and 33k blocks at mspt 5.5-6.0 (20 TPS).
+  - Collapse Star: rip-in leaves a hollow sphere, recast collapses; crater r=110 broke 437,227 blocks in 175 ticks, mspt avg 6.7 / max 9.3.
+  - Zero Point rift: crater r=110 broke 1,271,795 blocks in 769 ticks, mspt avg 29.9 / max 44.4 (still 20 TPS); rift column stream 271,876 blocks at mspt avg 14.8.
+  - Nova pillar, Watcher's Gate lances and finale, golden ripples render.
+- Weak spots: the test terrain (Karst Tower Bay, mostly water and pillars) hid most craters; the drill cone reads thin; Stone Cannon's meteor and the gate fissures were not clearly caught on screen. Blade minigun close-up was seen from above only.
+
+**Remaining Recommendations**
+1. Owner pass on flat land: Spiral Drill cone size, Stone Cannon meteor, fissures.
+2. Tune `ERASURE_SPEED`, `SINGULARITY_RIP_TICKS`, `DRILL_*` by feel.
+
+---
+
+### Session Log — 2026-12-07 (Drill cone, test sandbox)
+
+**Context & Direction Check**
+- Owner, through the project chat: make the Spiral Drill cone clearly massive at level 200, then "run a sandbox on a new world for me with maximum level, mana, and no spell cooldowns so I can fully test everything".
+
+**Changes Made**
+- `MagicRules.DRILL_CONE_RADIUS` 0.6 → 1.0 (cone base 14 blocks at level 200, staff size); `VoidFxRenderer` MODE_CONE draws three spiral groove threads on FLOW cones.
+- `magic/MagicSandbox` (new) and `/pz magic sandbox on|off|kit` (op): level 200 (ceiling broken), Circle VII, every spell learned, mana held full, all skill cooldowns and held-item cooldowns cleared every tick, `Catalyst.free()/noCooldown()` true for every catalyst. The kit is the 8 test wands (level 200, staff size, Free + no cooldown), the Staff of Condensed Ruin, the 7 legendaries, the Apprentice Staff and Tome. The flag survives death (`MagicEvents.onClone`).
+- `client/DevAutoJoin`: JVM property `projectzero.sandbox.world=<folder>` opens that save, or creates it (Creative, cheats, default world type, random seed, keepInventory). On first join `MagicSandbox.firstJoin` moves the player and world spawn to the nearest plains, sets keepInventory and magicTerrain, clear weather and noon, and turns the sandbox on with the kit. Use a folder name without spaces (`PZ_Sandbox`, shown as "PZ Sandbox").
+
+**Verification Executed**
+- `gradlew build` passed (JDK 21.0.8).
+- Launched `runClient` with `JAVA_TOOL_OPTIONS=-Dprojectzero.sandbox.world=PZ_Sandbox` and left it open for the owner; no scripted tests were run in that world.
+
+**Remaining Recommendations**
+1. Owner pass in PZ Sandbox: drill cone, Stone Cannon meteor, fissures on flat land.
+2. To open the sandbox again: `$env:JAVA_TOOL_OPTIONS="-Dprojectzero.sandbox.world=PZ_Sandbox"; .\gradlew runClient`, or pick "PZ Sandbox" from the world list.
+
+---

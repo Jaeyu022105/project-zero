@@ -79,14 +79,14 @@ public final class WardingSpells {
                 to.x, to.y, to.z, 0.08F, rgb, 6, 0));
         if (target == null) {
             level.sendParticles(Fx.rune(rgb, 0.8F), to.x, to.y, to.z, 6, 0.2, 0.2, 0.2, 0.02);
-            level.playSound(null, p.getX(), p.getEyeY(), p.getZ(), SoundEvents.FIRE_EXTINGUISH, SoundSource.PLAYERS, 0.4F, 1.6F);
+            DreadSounds.spell(level, p.getX(), p.getEyeY(), p.getZ(), SoundEvents.FIRE_EXTINGUISH, 0.4F, 1.6F);
             p.displayClientMessage(Component.translatable("magic.projectzero.counter.miss").withStyle(ChatFormatting.GRAY), true);
             return true;
         }
         boolean cancelled = EnemyCasting.counter(target, p);
         level.sendParticles(Fx.shard(rgb, 1.1F), to.x, to.y, to.z, cancelled ? 18 : 8, 0.4, 0.4, 0.4, 0.15);
         // TODO(sound): our own counter snap.
-        level.playSound(null, to.x, to.y, to.z, SoundEvents.AMETHYST_CLUSTER_BREAK, SoundSource.PLAYERS, 1.0F, cancelled ? 1.5F : 1.1F);
+        DreadSounds.spell(level, to.x, to.y, to.z, SoundEvents.AMETHYST_CLUSTER_BREAK, 1.0F, cancelled ? 1.5F : 1.1F);
         if (cancelled) {
             int refund = (int) Math.round(c.skill().manaCost() * MagicRules.COUNTER_REFUND);
             // After the cast's own cost is taken (next tick), so the refund is not lost to the cap.
@@ -119,7 +119,7 @@ public final class WardingSpells {
         ModNetwork.sendToTrackingAndSelf(p, new SpellFxPacket(SpellFxPacket.KIND_MIRROR, at.x, at.y, at.z,
                 flat.x, 0, flat.z, half, 0xDDEEFF, ticks, 0));
         // TODO(sound): our own mirror chime.
-        level.playSound(null, at.x, at.y, at.z, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 1.0F, 1.6F);
+        DreadSounds.spell(level, at.x, at.y, at.z, SoundEvents.AMETHYST_BLOCK_CHIME, 1.0F, 1.6F);
         return true;
     }
 
@@ -167,7 +167,7 @@ public final class WardingSpells {
         ServerLevel level = p.serverLevel();
         Vec3 at = p.getEyePosition().add(p.getLookAngle().scale(1.0));
         level.sendParticles(Fx.glow(0xFFFFFF, 1.8F), at.x, at.y, at.z, 1, 0, 0, 0, 0);
-        level.playSound(null, at.x, at.y, at.z, SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.PLAYERS, 1.0F, 2.0F);
+        DreadSounds.spell(level, at.x, at.y, at.z, SoundEvents.AMETHYST_BLOCK_RESONATE, 1.0F, 2.0F);
     }
 
     // ---- Unweave (§5d) ----
@@ -209,7 +209,7 @@ public final class WardingSpells {
             p.displayClientMessage(Component.translatable("magic.projectzero.unweave.self").withStyle(ChatFormatting.AQUA), true);
         }
         // TODO(sound): our own unravel.
-        level.playSound(null, p.getX(), p.getEyeY(), p.getZ(), SoundEvents.ILLUSIONER_MIRROR_MOVE, SoundSource.PLAYERS, 0.7F, 1.4F);
+        DreadSounds.spell(level, p.getX(), p.getEyeY(), p.getZ(), SoundEvents.ILLUSIONER_MIRROR_MOVE, 0.7F, 1.4F);
         return true;
     }
 

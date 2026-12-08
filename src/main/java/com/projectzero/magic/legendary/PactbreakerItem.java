@@ -1,5 +1,7 @@
 package com.projectzero.magic.legendary;
 
+import com.projectzero.magic.DreadSounds;
+
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
@@ -55,7 +57,7 @@ public class PactbreakerItem extends SwordItem {
             if (broke) {
                 ServerLevel level = p.serverLevel();
                 level.sendParticles(ParticleTypes.ENCHANTED_HIT, target.getX(), target.getY(0.6), target.getZ(), 20, 0.3, 0.4, 0.3, 0.2);
-                level.playSound(null, target.getX(), target.getY(), target.getZ(), SoundEvents.CHAIN_BREAK, SoundSource.PLAYERS, 1.2F, 0.8F);
+                DreadSounds.spell(level, target.getX(), target.getY(), target.getZ(), SoundEvents.CHAIN_BREAK, 1.2F, 0.8F);
             }
         }
         return super.hurtEnemy(stack, target, attacker);

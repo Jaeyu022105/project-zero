@@ -65,6 +65,8 @@ public final class WeatherZoneService {
 
     private static final Map<UUID, Zone> ZONES = new HashMap<>();
     private static final Map<UUID, Long> NEXT_STRIKE = new HashMap<>();
+    /** Calamity strikes each zone has made (world-scale pass, owner 2026-12-07). */
+    private static final Map<UUID, Integer> CALAMITIES = new HashMap<>();
     /** Ground each zone has changed (frozen water, wilted or dried grass), healed when the zone ends. */
     private static final Map<UUID, List<BlockPos>> GROUND = new HashMap<>();
 
@@ -130,7 +132,7 @@ public final class WeatherZoneService {
         }
         level.sendParticles(net.minecraft.core.particles.ParticleTypes.SOUL, dead.getX(), dead.getY(0.6), dead.getZ(), 8, 0.3, 0.4, 0.3, 0.04);
         // TODO(sound): our own wisp rise.
-        level.playSound(null, dead.getX(), dead.getY(), dead.getZ(), SoundEvents.SOUL_ESCAPE.value(), SoundSource.PLAYERS, 1.0F, 1.3F);
+        DreadSounds.spell(level, dead.getX(), dead.getY(), dead.getZ(), SoundEvents.SOUL_ESCAPE.value(), 1.0F, 1.3F);
     }
 
     // ---- queries ----
@@ -184,6 +186,7 @@ public final class WeatherZoneService {
         Zone old = ZONES.put(p.getUUID(), zone); // a new zone replaces the caster's old one
         if (old != null) releaseGround(p.server.getLevel(old.dim), p.getUUID());
         NEXT_STRIKE.put(p.getUUID(), now + 40);
+        CALAMITIES.remove(p.getUUID());
         Ultimates.sky(p, new Vec3(zone.x, zone.y + 6, zone.z), Math.min(r, 40), el, 60, false);
         // TODO(sound): our own weather swell per element.
         level.playSound(null, p.getX(), p.getY(), p.getZ(), el == MagicElement.STORM ? SoundEvents.LIGHTNING_BOLT_THUNDER
@@ -209,6 +212,7 @@ public final class WeatherZoneService {
     public static void clearAll() {
         ZONES.clear();
         NEXT_STRIKE.clear();
+        CALAMITIES.clear();
         GROUND.clear(); // the server is stopping: TerrainScars puts every block back
     }
 
@@ -238,6 +242,7 @@ public final class WeatherZoneService {
 
     private static void tickZone(ServerLevel level, ServerPlayer owner, Zone z) {
         long now = level.getGameTime();
+        if (now > z.start && (now - z.start) % MagicRules.WEATHER_STRIKE_TICKS == 0) calamity(level, owner, z);
         if (z.element == MagicElement.STORM) {
             long next = NEXT_STRIKE.getOrDefault(owner.getUUID(), now);
             if (now >= next) {
@@ -332,6 +337,51 @@ public final class WeatherZoneService {
         List<BlockPos> done = GROUND.remove(owner);
         if (level == null || done == null || done.isEmpty()) return;
         TerrainScars.healSoon(level, done, MagicRules.WEATHER_GROUND_HEAL_SPREAD);
+    }
+
+    /** The gamerule name of each weather ritual's terrain. */
+    private static String terrainRule(MagicElement el) {
+        return switch (el) {
+            case STORM -> "conjureTempest";
+            case FROST -> "whiteout";
+            case SUN -> "heatwave";
+            case BLIGHT -> "miasma";
+            case HEX -> "eclipse";
+            default -> "spiritTide";
+        };
+    }
+
+    /**
+     * Calamity strike: every few seconds the weather itself hits the ground, at a foe in the zone or, with
+     * none, a random spot well away from the caster. Each leaves a crater of the element (scorched glass,
+     * ice, fulgurite, rot, dark erasure), up to a cap per zone.
+     */
+    private static void calamity(ServerLevel level, ServerPlayer owner, Zone z) {
+        int done = CALAMITIES.getOrDefault(owner.getUUID(), 0);
+        String rule = terrainRule(z.element);
+        if (done >= MagicRules.WEATHER_STRIKE_CAP || !BlockBlast.enabled(level, rule)) return;
+        RandomSource rnd = level.random;
+        AABB box = new AABB(z.x, z.y, z.z, z.x, z.y, z.z).inflate(z.radius, 32, z.radius);
+        List<LivingEntity> foes = level.getEntitiesOfClass(LivingEntity.class, box,
+                e -> e instanceof Enemy && e.isAlive() && z.covers(e.getX(), e.getZ()) && MagicDamage.canHit(owner, e));
+        Vec3 at = null;
+        if (!foes.isEmpty()) {
+            at = foes.get(rnd.nextInt(foes.size())).position();
+        } else {
+            for (int tries = 0; tries < 6 && at == null; tries++) {
+                Vec3 spot = Ultimates.inDisc(rnd, new Vec3(z.x, z.y, z.z), z.radius);
+                if (spot.distanceToSqr(owner.getX(), spot.y, owner.getZ()) < MagicRules.WEATHER_STRIKE_CLEAR * MagicRules.WEATHER_STRIKE_CLEAR) continue;
+                if (!level.hasChunkAt(BlockPos.containing(spot))) continue;
+                at = Ultimates.surface(level, spot.x, spot.z, z.y);
+            }
+        }
+        if (at == null || at.distanceToSqr(owner.position()) < 36) return;
+        CALAMITIES.put(owner.getUUID(), done + 1);
+        double r = ElementBlast.radius(z.ownerLevel, false, ElementBlast.Tier.MID) * 0.6;
+        ModNetwork.sendToTrackingAndSelf(owner, new com.projectzero.network.SpellFxPacket(com.projectzero.network.SpellFxPacket.KIND_BEAM,
+                at.x, at.y + 60, at.z, at.x, at.y, at.z, 1.2F, z.element.edge, 10, 3));
+        level.playSound(null, at.x, at.y, at.z, net.minecraft.sounds.SoundEvents.GENERIC_EXPLODE.value(), SoundSource.WEATHER, 4.0F, 0.5F);
+        ElementBlast.crater(owner, rule, at, r, z.element);
     }
 
     /** Tempest lightning: aimed only at hostiles (never the party), visual-only bolt so it never lights fires. */

@@ -183,9 +183,14 @@ public final class MagicRules {
     // ---- Ultimates (§6n, §12d2) ----
     /** Gate. Ultimates aim at ground this far away; their sky circle hangs this high. */
     public static final double ULT_AIM_RANGE = 48.0;
+
+    /** Aim reach of ultimates and long spells: the server config maxRange (default 256, up to 512). */
+    public static double aimRange() {
+        return com.projectzero.config.ServerConfig.maxRange();
+    }
     public static final double ULT_SKY_HEIGHT = 22.0;
     /** Ultimate camera pull-out (§9g): 2 s for a small ultimate up to 4 s for the widest; no slow motion. */
-    public static final int CINEMATIC_MIN_TICKS = 40, CINEMATIC_MAX_TICKS = 80;
+    public static final int CINEMATIC_MIN_TICKS = 40, CINEMATIC_MAX_TICKS = 100;
     /** Client "short" cinematic option: cut to this many ticks (straight to the impact). */
     public static final int CINEMATIC_SHORT_TICKS = 24;
     /** Impact frames: frames shown, at most once per this many ticks per caster, seen this far from the hit. */
@@ -199,8 +204,10 @@ public final class MagicRules {
     public static final int SHADER_BLOOM_TICKS = 14, SHADER_RIPPLE_TICKS = 16, SHADER_FLASH_TICKS = 4;
     /** Pressure stage (last charge tier held): field-of-view pinch at full pressure. */
     public static final float PRESSURE_FOV_PINCH = 0.06F;
-    /** How far the camera stands back: 2.2 blocks per block of radius plus 6, from 8 up to 80 blocks. */
-    public static final double CINEMATIC_DISTANCE_PER_RADIUS = 2.2, CINEMATIC_MIN_DISTANCE = 8.0, CINEMATIC_MAX_DISTANCE = 80.0;
+    /** How far the camera stands back: 3 blocks per block of radius plus 6, from 8 up to 140 blocks (radius-30 craters fit). */
+    public static final double CINEMATIC_DISTANCE_PER_RADIUS = 1.8, CINEMATIC_MIN_DISTANCE = 40.0, CINEMATIC_MAX_DISTANCE = 200.0;
+    /** Feel. Ultimates' effect areas (damage, sky circles, meteor spread) at world scale: ×6 at the level cap (~96). */
+    public static final double ULT_EFFECT_SCALE = 6.0;
 
     public static int cinematicTicks(double radius) {
         return (int) Math.max(CINEMATIC_MIN_TICKS, Math.min(CINEMATIC_MAX_TICKS, CINEMATIC_MIN_TICKS + radius * 1.25));
@@ -212,16 +219,30 @@ public final class MagicRules {
     public static final int METEOR_MAX_IN_FLIGHT = 8;
     /** Gate. Changed blocks per ultimate, and when scars heal (30-60 s). */
     public static final int SCAR_CAP = 600;
-    /** Feel. Spell block destruction (BlockBlast, owner 2026-12-06). Largest crater radius (blocks). */
-    public static final double BLAST_MAX_RADIUS = 10.0;
+    /**
+     * Feel. Spell block destruction (BlockBlast, owner 2026-12-06; Mahou Tsukai scale 2026-12-07: its
+     * biggest blasts reach radius 30). Largest crater radius of a normal spell (blocks).
+     */
+    public static final double BLAST_MAX_RADIUS = 52.0;
     /** Feel. Craters are this much shallower than wide (a bowl, not a ball). */
     public static final double BLAST_DEPTH_FACTOR = 0.6;
     /** Safety. Most blocks one blast may break. */
-    public static final int BLAST_MAX_BLOCKS = 1600;
+    public static final int BLAST_MAX_BLOCKS = 260000;
     /** Safety. Blasts running at once (the oldest is dropped). */
     public static final int BLAST_MAX_JOBS = 24;
-    /** Feel/perf. Blocks broken per server tick across all blasts, so a crater grows over a few ticks. */
-    public static final int BLAST_BLOCKS_PER_TICK = 90;
+    /** Feel/perf. Blocks broken per server tick across all blasts (server config blastBlocksPerTick overrides). */
+    public static final int BLAST_BLOCKS_PER_TICK = 2500;
+    /** Perf. Above this many ms per tick the budget shrinks (never below the minimum). */
+    public static final double BLAST_SLOW_MSPT = 40.0;
+    public static final int BLAST_MIN_BLOCKS_PER_TICK = 200;
+    /** Perf. Blocks closer to the centre than this share of the radius skip neighbour updates. */
+    public static final double BLAST_INNER_FRACTION = 0.75;
+    /** Feel. The crater's edge wanders between these shares of its radius (smooth noise): ragged, not a ball. */
+    public static final double BLAST_EDGE_MIN = 0.72;
+    public static final double BLAST_EDGE_MAX = 1.18;
+    /** Feel. Extra flung rubble and debris per block of radius, on top of the caps below. */
+    public static final double BLAST_FLUNG_PER_RADIUS = 2.5;
+    public static final double BLAST_DEBRIS_PER_RADIUS = 2.0;
     /** Feel. Break dust and sound on one block in this many. */
     public static final int BLAST_DUST_EVERY = 5;
     /** Feel. About one broken block in this many flies out as debris, up to the cap per blast. */
@@ -237,8 +258,177 @@ public final class MagicRules {
     public static final int BLAST_FLUNG_CHANCE = 7;
     public static final int BLAST_FLUNG_CAP = 14;
     /** Feel. Ultimate-scale blasts (Zero Point, Collapse Star): their own size and block caps. */
-    public static final double BLAST_ULT_MAX_RADIUS = 16.0;
-    public static final int BLAST_ULT_MAX_BLOCKS = 9000;
+    public static final double BLAST_ULT_MAX_RADIUS = 120.0;
+    public static final int BLAST_ULT_MAX_BLOCKS = 3_000_000;
+    /** Perf. A blast whose chunks are not loaded waits this long for them (a far target) before it carves what is there. */
+    public static final int BLAST_CHUNK_WAIT_TICKS = 200;
+    /**
+     * Staff of Condensed Ruin (owner 2026-12-07). Damage is a share of max mana: the source idea's shares
+     * ×4 for our much smaller pool. Costs are shares of max mana.
+     */
+    public static final int RUIN_CHARGE_TICKS = 20;
+    public static final double RUIN_DETONATION_MANA_MULT = 0.048, RUIN_DETONATION_COST = 0.5;
+    public static final int RUIN_DETONATION_COOLDOWN = 600;
+    /** Feel. How long the storm a Grand Detonation charge calls in lasts (1 min). */
+    public static final int RUIN_STORM_TICKS = 1200;
+    /**
+     * Feel. Swelling beams (owner, 2026-12-07: the same scale on every spell): held and full-charge beams
+     * start ~3 wide, then after 35 ticks widen ×1.026 a tick up to radius 35 at level 200 (scaled by level,
+     * wands ×0.65). A full-charge one-shot beam (Piercing Ray, Prism Lance, Erasure, Spiral Drill) lingers
+     * this long after it fires, following your gaze; legendary beams swell while the item is held.
+     */
+    public static final double SWELL_START_RADIUS = 1.5, SWELL_GROWTH = 1.026, SWELL_MAX_RADIUS = 35.0;
+    public static final int SWELL_GROW_AFTER = 35, SWELL_LINGER_TICKS = 160;
+    /** Feel. A swelling beam bores a stretch this long every few ticks; past the trench cap it blasts a crater this often. */
+    public static final double SWELL_DIG = 18.0;
+    public static final int SWELL_DIG_EVERY = 5, SWELL_CRATER_EVERY = 20;
+    /** Balance. A swelling beam's own hits come every this many ticks. */
+    public static final int SWELL_HIT_EVERY = 4;
+    /** Feel. Falling rubble dropped round the crater after a detonation: per block of radius, and most. */
+    public static final double RUIN_RAIN_PER_RADIUS = 1.5;
+    public static final int RUIN_RAIN_MAX = 200;
+    public static final int RUIN_SCATTER_EVERY = 3;
+    public static final double RUIN_SCATTER_MANA_MULT = 0.016, RUIN_SCATTER_COST = 0.012, RUIN_SCATTER_CONE = 6.0, RUIN_SCATTER_SPEED = 3.0;
+    public static final double RUIN_BEAM_MANA_MULT = 0.004, RUIN_BEAM_COST_PER_TICK = 0.004, RUIN_BEAM_RAMP = 1.5;
+    public static final int RUIN_BEAM_GROW_AFTER = 35;
+    public static final double RUIN_BEAM_START_RADIUS = 0.25, RUIN_BEAM_GROWTH = 1.026, RUIN_BEAM_MAX_RADIUS = 35.0;
+    /** Feel. The beam bores this far ahead of its touch point every few ticks. */
+    public static final double RUIN_BEAM_DIG = 18.0;
+    public static final int RUIN_BEAM_DIG_EVERY = 5;
+
+    /** Debug. Blasts breaking at least this many blocks log their carve time and server tick load. */
+    public static final int BLAST_REPORT_BLOCKS = 20000;
+    /** Feel. Reach of Lakelight's surge and Stormspire's bolt; both bore all the way through. */
+    public static final double LEGENDARY_BEAM_REACH = 170.0;
+    /** Feel. Longest and widest bore (Erasure, Lakelight's surge). */
+    public static final double BLAST_TUNNEL_MAX_LENGTH = 220.0;
+    public static final double BLAST_TUNNEL_MAX_RADIUS = 8.0;
+    /** Feel. Share of a blast's floor that takes on the element (glass, ice, fulgurite, rot...), and most floor spots kept. */
+    public static final float BLAST_LINING_CHANCE = 0.7F;
+    public static final int BLAST_LINING_CAP = 60000;
+    /** Feel. Frost craters freeze still water out to this many times their radius. */
+    public static final double BLAST_FREEZE_REACH = 1.5;
+    /** Feel. Geomancy craters throw up this many rim spikes per block of radius, each up to this tall. */
+    public static final double BLAST_SPIKES_PER_RADIUS = 0.8;
+    public static final int BLAST_SPIKE_MAX_HEIGHT = 10;
+
+    /**
+     * Feel. Element terrain for every spell (owner, 2026-12-07: "that same scale and destructive capability to
+     * our existing magics"; raised the same day to the biggest wand mods' scale: "virtually unlimited range with
+     * the sheer scale and destruction"). Radii at level 200 on a staff (wand ×0.65); lower levels shrink them
+     * by {@link #terrainLevelFactor}; the server config maxCraterRadius caps them all.
+     * Click bolts 3-5, mid spells ~14, full-casts 30-50, ultimates 80-120, beams and hold attacks carve
+     * trenches 160+ long.
+     */
+    public static final double TERRAIN_BOLT_RADIUS = 4.0;
+    public static final double TERRAIN_MID_RADIUS = 14.0;
+    public static final double TERRAIN_FULL_RADIUS = 40.0;
+    public static final double TERRAIN_ULT_RADIUS = 110.0;
+    /** Feel. Ticks between a dread sound and its first fake-reverb echo. */
+    public static final int DREAD_ECHO_TICKS = 7;
+    /** Feel. Volume of an ultimate's release; 16 blocks of hearing per point, so ~380 blocks. */
+    public static final float DREAD_ULT_VOLUME = 24.0F;
+    /** Feel. Every spell sound is pitched to this share (not under the floor) and made this much louder. */
+    public static final float DREAD_PITCH = 0.72F, DREAD_MIN_PITCH = 0.35F, DREAD_VOLUME = 1.25F;
+    /** Feel. Spell sounds at least this loud get a low echo. */
+    public static final float DREAD_ECHO_FROM = 1.5F;
+    /** Feel. Trench of a full-cast beam or hold attack, and its half-width (7 wide). */
+    public static final double TERRAIN_TRENCH_LENGTH = 170.0;
+    public static final double TERRAIN_TRENCH_RADIUS = 3.5;
+    /** Feel. A channelled beam digs this far ahead of where it touches, this often (sweep it to cut a trench). */
+    public static final double TERRAIN_CHANNEL_DIG = 14.0;
+    public static final int TERRAIN_CHANNEL_EVERY = 10;
+    /** Feel. Weather rituals: a calamity strike this often, at a foe or a random spot this far from the caster, up to the cap. */
+    public static final int WEATHER_STRIKE_TICKS = 100;
+    public static final double WEATHER_STRIKE_CLEAR = 16.0;
+    public static final int WEATHER_STRIKE_CAP = 16;
+
+    /** terrainLevelFactor = 0.35 + 0.65 × level / 200 (full size at the level cap). */
+    /**
+     * Feel. Erasure as God Wand's Blue/Red/Purple (owner, 2026-12-07: "a purple sphere of destruction ... 64 blocks
+     * tall and wide"). Sphere radius at level 200 on a staff (scaled by level, wands ×0.65); charge-sphere size
+     * (base + per sphere radius); charge, fusion and swell ticks; travel speed (blocks/tick, out to the server's
+     * maxRange); hit interval; creatures at or under this max health are erased outright (not players); the end
+     * pillar's height above, depth below, life, column radius (× sphere radius) and outward crater (× sphere radius).
+     */
+    public static final double ERASURE_RADIUS = 32.0;
+    public static final double ERASURE_CHARGE_SPHERE = 1.6, ERASURE_CHARGE_SPHERE_PER_RADIUS = 0.06;
+    public static final int ERASURE_CHARGE_TICKS = 40, ERASURE_FUSE_TICKS = 16, ERASURE_GROW_TICKS = 14;
+    public static final double ERASURE_SPEED = 2.5;
+    public static final int ERASURE_HIT_EVERY = 5;
+    /** Balance. Erasure's per-hit damage over the skill's erasure_damage (it hits every ERASURE_HIT_EVERY ticks). */
+    public static final double ERASURE_DAMAGE_FACTOR = 2.0;
+    public static final float ERASURE_ERASE_HEALTH = 100F;
+    public static final double ERASURE_PILLAR_HEIGHT = 220.0, ERASURE_PILLAR_DEPTH = 96.0;
+    public static final int ERASURE_PILLAR_TICKS = 120;
+    public static final double ERASURE_PILLAR_RADIUS_FACTOR = 0.5, ERASURE_END_CRATER_FACTOR = 1.1;
+
+    /**
+     * Feel. A deployed singularity (Collapse Star, Stone Crown's cage): core radius (base + per hollowed radius),
+     * ticks to rip the sphere loose, the implosion before the blast, and pull damage per half second (× the
+     * spell's damage).
+     */
+    public static final double SINGULARITY_CORE = 1.2, SINGULARITY_CORE_PER_RADIUS = 0.06;
+    public static final int SINGULARITY_RIP_TICKS = 50, SINGULARITY_IMPLODE_TICKS = 10;
+    public static final double SINGULARITY_PULL_DAMAGE = 0.04;
+    /** Feel. Collapse Star's hollowed sphere (× the full-cast crater) and how long it waits for a recast to collapse. */
+    public static final double COLLAPSE_STAR_HOLLOW = 0.6;
+    public static final int COLLAPSE_STAR_HOLD = 200;
+    /** Feel. Stone Crown's cage singularity: hollowed sphere and collapse crater (× the mid and full craters). */
+    public static final double CROWN_CAGE_HOLLOW = 0.5, CROWN_CAGE_CRATER = 0.7;
+
+    /**
+     * Feel. God Wand's showcase destruction on our spells (owner, 2026-12-07). Sky drill (Spiral Drill full cast):
+     * cone base radius (× the mid crater), cone length (× its radius), shaft depth at level 200, descend and bore
+     * ticks, shaft radius (× cone radius), how deep the rifling grooves cut, and the bottom crater (× full crater).
+     */
+    public static final double DRILL_CONE_RADIUS = 1.0, DRILL_CONE_LENGTH = 2.6, DRILL_DEPTH = 64.0;
+    public static final int DRILL_DESCEND_TICKS = 24, DRILL_BORE_TICKS = 70;
+    public static final double DRILL_SHAFT = 0.9, DRILL_RIFLING = 0.22, DRILL_BOTTOM_CRATER = 0.5;
+    /** Feel. Zero Point's sky rift: height above the sky circle (× radius), slit length and devoured column (× radius), devour ticks. */
+    public static final double RIFT_HEIGHT_PER_RADIUS = 0.3, RIFT_LENGTH = 0.9, RIFT_COLUMN = 0.3;
+    public static final int RIFT_DEVOUR_TICKS = 40;
+    /**
+     * Feel. Golden blades gouge fissures where they land: God Wand's 160 blocks at full (level 200, staff), width
+     * and depth at full, and the most fissures one stream cuts.
+     */
+    public static final double FISSURE_LENGTH = 160.0, FISSURE_WIDTH = 2.2, FISSURE_DEPTH = 9.0;
+    public static final int FISSURE_MAX_PER_STREAM = 12;
+    /** Feel. Stone Cannon's meteor strike crater at no charge and full charge (God Wand's 6.5-18.5) before our tier scaling. */
+    public static final double CANNON_METEOR_MIN = 6.5, CANNON_METEOR_MAX = 18.5, CANNON_METEOR_TIER_SCALE = 2.0;
+    /** Feel. Watcher's Gate: each lance's crater (× mid crater) and the finale's (× full crater). */
+    public static final double WATCHER_LANCE_CRATER = 0.45, WATCHER_FINALE_CRATER = 1.4;
+
+    public static double terrainLevelFactor(int level) {
+        return 0.35 + 0.65 * Math.max(0, Math.min(com.projectzero.leveling.LevelingRules.MAX_LEVEL, level))
+                / (double) com.projectzero.leveling.LevelingRules.MAX_LEVEL;
+    }
+
+    /**
+     * Feel. Legacy size factors for blasts still sized in their own code (most spells now size through
+     * {@link ElementBlast} tiers). World-scale pass, owner 2026-12-07.
+     */
+    public static double blastScale(String spell) {
+        return switch (spell) {
+            case "legendary" -> 7.0;          // Dawnlance pillars 1.3-2.1 -> 9-15
+            case "spellBursts" -> 2.5;        // other bursting bolts: 3-5
+            case "terrakinesis" -> 3.0;       // a thrown block's pit: 4
+            case "thousandBlades" -> 3.0;
+            default -> 1.0;
+        };
+    }
+
+    /** Feel. Bore length factor of blasts sized in their own code. */
+    public static double tunnelLengthScale(String spell) {
+        return 1.0;                           // beams set their own 170-block reach
+    }
+
+    public static double tunnelRadiusScale(String spell) {
+        return switch (spell) {
+            case "legendary" -> 2.2;          // Lakelight 1.6 -> 3.5 (7 wide), Stormspire 1.2 -> 2.6
+            default -> 1.0;
+        };
+    }
     /** Domain of Blades: arenas sit this far apart in the domain dimension, on ground at this height. */
     public static final int DOMAIN_SLOT_SPACING = 1024;
     public static final int DOMAIN_GROUND_Y = 64;
@@ -297,7 +487,42 @@ public final class MagicRules {
 
     /** meteorCount = min(48, 12 + (level − 75) / 2). */
     public static int meteorCount(int level) {
-        return Math.min(48, 12 + Math.max(0, level - 75) / 2);
+        return barrage(Math.min(48, 12 + Math.max(0, level - 75) / 2), level);
+    }
+
+    /**
+     * Feel. Barrage ultimates (Skyfall, Starfall Lattice, Stormcall, Blade Rain, Hanging Armory) fire this many
+     * times their base count at level 200 (God Wand scale, owner 2026-12-07), less at lower levels; the server
+     * option maxBarrage (default 1200) caps one cast.
+     */
+    public static final double BARRAGE_MULT_AT_CAP = 5.0;
+    /** Feel. Only this many shots of one barrage carve their own crater; the rest strike without one. */
+    public static final int BARRAGE_CARVING_SHOTS = 48;
+    /**
+     * Feel. Blade minigun (Hanging Armory, Thousand-Blade Gate, Blade Rain; owner 2026-12-07): blades a second
+     * at the start and at full spin (level 200; less below), ticks to spin up and to wind down, ticks a blade
+     * holds aimed before it flies, its speed, and how long it stays stuck where it hit.
+     */
+    public static final double BLADE_STREAM_START_RATE = 4.0, BLADE_STREAM_MAX_RATE = 30.0, BLADE_STREAM_SPEED = 2.8;
+    public static final int BLADE_STREAM_SPIN_UP = 30, BLADE_STREAM_WIND_DOWN = 15, BLADE_STREAM_HOLD_TICKS = 3,
+            BLADE_STREAM_STUCK_TICKS = 30;
+    /** Feel. Ultimate sequence: longest wind-up held in the pose, sky rings that assemble, their height step. */
+    public static final int ULT_SEQUENCE_MAX_WINDUP = 80, ULT_SEQUENCE_RINGS = 5;
+    public static final double ULT_SEQUENCE_RING_STEP = 6.0;
+    /** Feel. Lifted ground hovers this long past the wind-up before it is flung anyway. */
+    public static final int ULT_SEQUENCE_HOLD = 60;
+    /** Feel. Chunks of ground lifted per block of ultimate radius (capped by maxDebris / 6). */
+    public static final double ULT_SEQUENCE_LIFTS_PER_RADIUS = 1.2;
+
+    public static int barrage(int base, int level) {
+        double k = (terrainLevelFactor(level) - 0.35) / 0.65;
+        int n = (int) Math.round(base * (1 + (BARRAGE_MULT_AT_CAP - 1) * k));
+        return Math.max(1, Math.min(com.projectzero.config.ServerConfig.maxBarrage(), n));
+    }
+
+    /** Of {@code count} shots, every this-many-th carves a crater (so a barrage carves about 48). */
+    public static int carveEvery(int count) {
+        return Math.max(1, (int) Math.ceil(count / (double) BARRAGE_CARVING_SHOTS));
     }
 
     // ---- Element specialty and weather-shaping (§7b, §12d2, M12b) ----

@@ -109,15 +109,13 @@ public final class GrandSpells {
     }
 
     private static void sound(ServerLevel level, Vec3 at, SoundEvent s, float vol, float pitch) {
-        level.playSound(null, at.x, at.y, at.z, s, SoundSource.PLAYERS, vol, pitch);
+        DreadSounds.spell(level, at.x, at.y, at.z, s, vol, pitch);
     }
 
     /** What the crosshair is on, up to {@code range} blocks (blocks only). */
+    /** Where the crosshair lands: virtually unlimited range (owner 2026-12-07), at least {@code range}. */
     static Vec3 aim(ServerPlayer p, double range) {
-        Vec3 eye = p.getEyePosition();
-        Vec3 end = eye.add(p.getLookAngle().scale(range));
-        BlockHitResult hit = p.level().clip(new ClipContext(eye, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, p));
-        return hit.getType() == HitResult.Type.MISS ? end : hit.getLocation();
+        return ElementBlast.farAim(p, Math.max(range, MagicRules.aimRange()));
     }
 
     private static List<LivingEntity> around(ServerPlayer p, Vec3 c, double r) {
@@ -186,7 +184,7 @@ public final class GrandSpells {
                 level.sendParticles(ParticleTypes.EXPLOSION, at.x, at.y, at.z, 1, 0, 0, 0, 0);
                 blastHits(p, at, pr, dmg * 0.3, 3, el, HitJuice.Weight.LIGHT, false);
                 if (!level.getBlockState(BlockPos.containing(at)).isAir() || !level.getBlockState(BlockPos.containing(at).below()).isAir()) {
-                    BlockBlast.crater(p, "condensedStaff", at, pr * 0.8, el, MagicRules.BLAST_HARDNESS);
+                    ElementBlast.crater(p, "condensedStaff", at, ElementBlast.radius(c, ElementBlast.Tier.BOLT), el);
                 }
             });
         }
@@ -196,7 +194,7 @@ public final class GrandSpells {
             if (p.serverLevel() != level) return;
             boom(p, end, bigR, el, c.fullCast());
             blastHits(p, end, bigR + 1, dmg * 0.8, 12, el, HitJuice.Weight.HEAVY, c.fullCast());
-            BlockBlast.crater(p, "condensedStaff", end, bigR, el, MagicRules.BLAST_HARDNESS);
+            ElementBlast.crater(p, "condensedStaff", end, ElementBlast.charged(c), el);
             if (c.fullCast()) ImpactFrames.trigger(p, end);
         });
         if (!c.wand()) {
@@ -223,26 +221,33 @@ public final class GrandSpells {
         int t = Math.max(1, c.tier());
         int idx = t - 1;
         double dmg = c.damage(MagicSpells.pick(params, "damage", idx, new double[]{10, 16, 24, 36}));
+        if (c.fullCast()) {
+            // God Wand's sky drill: a giant spinning cone out of sky rings bores a spiral shaft where you aim.
+            GodWandStrikes.skyDrill(c, aim(p, com.projectzero.config.ServerConfig.maxRange()), dmg);
+            sound(level, p.position(), SoundEvents.GRINDSTONE_USE, 1.4F, 0.5F);
+            return true;
+        }
         float size = (float) ((1.3 + 0.35 * t) * c.scale());
         Vec3 origin = p.getEyePosition().add(0, 0.6 + size * 0.5, 0).add(p.getLookAngle().scale(1.2));
         Vec3 aimAt = aim(p, 96);
         Vec3 dir = aimAt.subtract(origin).normalize();
         MagicElement el = c.spec().element();
-        double tunnel = c.area(d(params, "tunnel_length", 3.0)) * t;
-        double tunnelR = (0.9 + 0.35 * t) * c.scale();
-        double crater = c.area(1.2 + 0.9 * t);
+        double tunnel = ElementBlast.trenchLength(c, ElementBlast.charge(c));
+        double tunnelR = ElementBlast.trenchRadius(c) * (0.6 + 0.1 * t);
+        double crater = ElementBlast.charged(c);
         boolean full = c.fullCast();
         SpellProjectileEntity drill = SpellProjectileEntity.create(level, p, el, size, (float) dmg, (float) (10 + 5 * t), 6, 70)
                 .kind(SpellProjectileEntity.KIND_ROCK).model(Block.getId(ground))
                 .onImpact(e -> {
                     Vec3 at = e.position();
-                    BlockBlast.tunnel(p, "spiralDrill", at.subtract(dir.scale(0.5)), dir, tunnel, tunnelR, el, MagicRules.BLAST_HARDNESS);
+                    ElementBlast.trench(p, "spiralDrill", at.subtract(dir.scale(0.5)), dir, tunnel, tunnelR, el);
+                    if (full) SwellBeam.linger(c, "spiralDrill", dmg * 0.15, MagicRules.SWELL_GROW_AFTER - 5);
                     Vec3 deep = at.add(dir.scale(tunnel * 0.9));
                     MagicScheduler.later(Math.max(4, (int) (tunnel * 1.5)), () -> {
                         if (p.serverLevel() != level) return;
                         boom(p, deep, crater, el, full);
                         blastHits(p, deep, crater + 1.5, dmg * 0.7, 14, el, HitJuice.Weight.HEAVY, full);
-                        BlockBlast.crater(p, "spiralDrill", deep, crater, el, MagicRules.BLAST_HARDNESS);
+                        ElementBlast.crater(p, "spiralDrill", deep, crater, el);
                         if (full) ImpactFrames.trigger(p, deep);
                     });
                 });
@@ -258,45 +263,33 @@ public final class GrandSpells {
 
     // ================= Collapse Star =================
 
+    /**
+     * Collapse Star, God Wand's singularity (owner, 2026-12-07): a light column marks the spot, then a core is
+     * deployed there that rips the ground loose and spirals it in, leaving a hollow sphere. Cast again (or wait
+     * it out) and it collapses: it implodes, then blasts an ultimate-size crater and flings what it gathered.
+     */
     private static boolean collapseStar(CastContext c) {
         JsonObject params = c.skill().params();
         ServerPlayer p = c.player();
         ServerLevel level = p.serverLevel();
-        double range = d(params, "range", 180.0);
+        if (Singularity.collapse(p)) return true;
+        double range = Math.max(d(params, "range", 180.0), com.projectzero.config.ServerConfig.maxRange());
         Vec3 hit = aim(p, range);
-        Vec3 center = hit.add(0, 2.5, 0);
         MagicElement el = c.spec().element();
         int column = i(params, "column_ticks", 24);
-        int pullTicks = i(params, "pull_ticks", 50);
-        double r = c.area(d(params, "radius", 7.0));
+        double hollow = ElementBlast.radius(c, ElementBlast.Tier.FULL) * MagicRules.COLLAPSE_STAR_HOLLOW;
+        Vec3 center = hit.add(0, Math.max(2.5, hollow * 0.35), 0);
         double dmg = c.damage(d(params, "damage", 34.0));
         // A light column marks the spot from far away.
         ModNetwork.sendToTrackingAndSelf(p, new SpellFxPacket(SpellFxPacket.KIND_BEAM, hit.x, hit.y + 90, hit.z, hit.x, hit.y, hit.z,
-                2.4F, el.edge, column + pullTicks, 3));
+                2.4F, el.edge, column + 10, 3));
         sound(level, hit, SoundEvents.BEACON_ACTIVATE, 6.0F, 0.5F);
         MagicScheduler.later(column, () -> {
             if (p.serverLevel() != level) return;
-            SpellProjectileEntity star = SpellProjectileEntity.create(level, p, el, 1.2F, 0F, 0F, 0, pullTicks + 40)
-                    .kind(SpellProjectileEntity.KIND_ORB).hold(true);
-            star.setPos(center);
-            level.addFreshEntity(star);
-            // The ground is torn up and sucked in.
-            BlockBlast.crater(p, "collapseStar", center.add(0, -2, 0), r * 0.7, el, MagicRules.BLAST_HARDNESS,
-                    MagicRules.BLAST_MAX_RADIUS, MagicRules.BLAST_MAX_BLOCKS, true);
-            VORTICES.add(new Vortex(p, star, center, r * 2.2, dmg * 0.04, level.getGameTime() + pullTicks, 1.4F, el, false));
-            sound(level, center, SoundEvents.WARDEN_SONIC_CHARGE, 6.0F, 0.4F);
-        });
-        MagicScheduler.later(column + pullTicks, () -> {
-            if (p.serverLevel() != level) return;
-            boom(p, center, r * 1.6, el, true);
-            blastHits(p, center, r * 1.8, dmg, 24, el, HitJuice.Weight.FINISHER, true);
-            BlockBlast.crater(p, "collapseStar", center.add(0, -1.5, 0), r * 1.5, el, MagicRules.BLAST_HARDNESS_ULTIMATE,
-                    MagicRules.BLAST_ULT_MAX_RADIUS, MagicRules.BLAST_ULT_MAX_BLOCKS, false);
-            ImpactFrames.trigger(p, center);
-            for (ServerPlayer near : level.players()) {
-                if (near.distanceToSqr(center) < 64 * 64) ModNetwork.sendToPlayer(near, new SpellFxPacket(SpellFxPacket.KIND_FLASH,
-                        center.x, center.y, center.z, 0, 0, 0, 0.9F, 0xFFFFFF, 8, 0));
-            }
+            Singularity.deploy(p, "collapseStar", center, hollow, ElementBlast.radius(c, ElementBlast.Tier.ULT), dmg, el,
+                    MagicRules.COLLAPSE_STAR_HOLD);
+            p.displayClientMessage(net.minecraft.network.chat.Component.translatable("magic.projectzero.collapse_star.deployed")
+                    .withStyle(net.minecraft.ChatFormatting.LIGHT_PURPLE), true);
         });
         return true;
     }
@@ -379,8 +372,7 @@ public final class GrandSpells {
                 if (r.held() && since >= k / 2) {
                     Vec3 dir = target.subtract(r.position()).normalize();
                     r.launch(dir.scale(o.speed));
-                    p.serverLevel().playSound(null, r.getX(), r.getY(), r.getZ(), SoundEvents.ARMOR_EQUIP_TURTLE.value(),
-                            SoundSource.PLAYERS, 0.7F, 0.6F);
+                    DreadSounds.spell(p.serverLevel(), r.getX(), r.getY(), r.getZ(), SoundEvents.ARMOR_EQUIP_TURTLE.value(), 0.7F, 0.6F);
                 }
             }
             if (o.rocks.stream().noneMatch(SpellProjectileEntity::held)) it.remove();
@@ -427,11 +419,11 @@ public final class GrandSpells {
         double dmg = c.damage(d(params, "tick_damage", 0.6));
         Vec3 origin = c.castOrigin();
         SpellProjectileEntity orb = SpellProjectileEntity.create(level, p, el, (float) (0.45 * c.scale()), 0F, 0F, 99,
-                i(params, "flight_ticks", 26)).kind(SpellProjectileEntity.KIND_ORB);
+                i(params, "flight_ticks", 26)).kind(SpellProjectileEntity.KIND_ORB).model(SpellProjectileEntity.VOID_ORB_MODEL + VoidFx.BLUE);
         orb.onImpact(e -> {
             PULL_ORBS.remove(p.getUUID());
             SpellProjectileEntity vortex = SpellProjectileEntity.create(level, p, el, (float) (0.5 * c.scale()), 0F, 0F, 0, hold + 10)
-                    .kind(SpellProjectileEntity.KIND_ORB).hold(true);
+                    .kind(SpellProjectileEntity.KIND_ORB).model(SpellProjectileEntity.VOID_ORB_MODEL + VoidFx.BLUE).hold(true);
             vortex.setPos(e.position());
             level.addFreshEntity(vortex);
             VORTICES.add(new Vortex(p, vortex, e.position(), reach, dmg, level.getGameTime() + hold, (float) (1.1 * c.scale()), el, true));
@@ -481,6 +473,7 @@ public final class GrandSpells {
         double r = c.area(d(params, "blast_radius", 2.2));
         Vec3 origin = c.castOrigin();
         SpellProjectileEntity shot = SpellProjectileEntity.create(level, p, el, (float) (0.3 * c.scale()), (float) dmg, 8F, 0, 30)
+                .model(SpellProjectileEntity.VOID_ORB_MODEL + VoidFx.RED)
                 .onImpact(e -> {
                     Vec3 at = e.position();
                     for (LivingEntity v : around(p, at, r + 1)) {
@@ -489,7 +482,7 @@ public final class GrandSpells {
                         v.hurtMarked = true;
                     }
                     boom(p, at, r, el, false);
-                    BlockBlast.crater(p, "push", at, r * 0.8, el, MagicRules.BLAST_HARDNESS);
+                    ElementBlast.crater(p, "push", at, ElementBlast.radius(c, ElementBlast.Tier.MID), el);
                 });
         shot.setPos(origin);
         shot.setDeltaMovement(MagicSpells.aimAssist(p, origin, p.getLookAngle()).scale(d(params, "speed", 2.4)));
@@ -498,32 +491,13 @@ public final class GrandSpells {
         return true;
     }
 
-    /** Push into a ready Pull: a beam from the vortex that deletes a line of terrain and everything in it. */
+    /**
+     * Push into a ready Pull: Erasure. A red and a blue sphere charge beside you, fuse into a purple one, and it
+     * sails out erasing a spherical tunnel 64 blocks wide at level 200 (ErasureSequence).
+     */
     private static void erasure(CastContext c, Vec3 from) {
-        JsonObject params = c.skill().params();
-        ServerPlayer p = c.player();
-        ServerLevel level = p.serverLevel();
-        MagicElement el = c.spec().element();
-        consumePull(p);
-        Vec3 eye = p.getEyePosition();
-        Vec3 dir = from.subtract(eye);
-        dir = dir.lengthSqr() < 1.0 ? p.getLookAngle() : dir.normalize();
-        double len = d(params, "erasure_length", 60.0) * c.scale();
-        double radius = d(params, "erasure_radius", 2.6) * c.scale();
-        Vec3 end = from.add(dir.scale(len));
-        double dmg = c.damage(d(params, "erasure_damage", 30.0));
-        for (LivingEntity e : MagicSpells.beamTargets(p, from, end, radius, 24)) {
-            ImpactFrames.onHit(p, e, MagicDamage.hit(p, e, dmg, 30, el, null, HitJuice.Weight.FINISHER));
-        }
-        ModNetwork.sendToTrackingAndSelf(p, new SpellFxPacket(SpellFxPacket.KIND_BEAM, eye.x, eye.y - 0.3, eye.z, from.x, from.y, from.z,
-                0.5F, el.edge, 10, 2));
-        ModNetwork.sendToTrackingAndSelf(p, new SpellFxPacket(SpellFxPacket.KIND_BEAM, from.x, from.y, from.z, end.x, end.y, end.z,
-                (float) (radius * 2.0), 0xFFFFFF, 30, 3));
-        BlockBlast.tunnel(p, "erasure", from, dir, len, radius, el, MagicRules.BLAST_HARDNESS_ULTIMATE);
-        boom(p, from, 3.0, el, true);
-        ImpactFrames.trigger(p, from);
-        sound(level, from, SoundEvents.WARDEN_SONIC_BOOM, 4.0F, 0.6F);
-        sound(level, from, SoundEvents.BEACON_DEACTIVATE, 4.0F, 0.5F);
+        consumePull(c.player());
+        ErasureSequence.start(c, c.damage(d(c.skill().params(), "erasure_damage", 30.0)) * MagicRules.ERASURE_DAMAGE_FACTOR);
     }
 
     private static void tickVortices(MinecraftServer server) {
@@ -555,7 +529,7 @@ public final class GrandSpells {
             if (now % 2 == 0) {
                 level.sendParticles(Fx.mote(v.el.edge, 0.8F), v.center.x, v.center.y, v.center.z, 6, v.reach * 0.4, v.reach * 0.3, v.reach * 0.4, -0.15);
             }
-            if (now % 20 == 0) level.playSound(null, v.center.x, v.center.y, v.center.z, SoundEvents.PORTAL_AMBIENT, SoundSource.PLAYERS, 0.8F, 0.6F);
+            if (now % 20 == 0) DreadSounds.spell(level, v.center.x, v.center.y, v.center.z, SoundEvents.PORTAL_AMBIENT, 0.8F, 0.6F);
         }
     }
 
@@ -569,31 +543,24 @@ public final class GrandSpells {
         Vec3 target = aim(p, d(params, "range", 48.0));
         double r = c.area(d(params, "radius", 6.0)) * (0.8 + 0.2 * Math.max(1, c.tier()));
         int ticks = i(params, "duration_ticks", 60);
-        int perTick = Math.max(1, (int) Math.round(d(params, "blades_per_tick", 2.0) * (1 + 0.5 * Math.max(0, c.tier() - 1))));
+        int basePerTick = Math.max(1, (int) Math.round(d(params, "blades_per_tick", 2.0) * (1 + 0.5 * Math.max(0, c.tier() - 1))));
+        // God Wand scale: the blade count grows with level up to the barrage cap.
+        int perTick = Math.max(1, MagicRules.barrage(basePerTick * ticks, c.level()) / Math.max(1, ticks));
         double dmg = c.damage(d(params, "damage", 5.0));
         RandomSource rnd = level.getRandom();
         ModNetwork.sendToTrackingAndSelf(p, new SpellFxPacket(SpellFxPacket.KIND_SKY, target.x, target.y + 18, target.z, 0, 0, 0,
                 (float) (r * 1.1), el.edge, ticks + 20, el.ordinal()));
-        for (int k = 0; k < ticks; k++) {
-            MagicScheduler.later(8 + k, () -> {
-                if (p.serverLevel() != level) return;
-                for (int b = 0; b < perTick; b++) {
-                    Vec3 at = Ultimates.inDisc(rnd, target, r);
-                    Vec3 from = at.add((rnd.nextDouble() - 0.5) * 3, 16 + rnd.nextDouble() * 4, (rnd.nextDouble() - 0.5) * 3);
-                    Vec3 dir = at.subtract(from).normalize();
-                    SpellProjectileEntity blade = SpellProjectileEntity.create(level, p, el, 1.1F, (float) dmg, 3F, 1, 24)
-                            .kind(SpellProjectileEntity.KIND_WEAPON).model(rnd.nextInt(64))
-                            .onImpact(e -> {
-                                if (rnd.nextInt(4) == 0) BlockBlast.crater(p, "bladeRain", e.position(), 1.0, el, MagicRules.BLAST_HARDNESS);
-                            });
-                    blade.setPos(from);
-                    blade.setDeltaMovement(dir.scale(1.9));
-                    level.addFreshEntity(blade);
-                }
-                if (rnd.nextInt(3) == 0) level.playSound(null, target.x, target.y, target.z, SoundEvents.TRIDENT_RIPTIDE_1.value(),
-                        SoundSource.PLAYERS, 0.6F, 1.6F);
-            });
+        // A minigun of blades from a rotating ring of points in the sky over the target (owner 2026-12-07).
+        int shots = perTick * ticks;
+        int ringN = 16;
+        Vec3[] ring = new Vec3[ringN];
+        for (int k = 0; k < ringN; k++) {
+            double a = k * 2 * Math.PI / ringN;
+            ring[k] = target.add(Math.cos(a) * r * 0.9, 16 + (k % 3), Math.sin(a) * r * 0.9);
         }
+        BladeStream.run(new BladeStream.Spec(p, el, "bladeRain", ticks + 30, shots, dmg, 1.1F, true,
+                i -> ring[(i * 5) % ringN].add((rnd.nextDouble() - 0.5) * 1.5, 0, (rnd.nextDouble() - 0.5) * 1.5),
+                () -> Ultimates.inDisc(rnd, target, r), null, null));
         sound(level, p.position(), SoundEvents.ILLUSIONER_PREPARE_MIRROR, 1.2F, 0.8F);
         return true;
     }
@@ -613,32 +580,21 @@ public final class GrandSpells {
         double yaw = Math.toRadians(p.getYRot());
         Vec3 fwd = new Vec3(-Math.sin(yaw), 0, Math.cos(yaw));
         Vec3 right = new Vec3(-fwd.z, 0, fwd.x);
-        float ringR = (float) (0.5 * c.scale());
-        for (int k = 0; k < n; k++) {
-            // Ripples on a wide arc behind and above, filling outward from the middle.
-            double side = (k % 2 == 0 ? 1 : -1) * Math.ceil(k / 2.0) / Math.max(1, Math.ceil(n / 2.0));
-            Vec3 spot = p.getEyePosition().add(fwd.scale(-0.8 - 0.4 * Math.abs(side)))
-                    .add(right.scale(side * (2.2 + n * 0.08)))
-                    .add(0, 0.6 + 1.6 * (1 - side * side) + (rnd.nextDouble() - 0.5) * 0.5, 0);
-            Vec3 open = ConjuredBolts.open(p, spot);
-            int delay = Math.min(15, MagicRules.CONJURE_DRAW_TICKS + k / 2 + 1);
-            Vec3 aimNow = aim(p, 64);
-            Vec3 d0 = aimNow.subtract(open).normalize();
-            ModNetwork.sendToTrackingAndSelf(p, new SpellFxPacket(SpellFxPacket.KIND_CONJURE, open.x, open.y, open.z, d0.x, d0.y, d0.z,
-                    ringR, el.edge, delay + MagicRules.CONJURE_LINGER_TICKS, el.ordinal() | (delay << 4) | (p.getId() << 8)));
-            int model = rnd.nextInt(64);
-            MagicScheduler.later(delay, () -> {
-                if (p.serverLevel() != level || !p.isAlive()) return;
-                Vec3 target = ConjuredBolts.aimPoint(p, 64);
-                Vec3 dir = target.subtract(open).normalize();
-                SpellProjectileEntity w = SpellProjectileEntity.create(level, p, el, 1.0F, (float) dmg, 4F, 1, 40)
-                        .kind(SpellProjectileEntity.KIND_WEAPON).model(model);
-                w.setPos(open);
-                w.setDeltaMovement(dir.scale(2.2));
-                level.addFreshEntity(w);
-                level.playSound(null, open.x, open.y, open.z, SoundEvents.TRIDENT_THROW.value(), SoundSource.PLAYERS, 0.5F, 1.2F + rnd.nextFloat() * 0.3F);
-            });
-        }
+        // A minigun of blades from ripples on a wide arc behind you (owner 2026-12-07): the rate spins up, the
+        // ripples fire in turn, every blade turns its tip on the target first. Stream length grows with charge.
+        int slots = Math.max(5, n);
+        int shots = MagicRules.barrage(n * 6, c.level());
+        int ticks = 30 + 20 * t;
+        BladeStream.run(new BladeStream.Spec(p, el, "thousandBlades", ticks, shots, dmg, 1.0F, true,
+                i -> {
+                    double yw = Math.toRadians(p.getYRot());
+                    Vec3 f = new Vec3(-Math.sin(yw), 0, Math.cos(yw));
+                    Vec3 rt = new Vec3(-f.z, 0, f.x);
+                    int k = (i * 3) % slots;
+                    double side = (k / (double) (slots - 1)) * 2 - 1;
+                    return p.getEyePosition().add(f.scale(-0.8 - 0.4 * Math.abs(side)))
+                            .add(rt.scale(side * (2.2 + slots * 0.08))).add(0, 0.6 + 1.6 * (1 - side * side), 0);
+                }, () -> aim(p, 64), null, null));
         sound(level, p.position(), SoundEvents.ILLUSIONER_CAST_SPELL, 1.0F, 0.7F);
         return true;
     }
@@ -669,7 +625,7 @@ public final class GrandSpells {
                     ModNetwork.sendToTrackingAndSelf(p, new SpellFxPacket(SpellFxPacket.KIND_DOME, base.x, base.y, base.z, 0, 0, 0,
                             (float) domeR, el.edge, domeTicks, el.ordinal()));
                     boom(p, base, domeR * 0.5, el, c.fullCast());
-                    BlockBlast.crater(p, "pyreArrow", base, domeR * 0.45, el, MagicRules.BLAST_HARDNESS);
+                    ElementBlast.crater(p, "pyreArrow", base, ElementBlast.charged(c), el);
                     blastHits(p, base, domeR, dmg * 0.6, 8, el, HitJuice.Weight.HEAVY, c.fullCast());
                 });
         arrow.setPos(origin);
@@ -700,7 +656,7 @@ public final class GrandSpells {
                         (level.random.nextDouble() - 0.5) * d.radius * 1.6);
                 level.sendParticles(ParticleTypes.FLAME, at.x, at.y, at.z, 4, 0.3, 0.3, 0.3, 0.02);
             }
-            if (now % 16 == 0) level.playSound(null, d.center.x, d.center.y, d.center.z, SoundEvents.FIRE_AMBIENT, SoundSource.PLAYERS, 1.4F, 0.7F);
+            if (now % 16 == 0) DreadSounds.spell(level, d.center.x, d.center.y, d.center.z, SoundEvents.FIRE_AMBIENT, 1.4F, 0.7F);
         }
     }
 
@@ -727,26 +683,8 @@ public final class GrandSpells {
                 level.sendParticles(Fx.mote(el.edge, 1.0F), center.x, center.y + 6, center.z, 20, r * 0.5 * (1 - g), 4, r * 0.5 * (1 - g), -0.2);
             });
         }
-        // ...then everything goes white.
-        MagicScheduler.later(delay, () -> {
-            if (p.serverLevel() != level) return;
-            for (ServerPlayer near : level.players()) {
-                if (near.distanceToSqr(center) < 160 * 160) ModNetwork.sendToPlayer(near, new SpellFxPacket(SpellFxPacket.KIND_FLASH,
-                        center.x, center.y, center.z, 0, 0, 0, 1.0F, 0xFFFFFF, 16, 0));
-            }
-            boom(p, center, r, el, true);
-            for (LivingEntity e : Ultimates.victims(p, center, r * 1.2, 12)) {
-                ImpactFrames.onHit(p, e, MagicDamage.hit(p, e, dmg, 30.0, el, null, HitJuice.Weight.FINISHER));
-            }
-            ModNetwork.sendToTrackingAndSelf(p, new SpellFxPacket(SpellFxPacket.KIND_RING, center.x, center.y + 0.3, center.z,
-                    0, 0, 0, (float) (r * 2.0), 0xFFFFFF, 30, 100));
-            ModNetwork.sendToTrackingAndSelf(p, new SpellFxPacket(SpellFxPacket.KIND_DOME, center.x, center.y, center.z, 0, 0, 0,
-                    (float) (r * 0.8), 0xFFFFFF, 26, el.ordinal()));
-            BlockBlast.crater(p, "zeroPoint", center, r * d(params, "crater_fraction", 0.6), el, MagicRules.BLAST_HARDNESS_ULTIMATE,
-                    MagicRules.BLAST_ULT_MAX_RADIUS, MagicRules.BLAST_ULT_MAX_BLOCKS, false);
-            ImpactFrames.trigger(p, center);
-            level.playSound(null, center.x, center.y, center.z, SoundEvents.WARDEN_SONIC_BOOM, SoundSource.PLAYERS, 8.0F, 0.4F);
-        });
+        // ...a black rift tears open above it, then devours a column and erases the area (God Wand's void rift).
+        GodWandStrikes.rift(p, center, ElementBlast.radius(c, ElementBlast.Tier.ULT), el, dmg, delay);
         return true;
     }
 
@@ -816,14 +754,14 @@ public final class GrandSpells {
                         le.setDeltaMovement(le.getDeltaMovement().x, friend ? 1.15 : 0.9, le.getDeltaMovement().z);
                         le.resetFallDistance();
                         le.hurtMarked = true;
-                        level.playSound(null, le.getX(), le.getY(), le.getZ(), SoundEvents.SLIME_JUMP, SoundSource.PLAYERS, 0.7F, 1.4F);
+                        DreadSounds.spell(level, le.getX(), le.getY(), le.getZ(), SoundEvents.SLIME_JUMP, 0.7F, 1.4F);
                     }
                 } else if (!friend) {
                     // Wall: mobs are thrown back off whichever face they hit.
                     Vec3 push = l.normal.scale(side * 1.0).add(0, 0.35, 0);
                     le.setDeltaMovement(push);
                     le.hurtMarked = true;
-                    if (le.tickCount % 10 == 0) level.playSound(null, le.getX(), le.getY(), le.getZ(), SoundEvents.SHIELD_BLOCK, SoundSource.PLAYERS, 0.6F, 1.5F);
+                    if (le.tickCount % 10 == 0) DreadSounds.spell(level, le.getX(), le.getY(), le.getZ(), SoundEvents.SHIELD_BLOCK, 0.6F, 1.5F);
                 } else if (le.getDeltaMovement().y < -0.25 && Math.abs(rel.dot(l.v) - l.halfV) < 1.2) {
                     // You can bounce off the top edge of a wall too.
                     le.setDeltaMovement(le.getDeltaMovement().x, 1.0, le.getDeltaMovement().z);

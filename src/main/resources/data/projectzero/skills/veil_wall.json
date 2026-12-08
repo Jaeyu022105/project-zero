@@ -22,7 +22,7 @@
   "unlock_level": 30,
   "behavior": "projectzero:veil_wall",
   "params": {
-    "radius": 5.5,
+    "radius": 7.0,
     "duration_ticks": 200
   },
   "analysis": {

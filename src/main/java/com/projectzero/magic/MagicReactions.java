@@ -55,8 +55,7 @@ public final class MagicReactions {
                         PoiseService.damagePoise(target, MagicRules.SHATTER_POISE * k, caster);
                         level.sendParticles(Fx.shard(MagicElement.FROST.edge, 1.3F), target.getX(), target.getY(0.6), target.getZ(),
                                 18, 0.35, 0.4, 0.35, 0.25);
-                        level.playSound(null, target.getX(), target.getY(), target.getZ(), SoundEvents.GLASS_BREAK,
-                                SoundSource.PLAYERS, 1.0F, 0.8F);
+                        DreadSounds.spell(level, target.getX(), target.getY(), target.getZ(), SoundEvents.GLASS_BREAK, 1.0F, 0.8F);
                         announce(caster, "shatter");
                     }
                     if (MagicRules.isWet(target)) conduct(caster, target, amount * MagicRules.CONDUCT_FRACTION * k);
@@ -72,8 +71,7 @@ public final class MagicReactions {
                             if (e instanceof Mob mob && mob.getTarget() == caster) mob.setTarget(null);
                         }
                         level.sendParticles(ParticleTypes.CLOUD, target.getX(), target.getY(0.6), target.getZ(), 30, r * 0.4, 0.5, r * 0.4, 0.02);
-                        level.playSound(null, target.getX(), target.getY(), target.getZ(), SoundEvents.FIRE_EXTINGUISH,
-                                SoundSource.PLAYERS, 1.0F, 1.0F);
+                        DreadSounds.spell(level, target.getX(), target.getY(), target.getZ(), SoundEvents.FIRE_EXTINGUISH, 1.0F, 1.0F);
                         announce(caster, "steam");
                     }
                     return 0;
@@ -90,8 +88,7 @@ public final class MagicReactions {
                         level.sendParticles(ParticleTypes.EXPLOSION, target.getX(), target.getY(0.5), target.getZ(), 1, 0, 0, 0, 0);
                         level.sendParticles(Fx.spark(MagicElement.SUN.edge, 1.2F), target.getX(), target.getY(0.5), target.getZ(),
                                 20, 0.5, 0.5, 0.5, 0.3);
-                        level.playSound(null, target.getX(), target.getY(), target.getZ(), SoundEvents.GENERIC_EXPLODE.value(),
-                                SoundSource.PLAYERS, 0.6F, 1.5F);
+                        DreadSounds.spell(level, target.getX(), target.getY(), target.getZ(), SoundEvents.GENERIC_EXPLODE.value(), 0.6F, 1.5F);
                         announce(caster, "combust");
                         return dmg;
                     }
