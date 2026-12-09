@@ -102,6 +102,7 @@ In roughly this order (see `ROADMAP.md` for the full list):
 10. Later, from the 2026-12-02 additions: magic combat (§19), Mirror Dungeons and sealed zones (§9), continent map data and travel routes (§11, §16g), continent progression gating (§16g), the continent-select world screen (§20), the raised dragon (§13), and the hidden realms behind the plane takeover (§16f, §16h).
 11. Minimap rework (§11): move it to the top left, raise its detail and readability with ideas from popular minimap mods, then show approaching hostile mobs within a Sense-scaled radius.
 12. JEI support once the items are finished (§14).
+13. Main story (§24): story quest framework first, then Act I (System voice, mentor NPC, Daily Rite), then the Kneeling Court Mirror Dungeon.
 
 ## Plan log
 
@@ -172,3 +173,4 @@ Additions and changes to the plan, newest last. One line each, with the design d
 - 2026-12-07: Ancient gates redesigned as raised, weathered ruins with layout variants and scattered ruins (owner: they didn't look ancient). Replaces the 2026-11-27 "subtle, not a pedestal" call.
 - 2026-12-07: World-scale magic (§19): God Wand scale, range and animated sequences on all existing spells, the Staff of Condensed Ruin (Mahou Tsukai's explosive staff, our own name), scarier layered sounds, and God Wand's art used with its author's permission.
 - 2026-12-07: Blade spells fire as a minigun, tip first; Erasure becomes a red and blue sphere fusing into a 64-wide purple sphere; God Wand's showcase destruction goes on Collapse Star, Stone Crown's cage, Zero Point, Spiral Drill, Stone Cannon, the golden gates, Watcher's Gate and Starheart Nova, using God Wand's shader with permission (§19).
+- 2026-12-09: Main story plan (§24): the Solo Leveling arc fitted onto our systems as five acts by rank band, with our own lore (the Sundered Crowns, the Veilkeepers, the Weaver who built the System), our own beats (Daily Rite, the Kneeling Court, Thornkeep, the Swarm Isle) and a choice ending instead of a time reset. Our ideas win where they clash.

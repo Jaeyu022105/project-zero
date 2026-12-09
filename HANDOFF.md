@@ -5057,3 +5057,20 @@ Jaime asked to start polishing the two-day Gemini backlog. Magic (another member
 2. To open the sandbox again: `$env:JAVA_TOOL_OPTIONS="-Dprojectzero.sandbox.world=PZ_Sandbox"; .\gradlew runClient`, or pick "PZ Sandbox" from the world list.
 
 ---
+
+### Session Log — 2026-12-09 (Claude: main story plan, §24)
+
+**Context & Direction Check**
+- Owner, through the project chat: add to the plan for what's next that we start fitting the Solo Leveling story into the mod, where it fits, with compromises that put our own ideas first. Planning only, no code (saving Claude usage).
+
+**Changes Made**
+- `DESIGN-DOCUMENT.md` §24 (new): our own lore, five story acts mapped to rank bands and built systems, story pieces per system, a choice ending, the compromises, build order and open questions.
+- `PROGRESS.md`: next item 13 and a plan log line.
+
+**Verification Executed**
+- Docs only; no build needed.
+
+**Remaining Recommendations**
+1. Owner answers the §24f open questions, then Claude writes the Gemini prompt for the story quest framework.
+
+---

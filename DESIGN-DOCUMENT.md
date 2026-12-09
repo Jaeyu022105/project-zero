@@ -1184,3 +1184,69 @@ The owner added 17 more reference videos (`Downloads\project-zero\learning set\`
 - Tornado recipe and shock dome: Claude, with the next skill VFX pass.
 - Fenrir footstep dust and head-lower idle: with the Fenrir build.
 - Warg as a goblin mount, sky serpent and tree-dragon: owner to decide; not on the roadmap yet.
+
+## 24. What's next: the main story (owner direction 2026-12-09)
+
+**[Planned]** Owner, 2026-12-09: start weaving the whole Solo Leveling story arc into the mod, fitted to what we already have. **Our own ideas win** wherever the two clash. The source is inspiration only (AGENTS.md §3): every name, character, creature and plot detail below is ours. We borrow the *shape* of the story (weakest hunter rises, a hidden test behind the System, gates as a war's front line, the hunter becoming a king), never its people, places, lines or exact events.
+
+### 24a. The lore in one paragraph (ours)
+
+Long ago two powers fought over every world. The **Sundered Crowns** are nine ancient rulers of the realms behind the gates; each gate is a crack one of them pries open, and their armies are the monsters inside. The **Veilkeepers** sealed the Crowns away and became the light of the Upper Reach (§16h). The war killed the **Dead World Tree** (§15) and left the red gate worlds (§9) as the ruins of peoples who lost. One Veilkeeper, **the Weaver**, broke ranks and built **the System** as a test: it awakens ordinary people, makes them grow, and watches for one strong enough to stand against the Crowns, or to claim a crown for themselves. The Awakening Stones (§6) are splinters of the System's first core, which is why rerolling happens there. The living World Tree's elves (§16a) remember the war and guard what is left of the seals; the Under Reach (§16h) is where the defeated Crowns' power pooled.
+
+### 24b. The story in five acts, on top of what exists
+
+Each act lines up with a hunter rank band (§9) and the main path (§16), so the story is the road the player already walks. Built systems are reused; new pieces are marked.
+
+| Act | Band | Our beat (inspired by) | Built on | New pieces |
+|---|---|---|---|---|
+| **I. The Weakest Hunter** | E, 1-15 | Waking in the shabby shed, weaker than everyone, and the System choosing you (the weakest-hunter opening) | continent select (§20), hard start (§2), shed spawn (§16a), Association registration (§16c) | System voice lines on first steps; a **Daily Rite** (below); a mentor NPC in town |
+| **II. The Hidden Test** | E-D, 10-30 | The first Mirror Dungeon is a story beat: an NPC hunter party walks in with you, most die, the System speaks for the first time as a judge (the double-dungeon turn) | Mirror Dungeons (§9), Library job change (§5), Association quests | a scripted first Mirror Dungeon, **the Kneeling Court**; an NPC party with names and fates |
+| **III. Rise Through the Ranks** | D-B, 30-70 | Job advancement trial; the first red gate that traps an NPC raid; a tower climbed for one rare cure (the job-change trial, the ice red gate, the demon tower) | job trials (§5), red gate worlds (§9), floor towers (§21c), guilds (§23d), biome lords (§22d) | **Thornkeep**, a story tower whose top floor holds the **Stillwater Draught**, the cure for the mentor's mana sickness; NPC guild rivalry quests |
+| **IV. The Swarm Isle** | A, 70-100 | An S-rank break the NPC guilds failed to stop has swallowed an island; a joint raid of every guild (the island raid) | dungeon breaks + corruption (§9), sealed zones (§9), sea gates (§9), NPC guilds (§23d) | **the Reefborn Brood**: coral-shelled insect swarm, a Brood Queen, and the **Tidewing**, a mutant that can be raised (Monarch path) or slain |
+| **V. The War of Crowns** | S, 100+ | Breaking the level ceiling, meeting the elite hunters, learning the System's purpose, the Crowns' generals walking through gates, the final choice (national-level hunters, monarchs vs rulers, the shadow king) | ceiling-break quest (§2, §16), mythical beasts (§22e) and continent seals (§16g), hidden realms (§16h), Monarch path (§8, §13) | **Paragon** rank above S; Crown generals as world events; the ending choice (24c) |
+
+### 24c. Story pieces, mapped to our systems
+
+- **The System as a character** (§11): it speaks more as the story goes on. Act I: dry notices. Act II: it judges. Act V: it admits it was built, and by whom. Same blue windows; only the wording and a rare golden "Weaver" window change.
+- **Daily Rite** ([Idea], our take on the daily training quest): a daily System quest with three routes to pick from (combat, gathering, travel) so it fits any play style. Finishing it gives stat points and a streak bonus. Skipping it opens a small **Reckoning Ground** around the player at the next dawn, a short survival wave that reuses the sealed-zone code (§9). Toggle by gamerule; off in creative.
+- **The mentor and the sick NPC:** the player's personal stake (the family motive). A town NPC who looked after the player falls into mana sickness in Act II; the Stillwater Draught from Thornkeep wakes them in Act III, and they become a trainer (§16b). Keeps the "protect someone" theme without copying the family.
+- **Betrayal in gates** (the hunters who abandon the hero): Association bounties sometimes come from a rogue guild that wants a bait hunter. Clues in the dialogue; surviving it opens a **rogue hunter** bounty line and a reputation choice (§22i faction standing).
+- **The raised army** (the shadow army): stays the Monarch path only (§8, §13), so it is rare and earned. Raised enemies get grades of our own: **Thrall, Vanguard, Champion, Warlord, Sovereign Marshal**, shown in the companion roster (§13). Bosses and biome lords can be raised; mythical beasts cannot (they belong to the continent's seal).
+- **Raised dragon and flying mount** (the flying mount): already ours. Wyverns (§23f) are the everyday flyers; the raised dragon (§13) is the Monarch's showcase.
+- **Elite hunters** (the national-level hunters): five to seven named NPC Paragons in the advanced cities, each the master of an NPC guild (§23d). They are rivals in Act III, allies in Act V, and some can die in Crown events (world-first notices, §21b).
+- **Continent bosses tie in:** each continent's five mythical beasts (§22e) were Crown war-beasts left behind and sealed. Beating them earns the seal (§16g) that the Act V story needs. Continent bosses stay outside dungeons; dungeon bosses stay inside gates.
+- **Sects, elves, the Association:** the Hanging Mist Sect (§22c) trained hunters before the System and distrusts it (a side questline that asks whether to rely on the System). The elves keep the Veilkeeper lore. The Association master (§16c) knows more than they say about the Weaver.
+- **Magic:** no change to the magic system (§19, another team member's work). Story only adds where its legendaries come from: relics of fallen Veilkeepers found in red gate ruins.
+- **Jobs and rerolls stay ours:** random job, Awakening Stone rerolls and the Shard Vessel stay. The story gives them meaning (stones are System splinters) but does not lock any job to the story. Any job can finish Acts I-IV; only the ending differs for Monarchs.
+
+### 24d. The ending: a choice, not a reset
+
+The source ends by undoing time. A sandbox cannot do that, so ours is a choice in the Upper Reach at the end of Act V:
+- **Seal the Crowns** (any job): the hunter becomes a Veilkeeper's heir; gates keep opening (the sandbox goes on) but Crown events stop and the server gets an epilogue title.
+- **Take a crown** (Monarch classes only): the hunter claims a fallen Crown's domain. Crown events turn into the player's own raid calls, and the raised army gains its top grade.
+- Either way the world stays playable. In multiplayer each player chooses for themselves; server-wide events fire once per server (world firsts, §21b).
+
+### 24e. Compromises (our ideas win)
+
+- **Job at level 10, not 40;** random jobs and rerolls stay (§5, §6). The story's "only one player can grow" becomes "the System awakens everyone, but few finish its test".
+- **Raising enemies stays rare** (Monarch only), because companions and summoner jobs already cover pets for everyone (§13).
+- **No single chosen one in multiplayer:** each player runs their own story flags; world events are shared.
+- **No time reset;** the choice ending above replaces it.
+- **Our creatures, not the source's:** no ant island (the Reefborn Brood is coral and sea-insect), no knights' tower, no ice elves. The Kneeling Court keeps the Mirror Dungeon rules already in §9.
+- **Continent and biome bosses stay out of dungeons** (owner rule 2026-12-05), even when the source would put them inside.
+- **Story never blocks sandbox play:** every act can be skipped; gates, lords and quests work without it. Story quests are a layer on the System quest window (§11) and the Association (§16c).
+
+### 24f. Build order and prompts
+
+1. **Story quest framework** (Gemini, code): a main-quest line in the System quest window with per-player act flags, act gates by rank, and NPC scene hooks in the dialogue system. Data-driven JSON acts so story text can be edited without code.
+2. **Act I content** (Gemini code, Claude text and art): System voice lines, mentor NPC, Daily Rite and Reckoning Ground (reuses sealed zones).
+3. **The Kneeling Court** (Gemini code, Claude layout and art): the first scripted Mirror Dungeon, after the Mirror Dungeon core lands.
+4. **Thornkeep tower + Stillwater Draught** (after floor towers, §21c).
+5. **The Swarm Isle and the Reefborn Brood** (after the next mob art pass; Claude does the creatures' 3D models).
+6. **Paragons, Crown events and the ending** (late; after continents and hidden realms).
+
+**Open questions for the owner:**
+- Keep the Daily Rite and its Reckoning Ground, or leave dailies out?
+- Should Monarch classes be unique per server (only one player can hold each)?
+- How many Sundered Crowns: nine, or one per continent?
+- Names: Sundered Crowns, Veilkeepers, the Weaver, Paragon rank. Keep or rename?
