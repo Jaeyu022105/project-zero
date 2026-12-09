@@ -1360,5 +1360,13 @@
   "subtitles.projectzero.magic.soul": "Souls wail",
   "subtitles.projectzero.magic.blight": "Rot spreads",
   "subtitles.projectzero.magic.arcane": "Mana hums",
-  "subtitles.projectzero.magic.geomancy": "Stone grinds"
+  "subtitles.projectzero.magic.geomancy": "Stone grinds",
+  "entity.projectzero.houzhan.boss_title": "Houzhan, the Cloudstep Ape",
+  "entity.projectzero.houzhan.boss_subtitle": "Lord of Mistfall Cave",
+  "message.projectzero.houzhan.stretch": "Houzhan shatters the mist curtain and leaps out onto the Pillar Way!",
+  "subtitles.projectzero.boss.houzhan.intro": "Houzhan rises from his stone throne",
+  "subtitles.projectzero.boss.houzhan.phase_two": "Mistfall Cave shudders",
+  "subtitles.projectzero.boss.houzhan.stretch": "The mist curtain shatters",
+  "subtitles.projectzero.boss.houzhan.pillar_slam": "Pillarstone staff slams the ground",
+  "subtitles.projectzero.boss.houzhan.death": "The cave mist clears"
 }

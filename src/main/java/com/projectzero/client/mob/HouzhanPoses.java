@@ -56,6 +56,24 @@ public final class HouzhanPoses {
     private static final Key REST = new Key();
 
     public static void apply(HouzhanModel<?> model, LivingEntity entity, float ageInTicks) {
+        // Scripted death beat: stagger -> drop to one knee -> staff shrinks back & lowers.
+        if (entity.deathTime > 0 && entity instanceof com.projectzero.mobs.ape.HouzhanEntity) {
+            float dt = entity.deathTime + (ageInTicks - (int) ageInTicks);
+            put(model, deathBeat(dt));
+            return;
+        }
+        // Staging poses: seated motionless on throne, then 2.5 s rise + shoulder roll + staff plant.
+        if (entity instanceof com.projectzero.mobs.ape.HouzhanEntity houzhan) {
+            if (houzhan.isRestingOnThrone()) {
+                put(model, throneSit(ageInTicks));
+                return;
+            }
+            if (houzhan.isInIntroBeat()) {
+                float t = houzhan.stageTick() + (ageInTicks - (int) ageInTicks);
+                put(model, introBeat(t));
+                return;
+            }
+        }
         if (!(entity instanceof EnemyAttackMob mob)) return;   // Mist Doubles just walk
         EnemyAttackPhase phase = mob.syncedAttackPhase();
         String id = mob.syncedAttackId();
@@ -168,6 +186,52 @@ public final class HouzhanPoses {
     /** Staggered by a parry or a poise break: thrown back, arms out. */
     public static Key stagger() {
         return new Key().torso(0F, -0.45F).right(0.2F, 0F, 0.7F, 0F).left(0.2F, 0.7F, 0F).crouch(1F).head(-0.35F, 0.4F);
+    }
+
+    /** Resting motionless on the stacked pillar-stone throne with staff laid across knees. */
+    public static Key throneSit(float ageInTicks) {
+        float slowBreath = Mth.sin(ageInTicks * 0.04F) * 0.015F;
+        return new Key()
+                .torso(0F, -0.35F + slowBreath)
+                .right(-0.55F, 0.45F, 0.15F, -0.65F)
+                .left(-0.55F, 0.15F, -0.65F)
+                .crouch(6.2F)
+                .head(0.28F, 0F)
+                .tilt(-0.95F);
+    }
+
+    /** Entrance beat (50t): stands from throne, rolls shoulders back, plants staff into stone. */
+    public static Key introBeat(float tick) {
+        Key sit = throneSit(tick);
+        Key rise = new Key().torso(0F, -0.25F).right(-0.35F, 0.2F, 0.35F, -0.4F).left(-0.3F, 0.35F, -0.3F)
+                .crouch(0.5F).head(-0.15F, 0.1F).tilt(-0.3F);
+        Key roll = new Key().torso(0.18F, -0.35F).right(-0.85F, 0F, 0.45F, -0.5F).left(-0.6F, 0.5F, -0.4F)
+                .crouch(-0.5F).head(-0.2F, 0.25F).staff(4F);
+        Key plant = new Key().torso(0F, 0.12F).right(-0.45F, 0F, 0.1F, -0.15F).left(-0.2F, 0.15F, -0.2F)
+                .crouch(1.8F).head(0.05F, 0F).staff(2F).tilt(-0.1F);
+        if (tick < 16F) {
+            return Key.lerp(sit, rise, ease(tick, 16F));
+        } else if (tick < 34F) {
+            return Key.lerp(rise, roll, ease(tick - 16F, 18F));
+        } else {
+            return Key.lerp(roll, plant, ease(tick - 34F, 16F));
+        }
+    }
+
+    /** Death beat (50t): staggers back, drops to one knee, staff shrinks to rest and bows low. */
+    public static Key deathBeat(float tick) {
+        Key stag = stagger();
+        Key kneel = new Key().torso(0.15F, 0.35F).right(-0.25F, 0.15F, 0.35F, -0.35F).left(-0.45F, 0.25F, -0.55F)
+                .crouch(5.5F).head(0.35F, 0.15F).staff(0F).tilt(0.45F);
+        Key bow = new Key().torso(0.1F, 0.65F).right(0.35F, 0.25F, 0.5F, -0.2F).left(0.15F, 0.35F, -0.4F)
+                .crouch(7.2F).head(0.65F, 0F).staff(-2F).tilt(0.95F);
+        if (tick < 15F) {
+            return Key.lerp(REST, stag, ease(tick, 15F));
+        } else if (tick < 34F) {
+            return Key.lerp(stag, kneel, ease(tick - 15F, 19F));
+        } else {
+            return Key.lerp(kneel, bow, ease(tick - 34F, 16F));
+        }
     }
 
     private static void put(HouzhanModel<?> m, Key k) {

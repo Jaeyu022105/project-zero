@@ -1,6 +1,8 @@
 package com.projectzero.registry;
 
 import com.projectzero.ProjectZero;
+import com.projectzero.worldgen.MistfallCavePiece;
+import com.projectzero.worldgen.MistfallCaveStructure;
 import com.projectzero.worldgen.WorldTreePiece;
 import com.projectzero.worldgen.WorldTreeStructure;
 import net.minecraft.core.registries.Registries;
@@ -18,4 +20,9 @@ public final class ModStructures {
 
     public static final RegistryObject<StructureType<WorldTreeStructure>> WORLD_TREE = TYPES.register("world_tree", () -> () -> WorldTreeStructure.CODEC);
     public static final RegistryObject<StructurePieceType> WORLD_TREE_PIECE = PIECES.register("world_tree", () -> (StructurePieceType) WorldTreePiece::new);
+
+    public static final RegistryObject<StructureType<MistfallCaveStructure>> MISTFALL_CAVE =
+            TYPES.register("mistfall_cave", () -> () -> MistfallCaveStructure.CODEC);
+    public static final RegistryObject<StructurePieceType> MISTFALL_CAVE_PIECE =
+            PIECES.register("mistfall_cave", () -> (StructurePieceType) MistfallCavePiece::new);
 }

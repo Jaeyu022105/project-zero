@@ -1,0 +1,7 @@
+{
+  "type": "projectzero:mistfall_cave",
+  "biomes": "#projectzero:has_structure/mistfall_cave",
+  "step": "surface_structures",
+  "spawn_overrides": {},
+  "terrain_adaptation": "none"
+}

@@ -318,5 +318,90 @@
         "volume": 1.0
       }
     ]
+  },
+  "boss.houzhan.intro": {
+    "subtitle": "subtitles.projectzero.boss.houzhan.intro",
+    "sounds": [
+      {
+        "name": "minecraft:block.deepslate.place",
+        "type": "event",
+        "pitch": 0.55,
+        "volume": 1.0
+      },
+      {
+        "name": "minecraft:entity.ravager.roar",
+        "type": "event",
+        "pitch": 0.7,
+        "volume": 0.85
+      }
+    ]
+  },
+  "boss.houzhan.phase_two": {
+    "subtitle": "subtitles.projectzero.boss.houzhan.phase_two",
+    "sounds": [
+      {
+        "name": "minecraft:entity.warden.roar",
+        "type": "event",
+        "pitch": 0.72,
+        "volume": 1.0
+      },
+      {
+        "name": "minecraft:block.basalt.break",
+        "type": "event",
+        "pitch": 0.5,
+        "volume": 1.0
+      }
+    ]
+  },
+  "boss.houzhan.stretch": {
+    "subtitle": "subtitles.projectzero.boss.houzhan.stretch",
+    "sounds": [
+      {
+        "name": "minecraft:entity.breeze.wind_burst",
+        "type": "event",
+        "pitch": 0.65,
+        "volume": 1.0
+      },
+      {
+        "name": "minecraft:block.glass.break",
+        "type": "event",
+        "pitch": 0.55,
+        "volume": 1.0
+      }
+    ]
+  },
+  "boss.houzhan.pillar_slam": {
+    "subtitle": "subtitles.projectzero.boss.houzhan.pillar_slam",
+    "sounds": [
+      {
+        "name": "minecraft:item.mace.smash_ground_heavy",
+        "type": "event",
+        "pitch": 0.65,
+        "volume": 1.0
+      },
+      {
+        "name": "minecraft:block.deepslate.break",
+        "type": "event",
+        "pitch": 0.55,
+        "volume": 1.0
+      }
+    ]
+  },
+  "boss.houzhan.death": {
+    "subtitle": "subtitles.projectzero.boss.houzhan.death",
+    "sounds": [
+      {
+        "name": "minecraft:entity.ravager.death",
+        "type": "event",
+        "pitch": 0.62,
+        "volume": 1.0
+      },
+      {
+        "name": "minecraft:entity.breeze.idle_air",
+        "type": "event",
+        "pitch": 0.75,
+        "volume": 0.9
+      }
+    ]
   }
 }

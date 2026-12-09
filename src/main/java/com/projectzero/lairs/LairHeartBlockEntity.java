@@ -48,6 +48,8 @@ public class LairHeartBlockEntity extends BlockEntity {
     private final List<BlockPos> sealPositions = new ArrayList<>();
     private @Nullable UUID activeLordUuid;
     private boolean sealed = false;
+    private boolean openMode = false;
+    private int openEmptyChecks = 0;
     private long respawnAtTick = 0L;
     private int tickCounter = 0;
 
@@ -73,6 +75,32 @@ public class LairHeartBlockEntity extends BlockEntity {
 
     public double arenaRadius() {
         return arenaRadius;
+    }
+
+    public boolean isOpenMode() {
+        return openMode;
+    }
+
+    public List<BlockPos> sealPositions() {
+        return sealPositions;
+    }
+
+    /** Switches this lair heart between SEALED (mist wall) and OPEN (§23a radius + leash + reset) mode. */
+    public void setOpenMode(ServerLevel level, boolean open, double newRadius) {
+        this.openMode = open;
+        this.openEmptyChecks = 0;
+        if (newRadius >= 8.0) {
+            this.arenaRadius = newRadius;
+        }
+        if (open) {
+            setSealed(level, false);
+        }
+        setChanged();
+    }
+
+    /** Externally seals or unseals this lair's mist wall (e.g., when Houzhan's intro starts or he smashes out). */
+    public void forceSealState(ServerLevel level, boolean seal) {
+        setSealed(level, seal);
     }
 
     public static void serverTick(Level level, BlockPos pos, BlockState state, LairHeartBlockEntity be) {
@@ -101,15 +129,32 @@ public class LairHeartBlockEntity extends BlockEntity {
             return;
         }
 
-        if (!be.sealed && lord.getTarget() instanceof Player) {
-            be.setSealed(sLevel, true);
-            sLevel.playSound(null, pos, SoundEvents.END_PORTAL_SPAWN, SoundSource.HOSTILE, 0.9F, 0.7F);
-        } else if (be.sealed) {
-            AABB arenaBox = new AABB(pos).inflate(be.arenaRadius + 4.0);
+        if (!be.openMode) {
+            if (!be.sealed && lord.getTarget() instanceof Player) {
+                be.setSealed(sLevel, true);
+                sLevel.playSound(null, pos, SoundEvents.END_PORTAL_SPAWN, SoundSource.HOSTILE, 0.9F, 0.7F);
+            } else if (be.sealed) {
+                AABB arenaBox = new AABB(pos).inflate(be.arenaRadius + 4.0);
+                List<ServerPlayer> inside = sLevel.getEntitiesOfClass(ServerPlayer.class, arenaBox,
+                        p -> p.isAlive() && !p.isSpectator() && !p.isCreative());
+                if (inside.isEmpty()) {
+                    be.resetFight(sLevel, pos, lord);
+                }
+            }
+        } else if (lord.getTarget() instanceof Player || lord.getHealth() < lord.getMaxHealth()) {
+            // OPEN mode (§23a): 10 s grace when all players leave the expanded radius before resetting.
+            AABB arenaBox = new AABB(pos).inflate(be.arenaRadius + 6.0);
             List<ServerPlayer> inside = sLevel.getEntitiesOfClass(ServerPlayer.class, arenaBox,
                     p -> p.isAlive() && !p.isSpectator() && !p.isCreative());
             if (inside.isEmpty()) {
-                be.resetFight(sLevel, pos, lord);
+                be.openEmptyChecks++;
+                if (be.openEmptyChecks * LairRules.HEART_TICK_INTERVAL >= 200) {
+                    be.openEmptyChecks = 0;
+                    be.openMode = false;
+                    be.resetFight(sLevel, pos, lord);
+                }
+            } else {
+                be.openEmptyChecks = 0;
             }
         }
     }
@@ -191,6 +236,7 @@ public class LairHeartBlockEntity extends BlockEntity {
         tag.putString("Rank", rank.name());
         tag.putDouble("ArenaRadius", arenaRadius);
         tag.putBoolean("Sealed", sealed);
+        tag.putBoolean("OpenMode", openMode);
         tag.putLong("RespawnAt", respawnAtTick);
         if (activeLordUuid != null) tag.putUUID("ActiveLord", activeLordUuid);
         ListTag list = new ListTag();
@@ -217,6 +263,7 @@ public class LairHeartBlockEntity extends BlockEntity {
         }
         if (tag.contains("ArenaRadius")) arenaRadius = tag.getDouble("ArenaRadius");
         sealed = tag.getBoolean("Sealed");
+        openMode = tag.getBoolean("OpenMode");
         respawnAtTick = tag.getLong("RespawnAt");
         activeLordUuid = tag.hasUUID("ActiveLord") ? tag.getUUID("ActiveLord") : null;
         sealPositions.clear();

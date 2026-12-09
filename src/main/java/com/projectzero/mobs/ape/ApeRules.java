@@ -50,4 +50,26 @@ public final class ApeRules {
     // ---- Pillarstone Staff lengthened heavy thrust ----
     public static final double PILLARSTONE_HEAVY_REACH = 6.5;
     public static final int PILLARSTONE_HEAVY_COOLDOWN = 50;
+
+    // ---- Mistfall Cave & Houzhan fight staging (§22c, §23a) ----
+    /** Cave horizontal radius (~40 blocks across for 6.2-block Houzhan). */
+    public static final int CAVE_RADIUS = 20;
+    /** Cave interior ceiling height (24 blocks tall for leaps and pillars). */
+    public static final int CAVE_HEIGHT = 24;
+    /** Distance from Houzhan at which crossing into the arena triggers the entrance beat. */
+    public static final double INTRO_TRIGGER_RADIUS = 19.0;
+    /** Non-locking intro beat duration in ticks (2.5 seconds; both sides invulnerable). */
+    public static final int INTRO_TICKS = 50;
+    /** Scripted death beat duration in ticks (2.5 seconds: stagger, kneel, staff shrink, mist clear). */
+    public static final int DEATH_BEAT_TICKS = 50;
+    /** Open-arena radius once Houzhan smashes the mist curtain onto the Pillar Way (<20% HP). */
+    public static final double STRETCH_OPEN_RADIUS = 48.0;
+    /** Open-arena grace ticks (10 seconds) when all players leave before boss resets (§23a). */
+    public static final int OPEN_ARENA_RESET_GRACE_TICKS = 200;
+    /** How long cracked-stone floor decals persist after a Pillar Slam before fading back. */
+    public static final int FLOOR_CRACK_DURATION_TICKS = 160;
+    /** Radius of cracked-stone decals around a Pillar Slam impact. */
+    public static final int FLOOR_CRACK_RADIUS = 5;
+    /** Number of Mist Macaques perched inside Mistfall Cave before the fight begins. */
+    public static final int CAVE_MACAQUE_COUNT = 5;
 }

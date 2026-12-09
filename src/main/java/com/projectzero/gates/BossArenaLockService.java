@@ -3,27 +3,157 @@ package com.projectzero.gates;
 import com.projectzero.ProjectZero;
 import com.projectzero.registry.ModBlocks;
 import net.minecraft.core.BlockPos;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.server.ServerStartedEvent;
+import net.minecraftforge.event.server.ServerStoppedEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Locks and unlocks a dungeon boss cavern's entrance tunnel with {@code projectzero:rift_seal} blocks
- * and persists the sealed coordinates in {@link DungeonSavedData} so crashes/restarts never leave
- * stale barriers behind (DESIGN-DOCUMENT.md §10).
+ * Manages boss arenas in two modes:
+ * <ul>
+ *   <li><b>SEALED</b> (§10): locks and unlocks a dungeon boss cavern's entrance tunnel with
+ *       {@code projectzero:rift_seal} blocks persisted in {@link DungeonSavedData}.</li>
+ *   <li><b>OPEN</b> (§23a): tracks an open-world arena (centre, radius, boss leash, and 10 s
+ *       out-of-arena reset grace) with no walls, domes, or overlays.</li>
+ * </ul>
  */
 @Mod.EventBusSubscriber(modid = ProjectZero.MOD_ID, bus = Mod.EventBusSubscriber.Bus.FORGE)
 public final class BossArenaLockService {
     private BossArenaLockService() {}
+
+    public enum ArenaMode {
+        SEALED,
+        OPEN
+    }
+
+    /** Runtime state for one active open-world boss arena (§23a). */
+    public static final class OpenArena {
+        public final UUID bossId;
+        public final ResourceKey<Level> dimension;
+        public Vec3 center;
+        public double radius;
+        public int resetGraceTicks;
+        public boolean fightActive = false;
+        public int emptyTicks = 0;
+
+        OpenArena(UUID bossId, ResourceKey<Level> dimension, Vec3 center, double radius, int resetGraceTicks) {
+            this.bossId = bossId;
+            this.dimension = dimension;
+            this.center = center;
+            this.radius = Math.max(12.0, radius);
+            this.resetGraceTicks = Math.max(20, resetGraceTicks);
+        }
+
+        public boolean containsHorizontal(Vec3 pos) {
+            double dx = pos.x - center.x;
+            double dz = pos.z - center.z;
+            return dx * dx + dz * dz <= radius * radius;
+        }
+    }
+
+    private static final Map<UUID, OpenArena> OPEN_ARENAS = new ConcurrentHashMap<>();
+
+    /** Registers or updates an open boss arena (§23a: centre, radius, leash, reset). */
+    public static OpenArena registerOpenArena(Mob boss, Vec3 center, double radius, int resetGraceTicks) {
+        OpenArena arena = new OpenArena(boss.getUUID(), boss.level().dimension(), center, radius, resetGraceTicks);
+        OPEN_ARENAS.put(boss.getUUID(), arena);
+        return arena;
+    }
+
+    public static OpenArena getOpenArena(UUID bossId) {
+        return OPEN_ARENAS.get(bossId);
+    }
+
+    public static void unregisterOpenArena(UUID bossId) {
+        OPEN_ARENAS.remove(bossId);
+    }
+
+    /**
+     * Ticks an open boss arena: keeps the boss leashed inside its radius, activates the fight when
+     * the boss has a player target inside the radius, and runs {@code onReset} if all players leave
+     * or die for {@code resetGraceTicks} ticks (default 10 s).
+     *
+     * @return {@code true} if the arena triggered a reset this tick.
+     */
+    public static boolean tickOpenArena(ServerLevel level, Mob boss, Runnable onReset) {
+        OpenArena arena = OPEN_ARENAS.get(boss.getUUID());
+        if (arena == null || !arena.dimension.equals(level.dimension())) return false;
+
+        // Leash boss: never chase outside the open arena radius.
+        double dx = boss.getX() - arena.center.x;
+        double dz = boss.getZ() - arena.center.z;
+        double distSq = dx * dx + dz * dz;
+        double leash = Math.max(8.0, arena.radius - 2.0);
+        if (distSq > leash * leash) {
+            double dist = Math.sqrt(distSq);
+            double clampedX = arena.center.x + (dx / dist) * (leash - 1.0);
+            double clampedZ = arena.center.z + (dz / dist) * (leash - 1.0);
+            boss.getNavigation().moveTo(arena.center.x, arena.center.y, arena.center.z, 1.15);
+            if (dist > arena.radius + 4.0) {
+                boss.setPos(clampedX, boss.getY(), clampedZ);
+                boss.setDeltaMovement(Vec3.ZERO);
+            }
+        }
+
+        // Players currently fighting inside the open radius.
+        AABB search = new AABB(
+                arena.center.x - arena.radius, arena.center.y - 40.0, arena.center.z - arena.radius,
+                arena.center.x + arena.radius, arena.center.y + 48.0, arena.center.z + arena.radius);
+        List<ServerPlayer> inside = level.getEntitiesOfClass(ServerPlayer.class, search,
+                p -> p.isAlive() && !p.isSpectator() && !p.isCreative() && arena.containsHorizontal(p.position()));
+
+        if (!arena.fightActive) {
+            if (boss.getTarget() instanceof ServerPlayer && !inside.isEmpty()) {
+                arena.fightActive = true;
+                arena.emptyTicks = 0;
+            }
+            return false;
+        }
+
+        if (inside.isEmpty()) {
+            arena.emptyTicks++;
+            if (arena.emptyTicks >= arena.resetGraceTicks) {
+                arena.fightActive = false;
+                arena.emptyTicks = 0;
+                boss.setTarget(null);
+                boss.setHealth(boss.getMaxHealth());
+                boss.getNavigation().stop();
+                boss.moveTo(arena.center.x, arena.center.y, arena.center.z, boss.getYRot(), 0.0F);
+                if (onReset != null) onReset.run();
+                return true;
+            }
+        } else {
+            arena.emptyTicks = 0;
+            // Drop target if current target ran outside the open arena.
+            if (boss.getTarget() instanceof ServerPlayer sp && !arena.containsHorizontal(sp.position())) {
+                boss.setTarget(inside.get(0));
+            }
+        }
+        return false;
+    }
+
+    @SubscribeEvent
+    public static void onServerStopped(ServerStoppedEvent event) {
+        OPEN_ARENAS.clear();
+    }
 
     /**
      * Seals the tunnel mouth into the boss cavern of dungeon {@code slot}.

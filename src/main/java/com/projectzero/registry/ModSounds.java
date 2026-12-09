@@ -33,6 +33,13 @@ public final class ModSounds {
     public static final RegistryObject<SoundEvent> ARCANE = reg("magic.arcane");
     public static final RegistryObject<SoundEvent> GEOMANCY = reg("magic.geomancy");
 
+    // Houzhan fight staging cues (placeholder pitched vanilla sounds; music paused per owner).
+    public static final RegistryObject<SoundEvent> HOUZHAN_INTRO = reg("boss.houzhan.intro");
+    public static final RegistryObject<SoundEvent> HOUZHAN_PHASE_TWO = reg("boss.houzhan.phase_two");
+    public static final RegistryObject<SoundEvent> HOUZHAN_STRETCH = reg("boss.houzhan.stretch");
+    public static final RegistryObject<SoundEvent> HOUZHAN_PILLAR_SLAM = reg("boss.houzhan.pillar_slam");
+    public static final RegistryObject<SoundEvent> HOUZHAN_DEATH = reg("boss.houzhan.death");
+
     private static RegistryObject<SoundEvent> reg(String path) {
         return SOUNDS.register(path, () -> SoundEvent.createVariableRangeEvent(ProjectZero.id(path)));
     }

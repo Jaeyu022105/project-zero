@@ -52,6 +52,8 @@ public final class LairEvents {
         event.getDispatcher().register(Commands.literal("pz")
                 .requires(s -> s.hasPermission(2))
                 .then(Commands.literal("lair")
+                        .then(Commands.literal("mistfall")
+                                .executes(ctx -> buildMistfallCaveTest(ctx.getSource())))
                         .then(Commands.literal("test")
                                 .then(Commands.argument("lord", StringArgumentType.greedyString())
                                         .suggests((c, b) -> SharedSuggestionProvider.suggest(
@@ -60,6 +62,17 @@ public final class LairEvents {
                                                         "projectzero:old_mossback"), b))
                                         .executes(ctx -> buildTestArena(ctx.getSource(),
                                                 StringArgumentType.getString(ctx, "lord")))))));
+    }
+
+    /** Places Mistfall Cave + Pillar Way bridge south of the player for immediate staging tests. */
+    private static int buildMistfallCaveTest(CommandSourceStack source) throws CommandSyntaxException {
+        ServerPlayer player = source.getPlayerOrException();
+        ServerLevel level = player.serverLevel();
+        BlockPos center = player.blockPosition().offset(0, 0, com.projectzero.mobs.ape.ApeRules.CAVE_RADIUS + 6);
+        BlockPos heart = com.projectzero.mobs.ape.HouzhanArena.buildMistfallCave(level, center);
+        source.sendSuccess(() -> Component.literal("Built Mistfall Cave lair at " + center.toShortString()
+                + " (heart " + heart.toShortString() + ", cave mouth faces north)."), false);
+        return 1;
     }
 
     /** Places a bare flat stone test arena with a {@link LairHeartBlock} and 4 seal-marker gates. */

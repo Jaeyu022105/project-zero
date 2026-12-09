@@ -22,10 +22,26 @@ public class HouzhanRenderer extends MobRenderer<HouzhanEntity, HouzhanModel<Hou
         super(ctx, new HouzhanModel<>(ctx.bakeLayer(HouzhanModel.LAYER)), 1.0F * ApeRules.HOUZHAN_SCALE);
         this.addLayer(new EyesLayer<>(this) {
             @Override
+            public void render(PoseStack poseStack, net.minecraft.client.renderer.MultiBufferSource buffer,
+                               int packedLight, HouzhanEntity entity, float limbSwing, float limbSwingAmount,
+                               float partialTicks, float ageInTicks, float netHeadYaw, float headPitch) {
+                // Eyes stay shut/dim while resting on the throne, then flare open on the intro beat.
+                if (entity.isRestingOnThrone() || entity.deathTime > 20) return;
+                super.render(poseStack, buffer, packedLight, entity, limbSwing, limbSwingAmount,
+                        partialTicks, ageInTicks, netHeadYaw, headPitch);
+            }
+
+            @Override
             public RenderType renderType() {
                 return EYES;
             }
         });
+    }
+
+    @Override
+    protected float getFlipDegrees(HouzhanEntity entity) {
+        // Keep Houzhan upright during his kneel-and-mist-clearing death beat instead of tipping sideways.
+        return 0.0F;
     }
 
     @Override
