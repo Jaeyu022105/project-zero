@@ -1519,29 +1519,20 @@ public class YoungWyvernEntity extends Monster implements EnemyAttackMob, Ownabl
         }
         if (wingFold > 0.4F || inWater) return;
 
-        // Wingtips: about 2.5 model blocks out each side, a little behind the shoulders.
-        float heading = this.yBodyRot;
-        Quaternionf q = new Quaternionf().rotationY(-heading * Mth.DEG_TO_RAD).mul(bodyTilt(1.0F, heading));
-        float v = visualScale();
-        float turn = freeFlight ? turnRate : Mth.clamp(Math.abs(bank) / 40.0F, 0F, 1F);
-        boolean trails = speed > 1.05 || (turn > 0.55F && speed > 0.6);
-        if (trails) {
-            for (int side = -1; side <= 1; side += 2) {
-                Vector3f tip = q.transform(new Vector3f(side * 2.6F * v, stuntPivotHeight() * 0.9F, -0.3F * v));
-                this.level().addParticle(ParticleTypes.CLOUD, this.getX() + tip.x, this.getY() + tip.y, this.getZ() + tip.z,
-                        0.0, 0.0, 0.0);
-            }
-        }
-        // Cloud layer (overworld clouds sit at y 192): tear through it in wisps.
-        if (this.level().dimension() == Level.OVERWORLD && Math.abs(this.getY() + this.getBbHeight() * 0.5 - 192.5) < 3.0
-                && speed > 0.3) {
-            for (int k = 0; k < 6; k++) {
-                double ox = (this.random.nextDouble() - 0.5) * 6.0 * g;
-                double oy = (this.random.nextDouble() - 0.5) * 2.0;
-                double oz = (this.random.nextDouble() - 0.5) * 6.0 * g;
-                Vec3 dm = this.getDeltaMovement();
-                this.level().addParticle(ParticleTypes.CLOUD, this.getX() + ox, this.getY() + oy + this.getBbHeight() * 0.5,
-                        this.getZ() + oz, -dm.x * 0.3, -dm.y * 0.3, -dm.z * 0.3);
+        // Wingtip vortex streaks are now rendered as smooth camera-facing ribbons in WingtipTrailRenderer.
+        // Cloud layer (overworld clouds sit at y 192): tear wisps along the wing span drifting back in the slipstream.
+        if (this.level().dimension() == Level.OVERWORLD && Math.abs(this.getY() + this.getBbHeight() * 0.5 - 192.5) < 3.5
+                && speed > 0.35) {
+            float heading = this.yBodyRot;
+            Quaternionf q = new Quaternionf().rotationY(-heading * Mth.DEG_TO_RAD).mul(bodyTilt(1.0F, heading));
+            float v = visualScale();
+            Vec3 dm = this.getDeltaMovement();
+            for (int k = 0; k < 5; k++) {
+                float spanFrac = (this.random.nextFloat() * 2.0F - 1.0F);
+                Vector3f wingPt = q.transform(new Vector3f(spanFrac * 2.6F * v, stuntPivotHeight() * 0.92F, -0.25F * v));
+                this.level().addParticle(ParticleTypes.CLOUD,
+                        this.getX() + wingPt.x, this.getY() + wingPt.y, this.getZ() + wingPt.z,
+                        -dm.x * 0.38, -dm.y * 0.35, -dm.z * 0.38);
             }
         }
     }
