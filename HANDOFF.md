@@ -5074,3 +5074,19 @@ Jaime asked to start polishing the two-day Gemini backlog. Magic (another member
 1. Owner answers the §24f open questions, then Claude writes the Gemini prompt for the story quest framework.
 
 ---
+
+### Session Log — 2026-12-09 (Claude: §24 owner answers on Monarchs and the Daily Rite)
+
+**Context & Direction Check**
+- Owner: Monarch classes are one person each, like an authority, unless passed down, lost, or taken/killed by another Monarch; keep the Daily Rite for Monarch holders who are still low level.
+
+**Changes Made**
+- `DESIGN-DOCUMENT.md` §24c: new "One holder per Monarch class" rules; Daily Rite limited to Monarch holders below a level cutoff (proposed 50); §24e and §24f open questions updated. `PROGRESS.md` plan log line.
+
+**Verification Executed**
+- Docs only.
+
+**Remaining Recommendations**
+1. Owner: Daily Rite level cutoff, offline limit before an authority is lost, and whether a Monarch can hold two authorities.
+
+---
