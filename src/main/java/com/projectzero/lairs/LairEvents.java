@@ -59,7 +59,8 @@ public final class LairEvents {
                                         .suggests((c, b) -> SharedSuggestionProvider.suggest(
                                                 List.of("projectzero:riftbound_sentinel", "projectzero:houzhan",
                                                         "projectzero:spore_mother", "projectzero:orc_warboss",
-                                                        "projectzero:old_mossback"), b))
+                                                        "projectzero:old_mossback", "projectzero:monolith_giant",
+                                                        "projectzero:skyridge_colossus"), b))
                                         .executes(ctx -> buildTestArena(ctx.getSource(),
                                                 StringArgumentType.getString(ctx, "lord")))))));
     }

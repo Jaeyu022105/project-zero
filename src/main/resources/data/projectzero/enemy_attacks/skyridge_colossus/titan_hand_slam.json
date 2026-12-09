@@ -1,0 +1,27 @@
+{
+  "type": "melee",
+  "windup": 24,
+  "signal": 8,
+  "strike": 4,
+  "end_pose": 10,
+  "recover": 36,
+  "reach": 16.5,
+  "arc": 115,
+  "damage": 1.5,
+  "poise_damage": 40.0,
+  "knockback": 1.65,
+  "parryable": false,
+  "ground_only": false,
+  "lunge": 0.0,
+  "min_range": 0.0,
+  "max_range": 18.0,
+  "weight": 40,
+  "cooldown": 65,
+  "min_phase": 1,
+  "sounds": {
+    "windup": "minecraft:block.deepslate.step",
+    "signal": "minecraft:entity.warden.roar",
+    "strike": "minecraft:entity.generic.explode",
+    "impact": "minecraft:block.deepslate.break"
+  }
+}

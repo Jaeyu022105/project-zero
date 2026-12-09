@@ -1038,7 +1038,7 @@ Big builds go to Codex or Gemini as prompts; Claude draws the art and animations
 
 **[Planned]**, all of it. The owner also added a large new learning set (graphics, physics, leaves, scale, animations, weapons, interactions). As in §21e, it is inspiration only: we take the feel and the quality bar, never a model, texture, name or move.
 
-### 23a. Open boss arenas
+### 23a. Open boss arenas (**[Built]**: `BossArenaLockService.OpenArena` + `LairHeartBlockEntity` open mode)
 
 - A boss fight does not need walls. Biome lords and mythical beasts (§22) may fight in **open arenas**: a meadow, a pillar top, a frozen lake, a crater. The Sentinel's tunnel seal stays for gate dungeons.
 - **How an open arena works:** the lair structure marks a centre and a radius (30 to 60 blocks by boss). When the boss takes aggro, the fight is "on" for every player inside the radius. A boss never chases past the edge: if all players leave the radius, die or stay outside for 10 s, the boss walks back to its centre and **resets** (full health, phase 1), like the Sentinel. No dome, no wall and no warning overlay. The edge is shown by the place itself (cliff edges, a stone ring, torn ground).
@@ -1185,3 +1185,44 @@ The owner added 17 more reference videos (`Downloads\project-zero\learning set\`
 - Tornado recipe and shock dome: Claude, with the next skill VFX pass.
 - Fenrir footstep dust and head-lower idle: with the Fenrir build.
 - Warg as a goblin mount, sky serpent and tree-dragon: owner to decide; not on the roadmap yet.
+
+---
+
+## 24. Mythic giants (original designs, 2026-12-09) **[Built]**
+
+Ancient stone-born colossi that walk the open plateaus, quarries, and high ridges of the first continent. Public myths (one-eyed giants, primordial mountain titans) serve only as seeds; silhouettes, palettes, materials, names, and movesets are completely original to Project Zero. Following §22a, both giants are **overworld open-arena bosses** (§23a, `BossArenaLockService` OPEN mode) and **never spawn inside gate dungeons or dungeon breaks**. Neither may grief terrain outside an arena.
+
+### 24a. Quarry-Gaze, the Monolith Giant (`projectzero:monolith_giant`)
+
+- **Role & rank:** A-rank overworld quarry/field boss (`#projectzero:bosses`, `LairLord`), fighting in an OPEN arena (radius 44 blocks, leash + 10 s reset).
+- **Kind & affinities:** `construct` (weak to `blunt`, `storm`; resists `slash`, `pierce`; blood type `STONE`).
+- **Habitat:** Open stone basins and quarry ridges of the **Tsingy Blade Forest** and **Sky Pillars** valleys (never inside dungeons).
+- **Size:** ~9.0 blocks tall, ~3.6 blocks wide (base 3D model scaled by `GiantRules.MONOLITH_SCALE`).
+- **Look (what changed from classic cyclops):** No fleshy giant human or organic eye. Instead, a hunched, asymmetric colossus of weathered banded pillar stone (dark slate, grey tuff, pale calcite strata) draped in damp quarry moss and iron binding straps. Its brow is a hollow split stone frame housing a **cracked amethyst-and-amber mana geode lantern** that pulses brightly during wind-ups and stagger. Its right shoulder bears an overhanging slate ridge, and its massive right hand drags a **chained quarry menhir** (a rough hexagonal standing stone lashed with iron rings).
+- **Moveset (body & arena, zero terrain griefing):**
+  - *Menhir Sweep* (`menhir_sweep`): unparryable wide 160° drag across the ground kicking up stone dust.
+  - *Menhir Crush* (`menhir_crush`): parryable heavy overhead slam with a long punish window and dust shockwave.
+  - *Boulder Hurl* (`boulder_hurl`): tears loose and hurls a `RootBoulderEntity` projectile at mid-to-long range.
+  - *Seismic Stomp* (`seismic_stomp`): unparryable 360° stomp sending an expanding shockwave ring of stone dust around its feet.
+- **Geode-Eye Weak Point:** Striking its cracked geode lantern (shots/hits above 65% of its height, or **any** hit while it kneels during a poise stagger) deals **×1.75 weak-point damage** with a crystal chime and amber spark burst.
+- **Drops:** Awakening Shard, Mana Crystal Shards, rolled A-rank accessory (`TODO(claude-art)`: dedicated `geode_eye_core` monster part & trophy art).
+
+### 24b. Skyridge Colossus (`projectzero:skyridge_colossus`)
+
+- **Role & rank:** S-rank mythical-tier titan encounter (`#projectzero:bosses`, `LairLord`), fighting in a wide OPEN arena (radius 64 blocks, leash + 10 s reset).
+- **Kind & affinities:** `construct` (weak to `storm`, `blunt`; resists `slash`, `pierce`, `frost`; blood type `STONE`).
+- **Habitat:** Vast high plateaus of the **Shattered Sky Plateau** and **Crystal Tundra** (never inside dungeons).
+- **Size:** ~19.5 blocks tall, ~7.0 blocks wide (`GiantRules.COLOSSUS_SCALE`).
+- **Look (what changed from classic mountain titans):** Not a scaled-up human golem. An ancient, broad-shouldered ridge-backed mountain colossus built from deep basalt, weathered granite, pale limestone shelves, and alpine moss terraces across its hunched back. Instead of a human face, an overhanging cliff brow shields **three vertical rune-carved ice-cyan lantern slits** set into a split stone crown. Pillar-trunk legs brace on stepped knee buttresses, and colossal slab-hands carry glowing fracture sigils across the knuckles.
+- **Multipart Hitboxes (`PartEntity`):** Six live sub-hitboxes tracked every tick in `SkyridgeColossusEntity` (`TitanPartEntity`):
+  - `left_foot` & `right_foot`: normal damage (×1.0) with bonus poise build-up to stagger the titan.
+  - `torso`: armoured central stone core (×0.85 damage).
+  - `left_hand` & `right_hand`: drop to ground height during `titan_hand_slam`'s long recovery window and take **×1.6 weak-point damage**.
+  - `crown_sigil`: overhanging rune crest taking **×2.0 weak-point damage** (reachable by ranged/magic attacks, or lowered when staggered).
+  - `TODO(titan-climbing)`: dynamic limb climbing up the pinned forearm during `titan_hand_slam` recovery.
+- **Footstep Shockwaves:** Every deliberate stride on solid ground emits a ground-shaking shockwave ring of stone dust, a deep bass boom, and a close-range tremor knockback around its feet (zero block destruction).
+- **Moveset (monumental, slow, readable):**
+  - *Titan Hand Slam* (`titan_hand_slam`): unparryable colossal palm slam leaving its right slab-hand pinned on the ground for 36 ticks as a reachable ×1.6 weak point.
+  - *Ridge Sweep* (`ridge_sweep`): sweeping 170° low forearm arc across the front.
+  - *Tremor Stomp* (`tremor_stomp`): colossal 360° stomp sending double concentric dust shockwaves.
+- **Drops:** Awakening Shard, Mana Crystal Shards, rolled S-rank accessory (`TODO(claude-art)`: dedicated `titan_keystone` mythical trophy & model polish).

@@ -1,0 +1,12 @@
+{
+  "type": "forge:add_spawns",
+  "biomes": ["projectzero:shattered_plateau", "projectzero:crystal_tundra"],
+  "spawners": [
+    {
+      "type": "projectzero:skyridge_colossus",
+      "weight": 1,
+      "minCount": 1,
+      "maxCount": 1
+    }
+  ]
+}

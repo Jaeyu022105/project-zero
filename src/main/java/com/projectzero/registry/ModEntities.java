@@ -430,6 +430,25 @@ public final class ModEntities {
                             .updateInterval(4)
                             .build("wyvern_bolt"));
 
+    // ---- Mythic Giants (§24): overworld open-arena bosses, never spawned in gate dungeons ----
+    public static final RegistryObject<EntityType<com.projectzero.mobs.giant.MonolithGiantEntity>> MONOLITH_GIANT =
+            ENTITIES.register("monolith_giant",
+                    () -> EntityType.Builder.<com.projectzero.mobs.giant.MonolithGiantEntity>of(
+                                    com.projectzero.mobs.giant.MonolithGiantEntity::new, MobCategory.MONSTER)
+                            .sized(com.projectzero.mobs.giant.GiantRules.MONOLITH_WIDTH,
+                                    com.projectzero.mobs.giant.GiantRules.MONOLITH_HEIGHT)
+                            .clientTrackingRange(16)
+                            .build("monolith_giant"));
+
+    public static final RegistryObject<EntityType<com.projectzero.mobs.giant.SkyridgeColossusEntity>> SKYRIDGE_COLOSSUS =
+            ENTITIES.register("skyridge_colossus",
+                    () -> EntityType.Builder.<com.projectzero.mobs.giant.SkyridgeColossusEntity>of(
+                                    com.projectzero.mobs.giant.SkyridgeColossusEntity::new, MobCategory.MONSTER)
+                            .sized(com.projectzero.mobs.giant.GiantRules.COLOSSUS_WIDTH,
+                                    com.projectzero.mobs.giant.GiantRules.COLOSSUS_HEIGHT)
+                            .clientTrackingRange(20)
+                            .build("skyridge_colossus"));
+
     private static RegistryObject<EntityType<AssociationStaffEntity>> registerStaff(String name, StaffRole role) {
         return ENTITIES.register(name,
                 () -> EntityType.Builder.<AssociationStaffEntity>of((t, l) -> new AssociationStaffEntity(t, l, role), MobCategory.CREATURE)
@@ -485,6 +504,8 @@ public final class ModEntities {
         event.put(HEXWEAVER.get(), com.projectzero.mobs.duskborn.HexweaverEntity.createAttributes().build());
         event.put(DUSK_WARDEN.get(), com.projectzero.mobs.duskborn.DuskWardenEntity.createAttributes().build());
         event.put(YOUNG_WYVERN.get(), com.projectzero.mobs.wyvern.YoungWyvernEntity.createAttributes().build());
+        event.put(MONOLITH_GIANT.get(), com.projectzero.mobs.giant.MonolithGiantEntity.createAttributes().build());
+        event.put(SKYRIDGE_COLOSSUS.get(), com.projectzero.mobs.giant.SkyridgeColossusEntity.createAttributes().build());
     }
 
     @SubscribeEvent
@@ -571,6 +592,16 @@ public final class ModEntities {
                 ModEntities::checkLargeMobSpawnRules,
                 net.minecraftforge.event.entity.SpawnPlacementRegisterEvent.Operation.REPLACE);
         event.register(YOUNG_WYVERN.get(),
+                net.minecraft.world.entity.SpawnPlacementTypes.ON_GROUND,
+                net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                ModEntities::checkLargeMobSpawnRules,
+                net.minecraftforge.event.entity.SpawnPlacementRegisterEvent.Operation.REPLACE);
+        event.register(MONOLITH_GIANT.get(),
+                net.minecraft.world.entity.SpawnPlacementTypes.ON_GROUND,
+                net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                ModEntities::checkLargeMobSpawnRules,
+                net.minecraftforge.event.entity.SpawnPlacementRegisterEvent.Operation.REPLACE);
+        event.register(SKYRIDGE_COLOSSUS.get(),
                 net.minecraft.world.entity.SpawnPlacementTypes.ON_GROUND,
                 net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
                 ModEntities::checkLargeMobSpawnRules,

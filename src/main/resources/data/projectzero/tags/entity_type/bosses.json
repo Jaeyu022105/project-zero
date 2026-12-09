@@ -5,6 +5,12 @@
     "minecraft:warden",
     "minecraft:wither",
     "minecraft:ender_dragon",
-    "projectzero:riftbound_sentinel"
+    "projectzero:riftbound_sentinel",
+    "projectzero:houzhan",
+    "projectzero:old_mossback",
+    "projectzero:spore_mother",
+    "projectzero:orc_warboss",
+    "projectzero:monolith_giant",
+    "projectzero:skyridge_colossus"
   ]
 }

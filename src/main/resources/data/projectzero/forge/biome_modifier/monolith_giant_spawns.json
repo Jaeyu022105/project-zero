@@ -1,0 +1,12 @@
+{
+  "type": "forge:add_spawns",
+  "biomes": ["projectzero:tsingy", "projectzero:sky_pillars"],
+  "spawners": [
+    {
+      "type": "projectzero:monolith_giant",
+      "weight": 2,
+      "minCount": 1,
+      "maxCount": 1
+    }
+  ]
+}

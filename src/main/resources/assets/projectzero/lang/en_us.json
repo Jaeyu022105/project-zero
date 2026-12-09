@@ -1368,5 +1368,7 @@
   "subtitles.projectzero.boss.houzhan.phase_two": "Mistfall Cave shudders",
   "subtitles.projectzero.boss.houzhan.stretch": "The mist curtain shatters",
   "subtitles.projectzero.boss.houzhan.pillar_slam": "Pillarstone staff slams the ground",
-  "subtitles.projectzero.boss.houzhan.death": "The cave mist clears"
+  "subtitles.projectzero.boss.houzhan.death": "The cave mist clears",
+  "entity.projectzero.monolith_giant": "Quarry-Gaze, the Monolith Giant",
+  "entity.projectzero.skyridge_colossus": "Skyridge Colossus"
 }

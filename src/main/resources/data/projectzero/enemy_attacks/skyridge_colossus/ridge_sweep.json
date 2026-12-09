@@ -1,0 +1,27 @@
+{
+  "type": "melee",
+  "windup": 22,
+  "signal": 7,
+  "strike": 5,
+  "end_pose": 8,
+  "recover": 28,
+  "reach": 15.5,
+  "arc": 170,
+  "damage": 1.25,
+  "poise_damage": 32.0,
+  "knockback": 1.5,
+  "parryable": false,
+  "ground_only": false,
+  "lunge": 0.0,
+  "min_range": 0.0,
+  "max_range": 17.0,
+  "weight": 32,
+  "cooldown": 60,
+  "min_phase": 1,
+  "sounds": {
+    "windup": "minecraft:block.deepslate.step",
+    "signal": "minecraft:entity.iron_golem.attack",
+    "strike": "minecraft:block.basalt.break",
+    "impact": "minecraft:block.deepslate.break"
+  }
+}

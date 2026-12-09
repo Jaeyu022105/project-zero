@@ -97,6 +97,8 @@ public final class ClientModEvents {
         event.registerEntityRenderer(ModEntities.DUSK_BOLT.get(), com.projectzero.client.mob.DuskBoltRenderer::new);
         event.registerEntityRenderer(ModEntities.YOUNG_WYVERN.get(), com.projectzero.client.mob.YoungWyvernRenderer::new);
         event.registerEntityRenderer(ModEntities.WYVERN_BOLT.get(), com.projectzero.client.mob.WyvernBoltRenderer::new);
+        event.registerEntityRenderer(ModEntities.MONOLITH_GIANT.get(), com.projectzero.client.mob.MonolithGiantRenderer::new);
+        event.registerEntityRenderer(ModEntities.SKYRIDGE_COLOSSUS.get(), com.projectzero.client.mob.SkyridgeColossusRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.GATE_PORTAL.get(), GateRiftRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.BOUNTY_BOARD.get(), BountyBoardRenderer::new);
     }
@@ -184,6 +186,10 @@ public final class ClientModEvents {
                 com.projectzero.client.mob.DuskElfModel::createBladeLayer);
         event.registerLayerDefinition(com.projectzero.client.mob.DuskElfModel.ARCHER,
                 com.projectzero.client.mob.DuskElfModel::createArcherLayer);
+        event.registerLayerDefinition(com.projectzero.client.mob.MonolithGiantModel.LAYER,
+                com.projectzero.client.mob.MonolithGiantModel::createBodyLayer);
+        event.registerLayerDefinition(com.projectzero.client.mob.SkyridgeColossusModel.LAYER,
+                com.projectzero.client.mob.SkyridgeColossusModel::createBodyLayer);
         event.registerLayerDefinition(com.projectzero.client.mob.DuskElfModel.HEXWEAVER,
                 com.projectzero.client.mob.DuskElfModel::createHexweaverLayer);
         event.registerLayerDefinition(com.projectzero.client.mob.DuskElfModel.WARDEN,
