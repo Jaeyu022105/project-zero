@@ -58,7 +58,7 @@ import java.util.Optional;
 
 /**
  * Quarry-Gaze, the Monolith Giant: A-rank ~9-block overworld quarry boss (Construct; weak Blunt &
- * Storm, resists Slash & Pierce; DESIGN-DOCUMENT.md §24a). Fights in an OPEN arena (§23a), drags a
+ * Storm, resists Slash & Pierce; DESIGN-DOCUMENT.md §25a). Fights in an OPEN arena (§23a), drags a
  * chained standing-stone menhir, hurls boulders, stomps shockwaves without griefing terrain, and
  * exposes its cracked mana-geode eye lantern as a ×1.75 weak point on high hits or poise stagger.
  */

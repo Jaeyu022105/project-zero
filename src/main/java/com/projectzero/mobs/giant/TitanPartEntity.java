@@ -9,7 +9,7 @@ import net.minecraft.world.entity.Pose;
 import net.minecraftforge.entity.PartEntity;
 
 /**
- * One multipart hitbox zone of {@link SkyridgeColossusEntity} (DESIGN-DOCUMENT.md §24b) so players
+ * One multipart hitbox zone of {@link SkyridgeColossusEntity} (DESIGN-DOCUMENT.md §25b) so players
  * can target its grounded ankles, pinned slam-hand weak point, torso, or crown sigil accurately.
  */
 public class TitanPartEntity extends PartEntity<SkyridgeColossusEntity> {

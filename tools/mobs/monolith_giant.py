@@ -1,4 +1,4 @@
-"""Quarry-Gaze, the Monolith Giant: 3D model and textures (DESIGN-DOCUMENT §24a).
+"""Quarry-Gaze, the Monolith Giant: 3D model and textures (DESIGN-DOCUMENT §25a).
 
 Run from repo root: python tools/mobs/monolith_giant.py
 

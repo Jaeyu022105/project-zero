@@ -16,7 +16,7 @@ After every meaningful prompt or implementation pass, update this file with:
 - **Session logs (bottom, oldest first, newest last)** are history. Append one per task using the format `### Session Log â€” YYYY-MM-DD (Short Title)` with **Context & Direction Check**, **Changes Made**, **Verification Executed**, and **Remaining Recommendations**, separated by `---`. Do not rewrite old logs.
 - To find unlogged work, compare `git log -1 -- HANDOFF.md` with `git log` on `main`.
 
-Last caught up: **2026-12-09** (Giant mob scale pass, Houzhan Mistfall Cave worldgen & fight staging + `BossArenaLockService` OPEN mode, wyvern animated wingtip wind ribbon trails, smooth wyvern S-brake/hover/landing transitions, inverted A/D roll camera snap fix, and Mythic Giants §24 — Quarry-Gaze the Monolith Giant & multipart Skyridge Colossus; full `gradlew build` passed on Java 21). Previously **2026-12-07** (Claude: ancient gates redesigned as raised ruins; Wyvern taming, 3-day fed growth, saddle & inventory screen, Wyvernhide armor set & bone weapons, and momentum-based riding/flight + camera hooks; Claude: wyvern wind wings, bigger gate portals, Association Ranking window, System mob nameplates, Status LEVEL/POINTS fix; merged on `main` with `PROTOCOL_VERSION` 42). Previously: Young Wyvern art pass (`5a2ca5f`), hidden seal fixes & §23 plan (`0216844`), pure magic combat & design polish; **2026-12-05** 2-day backlog Chapter 2 (Mist Macaques, Houzhan, Mist Doubles, Stolen Relics trial). Also on `claude/mt-destruction`: world-scale magic on `claude/mt-destruction`: terrain tiers for every spell, swelling beams, ultimate sequences, Staff of Condensed Ruin, dread sounds, God Wand art; then minigun blade streams, Blue/Red/Purple Erasure, singularity, sky rift, sky drill, meteor, fissures, all drawn with God Wand's ported shader). Before that, **2026-12-05** (2-day backlog Chapter 2: Mist Macaques, Houzhan the Cloudstep Ape, Mist Doubles, Pillarstone Staff, Stone Circlet, Founding Scripture, Stolen Relics trial, and Elder's Chosen + Mist Mirror on `main`). Previously: Chapter 1 Affinity 2.0 & Lair Framework (`6768075`..`9483230`), Hanging Mist Sect (`6b2c611`..`67043ca`), Goblins & Hobgoblins (`cd7ef2f`..`66ea1b0`)..
+Last caught up: **2026-12-09** (Giant mob scale pass, Houzhan Mistfall Cave worldgen & fight staging + `BossArenaLockService` OPEN mode, wyvern animated wingtip wind ribbon trails, smooth wyvern S-brake/hover/landing transitions, inverted A/D roll camera snap fix, and Mythic Giants §25 — Quarry-Gaze the Monolith Giant & multipart Skyridge Colossus; full `gradlew build` passed on Java 21). Previously **2026-12-07** (Claude: ancient gates redesigned as raised ruins; Wyvern taming, 3-day fed growth, saddle & inventory screen, Wyvernhide armor set & bone weapons, and momentum-based riding/flight + camera hooks; Claude: wyvern wind wings, bigger gate portals, Association Ranking window, System mob nameplates, Status LEVEL/POINTS fix; merged on `main` with `PROTOCOL_VERSION` 42). Previously: Young Wyvern art pass (`5a2ca5f`), hidden seal fixes & §23 plan (`0216844`), pure magic combat & design polish; **2026-12-05** 2-day backlog Chapter 2 (Mist Macaques, Houzhan, Mist Doubles, Stolen Relics trial). Also on `claude/mt-destruction`: world-scale magic on `claude/mt-destruction`: terrain tiers for every spell, swelling beams, ultimate sequences, Staff of Condensed Ruin, dread sounds, God Wand art; then minigun blade streams, Blue/Red/Purple Erasure, singularity, sky rift, sky drill, meteor, fissures, all drawn with God Wand's ported shader). Before that, **2026-12-05** (2-day backlog Chapter 2: Mist Macaques, Houzhan the Cloudstep Ape, Mist Doubles, Pillarstone Staff, Stone Circlet, Founding Scripture, Stolen Relics trial, and Elder's Chosen + Mist Mirror on `main`). Previously: Chapter 1 Affinity 2.0 & Lair Framework (`6768075`..`9483230`), Hanging Mist Sect (`6b2c611`..`67043ca`), Goblins & Hobgoblins (`cd7ef2f`..`66ea1b0`)..
 
 ---
 
@@ -5058,7 +5058,40 @@ Jaime asked to start polishing the two-day Gemini backlog. Magic (another member
 
 ---
 
-### Session Log — 2026-12-09 (Giant Scale Pass, Houzhan Staging, Wyvern Wind/Camera Fixes, Mythic Giants §24)
+### Session Log — 2026-12-09 (Claude: main story plan, §24)
+
+**Context & Direction Check**
+- Owner, through the project chat: add to the plan for what's next that we start fitting the Solo Leveling story into the mod, where it fits, with compromises that put our own ideas first. Planning only, no code (saving Claude usage).
+
+**Changes Made**
+- `DESIGN-DOCUMENT.md` §24 (new): our own lore, five story acts mapped to rank bands and built systems, story pieces per system, a choice ending, the compromises, build order and open questions.
+- `PROGRESS.md`: next item 13 and a plan log line.
+
+**Verification Executed**
+- Docs only; no build needed.
+
+**Remaining Recommendations**
+1. Owner answers the §24f open questions, then Claude writes the Gemini prompt for the story quest framework.
+
+---
+
+### Session Log — 2026-12-09 (Claude: §24 owner answers on Monarchs and the Daily Rite)
+
+**Context & Direction Check**
+- Owner: Monarch classes are one person each, like an authority, unless passed down, lost, or taken/killed by another Monarch; keep the Daily Rite for Monarch holders who are still low level.
+
+**Changes Made**
+- `DESIGN-DOCUMENT.md` §24c: new "One holder per Monarch class" rules; Daily Rite limited to Monarch holders below a level cutoff (proposed 50); §24e and §24f open questions updated. `PROGRESS.md` plan log line.
+
+**Verification Executed**
+- Docs only.
+
+**Remaining Recommendations**
+1. Settled the same day (owner took Claude's recommendations): Daily Rite to level 50, 30 real days offline loses an authority, a Monarch can hold two, nine Crowns, names kept. §24 has no open questions; next is the story quest framework Gemini prompt.
+
+---
+
+### Session Log — 2026-12-09 (Giant Scale Pass, Houzhan Staging, Wyvern Wind/Camera Fixes, Mythic Giants §25)
 
 **Context & Direction Check**
 - Executed all six tasks from `gemini-scale-houzhan-wyvern-fixes.md` in order on `main` with one commit per task.
@@ -5110,15 +5143,14 @@ Jaime asked to start polishing the two-day Gemini backlog. Magic (another member
    - Fixed the free-flight roll controller in `YoungWyvernEntity` using axis-angle turn lean and momentum-preserving tie-breaking near ±180°.
    - Orthonormalized `aimAngles()` in `WyvernCameraHooks`, and updated `riderUp()` + `getPassengerAttachmentPoint()` to use pure quaternion slerp directly in free flight (eliminating first-person and third-person heading-flip twitches).
 
-6. **Task 6 — Mythic Giants (§24: Quarry-Gaze & Skyridge Colossus)**
-   - Authored `DESIGN-DOCUMENT.md` §24.
+6. **Task 6 — Mythic Giants (§25: Quarry-Gaze & Skyridge Colossus)**
+   - Authored `DESIGN-DOCUMENT.md` §25 (renumbered from §24 to keep Claude's §24 main story plan intact).
    - Built `mobs/giant/`: `GiantRules`, `MonolithGiantEntity` (A-rank, ~9.0 blocks, open arena r=44, cracked mana-geode eye ×1.75 weak point on high hits or stagger, `menhir_sweep`, `menhir_crush`, `seismic_stomp`, `boulder_hurl`), `SkyridgeColossusEntity` + `TitanPartEntity` (S-rank, ~19.5 blocks, open arena r=64, 6 dynamic `PartEntity` hitboxes: feet/torso/hands/crown, footstep dust shockwaves + tremor knockback, `titan_hand_slam` ground-pinned ×1.6 hand weak point, `ridge_sweep`, `tremor_stomp`, zero terrain griefing).
    - Built Python 3D generators `tools/mobs/monolith_giant.py` and `tools/mobs/skyridge_colossus.py` using `mobmodel.py`, generating `MonolithGiantModel`, `SkyridgeColossusModel`, shaded textures, and glow layers (`TODO(claude-art)` for review/polish), plus `MonolithGiantPoses/Renderer` and `SkyridgeColossusPoses/Renderer`, affinities, 7 attack JSONs, `#projectzero:bosses`, `Blood.STONE`, rare clearance-checked biome spawns, and lang entries.
 
 **Verification Executed**
 - Full `gradlew.bat build --no-daemon` passed on Java 21 (`21.0.7`).
 - Python 3D model generators ran cleanly (`monolith_giant` 107/128 UV rows, `skyridge_colossus` 144/256 UV rows).
-- Note: `git pull`/`push` to `origin` failed in this environment with `schannel: SEC_E_UNTRUSTED_ROOT`, so all 6 task commits + docs commit are cleanly landed locally on `main` for the owner to push.
 
 **In-Game Test Steps**
 1. **Scale pass:** Summon each scaled mob beside a 1×2 doorway (`houzhan`, `old_mossback`, `spore_mother`, `orc_warboss`, `riftbound_sentinel`, `rootwalker`, `orc_brute`, `warg`, `warg_rider`, `dusk_warden`) and compare against a Mist Macaque / Goblin.

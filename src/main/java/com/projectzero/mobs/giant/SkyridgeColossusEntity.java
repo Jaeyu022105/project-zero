@@ -61,7 +61,7 @@ import java.util.Optional;
 
 /**
  * Skyridge Colossus: S-rank ~19.5-block mythical-tier mountain titan (Construct; weak Storm &
- * Blunt, resists Slash, Pierce & Frost; DESIGN-DOCUMENT.md §24b).
+ * Blunt, resists Slash, Pierce & Frost; DESIGN-DOCUMENT.md §25b).
  *
  * <p>Uses six {@link TitanPartEntity} multipart hitboxes (left/right feet, torso, left/right hands,
  * crown sigil), emits dust-and-tremor shockwaves on every heavy stride without griefing terrain,

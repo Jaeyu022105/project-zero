@@ -6,7 +6,7 @@ import net.minecraft.util.Mth;
 
 /**
  * Five-phase keyframed attack and stagger poses for {@link MonolithGiantModel}
- * (DESIGN-DOCUMENT.md §24a). Stagger drops the giant to one knee, lowering its glowing
+ * (DESIGN-DOCUMENT.md §25a). Stagger drops the giant to one knee, lowering its glowing
  * mana-geode eye lantern to melee height.
  */
 public final class MonolithGiantPoses {

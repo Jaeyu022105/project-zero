@@ -430,7 +430,7 @@ public final class ModEntities {
                             .updateInterval(4)
                             .build("wyvern_bolt"));
 
-    // ---- Mythic Giants (§24): overworld open-arena bosses, never spawned in gate dungeons ----
+    // ---- Mythic Giants (§25): overworld open-arena bosses, never spawned in gate dungeons ----
     public static final RegistryObject<EntityType<com.projectzero.mobs.giant.MonolithGiantEntity>> MONOLITH_GIANT =
             ENTITIES.register("monolith_giant",
                     () -> EntityType.Builder.<com.projectzero.mobs.giant.MonolithGiantEntity>of(

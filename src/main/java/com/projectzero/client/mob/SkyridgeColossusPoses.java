@@ -5,7 +5,7 @@ import com.projectzero.mobs.giant.SkyridgeColossusEntity;
 import net.minecraft.util.Mth;
 
 /**
- * Five-phase monumental poses for {@link SkyridgeColossusModel} (DESIGN-DOCUMENT.md §24b).
+ * Five-phase monumental poses for {@link SkyridgeColossusModel} (DESIGN-DOCUMENT.md §25b).
  * {@code titan_hand_slam} pins the right slab-hand flat on the ground through END_POSE and RECOVER
  * so players can punish the glowing palm weak point.
  */

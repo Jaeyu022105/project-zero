@@ -11,7 +11,7 @@ import net.minecraft.client.renderer.entity.layers.EyesLayer;
 import net.minecraft.resources.ResourceLocation;
 
 /**
- * Renderer for Quarry-Gaze, the Monolith Giant (DESIGN-DOCUMENT §24a), scaled to ~9.0 blocks tall
+ * Renderer for Quarry-Gaze, the Monolith Giant (DESIGN-DOCUMENT §25a), scaled to ~9.0 blocks tall
  * with a glowing mana-geode lantern eye layer.
  */
 public class MonolithGiantRenderer extends MobRenderer<MonolithGiantEntity, MonolithGiantModel> {

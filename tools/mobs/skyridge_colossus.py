@@ -1,4 +1,4 @@
-"""Skyridge Colossus: 3D model and textures (DESIGN-DOCUMENT §24b).
+"""Skyridge Colossus: 3D model and textures (DESIGN-DOCUMENT §25b).
 
 Run from repo root: python tools/mobs/skyridge_colossus.py
 

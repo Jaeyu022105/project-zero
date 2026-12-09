@@ -2,7 +2,7 @@ package com.projectzero.mobs.giant;
 
 /**
  * Balance, scale, hitbox, weak-point, and open-arena constants for Mythic Giants
- * (DESIGN-DOCUMENT.md §24).
+ * (DESIGN-DOCUMENT.md §25).
  */
 public final class GiantRules {
     private GiantRules() {}
