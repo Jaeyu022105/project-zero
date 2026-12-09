@@ -4,7 +4,7 @@ Where the project stands against the plan, in one page. `DESIGN-DOCUMENT.md` is 
 
 **Every agent keeps this file current** (AGENTS.md §3): when you finish or start a piece of work, move it between the lists below, and when the owner adds to the plan, add a line to the plan log at the bottom in the same commit as the design doc change.
 
-Last updated: **2026-12-07**
+Last updated: **2026-12-09**
 
 ---
 
@@ -65,7 +65,8 @@ Last updated: **2026-12-07**
 ## In progress
 - **Ancient gates as raised ruins [Built, needs in-game check]** (§9): plinth 2-4 blocks up, 4 layouts, ring broken in sections, weathered stones, ruins scattered around; `/pz gate spawn <rank> <size> ancient [layout]` (2026-12-07).
 - **Bigger gate portals [Built, needs in-game check]** (roadmap 46): 5x7 / 8x11 / 12x16 with terrain-fit placement and regenerated ancient rings (2026-12-07).
-- **Wyvern taming and riding [Queued for Gemini]** (§23f): prompt `gemini-wyvern-riding.md`; learning-set notes in §23h (2026-12-07).
+- **Wyvern taming, growth, saddle, gear, wingtip wind trails & flight camera fixes [Built, build passed] 2026-12-09** (§23f, §23h): added `WingtipTrailRenderer` camera-facing ribbons sampled from `YoungWyvernModel` wing bones, smoothed S-brake flare/hover/landing transitions with quaternion camera slerp, and eliminated the inverted A/D roll camera snap via wrap-free quaternion-axis `relativeBankDeg`.
+- **Giant scale pass, Houzhan Mistfall Cave staging & Mythic Giants [Built, build passed] 2026-12-09** (§22c, §23a, §24): scaled all large mobs and bosses up to 3.0–7.0 blocks with matching reach/step/tunnel sizes; added `MistfallCaveStructure`, `BossArenaLockService` OPEN mode, and Houzhan's full entrance/50%/20%/death staging; added Mythic Giants **Quarry-Gaze, the Monolith Giant** (~9 blocks) and multipart **Skyridge Colossus** (~19.5 blocks) with Python-generated 3D models (`TODO(claude-art)`).
 
 - **Wyvern look-to-steer flight and air/water effects [Implemented, build pending] 2026-12-07** (§23f): steering toward the rider's free view with momentum and banking, speed-based lift (level flight holds height), W cruise, speed lines, wingtip trails, cloud wisps, water wake, splash-down and dripping.
 - **Wyvern free flight and attack animations [Implemented, build pending] 2026-12-07** (§23f): mouse-driven free flight with A/D roll (manual loops and rolls, synced to other players), scroll-wheel chase distance, eased attack animations, hold-to-attack rider bite/fireball, swimming animation, wing side-face dotted lines removed and finger membranes reach the next finger, wing stamina under the MP bar.
@@ -172,3 +173,4 @@ Additions and changes to the plan, newest last. One line each, with the design d
 - 2026-12-07: Ancient gates redesigned as raised, weathered ruins with layout variants and scattered ruins (owner: they didn't look ancient). Replaces the 2026-11-27 "subtle, not a pedestal" call.
 - 2026-12-07: World-scale magic (§19): God Wand scale, range and animated sequences on all existing spells, the Staff of Condensed Ruin (Mahou Tsukai's explosive staff, our own name), scarier layered sounds, and God Wand's art used with its author's permission.
 - 2026-12-07: Blade spells fire as a minigun, tip first; Erasure becomes a red and blue sphere fusing into a 64-wide purple sphere; God Wand's showcase destruction goes on Collapse Star, Stone Crown's cage, Zero Point, Spiral Drill, Stone Cannon, the golden gates, Watcher's Gate and Starheart Nova, using God Wand's shader with permission (§19).
+- 2026-12-09: Giant scale pass for bosses/large mobs, Houzhan Mistfall Cave worldgen & fight staging with OPEN arena mode (§22c, §23a), animated wyvern wingtip wind ribbons + smooth brake/hover transitions + inverted roll camera fix (§23f), and Mythic Giants family (§24: Quarry-Gaze the Monolith Giant & multipart Skyridge Colossus).

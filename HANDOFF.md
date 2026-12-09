@@ -16,7 +16,7 @@ After every meaningful prompt or implementation pass, update this file with:
 - **Session logs (bottom, oldest first, newest last)** are history. Append one per task using the format `### Session Log â€” YYYY-MM-DD (Short Title)` with **Context & Direction Check**, **Changes Made**, **Verification Executed**, and **Remaining Recommendations**, separated by `---`. Do not rewrite old logs.
 - To find unlogged work, compare `git log -1 -- HANDOFF.md` with `git log` on `main`.
 
-Last caught up: **2026-12-07** (Claude: ancient gates redesigned as raised ruins; Wyvern taming, 3-day fed growth, saddle & inventory screen, Wyvernhide armor set & bone weapons, and momentum-based riding/flight + camera hooks; Claude: wyvern wind wings, bigger gate portals, Association Ranking window, System mob nameplates, Status LEVEL/POINTS fix; merged on `main` with `PROTOCOL_VERSION` 42). Previously: Young Wyvern art pass (`5a2ca5f`), hidden seal fixes & §23 plan (`0216844`), pure magic combat & design polish; **2026-12-05** 2-day backlog Chapter 2 (Mist Macaques, Houzhan, Mist Doubles, Stolen Relics trial). Also on `claude/mt-destruction`: world-scale magic on `claude/mt-destruction`: terrain tiers for every spell, swelling beams, ultimate sequences, Staff of Condensed Ruin, dread sounds, God Wand art; then minigun blade streams, Blue/Red/Purple Erasure, singularity, sky rift, sky drill, meteor, fissures, all drawn with God Wand's ported shader). Before that, **2026-12-05** (2-day backlog Chapter 2: Mist Macaques, Houzhan the Cloudstep Ape, Mist Doubles, Pillarstone Staff, Stone Circlet, Founding Scripture, Stolen Relics trial, and Elder's Chosen + Mist Mirror on `main`). Previously: Chapter 1 Affinity 2.0 & Lair Framework (`6768075`..`9483230`), Hanging Mist Sect (`6b2c611`..`67043ca`), Goblins & Hobgoblins (`cd7ef2f`..`66ea1b0`)..
+Last caught up: **2026-12-09** (Giant mob scale pass, Houzhan Mistfall Cave worldgen & fight staging + `BossArenaLockService` OPEN mode, wyvern animated wingtip wind ribbon trails, smooth wyvern S-brake/hover/landing transitions, inverted A/D roll camera snap fix, and Mythic Giants §24 — Quarry-Gaze the Monolith Giant & multipart Skyridge Colossus; full `gradlew build` passed on Java 21). Previously **2026-12-07** (Claude: ancient gates redesigned as raised ruins; Wyvern taming, 3-day fed growth, saddle & inventory screen, Wyvernhide armor set & bone weapons, and momentum-based riding/flight + camera hooks; Claude: wyvern wind wings, bigger gate portals, Association Ranking window, System mob nameplates, Status LEVEL/POINTS fix; merged on `main` with `PROTOCOL_VERSION` 42). Previously: Young Wyvern art pass (`5a2ca5f`), hidden seal fixes & §23 plan (`0216844`), pure magic combat & design polish; **2026-12-05** 2-day backlog Chapter 2 (Mist Macaques, Houzhan, Mist Doubles, Stolen Relics trial). Also on `claude/mt-destruction`: world-scale magic on `claude/mt-destruction`: terrain tiers for every spell, swelling beams, ultimate sequences, Staff of Condensed Ruin, dread sounds, God Wand art; then minigun blade streams, Blue/Red/Purple Erasure, singularity, sky rift, sky drill, meteor, fissures, all drawn with God Wand's ported shader). Before that, **2026-12-05** (2-day backlog Chapter 2: Mist Macaques, Houzhan the Cloudstep Ape, Mist Doubles, Pillarstone Staff, Stone Circlet, Founding Scripture, Stolen Relics trial, and Elder's Chosen + Mist Mirror on `main`). Previously: Chapter 1 Affinity 2.0 & Lair Framework (`6768075`..`9483230`), Hanging Mist Sect (`6b2c611`..`67043ca`), Goblins & Hobgoblins (`cd7ef2f`..`66ea1b0`)..
 
 ---
 
@@ -5055,5 +5055,81 @@ Jaime asked to start polishing the two-day Gemini backlog. Magic (another member
 **Remaining Recommendations**
 1. Owner pass in PZ Sandbox: drill cone, Stone Cannon meteor, fissures on flat land.
 2. To open the sandbox again: `$env:JAVA_TOOL_OPTIONS="-Dprojectzero.sandbox.world=PZ_Sandbox"; .\gradlew runClient`, or pick "PZ Sandbox" from the world list.
+
+---
+
+### Session Log — 2026-12-09 (Giant Scale Pass, Houzhan Staging, Wyvern Wind/Camera Fixes, Mythic Giants §24)
+
+**Context & Direction Check**
+- Executed all six tasks from `gemini-scale-houzhan-wyvern-fixes.md` in order on `main` with one commit per task.
+- Originality rule followed strictly: all silhouettes, names, palettes, moves, and arenas are original to Project Zero (Houzhan keeps his stone-plated grey-white fur & calcite circlet with zero gold/cape/plumes; Quarry-Gaze uses a hollow stone brow with a cracked amethyst-amber mana geode lantern and chained menhir; Skyridge Colossus is a ridge-backed basalt/granite titan with alpine moss terraces and three vertical ice-cyan rune slits).
+
+**Changes Made**
+
+1. **Task 1 — Giant scale pass (hitboxes, renderers, combat reach, pathing, spawning)**
+   - Added per-mob `SCALE` constants in `ApeRules`, `RootwalkerRules`, `PlantRules`, `OrcRules`, `DuskbornRules`, and `SentinelRules`, deriving `*_WIDTH`/`*_HEIGHT` and applying `poseStack.scale(...)` + scaled shadow radii in `HouzhanRenderer`, `MistDoubleRenderer.ApeMist`, `OldMossbackRenderer`, `RootwalkerRenderer`, `SporeMotherRenderer`, `OrcRenderer`, `WargRenderer`, `DuskElfRenderer`, `DuskbornRenderer`, and `RiftboundSentinelRenderer` (no model geometry modified).
+   - Before/after hitbox heights (blocks) & HP adjustments (kept rank-balanced; slight heft bumps noted):
+     - **Houzhan**: `2.75 → 6.19` (`×2.25`, width `2.48`, HP `180 → 210`, step `1.6`, turn `20`)
+     - **Mist Double (Houzhan copy)**: dynamic `getDefaultDimensions` (`2.48 × 6.19` for boss copies, `0.65 × 1.90` for player Mist Mirror)
+     - **Old Mossback**: `3.20 → 7.00` (`×2.1875`, width `4.27`, HP `195 → 225`, step `2.0`, turn `14`)
+     - **Spore Mother**: `2.85 → 5.50` (`×1.93`, width `3.57`, HP `165 → 190`, step `1.5`, turn `16`)
+     - **Orc Warboss**: `2.80 → 4.80` (`×1.715`, width `2.32`, HP `220 → 250`, step `1.6`, turn `18`)
+     - **Riftbound Sentinel**: `2.60 → 5.67` (`RENDER_SCALE 1.4 → 3.052`, width `1.96`, HP `120 → 135`, step `1.6`, turn `18`)
+     - **Rootwalker**: `2.75 → 4.50` (`×1.636`, width `1.88`, HP `65 → 74`, step `1.5`, turn `16`)
+     - **Orc Brute / Ravager / Bonecaller / Warg Rider**: `2.0–2.2 → 3.30 / 3.12 / 3.00 / 3.00` (`×1.50–1.52`, step `1.25`)
+     - **Warg**: `1.05 → 1.84` (`×1.75`, width `2.01`, step `1.5`, custom `getPassengerAttachmentPoint` seat at `y = 1.32, fwd = 0.15`)
+     - **Duskborn Warden**: `2.35 → 3.20` (`×1.362`, width `1.23`, HP `82 → 92`, step `1.25`, turn `20`)
+     - Small mobs (Mist Macaques, Goblins, Slimes, Snapjaw/Spitbloom) left small for size contrast.
+   - Scaled 37 attack JSON files in `data/projectzero/enemy_attacks/**` (zero range gaps), widened `GateDungeonArena` tunnels (`w 4–5`, `h 7–8`) and boss caverns (`r 24–27`, `h 24`), enlarged `/pz lair test` arena (`r = 18`, height `14`, gates `5×8`), scaled `MobNameplateRenderer` fade distances for tall mobs, and added full-AABB clearance checks (`checkLargeMonsterSpawnRules` / `checkLargeMobSpawnRules`) in `ModEntities`.
+
+2. **Task 2 — Houzhan fight staging & Mistfall Cave**
+   - Documented staging in `DESIGN-DOCUMENT.md` §22c and marked §23a open arenas **[Built]**.
+   - Added multi-chunk worldgen structure `MistfallCaveStructure` + `MistfallCavePiece` (`ModStructures`, `data/projectzero/worldgen/structure(_set)/mistfall_cave.json`, `sky_pillars` tag) plus `/pz lair mistfall`: ~40 blocks across, 24 high, 4 banded leap pillars, rear stacked stone throne, mist-plum trees, falling water curtain, `LairSealMarkerBlock` mist wall, `LairHeartBlock`, and static Pillar Way bridge to a neighbouring pillar top (`TODO(physics-bridge)` for §15 bridge deck swap & cut).
+   - Extended `BossArenaLockService` with `OPEN` arena mode (`OpenArena`: centre, radius, boss leash, 10 s empty reset) and `LairHeartBlockEntity.setOpenMode(...)`.
+   - Built `mobs/ape/HouzhanArena.java` + upgraded `HouzhanEntity`, `HouzhanPoses`, `HouzhanRenderer`:
+     - Seated motionless on throne (`STAGE_THRONE`, eyes dim) → 50t (2.5 s) non-locking entrance beat (`STAGE_INTRO`, eyes ignite, macaques screech & scatter, rise/shoulder-roll/staff-plant pose, System boss title/bar, mouth seals, mutual invulnerability).
+     - 50% HP Phase 1 → 2 transition (40t invulnerable): pillar leap, non-griefing visual falling banded rock debris that shatters into particles on impact, knee-height valley mist flood, darkened cave, Mist Doubles opener.
+     - 20% HP stretch phase: shatters mist wall and switches to `BossArenaLockService` OPEN mode (`r = 48`) out onto the Pillar Way.
+     - Arena reactions: `pillar_slam` dust shockwave ring + fading cracked-stone decals (`160t`), leap takeoff/landing rock dust.
+     - 50t death beat: stagger → kneel → staff shrinks → valley mist clears and light returns before drops.
+     - Full wipe/retreat reset restoring HP, throne pose, phase, mist, floor decals, and macaques.
+     - Added placeholder pitched-vanilla `ModSounds` hooks (`boss.houzhan.intro|phase_two|stretch|pillar_slam|death`) in `ModSounds.java` & `sounds.json`.
+
+3. **Task 3 — Wyvern animated wingtip wind ribbon trails**
+   - Added `YoungWyvernModel.wingtipWorldPositions(entity, partialTick)` and `wingDownstroke(...)` mirroring the exact wing bone hierarchy (`body → arm → forearm → hand → finger_0` tip).
+   - Created `client/mount/WingtipTrailRenderer.java` rendering 28-sample camera-facing translucent triangle-strip vortex streaks in `RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS` (width `0.08–0.14 × visualScale()`, soft white alpha up to `0.28` fading to 0 at tail, scaling with airspeed, `turnIntensity()`, and downstroke; hidden when hovering, folded, or in water).
+   - Removed vanilla wingtip `CLOUD` puffs from `YoungWyvernEntity.tickFlightEffects()` and updated y~192 cloud-layer wisps to spawn along the wing span drifting back in the slipstream.
+
+4. **Task 4 — Smooth wyvern forward → S brake/hover & landing transitions**
+   - Added `HOVER_TRANSITION_TICKS = 16` (~0.8 s), `HOVER_ENTER_SPEED = 0.28`, `FLARE_PITCH_UP_DEG = -16.0F`, `HOVER_ORIENT_SLERP = 0.16F`, `CAMERA_TRANSITION_SECONDS = 0.75F` in `WyvernRidingRules`.
+   - `YoungWyvernEntity` now enters a flared nose-up brake transition when pressing S in free flight, bleeding speed on an ease-out curve and slerping `orient`/`aim` level before softly entering hover with the player's exact view yaw/pitch preserved (never auto-levels during normal free flight). Same smooth easing applies when pressing W back into free flight or landing.
+   - `WyvernCameraHooks` blends between free-flight `aim` and normal hover/ground camera via smooth-step quaternion slerp without resetting `chaseDistance`.
+
+5. **Task 5 — Inverted wyvern A/D roll camera snap fix**
+   - Replaced the wrapping `wyvern.flightTiltRoll() * 0.15F` roll term (which jumped ~54° when `tiltRoll` wrapped ±180° inverted) with a wrap-free quaternion-axis `YoungWyvernEntity.relativeBankDeg(partial)`.
+   - Fixed the free-flight roll controller in `YoungWyvernEntity` using axis-angle turn lean and momentum-preserving tie-breaking near ±180°.
+   - Orthonormalized `aimAngles()` in `WyvernCameraHooks`, and updated `riderUp()` + `getPassengerAttachmentPoint()` to use pure quaternion slerp directly in free flight (eliminating first-person and third-person heading-flip twitches).
+
+6. **Task 6 — Mythic Giants (§24: Quarry-Gaze & Skyridge Colossus)**
+   - Authored `DESIGN-DOCUMENT.md` §24.
+   - Built `mobs/giant/`: `GiantRules`, `MonolithGiantEntity` (A-rank, ~9.0 blocks, open arena r=44, cracked mana-geode eye ×1.75 weak point on high hits or stagger, `menhir_sweep`, `menhir_crush`, `seismic_stomp`, `boulder_hurl`), `SkyridgeColossusEntity` + `TitanPartEntity` (S-rank, ~19.5 blocks, open arena r=64, 6 dynamic `PartEntity` hitboxes: feet/torso/hands/crown, footstep dust shockwaves + tremor knockback, `titan_hand_slam` ground-pinned ×1.6 hand weak point, `ridge_sweep`, `tremor_stomp`, zero terrain griefing).
+   - Built Python 3D generators `tools/mobs/monolith_giant.py` and `tools/mobs/skyridge_colossus.py` using `mobmodel.py`, generating `MonolithGiantModel`, `SkyridgeColossusModel`, shaded textures, and glow layers (`TODO(claude-art)` for review/polish), plus `MonolithGiantPoses/Renderer` and `SkyridgeColossusPoses/Renderer`, affinities, 7 attack JSONs, `#projectzero:bosses`, `Blood.STONE`, rare clearance-checked biome spawns, and lang entries.
+
+**Verification Executed**
+- Full `gradlew.bat build --no-daemon` passed on Java 21 (`21.0.7`).
+- Python 3D model generators ran cleanly (`monolith_giant` 107/128 UV rows, `skyridge_colossus` 144/256 UV rows).
+- Note: `git pull`/`push` to `origin` failed in this environment with `schannel: SEC_E_UNTRUSTED_ROOT`, so all 6 task commits + docs commit are cleanly landed locally on `main` for the owner to push.
+
+**In-Game Test Steps**
+1. **Scale pass:** Summon each scaled mob beside a 1×2 doorway (`houzhan`, `old_mossback`, `spore_mother`, `orc_warboss`, `riftbound_sentinel`, `rootwalker`, `orc_brute`, `warg`, `warg_rider`, `dusk_warden`) and compare against a Mist Macaque / Goblin.
+2. **Houzhan staging:** Run `/pz lair mistfall` (or `/locate structure projectzero:mistfall_cave` in Sky Pillars), walk across the cave mouth to watch the non-locking entrance beat and macaque scatter, fight past 50% (pillar leap + rockfall + knee mist + Mist Doubles), past 20% (mist wall shatters onto Pillar Way in OPEN mode), test wipe/retreat reset, and kill to verify the kneel + mist-clearing death beat.
+3. **Wyvern wind trails:** Fly an adult wyvern through fast turns, dives, and flapping climbs; verify thin white streaks track the moving wingtips in waves and disappear when hovering, landed, or swimming.
+4. **Wyvern brake & inverted roll:** Fly forward at cruise/dive speed and press S (verify smooth ~0.8 s flare into hover with zero camera snap), then press W back into flight and land. Next fly a loop to stop upside down, and hold A for a full 360° and D for a full 360° in both first and third person, at slow and fast speed — verify zero camera jump.
+5. **Mythic giants:** Summon `projectzero:monolith_giant` (test high/stagger geode-eye weak-point hits and boulder hurl) and `projectzero:skyridge_colossus` (test footstep shockwaves, hitting individual `PartEntity` feet/crown/pinned slam-hand weak points, and open-arena leash/reset).
+
+**Open TODOs**
+- `TODO(claude-art)`: Review & polish 3D models/textures for `MonolithGiant` and `SkyridgeColossus`, and add dedicated `geode_eye_core` / `titan_keystone` drop item art.
+- `TODO(physics-bridge)`: Upgrade Mistfall Cave's static Pillar Way bridge deck to §15 swaying physics bridges and add Houzhan's bridge-cut event in `beginStretchPhase`.
+- `TODO(titan-climbing)`: Dynamic limb climbing up `SkyridgeColossus`'s pinned forearm during `titan_hand_slam` recovery.
 
 ---
