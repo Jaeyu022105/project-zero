@@ -39,17 +39,24 @@ public final class PlantRules {
     public static final int RIFT_VINE_MAX_PER_BREAK = 4;
 
     // ---- The Spore Mother (C-rank Capwood biome lord, Plant) ----
-    /** Real creature size: massive towering fungal matriarch. */
-    public static final float SPORE_MOTHER_WIDTH = 1.85F;
-    public static final float SPORE_MOTHER_HEIGHT = 2.85F;
-    public static final double SPORE_MOTHER_HEALTH = 165.0;
-    public static final double SPORE_MOTHER_ATTACK = 8.0;
+    /** Visual and hitbox scale factor (raises 2.85 base model to 5.5 blocks tall). */
+    public static final float SPORE_MOTHER_SCALE = 1.93F;
+    public static final float SPORE_MOTHER_BASE_WIDTH = 1.85F;
+    public static final float SPORE_MOTHER_BASE_HEIGHT = 2.85F;
+    /** Real creature size: massive 5.5-block fungal matriarch. */
+    public static final float SPORE_MOTHER_WIDTH = SPORE_MOTHER_BASE_WIDTH * SPORE_MOTHER_SCALE;
+    public static final float SPORE_MOTHER_HEIGHT = SPORE_MOTHER_BASE_HEIGHT * SPORE_MOTHER_SCALE;
+    public static final float SPORE_MOTHER_STEP_HEIGHT = 1.5F;
+    public static final double SPORE_MOTHER_PREFERRED_RANGE = 6.8;
+    public static final int SPORE_MOTHER_TURN_SPEED = 16;
+    public static final double SPORE_MOTHER_HEALTH = 190.0;
+    public static final double SPORE_MOTHER_ATTACK = 9.0;
     public static final double SPORE_MOTHER_ARMOR = 5.0;
-    public static final double SPORE_MOTHER_KB_RESIST = 0.85;
-    public static final double SPORE_MOTHER_SPEED = 0.20;
-    public static final double SPORE_CLOUD_RADIUS = 6.0;
+    public static final double SPORE_MOTHER_KB_RESIST = 0.94;
+    public static final double SPORE_MOTHER_SPEED = 0.22;
+    public static final double SPORE_CLOUD_RADIUS = 9.0;
     public static final int TENDRIL_GRAB_MAX_TICKS = 50;
-    public static final double TENDRIL_PULL_STRENGTH = 0.24;
+    public static final double TENDRIL_PULL_STRENGTH = 0.26;
     public static final int MAX_HATCHED_SNAPJAWS = 3;
-    public static final double BUD_SCAN_RADIUS = 20.0;
+    public static final double BUD_SCAN_RADIUS = 24.0;
 }

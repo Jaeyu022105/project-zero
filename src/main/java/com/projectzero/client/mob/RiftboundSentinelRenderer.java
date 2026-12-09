@@ -22,7 +22,7 @@ public class RiftboundSentinelRenderer
     public static final ResourceLocation TEXTURE = ProjectZero.id("textures/entity/riftbound_sentinel.png");
 
     public RiftboundSentinelRenderer(EntityRendererProvider.Context ctx) {
-        super(ctx, new SentinelModel(ctx.bakeLayer(ModelLayers.PLAYER)), 0.75F);
+        super(ctx, new SentinelModel(ctx.bakeLayer(ModelLayers.PLAYER)), 0.75F * SentinelRules.SCALE);
     }
 
     @Override

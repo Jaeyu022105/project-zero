@@ -33,8 +33,10 @@ public class OrcBonecallerEntity extends AbstractOrcEntity {
         return Monster.createMonsterAttributes()
                 .add(Attributes.MAX_HEALTH, OrcRules.BONECALLER_HEALTH)
                 .add(Attributes.ATTACK_DAMAGE, OrcRules.BONECALLER_ATTACK)
+                .add(Attributes.KNOCKBACK_RESISTANCE, OrcRules.BONECALLER_KB_RESIST)
                 .add(Attributes.MOVEMENT_SPEED, OrcRules.BONECALLER_SPEED)
-                .add(Attributes.FOLLOW_RANGE, 30.0);
+                .add(Attributes.STEP_HEIGHT, OrcRules.BONECALLER_STEP_HEIGHT)
+                .add(Attributes.FOLLOW_RANGE, 34.0);
     }
 
     @Override

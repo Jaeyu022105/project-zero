@@ -97,6 +97,7 @@ public class RiftboundSentinelEntity extends Monster implements EnemyAttackMob {
                 .add(Attributes.MOVEMENT_SPEED, SentinelRules.MOVEMENT_SPEED)
                 .add(Attributes.KNOCKBACK_RESISTANCE, SentinelRules.KNOCKBACK_RESISTANCE)
                 .add(Attributes.ARMOR, SentinelRules.ARMOR)
+                .add(Attributes.STEP_HEIGHT, SentinelRules.STEP_HEIGHT)
                 .add(Attributes.FOLLOW_RANGE, SentinelRules.FOLLOW_RANGE);
     }
 
@@ -119,6 +120,16 @@ public class RiftboundSentinelEntity extends Monster implements EnemyAttackMob {
 
         this.targetSelector.addGoal(1, new HurtByTargetGoal(this));
         this.targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, true));
+    }
+
+    @Override
+    public int getHeadRotSpeed() {
+        return SentinelRules.TURN_SPEED;
+    }
+
+    @Override
+    public AABB getBoundingBoxForCulling() {
+        return super.getBoundingBoxForCulling().inflate(2.0, 1.5, 2.0);
     }
 
     @Override

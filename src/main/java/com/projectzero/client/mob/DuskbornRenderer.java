@@ -33,7 +33,8 @@ public class DuskbornRenderer<T extends AbstractDuskbornEntity>
     @Override
     protected void scale(T entity, PoseStack poseStack, float partialTick) {
         if (entity instanceof DuskWardenEntity) {
-            poseStack.scale(1.28F, 1.28F, 1.28F);
+            float s = 1.28F * com.projectzero.mobs.duskborn.DuskbornRules.WARDEN_SCALE;
+            poseStack.scale(s, s, s);
         } else {
             poseStack.scale(1.0F, 1.02F, 1.0F);
         }

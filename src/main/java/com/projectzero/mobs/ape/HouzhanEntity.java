@@ -89,7 +89,8 @@ public class HouzhanEntity extends Monster implements EnemyAttackMob, LairLord {
                 .add(Attributes.ARMOR, ApeRules.HOUZHAN_ARMOR)
                 .add(Attributes.KNOCKBACK_RESISTANCE, ApeRules.HOUZHAN_KB_RESIST)
                 .add(Attributes.MOVEMENT_SPEED, ApeRules.HOUZHAN_SPEED)
-                .add(Attributes.FOLLOW_RANGE, 40.0);
+                .add(Attributes.STEP_HEIGHT, ApeRules.HOUZHAN_STEP_HEIGHT)
+                .add(Attributes.FOLLOW_RANGE, 48.0);
     }
 
     @Override
@@ -104,12 +105,22 @@ public class HouzhanEntity extends Monster implements EnemyAttackMob, LairLord {
     @Override
     protected void registerGoals() {
         this.goalSelector.addGoal(0, new FloatGoal(this));
-        this.goalSelector.addGoal(2, new EnemyApproachGoal(this, attackController, 1.05, 4.5, 0.35F));
+        this.goalSelector.addGoal(2, new EnemyApproachGoal(this, attackController, 1.05, ApeRules.HOUZHAN_PREFERRED_RANGE, 0.35F));
         this.goalSelector.addGoal(7, new LookAtPlayerGoal(this, Player.class, 20.0F));
         this.goalSelector.addGoal(8, new RandomLookAroundGoal(this));
 
         this.targetSelector.addGoal(1, new HurtByTargetGoal(this));
         this.targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, true));
+    }
+
+    @Override
+    public int getHeadRotSpeed() {
+        return ApeRules.HOUZHAN_TURN_SPEED;
+    }
+
+    @Override
+    public net.minecraft.world.phys.AABB getBoundingBoxForCulling() {
+        return super.getBoundingBoxForCulling().inflate(2.5, 1.5, 2.5);
     }
 
     @Override

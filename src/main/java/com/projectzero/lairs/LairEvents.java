@@ -75,17 +75,18 @@ public final class LairEvents {
             return 0;
         }
 
-        int r = 12;
+        // Spacious test arena sized for 6-7 block biome lords.
+        int r = 18;
         BlockPos center = player.blockPosition().offset(0, 0, r + 4).below();
         for (int dx = -r; dx <= r; dx++) {
             for (int dz = -r; dz <= r; dz++) {
                 BlockPos floor = center.offset(dx, 0, dz);
                 level.setBlock(floor, Blocks.DEEPSLATE_BRICKS.defaultBlockState(), 3);
                 boolean rim = Math.abs(dx) == r || Math.abs(dz) == r;
-                boolean gate = (Math.abs(dx) == r && Math.abs(dz) <= 1) || (Math.abs(dz) == r && Math.abs(dx) <= 1);
-                for (int dy = 1; dy <= 5; dy++) {
+                boolean gate = (Math.abs(dx) == r && Math.abs(dz) <= 2) || (Math.abs(dz) == r && Math.abs(dx) <= 2);
+                for (int dy = 1; dy <= 14; dy++) {
                     BlockPos p = floor.above(dy);
-                    if (rim && !gate && dy <= 4) {
+                    if (rim && !gate && dy <= 8) {
                         level.setBlock(p, Blocks.DEEPSLATE_BRICKS.defaultBlockState(), 3);
                     } else {
                         level.setBlock(p, Blocks.AIR.defaultBlockState(), 3);
@@ -95,8 +96,8 @@ public final class LairEvents {
         }
 
         List<BlockPos> seals = new ArrayList<>();
-        for (int s = -1; s <= 1; s++) {
-            for (int dy = 1; dy <= 3; dy++) {
+        for (int s = -2; s <= 2; s++) {
+            for (int dy = 1; dy <= 7; dy++) {
                 seals.add(center.offset(s, dy, -r));
                 seals.add(center.offset(s, dy, r));
                 seals.add(center.offset(-r, dy, s));

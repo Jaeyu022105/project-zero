@@ -101,7 +101,10 @@ public final class MobNameplateRenderer {
         // Wyverns are Monsters that implement OwnableEntity: a tamed one keeps its gate name, so check the owner too.
         if (mob instanceof net.minecraft.world.entity.OwnableEntity o && o.getOwnerUUID() != null) return;
         double dist = Math.sqrt(mc.getEntityRenderDispatcher().distanceToSqr(mob));
-        float alpha = 1F - Mth.clamp((float) (dist - FADE_START) / (MAX_DIST - FADE_START), 0F, 1F);
+        float distScale = Math.max(1.0F, anchorHeight(mob) / 3.0F);
+        float fadeStart = FADE_START * distScale;
+        float maxDist = MAX_DIST * distScale;
+        float alpha = 1F - Mth.clamp((float) (dist - fadeStart) / (maxDist - fadeStart), 0F, 1F);
         if (mob.deathTime > 0) alpha *= 1F - Mth.clamp(mob.deathTime / 8F, 0F, 1F);
         if (alpha < 0.05F) return;
 

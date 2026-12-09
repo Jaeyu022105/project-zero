@@ -76,6 +76,27 @@ public class MistDoubleEntity extends PathfinderMob {
     }
 
     @Override
+    public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
+        super.onSyncedDataUpdated(key);
+        if (DATA_PLAYER_OWNED.equals(key)) {
+            this.refreshDimensions();
+        }
+    }
+
+    @Override
+    public net.minecraft.world.entity.EntityDimensions getDefaultDimensions(net.minecraft.world.entity.Pose pose) {
+        if (isPlayerOwned()) {
+            return net.minecraft.world.entity.EntityDimensions.scalable(0.65F, 1.9F);
+        }
+        return net.minecraft.world.entity.EntityDimensions.scalable(ApeRules.HOUZHAN_WIDTH, ApeRules.HOUZHAN_HEIGHT);
+    }
+
+    @Override
+    public float maxUpStep() {
+        return isPlayerOwned() ? super.maxUpStep() : ApeRules.HOUZHAN_STEP_HEIGHT;
+    }
+
+    @Override
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         super.defineSynchedData(builder);
         builder.define(DATA_PLAYER_OWNED, false);
@@ -105,10 +126,12 @@ public class MistDoubleEntity extends PathfinderMob {
     private void burstIntoFog() {
         if (this.isRemoved()) return;
         if (this.level() instanceof ServerLevel sLevel) {
-            sLevel.playSound(null, this.getX(), this.getY() + 1.0, this.getZ(),
+            double midY = this.getY() + this.getBbHeight() * 0.45;
+            double spread = Math.max(1.4, this.getBbWidth() * 0.75);
+            sLevel.playSound(null, this.getX(), midY, this.getZ(),
                     SoundEvents.BREEZE_DEFLECT, SoundSource.HOSTILE, 0.9F, 0.7F);
-            sLevel.sendParticles(ParticleTypes.CLOUD, this.getX(), this.getY() + 1.1, this.getZ(),
-                    28, 1.4, 0.9, 1.4, 0.06);
+            sLevel.sendParticles(ParticleTypes.CLOUD, this.getX(), midY, this.getZ(),
+                    isPlayerOwned() ? 28 : 55, spread, this.getBbHeight() * 0.35, spread, 0.07);
 
             AABB box = this.getBoundingBox().inflate(ApeRules.MIST_FOG_RADIUS);
             boolean playerOwned = isPlayerOwned();

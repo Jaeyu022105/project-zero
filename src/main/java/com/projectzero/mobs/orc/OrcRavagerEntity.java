@@ -25,8 +25,10 @@ public class OrcRavagerEntity extends AbstractOrcEntity {
         return Monster.createMonsterAttributes()
                 .add(Attributes.MAX_HEALTH, OrcRules.RAVAGER_HEALTH)
                 .add(Attributes.ATTACK_DAMAGE, OrcRules.RAVAGER_ATTACK)
+                .add(Attributes.KNOCKBACK_RESISTANCE, OrcRules.RAVAGER_KB_RESIST)
                 .add(Attributes.MOVEMENT_SPEED, OrcRules.RAVAGER_SPEED)
-                .add(Attributes.FOLLOW_RANGE, 28.0);
+                .add(Attributes.STEP_HEIGHT, OrcRules.RAVAGER_STEP_HEIGHT)
+                .add(Attributes.FOLLOW_RANGE, 32.0);
     }
 
     @Override

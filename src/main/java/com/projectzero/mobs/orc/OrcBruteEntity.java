@@ -25,7 +25,8 @@ public class OrcBruteEntity extends AbstractOrcEntity {
                 .add(Attributes.ARMOR, OrcRules.BRUTE_ARMOR)
                 .add(Attributes.KNOCKBACK_RESISTANCE, OrcRules.BRUTE_KB_RESIST)
                 .add(Attributes.MOVEMENT_SPEED, OrcRules.BRUTE_SPEED)
-                .add(Attributes.FOLLOW_RANGE, 28.0);
+                .add(Attributes.STEP_HEIGHT, OrcRules.BRUTE_STEP_HEIGHT)
+                .add(Attributes.FOLLOW_RANGE, 32.0);
     }
 
     @Override

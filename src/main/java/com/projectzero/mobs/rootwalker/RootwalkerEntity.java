@@ -62,7 +62,8 @@ public class RootwalkerEntity extends Monster implements EnemyAttackMob {
                 .add(Attributes.ARMOR, RootwalkerRules.ROOTWALKER_ARMOR)
                 .add(Attributes.KNOCKBACK_RESISTANCE, RootwalkerRules.ROOTWALKER_KB_RESIST)
                 .add(Attributes.MOVEMENT_SPEED, RootwalkerRules.ROOTWALKER_SPEED)
-                .add(Attributes.FOLLOW_RANGE, 28.0);
+                .add(Attributes.STEP_HEIGHT, RootwalkerRules.ROOTWALKER_STEP_HEIGHT)
+                .add(Attributes.FOLLOW_RANGE, 32.0);
     }
 
     @Override
@@ -110,10 +111,20 @@ public class RootwalkerEntity extends Monster implements EnemyAttackMob {
     @Override
     protected void registerGoals() {
         this.goalSelector.addGoal(0, new FloatGoal(this));
-        this.goalSelector.addGoal(2, new EnemyApproachGoal(this, attackController, 1.0, 3.0, 22.0F));
+        this.goalSelector.addGoal(2, new EnemyApproachGoal(this, attackController, 1.0, RootwalkerRules.ROOTWALKER_PREFERRED_RANGE, 22.0F));
         this.goalSelector.addGoal(7, new LookAtPlayerGoal(this, Player.class, 8.0F));
 
         this.targetSelector.addGoal(1, new HurtByTargetGoal(this));
+    }
+
+    @Override
+    public int getHeadRotSpeed() {
+        return RootwalkerRules.ROOTWALKER_TURN_SPEED;
+    }
+
+    @Override
+    public net.minecraft.world.phys.AABB getBoundingBoxForCulling() {
+        return super.getBoundingBoxForCulling().inflate(1.5, 1.0, 1.5);
     }
 
     @Override

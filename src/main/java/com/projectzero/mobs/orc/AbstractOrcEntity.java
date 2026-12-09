@@ -91,10 +91,19 @@ public abstract class AbstractOrcEntity extends Monster implements EnemyAttackMo
         return data;
     }
 
+    protected double preferredApproachRange() {
+        return OrcRules.ORC_PREFERRED_RANGE;
+    }
+
+    @Override
+    public int getHeadRotSpeed() {
+        return OrcRules.ORC_TURN_SPEED;
+    }
+
     @Override
     protected void registerGoals() {
         this.goalSelector.addGoal(0, new FloatGoal(this));
-        this.goalSelector.addGoal(2, new EnemyApproachGoal(this, attackController, 1.05, 2.5, 30.0F));
+        this.goalSelector.addGoal(2, new EnemyApproachGoal(this, attackController, 1.05, preferredApproachRange(), 30.0F));
         this.goalSelector.addGoal(6, new WaterAvoidingRandomStrollGoal(this, 0.8));
         this.goalSelector.addGoal(7, new LookAtPlayerGoal(this, Player.class, 10.0F));
         this.goalSelector.addGoal(8, new RandomLookAroundGoal(this));

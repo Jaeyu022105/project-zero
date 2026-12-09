@@ -96,7 +96,8 @@ public class SporeMotherEntity extends Monster implements EnemyAttackMob, LairLo
                 .add(Attributes.ARMOR, PlantRules.SPORE_MOTHER_ARMOR)
                 .add(Attributes.KNOCKBACK_RESISTANCE, PlantRules.SPORE_MOTHER_KB_RESIST)
                 .add(Attributes.MOVEMENT_SPEED, PlantRules.SPORE_MOTHER_SPEED)
-                .add(Attributes.FOLLOW_RANGE, 36.0);
+                .add(Attributes.STEP_HEIGHT, PlantRules.SPORE_MOTHER_STEP_HEIGHT)
+                .add(Attributes.FOLLOW_RANGE, 44.0);
     }
 
     @Override
@@ -115,12 +116,22 @@ public class SporeMotherEntity extends Monster implements EnemyAttackMob, LairLo
     @Override
     protected void registerGoals() {
         this.goalSelector.addGoal(0, new FloatGoal(this));
-        this.goalSelector.addGoal(2, new EnemyApproachGoal(this, attackController, 0.95, 4.5, 25.0F));
+        this.goalSelector.addGoal(2, new EnemyApproachGoal(this, attackController, 0.95, PlantRules.SPORE_MOTHER_PREFERRED_RANGE, 25.0F));
         this.goalSelector.addGoal(7, new LookAtPlayerGoal(this, Player.class, 16.0F));
         this.goalSelector.addGoal(8, new RandomLookAroundGoal(this));
 
         this.targetSelector.addGoal(1, new HurtByTargetGoal(this));
         this.targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, true));
+    }
+
+    @Override
+    public int getHeadRotSpeed() {
+        return PlantRules.SPORE_MOTHER_TURN_SPEED;
+    }
+
+    @Override
+    public AABB getBoundingBoxForCulling() {
+        return super.getBoundingBoxForCulling().inflate(2.5, 1.5, 2.5);
     }
 
     @Override
@@ -142,23 +153,23 @@ public class SporeMotherEntity extends Monster implements EnemyAttackMob, LairLo
 
         Entity victim = sLevel.getEntity(grabbedTargetId);
         if (!(victim instanceof LivingEntity living) || !living.isAlive()
-                || living.distanceToSqr(this) > 16.0 * 16.0) {
+                || living.distanceToSqr(this) > 22.0 * 22.0) {
             releaseGrab(false);
             return;
         }
 
         grabTicksRemaining--;
-        Vec3 toBoss = this.position().add(0.0, 0.8, 0.0).subtract(living.position().add(0.0, 0.5, 0.0));
+        Vec3 toBoss = this.position().add(0.0, this.getBbHeight() * 0.4, 0.0).subtract(living.position().add(0.0, 0.5, 0.0));
         double dist = toBoss.length();
-        if (dist > 1.8) {
+        if (dist > 3.2) {
             Vec3 pull = toBoss.normalize().scale(PlantRules.TENDRIL_PULL_STRENGTH);
             living.setDeltaMovement(pull.x, Math.max(0.04, pull.y * 0.5), pull.z);
             living.hurtMarked = true;
         }
         // Particle trail showing the tendril line between boss and grabbed target.
-        for (int i = 1; i <= 5; i++) {
-            double frac = i / 6.0;
-            Vec3 p = living.position().add(0.0, 0.9, 0.0).lerp(this.position().add(0.0, 1.3, 0.0), frac);
+        for (int i = 1; i <= 7; i++) {
+            double frac = i / 8.0;
+            Vec3 p = living.position().add(0.0, 0.9, 0.0).lerp(this.position().add(0.0, this.getBbHeight() * 0.55, 0.0), frac);
             sLevel.sendParticles(ParticleTypes.SPORE_BLOSSOM_AIR, p.x, p.y, p.z, 1, 0.05, 0.05, 0.05, 0.0);
         }
         if (grabTicksRemaining <= 0) {
@@ -244,8 +255,8 @@ public class SporeMotherEntity extends Monster implements EnemyAttackMob, LairLo
             SnapjawEntity bud = ModEntities.SNAPJAW.get().create(sLevel);
             if (bud == null) continue;
             double angle = this.random.nextDouble() * Math.PI * 2.0;
-            double sx = this.getX() + Math.cos(angle) * 2.8;
-            double sz = this.getZ() + Math.sin(angle) * 2.8;
+            double sx = this.getX() + Math.cos(angle) * 4.2;
+            double sz = this.getZ() + Math.sin(angle) * 4.2;
             bud.moveTo(sx, this.getY() + 0.2, sz, this.getYRot(), 0.0F);
             bud.reveal(this.getTarget());
             sLevel.sendParticles(ParticleTypes.COMPOSTER, sx, this.getY() + 0.6, sz, 12, 0.3, 0.3, 0.3, 0.05);

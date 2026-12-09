@@ -60,7 +60,23 @@ public class OrcWarbossEntity extends AbstractOrcEntity implements LairLord {
                 .add(Attributes.ARMOR, OrcRules.WARBOSS_ARMOR)
                 .add(Attributes.KNOCKBACK_RESISTANCE, OrcRules.WARBOSS_KB_RESIST)
                 .add(Attributes.MOVEMENT_SPEED, OrcRules.WARBOSS_SPEED)
-                .add(Attributes.FOLLOW_RANGE, 40.0);
+                .add(Attributes.STEP_HEIGHT, OrcRules.WARBOSS_STEP_HEIGHT)
+                .add(Attributes.FOLLOW_RANGE, 44.0);
+    }
+
+    @Override
+    protected double preferredApproachRange() {
+        return OrcRules.WARBOSS_PREFERRED_RANGE;
+    }
+
+    @Override
+    public int getHeadRotSpeed() {
+        return OrcRules.WARBOSS_TURN_SPEED;
+    }
+
+    @Override
+    public AABB getBoundingBoxForCulling() {
+        return super.getBoundingBoxForCulling().inflate(2.0, 1.5, 2.0);
     }
 
     @Override

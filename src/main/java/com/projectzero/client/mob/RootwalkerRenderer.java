@@ -4,6 +4,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.projectzero.ProjectZero;
 import com.projectzero.mobs.rootwalker.RootwalkerEntity;
+import com.projectzero.mobs.rootwalker.RootwalkerRules;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
@@ -14,7 +15,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.FastColor;
 
 /**
- * Rootwalker: model and texture from {@code tools/mobs/treant.py}, at its real size. The sap-green glow in
+ * Rootwalker: model and texture from {@code tools/mobs/treant.py}, scaled to 4.5 blocks tall. The sap-green glow in
  * its eye hollows fades in as it wakes and is dark while it sleeps, so a sleeping one passes for a tree.
  */
 public class RootwalkerRenderer extends MobRenderer<RootwalkerEntity, RootwalkerModel> {
@@ -22,7 +23,7 @@ public class RootwalkerRenderer extends MobRenderer<RootwalkerEntity, Rootwalker
     private static final RenderType EYES = RenderType.eyes(ProjectZero.id("textures/entity/rootwalker_eyes.png"));
 
     public RootwalkerRenderer(EntityRendererProvider.Context ctx) {
-        super(ctx, new RootwalkerModel(ctx.bakeLayer(RootwalkerModel.LAYER)), 0.9F);
+        super(ctx, new RootwalkerModel(ctx.bakeLayer(RootwalkerModel.LAYER)), 0.9F * RootwalkerRules.ROOTWALKER_SCALE);
         this.addLayer(new RenderLayer<>(this) {
             @Override
             public void render(PoseStack poseStack, MultiBufferSource buffer, int packedLight, RootwalkerEntity entity,
@@ -36,6 +37,12 @@ public class RootwalkerRenderer extends MobRenderer<RootwalkerEntity, Rootwalker
                         FastColor.ARGB32.color(a, a, a, a));
             }
         });
+    }
+
+    @Override
+    protected void scale(RootwalkerEntity entity, PoseStack poseStack, float partialTick) {
+        float s = RootwalkerRules.ROOTWALKER_SCALE;
+        poseStack.scale(s, s, s);
     }
 
     @Override

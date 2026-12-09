@@ -29,8 +29,10 @@ public class WargRiderEntity extends AbstractOrcEntity {
         return Monster.createMonsterAttributes()
                 .add(Attributes.MAX_HEALTH, OrcRules.RIDER_HEALTH)
                 .add(Attributes.ATTACK_DAMAGE, OrcRules.RIDER_ATTACK)
+                .add(Attributes.KNOCKBACK_RESISTANCE, OrcRules.RIDER_KB_RESIST)
                 .add(Attributes.MOVEMENT_SPEED, OrcRules.RIDER_SPEED)
-                .add(Attributes.FOLLOW_RANGE, 30.0);
+                .add(Attributes.STEP_HEIGHT, OrcRules.RIDER_STEP_HEIGHT)
+                .add(Attributes.FOLLOW_RANGE, 34.0);
     }
 
     @Override

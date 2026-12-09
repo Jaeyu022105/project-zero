@@ -24,7 +24,18 @@ public class DuskWardenEntity extends AbstractDuskbornEntity {
                 .add(Attributes.ARMOR, DuskbornRules.WARDEN_ARMOR)
                 .add(Attributes.KNOCKBACK_RESISTANCE, DuskbornRules.WARDEN_KB_RESIST)
                 .add(Attributes.MOVEMENT_SPEED, DuskbornRules.WARDEN_SPEED)
-                .add(Attributes.FOLLOW_RANGE, 30.0);
+                .add(Attributes.STEP_HEIGHT, DuskbornRules.WARDEN_STEP_HEIGHT)
+                .add(Attributes.FOLLOW_RANGE, 34.0);
+    }
+
+    @Override
+    protected double preferredApproachRange() {
+        return DuskbornRules.WARDEN_PREFERRED_RANGE;
+    }
+
+    @Override
+    public int getHeadRotSpeed() {
+        return DuskbornRules.WARDEN_TURN_SPEED;
     }
 
     @Override

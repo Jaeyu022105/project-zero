@@ -65,16 +65,21 @@ public final class ClientModEvents {
         event.registerEntityRenderer(ModEntities.SPORE_MOTHER.get(), com.projectzero.client.mob.SporeMotherRenderer::new);
         event.registerEntityRenderer(ModEntities.POISON_SEED.get(), com.projectzero.client.mob.PoisonSeedRenderer::new);
         event.registerEntityRenderer(ModEntities.ORC_BRUTE.get(),
-                com.projectzero.client.mob.OrcRenderer.factory(com.projectzero.client.mob.OrcModel.BRUTE, "orc_brute", 0.8F));
+                com.projectzero.client.mob.OrcRenderer.factory(com.projectzero.client.mob.OrcModel.BRUTE, "orc_brute", 0.8F,
+                        com.projectzero.mobs.orc.OrcRules.BRUTE_SCALE));
         event.registerEntityRenderer(ModEntities.ORC_RAVAGER.get(),
-                com.projectzero.client.mob.OrcRenderer.factory(com.projectzero.client.mob.OrcModel.RAVAGER, "orc_ravager", 0.7F));
+                com.projectzero.client.mob.OrcRenderer.factory(com.projectzero.client.mob.OrcModel.RAVAGER, "orc_ravager", 0.7F,
+                        com.projectzero.mobs.orc.OrcRules.RAVAGER_SCALE));
         event.registerEntityRenderer(ModEntities.ORC_BONECALLER.get(),
-                com.projectzero.client.mob.OrcRenderer.factory(com.projectzero.client.mob.OrcModel.BONECALLER, "orc_bonecaller", 0.65F));
+                com.projectzero.client.mob.OrcRenderer.factory(com.projectzero.client.mob.OrcModel.BONECALLER, "orc_bonecaller", 0.65F,
+                        com.projectzero.mobs.orc.OrcRules.BONECALLER_SCALE));
         event.registerEntityRenderer(ModEntities.WARG.get(), com.projectzero.client.mob.WargRenderer::new);
         event.registerEntityRenderer(ModEntities.WARG_RIDER.get(),
-                com.projectzero.client.mob.OrcRenderer.factory(com.projectzero.client.mob.OrcModel.RIDER, "warg_rider", 0.65F));
+                com.projectzero.client.mob.OrcRenderer.factory(com.projectzero.client.mob.OrcModel.RIDER, "warg_rider", 0.65F,
+                        com.projectzero.mobs.orc.OrcRules.RIDER_SCALE));
         event.registerEntityRenderer(ModEntities.ORC_WARBOSS.get(),
-                com.projectzero.client.mob.OrcRenderer.factory(com.projectzero.client.mob.OrcModel.WARBOSS, "orc_warboss", 1.1F));
+                com.projectzero.client.mob.OrcRenderer.factory(com.projectzero.client.mob.OrcModel.WARBOSS, "orc_warboss", 1.1F,
+                        com.projectzero.mobs.orc.OrcRules.WARBOSS_SCALE));
         event.registerEntityRenderer(ModEntities.ROOTWALKER.get(), com.projectzero.client.mob.RootwalkerRenderer::new);
         event.registerEntityRenderer(ModEntities.OLD_MOSSBACK.get(), com.projectzero.client.mob.OldMossbackRenderer::new);
         event.registerEntityRenderer(ModEntities.ROOT_BOULDER.get(), com.projectzero.client.mob.RootBoulderRenderer::new);
@@ -87,7 +92,8 @@ public final class ClientModEvents {
         event.registerEntityRenderer(ModEntities.HEXWEAVER.get(),
                 com.projectzero.client.mob.DuskElfRenderer.factory(com.projectzero.client.mob.DuskElfModel.HEXWEAVER, "hexweaver", 0.5F));
         event.registerEntityRenderer(ModEntities.DUSK_WARDEN.get(),
-                com.projectzero.client.mob.DuskElfRenderer.factory(com.projectzero.client.mob.DuskElfModel.WARDEN, "dusk_warden", 0.7F));
+                com.projectzero.client.mob.DuskElfRenderer.factory(com.projectzero.client.mob.DuskElfModel.WARDEN, "dusk_warden", 0.7F,
+                        com.projectzero.mobs.duskborn.DuskbornRules.WARDEN_SCALE));
         event.registerEntityRenderer(ModEntities.DUSK_BOLT.get(), com.projectzero.client.mob.DuskBoltRenderer::new);
         event.registerEntityRenderer(ModEntities.YOUNG_WYVERN.get(), com.projectzero.client.mob.YoungWyvernRenderer::new);
         event.registerEntityRenderer(ModEntities.WYVERN_BOLT.get(), com.projectzero.client.mob.WyvernBoltRenderer::new);

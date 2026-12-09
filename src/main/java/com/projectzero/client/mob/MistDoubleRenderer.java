@@ -53,6 +53,12 @@ public class MistDoubleRenderer extends EntityRenderer<MistDoubleEntity> {
         }
 
         @Override
+        protected void scale(MistDoubleEntity entity, PoseStack poseStack, float partialTick) {
+            float s = com.projectzero.mobs.ape.ApeRules.HOUZHAN_SCALE;
+            poseStack.scale(s, s, s);
+        }
+
+        @Override
         public ResourceLocation getTextureLocation(MistDoubleEntity entity) {
             return APE_MIST;
         }

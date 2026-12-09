@@ -140,18 +140,18 @@ public final class GateDungeonArena {
             prev = next;
         }
 
-        // Boss cavern straight-ish ahead.
+        // Boss cavern straight-ish ahead (sized generously for 5.5+ block tall bosses).
         Cave boss = null;
         for (int attempt = 0; attempt < 20 && boss == null; attempt++) {
             double h = (random.nextDouble() - 0.5) * 0.6;
-            int r = 22 + random.nextInt(4);
+            int r = 24 + random.nextInt(4);
             double dist = prev.reach() + r + 12 + attempt * 2;
             Cave c = new Cave(Kind.BOSS, (int) Math.round(prev.x + Math.sin(h) * dist), sea ? o.getY() - 10 : prev.floor,
-                    (int) Math.round(prev.z + Math.cos(h) * dist), r, r, sea ? 22 : 20);
+                    (int) Math.round(prev.z + Math.cos(h) * dist), r, r, sea ? 25 : 24);
             if (fits(caves, c, 6)) boss = c;
         }
         if (boss == null) {
-            boss = new Cave(Kind.BOSS, prev.x, prev.floor, (int) (prev.z + prev.reach() + 48), 22, 22, 20);
+            boss = new Cave(Kind.BOSS, prev.x, prev.floor, (int) (prev.z + prev.reach() + 50), 24, 24, 24);
         }
         caves.add(boss);
         tunnels.add(tunnel(prev, boss, random));
@@ -190,7 +190,8 @@ public final class GateDungeonArena {
         double mx = (a.x + b.x) / 2.0, mz = (a.z + b.z) / 2.0;
         double dx = b.x - a.x, dz = b.z - a.z, len = Math.max(1, Math.hypot(dx, dz));
         double off = (random.nextDouble() - 0.5) * Math.min(16, len * 0.35);
-        return new Tunnel(a, b, mx - dz / len * off, mz + dx / len * off, 3 + random.nextInt(2), 5 + random.nextInt(2));
+        // Wide and tall enough so 3-5 block mobs (Orcs, Rootwalkers, Dusk Wardens) never wedge in tunnels.
+        return new Tunnel(a, b, mx - dz / len * off, mz + dx / len * off, 4 + random.nextInt(2), 7 + random.nextInt(2));
     }
 
     public static Vec3 entranceSpawn(int slot) {

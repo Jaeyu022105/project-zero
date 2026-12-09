@@ -82,7 +82,8 @@ public class OldMossbackEntity extends Monster implements EnemyAttackMob, LairLo
                 .add(Attributes.ARMOR, RootwalkerRules.MOSSBACK_ARMOR)
                 .add(Attributes.KNOCKBACK_RESISTANCE, RootwalkerRules.MOSSBACK_KB_RESIST)
                 .add(Attributes.MOVEMENT_SPEED, RootwalkerRules.MOSSBACK_SPEED)
-                .add(Attributes.FOLLOW_RANGE, 38.0);
+                .add(Attributes.STEP_HEIGHT, RootwalkerRules.MOSSBACK_STEP_HEIGHT)
+                .add(Attributes.FOLLOW_RANGE, 44.0);
     }
 
     @Override
@@ -96,12 +97,22 @@ public class OldMossbackEntity extends Monster implements EnemyAttackMob, LairLo
     @Override
     protected void registerGoals() {
         this.goalSelector.addGoal(0, new FloatGoal(this));
-        this.goalSelector.addGoal(2, new EnemyApproachGoal(this, attackController, 0.95, 3.8, 22.0F));
+        this.goalSelector.addGoal(2, new EnemyApproachGoal(this, attackController, 0.95, RootwalkerRules.MOSSBACK_PREFERRED_RANGE, 22.0F));
         this.goalSelector.addGoal(7, new LookAtPlayerGoal(this, Player.class, 16.0F));
         this.goalSelector.addGoal(8, new RandomLookAroundGoal(this));
 
         this.targetSelector.addGoal(1, new HurtByTargetGoal(this));
         this.targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, true));
+    }
+
+    @Override
+    public int getHeadRotSpeed() {
+        return RootwalkerRules.MOSSBACK_TURN_SPEED;
+    }
+
+    @Override
+    public AABB getBoundingBoxForCulling() {
+        return super.getBoundingBoxForCulling().inflate(3.0, 1.5, 3.0);
     }
 
     @Override
@@ -138,7 +149,7 @@ public class OldMossbackEntity extends Monster implements EnemyAttackMob, LairLo
             Vec3 pt = this.position().add(flat.scale(dist));
             sLevel.sendParticles(ParticleTypes.COMPOSTER, pt.x, pt.y + 0.4, pt.z, 12, 0.45, 0.45, 0.45, 0.06);
             sLevel.sendParticles(ParticleTypes.CAMPFIRE_COSY_SMOKE, pt.x, pt.y + 0.2, pt.z, 3, 0.25, 0.2, 0.25, 0.02);
-            AABB cell = new AABB(pt.x - 1.1, pt.y - 0.5, pt.z - 1.1, pt.x + 1.1, pt.y + 2.0, pt.z + 1.1);
+            AABB cell = new AABB(pt.x - 1.5, pt.y - 0.5, pt.z - 1.5, pt.x + 1.5, pt.y + 2.5, pt.z + 1.5);
             for (LivingEntity victim : sLevel.getEntitiesOfClass(LivingEntity.class, cell,
                     e -> e != this && e.isAlive())) {
                 victim.hurt(this.damageSources().mobAttack(this), RootwalkerRules.ROOT_LINE_DAMAGE);

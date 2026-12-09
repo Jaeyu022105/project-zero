@@ -32,11 +32,16 @@ public final class DuskbornRules {
     public static final double HEXWEAVER_SPEED = 0.28;
 
     // ---- Dusk Warden (A-rank, Spirit) ----
-    public static final float WARDEN_WIDTH = 0.90F;
-    public static final float WARDEN_HEIGHT = 2.35F;
-    public static final double WARDEN_HEALTH = 82.0;
-    public static final double WARDEN_ATTACK = 11.0;
+    /** Visual and hitbox scale factor (raises 2.35 base model to 3.2 blocks tall). */
+    public static final float WARDEN_SCALE = 1.362F;
+    public static final float WARDEN_WIDTH = 0.90F * WARDEN_SCALE;
+    public static final float WARDEN_HEIGHT = 2.35F * WARDEN_SCALE; // 3.20 blocks
+    public static final float WARDEN_STEP_HEIGHT = 1.25F;
+    public static final double WARDEN_PREFERRED_RANGE = 3.8;
+    public static final int WARDEN_TURN_SPEED = 20;
+    public static final double WARDEN_HEALTH = 92.0;
+    public static final double WARDEN_ATTACK = 11.5;
     public static final double WARDEN_ARMOR = 8.0;
-    public static final double WARDEN_KB_RESIST = 0.75;
-    public static final double WARDEN_SPEED = 0.25;
+    public static final double WARDEN_KB_RESIST = 0.85;
+    public static final double WARDEN_SPEED = 0.27;
 }

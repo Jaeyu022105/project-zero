@@ -45,8 +45,10 @@ public class WargEntity extends Monster implements EnemyAttackMob {
         return Monster.createMonsterAttributes()
                 .add(Attributes.MAX_HEALTH, OrcRules.WARG_HEALTH)
                 .add(Attributes.ATTACK_DAMAGE, OrcRules.WARG_ATTACK)
+                .add(Attributes.KNOCKBACK_RESISTANCE, OrcRules.WARG_KB_RESIST)
                 .add(Attributes.MOVEMENT_SPEED, OrcRules.WARG_SPEED)
-                .add(Attributes.FOLLOW_RANGE, 30.0);
+                .add(Attributes.STEP_HEIGHT, OrcRules.WARG_STEP_HEIGHT)
+                .add(Attributes.FOLLOW_RANGE, 34.0);
     }
 
     @Override
@@ -60,13 +62,24 @@ public class WargEntity extends Monster implements EnemyAttackMob {
     @Override
     protected void registerGoals() {
         this.goalSelector.addGoal(0, new FloatGoal(this));
-        this.goalSelector.addGoal(2, new EnemyApproachGoal(this, attackController, 1.15, 2.2, 35.0F));
+        this.goalSelector.addGoal(2, new EnemyApproachGoal(this, attackController, 1.15, OrcRules.WARG_PREFERRED_RANGE, 35.0F));
         this.goalSelector.addGoal(6, new WaterAvoidingRandomStrollGoal(this, 0.85));
         this.goalSelector.addGoal(7, new LookAtPlayerGoal(this, Player.class, 10.0F));
         this.goalSelector.addGoal(8, new RandomLookAroundGoal(this));
 
         this.targetSelector.addGoal(1, new HurtByTargetGoal(this, WargEntity.class, AbstractOrcEntity.class).setAlertOthers());
         this.targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, true));
+    }
+
+    @Override
+    protected net.minecraft.world.phys.Vec3 getPassengerAttachmentPoint(
+            net.minecraft.world.entity.Entity passenger,
+            net.minecraft.world.entity.EntityDimensions dimensions,
+            float partialTick) {
+        float yawRad = (float) Math.toRadians(net.minecraft.util.Mth.rotLerp(partialTick, this.yBodyRotO, this.yBodyRot));
+        double fwdX = -net.minecraft.util.Mth.sin(yawRad) * OrcRules.WARG_RIDER_SEAT_FORWARD;
+        double fwdZ = net.minecraft.util.Mth.cos(yawRad) * OrcRules.WARG_RIDER_SEAT_FORWARD;
+        return new net.minecraft.world.phys.Vec3(fwdX, OrcRules.WARG_RIDER_SEAT_Y, fwdZ);
     }
 
     @Override
