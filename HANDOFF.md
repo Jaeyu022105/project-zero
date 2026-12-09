@@ -5087,6 +5087,6 @@ Jaime asked to start polishing the two-day Gemini backlog. Magic (another member
 - Docs only.
 
 **Remaining Recommendations**
-1. Owner: Daily Rite level cutoff, offline limit before an authority is lost, and whether a Monarch can hold two authorities.
+1. Settled the same day (owner took Claude's recommendations): Daily Rite to level 50, 30 real days offline loses an authority, a Monarch can hold two, nine Crowns, names kept. §24 has no open questions; next is the story quest framework Gemini prompt.
 
 ---

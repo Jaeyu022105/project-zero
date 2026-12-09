@@ -1208,14 +1208,14 @@ Each act lines up with a hunter rank band (§9) and the main path (§16), so the
 ### 24c. Story pieces, mapped to our systems
 
 - **The System as a character** (§11): it speaks more as the story goes on. Act I: dry notices. Act II: it judges. Act V: it admits it was built, and by whom. Same blue windows; only the wording and a rare golden "Weaver" window change.
-- **Daily Rite** (owner decision 2026-12-09: **Monarch classes only**, while still low level; our take on the daily training quest): a player who holds a Monarch class gets a daily System quest with three routes to pick from (combat, gathering, travel) until they pass a level cutoff (proposed: level 50, tune by playtest). Finishing it gives stat points and a streak bonus. Skipping it opens a small **Reckoning Ground** around the player at the next dawn, a short survival wave that reuses the sealed-zone code (§9). It is the System hurrying a weak Monarch to grow before rivals find them. Off in creative.
+- **Daily Rite** (owner decision 2026-12-09: **Monarch classes only**, while still low level; our take on the daily training quest): a player who holds a Monarch class gets a daily System quest with three routes to pick from (combat, gathering, travel) until they reach **level 50** (owner approved 2026-12-09; tune by playtest). Finishing it gives stat points and a streak bonus. Skipping it opens a small **Reckoning Ground** around the player at the next dawn, a short survival wave that reuses the sealed-zone code (§9). It is the System hurrying a weak Monarch to grow before rivals find them. Off in creative.
 - **The mentor and the sick NPC:** the player's personal stake (the family motive). A town NPC who looked after the player falls into mana sickness in Act II; the Stillwater Draught from Thornkeep wakes them in Act III, and they become a trainer (§16b). Keeps the "protect someone" theme without copying the family.
 - **Betrayal in gates** (the hunters who abandon the hero): Association bounties sometimes come from a rogue guild that wants a bait hunter. Clues in the dialogue; surviving it opens a **rogue hunter** bounty line and a reputation choice (§22i faction standing).
 - **The raised army** (the shadow army): stays the Monarch path only (§8, §13), so it is rare and earned. Raised enemies get grades of our own: **Thrall, Vanguard, Champion, Warlord, Sovereign Marshal**, shown in the companion roster (§13). Bosses and biome lords can be raised; mythical beasts cannot (they belong to the continent's seal).
 - **One holder per Monarch class** (owner decision 2026-12-09): every Monarch class exists **once per server**, like an authority, not a job. While someone holds it, nobody else can roll or be re-awakened into it (Mirror Dungeon trials and Library cards skip held Monarch classes). It changes hands only when it is:
   - **passed down:** the holder names an heir through a System window; the heir must meet the class's level and trial needs;
-  - **lost:** the holder rerolls their job, or stays offline past a long limit (owner to set), and the class goes back to the pool;
-  - **taken or killed by another Monarch:** a Monarch who kills a Monarch in PvP (or wins a formal challenge) takes the fallen one's authority. The killer keeps their own class and gains the victim's as a second authority, or passes it on (owner to decide which).
+  - **lost:** the holder rerolls their job, or stays offline for **30 real days** (owner approved 2026-12-09), and the class goes back to the pool;
+  - **taken or killed by another Monarch:** a Monarch who kills a Monarch in PvP (or wins a formal challenge) takes the fallen one's authority. The killer **keeps both**: their own class stays their job and the victim's becomes a second authority with its domain powers (owner approved 2026-12-09). They can pass either one down later.
   - A server-wide [System] notice announces every change of hands. Story flags (24d) follow the authority, so a new holder inherits the "take a crown" ending.
 - **Raised dragon and flying mount** (the flying mount): already ours. Wyverns (§23f) are the everyday flyers; the raised dragon (§13) is the Monarch's showcase.
 - **Elite hunters** (the national-level hunters): five to seven named NPC Paragons in the advanced cities, each the master of an NPC guild (§23d). They are rivals in Act III, allies in Act V, and some can die in Crown events (world-first notices, §21b).
@@ -1251,7 +1251,7 @@ The source ends by undoing time. A sandbox cannot do that, so ours is a choice i
 6. **Paragons, Crown events and the ending** (late; after continents and hidden realms).
 
 **Open questions for the owner:**
-- ~~Daily Rite?~~ Answered 2026-12-09: only for Monarch holders while low level. Open: the level cutoff (proposed 50).
-- ~~Monarch classes unique per server?~~ Answered 2026-12-09: yes, one holder each; changes hands by passing down, loss, or being taken or killed by another Monarch. Open: offline limit before a class is lost; whether a Monarch who takes a second authority keeps both.
-- How many Sundered Crowns: nine, or one per continent?
-- Names: Sundered Crowns, Veilkeepers, the Weaver, Paragon rank. Keep or rename?
+- ~~Daily Rite?~~ Answered 2026-12-09: only for Monarch holders while low level. Cutoff: level 50.
+- ~~Monarch classes unique per server?~~ Answered 2026-12-09: yes, one holder each; changes hands by passing down, loss, or being taken or killed by another Monarch. Offline limit 30 real days; a Monarch who takes another's authority keeps both.
+- ~~How many Crowns?~~ Nine (owner approved 2026-12-09).
+- ~~Names?~~ Kept: Sundered Crowns, Veilkeepers, the Weaver, Paragon rank (owner approved 2026-12-09).
