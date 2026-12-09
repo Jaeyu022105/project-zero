@@ -26,9 +26,9 @@ import java.util.Set;
  * Loads JSON-driven main story acts from {@code data/<ns>/story/acts/*.json} (DESIGN-DOCUMENT.md §24f).
  */
 public final class StoryRegistry extends SimpleJsonResourceReloadListener {
-    public static final StoryRegistry INSTANCE = new StoryRegistry();
     private static final Gson GSON = new GsonBuilder().create();
     private static final String DIRECTORY = "story/acts";
+    public static final StoryRegistry INSTANCE = new StoryRegistry();
 
     private static volatile List<StoryAct> ORDERED_ACTS = List.of();
     private static volatile Map<String, StoryAct> BY_ID = Map.of();

@@ -5196,7 +5196,7 @@ Jaime asked to start polishing the two-day Gemini backlog. Magic (another member
 - **Add a new objective type:** Create a class in `com.projectzero.story.objective` implementing `StoryObjectiveHandler` (return unique uppercase `id()` and override whichever hook fits: `checkPassive`, `onKill`, `onGateClear`, `onLevelUp`, `onFlagChanged`, `findMarker`, `formatObjective`) and register one instance in `StoryObjectiveRegistry`.
 
 **Verification Executed**
-- Full `gradlew.bat build --no-daemon` passed on Java 21 (`21.0.7`) after Task 1 (`ca8608a`) and after Task 2 (`61fa15d`, 0 errors).
+- Full `gradlew.bat build --no-daemon` passed on Java 21 (`21.0.7`) after Task 1 (`ca8608a`), Task 2 (`61fa15d`), and the static-initializer fix in `StoryRegistry` (`GSON`/`DIRECTORY` initialized before `INSTANCE` so world creation reload never hits null `Gson`).
 - Validated `act0_test.json` and `en_us.json` via Python `json.load`.
 
 **In-Game Test Steps**
