@@ -923,94 +923,37 @@ public class YoungWyvernModel extends HierarchicalModel<YoungWyvernEntity> {
         leg.foot.xRot -= stride * 0.3F - tuck * 0.6F;
     }
 
+    /** Outer tip X of {@code left_finger_0} / {@code right_finger_0} in model pixels (24.8 + 1.6 = 26.4). */
+    private static final float WINGTIP_FINGER_TIP_PX = 26.4F;
+
     /**
-     * Exact world-space positions of the left ([0]) and right ([1]) outer wingtips
-     * ({@code finger_0} claw tip) computed with the same wing-bone hierarchy, flap phase,
-     * fold, dive sweep, flare, bank, and body tilt as {@link #setupAnim} and {@link YoungWyvernRenderer}.
+     * Measures the exact world-space positions of the left and right outermost wingtips
+     * ({@code finger_0} claw end) directly from the live posed {@link ModelPart} chain and the
+     * {@link com.mojang.blaze3d.vertex.PoseStack} already configured by {@link YoungWyvernRenderer}.
+     *
+     * <p>Because this reads the exact bones that were just drawn this frame (including flap, fold,
+     * dive sweep, hover flare, bank, attacks, swimming, visualScale, and stunt bodyTilt), the
+     * recorded tip never drifts or swaps sides.
      */
-    public static net.minecraft.world.phys.Vec3[] wingtipWorldPositions(YoungWyvernEntity entity, float partialTick) {
-        float ageInTicks = entity.tickCount + partialTick;
-        float fold = entity.wingFold(partialTick);
-        float open = 1F - fold;
-        float air = entity.airspeed(partialTick);
-        float climb = entity.climb(partialTick);
-        float dive = Mth.clamp((-climb - 0.35F) / 0.4F, 0F, 1F) * open;
-        float flare = Math.max(
-                Mth.clamp((0.12F - air) / 0.12F, 0F, 1F) * Mth.clamp(-climb * 5F, 0F, 1F) * open * (1F - dive),
-                entity.isHoverTransitioning() ? 0.85F * open : 0F);
-        float bank = entity.bank(partialTick) * Mth.DEG_TO_RAD * open;
-        float breathRate = 0.06F + 0.05F * open;
-        float breath = Mth.sin(ageInTicks * breathRate) * 0.03F;
+    public void recordWorldWingtips(YoungWyvernEntity entity, com.mojang.blaze3d.vertex.PoseStack renderPose,
+                                    net.minecraft.world.phys.Vec3 camPos, long nanos) {
+        net.minecraft.world.phys.Vec3 leftTip = measureWingtipWorld(left, renderPose, camPos);
+        net.minecraft.world.phys.Vec3 rightTip = measureWingtipWorld(right, renderPose, camPos);
+        entity.recordWingtips(leftTip, rightTip, nanos);
+    }
 
-        float bodyXRot = breath - flare * 0.45F;
-        float bodyZRot = 0F;
-        if (!entity.bodyTurnedByRenderer()) {
-            bodyZRot += bank * 0.6F;
-            bodyXRot += Mth.clamp(-climb * 0.9F, -0.5F, 0.6F) * open;
-        }
-
-        float p = ageInTicks * 0.32F;
-        float flap = Mth.sin(p);
-        boolean gliding = climb < -0.05F && dive < 0.5F;
-        float flapAmp = open * (gliding ? 0.10F : 0.6F) * (1F - dive) * (1F - flare * 0.4F);
-
-        double ex = Mth.lerp(partialTick, entity.xo, entity.getX());
-        double ey = Mth.lerp(partialTick, entity.yo, entity.getY());
-        double ez = Mth.lerp(partialTick, entity.zo, entity.getZ());
-        float yBodyRot = Mth.rotLerp(partialTick, entity.yBodyRotO, entity.yBodyRot);
-
-        org.joml.Matrix4f base = new org.joml.Matrix4f();
-        base.rotateY((180.0F - yBodyRot) * Mth.DEG_TO_RAD);
-        org.joml.Quaternionf tilt = entity.bodyTilt(partialTick, yBodyRot);
-        if (tilt.x != 0.0F || tilt.y != 0.0F || tilt.z != 0.0F) {
-            float h = entity.stuntPivotHeight();
-            base.translate(0.0F, h, 0.0F);
-            base.rotate(new org.joml.Quaternionf(-tilt.x, tilt.y, -tilt.z, tilt.w));
-            base.translate(0.0F, -h, 0.0F);
-        }
-        float v = entity.visualScale();
-        base.scale(v, v, v);
-        base.scale(-1.0F, -1.0F, 1.0F);
-        base.translate(0.0F, -1.501F, 0.0F);
-
-        // body bone (0, 4.4, 2)
-        base.translate(0.0F, 4.4F / 16.0F, 2.0F / 16.0F);
-        base.rotateZ(bodyZRot);
-        base.rotateX(bodyXRot);
-
-        net.minecraft.world.phys.Vec3[] tips = new net.minecraft.world.phys.Vec3[2];
-        for (int idx = 0; idx < 2; idx++) {
-            float s = idx == 0 ? 1.0F : -1.0F;
-            org.joml.Matrix4f m = new org.joml.Matrix4f(base);
-
-            // wing_arm rest: (6.5*s, -4.5, -8.5), rot (0, -0.1*s, -0.3*s)
-            float armX = FOLD_ARM[0] * fold;
-            float armY = -0.1F * s + s * FOLD_ARM[1] * fold - s * dive * 0.9F + s * flare * 0.55F;
-            float armZ = -0.3F * s + s * FOLD_ARM[2] * fold
-                    + s * (flap + 0.25F) * flapAmp + bank * 0.35F - s * dive * 0.35F - s * flare * 0.3F;
-            applyPart(m, 6.5F * s, -4.5F, -8.5F, armX, armY, armZ);
-
-            // wing_forearm rest: (12.5*s, 0, 0), rot (0, 0.4*s, 0.05*s)
-            float foreX = FOLD_FOREARM[0] * fold;
-            float foreY = 0.4F * s + s * FOLD_FOREARM[1] * fold - s * dive * 0.7F;
-            float foreZ = 0.05F * s + s * FOLD_FOREARM[2] * fold + s * Mth.sin(p - 0.7F) * flapAmp * 0.6F;
-            applyPart(m, 12.5F * s, 0.0F, 0.0F, foreX, foreY, foreZ);
-
-            // wing_hand rest: (16.8*s, 0, 0), rot (0, -0.25*s, 0)
-            float handX = FOLD_HAND[0] * fold;
-            float handY = -0.25F * s + s * FOLD_HAND[1] * fold + s * dive * 0.9F;
-            float handZ = s * FOLD_HAND[2] * fold + s * Mth.sin(p - 1.3F) * flapAmp * 0.45F;
-            applyPart(m, 16.8F * s, 0.0F, 0.0F, handX, handY, handZ);
-
-            // finger_0 rest: (1.2*s, 0, 0), rot (0, -0.1*s, 0), tip at (26.0*s, 0, 0)
-            float finY = -0.1F * s + s * FOLD_FINGERS[0] * fold;
-            float finZ = s * Mth.sin(p - 1.6F) * flapAmp * 0.12F;
-            applyPart(m, 1.2F * s, 0.0F, 0.0F, 0.0F, finY, finZ);
-
-            org.joml.Vector4f pt = m.transform(new org.joml.Vector4f(26.0F * s / 16.0F, 0.0F, 0.0F, 1.0F));
-            tips[idx] = new net.minecraft.world.phys.Vec3(ex + pt.x, ey + pt.y, ez + pt.z);
-        }
-        return tips;
+    private net.minecraft.world.phys.Vec3 measureWingtipWorld(Wing w, com.mojang.blaze3d.vertex.PoseStack poseStack,
+                                                              net.minecraft.world.phys.Vec3 camPos) {
+        poseStack.pushPose();
+        body.translateAndRotate(poseStack);
+        w.arm.translateAndRotate(poseStack);
+        w.forearm.translateAndRotate(poseStack);
+        w.hand.translateAndRotate(poseStack);
+        w.fingers[0].translateAndRotate(poseStack);
+        org.joml.Vector4f tip = new org.joml.Vector4f(w.side * WINGTIP_FINGER_TIP_PX / 16.0F, 0.0F, 0.0F, 1.0F);
+        poseStack.last().pose().transform(tip);
+        poseStack.popPose();
+        return new net.minecraft.world.phys.Vec3(camPos.x + tip.x, camPos.y + tip.y, camPos.z + tip.z);
     }
 
     /** 0..1 intensity of the current wing downstroke for brightening vortex ribbons. */
@@ -1024,12 +967,5 @@ public class YoungWyvernModel extends HierarchicalModel<YoungWyvernEntity> {
         float flapAmp = open * (gliding ? 0.10F : 0.6F) * (1F - dive);
         float stroke = Math.max(0F, Mth.cos(ageInTicks * 0.32F));
         return Mth.clamp(stroke * (flapAmp / 0.6F), 0F, 1F);
-    }
-
-    private static void applyPart(org.joml.Matrix4f m, float tx, float ty, float tz, float rx, float ry, float rz) {
-        m.translate(tx / 16.0F, ty / 16.0F, tz / 16.0F);
-        if (rz != 0.0F) m.rotateZ(rz);
-        if (ry != 0.0F) m.rotateY(ry);
-        if (rx != 0.0F) m.rotateX(rx);
     }
 }

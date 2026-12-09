@@ -2,13 +2,17 @@ package com.projectzero.client.mob;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.projectzero.ProjectZero;
+import com.projectzero.client.mount.WingtipTrailRenderer;
 import com.projectzero.mobs.wyvern.YoungWyvernEntity;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.MobRenderer;
 import net.minecraft.client.renderer.entity.layers.EyesLayer;
+import net.minecraft.client.renderer.entity.layers.RenderLayer;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.phys.Vec3;
 
 /**
  * Young Wyvern renderer: our own dark-scaled wyvern (DESIGN-DOCUMENT §23f). Model, texture and the
@@ -24,6 +28,19 @@ public class YoungWyvernRenderer extends MobRenderer<YoungWyvernEntity, YoungWyv
             @Override
             public RenderType renderType() {
                 return EYES;
+            }
+        });
+        // Record exact world-space wingtip positions right after setupAnim & renderToBuffer, using
+        // the live PoseStack already configured by LivingEntityRenderer (exact entity lerp, scale,
+        // setupRotations, mirrored bodyTilt, -1/-1/1 flip, visualScale, and -1.501 model offset).
+        this.addLayer(new RenderLayer<>(this) {
+            @Override
+            public void render(PoseStack poseStack, MultiBufferSource buffer, int packedLight,
+                               YoungWyvernEntity entity, float limbSwing, float limbSwingAmount,
+                               float partialTick, float ageInTicks, float netHeadYaw, float headPitch) {
+                if (!WingtipTrailRenderer.isWorldEntityRenderActive()) return;
+                Vec3 camPos = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
+                this.getParentModel().recordWorldWingtips(entity, poseStack, camPos, System.nanoTime());
             }
         });
     }

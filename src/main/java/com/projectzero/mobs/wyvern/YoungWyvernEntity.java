@@ -180,6 +180,28 @@ public class YoungWyvernEntity extends Monster implements EnemyAttackMob, Ownabl
     // makes the tail and neck swing after the body when it turns.
     private float wingFold = 1F, wingFoldO = 1F;
     private float tailSwing, tailSwingO, tailVel;
+    // Client-only exact world-space wingtip positions recorded in YoungWyvernRenderer each frame.
+    private Vec3 lastWingtipL;
+    private Vec3 lastWingtipR;
+    private long lastWingtipNanos;
+
+    public void recordWingtips(Vec3 leftWorld, Vec3 rightWorld, long nanos) {
+        this.lastWingtipL = leftWorld;
+        this.lastWingtipR = rightWorld;
+        this.lastWingtipNanos = nanos;
+    }
+
+    public Vec3 lastWingtipL() {
+        return lastWingtipL;
+    }
+
+    public Vec3 lastWingtipR() {
+        return lastWingtipR;
+    }
+
+    public boolean hasFreshWingtips(long nowNanos, long maxAgeNanos) {
+        return lastWingtipL != null && lastWingtipR != null && (nowNanos - lastWingtipNanos) <= maxAgeNanos;
+    }
 
     public YoungWyvernEntity(EntityType<? extends Monster> type, Level level) {
         super(type, level);
@@ -1684,18 +1706,17 @@ public class YoungWyvernEntity extends Monster implements EnemyAttackMob, Ownabl
         if (wingFold > 0.4F || inWater) return;
 
         // Wingtip vortex streaks are now rendered as smooth camera-facing ribbons in WingtipTrailRenderer.
-        // Cloud layer (overworld clouds sit at y 192): tear wisps along the wing span drifting back in the slipstream.
+        // Cloud layer (overworld clouds sit at y 192): tear wisps along the actual wing span drifting back in the slipstream.
         if (this.level().dimension() == Level.OVERWORLD && Math.abs(this.getY() + this.getBbHeight() * 0.5 - 192.5) < 3.5
-                && speed > 0.35) {
-            float heading = this.yBodyRot;
-            Quaternionf q = new Quaternionf().rotationY(-heading * Mth.DEG_TO_RAD).mul(bodyTilt(1.0F, heading));
-            float v = visualScale();
+                && speed > 0.35 && lastWingtipL != null && lastWingtipR != null) {
             Vec3 dm = this.getDeltaMovement();
             for (int k = 0; k < 5; k++) {
-                float spanFrac = (this.random.nextFloat() * 2.0F - 1.0F);
-                Vector3f wingPt = q.transform(new Vector3f(spanFrac * 2.6F * v, stuntPivotHeight() * 0.92F, -0.25F * v));
+                double t = this.random.nextDouble();
+                double wx = Mth.lerp(t, lastWingtipL.x, lastWingtipR.x);
+                double wy = Mth.lerp(t, lastWingtipL.y, lastWingtipR.y);
+                double wz = Mth.lerp(t, lastWingtipL.z, lastWingtipR.z);
                 this.level().addParticle(ParticleTypes.CLOUD,
-                        this.getX() + wingPt.x, this.getY() + wingPt.y, this.getZ() + wingPt.z,
+                        wx, wy, wz,
                         -dm.x * 0.38, -dm.y * 0.35, -dm.z * 0.38);
             }
         }

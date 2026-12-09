@@ -163,4 +163,25 @@ public final class WyvernRidingRules {
     public static final double REAR_ENEMY_RANGE = 5.8;
     /** Distance in front of the wyvern to prefer bite over rear tail whip. */
     public static final double FRONT_ENEMY_RANGE = 5.0;
+
+    // ---- client wingtip wind ribbons (WingtipTrailRenderer)
+    /** Ring buffer sample cap per wingtip. */
+    public static final int TRAIL_MAX_SAMPLES = 32;
+    /** Sample lifetime in nanoseconds (~0.55 s). */
+    public static final long TRAIL_LIFE_NANOS = 550_000_000L;
+    /** Maximum age of a renderer-recorded wingtip before treating it as culled/stale. */
+    public static final long TRAIL_STALE_NANOS = 120_000_000L;
+    /** Minimum world distance squared before pushing a new history sample (prevents 240 Hz bunching). */
+    public static final double TRAIL_MIN_SAMPLE_DIST_SQ = 0.06 * 0.06;
+    /** Minimum time between history samples in nanoseconds (~12 ms). */
+    public static final long TRAIL_MIN_SAMPLE_DT_NANOS = 12_000_000L;
+    /** Wing fold fraction above which trails fade out completely (ground / perched). */
+    public static final float TRAIL_MAX_FOLD = 0.35F;
+    /** Minimum combined body/tip speed (blocks/tick) to emit visible wind vapour. */
+    public static final float TRAIL_MIN_SPEED = 0.14F;
+    /** Maximum ribbon opacity in fast turns, dives, or heavy downstrokes. */
+    public static final float TRAIL_ALPHA_MAX = 0.28F;
+    /** Base and peak ribbon width (blocks) before multiplying by visualScale(). */
+    public static final float TRAIL_WIDTH_MIN = 0.075F;
+    public static final float TRAIL_WIDTH_MAX = 0.135F;
 }
