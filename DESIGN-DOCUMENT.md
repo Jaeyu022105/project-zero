@@ -1199,7 +1199,7 @@ Each act lines up with a hunter rank band (§9) and the main path (§16), so the
 
 | Act | Band | Our beat (inspired by) | Built on | New pieces |
 |---|---|---|---|---|
-| **I. The Weakest Hunter** | E, 1-15 | Waking in the shabby shed, weaker than everyone, and the System choosing you (the weakest-hunter opening) | continent select (§20), hard start (§2), shed spawn (§16a), Association registration (§16c) | System voice lines on first steps; a **Daily Rite** (below); a mentor NPC in town |
+| **I. The Weakest Hunter** | E, 1-15 | Waking in the shabby shed, weaker than everyone, and the System choosing you (the weakest-hunter opening) | continent select (§20), hard start (§2), shed spawn (§16a), Association registration (§16c) | System voice lines on first steps; a mentor NPC in town |
 | **II. The Hidden Test** | E-D, 10-30 | The first Mirror Dungeon is a story beat: an NPC hunter party walks in with you, most die, the System speaks for the first time as a judge (the double-dungeon turn) | Mirror Dungeons (§9), Library job change (§5), Association quests | a scripted first Mirror Dungeon, **the Kneeling Court**; an NPC party with names and fates |
 | **III. Rise Through the Ranks** | D-B, 30-70 | Job advancement trial; the first red gate that traps an NPC raid; a tower climbed for one rare cure (the job-change trial, the ice red gate, the demon tower) | job trials (§5), red gate worlds (§9), floor towers (§21c), guilds (§23d), biome lords (§22d) | **Thornkeep**, a story tower whose top floor holds the **Stillwater Draught**, the cure for the mentor's mana sickness; NPC guild rivalry quests |
 | **IV. The Swarm Isle** | A, 70-100 | An S-rank break the NPC guilds failed to stop has swallowed an island; a joint raid of every guild (the island raid) | dungeon breaks + corruption (§9), sealed zones (§9), sea gates (§9), NPC guilds (§23d) | **the Reefborn Brood**: coral-shelled insect swarm, a Brood Queen, and the **Tidewing**, a mutant that can be raised (Monarch path) or slain |
@@ -1244,7 +1244,7 @@ The source ends by undoing time. A sandbox cannot do that, so ours is a choice i
 ### 24f. Build order and prompts
 
 1. **Story quest framework** (Gemini, code): a main-quest line in the System quest window with per-player act flags, act gates by rank, and NPC scene hooks in the dialogue system. Data-driven JSON acts so story text can be edited without code.
-2. **Act I content** (Gemini code, Claude text and art): System voice lines, mentor NPC, Daily Rite and Reckoning Ground (reuses sealed zones).
+2. **Act I content** (Gemini code, Claude text and art): System voice lines, mentor NPC. The Daily Rite and Reckoning Ground (reuses sealed zones) come with the Monarch path.
 3. **The Kneeling Court** (Gemini code, Claude layout and art): the first scripted Mirror Dungeon, after the Mirror Dungeon core lands.
 4. **Thornkeep tower + Stillwater Draught** (after floor towers, §21c).
 5. **The Swarm Isle and the Reefborn Brood** (after the next mob art pass; Claude does the creatures' 3D models).
