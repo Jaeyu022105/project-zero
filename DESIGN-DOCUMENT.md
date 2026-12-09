@@ -1244,7 +1244,7 @@ The source ends by undoing time. A sandbox cannot do that, so ours is a choice i
 
 ### 24f. Build order and prompts
 
-1. **Story quest framework** (Gemini, code): a main-quest line in the System quest window with per-player act flags, act gates by rank, and NPC scene hooks in the dialogue system. Data-driven JSON acts so story text can be edited without code.
+1. **[Built] Story quest framework** (Gemini, code; 2026-12-10): JSON-driven acts (`data/projectzero/story/acts/*.json`, `StoryRegistry`), per-player persistent `PlayerStory` (`projectzero:story`) with act/step progress and `StoryService.hasFlag`/`setFlag` API, pluggable `StoryObjectiveHandler` registry (`TALK_TO`, `REACH`, `HUNT`, `CLEAR_GATE`, `REACH_LEVEL`, `HAVE_FLAG`, `ITEM`), second HUD/map objective track + Story Window (`StoryScreen`, key `L` & `STORY` button on `StatusScreen`), `NoticeType.STORY` + rare golden Weaver variant (`StoryVoiceQueue`), server-authoritative `DialogueSpeaker.storyId()` NPC hooks (`StoryDialogueHook`), `projectzero:mainStory` gamerule, `/pz story` commands, and temporary `act0_test.json` calibration act (`TODO(claude-art)` for UI icons/ornaments).
 2. **Act I content** (Gemini code, Claude text and art): System voice lines, mentor NPC. The Daily Rite and Reckoning Ground (reuses sealed zones) come with the Monarch path.
 3. **The Kneeling Court** (Gemini code, Claude layout and art): the first scripted Mirror Dungeon, after the Mirror Dungeon core lands.
 4. **Thornkeep tower + Stillwater Draught** (after floor towers, §21c).

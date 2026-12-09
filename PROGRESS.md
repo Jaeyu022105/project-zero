@@ -65,6 +65,7 @@ Last updated: **2026-12-09**
 ## In progress
 - **Ancient gates as raised ruins [Built, needs in-game check]** (§9): plinth 2-4 blocks up, 4 layouts, ring broken in sections, weathered stones, ruins scattered around; `/pz gate spawn <rank> <size> ancient [layout]` (2026-12-07).
 - **Bigger gate portals [Built, needs in-game check]** (roadmap 46): 5x7 / 8x11 / 12x16 with terrain-fit placement and regenerated ancient rings (2026-12-07).
+- **Wyvern wingtip trail bone-tracking fix & Main Story Quest Framework [Built, build passed] 2026-12-10** (§23f, §24f step 1): `YoungWyvernRenderer` now records exact live world-space wingtip positions directly from the posed wing bone chain each frame and `WingtipTrailRenderer` fixes the double-applied view matrix at `AFTER_TRANSLUCENT_BLOCKS` with zero lag; built the JSON-driven main story quest framework (`story/`, `StoryScreen`, HUD/map second objective track, `NoticeType.STORY` + golden Weaver variant, server-authoritative NPC `storyId` dialogue hooks, `projectzero:mainStory` gamerule, `/pz story` commands, and temporary `act0_test.json`).
 - **Wyvern taming, growth, saddle, gear, wingtip wind trails & flight camera fixes [Built, build passed] 2026-12-09** (§23f, §23h): added `WingtipTrailRenderer` camera-facing ribbons sampled from `YoungWyvernModel` wing bones, smoothed S-brake flare/hover/landing transitions with quaternion camera slerp, and eliminated the inverted A/D roll camera snap via wrap-free quaternion-axis `relativeBankDeg`.
 - **Giant scale pass, Houzhan Mistfall Cave staging & Mythic Giants [Built, build passed] 2026-12-09** (§22c, §23a, §25): scaled all large mobs and bosses up to 3.0–7.0 blocks with matching reach/step/tunnel sizes; added `MistfallCaveStructure`, `BossArenaLockService` OPEN mode, and Houzhan's full entrance/50%/20%/death staging; added Mythic Giants **Quarry-Gaze, the Monolith Giant** (~9 blocks) and multipart **Skyridge Colossus** (~19.5 blocks) with Python-generated 3D models (`TODO(claude-art)`).
 
@@ -103,7 +104,7 @@ In roughly this order (see `ROADMAP.md` for the full list):
 10. Later, from the 2026-12-02 additions: magic combat (§19), Mirror Dungeons and sealed zones (§9), continent map data and travel routes (§11, §16g), continent progression gating (§16g), the continent-select world screen (§20), the raised dragon (§13), and the hidden realms behind the plane takeover (§16f, §16h).
 11. Minimap rework (§11): move it to the top left, raise its detail and readability with ideas from popular minimap mods, then show approaching hostile mobs within a Sense-scaled radius.
 12. JEI support once the items are finished (§14).
-13. Main story (§24): story quest framework first, then Act I (System voice, mentor NPC, Daily Rite), then the Kneeling Court Mirror Dungeon.
+13. Main story (§24): story quest framework **[Built]**; next is Act I (System voice, mentor NPC, Daily Rite), then the Kneeling Court Mirror Dungeon.
 
 ## Plan log
 
@@ -178,3 +179,4 @@ Additions and changes to the plan, newest last. One line each, with the design d
 - 2026-12-09: Monarch classes are authorities: one holder per class per server, passed down, lost, or taken by a Monarch who kills the holder. The Daily Rite is only for Monarch holders while they are low level (§24c).
 - 2026-12-09: §24 open questions settled: Daily Rite ends at level 50; a Monarch authority is lost after 30 real days offline; a Monarch who takes another's authority keeps both; nine Sundered Crowns; story names kept.
 - 2026-12-09: Giant scale pass for bosses/large mobs, Houzhan Mistfall Cave worldgen & fight staging with OPEN arena mode (§22c, §23a), animated wyvern wingtip wind ribbons + smooth brake/hover transitions + inverted roll camera fix (§23f), and Mythic Giants family (§25: Quarry-Gaze the Monolith Giant & multipart Skyridge Colossus).
+- 2026-12-10: Fixed wyvern wingtip trails to sample exact rendered bone tips with no view-matrix offset (§23f), and built the JSON-driven main story quest framework (§24f step 1, `PROTOCOL_VERSION` 44).
