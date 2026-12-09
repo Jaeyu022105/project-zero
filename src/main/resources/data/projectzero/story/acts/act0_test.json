@@ -1,0 +1,90 @@
+{
+  "_comment": "TEST DATA ONLY (DESIGN-DOCUMENT §24f step 1). Replace when real Act I content lands.",
+  "id": "act0_test",
+  "order": 0,
+  "title": "story.projectzero.act.act0_test.title",
+  "description": "story.projectzero.act.act0_test.desc",
+  "required_rank": "E",
+  "required_level": 1,
+  "test_act": true,
+  "steps": [
+    {
+      "id": "reach_level_2",
+      "title": "story.projectzero.step.act0_reach_level_2.title",
+      "objective": "story.projectzero.step.act0_reach_level_2.objective",
+      "system_lines": [
+        "story.projectzero.step.act0_reach_level_2.line1",
+        "story.projectzero.step.act0_reach_level_2.line2"
+      ],
+      "weaver_voice": false,
+      "objective_type": "REACH_LEVEL",
+      "target": "",
+      "count": 2,
+      "rewards": {
+        "xp": 20,
+        "marks": 10
+      }
+    },
+    {
+      "id": "talk_receptionist",
+      "title": "story.projectzero.step.act0_talk_receptionist.title",
+      "objective": "story.projectzero.step.act0_talk_receptionist.objective",
+      "system_lines": [
+        "story.projectzero.step.act0_talk_receptionist.sys1"
+      ],
+      "dialogue_option": "story.projectzero.step.act0_talk_receptionist.option",
+      "dialogue_lines": [
+        "story.projectzero.step.act0_talk_receptionist.dlg1",
+        "story.projectzero.step.act0_talk_receptionist.dlg2"
+      ],
+      "weaver_voice": false,
+      "objective_type": "TALK_TO",
+      "target": "association_receptionist",
+      "count": 1,
+      "rewards": {
+        "xp": 25,
+        "marks": 25,
+        "flags": ["act0_spoke_receptionist"]
+      }
+    },
+    {
+      "id": "hunt_zombies",
+      "title": "story.projectzero.step.act0_hunt_zombies.title",
+      "objective": "story.projectzero.step.act0_hunt_zombies.objective",
+      "system_lines": [
+        "story.projectzero.step.act0_hunt_zombies.sys1"
+      ],
+      "weaver_voice": false,
+      "objective_type": "HUNT",
+      "target": "minecraft:zombie",
+      "count": 3,
+      "rewards": {
+        "xp": 40,
+        "marks": 40
+      }
+    },
+    {
+      "id": "reach_association",
+      "title": "story.projectzero.step.act0_reach_association.title",
+      "objective": "story.projectzero.step.act0_reach_association.objective",
+      "system_lines": [
+        "story.projectzero.step.act0_reach_association.sys1",
+        "story.projectzero.step.act0_reach_association.sys2"
+      ],
+      "weaver_voice": true,
+      "objective_type": "REACH",
+      "target": "place:association",
+      "radius": 18.0,
+      "count": 1,
+      "rewards": {
+        "xp": 50,
+        "marks": 50,
+        "flags": ["act0_test_done"]
+      }
+    }
+  ],
+  "rewards": {
+    "marks": 25,
+    "flags": ["act0_completed"]
+  }
+}

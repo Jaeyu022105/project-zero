@@ -3,6 +3,7 @@ package com.projectzero.npc.dialogue;
 import com.projectzero.network.CloseDialoguePacket;
 import com.projectzero.network.ModNetwork;
 import com.projectzero.network.OpenDialoguePacket;
+import com.projectzero.story.StoryDialogueHook;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -63,6 +64,7 @@ public final class DialogueService {
             close(player, true);
             return false;
         }
+        view = StoryDialogueHook.injectStoryOption(player, speaker, view);
         Set<String> valid = collectOptionIds(view);
         long now = player.serverLevel().getGameTime();
         SESSIONS.put(player.getUUID(), new Session(
@@ -100,10 +102,15 @@ public final class DialogueService {
             return;
         }
 
-        DialogueView next = speaker.choose(player, optionId);
+        DialogueView next = StoryDialogueHook.isStoryOption(optionId)
+                ? StoryDialogueHook.handleChoice(player, entity, speaker, optionId)
+                : speaker.choose(player, optionId);
         if (next == null) {
             close(player, true);
             return;
+        }
+        if (!StoryDialogueHook.isStoryOption(optionId) && "back".equals(optionId)) {
+            next = StoryDialogueHook.injectStoryOption(player, speaker, next);
         }
         session.validOptions = collectOptionIds(next);
         session.lastActivityTick = player.serverLevel().getGameTime();

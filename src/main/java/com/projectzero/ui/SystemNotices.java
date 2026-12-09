@@ -35,6 +35,17 @@ public final class SystemNotices {
      */
     public static void system(ServerPlayer player, NoticeType type, Component title, Component body,
                               @Nullable Component chatLine) {
-        ModNetwork.sendToPlayer(player, new SystemNoticePacket(type.ordinal(), title, body, chatLine));
+        ModNetwork.sendToPlayer(player, new SystemNoticePacket(type.ordinal(), title, body, chatLine, false));
+    }
+
+    /**
+     * Sends a main-story System notice ({@link NoticeType#STORY}). When {@code weaverVoice} is true,
+     * displays the rare golden "Weaver" window variant (DESIGN-DOCUMENT.md §24c).
+     */
+    public static void story(ServerPlayer player, Component body, boolean weaverVoice) {
+        Component title = weaverVoice
+                ? Component.translatable("notice.projectzero.story.weaver")
+                : NoticeType.STORY.defaultTitle();
+        ModNetwork.sendToPlayer(player, new SystemNoticePacket(NoticeType.STORY.ordinal(), title, body, body, weaverVoice));
     }
 }

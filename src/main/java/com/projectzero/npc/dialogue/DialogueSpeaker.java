@@ -10,4 +10,12 @@ public interface DialogueSpeaker {
 
     /** Handles a validated option id and returns the next view, or null to close the dialogue. */
     @Nullable DialogueView choose(ServerPlayer player, String optionId);
+
+    /**
+     * Optional stable story id (e.g. {@code "association_receptionist"}) so main-story
+     * {@code TALK_TO} steps can inject a story option into this speaker's dialogue.
+     */
+    default @Nullable String storyId() {
+        return null;
+    }
 }

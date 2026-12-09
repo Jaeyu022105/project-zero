@@ -212,6 +212,11 @@ public class AssociationStaffEntity extends PathfinderMob implements DialogueSpe
 
     // ---- DialogueSpeaker implementation ----
 
+    @Override
+    public @Nullable String storyId() {
+        return "association_" + role.name().toLowerCase(java.util.Locale.ROOT);
+    }
+
     private DialogueView view(Component line, List<DialogueOption> options) {
         return new DialogueView(
                 getId(),

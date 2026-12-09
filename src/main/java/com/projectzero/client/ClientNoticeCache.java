@@ -15,12 +15,14 @@ import java.util.List;
 public final class ClientNoticeCache {
     private ClientNoticeCache() {}
 
-    public record PendingNotice(NoticeType type, Component title, Component body, @Nullable Component chatLine) {}
+    public record PendingNotice(NoticeType type, Component title, Component body,
+                                @Nullable Component chatLine, boolean golden) {}
 
     private static final ArrayDeque<PendingNotice> PENDING = new ArrayDeque<>();
 
-    public static synchronized void enqueue(NoticeType type, Component title, Component body, @Nullable Component chatLine) {
-        PENDING.addLast(new PendingNotice(type, title, body, chatLine));
+    public static synchronized void enqueue(NoticeType type, Component title, Component body,
+                                            @Nullable Component chatLine, boolean golden) {
+        PENDING.addLast(new PendingNotice(type, title, body, chatLine, golden));
     }
 
     public static synchronized List<PendingNotice> drain() {

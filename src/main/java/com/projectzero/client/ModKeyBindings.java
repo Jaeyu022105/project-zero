@@ -115,6 +115,13 @@ public final class ModKeyBindings {
             GLFW.GLFW_KEY_R,
             CATEGORY);
 
+    /** Opens the Main Story System window (§24f). */
+    public static final KeyMapping OPEN_STORY = new KeyMapping(
+            "key." + ProjectZero.MOD_ID + ".story",
+            InputConstants.Type.KEYSYM,
+            GLFW.GLFW_KEY_L,
+            CATEGORY);
+
     public static final KeyMapping[] SKILL_KEYS = {SKILL_1, SKILL_2, SKILL_3, SKILL_4};
 
     @Mod.EventBusSubscriber(modid = ProjectZero.MOD_ID, bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
@@ -132,6 +139,7 @@ public final class ModKeyBindings {
             event.register(GUARD);
             event.register(TOGGLE_NAMEPLATES);
             event.register(MOUNT_FIREBALL);
+            event.register(OPEN_STORY);
             for (KeyMapping key : SKILL_KEYS) {
                 event.register(key);
             }
@@ -176,6 +184,10 @@ public final class ModKeyBindings {
             while (OPEN_WORLD_MAP.consumeClick()) {
                 if (mc.player != null && mc.screen == null) mc.setScreen(new WorldMapScreen());
                 else if (mc.screen instanceof WorldMapScreen) mc.setScreen(null);
+            }
+            while (OPEN_STORY.consumeClick()) {
+                if (mc.player != null && mc.screen == null) mc.setScreen(new com.projectzero.client.story.StoryScreen());
+                else if (mc.screen instanceof com.projectzero.client.story.StoryScreen) mc.setScreen(null);
             }
             while (TOGGLE_NAMEPLATES.consumeClick()) {
                 if (mc.player != null && mc.screen == null) MobNameplateRenderer.toggle();

@@ -2,6 +2,7 @@ package com.projectzero.client;
 
 import com.projectzero.ProjectZero;
 import com.projectzero.config.ClientConfig;
+import com.projectzero.story.StoryRules;
 import com.projectzero.ui.NoticeRules;
 import com.projectzero.ui.NoticeType;
 import net.minecraft.ChatFormatting;
@@ -53,13 +54,15 @@ public final class SystemNoticeOverlay {
         final NoticeType type;
         final String header;
         final Component body;
+        final boolean golden;
         int age = 0;
         float shownY = Float.NaN;
 
-        ActiveNotice(NoticeType type, Component title, Component body) {
+        ActiveNotice(NoticeType type, Component title, Component body, boolean golden) {
             this.type = type;
             this.header = title.getString().toUpperCase(Locale.ROOT);
             this.body = body;
+            this.golden = golden;
         }
     }
 
@@ -106,13 +109,14 @@ public final class SystemNoticeOverlay {
                 // Oldest leaves first when a 5th arrives so at most 4 stack on screen.
                 ACTIVE.remove(0);
             }
-            ACTIVE.add(new ActiveNotice(p.type(), p.title(), p.body()));
-            playChime(mc, p.type());
+            ACTIVE.add(new ActiveNotice(p.type(), p.title(), p.body(), p.golden()));
+            playChime(mc, p.type(), p.golden());
 
             if (p.chatLine() != null && ClientConfig.NOTICE_CHAT_LINES.get()) {
-                mc.gui.getChat().addMessage(Component.literal("[System] ")
-                        .withStyle(ChatFormatting.AQUA)
-                        .append(p.chatLine()));
+                Component prefix = p.golden()
+                        ? Component.literal("[Weaver] ").withStyle(ChatFormatting.GOLD)
+                        : Component.literal("[System] ").withStyle(ChatFormatting.AQUA);
+                mc.gui.getChat().addMessage(prefix.copy().append(p.chatLine()));
             }
         }
 
@@ -128,14 +132,14 @@ public final class SystemNoticeOverlay {
         }
     }
 
-    private static void playChime(Minecraft mc, NoticeType type) {
+    private static void playChime(Minecraft mc, NoticeType type, boolean golden) {
         if (mc.player == null || mc.level == null) return;
         long now = mc.level.getGameTime();
         if (now == lastSoundTick) return;
         lastSoundTick = now;
 
-        // TODO(claude-art): replace placeholder vanilla chimes with custom soft System chimes.
-        SoundEvent sound = switch (type) {
+        // TODO(claude-art): replace placeholder vanilla chimes with custom soft System & Weaver chimes.
+        SoundEvent sound = golden ? SoundEvents.AMETHYST_BLOCK_RESONATE : switch (type) {
             case LEVEL_UP -> SoundEvents.AMETHYST_BLOCK_CHIME;
             case SKILL -> SoundEvents.ENCHANTMENT_TABLE_USE;
             case QUEST -> SoundEvents.BOOK_PAGE_TURN;
@@ -144,8 +148,9 @@ public final class SystemNoticeOverlay {
             case COOLDOWN -> SoundEvents.EXPERIENCE_ORB_PICKUP;
             case TITLE -> SoundEvents.AMETHYST_BLOCK_CHIME;
             case WARNING -> SoundEvents.NOTE_BLOCK_BASS.value();
+            case STORY -> SoundEvents.AMETHYST_BLOCK_CHIME;
         };
-        float pitch = switch (type) {
+        float pitch = golden ? 0.95F : switch (type) {
             case LEVEL_UP -> 1.35F;
             case SKILL -> 1.4F;
             case QUEST -> 1.15F;
@@ -154,6 +159,7 @@ public final class SystemNoticeOverlay {
             case COOLDOWN -> 1.6F;
             case TITLE -> 1.5F;
             case WARNING -> 0.75F;
+            case STORY -> 1.2F;
         };
         mc.player.playSound(sound, 0.28F, pitch);
     }
@@ -200,21 +206,28 @@ public final class SystemNoticeOverlay {
             g.pose().pushPose();
             g.pose().translate(slideOffsetX, 0F, 0F);
 
-            drawNoticePanel(g, mc, baseRightX, drawY, PANEL_W, panelH, n.type.accentArgb(), alpha, n.header, lines, lineCount);
+            drawNoticePanel(g, mc, baseRightX, drawY, PANEL_W, panelH, n.type.accentArgb(), n.golden, alpha, n.header, lines, lineCount);
 
             g.pose().popPose();
         }
     }
 
     private static void drawNoticePanel(GuiGraphics g, Minecraft mc, int x, int y, int w, int h,
-                                        int accentArgb, float alpha, String header,
+                                        int accentArgb, boolean golden, float alpha, String header,
                                         List<FormattedCharSequence> lines, int lineCount) {
-        int glow = withAlpha(GLOW_RGB, Math.round(0x40 * alpha));
-        int bg = withAlpha(PANEL_RGB, Math.round(0xDC * alpha));
-        int border = withAlpha(BORDER_RGB, Math.round(0xFF * alpha));
-        int divider = withAlpha(BORDER_RGB, Math.round(0x66 * alpha));
-        int accent = withAlpha(accentArgb & 0xFFFFFF, Math.round(0xFF * alpha));
-        int labelCol = withAlpha(LABEL_RGB, Math.round(0xFF * alpha));
+        // Rare golden "Weaver" variant (DESIGN-DOCUMENT.md §24c) — TODO(claude-art): polish gold frame.
+        int glowRgb = golden ? StoryRules.WEAVER_GLOW_RGB : GLOW_RGB;
+        int panelRgb = golden ? StoryRules.WEAVER_PANEL_RGB : PANEL_RGB;
+        int borderRgb = golden ? StoryRules.WEAVER_BORDER_RGB : BORDER_RGB;
+        int labelRgb = golden ? StoryRules.WEAVER_LABEL_RGB : LABEL_RGB;
+        int accentRgb = golden ? (StoryRules.WEAVER_ACCENT_ARGB & 0xFFFFFF) : (accentArgb & 0xFFFFFF);
+
+        int glow = withAlpha(glowRgb, Math.round(0x40 * alpha));
+        int bg = withAlpha(panelRgb, Math.round(0xDC * alpha));
+        int border = withAlpha(borderRgb, Math.round(0xFF * alpha));
+        int divider = withAlpha(borderRgb, Math.round(0x66 * alpha));
+        int accent = withAlpha(accentRgb, Math.round(0xFF * alpha));
+        int labelCol = withAlpha(labelRgb, Math.round(0xFF * alpha));
         int textCol = withAlpha(VALUE_RGB, Math.round(0xFF * alpha));
 
         g.fill(x - 1, y - 1, x + w + 1, y + h + 1, glow);

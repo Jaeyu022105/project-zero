@@ -484,6 +484,18 @@ public final class MinimapOverlay {
                 edge(g, cx, cy, inner, sx, sy, OBJECTIVE);
             }
         }
+        // Main story marker (§24f) — TODO(claude-art): dedicated story marker icon.
+        BlockPos storyTarget = com.projectzero.client.story.ClientStoryCache.marker();
+        if (storyTarget != null) {
+            double ox = storyTarget.getX() + 0.5, oz = storyTarget.getZ() + 0.5;
+            float sx = view.sx(ox, oz), sy = view.sy(ox, oz);
+            int col = com.projectzero.story.StoryRules.STORY_MARKER_ARGB;
+            if (sx * sx + sy * sy <= inner * inner) {
+                HudShapes.diamond(g, cx + sx, cy + sy, 3.0F, col, NAVY);
+            } else {
+                edge(g, cx, cy, inner, sx, sy, col);
+            }
+        }
 
         // The player: fixed and pointing up while the map turns; in north-up mode it turns instead.
         float playerAngle = northUp ? (float) Math.toRadians(player.getViewYRot(pt) - 180F) : 0F;
@@ -575,6 +587,17 @@ public final class MinimapOverlay {
         if (objectiveLine != null) {
             int w = mc.font.width(objectiveLine);
             g.drawString(mc.font, objectiveLine, Math.round(right - 6F - w), Math.round(y + 1F), WHITE, true);
+            y += 10F;
+        }
+        // Second objective line: main story track underneath Association bounty (§24f).
+        // TODO(claude-art): replace text diamond marker with custom main-story HUD crest.
+        Component storyLine = com.projectzero.client.story.ClientStoryCache.objectiveLine();
+        if (storyLine != null) {
+            Component prefixed = Component.literal("◆ ")
+                    .withStyle(net.minecraft.ChatFormatting.GOLD)
+                    .append(storyLine.copy().withStyle(net.minecraft.ChatFormatting.WHITE));
+            int w = mc.font.width(prefixed);
+            g.drawString(mc.font, prefixed, Math.round(right - 6F - w), Math.round(y + 1F), WHITE, true);
         }
     }
 

@@ -42,7 +42,8 @@ public final class ModNetwork {
     // 41: wyvern riding controls and rider attacks (WyvernControlPacket, WyvernAttackPacket).
     // 42: OpenRankingPacket (Association Ranking window).
     // 43: WyvernControlPacket carries free-flight roll (and pitch past straight up).
-    private static final int PROTOCOL_VERSION = 43;
+    // 44: SystemNoticePacket golden Weaver flag + SyncStoryPacket (main story quest framework, §24).
+    private static final int PROTOCOL_VERSION = 44;
 
     public static final SimpleChannel CHANNEL = ChannelBuilder
             .named(ProjectZero.id("main"))
@@ -62,6 +63,7 @@ public final class ModNetwork {
         CHANNEL.messageBuilder(SyncSectPacket.class, NetworkDirection.PLAY_TO_CLIENT).encoder(SyncSectPacket::encode).decoder(SyncSectPacket::decode).consumerMainThread(SyncSectPacket::handle).add();
         CHANNEL.messageBuilder(SyncNotesPacket.class, NetworkDirection.PLAY_TO_CLIENT).encoder(SyncNotesPacket::encode).decoder(SyncNotesPacket::decode).consumerMainThread(SyncNotesPacket::handle).add();
         CHANNEL.messageBuilder(SyncObjectivePacket.class, NetworkDirection.PLAY_TO_CLIENT).encoder(SyncObjectivePacket::encode).decoder(SyncObjectivePacket::decode).consumerMainThread(SyncObjectivePacket::handle).add();
+        CHANNEL.messageBuilder(SyncStoryPacket.class, NetworkDirection.PLAY_TO_CLIENT).encoder(SyncStoryPacket::encode).decoder(SyncStoryPacket::decode).consumerMainThread(SyncStoryPacket::handle).add();
         CHANNEL.messageBuilder(SyncStatsPacket.class, NetworkDirection.PLAY_TO_CLIENT)
                 .encoder(SyncStatsPacket::encode)
                 .decoder(SyncStatsPacket::decode)

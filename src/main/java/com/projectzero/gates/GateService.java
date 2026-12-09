@@ -818,7 +818,10 @@ public final class GateService {
         if (rec == null || rec.cleared) return;
 
         data.markCleared(slot);
-        for (ServerPlayer questPlayer : playersWithin(dungeonLevel, GateDungeonArena.origin(slot), GateRules.AGING_MESSAGE_RADIUS)) com.projectzero.association.QuestService.gateClear(questPlayer, rec.rank.name());
+        for (ServerPlayer questPlayer : playersWithin(dungeonLevel, GateDungeonArena.origin(slot), GateRules.AGING_MESSAGE_RADIUS)) {
+            com.projectzero.association.QuestService.gateClear(questPlayer, rec.rank.name());
+            com.projectzero.story.StoryService.onGateClear(questPlayer, rec.rank);
+        }
         if (rec.built) {
             GateDungeonArena.openExitPortal(dungeonLevel, slot, rec.size, rec.rank, rec.sea);
         }

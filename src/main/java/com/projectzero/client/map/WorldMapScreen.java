@@ -89,9 +89,16 @@ public final class WorldMapScreen extends Screen {
         g.fill(22, 34, width - 22, 35, 0x803FD0FF);
         drawMap(g, mouseX, mouseY);
         drawSidePanel(g, mouseX, mouseY);
+        int objY = height - 42;
+        Component storyLine = com.projectzero.client.story.ClientStoryCache.objectiveLine();
         if (WorldMapMarkers.objectiveLine() != null) {
             String objective = font.plainSubstrByWidth(WorldMapMarkers.objectiveLine().getString(), Math.max(0, width - 48));
-            g.drawString(font, objective, 24, height - 42, 0xFF7FE8FF, false);
+            g.drawString(font, objective, 24, storyLine != null ? objY - 10 : objY, 0xFF7FE8FF, false);
+        }
+        // Main story track beneath Association bounty line (§24f) — TODO(claude-art): story icon.
+        if (storyLine != null) {
+            String story = "◆ " + font.plainSubstrByWidth(storyLine.getString(), Math.max(0, width - 60));
+            g.drawString(font, story, 24, objY, com.projectzero.story.StoryRules.STORY_MARKER_ARGB, false);
         }
         g.drawString(font, Component.translatable("screen.projectzero.world_map.close").getString(), 24, height - 24, MUTED, false);
         if (hoverTooltip != null) g.renderComponentTooltip(font, hoverTooltip, mouseX, mouseY);
@@ -208,6 +215,15 @@ public final class WorldMapScreen extends Screen {
             HudShapes.diamond(g, p[0], p[1], 4F, MARKER_COLORS[4], NAVY);
             if (WorldMapMarkers.objectiveLine() != null && near(mouseX, mouseY, p[0], p[1], 8)) {
                 hoverTooltip = List.of(WorldMapMarkers.objectiveLine());
+            }
+        }
+        BlockPos storyMarker = com.projectzero.client.story.ClientStoryCache.marker();
+        if (visible[4] && storyMarker != null) {
+            int[] p = screen(storyMarker.getX(), storyMarker.getZ());
+            HudShapes.diamond(g, p[0], p[1], 4.2F, com.projectzero.story.StoryRules.STORY_MARKER_ARGB, NAVY);
+            Component storyTip = com.projectzero.client.story.ClientStoryCache.objectiveLine();
+            if (storyTip != null && near(mouseX, mouseY, p[0], p[1], 8)) {
+                hoverTooltip = List.of(Component.literal("◆ ").withStyle(net.minecraft.ChatFormatting.GOLD).append(storyTip));
             }
         }
     }

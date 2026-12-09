@@ -369,6 +369,7 @@ public final class AssociationBuilder {
             }
         }
 
+        AssociationSiteData.get(level).record(at.pos(w / 2, 1, d / 2));
         return new BuildResult(origin, facing, staffPosts, bountyBoards, rankingBoard);
     }
 

@@ -68,6 +68,7 @@ public class StatusScreen extends Screen {
     private static final int SKILL_Y = 180, SKILL_SLOT = 22;
     private static final int GEAR_X = W - 58, GEAR_Y = 6, GEAR_W = 48, GEAR_H = 14;
     private static final int SUMMONS_X = W - 124, SUMMONS_Y = 6, SUMMONS_W = 60, SUMMONS_H = 14;
+    private static final int STORY_X = 112, STORY_Y = 6, STORY_W = 48, STORY_H = 14;
 
     private float scale = 1F;
     private int left;
@@ -211,9 +212,14 @@ public class StatusScreen extends Screen {
         Player player = mc.player;
         List<FormattedCharSequence> tip = null;
 
-        // GEAR tab.
+        // GEAR, SUMMONS & STORY header buttons.
         boolean gearHover = in(mx, my, GEAR_X, GEAR_Y, GEAR_W, GEAR_H);
         button(g, GEAR_X, GEAR_Y, GEAR_W, GEAR_H, "GEAR", true, gearHover);
+        if (com.projectzero.client.story.ClientStoryCache.isEnabled()) {
+            boolean storyHover = in(mx, my, STORY_X, STORY_Y, STORY_W, STORY_H);
+            button(g, STORY_X, STORY_Y, STORY_W, STORY_H,
+                    Component.translatable("screen.projectzero.story.button").getString(), true, storyHover);
+        }
         if (ClientJobCache.hasCompanions()) {
             boolean summonsHover = in(mx, my, SUMMONS_X, SUMMONS_Y, SUMMONS_W, SUMMONS_H);
             button(g, SUMMONS_X, SUMMONS_Y, SUMMONS_W, SUMMONS_H,
@@ -405,6 +411,12 @@ public class StatusScreen extends Screen {
         if (button == 0 && in(mx, my, GEAR_X, GEAR_Y, GEAR_W, GEAR_H)) {
             click();
             ModNetwork.sendToServer(new OpenAccessoriesPacket());
+            return true;
+        }
+        if (button == 0 && com.projectzero.client.story.ClientStoryCache.isEnabled()
+                && in(mx, my, STORY_X, STORY_Y, STORY_W, STORY_H)) {
+            click();
+            minecraft.setScreen(new com.projectzero.client.story.StoryScreen());
             return true;
         }
         if (button == 0 && ClientJobCache.hasCompanions()

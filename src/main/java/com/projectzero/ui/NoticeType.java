@@ -14,7 +14,8 @@ public enum NoticeType {
     ITEM(0xFF5CE6A0, "notice.projectzero.item"),
     COOLDOWN(0xFF7FE8FF, "notice.projectzero.cooldown"),
     TITLE(0xFFFFB833, "notice.projectzero.title"),
-    WARNING(0xFFFF5252, "notice.projectzero.warning");
+    WARNING(0xFFFF5252, "notice.projectzero.warning"),
+    STORY(0xFF3FD0FF, "notice.projectzero.story");
 
     private final int accentArgb;
     private final String titleKey;

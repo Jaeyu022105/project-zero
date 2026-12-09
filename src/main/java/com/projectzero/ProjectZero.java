@@ -60,6 +60,7 @@ public final class ProjectZero {
         com.projectzero.gates.HardStartRules.init();
         com.projectzero.gates.SealedZoneRules.init();
         com.projectzero.magic.BlockBlast.init();
+        com.projectzero.story.StoryRules.init();
         context.registerConfig(net.minecraftforge.fml.config.ModConfig.Type.CLIENT, com.projectzero.config.ClientConfig.SPEC);
         context.registerConfig(net.minecraftforge.fml.config.ModConfig.Type.SERVER, com.projectzero.config.ServerConfig.SPEC);
         ModNetwork.register();
