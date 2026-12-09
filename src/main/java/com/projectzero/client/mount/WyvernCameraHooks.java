@@ -50,6 +50,9 @@ public final class WyvernCameraHooks {
 
     private static boolean wasFree = false;
     private static long lastRollNanos = 0L;
+    private static long lastFrameNanos = 0L;
+    private static float freeBlend = 0.0F;
+    private static final org.joml.Quaternionf lastFreeAim = new org.joml.Quaternionf();
     private static float lastLookYaw = 0.0F;
     private static float lastLookPitch = 0.0F;
 
@@ -81,6 +84,9 @@ public final class WyvernCameraHooks {
         } else if (wasRiding && viewOnFoot != null) {
             mc.options.setCameraType(viewOnFoot);
             viewOnFoot = null;
+            freeBlend = 0.0F;
+            wasFree = false;
+            lastFrameNanos = 0L;
         }
         wasRiding = riding;
     }
@@ -105,6 +111,11 @@ public final class WyvernCameraHooks {
         CameraType view = mc.options.getCameraType();
         boolean front = view == CameraType.THIRD_PERSON_FRONT;
 
+        long frameNow = System.nanoTime();
+        float frameDt = lastFrameNanos == 0L ? 0.016F : Math.min(0.1F, (frameNow - lastFrameNanos) / 1.0E9F);
+        lastFrameNanos = frameNow;
+        float blendRate = 1.0F / Math.max(0.1F, WyvernRidingRules.CAMERA_TRANSITION_SECONDS);
+
         boolean free = wyvern.isFreeFlying() && wyvern.getControllingPassenger() == player;
         if (free) {
             // Look to steer: the mouse turns the view every frame; the wyvern turns toward it each tick.
@@ -121,6 +132,8 @@ public final class WyvernCameraHooks {
             } else {
                 lastRollNanos = 0L;
             }
+            lastFreeAim.set(wyvern.aim());
+            freeBlend = Math.min(1.0F, freeBlend + frameDt * blendRate);
             // Park the rider's own look on the nose so the game's straight-up/down look limit never binds.
             player.setXRot(0.0F);
             player.xRotO = 0.0F;
@@ -132,19 +145,47 @@ public final class WyvernCameraHooks {
             player.yBodyRotO = player.yHeadRotO = wyvern.yBodyRotO;
             player.yBob = player.yBobO = player.getYRot();
             player.xBob = player.xBobO = 0.0F;
+        } else {
+            if (wasFree) {
+                // Leaving free flight into hover/ground: align the player's look to the last free-flight view
+                // so the eased camera blend ends seamlessly on the exact heading they had.
+                float[] prev = aimAngles(lastFreeAim);
+                float pClamped = Mth.clamp(prev[1], -80.0F, 80.0F);
+                player.setYRot(prev[0]);
+                player.yRotO = prev[0];
+                player.setXRot(pClamped);
+                player.xRotO = pClamped;
+                event.setYaw(prev[0]);
+                event.setPitch(pClamped);
+            }
+            freeBlend = Math.max(0.0F, freeBlend - frameDt * blendRate);
         }
         wasFree = free;
         lastLookYaw = player.getYRot();
         lastLookPitch = player.getXRot();
 
+        // Build blended camera orientation quaternion across free-flight <-> hover/ground transitions.
+        float smoothBlend = freeBlend * freeBlend * (3.0F - 2.0F * freeBlend);
+        org.joml.Quaternionf viewQuat = null;
+        if (freeBlend > 0.001F) {
+            if (free && smoothBlend >= 0.999F) {
+                viewQuat = new org.joml.Quaternionf(wyvern.aim());
+            } else {
+                org.joml.Quaternionf normalQ = new org.joml.Quaternionf()
+                        .rotationY(-event.getYaw() * Mth.DEG_TO_RAD)
+                        .rotateX(event.getPitch() * Mth.DEG_TO_RAD);
+                org.joml.Quaternionf freeTarget = free ? wyvern.aim() : lastFreeAim;
+                viewQuat = new org.joml.Quaternionf(normalQ).slerp(freeTarget, smoothBlend).normalize();
+            }
+        }
+
         if (!front) {
-            if (free) {
-                float[] angles = aimAngles(wyvern.aim());
+            if (viewQuat != null) {
+                float[] angles = aimAngles(viewQuat);
                 event.setYaw(angles[0]);
                 event.setPitch(angles[1]);
-                // a touch of the wyvern's bank in the view, for the feel of the turn.
-                // Forge's camera roll is + = roll LEFT (rotation about the camera's +z, which points back).
-                event.setRoll(-(angles[2] + wyvern.flightTiltRoll() * 0.15F));
+                // a touch of the wyvern's bank in the view, scaled by freeBlend so roll eases cleanly to 0.
+                event.setRoll(-(angles[2] + wyvern.flightTiltRoll() * 0.15F * smoothBlend));
             } else if (wyvern.isAirborneFlying()) {
                 event.setRoll(event.getRoll() + roll(wyvern.bank(partial)));
             }
@@ -153,12 +194,12 @@ public final class WyvernCameraHooks {
         Camera camera = event.getCamera();
         if (view == CameraType.THIRD_PERSON_BACK) {
             Vec3 forward, up;
-            if (free) {
+            if (viewQuat != null) {
                 // The view's own axes: yaw/pitch angles flip 180° straight up or down (the camera itself
                 // doesn't, roll makes up for it), and an "up" rebuilt from them would throw the camera
                 // to the other side of the wyvern mid-loop.
-                org.joml.Vector3f f = wyvern.aim().transform(new org.joml.Vector3f(0, 0, 1));
-                org.joml.Vector3f u = wyvern.aim().transform(new org.joml.Vector3f(0, 1, 0));
+                org.joml.Vector3f f = viewQuat.transform(new org.joml.Vector3f(0, 0, 1));
+                org.joml.Vector3f u = viewQuat.transform(new org.joml.Vector3f(0, 1, 0));
                 forward = new Vec3(f.x, f.y, f.z);
                 up = new Vec3(u.x, u.y, u.z);
             } else {

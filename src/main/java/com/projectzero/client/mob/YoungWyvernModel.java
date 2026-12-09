@@ -727,7 +727,9 @@ public class YoungWyvernModel extends HierarchicalModel<YoungWyvernEntity> {
         float climb = entity.climb(partial);
         float wind = Mth.clamp(air / WyvernRules.FULL_WIND_SPEED, 0F, 1F) * open;
         float dive = Mth.clamp((-climb - 0.35F) / 0.4F, 0F, 1F) * open;
-        float flare = Mth.clamp((0.12F - air) / 0.12F, 0F, 1F) * Mth.clamp(-climb * 5F, 0F, 1F) * open * (1F - dive);
+        float flare = Math.max(
+                Mth.clamp((0.12F - air) / 0.12F, 0F, 1F) * Mth.clamp(-climb * 5F, 0F, 1F) * open * (1F - dive),
+                entity.isHoverTransitioning() ? 0.85F * open : 0F);
         float bank = entity.bank(partial) * Mth.DEG_TO_RAD * open; // entity bank is in degrees
         if (!entity.bodyTurnedByRenderer()) {
             // in free flight the renderer turns the whole body, so no extra tilt here
@@ -933,7 +935,9 @@ public class YoungWyvernModel extends HierarchicalModel<YoungWyvernEntity> {
         float air = entity.airspeed(partialTick);
         float climb = entity.climb(partialTick);
         float dive = Mth.clamp((-climb - 0.35F) / 0.4F, 0F, 1F) * open;
-        float flare = Mth.clamp((0.12F - air) / 0.12F, 0F, 1F) * Mth.clamp(-climb * 5F, 0F, 1F) * open * (1F - dive);
+        float flare = Math.max(
+                Mth.clamp((0.12F - air) / 0.12F, 0F, 1F) * Mth.clamp(-climb * 5F, 0F, 1F) * open * (1F - dive),
+                entity.isHoverTransitioning() ? 0.85F * open : 0F);
         float bank = entity.bank(partialTick) * Mth.DEG_TO_RAD * open;
         float breathRate = 0.06F + 0.05F * open;
         float breath = Mth.sin(ageInTicks * breathRate) * 0.03F;

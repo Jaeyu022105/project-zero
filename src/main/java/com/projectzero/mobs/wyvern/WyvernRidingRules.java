@@ -118,6 +118,16 @@ public final class WyvernRidingRules {
     // ---- hover (hold back while flying): stop in the air, jump flaps upward
     /** Forward speed kept per tick while braking into a hover. */
     public static final double HOVER_SPEED_DRAG = 0.90;
+    /** Duration (ticks) of the flared brake transition from free flight into hover (~0.8 s). */
+    public static final int HOVER_TRANSITION_TICKS = 16;
+    /** Forward speed threshold at which the flared brake settles into a full hover (blocks/tick). */
+    public static final double HOVER_ENTER_SPEED = 0.28;
+    /** Nose-up flare pitch while braking from free flight into hover (negative = nose up, degrees). */
+    public static final float FLARE_PITCH_UP_DEG = -16.0F;
+    /** Per-tick slerp weight levelling orientation during the S-brake flare transition only. */
+    public static final float HOVER_ORIENT_SLERP = 0.16F;
+    /** Camera slerp duration (seconds) between free-flight aim orientation and hover/ground view. */
+    public static final float CAMERA_TRANSITION_SECONDS = 0.75F;
     /** Sideways drift speed from left/right while hovering (blocks/tick). */
     public static final double HOVER_STRAFE_SPEED = 0.18;
     /** Climb speed while flapping in a hover, and the slow sink without flapping (blocks/tick). */
