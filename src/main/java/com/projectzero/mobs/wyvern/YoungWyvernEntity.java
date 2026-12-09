@@ -457,6 +457,27 @@ public class YoungWyvernEntity extends Monster implements EnemyAttackMob, Ownabl
         return turnRate;
     }
 
+    /**
+     * Wrap-free bank of the wyvern body relative to the rider's free-flight view (degrees, + = right).
+     * Computed directly from quaternion axes so it never wraps at ±180° when flying inverted and
+     * rolling with A/D (replaces the old {@code flightTiltRoll() * 0.15F} term that snapped by 54°).
+     */
+    public float relativeBankDeg(float partialTick) {
+        if (!freeFlight) return 0.0F;
+        Quaternionf qBody = new Quaternionf(orientO).slerp(orient, partialTick).normalize();
+        Vector3f viewFwd = aim.transform(new Vector3f(0, 0, 1));
+        Vector3f viewUp = aim.transform(new Vector3f(0, 1, 0));
+        Vector3f bodyBack = qBody.transform(new Vector3f(0, 1, 0));
+        // Project bodyBack onto the plane perpendicular to the camera's forward axis.
+        bodyBack.sub(new Vector3f(viewFwd).mul(bodyBack.dot(viewFwd)));
+        if (bodyBack.lengthSquared() < 1.0E-4F) return 0.0F;
+        bodyBack.normalize();
+        float deg = (float) Math.toDegrees(Math.atan2(
+                new Vector3f(viewUp).cross(bodyBack).dot(viewFwd),
+                viewUp.dot(bodyBack)));
+        return Mth.clamp(deg, -WyvernRidingRules.STEER_MAX_BANK_DEG, WyvernRidingRules.STEER_MAX_BANK_DEG);
+    }
+
     /** Free-flight pitch and roll to send to the server (degrees, relative to the heading). */
     public float flightTiltPitch() { return tiltPitch; }
     public float flightTiltRoll() { return tiltRoll; }
@@ -486,8 +507,12 @@ public class YoungWyvernEntity extends Monster implements EnemyAttackMob, Ownabl
         return base.add(getPassengerAttachmentPoint(this, this.getDimensions(this.getPose()), partialTick));
     }
 
-    /** The rider's "up" direction, which turns over in loops and rolls. */
+    /** The rider's "up" direction, which turns over in loops and rolls without Euler heading wrap. */
     public Vec3 riderUp(float partialTick) {
+        if (freeFlight) {
+            Vector3f u = new Quaternionf(orientO).slerp(orient, partialTick).normalize().transform(new Vector3f(0, 1, 0));
+            return new Vec3(u.x, u.y, u.z);
+        }
         float heading = Mth.rotLerp(partialTick, this.yBodyRotO, this.yBodyRot);
         Vector3f u = bodyTilt(partialTick, heading).transform(new Vector3f(0, 1, 0));
         return new Vec3(u.x, u.y, u.z).yRot(-heading * Mth.DEG_TO_RAD);
@@ -1018,9 +1043,13 @@ public class YoungWyvernEntity extends Monster implements EnemyAttackMob, Ownabl
         // The point is in world axes, so it turns with the body; during stunts it also turns around
         // the body's centre so the rider stays on the saddle upside down.
         float v = visualScale();
-        float heading = partialTick >= 1.0F ? this.yBodyRot : Mth.rotLerp(partialTick, this.yBodyRotO, this.yBodyRot);
         float pivot = stuntPivotHeight();
         Vector3f seat = new Vector3f(0.0F, WyvernRules.SEAT_HEIGHT * v - pivot, WyvernRules.SEAT_FORWARD * v);
+        if (freeFlight) {
+            new Quaternionf(orientO).slerp(orient, partialTick).normalize().transform(seat);
+            return new Vec3(seat.x, seat.y + pivot, seat.z);
+        }
+        float heading = partialTick >= 1.0F ? this.yBodyRot : Mth.rotLerp(partialTick, this.yBodyRotO, this.yBodyRot);
         bodyTilt(partialTick, heading).transform(seat);
         return new Vec3(seat.x, seat.y + pivot, seat.z).yRot(-heading * Mth.DEG_TO_RAD);
     }
@@ -1257,7 +1286,8 @@ public class YoungWyvernEntity extends Monster implements EnemyAttackMob, Ownabl
                 / WyvernRidingRules.STEER_PITCH_RATE_DEG * 0.6F, 0F, 1F) - turnRate) * 0.2F;
 
         // Roll: keep the back toward the rider's view "up" (A/D roll that view, see turnAimRoll), plus a
-        // lean into turns. Nothing levels it back on its own: it holds whatever attitude you set.
+        // lean into turns. Rotate viewUp by lean in axis-angle space so roll error always takes the
+        // shortest wrap-free arc and never snaps backward when upside down and rolling continuously.
         Vector3f nose = orient.transform(new Vector3f(0, 0, 1));
         Vector3f back = orient.transform(new Vector3f(0, 1, 0));
         Vector3f viewUp = aim.transform(new Vector3f(0, 1, 0));
@@ -1265,11 +1295,18 @@ public class YoungWyvernEntity extends Monster implements EnemyAttackMob, Ownabl
         float wantRoll;
         if (viewUp.lengthSquared() > 1.0E-4F) {
             viewUp.normalize();
-            float toView = (float) Math.toDegrees(Math.atan2(new Vector3f(back).cross(viewUp).dot(nose), back.dot(viewUp)));
             float lean = Mth.clamp(-yawVel * WyvernRidingRules.STEER_BANK_PER_DEG, -WyvernRidingRules.STEER_MAX_BANK_DEG,
                     WyvernRidingRules.STEER_MAX_BANK_DEG);
-            wantRoll = Mth.clamp((toView + lean) * 0.3F, -WyvernRidingRules.FREE_ROLL_RATE_DEG * 1.3F,
-                    WyvernRidingRules.FREE_ROLL_RATE_DEG * 1.3F);
+            Vector3f desiredUp = new Quaternionf().fromAxisAngleRad(nose, lean * Mth.DEG_TO_RAD)
+                    .transform(new Vector3f(viewUp));
+            float rollErr = (float) Math.toDegrees(Math.atan2(
+                    new Vector3f(back).cross(desiredUp).dot(nose), back.dot(desiredUp)));
+            // If rolling rapidly near ±180°, keep turning in the current roll direction instead of flipping.
+            if (Math.abs(rollErr) > 165.0F && Math.abs(rollVel) > 1.0F) {
+                rollErr = Math.copySign(Math.abs(rollErr), rollVel);
+            }
+            wantRoll = Mth.clamp(rollErr * 0.35F, -WyvernRidingRules.FREE_ROLL_RATE_DEG * 1.4F,
+                    WyvernRidingRules.FREE_ROLL_RATE_DEG * 1.4F);
         } else {
             wantRoll = 0.0F;
         }

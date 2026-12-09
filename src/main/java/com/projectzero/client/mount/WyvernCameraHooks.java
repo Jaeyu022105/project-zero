@@ -184,8 +184,10 @@ public final class WyvernCameraHooks {
                 float[] angles = aimAngles(viewQuat);
                 event.setYaw(angles[0]);
                 event.setPitch(angles[1]);
-                // a touch of the wyvern's bank in the view, scaled by freeBlend so roll eases cleanly to 0.
-                event.setRoll(-(angles[2] + wyvern.flightTiltRoll() * 0.15F * smoothBlend));
+                // Wrap-free relative bank from quaternion axes (never wraps ±180° when inverted).
+                // Forge's camera roll is + = roll LEFT (rotation about the camera's +z, which points back).
+                float relBank = wyvern.relativeBankDeg(partial) * 0.15F * smoothBlend;
+                event.setRoll(-Mth.wrapDegrees(angles[2] + relBank));
             } else if (wyvern.isAirborneFlying()) {
                 event.setRoll(event.getRoll() + roll(wyvern.bank(partial)));
             }
@@ -209,9 +211,12 @@ public final class WyvernCameraHooks {
                 up = new Vec3(-Mth.sin(yr) * Mth.sin(pr), Mth.cos(pr), Mth.cos(yr) * Mth.sin(pr));
             }
             chase(camera, wyvern, player, forward, up, partial);
-        } else if (view == CameraType.FIRST_PERSON && wyvern.bodyTurnedByRenderer()) {
-            // On its side or back the rider's eyes are not straight above the feet.
-            Vec3 eye = wyvern.riderSeat(partial).add(wyvern.riderUp(partial).scale(player.getEyeHeight() - 0.6));
+        } else if (view == CameraType.FIRST_PERSON && (wyvern.bodyTurnedByRenderer() || viewQuat != null)) {
+            // On its side or back the rider's eyes are not straight above the feet; use quaternion riderUp directly.
+            Vec3 eyeUp = viewQuat != null
+                    ? wyvern.riderUp(partial)
+                    : wyvern.riderUp(partial);
+            Vec3 eye = wyvern.riderSeat(partial).add(eyeUp.scale(player.getEyeHeight() - 0.6));
             setCameraPosition(camera, eye);
         }
     }
@@ -249,8 +254,8 @@ public final class WyvernCameraHooks {
 
     /** Camera yaw, pitch and roll (degrees, roll + = right) of a view orientation (+z forward, +y up). */
     private static float[] aimAngles(org.joml.Quaternionf q) {
-        org.joml.Vector3f f = q.transform(new org.joml.Vector3f(0, 0, 1));
-        org.joml.Vector3f u = q.transform(new org.joml.Vector3f(0, 1, 0));
+        org.joml.Vector3f f = q.transform(new org.joml.Vector3f(0, 0, 1)).normalize();
+        org.joml.Vector3f u = q.transform(new org.joml.Vector3f(0, 1, 0)).normalize();
         float pitch = (float) Math.toDegrees(Math.asin(Mth.clamp(-f.y, -1F, 1F)));
         float yaw;
         if (f.x * f.x + f.z * f.z > 1.0E-4F) {
@@ -261,8 +266,12 @@ public final class WyvernCameraHooks {
         }
         float yr = yaw * Mth.DEG_TO_RAD, pr = pitch * Mth.DEG_TO_RAD;
         org.joml.Vector3f u0 = new org.joml.Vector3f(-Mth.sin(yr) * Mth.sin(pr), Mth.cos(pr), Mth.cos(yr) * Mth.sin(pr));
-        org.joml.Vector3f c = new org.joml.Vector3f(u0).cross(u);
-        float roll = (float) Math.toDegrees(Math.atan2(c.dot(f), u0.dot(u)));
+        // Project u onto the plane perpendicular to f for exact orthogonality near steep pitches.
+        org.joml.Vector3f uOrtho = new org.joml.Vector3f(u).sub(new org.joml.Vector3f(f).mul(u.dot(f)));
+        if (uOrtho.lengthSquared() > 1.0E-6F) uOrtho.normalize();
+        else uOrtho.set(u);
+        org.joml.Vector3f c = new org.joml.Vector3f(u0).cross(uOrtho);
+        float roll = (float) Math.toDegrees(Math.atan2(c.dot(f), u0.dot(uOrtho)));
         return new float[]{yaw, pitch, roll};
     }
 
