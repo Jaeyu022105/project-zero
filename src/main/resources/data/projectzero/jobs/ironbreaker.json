@@ -1,0 +1,9 @@
+{
+  "id": "projectzero:ironbreaker",
+  "rarity": "common",
+  "advanced_from": "projectzero:brawler",
+  "stat_bonuses": {
+    "strength": 3,
+    "vitality": 2
+  }
+}

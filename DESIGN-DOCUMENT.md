@@ -104,8 +104,23 @@ Up to 4 active skill slots on keys, more slots as the player levels. **[Idea]**
 | Legendary | 1% | Necromancer (path toward a Monarch) |
 
 - Each job has its own skill tree. Job skills unlock at job levels.
-- **Job advancement [Planned]**: some jobs upgrade into a stronger form after a **trial** (a special solo gate with a boss). Example: Assassin → Shadow Blade. Upgrading keeps all skills and adds new ones.
-- **[Planned] Re-awakening in a Mirror Dungeon** (owner idea 2026-12-02): clearing the trial of a Mirror Dungeon (section 9) re-awakens the player's current job into its **advanced form**, and in rare cases into a **Monarch-class** job (section 8). This is the main way to advance a job outside the planned job trials. It never rerolls the job: the player keeps their job and their skills and gains the advanced job's skills on top.
+- **[Built] Job advancement & advanced forms** (`JobService.advance`, `PlayerJob.advancedJobId`, `AdvancedSkillBehaviors`, `/pz job advance`, `PROTOCOL_VERSION` 46): clearing a hidden dungeon trial (section 9) re-awakens the player's current base job into its **advanced form** (or later, rarely, into a **Monarch-class** job, section 8). Advancing never rerolls: the player keeps their job line, level, stats, and every existing skill, gaining the advanced form's flat stat bonuses and one new signature active skill on top (shown in the status window as `Base → Advanced`). Rerolling at an Awakening Stone drops the advanced form so the new job starts as a base job.
+- **Advanced forms table (names pending owner review):**
+
+  | Rarity | Base Job | Advanced Form (`id`) | Flat Stat Bonus | Signature Active Skill |
+  |---|---|---|---|---|
+  | Common | Brawler (`brawler`) | **Ironbreaker** (`ironbreaker`) | +3 STR, +2 VIT | *Earthshatter Palm* (cone poise-break + pop-up) |
+  | Common | Slinger (`slinger`) | **Windreaver** (`windreaver`) | +3 AGI, +2 SEN | *Vault Volley* (backflip i-frames + 3-bolt fan) |
+  | Uncommon | Arcanist (`arcanist`) | **Sigilweaver** (`sigilweaver`) | +4 INT, +2 SEN | *Ley Convergence* (snare pull + mana siphon) |
+  | Uncommon | Bulwark (`bulwark`) | **Ironbastion** (`ironbastion`) | +4 VIT, +2 STR | *Shield Reckoning* (taunt + brace + poise blast) |
+  | Uncommon | Duelist (`duelist`) | **Blademaster** (`blademaster`) | +3 AGI, +3 STR | *Flashing Feint* (blink flank + poise cross-cut) |
+  | Rare | Beastcaller (`beastcaller`) | **Packlord** (`packlord`) | +3 VIT, +2 INT, +2 SEN | *Apex Rally* (companion focus surge + buffs/heal) |
+  | Rare | Hexblade (`hexblade`) | **Dreadedge** (`dreadedge`) | +3 STR, +3 INT | *Hex Reap* (curse wave + bonus burst/heal on afflicted) |
+  | Epic | Stormweaver (`stormweaver`) | **Galewarden** (`galewarden`) | +4 INT, +3 AGI | *Cyclonic Step* (storm updraft + AoE lightning) |
+  | Epic | Veilstalker (`veilstalker`) | **Nightrend** (`nightrend`) | +4 AGI, +3 SEN | *Phantom Flurry* (3-target shadow blink chain) |
+  | Legendary | Gravewarden (`gravewarden`) | **Ashsovereign** (`ashsovereign`) | +4 INT, +3 VIT, +2 STR | *Ossuary Tether* (ash pull + Weakness + mana siphon) |
+  | Legendary | Sunbreaker (`sunbreaker`) | **Dawnforged** (`dawnforged`) | +4 STR, +3 VIT, +2 INT | *Radiant Anvil* (cleanse + solar poise-shatter slam) |
+
 - Jobs should change *how* you fight, not only numbers. Each job needs at least one signature active skill that feels different in a boss fight.
 
 ## 6. Awakening Stones (rerolling jobs)

@@ -1,0 +1,14 @@
+{
+  "id": "projectzero:ossuary_tether",
+  "type": "active",
+  "source": "job",
+  "job": "projectzero:ashsovereign",
+  "mana_cost": 36,
+  "cooldown_ticks": 200,
+  "unlock_level": 1,
+  "behavior": "projectzero:ossuary_tether",
+  "params": {
+    "radius": 9.0,
+    "damage_mult": 1.3
+  }
+}

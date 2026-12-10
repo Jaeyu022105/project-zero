@@ -1,0 +1,15 @@
+{
+  "id": "projectzero:radiant_anvil",
+  "type": "active",
+  "source": "job",
+  "job": "projectzero:dawnforged",
+  "mana_cost": 38,
+  "cooldown_ticks": 220,
+  "unlock_level": 1,
+  "behavior": "projectzero:radiant_anvil",
+  "params": {
+    "radius": 7.5,
+    "poise_damage": 42.0,
+    "damage_mult": 1.65
+  }
+}

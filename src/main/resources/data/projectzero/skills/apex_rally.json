@@ -1,0 +1,14 @@
+{
+  "id": "projectzero:apex_rally",
+  "type": "active",
+  "source": "job",
+  "job": "projectzero:packlord",
+  "mana_cost": 30,
+  "cooldown_ticks": 200,
+  "unlock_level": 1,
+  "behavior": "projectzero:apex_rally",
+  "params": {
+    "radius": 24.0,
+    "duration_ticks": 160
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "id": "projectzero:ironbastion",
+  "rarity": "uncommon",
+  "advanced_from": "projectzero:bulwark",
+  "stat_bonuses": {
+    "vitality": 4,
+    "strength": 2
+  }
+}

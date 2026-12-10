@@ -40,10 +40,27 @@ public final class JobService {
         return data.hasJob() ? JobRegistry.get(data.jobId()) : null;
     }
 
+    /** The player's advanced form definition, or null if not yet advanced. */
+    public static @Nullable Job advancedJob(Player player) {
+        PlayerJob data = get(player);
+        return data.hasAdvancedForm() ? JobRegistry.get(data.advancedJobId()) : null;
+    }
+
+    /** Flat stat bonus granted by the player's current job and advanced form (§5). */
+    public static int statBonus(Player player, com.projectzero.leveling.Stat stat) {
+        int total = 0;
+        Job base = currentJob(player);
+        if (base != null) total += base.statBonus(stat);
+        Job adv = advancedJob(player);
+        if (adv != null) total += adv.statBonus(stat);
+        return total;
+    }
+
     /** True if the player's current job ignores the level 100 ceiling (Monarch-class jobs, §8). */
     public static boolean hasNoCeiling(Player player) {
         Job def = currentJob(player);
-        return def != null && def.noCeiling();
+        Job adv = advancedJob(player);
+        return (def != null && def.noCeiling()) || (adv != null && adv.noCeiling());
     }
 
     /** Saves the job data and sends it to the player's client. */
@@ -98,11 +115,78 @@ public final class JobService {
 
     /** Sets the player's job, keeps their first-job level, grants its starter skills, and announces it. */
     public static void assign(ServerPlayer player, Job job) {
+        if (job.isAdvanced() && job.advancedFrom().isPresent()) {
+            Job base = JobRegistry.get(job.advancedFrom().get());
+            if (base != null) {
+                PlayerJob updated = get(player).withJob(base.id()).withAdvanced(job.id());
+                set(player, updated);
+                com.projectzero.leveling.StatEffects.apply(player, LevelingService.get(player));
+                com.projectzero.skills.SkillService.grantJobSkills(player, base.id(), updated.jobLevel(), false);
+                com.projectzero.skills.SkillService.grantJobSkills(player, job.id(), updated.jobLevel(), true);
+                announceAdvancement(player, base, job);
+                com.projectzero.story.StoryService.setFlag(player, "job_assigned");
+                return;
+            }
+        }
         PlayerJob updated = get(player).withJob(job.id());
         set(player, updated);
+        com.projectzero.leveling.StatEffects.apply(player, LevelingService.get(player));
         com.projectzero.skills.SkillService.grantJobSkills(player, job.id(), updated.jobLevel(), true);
         announce(player, job);
         com.projectzero.story.StoryService.setFlag(player, "job_assigned");
+    }
+
+    /**
+     * Advances the player's current base job into its advanced form (§5).
+     * Never rerolls: keeps base job, level, stats, and all existing skills while granting the
+     * advanced form's flat stat bonuses and signature active skill on top.
+     *
+     * @param source short reason tag for logs (e.g. {@code "hidden_dungeon"}, {@code "kneeling_court"}, {@code "command"})
+     * @return the granted advanced {@link Job}, or null if the player has no eligible base job or is already advanced
+     */
+    public static @Nullable Job advance(ServerPlayer player, String source) {
+        PlayerJob current = get(player);
+        if (!current.hasJob() || current.hasAdvancedForm()) return null;
+        Job base = JobRegistry.get(current.jobId());
+        Job advanced = JobRegistry.advancedFormOf(current.jobId());
+        if (base == null || advanced == null) return null;
+
+        PlayerJob updated = current.withAdvanced(advanced.id());
+        set(player, updated);
+        com.projectzero.leveling.StatEffects.apply(player, LevelingService.get(player));
+        com.projectzero.skills.SkillService.grantJobSkills(player, advanced.id(), updated.jobLevel(), true);
+        announceAdvancement(player, base, advanced);
+        com.projectzero.story.StoryService.setFlag(player, "job_advanced");
+        ProjectZero.LOGGER.info("Advanced {} from {} to {} (source={})",
+                player.getGameProfile().getName(), base.id(), advanced.id(), source);
+        return advanced;
+    }
+
+    private static void announceAdvancement(ServerPlayer player, Job base, Job advanced) {
+        Component title = Component.literal("JOB ADVANCEMENT").withStyle(ChatFormatting.AQUA, ChatFormatting.BOLD);
+        Component sub = coloredName(base)
+                .append(Component.literal(" \u2192 ").withStyle(ChatFormatting.GRAY))
+                .append(coloredName(advanced));
+        player.connection.send(new ClientboundSetTitleTextPacket(title));
+        player.connection.send(new ClientboundSetSubtitleTextPacket(sub));
+
+        Component notice = Component.literal("Job advanced: ").withStyle(ChatFormatting.WHITE).append(sub);
+        SystemNotices.system(player, NoticeType.QUEST, Component.literal("JOB ADVANCEMENT"), notice, notice);
+
+        if (!advanced.statBonuses().isEmpty()) {
+            StringBuilder sb = new StringBuilder("Advancement bonus: ");
+            boolean first = true;
+            for (var e : advanced.statBonuses().entrySet()) {
+                if (!first) sb.append(", ");
+                sb.append("+").append(e.getValue()).append(" ").append(e.getKey().shortName());
+                first = false;
+            }
+            SystemNotices.system(player, NoticeType.LEVEL_UP, Component.literal("REAWAKENING"),
+                    Component.literal(sb.toString()).withStyle(ChatFormatting.AQUA), null);
+        }
+
+        player.level().playSound(null, player.getX(), player.getY(), player.getZ(),
+                SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, SoundSource.PLAYERS, 1.0F, 1.15F);
     }
 
     /**
@@ -160,9 +244,13 @@ public final class JobService {
 
         int resetLevel = Math.min(LevelingService.get(player).level(), current.firstJobLevel());
         retainRandomJobSkillsOnReroll(player, current.jobId());
+        if (current.hasAdvancedForm()) {
+            retainRandomJobSkillsOnReroll(player, current.advancedJobId());
+        }
         LevelingService.resetToLevel(player, resetLevel);
         PlayerJob updated = get(player).withJob(next.id());
         set(player, updated);
+        com.projectzero.leveling.StatEffects.apply(player, LevelingService.get(player));
         com.projectzero.skills.SkillService.grantJobSkills(player, next.id(), updated.jobLevel(), true);
         com.projectzero.titles.MilestoneTracker.recordReroll(player);
         return new AwakeningResult(next, resetLevel, clampedTier);
@@ -187,6 +275,7 @@ public final class JobService {
     /** Removes the player's job, so the Job Change Quest can trigger again. Testing only. */
     public static void clear(ServerPlayer player) {
         set(player, PlayerJob.NONE);
+        com.projectzero.leveling.StatEffects.apply(player, LevelingService.get(player));
     }
 
     /** Copies job data from the old player to the new one on respawn or leaving the End. */

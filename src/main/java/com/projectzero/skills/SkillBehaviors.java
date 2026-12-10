@@ -75,6 +75,8 @@ public final class SkillBehaviors {
         register(ProjectZero.id("colossus_breaker"), SkillBehaviors::castColossusBreaker);
         // Hanging Mist Sect techniques
         com.projectzero.sect.SectSkillBehaviors.registerAll();
+        // Advanced job form signature skills (§5)
+        AdvancedSkillBehaviors.registerAll();
     }
 
     public static void register(ResourceLocation id, SkillBehavior behavior) {

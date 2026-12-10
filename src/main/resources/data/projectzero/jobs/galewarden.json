@@ -1,0 +1,9 @@
+{
+  "id": "projectzero:galewarden",
+  "rarity": "epic",
+  "advanced_from": "projectzero:stormweaver",
+  "stat_bonuses": {
+    "intelligence": 4,
+    "agility": 3
+  }
+}

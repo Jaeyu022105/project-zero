@@ -1,4 +1,5 @@
 {
   "id": "projectzero:veilstalker",
-  "rarity": "epic"
+  "rarity": "epic",
+  "advances_to": "projectzero:nightrend"
 }

@@ -1,0 +1,15 @@
+{
+  "id": "projectzero:shield_reckoning",
+  "type": "active",
+  "source": "job",
+  "job": "projectzero:ironbastion",
+  "mana_cost": 26,
+  "cooldown_ticks": 180,
+  "unlock_level": 1,
+  "behavior": "projectzero:shield_reckoning",
+  "params": {
+    "radius": 7.0,
+    "poise_damage": 38.0,
+    "damage_mult": 1.15
+  }
+}

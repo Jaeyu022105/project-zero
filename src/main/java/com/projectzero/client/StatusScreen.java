@@ -244,7 +244,12 @@ public class StatusScreen extends Screen {
             g.drawString(font, Component.translatable("projectzero.job.none"), jobX, 46, VALUE, false);
         } else {
             JobRarity rarity = ClientJobCache.rarity();
-            Component jobName = Job.displayName(job.jobId());
+            // TODO(claude-art): restyle Base -> Advanced badge and crest treatment in StatusScreen.
+            Component jobName = job.hasAdvancedForm()
+                    ? Job.displayName(job.jobId()).copy()
+                            .append(Component.literal(" \u2192 ").withStyle(net.minecraft.ChatFormatting.GRAY))
+                            .append(Job.displayName(job.advancedJobId()))
+                    : Job.displayName(job.jobId());
             g.drawString(font, jobName, jobX, 46, rarity != null ? rarity.argb() : MUTED, false);
             if (in(mx, my, jobX, 45, font.width(jobName), 10)) {
                 tip = wrap(Component.translatable("projectzero.job.tooltip",

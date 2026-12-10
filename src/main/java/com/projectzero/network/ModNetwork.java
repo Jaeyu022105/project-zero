@@ -44,7 +44,8 @@ public final class ModNetwork {
     // 43: WyvernControlPacket carries free-flight roll (and pitch past straight up).
     // 44: SystemNoticePacket golden Weaver flag + SyncStoryPacket (main story quest framework, §24).
     // 45: SyncTownsPacket (Frontier Town markers on world map and minimap, §16a).
-    private static final int PROTOCOL_VERSION = 45;
+    // 46: PlayerJob carries advancedJobId (§5 job advancement).
+    private static final int PROTOCOL_VERSION = 46;
 
     public static final SimpleChannel CHANNEL = ChannelBuilder
             .named(ProjectZero.id("main"))

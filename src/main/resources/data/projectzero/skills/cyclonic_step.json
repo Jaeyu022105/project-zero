@@ -1,0 +1,14 @@
+{
+  "id": "projectzero:cyclonic_step",
+  "type": "active",
+  "source": "job",
+  "job": "projectzero:galewarden",
+  "mana_cost": 32,
+  "cooldown_ticks": 160,
+  "unlock_level": 1,
+  "behavior": "projectzero:cyclonic_step",
+  "params": {
+    "radius": 8.5,
+    "damage_mult": 1.35
+  }
+}

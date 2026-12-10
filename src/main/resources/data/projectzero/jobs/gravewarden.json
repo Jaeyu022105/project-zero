@@ -1,4 +1,5 @@
 {
   "id": "projectzero:gravewarden",
-  "rarity": "legendary"
+  "rarity": "legendary",
+  "advances_to": "projectzero:ashsovereign"
 }

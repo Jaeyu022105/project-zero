@@ -1,0 +1,15 @@
+{
+  "id": "projectzero:flashing_feint",
+  "type": "active",
+  "source": "job",
+  "job": "projectzero:blademaster",
+  "mana_cost": 24,
+  "cooldown_ticks": 110,
+  "unlock_level": 1,
+  "behavior": "projectzero:flashing_feint",
+  "params": {
+    "range": 9.0,
+    "poise_damage": 24.0,
+    "damage_mult": 1.5
+  }
+}

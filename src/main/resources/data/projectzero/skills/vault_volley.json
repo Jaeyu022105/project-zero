@@ -1,0 +1,14 @@
+{
+  "id": "projectzero:vault_volley",
+  "type": "active",
+  "source": "job",
+  "job": "projectzero:windreaver",
+  "mana_cost": 22,
+  "cooldown_ticks": 120,
+  "unlock_level": 1,
+  "behavior": "projectzero:vault_volley",
+  "params": {
+    "back_speed": 1.1,
+    "damage_mult": 0.9
+  }
+}

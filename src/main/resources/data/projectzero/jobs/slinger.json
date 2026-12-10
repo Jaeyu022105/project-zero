@@ -1,4 +1,5 @@
 {
   "id": "projectzero:slinger",
-  "rarity": "common"
+  "rarity": "common",
+  "advances_to": "projectzero:windreaver"
 }

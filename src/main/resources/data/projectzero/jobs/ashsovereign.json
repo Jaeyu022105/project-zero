@@ -1,0 +1,10 @@
+{
+  "id": "projectzero:ashsovereign",
+  "rarity": "legendary",
+  "advanced_from": "projectzero:gravewarden",
+  "stat_bonuses": {
+    "intelligence": 4,
+    "vitality": 3,
+    "strength": 2
+  }
+}

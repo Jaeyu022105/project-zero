@@ -1,0 +1,11 @@
+{
+  "id": "projectzero:packlord",
+  "rarity": "rare",
+  "advanced_from": "projectzero:beastcaller",
+  "stat_bonuses": {
+    "vitality": 3,
+    "intelligence": 2,
+    "sense": 2
+  },
+  "companions": true
+}

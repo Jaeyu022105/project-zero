@@ -1,0 +1,10 @@
+{
+  "id": "projectzero:dawnforged",
+  "rarity": "legendary",
+  "advanced_from": "projectzero:sunbreaker",
+  "stat_bonuses": {
+    "strength": 4,
+    "vitality": 3,
+    "intelligence": 2
+  }
+}

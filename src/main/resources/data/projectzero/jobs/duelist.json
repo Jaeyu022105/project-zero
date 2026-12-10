@@ -2,5 +2,6 @@
   "id": "projectzero:duelist",
   "rarity": "uncommon",
   "upgradesTo": "projectzero:veilstalker",
-  "trial": "projectzero:trial/veilstalker"
+  "trial": "projectzero:trial/veilstalker",
+  "advances_to": "projectzero:blademaster"
 }

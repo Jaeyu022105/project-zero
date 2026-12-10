@@ -1,4 +1,5 @@
 {
   "id": "projectzero:brawler",
-  "rarity": "common"
+  "rarity": "common",
+  "advances_to": "projectzero:ironbreaker"
 }

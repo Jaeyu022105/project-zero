@@ -1,4 +1,5 @@
 {
   "id": "projectzero:arcanist",
-  "rarity": "uncommon"
+  "rarity": "uncommon",
+  "advances_to": "projectzero:sigilweaver"
 }

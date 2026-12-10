@@ -1,0 +1,9 @@
+{
+  "id": "projectzero:sigilweaver",
+  "rarity": "uncommon",
+  "advanced_from": "projectzero:arcanist",
+  "stat_bonuses": {
+    "intelligence": 4,
+    "sense": 2
+  }
+}

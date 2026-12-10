@@ -47,6 +47,25 @@ public final class JobCommands {
                                     }
                                     return 1;
                                 }))
+                        .then(Commands.literal("advance")
+                                .executes(ctx -> {
+                                    ServerPlayer player = ctx.getSource().getPlayerOrException();
+                                    PlayerJob pj = JobService.get(player);
+                                    if (!pj.hasJob()) {
+                                        ctx.getSource().sendFailure(Component.literal("You do not have a base job yet."));
+                                        return 0;
+                                    }
+                                    if (pj.hasAdvancedForm()) {
+                                        ctx.getSource().sendFailure(Component.literal("Your job is already advanced."));
+                                        return 0;
+                                    }
+                                    Job adv = JobService.advance(player, "command");
+                                    if (adv == null) {
+                                        ctx.getSource().sendFailure(Component.literal("No advanced form is defined for your job."));
+                                        return 0;
+                                    }
+                                    return 1;
+                                }))
                         .then(Commands.literal("clear")
                                 .executes(ctx -> {
                                     JobService.clear(ctx.getSource().getPlayerOrException());

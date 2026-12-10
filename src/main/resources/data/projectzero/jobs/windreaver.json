@@ -1,0 +1,9 @@
+{
+  "id": "projectzero:windreaver",
+  "rarity": "common",
+  "advanced_from": "projectzero:slinger",
+  "stat_bonuses": {
+    "agility": 3,
+    "sense": 2
+  }
+}

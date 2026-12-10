@@ -1,0 +1,9 @@
+{
+  "id": "projectzero:dreadedge",
+  "rarity": "rare",
+  "advanced_from": "projectzero:hexblade",
+  "stat_bonuses": {
+    "strength": 3,
+    "intelligence": 3
+  }
+}

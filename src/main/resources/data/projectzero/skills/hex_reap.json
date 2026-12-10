@@ -1,0 +1,14 @@
+{
+  "id": "projectzero:hex_reap",
+  "type": "active",
+  "source": "job",
+  "job": "projectzero:dreadedge",
+  "mana_cost": 28,
+  "cooldown_ticks": 150,
+  "unlock_level": 1,
+  "behavior": "projectzero:hex_reap",
+  "params": {
+    "range": 8.5,
+    "damage_mult": 1.35
+  }
+}

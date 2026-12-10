@@ -1,0 +1,15 @@
+{
+  "id": "projectzero:ley_convergence",
+  "type": "active",
+  "source": "job",
+  "job": "projectzero:sigilweaver",
+  "mana_cost": 28,
+  "cooldown_ticks": 160,
+  "unlock_level": 1,
+  "behavior": "projectzero:ley_convergence",
+  "params": {
+    "radius": 6.5,
+    "mana_per_target": 8,
+    "damage_mult": 1.25
+  }
+}

@@ -1,4 +1,5 @@
 {
   "id": "projectzero:sunbreaker",
-  "rarity": "legendary"
+  "rarity": "legendary",
+  "advances_to": "projectzero:dawnforged"
 }

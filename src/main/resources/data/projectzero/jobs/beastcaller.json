@@ -1,5 +1,6 @@
 {
   "id": "projectzero:beastcaller",
   "rarity": "rare",
-  "companions": true
+  "companions": true,
+  "advances_to": "projectzero:packlord"
 }

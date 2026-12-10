@@ -1,0 +1,9 @@
+{
+  "id": "projectzero:blademaster",
+  "rarity": "uncommon",
+  "advanced_from": "projectzero:duelist",
+  "stat_bonuses": {
+    "agility": 3,
+    "strength": 3
+  }
+}

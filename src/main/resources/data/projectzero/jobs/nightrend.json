@@ -1,0 +1,9 @@
+{
+  "id": "projectzero:nightrend",
+  "rarity": "epic",
+  "advanced_from": "projectzero:veilstalker",
+  "stat_bonuses": {
+    "agility": 4,
+    "sense": 3
+  }
+}

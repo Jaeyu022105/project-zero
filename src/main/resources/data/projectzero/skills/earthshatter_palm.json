@@ -1,0 +1,15 @@
+{
+  "id": "projectzero:earthshatter_palm",
+  "type": "active",
+  "source": "job",
+  "job": "projectzero:ironbreaker",
+  "mana_cost": 24,
+  "cooldown_ticks": 140,
+  "unlock_level": 1,
+  "behavior": "projectzero:earthshatter_palm",
+  "params": {
+    "range": 6.0,
+    "poise_damage": 32.0,
+    "damage_mult": 1.45
+  }
+}
