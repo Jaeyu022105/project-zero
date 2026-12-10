@@ -246,6 +246,42 @@ public final class StoryService {
         applyHandlerResult(player, act, step, state, handler.onBountyComplete(player, act, step, state, bountyRank));
     }
 
+    public static void onEnterGate(ServerPlayer player, com.projectzero.gates.DungeonSavedData.DungeonRecord rec) {
+        if (!isEnabled(player) || rec == null) return;
+        PlayerStory state = PlayerStory.get(player);
+        StoryAct act = StoryRegistry.act(state.currentAct());
+        StoryStep step = act == null ? null : act.stepById(state.currentStep());
+        if (act == null || step == null) return;
+        StoryObjectiveHandler handler = StoryObjectiveRegistry.get(step.objectiveType());
+        if (handler == null) return;
+        applyHandlerResult(player, act, step, state, handler.onEnterGate(player, act, step, state, rec));
+    }
+
+    public static void onEnterHidden(ServerPlayer player,
+                                     com.projectzero.gates.hidden.HiddenDungeonSavedData.HiddenSection section) {
+        if (!isEnabled(player) || section == null) return;
+        PlayerStory state = PlayerStory.get(player);
+        StoryAct act = StoryRegistry.act(state.currentAct());
+        StoryStep step = act == null ? null : act.stepById(state.currentStep());
+        if (act == null || step == null) return;
+        StoryObjectiveHandler handler = StoryObjectiveRegistry.get(step.objectiveType());
+        if (handler == null) return;
+        applyHandlerResult(player, act, step, state, handler.onEnterHidden(player, act, step, state, section));
+    }
+
+    public static void onHiddenTrialResult(ServerPlayer player,
+                                           com.projectzero.gates.hidden.HiddenDungeonSavedData.HiddenSection section,
+                                           String outcome) {
+        if (!isEnabled(player) || outcome == null) return;
+        PlayerStory state = PlayerStory.get(player);
+        StoryAct act = StoryRegistry.act(state.currentAct());
+        StoryStep step = act == null ? null : act.stepById(state.currentStep());
+        if (act == null || step == null) return;
+        StoryObjectiveHandler handler = StoryObjectiveRegistry.get(step.objectiveType());
+        if (handler == null) return;
+        applyHandlerResult(player, act, step, state, handler.onHiddenTrialResult(player, act, step, state, section, outcome));
+    }
+
     public static void onLevelUp(ServerPlayer player, int newLevel) {
         if (!isEnabled(player)) return;
         PlayerStory state = PlayerStory.get(player);
@@ -305,6 +341,15 @@ public final class StoryService {
             StoryVoiceQueue.enqueueLines(player, step.completionLines(), step.weaverVoice());
         }
 
+        // Act II step-completion side effects (spawning Corwin's party in lounge, and aftermath shed messenger).
+        if ("act2_hidden_test".equals(act.id())) {
+            if ("party".equals(step.id())) {
+                Act2KneelingCourtController.spawnPartyInLounge(player);
+            } else if ("aftermath".equals(step.id())) {
+                Act2KneelingCourtController.spawnAftermathMessenger(player);
+            }
+        }
+
         StoryStep nextStep = act.nextStepAfter(step.id());
         if (nextStep != null) {
             startActInternal(player, state, act, nextStep, true);
@@ -319,6 +364,9 @@ public final class StoryService {
         state.clearActive();
         PlayerStory.saveTo(player, state);
         grantRewards(player, act.rewards());
+        if ("act2_hidden_test".equals(act.id()) && state.hasFlag("court_judged")) {
+            TitleService.unlockDirect(player, com.projectzero.ProjectZero.id("court_survivor"));
+        }
 
         if (!act.completionLines().isEmpty()) {
             StoryVoiceQueue.enqueueLines(player, act.completionLines(), step.weaverVoice());

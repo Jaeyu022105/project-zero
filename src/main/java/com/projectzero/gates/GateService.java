@@ -802,6 +802,7 @@ public final class GateService {
                 .append(Component.literal(rec.rank.name() + "-Rank (" + rec.size.name() + ") Gate")
                         .withStyle(rec.rank.chatColor()))
                 .append(Component.literal(".").withStyle(ChatFormatting.WHITE)));
+        com.projectzero.story.StoryService.onEnterGate(player, rec);
     }
 
     public static void onDungeonBossKilled(ServerLevel level, LivingEntity boss, @Nullable ServerPlayer killer) {

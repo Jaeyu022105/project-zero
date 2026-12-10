@@ -62,6 +62,7 @@ public final class ProjectZero {
         com.projectzero.gates.SealedZoneRules.init();
         com.projectzero.magic.BlockBlast.init();
         com.projectzero.story.StoryRules.init();
+        com.projectzero.story.Act2KneelingCourtController.init();
         com.projectzero.worldgen.town.TownRules.init();
         context.registerConfig(net.minecraftforge.fml.config.ModConfig.Type.CLIENT, com.projectzero.config.ClientConfig.SPEC);
         context.registerConfig(net.minecraftforge.fml.config.ModConfig.Type.SERVER, com.projectzero.config.ServerConfig.SPEC);

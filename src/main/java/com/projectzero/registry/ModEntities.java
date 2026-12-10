@@ -466,6 +466,14 @@ public final class ModEntities {
                             .clientTrackingRange(10)
                             .build("mentor"));
 
+    public static final RegistryObject<EntityType<com.projectzero.story.npc.StoryHunterEntity>> STORY_HUNTER =
+            ENTITIES.register("story_hunter",
+                    () -> EntityType.Builder.<com.projectzero.story.npc.StoryHunterEntity>of(
+                                    com.projectzero.story.npc.StoryHunterEntity::new, MobCategory.CREATURE)
+                            .sized(0.6F, 1.8F)
+                            .clientTrackingRange(12)
+                            .build("story_hunter"));
+
     // ---- Hidden Dungeon Guardians (§9, §24b) ----
     public static final RegistryObject<EntityType<com.projectzero.gates.hidden.StoneStatueEntity>> STONE_STATUE =
             ENTITIES.register("stone_statue",
@@ -543,6 +551,7 @@ public final class ModEntities {
         event.put(SKYRIDGE_COLOSSUS.get(), com.projectzero.mobs.giant.SkyridgeColossusEntity.createAttributes().build());
         event.put(TOWNSFOLK.get(), com.projectzero.worldgen.town.TownsfolkEntity.createAttributes().build());
         event.put(MENTOR.get(), com.projectzero.story.npc.MentorEntity.createAttributes().build());
+        event.put(STORY_HUNTER.get(), com.projectzero.story.npc.StoryHunterEntity.createAttributes().build());
         event.put(STONE_STATUE.get(), com.projectzero.gates.hidden.StoneStatueEntity.createAttributes().build());
         event.put(HIDDEN_WARDEN.get(), com.projectzero.gates.hidden.HiddenWardenEntity.createAttributes().build());
     }

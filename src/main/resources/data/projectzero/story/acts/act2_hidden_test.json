@@ -1,0 +1,135 @@
+{
+  "id": "act2_hidden_test",
+  "order": 2,
+  "title": "story.projectzero.act.act2_hidden_test.title",
+  "description": "story.projectzero.act.act2_hidden_test.desc",
+  "required_rank": "E",
+  "required_level": 10,
+  "test_act": false,
+  "completion_lines": [
+    "story.projectzero.act.act2_hidden_test.complete1"
+  ],
+  "steps": [
+    {
+      "id": "mentor_falls",
+      "title": "story.projectzero.step.mentor_falls.title",
+      "objective": "story.projectzero.step.mentor_falls.objective",
+      "dialogue_option": "story.projectzero.step.mentor_falls.option",
+      "dialogue_lines": [
+        "story.projectzero.step.mentor_falls.dlg1",
+        "story.projectzero.step.mentor_falls.dlg2",
+        "story.projectzero.step.mentor_falls.dlg3"
+      ],
+      "completion_lines": [
+        "story.projectzero.step.mentor_falls.done1",
+        "story.projectzero.step.mentor_falls.done2"
+      ],
+      "weaver_voice": false,
+      "objective_type": "TALK_TO",
+      "target": "mentor",
+      "count": 1,
+      "rewards": {
+        "flags": ["mentor_sick"]
+      }
+    },
+    {
+      "id": "party",
+      "title": "story.projectzero.step.party.title",
+      "objective": "story.projectzero.step.party.objective",
+      "dialogue_option": "story.projectzero.step.party.option",
+      "dialogue_lines": [
+        "story.projectzero.step.party.dlg1"
+      ],
+      "weaver_voice": false,
+      "objective_type": "TALK_TO",
+      "target": "association_receptionist",
+      "count": 1,
+      "rewards": {
+        "flags": ["party_recruiting"]
+      }
+    },
+    {
+      "id": "party_corwin",
+      "title": "story.projectzero.step.party_corwin.title",
+      "objective": "story.projectzero.step.party_corwin.objective",
+      "dialogue_option": "story.projectzero.step.party_corwin.option",
+      "dialogue_lines": [
+        "story.projectzero.step.party_corwin.dlg1"
+      ],
+      "weaver_voice": false,
+      "objective_type": "TALK_TO",
+      "target": "story_corwin",
+      "count": 1,
+      "rewards": {
+        "flags": ["party_joined"]
+      }
+    },
+    {
+      "id": "the_gate",
+      "title": "story.projectzero.step.the_gate.title",
+      "objective": "story.projectzero.step.the_gate.objective",
+      "system_lines": [
+        "story.projectzero.step.the_gate.sys1"
+      ],
+      "weaver_voice": false,
+      "objective_type": "ENTER_GATE",
+      "target": "act2_kneeling_gate",
+      "count": 1
+    },
+    {
+      "id": "the_door",
+      "title": "story.projectzero.step.the_door.title",
+      "objective": "story.projectzero.step.the_door.objective",
+      "weaver_voice": false,
+      "objective_type": "ENTER_HIDDEN",
+      "target": "kneeling_court",
+      "count": 1
+    },
+    {
+      "id": "the_court",
+      "title": "story.projectzero.step.the_court.title",
+      "objective": "story.projectzero.step.the_court.objective",
+      "weaver_voice": false,
+      "objective_type": "HIDDEN_TRIAL",
+      "target": "kneeling_court",
+      "count": 1
+    },
+    {
+      "id": "aftermath",
+      "title": "story.projectzero.step.aftermath.title",
+      "objective": "story.projectzero.step.aftermath.objective",
+      "dialogue_option": "story.projectzero.step.aftermath.option",
+      "dialogue_lines": [
+        "story.projectzero.step.aftermath.dlg1"
+      ],
+      "completion_lines": [
+        "story.projectzero.step.aftermath.done1",
+        "story.projectzero.step.aftermath.done2"
+      ],
+      "weaver_voice": false,
+      "objective_type": "TALK_TO",
+      "target": "mentor",
+      "count": 1
+    },
+    {
+      "id": "aftermath_rumor",
+      "title": "story.projectzero.step.aftermath_rumor.title",
+      "objective": "story.projectzero.step.aftermath_rumor.objective",
+      "dialogue_option": "story.projectzero.step.aftermath_rumor.option",
+      "dialogue_lines": [
+        "story.projectzero.step.aftermath_rumor.dlg1"
+      ],
+      "weaver_voice": false,
+      "objective_type": "TALK_TO",
+      "target": "story_aftermath_messenger",
+      "count": 1,
+      "rewards": {
+        "flags": ["thornkeep_rumor"]
+      }
+    }
+  ],
+  "rewards": {
+    "xp": 400,
+    "marks": 150
+  }
+}

@@ -33,6 +33,7 @@ public final class ClientModEvents {
         event.registerEntityRenderer(ModEntities.ASSOCIATION_LOUNGE_HUNTER.get(), AssociationStaffRenderer::new);
         event.registerEntityRenderer(ModEntities.TOWNSFOLK.get(), TownsfolkRenderer::new);
         event.registerEntityRenderer(ModEntities.MENTOR.get(), MentorRenderer::new);
+        event.registerEntityRenderer(ModEntities.STORY_HUNTER.get(), StoryHunterRenderer::new);
         event.registerEntityRenderer(ModEntities.RIFTBOUND_SENTINEL.get(), com.projectzero.client.mob.RiftboundSentinelRenderer::new);
         event.registerEntityRenderer(ModEntities.RIFT_SCAVENGER.get(), com.projectzero.client.mob.RiftScavengerRenderer::new);
         event.registerEntityRenderer(ModEntities.SLING_STONE.get(), com.projectzero.client.mob.SlingStoneRenderer::new);

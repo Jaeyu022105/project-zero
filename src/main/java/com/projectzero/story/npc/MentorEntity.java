@@ -112,6 +112,30 @@ public class MentorEntity extends PathfinderMob implements DialogueSpeaker {
     }
 
     @Override
+    public void aiStep() {
+        super.aiStep();
+        if (!this.level().isClientSide() && this.level() instanceof ServerLevel sLevel && this.tickCount % 12 == 0) {
+            if (isAnyNearbyPlayerInSickState(sLevel)) {
+                // Brighter pale-blue mana-sickness glow on Ysolde's hands during Act II (§24b).
+                sLevel.sendParticles(net.minecraft.core.particles.ParticleTypes.SOUL_FIRE_FLAME,
+                        this.getX(), this.getY() + 1.05, this.getZ(), 2, 0.25, 0.15, 0.25, 0.005);
+                sLevel.sendParticles(net.minecraft.core.particles.ParticleTypes.END_ROD,
+                        this.getX(), this.getY() + 1.0, this.getZ(), 1, 0.22, 0.12, 0.22, 0.004);
+            }
+        }
+    }
+
+    private boolean isAnyNearbyPlayerInSickState(ServerLevel level) {
+        for (ServerPlayer sp : level.players()) {
+            if (sp.distanceToSqr(this) > 48.0 * 48.0) continue;
+            if (StoryService.hasFlag(sp, "mentor_sick")) return true;
+            var step = StoryService.activeStep(sp);
+            if (step != null && ("mentor_falls".equals(step.id()) || "aftermath".equals(step.id()))) return true;
+        }
+        return false;
+    }
+
+    @Override
     public InteractionResult mobInteract(Player player, InteractionHand hand) {
         if (hand != InteractionHand.MAIN_HAND) return InteractionResult.PASS;
         if (!this.level().isClientSide() && player instanceof ServerPlayer sp) {
@@ -176,10 +200,15 @@ public class MentorEntity extends PathfinderMob implements DialogueSpeaker {
     @Override
     public DialogueView open(ServerPlayer player) {
         // TODO(claude-text): polish Ysolde Varn's post-act idle greetings, hunter advice, Association gossip, and cough-seed lines in en_us.json (dialogue.projectzero.mentor.*).
+        boolean sick = StoryService.hasFlag(player, "mentor_sick");
+        var activeStep = StoryService.activeStep(player);
+        boolean asleep = activeStep != null && "aftermath".equals(activeStep.id());
         boolean coughSeed = StoryService.hasFlag(player, "mentor_cough_seen");
-        Component greeting = Component.translatable(coughSeed
-                ? "dialogue.projectzero.mentor.greeting_post_act1"
-                : "dialogue.projectzero.mentor.greeting");
+        Component greeting = Component.translatable(
+                asleep ? "dialogue.projectzero.mentor.greeting_asleep"
+                        : (sick ? "dialogue.projectzero.mentor.greeting_sick"
+                        : (coughSeed ? "dialogue.projectzero.mentor.greeting_post_act1"
+                        : "dialogue.projectzero.mentor.greeting")));
         List<DialogueOption> options = List.of(
                 new DialogueOption("advice", Component.translatable("dialogue.projectzero.mentor.opt.advice"), OptionKind.TALK),
                 new DialogueOption("gossip", Component.translatable("dialogue.projectzero.mentor.opt.gossip"), OptionKind.TALK),
@@ -265,6 +294,9 @@ public class MentorEntity extends PathfinderMob implements DialogueSpeaker {
         }
 
         private @Nullable BlockPos desiredSpot() {
+            if (mentor.level() instanceof ServerLevel sLevel && mentor.isAnyNearbyPlayerInSickState(sLevel)) {
+                return mentor.indoorPos != null ? mentor.indoorPos : mentor.porchPos;
+            }
             return mentor.level().isDay()
                     ? (mentor.porchPos != null ? mentor.porchPos : mentor.indoorPos)
                     : (mentor.indoorPos != null ? mentor.indoorPos : mentor.porchPos);

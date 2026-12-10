@@ -53,6 +53,10 @@ public final class StoryEvents {
         if (event.getOriginal().getPersistentData().contains(bKey)) {
             event.getEntity().getPersistentData().put(bKey, event.getOriginal().getPersistentData().getCompound(bKey).copy());
         }
+        String gKey = com.projectzero.story.objective.EnterGateObjectiveHandler.PERSISTENT_GATE_TAG;
+        if (event.getOriginal().getPersistentData().contains(gKey)) {
+            event.getEntity().getPersistentData().put(gKey, event.getOriginal().getPersistentData().getCompound(gKey).copy());
+        }
     }
 
     @SubscribeEvent

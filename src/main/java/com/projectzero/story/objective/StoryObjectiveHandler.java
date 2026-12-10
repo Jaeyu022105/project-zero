@@ -64,6 +64,25 @@ public interface StoryObjectiveHandler {
         return Result.UNCHANGED;
     }
 
+    /** Called when {@code player} enters a gate portal into a dungeon slot. */
+    default Result onEnterGate(ServerPlayer player, StoryAct act, StoryStep step, PlayerStory state,
+                               com.projectzero.gates.DungeonSavedData.DungeonRecord rec) {
+        return Result.UNCHANGED;
+    }
+
+    /** Called when {@code player} crosses a Great Stone Door into a physical Hidden Section. */
+    default Result onEnterHidden(ServerPlayer player, StoryAct act, StoryStep step, PlayerStory state,
+                                 com.projectzero.gates.hidden.HiddenDungeonSavedData.HiddenSection section) {
+        return Result.UNCHANGED;
+    }
+
+    /** Called when {@code player} resolves a Hidden Dungeon trial ({@code judged}, {@code left}, or {@code died}). */
+    default Result onHiddenTrialResult(ServerPlayer player, StoryAct act, StoryStep step, PlayerStory state,
+                                       com.projectzero.gates.hidden.HiddenDungeonSavedData.HiddenSection section,
+                                       String outcome) {
+        return Result.UNCHANGED;
+    }
+
     /** Optional world marker position shown on the minimap and world map for this step. */
     default @Nullable BlockPos findMarker(ServerPlayer player, StoryAct act, StoryStep step) {
         return null;

@@ -80,9 +80,19 @@ public final class TurnedFacesRoom implements HiddenRuleRoom {
     @Override
     public void tick(ServerLevel level, HiddenDungeonSavedData.HiddenSection section,
                      HiddenDungeonSavedData.RoomInstance room, List<ServerPlayer> playersInside) {
+        // If Tamsin Reed is panicking across the Hall of Turned Faces (Act II), statues lock onto her unless watched!
+        com.projectzero.story.npc.StoryHunterEntity panickingTamsin = null;
+        if (section.kneelingCourt) {
+            List<com.projectzero.story.npc.StoryHunterEntity> hunters = level.getEntitiesOfClass(
+                    com.projectzero.story.npc.StoryHunterEntity.class, room.bounds().inflate(1.5),
+                    com.projectzero.story.npc.StoryHunterEntity::isPanickingTamsin);
+            if (!hunters.isEmpty()) {
+                panickingTamsin = hunters.get(0);
+            }
+        }
         List<StoneStatueEntity> statues = level.getEntitiesOfClass(StoneStatueEntity.class, room.bounds().inflate(1.5));
         for (StoneStatueEntity statue : statues) {
-            statue.tickTurnedFaceRule(level, playersInside, null);
+            statue.tickTurnedFaceRule(level, playersInside, panickingTamsin);
         }
     }
 }
