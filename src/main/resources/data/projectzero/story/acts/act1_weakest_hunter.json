@@ -1,0 +1,135 @@
+{
+  "id": "act1_weakest_hunter",
+  "order": 1,
+  "title": "story.projectzero.act.act1_weakest_hunter.title",
+  "description": "story.projectzero.act.act1_weakest_hunter.desc",
+  "required_rank": "E",
+  "required_level": 1,
+  "test_act": false,
+  "completion_lines": [
+    "story.projectzero.act.act1_weakest_hunter.complete1",
+    "story.projectzero.act.act1_weakest_hunter.complete2"
+  ],
+  "steps": [
+    {
+      "id": "wake",
+      "title": "story.projectzero.step.wake.title",
+      "objective": "story.projectzero.step.wake.objective",
+      "system_lines": [
+        "story.projectzero.step.wake.sys1",
+        "story.projectzero.step.wake.sys2",
+        "story.projectzero.step.wake.sys3",
+        "story.projectzero.step.wake.sys4"
+      ],
+      "dialogue_option": "story.projectzero.step.wake.option",
+      "dialogue_lines": [
+        "story.projectzero.step.wake.dlg1",
+        "story.projectzero.step.wake.dlg2",
+        "story.projectzero.step.wake.dlg3"
+      ],
+      "weaver_voice": false,
+      "objective_type": "TALK_TO",
+      "target": "mentor",
+      "count": 1
+    },
+    {
+      "id": "register",
+      "title": "story.projectzero.step.register.title",
+      "objective": "story.projectzero.step.register.objective",
+      "system_lines": [
+        "story.projectzero.step.register.sys1",
+        "story.projectzero.step.register.sys2"
+      ],
+      "weaver_voice": false,
+      "objective_type": "HAVE_FLAG",
+      "target": "hunter_registered",
+      "count": 1
+    },
+    {
+      "id": "first_bounty",
+      "title": "story.projectzero.step.first_bounty.title",
+      "objective": "story.projectzero.step.first_bounty.objective",
+      "system_lines": [
+        "story.projectzero.step.first_bounty.sys1",
+        "story.projectzero.step.first_bounty.sys2"
+      ],
+      "weaver_voice": false,
+      "objective_type": "COMPLETE_BOUNTY",
+      "target": "E",
+      "count": 1
+    },
+    {
+      "id": "first_gate",
+      "title": "story.projectzero.step.first_gate.title",
+      "objective": "story.projectzero.step.first_gate.objective",
+      "system_lines": [
+        "story.projectzero.step.first_gate.sys1",
+        "story.projectzero.step.first_gate.sys2"
+      ],
+      "completion_lines": [
+        "story.projectzero.step.first_gate.done1"
+      ],
+      "weaver_voice": false,
+      "objective_type": "CLEAR_GATE",
+      "target": "E",
+      "count": 1,
+      "rewards": {
+        "flags": ["first_gate_cleared"]
+      }
+    },
+    {
+      "id": "the_stone",
+      "title": "story.projectzero.step.the_stone.title",
+      "objective": "story.projectzero.step.the_stone.objective",
+      "system_lines": [
+        "story.projectzero.step.the_stone.sys1"
+      ],
+      "completion_lines": [
+        "story.projectzero.step.the_stone.done1",
+        "story.projectzero.step.the_stone.done2",
+        "story.projectzero.step.the_stone.done3"
+      ],
+      "weaver_voice": false,
+      "objective_type": "REACH",
+      "target": "place:awakening_stone",
+      "radius": 4.0,
+      "count": 1
+    },
+    {
+      "id": "job",
+      "title": "story.projectzero.step.job.title",
+      "objective": "story.projectzero.step.job.objective",
+      "system_lines": [
+        "story.projectzero.step.job.sys1",
+        "story.projectzero.step.job.sys2"
+      ],
+      "weaver_voice": false,
+      "objective_type": "HAVE_FLAG",
+      "target": "job_assigned",
+      "count": 1
+    },
+    {
+      "id": "report",
+      "title": "story.projectzero.step.report.title",
+      "objective": "story.projectzero.step.report.objective",
+      "dialogue_option": "story.projectzero.step.report.option",
+      "dialogue_lines": [
+        "story.projectzero.step.report.dlg1",
+        "story.projectzero.step.report.dlg2",
+        "story.projectzero.step.report.dlg3"
+      ],
+      "weaver_voice": false,
+      "objective_type": "TALK_TO",
+      "target": "mentor",
+      "count": 1,
+      "rewards": {
+        "flags": ["mentor_cough_seen"]
+      }
+    }
+  ],
+  "rewards": {
+    "title": "projectzero:last_to_wake",
+    "xp": 200,
+    "marks": 100
+  }
+}

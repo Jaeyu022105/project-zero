@@ -4,9 +4,11 @@ import com.projectzero.association.AssociationService;
 import com.projectzero.association.HunterRank;
 import com.projectzero.economy.WalletService;
 import com.projectzero.gates.GateRank;
+import com.projectzero.jobs.JobService;
 import com.projectzero.leveling.LevelingService;
 import com.projectzero.network.ModNetwork;
 import com.projectzero.network.SyncStoryPacket;
+import com.projectzero.story.objective.CompleteBountyObjectiveHandler;
 import com.projectzero.story.objective.StoryObjectiveHandler;
 import com.projectzero.story.objective.StoryObjectiveRegistry;
 import com.projectzero.story.objective.TalkToObjectiveHandler;
@@ -81,9 +83,25 @@ public final class StoryService {
 
     // ---- Act & Step Lifecycle ----
 
+    /** Synchronizes story flags derived from existing gameplay state (license, job) for retroactive play. */
+    public static void syncDerivedFlags(ServerPlayer player, PlayerStory state) {
+        boolean changed = false;
+        if (AssociationService.registered(player) && !state.hasFlag("hunter_registered")) {
+            state.setFlag("hunter_registered", true);
+            changed = true;
+        }
+        if (JobService.get(player).hasJob() && !state.hasFlag("job_assigned")) {
+            state.setFlag("job_assigned", true);
+            changed = true;
+        }
+        if (changed) {
+            PlayerStory.saveTo(player, state);
+        }
+    }
+
     /**
      * Ensures the player has an active eligible act if {@code projectzero:mainStory} is enabled
-     * and they have no active act yet. Never overrides an already-active act.
+     * and they have no active act yet. Never overrides an already-active real act.
      */
     public static void ensureActiveAct(ServerPlayer player) {
         if (!isEnabled(player)) {
@@ -91,6 +109,8 @@ public final class StoryService {
             return;
         }
         PlayerStory state = PlayerStory.get(player);
+        syncDerivedFlags(player, state);
+
         if (state.hasActiveStep()) {
             // Validate the saved act/step still exists after datapack reload.
             StoryAct act = StoryRegistry.act(state.currentAct());
@@ -157,8 +177,9 @@ public final class StoryService {
             StoryVoiceQueue.enqueueLines(player, step.systemLines(), step.weaverVoice());
         }
 
-        // Immediately evaluate start condition (e.g. REACH_LEVEL when already high level, HAVE_FLAG).
+        // Immediately evaluate start condition (e.g. REACH_LEVEL, HAVE_FLAG, already-met bounty/gate).
         if (isEnabled(player)) {
+            syncDerivedFlags(player, state);
             StoryObjectiveHandler handler = StoryObjectiveRegistry.get(step.objectiveType());
             if (handler != null) {
                 StoryObjectiveHandler.Result res = handler.onStepStart(player, act, step, state);
@@ -197,14 +218,32 @@ public final class StoryService {
     }
 
     public static void onGateClear(ServerPlayer player, GateRank rank) {
-        if (!isEnabled(player) || rank == null) return;
+        if (rank == null) return;
+        // Record first_gate_cleared regardless of active step so Act I recognizes prior clears.
         PlayerStory state = PlayerStory.get(player);
+        if (state.setFlag("first_gate_cleared", true)) {
+            PlayerStory.saveTo(player, state);
+        }
+        if (!isEnabled(player)) return;
         StoryAct act = StoryRegistry.act(state.currentAct());
         StoryStep step = act == null ? null : act.stepById(state.currentStep());
         if (act == null || step == null) return;
         StoryObjectiveHandler handler = StoryObjectiveRegistry.get(step.objectiveType());
         if (handler == null) return;
         applyHandlerResult(player, act, step, state, handler.onGateClear(player, act, step, state, rank));
+    }
+
+    public static void onBountyComplete(ServerPlayer player, HunterRank bountyRank) {
+        if (bountyRank == null) bountyRank = HunterRank.E;
+        CompleteBountyObjectiveHandler.recordClaimedBounty(player, bountyRank);
+        if (!isEnabled(player)) return;
+        PlayerStory state = PlayerStory.get(player);
+        StoryAct act = StoryRegistry.act(state.currentAct());
+        StoryStep step = act == null ? null : act.stepById(state.currentStep());
+        if (act == null || step == null) return;
+        StoryObjectiveHandler handler = StoryObjectiveRegistry.get(step.objectiveType());
+        if (handler == null) return;
+        applyHandlerResult(player, act, step, state, handler.onBountyComplete(player, act, step, state, bountyRank));
     }
 
     public static void onLevelUp(ServerPlayer player, int newLevel) {
@@ -262,6 +301,10 @@ public final class StoryService {
         PlayerStory.saveTo(player, state);
         grantRewards(player, step.rewards());
 
+        if (isEnabled(player) && !step.completionLines().isEmpty()) {
+            StoryVoiceQueue.enqueueLines(player, step.completionLines(), step.weaverVoice());
+        }
+
         StoryStep nextStep = act.nextStepAfter(step.id());
         if (nextStep != null) {
             startActInternal(player, state, act, nextStep, true);
@@ -277,12 +320,16 @@ public final class StoryService {
         PlayerStory.saveTo(player, state);
         grantRewards(player, act.rewards());
 
-        StoryVoiceQueue.enqueueLine(
-                player,
-                Component.translatable("story.projectzero.act_complete", Component.translatable(act.titleKey())),
-                step.weaverVoice(),
-                StoryRules.ACT_COMPLETE_NOTICE_DELAY_TICKS
-        );
+        if (!act.completionLines().isEmpty()) {
+            StoryVoiceQueue.enqueueLines(player, act.completionLines(), step.weaverVoice());
+        } else {
+            StoryVoiceQueue.enqueueLine(
+                    player,
+                    Component.translatable("story.projectzero.act_complete", Component.translatable(act.titleKey())),
+                    step.weaverVoice(),
+                    StoryRules.ACT_COMPLETE_NOTICE_DELAY_TICKS
+            );
+        }
 
         // Automatically advance to the next eligible act if one exists.
         HunterRank rank = AssociationService.rank(player);

@@ -49,6 +49,10 @@ public final class StoryEvents {
     @SubscribeEvent
     public static void onPlayerClone(PlayerEvent.Clone event) {
         PlayerStory.copy(event.getOriginal(), event.getEntity());
+        String bKey = com.projectzero.story.objective.CompleteBountyObjectiveHandler.PERSISTENT_BOUNTY_TAG;
+        if (event.getOriginal().getPersistentData().contains(bKey)) {
+            event.getEntity().getPersistentData().put(bKey, event.getOriginal().getPersistentData().getCompound(bKey).copy());
+        }
     }
 
     @SubscribeEvent
@@ -110,5 +114,6 @@ public final class StoryEvents {
     public static void onServerStopped(ServerStoppedEvent event) {
         LAST_ENABLED.clear();
         StoryVoiceQueue.clearAll();
+        com.projectzero.story.npc.MentorEntity.clearServerCaches();
     }
 }

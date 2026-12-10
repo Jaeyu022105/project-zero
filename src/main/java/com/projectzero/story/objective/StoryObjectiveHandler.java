@@ -1,5 +1,6 @@
 package com.projectzero.story.objective;
 
+import com.projectzero.association.HunterRank;
 import com.projectzero.gates.GateRank;
 import com.projectzero.story.PlayerStory;
 import com.projectzero.story.StoryAct;
@@ -44,6 +45,11 @@ public interface StoryObjectiveHandler {
 
     /** Called when {@code player} clears a gate of rank {@code rank}. */
     default Result onGateClear(ServerPlayer player, StoryAct act, StoryStep step, PlayerStory state, GateRank rank) {
+        return Result.UNCHANGED;
+    }
+
+    /** Called when {@code player} claims a completed Association bounty of rank {@code bountyRank}. */
+    default Result onBountyComplete(ServerPlayer player, StoryAct act, StoryStep step, PlayerStory state, HunterRank bountyRank) {
         return Result.UNCHANGED;
     }
 

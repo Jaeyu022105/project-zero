@@ -34,9 +34,15 @@ public final class TalkToObjectiveHandler implements StoryObjectiveHandler {
         AABB box = player.getBoundingBox().inflate(r);
         List<Entity> matches = player.serverLevel().getEntities((Entity) null, box,
                 e -> e.isAlive() && e instanceof DialogueSpeaker sp && target.equals(sp.storyId()));
-        return matches.stream()
+        BlockPos found = matches.stream()
                 .min(Comparator.comparingDouble(e -> e.distanceToSqr(player)))
                 .map(e -> e.blockPosition().immutable())
                 .orElse(null);
+        if (found != null) return found;
+        if (com.projectzero.story.npc.MentorEntity.STORY_ID.equals(target)) {
+            var town = com.projectzero.worldgen.town.TownSavedData.get(player.serverLevel()).findNearest(player.blockPosition());
+            if (town != null) return town.mentorCottagePos();
+        }
+        return null;
     }
 }

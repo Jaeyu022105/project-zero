@@ -1,0 +1,15 @@
+{
+  "condition": {
+    "type": "manual",
+    "count": 1
+  },
+  "effect": {
+    "stats": {
+      "strength": 1,
+      "agility": 1,
+      "vitality": 1,
+      "sense": 1,
+      "intelligence": 1
+    }
+  }
+}

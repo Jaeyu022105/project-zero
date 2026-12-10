@@ -102,6 +102,7 @@ public final class JobService {
         set(player, updated);
         com.projectzero.skills.SkillService.grantJobSkills(player, job.id(), updated.jobLevel(), true);
         announce(player, job);
+        com.projectzero.story.StoryService.setFlag(player, "job_assigned");
     }
 
     /**

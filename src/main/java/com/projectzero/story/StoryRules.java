@@ -20,7 +20,8 @@ public final class StoryRules {
 
     /** Forces class initialization during mod construction so the gamerule is registered early. */
     public static void init() {
-        // Trigger static initializer.
+        com.projectzero.worldgen.town.TownService.registerOnTownBuilt(
+                com.projectzero.story.npc.MentorEntity::spawnForTown);
     }
 
     // ---- Objective defaults & polling ----
@@ -56,4 +57,10 @@ public final class StoryRules {
     public static final int WEAVER_PANEL_RGB = 0x161208;
     /** Main-story diamond/marker color on HUD and maps. */
     public static final int STORY_MARKER_ARGB = 0xFFFFD34D;
+
+    // ---- Act I quiet E-rank gate fallback & Mentor NPC tuning ----
+    public static final int FIRST_GATE_SPAWN_MIN_DIST = 40;
+    public static final int FIRST_GATE_SPAWN_MAX_DIST = 80;
+    public static final double FIRST_GATE_EXISTING_SEARCH_DIST = 128.0;
+    public static final int MENTOR_COMPLAIN_COOLDOWN_TICKS = 60;
 }

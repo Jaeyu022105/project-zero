@@ -17,13 +17,15 @@ public record StoryAct(
         int requiredLevel,
         boolean testAct,
         List<StoryStep> steps,
-        StoryReward rewards
+        StoryReward rewards,
+        List<String> completionLines
 ) {
     public StoryAct {
         requiredRank = requiredRank == null ? HunterRank.E : requiredRank;
         requiredLevel = Math.max(1, requiredLevel);
         steps = steps == null ? List.of() : List.copyOf(steps);
         rewards = rewards == null ? StoryReward.EMPTY : rewards;
+        completionLines = completionLines == null ? List.of() : List.copyOf(completionLines);
     }
 
     public @Nullable StoryStep firstStep() {

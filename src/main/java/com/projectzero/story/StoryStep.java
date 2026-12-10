@@ -10,6 +10,7 @@ public record StoryStep(
         String titleKey,
         String objectiveKey,
         List<String> systemLines,
+        List<String> completionLines,
         List<String> dialogueLines,
         String dialogueOptionKey,
         boolean weaverVoice,
@@ -22,6 +23,7 @@ public record StoryStep(
 ) {
     public StoryStep {
         systemLines = systemLines == null ? List.of() : List.copyOf(systemLines);
+        completionLines = completionLines == null ? List.of() : List.copyOf(completionLines);
         dialogueLines = dialogueLines == null ? List.of() : List.copyOf(dialogueLines);
         rewards = rewards == null ? StoryReward.EMPTY : rewards;
         count = Math.max(1, count);

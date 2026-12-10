@@ -1,0 +1,273 @@
+package com.projectzero.story.npc;
+
+import com.projectzero.npc.dialogue.DialogueOption;
+import com.projectzero.npc.dialogue.DialogueOption.OptionKind;
+import com.projectzero.npc.dialogue.DialogueService;
+import com.projectzero.npc.dialogue.DialogueSpeaker;
+import com.projectzero.npc.dialogue.DialogueView;
+import com.projectzero.registry.ModEntities;
+import com.projectzero.story.StoryRules;
+import com.projectzero.story.StoryService;
+import com.projectzero.worldgen.town.FrontierTownBuilder;
+import com.projectzero.worldgen.town.TownSavedData;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.PathfinderMob;
+import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.goal.FloatGoal;
+import net.minecraft.world.entity.ai.goal.Goal;
+import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
+import net.minecraft.world.entity.ai.goal.OpenDoorGoal;
+import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
+import net.minecraft.world.entity.ai.navigation.GroundPathNavigation;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
+
+import java.util.EnumSet;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+
+/**
+ * Ysolde Varn: retired C-rank hunter and Frontier Town mentor (DESIGN-DOCUMENT.md §24b, §24c, §24f).
+ *
+ * <p>Lives in the cottage beside the starter sheds, rests on her porch by day and indoors at night,
+ * is never hostile, cannot be killed by players (backs off and complains), and serves as the
+ * {@code "mentor"} {@link DialogueSpeaker} for Act I and later acts.
+ */
+public class MentorEntity extends PathfinderMob implements DialogueSpeaker {
+    public static final String STORY_ID = "mentor";
+
+    private static final Map<UUID, Integer> IDLE_INDEX = new ConcurrentHashMap<>();
+
+    private @Nullable BlockPos porchPos;
+    private @Nullable BlockPos indoorPos;
+    private long lastComplainTick = -1000L;
+
+    public MentorEntity(EntityType<? extends PathfinderMob> type, Level level) {
+        super(type, level);
+        this.setPersistenceRequired();
+        this.setCustomName(Component.translatable("entity.projectzero.mentor"));
+        this.setCustomNameVisible(false);
+        if (this.getNavigation() instanceof GroundPathNavigation nav) {
+            nav.setCanOpenDoors(true);
+        }
+    }
+
+    public static AttributeSupplier.Builder createAttributes() {
+        return PathfinderMob.createMobAttributes()
+                .add(Attributes.MAX_HEALTH, 20.0)
+                .add(Attributes.MOVEMENT_SPEED, 0.21)
+                .add(Attributes.KNOCKBACK_RESISTANCE, 0.9);
+    }
+
+    public static void clearServerCaches() {
+        IDLE_INDEX.clear();
+    }
+
+    public void setCottageSpots(BlockPos porch, BlockPos indoor) {
+        this.porchPos = porch.immutable();
+        this.indoorPos = indoor.immutable();
+    }
+
+    /** Spawns Ysolde Varn at a newly built Frontier Town's mentor cottage (if none is already nearby). */
+    public static void spawnForTown(ServerLevel level, TownSavedData.TownRecord town) {
+        BlockPos porch = FrontierTownBuilder.mentorPorchPos(town.center());
+        BlockPos indoor = FrontierTownBuilder.mentorIndoorPos(town.center());
+        AABB check = new AABB(porch).inflate(20.0);
+        if (!level.getEntitiesOfClass(MentorEntity.class, check).isEmpty()) return;
+
+        MentorEntity ysolde = ModEntities.MENTOR.get().create(level);
+        if (ysolde == null) return;
+        ysolde.setCottageSpots(porch, indoor);
+        ysolde.moveTo(porch.getX() + 0.5, porch.getY(), porch.getZ() + 0.5, 180.0F, 0.0F);
+        ysolde.yBodyRot = 180.0F;
+        ysolde.yHeadRot = 180.0F;
+        level.addFreshEntity(ysolde);
+    }
+
+    @Override
+    protected void registerGoals() {
+        this.goalSelector.addGoal(0, new FloatGoal(this));
+        this.goalSelector.addGoal(1, new OpenDoorGoal(this, true));
+        this.goalSelector.addGoal(2, new MentorPorchGoal(this));
+        this.goalSelector.addGoal(6, new LookAtPlayerGoal(this, Player.class, 10.0F));
+        this.goalSelector.addGoal(7, new RandomLookAroundGoal(this));
+    }
+
+    @Override
+    public InteractionResult mobInteract(Player player, InteractionHand hand) {
+        if (hand != InteractionHand.MAIN_HAND) return InteractionResult.PASS;
+        if (!this.level().isClientSide() && player instanceof ServerPlayer sp) {
+            DialogueService.open(this, sp);
+        }
+        return InteractionResult.sidedSuccess(this.level().isClientSide());
+    }
+
+    @Override
+    public boolean hurt(DamageSource source, float amount) {
+        if (source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
+            return super.hurt(source, amount);
+        }
+        if (!this.level().isClientSide() && source.getEntity() instanceof ServerPlayer attacker) {
+            // Unkillable by players: backs away and complains.
+            Vec3 away = this.position().subtract(attacker.position());
+            Vec3 horiz = new Vec3(away.x, 0.0, away.z);
+            if (horiz.lengthSqr() > 1.0E-4) {
+                Vec3 push = horiz.normalize().scale(0.45);
+                this.setDeltaMovement(push.x, 0.15, push.z);
+                this.hasImpulse = true;
+            }
+            long now = this.level().getGameTime();
+            if (now - lastComplainTick >= StoryRules.MENTOR_COMPLAIN_COOLDOWN_TICKS) {
+                lastComplainTick = now;
+                this.level().playSound(null, this.getX(), this.getY() + 1.5, this.getZ(),
+                        SoundEvents.VILLAGER_NO, SoundSource.NEUTRAL, 0.9F, 0.85F);
+                // TODO(claude-text): polish Ysolde's player-attack complaint line.
+                attacker.sendSystemMessage(Component.literal("Ysolde Varn: ").withStyle(ChatFormatting.GOLD)
+                        .append(Component.translatable("dialogue.projectzero.mentor.complain").withStyle(ChatFormatting.WHITE)));
+            }
+        }
+        return false;
+    }
+
+    @Override
+    public boolean removeWhenFarAway(double distanceToClosestPlayer) {
+        return false;
+    }
+
+    @Override
+    public void addAdditionalSaveData(CompoundTag tag) {
+        super.addAdditionalSaveData(tag);
+        if (porchPos != null) tag.putLong("PorchPos", porchPos.asLong());
+        if (indoorPos != null) tag.putLong("IndoorPos", indoorPos.asLong());
+    }
+
+    @Override
+    public void readAdditionalSaveData(CompoundTag tag) {
+        super.readAdditionalSaveData(tag);
+        if (tag.contains("PorchPos")) porchPos = BlockPos.of(tag.getLong("PorchPos"));
+        if (tag.contains("IndoorPos")) indoorPos = BlockPos.of(tag.getLong("IndoorPos"));
+    }
+
+    // ---------------------------------------------------------------- DialogueSpeaker
+
+    @Override
+    public String storyId() {
+        return STORY_ID;
+    }
+
+    @Override
+    public DialogueView open(ServerPlayer player) {
+        // TODO(claude-text): polish Ysolde Varn's post-act idle greetings, hunter advice, Association gossip, and cough-seed lines in en_us.json (dialogue.projectzero.mentor.*).
+        boolean coughSeed = StoryService.hasFlag(player, "mentor_cough_seen");
+        Component greeting = Component.translatable(coughSeed
+                ? "dialogue.projectzero.mentor.greeting_post_act1"
+                : "dialogue.projectzero.mentor.greeting");
+        List<DialogueOption> options = List.of(
+                new DialogueOption("advice", Component.translatable("dialogue.projectzero.mentor.opt.advice"), OptionKind.TALK),
+                new DialogueOption("gossip", Component.translatable("dialogue.projectzero.mentor.opt.gossip"), OptionKind.TALK),
+                new DialogueOption("leave", Component.translatable("dialogue.projectzero.mentor.opt.leave"), OptionKind.LEAVE)
+        );
+        return new DialogueView(
+                this.getId(),
+                Component.translatable("entity.projectzero.mentor"),
+                Component.translatable("dialogue.projectzero.mentor.title"),
+                greeting,
+                options);
+    }
+
+    @Override
+    public @Nullable DialogueView choose(ServerPlayer player, String optionId) {
+        if ("leave".equals(optionId)) return null;
+
+        // TODO(claude-text): polish Ysolde Varn's post-act idle greetings, hunter advice, Association gossip, and cough-seed lines in en_us.json (dialogue.projectzero.mentor.*).
+        boolean coughSeed = StoryService.hasFlag(player, "mentor_cough_seen");
+        int idx = IDLE_INDEX.merge(player.getUUID(), 1, Integer::sum);
+
+        String key;
+        if ("gossip".equals(optionId)) {
+            int count = coughSeed ? 3 : 2;
+            int pick = Math.floorMod(idx, count);
+            key = pick == 2
+                    ? "dialogue.projectzero.mentor.gossip_cough"
+                    : "dialogue.projectzero.mentor.gossip_" + pick;
+        } else {
+            int count = coughSeed ? 3 : 2;
+            int pick = Math.floorMod(idx, count);
+            key = pick == 2
+                    ? "dialogue.projectzero.mentor.advice_cough"
+                    : "dialogue.projectzero.mentor.advice_" + pick;
+        }
+
+        List<DialogueOption> back = List.of(
+                new DialogueOption("advice", Component.translatable("dialogue.projectzero.mentor.opt.advice"), OptionKind.TALK),
+                new DialogueOption("gossip", Component.translatable("dialogue.projectzero.mentor.opt.gossip"), OptionKind.TALK),
+                new DialogueOption("leave", Component.translatable("dialogue.projectzero.mentor.opt.leave"), OptionKind.LEAVE)
+        );
+        return new DialogueView(
+                this.getId(),
+                Component.translatable("entity.projectzero.mentor"),
+                Component.translatable("dialogue.projectzero.mentor.title"),
+                Component.translatable(key),
+                back);
+    }
+
+    /** Day: rest on the cottage porch watching the sheds. Night: stay indoors. */
+    private static final class MentorPorchGoal extends Goal {
+        private final MentorEntity mentor;
+        private int recheck = 0;
+
+        MentorPorchGoal(MentorEntity mentor) {
+            this.mentor = mentor;
+            this.setFlags(EnumSet.of(Flag.MOVE));
+        }
+
+        @Override
+        public boolean canUse() {
+            if (mentor.porchPos == null && mentor.indoorPos == null) return false;
+            if (recheck > 0) {
+                recheck--;
+                return false;
+            }
+            BlockPos desired = desiredSpot();
+            return desired != null && mentor.blockPosition().distSqr(desired) > 4.0;
+        }
+
+        @Override
+        public void start() {
+            BlockPos desired = desiredSpot();
+            if (desired != null) {
+                mentor.getNavigation().moveTo(desired.getX() + 0.5, desired.getY(), desired.getZ() + 0.5, 0.72);
+            }
+            recheck = 60;
+        }
+
+        @Override
+        public boolean canContinueToUse() {
+            return !mentor.getNavigation().isDone();
+        }
+
+        private @Nullable BlockPos desiredSpot() {
+            return mentor.level().isDay()
+                    ? (mentor.porchPos != null ? mentor.porchPos : mentor.indoorPos)
+                    : (mentor.indoorPos != null ? mentor.indoorPos : mentor.porchPos);
+        }
+    }
+}

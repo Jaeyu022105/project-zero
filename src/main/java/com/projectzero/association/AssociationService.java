@@ -25,6 +25,7 @@ public final class AssociationService {
     public static void register(ServerPlayer p) {
         CompoundTag d=p.getPersistentData().getCompound(DATA_KEY); d.putBoolean("registered",true); d.putLong("day",p.serverLevel().getDayTime()/24000L); p.getPersistentData().put(DATA_KEY,d);
         giveLicense(p); sync(p);
+        com.projectzero.story.StoryService.setFlag(p, "hunter_registered");
     }
     public static boolean reissue(ServerPlayer p) {
         if (!registered(p) || !WalletService.charge(p, AssociationRules.LICENSE_REISSUE_FEE)) return false;

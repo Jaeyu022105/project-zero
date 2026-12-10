@@ -22,6 +22,7 @@ public final class StoryObjectiveRegistry {
         register(new ReachLevelObjectiveHandler());
         register(new HaveFlagObjectiveHandler());
         register(new ItemObjectiveHandler());
+        register(new CompleteBountyObjectiveHandler());
     }
 
     public static void register(StoryObjectiveHandler handler) {

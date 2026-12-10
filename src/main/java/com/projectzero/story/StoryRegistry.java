@@ -87,6 +87,7 @@ public final class StoryRegistry extends SimpleJsonResourceReloadListener {
 
     public static @Nullable StoryAct nextEligibleAct(HunterRank rank, int level, Set<String> completedActs) {
         for (StoryAct act : ORDERED_ACTS) {
+            if (act.testAct()) continue;
             if (completedActs.contains(act.id())) continue;
             if (act.steps().isEmpty()) continue;
             if (act.isEligible(rank, level)) return act;
@@ -121,8 +122,9 @@ public final class StoryRegistry extends SimpleJsonResourceReloadListener {
         StoryReward rewards = obj.has("rewards") && obj.get("rewards").isJsonObject()
                 ? parseReward(obj.getAsJsonObject("rewards"))
                 : StoryReward.EMPTY;
+        List<String> completionLines = readStringList(obj, "completion_lines");
 
-        return new StoryAct(id, order, titleKey, descKey, requiredRank, requiredLevel, testAct, steps, rewards);
+        return new StoryAct(id, order, titleKey, descKey, requiredRank, requiredLevel, testAct, steps, rewards, completionLines);
     }
 
     private static StoryStep parseStep(String actId, JsonObject obj) {
@@ -130,6 +132,7 @@ public final class StoryRegistry extends SimpleJsonResourceReloadListener {
         String titleKey = GsonHelper.getAsString(obj, "title", "story.projectzero.step." + id + ".title");
         String objectiveKey = GsonHelper.getAsString(obj, "objective", "");
         List<String> systemLines = readStringList(obj, "system_lines");
+        List<String> completionLines = readStringList(obj, "completion_lines");
         List<String> dialogueLines = readStringList(obj, "dialogue_lines");
         String dialogueOptionKey = GsonHelper.getAsString(obj, "dialogue_option", "story.projectzero.dialogue.default_option");
         boolean weaverVoice = GsonHelper.getAsBoolean(obj, "weaver_voice", false);
@@ -142,7 +145,7 @@ public final class StoryRegistry extends SimpleJsonResourceReloadListener {
                 ? parseReward(obj.getAsJsonObject("rewards"))
                 : StoryReward.EMPTY;
 
-        return new StoryStep(id, titleKey, objectiveKey, systemLines, dialogueLines, dialogueOptionKey,
+        return new StoryStep(id, titleKey, objectiveKey, systemLines, completionLines, dialogueLines, dialogueOptionKey,
                 weaverVoice, objectiveType, target, count, radius, consumeItem, rewards);
     }
 
