@@ -466,6 +466,24 @@ public final class ModEntities {
                             .clientTrackingRange(10)
                             .build("mentor"));
 
+    // ---- Hidden Dungeon Guardians (§9, §24b) ----
+    public static final RegistryObject<EntityType<com.projectzero.gates.hidden.StoneStatueEntity>> STONE_STATUE =
+            ENTITIES.register("stone_statue",
+                    () -> EntityType.Builder.<com.projectzero.gates.hidden.StoneStatueEntity>of(
+                                    com.projectzero.gates.hidden.StoneStatueEntity::new, MobCategory.MONSTER)
+                            .sized(0.95F, 2.55F)
+                            .clientTrackingRange(12)
+                            .build("stone_statue"));
+
+    public static final RegistryObject<EntityType<com.projectzero.gates.hidden.HiddenWardenEntity>> HIDDEN_WARDEN =
+            ENTITIES.register("hidden_warden",
+                    () -> EntityType.Builder.<com.projectzero.gates.hidden.HiddenWardenEntity>of(
+                                    com.projectzero.gates.hidden.HiddenWardenEntity::new, MobCategory.MONSTER)
+                            .sized(com.projectzero.gates.hidden.HiddenDungeonRules.WARDEN_WIDTH,
+                                    com.projectzero.gates.hidden.HiddenDungeonRules.WARDEN_HEIGHT)
+                            .clientTrackingRange(16)
+                            .build("hidden_warden"));
+
     private static RegistryObject<EntityType<AssociationStaffEntity>> registerStaff(String name, StaffRole role) {
         return ENTITIES.register(name,
                 () -> EntityType.Builder.<AssociationStaffEntity>of((t, l) -> new AssociationStaffEntity(t, l, role), MobCategory.CREATURE)
@@ -525,6 +543,8 @@ public final class ModEntities {
         event.put(SKYRIDGE_COLOSSUS.get(), com.projectzero.mobs.giant.SkyridgeColossusEntity.createAttributes().build());
         event.put(TOWNSFOLK.get(), com.projectzero.worldgen.town.TownsfolkEntity.createAttributes().build());
         event.put(MENTOR.get(), com.projectzero.story.npc.MentorEntity.createAttributes().build());
+        event.put(STONE_STATUE.get(), com.projectzero.gates.hidden.StoneStatueEntity.createAttributes().build());
+        event.put(HIDDEN_WARDEN.get(), com.projectzero.gates.hidden.HiddenWardenEntity.createAttributes().build());
     }
 
     @SubscribeEvent

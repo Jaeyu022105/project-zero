@@ -45,7 +45,8 @@ public final class ModNetwork {
     // 44: SystemNoticePacket golden Weaver flag + SyncStoryPacket (main story quest framework, §24).
     // 45: SyncTownsPacket (Frontier Town markers on world map and minimap, §16a).
     // 46: PlayerJob carries advancedJobId (§5 job advancement).
-    private static final int PROTOCOL_VERSION = 46;
+    // 47: Hidden Dungeon trial judgement window packets (OpenHiddenTrialPacket, HiddenTrialChoicePacket, §9).
+    private static final int PROTOCOL_VERSION = 47;
 
     public static final SimpleChannel CHANNEL = ChannelBuilder
             .named(ProjectZero.id("main"))
@@ -270,6 +271,16 @@ public final class ModNetwork {
                 .encoder(WyvernAttackPacket::encode)
                 .decoder(WyvernAttackPacket::decode)
                 .consumerMainThread(WyvernAttackPacket::handle)
+                .add();
+        CHANNEL.messageBuilder(OpenHiddenTrialPacket.class, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(OpenHiddenTrialPacket::encode)
+                .decoder(OpenHiddenTrialPacket::decode)
+                .consumerMainThread(OpenHiddenTrialPacket::handle)
+                .add();
+        CHANNEL.messageBuilder(HiddenTrialChoicePacket.class, NetworkDirection.PLAY_TO_SERVER)
+                .encoder(HiddenTrialChoicePacket::encode)
+                .decoder(HiddenTrialChoicePacket::decode)
+                .consumerMainThread(HiddenTrialChoicePacket::handle)
                 .add();
     }
 

@@ -43,6 +43,10 @@ public class DungeonSavedData extends SavedData {
         public boolean bossWalkedOut;
         /** True when this slot is a Hidden Ruin or Double Dungeon instance (ROADMAP item 9). */
         public boolean hidden;
+        /** True when this gate is Act II's scripted D-rank Kneeling Court gate (§24b). */
+        public boolean scriptedKneelingCourt;
+        /** Owner UUID of a scripted story gate (nullable for normal gates). */
+        public @Nullable java.util.UUID storyOwner;
         /** Origin-dimension gameTime when players entered this dungeon during a break (-1 when nobody inside). */
         public long insidePauseStartedAt = -1L;
         /** Positions currently sealed with {@code projectzero:rift_seal} across the boss tunnel mouth. */
@@ -160,6 +164,8 @@ public class DungeonSavedData extends SavedData {
             rt.putBoolean("Broken", r.broken);
             if (r.bossWalkedOut) rt.putBoolean("BossWalkedOut", true);
             if (r.hidden) rt.putBoolean("Hidden", true);
+            if (r.scriptedKneelingCourt) rt.putBoolean("ScriptedKneelingCourt", true);
+            if (r.storyOwner != null) rt.putUUID("StoryOwner", r.storyOwner);
             if (r.insidePauseStartedAt >= 0L) rt.putLong("InsidePauseStartedAt", r.insidePauseStartedAt);
             if (!r.sealedBlocks.isEmpty()) {
                 long[] arr = new long[r.sealedBlocks.size()];
@@ -195,6 +201,8 @@ public class DungeonSavedData extends SavedData {
                 rec.broken = rt.getBoolean("Broken");
                 rec.bossWalkedOut = rt.getBoolean("BossWalkedOut");
                 rec.hidden = rt.getBoolean("Hidden");
+                rec.scriptedKneelingCourt = rt.getBoolean("ScriptedKneelingCourt");
+                rec.storyOwner = rt.hasUUID("StoryOwner") ? rt.getUUID("StoryOwner") : null;
                 rec.insidePauseStartedAt = rt.contains("InsidePauseStartedAt") ? rt.getLong("InsidePauseStartedAt") : -1L;
                 if (rt.contains("SealedBlocks", Tag.TAG_LONG_ARRAY)) {
                     for (long packed : rt.getLongArray("SealedBlocks")) {

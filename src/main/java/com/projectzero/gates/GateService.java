@@ -832,32 +832,15 @@ public final class GateService {
         shardDrop.setDefaultPickUpDelay();
         level.addFreshEntity(shardDrop);
 
-        // Hidden Dungeon clear bonus: extra Awakening Shard!
+        // Hidden Dungeon clear bonus (overworld ruin seals): extra Awakening Shard.
         if (rec.hidden) {
             ItemEntity bonusShard = new ItemEntity(level, boss.getX() + 0.4, boss.getY() + 0.5, boss.getZ(),
                     new ItemStack(ModItems.AWAKENING_SHARD.get()));
             bonusShard.setDefaultPickUpDelay();
             level.addFreshEntity(bonusShard);
-        } else if (rec.built && level == dungeonLevel
-                && dungeonLevel.random.nextDouble() < com.projectzero.gates.hidden.HiddenDungeonRules.doubleDungeonChance(rec.rank)) {
-            // Double Dungeon roll (DESIGN-DOCUMENT.md §9, ROADMAP item 9): awaken a Hidden Seal behind the boss!
-            BlockPos sealPos = com.projectzero.gates.hidden.HiddenDungeonRules.findSealSpot(dungeonLevel, boss.blockPosition());
-            if (sealPos != null) {
-                dungeonLevel.setBlock(sealPos,
-                        ModBlocks.HIDDEN_SEAL.get().defaultBlockState()
-                                .setValue(com.projectzero.gates.hidden.HiddenSealBlock.AWAKENED, true),
-                        Block.UPDATE_ALL);
-                if (dungeonLevel.getBlockEntity(sealPos) instanceof com.projectzero.gates.hidden.HiddenSealBlockEntity sealBe) {
-                    sealBe.configure(com.projectzero.gates.hidden.HiddenDungeonRules.boostedRank(rec.rank), 0, true);
-                }
-                BlockPos originCheck = GateDungeonArena.origin(slot);
-                for (ServerPlayer p : dungeonLevel.players()) {
-                    if (Math.abs(p.getX() - originCheck.getX()) < GateRules.DUNGEON_SLOT_STRIDE / 2.0) {
-                        system(p, Component.literal("A Hidden Seal awakens deeper in the boss cavern... Step through for a Double Dungeon, or leave through the exit rift.")
-                                .withStyle(ChatFormatting.LIGHT_PURPLE));
-                    }
-                }
-            }
+        } else if (rec.built && level == dungeonLevel) {
+            // Wake the physical Great Stone Door behind the boss cavern if this dungeon rolled a Hidden Section (§9).
+            com.projectzero.gates.hidden.HiddenDungeonService.wakeGreatDoor(dungeonLevel, slot);
         }
 
         // Seal/close the Overworld Gate. Hidden dungeons have no gate portal: their anchor is the

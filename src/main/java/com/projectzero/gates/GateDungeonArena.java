@@ -168,7 +168,10 @@ public final class GateDungeonArena {
                 int h = sea ? (o.getY() - floor) + 4 + random.nextInt(4) : kind == Kind.TREASURE ? 7 : 9 + random.nextInt(5);
                 Cave c = new Cave(kind, (int) Math.round(host.x + Math.sin(a) * dist), floor,
                         (int) Math.round(host.z + Math.cos(a) * dist), r, r, h);
-                if (fits(caves, c, 6)) {
+                // Reserve the +Z corridor behind the boss cavern for physical Hidden Sections (§9).
+                boolean cutsHiddenZone = (c.z + c.rz) >= (boss.z + boss.rz - 6)
+                        && Math.abs(c.x - boss.x) <= (com.projectzero.gates.hidden.HiddenDungeonRules.TRIAL_HALF_WIDTH + c.rx + 10);
+                if (!cutsHiddenZone && fits(caves, c, 6)) {
                     caves.add(c);
                     tunnels.add(tunnel(host, c, random));
                     break;
@@ -208,6 +211,14 @@ public final class GateDungeonArena {
         Cave b = layout(slot, size, sea).boss();
         // Sea: on top of the island that rises out of the water.
         return new BlockPos(b.x, sea ? waterLevel(slot) + 1 : b.floor + 2, b.z + b.rz - 7);
+    }
+
+    /** Public boss cavern geometry exposed to {@link com.projectzero.gates.hidden.HiddenSectionBuilder}. */
+    public record BossCaveInfo(int x, int floor, int z, int rx, int rz, int h) {}
+
+    public static BossCaveInfo bossCaveInfo(int slot, GateSize size, boolean sea) {
+        Cave b = layout(slot, size, sea).boss();
+        return new BossCaveInfo(b.x, b.floor, b.z, b.rx, b.rz, b.h);
     }
 
     /** Bounding box enclosing the boss cavern of {@code slot}. */
@@ -530,6 +541,7 @@ public final class GateDungeonArena {
         if (sea) placed += flood(level, g, water);
         decorate(level, g, layout, world, rank, size, random, water, surges);
         populate(level, slot, layout, g, rank, size, random, sea, surges);
+        com.projectzero.gates.hidden.HiddenDungeonService.maybeBuildHiddenSection(level, slot, rank, size, sea);
 
         ProjectZero.LOGGER.info("[Gates] Built {} dungeon slot {} ({} {} surges={}): {} blocks in {} ms", world.name, slot,
                 rank, size, surges, placed, (System.nanoTime() - started) / 1_000_000);
@@ -1127,6 +1139,10 @@ public final class GateDungeonArena {
 
     public static void openExitPortal(ServerLevel level, int slot, GateSize size, GateRank rank, boolean sea) {
         BlockPos exitBase = exitPortalCenter(slot, size, sea);
+        if (!sea && com.projectzero.gates.hidden.HiddenDungeonSavedData.get(level).get(slot) != null) {
+            // Leave the center approach to the Great Stone Door unobstructed.
+            exitBase = exitBase.offset(-7, 0, 0);
+        }
         BlockState portal = ModBlocks.GATE_PORTAL.get().defaultBlockState()
                 .setValue(GateBlock.RANK, rank)
                 .setValue(GateBlock.EXIT, true);
