@@ -1,0 +1,27 @@
+{
+  "windup": 12,
+  "signal": 6,
+  "strike": 6,
+  "end_pose": 2,
+  "recover": 1,
+  "reach": 4.5,
+  "arc": 360,
+  "damage": 1.0,
+  "poise_damage": 12.0,
+  "knockback": 0.7,
+  "parryable": false,
+  "ground_only": true,
+  "lunge": 0.0,
+  "min_range": 0.0,
+  "max_range": 6.5,
+  "weight": 22,
+  "cooldown": 55,
+  "min_phase": 1,
+  "chain": "staff_wheel_out",
+  "sounds": {
+    "windup": "minecraft:block.deepslate.place",
+    "signal": "minecraft:entity.breeze.inhale",
+    "strike": "projectzero:boss.houzhan.staff_wheel",
+    "impact": "minecraft:entity.player.attack.knockback"
+  }
+}

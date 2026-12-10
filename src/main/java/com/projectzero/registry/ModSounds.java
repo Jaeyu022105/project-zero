@@ -39,6 +39,11 @@ public final class ModSounds {
     public static final RegistryObject<SoundEvent> HOUZHAN_STRETCH = reg("boss.houzhan.stretch");
     public static final RegistryObject<SoundEvent> HOUZHAN_PILLAR_SLAM = reg("boss.houzhan.pillar_slam");
     public static final RegistryObject<SoundEvent> HOUZHAN_DEATH = reg("boss.houzhan.death");
+    public static final RegistryObject<SoundEvent> HOUZHAN_LEDGE_GRIP = reg("boss.houzhan.ledge_grip");
+    public static final RegistryObject<SoundEvent> HOUZHAN_PLUNGE_WINDUP = reg("boss.houzhan.plunge_windup");
+    public static final RegistryObject<SoundEvent> HOUZHAN_STAFF_WHEEL = reg("boss.houzhan.staff_wheel");
+    public static final RegistryObject<SoundEvent> HOUZHAN_PERCH_EXTEND = reg("boss.houzhan.perch_extend");
+    public static final RegistryObject<SoundEvent> HOUZHAN_PERCH_TOPPLE = reg("boss.houzhan.perch_topple");
 
     private static RegistryObject<SoundEvent> reg(String path) {
         return SOUNDS.register(path, () -> SoundEvent.createVariableRangeEvent(ProjectZero.id(path)));

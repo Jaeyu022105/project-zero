@@ -15,7 +15,7 @@
   "lunge": 0.0,
   "min_range": 6.5,
   "max_range": 22.0,
-  "weight": 18,
+  "weight": 14,
   "cooldown": 36,
   "min_phase": 1,
   "projectile": {

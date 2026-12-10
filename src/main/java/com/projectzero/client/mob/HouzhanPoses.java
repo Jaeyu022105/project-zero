@@ -1,16 +1,16 @@
 package com.projectzero.client.mob;
 
-import com.projectzero.combat.enemy.EnemyAttackPhase;
 import com.projectzero.combat.enemy.EnemyAttackMob;
-import net.minecraft.world.entity.LivingEntity;
+import com.projectzero.combat.enemy.EnemyAttackPhase;
+import com.projectzero.mobs.ape.HouzhanEntity;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.LivingEntity;
 
 /**
- * Houzhan's poses, one method per attack (DESIGN-DOCUMENT §22c), on {@link HouzhanModel}. Each attack gives a
- * key pose for its wind-up, signal, strike and end pose; the model eases from the previous key into the
- * current one over the first few ticks of each phase, and back to rest during the recover phase.
- * Tells are body language only (no overlays): the Long Sweep winds the whole torso round low, the
- * Reaching Thrust draws the staff back before it slides out, the Pillar Slam rears up with both hands high.
+ * Houzhan's poses, one method per attack and maneuver (DESIGN-DOCUMENT §22c, §22i), on
+ * {@link HouzhanModel}. Each attack gives a key pose for its wind-up, signal, strike and end pose;
+ * the model eases from the previous key into the current one over the first few ticks of each
+ * phase, and back to rest during recover. Tells are body language only (no overlays).
  */
 public final class HouzhanPoses {
     private HouzhanPoses() {}
@@ -23,6 +23,7 @@ public final class HouzhanPoses {
     static final class Key {
         float torsoY, chestX, headX, jaw, crouch, staff, staffX;
         float rArmX, rArmY, rArmZ, rFore, lArmX, lArmZ, lFore;
+        float hipsX, hipsY, hipsZ, legKick;
 
         Key torso(float y, float chestX) { this.torsoY = y; this.chestX = chestX; return this; }
         Key right(float x, float y, float z, float fore) { rArmX = x; rArmY = y; rArmZ = z; rFore = fore; return this; }
@@ -32,6 +33,8 @@ public final class HouzhanPoses {
         /** Tilts the staff in the hand, to keep it level when the arm comes up. */
         Key tilt(float x) { staffX = x; return this; }
         Key head(float x, float jaw) { headX = x; this.jaw = jaw; return this; }
+        Key hips(float x, float y, float z) { hipsX = x; hipsY = y; hipsZ = z; return this; }
+        Key kick(float rad) { legKick = rad; return this; }
 
         static Key lerp(Key a, Key b, float t) {
             Key k = new Key();
@@ -49,6 +52,10 @@ public final class HouzhanPoses {
             k.lArmX = Mth.lerp(t, a.lArmX, b.lArmX);
             k.lArmZ = Mth.lerp(t, a.lArmZ, b.lArmZ);
             k.lFore = Mth.lerp(t, a.lFore, b.lFore);
+            k.hipsX = Mth.lerp(t, a.hipsX, b.hipsX);
+            k.hipsY = Mth.lerp(t, a.hipsY, b.hipsY);
+            k.hipsZ = Mth.lerp(t, a.hipsZ, b.hipsZ);
+            k.legKick = Mth.lerp(t, a.legKick, b.legKick);
             return k;
         }
     }
@@ -56,34 +63,62 @@ public final class HouzhanPoses {
     private static final Key REST = new Key();
 
     public static void apply(HouzhanModel<?> model, LivingEntity entity, float ageInTicks) {
+        float partial = ageInTicks - (int) ageInTicks;
+
         // Scripted death beat: stagger -> drop to one knee -> staff shrinks back & lowers.
-        if (entity.deathTime > 0 && entity instanceof com.projectzero.mobs.ape.HouzhanEntity) {
-            float dt = entity.deathTime + (ageInTicks - (int) ageInTicks);
+        if (entity.deathTime > 0 && entity instanceof HouzhanEntity) {
+            float dt = entity.deathTime + partial;
             put(model, deathBeat(dt));
             return;
         }
-        // Staging poses: seated motionless on throne, then 2.5 s rise + shoulder roll + staff plant.
-        if (entity instanceof com.projectzero.mobs.ape.HouzhanEntity houzhan) {
+        // Staging & signature maneuver poses on HouzhanEntity.
+        if (entity instanceof HouzhanEntity houzhan) {
             if (houzhan.isRestingOnThrone()) {
                 put(model, throneSit(ageInTicks));
                 return;
             }
             if (houzhan.isInIntroBeat()) {
-                float t = houzhan.stageTick() + (ageInTicks - (int) ageInTicks);
+                float t = houzhan.stageTick() + partial;
                 put(model, introBeat(t));
                 return;
             }
+            int maneuver = houzhan.maneuver();
+            if (maneuver != HouzhanEntity.MANEUVER_NONE
+                    && maneuver != HouzhanEntity.MANEUVER_PLUNGE_WINDUP
+                    && maneuver != HouzhanEntity.MANEUVER_PLUNGE_DIVE) {
+                float mt = houzhan.maneuverTick() + partial;
+                Key mp = switch (maneuver) {
+                    case HouzhanEntity.MANEUVER_LEDGE_LEAP -> crouchLeap(mt);
+                    case HouzhanEntity.MANEUVER_LEDGE_CLING -> wallCling(ageInTicks);
+                    case HouzhanEntity.MANEUVER_FALL_OFF -> fallOff(mt);
+                    case HouzhanEntity.MANEUVER_PERCH_CLIMB -> perchClimb(mt);
+                    case HouzhanEntity.MANEUVER_PERCH_BALANCE -> tipPerchBalance(ageInTicks);
+                    default -> REST;
+                };
+                put(model, mp);
+                return;
+            }
         }
+
         if (!(entity instanceof EnemyAttackMob mob)) return;   // Mist Doubles just walk
         EnemyAttackPhase phase = mob.syncedAttackPhase();
         String id = mob.syncedAttackId();
-        float tick = mob.syncedPhaseTick() + (ageInTicks - (int) ageInTicks);
+        float tick = mob.syncedPhaseTick() + partial;
+
+        // Continuous rotational animation for Staff Wheel (1.5 turns feet-first around the planted staff).
+        if (("staff_wheel".equals(id) || "staff_wheel_out".equals(id)) && phase != EnemyAttackPhase.IDLE) {
+            put(model, staffWheelDynamic(id, phase, tick));
+            return;
+        }
 
         Key pose = switch (phase) {
             case IDLE -> REST;
             case STAGGER -> Key.lerp(REST, stagger(), ease(tick, EASE_STRIKE));
             case TRANSITION -> transition(ageInTicks);
-            case RECOVER -> Key.lerp(keyFor(id, EnemyAttackPhase.END_POSE), REST, ease(tick, 10.0F));
+            case RECOVER -> {
+                float recEase = "plunging_staff".equals(id) ? 26.0F : 10.0F;
+                yield Key.lerp(keyFor(id, EnemyAttackPhase.END_POSE), REST, ease(tick, recEase));
+            }
             default -> {
                 EnemyAttackPhase prev = switch (phase) {
                     case SIGNAL -> EnemyAttackPhase.WINDUP;
@@ -112,9 +147,194 @@ public final class HouzhanPoses {
             case "stone_plum_toss" -> stonePlumToss(phase);
             case "cloud_ride" -> cloudRide(phase);
             case "pillar_slam" -> pillarSlam(phase);
+            case "ledge_relay" -> ledgeRelayWindup(phase);
+            case "plunging_staff" -> plungingStaff(phase);
+            case "tip_perch" -> tipPerchPlant(phase);
+            case "tip_perch_heel" -> tipPerchHeel(phase);
+            case "tip_perch_fell" -> tipPerchFell(phase);
             default -> longSweep(phase);
         };
     }
+
+    // ---- Signature move poses (§22i) ----
+
+    /** Coiled crouch anticipation before launching toward a cave wall anchor. */
+    public static Key ledgeRelayWindup(EnemyAttackPhase phase) {
+        return switch (phase) {
+            case WINDUP -> new Key().torso(0F, 0.35F).right(0.45F, 0F, 0.35F, -0.5F).left(-0.6F, 0.35F, -0.4F).crouch(5.5F).head(-0.35F, 0F);
+            default -> crouchLeap(2.0F);
+        };
+    }
+
+    /** Mid-air crouch-leap between wall anchors: knees tucked, body pitched forward, staff tucked. */
+    public static Key crouchLeap(float tick) {
+        float tuck = Mth.sin(Mth.clamp(tick / 11.0F, 0F, 1F) * Mth.PI);
+        return new Key()
+                .hips(0.45F * tuck, 0F, 0F)
+                .torso(0F, 0.35F)
+                .right(0.55F, 0.25F, 0.3F, -0.75F)
+                .left(-1.15F, 0.35F, -0.45F)
+                .crouch(4.0F * tuck)
+                .staff(-3.0F)
+                .head(-0.35F, 0.15F);
+    }
+
+    /** Clinging to a cave wall or pillar side: feet and left hand braced on rock, staff tucked at flank. */
+    public static Key wallCling(float ageInTicks) {
+        float grip = Mth.sin(ageInTicks * 0.25F) * 0.03F;
+        return new Key()
+                .hips(-0.18F, 0.22F, 0.08F)
+                .torso(-0.2F, 0.35F + grip)
+                .right(0.6F, 0.35F, 0.2F, -0.95F)
+                .left(-1.85F, 0.45F, -0.55F)
+                .crouch(5.2F)
+                .staff(-4.0F)
+                .tilt(-0.65F)
+                .head(0.25F, 0.1F);
+    }
+
+    /** Overhead staff windup on the final wall anchor -> straight-line plunge -> floor-stuck punish window. */
+    public static Key plungingStaff(EnemyAttackPhase phase) {
+        return switch (phase) {
+            case WINDUP -> new Key().hips(-0.12F, 0F, 0F).torso(0F, -0.3F)
+                    .right(-2.3F, 0F, -0.15F, -0.55F).left(-2.15F, 0.15F, -0.55F)
+                    .crouch(2.5F).staff(10F).head(-0.3F, 0.25F);
+            case SIGNAL -> new Key().hips(-0.2F, 0F, 0F).torso(0F, -0.45F)
+                    .right(-2.65F, 0F, -0.1F, -0.6F).left(-2.55F, 0.1F, -0.6F)
+                    .crouch(1.0F).staff(15F).head(-0.35F, 0.5F);
+            case STRIKE -> new Key().hips(0.65F, 0F, 0F).torso(0F, 0.55F)
+                    .right(-1.2F, 0F, 0F, -0.15F).left(-1.15F, 0F, -0.15F)
+                    .crouch(2.0F).staff(16F).tilt(0.45F);
+            default -> new Key().hips(0.1F, 0F, 0F).torso(0F, 0.65F)
+                    .right(-0.35F, 0F, 0.1F, -0.15F).left(-0.35F, 0.1F, -0.15F)
+                    .crouch(5.5F).staff(12F).tilt(-0.55F).head(0.35F, 0F);
+        };
+    }
+
+    /** Staff Wheel: plants upright staff, swings whole body 1.5 turns feet-first, then high kick & pull free. */
+    private static Key staffWheelDynamic(String id, EnemyAttackPhase phase, float tick) {
+        if ("staff_wheel".equals(id)) {
+            if (phase == EnemyAttackPhase.WINDUP) {
+                return Key.lerp(REST, new Key().torso(0.35F, 0.15F)
+                        .right(-0.85F, 0F, 0.15F, -0.3F).left(-0.85F, 0.15F, -0.3F)
+                        .crouch(2.5F).staff(8F).tilt(-1.1F), ease(tick, 6.0F));
+            }
+            if (phase == EnemyAttackPhase.SIGNAL) {
+                return new Key().hips(0F, 0.4F, 0.65F).torso(0.45F, 0.1F)
+                        .right(-1.1F, 0F, 0.2F, -0.2F).left(-1.0F, 0.2F, -0.2F)
+                        .crouch(1.0F).staff(10F).tilt(-1.15F).kick(0.55F);
+            }
+            // STRIKE + END_POSE: full 360-degree low kick wheel around the upright staff.
+            float progress = phase == EnemyAttackPhase.STRIKE
+                    ? Mth.clamp(tick / 6.0F, 0F, 1F)
+                    : 1.0F + Mth.clamp(tick / 6.0F, 0F, 0.25F);
+            float spin = progress * Mth.TWO_PI;
+            return new Key().hips(0.1F, spin, 1.15F).torso(0.25F, 0F)
+                    .right(-1.45F, 0F, 0.25F, -0.15F).left(-1.35F, 0.25F, -0.15F)
+                    .crouch(-1.0F).staff(12F).tilt(-1.2F).kick(1.25F);
+        }
+        // staff_wheel_out: final half-turn (1.5 turns total) into high kick on the way out, then pull free.
+        if (phase == EnemyAttackPhase.WINDUP || phase == EnemyAttackPhase.SIGNAL) {
+            float t = phase == EnemyAttackPhase.WINDUP ? tick / 9.0F : (4.0F + tick) / 9.0F;
+            float spin = Mth.TWO_PI + Mth.clamp(t, 0F, 1F) * Mth.PI * 0.7F;
+            return new Key().hips(-0.15F, spin, 0.95F).torso(-0.2F, -0.1F)
+                    .right(-1.4F, 0F, 0.25F, -0.15F).left(-1.1F, 0.3F, -0.2F)
+                    .crouch(-1.5F).staff(12F).tilt(-1.2F).kick(1.45F);
+        }
+        if (phase == EnemyAttackPhase.STRIKE) {
+            return new Key().hips(-0.35F, Mth.PI * 3.0F, 0.45F).torso(-0.55F, -0.2F)
+                    .right(-0.9F, 0F, 0.35F, -0.2F).left(-0.4F, 0.5F, -0.2F)
+                    .crouch(-2.0F).staff(8F).tilt(-0.9F).kick(1.75F).head(-0.2F, 0.35F);
+        }
+        if (phase == EnemyAttackPhase.END_POSE) {
+            return new Key().torso(0.2F, 0.3F)
+                    .right(-0.65F, 0F, 0.15F, -0.25F).left(-0.55F, 0.15F, -0.25F)
+                    .crouch(3.2F).staff(4F).tilt(-0.8F);
+        }
+        return Key.lerp(new Key().torso(0.2F, 0.3F).right(-0.65F, 0F, 0.15F, -0.25F)
+                .left(-0.55F, 0.15F, -0.25F).crouch(3.2F).staff(4F).tilt(-0.8F), REST, ease(tick, 14.0F));
+    }
+
+    /** Tip Perch: planting the staff upright before lengthening it straight up ~8 blocks. */
+    public static Key tipPerchPlant(EnemyAttackPhase phase) {
+        return new Key().torso(0F, 0.2F).right(-0.5F, 0F, 0.1F, -0.2F).left(-0.45F, 0.1F, -0.2F)
+                .crouch(4.5F).staff(14F).tilt(-1.25F);
+    }
+
+    /** Rising up on the lengthening staff toward the perch tip. */
+    public static Key perchClimb(float tick) {
+        float t = ease(tick, 10.0F);
+        return new Key().torso(0F, 0.25F * t)
+                .right(0.55F * t, 0F, 0.1F, -0.35F)
+                .left(-0.4F, 0.35F, -0.45F)
+                .crouch(Mth.lerp(t, 2.0F, 5.2F))
+                .staff(Mth.lerp(t, 12F, 26F))
+                .tilt(-1.32F)
+                .head(0.25F * t, 0F);
+    }
+
+    /** Crouched perched on top of the 8-block vertical staff, subtly shifting weight as he tracks the player. */
+    public static Key tipPerchBalance(float ageInTicks) {
+        float sway = Mth.sin(ageInTicks * 0.18F) * 0.06F;
+        return new Key()
+                .hips(0.1F, 0F, sway)
+                .torso(0F, 0.35F)
+                .right(0.65F, 0F, 0.12F, -0.35F)
+                .left(-0.35F, 0.45F + sway, -0.5F)
+                .crouch(5.4F)
+                .staff(26F)
+                .tilt(-1.32F)
+                .head(0.32F, 0F);
+    }
+
+    /** Tip Perch finisher A (parryable): diving heel drop straight onto the player. */
+    public static Key tipPerchHeel(EnemyAttackPhase phase) {
+        return switch (phase) {
+            case WINDUP -> new Key().hips(-0.15F, 0F, 0F).torso(0F, -0.25F)
+                    .right(-1.6F, 0F, 0.3F, -0.35F).left(-1.5F, 0.3F, -0.35F)
+                    .crouch(2.0F).staff(16F).tilt(-1.1F).head(0.2F, 0.2F);
+            case SIGNAL -> new Key().hips(-0.35F, 0F, 0F).torso(0F, -0.35F)
+                    .right(-2.0F, 0F, 0.45F, -0.25F).left(-1.9F, 0.45F, -0.25F)
+                    .crouch(-2.0F).staff(8F).kick(0.95F).head(0.3F, 0.45F);
+            case STRIKE -> new Key().hips(0.35F, 0F, 0F).torso(0F, 0.45F)
+                    .right(0.45F, 0F, 0.55F, -0.15F).left(0.45F, 0.55F, -0.15F)
+                    .crouch(3.5F).staff(4F).kick(1.35F);
+            default -> new Key().torso(0F, 0.45F).right(-0.2F, 0F, 0.25F, -0.2F)
+                    .left(-0.2F, 0.25F, -0.2F).crouch(5.0F);
+        };
+    }
+
+    /** Tip Perch finisher B (not parryable, jump/sidestep): tips the lengthened staff over like a felled tree. */
+    public static Key tipPerchFell(EnemyAttackPhase phase) {
+        return switch (phase) {
+            case WINDUP -> new Key().hips(0.18F, 0F, 0F).torso(0F, 0.1F)
+                    .right(-1.25F, 0F, 0.1F, -0.35F).left(-1.2F, 0.1F, -0.35F)
+                    .crouch(3.5F).staff(26F).tilt(-1.05F);
+            case SIGNAL -> new Key().hips(0.45F, 0F, 0F).torso(0F, 0.35F)
+                    .right(-1.9F, 0F, 0.1F, -0.3F).left(-1.8F, 0.1F, -0.3F)
+                    .crouch(2.0F).staff(26F).tilt(-0.55F).head(-0.2F, 0.45F);
+            case STRIKE -> new Key().hips(0.1F, 0F, 0F).torso(0F, 0.85F)
+                    .right(-1.15F, 0F, 0F, 0F).left(-1.1F, 0F, 0F)
+                    .crouch(4.0F).staff(28F).tilt(0.45F);
+            default -> new Key().torso(0F, 0.78F).right(-0.95F, 0F, 0F, 0F)
+                    .left(-0.9F, 0F, 0F).crouch(4.2F).staff(22F).tilt(0.35F).head(0.25F, 0F);
+        };
+    }
+
+    /** Knocked off a cave wall anchor or shaken off Tip Perch: flailing tumble downward. */
+    public static Key fallOff(float tick) {
+        float flail = Mth.sin(tick * 0.7F) * 0.35F;
+        return new Key()
+                .hips(-0.85F, 0F, flail * 0.6F)
+                .torso(0F, -0.45F)
+                .right(-1.1F + flail, 0F, 0.95F, -0.25F)
+                .left(-1.1F - flail, 0.95F, -0.25F)
+                .crouch(1.5F)
+                .staff(0F)
+                .head(-0.45F, 0.6F);
+    }
+
+    // ---- Existing Houzhan attack poses ----
 
     /** Not parryable, jump it: the torso winds far round and low, then the staff sweeps a wide flat arc. */
     public static Key longSweep(EnemyAttackPhase phase) {
@@ -235,15 +455,18 @@ public final class HouzhanPoses {
     }
 
     private static void put(HouzhanModel<?> m, Key k) {
+        m.hips.xRot += k.hipsX;
+        m.hips.yRot += k.hipsY;
+        m.hips.zRot += k.hipsZ;
         m.torso.yRot += k.torsoY;
         m.chest.xRot += k.chestX;
         m.head.xRot += k.headX;
         m.jaw.xRot += k.jaw;
         m.hips.y += k.crouch;
-        m.leftThigh.xRot -= k.crouch * 0.09F;
-        m.rightThigh.xRot -= k.crouch * 0.09F;
-        m.leftShin.xRot += k.crouch * 0.16F;
-        m.rightShin.xRot += k.crouch * 0.16F;
+        m.leftThigh.xRot -= k.crouch * 0.09F + k.legKick * 0.6F;
+        m.rightThigh.xRot -= k.crouch * 0.09F + k.legKick;
+        m.leftShin.xRot += k.crouch * 0.16F - k.legKick * 0.45F;
+        m.rightShin.xRot += k.crouch * 0.16F - k.legKick * 0.75F;
         m.leftFoot.xRot -= k.crouch * 0.07F;
         m.rightFoot.xRot -= k.crouch * 0.07F;
         m.rightArm.xRot += k.rArmX;

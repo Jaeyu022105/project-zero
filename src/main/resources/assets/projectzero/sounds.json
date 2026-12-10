@@ -403,5 +403,90 @@
         "volume": 0.9
       }
     ]
+  },
+  "boss.houzhan.ledge_grip": {
+    "subtitle": "subtitles.projectzero.boss.houzhan.ledge_grip",
+    "sounds": [
+      {
+        "name": "minecraft:block.deepslate.break",
+        "type": "event",
+        "pitch": 0.72,
+        "volume": 1.0
+      },
+      {
+        "name": "minecraft:block.tuff.break",
+        "type": "event",
+        "pitch": 0.65,
+        "volume": 1.0
+      }
+    ]
+  },
+  "boss.houzhan.plunge_windup": {
+    "subtitle": "subtitles.projectzero.boss.houzhan.plunge_windup",
+    "sounds": [
+      {
+        "name": "minecraft:block.grindstone.use",
+        "type": "event",
+        "pitch": 0.68,
+        "volume": 1.0
+      },
+      {
+        "name": "minecraft:block.stone.hit",
+        "type": "event",
+        "pitch": 0.55,
+        "volume": 0.9
+      }
+    ]
+  },
+  "boss.houzhan.staff_wheel": {
+    "subtitle": "subtitles.projectzero.boss.houzhan.staff_wheel",
+    "sounds": [
+      {
+        "name": "minecraft:entity.breeze.wind_burst",
+        "type": "event",
+        "pitch": 0.85,
+        "volume": 0.95
+      },
+      {
+        "name": "minecraft:entity.player.attack.sweep",
+        "type": "event",
+        "pitch": 0.72,
+        "volume": 1.0
+      }
+    ]
+  },
+  "boss.houzhan.perch_extend": {
+    "subtitle": "subtitles.projectzero.boss.houzhan.perch_extend",
+    "sounds": [
+      {
+        "name": "minecraft:block.piston.extend",
+        "type": "event",
+        "pitch": 0.62,
+        "volume": 1.0
+      },
+      {
+        "name": "minecraft:block.deepslate.place",
+        "type": "event",
+        "pitch": 0.7,
+        "volume": 0.95
+      }
+    ]
+  },
+  "boss.houzhan.perch_topple": {
+    "subtitle": "subtitles.projectzero.boss.houzhan.perch_topple",
+    "sounds": [
+      {
+        "name": "minecraft:block.basalt.break",
+        "type": "event",
+        "pitch": 0.55,
+        "volume": 1.0
+      },
+      {
+        "name": "minecraft:item.mace.smash_ground_heavy",
+        "type": "event",
+        "pitch": 0.72,
+        "volume": 1.0
+      }
+    ]
   }
 }

@@ -72,4 +72,52 @@ public final class ApeRules {
     public static final int FLOOR_CRACK_RADIUS = 5;
     /** Number of Mist Macaques perched inside Mistfall Cave before the fight begins. */
     public static final int CAVE_MACAQUE_COUNT = 5;
+
+    // ---- Houzhan signature moves (§22c, §22i) ----
+    /** Phase 1 wall-to-wall hop count for Ledge Relay. */
+    public static final int LEDGE_HOPS_PHASE_ONE = 3;
+    /** Phase 2 min/max wall-to-wall hop count for Ledge Relay (4 to 5 hops). */
+    public static final int LEDGE_HOPS_PHASE_TWO_MIN = 4;
+    public static final int LEDGE_HOPS_PHASE_TWO_MAX = 5;
+    /** Ticks Houzhan clings to each wall anchor (10 to 16 ticks). */
+    public static final int LEDGE_CLING_MIN_TICKS = 10;
+    public static final int LEDGE_CLING_MAX_TICKS = 16;
+    /** Minimum distance in blocks between consecutive wall anchors. */
+    public static final double LEDGE_MIN_HOP_DIST = 12.0;
+    /** Flight duration in ticks for each wall-to-wall leap. */
+    public static final int LEDGE_LEAP_TICKS = 11;
+    /** Duration in ticks of the temporary wall scuff decal on each anchor. */
+    public static final int LEDGE_SCUFF_DURATION_TICKS = 70;
+    /** Poise threshold from ranged/spell hits while clinging to knock Houzhan off the wall. */
+    public static final double LEDGE_KNOCKDOWN_POISE = 12.0;
+    /** Multiplier turning raw damage into cling-knockdown poise for ranged/spell hits. */
+    public static final double LEDGE_RANGED_POISE_PER_DAMAGE = 2.0;
+    /** Stagger duration (ticks) when knocked off a wall anchor. */
+    public static final int LEDGE_KNOCKDOWN_STAGGER_TICKS = 70;
+    /** Shockwave ring visual radius on Plunging Staff impact. */
+    public static final double PLUNGE_SHOCKWAVE_RADIUS = 5.5;
+    /** Straight-line dive speed (blocks/tick) during Plunging Staff. */
+    public static final double PLUNGE_DIVE_SPEED = 2.6;
+
+    /** Staff Wheel horizontal reach (blocks) at Houzhan's scaled size. */
+    public static final double STAFF_WHEEL_REACH = 4.5;
+
+    /** Tip Perch vertical staff extension height (blocks above ground). */
+    public static final double TIP_PERCH_HEIGHT = 8.0;
+    /** Ticks spent balanced on the staff tip tracking the player before striking (20 to 30 ticks). */
+    public static final int TIP_PERCH_MIN_TICKS = 20;
+    public static final int TIP_PERCH_MAX_TICKS = 30;
+    /** Ticks to plant and extend the staff upward before balance begins. */
+    public static final int TIP_PERCH_CLIMB_TICKS = 10;
+    /** Minimum raw hit damage to count as a "heavy" strike when hitting the staff base with a non-blunt weapon. */
+    public static final float TIP_PERCH_HEAVY_DAMAGE = 8.0F;
+    /** Minimum melee poise damage to count as a heavy strike against the staff base. */
+    public static final double TIP_PERCH_HEAVY_POISE = 10.0;
+    /** Horizontal radius around the staff foot for AoE/skill hits that shake him off the perch. */
+    public static final double TIP_PERCH_BASE_CHECK_RADIUS = 3.2;
+    /** Stagger duration (ticks) when shaken off Tip Perch. */
+    public static final int TIP_PERCH_STAGGER_TICKS = 75;
+    /** Felled-staff line length (blocks) and half-width (blocks) for Tip Perch's tree-fall finisher. */
+    public static final double TIP_PERCH_FELL_LENGTH = 12.0;
+    public static final double TIP_PERCH_FELL_HALF_WIDTH = 2.1;
 }

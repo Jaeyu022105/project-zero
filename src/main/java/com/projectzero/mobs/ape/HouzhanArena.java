@@ -6,6 +6,7 @@ import com.projectzero.lairs.LairHeartBlockEntity;
 import com.projectzero.lairs.LairSealMarkerBlock;
 import com.projectzero.registry.ModBlocks;
 import com.projectzero.registry.ModEntities;
+import com.projectzero.registry.ModSounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
@@ -20,6 +21,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -44,6 +46,30 @@ public final class HouzhanArena {
             {-12, 9,  6},
             { 12, 8,  6}
     };
+    /**
+     * 12 wall and pillar-side cling anchors inside Mistfall Cave (§22i Ledge Relay):
+     * {clingDx, clingDy, clingDz, rockDx, rockDz, isPillarSide (0/1)}.
+     * Spread 6 to 14 blocks high around the cave wall (avoiding the north mouth) plus the four pillars.
+     */
+    public static final int[][] WALL_ANCHOR_OFFSETS = {
+            // 8 cave-wall anchors (6 to 13 blocks up, ringed around west, south, east, and north flanks)
+            {-16,  8, -10, -19, -12, 0},
+            { 16,  9, -10,  19, -12, 0},
+            {-17, 11,   0, -20,   0, 0},
+            { 17, 10,   0,  20,   0, 0},
+            {-15, 13,  10, -18,  12, 0},
+            { 15, 12,  10,  18,  12, 0},
+            { -8, 10,  16, -10,  19, 0},
+            {  8, 13,  16,  10,  19, 0},
+            // 4 leap-pillar sides (facing inward toward the cave centre)
+            { -9,  6,  -5, -11,  -7, 1},
+            {  9,  7,  -5,  11,  -7, 1},
+            {-10,  7,   4, -12,   6, 1},
+            { 10,  6,   4,  12,   6, 1}
+    };
+
+    /** One resolved Mistfall Cave wall or pillar anchor for Houzhan's Ledge Relay. */
+    public record WallAnchor(int index, Vec3 perchPos, BlockPos rockPos, Vec3 inwardNormal, boolean pillarSide) {}
     /** Throne dais sits at the south rear of Mistfall Cave. */
     public static final int THRONE_OFFSET_Z = 11;
     public static final int THRONE_OFFSET_Y = 2;
@@ -96,6 +122,157 @@ public final class HouzhanArena {
     public Vec3 pickLeapPillarTop(RandomSource random) {
         int[] off = PILLAR_OFFSETS[random.nextInt(PILLAR_OFFSETS.length)];
         return new Vec3(origin.getX() + off[0] + 0.5, origin.getY() + off[1] + 0.5, origin.getZ() + off[2] + 0.5);
+    }
+
+    /** Returns all 12 Mistfall Cave wall & pillar-side anchors resolved into world coordinates. */
+    public List<WallAnchor> wallAnchors() {
+        List<WallAnchor> out = new ArrayList<>(WALL_ANCHOR_OFFSETS.length);
+        for (int i = 0; i < WALL_ANCHOR_OFFSETS.length; i++) {
+            int[] a = WALL_ANCHOR_OFFSETS[i];
+            Vec3 perch = new Vec3(origin.getX() + a[0] + 0.5, origin.getY() + a[1], origin.getZ() + a[2] + 0.5);
+            BlockPos rock = origin.offset(a[3], a[1], a[4]);
+            double nx = a[0] - a[3];
+            double nz = a[2] - a[4];
+            double len = Math.hypot(nx, nz);
+            Vec3 inward = len > 1.0E-4 ? new Vec3(nx / len, 0.0, nz / len) : new Vec3(0.0, 0.0, -1.0);
+            out.add(new WallAnchor(i, perch, rock, inward, a[5] != 0));
+        }
+        return out;
+    }
+
+    /**
+     * True only when Mistfall Cave's stone walls and pillars actually exist around {@link #origin}
+     * (at least 4 anchors backed by solid rock). Returns false for {@code /pz mob spawn},
+     * {@code /pz lair test}, and open terrain so Ledge Relay falls back to Vaulting Drop.
+     */
+    public boolean hasWallAnchors(ServerLevel level) {
+        int valid = 0;
+        for (WallAnchor anchor : wallAnchors()) {
+            if (isAnchorRockValid(level, anchor)) {
+                valid++;
+                if (valid >= 4) return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean isAnchorRockValid(ServerLevel level, WallAnchor anchor) {
+        if (!level.isLoaded(anchor.rockPos())) return false;
+        BlockPos rp = anchor.rockPos();
+        if (level.getBlockState(rp).isSolid()
+                || level.getBlockState(rp.above()).isSolid()
+                || level.getBlockState(rp.below()).isSolid()) {
+            BlockPos pp = BlockPos.containing(anchor.perchPos().x, anchor.perchPos().y + 1.0, anchor.perchPos().z);
+            return !level.getBlockState(pp).isSolid();
+        }
+        return false;
+    }
+
+    /** True if {@code pos} lies directly behind the player's horizontal view cone. */
+    public static boolean isBehindPlayerView(Vec3 pos, Vec3 playerPos, Vec3 playerLook) {
+        Vec3 toAnchor = new Vec3(pos.x - playerPos.x, 0.0, pos.z - playerPos.z);
+        Vec3 look = new Vec3(playerLook.x, 0.0, playerLook.z);
+        if (toAnchor.lengthSqr() < 1.0E-4 || look.lengthSqr() < 1.0E-4) return false;
+        return toAnchor.normalize().dot(look.normalize()) < -0.5;
+    }
+
+    /**
+     * Picks the next wall anchor at least {@link ApeRules#LEDGE_MIN_HOP_DIST} blocks from {@code previous}
+     * and never picks an anchor behind the player's view twice in a row.
+     */
+    public @Nullable WallAnchor pickNextWallAnchor(ServerLevel level, RandomSource random,
+                                                   @Nullable WallAnchor previous,
+                                                   @Nullable Vec3 playerPos, @Nullable Vec3 playerLook,
+                                                   boolean lastWasBehindPlayer) {
+        double minSq = ApeRules.LEDGE_MIN_HOP_DIST * ApeRules.LEDGE_MIN_HOP_DIST;
+        List<WallAnchor> primary = new ArrayList<>();
+        List<WallAnchor> fallback = new ArrayList<>();
+        for (WallAnchor anchor : wallAnchors()) {
+            if (!isAnchorRockValid(level, anchor)) continue;
+            if (previous != null) {
+                if (anchor.index() == previous.index()) continue;
+                if (anchor.perchPos().distanceToSqr(previous.perchPos()) < minSq) {
+                    fallback.add(anchor);
+                    continue;
+                }
+            }
+            boolean behind = playerPos != null && playerLook != null
+                    && isBehindPlayerView(anchor.perchPos(), playerPos, playerLook);
+            if (lastWasBehindPlayer && behind) {
+                fallback.add(anchor);
+                continue;
+            }
+            primary.add(anchor);
+        }
+        List<WallAnchor> pool = !primary.isEmpty() ? primary : fallback;
+        if (pool.isEmpty()) return null;
+        return pool.get(random.nextInt(pool.size()));
+    }
+
+    /**
+     * Positional rock-grip sound, falling stone dust & small debris shower, and a brief restoring
+     * scuff decal at {@code anchor} so players track Houzhan by ear and dust (no marker/glow).
+     */
+    public void applyWallScuff(ServerLevel level, WallAnchor anchor) {
+        Vec3 p = anchor.perchPos();
+        RandomSource r = level.getRandom();
+        // Heavy positional rock-grip sound right at the wall anchor.
+        level.playSound(null, p.x, p.y + 1.5, p.z,
+                ModSounds.HOUZHAN_LEDGE_GRIP.get(), SoundSource.HOSTILE, 1.65F, 0.85F + r.nextFloat() * 0.25F);
+        level.playSound(null, p.x, p.y + 1.5, p.z,
+                SoundEvents.STONE_HIT, SoundSource.HOSTILE, 1.3F, 0.55F + r.nextFloat() * 0.15F);
+
+        // Burst of rock dust and a falling curtain of loose gravel/debris beneath the anchor.
+        BlockParticleOption stoneDust = new BlockParticleOption(ParticleTypes.BLOCK, Blocks.STONE.defaultBlockState());
+        BlockParticleOption tuffDust = new BlockParticleOption(ParticleTypes.BLOCK, Blocks.TUFF.defaultBlockState());
+        level.sendParticles(stoneDust, p.x, p.y + 1.4, p.z, 22, 0.65, 0.75, 0.65, 0.14);
+        level.sendParticles(tuffDust, p.x, p.y + 0.4, p.z, 16, 0.55, 1.4, 0.55, 0.08);
+        level.sendParticles(ParticleTypes.CLOUD, p.x, p.y + 1.0, p.z, 6, 0.45, 0.4, 0.45, 0.02);
+
+        // Brief non-griefing scuff decal on the anchor rock block that restores itself automatically.
+        long restoreAt = level.getGameTime() + ApeRules.LEDGE_SCUFF_DURATION_TICKS;
+        BlockPos rp = anchor.rockPos();
+        for (int dy = 0; dy <= 2; dy++) {
+            BlockPos target = rp.above(dy);
+            if (!level.isLoaded(target)) continue;
+            BlockState state = level.getBlockState(target);
+            if (isCrackableStone(state)) {
+                BlockPos imm = target.immutable();
+                BlockState orig = crackedFloor.containsKey(imm) ? crackedFloor.get(imm).original() : state;
+                level.setBlock(imm, Blocks.CRACKED_STONE_BRICKS.defaultBlockState(), 3);
+                crackedFloor.put(imm, new DecayingBlock(orig, restoreAt));
+            }
+        }
+    }
+
+    /** Light trickle of falling gravel beneath a wall anchor while Houzhan clings there. */
+    public static void emitClingDustTrickle(ServerLevel level, WallAnchor anchor) {
+        Vec3 p = anchor.perchPos();
+        BlockParticleOption dust = new BlockParticleOption(ParticleTypes.BLOCK, Blocks.TUFF.defaultBlockState());
+        level.sendParticles(dust, p.x, p.y - 0.5, p.z, 5, 0.4, 0.8, 0.4, 0.05);
+    }
+
+    /** Temporary cracked-stone decals along a felled-staff line strike (never breaks blocks). */
+    public void applyLineCracks(ServerLevel level, Vec3 start, Vec3 dir, double length) {
+        long restoreAt = level.getGameTime() + ApeRules.FLOOR_CRACK_DURATION_TICKS;
+        BlockParticleOption dust = new BlockParticleOption(ParticleTypes.BLOCK, Blocks.TUFF.defaultBlockState());
+        int steps = Math.max(4, (int) Math.ceil(length));
+        for (int i = 1; i <= steps; i++) {
+            double dist = (i / (double) steps) * length;
+            double px = start.x + dir.x * dist;
+            double pz = start.z + dir.z * dist;
+            level.sendParticles(dust, px, start.y + 0.25, pz, 6, 0.35, 0.15, 0.35, 0.12);
+            level.sendParticles(ParticleTypes.CAMPFIRE_COSY_SMOKE, px, start.y + 0.15, pz, 1, 0.15, 0.05, 0.15, 0.02);
+            BlockPos floor = BlockPos.containing(px, start.y - 0.5, pz);
+            if (!level.isLoaded(floor)) continue;
+            BlockState state = level.getBlockState(floor);
+            if (isCrackableStone(state) && level.getBlockState(floor.above()).isAir()) {
+                BlockPos imm = floor.immutable();
+                BlockState orig = crackedFloor.containsKey(imm) ? crackedFloor.get(imm).original() : state;
+                level.setBlock(imm, Blocks.CRACKED_STONE_BRICKS.defaultBlockState(), 3);
+                crackedFloor.put(imm, new DecayingBlock(orig, restoreAt));
+            }
+        }
     }
 
     /**

@@ -1,0 +1,26 @@
+{
+  "windup": 6,
+  "signal": 10,
+  "strike": 4,
+  "end_pose": 8,
+  "recover": 32,
+  "reach": 12.0,
+  "arc": 28,
+  "damage": 0.0,
+  "poise_damage": 20.0,
+  "knockback": 1.1,
+  "parryable": false,
+  "ground_only": true,
+  "lunge": 0.0,
+  "min_range": 0.0,
+  "max_range": 18.0,
+  "weight": 0,
+  "cooldown": 95,
+  "min_phase": 2,
+  "sounds": {
+    "windup": "minecraft:block.stone.hit",
+    "signal": "projectzero:boss.houzhan.perch_topple",
+    "strike": "projectzero:boss.houzhan.perch_topple",
+    "impact": "projectzero:boss.houzhan.pillar_slam"
+  }
+}

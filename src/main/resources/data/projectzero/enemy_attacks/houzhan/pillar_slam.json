@@ -14,7 +14,7 @@
   "lunge": 0.3,
   "min_range": 0.0,
   "max_range": 10.5,
-  "weight": 22,
+  "weight": 18,
   "cooldown": 75,
   "min_phase": 2,
   "sounds": {

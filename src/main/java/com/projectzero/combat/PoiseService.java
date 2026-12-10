@@ -182,6 +182,32 @@ public final class PoiseService {
         }
     }
 
+    /** Immediately staggers {@code target} for {@code durationTicks} (e.g. knocking a boss off a wall or perch). */
+    public static void forceStagger(LivingEntity target, @Nullable ServerPlayer source, int durationTicks) {
+        if (target instanceof Player || !target.isAlive() || target.level().isClientSide()) return;
+        long now = target.level().getGameTime();
+        PoiseState s = state(target);
+        int dur = Math.max(10, durationTicks);
+        s.current = 0.0;
+        s.staggeredUntil = now + dur;
+        s.lastTouchedTick = now;
+        applyStaggerSlow(target);
+        if (target instanceof Mob mob) {
+            mob.getNavigation().stop();
+            mob.setTarget(null);
+        }
+        if (target.level() instanceof ServerLevel level) {
+            double cy = target.getY() + target.getBbHeight() * 0.5;
+            level.playSound(null, target.getX(), cy, target.getZ(),
+                    SoundEvents.IRON_GOLEM_DAMAGE, SoundSource.HOSTILE, 0.9F, 0.7F);
+            level.sendParticles(ParticleTypes.CLOUD, target.getX(), cy, target.getZ(),
+                    16, 0.55, 0.4, 0.55, 0.06);
+        }
+        for (BiConsumer<LivingEntity, @Nullable ServerPlayer> listener : STAGGER_LISTENERS) {
+            listener.accept(target, source);
+        }
+    }
+
     /** Ends a mob's stagger early (e.g. after a riposte finisher) and refills its poise pool. */
     public static void endStagger(LivingEntity target) {
         PoiseState s = STATES.get(target.getUUID());
