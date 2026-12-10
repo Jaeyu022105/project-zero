@@ -4,7 +4,7 @@ Where the project stands against the plan, in one page. `DESIGN-DOCUMENT.md` is 
 
 **Every agent keeps this file current** (AGENTS.md §3): when you finish or start a piece of work, move it between the lists below, and when the owner adds to the plan, add a line to the plan log at the bottom in the same commit as the design doc change.
 
-Last updated: **2026-12-09**
+Last updated: **2026-12-10**
 
 ---
 
@@ -65,6 +65,7 @@ Last updated: **2026-12-09**
 ## In progress
 - **Ancient gates as raised ruins [Built, needs in-game check]** (§9): plinth 2-4 blocks up, 4 layouts, ring broken in sections, weathered stones, ruins scattered around; `/pz gate spawn <rank> <size> ancient [layout]` (2026-12-07).
 - **Bigger gate portals [Built, needs in-game check]** (roadmap 46): 5x7 / 8x11 / 12x16 with terrain-fit placement and regenerated ancient rings (2026-12-07).
+- **Houzhan's signature body-and-arena moves, Frontier Town & shabby-shed start, and Act I ("The Weakest Hunter") [Built, build passed] 2026-12-10** (§22c, §22i, §16a, §24b, §24f step 2, roadmap 18): added **Ledge Relay → Plunging Staff** (12 Mistfall Cave wall/pillar anchors, positional rock-grip sound/dust/scuffs, ranged/spell poise knockdown stagger, outside-cave Vaulting Drop fallback), **Staff Wheel** (1.5-turn spin with jumpable low 360° kick + parryable high kick), and **Tip Perch** (8-block upright staff balance with `HouzhanStaffPartEntity` foot hitbox shake-off into stagger, heel drop or felled-staff line strike); built **Frontier Towns** (`FrontierTownStructure`, spawn-town search & shabby-shed start behind `projectzero:frontierStart`, plaza Awakening Stone, `AssociationBuilder` Frontier Office, 3 sheds + 5 houses with waypoint stones, Mentor's cottage, ambient townsfolk, world-map/minimap sync `PROTOCOL_VERSION` 45, `/pz town`, `place:town|shed|awakening_stone`); and shipped **Act I** (`act1_weakest_hunter.json`, `act0_test.json` manual-only, Mentor **Ysolde Varn** `MentorEntity`, `COMPLETE_BOUNTY`, game-driven story flags, quiet E-rank gate fallback spawn, retroactive step completion, and `last_to_wake` title).
 - **Wyvern wingtip trail bone-tracking fix & Main Story Quest Framework [Built, build passed] 2026-12-10** (§23f, §24f step 1): `YoungWyvernRenderer` now records exact live world-space wingtip positions directly from the posed wing bone chain each frame and `WingtipTrailRenderer` fixes the double-applied view matrix at `AFTER_TRANSLUCENT_BLOCKS` with zero lag; built the JSON-driven main story quest framework (`story/`, `StoryScreen`, HUD/map second objective track, `NoticeType.STORY` + golden Weaver variant, server-authoritative NPC `storyId` dialogue hooks, `projectzero:mainStory` gamerule, `/pz story` commands, and temporary `act0_test.json`).
 - **Wyvern taming, growth, saddle, gear, wingtip wind trails & flight camera fixes [Built, build passed] 2026-12-09** (§23f, §23h): added `WingtipTrailRenderer` camera-facing ribbons sampled from `YoungWyvernModel` wing bones, smoothed S-brake flare/hover/landing transitions with quaternion camera slerp, and eliminated the inverted A/D roll camera snap via wrap-free quaternion-axis `relativeBankDeg`.
 - **Giant scale pass, Houzhan Mistfall Cave staging & Mythic Giants [Built, build passed] 2026-12-09** (§22c, §23a, §25): scaled all large mobs and bosses up to 3.0–7.0 blocks with matching reach/step/tunnel sizes; added `MistfallCaveStructure`, `BossArenaLockService` OPEN mode, and Houzhan's full entrance/50%/20%/death staging; added Mythic Giants **Quarry-Gaze, the Monolith Giant** (~9 blocks) and multipart **Skyridge Colossus** (~19.5 blocks) with Python-generated 3D models (`TODO(claude-art)`).
@@ -95,7 +96,7 @@ In roughly this order (see `ROADMAP.md` for the full list):
 1. Continue the remaining unique plants, foliage, trees and minerals per biome (§15); Bloodmoon Steppe, Mana Wastes, Salt Mirror Flats and Spirit Bamboo Sea are now built. Then add crater basins.
 2. First gate monsters with full animation sets, using the built material drop and crystal system (§18, roadmap 8).
 3. First Souls-style boss (§10, roadmap 12), plus Claude's visual polish for parry/guard/riposte poses per weapon class, sparks/clang, client hitstop hook, and mob stagger animations.
-4. Civilizations: lowest-tier town first, with the shabby-shed spawn, house waypoint stones, an Awakening Stone in the center, Association buildings, staff NPCs and basic NPC roles (§16a to 16d).
+4. Civilizations: lowest-tier **Frontier Town** is **[Built]** (shabby-shed spawn, waypoint stones, plaza Awakening Stone, Association Frontier Office, ambient townsfolk); next are higher civilization tiers, real NPC daily schedules, and dedicated NPC roles (§16a–§16d, §22i).
 5. Expand quest content with escorts, civilization discovery and subway routing; test location markers and completed quest rewards in game (§11, §16c).
 6. Trains between civilization tiers, then subways (§16f).
 7. Skill point progression and level-gated skill upgrades, then the skill workbench and chosen-and-stacking skill retention on reroll (§4, §6); crafting stations like the Synthesizer.
@@ -104,7 +105,7 @@ In roughly this order (see `ROADMAP.md` for the full list):
 10. Later, from the 2026-12-02 additions: magic combat (§19), Mirror Dungeons and sealed zones (§9), continent map data and travel routes (§11, §16g), continent progression gating (§16g), the continent-select world screen (§20), the raised dragon (§13), and the hidden realms behind the plane takeover (§16f, §16h).
 11. Minimap rework (§11): move it to the top left, raise its detail and readability with ideas from popular minimap mods, then show approaching hostile mobs within a Sense-scaled radius.
 12. JEI support once the items are finished (§14).
-13. Main story (§24): story quest framework **[Built]**; next is Act I (System voice, mentor NPC, Daily Rite), then the Kneeling Court Mirror Dungeon.
+13. Main story (§24): story quest framework & Act I ("The Weakest Hunter", Mentor Ysolde Varn) **[Built]**; next is the Kneeling Court Mirror Dungeon (Act II), plus Daily Rite with the Monarch path.
 
 ## Plan log
 
@@ -180,3 +181,4 @@ Additions and changes to the plan, newest last. One line each, with the design d
 - 2026-12-09: §24 open questions settled: Daily Rite ends at level 50; a Monarch authority is lost after 30 real days offline; a Monarch who takes another's authority keeps both; nine Sundered Crowns; story names kept.
 - 2026-12-09: Giant scale pass for bosses/large mobs, Houzhan Mistfall Cave worldgen & fight staging with OPEN arena mode (§22c, §23a), animated wyvern wingtip wind ribbons + smooth brake/hover transitions + inverted roll camera fix (§23f), and Mythic Giants family (§25: Quarry-Gaze the Monolith Giant & multipart Skyridge Colossus).
 - 2026-12-10: Fixed wyvern wingtip trails to sample exact rendered bone tips with no view-matrix offset (§23f), and built the JSON-driven main story quest framework (§24f step 1, `PROTOCOL_VERSION` 44).
+- 2026-12-10: Built Houzhan's three signature body-and-arena moves (§22c, §22i), Frontier Town worldgen + shabby-shed start (§16a, roadmap 18, `PROTOCOL_VERSION` 45), and Act I "The Weakest Hunter" with Mentor Ysolde Varn (§24b, §24f step 2).
