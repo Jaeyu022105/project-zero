@@ -192,6 +192,18 @@ public final class WorldMapScreen extends Screen {
             }
         }
         if (visible[2]) {
+            for (var town : WorldMapMarkers.civilizations(level.dimension().location())) {
+                int[] p = screen(town.pos().getX(), town.pos().getZ());
+                // TODO(claude-art): dedicated Frontier Town crest icon on the world map.
+                g.fill(p[0] - 5, p[1] - 5, p[0] + 5, p[1] + 5, NAVY);
+                g.fill(p[0] - 4, p[1] - 4, p[0] + 4, p[1] + 4, 0xFF7FE8FF);
+                g.fill(p[0] - 2, p[1] - 2, p[0] + 2, p[1] + 2, 0xFFFFD34D);
+                g.drawCenteredString(font, town.name(), p[0], p[1] + 7, 0xFFEAF7FF);
+                if (near(mouseX, mouseY, p[0], p[1], 8)) {
+                    hoverTooltip = List.of(Component.literal(town.name()),
+                            Component.literal("Frontier Town").withStyle(net.minecraft.ChatFormatting.GRAY));
+                }
+            }
             for (var waypoint : ClientWaypointCache.entries()) {
                 if (!waypoint.valid() || !waypoint.dimension().equals(level.dimension().location())) continue;
                 BlockPos pos = BlockPos.of(waypoint.pos());

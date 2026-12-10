@@ -1,0 +1,281 @@
+package com.projectzero.worldgen.town;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.Tag;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.saveddata.SavedData;
+import org.jetbrains.annotations.Nullable;
+
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.UUID;
+
+/**
+ * Per-dimension persistent registry of Frontier Towns, their key spots (plaza, sheds, mentor cottage,
+ * Association site), per-player shed assignments, and pending worldgen town finalizations
+ * (DESIGN-DOCUMENT.md §16a).
+ */
+public final class TownSavedData extends SavedData {
+    private static final String DATA_NAME = "projectzero_towns";
+
+    public record TownRecord(
+            String id,
+            String name,
+            BlockPos center,
+            int radius,
+            List<BlockPos> shedSpots,
+            BlockPos mentorCottagePos,
+            BlockPos associationPos,
+            boolean spawnTown
+    ) {
+        public TownRecord {
+            center = center.immutable();
+            shedSpots = shedSpots.stream().map(BlockPos::immutable).toList();
+            mentorCottagePos = mentorCottagePos.immutable();
+            associationPos = associationPos.immutable();
+        }
+    }
+
+    public record ShedAssignment(String townId, int shedIndex, BlockPos shedPos) {
+        public ShedAssignment { shedPos = shedPos.immutable(); }
+    }
+
+    public record PendingWorldgenTown(BlockPos center, String name, long seed) {
+        public PendingWorldgenTown { center = center.immutable(); }
+    }
+
+    private final LinkedHashMap<String, TownRecord> towns = new LinkedHashMap<>();
+    private final Map<UUID, ShedAssignment> playerSheds = new HashMap<>();
+    private final List<PendingWorldgenTown> pendingWorldgen = new ArrayList<>();
+    private boolean spawnTownAttempted = false;
+
+    public static TownSavedData get(ServerLevel level) {
+        return level.getDataStorage().computeIfAbsent(
+                new SavedData.Factory<>(TownSavedData::new, TownSavedData::load, null), DATA_NAME);
+    }
+
+    public Collection<TownRecord> all() {
+        return List.copyOf(towns.values());
+    }
+
+    public boolean spawnTownAttempted() {
+        return spawnTownAttempted;
+    }
+
+    public void setSpawnTownAttempted(boolean attempted) {
+        if (this.spawnTownAttempted != attempted) {
+            this.spawnTownAttempted = attempted;
+            setDirty();
+        }
+    }
+
+    public @Nullable TownRecord spawnTown() {
+        for (TownRecord t : towns.values()) {
+            if (t.spawnTown()) return t;
+        }
+        return towns.values().stream().findFirst().orElse(null);
+    }
+
+    public @Nullable TownRecord byId(String id) {
+        return towns.get(id);
+    }
+
+    public @Nullable TownRecord findByName(String query) {
+        if (query == null || query.isBlank()) return null;
+        String norm = query.trim().toLowerCase(Locale.ROOT);
+        for (TownRecord t : towns.values()) {
+            if (t.name().toLowerCase(Locale.ROOT).equals(norm) || t.id().toLowerCase(Locale.ROOT).equals(norm)) {
+                return t;
+            }
+        }
+        for (TownRecord t : towns.values()) {
+            if (t.name().toLowerCase(Locale.ROOT).startsWith(norm)) {
+                return t;
+            }
+        }
+        return null;
+    }
+
+    public @Nullable TownRecord findNearest(BlockPos pos) {
+        return towns.values().stream()
+                .min(Comparator.comparingDouble(t -> t.center().distSqr(pos)))
+                .orElse(null);
+    }
+
+    public boolean hasTownNear(BlockPos pos, int minDistance) {
+        long minSq = (long) minDistance * minDistance;
+        for (TownRecord t : towns.values()) {
+            if (t.center().distSqr(pos) <= minSq) return true;
+        }
+        return false;
+    }
+
+    public String pickUniqueName(long seed) {
+        int baseIdx = Math.floorMod((int) (seed ^ (seed >>> 17)), TownRules.TOWN_NAMES.size());
+        for (int i = 0; i < TownRules.TOWN_NAMES.size(); i++) {
+            String candidate = TownRules.TOWN_NAMES.get((baseIdx + i) % TownRules.TOWN_NAMES.size());
+            if (findByName(candidate) == null) return candidate;
+        }
+        String base = TownRules.TOWN_NAMES.get(baseIdx);
+        int n = 2;
+        while (findByName(base + " " + n) != null) n++;
+        return base + " " + n;
+    }
+
+    public String makeUniqueId(String name) {
+        String slug = name.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]+", "_").replaceAll("^_|_$", "");
+        if (slug.isEmpty()) slug = "frontier_town";
+        if (!towns.containsKey(slug)) return slug;
+        int n = 2;
+        while (towns.containsKey(slug + "_" + n)) n++;
+        return slug + "_" + n;
+    }
+
+    public TownRecord registerTown(TownRecord record) {
+        towns.put(record.id(), record);
+        setDirty();
+        return record;
+    }
+
+    /** Queues a worldgen Frontier Town whose Association & NPCs should finalize once its chunks load. */
+    public void queueWorldgenFinalization(BlockPos center, String name, long seed) {
+        if (hasTownNear(center, TownRules.TOWN_RADIUS)) return;
+        for (PendingWorldgenTown p : pendingWorldgen) {
+            if (p.center().distSqr(center) <= 100) return;
+        }
+        pendingWorldgen.add(new PendingWorldgenTown(center, name, seed));
+        setDirty();
+    }
+
+    public List<PendingWorldgenTown> pendingWorldgen() {
+        return List.copyOf(pendingWorldgen);
+    }
+
+    public void removePendingWorldgen(PendingWorldgenTown done) {
+        if (pendingWorldgen.remove(done)) {
+            setDirty();
+        }
+    }
+
+    public @Nullable ShedAssignment shedFor(UUID playerId) {
+        return playerSheds.get(playerId);
+    }
+
+    /** Assigns a shed in {@code town} round-robin (fewest occupants first) and persists per player. */
+    public @Nullable ShedAssignment assignShed(UUID playerId, TownRecord town) {
+        ShedAssignment existing = playerSheds.get(playerId);
+        if (existing != null && towns.containsKey(existing.townId())) {
+            return existing;
+        }
+        List<BlockPos> sheds = town.shedSpots();
+        if (sheds.isEmpty()) return null;
+
+        int[] counts = new int[sheds.size()];
+        for (ShedAssignment a : playerSheds.values()) {
+            if (town.id().equals(a.townId()) && a.shedIndex() >= 0 && a.shedIndex() < counts.length) {
+                counts[a.shedIndex()]++;
+            }
+        }
+        int bestIdx = 0;
+        for (int i = 1; i < counts.length; i++) {
+            if (counts[i] < counts[bestIdx]) {
+                bestIdx = i;
+            }
+        }
+        ShedAssignment assigned = new ShedAssignment(town.id(), bestIdx, sheds.get(bestIdx));
+        playerSheds.put(playerId, assigned);
+        setDirty();
+        return assigned;
+    }
+
+    @Override
+    public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
+        tag.putBoolean("SpawnTownAttempted", spawnTownAttempted);
+
+        ListTag townList = new ListTag();
+        for (TownRecord t : towns.values()) {
+            CompoundTag ct = new CompoundTag();
+            ct.putString("Id", t.id());
+            ct.putString("Name", t.name());
+            ct.putLong("Center", t.center().asLong());
+            ct.putInt("Radius", t.radius());
+            ct.putLong("Mentor", t.mentorCottagePos().asLong());
+            ct.putLong("Association", t.associationPos().asLong());
+            ct.putBoolean("SpawnTown", t.spawnTown());
+            long[] shedLongs = new long[t.shedSpots().size()];
+            for (int i = 0; i < shedLongs.length; i++) shedLongs[i] = t.shedSpots().get(i).asLong();
+            ct.putLongArray("Sheds", shedLongs);
+            townList.add(ct);
+        }
+        tag.put("Towns", townList);
+
+        ListTag shedList = new ListTag();
+        for (Map.Entry<UUID, ShedAssignment> e : playerSheds.entrySet()) {
+            CompoundTag st = new CompoundTag();
+            st.putUUID("Player", e.getKey());
+            st.putString("TownId", e.getValue().townId());
+            st.putInt("Index", e.getValue().shedIndex());
+            st.putLong("Pos", e.getValue().shedPos().asLong());
+            shedList.add(st);
+        }
+        tag.put("PlayerSheds", shedList);
+
+        ListTag pendList = new ListTag();
+        for (PendingWorldgenTown p : pendingWorldgen) {
+            CompoundTag pt = new CompoundTag();
+            pt.putLong("Center", p.center().asLong());
+            pt.putString("Name", p.name());
+            pt.putLong("Seed", p.seed());
+            pendList.add(pt);
+        }
+        tag.put("PendingWorldgen", pendList);
+        return tag;
+    }
+
+    public static TownSavedData load(CompoundTag tag, HolderLookup.Provider registries) {
+        TownSavedData data = new TownSavedData();
+        data.spawnTownAttempted = tag.getBoolean("SpawnTownAttempted");
+
+        ListTag townList = tag.getList("Towns", Tag.TAG_COMPOUND);
+        for (int i = 0; i < townList.size(); i++) {
+            CompoundTag ct = townList.getCompound(i);
+            List<BlockPos> sheds = new ArrayList<>();
+            for (long l : ct.getLongArray("Sheds")) sheds.add(BlockPos.of(l));
+            TownRecord rec = new TownRecord(
+                    ct.getString("Id"),
+                    ct.getString("Name"),
+                    BlockPos.of(ct.getLong("Center")),
+                    Math.max(16, ct.getInt("Radius")),
+                    sheds,
+                    BlockPos.of(ct.getLong("Mentor")),
+                    BlockPos.of(ct.getLong("Association")),
+                    ct.getBoolean("SpawnTown"));
+            data.towns.put(rec.id(), rec);
+        }
+
+        ListTag shedList = tag.getList("PlayerSheds", Tag.TAG_COMPOUND);
+        for (int i = 0; i < shedList.size(); i++) {
+            CompoundTag st = shedList.getCompound(i);
+            if (!st.hasUUID("Player")) continue;
+            data.playerSheds.put(st.getUUID("Player"), new ShedAssignment(
+                    st.getString("TownId"), st.getInt("Index"), BlockPos.of(st.getLong("Pos"))));
+        }
+
+        ListTag pendList = tag.getList("PendingWorldgen", Tag.TAG_COMPOUND);
+        for (int i = 0; i < pendList.size(); i++) {
+            CompoundTag pt = pendList.getCompound(i);
+            data.pendingWorldgen.add(new PendingWorldgenTown(
+                    BlockPos.of(pt.getLong("Center")), pt.getString("Name"), pt.getLong("Seed")));
+        }
+        return data;
+    }
+}

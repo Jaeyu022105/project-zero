@@ -449,6 +449,15 @@ public final class ModEntities {
                             .clientTrackingRange(20)
                             .build("skyridge_colossus"));
 
+    // ---- Frontier Town residents (§16a) ----
+    public static final RegistryObject<EntityType<com.projectzero.worldgen.town.TownsfolkEntity>> TOWNSFOLK =
+            ENTITIES.register("townsfolk",
+                    () -> EntityType.Builder.<com.projectzero.worldgen.town.TownsfolkEntity>of(
+                                    com.projectzero.worldgen.town.TownsfolkEntity::new, MobCategory.CREATURE)
+                            .sized(0.6F, 1.8F)
+                            .clientTrackingRange(10)
+                            .build("townsfolk"));
+
     private static RegistryObject<EntityType<AssociationStaffEntity>> registerStaff(String name, StaffRole role) {
         return ENTITIES.register(name,
                 () -> EntityType.Builder.<AssociationStaffEntity>of((t, l) -> new AssociationStaffEntity(t, l, role), MobCategory.CREATURE)
@@ -506,6 +515,7 @@ public final class ModEntities {
         event.put(YOUNG_WYVERN.get(), com.projectzero.mobs.wyvern.YoungWyvernEntity.createAttributes().build());
         event.put(MONOLITH_GIANT.get(), com.projectzero.mobs.giant.MonolithGiantEntity.createAttributes().build());
         event.put(SKYRIDGE_COLOSSUS.get(), com.projectzero.mobs.giant.SkyridgeColossusEntity.createAttributes().build());
+        event.put(TOWNSFOLK.get(), com.projectzero.worldgen.town.TownsfolkEntity.createAttributes().build());
     }
 
     @SubscribeEvent

@@ -1414,5 +1414,8 @@
   "story.projectzero.step.act0_reach_association.title": "Return to the Association Building",
   "story.projectzero.step.act0_reach_association.objective": "Reach the Hunter Association building",
   "story.projectzero.step.act0_reach_association.sys1": "A thread stirs behind the blue window. Return to the Association hall.",
-  "story.projectzero.step.act0_reach_association.sys2": "The Weaver watches who walks through the first door."
+  "story.projectzero.step.act0_reach_association.sys2": "The Weaver watches who walks through the first door.",
+  "entity.projectzero.townsfolk": "Townsfolk",
+  "gamerule.projectzero:frontierStart": "Frontier Town Start",
+  "gamerule.projectzero:frontierStart.description": "Start new players inside a shabby shed in a Frontier Town near world spawn"
 }

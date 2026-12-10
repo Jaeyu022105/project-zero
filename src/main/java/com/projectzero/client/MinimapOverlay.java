@@ -355,6 +355,14 @@ public final class MinimapOverlay {
                         zone.rank().name()).getString();
             }
         }
+        for (var town : com.projectzero.client.map.WorldMapMarkers.civilizations(mc.level.dimension().location())) {
+            double dx = player.getX() - (town.pos().getX() + 0.5);
+            double dz = player.getZ() - (town.pos().getZ() + 0.5);
+            double townR = com.projectzero.worldgen.town.TownRules.TOWN_RADIUS + 4.0;
+            if (dx * dx + dz * dz <= townR * townR) {
+                return town.name();
+            }
+        }
         return mc.level.getBiome(player.blockPosition()).unwrapKey()
                 .map(key -> Component.translatable(Util.makeDescriptionId("biome", key.location())).getString())
                 .orElse("");
@@ -453,6 +461,19 @@ public final class MinimapOverlay {
                 HudShapes.disc(g, cx + sx, cy + sy, pulse, marker.rank().argb());
             } else {
                 edge(g, cx, cy, inner, sx, sy, marker.rank().argb());
+            }
+        }
+        for (var town : com.projectzero.client.map.WorldMapMarkers.civilizations(mc.level.dimension().location())) {
+            double tx = town.pos().getX() + 0.5, tz = town.pos().getZ() + 0.5;
+            float sx = view.sx(tx, tz), sy = view.sy(tx, tz);
+            // TODO(claude-art): dedicated Frontier Town icon on the minimap.
+            if (sx * sx + sy * sy <= inner * inner) {
+                int txi = Math.round(cx + sx), tyi = Math.round(cy + sy);
+                g.fill(txi - 3, tyi - 3, txi + 3, tyi + 3, NAVY);
+                g.fill(txi - 2, tyi - 2, txi + 2, tyi + 2, 0xFF7FE8FF);
+                g.fill(txi - 1, tyi - 1, txi + 1, tyi + 1, 0xFFFFD34D);
+            } else {
+                edge(g, cx, cy, inner, sx, sy, 0xFF7FE8FF);
             }
         }
         for (var waypoint : ClientWaypointCache.entries()) {

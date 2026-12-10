@@ -43,7 +43,8 @@ public final class ModNetwork {
     // 42: OpenRankingPacket (Association Ranking window).
     // 43: WyvernControlPacket carries free-flight roll (and pitch past straight up).
     // 44: SystemNoticePacket golden Weaver flag + SyncStoryPacket (main story quest framework, §24).
-    private static final int PROTOCOL_VERSION = 44;
+    // 45: SyncTownsPacket (Frontier Town markers on world map and minimap, §16a).
+    private static final int PROTOCOL_VERSION = 45;
 
     public static final SimpleChannel CHANNEL = ChannelBuilder
             .named(ProjectZero.id("main"))
@@ -64,6 +65,7 @@ public final class ModNetwork {
         CHANNEL.messageBuilder(SyncNotesPacket.class, NetworkDirection.PLAY_TO_CLIENT).encoder(SyncNotesPacket::encode).decoder(SyncNotesPacket::decode).consumerMainThread(SyncNotesPacket::handle).add();
         CHANNEL.messageBuilder(SyncObjectivePacket.class, NetworkDirection.PLAY_TO_CLIENT).encoder(SyncObjectivePacket::encode).decoder(SyncObjectivePacket::decode).consumerMainThread(SyncObjectivePacket::handle).add();
         CHANNEL.messageBuilder(SyncStoryPacket.class, NetworkDirection.PLAY_TO_CLIENT).encoder(SyncStoryPacket::encode).decoder(SyncStoryPacket::decode).consumerMainThread(SyncStoryPacket::handle).add();
+        CHANNEL.messageBuilder(SyncTownsPacket.class, NetworkDirection.PLAY_TO_CLIENT).encoder(SyncTownsPacket::encode).decoder(SyncTownsPacket::decode).consumerMainThread(SyncTownsPacket::handle).add();
         CHANNEL.messageBuilder(SyncStatsPacket.class, NetworkDirection.PLAY_TO_CLIENT)
                 .encoder(SyncStatsPacket::encode)
                 .decoder(SyncStatsPacket::decode)

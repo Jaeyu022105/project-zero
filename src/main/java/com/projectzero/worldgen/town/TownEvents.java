@@ -1,0 +1,68 @@
+package com.projectzero.worldgen.town;
+
+import com.projectzero.ProjectZero;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraftforge.event.RegisterCommandsEvent;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.event.server.ServerStartedEvent;
+import net.minecraftforge.eventbus.api.EventPriority;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+
+/** Server Forge event hooks for Frontier Town placement, shed spawning, respawn fallback, and map sync. */
+@Mod.EventBusSubscriber(modid = ProjectZero.MOD_ID, bus = Mod.EventBusSubscriber.Bus.FORGE)
+public final class TownEvents {
+    private TownEvents() {}
+
+    @SubscribeEvent
+    public static void onServerStarted(ServerStartedEvent event) {
+        ServerLevel overworld = event.getServer().overworld();
+        if (overworld != null) {
+            TownService.ensureSpawnTown(overworld);
+        }
+    }
+
+    @SubscribeEvent
+    public static void onLevelTick(TickEvent.LevelTickEvent.Post event) {
+        if (event.level instanceof ServerLevel sLevel && sLevel.getGameTime() % 20 == 0) {
+            TownService.tickPendingWorldgenTowns(sLevel);
+        }
+    }
+
+    /** Runs at HIGH priority so first-join shed placement happens before Act I notices fire. */
+    @SubscribeEvent(priority = EventPriority.HIGH)
+    public static void onPlayerLoggedIn(PlayerEvent.PlayerLoggedInEvent event) {
+        if (!(event.getEntity() instanceof ServerPlayer player)) return;
+        TownService.handleFirstJoinShedStart(player);
+        TownService.syncToPlayer(player);
+    }
+
+    @SubscribeEvent
+    public static void onPlayerChangedDimension(PlayerEvent.PlayerChangedDimensionEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player) {
+            TownService.syncToPlayer(player);
+        }
+    }
+
+    @SubscribeEvent
+    public static void onPlayerRespawn(PlayerEvent.PlayerRespawnEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player) {
+            TownService.handleRespawnFallback(player);
+            TownService.syncToPlayer(player);
+        }
+    }
+
+    @SubscribeEvent
+    public static void onPlayerClone(PlayerEvent.Clone event) {
+        if (event.getOriginal().getPersistentData().getBoolean(TownService.TAG_FRONTIER_STARTED)) {
+            event.getEntity().getPersistentData().putBoolean(TownService.TAG_FRONTIER_STARTED, true);
+        }
+    }
+
+    @SubscribeEvent
+    public static void onRegisterCommands(RegisterCommandsEvent event) {
+        TownCommands.register(event.getDispatcher());
+    }
+}

@@ -20,6 +20,7 @@ public final class WorldMapMarkers {
         public Route { points = List.copyOf(points); }
     }
     private static final Map<ResourceLocation, Map<BlockPos, Gate>> GATES = new HashMap<>();
+    private static final Map<ResourceLocation, List<Civilization>> CIVILIZATIONS_BY_DIM = new HashMap<>();
     private static final List<Civilization> CIVILIZATIONS = new ArrayList<>();
     private static final List<Route> ROUTES = new ArrayList<>();
     private static Component objectiveLine;
@@ -47,6 +48,16 @@ public final class WorldMapMarkers {
         CIVILIZATIONS.add(new Civilization(id, pos.immutable(), tier, name));
     }
 
+    public static void setCivilizations(ResourceLocation dimension, List<Civilization> towns) {
+        CIVILIZATIONS_BY_DIM.put(dimension, List.copyOf(towns));
+        CIVILIZATIONS.clear();
+        CIVILIZATIONS.addAll(towns);
+    }
+
+    public static List<Civilization> civilizations(ResourceLocation dimension) {
+        return List.copyOf(CIVILIZATIONS_BY_DIM.getOrDefault(dimension, List.of()));
+    }
+
     /** Hook for planned train, subway, and plane routes. */
     public static void addRoute(String id, List<BlockPos> points, String kind, String name) {
         ROUTES.removeIf(route -> route.id().equals(id));
@@ -61,5 +72,5 @@ public final class WorldMapMarkers {
     }
     public static Component objectiveLine() { return objectiveLine; }
     public static BlockPos objective() { return objective; }
-    public static void clear() { GATES.clear(); CIVILIZATIONS.clear(); ROUTES.clear(); objective = null; objectiveLine = null; }
+    public static void clear() { GATES.clear(); CIVILIZATIONS_BY_DIM.clear(); CIVILIZATIONS.clear(); ROUTES.clear(); objective = null; objectiveLine = null; }
 }

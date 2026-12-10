@@ -1,0 +1,7 @@
+{
+  "type": "projectzero:frontier_town",
+  "biomes": "#projectzero:has_structure/frontier_town",
+  "step": "surface_structures",
+  "spawn_overrides": {},
+  "terrain_adaptation": "none"
+}

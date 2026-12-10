@@ -48,9 +48,34 @@ public final class ReachObjectiveHandler implements StoryObjectiveHandler {
         double radius = step.radius();
         double radiusSq = radius * radius;
 
-        // 1. Named place: Hunter Association building
+        // 1. Named place: Hunter Association building, Frontier Town, Shed, or Awakening Stone
         if ("place:association".equalsIgnoreCase(target) || "projectzero:association".equalsIgnoreCase(target)) {
             if (isNearAssociation(player, level, radius)) {
+                state.setProgress(1);
+                return Result.COMPLETED;
+            }
+            return Result.UNCHANGED;
+        }
+        if ("place:town".equalsIgnoreCase(target)) {
+            double townR = Math.max(radius, com.projectzero.worldgen.town.TownRules.REACH_TOWN_RADIUS);
+            for (var town : com.projectzero.worldgen.town.TownSavedData.get(level).all()) {
+                if (town.center().distToCenterSqr(player.position()) <= townR * townR) {
+                    state.setProgress(1);
+                    return Result.COMPLETED;
+                }
+            }
+            return Result.UNCHANGED;
+        }
+        if ("place:shed".equalsIgnoreCase(target)) {
+            BlockPos shed = playerShedSpot(player, level);
+            if (shed != null && shed.distToCenterSqr(player.position()) <= radiusSq) {
+                state.setProgress(1);
+                return Result.COMPLETED;
+            }
+            return Result.UNCHANGED;
+        }
+        if ("place:awakening_stone".equalsIgnoreCase(target)) {
+            if (isNearAwakeningStone(player, level, radius)) {
                 state.setProgress(1);
                 return Result.COMPLETED;
             }
@@ -123,6 +148,13 @@ public final class ReachObjectiveHandler implements StoryObjectiveHandler {
                     .map(e -> e.blockPosition().immutable())
                     .orElse(null);
         }
+        if ("place:town".equalsIgnoreCase(target) || "place:awakening_stone".equalsIgnoreCase(target)) {
+            var nearest = com.projectzero.worldgen.town.TownSavedData.get(level).findNearest(player.blockPosition());
+            return nearest != null ? nearest.center() : null;
+        }
+        if ("place:shed".equalsIgnoreCase(target)) {
+            return playerShedSpot(player, level);
+        }
 
         BlockPos fixed = parseCoords(target);
         if (fixed != null) return fixed;
@@ -160,6 +192,52 @@ public final class ReachObjectiveHandler implements StoryObjectiveHandler {
                     cursor.set(origin.getX() + dx, origin.getY() + dy, origin.getZ() + dz);
                     if (level.isLoaded(cursor) && level.getBlockState(cursor).getBlock() instanceof AssociationDeskBlock) {
                         return true;
+                    }
+                }
+            }
+        }
+        return false;
+    }
+
+    private static @Nullable BlockPos playerShedSpot(ServerPlayer player, ServerLevel level) {
+        var data = com.projectzero.worldgen.town.TownSavedData.get(level);
+        var assigned = data.shedFor(player.getUUID());
+        if (assigned != null) return assigned.shedPos();
+        var nearest = data.findNearest(player.blockPosition());
+        if (nearest != null && !nearest.shedSpots().isEmpty()) {
+            return nearest.shedSpots().get(0);
+        }
+        return null;
+    }
+
+    private static boolean isNearAwakeningStone(ServerPlayer player, ServerLevel level, double radius) {
+        double rSq = radius * radius;
+        var nearest = com.projectzero.worldgen.town.TownSavedData.get(level).findNearest(player.blockPosition());
+        if (nearest != null) {
+            // Plaza formation is centered at town.center().above(); check horizontal distance generously for crystal foot.
+            double dx = player.getX() - (nearest.center().getX() + 0.5);
+            double dz = player.getZ() - (nearest.center().getZ() + 0.5);
+            double dy = Math.abs(player.getY() - (nearest.center().getY() + 1.0));
+            if (dx * dx + dz * dz <= (radius + 2.5) * (radius + 2.5) && dy <= 6.0) {
+                return true;
+            }
+        }
+        // Fallback: any Awakening Stone crystal block within reach (works even with frontierStart off).
+        int scan = Math.min(8, Math.max(3, (int) Math.ceil(radius)));
+        BlockPos origin = player.blockPosition();
+        BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
+        for (int dy = -2; dy <= 4; dy++) {
+            for (int dx = -scan; dx <= scan; dx++) {
+                for (int dz = -scan; dz <= scan; dz++) {
+                    if (dx * dx + dz * dz > rSq + 2.0) continue;
+                    cursor.set(origin.getX() + dx, origin.getY() + dy, origin.getZ() + dz);
+                    if (level.isLoaded(cursor)) {
+                        var st = level.getBlockState(cursor);
+                        if (st.is(com.projectzero.registry.ModBlocks.AWAKENING_CRYSTAL.get())
+                                || st.is(com.projectzero.registry.ModBlocks.AWAKENING_CORE.get())
+                                || st.is(com.projectzero.registry.ModBlocks.AWAKENING_CRYSTAL_DEEP.get())) {
+                            return true;
+                        }
                     }
                 }
             }

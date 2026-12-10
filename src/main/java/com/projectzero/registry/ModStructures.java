@@ -5,6 +5,8 @@ import com.projectzero.worldgen.MistfallCavePiece;
 import com.projectzero.worldgen.MistfallCaveStructure;
 import com.projectzero.worldgen.WorldTreePiece;
 import com.projectzero.worldgen.WorldTreeStructure;
+import com.projectzero.worldgen.town.FrontierTownPiece;
+import com.projectzero.worldgen.town.FrontierTownStructure;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.level.levelgen.structure.StructureType;
 import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceType;
@@ -25,4 +27,9 @@ public final class ModStructures {
             TYPES.register("mistfall_cave", () -> () -> MistfallCaveStructure.CODEC);
     public static final RegistryObject<StructurePieceType> MISTFALL_CAVE_PIECE =
             PIECES.register("mistfall_cave", () -> (StructurePieceType) MistfallCavePiece::new);
+
+    public static final RegistryObject<StructureType<FrontierTownStructure>> FRONTIER_TOWN =
+            TYPES.register("frontier_town", () -> () -> FrontierTownStructure.CODEC);
+    public static final RegistryObject<StructurePieceType> FRONTIER_TOWN_PIECE =
+            PIECES.register("frontier_town", () -> (StructurePieceType) FrontierTownPiece::new);
 }
