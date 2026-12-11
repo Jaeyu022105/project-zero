@@ -229,12 +229,23 @@ public final class InstanceAuditCommand {
         int checked = 0;
         BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
 
+        // For chunk-streamed Red Gate v2 worlds, audit every built chunk column without forcing 4000+ unloaded chunks!
+        com.projectzero.gates.red.RedGateSavedData.RedGateRecord redRec = null;
+        if (level.dimension().equals(com.projectzero.gates.red.RedGateService.RED_GATE)) {
+            redRec = com.projectzero.gates.red.RedGateSavedData.get(level)
+                    .findContaining(new BlockPos(cx, minY + 10, cz));
+        }
+        boolean chunked = redRec != null && redRec.v2Chunked;
+
         for (int dx = -r; dx <= r; dx++) {
             for (int dz = -r; dz <= r; dz++) {
                 int d2 = dx * dx + dz * dz;
                 if (d2 > r2) continue;
                 int x = cx + dx;
                 int z = cz + dz;
+                if (chunked && !redRec.builtChunks.contains(net.minecraft.world.level.ChunkPos.asLong(x >> 4, z >> 4))) {
+                    continue;
+                }
 
                 // 1. Floor skin at minY
                 checked++;

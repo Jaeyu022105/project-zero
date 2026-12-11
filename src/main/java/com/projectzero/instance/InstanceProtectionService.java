@@ -252,7 +252,9 @@ public final class InstanceProtectionService {
             if (byId != null) return byId;
 
             RedWorldDefinition def = RedWorldRegistry.byId(rec.worldId);
-            int radius = def != null ? Math.max(150, Math.min(240, def.radius())) : RedGateRules.DEFAULT_WORLD_RADIUS;
+            int radius = rec.v2Chunked
+                    ? rec.worldRadius
+                    : (def != null ? Math.max(150, Math.min(600, def.radius())) : RedGateRules.DEFAULT_WORLD_RADIUS);
             BlockPos origin = rec.regionOrigin();
             registerRedWorldBounds(level, rec.slot, origin, radius, rec.arrivalPos);
             return saved.getBounds("red_gate_" + rec.slot);

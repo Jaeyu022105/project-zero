@@ -2,18 +2,27 @@ package com.projectzero.gates.red;
 
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.StringArgumentType;
+import com.projectzero.ProjectZero;
 import com.projectzero.gates.GateRank;
 import com.projectzero.gates.GateSize;
+import com.projectzero.gates.red.world.DrownedColonnadePlan;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Arrays;
+
 /**
  * Op debug commands for Red Gate Worlds (§9):
- * {@code /pz redgate spawn <rank> [world]}, {@code /pz redgate tp <world>}, {@code /pz redgate reset}.
+ * {@code /pz redgate spawn <rank> [world]}, {@code /pz redgate tp <world> [district]},
+ * {@code /pz redgate plan}, {@code /pz redgate reset}.
  */
 public final class RedGateCommands {
     private RedGateCommands() {}
@@ -22,6 +31,8 @@ public final class RedGateCommands {
         dispatcher.register(Commands.literal("pz")
                 .then(Commands.literal("redgate")
                         .requires(s -> s.hasPermission(2))
+                        .then(Commands.literal("plan")
+                                .executes(ctx -> printPlan(ctx.getSource())))
                         .then(Commands.literal("spawn")
                                 .then(Commands.argument("rank", StringArgumentType.word())
                                         .executes(ctx -> spawn(ctx.getSource(), StringArgumentType.getString(ctx, "rank"), null))
@@ -31,18 +42,14 @@ public final class RedGateCommands {
                                                         StringArgumentType.getString(ctx, "world"))))))
                         .then(Commands.literal("tp")
                                 .then(Commands.argument("world", StringArgumentType.word())
-                                        .executes(ctx -> {
-                                            ServerPlayer p = ctx.getSource().getPlayerOrException();
-                                            String worldId = StringArgumentType.getString(ctx, "world");
-                                            String err = RedGateService.debugTeleport(p, worldId);
-                                            if (err != null) {
-                                                ctx.getSource().sendFailure(Component.literal(err));
-                                                return 0;
-                                            }
-                                            ctx.getSource().sendSuccess(() -> Component.literal("Teleported to red gate world: " + worldId)
-                                                    .withStyle(ChatFormatting.AQUA), true);
-                                            return 1;
-                                        })))
+                                        .executes(ctx -> tp(ctx.getSource(), StringArgumentType.getString(ctx, "world"), null))
+                                        .then(Commands.argument("district", StringArgumentType.word())
+                                                .suggests((ctx, b) -> SharedSuggestionProvider.suggest(
+                                                        Arrays.stream(DrownedColonnadePlan.DistrictId.values())
+                                                                .map(DrownedColonnadePlan.DistrictId::id), b))
+                                                .executes(ctx -> tp(ctx.getSource(),
+                                                        StringArgumentType.getString(ctx, "world"),
+                                                        StringArgumentType.getString(ctx, "district"))))))
                         .then(Commands.literal("reset")
                                 .executes(ctx -> {
                                     ServerPlayer p = ctx.getSource().getPlayerOrException();
@@ -50,6 +57,42 @@ public final class RedGateCommands {
                                     ctx.getSource().sendSuccess(() -> Component.literal(msg).withStyle(ChatFormatting.GOLD), true);
                                     return 1;
                                 }))));
+    }
+
+    private static int printPlan(CommandSourceStack src) {
+        RedWorldDefinition def = RedWorldRegistry.byId(RedWorldRegistry.DROWNED_COLONNADE);
+        int radius = def != null ? def.radius() : RedGateRules.DEFAULT_WORLD_RADIUS;
+        DrownedColonnadePlan plan = DrownedColonnadePlan.getOrCreate(0, new BlockPos(0, RedGateRules.LAGOON_WATER_Y, 0), radius);
+        String ascii = plan.renderAsciiMap();
+
+        Path logFile = Path.of("logs", "pz_redgate_plan.txt");
+        try {
+            Files.createDirectories(logFile.getParent());
+            Files.writeString(logFile, ascii, StandardCharsets.UTF_8);
+        } catch (Exception ex) {
+            ProjectZero.LOGGER.warn("Could not write redgate plan ASCII file {}", logFile, ex);
+        }
+
+        for (String line : ascii.split("\n")) {
+            src.sendSuccess(() -> Component.literal(line).withStyle(ChatFormatting.GRAY), false);
+        }
+        src.sendSuccess(() -> Component.literal("Saved Drowned Colonnade v2 plan to " + logFile + " (planned in " + plan.planTimeMs + "ms).")
+                .withStyle(ChatFormatting.AQUA), false);
+        return 1;
+    }
+
+    private static int tp(CommandSourceStack src, String worldId, String districtId)
+            throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+        ServerPlayer p = src.getPlayerOrException();
+        String err = RedGateService.debugTeleport(p, worldId, districtId);
+        if (err != null) {
+            src.sendFailure(Component.literal(err));
+            return 0;
+        }
+        String suffix = (districtId == null || districtId.isBlank()) ? "" : " [" + districtId + "]";
+        src.sendSuccess(() -> Component.literal("Teleported to red gate world: " + worldId + suffix)
+                .withStyle(ChatFormatting.AQUA), true);
+        return 1;
     }
 
     private static int spawn(CommandSourceStack src, String rankStr, String worldId)

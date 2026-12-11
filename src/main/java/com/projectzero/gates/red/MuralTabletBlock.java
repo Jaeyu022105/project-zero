@@ -23,7 +23,7 @@ import net.minecraft.world.phys.BlockHitResult;
  * TODO(claude-art): carved pale-marble tablet texture and 3D relief model.
  */
 public class MuralTabletBlock extends Block {
-    public static final int MURAL_COUNT = 6;
+    public static final int MURAL_COUNT = 24;
     public static final IntegerProperty INDEX = IntegerProperty.create("index", 0, MURAL_COUNT - 1);
 
     public MuralTabletBlock(Properties properties) {

@@ -17,13 +17,13 @@ public final class InstanceRules {
     public static final int SAFETY_CHECK_INTERVAL_TICKS = 5;
 
     /** Red Gate world solid floor depth below lagoon water Y. */
-    public static final int RED_WORLD_FLOOR_DEPTH = 6;
+    public static final int RED_WORLD_FLOOR_DEPTH = 8;
 
-    /** Red Gate world invisible ceiling height above lagoon water Y (clears the tallest floating ruins at +48). */
-    public static final int RED_WORLD_CEILING_OFFSET = 54;
+    /** Red Gate world invisible ceiling height above lagoon water Y (clears 84+ cliff city, 122+ temple tree & sky wards). */
+    public static final int RED_WORLD_CEILING_OFFSET = 148;
 
-    /** Red Gate world player build-height cap above lagoon water Y (just above tallest ruin). */
-    public static final int RED_WORLD_BUILD_HEIGHT_CAP_OFFSET = 50;
+    /** Red Gate world player build-height cap above lagoon water Y (just above highest sky ward). */
+    public static final int RED_WORLD_BUILD_HEIGHT_CAP_OFFSET = 140;
 
     /** Maximum number of leak coordinates printed in chat by {@code /pz instance audit}. */
     public static final int AUDIT_MAX_REPORTED_LEAKS = 20;

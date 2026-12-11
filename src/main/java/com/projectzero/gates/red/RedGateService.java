@@ -226,14 +226,15 @@ public final class RedGateService {
             if (!rec.built) continue;
             BlockPos origin = rec.regionOrigin();
             RedWorldDefinition def = RedWorldRegistry.byId(rec.worldId);
-            int radius = def != null ? def.radius() : RedGateRules.DEFAULT_WORLD_RADIUS;
+            int radius = rec.v2Chunked ? rec.worldRadius : (def != null ? def.radius() : RedGateRules.DEFAULT_WORLD_RADIUS);
+            int regionWindow = Math.max(600, radius + 100);
 
             List<ServerPlayer> inRegion = new ArrayList<>();
             List<ServerPlayer> inHighHall = new ArrayList<>();
             for (ServerPlayer sp : redLevel.players()) {
                 double dx = sp.getX() - origin.getX();
                 double dz = sp.getZ() - origin.getZ();
-                if (Math.abs(dx) <= 600 && Math.abs(dz) <= 600) {
+                if (Math.abs(dx) <= regionWindow && Math.abs(dz) <= regionWindow) {
                     inRegion.add(sp);
                     // Soft fog-wall boundary pushback at radius - 4 so players stay inside the playable lagoon.
                     double dist = Math.hypot(dx, dz);
@@ -254,6 +255,11 @@ public final class RedGateService {
                 }
             }
             if (inRegion.isEmpty()) continue;
+
+            // Stream chunks & lazily spawn nearby district mobs/vaults/boss in v2 worlds
+            if (rec.v2Chunked) {
+                DrownedColonnadeBuilder.tickStreamingAndSpawns(redLevel, data, rec, def, inRegion);
+            }
 
             // High Hall first-entry System announcement for Act III & normal red gates
             if (!inHighHall.isEmpty() && !rec.bossDefeated && !rec.highHallAnnounced) {
@@ -391,8 +397,12 @@ public final class RedGateService {
         player.getPersistentData().putLong(GateService.COOLDOWN_KEY, target.getGameTime() + GateRules.PORTAL_COOLDOWN_TICKS);
     }
 
-    /** Direct op teleport to a red world (reusing or allocating a fresh region). */
+    /** Direct op teleport to a red world (optionally directly to one of its named districts). */
     public static @Nullable String debugTeleport(ServerPlayer player, String worldId) {
+        return debugTeleport(player, worldId, null);
+    }
+
+    public static @Nullable String debugTeleport(ServerPlayer player, String worldId, @Nullable String districtId) {
         MinecraftServer server = player.getServer();
         if (server == null) return "Server unavailable.";
         ServerLevel redLevel = server.getLevel(RED_GATE);
@@ -407,9 +417,30 @@ public final class RedGateService {
                     player.serverLevel().dimension().location(), player.blockPosition(), true);
         }
         ensureBuilt(redLevel, data, rec);
-        saveReturnPoint(player, player.serverLevel().dimension().location(), player.blockPosition());
+
+        BlockPos dest = rec.arrivalPos;
+        if (districtId != null && !districtId.isBlank()) {
+            var d = com.projectzero.gates.red.world.DrownedColonnadePlan.DistrictId.byId(districtId);
+            if (d == null) {
+                return "Unknown district '" + districtId + "'. Valid: lagoon_gate, colonnade_ward, aqueduct_terraces, hanging_gardens, temple_tree, archive_of_weights, high_court, sky_wards.";
+            }
+            var plan = com.projectzero.gates.red.world.DrownedColonnadePlan.getOrCreate(
+                    rec.slot, rec.regionOrigin(), rec.worldRadius);
+            dest = d.tpPos(rec.regionOrigin());
+            // Build local 5x5 chunks immediately around the district landing spot so player never falls into unloaded air!
+            if (rec.v2Chunked) {
+                DrownedColonnadeBuilder.ensureChunksAround(redLevel, rec, plan,
+                        com.projectzero.gates.red.world.RedWorldPalette.byId(def.palette()),
+                        dest, RedGateRules.ENTRY_SYNC_CHUNK_RADIUS, 25);
+                data.setDirty();
+            }
+        }
+
+        if (!player.serverLevel().dimension().equals(RED_GATE)) {
+            saveReturnPoint(player, player.serverLevel().dimension().location(), player.blockPosition());
+        }
         player.getPersistentData().putInt(ACTIVE_RED_SLOT_KEY, rec.slot);
-        player.teleportTo(redLevel, rec.arrivalPos.getX() + 0.5, rec.arrivalPos.getY() + 0.2, rec.arrivalPos.getZ() + 0.5, 180.0F, 0.0F);
+        player.teleportTo(redLevel, dest.getX() + 0.5, dest.getY() + 0.2, dest.getZ() + 0.5, 180.0F, 0.0F);
         return null;
     }
 

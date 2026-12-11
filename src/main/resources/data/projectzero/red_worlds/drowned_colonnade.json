@@ -4,16 +4,16 @@
   "civilization_key": "red_world.projectzero.drowned_colonnade.civilization",
   "palette": "aurelline_marble",
   "terrain_style": "lagoon_ruins",
-  "radius": 170,
+  "radius": 500,
   "ruin_set": [
-    "lagoon_terrain",
-    "aqueduct_bridges",
-    "sunken_colonnades",
-    "terraced_cliff_city",
-    "colossal_temple_tree",
-    "floating_fragments",
-    "stone_wheels",
-    "sealed_vault"
+    "lagoon_gate",
+    "colonnade_ward",
+    "aqueduct_terraces",
+    "hanging_gardens",
+    "temple_tree",
+    "archive_of_weights",
+    "high_court",
+    "sky_wards"
   ],
   "mob_set": [
     "projectzero:hollow_chorister",

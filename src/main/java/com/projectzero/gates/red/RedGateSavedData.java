@@ -13,13 +13,16 @@ import net.minecraft.world.level.saveddata.SavedData;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Collection;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 /**
  * Persistent registry of allocated Red Gate World regions inside {@code projectzero:red_gate} (§9).
- * Each slot sits {@link RedGateRules#REGION_STRIDE} (4096) blocks apart along +X.
+ * Each slot sits {@link RedGateRules#REGION_STRIDE} (4096) blocks apart along +X, with v2 chunk-by-chunk
+ * build tracking and lazy proximity mob-zone bitmasks.
  */
 public final class RedGateSavedData extends SavedData {
     private static final String DATA_NAME = "projectzero_red_gates";
@@ -43,6 +46,14 @@ public final class RedGateSavedData extends SavedData {
         public @Nullable UUID bossUuid;
         public boolean highHallAnnounced = false;
         public boolean storyRaidSpawned = false;
+
+        // v2 chunk-by-chunk world state
+        public boolean v2Chunked = false;
+        public int worldRadius = RedGateRules.DEFAULT_WORLD_RADIUS;
+        public final Set<Long> builtChunks = new HashSet<>();
+        public long spawnedMobZonesMask = 0L;
+        public int spawnedVaultsMask = 0;
+        public boolean magistrateSpawned = false;
 
         public RedGateRecord(int slot, String worldId, GateRank rank, GateSize size,
                              ResourceLocation originDim, BlockPos gateAnchor, boolean alongX) {
@@ -90,7 +101,8 @@ public final class RedGateSavedData extends SavedData {
         RedGateRecord rec = records.get(approxSlot);
         if (rec != null) {
             BlockPos o = rec.regionOrigin();
-            if (Math.abs(pos.getX() - o.getX()) <= 600 && Math.abs(pos.getZ() - o.getZ()) <= 600) {
+            int checkR = Math.max(600, rec.worldRadius + 100);
+            if (Math.abs(pos.getX() - o.getX()) <= checkR && Math.abs(pos.getZ() - o.getZ()) <= checkR) {
                 return rec;
             }
         }
@@ -143,6 +155,18 @@ public final class RedGateSavedData extends SavedData {
             if (r.bossUuid != null) rt.putUUID("BossUuid", r.bossUuid);
             if (r.highHallAnnounced) rt.putBoolean("HighHallAnnounced", true);
             if (r.storyRaidSpawned) rt.putBoolean("StoryRaidSpawned", true);
+
+            rt.putBoolean("V2Chunked", r.v2Chunked);
+            rt.putInt("WorldRadius", r.worldRadius);
+            rt.putLong("SpawnedMobZones", r.spawnedMobZonesMask);
+            rt.putInt("SpawnedVaults", r.spawnedVaultsMask);
+            rt.putBoolean("MagistrateSpawned", r.magistrateSpawned);
+            if (!r.builtChunks.isEmpty()) {
+                long[] chunkArr = new long[r.builtChunks.size()];
+                int idx = 0;
+                for (long c : r.builtChunks) chunkArr[idx++] = c;
+                rt.putLongArray("BuiltChunks", chunkArr);
+            }
             list.add(rt);
         }
         tag.put("Records", list);
@@ -176,6 +200,15 @@ public final class RedGateSavedData extends SavedData {
             rec.bossUuid = rt.hasUUID("BossUuid") ? rt.getUUID("BossUuid") : null;
             rec.highHallAnnounced = rt.getBoolean("HighHallAnnounced");
             rec.storyRaidSpawned = rt.getBoolean("StoryRaidSpawned");
+
+            rec.v2Chunked = rt.getBoolean("V2Chunked");
+            rec.worldRadius = rt.contains("WorldRadius") ? Math.max(150, rt.getInt("WorldRadius")) : 170;
+            rec.spawnedMobZonesMask = rt.getLong("SpawnedMobZones");
+            rec.spawnedVaultsMask = rt.getInt("SpawnedVaults");
+            rec.magistrateSpawned = rt.contains("MagistrateSpawned") ? rt.getBoolean("MagistrateSpawned") : (rec.bossUuid != null);
+            if (rt.contains("BuiltChunks")) {
+                for (long c : rt.getLongArray("BuiltChunks")) rec.builtChunks.add(c);
+            }
             data.records.put(slot, rec);
         }
         return data;

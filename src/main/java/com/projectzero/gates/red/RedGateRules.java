@@ -18,8 +18,20 @@ public final class RedGateRules {
     /** Default sea level in The Drowned Colonnade. */
     public static final int LAGOON_WATER_Y = 64;
 
-    /** Default playable radius of a red gate world (~340 blocks across, within 300-500). */
-    public static final int DEFAULT_WORLD_RADIUS = 170;
+    /** Default playable radius of a red gate world (~1000 blocks across, data-driven in red_worlds JSON). */
+    public static final int DEFAULT_WORLD_RADIUS = 500;
+
+    /** Chunk streaming radius around each player inside a chunked red gate world. */
+    public static final int STREAM_CHUNK_RADIUS = 6;
+
+    /** Initial chunk radius built synchronously around arrival/teleport spots so entry never freezes. */
+    public static final int ENTRY_SYNC_CHUNK_RADIUS = 2;
+
+    /** Maximum chunks built per server tick while streaming a red gate world. */
+    public static final int CHUNKS_PER_TICK_BUDGET = 3;
+
+    /** Player proximity radius (blocks) that triggers lazy district mob-zone spawning. */
+    public static final double MOB_ZONE_WAKE_RADIUS = 104.0;
 
     /** Approach radius in blocks for the System red-gate warning. */
     public static final double APPROACH_WARNING_RADIUS = 22.0;
