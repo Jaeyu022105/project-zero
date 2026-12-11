@@ -99,6 +99,9 @@ public final class BountyRules {
     /** Human-readable quest summary, e.g. {@code Hunt 6 Slimes}, {@code Clear a D-rank gate}, {@code Deliver 5 Sinew}. */
     public static String formatSummary(QuestTemplate q) {
         if (q == null) return "Unknown bounty";
+        if ("ashen_hand_cutthroats".equals(q.id())) {
+            return "Ashen Hand cutthroats (" + q.count() + ")";
+        }
         return switch (q.type()) {
             case HUNT -> "Hunt " + q.count() + " " + prettyTarget(q.target());
             case DELIVER -> "Deliver " + q.count() + " " + prettyTarget(q.target());

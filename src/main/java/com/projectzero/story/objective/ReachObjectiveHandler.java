@@ -48,6 +48,17 @@ public final class ReachObjectiveHandler implements StoryObjectiveHandler {
         double radius = step.radius();
         double radiusSq = radius * radius;
 
+        // 0. Dynamic story marker "marker:<id>" (e.g. marker:act3_wardens_camp in Act III Part 2)
+        if (target.startsWith("marker:")) {
+            String markerId = target.substring("marker:".length());
+            BlockPos markerPos = com.projectzero.story.Act3RedGateController.resolveMarker(player, markerId);
+            if (markerPos != null && markerPos.distToCenterSqr(player.position()) <= radiusSq) {
+                state.setProgress(1);
+                return Result.COMPLETED;
+            }
+            return Result.UNCHANGED;
+        }
+
         // 1. Named place: Hunter Association building, Frontier Town, Shed, or Awakening Stone
         if ("place:association".equalsIgnoreCase(target) || "projectzero:association".equalsIgnoreCase(target)) {
             if (isNearAssociation(player, level, radius)) {
@@ -155,6 +166,10 @@ public final class ReachObjectiveHandler implements StoryObjectiveHandler {
         String target = step.target();
         if (target == null || target.isEmpty()) return null;
         ServerLevel level = player.serverLevel();
+
+        if (target.startsWith("marker:")) {
+            return com.projectzero.story.Act3RedGateController.resolveMarker(player, target.substring("marker:".length()));
+        }
 
         if ("place:association".equalsIgnoreCase(target) || "projectzero:association".equalsIgnoreCase(target)) {
             BlockPos saved = AssociationSiteData.get(level).nearest(player.blockPosition());

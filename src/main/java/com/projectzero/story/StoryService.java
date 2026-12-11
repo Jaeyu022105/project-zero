@@ -123,6 +123,17 @@ public final class StoryService {
             PlayerStory.saveTo(player, state);
         }
 
+        // Seamless resume for players who paused at the end of Act III part 1 (first_drill) before part 2 landed.
+        if (state.hasFlag("act3_rise_paused") && !state.hasFlag("ashen_hand_exposed")) {
+            StoryAct act3 = StoryRegistry.act("act3_rise");
+            StoryStep recruiter = act3 != null ? act3.stepById("the_recruiter") : null;
+            if (act3 != null && recruiter != null && !state.isStepCompleted("act3_rise", "the_report")) {
+                state.setFlag("act3_rise_paused", false);
+                startActInternal(player, state, act3, recruiter, true);
+                return;
+            }
+        }
+
         HunterRank rank = AssociationService.rank(player);
         int level = LevelingService.get(player).level();
         StoryAct next = StoryRegistry.nextEligibleAct(rank, level, state.completedActs(), state.flags());
@@ -179,6 +190,9 @@ public final class StoryService {
 
         // Immediately evaluate start condition (e.g. REACH_LEVEL, HAVE_FLAG, already-met bounty/gate).
         if (isEnabled(player)) {
+            if ("act3_rise".equals(act.id()) && "the_recruiter".equals(step.id())) {
+                Act3RedGateController.ensureVeskRecruiter(player);
+            }
             syncDerivedFlags(player, state);
             StoryObjectiveHandler handler = StoryObjectiveRegistry.get(step.objectiveType());
             if (handler != null) {
@@ -255,6 +269,22 @@ public final class StoryService {
         StoryObjectiveHandler handler = StoryObjectiveRegistry.get(step.objectiveType());
         if (handler == null) return;
         applyHandlerResult(player, act, step, state, handler.onEnterGate(player, act, step, state, rec));
+    }
+
+    /** Called when a player enters a Red Gate World (handles {@code story_red_gate_act3} in Act III Part 2). */
+    public static void onEnterRedGate(ServerPlayer player, com.projectzero.gates.red.RedGateSavedData.RedGateRecord rec) {
+        if (!isEnabled(player) || rec == null) return;
+        PlayerStory state = PlayerStory.get(player);
+        StoryAct act = StoryRegistry.act(state.currentAct());
+        StoryStep step = act == null ? null : act.stepById(state.currentStep());
+        if (act == null || step == null) return;
+        if (com.projectzero.story.objective.EnterGateObjectiveHandler.ID.equalsIgnoreCase(step.objectiveType())
+                && Act3RedGateController.STORY_RED_GATE_ID.equalsIgnoreCase(step.target())
+                && Act3RedGateController.STORY_RED_GATE_ID.equals(rec.storyId)) {
+            state.setFlag("act3_red_gate_entered", true);
+            state.setProgress(step.count());
+            completeActiveStep(player, act, step, state);
+        }
     }
 
     public static void onEnterHidden(ServerPlayer player,
@@ -337,7 +367,18 @@ public final class StoryService {
         if (!isEnabled(player)) return;
         PlayerStory state = PlayerStory.get(player);
         if (!state.hasActiveStep()) {
-            HunterRank rank = AssociationService.rank(player);
+            // Seamless resume for players who paused at the end of Act III part 1 (first_drill) before part 2 landed.
+        if (state.hasFlag("act3_rise_paused") && !state.hasFlag("ashen_hand_exposed")) {
+            StoryAct act3 = StoryRegistry.act("act3_rise");
+            StoryStep recruiter = act3 != null ? act3.stepById("the_recruiter") : null;
+            if (act3 != null && recruiter != null && !state.isStepCompleted("act3_rise", "the_report")) {
+                state.setFlag("act3_rise_paused", false);
+                startActInternal(player, state, act3, recruiter, true);
+                return;
+            }
+        }
+
+        HunterRank rank = AssociationService.rank(player);
             int level = LevelingService.get(player).level();
             StoryAct eligible = StoryRegistry.nextEligibleAct(rank, level, state.completedActs(), state.flags());
             if (eligible != null) {
@@ -385,6 +426,14 @@ public final class StoryService {
                 Act2KneelingCourtController.spawnAftermathMessenger(player);
             }
         }
+        // Act III Part 2 side effects (Corwin's camp reveal & Ashen Hand Hostile + rogue bounty unlock).
+        if ("act3_rise".equals(act.id())) {
+            if ("the_wardens".equals(step.id())) {
+                Act3RedGateController.onReachedWardensCamp(player);
+            } else if ("the_report".equals(step.id())) {
+                Act3RedGateController.onAshenHandExposed(player);
+            }
+        }
 
         StoryStep nextStep = act.nextStepAfter(step.id());
         if (nextStep != null) {
@@ -392,9 +441,9 @@ public final class StoryService {
             return;
         }
 
-        // Act finished (or paused at end of an open-ended in-progress act like Act III part 1).
+        // Act finished (or paused at end of an open-ended in-progress act like Act III Part 2).
         if (act.openEnded()) {
-            // TODO(act3-next): continue Act III (job trial, red gate, guild rivalry) when those chapters land.
+            // TODO(act3-next): continue Act III (job trial) after the_report when that chapter lands.
             state.setFlag(act.id() + "_paused", true);
             state.clearActive();
             PlayerStory.saveTo(player, state);
@@ -424,6 +473,17 @@ public final class StoryService {
         }
 
         // Automatically advance to the next eligible act if one exists.
+        // Seamless resume for players who paused at the end of Act III part 1 (first_drill) before part 2 landed.
+        if (state.hasFlag("act3_rise_paused") && !state.hasFlag("ashen_hand_exposed")) {
+            StoryAct act3 = StoryRegistry.act("act3_rise");
+            StoryStep recruiter = act3 != null ? act3.stepById("the_recruiter") : null;
+            if (act3 != null && recruiter != null && !state.isStepCompleted("act3_rise", "the_report")) {
+                state.setFlag("act3_rise_paused", false);
+                startActInternal(player, state, act3, recruiter, true);
+                return;
+            }
+        }
+
         HunterRank rank = AssociationService.rank(player);
         int level = LevelingService.get(player).level();
         StoryAct nextAct = StoryRegistry.nextEligibleAct(rank, level, state.completedActs(), state.flags());

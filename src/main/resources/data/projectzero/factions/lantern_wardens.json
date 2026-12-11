@@ -1,0 +1,20 @@
+{
+  "id": "lantern_wardens",
+  "display_name": "faction.projectzero.lantern_wardens",
+  "description": "faction.projectzero.lantern_wardens.desc",
+  "speaker_factions": ["lantern_wardens"],
+  "entity_types": [],
+  "entity_tags": [],
+  "gifts": [
+    { "item": "projectzero:mana_crystal_shard", "standing": 8 },
+    { "item": "minecraft:lantern", "standing": 10 }
+  ],
+  "band_unlocks": {
+    "wary": "standing.projectzero.unlock.lantern_wardens.wary",
+    "neutral": "standing.projectzero.unlock.lantern_wardens.neutral",
+    "friendly": "standing.projectzero.unlock.lantern_wardens.friendly",
+    "honored": "standing.projectzero.unlock.lantern_wardens.honored",
+    "revered": "standing.projectzero.unlock.lantern_wardens.revered",
+    "exalted": "standing.projectzero.unlock.lantern_wardens.exalted"
+  }
+}

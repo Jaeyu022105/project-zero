@@ -197,9 +197,15 @@ public final class RedGateService {
         player.connection.send(new ClientboundSetSubtitleTextPacket(
                 Component.literal("RED GATE · Exit sealed until the sovereign falls").withStyle(ChatFormatting.GRAY)));
 
-        // Story hook for Act III scripted red gate is wired in Task 3.
-        SystemNotices.system(player, NoticeType.WARNING, Component.literal("RED GATE"),
-                Component.translatable("message.projectzero.red_gate.approach_warning").withStyle(ChatFormatting.RED), null);
+        // Close the overworld gate behind the player if this is Act III's scripted trap, and notify story!
+        if ("story_red_gate_act3".equals(rec.storyId)) {
+            closeOverworldRedGate(server, rec);
+            com.projectzero.story.Act3RedGateController.onEnterStoryRedGate(player, redLevel, data, rec);
+        } else {
+            SystemNotices.system(player, NoticeType.WARNING, Component.literal("RED GATE"),
+                    Component.translatable("message.projectzero.red_gate.approach_warning").withStyle(ChatFormatting.RED), null);
+        }
+        StoryService.onEnterRedGate(player, rec);
     }
 
     public static void ensureBuilt(ServerLevel redLevel, RedGateSavedData data, RedGateSavedData.RedGateRecord rec) {

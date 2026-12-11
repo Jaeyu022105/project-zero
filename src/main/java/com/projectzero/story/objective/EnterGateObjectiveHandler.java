@@ -41,6 +41,15 @@ public final class EnterGateObjectiveHandler implements StoryObjectiveHandler {
             state.setProgress(step.count());
             return Result.COMPLETED;
         }
+        if (state.hasFlag("act3_red_gate_entered")
+                && com.projectzero.story.Act3RedGateController.STORY_RED_GATE_ID.equalsIgnoreCase(step.target())) {
+            state.setProgress(step.count());
+            return Result.COMPLETED;
+        }
+        if (com.projectzero.story.Act3RedGateController.STORY_RED_GATE_ID.equalsIgnoreCase(step.target())) {
+            com.projectzero.story.Act3RedGateController.ensureScriptedRedGate(player);
+            return Result.UNCHANGED;
+        }
         ensureScriptedGate(player, step.target());
         return Result.UNCHANGED;
     }

@@ -51,7 +51,11 @@ public class BountyBoardBlockEntity extends BlockEntity {
         lastRefillDay = day;
 
         RandomSource random = level.getRandom();
-        var pool = QuestTemplate.STARTERS;
+        boolean rogueUnlocked = level.getServer().getPlayerList().getPlayers().stream()
+                .anyMatch(p -> com.projectzero.story.PlayerStory.get(p).hasFlag("ashen_hand_exposed"));
+        var pool = QuestTemplate.STARTERS.stream()
+                .filter(q -> q.requiredFlag() == null || ("ashen_hand_exposed".equals(q.requiredFlag()) && rogueUnlocked))
+                .toList();
         BlockState state = getBlockState();
         float[] bounds = BountyRules.centerBounds(state);
         boolean changed = false;

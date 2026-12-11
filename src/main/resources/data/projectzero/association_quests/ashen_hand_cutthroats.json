@@ -1,0 +1,10 @@
+{
+  "id": "ashen_hand_cutthroats",
+  "type": "HUNT",
+  "minimum_rank": "C",
+  "count": 5,
+  "target": "projectzero:rogue_hunters",
+  "reward_marks": 450,
+  "reward_xp": 800,
+  "required_flag": "ashen_hand_exposed"
+}

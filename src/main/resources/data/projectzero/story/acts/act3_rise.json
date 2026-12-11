@@ -91,6 +91,80 @@
         "title": "projectzero:thorn_climber",
         "standing": { "frontier_towns": 25 }
       }
+    },
+    {
+      "id": "the_recruiter",
+      "title": "story.projectzero.step.the_recruiter.title",
+      "objective": "story.projectzero.step.the_recruiter.objective",
+      "dialogue_option": "story.projectzero.step.the_recruiter.option",
+      "dialogue_lines": [
+        "story.projectzero.step.the_recruiter.dlg1",
+        "story.projectzero.step.the_recruiter.dlg2"
+      ],
+      "completion_lines": [
+        "story.projectzero.step.the_recruiter.done1",
+        "story.projectzero.step.the_recruiter.done2"
+      ],
+      "weaver_voice": false,
+      "objective_type": "TALK_TO",
+      "target": "ashen_recruiter",
+      "count": 1
+    },
+    {
+      "id": "the_red_gate",
+      "title": "story.projectzero.step.the_red_gate.title",
+      "objective": "story.projectzero.step.the_red_gate.objective",
+      "weaver_voice": false,
+      "objective_type": "ENTER_GATE",
+      "target": "story_red_gate_act3",
+      "count": 1
+    },
+    {
+      "id": "the_wardens",
+      "title": "story.projectzero.step.the_wardens.title",
+      "objective": "story.projectzero.step.the_wardens.objective",
+      "weaver_voice": false,
+      "objective_type": "REACH",
+      "target": "marker:act3_wardens_camp",
+      "count": 1,
+      "radius": 18.0
+    },
+    {
+      "id": "the_magistrate",
+      "title": "story.projectzero.step.the_magistrate.title",
+      "objective": "story.projectzero.step.the_magistrate.objective",
+      "weaver_voice": false,
+      "objective_type": "HUNT",
+      "target": "projectzero:last_magistrate",
+      "count": 1
+    },
+    {
+      "id": "the_report",
+      "title": "story.projectzero.step.the_report.title",
+      "objective": "story.projectzero.step.the_report.objective",
+      "dialogue_option": "story.projectzero.step.the_report.option",
+      "dialogue_lines": [
+        "story.projectzero.step.the_report.dlg1",
+        "story.projectzero.step.the_report.dlg2"
+      ],
+      "completion_lines": [
+        "story.projectzero.step.the_report.done1",
+        "story.projectzero.step.the_report.done2"
+      ],
+      "weaver_voice": false,
+      "objective_type": "TALK_TO",
+      "target": "association_receptionist",
+      "count": 1,
+      "rewards": {
+        "xp": 3000,
+        "marks": 600,
+        "title": "projectzero:bait_that_bit",
+        "flags": ["ashen_hand_exposed"],
+        "standing": {
+          "association": 45,
+          "lantern_wardens": 40
+        }
+      }
     }
   ]
 }

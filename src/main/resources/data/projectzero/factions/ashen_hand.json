@@ -1,0 +1,17 @@
+{
+  "id": "ashen_hand",
+  "display_name": "faction.projectzero.ashen_hand",
+  "description": "faction.projectzero.ashen_hand.desc",
+  "speaker_factions": ["ashen_hand"],
+  "entity_types": ["projectzero:ashen_rogue"],
+  "entity_tags": [],
+  "gifts": [],
+  "band_unlocks": {
+    "wary": "standing.projectzero.unlock.ashen_hand.wary",
+    "neutral": "standing.projectzero.unlock.ashen_hand.neutral",
+    "friendly": "standing.projectzero.unlock.ashen_hand.friendly",
+    "honored": "standing.projectzero.unlock.ashen_hand.honored",
+    "revered": "standing.projectzero.unlock.ashen_hand.revered",
+    "exalted": "standing.projectzero.unlock.ashen_hand.exalted"
+  }
+}

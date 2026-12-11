@@ -1,0 +1,6 @@
+{
+  "condition": { "type": "manual", "count": 1 },
+  "stat_bonuses": { "agility": 2, "sense": 2 },
+  "behavior": "projectzero:damage_vs_tag",
+  "params": { "tag": "#projectzero:rogue_hunters", "bonus": 0.10 }
+}

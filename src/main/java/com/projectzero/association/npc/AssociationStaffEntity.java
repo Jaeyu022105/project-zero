@@ -550,6 +550,9 @@ public class AssociationStaffEntity extends PathfinderMob implements DialogueSpe
             return view(Component.translatable("dialogue.projectzero.association.clerk.standing_too_low",
                     q.minStanding().minBand().displayName()), backAndBye());
         }
+        if (q.requiredFlag() != null && !com.projectzero.story.PlayerStory.get(player).hasFlag(q.requiredFlag())) {
+            return view(Component.literal("That contract isn't open to you yet."), backAndBye());
+        }
         // TODO: party sharing of stamped bounties once a party system exists (§16c).
         BountySlipItem.stamp(slip, player);
         PlayerQuests.startFromSlip(player, q.id());
