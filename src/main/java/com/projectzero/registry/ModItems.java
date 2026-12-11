@@ -322,6 +322,12 @@ public final class ModItems {
         };
     }
 
+    /** Guild Hall Charter & Guild Chest (DESIGN-DOCUMENT.md §23d). TODO(claude-art) */
+    public static final RegistryObject<Item> GUILD_HALL_CHARTER = ITEMS.register("guild_hall_charter",
+            () -> new com.projectzero.guilds.GuildHallCharterItem(new Item.Properties().stacksTo(1)));
+    public static final RegistryObject<Item> GUILD_CHEST = ITEMS.register("guild_chest",
+            () -> new BlockItem(ModBlocks.GUILD_CHEST.get(), new Item.Properties().stacksTo(16)));
+
     /** Creative test wands: testing tools only, never loot. Each school's wand ships with its school. */
     public static final RegistryObject<Item> TEST_WAND_ARCANE = ITEMS.register("test_wand_arcane",
             () -> new com.projectzero.magic.TestWandItem(com.projectzero.magic.MagicElement.ARCANE));

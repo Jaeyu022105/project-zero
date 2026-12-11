@@ -297,6 +297,7 @@ public class AssociationStaffEntity extends PathfinderMob implements DialogueSpe
         return view(
                 Component.translatable("dialogue.projectzero.association.receptionist.greet_registered", rank.name()),
                 List.of(
+                        opt("guild", "dialogue.projectzero.association.receptionist.choice.guild", OptionKind.ACTION),
                         opt("rank", "dialogue.projectzero.association.receptionist.choice.rank", OptionKind.TALK),
                         opt("bounties", "dialogue.projectzero.association.receptionist.choice.bounties", OptionKind.TALK),
                         opt("appraiser", "dialogue.projectzero.association.receptionist.choice.appraiser", OptionKind.TALK),
@@ -366,8 +367,73 @@ public class AssociationStaffEntity extends PathfinderMob implements DialogueSpe
                     Component.translatable("dialogue.projectzero.association.receptionist.appraiser"),
                     backAndBye()
             );
+            case "guild" -> handleReceptionistGuild(player);
+            case "found_guild_open" -> {
+                String err = com.projectzero.guilds.GuildService.validateFoundingPrerequisites(player);
+                if (err != null) {
+                    yield view(Component.literal(err), backAndBye());
+                }
+                ModNetwork.sendToPlayer(player, new com.projectzero.network.OpenFoundGuildPacket(
+                        com.projectzero.guilds.GuildRules.FOUNDING_FEE));
+                yield null;
+            }
+            case "buy_charter" -> {
+                var g = com.projectzero.guilds.GuildService.guildOf(player);
+                if (g == null) yield view(Component.literal("You need a guild first."), backAndBye());
+                var mem = g.member(player.getUUID());
+                if (mem == null || (mem.rank() != com.projectzero.guilds.GuildRank.GUILD_MASTER
+                        && mem.rank() != com.projectzero.guilds.GuildRank.VICE_MASTER)) {
+                    yield view(Component.literal("Only the Guild Master or Vice-Master can buy a Guild Hall Charter."), backAndBye());
+                }
+                if (!com.projectzero.economy.WalletService.charge(player, com.projectzero.guilds.GuildRules.CHARTER_FEE)) {
+                    yield view(Component.literal("A Guild Hall Charter costs "
+                            + com.projectzero.guilds.GuildRules.CHARTER_FEE + " Marks."), backAndBye());
+                }
+                ItemStack charter = new ItemStack(ModItems.GUILD_HALL_CHARTER.get());
+                if (!player.getInventory().add(charter)) player.drop(charter, false);
+                yield view(Component.literal("Issued a Guild Hall Charter. Use it on open ground outside town to claim your hall."), backAndBye());
+            }
+            case "buy_guild_chest" -> {
+                var g = com.projectzero.guilds.GuildService.guildOf(player);
+                if (g == null) yield view(Component.literal("You need a guild first."), backAndBye());
+                if (!com.projectzero.economy.WalletService.charge(player, com.projectzero.guilds.GuildRules.GUILD_CHEST_FEE)) {
+                    yield view(Component.literal("A Guild Chest costs "
+                            + com.projectzero.guilds.GuildRules.GUILD_CHEST_FEE + " Marks."), backAndBye());
+                }
+                ItemStack chest = new ItemStack(ModItems.GUILD_CHEST.get());
+                if (!player.getInventory().add(chest)) player.drop(chest, false);
+                yield view(Component.literal("Issued a Guild Chest linked to [" + g.tag() + "] " + g.name() + "."), backAndBye());
+            }
             default -> null;
         };
+    }
+
+    private DialogueView handleReceptionistGuild(ServerPlayer player) {
+        var guild = com.projectzero.guilds.GuildService.guildOf(player);
+        if (guild == null) {
+            String err = com.projectzero.guilds.GuildService.validateFoundingPrerequisites(player);
+            if (err != null) {
+                return view(Component.translatable("dialogue.projectzero.association.receptionist.guild_requirements",
+                        com.projectzero.guilds.GuildRules.FOUNDING_FEE, err), backAndBye());
+            }
+            return view(Component.translatable("dialogue.projectzero.association.receptionist.guild_ready",
+                    com.projectzero.guilds.GuildRules.FOUNDING_FEE),
+                    List.of(
+                            opt("found_guild_open", "dialogue.projectzero.association.receptionist.choice.found_guild", OptionKind.ACTION),
+                            opt("back", "dialogue.projectzero.choice.back", OptionKind.TALK),
+                            opt("bye", "dialogue.projectzero.choice.goodbye", OptionKind.LEAVE)
+                    ));
+        }
+        return view(Component.translatable("dialogue.projectzero.association.receptionist.guild_member",
+                        guild.tag(), guild.name(), guild.level()),
+                List.of(
+                        opt("buy_charter", "dialogue.projectzero.association.receptionist.choice.buy_charter",
+                                OptionKind.ACTION, com.projectzero.guilds.GuildRules.CHARTER_FEE),
+                        opt("buy_guild_chest", "dialogue.projectzero.association.receptionist.choice.buy_guild_chest",
+                                OptionKind.ACTION, com.projectzero.guilds.GuildRules.GUILD_CHEST_FEE),
+                        opt("back", "dialogue.projectzero.choice.back", OptionKind.TALK),
+                        opt("bye", "dialogue.projectzero.choice.goodbye", OptionKind.LEAVE)
+                ));
     }
 
     // ---- Quest Clerk ----

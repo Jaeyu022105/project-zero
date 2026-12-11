@@ -1,0 +1,19 @@
+{
+  "id": "lantern_wardens",
+  "name": "The Lantern Wardens",
+  "tag": "LW",
+  "master_npc": "Alden Crest",
+  "home_city": "Hearthwatch",
+  "rank": "B",
+  "temperament": "honest",
+  "member_names": [
+    "Bram Halstead",
+    "Nora Kettle",
+    "Daven Moor",
+    "Elinor Vance"
+  ],
+  "lounge_lines": [
+    "dialogue.projectzero.npc_guild.lantern_wardens.line_0",
+    "dialogue.projectzero.npc_guild.lantern_wardens.line_1"
+  ]
+}

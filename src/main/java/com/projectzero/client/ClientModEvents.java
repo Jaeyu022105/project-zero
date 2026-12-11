@@ -34,6 +34,7 @@ public final class ClientModEvents {
         event.registerEntityRenderer(ModEntities.TOWNSFOLK.get(), TownsfolkRenderer::new);
         event.registerEntityRenderer(ModEntities.MENTOR.get(), MentorRenderer::new);
         event.registerEntityRenderer(ModEntities.STORY_HUNTER.get(), StoryHunterRenderer::new);
+        event.registerEntityRenderer(ModEntities.NPC_GUILD_MEMBER.get(), NpcGuildMemberRenderer::new);
         event.registerEntityRenderer(ModEntities.RIFTBOUND_SENTINEL.get(), com.projectzero.client.mob.RiftboundSentinelRenderer::new);
         event.registerEntityRenderer(ModEntities.RIFT_SCAVENGER.get(), com.projectzero.client.mob.RiftScavengerRenderer::new);
         event.registerEntityRenderer(ModEntities.SLING_STONE.get(), com.projectzero.client.mob.SlingStoneRenderer::new);
@@ -227,6 +228,7 @@ public final class ClientModEvents {
             MenuScreens.register(ModMenus.ACCESSORIES.get(), AccessoryScreen::new);
             MenuScreens.register(ModMenus.BACKPACK.get(), BackpackScreen::new);
             MenuScreens.register(ModMenus.WYVERN_INVENTORY.get(), com.projectzero.client.mount.WyvernInventoryScreen::new);
+            MenuScreens.register(ModMenus.GUILD_CHEST.get(), GuildChestScreen::new);
             // Vessel: 0 when empty, (tier + 1) / 10 with a shard inside. Picks shard_vessel_t<tier>.
             ItemProperties.register(ModItems.SHARD_VESSEL.get(), ProjectZero.id("fill"), (stack, level, entity, seed) -> {
                 ShardCharge charge = ShardCharge.get(stack);

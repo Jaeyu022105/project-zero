@@ -455,12 +455,23 @@ public final class MinimapOverlay {
         for (GateMarker marker : gateMarkers) {
             double gx = marker.pos().getX() + 0.5, gz = marker.pos().getZ() + 0.5;
             float sx = view.sx(gx, gz), sy = view.sy(gx, gz);
+            var claim = com.projectzero.client.ClientGuildCache.claimNear(mc.level.dimension().location(), marker.pos());
             if (sx * sx + sy * sy <= inner * inner) {
                 float pulse = marker.broken() && (time / 5) % 2 == 0 ? 3.2F : 2.3F;
-                HudShapes.disc(g, cx + sx, cy + sy, pulse + 1F, NAVY);
+                HudShapes.disc(g, cx + sx, cy + sy, pulse + 1F, claim != null ? 0xFFFFD34D : NAVY);
                 HudShapes.disc(g, cx + sx, cy + sy, pulse, marker.rank().argb());
             } else {
                 edge(g, cx, cy, inner, sx, sy, marker.rank().argb());
+            }
+        }
+        // Show own guild's claimed gates on minimap even beyond local block-entity scan range (2 in-game days, §23d).
+        for (var claim : com.projectzero.client.ClientGuildCache.ownGuildClaims(mc.level.dimension().location())) {
+            double gx = claim.gatePos().getX() + 0.5, gz = claim.gatePos().getZ() + 0.5;
+            float sx = view.sx(gx, gz), sy = view.sy(gx, gz);
+            if (sx * sx + sy * sy <= inner * inner) {
+                HudShapes.ring(g, cx + sx, cy + sy, 3.0F, 4.2F, 0xFFFFD34D);
+            } else {
+                edge(g, cx, cy, inner, sx, sy, 0xFFFFD34D);
             }
         }
         for (var town : com.projectzero.client.map.WorldMapMarkers.civilizations(mc.level.dimension().location())) {

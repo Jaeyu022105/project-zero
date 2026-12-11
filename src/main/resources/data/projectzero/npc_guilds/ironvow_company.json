@@ -1,0 +1,18 @@
+{
+  "id": "ironvow_company",
+  "name": "Ironvow Company",
+  "tag": "IV",
+  "master_npc": "Sera Vane",
+  "home_city": "Gilded Spire",
+  "rank": "A",
+  "temperament": "ruthless",
+  "member_names": [
+    "Kestrel Brandt",
+    "Torin Halek",
+    "Mirella Cross"
+  ],
+  "lounge_lines": [
+    "dialogue.projectzero.npc_guild.ironvow_company.line_0",
+    "dialogue.projectzero.npc_guild.ironvow_company.line_1"
+  ]
+}

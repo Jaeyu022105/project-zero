@@ -765,6 +765,17 @@ public final class GateService {
             data.updateAging(rec.slot, anchorBe.rank(), anchorBe.surges());
         }
 
+        // Social gate claim notice: inform non-members when entering a claimed gate (no hard lock, §23d).
+        var claim = com.projectzero.guilds.GuildSavedData.get(server).findGateClaim(
+                player.serverLevel().dimension().location(), anchorPos, server.overworld().getGameTime());
+        if (claim != null) {
+            var myGuild = com.projectzero.guilds.GuildService.guildOf(player);
+            if (myGuild == null || !myGuild.id().equals(claim.guildId())) {
+                system(player, Component.literal("Claimed by [" + claim.guildTag() + "] " + claim.guildName() + ".")
+                        .withStyle(ChatFormatting.GOLD));
+            }
+        }
+
         if (!rec.built) {
             GateDungeonArena.buildAndPopulate(dungeonLevel, rec.slot, rec.rank, rec.size, rec.sea, rec.surges);
             rec.pendingReinforcements = 0;
@@ -821,6 +832,7 @@ public final class GateService {
         data.markCleared(slot);
         for (ServerPlayer questPlayer : playersWithin(dungeonLevel, GateDungeonArena.origin(slot), GateRules.AGING_MESSAGE_RADIUS)) {
             com.projectzero.association.QuestService.gateClear(questPlayer, rec.rank.name());
+            com.projectzero.guilds.GuildService.onGateCleared(questPlayer, rec.rank);
             com.projectzero.story.StoryService.onGateClear(questPlayer, rec.rank);
         }
         if (rec.built) {

@@ -414,6 +414,7 @@ public final class TowerService {
         // Grant per-floor rewards & notify main story (TOWER_FLOOR).
         TowerFloorDefinition.Rewards rewards = floor.rewards();
         for (ServerPlayer sp : party) {
+            com.projectzero.guilds.GuildService.onFloorBossCleared(sp);
             if (rewards.xp() > 0) LevelingService.grantXp(sp, rewards.xp());
             if (rewards.marks() > 0L) WalletService.pay(sp, rewards.marks());
             for (TowerFloorDefinition.ItemDrop drop : rewards.items()) {

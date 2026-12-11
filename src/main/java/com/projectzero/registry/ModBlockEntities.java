@@ -46,4 +46,11 @@ public final class ModBlockEntities {
                     () -> BlockEntityType.Builder.of(
                             com.projectzero.gates.hidden.HiddenSealBlockEntity::new,
                             ModBlocks.HIDDEN_SEAL.get()).build(null));
+
+    @SuppressWarnings("DataFlowIssue")
+    public static final RegistryObject<BlockEntityType<com.projectzero.guilds.GuildChestBlockEntity>> GUILD_CHEST =
+            BLOCK_ENTITIES.register("guild_chest",
+                    () -> BlockEntityType.Builder.of(
+                            com.projectzero.guilds.GuildChestBlockEntity::new,
+                            ModBlocks.GUILD_CHEST.get()).build(null));
 }

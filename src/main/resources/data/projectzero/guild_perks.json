@@ -1,0 +1,46 @@
+{
+  "perks": [
+    {
+      "id": "guild_xp_1",
+      "level": 2,
+      "name": "Shared Discipline",
+      "description": "+2% XP earned by guild members.",
+      "xp_bonus": 0.02
+    },
+    {
+      "id": "guild_bounty_marks_1",
+      "level": 3,
+      "name": "Brokered Contracts",
+      "description": "+5% Marks from Association bounties.",
+      "bounty_marks_bonus": 0.05
+    },
+    {
+      "id": "guild_vault_row_1",
+      "level": 4,
+      "name": "Expanded Vault I",
+      "description": "+1 row in the Guild Chest (4 rows total).",
+      "extra_chest_rows": 1
+    },
+    {
+      "id": "guild_hall_waypoint",
+      "level": 5,
+      "name": "Hall Waypoint Stone",
+      "description": "Places and attunes a shared Waypoint Stone at the guild hall.",
+      "hall_waypoint": true
+    },
+    {
+      "id": "guild_vault_row_2",
+      "level": 7,
+      "name": "Expanded Vault II",
+      "description": "+1 row in the Guild Chest (5 rows total).",
+      "extra_chest_rows": 1
+    },
+    {
+      "id": "guild_vault_row_3",
+      "level": 9,
+      "name": "Grand Vault",
+      "description": "+1 row in the Guild Chest (6 rows total).",
+      "extra_chest_rows": 1
+    }
+  ]
+}

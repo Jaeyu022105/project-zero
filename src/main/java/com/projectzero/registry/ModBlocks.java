@@ -188,6 +188,13 @@ public final class ModBlocks {
     public static final RegistryObject<Block> HIDDEN_SEAL = BLOCKS.register("hidden_seal",
             com.projectzero.gates.hidden.HiddenSealBlock::new);
 
+    /** Shared Guild Chest block (DESIGN-DOCUMENT.md §23d). TODO(claude-art) */
+    public static final RegistryObject<Block> GUILD_CHEST = BLOCKS.register("guild_chest",
+            () -> new com.projectzero.guilds.GuildChestBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.WOOD)
+                    .strength(3.0F, 6.0F)
+                    .sound(SoundType.WOOD)));
+
     private static BlockBehaviour.Properties crystalProperties(int light) {
         return BlockBehaviour.Properties.of()
                 .mapColor(MapColor.COLOR_LIGHT_BLUE)

@@ -1,0 +1,18 @@
+{
+  "id": "ashen_hand",
+  "name": "The Ashen Hand",
+  "tag": "AH",
+  "master_npc": "Marek Cinder",
+  "home_city": "Ashport",
+  "rank": "C",
+  "temperament": "rogue",
+  "member_names": [
+    "Vesk Marrow",
+    "Rennick Slate",
+    "Jorik Fane"
+  ],
+  "lounge_lines": [
+    "dialogue.projectzero.npc_guild.ashen_hand.line_0",
+    "dialogue.projectzero.npc_guild.ashen_hand.line_1"
+  ]
+}

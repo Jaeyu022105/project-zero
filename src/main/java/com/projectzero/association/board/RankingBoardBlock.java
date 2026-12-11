@@ -85,7 +85,23 @@ public class RankingBoardBlock extends HorizontalDirectionalBlock {
             if (i < top) rows.add(row(i, e, isSelf));
         }
         OpenRankingPacket.Row self = selfIndex >= top ? row(selfIndex, all.get(selfIndex), true) : null;
-        ModNetwork.sendToPlayer(sp, new OpenRankingPacket(rows, self != null ? selfIndex + 1 : 0, self, all.size()));
+
+        // Guild rankings tab (§23d): top guilds by clears, highest gate rank cleared, and level.
+        var guildSaved = com.projectzero.guilds.GuildSavedData.get(sp.getServer());
+        var myGuild = guildSaved.byPlayer(sp.getUUID());
+        var allGuilds = guildSaved.sortedForRanking();
+        int gTop = Math.min(OpenRankingPacket.MAX_ROWS, allGuilds.size());
+        List<OpenRankingPacket.GuildRow> guildRows = new ArrayList<>(gTop);
+        for (int i = 0; i < gTop; i++) {
+            var g = allGuilds.get(i);
+            boolean yours = myGuild != null && myGuild.id().equals(g.id());
+            guildRows.add(new OpenRankingPacket.GuildRow(
+                    i + 1, g.name(), g.tag(), g.level(), g.gatesCleared(),
+                    g.highestGateRank() == null ? "-" : g.highestGateRank().name(), yours));
+        }
+
+        ModNetwork.sendToPlayer(sp, new OpenRankingPacket(
+                rows, self != null ? selfIndex + 1 : 0, self, all.size(), guildRows, allGuilds.size()));
         return InteractionResult.SUCCESS;
     }
 

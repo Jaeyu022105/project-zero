@@ -47,7 +47,8 @@ public final class ModNetwork {
     // 46: PlayerJob carries advancedJobId (§5 job advancement).
     // 47: Hidden Dungeon trial judgement window packets (OpenHiddenTrialPacket, HiddenTrialChoicePacket, §9).
     // 48: Faction standing sync (SyncStandingPacket) + optional minStanding on OpenTradePacket (§22i).
-    private static final int PROTOCOL_VERSION = 48;
+    // 49: Guilds (SyncGuildPacket, GuildActionPacket, OpenFoundGuildPacket, OpenRankingPacket guild tab, §23d).
+    private static final int PROTOCOL_VERSION = 49;
 
     public static final SimpleChannel CHANNEL = ChannelBuilder
             .named(ProjectZero.id("main"))
@@ -66,6 +67,9 @@ public final class ModNetwork {
         CHANNEL.messageBuilder(SyncAssociationPacket.class, NetworkDirection.PLAY_TO_CLIENT).encoder(SyncAssociationPacket::encode).decoder(SyncAssociationPacket::decode).consumerMainThread(SyncAssociationPacket::handle).add();
         CHANNEL.messageBuilder(SyncSectPacket.class, NetworkDirection.PLAY_TO_CLIENT).encoder(SyncSectPacket::encode).decoder(SyncSectPacket::decode).consumerMainThread(SyncSectPacket::handle).add();
         CHANNEL.messageBuilder(SyncStandingPacket.class, NetworkDirection.PLAY_TO_CLIENT).encoder(SyncStandingPacket::encode).decoder(SyncStandingPacket::decode).consumerMainThread(SyncStandingPacket::handle).add();
+        CHANNEL.messageBuilder(SyncGuildPacket.class, NetworkDirection.PLAY_TO_CLIENT).encoder(SyncGuildPacket::encode).decoder(SyncGuildPacket::decode).consumerMainThread(SyncGuildPacket::handle).add();
+        CHANNEL.messageBuilder(GuildActionPacket.class, NetworkDirection.PLAY_TO_SERVER).encoder(GuildActionPacket::encode).decoder(GuildActionPacket::decode).consumerMainThread(GuildActionPacket::handle).add();
+        CHANNEL.messageBuilder(OpenFoundGuildPacket.class, NetworkDirection.PLAY_TO_CLIENT).encoder(OpenFoundGuildPacket::encode).decoder(OpenFoundGuildPacket::decode).consumerMainThread(OpenFoundGuildPacket::handle).add();
         CHANNEL.messageBuilder(SyncNotesPacket.class, NetworkDirection.PLAY_TO_CLIENT).encoder(SyncNotesPacket::encode).decoder(SyncNotesPacket::decode).consumerMainThread(SyncNotesPacket::handle).add();
         CHANNEL.messageBuilder(SyncObjectivePacket.class, NetworkDirection.PLAY_TO_CLIENT).encoder(SyncObjectivePacket::encode).decoder(SyncObjectivePacket::decode).consumerMainThread(SyncObjectivePacket::handle).add();
         CHANNEL.messageBuilder(SyncStoryPacket.class, NetworkDirection.PLAY_TO_CLIENT).encoder(SyncStoryPacket::encode).decoder(SyncStoryPacket::decode).consumerMainThread(SyncStoryPacket::handle).add();

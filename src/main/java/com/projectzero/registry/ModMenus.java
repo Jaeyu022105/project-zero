@@ -26,4 +26,9 @@ public final class ModMenus {
             MENUS.register("wyvern_inventory",
                     () -> net.minecraftforge.common.extensions.IForgeMenuType.create(
                             com.projectzero.mobs.wyvern.WyvernInventoryMenu::new));
+
+    public static final RegistryObject<MenuType<com.projectzero.guilds.GuildChestMenu>> GUILD_CHEST =
+            MENUS.register("guild_chest",
+                    () -> net.minecraftforge.common.extensions.IForgeMenuType.create(
+                            com.projectzero.guilds.GuildChestMenu::new));
 }

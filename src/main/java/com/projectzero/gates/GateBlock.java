@@ -83,6 +83,23 @@ public class GateBlock extends Block implements EntityBlock {
     @Override
     public InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
         if (!level.isClientSide() && player instanceof ServerPlayer serverPlayer) {
+            if (player.isShiftKeyDown() && !state.getValue(EXIT)) {
+                BlockPos anchor = level.getBlockEntity(pos) instanceof GateBlockEntity be ? be.anchorPos() : pos;
+                GateRank rank = level.getBlockEntity(pos) instanceof GateBlockEntity be ? be.rank() : state.getValue(RANK);
+                String err = com.projectzero.guilds.GuildService.claimGateAt(serverPlayer, serverPlayer.serverLevel(), anchor, rank);
+                if (err != null) {
+                    var existing = com.projectzero.guilds.GuildSavedData.get(serverPlayer.server)
+                            .findGateClaim(level.dimension().location(), anchor, serverPlayer.server.overworld().getGameTime());
+                    if (existing != null) {
+                        serverPlayer.sendSystemMessage(net.minecraft.network.chat.Component.literal("Claimed by [" + existing.guildTag() + "] " + existing.guildName())
+                                .withStyle(net.minecraft.ChatFormatting.GOLD));
+                    } else {
+                        serverPlayer.sendSystemMessage(net.minecraft.network.chat.Component.literal(err)
+                                .withStyle(net.minecraft.ChatFormatting.RED));
+                    }
+                }
+                return InteractionResult.CONSUME;
+            }
             GateService.onEnterPortal(serverPlayer, pos, state);
         }
         return InteractionResult.sidedSuccess(level.isClientSide());

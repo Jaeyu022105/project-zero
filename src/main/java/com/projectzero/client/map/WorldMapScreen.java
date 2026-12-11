@@ -186,9 +186,28 @@ public final class WorldMapScreen extends Screen {
         if (visible[0]) {
             for (WorldMapMarkers.Gate gate : WorldMapMarkers.gates(level.dimension().location())) {
                 int[] p = screen(gate.pos().getX(), gate.pos().getZ());
-                HudShapes.disc(g, p[0], p[1], 4.6F, gate.broken() ? 0xFFFF6573 : NAVY);
+                var claim = com.projectzero.client.ClientGuildCache.claimNear(level.dimension().location(), gate.pos());
+                HudShapes.disc(g, p[0], p[1], claim != null ? 5.2F : 4.6F,
+                        claim != null ? 0xFFFFD34D : (gate.broken() ? 0xFFFF6573 : NAVY));
                 HudShapes.disc(g, p[0], p[1], 3.4F, gate.rank().argb());
-                if (near(mouseX, mouseY, p[0], p[1], 7)) hoverTooltip = List.of(Component.literal(gate.rank().name() + "-RANK GATE"));
+                if (near(mouseX, mouseY, p[0], p[1], 7)) {
+                    if (claim != null) {
+                        hoverTooltip = List.of(
+                                Component.literal(gate.rank().name() + "-RANK GATE"),
+                                Component.literal("Claimed by [" + claim.guildTag() + "]").withStyle(net.minecraft.ChatFormatting.GOLD));
+                    } else {
+                        hoverTooltip = List.of(Component.literal(gate.rank().name() + "-RANK GATE"));
+                    }
+                }
+            }
+            for (var claim : com.projectzero.client.ClientGuildCache.ownGuildClaims(level.dimension().location())) {
+                int[] p = screen(claim.gatePos().getX(), claim.gatePos().getZ());
+                HudShapes.ring(g, p[0], p[1], 5.0F, 6.4F, 0xFFFFD34D);
+                if (near(mouseX, mouseY, p[0], p[1], 8)) {
+                    hoverTooltip = List.of(
+                            Component.literal(claim.rank().name() + "-RANK GATE"),
+                            Component.literal("Claimed by [" + claim.guildTag() + "]").withStyle(net.minecraft.ChatFormatting.GOLD));
+                }
             }
         }
         if (visible[2]) {

@@ -63,7 +63,8 @@ public final class LevelingService {
 
         double xpMult = 1.0
                 + com.projectzero.titles.TitleService.xpBonusMultiplier(player)
-                + com.projectzero.equipment.EquipmentService.xpBonusMultiplier(player);
+                + com.projectzero.equipment.EquipmentService.xpBonusMultiplier(player)
+                + com.projectzero.guilds.GuildService.xpBonusMultiplier(player);
         long finalAmount = Math.max(1L, Math.round(amount * xpMult));
 
         int levelsGained = stats.addXp(finalAmount, bypassCeiling);

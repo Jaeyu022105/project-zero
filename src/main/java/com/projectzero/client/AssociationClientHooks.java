@@ -14,8 +14,10 @@ public final class AssociationClientHooks {
     }
 
     public static void openRanking(List<com.projectzero.network.OpenRankingPacket.Row> top,
-                                   com.projectzero.network.OpenRankingPacket.Row self, int total) {
-        Minecraft.getInstance().setScreen(new RankingScreen(top, self, total));
+                                   com.projectzero.network.OpenRankingPacket.Row self, int total,
+                                   List<com.projectzero.network.OpenRankingPacket.GuildRow> topGuilds,
+                                   int totalGuilds) {
+        Minecraft.getInstance().setScreen(new RankingScreen(top, self, total, topGuilds, totalGuilds));
     }
 
     public static void openTrade(int entityId, String shopId, List<ShopOffer> offers, int[] stock) {

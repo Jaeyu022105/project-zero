@@ -474,6 +474,14 @@ public final class ModEntities {
                             .clientTrackingRange(12)
                             .build("story_hunter"));
 
+    public static final RegistryObject<EntityType<com.projectzero.guilds.NpcGuildMemberEntity>> NPC_GUILD_MEMBER =
+            ENTITIES.register("npc_guild_member",
+                    () -> EntityType.Builder.<com.projectzero.guilds.NpcGuildMemberEntity>of(
+                                    com.projectzero.guilds.NpcGuildMemberEntity::new, MobCategory.CREATURE)
+                            .sized(0.6F, 1.8F)
+                            .clientTrackingRange(12)
+                            .build("npc_guild_member"));
+
     // ---- Hidden Dungeon Guardians (§9, §24b) ----
     public static final RegistryObject<EntityType<com.projectzero.gates.hidden.StoneStatueEntity>> STONE_STATUE =
             ENTITIES.register("stone_statue",
@@ -561,6 +569,7 @@ public final class ModEntities {
         event.put(TOWNSFOLK.get(), com.projectzero.worldgen.town.TownsfolkEntity.createAttributes().build());
         event.put(MENTOR.get(), com.projectzero.story.npc.MentorEntity.createAttributes().build());
         event.put(STORY_HUNTER.get(), com.projectzero.story.npc.StoryHunterEntity.createAttributes().build());
+        event.put(NPC_GUILD_MEMBER.get(), com.projectzero.guilds.NpcGuildMemberEntity.createAttributes().build());
         event.put(STONE_STATUE.get(), com.projectzero.gates.hidden.StoneStatueEntity.createAttributes().build());
         event.put(HIDDEN_WARDEN.get(), com.projectzero.gates.hidden.HiddenWardenEntity.createAttributes().build());
         event.put(BRIARHOLD.get(), com.projectzero.towers.boss.BriarholdEntity.createAttributes().build());
