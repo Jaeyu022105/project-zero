@@ -1,0 +1,27 @@
+{
+  "type": "melee",
+  "windup": 20,
+  "signal": 8,
+  "strike": 3,
+  "end_pose": 8,
+  "recover": 30,
+  "reach": 2.0,
+  "arc": 60,
+  "damage": 0.0,
+  "poise_damage": 0.0,
+  "knockback": 0.0,
+  "parryable": false,
+  "ground_only": false,
+  "lunge": 0.0,
+  "min_range": 0.0,
+  "max_range": 26.0,
+  "weight": 26,
+  "cooldown": 220,
+  "min_phase": 1,
+  "sounds": {
+    "windup": "minecraft:ambient.underwater.enter",
+    "signal": "minecraft:entity.elder_guardian.ambient",
+    "strike": "minecraft:entity.player.splash.high_speed",
+    "impact": "minecraft:entity.player.splash"
+  }
+}

@@ -327,6 +327,8 @@ public final class ModItems {
             () -> new com.projectzero.guilds.GuildHallCharterItem(new Item.Properties().stacksTo(1)));
     public static final RegistryObject<Item> GUILD_CHEST = ITEMS.register("guild_chest",
             () -> new BlockItem(ModBlocks.GUILD_CHEST.get(), new Item.Properties().stacksTo(16)));
+    public static final RegistryObject<Item> MURAL_TABLET = ITEMS.register("mural_tablet",
+            () -> new BlockItem(ModBlocks.MURAL_TABLET.get(), new Item.Properties()));
 
     /** Creative test wands: testing tools only, never loot. Each school's wand ships with its school. */
     public static final RegistryObject<Item> TEST_WAND_ARCANE = ITEMS.register("test_wand_arcane",

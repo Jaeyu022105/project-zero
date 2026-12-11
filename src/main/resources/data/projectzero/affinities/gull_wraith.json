@@ -1,0 +1,5 @@
+{
+  "kind": "spirit",
+  "weak": ["sun", "pierce"],
+  "resist": ["blunt", "blight"]
+}

@@ -1,0 +1,5 @@
+{
+  "kind": "aqua",
+  "weak": ["storm", "slash"],
+  "resist": ["frost", "blight"]
+}

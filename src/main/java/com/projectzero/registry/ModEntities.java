@@ -482,6 +482,39 @@ public final class ModEntities {
                             .clientTrackingRange(12)
                             .build("npc_guild_member"));
 
+    // ---- Red Gate Worlds: The Drowned Colonnade (§9, ROADMAP item 14) ----
+    public static final RegistryObject<EntityType<com.projectzero.gates.red.mob.HollowChoristerEntity>> HOLLOW_CHORISTER =
+            ENTITIES.register("hollow_chorister",
+                    () -> EntityType.Builder.<com.projectzero.gates.red.mob.HollowChoristerEntity>of(
+                                    com.projectzero.gates.red.mob.HollowChoristerEntity::new, MobCategory.MONSTER)
+                            .sized(0.75F, 2.2F)
+                            .clientTrackingRange(12)
+                            .build("hollow_chorister"));
+
+    public static final RegistryObject<EntityType<com.projectzero.gates.red.mob.BrineLancerEntity>> BRINE_LANCER =
+            ENTITIES.register("brine_lancer",
+                    () -> EntityType.Builder.<com.projectzero.gates.red.mob.BrineLancerEntity>of(
+                                    com.projectzero.gates.red.mob.BrineLancerEntity::new, MobCategory.MONSTER)
+                            .sized(0.65F, 1.95F)
+                            .clientTrackingRange(12)
+                            .build("brine_lancer"));
+
+    public static final RegistryObject<EntityType<com.projectzero.gates.red.mob.GullWraithEntity>> GULL_WRAITH =
+            ENTITIES.register("gull_wraith",
+                    () -> EntityType.Builder.<com.projectzero.gates.red.mob.GullWraithEntity>of(
+                                    com.projectzero.gates.red.mob.GullWraithEntity::new, MobCategory.MONSTER)
+                            .sized(0.75F, 0.85F)
+                            .clientTrackingRange(14)
+                            .build("gull_wraith"));
+
+    public static final RegistryObject<EntityType<com.projectzero.gates.red.mob.LastMagistrateEntity>> LAST_MAGISTRATE =
+            ENTITIES.register("last_magistrate",
+                    () -> EntityType.Builder.<com.projectzero.gates.red.mob.LastMagistrateEntity>of(
+                                    com.projectzero.gates.red.mob.LastMagistrateEntity::new, MobCategory.MONSTER)
+                            .sized(1.3F, 3.6F)
+                            .clientTrackingRange(16)
+                            .build("last_magistrate"));
+
     // ---- Hidden Dungeon Guardians (§9, §24b) ----
     public static final RegistryObject<EntityType<com.projectzero.gates.hidden.StoneStatueEntity>> STONE_STATUE =
             ENTITIES.register("stone_statue",
@@ -573,6 +606,10 @@ public final class ModEntities {
         event.put(STONE_STATUE.get(), com.projectzero.gates.hidden.StoneStatueEntity.createAttributes().build());
         event.put(HIDDEN_WARDEN.get(), com.projectzero.gates.hidden.HiddenWardenEntity.createAttributes().build());
         event.put(BRIARHOLD.get(), com.projectzero.towers.boss.BriarholdEntity.createAttributes().build());
+        event.put(HOLLOW_CHORISTER.get(), com.projectzero.gates.red.mob.HollowChoristerEntity.createAttributes().build());
+        event.put(BRINE_LANCER.get(), com.projectzero.gates.red.mob.BrineLancerEntity.createAttributes().build());
+        event.put(GULL_WRAITH.get(), com.projectzero.gates.red.mob.GullWraithEntity.createAttributes().build());
+        event.put(LAST_MAGISTRATE.get(), com.projectzero.gates.red.mob.LastMagistrateEntity.createAttributes().build());
     }
 
     @SubscribeEvent

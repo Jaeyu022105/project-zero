@@ -106,6 +106,10 @@ public final class ClientModEvents {
         event.registerEntityRenderer(ModEntities.STONE_STATUE.get(), com.projectzero.client.mob.StoneStatueRenderer::new);
         event.registerEntityRenderer(ModEntities.HIDDEN_WARDEN.get(), com.projectzero.client.mob.HiddenWardenRenderer::new);
         event.registerEntityRenderer(ModEntities.BRIARHOLD.get(), com.projectzero.client.mob.BriarholdRenderer::new);
+        event.registerEntityRenderer(ModEntities.HOLLOW_CHORISTER.get(), com.projectzero.client.mob.HollowChoristerRenderer::new);
+        event.registerEntityRenderer(ModEntities.BRINE_LANCER.get(), com.projectzero.client.mob.BrineLancerRenderer::new);
+        event.registerEntityRenderer(ModEntities.GULL_WRAITH.get(), com.projectzero.client.mob.GullWraithRenderer::new);
+        event.registerEntityRenderer(ModEntities.LAST_MAGISTRATE.get(), com.projectzero.client.mob.LastMagistrateRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.GATE_PORTAL.get(), GateRiftRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.BOUNTY_BOARD.get(), BountyBoardRenderer::new);
     }

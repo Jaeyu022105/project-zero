@@ -1,0 +1,27 @@
+{
+  "type": "melee",
+  "windup": 12,
+  "signal": 5,
+  "strike": 3,
+  "end_pose": 5,
+  "recover": 16,
+  "reach": 3.6,
+  "arc": 75,
+  "damage": 1.0,
+  "poise_damage": 12.0,
+  "knockback": 0.35,
+  "parryable": true,
+  "ground_only": false,
+  "lunge": 0.45,
+  "min_range": 0.0,
+  "max_range": 3.6,
+  "weight": 55,
+  "cooldown": 24,
+  "min_phase": 1,
+  "sounds": {
+    "windup": "minecraft:item.trident.return",
+    "signal": "minecraft:item.trident.hit",
+    "strike": "minecraft:item.trident.throw",
+    "impact": "minecraft:item.trident.hit_ground"
+  }
+}

@@ -37,11 +37,13 @@ public class GateBlock extends Block implements EntityBlock {
     public static final BooleanProperty SEA = BooleanProperty.create("sea");
     /** Dungeon break in progress: the rift cracks and flickers red (set by gate aging, see §9). */
     public static final BooleanProperty BROKEN = BooleanProperty.create("broken");
+    /** Red Gate: rare anomalous rift leading to a fallen-civilization world instead of a cave dungeon (§9). */
+    public static final BooleanProperty RED = BooleanProperty.create("red");
 
     public GateBlock(Properties properties) {
         super(properties);
         registerDefaultState(stateDefinition.any().setValue(RANK, GateRank.E).setValue(EXIT, false)
-                .setValue(SEA, false).setValue(BROKEN, false));
+                .setValue(SEA, false).setValue(BROKEN, false).setValue(RED, false));
     }
 
     @Override
@@ -51,7 +53,7 @@ public class GateBlock extends Block implements EntityBlock {
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(RANK, EXIT, SEA, BROKEN);
+        builder.add(RANK, EXIT, SEA, BROKEN, RED);
     }
 
     /** Drawn by GateRiftRenderer as a swirling ring; the blocks themselves are invisible. */
@@ -111,7 +113,7 @@ public class GateBlock extends Block implements EntityBlock {
             double x = pos.getX() + random.nextDouble();
             double y = pos.getY() + random.nextDouble();
             double z = pos.getZ() + random.nextDouble();
-            int rgb = state.getValue(EXIT) ? 0x9FF4FF : state.getValue(RANK).argb() & 0xFFFFFF;
+            int rgb = state.getValue(EXIT) ? 0x9FF4FF : state.getValue(RED) ? 0xE6222E : state.getValue(RANK).argb() & 0xFFFFFF;
             level.addParticle(random.nextInt(4) == 0 ? Fx.spark(rgb, 1.2F) : Fx.mote(rgb, 1.4F),
                     x, y, z, (random.nextDouble() - 0.5) * 0.2, 0.03, (random.nextDouble() - 0.5) * 0.2);
         }

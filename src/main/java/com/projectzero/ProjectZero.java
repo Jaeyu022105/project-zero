@@ -57,6 +57,7 @@ public final class ProjectZero {
         modBus.addListener(com.projectzero.worldgen.ModWorldgen::onCommonSetup);
 
         GateRules.init();
+        com.projectzero.gates.red.RedGateRules.init();
         com.projectzero.gates.hidden.HiddenDungeonRules.init();
         com.projectzero.gates.HardStartRules.init();
         com.projectzero.gates.SealedZoneRules.init();

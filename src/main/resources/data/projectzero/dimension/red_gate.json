@@ -1,0 +1,18 @@
+{
+  "type": "projectzero:red_gate",
+  "generator": {
+    "type": "minecraft:flat",
+    "settings": {
+      "biome": "projectzero:drowned_colonnade",
+      "layers": [
+        {
+          "block": "minecraft:air",
+          "height": 1
+        }
+      ],
+      "lakes": false,
+      "features": false,
+      "structure_overrides": []
+    }
+  }
+}

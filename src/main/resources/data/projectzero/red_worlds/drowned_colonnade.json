@@ -1,0 +1,25 @@
+{
+  "id": "drowned_colonnade",
+  "name_key": "red_world.projectzero.drowned_colonnade.name",
+  "civilization_key": "red_world.projectzero.drowned_colonnade.civilization",
+  "palette": "aurelline_marble",
+  "terrain_style": "lagoon_ruins",
+  "radius": 170,
+  "ruin_set": [
+    "lagoon_terrain",
+    "aqueduct_bridges",
+    "sunken_colonnades",
+    "terraced_cliff_city",
+    "colossal_temple_tree",
+    "floating_fragments",
+    "stone_wheels",
+    "sealed_vault"
+  ],
+  "mob_set": [
+    "projectzero:hollow_chorister",
+    "projectzero:brine_lancer",
+    "projectzero:gull_wraith"
+  ],
+  "boss": "projectzero:last_magistrate",
+  "loot_tier": "A"
+}

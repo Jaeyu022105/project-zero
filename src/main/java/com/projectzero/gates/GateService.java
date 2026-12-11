@@ -718,7 +718,11 @@ public final class GateService {
         player.getPersistentData().putLong(COOLDOWN_KEY, now + GateRules.PORTAL_COOLDOWN_TICKS);
 
         if (state.getValue(GateBlock.EXIT)) {
-            returnFromDungeon(player);
+            if (player.serverLevel().dimension().equals(com.projectzero.gates.red.RedGateService.RED_GATE)) {
+                com.projectzero.gates.red.RedGateService.returnFromRedGate(player);
+            } else {
+                returnFromDungeon(player);
+            }
             return;
         }
 
@@ -732,6 +736,11 @@ public final class GateService {
         if (!(player.level().getBlockEntity(pos) instanceof GateBlockEntity touchedBe)) return;
         BlockPos anchorPos = touchedBe.anchorPos();
         GateBlockEntity anchorBe = player.level().getBlockEntity(anchorPos) instanceof GateBlockEntity abe ? abe : touchedBe;
+
+        if (state.getValue(GateBlock.RED)) {
+            com.projectzero.gates.red.RedGateService.onEnterRedGate(player, anchorPos, anchorBe);
+            return;
+        }
 
         MinecraftServer server = player.getServer();
         if (server == null) return;
@@ -1084,6 +1093,15 @@ public final class GateService {
                 if (SealedZoneService.startZone(level, pos, rank, false) != null) {
                     return true;
                 }
+            }
+        }
+        if (!sea && rank.ordinal() >= GateRank.C.ordinal()
+                && level.getGameRules().getBoolean(com.projectzero.gates.red.RedGateRules.RULE_RED_GATES)
+                && com.projectzero.gates.red.RedGateRules.rollRedGate(rank, random)) {
+            if (com.projectzero.gates.red.RedGateService.spawnRedGate(level, pos, rank, size, alongX, null, null, null) != null) {
+                system(anchor, Component.literal("Anomalous red gate detected nearby.")
+                        .withStyle(ChatFormatting.RED));
+                return true;
             }
         }
         boolean ancient = !sea && random.nextDouble() < GateRules.ANCIENT_NATURAL_SHARE;

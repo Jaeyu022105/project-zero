@@ -40,6 +40,8 @@ public class GateBlockEntity extends BlockEntity {
     private boolean bossRespawned = false;
     private long missingBossTicks = 0L;
     private long lastBossCheckTick = -1L;
+    private int redSlot = -1;
+    private String redWorldId = "";
 
     public GateBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.GATE_PORTAL.get(), pos, state);
@@ -62,6 +64,14 @@ public class GateBlockEntity extends BlockEntity {
     public boolean isStormable() { return stormable; }
     public long pausedBreakTicks() { return pausedBreakTicks; }
     public boolean bossRespawned() { return bossRespawned; }
+    public int redSlot() { return redSlot; }
+    public String redWorldId() { return redWorldId; }
+
+    public void configureRedGate(int redSlot, String redWorldId) {
+        this.redSlot = redSlot;
+        this.redWorldId = redWorldId == null ? "" : redWorldId;
+        setChanged();
+    }
 
     public void configure(GateRank rank, GateSize size, long openTime, int dungeonSlot, BlockPos anchorPos) {
         this.rank = rank;
@@ -183,6 +193,10 @@ public class GateBlockEntity extends BlockEntity {
         if (!(level instanceof ServerLevel serverLevel)) return;
         if (state.getValue(GateBlock.EXIT)) return;
         if (!pos.equals(be.anchorPos)) return;
+        if (state.getValue(GateBlock.RED)) {
+            com.projectzero.gates.red.RedGateService.tickRedGateApproach(serverLevel, pos);
+            return;
+        }
         GateService.tickAnchorGate(serverLevel, pos, state, be);
     }
 
@@ -205,6 +219,8 @@ public class GateBlockEntity extends BlockEntity {
         if (pausedBreakTicks > 0L) tag.putLong("PausedBreakTicks", pausedBreakTicks);
         if (bossRespawned) tag.putBoolean("BossRespawned", true);
         if (missingBossTicks > 0L) tag.putLong("MissingBossTicks", missingBossTicks);
+        if (redSlot >= 0) tag.putInt("RedSlot", redSlot);
+        if (!redWorldId.isEmpty()) tag.putString("RedWorldId", redWorldId);
     }
 
     @Override
@@ -230,6 +246,8 @@ public class GateBlockEntity extends BlockEntity {
         this.pausedBreakTicks = Math.max(0L, tag.getLong("PausedBreakTicks"));
         this.bossRespawned = tag.getBoolean("BossRespawned");
         this.missingBossTicks = Math.max(0L, tag.getLong("MissingBossTicks"));
+        this.redSlot = tag.contains("RedSlot") ? tag.getInt("RedSlot") : -1;
+        this.redWorldId = tag.getString("RedWorldId");
     }
 
     @Override

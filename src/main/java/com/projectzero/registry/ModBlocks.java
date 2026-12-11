@@ -195,6 +195,14 @@ public final class ModBlocks {
                     .strength(3.0F, 6.0F)
                     .sound(SoundType.WOOD)));
 
+    /** Carved Aurelline mural tablet in The Drowned Colonnade (§9). TODO(claude-art) */
+    public static final RegistryObject<Block> MURAL_TABLET = BLOCKS.register("mural_tablet",
+            () -> new com.projectzero.gates.red.MuralTabletBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.QUARTZ)
+                    .strength(-1.0F, 3600000.0F)
+                    .noLootTable()
+                    .sound(SoundType.STONE)));
+
     private static BlockBehaviour.Properties crystalProperties(int light) {
         return BlockBehaviour.Properties.of()
                 .mapColor(MapColor.COLOR_LIGHT_BLUE)

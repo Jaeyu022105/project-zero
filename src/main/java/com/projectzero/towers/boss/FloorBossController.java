@@ -51,9 +51,11 @@ import java.util.UUID;
  */
 public final class FloorBossController {
     private final String instanceId;
-    private final TowerDefinition tower;
-    private final TowerFloorDefinition floor;
+    private final @Nullable TowerDefinition tower;
+    private final @Nullable TowerFloorDefinition floor;
     private final BlockPos towerOrigin;
+    private final @Nullable BlockPos arenaCenterOverride;
+    private final double arenaLeashRadius;
 
     private final UUID bossId;
     private final int totalBars;
@@ -73,6 +75,8 @@ public final class FloorBossController {
         this.tower = tower;
         this.floor = floor;
         this.towerOrigin = towerOrigin.immutable();
+        this.arenaCenterOverride = null;
+        this.arenaLeashRadius = TowerRules.INTERIOR_RADIUS - 2.0;
         this.bossId = boss.getUUID();
         this.totalBars = Math.max(1, floor.bossBars());
 
@@ -83,6 +87,36 @@ public final class FloorBossController {
         if (boss instanceof FloorBossBehavior behavior) {
             behavior.setManagedByTowerController(true);
         }
+    }
+
+    /** Creates a multi-bar FloorBossController for a non-tower arena boss (e.g. Red Gate bosses, §9). */
+    public static FloorBossController forArenaBoss(ServerLevel level, String arenaKey, BlockPos arenaCenter,
+                                                   double leashRadius, int totalBars, Mob boss) {
+        return new FloorBossController(arenaKey, arenaCenter, leashRadius, totalBars, boss);
+    }
+
+    private FloorBossController(String arenaKey, BlockPos arenaCenter, double leashRadius, int totalBars, Mob boss) {
+        this.instanceId = arenaKey;
+        this.tower = null;
+        this.floor = null;
+        this.towerOrigin = arenaCenter.immutable();
+        this.arenaCenterOverride = arenaCenter.immutable();
+        this.arenaLeashRadius = leashRadius;
+        this.bossId = boss.getUUID();
+        this.totalBars = Math.max(1, totalBars);
+
+        Component title = bossBarTitle(boss, 1, this.totalBars);
+        this.bossBar = new ServerBossEvent(title, barColorFor(1, this.totalBars), BossEvent.BossBarOverlay.NOTCHED_10);
+        this.bossBar.setProgress(1.0F);
+
+        if (boss instanceof FloorBossBehavior behavior) {
+            behavior.setManagedByTowerController(true);
+        }
+    }
+
+    private BlockPos resolvedArenaCenter() {
+        if (arenaCenterOverride != null) return arenaCenterOverride;
+        return TowerBuilder.floorArenaCenter(towerOrigin, tower, floor.floor());
     }
 
     public UUID bossId() {
@@ -236,20 +270,20 @@ public final class FloorBossController {
             boss.getNavigation().stop();
         }
 
-        // Leash boss safely inside its floor arena so it never glitches out through walls.
-        BlockPos center = TowerBuilder.floorArenaCenter(towerOrigin, tower, floor.floor());
+        // Leash boss safely inside its arena so it never glitches out through walls.
+        BlockPos center = resolvedArenaCenter();
         double dx = boss.getX() - (center.getX() + 0.5);
         double dz = boss.getZ() - (center.getZ() + 0.5);
-        double maxR = TowerRules.INTERIOR_RADIUS - 2.0;
+        double maxR = arenaLeashRadius;
         if (dx * dx + dz * dz > maxR * maxR || Math.abs(boss.getY() - center.getY()) > TowerRules.FLOOR_CLEAR_HEIGHT) {
-            boss.moveTo(center.getX() + 0.5, center.getY(), center.getZ() + 0.5, boss.getYRot(), 0.0F);
+            boss.moveTo(center.getX() + 0.5, center.getY() + 1.0, center.getZ() + 0.5, boss.getYRot(), 0.0F);
         }
 
         bossBar.setProgress(Math.max(0.0F, Math.min(1.0F, boss.getHealth() / boss.getMaxHealth())));
 
         // Prune dead guardians and tick wave respawns while the boss lives.
         pruneGuardians(level);
-        if (!floor.guardianPool().isEmpty() && !playersOnFloor.isEmpty()) {
+        if (floor != null && !floor.guardianPool().isEmpty() && !playersOnFloor.isEmpty()) {
             nextWaveTicks--;
             if (nextWaveTicks <= 0) {
                 nextWaveTicks = floor.waveIntervalTicks();
@@ -262,6 +296,7 @@ public final class FloorBossController {
     }
 
     private void spawnGuardianWave(ServerLevel level, Mob boss) {
+        if (floor == null) return;
         List<ResourceLocation> pool = floor.guardianPool();
         if (pool.isEmpty()) return;
         BlockPos center = TowerBuilder.floorArenaCenter(towerOrigin, tower, floor.floor());
@@ -336,7 +371,8 @@ public final class FloorBossController {
         activeGuardians.clear();
 
         // Also sweep any tagged orphaned guardians inside this floor's bounding box.
-        BlockPos center = TowerBuilder.floorArenaCenter(towerOrigin, tower, floor.floor());
+        if (floor == null) return;
+        BlockPos center = resolvedArenaCenter();
         AABB floorBox = new AABB(
                 center.getX() - TowerRules.OUTER_RADIUS, center.getY() - 2, center.getZ() - TowerRules.OUTER_RADIUS,
                 center.getX() + TowerRules.OUTER_RADIUS, center.getY() + TowerRules.FLOOR_HEIGHT, center.getZ() + TowerRules.OUTER_RADIUS);
