@@ -1,0 +1,10 @@
+{
+  "condition": { "type": "manual", "count": 1 },
+  "stat_bonuses": {
+    "strength": 2,
+    "agility": 2,
+    "vitality": 2,
+    "sense": 2,
+    "intelligence": 2
+  }
+}

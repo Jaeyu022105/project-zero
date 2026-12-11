@@ -523,6 +523,14 @@ public final class ModEntities {
                             .clientTrackingRange(16)
                             .build("last_magistrate"));
 
+    public static final RegistryObject<EntityType<com.projectzero.gates.proving.ProvingShadeEntity>> PROVING_SHADE =
+            ENTITIES.register("proving_shade",
+                    () -> EntityType.Builder.<com.projectzero.gates.proving.ProvingShadeEntity>of(
+                                    com.projectzero.gates.proving.ProvingShadeEntity::new, MobCategory.MONSTER)
+                            .sized(0.65F, 1.95F)
+                            .clientTrackingRange(14)
+                            .build("proving_shade"));
+
     // ---- Hidden Dungeon Guardians (§9, §24b) ----
     public static final RegistryObject<EntityType<com.projectzero.gates.hidden.StoneStatueEntity>> STONE_STATUE =
             ENTITIES.register("stone_statue",
@@ -619,6 +627,7 @@ public final class ModEntities {
         event.put(BRINE_LANCER.get(), com.projectzero.gates.red.mob.BrineLancerEntity.createAttributes().build());
         event.put(GULL_WRAITH.get(), com.projectzero.gates.red.mob.GullWraithEntity.createAttributes().build());
         event.put(LAST_MAGISTRATE.get(), com.projectzero.gates.red.mob.LastMagistrateEntity.createAttributes().build());
+        event.put(PROVING_SHADE.get(), com.projectzero.gates.proving.ProvingShadeEntity.createAttributes().build());
     }
 
     @SubscribeEvent

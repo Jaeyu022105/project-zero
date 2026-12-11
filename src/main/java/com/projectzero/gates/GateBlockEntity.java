@@ -42,6 +42,7 @@ public class GateBlockEntity extends BlockEntity {
     private long lastBossCheckTick = -1L;
     private int redSlot = -1;
     private String redWorldId = "";
+    private @Nullable java.util.UUID provingOwner = null;
 
     public GateBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.GATE_PORTAL.get(), pos, state);
@@ -66,6 +67,12 @@ public class GateBlockEntity extends BlockEntity {
     public boolean bossRespawned() { return bossRespawned; }
     public int redSlot() { return redSlot; }
     public String redWorldId() { return redWorldId; }
+    public @Nullable java.util.UUID provingOwner() { return provingOwner; }
+
+    public void setProvingOwner(@Nullable java.util.UUID owner) {
+        this.provingOwner = owner;
+        setChanged();
+    }
 
     public void configureRedGate(int redSlot, String redWorldId) {
         this.redSlot = redSlot;
@@ -197,6 +204,9 @@ public class GateBlockEntity extends BlockEntity {
             com.projectzero.gates.red.RedGateService.tickRedGateApproach(serverLevel, pos);
             return;
         }
+        if (state.getValue(GateBlock.PROVING)) {
+            return;
+        }
         GateService.tickAnchorGate(serverLevel, pos, state, be);
     }
 
@@ -221,6 +231,7 @@ public class GateBlockEntity extends BlockEntity {
         if (missingBossTicks > 0L) tag.putLong("MissingBossTicks", missingBossTicks);
         if (redSlot >= 0) tag.putInt("RedSlot", redSlot);
         if (!redWorldId.isEmpty()) tag.putString("RedWorldId", redWorldId);
+        if (provingOwner != null) tag.putUUID("ProvingOwner", provingOwner);
     }
 
     @Override
@@ -248,6 +259,7 @@ public class GateBlockEntity extends BlockEntity {
         this.missingBossTicks = Math.max(0L, tag.getLong("MissingBossTicks"));
         this.redSlot = tag.contains("RedSlot") ? tag.getInt("RedSlot") : -1;
         this.redWorldId = tag.getString("RedWorldId");
+        this.provingOwner = tag.hasUUID("ProvingOwner") ? tag.getUUID("ProvingOwner") : null;
     }
 
     @Override

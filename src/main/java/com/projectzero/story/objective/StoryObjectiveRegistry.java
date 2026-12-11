@@ -27,6 +27,7 @@ public final class StoryObjectiveRegistry {
         register(new EnterHiddenObjectiveHandler());
         register(new HiddenTrialObjectiveHandler());
         register(new TowerFloorObjectiveHandler());
+        register(new JobAdvancedObjectiveHandler());
     }
 
     public static void register(StoryObjectiveHandler handler) {

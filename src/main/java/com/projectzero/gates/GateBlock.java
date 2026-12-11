@@ -39,11 +39,13 @@ public class GateBlock extends Block implements EntityBlock {
     public static final BooleanProperty BROKEN = BooleanProperty.create("broken");
     /** Red Gate: rare anomalous rift leading to a fallen-civilization world instead of a cave dungeon (§9). */
     public static final BooleanProperty RED = BooleanProperty.create("red");
+    /** Proving Gate: solo white-edged job trial rift opened by the Association (§5). */
+    public static final BooleanProperty PROVING = BooleanProperty.create("proving");
 
     public GateBlock(Properties properties) {
         super(properties);
         registerDefaultState(stateDefinition.any().setValue(RANK, GateRank.E).setValue(EXIT, false)
-                .setValue(SEA, false).setValue(BROKEN, false).setValue(RED, false));
+                .setValue(SEA, false).setValue(BROKEN, false).setValue(RED, false).setValue(PROVING, false));
     }
 
     @Override
@@ -53,7 +55,7 @@ public class GateBlock extends Block implements EntityBlock {
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(RANK, EXIT, SEA, BROKEN, RED);
+        builder.add(RANK, EXIT, SEA, BROKEN, RED, PROVING);
     }
 
     /** Drawn by GateRiftRenderer as a swirling ring; the blocks themselves are invisible. */
@@ -113,7 +115,10 @@ public class GateBlock extends Block implements EntityBlock {
             double x = pos.getX() + random.nextDouble();
             double y = pos.getY() + random.nextDouble();
             double z = pos.getZ() + random.nextDouble();
-            int rgb = state.getValue(EXIT) ? 0x9FF4FF : state.getValue(RED) ? 0xE6222E : state.getValue(RANK).argb() & 0xFFFFFF;
+            int rgb = state.getValue(EXIT) ? 0x9FF4FF
+                    : state.getValue(PROVING) ? 0xEEF6FF
+                    : state.getValue(RED) ? 0xE6222E
+                    : state.getValue(RANK).argb() & 0xFFFFFF;
             level.addParticle(random.nextInt(4) == 0 ? Fx.spark(rgb, 1.2F) : Fx.mote(rgb, 1.4F),
                     x, y, z, (random.nextDouble() - 0.5) * 0.2, 0.03, (random.nextDouble() - 0.5) * 0.2);
         }

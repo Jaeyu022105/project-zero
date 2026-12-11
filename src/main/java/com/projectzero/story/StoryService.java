@@ -367,16 +367,20 @@ public final class StoryService {
         if (!isEnabled(player)) return;
         PlayerStory state = PlayerStory.get(player);
         if (!state.hasActiveStep()) {
-            // Seamless resume for players who paused at the end of Act III part 1 (first_drill) before part 2 landed.
-        if (state.hasFlag("act3_rise_paused") && !state.hasFlag("ashen_hand_exposed")) {
-            StoryAct act3 = StoryRegistry.act("act3_rise");
-            StoryStep recruiter = act3 != null ? act3.stepById("the_recruiter") : null;
-            if (act3 != null && recruiter != null && !state.isStepCompleted("act3_rise", "the_report")) {
-                state.setFlag("act3_rise_paused", false);
-                startActInternal(player, state, act3, recruiter, true);
-                return;
+            // Seamless resume for players who paused at the end of Act III part 1 (first_drill) or part 2 (the_report).
+            if (state.hasFlag("act3_rise_paused") && !state.hasFlag("act3_done")) {
+                StoryAct act3 = StoryRegistry.act("act3_rise");
+                if (act3 != null) {
+                    StoryStep resumeStep = state.hasFlag("ashen_hand_exposed")
+                            ? act3.stepById("the_proving")
+                            : act3.stepById("the_recruiter");
+                    if (resumeStep != null && !state.isStepCompleted("act3_rise", "act_end")) {
+                        state.setFlag("act3_rise_paused", false);
+                        startActInternal(player, state, act3, resumeStep, true);
+                        return;
+                    }
+                }
             }
-        }
 
         HunterRank rank = AssociationService.rank(player);
             int level = LevelingService.get(player).level();
@@ -441,9 +445,8 @@ public final class StoryService {
             return;
         }
 
-        // Act finished (or paused at end of an open-ended in-progress act like Act III Part 2).
+        // Act finished (or paused at end of an open-ended in-progress act).
         if (act.openEnded()) {
-            // TODO(act3-next): continue Act III (job trial) after the_report when that chapter lands.
             state.setFlag(act.id() + "_paused", true);
             state.clearActive();
             PlayerStory.saveTo(player, state);
@@ -473,17 +476,7 @@ public final class StoryService {
         }
 
         // Automatically advance to the next eligible act if one exists.
-        // Seamless resume for players who paused at the end of Act III part 1 (first_drill) before part 2 landed.
-        if (state.hasFlag("act3_rise_paused") && !state.hasFlag("ashen_hand_exposed")) {
-            StoryAct act3 = StoryRegistry.act("act3_rise");
-            StoryStep recruiter = act3 != null ? act3.stepById("the_recruiter") : null;
-            if (act3 != null && recruiter != null && !state.isStepCompleted("act3_rise", "the_report")) {
-                state.setFlag("act3_rise_paused", false);
-                startActInternal(player, state, act3, recruiter, true);
-                return;
-            }
-        }
-
+        // TODO(act4): auto-start Act IV when built (after act3_done).
         HunterRank rank = AssociationService.rank(player);
         int level = LevelingService.get(player).level();
         StoryAct nextAct = StoryRegistry.nextEligibleAct(rank, level, state.completedActs(), state.flags());

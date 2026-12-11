@@ -741,6 +741,10 @@ public final class GateService {
             com.projectzero.gates.red.RedGateService.onEnterRedGate(player, anchorPos, anchorBe);
             return;
         }
+        if (state.getValue(GateBlock.PROVING)) {
+            com.projectzero.gates.proving.ProvingGateService.onEnterProvingGate(player, anchorPos, anchorBe);
+            return;
+        }
 
         MinecraftServer server = player.getServer();
         if (server == null) return;

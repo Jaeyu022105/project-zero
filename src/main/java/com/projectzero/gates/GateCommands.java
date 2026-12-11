@@ -52,6 +52,17 @@ public final class GateCommands {
                                     ctx.getSource().sendSuccess(() -> Component.literal("Returned from dungeon."), false);
                                     return 1;
                                 }))
+                        .then(Commands.literal("proving")
+                                .executes(ctx -> {
+                                    ServerPlayer player = ctx.getSource().getPlayerOrException();
+                                    String err = com.projectzero.gates.proving.ProvingGateService.openProvingGate(player, true);
+                                    if (err != null) {
+                                        ctx.getSource().sendFailure(Component.literal(err));
+                                        return 0;
+                                    }
+                                    ctx.getSource().sendSuccess(() -> Component.literal("Opened a solo Proving Gate in the nearest plaza."), false);
+                                    return 1;
+                                }))
                         .then(Commands.literal("age")
                                 .then(Commands.argument("days", IntegerArgumentType.integer(1, 1000))
                                         .executes(ctx -> ageLookedAtGate(

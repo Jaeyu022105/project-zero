@@ -44,6 +44,8 @@ public class GateRiftRenderer implements BlockEntityRenderer<GateBlockEntity> {
     private static final int BROKEN_COLOR = 0xFF2020;
     /** Crimson palette for Red Gate rifts (§9). TODO(claude-art): bespoke red-gate rift textures/FX. */
     private static final int RED_GATE_COLOR = 0xE6222E;
+    /** White-edged palette for solo Proving Gate rifts (§5). TODO(claude-art): bespoke white-edged rift VFX. */
+    private static final int PROVING_GATE_COLOR = 0xEEF6FF;
 
     /** Last game tick each rift spawned its inflow motes (one batch per tick, not per frame). */
     private static final Map<GateBlockEntity, Long> LAST_SPAWN = new WeakHashMap<>();
@@ -86,10 +88,11 @@ public class GateRiftRenderer implements BlockEntityRenderer<GateBlockEntity> {
         boolean sea = state.getValue(GateBlock.SEA);
         boolean broken = state.getValue(GateBlock.BROKEN);
         boolean red = state.getValue(GateBlock.RED);
+        boolean proving = state.getValue(GateBlock.PROVING);
         GateRank rank = state.getValue(GateBlock.RANK);
-        int rgb = exit ? EXIT_COLOR : red ? RED_GATE_COLOR : rank.argb() & 0xFFFFFF;
+        int rgb = exit ? EXIT_COLOR : proving ? PROVING_GATE_COLOR : red ? RED_GATE_COLOR : rank.argb() & 0xFFFFFF;
         float r = ((rgb >> 16) & 0xFF) / 255F, g = ((rgb >> 8) & 0xFF) / 255F, b = (rgb & 0xFF) / 255F;
-        int flowRgb = red ? RED_GATE_COLOR : sea ? SEA_COLOR : broken ? BROKEN_COLOR : rgb;
+        int flowRgb = proving ? PROVING_GATE_COLOR : red ? RED_GATE_COLOR : sea ? SEA_COLOR : broken ? BROKEN_COLOR : rgb;
         float sr = ((flowRgb >> 16) & 0xFF) / 255F, sg = ((flowRgb >> 8) & 0xFF) / 255F, sb = (flowRgb & 0xFF) / 255F;
 
         float radius = shape.radius();

@@ -7,7 +7,11 @@
   "required_level": 30,
   "required_flags": ["thornkeep_rumor"],
   "test_act": false,
-  "open_ended": true,
+  "open_ended": false,
+  "completion_lines": [
+    "story.projectzero.act.act3_rise.done1",
+    "story.projectzero.act.act3_rise.done2"
+  ],
   "steps": [
     {
       "id": "the_rumor",
@@ -164,6 +168,48 @@
           "association": 45,
           "lantern_wardens": 40
         }
+      }
+    },
+    {
+      "id": "the_proving",
+      "title": "story.projectzero.step.the_proving.title",
+      "objective": "story.projectzero.step.the_proving.objective",
+      "weaver_voice": false,
+      "objective_type": "JOB_ADVANCED",
+      "target": "any",
+      "count": 1
+    },
+    {
+      "id": "rank_b",
+      "title": "story.projectzero.step.rank_b.title",
+      "objective": "story.projectzero.step.rank_b.objective",
+      "system_lines": [
+        "story.projectzero.step.rank_b.sys1"
+      ],
+      "weaver_voice": false,
+      "objective_type": "REACH_LEVEL",
+      "target": "50",
+      "count": 50
+    },
+    {
+      "id": "act_end",
+      "title": "story.projectzero.step.act_end.title",
+      "objective": "story.projectzero.step.act_end.objective",
+      "dialogue_option": "story.projectzero.step.act_end.option",
+      "dialogue_lines": [
+        "story.projectzero.step.act_end.dlg1",
+        "story.projectzero.step.act_end.dlg2",
+        "story.projectzero.step.act_end.dlg3"
+      ],
+      "weaver_voice": false,
+      "objective_type": "TALK_TO",
+      "target": "mentor",
+      "count": 1,
+      "rewards": {
+        "xp": 6000,
+        "marks": 1000,
+        "title": "projectzero:risen",
+        "flags": ["act3_done"]
       }
     }
   ]

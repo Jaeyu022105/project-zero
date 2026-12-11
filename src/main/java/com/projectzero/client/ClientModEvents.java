@@ -111,6 +111,7 @@ public final class ClientModEvents {
         event.registerEntityRenderer(ModEntities.BRINE_LANCER.get(), com.projectzero.client.mob.BrineLancerRenderer::new);
         event.registerEntityRenderer(ModEntities.GULL_WRAITH.get(), com.projectzero.client.mob.GullWraithRenderer::new);
         event.registerEntityRenderer(ModEntities.LAST_MAGISTRATE.get(), com.projectzero.client.mob.LastMagistrateRenderer::new);
+        event.registerEntityRenderer(ModEntities.PROVING_SHADE.get(), com.projectzero.client.mob.ProvingShadeRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.GATE_PORTAL.get(), GateRiftRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.BOUNTY_BOARD.get(), BountyBoardRenderer::new);
     }

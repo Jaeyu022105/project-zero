@@ -297,6 +297,7 @@ public class AssociationStaffEntity extends PathfinderMob implements DialogueSpe
         return view(
                 Component.translatable("dialogue.projectzero.association.receptionist.greet_registered", rank.name()),
                 List.of(
+                        opt("proving_gate", "dialogue.projectzero.association.receptionist.choice.proving_gate", OptionKind.ACTION),
                         opt("guild", "dialogue.projectzero.association.receptionist.choice.guild", OptionKind.ACTION),
                         opt("rank", "dialogue.projectzero.association.receptionist.choice.rank", OptionKind.TALK),
                         opt("bounties", "dialogue.projectzero.association.receptionist.choice.bounties", OptionKind.TALK),
@@ -367,6 +368,18 @@ public class AssociationStaffEntity extends PathfinderMob implements DialogueSpe
                     Component.translatable("dialogue.projectzero.association.receptionist.appraiser"),
                     backAndBye()
             );
+            case "proving_gate" -> handleReceptionistProving(player);
+            case "confirm_proving_gate" -> {
+                String err = com.projectzero.gates.proving.ProvingGateService.openProvingGate(player, false);
+                if (err != null) {
+                    yield view(Component.literal(err), backAndBye());
+                }
+                yield view(
+                        Component.translatable("dialogue.projectzero.association.receptionist.proving_opened",
+                                com.projectzero.gates.proving.ProvingRules.FEE),
+                        backAndBye()
+                );
+            }
             case "guild" -> handleReceptionistGuild(player);
             case "found_guild_open" -> {
                 String err = com.projectzero.guilds.GuildService.validateFoundingPrerequisites(player);
@@ -406,6 +419,23 @@ public class AssociationStaffEntity extends PathfinderMob implements DialogueSpe
             }
             default -> null;
         };
+    }
+
+    private DialogueView handleReceptionistProving(ServerPlayer player) {
+        String err = com.projectzero.gates.proving.ProvingGateService.validateRequest(player);
+        if (err != null) {
+            return view(Component.translatable("dialogue.projectzero.association.receptionist.proving_blocked",
+                    com.projectzero.gates.proving.ProvingRules.FEE, err), backAndBye());
+        }
+        return view(
+                Component.translatable("story.projectzero.step.the_proving.receptionist"),
+                List.of(
+                        opt("confirm_proving_gate", "dialogue.projectzero.association.receptionist.choice.confirm_proving",
+                                OptionKind.ACTION, com.projectzero.gates.proving.ProvingRules.FEE),
+                        opt("back", "dialogue.projectzero.choice.back", OptionKind.TALK),
+                        opt("bye", "dialogue.projectzero.choice.goodbye", OptionKind.LEAVE)
+                )
+        );
     }
 
     private DialogueView handleReceptionistGuild(ServerPlayer player) {
