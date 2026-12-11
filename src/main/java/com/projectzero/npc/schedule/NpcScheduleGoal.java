@@ -26,6 +26,9 @@ public final class NpcScheduleGoal<T extends PathfinderMob & ScheduledNpc> exten
     private int recheckCooldown = 0;
     private int activityAnimTimer = 0;
     private @Nullable ScheduleBlock lastBlock = null;
+    /** Cached personal spot near a shared anchor, so NPCs that share a place don't stack on one block. */
+    private @Nullable BlockPos spreadAnchor = null;
+    private @Nullable BlockPos spreadSpot = null;
 
     public NpcScheduleGoal(T npc) {
         this.npc = npc;
@@ -67,6 +70,11 @@ public final class NpcScheduleGoal<T extends PathfinderMob & ScheduledNpc> exten
 
         BlockPos target = npc.resolveDestination(block, dayTime);
         if (target == null) return;
+        // Places like the tavern room are shared by many NPCs: each one takes its own free spot
+        // around the anchor instead of everyone walking onto the same block (owner playtest 2026-12-11).
+        if (block != ScheduleBlock.WORK && !(block == ScheduleBlock.SLEEP && findNearestBed(target) != null)) {
+            target = personalSpot(target);
+        }
 
         double distSqr = npc.blockPosition().distSqr(target);
         if (distSqr > ScheduleRules.ARRIVAL_DISTANCE_SQR) {
@@ -150,6 +158,45 @@ public final class NpcScheduleGoal<T extends PathfinderMob & ScheduledNpc> exten
         double tx = anchor.getX() + 0.5 + Math.cos(angle) * r;
         double tz = anchor.getZ() + 0.5 + Math.sin(angle) * r;
         npc.getNavigation().moveTo(tx, anchor.getY(), tz, speed);
+    }
+
+    private BlockPos personalSpot(BlockPos anchor) {
+        if (anchor.equals(spreadAnchor) && spreadSpot != null && !crowded(spreadSpot)) return spreadSpot;
+        spreadAnchor = anchor.immutable();
+        spreadSpot = anchor.immutable();
+        int seed = npc.getUUID().hashCode();
+        int r = ScheduleRules.SPREAD_RADIUS;
+        // Walk outward in rings, starting at a per-NPC angle so the same NPC tends to keep the same spot.
+        for (int ring = 1; ring <= r; ring++) {
+            int steps = ring * 8;
+            int start = Math.floorMod(seed, steps);
+            for (int i = 0; i < steps; i++) {
+                double a = (start + i) * (Math.PI * 2.0 / steps);
+                int dx = (int) Math.round(Math.cos(a) * ring);
+                int dz = (int) Math.round(Math.sin(a) * ring);
+                for (int dy = -1; dy <= 1; dy++) {
+                    BlockPos c = anchor.offset(dx, dy, dz);
+                    if (standable(c) && !crowded(c)) {
+                        spreadSpot = c.immutable();
+                        return spreadSpot;
+                    }
+                }
+            }
+        }
+        return spreadSpot;
+    }
+
+    private boolean standable(BlockPos feet) {
+        var level = npc.level();
+        return level.getBlockState(feet.below()).isFaceSturdy(level, feet.below(), net.minecraft.core.Direction.UP)
+                && level.getBlockState(feet).getCollisionShape(level, feet).isEmpty()
+                && level.getBlockState(feet.above()).getCollisionShape(level, feet.above()).isEmpty();
+    }
+
+    private boolean crowded(BlockPos spot) {
+        AABB box = new AABB(spot).inflate(ScheduleRules.SPREAD_MIN_GAP, 0.5, ScheduleRules.SPREAD_MIN_GAP);
+        return !npc.level().getEntitiesOfClass(PathfinderMob.class, box,
+                m -> m != npc && m.isAlive() && m instanceof ScheduledNpc).isEmpty();
     }
 
     private boolean faceNearbyNpc() {

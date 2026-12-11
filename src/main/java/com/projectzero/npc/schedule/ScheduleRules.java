@@ -42,6 +42,10 @@ public final class ScheduleRules {
     public static final int RECHECK_INTERVAL_TICKS = 40;
     public static final int ACTIVITY_ANIM_INTERVAL_TICKS = 70;
     public static final int BED_SEARCH_RADIUS = 5;
+    /** How far (blocks) an NPC looks around a shared place for its own free standing spot. */
+    public static final int SPREAD_RADIUS = 5;
+    /** Minimum gap (blocks) kept between NPCs sharing a place. */
+    public static final double SPREAD_MIN_GAP = 0.9;
 
     // ---- Tavern gossip pacing ----
     public static final long GOSSIP_COOLDOWN_TICKS = 240L;

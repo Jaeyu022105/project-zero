@@ -66,6 +66,9 @@ public class NpcHumanoidModel<T extends PathfinderMob> extends PlayerModel<T> {
         super.setupAnim(entity, limbSwing, limbSwingAmount, ageInTicks, netHeadYaw, headPitch);
 
         // Reset pixel offsets modified on previous frames before layering this frame's pose.
+        // Vanilla setupAnim never resets head.zRot, so the additive weight shift below used to
+        // pile up frame after frame until the head was rolled over onto its side.
+        head.zRot = 0.0F;
         head.y = 0.0F;
         body.y = 0.0F;
         rightArm.y = 2.0F;
