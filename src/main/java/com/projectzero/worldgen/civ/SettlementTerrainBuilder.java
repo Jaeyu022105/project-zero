@@ -132,7 +132,9 @@ public final class SettlementTerrainBuilder {
 
         set(level, clip, wx, y, wz, pal.plazaStone(rng), flags);
         fillUnder(level, clip, wx, y, wz, Blocks.DIRT.defaultBlockState(), flags);
-        clearRoadHeadroom(level, clip, wx, y, wz, 5, flags);
+        // Where the plaza sits below the hill, clear all the way up through the natural ground (plus headroom);
+        // a fixed 5 left a dirt overhang along the uphill edge of the square.
+        clearRoadHeadroom(level, clip, wx, y, wz, Math.max(5, natY - y + 3), flags);
     }
 
     private static void placeRoadColumn(LevelAccessor level, SettlementPlan plan, BiomeCivPalette pal,
