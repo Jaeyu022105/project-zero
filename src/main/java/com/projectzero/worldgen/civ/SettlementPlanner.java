@@ -183,19 +183,22 @@ public final class SettlementPlanner {
         int buildableCells = 0;
         int waterCells = 0;
 
-        for (int gz = 0; gz < gridSize; gz++) {
-            int wz = gridOriginZ + gz * GRID_STEP;
-            for (int gx = 0; gx < gridSize; gx++) {
-                int wx = gridOriginX + gx * GRID_STEP;
-                int idx = gz * gridSize + gx;
+        // Terrain sampling is the slow part (each sample runs the noise column; the owner's log showed 18 s
+        // for a Tier 1 plan). Rows are sampled in parallel (the generator is thread-safe: worldgen calls it from
+        // many threads), and the ocean floor is only sampled where the surface is low enough to be water.
+        final int fGridSize = gridSize, fOriginX = gridOriginX, fOriginZ = gridOriginZ;
+        java.util.stream.IntStream.range(0, gridSize).parallel().forEach(gz -> {
+            int wz = fOriginZ + gz * GRID_STEP;
+            for (int gx = 0; gx < fGridSize; gx++) {
+                int wx = fOriginX + gx * GRID_STEP;
+                int idx = gz * fGridSize + gx;
                 int sy = sampler.surfaceY(wx, wz);
-                int fy = sampler.oceanFloorY(wx, wz);
-                boolean isW = sy <= SEA_LEVEL && fy < sy;
+                boolean isW = sy <= SEA_LEVEL && sampler.oceanFloorY(wx, wz) < sy;
                 heights[idx] = sy;
                 water[idx] = isW;
-                if (isW) waterCells++;
             }
-        }
+        });
+        for (boolean w : water) if (w) waterCells++;
 
         // Compute slope per cell and pick the gentlest dry pocket near anchor for the Market Square.
         int[] slopes = new int[gridSize * gridSize];

@@ -125,6 +125,23 @@ public final class DrownedColonnadeBuilder {
             totalBuilt += ensureChunksAround(level, rec, plan, pal, sp.blockPosition(),
                     RedGateRules.STREAM_CHUNK_RADIUS, budget - totalBuilt);
         }
+        // Landmarks must read from anywhere (owner ask: the temple tree towers over everything, the floating
+        // fragments hang where you can see them). Building only around players left them invisible until you
+        // were ~100 blocks away, so spare budget pre-builds the landmark chunks in the background, nearest first.
+        if (totalBuilt < budget) {
+            List<BlockPos> landmarks = new java.util.ArrayList<>();
+            landmarks.add(plan.templeTreeCenter);
+            landmarks.add(plan.bossHallPos);
+            landmarks.add(plan.cliffCityBase);
+            for (DrownedColonnadePlan.SkyFragment f : plan.skyFragments) landmarks.add(f.center());
+            BlockPos ref = players.get(0).blockPosition();
+            landmarks.sort(java.util.Comparator.comparingDouble(p -> p.distSqr(ref)));
+            for (BlockPos lm : landmarks) {
+                if (totalBuilt >= budget) break;
+                totalBuilt += ensureChunksAround(level, rec, plan, pal, lm,
+                        RedGateRules.LANDMARK_CHUNK_RADIUS, budget - totalBuilt);
+            }
+        }
         if (totalBuilt > 0) {
             data.setDirty();
         }

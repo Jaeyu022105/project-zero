@@ -92,7 +92,7 @@ public final class TownService {
         SettlementPlanner.TerrainSampler sampler = SettlementPlanner.fromGenerator(
                 level.getChunkSource().getGenerator(), level, level.getChunkSource().randomState());
         CivilizationTier tier1 = CivilizationTierRegistry.tier(1);
-        int evalRadius = tier1.minDiameter() / 2;
+        int evalRadius = tier1.maxDiameter() / 2;
 
         int step = TownRules.SPAWN_SEARCH_STEP;
         int maxRings = TownRules.SPAWN_SEARCH_RADIUS / step;

@@ -5831,3 +5831,26 @@ Seed 2 (`0x99F8E7D6C5B4A321`, `forest_edge`, northern lake bay, 36 buildings, 11
 
 **Remaining Recommendations**
 - In-game check on a fresh world: spawn town and a worldgen town in a forest biome; look for leftover floating leaves at the town edge (canopy BFS reaches 6 leaves out, but leaves in unloaded neighbour chunks are skipped).
+
+---
+
+### Session Log — 2026-12-11 (Claude: review of Gemini's settlements + red gate batch)
+
+**Context & Direction Check**
+- Owner asked for everything Gemini misunderstood, not only the village. Checked against the prompts `gemini-settlements-v2.md` and the owner rules, plus the owner's own world log.
+
+**Changes Made**
+- `SettlementPlanner.plan`: terrain sampling runs rows in parallel and only samples the ocean floor where the surface is at or below sea level. The owner's world logged an 18.3 s Tier 1 plan (the earlier session log's "10 ms" came from a `PlanSmokeRunner` that is not in the repo, so it never measured real noise sampling).
+- Site scoring (`FrontierTownStructure`, `TownService` spawn search) now checks the tier's max radius, not the min, so a town's outer ring no longer lands on hills or water the search never looked at.
+- `SettlementTerrainBuilder.placeSquareColumn`: clears the whole hillside above a sunken square (was a fixed 5 blocks).
+- `ProvingShadeEntity`: the Shade holds a copy of the challenger's actual weapon (never dropped). Staff fighters were facing a vanilla trident.
+- `DrownedColonnadeBuilder.tickStreamingAndSpawns`: spare chunk budget pre-builds the landmark chunks (temple tree, High Court, boss hall, every sky fragment, radius `RedGateRules.LANDMARK_CHUNK_RADIUS` = 3), so landmarks are visible from afar instead of appearing only within ~100 blocks.
+
+**Verification Executed**
+- Sandbox can't reach maven.minecraftforge.net; build runs on the owner's PC.
+
+**Remaining Recommendations (found, not fixed)**
+- The 3 vault "mini-bosses" are ordinary Chorister/Lancer/Gull-wraith mobs with a title, more health and levels: no move sets. They need real Souls-like patterns (next Gemini prompt).
+- The old red-world piece classes (`AqueductBridgePiece`, `ColossalTempleTreePiece`, `FloatingFragmentsPiece`, `LagoonTerrainPiece`, `SealedVaultPiece`, `StoneWheelPiece`, `SunkenColonnadePiece`, `TerracedCliffCityPiece`) are no longer called anywhere: v2 rebuilt every district from scratch in `DrownedColonnadeChunkBuilder`. Check in game that what the owner liked (aqueducts, cliff city, temple tree, fragments, stone wheels) still looks as good, then delete or reuse them.
+- Nobody has walked the v2 red world yet; the "audit clean" and timing claims are unchecked.
+- Tiers 2–4 are data only (as the prompt asked); cities/kingdoms don't generate yet.

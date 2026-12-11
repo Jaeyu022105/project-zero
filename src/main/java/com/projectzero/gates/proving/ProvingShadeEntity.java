@@ -131,6 +131,12 @@ public class ProvingShadeEntity extends Monster implements EnemyAttackMob, Floor
         if (wc == null) wc = WeaponClass.LONGSWORD;
         this.weaponClassName = wc.name();
         equipForWeaponClass(wc);
+        // A mirror holds what you hold: a staff fighter faces a staff, not a vanilla trident (owner rule:
+        // staff users carry staffs). The copy never drops.
+        if (!challenger.getMainHandItem().isEmpty()) {
+            setItemInHand(InteractionHand.MAIN_HAND, challenger.getMainHandItem().copyWithCount(1));
+            setDropChance(net.minecraft.world.entity.EquipmentSlot.MAINHAND, 0.0F);
+        }
         setCustomName(Component.translatable("entity.projectzero.proving_shade"));
     }
 

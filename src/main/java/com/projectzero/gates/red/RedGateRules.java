@@ -30,6 +30,9 @@ public final class RedGateRules {
     /** Maximum chunks built per server tick while streaming a red gate world. */
     public static final int CHUNKS_PER_TICK_BUDGET = 3;
 
+    /** Chunk radius pre-built around each landmark (temple tree, High Court, sky fragments) in the background. */
+    public static final int LANDMARK_CHUNK_RADIUS = 3;
+
     /** Player proximity radius (blocks) that triggers lazy district mob-zone spawning. */
     public static final double MOB_ZONE_WAKE_RADIUS = 104.0;
 

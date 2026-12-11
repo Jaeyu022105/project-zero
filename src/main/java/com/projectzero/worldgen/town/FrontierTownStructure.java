@@ -40,7 +40,7 @@ public class FrontierTownStructure extends Structure {
                 ctx.chunkGenerator(), ctx.heightAccessor(), ctx.randomState());
 
         // Fast site check via generator heightmap & biomeSource (never forces chunk loads!)
-        SettlementPlanner.SiteScore score = SettlementPlanner.scoreSite(sampler, x, z, tier1.minDiameter() / 2);
+        SettlementPlanner.SiteScore score = SettlementPlanner.scoreSite(sampler, x, z, tier1.maxDiameter() / 2);
         if (!score.suitable()) {
             return Optional.empty();
         }
