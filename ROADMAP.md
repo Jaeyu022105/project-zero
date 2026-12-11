@@ -85,7 +85,8 @@ Status: ✅ done · 🔨 in progress · ⏳ next · ⬜ later
 
 41. ⬜ **Staffs and brooms** (DESIGN-DOCUMENT §22i): staff weapon family and a broom; monks use them instead of tridents.
 42. ⬜ **NPC daily life for every NPC:** home, work and leisure places by time of day (pub after work, quarters at night); replaces sect anchor posts.
-43. ⬜ **Faction standing** (monks, elves, dwarves, Association, towns) with bands that unlock prices, lessons and quests.
+43. ✅ **Faction standing** (DESIGN-DOCUMENT §22i; built 2026-12-11): data-driven `data/projectzero/factions/*.json` (`hanging_mist`, `association`, `frontier_towns`, plus placeholder `elves` & `dwarves`), 7 bands (Hostile..Exalted), backward-compatible `NpcAffinity` wrapper, System band notices, gifts/trades/bounties/story/combat-assist/steal/attack/trial-fail hooks, shop price scaling, `StandingRequirement` gates on bounties/shops/sect lessons, `GRANDMASTER_BAND = EXALTED` hook, `StatusScreen` STANDING page (`PROTOCOL_VERSION` 48), and `/pz standing`. Placeholder icons `TODO(claude-art)`.
+43b. ✅ **Floor-style towers & Thornkeep** (DESIGN-DOCUMENT §21c, §24f step 4; built 2026-12-11): physical walkable overworld floor tower structure (`projectzero:floor_tower` / `thornkeep`), 5 per-theme floor builders, unbreakable `rift_seal` shell, alternating stairwells behind server-wide Floor Seals, `BossArenaLockService` sealed Raid Doors, multi-bar `FloorBossController` with style shifts & guardian waves, **Briarhold, the Tower's Heart** 3-bar boss, Act III part 1 (*The Stillwater Draught* + Ysolde daily trainer), and `/pz tower build|floor|reset`. Placeholder art `TODO(claude-art)`.
 44. ⬜ **Grandmaster paths:** very hard, one per character, unique stat per faction (monks: Martial Sum; elves: Spirit Affinity).
 45. ⬜ **Unique boss movesets** using each boss's body and arena (Houzhan's wall-to-wall leaps into a slam); our own moves, inspiration only.
 
