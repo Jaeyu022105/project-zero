@@ -1914,5 +1914,17 @@
   "message.projectzero.grandmaster.duel_yield_player": "You yielded at 15% HP. Rest and face the Sect Master again after the cooldown.",
   "message.projectzero.grandmaster.duel_win": "The Sect Master lowers the staff and bows. You have won The Duel.",
   "message.projectzero.grandmaster.completed": "Grandmaster Path complete. Sixth stat unlocked: Martial Sum (1). Title acquired: Grandmaster of the Hanging Mist.",
-  "message.projectzero.grandmaster.martial_sum_up": "Martial Sum increased to %s."
+  "message.projectzero.grandmaster.martial_sum_up": "Martial Sum increased to %s.",
+  "block.projectzero.bound_stone": "Bound Stone",
+  "block.projectzero.bound_deepslate": "Bound Deepslate",
+  "block.projectzero.bound_tuff": "Bound Tuff",
+  "block.projectzero.bound_blackstone": "Bound Blackstone",
+  "block.projectzero.bound_sandstone": "Bound Sandstone",
+  "block.projectzero.bound_prismarine": "Bound Prismarine",
+  "block.projectzero.bound_packed_ice": "Bound Packed Ice",
+  "block.projectzero.bound_mud_bricks": "Bound Mud Bricks",
+  "message.projectzero.instance.walls_do_not_yield": "The walls of this place do not yield.",
+  "message.projectzero.instance.returned_interior": "Returned to the gate's interior.",
+  "message.projectzero.instance.teleport_blocked": "Spatial distortion blocks that leap.",
+  "message.projectzero.instance.height_capped": "The sky above this world refuses further ascent."
 }

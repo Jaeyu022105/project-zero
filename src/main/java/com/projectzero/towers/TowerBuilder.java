@@ -164,8 +164,8 @@ public final class TowerBuilder {
                     TowerFloorTheme.set(level, new BlockPos(cx + dx, fy, cz + dz), clip, slateTile);
 
                     if (dist > innerR) {
-                        // Wall thickness: innerR+1 = inner slate, outerR-1 = unbreakable rift_seal core, outerR = outer slate.
-                        boolean isSealCore = dist >= (outerR - 1.5) && dist <= (outerR - 0.5);
+                        // Wall thickness: inner slate, wide continuous unbreakable rift_seal core (zero diagonal gaps), outer slate.
+                        boolean isSealCore = dist >= (outerR - 2.2) && dist <= (outerR - 0.4);
                         for (int y = fy + 1; y <= topWallY; y++) {
                             BlockState wallBlock;
                             if (isSealCore) {
@@ -420,8 +420,10 @@ public final class TowerBuilder {
             for (int ox = -1; ox <= 1; ox++) {
                 for (int oz = -1; oz <= 1; oz++) {
                     if (Math.abs(ox) + Math.abs(oz) > 1) continue;
+                    BlockPos vp = new BlockPos(vx + ox, y, vz + oz);
+                    if (com.projectzero.instance.InstanceProtectionService.isUnbreakableSkin(level.getBlockState(vp))) continue;
                     BlockState st = ((dy + ox + oz) % 4 == 0) ? vineMoss : vineBark;
-                    TowerFloorTheme.set(level, new BlockPos(vx + ox, y, vz + oz), clip, st);
+                    TowerFloorTheme.set(level, vp, clip, st);
                 }
             }
 

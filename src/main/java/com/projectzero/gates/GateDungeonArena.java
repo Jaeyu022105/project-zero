@@ -288,6 +288,7 @@ public final class GateDungeonArena {
 
     /** One "other world" look. Blocks are picked with noise so patches read as strata. */
     private record World(String name, BlockState[] walls, BlockState[] floors, BlockState ceiling, BlockState deep,
+                         BlockState boundSkin,
                          BlockState[] ruin, BlockState ceilingLight, BlockState floorLight, BlockState hanging,
                          BlockState[] flora, BlockState wallGrowth, double crystals) {}
 
@@ -305,49 +306,49 @@ public final class GateDungeonArena {
         return switch (index) {
             case 0 -> new World("Crystal Grotto",
                     s(Blocks.TUFF, Blocks.CALCITE, Blocks.SMOOTH_BASALT), s(Blocks.TUFF, Blocks.CALCITE),
-                    b(Blocks.TUFF), b(Blocks.DEEPSLATE),
+                    b(Blocks.TUFF), b(Blocks.DEEPSLATE), b(ModBlocks.BOUND_TUFF.get()),
                     s(Blocks.TUFF_BRICKS, Blocks.CHISELED_TUFF_BRICKS, Blocks.POLISHED_TUFF),
                     b(Blocks.AMETHYST_BLOCK), b(Blocks.AMETHYST_CLUSTER), null,
                     s(Blocks.SMALL_AMETHYST_BUD, Blocks.MEDIUM_AMETHYST_BUD), Blocks.GLOW_LICHEN.defaultBlockState(), 2.2);
             case 1 -> new World("Sunken Ruins",
                     s(Blocks.PRISMARINE, Blocks.DARK_PRISMARINE, Blocks.PRISMARINE_BRICKS), s(Blocks.SAND, Blocks.GRAVEL, Blocks.CLAY),
-                    b(Blocks.DARK_PRISMARINE), b(Blocks.STONE),
+                    b(Blocks.DARK_PRISMARINE), b(Blocks.STONE), b(ModBlocks.BOUND_PRISMARINE.get()),
                     s(Blocks.PRISMARINE_BRICKS, Blocks.DARK_PRISMARINE, Blocks.PRISMARINE),
                     b(Blocks.SEA_LANTERN), b(Blocks.SEA_LANTERN), null,
                     s(Blocks.DEAD_BRAIN_CORAL, Blocks.DEAD_TUBE_CORAL, Blocks.DEAD_FIRE_CORAL), null, 1.0);
             case 2 -> new World("Fungal Hollow",
                     s(Blocks.MUD, Blocks.MOSS_BLOCK, Blocks.PACKED_MUD), s(Blocks.MOSS_BLOCK, Blocks.MYCELIUM, Blocks.ROOTED_DIRT),
-                    b(Blocks.MOSS_BLOCK), b(Blocks.DIRT),
+                    b(Blocks.MOSS_BLOCK), b(Blocks.DIRT), b(ModBlocks.BOUND_MUD_BRICKS.get()),
                     s(Blocks.MUD_BRICKS, Blocks.MOSSY_STONE_BRICKS, Blocks.PACKED_MUD),
                     b(Blocks.SHROOMLIGHT), b(Blocks.SHROOMLIGHT), b(Blocks.HANGING_ROOTS),
                     s(Blocks.BROWN_MUSHROOM, Blocks.RED_MUSHROOM, Blocks.MOSS_CARPET, Blocks.SHORT_GRASS), Blocks.GLOW_LICHEN.defaultBlockState(), 0.8);
             case 3 -> new World("Frozen Tomb",
                     s(Blocks.PACKED_ICE, Blocks.BLUE_ICE, Blocks.SNOW_BLOCK), s(Blocks.SNOW_BLOCK, Blocks.PACKED_ICE),
-                    b(Blocks.PACKED_ICE), b(Blocks.STONE),
+                    b(Blocks.PACKED_ICE), b(Blocks.STONE), b(ModBlocks.BOUND_PACKED_ICE.get()),
                     s(Blocks.STONE_BRICKS, Blocks.CRACKED_STONE_BRICKS, Blocks.POLISHED_DIORITE),
                     b(Blocks.SEA_LANTERN), b(Blocks.SOUL_LANTERN), null,
                     s(Blocks.SNOW), null, 1.2);
             case 4 -> new World("Ember Depths",
                     s(Blocks.BLACKSTONE, Blocks.BASALT, Blocks.SMOOTH_BASALT), s(Blocks.BLACKSTONE, Blocks.POLISHED_BLACKSTONE, Blocks.MAGMA_BLOCK),
-                    b(Blocks.BLACKSTONE), b(Blocks.BASALT),
+                    b(Blocks.BLACKSTONE), b(Blocks.BASALT), b(ModBlocks.BOUND_BLACKSTONE.get()),
                     s(Blocks.POLISHED_BLACKSTONE_BRICKS, Blocks.CRACKED_POLISHED_BLACKSTONE_BRICKS, Blocks.GILDED_BLACKSTONE),
                     b(Blocks.SHROOMLIGHT), b(Blocks.LANTERN), null,
                     s(Blocks.CRIMSON_ROOTS), null, 1.0);
             case 5 -> new World("Bone Ossuary",
                     s(Blocks.SOUL_SOIL, Blocks.BONE_BLOCK, Blocks.DEEPSLATE), s(Blocks.SOUL_SOIL, Blocks.SOUL_SAND),
-                    b(Blocks.DEEPSLATE), b(Blocks.DEEPSLATE),
+                    b(Blocks.DEEPSLATE), b(Blocks.DEEPSLATE), b(ModBlocks.BOUND_DEEPSLATE.get()),
                     s(Blocks.DEEPSLATE_BRICKS, Blocks.BONE_BLOCK, Blocks.CRACKED_DEEPSLATE_BRICKS),
                     b(Blocks.OCHRE_FROGLIGHT), b(Blocks.SOUL_LANTERN), null,
                     s(Blocks.COBWEB, Blocks.SKELETON_SKULL), null, 1.0);
             case 6 -> new World("Sculk Abyss",
                     s(Blocks.DEEPSLATE, Blocks.SCULK, Blocks.COBBLED_DEEPSLATE), s(Blocks.SCULK, Blocks.DEEPSLATE),
-                    b(Blocks.DEEPSLATE), b(Blocks.DEEPSLATE),
+                    b(Blocks.DEEPSLATE), b(Blocks.DEEPSLATE), b(ModBlocks.BOUND_DEEPSLATE.get()),
                     s(Blocks.REINFORCED_DEEPSLATE, Blocks.DEEPSLATE_TILES, Blocks.CHISELED_DEEPSLATE),
                     b(Blocks.VERDANT_FROGLIGHT), b(Blocks.SOUL_LANTERN), null,
                     s(Blocks.SCULK_SENSOR), Blocks.SCULK_VEIN.defaultBlockState(), 1.4);
             default -> new World("Mossy Crypt",
                     s(Blocks.STONE, Blocks.MOSSY_COBBLESTONE, Blocks.ANDESITE), s(Blocks.COBBLESTONE, Blocks.MOSSY_COBBLESTONE, Blocks.GRAVEL),
-                    b(Blocks.STONE), b(Blocks.STONE),
+                    b(Blocks.STONE), b(Blocks.STONE), b(ModBlocks.BOUND_STONE.get()),
                     s(Blocks.STONE_BRICKS, Blocks.MOSSY_STONE_BRICKS, Blocks.CRACKED_STONE_BRICKS),
                     b(Blocks.SHROOMLIGHT), b(Blocks.LANTERN), b(Blocks.CAVE_VINES_PLANT),
                     s(Blocks.MOSS_CARPET, Blocks.COBWEB), Blocks.GLOW_LICHEN.defaultBlockState(), 1.0);
@@ -441,6 +442,32 @@ public final class GateDungeonArena {
         boolean solid(int x, int y, int z) { byte v = get(x, y, z); return v >= 2; }
     }
 
+    /** Deterministic bounding box enclosing the entire carved cave + unbreakable outer skin of {@code slot}. */
+    public static net.minecraft.world.level.levelgen.structure.BoundingBox dungeonShellBox(int slot, GateSize size, boolean sea) {
+        Layout layout = layout(slot, size, sea);
+        int minX = Integer.MAX_VALUE, minY = Integer.MAX_VALUE, minZ = Integer.MAX_VALUE;
+        int maxX = Integer.MIN_VALUE, maxY = Integer.MIN_VALUE, maxZ = Integer.MIN_VALUE;
+        for (Cave c : layout.caves) {
+            int r = (int) Math.ceil(c.reach() * 1.25);
+            minX = Math.min(minX, c.x - r); maxX = Math.max(maxX, c.x + r);
+            minZ = Math.min(minZ, c.z - r); maxZ = Math.max(maxZ, c.z + r);
+            minY = Math.min(minY, c.floor - 2); maxY = Math.max(maxY, c.floor + c.h + 4);
+        }
+        for (Tunnel t : layout.tunnels) {
+            int tr = (int) Math.ceil(t.w * 1.35) + 2;
+            int bx = (int) Math.round(t.bendX);
+            int bz = (int) Math.round(t.bendZ);
+            minX = Math.min(minX, bx - tr); maxX = Math.max(maxX, bx + tr);
+            minZ = Math.min(minZ, bz - tr); maxZ = Math.max(maxZ, bz + tr);
+            int lowF = Math.min(t.a.floor, t.b.floor);
+            int highF = Math.max(t.a.floor, t.b.floor);
+            minY = Math.min(minY, lowF - 2); maxY = Math.max(maxY, highF + t.hgt + 3);
+        }
+        int m = SHELL + 2;
+        return new net.minecraft.world.level.levelgen.structure.BoundingBox(
+                minX - m, minY - m, minZ - m, maxX + m, maxY + m, maxZ + m);
+    }
+
     private static Grid carve(Layout layout, SimplexNoise noise) {
         int minX = Integer.MAX_VALUE, minY = Integer.MAX_VALUE, minZ = Integer.MAX_VALUE;
         int maxX = Integer.MIN_VALUE, maxY = Integer.MIN_VALUE, maxZ = Integer.MIN_VALUE;
@@ -448,7 +475,17 @@ public final class GateDungeonArena {
             int r = (int) Math.ceil(c.reach() * 1.25);
             minX = Math.min(minX, c.x - r); maxX = Math.max(maxX, c.x + r);
             minZ = Math.min(minZ, c.z - r); maxZ = Math.max(maxZ, c.z + r);
-            minY = Math.min(minY, c.floor - 2); maxY = Math.max(maxY, c.floor + c.h + 3);
+            minY = Math.min(minY, c.floor - 2); maxY = Math.max(maxY, c.floor + c.h + 4);
+        }
+        for (Tunnel t : layout.tunnels) {
+            int tr = (int) Math.ceil(t.w * 1.35) + 2;
+            int bx = (int) Math.round(t.bendX);
+            int bz = (int) Math.round(t.bendZ);
+            minX = Math.min(minX, bx - tr); maxX = Math.max(maxX, bx + tr);
+            minZ = Math.min(minZ, bz - tr); maxZ = Math.max(maxZ, bz + tr);
+            int lowF = Math.min(t.a.floor, t.b.floor);
+            int highF = Math.max(t.a.floor, t.b.floor);
+            minY = Math.min(minY, lowF - 2); maxY = Math.max(maxY, highF + t.hgt + 3);
         }
         int m = SHELL + 2;
         Grid g = new Grid(minX - m, minY - m, minZ - m, maxX + m, maxY + m, maxZ + m);
@@ -541,6 +578,11 @@ public final class GateDungeonArena {
         if (sea) placed += flood(level, g, water);
         decorate(level, g, layout, world, rank, size, random, water, surges);
         populate(level, slot, layout, g, rank, size, random, sea, surges);
+        com.projectzero.instance.InstanceProtectionService.registerDungeonBounds(
+                level, slot,
+                new net.minecraft.world.level.levelgen.structure.BoundingBox(
+                        g.x0, g.y0, g.z0, g.x0 + g.sx - 1, g.y0 + g.sy - 1, g.z0 + g.sz - 1),
+                BlockPos.containing(entranceSpawn(slot)));
         com.projectzero.gates.hidden.HiddenDungeonService.maybeBuildHiddenSection(level, slot, rank, size, sea);
 
         ProjectZero.LOGGER.info("[Gates] Built {} dungeon slot {} ({} {} surges={}): {} blocks in {} ms", world.name, slot,
@@ -568,7 +610,8 @@ public final class GateDungeonArena {
                         else if (g.air(x, y - 1, z)) s = w.ceiling;
                         else s = pick(w.walls, noise, x, y, z, 0.08);
                     } else {
-                        s = v == 2 + SHELL - 1 ? w.deep : pick(w.walls, noise, x, y, z, 0.08);
+                        // Outermost shell layer (v == 2 + SHELL - 1) is unbreakable themed bound_* rock.
+                        s = v == 2 + SHELL - 1 ? w.boundSkin : pick(w.walls, noise, x, y, z, 0.08);
                     }
                     level.setBlock(p.set(x, y, z), s, FLAGS);
                     count++;

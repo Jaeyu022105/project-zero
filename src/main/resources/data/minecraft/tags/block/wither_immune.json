@@ -1,0 +1,14 @@
+{
+  "replace": false,
+  "values": [
+    "projectzero:bound_stone",
+    "projectzero:bound_deepslate",
+    "projectzero:bound_tuff",
+    "projectzero:bound_blackstone",
+    "projectzero:bound_sandstone",
+    "projectzero:bound_prismarine",
+    "projectzero:bound_packed_ice",
+    "projectzero:bound_mud_bricks",
+    "projectzero:rift_seal"
+  ]
+}

@@ -30,7 +30,7 @@ import net.minecraft.world.level.block.state.properties.SlabType;
 public final class LibraryArena {
     private LibraryArena() {}
 
-    public static final int VERSION = 2;
+    public static final int VERSION = 3;
     public static final int Z_OFFSET = 10_000;
     public static final int SLOT_SPACING = 256;
 
@@ -56,23 +56,44 @@ public final class LibraryArena {
         if (level.getBlockState(marker).is(Blocks.LODESTONE)) return;
         build(level, c, RandomSource.create(slot * 31L + VERSION));
         level.setBlock(marker, Blocks.LODESTONE.defaultBlockState(), FLAGS);
+        com.projectzero.instance.InstanceProtectionService.registerLibrarySlotBounds(level, slot, false);
     }
 
     private static void build(ServerLevel level, BlockPos c, RandomSource random) {
         int cx = c.getX(), cz = c.getZ();
         int outer = RADIUS + 3;
+        double outerLimit = outer + 0.5;
+        BlockState skin = ModBlocks.BOUND_DEEPSLATE.get().defaultBlockState();
+        BlockState oculusCap = Blocks.BARRIER.defaultBlockState();
 
         for (int dx = -outer; dx <= outer; dx++) {
             for (int dz = -outer; dz <= outer; dz++) {
                 double d = Math.sqrt(dx * dx + dz * dz);
-                if (d > outer + 0.5) continue;
+                if (d > outerLimit) continue;
                 int x = cx + dx, z = cz + dz;
                 double angle = Math.toDegrees(Math.atan2(dz, dx)) + 180.0;
+
+                // Cardinal rim check guarantees a watertight outer unbreakable skin around the hall.
+                boolean isRim = Math.hypot(dx + 1, dz) > outerLimit
+                        || Math.hypot(dx - 1, dz) > outerLimit
+                        || Math.hypot(dx, dz + 1) > outerLimit
+                        || Math.hypot(dx, dz - 1) > outerLimit;
+
+                // --- unbreakable skin underneath the abyss floor ---
+                set(level, x, ABYSS_Y - 1, z, skin);
 
                 // --- abyss floor: dark tiles with two glowing rings ---
                 BlockState floor = Math.abs(d - 9) < 0.55 || Math.abs(d - 17) < 0.55
                         ? core() : (((dx + dz) & 1) == 0 ? Blocks.POLISHED_DEEPSLATE : Blocks.DEEPSLATE_TILES).defaultBlockState();
                 set(level, x, ABYSS_Y, z, floor);
+
+                // --- unbreakable outer wall skin backing the bookshelves (overlaps dome rim cleanly) ---
+                if (isRim || d > RADIUS + 2.0) {
+                    for (int y = ABYSS_Y; y <= WALL_TOP + 6; y++) {
+                        set(level, x, y, z, skin);
+                    }
+                    continue;
+                }
 
                 // --- pedestal ---
                 if (d <= PEDESTAL_RADIUS) {
@@ -119,16 +140,18 @@ public final class LibraryArena {
                     }
                 }
 
-                // --- dome ---
+                // --- dome (with unbreakable outer skin cap) ---
                 if (d <= RADIUS + 2.5) {
                     double h = DOME_HEIGHT * Math.sqrt(Math.max(0, 1 - (d * d) / ((RADIUS + 2.5) * (RADIUS + 2.5))));
                     int y = WALL_TOP + (int) Math.round(h);
                     if (d <= 3.5) {
                         set(level, x, y, z, ModBlocks.AWAKENING_CRYSTAL.get().defaultBlockState());   // oculus
+                        set(level, x, y + 1, z, oculusCap);
                     } else {
                         boolean rib = (angle % 30) < 3;
                         set(level, x, y, z, rib ? Blocks.DARK_OAK_LOG.defaultBlockState() : Blocks.DEEPSLATE_TILES.defaultBlockState());
-                        set(level, x, y + 1, z, Blocks.DEEPSLATE_BRICKS.defaultBlockState());
+                        set(level, x, y + 1, z, skin);
+                        set(level, x, y + 2, z, skin);
                     }
                 }
             }

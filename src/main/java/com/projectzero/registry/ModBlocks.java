@@ -203,6 +203,26 @@ public final class ModBlocks {
                     .noLootTable()
                     .sound(SoundType.STONE)));
 
+    /** Unbreakable, blast-proof outer skin block family for instanced dimensions (reuses vanilla rock textures via model parents). */
+    public static final RegistryObject<Block> BOUND_STONE = registerBoundStone("bound_stone", MapColor.STONE, SoundType.STONE);
+    public static final RegistryObject<Block> BOUND_DEEPSLATE = registerBoundStone("bound_deepslate", MapColor.DEEPSLATE, SoundType.DEEPSLATE);
+    public static final RegistryObject<Block> BOUND_TUFF = registerBoundStone("bound_tuff", MapColor.TERRACOTTA_GRAY, SoundType.TUFF);
+    public static final RegistryObject<Block> BOUND_BLACKSTONE = registerBoundStone("bound_blackstone", MapColor.COLOR_BLACK, SoundType.STONE);
+    public static final RegistryObject<Block> BOUND_SANDSTONE = registerBoundStone("bound_sandstone", MapColor.SAND, SoundType.STONE);
+    public static final RegistryObject<Block> BOUND_PRISMARINE = registerBoundStone("bound_prismarine", MapColor.COLOR_CYAN, SoundType.STONE);
+    public static final RegistryObject<Block> BOUND_PACKED_ICE = registerBoundStone("bound_packed_ice", MapColor.ICE, SoundType.GLASS);
+    public static final RegistryObject<Block> BOUND_MUD_BRICKS = registerBoundStone("bound_mud_bricks", MapColor.TERRACOTTA_LIGHT_GRAY, SoundType.MUD_BRICKS);
+
+    private static RegistryObject<Block> registerBoundStone(String name, MapColor color, SoundType sound) {
+        return BLOCKS.register(name, () -> new com.projectzero.instance.BoundStoneBlock(
+                BlockBehaviour.Properties.of()
+                        .mapColor(color)
+                        .strength(-1.0F, 3600000.0F)
+                        .noLootTable()
+                        .sound(sound)
+                        .pushReaction(PushReaction.BLOCK)));
+    }
+
     private static BlockBehaviour.Properties crystalProperties(int light) {
         return BlockBehaviour.Properties.of()
                 .mapColor(MapColor.COLOR_LIGHT_BLUE)

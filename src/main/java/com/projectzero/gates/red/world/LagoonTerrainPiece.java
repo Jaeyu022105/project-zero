@@ -19,10 +19,15 @@ public final class LagoonTerrainPiece {
         int wy = origin.getY();
         int oz = origin.getZ();
         int r2 = radius * radius;
+        int wallOuter = (radius - 1) * (radius - 1);
         int wallInner = (radius - 2) * (radius - 2);
+        int floorSealY = wy - com.projectzero.instance.InstanceRules.RED_WORLD_FLOOR_DEPTH;
+        int ceilY = wy + com.projectzero.instance.InstanceRules.RED_WORLD_CEILING_OFFSET;
+        BlockState boundSkin = com.projectzero.registry.ModBlocks.BOUND_STONE.get().defaultBlockState();
+        BlockState skyCap = Blocks.BARRIER.defaultBlockState();
         BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
 
-        // Base bedrock + lagoon basin + sculpted sand bars + outer fog wall ring.
+        // Base unbreakable bound_stone floor + lagoon basin + sculpted sand bars + solid fog wall + sky ceiling.
         for (int dx = -radius; dx <= radius; dx++) {
             for (int dz = -radius; dz <= radius; dz++) {
                 int d2 = dx * dx + dz * dz;
@@ -31,12 +36,27 @@ public final class LagoonTerrainPiece {
                 int x = ox + dx;
                 int z = oz + dz;
 
-                // Outer fog wall rim (playable right up to it; boundary pushback also enforced in RedGateEvents).
+                // Cardinal rim check guarantees zero discrete-circle gaps on the outer skin.
+                boolean isRim = ((dx + 1) * (dx + 1) + dz * dz > r2)
+                        || ((dx - 1) * (dx - 1) + dz * dz > r2)
+                        || (dx * dx + (dz + 1) * (dz + 1) > r2)
+                        || (dx * dx + (dz - 1) * (dz - 1) > r2);
+
+                // Solid unbreakable outer wall ring (bound_stone) from floorSealY all the way up to ceilY.
+                if (isRim || d2 >= wallOuter) {
+                    for (int y = floorSealY; y <= ceilY; y++) {
+                        level.setBlock(m.set(x, y, z), boundSkin, Block.UPDATE_CLIENTS);
+                    }
+                    continue;
+                }
+
+                // Inner misty fog wall face (playable right up to it; backed immediately by bound_stone).
                 if (d2 >= wallInner) {
-                    level.setBlock(m.set(x, wy - 5, z), Blocks.BEDROCK.defaultBlockState(), Block.UPDATE_CLIENTS);
-                    for (int y = wy - 4; y <= wy + 24; y++) {
+                    level.setBlock(m.set(x, floorSealY, z), boundSkin, Block.UPDATE_CLIENTS);
+                    for (int y = floorSealY + 1; y < ceilY; y++) {
                         level.setBlock(m.set(x, y, z), pal.fogWall(), Block.UPDATE_CLIENTS);
                     }
+                    level.setBlock(m.set(x, ceilY, z), skyCap, Block.UPDATE_CLIENTS);
                     continue;
                 }
 
@@ -71,9 +91,9 @@ public final class LagoonTerrainPiece {
                     floorY = wy - 4; // Deeper lagoon channel
                 }
 
-                // Bedrock seal beneath sea floor
-                level.setBlock(m.set(x, wy - 6, z), Blocks.BEDROCK.defaultBlockState(), Block.UPDATE_CLIENTS);
-                for (int y = wy - 5; y < floorY; y++) {
+                // Unbreakable bound_stone seal beneath the entire lagoon + invisible sky cap overhead.
+                level.setBlock(m.set(x, floorSealY, z), boundSkin, Block.UPDATE_CLIENTS);
+                for (int y = floorSealY + 1; y < floorY; y++) {
                     level.setBlock(m.set(x, y, z), pal.lagoonBed(), Block.UPDATE_CLIENTS);
                 }
                 BlockState surface = (floorY >= wy - 1) ? pal.sandBar() : pal.lagoonBed();
@@ -84,6 +104,7 @@ public final class LagoonTerrainPiece {
                         level.setBlock(m.set(x, y, z), pal.water(), Block.UPDATE_CLIENTS);
                     }
                 }
+                level.setBlock(m.set(x, ceilY, z), skyCap, Block.UPDATE_CLIENTS);
             }
         }
 

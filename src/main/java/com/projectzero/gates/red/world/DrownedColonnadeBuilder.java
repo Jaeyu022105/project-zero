@@ -99,6 +99,10 @@ public final class DrownedColonnadeBuilder {
         rec.vaultPos = vaultPos;
         rec.bossHallPos = hallCenter;
 
+        // Register authoritative Red World bounds (perimeter wall, floor seal, sky ceiling, build cap).
+        com.projectzero.instance.InstanceProtectionService.registerRedWorldBounds(
+                level, rec.slot, origin, radius, rec.arrivalPos);
+
         // 11. Populate Aurelline mobs across the lagoon, colonnades, temple, and cliff approach
         populateMobs(level, rec, origin, colCentral, templePos, colEast, cliffBase, vaultGuardPos, rng);
 

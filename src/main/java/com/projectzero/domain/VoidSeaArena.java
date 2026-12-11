@@ -18,7 +18,7 @@ public final class VoidSeaArena {
     private VoidSeaArena() {}
 
     /** Bump to rebuild existing seas after changing the layout. */
-    public static final int VERSION = 1;
+    public static final int VERSION = 2;
     public static final int Z_OFFSET = -10_000;
     public static final int SLOT_SPACING = 256;
     /** The floor block layer. The player stands on SEA_Y + 1. */
@@ -47,15 +47,31 @@ public final class VoidSeaArena {
         if (level.getBlockState(versionMarker).is(Blocks.LODESTONE)) return;
         build(level, c, RandomSource.create(slot * 53L + VERSION));
         level.setBlock(versionMarker, done, FLAGS);
+        com.projectzero.instance.InstanceProtectionService.registerLibrarySlotBounds(level, slot, true);
     }
 
     private static void build(ServerLevel level, BlockPos c, RandomSource random) {
         BlockState sea = ModBlocks.VOID_SEA.get().defaultBlockState();
+        BlockState barrier = Blocks.BARRIER.defaultBlockState();
         int r2 = RADIUS * RADIUS;
+        int ceilY = SEA_Y + 32;
         for (int dx = -RADIUS; dx <= RADIUS; dx++) {
             for (int dz = -RADIUS; dz <= RADIUS; dz++) {
-                if (dx * dx + dz * dz > r2) continue;
-                level.setBlock(new BlockPos(c.getX() + dx, SEA_Y, c.getZ() + dz), sea, FLAGS);
+                int d2 = dx * dx + dz * dz;
+                if (d2 > r2) continue;
+                int x = c.getX() + dx;
+                int z = c.getZ() + dz;
+                level.setBlock(new BlockPos(x, SEA_Y, z), sea, FLAGS);
+                level.setBlock(new BlockPos(x, ceilY, z), barrier, FLAGS);
+                boolean isRim = ((dx + 1) * (dx + 1) + dz * dz > r2)
+                        || ((dx - 1) * (dx - 1) + dz * dz > r2)
+                        || (dx * dx + (dz + 1) * (dz + 1) > r2)
+                        || (dx * dx + (dz - 1) * (dz - 1) > r2);
+                if (isRim) {
+                    for (int y = SEA_Y + 1; y < ceilY; y++) {
+                        level.setBlock(new BlockPos(x, y, z), barrier, FLAGS);
+                    }
+                }
             }
         }
 

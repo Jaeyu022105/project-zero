@@ -56,14 +56,14 @@ public final class HiddenSectionBuilder {
         // Build the huge two-leaf stone door & carved frame (starts closed = step 0).
         buildGreatDoorFrame(level, doorCenter, pal);
 
-        // Descending passage from doorZ + 1 -> doorZ + PASSAGE_LENGTH, stepping down PASSAGE_DROP blocks.
+        // Descending passage from doorZ + 2 -> doorZ + 1 + PASSAGE_LENGTH, stepping down PASSAGE_DROP blocks.
         int passageLen = HiddenDungeonRules.PASSAGE_LENGTH;
         int drop = HiddenDungeonRules.PASSAGE_DROP;
         int hallFloorY = doorY - drop;
-        buildDescendingPassage(level, cx, doorY, doorZ + 1, passageLen, drop, pal);
+        buildDescendingPassage(level, cx, doorY, doorZ + 2, passageLen, drop, pal);
 
-        int cursorZ = doorZ + 1 + passageLen;
-        BlockPos passageEntry = new BlockPos(cx, hallFloorY + 1, doorZ + 4);
+        int cursorZ = doorZ + 2 + passageLen;
+        BlockPos passageEntry = new BlockPos(cx, hallFloorY + 1, doorZ + 5);
 
         // Build the 3 pluggable rule rooms connected by short corridors.
         int halfW = HiddenDungeonRules.ROOM_HALF_WIDTH;
@@ -112,6 +112,13 @@ public final class HiddenSectionBuilder {
         setSidePassageOpen(level, section, false);
         setTrialEntranceSealed(level, section, false);
 
+        // Expand the dungeon slot's authoritative instance bounds to enclose the entire Hidden Section.
+        com.projectzero.instance.InstanceProtectionService.expandDungeonBounds(
+                level, slot,
+                new net.minecraft.world.level.levelgen.structure.BoundingBox(
+                        cx - trialHalfW - 2, hallFloorY - 3, doorZ - 6,
+                        cx + trialHalfW + 8, doorY + HiddenDungeonRules.DOOR_HEIGHT + 3, cursorZ + trialLen + 2));
+
         return section;
     }
 
@@ -120,12 +127,31 @@ public final class HiddenSectionBuilder {
         int cx = doorCenter.getX();
         int fy = doorCenter.getY();
         int dz = doorCenter.getZ();
-        for (int dx = -4; dx <= 4; dx++) {
-            for (int z = dz - 4; z <= dz - 1; z++) {
-                level.setBlock(new BlockPos(cx + dx, fy, z), pal.floor, BULK_FLAGS);
-                level.setBlock(new BlockPos(cx + dx, fy - 1, z), pal.shell, BULK_FLAGS);
-                for (int dy = 1; dy <= HiddenDungeonRules.DOOR_HEIGHT + 1; dy++) {
-                    level.setBlock(new BlockPos(cx + dx, fy + dy, z), Blocks.AIR.defaultBlockState(), BULK_FLAGS);
+        int topClear = HiddenDungeonRules.DOOR_HEIGHT + 1;
+        for (int dx = -5; dx <= 5; dx++) {
+            for (int z = dz - 5; z <= dz - 1; z++) {
+                boolean rimX = Math.abs(dx) == 5;
+                boolean rimZ = z == dz - 5;
+                if (!rimX && !rimZ) {
+                    level.setBlock(new BlockPos(cx + dx, fy, z), pal.floor, BULK_FLAGS);
+                    level.setBlock(new BlockPos(cx + dx, fy - 1, z), pal.shell, BULK_FLAGS);
+                    for (int dy = 1; dy <= topClear; dy++) {
+                        level.setBlock(new BlockPos(cx + dx, fy + dy, z), Blocks.AIR.defaultBlockState(), BULK_FLAGS);
+                    }
+                    // Seal ceiling seam if the curved boss dome sloped below topClear here.
+                    BlockPos ceilPos = new BlockPos(cx + dx, fy + topClear + 1, z);
+                    if (level.getBlockState(ceilPos).isAir() || level.getBlockState(ceilPos.above()).isAir()) {
+                        level.setBlock(ceilPos, pal.shell, BULK_FLAGS);
+                    }
+                } else if (!rimZ) {
+                    // Wrap sides of recessed threshold with unbreakable skin if cave wall is thin or void.
+                    for (int dy = -1; dy <= topClear + 1; dy++) {
+                        BlockPos sidePos = new BlockPos(cx + dx, fy + dy, z);
+                        BlockPos outerSide = new BlockPos(cx + dx + Integer.signum(dx), fy + dy, z);
+                        if (level.getBlockState(sidePos).isAir() || level.getBlockState(outerSide).isAir()) {
+                            level.setBlock(sidePos, pal.shell, BULK_FLAGS);
+                        }
+                    }
                 }
             }
         }
@@ -197,15 +223,31 @@ public final class HiddenSectionBuilder {
                                                int length, int drop, Palette pal) {
         int halfW = 3;
         int ceilH = 6;
+        int doorTopY = topFloorY + HiddenDungeonRules.DOOR_HEIGHT + 2;
+        // Solid unbreakable collar at startZ - 1 (z = doorZ + 1) outside the doorway opening so door meets passage cleanly.
+        for (int dx = -5; dx <= 5; dx++) {
+            for (int y = topFloorY - 2; y <= doorTopY; y++) {
+                boolean inDoor = dx >= -3 && dx <= 2 && y >= topFloorY + 1 && y <= topFloorY + HiddenDungeonRules.DOOR_HEIGHT;
+                if (!inDoor) {
+                    BlockPos p = new BlockPos(cx + dx, y, startZ - 1);
+                    if (level.getBlockState(p).isAir()) {
+                        level.setBlock(p, pal.shell, BULK_FLAGS);
+                    }
+                }
+            }
+        }
+        int prevFy = topFloorY;
         for (int dz = 0; dz < length; dz++) {
             int stepDown = Math.min(drop, (dz * (drop + 1)) / Math.max(1, length - 2));
             int fy = topFloorY - stepDown;
+            int minY = Math.min(fy, prevFy) - 2;
+            int maxY = (dz == 0 ? doorTopY : topFloorY + ceilH + 1);
             int z = startZ + dz;
-            // Shell & walls
+            // Shell & walls (full vertical overlap at step-downs so zero diagonal/step gaps exist)
             for (int dx = -halfW - 1; dx <= halfW + 1; dx++) {
-                for (int y = fy - 1; y <= topFloorY + ceilH + 1; y++) {
-                    boolean isShell = Math.abs(dx) == halfW + 1 || y == fy - 1 || y == topFloorY + ceilH + 1;
-                    boolean isInterior = Math.abs(dx) <= halfW - 1 && y >= fy + 1 && y <= fy + ceilH;
+                for (int y = minY; y <= maxY; y++) {
+                    boolean isShell = Math.abs(dx) == halfW + 1 || y <= fy - 1 || y == maxY;
+                    boolean isInterior = Math.abs(dx) <= halfW - 1 && y >= fy + 1 && y <= (dz == 0 ? topFloorY + HiddenDungeonRules.DOOR_HEIGHT : fy + ceilH);
                     BlockPos p = new BlockPos(cx + dx, y, z);
                     if (isShell) {
                         level.setBlock(p, pal.shell, BULK_FLAGS);
@@ -213,10 +255,17 @@ public final class HiddenSectionBuilder {
                         level.setBlock(p, Blocks.AIR.defaultBlockState(), BULK_FLAGS);
                     } else if (y == fy) {
                         level.setBlock(p, pal.floor, BULK_FLAGS);
-                    } else if (y < fy) {
-                        level.setBlock(p, pal.shell, BULK_FLAGS);
                     } else {
                         level.setBlock(p, Math.abs(dx) == halfW ? pal.wall : pal.ceiling, BULK_FLAGS);
+                    }
+                }
+            }
+            // Extra collar around dz == 0 where the wider Great Door frame (dx=-5..4) narrows into the passage.
+            if (dz == 0) {
+                for (int dx = -5; dx <= 5; dx++) {
+                    if (Math.abs(dx) <= halfW + 1) continue;
+                    for (int y = minY; y <= doorTopY; y++) {
+                        level.setBlock(new BlockPos(cx + dx, y, z), pal.shell, BULK_FLAGS);
                     }
                 }
             }
@@ -224,6 +273,7 @@ public final class HiddenSectionBuilder {
                 level.setBlock(new BlockPos(cx - halfW + 1, fy + 4, z), Blocks.SOUL_LANTERN.defaultBlockState(), BULK_FLAGS);
                 level.setBlock(new BlockPos(cx + halfW - 1, fy + 4, z), Blocks.SOUL_LANTERN.defaultBlockState(), BULK_FLAGS);
             }
+            prevFy = fy;
         }
     }
 
@@ -390,32 +440,59 @@ public final class HiddenSectionBuilder {
 
         // Long return passage running north (-Z) from trialDoorZ back to bossExitZ, climbing back to bossFloorY.
         int totalZ = Math.max(1, trialDoorZ - bossExitZ);
-        for (int z = bossExitZ; z <= trialDoorZ; z++) {
-            int distFromTrial = trialDoorZ - z;
+        int prevFy = bossFloorY;
+        for (int z = bossExitZ - 2; z <= trialDoorZ + 2; z++) {
+            int clampedZ = Math.max(bossExitZ, Math.min(trialDoorZ, z));
+            int distFromTrial = trialDoorZ - clampedZ;
             int climb = (int) Math.round(((double) distFromTrial / totalZ) * (bossFloorY - trialFloorY));
             int fy = trialFloorY + climb;
+            boolean endCap = z == bossExitZ - 2 || z == trialDoorZ + 2;
+            int minY = Math.min(fy, prevFy) - 2;
+            int maxY = Math.max(fy, prevFy) + 5;
             for (int dx = -2; dx <= 2; dx++) {
-                for (int dy = -1; dy <= 5; dy++) {
-                    boolean shell = Math.abs(dx) == 2 || dy == -1 || dy == 5;
-                    BlockPos p = new BlockPos(corridorX + dx, fy + dy, z);
-                    if (shell) level.setBlock(p, pal.shell, BULK_FLAGS);
-                    else if (dy == 0) level.setBlock(p, pal.floor, BULK_FLAGS);
-                    else level.setBlock(p, Blocks.AIR.defaultBlockState(), BULK_FLAGS);
+                for (int y = minY; y <= maxY; y++) {
+                    boolean shell = endCap || Math.abs(dx) == 2 || y <= fy - 1 || y >= fy + 5;
+                    BlockPos p = new BlockPos(corridorX + dx, y, z);
+                    if (shell) {
+                        level.setBlock(p, pal.shell, BULK_FLAGS);
+                    } else if (y == fy) {
+                        level.setBlock(p, pal.floor, BULK_FLAGS);
+                    } else {
+                        level.setBlock(p, Blocks.AIR.defaultBlockState(), BULK_FLAGS);
+                    }
                 }
             }
-            if (z % 12 == 0) {
+            if (!endCap && z >= bossExitZ && z <= trialDoorZ && z % 12 == 0) {
                 level.setBlock(new BlockPos(corridorX, fy + 4, z), Blocks.SOUL_LANTERN.defaultBlockState(), BULK_FLAGS);
             }
+            prevFy = fy;
         }
 
-        // Short west branch (-X) opening cleanly into the boss cavern near returnSpot.
+        // Re-open the east entry mouth from the Trial Room branch into the north-south shaft cleanly.
+        for (int dz = -1; dz <= 1; dz++) {
+            for (int dy = 1; dy <= 4; dy++) {
+                level.setBlock(new BlockPos(corridorX - 2, trialFloorY + dy, trialDoorZ + dz), Blocks.AIR.defaultBlockState(), BULK_FLAGS);
+            }
+            level.setBlock(new BlockPos(corridorX - 2, trialFloorY, trialDoorZ + dz), pal.floor, BULK_FLAGS);
+        }
+
+        // Short west branch (-X) opening cleanly into the boss cavern near returnSpot, FULLY wrapped in unbreakable shell!
         int minX = Math.min(returnSpot.getX(), corridorX);
         int maxX = Math.max(returnSpot.getX(), corridorX);
         for (int x = minX; x <= maxX; x++) {
-            for (int dz = -1; dz <= 1; dz++) {
-                level.setBlock(new BlockPos(x, bossFloorY, bossExitZ + dz), pal.floor, BULK_FLAGS);
-                for (int dy = 1; dy <= 4; dy++) {
-                    level.setBlock(new BlockPos(x, bossFloorY + dy, bossExitZ + dz), Blocks.AIR.defaultBlockState(), BULK_FLAGS);
+            for (int dz = -2; dz <= 2; dz++) {
+                for (int dy = -1; dy <= 5; dy++) {
+                    boolean shell = Math.abs(dz) == 2 || dy == -1 || dy == 5;
+                    BlockPos p = new BlockPos(x, bossFloorY + dy, bossExitZ + dz);
+                    if (shell) {
+                        // Keep the north-south return shaft open where the west branch joins it.
+                        if (x >= corridorX - 1 && x <= corridorX + 1 && dz == 2 && dy >= 0 && dy <= 4) continue;
+                        level.setBlock(p, pal.shell, BULK_FLAGS);
+                    } else if (dy == 0) {
+                        level.setBlock(p, pal.floor, BULK_FLAGS);
+                    } else {
+                        level.setBlock(p, Blocks.AIR.defaultBlockState(), BULK_FLAGS);
+                    }
                 }
             }
         }
@@ -454,7 +531,7 @@ public final class HiddenSectionBuilder {
     private record Palette(BlockState shell, BlockState wall, BlockState floor, BlockState ceiling, BlockState trim) {
         static Palette ancientStone() {
             return new Palette(
-                    ModBlocks.RIFT_SEAL.get().defaultBlockState(),
+                    ModBlocks.BOUND_DEEPSLATE.get().defaultBlockState(),
                     Blocks.DEEPSLATE_BRICKS.defaultBlockState(),
                     Blocks.POLISHED_DEEPSLATE.defaultBlockState(),
                     Blocks.DEEPSLATE_TILES.defaultBlockState(),
@@ -464,7 +541,7 @@ public final class HiddenSectionBuilder {
 
         static Palette kneelingCourt() {
             return new Palette(
-                    ModBlocks.RIFT_SEAL.get().defaultBlockState(),
+                    ModBlocks.BOUND_DEEPSLATE.get().defaultBlockState(),
                     Blocks.POLISHED_ANDESITE.defaultBlockState(),
                     Blocks.POLISHED_DIORITE.defaultBlockState(),
                     Blocks.SMOOTH_QUARTZ.defaultBlockState(),

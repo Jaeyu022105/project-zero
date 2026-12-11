@@ -33,7 +33,7 @@ public final class ProvingArenaBuilder {
     private static final BlockState PLINTH = Blocks.CHISELED_QUARTZ_BLOCK.defaultBlockState();
     private static final BlockState CEIL = Blocks.CALCITE.defaultBlockState();
     private static final BlockState LIGHT = Blocks.SEA_LANTERN.defaultBlockState();
-    private static final BlockState SHELL = ModBlocks.RIFT_SEAL.get().defaultBlockState();
+    private static final BlockState SHELL = ModBlocks.BOUND_STONE.get().defaultBlockState();
 
     public static Vec3 entranceSpawn(int slot) {
         BlockPos o = GateDungeonArena.origin(slot);
@@ -75,6 +75,14 @@ public final class ProvingArenaBuilder {
         clearArch(dungeonLevel, o, 42, 3, 5);
         clearArch(dungeonLevel, o, 60, 4, 7);
         clearArch(dungeonLevel, o, 68, 4, 7);
+
+        // Register authoritative instance bounds for the Proving Gate slot.
+        com.projectzero.instance.InstanceProtectionService.registerDungeonBounds(
+                dungeonLevel, slot,
+                new net.minecraft.world.level.levelgen.structure.BoundingBox(
+                        o.getX() - 16, o.getY() - 1, o.getZ() + 1,
+                        o.getX() + 16, o.getY() + 15, o.getZ() + 105),
+                BlockPos.containing(entranceSpawn(slot)));
 
         // Populate Room 1 and Room 2 with the player's rank's gate mobs
         spawnRoomMobs(dungeonLevel, o.offset(0, 1, 27), rank, 4, rng);
