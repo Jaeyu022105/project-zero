@@ -125,7 +125,7 @@ public final class StoryService {
 
         HunterRank rank = AssociationService.rank(player);
         int level = LevelingService.get(player).level();
-        StoryAct next = StoryRegistry.nextEligibleAct(rank, level, state.completedActs());
+        StoryAct next = StoryRegistry.nextEligibleAct(rank, level, state.completedActs(), state.flags());
         if (next != null) {
             startActInternal(player, state, next, next.firstStep(), true);
         } else {
@@ -339,7 +339,7 @@ public final class StoryService {
         if (!state.hasActiveStep()) {
             HunterRank rank = AssociationService.rank(player);
             int level = LevelingService.get(player).level();
-            StoryAct eligible = StoryRegistry.nextEligibleAct(rank, level, state.completedActs());
+            StoryAct eligible = StoryRegistry.nextEligibleAct(rank, level, state.completedActs(), state.flags());
             if (eligible != null) {
                 startActInternal(player, state, eligible, eligible.firstStep(), true);
             }
@@ -392,7 +392,15 @@ public final class StoryService {
             return;
         }
 
-        // Act finished!
+        // Act finished (or paused at end of an open-ended in-progress act like Act III part 1).
+        if (act.openEnded()) {
+            // TODO(act3-next): continue Act III (job trial, red gate, guild rivalry) when those chapters land.
+            state.setFlag(act.id() + "_paused", true);
+            state.clearActive();
+            PlayerStory.saveTo(player, state);
+            sync(player);
+            return;
+        }
         state.markActCompleted(act.id());
         for (String flag : act.rewards().setFlags()) {
             state.setFlag(flag, true);
@@ -418,7 +426,7 @@ public final class StoryService {
         // Automatically advance to the next eligible act if one exists.
         HunterRank rank = AssociationService.rank(player);
         int level = LevelingService.get(player).level();
-        StoryAct nextAct = StoryRegistry.nextEligibleAct(rank, level, state.completedActs());
+        StoryAct nextAct = StoryRegistry.nextEligibleAct(rank, level, state.completedActs(), state.flags());
         if (nextAct != null) {
             startActInternal(player, state, nextAct, nextAct.firstStep(), true);
         } else {

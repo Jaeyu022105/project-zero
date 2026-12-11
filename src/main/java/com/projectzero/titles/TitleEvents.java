@@ -52,6 +52,13 @@ public final class TitleEvents {
                 event.setAmount(event.getAmount() * (1.0F + bonus));
             }
         }
+        if (event.getEntity() instanceof ServerPlayer defender
+                && event.getSource().getEntity() instanceof net.minecraft.world.entity.LivingEntity attacker) {
+            float reduction = TitleService.damageReductionFrom(defender, attacker);
+            if (reduction > 0.0F) {
+                event.setAmount(event.getAmount() * (1.0F - reduction));
+            }
+        }
     }
 
     @SubscribeEvent

@@ -23,6 +23,33 @@ public final class HuntObjectiveHandler implements StoryObjectiveHandler {
     }
 
     @Override
+    public Result onStepStart(ServerPlayer player, StoryAct act, StoryStep step, PlayerStory state) {
+        String target = step.target();
+        if ("projectzero:briarhold".equals(target)) {
+            boolean alreadySlain = com.projectzero.titles.MilestoneTracker.get(player)
+                    .killsOf(com.projectzero.ProjectZero.id("briarhold")) >= step.count()
+                    || com.projectzero.towers.TowerSavedData.get(player.serverLevel())
+                    .hasPlayerClearedFloor(player.getUUID(), "thornkeep", 5);
+            if (alreadySlain) {
+                state.setProgress(step.count());
+                return Result.COMPLETED;
+            }
+        }
+        return Result.UNCHANGED;
+    }
+
+    @Override
+    public @org.jetbrains.annotations.Nullable net.minecraft.core.BlockPos findMarker(
+            ServerPlayer player, StoryAct act, StoryStep step) {
+        if ("projectzero:briarhold".equals(step.target())) {
+            return com.projectzero.towers.TowerSavedData.get(player.serverLevel())
+                    .findNearestBuiltOrPending(player.serverLevel().dimension().location(),
+                            player.blockPosition(), "thornkeep");
+        }
+        return null;
+    }
+
+    @Override
     public Result onKill(ServerPlayer player, StoryAct act, StoryStep step, PlayerStory state, EntityType<?> killedType) {
         String target = step.target();
         if (target == null || target.isEmpty() || killedType == null) return Result.UNCHANGED;

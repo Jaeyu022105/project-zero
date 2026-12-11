@@ -128,6 +128,7 @@ public class MentorEntity extends PathfinderMob implements DialogueSpeaker {
     private boolean isAnyNearbyPlayerInSickState(ServerLevel level) {
         for (ServerPlayer sp : level.players()) {
             if (sp.distanceToSqr(this) > 48.0 * 48.0) continue;
+            if (StoryService.hasFlag(sp, "mentor_cured")) continue;
             if (StoryService.hasFlag(sp, "mentor_sick")) return true;
             var step = StoryService.activeStep(sp);
             if (step != null && ("mentor_falls".equals(step.id()) || "aftermath".equals(step.id()))) return true;
@@ -199,32 +200,47 @@ public class MentorEntity extends PathfinderMob implements DialogueSpeaker {
 
     @Override
     public DialogueView open(ServerPlayer player) {
-        // TODO(claude-text): polish Ysolde Varn's post-act idle greetings, hunter advice, Association gossip, and cough-seed lines in en_us.json (dialogue.projectzero.mentor.*).
-        boolean sick = StoryService.hasFlag(player, "mentor_sick");
+        // TODO(claude-text): polish Ysolde Varn's post-act idle greetings, hunter advice, Association gossip, and cured trainer greeting in en_us.json (dialogue.projectzero.mentor.*).
+        boolean cured = StoryService.hasFlag(player, "mentor_cured");
+        boolean sick = !cured && StoryService.hasFlag(player, "mentor_sick");
         var activeStep = StoryService.activeStep(player);
-        boolean asleep = activeStep != null && "aftermath".equals(activeStep.id());
-        boolean coughSeed = StoryService.hasFlag(player, "mentor_cough_seen");
+        boolean asleep = !cured && activeStep != null && "aftermath".equals(activeStep.id());
+        boolean coughSeed = !cured && StoryService.hasFlag(player, "mentor_cough_seen");
         Component greeting = Component.translatable(
-                asleep ? "dialogue.projectzero.mentor.greeting_asleep"
+                cured ? "dialogue.projectzero.mentor.greeting_cured"
+                        : (asleep ? "dialogue.projectzero.mentor.greeting_asleep"
                         : (sick ? "dialogue.projectzero.mentor.greeting_sick"
                         : (coughSeed ? "dialogue.projectzero.mentor.greeting_post_act1"
-                        : "dialogue.projectzero.mentor.greeting")));
-        List<DialogueOption> options = List.of(
-                new DialogueOption("advice", Component.translatable("dialogue.projectzero.mentor.opt.advice"), OptionKind.TALK),
-                new DialogueOption("gossip", Component.translatable("dialogue.projectzero.mentor.opt.gossip"), OptionKind.TALK),
-                new DialogueOption("leave", Component.translatable("dialogue.projectzero.mentor.opt.leave"), OptionKind.LEAVE)
-        );
+                        : "dialogue.projectzero.mentor.greeting"))));
+        List<DialogueOption> options = new java.util.ArrayList<>();
+        if (cured) {
+            options.add(new DialogueOption("start_drill",
+                    Component.translatable("dialogue.projectzero.mentor.opt.drill"), OptionKind.ACTION));
+        }
+        options.add(new DialogueOption("advice", Component.translatable("dialogue.projectzero.mentor.opt.advice"), OptionKind.TALK));
+        options.add(new DialogueOption("gossip", Component.translatable("dialogue.projectzero.mentor.opt.gossip"), OptionKind.TALK));
+        options.add(new DialogueOption("leave", Component.translatable("dialogue.projectzero.mentor.opt.leave"), OptionKind.LEAVE));
         return new DialogueView(
                 this.getId(),
                 Component.translatable("entity.projectzero.mentor"),
-                Component.translatable("dialogue.projectzero.mentor.title"),
+                Component.translatable(cured ? "dialogue.projectzero.mentor.title_trainer" : "dialogue.projectzero.mentor.title"),
                 greeting,
-                options);
+                List.copyOf(options));
     }
 
     @Override
     public @Nullable DialogueView choose(ServerPlayer player, String optionId) {
         if ("leave".equals(optionId)) return null;
+        if ("start_drill".equals(optionId) && MentorDrillService.isUnlocked(player)) {
+            if (MentorDrillService.isInDrill(player)) {
+                return simpleReply(player, Component.translatable("dialogue.projectzero.mentor.drill_already_active"));
+            }
+            if (!MentorDrillService.canDrillToday(player)) {
+                return simpleReply(player, Component.translatable("dialogue.projectzero.mentor.drill_done_today"));
+            }
+            MentorDrillService.startDrill(player, this);
+            return null;
+        }
 
         // TODO(claude-text): polish Ysolde Varn's post-act idle greetings, hunter advice, Association gossip, and cough-seed lines in en_us.json (dialogue.projectzero.mentor.*).
         boolean coughSeed = StoryService.hasFlag(player, "mentor_cough_seen");
@@ -256,6 +272,15 @@ public class MentorEntity extends PathfinderMob implements DialogueSpeaker {
                 Component.translatable("dialogue.projectzero.mentor.title"),
                 Component.translatable(key),
                 back);
+    }
+
+    private DialogueView simpleReply(ServerPlayer player, Component body) {
+        return new DialogueView(
+                this.getId(),
+                Component.translatable("entity.projectzero.mentor"),
+                Component.translatable("dialogue.projectzero.mentor.title_trainer"),
+                body,
+                List.of(new DialogueOption("leave", Component.translatable("dialogue.projectzero.mentor.opt.leave"), OptionKind.LEAVE)));
     }
 
     /** Day: rest on the cottage porch watching the sheds. Night: stay indoors. */

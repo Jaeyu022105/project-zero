@@ -29,11 +29,12 @@ public final class StatEffects {
     private static final ResourceLocation AGILITY_SPEED = ProjectZero.id("agility_speed");
     private static final ResourceLocation AGILITY_ATTACK_SPEED = ProjectZero.id("agility_attack_speed");
 
-    /** Extra stat points from equipped Title, Accessories, and Advanced Job form. */
+    /** Extra stat points from equipped Title, Accessories, Advanced Job form, and Ysolde's daily drill. */
     public static int bonusStatPoints(Player player, Stat stat) {
         return TitleService.statBonus(player, stat)
                 + EquipmentService.statBonus(player, stat)
-                + com.projectzero.jobs.JobService.statBonus(player, stat);
+                + com.projectzero.jobs.JobService.statBonus(player, stat)
+                + com.projectzero.story.npc.MentorDrillService.temporaryStatBonus(player, stat);
     }
 
     public static int effectiveBonus(Player player, PlayerStats stats, Stat stat) {

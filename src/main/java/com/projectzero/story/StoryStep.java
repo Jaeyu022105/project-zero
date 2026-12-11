@@ -1,5 +1,8 @@
 package com.projectzero.story;
 
+import net.minecraft.resources.ResourceLocation;
+import org.jetbrains.annotations.Nullable;
+
 import java.util.List;
 
 /**
@@ -19,6 +22,7 @@ public record StoryStep(
         int count,
         double radius,
         boolean consumeItem,
+        @Nullable ResourceLocation requiredItem,
         StoryReward rewards
 ) {
     public StoryStep {

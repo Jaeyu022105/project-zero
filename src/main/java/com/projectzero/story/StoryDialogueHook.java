@@ -68,6 +68,11 @@ public final class StoryDialogueHook {
 
         List<String> lines = step.effectiveDialogueLines();
         if (OPTION_FINISH.equals(optionId) || lines.isEmpty()) {
+            if (step.requiredItem() != null && step.consumeItem()) {
+                if (!consumeRequiredItem(player, step.requiredItem())) {
+                    return speaker.open(player);
+                }
+            }
             StoryService.completeTalkTo(player, speaker.storyId());
             return null;
         }
@@ -110,6 +115,34 @@ public final class StoryDialogueHook {
         StoryStep step = StoryService.activeStep(player);
         if (step == null) return null;
         if (!TalkToObjectiveHandler.ID.equalsIgnoreCase(step.objectiveType())) return null;
-        return storyId.equals(step.target()) ? step : null;
+        if (!storyId.equals(step.target())) return null;
+        if (step.requiredItem() != null && !hasRequiredItem(player, step.requiredItem())) {
+            return null;
+        }
+        return step;
+    }
+
+    private static boolean hasRequiredItem(ServerPlayer player, net.minecraft.resources.ResourceLocation itemId) {
+        net.minecraft.world.item.Item item = net.minecraftforge.registries.ForgeRegistries.ITEMS.getValue(itemId);
+        if (item == null) return false;
+        for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
+            var st = player.getInventory().getItem(i);
+            if (!st.isEmpty() && st.is(item)) return true;
+        }
+        return false;
+    }
+
+    private static boolean consumeRequiredItem(ServerPlayer player, net.minecraft.resources.ResourceLocation itemId) {
+        net.minecraft.world.item.Item item = net.minecraftforge.registries.ForgeRegistries.ITEMS.getValue(itemId);
+        if (item == null) return false;
+        for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
+            var st = player.getInventory().getItem(i);
+            if (!st.isEmpty() && st.is(item)) {
+                st.shrink(1);
+                player.inventoryMenu.broadcastChanges();
+                return true;
+            }
+        }
+        return false;
     }
 }

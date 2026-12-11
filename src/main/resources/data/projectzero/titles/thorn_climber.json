@@ -1,0 +1,6 @@
+{
+  "condition": { "type": "manual", "count": 1 },
+  "stat_bonuses": { "vitality": 2, "strength": 1 },
+  "behavior": "projectzero:damage_taken_vs_kind",
+  "params": { "kind": "plant", "reduction": 0.10 }
+}

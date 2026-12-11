@@ -118,9 +118,27 @@ public final class ReachObjectiveHandler implements StoryObjectiveHandler {
             return Result.UNCHANGED;
         }
 
-        // 4. Direct structure id "ns:path"
+        // 4. Direct structure id "ns:path" (also handles floor towers such as projectzero:thornkeep).
         ResourceLocation structId = ResourceLocation.tryParse(target);
         if (structId != null) {
+            String path = structId.getPath();
+            if (com.projectzero.towers.TowerRegistry.get(path) != null) {
+                var tData = com.projectzero.towers.TowerSavedData.get(level);
+                // Retroactive: if player already climbed any floor of this tower before Act III started, arrive immediately.
+                if (tData.highestPlayerClearedFloor(player.getUUID(), path) >= 1) {
+                    state.setProgress(1);
+                    return Result.COMPLETED;
+                }
+                for (var inst : tData.instancesOf(path)) {
+                    if (!inst.dimension.equals(level.dimension().location())) continue;
+                    double dx = player.getX() - (inst.origin.getX() + 0.5);
+                    double dz = player.getZ() - (inst.origin.getZ() + 0.5);
+                    if (dx * dx + dz * dz <= radiusSq) {
+                        state.setProgress(1);
+                        return Result.COMPLETED;
+                    }
+                }
+            }
             Registry<Structure> reg = level.registryAccess().registryOrThrow(Registries.STRUCTURE);
             Structure structure = reg.get(ResourceKey.create(Registries.STRUCTURE, structId));
             if (structure != null
@@ -165,6 +183,11 @@ public final class ReachObjectiveHandler implements StoryObjectiveHandler {
                 TagKey<Structure> tag = TagKey.create(Registries.STRUCTURE, tagId);
                 return level.findNearestMapStructure(tag, player.blockPosition(), StoryRules.STRUCTURE_SEARCH_CHUNKS, false);
             }
+        }
+        ResourceLocation directId = ResourceLocation.tryParse(target);
+        if (directId != null && com.projectzero.towers.TowerRegistry.get(directId.getPath()) != null) {
+            return com.projectzero.towers.TowerSavedData.get(level).findNearestBuiltOrPending(
+                    level.dimension().location(), player.blockPosition(), directId.getPath());
         }
         return null;
     }

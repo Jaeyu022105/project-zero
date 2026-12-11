@@ -200,6 +200,22 @@ public final class TitleService {
         return 0.0F;
     }
 
+    /** Incoming damage reduction fraction (e.g. 0.10 for 10% less damage) from the equipped title against {@code attacker}. */
+    public static float damageReductionFrom(ServerPlayer defender, LivingEntity attacker) {
+        Title equipped = equippedTitle(defender);
+        if (equipped == null || equipped.behavior().isEmpty()) return 0.0F;
+        ResourceLocation beh = equipped.behavior().get();
+        JsonObject params = equipped.params();
+        if (ProjectZero.id("damage_taken_vs_kind").equals(beh) && params.has("kind")) {
+            com.projectzero.affinity.MobKind expected = com.projectzero.affinity.MobKind.byName(
+                    GsonHelper.getAsString(params, "kind"));
+            if (expected != null && com.projectzero.affinity.AffinityService.profileOf(attacker).kind() == expected) {
+                return Math.max(0.0F, Math.min(0.90F, GsonHelper.getAsFloat(params, "reduction", 0.10F)));
+            }
+        }
+        return 0.0F;
+    }
+
     /** Bonus XP multiplier (e.g. 0.05 for +5%) from the equipped title. */
     public static double xpBonusMultiplier(ServerPlayer player) {
         Title equipped = equippedTitle(player);

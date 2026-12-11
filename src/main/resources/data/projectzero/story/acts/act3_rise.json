@@ -1,0 +1,94 @@
+{
+  "id": "act3_rise",
+  "order": 3,
+  "title": "story.projectzero.act.act3_rise.title",
+  "description": "story.projectzero.act.act3_rise.desc",
+  "required_rank": "D",
+  "required_level": 30,
+  "required_flags": ["thornkeep_rumor"],
+  "test_act": false,
+  "open_ended": true,
+  "steps": [
+    {
+      "id": "the_rumor",
+      "title": "story.projectzero.step.the_rumor.title",
+      "objective": "story.projectzero.step.the_rumor.objective",
+      "system_lines": [
+        "story.projectzero.step.the_rumor.sys1"
+      ],
+      "completion_lines": [
+        "story.projectzero.step.the_rumor.done1",
+        "story.projectzero.step.the_rumor.done2",
+        "story.projectzero.step.the_rumor.done3"
+      ],
+      "weaver_voice": false,
+      "objective_type": "REACH",
+      "target": "projectzero:thornkeep",
+      "count": 1,
+      "radius": 48.0
+    },
+    {
+      "id": "the_climb",
+      "title": "story.projectzero.step.the_climb.title",
+      "objective": "story.projectzero.step.the_climb.objective",
+      "system_lines": [
+        "story.projectzero.step.the_climb.sys1"
+      ],
+      "weaver_voice": false,
+      "objective_type": "TOWER_FLOOR",
+      "target": "thornkeep",
+      "count": 4
+    },
+    {
+      "id": "the_heart",
+      "title": "story.projectzero.step.the_heart.title",
+      "objective": "story.projectzero.step.the_heart.objective",
+      "completion_lines": [
+        "story.projectzero.step.the_heart.done1",
+        "story.projectzero.step.the_heart.done2"
+      ],
+      "weaver_voice": false,
+      "objective_type": "HUNT",
+      "target": "projectzero:briarhold",
+      "count": 1
+    },
+    {
+      "id": "the_cure",
+      "title": "story.projectzero.step.the_cure.title",
+      "objective": "story.projectzero.step.the_cure.objective",
+      "dialogue_option": "story.projectzero.step.the_cure.option",
+      "dialogue_lines": [
+        "story.projectzero.step.the_cure.dlg1",
+        "story.projectzero.step.the_cure.dlg2",
+        "story.projectzero.step.the_cure.dlg3"
+      ],
+      "completion_lines": [
+        "story.projectzero.step.the_cure.done1",
+        "story.projectzero.step.the_cure.done2"
+      ],
+      "weaver_voice": false,
+      "objective_type": "TALK_TO",
+      "target": "mentor",
+      "count": 1,
+      "required_item": "projectzero:stillwater_draught",
+      "consume_item": true,
+      "rewards": {
+        "flags": ["mentor_cured"]
+      }
+    },
+    {
+      "id": "first_drill",
+      "title": "story.projectzero.step.first_drill.title",
+      "objective": "story.projectzero.step.first_drill.objective",
+      "weaver_voice": false,
+      "objective_type": "HAVE_FLAG",
+      "target": "first_drill_done",
+      "count": 1,
+      "rewards": {
+        "xp": 1200,
+        "marks": 300,
+        "title": "projectzero:thorn_climber"
+      }
+    }
+  ]
+}

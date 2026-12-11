@@ -4,6 +4,7 @@ import com.projectzero.association.HunterRank;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
+import java.util.Set;
 
 /**
  * One data-driven story act ({@code data/projectzero/story/acts/*.json}), ordered by {@link #order}.
@@ -16,6 +17,8 @@ public record StoryAct(
         HunterRank requiredRank,
         int requiredLevel,
         boolean testAct,
+        boolean openEnded,
+        List<String> requiredFlags,
         List<StoryStep> steps,
         StoryReward rewards,
         List<String> completionLines
@@ -23,6 +26,7 @@ public record StoryAct(
     public StoryAct {
         requiredRank = requiredRank == null ? HunterRank.E : requiredRank;
         requiredLevel = Math.max(1, requiredLevel);
+        requiredFlags = requiredFlags == null ? List.of() : List.copyOf(requiredFlags);
         steps = steps == null ? List.of() : List.copyOf(steps);
         rewards = rewards == null ? StoryReward.EMPTY : rewards;
         completionLines = completionLines == null ? List.of() : List.copyOf(completionLines);
@@ -54,7 +58,15 @@ public record StoryAct(
         return steps.get(idx + 1);
     }
 
+    public boolean isEligible(HunterRank playerRank, int playerLevel, Set<String> playerFlags) {
+        if (playerRank.ordinal() < requiredRank.ordinal() || playerLevel < requiredLevel) return false;
+        for (String flag : requiredFlags) {
+            if (!playerFlags.contains(flag)) return false;
+        }
+        return true;
+    }
+
     public boolean isEligible(HunterRank playerRank, int playerLevel) {
-        return playerRank.ordinal() >= requiredRank.ordinal() && playerLevel >= requiredLevel;
+        return isEligible(playerRank, playerLevel, Set.of());
     }
 }

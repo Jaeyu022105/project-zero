@@ -63,4 +63,11 @@ public final class StoryRules {
     public static final int FIRST_GATE_SPAWN_MAX_DIST = 80;
     public static final double FIRST_GATE_EXISTING_SEARCH_DIST = 128.0;
     public static final int MENTOR_COMPLAIN_COOLDOWN_TICKS = 60;
+
+    // ---- Act III Ysolde daily combat drill tuning (§24c) ----
+    public static final int DRILL_REQUIRED_HITS = 6;
+    public static final int DRILL_DURATION_TICKS = 600;
+    public static final int DRILL_REWARD_XP = 120;
+    public static final long DRILL_BUFF_DURATION_TICKS = 24000L;
+    public static final int DRILL_BUFF_STAT_BONUS = 1;
 }

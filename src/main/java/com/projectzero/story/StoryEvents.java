@@ -44,11 +44,15 @@ public final class StoryEvents {
         UUID id = event.getEntity().getUUID();
         LAST_ENABLED.remove(id);
         StoryVoiceQueue.clear(id);
+        if (event.getEntity() instanceof ServerPlayer sp) {
+            com.projectzero.story.npc.MentorDrillService.cancel(sp);
+        }
     }
 
     @SubscribeEvent
     public static void onPlayerClone(PlayerEvent.Clone event) {
         PlayerStory.copy(event.getOriginal(), event.getEntity());
+        com.projectzero.story.npc.MentorDrillService.copy(event.getOriginal(), event.getEntity());
         String bKey = com.projectzero.story.objective.CompleteBountyObjectiveHandler.PERSISTENT_BOUNTY_TAG;
         if (event.getOriginal().getPersistentData().contains(bKey)) {
             event.getEntity().getPersistentData().put(bKey, event.getOriginal().getPersistentData().getCompound(bKey).copy());
@@ -74,6 +78,32 @@ public final class StoryEvents {
     }
 
     @SubscribeEvent
+    public static void onLivingHurt(net.minecraftforge.event.entity.living.LivingHurtEvent event) {
+        if (event.getEntity().level().isClientSide()) return;
+        if (event.getEntity().getPersistentData().getBoolean(com.projectzero.story.npc.MentorDrillService.DUMMY_TAG)) {
+            if (event.getSource().getEntity() instanceof ServerPlayer sp) {
+                com.projectzero.story.npc.MentorDrillService.onDummyHit(sp, event.getEntity());
+            }
+            event.setCanceled(true);
+        }
+    }
+
+    @SubscribeEvent
+    public static void onItemToss(net.minecraftforge.event.entity.item.ItemTossEvent event) {
+        if (!(event.getPlayer() instanceof ServerPlayer player)) return;
+        var stack = event.getEntity().getItem();
+        if (stack.is(com.projectzero.registry.ModItems.STILLWATER_DRAUGHT.get())
+                && com.projectzero.story.item.StillwaterDraughtItem.isDropLocked(player)) {
+            event.setCanceled(true);
+            player.getInventory().add(stack.copy());
+            player.inventoryMenu.broadcastChanges();
+            player.displayClientMessage(
+                    net.minecraft.network.chat.Component.translatable("item.projectzero.stillwater_draught.no_drop")
+                            .withStyle(net.minecraft.ChatFormatting.AQUA), true);
+        }
+    }
+
+    @SubscribeEvent
     public static void onLivingDeath(LivingDeathEvent event) {
         if (event.getSource().getEntity() instanceof ServerPlayer player) {
             StoryService.onKill(player, event.getEntity().getType());
@@ -88,6 +118,7 @@ public final class StoryEvents {
     @SubscribeEvent
     public static void onPlayerTick(TickEvent.PlayerTickEvent.Post event) {
         if (!(event.player instanceof ServerPlayer player)) return;
+        com.projectzero.story.npc.MentorDrillService.tickPlayer(player);
         if (player.tickCount % StoryRules.PASSIVE_CHECK_INTERVAL_TICKS != 0) return;
 
         boolean enabled = StoryService.isEnabled(player);
@@ -119,5 +150,6 @@ public final class StoryEvents {
         LAST_ENABLED.clear();
         StoryVoiceQueue.clearAll();
         com.projectzero.story.npc.MentorEntity.clearServerCaches();
+        com.projectzero.story.npc.MentorDrillService.clearAll();
     }
 }

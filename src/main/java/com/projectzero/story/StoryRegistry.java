@@ -86,11 +86,17 @@ public final class StoryRegistry extends SimpleJsonResourceReloadListener {
     public record ActStep(StoryAct act, StoryStep step) {}
 
     public static @Nullable StoryAct nextEligibleAct(HunterRank rank, int level, Set<String> completedActs) {
+        return nextEligibleAct(rank, level, completedActs, Set.of());
+    }
+
+    public static @Nullable StoryAct nextEligibleAct(HunterRank rank, int level, Set<String> completedActs,
+                                                     Set<String> playerFlags) {
         for (StoryAct act : ORDERED_ACTS) {
             if (act.testAct()) continue;
             if (completedActs.contains(act.id())) continue;
+            if (act.openEnded() && playerFlags.contains(act.id() + "_paused")) continue;
             if (act.steps().isEmpty()) continue;
-            if (act.isEligible(rank, level)) return act;
+            if (act.isEligible(rank, level, playerFlags)) return act;
         }
         return null;
     }
@@ -105,6 +111,8 @@ public final class StoryRegistry extends SimpleJsonResourceReloadListener {
         HunterRank requiredRank = parseRank(GsonHelper.getAsString(obj, "required_rank", "E"));
         int requiredLevel = GsonHelper.getAsInt(obj, "required_level", 1);
         boolean testAct = GsonHelper.getAsBoolean(obj, "test_act", false);
+        boolean openEnded = GsonHelper.getAsBoolean(obj, "open_ended", false);
+        List<String> requiredFlags = readStringList(obj, "required_flags");
 
         List<StoryStep> steps = new ArrayList<>();
         if (obj.has("steps") && obj.get("steps").isJsonArray()) {
@@ -124,7 +132,8 @@ public final class StoryRegistry extends SimpleJsonResourceReloadListener {
                 : StoryReward.EMPTY;
         List<String> completionLines = readStringList(obj, "completion_lines");
 
-        return new StoryAct(id, order, titleKey, descKey, requiredRank, requiredLevel, testAct, steps, rewards, completionLines);
+        return new StoryAct(id, order, titleKey, descKey, requiredRank, requiredLevel, testAct, openEnded,
+                requiredFlags, steps, rewards, completionLines);
     }
 
     private static StoryStep parseStep(String actId, JsonObject obj) {
@@ -141,12 +150,15 @@ public final class StoryRegistry extends SimpleJsonResourceReloadListener {
         int count = GsonHelper.getAsInt(obj, "count", 1);
         double radius = obj.has("radius") ? GsonHelper.getAsDouble(obj, "radius") : StoryRules.DEFAULT_REACH_RADIUS;
         boolean consumeItem = GsonHelper.getAsBoolean(obj, "consume_item", false);
+        ResourceLocation requiredItem = obj.has("required_item")
+                ? ResourceLocation.tryParse(GsonHelper.getAsString(obj, "required_item", ""))
+                : null;
         StoryReward rewards = obj.has("rewards") && obj.get("rewards").isJsonObject()
                 ? parseReward(obj.getAsJsonObject("rewards"))
                 : StoryReward.EMPTY;
 
         return new StoryStep(id, titleKey, objectiveKey, systemLines, completionLines, dialogueLines, dialogueOptionKey,
-                weaverVoice, objectiveType, target, count, radius, consumeItem, rewards);
+                weaverVoice, objectiveType, target, count, radius, consumeItem, requiredItem, rewards);
     }
 
     private static StoryReward parseReward(JsonObject obj) {
