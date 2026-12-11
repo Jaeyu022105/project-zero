@@ -218,9 +218,10 @@ public final class SectSkillBehaviors {
         level.playSound(null, player.getX(), player.getY() + 1.0, player.getZ(),
                 SoundEvents.PLAYER_ATTACK_STRONG, SoundSource.PLAYERS, 1.0F, 0.75F);
         if (target != null) {
-            float dmg = (float) (SectRules.IRON_PALM_DAMAGE + player.getAttributeValue(Attributes.ATTACK_DAMAGE) * 0.5);
+            double techMult = com.projectzero.grandmaster.GrandmasterService.sectTechniqueMultiplier(player);
+            float dmg = (float) ((SectRules.IRON_PALM_DAMAGE + player.getAttributeValue(Attributes.ATTACK_DAMAGE) * 0.5) * techMult);
             target.hurt(level.damageSources().playerAttack(player), dmg);
-            PoiseService.damagePoise(target, SectRules.IRON_PALM_POISE_DAMAGE, player);
+            PoiseService.damagePoise(target, SectRules.IRON_PALM_POISE_DAMAGE * techMult, player);
             target.knockback(0.55, player.getX() - target.getX(), player.getZ() - target.getZ());
             level.sendParticles(ParticleTypes.CRIT, target.getX(), target.getY() + target.getBbHeight() * 0.5,
                     target.getZ(), 12, 0.3, 0.3, 0.3, 0.15);
@@ -263,7 +264,8 @@ public final class SectSkillBehaviors {
         boolean finisher = step == 2;
         double reach = finisher ? SectRules.NINEFOLD_FINISHER_REACH : SectRules.NINEFOLD_BASE_REACH;
         double minDot = finisher ? SectRules.NINEFOLD_FINISHER_ARC_COS : 0.4;
-        float mult = finisher ? 1.35F : (step == 1 ? 1.1F : 1.0F);
+        float mult = (float) ((finisher ? 1.35 : (step == 1 ? 1.1 : 1.0))
+                * com.projectzero.grandmaster.GrandmasterService.sectTechniqueMultiplier(player));
         float baseAtk = (float) Math.max(4.0, player.getAttributeValue(Attributes.ATTACK_DAMAGE));
 
         Vec3 look = player.getLookAngle();

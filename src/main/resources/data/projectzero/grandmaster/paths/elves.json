@@ -1,0 +1,10 @@
+{
+  "id": "elves",
+  "faction": "elves",
+  "name_key": "grandmaster.projectzero.path.elves",
+  "stat_id": "spirit_affinity",
+  "stat_name_key": "grandmaster.projectzero.stat.spirit_affinity",
+  "title": "projectzero:elf_grandmaster",
+  "implemented": false,
+  "steps": []
+}

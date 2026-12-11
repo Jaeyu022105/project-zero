@@ -116,6 +116,9 @@ public final class PoiseService {
         if (now < s.staggeredUntil) {
             return false;
         }
+        if (source != null) {
+            amount *= com.projectzero.grandmaster.GrandmasterService.poiseDamageMultiplier(source);
+        }
         s.lastPoiseHitTick = now;
         s.lastTouchedTick = now;
         s.current = Math.max(0.0, s.current - amount);

@@ -1,0 +1,26 @@
+{
+  "windup": 14,
+  "signal": 7,
+  "strike": 4,
+  "end_pose": 8,
+  "recover": 22,
+  "reach": 3.8,
+  "arc": 180,
+  "damage": 1.25,
+  "poise_damage": 18.0,
+  "knockback": 0.70,
+  "parryable": true,
+  "ground_only": true,
+  "lunge": 0.10,
+  "min_range": 0.0,
+  "max_range": 4.2,
+  "weight": 20,
+  "cooldown": 42,
+  "min_phase": 1,
+  "sounds": {
+    "windup": "minecraft:block.anvil.land",
+    "signal": "minecraft:entity.iron_golem.step",
+    "strike": "minecraft:entity.player.attack.sweep",
+    "impact": "minecraft:entity.player.attack.strong"
+  }
+}

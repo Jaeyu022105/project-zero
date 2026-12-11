@@ -324,7 +324,7 @@ public class SectMemberEntity extends PathfinderMob implements DialogueSpeaker, 
         if (source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
             return super.hurt(source, amount);
         }
-        if (isSparring() && role() == SectRole.SENIOR_DISCIPLE) {
+        if (isSparring() && (role() == SectRole.SENIOR_DISCIPLE || role() == SectRole.SECT_MASTER)) {
             return super.hurt(source, amount);
         }
         if (!this.level().isClientSide() && source.getEntity() instanceof ServerPlayer player) {
@@ -398,7 +398,7 @@ public class SectMemberEntity extends PathfinderMob implements DialogueSpeaker, 
 
     @Override
     public String enemyMobKey() {
-        return "sect_senior_disciple";
+        return role() == SectRole.SECT_MASTER ? "sect_master" : "sect_senior_disciple";
     }
 
     @Override
@@ -438,6 +438,6 @@ public class SectMemberEntity extends PathfinderMob implements DialogueSpeaker, 
 
     @Override
     public String debugLabel() {
-        return "SeniorDisciple";
+        return role() == SectRole.SECT_MASTER ? "SectMaster" : "SeniorDisciple";
     }
 }

@@ -1,0 +1,47 @@
+{
+  "_comment": "TODO(claude-text): replace placeholder Hanging Mist Sect Master questions, answers, and replies with finished dialogue.",
+  "questions": [
+    {
+      "question": "[TODO(claude-text)] First question: Why do we sweep the courtyard at dawn before lifting a staff?",
+      "answers": [
+        "[TODO(claude-text)] To punish laziness before training begins.",
+        "[TODO(claude-text)] Because a restless hand ruins the form before the first blow.",
+        "[TODO(claude-text)] To build strength in the shoulders faster than sparring."
+      ],
+      "correct": 1,
+      "replies": [
+        "[TODO(claude-text)] Punishment makes servants, not masters. Return when the yard has taught you.",
+        "[TODO(claude-text)] Yes. Stillness comes first; the staff only follows what the hand already holds.",
+        "[TODO(claude-text)] Strength without stillness breaks the shaft. Come back after three days of quiet."
+      ]
+    },
+    {
+      "question": "[TODO(claude-text)] Second question: When the pillar narrows and the mist hides the ground, where do you place your weight?",
+      "answers": [
+        "[TODO(claude-text)] Forward onto the toe so you can leap at once.",
+        "[TODO(claude-text)] Low and centered beneath your breath, ready to yield or step.",
+        "[TODO(claude-text)] Back on the heel so no blow can push you over."
+      ],
+      "correct": 1,
+      "replies": [
+        "[TODO(claude-text)] Too eager, and the wind takes you off the stone. Reflect and try again.",
+        "[TODO(claude-text)] Good. Neither rushing nor braced in fear — rooted and free at once.",
+        "[TODO(claude-text)] A locked heel cannot turn with the strike. Rest and return."
+      ]
+    },
+    {
+      "question": "[TODO(claude-text)] Third question: Why did the Ape King learn our seven forms yet never belong to the monastery?",
+      "answers": [
+        "[TODO(claude-text)] Because he copied the strikes to dominate, never the restraint that governs them.",
+        "[TODO(claude-text)] Because an ape cannot recite the scriptures aloud.",
+        "[TODO(claude-text)] Because he lacked an iron-shod staff of true craft."
+      ],
+      "correct": 0,
+      "replies": [
+        "[TODO(claude-text)] That is the measure of the Hanging Mist. Now step into the ring and show me you live it.",
+        "[TODO(claude-text)] Words on paper are not the Way. Come back when you see past the scroll.",
+        "[TODO(claude-text)] A green branch in a master's hand is enough. Return after three days."
+      ]
+    }
+  ]
+}

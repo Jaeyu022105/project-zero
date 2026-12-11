@@ -76,6 +76,7 @@ public final class SectDialogue {
         }
         trialContributor.addOptions(npc, player, options);
         lessonContributor.addOptions(npc, player, options);
+        com.projectzero.grandmaster.GrandmasterService.addDialogueOptions(npc, player, options);
 
         options.add(new DialogueOption("lore_1",
                 Component.translatable("dialogue.projectzero.sect.opt.lore_sect"), OptionKind.TALK));
@@ -125,6 +126,10 @@ public final class SectDialogue {
 
         DialogueView lessonView = lessonContributor.handle(npc, player, optionId);
         if (lessonView != null) return lessonView;
+
+        if (optionId.startsWith("gm_")) {
+            return com.projectzero.grandmaster.GrandmasterService.handleDialogueChoice(npc, player, optionId);
+        }
 
         if ("lore_1".equals(optionId)) {
             return simpleReply(npc, Component.translatable("dialogue.projectzero.sect." + role.id() + ".lore_1"));

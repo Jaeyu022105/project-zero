@@ -147,6 +147,11 @@ public final class FloorBossController {
         participants.add(player.getUUID());
     }
 
+    /** Removes all players from the boss bar (used when a non-lethal multi-bar duel ends on yield). */
+    public void clearBossBar() {
+        bossBar.removeAllPlayers();
+    }
+
     /**
      * Intercepts damage on the wrapped boss. Returns {@code true} if the damage should be cancelled
      * (either during a bar-break transition or because the killing blow broke a bar and refilled the next).

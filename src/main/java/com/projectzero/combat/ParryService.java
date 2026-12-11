@@ -204,6 +204,8 @@ public final class ParryService {
 
             // Apply poise damage via PoiseService (staggers normal mobs at once, chunks boss poise).
             boolean brokePoise = PoiseService.parried(attacker, player);
+            com.projectzero.grandmaster.GrandmasterService.awardMartialPractice(
+                    player, com.projectzero.grandmaster.GrandmasterRules.XP_PARRY);
             if (brokePoise) {
                 RIPOSTE_WINDOWS.put(attacker.getUUID(),
                         new RiposteWindow(player.getUUID(), now + ParryRules.RIPOSTE_WINDOW_TICKS));

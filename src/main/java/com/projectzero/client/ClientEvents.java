@@ -28,6 +28,7 @@ public final class ClientEvents {
         SystemNoticeOverlay.clear();
         ClientStandingCache.clear();
         ClientGuildCache.clear();
+        ClientGrandmasterCache.clear();
         com.projectzero.client.story.ClientStoryCache.clear();
         ClientAfterimageCache.clear();
         ClientSealedZoneCache.clear();

@@ -180,6 +180,17 @@ public final class SkillService {
         Skill skill = SkillRegistry.get(skillId);
         if (skill == null || skill.type() != SkillType.ACTIVE) return false;
 
+        // Block summoning skills during the Hanging Mist Grandmaster Duel (§22i: no summons).
+        if (com.projectzero.grandmaster.GrandmasterService.isInMasterDuel(player)) {
+            String bp = skill.behavior().getPath().toLowerCase(java.util.Locale.ROOT);
+            if (bp.contains("summon") || bp.contains("hound") || bp.contains("raise")
+                    || bp.contains("companion") || bp.contains("mist_mirror") || bp.contains("golem")) {
+                player.displayClientMessage(Component.translatable("message.projectzero.grandmaster.duel_no_summons")
+                        .withStyle(ChatFormatting.YELLOW), true);
+                return false;
+            }
+        }
+
         int cd = data.cooldownRemaining(skillId);
         if (cd > 0) {
             player.displayClientMessage(Component.literal("Cooldown: " + String.format("%.1fs", cd / 20.0))

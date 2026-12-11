@@ -1,0 +1,10 @@
+{
+  "id": "dwarves",
+  "faction": "dwarves",
+  "name_key": "grandmaster.projectzero.path.dwarves",
+  "stat_id": "forge_craft_pending",
+  "stat_name_key": "grandmaster.projectzero.stat.dwarves_pending",
+  "title": "projectzero:dwarf_grandmaster",
+  "implemented": false,
+  "steps": []
+}

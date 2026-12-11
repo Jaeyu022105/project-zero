@@ -598,9 +598,12 @@ public class StatusScreen extends Screen {
         g.fill(RX, 98, RX + RW, 99, DIVIDER);
 
         // Stats.
+        boolean hasSixth = ClientGrandmasterCache.hasSpecialStat();
+        int statTop = hasSixth ? 102 : STAT_TOP;
+        int statRow = hasSixth ? 12 : STAT_ROW;
         boolean hasPoints = s.unspentPoints() > 0;
         for (Stat stat : Stat.values()) {
-            int y = STAT_TOP + stat.ordinal() * STAT_ROW;
+            int y = statTop + stat.ordinal() * statRow;
             g.drawString(font, stat.displayName().getString().toUpperCase(), col1, y, LABEL, false);
             String baseStr = String.valueOf(s.get(stat));
             int valX = RX + RW - 92;
@@ -612,7 +615,27 @@ public class StatusScreen extends Screen {
             }
             int bx = RX + RW - 13, by = y - 2;
             button(g, bx, by, 12, 12, "+", hasPoints, in(mx, my, bx, by, 12, 12));
-            if (in(mx, my, col1, y - 2, RW - 16, STAT_ROW)) tip = wrap(stat.description());
+            if (in(mx, my, col1, y - 2, RW - 16, statRow)) tip = wrap(stat.description());
+        }
+        // Sixth Grandmaster stat (Martial Sum) — shown ONLY to players who hold it (§22i).
+        if (hasSixth) {
+            int y = statTop + Stat.values().length * statRow;
+            int val = ClientGrandmasterCache.specialStatValue();
+            // TODO(claude-art): replace placeholder 8x8 gold monogram badge with custom Martial Sum stat icon.
+            g.fill(col1, y, col1 + 8, y + 8, PANEL_DEEP);
+            g.renderOutline(col1, y, 8, 8, HIGHLIGHT);
+            g.drawString(font, Component.translatable("grandmaster.projectzero.stat.martial_sum").getString().toUpperCase(),
+                    col1 + 11, y, HIGHLIGHT, false);
+            g.drawString(font, String.valueOf(val), RX + RW - 92, y, HIGHLIGHT, false);
+            if (in(mx, my, col1, y - 1, RW - 4, statRow)) {
+                int dmgPct = (int) Math.round(val * com.projectzero.grandmaster.GrandmasterRules.UNARMED_STAFF_DAMAGE_PER_POINT * 100.0);
+                int poisePct = (int) Math.round(val * com.projectzero.grandmaster.GrandmasterRules.POISE_DAMAGE_PER_POINT * 100.0);
+                int techPct = (int) Math.round(val * com.projectzero.grandmaster.GrandmasterRules.SECT_TECHNIQUE_STRENGTH_PER_POINT * 100.0);
+                tip = wrap(
+                        Component.translatable("grandmaster.projectzero.stat.martial_sum").withStyle(ChatFormatting.GOLD),
+                        Component.translatable("grandmaster.projectzero.stat.martial_sum.desc", dmgPct, poisePct, techPct)
+                                .withStyle(ChatFormatting.WHITE));
+            }
         }
         String pts = String.valueOf(s.unspentPoints());
         int levelEnd = col2 + font.width("LEVEL: " + s.level());
@@ -768,8 +791,11 @@ public class StatusScreen extends Screen {
             return true;
         }
         if (button == 0 && ClientStatsCache.get().unspentPoints() > 0) {
+            boolean hasSixth = ClientGrandmasterCache.hasSpecialStat();
+            int statTop = hasSixth ? 102 : STAT_TOP;
+            int statRow = hasSixth ? 12 : STAT_ROW;
             for (Stat stat : Stat.values()) {
-                int y = STAT_TOP + stat.ordinal() * STAT_ROW - 2;
+                int y = statTop + stat.ordinal() * statRow - 2;
                 if (in(mx, my, RX + RW - 13, y, 12, 12)) {
                     click();
                     ModNetwork.sendToServer(new AllocateStatPacket(stat));

@@ -1,0 +1,31 @@
+{
+  "id": "hanging_mist",
+  "faction": "hanging_mist",
+  "name_key": "grandmaster.projectzero.path.hanging_mist",
+  "stat_id": "martial_sum",
+  "stat_name_key": "grandmaster.projectzero.stat.martial_sum",
+  "title": "projectzero:mist_grandmaster",
+  "implemented": true,
+  "steps": [
+    {
+      "id": "hundred_mornings",
+      "name_key": "grandmaster.projectzero.step.hundred_mornings.name",
+      "desc_key": "grandmaster.projectzero.step.hundred_mornings.desc"
+    },
+    {
+      "id": "unfallen_step",
+      "name_key": "grandmaster.projectzero.step.unfallen_step.name",
+      "desc_key": "grandmaster.projectzero.step.unfallen_step.desc"
+    },
+    {
+      "id": "masters_question",
+      "name_key": "grandmaster.projectzero.step.masters_question.name",
+      "desc_key": "grandmaster.projectzero.step.masters_question.desc"
+    },
+    {
+      "id": "the_duel",
+      "name_key": "grandmaster.projectzero.step.the_duel.name",
+      "desc_key": "grandmaster.projectzero.step.the_duel.desc"
+    }
+  ]
+}
