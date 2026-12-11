@@ -59,6 +59,16 @@ public record TradeActionPacket(int entityId, int action, int index, int count) 
             String shopId = com.projectzero.magic.tower.SpireShop.shopFor(mage.role());
             return handleListBuy(player, mage, shopId, com.projectzero.magic.tower.SpireShop.offers(shopId), index, count);
         }
+        if (target instanceof com.projectzero.worldgen.town.TownsfolkEntity folk && folk.isAlive()
+                && folk.job() == com.projectzero.worldgen.town.TownJob.TAVERNKEEP) {
+            if (folk.distanceToSqr(player) > AssociationRules.TRADE_MAX_DISTANCE_SQR) return false;
+            if (action != ACTION_BUY) return false;
+            String shopId = AssociationShopRegistry.TAVERN_MENU;
+            List<ShopOffer> adjusted = com.projectzero.standing.StandingService.adjustShopOffers(
+                    player, com.projectzero.standing.StandingService.FACTION_FRONTIER_TOWNS,
+                    AssociationShopRegistry.offers(shopId));
+            return handleListBuy(player, folk, shopId, adjusted, index, count);
+        }
         if (target instanceof com.projectzero.sect.SectMemberEntity member && member.isAlive()
                 && member.role() == com.projectzero.sect.SectRole.HERBALIST) {
             if (member.distanceToSqr(player) > AssociationRules.TRADE_MAX_DISTANCE_SQR) return false;

@@ -1,39 +1,75 @@
 package com.projectzero.worldgen.town;
 
+import com.projectzero.association.AssociationService;
+import com.projectzero.association.shop.AssociationShopRegistry;
+import com.projectzero.association.shop.ShopOffer;
+import com.projectzero.association.shop.ShopStockData;
+import com.projectzero.network.ModNetwork;
+import com.projectzero.network.OpenTradePacket;
+import com.projectzero.npc.dialogue.DialogueOption;
+import com.projectzero.npc.dialogue.DialogueOption.OptionKind;
+import com.projectzero.npc.dialogue.DialogueService;
+import com.projectzero.npc.dialogue.DialogueSpeaker;
+import com.projectzero.npc.dialogue.DialogueView;
+import com.projectzero.npc.schedule.NpcActivity;
+import com.projectzero.npc.schedule.NpcPlaces;
+import com.projectzero.npc.schedule.NpcSchedule;
+import com.projectzero.npc.schedule.NpcScheduleGoal;
+import com.projectzero.npc.schedule.ScheduleBlock;
+import com.projectzero.npc.schedule.ScheduledNpc;
+import com.projectzero.npc.schedule.TavernGossipService;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
-import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
 import net.minecraft.world.entity.ai.goal.OpenDoorGoal;
 import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
 import net.minecraft.world.entity.ai.navigation.GroundPathNavigation;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.EnumSet;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Ambient frontier townsfolk NPC (DESIGN-DOCUMENT.md §16a).
- * Wanders around the town plaza by day and returns indoors to their assigned house at night.
- * Full NPC jobs and schedules come later (§22i).
+ * Frontier Town civilian NPC (DESIGN-DOCUMENT.md §16a, §22i).
+ * Lives by {@link NpcSchedule} (home bed, job workplace, midday meal, evening tavern leisure/gossip)
+ * and talks to players via {@link DialogueSpeaker}. Tavernkeeps open {@code TradeScreen} with food & drink.
  */
-public class TownsfolkEntity extends PathfinderMob {
+public class TownsfolkEntity extends PathfinderMob implements ScheduledNpc, DialogueSpeaker {
     private static final EntityDataAccessor<Integer> DATA_VARIANT =
             SynchedEntityData.defineId(TownsfolkEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<String> DATA_JOB =
+            SynchedEntityData.defineId(TownsfolkEntity.class, EntityDataSerializers.STRING);
 
-    private @Nullable BlockPos plazaPos;
-    private @Nullable BlockPos homePos;
+    private static final String[] FRONTIER_NAMES = {
+            "Bram", "Tilda", "Orrin", "Maren", "Hal", "Sera", "Wren", "Dolan", "Cora", "Fenn", "Garrick", "Nessa"
+    };
+    private static final Map<UUID, Integer> AMBIENT_CURSOR = new ConcurrentHashMap<>();
+
+    private NpcPlaces places = new NpcPlaces();
+    private ScheduleBlock currentBlock = ScheduleBlock.WANDER;
+    private NpcActivity currentActivity = NpcActivity.NONE;
+    private String folkName = "";
 
     public TownsfolkEntity(EntityType<? extends PathfinderMob> type, Level level) {
         super(type, level);
@@ -50,10 +86,15 @@ public class TownsfolkEntity extends PathfinderMob {
                 .add(Attributes.KNOCKBACK_RESISTANCE, 0.8);
     }
 
+    public static void clearServerCaches() {
+        AMBIENT_CURSOR.clear();
+    }
+
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         super.defineSynchedData(builder);
         builder.define(DATA_VARIANT, 0);
+        builder.define(DATA_JOB, TownJob.FARMER.id());
     }
 
     public int variant() {
@@ -64,18 +105,63 @@ public class TownsfolkEntity extends PathfinderMob {
         this.entityData.set(DATA_VARIANT, Math.floorMod(variant, 3));
     }
 
+    public TownJob job() {
+        return TownJob.byId(this.entityData.get(DATA_JOB));
+    }
+
+    public void setJob(TownJob job) {
+        TownJob safe = job != null ? job : TownJob.FARMER;
+        this.entityData.set(DATA_JOB, safe.id());
+    }
+
+    public String folkName() {
+        if (folkName.isEmpty()) {
+            folkName = FRONTIER_NAMES[Math.floorMod(getUUID().hashCode(), FRONTIER_NAMES.length)];
+            setCustomName(Component.literal(folkName));
+            setCustomNameVisible(false);
+        }
+        return folkName;
+    }
+
+    public void assignJobAndPlaces(TownJob job, NpcPlaces places) {
+        setJob(job);
+        this.places = places != null ? places.copy() : new NpcPlaces();
+        folkName();
+        syncWorkProp(ScheduleBlock.WORK);
+    }
+
+    /** Legacy helper kept for backward compatibility with older callers. */
     public void assignTownSpots(BlockPos plaza, BlockPos home) {
-        this.plazaPos = plaza.immutable();
-        this.homePos = home.immutable();
+        this.places.setHome(home);
+        this.places.setWorkplace(plaza);
+        this.places.setLeisureSpot(plaza);
+        folkName();
+    }
+
+    private void syncWorkProp(ScheduleBlock block) {
+        ItemStack desired = (block == ScheduleBlock.WORK) ? job().workProp() : ItemStack.EMPTY;
+        if (!ItemStack.isSameItem(desired, getMainHandItem())) {
+            setItemSlot(EquipmentSlot.MAINHAND, desired);
+        }
+        setDropChance(EquipmentSlot.MAINHAND, 0.0F);
     }
 
     @Override
     protected void registerGoals() {
         this.goalSelector.addGoal(0, new FloatGoal(this));
         this.goalSelector.addGoal(1, new OpenDoorGoal(this, true));
-        this.goalSelector.addGoal(2, new TownRoutineGoal(this));
+        this.goalSelector.addGoal(2, new NpcScheduleGoal<>(this));
         this.goalSelector.addGoal(6, new LookAtPlayerGoal(this, Player.class, 8.0F));
         this.goalSelector.addGoal(7, new RandomLookAroundGoal(this));
+    }
+
+    @Override
+    public InteractionResult mobInteract(Player player, InteractionHand hand) {
+        if (hand != InteractionHand.MAIN_HAND) return InteractionResult.PASS;
+        if (!this.level().isClientSide() && player instanceof ServerPlayer sp) {
+            DialogueService.open(this, sp);
+        }
+        return InteractionResult.sidedSuccess(this.level().isClientSide());
     }
 
     @Override
@@ -83,7 +169,7 @@ public class TownsfolkEntity extends PathfinderMob {
         if (source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
             return super.hurt(source, amount);
         }
-        if (!this.level().isClientSide() && source.getEntity() instanceof net.minecraft.server.level.ServerPlayer attacker) {
+        if (!this.level().isClientSide() && source.getEntity() instanceof ServerPlayer attacker) {
             com.projectzero.standing.StandingService.onHostileAttempt(
                     attacker, com.projectzero.standing.StandingService.FACTION_FRONTIER_TOWNS);
         }
@@ -95,66 +181,175 @@ public class TownsfolkEntity extends PathfinderMob {
         return false;
     }
 
+    // ---- ScheduledNpc ----
+
+    @Override
+    public NpcPlaces npcPlaces() {
+        return places;
+    }
+
+    @Override
+    public NpcSchedule npcSchedule() {
+        return job().schedule();
+    }
+
+    @Override
+    public String scheduleRoleLabel() {
+        return job().displayName();
+    }
+
+    @Override
+    public ScheduleBlock currentScheduleBlock() {
+        return currentBlock;
+    }
+
+    @Override
+    public NpcActivity currentNpcActivity() {
+        return currentActivity;
+    }
+
+    @Override
+    public void updateScheduleState(ScheduleBlock block, NpcActivity activity) {
+        this.currentBlock = block;
+        this.currentActivity = activity;
+        syncWorkProp(block);
+    }
+
+    @Override
+    public NpcActivity resolveActivity(ScheduleBlock block, long dayTime) {
+        if (block == ScheduleBlock.WORK) {
+            return job().workActivity();
+        }
+        return npcSchedule().defaultActivityFor(block, dayTime);
+    }
+
+    // ---- DialogueSpeaker ----
+
+    @Override
+    public String factionId() {
+        return com.projectzero.standing.StandingService.FACTION_FRONTIER_TOWNS;
+    }
+
+    @Override
+    public DialogueView open(ServerPlayer player) {
+        TownJob j = job();
+        List<DialogueOption> opts = new ArrayList<>();
+        if (j == TownJob.TAVERNKEEP) {
+            opts.add(new DialogueOption("trade",
+                    Component.translatable("dialogue.projectzero.tavernkeep.choice.trade"), OptionKind.TRADE));
+            opts.add(new DialogueOption("gossip",
+                    Component.translatable("dialogue.projectzero.townsfolk.choice.gossip"), OptionKind.TALK));
+            opts.add(new DialogueOption("work",
+                    Component.translatable("dialogue.projectzero.townsfolk.choice.work"), OptionKind.TALK));
+            opts.add(new DialogueOption("bye",
+                    Component.translatable("dialogue.projectzero.choice.goodbye"), OptionKind.LEAVE));
+            Component greet = currentBlock == ScheduleBlock.SLEEP
+                    ? Component.translatable("dialogue.projectzero.tavernkeep.closed")
+                    : Component.translatable("dialogue.projectzero.tavernkeep.greeting");
+            return makeView(greet, opts);
+        }
+
+        // Regular townsfolk: gossip when relaxing at the tavern, job ambient line during work.
+        boolean inTavernMood = currentBlock == ScheduleBlock.LEISURE || currentBlock == ScheduleBlock.MEAL;
+        Component line = inTavernMood
+                ? TavernGossipService.pickGossip(player, blockPosition())
+                : nextAmbientLine(player, j);
+        opts.add(new DialogueOption("gossip",
+                Component.translatable("dialogue.projectzero.townsfolk.choice.gossip"), OptionKind.TALK));
+        opts.add(new DialogueOption("work",
+                Component.translatable("dialogue.projectzero.townsfolk.choice.work"), OptionKind.TALK));
+        opts.add(new DialogueOption("bye",
+                Component.translatable("dialogue.projectzero.choice.goodbye"), OptionKind.LEAVE));
+        return makeView(line, opts);
+    }
+
+    @Override
+    public @Nullable DialogueView choose(ServerPlayer player, String optionId) {
+        if ("bye".equals(optionId)) return null;
+        if ("trade".equals(optionId) && job() == TownJob.TAVERNKEEP) {
+            AssociationService.sync(player);
+            String shopId = AssociationShopRegistry.TAVERN_MENU;
+            List<ShopOffer> offers = AssociationShopRegistry.offers(shopId);
+            List<ShopOffer> adjusted = com.projectzero.standing.StandingService.adjustShopOffers(
+                    player, com.projectzero.standing.StandingService.FACTION_FRONTIER_TOWNS, offers);
+            int[] stock = ShopStockData.remaining(player, shopId, offers);
+            ModNetwork.sendToPlayer(player, new OpenTradePacket(getId(), shopId, adjusted, stock));
+            return null;
+        }
+        if ("gossip".equals(optionId)) {
+            return makeView(TavernGossipService.pickGossip(player, blockPosition()), followUpOptions());
+        }
+        if ("work".equals(optionId)) {
+            return makeView(nextAmbientLine(player, job()), followUpOptions());
+        }
+        return null;
+    }
+
+    private List<DialogueOption> followUpOptions() {
+        List<DialogueOption> opts = new ArrayList<>();
+        if (job() == TownJob.TAVERNKEEP) {
+            opts.add(new DialogueOption("trade",
+                    Component.translatable("dialogue.projectzero.tavernkeep.choice.trade"), OptionKind.TRADE));
+        }
+        opts.add(new DialogueOption("gossip",
+                Component.translatable("dialogue.projectzero.townsfolk.choice.gossip"), OptionKind.TALK));
+        opts.add(new DialogueOption("work",
+                Component.translatable("dialogue.projectzero.townsfolk.choice.work"), OptionKind.TALK));
+        opts.add(new DialogueOption("bye",
+                Component.translatable("dialogue.projectzero.choice.goodbye"), OptionKind.LEAVE));
+        return opts;
+    }
+
+    private Component nextAmbientLine(ServerPlayer player, TownJob j) {
+        int idx = AMBIENT_CURSOR.merge(player.getUUID(), 1, Integer::sum);
+        return Component.translatable(j.ambientLineKey(idx));
+    }
+
+    private DialogueView makeView(Component body, List<DialogueOption> options) {
+        return new DialogueView(
+                getId(),
+                Component.literal(folkName()),
+                Component.literal(job().displayName()),
+                body,
+                options
+        );
+    }
+
+    // ---- NBT persistence ----
+
     @Override
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
         tag.putInt("Variant", variant());
-        if (plazaPos != null) tag.putLong("PlazaPos", plazaPos.asLong());
-        if (homePos != null) tag.putLong("HomePos", homePos.asLong());
+        tag.putString("TownJob", job().id());
+        tag.putString("FolkName", folkName());
+        tag.put("Places", places.save());
     }
 
     @Override
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
         setVariant(tag.getInt("Variant"));
-        if (tag.contains("PlazaPos")) plazaPos = BlockPos.of(tag.getLong("PlazaPos"));
-        if (tag.contains("HomePos")) homePos = BlockPos.of(tag.getLong("HomePos"));
-    }
-
-    /** Day: stroll around the plaza. Night: return indoors to the assigned house. */
-    private static final class TownRoutineGoal extends Goal {
-        private final TownsfolkEntity npc;
-        private int waitTicks = 0;
-
-        TownRoutineGoal(TownsfolkEntity npc) {
-            this.npc = npc;
-            this.setFlags(EnumSet.of(Flag.MOVE));
-        }
-
-        @Override
-        public boolean canUse() {
-            if (npc.plazaPos == null && npc.homePos == null) return false;
-            if (waitTicks > 0) {
-                waitTicks--;
-                return false;
+        if (tag.contains("TownJob")) setJob(TownJob.byId(tag.getString("TownJob")));
+        if (tag.contains("FolkName")) {
+            folkName = tag.getString("FolkName");
+            if (!folkName.isEmpty()) {
+                setCustomName(Component.literal(folkName));
+                setCustomNameVisible(false);
             }
-            return true;
         }
-
-        @Override
-        public void start() {
-            boolean night = !npc.level().isDay();
-            if (night && npc.homePos != null) {
-                if (npc.blockPosition().distSqr(npc.homePos) > 6.0) {
-                    npc.getNavigation().moveTo(
-                            npc.homePos.getX() + 0.5, npc.homePos.getY(), npc.homePos.getZ() + 0.5, 0.85);
-                }
-                waitTicks = 80 + npc.getRandom().nextInt(60);
-                return;
+        if (tag.contains("Places")) {
+            places = NpcPlaces.load(tag.getCompound("Places"));
+        } else {
+            // Backward compatibility for existing saves created before §22i schedules.
+            if (tag.contains("PlazaPos")) {
+                BlockPos plaza = BlockPos.of(tag.getLong("PlazaPos"));
+                places.setWorkplace(plaza);
+                places.setLeisureSpot(plaza);
             }
-            BlockPos anchor = npc.plazaPos != null ? npc.plazaPos : npc.homePos;
-            if (anchor == null) return;
-            double angle = npc.getRandom().nextDouble() * Math.PI * 2.0;
-            double r = 3.0 + npc.getRandom().nextDouble() * 10.0;
-            double tx = anchor.getX() + 0.5 + Math.cos(angle) * r;
-            double tz = anchor.getZ() + 0.5 + Math.sin(angle) * r;
-            npc.getNavigation().moveTo(tx, anchor.getY(), tz, 0.72);
-            waitTicks = 70 + npc.getRandom().nextInt(90);
-        }
-
-        @Override
-        public boolean canContinueToUse() {
-            return !npc.getNavigation().isDone();
+            if (tag.contains("HomePos")) {
+                places.setHome(BlockPos.of(tag.getLong("HomePos")));
+            }
         }
     }
 }

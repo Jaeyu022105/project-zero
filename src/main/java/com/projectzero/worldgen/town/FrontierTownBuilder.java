@@ -55,6 +55,14 @@ public final class FrontierTownBuilder {
     /** Mentor cottage (9x8, porch facing north) right beside the starter sheds. */
     public static final BlockPos MENTOR_COTTAGE_ORIGIN = new BlockPos(-22, 0, 15);
 
+    /** Frontier Tavern (11x9, 2 floors, front door facing south toward west road). */
+    public static final BlockPos TAVERN_ORIGIN = new BlockPos(-26, 0, -25);
+
+    /** Town workplaces placed alongside the plaza and roads (§22i). */
+    public static final BlockPos CARTER_YARD_OFFSET = new BlockPos(-14, 0, -13);
+    public static final BlockPos FORGE_CORNER_OFFSET = new BlockPos(11, 0, -10);
+    public static final BlockPos MARKET_STALL_OFFSET = new BlockPos(-12, 0, 4);
+
     /** Five plain two-room houses (9x7 each) with facing toward the nearest road. */
     public record HouseLot(int ox, int oz, Direction doorSide) {}
     public static final HouseLot[] HOUSE_LOTS = {
@@ -98,6 +106,48 @@ public final class FrontierTownBuilder {
     /** Indoor position inside Ysolde Varn's cottage for night time. */
     public static BlockPos mentorIndoorPos(BlockPos center) {
         return center.offset(MENTOR_COTTAGE_ORIGIN.getX() + 4, 1, MENTOR_COTTAGE_ORIGIN.getZ() + 4).immutable();
+    }
+
+    /** Open yard beside Ysolde's cottage where she runs dawn drills in Act III. */
+    public static BlockPos mentorYardPos(BlockPos center) {
+        return center.offset(-15, 1, 13).immutable();
+    }
+
+    /** Common room floor inside the Frontier Tavern where townsfolk and off-duty staff gather. */
+    public static BlockPos tavernCommonRoomPos(BlockPos center) {
+        return center.offset(TAVERN_ORIGIN.getX() + 5, 1, TAVERN_ORIGIN.getZ() + 5).immutable();
+    }
+
+    /** Standing spot behind the tavern bar counter for the tavernkeep. */
+    public static BlockPos tavernBarPos(BlockPos center) {
+        return center.offset(TAVERN_ORIGIN.getX() + 2, 1, TAVERN_ORIGIN.getZ() + 2).immutable();
+    }
+
+    /** Upstairs tavern room bed spot (room 0 = west room, room 1 = east room). */
+    public static BlockPos tavernUpstairsBedPos(BlockPos center, int roomIdx) {
+        int rx = roomIdx == 0 ? 2 : 8;
+        return center.offset(TAVERN_ORIGIN.getX() + rx, 6, TAVERN_ORIGIN.getZ() + 2).immutable();
+    }
+
+    /** Bed positions inside the 5 plain two-room houses (each townsfolk's home bed). */
+    public static List<BlockPos> houseBedSpots(BlockPos center) {
+        List<BlockPos> out = new ArrayList<>(HOUSE_LOTS.length);
+        for (HouseLot h : HOUSE_LOTS) {
+            out.add(center.offset(h.ox() + 6, 1, h.oz() + 2).immutable());
+        }
+        return out;
+    }
+
+    /** Workplace coordinates for each Frontier Town job (§22i). */
+    public static BlockPos workplacePos(BlockPos center, TownJob job) {
+        return switch (job) {
+            case FARMER -> center.offset(14, 1, 16).immutable();
+            case WELL_KEEPER -> center.offset(-8, 1, 6).immutable();
+            case CARTER -> center.offset(CARTER_YARD_OFFSET.getX() + 1, 1, CARTER_YARD_OFFSET.getZ() + 1).immutable();
+            case SMITH_HELPER -> center.offset(FORGE_CORNER_OFFSET.getX() + 1, 1, FORGE_CORNER_OFFSET.getZ() + 1).immutable();
+            case SHOPKEEP -> center.offset(MARKET_STALL_OFFSET.getX(), 1, MARKET_STALL_OFFSET.getZ() + 1).immutable();
+            case TAVERNKEEP -> tavernBarPos(center);
+        };
     }
 
     /** Indoor home positions for ambient townsfolk (one per plain house). */
@@ -144,6 +194,12 @@ public final class FrontierTownBuilder {
             buildPlainHouse(level, center.offset(lot.ox(), 0, lot.oz()), lot.doorSide(), clip, flags);
         }
 
+        // 6b. Frontier Tavern (bar, tables, hearth, two rooms upstairs) and civilian workplaces (§22i).
+        buildTavern(level, center.offset(TAVERN_ORIGIN), clip, flags);
+        buildCarterYard(level, center.offset(CARTER_YARD_OFFSET), clip, flags);
+        buildForgeCorner(level, center.offset(FORGE_CORNER_OFFSET), clip, flags);
+        buildMarketStall(level, center.offset(MARKET_STALL_OFFSET), clip, flags);
+
         // 7. Light perimeter fence posts with 4 road openings.
         buildPerimeterFences(level, center, clip, flags);
 
@@ -186,7 +242,8 @@ public final class FrontierTownBuilder {
 
         // Reuse the existing AssociationBuilder (never duplicate its layout!).
         BlockPos assocAnchor = center.offset(ASSOCIATION_OFFSET);
-        AssociationBuilder.build(level, assocAnchor, ASSOCIATION_FACING, AssociationTier.FRONTIER_OFFICE);
+        AssociationBuilder.BuildResult assocResult =
+                AssociationBuilder.build(level, assocAnchor, ASSOCIATION_FACING, AssociationTier.FRONTIER_OFFICE);
 
         // Register every shed and house waypoint stone in WaypointSavedData.
         WaypointSavedData wpData = WaypointSavedData.get(level);
@@ -196,22 +253,45 @@ public final class FrontierTownBuilder {
             }
         }
 
-        // Spawn 4-6 ambient townsfolk (wander plaza by day, return indoors at night).
-        List<BlockPos> homes = houseInteriorSpots(center);
-        for (int i = 0; i < TownRules.TOWNSFOLK_COUNT; i++) {
+        TownSavedData data = TownSavedData.get(level);
+        String id = data.makeUniqueId(townName);
+        BlockPos tavernRoom = tavernCommonRoomPos(center);
+        BlockPos tavernRoom2Bed = tavernUpstairsBedPos(center, 1);
+
+        // Wire schedules & leisure/home places for Association staff and spawn the Night Clerk (§22i).
+        wireAssociationStaffSchedules(level, data, id, assocAnchor, assocResult, tavernRoom, tavernRoom2Bed);
+
+        // Spawn 5 townsfolk (one per civilian job), each with a house bed as home, workplace, and tavern leisure.
+        List<BlockPos> houseBeds = houseBedSpots(center);
+        for (int i = 0; i < TownJob.GENERAL_JOBS.length; i++) {
+            TownJob job = TownJob.GENERAL_JOBS[i];
             TownsfolkEntity npc = ModEntities.TOWNSFOLK.get().create(level);
             if (npc == null) continue;
-            double angle = (i / (double) TownRules.TOWNSFOLK_COUNT) * Math.PI * 2.0;
-            double sx = center.getX() + 0.5 + Math.cos(angle) * 6.5;
-            double sz = center.getZ() + 0.5 + Math.sin(angle) * 6.5;
-            npc.moveTo(sx, center.getY() + 1.0, sz, (float) (random.nextDouble() * 360.0), 0.0F);
+            BlockPos work = workplacePos(center, job);
+            BlockPos bed = houseBeds.get(i % houseBeds.size());
+            npc.moveTo(work.getX() + 0.5, work.getY(), work.getZ() + 0.5, (float) (random.nextDouble() * 360.0), 0.0F);
             npc.setVariant(i);
-            npc.assignTownSpots(center.above(), homes.get(i % homes.size()));
+            com.projectzero.npc.schedule.NpcPlaces places = new com.projectzero.npc.schedule.NpcPlaces(
+                    id, bed, work, tavernRoom, tavernRoom, null, job == TownJob.SHOPKEEP ? -90.0F : 0.0F);
+            npc.assignJobAndPlaces(job, places);
+            data.saveNpcPlaces(npc.getUUID(), places);
             level.addFreshEntity(npc);
         }
 
-        TownSavedData data = TownSavedData.get(level);
-        String id = data.makeUniqueId(townName);
+        // Spawn the Tavernkeep behind the tavern bar counter (sleeps in upstairs room 1).
+        TownsfolkEntity keep = ModEntities.TOWNSFOLK.get().create(level);
+        if (keep != null) {
+            BlockPos barPos = tavernBarPos(center);
+            BlockPos keepBed = tavernUpstairsBedPos(center, 0);
+            keep.moveTo(barPos.getX() + 0.5, barPos.getY(), barPos.getZ() + 0.5, 0.0F, 0.0F);
+            keep.setVariant(2);
+            com.projectzero.npc.schedule.NpcPlaces keepPlaces = new com.projectzero.npc.schedule.NpcPlaces(
+                    id, keepBed, barPos, tavernRoom, tavernRoom, null, 0.0F);
+            keep.assignJobAndPlaces(TownJob.TAVERNKEEP, keepPlaces);
+            data.saveNpcPlaces(keep.getUUID(), keepPlaces);
+            level.addFreshEntity(keep);
+        }
+
         TownSavedData.TownRecord record = new TownSavedData.TownRecord(
                 id,
                 townName,
@@ -225,6 +305,39 @@ public final class FrontierTownBuilder {
         data.registerTown(record);
         TownService.onTownFinalized(level, record);
         return record;
+    }
+
+    private static void wireAssociationStaffSchedules(ServerLevel level, TownSavedData data, String townId,
+                                                      BlockPos assocAnchor, AssociationBuilder.BuildResult built,
+                                                      BlockPos tavernRoom, BlockPos staffSleepSpot) {
+        net.minecraft.world.phys.AABB box = new net.minecraft.world.phys.AABB(assocAnchor).inflate(26.0);
+        for (com.projectzero.association.npc.AssociationStaffEntity staff :
+                level.getEntitiesOfClass(com.projectzero.association.npc.AssociationStaffEntity.class, box)) {
+            BlockPos desk = staff.homePos() != null ? staff.homePos() : staff.blockPosition();
+            com.projectzero.npc.schedule.NpcPlaces places = new com.projectzero.npc.schedule.NpcPlaces(
+                    townId, staffSleepSpot, desk, tavernRoom, tavernRoom, null, staff.getYRot());
+            staff.assignSchedulePlaces(places);
+            data.saveNpcPlaces(staff.getUUID(), places);
+        }
+        // Spawn a Night Clerk covering the reception desk outside business hours (registration + bounty hand-in only).
+        for (AssociationBuilder.StaffPost post : built.staffPosts()) {
+            if (!"receptionist".equals(post.roleKey())) continue;
+            var clerk = ModEntities.ASSOCIATION_RECEPTIONIST.get().create(level);
+            if (clerk == null) break;
+            float yaw = post.facing().toYRot();
+            clerk.setNightClerk(true);
+            clerk.setHomePost(post.pos(), yaw);
+            clerk.setVariant(1);
+            com.projectzero.npc.schedule.NpcPlaces nightPlaces = new com.projectzero.npc.schedule.NpcPlaces(
+                    townId, staffSleepSpot, post.pos(), tavernRoom, tavernRoom, null, yaw);
+            clerk.assignSchedulePlaces(nightPlaces);
+            clerk.moveTo(staffSleepSpot.getX() + 0.5, staffSleepSpot.getY(), staffSleepSpot.getZ() + 0.5, yaw, 0.0F);
+            clerk.finalizeSpawn(level, level.getCurrentDifficultyAt(post.pos()),
+                    net.minecraft.world.entity.MobSpawnType.STRUCTURE, null);
+            data.saveNpcPlaces(clerk.getUUID(), nightPlaces);
+            level.addFreshEntity(clerk);
+            break;
+        }
     }
 
     // ------------------------------------------------------------------ building blocks
@@ -325,9 +438,10 @@ public final class FrontierTownBuilder {
         int cx = center.getX(), cy = center.getY(), cz = center.getZ();
         // North path to Association entrance
         paintPathRect(level, clip, cx - 1, cz - 12, cx + 1, cz - 9, cy, r, flags);
-        // West road from plaza to sheds & south to mentor cottage
+        // West road from plaza to sheds, tavern north, & south to mentor cottage
         paintPathRect(level, clip, cx - 19, cz - 1, cx - 9, cz + 1, cy, r, flags);
-        paintPathRect(level, clip, cx - 19, cz - 9, cx - 17, cz + 15, cy, r, flags);
+        paintPathRect(level, clip, cx - 19, cz - 16, cx - 17, cz + 15, cy, r, flags);
+        paintPathRect(level, clip, cx - 22, cz - 16, cx - 18, cz - 15, cy, r, flags);
         // East road from plaza to houses & field
         paintPathRect(level, clip, cx + 9, cz - 1, cx + 16, cz + 1, cy, r, flags);
         paintPathRect(level, clip, cx + 14, cz - 20, cx + 16, cz + 15, cy, r, flags);
@@ -552,6 +666,161 @@ public final class FrontierTownBuilder {
         set(level, clip, ox + 5, oy + 1, oz + 5, FrontierTownPalette.SHED_CRATE, flags);
         set(level, clip, ox + 7, oy + 1, oz + 5, ModBlocks.WAYPOINT_STONE.get().defaultBlockState(), flags);
         set(level, clip, ox + 6, oy + 3, oz + 3, FrontierTownPalette.LANTERN, flags);
+    }
+
+    /**
+     * Frontier Tavern (11x9, 2 floors): ground-floor bar counter, tables, hearth, staircase, and two
+     * rooms upstairs with beds (DESIGN-DOCUMENT.md §22i).
+     * TODO(claude-art): restyle frontier tavern exterior timber, signboard, hearth chimney, and upstairs rooms.
+     */
+    private static void buildTavern(LevelAccessor level, BlockPos origin, @Nullable BoundingBox clip, int flags) {
+        int ox = origin.getX(), oy = origin.getY(), oz = origin.getZ();
+        int w = 11, d = 9, h1 = 5, h2 = 9;
+
+        for (int dx = 0; dx < w; dx++) {
+            for (int dz = 0; dz < d; dz++) {
+                boolean edge = dx == 0 || dx == w - 1 || dz == 0 || dz == d - 1;
+                boolean corner = (dx == 0 || dx == w - 1) && (dz == 0 || dz == d - 1);
+                set(level, clip, ox + dx, oy, oz + dz, FrontierTownPalette.TAVERN_FLOOR, flags);
+                // Second floor deck at oy + 5 (leave stairwell opening at dx=9, dz=2..5)
+                boolean stairWell = dx == 9 && dz >= 2 && dz <= 5;
+                if (!edge && !stairWell) {
+                    set(level, clip, ox + dx, oy + h1, oz + dz, FrontierTownPalette.TAVERN_UPPER_FLOOR, flags);
+                }
+                for (int dy = 1; dy <= h2; dy++) {
+                    if (dy == h1 && !edge) continue;
+                    boolean isFrontDoor = dz == d - 1 && dx == 5 && dy <= 2;
+                    if (isFrontDoor) {
+                        set(level, clip, ox + dx, oy + dy, oz + dz, Blocks.DARK_OAK_DOOR.defaultBlockState()
+                                .setValue(HorizontalDirectionalBlock.FACING, Direction.SOUTH)
+                                .setValue(DoorBlock.HALF, dy == 1 ? DoubleBlockHalf.LOWER : DoubleBlockHalf.UPPER), flags);
+                    } else if (corner) {
+                        set(level, clip, ox + dx, oy + dy, oz + dz, FrontierTownPalette.TAVERN_POST, flags);
+                    } else if (edge) {
+                        boolean win = (dy == 2 || dy == 7)
+                                && ((dz == 0 || dz == d - 1) && (dx == 2 || dx == 8)
+                                || (dx == 0 || dx == w - 1) && dz == 4);
+                        if (win) {
+                            set(level, clip, ox + dx, oy + dy, oz + dz, FrontierTownPalette.HOUSE_WINDOW, flags);
+                        } else {
+                            set(level, clip, ox + dx, oy + dy, oz + dz,
+                                    dy == 1 ? FrontierTownPalette.TAVERN_WALL_LOWER : FrontierTownPalette.TAVERN_WALL, flags);
+                        }
+                    } else {
+                        set(level, clip, ox + dx, oy + dy, oz + dz, Blocks.AIR.defaultBlockState(), flags);
+                    }
+                }
+            }
+        }
+
+        // Gable roof above second floor
+        buildGableRoof(level, clip, ox, oy + h2 + 1, oz, w, d,
+                FrontierTownPalette.TAVERN_ROOF, FrontierTownPalette.TAVERN_ROOF_FILL, flags);
+
+        // Ground floor: Bar counter (NW corner, dx=1..4, dz=3), kegs behind bar, hearth on north wall
+        for (int dx = 1; dx <= 4; dx++) {
+            set(level, clip, ox + dx, oy + 1, oz + 3, FrontierTownPalette.TAVERN_BAR, flags);
+        }
+        set(level, clip, ox + 1, oy + 1, oz + 1, FrontierTownPalette.SHED_CRATE, flags);
+        set(level, clip, ox + 2, oy + 1, oz + 1, FrontierTownPalette.SHED_CRATE, flags);
+
+        // Brick hearth on north wall (dx=6..8, dz=1)
+        set(level, clip, ox + 6, oy + 1, oz + 1, FrontierTownPalette.TAVERN_HEARTH, flags);
+        set(level, clip, ox + 8, oy + 1, oz + 1, FrontierTownPalette.TAVERN_HEARTH, flags);
+        set(level, clip, ox + 7, oy + 1, oz + 1, Blocks.CAMPFIRE.defaultBlockState(), flags);
+        for (int dy = 2; dy <= h2; dy++) {
+            set(level, clip, ox + 7, oy + dy, oz + 1, FrontierTownPalette.TAVERN_HEARTH, flags);
+        }
+
+        // Common room tables & stair seats
+        int[][] tables = {{3, 6}, {7, 6}};
+        for (int[] t : tables) {
+            set(level, clip, ox + t[0], oy + 1, oz + t[1], FrontierTownPalette.FENCE, flags);
+            set(level, clip, ox + t[0], oy + 2, oz + t[1], Blocks.DARK_OAK_PRESSURE_PLATE.defaultBlockState(), flags);
+            set(level, clip, ox + t[0] - 1, oy + 1, oz + t[1], Blocks.OAK_STAIRS.defaultBlockState()
+                    .setValue(HorizontalDirectionalBlock.FACING, Direction.EAST), flags);
+            set(level, clip, ox + t[0] + 1, oy + 1, oz + t[1], Blocks.OAK_STAIRS.defaultBlockState()
+                    .setValue(HorizontalDirectionalBlock.FACING, Direction.WEST), flags);
+        }
+
+        // Staircase up along east wall (dx=9, dz=6->2 climbing north)
+        for (int step = 0; step < 5; step++) {
+            set(level, clip, ox + 9, oy + 1 + step, oz + 6 - step, Blocks.SPRUCE_STAIRS.defaultBlockState()
+                    .setValue(HorizontalDirectionalBlock.FACING, Direction.NORTH), flags);
+        }
+
+        // Upstairs: center partition splitting 2 rooms (dx=5, dz=1..5) with hallway along dz=6..7
+        for (int dz = 1; dz <= 5; dz++) {
+            for (int dy = 6; dy <= 8; dy++) {
+                set(level, clip, ox + 5, oy + dy, oz + dz, FrontierTownPalette.TAVERN_WALL, flags);
+            }
+        }
+        for (int dx = 1; dx <= 8; dx++) {
+            if (dx == 3 || dx == 7) continue; // doorways into the 2 upstairs rooms
+            for (int dy = 6; dy <= 8; dy++) {
+                set(level, clip, ox + dx, oy + dy, oz + 5, FrontierTownPalette.TAVERN_WALL, flags);
+            }
+        }
+        // Two upstairs beds (room 1 = tavernkeep, room 2 = off-duty staff/guests)
+        placeBed(level, clip, ox + 2, oy + 6, oz + 2, Direction.NORTH, Blocks.RED_BED, flags);
+        placeBed(level, clip, ox + 8, oy + 6, oz + 2, Direction.NORTH, Blocks.BLUE_BED, flags);
+
+        // Hanging lanterns ground + upstairs + front sign lamp
+        BlockState hanging = FrontierTownPalette.LANTERN.setValue(net.minecraft.world.level.block.LanternBlock.HANGING, true);
+        set(level, clip, ox + 3, oy + 4, oz + 5, hanging, flags);
+        set(level, clip, ox + 7, oy + 4, oz + 5, hanging, flags);
+        set(level, clip, ox + 3, oy + 8, oz + 3, hanging, flags);
+        set(level, clip, ox + 7, oy + 8, oz + 3, hanging, flags);
+        set(level, clip, ox + 5, oy + 3, oz + d, FrontierTownPalette.LANTERN, flags);
+    }
+
+    /** Small carter yard with stacked crates and hay beside the west road. TODO(claude-art) */
+    private static void buildCarterYard(LevelAccessor level, BlockPos origin, @Nullable BoundingBox clip, int flags) {
+        int ox = origin.getX(), oy = origin.getY(), oz = origin.getZ();
+        set(level, clip, ox, oy + 1, oz, FrontierTownPalette.SHED_STRAW, flags);
+        set(level, clip, ox + 1, oy + 1, oz, FrontierTownPalette.SHED_STRAW, flags);
+        set(level, clip, ox, oy + 1, oz + 1, FrontierTownPalette.SHED_CRATE, flags);
+        set(level, clip, ox + 2, oy + 1, oz, FrontierTownPalette.FENCE, flags);
+        set(level, clip, ox + 2, oy + 2, oz, FrontierTownPalette.LANTERN, flags);
+    }
+
+    /** Placeholder forge corner for the smith's helper (anvil, blast furnace, water cauldron, roof). TODO(claude-art) */
+    private static void buildForgeCorner(LevelAccessor level, BlockPos origin, @Nullable BoundingBox clip, int flags) {
+        int ox = origin.getX(), oy = origin.getY(), oz = origin.getZ();
+        for (int dx = 0; dx <= 3; dx++) {
+            for (int dz = 0; dz <= 3; dz++) {
+                set(level, clip, ox + dx, oy, oz + dz, FrontierTownPalette.FORGE_STONE, flags);
+                set(level, clip, ox + dx, oy + 4, oz + dz, FrontierTownPalette.SHED_ROOF_SLAB, flags);
+            }
+        }
+        int[][] posts = {{0, 0}, {3, 0}, {0, 3}, {3, 3}};
+        for (int[] p : posts) {
+            for (int dy = 1; dy <= 3; dy++) {
+                set(level, clip, ox + p[0], oy + dy, oz + p[1], FrontierTownPalette.SHED_POST, flags);
+            }
+        }
+        set(level, clip, ox + 2, oy + 1, oz, Blocks.BLAST_FURNACE.defaultBlockState()
+                .setValue(HorizontalDirectionalBlock.FACING, Direction.SOUTH), flags);
+        set(level, clip, ox + 1, oy + 1, oz + 2, Blocks.ANVIL.defaultBlockState(), flags);
+        set(level, clip, ox + 2, oy + 1, oz + 2, Blocks.WATER_CAULDRON.defaultBlockState(), flags);
+        set(level, clip, ox + 1, oy + 3, oz + 1, FrontierTownPalette.LANTERN.setValue(
+                net.minecraft.world.level.block.LanternBlock.HANGING, true), flags);
+    }
+
+    /** Small plaza market stall for the town shopkeep. TODO(claude-art) */
+    private static void buildMarketStall(LevelAccessor level, BlockPos origin, @Nullable BoundingBox clip, int flags) {
+        int ox = origin.getX(), oy = origin.getY(), oz = origin.getZ();
+        for (int dz = 0; dz <= 2; dz++) {
+            set(level, clip, ox + 1, oy + 1, oz + dz, FrontierTownPalette.SHED_CRATE, flags);
+            BlockState wool = (dz % 2 == 0) ? FrontierTownPalette.STALL_AWNING_A : FrontierTownPalette.STALL_AWNING_B;
+            set(level, clip, ox, oy + 3, oz + dz, wool, flags);
+            set(level, clip, ox + 1, oy + 3, oz + dz, wool, flags);
+        }
+        set(level, clip, ox, oy + 1, oz, FrontierTownPalette.FENCE, flags);
+        set(level, clip, ox, oy + 2, oz, FrontierTownPalette.FENCE, flags);
+        set(level, clip, ox, oy + 1, oz + 2, FrontierTownPalette.FENCE, flags);
+        set(level, clip, ox, oy + 2, oz + 2, FrontierTownPalette.FENCE, flags);
+        set(level, clip, ox + 1, oy + 2, oz, FrontierTownPalette.LANTERN, flags);
     }
 
     private static void buildGableRoof(LevelAccessor level, @Nullable BoundingBox clip,

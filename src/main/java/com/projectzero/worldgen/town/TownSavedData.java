@@ -56,6 +56,7 @@ public final class TownSavedData extends SavedData {
     private final LinkedHashMap<String, TownRecord> towns = new LinkedHashMap<>();
     private final Map<UUID, ShedAssignment> playerSheds = new HashMap<>();
     private final List<PendingWorldgenTown> pendingWorldgen = new ArrayList<>();
+    private final Map<UUID, com.projectzero.npc.schedule.NpcPlaces> npcPlaces = new HashMap<>();
     private boolean spawnTownAttempted = false;
 
     public static TownSavedData get(ServerLevel level) {
@@ -170,6 +171,18 @@ public final class TownSavedData extends SavedData {
         return playerSheds.get(playerId);
     }
 
+    /** Persists a scheduled NPC's home, workplace, and leisure spots in TownSavedData (§22i). */
+    public void saveNpcPlaces(UUID entityId, com.projectzero.npc.schedule.NpcPlaces places) {
+        if (entityId == null || places == null) return;
+        npcPlaces.put(entityId, places.copy());
+        setDirty();
+    }
+
+    public @Nullable com.projectzero.npc.schedule.NpcPlaces npcPlaces(UUID entityId) {
+        com.projectzero.npc.schedule.NpcPlaces p = npcPlaces.get(entityId);
+        return p == null ? null : p.copy();
+    }
+
     /** Assigns a shed in {@code town} round-robin (fewest occupants first) and persists per player. */
     public @Nullable ShedAssignment assignShed(UUID playerId, TownRecord town) {
         ShedAssignment existing = playerSheds.get(playerId);
@@ -238,6 +251,14 @@ public final class TownSavedData extends SavedData {
             pendList.add(pt);
         }
         tag.put("PendingWorldgen", pendList);
+
+        ListTag npcList = new ListTag();
+        for (Map.Entry<UUID, com.projectzero.npc.schedule.NpcPlaces> e : npcPlaces.entrySet()) {
+            CompoundTag nt = e.getValue().save();
+            nt.putUUID("EntityId", e.getKey());
+            npcList.add(nt);
+        }
+        tag.put("NpcPlaces", npcList);
         return tag;
     }
 
@@ -275,6 +296,13 @@ public final class TownSavedData extends SavedData {
             CompoundTag pt = pendList.getCompound(i);
             data.pendingWorldgen.add(new PendingWorldgenTown(
                     BlockPos.of(pt.getLong("Center")), pt.getString("Name"), pt.getLong("Seed")));
+        }
+
+        ListTag npcList = tag.getList("NpcPlaces", Tag.TAG_COMPOUND);
+        for (int i = 0; i < npcList.size(); i++) {
+            CompoundTag nt = npcList.getCompound(i);
+            if (!nt.hasUUID("EntityId")) continue;
+            data.npcPlaces.put(nt.getUUID("EntityId"), com.projectzero.npc.schedule.NpcPlaces.load(nt));
         }
         return data;
     }

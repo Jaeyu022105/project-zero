@@ -18,9 +18,11 @@ public final class AssociationShopRegistry {
     private AssociationShopRegistry() {}
 
     public static final String FRONTIER_SUPPLIES = "frontier_supplies";
+    public static final String TAVERN_MENU = "tavern_menu";
 
     private static final Map<String, List<ShopOffer>> SHOPS = Map.of(
-            FRONTIER_SUPPLIES, load(FRONTIER_SUPPLIES)
+            FRONTIER_SUPPLIES, load(FRONTIER_SUPPLIES),
+            TAVERN_MENU, load(TAVERN_MENU)
     );
 
     public static List<ShopOffer> offers(String shopId) {

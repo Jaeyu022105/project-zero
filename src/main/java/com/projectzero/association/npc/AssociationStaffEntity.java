@@ -19,6 +19,13 @@ import com.projectzero.npc.dialogue.DialogueOption.OptionKind;
 import com.projectzero.npc.dialogue.DialogueService;
 import com.projectzero.npc.dialogue.DialogueSpeaker;
 import com.projectzero.npc.dialogue.DialogueView;
+import com.projectzero.npc.schedule.NpcActivity;
+import com.projectzero.npc.schedule.NpcPlaces;
+import com.projectzero.npc.schedule.NpcSchedule;
+import com.projectzero.npc.schedule.NpcScheduleGoal;
+import com.projectzero.npc.schedule.ScheduleBlock;
+import com.projectzero.npc.schedule.ScheduledNpc;
+import com.projectzero.npc.schedule.TavernGossipService;
 import com.projectzero.registry.ModItems;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
@@ -62,9 +69,11 @@ import java.util.concurrent.ConcurrentHashMap;
  * Stands at its saved home post, cannot be pushed or harmed in survival, never despawns,
  * and talks to players through the server-driven {@link DialogueSpeaker} framework.
  */
-public class AssociationStaffEntity extends PathfinderMob implements DialogueSpeaker {
+public class AssociationStaffEntity extends PathfinderMob implements DialogueSpeaker, ScheduledNpc {
     private static final EntityDataAccessor<Integer> DATA_VARIANT =
             SynchedEntityData.defineId(AssociationStaffEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Boolean> DATA_NIGHT_CLERK =
+            SynchedEntityData.defineId(AssociationStaffEntity.class, EntityDataSerializers.BOOLEAN);
 
     private static final Map<UUID, Integer> LAST_RUMOR = new ConcurrentHashMap<>();
     private static final Map<UUID, Integer> LAST_ADVICE = new ConcurrentHashMap<>();
@@ -73,11 +82,17 @@ public class AssociationStaffEntity extends PathfinderMob implements DialogueSpe
     private @Nullable BlockPos homePos;
     private float homeYaw;
     private String staffName = "";
+    private NpcPlaces schedulePlaces = new NpcPlaces();
+    private ScheduleBlock currentBlock = ScheduleBlock.WORK;
+    private NpcActivity currentActivity = NpcActivity.STAND_COUNTER;
 
     public AssociationStaffEntity(EntityType<? extends PathfinderMob> type, Level level, StaffRole role) {
         super(type, level);
         this.role = role;
         this.setPersistenceRequired();
+        if (this.getNavigation() instanceof net.minecraft.world.entity.ai.navigation.GroundPathNavigation nav) {
+            nav.setCanOpenDoors(true);
+        }
     }
 
     public static AttributeSupplier.Builder createAttributes() {
@@ -104,9 +119,70 @@ public class AssociationStaffEntity extends PathfinderMob implements DialogueSpe
         entityData.set(DATA_VARIANT, Math.floorMod(variant, 3));
     }
 
+    public boolean isNightClerk() {
+        return entityData.get(DATA_NIGHT_CLERK);
+    }
+
+    public void setNightClerk(boolean nightClerk) {
+        entityData.set(DATA_NIGHT_CLERK, nightClerk);
+    }
+
+    public void assignSchedulePlaces(NpcPlaces places) {
+        this.schedulePlaces = places != null ? places.copy() : new NpcPlaces();
+        if (this.schedulePlaces.workplace() != null) {
+            this.homePos = this.schedulePlaces.workplace();
+            this.homeYaw = this.schedulePlaces.workYaw();
+        }
+    }
+
+    @Override
+    public NpcPlaces npcPlaces() {
+        if (!schedulePlaces.hasAny() && homePos != null) {
+            schedulePlaces.setWorkplace(homePos);
+            schedulePlaces.setHome(homePos);
+            schedulePlaces.setLeisureSpot(homePos);
+            schedulePlaces.setWorkYaw(homeYaw);
+        }
+        return schedulePlaces;
+    }
+
+    @Override
+    public NpcSchedule npcSchedule() {
+        return isNightClerk() ? NpcSchedule.ASSOCIATION_NIGHT_CLERK : NpcSchedule.ASSOCIATION_DAY_STAFF;
+    }
+
+    @Override
+    public String scheduleRoleLabel() {
+        return isNightClerk() ? "Night Clerk" : role.displayName;
+    }
+
+    @Override
+    public ScheduleBlock currentScheduleBlock() {
+        return currentBlock;
+    }
+
+    @Override
+    public NpcActivity currentNpcActivity() {
+        return currentActivity;
+    }
+
+    @Override
+    public void updateScheduleState(ScheduleBlock block, NpcActivity activity) {
+        this.currentBlock = block;
+        this.currentActivity = activity;
+    }
+
+    /** True when the staff member is on-duty behind their Association desk (or has no town schedule). */
+    public boolean isOnDuty() {
+        if (!schedulePlaces.hasAny() || schedulePlaces.townId().isEmpty()) return true;
+        return npcSchedule().blockAt(level().getDayTime()) == ScheduleBlock.WORK;
+    }
+
     public void setHomePost(BlockPos pos, float yaw) {
         this.homePos = pos.immutable();
         this.homeYaw = yaw;
+        this.schedulePlaces.setWorkplace(pos);
+        this.schedulePlaces.setWorkYaw(yaw);
     }
 
     public @Nullable BlockPos homePos() {
@@ -126,13 +202,16 @@ public class AssociationStaffEntity extends PathfinderMob implements DialogueSpe
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         super.defineSynchedData(builder);
         builder.define(DATA_VARIANT, 0);
+        builder.define(DATA_NIGHT_CLERK, false);
     }
 
     @Override
     protected void registerGoals() {
-        this.goalSelector.addGoal(1, new ReturnToHomeGoal(this));
-        this.goalSelector.addGoal(2, new LookAtPlayerGoal(this, Player.class, 8.0F));
-        this.goalSelector.addGoal(3, new RandomLookAroundGoal(this));
+        this.goalSelector.addGoal(0, new net.minecraft.world.entity.ai.goal.FloatGoal(this));
+        this.goalSelector.addGoal(1, new net.minecraft.world.entity.ai.goal.OpenDoorGoal(this, true));
+        this.goalSelector.addGoal(2, new NpcScheduleGoal<>(this));
+        this.goalSelector.addGoal(3, new LookAtPlayerGoal(this, Player.class, 8.0F));
+        this.goalSelector.addGoal(4, new RandomLookAroundGoal(this));
     }
 
     @Override
@@ -230,7 +309,7 @@ public class AssociationStaffEntity extends PathfinderMob implements DialogueSpe
         return new DialogueView(
                 getId(),
                 Component.literal(staffName()),
-                Component.literal(role.displayName),
+                Component.literal(isNightClerk() ? "Night Clerk" : role.displayName),
                 line,
                 options
         );
@@ -249,6 +328,12 @@ public class AssociationStaffEntity extends PathfinderMob implements DialogueSpe
 
     @Override
     public DialogueView open(ServerPlayer player) {
+        if (isNightClerk()) {
+            return openNightClerk(player);
+        }
+        if (role != StaffRole.LOUNGE_HUNTER && !isOnDuty()) {
+            return openOffDuty(player);
+        }
         return switch (role) {
             case RECEPTIONIST -> openReceptionist(player);
             case QUEST_CLERK -> openQuestClerk(player);
@@ -261,12 +346,70 @@ public class AssociationStaffEntity extends PathfinderMob implements DialogueSpe
     public @Nullable DialogueView choose(ServerPlayer player, String optionId) {
         if ("bye".equals(optionId)) return null;
         if ("back".equals(optionId)) return open(player);
+        if ("offduty_gossip".equals(optionId)) {
+            return view(TavernGossipService.pickGossip(player, blockPosition()), List.of(
+                    opt("offduty_gossip", "dialogue.projectzero.townsfolk.choice.gossip", OptionKind.TALK),
+                    opt("bye", "dialogue.projectzero.choice.goodbye", OptionKind.LEAVE)
+            ));
+        }
+        if (isNightClerk()) {
+            return chooseNightClerk(player, optionId);
+        }
+        if (role != StaffRole.LOUNGE_HUNTER && !isOnDuty()) {
+            return null;
+        }
         return switch (role) {
             case RECEPTIONIST -> chooseReceptionist(player, optionId);
             case QUEST_CLERK -> chooseQuestClerk(player, optionId);
             case APPRAISER -> chooseAppraiser(player, optionId);
             case LOUNGE_HUNTER -> chooseLoungeHunter(player, optionId);
         };
+    }
+
+    private DialogueView openOffDuty(ServerPlayer player) {
+        return view(
+                Component.translatable("dialogue.projectzero.association.off_duty", role.displayName),
+                List.of(
+                        opt("offduty_gossip", "dialogue.projectzero.townsfolk.choice.gossip", OptionKind.TALK),
+                        opt("bye", "dialogue.projectzero.choice.goodbye", OptionKind.LEAVE)
+                )
+        );
+    }
+
+    /** Night Clerk keeps the reception counter outside business hours: registration & bounty hand-in only, no shop. */
+    private DialogueView openNightClerk(ServerPlayer player) {
+        if (!isOnDuty()) {
+            return view(
+                    Component.translatable("dialogue.projectzero.association.night_clerk.day_rest"),
+                    List.of(opt("bye", "dialogue.projectzero.choice.goodbye", OptionKind.LEAVE))
+            );
+        }
+        List<DialogueOption> opts = new ArrayList<>();
+        if (!AssociationService.registered(player)) {
+            opts.add(opt("register", "dialogue.projectzero.association.receptionist.choice.register", OptionKind.ACTION));
+        } else {
+            opts.add(opt("night_bounty_turnin", "dialogue.projectzero.association.night_clerk.choice.turnin", OptionKind.ACTION));
+        }
+        opts.add(opt("bye", "dialogue.projectzero.choice.goodbye", OptionKind.LEAVE));
+        return view(Component.translatable("dialogue.projectzero.association.night_clerk.greeting"), opts);
+    }
+
+    private @Nullable DialogueView chooseNightClerk(ServerPlayer player, String optionId) {
+        if ("register".equals(optionId)) {
+            return chooseReceptionist(player, "register");
+        }
+        if ("night_bounty_turnin".equals(optionId)) {
+            String activeId = PlayerQuests.active(player);
+            QuestTemplate activeQ = activeId.isEmpty() ? null : QuestService.byId(activeId);
+            boolean activeComplete = activeQ != null && PlayerQuests.complete(player);
+            boolean legacyComplete = activeComplete && !PlayerQuests.fromSlip(player);
+            ItemStack activeStamped = activeQ == null ? ItemStack.EMPTY : findOwnedStampedSlip(player, activeQ.id());
+            if (legacyComplete || (activeComplete && !activeStamped.isEmpty())) {
+                return chooseQuestClerk(player, "turn_in");
+            }
+            return view(Component.translatable("dialogue.projectzero.association.night_clerk.no_bounties"), backAndBye());
+        }
+        return null;
     }
 
     // ---- Receptionist ----
@@ -757,6 +900,10 @@ public class AssociationStaffEntity extends PathfinderMob implements DialogueSpe
         super.addAdditionalSaveData(tag);
         tag.putInt("Variant", variant());
         tag.putString("StaffName", staffName());
+        tag.putBoolean("NightClerk", isNightClerk());
+        if (schedulePlaces.hasAny()) {
+            tag.put("Places", schedulePlaces.save());
+        }
         if (homePos != null) {
             tag.putInt("HomeX", homePos.getX());
             tag.putInt("HomeY", homePos.getY());
@@ -769,6 +916,8 @@ public class AssociationStaffEntity extends PathfinderMob implements DialogueSpe
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
         if (tag.contains("Variant")) setVariant(tag.getInt("Variant"));
+        if (tag.contains("NightClerk")) setNightClerk(tag.getBoolean("NightClerk"));
+        if (tag.contains("Places")) schedulePlaces = NpcPlaces.load(tag.getCompound("Places"));
         if (tag.contains("StaffName")) {
             staffName = tag.getString("StaffName");
             if (!staffName.isEmpty()) {

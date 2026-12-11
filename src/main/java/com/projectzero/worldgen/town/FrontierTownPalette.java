@@ -56,6 +56,22 @@ public final class FrontierTownPalette {
     public static final BlockState WELL_STONE = Blocks.COBBLESTONE.defaultBlockState();
     public static final BlockState WELL_WALL = Blocks.COBBLESTONE_WALL.defaultBlockState();
 
+    // Tavern (TODO(claude-art): restyle frontier tavern timbering, hearth stone, bar counter, and upstairs rooms)
+    public static final BlockState TAVERN_FLOOR = Blocks.DARK_OAK_PLANKS.defaultBlockState();
+    public static final BlockState TAVERN_UPPER_FLOOR = Blocks.SPRUCE_PLANKS.defaultBlockState();
+    public static final BlockState TAVERN_WALL = Blocks.SPRUCE_PLANKS.defaultBlockState();
+    public static final BlockState TAVERN_WALL_LOWER = Blocks.STONE_BRICKS.defaultBlockState();
+    public static final BlockState TAVERN_POST = Blocks.DARK_OAK_LOG.defaultBlockState();
+    public static final BlockState TAVERN_ROOF = Blocks.DARK_OAK_STAIRS.defaultBlockState();
+    public static final BlockState TAVERN_ROOF_FILL = Blocks.DARK_OAK_PLANKS.defaultBlockState();
+    public static final BlockState TAVERN_BAR = Blocks.STRIPPED_DARK_OAK_LOG.defaultBlockState();
+    public static final BlockState TAVERN_HEARTH = Blocks.BRICKS.defaultBlockState();
+
+    // Workplaces (TODO(claude-art): restyle forge corner and plaza market stall awnings)
+    public static final BlockState FORGE_STONE = Blocks.DEEPSLATE_BRICKS.defaultBlockState();
+    public static final BlockState STALL_AWNING_A = Blocks.RED_WOOL.defaultBlockState();
+    public static final BlockState STALL_AWNING_B = Blocks.WHITE_WOOL.defaultBlockState();
+
     public static BlockState plazaStone(RandomSource r) {
         int roll = r.nextInt(10);
         if (roll == 0) return PLAZA_MOSS;

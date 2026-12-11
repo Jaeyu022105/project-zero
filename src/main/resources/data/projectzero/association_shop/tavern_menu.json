@@ -1,0 +1,61 @@
+{
+  "id": "tavern_menu",
+  "offers": [
+    {
+      "item": "minecraft:bread",
+      "count": 2,
+      "price": 12,
+      "stock_per_day": 16,
+      "minimum_rank": "E"
+    },
+    {
+      "item": "minecraft:baked_potato",
+      "count": 3,
+      "price": 15,
+      "stock_per_day": 14,
+      "minimum_rank": "E"
+    },
+    {
+      "item": "projectzero:cooked_beast_meat",
+      "count": 2,
+      "price": 28,
+      "stock_per_day": 10,
+      "minimum_rank": "E"
+    },
+    {
+      "item": "minecraft:mushroom_stew",
+      "count": 1,
+      "price": 22,
+      "stock_per_day": 8,
+      "minimum_rank": "E"
+    },
+    {
+      "item": "minecraft:rabbit_stew",
+      "count": 1,
+      "price": 38,
+      "stock_per_day": 6,
+      "minimum_rank": "E"
+    },
+    {
+      "item": "minecraft:honey_bottle",
+      "count": 1,
+      "price": 24,
+      "stock_per_day": 8,
+      "minimum_rank": "E"
+    },
+    {
+      "item": "minecraft:apple",
+      "count": 4,
+      "price": 16,
+      "stock_per_day": 12,
+      "minimum_rank": "E"
+    },
+    {
+      "item": "minecraft:golden_carrot",
+      "count": 2,
+      "price": 65,
+      "stock_per_day": 4,
+      "minimum_rank": "E"
+    }
+  ]
+}

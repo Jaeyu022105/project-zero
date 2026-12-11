@@ -5,6 +5,13 @@ import com.projectzero.npc.dialogue.DialogueOption.OptionKind;
 import com.projectzero.npc.dialogue.DialogueService;
 import com.projectzero.npc.dialogue.DialogueSpeaker;
 import com.projectzero.npc.dialogue.DialogueView;
+import com.projectzero.npc.schedule.NpcActivity;
+import com.projectzero.npc.schedule.NpcPlaces;
+import com.projectzero.npc.schedule.NpcSchedule;
+import com.projectzero.npc.schedule.NpcScheduleGoal;
+import com.projectzero.npc.schedule.ScheduleBlock;
+import com.projectzero.npc.schedule.ScheduleRules;
+import com.projectzero.npc.schedule.ScheduledNpc;
 import com.projectzero.registry.ModEntities;
 import com.projectzero.story.StoryRules;
 import com.projectzero.story.StoryService;
@@ -51,13 +58,16 @@ import java.util.concurrent.ConcurrentHashMap;
  * is never hostile, cannot be killed by players (backs off and complains), and serves as the
  * {@code "mentor"} {@link DialogueSpeaker} for Act I and later acts.
  */
-public class MentorEntity extends PathfinderMob implements DialogueSpeaker {
+public class MentorEntity extends PathfinderMob implements DialogueSpeaker, ScheduledNpc {
     public static final String STORY_ID = "mentor";
 
     private static final Map<UUID, Integer> IDLE_INDEX = new ConcurrentHashMap<>();
 
     private @Nullable BlockPos porchPos;
     private @Nullable BlockPos indoorPos;
+    private NpcPlaces places = new NpcPlaces();
+    private ScheduleBlock currentBlock = ScheduleBlock.WANDER;
+    private NpcActivity currentActivity = NpcActivity.NONE;
     private long lastComplainTick = -1000L;
 
     public MentorEntity(EntityType<? extends PathfinderMob> type, Level level) {
@@ -84,21 +94,33 @@ public class MentorEntity extends PathfinderMob implements DialogueSpeaker {
     public void setCottageSpots(BlockPos porch, BlockPos indoor) {
         this.porchPos = porch.immutable();
         this.indoorPos = indoor.immutable();
+        this.places.setWorkplace(this.porchPos);
+        this.places.setHome(this.indoorPos);
+    }
+
+    public void setSchedulePlaces(NpcPlaces places) {
+        this.places = places != null ? places.copy() : new NpcPlaces();
+        if (this.places.workplace() != null) this.porchPos = this.places.workplace();
+        if (this.places.home() != null) this.indoorPos = this.places.home();
     }
 
     /** Spawns Ysolde Varn at a newly built Frontier Town's mentor cottage (if none is already nearby). */
     public static void spawnForTown(ServerLevel level, TownSavedData.TownRecord town) {
         BlockPos porch = FrontierTownBuilder.mentorPorchPos(town.center());
         BlockPos indoor = FrontierTownBuilder.mentorIndoorPos(town.center());
+        BlockPos yard = FrontierTownBuilder.mentorYardPos(town.center());
+        BlockPos tavern = FrontierTownBuilder.tavernCommonRoomPos(town.center());
         AABB check = new AABB(porch).inflate(20.0);
         if (!level.getEntitiesOfClass(MentorEntity.class, check).isEmpty()) return;
 
         MentorEntity ysolde = ModEntities.MENTOR.get().create(level);
         if (ysolde == null) return;
-        ysolde.setCottageSpots(porch, indoor);
+        NpcPlaces p = new NpcPlaces(town.id(), indoor, porch, tavern, tavern, yard, 180.0F);
+        ysolde.setSchedulePlaces(p);
         ysolde.moveTo(porch.getX() + 0.5, porch.getY(), porch.getZ() + 0.5, 180.0F, 0.0F);
         ysolde.yBodyRot = 180.0F;
         ysolde.yHeadRot = 180.0F;
+        TownSavedData.get(level).saveNpcPlaces(ysolde.getUUID(), p);
         level.addFreshEntity(ysolde);
     }
 
@@ -106,9 +128,93 @@ public class MentorEntity extends PathfinderMob implements DialogueSpeaker {
     protected void registerGoals() {
         this.goalSelector.addGoal(0, new FloatGoal(this));
         this.goalSelector.addGoal(1, new OpenDoorGoal(this, true));
-        this.goalSelector.addGoal(2, new MentorPorchGoal(this));
+        this.goalSelector.addGoal(2, new NpcScheduleGoal<>(this));
         this.goalSelector.addGoal(6, new LookAtPlayerGoal(this, Player.class, 10.0F));
         this.goalSelector.addGoal(7, new RandomLookAroundGoal(this));
+    }
+
+    // ---- ScheduledNpc ----
+
+    @Override
+    public NpcPlaces npcPlaces() {
+        if (!places.hasAny() && (porchPos != null || indoorPos != null)) {
+            places.setWorkplace(porchPos);
+            places.setHome(indoorPos);
+        }
+        return places;
+    }
+
+    @Override
+    public NpcSchedule npcSchedule() {
+        return NpcSchedule.YSOLDE;
+    }
+
+    @Override
+    public String scheduleRoleLabel() {
+        return "Mentor (Ysolde Varn)";
+    }
+
+    @Override
+    public ScheduleBlock currentScheduleBlock() {
+        return currentBlock;
+    }
+
+    @Override
+    public NpcActivity currentNpcActivity() {
+        return currentActivity;
+    }
+
+    @Override
+    public void updateScheduleState(ScheduleBlock block, NpcActivity activity) {
+        this.currentBlock = block;
+        this.currentActivity = activity;
+    }
+
+    @Override
+    public @Nullable BlockPos resolveDestination(ScheduleBlock block, long dayTime) {
+        // Act II mana-sickness: Ysolde rests indoors until cured.
+        if (this.level() instanceof ServerLevel sLevel && isAnyNearbyPlayerInSickState(sLevel)) {
+            return indoorPos != null ? indoorPos : porchPos;
+        }
+        long t = Math.floorMod(dayTime, 24000L);
+        if (block == ScheduleBlock.WORK && t < ScheduleRules.DAWN_END) {
+            if (this.level() instanceof ServerLevel sLevel && isAnyNearbyPlayerCured(sLevel) && places.dawnSpot() != null) {
+                return places.dawnSpot();
+            }
+            return porchPos != null ? porchPos : indoorPos;
+        }
+        if (block == ScheduleBlock.LEISURE && places.leisureSpot() != null) {
+            return places.leisureSpot();
+        }
+        if (block == ScheduleBlock.SLEEP) {
+            return indoorPos != null ? indoorPos : porchPos;
+        }
+        return porchPos != null ? porchPos : indoorPos;
+    }
+
+    @Override
+    public NpcActivity resolveActivity(ScheduleBlock block, long dayTime) {
+        if (this.level() instanceof ServerLevel sLevel && isAnyNearbyPlayerInSickState(sLevel)) {
+            return NpcActivity.SLEEP_BED;
+        }
+        long t = Math.floorMod(dayTime, 24000L);
+        if (block == ScheduleBlock.WORK && t < ScheduleRules.DAWN_END) {
+            if (this.level() instanceof ServerLevel sLevel && isAnyNearbyPlayerCured(sLevel)) {
+                return NpcActivity.DRILL_YARD;
+            }
+            return NpcActivity.NONE;
+        }
+        return npcSchedule().defaultActivityFor(block, dayTime);
+    }
+
+    private boolean isAnyNearbyPlayerCured(ServerLevel level) {
+        for (ServerPlayer sp : level.players()) {
+            if (sp.distanceToSqr(this) <= 96.0 * 96.0
+                    && (StoryService.hasFlag(sp, "mentor_cured") || StoryService.hasFlag(sp, "act3_done"))) {
+                return true;
+            }
+        }
+        return false;
     }
 
     @Override
@@ -184,6 +290,7 @@ public class MentorEntity extends PathfinderMob implements DialogueSpeaker {
         super.addAdditionalSaveData(tag);
         if (porchPos != null) tag.putLong("PorchPos", porchPos.asLong());
         if (indoorPos != null) tag.putLong("IndoorPos", indoorPos.asLong());
+        if (places.hasAny()) tag.put("Places", places.save());
     }
 
     @Override
@@ -191,6 +298,12 @@ public class MentorEntity extends PathfinderMob implements DialogueSpeaker {
         super.readAdditionalSaveData(tag);
         if (tag.contains("PorchPos")) porchPos = BlockPos.of(tag.getLong("PorchPos"));
         if (tag.contains("IndoorPos")) indoorPos = BlockPos.of(tag.getLong("IndoorPos"));
+        if (tag.contains("Places")) {
+            places = NpcPlaces.load(tag.getCompound("Places"));
+        } else {
+            if (porchPos != null) places.setWorkplace(porchPos);
+            if (indoorPos != null) places.setHome(indoorPos);
+        }
     }
 
     // ---------------------------------------------------------------- DialogueSpeaker
