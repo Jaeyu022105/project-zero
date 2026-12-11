@@ -68,12 +68,16 @@ public class StatusScreen extends Screen {
     private static final int SKILL_Y = 180, SKILL_SLOT = 22;
     private static final int GEAR_X = W - 58, GEAR_Y = 6, GEAR_W = 48, GEAR_H = 14;
     private static final int SUMMONS_X = W - 124, SUMMONS_Y = 6, SUMMONS_W = 60, SUMMONS_H = 14;
-    private static final int STORY_X = 112, STORY_Y = 6, STORY_W = 48, STORY_H = 14;
+    private static final int STORY_X = 64, STORY_Y = 6, STORY_W = 42, STORY_H = 14;
+    private static final int STANDING_X = 110, STANDING_Y = 6, STANDING_W = 54, STANDING_H = 14;
+    private static final int STANDING_VISIBLE_ROWS = 4;
 
     private float scale = 1F;
     private int left;
     private int top;
     private float spin;
+    private boolean standingPage = false;
+    private int standingScroll = 0;
 
     public StatusScreen() {
         super(Component.translatable("screen.projectzero.status"));
@@ -105,17 +109,26 @@ public class StatusScreen extends Screen {
         g.pose().translate(left, top, 0);
         g.pose().scale(scale, scale, 1F);
         renderPanel(g);
-        renderHologramBay(g);
+        if (!standingPage) {
+            renderHologramBay(g);
+        }
         g.pose().popPose();
 
         // The player model is drawn in real screen space (it sets its own scissor and depth).
-        renderHologramEntity(g);
+        if (!standingPage) {
+            renderHologramEntity(g);
+        }
 
         g.pose().pushPose();
         g.pose().translate(left, top, 0);
         g.pose().scale(scale, scale, 1F);
-        renderHologramOverlay(g);
-        List<FormattedCharSequence> tooltip = renderInfo(g, mx, my);
+        List<FormattedCharSequence> tooltip;
+        if (standingPage) {
+            tooltip = renderStandingPage(g, mx, my);
+        } else {
+            renderHologramOverlay(g);
+            tooltip = renderInfo(g, mx, my);
+        }
         g.pose().popPose();
 
         if (tooltip != null) g.renderTooltip(font, tooltip, mouseX, mouseY);
@@ -131,8 +144,114 @@ public class StatusScreen extends Screen {
         g.fill(W - t, 0, W, 1, VALUE);     g.fill(W - 1, 0, W, t, VALUE);
         g.fill(0, H - 1, t, H, VALUE);     g.fill(0, H - t, 1, H, VALUE);
         g.fill(W - t, H - 1, W, H, VALUE); g.fill(W - 1, H - t, W, H, VALUE);
-        g.drawCenteredString(font, Component.literal("STATUS"), W / 2, 10, LABEL);
+        g.drawCenteredString(font, Component.literal(standingPage ? "STANDING" : "STATUS"), W / 2, 10, LABEL);
         g.fill(10, 24, W - 10, 25, DIVIDER);
+    }
+
+    private void renderHeaderButtons(GuiGraphics g, double mx, double my) {
+        String marks = com.projectzero.client.ClientWalletCache.balance() + " "
+                + Component.translatable("currency.projectzero.name").getString().toUpperCase();
+        g.drawString(font, font.plainSubstrByWidth(marks, STORY_X - HX - 4), HX, 10, HIGHLIGHT, false);
+
+        if (com.projectzero.client.story.ClientStoryCache.isEnabled()) {
+            boolean storyHover = in(mx, my, STORY_X, STORY_Y, STORY_W, STORY_H);
+            button(g, STORY_X, STORY_Y, STORY_W, STORY_H,
+                    Component.translatable("screen.projectzero.story.button").getString(), true, storyHover);
+        }
+        boolean standHover = in(mx, my, STANDING_X, STANDING_Y, STANDING_W, STANDING_H);
+        button(g, STANDING_X, STANDING_Y, STANDING_W, STANDING_H,
+                standingPage ? "STATUS" : "STANDING", true, standHover);
+
+        boolean gearHover = in(mx, my, GEAR_X, GEAR_Y, GEAR_W, GEAR_H);
+        button(g, GEAR_X, GEAR_Y, GEAR_W, GEAR_H, "GEAR", true, gearHover);
+        if (ClientJobCache.hasCompanions()) {
+            boolean summonsHover = in(mx, my, SUMMONS_X, SUMMONS_Y, SUMMONS_W, SUMMONS_H);
+            button(g, SUMMONS_X, SUMMONS_Y, SUMMONS_W, SUMMONS_H,
+                    Component.translatable("screen.projectzero.companions.button").getString(), true, summonsHover);
+        }
+    }
+
+    /** Draws the System-styled Faction Standing page inside the Status window (§22i). */
+    private List<FormattedCharSequence> renderStandingPage(GuiGraphics g, double mx, double my) {
+        renderHeaderButtons(g, mx, my);
+        List<FormattedCharSequence> tip = null;
+
+        var factions = ClientStandingCache.metFactions();
+        if (factions.isEmpty()) {
+            g.drawCenteredString(font,
+                    Component.translatable("screen.projectzero.standing.empty"),
+                    W / 2, H / 2 - 4, MUTED);
+            return null;
+        }
+
+        int maxScroll = Math.max(0, factions.size() - STANDING_VISIBLE_ROWS);
+        standingScroll = Math.max(0, Math.min(standingScroll, maxScroll));
+
+        int listX = 12, listY = 32, rowW = W - 24, rowH = 42, gap = 4;
+        for (int i = 0; i < STANDING_VISIBLE_ROWS && (i + standingScroll) < factions.size(); i++) {
+            var entry = factions.get(i + standingScroll);
+            int ry = listY + i * (rowH + gap);
+            boolean hover = in(mx, my, listX, ry, rowW, rowH);
+
+            var band = com.projectzero.standing.StandingBand.forValue(entry.standing());
+            var nextBand = band.next();
+
+            g.fill(listX, ry, listX + rowW, ry + rowH, hover ? 0xFF102236 : PANEL_DEEP);
+            g.renderOutline(listX, ry, rowW, rowH, hover ? BORDER : BORDER_DIM);
+
+            // TODO(claude-art): replace placeholder monogram box with custom faction emblem icons.
+            int iconX = listX + 6, iconY = ry + 8, iconS = 26;
+            g.fill(iconX, iconY, iconX + iconS, iconY + iconS, PANEL);
+            g.renderOutline(iconX, iconY, iconS, iconS, band.argb);
+            String nameStr = Component.translatable(entry.displayNameKey()).getString();
+            String mono = nameStr.isEmpty() ? "?" : nameStr.substring(0, 1).toUpperCase();
+            g.drawCenteredString(font, mono, iconX + iconS / 2, iconY + 9, band.argb);
+
+            int textX = iconX + iconS + 8;
+            int textRight = listX + rowW - 8;
+            g.drawString(font, font.plainSubstrByWidth(nameStr, 175), textX, ry + 5, VALUE, false);
+
+            String bandStr = band.displayName().getString().toUpperCase() + " (" + entry.standing() + ")";
+            g.drawString(font, bandStr, textRight - font.width(bandStr), ry + 5, band.argb, false);
+
+            // Progress bar to next band.
+            int barY = ry + 18, barH = 5, barW = textRight - textX;
+            g.fill(textX, barY, textX + barW, barY + barH, BAR_BG);
+            float fillFrac;
+            if (nextBand == null) {
+                fillFrac = 1.0F;
+            } else {
+                int lo = band == com.projectzero.standing.StandingBand.HOSTILE
+                        ? com.projectzero.standing.StandingRules.MIN_STANDING : band.minInclusive;
+                int hi = nextBand.minInclusive;
+                fillFrac = Math.max(0.0F, Math.min(1.0F, (entry.standing() - lo) / (float) Math.max(1, hi - lo)));
+            }
+            g.fill(textX, barY, textX + Math.round(barW * fillFrac), barY + barH, band.argb);
+
+            // One line showing what the next band unlocks.
+            String unlockStr = Component.translatable(entry.nextUnlockKey()).getString();
+            g.drawString(font, font.plainSubstrByWidth(unlockStr, barW), textX, ry + 28, LABEL, false);
+
+            if (hover) {
+                int buyPct = (int) Math.round((com.projectzero.standing.StandingRules.buyMultiplier(band) - 1.0) * 100.0);
+                int sellPct = (int) Math.round((com.projectzero.standing.StandingRules.sellMultiplier(band) - 1.0) * 100.0);
+                String priceSummary = "Shop buy: " + (buyPct > 0 ? "+" : "") + buyPct + "% · Sell: "
+                        + (sellPct > 0 ? "+" : "") + sellPct + "%";
+                List<Component> lines = new ArrayList<>();
+                lines.add(Component.literal(nameStr).withStyle(ChatFormatting.AQUA));
+                lines.add(Component.literal(band.displayName().getString() + " (" + entry.standing()
+                        + (nextBand != null ? " / " + nextBand.minInclusive : " MAX") + ")")
+                        .withStyle(band.chatColor));
+                lines.add(Component.literal(priceSummary).withStyle(ChatFormatting.WHITE));
+                lines.add(Component.literal(unlockStr).withStyle(ChatFormatting.GRAY));
+                if (band == com.projectzero.standing.StandingRules.GRANDMASTER_BAND) {
+                    lines.add(Component.translatable("standing.projectzero.grandmaster_ready")
+                            .withStyle(ChatFormatting.GOLD));
+                }
+                tip = wrap(lines.toArray(Component[]::new));
+            }
+        }
+        return tip;
     }
 
     private void renderHologramBay(GuiGraphics g) {
@@ -212,29 +331,13 @@ public class StatusScreen extends Screen {
         Player player = mc.player;
         List<FormattedCharSequence> tip = null;
 
-        // GEAR, SUMMONS & STORY header buttons.
-        boolean gearHover = in(mx, my, GEAR_X, GEAR_Y, GEAR_W, GEAR_H);
-        button(g, GEAR_X, GEAR_Y, GEAR_W, GEAR_H, "GEAR", true, gearHover);
-        if (com.projectzero.client.story.ClientStoryCache.isEnabled()) {
-            boolean storyHover = in(mx, my, STORY_X, STORY_Y, STORY_W, STORY_H);
-            button(g, STORY_X, STORY_Y, STORY_W, STORY_H,
-                    Component.translatable("screen.projectzero.story.button").getString(), true, storyHover);
-        }
-        if (ClientJobCache.hasCompanions()) {
-            boolean summonsHover = in(mx, my, SUMMONS_X, SUMMONS_Y, SUMMONS_W, SUMMONS_H);
-            button(g, SUMMONS_X, SUMMONS_Y, SUMMONS_W, SUMMONS_H,
-                    Component.translatable("screen.projectzero.companions.button").getString(), true, summonsHover);
-        }
+        // Header buttons (MARKS, STORY, STANDING, SUMMONS, GEAR).
+        renderHeaderButtons(g, mx, my);
 
         int col1 = RX, col2 = RX + RW / 2 + 4;
         String name = player != null ? player.getGameProfile().getName() : "?";
         field(g, "NAME", font.plainSubstrByWidth(name, RW / 2 - 40), col1, 32);
-        // LEVEL on the left of the second column, POINTS right-aligned on the same row. Marks moved
-        // to the header so the two never overlap (they did once the wallet shared the LEVEL field).
         field(g, "LEVEL", String.valueOf(s.level()), col2, 32);
-        String marks = com.projectzero.client.ClientWalletCache.balance() + " "
-                + Component.translatable("currency.projectzero.name").getString().toUpperCase();
-        g.drawString(font, marks, HX, 10, HIGHLIGHT, false);
 
         // JOB
         PlayerJob job = ClientJobCache.get();
@@ -410,9 +513,26 @@ public class StatusScreen extends Screen {
     }
 
     @Override
+    public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+        if (standingPage) {
+            int maxScroll = Math.max(0, ClientStandingCache.metFactions().size() - STANDING_VISIBLE_ROWS);
+            if (maxScroll > 0) {
+                standingScroll = Math.max(0, Math.min(maxScroll, standingScroll - (int) Math.signum(scrollY)));
+                return true;
+            }
+        }
+        return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
+    }
+
+    @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
         double mx = lx(mouseX), my = ly(mouseY);
 
+        if (button == 0 && in(mx, my, STANDING_X, STANDING_Y, STANDING_W, STANDING_H)) {
+            click();
+            standingPage = !standingPage;
+            return true;
+        }
         if (button == 0 && in(mx, my, GEAR_X, GEAR_Y, GEAR_W, GEAR_H)) {
             click();
             ModNetwork.sendToServer(new OpenAccessoriesPacket());
@@ -429,6 +549,9 @@ public class StatusScreen extends Screen {
             click();
             minecraft.setScreen(new CompanionsScreen());
             return true;
+        }
+        if (standingPage) {
+            return super.mouseClicked(mouseX, mouseY, button);
         }
         if (button == 0 && in(mx, my, RX + RW / 2 + 4, 44, RW / 2 - 4, 12)) {
             if (!ClientTitlesCache.get().unlocked().isEmpty()) {

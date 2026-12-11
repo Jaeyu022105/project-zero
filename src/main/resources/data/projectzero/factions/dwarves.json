@@ -1,0 +1,20 @@
+{
+  "id": "dwarves",
+  "display_name": "faction.projectzero.dwarves",
+  "description": "faction.projectzero.dwarves.desc",
+  "speaker_factions": ["dwarves"],
+  "entity_types": [],
+  "entity_tags": [],
+  "gifts": [
+    { "item": "minecraft:raw_iron", "standing": 8 },
+    { "item": "minecraft:raw_gold", "standing": 12 }
+  ],
+  "band_unlocks": {
+    "wary": "standing.projectzero.unlock.dwarves.wary",
+    "neutral": "standing.projectzero.unlock.dwarves.neutral",
+    "friendly": "standing.projectzero.unlock.dwarves.friendly",
+    "honored": "standing.projectzero.unlock.dwarves.honored",
+    "revered": "standing.projectzero.unlock.dwarves.revered",
+    "exalted": "standing.projectzero.unlock.dwarves.exalted"
+  }
+}

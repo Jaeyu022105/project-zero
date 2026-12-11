@@ -29,6 +29,11 @@ public record OpenTradePacket(int entityId, String shopId, List<ShopOffer> offer
             buf.writeVarLong(o.price());
             buf.writeVarInt(o.stockPerDay());
             buf.writeVarInt(o.minimumRank().ordinal());
+            buf.writeBoolean(o.minStanding() != null);
+            if (o.minStanding() != null) {
+                buf.writeUtf(o.minStanding().factionId(), 64);
+                buf.writeVarInt(o.minStanding().minBand().ordinal());
+            }
             buf.writeVarInt(i < msg.stock.length ? msg.stock[i] : 0);
         }
     }
@@ -48,7 +53,15 @@ public record OpenTradePacket(int entityId, String shopId, List<ShopOffer> offer
             int stockPerDay = buf.readVarInt();
             int rankOrd = buf.readVarInt();
             HunterRank rank = rankOrd >= 0 && rankOrd < ranks.length ? ranks[rankOrd] : HunterRank.E;
-            offers.add(new ShopOffer(itemId, potionId, count, price, stockPerDay, rank));
+            com.projectzero.standing.StandingRequirement minStanding = null;
+            if (buf.readBoolean()) {
+                String fId = buf.readUtf(64);
+                int bOrd = buf.readVarInt();
+                var bands = com.projectzero.standing.StandingBand.values();
+                var b = bOrd >= 0 && bOrd < bands.length ? bands[bOrd] : com.projectzero.standing.StandingBand.NEUTRAL;
+                minStanding = new com.projectzero.standing.StandingRequirement(fId, b);
+            }
+            offers.add(new ShopOffer(itemId, potionId, count, price, stockPerDay, rank, minStanding));
             stock[i] = buf.readVarInt();
         }
         return new OpenTradePacket(entityId, shopId, List.copyOf(offers), stock);

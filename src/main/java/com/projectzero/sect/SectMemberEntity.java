@@ -358,6 +358,11 @@ public class SectMemberEntity extends PathfinderMob implements DialogueSpeaker, 
     }
 
     @Override
+    public String factionId() {
+        return com.projectzero.standing.StandingService.FACTION_HANGING_MIST;
+    }
+
+    @Override
     public @Nullable DialogueView open(ServerPlayer player) {
         return SectDialogue.open(this, player);
     }

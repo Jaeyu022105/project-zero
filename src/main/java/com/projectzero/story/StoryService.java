@@ -454,6 +454,11 @@ public final class StoryService {
         if (reward.titleId() != null) {
             TitleService.unlockDirect(player, reward.titleId());
         }
+        for (var entry : reward.standing().entrySet()) {
+            if (entry.getValue() != 0) {
+                com.projectzero.standing.StandingService.addStanding(player, entry.getKey(), entry.getValue());
+            }
+        }
     }
 
     // ---- Sync to client ----

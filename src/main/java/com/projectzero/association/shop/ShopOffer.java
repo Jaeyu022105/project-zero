@@ -10,15 +10,21 @@ import net.minecraft.world.item.alchemy.PotionContents;
 import net.minecraftforge.registries.ForgeRegistries;
 import org.jetbrains.annotations.Nullable;
 
-/** One purchasable item entry in an Association shop (DESIGN-DOCUMENT.md §16c). */
+/** One purchasable item entry in a faction shop (DESIGN-DOCUMENT.md §16c, §22i). */
 public record ShopOffer(
         ResourceLocation itemId,
         @Nullable ResourceLocation potionId,
         int count,
         long price,
         int stockPerDay,
-        HunterRank minimumRank
+        HunterRank minimumRank,
+        @Nullable com.projectzero.standing.StandingRequirement minStanding
 ) {
+    /** Backward-compatible 6-argument constructor for shops without standing gates. */
+    public ShopOffer(ResourceLocation itemId, @Nullable ResourceLocation potionId, int count,
+                     long price, int stockPerDay, HunterRank minimumRank) {
+        this(itemId, potionId, count, price, stockPerDay, minimumRank, null);
+    }
     /** Builds a concrete ItemStack for display or delivery to a buyer. */
     public ItemStack createStack() {
         Item item = ForgeRegistries.ITEMS.getValue(itemId);

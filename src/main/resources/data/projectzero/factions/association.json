@@ -1,0 +1,27 @@
+{
+  "id": "association",
+  "display_name": "faction.projectzero.association",
+  "description": "faction.projectzero.association.desc",
+  "speaker_factions": ["association"],
+  "entity_types": [
+    "projectzero:association_receptionist",
+    "projectzero:association_quest_clerk",
+    "projectzero:association_appraiser",
+    "projectzero:association_lounge_hunter"
+  ],
+  "entity_tags": [],
+  "gifts": [
+    { "item": "projectzero:mana_crystal_shard", "standing": 8 },
+    { "item": "projectzero:monster_crystal_e", "standing": 12 },
+    { "item": "projectzero:monster_crystal_d", "standing": 18 },
+    { "item": "minecraft:gold_ingot", "standing": 10 }
+  ],
+  "band_unlocks": {
+    "wary": "standing.projectzero.unlock.association.wary",
+    "neutral": "standing.projectzero.unlock.association.neutral",
+    "friendly": "standing.projectzero.unlock.association.friendly",
+    "honored": "standing.projectzero.unlock.association.honored",
+    "revered": "standing.projectzero.unlock.association.revered",
+    "exalted": "standing.projectzero.unlock.association.exalted"
+  }
+}

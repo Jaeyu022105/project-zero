@@ -184,6 +184,10 @@ public class AssociationStaffEntity extends PathfinderMob implements DialogueSpe
         if (source.getEntity() instanceof Player p && p.getAbilities().instabuild) {
             return super.hurt(source, amount);
         }
+        if (!level().isClientSide() && source.getEntity() instanceof ServerPlayer attacker) {
+            com.projectzero.standing.StandingService.onHostileAttempt(
+                    attacker, com.projectzero.standing.StandingService.FACTION_ASSOCIATION);
+        }
         return false;
     }
 
@@ -211,6 +215,11 @@ public class AssociationStaffEntity extends PathfinderMob implements DialogueSpe
     }
 
     // ---- DialogueSpeaker implementation ----
+
+    @Override
+    public String factionId() {
+        return com.projectzero.standing.StandingService.FACTION_ASSOCIATION;
+    }
 
     @Override
     public @Nullable String storyId() {
@@ -471,6 +480,10 @@ public class AssociationStaffEntity extends PathfinderMob implements DialogueSpe
             return view(Component.translatable("dialogue.projectzero.association.clerk.rank_too_low",
                     q.minimumRank().name()), backAndBye());
         }
+        if (q.minStanding() != null && !q.minStanding().isMet(player)) {
+            return view(Component.translatable("dialogue.projectzero.association.clerk.standing_too_low",
+                    q.minStanding().minBand().displayName()), backAndBye());
+        }
         // TODO: party sharing of stamped bounties once a party system exists (§16c).
         BountySlipItem.stamp(slip, player);
         PlayerQuests.startFromSlip(player, q.id());
@@ -579,8 +592,10 @@ public class AssociationStaffEntity extends PathfinderMob implements DialogueSpe
                 AssociationService.sync(player);
                 String shopId = AssociationShopRegistry.FRONTIER_SUPPLIES;
                 List<ShopOffer> offers = AssociationShopRegistry.offers(shopId);
+                List<ShopOffer> adjusted = com.projectzero.standing.StandingService.adjustShopOffers(
+                        player, com.projectzero.standing.StandingService.FACTION_ASSOCIATION, offers);
                 int[] stock = ShopStockData.remaining(player, shopId, offers);
-                ModNetwork.sendToPlayer(player, new OpenTradePacket(getId(), shopId, offers, stock));
+                ModNetwork.sendToPlayer(player, new OpenTradePacket(getId(), shopId, adjusted, stock));
                 yield null;
             }
             case "what_buy" -> view(

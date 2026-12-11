@@ -65,6 +65,7 @@ public final class DialogueService {
             return false;
         }
         view = StoryDialogueHook.injectStoryOption(player, speaker, view);
+        view = com.projectzero.standing.StandingDialogueHook.onDialogueOpen(player, entity, speaker, view);
         Set<String> valid = collectOptionIds(view);
         long now = player.serverLevel().getGameTime();
         SESSIONS.put(player.getUUID(), new Session(
@@ -102,15 +103,22 @@ public final class DialogueService {
             return;
         }
 
-        DialogueView next = StoryDialogueHook.isStoryOption(optionId)
-                ? StoryDialogueHook.handleChoice(player, entity, speaker, optionId)
-                : speaker.choose(player, optionId);
+        DialogueView next;
+        if (StoryDialogueHook.isStoryOption(optionId)) {
+            next = StoryDialogueHook.handleChoice(player, entity, speaker, optionId);
+        } else if (com.projectzero.standing.StandingDialogueHook.isStandingOption(optionId)) {
+            next = com.projectzero.standing.StandingDialogueHook.handleChoice(player, entity, speaker, optionId);
+        } else {
+            next = speaker.choose(player, optionId);
+        }
         if (next == null) {
             close(player, true);
             return;
         }
-        if (!StoryDialogueHook.isStoryOption(optionId) && "back".equals(optionId)) {
+        if (!StoryDialogueHook.isStoryOption(optionId) && !com.projectzero.standing.StandingDialogueHook.isStandingOption(optionId)
+                && "back".equals(optionId)) {
             next = StoryDialogueHook.injectStoryOption(player, speaker, next);
+            next = com.projectzero.standing.StandingDialogueHook.onDialogueOpen(player, entity, speaker, next);
         }
         session.validOptions = collectOptionIds(next);
         session.lastActivityTick = player.serverLevel().getGameTime();

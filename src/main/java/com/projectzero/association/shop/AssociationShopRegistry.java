@@ -44,7 +44,8 @@ public final class AssociationShopRegistry {
                 long price = Math.max(1L, o.get("price").getAsLong());
                 int stock = Math.max(1, o.get("stock_per_day").getAsInt());
                 HunterRank rank = HunterRank.valueOf(o.get("minimum_rank").getAsString());
-                out.add(new ShopOffer(itemId, potionId, count, price, stock, rank));
+                var standingReq = com.projectzero.standing.StandingRequirement.parseOptional(o);
+                out.add(new ShopOffer(itemId, potionId, count, price, stock, rank, standingReq));
             }
             return List.copyOf(out);
         } catch (Exception e) {

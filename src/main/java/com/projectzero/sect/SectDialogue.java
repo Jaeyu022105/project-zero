@@ -146,7 +146,9 @@ public final class SectDialogue {
 
     public static void openHerbalistShop(SectMemberEntity npc, ServerPlayer player) {
         List<ShopOffer> offers = SectShop.offers();
+        List<ShopOffer> adjusted = com.projectzero.standing.StandingService.adjustShopOffers(
+                player, com.projectzero.standing.StandingService.FACTION_HANGING_MIST, offers);
         int[] stock = ShopStockData.remaining(player, SectShop.SECT_HERBS, offers);
-        ModNetwork.sendToPlayer(player, new OpenTradePacket(npc.getId(), SectShop.SECT_HERBS, offers, stock));
+        ModNetwork.sendToPlayer(player, new OpenTradePacket(npc.getId(), SectShop.SECT_HERBS, adjusted, stock));
     }
 }

@@ -167,6 +167,8 @@ public class MentorEntity extends PathfinderMob implements DialogueSpeaker {
                 // TODO(claude-text): polish Ysolde's player-attack complaint line.
                 attacker.sendSystemMessage(Component.literal("Ysolde Varn: ").withStyle(ChatFormatting.GOLD)
                         .append(Component.translatable("dialogue.projectzero.mentor.complain").withStyle(ChatFormatting.WHITE)));
+                com.projectzero.standing.StandingService.onHostileAttempt(
+                        attacker, com.projectzero.standing.StandingService.FACTION_FRONTIER_TOWNS);
             }
         }
         return false;
@@ -196,6 +198,11 @@ public class MentorEntity extends PathfinderMob implements DialogueSpeaker {
     @Override
     public String storyId() {
         return STORY_ID;
+    }
+
+    @Override
+    public String factionId() {
+        return com.projectzero.standing.StandingService.FACTION_FRONTIER_TOWNS;
     }
 
     @Override

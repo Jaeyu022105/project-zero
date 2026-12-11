@@ -18,4 +18,12 @@ public interface DialogueSpeaker {
     default @Nullable String storyId() {
         return null;
     }
+
+    /**
+     * Optional faction id (e.g. {@code "association"}, {@code "hanging_mist"}, {@code "frontier_towns"})
+     * matching {@code data/projectzero/factions/*.json} for faction standing (§22i).
+     */
+    default @Nullable String factionId() {
+        return null;
+    }
 }

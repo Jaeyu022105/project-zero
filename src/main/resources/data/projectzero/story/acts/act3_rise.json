@@ -73,7 +73,8 @@
       "required_item": "projectzero:stillwater_draught",
       "consume_item": true,
       "rewards": {
-        "flags": ["mentor_cured"]
+        "flags": ["mentor_cured"],
+        "standing": { "frontier_towns": 40 }
       }
     },
     {
@@ -87,7 +88,8 @@
       "rewards": {
         "xp": 1200,
         "marks": 300,
-        "title": "projectzero:thorn_climber"
+        "title": "projectzero:thorn_climber",
+        "standing": { "frontier_towns": 25 }
       }
     }
   ]

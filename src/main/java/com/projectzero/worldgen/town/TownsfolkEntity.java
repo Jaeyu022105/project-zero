@@ -83,6 +83,10 @@ public class TownsfolkEntity extends PathfinderMob {
         if (source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
             return super.hurt(source, amount);
         }
+        if (!this.level().isClientSide() && source.getEntity() instanceof net.minecraft.server.level.ServerPlayer attacker) {
+            com.projectzero.standing.StandingService.onHostileAttempt(
+                    attacker, com.projectzero.standing.StandingService.FACTION_FRONTIER_TOWNS);
+        }
         return false;
     }
 

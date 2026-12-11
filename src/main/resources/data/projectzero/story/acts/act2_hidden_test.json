@@ -45,7 +45,8 @@
       "target": "association_receptionist",
       "count": 1,
       "rewards": {
-        "flags": ["party_recruiting"]
+        "flags": ["party_recruiting"],
+        "standing": { "association": 10 }
       }
     },
     {

@@ -98,12 +98,15 @@ public record TradeActionPacket(int entityId, int action, int index, int count) 
         ShopOffer offer = offers.get(index);
         HunterRank rank = AssociationService.rank(player);
         if (rank.ordinal() < offer.minimumRank().ordinal()) return false;
+        if (offer.minStanding() != null && !offer.minStanding().isMet(player)) return false;
 
         int remaining = ShopStockData.remainingFor(player, shopId, offers, index);
         if (remaining <= 0) return false;
 
         int qty = Math.max(1, Math.min(Math.min(requested, AssociationRules.BUY_SHIFT_COUNT), remaining));
-        long totalCost = offer.price() * (long) qty;
+        var band = com.projectzero.standing.StandingService.band(player, com.projectzero.standing.StandingService.FACTION_ASSOCIATION);
+        long unitPrice = com.projectzero.standing.StandingRules.buyPrice(offer.price(), band);
+        long totalCost = unitPrice * (long) qty;
         if (!WalletService.charge(player, totalCost)) {
             return false;
         }
@@ -116,10 +119,15 @@ public record TradeActionPacket(int entityId, int action, int index, int count) 
             }
         }
         player.inventoryMenu.broadcastChanges();
+        com.projectzero.standing.StandingService.onTrade(player,
+                com.projectzero.standing.StandingService.FACTION_ASSOCIATION,
+                com.projectzero.standing.StandingRules.TRADE_BUY_GAIN);
         player.level().playSound(null, player.blockPosition(), SoundEvents.EXPERIENCE_ORB_PICKUP,
                 SoundSource.PLAYERS, 0.55F, 1.2F);
         int[] updatedStock = ShopStockData.remaining(player, shopId, offers);
-        ModNetwork.sendToPlayer(player, new OpenTradePacket(staff.getId(), shopId, offers, updatedStock));
+        List<ShopOffer> adjusted = com.projectzero.standing.StandingService.adjustShopOffers(
+                player, com.projectzero.standing.StandingService.FACTION_ASSOCIATION, offers);
+        ModNetwork.sendToPlayer(player, new OpenTradePacket(staff.getId(), shopId, adjusted, updatedStock));
         return true;
     }
 
@@ -148,11 +156,14 @@ public record TradeActionPacket(int entityId, int action, int index, int count) 
         if (index < 0 || index >= offers.size()) return false;
 
         ShopOffer offer = offers.get(index);
+        if (offer.minStanding() != null && !offer.minStanding().isMet(player)) return false;
         int remaining = ShopStockData.remainingFor(player, shopId, offers, index);
         if (remaining <= 0) return false;
 
         int qty = Math.max(1, Math.min(Math.min(requested, AssociationRules.BUY_SHIFT_COUNT), remaining));
-        long totalCost = offer.price() * (long) qty;
+        var band = com.projectzero.standing.StandingService.band(player, com.projectzero.standing.StandingService.FACTION_HANGING_MIST);
+        long unitPrice = com.projectzero.standing.StandingRules.buyPrice(offer.price(), band);
+        long totalCost = unitPrice * (long) qty;
         if (!WalletService.charge(player, totalCost)) {
             return false;
         }
@@ -165,10 +176,15 @@ public record TradeActionPacket(int entityId, int action, int index, int count) 
             }
         }
         player.inventoryMenu.broadcastChanges();
+        com.projectzero.standing.StandingService.onTrade(player,
+                com.projectzero.standing.StandingService.FACTION_HANGING_MIST,
+                com.projectzero.standing.StandingRules.TRADE_BUY_GAIN);
         player.level().playSound(null, player.blockPosition(), SoundEvents.EXPERIENCE_ORB_PICKUP,
                 SoundSource.PLAYERS, 0.55F, 1.2F);
         int[] updatedStock = ShopStockData.remaining(player, shopId, offers);
-        ModNetwork.sendToPlayer(player, new OpenTradePacket(member.getId(), shopId, offers, updatedStock));
+        List<ShopOffer> adjusted = com.projectzero.standing.StandingService.adjustShopOffers(
+                player, com.projectzero.standing.StandingService.FACTION_HANGING_MIST, offers);
+        ModNetwork.sendToPlayer(player, new OpenTradePacket(member.getId(), shopId, adjusted, updatedStock));
         return true;
     }
 
@@ -179,10 +195,15 @@ public record TradeActionPacket(int entityId, int action, int index, int count) 
         if (base <= 0 || stack.isEmpty()) return false;
 
         int sold = Math.max(1, Math.min(count, stack.getCount()));
-        long total = (long) AssociationRules.sellPrice(base, AssociationService.rank(player)) * sold;
+        var band = com.projectzero.standing.StandingService.band(player, com.projectzero.standing.StandingService.FACTION_ASSOCIATION);
+        int unit = com.projectzero.standing.StandingRules.sellPrice(AssociationRules.sellPrice(base, AssociationService.rank(player)), band);
+        long total = (long) unit * sold;
         stack.shrink(sold);
         WalletService.pay(player, total);
         player.inventoryMenu.broadcastChanges();
+        com.projectzero.standing.StandingService.onTrade(player,
+                com.projectzero.standing.StandingService.FACTION_ASSOCIATION,
+                com.projectzero.standing.StandingRules.TRADE_SELL_GAIN);
         player.level().playSound(null, player.blockPosition(), SoundEvents.EXPERIENCE_ORB_PICKUP,
                 SoundSource.PLAYERS, 0.5F, 1.15F);
         return true;
@@ -190,18 +211,23 @@ public record TradeActionPacket(int entityId, int action, int index, int count) 
 
     private static boolean handleSellAll(ServerPlayer player) {
         HunterRank rank = AssociationService.rank(player);
+        var band = com.projectzero.standing.StandingService.band(player, com.projectzero.standing.StandingService.FACTION_ASSOCIATION);
         long total = 0L;
         for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
             ItemStack stack = player.getInventory().getItem(i);
             int base = MaterialRules.sellValue(stack.getItem());
             if (base > 0 && !stack.isEmpty()) {
-                total += (long) AssociationRules.sellPrice(base, rank) * stack.getCount();
+                int unit = com.projectzero.standing.StandingRules.sellPrice(AssociationRules.sellPrice(base, rank), band);
+                total += (long) unit * stack.getCount();
                 player.getInventory().setItem(i, ItemStack.EMPTY);
             }
         }
         if (total <= 0L) return false;
         WalletService.pay(player, total);
         player.inventoryMenu.broadcastChanges();
+        com.projectzero.standing.StandingService.onTrade(player,
+                com.projectzero.standing.StandingService.FACTION_ASSOCIATION,
+                com.projectzero.standing.StandingRules.TRADE_SELL_GAIN);
         player.level().playSound(null, player.blockPosition(), SoundEvents.EXPERIENCE_ORB_PICKUP,
                 SoundSource.PLAYERS, 0.65F, 1.2F);
         return true;

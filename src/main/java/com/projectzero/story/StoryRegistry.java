@@ -187,7 +187,16 @@ public final class StoryRegistry extends SimpleJsonResourceReloadListener {
         }
 
         List<String> flags = readStringList(obj, "flags");
-        return new StoryReward(xp, marks, items, titleId, flags);
+        Map<String, Integer> standing = new LinkedHashMap<>();
+        if (obj.has("standing") && obj.get("standing").isJsonObject()) {
+            JsonObject stObj = obj.getAsJsonObject("standing");
+            for (Map.Entry<String, JsonElement> se : stObj.entrySet()) {
+                if (se.getValue().isJsonPrimitive()) {
+                    standing.put(se.getKey(), se.getValue().getAsInt());
+                }
+            }
+        }
+        return new StoryReward(xp, marks, items, titleId, flags, standing);
     }
 
     private static List<String> readStringList(JsonObject obj, String key) {

@@ -1,0 +1,20 @@
+{
+  "id": "elves",
+  "display_name": "faction.projectzero.elves",
+  "description": "faction.projectzero.elves.desc",
+  "speaker_factions": ["elves"],
+  "entity_types": [],
+  "entity_tags": [],
+  "gifts": [
+    { "item": "minecraft:glow_berries", "standing": 8 },
+    { "item": "minecraft:amethyst_shard", "standing": 12 }
+  ],
+  "band_unlocks": {
+    "wary": "standing.projectzero.unlock.elves.wary",
+    "neutral": "standing.projectzero.unlock.elves.neutral",
+    "friendly": "standing.projectzero.unlock.elves.friendly",
+    "honored": "standing.projectzero.unlock.elves.honored",
+    "revered": "standing.projectzero.unlock.elves.revered",
+    "exalted": "standing.projectzero.unlock.elves.exalted"
+  }
+}

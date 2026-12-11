@@ -43,7 +43,10 @@
       "weaver_voice": false,
       "objective_type": "HAVE_FLAG",
       "target": "hunter_registered",
-      "count": 1
+      "count": 1,
+      "rewards": {
+        "standing": { "association": 15 }
+      }
     },
     {
       "id": "first_bounty",
@@ -56,7 +59,10 @@
       "weaver_voice": false,
       "objective_type": "COMPLETE_BOUNTY",
       "target": "E",
-      "count": 1
+      "count": 1,
+      "rewards": {
+        "standing": { "association": 15 }
+      }
     },
     {
       "id": "first_gate",

@@ -46,7 +46,8 @@ public final class ModNetwork {
     // 45: SyncTownsPacket (Frontier Town markers on world map and minimap, §16a).
     // 46: PlayerJob carries advancedJobId (§5 job advancement).
     // 47: Hidden Dungeon trial judgement window packets (OpenHiddenTrialPacket, HiddenTrialChoicePacket, §9).
-    private static final int PROTOCOL_VERSION = 47;
+    // 48: Faction standing sync (SyncStandingPacket) + optional minStanding on OpenTradePacket (§22i).
+    private static final int PROTOCOL_VERSION = 48;
 
     public static final SimpleChannel CHANNEL = ChannelBuilder
             .named(ProjectZero.id("main"))
@@ -64,6 +65,7 @@ public final class ModNetwork {
         CHANNEL.messageBuilder(DialogueChoicePacket.class, NetworkDirection.PLAY_TO_SERVER).encoder(DialogueChoicePacket::encode).decoder(DialogueChoicePacket::decode).consumerMainThread(DialogueChoicePacket::handle).add();
         CHANNEL.messageBuilder(SyncAssociationPacket.class, NetworkDirection.PLAY_TO_CLIENT).encoder(SyncAssociationPacket::encode).decoder(SyncAssociationPacket::decode).consumerMainThread(SyncAssociationPacket::handle).add();
         CHANNEL.messageBuilder(SyncSectPacket.class, NetworkDirection.PLAY_TO_CLIENT).encoder(SyncSectPacket::encode).decoder(SyncSectPacket::decode).consumerMainThread(SyncSectPacket::handle).add();
+        CHANNEL.messageBuilder(SyncStandingPacket.class, NetworkDirection.PLAY_TO_CLIENT).encoder(SyncStandingPacket::encode).decoder(SyncStandingPacket::decode).consumerMainThread(SyncStandingPacket::handle).add();
         CHANNEL.messageBuilder(SyncNotesPacket.class, NetworkDirection.PLAY_TO_CLIENT).encoder(SyncNotesPacket::encode).decoder(SyncNotesPacket::decode).consumerMainThread(SyncNotesPacket::handle).add();
         CHANNEL.messageBuilder(SyncObjectivePacket.class, NetworkDirection.PLAY_TO_CLIENT).encoder(SyncObjectivePacket::encode).decoder(SyncObjectivePacket::decode).consumerMainThread(SyncObjectivePacket::handle).add();
         CHANNEL.messageBuilder(SyncStoryPacket.class, NetworkDirection.PLAY_TO_CLIENT).encoder(SyncStoryPacket::encode).decoder(SyncStoryPacket::decode).consumerMainThread(SyncStoryPacket::handle).add();

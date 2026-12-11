@@ -1,0 +1,23 @@
+{
+  "id": "hanging_mist",
+  "display_name": "faction.projectzero.hanging_mist",
+  "description": "faction.projectzero.hanging_mist.desc",
+  "speaker_factions": ["hanging_mist"],
+  "entity_types": ["projectzero:sect_member"],
+  "entity_tags": [],
+  "gifts": [
+    { "item": "minecraft:apple", "standing": 6 },
+    { "item": "minecraft:sweet_berries", "standing": 6 },
+    { "item": "minecraft:glow_berries", "standing": 10 },
+    { "item": "minecraft:calcite", "standing": 8 },
+    { "item": "projectzero:clear_breath_pill", "standing": 14 }
+  ],
+  "band_unlocks": {
+    "wary": "standing.projectzero.unlock.hanging_mist.wary",
+    "neutral": "standing.projectzero.unlock.hanging_mist.neutral",
+    "friendly": "standing.projectzero.unlock.hanging_mist.friendly",
+    "honored": "standing.projectzero.unlock.hanging_mist.honored",
+    "revered": "standing.projectzero.unlock.hanging_mist.revered",
+    "exalted": "standing.projectzero.unlock.hanging_mist.exalted"
+  }
+}

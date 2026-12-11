@@ -478,6 +478,9 @@ public final class SectTrialService {
         SectData data = SectService.get(player);
         data.setTrialCooldownUntil(player.serverLevel().getGameTime() + SectRules.TRIAL_FAIL_COOLDOWN_TICKS);
         SectService.set(player, data);
+        com.projectzero.standing.StandingService.addStanding(
+                player, com.projectzero.standing.StandingService.FACTION_HANGING_MIST,
+                -com.projectzero.standing.StandingRules.TRIAL_FAIL_PENALTY);
         sendSystem(player, Component.translatable(msgKey), ChatFormatting.RED);
     }
 

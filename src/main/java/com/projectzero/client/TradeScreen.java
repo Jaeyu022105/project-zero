@@ -121,14 +121,17 @@ public class TradeScreen extends Screen {
             ShopOffer offer = offers.get(idx);
             int left = idx < stock.length ? stock[idx] : 0;
             boolean rankLocked = rank.ordinal() < offer.minimumRank().ordinal();
+            boolean standingLocked = offer.minStanding() != null
+                    && !ClientStandingCache.band(offer.minStanding().factionId()).atLeast(offer.minStanding().minBand());
+            boolean locked = rankLocked || standingLocked;
             boolean outOfStock = left <= 0;
             boolean canAfford = wallet >= offer.price();
-            boolean enabled = !rankLocked && !outOfStock && canAfford;
+            boolean enabled = !locked && !outOfStock && canAfford;
 
             int ry = y + BUY_LIST_Y + row * BUY_ROW_H;
             boolean over = mx >= listX && mx < listX + listW - 6 && my >= ry && my < ry + BUY_ROW_H - 2;
 
-            SystemUi.row(g, listX, ry, listW - 6, BUY_ROW_H - 2, over, rankLocked || outOfStock);
+            SystemUi.row(g, listX, ry, listW - 6, BUY_ROW_H - 2, over, locked || outOfStock);
 
             ItemStack stack = offer.createStack();
             g.renderItem(stack, listX + 4, ry + 1);
@@ -138,11 +141,15 @@ public class TradeScreen extends Screen {
             if (offer.count() > 1) {
                 name = name + " x" + offer.count();
             }
-            g.drawString(font, name, listX + 26, ry + 6, rankLocked ? LOCKED : (outOfStock ? MUTED : VALUE), false);
+            g.drawString(font, name, listX + 26, ry + 6, locked ? LOCKED : (outOfStock ? MUTED : VALUE), false);
 
             int rowRight = listX + listW - 6;
             if (rankLocked) {
                 String req = offer.minimumRank().name() + "-RANK";
+                int cw = font.width(req) + 6;
+                SystemUi.chip(g, font, rowRight - cw - 6, ry + 4, req, LOCKED);
+            } else if (standingLocked) {
+                String req = offer.minStanding().minBand().displayName().getString().toUpperCase();
                 int cw = font.width(req) + 6;
                 SystemUi.chip(g, font, rowRight - cw - 6, ry + 4, req, LOCKED);
             } else {
@@ -184,7 +191,10 @@ public class TradeScreen extends Screen {
             int sx = x + 26 + col * 36, sy = y + SELL_GRID_Y + row * SELL_ROW;
             boolean over = mx >= sx && mx < sx + 32 && my >= sy && my < sy + SELL_SLOT_H;
             int base = MaterialRules.sellValue(st.getItem());
-            int price = base > 0 ? AssociationRules.sellPrice(base, rank) : 0;
+            var assocBand = ClientStandingCache.band(com.projectzero.standing.StandingService.FACTION_ASSOCIATION);
+            int price = base > 0
+                    ? com.projectzero.standing.StandingRules.sellPrice(AssociationRules.sellPrice(base, rank), assocBand)
+                    : 0;
 
             boolean sellable = price > 0;
             g.fill(sx, sy, sx + 32, sy + SELL_SLOT_H, !sellable ? SLOT_DISABLED : (over ? SLOT_HOVER : SLOT));
@@ -266,7 +276,9 @@ public class TradeScreen extends Screen {
                 if (mx >= listX && mx < listX + listW - 6 && my >= ry && my < ry + BUY_ROW_H - 2) {
                     ShopOffer offer = offers.get(idx);
                     int left = idx < stock.length ? stock[idx] : 0;
-                    if (rank.ordinal() >= offer.minimumRank().ordinal() && left > 0) {
+                    boolean standingOk = offer.minStanding() == null
+                            || ClientStandingCache.band(offer.minStanding().factionId()).atLeast(offer.minStanding().minBand());
+                    if (rank.ordinal() >= offer.minimumRank().ordinal() && standingOk && left > 0) {
                         int qty = hasShiftDown() ? AssociationRules.BUY_SHIFT_COUNT : 1;
                         ModNetwork.sendToServer(new TradeActionPacket(entityId, TradeActionPacket.ACTION_BUY, idx, qty));
                         return true;

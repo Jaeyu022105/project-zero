@@ -319,21 +319,40 @@ public final class SectSkillBehaviors {
     // ---- Elder lesson teaching contributor ----
 
     public record LessonOffer(String optionId, ResourceLocation skillId, SectRole elder,
-                              SectRank requiredRank, int standingCost, long marksCost) {}
+                              SectRank requiredRank, int standingCost, long marksCost,
+                              @Nullable com.projectzero.standing.StandingRequirement minStanding) {}
 
     public static final List<LessonOffer> LESSONS = List.of(
             new LessonOffer("learn_cloud_step", CLOUD_STEP, SectRole.ELDER_OF_STEPS,
-                    SectRank.OUTER_DISCIPLE, SectRules.LEARN_OUTER_STANDING, SectRules.LEARN_OUTER_MARKS),
+                    SectRank.OUTER_DISCIPLE, SectRules.LEARN_OUTER_STANDING, SectRules.LEARN_OUTER_MARKS,
+                    new com.projectzero.standing.StandingRequirement(
+                            com.projectzero.standing.StandingService.FACTION_HANGING_MIST,
+                            com.projectzero.standing.StandingBand.NEUTRAL)),
             new LessonOffer("learn_falling_leaf", FALLING_LEAF, SectRole.ELDER_OF_STEPS,
-                    SectRank.OUTER_DISCIPLE, SectRules.LEARN_OUTER_STANDING, SectRules.LEARN_OUTER_MARKS),
+                    SectRank.OUTER_DISCIPLE, SectRules.LEARN_OUTER_STANDING, SectRules.LEARN_OUTER_MARKS,
+                    new com.projectzero.standing.StandingRequirement(
+                            com.projectzero.standing.StandingService.FACTION_HANGING_MIST,
+                            com.projectzero.standing.StandingBand.NEUTRAL)),
             new LessonOffer("learn_still_water", STILL_WATER_BREATH, SectRole.ELDER_OF_STILLNESS,
-                    SectRank.INNER_DISCIPLE, SectRules.LEARN_INNER_STANDING, SectRules.LEARN_INNER_MARKS),
+                    SectRank.INNER_DISCIPLE, SectRules.LEARN_INNER_STANDING, SectRules.LEARN_INNER_MARKS,
+                    new com.projectzero.standing.StandingRequirement(
+                            com.projectzero.standing.StandingService.FACTION_HANGING_MIST,
+                            com.projectzero.standing.StandingBand.FRIENDLY)),
             new LessonOffer("learn_iron_palm", IRON_PALM, SectRole.ELDER_OF_PALM,
-                    SectRank.INNER_DISCIPLE, SectRules.LEARN_INNER_STANDING, SectRules.LEARN_INNER_MARKS),
+                    SectRank.INNER_DISCIPLE, SectRules.LEARN_INNER_STANDING, SectRules.LEARN_INNER_MARKS,
+                    new com.projectzero.standing.StandingRequirement(
+                            com.projectzero.standing.StandingService.FACTION_HANGING_MIST,
+                            com.projectzero.standing.StandingBand.FRIENDLY)),
             new LessonOffer("learn_rooted_stance", ROOTED_STANCE, SectRole.ELDER_OF_PALM,
-                    SectRank.CORE_DISCIPLE, SectRules.LEARN_CORE_STANDING, SectRules.LEARN_CORE_MARKS),
+                    SectRank.CORE_DISCIPLE, SectRules.LEARN_CORE_STANDING, SectRules.LEARN_CORE_MARKS,
+                    new com.projectzero.standing.StandingRequirement(
+                            com.projectzero.standing.StandingService.FACTION_HANGING_MIST,
+                            com.projectzero.standing.StandingBand.HONORED)),
             new LessonOffer("learn_ninefold_staff", NINEFOLD_STAFF, SectRole.ELDER_OF_STAFF,
-                    SectRank.CORE_DISCIPLE, SectRules.LEARN_CORE_STANDING, SectRules.LEARN_CORE_MARKS)
+                    SectRank.CORE_DISCIPLE, SectRules.LEARN_CORE_STANDING, SectRules.LEARN_CORE_MARKS,
+                    new com.projectzero.standing.StandingRequirement(
+                            com.projectzero.standing.StandingService.FACTION_HANGING_MIST,
+                            com.projectzero.standing.StandingBand.HONORED))
     );
 
     public static SectDialogue.OptionContributor dialogueContributor() {
@@ -358,6 +377,10 @@ public final class SectSkillBehaviors {
                     if (!SectService.get(player).rank().atLeast(offer.requiredRank())) {
                         return SectDialogue.simpleReply(npc, Component.translatable("dialogue.projectzero.sect.learn_need_rank",
                                 Component.translatable(offer.requiredRank().displayKey())));
+                    }
+                    if (offer.minStanding() != null && !offer.minStanding().isMet(player)) {
+                        return SectDialogue.simpleReply(npc, Component.translatable("dialogue.projectzero.sect.learn_need_band",
+                                offer.minStanding().minBand().displayName()));
                     }
                     if (SectService.standing(player) < offer.standingCost()) {
                         return SectDialogue.simpleReply(npc, Component.translatable("dialogue.projectzero.sect.learn_need_standing",

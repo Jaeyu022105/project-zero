@@ -1,0 +1,26 @@
+{
+  "id": "frontier_towns",
+  "display_name": "faction.projectzero.frontier_towns",
+  "description": "faction.projectzero.frontier_towns.desc",
+  "speaker_factions": ["frontier_towns"],
+  "entity_types": [
+    "projectzero:townsfolk",
+    "projectzero:mentor"
+  ],
+  "entity_tags": [],
+  "gifts": [
+    { "item": "minecraft:bread", "standing": 6 },
+    { "item": "minecraft:cooked_beef", "standing": 8 },
+    { "item": "projectzero:salted_meat", "standing": 10 },
+    { "item": "minecraft:lantern", "standing": 10 },
+    { "item": "minecraft:iron_ingot", "standing": 8 }
+  ],
+  "band_unlocks": {
+    "wary": "standing.projectzero.unlock.frontier_towns.wary",
+    "neutral": "standing.projectzero.unlock.frontier_towns.neutral",
+    "friendly": "standing.projectzero.unlock.frontier_towns.friendly",
+    "honored": "standing.projectzero.unlock.frontier_towns.honored",
+    "revered": "standing.projectzero.unlock.frontier_towns.revered",
+    "exalted": "standing.projectzero.unlock.frontier_towns.exalted"
+  }
+}
