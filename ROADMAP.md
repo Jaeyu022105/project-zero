@@ -33,7 +33,7 @@ Status: ✅ done · 🔨 in progress · ⏳ next · ⬜ later
 13. 🔨 **Combat feel:** parry, poise, riposte, weapon classes, shields, and armor weight are built; stamina and dodge roll need the owner's OK.
 
 ## Phase 4: Beyond the gates
-14. ⬜ **Red gates:** entering one locks the exit and takes you to a whole *other world* (its own dimension with its own terrain, sky, mobs and rules) until its boss dies.
+14. 🔨 **Red gates (first world built 2026-12-11):** rare C+ crimson rifts (`projectzero:redGates`) leading into `projectzero:red_gate` (4096-block regions, exit sealed until boss death) and first fallen-civilization world **The Drowned Colonnade** (8 modular pieces, 6 mural tablets, sealed vault mini-boss, 3 Aurelline mobs, 3-bar **The Last Magistrate** boss, `/pz redgate`). Remaining: more fallen-civilization worlds & Claude art/lore pass.
 15. 🔨 **New materials and weapon crafting:** Mana Crystal Shard & monster-part crafting recipes built (Weapon Oils, Awakening Shard synthesis, Sect Pills, Hunter/Mana Charms, Hobgoblin Kite Shield); custom stations & extra monster-forged weapons remain for Claude/future passes.
 16. ⬜ **Weapon-themed mobs:** monsters whose drops are the parts for specific weapons.
 17. ⬜ **Summons and pets**, DESIGN-DOCUMENT.md §13. Pets can start with the first gate monsters (Phase 2); job summons after the skills foundation and first mobs. Gemini: roster, AI, leveling, saving. Claude: creature models, summon sigil effects.
@@ -96,7 +96,7 @@ Status: ✅ done · 🔨 in progress · ⏳ next · ⬜ later
 47. ⬜ **Open boss arenas:** an `OPEN` mode in `BossArenaLockService` (radius, leash, reset), for biome lords and mythical beasts.
 48. ⬜ **Gate spawning by travel:** on by default, per-player rolls that grow with new chunks explored, a cap and spacing, quiet E/D gates that close on their own, rank shifted by biome danger. Owner to approve the numbers.
 49. ⬜ **Melee and PvP overhaul:** whole-body motion, weapon-true rules (mass, reach, edge/point/flat, armor), giant-sword set, Souls rules for PvP. Stamina and dodge need the owner's OK.
-50. ⬜ **Guilds:** founding at the Association, ranks, hall, bank, gate claims and raids, guild rankings, NPC guilds.
+50. ✅ **Guilds (built 2026-12-11, DESIGN-DOCUMENT §23d):** founding at Association Receptionist (C rank+, Friendly standing, placeholder Marks fee, banner emblem), 5 ranks & Master-editable permissions, Guild Hall Charter (`GuildHallClaims` ready for §16e plots), shared Guild Chest (3–6 rows), Marks bank, data-driven `guild_perks.json`, 2-day social gate claims on minimap & world map, `/g` guild chat + toggle, Ranking Board Guilds tab, `StatusScreen` GUILD page, 3 data-driven NPC guilds with lounge hunters, and `/pz guild`. Placeholder art `TODO(claude-art)`.
 51. 🔨 **Wyverns 2.0:** wing-arm anatomy and detailed model (Claude art pass 2026-12-07), young-only taming, 3-day fed growth, saddle & inventory screen, Wyvernhide armor set & glide bonus, bone spear & greatsword, and momentum-based riding/flight + camera hooks built (2026-12-07). Remaining: Claude art/polish for saddle model, rider pose, Wyvernhide 3D armor models, item icons, stamina bar/screen styling, renderer `growthScale()` hook, and camera feel/wind streaks/water-skim splash.
 
 ## Later
