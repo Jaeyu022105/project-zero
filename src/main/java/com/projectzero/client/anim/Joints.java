@@ -95,7 +95,7 @@ public final class Joints {
     }
 
     /** A part's lower half, or an empty stand-in if the model was not built with joints. */
-    static ModelPart lower(ModelPart limb) {
+    public static ModelPart lower(ModelPart limb) {
         try {
             return limb.getChild("lower");
         } catch (java.util.NoSuchElementException e) {

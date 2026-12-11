@@ -105,7 +105,7 @@ public final class StoryDialogueHook {
                     Component.translatable("story.projectzero.dialogue.complete"),
                     OptionKind.ACTION));
         }
-        return new DialogueView(entity.getId(), speakerName, speakerTitle, line, opts);
+        return new DialogueView(entity.getId(), speakerName, speakerTitle, line, opts, step.moodAt(idx));
     }
 
     private static @Nullable StoryStep matchingTalkStep(ServerPlayer player, DialogueSpeaker speaker) {

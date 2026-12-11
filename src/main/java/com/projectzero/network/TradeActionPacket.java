@@ -67,7 +67,11 @@ public record TradeActionPacket(int entityId, int action, int index, int count) 
             List<ShopOffer> adjusted = com.projectzero.standing.StandingService.adjustShopOffers(
                     player, com.projectzero.standing.StandingService.FACTION_FRONTIER_TOWNS,
                     AssociationShopRegistry.offers(shopId));
-            return handleListBuy(player, folk, shopId, adjusted, index, count);
+            boolean bought = handleListBuy(player, folk, shopId, adjusted, index, count);
+            if (bought) {
+                com.projectzero.npc.anim.NpcAnimController.onTavernDrinkBought(folk);
+            }
+            return bought;
         }
         if (target instanceof com.projectzero.sect.SectMemberEntity member && member.isAlive()
                 && member.role() == com.projectzero.sect.SectRole.HERBALIST) {

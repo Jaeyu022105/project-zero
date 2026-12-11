@@ -77,6 +77,9 @@ public final class DialogueService {
         ));
         ModNetwork.sendToPlayer(player, new OpenDialoguePacket(view));
         facePlayer(entity, player);
+        if (entity instanceof net.minecraft.world.entity.PathfinderMob mob) {
+            com.projectzero.npc.anim.NpcAnimController.onDialogueLine(mob, view.mood());
+        }
         return true;
     }
 
@@ -124,6 +127,9 @@ public final class DialogueService {
         session.lastActivityTick = player.serverLevel().getGameTime();
         ModNetwork.sendToPlayer(player, new OpenDialoguePacket(next));
         facePlayer(entity, player);
+        if (entity instanceof net.minecraft.world.entity.PathfinderMob mob) {
+            com.projectzero.npc.anim.NpcAnimController.onDialogueLine(mob, next.mood());
+        }
     }
 
     public static void close(ServerPlayer player, boolean sendPacket) {

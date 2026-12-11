@@ -35,9 +35,15 @@ import java.util.List;
  * using the standard {@link DialogueSpeaker} system.
  * TODO(claude-art): dedicated NPC guild coats / insignia skins (reuses StoryHunterRenderer skins for now).
  */
-public class NpcGuildMemberEntity extends PathfinderMob implements DialogueSpeaker {
+public class NpcGuildMemberEntity extends PathfinderMob implements DialogueSpeaker, com.projectzero.npc.anim.AnimatedNpc {
     private static final EntityDataAccessor<Integer> DATA_SKIN =
             SynchedEntityData.defineId(NpcGuildMemberEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> DATA_ANIM_ID =
+            SynchedEntityData.defineId(NpcGuildMemberEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> DATA_ANIM_START =
+            SynchedEntityData.defineId(NpcGuildMemberEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<String> DATA_MOMENT_ID =
+            SynchedEntityData.defineId(NpcGuildMemberEntity.class, EntityDataSerializers.STRING);
 
     private String npcGuildId = "lantern_wardens";
     private String memberName = "Guild Hunter";
@@ -60,6 +66,9 @@ public class NpcGuildMemberEntity extends PathfinderMob implements DialogueSpeak
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         super.defineSynchedData(builder);
         builder.define(DATA_SKIN, 0);
+        builder.define(DATA_ANIM_ID, 0);
+        builder.define(DATA_ANIM_START, 0);
+        builder.define(DATA_MOMENT_ID, "");
     }
 
     public int skinIndex() {
@@ -102,8 +111,87 @@ public class NpcGuildMemberEntity extends PathfinderMob implements DialogueSpeak
     @Override
     protected void registerGoals() {
         this.goalSelector.addGoal(0, new FloatGoal(this));
+        this.goalSelector.addGoal(1, new com.projectzero.npc.moments.NpcMomentGoal<>(this));
         this.goalSelector.addGoal(2, new LookAtPlayerGoal(this, Player.class, 8.0F));
         this.goalSelector.addGoal(3, new RandomLookAroundGoal(this));
+    }
+
+    @Override
+    public void aiStep() {
+        super.aiStep();
+        if (!this.level().isClientSide()) {
+            com.projectzero.npc.anim.NpcAnimController.serverTick(this);
+        }
+    }
+
+    @Override
+    public com.projectzero.npc.anim.NpcAnimId syncedAnim() {
+        return com.projectzero.npc.anim.NpcAnimId.byOrdinal(this.entityData.get(DATA_ANIM_ID));
+    }
+
+    @Override
+    public int syncedAnimStartTick() { return this.entityData.get(DATA_ANIM_START); }
+
+    @Override
+    public String syncedMomentId() { return this.entityData.get(DATA_MOMENT_ID); }
+
+    @Override
+    public void setSyncedAnim(com.projectzero.npc.anim.NpcAnimId anim) {
+        int ord = anim != null ? anim.ordinal() : 0;
+        if (this.entityData.get(DATA_ANIM_ID) != ord) {
+            this.entityData.set(DATA_ANIM_ID, ord);
+            this.entityData.set(DATA_ANIM_START, this.tickCount);
+        }
+    }
+
+    @Override
+    public void playTimedAnim(com.projectzero.npc.anim.NpcAnimId anim, int durationTicks) {
+        this.entityData.set(DATA_ANIM_ID, anim != null ? anim.ordinal() : 0);
+        this.entityData.set(DATA_ANIM_START, this.tickCount);
+        com.projectzero.npc.anim.NpcAnimController.trackerOf(this.getUUID()).timedRemaining = Math.max(1, durationTicks);
+    }
+
+    @Override
+    public void setSyncedMoment(String momentId, com.projectzero.npc.anim.NpcAnimId phase, float facingYaw) {
+        this.entityData.set(DATA_MOMENT_ID, momentId != null ? momentId : "");
+        this.entityData.set(DATA_ANIM_ID, phase != null ? phase.ordinal() : 0);
+        this.entityData.set(DATA_ANIM_START, this.tickCount);
+    }
+
+    @Override
+    public com.projectzero.npc.anim.NpcWalkStyle walkStyle() { return com.projectzero.npc.anim.NpcWalkStyle.BRISK; }
+
+    @Override
+    public String npcRoleTag() { return "hunter"; }
+
+    @Override
+    public boolean canStartLifeMoment() { return !wounded; }
+
+    @Override
+    public boolean isForcedAnim() {
+        return com.projectzero.npc.anim.NpcAnimController.trackerOf(this.getUUID()).forcedRemaining > 0;
+    }
+
+    @Override
+    public void forceDebugAnim(com.projectzero.npc.anim.NpcAnimId anim, int ticks) {
+        var tr = com.projectzero.npc.anim.NpcAnimController.trackerOf(this.getUUID());
+        tr.forcedRemaining = Math.max(0, ticks);
+        this.entityData.set(DATA_MOMENT_ID, "");
+        this.entityData.set(DATA_ANIM_ID, anim != null ? anim.ordinal() : 0);
+        this.entityData.set(DATA_ANIM_START, this.tickCount);
+    }
+
+    @Override
+    public void queueForcedMoment(@Nullable String momentId) {
+        com.projectzero.npc.anim.NpcAnimController.trackerOf(this.getUUID()).pendingForcedMoment = momentId;
+    }
+
+    @Override
+    public @Nullable String pollForcedMoment() {
+        var tr = com.projectzero.npc.anim.NpcAnimController.trackerOf(this.getUUID());
+        String m = tr.pendingForcedMoment;
+        tr.pendingForcedMoment = null;
+        return m;
     }
 
     @Override

@@ -49,7 +49,7 @@ public final class ModNetwork {
     // 48: Faction standing sync (SyncStandingPacket) + optional minStanding on OpenTradePacket (§22i).
     // 49: Guilds (SyncGuildPacket, GuildActionPacket, OpenFoundGuildPacket, OpenRankingPacket guild tab, §23d).
     // 50: Grandmaster Paths & Martial Sum 6th stat (SyncGrandmasterPacket, §22i).
-    private static final int PROTOCOL_VERSION = 50;
+    private static final int PROTOCOL_VERSION = 51;
 
     public static final SimpleChannel CHANNEL = ChannelBuilder
             .named(ProjectZero.id("main"))
@@ -289,6 +289,11 @@ public final class ModNetwork {
                 .encoder(HiddenTrialChoicePacket::encode)
                 .decoder(HiddenTrialChoicePacket::decode)
                 .consumerMainThread(HiddenTrialChoicePacket::handle)
+                .add();
+        CHANNEL.messageBuilder(SyncNpcMomentsPacket.class, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(SyncNpcMomentsPacket::encode)
+                .decoder(SyncNpcMomentsPacket::decode)
+                .consumerMainThread(SyncNpcMomentsPacket::handle)
                 .add();
     }
 

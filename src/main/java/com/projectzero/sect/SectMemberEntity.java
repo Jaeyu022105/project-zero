@@ -46,7 +46,7 @@ import java.util.function.BiConsumer;
  * Monks carry staffs and brooms, never tridents. It is invulnerable except when the Senior Disciple is
  * sparring, and implements both {@link DialogueSpeaker} and {@link EnemyAttackMob}.
  */
-public class SectMemberEntity extends PathfinderMob implements DialogueSpeaker, EnemyAttackMob {
+public class SectMemberEntity extends PathfinderMob implements DialogueSpeaker, EnemyAttackMob, com.projectzero.npc.anim.AnimatedNpc {
     private static final EntityDataAccessor<Integer> DATA_ROLE =
             SynchedEntityData.defineId(SectMemberEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Boolean> DATA_MEDITATING =
@@ -59,6 +59,12 @@ public class SectMemberEntity extends PathfinderMob implements DialogueSpeaker, 
             SynchedEntityData.defineId(SectMemberEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> DATA_PHASE_TICK =
             SynchedEntityData.defineId(SectMemberEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> DATA_ANIM_ID =
+            SynchedEntityData.defineId(SectMemberEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> DATA_ANIM_START =
+            SynchedEntityData.defineId(SectMemberEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<String> DATA_MOMENT_ID =
+            SynchedEntityData.defineId(SectMemberEntity.class, EntityDataSerializers.STRING);
 
     /** Hook fired when a player attacks an invulnerable sect member (wired to NpcAffinity in Stage 2). */
     public static BiConsumer<ServerPlayer, SectMemberEntity> onPlayerHostileAttempt = (p, m) -> {};
@@ -94,6 +100,9 @@ public class SectMemberEntity extends PathfinderMob implements DialogueSpeaker, 
         builder.define(DATA_ATTACK_ID, "");
         builder.define(DATA_ATTACK_PHASE, EnemyAttackPhase.IDLE.ordinal());
         builder.define(DATA_PHASE_TICK, 0);
+        builder.define(DATA_ANIM_ID, 0);
+        builder.define(DATA_ANIM_START, 0);
+        builder.define(DATA_MOMENT_ID, "");
     }
 
     public SectRole role() {
@@ -170,6 +179,7 @@ public class SectMemberEntity extends PathfinderMob implements DialogueSpeaker, 
                 return isSparring() && super.canContinueToUse();
             }
         });
+        this.goalSelector.addGoal(3, new com.projectzero.npc.moments.NpcMomentGoal<>(this));
         this.goalSelector.addGoal(5, new WaterAvoidingRandomStrollGoal(this, 0.7) {
             @Override
             public boolean canUse() {
@@ -192,8 +202,13 @@ public class SectMemberEntity extends PathfinderMob implements DialogueSpeaker, 
         if (isSparring()) {
             this.entityData.set(DATA_MEDITATING, false);
             attackController.tick();
+            if (!isForcedAnim()) {
+                setSyncedAnim(com.projectzero.npc.anim.NpcAnimId.SECT_SPAR_IDLE);
+            }
             return;
         }
+
+        com.projectzero.npc.anim.NpcAnimController.serverTick(this);
 
         if (DialogueService.isEntityTalking(this)) {
             this.getNavigation().stop();
@@ -242,12 +257,107 @@ public class SectMemberEntity extends PathfinderMob implements DialogueSpeaker, 
                 || activity == SectSchedule.Activity.SLEEP && !this.isSleeping() && role() != SectRole.GATEKEEPER);
         this.entityData.set(DATA_MEDITATING, seated);
 
-        if (activity == SectSchedule.Activity.TRAINING && arrived && trainsAtDawn(role())) {
-            if (++routineTimer >= 35) {
-                routineTimer = 0;
-                this.swing(InteractionHand.MAIN_HAND);
+        if (!isForcedAnim() && !syncedAnim().isMomentPhase()
+                && com.projectzero.npc.anim.NpcAnimController.trackerOf(this.getUUID()).timedRemaining <= 0) {
+            if (seated) {
+                setSyncedAnim(com.projectzero.npc.anim.NpcAnimId.SECT_MEDITATE);
+            } else if (activity == SectSchedule.Activity.TRAINING && arrived && trainsAtDawn(role())) {
+                setSyncedAnim(com.projectzero.npc.anim.NpcAnimId.SECT_STAFF_KATA);
+                if (++routineTimer >= 35) {
+                    routineTimer = 0;
+                    this.swing(InteractionHand.MAIN_HAND);
+                }
+            } else if (activity == SectSchedule.Activity.CHORES && arrived
+                    && this.getMainHandItem().is(ModItems.BROOM.get())) {
+                setSyncedAnim(com.projectzero.npc.anim.NpcAnimId.SECT_SWEEP_BROOM);
+            } else if (syncedAnim() == com.projectzero.npc.anim.NpcAnimId.SECT_MEDITATE
+                    || syncedAnim() == com.projectzero.npc.anim.NpcAnimId.SECT_STAFF_KATA
+                    || syncedAnim() == com.projectzero.npc.anim.NpcAnimId.SECT_SWEEP_BROOM
+                    || syncedAnim() == com.projectzero.npc.anim.NpcAnimId.SECT_SPAR_IDLE) {
+                setSyncedAnim(com.projectzero.npc.anim.NpcAnimId.NONE);
             }
         }
+    }
+
+    // ---- AnimatedNpc ----
+
+    @Override
+    public com.projectzero.npc.anim.NpcAnimId syncedAnim() {
+        return com.projectzero.npc.anim.NpcAnimId.byOrdinal(this.entityData.get(DATA_ANIM_ID));
+    }
+
+    @Override
+    public int syncedAnimStartTick() { return this.entityData.get(DATA_ANIM_START); }
+
+    @Override
+    public String syncedMomentId() { return this.entityData.get(DATA_MOMENT_ID); }
+
+    @Override
+    public void setSyncedAnim(com.projectzero.npc.anim.NpcAnimId anim) {
+        int ord = anim != null ? anim.ordinal() : 0;
+        if (this.entityData.get(DATA_ANIM_ID) != ord) {
+            this.entityData.set(DATA_ANIM_ID, ord);
+            this.entityData.set(DATA_ANIM_START, this.tickCount);
+        }
+    }
+
+    @Override
+    public void playTimedAnim(com.projectzero.npc.anim.NpcAnimId anim, int durationTicks) {
+        this.entityData.set(DATA_ANIM_ID, anim != null ? anim.ordinal() : 0);
+        this.entityData.set(DATA_ANIM_START, this.tickCount);
+        com.projectzero.npc.anim.NpcAnimController.trackerOf(this.getUUID()).timedRemaining = Math.max(1, durationTicks);
+    }
+
+    @Override
+    public void setSyncedMoment(String momentId, com.projectzero.npc.anim.NpcAnimId phase, float facingYaw) {
+        this.entityData.set(DATA_MOMENT_ID, momentId != null ? momentId : "");
+        this.entityData.set(DATA_ANIM_ID, phase != null ? phase.ordinal() : 0);
+        this.entityData.set(DATA_ANIM_START, this.tickCount);
+    }
+
+    @Override
+    public com.projectzero.npc.anim.NpcWalkStyle walkStyle() {
+        SectRole r = role();
+        if (r == SectRole.SECT_MASTER || r == SectRole.ELDER_OF_STAFF || r == SectRole.ELDER_OF_PALM
+                || r == SectRole.ELDER_OF_STEPS) {
+            return com.projectzero.npc.anim.NpcWalkStyle.SLOW;
+        }
+        return com.projectzero.npc.anim.NpcWalkStyle.NORMAL;
+    }
+
+    @Override
+    public String npcRoleTag() { return "monk"; }
+
+    @Override
+    public boolean canStartLifeMoment() {
+        return !isSparring() && !isMeditating() && !this.isSleeping();
+    }
+
+    @Override
+    public boolean isForcedAnim() {
+        return com.projectzero.npc.anim.NpcAnimController.trackerOf(this.getUUID()).forcedRemaining > 0;
+    }
+
+    @Override
+    public void forceDebugAnim(com.projectzero.npc.anim.NpcAnimId anim, int ticks) {
+        var tr = com.projectzero.npc.anim.NpcAnimController.trackerOf(this.getUUID());
+        tr.forcedRemaining = Math.max(0, ticks);
+        this.entityData.set(DATA_MOMENT_ID, "");
+        this.entityData.set(DATA_ANIM_ID, anim != null ? anim.ordinal() : 0);
+        this.entityData.set(DATA_ANIM_START, this.tickCount);
+    }
+
+    @Override
+    public void queueForcedMoment(@Nullable String momentId) {
+        com.projectzero.npc.anim.NpcAnimController.trackerOf(this.getUUID()).pendingForcedMoment = momentId;
+    }
+
+    @Override
+    public @Nullable String pollForcedMoment() {
+        var tr = com.projectzero.npc.anim.NpcAnimController.trackerOf(this.getUUID());
+        String m = tr.pendingForcedMoment;
+        tr.pendingForcedMoment = null;
+        return m;
     }
 
     private static boolean trainsAtDawn(SectRole r) {

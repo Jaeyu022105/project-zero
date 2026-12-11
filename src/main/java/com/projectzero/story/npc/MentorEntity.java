@@ -58,8 +58,17 @@ import java.util.concurrent.ConcurrentHashMap;
  * is never hostile, cannot be killed by players (backs off and complains), and serves as the
  * {@code "mentor"} {@link DialogueSpeaker} for Act I and later acts.
  */
-public class MentorEntity extends PathfinderMob implements DialogueSpeaker, ScheduledNpc {
+public class MentorEntity extends PathfinderMob implements DialogueSpeaker, ScheduledNpc, com.projectzero.npc.anim.AnimatedNpc {
     public static final String STORY_ID = "mentor";
+
+    private static final net.minecraft.network.syncher.EntityDataAccessor<Integer> DATA_ANIM_ID =
+            net.minecraft.network.syncher.SynchedEntityData.defineId(MentorEntity.class, net.minecraft.network.syncher.EntityDataSerializers.INT);
+    private static final net.minecraft.network.syncher.EntityDataAccessor<Integer> DATA_ANIM_START =
+            net.minecraft.network.syncher.SynchedEntityData.defineId(MentorEntity.class, net.minecraft.network.syncher.EntityDataSerializers.INT);
+    private static final net.minecraft.network.syncher.EntityDataAccessor<String> DATA_MOMENT_ID =
+            net.minecraft.network.syncher.SynchedEntityData.defineId(MentorEntity.class, net.minecraft.network.syncher.EntityDataSerializers.STRING);
+    private static final net.minecraft.network.syncher.EntityDataAccessor<Boolean> DATA_CURED =
+            net.minecraft.network.syncher.SynchedEntityData.defineId(MentorEntity.class, net.minecraft.network.syncher.EntityDataSerializers.BOOLEAN);
 
     private static final Map<UUID, Integer> IDLE_INDEX = new ConcurrentHashMap<>();
 
@@ -78,6 +87,18 @@ public class MentorEntity extends PathfinderMob implements DialogueSpeaker, Sche
         if (this.getNavigation() instanceof GroundPathNavigation nav) {
             nav.setCanOpenDoors(true);
         }
+        // TODO(claude-art): dedicated wooden walking cane item/model for Ysolde Varn.
+        this.setItemInHand(InteractionHand.MAIN_HAND, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.STICK));
+        this.setDropChance(net.minecraft.world.entity.EquipmentSlot.MAINHAND, 0.0F);
+    }
+
+    @Override
+    protected void defineSynchedData(net.minecraft.network.syncher.SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(DATA_ANIM_ID, 0);
+        builder.define(DATA_ANIM_START, 0);
+        builder.define(DATA_MOMENT_ID, "");
+        builder.define(DATA_CURED, false);
     }
 
     public static AttributeSupplier.Builder createAttributes() {
@@ -129,8 +150,94 @@ public class MentorEntity extends PathfinderMob implements DialogueSpeaker, Sche
         this.goalSelector.addGoal(0, new FloatGoal(this));
         this.goalSelector.addGoal(1, new OpenDoorGoal(this, true));
         this.goalSelector.addGoal(2, new NpcScheduleGoal<>(this));
+        this.goalSelector.addGoal(3, new com.projectzero.npc.moments.NpcMomentGoal<>(this));
         this.goalSelector.addGoal(6, new LookAtPlayerGoal(this, Player.class, 10.0F));
         this.goalSelector.addGoal(7, new RandomLookAroundGoal(this));
+    }
+
+    // ---- AnimatedNpc ----
+
+    @Override
+    public com.projectzero.npc.anim.NpcAnimId syncedAnim() {
+        return com.projectzero.npc.anim.NpcAnimId.byOrdinal(this.entityData.get(DATA_ANIM_ID));
+    }
+
+    @Override
+    public int syncedAnimStartTick() {
+        return this.entityData.get(DATA_ANIM_START);
+    }
+
+    @Override
+    public String syncedMomentId() {
+        return this.entityData.get(DATA_MOMENT_ID);
+    }
+
+    @Override
+    public void setSyncedAnim(com.projectzero.npc.anim.NpcAnimId anim) {
+        int ord = anim != null ? anim.ordinal() : 0;
+        if (this.entityData.get(DATA_ANIM_ID) != ord) {
+            this.entityData.set(DATA_ANIM_ID, ord);
+            this.entityData.set(DATA_ANIM_START, this.tickCount);
+        }
+    }
+
+    @Override
+    public void playTimedAnim(com.projectzero.npc.anim.NpcAnimId anim, int durationTicks) {
+        this.entityData.set(DATA_ANIM_ID, anim != null ? anim.ordinal() : 0);
+        this.entityData.set(DATA_ANIM_START, this.tickCount);
+        com.projectzero.npc.anim.NpcAnimController.trackerOf(this.getUUID()).timedRemaining = Math.max(1, durationTicks);
+    }
+
+    @Override
+    public void setSyncedMoment(String momentId, com.projectzero.npc.anim.NpcAnimId phase, float facingYaw) {
+        this.entityData.set(DATA_MOMENT_ID, momentId != null ? momentId : "");
+        this.entityData.set(DATA_ANIM_ID, phase != null ? phase.ordinal() : 0);
+        this.entityData.set(DATA_ANIM_START, this.tickCount);
+    }
+
+    @Override
+    public com.projectzero.npc.anim.NpcWalkStyle walkStyle() {
+        return this.entityData.get(DATA_CURED)
+                ? com.projectzero.npc.anim.NpcWalkStyle.YSOLDE_CURED
+                : com.projectzero.npc.anim.NpcWalkStyle.YSOLDE_LIMP;
+    }
+
+    @Override
+    public String npcRoleTag() {
+        return "ysolde";
+    }
+
+    @Override
+    public boolean canStartLifeMoment() {
+        if (this.level() instanceof ServerLevel sl && isAnyNearbyPlayerInSickState(sl)) return false;
+        return true;
+    }
+
+    @Override
+    public boolean isForcedAnim() {
+        return com.projectzero.npc.anim.NpcAnimController.trackerOf(this.getUUID()).forcedRemaining > 0;
+    }
+
+    @Override
+    public void forceDebugAnim(com.projectzero.npc.anim.NpcAnimId anim, int ticks) {
+        var tr = com.projectzero.npc.anim.NpcAnimController.trackerOf(this.getUUID());
+        tr.forcedRemaining = Math.max(0, ticks);
+        this.entityData.set(DATA_MOMENT_ID, "");
+        this.entityData.set(DATA_ANIM_ID, anim != null ? anim.ordinal() : 0);
+        this.entityData.set(DATA_ANIM_START, this.tickCount);
+    }
+
+    @Override
+    public void queueForcedMoment(@Nullable String momentId) {
+        com.projectzero.npc.anim.NpcAnimController.trackerOf(this.getUUID()).pendingForcedMoment = momentId;
+    }
+
+    @Override
+    public @Nullable String pollForcedMoment() {
+        var tr = com.projectzero.npc.anim.NpcAnimController.trackerOf(this.getUUID());
+        String m = tr.pendingForcedMoment;
+        tr.pendingForcedMoment = null;
+        return m;
     }
 
     // ---- ScheduledNpc ----
@@ -220,8 +327,15 @@ public class MentorEntity extends PathfinderMob implements DialogueSpeaker, Sche
     @Override
     public void aiStep() {
         super.aiStep();
-        if (!this.level().isClientSide() && this.level() instanceof ServerLevel sLevel && this.tickCount % 12 == 0) {
-            if (isAnyNearbyPlayerInSickState(sLevel)) {
+        if (!this.level().isClientSide() && this.level() instanceof ServerLevel sLevel) {
+            com.projectzero.npc.anim.NpcAnimController.serverTick(this);
+            if (this.tickCount % 40 == 0) {
+                boolean cured = isAnyNearbyPlayerCured(sLevel);
+                if (this.entityData.get(DATA_CURED) != cured) {
+                    this.entityData.set(DATA_CURED, cured);
+                }
+            }
+            if (this.tickCount % 12 == 0 && isAnyNearbyPlayerInSickState(sLevel)) {
                 // Brighter pale-blue mana-sickness glow on Ysolde's hands during Act II (§24b).
                 sLevel.sendParticles(net.minecraft.core.particles.ParticleTypes.SOUL_FIRE_FLAME,
                         this.getX(), this.getY() + 1.05, this.getZ(), 2, 0.25, 0.15, 0.25, 0.005);

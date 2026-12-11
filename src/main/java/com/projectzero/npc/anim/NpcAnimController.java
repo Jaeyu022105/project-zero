@@ -1,0 +1,363 @@
+package com.projectzero.npc.anim;
+
+import com.projectzero.association.npc.AssociationStaffEntity;
+import com.projectzero.association.npc.StaffRole;
+import com.projectzero.gates.GateBlock;
+import com.projectzero.npc.dialogue.DialogueMood;
+import com.projectzero.npc.dialogue.DialogueService;
+import com.projectzero.npc.dialogue.DialogueSpeaker;
+import com.projectzero.npc.schedule.NpcActivity;
+import com.projectzero.npc.schedule.ScheduledNpc;
+import com.projectzero.sect.SectMemberEntity;
+import com.projectzero.standing.StandingBand;
+import com.projectzero.standing.StandingService;
+import com.projectzero.story.npc.MentorEntity;
+import com.projectzero.worldgen.town.TownJob;
+import com.projectzero.worldgen.town.TownsfolkEntity;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.PathfinderMob;
+import net.minecraft.world.entity.monster.Monster;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
+import org.jetbrains.annotations.Nullable;
+
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+
+/**
+ * Shared server-side state &amp; reaction controller for every {@link AnimatedNpc}:
+ * drives idle variants, greetings to known players, world reactions (flinch, cower/flee,
+ * thunder, breaking-gate light), wake-and-stretch, tavern toasts/laughs, work loops,
+ * and dialogue talk gestures keyed by {@link DialogueMood}.
+ */
+public final class NpcAnimController {
+    private NpcAnimController() {}
+
+    /** Per-NPC runtime timer state (never persisted; purely ephemeral server animation bookkeeping). */
+    public static final class Tracker {
+        public int timedRemaining = 0;
+        public int forcedRemaining = 0;
+        public @Nullable String pendingForcedMoment = null;
+        public int idleQuietTicks = 0;
+        public int nextIdleVariantAt = 240;
+        public boolean wasSleeping = false;
+        public final Map<UUID, Long> lastGreetedPlayer = new ConcurrentHashMap<>();
+    }
+
+    private static final Map<UUID, Tracker> TRACKERS = new ConcurrentHashMap<>();
+
+    public static Tracker trackerOf(UUID id) {
+        return TRACKERS.computeIfAbsent(id, k -> new Tracker());
+    }
+
+    public static void clearServerCaches() {
+        TRACKERS.clear();
+    }
+
+    /** Picks and plays a mood-appropriate talk gesture on an NPC when a dialogue line opens/advances. */
+    public static void onDialogueLine(PathfinderMob mob, DialogueMood mood) {
+        if (!(mob instanceof AnimatedNpc anim)) return;
+        if (anim.isForcedAnim()) return;
+        if (anim.syncedAnim().isMomentPhase()) {
+            anim.clearSyncedMoment();
+        }
+        NpcAnimId gesture = switch (mood) {
+            case HAPPY -> mob.getRandom().nextBoolean() ? NpcAnimId.TALK_HAPPY : NpcAnimId.TALK_NOD;
+            case WORRIED -> mob.getRandom().nextBoolean() ? NpcAnimId.TALK_WORRIED : NpcAnimId.TALK_HEAD_SHAKE;
+            case ANGRY -> mob.getRandom().nextBoolean() ? NpcAnimId.TALK_ANGRY : NpcAnimId.TALK_POINT;
+            case NEUTRAL -> switch (mob.getRandom().nextInt(5)) {
+                case 0 -> NpcAnimId.TALK_OPEN_HAND;
+                case 1 -> NpcAnimId.TALK_POINT;
+                case 2 -> NpcAnimId.TALK_SHRUG;
+                case 3 -> NpcAnimId.TALK_NOD;
+                default -> NpcAnimId.TALK_HEAD_SHAKE;
+            };
+        };
+        anim.playTimedAnim(gesture, NpcAnimRules.TALK_GESTURE_TICKS);
+    }
+
+    /** Triggers a hurt flinch reaction on any {@link AnimatedNpc}. */
+    public static void onNpcHurt(PathfinderMob mob) {
+        if (!(mob instanceof AnimatedNpc anim)) return;
+        if (anim.isForcedAnim()) return;
+        anim.clearSyncedMoment();
+        anim.playTimedAnim(NpcAnimId.REACT_FLINCH, NpcAnimRules.FLINCH_TICKS);
+    }
+
+    /** Triggers the Association Quest Clerk / Receptionist stamp pose when stamping a bounty slip. */
+    public static void onBountyStamped(PathfinderMob mob) {
+        if (mob instanceof AnimatedNpc anim && !anim.isForcedAnim()) {
+            anim.playTimedAnim(NpcAnimId.WORK_RECEPTION_STAMP, NpcAnimRules.STAMP_TICKS);
+        }
+    }
+
+    /** Triggers the Tavernkeep pour pose when a player buys a drink. */
+    public static void onTavernDrinkBought(PathfinderMob mob) {
+        if (mob instanceof AnimatedNpc anim && !anim.isForcedAnim()) {
+            anim.playTimedAnim(NpcAnimId.WORK_TAVERN_POUR, NpcAnimRules.POUR_TICKS);
+        }
+    }
+
+    /** Server-side per-tick update called from every {@link AnimatedNpc}'s {@code tick()}/{@code aiStep()}. */
+    public static void serverTick(PathfinderMob mob) {
+        if (!(mob.level() instanceof ServerLevel level)) return;
+        if (!(mob instanceof AnimatedNpc anim)) return;
+
+        Tracker tr = trackerOf(mob.getUUID());
+
+        // 1. Tick down debug-forced animation lock.
+        if (tr.forcedRemaining > 0) {
+            tr.forcedRemaining--;
+            if (tr.forcedRemaining == 0) {
+                anim.setSyncedAnim(NpcAnimId.NONE);
+            }
+            return;
+        }
+
+        // 2. Wake-and-stretch transition when getting out of bed at dawn!
+        boolean sleeping = mob.isSleeping();
+        if (tr.wasSleeping && !sleeping) {
+            tr.wasSleeping = false;
+            anim.playTimedAnim(NpcAnimId.WAKE_STRETCH, NpcAnimRules.WAKE_STRETCH_TICKS);
+            return;
+        }
+        tr.wasSleeping = sleeping;
+        if (sleeping) {
+            if (anim.syncedAnim() != NpcAnimId.SLEEP_BED) {
+                anim.setSyncedAnim(NpcAnimId.SLEEP_BED);
+            }
+            return;
+        }
+
+        // 3. Tick down timed one-shot animations (talk gestures, greets, stamp, pour, flinch, toast, laugh).
+        if (tr.timedRemaining > 0) {
+            tr.timedRemaining--;
+            if (tr.timedRemaining == 0 && !anim.syncedAnim().isMomentPhase()) {
+                anim.setSyncedAnim(NpcAnimId.NONE);
+            }
+            return;
+        }
+
+        // 4. Do not override active Life Moments or active dialogue!
+        if (anim.syncedAnim().isMomentPhase()) return;
+        if (DialogueService.isEntityTalking(mob)) return;
+
+        // 5. Run lightweight ambient checks every REACTION_CHECK_INTERVAL ticks (staggered by entity id).
+        if ((mob.tickCount + mob.getId()) % NpcAnimRules.REACTION_CHECK_INTERVAL != 0) return;
+
+        boolean moving = mob.getDeltaMovement().horizontalDistanceSqr() > 0.0008;
+
+        // 5a. Hostile mob nearby in town -> civilian cower or flee!
+        if (isCivilian(mob)) {
+            Monster threat = findNearbyThreat(level, mob);
+            if (threat != null) {
+                double d2 = mob.distanceToSqr(threat);
+                if (d2 < 36.0) {
+                    anim.setSyncedAnim(NpcAnimId.REACT_COWER);
+                } else {
+                    anim.setSyncedAnim(NpcAnimId.RUN_FLEE);
+                    // Flee indoors / away from threat
+                    double dx = mob.getX() - threat.getX();
+                    double dz = mob.getZ() - threat.getZ();
+                    double len = Math.max(0.01, Math.hypot(dx, dz));
+                    mob.getNavigation().moveTo(mob.getX() + (dx / len) * 9.0, mob.getY(), mob.getZ() + (dz / len) * 9.0, 1.25);
+                }
+                return;
+            } else if (anim.syncedAnim() == NpcAnimId.REACT_COWER || anim.syncedAnim() == NpcAnimId.RUN_FLEE) {
+                anim.setSyncedAnim(NpcAnimId.NONE);
+            }
+        }
+
+        // 5b. Greet known/friendly players within 6 blocks (once every few minutes per player).
+        if (!moving && tryGreetNearbyPlayer(level, mob, anim, tr)) {
+            return;
+        }
+
+        // 5c. World ambience reactions: thunderstorm sky glance or breaking gate light!
+        if (!moving && level.isThundering() && level.canSeeSky(mob.blockPosition()) && mob.getRandom().nextFloat() < 0.04F) {
+            anim.playTimedAnim(NpcAnimId.REACT_THUNDER, 44);
+            return;
+        }
+        if (!moving && mob.tickCount % 60 == 0 && hasNearbyBrokenGate(level, mob.blockPosition())) {
+            anim.playTimedAnim(NpcAnimId.REACT_GATE_LIGHT, 60);
+            return;
+        }
+
+        // 5d. Schedule / role-driven activity loops when standing at their station!
+        if (!moving && mob instanceof ScheduledNpc sched) {
+            NpcAnimId desired = resolveActivityAnim(level, mob, sched.currentNpcActivity());
+            if (desired != NpcAnimId.NONE) {
+                // Tavern social sparkles: occasional toast or laugh with a neighbor!
+                if (desired == NpcAnimId.EAT_DRINK && mob.getRandom().nextFloat() < 0.06F) {
+                    PathfinderMob peer = findNearbySocialPeer(level, mob, 3.8);
+                    if (peer instanceof AnimatedNpc peerAnim && !peerAnim.isForcedAnim()) {
+                        NpcAnimId social = mob.getRandom().nextBoolean() ? NpcAnimId.TOAST : NpcAnimId.LAUGH;
+                        int dur = social == NpcAnimId.TOAST ? NpcAnimRules.TOAST_TICKS : NpcAnimRules.LAUGH_TICKS;
+                        mob.getLookControl().setLookAt(peer, 30.0F, 30.0F);
+                        peer.getLookControl().setLookAt(mob, 30.0F, 30.0F);
+                        anim.playTimedAnim(social, dur);
+                        peerAnim.playTimedAnim(social, dur);
+                        return;
+                    }
+                }
+                anim.setSyncedAnim(desired);
+                tr.idleQuietTicks = 0;
+                return;
+            }
+        }
+
+        // 5e. Clear work/activity loop if walking away.
+        if (moving) {
+            tr.idleQuietTicks = 0;
+            if (anim.syncedAnim() != NpcAnimId.NONE && anim.syncedAnim() != NpcAnimId.RUN_FLEE) {
+                anim.setSyncedAnim(NpcAnimId.NONE);
+            }
+            return;
+        }
+
+        // 5f. Standing idle: pick a random idle posture variant every 10–20 seconds!
+        if (anim.syncedAnim() == NpcAnimId.NONE) {
+            tr.idleQuietTicks += NpcAnimRules.REACTION_CHECK_INTERVAL;
+            if (tr.idleQuietTicks >= tr.nextIdleVariantAt) {
+                tr.idleQuietTicks = 0;
+                tr.nextIdleVariantAt = NpcAnimRules.IDLE_VARIANT_MIN_TICKS
+                        + mob.getRandom().nextInt(NpcAnimRules.IDLE_VARIANT_MAX_TICKS - NpcAnimRules.IDLE_VARIANT_MIN_TICKS);
+                NpcAnimId idlePick = pickIdleVariant(level, mob);
+                anim.playTimedAnim(idlePick, idlePick == NpcAnimId.IDLE_STRETCH ? 44 : NpcAnimRules.IDLE_VARIANT_DURATION_TICKS);
+            }
+        }
+    }
+
+    private static NpcAnimId resolveActivityAnim(ServerLevel level, PathfinderMob mob, NpcActivity activity) {
+        if (activity == null || activity == NpcActivity.NONE) return NpcAnimId.NONE;
+        return switch (activity) {
+            case NONE -> NpcAnimId.NONE;
+            case SLEEP_BED -> NpcAnimId.SLEEP_BED;
+            case SWEEP -> NpcAnimId.SECT_SWEEP_BROOM;
+            case DRILL_YARD -> NpcAnimId.COMBAT_READY;
+            case SIT_TAVERN -> NpcAnimId.EAT_DRINK;
+            case CHAT_NEIGHBOR -> NpcAnimId.TALK_OPEN_HAND;
+            case STAND_COUNTER -> {
+                if (mob instanceof AssociationStaffEntity staff) {
+                    yield switch (staff.role()) {
+                        case RECEPTIONIST, QUEST_CLERK -> NpcAnimId.WORK_RECEPTION_WRITE;
+                        case APPRAISER -> NpcAnimId.WORK_APPRAISER_WEIGH;
+                        case LOUNGE_HUNTER -> NpcAnimId.IDLE_ARMS_CROSSED;
+                    };
+                }
+                if (mob instanceof TownsfolkEntity folk && folk.job() == TownJob.TAVERNKEEP) {
+                    yield NpcAnimId.WORK_TAVERN_WIPE;
+                }
+                yield NpcAnimId.WORK_SHOPKEEP_ARRANGE;
+            }
+            case TEND_WORKPLACE -> {
+                if (mob instanceof TownsfolkEntity folk) {
+                    yield switch (folk.job()) {
+                        case FARMER -> (mob.tickCount / 160) % 2 == 0 ? NpcAnimId.WORK_FARMER_HOE : NpcAnimId.WORK_FARMER_KNEEL;
+                        case WELL_KEEPER -> NpcAnimId.WORK_WELL_HAUL;
+                        case CARTER -> NpcAnimId.WORK_CARTER_CRATE;
+                        case SMITH_HELPER -> NpcAnimId.WORK_SMITH_HAMMER;
+                        case SHOPKEEP -> NpcAnimId.WORK_SHOPKEEP_ARRANGE;
+                        case TAVERNKEEP -> NpcAnimId.WORK_TAVERN_WIPE;
+                    };
+                }
+                if (mob instanceof MentorEntity) {
+                    yield NpcAnimId.IDLE_LEAN_WALL;
+                }
+                yield NpcAnimId.NONE;
+            }
+        };
+    }
+
+    private static NpcAnimId pickIdleVariant(ServerLevel level, PathfinderMob mob) {
+        // Check if there's a solid wall or counter immediately behind the NPC -> lean on it!
+        Direction back = mob.getDirection().getOpposite();
+        BlockPos behind = mob.blockPosition().relative(back);
+        if (level.getBlockState(behind).isSolidRender(level, behind)) {
+            if (mob.getRandom().nextFloat() < 0.55F) {
+                return NpcAnimId.IDLE_LEAN_WALL;
+            }
+        }
+        return switch (mob.getRandom().nextInt(3)) {
+            case 0 -> NpcAnimId.IDLE_ARMS_CROSSED;
+            case 1 -> NpcAnimId.IDLE_HANDS_BEHIND_BACK;
+            default -> NpcAnimId.IDLE_STRETCH;
+        };
+    }
+
+    private static boolean tryGreetNearbyPlayer(ServerLevel level, PathfinderMob mob, AnimatedNpc anim, Tracker tr) {
+        AABB box = mob.getBoundingBox().inflate(NpcAnimRules.GREET_RADIUS);
+        long now = level.getGameTime();
+        String faction = mob instanceof DialogueSpeaker ds && ds.factionId() != null
+                ? ds.factionId()
+                : StandingService.FACTION_FRONTIER_TOWNS;
+        boolean storyNpc = mob instanceof MentorEntity || mob instanceof com.projectzero.story.npc.StoryHunterEntity;
+
+        for (ServerPlayer sp : level.getEntitiesOfClass(ServerPlayer.class, box,
+                p -> p.isAlive() && !p.isSpectator())) {
+            long last = tr.lastGreetedPlayer.getOrDefault(sp.getUUID(), -999999L);
+            if (now - last < NpcAnimRules.GREET_COOLDOWN_TICKS) continue;
+            StandingBand band = StandingService.band(sp, faction);
+            if (!storyNpc && band.ordinal() < StandingBand.FRIENDLY.ordinal()) continue;
+
+            tr.lastGreetedPlayer.put(sp.getUUID(), now);
+            mob.getLookControl().setLookAt(sp, 35.0F, 35.0F);
+            NpcAnimId greet = (anim.temperament() == NpcTemperament.GRUMPY || anim.temperament() == NpcTemperament.CALM)
+                    ? NpcAnimId.GREET_NOD : NpcAnimId.GREET_WAVE;
+            anim.playTimedAnim(greet, NpcAnimRules.GREET_DURATION_TICKS);
+            return true;
+        }
+        return false;
+    }
+
+    private static boolean isCivilian(PathfinderMob mob) {
+        return mob instanceof TownsfolkEntity || mob instanceof AssociationStaffEntity;
+    }
+
+    private static @Nullable Monster findNearbyThreat(ServerLevel level, PathfinderMob mob) {
+        AABB box = mob.getBoundingBox().inflate(NpcAnimRules.DANGER_RADIUS);
+        Monster closest = null;
+        double best = Double.MAX_VALUE;
+        for (Monster m : level.getEntitiesOfClass(Monster.class, box, Monster::isAlive)) {
+            double d = mob.distanceToSqr(m);
+            if (d < best) {
+                best = d;
+                closest = m;
+            }
+        }
+        return closest;
+    }
+
+    private static @Nullable PathfinderMob findNearbySocialPeer(ServerLevel level, PathfinderMob self, double radius) {
+        AABB box = self.getBoundingBox().inflate(radius);
+        for (PathfinderMob peer : level.getEntitiesOfClass(PathfinderMob.class, box,
+                m -> m != self && m.isAlive() && m instanceof AnimatedNpc && !(m instanceof SectMemberEntity))) {
+            return peer;
+        }
+        return null;
+    }
+
+    /** Lightweight sample check for a breaking gate rift overhead/nearby (checks small grid around NPC). */
+    private static boolean hasNearbyBrokenGate(ServerLevel level, BlockPos center) {
+        int step = 8;
+        int r = (int) NpcAnimRules.GATE_LIGHT_RADIUS;
+        BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
+        for (int dx = -r; dx <= r; dx += step) {
+            for (int dz = -r; dz <= r; dz += step) {
+                for (int dy = 0; dy <= 16; dy += 4) {
+                    m.set(center.getX() + dx, center.getY() + dy, center.getZ() + dz);
+                    if (!level.isLoaded(m)) continue;
+                    BlockState st = level.getBlockState(m);
+                    if (st.getBlock() instanceof GateBlock && st.getValue(GateBlock.BROKEN)) {
+                        return true;
+                    }
+                }
+            }
+        }
+        return false;
+    }
+}

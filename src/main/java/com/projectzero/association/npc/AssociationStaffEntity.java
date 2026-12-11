@@ -69,11 +69,17 @@ import java.util.concurrent.ConcurrentHashMap;
  * Stands at its saved home post, cannot be pushed or harmed in survival, never despawns,
  * and talks to players through the server-driven {@link DialogueSpeaker} framework.
  */
-public class AssociationStaffEntity extends PathfinderMob implements DialogueSpeaker, ScheduledNpc {
+public class AssociationStaffEntity extends PathfinderMob implements DialogueSpeaker, ScheduledNpc, com.projectzero.npc.anim.AnimatedNpc {
     private static final EntityDataAccessor<Integer> DATA_VARIANT =
             SynchedEntityData.defineId(AssociationStaffEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Boolean> DATA_NIGHT_CLERK =
             SynchedEntityData.defineId(AssociationStaffEntity.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Integer> DATA_ANIM_ID =
+            SynchedEntityData.defineId(AssociationStaffEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> DATA_ANIM_START =
+            SynchedEntityData.defineId(AssociationStaffEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<String> DATA_MOMENT_ID =
+            SynchedEntityData.defineId(AssociationStaffEntity.class, EntityDataSerializers.STRING);
 
     private static final Map<UUID, Integer> LAST_RUMOR = new ConcurrentHashMap<>();
     private static final Map<UUID, Integer> LAST_ADVICE = new ConcurrentHashMap<>();
@@ -203,6 +209,9 @@ public class AssociationStaffEntity extends PathfinderMob implements DialogueSpe
         super.defineSynchedData(builder);
         builder.define(DATA_VARIANT, 0);
         builder.define(DATA_NIGHT_CLERK, false);
+        builder.define(DATA_ANIM_ID, 0);
+        builder.define(DATA_ANIM_START, 0);
+        builder.define(DATA_MOMENT_ID, "");
     }
 
     @Override
@@ -210,8 +219,99 @@ public class AssociationStaffEntity extends PathfinderMob implements DialogueSpe
         this.goalSelector.addGoal(0, new net.minecraft.world.entity.ai.goal.FloatGoal(this));
         this.goalSelector.addGoal(1, new net.minecraft.world.entity.ai.goal.OpenDoorGoal(this, true));
         this.goalSelector.addGoal(2, new NpcScheduleGoal<>(this));
-        this.goalSelector.addGoal(3, new LookAtPlayerGoal(this, Player.class, 8.0F));
-        this.goalSelector.addGoal(4, new RandomLookAroundGoal(this));
+        this.goalSelector.addGoal(3, new com.projectzero.npc.moments.NpcMomentGoal<>(this));
+        this.goalSelector.addGoal(4, new LookAtPlayerGoal(this, Player.class, 8.0F));
+        this.goalSelector.addGoal(5, new RandomLookAroundGoal(this));
+    }
+
+    @Override
+    public void aiStep() {
+        super.aiStep();
+        if (!this.level().isClientSide()) {
+            com.projectzero.npc.anim.NpcAnimController.serverTick(this);
+        }
+    }
+
+    // ---- AnimatedNpc ----
+
+    @Override
+    public com.projectzero.npc.anim.NpcAnimId syncedAnim() {
+        return com.projectzero.npc.anim.NpcAnimId.byOrdinal(this.entityData.get(DATA_ANIM_ID));
+    }
+
+    @Override
+    public int syncedAnimStartTick() {
+        return this.entityData.get(DATA_ANIM_START);
+    }
+
+    @Override
+    public String syncedMomentId() {
+        return this.entityData.get(DATA_MOMENT_ID);
+    }
+
+    @Override
+    public void setSyncedAnim(com.projectzero.npc.anim.NpcAnimId anim) {
+        int ord = anim != null ? anim.ordinal() : 0;
+        if (this.entityData.get(DATA_ANIM_ID) != ord) {
+            this.entityData.set(DATA_ANIM_ID, ord);
+            this.entityData.set(DATA_ANIM_START, this.tickCount);
+        }
+    }
+
+    @Override
+    public void playTimedAnim(com.projectzero.npc.anim.NpcAnimId anim, int durationTicks) {
+        this.entityData.set(DATA_ANIM_ID, anim != null ? anim.ordinal() : 0);
+        this.entityData.set(DATA_ANIM_START, this.tickCount);
+        com.projectzero.npc.anim.NpcAnimController.trackerOf(this.getUUID()).timedRemaining = Math.max(1, durationTicks);
+    }
+
+    @Override
+    public void setSyncedMoment(String momentId, com.projectzero.npc.anim.NpcAnimId phase, float facingYaw) {
+        this.entityData.set(DATA_MOMENT_ID, momentId != null ? momentId : "");
+        this.entityData.set(DATA_ANIM_ID, phase != null ? phase.ordinal() : 0);
+        this.entityData.set(DATA_ANIM_START, this.tickCount);
+    }
+
+    @Override
+    public com.projectzero.npc.anim.NpcWalkStyle walkStyle() {
+        return com.projectzero.npc.anim.NpcWalkStyle.BRISK;
+    }
+
+    @Override
+    public String npcRoleTag() {
+        return role.name().toLowerCase(java.util.Locale.ROOT);
+    }
+
+    @Override
+    public boolean canStartLifeMoment() {
+        return role == StaffRole.LOUNGE_HUNTER || currentBlock == ScheduleBlock.LEISURE || currentBlock == ScheduleBlock.WANDER;
+    }
+
+    @Override
+    public boolean isForcedAnim() {
+        return com.projectzero.npc.anim.NpcAnimController.trackerOf(this.getUUID()).forcedRemaining > 0;
+    }
+
+    @Override
+    public void forceDebugAnim(com.projectzero.npc.anim.NpcAnimId anim, int ticks) {
+        var tr = com.projectzero.npc.anim.NpcAnimController.trackerOf(this.getUUID());
+        tr.forcedRemaining = Math.max(0, ticks);
+        this.entityData.set(DATA_MOMENT_ID, "");
+        this.entityData.set(DATA_ANIM_ID, anim != null ? anim.ordinal() : 0);
+        this.entityData.set(DATA_ANIM_START, this.tickCount);
+    }
+
+    @Override
+    public void queueForcedMoment(@Nullable String momentId) {
+        com.projectzero.npc.anim.NpcAnimController.trackerOf(this.getUUID()).pendingForcedMoment = momentId;
+    }
+
+    @Override
+    public @Nullable String pollForcedMoment() {
+        var tr = com.projectzero.npc.anim.NpcAnimController.trackerOf(this.getUUID());
+        String m = tr.pendingForcedMoment;
+        tr.pendingForcedMoment = null;
+        return m;
     }
 
     @Override
@@ -730,6 +830,7 @@ public class AssociationStaffEntity extends PathfinderMob implements DialogueSpe
         BountySlipItem.stamp(slip, player);
         PlayerQuests.startFromSlip(player, q.id());
         QuestService.objective(player, q);
+        com.projectzero.npc.anim.NpcAnimController.onBountyStamped(this);
         // TODO(claude-art): dedicated wax-stamp sound effect.
         player.level().playSound(null, player.blockPosition(), SoundEvents.VILLAGER_WORK_CARTOGRAPHER,
                 SoundSource.PLAYERS, 0.9F, 1.1F);

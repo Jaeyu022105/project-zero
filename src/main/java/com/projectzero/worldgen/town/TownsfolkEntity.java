@@ -55,10 +55,16 @@ import java.util.concurrent.ConcurrentHashMap;
  * Lives by {@link NpcSchedule} (home bed, job workplace, midday meal, evening tavern leisure/gossip)
  * and talks to players via {@link DialogueSpeaker}. Tavernkeeps open {@code TradeScreen} with food & drink.
  */
-public class TownsfolkEntity extends PathfinderMob implements ScheduledNpc, DialogueSpeaker {
+public class TownsfolkEntity extends PathfinderMob implements ScheduledNpc, DialogueSpeaker, com.projectzero.npc.anim.AnimatedNpc {
     private static final EntityDataAccessor<Integer> DATA_VARIANT =
             SynchedEntityData.defineId(TownsfolkEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<String> DATA_JOB =
+            SynchedEntityData.defineId(TownsfolkEntity.class, EntityDataSerializers.STRING);
+    private static final EntityDataAccessor<Integer> DATA_ANIM_ID =
+            SynchedEntityData.defineId(TownsfolkEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> DATA_ANIM_START =
+            SynchedEntityData.defineId(TownsfolkEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<String> DATA_MOMENT_ID =
             SynchedEntityData.defineId(TownsfolkEntity.class, EntityDataSerializers.STRING);
 
     private static final String[] FRONTIER_NAMES = {
@@ -95,6 +101,9 @@ public class TownsfolkEntity extends PathfinderMob implements ScheduledNpc, Dial
         super.defineSynchedData(builder);
         builder.define(DATA_VARIANT, 0);
         builder.define(DATA_JOB, TownJob.FARMER.id());
+        builder.define(DATA_ANIM_ID, 0);
+        builder.define(DATA_ANIM_START, 0);
+        builder.define(DATA_MOMENT_ID, "");
     }
 
     public int variant() {
@@ -151,8 +160,89 @@ public class TownsfolkEntity extends PathfinderMob implements ScheduledNpc, Dial
         this.goalSelector.addGoal(0, new FloatGoal(this));
         this.goalSelector.addGoal(1, new OpenDoorGoal(this, true));
         this.goalSelector.addGoal(2, new NpcScheduleGoal<>(this));
+        this.goalSelector.addGoal(3, new com.projectzero.npc.moments.NpcMomentGoal<>(this));
         this.goalSelector.addGoal(6, new LookAtPlayerGoal(this, Player.class, 8.0F));
         this.goalSelector.addGoal(7, new RandomLookAroundGoal(this));
+    }
+
+    @Override
+    public void aiStep() {
+        super.aiStep();
+        if (!this.level().isClientSide()) {
+            com.projectzero.npc.anim.NpcAnimController.serverTick(this);
+        }
+    }
+
+    // ---- AnimatedNpc ----
+
+    @Override
+    public com.projectzero.npc.anim.NpcAnimId syncedAnim() {
+        return com.projectzero.npc.anim.NpcAnimId.byOrdinal(this.entityData.get(DATA_ANIM_ID));
+    }
+
+    @Override
+    public int syncedAnimStartTick() {
+        return this.entityData.get(DATA_ANIM_START);
+    }
+
+    @Override
+    public String syncedMomentId() {
+        return this.entityData.get(DATA_MOMENT_ID);
+    }
+
+    @Override
+    public void setSyncedAnim(com.projectzero.npc.anim.NpcAnimId anim) {
+        int ord = anim != null ? anim.ordinal() : 0;
+        if (this.entityData.get(DATA_ANIM_ID) != ord) {
+            this.entityData.set(DATA_ANIM_ID, ord);
+            this.entityData.set(DATA_ANIM_START, this.tickCount);
+        }
+    }
+
+    @Override
+    public void playTimedAnim(com.projectzero.npc.anim.NpcAnimId anim, int durationTicks) {
+        this.entityData.set(DATA_ANIM_ID, anim != null ? anim.ordinal() : 0);
+        this.entityData.set(DATA_ANIM_START, this.tickCount);
+        com.projectzero.npc.anim.NpcAnimController.trackerOf(this.getUUID()).timedRemaining = Math.max(1, durationTicks);
+    }
+
+    @Override
+    public void setSyncedMoment(String momentId, com.projectzero.npc.anim.NpcAnimId phase, float facingYaw) {
+        this.entityData.set(DATA_MOMENT_ID, momentId != null ? momentId : "");
+        this.entityData.set(DATA_ANIM_ID, phase != null ? phase.ordinal() : 0);
+        this.entityData.set(DATA_ANIM_START, this.tickCount);
+    }
+
+    @Override
+    public String npcRoleTag() {
+        return job().id();
+    }
+
+    @Override
+    public boolean isForcedAnim() {
+        return com.projectzero.npc.anim.NpcAnimController.trackerOf(this.getUUID()).forcedRemaining > 0;
+    }
+
+    @Override
+    public void forceDebugAnim(com.projectzero.npc.anim.NpcAnimId anim, int ticks) {
+        var tr = com.projectzero.npc.anim.NpcAnimController.trackerOf(this.getUUID());
+        tr.forcedRemaining = Math.max(0, ticks);
+        this.entityData.set(DATA_MOMENT_ID, "");
+        this.entityData.set(DATA_ANIM_ID, anim != null ? anim.ordinal() : 0);
+        this.entityData.set(DATA_ANIM_START, this.tickCount);
+    }
+
+    @Override
+    public void queueForcedMoment(@Nullable String momentId) {
+        com.projectzero.npc.anim.NpcAnimController.trackerOf(this.getUUID()).pendingForcedMoment = momentId;
+    }
+
+    @Override
+    public @Nullable String pollForcedMoment() {
+        var tr = com.projectzero.npc.anim.NpcAnimController.trackerOf(this.getUUID());
+        String m = tr.pendingForcedMoment;
+        tr.pendingForcedMoment = null;
+        return m;
     }
 
     @Override

@@ -143,6 +143,14 @@ public final class StoryRegistry extends SimpleJsonResourceReloadListener {
         List<String> systemLines = readStringList(obj, "system_lines");
         List<String> completionLines = readStringList(obj, "completion_lines");
         List<String> dialogueLines = readStringList(obj, "dialogue_lines");
+        List<com.projectzero.npc.dialogue.DialogueMood> dialogueMoods = new ArrayList<>();
+        if (obj.has("dialogue_moods") && obj.get("dialogue_moods").isJsonArray()) {
+            for (JsonElement el : obj.getAsJsonArray("dialogue_moods")) {
+                dialogueMoods.add(com.projectzero.npc.dialogue.DialogueMood.byId(el.getAsString()));
+            }
+        } else if (obj.has("mood")) {
+            dialogueMoods.add(com.projectzero.npc.dialogue.DialogueMood.byId(GsonHelper.getAsString(obj, "mood", "neutral")));
+        }
         String dialogueOptionKey = GsonHelper.getAsString(obj, "dialogue_option", "story.projectzero.dialogue.default_option");
         boolean weaverVoice = GsonHelper.getAsBoolean(obj, "weaver_voice", false);
         String objectiveType = GsonHelper.getAsString(obj, "objective_type", "HAVE_FLAG").trim().toUpperCase(Locale.ROOT);
@@ -157,7 +165,7 @@ public final class StoryRegistry extends SimpleJsonResourceReloadListener {
                 ? parseReward(obj.getAsJsonObject("rewards"))
                 : StoryReward.EMPTY;
 
-        return new StoryStep(id, titleKey, objectiveKey, systemLines, completionLines, dialogueLines, dialogueOptionKey,
+        return new StoryStep(id, titleKey, objectiveKey, systemLines, completionLines, dialogueLines, dialogueMoods, dialogueOptionKey,
                 weaverVoice, objectiveType, target, count, radius, consumeItem, requiredItem, rewards);
     }
 
