@@ -358,7 +358,12 @@ public final class MinimapOverlay {
         for (var town : com.projectzero.client.map.WorldMapMarkers.civilizations(mc.level.dimension().location())) {
             double dx = player.getX() - (town.pos().getX() + 0.5);
             double dz = player.getZ() - (town.pos().getZ() + 0.5);
-            double townR = com.projectzero.worldgen.town.TownRules.TOWN_RADIUS + 4.0;
+            double townR = switch (town.tier()) {
+                case 2 -> 170.0;
+                case 3 -> 290.0;
+                case 4 -> 420.0;
+                default -> 112.0;
+            };
             if (dx * dx + dz * dz <= townR * townR) {
                 return town.name();
             }

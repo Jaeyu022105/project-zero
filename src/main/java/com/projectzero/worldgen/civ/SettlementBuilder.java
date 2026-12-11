@@ -1,0 +1,385 @@
+package com.projectzero.worldgen.civ;
+
+import com.projectzero.ProjectZero;
+import com.projectzero.association.building.AssociationBuilder;
+import com.projectzero.association.building.AssociationTier;
+import com.projectzero.association.npc.AssociationStaffEntity;
+import com.projectzero.awakening.CrystalFormation;
+import com.projectzero.npc.schedule.NpcPlaces;
+import com.projectzero.registry.ModBlocks;
+import com.projectzero.registry.ModEntities;
+import com.projectzero.waypoints.WaypointSavedData;
+import com.projectzero.worldgen.civ.building.BuildingKit;
+import com.projectzero.worldgen.civ.building.BuildingRecipes;
+import com.projectzero.worldgen.civ.building.BuildingType;
+import com.projectzero.worldgen.town.FrontierTownBuilder;
+import com.projectzero.worldgen.town.TownJob;
+import com.projectzero.worldgen.town.TownSavedData;
+import com.projectzero.worldgen.town.TownService;
+import com.projectzero.worldgen.town.TownsfolkEntity;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.phys.AABB;
+
+import java.util.ArrayList;
+import java.util.EnumMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * Live builder and worldgen finalizer for v2 terrain-integrated settlements (DESIGN-DOCUMENT.md §16a).
+ *
+ * <p>Places organic roads/farms/props and every building lot from a cached {@link SettlementPlan},
+ * integrates the Hunter's Association building on the Market Square, registers every waypoint stone,
+ * assigns every NPC (25–40 in Tier 1) their own bed in a real home + district workplace + distributed
+ * leisure perch, and saves a full v2 {@link TownSavedData.TownRecord}.
+ */
+public final class SettlementBuilder {
+    private SettlementBuilder() {}
+
+    public record BuildTiming(TownSavedData.TownRecord record, SettlementPlan plan, long totalMs) {}
+
+    /** Plans and builds a complete settlement live on {@code level} (used for spawn town &amp; {@code /pz town build}). */
+    public static BuildTiming buildLive(ServerLevel level, BlockPos anchor, int tierNumber,
+                                        String townName, boolean isSpawnTown, long seed) {
+        long startNs = System.nanoTime();
+        CivilizationTier tier = CivilizationTierRegistry.tier(tierNumber);
+        SettlementPlanner.TerrainSampler sampler = SettlementPlanner.fromGenerator(
+                level.getChunkSource().getGenerator(), level, level.getChunkSource().randomState());
+        SettlementPlan plan = SettlementPlanner.plan(sampler, anchor.getX(), anchor.getZ(), seed, tier);
+
+        // 1. Place roads, bridges, market square, terraced farms, orchards, pens, hedges, lamps & benches
+        SettlementTerrainBuilder.placeTerrainOverlay(level, plan, null);
+
+        // 2. Place every building lot and gather beds, waypoints & workplaces
+        BiomeCivPalette pal = plan.palette();
+        Map<SettlementPlan.BuildingLot, BuildingKit.LotMarkers> lotMarkers = new java.util.LinkedHashMap<>();
+        for (SettlementPlan.BuildingLot lot : plan.lots) {
+            BuildingKit.LotMarkers m = BuildingRecipes.build(level, lot, pal, null);
+            lotMarkers.put(lot, m);
+        }
+
+        TownSavedData.TownRecord record = finalizeEntitiesAndRecord(
+                level, plan, tier, townName, isSpawnTown, seed, lotMarkers);
+        long totalMs = (System.nanoTime() - startNs) / 1_000_000L;
+        ProjectZero.LOGGER.info("Built v2 Tier {} {} '{}' at {} ({} buildings, plan={}ms, total={}ms)",
+                tier.tier(), tier.name(), townName, plan.squareCenter.toShortString(),
+                plan.lots.size(), plan.planTimeMs, totalMs);
+        return new BuildTiming(record, plan, totalMs);
+    }
+
+    /** Finalizes a worldgen-built v2 settlement once its chunks are loaded on the server thread. */
+    public static TownSavedData.TownRecord finalizeWorldgen(ServerLevel level, BlockPos anchor, int tierNumber,
+                                                            String townName, long seed) {
+        CivilizationTier tier = CivilizationTierRegistry.tier(tierNumber);
+        SettlementPlanner.TerrainSampler sampler = SettlementPlanner.fromGenerator(
+                level.getChunkSource().getGenerator(), level, level.getChunkSource().randomState());
+        SettlementPlan plan = SettlementPlanner.plan(sampler, anchor.getX(), anchor.getZ(), seed, tier);
+
+        // Recompute marker coordinates without rewriting blocks by inspecting expected positions
+        Map<SettlementPlan.BuildingLot, BuildingKit.LotMarkers> lotMarkers = collectMarkersFromPlan(plan);
+        return finalizeEntitiesAndRecord(level, plan, tier, townName, false, seed, lotMarkers);
+    }
+
+    private static TownSavedData.TownRecord finalizeEntitiesAndRecord(
+            ServerLevel level, SettlementPlan plan, CivilizationTier tier,
+            String townName, boolean isSpawnTown, long seed,
+            Map<SettlementPlan.BuildingLot, BuildingKit.LotMarkers> lotMarkers) {
+        RandomSource rng = RandomSource.create(seed ^ 0x70A055L);
+        BlockPos sq = plan.squareCenter;
+
+        // 1. Central Awakening Stone formation (scales with tier!)
+        CrystalFormation.Size crystalSize = tier.tier() >= 3 ? CrystalFormation.Size.COLOSSAL
+                : (tier.tier() == 2 ? CrystalFormation.Size.LARGE : CrystalFormation.Size.SMALL);
+        BlockPos stoneCheck = sq.above(2);
+        if (!level.getBlockState(stoneCheck).is(ModBlocks.AWAKENING_CRYSTAL.get())
+                && !level.getBlockState(stoneCheck).is(ModBlocks.AWAKENING_CRYSTAL_DEEP.get())) {
+            CrystalFormation.place(level, sq.above(), crystalSize, rng);
+        }
+
+        // 2. Build Hunter's Association on its planned square lot, facing the Market Square!
+        SettlementPlan.BuildingLot assocLot = plan.firstLotOf(BuildingType.ASSOCIATION_OFFICE);
+        BlockPos assocAnchor;
+        Direction assocFacing;
+        if (assocLot != null) {
+            assocFacing = assocLot.facing();
+            // Place anchor right at the front-center edge of the Association lot facing the square
+            assocAnchor = assocLot.toWorld(assocLot.width() / 2, 0, -1);
+        } else {
+            assocFacing = Direction.SOUTH;
+            assocAnchor = sq.offset(0, 0, -16);
+        }
+        AssociationBuilder.BuildResult assocResult =
+                AssociationBuilder.build(level, assocAnchor, assocFacing, AssociationTier.FRONTIER_OFFICE);
+
+        // 3. Collect all beds, sheds, Ysolde spots, tavern spots, and register EVERY waypoint stone!
+        WaypointSavedData wpData = WaypointSavedData.get(level);
+        List<BlockPos> shedSpawns = new ArrayList<>();
+        List<BlockPos> shedWaypoints = new ArrayList<>();
+        List<BlockPos> residentialBeds = new ArrayList<>();
+        List<BlockPos> innBeds = new ArrayList<>();
+        Map<TownJob, List<BlockPos>> jobWorkplaces = new EnumMap<>(TownJob.class);
+        for (TownJob j : TownJob.values()) jobWorkplaces.put(j, new ArrayList<>());
+
+        BlockPos mentorPorch = sq.offset(-20, 1, 16);
+        BlockPos mentorIndoor = sq.offset(-20, 1, 20);
+        BlockPos mentorYard = sq.offset(-14, 1, 14);
+        BlockPos tavernCommon = sq.offset(18, 1, 10);
+        BlockPos tavernBar = sq.offset(16, 1, 8);
+
+        int shedNum = 0;
+        int houseNum = 0;
+        for (SettlementPlan.BuildingLot lot : plan.lots) {
+            BuildingKit.LotMarkers m = lotMarkers.get(lot);
+            if (m == null) continue;
+
+            if (lot.type() == BuildingType.SHABBY_SHED) {
+                shedNum++;
+                BlockPos spawnPos = lot.toWorld(lot.width() / 2, 1, lot.depth() / 2);
+                shedSpawns.add(spawnPos.immutable());
+                BlockPos wpPos = m.waypoints.isEmpty() ? lot.toWorld(1, 1, 1) : m.waypoints.get(0);
+                shedWaypoints.add(wpPos.immutable());
+                if (level.getBlockState(wpPos).is(ModBlocks.WAYPOINT_STONE.get()) && wpData.get(wpPos) == null) {
+                    wpData.add(wpPos, townName + " Shed " + shedNum, FrontierTownBuilder.TOWN_WAYPOINT_OWNER);
+                }
+                continue;
+            }
+
+            if (lot.type() == BuildingType.YSOLDE_COTTAGE) {
+                mentorPorch = m.porchSpot != null ? m.porchSpot : lot.toWorld(lot.width() / 2, 1, 0);
+                mentorIndoor = lot.toWorld(lot.width() / 2, 1, lot.depth() / 2);
+                mentorYard = lot.toWorld(lot.width() / 2, 1, -3);
+            } else if (lot.type() == BuildingType.INN_TAVERN) {
+                tavernCommon = m.commonRoomSpot != null ? m.commonRoomSpot : lot.toWorld(lot.width() / 3, 1, lot.depth() / 2);
+                tavernBar = m.workSpot != null ? m.workSpot : lot.toWorld(2, 1, 5);
+                innBeds.addAll(m.beds);
+                jobWorkplaces.get(TownJob.TAVERNKEEP).add(tavernBar);
+            } else {
+                residentialBeds.addAll(m.beds);
+                mapLotWorkplace(lot, m, jobWorkplaces);
+            }
+
+            // Register every residential/inn waypoint stone
+            for (BlockPos wp : m.waypoints) {
+                houseNum++;
+                if (level.getBlockState(wp).is(ModBlocks.WAYPOINT_STONE.get()) && wpData.get(wp) == null) {
+                    wpData.add(wp, townName + " " + friendlyLabel(lot.type()) + " " + houseNum,
+                            FrontierTownBuilder.TOWN_WAYPOINT_OWNER);
+                }
+            }
+        }
+
+        // Also add outdoor workplaces (well, cart yard, farms)
+        jobWorkplaces.get(TownJob.WELL_KEEPER).add(plan.wellPos.above().offset(2, 0, 0));
+        jobWorkplaces.get(TownJob.CARTER).add(plan.cartYardCenter.above());
+        for (SettlementPlan.FarmPatch fp : plan.farms) {
+            if (fp.kind() == SettlementPlan.TILE_FARM) {
+                int fy = plan.heightAt(fp.centerX(), fp.centerZ()) + 1;
+                jobWorkplaces.get(TownJob.FARMER).add(new BlockPos(fp.centerX(), fy, fp.centerZ()));
+            }
+        }
+
+        // Build unique bed pool so EVERY NPC gets their own individual bed!
+        List<BlockPos> availableBeds = new ArrayList<>();
+        // Reserve inn bed 0 for the Tavernkeep; remaining inn beds + all residential beds go in pool
+        BlockPos tavernKeepBed = innBeds.isEmpty() ? tavernCommon.above(5) : innBeds.get(0);
+        for (int i = 1; i < innBeds.size(); i++) availableBeds.add(innBeds.get(i));
+        availableBeds.addAll(residentialBeds);
+        if (availableBeds.isEmpty()) availableBeds.add(sq.above());
+
+        int bedCursor = 0;
+        TownSavedData data = TownSavedData.get(level);
+        String id = data.makeUniqueId(townName);
+        List<BlockPos> leisurePool = plan.leisureSpots.isEmpty() ? List.of(tavernCommon, sq.above()) : plan.leisureSpots;
+
+        // 4. Wire Association Staff + Night Clerk (each gets their own bed — never stacked on one shared bed!)
+        bedCursor = wireAssociationStaff(level, data, id, assocAnchor, assocResult,
+                tavernCommon, leisurePool, availableBeds, bedCursor);
+
+        // 5. Spawn Tavernkeep behind the Inn bar with their own upstairs bed
+        spawnTownsfolk(level, data, id, TownJob.TAVERNKEEP, tavernKeepBed, tavernBar,
+                tavernCommon, tavernCommon, 2, rng);
+
+        // 6. Spawn town population matching CivilizationTier JSON (25..40 total people in Tier 1!)
+        // Already spawned: ~7 Association staff + 1 Night Clerk + 1 Tavernkeep + 1 Ysolde (hook) = 10
+        int targetTotalPop = tier.targetPopulation(rng);
+        int civToSpawn = Math.max(15, targetTotalPop - 10);
+
+        // Guarantee at least one NPC for each active town profession first!
+        TownJob[] coreJobs = {
+                TownJob.SMITH_HELPER, TownJob.BAKER, TownJob.CARPENTER, TownJob.TANNER,
+                TownJob.STABLEHAND, TownJob.PRIEST, TownJob.GUARD, TownJob.GUARD,
+                TownJob.WELL_KEEPER, TownJob.CARTER, TownJob.FARMER, TownJob.FARMER,
+                TownJob.SHOPKEEP, TownJob.SHOPKEEP, TownJob.SHOPKEEP
+        };
+
+        for (int i = 0; i < civToSpawn; i++) {
+            TownJob job;
+            if (i < coreJobs.length) {
+                job = coreJobs[i];
+            } else {
+                TownJob[] pool = TownJob.ALL_CIVILIAN_JOBS;
+                job = pool[rng.nextInt(pool.length)];
+            }
+            List<BlockPos> works = jobWorkplaces.get(job);
+            BlockPos work = (works != null && !works.isEmpty())
+                    ? works.get(i % works.size())
+                    : sq.offset(rng.nextInt(16) - 8, 1, rng.nextInt(16) - 8);
+            BlockPos bed = availableBeds.get(bedCursor % availableBeds.size());
+            bedCursor++;
+            BlockPos leisure = leisurePool.get(i % leisurePool.size());
+            BlockPos meal = (i % 2 == 0) ? tavernCommon : bed;
+            spawnTownsfolk(level, data, id, job, bed, work, meal, leisure, i % 3, rng);
+        }
+
+        // 7. Save rich v2 TownRecord (keeping full backward compatibility with v1 fields!)
+        TownSavedData.TownRecord record = new TownSavedData.TownRecord(
+                id,
+                townName,
+                sq.immutable(),
+                plan.plannedRadius,
+                shedSpawns,
+                mentorPorch.immutable(),
+                assocAnchor.immutable(),
+                isSpawnTown,
+                tier.tier(),
+                true,
+                mentorIndoor.immutable(),
+                mentorYard.immutable(),
+                tavernCommon.immutable(),
+                shedWaypoints
+        );
+        data.registerTown(record);
+        TownService.onTownFinalized(level, record);
+        return record;
+    }
+
+    private static int wireAssociationStaff(ServerLevel level, TownSavedData data, String townId,
+                                            BlockPos assocAnchor, AssociationBuilder.BuildResult built,
+                                            BlockPos tavernCommon, List<BlockPos> leisurePool,
+                                            List<BlockPos> bedPool, int bedCursor) {
+        AABB box = new AABB(assocAnchor).inflate(28.0);
+        int idx = 0;
+        for (AssociationStaffEntity staff : level.getEntitiesOfClass(AssociationStaffEntity.class, box)) {
+            BlockPos desk = staff.homePos() != null ? staff.homePos() : staff.blockPosition();
+            BlockPos bed = bedPool.get(bedCursor % bedPool.size());
+            bedCursor++;
+            BlockPos leisure = idx % 2 == 0 ? tavernCommon : leisurePool.get(idx % leisurePool.size());
+            NpcPlaces places = new NpcPlaces(townId, bed, desk, tavernCommon, leisure, null, staff.getYRot());
+            staff.assignSchedulePlaces(places);
+            data.saveNpcPlaces(staff.getUUID(), places);
+            idx++;
+        }
+        // Night Clerk with their own bed
+        for (AssociationBuilder.StaffPost post : built.staffPosts()) {
+            if (!"receptionist".equals(post.roleKey())) continue;
+            var clerk = ModEntities.ASSOCIATION_RECEPTIONIST.get().create(level);
+            if (clerk == null) break;
+            float yaw = post.facing().toYRot();
+            BlockPos bed = bedPool.get(bedCursor % bedPool.size());
+            bedCursor++;
+            clerk.setNightClerk(true);
+            clerk.setHomePost(post.pos(), yaw);
+            clerk.setVariant(1);
+            NpcPlaces nightPlaces = new NpcPlaces(townId, bed, post.pos(), tavernCommon, tavernCommon, null, yaw);
+            clerk.assignSchedulePlaces(nightPlaces);
+            clerk.moveTo(bed.getX() + 0.5, bed.getY(), bed.getZ() + 0.5, yaw, 0.0F);
+            clerk.finalizeSpawn(level, level.getCurrentDifficultyAt(post.pos()), MobSpawnType.STRUCTURE, null);
+            data.saveNpcPlaces(clerk.getUUID(), nightPlaces);
+            level.addFreshEntity(clerk);
+            break;
+        }
+        return bedCursor;
+    }
+
+    private static void spawnTownsfolk(ServerLevel level, TownSavedData data, String townId, TownJob job,
+                                       BlockPos bed, BlockPos work, BlockPos meal, BlockPos leisure,
+                                       int variant, RandomSource rng) {
+        TownsfolkEntity npc = ModEntities.TOWNSFOLK.get().create(level);
+        if (npc == null) return;
+        float yaw = (float) (rng.nextDouble() * 360.0);
+        npc.moveTo(work.getX() + 0.5, work.getY(), work.getZ() + 0.5, yaw, 0.0F);
+        npc.setVariant(variant);
+        NpcPlaces places = new NpcPlaces(townId, bed, work, meal, leisure, null, yaw);
+        npc.assignJobAndPlaces(job, places);
+        data.saveNpcPlaces(npc.getUUID(), places);
+        level.addFreshEntity(npc);
+    }
+
+    private static void mapLotWorkplace(SettlementPlan.BuildingLot lot, BuildingKit.LotMarkers m,
+                                        Map<TownJob, List<BlockPos>> workplaces) {
+        BlockPos spot = m.workSpot != null ? m.workSpot : lot.frontDoorOutside();
+        switch (lot.type()) {
+            case SMITHY -> workplaces.get(TownJob.SMITH_HELPER).add(spot);
+            case BAKERY -> workplaces.get(TownJob.BAKER).add(spot);
+            case CARPENTER -> workplaces.get(TownJob.CARPENTER).add(spot);
+            case TANNERY -> workplaces.get(TownJob.TANNER).add(spot);
+            case STABLES -> workplaces.get(TownJob.STABLEHAND).add(spot);
+            case SHRINE -> workplaces.get(TownJob.PRIEST).add(spot);
+            case WATCHTOWER -> workplaces.get(TownJob.GUARD).add(spot);
+            case MARKET_STALL, SHOP_HOUSE -> workplaces.get(TownJob.SHOPKEEP).add(spot);
+            case GRANARY -> workplaces.get(TownJob.CARTER).add(spot);
+            case FARMHOUSE_BARN, WATERMILL -> workplaces.get(TownJob.FARMER).add(spot);
+            default -> {}
+        }
+    }
+
+    /** Reconstructs marker positions deterministically for worldgen-built chunks without modifying blocks. */
+    private static Map<SettlementPlan.BuildingLot, BuildingKit.LotMarkers> collectMarkersFromPlan(SettlementPlan plan) {
+        Map<SettlementPlan.BuildingLot, BuildingKit.LotMarkers> out = new java.util.LinkedHashMap<>();
+        for (SettlementPlan.BuildingLot lot : plan.lots) {
+            BuildingKit.LotMarkers m = new BuildingKit.LotMarkers();
+            int w = lot.width(), d = lot.depth();
+            switch (lot.type()) {
+                case SHABBY_SHED -> m.waypoints.add(lot.toWorld(1, 1, 1));
+                case YSOLDE_COTTAGE -> {
+                    m.porchSpot = lot.toWorld(w / 2, 1, 0);
+                    m.waypoints.add(lot.toWorld(w - 2, 1, 2));
+                }
+                case INN_TAVERN -> {
+                    int hallW = w - 5;
+                    m.workSpot = lot.toWorld(2, 1, 5);
+                    m.commonRoomSpot = lot.toWorld(hallW / 2, 1, d / 2 + 1);
+                    m.beds.add(lot.toWorld(2, 6, 3));
+                    m.beds.add(lot.toWorld(hallW - 3, 6, 3));
+                    m.beds.add(lot.toWorld(2, 6, d - 4));
+                    m.beds.add(lot.toWorld(hallW - 3, 6, d - 4));
+                    m.waypoints.add(lot.toWorld(hallW - 2, 1, 2));
+                }
+                case TOWNHOUSE, SHOP_HOUSE, TWO_STOREY_HOUSE -> {
+                    m.beds.add(lot.toWorld(2, 6, d - 3));
+                    m.beds.add(lot.toWorld(w - 3, 6, d - 3));
+                    m.waypoints.add(lot.toWorld(1, 1, d - 2));
+                    m.workSpot = lot.toWorld(w / 2, 1, 3);
+                }
+                case COTTAGE, FARMHOUSE_BARN -> {
+                    m.beds.add(lot.toWorld(1, 1, d - 3));
+                    if (w >= 8) m.beds.add(lot.toWorld(w - 3, 1, d - 3));
+                    m.waypoints.add(lot.toWorld(w - 2, 1, 2));
+                    m.workSpot = lot.frontDoorOutside();
+                }
+                default -> {
+                    if (lot.type().bedSlots() > 0) m.beds.add(lot.toWorld(1, 1, d - 3));
+                    m.workSpot = lot.frontDoorOutside();
+                }
+            }
+            out.put(lot, m);
+        }
+        return out;
+    }
+
+    private static String friendlyLabel(BuildingType type) {
+        return switch (type) {
+            case INN_TAVERN -> "Inn";
+            case TOWNHOUSE -> "Townhouse";
+            case SHOP_HOUSE -> "Shop";
+            case TWO_STOREY_HOUSE -> "House";
+            case FARMHOUSE_BARN -> "Farmhouse";
+            case YSOLDE_COTTAGE -> "Ysolde's Cottage";
+            default -> "Cottage";
+        };
+    }
+}

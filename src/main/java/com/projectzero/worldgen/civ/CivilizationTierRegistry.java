@@ -1,0 +1,156 @@
+package com.projectzero.worldgen.civ;
+
+import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.projectzero.ProjectZero;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.packs.resources.ResourceManager;
+import net.minecraft.server.packs.resources.SimpleJsonResourceReloadListener;
+import net.minecraft.util.profiling.ProfilerFiller;
+import org.jetbrains.annotations.Nullable;
+
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
+import java.util.Collection;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+
+/**
+ * Reloadable registry of civilization tier definitions from {@code data/<ns>/civilizations/*.json}
+ * (DESIGN-DOCUMENT.md §16a).
+ *
+ * <p>Falls back to bundled classpath defaults so worldgen structure planning works cleanly even
+ * before datapack reload listeners fire during world creation.
+ */
+public final class CivilizationTierRegistry extends SimpleJsonResourceReloadListener {
+    private static final Gson GSON = new GsonBuilder().create();
+    private static final String DIRECTORY = "civilizations";
+
+    private static final String[] BUILTIN_RESOURCES = {
+            "data/projectzero/civilizations/tier1_frontier_town.json",
+            "data/projectzero/civilizations/tier2_market_town.json",
+            "data/projectzero/civilizations/tier3_city.json",
+            "data/projectzero/civilizations/tier4_kingdom_capital.json"
+    };
+
+    public static final CivilizationTierRegistry INSTANCE = new CivilizationTierRegistry();
+
+    private volatile Map<Integer, CivilizationTier> byTier = new LinkedHashMap<>();
+    private volatile Map<String, CivilizationTier> byId = new LinkedHashMap<>();
+
+    private CivilizationTierRegistry() {
+        super(GSON, DIRECTORY);
+        loadBuiltinDefaults();
+    }
+
+    @Override
+    protected void apply(Map<ResourceLocation, JsonElement> objects, ResourceManager manager, ProfilerFiller profiler) {
+        Map<Integer, CivilizationTier> tiers = new LinkedHashMap<>();
+        Map<String, CivilizationTier> ids = new LinkedHashMap<>();
+        for (Map.Entry<ResourceLocation, JsonElement> e : objects.entrySet()) {
+            try {
+                if (!e.getValue().isJsonObject()) continue;
+                CivilizationTier def = CivilizationTier.fromJson(e.getValue().getAsJsonObject());
+                tiers.put(def.tier(), def);
+                ids.put(def.id().toLowerCase(Locale.ROOT), def);
+            } catch (Exception ex) {
+                ProjectZero.LOGGER.error("Failed to parse civilization tier JSON {}", e.getKey(), ex);
+            }
+        }
+        if (tiers.isEmpty()) {
+            loadBuiltinDefaults();
+            return;
+        }
+        this.byTier = tiers;
+        this.byId = ids;
+        ProjectZero.LOGGER.info("Loaded {} civilization tiers from datapacks.", tiers.size());
+    }
+
+    private void loadBuiltinDefaults() {
+        Map<Integer, CivilizationTier> tiers = new LinkedHashMap<>();
+        Map<String, CivilizationTier> ids = new LinkedHashMap<>();
+        ClassLoader cl = CivilizationTierRegistry.class.getClassLoader();
+        for (String path : BUILTIN_RESOURCES) {
+            try (InputStream in = cl.getResourceAsStream(path)) {
+                if (in == null) continue;
+                JsonObject obj = GSON.fromJson(new InputStreamReader(in, StandardCharsets.UTF_8), JsonObject.class);
+                if (obj == null) continue;
+                CivilizationTier def = CivilizationTier.fromJson(obj);
+                tiers.put(def.tier(), def);
+                ids.put(def.id().toLowerCase(Locale.ROOT), def);
+            } catch (Exception ex) {
+                ProjectZero.LOGGER.error("Failed to load builtin civilization tier {}", path, ex);
+            }
+        }
+        if (!tiers.isEmpty()) {
+            this.byTier = tiers;
+            this.byId = ids;
+        }
+    }
+
+    public static CivilizationTier tier(int tierNumber) {
+        if (INSTANCE.byTier.isEmpty()) INSTANCE.loadBuiltinDefaults();
+        CivilizationTier found = INSTANCE.byTier.get(tierNumber);
+        if (found != null) return found;
+        return INSTANCE.byTier.getOrDefault(1, fallbackTier1());
+    }
+
+    public static @Nullable CivilizationTier byId(String id) {
+        if (id == null || id.isBlank()) return null;
+        if (INSTANCE.byId.isEmpty()) INSTANCE.loadBuiltinDefaults();
+        String norm = id.trim().toLowerCase(Locale.ROOT);
+        CivilizationTier direct = INSTANCE.byId.get(norm);
+        if (direct != null) return direct;
+        try {
+            int n = Integer.parseInt(norm.replace("tier", "").replace("_", ""));
+            return INSTANCE.byTier.get(n);
+        } catch (NumberFormatException ignored) {
+            return null;
+        }
+    }
+
+    public static Collection<CivilizationTier> all() {
+        if (INSTANCE.byTier.isEmpty()) INSTANCE.loadBuiltinDefaults();
+        return INSTANCE.byTier.values().stream()
+                .sorted(Comparator.comparingInt(CivilizationTier::tier))
+                .toList();
+    }
+
+    /** Hard fallback if classpath resources are somehow unavailable in an isolated test environment. */
+    private static CivilizationTier fallbackTier1() {
+        Map<String, CivilizationTier.CountRange> mix = new LinkedHashMap<>();
+        mix.put("association_office", new CivilizationTier.CountRange(1, 1));
+        mix.put("inn_tavern", new CivilizationTier.CountRange(1, 1));
+        mix.put("market_stall", new CivilizationTier.CountRange(4, 5));
+        mix.put("townhouse", new CivilizationTier.CountRange(3, 4));
+        mix.put("shop_house", new CivilizationTier.CountRange(3, 4));
+        mix.put("smithy", new CivilizationTier.CountRange(1, 1));
+        mix.put("bakery", new CivilizationTier.CountRange(1, 1));
+        mix.put("carpenter", new CivilizationTier.CountRange(1, 1));
+        mix.put("tannery", new CivilizationTier.CountRange(1, 1));
+        mix.put("granary", new CivilizationTier.CountRange(1, 2));
+        mix.put("stables", new CivilizationTier.CountRange(1, 1));
+        mix.put("shrine", new CivilizationTier.CountRange(1, 1));
+        mix.put("watchtower", new CivilizationTier.CountRange(2, 2));
+        mix.put("cottage", new CivilizationTier.CountRange(7, 11));
+        mix.put("two_storey_house", new CivilizationTier.CountRange(5, 7));
+        mix.put("farmhouse_barn", new CivilizationTier.CountRange(2, 3));
+        mix.put("watermill", new CivilizationTier.CountRange(0, 1));
+        mix.put("ysolde_cottage", new CivilizationTier.CountRange(1, 1));
+        mix.put("shabby_shed", new CivilizationTier.CountRange(3, 3));
+        return new CivilizationTier(
+                1, "frontier_town", "Frontier Town",
+                160, 220, 35, 50, 25, 40, 48,
+                "packed_dirt_and_cobble", "partial_palisade_and_hedge", "FRONTIER_OFFICE",
+                List.of("association_frontier_office", "inn_tavern", "market_square", "smithy", "bakery",
+                        "carpenter", "tannery", "stables", "shrine", "watchtower", "granary", "farms"),
+                List.of("market_square", "craft_lane", "residential", "cart_yard_and_sheds", "shrine_rise", "farms"),
+                mix, true);
+    }
+}

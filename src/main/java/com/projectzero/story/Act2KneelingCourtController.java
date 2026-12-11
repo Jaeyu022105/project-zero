@@ -235,7 +235,8 @@ public final class Act2KneelingCourtController implements HiddenDungeonService.S
         }
         TownSavedData.TownRecord town = data.spawnTown();
         if (town != null) {
-            return FrontierTownBuilder.mentorPorchPos(town.center()).offset(2, 0, -2);
+            BlockPos porch = town.v2() ? town.mentorCottagePos() : FrontierTownBuilder.mentorPorchPos(town.center());
+            return porch.offset(2, 0, -2);
         }
         return player.blockPosition().offset(3, 0, 0);
     }

@@ -29,11 +29,11 @@ public final class TownRules {
     /** Worldgen structure_set spacing in chunks (rare). */
     public static final int WORLDGEN_SPACING_CHUNKS = 48;
 
-    /** Outward search radius from vanilla world spawn when choosing a flat temperate spot. */
-    public static final int SPAWN_SEARCH_RADIUS = 400;
+    /** Outward search radius from vanilla world spawn when choosing a site for the Tier 1 spawn town. */
+    public static final int SPAWN_SEARCH_RADIUS = 1500;
     /** Step size (blocks) for the spiral search around world spawn. */
-    public static final int SPAWN_SEARCH_STEP = 24;
-    /** Maximum terrain height difference across sample points to count as flat-ish. */
+    public static final int SPAWN_SEARCH_STEP = 64;
+    /** Maximum terrain height difference across sample points to count as flat-ish (legacy v1). */
     public static final int FLATNESS_MAX_DELTA = 6;
     /** Minimum Y above sea level for a dry inland frontier town. */
     public static final int MIN_SURFACE_Y = 63;
@@ -42,16 +42,16 @@ public final class TownRules {
 
     /** Number of shabby starter sheds per Frontier Town. */
     public static final int SHED_COUNT = 3;
-    /** Number of plain two-room houses per Frontier Town (within 4..6). */
+    /** Number of plain two-room houses per Frontier Town (legacy v1). */
     public static final int HOUSE_COUNT = 5;
-    /** Number of ambient townsfolk spawned per Frontier Town (within 4..6). */
+    /** Number of ambient townsfolk spawned per Frontier Town (legacy v1). */
     public static final int TOWNSFOLK_COUNT = 5;
 
     /** Dawn-twilight time of day set on a brand-new world so players wake in low dawn light. */
     public static final long FIRST_JOIN_DAWN_TIME = 23200L;
 
     /** Default reach radii for story REACH place tokens. */
-    public static final double REACH_TOWN_RADIUS = 38.0;
+    public static final double REACH_TOWN_RADIUS = 100.0;
     public static final double REACH_SHED_RADIUS = 4.5;
     public static final double REACH_AWAKENING_STONE_RADIUS = 4.5;
 

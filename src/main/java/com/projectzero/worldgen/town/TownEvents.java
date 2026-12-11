@@ -62,6 +62,11 @@ public final class TownEvents {
     }
 
     @SubscribeEvent
+    public static void onAddReloadListeners(net.minecraftforge.event.AddReloadListenerEvent event) {
+        event.addListener(com.projectzero.worldgen.civ.CivilizationTierRegistry.INSTANCE);
+    }
+
+    @SubscribeEvent
     public static void onRegisterCommands(RegisterCommandsEvent event) {
         TownCommands.register(event.getDispatcher());
     }

@@ -68,7 +68,9 @@ public class TownsfolkEntity extends PathfinderMob implements ScheduledNpc, Dial
             SynchedEntityData.defineId(TownsfolkEntity.class, EntityDataSerializers.STRING);
 
     private static final String[] FRONTIER_NAMES = {
-            "Bram", "Tilda", "Orrin", "Maren", "Hal", "Sera", "Wren", "Dolan", "Cora", "Fenn", "Garrick", "Nessa"
+            "Bram", "Tilda", "Orrin", "Maren", "Hal", "Sera", "Wren", "Dolan", "Cora", "Fenn", "Garrick", "Nessa",
+            "Alden", "Bryn", "Corin", "Daria", "Elowen", "Gideon", "Hilda", "Ivor", "Jora", "Kael", "Lina", "Milo",
+            "Nora", "Oswin", "Petra", "Quin", "Rowan", "Soren", "Tamsen", "Ulric", "Vera", "Willa", "Yorick", "Zella"
     };
     private static final Map<UUID, Integer> AMBIENT_CURSOR = new ConcurrentHashMap<>();
 

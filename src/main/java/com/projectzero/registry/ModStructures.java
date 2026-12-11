@@ -32,6 +32,10 @@ public final class ModStructures {
             TYPES.register("frontier_town", () -> () -> FrontierTownStructure.CODEC);
     public static final RegistryObject<StructurePieceType> FRONTIER_TOWN_PIECE =
             PIECES.register("frontier_town", () -> (StructurePieceType) FrontierTownPiece::new);
+    public static final RegistryObject<StructurePieceType> SETTLEMENT_TERRAIN_PIECE =
+            PIECES.register("settlement_terrain", () -> (StructurePieceType) com.projectzero.worldgen.civ.SettlementStructurePieces.TerrainPiece::new);
+    public static final RegistryObject<StructurePieceType> SETTLEMENT_BUILDING_PIECE =
+            PIECES.register("settlement_building", () -> (StructurePieceType) com.projectzero.worldgen.civ.SettlementStructurePieces.BuildingPiece::new);
 
     public static final RegistryObject<StructureType<com.projectzero.towers.FloorTowerStructure>> FLOOR_TOWER =
             TYPES.register("floor_tower", () -> () -> com.projectzero.towers.FloorTowerStructure.CODEC);

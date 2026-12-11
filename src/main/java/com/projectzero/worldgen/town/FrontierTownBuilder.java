@@ -145,7 +145,9 @@ public final class FrontierTownBuilder {
             case WELL_KEEPER -> center.offset(-8, 1, 6).immutable();
             case CARTER -> center.offset(CARTER_YARD_OFFSET.getX() + 1, 1, CARTER_YARD_OFFSET.getZ() + 1).immutable();
             case SMITH_HELPER -> center.offset(FORGE_CORNER_OFFSET.getX() + 1, 1, FORGE_CORNER_OFFSET.getZ() + 1).immutable();
-            case SHOPKEEP -> center.offset(MARKET_STALL_OFFSET.getX(), 1, MARKET_STALL_OFFSET.getZ() + 1).immutable();
+            case SHOPKEEP, BAKER, TANNER, GUARD, PRIEST -> center.offset(MARKET_STALL_OFFSET.getX(), 1, MARKET_STALL_OFFSET.getZ() + 1).immutable();
+            case CARPENTER -> center.offset(FORGE_CORNER_OFFSET.getX() + 1, 1, FORGE_CORNER_OFFSET.getZ() + 1).immutable();
+            case STABLEHAND -> center.offset(CARTER_YARD_OFFSET.getX() + 1, 1, CARTER_YARD_OFFSET.getZ() + 1).immutable();
             case TAVERNKEEP -> tavernBarPos(center);
         };
     }

@@ -1,0 +1,309 @@
+package com.projectzero.worldgen.civ;
+
+import com.projectzero.worldgen.civ.building.BuildingType;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import org.jetbrains.annotations.Nullable;
+
+import java.util.List;
+
+/**
+ * Immutable spatial plan produced once by {@link SettlementPlanner} before any block is placed.
+ *
+ * <p>Holds the sampled height/water grid, organic trade roads, bridges, district lots, terraced
+ * farms, orchards, pens, partial palisade/hedge edges, leisure perches, and key landmark positions.
+ * Both worldgen pieces and live {@code /pz town build} read directly from this plan.
+ */
+public final class SettlementPlan {
+
+    public static final byte TILE_NONE = 0;
+    public static final byte TILE_MAIN_ROAD = 1;
+    public static final byte TILE_LANE = 2;
+    public static final byte TILE_BRIDGE = 3;
+    public static final byte TILE_SQUARE = 4;
+    public static final byte TILE_FARM = 5;
+    public static final byte TILE_ORCHARD = 6;
+    public static final byte TILE_PEN = 7;
+    public static final byte TILE_PALISADE = 8;
+    public static final byte TILE_HEDGE = 9;
+    public static final byte TILE_APPROACH_ROAD = 10;
+
+    /**
+     * One planned building lot in world coordinates.
+     * Local {@code (0, 0, 0)} is placed at {@code (originX, floorY, originZ)} and oriented by
+     * {@code facing} (the direction the building's front door faces toward the road).
+     */
+    public record BuildingLot(
+            int index,
+            BuildingType type,
+            String district,
+            int centerX,
+            int floorY,
+            int centerZ,
+            int width,
+            int depth,
+            Direction facing,
+            long variantSeed
+    ) {
+        /** World-space bounding box of this building including roof overhang and stepped foundation. */
+        public BoundingBox worldBounds() {
+            int halfW = (width / 2) + 3;
+            int halfD = (depth / 2) + 3;
+            int r = Math.max(halfW, halfD);
+            return new BoundingBox(
+                    centerX - r, floorY - 12, centerZ - r,
+                    centerX + r, floorY + 26, centerZ + r);
+        }
+
+        /** Converts local lot coordinates (lx in 0..width-1, ly >= 0, lz in 0..depth-1 where lz=0 is front) to world pos. */
+        public BlockPos toWorld(int lx, int ly, int lz) {
+            int ox = lx - (width / 2);
+            int oz = lz - (depth / 2);
+            return switch (facing) {
+                // Front (lz=0 -> oz < 0) points along facing direction!
+                case NORTH -> new BlockPos(centerX + ox, floorY + ly, centerZ + oz);
+                case SOUTH -> new BlockPos(centerX - ox, floorY + ly, centerZ - oz);
+                case EAST -> new BlockPos(centerX - oz, floorY + ly, centerZ + ox);
+                case WEST -> new BlockPos(centerX + oz, floorY + ly, centerZ - ox);
+                default -> new BlockPos(centerX + ox, floorY + ly, centerZ + oz);
+            };
+        }
+
+        /** World position right in front of the building's door (facing outward). */
+        public BlockPos frontDoorOutside() {
+            return toWorld(width / 2, 1, -1);
+        }
+
+        public BlockPos centerPos() {
+            return new BlockPos(centerX, floorY, centerZ);
+        }
+    }
+
+    public record FarmPatch(int centerX, int centerZ, int halfW, int halfD, byte kind, int cropVariant) {}
+
+    public final long seed;
+    public final int tier;
+    public final String tierId;
+    public final String paletteId;
+    public final BlockPos squareCenter;
+    public final int plannedRadius;
+    public final int gridOriginX;
+    public final int gridOriginZ;
+    public final int gridSize;
+    public final int gridStep;
+
+    /** Sampled height grid at {@code gridStep} spacing (size = gridSize * gridSize). */
+    public final int[] sampledHeights;
+    /** Sampled water mask at {@code gridStep} spacing (size = gridSize * gridSize). */
+    public final boolean[] sampledWater;
+
+    /** Block-resolution road/square/farm/edge overlay centered on squareCenter with half-extent {@code mapHalf}. */
+    public final int mapOriginX;
+    public final int mapOriginZ;
+    public final int mapSize;
+    public final byte[] tiles;
+
+    public final List<BuildingLot> lots;
+    public final List<FarmPatch> farms;
+    public final List<BlockPos> lampSpots;
+    public final List<BlockPos> benchSpots;
+    public final List<BlockPos> leisureSpots;
+    public final BlockPos wellPos;
+    public final BlockPos noticeBoardPos;
+    public final BlockPos cartYardCenter;
+
+    public final double siteScore;
+    public final boolean hasWaterNearby;
+    public final long planTimeMs;
+
+    public SettlementPlan(
+            long seed, int tier, String tierId, String paletteId,
+            BlockPos squareCenter, int plannedRadius,
+            int gridOriginX, int gridOriginZ, int gridSize, int gridStep,
+            int[] sampledHeights, boolean[] sampledWater,
+            int mapOriginX, int mapOriginZ, int mapSize, byte[] tiles,
+            List<BuildingLot> lots, List<FarmPatch> farms,
+            List<BlockPos> lampSpots, List<BlockPos> benchSpots, List<BlockPos> leisureSpots,
+            BlockPos wellPos, BlockPos noticeBoardPos, BlockPos cartYardCenter,
+            double siteScore, boolean hasWaterNearby, long planTimeMs
+    ) {
+        this.seed = seed;
+        this.tier = tier;
+        this.tierId = tierId;
+        this.paletteId = paletteId;
+        this.squareCenter = squareCenter.immutable();
+        this.plannedRadius = plannedRadius;
+        this.gridOriginX = gridOriginX;
+        this.gridOriginZ = gridOriginZ;
+        this.gridSize = gridSize;
+        this.gridStep = gridStep;
+        this.sampledHeights = sampledHeights;
+        this.sampledWater = sampledWater;
+        this.mapOriginX = mapOriginX;
+        this.mapOriginZ = mapOriginZ;
+        this.mapSize = mapSize;
+        this.tiles = tiles;
+        this.lots = List.copyOf(lots);
+        this.farms = List.copyOf(farms);
+        this.lampSpots = List.copyOf(lampSpots);
+        this.benchSpots = List.copyOf(benchSpots);
+        this.leisureSpots = List.copyOf(leisureSpots);
+        this.wellPos = wellPos.immutable();
+        this.noticeBoardPos = noticeBoardPos.immutable();
+        this.cartYardCenter = cartYardCenter.immutable();
+        this.siteScore = siteScore;
+        this.hasWaterNearby = hasWaterNearby;
+        this.planTimeMs = planTimeMs;
+    }
+
+    public BiomeCivPalette palette() {
+        return BiomeCivPalette.byId(paletteId);
+    }
+
+    public BoundingBox fullBounds() {
+        int r = plannedRadius + 28;
+        return new BoundingBox(
+                squareCenter.getX() - r, squareCenter.getY() - 28, squareCenter.getZ() - r,
+                squareCenter.getX() + r, squareCenter.getY() + 44, squareCenter.getZ() + r);
+    }
+
+    /** Bilinear interpolated terrain height at any world (x, z) inside the sampled grid. */
+    public int heightAt(int wx, int wz) {
+        double fx = (wx - gridOriginX) / (double) gridStep;
+        double fz = (wz - gridOriginZ) / (double) gridStep;
+        int ix = Math.max(0, Math.min(gridSize - 2, (int) Math.floor(fx)));
+        int iz = Math.max(0, Math.min(gridSize - 2, (int) Math.floor(fz)));
+        double tx = Math.max(0.0, Math.min(1.0, fx - ix));
+        double tz = Math.max(0.0, Math.min(1.0, fz - iz));
+        int h00 = sampledHeights[iz * gridSize + ix];
+        int h10 = sampledHeights[iz * gridSize + (ix + 1)];
+        int h01 = sampledHeights[(iz + 1) * gridSize + ix];
+        int h11 = sampledHeights[(iz + 1) * gridSize + (ix + 1)];
+        double top = h00 + (h10 - h00) * tx;
+        double bot = h01 + (h11 - h01) * tx;
+        return (int) Math.round(top + (bot - top) * tz);
+    }
+
+    public boolean isWaterAt(int wx, int wz) {
+        int ix = Math.max(0, Math.min(gridSize - 1, Math.round((float) (wx - gridOriginX) / gridStep)));
+        int iz = Math.max(0, Math.min(gridSize - 1, Math.round((float) (wz - gridOriginZ) / gridStep)));
+        return sampledWater[iz * gridSize + ix];
+    }
+
+    public byte tileAt(int wx, int wz) {
+        int lx = wx - mapOriginX;
+        int lz = wz - mapOriginZ;
+        if (lx < 0 || lz < 0 || lx >= mapSize || lz >= mapSize) return TILE_NONE;
+        return tiles[lz * mapSize + lx];
+    }
+
+    public @Nullable BuildingLot firstLotOf(BuildingType type) {
+        for (BuildingLot l : lots) {
+            if (l.type() == type) return l;
+        }
+        return null;
+    }
+
+    public List<BuildingLot> lotsOf(BuildingType type) {
+        return lots.stream().filter(l -> l.type() == type).toList();
+    }
+
+    /**
+     * Renders a crisp ASCII map of the planned settlement (buildings, roads, bridges, water,
+     * farms, palisades, square) at {@code cellBlocks} blocks per character.
+     */
+    public String renderAsciiMap(int cellBlocks) {
+        int step = Math.max(2, cellBlocks);
+        int cols = Math.max(24, Math.min(80, mapSize / step));
+        int rows = Math.max(20, Math.min(64, mapSize / step));
+        char[][] canvas = new char[rows][cols];
+
+        for (int r = 0; r < rows; r++) {
+            int wz = mapOriginZ + r * step + step / 2;
+            for (int c = 0; c < cols; c++) {
+                int wx = mapOriginX + c * step + step / 2;
+                char ch = '.';
+                if (isWaterAt(wx, wz)) ch = '~';
+                // Scan the step x step patch so narrow roads/bridges/palisades show clearly.
+                byte bestTile = TILE_NONE;
+                for (int dz = -step / 2; dz <= step / 2; dz++) {
+                    for (int dx = -step / 2; dx <= step / 2; dx++) {
+                        byte t = tileAt(wx + dx, wz + dz);
+                        if (tilePriority(t) > tilePriority(bestTile)) {
+                            bestTile = t;
+                        }
+                    }
+                }
+                if (bestTile != TILE_NONE) {
+                    ch = switch (bestTile) {
+                        case TILE_BRIDGE -> '=';
+                        case TILE_SQUARE -> '+';
+                        case TILE_MAIN_ROAD -> '#';
+                        case TILE_LANE -> ':';
+                        case TILE_APPROACH_ROAD -> ';';
+                        case TILE_PALISADE -> '^';
+                        case TILE_HEDGE -> '"';
+                        case TILE_FARM -> '%';
+                        case TILE_ORCHARD -> 'o';
+                        case TILE_PEN -> 'p';
+                        default -> ch;
+                    };
+                }
+                canvas[r][c] = ch;
+            }
+        }
+
+        // Stamp building lots on top so every building reads clearly.
+        for (BuildingLot lot : lots) {
+            int r0 = Math.max(0, (lot.centerZ() - lot.depth() / 2 - mapOriginZ) / step);
+            int r1 = Math.min(rows - 1, (lot.centerZ() + lot.depth() / 2 - mapOriginZ) / step);
+            int c0 = Math.max(0, (lot.centerX() - lot.width() / 2 - mapOriginX) / step);
+            int c1 = Math.min(cols - 1, (lot.centerX() + lot.width() / 2 - mapOriginX) / step);
+            for (int r = r0; r <= r1; r++) {
+                for (int c = c0; c <= c1; c++) {
+                    canvas[r][c] = lot.type().mapChar();
+                }
+            }
+        }
+
+        // Mark central Awakening Stone crystal as '*'
+        int cr = (squareCenter.getZ() - mapOriginZ) / step;
+        int cc = (squareCenter.getX() - mapOriginX) / step;
+        if (cr >= 0 && cr < rows && cc >= 0 && cc < cols) {
+            canvas[cr][cc] = '*';
+        }
+
+        StringBuilder sb = new StringBuilder();
+        sb.append("=== Settlement Plan (tier ").append(tier).append(" '").append(tierId)
+                .append("', palette=").append(paletteId)
+                .append(", center=").append(squareCenter.toShortString())
+                .append(", radius=").append(plannedRadius)
+                .append(", buildings=").append(lots.size())
+                .append(", farms=").append(farms.size())
+                .append(", water=").append(hasWaterNearby)
+                .append(", planMs=").append(planTimeMs).append("ms) ===\n");
+        for (int r = 0; r < rows; r++) {
+            sb.append(canvas[r]).append('\n');
+        }
+        sb.append("Legend: * Awakening Stone | + Square | # Main Road | : Lane | ; Approach | = Bridge | ~ Water\n");
+        sb.append("        A Assoc | I Inn | m Stall | T Townhouse | S Shop | F Smithy | B Bakery | K Carpenter | N Tannery | G Granary\n");
+        sb.append("        E Stables | R Shrine | W Watchtower | c Cottage | H 2-Storey | f Farmhouse | M Mill | Y Ysolde | s Shed\n");
+        sb.append("        % Farm Terrace | o Orchard | p Pen | ^ Palisade | \" Hedge\n");
+        return sb.toString();
+    }
+
+    private static int tilePriority(byte t) {
+        return switch (t) {
+            case TILE_BRIDGE -> 10;
+            case TILE_SQUARE -> 9;
+            case TILE_MAIN_ROAD -> 8;
+            case TILE_LANE -> 7;
+            case TILE_APPROACH_ROAD -> 6;
+            case TILE_PALISADE -> 5;
+            case TILE_HEDGE -> 4;
+            case TILE_FARM, TILE_ORCHARD, TILE_PEN -> 3;
+            default -> 0;
+        };
+    }
+}

@@ -68,8 +68,8 @@ public final class ReachObjectiveHandler implements StoryObjectiveHandler {
             return Result.UNCHANGED;
         }
         if ("place:town".equalsIgnoreCase(target)) {
-            double townR = Math.max(radius, com.projectzero.worldgen.town.TownRules.REACH_TOWN_RADIUS);
             for (var town : com.projectzero.worldgen.town.TownSavedData.get(level).all()) {
+                double townR = Math.max(radius, Math.max(town.radius() + 8.0, com.projectzero.worldgen.town.TownRules.TOWN_RADIUS + 4.0));
                 if (town.center().distToCenterSqr(player.position()) <= townR * townR) {
                     state.setProgress(1);
                     return Result.COMPLETED;

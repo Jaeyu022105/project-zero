@@ -8,7 +8,7 @@ import net.minecraft.world.item.Items;
 import java.util.Locale;
 
 /**
- * Frontier Town civilian jobs (DESIGN-DOCUMENT.md §22i).
+ * Frontier Town civilian jobs (DESIGN-DOCUMENT.md §16a, §22i).
  * Each townsfolk holds one job with its own workplace, schedule template, prop item, and ambient lines.
  */
 public enum TownJob {
@@ -17,10 +17,21 @@ public enum TownJob {
     CARTER("carter", "Carter", NpcSchedule.TOWNSFOLK, NpcActivity.TEND_WORKPLACE, 3),
     SMITH_HELPER("smith_helper", "Smith's Helper", NpcSchedule.TOWNSFOLK, NpcActivity.TEND_WORKPLACE, 3),
     SHOPKEEP("shopkeep", "Shopkeep", NpcSchedule.TOWNSFOLK, NpcActivity.STAND_COUNTER, 3),
-    TAVERNKEEP("tavernkeep", "Tavernkeep", NpcSchedule.TAVERNKEEP, NpcActivity.STAND_COUNTER, 3);
+    TAVERNKEEP("tavernkeep", "Tavernkeep", NpcSchedule.TAVERNKEEP, NpcActivity.STAND_COUNTER, 3),
+    BAKER("baker", "Baker", NpcSchedule.TOWNSFOLK, NpcActivity.TEND_WORKPLACE, 3),
+    CARPENTER("carpenter", "Carpenter", NpcSchedule.TOWNSFOLK, NpcActivity.TEND_WORKPLACE, 3),
+    TANNER("tanner", "Tanner", NpcSchedule.TOWNSFOLK, NpcActivity.TEND_WORKPLACE, 3),
+    STABLEHAND("stablehand", "Stablehand", NpcSchedule.TOWNSFOLK, NpcActivity.TEND_WORKPLACE, 3),
+    GUARD("guard", "Town Guard", NpcSchedule.TOWNSFOLK, NpcActivity.STAND_COUNTER, 3),
+    PRIEST("priest", "Shrine Keeper", NpcSchedule.TOWNSFOLK, NpcActivity.TEND_WORKPLACE, 3);
 
     public static final TownJob[] GENERAL_JOBS = {
             FARMER, WELL_KEEPER, CARTER, SMITH_HELPER, SHOPKEEP
+    };
+
+    public static final TownJob[] ALL_CIVILIAN_JOBS = {
+            FARMER, WELL_KEEPER, CARTER, SMITH_HELPER, SHOPKEEP,
+            BAKER, CARPENTER, TANNER, STABLEHAND, GUARD, PRIEST
     };
 
     private final String id;
@@ -57,6 +68,12 @@ public enum TownJob {
             case SMITH_HELPER -> new ItemStack(Items.IRON_PICKAXE);
             case SHOPKEEP -> new ItemStack(Items.BOOK);
             case TAVERNKEEP -> new ItemStack(Items.HONEY_BOTTLE);
+            case BAKER -> new ItemStack(Items.BREAD);
+            case CARPENTER -> new ItemStack(Items.IRON_AXE);
+            case TANNER -> new ItemStack(Items.LEATHER);
+            case STABLEHAND -> new ItemStack(Items.WHEAT);
+            case GUARD -> new ItemStack(Items.IRON_SWORD);
+            case PRIEST -> new ItemStack(Items.LANTERN);
         };
     }
 

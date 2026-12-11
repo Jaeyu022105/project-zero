@@ -1,7 +1,14 @@
 package com.projectzero.worldgen.town;
 
 import com.mojang.brigadier.CommandDispatcher;
+import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
+import com.projectzero.ProjectZero;
+import com.projectzero.worldgen.civ.CivilizationTier;
+import com.projectzero.worldgen.civ.CivilizationTierRegistry;
+import com.projectzero.worldgen.civ.SettlementBuilder;
+import com.projectzero.worldgen.civ.SettlementPlan;
+import com.projectzero.worldgen.civ.SettlementPlanner;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
@@ -11,11 +18,18 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.Collection;
 
 /**
- * Op commands for Frontier Towns (DESIGN-DOCUMENT.md §16a):
- * {@code /pz town build [name]}, {@code /pz town list}, {@code /pz town tp <name>}, {@code /pz town shed}.
+ * Op commands for Settlements &amp; Frontier Towns (DESIGN-DOCUMENT.md §16a):
+ * <ul>
+ *   <li>{@code /pz town plan [tier]} — samples terrain, runs {@link SettlementPlanner}, prints ASCII map to chat and {@code logs/}.</li>
+ *   <li>{@code /pz town build [tier] [name]} — builds a v2 settlement at your position.</li>
+ *   <li>{@code /pz town list}, {@code /pz town tp <name>}, {@code /pz town shed}.</li>
+ * </ul>
  */
 public final class TownCommands {
     private TownCommands() {}
@@ -24,10 +38,20 @@ public final class TownCommands {
         dispatcher.register(Commands.literal("pz")
                 .requires(src -> src.hasPermission(2))
                 .then(Commands.literal("town")
+                        .then(Commands.literal("plan")
+                                .executes(ctx -> planTown(ctx.getSource(), 1))
+                                .then(Commands.argument("tier", IntegerArgumentType.integer(1, 4))
+                                        .executes(ctx -> planTown(ctx.getSource(), IntegerArgumentType.getInteger(ctx, "tier")))))
                         .then(Commands.literal("build")
-                                .executes(ctx -> buildTown(ctx.getSource(), null))
+                                .executes(ctx -> buildTown(ctx.getSource(), 1, null))
+                                .then(Commands.argument("tier", IntegerArgumentType.integer(1, 4))
+                                        .executes(ctx -> buildTown(ctx.getSource(), IntegerArgumentType.getInteger(ctx, "tier"), null))
+                                        .then(Commands.argument("name", StringArgumentType.greedyString())
+                                                .executes(ctx -> buildTown(ctx.getSource(),
+                                                        IntegerArgumentType.getInteger(ctx, "tier"),
+                                                        StringArgumentType.getString(ctx, "name")))))
                                 .then(Commands.argument("name", StringArgumentType.greedyString())
-                                        .executes(ctx -> buildTown(ctx.getSource(), StringArgumentType.getString(ctx, "name")))))
+                                        .executes(ctx -> buildTown(ctx.getSource(), 1, StringArgumentType.getString(ctx, "name")))))
                         .then(Commands.literal("list")
                                 .executes(ctx -> listTowns(ctx.getSource())))
                         .then(Commands.literal("tp")
@@ -42,10 +66,43 @@ public final class TownCommands {
                                 .executes(ctx -> tpShed(ctx.getSource())))));
     }
 
-    private static int buildTown(CommandSourceStack src, String customName)
+    private static int planTown(CommandSourceStack src, int tierNum)
             throws com.mojang.brigadier.exceptions.CommandSyntaxException {
         ServerPlayer player = src.getPlayerOrException();
         ServerLevel level = player.serverLevel();
+        CivilizationTier tier = CivilizationTierRegistry.tier(tierNum);
+        BlockPos anchor = player.blockPosition();
+        long seed = level.getSeed() ^ anchor.asLong();
+
+        SettlementPlanner.TerrainSampler sampler = SettlementPlanner.fromGenerator(
+                level.getChunkSource().getGenerator(), level, level.getChunkSource().randomState());
+        SettlementPlan plan = SettlementPlanner.plan(sampler, anchor.getX(), anchor.getZ(), seed, tier);
+
+        String asciiFull = plan.renderAsciiMap(4);
+        String asciiChat = plan.renderAsciiMap(6);
+
+        // Save full-resolution map to logs/
+        Path logFile = Path.of("logs", "pz_town_plan_t" + tier.tier() + "_" + Long.toUnsignedString(seed, 16) + ".txt");
+        try {
+            Files.createDirectories(logFile.getParent());
+            Files.writeString(logFile, asciiFull, StandardCharsets.UTF_8);
+        } catch (Exception ex) {
+            ProjectZero.LOGGER.warn("Could not write town plan ASCII file {}", logFile, ex);
+        }
+
+        for (String line : asciiChat.split("\n")) {
+            src.sendSuccess(() -> Component.literal(line).withStyle(ChatFormatting.GRAY), false);
+        }
+        src.sendSuccess(() -> Component.literal("Saved full map to " + logFile + " (planned in " + plan.planTimeMs + "ms).")
+                .withStyle(ChatFormatting.AQUA), false);
+        return 1;
+    }
+
+    private static int buildTown(CommandSourceStack src, int tierNum, String customName)
+            throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+        ServerPlayer player = src.getPlayerOrException();
+        ServerLevel level = player.serverLevel();
+        CivilizationTier tier = CivilizationTierRegistry.tier(tierNum);
         TownSavedData data = TownSavedData.get(level);
         long seed = level.getSeed() ^ player.blockPosition().asLong();
         String name = (customName == null || customName.isBlank())
@@ -53,9 +110,20 @@ public final class TownCommands {
                 : customName.trim();
         BlockPos center = player.blockPosition().below();
         boolean isFirst = data.spawnTown() == null;
-        TownSavedData.TownRecord built = FrontierTownBuilder.buildLive(level, center, name, isFirst, seed);
-        src.sendSuccess(() -> Component.literal("Built Frontier Town '" + built.name()
-                + "' at " + built.center().toShortString() + ".").withStyle(ChatFormatting.AQUA), true);
+
+        if (!tier.implemented()) {
+            src.sendSuccess(() -> Component.literal("Note: Tier " + tier.tier() + " (" + tier.name()
+                    + ") is defined in data/projectzero/civilizations/ and uses the Tier 1 v2 builder preview for now.")
+                    .withStyle(ChatFormatting.YELLOW), false);
+        }
+
+        SettlementBuilder.BuildTiming timing = SettlementBuilder.buildLive(level, center, tier.tier(), name, isFirst, seed);
+        TownSavedData.TownRecord built = timing.record();
+        src.sendSuccess(() -> Component.literal("Built Tier " + built.tier() + " " + tier.name() + " '" + built.name()
+                + "' at " + built.center().toShortString()
+                + " (" + timing.plan().lots.size() + " buildings, r=" + built.radius()
+                + ", plan=" + timing.plan().planTimeMs + "ms, total=" + timing.totalMs() + "ms).")
+                .withStyle(ChatFormatting.AQUA), true);
         return 1;
     }
 
@@ -66,11 +134,11 @@ public final class TownCommands {
             src.sendSuccess(() -> Component.literal("No Frontier Towns recorded in this dimension.").withStyle(ChatFormatting.GRAY), false);
             return 0;
         }
-        src.sendSuccess(() -> Component.literal("Frontier Towns (" + all.size() + "):").withStyle(ChatFormatting.AQUA), false);
+        src.sendSuccess(() -> Component.literal("Settlements (" + all.size() + "):").withStyle(ChatFormatting.AQUA), false);
         for (TownSavedData.TownRecord t : all) {
-            String tag = t.spawnTown() ? " [Spawn]" : "";
-            src.sendSuccess(() -> Component.literal(" - " + t.name() + tag + " at " + t.center().toShortString())
-                    .withStyle(ChatFormatting.WHITE), false);
+            String tag = (t.spawnTown() ? " [Spawn]" : "") + (t.v2() ? " [v2 T" + t.tier() + "]" : " [v1]");
+            src.sendSuccess(() -> Component.literal(" - " + t.name() + tag + " at " + t.center().toShortString()
+                    + " (r=" + t.radius() + ")").withStyle(ChatFormatting.WHITE), false);
         }
         return all.size();
     }
@@ -81,7 +149,7 @@ public final class TownCommands {
         ServerLevel level = player.serverLevel();
         TownSavedData.TownRecord town = TownSavedData.get(level).findByName(name);
         if (town == null) {
-            src.sendFailure(Component.literal("No Frontier Town matching '" + name + "'."));
+            src.sendFailure(Component.literal("No Settlement matching '" + name + "'."));
             return 0;
         }
         BlockPos dest = town.center().offset(0, 1, 6);

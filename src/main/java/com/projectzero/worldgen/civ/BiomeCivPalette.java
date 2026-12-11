@@ -1,0 +1,257 @@
+package com.projectzero.worldgen.civ;
+
+import net.minecraft.core.Holder;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+
+/**
+ * Per-biome architectural palette for Project Zero settlements (DESIGN-DOCUMENT.md §16a).
+ *
+ * <p>One named factory per biome family (plains/meadow, forest edge, savanna, taiga) so Claude can
+ * restyle each biome's material mix independently without touching layout or builder logic.
+ * TODO(claude-art): polish material mixes, trim accents, and biome-specific shutters/roofs.
+ */
+public record BiomeCivPalette(
+        String id,
+        BlockState foundationMain,
+        BlockState foundationAlt,
+        BlockState retainingWall,
+        BlockState frameLog,
+        BlockState trimLog,
+        BlockState wallPrimary,
+        BlockState wallPlaster,
+        BlockState wallAccent,
+        BlockState floorPlanks,
+        BlockState upperPlanks,
+        Block roofStairsA,
+        Block roofSlabA,
+        Block roofStairsB,
+        Block roofSlabB,
+        Block roofTrimStairs,
+        Block roofTrimSlab,
+        Block doorBlock,
+        Block shutterTrapdoor,
+        Block fenceBlock,
+        Block fenceGateBlock,
+        Block stairStepBlock,
+        Block slabStepBlock,
+        BlockState roadMain,
+        BlockState roadWear,
+        BlockState roadCobble,
+        BlockState bridgePlanks,
+        BlockState bridgeFence,
+        BlockState hedgeLeaves,
+        BlockState treeLog,
+        BlockState treeLeaves,
+        BlockState flowerA,
+        BlockState flowerB,
+        BlockState chimneyBlock,
+        BlockState chimneyWall
+) {
+    /** Plains & meadow style: oak timber, spruce roofs/trim, cobble & stone-brick foundations, warm plaster. TODO(claude-art) */
+    public static final BiomeCivPalette PLAINS_MEADOW = new BiomeCivPalette(
+            "plains_meadow",
+            Blocks.COBBLESTONE.defaultBlockState(),
+            Blocks.STONE_BRICKS.defaultBlockState(),
+            Blocks.MOSSY_COBBLESTONE.defaultBlockState(),
+            Blocks.OAK_LOG.defaultBlockState(),
+            Blocks.SPRUCE_LOG.defaultBlockState(),
+            Blocks.OAK_PLANKS.defaultBlockState(),
+            Blocks.WHITE_TERRACOTTA.defaultBlockState(),
+            Blocks.STRIPPED_BIRCH_WOOD.defaultBlockState(),
+            Blocks.OAK_PLANKS.defaultBlockState(),
+            Blocks.SPRUCE_PLANKS.defaultBlockState(),
+            Blocks.SPRUCE_STAIRS,
+            Blocks.SPRUCE_SLAB,
+            Blocks.OAK_STAIRS,
+            Blocks.OAK_SLAB,
+            Blocks.COBBLESTONE_STAIRS,
+            Blocks.COBBLESTONE_SLAB,
+            Blocks.OAK_DOOR,
+            Blocks.SPRUCE_TRAPDOOR,
+            Blocks.OAK_FENCE,
+            Blocks.OAK_FENCE_GATE,
+            Blocks.COBBLESTONE_STAIRS,
+            Blocks.COBBLESTONE_SLAB,
+            Blocks.DIRT_PATH.defaultBlockState(),
+            Blocks.COARSE_DIRT.defaultBlockState(),
+            Blocks.COBBLESTONE.defaultBlockState(),
+            Blocks.SPRUCE_PLANKS.defaultBlockState(),
+            Blocks.SPRUCE_FENCE.defaultBlockState(),
+            Blocks.OAK_LEAVES.defaultBlockState(),
+            Blocks.OAK_LOG.defaultBlockState(),
+            Blocks.OAK_LEAVES.defaultBlockState(),
+            Blocks.POPPY.defaultBlockState(),
+            Blocks.CORNFLOWER.defaultBlockState(),
+            Blocks.BRICKS.defaultBlockState(),
+            Blocks.BRICK_WALL.defaultBlockState()
+    );
+
+    /** Forest edge style: spruce & dark-oak timber framing, mossy stone plinths, deep slate/spruce roofs. TODO(claude-art) */
+    public static final BiomeCivPalette FOREST_EDGE = new BiomeCivPalette(
+            "forest_edge",
+            Blocks.COBBLESTONE.defaultBlockState(),
+            Blocks.MOSSY_STONE_BRICKS.defaultBlockState(),
+            Blocks.MOSSY_COBBLESTONE.defaultBlockState(),
+            Blocks.DARK_OAK_LOG.defaultBlockState(),
+            Blocks.SPRUCE_LOG.defaultBlockState(),
+            Blocks.SPRUCE_PLANKS.defaultBlockState(),
+            Blocks.STRIPPED_OAK_WOOD.defaultBlockState(),
+            Blocks.CALCITE.defaultBlockState(),
+            Blocks.SPRUCE_PLANKS.defaultBlockState(),
+            Blocks.DARK_OAK_PLANKS.defaultBlockState(),
+            Blocks.DARK_OAK_STAIRS,
+            Blocks.DARK_OAK_SLAB,
+            Blocks.DEEPSLATE_TILE_STAIRS,
+            Blocks.DEEPSLATE_TILE_SLAB,
+            Blocks.SPRUCE_STAIRS,
+            Blocks.SPRUCE_SLAB,
+            Blocks.SPRUCE_DOOR,
+            Blocks.DARK_OAK_TRAPDOOR,
+            Blocks.SPRUCE_FENCE,
+            Blocks.SPRUCE_FENCE_GATE,
+            Blocks.STONE_BRICK_STAIRS,
+            Blocks.STONE_BRICK_SLAB,
+            Blocks.DIRT_PATH.defaultBlockState(),
+            Blocks.PODZOL.defaultBlockState(),
+            Blocks.MOSSY_COBBLESTONE.defaultBlockState(),
+            Blocks.DARK_OAK_PLANKS.defaultBlockState(),
+            Blocks.DARK_OAK_FENCE.defaultBlockState(),
+            Blocks.AZALEA_LEAVES.defaultBlockState(),
+            Blocks.SPRUCE_LOG.defaultBlockState(),
+            Blocks.SPRUCE_LEAVES.defaultBlockState(),
+            Blocks.LILY_OF_THE_VALLEY.defaultBlockState(),
+            Blocks.ALLIUM.defaultBlockState(),
+            Blocks.COBBLESTONE.defaultBlockState(),
+            Blocks.COBBLESTONE_WALL.defaultBlockState()
+    );
+
+    /** Savanna style: acacia timber, mud-brick foundations, warm terracotta & sandstone plaster. TODO(claude-art) */
+    public static final BiomeCivPalette SAVANNA = new BiomeCivPalette(
+            "savanna",
+            Blocks.MUD_BRICKS.defaultBlockState(),
+            Blocks.PACKED_MUD.defaultBlockState(),
+            Blocks.MUD_BRICKS.defaultBlockState(),
+            Blocks.ACACIA_LOG.defaultBlockState(),
+            Blocks.STRIPPED_ACACIA_LOG.defaultBlockState(),
+            Blocks.SMOOTH_SANDSTONE.defaultBlockState(),
+            Blocks.WHITE_TERRACOTTA.defaultBlockState(),
+            Blocks.ORANGE_TERRACOTTA.defaultBlockState(),
+            Blocks.ACACIA_PLANKS.defaultBlockState(),
+            Blocks.OAK_PLANKS.defaultBlockState(),
+            Blocks.ACACIA_STAIRS,
+            Blocks.ACACIA_SLAB,
+            Blocks.MUD_BRICK_STAIRS,
+            Blocks.MUD_BRICK_SLAB,
+            Blocks.SANDSTONE_STAIRS,
+            Blocks.SANDSTONE_SLAB,
+            Blocks.ACACIA_DOOR,
+            Blocks.ACACIA_TRAPDOOR,
+            Blocks.ACACIA_FENCE,
+            Blocks.ACACIA_FENCE_GATE,
+            Blocks.MUD_BRICK_STAIRS,
+            Blocks.MUD_BRICK_SLAB,
+            Blocks.DIRT_PATH.defaultBlockState(),
+            Blocks.COARSE_DIRT.defaultBlockState(),
+            Blocks.MUD_BRICKS.defaultBlockState(),
+            Blocks.ACACIA_PLANKS.defaultBlockState(),
+            Blocks.ACACIA_FENCE.defaultBlockState(),
+            Blocks.ACACIA_LEAVES.defaultBlockState(),
+            Blocks.ACACIA_LOG.defaultBlockState(),
+            Blocks.ACACIA_LEAVES.defaultBlockState(),
+            Blocks.ORANGE_TULIP.defaultBlockState(),
+            Blocks.DANDELION.defaultBlockState(),
+            Blocks.MUD_BRICKS.defaultBlockState(),
+            Blocks.MUD_BRICK_WALL.defaultBlockState()
+    );
+
+    /** Taiga style: sturdy spruce timber, stone & deepslate footings, steep dark spruce/stone roofs. TODO(claude-art) */
+    public static final BiomeCivPalette TAIGA = new BiomeCivPalette(
+            "taiga",
+            Blocks.COBBLESTONE.defaultBlockState(),
+            Blocks.STONE_BRICKS.defaultBlockState(),
+            Blocks.ANDESITE.defaultBlockState(),
+            Blocks.SPRUCE_LOG.defaultBlockState(),
+            Blocks.STRIPPED_SPRUCE_LOG.defaultBlockState(),
+            Blocks.SPRUCE_PLANKS.defaultBlockState(),
+            Blocks.LIGHT_GRAY_TERRACOTTA.defaultBlockState(),
+            Blocks.STRIPPED_SPRUCE_WOOD.defaultBlockState(),
+            Blocks.SPRUCE_PLANKS.defaultBlockState(),
+            Blocks.OAK_PLANKS.defaultBlockState(),
+            Blocks.DEEPSLATE_BRICK_STAIRS,
+            Blocks.DEEPSLATE_BRICK_SLAB,
+            Blocks.SPRUCE_STAIRS,
+            Blocks.SPRUCE_SLAB,
+            Blocks.STONE_BRICK_STAIRS,
+            Blocks.STONE_BRICK_SLAB,
+            Blocks.SPRUCE_DOOR,
+            Blocks.SPRUCE_TRAPDOOR,
+            Blocks.SPRUCE_FENCE,
+            Blocks.SPRUCE_FENCE_GATE,
+            Blocks.COBBLESTONE_STAIRS,
+            Blocks.COBBLESTONE_SLAB,
+            Blocks.DIRT_PATH.defaultBlockState(),
+            Blocks.GRAVEL.defaultBlockState(),
+            Blocks.COBBLESTONE.defaultBlockState(),
+            Blocks.SPRUCE_PLANKS.defaultBlockState(),
+            Blocks.SPRUCE_FENCE.defaultBlockState(),
+            Blocks.SPRUCE_LEAVES.defaultBlockState(),
+            Blocks.SPRUCE_LOG.defaultBlockState(),
+            Blocks.SPRUCE_LEAVES.defaultBlockState(),
+            Blocks.FERN.defaultBlockState(),
+            Blocks.BLUE_ORCHID.defaultBlockState(),
+            Blocks.STONE_BRICKS.defaultBlockState(),
+            Blocks.STONE_BRICK_WALL.defaultBlockState()
+    );
+
+    public BlockState foundation(RandomSource rng) {
+        return rng.nextInt(3) == 0 ? foundationAlt : foundationMain;
+    }
+
+    public BlockState plazaStone(RandomSource rng) {
+        int roll = rng.nextInt(10);
+        if (roll == 0) return retainingWall;
+        if (roll <= 3) return foundationAlt;
+        if (roll <= 6) return foundationMain;
+        return Blocks.ANDESITE.defaultBlockState();
+    }
+
+    public BlockState roadBlock(RandomSource rng, boolean mainRoad) {
+        int roll = rng.nextInt(10);
+        if (mainRoad) {
+            if (roll < 4) return roadCobble;
+            if (roll < 7) return Blocks.GRAVEL.defaultBlockState();
+            return roadMain;
+        }
+        if (roll < 6) return roadMain;
+        if (roll < 9) return roadWear;
+        return Blocks.GRAVEL.defaultBlockState();
+    }
+
+    public static BiomeCivPalette byId(String id) {
+        if ("forest_edge".equals(id)) return FOREST_EDGE;
+        if ("savanna".equals(id)) return SAVANNA;
+        if ("taiga".equals(id)) return TAIGA;
+        return PLAINS_MEADOW;
+    }
+
+    public static BiomeCivPalette forBiome(Holder<Biome> biome) {
+        return byId(idForBiome(biome));
+    }
+
+    public static String idForBiome(Holder<Biome> biome) {
+        ResourceKey<Biome> key = biome.unwrapKey().orElse(null);
+        if (key == null) return "plains_meadow";
+        String path = key.location().getPath();
+        if (path.contains("savanna") || path.contains("baobab")) return "savanna";
+        if (path.contains("taiga") || path.contains("cloud_forest") || path.contains("spruce")) return "taiga";
+        if (path.contains("forest") || path.contains("elderwood") || path.contains("birch") || path.contains("grove")) {
+            return "forest_edge";
+        }
+        return "plains_meadow";
+    }
+}

@@ -5,16 +5,14 @@ import com.projectzero.network.ModNetwork;
 import com.projectzero.network.SyncTownsPacket;
 import com.projectzero.waypoints.PlayerWaypoints;
 import com.projectzero.waypoints.WaypointSavedData;
+import com.projectzero.worldgen.civ.CivilizationTier;
+import com.projectzero.worldgen.civ.CivilizationTierRegistry;
+import com.projectzero.worldgen.civ.SettlementBuilder;
+import com.projectzero.worldgen.civ.SettlementPlanner;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Holder;
-import net.minecraft.core.QuartPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.biome.Biome;
-import net.minecraft.world.level.chunk.ChunkGenerator;
-import net.minecraft.world.level.levelgen.Heightmap;
-import net.minecraft.world.level.levelgen.RandomState;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -23,8 +21,9 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.BiConsumer;
 
 /**
- * Server-authoritative Frontier Town lifecycle: world-spawn placement, worldgen finalization,
- * shabby-shed first-join & respawn handling, and map synchronization (DESIGN-DOCUMENT.md §16a).
+ * Server-authoritative Frontier Town &amp; Settlement lifecycle: world-spawn placement (searching up to
+ * 1500 blocks for a gentle, water-adjacent Tier 1 site), worldgen finalization, shabby-shed
+ * first-join &amp; respawn handling, and map synchronization (DESIGN-DOCUMENT.md §16a).
  */
 public final class TownService {
     private TownService() {}
@@ -39,7 +38,7 @@ public final class TownService {
         TOWN_BUILT_LISTENERS.add(listener);
     }
 
-    static void onTownFinalized(ServerLevel level, TownSavedData.TownRecord record) {
+    public static void onTownFinalized(ServerLevel level, TownSavedData.TownRecord record) {
         for (BiConsumer<ServerLevel, TownSavedData.TownRecord> listener : TOWN_BUILT_LISTENERS) {
             try {
                 listener.accept(level, record);
@@ -51,9 +50,10 @@ public final class TownService {
     }
 
     /**
-     * Ensures the overworld has a spawn Frontier Town when {@code projectzero:frontierStart} is true.
-     * Searches outward up to {@link TownRules#SPAWN_SEARCH_RADIUS} blocks for a flat temperate spot,
-     * builds the town, and sets the world spawn to its plaza.
+     * Ensures the overworld has a Tier 1 spawn Frontier Town when {@code projectzero:frontierStart} is true.
+     * Searches outward up to {@link TownRules#SPAWN_SEARCH_RADIUS} (1500 blocks) using {@link SettlementPlanner}
+     * to find gentle land with water nearby (never swamp/mountain), builds the v2 town, and sets world spawn
+     * inside the player's starter shed.
      */
     public static @Nullable TownSavedData.TownRecord ensureSpawnTown(ServerLevel overworld) {
         if (!overworld.dimension().equals(Level.OVERWORLD)) return null;
@@ -65,30 +65,40 @@ public final class TownService {
         if (data.spawnTownAttempted()) return null;
 
         data.setSpawnTownAttempted(true);
+        long searchStartNs = System.nanoTime();
         BlockPos origin = overworld.getSharedSpawnPos();
         BlockPos spot = findSuitableSpawnSpot(overworld, origin);
+        long searchMs = (System.nanoTime() - searchStartNs) / 1_000_000L;
+
         long seed = overworld.getSeed() ^ 0x46524F4E54494552L;
         String name = data.pickUniqueName(seed);
-        ProjectZero.LOGGER.info("Placing spawn Frontier Town '{}' at {}", name, spot.toShortString());
+        ProjectZero.LOGGER.info("Placing v2 spawn Tier 1 Frontier Town '{}' at {} (site search took {}ms)",
+                name, spot.toShortString(), searchMs);
 
-        TownSavedData.TownRecord built = FrontierTownBuilder.buildLive(overworld, spot, name, true, seed);
-        overworld.setDefaultSpawnPos(built.center().above(), 0.0F);
+        SettlementBuilder.BuildTiming timing = SettlementBuilder.buildLive(overworld, spot, 1, name, true, seed);
+        TownSavedData.TownRecord built = timing.record();
+        BlockPos spawnInsideShed = built.shedSpots().isEmpty() ? built.center().above() : built.shedSpots().get(0);
+        overworld.setDefaultSpawnPos(spawnInsideShed, 0.0F);
         return built;
     }
 
     /**
-     * Searches outward from {@code start} up to {@link TownRules#SPAWN_SEARCH_RADIUS} blocks using
-     * the chunk generator's biome source & heightmap (never forcing 400-block chunk loads!) to find
-     * a flat temperate spot.
+     * Searches outward from {@code start} up to {@link TownRules#SPAWN_SEARCH_RADIUS} (1500 blocks)
+     * using {@link SettlementPlanner#scoreSite} over the chunk generator's noise heightmap &amp; biome
+     * source (never loading chunks) to pick a gentle site for a Tier 1 Frontier Town with water nearby
+     * if available, avoiding swamps and mountains.
      */
-    private static BlockPos findSuitableSpawnSpot(ServerLevel level, BlockPos start) {
-        ChunkGenerator gen = level.getChunkSource().getGenerator();
-        RandomState rs = level.getChunkSource().randomState();
+    public static BlockPos findSuitableSpawnSpot(ServerLevel level, BlockPos start) {
+        SettlementPlanner.TerrainSampler sampler = SettlementPlanner.fromGenerator(
+                level.getChunkSource().getGenerator(), level, level.getChunkSource().randomState());
+        CivilizationTier tier1 = CivilizationTierRegistry.tier(1);
+        int evalRadius = tier1.minDiameter() / 2;
+
         int step = TownRules.SPAWN_SEARCH_STEP;
         int maxRings = TownRules.SPAWN_SEARCH_RADIUS / step;
 
         BlockPos bestPos = null;
-        int bestScore = Integer.MAX_VALUE;
+        double bestScore = Double.MAX_VALUE;
 
         for (int ring = 0; ring <= maxRings; ring++) {
             for (int dx = -ring; dx <= ring; dx++) {
@@ -96,38 +106,32 @@ public final class TownService {
                     if (ring > 0 && Math.abs(dx) != ring && Math.abs(dz) != ring) continue;
                     int x = start.getX() + dx * step;
                     int z = start.getZ() + dz * step;
-                    int cy = gen.getFirstOccupiedHeight(x, z, Heightmap.Types.WORLD_SURFACE_WG, level, rs);
+
+                    // Fast 1-sample center pre-reject before scoring the full town footprint
+                    int cy = sampler.surfaceY(x, z);
                     if (cy < TownRules.MIN_SURFACE_Y || cy > TownRules.MAX_SURFACE_Y) continue;
+                    if (sampler.isWater(x, z) || !sampler.isAllowedBiome(x, z)) continue;
 
-                    Holder<Biome> biome = gen.getBiomeSource().getNoiseBiome(
-                            QuartPos.fromBlock(x), QuartPos.fromBlock(cy), QuartPos.fromBlock(z), rs.sampler());
-                    boolean temperate = FrontierTownStructure.isAllowedTemperateBiome(biome);
-
-                    int minY = cy, maxY = cy;
-                    int[] ox = {20, -20, 0, 0};
-                    int[] oz = {0, 0, 20, -20};
-                    boolean wet = false;
-                    for (int i = 0; i < 4; i++) {
-                        int sy = gen.getFirstOccupiedHeight(x + ox[i], z + oz[i], Heightmap.Types.WORLD_SURFACE_WG, level, rs);
-                        if (sy < TownRules.MIN_SURFACE_Y) wet = true;
-                        minY = Math.min(minY, sy);
-                        maxY = Math.max(maxY, sy);
-                    }
-                    int delta = maxY - minY;
-                    int score = (temperate ? 0 : 1000) + (wet ? 500 : 0) + delta * 25 + ring * 2;
-                    if (score < bestScore) {
-                        bestScore = score;
+                    SettlementPlanner.SiteScore s = SettlementPlanner.scoreSite(sampler, x, z, evalRadius);
+                    double distPenalty = ring * 1.6;
+                    double totalScore = s.score() + distPenalty;
+                    if (totalScore < bestScore) {
+                        bestScore = totalScore;
                         bestPos = new BlockPos(x, cy, z);
                     }
-                    if (temperate && !wet && delta <= TownRules.FLATNESS_MAX_DELTA) {
+                    // Ideal site found early: suitable, gentle slope, AND has a river/lake edge!
+                    if (s.suitable() && s.hasWaterNearby() && s.avgSlope() <= 2.6) {
                         return new BlockPos(x, cy, z);
+                    }
+                    // Very gentle dry site after scanning the inner 600 blocks
+                    if (ring >= 9 && s.suitable() && s.avgSlope() <= 2.2 && bestScore < 45.0) {
+                        return bestPos;
                     }
                 }
             }
         }
         if (bestPos != null) return bestPos;
-        int fallbackY = Math.max(TownRules.MIN_SURFACE_Y,
-                gen.getFirstOccupiedHeight(start.getX(), start.getZ(), Heightmap.Types.WORLD_SURFACE_WG, level, rs));
+        int fallbackY = Math.max(TownRules.MIN_SURFACE_Y, sampler.surfaceY(start.getX(), start.getZ()));
         return new BlockPos(start.getX(), fallbackY, start.getZ());
     }
 
@@ -149,24 +153,25 @@ public final class TownService {
         if (shed == null) return;
 
         BlockPos pos = shed.shedPos();
-        // Set brand-new world time to night-to-dawn twilight so waking in the shed feels atmospheric.
         if (overworld.getDayTime() < 200L) {
             overworld.setDayTime(TownRules.FIRST_JOIN_DAWN_TIME);
         }
 
-        // Place player beside the straw bed facing east toward the shed door.
         player.teleportTo(overworld, pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, -90.0F, 0.0F);
         player.setRespawnPosition(overworld.dimension(), pos, -90.0F, true, false);
         player.getPersistentData().putBoolean(TAG_FRONTIER_STARTED, true);
 
-        // Auto-attune the player to their own shed's waypoint stone so they can return to it.
+        // Auto-attune the player to their own shed's waypoint stone (works for both v1 and v2 towns).
         int shedIdx = shed.shedIndex();
-        if (shedIdx >= 0 && shedIdx < FrontierTownBuilder.SHED_ORIGINS.length) {
+        BlockPos wpPos = null;
+        if (shedIdx >= 0 && shedIdx < town.shedWaypointSpots().size()) {
+            wpPos = town.shedWaypointSpots().get(shedIdx);
+        } else if (!town.v2() && shedIdx >= 0 && shedIdx < FrontierTownBuilder.SHED_ORIGINS.length) {
             BlockPos off = FrontierTownBuilder.SHED_ORIGINS[shedIdx];
-            BlockPos wpPos = town.center().offset(off.getX() + 1, 1, off.getZ() + 4);
-            if (WaypointSavedData.get(overworld).get(wpPos) != null) {
-                PlayerWaypoints.add(player, overworld.dimension().location(), wpPos.asLong());
-            }
+            wpPos = town.center().offset(off.getX() + 1, 1, off.getZ() + 4);
+        }
+        if (wpPos != null && WaypointSavedData.get(overworld).get(wpPos) != null) {
+            PlayerWaypoints.add(player, overworld.dimension().location(), wpPos.asLong());
         }
     }
 
@@ -184,7 +189,7 @@ public final class TownService {
         player.setRespawnPosition(overworld.dimension(), pos, -90.0F, true, false);
     }
 
-    /** Finalizes any worldgen Frontier Towns once their surrounding chunks are loaded on the server thread. */
+    /** Finalizes any worldgen Frontier Towns (v1 or v2) once their surrounding chunks load on the server thread. */
     public static void tickPendingWorldgenTowns(ServerLevel level) {
         TownSavedData data = TownSavedData.get(level);
         List<TownSavedData.PendingWorldgenTown> pending = data.pendingWorldgen();
@@ -192,19 +197,24 @@ public final class TownService {
 
         for (TownSavedData.PendingWorldgenTown p : pending) {
             BlockPos c = p.center();
-            int r = TownRules.TOWN_RADIUS;
+            int checkR = p.v2() ? Math.min(64, p.radius() / 2) : TownRules.TOWN_RADIUS;
             if (!level.isLoaded(c)
-                    || !level.isLoaded(c.offset(-r, 0, -r))
-                    || !level.isLoaded(c.offset(r, 0, -r))
-                    || !level.isLoaded(c.offset(-r, 0, r))
-                    || !level.isLoaded(c.offset(r, 0, r))) {
+                    || !level.isLoaded(c.offset(-checkR, 0, -checkR))
+                    || !level.isLoaded(c.offset(checkR, 0, -checkR))
+                    || !level.isLoaded(c.offset(-checkR, 0, checkR))
+                    || !level.isLoaded(c.offset(checkR, 0, checkR))) {
                 continue;
             }
             data.removePendingWorldgen(p);
-            if (data.hasTownNear(c, TownRules.TOWN_RADIUS)) continue;
+            if (data.hasTownNear(c, Math.max(36, checkR))) continue;
             String uniqueName = data.findByName(p.name()) == null ? p.name() : data.pickUniqueName(p.seed());
-            FrontierTownBuilder.finalizeLiveEntitiesAndAssociation(level, c, uniqueName, false, p.seed(), true);
-            ProjectZero.LOGGER.info("Finalized worldgen Frontier Town '{}' at {}", uniqueName, c.toShortString());
+            if (p.v2()) {
+                SettlementBuilder.finalizeWorldgen(level, p.anchor(), p.tier(), uniqueName, p.seed());
+                ProjectZero.LOGGER.info("Finalized v2 Tier {} Settlement '{}' at {}", p.tier(), uniqueName, c.toShortString());
+            } else {
+                FrontierTownBuilder.finalizeLiveEntitiesAndAssociation(level, c, uniqueName, false, p.seed(), true);
+                ProjectZero.LOGGER.info("Finalized legacy Frontier Town '{}' at {}", uniqueName, c.toShortString());
+            }
         }
     }
 
@@ -225,7 +235,7 @@ public final class TownService {
     private static List<SyncTownsPacket.Entry> collectEntries(ServerLevel level) {
         List<SyncTownsPacket.Entry> entries = new ArrayList<>();
         for (TownSavedData.TownRecord t : TownSavedData.get(level).all()) {
-            entries.add(new SyncTownsPacket.Entry(t.id(), t.name(), t.center(), 1));
+            entries.add(new SyncTownsPacket.Entry(t.id(), t.name(), t.center(), t.tier()));
         }
         return entries;
     }

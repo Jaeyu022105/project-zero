@@ -257,12 +257,14 @@ public final class NpcAnimController {
             case TEND_WORKPLACE -> {
                 if (mob instanceof TownsfolkEntity folk) {
                     yield switch (folk.job()) {
-                        case FARMER -> (mob.tickCount / 160) % 2 == 0 ? NpcAnimId.WORK_FARMER_HOE : NpcAnimId.WORK_FARMER_KNEEL;
+                        case FARMER, STABLEHAND -> (mob.tickCount / 160) % 2 == 0 ? NpcAnimId.WORK_FARMER_HOE : NpcAnimId.WORK_FARMER_KNEEL;
                         case WELL_KEEPER -> NpcAnimId.WORK_WELL_HAUL;
                         case CARTER -> NpcAnimId.WORK_CARTER_CRATE;
-                        case SMITH_HELPER -> NpcAnimId.WORK_SMITH_HAMMER;
-                        case SHOPKEEP -> NpcAnimId.WORK_SHOPKEEP_ARRANGE;
+                        case SMITH_HELPER, CARPENTER -> NpcAnimId.WORK_SMITH_HAMMER;
+                        case SHOPKEEP, BAKER, TANNER -> NpcAnimId.WORK_SHOPKEEP_ARRANGE;
                         case TAVERNKEEP -> NpcAnimId.WORK_TAVERN_WIPE;
+                        case GUARD -> NpcAnimId.IDLE_HANDS_BEHIND_BACK;
+                        case PRIEST -> NpcAnimId.GREET_NOD;
                     };
                 }
                 if (mob instanceof MentorEntity) {

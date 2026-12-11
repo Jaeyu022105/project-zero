@@ -127,10 +127,10 @@ public class MentorEntity extends PathfinderMob implements DialogueSpeaker, Sche
 
     /** Spawns Ysolde Varn at a newly built Frontier Town's mentor cottage (if none is already nearby). */
     public static void spawnForTown(ServerLevel level, TownSavedData.TownRecord town) {
-        BlockPos porch = FrontierTownBuilder.mentorPorchPos(town.center());
-        BlockPos indoor = FrontierTownBuilder.mentorIndoorPos(town.center());
-        BlockPos yard = FrontierTownBuilder.mentorYardPos(town.center());
-        BlockPos tavern = FrontierTownBuilder.tavernCommonRoomPos(town.center());
+        BlockPos porch = town.v2() ? town.mentorCottagePos() : FrontierTownBuilder.mentorPorchPos(town.center());
+        BlockPos indoor = town.v2() ? town.mentorIndoorPos() : FrontierTownBuilder.mentorIndoorPos(town.center());
+        BlockPos yard = town.v2() ? town.mentorYardPos() : FrontierTownBuilder.mentorYardPos(town.center());
+        BlockPos tavern = town.v2() ? town.tavernCommonRoomPos() : FrontierTownBuilder.tavernCommonRoomPos(town.center());
         AABB check = new AABB(porch).inflate(20.0);
         if (!level.getEntitiesOfClass(MentorEntity.class, check).isEmpty()) return;
 

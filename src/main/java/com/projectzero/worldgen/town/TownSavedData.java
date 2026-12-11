@@ -20,9 +20,9 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * Per-dimension persistent registry of Frontier Towns, their key spots (plaza, sheds, mentor cottage,
- * Association site), per-player shed assignments, and pending worldgen town finalizations
- * (DESIGN-DOCUMENT.md §16a).
+ * Per-dimension persistent registry of Frontier Towns &amp; v2 Settlements, their key spots
+ * (square/plaza, sheds, mentor cottage, tavern, Association site), per-player shed assignments,
+ * and pending worldgen town finalizations (DESIGN-DOCUMENT.md §16a).
  */
 public final class TownSavedData extends SavedData {
     private static final String DATA_NAME = "projectzero_towns";
@@ -35,13 +35,44 @@ public final class TownSavedData extends SavedData {
             List<BlockPos> shedSpots,
             BlockPos mentorCottagePos,
             BlockPos associationPos,
-            boolean spawnTown
+            boolean spawnTown,
+            int tier,
+            boolean v2,
+            BlockPos mentorIndoorPos,
+            BlockPos mentorYardPos,
+            BlockPos tavernCommonRoomPos,
+            List<BlockPos> shedWaypointSpots
     ) {
         public TownRecord {
             center = center.immutable();
             shedSpots = shedSpots.stream().map(BlockPos::immutable).toList();
             mentorCottagePos = mentorCottagePos.immutable();
             associationPos = associationPos.immutable();
+            tier = Math.max(1, tier);
+            mentorIndoorPos = mentorIndoorPos.immutable();
+            mentorYardPos = mentorYardPos.immutable();
+            tavernCommonRoomPos = tavernCommonRoomPos.immutable();
+            shedWaypointSpots = shedWaypointSpots.stream().map(BlockPos::immutable).toList();
+        }
+
+        /** Legacy v1 constructor preserved so older towns &amp; saves load identically. */
+        public TownRecord(String id, String name, BlockPos center, int radius,
+                          List<BlockPos> shedSpots, BlockPos mentorCottagePos,
+                          BlockPos associationPos, boolean spawnTown) {
+            this(id, name, center, radius, shedSpots, mentorCottagePos, associationPos, spawnTown,
+                    1, false,
+                    FrontierTownBuilder.mentorIndoorPos(center),
+                    FrontierTownBuilder.mentorYardPos(center),
+                    FrontierTownBuilder.tavernCommonRoomPos(center),
+                    defaultV1ShedWaypoints(center));
+        }
+
+        private static List<BlockPos> defaultV1ShedWaypoints(BlockPos center) {
+            List<BlockPos> list = new ArrayList<>();
+            for (BlockPos off : FrontierTownBuilder.SHED_ORIGINS) {
+                list.add(center.offset(off.getX() + 1, 1, off.getZ() + 4).immutable());
+            }
+            return list;
         }
     }
 
@@ -49,8 +80,23 @@ public final class TownSavedData extends SavedData {
         public ShedAssignment { shedPos = shedPos.immutable(); }
     }
 
-    public record PendingWorldgenTown(BlockPos center, String name, long seed) {
-        public PendingWorldgenTown { center = center.immutable(); }
+    public record PendingWorldgenTown(
+            BlockPos center,
+            String name,
+            long seed,
+            boolean v2,
+            BlockPos anchor,
+            int tier,
+            int radius
+    ) {
+        public PendingWorldgenTown {
+            center = center.immutable();
+            anchor = anchor.immutable();
+        }
+
+        public PendingWorldgenTown(BlockPos center, String name, long seed) {
+            this(center, name, seed, false, center, 1, TownRules.TOWN_RADIUS);
+        }
     }
 
     private final LinkedHashMap<String, TownRecord> towns = new LinkedHashMap<>();
@@ -147,13 +193,24 @@ public final class TownSavedData extends SavedData {
         return record;
     }
 
-    /** Queues a worldgen Frontier Town whose Association & NPCs should finalize once its chunks load. */
+    /** Queues a legacy v1 worldgen Frontier Town whose Association &amp; NPCs should finalize once loaded. */
     public void queueWorldgenFinalization(BlockPos center, String name, long seed) {
         if (hasTownNear(center, TownRules.TOWN_RADIUS)) return;
         for (PendingWorldgenTown p : pendingWorldgen) {
             if (p.center().distSqr(center) <= 100) return;
         }
         pendingWorldgen.add(new PendingWorldgenTown(center, name, seed));
+        setDirty();
+    }
+
+    /** Queues a v2 worldgen Settlement whose Association, waypoints &amp; NPCs should finalize once loaded. */
+    public void queueWorldgenFinalizationV2(BlockPos anchor, BlockPos squareCenter, String name,
+                                            long seed, int tier, int radius) {
+        if (hasTownNear(squareCenter, Math.max(48, radius / 2))) return;
+        for (PendingWorldgenTown p : pendingWorldgen) {
+            if (p.center().distSqr(squareCenter) <= 256) return;
+        }
+        pendingWorldgen.add(new PendingWorldgenTown(squareCenter, name, seed, true, anchor, tier, radius));
         setDirty();
     }
 
@@ -224,9 +281,19 @@ public final class TownSavedData extends SavedData {
             ct.putLong("Mentor", t.mentorCottagePos().asLong());
             ct.putLong("Association", t.associationPos().asLong());
             ct.putBoolean("SpawnTown", t.spawnTown());
+            ct.putInt("Tier", t.tier());
+            ct.putBoolean("V2", t.v2());
+            ct.putLong("MentorIndoor", t.mentorIndoorPos().asLong());
+            ct.putLong("MentorYard", t.mentorYardPos().asLong());
+            ct.putLong("TavernCommon", t.tavernCommonRoomPos().asLong());
+
             long[] shedLongs = new long[t.shedSpots().size()];
             for (int i = 0; i < shedLongs.length; i++) shedLongs[i] = t.shedSpots().get(i).asLong();
             ct.putLongArray("Sheds", shedLongs);
+
+            long[] shedWpLongs = new long[t.shedWaypointSpots().size()];
+            for (int i = 0; i < shedWpLongs.length; i++) shedWpLongs[i] = t.shedWaypointSpots().get(i).asLong();
+            ct.putLongArray("ShedWaypoints", shedWpLongs);
             townList.add(ct);
         }
         tag.put("Towns", townList);
@@ -248,6 +315,10 @@ public final class TownSavedData extends SavedData {
             pt.putLong("Center", p.center().asLong());
             pt.putString("Name", p.name());
             pt.putLong("Seed", p.seed());
+            pt.putBoolean("V2", p.v2());
+            pt.putLong("Anchor", p.anchor().asLong());
+            pt.putInt("Tier", p.tier());
+            pt.putInt("Radius", p.radius());
             pendList.add(pt);
         }
         tag.put("PendingWorldgen", pendList);
@@ -271,15 +342,41 @@ public final class TownSavedData extends SavedData {
             CompoundTag ct = townList.getCompound(i);
             List<BlockPos> sheds = new ArrayList<>();
             for (long l : ct.getLongArray("Sheds")) sheds.add(BlockPos.of(l));
-            TownRecord rec = new TownRecord(
-                    ct.getString("Id"),
-                    ct.getString("Name"),
-                    BlockPos.of(ct.getLong("Center")),
-                    Math.max(16, ct.getInt("Radius")),
-                    sheds,
-                    BlockPos.of(ct.getLong("Mentor")),
-                    BlockPos.of(ct.getLong("Association")),
-                    ct.getBoolean("SpawnTown"));
+            BlockPos center = BlockPos.of(ct.getLong("Center"));
+            boolean v2 = ct.getBoolean("V2");
+            int tier = ct.contains("Tier") ? Math.max(1, ct.getInt("Tier")) : 1;
+
+            TownRecord rec;
+            if (v2 || ct.contains("MentorIndoor")) {
+                List<BlockPos> shedWps = new ArrayList<>();
+                for (long l : ct.getLongArray("ShedWaypoints")) shedWps.add(BlockPos.of(l));
+                rec = new TownRecord(
+                        ct.getString("Id"),
+                        ct.getString("Name"),
+                        center,
+                        Math.max(16, ct.getInt("Radius")),
+                        sheds,
+                        BlockPos.of(ct.getLong("Mentor")),
+                        BlockPos.of(ct.getLong("Association")),
+                        ct.getBoolean("SpawnTown"),
+                        tier,
+                        v2,
+                        BlockPos.of(ct.getLong("MentorIndoor")),
+                        BlockPos.of(ct.getLong("MentorYard")),
+                        BlockPos.of(ct.getLong("TavernCommon")),
+                        shedWps
+                );
+            } else {
+                rec = new TownRecord(
+                        ct.getString("Id"),
+                        ct.getString("Name"),
+                        center,
+                        Math.max(16, ct.getInt("Radius")),
+                        sheds,
+                        BlockPos.of(ct.getLong("Mentor")),
+                        BlockPos.of(ct.getLong("Association")),
+                        ct.getBoolean("SpawnTown"));
+            }
             data.towns.put(rec.id(), rec);
         }
 
@@ -294,8 +391,13 @@ public final class TownSavedData extends SavedData {
         ListTag pendList = tag.getList("PendingWorldgen", Tag.TAG_COMPOUND);
         for (int i = 0; i < pendList.size(); i++) {
             CompoundTag pt = pendList.getCompound(i);
+            BlockPos center = BlockPos.of(pt.getLong("Center"));
+            boolean v2 = pt.getBoolean("V2");
+            BlockPos anchor = pt.contains("Anchor") ? BlockPos.of(pt.getLong("Anchor")) : center;
+            int tier = pt.contains("Tier") ? Math.max(1, pt.getInt("Tier")) : 1;
+            int rad = pt.contains("Radius") ? Math.max(32, pt.getInt("Radius")) : TownRules.TOWN_RADIUS;
             data.pendingWorldgen.add(new PendingWorldgenTown(
-                    BlockPos.of(pt.getLong("Center")), pt.getString("Name"), pt.getLong("Seed")));
+                    center, pt.getString("Name"), pt.getLong("Seed"), v2, anchor, tier, rad));
         }
 
         ListTag npcList = tag.getList("NpcPlaces", Tag.TAG_COMPOUND);
