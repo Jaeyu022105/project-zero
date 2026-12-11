@@ -50,6 +50,10 @@ public final class SettlementStructurePieces {
             this.tier = Math.max(1, tag.getInt("tier"));
         }
 
+        public BlockPos anchor() { return anchor; }
+        public long townSeed() { return townSeed; }
+        public int tierNumber() { return tier; }
+
         @Override
         protected void addAdditionalSaveData(StructurePieceSerializationContext ctx, CompoundTag tag) {
             tag.putInt("ax", anchor.getX());

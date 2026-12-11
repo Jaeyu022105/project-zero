@@ -43,6 +43,9 @@ public final class SettlementTerrainBuilder {
         int minZ = clip == null ? plan.mapOriginZ : Math.max(plan.mapOriginZ, clip.minZ());
         int maxZ = clip == null ? plan.mapOriginZ + plan.mapSize - 1 : Math.min(plan.mapOriginZ + plan.mapSize - 1, clip.maxZ());
 
+        // 0. Grade the ground around every building so the land slopes into it (no cut faces, no bare piers)
+        SettlementGrading.gradeAroundLots(level, plan, clip, flags);
+
         // 1. Paint tiles column-by-column strictly following the live ground surface (never a flat pad!)
         for (int wz = minZ; wz <= maxZ; wz++) {
             for (int wx = minX; wx <= maxX; wx++) {
@@ -58,12 +61,27 @@ public final class SettlementTerrainBuilder {
                     case SettlementPlan.TILE_APPROACH_ROAD -> placeRoadColumn(level, plan, pal, wx, wz, false, true, clip, rng, flags);
                     case SettlementPlan.TILE_BRIDGE -> placeBridgeColumn(level, plan, pal, wx, wz, clip, flags);
                     case SettlementPlan.TILE_FARM -> placeFarmColumn(level, plan, pal, wx, wz, clip, rng, flags);
-                    case SettlementPlan.TILE_ORCHARD -> placeOrchardColumn(level, pal, wx, wz, clip, rng, flags);
+                    case SettlementPlan.TILE_ORCHARD -> {
+                        if (!isOrchardTreeCenter(wx, wz)) placeOrchardColumn(level, plan, pal, wx, wz, clip, rng, flags);
+                    }
                     case SettlementPlan.TILE_PEN -> placePenColumn(level, plan, pal, wx, wz, clip, rng, flags);
-                    case SettlementPlan.TILE_PALISADE -> placePalisadeColumn(level, pal, wx, wz, clip, rng, flags);
-                    case SettlementPlan.TILE_HEDGE -> placeHedgeColumn(level, pal, wx, wz, clip, rng, flags);
+                    case SettlementPlan.TILE_PALISADE -> placePalisadeColumn(level, plan, pal, wx, wz, clip, rng, flags);
+                    case SettlementPlan.TILE_HEDGE -> placeHedgeColumn(level, plan, pal, wx, wz, clip, rng, flags);
                     default -> {}
                 }
+            }
+        }
+
+        // 1b. Orchard trees: a canopy reaches 2 blocks past its trunk, so also plant trees whose trunk is in a
+        //     neighbouring chunk (the clip keeps only this chunk's leaves). Without this every orchard tree on a
+        //     chunk border lost half its crown.
+        int ominX = Math.max(plan.mapOriginX, minX - 2), omaxX = Math.min(plan.mapOriginX + plan.mapSize - 1, maxX + 2);
+        int ominZ = Math.max(plan.mapOriginZ, minZ - 2), omaxZ = Math.min(plan.mapOriginZ + plan.mapSize - 1, maxZ + 2);
+        for (int wz = ominZ; wz <= omaxZ; wz++) {
+            for (int wx = ominX; wx <= omaxX; wx++) {
+                if (!isOrchardTreeCenter(wx, wz) || plan.tileAt(wx, wz) != SettlementPlan.TILE_ORCHARD) continue;
+                long colSeed = plan.seed ^ ((long) wx * 341873128712L) ^ ((long) wz * 132897987541L);
+                placeOrchardColumn(level, plan, pal, wx, wz, clip, RandomSource.create(colSeed), flags);
             }
         }
 
@@ -80,7 +98,7 @@ public final class SettlementTerrainBuilder {
         }
     }
 
-    private static int findNaturalGroundY(LevelAccessor level, int wx, int wz, int fallbackY) {
+    static int findNaturalGroundY(LevelAccessor level, int wx, int wz, int fallbackY) {
         int top = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, wx, wz) - 1;
         if (top < 50 || top > 260) return fallbackY;
         // Walk down through foliage/logs/flowers/snow to find real terrain soil/rock
@@ -95,7 +113,7 @@ public final class SettlementTerrainBuilder {
         return fallbackY;
     }
 
-    private static boolean isTerrainGround(BlockState st) {
+    static boolean isTerrainGround(BlockState st) {
         return st.is(Blocks.GRASS_BLOCK) || st.is(Blocks.DIRT) || st.is(Blocks.COARSE_DIRT)
                 || st.is(Blocks.PODZOL) || st.is(Blocks.ROOTED_DIRT) || st.is(Blocks.SAND)
                 || st.is(Blocks.RED_SAND) || st.is(Blocks.GRAVEL) || st.is(Blocks.STONE)
@@ -235,10 +253,15 @@ public final class SettlementTerrainBuilder {
         }
     }
 
-    private static void placeOrchardColumn(LevelAccessor level, BiomeCivPalette pal,
+    private static boolean isOrchardTreeCenter(int wx, int wz) {
+        return Math.floorMod(wx, 5) == 2 && Math.floorMod(wz, 5) == 2;
+    }
+
+    private static void placeOrchardColumn(LevelAccessor level, SettlementPlan plan, BiomeCivPalette pal,
                                            int wx, int wz, @Nullable BoundingBox clip, RandomSource rng, int flags) {
-        int y = findNaturalGroundY(level, wx, wz, 64);
-        if (Math.floorMod(wx, 5) == 2 && Math.floorMod(wz, 5) == 2) {
+        // Was a hard-coded fallback of 64: above y=78 the search started inside the hill and buried the trees.
+        int y = findNaturalGroundY(level, wx, wz, plan.heightAt(wx, wz));
+        if (isOrchardTreeCenter(wx, wz)) {
             // Plant a tidy orchard tree
             int h = 4 + rng.nextInt(2);
             for (int dy = 1; dy <= h; dy++) {
@@ -277,9 +300,9 @@ public final class SettlementTerrainBuilder {
         }
     }
 
-    private static void placePalisadeColumn(LevelAccessor level, BiomeCivPalette pal,
+    private static void placePalisadeColumn(LevelAccessor level, SettlementPlan plan, BiomeCivPalette pal,
                                             int wx, int wz, @Nullable BoundingBox clip, RandomSource rng, int flags) {
-        int y = findNaturalGroundY(level, wx, wz, 64);
+        int y = findNaturalGroundY(level, wx, wz, plan.heightAt(wx, wz));
         int h = 3 + rng.nextInt(2);
         for (int dy = 1; dy <= h; dy++) {
             set(level, clip, wx, y + dy, wz, pal.frameLog(), flags);
@@ -287,10 +310,10 @@ public final class SettlementTerrainBuilder {
         set(level, clip, wx, y + h + 1, wz, pal.fenceBlock().defaultBlockState(), flags);
     }
 
-    private static void placeHedgeColumn(LevelAccessor level, BiomeCivPalette pal,
+    private static void placeHedgeColumn(LevelAccessor level, SettlementPlan plan, BiomeCivPalette pal,
                                          int wx, int wz, @Nullable BoundingBox clip, RandomSource rng, int flags) {
         if (rng.nextInt(6) == 0) return; // Organic gaps so hedges fade naturally into meadow
-        int y = findNaturalGroundY(level, wx, wz, 64);
+        int y = findNaturalGroundY(level, wx, wz, plan.heightAt(wx, wz));
         BlockState leaf = pal.hedgeLeaves().hasProperty(LeavesBlock.PERSISTENT)
                 ? pal.hedgeLeaves().setValue(LeavesBlock.PERSISTENT, true) : pal.hedgeLeaves();
         set(level, clip, wx, y + 1, wz, leaf, flags);

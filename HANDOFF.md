@@ -5810,3 +5810,24 @@ Seed 2 (`0x99F8E7D6C5B4A321`, `forest_edge`, northern lake bay, 36 buildings, 11
   - 18 new Aurelline Mural Tablets (`lore.projectzero.aurelline.mural_6..23`, keeping Claude's finished `mural_0..5` untouched)
 
 ---
+
+---
+
+### Session Log — 2026-12-11 (Claude: village trees and terrain fix)
+
+**Context & Direction Check**
+- Owner, after playtesting Settlements v2: "conform to the landscape, not let the trees overwrite the village." Gemini had read "integrate with the terrain" as biome palettes plus "existing trees outside lots/roads are preserved", and lot prep explicitly "never wipes trees". In worldgen, trees are placed after structures (`vegetal_decoration` runs after `surface_structures`), so trunks rooted in gardens and leaves filled houses; live builds (spawn town, `/pz town build`) were built straight into existing forest.
+
+**Changes Made**
+- `worldgen/civ/SettlementVegetationGuard` (new): removes natural trees (log clusters touching non-persistent leaves only, never logs inside building footprints +2, palisades, bridges, roads, square, pens or orchard tree spots; upright logs standing on stone/planks are never treated as trees), loose natural leaves, vines, cocoa, bee nests and huge mushrooms from every planned tile (+1) and lot `worldBounds()`. Our orchard/hedge leaves are persistent and stay.
+- `worldgen/civ/SettlementTreeCleanup` (new) + `TownEvents.onChunkLoad`: new chunks with a Frontier Town reference are queued on `ChunkEvent.Load` (isNewChunk) and cleaned 4 per tick once full (all neighbours have finished features by then). Touches only loaded chunks, flags `UPDATE_CLIENTS | UPDATE_KNOWN_SHAPE`.
+- `SettlementBuilder.buildLive`: runs the guard over the whole town before placing anything.
+- `worldgen/civ/SettlementGrading` (new), called first in `SettlementTerrainBuilder.placeTerrainOverlay`: 5-block smoothstep ring around each lot from floor height to natural ground (cut uphill, bank downhill), skipping planned tiles, cliffs > 9 blocks and water. Replaces the vertical uphill cut + stone collar look and buries the bare downhill piers.
+- `SettlementTerrainBuilder`: orchard, palisade and hedge columns used a hard-coded fallback height of 64, so above y≈78 the ground search started inside the hill and buried them; now use `plan.heightAt`. Orchard trees whose trunk is in a neighbouring chunk are now planted from every chunk they reach (before, every tree on a chunk border lost half its crown).
+- `SettlementStructurePieces.TerrainPiece`: getters for anchor, seed, tier.
+
+**Verification Executed**
+- Sandbox cannot reach maven.minecraftforge.net; build runs on the owner's PC.
+
+**Remaining Recommendations**
+- In-game check on a fresh world: spawn town and a worldgen town in a forest biome; look for leftover floating leaves at the town edge (canopy BFS reaches 6 leaves out, but leaves in unloaded neighbour chunks are skipped).

@@ -51,6 +51,11 @@ public final class SettlementBuilder {
                 level.getChunkSource().getGenerator(), level, level.getChunkSource().randomState());
         SettlementPlan plan = SettlementPlanner.plan(sampler, anchor.getX(), anchor.getZ(), seed, tier);
 
+        // 0. The land here already has its trees: clear natural trees and foliage from the town footprint
+        int cleared = SettlementVegetationGuard.clearNatural(level, plan, null, p -> true,
+                net.minecraft.world.level.block.Block.UPDATE_CLIENTS);
+        ProjectZero.LOGGER.debug("Cleared {} natural tree/foliage blocks from '{}'", cleared, townName);
+
         // 1. Place roads, bridges, market square, terraced farms, orchards, pens, hedges, lamps & benches
         SettlementTerrainBuilder.placeTerrainOverlay(level, plan, null);
 

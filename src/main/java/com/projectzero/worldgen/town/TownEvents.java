@@ -26,8 +26,19 @@ public final class TownEvents {
 
     @SubscribeEvent
     public static void onLevelTick(TickEvent.LevelTickEvent.Post event) {
-        if (event.level instanceof ServerLevel sLevel && sLevel.getGameTime() % 20 == 0) {
-            TownService.tickPendingWorldgenTowns(sLevel);
+        if (event.level instanceof ServerLevel sLevel) {
+            com.projectzero.worldgen.civ.SettlementTreeCleanup.tick(sLevel);
+            if (sLevel.getGameTime() % 20 == 0) {
+                TownService.tickPendingWorldgenTowns(sLevel);
+            }
+        }
+    }
+
+    /** New chunks inside a worldgen town get the trees that grew into it removed (see SettlementTreeCleanup). */
+    @SubscribeEvent
+    public static void onChunkLoad(net.minecraftforge.event.level.ChunkEvent.Load event) {
+        if (event.isNewChunk() && event.getLevel() instanceof ServerLevel sLevel) {
+            com.projectzero.worldgen.civ.SettlementTreeCleanup.onNewChunk(sLevel, event.getChunk());
         }
     }
 
