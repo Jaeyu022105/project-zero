@@ -269,6 +269,8 @@ public final class PlayerPoses {
     public static final Key[] USE_LEATHER_SATCHEL = placement(0.08F, 0.13F, -2F, 196F);
     public static final Key[] USE_HUNTERS_PACK = placement(-0.12F, 0.19F, -3F, 208F);
     public static final Key[] USE_RANK_PACK = placement(-0.24F, 0.30F, -5F, 222F);
+    public static final Key[] USE_STILLWATER_DRAUGHT = placement(-0.18F, 0.12F, -2F, 170F);
+    public static final Key[] USE_BRIAR_HEARTWOOD = placement(0.14F, 0.22F, 3F, 185F);
     public static final Key[] USE_REGIONAL_MAP = {
             k(0.12F, -1.35F, -0.22F, 0.06F, -0.38F, 0F, -0.12F, 0.08F, -2F, 0.14F, 0.10F, 0.02F, -18, 5, 0),
             k(0.38F, -1.72F, -0.08F, 0.02F, -0.54F, 0F, -0.08F, -0.06F, 3F, 0.18F, 0.08F, -0.12F, -45, 0, 0),
@@ -344,6 +346,8 @@ public final class PlayerPoses {
         if (item == com.projectzero.registry.ModItems.LEATHER_SATCHEL.get()) return USE_LEATHER_SATCHEL;
         if (item == com.projectzero.registry.ModItems.HUNTERS_PACK.get()) return USE_HUNTERS_PACK;
         if (item == com.projectzero.registry.ModItems.RANK_PACK.get()) return USE_RANK_PACK;
+        if (item == com.projectzero.registry.ModItems.STILLWATER_DRAUGHT.get()) return USE_STILLWATER_DRAUGHT;
+        if (item == com.projectzero.registry.ModMaterials.BRIAR_HEARTWOOD.get()) return USE_BRIAR_HEARTWOOD;
         if (item == com.projectzero.registry.ModItems.REGIONAL_MAP.get()) return USE_REGIONAL_MAP;
         if (item instanceof net.minecraft.world.item.BlockItem) return PLACE;
         return TAP;

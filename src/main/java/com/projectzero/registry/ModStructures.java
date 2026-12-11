@@ -32,4 +32,9 @@ public final class ModStructures {
             TYPES.register("frontier_town", () -> () -> FrontierTownStructure.CODEC);
     public static final RegistryObject<StructurePieceType> FRONTIER_TOWN_PIECE =
             PIECES.register("frontier_town", () -> (StructurePieceType) FrontierTownPiece::new);
+
+    public static final RegistryObject<StructureType<com.projectzero.towers.FloorTowerStructure>> FLOOR_TOWER =
+            TYPES.register("floor_tower", () -> () -> com.projectzero.towers.FloorTowerStructure.CODEC);
+    public static final RegistryObject<StructurePieceType> FLOOR_TOWER_PIECE =
+            PIECES.register("floor_tower", () -> (StructurePieceType) com.projectzero.towers.FloorTowerPiece::new);
 }

@@ -222,6 +222,8 @@ public final class ModCreativeTabs {
                         output.accept(ModItems.WYVERNHIDE_BOOTS.get());
                         output.accept(ModItems.WYVERN_BONE_SPEAR.get());
                         output.accept(ModItems.WYVERN_BONE_GREATSWORD.get());
+                        output.accept(ModItems.STILLWATER_DRAUGHT.get());
+                        output.accept(ModMaterials.BRIAR_HEARTWOOD.get());
                         output.accept(ModItems.APPRENTICE_WAND.get());
                         output.accept(ModItems.APPRENTICE_STAFF.get());
                         output.accept(ModItems.APPRENTICE_TOME.get());

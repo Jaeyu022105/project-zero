@@ -282,6 +282,42 @@ public final class StoryService {
         applyHandlerResult(player, act, step, state, handler.onHiddenTrialResult(player, act, step, state, section, outcome));
     }
 
+    /** Called when a player enters a floor of a floor tower (e.g. Thornkeep floor 5 Briarhold intro). */
+    public static void onEnterTowerFloor(ServerPlayer player, String towerId, int floorNumber) {
+        if (!isEnabled(player) || towerId == null) return;
+        if ("thornkeep".equals(towerId) && floorNumber == 5) {
+            PlayerStory state = PlayerStory.get(player);
+            if (!state.hasFlag("thornkeep_entered_floor5")) {
+                state.setFlag("thornkeep_entered_floor5", true);
+                PlayerStory.saveTo(player, state);
+                StoryVoiceQueue.enqueueLines(player, List.of(
+                        "story.projectzero.step.the_heart.enter1",
+                        "story.projectzero.step.the_heart.enter2"
+                ), false);
+            }
+        }
+    }
+
+    /** Called when a player participates in clearing a floor of a floor tower (§21c, Act III). */
+    public static void onTowerFloorCleared(ServerPlayer player, String towerId, int floorNumber, boolean firstForPlayer) {
+        if (towerId == null) return;
+        PlayerStory state = PlayerStory.get(player);
+        String flag = towerId + "_floor_" + floorNumber;
+        if (state.setFlag(flag, true)) {
+            PlayerStory.saveTo(player, state);
+        }
+        if ("thornkeep".equals(towerId) && floorNumber >= 1 && floorNumber <= 4 && firstForPlayer && isEnabled(player)) {
+            StoryVoiceQueue.enqueueLines(player, List.of("story.projectzero.step.the_climb.floor_" + floorNumber), false);
+        }
+        if (!isEnabled(player)) return;
+        StoryAct act = StoryRegistry.act(state.currentAct());
+        StoryStep step = act == null ? null : act.stepById(state.currentStep());
+        if (act == null || step == null) return;
+        StoryObjectiveHandler handler = StoryObjectiveRegistry.get(step.objectiveType());
+        if (handler == null) return;
+        applyHandlerResult(player, act, step, state, handler.onTowerFloorCleared(player, act, step, state, towerId, floorNumber));
+    }
+
     public static void onLevelUp(ServerPlayer player, int newLevel) {
         if (!isEnabled(player)) return;
         PlayerStory state = PlayerStory.get(player);

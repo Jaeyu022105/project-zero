@@ -114,6 +114,8 @@ public final class MaterialRules {
             new PartDrop(ModMaterials.WYVERN_SCALE, 0.55F),
             new PartDrop(ModMaterials.WYVERN_HIDE, 0.55F),
             new PartDrop(ModMaterials.WYVERN_BONE, 0.50F));
+    private static final List<PartDrop> BRIARHOLD_DROPS = List.of(
+            new PartDrop(ModMaterials.BRIAR_HEARTWOOD, BOSS_PART_CHANCE));
 
     private static final Map<EntityType<?>, List<PartDrop>> VANILLA_PART_DROPS = Map.ofEntries(
             Map.entry(EntityType.WOLF, BEAST_DROPS), Map.entry(EntityType.FOX, BEAST_DROPS),
@@ -170,6 +172,7 @@ public final class MaterialRules {
                 Map.entry(ModMaterials.WYVERN_SCALE.get(), 38),
                 Map.entry(ModMaterials.WYVERN_HIDE.get(), 42),
                 Map.entry(ModMaterials.WYVERN_BONE.get(), 34),
+                Map.entry(ModMaterials.BRIAR_HEARTWOOD.get(), 68),
                 Map.entry(ModMaterials.MONSTER_CRYSTAL_E.get(), 40),
                 Map.entry(ModMaterials.MONSTER_CRYSTAL_D.get(), 80),
                 Map.entry(ModMaterials.MONSTER_CRYSTAL_C.get(), 160),
@@ -215,6 +218,7 @@ public final class MaterialRules {
         if (type == com.projectzero.registry.ModEntities.HEXWEAVER.get()
                 || type == com.projectzero.registry.ModEntities.DUSKBORN_SPELLBLADE.get()) return HEXWEAVER_DROPS;
         if (type == com.projectzero.registry.ModEntities.YOUNG_WYVERN.get()) return WYVERN_DROPS;
+        if (type == com.projectzero.registry.ModEntities.BRIARHOLD.get()) return BRIARHOLD_DROPS;
         return VANILLA_PART_DROPS.getOrDefault(type, List.of());
     }
 

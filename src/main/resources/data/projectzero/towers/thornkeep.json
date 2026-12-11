@@ -1,0 +1,130 @@
+{
+  "id": "thornkeep",
+  "name": "tower.projectzero.thornkeep",
+  "min_rank": "C",
+  "max_rank": "B",
+  "outer_radius": 21,
+  "floor_height": 16,
+  "floors": [
+    {
+      "floor": 1,
+      "name": "tower.projectzero.thornkeep.floor_1",
+      "theme": "rootcellar",
+      "mood": "overgrown",
+      "light_level": 6,
+      "ambient_particle": "minecraft:mycelium",
+      "rank": "C",
+      "guardian_pool": ["projectzero:rootwalker", "projectzero:thornwalker"],
+      "wave_count": 3,
+      "wave_size": 2,
+      "wave_interval_ticks": 600,
+      "boss": "projectzero:rootwalker",
+      "boss_name": "tower.projectzero.thornkeep.boss_1",
+      "boss_bars": 2,
+      "boss_scale": 1.65,
+      "rewards": {
+        "xp": 220,
+        "marks": 120,
+        "items": [
+          { "item": "projectzero:monster_crystal_c", "count": 1 }
+        ]
+      }
+    },
+    {
+      "floor": 2,
+      "name": "tower.projectzero.thornkeep.floor_2",
+      "theme": "flooded_hall",
+      "mood": "flooded",
+      "light_level": 8,
+      "ambient_particle": "minecraft:falling_water",
+      "rank": "C",
+      "guardian_pool": ["projectzero:bog_slime", "projectzero:brine_slime", "projectzero:snapjaw", "projectzero:spitbloom"],
+      "wave_count": 3,
+      "wave_size": 3,
+      "wave_interval_ticks": 560,
+      "boss": "projectzero:spore_mother",
+      "boss_name": "tower.projectzero.thornkeep.boss_2",
+      "boss_bars": 2,
+      "boss_scale": 1.15,
+      "rewards": {
+        "xp": 300,
+        "marks": 160,
+        "items": [
+          { "item": "projectzero:monster_crystal_c", "count": 1 }
+        ]
+      }
+    },
+    {
+      "floor": 3,
+      "name": "tower.projectzero.thornkeep.floor_3",
+      "theme": "thorn_barracks",
+      "mood": "cramped",
+      "light_level": 11,
+      "ambient_particle": "minecraft:smoke",
+      "rank": "B",
+      "guardian_pool": ["projectzero:orc_brute", "projectzero:orc_ravager", "projectzero:orc_bonecaller"],
+      "wave_count": 3,
+      "wave_size": 3,
+      "wave_interval_ticks": 540,
+      "boss": "projectzero:orc_warboss",
+      "boss_name": "tower.projectzero.thornkeep.boss_3",
+      "boss_bars": 2,
+      "boss_scale": 1.10,
+      "rewards": {
+        "xp": 400,
+        "marks": 220,
+        "items": [
+          { "item": "projectzero:monster_crystal_b", "count": 1 }
+        ]
+      }
+    },
+    {
+      "floor": 4,
+      "name": "tower.projectzero.thornkeep.floor_4",
+      "theme": "frost_gallery",
+      "mood": "frozen",
+      "light_level": 7,
+      "ambient_particle": "minecraft:snowflake",
+      "rank": "B",
+      "guardian_pool": ["projectzero:dusk_blade", "projectzero:dusk_archer", "projectzero:hexweaver"],
+      "wave_count": 3,
+      "wave_size": 3,
+      "wave_interval_ticks": 520,
+      "boss": "projectzero:dusk_warden",
+      "boss_name": "tower.projectzero.thornkeep.boss_4",
+      "boss_bars": 2,
+      "boss_scale": 1.70,
+      "rewards": {
+        "xp": 500,
+        "marks": 280,
+        "items": [
+          { "item": "projectzero:monster_crystal_b", "count": 1 }
+        ]
+      }
+    },
+    {
+      "floor": 5,
+      "name": "tower.projectzero.thornkeep.floor_5",
+      "theme": "thorn_crown",
+      "mood": "open_crown",
+      "light_level": 12,
+      "ambient_particle": "minecraft:spore_blossom_air",
+      "rank": "B",
+      "guardian_pool": ["projectzero:thornwalker", "projectzero:snapjaw"],
+      "wave_count": 4,
+      "wave_size": 2,
+      "wave_interval_ticks": 640,
+      "boss": "projectzero:briarhold",
+      "boss_name": "entity.projectzero.briarhold",
+      "boss_bars": 3,
+      "boss_scale": 1.0,
+      "rewards": {
+        "xp": 750,
+        "marks": 400,
+        "items": [
+          { "item": "projectzero:monster_crystal_b", "count": 2 }
+        ]
+      }
+    }
+  ]
+}

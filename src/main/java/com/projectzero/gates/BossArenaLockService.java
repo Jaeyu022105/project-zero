@@ -70,6 +70,59 @@ public final class BossArenaLockService {
     }
 
     private static final Map<UUID, OpenArena> OPEN_ARENAS = new ConcurrentHashMap<>();
+    /** Keyed sealed-mode door locks for non-dungeon boss arenas such as floor towers (§21c). */
+    private static final Map<String, List<BlockPos>> SEALED_DOORS = new ConcurrentHashMap<>();
+
+    /**
+     * Seals a list of doorway air positions using {@code projectzero:rift_seal} (sealed mode).
+     * Never seals a block a player is standing inside.
+     */
+    public static boolean lockPositions(ServerLevel level, String key, List<BlockPos> candidates) {
+        if (key == null || key.isEmpty() || candidates == null || candidates.isEmpty()) return false;
+        if (SEALED_DOORS.containsKey(key)) return false;
+
+        for (ServerPlayer player : level.players()) {
+            AABB box = player.getBoundingBox();
+            for (BlockPos pos : candidates) {
+                if (box.intersects(new AABB(pos))) return false;
+            }
+        }
+
+        BlockState seal = ModBlocks.RIFT_SEAL.get().defaultBlockState();
+        List<BlockPos> placed = new ArrayList<>();
+        for (BlockPos pos : candidates) {
+            if (level.isLoaded(pos) && level.getBlockState(pos).isAir()) {
+                level.setBlock(pos, seal, 3);
+                placed.add(pos.immutable());
+            }
+        }
+        if (placed.isEmpty()) return false;
+
+        SEALED_DOORS.put(key, List.copyOf(placed));
+        BlockPos mid = placed.get(placed.size() / 2);
+        level.playSound(null, mid.getX() + 0.5, mid.getY() + 0.5, mid.getZ() + 0.5,
+                SoundEvents.RESPAWN_ANCHOR_SET_SPAWN, SoundSource.BLOCKS, 1.0F, 0.7F);
+        return true;
+    }
+
+    /** Unlocks a previously sealed doorway registered under {@code key}. */
+    public static boolean unlockPositions(ServerLevel level, String key) {
+        List<BlockPos> placed = SEALED_DOORS.remove(key);
+        if (placed == null || placed.isEmpty()) return false;
+        BlockPos mid = placed.get(placed.size() / 2);
+        for (BlockPos pos : placed) {
+            if (level.isLoaded(pos) && level.getBlockState(pos).is(ModBlocks.RIFT_SEAL.get())) {
+                level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+            }
+        }
+        level.playSound(null, mid.getX() + 0.5, mid.getY() + 0.5, mid.getZ() + 0.5,
+                SoundEvents.GLASS_BREAK, SoundSource.BLOCKS, 0.9F, 0.85F);
+        return true;
+    }
+
+    public static boolean isKeyLocked(String key) {
+        return key != null && SEALED_DOORS.containsKey(key);
+    }
 
     /** Registers or updates an open boss arena (§23a: centre, radius, leash, reset). */
     public static OpenArena registerOpenArena(Mob boss, Vec3 center, double radius, int resetGraceTicks) {
@@ -153,6 +206,7 @@ public final class BossArenaLockService {
     @SubscribeEvent
     public static void onServerStopped(ServerStoppedEvent event) {
         OPEN_ARENAS.clear();
+        SEALED_DOORS.clear();
     }
 
     /**

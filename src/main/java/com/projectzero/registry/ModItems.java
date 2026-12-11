@@ -304,6 +304,10 @@ public final class ModItems {
     public static final RegistryObject<Item> WYVERN_BONE_GREATSWORD = ITEMS.register("wyvern_bone_greatsword",
             () -> new com.projectzero.mobs.wyvern.WyvernBoneWeaponItem(7, -3.0F, "tooltip.projectzero.wyvern_bone_greatsword"));
 
+    // ---- Thornkeep & Act III story item (TODO(claude-art)) ----
+    public static final RegistryObject<Item> STILLWATER_DRAUGHT = ITEMS.register("stillwater_draught",
+            com.projectzero.story.item.StillwaterDraughtItem::new);
+
     /** The core gem item for {@code element}, or null for Arcane (the default, no gem). */
     public static Item coreGem(com.projectzero.magic.MagicElement element) {
         return switch (element) {

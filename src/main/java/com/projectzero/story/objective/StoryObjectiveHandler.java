@@ -83,6 +83,12 @@ public interface StoryObjectiveHandler {
         return Result.UNCHANGED;
     }
 
+    /** Called when {@code player} participates in clearing floor {@code floorNumber} of {@code towerId}. */
+    default Result onTowerFloorCleared(ServerPlayer player, StoryAct act, StoryStep step, PlayerStory state,
+                                       String towerId, int floorNumber) {
+        return Result.UNCHANGED;
+    }
+
     /** Optional world marker position shown on the minimap and world map for this step. */
     default @Nullable BlockPos findMarker(ServerPlayer player, StoryAct act, StoryStep step) {
         return null;

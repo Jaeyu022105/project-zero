@@ -1,0 +1,8 @@
+{
+  "type": "projectzero:floor_tower",
+  "tower": "thornkeep",
+  "biomes": "#projectzero:has_structure/thornkeep",
+  "step": "surface_structures",
+  "spawn_overrides": {},
+  "terrain_adaptation": "none"
+}

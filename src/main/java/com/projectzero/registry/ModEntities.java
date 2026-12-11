@@ -492,6 +492,15 @@ public final class ModEntities {
                             .clientTrackingRange(16)
                             .build("hidden_warden"));
 
+    public static final RegistryObject<EntityType<com.projectzero.towers.boss.BriarholdEntity>> BRIARHOLD =
+            ENTITIES.register("briarhold",
+                    () -> EntityType.Builder.<com.projectzero.towers.boss.BriarholdEntity>of(
+                                    com.projectzero.towers.boss.BriarholdEntity::new, MobCategory.MONSTER)
+                            .sized(com.projectzero.towers.TowerRules.BRIARHOLD_WIDTH,
+                                    com.projectzero.towers.TowerRules.BRIARHOLD_HEIGHT)
+                            .clientTrackingRange(16)
+                            .build("briarhold"));
+
     private static RegistryObject<EntityType<AssociationStaffEntity>> registerStaff(String name, StaffRole role) {
         return ENTITIES.register(name,
                 () -> EntityType.Builder.<AssociationStaffEntity>of((t, l) -> new AssociationStaffEntity(t, l, role), MobCategory.CREATURE)
@@ -554,6 +563,7 @@ public final class ModEntities {
         event.put(STORY_HUNTER.get(), com.projectzero.story.npc.StoryHunterEntity.createAttributes().build());
         event.put(STONE_STATUE.get(), com.projectzero.gates.hidden.StoneStatueEntity.createAttributes().build());
         event.put(HIDDEN_WARDEN.get(), com.projectzero.gates.hidden.HiddenWardenEntity.createAttributes().build());
+        event.put(BRIARHOLD.get(), com.projectzero.towers.boss.BriarholdEntity.createAttributes().build());
     }
 
     @SubscribeEvent

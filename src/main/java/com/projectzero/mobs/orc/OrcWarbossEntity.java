@@ -138,7 +138,9 @@ public class OrcWarbossEntity extends AbstractOrcEntity implements LairLord {
     @Override
     public void startSeenByPlayer(ServerPlayer player) {
         super.startSeenByPlayer(player);
-        bossBar.addPlayer(player);
+        if (!this.getPersistentData().getBoolean(com.projectzero.towers.TowerRules.TAG_TOWER_BOSS)) {
+            bossBar.addPlayer(player);
+        }
     }
 
     @Override

@@ -71,6 +71,8 @@ public final class ModMaterials {
     public static final RegistryObject<Item> WYVERN_SCALE = material("wyvern_scale", "tooltip.projectzero.source.young_wyvern");
     public static final RegistryObject<Item> WYVERN_HIDE = material("wyvern_hide", "tooltip.projectzero.source.young_wyvern");
     public static final RegistryObject<Item> WYVERN_BONE = material("wyvern_bone", "tooltip.projectzero.source.young_wyvern");
+    // TODO(claude-art): draw Briar Heartwood material texture (cracked dark-thorn heartwood with green-gold sap veins).
+    public static final RegistryObject<Item> BRIAR_HEARTWOOD = material("briar_heartwood", "tooltip.projectzero.source.briarhold");
 
     public static final RegistryObject<Item> MONSTER_CRYSTAL_E = crystal("monster_crystal_e", Rarity.COMMON, false);
     public static final RegistryObject<Item> MONSTER_CRYSTAL_D = crystal("monster_crystal_d", Rarity.UNCOMMON, false);

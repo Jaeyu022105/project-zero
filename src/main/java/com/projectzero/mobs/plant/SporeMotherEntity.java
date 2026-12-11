@@ -300,7 +300,9 @@ public class SporeMotherEntity extends Monster implements EnemyAttackMob, LairLo
     @Override
     public void startSeenByPlayer(ServerPlayer player) {
         super.startSeenByPlayer(player);
-        bossBar.addPlayer(player);
+        if (!this.getPersistentData().getBoolean(com.projectzero.towers.TowerRules.TAG_TOWER_BOSS)) {
+            bossBar.addPlayer(player);
+        }
     }
 
     @Override

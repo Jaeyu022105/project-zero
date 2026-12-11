@@ -65,6 +65,7 @@ public final class EnemyReactions {
         if (e instanceof com.projectzero.sect.MistWraithEntity) return Blood.SNOW;
         if (e instanceof com.projectzero.mobs.ape.MistDoubleEntity) return Blood.SNOW;
         if (e instanceof com.projectzero.mobs.ape.MistMacaqueEntity || e instanceof com.projectzero.mobs.ape.HouzhanEntity) return Blood.RED;
+        if (e instanceof com.projectzero.towers.boss.BriarholdEntity) return Blood.LEAF;
         if (e instanceof AbstractSkeleton || e instanceof SkeletonHorse || e instanceof WitherBoss) return Blood.BONE;
         if (e instanceof MagmaCube || e instanceof Blaze) return Blood.EMBER;
         if (e instanceof Slime) return Blood.GOO;
