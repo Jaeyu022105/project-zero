@@ -623,7 +623,7 @@ Our biomes are placed with **TerraBlender** (`worldgen/ProjectZeroRegion`, weigh
 - The world has several **continents**. **Each continent is its own dimension** (owner and coordinator agreed 2026-11-27) with its own terrain, sky and **biome set**: today's biomes are split between continents, and each continent gets new biomes over time. The normal overworld is the first continent (TerraBlender only places biomes there); every other continent is its own dimension with its own data-driven biome layout.
 - You **choose which continent you spawn on**.
 - Planes are the only regular way between continents. Trains and subways stay inside one.
-- **5 mythical bosses per continent**, hidden: in ruins, in underground dungeons, under a civilization, under a shrine and so on. They are the hardest fights on each continent, Souls-style (section 10).
+- **3 to 5 mythical (world) bosses per continent** (owner 2026-12-12; the first continent has five, §22e; arenas and seal rules in §16i), hidden: in ruins, in underground dungeons, under a civilization, under a shrine and so on. They are the hardest fights on each continent, Souls-style (section 10).
 - **[Planned] Continents are progression, not shortcuts** (owner direction 2026-12-02). Travelling to a harder continent must not let a player beat its bosses early and skip to the end. Each continent has its own **attributes**, so it has to be prepared for and earned:
   - **Tier and level band:** each continent has a tier with a recommended level range (for example the first one 1-40, the next 30-70 and so on). Its gates, monsters and mythical bosses scale to that band, never down to the player.
   - **A hostile trait:** each continent has one environmental trait an unprepared player feels at once: mana pressure that drains MP and slows regeneration, scorching heat, killing cold, storms that strike metal armor, thin air on high ground, or a curse that weakens healing. Gear, consumables, a blessing or a skill made on an earlier continent counters it.
@@ -641,6 +641,89 @@ Our biomes are placed with **TerraBlender** (`worldgen/ProjectZeroRegion`, weigh
 - Rewards there are things nothing else in the mod gives (unique gear sets, rare skills, Monarch-tier materials).
 
 - **Open questions for the owner:** how many civilizations to start with, whether they can be hostile or at war, and whether reputation can be lost. New ones (2026-11-27): the currency's name; how many continents to start with; whether a train leaves after a time limit if a ticket holder never boards (multiplayer); whether land can be lost or taxed.
+
+### 16i. The progression road, structured (owner direction 2026-12-12)
+
+**[Planned] unless marked.** Owner, 2026-12-12: "this is the way the story goes progression." This section puts the owner's points in one order and ties them to the sections that already hold the details. Guilds, combat, mob drops and crafting are a separate talk and are left out on purpose.
+
+**The road in one line:** awaken in a Tier 1 town → ride the train up through Tier 2 and Tier 3 → reach the continent's Tier 4 capital → beat the continent's world bosses for its seal → fly out of the capital's airport to the next, harder continent → repeat → the hidden realms and the ending (§16h, §24d).
+
+#### 1. Continents: each one hard in its own way
+
+Builds on §16g (band, hostile trait, element and kind, seals) and §20 (continent select).
+- **Strengths and weaknesses:** every continent has a **strength** (what its land and monsters punish: a hostile trait plus the elements and damage kinds its monsters resist) and a **weakness** (what they are vulnerable to). The weakness is always something the player can only get on an earlier continent: a skill, an oil, a blessing, a gear set or the earlier seal's bonus. So the current loadout still *works* on a new continent, but it is hard until the player adapts. Nothing scales down to the player.
+- **Level bands (proposal, owner to approve):** bands overlap a little so the step up is felt but not a wall. They line up with the story acts (§24b):
+
+  | Continent | Band | Gate ranks mostly | Story |
+  |---|---|---|---|
+  | 1 (the overworld) | 1–50 | E–B | Acts I–III (Act III already ends at level 50, B rank) |
+  | 2 | 45–80 | B–A | Act IV, the Swarm Isle |
+  | 3 | 75–100 | A–S | ceiling-break quest at 100 (§2, §16 step 4) |
+  | 4+ and hidden realms | 100+ | S, Paragon | Act V and the ending |
+
+- **Conflict to settle:** §9's rank table runs E through S (levels 1–90+) on one world, and today every gate rank can roll on the overworld. With bands, each continent's gate roll is shifted into its band (§23b point 5 already plans this), so continent 1 rarely shows A/S gates. Story gates keep their own fixed ranks.
+
+#### 2. Getting around: licenses, trains, subways, airports
+
+Builds on §16c (hunter license), §16f (transport table) and §16a (tiers). Today only waypoint stones are built; `WorldMapMarkers` has a hook for routes.
+- **The hunter license is the travel pass.** Every ticket is checked against it at the station gate by a guard (§16b):
+
+  | Ride | Where | License needs (proposal) |
+  |---|---|---|
+  | Train | to the next tier up on the same continent | Tier 1→2: registered (E). Tier 2→3: D rank. Tier 3→4: C rank |
+  | Subway | stations near the continent's main biomes, inside Tier 2+ cities | registered; bigger cities have more lines |
+  | Plane | another continent | the **current continent's seal** stamped on the license (§16g), or a party member who has it |
+  | Waypoint stone | stones you've used | none, but **never across continents** (see conflict below) |
+
+- **Only the biggest civilization has an airport.** One Tier 4 capital per continent, and that capital is the only airport. So reaching the capital is a real milestone, not a detour.
+- **Stations are lots in the town plan:** Tier 1 gets a small train halt at the edge on the trade road, Tier 2 a train station, Tier 3 a central station plus subway entrances, Tier 4 a grand station, subway hub and the airport outside the walls. The tier generators reserve these lots now and the transport build fills them later.
+- **Conflict to settle:** §16f's waypoint stones may travel across natural skylit dimensions, and every continent is its own dimension (§16g). Left as is, a waypoint stone would skip the airport and the seal. Rule: waypoint stones only link stones on the **same continent**.
+- **Open question (from §16g):** can a player who chose a harder start (§20) fly *back* to an easier continent without its seal? Proposal: yes, return flights need no seal, only the ticket.
+
+#### 3. The plane ride and its secrets
+
+Builds on §16f (the cockpit takeover into the Upper or Under Reach, airport NPC clues). The owner wants secret mechanics on the plane; the cockpit stays the big one. Smaller ones, all unannounced and **[Idea]**:
+- **A sky gate outside the window:** on rare flights a gate opens in the clouds beside the plane. Anyone who jumps out with a way to land (or a wyvern, §23f) can clear it; the plane does not wait.
+- **The luggage hold:** a stowaway NPC hiding there starts a side quest on landing if you keep quiet about them.
+- **Night flights:** some routes fly through the next continent's hostile trait (a storm wall, cold, mana pressure) and show it as a preview through the windows before landing.
+
+#### 4. World bosses: 3 to 5 per continent, in bigger arenas
+
+Builds on §16g, §22e (the first continent's five mythical beasts) and §23a (open arenas, built).
+- **Count:** **3 to 5 world bosses per continent** (owner, 2026-12-12). This changes §16g's flat "5". The first continent keeps its five (Varghast, Trimaw, Nithrak, the Coil Beneath the Bay, Glasswing). Later continents pick 3, 4 or 5 to fit their size. The seal needs all of a continent's world bosses.
+- **The owner's examples are already on the list:** the giant chained wolf is **Varghast, the Unchained Wolf** (Chainpit crater) and the world-serpent-style boss is **the Coil Beneath the Bay** (Karst Tower Bay). Both keep their original names.
+- **Bigger arenas, some open:** biome lords use 30–60 block open arenas (§23a). World bosses get **80–150 block** arenas, and the fights that suit it are open: Varghast's crater widens as its chains break, the Coil's fight spans several karst towers and the sea between, Glasswing can take to the air over the tundra. Enclosed lairs stay for bosses that live underground (Nithrak's Root Hollow, Trimaw's vent cavern). The open-arena leash and reset rules from §23a apply, with a larger radius.
+- World bosses are still separate from biome lords (§22d, one per biome) and from dungeon bosses (inside gates, owner rule 2026-12-05).
+
+#### 5. Gates: random spawning and the gate types
+
+Builds on §9 and §23b. Owner, 2026-12-12: gates spawn randomly in the world. Read as a yes to §23b's direction (natural spawning on by default, per player, more when travelling, capped and spaced, rank shifted by danger and continent band). The exact numbers in §23b are still proposals.
+- **The types** (all in §9): normal gates by **rank** (E–S colour) and **size** (small, medium, large); **sea gates** over water; **ancient gates** as old ruins; **red gates** (B+ and look normal until they seal, Red gate rules v2); **hidden sections** behind the door in a boss cavern; **sealed zones** where a high gate swallows land; **dungeon breaks** when a gate is left too long; and **story gates** with fixed ranks.
+
+#### 6. Owning land: realtors, fiefdoms and builders
+
+Builds on §16e (realtors, builder schematics, hologram placement, worker NPCs) and §16b (NPC roles).
+- **Plots** inside a town come from the town's **realtor**. Tier 3+ realtors also sell apartments (§16e).
+- **Fiefdoms (new):** a large tract of land **outside** a city's walls, sold or granted by a **steward** NPC in a Tier 3 city or Tier 4 capital. Price and license rank rise with size. A fief is yours to settle: builders and workers come out to it, and over time a few NPC settlers can move in. Sealed zones and corruption never touch claimed plots or fiefs (§9).
+- **Builders** sell schematics and send workers, in towns and on fiefs.
+- **Open questions:** do fiefs pay or owe tax; can a fief be lost (unpaid tax, a dungeon break left uncleared on it, PvP); how big can a fief get; can a fief grow into its own Tier 1 town.
+
+#### 7. City generation and trees
+
+Builds on §16a rule 3. **[Built] for Tier 1:** `SettlementVegetationGuard` / `SettlementTreeCleanup` clear natural trees from every planned tile and lot so trees never overwrite the town; the town's own orchards and hedges stay, trees outside the footprint stay. Owner, 2026-12-12: remove the trees the village would have a hard time integrating.
+- **Tiers 2–4 use the same guard.** Their walls, roads, squares, station lots and the airport field are planned tiles too, so trees there are cleared.
+- **Possible refinement (owner to say):** today the guard clears *every* natural tree in the footprint. The owner's wording could also mean "keep the trees that fit": a lone small tree standing in a garden, the square's edge or open ground between lots could stay as a shade tree, while big and giant trees (mega oaks, giant bamboo, elder trees) and anything touching a lot, road or wall are always removed. Until the owner says so, the built rule (clear all) stands.
+
+#### Build order for this road
+
+1. Tier 2–4 towns with station, subway and airport lots reserved (in the current red-gate Gemini prompt, task 4).
+2. Natural gate spawning on, per §23b (needs the owner's yes on the numbers).
+3. Trains and the license check (Tier 1→4 on continent 1).
+4. Subways inside Tier 2+ towns.
+5. Realtors, plots, builders and schematics (§16e), then fiefdoms.
+6. World boss arenas resized and opened; seal on the license.
+7. Continent 2 as a dimension, the airport, the plane ride and its secrets; waypoint stones limited to one continent.
+8. More continents, then the hidden realms and Act V.
 
 ## 17. Art direction (owner direction 2026-11-27)
 
@@ -891,7 +974,7 @@ Pillars served: **bosses are fights** (every lord and beast is a Souls-style fig
 - **Three tiers of enemy:**
   1. **Monsters:** regular hostile mobs that spawn in their biomes, in camps and warrens, and inside gates whose world theme fits (§9).
   2. **Biome lords:** one boss per biome, living in a **lair** structure in that biome. Findable by exploring, posted as Association bounties (§16c) once the player's license rank matches.
-  3. **Mythical beasts:** the hidden **5 mythical bosses per continent** (§16g). Always S-rank for their continent, hidden in deep places, and the hardest fights in the game.
+  3. **Mythical beasts:** the hidden **3 to 5 mythical bosses per continent** (§16g, §16i). Always S-rank for their continent, hidden in deep places, and the hardest fights in the game.
 - **Dungeon bosses and world bosses are separate (owner 2026-12-05).** *Dungeon bosses* (the Riftbound Sentinel and later ones) live only inside gates and dungeons and come back with every new gate. *Biome lords* and *mythical beasts* (the continent bosses) **never spawn in a gate**: they live in the overworld in their own worldgen structures (Mistfall Cave, the Chainpit, the Root Hollow...), are fixed to that place, and are found by exploring. They share the enemy attack framework and the arena seal/reset, but not the gate code (`GateDungeonArena.createGateBoss` never picks one, and a dungeon break never releases one).
 - **Mob art overhaul (owner 2026-12-05, Claude's job).** The first framework mobs look wrong: their scale is off and their skins are flat 2D colour with no depth, on a stretched or shrunk human body. Every Project Zero mob needs its **own 3D model** built for its real anatomy (a hunched goblin with long arms and big ears, a hobgoblin with a heavy jaw and armour plates, the Sentinel as an armoured construct with crystal growths and a greatblade, the Scavenger as a lean four-limbed crawler), with layered parts (armour plates, horns, spikes, cloth, crystals) that stand off the body, and **shaded skins** (highlights, shadows, texture detail, at least 64x64 per part, more for bosses). No mob may be a scaled vanilla `HumanoidModel`. Scale follows the creature: goblins about 0.9-1.1 blocks tall, hobgoblins about 2.1, the Sentinel about 3.2. Still vanilla `ModelPart`s (no GeckoLib unless the owner allows it, §22g).
 - **Everything is animated** (AGENTS.md §4b): every mob below ships with idle, walk, run, every attack, hurt, stagger and death poses, plus a blood type (§10).
