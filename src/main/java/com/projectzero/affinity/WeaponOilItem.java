@@ -20,7 +20,7 @@ import java.util.List;
  * Consumable weapon oil (Sun, Frost, or Blight): hold in the offhand and a melee weapon in the
  * main hand, then right-click to coat the weapon with that element for 3 minutes (§22b).
  *
- * <p>TODO(claude-art): replace placeholder 16x16 oil vial icons.
+ * <p>Art: oil vial icons from tools/textures/kit_items.py.
  */
 public class WeaponOilItem extends Item {
     private final DamageTag element;

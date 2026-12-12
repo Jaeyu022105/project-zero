@@ -5854,3 +5854,27 @@ Seed 2 (`0x99F8E7D6C5B4A321`, `forest_edge`, northern lake bay, 36 buildings, 11
 - The old red-world piece classes (`AqueductBridgePiece`, `ColossalTempleTreePiece`, `FloatingFragmentsPiece`, `LagoonTerrainPiece`, `SealedVaultPiece`, `StoneWheelPiece`, `SunkenColonnadePiece`, `TerracedCliffCityPiece`) are no longer called anywhere: v2 rebuilt every district from scratch in `DrownedColonnadeChunkBuilder`. Check in game that what the owner liked (aqueducts, cliff city, temple tree, fragments, stone wheels) still looks as good, then delete or reuse them.
 - Nobody has walked the v2 red world yet; the "audit clean" and timing claims are unchecked.
 - Tiers 2–4 are data only (as the prompt asked); cities/kingdoms don't generate yet.
+
+---
+
+### Session Log — 2026-12-12 (Claude: Gemini audit from the first prompt + mob/item/scaling art pass)
+
+**Context & Direction Check**
+- Owner asked to fix everything Gemini misunderstood since its first prompt, then polish the graphics and scaling of all mobs and items. Checked every `prompts/gemini-*.md` against what was built and against the owner rules (§22g: no mob may be a scaled HumanoidModel; every item has its own texture; no stripe-band textures). Wyverns and magic combat left alone.
+
+**Misunderstandings found and fixed**
+- Goblins, hobgoblins, Riftbound Sentinel, Rift Scavenger and Mist Wraith were still scaled player models; the Sentinel was a player model ×3.05 (5.7 blocks). The four Drowned Colonnade mobs used vanilla drowned/stray skins; stone statues and the Trial Warden reused the Sentinel skin; the Proving Shade used the enderman texture (wrong layout) with a stray overlay; Briarhold was the Rootwalker with its skin. Weapons were vanilla stand-ins (string as a sling, trident spear, sticks as staffs).
+  - New kin system: `tools/mobs/kin.py` generates `KinLayers.java` + `textures/entity/kin/*.png` (+ `_glow`). `KinModel` keeps the six humanoid bones so `GoblinPoses`/`HobgoblinPoses`/`SentinelPoses`/`ScavengerPoses`/`MistWraithPoses` still drive attacks, but remaps them to each build's own joints; `sway_`/`ear_`/`wisp_`/`spin_` parts get secondary motion. `KinPoses` adds poses for Chorister, Lancer, Magistrate, Gull-wraith (arms are wings) and the Warden (seals hide as they break). `KinRenderers` registers all 16. Weapons are modelled; the stand-in items are no longer drawn (Cutter still shows its stolen off-hand stack).
+  - 11 old renderers and 9 old flat textures deleted; `mist_wraith.png` kept for `MistDoubleRenderer`.
+- Scaling: Trial Warden hitbox 6.08 blocks while its body drew ~4.2 and its seals sat at 1.3/2.0 → `WARDEN_HEIGHT = 1.35 × WARDEN_SCALE` (3.0). Scavenger hitbox 1.45 → 1.05 (a crawler). `RENDER_SCALE` removed from goblin/hobgoblin/scavenger/sentinel rules (models are built at true size; Sentinel 2.9 blocks incl. crystals).
+- Briarhold: own model from `tools/mobs/treant.py briarhold()` (`BriarholdModel`, seed-core eyes, brambles, thorns, vines). Proving Shade: own faceless skin + glow (`tools/textures/proving_shade.py`). Monolith Giant / Skyridge Colossus: repainted through `kin.paint` instead of flat horizontal bands (geometry unchanged).
+- Items: 67 placeholder icons redrawn and 3 new (`briar_heartwood`, `guild_hall_charter`, `stillwater_draught` borrowed thornwalker bark / association charter / the vanilla XP bottle) via `tools/textures/kit_items.py` (`--sheet out.png` for a contact sheet). `monster_crystal_[a-es]` added to `check_unique.py` SAME_NATURE. Matching `TODO(claude-art)` markers removed.
+
+**Verification Executed**
+- Sandbox can't reach maven.minecraftforge.net, so nothing here is compiled. Build on the owner's PC (`build-main.bat`). Read through the new Java for signatures (ItemInHandLayer.renderArmWithItem, EyesLayer, getRenderType, ModelPart.getInitialPose) and dangling references; none found.
+- `check_unique.py`: 12 clash groups, all older than this session (13 before); the non-magic ones are the Baobab/Skywood/Thornwood wood sets, Hunter's Pack/Leather Satchel and kite shield back/Mirrorwall.
+- Previews: `/mnt/project-files/previews/art-pass-2026-12-12/`.
+
+**Remaining Recommendations**
+- In game: check each kin mob's attack poses read well on the new joints (especially the Scavenger, whose arms are forelegs, and the Gull-wraith wings), the Cutter's held stolen item position, and the Warden seals vs. hitbox parts.
+- Still open from the 12-11 review: vault mini-bosses have no move sets; orphaned red-world piece classes; civ tiers 2–4 data only.

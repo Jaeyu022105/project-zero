@@ -62,7 +62,7 @@ public final class TowerRules {
     public static final String TAG_TOWER_FLOOR = ProjectZero.MOD_ID + ":tower_floor";
 
     // ---- Briarhold, the Tower's Heart (B rank, Plant; §21c) ----
-    /** Placeholder scale on RootwalkerModel (~5.4 blocks tall). TODO(claude-art): tune once custom 3D model lands. */
+    /** Scale on the treant-skeleton Briarhold model (~5.4 blocks tall, matching the hitbox below). */
     public static final float BRIARHOLD_SCALE = 1.95F;
     public static final float BRIARHOLD_WIDTH = 2.25F;
     public static final float BRIARHOLD_HEIGHT = 5.40F;

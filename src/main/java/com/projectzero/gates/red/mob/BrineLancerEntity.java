@@ -34,7 +34,7 @@ import net.minecraft.world.phys.Vec3;
 /**
  * Brine Lancer ({@code projectzero:brine_lancer}) — coral-crusted spear warden fighting in the
  * shallows of The Drowned Colonnade, pulling players off sandbars into deep lagoon channels (§9).
- * TODO(claude-art): coral-encrusted Aurelline spear warden model and texture.
+ * Art: kin model from tools/mobs/kin.py (KinRenderers).
  */
 public class BrineLancerEntity extends Monster implements EnemyAttackMob {
     public static final String MOB_KEY = "brine_lancer";

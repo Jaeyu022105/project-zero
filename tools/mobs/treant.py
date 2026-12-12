@@ -354,6 +354,66 @@ def paint(root: Part, tw: int, th: int, seed: int, eye_mat="eye"):
     return Image.fromarray(img, "RGBA"), Image.fromarray(eyes, "RGBA")
 
 
+# ------------------------------------------------------------------ Briarhold (Thornkeep crown boss)
+
+# Briarhold is drawn on the Rootwalker skeleton (same part names, so TreantModel and the boss's own poses in
+# BriarholdRenderer drive it) but it is a different creature: a hunched knot of black-green thornwood and
+# braided vine, thorns standing off every limb, bramble clumps instead of leaves, and a cracked seed core in
+# its chest that glows green-gold (brighter when the core is exposed). Shown at TowerRules.BRIARHOLD_SCALE.
+BRIAR_PAL = {
+    "bark": ((52, 62, 44), (74, 86, 60), (30, 36, 26)),               # black-green thornwood
+    "bark_dark": ((32, 38, 28), (46, 54, 38), (18, 22, 16)),
+    "root": ((70, 84, 48), (96, 112, 64), (42, 52, 30)),              # braided vine
+    "heart": ((196, 188, 140), (222, 214, 170), (140, 130, 92)),      # pale thorn tips
+    "moss": ((86, 104, 52), (112, 134, 70), (56, 70, 34)),
+    "moss_dark": ((54, 70, 36), (72, 92, 48), (32, 44, 22)),
+    "lichen": ((150, 70, 96), (182, 98, 124), (104, 44, 66)),          # wine-red bramble flowers
+    "leaf": ((48, 72, 40), (68, 96, 54), (28, 44, 24)),
+    "leaf_dark": ((34, 52, 32), (48, 70, 44), (18, 30, 18)),
+    "eye": ((200, 210, 90), (246, 250, 160), (90, 100, 20)),          # green-gold seed light
+}
+
+
+def briarhold() -> Part:
+    root = rootwalker()
+    parts = {p.name: p for p in root.walk()}
+    chest, torso = parts["chest"], parts["torso"]
+    # the seed core, cracked open in the chest
+    chest.box("bark_dark", -3.6, -9.2, -5.6, 7.2, 7.2, 1.0)
+    chest.box("eye", -2.6, -8.2, -6.0, 5.2, 5.2, 0.8)
+    chest.box("eye", -0.5, -10.6, -5.3, 1.0, 2.6, 0.4)                 # veins of light running out of it
+    chest.box("eye", 2.4, -6.4, -5.3, 2.4, 0.8, 0.4)
+    chest.box("eye", -4.8, -5.2, -5.3, 2.4, 0.8, 0.4)
+    torso.box("eye", -0.4, -11.0, -4.3, 0.8, 4.0, 0.4)
+    # bramble instead of leaves: smaller dark clumps with flowers
+    for i in range(4):
+        lf = parts[f"leaves_{i}"]
+        for b in lf.boxes:
+            b.x, b.z, b.w, b.d = b.x * 0.7, b.z * 0.7, b.w * 0.7, b.d * 0.7
+            b.mat = "leaf_dark" if b.mat == "leaf" else "leaf"
+        lf.box("lichen", -1.2, -3.4, -1.2, 2.4, 1.2, 2.4)
+    # thorns standing off the limbs and trunk, every one pointing outward
+    rng = random.Random(23)
+    for name, n, half, length in (("chest", 7, 6.5, 11), ("torso", 5, 5.0, 12), ("left_arm", 4, 2.3, 12),
+                                  ("right_arm", 4, 2.3, 12), ("left_forearm", 4, 2.0, 12), ("right_forearm", 4, 2.0, 12),
+                                  ("left_thigh", 3, 2.6, 8), ("right_thigh", 3, 2.6, 8), ("left_shin", 2, 2.2, 7),
+                                  ("right_shin", 2, 2.2, 7)):
+        par = parts[name]
+        for k in range(n):
+            ang = rng.uniform(0, 2 * math.pi)
+            y = (-rng.uniform(1, length - 1)) if name in ("chest", "torso") else rng.uniform(1, length - 1)
+            x, z = math.cos(ang) * half, math.sin(ang) * half
+            th = par.add(Part(f"{name}_thorn_{k}", (x, y, z), (math.sin(ang) * 1.2, 0, -math.cos(ang) * 1.2)))
+            ln = rng.uniform(1.6, 3.0)
+            th.box("heart", -0.4, -ln, -0.4, 0.8, ln, 0.8)
+    # vines hanging from the shoulders and chest
+    for k, (x, z, ln) in enumerate(((-5.0, -4.0, 9.0), (4.6, -3.6, 7.0), (-1.4, 4.8, 8.0), (6.0, 2.0, 6.0))):
+        v = chest.add(Part(f"vine_{k}", (x, -2.0, z), (0.05 * k, 0, 0)))
+        v.box("root", -0.5, 0, -0.5, 1.0, ln, 1.0)
+        v.box("lichen", -0.8, ln - 1.0, -0.8, 1.6, 1.4, 1.6)
+    return root
+
+
 # ------------------------------------------------------------------ output
 
 def write_java(path: Path, root: Part, tw: int, th: int):
@@ -370,6 +430,7 @@ MODELS = {
     "rootwalker": (rootwalker, "RootwalkerModel.java", (256, 128), "eye", 5),
     "old_mossback": (mossback, "OldMossbackModel.java", (256, 256), "eye_amber", 6),
     "root_boulder": (boulder, "RootBoulderModel.java", (64, 64), "eye", 7),
+    "briarhold": (briarhold, "BriarholdModel.java", (256, 128), "eye", 8),
 }
 
 
@@ -382,7 +443,12 @@ def main():
     for name, (fn, java, (tw, th), eye_mat, seed) in MODELS.items():
         root = fn()
         rows = pack(root, tw, th)
+        saved = dict(PAL)
+        if name == "briarhold":
+            PAL.update(BRIAR_PAL)
         tex, eyes = paint(root, tw, th, seed, eye_mat)
+        PAL.clear()
+        PAL.update(saved)
         tex.save(TEXDIR / f"{name}.png")
         if name != "root_boulder":
             eyes.save(TEXDIR / f"{name}_eyes.png")

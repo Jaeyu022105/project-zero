@@ -16,7 +16,6 @@ public final class HobgoblinRules {
     /** Normal-sized disciplined humanoid hitbox. */
     public static final float HITBOX_WIDTH = 0.7F;
     public static final float HITBOX_HEIGHT = 2.0F;
-    public static final float RENDER_SCALE = 1.0F;
 
     /** Slower, steady march speed. */
     public static final double MOVEMENT_SPEED = 0.25;

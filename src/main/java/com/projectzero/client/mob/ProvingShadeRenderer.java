@@ -1,5 +1,7 @@
 package com.projectzero.client.mob;
 
+import com.projectzero.ProjectZero;
+
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.projectzero.gates.proving.ProvingShadeEntity;
@@ -15,13 +17,12 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.FastColor;
 
 /**
- * Placeholder renderer for **The Proving Shade** (§5): dark, faceless humanoid outline using
- * the player humanoid model with a black-and-white monochrome rim glow layer.
- * TODO(claude-art): bespoke faceless shadow-mirror silhouette model & monochrome shimmer shader/texture.
+ * The Proving Shade (§5). Faceless shadow skin and pale seam glow from {@code tools/textures/proving_shade.py}; it keeps the player model so it
+ * moves and holds its copied weapon exactly like the challenger.
  */
 public class ProvingShadeRenderer extends HumanoidMobRenderer<ProvingShadeEntity, PlayerModel<ProvingShadeEntity>> {
-    private static final ResourceLocation BASE = ResourceLocation.withDefaultNamespace("textures/entity/enderman/enderman.png");
-    private static final RenderType GLOW = RenderType.eyes(ResourceLocation.withDefaultNamespace("textures/entity/skeleton/stray_overlay.png"));
+    private static final ResourceLocation BASE = ProjectZero.id("textures/entity/proving_shade.png");
+    private static final RenderType GLOW = RenderType.eyes(ProjectZero.id("textures/entity/proving_shade_glow.png"));
 
     public ProvingShadeRenderer(EntityRendererProvider.Context ctx) {
         super(ctx, new PlayerModel<>(ctx.bakeLayer(ModelLayers.PLAYER), false), 0.55F);

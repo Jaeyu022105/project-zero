@@ -1,6 +1,6 @@
 {
   "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "projectzero:item/thornwalker_bark"
+    "layer0": "projectzero:item/briar_heartwood"
   }
 }

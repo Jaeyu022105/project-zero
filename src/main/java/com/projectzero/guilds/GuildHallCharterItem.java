@@ -19,7 +19,7 @@ import java.util.List;
 /**
  * Guild Hall Charter item bought at the Association receptionist once a guild is founded (§23d).
  * Marks a chunk-sized guild hall claim (outside Frontier Towns and other claims) and grants a Guild Chest.
- * TODO(claude-art): dedicated 16x16 Guild Hall Charter parchment texture and item model.
+ * Art: own 16x16 parchment icon from tools/textures/kit_items.py.
  */
 public class GuildHallCharterItem extends Item {
     public GuildHallCharterItem(Properties properties) {

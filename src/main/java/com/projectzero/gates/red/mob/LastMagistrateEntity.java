@@ -56,7 +56,7 @@ import java.util.List;
  *   <li><b>30% Waterfall Curtain</b>: on final bar at 30% HP, tears the waterfall behind its throne into a pushing water curtain.</li>
  * </ul>
  *
- * <p>TODO(claude-art): towering cracked-marble & verdigris-bronze judge model holding a broken stone scale.
+ * <p>Art: kin model from tools/mobs/kin.py (KinRenderers).
  */
 public class LastMagistrateEntity extends Monster implements EnemyAttackMob, FloorBossBehavior {
     public static final String MOB_KEY = "last_magistrate";

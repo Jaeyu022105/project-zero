@@ -17,9 +17,6 @@ public final class GoblinRules {
     public static final float HITBOX_WIDTH = 0.6F;
     public static final float HITBOX_HEIGHT = 1.2F;
 
-    /** Placeholder humanoid model scale. */
-    public static final float RENDER_SCALE = 0.65F;
-
     /** Fast, skittish movement speed and aggro follow range. */
     public static final double MOVEMENT_SPEED = 0.33;
     public static final double FOLLOW_RANGE = 26.0;

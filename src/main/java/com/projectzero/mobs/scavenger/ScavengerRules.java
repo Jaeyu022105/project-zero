@@ -18,12 +18,9 @@ public final class ScavengerRules {
     /** Aggro follow range. */
     public static final double FOLLOW_RANGE = 28.0;
 
-    /** Hitbox dimensions (lean, hunched predator). */
+    /** Hitbox dimensions: a low four-limbed crawler (kin model, about one block to the top of its head). */
     public static final float HITBOX_WIDTH = 0.65F;
-    public static final float HITBOX_HEIGHT = 1.45F;
-
-    /** Placeholder model scale. */
-    public static final float RENDER_SCALE = 0.88F;
+    public static final float HITBOX_HEIGHT = 1.05F;
 
     /** At most this many scavengers near the same target may attack concurrently; the rest circle. */
     public static final int MAX_CONCURRENT_ATTACKERS = 2;

@@ -29,7 +29,7 @@ import net.minecraft.world.phys.Vec3;
 /**
  * Gull-wraith ({@code projectzero:gull_wraith}) — fast spectral seabird sweeping over the lagoon
  * of The Drowned Colonnade (§9). Circles high, dives in fast slashes, and climbs back out.
- * TODO(claude-art): pale-feathered spectral gull-wraith 3D model and textures.
+ * Art: kin model from tools/mobs/kin.py (KinRenderers).
  */
 public class GullWraithEntity extends Monster implements EnemyAttackMob {
     public static final String MOB_KEY = "gull_wraith";

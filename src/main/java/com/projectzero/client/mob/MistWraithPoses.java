@@ -8,7 +8,7 @@ import net.minecraft.util.Mth;
 /**
  * Placeholder floating spirit poses for {@link MistWraithEntity}.
  *
- * <p>TODO(claude-art): replace with custom translucent Mist Wraith model and flowing animations.
+ * <p>The body is the kin model (tools/mobs/kin.py); these poses drive its bones.
  */
 public final class MistWraithPoses {
     private MistWraithPoses() {}

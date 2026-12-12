@@ -18,19 +18,16 @@ import net.minecraft.util.FastColor;
 import net.minecraft.util.Mth;
 
 /**
- * Placeholder renderer for Briarhold, the Tower's Heart (DESIGN-DOCUMENT.md §21c).
- * Reuses the baked {@link RootwalkerModel#LAYER} skeleton through {@link TreantModel}
- * at Briarhold's scale, with hunched rooted posture on bars 1–2, walking stride on bar 3,
- * and an open chest glow during Seed Bloom.
- *
- * <p>TODO(claude-art): build dedicated 3D hunched thorned-vine + cracked green-gold seed-core model and textures.
+ * Briarhold, the Tower's Heart (DESIGN-DOCUMENT.md §21c): its own thorn-vine body and seed core
+ * ({@link BriarholdModel}, from {@code tools/mobs/treant.py}) on the treant skeleton, at Briarhold's scale,
+ * with hunched rooted posture on bars 1–2, walking stride on bar 3, and the seed core blazing during Seed Bloom.
  */
 public class BriarholdRenderer extends MobRenderer<BriarholdEntity, BriarholdRenderer.BriarholdPlaceholderModel> {
-    public static final ResourceLocation TEXTURE = ProjectZero.id("textures/entity/rootwalker.png");
-    private static final RenderType GLOW = RenderType.eyes(ProjectZero.id("textures/entity/rootwalker_eyes.png"));
+    public static final ResourceLocation TEXTURE = ProjectZero.id("textures/entity/briarhold.png");
+    private static final RenderType GLOW = RenderType.eyes(ProjectZero.id("textures/entity/briarhold_eyes.png"));
 
     public BriarholdRenderer(EntityRendererProvider.Context ctx) {
-        super(ctx, new BriarholdPlaceholderModel(ctx.bakeLayer(RootwalkerModel.LAYER)),
+        super(ctx, new BriarholdPlaceholderModel(ctx.bakeLayer(BriarholdModel.LAYER)),
                 1.0F * TowerRules.BRIARHOLD_SCALE);
         this.addLayer(new RenderLayer<>(this) {
             @Override
@@ -57,7 +54,7 @@ public class BriarholdRenderer extends MobRenderer<BriarholdEntity, BriarholdRen
         return TEXTURE;
     }
 
-    /** Zero-geometry adapter reusing {@link RootwalkerModel#LAYER} for Briarhold animations. */
+    /** Briarhold's poses on the treant bones. */
     public static final class BriarholdPlaceholderModel extends TreantModel<BriarholdEntity> {
         public BriarholdPlaceholderModel(ModelPart root) {
             super(root, root.getChild("hips").getChild("torso").getChild("chest").getChild("head"));

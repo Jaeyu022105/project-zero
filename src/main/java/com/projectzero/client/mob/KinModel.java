@@ -1,0 +1,153 @@
+package com.projectzero.client.mob;
+
+import com.mojang.blaze3d.vertex.PoseStack;
+import net.minecraft.client.model.HumanoidModel;
+import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.client.model.geom.PartPose;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.HumanoidArm;
+import net.minecraft.world.entity.Mob;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * Our own creature bodies on the humanoid skeleton (DESIGN-DOCUMENT §22g "Mob art overhaul"). Goblins,
+ * hobgoblins, the Riftbound Sentinel, the Rift Scavenger, the Mist Wraith, the hidden-dungeon stone
+ * constructs and the Aurelline of the Drowned Colonnade all keep the six bones the enemy attack poses drive
+ * ({@code head}, {@code body}, both arms, both legs), but each build has its own proportions, layered parts
+ * and shaded skin from {@code tools/mobs/kin.py} ({@link KinLayers}).
+ *
+ * <p>Vanilla {@link HumanoidModel#setupAnim} writes player positions (arms at x ±5, legs at y 12...). This
+ * model resets those before vanilla runs, lets vanilla and the mob's pose class rotate the bones, and then
+ * moves every bone back onto its own rest pivot, keeping vanilla's offsets. So a goblin with shoulders at
+ * y 10 and a hobgoblin with shoulders at y 3 both swing, crouch and attack from their own joints.
+ *
+ * <p>Extra parts follow a naming rule set by the generator: {@code sway_*} trail behind turns and flutter
+ * when moving (cloth, rags, hair, feathers), {@code ear_*} twitch, {@code wisp_*} drift (mist), and
+ * {@code spin_*} turn slowly (floating crystals).
+ */
+public class KinModel<T extends Mob> extends HumanoidModel<T> {
+    /** Per-mob attack poses on the six bones, run after vanilla's walk cycle. */
+    @FunctionalInterface
+    public interface Poser<T extends Mob> {
+        void pose(KinModel<T> model, T entity, float limbSwing, float limbSwingAmount, float ageInTicks);
+    }
+
+    private static final float[][] HUMAN = {
+            {0F, 0F, 0F},     // head
+            {0F, 0F, 0F},     // body
+            {-5F, 2F, 0F},    // right arm
+            {5F, 2F, 0F},     // left arm
+            {-1.9F, 12F, 0F}, // right leg
+            {1.9F, 12F, 0F},  // left leg
+    };
+
+    private final ModelPart[] bones;
+    private final PartPose[] rest;
+    private final Map<String, ModelPart> named = new HashMap<>();
+    private final List<ModelPart> sway = new ArrayList<>();
+    private final List<ModelPart> ears = new ArrayList<>();
+    private final List<ModelPart> wisps = new ArrayList<>();
+    private final List<ModelPart> spins = new ArrayList<>();
+    private final float handReach;
+    private final Poser<T> poser;
+
+    /**
+     * @param handReach pixels from the shoulder pivot to the grip (vanilla is 10), so held items sit in the hand
+     * @param parts     every extra part path below the six bones, as {@code bone/child/grandchild}
+     */
+    public KinModel(ModelPart root, float handReach, String[] parts, Poser<T> poser) {
+        super(root);
+        this.bones = new ModelPart[]{head, body, rightArm, leftArm, rightLeg, leftLeg};
+        this.rest = new PartPose[bones.length];
+        for (int i = 0; i < bones.length; i++) rest[i] = bones[i].getInitialPose();
+        this.handReach = handReach;
+        this.poser = poser;
+        for (String path : parts) {
+            ModelPart p = root;
+            for (String seg : path.split("/")) p = p.getChild(seg);
+            String name = path.substring(path.lastIndexOf('/') + 1);
+            named.put(name, p);
+            if (name.startsWith("sway_")) sway.add(p);
+            else if (name.startsWith("ear_")) ears.add(p);
+            else if (name.startsWith("wisp_")) wisps.add(p);
+            else if (name.startsWith("spin_")) spins.add(p);
+        }
+    }
+
+    /** An extra part by its own name, or null if this build has none. */
+    public ModelPart part(String name) {
+        return named.get(name);
+    }
+
+    @Override
+    public void setupAnim(T entity, float limbSwing, float limbSwingAmount, float ageInTicks,
+                          float netHeadYaw, float headPitch) {
+        for (int i = 0; i < bones.length; i++) {
+            bones[i].x = HUMAN[i][0];
+            bones[i].y = HUMAN[i][1];
+            bones[i].z = HUMAN[i][2];
+        }
+        super.setupAnim(entity, limbSwing, limbSwingAmount, ageInTicks, netHeadYaw, headPitch);
+        float vanillaTwist = body.yRot;
+        if (poser != null) poser.pose(this, entity, limbSwing, limbSwingAmount, ageInTicks);
+        for (int i = 0; i < bones.length; i++) {
+            ModelPart b = bones[i];
+            b.x = rest[i].x + (b.x - HUMAN[i][0]);
+            b.y = rest[i].y + (b.y - HUMAN[i][1]);
+            b.z = rest[i].z + (b.z - HUMAN[i][2]);
+        }
+        // A torso twist from the attack poses carries the shoulders round with it (vanilla only does this
+        // for its own swing), so a hobgoblin's wind-up turns its whole upper body, not just the chest.
+        float twist = body.yRot;
+        float extra = twist - vanillaTwist;
+        if (twist != 0F) {
+            float c = Mth.cos(twist), s = Mth.sin(twist);
+            for (int i = 2; i <= 3; i++) {
+                float ox = rest[i].x - rest[1].x, oz = rest[i].z - rest[1].z;
+                bones[i].x = rest[1].x + ox * c + oz * s;
+                bones[i].z = rest[1].z - ox * s + oz * c;
+                bones[i].yRot += extra;
+            }
+        }
+        animateExtras(entity, limbSwing, limbSwingAmount, ageInTicks);
+    }
+
+    private void animateExtras(T entity, float limbSwing, float amount, float age) {
+        SecondaryMotion.State st = SecondaryMotion.update(entity, age, 0.16F, 0.78F);
+        int k = 0;
+        for (ModelPart p : sway) {
+            PartPose r = p.getInitialPose();
+            float ph = k++ * 0.9F;
+            p.xRot = r.xRot + Mth.sin(age * 0.09F + ph) * 0.05F + amount * 0.45F
+                    + Mth.sin(limbSwing * 0.66F + ph) * amount * 0.12F - st.sag * 0.25F;
+            p.zRot = r.zRot + st.swing * 0.6F + Mth.sin(age * 0.07F + ph) * 0.03F;
+        }
+        for (ModelPart p : ears) {
+            PartPose r = p.getInitialPose();
+            float twitch = Mth.sin(age * 0.05F + k++) > 0.96F ? 0.18F : 0F;
+            p.yRot = r.yRot + Mth.sin(age * 0.11F + k) * 0.04F + twitch * Math.signum(r.yRot == 0F ? 1F : r.yRot);
+            p.xRot = r.xRot - amount * 0.25F;
+        }
+        for (ModelPart p : wisps) {
+            PartPose r = p.getInitialPose();
+            float ph = k++ * 1.3F;
+            p.xRot = r.xRot + 0.25F + amount * 0.5F + Mth.sin(age * 0.12F + ph) * 0.12F;
+            p.zRot = r.zRot + Mth.sin(age * 0.09F + ph) * 0.15F + st.swing * 0.8F;
+        }
+        for (ModelPart p : spins) {
+            PartPose r = p.getInitialPose();
+            p.yRot = r.yRot + age * 0.06F;
+            p.y = r.y + Mth.sin(age * 0.1F + k++) * 0.6F;
+        }
+    }
+
+    @Override
+    public void translateToHand(HumanoidArm arm, PoseStack poseStack) {
+        super.translateToHand(arm, poseStack);
+        poseStack.translate(0F, (handReach - 10F) / 16F, 0F);
+    }
+}

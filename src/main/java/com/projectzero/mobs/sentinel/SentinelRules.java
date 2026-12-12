@@ -31,8 +31,6 @@ public final class SentinelRules {
     public static final float HITBOX_WIDTH = 0.9F * SCALE;
     public static final float HITBOX_HEIGHT = 2.6F * SCALE;
 
-    /** Visual render scale on the placeholder HumanoidModel (1.4 * 2.18 = 3.052). */
-    public static final float RENDER_SCALE = 1.4F * SCALE;
 
     /** Step height so a towering construct strides cleanly over 1-block ledges. */
     public static final float STEP_HEIGHT = 1.6F;

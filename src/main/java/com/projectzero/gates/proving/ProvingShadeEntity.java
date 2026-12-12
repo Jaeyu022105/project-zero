@@ -55,7 +55,7 @@ import java.util.UUID;
  * Copies the challenger's base job, base signature skill, advanced signature skill (unlocked on Bar 2),
  * and main weapon class; scales health & damage to the challenger's player level, not gate rank.
  *
- * <p>TODO(claude-art): dedicated dark faceless humanoid silhouette + monochrome glow aura model.
+ * <p>Art: faceless shadow skin from {@code tools/textures/proving_shade.py} on the player model.
  */
 public class ProvingShadeEntity extends Monster implements EnemyAttackMob, FloorBossBehavior {
     public static final String MOB_KEY = "proving_shade";

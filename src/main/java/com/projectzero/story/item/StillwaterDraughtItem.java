@@ -25,7 +25,7 @@ import java.util.List;
  * <p>A sealed mana-settling flask dropped by Briarhold on Floor 5 of Thornkeep. Can only be used on
  * Ysolde Varn ({@link MentorEntity}), and cannot be dropped while the {@code the_cure} story step is active.
  *
- * <p>TODO(claude-art): draw sealed glass flask texture with still pale-blue liquid.
+ * <p>Art: sealed flask icon from tools/textures/kit_items.py.
  */
 public class StillwaterDraughtItem extends Item {
     public StillwaterDraughtItem() {

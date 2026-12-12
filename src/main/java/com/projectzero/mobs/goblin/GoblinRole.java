@@ -15,7 +15,7 @@ public enum GoblinRole {
 
     GoblinRole(String id) {
         this.id = id;
-        this.texture = ProjectZero.id("textures/entity/" + id + ".png");
+        this.texture = ProjectZero.id("textures/entity/kin/" + id + ".png");
     }
 
     public String id() {

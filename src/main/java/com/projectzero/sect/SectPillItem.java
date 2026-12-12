@@ -17,7 +17,7 @@ import java.util.List;
 /**
  * Simple consumable Hanging Mist Sect pill (60s buff) sold by the Herbalist.
  *
- * <p>TODO(claude-art): replace placeholder 16x16 pill icons.
+ * <p>Art: pill icons from tools/textures/kit_items.py.
  */
 public class SectPillItem extends Item {
     public enum Kind {

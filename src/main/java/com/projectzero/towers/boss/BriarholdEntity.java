@@ -74,7 +74,7 @@ import java.util.Optional;
  *   <li><b>seed_bloom</b> (bar 2+): opens its chest so the glowing seed-core takes ×2 damage for 4 s, then erupts in a spore burst.</li>
  * </ul>
  *
- * <p>TODO(claude-art): build dedicated 3D hunched thorned-vine + glowing seed-core model and textures.
+ * <p>Art: {@code BriarholdModel} from tools/mobs/treant.py.
  */
 public class BriarholdEntity extends Monster implements EnemyAttackMob, FloorBossBehavior {
     public static final String MOB_KEY = "briarhold";

@@ -36,21 +36,12 @@ public final class ClientModEvents {
         event.registerEntityRenderer(ModEntities.STORY_HUNTER.get(), StoryHunterRenderer::new);
         event.registerEntityRenderer(ModEntities.NPC_GUILD_MEMBER.get(), NpcGuildMemberRenderer::new);
         event.registerEntityRenderer(ModEntities.ASHEN_ROGUE.get(), AshenRogueRenderer::new);
-        event.registerEntityRenderer(ModEntities.RIFTBOUND_SENTINEL.get(), com.projectzero.client.mob.RiftboundSentinelRenderer::new);
-        event.registerEntityRenderer(ModEntities.RIFT_SCAVENGER.get(), com.projectzero.client.mob.RiftScavengerRenderer::new);
+        com.projectzero.client.mob.KinRenderers.register(event);
         event.registerEntityRenderer(ModEntities.SLING_STONE.get(), com.projectzero.client.mob.SlingStoneRenderer::new);
         event.registerEntityRenderer(ModEntities.SPELL_PROJECTILE.get(), com.projectzero.client.magic.SpellProjectileRenderer::new);
-        event.registerEntityRenderer(ModEntities.GOBLIN_CUTTER.get(), com.projectzero.client.mob.GoblinRenderer::new);
-        event.registerEntityRenderer(ModEntities.GOBLIN_SLINGER.get(), com.projectzero.client.mob.GoblinRenderer::new);
-        event.registerEntityRenderer(ModEntities.GOBLIN_HEXER.get(), com.projectzero.client.mob.GoblinRenderer::new);
-        event.registerEntityRenderer(ModEntities.GOBLIN_TOTEM_BEARER.get(), com.projectzero.client.mob.GoblinRenderer::new);
         event.registerEntityRenderer(ModEntities.GOBLIN_WAR_TOTEM.get(), com.projectzero.client.mob.GoblinWarTotemRenderer::new);
-        event.registerEntityRenderer(ModEntities.HOBGOBLIN_SHIELDBEARER.get(), com.projectzero.client.mob.HobgoblinRenderer::new);
-        event.registerEntityRenderer(ModEntities.HOBGOBLIN_SPEARMAN.get(), com.projectzero.client.mob.HobgoblinRenderer::new);
-        event.registerEntityRenderer(ModEntities.HOBGOBLIN_CAPTAIN.get(), com.projectzero.client.mob.HobgoblinRenderer::new);
         event.registerEntityRenderer(ModEntities.SECT_MEMBER.get(), com.projectzero.client.mob.SectMemberRenderer::new);
         event.registerEntityRenderer(ModEntities.SPIRE_MAGE.get(), com.projectzero.client.mob.SpireMageRenderer::new);
-        event.registerEntityRenderer(ModEntities.MIST_WRAITH.get(), com.projectzero.client.mob.MistWraithRenderer::new);
         event.registerEntityRenderer(ModEntities.MIST_MACAQUE.get(), com.projectzero.client.mob.MistMacaqueRenderer::new);
         event.registerEntityRenderer(ModEntities.HOUZHAN.get(), com.projectzero.client.mob.HouzhanRenderer::new);
         event.registerEntityRenderer(ModEntities.MIST_DOUBLE.get(), com.projectzero.client.mob.MistDoubleRenderer::new);
@@ -104,13 +95,7 @@ public final class ClientModEvents {
         event.registerEntityRenderer(ModEntities.WYVERN_BOLT.get(), com.projectzero.client.mob.WyvernBoltRenderer::new);
         event.registerEntityRenderer(ModEntities.MONOLITH_GIANT.get(), com.projectzero.client.mob.MonolithGiantRenderer::new);
         event.registerEntityRenderer(ModEntities.SKYRIDGE_COLOSSUS.get(), com.projectzero.client.mob.SkyridgeColossusRenderer::new);
-        event.registerEntityRenderer(ModEntities.STONE_STATUE.get(), com.projectzero.client.mob.StoneStatueRenderer::new);
-        event.registerEntityRenderer(ModEntities.HIDDEN_WARDEN.get(), com.projectzero.client.mob.HiddenWardenRenderer::new);
         event.registerEntityRenderer(ModEntities.BRIARHOLD.get(), com.projectzero.client.mob.BriarholdRenderer::new);
-        event.registerEntityRenderer(ModEntities.HOLLOW_CHORISTER.get(), com.projectzero.client.mob.HollowChoristerRenderer::new);
-        event.registerEntityRenderer(ModEntities.BRINE_LANCER.get(), com.projectzero.client.mob.BrineLancerRenderer::new);
-        event.registerEntityRenderer(ModEntities.GULL_WRAITH.get(), com.projectzero.client.mob.GullWraithRenderer::new);
-        event.registerEntityRenderer(ModEntities.LAST_MAGISTRATE.get(), com.projectzero.client.mob.LastMagistrateRenderer::new);
         event.registerEntityRenderer(ModEntities.PROVING_SHADE.get(), com.projectzero.client.mob.ProvingShadeRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.GATE_PORTAL.get(), GateRiftRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.BOUNTY_BOARD.get(), BountyBoardRenderer::new);
@@ -152,7 +137,7 @@ public final class ClientModEvents {
                 () -> com.projectzero.client.anim.Joints.armor(com.projectzero.client.anim.Joints.INNER, true));
         event.registerLayerDefinition(com.projectzero.client.anim.Joints.ARMOR_OUTER,
                 () -> com.projectzero.client.anim.Joints.armor(com.projectzero.client.anim.Joints.OUTER, false));
-        // TODO(claude-art) [GEMINI-ART-TRIAL — OVERWRITABLE]: 3D mob art trial layers.
+        com.projectzero.client.mob.KinLayers.register(event);
         event.registerLayerDefinition(com.projectzero.client.mob.HouzhanModel.LAYER,
                 com.projectzero.client.mob.HouzhanModel::createBodyLayer);
         event.registerLayerDefinition(com.projectzero.client.mob.MistMacaqueModel.LAYER,
@@ -211,6 +196,8 @@ public final class ClientModEvents {
                 com.projectzero.client.mob.WargModel::createBodyLayer);
         event.registerLayerDefinition(com.projectzero.client.mob.YoungWyvernModel.LAYER,
                 com.projectzero.client.mob.YoungWyvernModel::createBodyLayer);
+        event.registerLayerDefinition(com.projectzero.client.mob.BriarholdModel.LAYER,
+                com.projectzero.client.mob.BriarholdModel::createBodyLayer);
     }
 
     @SubscribeEvent

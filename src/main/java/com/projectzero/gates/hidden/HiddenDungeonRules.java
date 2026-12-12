@@ -94,7 +94,9 @@ public final class HiddenDungeonRules {
     // ---- Trial Warden & breakable seals ----
     public static final float WARDEN_SCALE = 2.25F;
     public static final float WARDEN_WIDTH = 1.4F * WARDEN_SCALE;
-    public static final float WARDEN_HEIGHT = 2.7F * WARDEN_SCALE;
+    /** The Warden is a hunched knuckle-walking construct (kin model built at 1.35 blocks), so the hitbox is
+     *  ~3 blocks tall, not the 6 a standing giant would need: its seals sit at 1.3 and 2.0 blocks. */
+    public static final float WARDEN_HEIGHT = 1.35F * WARDEN_SCALE;
     public static final double WARDEN_BASE_HEALTH = 140.0;
     public static final double WARDEN_BASE_ATTACK = 8.0;
     public static final float WARDEN_SEAL_HP = 26.0F;

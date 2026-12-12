@@ -149,7 +149,7 @@ public final class ModItems {
     public static final RegistryObject<Item> ASSOCIATION_LOUNGE_HUNTER_SPAWN_EGG = ITEMS.register("association_lounge_hunter_spawn_egg",
             () -> new net.minecraftforge.common.ForgeSpawnEggItem(ModEntities.ASSOCIATION_LOUNGE_HUNTER, 0x3A3F4B, 0x9BB0C4, new Item.Properties()));
 
-    // ---- Hanging Mist Sect Post & Herbalist Pills (TODO(claude-art) icons) ----
+    // ---- Hanging Mist Sect Post & Herbalist Pills ----
     public static final RegistryObject<Item> SECT_POST = ITEMS.register("sect_post",
             () -> new BlockItem(ModBlocks.SECT_POST.get(), new Item.Properties()));
     public static final RegistryObject<Item> CLEAR_BREATH_PILL = ITEMS.register("clear_breath_pill",
@@ -159,7 +159,7 @@ public final class ModItems {
     public static final RegistryObject<Item> LIGHT_BODY_PILL = ITEMS.register("light_body_pill",
             () -> new com.projectzero.sect.SectPillItem(com.projectzero.sect.SectPillItem.Kind.LIGHT_BODY));
 
-    // ---- Affinity 2.0 Weapon Oils (TODO(claude-art) icons) ----
+    // ---- Affinity 2.0 Weapon Oils ----
     public static final RegistryObject<Item> SUN_OIL = ITEMS.register("sun_oil",
             () -> new com.projectzero.affinity.WeaponOilItem(com.projectzero.affinity.DamageTag.SUN));
     public static final RegistryObject<Item> FROST_OIL = ITEMS.register("frost_oil",
@@ -183,7 +183,7 @@ public final class ModItems {
     public static final RegistryObject<Item> CONDENSED_RUIN_STAFF = ITEMS.register("condensed_ruin_staff", com.projectzero.magic.CondensedRuinStaffItem::new);
     public static final RegistryObject<Item> PACTBREAKER = ITEMS.register("pactbreaker", com.projectzero.magic.legendary.PactbreakerItem::new);
 
-    // ---- Houzhan & Mist Macaque Drops (TODO(claude-art) icons) ----
+    // ---- Houzhan & Mist Macaque Drops ----
     public static final RegistryObject<Item> PILLARSTONE_STAFF = ITEMS.register("pillarstone_staff",
             com.projectzero.mobs.ape.PillarstoneStaffItem::new);
     public static final RegistryObject<Item> STONE_CIRCLET = ITEMS.register("stone_circlet",
@@ -205,12 +205,12 @@ public final class ModItems {
             () -> new SwordItem(Tiers.WOOD, new Item.Properties().attributes(
                     SwordItem.createAttributes(Tiers.WOOD, 0, -2.4F))));
 
-    // ---- Spore Mother Lair Trophy (TODO(claude-art) icon) ----
+    // ---- Spore Mother Lair Trophy ----
     public static final RegistryObject<Item> SPORE_CROWN = ITEMS.register("spore_crown",
             () -> new com.projectzero.equipment.AccessoryItem(
                     com.projectzero.equipment.AccessorySlotType.CHARM, new Item.Properties().stacksTo(1)));
 
-    // ---- Orc War Camp & Chapter 4 Lair Trophies (TODO(claude-art) icons) ----
+    // ---- Orc War Camp & Chapter 4 Lair Trophies ----
     public static final RegistryObject<Item> CAMP_POST = ITEMS.register("camp_post",
             () -> new BlockItem(ModBlocks.CAMP_POST.get(), new Item.Properties()));
     public static final RegistryObject<Item> WARBOSS_TUSK_CHARM = ITEMS.register("warboss_tusk_charm",
@@ -304,7 +304,7 @@ public final class ModItems {
     public static final RegistryObject<Item> WYVERN_BONE_GREATSWORD = ITEMS.register("wyvern_bone_greatsword",
             () -> new com.projectzero.mobs.wyvern.WyvernBoneWeaponItem(7, -3.0F, "tooltip.projectzero.wyvern_bone_greatsword"));
 
-    // ---- Thornkeep & Act III story item (TODO(claude-art)) ----
+    // ---- Thornkeep & Act III story item ----
     public static final RegistryObject<Item> STILLWATER_DRAUGHT = ITEMS.register("stillwater_draught",
             com.projectzero.story.item.StillwaterDraughtItem::new);
 
@@ -322,7 +322,7 @@ public final class ModItems {
         };
     }
 
-    /** Guild Hall Charter & Guild Chest (DESIGN-DOCUMENT.md §23d). TODO(claude-art) */
+    /** Guild Hall Charter & Guild Chest (DESIGN-DOCUMENT.md §23d). Charter icon: tools/textures/kit_items.py; chest block art still TODO(claude-art). */
     public static final RegistryObject<Item> GUILD_HALL_CHARTER = ITEMS.register("guild_hall_charter",
             () -> new com.projectzero.guilds.GuildHallCharterItem(new Item.Properties().stacksTo(1)));
     public static final RegistryObject<Item> GUILD_CHEST = ITEMS.register("guild_chest",

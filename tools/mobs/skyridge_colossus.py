@@ -6,7 +6,7 @@ Original ~19.5-block mountain titan (not a scaled human golem): ridge-backed bas
 crowned with terraced alpine moss plateaus and jagged back crags, overhanging cliff-brow shielding
 three vertical glowing ice-cyan rune slits, pillar-trunk legs with stepped knee buttresses, and
 colossal slab-hands carrying glowing fracture sigils.
-TODO(claude-art): review silhouette, mountain strata shading, and rune glow polish.
+Texture polished by Claude 2026-12-12 (kin.paint).
 """
 from __future__ import annotations
 
@@ -102,6 +102,15 @@ PAL = {
 }
 
 
+KIN_PAL = {   # Claude polish 2026-12-12: kin.paint (layered basalt, granite, moss terraces) instead of flat bands
+    "basalt": ("stone", (56, 60, 70), (80, 84, 96), (32, 34, 42)),
+    "granite": ("stone", (110, 108, 104), (138, 136, 130), (72, 72, 70)),
+    "limestone": ("marble", (182, 178, 166), (210, 206, 194), (134, 130, 120)),
+    "moss": ("moss", (66, 100, 54), (96, 132, 74), (40, 62, 34)),
+    "rune_cyan": ("glow", (90, 220, 255), (200, 250, 255), (40, 140, 190)),
+}
+
+
 def lerp(a, b, t):
     return tuple(int(a[i] + (b[i] - a[i]) * t) for i in range(3))
 
@@ -150,7 +159,8 @@ def main():
     root = build()
     used = pack(root, TEX_W, TEX_H)
     print(f"skyridge_colossus uv rows used: {used}/{TEX_H}")
-    tex, glow = paint(root)
+    import kin
+    tex, glow = kin.paint(root, KIN_PAL, TEX_W, TEX_H, 1902)
     TEX.parent.mkdir(parents=True, exist_ok=True)
     tex.save(TEX)
     glow.save(GLOW)

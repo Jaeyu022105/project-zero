@@ -1,6 +1,6 @@
 {
   "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "projectzero:item/association_charter"
+    "layer0": "projectzero:item/guild_hall_charter"
   }
 }

@@ -5,7 +5,7 @@ Run from repo root: python tools/mobs/monolith_giant.py
 Original quarry colossus (not a scaled human cyclops): hunched banded pillar-stone body, moss shelves,
 hollow stone brow framing a cracked amethyst-and-amber mana geode lantern eye, asymmetric slate ridge
 shoulder, and a chained standing-stone menhir dragged in the right hand.
-TODO(claude-art): review silhouette, moss shading, and geode lantern polish.
+Texture polished by Claude 2026-12-12 (kin.paint).
 """
 from __future__ import annotations
 
@@ -113,6 +113,17 @@ PAL = {
 }
 
 
+KIN_PAL = {   # Claude polish 2026-12-12: kin.paint (chipped, cracked stone, moss, rusted iron) instead of flat bands
+    "stone": ("stone", (112, 112, 108), (142, 140, 134), (74, 74, 72)),
+    "slate": ("stone", (72, 76, 86), (98, 102, 112), (44, 46, 54)),
+    "calcite": ("marble", (198, 192, 178), (224, 218, 204), (146, 140, 128)),
+    "moss": ("moss", (74, 108, 54), (104, 140, 74), (44, 68, 34)),
+    "iron": ("metal", (70, 64, 60), (104, 96, 88), (40, 36, 34)),
+    "geode_rim": ("crystal", (118, 72, 168), (176, 132, 222), (64, 34, 100)),
+    "geode_eye": ("glow", (255, 176, 60), (255, 236, 168), (210, 110, 24)),
+}
+
+
 def lerp(a, b, t):
     return tuple(int(a[i] + (b[i] - a[i]) * t) for i in range(3))
 
@@ -164,7 +175,8 @@ def main():
     root = build()
     used = pack(root, TEX_W, TEX_H)
     print(f"monolith_giant uv rows used: {used}/{TEX_H}")
-    tex, glow = paint(root)
+    import kin
+    tex, glow = kin.paint(root, KIN_PAL, TEX_W, TEX_H, 2401)
     TEX.parent.mkdir(parents=True, exist_ok=True)
     tex.save(TEX)
     glow.save(GLOW)

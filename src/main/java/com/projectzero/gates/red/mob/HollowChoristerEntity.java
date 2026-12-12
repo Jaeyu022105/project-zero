@@ -32,7 +32,7 @@ import net.minecraft.world.phys.Vec3;
 /**
  * Hollow Chorister ({@code projectzero:hollow_chorister}) — Aurelline marble priest turned to living stone.
  * Slow-moving ranged caster that chants a slowing hymn over the colonnades (§9).
- * TODO(claude-art): living-marble priestly statue model and texture.
+ * Art: kin model from tools/mobs/kin.py (KinRenderers).
  */
 public class HollowChoristerEntity extends Monster implements EnemyAttackMob {
     public static final String MOB_KEY = "hollow_chorister";

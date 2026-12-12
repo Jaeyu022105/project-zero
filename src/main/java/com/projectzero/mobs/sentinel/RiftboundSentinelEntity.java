@@ -138,7 +138,7 @@ public class RiftboundSentinelEntity extends Monster implements EnemyAttackMob {
         SpawnGroupData res = super.finalizeSpawn(level, difficulty, spawnType, data);
         this.getPersistentData().putString("pz_boss_kind", BossAffinity.Kind.CONSTRUCT.name());
         if (this.getMainHandItem().isEmpty()) {
-            // TODO(claude-art): placeholder iron sword until custom sentinel greatblade model exists.
+            // Stand-in item for the attack code only; the greatblade is part of the kin model and this item is not drawn.
             this.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.IRON_SWORD));
             this.setDropChance(EquipmentSlot.MAINHAND, 0.0F);
         }
