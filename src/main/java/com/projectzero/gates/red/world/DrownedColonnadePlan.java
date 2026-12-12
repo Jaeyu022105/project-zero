@@ -12,7 +12,7 @@ import java.util.Map;
 
 /**
  * Deterministic whole-world layout plan for **The Drowned Colonnade v2** (~1000 blocks across,
- * radius ~500, 8 distinct districts, causeways, 24 mural tablets, 3 sealed vaults, 8 rubble-sealed
+ * radius ~500, 8 distinct districts, causeways, 24 mural tablets, 8 rubble-sealed
  * hidden rooms, loot caches, and lazy proximity mob zones; DESIGN-DOCUMENT.md §9).
  *
  * <p>Computed once in &lt;5 ms and cached per region slot so {@link DrownedColonnadeChunkBuilder}
@@ -82,11 +82,7 @@ public final class DrownedColonnadePlan {
 
     public record HiddenRoomSpot(int id, DistrictId district, BlockPos pos, int dirSignZ) {}
 
-    public enum VaultBossType { CHORISTER_WARDEN, LANCER_TIDEBREAKER, GULL_WINDREAVER }
-
-    public record VaultSpot(int index, DistrictId district, BlockPos pos, VaultBossType bossType, String title) {}
-
-    public record SkyFragment(int index, BlockPos center, int radius, boolean reachable, boolean hasVault) {}
+    public record SkyFragment(int index, BlockPos center, int radius, boolean reachable) {}
 
     public record MobZone(int bitIndex, DistrictId district, BlockPos center, String primaryMob, String secondaryMob, int count) {}
 
@@ -116,7 +112,6 @@ public final class DrownedColonnadePlan {
     public final List<MuralSpot> murals;
     public final List<CacheSpot> caches;
     public final List<HiddenRoomSpot> hiddenRooms;
-    public final List<VaultSpot> vaults;
     public final List<SkyFragment> skyFragments;
     public final List<MobZone> mobZones;
 
@@ -125,7 +120,7 @@ public final class DrownedColonnadePlan {
             BlockPos arrivalPos, BlockPos wardensCampPos, BlockPos bossHallPos,
             BlockPos templeTreeCenter, BlockPos cliffCityBase,
             List<Causeway> causeways, List<MuralSpot> murals, List<CacheSpot> caches,
-            List<HiddenRoomSpot> hiddenRooms, List<VaultSpot> vaults,
+            List<HiddenRoomSpot> hiddenRooms,
             List<SkyFragment> skyFragments, List<MobZone> mobZones
     ) {
         this.slot = slot;
@@ -142,7 +137,6 @@ public final class DrownedColonnadePlan {
         this.murals = List.copyOf(murals);
         this.caches = List.copyOf(caches);
         this.hiddenRooms = List.copyOf(hiddenRooms);
-        this.vaults = List.copyOf(vaults);
         this.skyFragments = List.copyOf(skyFragments);
         this.mobZones = List.copyOf(mobZones);
     }
@@ -176,23 +170,13 @@ public final class DrownedColonnadePlan {
 
         // Sky Wards floating city fragments (some linked via broken sky bridges & Temple Tree canopy!)
         List<SkyFragment> skyFragments = List.of(
-                new SkyFragment(0, origin.offset(162, 78, 52), 20, true, false),   // First leap off Temple Tree upper branch!
-                new SkyFragment(1, origin.offset(96, 84, -18), 24, true, false),   // Central Sky Ward Plaza
-                new SkyFragment(2, origin.offset(24, 92, -96), 22, true, true),    // Sky Sealed Vault Fragment!
-                new SkyFragment(3, origin.offset(-78, 86, -42), 18, true, false),  // West Lookout Shard
-                new SkyFragment(4, origin.offset(136, 106, -124), 17, false, false), // High decorative spire
-                new SkyFragment(5, origin.offset(-148, 112, 48), 16, false, false),  // Distant aqueduct sky shard
-                new SkyFragment(6, origin.offset(28, 118, 82), 15, false, false)     // High vista shard over Colonnade
-        );
-
-        // 3 Sealed Vaults (one per vault mini-boss type!)
-        List<VaultSpot> vaults = List.of(
-                new VaultSpot(0, DistrictId.COLONNADE_WARD, origin.offset(-118, 2, 108),
-                        VaultBossType.CHORISTER_WARDEN, "Vault Canticle Warden"),
-                new VaultSpot(1, DistrictId.ARCHIVE_OF_WEIGHTS, origin.offset(-286, 4, -242),
-                        VaultBossType.LANCER_TIDEBREAKER, "Vault Tidebreaker"),
-                new VaultSpot(2, DistrictId.SKY_WARDS, origin.offset(24, 93, -96),
-                        VaultBossType.GULL_WINDREAVER, "Vault Wind-Reaver")
+                new SkyFragment(0, origin.offset(162, 78, 52), 20, true),   // First leap off Temple Tree upper branch!
+                new SkyFragment(1, origin.offset(96, 84, -18), 24, true),   // Central Sky Ward Plaza
+                new SkyFragment(2, origin.offset(24, 92, -96), 22, true),   // North Sky Ward Terrace
+                new SkyFragment(3, origin.offset(-78, 86, -42), 18, true),  // West Lookout Shard
+                new SkyFragment(4, origin.offset(136, 106, -124), 17, false), // High decorative spire
+                new SkyFragment(5, origin.offset(-148, 112, 48), 16, false),  // Distant aqueduct sky shard
+                new SkyFragment(6, origin.offset(28, 118, 82), 15, false)     // High vista shard over Colonnade
         );
 
         // 24 Mural Tablets spread across all 8 districts (lore.projectzero.aurelline.mural_0..23)
@@ -275,6 +259,7 @@ public final class DrownedColonnadePlan {
 
                 new CacheSpot(DistrictId.SKY_WARDS, origin.offset(162, 79, 58), true),
                 new CacheSpot(DistrictId.SKY_WARDS, origin.offset(96, 85, -24), true),
+                new CacheSpot(DistrictId.SKY_WARDS, origin.offset(24, 93, -96), true),
                 new CacheSpot(DistrictId.SKY_WARDS, origin.offset(-78, 87, -36), true)
         );
 
@@ -311,7 +296,7 @@ public final class DrownedColonnadePlan {
         DrownedColonnadePlan plan = new DrownedColonnadePlan(
                 slot, origin, r, seed, elapsedMs,
                 arrival, wardensCamp, bossHall, templeTree, cliffBase,
-                causeways, murals, caches, hiddenRooms, vaults, skyFragments, mobZones
+                causeways, murals, caches, hiddenRooms, skyFragments, mobZones
         );
         CACHE.put(key, plan);
         return plan;
@@ -360,12 +345,9 @@ public final class DrownedColonnadePlan {
             }
         }
 
-        // Stamp Sky Wards fragments, Vaults, Arrival, and High Court Boss Hall
+        // Stamp Sky Wards fragments, Arrival, and High Court Boss Hall
         for (SkyFragment sf : skyFragments) {
             plot(g, size, scale, sf.center().getX() - origin.getX(), sf.center().getZ() - origin.getZ(), 'S');
-        }
-        for (VaultSpot v : vaults) {
-            plot(g, size, scale, v.pos().getX() - origin.getX(), v.pos().getZ() - origin.getZ(), 'V');
         }
         plot(g, size, scale, arrivalPos.getX() - origin.getX(), arrivalPos.getZ() - origin.getZ(), '@');
         plot(g, size, scale, wardensCampPos.getX() - origin.getX(), wardensCampPos.getZ() - origin.getZ(), 'W');
@@ -375,7 +357,7 @@ public final class DrownedColonnadePlan {
         sb.append("=== The Drowned Colonnade v2 Plan (slot ").append(slot)
                 .append(", diameter=").append(radius * 2)
                 .append(" blocks, 8 districts, ").append(murals.size()).append(" murals, ")
-                .append(vaults.size()).append(" vaults, ").append(hiddenRooms.size()).append(" hidden rooms, ")
+                .append(hiddenRooms.size()).append(" hidden rooms, ")
                 .append(caches.size()).append(" caches, ").append(mobZones.size()).append(" mob zones) ===\n");
         for (int r = 0; r < size; r++) {
             sb.append(g[r]).append('\n');
@@ -383,7 +365,7 @@ public final class DrownedColonnadePlan {
         sb.append("Legend: # Fog Wall & Bound Stone | ~ Lagoon | = Causeway | : Broken Bridge\n");
         sb.append("        @ Arrival (Lagoon Gate L) | C Colonnade Ward | W Wardens' Camp | Q Aqueduct Terraces\n");
         sb.append("        A Archive of Weights | T Temple Tree | G Hanging Gardens | H High Court | ! Last Magistrate\n");
-        sb.append("        S Sky Wards (floating y+78..+128) | V Sealed Vault (3x mini-boss)\n");
+        sb.append("        S Sky Wards (floating y+78..+128)\n");
         return sb.toString();
     }
 

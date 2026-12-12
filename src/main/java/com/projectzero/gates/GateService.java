@@ -159,11 +159,16 @@ public final class GateService {
     /** Called every server tick on the anchor {@link GateBlockEntity}. */
     public static void tickAnchorGate(ServerLevel level, BlockPos anchorPos, BlockState state, GateBlockEntity anchorBe) {
         if (anchorBe.isBreaking() || state.getValue(GateBlock.BROKEN)) {
+            if (!com.projectzero.gates.red.RedTimeDilation.shouldAdvanceOverworldModTimer(level)) {
+                anchorBe.recordPausedBreakStep(level.getGameTime());
+                return;
+            }
             tickDungeonBreak(level, anchorPos, state, anchorBe);
             return;
         }
         long now = level.getGameTime();
-        if (!level.getGameRules().getBoolean(GateRules.RULE_GATE_AGING)) {
+        if (!level.getGameRules().getBoolean(GateRules.RULE_GATE_AGING)
+                || !com.projectzero.gates.red.RedTimeDilation.shouldAdvanceOverworldModTimer(level)) {
             // Accumulate paused ticks in memory and only flush once per AGING_CHECK_INTERVAL_TICKS.
             long paused = anchorBe.recordPausedAgingStep(now);
             if (paused >= GateRules.AGING_CHECK_INTERVAL_TICKS) {
@@ -737,7 +742,7 @@ public final class GateService {
         BlockPos anchorPos = touchedBe.anchorPos();
         GateBlockEntity anchorBe = player.level().getBlockEntity(anchorPos) instanceof GateBlockEntity abe ? abe : touchedBe;
 
-        if (state.getValue(GateBlock.RED)) {
+        if (anchorBe.redSlot() >= 0 || !anchorBe.redWorldId().isEmpty()) {
             com.projectzero.gates.red.RedGateService.onEnterRedGate(player, anchorPos, anchorBe);
             return;
         }
@@ -1099,12 +1104,16 @@ public final class GateService {
                 }
             }
         }
-        if (!sea && rank.ordinal() >= GateRank.C.ordinal()
+        if (!sea && rank.ordinal() >= GateRank.B.ordinal()
                 && level.getGameRules().getBoolean(com.projectzero.gates.red.RedGateRules.RULE_RED_GATES)
                 && com.projectzero.gates.red.RedGateRules.rollRedGate(rank, random)) {
             if (com.projectzero.gates.red.RedGateService.spawnRedGate(level, pos, rank, size, alongX, null, null, null) != null) {
-                system(anchor, Component.literal("Anomalous red gate detected nearby.")
-                        .withStyle(ChatFormatting.RED));
+                // Looks and announces identically to a normal gate of its rank (§9 Red gate rules v2)
+                Component msg = Component.literal("A ")
+                        .withStyle(ChatFormatting.WHITE)
+                        .append(Component.literal(rank.name() + "-Rank Gate").withStyle(rank.chatColor()))
+                        .append(Component.literal(" has opened nearby!").withStyle(ChatFormatting.WHITE));
+                SystemNotices.system(anchor, NoticeType.GATE, Component.literal("GATE OPENED"), msg, msg);
                 return true;
             }
         }

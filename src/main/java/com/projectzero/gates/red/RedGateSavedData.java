@@ -6,6 +6,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.StringTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
@@ -22,7 +23,7 @@ import java.util.UUID;
 /**
  * Persistent registry of allocated Red Gate World regions inside {@code projectzero:red_gate} (§9).
  * Each slot sits {@link RedGateRules#REGION_STRIDE} (4096) blocks apart along +X, with v2 chunk-by-chunk
- * build tracking and lazy proximity mob-zone bitmasks.
+ * build tracking, per-gate seal &amp; inside-clock state, and lazy proximity mob-zone bitmasks.
  */
 public final class RedGateSavedData extends SavedData {
     private static final String DATA_NAME = "projectzero_red_gates";
@@ -42,17 +43,29 @@ public final class RedGateSavedData extends SavedData {
         public BlockPos arrivalPos = BlockPos.ZERO;
         public BlockPos bossHallPos = BlockPos.ZERO;
         public BlockPos wardensCampPos = BlockPos.ZERO;
-        public BlockPos vaultPos = BlockPos.ZERO;
         public @Nullable UUID bossUuid;
         public boolean highHallAnnounced = false;
         public boolean storyRaidSpawned = false;
+
+        // Red gate rules v2: seal, follow window, inside clock, raid tracking & break state
+        public boolean sealed = false;
+        public long followWindowEndsAt = -1L;
+        public long sealedAtGameTime = -1L;
+        public long insideTicks = 0L;
+        public final Set<UUID> huntersInside = new HashSet<>();
+        public final Set<UUID> deadHunters = new HashSet<>();
+        public boolean broken = false;
+        public boolean breakSurgeSpawned = false;
+        public boolean retired = false;
+        public long raidLostAtGameTime = -1L;
+        public int warnedDay = 0;
+        public long lastNightPatrolTick = -1000L;
 
         // v2 chunk-by-chunk world state
         public boolean v2Chunked = false;
         public int worldRadius = RedGateRules.DEFAULT_WORLD_RADIUS;
         public final Set<Long> builtChunks = new HashSet<>();
         public long spawnedMobZonesMask = 0L;
-        public int spawnedVaultsMask = 0;
         public boolean magistrateSpawned = false;
 
         public RedGateRecord(int slot, String worldId, GateRank rank, GateSize size,
@@ -92,6 +105,12 @@ public final class RedGateSavedData extends SavedData {
         return records.get(slot);
     }
 
+    public void remove(int slot) {
+        if (records.remove(slot) != null) {
+            setDirty();
+        }
+    }
+
     public Collection<RedGateRecord> all() {
         return records.values();
     }
@@ -99,7 +118,7 @@ public final class RedGateSavedData extends SavedData {
     public @Nullable RedGateRecord findContaining(BlockPos pos) {
         int approxSlot = Math.round((float) pos.getX() / RedGateRules.REGION_STRIDE);
         RedGateRecord rec = records.get(approxSlot);
-        if (rec != null) {
+        if (rec != null && !rec.retired) {
             BlockPos o = rec.regionOrigin();
             int checkR = Math.max(600, rec.worldRadius + 100);
             if (Math.abs(pos.getX() - o.getX()) <= checkR && Math.abs(pos.getZ() - o.getZ()) <= checkR) {
@@ -111,7 +130,7 @@ public final class RedGateSavedData extends SavedData {
 
     public @Nullable RedGateRecord findByStory(String storyId, UUID ownerUuid) {
         for (RedGateRecord rec : records.values()) {
-            if (storyId.equals(rec.storyId) && ownerUuid != null && ownerUuid.equals(rec.ownerUuid)) {
+            if (!rec.retired && storyId.equals(rec.storyId) && ownerUuid != null && ownerUuid.equals(rec.ownerUuid)) {
                 return rec;
             }
         }
@@ -120,7 +139,7 @@ public final class RedGateSavedData extends SavedData {
 
     public @Nullable RedGateRecord findByWorld(String worldId) {
         for (RedGateRecord rec : records.values()) {
-            if (worldId.equals(rec.worldId) && rec.storyId.isEmpty()) return rec;
+            if (!rec.retired && !rec.broken && worldId.equals(rec.worldId) && rec.storyId.isEmpty()) return rec;
         }
         return null;
     }
@@ -151,15 +170,34 @@ public final class RedGateSavedData extends SavedData {
             rt.putLong("ArrivalPos", r.arrivalPos.asLong());
             rt.putLong("BossHallPos", r.bossHallPos.asLong());
             rt.putLong("WardensCampPos", r.wardensCampPos.asLong());
-            rt.putLong("VaultPos", r.vaultPos.asLong());
             if (r.bossUuid != null) rt.putUUID("BossUuid", r.bossUuid);
             if (r.highHallAnnounced) rt.putBoolean("HighHallAnnounced", true);
             if (r.storyRaidSpawned) rt.putBoolean("StoryRaidSpawned", true);
 
+            rt.putBoolean("Sealed", r.sealed);
+            if (r.followWindowEndsAt >= 0L) rt.putLong("FollowWindowEndsAt", r.followWindowEndsAt);
+            if (r.sealedAtGameTime >= 0L) rt.putLong("SealedAtGameTime", r.sealedAtGameTime);
+            rt.putLong("InsideTicks", r.insideTicks);
+            if (!r.huntersInside.isEmpty()) {
+                ListTag hList = new ListTag();
+                for (UUID u : r.huntersInside) hList.add(StringTag.valueOf(u.toString()));
+                rt.put("HuntersInside", hList);
+            }
+            if (!r.deadHunters.isEmpty()) {
+                ListTag dList = new ListTag();
+                for (UUID u : r.deadHunters) dList.add(StringTag.valueOf(u.toString()));
+                rt.put("DeadHunters", dList);
+            }
+            if (r.broken) rt.putBoolean("Broken", true);
+            if (r.breakSurgeSpawned) rt.putBoolean("BreakSurgeSpawned", true);
+            if (r.retired) rt.putBoolean("Retired", true);
+            if (r.raidLostAtGameTime >= 0L) rt.putLong("RaidLostAtGameTime", r.raidLostAtGameTime);
+            if (r.warnedDay > 0) rt.putInt("WarnedDay", r.warnedDay);
+            rt.putLong("LastNightPatrolTick", r.lastNightPatrolTick);
+
             rt.putBoolean("V2Chunked", r.v2Chunked);
             rt.putInt("WorldRadius", r.worldRadius);
             rt.putLong("SpawnedMobZones", r.spawnedMobZonesMask);
-            rt.putInt("SpawnedVaults", r.spawnedVaultsMask);
             rt.putBoolean("MagistrateSpawned", r.magistrateSpawned);
             if (!r.builtChunks.isEmpty()) {
                 long[] chunkArr = new long[r.builtChunks.size()];
@@ -182,7 +220,7 @@ public final class RedGateSavedData extends SavedData {
             int slot = rt.getInt("Slot");
             String worldId = rt.getString("WorldId");
             GateRank rank = GateRank.byName(rt.getString("Rank"));
-            if (rank == null) rank = GateRank.C;
+            if (rank == null) rank = GateRank.B;
             GateSize size = GateSize.byName(rt.getString("Size"));
             if (size == null) size = GateSize.MEDIUM;
             ResourceLocation dim = ResourceLocation.tryParse(rt.getString("OriginDim"));
@@ -196,19 +234,41 @@ public final class RedGateSavedData extends SavedData {
             rec.arrivalPos = BlockPos.of(rt.getLong("ArrivalPos"));
             rec.bossHallPos = BlockPos.of(rt.getLong("BossHallPos"));
             rec.wardensCampPos = BlockPos.of(rt.getLong("WardensCampPos"));
-            rec.vaultPos = BlockPos.of(rt.getLong("VaultPos"));
             rec.bossUuid = rt.hasUUID("BossUuid") ? rt.getUUID("BossUuid") : null;
             rec.highHallAnnounced = rt.getBoolean("HighHallAnnounced");
             rec.storyRaidSpawned = rt.getBoolean("StoryRaidSpawned");
 
+            rec.sealed = rt.getBoolean("Sealed");
+            rec.followWindowEndsAt = rt.contains("FollowWindowEndsAt") ? rt.getLong("FollowWindowEndsAt") : -1L;
+            rec.sealedAtGameTime = rt.contains("SealedAtGameTime") ? rt.getLong("SealedAtGameTime") : -1L;
+            rec.insideTicks = Math.max(0L, rt.getLong("InsideTicks"));
+            if (rt.contains("HuntersInside", Tag.TAG_LIST)) {
+                ListTag hList = rt.getList("HuntersInside", Tag.TAG_STRING);
+                for (int h = 0; h < hList.size(); h++) {
+                    try { rec.huntersInside.add(UUID.fromString(hList.getString(h))); } catch (IllegalArgumentException ignored) {}
+                }
+            }
+            if (rt.contains("DeadHunters", Tag.TAG_LIST)) {
+                ListTag dList = rt.getList("DeadHunters", Tag.TAG_STRING);
+                for (int d = 0; d < dList.size(); d++) {
+                    try { rec.deadHunters.add(UUID.fromString(dList.getString(d))); } catch (IllegalArgumentException ignored) {}
+                }
+            }
+            rec.broken = rt.getBoolean("Broken");
+            rec.breakSurgeSpawned = rt.getBoolean("BreakSurgeSpawned");
+            rec.retired = rt.getBoolean("Retired");
+            rec.raidLostAtGameTime = rt.contains("RaidLostAtGameTime") ? rt.getLong("RaidLostAtGameTime") : -1L;
+            rec.warnedDay = Math.max(0, rt.getInt("WarnedDay"));
+            rec.lastNightPatrolTick = rt.contains("LastNightPatrolTick") ? rt.getLong("LastNightPatrolTick") : -1000L;
+
             rec.v2Chunked = rt.getBoolean("V2Chunked");
             rec.worldRadius = rt.contains("WorldRadius") ? Math.max(150, rt.getInt("WorldRadius")) : 170;
             rec.spawnedMobZonesMask = rt.getLong("SpawnedMobZones");
-            rec.spawnedVaultsMask = rt.getInt("SpawnedVaults");
             rec.magistrateSpawned = rt.contains("MagistrateSpawned") ? rt.getBoolean("MagistrateSpawned") : (rec.bossUuid != null);
             if (rt.contains("BuiltChunks")) {
                 for (long c : rt.getLongArray("BuiltChunks")) rec.builtChunks.add(c);
             }
+            // Legacy NBT keys (VaultPos, SpawnedVaults) are intentionally ignored for backwards compatibility.
             data.records.put(slot, rec);
         }
         return data;

@@ -12,7 +12,7 @@
   "road_style": "paved_stone_boulevards",
   "wall_style": "district_stone_walls",
   "association_tier": "CITY_HALL",
-  "implemented": false,
+  "implemented": true,
   "services": [
     "association_city_hall",
     "grand_inn",

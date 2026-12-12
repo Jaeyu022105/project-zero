@@ -101,6 +101,12 @@ public final class ClientModEvents {
         event.registerBlockEntityRenderer(ModBlockEntities.BOUNTY_BOARD.get(), BountyBoardRenderer::new);
     }
 
+    @SubscribeEvent
+    public static void onRegisterDimensionSpecialEffects(
+            net.minecraftforge.client.event.RegisterDimensionSpecialEffectsEvent event) {
+        event.register(ProjectZero.id("red_gate"), new RedGateSkyEffects());
+    }
+
     /** Ancient gate runes take the gate's rank color while it is open, and a dead grey once cleared. */
     @SubscribeEvent
     public static void onRegisterBlockColors(net.minecraftforge.client.event.RegisterColorHandlersEvent.Block event) {

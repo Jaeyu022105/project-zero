@@ -5,30 +5,29 @@ import com.projectzero.gates.GateRank;
 import com.projectzero.gates.MobScaling;
 import com.projectzero.gates.red.RedGateRules;
 import com.projectzero.gates.red.RedGateSavedData;
+import com.projectzero.gates.red.RedTimeDilation;
 import com.projectzero.gates.red.RedWorldDefinition;
 import com.projectzero.gates.red.mob.BrineLancerEntity;
 import com.projectzero.gates.red.mob.GullWraithEntity;
 import com.projectzero.gates.red.mob.HollowChoristerEntity;
 import com.projectzero.gates.red.mob.LastMagistrateEntity;
 import com.projectzero.registry.ModEntities;
-import net.minecraft.ChatFormatting;
+import com.projectzero.story.Act3RedGateController;
 import net.minecraft.core.BlockPos;
-import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobSpawnType;
-import net.minecraft.world.entity.ai.attributes.AttributeInstance;
-import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.phys.AABB;
 
 import java.util.List;
 
 /**
  * Orchestrates **The Drowned Colonnade v2** (~1000 blocks across, 8 districts, chunk-by-chunk
- * streaming &amp; lazy proximity mob/vault/boss spawning; DESIGN-DOCUMENT.md §9).
+ * streaming &amp; lazy proximity district mob / night patrol / boss spawning; DESIGN-DOCUMENT.md §9).
  */
 public final class DrownedColonnadeBuilder {
     private DrownedColonnadeBuilder() {}
@@ -49,11 +48,9 @@ public final class DrownedColonnadeBuilder {
         rec.worldRadius = plan.radius;
         rec.arrivalPos = plan.arrivalPos;
         rec.wardensCampPos = plan.wardensCampPos;
-        rec.vaultPos = plan.vaults.get(0).pos();
         rec.bossHallPos = plan.bossHallPos;
         rec.builtChunks.clear();
         rec.spawnedMobZonesMask = 0L;
-        rec.spawnedVaultsMask = 0;
         rec.magistrateSpawned = false;
 
         // Register authoritative Red World circular bounds (solid floor, perimeter wall, sky ceiling, build cap)
@@ -108,8 +105,21 @@ public final class DrownedColonnadeBuilder {
     }
 
     /**
-     * Streams chunks ahead of exploring players and lazily spawns district mobs, 3 Vault mini-bosses,
-     * ambient lagoon fish/glow squid, and The Last Magistrate only as players approach!
+     * Effective combat rank for scaling monsters inside {@code rec}.
+     * Act III's story gate is B-rank on the outside (matching the B+ red gate rule),
+     * while keeping C-rank combat scaling so Act III stays fair at its intended player levels.
+     */
+    public static GateRank combatRankFor(RedGateSavedData.RedGateRecord rec) {
+        if (Act3RedGateController.STORY_RED_GATE_ID.equals(rec.storyId)) {
+            return GateRank.C;
+        }
+        return rec.rank;
+    }
+
+    /**
+     * Streams chunks ahead of exploring players and lazily spawns district mobs (scaling +1 level
+     * per inside day up to +7), stronger nocturnal patrols at inside night, ambient lagoon fish/glow
+     * squid, and The Last Magistrate only as players approach!
      */
     public static void tickStreamingAndSpawns(ServerLevel level, RedGateSavedData data,
                                               RedGateSavedData.RedGateRecord rec,
@@ -125,9 +135,7 @@ public final class DrownedColonnadeBuilder {
             totalBuilt += ensureChunksAround(level, rec, plan, pal, sp.blockPosition(),
                     RedGateRules.STREAM_CHUNK_RADIUS, budget - totalBuilt);
         }
-        // Landmarks must read from anywhere (owner ask: the temple tree towers over everything, the floating
-        // fragments hang where you can see them). Building only around players left them invisible until you
-        // were ~100 blocks away, so spare budget pre-builds the landmark chunks in the background, nearest first.
+        // Pre-build landmarks with spare chunk budget so temple tree, High Court & sky shards read from afar.
         if (totalBuilt < budget) {
             List<BlockPos> landmarks = new java.util.ArrayList<>();
             landmarks.add(plan.templeTreeCenter);
@@ -146,13 +154,15 @@ public final class DrownedColonnadeBuilder {
             data.setDirty();
         }
 
-        // Check proximity mob zones every 20 ticks
+        // Check proximity mob zones & night patrols every 20 ticks
         if (level.getGameTime() % 20L != 0L) return;
 
         RandomSource rng = level.getRandom();
         double wakeSq = RedGateRules.MOB_ZONE_WAKE_RADIUS * RedGateRules.MOB_ZONE_WAKE_RADIUS;
-        GateRank mobRank = rec.rank;
-        int mobLv = mobRank.minLevel() + Math.max(1, (mobRank.maxLevel() - mobRank.minLevel()) / 2);
+        GateRank mobRank = combatRankFor(rec);
+        int dayBonus = Math.min(RedGateRules.MAX_DAY_LEVEL_BONUS, RedTimeDilation.completedInsideDays(rec.insideTicks));
+        boolean insideNight = RedTimeDilation.isInsideNight(rec.insideTicks);
+        int mobLv = mobRank.minLevel() + Math.max(1, (mobRank.maxLevel() - mobRank.minLevel()) / 2) + dayBonus;
         boolean dirty = false;
 
         // 1. District mob zones (Brine Lancers, Hollow Choristers, Gull-wraiths + ambient lagoon life)
@@ -164,12 +174,14 @@ public final class DrownedColonnadeBuilder {
 
             rec.spawnedMobZonesMask |= bit;
             dirty = true;
-            for (int i = 0; i < zone.count(); i++) {
+            int count = insideNight ? zone.count() + 2 : zone.count();
+            int zoneLv = insideNight ? mobLv + 2 : mobLv;
+            for (int i = 0; i < count; i++) {
                 String type = (i % 3 == 2) ? zone.secondaryMob() : zone.primaryMob();
                 int ox = rng.nextInt(15) - 7;
                 int oz = rng.nextInt(15) - 7;
                 BlockPos p = zone.center().offset(ox, 0, oz);
-                spawnDistrictMob(level, type, p, mobRank, mobLv, rng);
+                spawnDistrictMob(level, type, p, mobRank, zoneLv, rng, null);
             }
             // Scattered ambient life (tropical fish / glow squid) in lagoon districts
             if (zone.district() == DrownedColonnadePlan.DistrictId.LAGOON_GATE
@@ -179,16 +191,40 @@ public final class DrownedColonnadeBuilder {
             }
         }
 
-        // 2. Three Sealed Vault mini-bosses (one per vault mini-boss type!)
-        for (DrownedColonnadePlan.VaultSpot v : plan.vaults) {
-            int bit = 1 << v.index();
-            if ((rec.spawnedVaultsMask & bit) != 0) continue;
-            if (!anyPlayerNear(players, v.pos(), wakeSq)) continue;
-            if (!rec.builtChunks.contains(ChunkPos.asLong(v.pos().getX() >> 4, v.pos().getZ() >> 4))) continue;
-
-            rec.spawnedVaultsMask |= bit;
-            dirty = true;
-            spawnVaultMiniBoss(level, v, mobRank, mobLv, rng);
+        // 2. Nocturnal patrols emerging from nearby district mob zones at inside night (never using level.isNight()!)
+        if (insideNight && !rec.bossDefeated
+                && rec.insideTicks - rec.lastNightPatrolTick >= RedGateRules.NIGHT_PATROL_INTERVAL_TICKS) {
+            ServerPlayer target = players.get(rng.nextInt(players.size()));
+            DrownedColonnadePlan.MobZone nearestZone = null;
+            double bestDistSq = wakeSq;
+            for (DrownedColonnadePlan.MobZone zone : plan.mobZones) {
+                double dx = target.getX() - zone.center().getX();
+                double dz = target.getZ() - zone.center().getZ();
+                double d2 = dx * dx + dz * dz;
+                if (d2 >= 18.0 * 18.0 && d2 <= bestDistSq
+                        && rec.builtChunks.contains(ChunkPos.asLong(zone.center().getX() >> 4, zone.center().getZ() >> 4))) {
+                    bestDistSq = d2;
+                    nearestZone = zone;
+                }
+            }
+            if (nearestZone != null) {
+                AABB nearbyBox = target.getBoundingBox().inflate(56.0);
+                int existingHostiles = level.getEntitiesOfClass(Mob.class, nearbyBox,
+                        m -> m instanceof BrineLancerEntity || m instanceof HollowChoristerEntity || m instanceof GullWraithEntity).size();
+                if (existingHostiles < 10) {
+                    rec.lastNightPatrolTick = rec.insideTicks;
+                    dirty = true;
+                    int patrolSize = 3 + rng.nextInt(3); // 3..5 stronger night patrol mobs
+                    int patrolLv = mobLv + 2;
+                    for (int i = 0; i < patrolSize; i++) {
+                        String type = (i % 2 == 0) ? nearestZone.primaryMob() : nearestZone.secondaryMob();
+                        int ox = rng.nextInt(13) - 6;
+                        int oz = rng.nextInt(13) - 6;
+                        spawnDistrictMob(level, type, nearestZone.center().offset(ox, 0, oz),
+                                mobRank, patrolLv, rng, target.isCreative() || target.isSpectator() ? null : target);
+                    }
+                }
+            }
         }
 
         // 3. The Last Magistrate when a player nears the High Court summit!
@@ -213,7 +249,7 @@ public final class DrownedColonnadeBuilder {
     }
 
     private static void spawnDistrictMob(ServerLevel level, String kind, BlockPos pos,
-                                         GateRank rank, int mobLv, RandomSource rng) {
+                                         GateRank rank, int mobLv, RandomSource rng, ServerPlayer aggroTarget) {
         Mob mob = switch (kind) {
             case "hollow_chorister" -> ModEntities.HOLLOW_CHORISTER.get().create(level);
             case "gull_wraith" -> ModEntities.GULL_WRAITH.get().create(level);
@@ -225,44 +261,10 @@ public final class DrownedColonnadeBuilder {
         mob.setPersistenceRequired();
         mob.finalizeSpawn(level, level.getCurrentDifficultyAt(pos), MobSpawnType.EVENT, null);
         MobScaling.apply(mob, rank, mobLv);
+        if (aggroTarget != null) {
+            mob.setTarget(aggroTarget);
+        }
         level.addFreshEntity(mob);
-    }
-
-    private static void spawnVaultMiniBoss(ServerLevel level, DrownedColonnadePlan.VaultSpot v,
-                                           GateRank mobRank, int mobLv, RandomSource rng) {
-        Mob boss = switch (v.bossType()) {
-            case CHORISTER_WARDEN -> ModEntities.HOLLOW_CHORISTER.get().create(level);
-            case LANCER_TIDEBREAKER -> ModEntities.BRINE_LANCER.get().create(level);
-            case GULL_WINDREAVER -> ModEntities.GULL_WRAITH.get().create(level);
-        };
-        BlockPos guardPos = v.pos().offset(0, 1, 5);
-        if (boss != null) {
-            int y = v.bossType() == DrownedColonnadePlan.VaultBossType.GULL_WINDREAVER ? guardPos.getY() + 5 : guardPos.getY();
-            boss.moveTo(guardPos.getX() + 0.5, y, guardPos.getZ() + 0.5, 0F, 0F);
-            boss.setPersistenceRequired();
-            boss.finalizeSpawn(level, level.getCurrentDifficultyAt(guardPos), MobSpawnType.EVENT, null);
-            MobScaling.apply(boss, RedGateRules.bossRankFor(mobRank), mobLv + 6);
-            AttributeInstance hp = boss.getAttribute(Attributes.MAX_HEALTH);
-            if (hp != null) {
-                hp.setBaseValue(hp.getBaseValue() * 2.2);
-                boss.setHealth(boss.getMaxHealth());
-            }
-            boss.setCustomName(Component.literal(v.title()).withStyle(ChatFormatting.GOLD));
-            boss.setCustomNameVisible(true);
-            level.addFreshEntity(boss);
-        }
-        // Two flanking guards
-        for (int sx : new int[]{-3, 3}) {
-            BrineLancerEntity guard = ModEntities.BRINE_LANCER.get().create(level);
-            if (guard != null) {
-                BlockPos gp = guardPos.offset(sx, 0, 1);
-                guard.moveTo(gp.getX() + 0.5, gp.getY(), gp.getZ() + 0.5, rng.nextFloat() * 360F, 0F);
-                guard.setPersistenceRequired();
-                guard.finalizeSpawn(level, level.getCurrentDifficultyAt(gp), MobSpawnType.EVENT, null);
-                MobScaling.apply(guard, mobRank, mobLv + 2);
-                level.addFreshEntity(guard);
-            }
-        }
     }
 
     private static void spawnAmbientLagoonLife(ServerLevel level, BlockPos waterPos, RandomSource rng) {
@@ -289,7 +291,7 @@ public final class DrownedColonnadeBuilder {
         boss.moveTo(thronePos.getX() + 0.5, thronePos.getY(), thronePos.getZ() + 0.5, 0F, 0F);
         boss.setPersistenceRequired();
         boss.finalizeSpawn(level, level.getCurrentDifficultyAt(thronePos), MobSpawnType.EVENT, null);
-        boss.configureForRedGate(rec.slot, hallCenter, rec.rank);
+        boss.configureForRedGate(rec.slot, hallCenter, combatRankFor(rec));
         level.addFreshEntity(boss);
         rec.bossUuid = boss.getUUID();
     }

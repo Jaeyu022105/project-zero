@@ -105,8 +105,9 @@ public final class Act3RedGateController {
         int gy = overworld.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, gx, gz);
         BlockPos gatePos = new BlockPos(gx, Math.max(overworld.getMinBuildHeight() + 5, gy), gz);
 
+        // Act III story red gate is B-rank so the B+ red gate rule holds everywhere (combat scales fairly inside).
         RedGateSavedData.RedGateRecord rec = RedGateService.spawnRedGate(
-                overworld, gatePos, GateRank.C, GateSize.MEDIUM, true,
+                overworld, gatePos, GateRank.B, GateSize.MEDIUM, true,
                 RedWorldRegistry.DROWNED_COLONNADE, STORY_RED_GATE_ID, player.getUUID());
         if (rec != null) {
             saveGateMarker(player, gatePos, rec.slot);

@@ -12,7 +12,7 @@
   "road_style": "cobble_avenues",
   "wall_style": "stone_walls_with_gates",
   "association_tier": "MARKET_HALL",
-  "implemented": false,
+  "implemented": true,
   "services": [
     "association_market_hall",
     "inn_tavern",

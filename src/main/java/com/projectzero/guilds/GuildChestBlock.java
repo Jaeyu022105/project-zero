@@ -75,6 +75,11 @@ public class GuildChestBlock extends HorizontalDirectionalBlock implements Entit
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
         if (level.isClientSide()) return InteractionResult.SUCCESS;
         if (!(player instanceof ServerPlayer sp) || sp.getServer() == null) return InteractionResult.PASS;
+        if (com.projectzero.gates.red.RedGateService.isTrapped(sp)) {
+            SystemNotices.system(sp, NoticeType.WARNING, Component.literal("RED GATE SEALED"),
+                    Component.literal("The sealed red gate cuts off guild vault access.").withStyle(ChatFormatting.RED), null);
+            return InteractionResult.CONSUME;
+        }
 
         GuildData playerGuild = GuildService.guildOf(sp);
         if (playerGuild == null) {

@@ -50,6 +50,11 @@ public final class WaypointService {
     }
 
     public static void onUse(ServerPlayer player, ServerLevel level, BlockPos pos, boolean rename) {
+        if (com.projectzero.gates.red.RedGateService.isTrapped(player)) {
+            SystemNotices.system(player, NoticeType.WARNING, Component.literal("RED GATE SEALED"),
+                    Component.translatable("message.projectzero.red_gate.escape_blocked").withStyle(ChatFormatting.RED), null);
+            return;
+        }
         WaypointSavedData data = WaypointSavedData.get(level);
         WaypointSavedData.Waypoint waypoint = data.get(pos);
         if (waypoint == null) {
@@ -101,6 +106,11 @@ public final class WaypointService {
         if (com.projectzero.gates.SealedZoneService.isTrappedInSealedZone(player)) {
             SystemNotices.system(player, NoticeType.WARNING, Component.literal("SEALED ZONE"),
                     Component.literal("Waypoint stones cannot be used inside a Sealed Zone.").withStyle(ChatFormatting.WHITE), null);
+            return;
+        }
+        if (com.projectzero.gates.red.RedGateService.isTrapped(player)) {
+            SystemNotices.system(player, NoticeType.WARNING, Component.literal("RED GATE SEALED"),
+                    Component.translatable("message.projectzero.red_gate.escape_blocked").withStyle(ChatFormatting.RED), null);
             return;
         }
         ServerLevel source = player.serverLevel();

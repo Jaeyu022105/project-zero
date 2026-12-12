@@ -11,9 +11,11 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.CaveVines;
 import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.block.SlabBlock;
 import net.minecraft.world.level.block.StairBlock;
+import net.minecraft.world.level.block.SweetBerryBushBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.Half;
 import net.minecraft.world.level.block.state.properties.SlabType;
@@ -155,7 +157,7 @@ public final class DrownedColonnadeChunkBuilder {
             buildTempleTree(level, box, plan, pal);
         }
 
-        // 8. District 6: The Archive of Weights (vaulted library, collapsed shelves, giant balance scale-pans)
+        // 8. District 6: The Archive of Weights (arched library, collapsed shelves, giant balance scale-pans)
         if (intersectsCircle(box, DrownedColonnadePlan.DistrictId.ARCHIVE_OF_WEIGHTS.center(origin), 130)) {
             buildArchiveOfWeights(level, box, origin, pal);
         }
@@ -168,7 +170,7 @@ public final class DrownedColonnadeChunkBuilder {
         // 10. District 8: The Sky Wards (floating broken city shards + broken sky bridges)
         buildSkyWards(level, box, plan, pal);
 
-        // 11. Three Sealed Vaults, 8 Hidden Rubble Rooms, 24 Mural Tablets, 24 Loot Caches
+        // 11. 8 Hidden Rubble Rooms, 24 Mural Tablets, 25 Loot Caches
         buildInteractiveLandmarks(level, box, plan, rank, pal, rng);
     }
 
@@ -286,7 +288,7 @@ public final class DrownedColonnadeChunkBuilder {
             if (i == 22) set(level, box, cx, wy + 2, lz, pal.lightBlock());
         }
 
-        // Ruined Customs Hall on east quay (+48, wy+2, +348) with vaulted arches & interior counter
+        // Ruined Customs Hall on east quay (+48, wy+2, +348) with stone arches & interior counter
         buildHallShell(level, box, pal, ox + 48, wy + 2, oz + 348, 14, 10, 9, true);
 
         // Two half-sunk ancient harbour boats
@@ -321,23 +323,39 @@ public final class DrownedColonnadeChunkBuilder {
             }
         }
 
-        // Double avenue of columns + statues along the Colonnade Plaza
+        // Double avenue of columns + broken lintel stubs + statues along the Colonnade Plaza
         for (int cz = oz + 92; cz <= oz + 196; cz += 13) {
             for (int sx : new int[]{-24, -12, 12, 24}) {
                 boolean snapped = ((cz + sx) & 3) == 1;
                 DrownedColonnadeDetail.placeColumn(level, box, pal, ox + sx, wy + 2, cz, 11, snapped, true);
+                // Broken overhead lintel stubs moved from SunkenColonnadePiece
+                if (!snapped) {
+                    for (int lz = -2; lz <= 2; lz++) {
+                        set(level, box, ox + sx, wy + 13, cz + lz, pal.marbleBrick());
+                    }
+                }
             }
             if (cz % 26 == 0) {
                 DrownedColonnadeDetail.placeStatue(level, box, pal, ox - 18, wy + 2, cz + 6, Direction.EAST, false, false);
                 DrownedColonnadeDetail.placeStatue(level, box, pal, ox + 18, wy + 2, cz + 6, Direction.WEST, false, (cz % 52 == 0));
             }
         }
+        // Submerged reflection pool light accents in plaza strips (moved from SunkenColonnadePiece)
+        for (int sx : new int[]{-18, 18}) {
+            for (int dz = -2; dz <= 2; dz++) {
+                for (int dx = -2; dx <= 2; dx++) {
+                    set(level, box, ox + sx + dx, wy + 1, oz + 145 + dz, pal.water());
+                    set(level, box, ox + sx + dx, wy, oz + 145 + dz, pal.lagoonBed());
+                }
+            }
+            set(level, box, ox + sx, wy, oz + 145, pal.lightBlock());
+        }
 
         // Running tiered marble fountain in plaza heart + flanking fountains
         DrownedColonnadeDetail.placeFountain(level, box, pal, ox, wy + 2, oz + 145, 7);
         DrownedColonnadeDetail.placeFountain(level, box, pal, ox - 32, wy + 2, oz + 145, 4);
 
-        // Grand Aurelline Bathhouse on the east terrace (sunken mosaic pools + verdigris vaulted columns)
+        // Grand Aurelline Bathhouse on the east terrace (sunken mosaic pools + verdigris arched columns)
         int bx = ox + 68, bz = oz + 143;
         buildHallShell(level, box, pal, bx, wy + 2, bz, 18, 20, 11, true);
         for (int dz = -10; dz <= 10; dz++) {
@@ -398,19 +416,21 @@ public final class DrownedColonnadeChunkBuilder {
                     set(level, box, x, deckY, z, channel ? Blocks.WATER.defaultBlockState() : pal.weatheredMarble(x, deckY, z));
                     set(level, box, x, deckY - 1, z, pal.marbleBrick());
                     if (parapet) {
-                        set(level, box, x, deckY + 1, z, (z % 4 == 0) ? pal.verdigrisAccent() : pal.marbleWallBlock().defaultBlockState());
+                        BlockState pSt = (z % 5 == 0) ? pal.moss()
+                                : ((z % 4 == 0) ? pal.verdigrisAccent() : pal.marbleWallBlock().defaultBlockState());
+                        set(level, box, x, deckY + 1, z, pSt);
                         DrownedColonnadeDetail.placeCorniceEdge(level, box, pal, x, deckY - 1, z,
                                 dx < 0 ? Direction.WEST : Direction.EAST);
                     }
-                    // Piers and arched underside spanning down to the lagoon bed
+                    // Piers and proper upward-curving arch underside between piers (moved from AqueductBridgePiece)
                     if (pier && Math.abs(dx) <= 3) {
                         for (int y = wy - 4; y < deckY - 1; y++) {
                             set(level, box, x, y, z, pal.weatheredMarble(x, y, z));
                         }
                     } else if (Math.abs(dx) <= 3) {
-                        double archDist = Math.abs(archPos - 8.0);
-                        int archDrop = (int) Math.round(Math.max(0, 5.5 - archDist * archDist * 0.16));
-                        for (int y = deckY - 2; y >= deckY - 1 - archDrop; y--) {
+                        int distFromPier = Math.min(archPos - 2, 14 - archPos); // 1 near pier, 6 at arch crown
+                        int spandrelDepth = Math.max(1, 5 - distFromPier);
+                        for (int y = deckY - 2; y >= deckY - 1 - spandrelDepth; y--) {
                             set(level, box, x, y, z, pal.marbleBrick());
                         }
                     }
@@ -461,12 +481,20 @@ public final class DrownedColonnadeChunkBuilder {
                     }
                     set(level, box, x, y, z, st);
                 }
-                // Lush flowers, shrubs & cascading vines along terrace lips
-                int h = Math.floorMod(x * 73 ^ z * 199, 29);
+                // Lush flowers, shrubs & a few edible garden plants (sweet berries, melons) for red-gate survival
+                int h = Math.floorMod(x * 73 ^ z * 199, 37);
                 if (h == 0) set(level, box, x, topY + 1, z, Blocks.FLOWERING_AZALEA.defaultBlockState());
                 else if (h == 1) set(level, box, x, topY + 1, z, Blocks.PINK_PETALS.defaultBlockState());
                 else if (h == 2) set(level, box, x, topY + 1, z, Blocks.AZALEA.defaultBlockState());
-                else if (h == 3 && d > 44) {
+                else if (h == 4 && d > 12 && d < 74) {
+                    // Sparse sweet berry bushes on grass/moss garden terraces
+                    set(level, box, x, topY, z, Blocks.GRASS_BLOCK.defaultBlockState());
+                    set(level, box, x, topY + 1, z, Blocks.SWEET_BERRY_BUSH.defaultBlockState()
+                            .setValue(SweetBerryBushBlock.AGE, 2 + Math.floorMod(x + z, 2)));
+                } else if (h == 5 && d > 18 && d < 62 && Math.floorMod(x * 13 + z * 7, 5) == 0) {
+                    // Occasional wild garden melon
+                    set(level, box, x, topY + 1, z, Blocks.MELON.defaultBlockState());
+                } else if (h == 3 && d > 44) {
                     // Flowering garden tree
                     for (int dy = 1; dy <= 5; dy++) set(level, box, x, topY + dy, z, pal.bark());
                     BlockState fl = ((x + z) & 1) == 0 ? pal.floweringFoliage() : pal.cherryFoliage();
@@ -498,6 +526,16 @@ public final class DrownedColonnadeChunkBuilder {
                     // Shattered dome shell with sunlit gaps
                     boolean rib = Math.abs(dx) <= 1 || Math.abs(dz) <= 1;
                     set(level, box, x, domeBaseY + domeH, z, rib ? pal.verdigris() : pal.domeGlass());
+                    // Sparse glow-berry cave vines hanging inside the greenhouse dome for survival foraging
+                    if (domeH >= 7 && Math.floorMod(x * 19 + z * 23, 29) == 0) {
+                        int vineLen = 2 + Math.floorMod(x + z, 3);
+                        for (int vy = 1; vy <= vineLen; vy++) {
+                            boolean tip = (vy == vineLen);
+                            BlockState vine = (tip ? Blocks.CAVE_VINES : Blocks.CAVE_VINES_PLANT).defaultBlockState()
+                                    .setValue(CaveVines.BERRIES, tip);
+                            set(level, box, x, domeBaseY + domeH - vy, z, vine);
+                        }
+                    }
                 }
             }
         }
@@ -603,6 +641,13 @@ public final class DrownedColonnadeChunkBuilder {
                     if (((x * 7 + y * 13 + z * 19) & 3) == 0 && y < archY - 1) continue;
                     set(level, box, x, y, z, ((x + y + z) & 4) == 0 ? flowerLeaf : leaf);
                 }
+                // Hanging vine curtains draping from outer canopy rim (moved from ColossalTempleTreePiece)
+                if (d >= canopyR - 5 && d <= canopyR - 2 && Math.floorMod(x * 17 + z * 31, 13) == 0) {
+                    int vLen = 7 + Math.floorMod(x + z, 7);
+                    for (int vy = 1; vy <= vLen; vy++) {
+                        set(level, box, x, archY - 5 - vy, z, Blocks.VINE.defaultBlockState());
+                    }
+                }
             }
         }
 
@@ -640,7 +685,7 @@ public final class DrownedColonnadeChunkBuilder {
 
     // ------------------------------------------------------------------ District 6: The Archive of Weights
 
-    /** TODO(claude-art): restyle Archive of Weights vaulted shelves, reading court mosaic &amp; giant scale-pans. */
+    /** TODO(claude-art): restyle Archive of Weights arched shelves, reading court mosaic &amp; giant scale-pans. */
     private static void buildArchiveOfWeights(ServerLevel level, BoundingBox box, BlockPos origin, RedWorldPalette pal) {
         int ax = origin.getX() - 245, wy = origin.getY(), az = origin.getZ() - 215;
 
@@ -659,7 +704,7 @@ public final class DrownedColonnadeChunkBuilder {
             }
         }
 
-        // Main vaulted Archive wings with collapsed bookshelves & reading tables
+        // Main arched Archive wings with collapsed bookshelves & reading tables
         buildHallShell(level, box, pal, ax, wy + 4, az, 36, 36, 15, true);
         // Bookshelf aisles in east/west galleries
         for (int sz = az - 24; sz <= az + 24; sz += 8) {
@@ -782,11 +827,41 @@ public final class DrownedColonnadeChunkBuilder {
             set(level, box, hx + 2, hy + dy, hz - 10, pal.verdigris());
             set(level, box, hx, hy + dy, hz - 11, pal.goldInlay());
         }
-        // Waterfall arch behind throne (pairs with LastMagistrateEntity's 30% HP waterfall push!)
-        for (int dx = -6; dx <= 6; dx++) {
-            for (int dy = 0; dy <= 11; dy++) {
-                if (Math.abs(dx) <= 5) set(level, box, hx + dx, hy + dy, hz - 15, Blocks.WATER.defaultBlockState());
+        // Carved open cliff-facade arches along the south-facing terrace risers (moved from TerracedCliffCityPiece)
+        int[] terraceZ = {oz - 236, oz - 270};
+        int[] terraceY = {wy + 14, wy + 38};
+        for (int ti = 0; ti < terraceZ.length; ti++) {
+            int tz = terraceZ[ti];
+            int ty = terraceY[ti];
+            if (tz < box.minZ() || tz > box.maxZ()) continue;
+            for (int dx = -36; dx <= 36; dx++) {
+                if (Math.abs(dx) <= 10) continue; // Keep processional stair flanks solid
+                int m = Math.floorMod(Math.abs(dx), 8);
+                if (m >= 2 && m <= 5) {
+                    for (int dy = 1; dy <= 6; dy++) {
+                        if (dy == 6 && (m == 2 || m == 5)) continue;
+                        set(level, box, ox + dx, ty + dy, tz, Blocks.AIR.defaultBlockState());
+                    }
+                }
             }
+        }
+
+        // Framed marble waterfall arch + catch basin behind throne (moved from TerracedCliffCityPiece;
+        // pairs with LastMagistrateEntity's 30% HP waterfall push!)
+        for (int dx = -6; dx <= 6; dx++) {
+            for (int dy = 0; dy <= 13; dy++) {
+                boolean archFrame = Math.abs(dx) >= 5 || dy >= 12;
+                if (archFrame) {
+                    set(level, box, hx + dx, hy + dy, hz - 15, pal.marbleBrick());
+                } else if (dy == 11 || (Math.abs(dx) <= 4 && dy >= 1)) {
+                    set(level, box, hx + dx, hy + dy, hz - 15, Blocks.WATER.defaultBlockState());
+                }
+            }
+        }
+        // Catch basin behind throne so waterfall doesn't flood the hall prematurely
+        for (int dx = -5; dx <= 5; dx++) {
+            set(level, box, hx + dx, hy - 1, hz - 14, pal.lagoonBed());
+            set(level, box, hx + dx, hy - 1, hz - 15, Blocks.WATER.defaultBlockState());
         }
     }
 
@@ -794,6 +869,7 @@ public final class DrownedColonnadeChunkBuilder {
 
     /** TODO(claude-art): restyle floating Sky Ward city shards, broken sky-bridges &amp; hanging roots. */
     private static void buildSkyWards(ServerLevel level, BoundingBox box, DrownedColonnadePlan plan, RedWorldPalette pal) {
+        int wy = plan.origin.getY();
         for (DrownedColonnadePlan.SkyFragment sf : plan.skyFragments) {
             BlockPos c = sf.center();
             int rad = sf.radius();
@@ -817,10 +893,38 @@ public final class DrownedColonnadeChunkBuilder {
                     if (d >= rad - 2.2 && ((x + z) & 3) == 0) {
                         DrownedColonnadeDetail.placeColumn(level, box, pal, x, c.getY() + 1, z, 7, ((x ^ z) & 1) == 0, true);
                     }
+                    // Trailing underside vines (moved from FloatingFragmentsPiece)
+                    if (d >= rad - 2.5 && d <= rad - 0.8 && Math.floorMod(x * 13 + z * 19, 11) == 0) {
+                        int vLen = 5 + Math.floorMod(x + z, 5);
+                        for (int vy = 1; vy <= vLen; vy++) {
+                            set(level, box, x, c.getY() - depth - vy, z, Blocks.VINE.defaultBlockState());
+                        }
+                    }
                 }
             }
-            if (!sf.hasVault()) {
-                DrownedColonnadeDetail.placeFountain(level, box, pal, c.getX(), c.getY() + 1, c.getZ(), 4);
+            // Ruined broken-apex marble arch atop the fragment (moved from FloatingFragmentsPiece)
+            int span = Math.max(4, rad / 2);
+            for (int dy = 1; dy <= 6; dy++) {
+                set(level, box, c.getX() - span, c.getY() + dy, c.getZ(), pal.marblePillar());
+                set(level, box, c.getX() + span, c.getY() + dy, c.getZ(), pal.marblePillar());
+            }
+            for (int dx = -span; dx <= span; dx++) {
+                if (Math.abs(dx) <= 1) continue; // Broken apex gap
+                set(level, box, c.getX() + dx, c.getY() + 7, c.getZ(), pal.marbleTrim());
+            }
+            set(level, box, c.getX() - span, c.getY() + 8, c.getZ(), pal.verdigris());
+            set(level, box, c.getX() + span, c.getY() + 8, c.getZ(), pal.verdigris());
+
+            DrownedColonnadeDetail.placeFountain(level, box, pal, c.getX(), c.getY() + 1, c.getZ(), 4);
+
+            // Slender waterfall spilling off sky fragment rim down toward the lagoon (moved from FloatingFragmentsPiece)
+            if (sf.index() == 0 || sf.index() == 3) {
+                int wx = c.getX();
+                int wz = c.getZ() + rad;
+                set(level, box, wx, c.getY(), wz - 1, Blocks.WATER.defaultBlockState());
+                for (int y = c.getY() - 1; y > wy; y--) {
+                    set(level, box, wx, y, wz, Blocks.WATER.defaultBlockState());
+                }
             }
         }
 
@@ -891,15 +995,6 @@ public final class DrownedColonnadeChunkBuilder {
 
     private static void buildInteractiveLandmarks(ServerLevel level, BoundingBox box, DrownedColonnadePlan plan,
                                                   GateRank rank, RedWorldPalette pal, RandomSource rng) {
-        // 3 Sealed Vaults
-        for (DrownedColonnadePlan.VaultSpot v : plan.vaults) {
-            BlockPos vp = v.pos();
-            if (vp.getX() + 10 >= box.minX() && vp.getX() - 10 <= box.maxX()
-                    && vp.getZ() + 10 >= box.minZ() && vp.getZ() - 10 <= box.maxZ()) {
-                buildVaultSanctum(level, box, vp, rank, pal, rng);
-            }
-        }
-
         // 8 Rubble-sealed Hidden Rooms (breakable gravel doorway + high-tier chest inside!)
         for (DrownedColonnadePlan.HiddenRoomSpot hr : plan.hiddenRooms) {
             BlockPos hp = hr.pos();
@@ -920,36 +1015,11 @@ public final class DrownedColonnadeChunkBuilder {
                     .setValue(MuralTabletBlock.INDEX, Math.floorMod(m.index(), MuralTabletBlock.MURAL_COUNT)), Block.UPDATE_CLIENTS);
         }
 
-        // 24 Loot Caches
+        // 25 Loot Caches
         for (DrownedColonnadePlan.CacheSpot c : plan.caches) {
             if (!box.isInside(c.pos())) continue;
             set(level, box, c.pos().getX(), c.pos().getY() - 1, c.pos().getZ(), pal.marbleTrim());
             RedGateLoot.placeCache(level, c.pos(), rank, c.highTier(), rng);
-        }
-    }
-
-    private static void buildVaultSanctum(ServerLevel level, BoundingBox box, BlockPos center,
-                                          GateRank rank, RedWorldPalette pal, RandomSource rng) {
-        int cx = center.getX(), cy = center.getY(), cz = center.getZ();
-        for (int dx = -7; dx <= 7; dx++) {
-            for (int dz = -7; dz <= 7; dz++) {
-                double d = Math.hypot(dx, dz);
-                if (d > 7.5) continue;
-                set(level, box, cx + dx, cy, cz + dz, DrownedColonnadeDetail.mosaicFloorAt(pal, cx + dx, cz + dz, cx, cz));
-                if (d >= 6.0 && !(dz > 4 && Math.abs(dx) <= 2)) {
-                    for (int dy = 1; dy <= 7; dy++) {
-                        set(level, box, cx + dx, cy + dy, cz + dz, dy == 7 ? pal.verdigris() : pal.weatheredMarble(cx + dx, cy + dy, cz + dz));
-                    }
-                } else {
-                    for (int dy = 1; dy <= 6; dy++) set(level, box, cx + dx, cy + dy, cz + dz, Blocks.AIR.defaultBlockState());
-                    set(level, box, cx + dx, cy + 7, cz + dz, pal.verdigrisAccent());
-                }
-            }
-        }
-        set(level, box, cx, cy + 6, cz, pal.lightBlock());
-        BlockPos chestPos = new BlockPos(cx, cy + 1, cz - 3);
-        if (box.isInside(chestPos)) {
-            RedGateLoot.placeCache(level, chestPos, rank, true, rng);
         }
     }
 

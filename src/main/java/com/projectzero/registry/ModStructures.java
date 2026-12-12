@@ -30,6 +30,8 @@ public final class ModStructures {
 
     public static final RegistryObject<StructureType<FrontierTownStructure>> FRONTIER_TOWN =
             TYPES.register("frontier_town", () -> () -> FrontierTownStructure.CODEC);
+    public static final RegistryObject<StructureType<com.projectzero.worldgen.civ.CivilizationStructure>> CIVILIZATION =
+            TYPES.register("civilization", () -> () -> com.projectzero.worldgen.civ.CivilizationStructure.CODEC);
     public static final RegistryObject<StructurePieceType> FRONTIER_TOWN_PIECE =
             PIECES.register("frontier_town", () -> (StructurePieceType) FrontierTownPiece::new);
     public static final RegistryObject<StructurePieceType> SETTLEMENT_TERRAIN_PIECE =

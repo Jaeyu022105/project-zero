@@ -73,7 +73,7 @@ public final class SettlementTreeCleanup {
 
     private static boolean hasTownReference(ChunkAccess chunk) {
         for (Structure s : chunk.getAllReferences().keySet()) {
-            if (s instanceof FrontierTownStructure) return true;
+            if (s instanceof FrontierTownStructure || s instanceof CivilizationStructure) return true;
         }
         return false;
     }
@@ -86,7 +86,7 @@ public final class SettlementTreeCleanup {
         Predicate<BlockPos> loaded = pos -> level.getChunkSource().getChunkNow(pos.getX() >> 4, pos.getZ() >> 4) != null;
 
         for (Map.Entry<Structure, LongSet> e : chunk.getAllReferences().entrySet()) {
-            if (!(e.getKey() instanceof FrontierTownStructure)) continue;
+            if (!(e.getKey() instanceof FrontierTownStructure || e.getKey() instanceof CivilizationStructure)) continue;
             for (long startChunk : e.getValue()) {
                 ChunkPos sp = new ChunkPos(startChunk);
                 ChunkAccess startAccess = level.getChunkSource().getChunk(sp.x, sp.z, ChunkStatus.STRUCTURE_STARTS, false);

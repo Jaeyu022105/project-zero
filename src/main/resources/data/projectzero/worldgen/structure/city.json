@@ -1,0 +1,8 @@
+{
+  "type": "projectzero:civilization",
+  "tier": 3,
+  "biomes": "#projectzero:has_structure/frontier_town",
+  "step": "surface_structures",
+  "spawn_overrides": {},
+  "terrain_adaptation": "none"
+}

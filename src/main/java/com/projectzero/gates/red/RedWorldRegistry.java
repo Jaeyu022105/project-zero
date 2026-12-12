@@ -59,7 +59,8 @@ public final class RedWorldRegistry extends SimpleJsonResourceReloadListener {
             return new RedWorldDefinition(DROWNED_COLONNADE, "red_world.projectzero.drowned_colonnade.name",
                     "red_world.projectzero.drowned_colonnade.civilization", "aurelline_marble", "lagoon_ruins",
                     RedGateRules.DEFAULT_WORLD_RADIUS, List.of(), List.of(),
-                    ProjectZero.id("last_magistrate"), com.projectzero.gates.GateRank.A);
+                    ProjectZero.id("last_magistrate"), com.projectzero.gates.GateRank.A,
+                    new RedWorldDefinition.HazardSpec("chill", "night", 1.0F));
         }
         return list.get(random.nextInt(list.size()));
     }

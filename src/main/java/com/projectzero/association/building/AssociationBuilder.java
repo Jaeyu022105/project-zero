@@ -369,6 +369,59 @@ public final class AssociationBuilder {
             }
         }
 
+        // Higher civilization tiers (Market Hall / City Hall / Grand Headquarters) add an upper hall & tower crown (§16c).
+        // TODO(claude-art): bespoke higher-tier Association facades, training/butchery/briefing wings, and upper interiors.
+        if (tier != AssociationTier.FRONTIER_OFFICE) {
+            int extraFloors = tier == AssociationTier.GRAND_HEADQUARTERS ? 2 : 1;
+            int baseY = 7;
+            for (int f = 0; f < extraFloors; f++) {
+                int y0 = baseY + f * 5;
+                for (int z = 1; z < d - 1; z++) {
+                    for (int x = 1; x < w - 1; x++) {
+                        boolean wall = x == 1 || x == w - 2 || z == 1 || z == d - 2;
+                        at.set(x, y0, z, Blocks.SPRUCE_PLANKS.defaultBlockState());
+                        for (int ly = 1; ly <= 4; ly++) {
+                            if (!wall) {
+                                at.set(x, y0 + ly, z, Blocks.AIR.defaultBlockState());
+                            } else {
+                                boolean corner = (x == 1 || x == w - 2) && (z == 1 || z == d - 2);
+                                boolean win = !corner && ly >= 2 && ly <= 3 && ((x % 4 == 2) || (z % 4 == 2));
+                                at.set(x, y0 + ly, z, corner ? Blocks.DARK_OAK_LOG.defaultBlockState()
+                                        : (win ? Blocks.CYAN_STAINED_GLASS_PANE.defaultBlockState()
+                                        : Blocks.STONE_BRICKS.defaultBlockState()));
+                            }
+                        }
+                    }
+                }
+                at.set(w / 2, y0 + 4, d / 2, Blocks.LANTERN.defaultBlockState().setValue(LanternBlock.HANGING, true));
+            }
+            int capY = baseY + extraFloors * 5;
+            for (int z = 0; z < d; z++) {
+                for (int x = 0; x < w; x++) {
+                    boolean edge = x == 0 || x == w - 1 || z == 0 || z == d - 1;
+                    at.set(x, capY, z, edge ? Blocks.DEEPSLATE_TILE_SLAB.defaultBlockState()
+                            : Blocks.DEEPSLATE_TILES.defaultBlockState());
+                }
+            }
+            // Central lantern spire on City Hall & Grand Headquarters
+            if (tier == AssociationTier.CITY_HALL || tier == AssociationTier.GRAND_HEADQUARTERS) {
+                int spireH = tier == AssociationTier.GRAND_HEADQUARTERS ? 7 : 4;
+                for (int ly = 1; ly <= spireH; ly++) {
+                    for (int dz = -2; dz <= 2; dz++) {
+                        for (int dx = -2; dx <= 2; dx++) {
+                            boolean wall = Math.abs(dx) == 2 || Math.abs(dz) == 2;
+                            if (wall) {
+                                at.set(w / 2 + dx, capY + ly, d / 2 + dz,
+                                        ly == spireH ? Blocks.DEEPSLATE_TILE_SLAB.defaultBlockState()
+                                                : Blocks.STONE_BRICKS.defaultBlockState());
+                            }
+                        }
+                    }
+                }
+                at.set(w / 2, capY + spireH, d / 2, Blocks.SEA_LANTERN.defaultBlockState());
+            }
+        }
+
         AssociationSiteData.get(level).record(at.pos(w / 2, 1, d / 2));
         return new BuildResult(origin, facing, staffPosts, bountyBoards, rankingBoard);
     }

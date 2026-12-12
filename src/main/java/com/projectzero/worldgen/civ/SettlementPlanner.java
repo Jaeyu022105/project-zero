@@ -1,5 +1,6 @@
 package com.projectzero.worldgen.civ;
 
+import com.projectzero.ProjectZero;
 import com.projectzero.worldgen.civ.building.BuildingType;
 import com.projectzero.worldgen.town.FrontierTownStructure;
 import com.projectzero.worldgen.town.TownRules;
@@ -13,6 +14,7 @@ import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.RandomState;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -24,18 +26,29 @@ import java.util.Map;
 import java.util.PriorityQueue;
 
 /**
- * Terrain-aware organic settlement planner (DESIGN-DOCUMENT.md §16a).
+ * Terrain-aware organic settlement planner for Civilization Tiers 1–4 (DESIGN-DOCUMENT.md §16a, §16f, §16i).
  *
  * <p>Samples heights and water strictly from {@link ChunkGenerator} (zero chunk loading during
- * structure placement), routes slope-limited organic trade roads &amp; bridges, places districts
- * and 35–50 varied building lots for Tier 1 (driven by {@link CivilizationTier} JSON), and caches
- * the resulting {@link SettlementPlan} so every chunk piece reads the exact same layout.
+ * structure placement), routes slope-limited organic trade roads &amp; bridges, traces terrain-hugging
+ * stone walls (stopping at water/cliffs) for Tiers 2–4, places named districts, river ports, keeps,
+ * and reserved station/subway/airport lots, enforces contour-fit lot placement so no bare piers tower
+ * above ~3 blocks, and caches the resulting {@link SettlementPlan}.
  */
 public final class SettlementPlanner {
     private SettlementPlanner() {}
 
     public static final int GRID_STEP = 4;
     private static final int SEA_LEVEL = 63;
+
+    /** Adaptive sampling stride so Tiers 2–4 plan in roughly the same time budget as Tier 1. */
+    private static int gridStepForTier(int tier) {
+        return switch (tier) {
+            case 2 -> 6;
+            case 3 -> 8;
+            case 4 -> 12;
+            default -> GRID_STEP;
+        };
+    }
 
     /** Abstraction over Minecraft's ChunkGenerator so planning works during worldgen, live, and offline tests. */
     public interface TerrainSampler {
@@ -156,11 +169,11 @@ public final class SettlementPlanner {
                 + deepWaterCount * 120.0
                 + disallowedBiomes * 200.0
                 + Math.max(0, maxDelta - 14) * 3.5
-                - (hasWater ? 24.0 : 0.0); // River or lake edge is ideal!
+                - (hasWater ? 24.0 : 0.0);
         return new SiteScore(score, suitable, hasWater, cy, avgSlope);
     }
 
-    /** Plans a complete settlement deterministically and caches the result. */
+    /** Plans a complete settlement deterministically for any tier 1–4 and caches the result. */
     public static SettlementPlan plan(TerrainSampler sampler, int anchorX, int anchorZ, long seed, CivilizationTier tier) {
         CacheKey key = new CacheKey(tier.tier(), anchorX, anchorZ, seed);
         SettlementPlan cached = PLAN_CACHE.get(key);
@@ -168,29 +181,29 @@ public final class SettlementPlanner {
 
         long startNs = System.nanoTime();
         RandomSource rng = RandomSource.create(seed ^ 0x5E771E01L);
+        int tierNum = tier.tier();
+        int step = gridStepForTier(tierNum);
 
         int targetRadius = tier.targetRadius(rng);
-        // For higher tiers not yet specialized, plan cleanly up to Tier 1 geometry or their configured size cap
         int effectiveRadius = tier.implemented() ? targetRadius : Math.min(targetRadius, 150);
 
-        int canvasHalf = effectiveRadius + 28;
+        // Tier 4 reserves room beyond the outer walls for the graded airport strip
+        int extraMargin = tierNum >= 4 ? 132 : 28;
+        int canvasHalf = effectiveRadius + extraMargin;
         int gridOriginX = anchorX - canvasHalf;
         int gridOriginZ = anchorZ - canvasHalf;
-        int gridSize = (canvasHalf * 2) / GRID_STEP + 2;
+        int gridSize = (canvasHalf * 2) / step + 2;
 
         int[] heights = new int[gridSize * gridSize];
         boolean[] water = new boolean[gridSize * gridSize];
         int buildableCells = 0;
         int waterCells = 0;
 
-        // Terrain sampling is the slow part (each sample runs the noise column; the owner's log showed 18 s
-        // for a Tier 1 plan). Rows are sampled in parallel (the generator is thread-safe: worldgen calls it from
-        // many threads), and the ocean floor is only sampled where the surface is low enough to be water.
-        final int fGridSize = gridSize, fOriginX = gridOriginX, fOriginZ = gridOriginZ;
+        final int fGridSize = gridSize, fOriginX = gridOriginX, fOriginZ = gridOriginZ, fStep = step;
         java.util.stream.IntStream.range(0, gridSize).parallel().forEach(gz -> {
-            int wz = fOriginZ + gz * GRID_STEP;
+            int wz = fOriginZ + gz * fStep;
             for (int gx = 0; gx < fGridSize; gx++) {
-                int wx = fOriginX + gx * GRID_STEP;
+                int wx = fOriginX + gx * fStep;
                 int idx = gz * fGridSize + gx;
                 int sy = sampler.surfaceY(wx, wz);
                 boolean isW = sy <= SEA_LEVEL && sampler.oceanFloorY(wx, wz) < sy;
@@ -200,7 +213,6 @@ public final class SettlementPlanner {
         });
         for (boolean w : water) if (w) waterCells++;
 
-        // Compute slope per cell and pick the gentlest dry pocket near anchor for the Market Square.
         int[] slopes = new int[gridSize * gridSize];
         for (int gz = 0; gz < gridSize; gz++) {
             for (int gx = 0; gx < gridSize; gx++) {
@@ -212,7 +224,7 @@ public final class SettlementPlanner {
                 if (gz > 0) s = Math.max(s, Math.abs(h - heights[idx - gridSize]));
                 if (gz + 1 < gridSize) s = Math.max(s, Math.abs(h - heights[idx + gridSize]));
                 slopes[idx] = s;
-                if (!water[idx] && s <= 4 && h >= TownRules.MIN_SURFACE_Y && h <= TownRules.MAX_SURFACE_Y + 32) {
+                if (!water[idx] && s <= Math.max(4, step) && h >= TownRules.MIN_SURFACE_Y && h <= TownRules.MAX_SURFACE_Y + 32) {
                     buildableCells++;
                 }
             }
@@ -220,17 +232,23 @@ public final class SettlementPlanner {
 
         // Adapt planned radius if terrain is rougher so we never force buildings onto cliffs or lakes.
         double buildableRatio = (double) buildableCells / (gridSize * gridSize);
+        int minRadForTier = switch (tierNum) {
+            case 2 -> 115;
+            case 3 -> 175;
+            case 4 -> 300;
+            default -> 76;
+        };
         if (buildableRatio < 0.45) {
-            effectiveRadius = Math.max(76, (int) (effectiveRadius * 0.80));
+            effectiveRadius = Math.max(minRadForTier, (int) (effectiveRadius * 0.82));
         } else if (buildableRatio < 0.60) {
-            effectiveRadius = Math.max(82, (int) (effectiveRadius * 0.90));
+            effectiveRadius = Math.max(minRadForTier, (int) (effectiveRadius * 0.90));
         }
 
-        // Find best Market Square center within 24 blocks of anchor
+        // Find best Market Square center within 24..36 blocks of anchor
         int bestSqGx = gridSize / 2;
         int bestSqGz = gridSize / 2;
         double bestSqScore = Double.MAX_VALUE;
-        int searchCells = 24 / GRID_STEP;
+        int searchCells = Math.max(3, (tierNum >= 3 ? 36 : 24) / step);
         int mid = gridSize / 2;
         for (int gz = Math.max(4, mid - searchCells); gz <= Math.min(gridSize - 5, mid + searchCells); gz++) {
             for (int gx = Math.max(4, mid - searchCells); gx <= Math.min(gridSize - 5, mid + searchCells); gx++) {
@@ -240,8 +258,8 @@ public final class SettlementPlanner {
                 if (h < TownRules.MIN_SURFACE_Y || h > TownRules.MAX_SURFACE_Y + 20) continue;
                 int localMin = h, localMax = h;
                 boolean wetNear = false;
-                for (int dz = -3; dz <= 3; dz++) {
-                    for (int dx = -3; dx <= 3; dx++) {
+                for (int dz = -2; dz <= 2; dz++) {
+                    for (int dx = -2; dx <= 2; dx++) {
                         int ni = (gz + dz) * gridSize + (gx + dx);
                         if (water[ni]) wetNear = true;
                         localMin = Math.min(localMin, heights[ni]);
@@ -258,43 +276,26 @@ public final class SettlementPlanner {
             }
         }
 
-        int sqX = gridOriginX + bestSqGx * GRID_STEP;
-        int sqZ = gridOriginZ + bestSqGz * GRID_STEP;
+        int sqX = gridOriginX + bestSqGx * step;
+        int sqZ = gridOriginZ + bestSqGz * step;
         int sqY = heights[bestSqGz * gridSize + bestSqGx];
         BlockPos squareCenter = new BlockPos(sqX, sqY, sqZ);
         String paletteId = sampler.paletteIdAt(sqX, sqZ);
 
-        // Block-resolution tile map for roads, bridges, square, farms, palisades, hedges
-        int mapHalf = effectiveRadius + 26;
+        // Block-resolution tile map for roads, bridges, squares, walls, farms, palisades, hedges
+        int mapHalf = effectiveRadius + (tierNum >= 4 ? 36 : 26);
         int mapSize = mapHalf * 2 + 1;
         int mapOriginX = sqX - mapHalf;
         int mapOriginZ = sqZ - mapHalf;
         byte[] tiles = new byte[mapSize * mapSize];
 
-        // 1. Paint organic rounded-irregular Market Square (radius ~14..16, following gentle ground)
-        int squareR = 14;
-        for (int dz = -squareR - 2; dz <= squareR + 2; dz++) {
-            for (int dx = -squareR - 2; dx <= squareR + 2; dx++) {
-                double ang = Math.atan2(dz, dx);
-                double wobble = 1.6 * Math.sin(ang * 3.0 + (seed & 7)) + 0.9 * Math.cos(ang * 5.0);
-                double d = Math.hypot(dx, dz);
-                if (d <= squareR + wobble) {
-                    int wx = sqX + dx;
-                    int wz = sqZ + dz;
-                    if (!sampleWater(wx, wz, gridOriginX, gridOriginZ, gridSize, water)) {
-                        setTile(tiles, mapOriginX, mapOriginZ, mapSize, wx, wz, SettlementPlan.TILE_SQUARE);
-                    }
-                }
-            }
-        }
+        // 1. Paint organic rounded-irregular Market Square
+        int squareR = tierNum == 1 ? 14 : (tierNum == 2 ? 16 : (tierNum == 3 ? 19 : 22));
+        paintOrganicSquare(tiles, mapOriginX, mapOriginZ, mapSize, sqX, sqZ, squareR, seed,
+                gridOriginX, gridOriginZ, gridSize, step, water, SettlementPlan.TILE_SQUARE);
 
-        // 2. Choose gentlest main trade road corridor (4 candidate axes) and route via slope-limited A*
-        double[][] axes = {
-                {1.0, 0.0},
-                {0.85, 0.52},
-                {0.85, -0.52},
-                {0.0, 1.0}
-        };
+        // 2. Choose gentlest main trade road corridor and route via slope-limited A*
+        double[][] axes = {{1.0, 0.0}, {0.85, 0.52}, {0.85, -0.52}, {0.0, 1.0}};
         int chosenAxis = 0;
         double bestAxisCost = Double.MAX_VALUE;
         int roadOutDist = effectiveRadius + 18;
@@ -306,11 +307,10 @@ public final class SettlementPlanner {
             int ez1 = sqZ - (int) Math.round(az * roadOutDist);
             int ex2 = sqX + (int) Math.round(ax * roadOutDist);
             int ez2 = sqZ + (int) Math.round(az * roadOutDist);
-            int g1x = clampGrid((ex1 - gridOriginX) / GRID_STEP, gridSize);
-            int g1z = clampGrid((ez1 - gridOriginZ) / GRID_STEP, gridSize);
-            int g2x = clampGrid((ex2 - gridOriginX) / GRID_STEP, gridSize);
-            int g2z = clampGrid((ez2 - gridOriginZ) / GRID_STEP, gridSize);
-            // Score endpoints + midpoint gentleness
+            int g1x = clampGrid((ex1 - gridOriginX) / step, gridSize);
+            int g1z = clampGrid((ez1 - gridOriginZ) / step, gridSize);
+            int g2x = clampGrid((ex2 - gridOriginX) / step, gridSize);
+            int g2z = clampGrid((ez2 - gridOriginZ) / step, gridSize);
             double c = (water[g1z * gridSize + g1x] ? 80 : 0) + (water[g2z * gridSize + g2x] ? 80 : 0)
                     + slopes[g1z * gridSize + g1x] * 10 + slopes[g2z * gridSize + g2x] * 10
                     + Math.abs(heights[g1z * gridSize + g1x] - sqY) + Math.abs(heights[g2z * gridSize + g2x] - sqY);
@@ -327,57 +327,59 @@ public final class SettlementPlanner {
         double perpDirX = -mainDirZ;
         double perpDirZ = mainDirX;
 
-        List<int[]> mainRoadA = findOrganicPath(bestMainEntry[0][0], bestMainEntry[0][1], bestSqGx, bestSqGz,
-                gridSize, heights, water, slopes);
-        List<int[]> mainRoadB = findOrganicPath(bestSqGx, bestSqGz, bestMainEntry[1][0], bestMainEntry[1][1],
-                gridSize, heights, water, slopes);
-
+        int mainHalfW = tierNum >= 3 ? 3 : 2;
         List<BlockPos> roadAnchors = new ArrayList<>();
-        paintPath(tiles, mapOriginX, mapOriginZ, mapSize, mainRoadA, gridOriginX, gridOriginZ, gridSize,
-                water, sqX, sqZ, effectiveRadius, 2, true, roadAnchors, heights);
-        paintPath(tiles, mapOriginX, mapOriginZ, mapSize, mainRoadB, gridOriginX, gridOriginZ, gridSize,
-                water, sqX, sqZ, effectiveRadius, 2, true, roadAnchors, heights);
+        paintPath(tiles, mapOriginX, mapOriginZ, mapSize,
+                findOrganicPath(bestMainEntry[0][0], bestMainEntry[0][1], bestSqGx, bestSqGz, gridSize, heights, water, slopes),
+                gridOriginX, gridOriginZ, gridSize, step, water, sqX, sqZ, effectiveRadius, mainHalfW, true, roadAnchors, heights);
+        paintPath(tiles, mapOriginX, mapOriginZ, mapSize,
+                findOrganicPath(bestSqGx, bestSqGz, bestMainEntry[1][0], bestMainEntry[1][1], gridSize, heights, water, slopes),
+                gridOriginX, gridOriginZ, gridSize, step, water, sqX, sqZ, effectiveRadius, mainHalfW, true, roadAnchors, heights);
 
-        // 3. Pick key district targets and route winding secondary lanes (width 3, organic A*)
-        // Shrine rise: highest gentle knoll 42..78 blocks away
-        int shrineGx = clampGrid(bestSqGx + (int) Math.round(perpDirX * 14), gridSize);
-        int shrineGz = clampGrid(bestSqGz + (int) Math.round(perpDirZ * 14), gridSize);
-        double bestRiseScore = -Double.MAX_VALUE;
-        for (int gz = 3; gz < gridSize - 3; gz++) {
-            for (int gx = 3; gx < gridSize - 3; gx++) {
-                double dist = Math.hypot((gx - bestSqGx) * GRID_STEP, (gz - bestSqGz) * GRID_STEP);
-                if (dist < 42 || dist > effectiveRadius * 0.78) continue;
-                int idx = gz * gridSize + gx;
-                if (water[idx] || slopes[idx] > 3) continue;
-                double sc = (heights[idx] - sqY) * 3.0 - slopes[idx] * 4.0;
-                if (sc > bestRiseScore) {
-                    bestRiseScore = sc;
-                    shrineGx = gx;
-                    shrineGz = gz;
-                }
-            }
+        // Tiers 2-4 also get a perpendicular main boulevard for 4-way gate approaches & rich circulation
+        if (tierNum >= 2) {
+            int p1x = clampGrid((sqX - (int) Math.round(perpDirX * roadOutDist) - gridOriginX) / step, gridSize);
+            int p1z = clampGrid((sqZ - (int) Math.round(perpDirZ * roadOutDist) - gridOriginZ) / step, gridSize);
+            int p2x = clampGrid((sqX + (int) Math.round(perpDirX * roadOutDist) - gridOriginX) / step, gridSize);
+            int p2z = clampGrid((sqZ + (int) Math.round(perpDirZ * roadOutDist) - gridOriginZ) / step, gridSize);
+            paintPath(tiles, mapOriginX, mapOriginZ, mapSize,
+                    findOrganicPath(p1x, p1z, bestSqGx, bestSqGz, gridSize, heights, water, slopes),
+                    gridOriginX, gridOriginZ, gridSize, step, water, sqX, sqZ, effectiveRadius, 2, true, roadAnchors, heights);
+            paintPath(tiles, mapOriginX, mapOriginZ, mapSize,
+                    findOrganicPath(bestSqGx, bestSqGz, p2x, p2z, gridSize, heights, water, slopes),
+                    gridOriginX, gridOriginZ, gridSize, step, water, sqX, sqZ, effectiveRadius, 2, true, roadAnchors, heights);
         }
 
-        // Craft lane target (~54 blocks off one flank)
-        int craftGx = clampGrid(bestSqGx + (int) Math.round((-perpDirX * 0.85 + mainDirX * 0.40) * (effectiveRadius * 0.58) / GRID_STEP), gridSize);
-        int craftGz = clampGrid(bestSqGz + (int) Math.round((-perpDirZ * 0.85 + mainDirZ * 0.40) * (effectiveRadius * 0.58) / GRID_STEP), gridSize);
+        // 3. Pick key district targets and route winding secondary lanes (organic A*)
+        // Shrine / Temple rise: highest gentle knoll
+        int[] shrineRise = findGentleHighKnoll(bestSqGx, bestSqGz, gridSize, step,
+                Math.max(42, effectiveRadius * 0.34), effectiveRadius * 0.70, sqY, heights, water, slopes);
+        int shrineGx = shrineRise != null ? shrineRise[0] : clampGrid(bestSqGx + (int) Math.round(perpDirX * 14 * 4 / (double) step), gridSize);
+        int shrineGz = shrineRise != null ? shrineRise[1] : clampGrid(bestSqGz + (int) Math.round(perpDirZ * 14 * 4 / (double) step), gridSize);
 
-        // Residential lane 1 & 2 targets (spreading into gentle quarters)
-        int res1Gx = clampGrid(bestSqGx + (int) Math.round((perpDirX * 0.85 + mainDirX * 0.45) * (effectiveRadius * 0.65) / GRID_STEP), gridSize);
-        int res1Gz = clampGrid(bestSqGz + (int) Math.round((perpDirZ * 0.85 + mainDirZ * 0.45) * (effectiveRadius * 0.65) / GRID_STEP), gridSize);
-        int res2Gx = clampGrid(bestSqGx + (int) Math.round((-perpDirX * 0.75 - mainDirX * 0.50) * (effectiveRadius * 0.62) / GRID_STEP), gridSize);
-        int res2Gz = clampGrid(bestSqGz + (int) Math.round((-perpDirZ * 0.75 - mainDirZ * 0.50) * (effectiveRadius * 0.62) / GRID_STEP), gridSize);
+        // Craft quarter target
+        int craftGx = clampGrid(bestSqGx + (int) Math.round((-perpDirX * 0.85 + mainDirX * 0.40) * (effectiveRadius * 0.48) / step), gridSize);
+        int craftGz = clampGrid(bestSqGz + (int) Math.round((-perpDirZ * 0.85 + mainDirZ * 0.40) * (effectiveRadius * 0.48) / step), gridSize);
+        int[] dryCraft = nearestDryCell(craftGx, craftGz, gridSize, water, slopes, 5);
+        craftGx = dryCraft[0];
+        craftGz = dryCraft[1];
 
-        // Cart yard & outskirts sheds near main road entry A (~68% out along -mainDir)
-        int cartGx = clampGrid(bestSqGx - (int) Math.round(mainDirX * (effectiveRadius * 0.66) / GRID_STEP), gridSize);
-        int cartGz = clampGrid(bestSqGz - (int) Math.round(mainDirZ * (effectiveRadius * 0.66) / GRID_STEP), gridSize);
-        // Find dry spot near cartGx, cartGz
+        // Residential targets
+        int res1Gx = clampGrid(bestSqGx + (int) Math.round((perpDirX * 0.85 + mainDirX * 0.45) * (effectiveRadius * 0.58) / step), gridSize);
+        int res1Gz = clampGrid(bestSqGz + (int) Math.round((perpDirZ * 0.85 + mainDirZ * 0.45) * (effectiveRadius * 0.58) / step), gridSize);
+        int res2Gx = clampGrid(bestSqGx + (int) Math.round((-perpDirX * 0.75 - mainDirX * 0.50) * (effectiveRadius * 0.56) / step), gridSize);
+        int res2Gz = clampGrid(bestSqGz + (int) Math.round((-perpDirZ * 0.75 - mainDirZ * 0.50) * (effectiveRadius * 0.56) / step), gridSize);
+
+        // Cart yard & outskirts
+        int cartGx = clampGrid(bestSqGx - (int) Math.round(mainDirX * (effectiveRadius * 0.66) / step), gridSize);
+        int cartGz = clampGrid(bestSqGz - (int) Math.round(mainDirZ * (effectiveRadius * 0.66) / step), gridSize);
         int[] dryCart = nearestDryCell(cartGx, cartGz, gridSize, water, slopes, 5);
         cartGx = dryCart[0];
         cartGz = dryCart[1];
 
-        // Water edge spot for a watermill (if water exists within footprint)
-        int[] waterEdgeCell = findWaterEdgeCell(bestSqGx, bestSqGz, gridSize, effectiveRadius, water, slopes);
+        // Water edge cells (for watermill in Tier 1-2, plus river port quays + warehouses in Tier 3-4)
+        List<int[]> waterEdgeCells = findWaterEdgeCells(bestSqGx, bestSqGz, gridSize, step, effectiveRadius, water, slopes, 6);
+        int[] waterEdgeCell = waterEdgeCells.isEmpty() ? null : waterEdgeCells.get(0);
         boolean hasWaterNearby = waterCells >= 6 && waterEdgeCell != null;
 
         List<BlockPos> craftLanePoints = new ArrayList<>();
@@ -387,254 +389,444 @@ public final class SettlementPlanner {
 
         paintPath(tiles, mapOriginX, mapOriginZ, mapSize,
                 findOrganicPath(bestSqGx, bestSqGz, craftGx, craftGz, gridSize, heights, water, slopes),
-                gridOriginX, gridOriginZ, gridSize, water, sqX, sqZ, effectiveRadius, 1, false, craftLanePoints, heights);
+                gridOriginX, gridOriginZ, gridSize, step, water, sqX, sqZ, effectiveRadius, 1, false, craftLanePoints, heights);
         paintPath(tiles, mapOriginX, mapOriginZ, mapSize,
                 findOrganicPath(bestSqGx, bestSqGz, res1Gx, res1Gz, gridSize, heights, water, slopes),
-                gridOriginX, gridOriginZ, gridSize, water, sqX, sqZ, effectiveRadius, 1, false, resLanePoints, heights);
+                gridOriginX, gridOriginZ, gridSize, step, water, sqX, sqZ, effectiveRadius, 1, false, resLanePoints, heights);
         paintPath(tiles, mapOriginX, mapOriginZ, mapSize,
                 findOrganicPath(bestSqGx, bestSqGz, res2Gx, res2Gz, gridSize, heights, water, slopes),
-                gridOriginX, gridOriginZ, gridSize, water, sqX, sqZ, effectiveRadius, 1, false, resLanePoints, heights);
+                gridOriginX, gridOriginZ, gridSize, step, water, sqX, sqZ, effectiveRadius, 1, false, resLanePoints, heights);
         paintPath(tiles, mapOriginX, mapOriginZ, mapSize,
                 findOrganicPath(bestSqGx, bestSqGz, shrineGx, shrineGz, gridSize, heights, water, slopes),
-                gridOriginX, gridOriginZ, gridSize, water, sqX, sqZ, effectiveRadius, 1, false, shrineLanePoints, heights);
+                gridOriginX, gridOriginZ, gridSize, step, water, sqX, sqZ, effectiveRadius, 1, false, shrineLanePoints, heights);
         paintPath(tiles, mapOriginX, mapOriginZ, mapSize,
                 findOrganicPath(cartGx, cartGz, bestSqGx, bestSqGz, gridSize, heights, water, slopes),
-                gridOriginX, gridOriginZ, gridSize, water, sqX, sqZ, effectiveRadius, 1, false, cartLanePoints, heights);
-        // Cross-lane connecting residential to craft for natural village circulation
+                gridOriginX, gridOriginZ, gridSize, step, water, sqX, sqZ, effectiveRadius, 1, false, cartLanePoints, heights);
         paintPath(tiles, mapOriginX, mapOriginZ, mapSize,
                 findOrganicPath(res1Gx, res1Gz, craftGx, craftGz, gridSize, heights, water, slopes),
-                gridOriginX, gridOriginZ, gridSize, water, sqX, sqZ, effectiveRadius, 1, false, resLanePoints, heights);
+                gridOriginX, gridOriginZ, gridSize, step, water, sqX, sqZ, effectiveRadius, 1, false, resLanePoints, heights);
 
-        // 4. Place building lots cleanly without overlap, each facing its nearest road/square!
+        // Tiers 2-4: secondary Craft Square + extra ring/district lanes for big city circulation
+        int craftCenterX = gridOriginX + craftGx * step;
+        int craftCenterZ = gridOriginZ + craftGz * step;
+        if (tierNum >= 2) {
+            paintOrganicSquare(tiles, mapOriginX, mapOriginZ, mapSize, craftCenterX, craftCenterZ,
+                    tierNum == 2 ? 10 : 12, seed ^ 0xCAFEBABEL,
+                    gridOriginX, gridOriginZ, gridSize, step, water, SettlementPlan.TILE_CRAFT_SQUARE);
+            // Extra organic cross-lanes connecting districts inside the walls
+            int ringWaypoints = tierNum == 2 ? 4 : (tierNum == 3 ? 6 : 8);
+            double ringR = effectiveRadius * 0.52;
+            int prevRx = -1, prevRz = -1, firstRx = -1, firstRz = -1;
+            for (int k = 0; k < ringWaypoints; k++) {
+                double a = (Math.PI * 2.0 * k) / ringWaypoints + 0.35;
+                int rgx = clampGrid((sqX + (int) Math.round(Math.cos(a) * ringR) - gridOriginX) / step, gridSize);
+                int rgz = clampGrid((sqZ + (int) Math.round(Math.sin(a) * ringR) - gridOriginZ) / step, gridSize);
+                int[] dryR = nearestDryCell(rgx, rgz, gridSize, water, slopes, 4);
+                rgx = dryR[0];
+                rgz = dryR[1];
+                if (prevRx >= 0) {
+                    paintPath(tiles, mapOriginX, mapOriginZ, mapSize,
+                            findOrganicPath(prevRx, prevRz, rgx, rgz, gridSize, heights, water, slopes),
+                            gridOriginX, gridOriginZ, gridSize, step, water, sqX, sqZ, effectiveRadius, 1, false, resLanePoints, heights);
+                } else {
+                    firstRx = rgx;
+                    firstRz = rgz;
+                }
+                prevRx = rgx;
+                prevRz = rgz;
+            }
+            if (prevRx >= 0 && firstRx >= 0) {
+                paintPath(tiles, mapOriginX, mapOriginZ, mapSize,
+                        findOrganicPath(prevRx, prevRz, firstRx, firstRz, gridSize, heights, water, slopes),
+                        gridOriginX, gridOriginZ, gridSize, step, water, sqX, sqZ, effectiveRadius, 1, false, resLanePoints, heights);
+            }
+        }
+
+        // 4. Place building lots cleanly without overlap, each contour-fitted (Task 5!) and facing its road/square
         List<SettlementPlan.BuildingLot> lots = new ArrayList<>();
-        List<int[]> occupiedBoxes = new ArrayList<>(); // [minX, minZ, maxX, maxZ]
-        // Reserve central Awakening Stone plaza heart (radius 6)
+        List<int[]> occupiedBoxes = new ArrayList<>();
         occupiedBoxes.add(new int[]{sqX - 6, sqZ - 6, sqX + 6, sqZ + 6});
 
-        // 4a. Hunter's Association Frontier Office on the Market Square edge, facing the square!
-        Direction assocFacing = Direction.SOUTH;
+        // 4a. Hunter's Association on the Market Square edge, facing the square
         SettlementPlan.BuildingLot assocLot = tryPlaceLotNear(
-                lots, occupiedBoxes, BuildingType.ASSOCIATION_OFFICE, "market_square",
-                sqX, sqZ - 23, 23, 17, Direction.SOUTH,
-                gridOriginX, gridOriginZ, gridSize, heights, water, tiles, mapOriginX, mapOriginZ, mapSize, rng, 18, true);
+                lots, occupiedBoxes, BuildingType.ASSOCIATION_OFFICE, tierNum >= 3 ? "association_quarter" : "market_square",
+                sqX, sqZ - (squareR + 9), 23, 17, Direction.SOUTH,
+                gridOriginX, gridOriginZ, gridSize, step, heights, water, tiles, mapOriginX, mapOriginZ, mapSize, rng, 20, true);
         if (assocLot == null) {
             assocLot = forcePlaceLot(lots, occupiedBoxes, BuildingType.ASSOCIATION_OFFICE, "market_square",
-                    sqX, sqZ - 23, 23, 17, assocFacing,
-                    gridOriginX, gridOriginZ, gridSize, heights, rng);
+                    sqX, sqZ - (squareR + 9), 23, 17, Direction.SOUTH,
+                    gridOriginX, gridOriginZ, gridSize, step, heights, water, rng);
         }
 
-        // 4b. Grand Inn & Tavern prominently on the main road near the Market Square
-        int innPrefX = sqX + (int) Math.round(mainDirX * 26 + perpDirX * 14);
-        int innPrefZ = sqZ + (int) Math.round(mainDirZ * 26 + perpDirZ * 14);
+        // 4b. Grand Inn(s) & Tavern
+        int innCount = Math.max(1, tier.mixFor("inn_tavern").roll(rng));
+        int innPrefX = sqX + (int) Math.round(mainDirX * (squareR + 14) + perpDirX * 14);
+        int innPrefZ = sqZ + (int) Math.round(mainDirZ * (squareR + 14) + perpDirZ * 14);
         SettlementPlan.BuildingLot innLot = tryPlaceAlongRoad(
                 lots, occupiedBoxes, BuildingType.INN_TAVERN, "market_square",
-                roadAnchors, innPrefX, innPrefZ, 17, 13, 14, 42,
-                gridOriginX, gridOriginZ, gridSize, heights, water, tiles, mapOriginX, mapOriginZ, mapSize, rng);
+                roadAnchors, innPrefX, innPrefZ, 17, 13, squareR + 2, Math.min(60, effectiveRadius / 2),
+                gridOriginX, gridOriginZ, gridSize, step, heights, water, tiles, mapOriginX, mapOriginZ, mapSize, rng);
         if (innLot == null) {
             innLot = tryPlaceLotNear(lots, occupiedBoxes, BuildingType.INN_TAVERN, "market_square",
-                    sqX + 24, sqZ + 12, 17, 13, Direction.WEST,
-                    gridOriginX, gridOriginZ, gridSize, heights, water, tiles, mapOriginX, mapOriginZ, mapSize, rng, 28, true);
+                    sqX + squareR + 10, sqZ + 12, 17, 13, Direction.WEST,
+                    gridOriginX, gridOriginZ, gridSize, step, heights, water, tiles, mapOriginX, mapOriginZ, mapSize, rng, 30, true);
+        }
+        for (int i = 1; i < innCount; i++) {
+            tryPlaceAlongRoad(lots, occupiedBoxes, BuildingType.INN_TAVERN, "residential",
+                    resLanePoints.isEmpty() ? roadAnchors : resLanePoints, sqX, sqZ, 17, 13,
+                    squareR + 20, (int) (effectiveRadius * 0.72),
+                    gridOriginX, gridOriginZ, gridSize, step, heights, water, tiles, mapOriginX, mapOriginZ, mapSize, rng);
         }
 
-        // 4c. Market Stalls around the inner square rim (4..5)
+        // 4c. Tier 2–4 Walls, Gate Towers, High Town / Royal Keep, Guild Hall, Temple, River Port!
+        List<BlockPos> wallGateCenters = new ArrayList<>();
+        if (tierNum >= 2) {
+            double wallRadius = effectiveRadius * (tierNum == 2 ? 0.78 : (tierNum == 3 ? 0.80 : 0.75));
+            paintStoneWallRing(tiles, mapOriginX, mapOriginZ, mapSize, sqX, sqZ, wallRadius, seed,
+                    gridOriginX, gridOriginZ, gridSize, step, heights, water, slopes,
+                    SettlementPlan.TILE_STONE_WALL, wallGateCenters);
+
+            // Place Gate Towers straddling main road crossings where walls open
+            for (BlockPos gc : wallGateCenters) {
+                Direction face = facingToward(gc.getX(), gc.getZ(), sqX, sqZ).getOpposite();
+                tryPlaceLotNear(lots, occupiedBoxes, BuildingType.GATE_TOWER, "walls",
+                        gc.getX(), gc.getZ(), 9, 9, face,
+                        gridOriginX, gridOriginZ, gridSize, step, heights, water, tiles, mapOriginX, mapOriginZ, mapSize, rng, 6, true);
+            }
+
+            // Tier 3 High Town / Tier 4 Citadel Heights inner wall on highest gentle ground
+            if (tierNum >= 3) {
+                int[] highKnoll = findGentleHighKnoll(bestSqGx, bestSqGz, gridSize, step,
+                        effectiveRadius * 0.28, effectiveRadius * 0.55, sqY, heights, water, slopes);
+                int hx = highKnoll != null ? gridOriginX + highKnoll[0] * step : sqX - (int) Math.round(perpDirX * effectiveRadius * 0.35);
+                int hz = highKnoll != null ? gridOriginZ + highKnoll[1] * step : sqZ - (int) Math.round(perpDirZ * effectiveRadius * 0.35);
+                double innerR = tierNum == 4 ? 36.0 : 26.0;
+                List<BlockPos> innerGates = new ArrayList<>();
+                paintStoneWallRing(tiles, mapOriginX, mapOriginZ, mapSize, hx, hz, innerR, seed ^ 0x112233L,
+                        gridOriginX, gridOriginZ, gridSize, step, heights, water, slopes,
+                        SettlementPlan.TILE_INNER_WALL, innerGates);
+
+                // Route a lane up to High Town / Citadel
+                int hgx = clampGrid((hx - gridOriginX) / step, gridSize);
+                int hgz = clampGrid((hz - gridOriginZ) / step, gridSize);
+                paintPath(tiles, mapOriginX, mapOriginZ, mapSize,
+                        findOrganicPath(bestSqGx, bestSqGz, hgx, hgz, gridSize, heights, water, slopes),
+                        gridOriginX, gridOriginZ, gridSize, step, water, sqX, sqZ, effectiveRadius, 2, false, resLanePoints, heights);
+
+                if (tierNum == 4) {
+                    // Royal Keep / Palace inside its citadel wall on high ground
+                    SettlementPlan.BuildingLot keepLot = tryPlaceLotNear(lots, occupiedBoxes, BuildingType.KEEP, "citadel_heights",
+                            hx, hz, 27, 27, facingToward(hx, hz, sqX, sqZ),
+                            gridOriginX, gridOriginZ, gridSize, step, heights, water, tiles, mapOriginX, mapOriginZ, mapSize, rng, 20, true);
+                    if (keepLot == null) {
+                        forcePlaceLot(lots, occupiedBoxes, BuildingType.KEEP, "citadel_heights",
+                                hx, hz, 27, 27, facingToward(hx, hz, sqX, sqZ),
+                                gridOriginX, gridOriginZ, gridSize, step, heights, water, rng);
+                    }
+                } else {
+                    // Tier 3 High Town noble townhouses inside the inner wall
+                    for (int n = 0; n < 4; n++) {
+                        double na = n * (Math.PI / 2.0) + 0.4;
+                        int nx = hx + (int) Math.round(Math.cos(na) * 14);
+                        int nz = hz + (int) Math.round(Math.sin(na) * 14);
+                        tryPlaceLotNear(lots, occupiedBoxes, BuildingType.TOWNHOUSE, "high_town",
+                                nx, nz, 10, 10, facingToward(nx, nz, hx, hz),
+                                gridOriginX, gridOriginZ, gridSize, step, heights, water, tiles, mapOriginX, mapOriginZ, mapSize, rng, 10, false);
+                    }
+                }
+            }
+
+            // Guild Hall reserved lot(s) (TODO(guilds))
+            int guildCount = tierNum == 2 ? 1 : 2;
+            for (int g = 0; g < guildCount; g++) {
+                double ga = (g == 0 ? 1.15 : -1.15);
+                int gx = sqX + (int) Math.round((mainDirX * Math.cos(ga) - mainDirZ * Math.sin(ga)) * (effectiveRadius * 0.38));
+                int gz = sqZ + (int) Math.round((mainDirX * Math.sin(ga) + mainDirZ * Math.cos(ga)) * (effectiveRadius * 0.38));
+                tryPlaceLotNear(lots, occupiedBoxes, BuildingType.GUILD_HALL, "guild_quarter",
+                        gx, gz, 17, 15, facingToward(gx, gz, sqX, sqZ),
+                        gridOriginX, gridOriginZ, gridSize, step, heights, water, tiles, mapOriginX, mapOriginZ, mapSize, rng, 28, false);
+            }
+
+            // Temple on the local rise
+            int templeX = gridOriginX + shrineGx * step;
+            int templeZ = gridOriginZ + shrineGz * step;
+            tryPlaceLotNear(lots, occupiedBoxes, BuildingType.TEMPLE, "temple_rise",
+                    templeX, templeZ, 17, 21, facingToward(templeX, templeZ, sqX, sqZ),
+                    gridOriginX, gridOriginZ, gridSize, step, heights, water, tiles, mapOriginX, mapOriginZ, mapSize, rng, 28, false);
+
+            // Tier 3–4 River Port (Quays + Warehouses when site has river or coast)
+            if (tierNum >= 3 && hasWaterNearby) {
+                int quaysPlaced = 0;
+                for (int[] we : waterEdgeCells) {
+                    if (quaysPlaced >= (tierNum == 4 ? 3 : 2)) break;
+                    int qx = gridOriginX + we[0] * step;
+                    int qz = gridOriginZ + we[1] * step;
+                    Direction toWater = facingToward(qx, qz, gridOriginX + we[2] * step, gridOriginZ + we[3] * step);
+                    SettlementPlan.BuildingLot qLot = tryPlaceLotNear(lots, occupiedBoxes, BuildingType.QUAY, "river_port",
+                            qx, qz, 17, 9, toWater,
+                            gridOriginX, gridOriginZ, gridSize, step, heights, water, tiles, mapOriginX, mapOriginZ, mapSize, rng, 14, true);
+                    if (qLot != null) {
+                        quaysPlaced++;
+                        // Warehouse right behind the quay
+                        Direction inland = toWater.getOpposite();
+                        int whX = qLot.centerX() + inland.getStepX() * 14;
+                        int whZ = qLot.centerZ() + inland.getStepZ() * 14;
+                        tryPlaceLotNear(lots, occupiedBoxes, BuildingType.WAREHOUSE, "river_port",
+                                whX, whZ, 15, 9, toWater,
+                                gridOriginX, gridOriginZ, gridSize, step, heights, water, tiles, mapOriginX, mapOriginZ, mapSize, rng, 16, false);
+                    }
+                }
+            }
+
+            // Transport lots for Tiers 2–4 (TODO(transport)): Station, Subways, and Tier 4 Airport!
+            placeHigherTierTransportLots(lots, occupiedBoxes, tierNum, sqX, sqZ, effectiveRadius,
+                    mainDirX, mainDirZ, perpDirX, perpDirZ, craftCenterX, craftCenterZ,
+                    wallGateCenters, roadAnchors, resLanePoints,
+                    gridOriginX, gridOriginZ, gridSize, step, heights, water, tiles, mapOriginX, mapOriginZ, mapSize, rng);
+        }
+
+        // 4d. Market Stalls around the Market Square (and Craft Square on Tier 2+)
         int stallCount = tier.mixFor("market_stall").roll(rng);
-        double[][] stallAngles = {{-10, 7}, {10, 7}, {-11, -4}, {11, -4}, {0, 12}};
-        for (int i = 0; i < Math.min(stallCount, stallAngles.length); i++) {
-            int sx = sqX + (int) stallAngles[i][0];
-            int sz = sqZ + (int) stallAngles[i][1];
-            Direction face = facingToward(sx, sz, sqX, sqZ);
+        int innerStalls = Math.min(stallCount, tierNum == 1 ? 5 : 10);
+        for (int i = 0; i < innerStalls; i++) {
+            double ang = (Math.PI * 2.0 * i) / Math.max(1, innerStalls) + 0.4;
+            int sx = sqX + (int) Math.round(Math.cos(ang) * (squareR - 2));
+            int sz = sqZ + (int) Math.round(Math.sin(ang) * (squareR - 2));
             tryPlaceLotNear(lots, occupiedBoxes, BuildingType.MARKET_STALL, "market_square",
-                    sx, sz, 5, 4, face,
-                    gridOriginX, gridOriginZ, gridSize, heights, water, tiles, mapOriginX, mapOriginZ, mapSize, rng, 6, true);
+                    sx, sz, 5, 4, facingToward(sx, sz, sqX, sqZ),
+                    gridOriginX, gridOriginZ, gridSize, step, heights, water, tiles, mapOriginX, mapOriginZ, mapSize, rng, 6, true);
+        }
+        if (tierNum >= 2 && stallCount > innerStalls) {
+            int craftStalls = Math.min(stallCount - innerStalls, 8);
+            for (int i = 0; i < craftStalls; i++) {
+                double ang = (Math.PI * 2.0 * i) / craftStalls;
+                int sx = craftCenterX + (int) Math.round(Math.cos(ang) * 9);
+                int sz = craftCenterZ + (int) Math.round(Math.sin(ang) * 9);
+                tryPlaceLotNear(lots, occupiedBoxes, BuildingType.MARKET_STALL, "craft_square",
+                        sx, sz, 5, 4, facingToward(sx, sz, craftCenterX, craftCenterZ),
+                        gridOriginX, gridOriginZ, gridSize, step, heights, water, tiles, mapOriginX, mapOriginZ, mapSize, rng, 6, true);
+            }
         }
 
-        // 4d. Townhouses & Shop-Houses framing the Market Square and inner Main Road
-        int townhouseCount = tier.mixFor("townhouse").roll(rng);
+        // 4e. Townhouses & Shop-Houses framing Market Square and main avenues
+        int townhouseCount = Math.min(tier.mixFor("townhouse").roll(rng), tierNum == 1 ? 4 : (tierNum == 2 ? 14 : (tierNum == 3 ? 42 : 70)));
         for (int i = 0; i < townhouseCount; i++) {
             int w = 8 + rng.nextInt(3);
             int d = 8 + rng.nextInt(3);
-            double ang = (i * 1.45) + 0.55;
-            int tx = sqX + (int) Math.round(Math.cos(ang) * 26);
-            int tz = sqZ + (int) Math.round(Math.sin(ang) * 26);
-            tryPlaceLotNear(lots, occupiedBoxes, BuildingType.TOWNHOUSE, "market_square",
-                    tx, tz, w, d, facingToward(tx, tz, sqX, sqZ),
-                    gridOriginX, gridOriginZ, gridSize, heights, water, tiles, mapOriginX, mapOriginZ, mapSize, rng, 18, false);
+            if (i < 8) {
+                double ang = (i * 0.85) + 0.45;
+                int tx = sqX + (int) Math.round(Math.cos(ang) * (squareR + 13));
+                int tz = sqZ + (int) Math.round(Math.sin(ang) * (squareR + 13));
+                tryPlaceLotNear(lots, occupiedBoxes, BuildingType.TOWNHOUSE, "market_square",
+                        tx, tz, w, d, facingToward(tx, tz, sqX, sqZ),
+                        gridOriginX, gridOriginZ, gridSize, step, heights, water, tiles, mapOriginX, mapOriginZ, mapSize, rng, 18, false);
+            } else {
+                tryPlaceAlongRoad(lots, occupiedBoxes, BuildingType.TOWNHOUSE, "residential",
+                        roadAnchors, sqX, sqZ, w, d, squareR + 10, (int) (effectiveRadius * 0.72),
+                        gridOriginX, gridOriginZ, gridSize, step, heights, water, tiles, mapOriginX, mapOriginZ, mapSize, rng);
+            }
         }
 
-        int shopCount = tier.mixFor("shop_house").roll(rng);
+        int shopCount = Math.min(tier.mixFor("shop_house").roll(rng), tierNum == 1 ? 4 : (tierNum == 2 ? 12 : (tierNum == 3 ? 32 : 52)));
         for (int i = 0; i < shopCount; i++) {
             int w = 9 + rng.nextInt(3);
             int d = 8 + rng.nextInt(3);
             tryPlaceAlongRoad(lots, occupiedBoxes, BuildingType.SHOP_HOUSE, "market_square",
-                    roadAnchors, sqX, sqZ, w, d, 18, 52,
-                    gridOriginX, gridOriginZ, gridSize, heights, water, tiles, mapOriginX, mapOriginZ, mapSize, rng);
+                    roadAnchors, sqX, sqZ, w, d, squareR + 6, (int) (effectiveRadius * 0.68),
+                    gridOriginX, gridOriginZ, gridSize, step, heights, water, tiles, mapOriginX, mapOriginZ, mapSize, rng);
         }
 
-        // 4e. Craft Lane buildings (Smithy, Bakery, Carpenter, Tannery, Granary)
+        // 4f. Craft Lane / Craft Square buildings (Smithy, Bakery, Carpenter, Tannery, Granary)
         List<BlockPos> craftPlusMain = new ArrayList<>(craftLanePoints);
         craftPlusMain.addAll(roadAnchors);
-        int craftCenterX = gridOriginX + craftGx * GRID_STEP;
-        int craftCenterZ = gridOriginZ + craftGz * GRID_STEP;
-        BuildingType[] craftTypes = {
-                BuildingType.SMITHY, BuildingType.BAKERY, BuildingType.CARPENTER, BuildingType.TANNERY
-        };
+        BuildingType[] craftTypes = {BuildingType.SMITHY, BuildingType.BAKERY, BuildingType.CARPENTER, BuildingType.TANNERY};
         for (BuildingType ct : craftTypes) {
-            if (tier.mixFor(ct.id()).max() <= 0) continue;
-            tryPlaceAlongRoad(lots, occupiedBoxes, ct, "craft_lane",
-                    craftPlusMain, craftCenterX, craftCenterZ, ct.baseWidth(), ct.baseDepth(), 20, effectiveRadius - 12,
-                    gridOriginX, gridOriginZ, gridSize, heights, water, tiles, mapOriginX, mapOriginZ, mapSize, rng);
+            int cnt = tier.mixFor(ct.id()).roll(rng);
+            for (int c = 0; c < cnt; c++) {
+                tryPlaceAlongRoad(lots, occupiedBoxes, ct, tierNum >= 2 ? "craft_square" : "craft_lane",
+                        craftPlusMain, craftCenterX, craftCenterZ, ct.baseWidth(), ct.baseDepth(), 18, (int) (effectiveRadius * 0.74),
+                        gridOriginX, gridOriginZ, gridSize, step, heights, water, tiles, mapOriginX, mapOriginZ, mapSize, rng);
+            }
         }
         int granaryCount = tier.mixFor("granary").roll(rng);
         for (int i = 0; i < granaryCount; i++) {
             tryPlaceAlongRoad(lots, occupiedBoxes, BuildingType.GRANARY, "craft_lane",
-                    craftPlusMain, craftCenterX, craftCenterZ, 10, 10, 26, effectiveRadius - 10,
-                    gridOriginX, gridOriginZ, gridSize, heights, water, tiles, mapOriginX, mapOriginZ, mapSize, rng);
+                    craftPlusMain, craftCenterX, craftCenterZ, 10, 10, 24, (int) (effectiveRadius * 0.80),
+                    gridOriginX, gridOriginZ, gridSize, step, heights, water, tiles, mapOriginX, mapOriginZ, mapSize, rng);
         }
 
-        // 4f. Cart Yard, Stables, Ysolde's Cottage & the 3 Outskirts Starter Sheds (the ONLY poor part of town!)
-        int cartWX = gridOriginX + cartGx * GRID_STEP;
-        int cartWZ = gridOriginZ + cartGz * GRID_STEP;
-        BlockPos cartYardCenter = new BlockPos(cartWX, heightAtGrid(cartWX, cartWZ, gridOriginX, gridOriginZ, gridSize, heights), cartWZ);
+        // 4g. Cart Yard, Stables — and ONLY on Tier 1: Ysolde's Cottage & the 3 Outskirts Starter Sheds!
+        int cartWX = gridOriginX + cartGx * step;
+        int cartWZ = gridOriginZ + cartGz * step;
+        BlockPos cartYardCenter = new BlockPos(cartWX, heightAtGrid(cartWX, cartWZ, gridOriginX, gridOriginZ, gridSize, step, heights), cartWZ);
         occupiedBoxes.add(new int[]{cartWX - 5, cartWZ - 5, cartWX + 5, cartWZ + 5});
 
-        tryPlaceLotNear(lots, occupiedBoxes, BuildingType.STABLES, "cart_yard_and_sheds",
-                cartWX + (int) Math.round(perpDirX * 14), cartWZ + (int) Math.round(perpDirZ * 14),
-                13, 9, facingToward(cartWX + 14, cartWZ, cartWX, cartWZ),
-                gridOriginX, gridOriginZ, gridSize, heights, water, tiles, mapOriginX, mapOriginZ, mapSize, rng, 20, false);
+        int stablesCount = Math.max(1, tier.mixFor("stables").roll(rng));
+        for (int s = 0; s < stablesCount; s++) {
+            int stX = s == 0 ? cartWX + (int) Math.round(perpDirX * 14) : sqX + (int) Math.round(mainDirX * (effectiveRadius * 0.62));
+            int stZ = s == 0 ? cartWZ + (int) Math.round(perpDirZ * 14) : sqZ + (int) Math.round(mainDirZ * (effectiveRadius * 0.62));
+            tryPlaceLotNear(lots, occupiedBoxes, BuildingType.STABLES, "cart_yard_and_sheds",
+                    stX, stZ, 13, 9, facingToward(stX, stZ, cartWX, cartWZ),
+                    gridOriginX, gridOriginZ, gridSize, step, heights, water, tiles, mapOriginX, mapOriginZ, mapSize, rng, 22, false);
+        }
 
-        // Guarantee 3 shabby starter sheds clustered on the outskirts beside the cart yard!
-        int shedCount = Math.max(3, tier.mixFor("shabby_shed").roll(rng));
-        int shedClusterX = cartWX - (int) Math.round(perpDirX * 14);
-        int shedClusterZ = cartWZ - (int) Math.round(perpDirZ * 14);
-        List<SettlementPlan.BuildingLot> placedSheds = new ArrayList<>();
-        for (int i = 0; i < shedCount; i++) {
-            int ox = shedClusterX + (i - 1) * 9;
-            int oz = shedClusterZ + (i % 2 == 0 ? 0 : 8);
-            Direction face = facingToward(ox, oz, cartWX, cartWZ);
-            SettlementPlan.BuildingLot shed = tryPlaceLotNear(
-                    lots, occupiedBoxes, BuildingType.SHABBY_SHED, "cart_yard_and_sheds",
-                    ox, oz, 6, 6, face,
-                    gridOriginX, gridOriginZ, gridSize, heights, water, tiles, mapOriginX, mapOriginZ, mapSize, rng, 26, false);
-            if (shed == null) {
-                shed = forcePlaceLot(lots, occupiedBoxes, BuildingType.SHABBY_SHED, "cart_yard_and_sheds",
-                        ox, oz, 6, 6, face, gridOriginX, gridOriginZ, gridSize, heights, rng);
+        if (tierNum == 1) {
+            int shedCount = Math.max(3, tier.mixFor("shabby_shed").roll(rng));
+            int shedClusterX = cartWX - (int) Math.round(perpDirX * 14);
+            int shedClusterZ = cartWZ - (int) Math.round(perpDirZ * 14);
+            List<SettlementPlan.BuildingLot> placedSheds = new ArrayList<>();
+            for (int i = 0; i < shedCount; i++) {
+                int ox = shedClusterX + (i - 1) * 9;
+                int oz = shedClusterZ + (i % 2 == 0 ? 0 : 8);
+                Direction face = facingToward(ox, oz, cartWX, cartWZ);
+                SettlementPlan.BuildingLot shed = tryPlaceLotNear(
+                        lots, occupiedBoxes, BuildingType.SHABBY_SHED, "cart_yard_and_sheds",
+                        ox, oz, 6, 6, face,
+                        gridOriginX, gridOriginZ, gridSize, step, heights, water, tiles, mapOriginX, mapOriginZ, mapSize, rng, 26, false);
+                if (shed == null) {
+                    shed = forcePlaceLot(lots, occupiedBoxes, BuildingType.SHABBY_SHED, "cart_yard_and_sheds",
+                            ox, oz, 6, 6, face, gridOriginX, gridOriginZ, gridSize, step, heights, water, rng);
+                }
+                placedSheds.add(shed);
             }
-            placedSheds.add(shed);
+            SettlementPlan.BuildingLot firstShed = placedSheds.get(0);
+            SettlementPlan.BuildingLot ysoldeLot = tryPlaceLotNear(
+                    lots, occupiedBoxes, BuildingType.YSOLDE_COTTAGE, "cart_yard_and_sheds",
+                    firstShed.centerX() + 12, firstShed.centerZ() + 8, 9, 8, Direction.NORTH,
+                    gridOriginX, gridOriginZ, gridSize, step, heights, water, tiles, mapOriginX, mapOriginZ, mapSize, rng, 26, false);
+            if (ysoldeLot == null) {
+                forcePlaceLot(lots, occupiedBoxes, BuildingType.YSOLDE_COTTAGE, "cart_yard_and_sheds",
+                        firstShed.centerX() + 12, firstShed.centerZ() + 10, 9, 8, Direction.NORTH,
+                        gridOriginX, gridOriginZ, gridSize, step, heights, water, rng);
+            }
         }
 
-        // Ysolde's cottage right beside the starter sheds!
-        SettlementPlan.BuildingLot firstShed = placedSheds.get(0);
-        SettlementPlan.BuildingLot ysoldeLot = tryPlaceLotNear(
-                lots, occupiedBoxes, BuildingType.YSOLDE_COTTAGE, "cart_yard_and_sheds",
-                firstShed.centerX() + 12, firstShed.centerZ() + 8, 9, 8, Direction.NORTH,
-                gridOriginX, gridOriginZ, gridSize, heights, water, tiles, mapOriginX, mapOriginZ, mapSize, rng, 26, false);
-        if (ysoldeLot == null) {
-            ysoldeLot = forcePlaceLot(lots, occupiedBoxes, BuildingType.YSOLDE_COTTAGE, "cart_yard_and_sheds",
-                    firstShed.centerX() + 12, firstShed.centerZ() + 10, 9, 8, Direction.NORTH,
-                    gridOriginX, gridOriginZ, gridSize, heights, rng);
+        // 4h. Shrine(s) on local rises
+        int shrineCount = tier.mixFor("shrine").roll(rng);
+        int shrineWX = gridOriginX + shrineGx * step;
+        int shrineWZ = gridOriginZ + shrineGz * step;
+        for (int i = 0; i < shrineCount; i++) {
+            int sx = i == 0 ? shrineWX : sqX + (int) Math.round(Math.cos(i * 2.1) * effectiveRadius * 0.55);
+            int sz = i == 0 ? shrineWZ : sqZ + (int) Math.round(Math.sin(i * 2.1) * effectiveRadius * 0.55);
+            tryPlaceLotNear(lots, occupiedBoxes, BuildingType.SHRINE, "shrine_rise",
+                    sx, sz, 11, 11, facingToward(sx, sz, sqX, sqZ),
+                    gridOriginX, gridOriginZ, gridSize, step, heights, water, tiles, mapOriginX, mapOriginZ, mapSize, rng, 18, false);
         }
 
-        // 4g. Shrine on the local rise
-        int shrineWX = gridOriginX + shrineGx * GRID_STEP;
-        int shrineWZ = gridOriginZ + shrineGz * GRID_STEP;
-        tryPlaceLotNear(lots, occupiedBoxes, BuildingType.SHRINE, "shrine_rise",
-                shrineWX, shrineWZ, 11, 11, facingToward(shrineWX, shrineWZ, sqX, sqZ),
-                gridOriginX, gridOriginZ, gridSize, heights, water, tiles, mapOriginX, mapOriginZ, mapSize, rng, 18, false);
-
-        // 4h. Two Watchtowers guarding opposite approaches
-        int towerCount = tier.mixFor("watchtower").roll(rng);
+        // 4i. Watchtowers guarding approaches / wall perimeter
+        int towerCount = Math.min(tier.mixFor("watchtower").roll(rng), tierNum == 1 ? 2 : (tierNum == 2 ? 6 : 10));
         for (int i = 0; i < towerCount; i++) {
-            double sign = i == 0 ? -1.0 : 1.0;
-            int wx = sqX + (int) Math.round(mainDirX * sign * (effectiveRadius * 0.78) + perpDirX * 10);
-            int wz = sqZ + (int) Math.round(mainDirZ * sign * (effectiveRadius * 0.78) + perpDirZ * 10);
+            double ang = (Math.PI * 2.0 * i) / Math.max(1, towerCount) + 0.3;
+            int wx = sqX + (int) Math.round(Math.cos(ang) * (effectiveRadius * 0.78));
+            int wz = sqZ + (int) Math.round(Math.sin(ang) * (effectiveRadius * 0.78));
             tryPlaceLotNear(lots, occupiedBoxes, BuildingType.WATCHTOWER, "outskirts",
                     wx, wz, 7, 7, facingToward(wx, wz, sqX, sqZ),
-                    gridOriginX, gridOriginZ, gridSize, heights, water, tiles, mapOriginX, mapOriginZ, mapSize, rng, 20, false);
+                    gridOriginX, gridOriginZ, gridSize, step, heights, water, tiles, mapOriginX, mapOriginZ, mapSize, rng, 20, false);
         }
 
-        // 4i. Watermill if water exists in the footprint
+        // 4j. Watermill if water exists in the footprint
         if (hasWaterNearby && waterEdgeCell != null && tier.mixFor("watermill").max() > 0) {
-            int millX = gridOriginX + waterEdgeCell[0] * GRID_STEP;
-            int millZ = gridOriginZ + waterEdgeCell[1] * GRID_STEP;
+            int millX = gridOriginX + waterEdgeCell[0] * step;
+            int millZ = gridOriginZ + waterEdgeCell[1] * step;
             Direction toWater = facingToward(millX, millZ,
-                    gridOriginX + waterEdgeCell[2] * GRID_STEP, gridOriginZ + waterEdgeCell[3] * GRID_STEP);
+                    gridOriginX + waterEdgeCell[2] * step, gridOriginZ + waterEdgeCell[3] * step);
             tryPlaceLotNear(lots, occupiedBoxes, BuildingType.WATERMILL, "farms",
                     millX, millZ, 11, 9, toWater,
-                    gridOriginX, gridOriginZ, gridSize, heights, water, tiles, mapOriginX, mapOriginZ, mapSize, rng, 12, true);
+                    gridOriginX, gridOriginZ, gridSize, step, heights, water, tiles, mapOriginX, mapOriginZ, mapSize, rng, 12, true);
         }
 
-        // 4j. Residential Quarter: varied Two-Storey Houses & Cottages along lanes and roads
+        // 4k. Residential Quarter: varied Two-Storey Houses & Cottages along lanes and roads
         List<BlockPos> allLanes = new ArrayList<>();
         allLanes.addAll(resLanePoints);
         allLanes.addAll(roadAnchors);
         allLanes.addAll(shrineLanePoints);
         allLanes.addAll(craftLanePoints);
 
-        int twoStoreyCount = tier.mixFor("two_storey_house").roll(rng);
+        int maxResDist = (int) (effectiveRadius * (tierNum >= 2 ? 0.73 : 0.90));
+        int twoStoreyCount = Math.min(tier.mixFor("two_storey_house").roll(rng), tierNum == 1 ? 7 : (tierNum == 2 ? 18 : (tierNum == 3 ? 38 : 65)));
         for (int i = 0; i < twoStoreyCount; i++) {
             int w = 9 + rng.nextInt(4);
             int d = 8 + rng.nextInt(3);
             tryPlaceAlongRoad(lots, occupiedBoxes, BuildingType.TWO_STOREY_HOUSE, "residential",
-                    allLanes, sqX, sqZ, w, d, 24, effectiveRadius - 14,
-                    gridOriginX, gridOriginZ, gridSize, heights, water, tiles, mapOriginX, mapOriginZ, mapSize, rng);
+                    allLanes, sqX, sqZ, w, d, squareR + 10, maxResDist,
+                    gridOriginX, gridOriginZ, gridSize, step, heights, water, tiles, mapOriginX, mapOriginZ, mapSize, rng);
         }
 
-        int cottageCount = tier.mixFor("cottage").roll(rng);
+        int cottageCount = Math.min(tier.mixFor("cottage").roll(rng), tierNum == 1 ? 11 : (tierNum == 2 ? 20 : (tierNum == 3 ? 28 : 38)));
         for (int i = 0; i < cottageCount; i++) {
             int w = 7 + rng.nextInt(4);
             int d = 7 + rng.nextInt(3);
             tryPlaceAlongRoad(lots, occupiedBoxes, BuildingType.COTTAGE, "residential",
-                    allLanes, sqX, sqZ, w, d, 26, effectiveRadius - 10,
-                    gridOriginX, gridOriginZ, gridSize, heights, water, tiles, mapOriginX, mapOriginZ, mapSize, rng);
+                    allLanes, sqX, sqZ, w, d, squareR + 12, effectiveRadius - 10,
+                    gridOriginX, gridOriginZ, gridSize, step, heights, water, tiles, mapOriginX, mapOriginZ, mapSize, rng);
         }
 
-        // 4k. Farmhouses with Barns near outer edge
-        int farmHouseCount = tier.mixFor("farmhouse_barn").roll(rng);
+        // 4l. Farmhouses with Barns near outer edge (outside walls on Tiers 2–4)
+        int farmHouseCount = Math.min(tier.mixFor("farmhouse_barn").roll(rng), tierNum == 1 ? 3 : 10);
         for (int i = 0; i < farmHouseCount; i++) {
             double ang = (i * 2.2) + 1.1;
-            int fx = sqX + (int) Math.round(Math.cos(ang) * (effectiveRadius * 0.72));
-            int fz = sqZ + (int) Math.round(Math.sin(ang) * (effectiveRadius * 0.72));
+            double frac = tierNum >= 2 ? 0.86 : 0.72;
+            int fx = sqX + (int) Math.round(Math.cos(ang) * (effectiveRadius * frac));
+            int fz = sqZ + (int) Math.round(Math.sin(ang) * (effectiveRadius * frac));
             tryPlaceLotNear(lots, occupiedBoxes, BuildingType.FARMHOUSE_BARN, "farms",
                     fx, fz, 13, 10, facingToward(fx, fz, sqX, sqZ),
-                    gridOriginX, gridOriginZ, gridSize, heights, water, tiles, mapOriginX, mapOriginZ, mapSize, rng, 22, false);
+                    gridOriginX, gridOriginZ, gridSize, step, heights, water, tiles, mapOriginX, mapOriginZ, mapSize, rng, 22, false);
         }
 
-        // Fill up to tier.minBuildings with extra cozy cottages/townhouses if rough terrain skipped any
+        // Fill up toward tier.minBuildings smoothly along lanes/open pockets without forcing cliffs
+        int targetFill = Math.min(tier.minBuildings(), tierNum == 1 ? 35 : (tierNum == 2 ? 72 : (tierNum == 3 ? 145 : 230)));
         int safety = 0;
-        while (lots.size() < tier.minBuildings() && safety++ < 36) {
-            int w = 7 + rng.nextInt(3);
+        int maxSafety = tierNum == 1 ? 36 : (tierNum == 2 ? 90 : (tierNum == 3 ? 180 : 280));
+        while (lots.size() < targetFill && safety++ < maxSafety) {
+            int w = 7 + rng.nextInt(4);
             int d = 7 + rng.nextInt(3);
-            BuildingType fillType = (safety % 3 == 0) ? BuildingType.TWO_STOREY_HOUSE : BuildingType.COTTAGE;
+            BuildingType fillType = (safety % 3 == 0) ? BuildingType.TWO_STOREY_HOUSE
+                    : (safety % 5 == 0 ? BuildingType.TOWNHOUSE : BuildingType.COTTAGE);
             if (tryPlaceAlongRoad(lots, occupiedBoxes, fillType, "residential",
-                    allLanes, sqX, sqZ, w, d, 20, effectiveRadius - 6,
-                    gridOriginX, gridOriginZ, gridSize, heights, water, tiles, mapOriginX, mapOriginZ, mapSize, rng) == null) {
+                    allLanes, sqX, sqZ, w, d, squareR + 8, maxResDist,
+                    gridOriginX, gridOriginZ, gridSize, step, heights, water, tiles, mapOriginX, mapOriginZ, mapSize, rng) == null) {
                 double ang = rng.nextDouble() * Math.PI * 2.0;
-                double dist = 28 + rng.nextDouble() * (effectiveRadius - 36);
+                double dist = (squareR + 14) + rng.nextDouble() * Math.max(20, maxResDist - squareR - 18);
                 int fx = sqX + (int) Math.round(Math.cos(ang) * dist);
                 int fz = sqZ + (int) Math.round(Math.sin(ang) * dist);
                 tryPlaceLotNear(lots, occupiedBoxes, fillType, "residential",
                         fx, fz, w, d, facingToward(fx, fz, sqX, sqZ),
-                        gridOriginX, gridOriginZ, gridSize, heights, water, tiles, mapOriginX, mapOriginZ, mapSize, rng, 14, false);
+                        gridOriginX, gridOriginZ, gridSize, step, heights, water, tiles, mapOriginX, mapOriginZ, mapSize, rng, 14, false);
             }
         }
 
-        // 5. Terraced crop fields, orchards, and animal pens outside the houses
+        // Tier 1 optional TRAIN_HALT at the town edge on the trade road near the cart yard (ONLY if it fits without moving anything!)
+        if (tierNum == 1) {
+            int haltX = cartWX - (int) Math.round(mainDirX * 16 + perpDirX * 8);
+            int haltZ = cartWZ - (int) Math.round(mainDirZ * 16 + perpDirZ * 8);
+            SettlementPlan.BuildingLot halt = tryPlaceLotNear(lots, occupiedBoxes, BuildingType.TRAIN_HALT, "outskirts",
+                    haltX, haltZ, 11, 7, facingToward(haltX, haltZ, cartWX, cartWZ),
+                    gridOriginX, gridOriginZ, gridSize, step, heights, water, tiles, mapOriginX, mapOriginZ, mapSize, rng, 20, false);
+            if (halt == null) {
+                ProjectZero.LOGGER.info("Tier 1 TRAIN_HALT skipped at {} (no free edge spot without moving existing buildings)",
+                        squareCenter.toShortString());
+            }
+        }
+
+        // 5. Terraced crop fields, orchards, and animal pens outside the houses / outer walls
         List<SettlementPlan.FarmPatch> farms = new ArrayList<>();
+        int farmTarget = tierNum == 1 ? 11 : (tierNum == 2 ? 14 : (tierNum == 3 ? 18 : 24));
         int farmAttempts = 0;
-        for (int i = 0; i < 11 && farmAttempts < 60; farmAttempts++) {
+        for (int i = 0; i < farmTarget && farmAttempts < farmTarget * 6; farmAttempts++) {
             double ang = rng.nextDouble() * Math.PI * 2.0;
-            double dist = effectiveRadius * (0.58 + rng.nextDouble() * 0.34);
+            double minF = tierNum >= 2 ? 0.82 : 0.58;
+            double dist = effectiveRadius * (minF + rng.nextDouble() * (0.96 - minF));
             int fx = sqX + (int) Math.round(Math.cos(ang) * dist);
             int fz = sqZ + (int) Math.round(Math.sin(ang) * dist);
             int hw = 6 + rng.nextInt(4);
             int hd = 5 + rng.nextInt(4);
             if (!canReserveRect(occupiedBoxes, fx - hw - 1, fz - hd - 1, fx + hw + 1, fz + hd + 1)) continue;
             if (rectHitsWaterOrRoad(fx - hw, fz - hd, fx + hw, fz + hd,
-                    gridOriginX, gridOriginZ, gridSize, water, tiles, mapOriginX, mapOriginZ, mapSize)) continue;
+                    gridOriginX, gridOriginZ, gridSize, step, water, tiles, mapOriginX, mapOriginZ, mapSize)) continue;
             int minH = Integer.MAX_VALUE, maxH = Integer.MIN_VALUE;
             for (int dz = -hd; dz <= hd; dz += 4) {
                 for (int dx = -hw; dx <= hw; dx += 4) {
-                    int h = heightAtGrid(fx + dx, fz + dz, gridOriginX, gridOriginZ, gridSize, heights);
+                    int h = heightAtGrid(fx + dx, fz + dz, gridOriginX, gridOriginZ, gridSize, step, heights);
                     minH = Math.min(minH, h);
                     maxH = Math.max(maxH, h);
                 }
@@ -642,8 +834,8 @@ public final class SettlementPlanner {
             if (maxH - minH > 7) continue;
 
             byte kind;
-            if (i < 6) kind = SettlementPlan.TILE_FARM;
-            else if (i < 8) kind = SettlementPlan.TILE_ORCHARD;
+            if (i % 5 < 3) kind = SettlementPlan.TILE_FARM;
+            else if (i % 5 == 3) kind = SettlementPlan.TILE_ORCHARD;
             else kind = SettlementPlan.TILE_PEN;
 
             farms.add(new SettlementPlan.FarmPatch(fx, fz, hw, hd, kind, rng.nextInt(4)));
@@ -656,46 +848,49 @@ public final class SettlementPlanner {
             i++;
         }
 
-        // 6. Partial palisade and hedge arcs near road approaches (broken up organically — never a hard circle!)
-        for (int arc = 0; arc < 5; arc++) {
-            double startAng = arc * (Math.PI * 2.0 / 5.0) + (rng.nextDouble() * 0.45);
-            double arcLen = 0.32 + rng.nextDouble() * 0.25;
-            byte edgeKind = (arc % 2 == 0) ? SettlementPlan.TILE_PALISADE : SettlementPlan.TILE_HEDGE;
-            double rEdge = effectiveRadius * (0.78 + rng.nextDouble() * 0.08);
-            int steps = 28;
-            for (int s = 0; s <= steps; s++) {
-                double a = startAng + (arcLen * s / steps);
-                int wx = sqX + (int) Math.round(Math.cos(a) * rEdge);
-                int wz = sqZ + (int) Math.round(Math.sin(a) * rEdge);
-                if (sampleWater(wx, wz, gridOriginX, gridOriginZ, gridSize, water)) continue;
-                byte existing = getTile(tiles, mapOriginX, mapOriginZ, mapSize, wx, wz);
-                if (existing == SettlementPlan.TILE_MAIN_ROAD || existing == SettlementPlan.TILE_LANE
-                        || existing == SettlementPlan.TILE_BRIDGE || existing == SettlementPlan.TILE_APPROACH_ROAD) {
-                    continue; // Leave clean road openings!
+        // 6. Tier 1 partial palisade and hedge arcs (Tiers 2-4 have full terrain-hugging stone walls above)
+        if (tierNum == 1) {
+            for (int arc = 0; arc < 5; arc++) {
+                double startAng = arc * (Math.PI * 2.0 / 5.0) + (rng.nextDouble() * 0.45);
+                double arcLen = 0.32 + rng.nextDouble() * 0.25;
+                byte edgeKind = (arc % 2 == 0) ? SettlementPlan.TILE_PALISADE : SettlementPlan.TILE_HEDGE;
+                double rEdge = effectiveRadius * (0.78 + rng.nextDouble() * 0.08);
+                int steps = 28;
+                for (int s = 0; s <= steps; s++) {
+                    double a = startAng + (arcLen * s / steps);
+                    int wx = sqX + (int) Math.round(Math.cos(a) * rEdge);
+                    int wz = sqZ + (int) Math.round(Math.sin(a) * rEdge);
+                    if (sampleWater(wx, wz, gridOriginX, gridOriginZ, gridSize, step, water)) continue;
+                    byte existing = getTile(tiles, mapOriginX, mapOriginZ, mapSize, wx, wz);
+                    if (existing == SettlementPlan.TILE_MAIN_ROAD || existing == SettlementPlan.TILE_LANE
+                            || existing == SettlementPlan.TILE_BRIDGE || existing == SettlementPlan.TILE_APPROACH_ROAD) {
+                        continue;
+                    }
+                    if (!canReserveRect(occupiedBoxes, wx - 1, wz - 1, wx + 1, wz + 1)) continue;
+                    setTile(tiles, mapOriginX, mapOriginZ, mapSize, wx, wz, edgeKind);
                 }
-                if (!canReserveRect(occupiedBoxes, wx - 1, wz - 1, wx + 1, wz + 1)) continue;
-                setTile(tiles, mapOriginX, mapOriginZ, mapSize, wx, wz, edgeKind);
             }
         }
 
         // 7. Key square props, street lamps, benches, and distributed leisure perches
-        BlockPos wellPos = new BlockPos(sqX - 8, heightAtGrid(sqX - 8, sqZ + 5, gridOriginX, gridOriginZ, gridSize, heights), sqZ + 5);
-        BlockPos noticePos = new BlockPos(sqX + 7, heightAtGrid(sqX + 7, sqZ + 6, gridOriginX, gridOriginZ, gridSize, heights), sqZ + 6);
+        BlockPos wellPos = new BlockPos(sqX - 8, heightAtGrid(sqX - 8, sqZ + 5, gridOriginX, gridOriginZ, gridSize, step, heights), sqZ + 5);
+        BlockPos noticePos = new BlockPos(sqX + 7, heightAtGrid(sqX + 7, sqZ + 6, gridOriginX, gridOriginZ, gridSize, step, heights), sqZ + 6);
 
         List<BlockPos> lampSpots = new ArrayList<>();
         int[][] sqLamps = {{-9, -9}, {9, -9}, {-9, 9}, {9, 9}};
         for (int[] lp : sqLamps) {
             int lx = sqX + lp[0], lz = sqZ + lp[1];
-            lampSpots.add(new BlockPos(lx, heightAtGrid(lx, lz, gridOriginX, gridOriginZ, gridSize, heights), lz));
+            lampSpots.add(new BlockPos(lx, heightAtGrid(lx, lz, gridOriginX, gridOriginZ, gridSize, step, heights), lz));
         }
-        for (int i = 0; i < roadAnchors.size(); i += 5) {
+        int lampStride = Math.max(4, roadAnchors.size() / (tierNum == 1 ? 14 : (tierNum == 2 ? 22 : 32)));
+        for (int i = 0; i < roadAnchors.size(); i += lampStride) {
             BlockPos rp = roadAnchors.get(i);
             int lx = rp.getX() + 3;
             int lz = rp.getZ() + 2;
             if (getTile(tiles, mapOriginX, mapOriginZ, mapSize, lx, lz) == SettlementPlan.TILE_NONE
                     && canReserveRect(occupiedBoxes, lx, lz, lx, lz)
-                    && !sampleWater(lx, lz, gridOriginX, gridOriginZ, gridSize, water)) {
-                lampSpots.add(new BlockPos(lx, heightAtGrid(lx, lz, gridOriginX, gridOriginZ, gridSize, heights), lz));
+                    && !sampleWater(lx, lz, gridOriginX, gridOriginZ, gridSize, step, water)) {
+                lampSpots.add(new BlockPos(lx, heightAtGrid(lx, lz, gridOriginX, gridOriginZ, gridSize, step, heights), lz));
             }
         }
 
@@ -703,7 +898,7 @@ public final class SettlementPlanner {
         int[][] sqBenches = {{-5, 8}, {5, -8}, {-8, -2}, {8, 2}};
         for (int[] bp : sqBenches) {
             int bx = sqX + bp[0], bz = sqZ + bp[1];
-            benchSpots.add(new BlockPos(bx, heightAtGrid(bx, bz, gridOriginX, gridOriginZ, gridSize, heights), bz));
+            benchSpots.add(new BlockPos(bx, heightAtGrid(bx, bz, gridOriginX, gridOriginZ, gridSize, step, heights), bz));
         }
 
         List<BlockPos> leisureSpots = new ArrayList<>();
@@ -713,19 +908,23 @@ public final class SettlementPlanner {
         leisureSpots.add(squareCenter.above());
         leisureSpots.add(wellPos.above());
         for (BlockPos b : benchSpots) leisureSpots.add(b.above());
-        SettlementPlan.BuildingLot shrineLot = lots.stream().filter(l -> l.type() == BuildingType.SHRINE).findFirst().orElse(null);
+        SettlementPlan.BuildingLot shrineLot = lots.stream()
+                .filter(l -> l.type() == BuildingType.SHRINE || l.type() == BuildingType.TEMPLE).findFirst().orElse(null);
         if (shrineLot != null) leisureSpots.add(shrineLot.frontDoorOutside());
         if (hasWaterNearby && waterEdgeCell != null) {
-            int rx = gridOriginX + waterEdgeCell[0] * GRID_STEP;
-            int rz = gridOriginZ + waterEdgeCell[1] * GRID_STEP;
-            leisureSpots.add(new BlockPos(rx, heightAtGrid(rx, rz, gridOriginX, gridOriginZ, gridSize, heights) + 1, rz));
+            int rx = gridOriginX + waterEdgeCell[0] * step;
+            int rz = gridOriginZ + waterEdgeCell[1] * step;
+            leisureSpots.add(new BlockPos(rx, heightAtGrid(rx, rz, gridOriginX, gridOriginZ, gridSize, step, heights) + 1, rz));
         }
 
         long elapsedMs = (System.nanoTime() - startNs) / 1_000_000L;
+        ProjectZero.LOGGER.info("Planned tier {} at {} in {} ms (radius={}, lots={})",
+                tierNum, squareCenter.toShortString(), elapsedMs, effectiveRadius, lots.size());
+
         SettlementPlan plan = new SettlementPlan(
-                seed, tier.tier(), tier.id(), paletteId,
+                seed, tierNum, tier.id(), paletteId,
                 squareCenter, effectiveRadius,
-                gridOriginX, gridOriginZ, gridSize, GRID_STEP,
+                gridOriginX, gridOriginZ, gridSize, step,
                 heights, water,
                 mapOriginX, mapOriginZ, mapSize, tiles,
                 lots, farms, lampSpots, benchSpots, leisureSpots,
@@ -734,6 +933,249 @@ public final class SettlementPlanner {
         );
         PLAN_CACHE.put(key, plan);
         return plan;
+    }
+
+    // ------------------------------------------------------------------ Tiers 2-4 Walls & Transport Lots
+
+    /**
+     * Paints a terrain-following stone wall ring that stops cleanly at water, steep cliffs, and road crossings,
+     * collecting main-road crossing centers so {@link BuildingType#GATE_TOWER}s can be placed over them.
+     */
+    private static void paintStoneWallRing(byte[] tiles, int mapOriginX, int mapOriginZ, int mapSize,
+                                           int cx, int cz, double radius, long seed,
+                                           int gridOriginX, int gridOriginZ, int gridSize, int step,
+                                           int[] heights, boolean[] water, int[] slopes,
+                                           byte wallTile, List<BlockPos> outGateCrossings) {
+        int steps = Math.max(120, (int) Math.round(radius * 7.5));
+        int prevY = heightAtGrid(cx + (int) radius, cz, gridOriginX, gridOriginZ, gridSize, step, heights);
+        boolean inRoadGap = false;
+        int gapStartX = 0, gapStartZ = 0;
+
+        for (int s = 0; s < steps; s++) {
+            double ang = (Math.PI * 2.0 * s) / steps;
+            double wobble = Math.sin(ang * 3.0 + (seed & 7)) * (radius * 0.05)
+                    + Math.cos(ang * 5.0 + ((seed >> 4) & 7)) * (radius * 0.03);
+            double r = radius + wobble;
+            int wx = cx + (int) Math.round(Math.cos(ang) * r);
+            int wz = cz + (int) Math.round(Math.sin(ang) * r);
+
+            // Stop at water or cliffs!
+            if (sampleWater(wx, wz, gridOriginX, gridOriginZ, gridSize, step, water)) {
+                inRoadGap = false;
+                continue;
+            }
+            int gx = clampGrid((wx - gridOriginX) / step, gridSize);
+            int gz = clampGrid((wz - gridOriginZ) / step, gridSize);
+            int y = heights[gz * gridSize + gx];
+            if (slopes[gz * gridSize + gx] > Math.max(5, step + 1) || Math.abs(y - prevY) > 5) {
+                inRoadGap = false;
+                prevY = y;
+                continue;
+            }
+            prevY = y;
+
+            byte existing = getTile(tiles, mapOriginX, mapOriginZ, mapSize, wx, wz);
+            boolean isRoad = existing == SettlementPlan.TILE_MAIN_ROAD
+                    || existing == SettlementPlan.TILE_LANE
+                    || existing == SettlementPlan.TILE_BRIDGE
+                    || existing == SettlementPlan.TILE_APPROACH_ROAD
+                    || existing == SettlementPlan.TILE_SQUARE
+                    || existing == SettlementPlan.TILE_CRAFT_SQUARE;
+            if (isRoad) {
+                if (!inRoadGap && existing == SettlementPlan.TILE_MAIN_ROAD) {
+                    inRoadGap = true;
+                    gapStartX = wx;
+                    gapStartZ = wz;
+                }
+                continue;
+            } else if (inRoadGap) {
+                inRoadGap = false;
+                int midX = (gapStartX + wx) / 2;
+                int midZ = (gapStartZ + wz) / 2;
+                boolean farFromExisting = true;
+                for (BlockPos existingGate : outGateCrossings) {
+                    if (existingGate.distSqr(new BlockPos(midX, y, midZ)) < 28 * 28) {
+                        farFromExisting = false;
+                        break;
+                    }
+                }
+                if (farFromExisting) {
+                    outGateCrossings.add(new BlockPos(midX, y, midZ));
+                }
+            }
+
+            // Paint a 3-block-thick battlemented stone curtain wall
+            for (int dz = -1; dz <= 1; dz++) {
+                for (int dx = -1; dx <= 1; dx++) {
+                    int px = wx + dx, pz = wz + dz;
+                    if (sampleWater(px, pz, gridOriginX, gridOriginZ, gridSize, step, water)) continue;
+                    byte cur = getTile(tiles, mapOriginX, mapOriginZ, mapSize, px, pz);
+                    if (cur == SettlementPlan.TILE_NONE || cur == SettlementPlan.TILE_PALISADE || cur == SettlementPlan.TILE_HEDGE) {
+                        setTile(tiles, mapOriginX, mapOriginZ, mapSize, px, pz, wallTile);
+                    }
+                }
+            }
+        }
+    }
+
+    /** Places reserved Train Station, Subway Entrance, and (Tier 4 ONLY!) outside-wall Airport lots (§16f, §16i). */
+    private static void placeHigherTierTransportLots(
+            List<SettlementPlan.BuildingLot> lots, List<int[]> occupied, int tierNum,
+            int sqX, int sqZ, int effectiveRadius,
+            double mainDirX, double mainDirZ, double perpDirX, double perpDirZ,
+            int craftCenterX, int craftCenterZ,
+            List<BlockPos> wallGates, List<BlockPos> roadAnchors, List<BlockPos> resLanePoints,
+            int gridOriginX, int gridOriginZ, int gridSize, int step,
+            int[] heights, boolean[] water, byte[] tiles, int mapOriginX, int mapOriginZ, int mapSize, RandomSource rng) {
+
+        // 1. Train Station lot: Tier 2 by a wall gate, Tier 3 central, Tier 4 grand central station
+        int stW = tierNum == 4 ? 25 : 21;
+        int stD = tierNum == 4 ? 15 : 13;
+        int stPrefX, stPrefZ;
+        if (tierNum == 2 && !wallGates.isEmpty()) {
+            BlockPos g = wallGates.get(0);
+            stPrefX = g.getX() + (int) Math.round(perpDirX * 18);
+            stPrefZ = g.getZ() + (int) Math.round(perpDirZ * 18);
+        } else {
+            stPrefX = sqX + (int) Math.round(mainDirX * (effectiveRadius * 0.28) - perpDirX * 18);
+            stPrefZ = sqZ + (int) Math.round(mainDirZ * (effectiveRadius * 0.28) - perpDirZ * 18);
+        }
+        tryPlaceLotNear(lots, occupied, BuildingType.TRAIN_STATION, "gate_yard",
+                stPrefX, stPrefZ, stW, stD, facingToward(stPrefX, stPrefZ, sqX, sqZ),
+                gridOriginX, gridOriginZ, gridSize, step, heights, water, tiles, mapOriginX, mapOriginZ, mapSize, rng, 34, false);
+
+        // 2. Subway Entrance lots: Tier 3 gets 2-3 spread across districts; Tier 4 gets 1 hub + 2 district entrances
+        if (tierNum >= 3) {
+            int[][] subTargets = {
+                    {sqX + (int) Math.round(-mainDirX * 26 + perpDirX * 16), sqZ + (int) Math.round(-mainDirZ * 26 + perpDirZ * 16)},
+                    {craftCenterX + 16, craftCenterZ - 10},
+                    {sqX + (int) Math.round(perpDirX * (effectiveRadius * 0.45)), sqZ + (int) Math.round(perpDirZ * (effectiveRadius * 0.45))}
+            };
+            String[] subDistricts = {tierNum == 4 ? "subway_hub" : "market_square", "craft_square", "residential"};
+            for (int i = 0; i < subTargets.length; i++) {
+                int sw = (tierNum == 4 && i == 0) ? 11 : 9;
+                int sd = (tierNum == 4 && i == 0) ? 9 : 7;
+                tryPlaceLotNear(lots, occupied, BuildingType.SUBWAY_ENTRANCE, subDistricts[i],
+                        subTargets[i][0], subTargets[i][1], sw, sd,
+                        facingToward(subTargets[i][0], subTargets[i][1], sqX, sqZ),
+                        gridOriginX, gridOriginZ, gridSize, step, heights, water, tiles, mapOriginX, mapOriginZ, mapSize, rng, 28, false);
+            }
+        }
+
+        // 3. Airport strip: ONLY Tier 4, strictly OUTSIDE the walls! (160x48 -> 120x40 fallback -> logged drop)
+        if (tierNum == 4) {
+            int[][] sizes = {{160, 48}, {120, 40}};
+            double[] distOffsets = {effectiveRadius + 52, effectiveRadius + 78, effectiveRadius + 100};
+            double[][] dirs = {
+                    {mainDirX, mainDirZ}, {-mainDirX, -mainDirZ},
+                    {perpDirX, perpDirZ}, {-perpDirX, -perpDirZ}
+            };
+            SettlementPlan.BuildingLot airport = null;
+            outer:
+            for (int[] sz : sizes) {
+                for (double[] d : dirs) {
+                    for (double dist : distOffsets) {
+                        int ax = sqX + (int) Math.round(d[0] * dist);
+                        int az = sqZ + (int) Math.round(d[1] * dist);
+                        Direction face = facingToward(ax, az, sqX, sqZ);
+                        // Try both runway orientations (parallel & perpendicular to city approach)
+                        for (Direction candidateFace : new Direction[]{face, face.getClockWise()}) {
+                            airport = tryCommitAirportLot(lots, occupied, ax, az, sz[0], sz[1], candidateFace,
+                                    gridOriginX, gridOriginZ, gridSize, step, heights, water, rng);
+                            if (airport != null) break outer;
+                        }
+                    }
+                }
+            }
+            if (airport == null) {
+                ProjectZero.LOGGER.info("Tier 4 airport dropped at ({}, {}) — no suitable graded strip outside walls", sqX, sqZ);
+            } else {
+                ProjectZero.LOGGER.info("Tier 4 airport reserved outside walls at {} ({}x{})",
+                        airport.centerPos().toShortString(), airport.width(), airport.depth());
+            }
+        }
+    }
+
+    private static @Nullable SettlementPlan.BuildingLot tryCommitAirportLot(
+            List<SettlementPlan.BuildingLot> lots, List<int[]> occupied,
+            int cx, int cz, int w, int d, Direction facing,
+            int gridOriginX, int gridOriginZ, int gridSize, int step,
+            int[] heights, boolean[] water, RandomSource rng) {
+        int halfX = (facing.getAxis() == Direction.Axis.Z ? w : d) / 2;
+        int halfZ = (facing.getAxis() == Direction.Axis.Z ? d : w) / 2;
+        int minX = cx - halfX, maxX = cx + halfX;
+        int minZ = cz - halfZ, maxZ = cz + halfZ;
+
+        // Must stay inside the sampled height grid
+        int gridMaxX = gridOriginX + (gridSize - 2) * step;
+        int gridMaxZ = gridOriginZ + (gridSize - 2) * step;
+        if (minX < gridOriginX + step || maxX > gridMaxX - step
+                || minZ < gridOriginZ + step || maxZ > gridMaxZ - step) {
+            return null;
+        }
+        if (!canReserveRect(occupied, minX - 4, minZ - 4, maxX + 4, maxZ + 4)) return null;
+
+        int minH = Integer.MAX_VALUE, maxH = Integer.MIN_VALUE;
+        long sumH = 0;
+        int samples = 0;
+        for (int z = minZ; z <= maxZ; z += 12) {
+            for (int x = minX; x <= maxX; x += 12) {
+                if (sampleWater(x, z, gridOriginX, gridOriginZ, gridSize, step, water)) return null;
+                int h = heightAtGrid(x, z, gridOriginX, gridOriginZ, gridSize, step, heights);
+                minH = Math.min(minH, h);
+                maxH = Math.max(maxH, h);
+                sumH += h;
+                samples++;
+            }
+        }
+        if (samples == 0 || maxH - minH > 10) return null;
+        int floorY = (int) Math.round((double) sumH / samples);
+        if (floorY < TownRules.MIN_SURFACE_Y || floorY > TownRules.MAX_SURFACE_Y + 34) return null;
+
+        SettlementPlan.BuildingLot lot = new SettlementPlan.BuildingLot(
+                lots.size(), BuildingType.AIRPORT, "outskirts", cx, floorY, cz, w, d, facing, rng.nextLong());
+        lots.add(lot);
+        occupied.add(new int[]{minX, minZ, maxX, maxZ});
+        return lot;
+    }
+
+    private static void paintOrganicSquare(byte[] tiles, int mapOriginX, int mapOriginZ, int mapSize,
+                                           int cx, int cz, int radius, long seed,
+                                           int gridOriginX, int gridOriginZ, int gridSize, int step,
+                                           boolean[] water, byte tile) {
+        for (int dz = -radius - 2; dz <= radius + 2; dz++) {
+            for (int dx = -radius - 2; dx <= radius + 2; dx++) {
+                double ang = Math.atan2(dz, dx);
+                double wobble = 1.6 * Math.sin(ang * 3.0 + (seed & 7)) + 0.9 * Math.cos(ang * 5.0);
+                if (Math.hypot(dx, dz) <= radius + wobble) {
+                    int wx = cx + dx, wz = cz + dz;
+                    if (!sampleWater(wx, wz, gridOriginX, gridOriginZ, gridSize, step, water)) {
+                        setTile(tiles, mapOriginX, mapOriginZ, mapSize, wx, wz, tile);
+                    }
+                }
+            }
+        }
+    }
+
+    private static int @Nullable [] findGentleHighKnoll(int sqGx, int sqGz, int gridSize, int step,
+                                                        double minDist, double maxDist, int sqY,
+                                                        int[] heights, boolean[] water, int[] slopes) {
+        int[] best = null;
+        double bestScore = -Double.MAX_VALUE;
+        for (int gz = 3; gz < gridSize - 3; gz++) {
+            for (int gx = 3; gx < gridSize - 3; gx++) {
+                double dist = Math.hypot((gx - sqGx) * step, (gz - sqGz) * step);
+                if (dist < minDist || dist > maxDist) continue;
+                int idx = gz * gridSize + gx;
+                if (water[idx] || slopes[idx] > Math.max(3, step - 1)) continue;
+                double sc = (heights[idx] - sqY) * 3.0 - slopes[idx] * 4.0;
+                if (sc > bestScore) {
+                    bestScore = sc;
+                    best = new int[]{gx, gz};
+                }
+            }
+        }
+        return best;
     }
 
     // ------------------------------------------------------------------ pathfinding & placement helpers
@@ -774,7 +1216,6 @@ public final class SettlementPlanner {
                 double slopePen = dh * dh * 2.8 + (dh > 4 ? 120.0 : 0.0);
                 double waterPen = water[v] ? 16.0 : 0.0;
                 double cliffPen = slopes[v] > 6 ? 80.0 : 0.0;
-                // Gentle lateral wobble so roads bend naturally rather than hugging exact diagonals
                 double wobble = 0.35 * Math.sin(vx * 0.45 + vz * 0.31);
                 double nd = du + stepLen + slopePen + waterPen + cliffPen + Math.abs(wobble);
                 if (nd < dist[v]) {
@@ -789,7 +1230,6 @@ public final class SettlementPlanner {
         List<int[]> path = new ArrayList<>();
         int cur = goalIdx;
         if (prev[cur] == -1 && cur != startIdx) {
-            // Direct fallback line if completely blocked by cliffs
             path.add(new int[]{sx, sz});
             path.add(new int[]{tx, tz});
             return path;
@@ -803,20 +1243,20 @@ public final class SettlementPlanner {
     }
 
     private static void paintPath(byte[] tiles, int mapOriginX, int mapOriginZ, int mapSize,
-                                  List<int[]> gridPath, int gridOriginX, int gridOriginZ, int gridSize,
+                                  List<int[]> gridPath, int gridOriginX, int gridOriginZ, int gridSize, int step,
                                   boolean[] water, int sqX, int sqZ, int effectiveRadius,
                                   int halfWidth, boolean isMainRoad, List<BlockPos> outAnchors, int[] heights) {
         for (int i = 0; i < gridPath.size() - 1; i++) {
-            int x0 = gridOriginX + gridPath.get(i)[0] * GRID_STEP;
-            int z0 = gridOriginZ + gridPath.get(i)[1] * GRID_STEP;
-            int x1 = gridOriginX + gridPath.get(i + 1)[0] * GRID_STEP;
-            int z1 = gridOriginZ + gridPath.get(i + 1)[1] * GRID_STEP;
+            int x0 = gridOriginX + gridPath.get(i)[0] * step;
+            int z0 = gridOriginZ + gridPath.get(i)[1] * step;
+            int x1 = gridOriginX + gridPath.get(i + 1)[0] * step;
+            int z1 = gridOriginZ + gridPath.get(i + 1)[1] * step;
             int steps = Math.max(Math.abs(x1 - x0), Math.abs(z1 - z0));
             if (steps == 0) continue;
 
             if (i % 2 == 0) {
-                int y = heightAtGrid(x0, z0, gridOriginX, gridOriginZ, gridSize, heights);
-                if (!sampleWater(x0, z0, gridOriginX, gridOriginZ, gridSize, water)) {
+                int y = heightAtGrid(x0, z0, gridOriginX, gridOriginZ, gridSize, step, heights);
+                if (!sampleWater(x0, z0, gridOriginX, gridOriginZ, gridSize, step, water)) {
                     outAnchors.add(new BlockPos(x0, y, z0));
                 }
             }
@@ -826,7 +1266,7 @@ public final class SettlementPlanner {
                 int wz = z0 + (z1 - z0) * s / steps;
                 double distFromSq = Math.hypot(wx - sqX, wz - sqZ);
                 boolean approach = isMainRoad && distFromSq > effectiveRadius - 6;
-                boolean onWater = sampleWater(wx, wz, gridOriginX, gridOriginZ, gridSize, water);
+                boolean onWater = sampleWater(wx, wz, gridOriginX, gridOriginZ, gridSize, step, water);
                 int r = approach ? Math.max(1, halfWidth - 1) : halfWidth;
 
                 for (int dz = -r; dz <= r; dz++) {
@@ -835,9 +1275,9 @@ public final class SettlementPlanner {
                         int px = wx + dx;
                         int pz = wz + dz;
                         byte existing = getTile(tiles, mapOriginX, mapOriginZ, mapSize, px, pz);
-                        if (existing == SettlementPlan.TILE_SQUARE) continue;
+                        if (existing == SettlementPlan.TILE_SQUARE || existing == SettlementPlan.TILE_CRAFT_SQUARE) continue;
                         byte paint;
-                        if (onWater || sampleWater(px, pz, gridOriginX, gridOriginZ, gridSize, water)) {
+                        if (onWater || sampleWater(px, pz, gridOriginX, gridOriginZ, gridSize, step, water)) {
                             paint = SettlementPlan.TILE_BRIDGE;
                         } else if (approach) {
                             paint = SettlementPlan.TILE_APPROACH_ROAD;
@@ -854,12 +1294,12 @@ public final class SettlementPlanner {
         }
     }
 
-    private static SettlementPlan.BuildingLot tryPlaceAlongRoad(
+    private static @Nullable SettlementPlan.BuildingLot tryPlaceAlongRoad(
             List<SettlementPlan.BuildingLot> lots, List<int[]> occupied,
             BuildingType type, String district,
             List<BlockPos> roadPoints, int prefX, int prefZ,
             int w, int d, int minDistFromSq, int maxDistFromSq,
-            int gridOriginX, int gridOriginZ, int gridSize, int[] heights, boolean[] water,
+            int gridOriginX, int gridOriginZ, int gridSize, int step, int[] heights, boolean[] water,
             byte[] tiles, int mapOriginX, int mapOriginZ, int mapSize, RandomSource rng) {
         if (roadPoints.isEmpty()) return null;
         long jitterSalt = rng.nextLong();
@@ -873,7 +1313,9 @@ public final class SettlementPlanner {
 
         int offsetDist = Math.max(w, d) / 2 + 5;
         Direction[] sides = {Direction.NORTH, Direction.SOUTH, Direction.EAST, Direction.WEST};
+        int tried = 0;
         for (BlockPos rp : candidates) {
+            if (tried++ > 48) break;
             double dist = Math.hypot(rp.getX() - (mapOriginX + mapSize / 2), rp.getZ() - (mapOriginZ + mapSize / 2));
             if (dist < minDistFromSq || dist > maxDistFromSq) continue;
             int startSide = rng.nextInt(4);
@@ -884,18 +1326,18 @@ public final class SettlementPlanner {
                 Direction facingRoad = out.getOpposite();
                 SettlementPlan.BuildingLot lot = tryCommitLot(
                         lots, occupied, type, district, cx, cz, w, d, facingRoad,
-                        gridOriginX, gridOriginZ, gridSize, heights, water, tiles, mapOriginX, mapOriginZ, mapSize, rng, false);
+                        gridOriginX, gridOriginZ, gridSize, step, heights, water, tiles, mapOriginX, mapOriginZ, mapSize, rng, false);
                 if (lot != null) return lot;
             }
         }
         return null;
     }
 
-    private static SettlementPlan.BuildingLot tryPlaceLotNear(
+    private static @Nullable SettlementPlan.BuildingLot tryPlaceLotNear(
             List<SettlementPlan.BuildingLot> lots, List<int[]> occupied,
             BuildingType type, String district,
             int targetX, int targetZ, int w, int d, Direction facing,
-            int gridOriginX, int gridOriginZ, int gridSize, int[] heights, boolean[] water,
+            int gridOriginX, int gridOriginZ, int gridSize, int step, int[] heights, boolean[] water,
             byte[] tiles, int mapOriginX, int mapOriginZ, int mapSize, RandomSource rng,
             int searchRadius, boolean allowSquareOverlap) {
         for (int r = 0; r <= searchRadius; r += 3) {
@@ -906,18 +1348,46 @@ public final class SettlementPlanner {
                 int cz = targetZ + (int) Math.round(Math.sin(a) * r);
                 SettlementPlan.BuildingLot lot = tryCommitLot(
                         lots, occupied, type, district, cx, cz, w, d, facing,
-                        gridOriginX, gridOriginZ, gridSize, heights, water, tiles, mapOriginX, mapOriginZ, mapSize, rng, allowSquareOverlap);
+                        gridOriginX, gridOriginZ, gridSize, step, heights, water, tiles, mapOriginX, mapOriginZ, mapSize, rng, allowSquareOverlap);
                 if (lot != null) return lot;
             }
         }
         return null;
     }
 
-    private static SettlementPlan.BuildingLot tryCommitLot(
+    /**
+     * Task 5 planner-first slope fit:
+     * Samples 9 perimeter points; when corners differ by more than 6 blocks, tries turning the building
+     * along the terrain contour or shifting slightly before dropping the lot. Sets {@code floorY} close
+     * to the lower edge ({@code min(median, min + 3)}) so bare stone foundations stay <= 3 blocks tall.
+     */
+    private static @Nullable SettlementPlan.BuildingLot tryCommitLot(
             List<SettlementPlan.BuildingLot> lots, List<int[]> occupied,
             BuildingType type, String district,
             int cx, int cz, int w, int d, Direction facing,
-            int gridOriginX, int gridOriginZ, int gridSize, int[] heights, boolean[] water,
+            int gridOriginX, int gridOriginZ, int gridSize, int step, int[] heights, boolean[] water,
+            byte[] tiles, int mapOriginX, int mapOriginZ, int mapSize, RandomSource rng,
+            boolean allowSquareOverlap) {
+
+        // Try preferred facing first, then contour-rotated facings if slope exceeds limit
+        Direction[] facings = (type == BuildingType.GATE_TOWER || type == BuildingType.QUAY || type == BuildingType.WATERMILL)
+                ? new Direction[]{facing}
+                : new Direction[]{facing, facing.getClockWise(), facing.getCounterClockWise()};
+
+        for (Direction f : facings) {
+            SettlementPlan.BuildingLot placed = evaluateAndCommitLot(
+                    lots, occupied, type, district, cx, cz, w, d, f,
+                    gridOriginX, gridOriginZ, gridSize, step, heights, water, tiles, mapOriginX, mapOriginZ, mapSize, rng, allowSquareOverlap);
+            if (placed != null) return placed;
+        }
+        return null;
+    }
+
+    private static @Nullable SettlementPlan.BuildingLot evaluateAndCommitLot(
+            List<SettlementPlan.BuildingLot> lots, List<int[]> occupied,
+            BuildingType type, String district,
+            int cx, int cz, int w, int d, Direction facing,
+            int gridOriginX, int gridOriginZ, int gridSize, int step, int[] heights, boolean[] water,
             byte[] tiles, int mapOriginX, int mapOriginZ, int mapSize, RandomSource rng,
             boolean allowSquareOverlap) {
         int halfX = (facing.getAxis() == Direction.Axis.Z ? w : d) / 2;
@@ -931,43 +1401,55 @@ public final class SettlementPlanner {
                 || minZ < mapOriginZ + 6 || maxZ >= mapOriginZ + mapSize - 6) {
             return null;
         }
-        // Check overlap with existing buildings (2-block breathing gap so roofs/yards don't collide)
         if (!canReserveRect(occupied, minX - 2, minZ - 2, maxX + 2, maxZ + 2)) {
             return null;
         }
-        // Never build on water, roads, or bridges (except market stalls/Association touching square edge)
-        boolean allowWaterEdge = (type == BuildingType.WATERMILL);
+
+        boolean allowWaterEdge = (type == BuildingType.WATERMILL || type == BuildingType.QUAY);
+        boolean allowRoadOverlap = (type == BuildingType.GATE_TOWER);
         int waterCorners = 0;
         for (int z = minZ; z <= maxZ; z += 2) {
             for (int x = minX; x <= maxX; x += 2) {
-                if (sampleWater(x, z, gridOriginX, gridOriginZ, gridSize, water)) {
+                if (sampleWater(x, z, gridOriginX, gridOriginZ, gridSize, step, water)) {
                     waterCorners++;
-                    if (!allowWaterEdge || waterCorners > 4) return null;
+                    int maxW = (type == BuildingType.QUAY) ? 16 : 4;
+                    if (!allowWaterEdge || waterCorners > maxW) return null;
                 }
                 byte t = getTile(tiles, mapOriginX, mapOriginZ, mapSize, x, z);
-                if (t == SettlementPlan.TILE_MAIN_ROAD || t == SettlementPlan.TILE_LANE || t == SettlementPlan.TILE_BRIDGE) {
+                if (!allowRoadOverlap && (t == SettlementPlan.TILE_MAIN_ROAD || t == SettlementPlan.TILE_LANE
+                        || t == SettlementPlan.TILE_BRIDGE || t == SettlementPlan.TILE_STONE_WALL || t == SettlementPlan.TILE_INNER_WALL)) {
                     return null;
                 }
-                if (!allowSquareOverlap && t == SettlementPlan.TILE_SQUARE) {
+                if (!allowSquareOverlap && (t == SettlementPlan.TILE_SQUARE || t == SettlementPlan.TILE_CRAFT_SQUARE)) {
                     return null;
                 }
             }
         }
 
-        // Check slope across the 4 corners + center (skip cliffs & ravines!)
-        int hCenter = heightAtGrid(cx, cz, gridOriginX, gridOriginZ, gridSize, heights);
-        int hNW = heightAtGrid(minX, minZ, gridOriginX, gridOriginZ, gridSize, heights);
-        int hNE = heightAtGrid(maxX, minZ, gridOriginX, gridOriginZ, gridSize, heights);
-        int hSW = heightAtGrid(minX, maxZ, gridOriginX, gridOriginZ, gridSize, heights);
-        int hSE = heightAtGrid(maxX, maxZ, gridOriginX, gridOriginZ, gridSize, heights);
-        int[] hs = {hCenter, hNW, hNE, hSW, hSE};
+        // 9-point perimeter + center height sample (catches micro-steepness on hills!)
+        int[] hs = {
+                heightAtGrid(cx, cz, gridOriginX, gridOriginZ, gridSize, step, heights),
+                heightAtGrid(minX, minZ, gridOriginX, gridOriginZ, gridSize, step, heights),
+                heightAtGrid(maxX, minZ, gridOriginX, gridOriginZ, gridSize, step, heights),
+                heightAtGrid(minX, maxZ, gridOriginX, gridOriginZ, gridSize, step, heights),
+                heightAtGrid(maxX, maxZ, gridOriginX, gridOriginZ, gridSize, step, heights),
+                heightAtGrid(cx, minZ, gridOriginX, gridOriginZ, gridSize, step, heights),
+                heightAtGrid(cx, maxZ, gridOriginX, gridOriginZ, gridSize, step, heights),
+                heightAtGrid(minX, cz, gridOriginX, gridOriginZ, gridSize, step, heights),
+                heightAtGrid(maxX, cz, gridOriginX, gridOriginZ, gridSize, step, heights)
+        };
         Arrays.sort(hs);
-        int delta = hs[4] - hs[0];
-        int maxAllowedSlope = (type == BuildingType.ASSOCIATION_OFFICE || type == BuildingType.INN_TAVERN) ? 6 : 5;
+        int minH = hs[0];
+        int medianH = hs[4];
+        int maxH = hs[8];
+        int delta = maxH - minH;
+        int maxAllowedSlope = (type == BuildingType.KEEP || type == BuildingType.ASSOCIATION_OFFICE
+                || type == BuildingType.TEMPLE || type == BuildingType.TRAIN_STATION) ? 6 : 5;
         if (delta > maxAllowedSlope) return null;
-        if (hs[2] < TownRules.MIN_SURFACE_Y || hs[2] > TownRules.MAX_SURFACE_Y + 34) return null;
+        if (medianH < TownRules.MIN_SURFACE_Y || medianH > TownRules.MAX_SURFACE_Y + 34) return null;
 
-        int floorY = hs[2]; // Median height -> natural stepped foundation downhill, minimal retaining wall uphill!
+        // Seat floor close to the downhill side (<= 3 blocks above minH) so piers never look like stilts!
+        int floorY = Math.max(minH, Math.min(medianH, minH + 3));
         SettlementPlan.BuildingLot lot = new SettlementPlan.BuildingLot(
                 lots.size(), type, district, cx, floorY, cz, w, d, facing, rng.nextLong());
         lots.add(lot);
@@ -975,18 +1457,44 @@ public final class SettlementPlanner {
         return lot;
     }
 
+    /** Fallback placement for essential landmarks (Association, starter sheds, Keep): picks the gentlest dry spot nearby. */
     private static SettlementPlan.BuildingLot forcePlaceLot(
             List<SettlementPlan.BuildingLot> lots, List<int[]> occupied,
             BuildingType type, String district,
             int cx, int cz, int w, int d, Direction facing,
-            int gridOriginX, int gridOriginZ, int gridSize, int[] heights, RandomSource rng) {
-        int floorY = Math.max(TownRules.MIN_SURFACE_Y, heightAtGrid(cx, cz, gridOriginX, gridOriginZ, gridSize, heights));
+            int gridOriginX, int gridOriginZ, int gridSize, int step, int[] heights, boolean[] water, RandomSource rng) {
+        int bestX = cx, bestZ = cz;
+        int bestDelta = Integer.MAX_VALUE;
+        int bestFloorY = Math.max(TownRules.MIN_SURFACE_Y, heightAtGrid(cx, cz, gridOriginX, gridOriginZ, gridSize, step, heights));
         int halfX = (facing.getAxis() == Direction.Axis.Z ? w : d) / 2;
         int halfZ = (facing.getAxis() == Direction.Axis.Z ? d : w) / 2;
+
+        for (int r = 0; r <= 24; r += 4) {
+            int steps = r == 0 ? 1 : 8;
+            for (int s = 0; s < steps; s++) {
+                double a = (Math.PI * 2.0 * s) / steps;
+                int tx = cx + (int) Math.round(Math.cos(a) * r);
+                int tz = cz + (int) Math.round(Math.sin(a) * r);
+                if (sampleWater(tx, tz, gridOriginX, gridOriginZ, gridSize, step, water)) continue;
+                int h1 = heightAtGrid(tx - halfX, tz - halfZ, gridOriginX, gridOriginZ, gridSize, step, heights);
+                int h2 = heightAtGrid(tx + halfX, tz - halfZ, gridOriginX, gridOriginZ, gridSize, step, heights);
+                int h3 = heightAtGrid(tx - halfX, tz + halfZ, gridOriginX, gridOriginZ, gridSize, step, heights);
+                int h4 = heightAtGrid(tx + halfX, tz + halfZ, gridOriginX, gridOriginZ, gridSize, step, heights);
+                int lo = Math.min(Math.min(h1, h2), Math.min(h3, h4));
+                int hi = Math.max(Math.max(h1, h2), Math.max(h3, h4));
+                int delta = hi - lo;
+                if (delta < bestDelta) {
+                    bestDelta = delta;
+                    bestX = tx;
+                    bestZ = tz;
+                    bestFloorY = Math.max(TownRules.MIN_SURFACE_Y, Math.min((lo + hi) / 2, lo + 3));
+                }
+            }
+        }
         SettlementPlan.BuildingLot lot = new SettlementPlan.BuildingLot(
-                lots.size(), type, district, cx, floorY, cz, w, d, facing, rng.nextLong());
+                lots.size(), type, district, bestX, bestFloorY, bestZ, w, d, facing, rng.nextLong());
         lots.add(lot);
-        occupied.add(new int[]{cx - halfX, cz - halfZ, cx + halfX, cz + halfZ});
+        occupied.add(new int[]{bestX - halfX, bestZ - halfZ, bestX + halfX, bestZ + halfZ});
         return lot;
     }
 
@@ -998,11 +1506,11 @@ public final class SettlementPlanner {
     }
 
     private static boolean rectHitsWaterOrRoad(int minX, int minZ, int maxX, int maxZ,
-                                               int gridOriginX, int gridOriginZ, int gridSize, boolean[] water,
+                                               int gridOriginX, int gridOriginZ, int gridSize, int step, boolean[] water,
                                                byte[] tiles, int mapOriginX, int mapOriginZ, int mapSize) {
         for (int z = minZ; z <= maxZ; z += 2) {
             for (int x = minX; x <= maxX; x += 2) {
-                if (sampleWater(x, z, gridOriginX, gridOriginZ, gridSize, water)) return true;
+                if (sampleWater(x, z, gridOriginX, gridOriginZ, gridSize, step, water)) return true;
                 byte t = getTile(tiles, mapOriginX, mapOriginZ, mapSize, x, z);
                 if (t != SettlementPlan.TILE_NONE) return true;
             }
@@ -1017,34 +1525,49 @@ public final class SettlementPlanner {
                     int x = clampGrid(gx + dx, gridSize);
                     int z = clampGrid(gz + dz, gridSize);
                     int idx = z * gridSize + x;
-                    if (!water[idx] && slopes[idx] <= 4) return new int[]{x, z};
+                    if (!water[idx] && slopes[idx] <= 5) return new int[]{x, z};
                 }
             }
         }
         return new int[]{clampGrid(gx, gridSize), clampGrid(gz, gridSize)};
     }
 
-    private static int[] findWaterEdgeCell(int sqGx, int sqGz, int gridSize, int effectiveRadius,
-                                           boolean[] water, int[] slopes) {
-        int[] best = null;
-        double bestDist = Double.MAX_VALUE;
+    private static List<int[]> findWaterEdgeCells(int sqGx, int sqGz, int gridSize, int step, int effectiveRadius,
+                                                  boolean[] water, int[] slopes, int maxCount) {
+        List<int[]> found = new ArrayList<>();
+        List<double[]> scored = new ArrayList<>();
         for (int gz = 3; gz < gridSize - 3; gz++) {
             for (int gx = 3; gx < gridSize - 3; gx++) {
                 int idx = gz * gridSize + gx;
                 if (water[idx] || slopes[idx] > 4) continue;
-                double d = Math.hypot((gx - sqGx) * GRID_STEP, (gz - sqGz) * GRID_STEP);
+                double d = Math.hypot((gx - sqGx) * step, (gz - sqGz) * step);
                 if (d < 28 || d > effectiveRadius * 0.88) continue;
                 int[][] nbrs = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
                 for (int[] nb : nbrs) {
                     int wx = gx + nb[0], wz = gz + nb[1];
-                    if (water[wz * gridSize + wx] && d < bestDist) {
-                        bestDist = d;
-                        best = new int[]{gx, gz, wx, wz};
+                    if (water[wz * gridSize + wx]) {
+                        scored.add(new double[]{d, gx, gz, wx, wz});
+                        break;
                     }
                 }
             }
         }
-        return best;
+        scored.sort(Comparator.comparingDouble(a -> a[0]));
+        for (double[] s : scored) {
+            int gx = (int) s[1], gz = (int) s[2];
+            boolean spaced = true;
+            for (int[] existing : found) {
+                if (Math.hypot((gx - existing[0]) * step, (gz - existing[1]) * step) < 28) {
+                    spaced = false;
+                    break;
+                }
+            }
+            if (spaced) {
+                found.add(new int[]{gx, gz, (int) s[3], (int) s[4]});
+                if (found.size() >= maxCount) break;
+            }
+        }
+        return found;
     }
 
     private static Direction facingToward(int fromX, int fromZ, int toX, int toZ) {
@@ -1060,9 +1583,9 @@ public final class SettlementPlanner {
         return Math.max(2, Math.min(gridSize - 3, v));
     }
 
-    private static int heightAtGrid(int wx, int wz, int gridOriginX, int gridOriginZ, int gridSize, int[] heights) {
-        double fx = (wx - gridOriginX) / (double) GRID_STEP;
-        double fz = (wz - gridOriginZ) / (double) GRID_STEP;
+    private static int heightAtGrid(int wx, int wz, int gridOriginX, int gridOriginZ, int gridSize, int step, int[] heights) {
+        double fx = (wx - gridOriginX) / (double) step;
+        double fz = (wz - gridOriginZ) / (double) step;
         int ix = Math.max(0, Math.min(gridSize - 2, (int) Math.floor(fx)));
         int iz = Math.max(0, Math.min(gridSize - 2, (int) Math.floor(fz)));
         double tx = Math.max(0.0, Math.min(1.0, fx - ix));
@@ -1076,9 +1599,9 @@ public final class SettlementPlanner {
         return (int) Math.round(top + (bot - top) * tz);
     }
 
-    private static boolean sampleWater(int wx, int wz, int gridOriginX, int gridOriginZ, int gridSize, boolean[] water) {
-        int ix = Math.max(0, Math.min(gridSize - 1, Math.round((float) (wx - gridOriginX) / GRID_STEP)));
-        int iz = Math.max(0, Math.min(gridSize - 1, Math.round((float) (wz - gridOriginZ) / GRID_STEP)));
+    private static boolean sampleWater(int wx, int wz, int gridOriginX, int gridOriginZ, int gridSize, int step, boolean[] water) {
+        int ix = Math.max(0, Math.min(gridSize - 1, Math.round((float) (wx - gridOriginX) / step)));
+        int iz = Math.max(0, Math.min(gridSize - 1, Math.round((float) (wz - gridOriginZ) / step)));
         return water[iz * gridSize + ix];
     }
 

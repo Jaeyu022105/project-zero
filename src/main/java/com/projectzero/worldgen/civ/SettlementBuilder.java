@@ -70,9 +70,9 @@ public final class SettlementBuilder {
         TownSavedData.TownRecord record = finalizeEntitiesAndRecord(
                 level, plan, tier, townName, isSpawnTown, seed, lotMarkers);
         long totalMs = (System.nanoTime() - startNs) / 1_000_000L;
-        ProjectZero.LOGGER.info("Built v2 Tier {} {} '{}' at {} ({} buildings, plan={}ms, total={}ms)",
-                tier.tier(), tier.name(), townName, plan.squareCenter.toShortString(),
-                plan.lots.size(), plan.planTimeMs, totalMs);
+        ProjectZero.LOGGER.info("Built tier {} '{}' at {} in {} ms (plan={} ms, buildings={})",
+                tier.tier(), townName, plan.squareCenter.toShortString(),
+                totalMs, plan.planTimeMs, plan.lots.size());
         return new BuildTiming(record, plan, totalMs);
     }
 
@@ -117,8 +117,9 @@ public final class SettlementBuilder {
             assocFacing = Direction.SOUTH;
             assocAnchor = sq.offset(0, 0, -16);
         }
+        AssociationTier assocTier = AssociationTier.forCivTier(tier.tier());
         AssociationBuilder.BuildResult assocResult =
-                AssociationBuilder.build(level, assocAnchor, assocFacing, AssociationTier.FRONTIER_OFFICE);
+                AssociationBuilder.build(level, assocAnchor, assocFacing, assocTier);
 
         // 3. Collect all beds, sheds, Ysolde spots, tavern spots, and register EVERY waypoint stone!
         WaypointSavedData wpData = WaypointSavedData.get(level);
@@ -126,6 +127,7 @@ public final class SettlementBuilder {
         List<BlockPos> shedWaypoints = new ArrayList<>();
         List<BlockPos> residentialBeds = new ArrayList<>();
         List<BlockPos> innBeds = new ArrayList<>();
+        List<TownSavedData.TransportHub> transportHubs = new ArrayList<>();
         Map<TownJob, List<BlockPos>> jobWorkplaces = new EnumMap<>(TownJob.class);
         for (TownJob j : TownJob.values()) jobWorkplaces.put(j, new ArrayList<>());
 
@@ -165,6 +167,10 @@ public final class SettlementBuilder {
             } else {
                 residentialBeds.addAll(m.beds);
                 mapLotWorkplace(lot, m, jobWorkplaces);
+                String hubKind = transportHubKind(lot.type());
+                if (hubKind != null) {
+                    transportHubs.add(new TownSavedData.TransportHub(hubKind, lot.toWorld(lot.width() / 2, 1, lot.depth() / 2)));
+                }
             }
 
             // Register every residential/inn waypoint stone
@@ -209,9 +215,16 @@ public final class SettlementBuilder {
                 tavernCommon, tavernCommon, 2, rng);
 
         // 6. Spawn town population matching CivilizationTier JSON (25..40 total people in Tier 1!)
-        // Already spawned: ~7 Association staff + 1 Night Clerk + 1 Tavernkeep + 1 Ysolde (hook) = 10
+        // Already spawned: ~7 Association staff + 1 Night Clerk + 1 Tavernkeep + 1 Ysolde (Tier 1) = 10
+        // Cap live townsfolk entity count on Tiers 2–4 so capitals stay smooth at runtime while feeling lively.
         int targetTotalPop = tier.targetPopulation(rng);
-        int civToSpawn = Math.max(15, targetTotalPop - 10);
+        int maxActiveCiv = switch (tier.tier()) {
+            case 1 -> 40;
+            case 2 -> 48;
+            case 3 -> 64;
+            default -> 80;
+        };
+        int civToSpawn = Math.min(maxActiveCiv, Math.max(15, targetTotalPop - 10));
 
         // Guarantee at least one NPC for each active town profession first!
         TownJob[] coreJobs = {
@@ -255,7 +268,8 @@ public final class SettlementBuilder {
                 mentorIndoor.immutable(),
                 mentorYard.immutable(),
                 tavernCommon.immutable(),
-                shedWaypoints
+                shedWaypoints,
+                transportHubs
         );
         data.registerTown(record);
         TownService.onTownFinalized(level, record);
@@ -266,7 +280,7 @@ public final class SettlementBuilder {
                                             BlockPos assocAnchor, AssociationBuilder.BuildResult built,
                                             BlockPos tavernCommon, List<BlockPos> leisurePool,
                                             List<BlockPos> bedPool, int bedCursor) {
-        AABB box = new AABB(assocAnchor).inflate(28.0);
+        AABB box = new AABB(assocAnchor).inflate(36.0);
         int idx = 0;
         for (AssociationStaffEntity staff : level.getEntitiesOfClass(AssociationStaffEntity.class, box)) {
             BlockPos desk = staff.homePos() != null ? staff.homePos() : staff.blockPosition();
@@ -323,13 +337,24 @@ public final class SettlementBuilder {
             case CARPENTER -> workplaces.get(TownJob.CARPENTER).add(spot);
             case TANNERY -> workplaces.get(TownJob.TANNER).add(spot);
             case STABLES -> workplaces.get(TownJob.STABLEHAND).add(spot);
-            case SHRINE -> workplaces.get(TownJob.PRIEST).add(spot);
-            case WATCHTOWER -> workplaces.get(TownJob.GUARD).add(spot);
+            case SHRINE, TEMPLE -> workplaces.get(TownJob.PRIEST).add(spot);
+            case WATCHTOWER, GATE_TOWER, KEEP, GUILD_HALL -> workplaces.get(TownJob.GUARD).add(spot);
             case MARKET_STALL, SHOP_HOUSE -> workplaces.get(TownJob.SHOPKEEP).add(spot);
-            case GRANARY -> workplaces.get(TownJob.CARTER).add(spot);
+            case GRANARY, WAREHOUSE, QUAY, TRAIN_HALT, TRAIN_STATION, SUBWAY_ENTRANCE, AIRPORT ->
+                    workplaces.get(TownJob.CARTER).add(spot);
             case FARMHOUSE_BARN, WATERMILL -> workplaces.get(TownJob.FARMER).add(spot);
             default -> {}
         }
+    }
+
+    private static String transportHubKind(BuildingType type) {
+        return switch (type) {
+            case TRAIN_HALT -> "train_halt";
+            case TRAIN_STATION -> "train_station";
+            case SUBWAY_ENTRANCE -> "subway";
+            case AIRPORT -> "airport";
+            default -> null;
+        };
     }
 
     /** Reconstructs marker positions deterministically for worldgen-built chunks without modifying blocks. */
@@ -366,6 +391,24 @@ public final class SettlementBuilder {
                     m.waypoints.add(lot.toWorld(w - 2, 1, 2));
                     m.workSpot = lot.frontDoorOutside();
                 }
+                case KEEP -> {
+                    m.beds.add(lot.toWorld(2, 7, 2));
+                    m.beds.add(lot.toWorld(w - 3, 7, 2));
+                    m.beds.add(lot.toWorld(2, 7, d - 3));
+                    m.beds.add(lot.toWorld(w - 3, 7, d - 3));
+                    m.waypoints.add(lot.toWorld(w / 2, 1, 2));
+                    m.workSpot = lot.toWorld(w / 2, 1, d / 2);
+                }
+                case GUILD_HALL -> {
+                    m.beds.add(lot.toWorld(2, 6, d - 3));
+                    m.beds.add(lot.toWorld(w - 3, 6, d - 3));
+                    m.waypoints.add(lot.toWorld(w - 2, 1, 2));
+                    m.workSpot = lot.toWorld(w / 2, 1, d / 2);
+                }
+                case TEMPLE -> {
+                    m.waypoints.add(lot.toWorld(w - 2, 1, 2));
+                    m.workSpot = lot.toWorld(w / 2, 2, d - 3);
+                }
                 default -> {
                     if (lot.type().bedSlots() > 0) m.beds.add(lot.toWorld(1, 1, d - 3));
                     m.workSpot = lot.frontDoorOutside();
@@ -384,6 +427,16 @@ public final class SettlementBuilder {
             case TWO_STOREY_HOUSE -> "House";
             case FARMHOUSE_BARN -> "Farmhouse";
             case YSOLDE_COTTAGE -> "Ysolde's Cottage";
+            case KEEP -> "Keep";
+            case GUILD_HALL -> "Guild Hall";
+            case TEMPLE -> "Temple";
+            case GATE_TOWER -> "Gate";
+            case WAREHOUSE -> "Warehouse";
+            case QUAY -> "Quay";
+            case TRAIN_HALT -> "Train Halt";
+            case TRAIN_STATION -> "Train Station";
+            case SUBWAY_ENTRANCE -> "Subway";
+            case AIRPORT -> "Airport";
             default -> "Cottage";
         };
     }

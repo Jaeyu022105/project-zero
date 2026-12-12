@@ -33,6 +33,7 @@ public final class ClientEvents {
         com.projectzero.client.story.ClientStoryCache.clear();
         ClientAfterimageCache.clear();
         ClientSealedZoneCache.clear();
+        ClientRedGateCache.clear();
         com.projectzero.client.map.ClientExploration.clear();
         com.projectzero.client.map.WorldMapMarkers.clear();
         com.projectzero.client.map.MapTileCache.clear(net.minecraft.client.Minecraft.getInstance());
@@ -52,6 +53,7 @@ public final class ClientEvents {
     /** Restores client sprint state during a run-slash keep window so vanilla attack stop-sprint does not flicker. */
     @SubscribeEvent
     public static void onClientTick(net.minecraftforge.event.TickEvent.ClientTickEvent.Post event) {
+        ClientRedGateCache.clientTick();
         var mc = net.minecraft.client.Minecraft.getInstance();
         if (mc.player == null) return;
         for (ClientSkillVisuals.Visual v : ClientSkillVisuals.active()) {

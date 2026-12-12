@@ -49,7 +49,9 @@ public final class ModNetwork {
     // 48: Faction standing sync (SyncStandingPacket) + optional minStanding on OpenTradePacket (§22i).
     // 49: Guilds (SyncGuildPacket, GuildActionPacket, OpenFoundGuildPacket, OpenRankingPacket guild tab, §23d).
     // 50: Grandmaster Paths & Martial Sum 6th stat (SyncGrandmasterPacket, §22i).
-    private static final int PROTOCOL_VERSION = 51;
+    // 51: Jointed NPC animations & Life Moments (SyncNpcMomentsPacket, §16b).
+    // 52: Red gate rules v2 inside clock & hazard sync (SyncRedGateClockPacket, §9).
+    private static final int PROTOCOL_VERSION = 52;
 
     public static final SimpleChannel CHANNEL = ChannelBuilder
             .named(ProjectZero.id("main"))
@@ -294,6 +296,11 @@ public final class ModNetwork {
                 .encoder(SyncNpcMomentsPacket::encode)
                 .decoder(SyncNpcMomentsPacket::decode)
                 .consumerMainThread(SyncNpcMomentsPacket::handle)
+                .add();
+        CHANNEL.messageBuilder(SyncRedGateClockPacket.class, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(SyncRedGateClockPacket::encode)
+                .decoder(SyncRedGateClockPacket::decode)
+                .consumerMainThread(SyncRedGateClockPacket::handle)
                 .add();
     }
 

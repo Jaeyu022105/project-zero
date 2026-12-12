@@ -9,9 +9,12 @@ import net.minecraftforge.event.network.CustomPayloadEvent;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Syncs known Frontier Towns (and future higher-tier civilizations) to client map markers. */
+/** Syncs known Frontier Towns and higher-tier civilizations (plus reserved transport hubs) to client map markers. */
 public record SyncTownsPacket(ResourceLocation dimension, List<Entry> towns) {
-    public record Entry(String id, String name, BlockPos center, int tier) {}
+    public record Hub(String kind, BlockPos pos) {}
+    public record Entry(String id, String name, BlockPos center, int tier, List<Hub> hubs) {
+        public Entry { hubs = hubs == null ? List.of() : List.copyOf(hubs); }
+    }
 
     public static void encode(SyncTownsPacket msg, FriendlyByteBuf buf) {
         buf.writeResourceLocation(msg.dimension);
@@ -21,6 +24,11 @@ public record SyncTownsPacket(ResourceLocation dimension, List<Entry> towns) {
             buf.writeUtf(e.name, 64);
             buf.writeBlockPos(e.center);
             buf.writeVarInt(e.tier);
+            buf.writeVarInt(e.hubs.size());
+            for (Hub h : e.hubs) {
+                buf.writeUtf(h.kind, 32);
+                buf.writeBlockPos(h.pos);
+            }
         }
     }
 
@@ -29,7 +37,16 @@ public record SyncTownsPacket(ResourceLocation dimension, List<Entry> towns) {
         int count = Math.min(256, buf.readVarInt());
         List<Entry> list = new ArrayList<>(count);
         for (int i = 0; i < count; i++) {
-            list.add(new Entry(buf.readUtf(64), buf.readUtf(64), buf.readBlockPos(), buf.readVarInt()));
+            String id = buf.readUtf(64);
+            String name = buf.readUtf(64);
+            BlockPos center = buf.readBlockPos();
+            int tier = buf.readVarInt();
+            int hubCount = Math.min(16, buf.readVarInt());
+            List<Hub> hubs = new ArrayList<>(hubCount);
+            for (int h = 0; h < hubCount; h++) {
+                hubs.add(new Hub(buf.readUtf(32), buf.readBlockPos()));
+            }
+            list.add(new Entry(id, name, center, tier, hubs));
         }
         return new SyncTownsPacket(dim, list);
     }
@@ -38,6 +55,13 @@ public record SyncTownsPacket(ResourceLocation dimension, List<Entry> towns) {
         WorldMapMarkers.setCivilizations(msg.dimension, msg.towns.stream()
                 .map(e -> new WorldMapMarkers.Civilization(e.id, e.center, e.tier, e.name))
                 .toList());
+        // TODO(transport): link matching station/subway/airport hubs into real polylines once rail/air transport ships.
+        for (Entry e : msg.towns) {
+            for (int i = 0; i < e.hubs.size(); i++) {
+                Hub h = e.hubs.get(i);
+                WorldMapMarkers.addRoute(e.id + ":" + h.kind + ":" + i, List.of(h.pos), h.kind, e.name + " (" + h.kind + ")");
+            }
+        }
         ctx.setPacketHandled(true);
     }
 }

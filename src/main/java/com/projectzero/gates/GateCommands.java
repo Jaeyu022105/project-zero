@@ -270,7 +270,19 @@ public final class GateCommands {
         BlockPos base = player.blockPosition().relative(facing, 3 + size.portalWidth() / 4)
                 .relative(alongX ? Direction.WEST : Direction.NORTH, size.portalWidth() / 2);
 
-        var rec = GateService.spawnGate(player.serverLevel(), base, rank, size, alongX, sea);
+        ServerLevel level = player.serverLevel();
+        if (!sea && rank.ordinal() >= GateRank.B.ordinal()
+                && level.getGameRules().getBoolean(com.projectzero.gates.red.RedGateRules.RULE_RED_GATES)
+                && com.projectzero.gates.red.RedGateRules.rollRedGate(rank, level.getRandom())) {
+            var redRec = com.projectzero.gates.red.RedGateService.spawnRedGate(level, base, rank, size, alongX, null, null, null);
+            if (redRec != null) {
+                source.sendSuccess(() -> Component.literal("Spawned " + rank.name() + "-Rank (" + size.name()
+                        + ") Gate at " + base.toShortString() + " [red slot " + redRec.slot + "]."), false);
+                return 1;
+            }
+        }
+
+        var rec = GateService.spawnGate(level, base, rank, size, alongX, sea);
         if (rec == null) {
             source.sendFailure(Component.literal("Failed to spawn gate (missing projectzero:dungeon dimension)."));
             return 0;

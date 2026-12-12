@@ -1,0 +1,14 @@
+{
+  "structures": [
+    {
+      "structure": "projectzero:kingdom_capital",
+      "weight": 1
+    }
+  ],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "spacing": 220,
+    "separation": 140,
+    "salt": 612839471
+  }
+}

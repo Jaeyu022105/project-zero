@@ -8,7 +8,12 @@ public enum AssociationRoom {
     RECEPTION,
     QUEST_COUNTER,
     APPRAISAL,
-    LOUNGE
-    // Planned for higher civilization tiers (§16c):
-    // STORE, BUTCHERY, EXCHANGE, TRAINING, BRIEFING, RECORDS, MASTERS_OFFICE
+    LOUNGE,
+    STORE,
+    BUTCHERY,
+    EXCHANGE,
+    TRAINING,
+    BRIEFING,
+    RECORDS,
+    MASTERS_OFFICE
 }

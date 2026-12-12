@@ -200,8 +200,8 @@ public class GateBlockEntity extends BlockEntity {
         if (!(level instanceof ServerLevel serverLevel)) return;
         if (state.getValue(GateBlock.EXIT)) return;
         if (!pos.equals(be.anchorPos)) return;
-        if (state.getValue(GateBlock.RED)) {
-            com.projectzero.gates.red.RedGateService.tickRedGateApproach(serverLevel, pos);
+        if (be.redSlot() >= 0 || !be.redWorldId().isEmpty()) {
+            com.projectzero.gates.red.RedGateService.tickOverworldRedGate(serverLevel, pos, state, be);
             return;
         }
         if (state.getValue(GateBlock.PROVING)) {

@@ -386,6 +386,9 @@ public final class GuildService {
     // ------------------------------------------------------------------ bank
 
     public static @Nullable String depositMarks(ServerPlayer player, long amount) {
+        if (com.projectzero.gates.red.RedGateService.isTrapped(player)) {
+            return "The sealed red gate cuts off guild bank access.";
+        }
         if (amount <= 0L) return "Amount must be positive.";
         MinecraftServer server = player.getServer();
         if (server == null) return "Server unavailable.";
@@ -407,6 +410,9 @@ public final class GuildService {
     }
 
     public static @Nullable String withdrawMarks(ServerPlayer player, long amount) {
+        if (com.projectzero.gates.red.RedGateService.isTrapped(player)) {
+            return "The sealed red gate cuts off guild bank access.";
+        }
         if (amount <= 0L) return "Amount must be positive.";
         MinecraftServer server = player.getServer();
         if (server == null) return "Server unavailable.";
@@ -431,6 +437,9 @@ public final class GuildService {
     // ------------------------------------------------------------------ guild hall & waypoint perk
 
     public static @Nullable String charterGuildHall(ServerPlayer player, ServerLevel level, BlockPos clickedPos) {
+        if (com.projectzero.gates.red.RedGateService.isTrapped(player)) {
+            return "You cannot charter a guild hall inside a red gate.";
+        }
         MinecraftServer server = player.getServer();
         if (server == null) return "Server unavailable.";
         GuildSavedData data = GuildSavedData.get(server);

@@ -27,6 +27,13 @@ import java.util.UUID;
 public final class TownSavedData extends SavedData {
     private static final String DATA_NAME = "projectzero_towns";
 
+    public record TransportHub(String kind, BlockPos pos) {
+        public TransportHub {
+            kind = kind == null ? "" : kind;
+            pos = pos.immutable();
+        }
+    }
+
     public record TownRecord(
             String id,
             String name,
@@ -41,7 +48,8 @@ public final class TownSavedData extends SavedData {
             BlockPos mentorIndoorPos,
             BlockPos mentorYardPos,
             BlockPos tavernCommonRoomPos,
-            List<BlockPos> shedWaypointSpots
+            List<BlockPos> shedWaypointSpots,
+            List<TransportHub> transportHubs
     ) {
         public TownRecord {
             center = center.immutable();
@@ -53,6 +61,17 @@ public final class TownSavedData extends SavedData {
             mentorYardPos = mentorYardPos.immutable();
             tavernCommonRoomPos = tavernCommonRoomPos.immutable();
             shedWaypointSpots = shedWaypointSpots.stream().map(BlockPos::immutable).toList();
+            transportHubs = transportHubs == null ? List.of() : List.copyOf(transportHubs);
+        }
+
+        /** Convenience constructor without transport hubs (preserved for existing callers). */
+        public TownRecord(String id, String name, BlockPos center, int radius,
+                          List<BlockPos> shedSpots, BlockPos mentorCottagePos,
+                          BlockPos associationPos, boolean spawnTown, int tier, boolean v2,
+                          BlockPos mentorIndoorPos, BlockPos mentorYardPos,
+                          BlockPos tavernCommonRoomPos, List<BlockPos> shedWaypointSpots) {
+            this(id, name, center, radius, shedSpots, mentorCottagePos, associationPos, spawnTown,
+                    tier, v2, mentorIndoorPos, mentorYardPos, tavernCommonRoomPos, shedWaypointSpots, List.of());
         }
 
         /** Legacy v1 constructor preserved so older towns &amp; saves load identically. */
@@ -64,7 +83,8 @@ public final class TownSavedData extends SavedData {
                     FrontierTownBuilder.mentorIndoorPos(center),
                     FrontierTownBuilder.mentorYardPos(center),
                     FrontierTownBuilder.tavernCommonRoomPos(center),
-                    defaultV1ShedWaypoints(center));
+                    defaultV1ShedWaypoints(center),
+                    List.of());
         }
 
         private static List<BlockPos> defaultV1ShedWaypoints(BlockPos center) {
@@ -294,6 +314,17 @@ public final class TownSavedData extends SavedData {
             long[] shedWpLongs = new long[t.shedWaypointSpots().size()];
             for (int i = 0; i < shedWpLongs.length; i++) shedWpLongs[i] = t.shedWaypointSpots().get(i).asLong();
             ct.putLongArray("ShedWaypoints", shedWpLongs);
+
+            if (!t.transportHubs().isEmpty()) {
+                ListTag hubs = new ListTag();
+                for (TransportHub hub : t.transportHubs()) {
+                    CompoundTag ht = new CompoundTag();
+                    ht.putString("Kind", hub.kind());
+                    ht.putLong("Pos", hub.pos().asLong());
+                    hubs.add(ht);
+                }
+                ct.put("TransportHubs", hubs);
+            }
             townList.add(ct);
         }
         tag.put("Towns", townList);
@@ -350,6 +381,15 @@ public final class TownSavedData extends SavedData {
             if (v2 || ct.contains("MentorIndoor")) {
                 List<BlockPos> shedWps = new ArrayList<>();
                 for (long l : ct.getLongArray("ShedWaypoints")) shedWps.add(BlockPos.of(l));
+                List<TransportHub> hubs = new ArrayList<>();
+                ListTag hubList = ct.getList("TransportHubs", Tag.TAG_COMPOUND);
+                for (int h = 0; h < hubList.size(); h++) {
+                    CompoundTag ht = hubList.getCompound(h);
+                    String kind = ht.getString("Kind");
+                    if (!kind.isEmpty()) {
+                        hubs.add(new TransportHub(kind, BlockPos.of(ht.getLong("Pos"))));
+                    }
+                }
                 rec = new TownRecord(
                         ct.getString("Id"),
                         ct.getString("Name"),
@@ -364,7 +404,8 @@ public final class TownSavedData extends SavedData {
                         BlockPos.of(ct.getLong("MentorIndoor")),
                         BlockPos.of(ct.getLong("MentorYard")),
                         BlockPos.of(ct.getLong("TavernCommon")),
-                        shedWps
+                        shedWps,
+                        hubs
                 );
             } else {
                 rec = new TownRecord(

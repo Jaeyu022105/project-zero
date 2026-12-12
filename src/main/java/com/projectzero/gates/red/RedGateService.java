@@ -1,17 +1,25 @@
 package com.projectzero.gates.red;
 
 import com.projectzero.ProjectZero;
+import com.projectzero.gates.CorruptionService;
 import com.projectzero.gates.GateBlock;
 import com.projectzero.gates.GateBlockEntity;
 import com.projectzero.gates.GateRank;
 import com.projectzero.gates.GateRules;
 import com.projectzero.gates.GateService;
 import com.projectzero.gates.GateSize;
+import com.projectzero.gates.MobScaling;
 import com.projectzero.gates.red.mob.LastMagistrateEntity;
 import com.projectzero.gates.red.world.DrownedColonnadeBuilder;
 import com.projectzero.guilds.GuildService;
+import com.projectzero.instance.InstanceProtectionService;
+import com.projectzero.instance.InstanceRules;
+import com.projectzero.network.ModNetwork;
+import com.projectzero.network.SyncRedGateClockPacket;
 import com.projectzero.registry.ModBlocks;
+import com.projectzero.registry.ModEntities;
 import com.projectzero.registry.ModItems;
+import com.projectzero.story.Act3RedGateController;
 import com.projectzero.story.StoryService;
 import com.projectzero.titles.MilestoneTracker;
 import com.projectzero.towers.boss.FloorBossController;
@@ -31,18 +39,29 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.OwnableEntity;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.CampfireBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -50,10 +69,16 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Server-side orchestrator for Red Gate Worlds ({@code projectzero:red_gate}, DESIGN-DOCUMENT.md §9).
- * Manages spawning red rifts, generating world regions on first entry, keeping exits sealed until the
- * world's boss dies, running {@link FloorBossController} for The Last Magistrate's 3 bars, and returning
- * players on exit or death.
+ * Server-side orchestrator for Red Gate Worlds ({@code projectzero:red_gate}, DESIGN-DOCUMENT.md §9,
+ * Red gate rules v2):
+ * <ul>
+ *   <li>Spawns looking identical to a normal gate of its rank ({@code GateBlock.RED = false}), with no approach warning.</li>
+ *   <li>First entry starts a 10-second follow window ({@link RedGateRules#FOLLOW_WINDOW_TICKS}), then turns the overworld
+ *       rift crimson ({@code RED = true}) and seals it so nobody else can enter.</li>
+ *   <li>Blocks all external escape/help while trapped until the world's ruler dies, everyone dies, or the gate breaks.</li>
+ *   <li>Ticks each gate's own inside day/night clock, applies data-driven survival hazards ({@code chill}),
+ *       and breaks on raid loss or after {@code projectzero:redGateBreakDays} inside days with one monster surge + captain.</li>
+ * </ul>
  */
 public final class RedGateService {
     private RedGateService() {}
@@ -63,25 +88,48 @@ public final class RedGateService {
 
     private static final String RETURN_KEY = ProjectZero.MOD_ID + ":red_gate_return";
     public static final String ACTIVE_RED_SLOT_KEY = ProjectZero.MOD_ID + ":active_red_slot";
+    public static final String RED_BREAK_SLOT_KEY = ProjectZero.MOD_ID + ":red_break_slot";
 
     /** Active 3-bar FloorBossController instances keyed by Red Gate slot. */
     private static final Map<Integer, FloorBossController> CONTROLLERS_BY_SLOT = new ConcurrentHashMap<>();
     /** Fast boss UUID -> FloorBossController lookup for damage interception. */
     private static final Map<UUID, FloorBossController> CONTROLLERS_BY_BOSS = new ConcurrentHashMap<>();
-    /** Tracks which players already received the approach warning for a given red gate anchor. */
-    private static final Map<BlockPos, Set<UUID>> APPROACH_WARNED = new ConcurrentHashMap<>();
+    /** Short-lived bypass set while RedGateService itself is moving a player out (exit rift, break, debug). */
+    private static final Set<UUID> AUTHORIZED_EXIT = ConcurrentHashMap.newKeySet();
 
     public static void clearRuntimeState() {
         CONTROLLERS_BY_SLOT.clear();
         CONTROLLERS_BY_BOSS.clear();
-        APPROACH_WARNED.clear();
+        AUTHORIZED_EXIT.clear();
+        RedTimeDilation.clearRuntimeState();
     }
 
     public static @Nullable FloorBossController controllerForBoss(UUID bossId) {
         return CONTROLLERS_BY_BOSS.get(bossId);
     }
 
-    /** Spawns a Red Gate rift in {@code originLevel} linked to a new region in {@code projectzero:red_gate}. */
+    public static boolean isAuthorizedExit(UUID playerId) {
+        return AUTHORIZED_EXIT.contains(playerId);
+    }
+
+    /**
+     * True while {@code player} is inside an active (not yet cleared/broken/retired) Red Gate.
+     * Used by waypoints, guilds, teleports, and non-op travel commands to enforce "no way out, no help in".
+     */
+    public static boolean isTrapped(ServerPlayer player) {
+        if (player == null || player.level().isClientSide()) return false;
+        if (!player.serverLevel().dimension().equals(RED_GATE)) return false;
+        if (AUTHORIZED_EXIT.contains(player.getUUID())) return false;
+        RedGateSavedData.RedGateRecord rec = RedGateSavedData.get(player.serverLevel()).findContaining(player.blockPosition());
+        if (rec == null) return !player.hasPermissions(2) && !player.isCreative();
+        return !rec.bossDefeated && !rec.broken && !rec.retired;
+    }
+
+    /**
+     * Spawns a Red Gate rift in {@code originLevel} linked to a new region in {@code projectzero:red_gate}.
+     * Per Red gate rules v2, the rift spawns with {@code GateBlock.RED = false} so it looks identical to
+     * an ordinary gate of its rank until someone enters and the 10-second follow window seals it.
+     */
     public static @Nullable RedGateSavedData.RedGateRecord spawnRedGate(
             ServerLevel originLevel, BlockPos basePos, GateRank rank, GateSize size,
             boolean alongX, @Nullable String forcedWorldId, @Nullable String storyId, @Nullable UUID ownerUuid) {
@@ -107,12 +155,13 @@ public final class RedGateService {
         int ph = size.portalHeight();
         long now = originLevel.getGameTime();
 
+        // Looks completely ordinary until the 10-second follow window seals it red!
         BlockState portalState = ModBlocks.GATE_PORTAL.get().defaultBlockState()
                 .setValue(GateBlock.RANK, rank)
                 .setValue(GateBlock.EXIT, false)
                 .setValue(GateBlock.SEA, false)
                 .setValue(GateBlock.BROKEN, false)
-                .setValue(GateBlock.RED, true);
+                .setValue(GateBlock.RED, false);
 
         for (int w = -1; w <= pw; w++) {
             for (int h = 0; h <= ph; h++) {
@@ -130,25 +179,26 @@ public final class RedGateService {
                 }
             }
         }
-        originLevel.playSound(null, basePos, SoundEvents.END_PORTAL_SPAWN, SoundSource.BLOCKS, 1.0F, 0.55F);
+        originLevel.playSound(null, basePos, SoundEvents.END_PORTAL_SPAWN, SoundSource.BLOCKS, 0.8F, 0.9F);
         return rec;
     }
 
-    /** Sends the anomalous approach warning when a player approaches a Red Gate rift. */
-    public static void tickRedGateApproach(ServerLevel level, BlockPos anchorPos) {
-        if (level.getGameTime() % 20L != 0L) return;
-        Set<UUID> warned = APPROACH_WARNED.computeIfAbsent(anchorPos.immutable(), k -> ConcurrentHashMap.newKeySet());
-        AABB box = new AABB(anchorPos).inflate(RedGateRules.APPROACH_WARNING_RADIUS);
-        for (ServerPlayer sp : level.getEntitiesOfClass(ServerPlayer.class, box)) {
-            if (warned.add(sp.getUUID())) {
-                SystemNotices.system(sp, NoticeType.WARNING, Component.literal("ANOMALOUS GATE"),
-                        Component.translatable("message.projectzero.red_gate.approach_warning")
-                                .withStyle(ChatFormatting.RED), null);
-            }
+    /** Ticks an overworld anchor {@link GateBlockEntity} linked to a Red Gate slot. */
+    public static void tickOverworldRedGate(ServerLevel originLevel, BlockPos anchorPos, BlockState state, GateBlockEntity anchorBe) {
+        if (originLevel.getGameTime() % 10L != 0L) return;
+        ServerLevel redLevel = originLevel.getServer().getLevel(RED_GATE);
+        if (redLevel == null) return;
+        RedGateSavedData data = RedGateSavedData.get(redLevel);
+        RedGateSavedData.RedGateRecord rec = anchorBe.redSlot() >= 0 ? data.record(anchorBe.redSlot()) : null;
+        if (rec == null) return;
+
+        // If a break surge is active outside, verify whether all surge monsters have been slain
+        if (rec.broken && rec.breakSurgeSpawned && !rec.retired) {
+            checkRedBreakSurgeCleared(originLevel, redLevel, data, rec, null);
         }
     }
 
-    /** Enters a Red Gate portal, generating the world region on first entry and trapping the exit until the boss dies. */
+    /** Enters a Red Gate portal (routed via {@code redSlot}/{@code redWorldId}, never {@code GateBlock.RED}). */
     public static void onEnterRedGate(ServerPlayer player, BlockPos anchorPos, GateBlockEntity anchorBe) {
         MinecraftServer server = player.getServer();
         if (server == null) return;
@@ -165,9 +215,20 @@ public final class RedGateService {
             anchorBe.configureRedGate(rec.slot, rec.worldId);
         }
 
-        if (rec.bossDefeated) {
+        if (rec.bossDefeated || rec.retired) {
             SystemNotices.system(player, NoticeType.WARNING,
                     Component.literal("This red gate has already collapsed.").withStyle(ChatFormatting.GRAY));
+            return;
+        }
+        if (rec.broken) {
+            SystemNotices.system(player, NoticeType.WARNING,
+                    Component.translatable("message.projectzero.red_gate.broken_entry").withStyle(ChatFormatting.RED));
+            return;
+        }
+        if (rec.sealed || rec.deadHunters.contains(player.getUUID())) {
+            // TODO(claude-text): sealed gate touch line
+            SystemNotices.system(player, NoticeType.WARNING, Component.literal("RED GATE SEALED"),
+                    Component.translatable("message.projectzero.red_gate.sealed").withStyle(ChatFormatting.RED), null);
             return;
         }
 
@@ -178,34 +239,59 @@ public final class RedGateService {
             boolean sameParty = ownerGuild != null && myGuild != null && ownerGuild.id().equals(myGuild.id());
             if (!sameParty && !player.hasPermissions(2)) {
                 SystemNotices.system(player, NoticeType.WARNING,
-                        Component.literal("This anomalous gate is bound to another hunter's raid.").withStyle(ChatFormatting.RED));
+                        Component.literal("This gate is bound to another hunter's raid.").withStyle(ChatFormatting.RED));
                 return;
             }
         }
 
         ensureBuilt(redLevel, data, rec);
-        saveReturnPoint(player, player.serverLevel().dimension().location(), anchorPos.above());
+
+        // Start 10-second party follow window on the very first hunter entering
+        long overworldTime = server.overworld().getGameTime();
+        if (rec.followWindowEndsAt < 0L) {
+            rec.followWindowEndsAt = overworldTime + RedGateRules.FOLLOW_WINDOW_TICKS;
+        }
+        rec.huntersInside.add(player.getUUID());
+        rec.raidLostAtGameTime = -1L;
+        data.setDirty();
+
+        ServerLevel sourceLevel = player.serverLevel();
+        saveReturnPoint(player, sourceLevel.dimension().location(), anchorPos.above());
         player.getPersistentData().putInt(ACTIVE_RED_SLOT_KEY, rec.slot);
 
+        // Companions/pets already with the hunter enter alongside them
         BlockPos dest = rec.arrivalPos;
+        bringNearbyCompanions(sourceLevel, redLevel, player, dest);
+
         player.teleportTo(redLevel, dest.getX() + 0.5, dest.getY() + 0.2, dest.getZ() + 0.5, 180.0F, 0.0F);
         player.getPersistentData().putLong(GateService.COOLDOWN_KEY, redLevel.getGameTime() + GateRules.PORTAL_COOLDOWN_TICKS);
 
         RedWorldDefinition def = RedWorldRegistry.byId(rec.worldId);
+        syncClockToPlayer(player, rec, def);
+
         Component worldTitle = def != null ? Component.translatable(def.nameKey()) : Component.literal("THE DROWNED COLONNADE");
         player.connection.send(new ClientboundSetTitleTextPacket(worldTitle.copy().withStyle(ChatFormatting.RED, ChatFormatting.BOLD)));
         player.connection.send(new ClientboundSetSubtitleTextPacket(
-                Component.literal("RED GATE · Exit sealed until the sovereign falls").withStyle(ChatFormatting.GRAY)));
+                Component.translatable("message.projectzero.red_gate.arrival_subtitle").withStyle(ChatFormatting.GRAY)));
 
-        // Close the overworld gate behind the player if this is Act III's scripted trap, and notify story!
-        if ("story_red_gate_act3".equals(rec.storyId)) {
-            closeOverworldRedGate(server, rec);
-            com.projectzero.story.Act3RedGateController.onEnterStoryRedGate(player, redLevel, data, rec);
-        } else {
-            SystemNotices.system(player, NoticeType.WARNING, Component.literal("RED GATE"),
-                    Component.translatable("message.projectzero.red_gate.approach_warning").withStyle(ChatFormatting.RED), null);
+        if (Act3RedGateController.STORY_RED_GATE_ID.equals(rec.storyId)) {
+            Act3RedGateController.onEnterStoryRedGate(player, redLevel, data, rec);
         }
         StoryService.onEnterRedGate(player, rec);
+    }
+
+    private static void bringNearbyCompanions(ServerLevel fromLevel, ServerLevel toLevel,
+                                              ServerPlayer owner, BlockPos dest) {
+        AABB near = owner.getBoundingBox().inflate(12.0);
+        for (Mob mob : fromLevel.getEntitiesOfClass(Mob.class, near)) {
+            if (mob instanceof OwnableEntity ownable && owner.getUUID().equals(ownable.getOwnerUUID())) {
+                mob.changeDimension(new net.minecraft.world.level.portal.DimensionTransition(
+                        toLevel,
+                        new Vec3(dest.getX() + 0.5, dest.getY() + 0.2, dest.getZ() + 0.5),
+                        Vec3.ZERO, mob.getYRot(), mob.getXRot(),
+                        net.minecraft.world.level.portal.DimensionTransition.DO_NOTHING));
+            }
+        }
     }
 
     public static void ensureBuilt(ServerLevel redLevel, RedGateSavedData data, RedGateSavedData.RedGateRecord rec) {
@@ -217,13 +303,108 @@ public final class RedGateService {
         data.setDirty();
     }
 
-    /** Server tick inside {@code projectzero:red_gate}: boss bars, High Hall intro, fog-wall ring, and weather. */
+    /** Turns the overworld gate crimson ({@code RED = true}) and seals it so nobody else can enter. */
+    public static void sealRedGate(MinecraftServer server, ServerLevel redLevel,
+                                   RedGateSavedData data, RedGateSavedData.RedGateRecord rec) {
+        if (rec.sealed) return;
+        rec.sealed = true;
+        rec.sealedAtGameTime = server.overworld().getGameTime();
+        data.setDirty();
+
+        ServerLevel originLevel = server.getLevel(ResourceKey.create(Registries.DIMENSION, rec.originDim));
+        if (originLevel != null && originLevel.isLoaded(rec.gateAnchor)) {
+            int pw = rec.size.portalWidth();
+            int ph = rec.size.portalHeight();
+            for (int w = 0; w < pw; w++) {
+                for (int h = 0; h < ph; h++) {
+                    BlockPos p = rec.alongX ? rec.gateAnchor.offset(w, h, 0) : rec.gateAnchor.offset(0, h, w);
+                    BlockState oldSt = originLevel.getBlockState(p);
+                    if (oldSt.is(ModBlocks.GATE_PORTAL.get())) {
+                        BlockState redSt = oldSt.setValue(GateBlock.RED, true);
+                        originLevel.setBlock(p, redSt, Block.UPDATE_ALL);
+                        originLevel.sendBlockUpdated(p, oldSt, redSt, Block.UPDATE_ALL);
+                    }
+                }
+            }
+            originLevel.playSound(null, rec.gateAnchor, SoundEvents.WITHER_SPAWN, SoundSource.BLOCKS, 0.9F, 0.55F);
+        }
+
+        // Notify every hunter currently inside
+        for (ServerPlayer sp : playersInRegion(redLevel, rec)) {
+            sp.level().playSound(null, sp.blockPosition(), SoundEvents.RESPAWN_ANCHOR_DEPLETE.value(),
+                    SoundSource.AMBIENT, 0.9F, 0.65F);
+            // TODO(claude-text): clear condition System line on seal close
+            SystemNotices.system(sp, NoticeType.WARNING, Component.literal("GATE SEALED"),
+                    Component.translatable("message.projectzero.red_gate.clear_condition").withStyle(ChatFormatting.RED), null);
+        }
+    }
+
+    /**
+     * Global server-side tick for all active Red Gate records (runs even if nobody is inside {@code red_gate}
+     * so follow-window seals and lost-raid break timers always finish cleanly).
+     */
+    public static void tickRedGateLifecycle(MinecraftServer server) {
+        ServerLevel redLevel = server.getLevel(RED_GATE);
+        if (redLevel == null) return;
+        RedGateSavedData data = RedGateSavedData.get(redLevel);
+        if (data.all().isEmpty()) return;
+
+        long overworldTime = server.overworld().getGameTime();
+        int breakDays = Math.max(1, server.overworld().getGameRules().getInt(RedGateRules.RULE_RED_GATE_BREAK_DAYS));
+
+        List<RedGateSavedData.RedGateRecord> snapshot = new ArrayList<>(data.all());
+        for (RedGateSavedData.RedGateRecord rec : snapshot) {
+            if (rec.retired || rec.bossDefeated) continue;
+
+            // 1. Follow window expires -> turn red and seal!
+            if (!rec.sealed && rec.followWindowEndsAt >= 0L && overworldTime >= rec.followWindowEndsAt) {
+                sealRedGate(server, redLevel, data, rec);
+            }
+
+            // 2. Lost raid break countdown (everyone inside died)
+            if (!rec.broken && rec.raidLostAtGameTime >= 0L && overworldTime >= rec.raidLostAtGameTime) {
+                triggerRedGateBreak(server, redLevel, data, rec, "raid_lost");
+                continue;
+            }
+
+            // 3. Break by inside days elapsed (default 7 inside days; warn on days 5 and 6)
+            if (rec.sealed && !rec.broken) {
+                int completedDays = RedTimeDilation.completedInsideDays(rec.insideTicks);
+                int dayNum = RedTimeDilation.insideDay(rec.insideTicks);
+                int warn1 = Math.max(1, breakDays - 2);
+                int warn2 = Math.max(2, breakDays - 1);
+                if (dayNum >= warn1 && rec.warnedDay < warn1 && completedDays < breakDays) {
+                    rec.warnedDay = warn1;
+                    data.setDirty();
+                    warnSealWeakening(redLevel, rec);
+                } else if (dayNum >= warn2 && rec.warnedDay < warn2 && completedDays < breakDays) {
+                    rec.warnedDay = warn2;
+                    data.setDirty();
+                    warnSealWeakening(redLevel, rec);
+                }
+                if (completedDays >= breakDays) {
+                    triggerRedGateBreak(server, redLevel, data, rec, "time_expired");
+                }
+            }
+        }
+    }
+
+    private static void warnSealWeakening(ServerLevel redLevel, RedGateSavedData.RedGateRecord rec) {
+        // TODO(claude-text): day 5 / day 6 weakening warning
+        for (ServerPlayer sp : playersInRegion(redLevel, rec)) {
+            SystemNotices.system(sp, NoticeType.WARNING, Component.literal("SEAL WEAKENING"),
+                    Component.translatable("message.projectzero.red_gate.seal_weakening").withStyle(ChatFormatting.RED), null);
+            sp.level().playSound(null, sp.blockPosition(), SoundEvents.WARDEN_HEARTBEAT, SoundSource.AMBIENT, 0.8F, 0.7F);
+        }
+    }
+
+    /** Server tick inside {@code projectzero:red_gate}: inside clock, hazards, boss bars, streaming, and fog wall. */
     public static void tickRedGateDimension(ServerLevel redLevel) {
         if (redLevel.players().isEmpty()) return;
         RedGateSavedData data = RedGateSavedData.get(redLevel);
 
-        for (RedGateSavedData.RedGateRecord rec : data.all()) {
-            if (!rec.built) continue;
+        for (RedGateSavedData.RedGateRecord rec : new ArrayList<>(data.all())) {
+            if (!rec.built || rec.retired) continue;
             BlockPos origin = rec.regionOrigin();
             RedWorldDefinition def = RedWorldRegistry.byId(rec.worldId);
             int radius = rec.v2Chunked ? rec.worldRadius : (def != null ? def.radius() : RedGateRules.DEFAULT_WORLD_RADIUS);
@@ -236,6 +417,9 @@ public final class RedGateService {
                 double dz = sp.getZ() - origin.getZ();
                 if (Math.abs(dx) <= regionWindow && Math.abs(dz) <= regionWindow) {
                     inRegion.add(sp);
+                    if (sp.isAlive() && !sp.isSpectator()) {
+                        rec.huntersInside.add(sp.getUUID());
+                    }
                     // Soft fog-wall boundary pushback at radius - 4 so players stay inside the playable lagoon.
                     double dist = Math.hypot(dx, dz);
                     if (dist > radius - 4.0 && !sp.isSpectator() && !sp.getAbilities().instabuild) {
@@ -256,12 +440,26 @@ public final class RedGateService {
             }
             if (inRegion.isEmpty()) continue;
 
-            // Stream chunks & lazily spawn nearby district mobs/vaults/boss in v2 worlds
+            // Advance the red gate's own inside clock by 1 tick while any hunter is inside
+            rec.insideTicks++;
+            if (redLevel.getGameTime() % 20L == 0L) {
+                data.setDirty();
+                for (ServerPlayer sp : inRegion) {
+                    syncClockToPlayer(sp, rec, def);
+                }
+            }
+
+            // Apply data-driven environmental survival hazard (e.g. Drowned Colonnade night chill)
+            if (def != null && !rec.bossDefeated) {
+                tickWorldHazard(redLevel, rec, def, inRegion);
+            }
+
+            // Stream chunks & lazily spawn nearby district mobs, night patrols & boss in v2 worlds
             if (rec.v2Chunked) {
                 DrownedColonnadeBuilder.tickStreamingAndSpawns(redLevel, data, rec, def, inRegion);
             }
 
-            // High Hall first-entry System announcement for Act III & normal red gates
+            // High Hall first-entry System announcement
             if (!inHighHall.isEmpty() && !rec.bossDefeated && !rec.highHallAnnounced) {
                 rec.highHallAnnounced = true;
                 data.setDirty();
@@ -273,7 +471,7 @@ public final class RedGateService {
                 }
             }
 
-            // Manage FloorBossController for The Last Magistrate (3 health bars!)
+            // Manage FloorBossController for The Last Magistrate (3 health bars)
             if (!rec.bossDefeated && rec.bossUuid != null) {
                 FloorBossController ctrl = CONTROLLERS_BY_SLOT.get(rec.slot);
                 Entity ent = redLevel.getEntity(rec.bossUuid);
@@ -295,13 +493,310 @@ public final class RedGateService {
         }
     }
 
+    /** Applies the red world's data-driven survival hazard using the gate's own inside clock (never level.isNight()). */
+    private static void tickWorldHazard(ServerLevel redLevel, RedGateSavedData.RedGateRecord rec,
+                                        RedWorldDefinition def, List<ServerPlayer> players) {
+        RedWorldDefinition.HazardSpec hazard = def.hazard();
+        if (hazard == null || hazard.strength() <= 0.0F || "none".equals(hazard.type())) return;
+
+        boolean insideNight = RedTimeDilation.isInsideNight(rec.insideTicks);
+        boolean active = switch (hazard.active()) {
+            case "always" -> true;
+            case "day" -> !insideNight;
+            default -> insideNight; // "night"
+        };
+        if (!active) return;
+
+        switch (hazard.type()) {
+            case "chill" -> tickChillHazard(redLevel, rec, hazard.strength(), players);
+            case "heat" -> {
+                // TODO: implement desert heat hazard for future red worlds (§9)
+            }
+            case "frost" -> {
+                // TODO: implement snowfield frost hazard for future red worlds (§9)
+            }
+            default -> {}
+        }
+    }
+
+    private static void tickChillHazard(ServerLevel redLevel, RedGateSavedData.RedGateRecord rec,
+                                        float strength, List<ServerPlayer> players) {
+        int ceilY = rec.regionOrigin().getY() + InstanceRules.RED_WORLD_CEILING_OFFSET;
+        for (ServerPlayer sp : players) {
+            if (sp.isCreative() || sp.isSpectator() || !sp.isAlive()) continue;
+            BlockPos pos = sp.blockPosition();
+            if (hasOverheadShelter(redLevel, pos, ceilY)) continue;
+            if (isNearWarmth(redLevel, pos, RedGateRules.CHILL_WARMTH_RADIUS)) continue;
+
+            // Vanilla LivingEntity.aiStep() reduces ticksFrozen by 2/tick when not in powder snow.
+            // Adding +3/tick outdoors gives net +1/tick (~7s to freeze); in water +4/tick gives net +2/tick (2x speed).
+            int netGain = Math.max(1, Math.round(strength));
+            if (sp.isInWater()) netGain *= 2;
+            int added = 2 + netGain;
+            int cap = sp.getTicksRequiredToFreeze() + 40;
+            sp.setTicksFrozen(Math.min(cap, sp.getTicksFrozen() + added));
+        }
+    }
+
+    /**
+     * Checks whether solid shelter sits above the hunter, ignoring the invisible {@code BARRIER}
+     * instance ceiling cap at {@code ceilY} (which would otherwise falsely block {@code canSeeSky}).
+     */
+    private static boolean hasOverheadShelter(ServerLevel level, BlockPos feetPos, int ceilY) {
+        int maxScan = Math.min(feetPos.getY() + 28, ceilY - 1);
+        BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos(feetPos.getX(), feetPos.getY() + 2, feetPos.getZ());
+        for (int y = feetPos.getY() + 2; y <= maxScan; y++) {
+            m.setY(y);
+            BlockState st = level.getBlockState(m);
+            if (st.isAir() || st.is(Blocks.BARRIER)) continue;
+            if (st.blocksMotion()) return true;
+        }
+        return false;
+    }
+
+    private static boolean isNearWarmth(ServerLevel level, BlockPos center, int radius) {
+        int r2 = radius * radius;
+        BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
+        for (int dx = -radius; dx <= radius; dx++) {
+            for (int dz = -radius; dz <= radius; dz++) {
+                if (dx * dx + dz * dz > r2) continue;
+                for (int dy = -3; dy <= 3; dy++) {
+                    m.set(center.getX() + dx, center.getY() + dy, center.getZ() + dz);
+                    BlockState st = level.getBlockState(m);
+                    if (st.is(Blocks.FIRE) || st.is(Blocks.SOUL_FIRE) || st.is(Blocks.LAVA)
+                            || st.getFluidState().is(Fluids.LAVA) || st.getFluidState().is(Fluids.FLOWING_LAVA)) {
+                        return true;
+                    }
+                    if (st.getBlock() instanceof CampfireBlock && st.getValue(CampfireBlock.LIT)) {
+                        return true;
+                    }
+                }
+            }
+        }
+        return false;
+    }
+
+    /** Called from {@link RedGateEvents} when a hunter dies inside {@code projectzero:red_gate}. */
+    public static void onHunterDiedInside(ServerPlayer player) {
+        MinecraftServer server = player.getServer();
+        if (server == null) return;
+        ServerLevel redLevel = player.serverLevel();
+        if (!redLevel.dimension().equals(RED_GATE)) return;
+
+        RedGateSavedData data = RedGateSavedData.get(redLevel);
+        RedGateSavedData.RedGateRecord rec = data.findContaining(player.blockPosition());
+        if (rec == null) return;
+
+        rec.huntersInside.remove(player.getUUID());
+        rec.deadHunters.add(player.getUUID());
+        ModNetwork.sendToPlayer(player, SyncRedGateClockPacket.inactive());
+
+        int remainingAlive = 0;
+        for (ServerPlayer sp : playersInRegion(redLevel, rec)) {
+            if (!sp.getUUID().equals(player.getUUID()) && sp.isAlive() && !sp.isSpectator()) {
+                remainingAlive++;
+            }
+        }
+
+        if (remainingAlive == 0 && !rec.bossDefeated && !rec.broken && !rec.retired) {
+            rec.raidLostAtGameTime = server.overworld().getGameTime() + RedGateRules.LOST_RAID_BREAK_DELAY_TICKS;
+            SystemNotices.system(player, NoticeType.WARNING, Component.literal("RAID LOST"),
+                    Component.translatable("message.projectzero.red_gate.raid_lost").withStyle(ChatFormatting.RED), null);
+        }
+        data.setDirty();
+    }
+
+    /**
+     * Triggers a Red Gate Break (raid lost, time expired, or {@code /pz redgate break}):
+     * expels anyone still inside, spawns one surge of Aurelline monsters + 1 elite captain outside
+     * (never The Last Magistrate), spreads corruption, and wipes/retires the inside region.
+     */
+    public static boolean triggerRedGateBreak(MinecraftServer server, ServerLevel redLevel,
+                                              RedGateSavedData data, RedGateSavedData.RedGateRecord rec, String reason) {
+        if (rec.broken || rec.bossDefeated || rec.retired) return false;
+        rec.broken = true;
+        rec.breakSurgeSpawned = true;
+        rec.raidLostAtGameTime = -1L;
+
+        // 1. Throw everyone still inside out to the overworld gate
+        for (ServerPlayer sp : playersInRegion(redLevel, rec)) {
+            SystemNotices.system(sp, NoticeType.WARNING, Component.literal("RED GATE BREAK"),
+                    Component.translatable("message.projectzero.red_gate.break_expelled").withStyle(ChatFormatting.RED), null);
+            returnFromRedGate(sp, rec);
+        }
+
+        // 2. Wipe/retire inside entities & bounds cleanly
+        FloorBossController ctrl = CONTROLLERS_BY_SLOT.remove(rec.slot);
+        if (ctrl != null) {
+            CONTROLLERS_BY_BOSS.remove(ctrl.bossId());
+            ctrl.cleanupAll(redLevel);
+        }
+        BlockPos origin = rec.regionOrigin();
+        int wipeR = Math.max(600, rec.worldRadius + 40);
+        AABB regionBox = new AABB(
+                origin.getX() - wipeR, 0, origin.getZ() - wipeR,
+                origin.getX() + wipeR, 256, origin.getZ() + wipeR);
+        for (Mob mob : redLevel.getEntitiesOfClass(Mob.class, regionBox)) {
+            mob.discard();
+        }
+        rec.builtChunks.clear();
+        rec.huntersInside.clear();
+        rec.bossUuid = null;
+        data.setDirty();
+
+        // 3. Mark overworld gate BROKEN + RED and spawn one Aurelline surge + 1 elite captain outside
+        ServerLevel originLevel = server.getLevel(ResourceKey.create(Registries.DIMENSION, rec.originDim));
+        if (originLevel != null) {
+            if (originLevel.isLoaded(rec.gateAnchor)) {
+                int pw = rec.size.portalWidth();
+                int ph = rec.size.portalHeight();
+                for (int w = 0; w < pw; w++) {
+                    for (int h = 0; h < ph; h++) {
+                        BlockPos p = rec.alongX ? rec.gateAnchor.offset(w, h, 0) : rec.gateAnchor.offset(0, h, w);
+                        BlockState oldSt = originLevel.getBlockState(p);
+                        if (oldSt.is(ModBlocks.GATE_PORTAL.get())) {
+                            BlockState brk = oldSt.setValue(GateBlock.RED, true).setValue(GateBlock.BROKEN, true);
+                            originLevel.setBlock(p, brk, Block.UPDATE_ALL);
+                            originLevel.sendBlockUpdated(p, oldSt, brk, Block.UPDATE_ALL);
+                        }
+                    }
+                }
+            }
+
+            spawnRedBreakSurge(originLevel, rec);
+            CorruptionService.onBreakWave(originLevel, rec.gateAnchor, -(rec.slot + 1000), rec.rank, false, 1);
+
+            Component title = Component.literal("RED GATE BREAK").withStyle(ChatFormatting.RED, ChatFormatting.BOLD);
+            Component sub = Component.literal("A surge of monsters pours out of the " + rec.rank.name() + "-Rank Red Gate!")
+                    .withStyle(ChatFormatting.GOLD);
+            Vec3 c = Vec3.atCenterOf(rec.gateAnchor);
+            double r2 = GateRules.AGING_MESSAGE_RADIUS * GateRules.AGING_MESSAGE_RADIUS;
+            for (ServerPlayer sp : originLevel.players()) {
+                if (!sp.isSpectator() && sp.position().distanceToSqr(c) <= r2) {
+                    sp.connection.send(new ClientboundSetTitleTextPacket(title));
+                    sp.connection.send(new ClientboundSetSubtitleTextPacket(sub));
+                    SystemNotices.system(sp, NoticeType.WARNING, Component.literal("RED GATE BREAK"), sub, null);
+                }
+            }
+            originLevel.playSound(null, rec.gateAnchor, SoundEvents.RAID_HORN.value(), SoundSource.HOSTILE, 1.3F, 0.72F);
+        }
+
+        ProjectZero.LOGGER.info("Red Gate slot {} ({}) broke (reason={})", rec.slot, rec.worldId, reason);
+        return true;
+    }
+
+    private static void spawnRedBreakSurge(ServerLevel originLevel, RedGateSavedData.RedGateRecord rec) {
+        RandomSource rng = originLevel.getRandom();
+        BlockPos anchor = rec.gateAnchor;
+        GateRank rank = DrownedColonnadeBuilder.combatRankFor(rec);
+        int mobLv = rank.minLevel() + Math.max(1, (rank.maxLevel() - rank.minLevel()) / 2);
+
+        ServerPlayer nearestTarget = originLevel.players().stream()
+                .filter(p -> !p.isSpectator() && p.isAlive()
+                        && p.blockPosition().closerThan(anchor, GateRules.AGING_MESSAGE_RADIUS))
+                .min(Comparator.comparingDouble(p -> p.distanceToSqr(Vec3.atCenterOf(anchor))))
+                .orElse(null);
+
+        int count = RedGateRules.breakSurgeCount(rec.rank);
+        for (int i = 0; i < count; i++) {
+            Mob mob = switch (i % 3) {
+                case 0 -> ModEntities.BRINE_LANCER.get().create(originLevel);
+                case 1 -> ModEntities.HOLLOW_CHORISTER.get().create(originLevel);
+                default -> ModEntities.GULL_WRAITH.get().create(originLevel);
+            };
+            if (mob == null) continue;
+            Vec3 spot = surgeSpawnSpot(originLevel, anchor, rng);
+            double y = (i % 3 == 2) ? spot.y + 4.0 : spot.y;
+            mob.moveTo(spot.x, y, spot.z, rng.nextFloat() * 360F, 0F);
+            mob.setPersistenceRequired();
+            mob.finalizeSpawn(originLevel, originLevel.getCurrentDifficultyAt(BlockPos.containing(spot)), MobSpawnType.EVENT, null);
+            MobScaling.apply(mob, rank, mobLv);
+            mob.getPersistentData().putInt(RED_BREAK_SLOT_KEY, rec.slot);
+            mob.getPersistentData().putInt(GateService.BREAK_WAVE_KEY, 1);
+            if (nearestTarget != null) mob.setTarget(nearestTarget);
+            originLevel.addFreshEntity(mob);
+        }
+
+        // One elite captain (NEVER The Last Magistrate!)
+        Mob captain = ModEntities.BRINE_LANCER.get().create(originLevel);
+        if (captain != null) {
+            Vec3 spot = surgeSpawnSpot(originLevel, anchor, rng);
+            captain.moveTo(spot.x, spot.y, spot.z, rng.nextFloat() * 360F, 0F);
+            captain.setPersistenceRequired();
+            captain.finalizeSpawn(originLevel, originLevel.getCurrentDifficultyAt(BlockPos.containing(spot)), MobSpawnType.EVENT, null);
+            MobScaling.apply(captain, rank, Math.min(rank.maxLevel(), mobLv + 5));
+            AttributeInstance hp = captain.getAttribute(Attributes.MAX_HEALTH);
+            if (hp != null) {
+                hp.setBaseValue(hp.getBaseValue() * 2.0);
+                captain.setHealth(captain.getMaxHealth());
+            }
+            captain.setCustomName(Component.translatable("entity.projectzero.red_surge_captain")
+                    .withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD));
+            captain.setCustomNameVisible(true);
+            captain.getPersistentData().putInt(RED_BREAK_SLOT_KEY, rec.slot);
+            captain.getPersistentData().putInt(GateService.BREAK_WAVE_KEY, 1);
+            if (nearestTarget != null) captain.setTarget(nearestTarget);
+            originLevel.addFreshEntity(captain);
+        }
+    }
+
+    private static Vec3 surgeSpawnSpot(ServerLevel level, BlockPos anchorPos, RandomSource random) {
+        double angle = random.nextDouble() * Math.PI * 2;
+        double dist = 2.0 + random.nextDouble() * 4.5;
+        int x = (int) Math.round(anchorPos.getX() + 0.5 + Math.cos(angle) * dist);
+        int z = (int) Math.round(anchorPos.getZ() + 0.5 + Math.sin(angle) * dist);
+        int topY = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+        if (Math.abs(topY - anchorPos.getY()) > 10) topY = anchorPos.getY();
+        return new Vec3(x + 0.5, topY, z + 0.5);
+    }
+
+    /** Called when any mob tagged {@link #RED_BREAK_SLOT_KEY} dies in the overworld. */
+    public static void onRedBreakMobKilled(ServerLevel level, LivingEntity killed) {
+        if (!killed.getPersistentData().contains(RED_BREAK_SLOT_KEY)) return;
+        int slot = killed.getPersistentData().getInt(RED_BREAK_SLOT_KEY);
+        ServerLevel redLevel = level.getServer().getLevel(RED_GATE);
+        if (redLevel == null) return;
+        RedGateSavedData data = RedGateSavedData.get(redLevel);
+        RedGateSavedData.RedGateRecord rec = data.record(slot);
+        if (rec == null || !rec.broken || rec.retired) return;
+        checkRedBreakSurgeCleared(level, redLevel, data, rec, killed);
+    }
+
+    private static void checkRedBreakSurgeCleared(ServerLevel originLevel, ServerLevel redLevel,
+                                                  RedGateSavedData data, RedGateSavedData.RedGateRecord rec,
+                                                  @Nullable LivingEntity ignoreDying) {
+        Vec3 center = Vec3.atCenterOf(rec.gateAnchor);
+        AABB scan = new AABB(center, center).inflate(GateRules.BREAK_WAVE_SCAN_RADIUS);
+        boolean anyAlive = !originLevel.getEntitiesOfClass(Mob.class, scan, m ->
+                m != ignoreDying && m.isAlive()
+                        && m.getPersistentData().contains(RED_BREAK_SLOT_KEY)
+                        && m.getPersistentData().getInt(RED_BREAK_SLOT_KEY) == rec.slot
+        ).isEmpty();
+        if (anyAlive) return;
+
+        rec.retired = true;
+        closeOverworldRedGate(originLevel.getServer(), rec);
+        CorruptionService.startRecede(originLevel, rec.gateAnchor);
+        data.remove(rec.slot);
+
+        double r2 = GateRules.AGING_MESSAGE_RADIUS * GateRules.AGING_MESSAGE_RADIUS;
+        for (ServerPlayer sp : originLevel.players()) {
+            if (!sp.isSpectator() && sp.position().distanceToSqr(center) <= r2) {
+                SystemNotices.system(sp, NoticeType.GATE, Component.literal("SURGE CONTAINED"),
+                        Component.translatable("message.projectzero.red_gate.break_contained").withStyle(ChatFormatting.GOLD), null);
+                sp.level().playSound(null, sp.blockPosition(), SoundEvents.UI_TOAST_CHALLENGE_COMPLETE,
+                        SoundSource.PLAYERS, 1.0F, 1.0F);
+            }
+        }
+    }
+
     public static void onBossDefeated(ServerLevel redLevel, RedGateSavedData data,
                                       RedGateSavedData.RedGateRecord rec, List<ServerPlayer> inRegion) {
         if (rec.bossDefeated) return;
         rec.bossDefeated = true;
         data.setDirty();
 
-        // Open exit rifts beside the boss throne AND at the arrival point!
+        // Open exit rifts beside the boss throne AND at the arrival point
         placeExitRift(redLevel, rec.bossHallPos.offset(0, 1, -3), rec.rank);
         placeExitRift(redLevel, rec.arrivalPos.offset(0, 0, 2), rec.rank);
 
@@ -314,17 +809,21 @@ public final class RedGateService {
         shards.setDefaultPickUpDelay();
         redLevel.addFreshEntity(shards);
 
+        int ratio = RedTimeDilation.ratio(redLevel.getServer());
+        String timeSummary = "Time inside: " + RedTimeDilation.formatInsideElapsed(rec.insideTicks)
+                + " · Outside: " + RedTimeDilation.formatOutsideElapsed(rec.insideTicks, ratio);
+
         for (ServerPlayer sp : inRegion) {
             MilestoneTracker.recordGateCleared(sp);
             GuildService.onGateCleared(sp, rec.rank);
-            if ("story_red_gate_act3".equals(rec.storyId)) {
+            if (Act3RedGateController.STORY_RED_GATE_ID.equals(rec.storyId)) {
                 SystemNotices.system(sp, NoticeType.QUEST, Component.literal("EXIT CONDITION MET"),
                         Component.translatable("story.projectzero.act3.magistrate.kill_1").withStyle(ChatFormatting.GOLD), null);
                 SystemNotices.system(sp, NoticeType.QUEST,
                         Component.translatable("story.projectzero.act3.magistrate.kill_2").withStyle(ChatFormatting.AQUA));
             } else {
                 SystemNotices.system(sp, NoticeType.GATE, Component.literal("RED GATE CLEARED"),
-                        Component.literal("The Last Magistrate has fallen. Exit rifts have opened beside the throne and at arrival.")
+                        Component.literal("The Last Magistrate has fallen. Exit rifts have opened. " + timeSummary)
                                 .withStyle(ChatFormatting.GOLD), null);
             }
             sp.level().playSound(null, sp.blockPosition(), SoundEvents.UI_TOAST_CHALLENGE_COMPLETE,
@@ -350,7 +849,6 @@ public final class RedGateService {
     public static void closeOverworldRedGate(MinecraftServer server, RedGateSavedData.RedGateRecord rec) {
         ServerLevel originLevel = server.getLevel(ResourceKey.create(Registries.DIMENSION, rec.originDim));
         if (originLevel == null) return;
-        APPROACH_WARNED.remove(rec.gateAnchor);
         int pw = rec.size.portalWidth();
         int ph = rec.size.portalHeight();
         for (int w = -1; w <= pw; w++) {
@@ -374,6 +872,21 @@ public final class RedGateService {
 
     public static void returnFromRedGate(ServerPlayer player) {
         MinecraftServer server = player.getServer();
+        RedGateSavedData.RedGateRecord rec = null;
+        if (server != null) {
+            ServerLevel redLevel = server.getLevel(RED_GATE);
+            if (redLevel != null) {
+                int slot = player.getPersistentData().contains(ACTIVE_RED_SLOT_KEY)
+                        ? player.getPersistentData().getInt(ACTIVE_RED_SLOT_KEY) : -1;
+                RedGateSavedData data = RedGateSavedData.get(redLevel);
+                rec = slot >= 0 ? data.record(slot) : data.findContaining(player.blockPosition());
+            }
+        }
+        returnFromRedGate(player, rec);
+    }
+
+    public static void returnFromRedGate(ServerPlayer player, @Nullable RedGateSavedData.RedGateRecord rec) {
+        MinecraftServer server = player.getServer();
         if (server == null) return;
         CompoundTag tag = player.getPersistentData().getCompound(RETURN_KEY);
         ServerLevel target = server.overworld();
@@ -392,9 +905,132 @@ public final class RedGateService {
                 }
             }
         }
+        ServerLevel sourceLevel = player.serverLevel();
+        if (rec != null) {
+            rec.huntersInside.remove(player.getUUID());
+            ServerLevel redLevel = server.getLevel(RED_GATE);
+            if (redLevel != null) RedGateSavedData.get(redLevel).setDirty();
+        }
+
         player.getPersistentData().remove(ACTIVE_RED_SLOT_KEY);
-        player.teleportTo(target, x, y, z, player.getYRot(), 0.0F);
+        ModNetwork.sendToPlayer(player, SyncRedGateClockPacket.inactive());
+
+        AUTHORIZED_EXIT.add(player.getUUID());
+        try {
+            if (sourceLevel.dimension().equals(RED_GATE)) {
+                bringNearbyCompanions(sourceLevel, target, player, BlockPos.containing(x, y, z));
+            }
+            player.teleportTo(target, x, y, z, player.getYRot(), 0.0F);
+        } finally {
+            AUTHORIZED_EXIT.remove(player.getUUID());
+        }
         player.getPersistentData().putLong(GateService.COOLDOWN_KEY, target.getGameTime() + GateRules.PORTAL_COOLDOWN_TICKS);
+
+        // On leaving a red gate, report both elapsed inside and outside time totals
+        if (rec != null && rec.insideTicks > 0L) {
+            int ratio = RedTimeDilation.ratio(server);
+            SystemNotices.system(player, NoticeType.GATE, Component.literal("RED GATE EXITED"),
+                    Component.literal("Elapsed inside: " + RedTimeDilation.formatInsideElapsed(rec.insideTicks)
+                            + " · Outside: " + RedTimeDilation.formatOutsideElapsed(rec.insideTicks, ratio))
+                            .withStyle(ChatFormatting.AQUA), null);
+        }
+    }
+
+    public static void syncClockToPlayer(ServerPlayer player, RedGateSavedData.RedGateRecord rec, @Nullable RedWorldDefinition def) {
+        int ratio = RedTimeDilation.ratio(player.getServer());
+        String nameKey = def != null ? def.nameKey() : "red_world.projectzero.drowned_colonnade.name";
+        String hazardType = (def != null && def.hazard() != null) ? def.hazard().type() : "none";
+        ModNetwork.sendToPlayer(player, new SyncRedGateClockPacket(true, rec.insideTicks, ratio, nameKey, hazardType));
+    }
+
+    public static List<ServerPlayer> playersInRegion(ServerLevel redLevel, RedGateSavedData.RedGateRecord rec) {
+        List<ServerPlayer> out = new ArrayList<>();
+        BlockPos origin = rec.regionOrigin();
+        int regionWindow = Math.max(600, rec.worldRadius + 100);
+        for (ServerPlayer sp : redLevel.players()) {
+            if (Math.abs(sp.getX() - origin.getX()) <= regionWindow && Math.abs(sp.getZ() - origin.getZ()) <= regionWindow) {
+                out.add(sp);
+            }
+        }
+        return out;
+    }
+
+    /** Finds the red gate record the player is currently inside, or the one they are looking at in the overworld. */
+    public static @Nullable RedGateSavedData.RedGateRecord findPlayerOrLookedAtRecord(ServerPlayer player) {
+        MinecraftServer server = player.getServer();
+        if (server == null) return null;
+        ServerLevel redLevel = server.getLevel(RED_GATE);
+        if (redLevel == null) return null;
+        RedGateSavedData data = RedGateSavedData.get(redLevel);
+
+        if (player.serverLevel().dimension().equals(RED_GATE)) {
+            RedGateSavedData.RedGateRecord rec = data.findContaining(player.blockPosition());
+            if (rec != null) return rec;
+        }
+        GateBlockEntity looked = com.projectzero.gates.GateCommands.findLookedAtAnchor(player, player.serverLevel());
+        if (looked != null && looked.redSlot() >= 0) {
+            return data.record(looked.redSlot());
+        }
+        // Fallback: latest non-retired record
+        RedGateSavedData.RedGateRecord latest = null;
+        for (RedGateSavedData.RedGateRecord r : data.all()) {
+            if (!r.retired) latest = r;
+        }
+        return latest;
+    }
+
+    /** Debug: jump the inside clock forward by {@code days} inside days. */
+    public static String debugAdvanceClock(ServerPlayer player, double days) {
+        MinecraftServer server = player.getServer();
+        if (server == null) return "Server unavailable.";
+        ServerLevel redLevel = server.getLevel(RED_GATE);
+        if (redLevel == null) return "Missing projectzero:red_gate dimension.";
+        RedGateSavedData data = RedGateSavedData.get(redLevel);
+        RedGateSavedData.RedGateRecord rec = findPlayerOrLookedAtRecord(player);
+        if (rec == null) return "No active red gate found (stand inside one or look at one).";
+
+        long delta = Math.round(days * RedGateRules.DAY_TICKS);
+        rec.insideTicks = Math.max(0L, rec.insideTicks + delta);
+        data.setDirty();
+
+        RedWorldDefinition def = RedWorldRegistry.byId(rec.worldId);
+        for (ServerPlayer sp : playersInRegion(redLevel, rec)) {
+            syncClockToPlayer(sp, rec, def);
+        }
+        boolean night = RedTimeDilation.isInsideNight(rec.insideTicks);
+        return "Red gate slot " + rec.slot + " clock -> "
+                + RedTimeDilation.formatInsideClock(rec.insideTicks)
+                + (night ? " [NIGHT]" : " [DAY]")
+                + " (Outside: " + RedTimeDilation.formatOutsideElapsed(rec.insideTicks, RedTimeDilation.ratio(server)) + ").";
+    }
+
+    /** Debug: force-seal a red gate immediately. */
+    public static String debugForceSeal(ServerPlayer player) {
+        MinecraftServer server = player.getServer();
+        if (server == null) return "Server unavailable.";
+        ServerLevel redLevel = server.getLevel(RED_GATE);
+        if (redLevel == null) return "Missing projectzero:red_gate dimension.";
+        RedGateSavedData data = RedGateSavedData.get(redLevel);
+        RedGateSavedData.RedGateRecord rec = findPlayerOrLookedAtRecord(player);
+        if (rec == null) return "No active red gate found.";
+        if (rec.sealed) return "Red gate slot " + rec.slot + " is already sealed.";
+        sealRedGate(server, redLevel, data, rec);
+        return "Forced seal on red gate slot " + rec.slot + " (" + rec.worldId + ").";
+    }
+
+    /** Debug: force a red gate break immediately. */
+    public static String debugForceBreak(ServerPlayer player) {
+        MinecraftServer server = player.getServer();
+        if (server == null) return "Server unavailable.";
+        ServerLevel redLevel = server.getLevel(RED_GATE);
+        if (redLevel == null) return "Missing projectzero:red_gate dimension.";
+        RedGateSavedData data = RedGateSavedData.get(redLevel);
+        RedGateSavedData.RedGateRecord rec = findPlayerOrLookedAtRecord(player);
+        if (rec == null) return "No active red gate found.";
+        if (!triggerRedGateBreak(server, redLevel, data, rec, "debug_command")) {
+            return "Red gate slot " + rec.slot + " is already broken, cleared, or retired.";
+        }
+        return "Triggered Red Gate Break on slot " + rec.slot + " at " + rec.gateAnchor.toShortString() + ".";
     }
 
     /** Direct op teleport to a red world (optionally directly to one of its named districts). */
@@ -413,7 +1049,7 @@ public final class RedGateService {
         RedGateSavedData data = RedGateSavedData.get(redLevel);
         RedGateSavedData.RedGateRecord rec = data.findByWorld(worldId);
         if (rec == null) {
-            rec = data.allocate(def.id(), GateRank.C, GateSize.MEDIUM,
+            rec = data.allocate(def.id(), GateRank.B, GateSize.MEDIUM,
                     player.serverLevel().dimension().location(), player.blockPosition(), true);
         }
         ensureBuilt(redLevel, data, rec);
@@ -427,7 +1063,6 @@ public final class RedGateService {
             var plan = com.projectzero.gates.red.world.DrownedColonnadePlan.getOrCreate(
                     rec.slot, rec.regionOrigin(), rec.worldRadius);
             dest = d.tpPos(rec.regionOrigin());
-            // Build local 5x5 chunks immediately around the district landing spot so player never falls into unloaded air!
             if (rec.v2Chunked) {
                 DrownedColonnadeBuilder.ensureChunksAround(redLevel, rec, plan,
                         com.projectzero.gates.red.world.RedWorldPalette.byId(def.palette()),
@@ -441,6 +1076,7 @@ public final class RedGateService {
         }
         player.getPersistentData().putInt(ACTIVE_RED_SLOT_KEY, rec.slot);
         player.teleportTo(redLevel, dest.getX() + 0.5, dest.getY() + 0.2, dest.getZ() + 0.5, 180.0F, 0.0F);
+        syncClockToPlayer(player, rec, def);
         return null;
     }
 
@@ -464,8 +1100,19 @@ public final class RedGateService {
                 rec.bossDefeated = false;
                 rec.highHallAnnounced = false;
                 rec.storyRaidSpawned = false;
+                rec.sealed = false;
+                rec.broken = false;
+                rec.breakSurgeSpawned = false;
+                rec.retired = false;
+                rec.followWindowEndsAt = -1L;
+                rec.sealedAtGameTime = -1L;
+                rec.raidLostAtGameTime = -1L;
+                rec.insideTicks = 0L;
+                rec.warnedDay = 0;
+                rec.deadHunters.clear();
                 rec.bossUuid = null;
                 ensureBuilt(redLevel, data, rec);
+                syncClockToPlayer(player, rec, RedWorldRegistry.byId(rec.worldId));
                 return "Rebuilt red gate slot " + rec.slot + " (" + rec.worldId + ").";
             }
         }

@@ -176,24 +176,34 @@ public final class DrownedColonnadeDetail {
         set(level, box, cx, waterY + 3, cz + 1, Blocks.COBWEB.defaultBlockState());
     }
 
-    /** Overgrown colossal stone &amp; verdigris waterwheel spanning a channel. */
+    /** Overgrown colossal stone &amp; verdigris waterwheel spanning a channel (includes thick rim, hub disc &amp; vines). */
     public static void placeWaterWheel(ServerLevelAccessor level, BoundingBox box, RedWorldPalette pal,
                                        int cx, int cy, int cz, int radius, boolean alongX) {
-        if (cx + radius + 2 < box.minX() || cx - radius - 2 > box.maxX()
-                || cz + radius + 2 < box.minZ() || cz - radius - 2 > box.maxZ()) return;
+        if (cx + radius + 3 < box.minX() || cx - radius - 3 > box.maxX()
+                || cz + radius + 3 < box.minZ() || cz - radius - 3 > box.maxZ()) return;
         for (int a = -radius; a <= radius; a++) {
             for (int dy = -radius; dy <= radius; dy++) {
                 double d = Math.hypot(a, dy);
-                boolean rim = d >= radius - 1.2 && d <= radius + 0.3;
-                boolean spoke = d < radius && (a == 0 || dy == 0 || Math.abs(Math.abs(a) - Math.abs(dy)) <= 1);
-                if (!rim && !spoke) continue;
+                boolean rim = d >= radius - 1.5 && d <= radius + 0.3;
+                boolean hub = d <= 2.2;
+                boolean spoke = d < radius && (Math.abs(a) <= 1 || Math.abs(dy) <= 1 || Math.abs(Math.abs(a) - Math.abs(dy)) <= 1);
+                if (!rim && !hub && !spoke) continue;
                 int x = alongX ? cx + a : cx;
                 int z = alongX ? cz : cz + a;
-                BlockState st = rim ? pal.weatheredMarble(x, cy + dy, z) : pal.verdigrisAccent();
+                BlockState st = hub ? pal.verdigris() : (rim ? pal.weatheredMarble(x, cy + dy, z) : pal.verdigrisAccent());
                 if (rim && Math.floorMod(a * 5 + dy * 7, 5) == 0) st = pal.moss();
-                set(level, box, x, cy + dy, z, st);
-                if (rim) {
-                    set(level, box, alongX ? x : x + 1, cy + dy, alongX ? z + 1 : z, pal.marbleSlab());
+                // 3-block-thick rim & hub, 1-block-thick spokes
+                int tMin = (rim || hub) ? -1 : 0;
+                int tMax = (rim || hub) ? 1 : 0;
+                for (int t = tMin; t <= tMax; t++) {
+                    int wx = alongX ? x : x + t;
+                    int wz = alongX ? z + t : z;
+                    set(level, box, wx, cy + dy, wz, st);
+                }
+                if (rim && dy > 3 && Math.floorMod(a * 5 + dy * 11, 7) == 0) {
+                    int vx = alongX ? x : x + 2;
+                    int vz = alongX ? z + 2 : z;
+                    set(level, box, vx, cy + dy - 1, vz, Blocks.VINE.defaultBlockState());
                 }
             }
         }

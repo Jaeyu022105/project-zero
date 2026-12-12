@@ -124,15 +124,29 @@ public final class BuildingKit {
     // ------------------------------------------------------------------ 1. Terrain-blending foundations
 
     /**
-     * Grounds a building onto sloped terrain without flattening the surrounding town:
+     * Grounds a building onto sloped terrain without flattening the surrounding town or leaving tall
+     * bare stone stilts (DESIGN-DOCUMENT.md §16a, Task 5 pier fix):
      * <ul>
-     *   <li>Extends a solid stone/cobble foundation downward from {@code ly = -1} to solid earth on slopes.</li>
+     *   <li>Extends a stone foundation downward from {@code ly = -1} to solid earth.</li>
+     *   <li>If any outer wall drops more than 3 blocks to natural ground:
+     *       <ul>
+     *         <li>On buildings wide enough for a basement ({@code >= 7x7} and not a stall/lot), builds a
+     *             real stone-walled lower storey / walk-out cellar with a doorway and framed windows opening
+     *             downhill instead of a blank stone pier.</li>
+     *         <li>Otherwise, banks a sloped earth berm outward around the deep foundation so never more
+     *             than ~3 blocks of bare stone show above soil.</li>
+     *       </ul>
+     *   </li>
      *   <li>Clears only the building's air envelope (never wipes trees outside the lot).</li>
-     *   <li>Builds a mossy/cobble retaining wall where uphill ground meets the lot's back/side edge.</li>
+     *   <li>Builds a short mossy/cobble retaining wall where uphill ground meets the lot's edge.</li>
      * </ul>
      */
     public static void prepareLotFoundation(BuildCtx ctx, int x0, int z0, int x1, int z1, int clearHeight) {
-        // 1. Foundation piers & stepped plinth downward under the building footprint
+        int spanX = x1 - x0 + 1;
+        int spanZ = z1 - z0 + 1;
+        int maxDropNorth = 0, maxDropSouth = 0, maxDropWest = 0, maxDropEast = 0;
+
+        // 1. Measure natural ground depth under the footprint & clear air envelope
         for (int lz = z0; lz <= z1; lz++) {
             for (int lx = x0; lx <= x1; lx++) {
                 BlockPos base = ctx.world(lx, 0, lz);
@@ -148,19 +162,108 @@ public final class BuildingKit {
                     }
                 }
 
-                // Step stone foundation down to real solid ground (max 10 blocks deep)
-                boolean edge = lx == x0 || lx == x1 || lz == z0 || lz == z1;
+                // Measure drop down to solid earth
+                int drop = 0;
                 for (int dy = -1; dy >= -10; dy--) {
                     BlockPos down = base.offset(0, dy, 0);
-                    if (ctx.clip != null && !ctx.clip.isInside(down)) continue;
+                    if (ctx.clip != null && !ctx.clip.isInside(down)) break;
                     BlockState cur = ctx.level.getBlockState(down);
                     if (!cur.canBeReplaced() && cur.getFluidState().isEmpty() && cur.isSolid()) break;
+                    drop = -dy;
+                }
+                if (lz == z0) maxDropNorth = Math.max(maxDropNorth, drop);
+                if (lz == z1) maxDropSouth = Math.max(maxDropSouth, drop);
+                if (lx == x0) maxDropWest = Math.max(maxDropWest, drop);
+                if (lx == x1) maxDropEast = Math.max(maxDropEast, drop);
+
+                // Step stone foundation down to real solid ground
+                boolean edge = lx == x0 || lx == x1 || lz == z0 || lz == z1;
+                for (int dy = -1; dy >= -drop; dy--) {
+                    BlockPos down = base.offset(0, dy, 0);
+                    if (ctx.clip != null && !ctx.clip.isInside(down)) continue;
                     BlockState fill = edge
                             ? (dy == -1 ? ctx.pal.foundationAlt() : ctx.pal.foundation(ctx.rng))
                             : (dy >= -2 ? ctx.pal.foundationMain() : Blocks.COBBLESTONE.defaultBlockState());
                     ctx.setWorld(down, fill);
                 }
+
+                // If an edge drops > 3 blocks, bank a sloped earth berm outward so <= 3 blocks of stone show!
+                if (edge && drop > 3) {
+                    int excess = drop - 3;
+                    int outDx = (lx == x0) ? -1 : (lx == x1 ? 1 : 0);
+                    int outDz = (lz == z0) ? -1 : (lz == z1 ? 1 : 0);
+                    for (int step = 1; step <= Math.min(4, excess + 1); step++) {
+                        int bankTopY = -3 - (step - 1);
+                        if (bankTopY <= -drop) break;
+                        BlockPos bp = ctx.world(lx + outDx * step, bankTopY, lz + outDz * step);
+                        if (ctx.clip != null && !ctx.clip.isInside(bp.getX(), bp.getY(), bp.getZ())) continue;
+                        BlockState curTop = ctx.level.getBlockState(bp);
+                        if (curTop.getFluidState().isEmpty() && curTop.canBeReplaced()) {
+                            ctx.setWorld(bp, Blocks.GRASS_BLOCK.defaultBlockState());
+                            for (int by = bankTopY - 1; by >= -drop - 2; by--) {
+                                BlockPos bd = ctx.world(lx + outDx * step, by, lz + outDz * step);
+                                if (ctx.clip != null && !ctx.clip.isInside(bd)) break;
+                                BlockState cs = ctx.level.getBlockState(bd);
+                                if (!cs.canBeReplaced() && cs.getFluidState().isEmpty() && cs.isSolid()) break;
+                                ctx.setWorld(bd, Blocks.DIRT.defaultBlockState());
+                            }
+                        }
+                    }
+                }
             }
+        }
+
+        // 1b. If a building (>= 7x7, non-lot) sits on a >= 4-block downhill slope, turn the downhill
+        //     under-floor into a real stone lower storey / cellar with doorway & framed windows!
+        int deepest = Math.max(Math.max(maxDropNorth, maxDropSouth), Math.max(maxDropWest, maxDropEast));
+        boolean allowLowerStorey = spanX >= 7 && spanZ >= 7
+                && !ctx.lot.type().isTransportLot()
+                && ctx.lot.type() != BuildingType.MARKET_STALL
+                && ctx.lot.type() != BuildingType.QUAY
+                && ctx.lot.type() != BuildingType.GUILD_HALL
+                && ctx.lot.type() != BuildingType.SHABBY_SHED;
+        if (allowLowerStorey && deepest >= 4) {
+            int cellarFloorY = -4;
+            // Hollow interior cellar room & floor
+            for (int lz = z0 + 1; lz <= z1 - 1; lz++) {
+                for (int lx = x0 + 1; lx <= x1 - 1; lx++) {
+                    ctx.set(lx, cellarFloorY, lz, ctx.pal.foundationAlt());
+                    for (int ly = cellarFloorY + 1; ly <= -1; ly++) {
+                        ctx.set(lx, ly, lz, Blocks.AIR.defaultBlockState());
+                    }
+                }
+            }
+            // Pick the deepest downhill wall for the walk-out cellar door & flanking windows
+            int midX = (x0 + x1) / 2;
+            int midZ = (z0 + z1) / 2;
+            if (maxDropSouth >= maxDropNorth && maxDropSouth >= maxDropWest && maxDropSouth >= maxDropEast) {
+                placeDoor(ctx, midX, cellarFloorY, z1, Direction.NORTH);
+                if (spanX >= 9) {
+                    placeWindow(ctx, x0 + 2, cellarFloorY + 2, z1, Direction.SOUTH, true, false);
+                    placeWindow(ctx, x1 - 2, cellarFloorY + 2, z1, Direction.SOUTH, true, false);
+                }
+            } else if (maxDropNorth >= maxDropWest && maxDropNorth >= maxDropEast) {
+                placeDoor(ctx, midX, cellarFloorY, z0, Direction.SOUTH);
+                if (spanX >= 9) {
+                    placeWindow(ctx, x0 + 2, cellarFloorY + 2, z0, Direction.NORTH, true, false);
+                    placeWindow(ctx, x1 - 2, cellarFloorY + 2, z0, Direction.NORTH, true, false);
+                }
+            } else if (maxDropWest >= maxDropEast) {
+                placeDoor(ctx, x0, cellarFloorY, midZ, Direction.EAST);
+                if (spanZ >= 9) {
+                    placeWindow(ctx, x0, cellarFloorY + 2, z0 + 2, Direction.WEST, true, false);
+                    placeWindow(ctx, x0, cellarFloorY + 2, z1 - 2, Direction.WEST, true, false);
+                }
+            } else {
+                placeDoor(ctx, x1, cellarFloorY, midZ, Direction.WEST);
+                if (spanZ >= 9) {
+                    placeWindow(ctx, x1, cellarFloorY + 2, z0 + 2, Direction.EAST, true, false);
+                    placeWindow(ctx, x1, cellarFloorY + 2, z1 - 2, Direction.EAST, true, false);
+                }
+            }
+            ctx.set(midX, -1, midZ, Blocks.LANTERN.defaultBlockState().setValue(LanternBlock.HANGING, true));
+            ctx.set(x0 + 1, cellarFloorY + 1, z0 + 1, Blocks.BARREL.defaultBlockState());
+            ctx.set(x1 - 1, cellarFloorY + 1, z1 - 1, Blocks.BARREL.defaultBlockState());
         }
 
         // 2. Uphill stone retaining collar (1 block outside footprint where ground rises above lotY)
@@ -170,8 +273,7 @@ public final class BuildingKit {
                 if (inside) continue;
                 BlockPos rim = ctx.world(lx, 0, lz);
                 if (ctx.clip != null && !ctx.clip.isInside(rim.getX(), rim.getY(), rim.getZ())) continue;
-                // If uphill dirt/stone rises beside the building, face it with a neat stone retaining wall
-                for (int ly = 1; ly <= 4; ly++) {
+                for (int ly = 1; ly <= 3; ly++) {
                     BlockPos up = rim.above(ly);
                     if (ctx.clip != null && !ctx.clip.isInside(up)) continue;
                     BlockState st = ctx.level.getBlockState(up);
@@ -184,7 +286,7 @@ public final class BuildingKit {
                     BlockState cur = ctx.level.getBlockState(rim);
                     if (cur.canBeReplaced() || !cur.isSolid()) {
                         ctx.setWorld(rim, ctx.pal.foundationMain());
-                        for (int dy = -1; dy >= -4; dy--) {
+                        for (int dy = -1; dy >= -3; dy--) {
                             BlockPos d = rim.offset(0, dy, 0);
                             if (ctx.clip != null && !ctx.clip.isInside(d)) continue;
                             BlockState ds = ctx.level.getBlockState(d);
@@ -194,6 +296,28 @@ public final class BuildingKit {
                     }
                 }
             }
+        }
+    }
+
+    /** Places a standing oak sign with two lines of placeholder text (for Guild Hall / Transport reserved lots). */
+    public static void placeLabelSign(BuildCtx ctx, int lx, int y, int lz, Direction localFacing, String line1, String line2) {
+        BlockPos p = ctx.world(lx, y, lz);
+        if (ctx.clip != null && !ctx.clip.isInside(p)) return;
+        int rot = switch (ctx.worldDir(localFacing)) {
+            case SOUTH -> 0;
+            case WEST -> 4;
+            case NORTH -> 8;
+            case EAST -> 12;
+            default -> 0;
+        };
+        ctx.level.setBlock(p, Blocks.OAK_SIGN.defaultBlockState()
+                .setValue(net.minecraft.world.level.block.StandingSignBlock.ROTATION, rot), ctx.flags);
+        if (ctx.level.getBlockEntity(p) instanceof net.minecraft.world.level.block.entity.SignBlockEntity sign) {
+            net.minecraft.world.level.block.entity.SignText text = new net.minecraft.world.level.block.entity.SignText()
+                    .setMessage(0, net.minecraft.network.chat.Component.literal(line1))
+                    .setMessage(1, net.minecraft.network.chat.Component.literal(line2));
+            sign.setText(text, true);
+            sign.setChanged();
         }
     }
 

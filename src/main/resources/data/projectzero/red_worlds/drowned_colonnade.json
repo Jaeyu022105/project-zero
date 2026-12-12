@@ -21,5 +21,10 @@
     "projectzero:gull_wraith"
   ],
   "boss": "projectzero:last_magistrate",
-  "loot_tier": "A"
+  "loot_tier": "A",
+  "hazard": {
+    "type": "chill",
+    "active": "night",
+    "strength": 1.0
+  }
 }

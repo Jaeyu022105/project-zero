@@ -1,6 +1,7 @@
 package com.projectzero.gates.red;
 
 import com.mojang.brigadier.CommandDispatcher;
+import com.mojang.brigadier.arguments.DoubleArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.projectzero.ProjectZero;
 import com.projectzero.gates.GateRank;
@@ -22,7 +23,8 @@ import java.util.Arrays;
 /**
  * Op debug commands for Red Gate Worlds (§9):
  * {@code /pz redgate spawn <rank> [world]}, {@code /pz redgate tp <world> [district]},
- * {@code /pz redgate plan}, {@code /pz redgate reset}.
+ * {@code /pz redgate plan}, {@code /pz redgate clock <days>}, {@code /pz redgate seal},
+ * {@code /pz redgate break}, {@code /pz redgate reset}.
  */
 public final class RedGateCommands {
     private RedGateCommands() {}
@@ -33,6 +35,29 @@ public final class RedGateCommands {
                         .requires(s -> s.hasPermission(2))
                         .then(Commands.literal("plan")
                                 .executes(ctx -> printPlan(ctx.getSource())))
+                        .then(Commands.literal("clock")
+                                .then(Commands.argument("days", DoubleArgumentType.doubleArg(0.0, 100.0))
+                                        .executes(ctx -> {
+                                            ServerPlayer p = ctx.getSource().getPlayerOrException();
+                                            double days = DoubleArgumentType.getDouble(ctx, "days");
+                                            String msg = RedGateService.debugAdvanceClock(p, days);
+                                            ctx.getSource().sendSuccess(() -> Component.literal(msg).withStyle(ChatFormatting.AQUA), true);
+                                            return 1;
+                                        })))
+                        .then(Commands.literal("seal")
+                                .executes(ctx -> {
+                                    ServerPlayer p = ctx.getSource().getPlayerOrException();
+                                    String msg = RedGateService.debugForceSeal(p);
+                                    ctx.getSource().sendSuccess(() -> Component.literal(msg).withStyle(ChatFormatting.RED), true);
+                                    return 1;
+                                }))
+                        .then(Commands.literal("break")
+                                .executes(ctx -> {
+                                    ServerPlayer p = ctx.getSource().getPlayerOrException();
+                                    String msg = RedGateService.debugForceBreak(p);
+                                    ctx.getSource().sendSuccess(() -> Component.literal(msg).withStyle(ChatFormatting.RED), true);
+                                    return 1;
+                                }))
                         .then(Commands.literal("spawn")
                                 .then(Commands.argument("rank", StringArgumentType.word())
                                         .executes(ctx -> spawn(ctx.getSource(), StringArgumentType.getString(ctx, "rank"), null))
@@ -111,7 +136,7 @@ public final class RedGateCommands {
             return 0;
         }
         src.sendSuccess(() -> Component.literal("Spawned " + rank.name() + "-Rank Red Gate (" + rec.worldId
-                + ", slot " + rec.slot + ") at " + base.toShortString()).withStyle(ChatFormatting.RED), true);
+                + ", slot " + rec.slot + ", looks ordinary until entered) at " + base.toShortString()).withStyle(ChatFormatting.RED), true);
         return 1;
     }
 }

@@ -2,6 +2,7 @@ package com.projectzero.worldgen.civ.building;
 
 import com.projectzero.worldgen.civ.BiomeCivPalette;
 import com.projectzero.worldgen.civ.SettlementPlan;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.LevelAccessor;
@@ -52,6 +53,16 @@ public final class BuildingRecipes {
             case WATERMILL -> buildWatermill(ctx);
             case YSOLDE_COTTAGE -> buildYsoldeCottage(ctx);
             case SHABBY_SHED -> buildShabbyShed(ctx);
+            case GATE_TOWER -> buildGateTower(ctx);
+            case GUILD_HALL -> buildGuildHallLot(ctx);
+            case TEMPLE -> buildTemple(ctx);
+            case WAREHOUSE -> buildWarehouse(ctx);
+            case QUAY -> buildQuay(ctx);
+            case KEEP -> buildKeep(ctx);
+            case TRAIN_HALT -> buildTrainHaltLot(ctx);
+            case TRAIN_STATION -> buildTrainStationLot(ctx);
+            case SUBWAY_ENTRANCE -> buildSubwayEntranceLot(ctx);
+            case AIRPORT -> buildAirportLot(ctx);
         }
         return ctx.markers;
     }
@@ -821,5 +832,491 @@ public final class BuildingRecipes {
         ctx.set(w - 2, 1, 1, Blocks.CHEST.defaultBlockState());
         BuildingKit.placeWaypointStone(ctx, 1, 1, 1);
         ctx.set(w / 2, 3, d / 2, Blocks.LANTERN.defaultBlockState().setValue(LanternBlock.HANGING, true));
+    }
+
+    // ------------------------------------------------------------------ Tiers 2-4 Buildings (§16a)
+
+    /**
+     * Stone gatehouse straddling an entry road with an arched carriage passage, twin flanking turrets,
+     * battlemented walkway, and hanging lanterns.
+     * TODO(claude-art): restyle gatehouse portcullis, banners, and carved arch stonework.
+     */
+    private static void buildGateTower(BuildingKit.BuildCtx ctx) {
+        int w = ctx.lot.width();
+        int d = ctx.lot.depth();
+        BuildingKit.prepareLotFoundation(ctx, 0, 0, w - 1, d - 1, 16);
+        int passMin = w / 2 - 2;
+        int passMax = w / 2 + 2;
+
+        // Road floor through the arch + stone bases for twin side towers
+        for (int lz = 0; lz < d; lz++) {
+            for (int lx = 0; lx < w; lx++) {
+                boolean inPassage = lx >= passMin && lx <= passMax;
+                ctx.set(lx, 0, lz, inPassage ? ctx.pal.plazaStone(ctx.rng) : ctx.pal.foundationAlt());
+            }
+        }
+        // Flanking twin stone towers (height 11) + overhead bridge (y = 6..9)
+        for (int ly = 1; ly <= 11; ly++) {
+            for (int lz = 0; lz < d; lz++) {
+                for (int lx = 0; lx < w; lx++) {
+                    boolean inPassage = lx >= passMin && lx <= passMax;
+                    if (inPassage) {
+                        if (ly <= 4 || (ly == 5 && lx > passMin && lx < passMax)) {
+                            ctx.set(lx, ly, lz, Blocks.AIR.defaultBlockState());
+                        } else if (ly == 5 || ly == 6) {
+                            ctx.set(lx, ly, lz, ctx.pal.foundationAlt());
+                        } else if (ly <= 8 && (lz == 0 || lz == d - 1)) {
+                            ctx.set(lx, ly, lz, (ly == 8 && (lx & 1) == 0) ? Blocks.AIR.defaultBlockState() : ctx.pal.foundation(ctx.rng));
+                        } else {
+                            ctx.set(lx, ly, lz, Blocks.AIR.defaultBlockState());
+                        }
+                    } else {
+                        boolean wall = lx == 0 || lx == w - 1 || lz == 0 || lz == d - 1
+                                || lx == passMin - 1 || lx == passMax + 1;
+                        if (ly == 11) {
+                            ctx.set(lx, ly, lz, (wall && ((lx + lz) & 1) == 0) ? ctx.pal.foundationAlt() : Blocks.AIR.defaultBlockState());
+                        } else if (ly == 10 || ly == 6) {
+                            ctx.set(lx, ly, lz, wall ? ctx.pal.foundationAlt() : ctx.pal.floorPlanks());
+                        } else if (wall) {
+                            boolean slit = (ly == 3 || ly == 8) && (lz == d / 2 || lx == 1 || lx == w - 2);
+                            ctx.set(lx, ly, lz, slit ? Blocks.IRON_BARS.defaultBlockState() : ctx.pal.foundation(ctx.rng));
+                        } else {
+                            ctx.set(lx, ly, lz, Blocks.AIR.defaultBlockState());
+                        }
+                    }
+                }
+            }
+        }
+        ctx.set(w / 2, 5, 0, Blocks.LANTERN.defaultBlockState().setValue(LanternBlock.HANGING, true));
+        ctx.set(w / 2, 5, d - 1, Blocks.LANTERN.defaultBlockState().setValue(LanternBlock.HANGING, true));
+        ctx.markers.workSpot = ctx.world(w / 2, 1, d / 2);
+    }
+
+    /**
+     * Reserved Guild Hall lot for Tier 2+ towns: stone-curbed foundation apron, corner timber marker posts,
+     * low stone border wall with wide front entrance, and a sign naming it.
+     * TODO(guilds): build full Guild Hall structure once guild halls are integrated into town lots.
+     * TODO(claude-art): restyle guild lot boundary markers and notice sign.
+     */
+    private static void buildGuildHallLot(BuildingKit.BuildCtx ctx) {
+        int w = ctx.lot.width();
+        int d = ctx.lot.depth();
+        BuildingKit.prepareLotFoundation(ctx, 0, 0, w - 1, d - 1, 8);
+        for (int lz = 0; lz < d; lz++) {
+            for (int lx = 0; lx < w; lx++) {
+                boolean rim = lx == 0 || lx == w - 1 || lz == 0 || lz == d - 1;
+                boolean gate = lz == 0 && Math.abs(lx - w / 2) <= 2;
+                ctx.set(lx, 0, lz, rim ? ctx.pal.foundationAlt() : Blocks.COARSE_DIRT.defaultBlockState());
+                if (rim && !gate) {
+                    boolean corner = (lx == 0 || lx == w - 1) && (lz == 0 || lz == d - 1);
+                    ctx.set(lx, 1, lz, corner ? ctx.pal.frameLog() : ctx.pal.chimneyWall());
+                    if (corner) {
+                        ctx.set(lx, 2, lz, ctx.pal.frameLog());
+                        ctx.set(lx, 3, lz, Blocks.LANTERN.defaultBlockState());
+                    }
+                }
+            }
+        }
+        BuildingKit.placeLabelSign(ctx, w / 2 + 3, 1, 0, Direction.NORTH, "Guild Hall Lot", "(coming soon)");
+    }
+
+    /**
+     * Tier 2+ stone &amp; timber Temple on a local rise: stepped front portico with stone columns,
+     * tall nave with clerestory glass windows, gable roof, altar dais, pews, and a rear bell tower.
+     * TODO(claude-art): restyle temple stonework, stained glass, altar, and belfry crown.
+     */
+    private static void buildTemple(BuildingKit.BuildCtx ctx) {
+        int w = ctx.lot.width();
+        int d = ctx.lot.depth();
+        BuildingKit.prepareLotFoundation(ctx, 0, 0, w - 1, d - 1, 22);
+        BuildingKit.buildFloor(ctx, 0, 0, w - 1, d - 1, 0, ctx.pal.foundationAlt());
+
+        // Front portico pillars (lz = 0..3)
+        for (int lx = 2; lx <= w - 3; lx += 4) {
+            for (int ly = 1; ly <= 6; ly++) {
+                ctx.set(lx, ly, 1, ctx.pal.foundationAlt());
+            }
+        }
+        // Main nave walls (lz = 3..d-1, height 7)
+        for (int ly = 1; ly <= 7; ly++) {
+            for (int lz = 3; lz < d; lz++) {
+                for (int lx = 1; lx < w - 1; lx++) {
+                    boolean wallX = lx == 1 || lx == w - 2;
+                    boolean wallZ = lz == 3 || lz == d - 1;
+                    if (!wallX && !wallZ) {
+                        ctx.set(lx, ly, lz, Blocks.AIR.defaultBlockState());
+                        continue;
+                    }
+                    boolean corner = wallX && wallZ;
+                    boolean pilaster = (wallX && (lz - 3) % 4 == 0) || (wallZ && (lx - 1) % 4 == 0);
+                    boolean window = !corner && !pilaster && ly >= 3 && ly <= 5 && ((wallX && lz % 2 == 0) || (wallZ && Math.abs(lx - w / 2) > 2));
+                    if (corner || pilaster) {
+                        ctx.set(lx, ly, lz, ctx.pal.foundationAlt());
+                    } else if (window) {
+                        ctx.set(lx, ly, lz, Blocks.LIGHT_BLUE_STAINED_GLASS_PANE.defaultBlockState());
+                    } else {
+                        ctx.set(lx, ly, lz, ly <= 2 ? ctx.pal.foundation(ctx.rng) : ctx.pal.wallPlaster());
+                    }
+                }
+            }
+        }
+        // Grand double entrance door
+        BuildingKit.placeDoor(ctx, w / 2 - 1, 0, 3, Direction.SOUTH);
+        BuildingKit.placeDoor(ctx, w / 2 + 1, 0, 3, Direction.SOUTH);
+        for (int ly = 1; ly <= 3; ly++) ctx.set(w / 2, ly, 3, Blocks.AIR.defaultBlockState());
+
+        // Pitched nave gable roof
+        BuildingKit.buildGableRoof(ctx, 1, 1, w - 2, d - 1, 8, false, false, ctx.pal.wallPlaster());
+
+        // Rear bell tower rising above the sanctum
+        int tx0 = w / 2 - 2, tx1 = w / 2 + 2;
+        int tz0 = d - 6, tz1 = d - 2;
+        for (int ly = 8; ly <= 17; ly++) {
+            for (int lz = tz0; lz <= tz1; lz++) {
+                for (int lx = tx0; lx <= tx1; lx++) {
+                    boolean wall = lx == tx0 || lx == tx1 || lz == tz0 || lz == tz1;
+                    boolean belfryOpen = ly >= 13 && ly <= 15 && (lx == w / 2 || lz == (tz0 + tz1) / 2);
+                    if (wall && !belfryOpen) {
+                        ctx.set(lx, ly, lz, ctx.pal.foundationAlt());
+                    } else if (!wall) {
+                        ctx.set(lx, ly, lz, Blocks.AIR.defaultBlockState());
+                    }
+                }
+            }
+        }
+        BuildingKit.buildHipRoof(ctx, tx0, tz0, tx1, tz1, 18, true);
+        ctx.set(w / 2, 15, (tz0 + tz1) / 2, Blocks.BELL.defaultBlockState());
+
+        // Interior aisle, pews & sanctum altar
+        for (int lz = 5; lz <= d - 5; lz++) {
+            ctx.set(w / 2, 0, lz, Blocks.CYAN_CARPET.defaultBlockState());
+            if (lz % 3 == 0 && lz < d - 7) {
+                for (int dx = 3; dx <= w / 2 - 2; dx++) {
+                    BuildingKit.placeChair(ctx, dx, 1, lz, Direction.NORTH);
+                    BuildingKit.placeChair(ctx, w - 1 - dx, 1, lz, Direction.NORTH);
+                }
+            }
+        }
+        for (int lx = w / 2 - 2; lx <= w / 2 + 2; lx++) {
+            ctx.set(lx, 1, d - 4, ctx.pal.foundationAlt());
+        }
+        ctx.set(w / 2, 2, d - 4, Blocks.CANDLE.defaultBlockState());
+        BuildingKit.hangLantern(ctx, w / 2, 6, d / 2);
+        BuildingKit.placeBed(ctx, 3, 1, d - 3, Direction.SOUTH, Blocks.WHITE_BED);
+        ctx.markers.workSpot = ctx.world(w / 2, 1, d - 6);
+    }
+
+    /**
+     * Port &amp; merchant Warehouse: wide timber-and-stone storage hall with wide loading doors,
+     * stacked barrels/crates/hay, loft beam, and gable roof.
+     * TODO(claude-art): restyle warehouse crane beam, cargo stacks, and dockside siding.
+     */
+    private static void buildWarehouse(BuildingKit.BuildCtx ctx) {
+        int w = ctx.lot.width();
+        int d = ctx.lot.depth();
+        BuildingKit.prepareLotFoundation(ctx, 0, 0, w - 1, d - 1, 13);
+        BuildingKit.buildFloor(ctx, 0, 0, w - 1, d - 1, 0, ctx.pal.foundationMain());
+        BuildingKit.buildTimberFramedStorey(ctx, 0, 0, w - 1, d - 1, 0, 5, true, ctx.pal.wallPrimary());
+        BuildingKit.buildGableRoof(ctx, 0, 0, w - 1, d - 1, 6, true, true, ctx.pal.wallPrimary());
+
+        // Wide 3-block loading bay doorway on front face
+        for (int dx = -1; dx <= 1; dx++) {
+            for (int ly = 1; ly <= 3; ly++) {
+                ctx.set(w / 2 + dx, ly, 0, Blocks.AIR.defaultBlockState());
+            }
+        }
+        BuildingKit.placeWindow(ctx, 2, 3, 0, Direction.NORTH, true, false);
+        BuildingKit.placeWindow(ctx, w - 3, 3, 0, Direction.NORTH, true, false);
+
+        // Interior cargo crates, barrels, hay & hanging lanterns
+        for (int lx = 2; lx <= w - 3; lx += 3) {
+            ctx.set(lx, 1, d - 2, Blocks.BARREL.defaultBlockState());
+            ctx.set(lx + 1, 1, d - 2, Blocks.HAY_BLOCK.defaultBlockState());
+            if (ctx.rng.nextBoolean()) ctx.set(lx, 2, d - 2, Blocks.BARREL.defaultBlockState());
+        }
+        ctx.set(2, 1, 2, Blocks.CHEST.defaultBlockState());
+        BuildingKit.hangLantern(ctx, w / 2, 5, d / 2);
+        ctx.markers.workSpot = ctx.world(w / 2, 1, 1);
+    }
+
+    /**
+     * River/coastal Quay dock: stone waterfront apron stepping out onto timber pilings over water,
+     * mooring bollards, cargo crates, and dockside lanterns.
+     * TODO(claude-art): restyle quay stonework, mooring ropes, and crane derrick.
+     */
+    private static void buildQuay(BuildingKit.BuildCtx ctx) {
+        int w = ctx.lot.width();
+        int d = ctx.lot.depth();
+        // Clear headroom above quay deck
+        for (int lz = 0; lz < d; lz++) {
+            for (int lx = 0; lx < w; lx++) {
+                for (int ly = 1; ly <= 7; ly++) {
+                    ctx.set(lx, ly, lz, Blocks.AIR.defaultBlockState());
+                }
+                boolean waterFront = lz < d / 2;
+                ctx.set(lx, 0, lz, waterFront ? ctx.pal.bridgePlanks() : ctx.pal.foundationAlt());
+                // Timber pilings on front edge, stone bulkhead on land half
+                if (waterFront) {
+                    if (lx % 4 == 0 && (lz == 0 || lz == d / 2 - 1)) {
+                        for (int dy = -1; dy >= -10; dy--) {
+                            BlockPos p = ctx.world(lx, dy, lz);
+                            if (ctx.clip != null && !ctx.clip.isInside(p)) break;
+                            BlockState cur = ctx.level.getBlockState(p);
+                            if (!cur.canBeReplaced() && cur.getFluidState().isEmpty() && cur.isSolid()) break;
+                            ctx.setWorld(p, ctx.pal.frameLog());
+                        }
+                    }
+                } else {
+                    for (int dy = -1; dy >= -4; dy--) {
+                        BlockPos p = ctx.world(lx, dy, lz);
+                        if (ctx.clip != null && !ctx.clip.isInside(p)) break;
+                        BlockState cur = ctx.level.getBlockState(p);
+                        if (!cur.canBeReplaced() && cur.getFluidState().isEmpty() && cur.isSolid()) break;
+                        ctx.setWorld(p, ctx.pal.foundationMain());
+                    }
+                }
+            }
+        }
+        // Mooring bollards & dockside cargo
+        for (int lx = 1; lx < w - 1; lx += 4) {
+            ctx.set(lx, 1, 0, ctx.pal.frameLog());
+            if (lx == 1 || lx == w - 2) {
+                ctx.set(lx, 2, 0, ctx.pal.fenceBlock().defaultBlockState());
+                ctx.set(lx, 3, 0, Blocks.LANTERN.defaultBlockState());
+            }
+        }
+        ctx.set(2, 1, d - 2, Blocks.BARREL.defaultBlockState());
+        ctx.set(3, 1, d - 2, Blocks.BARREL.defaultBlockState());
+        ctx.set(w - 3, 1, d - 2, Blocks.HAY_BLOCK.defaultBlockState());
+        ctx.markers.workSpot = ctx.world(w / 2, 1, d / 2);
+    }
+
+    /**
+     * Tier 4 Kingdom Capital Keep / Palace on high ground: four crenellated corner towers, tall stone
+     * great hall with arched entrance, upper gallery, throne dais, banners, hearth, and royal beds.
+     * TODO(claude-art): restyle royal keep facade, towers, heraldry, and throne hall interior.
+     */
+    private static void buildKeep(BuildingKit.BuildCtx ctx) {
+        int w = ctx.lot.width();
+        int d = ctx.lot.depth();
+        BuildingKit.prepareLotFoundation(ctx, 0, 0, w - 1, d - 1, 26);
+        BuildingKit.buildFloor(ctx, 0, 0, w - 1, d - 1, 0, ctx.pal.foundationAlt());
+
+        // Main keep shell (inset 2 blocks inside the 4 corner towers)
+        int x0 = 2, x1 = w - 3, z0 = 2, z1 = d - 3;
+        for (int ly = 1; ly <= 13; ly++) {
+            for (int lz = z0; lz <= z1; lz++) {
+                for (int lx = x0; lx <= x1; lx++) {
+                    boolean wall = lx == x0 || lx == x1 || lz == z0 || lz == z1;
+                    if (ly == 13) {
+                        if (wall && ((lx + lz) & 1) == 0) ctx.set(lx, ly, lz, ctx.pal.foundationAlt());
+                        else ctx.set(lx, ly, lz, Blocks.AIR.defaultBlockState());
+                    } else if (ly == 12) {
+                        ctx.set(lx, ly, lz, ctx.pal.foundationAlt());
+                    } else if (ly == 6 && !wall) {
+                        // Upper mezzanine gallery ring
+                        boolean gallery = lx <= x0 + 3 || lx >= x1 - 3 || lz >= z1 - 4;
+                        ctx.set(lx, ly, lz, gallery ? ctx.pal.floorPlanks() : Blocks.AIR.defaultBlockState());
+                    } else if (wall) {
+                        boolean tallWin = (ly >= 3 && ly <= 5 || ly >= 8 && ly <= 10)
+                                && ((lx == x0 || lx == x1) && (lz - z0) % 4 == 2
+                                || (lz == z0 || lz == z1) && (lx - x0) % 4 == 2 && Math.abs(lx - w / 2) > 2);
+                        ctx.set(lx, ly, lz, tallWin ? Blocks.GLASS_PANE.defaultBlockState() : ctx.pal.foundation(ctx.rng));
+                    } else {
+                        ctx.set(lx, ly, lz, Blocks.AIR.defaultBlockState());
+                    }
+                }
+            }
+        }
+        // Grand front entrance arch
+        for (int dx = -2; dx <= 2; dx++) {
+            for (int ly = 1; ly <= 4; ly++) {
+                if (ly == 4 && Math.abs(dx) == 2) continue;
+                ctx.set(w / 2 + dx, ly, z0, Blocks.AIR.defaultBlockState());
+            }
+        }
+        // Four corner crenellated towers rising to ly = 18
+        int[][] corners = {{0, 0}, {w - 6, 0}, {0, d - 6}, {w - 6, d - 6}};
+        for (int[] c : corners) {
+            int cx0 = c[0], cz0 = c[1], cx1 = cx0 + 5, cz1 = cz0 + 5;
+            for (int ly = 1; ly <= 18; ly++) {
+                for (int lz = cz0; lz <= cz1; lz++) {
+                    for (int lx = cx0; lx <= cx1; lx++) {
+                        boolean wall = lx == cx0 || lx == cx1 || lz == cz0 || lz == cz1;
+                        if (ly == 18) {
+                            ctx.set(lx, ly, lz, (wall && ((lx + lz) & 1) == 0) ? ctx.pal.foundationAlt() : Blocks.AIR.defaultBlockState());
+                        } else if (ly == 17 || ly == 11 || ly == 6) {
+                            ctx.set(lx, ly, lz, wall ? ctx.pal.foundationAlt() : ctx.pal.floorPlanks());
+                        } else if (wall) {
+                            ctx.set(lx, ly, lz, ctx.pal.foundation(ctx.rng));
+                        } else {
+                            ctx.set(lx, ly, lz, Blocks.AIR.defaultBlockState());
+                        }
+                    }
+                }
+            }
+            BuildingKit.buildHipRoof(ctx, cx0, cz0, cx1, cz1, 18, true);
+        }
+
+        // Great Hall runner, hearth, throne dais, banners & upstairs royal beds
+        for (int lz = z0 + 1; lz <= z1 - 3; lz++) {
+            ctx.set(w / 2, 0, lz, Blocks.RED_CARPET.defaultBlockState());
+            ctx.set(w / 2 - 1, 0, lz, Blocks.RED_CARPET.defaultBlockState());
+            ctx.set(w / 2 + 1, 0, lz, Blocks.RED_CARPET.defaultBlockState());
+        }
+        for (int dx = -3; dx <= 3; dx++) {
+            for (int dz = -2; dz <= 0; dz++) {
+                ctx.set(w / 2 + dx, 1, z1 - 3 + dz, ctx.pal.foundationAlt());
+            }
+        }
+        BuildingKit.placeChair(ctx, w / 2, 2, z1 - 4, Direction.SOUTH);
+        BuildingKit.hangLantern(ctx, w / 2, 11, d / 2);
+        BuildingKit.hangLantern(ctx, w / 2 - 4, 11, d / 2);
+        BuildingKit.hangLantern(ctx, w / 2 + 4, 11, d / 2);
+        BuildingKit.placeWaypointStone(ctx, x0 + 2, 1, z0 + 2);
+        BuildingKit.placeBed(ctx, x0 + 2, 7, z1 - 3, Direction.SOUTH, Blocks.RED_BED);
+        BuildingKit.placeBed(ctx, x1 - 2, 7, z1 - 3, Direction.SOUTH, Blocks.BLUE_BED);
+        BuildingKit.placeBed(ctx, x0 + 2, 7, z0 + 3, Direction.SOUTH, Blocks.WHITE_BED);
+        BuildingKit.placeBed(ctx, x1 - 2, 7, z0 + 3, Direction.SOUTH, Blocks.WHITE_BED);
+        ctx.markers.workSpot = ctx.world(w / 2, 1, z0 + 4);
+    }
+
+    // ------------------------------------------------------------------ Reserved Transport Lots (§16f, §16i)
+
+    /**
+     * Tier 1 small Train Halt placeholder at the town edge on the trade road (no rails, no carts, no NPCs).
+     * TODO(transport): drop in real train halt platform &amp; tracks when §16f trains are built.
+     * TODO(claude-art): restyle halt shelter and signage.
+     */
+    private static void buildTrainHaltLot(BuildingKit.BuildCtx ctx) {
+        int w = ctx.lot.width();
+        int d = ctx.lot.depth();
+        BuildingKit.prepareLotFoundation(ctx, 0, 0, w - 1, d - 1, 7);
+        BuildingKit.buildFloor(ctx, 0, 0, w - 1, d - 1, 0, ctx.pal.foundationAlt());
+        // Simple timber canopy shelter along back edge of stone platform
+        for (int lx = 1; lx < w - 1; lx++) {
+            if (lx == 1 || lx == w - 2 || lx == w / 2) {
+                for (int ly = 1; ly <= 3; ly++) ctx.set(lx, ly, d - 2, ctx.pal.fenceBlock().defaultBlockState());
+            }
+            ctx.set(lx, 4, d - 2, ctx.pal.roofSlabA().defaultBlockState().setValue(SlabBlock.TYPE, SlabType.BOTTOM));
+            ctx.set(lx, 4, d - 3, ctx.pal.roofSlabA().defaultBlockState().setValue(SlabBlock.TYPE, SlabType.BOTTOM));
+        }
+        ctx.set(w / 2, 3, d - 3, Blocks.LANTERN.defaultBlockState().setValue(LanternBlock.HANGING, true));
+        BuildingKit.placeLabelSign(ctx, w / 2, 1, 1, Direction.NORTH, "Train Halt", "(coming soon)");
+    }
+
+    /**
+     * Tier 2–4 reserved Train Station lot: graded stone platform with perimeter low stone wall,
+     * timber awning pillars, lanterns, and a sign (no rails, no carts, no ticket logic, no NPCs).
+     * TODO(transport): replace placeholder with real Train Station &amp; tracks when §16f trains are built.
+     * TODO(claude-art): restyle station platform and awning.
+     */
+    private static void buildTrainStationLot(BuildingKit.BuildCtx ctx) {
+        int w = ctx.lot.width();
+        int d = ctx.lot.depth();
+        BuildingKit.prepareLotFoundation(ctx, 0, 0, w - 1, d - 1, 9);
+        for (int lz = 0; lz < d; lz++) {
+            for (int lx = 0; lx < w; lx++) {
+                boolean rim = lx == 0 || lx == w - 1 || lz == 0 || lz == d - 1;
+                boolean entrance = lz == 0 && Math.abs(lx - w / 2) <= 2;
+                ctx.set(lx, 0, lz, rim ? ctx.pal.foundationAlt() : ctx.pal.plazaStone(ctx.rng));
+                if (rim && !entrance) {
+                    ctx.set(lx, 1, lz, ctx.pal.chimneyWall());
+                }
+            }
+        }
+        // Open stone platform awning on back half
+        for (int lx = 2; lx <= w - 3; lx++) {
+            if ((lx - 2) % 4 == 0) {
+                for (int ly = 1; ly <= 4; ly++) ctx.set(lx, ly, d - 3, ctx.pal.frameLog());
+            }
+            for (int lz = d - 4; lz <= d - 2; lz++) {
+                ctx.set(lx, 5, lz, ctx.pal.roofSlabA().defaultBlockState().setValue(SlabBlock.TYPE, SlabType.BOTTOM));
+            }
+        }
+        ctx.set(w / 2, 4, d - 3, Blocks.LANTERN.defaultBlockState().setValue(LanternBlock.HANGING, true));
+        BuildingKit.placeLabelSign(ctx, w / 2 + 3, 1, 0, Direction.NORTH, "Station", "(coming soon)");
+    }
+
+    /**
+     * Tier 3–4 reserved Subway Entrance lot: compact stone vestibule hood and descending stub stairs
+     * (no tracks, no trains, no ticket logic, no NPCs).
+     * TODO(transport): connect to underground subway line when §16f subways are built.
+     * TODO(claude-art): restyle subway entrance hood and tile trim.
+     */
+    private static void buildSubwayEntranceLot(BuildingKit.BuildCtx ctx) {
+        int w = ctx.lot.width();
+        int d = ctx.lot.depth();
+        BuildingKit.prepareLotFoundation(ctx, 0, 0, w - 1, d - 1, 7);
+        BuildingKit.buildFloor(ctx, 0, 0, w - 1, d - 1, 0, ctx.pal.foundationAlt());
+        for (int lz = 1; lz < d; lz++) {
+            for (int lx = 1; lx < w - 1; lx++) {
+                boolean rim = lx == 1 || lx == w - 2 || lz == d - 1;
+                if (rim) {
+                    ctx.set(lx, 1, lz, ctx.pal.chimneyWall());
+                    if ((lx == 1 || lx == w - 2) && (lz == 1 || lz == d - 1)) {
+                        ctx.set(lx, 2, lz, ctx.pal.foundationAlt());
+                        ctx.set(lx, 3, lz, ctx.pal.foundationAlt());
+                    }
+                }
+                ctx.set(lx, 4, lz, ctx.pal.roofSlabB().defaultBlockState().setValue(SlabBlock.TYPE, SlabType.BOTTOM));
+            }
+        }
+        ctx.set(w / 2, 3, d / 2, Blocks.LANTERN.defaultBlockState().setValue(LanternBlock.HANGING, true));
+        BuildingKit.placeLabelSign(ctx, w / 2, 1, 0, Direction.NORTH, "Subway Entrance", "(coming soon)");
+    }
+
+    /**
+     * Tier 4 ONLY reserved Airport Field outside the walls (~160x48 or 120x40): fenced, graded gravel/stone
+     * runway strip with threshold markings and a sign (no planes, no NPCs, no stamped vertical pad).
+     * TODO(transport): replace placeholder strip with real airport &amp; planes when §16f air travel is built.
+     * TODO(claude-art): restyle runway markers, windsock, and terminal apron.
+     */
+    private static void buildAirportLot(BuildingKit.BuildCtx ctx) {
+        int w = ctx.lot.width();
+        int d = ctx.lot.depth();
+        // Graded terrain-conforming runway strip: gently place gravel/stone surface with <= 3-block fill + banked edges
+        for (int lz = 0; lz < d; lz++) {
+            for (int lx = 0; lx < w; lx++) {
+                BlockPos base = ctx.world(lx, 0, lz);
+                if (ctx.clip != null && !ctx.clip.isInside(base.getX(), base.getY(), base.getZ())) continue;
+
+                for (int ly = 1; ly <= 10; ly++) {
+                    BlockPos up = base.above(ly);
+                    if (ctx.clip != null && !ctx.clip.isInside(up)) continue;
+                    BlockState cur = ctx.level.getBlockState(up);
+                    if (!cur.isAir()) ctx.setWorld(up, Blocks.AIR.defaultBlockState());
+                }
+
+                boolean fence = lx == 0 || lx == w - 1 || lz == 0 || lz == d - 1;
+                boolean gate = lz == 0 && Math.abs(lx - w / 2) <= 3;
+                boolean centerStrip = Math.abs(lz - d / 2) <= 8;
+                boolean centerDash = (lz == d / 2) && (lx >= 6 && lx <= w - 7) && ((lx / 6) % 2 == 0);
+                boolean threshold = (lx == 4 || lx == w - 5) && centerStrip && (lz % 2 == 0);
+
+                BlockState surface;
+                if (centerDash || threshold) surface = Blocks.WHITE_CONCRETE.defaultBlockState();
+                else if (centerStrip) surface = Blocks.GRAVEL.defaultBlockState();
+                else if (fence) surface = ctx.pal.foundationMain();
+                else surface = Blocks.GRASS_BLOCK.defaultBlockState();
+
+                ctx.setWorld(base, surface);
+                // Short earth fill under surface so nothing floats (SettlementGrading smooths the outer ring)
+                for (int dy = -1; dy >= -4; dy--) {
+                    BlockPos down = base.offset(0, dy, 0);
+                    if (ctx.clip != null && !ctx.clip.isInside(down)) break;
+                    BlockState cur = ctx.level.getBlockState(down);
+                    if (!cur.canBeReplaced() && cur.getFluidState().isEmpty() && cur.isSolid()) break;
+                    ctx.setWorld(down, Blocks.DIRT.defaultBlockState());
+                }
+                if (fence && !gate) {
+                    ctx.setWorld(base.above(), ctx.pal.fenceBlock().defaultBlockState());
+                    if ((lx % 16 == 0 || lz % 16 == 0)) {
+                        ctx.setWorld(base.above(2), Blocks.LANTERN.defaultBlockState());
+                    }
+                }
+            }
+        }
+        BuildingKit.placeLabelSign(ctx, w / 2 + 4, 1, 0, Direction.NORTH, "Airport Field", "(coming soon)");
     }
 }

@@ -4,7 +4,7 @@ import java.util.List;
 
 /**
  * Hunter Association building tiers growing with civilization tier (DESIGN-DOCUMENT.md §16c).
- * Each tier declares its room set so higher tiers can add rooms without rewriting the builder.
+ * Each tier declares its room set so higher tiers add wings/storeys without rewriting the core builder.
  */
 public enum AssociationTier {
     FRONTIER_OFFICE("Frontier Office", 23, 17, 16, List.of(
@@ -12,11 +12,39 @@ public enum AssociationTier {
             AssociationRoom.QUEST_COUNTER,
             AssociationRoom.APPRAISAL,
             AssociationRoom.LOUNGE
+    )),
+    MARKET_HALL("Market Hall", 23, 17, 20, List.of(
+            AssociationRoom.RECEPTION,
+            AssociationRoom.QUEST_COUNTER,
+            AssociationRoom.APPRAISAL,
+            AssociationRoom.LOUNGE,
+            AssociationRoom.STORE,
+            AssociationRoom.EXCHANGE
+    )),
+    CITY_HALL("City Hall", 23, 17, 22, List.of(
+            AssociationRoom.RECEPTION,
+            AssociationRoom.QUEST_COUNTER,
+            AssociationRoom.APPRAISAL,
+            AssociationRoom.LOUNGE,
+            AssociationRoom.STORE,
+            AssociationRoom.EXCHANGE,
+            AssociationRoom.BUTCHERY,
+            AssociationRoom.TRAINING,
+            AssociationRoom.BRIEFING
+    )),
+    GRAND_HEADQUARTERS("Grand Headquarters", 23, 17, 26, List.of(
+            AssociationRoom.RECEPTION,
+            AssociationRoom.QUEST_COUNTER,
+            AssociationRoom.APPRAISAL,
+            AssociationRoom.LOUNGE,
+            AssociationRoom.STORE,
+            AssociationRoom.EXCHANGE,
+            AssociationRoom.BUTCHERY,
+            AssociationRoom.TRAINING,
+            AssociationRoom.BRIEFING,
+            AssociationRoom.RECORDS,
+            AssociationRoom.MASTERS_OFFICE
     ));
-    // Planned for higher civilization tiers (§16c):
-    // TOWN_BRANCH (adds STORE, EXCHANGE)
-    // CITY_HALL (adds BUTCHERY, TRAINING, BRIEFING)
-    // GRAND_HEADQUARTERS (adds RECORDS, MASTERS_OFFICE)
 
     public final String displayName;
     public final int width;
@@ -30,5 +58,14 @@ public enum AssociationTier {
         this.depth = depth;
         this.height = height;
         this.rooms = rooms;
+    }
+
+    public static AssociationTier forCivTier(int civTier) {
+        return switch (civTier) {
+            case 2 -> MARKET_HALL;
+            case 3 -> CITY_HALL;
+            case 4 -> GRAND_HEADQUARTERS;
+            default -> FRONTIER_OFFICE;
+        };
     }
 }

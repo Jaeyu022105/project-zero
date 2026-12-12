@@ -641,7 +641,9 @@ public class HouzhanEntity extends Monster implements EnemyAttackMob, LairLord {
                     Vec3 goal = plungeTargetPos != null ? plungeTargetPos : Vec3.atBottomCenterOf(ar.origin());
                     Vec3 delta = goal.subtract(this.position());
                     double dist = delta.length();
-                    if (dist <= ApeRules.PLUNGE_DIVE_SPEED + 0.8 || this.onGround()) {
+                    int remaining = Math.max(1, atk.strike() - attackController.phaseTick());
+                    double diveSpeed = Math.max(ApeRules.PLUNGE_DIVE_SPEED, dist / remaining);
+                    if (dist <= diveSpeed + 0.8 || this.onGround() || remaining <= 1) {
                         this.setNoGravity(false);
                         this.setPos(goal.x, Math.max(goal.y, ar.origin().getY()), goal.z);
                         this.setDeltaMovement(Vec3.ZERO);
@@ -650,7 +652,7 @@ public class HouzhanEntity extends Monster implements EnemyAttackMob, LairLord {
                         performPlungeImpact(sLevel, ar);
                     } else {
                         this.setNoGravity(true);
-                        Vec3 step = delta.scale(ApeRules.PLUNGE_DIVE_SPEED / dist);
+                        Vec3 step = delta.scale(diveSpeed / dist);
                         this.setPos(this.getX() + step.x, this.getY() + step.y, this.getZ() + step.z);
                         this.setDeltaMovement(Vec3.ZERO);
                         sLevel.sendParticles(ParticleTypes.CLOUD, this.getX(), this.getY() + 1.5, this.getZ(),
@@ -674,13 +676,16 @@ public class HouzhanEntity extends Monster implements EnemyAttackMob, LairLord {
                 }
             } else if (phase == EnemyAttackPhase.STRIKE) {
                 this.setNoGravity(false);
+                wasAirborneAttack = true;
                 Vec3 goal = heelDropTargetPos != null ? heelDropTargetPos
                         : (perchBasePos != null ? perchBasePos : this.position());
                 Vec3 delta = goal.subtract(this.position());
                 double dist = delta.length();
-                if (dist > 1.5 && !this.onGround()) {
-                    Vec3 v = delta.normalize().scale(Math.min(2.2, dist * 0.55));
-                    this.setDeltaMovement(v.x, Math.min(-0.85, v.y), v.z);
+                int remaining = Math.max(1, atk.strike() - attackController.phaseTick() - 1);
+                if (dist > 1.2 && !this.onGround()) {
+                    double dropSpeed = Math.max(2.2, dist / Math.max(1, remaining));
+                    Vec3 v = delta.normalize().scale(Math.min(3.5, dropSpeed));
+                    this.setDeltaMovement(v.x, Math.min(-1.6, v.y), v.z);
                     this.hasImpulse = true;
                 }
             } else {
@@ -708,6 +713,20 @@ public class HouzhanEntity extends Monster implements EnemyAttackMob, LairLord {
                 }
             } else {
                 this.setNoGravity(false);
+            }
+            return;
+        }
+
+        // Vaulting Drop & Cloud Ride: drive downward during STRIKE so the drop connects at ground height.
+        if ("vaulting_drop".equals(id) || "cloud_ride".equals(id)) {
+            if ("cloud_ride".equals(id) && !this.onGround() && this.tickCount % 2 == 0) {
+                sLevel.sendParticles(ParticleTypes.CLOUD, this.getX(), this.getY() + 0.2, this.getZ(),
+                        6, 0.9, 0.15, 0.9, 0.03);
+            }
+            if (phase == EnemyAttackPhase.STRIKE && !this.onGround()) {
+                Vec3 cur = this.getDeltaMovement();
+                this.setDeltaMovement(cur.x, Math.min(cur.y, -1.15), cur.z);
+                this.hasImpulse = true;
             }
         }
     }
@@ -950,7 +969,7 @@ public class HouzhanEntity extends Monster implements EnemyAttackMob, LairLord {
         // Ledge Relay: outside Mistfall Cave (no anchors), fall back directly to Vaulting Drop.
         if ("ledge_relay".equals(id)) {
             if (phase == EnemyAttackPhase.WINDUP && !canUseLedgeRelay(sLevel)) {
-                attackController.reset();
+                attackController.cancelCurrentAttack();
                 attackController.forceNextAttack("vaulting_drop");
                 return;
             }
@@ -960,11 +979,12 @@ public class HouzhanEntity extends Monster implements EnemyAttackMob, LairLord {
                 Vec3 pLook = target != null ? target.getLookAngle() : null;
                 HouzhanArena.WallAnchor first = ar.pickNextWallAnchor(sLevel, this.random, null, pPos, pLook, false);
                 if (first == null) {
-                    attackController.reset();
+                    attackController.cancelCurrentAttack();
                     attackController.forceNextAttack("vaulting_drop");
                     return;
                 }
-                attackController.reset();
+                attackController.putCooldown("ledge_relay", attack.cooldown());
+                attackController.cancelCurrentAttack();
                 relayHopsRemaining = bossPhase() >= 2
                         ? Mth.nextInt(this.random, ApeRules.LEDGE_HOPS_PHASE_TWO_MIN, ApeRules.LEDGE_HOPS_PHASE_TWO_MAX)
                         : ApeRules.LEDGE_HOPS_PHASE_ONE;
@@ -1034,7 +1054,8 @@ public class HouzhanEntity extends Monster implements EnemyAttackMob, LairLord {
                     }
                 }
                 perchTargetHeight = Math.min(ApeRules.TIP_PERCH_HEIGHT, maxClear);
-                attackController.reset();
+                attackController.putCooldown("tip_perch", attack.cooldown());
+                attackController.cancelCurrentAttack();
                 setManeuver(MANEUVER_PERCH_CLIMB);
                 sLevel.playSound(null, perchBasePos.x, perchBasePos.y + 1.0, perchBasePos.z,
                         ModSounds.HOUZHAN_PERCH_EXTEND.get(), SoundSource.HOSTILE, 1.4F, 0.9F);
@@ -1054,11 +1075,11 @@ public class HouzhanEntity extends Monster implements EnemyAttackMob, LairLord {
                     ModSounds.HOUZHAN_PERCH_TOPPLE.get(), SoundSource.HOSTILE, 1.35F, 0.72F);
         }
 
-        // Vaulting Drop & Cloud Ride leap upward on SIGNAL with takeoff rock dust.
-        if (phase == EnemyAttackPhase.SIGNAL
+        // Vaulting Drop & Cloud Ride vault upward on WINDUP so they arc through SIGNAL and drop into STRIKE.
+        if (phase == EnemyAttackPhase.WINDUP
                 && ("vaulting_drop".equals(id) || "cloud_ride".equals(id))) {
             Vec3 cur = this.getDeltaMovement();
-            this.setDeltaMovement(cur.x, 0.85, cur.z);
+            this.setDeltaMovement(cur.x, 0.72, cur.z);
             this.hasImpulse = true;
             wasAirborneAttack = true;
             HouzhanArena.emitLeapDust(sLevel, this.position());
@@ -1125,7 +1146,7 @@ public class HouzhanEntity extends Monster implements EnemyAttackMob, LairLord {
         BlockParticleOption stone = new BlockParticleOption(ParticleTypes.BLOCK, Blocks.STONE.defaultBlockState());
         sLevel.sendParticles(stone, base.x, base.y + 1.2, base.z, 28, 0.6, 0.9, 0.6, 0.18);
 
-        attackController.reset();
+        attackController.cancelCurrentAttack();
         staffBasePart.setActive(false);
         this.setNoGravity(false);
         this.setDeltaMovement((this.random.nextDouble() - 0.5) * 0.35, -0.25, (this.random.nextDouble() - 0.5) * 0.35);
@@ -1142,7 +1163,7 @@ public class HouzhanEntity extends Monster implements EnemyAttackMob, LairLord {
         BlockParticleOption stone = new BlockParticleOption(ParticleTypes.BLOCK, Blocks.STONE.defaultBlockState());
         sLevel.sendParticles(stone, this.getX(), this.getY() + 1.5, this.getZ(), 26, 0.8, 0.8, 0.8, 0.16);
 
-        attackController.reset();
+        attackController.cancelCurrentAttack();
         this.setNoGravity(false);
         this.setDeltaMovement(push.x, -0.15, push.z);
         this.hasImpulse = true;

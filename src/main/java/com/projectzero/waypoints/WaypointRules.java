@@ -20,7 +20,8 @@ public final class WaypointRules {
     public static final int DEFAULT_NAME_LIMIT = 40;
     public static final TagKey<DimensionType> FORBIDDEN_DIMENSIONS = TagKey.create(
             Registries.DIMENSION_TYPE, ProjectZero.id("no_waypoint_stones"));
-    public static final List<String> FORBIDDEN_DIMENSION_IDS = List.of("projectzero:dungeon", "projectzero:library");
+    public static final List<String> FORBIDDEN_DIMENSION_IDS = List.of(
+            "projectzero:dungeon", "projectzero:library", "projectzero:red_gate");
 
     public static boolean isForbidden(net.minecraft.server.level.ServerLevel level) {
         return FORBIDDEN_DIMENSION_IDS.contains(level.dimension().location().toString())

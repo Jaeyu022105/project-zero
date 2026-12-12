@@ -8,6 +8,7 @@ import net.minecraft.resources.ResourceLocation;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 /**
  * Data-driven definition of a Red Gate fallen-civilization world ({@code data/projectzero/red_worlds/*.json}, §9).
@@ -22,8 +23,18 @@ public record RedWorldDefinition(
         List<String> ruinSet,
         List<ResourceLocation> mobSet,
         ResourceLocation boss,
-        GateRank lootTier
+        GateRank lootTier,
+        HazardSpec hazard
 ) {
+    /**
+     * Environmental survival hazard for a red world (§9, Red gate rules v2).
+     * {@code type}: {@code chill} (implemented), {@code heat} / {@code frost} (TODO), or {@code none}.
+     * {@code active}: {@code night}, {@code day}, or {@code always}.
+     */
+    public record HazardSpec(String type, String active, float strength) {
+        public static final HazardSpec NONE = new HazardSpec("none", "night", 0.0F);
+    }
+
     public static RedWorldDefinition fromJson(String fallbackId, JsonObject o) {
         String id = o.has("id") ? o.get("id").getAsString() : fallbackId;
         String nameKey = o.get("name_key").getAsString();
@@ -46,7 +57,16 @@ public record RedWorldDefinition(
         GateRank loot = o.has("loot_tier") ? GateRank.byName(o.get("loot_tier").getAsString()) : GateRank.A;
         if (loot == null) loot = GateRank.A;
 
+        HazardSpec hazard = HazardSpec.NONE;
+        if (o.has("hazard") && o.get("hazard").isJsonObject()) {
+            JsonObject h = o.getAsJsonObject("hazard");
+            String type = h.has("type") ? h.get("type").getAsString().toLowerCase(Locale.ROOT) : "none";
+            String active = h.has("active") ? h.get("active").getAsString().toLowerCase(Locale.ROOT) : "night";
+            float strength = h.has("strength") ? h.get("strength").getAsFloat() : 1.0F;
+            hazard = new HazardSpec(type, active, Math.max(0.0F, strength));
+        }
+
         return new RedWorldDefinition(id, nameKey, civKey, palette, terrain, radius,
-                List.copyOf(ruins), List.copyOf(mobs), boss, loot);
+                List.copyOf(ruins), List.copyOf(mobs), boss, loot, hazard);
     }
 }

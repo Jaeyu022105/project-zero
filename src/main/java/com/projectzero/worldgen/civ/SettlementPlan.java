@@ -28,6 +28,9 @@ public final class SettlementPlan {
     public static final byte TILE_PALISADE = 8;
     public static final byte TILE_HEDGE = 9;
     public static final byte TILE_APPROACH_ROAD = 10;
+    public static final byte TILE_STONE_WALL = 11;
+    public static final byte TILE_INNER_WALL = 12;
+    public static final byte TILE_CRAFT_SQUARE = 13;
 
     /**
      * One planned building lot in world coordinates.
@@ -48,12 +51,11 @@ public final class SettlementPlan {
     ) {
         /** World-space bounding box of this building including roof overhang and stepped foundation. */
         public BoundingBox worldBounds() {
-            int halfW = (width / 2) + 3;
-            int halfD = (depth / 2) + 3;
-            int r = Math.max(halfW, halfD);
+            int halfX = (facing.getAxis() == Direction.Axis.Z ? width : depth) / 2 + 3;
+            int halfZ = (facing.getAxis() == Direction.Axis.Z ? depth : width) / 2 + 3;
             return new BoundingBox(
-                    centerX - r, floorY - 12, centerZ - r,
-                    centerX + r, floorY + 26, centerZ + r);
+                    centerX - halfX, floorY - 12, centerZ - halfZ,
+                    centerX + halfX, floorY + 34, centerZ + halfZ);
         }
 
         /** Converts local lot coordinates (lx in 0..width-1, ly >= 0, lz in 0..depth-1 where lz=0 is front) to world pos. */
@@ -163,9 +165,22 @@ public final class SettlementPlan {
 
     public BoundingBox fullBounds() {
         int r = plannedRadius + 28;
-        return new BoundingBox(
-                squareCenter.getX() - r, squareCenter.getY() - 28, squareCenter.getZ() - r,
-                squareCenter.getX() + r, squareCenter.getY() + 44, squareCenter.getZ() + r);
+        int minX = squareCenter.getX() - r;
+        int maxX = squareCenter.getX() + r;
+        int minZ = squareCenter.getZ() - r;
+        int maxZ = squareCenter.getZ() + r;
+        int minY = squareCenter.getY() - 28;
+        int maxY = squareCenter.getY() + 52;
+        for (BuildingLot lot : lots) {
+            BoundingBox b = lot.worldBounds();
+            if (b.minX() - 8 < minX) minX = b.minX() - 8;
+            if (b.maxX() + 8 > maxX) maxX = b.maxX() + 8;
+            if (b.minZ() - 8 < minZ) minZ = b.minZ() - 8;
+            if (b.maxZ() + 8 > maxZ) maxZ = b.maxZ() + 8;
+            if (b.minY() < minY) minY = b.minY();
+            if (b.maxY() > maxY) maxY = b.maxY();
+        }
+        return new BoundingBox(minX, minY, minZ, maxX, maxY, maxZ);
     }
 
     /** Bilinear interpolated terrain height at any world (x, z) inside the sampled grid. */
@@ -239,9 +254,12 @@ public final class SettlementPlan {
                     ch = switch (bestTile) {
                         case TILE_BRIDGE -> '=';
                         case TILE_SQUARE -> '+';
+                        case TILE_CRAFT_SQUARE -> 'x';
                         case TILE_MAIN_ROAD -> '#';
                         case TILE_LANE -> ':';
                         case TILE_APPROACH_ROAD -> ';';
+                        case TILE_STONE_WALL -> 'W';
+                        case TILE_INNER_WALL -> 'w';
                         case TILE_PALISADE -> '^';
                         case TILE_HEDGE -> '"';
                         case TILE_FARM -> '%';
@@ -256,10 +274,12 @@ public final class SettlementPlan {
 
         // Stamp building lots on top so every building reads clearly.
         for (BuildingLot lot : lots) {
-            int r0 = Math.max(0, (lot.centerZ() - lot.depth() / 2 - mapOriginZ) / step);
-            int r1 = Math.min(rows - 1, (lot.centerZ() + lot.depth() / 2 - mapOriginZ) / step);
-            int c0 = Math.max(0, (lot.centerX() - lot.width() / 2 - mapOriginX) / step);
-            int c1 = Math.min(cols - 1, (lot.centerX() + lot.width() / 2 - mapOriginX) / step);
+            int halfX = (lot.facing().getAxis() == Direction.Axis.Z ? lot.width() : lot.depth()) / 2;
+            int halfZ = (lot.facing().getAxis() == Direction.Axis.Z ? lot.depth() : lot.width()) / 2;
+            int r0 = Math.max(0, (lot.centerZ() - halfZ - mapOriginZ) / step);
+            int r1 = Math.min(rows - 1, (lot.centerZ() + halfZ - mapOriginZ) / step);
+            int c0 = Math.max(0, (lot.centerX() - halfX - mapOriginX) / step);
+            int c1 = Math.min(cols - 1, (lot.centerX() + halfX - mapOriginX) / step);
             for (int r = r0; r <= r1; r++) {
                 for (int c = c0; c <= c1; c++) {
                     canvas[r][c] = lot.type().mapChar();
@@ -286,17 +306,20 @@ public final class SettlementPlan {
         for (int r = 0; r < rows; r++) {
             sb.append(canvas[r]).append('\n');
         }
-        sb.append("Legend: * Awakening Stone | + Square | # Main Road | : Lane | ; Approach | = Bridge | ~ Water\n");
+        sb.append("Legend: * Awakening Stone | + Market Sq | x Craft Sq | # Main Road | : Lane | ; Approach | = Bridge | ~ Water\n");
         sb.append("        A Assoc | I Inn | m Stall | T Townhouse | S Shop | F Smithy | B Bakery | K Carpenter | N Tannery | G Granary\n");
-        sb.append("        E Stables | R Shrine | W Watchtower | c Cottage | H 2-Storey | f Farmhouse | M Mill | Y Ysolde | s Shed\n");
+        sb.append("        E Stables | R Shrine | W Wall/Watchtower | c Cottage | H 2-Storey | f Farmhouse | M Mill | Y Ysolde | s Shed\n");
+        sb.append("        D GateTower | U GuildLot | P Temple | w Warehouse | q Quay | C Keep | h Halt | X Station | v Subway | J Airport\n");
         sb.append("        % Farm Terrace | o Orchard | p Pen | ^ Palisade | \" Hedge\n");
         return sb.toString();
     }
 
     private static int tilePriority(byte t) {
         return switch (t) {
+            case TILE_STONE_WALL -> 12;
+            case TILE_INNER_WALL -> 11;
             case TILE_BRIDGE -> 10;
-            case TILE_SQUARE -> 9;
+            case TILE_SQUARE, TILE_CRAFT_SQUARE -> 9;
             case TILE_MAIN_ROAD -> 8;
             case TILE_LANE -> 7;
             case TILE_APPROACH_ROAD -> 6;

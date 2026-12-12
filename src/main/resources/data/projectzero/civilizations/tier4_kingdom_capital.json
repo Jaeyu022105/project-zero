@@ -12,7 +12,7 @@
   "road_style": "grand_marble_ways",
   "wall_style": "concentric_citadel_walls",
   "association_tier": "GRAND_HEADQUARTERS",
-  "implemented": false,
+  "implemented": true,
   "services": [
     "association_grand_headquarters",
     "royal_keep",

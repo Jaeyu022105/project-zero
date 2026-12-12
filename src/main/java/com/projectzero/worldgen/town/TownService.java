@@ -235,7 +235,10 @@ public final class TownService {
     private static List<SyncTownsPacket.Entry> collectEntries(ServerLevel level) {
         List<SyncTownsPacket.Entry> entries = new ArrayList<>();
         for (TownSavedData.TownRecord t : TownSavedData.get(level).all()) {
-            entries.add(new SyncTownsPacket.Entry(t.id(), t.name(), t.center(), t.tier()));
+            List<SyncTownsPacket.Hub> hubs = t.transportHubs().stream()
+                    .map(h -> new SyncTownsPacket.Hub(h.kind(), h.pos()))
+                    .toList();
+            entries.add(new SyncTownsPacket.Entry(t.id(), t.name(), t.center(), t.tier(), hubs));
         }
         return entries;
     }

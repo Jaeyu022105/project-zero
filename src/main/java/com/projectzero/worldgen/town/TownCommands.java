@@ -113,7 +113,7 @@ public final class TownCommands {
 
         if (!tier.implemented()) {
             src.sendSuccess(() -> Component.literal("Note: Tier " + tier.tier() + " (" + tier.name()
-                    + ") is defined in data/projectzero/civilizations/ and uses the Tier 1 v2 builder preview for now.")
+                    + ") is marked experimental in data/projectzero/civilizations/.")
                     .withStyle(ChatFormatting.YELLOW), false);
         }
 

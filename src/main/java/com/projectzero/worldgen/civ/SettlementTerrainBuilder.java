@@ -56,6 +56,7 @@ public final class SettlementTerrainBuilder {
 
                 switch (tile) {
                     case SettlementPlan.TILE_SQUARE -> placeSquareColumn(level, plan, pal, wx, wz, clip, rng, flags);
+                    case SettlementPlan.TILE_CRAFT_SQUARE -> placeCraftSquareColumn(level, plan, pal, wx, wz, clip, rng, flags);
                     case SettlementPlan.TILE_MAIN_ROAD -> placeRoadColumn(level, plan, pal, wx, wz, true, false, clip, rng, flags);
                     case SettlementPlan.TILE_LANE -> placeRoadColumn(level, plan, pal, wx, wz, false, false, clip, rng, flags);
                     case SettlementPlan.TILE_APPROACH_ROAD -> placeRoadColumn(level, plan, pal, wx, wz, false, true, clip, rng, flags);
@@ -67,6 +68,8 @@ public final class SettlementTerrainBuilder {
                     case SettlementPlan.TILE_PEN -> placePenColumn(level, plan, pal, wx, wz, clip, rng, flags);
                     case SettlementPlan.TILE_PALISADE -> placePalisadeColumn(level, plan, pal, wx, wz, clip, rng, flags);
                     case SettlementPlan.TILE_HEDGE -> placeHedgeColumn(level, plan, pal, wx, wz, clip, rng, flags);
+                    case SettlementPlan.TILE_STONE_WALL -> placeStoneWallColumn(level, plan, pal, wx, wz, 6, clip, rng, flags);
+                    case SettlementPlan.TILE_INNER_WALL -> placeStoneWallColumn(level, plan, pal, wx, wz, 5, clip, rng, flags);
                     default -> {}
                 }
             }
@@ -320,6 +323,56 @@ public final class SettlementTerrainBuilder {
                 ? pal.hedgeLeaves().setValue(LeavesBlock.PERSISTENT, true) : pal.hedgeLeaves();
         set(level, clip, wx, y + 1, wz, leaf, flags);
         if (rng.nextBoolean()) set(level, clip, wx, y + 2, wz, leaf, flags);
+    }
+
+    /** Secondary Craft Square paving for Tier 2+ towns, strictly following the natural slope. */
+    private static void placeCraftSquareColumn(LevelAccessor level, SettlementPlan plan, BiomeCivPalette pal,
+                                               int wx, int wz, @Nullable BoundingBox clip, RandomSource rng, int flags) {
+        int y = findNaturalGroundY(level, wx, wz, plan.heightAt(wx, wz));
+        if (level.getBlockState(new BlockPos(wx, y, wz)).getFluidState().isSource()) return;
+        set(level, clip, wx, y, wz, pal.plazaStone(rng), flags);
+        fillUnder(level, clip, wx, y, wz, Blocks.DIRT.defaultBlockState(), flags);
+        clearRoadHeadroom(level, clip, wx, y, wz, 4, flags);
+    }
+
+    /**
+     * Terrain-following stone curtain wall (Tiers 2–4): steps cleanly up/down hills with battlements
+     * and stops at water/cliffs (never cuts across them). TODO(claude-art): restyle wall merlons &amp; buttresses.
+     */
+    private static void placeStoneWallColumn(LevelAccessor level, SettlementPlan plan, BiomeCivPalette pal,
+                                             int wx, int wz, int wallHeight, @Nullable BoundingBox clip,
+                                             RandomSource rng, int flags) {
+        int y = findNaturalGroundY(level, wx, wz, plan.heightAt(wx, wz));
+        if (level.getBlockState(new BlockPos(wx, y, wz)).getFluidState().isSource()) return;
+        if (!level.getFluidState(new BlockPos(wx, y + 1, wz)).isEmpty()) return;
+
+        // Short foundation under the wall so it seats into sloped soil (capped at 3 blocks)
+        for (int dy = 0; dy >= -3; dy--) {
+            BlockPos p = new BlockPos(wx, y + dy, wz);
+            if (clip != null && !clip.isInside(p)) continue;
+            if (dy < 0) {
+                BlockState cur = level.getBlockState(p);
+                if (!cur.canBeReplaced() && cur.getFluidState().isEmpty() && cur.isSolid()) break;
+            }
+            set(level, clip, wx, y + dy, wz, pal.foundationAlt(), flags);
+        }
+        // Main stone wall body
+        for (int dy = 1; dy <= wallHeight; dy++) {
+            BlockState st = (dy == wallHeight) ? pal.foundationAlt() : pal.foundation(rng);
+            set(level, clip, wx, y + dy, wz, st, flags);
+        }
+        // Outer battlement crenelations on edge wall tiles
+        byte tileKind = plan.tileAt(wx, wz);
+        boolean outerEdge = plan.tileAt(wx + 1, wz) != tileKind
+                || plan.tileAt(wx - 1, wz) != tileKind
+                || plan.tileAt(wx, wz + 1) != tileKind
+                || plan.tileAt(wx, wz - 1) != tileKind;
+        if (outerEdge && ((wx + wz) & 1) == 0) {
+            set(level, clip, wx, y + wallHeight + 1, wz, pal.foundationAlt(), flags);
+        } else {
+            set(level, clip, wx, y + wallHeight + 1, wz, Blocks.AIR.defaultBlockState(), flags);
+        }
+        set(level, clip, wx, y + wallHeight + 2, wz, Blocks.AIR.defaultBlockState(), flags);
     }
 
     // ------------------------------------------------------------------ Square & yard props

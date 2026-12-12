@@ -122,6 +122,28 @@ public final class EnemyAttackController {
         EnemyAttackEvents.broadcastDebug(mob, owner.debugLabel() + ": TRANSITION " + phaseDuration + "t");
     }
 
+    /** Stops the active attack and returns to IDLE while preserving attack cooldowns and history. */
+    public void cancelCurrentAttack() {
+        com.projectzero.magic.EnemyCasting.interrupted(mob);
+        ParryableAttack.clear(mob);
+        EnemyAttackTokens.release(mob);
+        currentAttack = null;
+        lockedTargetPos = null;
+        phase = EnemyAttackPhase.IDLE;
+        phaseTick = 0;
+        phaseDuration = 0;
+        hitThisStrike.clear();
+        hitAnythingThisStrike = false;
+        firedProjectileThisStrike = false;
+        sync();
+    }
+
+    /** Applies a cooldown to {@code attackId} without waiting for RECOVER (used by maneuver-driven attacks). */
+    public void putCooldown(String attackId, int ticks) {
+        if (attackId == null || ticks <= 0) return;
+        cooldowns.put(attackId, mob.level().getGameTime() + ticks);
+    }
+
     /** Resets all combat state back to idle (used when a dungeon boss resets). */
     public void reset() {
         com.projectzero.magic.EnemyCasting.interrupted(mob);
