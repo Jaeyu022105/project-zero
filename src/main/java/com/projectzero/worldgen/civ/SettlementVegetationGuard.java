@@ -24,55 +24,68 @@ import java.util.function.Predicate;
  *
  * <p>Worldgen places structures in {@code surface_structures}, BEFORE {@code vegetal_decoration}, so
  * vanilla trees grow afterwards: trunks root in gardens and yards and leaves fill the air inside and
- * over houses. Live builds ({@code /pz town build}, the spawn town) land on terrain that already has
- * its trees. This guard removes natural vegetation from the protected area of a planned town:
- * every planned tile (roads, square, farms, edges) plus one block, and every building lot with its
- * overhang margin.
+ * over houses. A tree from a neighbouring chunk that decorated first can also already stand where a
+ * house or road is about to be built; building over it used to cut the trunk and leave the top hanging.
+ * Live builds ({@code /pz town build}, the spawn town) land on terrain that already has its trees. This
+ * guard removes natural vegetation from the protected area of a planned town: every planned tile
+ * (roads, square, farms, edges, footpaths) plus one block, and every building lot with its overhang margin.
  *
- * <p>What it removes: non-persistent leaves, vines, cocoa, bee nests, huge-mushroom blocks, and whole
- * natural trees whose trunk stands in the protected area. A tree counts as natural only when its log
- * cluster touches non-persistent leaves and no persistent ones, so the town's own orchard trees and
- * hedges (always persistent) stay. Logs inside building footprints, palisades, bridges, roads and the
- * square are never walked, so timber frames can't be mistaken for a tree that leans against them.
+ * <p>The town's own trees are known from the plan (orchard grid and planted trees), so a tree counts as
+ * natural whenever it has no log on one of those trunk columns, whatever its leaves are. That also takes our
+ * own worldgen elder trees (persistent leaves) out of towns. A tree is only ever removed whole: if any
+ * part of it is out of reach (an unloaded chunk) it is left for a later pass rather than cut in half.
  */
 public final class SettlementVegetationGuard {
     private SettlementVegetationGuard() {}
 
     private static final int TILE_MARGIN = 1;
     private static final int BELOW_GROUND = 3;
-    private static final int ABOVE_GROUND = 38;
-    private static final int MAX_TREE_LOGS = 1500;
-    private static final int FRAME_GUARD = 2;
+    private static final int ABOVE_GROUND = 44;
+    private static final int MAX_TREE_LOGS = 6000;
+    private static final int MAX_CANOPY = 16000;
+    private static final int CANOPY_REACH = 8;
+    private static final int LEAF_TO_TRUNK = 7;
+
+    /** What a clearing pass did. {@code deferred} trees reached an unloaded chunk and were left whole. */
+    public record Result(int removed, int deferred) {}
 
     /** Clears every protected column of {@code plan} inside {@code area} (null = whole town). */
     public static int clearNatural(LevelAccessor level, SettlementPlan plan, @Nullable BoundingBox area,
                                    Predicate<BlockPos> canTouch, int flags) {
+        return clear(level, plan, area, canTouch, flags, false).removed();
+    }
+
+    /**
+     * Clears natural vegetation. {@code beforeBuild} = nothing of the town stands yet (live builds): every column can
+     * hold a tree, so whole trees are taken wherever they stand.
+     */
+    public static Result clear(LevelAccessor level, SettlementPlan plan, @Nullable BoundingBox area,
+                               Predicate<BlockPos> canTouch, int flags, boolean beforeBuild) {
         BoundingBox full = plan.fullBounds();
         int minX = area == null ? full.minX() : Math.max(full.minX(), area.minX());
         int maxX = area == null ? full.maxX() : Math.min(full.maxX(), area.maxX());
         int minZ = area == null ? full.minZ() : Math.max(full.minZ(), area.minZ());
         int maxZ = area == null ? full.maxZ() : Math.min(full.maxZ(), area.maxZ());
-        if (minX > maxX || minZ > maxZ) return 0;
+        if (minX > maxX || minZ > maxZ) return new Result(0, 0);
 
         List<int[]> frames = new ArrayList<>();
         List<int[]> margins = new ArrayList<>();
         for (SettlementPlan.BuildingLot lot : plan.lots) {
-            int[] fp = footprint(lot);
-            frames.add(new int[]{fp[0] - FRAME_GUARD, fp[1] - FRAME_GUARD, fp[2] + FRAME_GUARD, fp[3] + FRAME_GUARD});
+            if (!beforeBuild) frames.add(footprint(lot));
             BoundingBox wb = lot.worldBounds();
             margins.add(new int[]{wb.minX(), wb.minZ(), wb.maxX(), wb.maxZ()});
         }
+        Ctx ctx = new Ctx(level, plan, frames, canTouch, flags, beforeBuild);
 
-        int removed = 0;
-        Set<Long> visitedLogs = new HashSet<>();
         BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
         int levelMin = level.getMinBuildHeight();
         int levelMax = level.getMaxBuildHeight() - 1;
 
-        // Pass 1: whole natural trees whose logs stand in the protected area.
+        // Pass 1: whole natural trees with a log in the protected area.
         for (int wz = minZ; wz <= maxZ; wz++) {
             for (int wx = minX; wx <= maxX; wx++) {
                 if (!isProtected(plan, margins, wx, wz)) continue;
+                if (!ctx.walkable(wx, wz)) continue;
                 int ground = plan.heightAt(wx, wz);
                 int y0 = Math.max(levelMin, ground - BELOW_GROUND);
                 int y1 = Math.min(levelMax, ground + ABOVE_GROUND);
@@ -80,17 +93,18 @@ public final class SettlementVegetationGuard {
                     m.set(wx, y, wz);
                     if (!canTouch.test(m)) break;
                     BlockState st = level.getBlockState(m);
-                    if (!st.is(BlockTags.LOGS) || visitedLogs.contains(m.asLong())) continue;
-                    if (!walkable(plan, frames, wx, wz)) continue;
-                    removed += removeTreeIfNatural(level, plan, frames, m.immutable(), visitedLogs, canTouch, flags);
+                    if (!st.is(BlockTags.LOGS) || ctx.visitedLogs.contains(m.asLong())) continue;
+                    ctx.removeTree(m.immutable(), false);
                 }
             }
         }
 
-        // Pass 2: loose natural foliage (leaves from trees rooted outside, vines, cocoa, nests, mushrooms).
+        // Pass 2: leaves over the town. First follow them back to their trunk (a tree rooted just outside the town
+        // whose crown hangs over it goes whole, instead of keeping a sliced-off crown); then any loose leftovers.
         for (int wz = minZ; wz <= maxZ; wz++) {
             for (int wx = minX; wx <= maxX; wx++) {
                 if (!isProtected(plan, margins, wx, wz)) continue;
+                boolean greenery = plan.isTownGreenery(wx, wz);
                 int ground = plan.heightAt(wx, wz);
                 int y0 = Math.max(levelMin, ground - BELOW_GROUND);
                 int y1 = Math.min(levelMax, ground + ABOVE_GROUND);
@@ -98,14 +112,39 @@ public final class SettlementVegetationGuard {
                     m.set(wx, y, wz);
                     if (!canTouch.test(m)) break;
                     BlockState st = level.getBlockState(m);
-                    if (isLooseFoliage(st)) {
-                        level.setBlock(m, Blocks.AIR.defaultBlockState(), flags);
-                        removed++;
+                    if (!isLooseFoliage(st, greenery)) continue;
+                    if (st.getBlock() instanceof LeavesBlock) {
+                        BlockPos trunk = ctx.findTrunk(m.immutable());
+                        if (trunk != null && ctx.walkable(trunk.getX(), trunk.getZ())) {
+                            ctx.removeTree(trunk, true);
+                            st = level.getBlockState(m);
+                            if (!isLooseFoliage(st, greenery)) continue;
+                        }
                     }
+                    level.setBlock(m, Blocks.AIR.defaultBlockState(), flags);
+                    ctx.removed++;
                 }
             }
         }
-        return removed;
+
+        // Pass 3: log pieces left floating (a crown whose trunk was cut before this guard ran, or a stub that lost its
+        // leaves to an older cleanup). Built logs always rest on something, so only unsupported clusters go.
+        for (int wz = minZ; wz <= maxZ; wz++) {
+            for (int wx = minX; wx <= maxX; wx++) {
+                if (!isProtected(plan, margins, wx, wz) || !ctx.walkable(wx, wz)) continue;
+                int ground = plan.heightAt(wx, wz);
+                int y0 = Math.max(levelMin, ground - BELOW_GROUND);
+                int y1 = Math.min(levelMax, ground + ABOVE_GROUND);
+                for (int y = y0; y <= y1; y++) {
+                    m.set(wx, y, wz);
+                    if (!canTouch.test(m)) break;
+                    BlockState st = level.getBlockState(m);
+                    if (!st.is(BlockTags.LOGS) || ctx.visitedFloating.contains(m.asLong())) continue;
+                    ctx.removeFloating(m.immutable());
+                }
+            }
+        }
+        return new Result(ctx.removed, ctx.deferred);
     }
 
     /** World-space building rectangle {minX, minZ, maxX, maxZ} of a lot (walls only, no overhang). */
@@ -128,127 +167,234 @@ public final class SettlementVegetationGuard {
         return false;
     }
 
-    /** Columns where a log can belong to a natural tree (never building frames or built props). */
-    private static boolean walkable(SettlementPlan plan, List<int[]> frames, int wx, int wz) {
-        for (int[] r : frames) {
-            if (wx >= r[0] && wx <= r[2] && wz >= r[1] && wz <= r[3]) return false;
+    private static final class Ctx {
+        final LevelAccessor level;
+        final SettlementPlan plan;
+        final List<int[]> frames;
+        final Predicate<BlockPos> canTouch;
+        final int flags;
+        final boolean beforeBuild;
+        final Set<Long> visitedLogs = new HashSet<>();
+        final Set<Long> visitedFloating = new HashSet<>();
+        int removed;
+        int deferred;
+
+        Ctx(LevelAccessor level, SettlementPlan plan, List<int[]> frames, Predicate<BlockPos> canTouch, int flags,
+            boolean beforeBuild) {
+            this.level = level;
+            this.plan = plan;
+            this.frames = frames;
+            this.canTouch = canTouch;
+            this.flags = flags;
+            this.beforeBuild = beforeBuild;
         }
-        byte t = plan.tileAt(wx, wz);
-        if (t == SettlementPlan.TILE_PALISADE || t == SettlementPlan.TILE_BRIDGE || t == SettlementPlan.TILE_SQUARE
-                || t == SettlementPlan.TILE_MAIN_ROAD || t == SettlementPlan.TILE_LANE
-                || t == SettlementPlan.TILE_APPROACH_ROAD || t == SettlementPlan.TILE_PEN) {
-            return false;
-        }
-        // The town's own orchard trees stand on a fixed 5-block grid.
-        return !(t == SettlementPlan.TILE_ORCHARD && Math.floorMod(wx, 5) == 2 && Math.floorMod(wz, 5) == 2);
-    }
 
-    private static int removeTreeIfNatural(LevelAccessor level, SettlementPlan plan, List<int[]> frames,
-                                           BlockPos start, Set<Long> visitedLogs,
-                                           Predicate<BlockPos> canTouch, int flags) {
-        List<BlockPos> logs = new ArrayList<>();
-        ArrayDeque<BlockPos> queue = new ArrayDeque<>();
-        queue.add(start);
-        visitedLogs.add(start.asLong());
-        boolean naturalLeaves = false;
-        boolean persistentLeaves = false;
-        boolean blockedBase = false;
-        BlockPos.MutableBlockPos n = new BlockPos.MutableBlockPos();
-
-        while (!queue.isEmpty()) {
-            BlockPos p = queue.poll();
-            logs.add(p);
-            if (logs.size() > MAX_TREE_LOGS) return 0; // Not a tree (or far too big to judge): leave it.
-
-            // What does this log stand on? A natural trunk roots in soil (or floats if already cut).
-            BlockState below = level.getBlockState(p.below());
-            if (!below.is(BlockTags.LOGS) && !below.is(BlockTags.LEAVES) && !below.canBeReplaced()
-                    && !below.is(BlockTags.DIRT) && !below.is(Blocks.SAND) && !below.is(Blocks.MUD)
-                    && !below.is(Blocks.MUDDY_MANGROVE_ROOTS) && !below.is(Blocks.MANGROVE_ROOTS)
-                    && isUprightLog(level.getBlockState(p))) {
-                blockedBase = true; // An upright log on stone/planks is a built post, not a tree.
+        /** Columns where a log can belong to a natural tree: never inside walls, palisades or bridges. */
+        boolean walkable(int wx, int wz) {
+            if (beforeBuild) return true;
+            for (int[] r : frames) {
+                if (wx >= r[0] && wx <= r[2] && wz >= r[1] && wz <= r[3]) return false;
             }
+            byte t = plan.tileAt(wx, wz);
+            return t != SettlementPlan.TILE_PALISADE && t != SettlementPlan.TILE_BRIDGE && t != SettlementPlan.TILE_PEN;
+        }
 
-            for (int dy = -1; dy <= 1; dy++) {
-                for (int dz = -1; dz <= 1; dz++) {
-                    for (int dx = -1; dx <= 1; dx++) {
-                        if (dx == 0 && dy == 0 && dz == 0) continue;
-                        n.set(p.getX() + dx, p.getY() + dy, p.getZ() + dz);
-                        if (!canTouch.test(n)) continue;
-                        BlockState st = level.getBlockState(n);
-                        if (st.getBlock() instanceof LeavesBlock && st.hasProperty(LeavesBlock.PERSISTENT)) {
-                            if (st.getValue(LeavesBlock.PERSISTENT)) persistentLeaves = true;
-                            else naturalLeaves = true;
-                        } else if (st.is(BlockTags.LOGS) && !visitedLogs.contains(n.asLong())
-                                && walkable(plan, frames, n.getX(), n.getZ())) {
-                            visitedLogs.add(n.asLong());
+        /** Walks natural leaves (up to {@link #LEAF_TO_TRUNK} steps) from {@code leafPos} to the nearest log. */
+        @Nullable BlockPos findTrunk(BlockPos leafPos) {
+            ArrayDeque<BlockPos> q = new ArrayDeque<>();
+            java.util.Map<Long, Integer> dist = new java.util.HashMap<>();
+            q.add(leafPos);
+            dist.put(leafPos.asLong(), 0);
+            while (!q.isEmpty()) {
+                BlockPos p = q.poll();
+                int d = dist.get(p.asLong());
+                for (Direction dir : Direction.values()) {
+                    BlockPos n = p.relative(dir);
+                    if (dist.containsKey(n.asLong()) || !canTouch.test(n)) continue;
+                    BlockState st = level.getBlockState(n);
+                    if (st.is(BlockTags.LOGS)) return visitedLogs.contains(n.asLong()) ? null : n;
+                    if (d + 1 < LEAF_TO_TRUNK && st.getBlock() instanceof LeavesBlock) {
+                        dist.put(n.asLong(), d + 1);
+                        q.add(n);
+                    }
+                }
+            }
+            return null;
+        }
+
+        /** Removes the whole tree containing {@code start} if it is natural and entirely within reach. */
+        void removeTree(BlockPos start, boolean fromLeaves) {
+            List<BlockPos> logs = new ArrayList<>();
+            ArrayDeque<BlockPos> queue = new ArrayDeque<>();
+            queue.add(start);
+            visitedLogs.add(start.asLong());
+            boolean leaves = false;
+            boolean keep = false;
+            boolean incomplete = false;
+            BlockPos.MutableBlockPos n = new BlockPos.MutableBlockPos();
+
+            while (!queue.isEmpty()) {
+                BlockPos p = queue.poll();
+                logs.add(p);
+                if (logs.size() > MAX_TREE_LOGS) return; // Not a tree (or far too big to judge): leave it.
+                if (plan.isTownTreeTrunk(p.getX(), p.getZ())) keep = true;
+                if (!beforeBuild && standsOnBuilt(level, p)) keep = true; // A post on paving or a foundation.
+
+                for (int dy = -1; dy <= 1; dy++) {
+                    for (int dz = -1; dz <= 1; dz++) {
+                        for (int dx = -1; dx <= 1; dx++) {
+                            if (dx == 0 && dy == 0 && dz == 0) continue;
+                            n.set(p.getX() + dx, p.getY() + dy, p.getZ() + dz);
+                            if (!canTouch.test(n)) { incomplete = true; continue; }
+                            BlockState st = level.getBlockState(n);
+                            if (st.getBlock() instanceof LeavesBlock) {
+                                leaves = true;
+                            } else if (st.is(BlockTags.LOGS) && !visitedLogs.contains(n.asLong())
+                                    && walkable(n.getX(), n.getZ())) {
+                                visitedLogs.add(n.asLong());
+                                queue.add(n.immutable());
+                            }
+                        }
+                    }
+                }
+            }
+            if (keep || (!leaves && !fromLeaves)) return;
+            if (incomplete) { deferred++; return; } // Never cut a tree in half at an unloaded chunk.
+
+            for (BlockPos p : logs) {
+                level.setBlock(p, Blocks.AIR.defaultBlockState(), flags);
+            }
+            removed += logs.size() + removeCanopy(logs);
+        }
+
+        /** Removes a cluster of logs that rests on nothing solid (and is not one of the town's own). */
+        void removeFloating(BlockPos start) {
+            List<BlockPos> logs = new ArrayList<>();
+            ArrayDeque<BlockPos> queue = new ArrayDeque<>();
+            queue.add(start);
+            visitedFloating.add(start.asLong());
+            boolean supported = false;
+            boolean incomplete = false;
+            BlockPos.MutableBlockPos n = new BlockPos.MutableBlockPos();
+            while (!queue.isEmpty()) {
+                BlockPos p = queue.poll();
+                logs.add(p);
+                if (logs.size() > 400) return;
+                if (plan.isTownTreeTrunk(p.getX(), p.getZ())) return;
+                BlockState below = level.getBlockState(p.below());
+                if (!below.is(BlockTags.LOGS) && !(below.getBlock() instanceof LeavesBlock)
+                        && !below.canBeReplaced() && below.getFluidState().isEmpty()) {
+                    supported = true;
+                }
+                for (int dy = -1; dy <= 1; dy++) {
+                    for (int dz = -1; dz <= 1; dz++) {
+                        for (int dx = -1; dx <= 1; dx++) {
+                            if (dx == 0 && dy == 0 && dz == 0) continue;
+                            n.set(p.getX() + dx, p.getY() + dy, p.getZ() + dz);
+                            if (!canTouch.test(n)) { incomplete = true; continue; }
+                            if (!level.getBlockState(n).is(BlockTags.LOGS) || visitedFloating.contains(n.asLong())) continue;
+                            if (!walkable(n.getX(), n.getZ())) { supported = true; continue; } // Touches a built frame.
+                            visitedFloating.add(n.asLong());
                             queue.add(n.immutable());
                         }
                     }
                 }
             }
+            if (supported) return;
+            if (incomplete) { deferred++; return; }
+            for (BlockPos p : logs) level.setBlock(p, Blocks.AIR.defaultBlockState(), flags);
+            removed += logs.size() + removeCanopy(logs);
         }
-        if (!naturalLeaves || persistentLeaves || blockedBase) return 0;
 
-        for (BlockPos p : logs) {
-            level.setBlock(p, Blocks.AIR.defaultBlockState(), flags);
-        }
-        // Take the canopy with it so no leaves are left floating just outside the protected area.
-        int leaves = removeCanopy(level, logs, canTouch, flags);
-        return logs.size() + leaves;
-    }
-
-    private static int removeCanopy(LevelAccessor level, List<BlockPos> logs, Predicate<BlockPos> canTouch, int flags) {
-        ArrayDeque<BlockPos> queue = new ArrayDeque<>();
-        Set<Long> seen = new HashSet<>();
-        java.util.Map<Long, Integer> dist = new java.util.HashMap<>();
-        for (BlockPos p : logs) {
-            for (Direction d : Direction.values()) {
-                BlockPos q = p.relative(d);
-                if (seen.add(q.asLong())) {
-                    queue.add(q);
-                    dist.put(q.asLong(), 1);
+        /** Takes the crown with the trunk so no leaves are left floating just outside the protected area. */
+        private int removeCanopy(List<BlockPos> logs) {
+            ArrayDeque<BlockPos> queue = new ArrayDeque<>();
+            Set<Long> seen = new HashSet<>();
+            java.util.Map<Long, Integer> dist = new java.util.HashMap<>();
+            for (BlockPos p : logs) {
+                for (Direction d : Direction.values()) {
+                    BlockPos q = p.relative(d);
+                    if (seen.add(q.asLong())) {
+                        queue.add(q);
+                        dist.put(q.asLong(), 1);
+                    }
                 }
             }
-        }
-        int removed = 0;
-        while (!queue.isEmpty() && removed < 4000) {
-            BlockPos q = queue.poll();
-            if (!canTouch.test(q)) continue;
-            BlockState st = level.getBlockState(q);
-            if (!(st.getBlock() instanceof LeavesBlock) || !st.hasProperty(LeavesBlock.PERSISTENT)
-                    || st.getValue(LeavesBlock.PERSISTENT)) {
-                if (st.is(Blocks.VINE) || st.is(Blocks.COCOA) || st.is(Blocks.BEE_NEST)) {
-                    level.setBlock(q, Blocks.AIR.defaultBlockState(), flags);
-                    removed++;
+            int count = 0;
+            while (!queue.isEmpty() && count < MAX_CANOPY) {
+                BlockPos q = queue.poll();
+                if (!canTouch.test(q)) continue;
+                BlockState st = level.getBlockState(q);
+                boolean leaf = st.getBlock() instanceof LeavesBlock && !plan.isTownGreenery(q.getX(), q.getZ());
+                if (!leaf) {
+                    if (isHanging(st)) {
+                        level.setBlock(q, Blocks.AIR.defaultBlockState(), flags);
+                        count++;
+                    }
+                    continue;
                 }
-                continue;
-            }
-            level.setBlock(q, Blocks.AIR.defaultBlockState(), flags);
-            removed++;
-            int d0 = dist.getOrDefault(q.asLong(), 1);
-            if (d0 >= 6) continue;
-            for (Direction d : Direction.values()) {
-                BlockPos r = q.relative(d);
-                if (seen.add(r.asLong())) {
-                    queue.add(r);
-                    dist.put(r.asLong(), d0 + 1);
+                level.setBlock(q, Blocks.AIR.defaultBlockState(), flags);
+                count++;
+                int d0 = dist.getOrDefault(q.asLong(), 1);
+                // Hanging vines and glow berries below a removed leaf go too.
+                for (int dy = 1; dy <= 12; dy++) {
+                    BlockPos v = q.below(dy);
+                    if (!canTouch.test(v) || !isHanging(level.getBlockState(v))) break;
+                    level.setBlock(v, Blocks.AIR.defaultBlockState(), flags);
+                    count++;
+                }
+                if (d0 >= CANOPY_REACH) continue;
+                for (Direction d : Direction.values()) {
+                    BlockPos r = q.relative(d);
+                    if (seen.add(r.asLong())) {
+                        queue.add(r);
+                        dist.put(r.asLong(), d0 + 1);
+                    }
                 }
             }
+            return count;
         }
-        return removed;
     }
 
-    private static boolean isUprightLog(BlockState st) {
-        return !st.hasProperty(RotatedPillarBlock.AXIS) || st.getValue(RotatedPillarBlock.AXIS) == Direction.Axis.Y;
+    /** An upright log standing on paving, planks, bricks or a foundation is a built post, not a tree. */
+    private static boolean standsOnBuilt(LevelAccessor level, BlockPos p) {
+        BlockState self = level.getBlockState(p);
+        if (self.hasProperty(RotatedPillarBlock.AXIS) && self.getValue(RotatedPillarBlock.AXIS) != Direction.Axis.Y) {
+            return false;
+        }
+        BlockState below = level.getBlockState(p.below());
+        if (below.is(BlockTags.LOGS) || below.is(BlockTags.LEAVES) || below.canBeReplaced()
+                || !below.getFluidState().isEmpty()) return false;
+        // Natural ground of any kind is where trees (and their roots) stand.
+        if (below.is(BlockTags.DIRT) || below.is(BlockTags.SAND) || below.is(BlockTags.BASE_STONE_OVERWORLD)
+                || below.is(Blocks.GRAVEL) || below.is(Blocks.CLAY) || below.is(Blocks.MUD)
+                || below.is(Blocks.MUDDY_MANGROVE_ROOTS) || below.is(Blocks.MANGROVE_ROOTS)
+                || below.is(Blocks.SNOW_BLOCK) || below.is(Blocks.POWDER_SNOW) || below.is(Blocks.ICE)
+                || below.is(Blocks.PACKED_ICE) || below.is(Blocks.TERRACOTTA) || below.is(BlockTags.TERRACOTTA)
+                || below.is(Blocks.SANDSTONE) || below.is(Blocks.RED_SANDSTONE) || below.is(Blocks.CALCITE)
+                || below.is(Blocks.DRIPSTONE_BLOCK) || below.is(Blocks.MOSS_BLOCK)) {
+            return false;
+        }
+        return true;
     }
 
-    private static boolean isLooseFoliage(BlockState st) {
-        if (st.getBlock() instanceof LeavesBlock) {
-            return st.hasProperty(LeavesBlock.PERSISTENT) && !st.getValue(LeavesBlock.PERSISTENT);
-        }
+    private static boolean isHanging(BlockState st) {
         return st.is(Blocks.VINE) || st.is(Blocks.COCOA) || st.is(Blocks.BEE_NEST)
-                || st.is(Blocks.BROWN_MUSHROOM_BLOCK) || st.is(Blocks.RED_MUSHROOM_BLOCK)
+                || st.is(Blocks.CAVE_VINES) || st.is(Blocks.CAVE_VINES_PLANT)
+                || st.is(Blocks.WEEPING_VINES) || st.is(Blocks.WEEPING_VINES_PLANT)
+                || st.is(Blocks.HANGING_ROOTS) || st.is(Blocks.SPORE_BLOSSOM);
+    }
+
+    /**
+     * Foliage that does not belong in town: natural (non-persistent) leaves anywhere, persistent leaves outside the
+     * town's own hedges, orchards and planted crowns (our worldgen elder trees), hanging vines and huge mushrooms.
+     */
+    private static boolean isLooseFoliage(BlockState st, boolean townGreenery) {
+        if (st.getBlock() instanceof LeavesBlock) {
+            boolean persistent = st.hasProperty(LeavesBlock.PERSISTENT) && st.getValue(LeavesBlock.PERSISTENT);
+            return !persistent || !townGreenery;
+        }
+        return isHanging(st) || st.is(Blocks.BROWN_MUSHROOM_BLOCK) || st.is(Blocks.RED_MUSHROOM_BLOCK)
                 || st.is(Blocks.MUSHROOM_STEM);
     }
 

@@ -52,6 +52,24 @@ public enum BuildingType {
     public boolean hasWaypoint() { return hasWaypoint; }
     public char mapChar() { return mapChar; }
 
+    /**
+     * Local lot coordinates {lx, lz} of the block just outside this building's door, matching where each recipe in
+     * {@link BuildingRecipes} calls {@code placeDoor}. lz = -1 is in front of the front wall, lz = d behind the back
+     * wall. Keep in step with the recipes: the planner lays each house's footpath from here.
+     */
+    public int[] doorOutsideLocal(int w, int d) {
+        return switch (this) {
+            case INN_TAVERN -> new int[]{(w - 5) / 2, -1};
+            case SHOP_HOUSE, COTTAGE -> new int[]{2, -1};
+            case SMITHY -> new int[]{(w / 2) / 2, -1};
+            case CARPENTER, TANNERY -> new int[]{(w - 4) / 2, -1};
+            case FARMHOUSE_BARN -> new int[]{3, -1};
+            case WATERMILL -> new int[]{w / 2, d};
+            case YSOLDE_COTTAGE -> new int[]{w / 2 + 1, -1};
+            default -> new int[]{w / 2, -1};
+        };
+    }
+
     public static BuildingType byId(String id) {
         for (BuildingType t : values()) {
             if (t.id.equals(id)) return t;

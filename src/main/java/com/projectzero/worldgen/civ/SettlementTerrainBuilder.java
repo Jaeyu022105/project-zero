@@ -67,6 +67,7 @@ public final class SettlementTerrainBuilder {
                     case SettlementPlan.TILE_PEN -> placePenColumn(level, plan, pal, wx, wz, clip, rng, flags);
                     case SettlementPlan.TILE_PALISADE -> placePalisadeColumn(level, plan, pal, wx, wz, clip, rng, flags);
                     case SettlementPlan.TILE_HEDGE -> placeHedgeColumn(level, plan, pal, wx, wz, clip, rng, flags);
+                    case SettlementPlan.TILE_FOOTPATH -> placeFootpathColumn(level, plan, pal, wx, wz, clip, rng, flags);
                     default -> {}
                 }
             }
@@ -84,6 +85,9 @@ public final class SettlementTerrainBuilder {
                 placeOrchardColumn(level, plan, pal, wx, wz, clip, RandomSource.create(colSeed), flags);
             }
         }
+
+        // 1c. Trees the townsfolk planted (square, street verges, yards); crowns reach into neighbouring chunks.
+        placePlantedTrees(level, plan, pal, clip, flags);
 
         // 2. Square landmarks: Well, Notice Board, Benches, Lamps, Cart Yard wagon
         buildWell(level, pal, plan.wellPos, clip, flags);
@@ -175,38 +179,290 @@ public final class SettlementTerrainBuilder {
         }
     }
 
+    /**
+     * One column of a real bridge (see {@link SettlementPlan.BridgeSpan}). The deck runs straight from bank to bank,
+     * easing between the two bank heights with a gentle arch (half steps become slabs). Lanes get a timber trestle
+     * bridge: log curbs, fence railings, log posts every 4 blocks, cross beams and log legs down to the riverbed every
+     * 5. Main roads get a stone bridge: brick deck with weathered bricks mixed in, wall parapets, chiselled posts with
+     * lanterns, and full-width stone piers with stepped corbels every 6. Both ends are buttressed down to the ground.
+     */
     private static void placeBridgeColumn(LevelAccessor level, SettlementPlan plan, BiomeCivPalette pal,
                                           int wx, int wz, @Nullable BoundingBox clip, int flags) {
-        int deckY = Math.max(65, Math.min(plan.squareCenter.getY(), 66));
-        set(level, clip, wx, deckY, wz, pal.bridgePlanks(), flags);
-        clearRoadHeadroom(level, clip, wx, deckY, wz, 4, flags);
+        SettlementPlan.BridgeSpan b = plan.bridgeAt(wx, wz);
+        if (b == null) return;
+        double dx = b.bx() - b.ax(), dz = b.bz() - b.az();
+        double len = Math.max(1.0, Math.hypot(dx, dz));
+        double ux = dx / len, uz = dz / len;
+        double along = (wx - b.ax()) * ux + (wz - b.az()) * uz;
+        double lat = Math.abs((wx - b.ax()) * uz - (wz - b.az()) * ux);
+        // Band widths of |ux| + |uz| keep a diagonal railing 4-connected, so fences and walls join up.
+        double band = Math.abs(ux) + Math.abs(uz);
+        double deckEdge = b.halfWidth() + 0.5;
+        boolean deck = lat <= deckEdge;
+        boolean rail = !deck && lat <= deckEdge + band;
+        if (!deck && !rail) return;
+        boolean onSpan = along >= -0.5 && along <= len + 0.5;
+        if (rail && !onSpan) return;
 
-        // Bridge railings on outer edge tiles facing water/non-bridge
-        boolean edge = plan.tileAt(wx + 1, wz) != SettlementPlan.TILE_BRIDGE
-                || plan.tileAt(wx - 1, wz) != SettlementPlan.TILE_BRIDGE
-                || plan.tileAt(wx, wz + 1) != SettlementPlan.TILE_BRIDGE
-                || plan.tileAt(wx, wz - 1) != SettlementPlan.TILE_BRIDGE;
-        boolean onRoadNeighbor = plan.tileAt(wx + 1, wz) == SettlementPlan.TILE_MAIN_ROAD
-                || plan.tileAt(wx - 1, wz) == SettlementPlan.TILE_MAIN_ROAD
-                || plan.tileAt(wx, wz + 1) == SettlementPlan.TILE_MAIN_ROAD
-                || plan.tileAt(wx, wz - 1) == SettlementPlan.TILE_MAIN_ROAD
-                || plan.tileAt(wx + 1, wz) == SettlementPlan.TILE_LANE
-                || plan.tileAt(wx - 1, wz) == SettlementPlan.TILE_LANE
-                || plan.tileAt(wx, wz + 1) == SettlementPlan.TILE_LANE
-                || plan.tileAt(wx, wz - 1) == SettlementPlan.TILE_LANE;
+        double t = Math.max(0.0, Math.min(1.0, along / len));
+        double archH = Math.min(3.0, Math.max(1.0, len / 10.0));
+        double bump = Math.max(archH, 65.5 - Math.min(b.ay(), b.by()));
+        double yf = b.ay() + (b.by() - b.ay()) * t + bump * Math.sin(Math.PI * t);
+        int half2 = (int) Math.round(yf * 2.0);
+        int yb = Math.floorDiv(half2, 2);
+        boolean halfStep = (half2 & 1) == 1;
+        int top = halfStep ? yb + 1 : yb; // Block the walking surface sits in (a bottom slab when halfStep).
+        int step = (int) Math.floor(along);
+        long h = ((long) wx * 734287L) ^ ((long) wz * 912931L) ^ plan.seed;
+        Direction.Axis lengthAxis = Math.abs(ux) >= Math.abs(uz) ? Direction.Axis.X : Direction.Axis.Z;
+        Direction.Axis crossAxis = lengthAxis == Direction.Axis.X ? Direction.Axis.Z : Direction.Axis.X;
+        boolean stone = b.stone();
 
-        if (edge && !onRoadNeighbor) {
-            set(level, clip, wx, deckY + 1, wz, pal.bridgeFence(), flags);
-            // Stone bridge pier every 4 blocks down into the riverbed
-            if ((wx + wz) % 4 == 0) {
-                for (int dy = -1; dy >= -14; dy--) {
-                    BlockPos p = new BlockPos(wx, deckY + dy, wz);
-                    if (clip != null && !clip.isInside(p)) continue;
-                    BlockState cur = level.getBlockState(p);
-                    if (cur.isSolid() && cur.getFluidState().isEmpty()) break;
-                    set(level, clip, wx, deckY + dy, wz, pal.foundationAlt(), flags);
+        BlockState deckBlock = stone ? stoneDeck(h) : pal.bridgePlanks();
+        BlockState deckSlab = stone ? Blocks.STONE_BRICK_SLAB.defaultBlockState() : slabFor(pal.bridgePlanks());
+        BlockState beamLog = axis(pal.trimLog(), lengthAxis);
+        BlockState crossLog = axis(pal.trimLog(), crossAxis);
+        BlockState pier = stone ? Blocks.STONE_BRICKS.defaultBlockState() : axis(pal.trimLog(), Direction.Axis.Y);
+
+        if (deck) {
+            set(level, clip, wx, yb, wz, deckBlock, flags);
+            if (halfStep) set(level, clip, wx, yb + 1, wz, deckSlab.setValue(SlabBlock.TYPE, SlabType.BOTTOM), flags);
+            clearRoadHeadroom(level, clip, wx, top, wz, 4, flags);
+        } else {
+            // Curb under the railing, flush with the walking surface.
+            set(level, clip, wx, top, wz, stone ? Blocks.STONE_BRICKS.defaultBlockState() : beamLog, flags);
+            if (halfStep && !stone) set(level, clip, wx, yb, wz, deckBlock, flags);
+            boolean post = Math.floorMod(step, stone ? 5 : 4) == 0 || along < 0.6 || along > len - 0.6;
+            // Lanterns on the end posts (and the middle of a long bridge), not on every post.
+            boolean lamp = post && (Math.abs(along) < 0.5 || Math.abs(along - len) < 0.5
+                    || (len >= 14 && Math.abs(along - Math.round(len / 2.0)) < 0.5));
+            clearRoadHeadroom(level, clip, wx, top, wz, 4, flags);
+            if (post) {
+                BlockState postBlock = stone ? Blocks.CHISELED_STONE_BRICKS.defaultBlockState() : axis(pal.trimLog(), Direction.Axis.Y);
+                set(level, clip, wx, top + 1, wz, postBlock, flags);
+                if (lamp) set(level, clip, wx, top + 2, wz, Blocks.LANTERN.defaultBlockState(), flags);
+                else if (stone) set(level, clip, wx, top + 2, wz, Blocks.STONE_BRICK_SLAB.defaultBlockState(), flags);
+            } else {
+                set(level, clip, wx, top + 1, wz, stone ? Blocks.STONE_BRICK_WALL.defaultBlockState() : pal.bridgeFence(), flags);
+            }
+        }
+
+        // Ends: buttress the deck down to the ground so neither end floats over a dip in the bank.
+        boolean nearEnd = along < 2.5 || along > len - 2.5;
+        // Supports under the span.
+        boolean pierRow = onSpan && !nearEnd && Math.floorMod(step, stone ? 6 : 5) == (stone ? 3 : 2);
+        boolean corbelRow = stone && onSpan && !nearEnd && (Math.floorMod(step, 6) == 2 || Math.floorMod(step, 6) == 4);
+        int under = yb - 1;
+        if (nearEnd) {
+            fillDown(level, clip, wx, under, wz, stone ? Blocks.STONE_BRICKS.defaultBlockState() : pal.foundationMain(), 12, flags);
+        } else if (pierRow) {
+            if (stone) {
+                fillDown(level, clip, wx, under, wz, (h & 7) == 0 ? Blocks.MOSSY_STONE_BRICKS.defaultBlockState() : pier, 24, flags);
+            } else {
+                set(level, clip, wx, under, wz, crossLog, flags);
+                if (rail || lat < 0.5) fillDown(level, clip, wx, under - 1, wz, pier, 24, flags);
+            }
+        } else if (corbelRow) {
+            set(level, clip, wx, under, wz, Blocks.STONE_BRICKS.defaultBlockState(), flags);
+        } else if (rail && !stone) {
+            // Timber stringer under the curb.
+            set(level, clip, wx, under, wz, beamLog, flags);
+        }
+    }
+
+    private static BlockState stoneDeck(long h) {
+        int r = (int) ((h >>> 7) & 15);
+        if (r == 0) return Blocks.CRACKED_STONE_BRICKS.defaultBlockState();
+        if (r <= 2) return Blocks.MOSSY_STONE_BRICKS.defaultBlockState();
+        return Blocks.STONE_BRICKS.defaultBlockState();
+    }
+
+    private static BlockState axis(BlockState log, Direction.Axis a) {
+        return log.hasProperty(net.minecraft.world.level.block.RotatedPillarBlock.AXIS)
+                ? log.setValue(net.minecraft.world.level.block.RotatedPillarBlock.AXIS, a) : log;
+    }
+
+    /** The slab of the same wood as {@code planks} (spruce if unknown). */
+    static BlockState slabFor(BlockState planks) {
+        if (planks.is(Blocks.OAK_PLANKS)) return Blocks.OAK_SLAB.defaultBlockState();
+        if (planks.is(Blocks.DARK_OAK_PLANKS)) return Blocks.DARK_OAK_SLAB.defaultBlockState();
+        if (planks.is(Blocks.ACACIA_PLANKS)) return Blocks.ACACIA_SLAB.defaultBlockState();
+        if (planks.is(Blocks.BIRCH_PLANKS)) return Blocks.BIRCH_SLAB.defaultBlockState();
+        if (planks.is(Blocks.JUNGLE_PLANKS)) return Blocks.JUNGLE_SLAB.defaultBlockState();
+        if (planks.is(Blocks.MANGROVE_PLANKS)) return Blocks.MANGROVE_SLAB.defaultBlockState();
+        if (planks.is(Blocks.CHERRY_PLANKS)) return Blocks.CHERRY_SLAB.defaultBlockState();
+        return Blocks.SPRUCE_SLAB.defaultBlockState();
+    }
+
+    /** Fills from {@code y} downward through air and water until solid ground (at most {@code max} blocks). */
+    private static void fillDown(LevelAccessor level, @Nullable BoundingBox clip, int wx, int y, int wz,
+                                 BlockState fill, int max, int flags) {
+        for (int dy = 0; dy < max; dy++) {
+            BlockPos p = new BlockPos(wx, y - dy, wz);
+            if (clip != null && !clip.isInside(p)) continue;
+            BlockState cur = level.getBlockState(p);
+            if (cur.isSolid() && cur.getFluidState().isEmpty() && !cur.is(net.minecraft.tags.BlockTags.LEAVES)) break;
+            set(level, clip, wx, y - dy, wz, fill, flags);
+        }
+    }
+
+    /** A garden path: trodden dirt with worn patches, following the ground. */
+    private static void placeFootpathColumn(LevelAccessor level, SettlementPlan plan, BiomeCivPalette pal,
+                                            int wx, int wz, @Nullable BoundingBox clip, RandomSource rng, int flags) {
+        int y = findNaturalGroundY(level, wx, wz, plan.heightAt(wx, wz));
+        BlockPos p = new BlockPos(wx, y, wz);
+        if (!level.getFluidState(p).isEmpty() || !level.getFluidState(p.above()).isEmpty()) return;
+        int roll = rng.nextInt(10);
+        BlockState surface = roll < 7 ? pal.roadMain() : roll < 9 ? pal.roadWear() : pal.roadCobble();
+        set(level, clip, wx, y, wz, surface, flags);
+        fillUnder(level, clip, wx, y, wz, Blocks.DIRT.defaultBlockState(), flags);
+        clearRoadHeadroom(level, clip, wx, y, wz, 3, flags);
+    }
+
+    // ------------------------------------------------------------------ trees the townsfolk planted
+
+    /** Species index for a town: 0 cherry, 1 blossom (azalea), 2 silver birch, 3 linden (dark oak + oak leaves). */
+    private static int plantedSpecies(SettlementPlan plan, BiomeCivPalette pal) {
+        int sp = plan.plantedSpecies;
+        // Never the biome's own tree: skip a species whose leaves match the palette's wild-tree leaves.
+        for (int i = 0; i < 4; i++) {
+            BlockState leaves = speciesLeaves((sp + i) % 4, 0);
+            if (!leaves.is(pal.treeLeaves().getBlock())) return (sp + i) % 4;
+        }
+        return sp;
+    }
+
+    private static BlockState speciesLog(int sp) {
+        return switch (sp) {
+            case 0 -> Blocks.CHERRY_LOG.defaultBlockState();
+            case 2 -> Blocks.BIRCH_LOG.defaultBlockState();
+            case 3 -> Blocks.DARK_OAK_LOG.defaultBlockState();
+            default -> Blocks.OAK_LOG.defaultBlockState();
+        };
+    }
+
+    private static BlockState speciesLeaves(int sp, long h) {
+        BlockState l = switch (sp) {
+            case 0 -> Blocks.CHERRY_LEAVES.defaultBlockState();
+            case 1 -> (h & 3) == 0 ? Blocks.AZALEA_LEAVES.defaultBlockState() : Blocks.FLOWERING_AZALEA_LEAVES.defaultBlockState();
+            case 2 -> Blocks.BIRCH_LEAVES.defaultBlockState();
+            default -> Blocks.OAK_LEAVES.defaultBlockState();
+        };
+        return l.hasProperty(LeavesBlock.PERSISTENT) ? l.setValue(LeavesBlock.PERSISTENT, true) : l;
+    }
+
+    /** Ground height a planted tree stands on, from the plan alone so every chunk agrees on it. */
+    private static int plantedBaseY(SettlementPlan plan, SettlementPlan.PlantedTree t) {
+        int planH = plan.heightAt(t.x(), t.z());
+        if (t.kind() != SettlementPlan.TreeKind.SQUARE) return planH;
+        int sy = plan.squareCenter.getY();
+        double d = Math.hypot(t.x() - plan.squareCenter.getX(), t.z() - plan.squareCenter.getZ());
+        return d <= 8.0 ? sy : (int) Math.round(sy + (planH - sy) * Math.min(1.0, (d - 8.0) / 8.0));
+    }
+
+    private static void placePlantedTrees(LevelAccessor level, SettlementPlan plan, BiomeCivPalette pal,
+                                          @Nullable BoundingBox clip, int flags) {
+        if (plan.plantedTrees.isEmpty()) return;
+        int sp = plantedSpecies(plan, pal);
+        for (SettlementPlan.PlantedTree t : plan.plantedTrees) {
+            if (clip != null && (t.x() + 4 < clip.minX() || t.x() - 4 > clip.maxX()
+                    || t.z() + 4 < clip.minZ() || t.z() - 4 > clip.maxZ())) continue;
+            placePlantedTree(level, plan, pal, t, sp, clip, flags);
+        }
+    }
+
+    private static void placePlantedTree(LevelAccessor level, SettlementPlan plan, BiomeCivPalette pal,
+                                         SettlementPlan.PlantedTree t, int sp, @Nullable BoundingBox clip, int flags) {
+        int x = t.x(), z = t.z();
+        int y = plantedBaseY(plan, t);
+        RandomSource rng = RandomSource.create(plan.seed ^ ((long) x * 49157L) ^ ((long) z * 1572869L));
+        int trunk = switch (t.kind()) {
+            case YARD -> 4 + rng.nextInt(2);
+            default -> 5;
+        };
+        if (sp == 2) trunk += 1; // Birches grow tall and narrow.
+
+        // Ground: a planter in the square, a mossy root patch on the street verge, plain grass in a yard.
+        setGround(level, clip, x, y, z, Blocks.ROOTED_DIRT.defaultBlockState(), flags);
+        fillDown(level, clip, x, y - 1, z, Blocks.DIRT.defaultBlockState(), 6, flags);
+        if (t.kind() == SettlementPlan.TreeKind.SQUARE) {
+            BlockState rim = pal.slabStepBlock().defaultBlockState().setValue(SlabBlock.TYPE, SlabType.BOTTOM);
+            for (int dz = -1; dz <= 1; dz++) {
+                for (int dx = -1; dx <= 1; dx++) {
+                    if (dx == 0 && dz == 0) continue;
+                    setGround(level, clip, x + dx, y, z + dz, Blocks.GRASS_BLOCK.defaultBlockState(), flags);
+                    set(level, clip, x + dx, y + 1, z + dz, rim, flags);
                 }
             }
+        } else if (t.kind() == SettlementPlan.TreeKind.STREET) {
+            for (int dz = -1; dz <= 1; dz++) {
+                for (int dx = -1; dx <= 1; dx++) {
+                    if ((dx != 0 || dz != 0) && rng.nextInt(3) == 0) {
+                        setGround(level, clip, x + dx, y, z + dz, Blocks.MOSS_BLOCK.defaultBlockState(), flags);
+                    }
+                }
+            }
+        }
+        for (int dy = 1; dy <= trunk; dy++) set(level, clip, x, y + dy, z, speciesLog(sp), flags);
+
+        // Crown.
+        int c = y + trunk; // Top trunk block.
+        if (sp == 2) {
+            // Silver birch: a narrow column crown.
+            for (int dy = -2; dy <= 2; dy++) {
+                for (int dz = -1; dz <= 1; dz++) {
+                    for (int dx = -1; dx <= 1; dx++) {
+                        if (dx == 0 && dz == 0 && dy <= 0) continue;
+                        boolean corner = dx != 0 && dz != 0;
+                        if (corner && (dy == 2 || dy == -2 || rng.nextInt(3) == 0)) continue;
+                        leaf(level, clip, x + dx, c + dy, z + dz, sp, flags);
+                    }
+                }
+            }
+            leaf(level, clip, x, c + 3, z, sp, flags);
+            return;
+        }
+        int wide = sp == 0 ? 3 : 2; // Cherries spread wider.
+        for (int dy = -1; dy <= 2; dy++) {
+            int r = dy <= 0 ? wide : (dy == 1 ? 2 : 1);
+            if (sp == 0 && dy == -1) r = 2;
+            for (int dz = -r; dz <= r; dz++) {
+                for (int dx = -r; dx <= r; dx++) {
+                    if (dx == 0 && dz == 0 && dy <= 0) continue;
+                    double d = Math.sqrt(dx * dx + dz * dz);
+                    if (d > r + 0.35) continue;
+                    if (d > r - 0.5 && rng.nextInt(4) == 0) continue; // Ragged, hand-pruned edge.
+                    if (dy == 2 && d > 0.5 && rng.nextInt(2) == 0) continue;
+                    leaf(level, clip, x + dx, c + dy, z + dz, sp, flags);
+                }
+            }
+        }
+        if (sp == 0) {
+            // Cherry blossom drapes: a few hanging leaves under the wide rim.
+            for (int k = 0; k < 6; k++) {
+                double a = rng.nextDouble() * Math.PI * 2.0;
+                int dx = (int) Math.round(Math.cos(a) * 3), dz = (int) Math.round(Math.sin(a) * 3);
+                leaf(level, clip, x + dx, c - 1, z + dz, sp, flags);
+            }
+        }
+    }
+
+    private static void leaf(LevelAccessor level, @Nullable BoundingBox clip, int x, int y, int z, int sp, int flags) {
+        if (clip != null && !clip.isInside(x, y, z)) return;
+        BlockPos p = new BlockPos(x, y, z);
+        BlockState cur = level.getBlockState(p);
+        if (!cur.isAir() && !(cur.canBeReplaced() && cur.getFluidState().isEmpty())) return;
+        long h = ((long) x * 31L) ^ ((long) y * 17L) ^ ((long) z * 7L);
+        level.setBlock(p, speciesLeaves(sp, h), flags);
+    }
+
+    /** Replaces a ground block only where it is natural soil or plain paving (never a wall or a road edge prop). */
+    private static void setGround(LevelAccessor level, @Nullable BoundingBox clip, int x, int y, int z, BlockState st, int flags) {
+        if (clip != null && !clip.isInside(x, y, z)) return;
+        BlockState cur = level.getBlockState(new BlockPos(x, y, z));
+        if (cur.isAir() || isTerrainGround(cur) || cur.is(Blocks.ANDESITE) || cur.is(Blocks.MOSSY_COBBLESTONE)
+                || cur.is(Blocks.MOSSY_STONE_BRICKS) || cur.is(Blocks.DIRT_PATH)) {
+            level.setBlock(new BlockPos(x, y, z), st, flags);
         }
     }
 

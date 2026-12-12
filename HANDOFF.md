@@ -5903,3 +5903,32 @@ Seed 2 (`0x99F8E7D6C5B4A321`, `forest_edge`, northern lake bay, 36 buildings, 11
 1. Build and spawn a few eggs, especially the bosses (Briarhold, Last Magistrate, Trial Warden, giants), which may expect their arena or controller and act oddly when spawned loose.
 
 ---
+
+### Session Log — 2026-12-12 (Claude: town placement, trees and bridges)
+
+**Context & Direction Check**
+- Jaime's playtest (Siltmere spawn town, Millreach worldgen town): the starter shed generated inside a bridge; tree clearing left floating log/leaf pieces and whole hanging elder-tree trunks; bridges were flat ragged decks; a house had no road to it and roofs were cut where two buildings overlapped. Jaime asked for our own people-planted trees (not the biome's) and realistic bridges.
+
+**Causes found**
+- Sheds, Ysolde's cottage and the Association fell back to `forcePlaceLot`, which ignored water, roads, bridges and other buildings (and reserved no gap), so forced lots landed on bridges and inside other houses (the cut roofs).
+- Lots placed by `tryPlaceLotNear` (sheds, stables, shrine, watchtowers, farmhouses, fillers) never got a road.
+- Tree guard: logs within footprint +2, on roads or the square were never walked, so trunks there kept their trunk but lost their leaves (bare birch posts); any tree touching persistent leaves was treated as an orchard tree, so our elder trees (persistent jungle leaves) were never removed; elder roots on stone tripped the "post on stone" check; a tree from a neighbour chunk that decorated first was cut by the house/road built over it, leaving its top hanging; trees crossing an unloaded chunk were removed only on the loaded side.
+- Bridges were painted blob tiles with a fixed deck at y 65–66 and fences on every ragged edge.
+
+**Changes Made**
+- `SettlementPlanner`: water crossings become straight `SettlementPlan.BridgeSpan`s (main road 5 wide stone, lanes 3 wide timber) painted bank to bank, deduped per crossing; road brushes no longer paint water. Lots must keep 3 blocks from bridge tiles and 2 from water (mill excepted) and stay off approach roads/footpaths. `forcePlaceLot` first searches up to 72 blocks with relaxed slope (9) before forcing, and a forced lot reserves its 2-block gap. New step 4l lays a footpath (`TILE_FOOTPATH`) from each door (`BuildingType.doorOutsideLocal`, kept in step with the recipes) to the nearest street with a block-resolution Dijkstra (radius 64) around lots, farms and hedges; a stream in the way gets a 1-wide footbridge span. Farm patches now check every block (a 1-wide path slipped between 2-block samples and was paved over). New step 8 plants trees (`PlantedTree`: up to 4 SQUARE, ~20–28 STREET along verges, YARD behind ~60% of homes) and picks `plantedSpecies`.
+- `SettlementPlan`: `TILE_FOOTPATH`, `BridgeSpan`, `PlantedTree`/`TreeKind`, `bridges`, `plantedTrees`, `plantedSpecies`, `bridgeAt`, `isTownTreeTrunk`, `isTownGreenery`; ASCII map shows `,` paths and `t` trees.
+- `SettlementTerrainBuilder`: new `placeBridgeColumn` (stone: brick deck with cracked/mossy mix, wall parapet, chiselled posts every 5, lanterns at ends and middle of long spans, full-width piers every 6 with corbels; timber: plank deck, log curbs and stringers, fences, log posts every 4, cross beams with legs every 5; slabs for half steps; ends buttressed), `placeFootpathColumn`, planted trees (`placePlantedTrees`: cherry / flowering azalea / silver birch / linden, never the palette's wild leaves; stone-slab planters in the square, moss patches on verges; base height from the plan so every chunk agrees).
+- `SettlementVegetationGuard` rewritten: town trees identified by plan position, not leaf persistence; trees removed only whole (deferred if they reach an unloaded chunk); leaves over town are followed back to their trunk; floating log clusters removed; persistent leaves outside hedges/orchards/planted crowns removed; glow-berry vines and other hanging plants go with the canopy; built-post check only for logs on built materials; `clear(..., beforeBuild)` treats every column as walkable for live builds.
+- `SettlementTreeCleanup`: re-queues a chunk 60 ticks later when a tree was deferred (up to 40 tries).
+- `SettlementStructurePieces.TerrainPiece`: clears wild trees in its chunk (reaching one chunk around) before laying roads and houses.
+- `SettlementGrading`: grades footpath columns too.
+- `tools/worldgen/bridge_tree_preview.py`: isometric preview of the bridges and tree species (`/mnt/project-files/previews/towns-2026-12-12/`).
+
+**Verification Executed**
+- Not compiled: the sandbox cannot reach `maven.minecraftforge.net`. Needs `build-main.bat` on the owner's PC.
+- Ran the real `SettlementPlanner`/`SettlementPlan` offline against stub Minecraft classes on synthetic river terrain: 60 towns (10 seeds × 6 river positions): 0 lots on or within 2 blocks of a bridge/water, 0 overlapping lots, every door reaches the square over streets/paths/bridges, plan 50–100 ms in a cold JVM.
+
+**Remaining Recommendations**
+1. Fresh world: check the spawn town for the shed (off the bridge, path to the lane), bridges at bank height with railings joined, footpaths, planted trees, and no floating logs/leaves; then fly to a worldgen town in a forest or elder-tree biome.
+2. Towns generated before this change keep their old blocks; new chunks of an old town use the new plan, so seams are possible there.
