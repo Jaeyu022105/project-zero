@@ -160,10 +160,6 @@ public final class ModCreativeTabs {
                         output.accept(ModItems.RANKING_BOARD.get());
                         output.accept(ModItems.ASSOCIATION_SIGN.get());
                         output.accept(ModItems.BOUNTY_SLIP.get());
-                        output.accept(ModItems.ASSOCIATION_RECEPTIONIST_SPAWN_EGG.get());
-                        output.accept(ModItems.ASSOCIATION_QUEST_CLERK_SPAWN_EGG.get());
-                        output.accept(ModItems.ASSOCIATION_APPRAISER_SPAWN_EGG.get());
-                        output.accept(ModItems.ASSOCIATION_LOUNGE_HUNTER_SPAWN_EGG.get());
                         output.accept(ModItems.SECT_POST.get());
                         output.accept(ModItems.CLEAR_BREATH_PILL.get());
                         output.accept(ModItems.STEADY_ROOT_PILL.get());
@@ -266,6 +262,19 @@ public final class ModCreativeTabs {
                         for (com.projectzero.magic.MagicElement e : com.projectzero.magic.MagicElement.values()) {
                             net.minecraft.world.item.Item wand = ModItems.testWand(e);
                             if (wand != null) output.accept(wand);
+                        }
+                    })
+                    .build());
+
+    /** "Project Zero: Spawn Eggs": one egg per mob, boss and NPC, for testing without /summon. */
+    public static final RegistryObject<CreativeModeTab> SPAWN_EGGS = TABS.register("spawn_eggs",
+            () -> CreativeModeTab.builder()
+                    .title(Component.translatable("itemGroup.projectzero.spawn_eggs"))
+                    .icon(() -> new ItemStack(ModSpawnEggs.HOUZHAN_SPAWN_EGG.get()))
+                    .withTabsBefore(TESTING.getKey())
+                    .displayItems((params, output) -> {
+                        for (java.util.function.Supplier<net.minecraft.world.item.Item> egg : ModSpawnEggs.ALL) {
+                            output.accept(egg.get());
                         }
                     })
                     .build());

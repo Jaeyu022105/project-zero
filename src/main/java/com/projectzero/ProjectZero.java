@@ -43,6 +43,7 @@ public final class ProjectZero {
         ModBlocks.BLOCKS.register(modBus);
         ModBlockEntities.BLOCK_ENTITIES.register(modBus);
         com.projectzero.registry.ModArmorMaterials.MATERIALS.register(modBus);
+        com.projectzero.registry.ModSpawnEggs.init();
         ModItems.ITEMS.register(modBus);
         com.projectzero.registry.ModSounds.SOUNDS.register(modBus);
         ModCreativeTabs.TABS.register(modBus);
