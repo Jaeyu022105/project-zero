@@ -16,15 +16,16 @@ import net.minecraft.util.Mth;
  * Duskborn (DESIGN-DOCUMENT §22f): the dead World Tree's elves, built in {@code tools/mobs/duskborn.py} (edit
  * there and re-run; it rewrites each GENERATED block and the textures). Tall and narrow with long swept ears,
  * ash-grey skin, ash-white hair, petrified-bark armour set with glowing amethyst. Four builds, each at its hitbox
- * height: Dusk Blade, Dusk Archer, Hexweaver, Dusk Warden. They move with a light, gliding step; hair, cloaks and
+ * height: Dusk Blade, Dusk Archer, Hexweaver, Dusk Warden, Duskborn Spellblade. They move with a light, gliding step; hair, cloaks and
  * robes trail on turns ({@link SecondaryMotion}); the Hexweaver's focus floats and turns over her palm. Attack
- * poses are in {@link DuskElfPoses}. (The Duskborn Spellblade is magic-team work and keeps {@link DuskbornRenderer}.)
+ * poses are in {@link DuskElfPoses}. (The Spellblade's behaviour is magic-team work; only its body is made here.)
  */
 public class DuskElfModel<T extends AbstractDuskbornEntity> extends HierarchicalModel<T> {
     public static final ModelLayerLocation BLADE = new ModelLayerLocation(ProjectZero.id("dusk_blade"), "main");
     public static final ModelLayerLocation ARCHER = new ModelLayerLocation(ProjectZero.id("dusk_archer"), "main");
     public static final ModelLayerLocation HEXWEAVER = new ModelLayerLocation(ProjectZero.id("hexweaver"), "main");
     public static final ModelLayerLocation WARDEN = new ModelLayerLocation(ProjectZero.id("dusk_warden"), "main");
+    public static final ModelLayerLocation SPELLBLADE = new ModelLayerLocation(ProjectZero.id("duskborn_spellblade"), "main");
 
     final ModelPart root;
     final ModelPart hips, torso, chest, neck, head, hair, hair2;
@@ -585,6 +586,144 @@ public class DuskElfModel<T extends AbstractDuskbornEntity> extends Hierarchical
                 PartPose.offsetAndRotation(0F, 9.42F, 0F, 0.05F, 0F, 0F));
         return LayerDefinition.create(mesh, 128, 128);
         // GENERATED-END dusk_warden
+    }
+
+    public static LayerDefinition createSpellbladeLayer() {
+        // GENERATED-START duskborn_spellblade (tools/mobs/duskborn.py)
+        MeshDefinition mesh = new MeshDefinition();
+        PartDefinition root = mesh.getRoot();
+        PartDefinition p_hips = root.addOrReplaceChild("hips", CubeListBuilder.create()
+                        .texOffs(47, 13).mirror(false).addBox(-2.96F, -1.3F, -1.74F, 5.92F, 3.04F, 3.48F)
+                        .texOffs(0, 31).mirror(false).addBox(-3.13F, -1.57F, -1.91F, 6.26F, 1.04F, 3.83F)
+                        .texOffs(70, 45).mirror(false).addBox(-0.52F, -1.65F, -2.09F, 1.04F, 1.04F, 0.35F)
+                        .texOffs(23, 31).mirror(false).addBox(-3.22F, -0.52F, -2.09F, 6.44F, 0.7F, 4.18F),
+                PartPose.offsetAndRotation(0F, 11.65F, 0F, 0F, 0F, 0F));
+        PartDefinition p_left_thigh = p_hips.addOrReplaceChild("left_thigh", CubeListBuilder.create()
+                        .texOffs(90, 0).mirror(false).addBox(-1.3F, -0.43F, -1.39F, 2.61F, 5.92F, 2.78F),
+                PartPose.offsetAndRotation(1.57F, 1.22F, 0F, -0.04F, 0F, -0.03F));
+        PartDefinition p_left_shin = p_left_thigh.addOrReplaceChild("left_shin", CubeListBuilder.create()
+                        .texOffs(68, 13).mirror(false).addBox(-1.13F, 0F, -1.22F, 2.26F, 4.7F, 2.44F)
+                        .texOffs(48, 31).mirror(false).addBox(-1.3F, 0.35F, -1.48F, 2.61F, 4F, 1.04F),
+                PartPose.offsetAndRotation(0F, 5.39F, 0F, 0.08F, 0F, 0F));
+        p_left_shin.addOrReplaceChild("left_foot", CubeListBuilder.create()
+                        .texOffs(59, 31).mirror(false).addBox(-1.22F, 0F, -2.26F, 2.44F, 1.22F, 3.48F)
+                        .texOffs(23, 51).mirror(false).addBox(-0.87F, 0.26F, -2.96F, 1.74F, 0.87F, 0.87F),
+                PartPose.offsetAndRotation(0F, 4.52F, 0F, -0.04F, 0F, 0F));
+        PartDefinition p_right_thigh = p_hips.addOrReplaceChild("right_thigh", CubeListBuilder.create()
+                        .texOffs(103, 0).mirror().addBox(-1.3F, -0.43F, -1.39F, 2.61F, 5.92F, 2.78F),
+                PartPose.offsetAndRotation(-1.57F, 1.22F, 0F, -0.04F, 0F, 0.03F));
+        PartDefinition p_right_shin = p_right_thigh.addOrReplaceChild("right_shin", CubeListBuilder.create()
+                        .texOffs(81, 13).mirror().addBox(-1.13F, 0F, -1.22F, 2.26F, 4.7F, 2.44F)
+                        .texOffs(74, 31).mirror().addBox(-1.3F, 0.35F, -1.48F, 2.61F, 4F, 1.04F),
+                PartPose.offsetAndRotation(0F, 5.39F, 0F, 0.08F, 0F, 0F));
+        p_right_shin.addOrReplaceChild("right_foot", CubeListBuilder.create()
+                        .texOffs(85, 31).mirror().addBox(-1.22F, 0F, -2.26F, 2.44F, 1.22F, 3.48F)
+                        .texOffs(30, 51).mirror().addBox(-0.87F, 0.26F, -2.96F, 1.74F, 0.87F, 0.87F),
+                PartPose.offsetAndRotation(0F, 4.52F, 0F, -0.04F, 0F, 0F));
+        PartDefinition p_torso = p_hips.addOrReplaceChild("torso", CubeListBuilder.create()
+                        .texOffs(0, 13).mirror(false).addBox(-2.61F, -4.35F, -1.57F, 5.22F, 4.52F, 3.13F),
+                PartPose.offsetAndRotation(0F, -1.3F, 0F, 0.02F, 0F, 0F));
+        PartDefinition p_chest = p_torso.addOrReplaceChild("chest", CubeListBuilder.create()
+                        .texOffs(67, 0).mirror(false).addBox(-3.31F, -5.65F, -1.83F, 6.61F, 5.74F, 3.65F)
+                        .texOffs(100, 31).mirror(false).addBox(-3.13F, -5.39F, -2.26F, 6.26F, 4.52F, 0.7F)
+                        .texOffs(117, 31).mirror(false).addBox(-0.35F, -5.39F, -2.44F, 0.7F, 4.52F, 0.26F)
+                        .texOffs(77, 45).mirror(false).addBox(-0.78F, -4.35F, -2.61F, 1.57F, 1.57F, 0.43F)
+                        .texOffs(0, 23).mirror(false).addBox(-1.39F, -5.57F, -2.52F, 2.78F, 5.39F, 0.35F)
+                        .texOffs(68, 38).mirror(false).addBox(-0.22F, -5.05F, -2.65F, 0.43F, 4F, 0.17F),
+                PartPose.offsetAndRotation(0F, -4.35F, 0F, 0F, 0F, 0F));
+        PartDefinition p_neck = p_chest.addOrReplaceChild("neck", CubeListBuilder.create()
+                        .texOffs(15, 45).mirror(false).addBox(-0.87F, -1.57F, -0.87F, 1.74F, 1.74F, 1.74F),
+                PartPose.offsetAndRotation(0F, -5.65F, -0.17F, 0F, 0F, 0F));
+        PartDefinition p_head = p_neck.addOrReplaceChild("head", CubeListBuilder.create()
+                        .texOffs(23, 0).mirror(false).addBox(-2.09F, -5.05F, -2.44F, 4.18F, 5.05F, 4.52F)
+                        .texOffs(24, 45).mirror(false).addBox(-1.39F, -0.87F, -2.78F, 2.78F, 1.04F, 1.04F)
+                        .texOffs(37, 51).mirror(false).addBox(-2.17F, -3.39F, -2.57F, 4.35F, 0.43F, 0.26F)
+                        .texOffs(50, 51).mirror(false).addBox(-1.74F, -2.96F, -2.52F, 1.22F, 0.52F, 0.17F)
+                        .texOffs(57, 51).mirror().addBox(0.52F, -2.96F, -2.52F, 1.22F, 0.52F, 0.17F)
+                        .texOffs(84, 45).mirror(false).addBox(-0.35F, -2.78F, -2.87F, 0.7F, 1.39F, 0.52F)
+                        .texOffs(9, 23).mirror(false).addBox(-2.26F, -5.39F, -2.09F, 4.52F, 1.39F, 4.7F)
+                        .texOffs(30, 23).mirror(false).addBox(-2.35F, -4.35F, 0F, 4.7F, 4F, 2.61F)
+                        .texOffs(73, 38).mirror(false).addBox(-2.26F, -1.22F, -2.61F, 4.52F, 1.39F, 2.09F)
+                        .texOffs(64, 51).mirror(false).addBox(-2.26F, -5.13F, -2.52F, 4.52F, 0.61F, 0.35F)
+                        .texOffs(77, 51).mirror(false).addBox(-0.35F, -5.22F, -2.7F, 0.7F, 0.7F, 0.26F),
+                PartPose.offsetAndRotation(0F, -1.39F, 0F, 0F, 0F, 0F));
+        p_head.addOrReplaceChild("left_ear", CubeListBuilder.create()
+                        .texOffs(0, 38).mirror(false).addBox(-0.26F, -0.7F, 0F, 0.52F, 1.39F, 3.83F)
+                        .texOffs(89, 45).mirror(false).addBox(-0.22F, -1.22F, 2.61F, 0.43F, 0.7F, 1.57F),
+                PartPose.offsetAndRotation(2F, -2.78F, 0.17F, 0.45F, 0.55F, 0F));
+        p_head.addOrReplaceChild("right_ear", CubeListBuilder.create()
+                        .texOffs(11, 38).mirror().addBox(-0.26F, -0.7F, 0F, 0.52F, 1.39F, 3.83F)
+                        .texOffs(96, 45).mirror().addBox(-0.22F, -1.22F, 2.61F, 0.43F, 0.7F, 1.57F),
+                PartPose.offsetAndRotation(-2F, -2.78F, 0.17F, 0.45F, -0.55F, 0F));
+        PartDefinition p_hair = p_head.addOrReplaceChild("hair", CubeListBuilder.create()
+                        .texOffs(47, 23).mirror(false).addBox(-2.09F, 0F, -0.52F, 4.18F, 4.35F, 1.04F),
+                PartPose.offsetAndRotation(0F, -2.61F, 2.44F, 0.12F, 0F, 0F));
+        p_hair.addOrReplaceChild("hair_2", CubeListBuilder.create()
+                        .texOffs(22, 38).mirror(false).addBox(-1.74F, 0F, -0.52F, 3.48F, 3.48F, 1.04F),
+                PartPose.offsetAndRotation(0F, 4.18F, 0F, 0.05F, 0F, 0F));
+        PartDefinition p_left_arm = p_chest.addOrReplaceChild("left_arm", CubeListBuilder.create()
+                        .texOffs(21, 13).mirror(false).addBox(-1.04F, -1.04F, -1.13F, 2.09F, 5.39F, 2.26F),
+                PartPose.offsetAndRotation(4F, -4.78F, 0F, 0F, 0F, -0.06F));
+        PartDefinition p_left_forearm = p_left_arm.addOrReplaceChild("left_forearm", CubeListBuilder.create()
+                        .texOffs(62, 23).mirror(false).addBox(-0.87F, 0F, -0.96F, 1.74F, 4.35F, 1.91F)
+                        .texOffs(35, 38).mirror(false).addBox(-1.13F, 0.52F, -1.22F, 2.26F, 2.96F, 2.44F)
+                        .texOffs(71, 23).mirror(false).addBox(-1.22F, 0.35F, -1.3F, 2.44F, 3.48F, 2.61F)
+                        .texOffs(90, 38).mirror(false).addBox(-1.3F, 0.87F, -0.87F, 0.17F, 2.44F, 1.74F)
+                        .texOffs(82, 51).mirror(false).addBox(-0.78F, 1.04F, -1.39F, 1.57F, 0.35F, 0.17F)
+                        .texOffs(89, 51).mirror(false).addBox(-0.78F, 2.26F, -1.39F, 1.57F, 0.35F, 0.17F),
+                PartPose.offsetAndRotation(0F, 4.87F, 0F, -0.12F, 0F, 0F));
+        PartDefinition p_left_hand = p_left_forearm.addOrReplaceChild("left_hand", CubeListBuilder.create()
+                        .texOffs(97, 38).mirror(false).addBox(-0.78F, 0F, -0.87F, 1.57F, 2.09F, 1.74F)
+                        .texOffs(103, 45).mirror(false).addBox(-0.7F, 1.91F, -0.78F, 1.39F, 0.87F, 1.57F),
+                PartPose.offsetAndRotation(0F, 4.35F, 0F, 0F, 0F, 0F));
+        PartDefinition p_focus = p_left_hand.addOrReplaceChild("focus", CubeListBuilder.create()
+                        .texOffs(112, 45).mirror(false).addBox(-0.43F, -0.78F, -0.43F, 0.87F, 1.57F, 0.87F),
+                PartPose.offsetAndRotation(0F, 2.61F, -1.22F, 0F, 0F, 0F));
+        p_focus.addOrReplaceChild("focus_facet", CubeListBuilder.create()
+                        .texOffs(117, 45).mirror(false).addBox(-0.35F, -0.52F, -0.35F, 0.7F, 1.04F, 0.7F),
+                PartPose.offsetAndRotation(0F, 0F, 0F, 0F, 0.785F, 0F));
+        p_left_arm.addOrReplaceChild("left_mantle", CubeListBuilder.create()
+                        .texOffs(94, 13).mirror(false).addBox(-1.48F, -0.52F, -1.57F, 2.96F, 3.13F, 3.13F)
+                        .texOffs(35, 45).mirror(false).addBox(-1.3F, -0.78F, -1.39F, 2.61F, 0.7F, 2.78F),
+                PartPose.offsetAndRotation(0.17F, -1.13F, 0F, 0F, 0F, 0.15F));
+        PartDefinition p_right_arm = p_chest.addOrReplaceChild("right_arm", CubeListBuilder.create()
+                        .texOffs(34, 13).mirror().addBox(-1.04F, -1.04F, -1.13F, 2.09F, 5.39F, 2.26F),
+                PartPose.offsetAndRotation(-4F, -4.78F, 0F, 0F, 0F, 0.06F));
+        PartDefinition p_right_forearm = p_right_arm.addOrReplaceChild("right_forearm", CubeListBuilder.create()
+                        .texOffs(84, 23).mirror().addBox(-0.87F, 0F, -0.96F, 1.74F, 4.35F, 1.91F)
+                        .texOffs(48, 38).mirror().addBox(-1.13F, 0.52F, -1.22F, 2.26F, 2.96F, 2.44F),
+                PartPose.offsetAndRotation(0F, 4.87F, 0F, -0.12F, 0F, 0F));
+        PartDefinition p_right_hand = p_right_forearm.addOrReplaceChild("right_hand", CubeListBuilder.create()
+                        .texOffs(106, 38).mirror().addBox(-0.78F, 0F, -0.87F, 1.57F, 2.09F, 1.74F)
+                        .texOffs(0, 51).mirror().addBox(-0.7F, 1.91F, -0.78F, 1.39F, 0.87F, 1.57F),
+                PartPose.offsetAndRotation(0F, 4.35F, 0F, 0F, 0F, 0F));
+        PartDefinition p_weapon = p_right_hand.addOrReplaceChild("weapon", CubeListBuilder.create()
+                        .texOffs(48, 45).mirror(false).addBox(-0.39F, -0.39F, -0.87F, 0.78F, 0.78F, 2.26F)
+                        .texOffs(96, 51).mirror(false).addBox(-0.43F, -0.43F, 1.39F, 0.87F, 0.87F, 0.87F)
+                        .texOffs(101, 51).mirror(false).addBox(-1.22F, -0.43F, -1.3F, 2.44F, 0.87F, 0.43F)
+                        .texOffs(9, 51).mirror(false).addBox(-0.52F, -0.78F, -1.39F, 1.04F, 1.57F, 0.61F)
+                        .texOffs(0, 0).mirror(false).addBox(-0.22F, -0.61F, -11.31F, 0.43F, 1.22F, 9.92F)
+                        .texOffs(44, 0).mirror(false).addBox(-0.26F, -0.22F, -10.79F, 0.52F, 0.43F, 9.05F),
+                PartPose.offsetAndRotation(0F, 1.22F, 0F, 0.6F, 0F, 0F));
+        p_weapon.addOrReplaceChild("weapon_tip", CubeListBuilder.create()
+                        .texOffs(16, 51).mirror(false).addBox(-0.17F, -0.39F, -1.39F, 0.35F, 0.78F, 1.39F),
+                PartPose.offsetAndRotation(0F, 0F, -11.31F, 0F, 0F, 0F));
+        p_right_arm.addOrReplaceChild("right_mantle", CubeListBuilder.create()
+                        .texOffs(109, 13).mirror().addBox(-1.48F, -0.52F, -1.57F, 2.96F, 3.13F, 3.13F)
+                        .texOffs(57, 45).mirror().addBox(-1.3F, -0.78F, -1.39F, 2.61F, 0.7F, 2.78F),
+                PartPose.offsetAndRotation(-0.17F, -1.13F, 0F, 0F, 0F, -0.15F));
+        PartDefinition p_cloak = p_chest.addOrReplaceChild("cloak", CubeListBuilder.create()
+                        .texOffs(93, 23).mirror(false).addBox(-3.13F, 0F, -0.26F, 6.26F, 5.57F, 0.52F),
+                PartPose.offsetAndRotation(0F, -5.39F, 1.91F, 0.08F, 0F, 0F));
+        p_cloak.addOrReplaceChild("cloak_2", CubeListBuilder.create()
+                        .texOffs(0, 45).mirror(false).addBox(-2.78F, 0F, -0.26F, 5.57F, 4F, 0.52F)
+                        .texOffs(110, 51).mirror(false).addBox(-2.61F, 3.48F, -0.35F, 5.22F, 0.35F, 0.17F),
+                PartPose.offsetAndRotation(0F, 5.39F, 0F, 0.05F, 0F, 0F));
+        p_hips.addOrReplaceChild("sash_tail", CubeListBuilder.create()
+                        .texOffs(61, 38).mirror(false).addBox(-0.52F, 0F, -0.17F, 1.04F, 4.35F, 0.35F),
+                PartPose.offsetAndRotation(-2.26F, 0.17F, -2F, 0.05F, 0F, 0.2F));
+        return LayerDefinition.create(mesh, 128, 128);
+        // GENERATED-END duskborn_spellblade
     }
 
     @Override

@@ -108,10 +108,24 @@ public final class ClientWyvernInput {
             attackRepeat = HOLD_ATTACK_INTERVAL;
             ModNetwork.sendToServer(new WyvernAttackPacket(WyvernAttackPacket.PRIMARY));
         }
-        if (!screenOpen && ModKeyBindings.MOUNT_FIREBALL.isDown() && fireRepeat == 0) {
+        if (!screenOpen && fireKeyHeld(mc) && fireRepeat == 0) {
             fireRepeat = HOLD_FIRE_INTERVAL;
             ModNetwork.sendToServer(new WyvernAttackPacket(WyvernAttackPacket.FIREBALL));
         }
+    }
+
+    /**
+     * R is shared with preset cycling, and only one of two mappings on the same key is guaranteed to see it,
+     * so also read the physical key: holding it keeps the flame stream pouring (owner, 2026-12-12).
+     */
+    private static boolean fireKeyHeld(Minecraft mc) {
+        if (ModKeyBindings.MOUNT_FIREBALL.isDown()) return true;
+        com.mojang.blaze3d.platform.InputConstants.Key key = ModKeyBindings.MOUNT_FIREBALL.getKey();
+        if (key.getType() != com.mojang.blaze3d.platform.InputConstants.Type.KEYSYM
+                || key.getValue() == com.mojang.blaze3d.platform.InputConstants.UNKNOWN.getValue()) {
+            return false;
+        }
+        return com.mojang.blaze3d.platform.InputConstants.isKeyDown(mc.getWindow().getWindow(), key.getValue());
     }
 
     /** Ticks between repeated rider attacks while the button is held (the server's cooldowns still apply). */

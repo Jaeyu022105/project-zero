@@ -4,7 +4,8 @@ Run from the repo root:  python tools/mobs/duskborn.py [--preview DIR]
 
 Writes one createXxxLayer() body per build into client/mob/DuskElfModel.java (between the GENERATED-START/END
 markers named after the build) and textures/entity/<name>.png + <name>_glow.png.
-The Duskborn Spellblade is another team member's magic work and keeps its own renderer (DuskbornRenderer).
+The Duskborn Spellblade's behaviour (counter, ward, blink, Dusk Lance) is another team member's magic work;
+only its body and skin are made here (owner 2026-12-12: it was still a flat placeholder skin).
 
 Our elves of the dead World Tree, turned when it died: tall and narrow, ash-grey skin, long ears swept back
 and up, ash-white hair worn long, amber eyes that glow. They wear armour of petrified bark (grey-brown, cracked
@@ -14,6 +15,8 @@ like stone) set with amethyst that glows faintly, over deep dusk-violet cloth.
                edged in amethyst
   dusk_archer  a hood and bark bracers, a quiver on the back, a tall recurved bow of dark wood with amethyst tips
   hexweaver    long split robes, a circlet of petrified twigs, an amethyst focus that floats over the left palm
+  duskborn_spellblade  a duelist-caster: high collar and a short split mantle, a straight sword with a glowing
+               rune fuller, a rune bracer on the casting arm and a small hex shard circling that palm
   dusk_warden  a head taller, heavy petrified-bark plate grown through with amethyst crystals, a crested great
                helm, a two-handed bark glaive with a crystal blade
 """
@@ -40,6 +43,7 @@ BUILDS = {
     "dusk_archer": (1.90, (128, 128)),
     "hexweaver": (1.95, (128, 128)),
     "dusk_warden": (2.35, (128, 128)),
+    "duskborn_spellblade": (1.90, (128, 128)),
 }
 
 PAL = {
@@ -189,6 +193,44 @@ def build(v: str) -> Part:
         f.box("amethyst", -0.9, -1.4, -0.9, 1.8, 2.8, 1.8)
         f.add(Part("focus_facet", (0, 0, 0), (0, 0.785, 0))).box("amethyst", -0.7, -0.9, -0.7, 1.4, 1.8, 1.4)
 
+    elif v == "duskborn_spellblade":
+        head.box("cloth_dark", -2.6, -1.4, -3.0, 5.2, 1.6, 2.4)                   # high collar up to the jaw
+        head.box("bark", -2.6, -5.9, -2.9, 5.2, 0.7, 0.4)                         # bark brow band
+        head.box("amethyst", -0.4, -6.0, -3.1, 0.8, 0.8, 0.3)                     # band stone
+        chest.box("cloth_dark", -1.6, -6.4, -2.9, 3.2, 6.2, 0.4)                  # front panel over the cuirass
+        chest.box("amethyst", -0.25, -5.8, -3.05, 0.5, 4.6, 0.2)                  # rune line down the panel
+        hips.box("cloth", -3.7, -0.6, -2.4, 7.4, 0.8, 4.8)                        # sash
+        sash = hips.add(Part("sash_tail", (-2.6, 0.2, -2.3), (0.05, 0, 0.2)))
+        sash.box("cloth", -0.6, 0, -0.2, 1.2, 5.0, 0.4)
+        for side, s in (("left", 1), ("right", -1)):                             # split mantle, one flap per shoulder
+            m = side == "right"
+            pd = P[f"{side}_arm"].add(Part(f"{side}_mantle", (s * 0.2, -1.3, 0), (0, 0, s * 0.15)))
+            pd.box("cloth_dark", -1.7, -0.6, -1.8, 3.4, 3.6, 3.6, m)
+            pd.box("bark", -1.5, -0.9, -1.6, 3.0, 0.8, 3.2, m)
+        cloak = chest.add(Part("cloak", (0, -6.2, 2.2), (0.08, 0, 0)))
+        cloak.box("cloth_dark", -3.6, 0, -0.3, 7.2, 6.4, 0.6)
+        cloak2 = cloak.add(Part("cloak_2", (0, 6.2, 0), (0.05, 0, 0)))
+        cloak2.box("cloth", -3.2, 0, -0.3, 6.4, 4.6, 0.6)
+        cloak2.box("amethyst", -3.0, 4.0, -0.4, 6.0, 0.4, 0.2)                    # glowing hem
+        lf = P["left_forearm"]
+        lf.box("bark", -1.4, 0.4, -1.5, 2.8, 4.0, 3.0, False)                    # rune bracer on the casting arm
+        lf.box("amethyst", -1.5, 1.0, -1.0, 0.2, 2.8, 2.0, False)
+        lf.box("amethyst", -0.9, 1.2, -1.6, 1.8, 0.4, 0.2, False)
+        lf.box("amethyst", -0.9, 2.6, -1.6, 1.8, 0.4, 0.2, False)
+        f = lh.add(Part("focus", (0, 3.0, -1.4), (0, 0, 0)))                     # small hex shard over the palm
+        f.box("amethyst", -0.5, -0.9, -0.5, 1.0, 1.8, 1.0)
+        f.add(Part("focus_facet", (0, 0, 0), (0, 0.785, 0))).box("amethyst", -0.4, -0.6, -0.4, 0.8, 1.2, 0.8)
+        # straight duelling sword with a rune fuller, a ring guard and a crystal pommel
+        w = rh.add(Part("weapon", (0, 1.4, 0), (0.6, 0, 0)))
+        w.box("leather", -0.45, -0.45, -1.0, 0.9, 0.9, 2.6)
+        w.box("amethyst", -0.5, -0.5, 1.6, 1.0, 1.0, 1.0)                        # pommel stone
+        w.box("bark_dark", -1.4, -0.5, -1.5, 2.8, 1.0, 0.5)                      # cross guard
+        w.box("bark", -0.6, -0.9, -1.6, 1.2, 1.8, 0.7)
+        w.box("metal", -0.25, -0.7, -13.0, 0.5, 1.4, 11.4)                      # blade
+        w.box("amethyst", -0.3, -0.25, -12.4, 0.6, 0.5, 10.4)                   # glowing fuller
+        tip = w.add(Part("weapon_tip", (0, 0, -13.0), (0, 0, 0)))
+        tip.box("metal", -0.2, -0.45, -1.6, 0.4, 0.9, 1.6)
+
     elif v == "dusk_warden":
         chest.box("bark", -4.6, -6.8, -2.9, 9.2, 6.4, 5.8)                       # heavy plate over everything
         chest.box("bark_dark", -4.8, -1.2, -3.0, 9.6, 1.2, 6.0)
@@ -226,7 +268,7 @@ def build(v: str) -> Part:
 
 def fit(root: Part, target_px: float):
     tr = world_transforms(root, {})
-    skip = ("weapon", "bow", "quiver", "focus", "crest", "twig", "cloak", "hair")
+    skip = ("weapon", "bow", "quiver", "focus", "crest", "twig", "cloak", "hair", "sash")
     top = min(point(tr, p.name, (b.x, b.y, b.z))[1] for p in root.walk()
               if p.name in tr and not p.name.startswith(skip) for b in p.boxes)
     k = target_px / (24.0 - top)

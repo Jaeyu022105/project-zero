@@ -115,6 +115,25 @@ public final class WyvernRidingRules {
     /** Stamina regenerated per tick while grounded or in water. */
     public static final float STAMINA_REGEN_GROUND = 2.50F;
 
+    // ---- rider flame stream (hold R; owner 2026-12-12: keep shooting until it runs out of fire)
+    /** Full fire reserve. */
+    public static final float MAX_FIRE = 100.0F;
+    /** Fire per bolt: 20 bolts, a bolt every 3 ticks, so a full reserve pours for about 3 seconds. */
+    public static final float FIRE_COST_PER_BOLT = 5.0F;
+    public static final int FIRE_STREAM_INTERVAL = 3;
+    /** Fire refilled per tick once the stream has stopped for FIRE_REGEN_DELAY ticks (empty to full ~5 s). */
+    public static final float FIRE_REGEN = 1.0F;
+    public static final int FIRE_REGEN_DELAY = 20;
+    /** After running dry the wyvern can't breathe again until this much fire is back. */
+    public static final float FIRE_RESUME = 35.0F;
+    /** The client repeats the fire packet every 4 ticks while R is held; this covers the gap. */
+    public static final int FIRE_HOLD_GRACE = 6;
+    /** Per-bolt damage as a multiple of attack damage (the single rider fireball was 1.15). */
+    public static final float FIRE_STREAM_DAMAGE = 0.45F;
+    public static final double FIRE_STREAM_KNOCKBACK = 0.15;
+    public static final float FIRE_STREAM_SPEED = 2.6F;
+    public static final float FIRE_STREAM_SPREAD = 2.5F;
+
     // ---- hover (hold back while flying): stop in the air, jump flaps upward
     /** Forward speed kept per tick while braking into a hover. */
     public static final double HOVER_SPEED_DRAG = 0.90;
