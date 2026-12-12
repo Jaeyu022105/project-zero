@@ -411,7 +411,8 @@ public final class EnemyAttackController {
         EnemyAttack.ProjectileSpec spec = atk.projectile();
         if (spec == null) return;
 
-        Vec3 origin = new Vec3(mob.getX(), mob.getEyeY() - 0.15, mob.getZ());
+        Vec3 customOrigin = owner.customProjectileOrigin(atk);
+        Vec3 origin = customOrigin != null ? customOrigin : new Vec3(mob.getX(), mob.getEyeY() - 0.15, mob.getZ());
         Vec3 customAim = owner.customAimDirection(atk);
         Vec3 aimDir;
         if (customAim != null && customAim.lengthSqr() > 1.0E-5) {

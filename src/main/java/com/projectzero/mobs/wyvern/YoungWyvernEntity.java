@@ -2078,6 +2078,26 @@ public class YoungWyvernEntity extends Monster implements EnemyAttackMob, Ownabl
         return null;
     }
 
+    /**
+     * Fire leaves the mouth, not the middle of the body (which put the bolt at the rider's chest). The jaw tip
+     * sits about 2.6 model blocks ahead of and 0.36 above the body's turning centre at rest (tools/mobs/wyvern.py),
+     * times the render scale; in free flight it follows the nose pitch.
+     */
+    @Override
+    public @Nullable Vec3 customProjectileOrigin(EnemyAttack attack) {
+        if (attack.projectile() == null) return null;
+        float s = visualScale();
+        boolean flying = getControllingPassenger() != null && serverFreeFlight && canFly();
+        Vec3 nose = Vec3.directionFromRotation(flying ? tiltPitch : 0.0F, flying ? this.getYRot() : this.yBodyRot);
+        double reach = 2.6 * s;
+        LivingEntity target = this.getTarget();
+        if (target != null) {
+            // Never spawn the bolt past a target standing under the wyvern's chin.
+            reach = Math.min(reach, Math.max(0.6, Math.sqrt(this.distanceToSqr(target)) * 0.5));
+        }
+        return this.position().add(0.0, stuntPivotHeight() + 0.36 * s, 0.0).add(nose.scale(reach));
+    }
+
     @Override
     public boolean lockFacingDuringAttack() {
         return !this.isVehicle();

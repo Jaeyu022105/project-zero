@@ -17,6 +17,7 @@ import net.minecraft.world.entity.projectile.ThrowableProjectile;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
+import net.minecraft.world.phys.Vec3;
 
 /**
  * Fiery wyvern breath bolt (applies Burn, zero block damage).
@@ -50,7 +51,7 @@ public class WyvernBoltEntity extends ThrowableProjectile implements ParryablePr
     public void tick() {
         super.tick();
         if (this.level().isClientSide) {
-            this.level().addParticle(ParticleTypes.FLAME, this.getX(), this.getY(), this.getZ(), 0, 0, 0);
+            trailParticles();
         } else if (++ageTicks > 120) {
             this.discard();
         }
@@ -92,10 +93,44 @@ public class WyvernBoltEntity extends ThrowableProjectile implements ParryablePr
         }
     }
 
+    /**
+     * Client trail: a puff of flame at the mouth on launch, then licking flames, drifting smoke and the odd
+     * falling ember along the path (the bolt itself is drawn by FlameBoltRenderer).
+     */
+    private void trailParticles() {
+        Level lvl = this.level();
+        Vec3 v = this.getDeltaMovement();
+        double x = this.getX(), y = this.getY() + this.getBbHeight() * 0.5, z = this.getZ();
+        if (this.tickCount == 1) {
+            for (int i = 0; i < 10; i++) {
+                lvl.addParticle(ParticleTypes.FLAME, x, y, z, v.x * 0.25 + rnd(0.08), v.y * 0.25 + rnd(0.08),
+                        v.z * 0.25 + rnd(0.08));
+            }
+            lvl.addParticle(ParticleTypes.LARGE_SMOKE, x, y, z, v.x * 0.1, 0.02, v.z * 0.1);
+        }
+        for (int i = 0; i < 3; i++) {
+            double t = i / 3.0;
+            lvl.addParticle(ParticleTypes.FLAME, x - v.x * t + rnd(0.12), y - v.y * t + rnd(0.12), z - v.z * t + rnd(0.12),
+                    rnd(0.015), rnd(0.015), rnd(0.015));
+        }
+        if (this.tickCount % 2 == 0) {
+            lvl.addParticle(ParticleTypes.SMOKE, x - v.x * 0.8, y - v.y * 0.8, z - v.z * 0.8, rnd(0.01), 0.02, rnd(0.01));
+        }
+        if (this.random.nextInt(5) == 0) {
+            lvl.addParticle(ParticleTypes.LAVA, x, y, z, 0, 0, 0);
+        }
+    }
+
+    private double rnd(double spread) {
+        return (this.random.nextDouble() - 0.5) * 2.0 * spread;
+    }
+
     private void burst() {
         if (this.level() instanceof ServerLevel sLevel) {
-            sLevel.sendParticles(ParticleTypes.FLAME, this.getX(), this.getY(), this.getZ(),
-                    14, 0.35, 0.35, 0.35, 0.08);
+            double y = this.getY() + this.getBbHeight() * 0.5;
+            sLevel.sendParticles(ParticleTypes.FLAME, this.getX(), y, this.getZ(), 28, 0.45, 0.45, 0.45, 0.12);
+            sLevel.sendParticles(ParticleTypes.LAVA, this.getX(), y, this.getZ(), 6, 0.3, 0.3, 0.3, 0.0);
+            sLevel.sendParticles(ParticleTypes.LARGE_SMOKE, this.getX(), y, this.getZ(), 8, 0.4, 0.3, 0.4, 0.03);
             sLevel.playSound(null, this.blockPosition(), SoundEvents.FIRECHARGE_USE,
                     SoundSource.HOSTILE, 0.9F, 0.9F);
         }

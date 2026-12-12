@@ -74,6 +74,11 @@ public interface EnemyAttackMob {
         return null;
     }
 
+    /** Optional world position projectiles leave from (e.g. a wyvern's mouth); null means eye height at the centre. */
+    default @Nullable net.minecraft.world.phys.Vec3 customProjectileOrigin(EnemyAttack attack) {
+        return null;
+    }
+
     /** Whether the controller should lock the mob's facing during SIGNAL/STRIKE/END_POSE/RECOVER. */
     default boolean lockFacingDuringAttack() {
         return true;

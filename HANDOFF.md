@@ -5878,3 +5878,9 @@ Seed 2 (`0x99F8E7D6C5B4A321`, `forest_edge`, northern lake bay, 36 buildings, 11
 **Remaining Recommendations**
 - In game: check each kin mob's attack poses read well on the new joints (especially the Scavenger, whose arms are forelegs, and the Gull-wraith wings), the Cutter's held stolen item position, and the Warden seals vs. hitbox parts.
 - Still open from the 12-11 review: vault mini-bosses have no move sets; orphaned red-world piece classes; civ tiers 2–4 data only.
+
+**Follow-up (same day): wyvern fire bolt**
+- `WyvernBoltRenderer` drew a vanilla fire-charge item sprite; `DuskBoltRenderer` an amethyst shard. Both replaced by `FlameBoltRenderer` (flickering spinning core, additive halo, 10-puff comet tail that cools along the flight; sprites from `tools/textures/fire_bolts.py`).
+- `WyvernBoltEntity`: launch puff, flame/smoke/ember trail, bigger impact burst.
+- Fire now leaves the wyvern's mouth: new `EnemyAttackMob.customProjectileOrigin` (default null), `YoungWyvernEntity` returns the jaw tip (2.6 × render scale ahead, follows nose pitch in free flight, clamped so it never spawns past a close target). Before, bolts spawned at the body centre (the rider's chest).
+- Not compiled here (no Forge maven access).

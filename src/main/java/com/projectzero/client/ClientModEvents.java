@@ -90,9 +90,9 @@ public final class ClientModEvents {
         event.registerEntityRenderer(ModEntities.DUSK_WARDEN.get(),
                 com.projectzero.client.mob.DuskElfRenderer.factory(com.projectzero.client.mob.DuskElfModel.WARDEN, "dusk_warden", 0.7F,
                         com.projectzero.mobs.duskborn.DuskbornRules.WARDEN_SCALE));
-        event.registerEntityRenderer(ModEntities.DUSK_BOLT.get(), com.projectzero.client.mob.DuskBoltRenderer::new);
+        event.registerEntityRenderer(ModEntities.DUSK_BOLT.get(), com.projectzero.client.mob.FlameBoltRenderer.duskBolt());
         event.registerEntityRenderer(ModEntities.YOUNG_WYVERN.get(), com.projectzero.client.mob.YoungWyvernRenderer::new);
-        event.registerEntityRenderer(ModEntities.WYVERN_BOLT.get(), com.projectzero.client.mob.WyvernBoltRenderer::new);
+        event.registerEntityRenderer(ModEntities.WYVERN_BOLT.get(), com.projectzero.client.mob.FlameBoltRenderer.wyvernFire());
         event.registerEntityRenderer(ModEntities.MONOLITH_GIANT.get(), com.projectzero.client.mob.MonolithGiantRenderer::new);
         event.registerEntityRenderer(ModEntities.SKYRIDGE_COLOSSUS.get(), com.projectzero.client.mob.SkyridgeColossusRenderer::new);
         event.registerEntityRenderer(ModEntities.BRIARHOLD.get(), com.projectzero.client.mob.BriarholdRenderer::new);
