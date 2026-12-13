@@ -6018,7 +6018,7 @@ Seed 2 (`0x99F8E7D6C5B4A321`, `forest_edge`, northern lake bay, 36 buildings, 11
 
 **Remaining Recommendations**
 - Jaime: `build-main.bat`, then the in-game checks from sl-3 Task 1 and Task 4.
-- Next Gemini prompt: `prompts/gemini-civ-streaming-houzhan-polish.md`.
+- Next Gemini prompt: `prompts/gemini-civ-reach-gate-spawning.md` (in the project files folder): Tier 2–4 towns whole in worldgen, §23b gate spawning, red gate break chunk ticket.
 
 ---
 
