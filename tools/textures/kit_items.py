@@ -60,6 +60,9 @@ MAT = {   # name -> (base colour, pattern)
     "pill_gold": ((240, 222, 160), "gloss"), "pill_root": ((130, 110, 70), "gloss"), "wyvern": ((70, 96, 92), "scale"),
     "bamboo": ((120, 170, 90), "grain"), "rank": ((200, 200, 200), "crystal"), "string": ((190, 170, 130), "strand"),
     "needle": ((190, 196, 206), "metal"), "plum": ((120, 50, 110), "gloss"),
+    # wyvern gear, matched to the young wyvern's dark charcoal-and-oxblood hide
+    "wyv_scale": ((70, 50, 48), "scale"), "wyv_hide": ((92, 60, 50), "fur"), "wyv_belly": ((128, 96, 72), "bands"),
+    "wyv_horn": ((206, 192, 164), "bands"), "ember": ((236, 120, 40), "glow"), "leather_d": ((96, 64, 44), "grain"),
 }
 
 
@@ -560,7 +563,70 @@ def wyvern_bone():
 
 @icon
 def wyvern_scale():
-    return I(58).poly("wyvern", [(8, 2), (13, 7), (12, 12), (8, 14), (4, 12), (3, 7)]).line("teal", [(8, 4), (8, 12)], 1)
+    return I(58).poly("wyv_scale", [(8, 2), (13, 7), (12, 12), (8, 14), (4, 12), (3, 7)]).line("ember", [(8, 4), (8, 12)], 1)
+
+
+# ---- wyvern gear (owner 2026-12-12: "the wyvern stuff has no textures"; these were flat 2-3 colour placeholders)
+
+@icon
+def wyvern_hide():
+    ic = I(59).poly("wyv_hide", [(3, 4), (6, 3), (10, 4), (13, 3), (12, 8), (13, 12), (9, 13), (6, 12), (3, 13), (4, 8)])
+    ic.poly("wyv_scale", [(6, 4), (10, 4), (10, 11), (6, 11)])                 # scaled back strip
+    return ic.px("ember", [(8, 6), (8, 9)]).px("wyv_belly", [(4, 6), (12, 10)])
+
+
+@icon
+def wyvern_saddle():
+    ic = I(60).poly("leather_d", [(2, 7), (5, 5), (11, 5), (14, 7), (13, 10), (3, 10)])
+    ic.poly("leather_d", [(4, 4), (6, 2), (7, 5)]).poly("leather_d", [(10, 5), (11, 2), (12, 4)])  # pommel and cantle
+    ic.rect("wyv_scale", (5, 6, 10, 8))                                          # scale-hide seat
+    ic.line("leather_d", [(4, 10), (4, 14)], 1).line("leather_d", [(12, 10), (12, 14)], 1)
+    return ic.rect("iron", (3, 13, 5, 14)).rect("iron", (11, 13, 13, 14)).px("ember", [(8, 9)])
+
+
+@icon
+def wyvern_bone_spear():
+    ic = I(61).line("wyv_horn", [(2, 14), (10, 6)], 1).line("leather_d", [(6, 10), (8, 8)], 1)
+    ic.poly("wyv_horn", [(10, 4), (13, 2), (14, 3), (12, 6), (10, 7), (9, 6)])  # fang head
+    return ic.px("ember", [(12, 4)]).px("wyv_scale", [(2, 13), (3, 14)])
+
+
+@icon
+def wyvern_bone_greatsword():
+    ic = I(62).poly("wyv_horn", [(5, 9), (12, 2), (14, 2), (14, 4), (7, 11)])   # bone blade
+    ic.line("wyv_belly", [(7, 9), (13, 3)], 1)
+    ic.line("wyv_scale", [(3, 9), (7, 13)], 2)                                  # scale guard
+    ic.line("leather_d", [(2, 14), (5, 11)], 2)
+    return ic.px("ember", [(5, 11), (10, 5)])
+
+
+@icon
+def wyvernhide_helmet():
+    ic = I(63).poly("wyv_scale", [(3, 12), (3, 6), (5, 3), (11, 3), (13, 6), (13, 12), (11, 12), (11, 8), (5, 8), (5, 12)])
+    ic.poly("wyv_horn", [(4, 4), (2, 1), (5, 3)]).poly("wyv_horn", [(12, 4), (14, 1), (11, 3)])   # swept horns
+    return ic.line("ember", [(6, 7), (10, 7)], 1)
+
+
+@icon
+def wyvernhide_chestplate():
+    ic = I(64).poly("wyv_scale", [(2, 3), (5, 2), (11, 2), (14, 3), (13, 7), (12, 14), (4, 14), (3, 7)])
+    ic.poly("wyv_belly", [(6, 5), (10, 5), (10, 13), (6, 13)])                  # belly plates
+    ic.line("leather_d", [(4, 3), (6, 6)], 1).line("leather_d", [(12, 3), (10, 6)], 1)
+    return ic.px("ember", [(8, 4)])
+
+
+@icon
+def wyvernhide_leggings():
+    ic = I(65).poly("wyv_hide", [(3, 2), (13, 2), (13, 14), (10, 14), (9, 6), (7, 6), (6, 14), (3, 14)])
+    ic.rect("leather_d", (3, 2, 13, 3)).rect("wyv_scale", (4, 6, 6, 11)).rect("wyv_scale", (10, 6, 12, 11))
+    return ic.px("ember", [(8, 3)])
+
+
+@icon
+def wyvernhide_boots():
+    ic = I(66).poly("wyv_hide", [(2, 5), (6, 5), (6, 11), (7, 13), (2, 13)]).poly("wyv_hide", [(10, 5), (14, 5), (14, 13), (9, 13), (10, 11)])
+    ic.rect("wyv_scale", (2, 5, 6, 7)).rect("wyv_scale", (10, 5, 14, 7))
+    return ic.px("wyv_horn", [(1, 13), (8, 13)]).px("ember", [(4, 6), (12, 6)])
 
 
 @icon

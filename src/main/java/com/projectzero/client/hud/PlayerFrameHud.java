@@ -49,6 +49,8 @@ public final class PlayerFrameHud {
     private static final int WING_FILL = 0xFFE0A040;
     private static final int WING_FLAP = 0xFFFFD36A;
     private static float wingShown = 1F;
+    private static float fireShown = 1F;
+    private static final int FIRE_FILL = 0xFFE0482A, FIRE_HOT = 0xFFFF9A4A, FIRE_DRY = 0xFF7A4A3A;
 
     private static final int BAR_W = 118;
     private static final int BAR_H = 7;
@@ -146,6 +148,24 @@ public final class PlayerFrameHud {
             HudShapes.slant(g, stX, stY, stW * wingShown, 2, 2 * LEAN, stColor);
             small(g, mc, Component.translatable("hud.projectzero.wyvern.wing").getString(), stX + stW + 4, stY - 2, WING_FLAP);
             y = stY + 8;
+        }
+
+        // Wyvern fire: held R pours a flame stream until this runs dry (owner, 2026-12-12).
+        if (player.getVehicle() instanceof com.projectzero.mobs.wyvern.YoungWyvernEntity wyvern
+                && wyvern.getControllingPassenger() == player && wyvern.isTamed()) {
+            float fr = wyvern.fireReserveRatio();
+            fireShown += (fr - fireShown) * ease;
+            int frY = y - 3;
+            float frX = mpX - (frY - mpY) * LEAN;
+            int frW = BAR_W - 24;
+            boolean dry = wyvern.isFireExhausted();
+            int frColor = dry ? FIRE_DRY : (wyvern.isBreathingFire() ? FIRE_HOT : FIRE_FILL);
+            HudShapes.slant(g, frX - 1, frY - 1, frW + 2, 4, 4 * LEAN, 0x90000000);
+            HudShapes.slant(g, frX, frY, frW, 2, 2 * LEAN, BAR_BG);
+            HudShapes.slant(g, frX, frY, frW * fireShown, 2, 2 * LEAN, frColor);
+            small(g, mc, Component.translatable("hud.projectzero.wyvern.fire").getString(), frX + frW + 4, frY - 2,
+                    dry ? FIRE_DRY : FIRE_HOT);
+            y = frY + 8;
         }
 
         // Party, stacked smaller under the player.

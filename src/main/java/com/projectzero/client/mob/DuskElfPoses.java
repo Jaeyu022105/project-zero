@@ -89,6 +89,9 @@ public final class DuskElfPoses {
             case "hex_bolt" -> hexBolt(phase);
             case "shadow_slam" -> shadowSlam(phase);
             case "warden_cleave" -> wardenCleave(phase);
+            case "spell_edge" -> duskSlash(phase);
+            case "spell_edge_2" -> spellEdgeBack(phase);
+            case "dusk_lance" -> hexBolt(phase);
             default -> duskSlash(phase);
         };
     }
@@ -100,6 +103,16 @@ public final class DuskElfPoses {
             case SIGNAL -> new Key().body(0.15F, -0.65F, 0.15F).right(-0.5F, -0.9F, -0.35F, -0.7F).left(-0.4F, 0.3F, 0.4F, -0.3F).grip(0.5F).crouch(2F);
             case STRIKE -> new Key().body(0.1F, 0.6F, -0.1F).right(-2.2F, 0.7F, 0.6F, -0.2F).left(0.3F, 0.2F, 0.3F, 0F).grip(-0.2F).crouch(0.5F);
             default -> new Key().body(0.05F, 0.55F, -0.05F).right(-2.0F, 0.8F, 0.7F, -0.2F).left(0.3F, 0.2F, 0.3F, 0F).grip(-0.2F).crouch(0.5F);
+        };
+    }
+
+    /** Spellblade's chained second cut: the blade comes back across high from the left in a flat backhand. */
+    public static Key spellEdgeBack(EnemyAttackPhase phase) {
+        return switch (phase) {
+            case WINDUP -> new Key().body(0.05F, 0.7F, 0F).right(-1.6F, 0.9F, 0.4F, -0.5F).left(-0.5F, 0.3F, 0.3F, -0.4F).grip(0.2F).crouch(1F);
+            case SIGNAL -> new Key().body(0.08F, 0.8F, 0.05F).right(-1.7F, 1.0F, 0.5F, -0.6F).left(-0.6F, 0.3F, 0.3F, -0.4F).grip(0.25F).crouch(1.2F);
+            case STRIKE -> new Key().body(0.1F, -0.6F, 0.05F).right(-1.5F, -1.0F, -0.2F, -0.1F).left(0.2F, 0.2F, 0.3F, 0F).grip(0F).crouch(0.8F);
+            default -> new Key().body(0.05F, -0.55F, 0F).right(-1.3F, -0.9F, -0.2F, -0.1F).left(0.2F, 0.2F, 0.3F, 0F).grip(0F).crouch(0.6F);
         };
     }
 

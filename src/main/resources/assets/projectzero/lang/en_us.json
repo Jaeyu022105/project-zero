@@ -1335,6 +1335,7 @@
   "key.projectzero.mount_fireball": "Wyvern Fireball",
   "hud.projectzero.wyvern.flight_stamina": "WING STAMINA",
   "hud.projectzero.wyvern.wing": "WING",
+  "hud.projectzero.wyvern.fire": "FIRE",
   "hud.projectzero.wyvern.glide_only": "GLIDE ONLY (GROW TO FLY)",
   "item.projectzero.condensed_ruin_staff": "Staff of Condensed Ruin",
   "item.projectzero.condensed_ruin_staff.tip": "Hold right-click to use the mode. Sneak + right-click to change mode.",

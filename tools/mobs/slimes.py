@@ -63,9 +63,12 @@ DECO_PAL = {
 
 
 def jelly(root: Part):
+    # Stacked slabs that touch but never overlap, bottom to top. The jelly is drawn see-through with no face
+    # culling, so overlapping boxes showed every inner wall and read as a stack of glass panes (owner
+    # 2026-12-12: "slimes have no texture"); paint() also clears the faces that sit inside the body.
     j = root.add(Part("jelly", (0, 24, 0), (0, 0, 0)))
-    j.box("jelly", -8.0, -6.0, -8.0, 16, 6, 16)          # wide base
-    j.box("jelly", -8.6, -2.2, -8.6, 17.2, 2.2, 17.2)    # bulging skirt where it sags onto the ground
+    j.box("jelly", -8.6, -1.6, -8.6, 17.2, 1.6, 17.2)    # bulging skirt where it sags onto the ground
+    j.box("jelly", -8.0, -6.0, -8.0, 16, 4.4, 16)        # wide base
     j.box("jelly", -7.5, -11.0, -7.5, 15, 5, 15)
     j.box("jelly", -6.0, -14.0, -6.0, 12, 3, 12)
     j.box("jelly", -4.0, -16.0, -4.0, 8, 2, 8)           # crown
@@ -166,6 +169,19 @@ def paint(root: Part, kind: str, seed: int):
         t = max(0.0, min(1.0, t))
         return tuple(a[i] + (b[i] - a[i]) * t for i in range(3))
 
+    jelly_boxes = [b for p in root.walk() if p.name == "jelly" for b in p.boxes]
+
+    def covered(b, fname, fx, fy):
+        """True where a jelly face lies inside the body: under the next slab up, or any slab's underside."""
+        if fname == "bottom":
+            return True
+        if fname != "top":
+            return False
+        above = [o for o in jelly_boxes if abs(o.y + o.h - b.y) < 0.01]
+        lx, lz = b.x + fx * b.w, b.z + fy * b.d
+        return any(o.x <= lx <= o.x + o.w and o.z <= lz <= o.z + o.d for o in above)
+
+    hl = (255, 255, 255)
     for part in root.walk():
         for b in part.boxes:
             base, hi, lo = pal[b.mat]
@@ -179,16 +195,39 @@ def paint(root: Part, kind: str, seed: int):
                         fx, fy = (x - iu0) / max(1, fw - 1), (y - iv0) / max(1, fh - 1)
                         a = 255
                         if b.mat == "jelly":
-                            # light from above, deeper colour low down, a glossy streak and tiny bubbles
-                            c = lerp(hi, base, fy * 1.4) if side else (lerp(base, hi, 0.5) if fname == "top" else lo)
-                            a = k["alpha"] + (int(fy * 30) if side else 0)
-                            if side and fy < 0.35 and 0.15 < fx < 0.3:
-                                c, a = lerp(c, (255, 255, 255), 0.6), min(255, a + 40)      # glossy streak
-                            if rng.random() < 0.03:
-                                c, a = lerp(c, hi, 0.7), min(255, a + 30)                   # bubbles
+                            if covered(b, fname, (x - iu0 + 0.5) / fw, (y - iv0 + 0.5) / fh):
+                                img[y, x] = (0, 0, 0, 0)                                    # inside the body
+                                continue
+                            if side:
+                                # light from above, deeper colour low down; the rims catch light and are
+                                # thicker (fresnel) while the middle is clearer, so it reads as a volume
+                                rim = max(0.0, abs(fx - 0.5) * 2 - 0.55) / 0.45
+                                c = lerp(hi, base, fy * 1.5)
+                                c = lerp(c, lo, max(0.0, fy - 0.6) * 1.6)
+                                c = lerp(c, hi, rim * 0.55)
+                                a = k["alpha"] - 25 + int(fy * 35) + int(rim * 60)
+                                if fy < 0.12:
+                                    c, a = lerp(c, hl, 0.35), a + 30                        # lit top edge
+                                if fname in ("north", "west") and 0.14 < fx < 0.26 and fy < 0.55:
+                                    c, a = lerp(c, hl, 0.65 - fy * 0.8), a + 45             # glossy streak
+                            else:
+                                # the exposed ring of each step and the crown: bright, with a wet highlight
+                                c = lerp(base, hi, 0.75)
+                                a = k["alpha"] + 20
+                                edge = min(fx, 1 - fx, fy, 1 - fy)
+                                if edge < 0.08:
+                                    c = lerp(c, hl, 0.3)
+                                if b is jelly_boxes[-1]:
+                                    dx, dz = fx - 0.32, fy - 0.3
+                                    sp = max(0.0, 1 - math.hypot(dx, dz * 1.3) / 0.28)
+                                    c, a = lerp(c, hl, sp * 0.85), a + int(sp * 70)          # specular blob
+                            if rng.random() < 0.035:
+                                c, a = lerp(c, hl, 0.55), a + 35                            # bubbles
+                            elif rng.random() < 0.05:
+                                c = lerp(c, lo, 0.25)                                       # murk
                             if kind == "bog_slime" and rng.random() < 0.12:
                                 c = lerp(c, (50, 40, 24), 0.5)                              # silt
-                            a = min(255, a)
+                            a = max(60, min(235, a))
                         elif b.mat == "core":
                             r = abs(fx - 0.5) + abs(fy - 0.5)
                             c = lerp(hi, base, r * 1.6)

@@ -57,6 +57,14 @@ public class WyvernBoltEntity extends ThrowableProjectile implements ParryablePr
         }
     }
 
+    /** The rider's stream never hits its own wyvern or whoever is riding it. */
+    @Override
+    protected boolean canHitEntity(Entity target) {
+        Entity owner = this.getOwner();
+        if (owner != null && (target == owner || target.getVehicle() == owner)) return false;
+        return super.canHitEntity(target);
+    }
+
     @Override
     protected void onHitEntity(EntityHitResult result) {
         super.onHitEntity(result);

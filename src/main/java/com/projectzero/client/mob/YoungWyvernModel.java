@@ -871,6 +871,14 @@ public class YoungWyvernModel extends HierarchicalModel<YoungWyvernEntity> {
             jaw.xRot += 0.35F * coil + 0.85F * st;
             body.xRot -= 0.12F * st;
             for (Wing w : new Wing[]{left, right}) w.arm.zRot -= w.side * 0.12F * coil * open;
+        } else if (entity.isBreathingFire()) {
+            // held-R flame stream: neck thrust forward, jaw wide with a little shudder per bolt
+            float shudder = Mth.sin(ageInTicks * 2.1F) * 0.05F;
+            neck2.xRot += 0.18F;
+            neck3.xRot += 0.15F;
+            head.xRot += 0.10F + shudder * 0.5F;
+            jaw.xRot += 0.95F + shudder;
+            body.xRot -= 0.04F;
         } else if ("tail_whip".equals(id)) {
             // coil the tail to one side with the body twisting away, then sweep it across in a wave
             for (int i = 0; i < tail.length; i++) {
