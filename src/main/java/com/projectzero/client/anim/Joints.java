@@ -52,6 +52,11 @@ public final class Joints {
 
     /** Split armor on its native 64x32 UV atlas so armor follows the animated elbows and knees. */
     public static LayerDefinition armor(CubeDeformation def, boolean inner) {
+        return LayerDefinition.create(armorMesh(def, inner), 64, 32);
+    }
+
+    /** The split armor mesh on its own, so a 3D armor model can hang extra parts off the jointed limbs. */
+    public static MeshDefinition armorMesh(CubeDeformation def, boolean inner) {
         MeshDefinition mesh = HumanoidModel.createMesh(def, 0F);
         PartDefinition root = mesh.getRoot();
         float grow = inner ? 0.5F : 1F;
@@ -61,7 +66,7 @@ public final class Joints {
         float legGrow = inner ? 0.4F : 1F;
         leg(root, "right_leg", 0, 16, legDef, legGrow, false, -1.9F);
         leg(root, "left_leg", 0, 16, legDef, legGrow, true, 1.9F);
-        return LayerDefinition.create(mesh, 64, 32);
+        return mesh;
     }
 
     private static void arm(PartDefinition root, String name, int u, int v, float x0, int w, CubeDeformation def,

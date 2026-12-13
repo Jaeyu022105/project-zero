@@ -279,7 +279,7 @@ SWORD_DISPLAY = {
     "thirdperson_lefthand": {"rotation": [-10, 90, 0], "translation": [0, 1.5, 1.2], "scale": [0.85, 0.85, 0.85]},
     "firstperson_righthand": {"rotation": [0, 90, 20], "translation": [1.4, 1.2, 0], "scale": [0.68, 0.68, 0.68]},
     "firstperson_lefthand": {"rotation": [0, 90, 20], "translation": [1.4, 1.2, 0], "scale": [0.68, 0.68, 0.68]},
-    "gui": {"rotation": [18, -28, -45], "translation": [-2.6, -2.6, 0], "scale": [0.6, 0.6, 0.6]},
+    "gui": {"rotation": [18, -28, -45], "translation": [-1.9, -1.9, 0], "scale": [0.6, 0.6, 0.6]},
     "ground": {"rotation": [0, 0, 0], "translation": [0, 1, 0], "scale": [0.4, 0.4, 0.4]},
     "fixed": {"rotation": [0, 180, -45], "translation": [-2.6, -2.6, 0], "scale": [0.75, 0.75, 0.75]},
     "head": {"rotation": [0, 0, 0], "translation": [0, 0, 0], "scale": [0.5, 0.5, 0.5]},
@@ -291,7 +291,7 @@ GREAT_DISPLAY = dict(SWORD_DISPLAY, **{
     "thirdperson_lefthand": {"rotation": [-10, 90, 0], "translation": [0, 3.5, 1.2], "scale": [1.0, 1.0, 1.0]},
     "firstperson_righthand": {"rotation": [0, 90, 20], "translation": [1.4, 3.0, 0], "scale": [0.72, 0.72, 0.72]},
     "firstperson_lefthand": {"rotation": [0, 90, 20], "translation": [1.4, 3.0, 0], "scale": [0.72, 0.72, 0.72]},
-    "gui": {"rotation": [18, -28, -45], "translation": [-1.4, -1.4, 0], "scale": [0.38, 0.38, 0.38]},
+    "gui": {"rotation": [18, -28, -45], "translation": [-0.2, -0.4, 0], "scale": [0.38, 0.38, 0.38]},
     "fixed": {"rotation": [0, 180, -45], "translation": [-1.4, -1.4, 0], "scale": [0.5, 0.5, 0.5]},
 })
 
@@ -301,7 +301,7 @@ SPEAR_DISPLAY = dict(SWORD_DISPLAY, **{
     "thirdperson_lefthand": {"rotation": [-10, 90, 0], "translation": [0, -1.0, 1.2], "scale": [0.85, 0.85, 0.85]},
     "firstperson_righthand": {"rotation": [0, 90, 20], "translation": [1.4, -1.0, 0], "scale": [0.6, 0.6, 0.6]},
     "firstperson_lefthand": {"rotation": [0, 90, 20], "translation": [1.4, -1.0, 0], "scale": [0.6, 0.6, 0.6]},
-    "gui": {"rotation": [18, -28, -45], "translation": [-0.6, -0.6, 0], "scale": [0.34, 0.34, 0.34]},
+    "gui": {"rotation": [18, -28, -45], "translation": [0.4, 0.2, 0], "scale": [0.34, 0.34, 0.34]},
     "fixed": {"rotation": [0, 180, -45], "translation": [-0.6, -0.6, 0], "scale": [0.45, 0.45, 0.45]},
 })
 
