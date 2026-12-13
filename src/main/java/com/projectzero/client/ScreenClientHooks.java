@@ -25,4 +25,8 @@ public final class ScreenClientHooks {
     public static void startTrainFade(String destName, String rideTimeLabel, int durationTicks) {
         TrainFadeOverlay.start(destName, rideTimeLabel, durationTicks);
     }
+
+    public static void openDuelRequest(java.util.UUID challengerId, String challengerName) {
+        Minecraft.getInstance().setScreen(new DuelRequestScreen(challengerId, challengerName));
+    }
 }

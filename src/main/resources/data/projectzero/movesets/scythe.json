@@ -1,0 +1,77 @@
+{
+  "light_chain": ["light_1", "light_2", "light_3"],
+  "heavy": "heavy",
+  "charged_heavy": "charged_heavy",
+  "running": "running",
+  "jumping": "jumping",
+  "plunge": "plunge",
+  "moves": {
+    "light_1": {
+      "pose": "SCYTHE_REAP",
+      "windup": 5, "active": 3, "recovery": 8,
+      "shape": { "type": "ARC", "inner": 0.5, "angle": 160.0, "height": 1.55 },
+      "damage": 1.06, "poise": 9.5, "knockback": 0.48, "stamina": 14.0,
+      "step": 0.30, "turn_limit": 25.0, "super_armor": false,
+      "body_spin_deg": 60.0,
+      "next": ["light_2"], "cancel_from": 5
+    },
+    "light_2": {
+      "pose": "HEAVY_SLASH_2",
+      "windup": 5, "active": 3, "recovery": 8,
+      "shape": { "type": "ARC", "inner": 0.5, "angle": 165.0, "height": 1.55 },
+      "damage": 1.14, "poise": 10.5, "knockback": 0.52, "stamina": 15.0,
+      "step": 0.32, "turn_limit": 25.0, "super_armor": false,
+      "body_spin_deg": -60.0,
+      "next": ["light_3"], "cancel_from": 5
+    },
+    "light_3": {
+      "pose": "HEAVY_SPIN",
+      "windup": 6, "active": 4, "recovery": 10,
+      "shape": { "type": "RING", "inner": 0.4, "reach_scale": 1.0, "height": 1.6 },
+      "damage": 1.32, "poise": 13.5, "knockback": 0.72, "stamina": 18.0,
+      "step": 0.36, "turn_limit": 25.0, "super_armor": true,
+      "body_spin_deg": 360.0,
+      "next": ["light_1"], "cancel_from": 6
+    },
+    "heavy": {
+      "pose": "SCYTHE_REAP",
+      "windup": 8, "active": 3, "recovery": 10,
+      "shape": { "type": "ARC", "inner": 0.4, "angle": 180.0, "height": 1.65 },
+      "damage": 1.48, "poise": 16.0, "knockback": 0.78, "stamina": 23.0,
+      "step": 0.40, "turn_limit": 25.0, "super_armor": true,
+      "next": [], "cancel_from": 7
+    },
+    "charged_heavy": {
+      "pose": "HEAVY_SLAM",
+      "windup": 10, "active": 3, "recovery": 13,
+      "shape": { "type": "DISC", "offset": 2.3, "radius": 3.5, "height": 2.0 },
+      "damage": 2.22, "poise": 25.0, "knockback": 1.10, "stamina": 31.0,
+      "step": 0.46, "turn_limit": 20.0, "super_armor": true, "charged": true,
+      "next": [], "cancel_from": 8
+    },
+    "running": {
+      "pose": "RUN_SLASH",
+      "windup": 5, "active": 3, "recovery": 8,
+      "shape": { "type": "ARC", "inner": 0.3, "angle": 155.0, "height": 1.5 },
+      "damage": 1.20, "poise": 11.0, "knockback": 0.56, "stamina": 16.0,
+      "step": 0.56, "turn_limit": 35.0, "super_armor": false,
+      "next": ["light_2"], "cancel_from": 5
+    },
+    "jumping": {
+      "pose": "JUMP_ATTACK",
+      "windup": 5, "active": 3, "recovery": 8,
+      "shape": { "type": "ARC", "inner": 0.2, "angle": 150.0, "height": 1.7 },
+      "damage": 1.26, "poise": 12.0, "knockback": 0.60, "stamina": 16.0,
+      "step": 0.24, "turn_limit": 40.0, "super_armor": false,
+      "next": [], "cancel_from": 5
+    },
+    "plunge": {
+      "pose": "PLUNGE_ATTACK",
+      "windup": 3, "active": 3, "recovery": 11,
+      "shape": { "type": "DISC", "offset": 1.4, "radius": 3.5, "height": 2.0 },
+      "damage": 1.60, "poise": 20.0, "knockback": 0.90, "stamina": 22.0,
+      "step": 0.15, "turn_limit": 25.0, "super_armor": true, "plunge": true,
+      "next": [], "cancel_from": 7
+    }
+  }
+}

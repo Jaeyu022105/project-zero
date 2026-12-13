@@ -75,10 +75,22 @@ public final class ParryRules {
         return Math.max(2, BASE_PARRY_WINDOW_TICKS + extra + shieldDelta + armorDelta);
     }
 
-    /** Plain-block incoming damage multiplier for {@code player} (shield kind overrides base weapon block). */
+    /** Flat-blade guard raise delay in ticks for two-handed heavy weapons without a shield (Task 3). */
+    public static final int FLAT_BLADE_RAISE_TICKS = 8;
+
+    /** True when {@code player} is holding a two-handed heavy weapon with no shield (flat-blade guard). */
+    public static boolean isFlatBladeGuard(Player player) {
+        if (ShieldRules.activeShieldKind(player) != null) return false;
+        WeaponClass wc = WeaponClassRules.classify(player.getMainHandItem(), WeaponFeelRules.attackSpeed(player));
+        return WeaponClassRules.isHeavyBlade(wc);
+    }
+
+    /** Plain-block incoming damage multiplier for {@code player} (shield kind overrides; flat-blade matches medium shield). */
     public static float plainBlockMultiplier(Player player) {
         ShieldKind shield = ShieldRules.activeShieldKind(player);
-        return shield != null ? ShieldRules.stats(shield).blockDamageMult() : BLOCK_DAMAGE_MULT;
+        if (shield != null) return ShieldRules.stats(shield).blockDamageMult();
+        if (isFlatBladeGuard(player)) return ShieldRules.stats(ShieldKind.ROUND).blockDamageMult();
+        return BLOCK_DAMAGE_MULT;
     }
 
     /** True if the player is holding a non-empty melee weapon or a shield capable of guarding. */

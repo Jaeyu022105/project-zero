@@ -92,4 +92,36 @@ public final class HitJuice {
         ModNetwork.sendToTrackingAndSelf(caster, new SkillVisualPacket(caster.getId(),
                 ClientSkillVisuals.Kind.SLASH.ordinal(), rgb, ticks));
     }
+
+    /**
+     * Layered melee hit feel (DESIGN-DOCUMENT.md §26a, Task 5):
+     * unguarded hits trigger hitstop (attacker pose freeze), white flash, directional sparks and impact sound;
+     * guarded hits play only the block sound and sparks (no white flash).
+     */
+    public static void meleeImpact(ServerPlayer attacker, LivingEntity target, Weight w, boolean guarded) {
+        ServerLevel level = attacker.serverLevel();
+        Vec3 at = target.position().add(0, target.getBbHeight() * 0.55, 0);
+        if (guarded) {
+            RandomSource rnd = level.random;
+            Vec3 dir = at.subtract(attacker.getEyePosition());
+            dir = dir.lengthSqr() < 1.0E-4 ? attacker.getLookAngle() : dir.normalize();
+            for (int i = 0; i < 6; i++) {
+                Vec3 v = dir.add((rnd.nextDouble() - 0.5) * 0.9, rnd.nextDouble() * 0.5, (rnd.nextDouble() - 0.5) * 0.9).normalize();
+                level.sendParticles(Fx.spark(0xFFDFA0, 1.0F), at.x, at.y, at.z, 0, v.x, v.y, v.z,
+                        0.3 + rnd.nextDouble() * 0.2);
+            }
+            level.playSound(null, at.x, at.y, at.z,
+                    SoundEvents.SHIELD_BLOCK, SoundSource.PLAYERS, 0.7F, 1.05F);
+            return;
+        }
+        int sparkColor = switch (w) {
+            case LIGHT -> 0xE8F4FF;
+            case HEAVY -> 0xFFD27D;
+            case FINISHER -> 0xFFE6A3;
+        };
+        impact(attacker, target, sparkColor, w);
+        // Pause attacker's pose timer for Weight.stop ticks (hitstop).
+        ModNetwork.sendToTrackingAndSelf(attacker, new SkillVisualPacket(attacker.getId(),
+                ClientSkillVisuals.Kind.HITSTOP.ordinal(), 0, w.stop));
+    }
 }

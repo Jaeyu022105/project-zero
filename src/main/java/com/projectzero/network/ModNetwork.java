@@ -52,7 +52,8 @@ public final class ModNetwork {
     // 51: Jointed NPC animations & Life Moments (SyncNpcMomentsPacket, §16b).
     // 52: Red gate rules v2 inside clock & hazard sync (SyncRedGateClockPacket, §9).
     // 53: Trains & license check (OpenTrainTicketPacket, BuyTrainTicketPacket, TrainFadePacket, §16f).
-    private static final int PROTOCOL_VERSION = 53;
+    // 54: Souls combat part 1 (MeleeAttackPacket movesets, SyncMoveSetsPacket, SyncStaminaPacket, DodgePacket, OpenDuelRequestPacket, DuelResponsePacket, §26a).
+    private static final int PROTOCOL_VERSION = 54;
 
     public static final SimpleChannel CHANNEL = ChannelBuilder
             .named(ProjectZero.id("main"))
@@ -317,6 +318,31 @@ public final class ModNetwork {
                 .encoder(TrainFadePacket::encode)
                 .decoder(TrainFadePacket::decode)
                 .consumerMainThread(TrainFadePacket::handle)
+                .add();
+        CHANNEL.messageBuilder(SyncMoveSetsPacket.class, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(SyncMoveSetsPacket::encode)
+                .decoder(SyncMoveSetsPacket::decode)
+                .consumerMainThread(SyncMoveSetsPacket::handle)
+                .add();
+        CHANNEL.messageBuilder(SyncStaminaPacket.class, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(SyncStaminaPacket::encode)
+                .decoder(SyncStaminaPacket::decode)
+                .consumerMainThread(SyncStaminaPacket::handle)
+                .add();
+        CHANNEL.messageBuilder(com.projectzero.combat.dodge.DodgePacket.class, NetworkDirection.PLAY_TO_SERVER)
+                .encoder(com.projectzero.combat.dodge.DodgePacket::encode)
+                .decoder(com.projectzero.combat.dodge.DodgePacket::decode)
+                .consumerMainThread(com.projectzero.combat.dodge.DodgePacket::handle)
+                .add();
+        CHANNEL.messageBuilder(OpenDuelRequestPacket.class, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(OpenDuelRequestPacket::encode)
+                .decoder(OpenDuelRequestPacket::decode)
+                .consumerMainThread(OpenDuelRequestPacket::handle)
+                .add();
+        CHANNEL.messageBuilder(DuelResponsePacket.class, NetworkDirection.PLAY_TO_SERVER)
+                .encoder(DuelResponsePacket::encode)
+                .decoder(DuelResponsePacket::decode)
+                .consumerMainThread(DuelResponsePacket::handle)
                 .add();
     }
 

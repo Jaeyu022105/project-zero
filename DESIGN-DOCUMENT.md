@@ -1188,9 +1188,9 @@ Big builds go to Codex or Gemini as prompts; Claude draws the art and animations
 - **[Built] Rank by danger & town protection:** `bloodmoon_steppe`, `mana_wastes`, `ice_cathedral`, and `shattered_plateau` shift the rank roll up `+1` step (E→D..A→S, S stays S); inside a Tier 1 town's planned radius + `64` blocks shifts down `-1` step. Gates never spawn on a town lot, road, footpath, bridge, wall, or square. Continent level-band shift (§16g) marked `TODO(continents)`.
 - **[Built] Knobs & command:** all numbers live in `GateRules`, and `/pz gate rates` (op) prints the player's current chance, new chunks this minute, nearby open gates, active shift, and shifted rank/size odds. Size odds (`55/33/12`), 10% ancient share, sealed-zone B/A/S rolls, and B+ red gate rolls remain unchanged.
 
-### 23c. Melee and PvP overhaul: whole-body, weapon-true, Souls-style
+### 23c. Melee and PvP overhaul: whole-body, weapon-true, Souls-style (**[Built — backend systems 2026-12-13]**; whole-body poses **[Planned]** for Claude)
 
-The player side has weighty wind-ups, parry, poise, weapon classes and armor weight (§10, §12b). This pass makes **every** melee fight use them, including **player against player**, and makes every weapon move the whole body.
+The player side has weighty wind-ups, parry, poise, weapon classes and armor weight (§10, §12b). Part 1 (`PROTOCOL_VERSION` 54, §26a) replaced vanilla `Player#attack` with shape-based server-decided melee (`combat/hit/`, `combat/MeleeDamage`, `combat/moves/`, `combat/stamina/`, `combat/dodge/`, `combat/pvp/`), while full-body per-move poses remain `[Planned]` for Claude (`TODO(claude-art)`).
 
 - **Whole-body motion:** every swing starts from the legs and hips. Feet plant or step, hips turn, shoulders follow, and the arms come last. Heavy swings lean the torso into the strike and recover with a step. Light weapons are wrist and elbow; heavy weapons are the whole body. This applies in first and third person (AGENTS.md §4b).
 - **Weapons follow real rules:**
@@ -1427,3 +1427,38 @@ Ancient stone-born colossi that walk the open plateaus, quarries, and high ridge
   - *Ridge Sweep* (`ridge_sweep`): sweeping 170° low forearm arc across the front.
   - *Tremor Stomp* (`tremor_stomp`): colossal 360° stomp sending double concentric dust shockwaves.
 - **Drops:** Awakening Shard, Mana Crystal Shards, rolled S-rank accessory (`TODO(claude-art)`: dedicated `titan_keystone` mythical trophy & model polish).
+
+---
+
+## 26. Owner direction (2026-12-13)
+
+### 26a. Souls combat overhaul, part 1 (replace vanilla melee)
+
+- **[Built]** **Hit shapes & per-class reach** (`combat/hit/`: `HitShape`, `HitShapes`, `SwingTracker`; `combat/WeaponClassRules`, `combat/WeaponClassEvents`, `network/MeleeAttackPacket`, `client/anim/MeleeAttackClient`): `ARC`, `LINE`, `RING`, `DISC` bounding-box sweeps at exact per-class reach (+1.5 creative; hard-coded `3.75` removed on both sides), air swings with server strike-tick hit resolution, once-per-swing deduplication, 40° cone / up-to-25° body-only soft lock-on, chest-to-AABB full-block line of sight, and pet/companion/ally/PvP filtering.
+- **[Built]** **Custom melee damage** (`combat/MeleeDamage`, `combat/PoiseEvents`): replaces `Player#attack` with `ATTACK_DAMAGE` × move × combo × back-attack (×1.3 within 60°) × charge/plunge (×1.5) + vanilla enchantment damage & post-attack durability/Fire Aspect hooks, Affinity 2.0 scaling (`AffinityService`), `invulnerableTime` bypass-and-restore, weight-based knockback minus target poise resistance, move poise damage, 0.1 swing exhaustion, vanilla jump crits off, `getAttackStrengthScale >= 0.9` removed, and vanilla attack indicator hidden for melee weapons.
+- **[Built]** **Data-driven move sets & heavy-blade rules** (`combat/moves/`: `MoveInput`, `MoveDef`, `MoveSet`, `MoveSetLoader`, `MoveRunner`; `network/SyncMoveSetsPacket`; `data/projectzero/movesets/*.json`; `client/anim/HeavyCarry`; `combat/ParryService`, `combat/ParryRules`, `combat/GuardState`): 16 JSON move sets (Light chain, Heavy hold 6t+, Charged Heavy hold 20t+, Running, Jumping, Plunge >3 block fall `DISC`), 8-tick input buffering after `cancel_from`, 20-tick combo reset, super armor, heavy-blade 60° diagonal arcs + `RING` finisher + 6-tick whiff over-rotation + charged `DISC` shockwave + 8-tick flat-blade guard + `HeavyCarry.RESTING`/`DRAGGING`.
+- **[Built]** **Stamina & dodge roll** (`combat/stamina/`: `StaminaRules`, `PlayerStamina`, `StaminaService`, `StaminaEvents`; `combat/dodge/`: `DodgeRules`, `DodgeService`, `DodgePacket`, `DodgeEvents`; `client/ClientStaminaCache`, `client/ClientDodgeHandler`, `client/hud/PlayerFrameHud`, `client/ModKeyBindings.DODGE`, `config/ClientConfig.DOUBLE_TAP_DODGE`, `network/SyncStaminaPacket`): max `100 + AGI above base` (cap 200), armor-weight cost scaling (1.0/1.15/1.3), 30/s regen after 0.6 s (half guarding, 0 sprinting), 20% exhausted recovery gate, guard-break stagger at 0 stamina, slanted green HUD line hidden after 3 s full, and server-authoritative i-frame roll/backstep (light 3.5b/8t, medium 3.0b/6t, heavy 2.5b/4t+4t rec; backstep 1.5b/4t).
+- **[Built]** **Layered melee hit feel** (`skills/HitJuice.meleeImpact`, `combat/hit/HitstopService`, `client/ClientSkillVisuals.Kind.HITSTOP`): hitstop pose freeze & victim freeze (`LIGHT` 2t / `HEAVY` 4t / `FINISHER` 6t), white flash, directional sparks, camera shake on heavy/finisher, and block sound/sparks without flash on guarded hits.
+- **[Built]** **PvP, duels & unified rules** (`config/ServerConfig.PVP_MODE`, `combat/pvp/`: `PvpService`, `PvpEvents`, `DuelCommands`; `network/OpenDuelRequestPacket`, `DuelResponsePacket`; `client/DuelRequestScreen`, `client/ScreenClientHooks`; `combat/PoiseService`, `combat/PoiseRules`, `combat/enemy/EnemyAttackController`): `pvpMode` (`OFF`/`DUELS`/`OPEN`), `/pz duel <player>` with System accept/decline window ending at 1 HP, player poise & stagger with 30-tick consecutive hitstun cap → 10-tick poise immunity, PvP parry/riposte, and enemy strike active frames respecting dodge i-frames.
+- **[Planned]** **Whole-body melee & dodge poses** (Claude art pass): draw dedicated first- and third-person poses for the 15 new `PlayerAnim` ids (`DODGE_ROLL`, `BACKSTEP`, `HEAVY_SLASH_1`, `HEAVY_SLASH_2`, `HEAVY_SPIN`, `HEAVY_CHARGE`, `HEAVY_SLAM`, `FLAT_BLADE_GUARD`, `LIGHT_THRUST`, `JUMP_ATTACK`, `PLUNGE_ATTACK`, `WHIP_LASH`, `SCYTHE_REAP`, `DAGGER_FLURRY`, `SPEAR_SWEEP`), heavy-blade `HeavyCarry` idle/sprint poses, charged-heavy visual cue, and victim flinch animation.
+
+#### Move Set Reference Table (for Claude's pose pass)
+
+| Weapon Class | Reach | Light Chain | Light Stamina | Heavy (`shape`) | Heavy Stamina | Charged Heavy (`shape`) | Charged Stamina |
+|---|---:|---:|---:|---|---:|---|---:|
+| `fist` | 2.6 | 4 (ARC 90–105°) | 8–10 | Straight (`LINE`) | 16 | Power Palm (`LINE`) | 24 |
+| `dagger` | 2.8 | 4 (ARC / LINE) | 9–11 | Lunge Stab (`LINE`) | 17 | Piercing Thrust (`LINE`) | 25 |
+| `gauntlet` | 2.8 | 4 (ARC 95–110°) | 10–12 | Heavy Cross (`LINE`) | 18 | Ground Fist (`DISC` r2.4) | 26 |
+| `short_sword` | 3.2 | 3 (ARC / ARC / LINE) | 10–12 | Wide Cut (`ARC` 120°) | 19 | Deep Thrust (`LINE`) | 27 |
+| `curved_blade` | 3.3 | 3 (ARC 125–145°) | 11–13 | Draw Cleave (`ARC` 150°) | 20 | Crescent Sweep (`ARC` 170°) | 28 |
+| `longsword` | 3.5 | 3 (ARC / ARC / LINE) | 12–14 | Broad Slash (`ARC` 135°) | 22 | Lunging Thrust (`LINE`) | 30 |
+| `axe` | 3.4 | 2 (ARC 115–125°) | 14–15 | Overhead Chop (`ARC` 115°) | 23 | Crushing Slam (`DISC` r2.8) | 30 |
+| `hammer` | 3.5 | 3 (ARC 60° / ARC -60° / `RING`) | 16–20 | Ground Crush (`DISC` r2.8) | 25 | Overhead Slam (`DISC` r3.5) | 33 |
+| `great_axe` | 4.0 | 3 (ARC 60° / ARC -60° / `RING`) | 16–20 | Heavy Cleave (`ARC` 135°) | 26 | Overhead Slam (`DISC` r3.5) | 34 |
+| `greatsword` | 4.2 | 3 (ARC 60° / ARC -60° / `RING`) | 15–19 | Heavy Cleave (`ARC` 140°) | 25 | Overhead Slam (`DISC` r3.5) | 32 |
+| `staff` | 4.0 | 3 (ARC / ARC / LINE) | 12–14.5 | Extended Thrust (`LINE`) | 22 | Whirling Sweep (`RING`) | 28 |
+| `scythe` | 4.4 | 3 (ARC 60° / ARC -60° / `RING`) | 14–18 | Wide Reap (`ARC` 180°) | 23 | Overhead Slam (`DISC` r3.5) | 31 |
+| `spear` | 4.6 | 3 (LINE / LINE / ARC 140°) | 12–15 | Power Thrust (`LINE`) | 22 | Impale (`LINE` ×1.15) | 30 |
+| `whip` | 5.0 | 3 (LINE / ARC / LINE) | 11–13.5 | Wide Lash (`ARC` 155°) | 20 | Coiled Ring (`RING`) | 28 |
+| `wand` | 3.0 | 2 (ARC 90–100°; non-catalyst) | 10–10.5 | Jab (`LINE`) | 18 | Force Push (`LINE`) | 25 |
+| `tool` | 3.0 | 2 (ARC 100–105°) | 11–12 | Heavy Swing (`ARC` 105°) | 20 | Slam (`DISC` r2.4) | 26 |

@@ -45,9 +45,14 @@ public final class PlayerFrameHud {
     private static final int HP_LOW = 0xFFFF2A36;
     private static final int MP_FILL = 0xFF3A7CFF;
     private static final int MP_HI = 0xFF8AB8FF;
+    // TODO(claude-art): placeholder green stamina bar colours for Souls combat (§26a).
+    private static final int STAMINA_FILL = 0xFF3FD068;
+    private static final int STAMINA_HI = 0xFF8CFFA8;
+    private static final int STAMINA_EXHAUSTED = 0xFF7A6838;
     private static final int LAG = 0xFFFFE0A0;
     private static final int WING_FILL = 0xFFE0A040;
     private static final int WING_FLAP = 0xFFFFD36A;
+    private static float staminaShown = 1F;
     private static float wingShown = 1F;
     private static float fireShown = 1F;
     private static final int FIRE_FILL = 0xFFE0482A, FIRE_HOT = 0xFFFF9A4A, FIRE_DRY = 0xFF7A4A3A;
@@ -134,13 +139,32 @@ public final class PlayerFrameHud {
         if (maxMp > 0) small(g, mc, mp + " MP", mpX + BAR_W - 14 + 4, mpY - 2, MP_HI);
         y = mpY + 8;
 
-        // Wyvern flight stamina: a third thin line under MP while riding an adult wyvern (owner, 2026-12-07).
+        // Stamina: thin green slanted line under MP, hidden when full for 3 s (§26a, TODO(claude-art)).
+        if (com.projectzero.client.ClientStaminaCache.shouldShowBar()) {
+            float stFrac = com.projectzero.client.ClientStaminaCache.ratio();
+            boolean exh = com.projectzero.client.ClientStaminaCache.exhausted();
+            staminaShown += (stFrac - staminaShown) * ease;
+            int staY = mpY + 5;
+            float staX = mpX - 5 * LEAN;
+            int staW = BAR_W - 20;
+            int staColor = exh ? STAMINA_EXHAUSTED : STAMINA_FILL;
+            HudShapes.slant(g, staX - 1, staY - 1, staW + 2, 4, 4 * LEAN, 0x90000000);
+            HudShapes.slant(g, staX, staY, staW, 2, 2 * LEAN, BAR_BG);
+            HudShapes.slant(g, staX, staY, staW * staminaShown, 2, 2 * LEAN, staColor);
+            small(g, mc, Math.round(com.projectzero.client.ClientStaminaCache.current()) + " ST",
+                    staX + staW + 4, staY - 2, exh ? STAMINA_EXHAUSTED : STAMINA_HI);
+            y = staY + 8;
+        } else {
+            staminaShown = 1F;
+        }
+
+        // Wyvern flight stamina: thin amber line under MP/stamina while riding an adult wyvern (owner, 2026-12-07).
         if (player.getVehicle() instanceof com.projectzero.mobs.wyvern.YoungWyvernEntity wyvern
                 && wyvern.getControllingPassenger() == player && wyvern.canFly()) {
             float st = wyvern.flightStaminaRatio();
             wingShown += (st - wingShown) * ease;
-            int stY = mpY + 5;
-            float stX = mpX - 5 * LEAN;
+            int stY = y - 3;
+            float stX = mpX - (stY - mpY) * LEAN;
             int stW = BAR_W - 24;
             int stColor = st <= 0.15F ? HP_LOW : (wyvern.isFlapping() ? WING_FLAP : WING_FILL);
             HudShapes.slant(g, stX - 1, stY - 1, stW + 2, 4, 4 * LEAN, 0x90000000);

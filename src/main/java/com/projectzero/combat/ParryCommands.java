@@ -49,7 +49,7 @@ public final class ParryCommands {
                 + " | windup=" + effWindup + "t (base " + st.windupTicks() + "t)"
                 + " | poise=" + st.poiseDamage()
                 + " | combo=" + st.comboLength()
-                + " | reach=+" + st.reachBonus()
+                + " | reach=" + st.reach()
                 + " | lunge=" + st.runLunge()
                 + " | draw=" + st.drawTicks() + "t"
                 + (st.breaksGuards() ? " | BREAKS GUARDS" : "");

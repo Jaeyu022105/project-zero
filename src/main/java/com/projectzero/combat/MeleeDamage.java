@@ -1,0 +1,203 @@
+package com.projectzero.combat;
+
+import com.projectzero.combat.hit.HitstopService;
+import com.projectzero.combat.moves.MoveDef;
+import com.projectzero.skills.HitJuice;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Mth;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.enchantment.EnchantmentHelper;
+import net.minecraft.world.phys.Vec3;
+
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+
+/**
+ * Custom Souls-style melee damage resolver replacing vanilla {@code Player#attack}
+ * (DESIGN-DOCUMENT.md §26a, Task 2).
+ *
+ * <p>Computes weapon ATTACK_DAMAGE (including STR modifiers) x move multiplier x combo multiplier x
+ * back-attack bonus (x1.3 within 60 deg of target back) x plunge/charge bonuses, applies vanilla
+ * enchantment damage &amp; post-attack item/enchantment hooks, bypasses vanilla 0.5 s melee
+ * invulnerability while restoring {@code invulnerableTime} afterwards, applies weight-based
+ * knockback, deals move poise damage, and triggers layered {@link HitJuice} hit feel.
+ *
+ * <p>Affinity 2.0 scaling ({@code AffinityService.handleLivingHurt}) runs naturally on the
+ * {@code LivingHurtEvent} fired by {@code target.hurt(playerAttack, damage)}, so affinity
+ * multipliers, [WEAK]/[RESIST] tags, and weapon-oil ailments apply exactly once.
+ */
+public final class MeleeDamage {
+    private MeleeDamage() {}
+
+    public static final float BACK_ATTACK_MULT = 1.3F;
+    public static final double BACK_ATTACK_COS = Math.cos(Math.toRadians(60.0));
+    public static final float CHARGED_MULT = 1.5F;
+    public static final float PLUNGE_MULT = 1.5F;
+    public static final float SWING_EXHAUSTION = 0.1F;
+
+    /** Tracks entities currently inside our custom melee hurt call so PoiseEvents skips its fallback poise damage. */
+    private static final Map<UUID, Long> CUSTOM_MELEE_TICK = new ConcurrentHashMap<>();
+
+    public static boolean isCustomMeleeHitThisTick(LivingEntity target) {
+        Long t = CUSTOM_MELEE_TICK.get(target.getUUID());
+        return t != null && t == target.level().getGameTime();
+    }
+
+    public static void clearAll() {
+        CUSTOM_MELEE_TICK.clear();
+    }
+
+    public record HitOutcome(boolean landed, boolean guarded, HitJuice.Weight weight) {}
+
+    /**
+     * Resolves a single melee hit from {@code attacker} on {@code target} using {@code move}.
+     */
+    public static HitOutcome applyHit(ServerPlayer attacker, LivingEntity target, ItemStack weapon,
+                                      WeaponClass wc, MoveDef move, float comboMult,
+                                      boolean charged, boolean plunge) {
+        ServerLevel level = attacker.serverLevel();
+        DamageSource source = level.damageSources().playerAttack(attacker);
+
+        // 1. Base damage from ATTACK_DAMAGE attribute (weapon stats + STR attribute bonuses).
+        float base = (float) attacker.getAttributeValue(Attributes.ATTACK_DAMAGE);
+        float damage = base * move.damage() * comboMult;
+        if (charged && !move.charged()) {
+            damage *= CHARGED_MULT;
+        }
+        if (plunge && !move.plunge()) {
+            damage *= PLUNGE_MULT;
+        }
+        if (isBackAttack(attacker, target)) {
+            damage *= BACK_ATTACK_MULT;
+        }
+
+        // 2. Vanilla enchantment damage bonuses (Sharpness, Smite, Bane of Arthropods, etc.).
+        damage = EnchantmentHelper.modifyDamage(level, weapon, target, source, damage);
+        damage = Math.max(0.5F, damage);
+
+        // 3. Determine hit weight for Task 5 hit feel.
+        boolean riposte = ParryService.canRiposte(attacker, target);
+        HitJuice.Weight weight = hitWeight(wc, move, charged, plunge, riposte);
+
+        // 4. Bypass vanilla 0.5 s melee i-frames while preserving/restoring invulnerableTime for fire/mobs.
+        Vec3 preVel = target.getDeltaMovement();
+        long now = level.getGameTime();
+        CUSTOM_MELEE_TICK.put(target.getUUID(), now);
+
+        int savedInvuln = target.invulnerableTime;
+        target.invulnerableTime = 0;
+        boolean hurt;
+        try {
+            hurt = target.hurt(source, damage);
+        } finally {
+            target.invulnerableTime = savedInvuln;
+            CUSTOM_MELEE_TICK.remove(target.getUUID(), now);
+        }
+
+        boolean guarded = ParryService.wasBlockedThisTick(target)
+                || (target.isBlocking() && !hurt);
+
+        if (!hurt) {
+            if (guarded) {
+                HitJuice.meleeImpact(attacker, target, weight, true);
+            }
+            return new HitOutcome(false, guarded, weight);
+        }
+
+        // 5. Post-attack enchantment & item durability hooks (Fire Aspect, durability, item hurtEnemy).
+        EnchantmentHelper.doPostAttackEffects(level, target, source);
+        if (!weapon.isEmpty()) {
+            if (weapon.hurtEnemy(target, attacker)) {
+                weapon.postHurtEnemy(target, attacker);
+            }
+        }
+        attacker.setLastHurtMob(target);
+
+        // 6. Knockback by weight: push = move.knockback - target poise resistance, never negative.
+        // Undo vanilla LivingEntity#hurt's flat 0.4 knockback so light daggers barely move mobs and heavy weapons shove.
+        double enchantKb = EnchantmentHelper.modifyKnockback(level, weapon, target, source, 0.0F);
+        double targetRes = target.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE)
+                + (BossAffinity.isBoss(target) ? 0.35 : 0.0);
+        double push = Math.max(0.0, move.knockback() + enchantKb * 0.45 - targetRes);
+        if (guarded) {
+            push *= 0.35;
+        }
+        Vec3 postKnockbackVel = computeKnockbackVelocity(attacker, target, preVel, push);
+        target.setDeltaMovement(preVel);
+
+        // 7. Move poise damage (skip on riposte finisher which ends stagger itself).
+        if (!ParryService.isRiposteStrikeThisTick(target) && !guarded) {
+            double poiseDmg = move.poise() * (charged && !move.charged() ? CHARGED_MULT : 1.0);
+            if (WeaponClassRules.breaksGuards(wc) && (target.isBlocking()
+                    || (target instanceof ServerPlayer sp && ParryService.isGuarding(sp)))) {
+                poiseDmg *= 3.0;
+            }
+            PoiseService.damagePoise(target, poiseDmg, attacker);
+        }
+
+        // 8. Layered hit feel (Task 5): hitstop freeze, white flash, directional sparks, flinch.
+        // TODO(claude-art): victim mob-agnostic flinch visual currently uses hurt tilt + HIT_FLASH jitter.
+        if (guarded) {
+            HitJuice.meleeImpact(attacker, target, weight, true);
+            target.setDeltaMovement(postKnockbackVel);
+            target.hasImpulse = true;
+            target.hurtMarked = true;
+        } else {
+            HitJuice.meleeImpact(attacker, target, weight, false);
+            HitstopService.freeze(target, weight.stop, postKnockbackVel);
+        }
+
+        return new HitOutcome(true, guarded, weight);
+    }
+
+    /** True when attacker strikes within 60 degrees of the target's back. */
+    public static boolean isBackAttack(ServerPlayer attacker, LivingEntity target) {
+        float rad = target.getYRot() * ((float) Math.PI / 180.0F);
+        double targetFwdX = -Mth.sin(rad);
+        double targetFwdZ = Mth.cos(rad);
+        double dx = target.getX() - attacker.getX();
+        double dz = target.getZ() - attacker.getZ();
+        double len = Math.hypot(dx, dz);
+        if (len < 1.0E-4) return false;
+        double dot = (dx * targetFwdX + dz * targetFwdZ) / len;
+        return dot >= BACK_ATTACK_COS;
+    }
+
+    private static Vec3 computeKnockbackVelocity(ServerPlayer attacker, LivingEntity target,
+                                                 Vec3 baseVel, double push) {
+        if (push <= 0.01) return baseVel;
+        double dx = target.getX() - attacker.getX();
+        double dz = target.getZ() - attacker.getZ();
+        double len = Math.hypot(dx, dz);
+        if (len < 1.0E-4) {
+            float rad = attacker.getYRot() * ((float) Math.PI / 180.0F);
+            dx = -Mth.sin(rad);
+            dz = Mth.cos(rad);
+            len = 1.0;
+        }
+        double nx = dx / len;
+        double nz = dz / len;
+        double vx = baseVel.x * 0.45 + nx * push;
+        double vz = baseVel.z * 0.45 + nz * push;
+        double vy = target.onGround()
+                ? Math.min(0.42, baseVel.y * 0.5 + push * 0.32)
+                : baseVel.y;
+        return new Vec3(vx, vy, vz);
+    }
+
+    public static HitJuice.Weight hitWeight(WeaponClass wc, MoveDef move,
+                                            boolean charged, boolean plunge, boolean riposte) {
+        if (riposte || plunge || charged || move.charged() || move.plunge()) {
+            return HitJuice.Weight.FINISHER;
+        }
+        if (WeaponClassRules.isHeavyBlade(wc) || wc == WeaponClass.AXE || move.poise() >= 11.0) {
+            return HitJuice.Weight.HEAVY;
+        }
+        return HitJuice.Weight.LIGHT;
+    }
+}

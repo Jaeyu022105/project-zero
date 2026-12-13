@@ -1,133 +1,454 @@
 package com.projectzero.client.anim;
 
 import com.projectzero.ProjectZero;
-import com.projectzero.client.ClientSkillVisuals;
 import com.projectzero.anim.PlayerAnim;
+import com.projectzero.client.ClientDodgeHandler;
+import com.projectzero.client.ClientGuardHandler;
+import com.projectzero.client.ClientSkillVisuals;
+import com.projectzero.client.ClientStaminaCache;
+import com.projectzero.client.mount.ClientWyvernInput;
+import com.projectzero.combat.ArmorWeightRules;
+import com.projectzero.combat.ShieldKind;
+import com.projectzero.combat.ShieldRules;
 import com.projectzero.combat.WeaponClass;
 import com.projectzero.combat.WeaponClassRules;
 import com.projectzero.combat.WeaponFeelRules;
+import com.projectzero.combat.hit.HitShapes;
+import com.projectzero.combat.moves.MoveDef;
+import com.projectzero.combat.moves.MoveInput;
+import com.projectzero.combat.moves.MoveSet;
+import com.projectzero.combat.moves.MoveSetLoader;
+import com.projectzero.combat.stamina.StaminaRules;
+import com.projectzero.magic.CatalystItem;
 import com.projectzero.network.MeleeAttackPacket;
 import com.projectzero.network.ModNetwork;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.AABB;
-import net.minecraft.world.phys.EntityHitResult;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.InputEvent;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
+import org.jetbrains.annotations.Nullable;
 
+import java.lang.reflect.Field;
 import java.util.concurrent.atomic.AtomicInteger;
 
-/** Local anticipation clock; only its strike-frame packet can produce the server hit. */
+/**
+ * Client-side Souls melee input controller (DESIGN-DOCUMENT.md §26a, Tasks 1–3):
+ *
+ * <ul>
+ *   <li>Swings at air or entities at the weapon class's exact reach (no 3.75 crosshair pick).</li>
+ *   <li>Tap = Light chain, hold 6+ ticks &amp; release = Heavy, hold 20+ ticks &amp; release = Charged Heavy,
+ *       sprint = Running, airborne = Jumping (or Plunge after &gt;3 block fall).</li>
+ *   <li>Soft lock-on turns the body (not camera) up to 25 degrees toward a hostile in a 40-degree cone.</li>
+ *   <li>Buffers one input during recovery for 8 ticks; cancels cleanly on weapon swap or dodge roll.</li>
+ *   <li>Hides the vanilla attack cooldown indicator while holding a melee weapon.</li>
+ *   <li>Leaves block breaking, magic catalysts, wyvern riding, and shield bash intact.</li>
+ * </ul>
+ */
 @Mod.EventBusSubscriber(modid = ProjectZero.MOD_ID, bus = Mod.EventBusSubscriber.Bus.FORGE, value = Dist.CLIENT)
 public final class MeleeAttackClient {
     private MeleeAttackClient() {}
-    private static final AtomicInteger SEQUENCES = new AtomicInteger();
-    private static ItemStack weapon = ItemStack.EMPTY;
-    private static int targetId = -1, sequence, age, windup, hurtAtStart, combo, selectedSlot;
-    private static boolean active;
+
+    public static final int HEAVY_HOLD_TICKS = 6;
+    public static final int CHARGED_HOLD_TICKS = 20;
+    private static final int COMBO_RESET_TICKS = 20;
+    private static final int INPUT_BUFFER_TICKS = 8;
+
+    private static final AtomicInteger SWING_IDS = new AtomicInteger();
+
+    // Hold-to-charge state.
+    private static boolean holdingAttack;
+    private static int holdTicks;
+    private static boolean playedChargeCue;
+    private static boolean chargePoseStarted;
+
+    // Predicted active move state.
+    private static @Nullable MoveDef activeMove;
+    private static @Nullable WeaponClass activeClass;
+    private static ItemStack activeWeapon = ItemStack.EMPTY;
+    private static int activeSwingId;
+    private static int moveTick;
+    private static int windupTicks;
+    private static int activeTicks;
+    private static int recoveryTicks;
+    private static int selectedSlot;
+    private static boolean plungePending;
+
+    // Soft lock-on body turn (body only, never camera).
+    private static @Nullable LivingEntity softLockTarget;
+    private static float softLockAppliedDeg;
+
+    // Combo & buffer state.
+    private static @Nullable MoveDef lastMove;
+    private static @Nullable WeaponClass lastClass;
+    private static int comboStep;
+    private static int lastMoveEndTick = -1000;
+    private static @Nullable MoveInput bufferedInput;
+    private static int bufferedUntilTick = -1;
+
+    // Draw window tracking.
     private static ItemStack observedWeapon = ItemStack.EMPTY;
     private static int drawUntilTick;
     private static boolean hasObservedWeapon;
+
+    // Reflection handle for LivingEntity.attackStrengthTicker so vanilla cooldown bar stays hidden for melee.
+    private static Field attackStrengthTickerField;
+    private static boolean attackTickerSearched;
 
     @SubscribeEvent
     public static void onInteraction(InputEvent.InteractionKeyMappingTriggered event) {
         if (!event.isAttack()) return;
         Minecraft mc = Minecraft.getInstance();
         LocalPlayer player = mc.player;
-        if (player == null) return;
-        if (com.projectzero.client.mount.ClientWyvernInput.isRidingWyvern()) return;
+        if (player == null || mc.screen != null) return;
+        // Pitfall #4: wyvern riding keeps wyvern attacks untouched.
+        if (ClientWyvernInput.isRidingWyvern() || player.isPassenger()) return;
+        ItemStack held = player.getMainHandItem();
+        // Pitfall #3: catalysts always go through magic.
+        if (CatalystItem.isCatalyst(held)) return;
+        if (player.isUsingItem() && !ClientGuardHandler.isGuarding()) return;
+
         observeWeapon(player);
-        if (isDrawing(player)) {
+        if (isDrawing(player) || ClientDodgeHandler.isRolling()) {
             event.setCanceled(true);
             event.setSwingHand(false);
             return;
         }
-        if (mc.screen != null || player.isUsingItem()
-                || !(findAttackTarget(mc, player) instanceof LivingEntity target)
-                || !WeaponFeelRules.isMelee(player.getMainHandItem())
-                || player.getMainHandItem().getItem() instanceof com.projectzero.magic.CatalystItem
-                || player.getAttackStrengthScale(0F) < 0.9F || active) return;
 
-        weapon = player.getMainHandItem().copy();
-        targetId = target.getId();
-        windup = WeaponFeelRules.strikeTicks(weapon, WeaponFeelRules.attackSpeed(player));
-        sequence = SEQUENCES.incrementAndGet();
-        combo = MoveState.of(player).nextSwing(player.tickCount, weapon.isEmpty());
-        selectedSlot = player.getInventory().selected;
-        age = 0;
-        hurtAtStart = player.hurtTime;
-        active = true;
-        int animation = WeaponFeelRules.animation(weapon, combo, WeaponFeelRules.attackSpeed(player)).ordinal();
-        int duration = Math.max(windup + 3, Math.round(windup / 0.42F));
-        ClientSkillVisuals.add(player.getId(), ClientSkillVisuals.Kind.ANIM.ordinal(), animation, duration);
-        ModNetwork.sendToServer(new MeleeAttackPacket(false, false, targetId, sequence, combo));
+        // Shield bash while guarding with a shield.
+        ShieldKind bashShield = (ClientGuardHandler.isGuarding() || player.isBlocking())
+                ? ShieldRules.activeShieldKind(player)
+                : null;
+        if (bashShield != null) {
+            event.setCanceled(true);
+            event.setSwingHand(false);
+            int id = SWING_IDS.incrementAndGet();
+            ClientSkillVisuals.add(player.getId(), ClientSkillVisuals.Kind.ANIM.ordinal(),
+                    PlayerAnim.SHIELD_BASH.ordinal(), PlayerAnim.SHIELD_BASH.ticks);
+            ModNetwork.sendToServer(new MeleeAttackPacket(false, MoveInput.LIGHT.ordinal(), id, player.getYRot(), 0.0F));
+            return;
+        }
+
+        WeaponClass wc = WeaponClassRules.classify(held, WeaponFeelRules.attackSpeed(player));
+        if (wc == null) return;
+
+        // Preserve immediate block breaking when aiming at a block with no mob closer along the weapon's reach.
+        if (mc.hitResult instanceof BlockHitResult bhr && bhr.getType() == HitResult.Type.BLOCK) {
+            double reach = WeaponClassRules.effectiveReach(player, wc);
+            if (!hasLivingEntityBeforeBlock(mc, player, bhr, reach)) {
+                return;
+            }
+        }
+
+        // Consume vanilla attack so our Souls melee system owns the click (air, entity, or mob in front of block).
+        event.setCanceled(true);
         event.setSwingHand(false);
+
+        if (!player.onGround()) {
+            MoveInput airIn = player.fallDistance > 3.0F ? MoveInput.PLUNGE : MoveInput.JUMPING;
+            submitInput(player, wc, held, airIn);
+            return;
+        }
+        if (player.isSprinting()) {
+            submitInput(player, wc, held, MoveInput.RUNNING);
+            return;
+        }
+
+        // Ground click: start hold-to-charge detector (release < 6t = LIGHT, 6-19t = HEAVY, 20+t = CHARGED_HEAVY).
+        if (!holdingAttack) {
+            holdingAttack = true;
+            holdTicks = 0;
+            playedChargeCue = false;
+            chargePoseStarted = false;
+        }
     }
 
-    /**
-     * Keep vanilla's exact entity pick first, then allow a small crosshair tolerance
-     * for animated swings whose pose makes a narrow mob box easy to miss visually.
-     * The server still validates range, life state, dimension and line of sight.
-     */
-    private static Entity findAttackTarget(Minecraft mc, LocalPlayer player) {
-        if (mc.hitResult instanceof EntityHitResult hit && hit.getEntity() instanceof LivingEntity living) return living;
+    /** Returns true if any alive living entity lies along the crosshair ray within {@code reach} before the hit block. */
+    private static boolean hasLivingEntityBeforeBlock(Minecraft mc, LocalPlayer player,
+                                                      BlockHitResult bhr, double reach) {
+        if (mc.level == null) return false;
         Vec3 eye = player.getEyePosition();
-        Vec3 look = player.getViewVector(1F);
-        double reach = 3.75D;
-        Vec3 end = eye.add(look.scale(reach));
-        AABB search = player.getBoundingBox().expandTowards(look.scale(reach)).inflate(0.9D);
-        Entity best = null;
-        double bestDistance = Double.MAX_VALUE;
-        for (Entity candidate : mc.level.getEntities(player, search,
-                entity -> entity instanceof LivingEntity && entity.isAlive())) {
-            if (!player.hasLineOfSight(candidate)) continue;
-            var intersection = candidate.getBoundingBox().inflate(0.3D).clip(eye, end);
-            if (intersection.isEmpty()) continue;
-            double distance = eye.distanceToSqr(intersection.get());
-            if (distance < bestDistance) { bestDistance = distance; best = candidate; }
+        double blockDist = Math.min(reach, eye.distanceTo(bhr.getLocation()));
+        Vec3 look = player.getViewVector(1.0F);
+        Vec3 end = eye.add(look.scale(blockDist));
+        AABB search = player.getBoundingBox().expandTowards(look.scale(blockDist)).inflate(0.75);
+        for (Entity e : mc.level.getEntities(player, search, ent -> ent instanceof LivingEntity && ent.isAlive() && !ent.isSpectator())) {
+            if (e.getBoundingBox().inflate(0.25).clip(eye, end).isPresent()) {
+                return true;
+            }
         }
-        return best;
+        return false;
     }
 
     @SubscribeEvent
     public static void onClientTick(TickEvent.ClientTickEvent.Post event) {
         Minecraft mc = Minecraft.getInstance();
         LocalPlayer player = mc.player;
-        if (player == null) return;
-        if (!mc.isPaused()) observeWeapon(player);
-        if (!active || mc.isPaused()) return;
-        if (selectedSlot != player.getInventory().selected
-                || !ItemStack.isSameItemSameComponents(weapon, player.getMainHandItem())
-                || player.hurtTime > hurtAtStart || player.isDeadOrDying() || mc.level == null) {
-            ModNetwork.sendToServer(new MeleeAttackPacket(false, true, targetId, sequence, combo));
-            ClientSkillVisuals.remove(player.getId(), ClientSkillVisuals.Kind.ANIM);
-            clear();
+        if (player == null || mc.level == null) return;
+        if (mc.isPaused()) return;
+
+        observeWeapon(player);
+        hideVanillaAttackIndicator(player);
+
+        // If server rejected/cancelled our pose via ANIM_CANCEL, drop local move state too.
+        if (activeMove != null && !plungePending && moveTick > 1
+                && ClientSkillVisuals.find(player.getId(), ClientSkillVisuals.Kind.ANIM) == null) {
+            clearMove();
+        }
+
+        // 1. Tap/hold attack detector for Light vs Heavy vs Charged Heavy.
+        if (holdingAttack) {
+            ItemStack held = player.getMainHandItem();
+            WeaponClass wc = WeaponClassRules.classify(held, WeaponFeelRules.attackSpeed(player));
+            if (mc.screen != null || !player.isAlive() || player.isPassenger()
+                    || wc == null || CatalystItem.isCatalyst(held) || ClientDodgeHandler.isRolling()) {
+                cancelChargeHold(player);
+            } else if (!mc.options.keyAttack.isDown()) {
+                // Released!
+                MoveInput released = holdTicks >= CHARGED_HOLD_TICKS ? MoveInput.CHARGED_HEAVY
+                        : (holdTicks >= HEAVY_HOLD_TICKS ? MoveInput.HEAVY : MoveInput.LIGHT);
+                cancelChargeHold(player);
+                submitInput(player, wc, held, released);
+            } else {
+                holdTicks++;
+                if (holdTicks == HEAVY_HOLD_TICKS && activeMove == null) {
+                    // Show heavy charge anticipation pose while holding (TODO(claude-art): charge cue pose).
+                    chargePoseStarted = true;
+                    ClientSkillVisuals.add(player.getId(), ClientSkillVisuals.Kind.ANIM.ordinal(),
+                            PlayerAnim.HEAVY_CHARGE.ordinal(), 60);
+                }
+                if (holdTicks == CHARGED_HOLD_TICKS && !playedChargeCue) {
+                    playedChargeCue = true;
+                    // TODO(claude-art): charged heavy visual cue hook (sound cue uses existing vanilla chime).
+                    player.playSound(SoundEvents.AMETHYST_BLOCK_CHIME, 0.75F, 1.35F);
+                }
+            }
+        }
+
+        // 2. Active move progression, soft lock-on body turn, and input buffering.
+        if (activeMove != null) {
+            if (selectedSlot != player.getInventory().selected
+                    || !ItemStack.isSameItemSameComponents(activeWeapon, player.getMainHandItem())
+                    || !player.isAlive() || player.isPassenger()) {
+                ModNetwork.sendToServer(new MeleeAttackPacket(true, 0, activeSwingId, player.getYRot(), 0.0F));
+                ClientSkillVisuals.remove(player.getId(), ClientSkillVisuals.Kind.ANIM);
+                lastMove = null;
+                comboStep = 0;
+                bufferedInput = null;
+                clearMove();
+                return;
+            }
+
+            if (ClientSkillVisuals.isHitstopped(player.getId())) {
+                return;
+            }
+
+            if (plungePending) {
+                if (player.onGround() || player.isInWater()) {
+                    plungePending = false;
+                    moveTick = windupTicks;
+                } else {
+                    return;
+                }
+            }
+
+            // Soft lock-on turns body (yBodyRot), never the camera (yRot).
+            if (moveTick < windupTicks && softLockTarget != null && softLockTarget.isAlive()) {
+                double dx = softLockTarget.getX() - player.getX();
+                double dz = softLockTarget.getZ() - player.getZ();
+                if (dx * dx + dz * dz > 0.04) {
+                    float targetYaw = (float) (Mth.atan2(dz, dx) * (180.0 / Math.PI)) - 90.0F;
+                    float diff = Mth.wrapDegrees(targetYaw - player.yBodyRot);
+                    float maxStep = Math.min(HitShapes.SOFT_LOCK_MAX_TURN_DEG - Math.abs(softLockAppliedDeg),
+                            Math.max(4.0F, HitShapes.SOFT_LOCK_MAX_TURN_DEG / Math.max(1, windupTicks)));
+                    if (maxStep > 0.0F) {
+                        float step = Mth.clamp(diff, -maxStep, maxStep);
+                        softLockAppliedDeg += step;
+                        player.yBodyRot += step;
+                    }
+                }
+            }
+
+            // Heavy-blade light 1 & 2 diagonal swing body turn (~60 deg in swing direction).
+            if (moveTick == windupTicks && activeMove.bodySpinDeg() != 0.0F
+                    && Math.abs(activeMove.bodySpinDeg()) <= 90.0F) {
+                player.yBodyRot += activeMove.bodySpinDeg();
+            }
+
+            int activeEnd = windupTicks + activeTicks;
+            if (moveTick >= activeEnd) {
+                int recTick = moveTick - activeEnd;
+                if (recTick >= activeMove.cancelFrom() && bufferedInput != null) {
+                    if (player.tickCount <= bufferedUntilTick) {
+                        MoveInput next = bufferedInput;
+                        bufferedInput = null;
+                        WeaponClass wc = WeaponClassRules.classify(player.getMainHandItem(), WeaponFeelRules.attackSpeed(player));
+                        if (wc != null) {
+                            beginLocalMove(player, wc, player.getMainHandItem(), next);
+                            return;
+                        }
+                    } else {
+                        bufferedInput = null;
+                    }
+                }
+            }
+
+            moveTick++;
+            if (moveTick >= activeEnd + recoveryTicks) {
+                lastMoveEndTick = player.tickCount;
+                clearMove();
+            }
+        }
+    }
+
+    private static void submitInput(LocalPlayer player, WeaponClass wc, ItemStack held, MoveInput input) {
+        if (activeMove != null) {
+            int recTick = moveTick - (windupTicks + activeTicks);
+            if (!plungePending && recTick >= activeMove.cancelFrom()) {
+                beginLocalMove(player, wc, held, input);
+            } else {
+                bufferedInput = input;
+                bufferedUntilTick = player.tickCount + INPUT_BUFFER_TICKS;
+                // Also send to server so server's 8-tick buffer stays in sync.
+                int id = SWING_IDS.incrementAndGet();
+                ModNetwork.sendToServer(new MeleeAttackPacket(false, input.ordinal(), id, player.getYRot(), player.fallDistance));
+            }
             return;
         }
-        if (++age >= windup) {
-            ModNetwork.sendToServer(new MeleeAttackPacket(true, false, targetId, sequence, combo));
-            clear();
+        beginLocalMove(player, wc, held, input);
+    }
+
+    private static void beginLocalMove(LocalPlayer player, WeaponClass wc, ItemStack held, MoveInput input) {
+        if (lastClass != wc || (activeMove == null && player.tickCount - lastMoveEndTick > COMBO_RESET_TICKS)) {
+            lastMove = null;
+            comboStep = 0;
+        }
+        MoveSet set = MoveSetLoader.clientSet(wc);
+        MoveDef prev = activeMove != null ? activeMove : lastMove;
+        MoveDef move = set.resolve(input, prev, comboStep);
+
+        float scaledStamina = StaminaRules.scaledCost(player, move.stamina());
+        if (!player.getAbilities().instabuild && !ClientStaminaCache.canAfford(scaledStamina)) {
+            return;
+        }
+
+        int penalty = ArmorWeightRules.windupPenalty(player, move.windup());
+        activeMove = move;
+        activeClass = wc;
+        activeWeapon = held.copy();
+        activeSwingId = SWING_IDS.incrementAndGet();
+        selectedSlot = player.getInventory().selected;
+        moveTick = 0;
+        windupTicks = Math.max(1, move.windup() + penalty);
+        activeTicks = Math.max(1, move.active());
+        recoveryTicks = Math.max(1, move.recovery());
+        plungePending = (input == MoveInput.PLUNGE || move.plunge()) && !player.onGround();
+        bufferedInput = null;
+
+        double reach = WeaponClassRules.effectiveReach(player, wc);
+        softLockTarget = HitShapes.findSoftLockTarget(player, reach, player.getYRot());
+        softLockAppliedDeg = 0.0F;
+
+        lastMove = move;
+        lastClass = wc;
+        if (input == MoveInput.LIGHT) {
+            comboStep = (set.lightStepIndex(move.id()) + 1) % Math.max(1, set.lightChain().size());
+        } else {
+            comboStep = 0;
+        }
+
+        int duration = windupTicks + activeTicks + recoveryTicks;
+        ClientSkillVisuals.add(player.getId(), ClientSkillVisuals.Kind.ANIM.ordinal(), move.pose().ordinal(), duration);
+        ModNetwork.sendToServer(new MeleeAttackPacket(false, input.ordinal(), activeSwingId, player.getYRot(), player.fallDistance));
+    }
+
+    private static void cancelChargeHold(LocalPlayer player) {
+        holdingAttack = false;
+        holdTicks = 0;
+        playedChargeCue = false;
+        if (chargePoseStarted) {
+            chargePoseStarted = false;
+            ClientSkillVisuals.Visual cur = ClientSkillVisuals.find(player.getId(), ClientSkillVisuals.Kind.ANIM);
+            if (cur != null && PlayerAnim.byId(cur.rgb) == PlayerAnim.HEAVY_CHARGE) {
+                ClientSkillVisuals.remove(player.getId(), ClientSkillVisuals.Kind.ANIM);
+            }
+        }
+    }
+
+    /** True when the player is either idle or past {@code cancel_from} in recovery, allowing a dodge roll cancel. */
+    public static boolean canCancelWithDodge() {
+        if (activeMove == null) return true;
+        if (plungePending) return false;
+        int recTick = moveTick - (windupTicks + activeTicks);
+        return recTick >= activeMove.cancelFrom();
+    }
+
+    public static void cancelForDodge() {
+        holdingAttack = false;
+        holdTicks = 0;
+        playedChargeCue = false;
+        chargePoseStarted = false;
+        bufferedInput = null;
+        lastMove = null;
+        comboStep = 0;
+        clearMove();
+    }
+
+    /**
+     * Keeps vanilla's {@code attackStrengthTicker} topped up while holding a melee weapon so
+     * vanilla's crosshair/hotbar attack cooldown indicator stays hidden (Task 2 point 6).
+     */
+    private static void hideVanillaAttackIndicator(LocalPlayer player) {
+        ItemStack held = player.getMainHandItem();
+        if (CatalystItem.isCatalyst(held) || !WeaponFeelRules.isMelee(held)) return;
+        if (!attackTickerSearched) {
+            attackTickerSearched = true;
+            try {
+                Field f = net.minecraft.world.entity.LivingEntity.class.getDeclaredField("attackStrengthTicker");
+                f.setAccessible(true);
+                attackStrengthTickerField = f;
+            } catch (ReflectiveOperationException ignored) {
+                // Obfuscated/alternate mapping fallback: scan protected int fields isn't needed under official mappings.
+            }
+        }
+        if (attackStrengthTickerField != null) {
+            try {
+                if (attackStrengthTickerField.getInt(player) < 200) {
+                    attackStrengthTickerField.setInt(player, 200);
+                }
+            } catch (IllegalAccessException ignored) {
+            }
         }
     }
 
     public static boolean isWeaponAnimation(ClientSkillVisuals.Visual visual) {
         if (visual == null || visual.kind != ClientSkillVisuals.Kind.ANIM) return false;
         PlayerAnim anim = PlayerAnim.byId(visual.rgb);
-        return anim.ordinal() >= PlayerAnim.WEAPON_FIST.ordinal()
-                && anim.ordinal() <= PlayerAnim.WEAPON_HEAVY.ordinal();
+        int ord = anim.ordinal();
+        return (ord >= PlayerAnim.WEAPON_FIST.ordinal() && ord <= PlayerAnim.WEAPON_HEAVY.ordinal())
+                || anim == PlayerAnim.RUN_SLASH
+                || anim == PlayerAnim.RIPOSTE
+                || (ord >= PlayerAnim.HEAVY_SLASH_1.ordinal() && ord <= PlayerAnim.SPEAR_SWEEP.ordinal());
     }
 
-    private static void clear() {
-        active = false;
-        weapon = ItemStack.EMPTY;
-        targetId = -1;
+    private static void clearMove() {
+        activeMove = null;
+        activeClass = null;
+        activeWeapon = ItemStack.EMPTY;
+        plungePending = false;
+        softLockTarget = null;
+        softLockAppliedDeg = 0.0F;
     }
 
     private static void observeWeapon(LocalPlayer player) {
@@ -154,5 +475,14 @@ public final class MeleeAttackClient {
         observedWeapon = ItemStack.EMPTY;
         drawUntilTick = 0;
         hasObservedWeapon = false;
+        holdingAttack = false;
+        holdTicks = 0;
+        playedChargeCue = false;
+        chargePoseStarted = false;
+        lastMove = null;
+        lastClass = null;
+        comboStep = 0;
+        bufferedInput = null;
+        clearMove();
     }
 }
