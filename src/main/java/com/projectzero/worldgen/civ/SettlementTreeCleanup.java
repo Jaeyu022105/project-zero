@@ -43,7 +43,7 @@ public final class SettlementTreeCleanup {
 
     /** Called from {@code ChunkEvent.Load} for newly generated chunks (any thread). */
     public static void onNewChunk(ServerLevel level, ChunkAccess chunk) {
-        if (!hasTownReference(chunk)) return;
+        if (!hasTownReference(chunk) && !CivilizationSiteIndex.hasCandidateBeyondReach(level, chunk.getPos())) return;
         QUEUE.add(new Pending(level.dimension(), chunk.getPos().toLong(), 0, 0L));
     }
 
@@ -113,6 +113,13 @@ public final class SettlementTreeCleanup {
                             SettlementVegetationGuard.POST_GEN_FLAGS, false).deferred();
                 }
             }
+        }
+
+        // Also clean outer Tier 2–4 chunks (>8 chunks from start) whose structure reference wasn't linked by vanilla.
+        for (CivilizationStructure.EvaluatedSite site : CivilizationSiteIndex.findSitesCoveringBeyondReach(
+                level, cp, level.getChunkSource().getGenerator(), level, level.getChunkSource().randomState())) {
+            deferred += SettlementVegetationGuard.clear(level, site.plan(), box, loaded,
+                    SettlementVegetationGuard.POST_GEN_FLAGS, false).deferred();
         }
         return deferred;
     }

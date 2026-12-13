@@ -1,0 +1,155 @@
+package com.projectzero.worldgen.civ;
+
+import net.minecraft.core.Holder;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LevelHeightAccessor;
+import net.minecraft.world.level.chunk.ChunkGenerator;
+import net.minecraft.world.level.chunk.ChunkGeneratorStructureState;
+import net.minecraft.world.level.levelgen.RandomState;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import net.minecraft.world.level.levelgen.structure.Structure;
+import net.minecraft.world.level.levelgen.structure.StructureSet;
+import net.minecraft.world.level.levelgen.structure.placement.RandomSpreadStructurePlacement;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+
+/**
+ * Pure placement-math site index for Tier 2–4 {@link CivilizationStructure}s (DESIGN-DOCUMENT.md §16a).
+ *
+ * <p>Vanilla's {@code ChunkGenerator.createReferences} only links a structure start to chunks within
+ * Chebyshev distance {@value #VANILLA_STRUCTURE_REACH_CHUNKS} (8 chunks = 128 blocks) of the start chunk.
+ * Tier 2–4 settlements span up to ~450–600 blocks in radius, so outer districts would otherwise be cut off.
+ * This index uses the exact {@link RandomSpreadStructurePlacement#getPotentialStructureChunk} math from
+ * each tier's registered {@link StructureSet} to reject 98%+ of chunks in nanoseconds before evaluating
+ * candidate sites via the shared {@link CivilizationStructure#evaluateSite} check (zero far-chunk reads).
+ */
+public final class CivilizationSiteIndex {
+    private CivilizationSiteIndex() {}
+
+    /** Vanilla {@code ChunkGenerator.createReferences} Chebyshev chunk reach from a structure's start chunk. */
+    public static final int VANILLA_STRUCTURE_REACH_CHUNKS = 8;
+
+    /** Generous upper bound on chunk reach from a Tier 2–4 start chunk to any block/canopy in its plan. */
+    public static int maxReachChunks(int tierNumber) {
+        return switch (tierNumber) {
+            case 2 -> 16; // maxDiameter 350 -> r<=175 + 28 margin -> ~13 chunks
+            case 3 -> 24; // maxDiameter 600 -> r<=300 + 28 margin -> ~21 chunks
+            case 4 -> 42; // maxDiameter 900 -> r<=450 + 132 airport margin -> ~37 chunks
+            default -> 10;
+        };
+    }
+
+    /**
+     * Ultra-cheap pure-math precheck (zero noise/plan calls) returning {@code true} only when
+     * {@code chunkPos} lies past vanilla's 8-chunk structure reach and inside the maximum possible
+     * reach of a candidate Tier 2–4 start chunk. Used on {@code ChunkEvent.Load} by
+     * {@link SettlementTreeCleanup}.
+     */
+    public static boolean hasCandidateBeyondReach(ServerLevel level, ChunkPos chunkPos) {
+        if (!level.dimension().equals(Level.OVERWORLD)) return false;
+        ChunkGeneratorStructureState state = level.getChunkSource().getGeneratorState();
+        long levelSeed = state.getLevelSeed();
+
+        for (Holder<StructureSet> setHolder : state.possibleStructureSets()) {
+            StructureSet set = setHolder.value();
+            if (!(set.placement() instanceof RandomSpreadStructurePlacement placement)) continue;
+            CivilizationStructure civ = extractCivStructure(set);
+            if (civ == null) continue;
+
+            int reach = maxReachChunks(civ.tierNumber());
+            int spacing = placement.spacing();
+            int minCellX = Math.floorDiv(chunkPos.x - reach, spacing);
+            int maxCellX = Math.floorDiv(chunkPos.x + reach, spacing);
+            int minCellZ = Math.floorDiv(chunkPos.z - reach, spacing);
+            int maxCellZ = Math.floorDiv(chunkPos.z + reach, spacing);
+
+            for (int cellZ = minCellZ; cellZ <= maxCellZ; cellZ++) {
+                for (int cellX = minCellX; cellX <= maxCellX; cellX++) {
+                    ChunkPos cand = placement.getPotentialStructureChunk(levelSeed, cellX * spacing, cellZ * spacing);
+                    int cheb = Math.max(Math.abs(chunkPos.x - cand.x), Math.abs(chunkPos.z - cand.z));
+                    if (cheb > VANILLA_STRUCTURE_REACH_CHUNKS && cheb <= reach) {
+                        return true;
+                    }
+                }
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Returns all valid Tier 2–4 sites whose planned footprint intersects {@code chunkPos} (with a
+     * 4-block canopy margin) and whose start chunk is strictly more than
+     * {@value #VANILLA_STRUCTURE_REACH_CHUNKS} chunks away in Chebyshev distance (so vanilla structure
+     * pieces do not already build this chunk).
+     */
+    public static List<CivilizationStructure.EvaluatedSite> findSitesCoveringBeyondReach(
+            ServerLevel serverLevel,
+            ChunkPos chunkPos,
+            ChunkGenerator generator,
+            LevelHeightAccessor heightAccessor,
+            RandomState randomState) {
+        if (!serverLevel.dimension().equals(Level.OVERWORLD)) return List.of();
+        ChunkGeneratorStructureState state = serverLevel.getChunkSource().getGeneratorState();
+        long levelSeed = state.getLevelSeed();
+        long worldSeed = serverLevel.getSeed();
+
+        int cMinX = chunkPos.getMinBlockX() - 4;
+        int cMaxX = chunkPos.getMaxBlockX() + 4;
+        int cMinZ = chunkPos.getMinBlockZ() - 4;
+        int cMaxZ = chunkPos.getMaxBlockZ() + 4;
+
+        List<CivilizationStructure.EvaluatedSite> matches = null;
+
+        for (Holder<StructureSet> setHolder : state.possibleStructureSets()) {
+            StructureSet set = setHolder.value();
+            if (!(set.placement() instanceof RandomSpreadStructurePlacement placement)) continue;
+            CivilizationStructure civ = extractCivStructure(set);
+            if (civ == null) continue;
+
+            int tierNum = civ.tierNumber();
+            int reach = maxReachChunks(tierNum);
+            int spacing = placement.spacing();
+            int minCellX = Math.floorDiv(chunkPos.x - reach, spacing);
+            int maxCellX = Math.floorDiv(chunkPos.x + reach, spacing);
+            int minCellZ = Math.floorDiv(chunkPos.z - reach, spacing);
+            int maxCellZ = Math.floorDiv(chunkPos.z + reach, spacing);
+
+            for (int cellZ = minCellZ; cellZ <= maxCellZ; cellZ++) {
+                for (int cellX = minCellX; cellX <= maxCellX; cellX++) {
+                    ChunkPos cand = placement.getPotentialStructureChunk(levelSeed, cellX * spacing, cellZ * spacing);
+                    int cheb = Math.max(Math.abs(chunkPos.x - cand.x), Math.abs(chunkPos.z - cand.z));
+                    if (cheb <= VANILLA_STRUCTURE_REACH_CHUNKS || cheb > reach) {
+                        continue;
+                    }
+                    Optional<CivilizationStructure.EvaluatedSite> siteOpt = CivilizationStructure.evaluateSite(
+                            tierNum, cand, worldSeed, generator, heightAccessor, randomState, civ.biomes());
+                    if (siteOpt.isEmpty()) continue;
+
+                    CivilizationStructure.EvaluatedSite site = siteOpt.get();
+                    BoundingBox bounds = site.plan().fullBounds();
+                    if (bounds.maxX() < cMinX || bounds.minX() > cMaxX
+                            || bounds.maxZ() < cMinZ || bounds.minZ() > cMaxZ) {
+                        continue;
+                    }
+                    if (matches == null) matches = new ArrayList<>(1);
+                    matches.add(site);
+                }
+            }
+        }
+        return matches == null ? List.of() : matches;
+    }
+
+    private static CivilizationStructure extractCivStructure(StructureSet set) {
+        for (StructureSet.StructureSelectionEntry entry : set.structures()) {
+            Structure s = entry.structure().value();
+            if (s instanceof CivilizationStructure civ) {
+                return civ;
+            }
+        }
+        return null;
+    }
+}

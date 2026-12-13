@@ -174,10 +174,12 @@ public final class SettlementBuilder {
                 }
             }
 
-            // Register every residential/inn waypoint stone
+            // Register every residential/inn/keep waypoint stone without force-loading outer chunks
             for (BlockPos wp : m.waypoints) {
                 houseNum++;
-                if (level.getBlockState(wp).is(ModBlocks.WAYPOINT_STONE.get()) && wpData.get(wp) == null) {
+                boolean hasWpBlock = !level.isLoaded(wp)
+                        || level.getBlockState(wp).is(ModBlocks.WAYPOINT_STONE.get());
+                if (hasWpBlock && wpData.get(wp) == null) {
                     wpData.add(wp, townName + " " + friendlyLabel(lot.type()) + " " + houseNum,
                             FrontierTownBuilder.TOWN_WAYPOINT_OWNER);
                 }
@@ -212,7 +214,8 @@ public final class SettlementBuilder {
                 tavernCommon, leisurePool, availableBeds, bedCursor);
 
         // 5. Spawn Tavernkeep behind the Inn bar with their own upstairs bed
-        spawnTownsfolk(level, data, id, TownJob.TAVERNKEEP, tavernKeepBed, tavernBar,
+        BlockPos tavernSpawn = level.isLoaded(tavernBar) ? tavernBar : sq.above();
+        spawnTownsfolk(level, data, id, TownJob.TAVERNKEEP, tavernSpawn, tavernKeepBed, tavernBar,
                 tavernCommon, tavernCommon, 2, rng);
 
         // 6. Spawn town population matching CivilizationTier JSON (25..40 total people in Tier 1!)
@@ -251,7 +254,10 @@ public final class SettlementBuilder {
             bedCursor++;
             BlockPos leisure = leisurePool.get(i % leisurePool.size());
             BlockPos meal = (i % 2 == 0) ? tavernCommon : bed;
-            spawnTownsfolk(level, data, id, job, bed, work, meal, leisure, i % 3, rng);
+            BlockPos spawnAt = level.isLoaded(work)
+                    ? work
+                    : sq.offset(rng.nextInt(12) - 6, 1, rng.nextInt(12) - 6);
+            spawnTownsfolk(level, data, id, job, spawnAt, bed, work, meal, leisure, i % 3, rng);
         }
 
         // 7. Save rich v2 TownRecord (keeping full backward compatibility with v1 fields!)
@@ -316,12 +322,12 @@ public final class SettlementBuilder {
     }
 
     private static void spawnTownsfolk(ServerLevel level, TownSavedData data, String townId, TownJob job,
-                                       BlockPos bed, BlockPos work, BlockPos meal, BlockPos leisure,
+                                       BlockPos spawnAt, BlockPos bed, BlockPos work, BlockPos meal, BlockPos leisure,
                                        int variant, RandomSource rng) {
         TownsfolkEntity npc = ModEntities.TOWNSFOLK.get().create(level);
         if (npc == null) return;
         float yaw = (float) (rng.nextDouble() * 360.0);
-        npc.moveTo(work.getX() + 0.5, work.getY(), work.getZ() + 0.5, yaw, 0.0F);
+        npc.moveTo(spawnAt.getX() + 0.5, spawnAt.getY(), spawnAt.getZ() + 0.5, yaw, 0.0F);
         npc.setVariant(variant);
         NpcPlaces places = new NpcPlaces(townId, bed, work, meal, leisure, null, yaw);
         npc.assignJobAndPlaces(job, places);
@@ -380,35 +386,53 @@ public final class SettlementBuilder {
                     m.beds.add(lot.toWorld(hallW - 3, 6, d - 4));
                     m.waypoints.add(lot.toWorld(hallW - 2, 1, 2));
                 }
-                case TOWNHOUSE, SHOP_HOUSE, TWO_STOREY_HOUSE -> {
+                case TOWNHOUSE -> {
                     m.beds.add(lot.toWorld(2, 6, d - 3));
+                    m.beds.add(lot.toWorld(w - 3, 6, d - 3));
+                    m.waypoints.add(lot.toWorld(w - 2, 1, 2));
+                    m.workSpot = lot.frontDoorOutside();
+                }
+                case SHOP_HOUSE -> {
+                    m.beds.add(lot.toWorld(2, 6, 3));
                     m.beds.add(lot.toWorld(w - 3, 6, d - 3));
                     m.waypoints.add(lot.toWorld(1, 1, d - 2));
                     m.workSpot = lot.toWorld(w / 2, 1, 3);
                 }
-                case COTTAGE, FARMHOUSE_BARN -> {
+                case TWO_STOREY_HOUSE -> {
+                    m.beds.add(lot.toWorld(2, 6, d - 3));
+                    m.beds.add(lot.toWorld(w - 3, 6, d - 3));
+                    if (d >= 10) m.beds.add(lot.toWorld(w - 3, 6, 3));
+                    m.waypoints.add(lot.toWorld(1, 1, 2));
+                    m.workSpot = lot.frontDoorOutside();
+                }
+                case COTTAGE -> {
                     m.beds.add(lot.toWorld(1, 1, d - 3));
                     if (w >= 8) m.beds.add(lot.toWorld(w - 3, 1, d - 3));
                     m.waypoints.add(lot.toWorld(w - 2, 1, 2));
                     m.workSpot = lot.frontDoorOutside();
                 }
+                case FARMHOUSE_BARN -> {
+                    int houseW = w - 6;
+                    m.beds.add(lot.toWorld(1, 1, d - 3));
+                    m.beds.add(lot.toWorld(houseW - 2, 1, d - 3));
+                    m.waypoints.add(lot.toWorld(houseW - 2, 1, 2));
+                    m.workSpot = lot.toWorld(houseW + 2, 1, -1);
+                }
                 case KEEP -> {
-                    m.beds.add(lot.toWorld(2, 7, 2));
-                    m.beds.add(lot.toWorld(w - 3, 7, 2));
-                    m.beds.add(lot.toWorld(2, 7, d - 3));
-                    m.beds.add(lot.toWorld(w - 3, 7, d - 3));
-                    m.waypoints.add(lot.toWorld(w / 2, 1, 2));
-                    m.workSpot = lot.toWorld(w / 2, 1, d / 2);
+                    int x0 = 4, z0 = 4, x1 = w - 5, z1 = d - 5;
+                    m.beds.add(lot.toWorld(x0 + 2, 7, z1 - 3));
+                    m.beds.add(lot.toWorld(x1 - 2, 7, z1 - 3));
+                    m.beds.add(lot.toWorld(x0 + 2, 7, z0 + 3));
+                    m.beds.add(lot.toWorld(x1 - 2, 7, z0 + 3));
+                    m.waypoints.add(lot.toWorld(x0 + 2, 1, z0 + 2));
+                    m.workSpot = lot.toWorld(w / 2, 1, z0 + 4);
                 }
                 case GUILD_HALL -> {
-                    m.beds.add(lot.toWorld(2, 6, d - 3));
-                    m.beds.add(lot.toWorld(w - 3, 6, d - 3));
-                    m.waypoints.add(lot.toWorld(w - 2, 1, 2));
-                    m.workSpot = lot.toWorld(w / 2, 1, d / 2);
+                    m.workSpot = lot.frontDoorOutside();
                 }
                 case TEMPLE -> {
-                    m.waypoints.add(lot.toWorld(w - 2, 1, 2));
-                    m.workSpot = lot.toWorld(w / 2, 2, d - 3);
+                    m.beds.add(lot.toWorld(3, 1, d - 3));
+                    m.workSpot = lot.toWorld(w / 2, 1, d - 6);
                 }
                 default -> {
                     if (lot.type().bedSlots() > 0) m.beds.add(lot.toWorld(1, 1, d - 3));

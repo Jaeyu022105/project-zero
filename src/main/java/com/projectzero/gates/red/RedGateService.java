@@ -37,6 +37,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.level.TicketType;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
@@ -49,6 +50,7 @@ import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -96,11 +98,17 @@ public final class RedGateService {
     private static final Map<UUID, FloorBossController> CONTROLLERS_BY_BOSS = new ConcurrentHashMap<>();
     /** Short-lived bypass set while RedGateService itself is moving a player out (exit rift, break, debug). */
     private static final Set<UUID> AUTHORIZED_EXIT = ConcurrentHashMap.newKeySet();
+    /** Short-lived chunk ticket (~30s, radius 2, never persisted) keeping an unloaded red rift's chunk loaded during a break. */
+    private static final TicketType<ChunkPos> RED_BREAK_TICKET =
+            TicketType.create("projectzero_red_break", Comparator.comparingLong(ChunkPos::toLong), 20 * 30);
+    /** Deferred overworld gameTime at which a broken red gate spawns its surge (2 ticks after break). */
+    private static final Map<Integer, Long> PENDING_BREAK_SURGE_TICK = new ConcurrentHashMap<>();
 
     public static void clearRuntimeState() {
         CONTROLLERS_BY_SLOT.clear();
         CONTROLLERS_BY_BOSS.clear();
         AUTHORIZED_EXIT.clear();
+        PENDING_BREAK_SURGE_TICK.clear();
         RedTimeDilation.clearRuntimeState();
     }
 
@@ -195,6 +203,9 @@ public final class RedGateService {
         // The seal can fire while this chunk is unloaded; turn the rift red the next time it ticks.
         if (rec.sealed && !rec.retired && !rec.bossDefeated && !state.getValue(GateBlock.RED)) {
             paintRiftRed(originLevel, rec);
+        }
+        if (rec.broken && !rec.retired && (!state.getValue(GateBlock.BROKEN) || !state.getValue(GateBlock.RED))) {
+            paintRiftBrokenAndRed(originLevel, rec);
         }
 
         // If a break surge is active outside, verify whether all surge monsters have been slain
@@ -365,6 +376,25 @@ public final class RedGateService {
         List<RedGateSavedData.RedGateRecord> snapshot = new ArrayList<>(data.all());
         for (RedGateSavedData.RedGateRecord rec : snapshot) {
             if (rec.retired || rec.bossDefeated) continue;
+
+            // 0. Finish any deferred break surge once the ticketed overworld rift chunk is loaded & ticking
+            if (rec.broken && !rec.breakSurgeSpawned) {
+                ServerLevel originLevel = server.getLevel(ResourceKey.create(Registries.DIMENSION, rec.originDim));
+                if (originLevel != null) {
+                    Long dueTick = PENDING_BREAK_SURGE_TICK.get(rec.slot);
+                    if (dueTick == null) {
+                        ChunkPos riftChunk = new ChunkPos(rec.gateAnchor);
+                        originLevel.getChunkSource().addRegionTicket(RED_BREAK_TICKET, riftChunk, 2, riftChunk);
+                        dueTick = originLevel.getGameTime() + 2L;
+                        PENDING_BREAK_SURGE_TICK.put(rec.slot, dueTick);
+                    }
+                    if (originLevel.getGameTime() >= dueTick && originLevel.isLoaded(rec.gateAnchor)) {
+                        PENDING_BREAK_SURGE_TICK.remove(rec.slot);
+                        completeRedBreakSurge(originLevel, data, rec);
+                    }
+                }
+                continue;
+            }
 
             // 1. Follow window expires -> turn red and seal!
             if (!rec.sealed && rec.followWindowEndsAt >= 0L && overworldTime >= rec.followWindowEndsAt) {
@@ -625,17 +655,27 @@ public final class RedGateService {
                                               RedGateSavedData data, RedGateSavedData.RedGateRecord rec, String reason) {
         if (rec.broken || rec.bossDefeated || rec.retired) return false;
         rec.broken = true;
-        rec.breakSurgeSpawned = true;
+        rec.breakSurgeSpawned = false;
         rec.raidLostAtGameTime = -1L;
 
-        // 1. Throw everyone still inside out to the overworld gate
+        // 1. Put a short-lived region ticket (radius 2, ~30s, not persisted) on the overworld rift's chunk
+        //    BEFORE throwing survivors out, so the rift turns BROKEN+RED reliably even when far from spawn.
+        ServerLevel originLevel = server.getLevel(ResourceKey.create(Registries.DIMENSION, rec.originDim));
+        if (originLevel != null) {
+            ChunkPos riftChunk = new ChunkPos(rec.gateAnchor);
+            originLevel.getChunkSource().addRegionTicket(RED_BREAK_TICKET, riftChunk, 2, riftChunk);
+            originLevel.getChunk(riftChunk.x, riftChunk.z);
+            paintRiftBrokenAndRed(originLevel, rec);
+        }
+
+        // 2. Throw everyone still inside out to the overworld gate
         for (ServerPlayer sp : playersInRegion(redLevel, rec)) {
             SystemNotices.system(sp, NoticeType.WARNING, Component.literal("RED GATE BREAK"),
                     Component.translatable("message.projectzero.red_gate.break_expelled").withStyle(ChatFormatting.RED), null);
             returnFromRedGate(sp, rec);
         }
 
-        // 2. Wipe/retire inside entities & bounds cleanly
+        // 3. Wipe/retire inside entities & bounds cleanly
         FloorBossController ctrl = CONTROLLERS_BY_SLOT.remove(rec.slot);
         if (ctrl != null) {
             CONTROLLERS_BY_BOSS.remove(ctrl.bossId());
@@ -654,45 +694,54 @@ public final class RedGateService {
         rec.bossUuid = null;
         data.setDirty();
 
-        // 3. Mark overworld gate BROKEN + RED and spawn one Aurelline surge + 1 elite captain outside
-        ServerLevel originLevel = server.getLevel(ResourceKey.create(Registries.DIMENSION, rec.originDim));
+        // 4. Spawn the surge + captain + corruption 2 ticks later once the ticketed chunk is ticking
         if (originLevel != null) {
-            if (originLevel.isLoaded(rec.gateAnchor)) {
-                int pw = rec.size.portalWidth();
-                int ph = rec.size.portalHeight();
-                for (int w = 0; w < pw; w++) {
-                    for (int h = 0; h < ph; h++) {
-                        BlockPos p = rec.alongX ? rec.gateAnchor.offset(w, h, 0) : rec.gateAnchor.offset(0, h, w);
-                        BlockState oldSt = originLevel.getBlockState(p);
-                        if (oldSt.is(ModBlocks.GATE_PORTAL.get())) {
-                            BlockState brk = oldSt.setValue(GateBlock.RED, true).setValue(GateBlock.BROKEN, true);
-                            originLevel.setBlock(p, brk, Block.UPDATE_ALL);
-                            originLevel.sendBlockUpdated(p, oldSt, brk, Block.UPDATE_ALL);
-                        }
-                    }
-                }
-            }
-
-            spawnRedBreakSurge(originLevel, rec);
-            CorruptionService.onBreakWave(originLevel, rec.gateAnchor, -(rec.slot + 1000), rec.rank, false, 1);
-
-            Component title = Component.literal("RED GATE BREAK").withStyle(ChatFormatting.RED, ChatFormatting.BOLD);
-            Component sub = Component.literal("A surge of monsters pours out of the " + rec.rank.name() + "-Rank Red Gate!")
-                    .withStyle(ChatFormatting.GOLD);
-            Vec3 c = Vec3.atCenterOf(rec.gateAnchor);
-            double r2 = GateRules.AGING_MESSAGE_RADIUS * GateRules.AGING_MESSAGE_RADIUS;
-            for (ServerPlayer sp : originLevel.players()) {
-                if (!sp.isSpectator() && sp.position().distanceToSqr(c) <= r2) {
-                    sp.connection.send(new ClientboundSetTitleTextPacket(title));
-                    sp.connection.send(new ClientboundSetSubtitleTextPacket(sub));
-                    SystemNotices.system(sp, NoticeType.WARNING, Component.literal("RED GATE BREAK"), sub, null);
-                }
-            }
-            originLevel.playSound(null, rec.gateAnchor, SoundEvents.RAID_HORN.value(), SoundSource.HOSTILE, 1.3F, 0.72F);
+            PENDING_BREAK_SURGE_TICK.put(rec.slot, originLevel.getGameTime() + 2L);
         }
 
         ProjectZero.LOGGER.info("Red Gate slot {} ({}) broke (reason={})", rec.slot, rec.worldId, reason);
         return true;
+    }
+
+    private static void paintRiftBrokenAndRed(ServerLevel originLevel, RedGateSavedData.RedGateRecord rec) {
+        int pw = rec.size.portalWidth();
+        int ph = rec.size.portalHeight();
+        for (int w = 0; w < pw; w++) {
+            for (int h = 0; h < ph; h++) {
+                BlockPos p = rec.alongX ? rec.gateAnchor.offset(w, h, 0) : rec.gateAnchor.offset(0, h, w);
+                BlockState oldSt = originLevel.getBlockState(p);
+                if (oldSt.is(ModBlocks.GATE_PORTAL.get())) {
+                    BlockState brk = oldSt.setValue(GateBlock.RED, true).setValue(GateBlock.BROKEN, true);
+                    originLevel.setBlock(p, brk, Block.UPDATE_ALL);
+                    originLevel.sendBlockUpdated(p, oldSt, brk, Block.UPDATE_ALL);
+                }
+            }
+        }
+    }
+
+    private static void completeRedBreakSurge(ServerLevel originLevel, RedGateSavedData data,
+                                              RedGateSavedData.RedGateRecord rec) {
+        if (rec.breakSurgeSpawned || rec.retired) return;
+        rec.breakSurgeSpawned = true;
+        data.setDirty();
+
+        paintRiftBrokenAndRed(originLevel, rec);
+        spawnRedBreakSurge(originLevel, rec);
+        CorruptionService.onBreakWave(originLevel, rec.gateAnchor, -(rec.slot + 1000), rec.rank, false, 1);
+
+        Component title = Component.literal("RED GATE BREAK").withStyle(ChatFormatting.RED, ChatFormatting.BOLD);
+        Component sub = Component.literal("A surge of monsters pours out of the " + rec.rank.name() + "-Rank Red Gate!")
+                .withStyle(ChatFormatting.GOLD);
+        Vec3 c = Vec3.atCenterOf(rec.gateAnchor);
+        double r2 = GateRules.AGING_MESSAGE_RADIUS * GateRules.AGING_MESSAGE_RADIUS;
+        for (ServerPlayer sp : originLevel.players()) {
+            if (!sp.isSpectator() && sp.position().distanceToSqr(c) <= r2) {
+                sp.connection.send(new ClientboundSetTitleTextPacket(title));
+                sp.connection.send(new ClientboundSetSubtitleTextPacket(sub));
+                SystemNotices.system(sp, NoticeType.WARNING, Component.literal("RED GATE BREAK"), sub, null);
+            }
+        }
+        originLevel.playSound(null, rec.gateAnchor, SoundEvents.RAID_HORN.value(), SoundSource.HOSTILE, 1.3F, 0.72F);
     }
 
     private static void spawnRedBreakSurge(ServerLevel originLevel, RedGateSavedData.RedGateRecord rec) {

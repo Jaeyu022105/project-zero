@@ -522,14 +522,14 @@ Our biomes are placed with **TerraBlender** (`worldgen/ProjectZeroRegion`, weigh
 
 ### 16a. Civilization tiers and your start (owner direction 2026-11-27; Settlements v2 2026-12-11)
 
-- **Civilization tiers as data (`data/projectzero/civilizations/<tier>.json`, `CivilizationTier`, `CivilizationTierRegistry`) — [Built] Tier 1; [Partly built] Tiers 2–4 (2026-12-13: `/pz town build 2|3|4` builds them; natural worldgen only places the parts within 8 chunks of the start chunk, see HANDOFF Claude review 2026-12-13):**
+- **Civilization tiers as data (`data/projectzero/civilizations/<tier>.json`, `CivilizationTier`, `CivilizationTierRegistry`) — [Built] Tier 1; [Partly built] Tiers 2–4 (2026-12-13: `CivilizationSliceFeature` + `CivilizationSiteIndex` added to build outer chunks > 8 chunks from the start chunk in natural worldgen; compiled & dedicated-server boot verified, awaiting in-game `/locate` flight check before marking `[Built]`):**
 
   | Tier | Name | Size across | Buildings | Population | Spacing | Status |
   |---|---|---|---|---|---|---|
   | 1 | **Frontier Town** (the start) | 160–220 blocks | 35–50 | 25–40 | 48 chunks | **[Built]** |
-  | 2 | **Market Town** | 250–350 blocks | 70–100 | 50–80 | 80 chunks | **[Built]** |
-  | 3 | **City** | 400–600 blocks | 150–210 | 100–150 | 128 chunks | **[Built]** |
-  | 4 | **Kingdom Capital** | 700–900 blocks | 260–360 | 180–260 | 220 chunks | **[Built]** |
+  | 2 | **Market Town** | 250–350 blocks | 70–100 | 50–80 | 80 chunks | **[Partly built]** |
+  | 3 | **City** | 400–600 blocks | 150–210 | 100–150 | 128 chunks | **[Partly built]** |
+  | 4 | **Kingdom Capital** | 700–900 blocks | 260–360 | 180–260 | 220 chunks | **[Partly built]** |
 
   - Tiers 2–4 generate via `CivilizationStructure` (`market_town`, `city`, `kingdom_capital` structures & structure sets) and `/pz town plan|build <1..4>`, adding stone outer walls (stopping cleanly at cliffs/water), gate towers, craft squares, inner walls / high towns, guild halls (`TODO(guilds)`), temples, river port quays & warehouses, a Tier 4 Keep, scaling `AssociationTier` halls (`MARKET_HALL`, `CITY_HALL`, `GRAND_HEADQUARTERS`), and reserved transport placeholder lots with signs (`TRAIN_HALT`, `TRAIN_STATION`, `SUBWAY_ENTRANCE`, and Tier 4 outside-wall `AIRPORT` with 160×48 → 120×40 → logged drop fallback; `TODO(transport)`). Steep lots are rotated/shifted/dropped before building and `BuildingKit.prepareLotFoundation` caps exposed stone foundations at ~3 blocks via real downhill walk-out lower storeys or sloped soil berms (`SettlementGrading.MAX_DELTA` stays 9); `SettlementVegetationGuard` clears whole natural trees whenever trunk or canopy reaches into a settlement footprint.
 
@@ -1179,20 +1179,14 @@ Big builds go to Codex or Gemini as prompts; Claude draws the art and animations
 - The boss uses the open ground: Houzhan leaps between the pillar tops and bridges, Stormroc's gusts push players toward the cliff, Varghast's chains limit its reach in its pit.
 - Code: extend `BossArenaLockService` with an `OPEN` mode (radius + leash + reset) next to today's sealed mode; the lair heart picks the mode.
 
-### 23b. Gate spawning while travelling (current state and proposed fix)
+### 23b. Gate spawning while travelling (**[Built]** 2026-12-13 in `GateRules`, `GateService`, `GateTravelTracker`, `GateCommands`; compiled & dedicated-server boot verified, in-game check pending)
 
-**Today (`GateRules`, `GateService.tickNaturalSpawning`):**
-- Natural gate spawning is **off by default** (`projectzero:gateSpawning` false). In a normal world the only gates are terrain **ancient gates**, about one per 700 chunks (roughly one in every 420×420-block area).
-- With the gamerule on: once a minute the server rolls 25% for **one** gate near **one random player**, 20 to 44 blocks away. That is about one gate every 4 minutes for the whole server, no matter how many players there are or how far they travel. Ranks roll E 40%, D 28%, C 17%, B 9%, A 5%, S 1%. Sizes: small 55%, medium 33%, large 12%. 10% of land gates are ancient, and B/A/S land gates have a 15/20/25% chance to be a sealed zone instead.
-- Problems: there is no cap and no spacing, so a player who stays in one place for hours ends up surrounded by gates. Travelling doesn't change anything, and rank doesn't depend on where you are.
-
-**Proposed (owner to approve):**
-1. **On by default.**
-2. **Per player and by travel:** each player rolls every minute, at a base 10% plus 2% for each 16 new chunks they explored in that minute (cap 30%). Walking or flying to new land finds more gates, and standing still finds few.
-3. **Cap and spacing:** at most 3 open gates within 256 blocks of a player, and no new gate within 96 blocks of another gate.
-4. **Gates close on their own:** an E or D gate that nobody enters closes after 3 in-game days. Higher ranks keep aging into dungeon breaks as today.
-5. **Rank by danger:** dangerous biomes (Bloodmoon Steppe, Mana Wastes, Ice Cathedral, Shattered Sky Plateau) shift the rank roll up one step, and spawn towns shift it down. Later, each continent's level band (§16g) sets the range.
-6. Numbers live in `GateRules`, and `/pz gate rates` prints the live chances for the player.
+- **[Built] On by default:** `projectzero:gateSpawning` defaults to `true` on new worlds (existing worlds keep their saved value).
+- **[Built] Per player and by travel:** each online overworld player rolls once per minute (`GateTravelTracker` counts chunks newly entered in the current session): `10%` base + `2%` per `16` new chunks entered that minute, capped at `30%`, spawning 20–44 blocks away with existing `fitLandPortal` / sea-gate checks.
+- **[Built] Cap and spacing:** max `3` open gates within `256` blocks of the player, and no new gate within `96` blocks of another open gate (counts normal, sea, ancient — including loaded unlinked worldgen ancient gates — and active red gates).
+- **[Built] Gates close on their own:** an unentered E or D gate closes quietly after `3` in-game days (`72,000` ticks of gate age, slowed by red-gate time dilation; gates someone has entered never close by this rule; higher ranks keep aging into dungeon breaks).
+- **[Built] Rank by danger & town protection:** `bloodmoon_steppe`, `mana_wastes`, `ice_cathedral`, and `shattered_plateau` shift the rank roll up `+1` step (E→D..A→S, S stays S); inside a Tier 1 town's planned radius + `64` blocks shifts down `-1` step. Gates never spawn on a town lot, road, footpath, bridge, wall, or square. Continent level-band shift (§16g) marked `TODO(continents)`.
+- **[Built] Knobs & command:** all numbers live in `GateRules`, and `/pz gate rates` (op) prints the player's current chance, new chunks this minute, nearby open gates, active shift, and shifted rank/size odds. Size odds (`55/33/12`), 10% ancient share, sealed-zone B/A/S rolls, and B+ red gate rolls remain unchanged.
 
 ### 23c. Melee and PvP overhaul: whole-body, weapon-true, Souls-style
 

@@ -29,6 +29,7 @@ import java.util.Locale;
  *   /pz gate spawn <rank> <size> [sea|ancient [stepped_dais|earth_mound|collapsed_terrace|pillar_court]]
  *   /pz gate age <days>
  *   /pz gate break
+ *   /pz gate rates
  *   /pz gate leave
  */
 public final class GateCommands {
@@ -70,6 +71,8 @@ public final class GateCommands {
                                                 IntegerArgumentType.getInteger(ctx, "days")))))
                         .then(Commands.literal("break")
                                 .executes(ctx -> breakLookedAtGate(ctx.getSource())))
+                        .then(Commands.literal("rates")
+                                .executes(ctx -> showGateRates(ctx.getSource())))
                         .then(Commands.literal("corruption")
                                 .then(Commands.literal("grow")
                                         .executes(ctx -> growCorruption(ctx.getSource())))
@@ -118,9 +121,44 @@ public final class GateCommands {
         }
         GateService.shiftPortalOpenTime(level, anchorPos, anchorBe, -days * 24000L);
         GateService.evaluateAging(level, anchorPos, level.getBlockState(anchorPos), anchorBe);
+        if (!level.getBlockState(anchorPos).is(ModBlocks.GATE_PORTAL.get())) {
+            source.sendSuccess(() -> Component.literal("Aged gate at " + anchorPos.toShortString() + " by " + days
+                    + " day(s) -> unentered " + anchorBe.rank().name() + "-Rank gate closed quietly."), false);
+            return 1;
+        }
         source.sendSuccess(() -> Component.literal("Aged gate at " + anchorPos.toShortString() + " by " + days
                 + " day(s) -> " + anchorBe.rank().name() + "-Rank, surges=" + anchorBe.surges()
                 + (anchorBe.isBreaking() ? " [BREAKING]" : "") + "."), false);
+        return 1;
+    }
+
+    private static int showGateRates(CommandSourceStack source) throws CommandSyntaxException {
+        ServerPlayer player = source.getPlayerOrException();
+        ServerLevel level = player.serverLevel();
+        BlockPos pos = player.blockPosition();
+
+        boolean enabled = level.getGameRules().getBoolean(GateRules.RULE_GATE_SPAWNING);
+        int newChunks = GateTravelTracker.peekNewChunksThisMinute(player.getUUID());
+        int chancePct = (int) Math.round(GateRules.spawnChanceForNewChunks(newChunks) * 100.0);
+        int nearbyOpen = GateService.countOpenGatesWithin(level, pos, GateRules.SPAWN_PLAYER_CAP_RADIUS);
+        boolean capped = nearbyOpen >= GateRules.SPAWN_PLAYER_CAP_COUNT;
+        GateService.RankShiftInfo shiftInfo = GateService.computeRankShift(level, pos);
+        int[] rankOdds = GateRules.shiftedRankWeights(shiftInfo.shift());
+
+        String shiftLabel = (shiftInfo.shift() > 0 ? "+" : "") + shiftInfo.shift() + " (" + shiftInfo.reason() + ")";
+        source.sendSuccess(() -> Component.literal("Gate Spawn Rates (projectzero:gateSpawning=" + enabled + "):"), false);
+        source.sendSuccess(() -> Component.literal("  Chance this minute: " + chancePct + "% (new chunks this min: "
+                + newChunks + ", base 10% +2% per 16, cap 30%)"), false);
+        source.sendSuccess(() -> Component.literal("  Open gates within " + GateRules.SPAWN_PLAYER_CAP_RADIUS
+                + " blocks: " + nearbyOpen + "/" + GateRules.SPAWN_PLAYER_CAP_COUNT
+                + (capped ? " [CAPPED]" : "") + " (min spacing " + GateRules.SPAWN_MIN_GATE_SPACING + " blocks)"), false);
+        source.sendSuccess(() -> Component.literal("  Rank shift here: " + shiftLabel), false);
+        source.sendSuccess(() -> Component.literal(String.format(Locale.ROOT,
+                "  Rank odds: E %d%% | D %d%% | C %d%% | B %d%% | A %d%% | S %d%%",
+                rankOdds[0], rankOdds[1], rankOdds[2], rankOdds[3], rankOdds[4], rankOdds[5])), false);
+        source.sendSuccess(() -> Component.literal(String.format(Locale.ROOT,
+                "  Size odds: Small %d%% | Medium %d%% | Large %d%%",
+                GateRules.BASE_SIZE_WEIGHTS[0], GateRules.BASE_SIZE_WEIGHTS[1], GateRules.BASE_SIZE_WEIGHTS[2])), false);
         return 1;
     }
 

@@ -208,6 +208,19 @@ public final class GateService {
         boolean alongX = detectAlongX(level, anchorPos);
         ServerLevel dungeonLevel = level.getServer().getLevel(DUNGEON);
         DungeonSavedData data = dungeonLevel != null ? DungeonSavedData.get(dungeonLevel) : null;
+        DungeonSavedData.DungeonRecord existingRec = (data != null && anchorBe.dungeonSlot() >= 0)
+                ? data.record(anchorBe.dungeonSlot()) : null;
+
+        // §23b: unentered E and D gates close quietly after 3 in-game days of gate age.
+        GateRank initialRank = anchorBe.rank();
+        boolean neverEntered = !anchorBe.hasBeenEntered() && (existingRec == null || !existingRec.built);
+        long ageTicks = Math.max(0L, now - anchorBe.openTime());
+        if ((initialRank == GateRank.E || initialRank == GateRank.D)
+                && neverEntered
+                && ageTicks >= GateRules.UNENTERED_LOW_RANK_EXPIRE_TICKS) {
+            closeUnenteredGateQuietly(level, anchorPos, alongX, anchorBe, data, existingRec);
+            return;
+        }
 
         // Process completed 28-day rank-up cycles first.
         while (now - anchorBe.openTime() >= cycleTicks) {
@@ -247,6 +260,29 @@ public final class GateService {
         if (targetSurges > anchorBe.surges()) {
             applySurge(level, anchorPos, alongX, anchorBe, targetSurges, data, dungeonLevel);
         }
+    }
+
+    /** Quietly removes an unentered E or D gate after 3 in-game days (DESIGN-DOCUMENT.md §23b). */
+    private static void closeUnenteredGateQuietly(ServerLevel level, BlockPos anchorPos, boolean alongX,
+                                                  GateBlockEntity anchorBe, @Nullable DungeonSavedData data,
+                                                  @Nullable DungeonSavedData.DungeonRecord rec) {
+        GateSize size = anchorBe.size();
+        int pw = size.portalWidth();
+        int ph = size.portalHeight();
+        for (int w = -1; w <= pw; w++) {
+            for (int h = -1; h <= ph; h++) {
+                BlockPos p = alongX ? anchorPos.offset(w, h, 0) : anchorPos.offset(0, h, w);
+                BlockState st = level.getBlockState(p);
+                if (st.is(ModBlocks.GATE_PORTAL.get()) || st.is(Blocks.OBSIDIAN) || st.is(Blocks.CRYING_OBSIDIAN)) {
+                    level.setBlock(p, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+                }
+            }
+        }
+        AncientGate.ruin(level, anchorPos, size, alongX);
+        if (data != null && rec != null && !rec.cleared) {
+            data.markCleared(rec.slot);
+        }
+        GateTravelTracker.untrackLoadedAnchor(level, anchorPos);
     }
 
     private static void applySurge(ServerLevel level, BlockPos anchorPos, boolean alongX, GateBlockEntity anchorBe,
@@ -799,6 +835,7 @@ public final class GateService {
             rec.pendingReinforcements = 0;
             data.markBuilt(rec.slot);
         }
+        anchorBe.markEntered();
 
         saveReturnPoint(player);
         player.getPersistentData().putInt(ACTIVE_SLOT_KEY, rec.slot);
@@ -1014,44 +1051,252 @@ public final class GateService {
         player.getPersistentData().put(RETURN_KEY, back);
     }
 
-    /** Periodic natural Gate spawning near overworld players when {@code projectzero:gateSpawning} is true. */
+    public record RankShiftInfo(int shift, String reason) {}
+
+    /**
+     * Computes the §23b rank shift at {@code pos}:
+     * +1 in dangerous biomes (bloodmoon_steppe, mana_wastes, ice_cathedral, shattered_plateau),
+     * -1 inside a Tier 1 town's planned radius + 64 blocks.
+     */
+    public static RankShiftInfo computeRankShift(ServerLevel level, BlockPos pos) {
+        int shift = 0;
+        StringBuilder reasons = new StringBuilder();
+
+        var biome = level.getBiome(pos);
+        if (GateRules.isDangerousBiome(biome)) {
+            shift += 1;
+            String bName = biome.unwrapKey().map(k -> k.location().getPath()).orElse("dangerous");
+            reasons.append("+1 dangerous biome (").append(bName).append(")");
+        }
+
+        for (var town : com.projectzero.worldgen.town.TownSavedData.get(level).all()) {
+            if (town.tier() != 1) continue;
+            double safeR = town.radius() + GateRules.TIER1_TOWN_SAFE_MARGIN;
+            double dx = pos.getX() - town.center().getX();
+            double dz = pos.getZ() - town.center().getZ();
+            if (dx * dx + dz * dz <= safeR * safeR) {
+                shift -= 1;
+                if (!reasons.isEmpty()) reasons.append(", ");
+                reasons.append("-1 near Tier 1 town (").append(town.name()).append(")");
+                break;
+            }
+        }
+
+        // TODO(continents): apply continent level band shift (§16g) once continents exist.
+
+        return new RankShiftInfo(shift, reasons.isEmpty() ? "none" : reasons.toString());
+    }
+
+    /** Counts all open overworld gates (normal, sea, ancient, red) within {@code radius} blocks of {@code center}. */
+    public static int countOpenGatesWithin(ServerLevel level, BlockPos center, int radius) {
+        return countOpenGatesWithin(collectOpenGateAnchors(level), center, radius);
+    }
+
+    private static int countOpenGatesWithin(java.util.Set<BlockPos> openGates, BlockPos center, int radius) {
+        double rSq = (double) radius * radius;
+        int count = 0;
+        for (BlockPos anchor : openGates) {
+            double dx = anchor.getX() - center.getX();
+            double dz = anchor.getZ() - center.getZ();
+            if (dx * dx + dz * dz <= rSq) {
+                count++;
+            }
+        }
+        return count;
+    }
+
+    private static java.util.Set<BlockPos> collectOpenGateAnchors(ServerLevel level) {
+        java.util.Set<BlockPos> anchors = new java.util.HashSet<>();
+        ResourceLocation dimId = level.dimension().location();
+        MinecraftServer server = level.getServer();
+
+        ServerLevel dungeonLevel = server.getLevel(DUNGEON);
+        if (dungeonLevel != null) {
+            for (DungeonSavedData.DungeonRecord rec : DungeonSavedData.get(dungeonLevel).records()) {
+                if (rec.cleared || rec.hidden || rec.proving) continue;
+                if (!dimId.equals(rec.originDim)) continue;
+                if (level.isLoaded(rec.gateAnchor)
+                        && !level.getBlockState(rec.gateAnchor).is(ModBlocks.GATE_PORTAL.get())) {
+                    continue;
+                }
+                anchors.add(rec.gateAnchor.immutable());
+            }
+        }
+
+        ServerLevel redLevel = server.getLevel(com.projectzero.gates.red.RedGateService.RED_GATE);
+        if (redLevel != null) {
+            for (var rec : com.projectzero.gates.red.RedGateSavedData.get(redLevel).all()) {
+                if (rec.bossDefeated || rec.retired || rec.broken) continue;
+                if (!dimId.equals(rec.originDim)) continue;
+                if (level.isLoaded(rec.gateAnchor)
+                        && !level.getBlockState(rec.gateAnchor).is(ModBlocks.GATE_PORTAL.get())) {
+                    continue;
+                }
+                anchors.add(rec.gateAnchor.immutable());
+            }
+        }
+
+        // Also include loaded unlinked worldgen ancient gates (dungeonSlot == -1).
+        for (BlockPos p : GateTravelTracker.loadedAnchors(level)) {
+            if (!level.isLoaded(p)) continue;
+            BlockState st = level.getBlockState(p);
+            if (st.is(ModBlocks.GATE_PORTAL.get()) && !st.getValue(GateBlock.EXIT) && !st.getValue(GateBlock.PROVING)) {
+                anchors.add(p.immutable());
+            }
+        }
+        return anchors;
+    }
+
+    /**
+     * Returns true if placing a gate of {@code size} at {@code basePos} would overlap any town lot,
+     * road, footpath, bridge, wall, or square (DESIGN-DOCUMENT.md §23b).
+     */
+    private static boolean isOnTownFeature(ServerLevel level, BlockPos basePos, GateSize size, boolean alongX) {
+        int pw = size.portalWidth();
+        int pad = 2;
+        int minX = basePos.getX() - pad;
+        int maxX = basePos.getX() + (alongX ? pw - 1 : 0) + pad;
+        int minZ = basePos.getZ() - pad;
+        int maxZ = basePos.getZ() + (alongX ? 0 : pw - 1) + pad;
+        int midX = (minX + maxX) / 2;
+        int midZ = (minZ + maxZ) / 2;
+
+        // 1. Check any already-cached SettlementPlan covering this spot (exact tile/lot/bridge check)
+        var cachedPlan = com.projectzero.worldgen.civ.SettlementPlanner.findCachedPlanCovering(midX, midZ);
+        if (cachedPlan != null && overlapsPlanFeature(cachedPlan, minX, maxX, minZ, maxZ)) {
+            return true;
+        }
+
+        // 2. Check deterministic Tier 2–4 worldgen towns covering this spot (works even after reload)
+        var cp = new net.minecraft.world.level.ChunkPos(basePos);
+        for (var site : com.projectzero.worldgen.civ.CivilizationSiteIndex.findSitesCoveringBeyondReach(
+                level, cp, level.getChunkSource().getGenerator(), level, level.getChunkSource().randomState())) {
+            if (overlapsPlanFeature(site.plan(), minX, maxX, minZ, maxZ)) {
+                return true;
+            }
+        }
+
+        // 3. Fallback against recorded towns (legacy v1 or towns built before restart without cached plan)
+        for (var town : com.projectzero.worldgen.town.TownSavedData.get(level).all()) {
+            double dx = midX - town.center().getX();
+            double dz = midZ - town.center().getZ();
+            double maxCheck = town.radius() + 12.0;
+            if (dx * dx + dz * dz <= maxCheck * maxCheck) {
+                if (cachedPlan != null && cachedPlan.squareCenter.distSqr(town.center()) <= 16.0) {
+                    continue; // Already checked precisely against its plan above
+                }
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean overlapsPlanFeature(com.projectzero.worldgen.civ.SettlementPlan plan,
+                                               int minX, int maxX, int minZ, int maxZ) {
+        for (int z = minZ; z <= maxZ; z++) {
+            for (int x = minX; x <= maxX; x++) {
+                if (plan.tileAt(x, z) != com.projectzero.worldgen.civ.SettlementPlan.TILE_NONE) {
+                    return true;
+                }
+                if (plan.bridgeAt(x, z) != null) {
+                    return true;
+                }
+            }
+        }
+        for (var lot : plan.lots) {
+            var b = lot.worldBounds();
+            if (maxX >= b.minX() - 1 && minX <= b.maxX() + 1
+                    && maxZ >= b.minZ() - 1 && minZ <= b.maxZ() + 1) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Periodic per-player natural Gate spawning in the overworld (DESIGN-DOCUMENT.md §23b). */
     public static void tickNaturalSpawning(ServerLevel level) {
         if (!level.dimension().equals(Level.OVERWORLD)) return;
-        if (level.getGameTime() % GateRules.SPAWN_CHECK_INTERVAL_TICKS != 0) return;
-        if (!level.getGameRules().getBoolean(GateRules.RULE_GATE_SPAWNING)) return;
 
         List<ServerPlayer> players = level.players();
         if (players.isEmpty()) return;
 
-        RandomSource random = level.getRandom();
-        if (random.nextDouble() >= GateRules.SPAWN_CHANCE_PER_CHECK) return;
-
-        ServerPlayer anchor = players.get(random.nextInt(players.size()));
-        double angle = random.nextDouble() * Math.PI * 2;
-        double dist = GateRules.SPAWN_MIN_DISTANCE
-                + random.nextDouble() * (GateRules.SPAWN_MAX_DISTANCE - GateRules.SPAWN_MIN_DISTANCE);
-        int gx = (int) Math.round(anchor.getX() + Math.cos(angle) * dist);
-        int gz = (int) Math.round(anchor.getZ() + Math.sin(angle) * dist);
-        int gy = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, gx, gz) + 1;
-        boolean sea = level.getBiome(new BlockPos(gx, gy, gz)).is(net.minecraft.tags.BiomeTags.IS_OCEAN)
-                && level.getFluidState(new BlockPos(gx, gy - 1, gz)).is(net.minecraft.tags.FluidTags.WATER);
-        if (sea) gy += 1;   // hang just above the waves
-        if (gy <= level.getMinBuildHeight() + 2 || gy >= level.getMaxBuildHeight() - 10) return;
-
-        GateRank rank = GateRules.randomRank(random);
-        GateSize size = GateRules.randomSize(random);
-        boolean alongX = random.nextBoolean();
-        BlockPos pos = new BlockPos(gx, gy, gz);
-        if (!sea) {
-            // Big rifts need room: sit on fairly level ground and don't swallow a hill or a tree.
-            pos = fitLandPortal(level, gx, gz, size, alongX);
-            if (pos == null) {
-                alongX = !alongX;
-                pos = fitLandPortal(level, gx, gz, size, alongX);
+        // Track newly entered chunks every tick so fast travel (elytra/wyvern) never misses chunks.
+        for (ServerPlayer player : players) {
+            if (!player.isSpectator()) {
+                GateTravelTracker.recordPlayerPosition(player);
             }
-            if (pos == null) return;
         }
-        spawnNaturalGateOrSealedZone(level, anchor, pos, rank, size, sea, random, alongX);
+
+        if (level.getGameTime() % GateRules.SPAWN_CHECK_INTERVAL_TICKS != 0) return;
+
+        boolean enabled = level.getGameRules().getBoolean(GateRules.RULE_GATE_SPAWNING);
+        if (!enabled) {
+            for (ServerPlayer player : players) {
+                GateTravelTracker.consumeNewChunksThisMinute(player.getUUID());
+            }
+            return;
+        }
+
+        RandomSource random = level.getRandom();
+        java.util.Set<BlockPos> openGates = collectOpenGateAnchors(level);
+
+        for (ServerPlayer anchor : players) {
+            if (anchor.isSpectator()) continue;
+
+            int newChunks = GateTravelTracker.consumeNewChunksThisMinute(anchor.getUUID());
+            double chance = GateRules.spawnChanceForNewChunks(newChunks);
+
+            // Cap: max 3 open gates within 256 blocks of this player
+            if (countOpenGatesWithin(openGates, anchor.blockPosition(), GateRules.SPAWN_PLAYER_CAP_RADIUS)
+                    >= GateRules.SPAWN_PLAYER_CAP_COUNT) {
+                continue;
+            }
+
+            if (random.nextDouble() >= chance) continue;
+
+            double angle = random.nextDouble() * Math.PI * 2;
+            double dist = GateRules.SPAWN_MIN_DISTANCE
+                    + random.nextDouble() * (GateRules.SPAWN_MAX_DISTANCE - GateRules.SPAWN_MIN_DISTANCE);
+            int gx = (int) Math.round(anchor.getX() + Math.cos(angle) * dist);
+            int gz = (int) Math.round(anchor.getZ() + Math.sin(angle) * dist);
+            BlockPos probe = new BlockPos(gx, anchor.getBlockY(), gz);
+            if (!level.isLoaded(probe)) continue;
+
+            int gy = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, gx, gz) + 1;
+            boolean sea = level.getBiome(new BlockPos(gx, gy, gz)).is(net.minecraft.tags.BiomeTags.IS_OCEAN)
+                    && level.getFluidState(new BlockPos(gx, gy - 1, gz)).is(net.minecraft.tags.FluidTags.WATER);
+            if (sea) gy += 1;   // hang just above the waves
+            if (gy <= level.getMinBuildHeight() + 2 || gy >= level.getMaxBuildHeight() - 10) continue;
+
+            GateSize size = GateRules.randomSize(random);
+            boolean alongX = random.nextBoolean();
+            BlockPos pos = new BlockPos(gx, gy, gz);
+            if (!sea) {
+                // Big rifts need room: sit on fairly level ground and don't swallow a hill or a tree.
+                pos = fitLandPortal(level, gx, gz, size, alongX);
+                if (pos == null) {
+                    alongX = !alongX;
+                    pos = fitLandPortal(level, gx, gz, size, alongX);
+                }
+                if (pos == null) continue;
+            }
+
+            // Spacing: no new gate within 96 blocks of another open gate
+            if (countOpenGatesWithin(openGates, pos, GateRules.SPAWN_MIN_GATE_SPACING) > 0) {
+                continue;
+            }
+
+            // Town protection: never land on a town lot, road, bridge, or square
+            if (isOnTownFeature(level, pos, size, alongX)) {
+                continue;
+            }
+
+            RankShiftInfo shiftInfo = computeRankShift(level, pos);
+            GateRank rank = GateRules.randomRank(random, shiftInfo.shift());
+            if (spawnNaturalGateOrSealedZone(level, anchor, pos, rank, size, sea, random, alongX)) {
+                openGates.add(pos.immutable());
+            }
+        }
     }
 
     /**

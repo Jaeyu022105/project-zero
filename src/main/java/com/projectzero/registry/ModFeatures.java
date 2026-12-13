@@ -120,6 +120,10 @@ public final class ModFeatures {
     public static final RegistryObject<Feature<NoneFeatureConfiguration>> BLOODMOON_GRASS =
             FEATURES.register("bloodmoon_grass", com.projectzero.worldgen.BloodmoonGrassFeature::new);
 
+    /** Builds outer chunks (>8 chunks from start) of Tier 2–4 CivilizationStructures (§16a). */
+    public static final RegistryObject<Feature<NoneFeatureConfiguration>> CIVILIZATION_SLICE =
+            FEATURES.register("civilization_slice", com.projectzero.worldgen.civ.CivilizationSliceFeature::new);
+
     public static final DeferredRegister<net.minecraft.world.level.levelgen.feature.treedecorators.TreeDecoratorType<?>> TREE_DECORATORS =
             DeferredRegister.create(net.minecraft.core.registries.Registries.TREE_DECORATOR_TYPE, ProjectZero.MOD_ID);
     /** Buttress roots at the base of a tree (see worldgen/RootsDecorator). */

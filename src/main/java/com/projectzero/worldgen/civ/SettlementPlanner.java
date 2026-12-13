@@ -16,14 +16,16 @@ import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.RandomState;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.Comparator;
-import java.util.LinkedHashMap;
+import java.util.Deque;
 import java.util.List;
-import java.util.Map;
 import java.util.PriorityQueue;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Terrain-aware organic settlement planner for Civilization Tiers 1–4 (DESIGN-DOCUMENT.md §16a, §16f, §16i).
@@ -96,16 +98,47 @@ public final class SettlementPlanner {
 
     private record CacheKey(int tier, int ax, int az, long seed) {}
 
-    private static final Map<CacheKey, SettlementPlan> PLAN_CACHE = Collections.synchronizedMap(
-            new LinkedHashMap<>(64, 0.75F, true) {
-                @Override
-                protected boolean removeEldestEntry(Map.Entry<CacheKey, SettlementPlan> eldest) {
-                    return size() > 48;
-                }
-            });
+    private static final int MAX_CACHED_PLANS = 48;
+    private static final ConcurrentHashMap<CacheKey, CompletableFuture<SettlementPlan>> PLAN_CACHE =
+            new ConcurrentHashMap<>(64);
+    private static final Deque<CacheKey> CACHE_ORDER = new ArrayDeque<>(64);
 
     public static void clearCache() {
         PLAN_CACHE.clear();
+        synchronized (CACHE_ORDER) {
+            CACHE_ORDER.clear();
+        }
+        CivilizationStructure.clearSiteCache();
+    }
+
+    /** Returns any already-cached plan whose full bounds contain (x, z), or null (zero generation cost). */
+    public static @Nullable SettlementPlan findCachedPlanCovering(int x, int z) {
+        for (CompletableFuture<SettlementPlan> f : PLAN_CACHE.values()) {
+            if (!f.isDone() || f.isCompletedExceptionally()) continue;
+            SettlementPlan plan = f.getNow(null);
+            if (plan == null) continue;
+            var b = plan.fullBounds();
+            if (x >= b.minX() && x <= b.maxX() && z >= b.minZ() && z <= b.maxZ()) {
+                return plan;
+            }
+        }
+        return null;
+    }
+
+    private static void recordCacheKey(CacheKey key) {
+        synchronized (CACHE_ORDER) {
+            CACHE_ORDER.remove(key);
+            CACHE_ORDER.addLast(key);
+            while (CACHE_ORDER.size() > MAX_CACHED_PLANS) {
+                CacheKey oldest = CACHE_ORDER.pollFirst();
+                if (oldest != null) {
+                    CompletableFuture<SettlementPlan> f = PLAN_CACHE.get(oldest);
+                    if (f != null && f.isDone()) {
+                        PLAN_CACHE.remove(oldest, f);
+                    }
+                }
+            }
+        }
     }
 
     /**
@@ -173,11 +206,31 @@ public final class SettlementPlanner {
         return new SiteScore(score, suitable, hasWater, cy, avgSlope);
     }
 
-    /** Plans a complete settlement deterministically for any tier 1–4 and caches the result. */
+    /** Plans a complete settlement deterministically for any tier 1–4 and caches the result single-flight. */
     public static SettlementPlan plan(TerrainSampler sampler, int anchorX, int anchorZ, long seed, CivilizationTier tier) {
         CacheKey key = new CacheKey(tier.tier(), anchorX, anchorZ, seed);
-        SettlementPlan cached = PLAN_CACHE.get(key);
-        if (cached != null) return cached;
+        CompletableFuture<SettlementPlan> existing = PLAN_CACHE.get(key);
+        if (existing != null) {
+            return existing.join();
+        }
+        CompletableFuture<SettlementPlan> created = new CompletableFuture<>();
+        CompletableFuture<SettlementPlan> raced = PLAN_CACHE.putIfAbsent(key, created);
+        if (raced != null) {
+            return raced.join();
+        }
+        try {
+            SettlementPlan built = computePlan(sampler, anchorX, anchorZ, seed, tier);
+            created.complete(built);
+            recordCacheKey(key);
+            return built;
+        } catch (Throwable t) {
+            PLAN_CACHE.remove(key, created);
+            created.completeExceptionally(t);
+            throw t;
+        }
+    }
+
+    private static SettlementPlan computePlan(TerrainSampler sampler, int anchorX, int anchorZ, long seed, CivilizationTier tier) {
 
         long startNs = System.nanoTime();
         RandomSource rng = RandomSource.create(seed ^ 0x5E771E01L);
@@ -1013,7 +1066,6 @@ public final class SettlementPlanner {
                 bridges, planted, plantedSpecies,
                 bestSqScore, hasWaterNearby, elapsedMs
         );
-        PLAN_CACHE.put(key, plan);
         return plan;
     }
 
