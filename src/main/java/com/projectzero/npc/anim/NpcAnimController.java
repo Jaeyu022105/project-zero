@@ -151,20 +151,19 @@ public final class NpcAnimController {
 
         boolean moving = mob.getDeltaMovement().horizontalDistanceSqr() > 0.0008;
 
-        // 5a. Hostile mob nearby in town -> civilian cower or flee!
+        // 5a. Hostile mob nearby in town -> civilian cower or flee. Only a threat the NPC can actually see counts
+        //     (a zombie behind a wall or in a cave below used to keep whole crowds in a running pose), the flee is
+        //     a short timed burst toward home (or away at a personal angle, so a crowd scatters instead of running
+        //     as one wall), and the run pose ends with it (owner playtest 2026-12-13).
         if (isCivilian(mob)) {
             Monster threat = findNearbyThreat(level, mob);
             if (threat != null) {
                 double d2 = mob.distanceToSqr(threat);
                 if (d2 < 36.0) {
-                    anim.setSyncedAnim(NpcAnimId.REACT_COWER);
+                    anim.playTimedAnim(NpcAnimId.REACT_COWER, NpcAnimRules.REACTION_CHECK_INTERVAL * 2);
                 } else {
-                    anim.setSyncedAnim(NpcAnimId.RUN_FLEE);
-                    // Flee indoors / away from threat
-                    double dx = mob.getX() - threat.getX();
-                    double dz = mob.getZ() - threat.getZ();
-                    double len = Math.max(0.01, Math.hypot(dx, dz));
-                    mob.getNavigation().moveTo(mob.getX() + (dx / len) * 9.0, mob.getY(), mob.getZ() + (dz / len) * 9.0, 1.25);
+                    fleeFrom(mob, threat);
+                    anim.playTimedAnim(NpcAnimId.RUN_FLEE, NpcAnimRules.REACTION_CHECK_INTERVAL * 3);
                 }
                 return;
             } else if (anim.syncedAnim() == NpcAnimId.REACT_COWER || anim.syncedAnim() == NpcAnimId.RUN_FLEE) {
@@ -210,10 +209,10 @@ public final class NpcAnimController {
             }
         }
 
-        // 5e. Clear work/activity loop if walking away.
+        // 5e. Clear work/activity loop (and any leftover run pose) if walking away.
         if (moving) {
             tr.idleQuietTicks = 0;
-            if (anim.syncedAnim() != NpcAnimId.NONE && anim.syncedAnim() != NpcAnimId.RUN_FLEE) {
+            if (anim.syncedAnim() != NpcAnimId.NONE) {
                 anim.setSyncedAnim(NpcAnimId.NONE);
             }
             return;
@@ -321,11 +320,31 @@ public final class NpcAnimController {
         return mob instanceof TownsfolkEntity || mob instanceof AssociationStaffEntity;
     }
 
+    /** Runs toward home if that is away from the threat, else away from it at this NPC's own angle. */
+    private static void fleeFrom(PathfinderMob mob, Monster threat) {
+        double dx = mob.getX() - threat.getX();
+        double dz = mob.getZ() - threat.getZ();
+        if (mob instanceof ScheduledNpc sched && sched.npcPlaces().home() != null) {
+            BlockPos home = sched.npcPlaces().home();
+            double hx = home.getX() + 0.5 - mob.getX();
+            double hz = home.getZ() + 0.5 - mob.getZ();
+            if (hx * dx + hz * dz > 0 && hx * hx + hz * hz > 4.0) {
+                mob.getNavigation().moveTo(home.getX() + 0.5, home.getY(), home.getZ() + 0.5, NpcAnimRules.FLEE_SPEED);
+                return;
+            }
+        }
+        double spread = ((mob.getUUID().hashCode() & 0xFF) / 255.0 - 0.5) * 1.6; // about +-45 degrees, per NPC
+        double a = Math.atan2(dz, dx) + spread;
+        mob.getNavigation().moveTo(mob.getX() + Math.cos(a) * 9.0, mob.getY(), mob.getZ() + Math.sin(a) * 9.0,
+                NpcAnimRules.FLEE_SPEED);
+    }
+
     private static @Nullable Monster findNearbyThreat(ServerLevel level, PathfinderMob mob) {
-        AABB box = mob.getBoundingBox().inflate(NpcAnimRules.DANGER_RADIUS);
+        AABB box = mob.getBoundingBox().inflate(NpcAnimRules.DANGER_RADIUS, 4.0, NpcAnimRules.DANGER_RADIUS);
         Monster closest = null;
         double best = Double.MAX_VALUE;
-        for (Monster m : level.getEntitiesOfClass(Monster.class, box, Monster::isAlive)) {
+        for (Monster m : level.getEntitiesOfClass(Monster.class, box,
+                x -> x.isAlive() && !x.isSpectator() && mob.hasLineOfSight(x))) {
             double d = mob.distanceToSqr(m);
             if (d < best) {
                 best = d;

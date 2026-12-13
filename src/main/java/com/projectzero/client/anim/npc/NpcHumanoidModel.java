@@ -213,8 +213,10 @@ public class NpcHumanoidModel<T extends PathfinderMob> extends PlayerModel<T> {
         float move = Mth.clamp(amount, 0F, 1F);
         // If testing a walk override via /pz npc anim while standing still, drive a synthetic stride!
         boolean forcedWalkDemo = (anim == NpcAnimId.WALK_BRISK || anim == NpcAnimId.WALK_SLOW
-                || anim == NpcAnimId.WALK_LIMP_CANE || anim == NpcAnimId.WALK_CURED_CANE || fleeing)
+                || anim == NpcAnimId.WALK_LIMP_CANE || anim == NpcAnimId.WALK_CURED_CANE)
                 && move < 0.08F;
+        // Never run in place: a fleeing NPC that isn't moving (cornered, path blocked) keeps a plain stance.
+        if (fleeing && move < 0.08F) fleeing = false;
         if (forcedWalkDemo) {
             move = fleeing ? 0.95F : 0.65F;
             limbSwing = age * (fleeing ? 0.55F : (style == NpcWalkStyle.SLOW ? 0.24F : 0.36F));

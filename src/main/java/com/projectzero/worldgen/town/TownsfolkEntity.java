@@ -91,6 +91,9 @@ public class TownsfolkEntity extends PathfinderMob implements ScheduledNpc, Dial
         return PathfinderMob.createMobAttributes()
                 .add(Attributes.MAX_HEALTH, 20.0)
                 .add(Attributes.MOVEMENT_SPEED, 0.24)
+                // Towns are ~200 blocks across: with the default 16 a walk home was a string of short partial paths
+                // that ended against walls (owner playtest 2026-12-13).
+                .add(Attributes.FOLLOW_RANGE, 48.0)
                 .add(Attributes.KNOCKBACK_RESISTANCE, 0.8);
     }
 
@@ -172,6 +175,9 @@ public class TownsfolkEntity extends PathfinderMob implements ScheduledNpc, Dial
         super.aiStep();
         if (!this.level().isClientSide()) {
             com.projectzero.npc.anim.NpcAnimController.serverTick(this);
+            if ((this.tickCount + this.getId()) % 20 == 0) {
+                com.projectzero.npc.schedule.NpcFooting.unstickIfInWall(this);
+            }
         }
     }
 

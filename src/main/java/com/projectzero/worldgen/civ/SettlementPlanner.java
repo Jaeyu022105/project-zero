@@ -1666,16 +1666,12 @@ public final class SettlementPlanner {
     /** Paints a bridge's deck and railing columns as {@link SettlementPlan#TILE_BRIDGE}. */
     private static void paintSpan(byte[] tiles, int mapOriginX, int mapOriginZ, int mapSize, SettlementPlan.BridgeSpan b) {
         int ax = b.ax(), az = b.az(), bx = b.bx(), bz = b.bz(), hw = b.halfWidth();
-        double dx = bx - ax, dz = bz - az;
-        double len = Math.max(1.0, Math.hypot(dx, dz));
-        double ux = dx / len, uz = dz / len;
-        int minX = Math.min(ax, bx) - hw - 3, maxX = Math.max(ax, bx) + hw + 3;
-        int minZ = Math.min(az, bz) - hw - 3, maxZ = Math.max(az, bz) + hw + 3;
+        int minX = Math.min(ax, bx) - hw - 5, maxX = Math.max(ax, bx) + hw + 5;
+        int minZ = Math.min(az, bz) - hw - 5, maxZ = Math.max(az, bz) + hw + 5;
         for (int wz = minZ; wz <= maxZ; wz++) {
             for (int wx = minX; wx <= maxX; wx++) {
-                double along = (wx - ax) * ux + (wz - az) * uz;
-                double lat = Math.abs((wx - ax) * uz - (wz - az) * ux);
-                if (along < -1.0 || along > len + 1.0 || lat > hw + 1.5) continue;
+                SettlementPlan.Frame f = b.frame(wx, wz);
+                if (f.along() < -1.0 || f.along() > f.len() + 1.0 || !(f.deck() || f.rail())) continue;
                 byte cur = getTile(tiles, mapOriginX, mapOriginZ, mapSize, wx, wz);
                 if (cur == SettlementPlan.TILE_SQUARE || cur == SettlementPlan.TILE_CRAFT_SQUARE) continue;
                 setTile(tiles, mapOriginX, mapOriginZ, mapSize, wx, wz, SettlementPlan.TILE_BRIDGE);
