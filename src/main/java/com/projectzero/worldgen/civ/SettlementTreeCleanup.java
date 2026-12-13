@@ -33,36 +33,43 @@ import java.util.function.Predicate;
 public final class SettlementTreeCleanup {
     private SettlementTreeCleanup() {}
 
-    private record Pending(ResourceKey<Level> dim, long chunk, int attempts) {}
+    private record Pending(ResourceKey<Level> dim, long chunk, int attempts, long notBefore) {}
 
     private static final ConcurrentLinkedQueue<Pending> QUEUE = new ConcurrentLinkedQueue<>();
     private static final int PER_TICK = 4;
     private static final int MAX_ATTEMPTS = 40;
+    /** A chunk with a tree reaching into a not-yet-loaded neighbour is tried again this many ticks later. */
+    private static final int RETRY_TICKS = 60;
 
     /** Called from {@code ChunkEvent.Load} for newly generated chunks (any thread). */
     public static void onNewChunk(ServerLevel level, ChunkAccess chunk) {
         if (!hasTownReference(chunk)) return;
-        QUEUE.add(new Pending(level.dimension(), chunk.getPos().toLong(), 0));
+        QUEUE.add(new Pending(level.dimension(), chunk.getPos().toLong(), 0, 0L));
     }
 
     /** Called every server tick for each level. */
     public static void tick(ServerLevel level) {
         if (QUEUE.isEmpty()) return;
         ArrayDeque<Pending> retry = new ArrayDeque<>();
+        long now = level.getGameTime();
         int done = 0;
         int scanned = QUEUE.size();
         while (done < PER_TICK && scanned-- > 0) {
             Pending p = QUEUE.poll();
             if (p == null) break;
-            if (!p.dim().equals(level.dimension())) { retry.add(p); continue; }
+            if (!p.dim().equals(level.dimension()) || p.notBefore() > now) { retry.add(p); continue; }
             ChunkPos cp = new ChunkPos(p.chunk());
             LevelChunk chunk = level.getChunkSource().getChunkNow(cp.x, cp.z);
             if (chunk == null) {
-                if (p.attempts() < MAX_ATTEMPTS) retry.add(new Pending(p.dim(), p.chunk(), p.attempts() + 1));
+                if (p.attempts() < MAX_ATTEMPTS) retry.add(new Pending(p.dim(), p.chunk(), p.attempts() + 1, now + 1));
                 continue;
             }
             try {
-                cleanChunk(level, chunk);
+                int deferred = cleanChunk(level, chunk);
+                // A tree that reaches into an unloaded chunk is left whole; look again once more of the town is loaded.
+                if (deferred > 0 && p.attempts() < MAX_ATTEMPTS) {
+                    retry.add(new Pending(p.dim(), p.chunk(), p.attempts() + 1, now + RETRY_TICKS));
+                }
             } catch (RuntimeException e) {
                 ProjectZero.LOGGER.warn("Town tree cleanup failed in chunk {}: {}", cp, e.toString());
             }
@@ -78,7 +85,9 @@ public final class SettlementTreeCleanup {
         return false;
     }
 
-    private static void cleanChunk(ServerLevel level, LevelChunk chunk) {
+    /** Cleans one chunk; returns how many trees were left for later because they reach an unloaded chunk. */
+    private static int cleanChunk(ServerLevel level, LevelChunk chunk) {
+        int deferred = 0;
         ChunkPos cp = chunk.getPos();
         BoundingBox box = new BoundingBox(cp.getMinBlockX(), level.getMinBuildHeight(), cp.getMinBlockZ(),
                 cp.getMaxBlockX(), level.getMaxBuildHeight() - 1, cp.getMaxBlockZ());
@@ -100,10 +109,11 @@ public final class SettlementTreeCleanup {
                     BlockPos a = terrain.anchor();
                     SettlementPlan plan = SettlementPlanner.plan(sampler, a.getX(), a.getZ(), terrain.townSeed(),
                             CivilizationTierRegistry.tier(terrain.tierNumber()));
-                    SettlementVegetationGuard.clearNatural(level, plan, box, loaded,
-                            SettlementVegetationGuard.POST_GEN_FLAGS);
+                    deferred += SettlementVegetationGuard.clear(level, plan, box, loaded,
+                            SettlementVegetationGuard.POST_GEN_FLAGS, false).deferred();
                 }
             }
         }
+        return deferred;
     }
 }

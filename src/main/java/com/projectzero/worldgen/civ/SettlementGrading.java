@@ -46,7 +46,8 @@ public final class SettlementGrading {
 
         for (int wz = aMinZ; wz <= aMaxZ; wz++) {
             for (int wx = aMinX; wx <= aMaxX; wx++) {
-                if (plan.tileAt(wx, wz) != SettlementPlan.TILE_NONE) continue;
+                byte tile = plan.tileAt(wx, wz);
+                if (tile != SettlementPlan.TILE_NONE && tile != SettlementPlan.TILE_FOOTPATH) continue; // Paths follow the graded ground.
 
                 double best = Double.MAX_VALUE;
                 int floorY = 0;

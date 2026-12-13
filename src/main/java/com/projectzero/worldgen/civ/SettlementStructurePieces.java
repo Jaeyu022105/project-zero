@@ -73,6 +73,16 @@ public final class SettlementStructurePieces {
                     generator, level, serverLevel.getChunkSource().randomState());
             SettlementPlan plan = SettlementPlanner.plan(
                     sampler, anchor.getX(), anchor.getZ(), townSeed, CivilizationTierRegistry.tier(tier));
+            // A tree from a neighbouring chunk that decorated first may already stand here. Take it out whole before
+            // roads and houses are laid over it, or the cut-off top is left hanging in the air. Only reach as far as
+            // this generation step may write (one chunk around).
+            int rx0 = chunkPos.getMinBlockX() - 16, rx1 = chunkPos.getMaxBlockX() + 16;
+            int rz0 = chunkPos.getMinBlockZ() - 16, rz1 = chunkPos.getMaxBlockZ() + 16;
+            int ry0 = level.getMinBuildHeight(), ry1 = level.getMaxBuildHeight() - 1;
+            SettlementVegetationGuard.clear(level, plan, box,
+                    p -> p.getX() >= rx0 && p.getX() <= rx1 && p.getZ() >= rz0 && p.getZ() <= rz1
+                            && p.getY() >= ry0 && p.getY() <= ry1,
+                    net.minecraft.world.level.block.Block.UPDATE_CLIENTS, false);
             SettlementTerrainBuilder.placeTerrainOverlay(level, plan, box);
 
             if (box.isInside(plan.squareCenter.getX(), plan.squareCenter.getY(), plan.squareCenter.getZ())) {

@@ -52,8 +52,9 @@ public final class SettlementBuilder {
         SettlementPlan plan = SettlementPlanner.plan(sampler, anchor.getX(), anchor.getZ(), seed, tier);
 
         // 0. The land here already has its trees: clear natural trees and foliage from the town footprint
-        int cleared = SettlementVegetationGuard.clearNatural(level, plan, null, p -> true,
-                net.minecraft.world.level.block.Block.UPDATE_CLIENTS);
+        //    (nothing of the town stands yet, so whole trees go wherever they stand, our own elder trees included)
+        int cleared = SettlementVegetationGuard.clear(level, plan, null, p -> true,
+                net.minecraft.world.level.block.Block.UPDATE_CLIENTS, true).removed();
         ProjectZero.LOGGER.debug("Cleared {} natural tree/foliage blocks from '{}'", cleared, townName);
 
         // 1. Place roads, bridges, market square, terraced farms, orchards, pens, hedges, lamps & benches

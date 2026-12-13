@@ -31,6 +31,23 @@ public final class SettlementPlan {
     public static final byte TILE_STONE_WALL = 11;
     public static final byte TILE_INNER_WALL = 12;
     public static final byte TILE_CRAFT_SQUARE = 13;
+    /** A one-block garden path from a house door to the nearest road, lane or square. */
+    public static final byte TILE_FOOTPATH = 14;
+
+    /**
+     * One straight bridge over water, from the last dry ground on one bank ({@code a}) to the first dry
+     * ground on the other ({@code b}). Heights are the natural ground at each end; the deck eases between
+     * them with a gentle arch. {@code halfWidth} is the deck's half width (the railings sit one block outside).
+     */
+    public record BridgeSpan(int ax, int ay, int az, int bx, int by, int bz, int halfWidth, boolean stone) {
+        public double length() { return Math.hypot(bx - ax, bz - az); }
+    }
+
+    /** Kinds of tree the townsfolk plant themselves (never the biome's wild trees). */
+    public enum TreeKind { SQUARE, STREET, YARD }
+
+    /** One planted tree: a trunk column and the kind of setting it was planted in. */
+    public record PlantedTree(int x, int z, TreeKind kind) {}
 
     /**
      * One planned building lot in world coordinates.
@@ -114,6 +131,10 @@ public final class SettlementPlan {
     public final BlockPos wellPos;
     public final BlockPos noticeBoardPos;
     public final BlockPos cartYardCenter;
+    public final List<BridgeSpan> bridges;
+    public final List<PlantedTree> plantedTrees;
+    /** Which species the townsfolk plant in this town (see {@code SettlementTerrainBuilder.plantedSpecies}). */
+    public final int plantedSpecies;
 
     public final double siteScore;
     public final boolean hasWaterNearby;
@@ -128,6 +149,7 @@ public final class SettlementPlan {
             List<BuildingLot> lots, List<FarmPatch> farms,
             List<BlockPos> lampSpots, List<BlockPos> benchSpots, List<BlockPos> leisureSpots,
             BlockPos wellPos, BlockPos noticeBoardPos, BlockPos cartYardCenter,
+            List<BridgeSpan> bridges, List<PlantedTree> plantedTrees, int plantedSpecies,
             double siteScore, boolean hasWaterNearby, long planTimeMs
     ) {
         this.seed = seed;
@@ -154,6 +176,9 @@ public final class SettlementPlan {
         this.wellPos = wellPos.immutable();
         this.noticeBoardPos = noticeBoardPos.immutable();
         this.cartYardCenter = cartYardCenter.immutable();
+        this.bridges = List.copyOf(bridges);
+        this.plantedTrees = List.copyOf(plantedTrees);
+        this.plantedSpecies = plantedSpecies;
         this.siteScore = siteScore;
         this.hasWaterNearby = hasWaterNearby;
         this.planTimeMs = planTimeMs;
@@ -213,6 +238,44 @@ public final class SettlementPlan {
         return tiles[lz * mapSize + lx];
     }
 
+    /** The bridge whose deck or railings cover column (wx, wz), or null. */
+    public @Nullable BridgeSpan bridgeAt(int wx, int wz) {
+        for (BridgeSpan b : bridges) {
+            double dx = b.bx() - b.ax(), dz = b.bz() - b.az();
+            double len2 = dx * dx + dz * dz;
+            if (len2 < 1) continue;
+            double t = ((wx - b.ax()) * dx + (wz - b.az()) * dz) / len2;
+            double len = Math.sqrt(len2);
+            if (t * len < -2.5 || t * len > len + 2.5) continue;
+            double lat = Math.abs((wx - b.ax()) * dz - (wz - b.az()) * dx) / len;
+            if (lat <= b.halfWidth() + 1.5) return b;
+        }
+        return null;
+    }
+
+    /** True if a log at (wx, wz) is the trunk of one of the town's own trees (orchard or planted). */
+    public boolean isTownTreeTrunk(int wx, int wz) {
+        if (tileAt(wx, wz) == TILE_ORCHARD && Math.floorMod(wx, 5) == 2 && Math.floorMod(wz, 5) == 2) return true;
+        for (PlantedTree t : plantedTrees) {
+            if (t.x() == wx && t.z() == wz) return true;
+        }
+        return false;
+    }
+
+    /** True where the town's own leaves may grow: hedges, orchards and the crowns of planted trees. */
+    public boolean isTownGreenery(int wx, int wz) {
+        for (int dz = -2; dz <= 2; dz++) {
+            for (int dx = -2; dx <= 2; dx++) {
+                byte t = tileAt(wx + dx, wz + dz);
+                if (t == TILE_HEDGE || t == TILE_ORCHARD) return true;
+            }
+        }
+        for (PlantedTree t : plantedTrees) {
+            if (Math.abs(t.x() - wx) <= 3 && Math.abs(t.z() - wz) <= 3) return true;
+        }
+        return false;
+    }
+
     public @Nullable BuildingLot firstLotOf(BuildingType type) {
         for (BuildingLot l : lots) {
             if (l.type() == type) return l;
@@ -265,6 +328,7 @@ public final class SettlementPlan {
                         case TILE_FARM -> '%';
                         case TILE_ORCHARD -> 'o';
                         case TILE_PEN -> 'p';
+                        case TILE_FOOTPATH -> ',';
                         default -> ch;
                     };
                 }
@@ -285,6 +349,11 @@ public final class SettlementPlan {
                     canvas[r][c] = lot.type().mapChar();
                 }
             }
+        }
+
+        for (PlantedTree t : plantedTrees) {
+            int r = (t.z() - mapOriginZ) / step, c = (t.x() - mapOriginX) / step;
+            if (r >= 0 && r < rows && c >= 0 && c < cols && canvas[r][c] != '#' && canvas[r][c] != '+') canvas[r][c] = 't';
         }
 
         // Mark central Awakening Stone crystal as '*'
@@ -310,7 +379,7 @@ public final class SettlementPlan {
         sb.append("        A Assoc | I Inn | m Stall | T Townhouse | S Shop | F Smithy | B Bakery | K Carpenter | N Tannery | G Granary\n");
         sb.append("        E Stables | R Shrine | W Wall/Watchtower | c Cottage | H 2-Storey | f Farmhouse | M Mill | Y Ysolde | s Shed\n");
         sb.append("        D GateTower | U GuildLot | P Temple | w Warehouse | q Quay | C Keep | h Halt | X Station | v Subway | J Airport\n");
-        sb.append("        % Farm Terrace | o Orchard | p Pen | ^ Palisade | \" Hedge\n");
+        sb.append("        % Farm Terrace | o Orchard | p Pen | ^ Palisade | \" Hedge | , Footpath | t Planted tree\n");
         return sb.toString();
     }
 
@@ -323,6 +392,7 @@ public final class SettlementPlan {
             case TILE_MAIN_ROAD -> 8;
             case TILE_LANE -> 7;
             case TILE_APPROACH_ROAD -> 6;
+            case TILE_FOOTPATH -> 6;
             case TILE_PALISADE -> 5;
             case TILE_HEDGE -> 4;
             case TILE_FARM, TILE_ORCHARD, TILE_PEN -> 3;
