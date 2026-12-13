@@ -110,9 +110,15 @@ public final class NpcMomentGoal<T extends PathfinderMob & AnimatedNpc> extends 
                 cooldown = 160;
                 return false;
             }
-            if (block == ScheduleBlock.WORK && npc.getRandom().nextFloat() > 0.16F) {
-                cooldown = 180;
-                return false;
+            // Work-hour breaks are rare and only taken at the workplace, so people stay at their post
+            // (owner playtest 2026-12-13: NPCs weren't at their buildings during work hours).
+            if (block == ScheduleBlock.WORK) {
+                BlockPos work = sched.npcPlaces().workplace();
+                boolean atWork = work != null && npc.blockPosition().distSqr(work) <= 64.0;
+                if (!atWork || npc.getRandom().nextFloat() > 0.05F) {
+                    cooldown = 240;
+                    return false;
+                }
             }
             startScheduleBlock = block;
         }

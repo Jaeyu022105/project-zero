@@ -3,10 +3,13 @@ package com.projectzero.npc.schedule;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.level.block.BedBlock;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BedPart;
 import net.minecraft.world.phys.AABB;
@@ -72,7 +75,9 @@ public final class NpcScheduleGoal<T extends PathfinderMob & ScheduledNpc> exten
         if (target == null) return;
         // Places like the tavern room are shared by many NPCs: each one takes its own free spot
         // around the anchor instead of everyone walking onto the same block (owner playtest 2026-12-11).
-        if (block != ScheduleBlock.WORK && !(block == ScheduleBlock.SLEEP && findNearestBed(target) != null)) {
+        // Workplaces are shared too (two guards on one tower, several shopkeeps in one market), and a marker can sit
+        // in a wall or counter: everyone at work also takes their own standable spot, the exact one when it is free.
+        if (!(block == ScheduleBlock.SLEEP && findNearestBed(target) != null)) {
             target = personalSpot(target);
         }
 
@@ -111,6 +116,11 @@ public final class NpcScheduleGoal<T extends PathfinderMob & ScheduledNpc> exten
                 npc.setYBodyRot(yaw);
             }
             case SWEEP, TEND_WORKPLACE -> {
+                BlockPos anvil = activity == NpcActivity.TEND_WORKPLACE ? findNearby(anchor, 2, Blocks.ANVIL) : null;
+                if (anvil != null) {
+                    hammerAtAnvil(anvil);
+                    return;
+                }
                 if (npc.getRandom().nextFloat() < 0.45F) {
                     strollNear(anchor, ScheduleRules.WORK_STROLL_RADIUS, ScheduleRules.WALK_SPEED_WORK * 0.85);
                 }
@@ -152,6 +162,37 @@ public final class NpcScheduleGoal<T extends PathfinderMob & ScheduledNpc> exten
         }
     }
 
+    /**
+     * A smith at the forge stays put at the anvil: faces it, swings the hammer, and the anvil rings with a few
+     * sparks now and then (owner playtest 2026-12-13: smiths should hammer a blade during work hours).
+     */
+    private void hammerAtAnvil(BlockPos anvil) {
+        npc.getNavigation().stop();
+        double dx = anvil.getX() + 0.5 - npc.getX();
+        double dz = anvil.getZ() + 0.5 - npc.getZ();
+        float yaw = (float) (Math.atan2(dz, dx) * (180.0 / Math.PI)) - 90.0F;
+        npc.setYRot(yaw);
+        npc.setYBodyRot(yaw);
+        npc.setYHeadRot(yaw);
+        npc.getLookControl().setLookAt(anvil.getX() + 0.5, anvil.getY() + 1.0, anvil.getZ() + 0.5);
+        npc.swing(InteractionHand.MAIN_HAND);
+        if (npc.level() instanceof ServerLevel sl && npc.getRandom().nextFloat() < 0.7F) {
+            sl.playSound(null, anvil, SoundEvents.ANVIL_USE, SoundSource.NEUTRAL,
+                    0.25F, 0.9F + npc.getRandom().nextFloat() * 0.25F);
+            sl.sendParticles(ParticleTypes.SMALL_FLAME, anvil.getX() + 0.5, anvil.getY() + 1.05, anvil.getZ() + 0.5,
+                    3, 0.12, 0.04, 0.12, 0.02);
+            sl.sendParticles(ParticleTypes.CRIT, anvil.getX() + 0.5, anvil.getY() + 1.05, anvil.getZ() + 0.5,
+                    4, 0.1, 0.05, 0.1, 0.15);
+        }
+    }
+
+    private @Nullable BlockPos findNearby(BlockPos around, int r, net.minecraft.world.level.block.Block block) {
+        for (BlockPos p : BlockPos.betweenClosed(around.offset(-r, -1, -r), around.offset(r, 1, r))) {
+            if (npc.level().getBlockState(p).is(block)) return p.immutable();
+        }
+        return null;
+    }
+
     private void strollNear(BlockPos anchor, double radius, double speed) {
         double angle = npc.getRandom().nextDouble() * Math.PI * 2.0;
         double r = 1.0 + npc.getRandom().nextDouble() * radius;
@@ -164,6 +205,7 @@ public final class NpcScheduleGoal<T extends PathfinderMob & ScheduledNpc> exten
         if (anchor.equals(spreadAnchor) && spreadSpot != null && !crowded(spreadSpot)) return spreadSpot;
         spreadAnchor = anchor.immutable();
         spreadSpot = anchor.immutable();
+        if (standable(anchor) && !crowded(anchor)) return spreadSpot;
         int seed = npc.getUUID().hashCode();
         int r = ScheduleRules.SPREAD_RADIUS;
         // Walk outward in rings, starting at a per-NPC angle so the same NPC tends to keep the same spot.

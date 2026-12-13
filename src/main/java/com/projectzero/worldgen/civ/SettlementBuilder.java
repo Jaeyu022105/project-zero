@@ -57,6 +57,11 @@ public final class SettlementBuilder {
                 net.minecraft.world.level.block.Block.UPDATE_CLIENTS, true).removed();
         ProjectZero.LOGGER.debug("Cleared {} natural tree/foliage blocks from '{}'", cleared, townName);
 
+        // 0b. An ancient gate that generated here before the town was planned would end up inside a house
+        //     (owner playtest 2026-12-13): take its rift and carved stones away first.
+        int gates = clearAncientGates(level, plan);
+        if (gates > 0) ProjectZero.LOGGER.info("Removed {} ancient gate(s) from the site of '{}'", gates, townName);
+
         // 1. Place roads, bridges, market square, terraced farms, orchards, pens, hedges, lamps & benches
         SettlementTerrainBuilder.placeTerrainOverlay(level, plan, null);
 
@@ -75,6 +80,49 @@ public final class SettlementBuilder {
                 tier.tier(), townName, plan.squareCenter.toShortString(),
                 totalMs, plan.planTimeMs, plan.lots.size());
         return new BuildTiming(record, plan, totalMs);
+    }
+
+    /** Removes every gate rift (and an ancient gate's carved ring stones) standing on the town's footprint. */
+    private static int clearAncientGates(ServerLevel level, SettlementPlan plan) {
+        var full = plan.fullBounds();
+        var portal = ModBlocks.GATE_PORTAL.get();
+        java.util.Set<Long> seen = new java.util.HashSet<>();
+        BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
+        int found = 0;
+        for (int wz = full.minZ(); wz <= full.maxZ(); wz++) {
+            for (int wx = full.minX(); wx <= full.maxX(); wx++) {
+                int g = plan.heightAt(wx, wz);
+                for (int y = g - 3; y <= g + 16; y++) {
+                    m.set(wx, y, wz);
+                    if (seen.contains(m.asLong()) || !level.getBlockState(m).is(portal)) continue;
+                    // Flood the rift, then clear its ring stones around it.
+                    java.util.ArrayDeque<BlockPos> q = new java.util.ArrayDeque<>();
+                    q.add(m.immutable());
+                    seen.add(m.asLong());
+                    int minX = wx, maxX = wx, minY = y, maxY = y, minZ = wz, maxZ = wz;
+                    while (!q.isEmpty()) {
+                        BlockPos p = q.poll();
+                        level.setBlock(p, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(),
+                                net.minecraft.world.level.block.Block.UPDATE_CLIENTS);
+                        minX = Math.min(minX, p.getX()); maxX = Math.max(maxX, p.getX());
+                        minY = Math.min(minY, p.getY()); maxY = Math.max(maxY, p.getY());
+                        minZ = Math.min(minZ, p.getZ()); maxZ = Math.max(maxZ, p.getZ());
+                        for (Direction d : Direction.values()) {
+                            BlockPos n = p.relative(d);
+                            if (seen.add(n.asLong()) && level.getBlockState(n).is(portal)) q.add(n);
+                        }
+                    }
+                    for (BlockPos p : BlockPos.betweenClosed(minX - 14, minY - 5, minZ - 14, maxX + 14, maxY + 4, maxZ + 14)) {
+                        if (level.getBlockState(p).getBlock() instanceof com.projectzero.gates.AncientGateStoneBlock) {
+                            level.setBlock(p, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(),
+                                    net.minecraft.world.level.block.Block.UPDATE_CLIENTS);
+                        }
+                    }
+                    found++;
+                }
+            }
+        }
+        return found;
     }
 
     /** Finalizes a worldgen-built v2 settlement once its chunks are loaded on the server thread. */
@@ -255,18 +303,24 @@ public final class SettlementBuilder {
                 TownJob.SHOPKEEP, TownJob.SHOPKEEP, TownJob.SHOPKEEP
         };
 
+        // Each workplace takes at most WORKERS_PER_PLACE people, so a town with one smithy doesn't send five smiths
+        // (and everyone whose job had no building) to the same block (owner playtest 2026-12-13: role NPCs clumping).
+        Map<BlockPos, Integer> workUse = new java.util.HashMap<>();
         for (int i = 0; i < civToSpawn; i++) {
-            TownJob job;
-            if (i < coreJobs.length) {
-                job = coreJobs[i];
-            } else {
-                TownJob[] pool = TownJob.ALL_CIVILIAN_JOBS;
-                job = pool[rng.nextInt(pool.length)];
+            TownJob job = i < coreJobs.length ? coreJobs[i] : null;
+            if (job == null || leastUsed(jobWorkplaces.get(job), workUse) == null) {
+                TownJob fallback = job;
+                job = pickJobWithRoom(jobWorkplaces, workUse, rng);
+                if (job == null) job = fallback != null ? fallback : TownJob.FARMER;
             }
-            List<BlockPos> works = jobWorkplaces.get(job);
-            BlockPos work = (works != null && !works.isEmpty())
-                    ? works.get(i % works.size())
-                    : sq.offset(rng.nextInt(16) - 8, 1, rng.nextInt(16) - 8);
+            BlockPos work = leastUsed(jobWorkplaces.get(job), workUse);
+            if (work == null) {
+                List<BlockPos> works = jobWorkplaces.get(job);
+                work = (works != null && !works.isEmpty())
+                        ? works.get(i % works.size())
+                        : sq.offset(rng.nextInt(16) - 8, 1, rng.nextInt(16) - 8);
+            }
+            workUse.merge(work, 1, Integer::sum);
             BlockPos bed = availableBeds.get(bedCursor % availableBeds.size());
             bedCursor++;
             BlockPos leisure = leisurePool.get(i % leisurePool.size());
@@ -344,6 +398,11 @@ public final class SettlementBuilder {
                                        int variant, RandomSource rng) {
         TownsfolkEntity npc = ModEntities.TOWNSFOLK.get().create(level);
         if (npc == null) return;
+        // Markers can sit in a wall, counter or under a roof slope: spawn on the nearest free floor instead.
+        if (level.isLoaded(spawnAt)) {
+            BlockPos free = com.projectzero.npc.schedule.NpcFooting.nearestStandable(level, spawnAt, 6);
+            if (free != null) spawnAt = free;
+        }
         float yaw = (float) (rng.nextDouble() * 360.0);
         npc.moveTo(spawnAt.getX() + 0.5, spawnAt.getY(), spawnAt.getZ() + 0.5, yaw, 0.0F);
         npc.setVariant(variant);
@@ -351,6 +410,34 @@ public final class SettlementBuilder {
         npc.assignJobAndPlaces(job, places);
         data.saveNpcPlaces(npc.getUUID(), places);
         level.addFreshEntity(npc);
+    }
+
+    private static final int WORKERS_PER_PLACE = 2;
+
+    /** The workplace in {@code works} with the fewest people so far, if any still has room. */
+    private static @org.jetbrains.annotations.Nullable BlockPos leastUsed(@org.jetbrains.annotations.Nullable List<BlockPos> works,
+                                                                       Map<BlockPos, Integer> use) {
+        if (works == null) return null;
+        BlockPos best = null;
+        int bestUse = WORKERS_PER_PLACE;
+        for (BlockPos w : works) {
+            int u = use.getOrDefault(w, 0);
+            if (u < bestUse) {
+                best = w;
+                bestUse = u;
+            }
+        }
+        return best;
+    }
+
+    /** A random civilian job that still has a free place to work, or null when every workplace is full. */
+    private static @org.jetbrains.annotations.Nullable TownJob pickJobWithRoom(Map<TownJob, List<BlockPos>> workplaces,
+                                                                            Map<BlockPos, Integer> use, RandomSource rng) {
+        List<TownJob> open = new ArrayList<>();
+        for (TownJob j : TownJob.ALL_CIVILIAN_JOBS) {
+            if (leastUsed(workplaces.get(j), use) != null) open.add(j);
+        }
+        return open.isEmpty() ? null : open.get(rng.nextInt(open.size()));
     }
 
     private static void mapLotWorkplace(SettlementPlan.BuildingLot lot, BuildingKit.LotMarkers m,

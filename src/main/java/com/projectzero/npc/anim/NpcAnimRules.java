@@ -27,6 +27,8 @@ public final class NpcAnimRules {
 
     /** Radius (blocks) within which a hostile mob triggers civilian cower/flee reactions. */
     public static final double DANGER_RADIUS = 12.0;
+    /** Speed modifier of a civilian's short flee burst (was 1.25). */
+    public static final double FLEE_SPEED = 1.1;
 
     /** Radius (blocks) within which a breaking gate rift triggers eye-shielding / sky-watching. */
     public static final double GATE_LIGHT_RADIUS = 48.0;

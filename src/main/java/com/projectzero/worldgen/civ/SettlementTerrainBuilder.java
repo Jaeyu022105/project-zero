@@ -204,16 +204,12 @@ public final class SettlementTerrainBuilder {
                                           int wx, int wz, @Nullable BoundingBox clip, int flags) {
         SettlementPlan.BridgeSpan b = plan.bridgeAt(wx, wz);
         if (b == null) return;
-        double dx = b.bx() - b.ax(), dz = b.bz() - b.az();
-        double len = Math.max(1.0, Math.hypot(dx, dz));
-        double ux = dx / len, uz = dz / len;
-        double along = (wx - b.ax()) * ux + (wz - b.az()) * uz;
-        double lat = Math.abs((wx - b.ax()) * uz - (wz - b.az()) * ux);
-        // Band widths of |ux| + |uz| keep a diagonal railing 4-connected, so fences and walls join up.
-        double band = Math.abs(ux) + Math.abs(uz);
-        double deckEdge = b.halfWidth() + 0.5;
-        boolean deck = lat <= deckEdge;
-        boolean rail = !deck && lat <= deckEdge + band;
+        // Straight level rows across the main axis (see BridgeSpan.frame): no ragged slab checkerboard on diagonals.
+        SettlementPlan.Frame f = b.frame(wx, wz);
+        double len = f.len();
+        double along = f.along();
+        boolean deck = f.deck();
+        boolean rail = f.rail();
         if (!deck && !rail) return;
         boolean onSpan = along >= -0.5 && along <= len + 0.5;
         if (rail && !onSpan) return;
@@ -228,7 +224,7 @@ public final class SettlementTerrainBuilder {
         int top = halfStep ? yb + 1 : yb; // Block the walking surface sits in (a bottom slab when halfStep).
         int step = (int) Math.floor(along);
         long h = ((long) wx * 734287L) ^ ((long) wz * 912931L) ^ plan.seed;
-        Direction.Axis lengthAxis = Math.abs(ux) >= Math.abs(uz) ? Direction.Axis.X : Direction.Axis.Z;
+        Direction.Axis lengthAxis = f.alongX() ? Direction.Axis.X : Direction.Axis.Z;
         Direction.Axis crossAxis = lengthAxis == Direction.Axis.X ? Direction.Axis.Z : Direction.Axis.X;
         boolean stone = b.stone();
 
@@ -274,7 +270,7 @@ public final class SettlementTerrainBuilder {
                 fillDown(level, clip, wx, under, wz, (h & 7) == 0 ? Blocks.MOSSY_STONE_BRICKS.defaultBlockState() : pier, 24, flags);
             } else {
                 set(level, clip, wx, under, wz, crossLog, flags);
-                if (rail || lat < 0.5) fillDown(level, clip, wx, under - 1, wz, pier, 24, flags);
+                if (rail || f.lat() < 0.5) fillDown(level, clip, wx, under - 1, wz, pier, 24, flags);
             }
         } else if (corbelRow) {
             set(level, clip, wx, under, wz, Blocks.STONE_BRICKS.defaultBlockState(), flags);
