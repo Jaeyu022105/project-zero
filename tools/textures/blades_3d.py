@@ -1,0 +1,380 @@
+"""Detailed 3D swords: the six vanilla swords and the two wyvern bone weapons, built from cubes.
+
+Owner 2026-12-13: "our weapons aren't 3D or detailed like in real life or the inspiration videos". The reference
+(a weapon-overhaul showcase in the learning set) is only the idea: weapons with real depth, longer than vanilla's
+flat sprites, with guards, wraps and edges you can see from the side. Every design here is our own: shapes,
+palettes and details were drawn for Project Zero and copy nothing from the reference.
+
+Each blade is layered so it reads in 3D: a thin core, lighter bevelled edges standing proud of it, a raised
+spine or fuller down the middle, a diamond tip (a square turned 45 degrees), then guard, wrapped grip and pommel.
+Like the monk staffs, nothing fills the whole block.
+
+Writes, under src/main/resources/assets:
+  projectzero/textures/item/blades/<name>.png   16x16 parts sheet (4x4 swatches)
+  minecraft/models/item/<vanilla sword>.json    3D model replacing vanilla's flat sword
+  projectzero/models/item/wyvern_bone_*.json    3D model for the wyvern bone weapons
+
+Run from the repo root: python tools/textures/blades_3d.py [--preview out.png]
+"""
+from __future__ import annotations
+
+import json
+import os
+import random
+import sys
+
+from PIL import Image
+
+ASSETS = os.path.join("src", "main", "resources", "assets")
+TEX = os.path.join(ASSETS, "projectzero", "textures", "item", "blades")
+
+SLOTS = {"a": (0, 0), "a2": (1, 0), "b": (2, 0), "b2": (3, 0),
+         "c": (0, 1), "c2": (1, 1), "d": (2, 1), "d2": (3, 1),
+         "e": (0, 2), "e2": (1, 2), "f": (2, 2), "f2": (3, 2),
+         "g": (0, 3), "g2": (1, 3), "h": (2, 3), "h2": (3, 3)}
+
+# a core, a2 spine/fuller, b edge, b2 tip/edge shade, c grip, c2 grip wrap, d guard, d2 guard shade,
+# e pommel, e2 pommel accent, f/g/h extras (gems, teeth, embers, cord)
+PALETTES = {
+    "wooden_sword": dict(a=0xB48A58, a2=0x94703F, b=0xCDA876, b2=0xA27C4A, c=0x6E4C2E, c2=0xD8CCA8,
+                         d=0x7C5634, d2=0x5E4026, e=0x8A6038, e2=0xC23A2C),
+    "stone_sword": dict(a=0x7E7C78, a2=0x5E5C5A, b=0xA4A29C, b2=0x6E6C68, c=0x6A4A2C, c2=0xB89A64,
+                        d=0x5A5856, d2=0x434240, e=0x6C6A66, e2=0x8EA05A, f=0x928F88),
+    "iron_sword": dict(a=0xB6BCC4, a2=0x8A9098, b=0xE4E8EE, b2=0x9AA0A8, c=0x5A3A26, c2=0x3E281A,
+                       d=0x9298A2, d2=0x6C727C, e=0xA0A6AE, e2=0xC8A050),
+    "golden_sword": dict(a=0xE8C04A, a2=0xC4962E, b=0xFFE58A, b2=0xB88624, c=0x7A1E28, c2=0xE8C04A,
+                         d=0xF2CE5A, d2=0xA8781E, e=0xF2CE5A, e2=0x2E8ACE, f=0xC8243A, f2=0xFF6A7C),
+    "diamond_sword": dict(a=0x8E9CA8, a2=0x5E6C78, b=0x7EF0E6, b2=0x3CC4C0, c=0x2E3A5A, c2=0xC8D2DC,
+                          d=0xB8C4CE, d2=0x7C8894, e=0x5ED8D2, e2=0xE6FFFC, f=0xA8FFF6),
+    "netherite_sword": dict(a=0x4A4248, a2=0x2E282E, b=0x6E646C, b2=0x3A3238, c=0x2A2024, c2=0x5E4A3E,
+                            d=0x564C54, d2=0x3A3238, e=0x463E44, e2=0xE8742A, f=0xFF9A3C, f2=0xB8481E),
+    "wyvern_bone_greatsword": dict(a=0xD8CCB0, a2=0xB4A688, b=0xEEE4CC, b2=0xA89878, c=0x3A2620, c2=0x6A3A2E,
+                                   d=0x4A3A36, d2=0x2E2220, e=0xC8B898, e2=0xE8742A, f=0xF4EEDC, f2=0x8A2A22,
+                                   g=0x5E4038, g2=0xFFB050),
+    "wyvern_bone_spear": dict(a=0x6A4A34, a2=0x4E3626, b=0xEEE4CC, b2=0xB4A688, c=0x3A2620, c2=0x6A3A2E,
+                              d=0x4A3A36, d2=0x2E2220, e=0xD8CCB0, e2=0xE8742A, f=0xF4EEDC, f2=0x8A2A22),
+}
+
+GRAIN = {"wooden_sword": {"a", "a2", "b", "c", "d"}, "stone_sword": {"a", "a2", "b", "d", "f"}}
+
+
+def rgb(v):
+    return ((v >> 16) & 255, (v >> 8) & 255, v & 255)
+
+
+def shade(c, k):
+    return tuple(max(0, min(255, int(x * k))) for x in c)
+
+
+def sheet(name):
+    pal = PALETTES[name]
+    img = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+    px = img.load()
+    rnd = random.Random(sum(map(ord, name)) * 7)
+    grain = GRAIN.get(name, set())
+    for slot, (cx, cy) in SLOTS.items():
+        if slot not in pal:
+            continue
+        base = rgb(pal[slot])
+        streak = [rnd.uniform(-0.09, 0.09) for _ in range(4)]
+        for y in range(4):
+            for x in range(4):
+                k = 1.0 + rnd.uniform(-0.04, 0.04)
+                if slot in grain:
+                    k += streak[x] + rnd.uniform(-0.05, 0.05)
+                elif slot in ("a", "b", "b2"):   # metal: a soft vertical sheen
+                    k += (0.10, 0.04, -0.03, -0.08)[x]
+                if slot == "c2":                 # wrap: diagonal cord bands
+                    k += 0.12 if (x + y) % 2 == 0 else -0.10
+                if y == 0:
+                    k += 0.06
+                if y == 3:
+                    k -= 0.08
+                px[cx * 4 + x, cy * 4 + y] = shade(base, k) + (255,)
+    return img
+
+
+def box(frm, to, part, rot=None):
+    cx, cy = SLOTS[part]
+    uv = [cx * 4, cy * 4, cx * 4 + 4, cy * 4 + 4]
+    e = {"from": [round(v, 3) for v in frm], "to": [round(v, 3) for v in to],
+         "faces": {f: {"uv": uv, "texture": "#parts"} for f in ("north", "south", "east", "west", "up", "down")}}
+    if rot:
+        axis, angle, origin = rot
+        e["rotation"] = {"angle": angle, "axis": axis, "origin": [round(v, 3) for v in origin]}
+    return e
+
+
+def cbox(cx, y0, y1, hw, hd, part, cz=8.0, rot=None):
+    """A box centred on (cx, cz), from y0 to y1, half-width hw (x) and half-depth hd (z)."""
+    return box((cx - hw, y0, cz - hd), (cx + hw, y1, cz + hd), part, rot)
+
+
+def blade(y0, length, width, core, edge, spine, tip, thick=0.5, taper=0.45, tip_len=None):
+    """Core, two bevelled edges standing proud of it, a raised spine, a stepped taper and a diamond point."""
+    out = []
+    tip_len = tip_len or width * 1.1
+    body = length - tip_len
+    hw = width / 2
+    steps = 2
+    seg = body * (1 - taper)
+    out.append(cbox(8, y0, y0 + seg, hw - 0.5, thick, core))
+    out.append(box((8 - hw, y0, 8 - thick * 0.55), (8 - hw + 0.6, y0 + seg, 8 + thick * 0.55), edge))
+    out.append(box((8 + hw - 0.6, y0, 8 - thick * 0.55), (8 + hw, y0 + seg, 8 + thick * 0.55), edge))
+    out.append(cbox(8, y0 + 0.6, y0 + seg, 0.45, thick + 0.18, spine))
+    y = y0 + seg
+    rest = body - seg
+    for i in range(steps):                                   # the taper: each step a little narrower
+        h = rest / steps
+        w2 = hw * (1 - (i + 1) * 0.2)
+        out.append(cbox(8, y, y + h, w2 - 0.45, thick * 0.95, core))
+        out.append(cbox(8, y, y + h, w2, thick * 0.5, edge))
+        out.append(cbox(8, y, y + h, 0.4, thick + 0.12, spine))
+        y += h
+    d = min(hw * (1 - steps * 0.2) * 1.45, tip_len * 0.7)  # diamond point: a square turned 45 degrees
+    out.append(box((8 - d / 2, y - d / 2, 8 - thick * 0.45), (8 + d / 2, y + d / 2, 8 + thick * 0.45), tip,
+                   ("z", 45, (8, y, 8))))
+    return out
+
+
+def grip(y0, y1, hw, base, wrap, bands=None):
+    out = [cbox(8, y0, y1, hw, hw, base)]
+    n = bands or max(2, int((y1 - y0) / 1.6))
+    h = (y1 - y0) / n
+    for i in range(n):
+        if i % 2 == 0:
+            out.append(cbox(8, y0 + i * h, y0 + i * h + h * 0.6, hw + 0.15, hw + 0.15, wrap))
+    return out
+
+
+# ---------------------------------------------------------------- designs
+
+def wooden_sword():
+    """A carved practice blade: thick, blunt-tipped, a twine grip and a red-painted pommel knot."""
+    out = [cbox(8, 9.5, 23.5, 1.35, 0.7, "a"), cbox(8, 10, 23.5, 0.5, 0.82, "a2")]
+    out += [box((6.4, 9.5, 7.45), (6.9, 23, 8.55), "b"), box((9.1, 9.5, 7.45), (9.6, 23, 8.55), "b")]
+    out += [cbox(8, 23.5, 25.3, 1.05, 0.62, "b2"), cbox(8, 25.3, 26.3, 0.6, 0.5, "b2")]   # rounded blunt tip
+    out += [cbox(8, 8.4, 9.6, 3.0, 1.0, "d"), cbox(8, 8.2, 8.6, 3.1, 1.05, "d2")]          # plain block guard
+    out += grip(3.6, 8.4, 0.7, "c", "c2")
+    out += [cbox(8, 2.2, 3.6, 1.05, 1.05, "e"), cbox(8, 1.8, 2.3, 0.5, 0.5, "e2")]
+    return out
+
+
+def stone_sword():
+    """A knapped stone slab lashed into a split haft: rough chipped edges, a rope binding, a mossy butt."""
+    out = [cbox(8, 9.5, 21.5, 1.55, 0.85, "a"), cbox(8, 10, 21, 0.55, 0.98, "a2")]
+    rnd = random.Random(4)
+    y = 9.8
+    while y < 21:                                            # chips along both edges
+        h = rnd.uniform(1.2, 2.2)
+        for side in (-1, 1):
+            out_w = rnd.uniform(0.3, 0.7)
+            x0 = 8 + side * 1.55
+            out.append(box((min(x0, x0 + side * out_w), y, 7.35), (max(x0, x0 + side * out_w), y + h * 0.8, 8.65),
+                           "b" if side < 0 else "f"))
+        y += h
+    out += [cbox(8, 21.5, 23.2, 1.1, 0.75, "b2"), box((7.2, 22.6, 7.5), (8.8, 24.2, 8.5), "b2", ("z", 45, (8, 23.4, 8)))]
+    out += [cbox(8, 7.8, 10.2, 1.25, 1.2, "d"), cbox(8, 8.2, 9.8, 1.45, 1.4, "c2")]          # split haft + rope
+    out += grip(3.0, 7.8, 0.72, "c", "c2", bands=3)
+    out += [cbox(8, 2.0, 3.0, 0.95, 0.95, "e"), cbox(8, 1.6, 2.1, 0.7, 0.7, "e2")]
+    return out
+
+
+def iron_sword():
+    """An arming sword: a bevelled steel blade with a raised spine, a straight cross with knobbed ends,
+    a leather grip with cord bands and a wheel pommel with a brass rivet."""
+    out = blade(10.2, 18.5, 3.0, "a", "b", "a2", "b2")
+    out += [cbox(8, 9.2, 10.2, 3.8, 0.75, "d"), cbox(8, 9.0, 10.4, 1.1, 1.0, "d2")]
+    for x in (4.2, 11.8):
+        out.append(cbox(x, 8.9, 10.5, 0.55, 0.85, "d2"))
+    out += grip(4.0, 9.0, 0.72, "c", "c2")
+    out += [cbox(8, 2.4, 4.0, 1.2, 0.75, "e"), cbox(8, 2.7, 3.7, 0.9, 1.0, "e"), cbox(8, 2.9, 3.5, 0.4, 1.1, "e2")]
+    return out
+
+
+def golden_sword():
+    """A ceremonial blade: broad and short, quillons that sweep up towards the blade, a ruby set in the
+    cross, a crimson grip with gold wire and a sapphire in the pommel."""
+    out = blade(10.6, 16.5, 3.6, "a", "b", "a2", "b2", thick=0.55)
+    out += [cbox(8, 9.4, 10.6, 2.2, 0.85, "d")]
+    for side in (-1, 1):                                     # swept-up quillons in two angled pieces
+        out.append(box((8 + side * 2.0 - 1.2, 9.6, 7.3), (8 + side * 2.0 + 1.2, 10.5, 8.7), "d",
+                       ("z", 22.5 * side, (8 + side * 2.0, 10, 8))))
+        out.append(box((8 + side * 3.9 - 0.9, 10.6, 7.4), (8 + side * 3.9 + 0.9, 11.4, 8.6), "d2",
+                       ("z", 45 * side, (8 + side * 3.9, 11, 8))))
+    out += [cbox(8, 9.6, 10.4, 0.55, 1.0, "f"), cbox(8, 9.8, 10.2, 0.3, 1.08, "f2")]
+    out += grip(4.4, 9.4, 0.7, "c", "c2")
+    out += [box((6.9, 2.5, 6.9), (9.1, 4.5, 9.1), "e", ("y", 45, (8, 3.5, 8))), cbox(8, 3.0, 4.0, 0.45, 1.25, "e2")]
+    return out
+
+
+def diamond_sword():
+    """A steel spine with diamond grown along both edges: faceted cyan edges stand proud of a dark core,
+    crystal shards break out of the guard, and a crystal caps the pommel."""
+    out = blade(10.2, 20.0, 3.4, "a", "b", "a2", "b2", thick=0.5)
+    for y, side in ((13.0, -1), (16.5, 1), (20.0, -1)):     # facets: small crystals along the edges
+        out.append(box((8 + side * 1.9 - 0.45, y, 7.55), (8 + side * 1.9 + 0.45, y + 1.4, 8.45), "f",
+                       ("z", 22.5 * side, (8 + side * 1.9, y, 8))))
+    out += [cbox(8, 9.2, 10.2, 3.2, 0.8, "d"), cbox(8, 9.0, 10.4, 1.0, 1.0, "d2")]
+    for side in (-1, 1):
+        out.append(box((8 + side * 3.6 - 0.5, 9.0, 7.5), (8 + side * 3.6 + 0.5, 11.4, 8.5), "e",
+                       ("z", -22.5 * side, (8 + side * 3.6, 9.4, 8))))
+    out += grip(4.0, 9.0, 0.7, "c", "c2")
+    out += [cbox(8, 3.0, 4.0, 0.9, 0.9, "d2"), box((7.2, 1.4, 7.2), (8.8, 3.0, 8.8), "e", ("y", 45, (8, 2.2, 8))),
+            cbox(8, 1.0, 1.5, 0.4, 0.4, "e2")]
+    return out
+
+
+def netherite_sword():
+    """A heavy dark blade with a back-hooked notch and an ember seam glowing down the fuller; the guard
+    sweeps down like horns, and a ridged pommel closes it."""
+    out = blade(10.0, 21.0, 3.8, "a", "b", "a2", "b2", thick=0.6)
+    out.append(cbox(8, 11.0, 24.0, 0.22, 0.72, "f"))         # ember seam in the fuller
+    out.append(box((9.6, 17.0, 7.5), (11.0, 18.4, 8.5), "b2", ("z", 45, (10.3, 17.7, 8))))   # back hook
+    out += [cbox(8, 8.8, 10.0, 2.4, 0.9, "d"), cbox(8, 8.6, 10.2, 0.9, 1.0, "e2")]
+    for side in (-1, 1):
+        out.append(box((8 + side * 3.1 - 1.3, 8.4, 7.35), (8 + side * 3.1 + 1.3, 9.4, 8.65), "d2",
+                       ("z", -22.5 * side, (8 + side * 3.1, 9, 8))))
+    out += grip(3.8, 8.8, 0.75, "c", "c2")
+    out += [cbox(8, 2.2, 3.8, 1.1, 1.1, "e"), cbox(8, 2.6, 3.4, 1.3, 0.5, "d2"), cbox(8, 1.8, 2.3, 0.5, 0.5, "f2")]
+    return out
+
+
+def wyvern_bone_greatsword():
+    """Carved from a wyvern's wing bone: a broad pale blade with a row of shed teeth set along one edge,
+    horn spurs for a guard, a long two-hand grip in dark hide and an ember-scale charm at the pommel."""
+    out = blade(3.0, 29.0, 5.0, "a", "b", "a2", "b2", thick=0.7, taper=0.35, tip_len=5.0)
+    for i, y in enumerate(range(5, 24, 3)):                  # teeth set into the left edge
+        out.append(box((4.6, y, 7.55), (5.9, y + 1.3, 8.45), "f", ("z", 45, (5.25, y + 0.65, 8))))
+    out.append(box((10.4, 6.0, 7.5), (10.9, 20.0, 8.5), "f2"))     # dried-blood groove on the right edge
+    out += [cbox(8, 1.6, 3.0, 3.2, 1.0, "d")]
+    for side in (-1, 1):                                     # horn spurs curling up
+        out.append(box((8 + side * 4.0 - 0.6, 1.6, 7.4), (8 + side * 4.0 + 0.6, 5.2, 8.6), "e",
+                       ("z", -22.5 * side, (8 + side * 4.0, 2.2, 8))))
+    out += grip(-9.0, 1.6, 0.85, "c", "c2")
+    out += [cbox(8, -3.6, -3.0, 1.05, 1.05, "g")]            # a hide strap between the two hands
+    out += [cbox(8, -11.0, -9.0, 1.3, 1.1, "e"), box((7.3, -12.6, 7.3), (8.7, -11.0, 8.7), "e2", ("y", 45, (8, -11.8, 8)))]
+    out.append(box((9.0, -13.6, 7.7), (9.6, -11.2, 8.3), "g2"))    # ember-scale charm on a thong
+    return out
+
+
+def wyvern_bone_spear():
+    """A hide-wrapped shaft with a wyvern fang for a head, a collar of scales where they meet, and a bone
+    butt-spike."""
+    out = [cbox(8, -14.0, 24.0, 0.6, 0.6, "a"), cbox(8, -14.0, 24.0, 0.35, 0.68, "a2")]
+    for y in (2.0, 3.6, 5.2, 10.4, 12.0):
+        out.append(cbox(8, y, y + 0.9, 0.78, 0.78, "c2"))
+    out += [cbox(8, 22.6, 24.6, 1.1, 1.1, "d"), cbox(8, 23.0, 24.2, 1.3, 1.3, "d2")]      # collar of scales
+    out += [cbox(8, 24.6, 28.5, 1.2, 0.55, "b"), cbox(8, 24.6, 30.5, 0.45, 0.7, "b2")]
+    out.append(box((7.1, 28.3, 7.6), (8.9, 30.1, 8.4), "f", ("z", 45, (8, 29.2, 8))))
+    out.append(box((7.5, 30.2, 7.7), (8.5, 31.6, 8.3), "f", ("z", 45, (8, 30.9, 8))))
+    out += [cbox(8, -16.0, -14.0, 0.75, 0.75, "e"), box((7.4, -16.0, 7.4), (8.6, -15.0, 8.6), "f2", ("y", 45, (8, -15.5, 8)))]
+    out.append(box((8.7, 22.0, 7.8), (9.3, 22.8, 8.2), "e2"))
+    return out
+
+
+# Swords are held at the grip (y 3-9): the blade points forward out of the fist like vanilla's.
+SWORD_DISPLAY = {
+    "thirdperson_righthand": {"rotation": [-10, 90, 0], "translation": [0, 1.5, 1.2], "scale": [0.85, 0.85, 0.85]},
+    "thirdperson_lefthand": {"rotation": [-10, 90, 0], "translation": [0, 1.5, 1.2], "scale": [0.85, 0.85, 0.85]},
+    "firstperson_righthand": {"rotation": [0, 90, 20], "translation": [1.4, 1.2, 0], "scale": [0.68, 0.68, 0.68]},
+    "firstperson_lefthand": {"rotation": [0, 90, 20], "translation": [1.4, 1.2, 0], "scale": [0.68, 0.68, 0.68]},
+    "gui": {"rotation": [18, -28, -45], "translation": [-2.6, -2.6, 0], "scale": [0.6, 0.6, 0.6]},
+    "ground": {"rotation": [0, 0, 0], "translation": [0, 1, 0], "scale": [0.4, 0.4, 0.4]},
+    "fixed": {"rotation": [0, 180, -45], "translation": [-2.6, -2.6, 0], "scale": [0.75, 0.75, 0.75]},
+    "head": {"rotation": [0, 0, 0], "translation": [0, 0, 0], "scale": [0.5, 0.5, 0.5]},
+}
+
+# The greatsword is held lower on its long grip and drawn bigger: a heavy two-hander.
+GREAT_DISPLAY = dict(SWORD_DISPLAY, **{
+    "thirdperson_righthand": {"rotation": [-10, 90, 0], "translation": [0, 3.5, 1.2], "scale": [1.0, 1.0, 1.0]},
+    "thirdperson_lefthand": {"rotation": [-10, 90, 0], "translation": [0, 3.5, 1.2], "scale": [1.0, 1.0, 1.0]},
+    "firstperson_righthand": {"rotation": [0, 90, 20], "translation": [1.4, 3.0, 0], "scale": [0.72, 0.72, 0.72]},
+    "firstperson_lefthand": {"rotation": [0, 90, 20], "translation": [1.4, 3.0, 0], "scale": [0.72, 0.72, 0.72]},
+    "gui": {"rotation": [18, -28, -45], "translation": [-1.4, -1.4, 0], "scale": [0.38, 0.38, 0.38]},
+    "fixed": {"rotation": [0, 180, -45], "translation": [-1.4, -1.4, 0], "scale": [0.5, 0.5, 0.5]},
+})
+
+# The spear is held near the middle of the shaft like the monk staffs, head forward.
+SPEAR_DISPLAY = dict(SWORD_DISPLAY, **{
+    "thirdperson_righthand": {"rotation": [-10, 90, 0], "translation": [0, -1.0, 1.2], "scale": [0.85, 0.85, 0.85]},
+    "thirdperson_lefthand": {"rotation": [-10, 90, 0], "translation": [0, -1.0, 1.2], "scale": [0.85, 0.85, 0.85]},
+    "firstperson_righthand": {"rotation": [0, 90, 20], "translation": [1.4, -1.0, 0], "scale": [0.6, 0.6, 0.6]},
+    "firstperson_lefthand": {"rotation": [0, 90, 20], "translation": [1.4, -1.0, 0], "scale": [0.6, 0.6, 0.6]},
+    "gui": {"rotation": [18, -28, -45], "translation": [-0.6, -0.6, 0], "scale": [0.34, 0.34, 0.34]},
+    "fixed": {"rotation": [0, 180, -45], "translation": [-0.6, -0.6, 0], "scale": [0.45, 0.45, 0.45]},
+})
+
+DESIGNS = {
+    "wooden_sword": (wooden_sword, "minecraft", SWORD_DISPLAY),
+    "stone_sword": (stone_sword, "minecraft", SWORD_DISPLAY),
+    "iron_sword": (iron_sword, "minecraft", SWORD_DISPLAY),
+    "golden_sword": (golden_sword, "minecraft", SWORD_DISPLAY),
+    "diamond_sword": (diamond_sword, "minecraft", SWORD_DISPLAY),
+    "netherite_sword": (netherite_sword, "minecraft", SWORD_DISPLAY),
+    "wyvern_bone_greatsword": (wyvern_bone_greatsword, "projectzero", GREAT_DISPLAY),
+    "wyvern_bone_spear": (wyvern_bone_spear, "projectzero", SPEAR_DISPLAY),
+}
+
+
+def write(path, data):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w", encoding="utf-8", newline="\n") as f:
+        json.dump(data, f, indent=2)
+        f.write("\n")
+
+
+def model_path(name, ns):
+    return os.path.join(ASSETS, ns, "models", "item", f"{name}.json")
+
+
+def main():
+    os.makedirs(TEX, exist_ok=True)
+    for name, (fn, ns, display) in DESIGNS.items():
+        sheet(name).save(os.path.join(TEX, f"{name}.png"))
+        els = fn()
+        for e in els:
+            for v in e["from"] + e["to"]:
+                assert -16 <= v <= 32, (name, e)
+        write(model_path(name, ns), {
+            "credit": "Project Zero, our own design (tools/textures/blades_3d.py)",
+            "texture_size": [16, 16], "gui_light": "front",
+            "textures": {"parts": f"projectzero:item/blades/{name}", "particle": f"projectzero:item/blades/{name}"},
+            "elements": els, "display": display})
+        print(f"{name}: {len(els)} cubes")
+    if "--preview" in sys.argv:
+        preview(sys.argv[sys.argv.index("--preview") + 1])
+
+
+def preview(out):
+    """Side, three-quarter and edge-on views of every weapon, plus the GUI angle."""
+    sys.path.insert(0, os.path.dirname(__file__))
+    import numpy as np
+    import render_model as rm
+
+    tiles = []
+    for name, (fn, ns, display) in DESIGNS.items():
+        tex = np.array(sheet(name).convert("RGBA"))
+        quads = []
+        for el in fn():
+            a, b = el["from"], el["to"]
+            for face, fd in el["faces"].items():
+                corners = [rm.rotate(c, el.get("rotation")) for c in rm.face_quad(face, a, b)]
+                quads.append((corners, tex, fd["uv"], 0, face, True))
+        row = []
+        for yaw, pitch in ((0, 0), (35, 18), (80, 10)):
+            cam = rm.Camera(yaw=yaw, pitch=pitch, scale=13, size=(170, 400), center=(0.5, 0.5 + 0.5, 0.5))
+            p = f"/tmp/_blade_{name}_{yaw}.png"
+            rm.render_quads(quads, p, cam, bg=(40, 46, 58))
+            row.append(Image.open(p))
+        tiles.append(row)
+    W = 170 * 3 + 10
+    sheet_img = Image.new("RGB", (W * 4, 400 * 2), (24, 28, 36))
+    for i, row in enumerate(tiles):
+        for j, im in enumerate(row):
+            sheet_img.paste(im, ((i % 4) * W + j * 170, (i // 4) * 400))
+    sheet_img.save(out)
+
+
+if __name__ == "__main__":
+    main()
