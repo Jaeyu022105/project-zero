@@ -312,7 +312,9 @@ public final class BuildingKit {
         };
         ctx.level.setBlock(p, Blocks.OAK_SIGN.defaultBlockState()
                 .setValue(net.minecraft.world.level.block.StandingSignBlock.ROTATION, rot), ctx.flags);
-        if (ctx.level.getBlockEntity(p) instanceof net.minecraft.world.level.block.entity.SignBlockEntity sign) {
+        if (ctx.level.getBlockEntity(p) instanceof net.minecraft.world.level.block.entity.SignBlockEntity sign
+                && sign.getLevel() != null) {
+            // In worldgen ProtoChunks sign.getLevel() is null; SignBlockEntity.setText -> markUpdated() NPEs without it.
             net.minecraft.world.level.block.entity.SignText text = new net.minecraft.world.level.block.entity.SignText()
                     .setMessage(0, net.minecraft.network.chat.Component.literal(line1))
                     .setMessage(1, net.minecraft.network.chat.Component.literal(line2));

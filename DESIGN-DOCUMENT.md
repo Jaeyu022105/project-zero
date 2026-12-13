@@ -605,12 +605,12 @@ Our biomes are placed with **TerraBlender** (`worldgen/ProjectZeroRegion`, weigh
 
 | Way | Where it goes | How it runs | Unlock |
 |---|---|---|---|
-| **Train** | From one civilization to the next tier up | Waits for every ticket holder to board, then leaves | Lowest tier has only the train, and it's costly |
+| **Train** `[Built]` (skip-ride) | From one civilization to the next tier up or down | Waits for every ticket holder to board, or scheduled every 2 in-game hours (06:00–22:00) | Lowest tier has only the train, and it's costly; Association license check (T1→2 E, T2→3 D, T3→4 C, down E) |
 | **Subway** | Local areas inside a continent (other districts and towns away from your main line of cities) | Continuous: runs on a schedule and never waits | Bigger civilizations |
 | **Plane** | Another continent | Like the train: waits for every ticket holder | Reach the highest civilization in your area; the city there has the airport |
 | **Waypoint stone** | Any stone you've used before | Instant | Craft one, or use the ones in houses |
 
-- **Riding the train:** pay at the station, the guards let you through the gate, you board and take the seat you chose. When every player who bought a ticket for that departure is aboard, the train leaves for the next-tier civilization. You can **skip the ride** (a short cutscene skip) or ride it out: sit and look out the window, or get up and walk the train.
+- **Riding the train:** `[Built]` pay at the station (`Ticket Master`, Marks via `WalletService` with Hunter rank discount, Association license check), the `Station Guard` lets you through the iron gate, you board the parked block-built carriage (8 seats halt / 16 seats station) and take a seat (`TrainSeatEntity`). When every online player who bought a ticket for that departure is seated (or at the 2-hour schedule mark 06:00–22:00, whichever comes first), a 10s System countdown runs and the train leaves for the next-tier civilization via a ~3s fade-to-black skip (`TrainFadeOverlay`) arriving seated at the destination carriage (chunk ticket preloaded). **[Planned] Riding it out** (`TODO(train-ride)`): sit and look out the window, or get up and walk a live moving train.
 - **Subways are the quick way to far biomes** (owner direction 2026-12-02): biomes are huge and each continent has its own set, so the subway network reaches stations near the continent's main biomes. Association quests that send you to a far-off biome point you to the nearest line and station (and the minimap marker leads there), so you ride most of the way and walk the last stretch instead of crossing several biomes on foot.
 - **Subways** look like Japanese subways: tiled stations, ticket gates, platform screen doors, **escalators**, maps on the walls.
 - **Planes** work like the train with an airport instead of a station: ticket, gate, seat, then the flight (skippable).
@@ -721,7 +721,7 @@ Builds on §16a rule 3. **[Built] for Tier 1:** `SettlementVegetationGuard` / `S
 
 1. Tier 2–4 towns with station, subway and airport lots reserved (in the current red-gate Gemini prompt, task 4).
 2. Natural gate spawning on, per §23b (needs the owner's yes on the numbers).
-3. Trains and the license check (Tier 1→4 on continent 1).
+3. **[Built]** Trains and the license check (Tier 1→4 on continent 1; skip-ride built, riding it out `[Planned]` `TODO(train-ride)`).
 4. Subways inside Tier 2+ towns.
 5. Realtors, plots, builders and schematics (§16e), then fiefdoms.
 6. World boss arenas resized and opened; seal on the license.

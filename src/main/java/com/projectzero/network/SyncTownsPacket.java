@@ -55,13 +55,16 @@ public record SyncTownsPacket(ResourceLocation dimension, List<Entry> towns) {
         WorldMapMarkers.setCivilizations(msg.dimension, msg.towns.stream()
                 .map(e -> new WorldMapMarkers.Civilization(e.id, e.center, e.tier, e.name))
                 .toList());
-        // TODO(transport): link matching station/subway/airport hubs into real polylines once rail/air transport ships.
+        List<WorldMapMarkers.Route> hubs = new ArrayList<>();
         for (Entry e : msg.towns) {
             for (int i = 0; i < e.hubs.size(); i++) {
                 Hub h = e.hubs.get(i);
-                WorldMapMarkers.addRoute(e.id + ":" + h.kind + ":" + i, List.of(h.pos), h.kind, e.name + " (" + h.kind + ")");
+                String label = "train_station".equals(h.kind) ? e.name + " Train Station"
+                        : ("train_halt".equals(h.kind) ? e.name + " Train Halt" : e.name + " (" + h.kind + ")");
+                hubs.add(new WorldMapMarkers.Route(e.id + ":" + h.kind + ":" + i, List.of(h.pos), h.kind, label));
             }
         }
+        WorldMapMarkers.setRoutes(msg.dimension, hubs);
         ctx.setPacketHandled(true);
     }
 }

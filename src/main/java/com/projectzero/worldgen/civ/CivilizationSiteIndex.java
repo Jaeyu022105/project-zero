@@ -143,6 +143,75 @@ public final class CivilizationSiteIndex {
         return matches == null ? List.of() : matches;
     }
 
+    /** Result of a cached-only beyond-reach lookup (never runs {@link SettlementPlanner#plan} on the caller's thread). */
+    public record CachedBeyondReach(List<SettlementPlan> plans, boolean hadUncachedCandidate) {}
+
+    /**
+     * Cached-only variant of {@link #findSitesCoveringBeyondReach} safe to call on the server thread
+     * (e.g. from {@link SettlementTreeCleanup}). Never invokes {@link SettlementPlanner#plan} when the
+     * cache is cold; reports {@code hadUncachedCandidate = true} so the caller can retry later.
+     */
+    public static CachedBeyondReach findCachedPlansCoveringBeyondReach(ServerLevel serverLevel, ChunkPos chunkPos) {
+        if (!serverLevel.dimension().equals(Level.OVERWORLD)) {
+            return new CachedBeyondReach(List.of(), false);
+        }
+        ChunkGeneratorStructureState state = serverLevel.getChunkSource().getGeneratorState();
+        long levelSeed = state.getLevelSeed();
+        long worldSeed = serverLevel.getSeed();
+
+        int cMinX = chunkPos.getMinBlockX() - 4;
+        int cMaxX = chunkPos.getMaxBlockX() + 4;
+        int cMinZ = chunkPos.getMinBlockZ() - 4;
+        int cMaxZ = chunkPos.getMaxBlockZ() + 4;
+
+        List<SettlementPlan> matches = null;
+        boolean hadUncached = false;
+
+        for (Holder<StructureSet> setHolder : state.possibleStructureSets()) {
+            StructureSet set = setHolder.value();
+            if (!(set.placement() instanceof RandomSpreadStructurePlacement placement)) continue;
+            CivilizationStructure civ = extractCivStructure(set);
+            if (civ == null) continue;
+
+            int tierNum = civ.tierNumber();
+            int reach = maxReachChunks(tierNum);
+            int spacing = placement.spacing();
+            int minCellX = Math.floorDiv(chunkPos.x - reach, spacing);
+            int maxCellX = Math.floorDiv(chunkPos.x + reach, spacing);
+            int minCellZ = Math.floorDiv(chunkPos.z - reach, spacing);
+            int maxCellZ = Math.floorDiv(chunkPos.z + reach, spacing);
+
+            for (int cellZ = minCellZ; cellZ <= maxCellZ; cellZ++) {
+                for (int cellX = minCellX; cellX <= maxCellX; cellX++) {
+                    ChunkPos cand = placement.getPotentialStructureChunk(levelSeed, cellX * spacing, cellZ * spacing);
+                    int cheb = Math.max(Math.abs(chunkPos.x - cand.x), Math.abs(chunkPos.z - cand.z));
+                    if (cheb <= VANILLA_STRUCTURE_REACH_CHUNKS || cheb > reach) {
+                        continue;
+                    }
+                    int x = cand.getMiddleBlockX();
+                    int z = cand.getMiddleBlockZ();
+                    if (Math.hypot(x, z) < CivilizationStructure.minOriginDist(tierNum)) continue;
+                    if (CivilizationStructure.isKnownRejected(worldSeed, tierNum, cand)) continue;
+
+                    long townSeed = CivilizationStructure.townSeedFor(worldSeed, tierNum, cand);
+                    SettlementPlan plan = SettlementPlanner.getCachedPlan(tierNum, x, z, townSeed);
+                    if (plan == null) {
+                        hadUncached = true;
+                        continue;
+                    }
+                    BoundingBox bounds = plan.fullBounds();
+                    if (bounds.maxX() < cMinX || bounds.minX() > cMaxX
+                            || bounds.maxZ() < cMinZ || bounds.minZ() > cMaxZ) {
+                        continue;
+                    }
+                    if (matches == null) matches = new ArrayList<>(1);
+                    matches.add(plan);
+                }
+            }
+        }
+        return new CachedBeyondReach(matches == null ? List.of() : matches, hadUncached);
+    }
+
     private static CivilizationStructure extractCivStructure(StructureSet set) {
         for (StructureSet.StructureSelectionEntry entry : set.structures()) {
             Structure s = entry.structure().value();

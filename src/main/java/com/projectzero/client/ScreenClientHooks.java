@@ -17,4 +17,12 @@ public final class ScreenClientHooks {
     public static void openHiddenTrial(int slot, boolean kneelingCourt) {
         Minecraft.getInstance().setScreen(new HiddenTrialScreen(slot, kneelingCourt));
     }
+
+    public static void openTrainTicket(com.projectzero.network.OpenTrainTicketPacket msg) {
+        Minecraft.getInstance().setScreen(new TrainTicketScreen(msg));
+    }
+
+    public static void startTrainFade(String destName, String rideTimeLabel, int durationTicks) {
+        TrainFadeOverlay.start(destName, rideTimeLabel, durationTicks);
+    }
 }

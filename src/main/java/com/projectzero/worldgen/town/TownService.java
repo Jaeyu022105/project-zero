@@ -99,6 +99,7 @@ public final class TownService {
 
         BlockPos bestPos = null;
         double bestScore = Double.MAX_VALUE;
+        long deadlineNs = System.nanoTime() + 8_000_000_000L;
 
         for (int ring = 0; ring <= maxRings; ring++) {
             for (int dx = -ring; dx <= ring; dx++) {
@@ -107,10 +108,11 @@ public final class TownService {
                     int x = start.getX() + dx * step;
                     int z = start.getZ() + dz * step;
 
-                    // Fast 1-sample center pre-reject before scoring the full town footprint
+                    // Reject disallowed biomes via noise-biome source first (microseconds, zero NoiseChunk cost).
+                    if (!sampler.isAllowedBiome(x, z)) continue;
                     int cy = sampler.surfaceY(x, z);
                     if (cy < TownRules.MIN_SURFACE_Y || cy > TownRules.MAX_SURFACE_Y) continue;
-                    if (sampler.isWater(x, z) || !sampler.isAllowedBiome(x, z)) continue;
+                    if (sampler.isWater(x, z)) continue;
 
                     SettlementPlanner.SiteScore s = SettlementPlanner.scoreSite(sampler, x, z, evalRadius);
                     double distPenalty = ring * 1.6;
@@ -125,6 +127,10 @@ public final class TownService {
                     }
                     // Very gentle dry site after scanning the inner 600 blocks
                     if (ring >= 9 && s.suitable() && s.avgSlope() <= 2.2 && bestScore < 45.0) {
+                        return bestPos;
+                    }
+                    // Never risk a dedicated-server watchdog stall searching outer rings once we have a candidate
+                    if (bestPos != null && System.nanoTime() >= deadlineNs) {
                         return bestPos;
                     }
                 }

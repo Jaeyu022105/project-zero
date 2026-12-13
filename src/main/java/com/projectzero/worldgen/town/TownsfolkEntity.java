@@ -251,7 +251,14 @@ public class TownsfolkEntity extends PathfinderMob implements ScheduledNpc, Dial
     public InteractionResult mobInteract(Player player, InteractionHand hand) {
         if (hand != InteractionHand.MAIN_HAND) return InteractionResult.PASS;
         if (!this.level().isClientSide() && player instanceof ServerPlayer sp) {
-            DialogueService.open(this, sp);
+            TownJob j = job();
+            if (j == TownJob.TICKET_MASTER) {
+                com.projectzero.transport.TrainService.onInteractTicketMaster(sp, this);
+            } else if (j == TownJob.STATION_GUARD) {
+                com.projectzero.transport.TrainService.onInteractStationGuard(sp, this);
+            } else {
+                DialogueService.open(this, sp);
+            }
         }
         return InteractionResult.sidedSuccess(this.level().isClientSide());
     }

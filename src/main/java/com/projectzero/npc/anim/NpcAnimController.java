@@ -263,7 +263,8 @@ public final class NpcAnimController {
                         case SMITH_HELPER, CARPENTER -> NpcAnimId.WORK_SMITH_HAMMER;
                         case SHOPKEEP, BAKER, TANNER -> NpcAnimId.WORK_SHOPKEEP_ARRANGE;
                         case TAVERNKEEP -> NpcAnimId.WORK_TAVERN_WIPE;
-                        case GUARD -> NpcAnimId.IDLE_HANDS_BEHIND_BACK;
+                        case GUARD, STATION_GUARD -> NpcAnimId.IDLE_HANDS_BEHIND_BACK;
+                        case TICKET_MASTER -> NpcAnimId.WORK_SHOPKEEP_ARRANGE;
                         case PRIEST -> NpcAnimId.GREET_NOD;
                     };
                 }

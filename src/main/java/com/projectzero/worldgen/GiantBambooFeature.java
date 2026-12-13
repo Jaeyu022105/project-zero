@@ -372,7 +372,9 @@ public class GiantBambooFeature extends Feature<NoneFeatureConfiguration> {
         }
         if (r.nextFloat() < 0.14F) {
             BlockPos lantern = start.relative(d, 1).below();
-            if (level.getBlockState(lantern).isAir() && level.getBlockState(lantern.above()).is(BlockTags.LEAVES))
+            if (inReach(o, lantern.getX(), lantern.getZ())
+                    && level.getBlockState(lantern).isAir()
+                    && level.getBlockState(lantern.above()).is(BlockTags.LEAVES))
                 put(level, o, lantern, ModNature.SPIRIT_LANTERN.get().defaultBlockState().setValue(LanternBlock.HANGING, true), true);
         }
     }

@@ -503,6 +503,19 @@ public final class MinimapOverlay {
                 edge(g, cx, cy, inner, sx, sy, WAYPOINT);
             }
         }
+        // Train station & halt markers (§16f) — TODO(claude-art): dedicated minimap rail icon.
+        for (var route : com.projectzero.client.map.WorldMapMarkers.routes(mc.level.dimension().location())) {
+            if (!("train_halt".equals(route.kind()) || "train_station".equals(route.kind()))) continue;
+            if (route.points().isEmpty()) continue;
+            BlockPos pos = route.points().get(0);
+            double wx = pos.getX() + 0.5, wz = pos.getZ() + 0.5;
+            float sx = view.sx(wx, wz), sy = view.sy(wx, wz);
+            if (sx * sx + sy * sy <= inner * inner) {
+                HudShapes.diamond(g, cx + sx, cy + sy, 2.4F, 0xFFFFB84D, NAVY);
+            } else {
+                edge(g, cx, cy, inner, sx, sy, 0xFFFFB84D);
+            }
+        }
         for (Player other : mc.level.players()) {
             if (other == player || other.isSpectator()) continue;
             double ox = Mth.lerp(pt, other.xo, other.getX()), oz = Mth.lerp(pt, other.zo, other.getZ());

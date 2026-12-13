@@ -104,11 +104,14 @@ public final class SettlementTreeCleanup {
                 if (start == null || !start.isValid()) continue;
                 for (StructurePiece piece : start.getPieces()) {
                     if (!(piece instanceof SettlementStructurePieces.TerrainPiece terrain)) continue;
-                    SettlementPlanner.TerrainSampler sampler = SettlementPlanner.fromGenerator(
-                            level.getChunkSource().getGenerator(), level, level.getChunkSource().randomState());
                     BlockPos a = terrain.anchor();
-                    SettlementPlan plan = SettlementPlanner.plan(sampler, a.getX(), a.getZ(), terrain.townSeed(),
-                            CivilizationTierRegistry.tier(terrain.tierNumber()));
+                    // Cached-only lookup: never run SettlementPlanner.plan on the server thread when cold.
+                    SettlementPlan plan = SettlementPlanner.getCachedPlan(
+                            terrain.tierNumber(), a.getX(), a.getZ(), terrain.townSeed());
+                    if (plan == null) {
+                        deferred++;
+                        continue;
+                    }
                     deferred += SettlementVegetationGuard.clear(level, plan, box, loaded,
                             SettlementVegetationGuard.POST_GEN_FLAGS, false).deferred();
                 }
@@ -116,10 +119,15 @@ public final class SettlementTreeCleanup {
         }
 
         // Also clean outer Tier 2–4 chunks (>8 chunks from start) whose structure reference wasn't linked by vanilla.
-        for (CivilizationStructure.EvaluatedSite site : CivilizationSiteIndex.findSitesCoveringBeyondReach(
-                level, cp, level.getChunkSource().getGenerator(), level, level.getChunkSource().randomState())) {
-            deferred += SettlementVegetationGuard.clear(level, site.plan(), box, loaded,
+        // Strictly cached-only so a cold cache after server restart never plans a city/capital on the server thread.
+        CivilizationSiteIndex.CachedBeyondReach beyond =
+                CivilizationSiteIndex.findCachedPlansCoveringBeyondReach(level, cp);
+        for (SettlementPlan plan : beyond.plans()) {
+            deferred += SettlementVegetationGuard.clear(level, plan, box, loaded,
                     SettlementVegetationGuard.POST_GEN_FLAGS, false).deferred();
+        }
+        if (beyond.hadUncachedCandidate()) {
+            deferred++;
         }
         return deferred;
     }

@@ -230,6 +230,18 @@ public final class WorldMapScreen extends Screen {
                 HudShapes.diamond(g, p[0], p[1], 3F, MARKER_COLORS[2], NAVY);
                 if (near(mouseX, mouseY, p[0], p[1], 6)) hoverTooltip = List.of(Component.literal(waypoint.name()));
             }
+            // Train station & halt markers (§16f) — TODO(claude-art): dedicated rail station icon.
+            for (var route : WorldMapMarkers.routes(level.dimension().location())) {
+                if (!("train_halt".equals(route.kind()) || "train_station".equals(route.kind()))) continue;
+                if (route.points().isEmpty()) continue;
+                BlockPos pos = route.points().get(0);
+                int[] p = screen(pos.getX(), pos.getZ());
+                HudShapes.diamond(g, p[0], p[1], 3.2F, 0xFFFFB84D, NAVY);
+                if (near(mouseX, mouseY, p[0], p[1], 6)) {
+                    hoverTooltip = List.of(Component.literal(route.name()),
+                            Component.literal("Rail Line").withStyle(net.minecraft.ChatFormatting.GOLD));
+                }
+            }
         }
         if (visible[3] && Minecraft.getInstance().player != null) {
             for (var player : level.players()) {

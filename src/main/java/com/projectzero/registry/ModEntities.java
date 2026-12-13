@@ -54,6 +54,17 @@ public final class ModEntities {
                     .noSummon()
                     .build("job_card"));
 
+    /** Invisible carriage seat entity for sitting in parked trains (§16f). No model, discards when empty. */
+    public static final RegistryObject<EntityType<com.projectzero.transport.TrainSeatEntity>> TRAIN_SEAT =
+            ENTITIES.register("train_seat",
+                    () -> EntityType.Builder.<com.projectzero.transport.TrainSeatEntity>of(
+                                    com.projectzero.transport.TrainSeatEntity::new, MobCategory.MISC)
+                            .sized(0.1F, 0.1F)
+                            .clientTrackingRange(4)
+                            .updateInterval(10)
+                            .noSummon()
+                            .build("train_seat"));
+
     public static final RegistryObject<EntityType<AssociationStaffEntity>> ASSOCIATION_RECEPTIONIST =
             registerStaff("association_receptionist", StaffRole.RECEPTIONIST);
     public static final RegistryObject<EntityType<AssociationStaffEntity>> ASSOCIATION_QUEST_CLERK =

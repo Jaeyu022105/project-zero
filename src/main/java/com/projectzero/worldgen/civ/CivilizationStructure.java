@@ -70,6 +70,25 @@ public class CivilizationStructure extends Structure {
         REJECTED_SITES.clear();
     }
 
+    static double minOriginDist(int tierNumber) {
+        return switch (tierNumber) {
+            case 2 -> 900.0;
+            case 3 -> 1600.0;
+            default -> 2400.0;
+        };
+    }
+
+    static long townSeedFor(long worldSeed, int tierNumber, ChunkPos startChunk) {
+        return worldSeed
+                ^ ((long) startChunk.x * 341873128712L)
+                ^ ((long) startChunk.z * 132897987541L)
+                ^ ((long) tierNumber * 9973L);
+    }
+
+    static boolean isKnownRejected(long worldSeed, int tierNumber, ChunkPos startChunk) {
+        return REJECTED_SITES.contains(new SiteKey(worldSeed, tierNumber, startChunk.x, startChunk.z));
+    }
+
     /**
      * Single source of truth for whether {@code startChunk} hosts a valid Tier 2–4 civilization.
      * Called by both {@link #findGenerationPoint} and {@link CivilizationSiteIndex} so the structure
@@ -93,12 +112,7 @@ public class CivilizationStructure extends Structure {
         int z = startChunk.getMiddleBlockZ();
 
         // Never place a Tier 2-4 city right on top of the Tier 1 spawn town near world origin
-        double minOriginDist = switch (tierNumber) {
-            case 2 -> 900.0;
-            case 3 -> 1600.0;
-            default -> 2400.0;
-        };
-        if (Math.hypot(x, z) < minOriginDist) {
+        if (Math.hypot(x, z) < minOriginDist(tierNumber)) {
             return Optional.empty();
         }
 
@@ -117,10 +131,7 @@ public class CivilizationStructure extends Structure {
             return Optional.empty();
         }
 
-        long townSeed = worldSeed
-                ^ ((long) startChunk.x * 341873128712L)
-                ^ ((long) startChunk.z * 132897987541L)
-                ^ ((long) tierNumber * 9973L);
+        long townSeed = townSeedFor(worldSeed, tierNumber, startChunk);
         SettlementPlan plan = SettlementPlanner.plan(sampler, x, z, townSeed, tier);
         int minRequiredLots = Math.max(24, tier.minBuildings() / 2);
         if (plan.lots.size() < minRequiredLots) {

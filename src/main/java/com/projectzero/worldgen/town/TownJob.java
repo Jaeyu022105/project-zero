@@ -23,7 +23,10 @@ public enum TownJob {
     TANNER("tanner", "Tanner", NpcSchedule.TOWNSFOLK, NpcActivity.TEND_WORKPLACE, 3),
     STABLEHAND("stablehand", "Stablehand", NpcSchedule.TOWNSFOLK, NpcActivity.TEND_WORKPLACE, 3),
     GUARD("guard", "Town Guard", NpcSchedule.TOWNSFOLK, NpcActivity.STAND_COUNTER, 3),
-    PRIEST("priest", "Shrine Keeper", NpcSchedule.TOWNSFOLK, NpcActivity.TEND_WORKPLACE, 3);
+    PRIEST("priest", "Shrine Keeper", NpcSchedule.TOWNSFOLK, NpcActivity.TEND_WORKPLACE, 3),
+    /** Train station staff (spawned only at TRAIN_HALT / TRAIN_STATION lots; TODO(claude-art): station uniforms). */
+    TICKET_MASTER("ticket_master", "Ticket Master", NpcSchedule.STATION_STAFF, NpcActivity.STAND_COUNTER, 3),
+    STATION_GUARD("station_guard", "Station Guard", NpcSchedule.STATION_STAFF, NpcActivity.STAND_COUNTER, 3);
 
     public static final TownJob[] GENERAL_JOBS = {
             FARMER, WELL_KEEPER, CARTER, SMITH_HELPER, SHOPKEEP
@@ -74,6 +77,8 @@ public enum TownJob {
             case STABLEHAND -> new ItemStack(Items.WHEAT);
             case GUARD -> new ItemStack(Items.IRON_SWORD);
             case PRIEST -> new ItemStack(Items.LANTERN);
+            case TICKET_MASTER -> new ItemStack(Items.PAPER);
+            case STATION_GUARD -> new ItemStack(Items.IRON_SWORD);
         };
     }
 

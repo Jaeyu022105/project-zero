@@ -34,6 +34,7 @@ public final class ClientEvents {
         ClientAfterimageCache.clear();
         ClientSealedZoneCache.clear();
         ClientRedGateCache.clear();
+        TrainFadeOverlay.reset();
         com.projectzero.client.map.ClientExploration.clear();
         com.projectzero.client.map.WorldMapMarkers.clear();
         com.projectzero.client.map.MapTileCache.clear(net.minecraft.client.Minecraft.getInstance());

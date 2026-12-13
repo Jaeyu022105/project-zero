@@ -61,36 +61,54 @@ public final class SettlementPlanner {
 
         default boolean isWater(int x, int z) {
             int surf = surfaceY(x, z);
+            if (surf > SEA_LEVEL) return false;
             int floor = oceanFloorY(x, z);
-            return surf <= SEA_LEVEL && floor < surf;
+            return floor < surf;
         }
     }
 
     public static TerrainSampler fromGenerator(ChunkGenerator gen, LevelHeightAccessor heightAccessor, RandomState rs) {
         return new TerrainSampler() {
+            // computePlan samples on parallel ForkJoin threads, so per-sampler caches must be thread-safe.
+            private final ConcurrentHashMap<Long, Integer> surfaceCache = new ConcurrentHashMap<>(512);
+            private final ConcurrentHashMap<Long, Integer> floorCache = new ConcurrentHashMap<>(128);
+
+            private long key(int x, int z) {
+                return (((long) x) << 32) ^ (z & 0xFFFFFFFFL);
+            }
+
             @Override
             public int surfaceY(int x, int z) {
-                return gen.getFirstOccupiedHeight(x, z, Heightmap.Types.WORLD_SURFACE_WG, heightAccessor, rs);
+                long k = key(x, z);
+                Integer cached = surfaceCache.get(k);
+                if (cached != null) return cached;
+                int v = gen.getFirstOccupiedHeight(x, z, Heightmap.Types.WORLD_SURFACE_WG, heightAccessor, rs);
+                if (surfaceCache.size() < 4096) surfaceCache.put(k, v);
+                return v;
             }
 
             @Override
             public int oceanFloorY(int x, int z) {
-                return gen.getFirstOccupiedHeight(x, z, Heightmap.Types.OCEAN_FLOOR_WG, heightAccessor, rs);
+                long k = key(x, z);
+                Integer cached = floorCache.get(k);
+                if (cached != null) return cached;
+                int v = gen.getFirstOccupiedHeight(x, z, Heightmap.Types.OCEAN_FLOOR_WG, heightAccessor, rs);
+                if (floorCache.size() < 2048) floorCache.put(k, v);
+                return v;
             }
 
             @Override
             public String paletteIdAt(int x, int z) {
-                int y = surfaceY(x, z);
+                // Overworld surface biomes are 2D at surface elevation; sample at y=68 to avoid a NoiseChunk allocation.
                 Holder<Biome> b = gen.getBiomeSource().getNoiseBiome(
-                        QuartPos.fromBlock(x), QuartPos.fromBlock(y), QuartPos.fromBlock(z), rs.sampler());
+                        QuartPos.fromBlock(x), QuartPos.fromBlock(68), QuartPos.fromBlock(z), rs.sampler());
                 return BiomeCivPalette.idForBiome(b);
             }
 
             @Override
             public boolean isAllowedBiome(int x, int z) {
-                int y = surfaceY(x, z);
                 Holder<Biome> b = gen.getBiomeSource().getNoiseBiome(
-                        QuartPos.fromBlock(x), QuartPos.fromBlock(y), QuartPos.fromBlock(z), rs.sampler());
+                        QuartPos.fromBlock(x), QuartPos.fromBlock(68), QuartPos.fromBlock(z), rs.sampler());
                 return FrontierTownStructure.isAllowedTemperateBiome(b);
             }
         };
@@ -109,6 +127,13 @@ public final class SettlementPlanner {
             CACHE_ORDER.clear();
         }
         CivilizationStructure.clearSiteCache();
+    }
+
+    /** Returns the already-cached plan for this exact site without planning on the caller's thread, or null. */
+    public static @Nullable SettlementPlan getCachedPlan(int tier, int ax, int az, long seed) {
+        CompletableFuture<SettlementPlan> f = PLAN_CACHE.get(new CacheKey(tier, ax, az, seed));
+        if (f == null || !f.isDone() || f.isCompletedExceptionally()) return null;
+        return f.getNow(null);
     }
 
     /** Returns any already-cached plan whose full bounds contain (x, z), or null (zero generation cost). */
@@ -148,11 +173,14 @@ public final class SettlementPlanner {
     public record SiteScore(double score, boolean suitable, boolean hasWaterNearby, int centerY, double avgSlope) {}
 
     public static SiteScore scoreSite(TerrainSampler sampler, int cx, int cz, int radius) {
+        if (!sampler.isAllowedBiome(cx, cz)) {
+            return new SiteScore(40000.0, false, false, 64, 99.0);
+        }
         int cy = sampler.surfaceY(cx, cz);
         if (cy < TownRules.MIN_SURFACE_Y || cy > TownRules.MAX_SURFACE_Y) {
             return new SiteScore(50000.0, false, false, cy, 99.0);
         }
-        if (sampler.isWater(cx, cz) || !sampler.isAllowedBiome(cx, cz)) {
+        if (sampler.isWater(cx, cz)) {
             return new SiteScore(40000.0, false, false, cy, 99.0);
         }
 

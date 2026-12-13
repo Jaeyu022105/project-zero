@@ -8,10 +8,13 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.level.block.LanternBlock;
 import net.minecraft.world.level.block.SlabBlock;
+import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.level.block.state.properties.Half;
 import net.minecraft.world.level.block.state.properties.SlabType;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
@@ -1184,58 +1187,282 @@ public final class BuildingRecipes {
     // ------------------------------------------------------------------ Reserved Transport Lots (§16f, §16i)
 
     /**
-     * Tier 1 small Train Halt placeholder at the town edge on the trade road (no rails, no carts, no NPCs).
-     * TODO(transport): drop in real train halt platform &amp; tracks when §16f trains are built.
-     * TODO(claude-art): restyle halt shelter and signage.
+     * Tier 1 Train Halt (11×7): stone platform, ticket window booth, guarded iron gate in a 2-high
+     * fence line separating town side from platform, short rail stretch, and a parked block-built
+     * carriage with 8 window-facing seats (§16f).
+     * TODO(claude-art): restyle halt shelter, carriage trim, and signage.
      */
     private static void buildTrainHaltLot(BuildingKit.BuildCtx ctx) {
         int w = ctx.lot.width();
         int d = ctx.lot.depth();
         BuildingKit.prepareLotFoundation(ctx, 0, 0, w - 1, d - 1, 7);
-        BuildingKit.buildFloor(ctx, 0, 0, w - 1, d - 1, 0, ctx.pal.foundationAlt());
-        // Simple timber canopy shelter along back edge of stone platform
-        for (int lx = 1; lx < w - 1; lx++) {
-            if (lx == 1 || lx == w - 2 || lx == w / 2) {
-                for (int ly = 1; ly <= 3; ly++) ctx.set(lx, ly, d - 2, ctx.pal.fenceBlock().defaultBlockState());
+
+        // 1. Town apron (lz 0..2), stone platform (lz 3), and gravel ballast (lz 4..6)
+        for (int lz = 0; lz < d; lz++) {
+            for (int lx = 0; lx < w; lx++) {
+                BlockState floor = lz <= 2 ? ctx.pal.plazaStone(ctx.rng)
+                        : (lz == 3 ? ctx.pal.foundationAlt() : Blocks.GRAVEL.defaultBlockState());
+                ctx.set(lx, 0, lz, floor);
+                for (int ly = 1; ly <= 5; ly++) {
+                    ctx.set(lx, ly, lz, Blocks.AIR.defaultBlockState());
+                }
             }
-            ctx.set(lx, 4, d - 2, ctx.pal.roofSlabA().defaultBlockState().setValue(SlabBlock.TYPE, SlabType.BOTTOM));
-            ctx.set(lx, 4, d - 3, ctx.pal.roofSlabA().defaultBlockState().setValue(SlabBlock.TYPE, SlabType.BOTTOM));
         }
-        ctx.set(w / 2, 3, d - 3, Blocks.LANTERN.defaultBlockState().setValue(LanternBlock.HANGING, true));
-        BuildingKit.placeLabelSign(ctx, w / 2, 1, 1, Direction.NORTH, "Train Halt", "(coming soon)");
+
+        // 2. Ticket booth on left (lx 1..3, lz 1..2; Ticket Master stands at (2, 1, 2))
+        for (int ly = 1; ly <= 3; ly++) {
+            ctx.set(1, ly, 1, ctx.pal.frameLog());
+            ctx.set(3, ly, 1, ctx.pal.frameLog());
+            ctx.set(1, ly, 2, ctx.pal.wallPrimary());
+            ctx.set(3, ly, 2, ctx.pal.wallPrimary());
+        }
+        ctx.set(2, 1, 1, ctx.pal.roofSlabB().defaultBlockState().setValue(SlabBlock.TYPE, SlabType.TOP));
+        ctx.set(2, 3, 1, ctx.pal.trimLog());
+        ctx.set(2, 3, 2, ctx.pal.trimLog());
+
+        // 3. Fence/bar barrier along lz = 2 separating town side from platform, with guarded IRON_DOOR at (5, 1..2, 2)
+        for (int lx = 0; lx < w; lx++) {
+            if (lx >= 1 && lx <= 3) continue; // ticket booth
+            if (lx == 5) {
+                Direction doorFace = ctx.worldDir(Direction.SOUTH);
+                ctx.set(lx, 1, 2, Blocks.IRON_DOOR.defaultBlockState()
+                        .setValue(DoorBlock.FACING, doorFace)
+                        .setValue(DoorBlock.HALF, DoubleBlockHalf.LOWER)
+                        .setValue(DoorBlock.OPEN, false));
+                ctx.set(lx, 2, 2, Blocks.IRON_DOOR.defaultBlockState()
+                        .setValue(DoorBlock.FACING, doorFace)
+                        .setValue(DoorBlock.HALF, DoubleBlockHalf.UPPER)
+                        .setValue(DoorBlock.OPEN, false));
+                ctx.set(lx, 3, 2, ctx.pal.trimLog());
+                continue;
+            }
+            ctx.set(lx, 1, 2, ctx.pal.fenceBlock().defaultBlockState());
+            ctx.set(lx, 2, 2, Blocks.IRON_BARS.defaultBlockState());
+            ctx.set(lx, 3, 2, Blocks.IRON_BARS.defaultBlockState());
+        }
+
+        // 4. Platform canopy overhead (lz 1..3, ly 4) + lanterns
+        for (int lx = 0; lx < w; lx++) {
+            if (lx == 0 || lx == w - 1) {
+                for (int ly = 1; ly <= 3; ly++) ctx.set(lx, ly, 3, ctx.pal.frameLog());
+            }
+            for (int lz = 1; lz <= 3; lz++) {
+                ctx.set(lx, 4, lz, ctx.pal.roofSlabA().defaultBlockState().setValue(SlabBlock.TYPE, SlabType.BOTTOM));
+            }
+        }
+        ctx.set(5, 3, 3, Blocks.LANTERN.defaultBlockState().setValue(LanternBlock.HANGING, true));
+        ctx.set(2, 3, 0, Blocks.LANTERN.defaultBlockState().setValue(LanternBlock.HANGING, true));
+        BuildingKit.placeLabelSign(ctx, 4, 1, 0, Direction.NORTH, "Train Halt", "Tickets");
+
+        // 5. Short track along lz = 5 + parked block-built carriage (lx 1..9, lz 4..6) with 8 seats
+        net.minecraft.world.level.block.state.properties.RailShape railShape =
+                ctx.worldAxis(Direction.Axis.X) == Direction.Axis.X
+                        ? net.minecraft.world.level.block.state.properties.RailShape.EAST_WEST
+                        : net.minecraft.world.level.block.state.properties.RailShape.NORTH_SOUTH;
+        ctx.set(0, 1, 5, Blocks.RAIL.defaultBlockState().setValue(net.minecraft.world.level.block.RailBlock.SHAPE, railShape));
+        ctx.set(w - 1, 1, 5, Blocks.RAIL.defaultBlockState().setValue(net.minecraft.world.level.block.RailBlock.SHAPE, railShape));
+
+        BlockState body = Blocks.DARK_OAK_PLANKS.defaultBlockState();
+        BlockState wheel = Blocks.POLISHED_DEEPSLATE.defaultBlockState();
+        BlockState roof = Blocks.DARK_OAK_SLAB.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.BOTTOM);
+        BlockState glass = Blocks.GLASS_PANE.defaultBlockState();
+
+        for (int lx = 1; lx <= w - 2; lx++) {
+            // Carriage floor at ly = 0; wheels on ends
+            for (int lz = 4; lz <= 6; lz++) {
+                boolean isWheel = (lx == 1 || lx == w - 2) && (lz == 4 || lz == 6);
+                ctx.set(lx, 0, lz, isWheel ? wheel : body);
+            }
+            // Platform-side wall (lz = 4) with open doorway at lx = 5
+            if (lx != 5) {
+                ctx.set(lx, 1, 4, body);
+                ctx.set(lx, 2, 4, glass);
+            }
+            ctx.set(lx, 3, 4, body);
+
+            // Outer window wall (lz = 6)
+            ctx.set(lx, 1, 6, body);
+            ctx.set(lx, 2, 6, glass);
+            ctx.set(lx, 3, 6, body);
+
+            // Roof at ly = 4
+            for (int lz = 4; lz <= 6; lz++) {
+                ctx.set(lx, 4, lz, roof);
+            }
+        }
+        // End bulkheads at lx = 0 and lx = w - 1 above the rails (ly 2..3)
+        for (int lz = 4; lz <= 6; lz++) {
+            for (int ly = 2; ly <= 3; ly++) {
+                ctx.set(0, ly, lz, body);
+                ctx.set(w - 1, ly, lz, body);
+            }
+        }
+        ctx.set(5, 3, 5, Blocks.LANTERN.defaultBlockState().setValue(LanternBlock.HANGING, true));
+
+        // 8 window-facing seats (TrainStationLayout.HALT_SEAT_XS) along lz = 5 facing SOUTH toward lz = 6 windows
+        BlockState haltSeat = Blocks.SPRUCE_STAIRS.defaultBlockState()
+                .setValue(StairBlock.FACING, ctx.worldDir(Direction.NORTH))
+                .setValue(StairBlock.HALF, Half.BOTTOM);
+        for (int sx : com.projectzero.transport.TrainStationLayout.HALT_SEAT_XS) {
+            ctx.set(sx, 1, 5, haltSeat);
+        }
     }
 
     /**
-     * Tier 2–4 reserved Train Station lot: graded stone platform with perimeter low stone wall,
-     * timber awning pillars, lanterns, and a sign (no rails, no carts, no ticket logic, no NPCs).
-     * TODO(transport): replace placeholder with real Train Station &amp; tracks when §16f trains are built.
-     * TODO(claude-art): restyle station platform and awning.
+     * Tier 2–4 Train Station (21×13): town concourse, ticket office, guarded iron gate in a barrier
+     * wall separating concourse from covered platform, rail track, and a full parked block-built
+     * carriage with 16 window-facing seats (§16f).
+     * TODO(claude-art): restyle station concourse, clock gable, carriage exterior, and signage.
      */
     private static void buildTrainStationLot(BuildingKit.BuildCtx ctx) {
         int w = ctx.lot.width();
         int d = ctx.lot.depth();
         BuildingKit.prepareLotFoundation(ctx, 0, 0, w - 1, d - 1, 9);
+
+        // 1. Concourse (lz 0..4), platform (lz 5..7), gravel ballast (lz 8..12)
         for (int lz = 0; lz < d; lz++) {
             for (int lx = 0; lx < w; lx++) {
-                boolean rim = lx == 0 || lx == w - 1 || lz == 0 || lz == d - 1;
-                boolean entrance = lz == 0 && Math.abs(lx - w / 2) <= 2;
-                ctx.set(lx, 0, lz, rim ? ctx.pal.foundationAlt() : ctx.pal.plazaStone(ctx.rng));
-                if (rim && !entrance) {
-                    ctx.set(lx, 1, lz, ctx.pal.chimneyWall());
+                BlockState floor = lz <= 4 ? ctx.pal.plazaStone(ctx.rng)
+                        : (lz <= 7 ? ctx.pal.foundationAlt() : Blocks.GRAVEL.defaultBlockState());
+                ctx.set(lx, 0, lz, floor);
+                for (int ly = 1; ly <= 6; ly++) {
+                    ctx.set(lx, ly, lz, Blocks.AIR.defaultBlockState());
                 }
             }
         }
-        // Open stone platform awning on back half
-        for (int lx = 2; lx <= w - 3; lx++) {
-            if ((lx - 2) % 4 == 0) {
-                for (int ly = 1; ly <= 4; ly++) ctx.set(lx, ly, d - 3, ctx.pal.frameLog());
+
+        // 2. Low perimeter walls on concourse sides (open entrance archway lx 8..12 on lz = 0)
+        for (int lx = 0; lx < w; lx++) {
+            if (lx < 8 || lx > 12) {
+                ctx.set(lx, 1, 0, ctx.pal.chimneyWall());
             }
-            for (int lz = d - 4; lz <= d - 2; lz++) {
+        }
+        for (int lz = 0; lz <= 7; lz++) {
+            ctx.set(0, 1, lz, ctx.pal.foundationAlt());
+            ctx.set(0, 2, lz, Blocks.IRON_BARS.defaultBlockState());
+            ctx.set(0, 3, lz, Blocks.IRON_BARS.defaultBlockState());
+            ctx.set(w - 1, 1, lz, ctx.pal.foundationAlt());
+            ctx.set(w - 1, 2, lz, Blocks.IRON_BARS.defaultBlockState());
+            ctx.set(w - 1, 3, lz, Blocks.IRON_BARS.defaultBlockState());
+        }
+
+        // 3. Ticket office booth (lx 2..6, lz 2..4; Ticket Master stands at (4, 1, 3))
+        for (int ly = 1; ly <= 4; ly++) {
+            ctx.set(2, ly, 2, ctx.pal.frameLog());
+            ctx.set(6, ly, 2, ctx.pal.frameLog());
+            ctx.set(2, ly, 3, ctx.pal.wallPrimary());
+            ctx.set(6, ly, 3, ctx.pal.wallPrimary());
+        }
+        for (int lx = 3; lx <= 5; lx++) {
+            ctx.set(lx, 1, 2, ctx.pal.roofSlabB().defaultBlockState().setValue(SlabBlock.TYPE, SlabType.TOP));
+            if (lx != 4) ctx.set(lx, 2, 2, Blocks.GLASS_PANE.defaultBlockState());
+            ctx.set(lx, 3, 2, ctx.pal.trimLog());
+            ctx.set(lx, 4, 2, ctx.pal.wallPrimary());
+        }
+
+        // 4. Barrier wall along lz = 4 separating concourse from platform, with guarded IRON_DOOR at (10, 1..2, 4)
+        for (int lx = 1; lx < w - 1; lx++) {
+            if (lx == 10) {
+                Direction doorFace = ctx.worldDir(Direction.SOUTH);
+                ctx.set(lx, 1, 4, Blocks.IRON_DOOR.defaultBlockState()
+                        .setValue(DoorBlock.FACING, doorFace)
+                        .setValue(DoorBlock.HALF, DoubleBlockHalf.LOWER)
+                        .setValue(DoorBlock.OPEN, false));
+                ctx.set(lx, 2, 4, Blocks.IRON_DOOR.defaultBlockState()
+                        .setValue(DoorBlock.FACING, doorFace)
+                        .setValue(DoorBlock.HALF, DoubleBlockHalf.UPPER)
+                        .setValue(DoorBlock.OPEN, false));
+                ctx.set(lx, 3, 4, ctx.pal.foundationAlt());
+                ctx.set(lx, 4, 4, ctx.pal.foundationAlt());
+                continue;
+            }
+            ctx.set(lx, 1, 4, ctx.pal.foundationAlt());
+            ctx.set(lx, 2, 4, Blocks.IRON_BARS.defaultBlockState());
+            ctx.set(lx, 3, 4, Blocks.IRON_BARS.defaultBlockState());
+            ctx.set(lx, 4, 4, ctx.pal.foundationAlt());
+        }
+
+        // 5. Platform canopy roof (lz 2..7, ly 5) + pillars & hanging lanterns
+        for (int lx = 0; lx < w; lx++) {
+            if (lx == 0 || lx == w - 1 || lx == 7 || lx == 13) {
+                for (int ly = 1; ly <= 4; ly++) ctx.set(lx, ly, 7, ctx.pal.frameLog());
+            }
+            for (int lz = 2; lz <= 7; lz++) {
                 ctx.set(lx, 5, lz, ctx.pal.roofSlabA().defaultBlockState().setValue(SlabBlock.TYPE, SlabType.BOTTOM));
             }
         }
-        ctx.set(w / 2, 4, d - 3, Blocks.LANTERN.defaultBlockState().setValue(LanternBlock.HANGING, true));
-        BuildingKit.placeLabelSign(ctx, w / 2 + 3, 1, 0, Direction.NORTH, "Station", "(coming soon)");
+        ctx.set(6, 4, 6, Blocks.LANTERN.defaultBlockState().setValue(LanternBlock.HANGING, true));
+        ctx.set(10, 4, 6, Blocks.LANTERN.defaultBlockState().setValue(LanternBlock.HANGING, true));
+        ctx.set(14, 4, 6, Blocks.LANTERN.defaultBlockState().setValue(LanternBlock.HANGING, true));
+        ctx.set(10, 4, 2, Blocks.LANTERN.defaultBlockState().setValue(LanternBlock.HANGING, true));
+        BuildingKit.placeLabelSign(ctx, 7, 1, 0, Direction.NORTH, "Rail Station", "Tickets");
+
+        // 6. Track bed along lz = 10 + full parked carriage (lx 2..18, lz 8..12) with 16 seats
+        net.minecraft.world.level.block.state.properties.RailShape railShape =
+                ctx.worldAxis(Direction.Axis.X) == Direction.Axis.X
+                        ? net.minecraft.world.level.block.state.properties.RailShape.EAST_WEST
+                        : net.minecraft.world.level.block.state.properties.RailShape.NORTH_SOUTH;
+        for (int lx : new int[]{0, 1, w - 2, w - 1}) {
+            ctx.set(lx, 1, 10, Blocks.RAIL.defaultBlockState().setValue(net.minecraft.world.level.block.RailBlock.SHAPE, railShape));
+        }
+
+        BlockState body = Blocks.DARK_OAK_PLANKS.defaultBlockState();
+        BlockState trim = Blocks.SPRUCE_PLANKS.defaultBlockState();
+        BlockState wheel = Blocks.POLISHED_DEEPSLATE.defaultBlockState();
+        BlockState roof = Blocks.DARK_OAK_SLAB.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.BOTTOM);
+        BlockState glass = Blocks.GLASS_PANE.defaultBlockState();
+
+        for (int lx = 2; lx <= w - 3; lx++) {
+            // Undercarriage wheels at ly = 0, carriage floor at ly = 1
+            for (int lz = 8; lz <= 12; lz++) {
+                boolean isWheel = (lx == 3 || lx == 4 || lx == w - 5 || lx == w - 4) && (lz == 8 || lz == 12);
+                if (isWheel) ctx.set(lx, 0, lz, wheel);
+                ctx.set(lx, 1, lz, (lz == 10) ? trim : body);
+            }
+            boolean endWall = (lx == 2 || lx == w - 3);
+            if (endWall) {
+                for (int lz = 8; lz <= 12; lz++) {
+                    ctx.set(lx, 2, lz, body);
+                    ctx.set(lx, 3, lz, lz == 10 ? glass : body);
+                    ctx.set(lx, 4, lz, body);
+                }
+            } else {
+                // Platform-side wall (lz = 8) with twin boarding doorways at lx = 6 and lx = 14
+                boolean doorway = (lx == 6 || lx == 14);
+                if (!doorway) {
+                    ctx.set(lx, 2, 8, body);
+                    ctx.set(lx, 3, 8, glass);
+                }
+                ctx.set(lx, 4, 8, body);
+
+                // Outer window wall (lz = 12)
+                ctx.set(lx, 2, 12, body);
+                ctx.set(lx, 3, 12, glass);
+                ctx.set(lx, 4, 12, body);
+            }
+            // Carriage roof at ly = 5
+            for (int lz = 8; lz <= 12; lz++) {
+                ctx.set(lx, 5, lz, roof);
+            }
+        }
+        // Boarding step slabs right at the doorways on platform edge
+        ctx.set(6, 1, 8, Blocks.DARK_OAK_SLAB.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.TOP));
+        ctx.set(14, 1, 8, Blocks.DARK_OAK_SLAB.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.TOP));
+        ctx.set(6, 4, 10, Blocks.LANTERN.defaultBlockState().setValue(LanternBlock.HANGING, true));
+        ctx.set(10, 4, 10, Blocks.LANTERN.defaultBlockState().setValue(LanternBlock.HANGING, true));
+        ctx.set(14, 4, 10, Blocks.LANTERN.defaultBlockState().setValue(LanternBlock.HANGING, true));
+
+        // 16 window-facing seats (8 on lz = 9 facing NORTH, 8 on lz = 11 facing SOUTH)
+        BlockState northRowSeat = Blocks.SPRUCE_STAIRS.defaultBlockState()
+                .setValue(StairBlock.FACING, ctx.worldDir(Direction.SOUTH))
+                .setValue(StairBlock.HALF, Half.BOTTOM);
+        BlockState southRowSeat = Blocks.SPRUCE_STAIRS.defaultBlockState()
+                .setValue(StairBlock.FACING, ctx.worldDir(Direction.NORTH))
+                .setValue(StairBlock.HALF, Half.BOTTOM);
+        for (int sx : com.projectzero.transport.TrainStationLayout.STATION_SEAT_XS) {
+            ctx.set(sx, 2, 9, northRowSeat);
+            ctx.set(sx, 2, 11, southRowSeat);
+        }
     }
 
     /**

@@ -218,6 +218,23 @@ public final class SettlementBuilder {
         spawnTownsfolk(level, data, id, TownJob.TAVERNKEEP, tavernSpawn, tavernKeepBed, tavernBar,
                 tavernCommon, tavernCommon, 2, rng);
 
+        // 5b. Spawn Train Station staff (1 Ticket Master at ticket window + 1 Station Guard at gate, §16f)
+        SettlementPlan.BuildingLot trainLot = com.projectzero.transport.TrainNetwork.findTrainLot(plan);
+        if (trainLot != null) {
+            com.projectzero.transport.TrainStationLayout.LotGeom geom =
+                    com.projectzero.transport.TrainStationLayout.LotGeom.fromLot(trainLot);
+            BlockPos tmWork = com.projectzero.transport.TrainStationLayout.ticketMasterPos(geom);
+            BlockPos sgWork = com.projectzero.transport.TrainStationLayout.stationGuardPos(geom);
+            BlockPos tmBed = availableBeds.get(bedCursor++ % availableBeds.size());
+            BlockPos sgBed = availableBeds.get(bedCursor++ % availableBeds.size());
+            BlockPos tmSpawn = level.isLoaded(tmWork) ? tmWork : sq.above();
+            BlockPos sgSpawn = level.isLoaded(sgWork) ? sgWork : sq.above();
+            spawnTownsfolk(level, data, id, TownJob.TICKET_MASTER, tmSpawn, tmBed, tmWork,
+                    tavernCommon, tavernCommon, 0, rng);
+            spawnTownsfolk(level, data, id, TownJob.STATION_GUARD, sgSpawn, sgBed, sgWork,
+                    tavernCommon, tavernCommon, 1, rng);
+        }
+
         // 6. Spawn town population matching CivilizationTier JSON (25..40 total people in Tier 1!)
         // Already spawned: ~7 Association staff + 1 Night Clerk + 1 Tavernkeep + 1 Ysolde (Tier 1) = 10
         // Cap live townsfolk entity count on Tiers 2–4 so capitals stay smooth at runtime while feeling lively.
@@ -279,6 +296,7 @@ public final class SettlementBuilder {
                 transportHubs
         );
         data.registerTown(record);
+        com.projectzero.transport.TrainNetwork.registerStationFromPlan(level, record, plan);
         TownService.onTownFinalized(level, record);
         return record;
     }

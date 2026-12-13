@@ -51,7 +51,8 @@ public final class ModNetwork {
     // 50: Grandmaster Paths & Martial Sum 6th stat (SyncGrandmasterPacket, §22i).
     // 51: Jointed NPC animations & Life Moments (SyncNpcMomentsPacket, §16b).
     // 52: Red gate rules v2 inside clock & hazard sync (SyncRedGateClockPacket, §9).
-    private static final int PROTOCOL_VERSION = 52;
+    // 53: Trains & license check (OpenTrainTicketPacket, BuyTrainTicketPacket, TrainFadePacket, §16f).
+    private static final int PROTOCOL_VERSION = 53;
 
     public static final SimpleChannel CHANNEL = ChannelBuilder
             .named(ProjectZero.id("main"))
@@ -301,6 +302,21 @@ public final class ModNetwork {
                 .encoder(SyncRedGateClockPacket::encode)
                 .decoder(SyncRedGateClockPacket::decode)
                 .consumerMainThread(SyncRedGateClockPacket::handle)
+                .add();
+        CHANNEL.messageBuilder(OpenTrainTicketPacket.class, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(OpenTrainTicketPacket::encode)
+                .decoder(OpenTrainTicketPacket::decode)
+                .consumerMainThread(OpenTrainTicketPacket::handle)
+                .add();
+        CHANNEL.messageBuilder(BuyTrainTicketPacket.class, NetworkDirection.PLAY_TO_SERVER)
+                .encoder(BuyTrainTicketPacket::encode)
+                .decoder(BuyTrainTicketPacket::decode)
+                .consumerMainThread(BuyTrainTicketPacket::handle)
+                .add();
+        CHANNEL.messageBuilder(TrainFadePacket.class, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(TrainFadePacket::encode)
+                .decoder(TrainFadePacket::decode)
+                .consumerMainThread(TrainFadePacket::handle)
                 .add();
     }
 

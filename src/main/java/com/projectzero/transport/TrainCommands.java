@@ -1,0 +1,81 @@
+package com.projectzero.transport;
+
+import com.mojang.brigadier.CommandDispatcher;
+import com.projectzero.association.HunterRank;
+import net.minecraft.ChatFormatting;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.Commands;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+
+/**
+ * Single operator diagnostic command for trains: {@code /pz train info} (DESIGN-DOCUMENT.md §16f).
+ * Prints the nearest station's town, tier, destinations (name, town center, station pos, prices,
+ * required license ranks), and next departure time.
+ */
+public final class TrainCommands {
+    private TrainCommands() {}
+
+    public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
+        dispatcher.register(Commands.literal("pz")
+                .requires(src -> src.hasPermission(2))
+                .then(Commands.literal("train")
+                        .then(Commands.literal("info").executes(ctx -> info(ctx.getSource())))));
+    }
+
+    private static int info(CommandSourceStack src) {
+        ServerLevel level = src.getLevel();
+        BlockPos pos = BlockPos.containing(src.getPosition());
+        TrainSavedData.StationRecord station = TrainNetwork.findNearestStation(level, pos, -1);
+        if (station == null) {
+            src.sendFailure(Component.literal("No registered towns or train stations found in this dimension."));
+            return 0;
+        }
+        station = TrainNetwork.ensureResolved(level, station);
+        long dayTime = level.getDayTime();
+        long nextDep = TrainRules.nextScheduledDepartureDayTime(dayTime);
+        String openStr = TrainRules.isStationOpen(dayTime) ? "OPEN" : "CLOSED (night)";
+
+        src.sendSuccess(() -> Component.literal("=== Nearest Train Station ===").withStyle(ChatFormatting.AQUA), false);
+        String kind = !station.hasStation() ? "NO HALT / STATION"
+                : (station.lot() != null && station.lot().fullStation() ? "Train Station (16 seats)" : "Train Halt (8 seats)");
+        String lotPos = station.lot() != null
+                ? station.lot().centerX() + ", " + station.lot().floorY() + ", " + station.lot().centerZ()
+                : "none";
+        TrainSavedData.StationRecord finalStation = station;
+        src.sendSuccess(() -> Component.literal("Town: " + finalStation.townName() + " (Tier " + finalStation.tier() + ") · " + kind)
+                .withStyle(ChatFormatting.WHITE), false);
+        src.sendSuccess(() -> Component.literal("Station Pos: " + lotPos + " · Status: " + openStr
+                + " · Next Departure: " + TrainRules.formatGameClock(nextDep))
+                .withStyle(ChatFormatting.GRAY), false);
+
+        if (!station.hasStation()) {
+            src.sendSuccess(() -> Component.literal("This town skipped its halt; no tickets are sold here.")
+                    .withStyle(ChatFormatting.YELLOW), false);
+            return 1;
+        }
+
+        printLink(src, "UP", station.tier(), station.upLink());
+        printLink(src, "DOWN", station.tier(), station.downLink());
+        return 1;
+    }
+
+    private static void printLink(CommandSourceStack src, String label, int fromTier, TrainSavedData.TrainLink link) {
+        if (link == null) {
+            src.sendSuccess(() -> Component.literal("  [" + label + "] None").withStyle(ChatFormatting.DARK_GRAY), false);
+            return;
+        }
+        HunterRank req = TrainRules.requiredRank(fromTier, link.destTier());
+        long baseFareE = TrainRules.fare(fromTier, link.destTier(), link.distanceBlocks(), HunterRank.E);
+        long fareS = TrainRules.fare(fromTier, link.destTier(), link.distanceBlocks(), HunterRank.S);
+        TrainStationLayout.LotGeom g = link.destLot();
+        src.sendSuccess(() -> Component.literal(String.format(
+                "  [%s] %s (T%d) | Town: %s | Station: %d, %d, %d | Dist: %d blk | Rank: %s+ | Fare: %d–%d Marks",
+                label, link.destTownName(), link.destTier(),
+                link.destTownCenter().toShortString(),
+                g.centerX(), g.floorY(), g.centerZ(),
+                link.distanceBlocks(), req.name(), fareS, baseFareE
+        )).withStyle(ChatFormatting.GREEN), false);
+    }
+}

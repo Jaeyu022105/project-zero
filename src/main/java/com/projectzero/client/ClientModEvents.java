@@ -27,6 +27,19 @@ public final class ClientModEvents {
     @SubscribeEvent
     public static void onRegisterRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(ModEntities.JOB_CARD.get(), JobCardRenderer::new);
+        event.registerEntityRenderer(ModEntities.TRAIN_SEAT.get(), ctx ->
+                new net.minecraft.client.renderer.entity.EntityRenderer<com.projectzero.transport.TrainSeatEntity>(ctx) {
+                    @Override
+                    public net.minecraft.resources.ResourceLocation getTextureLocation(com.projectzero.transport.TrainSeatEntity e) {
+                        return null;
+                    }
+                    @Override
+                    public boolean shouldRender(com.projectzero.transport.TrainSeatEntity e,
+                                                net.minecraft.client.renderer.culling.Frustum frustum,
+                                                double x, double y, double z) {
+                        return false;
+                    }
+                });
         event.registerEntityRenderer(ModEntities.ASSOCIATION_RECEPTIONIST.get(), AssociationStaffRenderer::new);
         event.registerEntityRenderer(ModEntities.ASSOCIATION_QUEST_CLERK.get(), AssociationStaffRenderer::new);
         event.registerEntityRenderer(ModEntities.ASSOCIATION_APPRAISER.get(), AssociationStaffRenderer::new);
