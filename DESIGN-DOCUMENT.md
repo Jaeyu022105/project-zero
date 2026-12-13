@@ -1470,7 +1470,7 @@ Guilds are built (§23d), but the only way in is an invite, and founding needs C
 
 The owner's playtest, 2026-12-13: NPCs clump and run together in a wall, especially NPCs with jobs; some spawn inside walls; all of them run, no walking; NPCs aren't at their posts in buildings when they should be; a blacksmith should hammer a weapon during work hours; "we sort of want NPCs to have a mind of their own".
 
-**Bugs first (found 2026-12-13):**
+**Bugs first (found 2026-12-13; Claude fixes these directly, Gemini only checks them):**
 - *Clumping:* `NpcScheduleGoal` spreads NPCs around a shared anchor for every block **except WORK**, so everyone whose work anchor is the same (guards, clerks, a shop's staff) walks onto one block. NPCs also don't steer around each other on the way.
 - *Running:* job NPCs move at speed attribute 0.24–0.25 × 0.68–0.78; the walk cycle's stride doesn't match the ground speed, so it reads as a run. Walk should be ~1.3 blocks/s with a stride that matches; run only when fleeing or late.
 - *Inside walls:* NPCs are placed at their spawn or bed position without checking that two blocks of air are free there.
@@ -1517,7 +1517,7 @@ The owner remembered asking for bigger world boss arenas (§16i part 4: world bo
 ### 26f. Prompts and order
 
 1. `prompts/gemini-souls-combat-1.md`: §26a systems (hit shapes and reach, our damage, move-set data, heavy blade rules, stamina and roll (approved), hit feel, PvP).
-2. `prompts/gemini-npc-minds-guilds-arenas.md`: §26c bugs then minds, §26b guild joining, §26e arena sizes.
+2. `prompts/gemini-npc-minds-guilds-arenas.md`: check Claude's §26c bug fixes, then minds, §26b guild joining, §26e arena sizes.
 3. `prompts/gemini-wyvern-dragon-kinds.md`: §26d kinds, the climbing movement, spawns and drops. No art.
 4. Claude after each: poses and the hit reaction (1), smith and work loop poses (2), all creature models (3), then 3D weapons, 3D armor and the hand fix.
 
