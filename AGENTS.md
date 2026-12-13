@@ -81,3 +81,5 @@ Each skill is a folder with a `SKILL.md` (YAML front matter `name` + `descriptio
 ## Worldgen rule: features only read nearby chunks
 
 A feature may only read and write the 3x3 chunks around its origin chunk. `level.getBiome(pos)` (or getBlockState) farther out crashes the server ("Requested chunk unavailable during world generation"), which shows up in game as "connection lost". To check biomes farther away, never read biomes through the level; ask the generator's biome source: `ctx.chunkGenerator().getBiomeSource().getNoiseBiome(QuartPos.fromBlock(x), QuartPos.fromBlock(y), QuartPos.fromBlock(z), level.getLevel().getChunkSource().randomState().sampler())`.
+
+Structure pieces (`StructurePiece.postProcess`) follow the same rule: only read and write inside the `box` they are given, grown by one chunk. A helper that reads the ground at a far spot (a lamp, a bench, a prop) must be skipped when its footprint doesn't touch `box`. Town props broke this on 2026-12-13 and world creation crashed.

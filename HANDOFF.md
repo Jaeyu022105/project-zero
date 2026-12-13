@@ -6082,3 +6082,25 @@ Seed 2 (`0x99F8E7D6C5B4A321`, `forest_edge`, northern lake bay, 36 buildings, 11
 
 ---
 
+
+### Session Log — 2026-12-13 (Claude: world creation crash after the whole-towns pass)
+
+**Context & Direction Check**
+- Owner couldn't create a world after `4d8d2f5`. Log: `Requested chunk unavailable during world generation` at `WorldGenRegion.getHeight` ← `SettlementTerrainBuilder.findNaturalGroundY` ← `buildStreetLamp` ← `placeTerrainOverlay` ← `TerrainPiece.postProcess`.
+
+**Changes Made**
+- `SettlementTerrainBuilder.placeTerrainOverlay`: the well, notice board, cart yard, lamps and benches are only built when their footprint touches the clip box (`touchesClip`). Before, every chunk of a town ran every prop and read the ground under far-away lamps, which a worldgen region can't do. Old bug, but whole Tier 2–4 towns made it certain to hit.
+- `AGENTS.md`: the worldgen read rule now names structure pieces too.
+
+**Review of Gemini's pass (`4d8d2f5`)**
+- Slice feature, site index, single-flight plan cache, §23b gate spawning, unentered E/D expiry and the red break chunk ticket look right on reading.
+- Open: `SettlementTreeCleanup` can call `findSitesCoveringBeyondReach` on the server thread, which may plan a city there when the cache is cold (after restart). Sent to Gemini as Task 1 of `gemini-trains-license-worldgen-audit.md`.
+- The 17:50 `Failed to parse ... civilization_slice.json` crash was a stale build; the 17:53 run got past it.
+
+**Verification Executed**
+- `gradlew build` on the owner's PC (Java 21): BUILD SUCCESSFUL. Not yet tested by creating a world.
+
+**Remaining Recommendations**
+- Create a new world; then the acceptance checks of `gemini-civ-reach-gate-spawning.md` in game.
+
+---
