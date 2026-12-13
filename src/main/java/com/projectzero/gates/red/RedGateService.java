@@ -192,6 +192,11 @@ public final class RedGateService {
         RedGateSavedData.RedGateRecord rec = anchorBe.redSlot() >= 0 ? data.record(anchorBe.redSlot()) : null;
         if (rec == null) return;
 
+        // The seal can fire while this chunk is unloaded; turn the rift red the next time it ticks.
+        if (rec.sealed && !rec.retired && !rec.bossDefeated && !state.getValue(GateBlock.RED)) {
+            paintRiftRed(originLevel, rec);
+        }
+
         // If a break surge is active outside, verify whether all surge monsters have been slain
         if (rec.broken && rec.breakSurgeSpawned && !rec.retired) {
             checkRedBreakSurgeCleared(originLevel, redLevel, data, rec, null);
@@ -313,19 +318,7 @@ public final class RedGateService {
 
         ServerLevel originLevel = server.getLevel(ResourceKey.create(Registries.DIMENSION, rec.originDim));
         if (originLevel != null && originLevel.isLoaded(rec.gateAnchor)) {
-            int pw = rec.size.portalWidth();
-            int ph = rec.size.portalHeight();
-            for (int w = 0; w < pw; w++) {
-                for (int h = 0; h < ph; h++) {
-                    BlockPos p = rec.alongX ? rec.gateAnchor.offset(w, h, 0) : rec.gateAnchor.offset(0, h, w);
-                    BlockState oldSt = originLevel.getBlockState(p);
-                    if (oldSt.is(ModBlocks.GATE_PORTAL.get())) {
-                        BlockState redSt = oldSt.setValue(GateBlock.RED, true);
-                        originLevel.setBlock(p, redSt, Block.UPDATE_ALL);
-                        originLevel.sendBlockUpdated(p, oldSt, redSt, Block.UPDATE_ALL);
-                    }
-                }
-            }
+            paintRiftRed(originLevel, rec);
             originLevel.playSound(null, rec.gateAnchor, SoundEvents.WITHER_SPAWN, SoundSource.BLOCKS, 0.9F, 0.55F);
         }
 
@@ -336,6 +329,23 @@ public final class RedGateService {
             // TODO(claude-text): clear condition System line on seal close
             SystemNotices.system(sp, NoticeType.WARNING, Component.literal("GATE SEALED"),
                     Component.translatable("message.projectzero.red_gate.clear_condition").withStyle(ChatFormatting.RED), null);
+        }
+    }
+
+    /** Sets {@code GateBlock.RED} on every portal block of the overworld rift (the sealed look). */
+    private static void paintRiftRed(ServerLevel originLevel, RedGateSavedData.RedGateRecord rec) {
+        int pw = rec.size.portalWidth();
+        int ph = rec.size.portalHeight();
+        for (int w = 0; w < pw; w++) {
+            for (int h = 0; h < ph; h++) {
+                BlockPos p = rec.alongX ? rec.gateAnchor.offset(w, h, 0) : rec.gateAnchor.offset(0, h, w);
+                BlockState oldSt = originLevel.getBlockState(p);
+                if (oldSt.is(ModBlocks.GATE_PORTAL.get()) && !oldSt.getValue(GateBlock.RED)) {
+                    BlockState redSt = oldSt.setValue(GateBlock.RED, true);
+                    originLevel.setBlock(p, redSt, Block.UPDATE_ALL);
+                    originLevel.sendBlockUpdated(p, oldSt, redSt, Block.UPDATE_ALL);
+                }
+            }
         }
     }
 

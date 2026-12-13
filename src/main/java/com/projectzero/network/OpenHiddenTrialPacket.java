@@ -1,7 +1,6 @@
 package com.projectzero.network;
 
-import com.projectzero.client.HiddenTrialScreen;
-import net.minecraft.client.Minecraft;
+import com.projectzero.client.ScreenClientHooks;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.event.network.CustomPayloadEvent;
@@ -20,7 +19,7 @@ public record OpenHiddenTrialPacket(int slot, boolean kneelingCourt) {
 
     public static void handle(OpenHiddenTrialPacket msg, CustomPayloadEvent.Context ctx) {
         DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () ->
-                Minecraft.getInstance().setScreen(new HiddenTrialScreen(msg.slot, msg.kneelingCourt)));
+                ScreenClientHooks.openHiddenTrial(msg.slot, msg.kneelingCourt));
         ctx.setPacketHandled(true);
     }
 }

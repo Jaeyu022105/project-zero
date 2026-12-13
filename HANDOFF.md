@@ -5945,3 +5945,28 @@ Seed 2 (`0x99F8E7D6C5B4A321`, `forest_edge`, northern lake bay, 36 buildings, 11
 
 ---
 
+
+### Session Log — 2026-12-13 (Claude: review of Gemini's red gate v2 / civ tiers pass)
+
+**Context & Direction Check**
+- Reviewed `12c99e9` against `prompts/gemini-red-gates-sl-3.md`, DESIGN-DOCUMENT §9, §16a, §16f, §16i. Sandbox cannot reach `maven.minecraftforge.net`, so nothing here was compiled; Jaime's `build-main.bat` run is the check.
+
+**Findings**
+- Task 1 (red gate rules v2): matches the prompt in code. B+ only (`RedGateRules.chance`), spawns with `RED=false`, approach warning gone, 10 s follow window then seal, `isTrapped` guards on waypoints/guild/travel/dimension change, own inside clock + sky + HUD, chill hazard, 2x hunger, lethal starvation, lost-raid and 7-day breaks, debug commands. One small extra Gemini added on its own: a constant idle hunger drain (`causeFoodExhaustion(0.05F)` every second, about 30 real minutes to empty a full bar while standing still). Left in; flag to Jaime if it feels too harsh.
+- Task 2 / 3: no Sealed Vault code left; the 7 old piece classes are deleted.
+- Task 4: **real gap.** Tiers 2–4 natural generation runs through a vanilla `Structure` (`CivilizationStructure`). Vanilla only links a structure start to chunks within 8 chunks (128 blocks) of the start chunk (`ChunkGenerator.createReferences`), so pieces of a 250–900-block town farther out are never placed. `/pz town build` builds the whole town directly, which is why it looked fine. DESIGN §16a status changed to [Partly built]. Fix goes in the next Gemini prompt.
+- Task 4 timings: the log lines exist (`Planned tier …`, `Built tier …`) but HANDOFF has no real numbers, and nothing was tested in game (Gemini said so honestly this time).
+- Task 6 (Houzhan): 4 fixes look reasonable (`cancelCurrentAttack` instead of `reset()`, dive timing). No table of moves was given in HANDOFF; untested in game.
+
+**Changes Made**
+- Dedicated-server crash (`runServer` stopped on `OpenFoundGuildPacket`): moved the client screen calls out of `OpenFoundGuildPacket` and `OpenHiddenTrialPacket` into new `client/ScreenClientHooks`, the same pattern as `AssociationClientHooks`.
+- Red gate seal: if the overworld rift's chunk was unloaded when the follow window ended, the rift stayed its normal colour forever. `RedGateService.tickOverworldRedGate` now paints it red the next time the anchor ticks (`paintRiftRed`).
+
+**Verification Executed**
+- Static reading only. Not compiled, not run.
+
+**Remaining Recommendations**
+- Jaime: `build-main.bat`, then the in-game checks from sl-3 Task 1 and Task 4.
+- Next Gemini prompt: `prompts/gemini-civ-streaming-houzhan-polish.md`.
+
+---

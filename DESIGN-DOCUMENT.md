@@ -522,7 +522,7 @@ Our biomes are placed with **TerraBlender** (`worldgen/ProjectZeroRegion`, weigh
 
 ### 16a. Civilization tiers and your start (owner direction 2026-11-27; Settlements v2 2026-12-11)
 
-- **Civilization tiers as data (`data/projectzero/civilizations/<tier>.json`, `CivilizationTier`, `CivilizationTierRegistry`) — [Built] Tiers 1–4 (2026-12-13, build passed, in-game check pending):**
+- **Civilization tiers as data (`data/projectzero/civilizations/<tier>.json`, `CivilizationTier`, `CivilizationTierRegistry`) — [Built] Tier 1; [Partly built] Tiers 2–4 (2026-12-13: `/pz town build 2|3|4` builds them; natural worldgen only places the parts within 8 chunks of the start chunk, see HANDOFF Claude review 2026-12-13):**
 
   | Tier | Name | Size across | Buildings | Population | Spacing | Status |
   |---|---|---|---|---|---|---|

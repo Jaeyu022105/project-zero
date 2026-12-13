@@ -1,7 +1,6 @@
 package com.projectzero.network;
 
-import com.projectzero.client.FoundGuildScreen;
-import net.minecraft.client.Minecraft;
+import com.projectzero.client.ScreenClientHooks;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.event.network.CustomPayloadEvent;
@@ -21,7 +20,7 @@ public record OpenFoundGuildPacket(long foundingFee) {
 
     public static void handle(OpenFoundGuildPacket msg, CustomPayloadEvent.Context ctx) {
         ctx.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
-                () -> () -> Minecraft.getInstance().setScreen(new FoundGuildScreen(msg.foundingFee))));
+                () -> () -> ScreenClientHooks.openFoundGuild(msg.foundingFee)));
         ctx.setPacketHandled(true);
     }
 }
