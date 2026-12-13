@@ -93,16 +93,27 @@ public final class SettlementTerrainBuilder {
         placePlantedTrees(level, plan, pal, clip, flags);
 
         // 2. Square landmarks: Well, Notice Board, Benches, Lamps, Cart Yard wagon
-        buildWell(level, pal, plan.wellPos, clip, flags);
-        buildNoticeBoard(level, pal, plan.noticeBoardPos, clip, flags);
-        buildCartYardProps(level, pal, plan.cartYardCenter, clip, flags);
+        //    Each prop reads the ground height at its own spot, so only build the ones that touch this chunk.
+        //    A worldgen region can only read a few chunks around the one being decorated; a City's road lamps
+        //    reach hundreds of blocks out, and reading one of those crashed world creation (2026-12-13).
+        if (touchesClip(clip, plan.wellPos, 2)) buildWell(level, pal, plan.wellPos, clip, flags);
+        if (touchesClip(clip, plan.noticeBoardPos, 3)) buildNoticeBoard(level, pal, plan.noticeBoardPos, clip, flags);
+        if (touchesClip(clip, plan.cartYardCenter, 4)) buildCartYardProps(level, pal, plan.cartYardCenter, clip, flags);
 
         for (BlockPos lamp : plan.lampSpots) {
-            buildStreetLamp(level, pal, lamp, clip, flags);
+            if (touchesClip(clip, lamp, 1)) buildStreetLamp(level, pal, lamp, clip, flags);
         }
         for (BlockPos bench : plan.benchSpots) {
-            buildBench(level, pal, bench, plan.squareCenter, clip, flags);
+            if (touchesClip(clip, bench, 2)) buildBench(level, pal, bench, plan.squareCenter, clip, flags);
         }
+    }
+
+    /** True when a prop of half-size {@code r} around {@code pos} overlaps {@code clip} (null = live build). */
+    private static boolean touchesClip(@Nullable BoundingBox clip, @Nullable BlockPos pos, int r) {
+        if (pos == null) return false;
+        if (clip == null) return true;
+        return pos.getX() + r >= clip.minX() && pos.getX() - r <= clip.maxX()
+                && pos.getZ() + r >= clip.minZ() && pos.getZ() - r <= clip.maxZ();
     }
 
     static int findNaturalGroundY(LevelAccessor level, int wx, int wz, int fallbackY) {
