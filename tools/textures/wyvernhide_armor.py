@@ -117,15 +117,19 @@ def piece(img, name, u, v, w, h, d, rng):
             if fname == "left":
                 img.putpixel((fx + 1, fy + 1), HORN[3] + (255,))   # shoulder spur
                 img.putpixel((fx + 2, fy), HORN[2] + (255,))
-        for y in range(F["front"][1] + 9, F["front"][1] + 12):      # bare hand area at the bottom
-            for fname in ("front", "left", "right", "back"):
-                fx, fy, fw, fh = F[fname]
+        # Owner 2026-12-13: a bare hand under the sleeve read as a texture bug (skin poking out past the
+        # bracer, with the wrist cap floating beyond it). The sleeve now ends in a leather glove.
+        for fname in ("front", "left", "right", "back"):
+            fx, fy, fw, fh = F[fname]
+            for y in range(fy + 9, fy + 12):
                 for x in range(fx, fx + fw):
-                    img.putpixel((x, y), (0, 0, 0, 0))
+                    k = 2 if y == fy + 9 else 1 if (x - fx + y) % 3 else 3   # cuff row, then stitched knuckles
+                    img.putpixel((x, y), LEATHER[k] + (255,))
+            hline(img, fx, fx + fw, fy + 9, LEATHER, 3)                    # glove cuff
         bx, by, bw, bh = F["bottom"]
         for y in range(by, by + bh):
             for x in range(bx, bx + bw):
-                img.putpixel((x, y), (0, 0, 0, 0))
+                img.putpixel((x, y), LEATHER[1] + (255,))                  # palm
     elif name in ("boot", "leg"):
         fx, fy, fw, fh = F["front"]
         if name == "leg":
