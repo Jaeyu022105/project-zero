@@ -1389,13 +1389,17 @@ The source ends by undoing time. A sandbox cannot do that, so ours is a choice i
 
 ---
 
-### 24g. Ancient dragons and the final bosses (owner idea 2026-12-14) **[Proposal]**
+### 24g. Ancient dragons and the final bosses (owner idea 2026-12-14) **[Planned]**
 
 Owner: "maybe we can also have ancient dragons as bosses too and the final bosses are of course the ones from solo leveling ending of the story". In our story the source's rulers at the end are the **Sundered Crowns** (24a), so they are the final bosses; the ancient dragons are their oldest war-beasts.
 
-- **Ancient dragons** (a tier above the §26d wyverns and drakes; our own designs, original names): huge four-legged, two-winged dragons, boss only, never tameable. Each lives in an open lair arena on the overworld (a caldera, a glacier shelf, a storm peak), not inside a gate. Proposed: one per continent from continent 2 on, as optional world bosses beside the 3-5 continent bosses (progression road, §16i); continent 1 keeps its five. Killing one with a Monarch class unlocks the **raised dragon** (§13), so the showcase summon finally has a source.
-- **Final bosses: the Crowns themselves** in Act V. The Crown generals (world events) come first; then each Crown is fought in its own hidden realm (§16h). The last and strongest is the **Dragon Crown** (our counterpart to the source's dragon king, working name **Ourvane, the Wyrm Crown**). It arrives at the head of the ancient dragons as a server-wide event, and beating it opens the ending choice (24d).
-- **Open questions for the owner:** how many Crowns are fought (all nine, or only those no player Monarch has taken); how many ancient dragons per continent; the Dragon Crown's name.
+- **Ancient dragons** (a tier above the §26d wyverns and drakes; our own designs, original names): huge four-legged, two-winged dragons, boss only, never tameable. Each lives in an open lair arena on the overworld (a caldera, a glacier shelf, a storm peak), not inside a gate. **One per continent** (owner 2026-12-14), as an optional world boss beside the 3-5 continent bosses (progression road, §16i). Killing one with a Monarch class unlocks the **raised dragon** (§13), so the showcase summon finally has a source.
+- **Final bosses: all nine Crowns** (owner 2026-12-14: "all nine crowns go with recommended based on the official story"). Following the source's shape, with our own names and fights:
+  - **Act III, foreshadow:** a lesser Crown's lieutenant holds the top of Thornkeep (the tower climbed for the cure), the way the source's tower ends with a ruler's servant. It hints that the Crowns are waking.
+  - **Act V, the War of Crowns:** the Crowns break through in three waves of three. Each wave opens with its generals as world events, then each Crown is fought in its own hidden realm (§16h). The early Crowns are the beast, frost and plague kinds; the middle ones are stronger rulers; the last wave holds the strongest.
+  - **The last boss is the Dragon Crown** (our counterpart to the source's dragon king, working name **Ourvane, the Wyrm Crown**). It arrives at the head of the ancient dragons as a server-wide event; beating it opens the ending choice (24d).
+  - The Crowns are NPC rulers, separate from the players' Monarch classes (24c), so a player holding a Monarch class never removes a Crown fight.
+- **Still open:** the Dragon Crown's final name, and the names and themes of the other eight Crowns (written when Act V's prompt is due).
 
 ## 25. Mythic giants (original designs, 2026-12-09) **[Built]**
 
