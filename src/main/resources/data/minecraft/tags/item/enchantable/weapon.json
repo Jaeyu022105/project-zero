@@ -7,6 +7,11 @@
     "projectzero:iron_katana",
     "projectzero:iron_rapier",
     "projectzero:iron_spear",
-    "projectzero:iron_greatsword"
+    "projectzero:iron_greatsword",
+    "projectzero:iron_gauntlet",
+    "projectzero:iron_great_axe",
+    "projectzero:iron_scythe",
+    "projectzero:leather_whip",
+    "projectzero:iron_warhammer"
   ]
 }

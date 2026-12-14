@@ -2319,5 +2319,10 @@
   "item.projectzero.iron_katana": "Iron Katana",
   "item.projectzero.iron_rapier": "Iron Rapier",
   "item.projectzero.iron_spear": "Iron Spear",
-  "item.projectzero.iron_greatsword": "Iron Greatsword"
+  "item.projectzero.iron_greatsword": "Iron Greatsword",
+  "item.projectzero.iron_gauntlet": "Iron Gauntlet",
+  "item.projectzero.iron_great_axe": "Iron Great Axe",
+  "item.projectzero.iron_scythe": "Iron Scythe",
+  "item.projectzero.leather_whip": "Leather Whip",
+  "item.projectzero.iron_warhammer": "Iron Warhammer"
 }

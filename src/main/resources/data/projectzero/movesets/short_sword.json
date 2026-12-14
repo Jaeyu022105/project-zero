@@ -12,9 +12,9 @@
   "moves": {
     "light_1": {
       "pose": "BLADE_CUT_FLAT",
-      "windup": 3,
-      "active": 2,
-      "recovery": 4,
+      "windup": 4,
+      "active": 3,
+      "recovery": 5,
       "shape": {
         "type": "ARC",
         "inner": 0.0,
@@ -31,13 +31,13 @@
       "next": [
         "light_2"
       ],
-      "cancel_from": 3
+      "cancel_from": 4
     },
     "light_2": {
       "pose": "BLADE_CUT_BACK",
-      "windup": 3,
-      "active": 2,
-      "recovery": 4,
+      "windup": 4,
+      "active": 3,
+      "recovery": 5,
       "shape": {
         "type": "ARC",
         "inner": 0.0,
@@ -54,13 +54,13 @@
       "next": [
         "light_3"
       ],
-      "cancel_from": 3
+      "cancel_from": 4
     },
     "light_3": {
       "pose": "BLADE_CROSS_CUT",
-      "windup": 5,
-      "active": 4,
-      "recovery": 4,
+      "windup": 7,
+      "active": 5,
+      "recovery": 5,
       "shape": {
         "type": "ARC",
         "inner": 0.0,
@@ -77,13 +77,13 @@
       "next": [
         "light_1"
       ],
-      "cancel_from": 5
+      "cancel_from": 4
     },
     "heavy": {
       "pose": "BLADE_SPIN_CUT",
-      "windup": 5,
-      "active": 4,
-      "recovery": 6,
+      "windup": 7,
+      "active": 5,
+      "recovery": 8,
       "shape": {
         "type": "RING",
         "inner": 0.0,
@@ -98,13 +98,13 @@
       "turn_limit": 60.0,
       "super_armor": true,
       "next": [],
-      "cancel_from": 5
+      "cancel_from": 7
     },
     "charged_heavy": {
       "pose": "BLADE_DASH_CUT",
-      "windup": 6,
-      "active": 3,
-      "recovery": 6,
+      "windup": 8,
+      "active": 4,
+      "recovery": 8,
       "shape": {
         "type": "LINE",
         "width": 1.1,
@@ -119,13 +119,13 @@
       "super_armor": true,
       "charged": true,
       "next": [],
-      "cancel_from": 6
+      "cancel_from": 7
     },
     "running": {
       "pose": "BLADE_DASH_CUT",
-      "windup": 5,
-      "active": 2,
-      "recovery": 5,
+      "windup": 7,
+      "active": 3,
+      "recovery": 6,
       "shape": {
         "type": "LINE",
         "width": 1.0,
@@ -141,13 +141,13 @@
       "next": [
         "light_2"
       ],
-      "cancel_from": 5
+      "cancel_from": 4
     },
     "jumping": {
       "pose": "JUMP_ATTACK",
-      "windup": 3,
-      "active": 3,
-      "recovery": 5,
+      "windup": 4,
+      "active": 4,
+      "recovery": 7,
       "shape": {
         "type": "ARC",
         "inner": 0.0,
@@ -162,13 +162,13 @@
       "turn_limit": 70.0,
       "super_armor": false,
       "next": [],
-      "cancel_from": 3
+      "cancel_from": 5
     },
     "plunge": {
       "pose": "PLUNGE_ATTACK",
-      "windup": 2,
-      "active": 3,
-      "recovery": 8,
+      "windup": 3,
+      "active": 4,
+      "recovery": 10,
       "shape": {
         "type": "DISC",
         "offset": 1.0,
@@ -184,7 +184,7 @@
       "super_armor": true,
       "plunge": true,
       "next": [],
-      "cancel_from": 5
+      "cancel_from": 9
     }
   }
 }

@@ -326,6 +326,21 @@ public final class ModItems {
     public static final RegistryObject<Item> IRON_GREATSWORD = ITEMS.register("iron_greatsword",
             () -> new net.minecraft.world.item.SwordItem(net.minecraft.world.item.Tiers.IRON, new Item.Properties()
                     .attributes(net.minecraft.world.item.SwordItem.createAttributes(net.minecraft.world.item.Tiers.IRON, 6, -3.0F))));
+    public static final RegistryObject<Item> IRON_GAUNTLET = ITEMS.register("iron_gauntlet",
+            () -> new net.minecraft.world.item.SwordItem(net.minecraft.world.item.Tiers.IRON, new Item.Properties()
+                    .attributes(net.minecraft.world.item.SwordItem.createAttributes(net.minecraft.world.item.Tiers.IRON, 1, -1.2F))));
+    public static final RegistryObject<Item> IRON_GREAT_AXE = ITEMS.register("iron_great_axe",
+            () -> new net.minecraft.world.item.SwordItem(net.minecraft.world.item.Tiers.IRON, new Item.Properties()
+                    .attributes(net.minecraft.world.item.SwordItem.createAttributes(net.minecraft.world.item.Tiers.IRON, 7, -3.3F))));
+    public static final RegistryObject<Item> IRON_SCYTHE = ITEMS.register("iron_scythe",
+            () -> new net.minecraft.world.item.SwordItem(net.minecraft.world.item.Tiers.IRON, new Item.Properties()
+                    .attributes(net.minecraft.world.item.SwordItem.createAttributes(net.minecraft.world.item.Tiers.IRON, 5, -2.9F))));
+    public static final RegistryObject<Item> LEATHER_WHIP = ITEMS.register("leather_whip",
+            () -> new net.minecraft.world.item.SwordItem(net.minecraft.world.item.Tiers.IRON, new Item.Properties()
+                    .attributes(net.minecraft.world.item.SwordItem.createAttributes(net.minecraft.world.item.Tiers.IRON, 1, -2.2F))));
+    public static final RegistryObject<Item> IRON_WARHAMMER = ITEMS.register("iron_warhammer",
+            () -> new net.minecraft.world.item.SwordItem(net.minecraft.world.item.Tiers.IRON, new Item.Properties()
+                    .attributes(net.minecraft.world.item.SwordItem.createAttributes(net.minecraft.world.item.Tiers.IRON, 7, -3.4F))));
 
     // ---- Thornkeep & Act III story item ----
     public static final RegistryObject<Item> STILLWATER_DRAUGHT = ITEMS.register("stillwater_draught",

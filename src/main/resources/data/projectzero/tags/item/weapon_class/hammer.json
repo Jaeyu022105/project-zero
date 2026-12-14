@@ -1,1 +1,7 @@
-{"replace":false,"values":["minecraft:mace"]}
+{
+  "replace": false,
+  "values": [
+    "minecraft:mace",
+    "projectzero:iron_warhammer"
+  ]
+}

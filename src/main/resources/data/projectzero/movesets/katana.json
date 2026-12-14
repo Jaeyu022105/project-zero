@@ -12,9 +12,9 @@
   "moves": {
     "light_1": {
       "pose": "KATANA_DRAW",
-      "windup": 4,
-      "active": 2,
-      "recovery": 4,
+      "windup": 6,
+      "active": 3,
+      "recovery": 5,
       "shape": {
         "type": "ARC",
         "inner": 0.0,
@@ -35,9 +35,9 @@
     },
     "light_2": {
       "pose": "KATANA_KESA",
-      "windup": 4,
-      "active": 2,
-      "recovery": 5,
+      "windup": 6,
+      "active": 3,
+      "recovery": 6,
       "shape": {
         "type": "ARC",
         "inner": 0.0,
@@ -58,9 +58,9 @@
     },
     "light_3": {
       "pose": "KATANA_RISE",
-      "windup": 4,
-      "active": 2,
-      "recovery": 5,
+      "windup": 6,
+      "active": 3,
+      "recovery": 6,
       "shape": {
         "type": "ARC",
         "inner": 0.0,
@@ -81,9 +81,9 @@
     },
     "heavy": {
       "pose": "KATANA_OVERHEAD",
-      "windup": 7,
-      "active": 3,
-      "recovery": 6,
+      "windup": 10,
+      "active": 4,
+      "recovery": 8,
       "shape": {
         "type": "LINE",
         "width": 1.1,
@@ -101,9 +101,9 @@
     },
     "charged_heavy": {
       "pose": "KATANA_FLASH",
-      "windup": 8,
-      "active": 3,
-      "recovery": 11,
+      "windup": 11,
+      "active": 4,
+      "recovery": 16,
       "shape": {
         "type": "LINE",
         "width": 1.2,
@@ -118,13 +118,13 @@
       "super_armor": true,
       "charged": true,
       "next": [],
-      "cancel_from": 8
+      "cancel_from": 14
     },
     "running": {
       "pose": "KATANA_DRAW",
-      "windup": 4,
-      "active": 2,
-      "recovery": 5,
+      "windup": 6,
+      "active": 3,
+      "recovery": 6,
       "shape": {
         "type": "ARC",
         "inner": 0.0,
@@ -145,9 +145,9 @@
     },
     "jumping": {
       "pose": "JUMP_ATTACK",
-      "windup": 3,
-      "active": 3,
-      "recovery": 6,
+      "windup": 4,
+      "active": 4,
+      "recovery": 9,
       "shape": {
         "type": "ARC",
         "inner": 0.0,
@@ -162,13 +162,13 @@
       "turn_limit": 65.0,
       "super_armor": false,
       "next": [],
-      "cancel_from": 3
+      "cancel_from": 6
     },
     "plunge": {
       "pose": "PLUNGE_ATTACK",
-      "windup": 2,
-      "active": 3,
-      "recovery": 9,
+      "windup": 3,
+      "active": 4,
+      "recovery": 13,
       "shape": {
         "type": "DISC",
         "offset": 1.1,
@@ -184,7 +184,7 @@
       "super_armor": true,
       "plunge": true,
       "next": [],
-      "cancel_from": 5
+      "cancel_from": 12
     }
   }
 }

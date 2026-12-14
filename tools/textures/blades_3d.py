@@ -67,6 +67,16 @@ PALETTES = {
                        d=0x8E949E, d2=0x646A74, e=0x8E949E, e2=0xA8323A, f=0xB6BCC4),
     "iron_greatsword": dict(a=0xA8AEB6, a2=0x767C84, b=0xDCE0E6, b2=0x8C9298, c=0x4A2E1E, c2=0x2A1A12,
                             d=0x6E747E, d2=0x4E545C, e=0x7E848C, e2=0xB08A48, f=0x5A6068),
+    "iron_gauntlet": dict(a=0xA8AEB8, a2=0x787E88, b=0xD8DCE2, b2=0x8C929C, c=0x5A3A26, c2=0x3E281A,
+                          d=0x9298A2, d2=0x646A74, e=0xB08A48, e2=0x7A5A2A),
+    "iron_great_axe": dict(a=0x6E4C30, a2=0x52382A, b=0xD8DCE2, b2=0x8C929C, c=0x3E281A, c2=0xB89A64,
+                           d=0x9CA2AC, d2=0x6C727C, e=0x8E949E, e2=0xA8323A, f=0xB4BAC2),
+    "iron_scythe": dict(a=0x5E4028, a2=0x46301E, b=0xDCE0E6, b2=0x8E949C, c=0x3A2418, c2=0xB89A64,
+                        d=0x868C96, d2=0x5E646E, e=0x8E949E, e2=0x4A4A5A, f=0xA8AEB6),
+    "leather_whip": dict(a=0x7A4A2A, a2=0x5A341C, b=0x9A6034, b2=0x46281A, c=0x3E2414, c2=0xC8A050,
+                         d=0x8E949E, d2=0x646A74, e=0x9CA2AA, e2=0xA8323A),
+    "iron_warhammer": dict(a=0x6A4A2E, a2=0x4E3622, b=0xB4BAC2, b2=0x7E848C, c=0x3E281A, c2=0xB89A64,
+                           d=0x9CA2AC, d2=0x6C727C, e=0x8E949E, e2=0xB08A48, f=0xD0D4DA),
 }
 
 GRAIN = {"wooden_sword": {"a", "a2", "b", "c", "d"}, "stone_sword": {"a", "a2", "b", "d", "f"}}
@@ -401,6 +411,72 @@ def iron_greatsword():
     return out
 
 
+def iron_gauntlet():
+    """A plated fist: a closed iron hand with knuckle plates and a flared cuff, worn rather than held."""
+    out = [cbox(8, 6.0, 11.0, 2.0, 1.6, "a"), cbox(8, 11.0, 12.4, 1.9, 1.5, "a2")]         # back of hand
+    for i, x in enumerate((6.4, 7.5, 8.6, 9.7)):                                           # knuckles
+        out.append(cbox(x, 12.2, 13.8, 0.5, 1.4, "b"))
+        out.append(cbox(x, 13.4, 14.2, 0.42, 1.0, "b2"))
+    out += [cbox(10.3, 8.0, 11.0, 0.6, 1.0, "d")]                                          # thumb
+    out += [cbox(8, 3.2, 6.0, 2.3, 1.9, "d"), cbox(8, 2.4, 3.4, 2.6, 2.2, "d2"), cbox(8, 4.4, 5.0, 2.4, 2.0, "e")]
+    out += [cbox(8, 7.0, 10.0, 1.4, 0.4, "c", cz=9.7)]                                     # leather palm strap
+    return out
+
+
+def iron_great_axe():
+    """A two-hand war axe: a long haft, a broad bearded blade with a hooked back spike, iron langets."""
+    out = [cbox(8, -12.0, 26.0, 0.62, 0.62, "a"), cbox(8, -12.0, 26.0, 0.32, 0.68, "a2")]
+    out += [cbox(8, 20.0, 26.5, 0.95, 0.95, "d"), cbox(8, 18.0, 20.0, 0.75, 0.75, "d2")]   # socket + langets
+    out += [box((3.0, 19.0, 7.6), (7.2, 27.0, 8.4), "b2"), box((2.0, 18.0, 7.7), (3.4, 28.0, 8.3), "b"),
+            box((3.2, 17.0, 7.7), (5.0, 19.2, 8.3), "b2", ("z", 45, (4.1, 18.1, 8)))]       # blade + beard
+    out += [box((8.9, 22.0, 7.7), (11.6, 23.6, 8.3), "f"), box((11.0, 21.6, 7.75), (12.6, 23.2, 8.25), "f", ("z", 45, (11.8, 22.4, 8)))]
+    for y in (-2.0, -0.4, 6.0, 7.6):
+        out.append(cbox(8, y, y + 0.9, 0.8, 0.8, "c2"))
+    out += [cbox(8, -13.6, -12.0, 0.8, 0.8, "e")]
+    return out
+
+
+def iron_scythe():
+    """A war scythe: a tall snath with two hand pegs and a long crescent blade swept back from the top."""
+    out = [cbox(8, -12.0, 27.0, 0.55, 0.55, "a"), cbox(8, -12.0, 27.0, 0.28, 0.6, "a2")]
+    out += [cbox(9.2, 4.0, 4.9, 1.2, 0.4, "c"), cbox(9.2, 14.0, 14.9, 1.2, 0.4, "c")]       # hand pegs
+    out += [cbox(8, 25.0, 27.4, 0.9, 0.9, "d")]
+    x, y = 7.0, 26.0
+    for i in range(7):                                                                    # crescent blade
+        w = 3.2 - i * 0.35
+        out.append(box((x - 2.4, y - w * 0.5 - i * 0.9, 7.7), (x, y + w * 0.5 - i * 0.9, 8.3), "b"))
+        out.append(box((x - 2.4, y + w * 0.5 - i * 0.9 - 0.5, 7.65), (x, y + w * 0.5 - i * 0.9, 8.35), "b2"))
+        x -= 2.0
+    return out
+
+
+def leather_whip():
+    """A braided leather whip: an iron-capped handle, then the thong falling in loose coils."""
+    out = grip(2.0, 9.0, 0.6, "c", "c2", bands=4)
+    out += [cbox(8, 1.0, 2.0, 0.8, 0.8, "d"), cbox(8, 9.0, 9.8, 0.75, 0.75, "d2")]
+    x, y = 8.0, 9.8
+    for i in range(10):                                                                   # the thong, thinning
+        hw = 0.5 - i * 0.03
+        nx, ny = x + (1.0 if (i // 2) % 2 == 0 else -1.0), y + 1.6
+        out.append(box((min(x, nx) - hw, y, 8 - hw), (max(x, nx) + hw, ny, 8 + hw), "a" if i % 2 else "b"))
+        x, y = nx, ny
+    out.append(box((x - 0.3, y, 7.7), (x + 0.3, y + 1.4, 8.3), "e2"))                      # popper
+    return out
+
+
+def iron_warhammer():
+    """A war maul: a long haft and a square iron head, one face flat and one a short spike."""
+    out = [cbox(8, -12.0, 24.0, 0.62, 0.62, "a"), cbox(8, -12.0, 24.0, 0.32, 0.68, "a2")]
+    out += [box((4.6, 22.0, 6.4), (11.4, 27.0, 9.6), "b"), box((4.2, 22.4, 6.8), (4.8, 26.6, 9.2), "f"),
+            box((11.2, 23.0, 7.2), (13.4, 26.0, 8.8), "b2"),
+            box((12.6, 23.8, 7.5), (14.2, 25.2, 8.5), "f", ("z", 45, (13.4, 24.5, 8)))]
+    out += [cbox(8, 21.0, 22.0, 1.0, 1.0, "d"), cbox(8, 27.0, 27.8, 1.0, 1.0, "d2")]
+    for y in (-2.0, -0.4, 1.2):
+        out.append(cbox(8, y, y + 0.9, 0.8, 0.8, "c2"))
+    out += [cbox(8, -13.6, -12.0, 0.8, 0.8, "e")]
+    return out
+
+
 # Swords are held at the grip (y 3-9): the blade points forward out of the fist like vanilla's.
 SWORD_DISPLAY = {
     "thirdperson_righthand": {"rotation": [-10, 90, 0], "translation": [0, 1.5, 1.2], "scale": [0.85, 0.85, 0.85]},
@@ -450,6 +526,12 @@ DESIGNS = {
     "iron_rapier": (iron_rapier, "projectzero", SWORD_DISPLAY),
     "iron_spear": (iron_spear, "projectzero", SPEAR_DISPLAY),
     "iron_greatsword": (iron_greatsword, "projectzero", GREAT_DISPLAY),
+    # Basic forged weapons for the remaining classes, so every moveset can be tested (owner 2026-12-14).
+    "iron_gauntlet": (iron_gauntlet, "projectzero", SWORD_DISPLAY),
+    "iron_great_axe": (iron_great_axe, "projectzero", SPEAR_DISPLAY),
+    "iron_scythe": (iron_scythe, "projectzero", SPEAR_DISPLAY),
+    "leather_whip": (leather_whip, "projectzero", SWORD_DISPLAY),
+    "iron_warhammer": (iron_warhammer, "projectzero", SPEAR_DISPLAY),
 }
 
 
