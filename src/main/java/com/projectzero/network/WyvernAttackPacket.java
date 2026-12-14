@@ -28,6 +28,9 @@ public record WyvernAttackPacket(byte kind) {
         if (sender == null) return;
         if (sender.getVehicle() instanceof YoungWyvernEntity wyvern && wyvern.getControllingPassenger() == sender) {
             wyvern.triggerRiderAttack(sender, msg.kind);
+        } else if (sender.getVehicle() instanceof com.projectzero.mobs.drake.AbstractWyrmEntity wyrm
+                && wyrm.getControllingPassenger() == sender) {
+            wyrm.triggerRiderAttack(sender, msg.kind);
         }
         ctx.setPacketHandled(true);
     }

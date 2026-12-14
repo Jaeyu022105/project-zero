@@ -2,6 +2,7 @@ package com.projectzero.client.mount;
 
 import com.projectzero.ProjectZero;
 import com.projectzero.client.ModKeyBindings;
+import com.projectzero.mobs.drake.AbstractWyrmEntity;
 import com.projectzero.mobs.wyvern.YoungWyvernEntity;
 import com.projectzero.network.ModNetwork;
 import com.projectzero.network.WyvernAttackPacket;
@@ -29,13 +30,18 @@ public final class ClientWyvernInput {
     private static boolean lastBrake = false;
     private static int syncTicker = 0;
 
-    /** True while the local player is the controlling rider of a saddled wyvern. */
+    /** True while the local player is the controlling rider of a saddled wyvern or drake. */
     public static boolean isRidingWyvern() {
         Minecraft mc = Minecraft.getInstance();
         LocalPlayer player = mc.player;
-        return player != null
-                && player.getVehicle() instanceof YoungWyvernEntity wyvern
-                && wyvern.getControllingPassenger() == player;
+        if (player == null) return false;
+        if (player.getVehicle() instanceof YoungWyvernEntity wyvern) {
+            return wyvern.getControllingPassenger() == player;
+        }
+        if (player.getVehicle() instanceof AbstractWyrmEntity wyrm) {
+            return wyrm.getControllingPassenger() == player;
+        }
+        return false;
     }
 
     @SubscribeEvent(priority = EventPriority.HIGH)
@@ -44,7 +50,7 @@ public final class ClientWyvernInput {
         Minecraft mc = Minecraft.getInstance();
         LocalPlayer player = mc.player;
         if (player == null || mc.screen != null) return;
-        if (!(player.getVehicle() instanceof YoungWyvernEntity wyvern) || wyvern.getControllingPassenger() != player) {
+        if (!isRidingWyvern()) {
             return;
         }
         event.setCanceled(true);
@@ -58,10 +64,7 @@ public final class ClientWyvernInput {
     @SubscribeEvent
     public static void onKey(InputEvent.Key event) {
         Minecraft mc = Minecraft.getInstance();
-        LocalPlayer player = mc.player;
-        boolean riding = player != null && mc.screen == null
-                && player.getVehicle() instanceof YoungWyvernEntity wyvern
-                && wyvern.getControllingPassenger() == player;
+        boolean riding = mc.screen == null && isRidingWyvern();
         while (ModKeyBindings.MOUNT_FIREBALL.consumeClick()) {
             if (riding && fireRepeat == 0) {
                 fireRepeat = HOLD_FIRE_INTERVAL;
@@ -75,7 +78,9 @@ public final class ClientWyvernInput {
         Minecraft mc = Minecraft.getInstance();
         LocalPlayer player = mc.player;
         if (player == null || mc.isPaused()) return;
-        if (!(player.getVehicle() instanceof YoungWyvernEntity wyvern) || wyvern.getControllingPassenger() != player) {
+        boolean isEmber = player.getVehicle() instanceof YoungWyvernEntity w && w.getControllingPassenger() == player;
+        boolean isWyrm = player.getVehicle() instanceof AbstractWyrmEntity d && d.getControllingPassenger() == player;
+        if (!isEmber && !isWyrm) {
             lastFlap = false;
             lastBrake = false;
             syncTicker = 0;
@@ -85,13 +90,24 @@ public final class ClientWyvernInput {
         boolean screenOpen = mc.screen != null;
         boolean flapHeld = !screenOpen && mc.options.keyJump.isDown();
         boolean brakeHeld = !screenOpen && mc.options.keyShift.isDown();
-        // Free flight: the mouse turns the rider's view each frame (WyvernCameraHooks) and the wyvern steers toward it.
-        boolean free = wyvern.isFreeFlying();
-        float lookYaw = free ? wyvern.getYRot() : player.getYRot();
-        float lookPitch = free ? wyvern.flightTiltPitch() : player.getXRot();
-        float roll = free ? wyvern.flightTiltRoll() : Float.NaN;   // NaN = not in free flight
-
-        wyvern.setLocalRiderControls(flapHeld, brakeHeld, player.getYRot(), player.getXRot());
+        float lookYaw;
+        float lookPitch;
+        float roll;
+        if (isEmber) {
+            YoungWyvernEntity wyvern = (YoungWyvernEntity) player.getVehicle();
+            boolean free = wyvern.isFreeFlying();
+            lookYaw = free ? wyvern.getYRot() : player.getYRot();
+            lookPitch = free ? wyvern.flightTiltPitch() : player.getXRot();
+            roll = free ? wyvern.flightTiltRoll() : Float.NaN;
+            wyvern.setLocalRiderControls(flapHeld, brakeHeld, player.getYRot(), player.getXRot());
+        } else {
+            AbstractWyrmEntity wyrm = (AbstractWyrmEntity) player.getVehicle();
+            boolean free = wyrm.isFreeFlying();
+            lookYaw = free ? wyrm.getYRot() : player.getYRot();
+            lookPitch = free ? wyrm.flightTiltPitch() : player.getXRot();
+            roll = free ? wyrm.flightTiltRoll() : Float.NaN;
+            wyrm.setLocalRiderControls(flapHeld, brakeHeld, player.getYRot(), player.getXRot());
+        }
 
         boolean changed = (flapHeld != lastFlap) || (brakeHeld != lastBrake);
         if (changed || ++syncTicker >= 2) {

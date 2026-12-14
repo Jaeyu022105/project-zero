@@ -158,15 +158,24 @@ public final class PlayerFrameHud {
             staminaShown = 1F;
         }
 
-        // Wyvern flight stamina: thin amber line under MP/stamina while riding an adult wyvern (owner, 2026-12-07).
+        // Wyvern / drake flight stamina: thin amber line under MP/stamina while riding an adult flyer.
+        float wingStaminaRatio = -1.0F;
+        boolean wingFlapping = false;
         if (player.getVehicle() instanceof com.projectzero.mobs.wyvern.YoungWyvernEntity wyvern
                 && wyvern.getControllingPassenger() == player && wyvern.canFly()) {
-            float st = wyvern.flightStaminaRatio();
-            wingShown += (st - wingShown) * ease;
+            wingStaminaRatio = wyvern.flightStaminaRatio();
+            wingFlapping = wyvern.isFlapping();
+        } else if (player.getVehicle() instanceof com.projectzero.mobs.drake.AbstractWyrmEntity wyrm
+                && wyrm.getControllingPassenger() == player && wyrm.canFlyMounted()) {
+            wingStaminaRatio = wyrm.flightStaminaRatio();
+            wingFlapping = wyrm.isFlapping();
+        }
+        if (wingStaminaRatio >= 0.0F) {
+            wingShown += (wingStaminaRatio - wingShown) * ease;
             int stY = y - 3;
             float stX = mpX - (stY - mpY) * LEAN;
             int stW = BAR_W - 24;
-            int stColor = st <= 0.15F ? HP_LOW : (wyvern.isFlapping() ? WING_FLAP : WING_FILL);
+            int stColor = wingStaminaRatio <= 0.15F ? HP_LOW : (wingFlapping ? WING_FLAP : WING_FILL);
             HudShapes.slant(g, stX - 1, stY - 1, stW + 2, 4, 4 * LEAN, 0x90000000);
             HudShapes.slant(g, stX, stY, stW, 2, 2 * LEAN, BAR_BG);
             HudShapes.slant(g, stX, stY, stW * wingShown, 2, 2 * LEAN, stColor);

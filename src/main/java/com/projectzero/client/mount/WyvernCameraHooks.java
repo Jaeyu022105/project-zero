@@ -2,6 +2,8 @@ package com.projectzero.client.mount;
 
 import com.projectzero.ProjectZero;
 import com.projectzero.mobs.wyvern.WyvernRidingRules;
+import com.projectzero.mobs.drake.AbstractWyrmEntity;
+import com.projectzero.mobs.drake.WyrmRiding;
 import com.projectzero.mobs.wyvern.YoungWyvernEntity;
 import net.minecraft.client.Camera;
 import net.minecraft.client.CameraType;
@@ -74,7 +76,8 @@ public final class WyvernCameraHooks {
     public static void onClientTick(TickEvent.ClientTickEvent.Post event) {
         Minecraft mc = Minecraft.getInstance();
         LocalPlayer player = mc.player;
-        boolean riding = player != null && player.getVehicle() instanceof YoungWyvernEntity;
+        boolean riding = player != null && (player.getVehicle() instanceof YoungWyvernEntity
+                || player.getVehicle() instanceof AbstractWyrmEntity);
         if (riding && !wasRiding) {
             viewOnFoot = mc.options.getCameraType();
             mc.options.setCameraType(ridingView);
@@ -93,10 +96,20 @@ public final class WyvernCameraHooks {
 
     @SubscribeEvent
     public static void onComputeFov(ViewportEvent.ComputeFov event) {
-        YoungWyvernEntity wyvern = flyingMount();
-        if (wyvern == null) return;
+        LocalPlayer player = Minecraft.getInstance().player;
+        if (player == null) return;
         float partial = (float) event.getPartialTick();
-        double delta = fov(wyvern.airspeed(partial));
+        float speed = 0.0F;
+        if (player.getVehicle() instanceof YoungWyvernEntity wyvern
+                && wyvern.getControllingPassenger() == player && wyvern.isAirborneFlying()) {
+            speed = wyvern.airspeed(partial);
+        } else if (player.getVehicle() instanceof AbstractWyrmEntity wyrm
+                && wyrm.getControllingPassenger() == player && wyrm.isAirborneFlying()) {
+            speed = wyrm.airspeed(partial);
+        } else {
+            return;
+        }
+        double delta = fov(speed);
         if (delta != 0.0) {
             event.setFOV(event.getFOV() + delta);
         }
@@ -106,7 +119,12 @@ public final class WyvernCameraHooks {
     public static void onComputeCameraAngles(ViewportEvent.ComputeCameraAngles event) {
         Minecraft mc = Minecraft.getInstance();
         LocalPlayer player = mc.player;
-        if (player == null || !(player.getVehicle() instanceof YoungWyvernEntity wyvern)) return;
+        if (player == null) return;
+        if (player.getVehicle() instanceof AbstractWyrmEntity wyrm) {
+            computeWyrmCameraAngles(event, mc, player, wyrm);
+            return;
+        }
+        if (!(player.getVehicle() instanceof YoungWyvernEntity wyvern)) return;
         float partial = (float) event.getPartialTick();
         CameraType view = mc.options.getCameraType();
         boolean front = view == CameraType.THIRD_PERSON_FRONT;
@@ -225,10 +243,121 @@ public final class WyvernCameraHooks {
     @SubscribeEvent
     public static void onScroll(InputEvent.MouseScrollingEvent event) {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.player == null || mc.screen != null || !(mc.player.getVehicle() instanceof YoungWyvernEntity)) return;
+        if (mc.player == null || mc.screen != null
+                || !(mc.player.getVehicle() instanceof YoungWyvernEntity || mc.player.getVehicle() instanceof AbstractWyrmEntity)) return;
         if (mc.options.getCameraType() != CameraType.THIRD_PERSON_BACK) return;
         zoom = Mth.clamp(zoom - (float) event.getDeltaY() * 0.1F, 0.4F, 2.5F);
         event.setCanceled(true);
+    }
+
+    /** Dedicated chase &amp; free-flight camera path for mounted {@link AbstractWyrmEntity} wyverns &amp; drakes. */
+    private static void computeWyrmCameraAngles(ViewportEvent.ComputeCameraAngles event, Minecraft mc,
+                                                LocalPlayer player, AbstractWyrmEntity wyrm) {
+        float partial = (float) event.getPartialTick();
+        CameraType view = mc.options.getCameraType();
+        boolean front = view == CameraType.THIRD_PERSON_FRONT;
+
+        long frameNow = System.nanoTime();
+        float frameDt = lastFrameNanos == 0L ? 0.016F : Math.min(0.1F, (frameNow - lastFrameNanos) / 1.0E9F);
+        lastFrameNanos = frameNow;
+        float blendRate = 1.0F / Math.max(0.1F, WyrmRiding.CAMERA_TRANSITION_SECONDS);
+
+        boolean free = wyrm.isFreeFlying() && wyrm.getControllingPassenger() == player;
+        if (free) {
+            if (wasFree && mc.screen == null) {
+                float dYaw = Mth.wrapDegrees(player.getYRot() - lastLookYaw);
+                float dPitch = player.getXRot() - lastLookPitch;
+                if (dYaw != 0.0F || dPitch != 0.0F) wyrm.turnAim(dYaw, dPitch);
+                long now = System.nanoTime();
+                float dt = lastRollNanos == 0L ? 0.0F : Math.min(0.1F, (now - lastRollNanos) / 1.0E9F);
+                lastRollNanos = now;
+                float rollIn = (mc.options.keyRight.isDown() ? 1F : 0F) - (mc.options.keyLeft.isDown() ? 1F : 0F);
+                if (rollIn != 0.0F) wyrm.turnAimRoll(rollIn * WyrmRiding.FREE_ROLL_RATE_DEG * 20.0F * dt);
+            } else {
+                lastRollNanos = 0L;
+            }
+            lastFreeAim.set(wyrm.aim());
+            freeBlend = Math.min(1.0F, freeBlend + frameDt * blendRate);
+            player.setXRot(0.0F);
+            player.xRotO = 0.0F;
+            player.setYRot(wyrm.getYRot());
+            player.yRotO = wyrm.getYRot();
+            player.yBodyRot = player.yHeadRot = wyrm.yBodyRot;
+            player.yBodyRotO = player.yHeadRotO = wyrm.yBodyRotO;
+        } else {
+            if (wasFree) {
+                float[] prev = aimAngles(lastFreeAim);
+                float pClamped = Mth.clamp(prev[1], -80.0F, 80.0F);
+                player.setYRot(prev[0]);
+                player.yRotO = prev[0];
+                player.setXRot(pClamped);
+                player.xRotO = pClamped;
+                event.setYaw(prev[0]);
+                event.setPitch(pClamped);
+            }
+            freeBlend = Math.max(0.0F, freeBlend - frameDt * blendRate);
+        }
+        wasFree = free;
+        lastLookYaw = player.getYRot();
+        lastLookPitch = player.getXRot();
+
+        float smoothBlend = freeBlend * freeBlend * (3.0F - 2.0F * freeBlend);
+        org.joml.Quaternionf viewQuat = null;
+        if (freeBlend > 0.001F) {
+            if (free && smoothBlend >= 0.999F) {
+                viewQuat = new org.joml.Quaternionf(wyrm.aim());
+            } else {
+                org.joml.Quaternionf normalQ = new org.joml.Quaternionf()
+                        .rotationY(-event.getYaw() * Mth.DEG_TO_RAD)
+                        .rotateX(event.getPitch() * Mth.DEG_TO_RAD);
+                org.joml.Quaternionf freeTarget = free ? wyrm.aim() : lastFreeAim;
+                viewQuat = new org.joml.Quaternionf(normalQ).slerp(freeTarget, smoothBlend).normalize();
+            }
+        }
+
+        if (!front) {
+            if (viewQuat != null) {
+                float[] angles = aimAngles(viewQuat);
+                event.setYaw(angles[0]);
+                event.setPitch(angles[1]);
+                float relBank = wyrm.relativeBankDeg(partial) * 0.15F * smoothBlend;
+                event.setRoll(-Mth.wrapDegrees(angles[2] + relBank));
+            } else if (wyrm.isAirborneFlying()) {
+                event.setRoll(event.getRoll() + roll(wyrm.bank(partial)));
+            }
+        }
+
+        Camera camera = event.getCamera();
+        if (view == CameraType.THIRD_PERSON_BACK) {
+            Vec3 forward, up;
+            if (viewQuat != null) {
+                org.joml.Vector3f f = viewQuat.transform(new org.joml.Vector3f(0, 0, 1));
+                org.joml.Vector3f u = viewQuat.transform(new org.joml.Vector3f(0, 1, 0));
+                forward = new Vec3(f.x, f.y, f.z);
+                up = new Vec3(u.x, u.y, u.z);
+            } else {
+                float yr = event.getYaw() * Mth.DEG_TO_RAD;
+                float pr = event.getPitch() * Mth.DEG_TO_RAD;
+                forward = new Vec3(-Mth.sin(yr) * Mth.cos(pr), -Mth.sin(pr), Mth.cos(yr) * Mth.cos(pr));
+                up = new Vec3(-Mth.sin(yr) * Mth.sin(pr), Mth.cos(pr), Mth.cos(yr) * Mth.sin(pr));
+            }
+            float v = wyrm.visualScale();
+            float speed = wyrm.isAirborneFlying() ? wyrm.airspeed(partial) : 0.0F;
+            double target = (2.8 + 2.8 * v) * zoom + Mth.clamp(speed, 0.0F, 2.2F) * 2.2;
+            chaseDistance = chaseDistance < 0.0 ? target : Mth.lerp(0.08, chaseDistance, target);
+            Vec3 centre = wyrm.riderSeat(partial).subtract(wyrm.riderUp(partial).scale(0.25 * v));
+            Vec3 pivot = centre.add(up.scale(0.55 * v + 0.4));
+            Vec3 want = pivot.subtract(forward.scale(chaseDistance));
+            BlockHitResult hit = wyrm.level().clip(new ClipContext(pivot, want, ClipContext.Block.VISUAL,
+                    ClipContext.Fluid.NONE, player));
+            if (hit.getType() != HitResult.Type.MISS) {
+                want = hit.getLocation().add(forward.scale(0.35));
+            }
+            setCameraPosition(camera, want);
+        } else if (view == CameraType.FIRST_PERSON && viewQuat != null) {
+            Vec3 eye = wyrm.riderSeat(partial).add(wyrm.riderUp(partial).scale(player.getEyeHeight() - 0.6));
+            setCameraPosition(camera, eye);
+        }
     }
 
     /** Chase camera: behind and above the wyvern along the view direction, eased, wall-safe. */

@@ -48,7 +48,7 @@ public class CinderhornDrakeEntity extends AbstractWyrmEntity {
         this.goalSelector.addGoal(0, new FloatGoal(this));
         this.goalSelector.addGoal(6, new LookAtPlayerGoal(this, Player.class, 24.0F));
         this.targetSelector.addGoal(1, new HurtByTargetGoal(this));
-        this.targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, 16, true, false, null));
+        this.targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, 16, true, false, this::canAutoAggroPlayer));
     }
 
     @Override
@@ -60,6 +60,7 @@ public class CinderhornDrakeEntity extends AbstractWyrmEntity {
     public void aiStep() {
         super.aiStep();
         if (this.level().isClientSide()) return;
+        if (this.isVehicle()) return;
 
         if (patrolAnchor == null) {
             patrolAnchor = this.position();

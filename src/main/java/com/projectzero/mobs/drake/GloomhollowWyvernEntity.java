@@ -87,6 +87,7 @@ public class GloomhollowWyvernEntity extends AbstractWyrmEntity {
         if (this.level().isClientSide()) return;
 
         if (shriekCooldownTicks > 0) shriekCooldownTicks--;
+        if (this.isVehicle()) return;
 
         boolean roosting = (this.getTarget() == null || !this.getTarget().isAlive())
                 && this.surfaceFrame.isOnCeiling();
@@ -236,11 +237,19 @@ public class GloomhollowWyvernEntity extends AbstractWyrmEntity {
         }
     }
 
+    @Override
+    protected void onRidingTickServer() {
+        if (surfaceFrame.isAttached()) {
+            climbControl.release(20);
+        }
+    }
+
     private @Nullable Player findWakeTriggerPlayer() {
+        if (isTamed()) return null;
         double noiseR = WyrmRules.ROOST_WAKE_NOISE;
         List<Player> players = this.level().getEntitiesOfClass(Player.class,
                 this.getBoundingBox().inflate(noiseR),
-                p -> p.isAlive() && !p.isCreative() && !p.isSpectator());
+                p -> p.isAlive() && !p.isCreative() && !p.isSpectator() && canAutoAggroPlayer(p));
         for (Player p : players) {
             double d = this.distanceTo(p);
             if (d <= WyrmRules.ROOST_WAKE_PROXIMITY) return p;

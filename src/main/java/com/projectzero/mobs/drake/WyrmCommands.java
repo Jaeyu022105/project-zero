@@ -106,6 +106,11 @@ public final class WyrmCommands {
                 "  SurfaceNormal: (%.2f, %.2f, %.2f) attached=%s | Attack: %s",
                 n.x, n.y, n.z, target.surfaceFrame().isAttached(), atk))
                 .withStyle(ChatFormatting.GRAY), false);
+        src.sendSuccess(() -> Component.literal(String.format(Locale.ROOT,
+                "  Growth: %s (scale=%.2f) | Tamed=%s Saddled=%s | Trust=%d | Habit=%s (t=%d)",
+                target.growth().id, target.getScale(), target.isTamed(), target.isSaddled(),
+                target.trust(), target.habit().name(), target.habitTick()))
+                .withStyle(ChatFormatting.GRAY), false);
         return 1;
     }
 

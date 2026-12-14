@@ -51,7 +51,7 @@ public class CragbackDrakeEntity extends AbstractWyrmEntity {
         this.goalSelector.addGoal(6, new LookAtPlayerGoal(this, Player.class, 20.0F));
         this.goalSelector.addGoal(7, new RandomLookAroundGoal(this));
         this.targetSelector.addGoal(1, new HurtByTargetGoal(this));
-        this.targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, 16, true, false, null));
+        this.targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, 16, true, false, this::canAutoAggroPlayer));
     }
 
     @Override
@@ -60,6 +60,7 @@ public class CragbackDrakeEntity extends AbstractWyrmEntity {
         if (this.level().isClientSide()) return;
 
         if (hopCooldown > 0) hopCooldown--;
+        if (this.isVehicle()) return;
 
         boolean climbed = climbControl.tickServer(false);
         if (!climbed && !surfaceFrame.isAttached()) {
@@ -112,6 +113,13 @@ public class CragbackDrakeEntity extends AbstractWyrmEntity {
                 double h = Math.max(0.1, Math.hypot(to.x, to.z));
                 this.setDeltaMovement(to.x / h * 0.95, 0.42, to.z / h * 0.95);
             }
+        }
+    }
+
+    @Override
+    protected void onRidingTickServer() {
+        if (surfaceFrame.isAttached()) {
+            climbControl.release(20);
         }
     }
 

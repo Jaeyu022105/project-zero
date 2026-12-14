@@ -213,6 +213,20 @@ public final class ModBlocks {
     public static final RegistryObject<Block> BOUND_PACKED_ICE = registerBoundStone("bound_packed_ice", MapColor.ICE, SoundType.GLASS);
     public static final RegistryObject<Block> BOUND_MUD_BRICKS = registerBoundStone("bound_mud_bricks", MapColor.TERRACOTTA_LIGHT_GRAY, SoundType.MUD_BRICKS);
 
+    // ---- Wyrm Egg Blocks (§26d Task 3; TODO(claude-art) for dedicated per-kind egg models & textures) ----
+    public static final RegistryObject<Block> GLOOMHOLLOW_WYVERN_EGG = BLOCKS.register("gloomhollow_wyvern_egg",
+            () -> new com.projectzero.mobs.drake.WyrmEggBlock(com.projectzero.mobs.drake.WyrmKind.GLOOMHOLLOW_WYVERN));
+    public static final RegistryObject<Block> REEDMIRE_WYVERN_EGG = BLOCKS.register("reedmire_wyvern_egg",
+            () -> new com.projectzero.mobs.drake.WyrmEggBlock(com.projectzero.mobs.drake.WyrmKind.REEDMIRE_WYVERN));
+    public static final RegistryObject<Block> RIMECREST_WYVERN_EGG = BLOCKS.register("rimecrest_wyvern_egg",
+            () -> new com.projectzero.mobs.drake.WyrmEggBlock(com.projectzero.mobs.drake.WyrmKind.RIMECREST_WYVERN));
+    public static final RegistryObject<Block> CRAGBACK_DRAKE_EGG = BLOCKS.register("cragback_drake_egg",
+            () -> new com.projectzero.mobs.drake.WyrmEggBlock(com.projectzero.mobs.drake.WyrmKind.CRAGBACK_DRAKE));
+    public static final RegistryObject<Block> CINDERHORN_DRAKE_EGG = BLOCKS.register("cinderhorn_drake_egg",
+            () -> new com.projectzero.mobs.drake.WyrmEggBlock(com.projectzero.mobs.drake.WyrmKind.CINDERHORN_DRAKE));
+    public static final RegistryObject<Block> STORMTHREAD_SERPENT_EGG = BLOCKS.register("stormthread_serpent_egg",
+            () -> new com.projectzero.mobs.drake.WyrmEggBlock(com.projectzero.mobs.drake.WyrmKind.STORMTHREAD_SERPENT));
+
     private static RegistryObject<Block> registerBoundStone(String name, MapColor color, SoundType sound) {
         return BLOCKS.register(name, () -> new com.projectzero.instance.BoundStoneBlock(
                 BlockBehaviour.Properties.of()

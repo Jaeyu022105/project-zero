@@ -28,6 +28,9 @@ public record WyvernControlPacket(boolean flapHeld, boolean brakeHeld, float loo
         if (sender == null) return;
         if (sender.getVehicle() instanceof YoungWyvernEntity wyvern && wyvern.getControllingPassenger() == sender) {
             wyvern.applyRiderControls(msg.flapHeld, msg.brakeHeld, msg.lookYaw, msg.lookPitch, msg.roll);
+        } else if (sender.getVehicle() instanceof com.projectzero.mobs.drake.AbstractWyrmEntity wyrm
+                && wyrm.getControllingPassenger() == sender) {
+            wyrm.applyRiderControls(msg.flapHeld, msg.brakeHeld, msg.lookYaw, msg.lookPitch, msg.roll);
         }
         ctx.setPacketHandled(true);
     }

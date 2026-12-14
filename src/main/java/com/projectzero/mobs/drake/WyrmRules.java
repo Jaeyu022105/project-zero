@@ -136,4 +136,58 @@ public final class WyrmRules {
     public static final float SERPENT_SCALE_CHANCE = 0.65F;
     public static final int DRAKE_SCALE_SELL_VALUE = 46;
     public static final int SERPENT_SCALE_SELL_VALUE = 52;
+
+    // ---- Growth over time (Task 2) ----
+    /** Ticks per Minecraft day. */
+    public static final long DAY_TICKS = 24000L;
+    /** Number of fed in-game days required to advance one growth stage. */
+    public static final int DAYS_PER_GROWTH_STAGE = 2;
+
+    // ---- Eggs, nests & trust taming (Task 3) ----
+    /** Ticks of valid incubation needed to hatch a placed wyrm egg (3 in-game days). */
+    public static final int EGG_HATCH_TICKS = 72000;
+    /** Chance (1 in 3) for a naturally spawned wild adult to place a small 1-2 egg nest nearby. */
+    public static final float NEST_SPAWN_CHANCE = 1.0F / 3.0F;
+    public static final int NEST_SEARCH_RADIUS = 8;
+    /** Distance from a guarded nest at which a wild adult turns hostile to intruders. */
+    public static final double NEST_GUARD_RADIUS = 6.0;
+    /** Maximum trust needed on a wild YOUNG or JUVENILE before head-touch taming finishes. */
+    public static final int TRUST_MAX = 100;
+    /** Calm unarmed approach distance for passive +1 trust/s gain. */
+    public static final double TRUST_APPROACH_RANGE = 6.0;
+    /** Trust gained when offering the kind's favourite food. */
+    public static final int TRUST_FEED_GAIN = 15;
+    /** Cooldown between favourite-food trust feeds (20 seconds). */
+    public static final int TRUST_FEED_COOLDOWN_TICKS = 400;
+    /** Trust lost when hitting, sprinting at, or holding a weapon near a wild young/juvenile. */
+    public static final int TRUST_PENALTY = 25;
+
+    // ---- Habits (Task 4) ----
+    public static final int HABIT_COOLDOWN_MIN_TICKS = 600;   // 30 s
+    public static final int HABIT_COOLDOWN_MAX_TICKS = 1800;  // 90 s
+    public static final int PLAY_BOW_ABSENCE_TICKS = 6000;    // 5 minutes away
+    public static final double STARTLE_RADIUS = 24.0;
+
+    /** Canonical favourite food item per kind (used for trust taming and daily growth feeding). */
+    public static net.minecraft.world.item.Item favouriteFood(WyrmKind kind) {
+        return switch (kind) {
+            case GLOOMHOLLOW_WYVERN -> net.minecraft.world.item.Items.GLOW_BERRIES;
+            case REEDMIRE_WYVERN -> net.minecraft.world.item.Items.COD;
+            case RIMECREST_WYVERN -> net.minecraft.world.item.Items.RABBIT;
+            case CRAGBACK_DRAKE -> net.minecraft.world.item.Items.MUTTON;
+            case CINDERHORN_DRAKE -> net.minecraft.world.item.Items.BEEF;
+            case STORMTHREAD_SERPENT -> net.minecraft.world.item.Items.PHANTOM_MEMBRANE;
+        };
+    }
+
+    /** True if {@code stack} counts as {@code kind}'s favourite food. */
+    public static boolean isFavouriteFood(WyrmKind kind, net.minecraft.world.item.ItemStack stack) {
+        if (stack.isEmpty()) return false;
+        if (stack.is(favouriteFood(kind))) return true;
+        if (kind == WyrmKind.REEDMIRE_WYVERN) {
+            return stack.is(net.minecraft.world.item.Items.SALMON)
+                    || stack.is(net.minecraft.world.item.Items.TROPICAL_FISH);
+        }
+        return false;
+    }
 }

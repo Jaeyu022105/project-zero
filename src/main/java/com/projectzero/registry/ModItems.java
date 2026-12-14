@@ -307,6 +307,20 @@ public final class ModItems {
     public static final RegistryObject<Item> WYVERN_BONE_GREATSWORD = ITEMS.register("wyvern_bone_greatsword",
             () -> new com.projectzero.mobs.wyvern.WyvernBoneWeaponItem(7, -3.0F, "tooltip.projectzero.wyvern_bone_greatsword"));
 
+    // ---- Wyrm Egg Items (§26d Task 3; TODO(claude-art) for dedicated per-kind egg icons) ----
+    public static final RegistryObject<Item> GLOOMHOLLOW_WYVERN_EGG = ITEMS.register("gloomhollow_wyvern_egg",
+            () -> new BlockItem(ModBlocks.GLOOMHOLLOW_WYVERN_EGG.get(), new Item.Properties().stacksTo(16)));
+    public static final RegistryObject<Item> REEDMIRE_WYVERN_EGG = ITEMS.register("reedmire_wyvern_egg",
+            () -> new BlockItem(ModBlocks.REEDMIRE_WYVERN_EGG.get(), new Item.Properties().stacksTo(16)));
+    public static final RegistryObject<Item> RIMECREST_WYVERN_EGG = ITEMS.register("rimecrest_wyvern_egg",
+            () -> new BlockItem(ModBlocks.RIMECREST_WYVERN_EGG.get(), new Item.Properties().stacksTo(16)));
+    public static final RegistryObject<Item> CRAGBACK_DRAKE_EGG = ITEMS.register("cragback_drake_egg",
+            () -> new BlockItem(ModBlocks.CRAGBACK_DRAKE_EGG.get(), new Item.Properties().stacksTo(16)));
+    public static final RegistryObject<Item> CINDERHORN_DRAKE_EGG = ITEMS.register("cinderhorn_drake_egg",
+            () -> new BlockItem(ModBlocks.CINDERHORN_DRAKE_EGG.get(), new Item.Properties().stacksTo(16)));
+    public static final RegistryObject<Item> STORMTHREAD_SERPENT_EGG = ITEMS.register("stormthread_serpent_egg",
+            () -> new BlockItem(ModBlocks.STORMTHREAD_SERPENT_EGG.get(), new Item.Properties().stacksTo(16)));
+
     // ---- One forged weapon per weapon class (owner playtest 2026-12-14: every type its own moveset). ----
     public static final RegistryObject<Item> IRON_DAGGER = ITEMS.register("iron_dagger",
             () -> new net.minecraft.world.item.SwordItem(net.minecraft.world.item.Tiers.IRON, new Item.Properties()

@@ -17,11 +17,17 @@ public final class WyvernMountEvents {
     @SubscribeEvent
     public static void onEntityMount(EntityMountEvent event) {
         if (!event.isDismounting()) return;
-        if (!(event.getEntityBeingMounted() instanceof YoungWyvernEntity wyvern)) return;
         if (!(event.getEntityMounting() instanceof Player player)) return;
-        if (!player.isAlive() || player.isRemoved() || !wyvern.isAlive() || !wyvern.isSaddled()) return;
-        if (wyvern.shouldBlockSneakDismount()) {
-            event.setCanceled(true);
+        if (event.getEntityBeingMounted() instanceof YoungWyvernEntity wyvern) {
+            if (!player.isAlive() || player.isRemoved() || !wyvern.isAlive() || !wyvern.isSaddled()) return;
+            if (wyvern.shouldBlockSneakDismount()) {
+                event.setCanceled(true);
+            }
+        } else if (event.getEntityBeingMounted() instanceof com.projectzero.mobs.drake.AbstractWyrmEntity wyrm) {
+            if (!player.isAlive() || player.isRemoved() || !wyrm.isAlive() || !wyrm.isSaddled()) return;
+            if (wyrm.shouldBlockSneakDismount()) {
+                event.setCanceled(true);
+            }
         }
     }
 }
