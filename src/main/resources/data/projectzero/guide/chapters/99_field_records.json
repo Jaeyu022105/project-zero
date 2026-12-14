@@ -1,0 +1,112 @@
+{
+  "id": "field_records",
+  "order": 99,
+  "numeral": "R",
+  "icon": 6,
+  "planned": false,
+  "title": "guide.projectzero.chapter.field_records.title",
+  "band": "guide.projectzero.chapter.field_records.band",
+  "intro": "guide.projectzero.chapter.field_records.intro",
+  "unlock_any": [],
+  "seal_reward": {
+    "marks": 300
+  },
+  "entries": [
+    {
+      "id": "hundred",
+      "criterion": {
+        "type": "MILESTONE",
+        "stat": "total_kills",
+        "count": 100
+      },
+      "reward": {
+        "marks": 50
+      }
+    },
+    {
+      "id": "thousand",
+      "criterion": {
+        "type": "MILESTONE",
+        "stat": "total_kills",
+        "count": 1000
+      },
+      "reward": {
+        "marks": 300
+      }
+    },
+    {
+      "id": "boss_ten",
+      "criterion": {
+        "type": "MILESTONE",
+        "stat": "boss_kills",
+        "count": 10
+      },
+      "reward": {
+        "marks": 200
+      }
+    },
+    {
+      "id": "gates_fifty",
+      "criterion": {
+        "type": "MILESTONE",
+        "stat": "gates_cleared",
+        "count": 50
+      },
+      "reward": {
+        "marks": 300
+      }
+    },
+    {
+      "id": "notes_ten",
+      "criterion": {
+        "type": "NOTES_PAGES",
+        "count": 10
+      },
+      "reward": {
+        "items": [
+          {
+            "item": "projectzero:sun_oil",
+            "count": 2
+          }
+        ]
+      }
+    },
+    {
+      "id": "notes_twentyfive",
+      "criterion": {
+        "type": "NOTES_PAGES",
+        "count": 25
+      },
+      "reward": {
+        "marks": 200
+      }
+    },
+    {
+      "id": "second_draw",
+      "criterion": {
+        "type": "MILESTONE",
+        "stat": "rerolls",
+        "count": 1
+      },
+      "reward": {
+        "items": [
+          {
+            "item": "projectzero:awakening_shard",
+            "count": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "steel_on_steel",
+      "criterion": {
+        "type": "GUIDE_COUNTER",
+        "key": "parries",
+        "count": 25
+      },
+      "reward": {
+        "marks": 100
+      }
+    }
+  ]
+}

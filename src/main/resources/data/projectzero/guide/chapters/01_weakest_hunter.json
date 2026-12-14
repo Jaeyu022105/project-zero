@@ -1,0 +1,133 @@
+{
+  "id": "weakest_hunter",
+  "order": 1,
+  "numeral": "I",
+  "icon": 0,
+  "planned": false,
+  "title": "guide.projectzero.chapter.weakest_hunter.title",
+  "band": "guide.projectzero.chapter.weakest_hunter.band",
+  "intro": "guide.projectzero.chapter.weakest_hunter.intro",
+  "unlock_any": [],
+  "seal_reward": {
+    "marks": 150,
+    "items": [
+      {
+        "item": "projectzero:hunters_pack",
+        "count": 1
+      }
+    ],
+    "stat_points": 1
+  },
+  "entries": [
+    {
+      "id": "the_shed",
+      "criterion": {
+        "type": "STORY_STEP",
+        "act": "act1_weakest_hunter",
+        "step": "wake"
+      },
+      "reward": {
+        "items": [
+          {
+            "item": "minecraft:bread",
+            "count": 4
+          }
+        ]
+      }
+    },
+    {
+      "id": "paper_proof",
+      "criterion": {
+        "type": "FLAG",
+        "flag": "hunter_registered"
+      },
+      "reward": {
+        "marks": 50
+      }
+    },
+    {
+      "id": "first_job",
+      "criterion": {
+        "type": "STORY_STEP",
+        "act": "act1_weakest_hunter",
+        "step": "first_bounty"
+      },
+      "reward": {
+        "marks": 75
+      }
+    },
+    {
+      "id": "through_the_gate",
+      "criterion": {
+        "type": "MILESTONE",
+        "stat": "gates_cleared",
+        "count": 1
+      },
+      "reward": {
+        "marks": 50,
+        "items": [
+          {
+            "item": "projectzero:regional_map",
+            "count": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "splinter",
+      "criterion": {
+        "type": "FLAG",
+        "flag": "job_assigned"
+      },
+      "reward": {
+        "items": [
+          {
+            "item": "projectzero:awakening_shard",
+            "count": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "know_your_prey",
+      "criterion": {
+        "type": "NOTES_PAGES",
+        "count": 3
+      },
+      "reward": {
+        "items": [
+          {
+            "item": "projectzero:sun_oil",
+            "count": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "fifty_down",
+      "criterion": {
+        "type": "MILESTONE",
+        "stat": "total_kills",
+        "count": 50
+      },
+      "reward": {
+        "items": [
+          {
+            "item": "projectzero:cooked_beast_meat",
+            "count": 3
+          }
+        ]
+      }
+    },
+    {
+      "id": "ten_steps",
+      "criterion": {
+        "type": "LEVEL",
+        "count": 10
+      },
+      "reward": {
+        "marks": 100
+      }
+    }
+  ]
+}

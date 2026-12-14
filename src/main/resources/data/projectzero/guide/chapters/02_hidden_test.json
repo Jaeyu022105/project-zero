@@ -1,0 +1,158 @@
+{
+  "id": "hidden_test",
+  "order": 2,
+  "numeral": "II",
+  "icon": 1,
+  "planned": false,
+  "title": "guide.projectzero.chapter.hidden_test.title",
+  "band": "guide.projectzero.chapter.hidden_test.band",
+  "intro": "guide.projectzero.chapter.hidden_test.intro",
+  "unlock_any": [
+    {
+      "type": "STORY_ACT",
+      "act": "act1_weakest_hunter"
+    },
+    {
+      "type": "LEVEL",
+      "count": 10
+    }
+  ],
+  "seal_reward": {
+    "marks": 250,
+    "items": [
+      {
+        "item": "projectzero:awakening_shard",
+        "count": 2
+      }
+    ],
+    "stat_points": 1
+  },
+  "entries": [
+    {
+      "id": "a_cough",
+      "criterion": {
+        "type": "STORY_STEP",
+        "act": "act2_hidden_test",
+        "step": "mentor_falls"
+      },
+      "reward": {
+        "marks": 50
+      }
+    },
+    {
+      "id": "strangers",
+      "criterion": {
+        "type": "STORY_STEP",
+        "act": "act2_hidden_test",
+        "step": "party"
+      },
+      "reward": {
+        "marks": 50
+      }
+    },
+    {
+      "id": "the_door",
+      "criterion": {
+        "type": "STORY_STEP",
+        "act": "act2_hidden_test",
+        "step": "the_door"
+      },
+      "reward": {
+        "items": [
+          {
+            "item": "projectzero:mana_crystal_shard",
+            "count": 2
+          }
+        ]
+      }
+    },
+    {
+      "id": "weighed",
+      "criterion": {
+        "type": "TITLE",
+        "title": "projectzero:court_survivor"
+      },
+      "reward": {
+        "items": [
+          {
+            "item": "projectzero:clear_breath_pill",
+            "count": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "no_one_left",
+      "criterion": {
+        "type": "FLAGS_ALL",
+        "flags": [
+          "saved_tamsin",
+          "saved_garrick"
+        ]
+      },
+      "reward": {
+        "marks": 150,
+        "items": [
+          {
+            "item": "projectzero:steady_root_pill",
+            "count": 1
+          }
+        ]
+      },
+      "secret": true
+    },
+    {
+      "id": "ten_doors",
+      "criterion": {
+        "type": "MILESTONE",
+        "stat": "gates_cleared",
+        "count": 10
+      },
+      "reward": {
+        "marks": 100,
+        "items": [
+          {
+            "item": "projectzero:mana_crystal_shard",
+            "count": 3
+          }
+        ]
+      }
+    },
+    {
+      "id": "something_bigger",
+      "criterion": {
+        "type": "MILESTONE",
+        "stat": "boss_kills",
+        "count": 1
+      },
+      "reward": {
+        "items": [
+          {
+            "item": "projectzero:frost_oil",
+            "count": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "tower_rumor",
+      "criterion": {
+        "type": "FLAG",
+        "flag": "thornkeep_rumor"
+      },
+      "reward": {
+        "marks": 50
+      }
+    },
+    {
+      "id": "thirty_steps",
+      "criterion": {
+        "type": "LEVEL",
+        "count": 30
+      },
+      "reward": {
+        "marks": 200
+      }
+    }
+  ]
+}

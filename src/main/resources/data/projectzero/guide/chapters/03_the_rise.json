@@ -1,0 +1,188 @@
+{
+  "id": "the_rise",
+  "order": 3,
+  "numeral": "III",
+  "icon": 2,
+  "planned": false,
+  "title": "guide.projectzero.chapter.the_rise.title",
+  "band": "guide.projectzero.chapter.the_rise.band",
+  "intro": "guide.projectzero.chapter.the_rise.intro",
+  "unlock_any": [
+    {
+      "type": "STORY_ACT",
+      "act": "act2_hidden_test"
+    },
+    {
+      "type": "LEVEL",
+      "count": 30
+    }
+  ],
+  "seal_reward": {
+    "marks": 500,
+    "items": [
+      {
+        "item": "projectzero:hunter_charm",
+        "count": 1
+      }
+    ],
+    "stat_points": 1
+  },
+  "entries": [
+    {
+      "id": "thornkeep",
+      "criterion": {
+        "type": "STORY_STEP",
+        "act": "act3_rise",
+        "step": "the_climb"
+      },
+      "reward": {
+        "marks": 150
+      }
+    },
+    {
+      "id": "stillwater",
+      "criterion": {
+        "type": "STORY_STEP",
+        "act": "act3_rise",
+        "step": "the_cure"
+      },
+      "reward": {
+        "items": [
+          {
+            "item": "projectzero:light_body_pill",
+            "count": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "red_sky",
+      "criterion": {
+        "type": "STORY_STEP",
+        "act": "act3_rise",
+        "step": "the_magistrate"
+      },
+      "reward": {
+        "marks": 300
+      }
+    },
+    {
+      "id": "bait_that_bit",
+      "criterion": {
+        "type": "TITLE",
+        "title": "projectzero:bait_that_bit"
+      },
+      "reward": {
+        "marks": 100,
+        "items": [
+          {
+            "item": "projectzero:blight_oil",
+            "count": 1
+          }
+        ]
+      },
+      "secret": true
+    },
+    {
+      "id": "the_proving",
+      "criterion": {
+        "type": "FLAG",
+        "flag": "job_advanced"
+      },
+      "reward": {
+        "marks": 200,
+        "items": [
+          {
+            "item": "projectzero:awakening_shard",
+            "count": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "rank_b",
+      "criterion": {
+        "type": "LEVEL",
+        "count": 50
+      },
+      "reward": {
+        "marks": 400
+      }
+    },
+    {
+      "id": "under_a_banner",
+      "criterion": {
+        "type": "GUILD_MEMBER"
+      },
+      "reward": {
+        "marks": 150
+      }
+    },
+    {
+      "id": "next_stop",
+      "criterion": {
+        "type": "GUIDE_COUNTER",
+        "key": "train_rides",
+        "count": 1
+      },
+      "reward": {
+        "marks": 100
+      }
+    },
+    {
+      "id": "lord_of_the_land",
+      "criterion": {
+        "type": "KILL_ANY",
+        "entities": [
+          "projectzero:houzhan",
+          "projectzero:spore_mother",
+          "projectzero:orc_warboss",
+          "projectzero:old_mossback",
+          "projectzero:monolith_giant",
+          "projectzero:skyridge_colossus"
+        ],
+        "count": 1
+      },
+      "reward": {
+        "marks": 250,
+        "items": [
+          {
+            "item": "projectzero:mana_crystal_shard",
+            "count": 5
+          }
+        ]
+      }
+    },
+    {
+      "id": "sky_bond",
+      "criterion": {
+        "type": "GUIDE_COUNTER",
+        "key": "wyverns_tamed",
+        "count": 1
+      },
+      "reward": {
+        "items": [
+          {
+            "item": "projectzero:wyvern_saddle",
+            "count": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "mist_disciple",
+      "criterion": {
+        "type": "SECT_RANK",
+        "rank": "outer"
+      },
+      "reward": {
+        "items": [
+          {
+            "item": "projectzero:clear_breath_pill",
+            "count": 2
+          }
+        ]
+      }
+    }
+  ]
+}
