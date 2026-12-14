@@ -398,6 +398,11 @@ public final class BuildingKit {
         Block trimStairs = ctx.pal.roofTrimStairs();
         Block trimSlab = ctx.pal.roofTrimSlab();
 
+        // The first roof course sits on the overhang, one block outside the walls, so the wall line at yBase was
+        // left open: a dark gap between the wall-top beam and the gable (owner playtest 2026-12-14, "roofs one
+        // lift up"). Close that course before the slopes go on.
+        closeWallTopCourse(ctx, x0, z0, x1, z1, yBase, ridgeAlongX, gableWall);
+
         if (ridgeAlongX) {
             int span = z1 - z0 + 1;
             int half = span / 2;
@@ -467,10 +472,40 @@ public final class BuildingKit {
         }
     }
 
+    /**
+     * Fills the wall line at a roof's first course: gable infill on the two gable ends (when {@code gableWall} is
+     * given) and a trim beam along the eaves. Interior blocks are left alone.
+     */
+    private static void closeWallTopCourse(BuildCtx ctx, int x0, int z0, int x1, int z1, int y,
+                                           boolean ridgeAlongX, @Nullable BlockState gableWall) {
+        BlockState beamX = logAxis(ctx.pal.trimLog(), ctx.worldAxis(Direction.Axis.X));
+        BlockState beamZ = logAxis(ctx.pal.trimLog(), ctx.worldAxis(Direction.Axis.Z));
+        BlockState post = ctx.pal.frameLog();
+        for (int lx = x0; lx <= x1; lx++) {
+            boolean gableEnd = !ridgeAlongX && gableWall != null && lx > x0 && lx < x1;
+            BlockState s = gableEnd ? gableWall : (lx == x0 || lx == x1) ? post : beamX;
+            setIfOpen(ctx, lx, y, z0, s);
+            setIfOpen(ctx, lx, y, z1, s);
+        }
+        for (int lz = z0 + 1; lz < z1; lz++) {
+            BlockState s = ridgeAlongX && gableWall != null ? gableWall : beamZ;
+            setIfOpen(ctx, x0, y, lz, s);
+            setIfOpen(ctx, x1, y, lz, s);
+        }
+    }
+
+    /** Sets only where nothing solid stands yet, so a wall that already reaches the roof keeps its top beam. */
+    private static void setIfOpen(BuildCtx ctx, int lx, int ly, int lz, BlockState state) {
+        BlockState cur = ctx.get(lx, ly, lz);
+        if (cur.isAir() || cur.canBeReplaced()) ctx.set(lx, ly, lz, state);
+    }
+
     /** Four-sided hipped roof with 1-block overhang and slab ridge cap. */
     public static void buildHipRoof(BuildCtx ctx, int x0, int z0, int x1, int z1, int yBase, boolean altMaterial) {
         Block stairs = altMaterial ? ctx.pal.roofStairsB() : ctx.pal.roofStairsA();
         Block slab = altMaterial ? ctx.pal.roofSlabB() : ctx.pal.roofSlabA();
+
+        closeWallTopCourse(ctx, x0, z0, x1, z1, yBase, true, null);
 
         int step = 0;
         while (true) {
