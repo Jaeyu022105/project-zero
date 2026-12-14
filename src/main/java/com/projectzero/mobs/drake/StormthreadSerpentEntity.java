@@ -48,6 +48,7 @@ import java.util.UUID;
  */
 public class StormthreadSerpentEntity extends AbstractWyrmEntity {
     private final SerpentSegmentEntity[] segments;
+    private float segmentScale = -1F;
     private Vec3 patrolAnchor = null;
     private float swimPhase = 0.0F;
     private boolean bypassHeadMult = false;
@@ -302,7 +303,11 @@ public class StormthreadSerpentEntity extends AbstractWyrmEntity {
 
     /** Updates all 12 trailing body segments along a constrained follow-the-leader chain. */
     private void updateSegmentsFollowHead() {
-        double spacing = WyrmRules.SERPENT_SEGMENT_SPACING;
+        double spacing = WyrmRules.SERPENT_SEGMENT_SPACING * this.getScale();
+        if (this.getScale() != segmentScale) {             // size or growth changed: resize the body hitboxes
+            segmentScale = this.getScale();
+            for (SerpentSegmentEntity seg : segments) seg.refreshDimensions();
+        }
         Vec3 leaderPos = this.position();
         Vec3 backward = Vec3.directionFromRotation(0.0F, this.getYRot()).scale(-1.0);
         if (backward.lengthSqr() < 1.0E-4) backward = new Vec3(0.0, 0.0, 1.0);

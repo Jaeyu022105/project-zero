@@ -53,7 +53,7 @@ public class SerpentSegmentEntity extends PartEntity<StormthreadSerpentEntity> {
 
     @Override
     public EntityDimensions getDimensions(Pose pose) {
-        return this.size;
+        return this.size.scale(this.getParent().getScale());
     }
 
     @Override

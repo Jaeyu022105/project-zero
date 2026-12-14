@@ -90,6 +90,28 @@ public final class WyrmRules {
     public static final double CINDERHORN_BREATH_RANGE = 12.0;
     public static final int CINDERHORN_BURN_SECONDS = 5;
 
+    // ---- Adult size (owner 2026-12-14: "the scaling might be off; cave ones can be small").
+    // A multiplier on the modelled body and hitbox above, applied through the SCALE attribute, so growth
+    // stages (AbstractWyrmEntity.Growth) are fractions of these. Targets: wyverns 2.5-3 tall with a 9-11
+    // block wingspan (the cave wyvern stays smaller), drakes 4-5 tall with 14-18, serpent about 30 long.
+    public static final float GLOOMHOLLOW_SIZE = 1.15F;   // 1.6 -> 1.8 tall, cave kind
+    public static final float REEDMIRE_SIZE = 1.75F;      // 1.4 -> 2.45 tall, low and long
+    public static final float RIMECREST_SIZE = 1.55F;     // 1.8 -> 2.8 tall
+    public static final float CRAGBACK_SIZE = 2.0F;       // 2.0 -> 4.0 tall
+    public static final float CINDERHORN_SIZE = 2.0F;     // 2.4 -> 4.8 tall
+    public static final float SERPENT_SIZE = 2.0F;        // 12 segments x 2.5 -> about 30 blocks
+
+    public static float adultSize(WyrmKind kind) {
+        return switch (kind) {
+            case GLOOMHOLLOW_WYVERN -> GLOOMHOLLOW_SIZE;
+            case REEDMIRE_WYVERN -> REEDMIRE_SIZE;
+            case RIMECREST_WYVERN -> RIMECREST_SIZE;
+            case CRAGBACK_DRAKE -> CRAGBACK_SIZE;
+            case CINDERHORN_DRAKE -> CINDERHORN_SIZE;
+            case STORMTHREAD_SERPENT -> SERPENT_SIZE;
+        };
+    }
+
     // ---- 6. Stormthread Serpent (SERPENT, A, head + 12 segments 1.2x1.2, ~16 blocks, HP 260) ----
     public static final float SERPENT_HEAD_SIZE = 1.2F;
     public static final float SERPENT_SEGMENT_SIZE = 1.2F;

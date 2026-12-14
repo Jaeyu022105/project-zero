@@ -6542,3 +6542,8 @@ Jaime's first in-game screenshot: the chapter title and long entry names ran int
 - Wing stance (`tools/mobs/wyrms.py` fit_fold, re-run → `WyrmRigs.java`): new wyverns walk bat/pterosaur-style, high elbow just above and outside the shoulder, forearm down and forward to the wrist claw, fingers folded back along the flank. No more tall horseshoe arch.
 - `AbstractWyrmEntity`: owner (synced UUID), growth stage HATCHLING/YOUNG/JUVENILE/ADULT via the SCALE attribute (hitbox + model), FollowOwnerGoal, tamed never target players and don't despawn. `/pz wyrm tame`, `/pz wyrm grow <stage>`; `/pz wyvern tame|grow` forward to them when you look at a new kind. Riding, eggs, trust and habits are still the Gemini prompt `prompts/gemini-wyrm-taming-habits.md`.
 - Not compiled in the sandbox.
+
+### 2026-12-14 Claude: adult sizes for the new wyrm kinds
+- `WyrmRules.adultSize(kind)` sets the `Attributes.SCALE` base through `AbstractWyrmEntity.applySize()` (constructor + `setGrowth`); growth stages multiply it. Approx adult heights: Gloomhollow (cave) 1.8, Reedmire 2.45, Rimecrest 2.8, Cragback 4.0, Cinderhorn 4.8; Stormthread serpent ~30 blocks long (segment spacing and segment hitboxes follow scale).
+- Saddle/ride for the new kinds is NOT built: it is Task 1 of `prompts/gemini-wyrm-riding-habits.md` (supersedes gemini-wyrm-taming-habits.md).
+- Not compiled in the sandbox (no Forge maven).

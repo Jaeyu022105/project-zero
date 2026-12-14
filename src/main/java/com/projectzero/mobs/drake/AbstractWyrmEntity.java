@@ -104,6 +104,7 @@ public abstract class AbstractWyrmEntity extends Monster implements EnemyAttackM
         this.xpReward = 45;
         this.entityData.set(DATA_WING_REACH, kind.defaultWingReach());
         this.goalSelector.addGoal(2, new FollowOwnerGoal(this));
+        applySize();
     }
 
     public static AttributeSupplier.Builder attributesFor(WyrmKind kind) {
@@ -161,8 +162,13 @@ public abstract class AbstractWyrmEntity extends Monster implements EnemyAttackM
     /** Sets the growth stage; size (hitbox and model) follows through the SCALE attribute. */
     public void setGrowth(Growth g) {
         this.entityData.set(DATA_GROWTH, g.ordinal());
+        applySize();
+    }
+
+    /** Adult size for the kind (WyrmRules.adultSize) times the growth stage, on the SCALE attribute. */
+    private void applySize() {
         var scale = this.getAttribute(Attributes.SCALE);
-        if (scale != null) scale.setBaseValue(g.scale);
+        if (scale != null) scale.setBaseValue(WyrmRules.adultSize(kind) * growth().scale);
         this.refreshDimensions();
     }
 
@@ -179,7 +185,7 @@ public abstract class AbstractWyrmEntity extends Monster implements EnemyAttackM
         super.readAdditionalSaveData(tag);
         if (tag.hasUUID("WyrmOwner")) this.entityData.set(DATA_OWNER, java.util.Optional.of(tag.getUUID("WyrmOwner")));
         Growth g = tag.contains("WyrmGrowth") ? Growth.byId(tag.getString("WyrmGrowth")) : null;
-        if (g != null) setGrowth(g);
+        setGrowth(g != null ? g : Growth.ADULT);
     }
 
     @Override
