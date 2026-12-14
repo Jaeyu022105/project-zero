@@ -53,6 +53,20 @@ PALETTES = {
                                    g=0x5E4038, g2=0xFFB050),
     "wyvern_bone_spear": dict(a=0x6A4A34, a2=0x4E3626, b=0xEEE4CC, b2=0xB4A688, c=0x3A2620, c2=0x6A3A2E,
                               d=0x4A3A36, d2=0x2E2220, e=0xD8CCB0, e2=0xE8742A, f=0xF4EEDC, f2=0x8A2A22),
+    "iron_dagger": dict(a=0xB2B8C0, a2=0x868C94, b=0xE6EAF0, b2=0x969CA4, c=0x4A3024, c2=0x2E1E16,
+                        d=0x8E949E, d2=0x646A74, e=0x9CA2AA, e2=0x7A2A22),
+    "iron_shortsword": dict(a=0xB0B6BE, a2=0x80868E, b=0xE2E6EC, b2=0x949AA2, c=0x6A4428, c2=0x3E2818,
+                            d=0x7E7468, d2=0x5A5248, e=0x8E8478, e2=0xB08A48),
+    "iron_sabre": dict(a=0xBCC2CA, a2=0x8C929A, b=0xEEF2F6, b2=0x9EA4AC, c=0x2A2A3A, c2=0xC8A050,
+                       d=0xB8924A, d2=0x8A6A30, e=0xC8A050, e2=0x2E6AB4),
+    "iron_katana": dict(a=0xC4CAD2, a2=0x7E848C, b=0xF2F5F8, b2=0xA6ACB4, c=0x1E1E24, c2=0xE6E0D0,
+                        d=0x3A3634, d2=0x6A5A3A, e=0x2C2A2A, e2=0xA8323A, f=0x8C2A2E),
+    "iron_rapier": dict(a=0xC0C6CE, a2=0x8A9098, b=0xEAEEF2, b2=0x9AA0A8, c=0x3A2418, c2=0xC8A050,
+                        d=0xA8AEB8, d2=0x787E88, e=0xB4BAC2, e2=0x6A2A8A),
+    "iron_spear": dict(a=0x7A5636, a2=0x5E4028, b=0xE2E6EC, b2=0x9AA0A8, c=0x3E2818, c2=0xB89A64,
+                       d=0x8E949E, d2=0x646A74, e=0x8E949E, e2=0xA8323A, f=0xB6BCC4),
+    "iron_greatsword": dict(a=0xA8AEB6, a2=0x767C84, b=0xDCE0E6, b2=0x8C9298, c=0x4A2E1E, c2=0x2A1A12,
+                            d=0x6E747E, d2=0x4E545C, e=0x7E848C, e2=0xB08A48, f=0x5A6068),
 }
 
 GRAIN = {"wooden_sword": {"a", "a2", "b", "c", "d"}, "stone_sword": {"a", "a2", "b", "d", "f"}}
@@ -273,6 +287,120 @@ def wyvern_bone_spear():
     return out
 
 
+def iron_dagger():
+    """A parrying dagger: a short leaf blade that swells before the point, a down-swept cross, a
+    leather grip and a ring pommel tied with a red cord."""
+    out = blade(9.6, 9.0, 2.2, "a", "b", "a2", "b2", thick=0.42, taper=0.35, tip_len=2.4)
+    out += [cbox(8, 12.0, 14.6, 1.35, 0.38, "a")]                       # the leaf swell
+    out += [cbox(8, 8.8, 9.6, 2.4, 0.6, "d")]
+    for side in (-1, 1):
+        out.append(box((8 + side * 2.4 - 0.4, 7.6, 7.5), (8 + side * 2.4 + 0.4, 9.4, 8.5), "d2",
+                       ("z", 22.5 * side, (8 + side * 2.4, 9, 8))))
+    out += grip(5.4, 8.8, 0.62, "c", "c2", bands=2)
+    out += [cbox(8, 4.2, 5.4, 0.95, 0.4, "e"), cbox(8, 4.5, 5.1, 0.45, 0.5, "e2")]
+    return out
+
+
+def iron_shortsword():
+    """A soldier's short blade: broad and straight with a deep fuller, a heavy bronze-capped guard and
+    a short wire-bound grip for close, quick cuts."""
+    out = blade(10.0, 14.0, 3.4, "a", "b", "a2", "b2", thick=0.5, taper=0.5)
+    out += [cbox(8, 10.2, 19.0, 0.35, 0.6, "a2")]
+    out += [cbox(8, 9.0, 10.0, 2.8, 0.9, "d"), cbox(8, 8.8, 10.2, 3.0, 0.5, "d2")]
+    out += grip(4.8, 9.0, 0.7, "c", "c2")
+    out += [cbox(8, 3.4, 4.8, 1.15, 0.9, "e"), cbox(8, 3.6, 4.6, 0.45, 1.0, "e2")]
+    return out
+
+
+def _curve(y0, n, seg, hw, bend, part, edge, spine, thick=0.45):
+    """A blade that sweeps back toward the spine: many short segments, each set a little further over
+    (model rotations only come in 22.5 degree steps, too coarse for a gentle curve). The edge is on the
+    +x side, the spine on -x; returns the cubes and the tip position."""
+    out, x, y = [], 8.0, y0
+    for i in range(n):
+        x = 8.0 - bend * (i / max(1, n - 1)) ** 2
+        top = y + seg + 0.15
+        out.append(box((x - hw + 0.35, y, 8 - thick), (x + hw - 0.5, top, 8 + thick), part))
+        out.append(box((x + hw - 0.6, y, 8 - thick * 0.55), (x + hw, top, 8 + thick * 0.55), edge))
+        out.append(box((x - hw, y, 8 - thick - 0.1), (x - hw + 0.45, top, 8 + thick + 0.1), spine))
+        y += seg
+    return out, x, y
+
+
+def iron_sabre():
+    """A cavalry sabre: a single-edged blade that sweeps back, a brass knuckle-bow from guard to pommel,
+    a dark wrapped grip and a blue enamel pommel cap."""
+    out, x, y = _curve(10.0, 8, 2.15, 1.45, 2.2, "a", "b", "a2")
+    out.append(box((x - 1.2, y - 0.8, 7.6), (x + 0.6, y + 1.0, 8.4), "b2", ("z", 45, (x - 0.3, y + 0.1, 8))))
+    out += [cbox(8, 9.0, 10.0, 2.4, 0.8, "d")]
+    out += [box((9.9, 3.6, 7.6), (10.5, 9.6, 8.4), "d2"), box((8.0, 3.0, 7.6), (10.5, 3.6, 8.4), "d2")]  # knuckle-bow
+    out += grip(3.6, 9.0, 0.66, "c", "c2")
+    out += [cbox(8, 2.4, 3.6, 0.95, 0.95, "e"), cbox(8, 2.1, 2.6, 0.5, 0.5, "e2")]
+    return out
+
+
+def iron_katana():
+    """A long single-edged blade with a gentle curve and a pale temper line along the edge, a round
+    dark guard, a long two-hand grip in diamond wrap over pale ray-skin, and a red cord at the cap."""
+    out, x, y = _curve(10.4, 9, 2.15, 1.15, 1.5, "a", "b", "a2", thick=0.4)
+    out.append(box((x - 0.9, y - 0.4, 7.65), (x + 0.6, y + 1.6, 8.35), "b2", ("z", 22.5, (x - 0.2, y + 0.6, 8))))
+    out += [cbox(8, 9.6, 10.4, 2.0, 2.0, "d"), cbox(8, 9.7, 10.3, 2.2, 1.2, "d2"), cbox(8, 9.7, 10.3, 1.2, 2.2, "d2")]
+    out += [cbox(8, 10.4, 11.2, 0.95, 0.7, "d2")]                        # the collar above the guard
+    out += [cbox(8, 1.6, 9.6, 0.68, 0.6, "c2")]
+    for i in range(6):                                                   # diamond wrap
+        yy = 2.0 + i * 1.3
+        out.append(box((7.2, yy, 7.3), (8.8, yy + 0.7, 8.7), "c", ("z", 45 if i % 2 else -45, (8, yy + 0.35, 8))))
+    out += [cbox(8, 0.8, 1.6, 0.8, 0.72, "e"), cbox(8, 0.2, 0.9, 0.3, 0.3, "e2"), box((8.0, -1.6, 7.8), (8.4, 0.4, 8.2), "f")]
+    return out
+
+
+def iron_rapier():
+    """A duelling sword: a very long narrow blade with a stiff ridge, a swept hilt of looping bars, a
+    shell guard and a long pear pommel with a violet stone."""
+    out = blade(10.2, 21.5, 1.5, "a", "b", "a2", "b2", thick=0.36, taper=0.2, tip_len=2.0)
+    out += [cbox(8, 9.4, 10.2, 2.6, 0.45, "d"), cbox(8, 9.2, 10.4, 0.8, 1.6, "d2")]   # cross + shell
+    for side in (-1, 1):                                                 # swept bars, a loop each side
+        out.append(box((8 + side * 1.5 - 0.25, 5.2, 7.75), (8 + side * 1.5 + 0.25, 9.4, 8.25), "d",
+                       ("z", -22.5 * side, (8 + side * 1.5, 9.2, 8))))
+        out.append(box((8 - 0.25, 9.6, 8 + side * 1.4 - 0.25), (8 + 0.25, 12.0, 8 + side * 1.4 + 0.25), "d2",
+                       ("x", 22.5 * side, (8, 10, 8 + side * 1.4))))
+    out += [box((9.6, 3.8, 7.75), (10.1, 9.2, 8.25), "d")]                 # knuckle bow
+    out += grip(4.2, 9.2, 0.55, "c", "c2", bands=4)
+    out += [box((7.0, 2.4, 7.0), (9.0, 4.2, 9.0), "e", ("y", 45, (8, 3.3, 8))), cbox(8, 1.8, 2.5, 0.45, 0.45, "e2")]
+    return out
+
+
+def iron_spear():
+    """An ash-wood war spear: a leaf head with a raised midrib, a socket bound with sinew, a red tassel
+    under the head and an iron butt cap."""
+    out = [cbox(8, -13.4, 22.5, 0.58, 0.58, "a"), cbox(8, -13.4, 22.5, 0.3, 0.64, "a2")]
+    out += [cbox(8, 21.5, 23.6, 0.85, 0.85, "d"), cbox(8, 22.0, 23.0, 1.0, 1.0, "d2")]    # socket
+    out += [cbox(8, 23.6, 28.4, 1.45, 0.32, "b"), cbox(8, 24.6, 27.6, 1.8, 0.28, "b"), cbox(8, 23.6, 30.0, 0.4, 0.5, "b2")]
+    out.append(box((7.1, 28.4, 7.7), (8.9, 30.2, 8.3), "b", ("z", 45, (8, 29.3, 8))))
+    for dx, dz in ((-0.7, 0), (0.7, 0), (0, -0.7), (0, 0.7)):                # tassel
+        out.append(box((8 + dx - 0.3, 18.8, 8 + dz - 0.3), (8 + dx + 0.3, 21.5, 8 + dz + 0.3), "e2"))
+    for y in (1.0, 2.4, 3.8):                                            # hand wrap
+        out.append(cbox(8, y, y + 0.8, 0.72, 0.72, "c2"))
+    out += [cbox(8, -15.4, -13.4, 0.75, 0.75, "e"), cbox(8, -16.0, -15.4, 0.4, 0.4, "f")]
+    return out
+
+
+def iron_greatsword():
+    """A two-hand war blade: wide and long with a stepped ricasso you can grip above the guard, a broad
+    bar cross with ring ends, a long leather grip and a heavy disc pommel."""
+    out = blade(5.0, 25.5, 4.6, "a", "b", "a2", "b2", thick=0.65, taper=0.4, tip_len=4.4)
+    out += [cbox(8, 3.4, 5.0, 1.4, 0.7, "f")]                            # ricasso
+    for side in (-1, 1):                                                 # parrying lugs
+        out.append(box((8 + side * 1.9 - 0.5, 5.0, 7.5), (8 + side * 1.9 + 0.5, 6.2, 8.5), "d2",
+                       ("z", 45, (8 + side * 1.9, 5.6, 8))))
+    out += [cbox(8, 2.2, 3.4, 5.0, 0.85, "d"), cbox(8, 2.0, 3.6, 1.2, 1.0, "d2")]
+    for x in (2.8, 13.2):
+        out.append(cbox(x, 1.7, 3.9, 0.7, 0.95, "d2"))
+    out += grip(-8.0, 2.2, 0.8, "c", "c2")
+    out += [cbox(8, -10.0, -8.0, 1.5, 0.8, "e"), cbox(8, -9.7, -8.3, 1.0, 1.1, "e"), cbox(8, -9.4, -8.6, 0.4, 1.2, "e2")]
+    return out
+
+
 # Swords are held at the grip (y 3-9): the blade points forward out of the fist like vanilla's.
 SWORD_DISPLAY = {
     "thirdperson_righthand": {"rotation": [-10, 90, 0], "translation": [0, 1.5, 1.2], "scale": [0.85, 0.85, 0.85]},
@@ -314,6 +442,14 @@ DESIGNS = {
     "netherite_sword": (netherite_sword, "minecraft", SWORD_DISPLAY),
     "wyvern_bone_greatsword": (wyvern_bone_greatsword, "projectzero", GREAT_DISPLAY),
     "wyvern_bone_spear": (wyvern_bone_spear, "projectzero", SPEAR_DISPLAY),
+    # One forged weapon per weapon class (owner playtest 2026-12-14).
+    "iron_dagger": (iron_dagger, "projectzero", SWORD_DISPLAY),
+    "iron_shortsword": (iron_shortsword, "projectzero", SWORD_DISPLAY),
+    "iron_sabre": (iron_sabre, "projectzero", SWORD_DISPLAY),
+    "iron_katana": (iron_katana, "projectzero", SWORD_DISPLAY),
+    "iron_rapier": (iron_rapier, "projectzero", SWORD_DISPLAY),
+    "iron_spear": (iron_spear, "projectzero", SPEAR_DISPLAY),
+    "iron_greatsword": (iron_greatsword, "projectzero", GREAT_DISPLAY),
 }
 
 
@@ -369,7 +505,7 @@ def preview(out):
             row.append(Image.open(p))
         tiles.append(row)
     W = 170 * 3 + 10
-    sheet_img = Image.new("RGB", (W * 4, 400 * 2), (24, 28, 36))
+    sheet_img = Image.new("RGB", (W * 4, 400 * ((len(tiles) + 3) // 4)), (24, 28, 36))
     for i, row in enumerate(tiles):
         for j, im in enumerate(row):
             sheet_img.paste(im, ((i % 4) * W + j * 170, (i // 4) * 400))

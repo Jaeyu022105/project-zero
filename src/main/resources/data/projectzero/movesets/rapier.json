@@ -1,0 +1,187 @@
+{
+  "light_chain": [
+    "light_1",
+    "light_2",
+    "light_3"
+  ],
+  "heavy": "heavy",
+  "charged_heavy": "charged_heavy",
+  "running": "running",
+  "jumping": "jumping",
+  "plunge": "plunge",
+  "moves": {
+    "light_1": {
+      "pose": "RAPIER_LUNGE",
+      "windup": 3,
+      "active": 2,
+      "recovery": 4,
+      "shape": {
+        "type": "LINE",
+        "width": 0.7,
+        "height": 1.4
+      },
+      "damage": 0.95,
+      "poise": 4.5,
+      "knockback": 0.22,
+      "stamina": 9.0,
+      "step": 0.55,
+      "turn_limit": 95.0,
+      "super_armor": false,
+      "next": [
+        "light_2"
+      ],
+      "cancel_from": 3
+    },
+    "light_2": {
+      "pose": "RAPIER_DOUBLE",
+      "windup": 2,
+      "active": 5,
+      "recovery": 4,
+      "shape": {
+        "type": "LINE",
+        "width": 0.7,
+        "height": 1.4
+      },
+      "damage": 0.7,
+      "poise": 3.5,
+      "knockback": 0.18,
+      "stamina": 10.0,
+      "step": 0.4,
+      "turn_limit": 95.0,
+      "super_armor": false,
+      "next": [
+        "light_3"
+      ],
+      "cancel_from": 2
+    },
+    "light_3": {
+      "pose": "RAPIER_FLICK",
+      "windup": 3,
+      "active": 2,
+      "recovery": 4,
+      "shape": {
+        "type": "ARC",
+        "inner": 0.0,
+        "angle": 80,
+        "height": 1.5
+      },
+      "damage": 1.0,
+      "poise": 4.5,
+      "knockback": 0.24,
+      "stamina": 9.0,
+      "step": 0.25,
+      "turn_limit": 95.0,
+      "super_armor": false,
+      "next": [
+        "light_1"
+      ],
+      "cancel_from": 3
+    },
+    "heavy": {
+      "pose": "RAPIER_RISING",
+      "windup": 5,
+      "active": 2,
+      "recovery": 6,
+      "shape": {
+        "type": "LINE",
+        "width": 0.75,
+        "height": 1.7
+      },
+      "damage": 1.4,
+      "poise": 8.0,
+      "knockback": 0.42,
+      "stamina": 16.0,
+      "step": 0.45,
+      "turn_limit": 70.0,
+      "super_armor": false,
+      "next": [],
+      "cancel_from": 5
+    },
+    "charged_heavy": {
+      "pose": "RAPIER_FLECHE",
+      "windup": 6,
+      "active": 3,
+      "recovery": 8,
+      "shape": {
+        "type": "LINE",
+        "width": 0.8,
+        "height": 1.4
+      },
+      "damage": 2.1,
+      "poise": 11.0,
+      "knockback": 0.55,
+      "stamina": 24.0,
+      "step": 1.5,
+      "turn_limit": 35.0,
+      "super_armor": true,
+      "charged": true,
+      "next": [],
+      "cancel_from": 6
+    },
+    "running": {
+      "pose": "RAPIER_LUNGE",
+      "windup": 3,
+      "active": 2,
+      "recovery": 5,
+      "shape": {
+        "type": "LINE",
+        "width": 0.7,
+        "height": 1.4
+      },
+      "damage": 1.12,
+      "poise": 5.5,
+      "knockback": 0.3,
+      "stamina": 11.0,
+      "step": 0.8,
+      "turn_limit": 60.0,
+      "super_armor": false,
+      "next": [
+        "light_2"
+      ],
+      "cancel_from": 3
+    },
+    "jumping": {
+      "pose": "JUMP_ATTACK",
+      "windup": 3,
+      "active": 3,
+      "recovery": 6,
+      "shape": {
+        "type": "ARC",
+        "inner": 0.0,
+        "angle": 120.0,
+        "height": 1.6
+      },
+      "damage": 1.24,
+      "poise": 7.5,
+      "knockback": 0.44,
+      "stamina": 14.0,
+      "step": 0.25,
+      "turn_limit": 65.0,
+      "super_armor": false,
+      "next": [],
+      "cancel_from": 3
+    },
+    "plunge": {
+      "pose": "PLUNGE_ATTACK",
+      "windup": 2,
+      "active": 3,
+      "recovery": 9,
+      "shape": {
+        "type": "DISC",
+        "offset": 1.1,
+        "radius": 2.6,
+        "height": 1.85
+      },
+      "damage": 1.55,
+      "poise": 12.5,
+      "knockback": 0.68,
+      "stamina": 20.0,
+      "step": 0.15,
+      "turn_limit": 35.0,
+      "super_armor": true,
+      "plunge": true,
+      "next": [],
+      "cancel_from": 5
+    }
+  }
+}

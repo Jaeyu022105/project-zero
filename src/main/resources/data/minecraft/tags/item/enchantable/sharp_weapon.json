@@ -1,0 +1,12 @@
+{
+  "replace": false,
+  "values": [
+    "projectzero:iron_dagger",
+    "projectzero:iron_shortsword",
+    "projectzero:iron_sabre",
+    "projectzero:iron_katana",
+    "projectzero:iron_rapier",
+    "projectzero:iron_spear",
+    "projectzero:iron_greatsword"
+  ]
+}

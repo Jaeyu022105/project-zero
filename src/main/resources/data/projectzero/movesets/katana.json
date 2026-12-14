@@ -1,0 +1,190 @@
+{
+  "light_chain": [
+    "light_1",
+    "light_2",
+    "light_3"
+  ],
+  "heavy": "heavy",
+  "charged_heavy": "charged_heavy",
+  "running": "running",
+  "jumping": "jumping",
+  "plunge": "plunge",
+  "moves": {
+    "light_1": {
+      "pose": "KATANA_DRAW",
+      "windup": 4,
+      "active": 2,
+      "recovery": 4,
+      "shape": {
+        "type": "ARC",
+        "inner": 0.0,
+        "angle": 125,
+        "height": 1.4
+      },
+      "damage": 1.05,
+      "poise": 6.0,
+      "knockback": 0.3,
+      "stamina": 11.0,
+      "step": 0.4,
+      "turn_limit": 85.0,
+      "super_armor": false,
+      "next": [
+        "light_2"
+      ],
+      "cancel_from": 4
+    },
+    "light_2": {
+      "pose": "KATANA_KESA",
+      "windup": 4,
+      "active": 2,
+      "recovery": 5,
+      "shape": {
+        "type": "ARC",
+        "inner": 0.0,
+        "angle": 115,
+        "height": 1.4
+      },
+      "damage": 1.08,
+      "poise": 6.5,
+      "knockback": 0.32,
+      "stamina": 12.0,
+      "step": 0.32,
+      "turn_limit": 80.0,
+      "super_armor": false,
+      "next": [
+        "light_3"
+      ],
+      "cancel_from": 4
+    },
+    "light_3": {
+      "pose": "KATANA_RISE",
+      "windup": 4,
+      "active": 2,
+      "recovery": 5,
+      "shape": {
+        "type": "ARC",
+        "inner": 0.0,
+        "angle": 115,
+        "height": 1.4
+      },
+      "damage": 1.15,
+      "poise": 7.0,
+      "knockback": 0.36,
+      "stamina": 12.0,
+      "step": 0.32,
+      "turn_limit": 80.0,
+      "super_armor": false,
+      "next": [
+        "light_1"
+      ],
+      "cancel_from": 4
+    },
+    "heavy": {
+      "pose": "KATANA_OVERHEAD",
+      "windup": 7,
+      "active": 3,
+      "recovery": 6,
+      "shape": {
+        "type": "LINE",
+        "width": 1.1,
+        "height": 1.6
+      },
+      "damage": 1.48,
+      "poise": 11.0,
+      "knockback": 0.55,
+      "stamina": 21.0,
+      "step": 0.4,
+      "turn_limit": 55.0,
+      "super_armor": true,
+      "next": [],
+      "cancel_from": 7
+    },
+    "charged_heavy": {
+      "pose": "KATANA_FLASH",
+      "windup": 8,
+      "active": 3,
+      "recovery": 11,
+      "shape": {
+        "type": "LINE",
+        "width": 1.2,
+        "height": 1.6
+      },
+      "damage": 2.25,
+      "poise": 15.0,
+      "knockback": 0.65,
+      "stamina": 30.0,
+      "step": 1.45,
+      "turn_limit": 30.0,
+      "super_armor": true,
+      "charged": true,
+      "next": [],
+      "cancel_from": 8
+    },
+    "running": {
+      "pose": "KATANA_DRAW",
+      "windup": 4,
+      "active": 2,
+      "recovery": 5,
+      "shape": {
+        "type": "ARC",
+        "inner": 0.0,
+        "angle": 125,
+        "height": 1.4
+      },
+      "damage": 1.18,
+      "poise": 7.0,
+      "knockback": 0.4,
+      "stamina": 13.0,
+      "step": 0.8,
+      "turn_limit": 55.0,
+      "super_armor": false,
+      "next": [
+        "light_2"
+      ],
+      "cancel_from": 4
+    },
+    "jumping": {
+      "pose": "JUMP_ATTACK",
+      "windup": 3,
+      "active": 3,
+      "recovery": 6,
+      "shape": {
+        "type": "ARC",
+        "inner": 0.0,
+        "angle": 120.0,
+        "height": 1.6
+      },
+      "damage": 1.24,
+      "poise": 7.5,
+      "knockback": 0.44,
+      "stamina": 14.0,
+      "step": 0.25,
+      "turn_limit": 65.0,
+      "super_armor": false,
+      "next": [],
+      "cancel_from": 3
+    },
+    "plunge": {
+      "pose": "PLUNGE_ATTACK",
+      "windup": 2,
+      "active": 3,
+      "recovery": 9,
+      "shape": {
+        "type": "DISC",
+        "offset": 1.1,
+        "radius": 2.6,
+        "height": 1.85
+      },
+      "damage": 1.55,
+      "poise": 12.5,
+      "knockback": 0.68,
+      "stamina": 20.0,
+      "step": 0.15,
+      "turn_limit": 35.0,
+      "super_armor": true,
+      "plunge": true,
+      "next": [],
+      "cancel_from": 5
+    }
+  }
+}

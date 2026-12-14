@@ -1,5 +1,9 @@
 {
-  "light_chain": ["light_1", "light_2", "light_3"],
+  "light_chain": [
+    "light_1",
+    "light_2",
+    "light_3"
+  ],
   "heavy": "heavy",
   "charged_heavy": "charged_heavy",
   "running": "running",
@@ -7,68 +11,180 @@
   "plunge": "plunge",
   "moves": {
     "light_1": {
-      "pose": "WEAPON_SWORD",
-      "windup": 3, "active": 2, "recovery": 5,
-      "shape": { "type": "ARC", "inner": 0.0, "angle": 115.0, "height": 1.4 },
-      "damage": 1.00, "poise": 6.0, "knockback": 0.32, "stamina": 12.0,
-      "step": 0.25, "turn_limit": 85.0, "super_armor": false,
-      "next": ["light_2"], "cancel_from": 3
+      "pose": "SWORD_CUT_DIAG",
+      "windup": 4,
+      "active": 2,
+      "recovery": 5,
+      "shape": {
+        "type": "ARC",
+        "inner": 0.0,
+        "angle": 115,
+        "height": 1.4
+      },
+      "damage": 1.0,
+      "poise": 6.0,
+      "knockback": 0.32,
+      "stamina": 12.0,
+      "step": 0.3,
+      "turn_limit": 85.0,
+      "super_armor": false,
+      "next": [
+        "light_2"
+      ],
+      "cancel_from": 4
     },
     "light_2": {
-      "pose": "WEAPON_SWORD_BACK",
-      "windup": 3, "active": 2, "recovery": 5,
-      "shape": { "type": "ARC", "inner": 0.0, "angle": 120.0, "height": 1.4 },
-      "damage": 1.05, "poise": 6.5, "knockback": 0.34, "stamina": 12.0,
-      "step": 0.25, "turn_limit": 85.0, "super_armor": false,
-      "next": ["light_3"], "cancel_from": 3
+      "pose": "SWORD_CUT_RISE",
+      "windup": 4,
+      "active": 2,
+      "recovery": 5,
+      "shape": {
+        "type": "ARC",
+        "inner": 0.0,
+        "angle": 120,
+        "height": 1.4
+      },
+      "damage": 1.05,
+      "poise": 6.5,
+      "knockback": 0.34,
+      "stamina": 12.0,
+      "step": 0.3,
+      "turn_limit": 85.0,
+      "super_armor": false,
+      "next": [
+        "light_3"
+      ],
+      "cancel_from": 4
     },
     "light_3": {
-      "pose": "LIGHT_THRUST",
-      "windup": 4, "active": 2, "recovery": 6,
-      "shape": { "type": "LINE", "width": 0.90, "height": 1.4 },
-      "damage": 1.22, "poise": 8.0, "knockback": 0.44, "stamina": 14.0,
-      "step": 0.36, "turn_limit": 70.0, "super_armor": false,
-      "next": ["light_1"], "cancel_from": 3
+      "pose": "SWORD_LUNGE",
+      "windup": 5,
+      "active": 2,
+      "recovery": 6,
+      "shape": {
+        "type": "LINE",
+        "width": 0.9,
+        "height": 1.4
+      },
+      "damage": 1.22,
+      "poise": 8.0,
+      "knockback": 0.44,
+      "stamina": 14.0,
+      "step": 0.6,
+      "turn_limit": 70.0,
+      "super_armor": false,
+      "next": [
+        "light_1"
+      ],
+      "cancel_from": 5
     },
     "heavy": {
-      "pose": "SLASH",
-      "windup": 6, "active": 3, "recovery": 8,
-      "shape": { "type": "ARC", "inner": 0.0, "angle": 135.0, "height": 1.45 },
-      "damage": 1.42, "poise": 11.0, "knockback": 0.58, "stamina": 22.0,
-      "step": 0.38, "turn_limit": 55.0, "super_armor": true,
-      "next": [], "cancel_from": 5
+      "pose": "SWORD_OVERHEAD",
+      "windup": 8,
+      "active": 3,
+      "recovery": 6,
+      "shape": {
+        "type": "LINE",
+        "width": 1.1,
+        "height": 1.6
+      },
+      "damage": 1.42,
+      "poise": 11.0,
+      "knockback": 0.58,
+      "stamina": 22.0,
+      "step": 0.4,
+      "turn_limit": 55.0,
+      "super_armor": true,
+      "next": [],
+      "cancel_from": 8
     },
     "charged_heavy": {
-      "pose": "SLAM",
-      "windup": 7, "active": 3, "recovery": 10,
-      "shape": { "type": "LINE", "width": 1.15, "height": 1.5 },
-      "damage": 2.12, "poise": 16.5, "knockback": 0.80, "stamina": 30.0,
-      "step": 0.50, "turn_limit": 35.0, "super_armor": true, "charged": true,
-      "next": [], "cancel_from": 6
+      "pose": "SWORD_LEAP_CLEAVE",
+      "windup": 12,
+      "active": 3,
+      "recovery": 7,
+      "shape": {
+        "type": "DISC",
+        "offset": 1.6,
+        "radius": 2.4,
+        "height": 1.8
+      },
+      "damage": 2.12,
+      "poise": 16.5,
+      "knockback": 0.8,
+      "stamina": 30.0,
+      "step": 0.95,
+      "turn_limit": 35.0,
+      "super_armor": true,
+      "charged": true,
+      "next": [],
+      "cancel_from": 12
     },
     "running": {
       "pose": "RUN_SLASH",
-      "windup": 3, "active": 2, "recovery": 6,
-      "shape": { "type": "ARC", "inner": 0.0, "angle": 125.0, "height": 1.4 },
-      "damage": 1.16, "poise": 7.0, "knockback": 0.42, "stamina": 14.0,
-      "step": 0.65, "turn_limit": 55.0, "super_armor": false,
-      "next": ["light_2"], "cancel_from": 3
+      "windup": 3,
+      "active": 2,
+      "recovery": 6,
+      "shape": {
+        "type": "ARC",
+        "inner": 0.0,
+        "angle": 125.0,
+        "height": 1.4
+      },
+      "damage": 1.16,
+      "poise": 7.0,
+      "knockback": 0.42,
+      "stamina": 14.0,
+      "step": 0.65,
+      "turn_limit": 55.0,
+      "super_armor": false,
+      "next": [
+        "light_2"
+      ],
+      "cancel_from": 3
     },
     "jumping": {
       "pose": "JUMP_ATTACK",
-      "windup": 3, "active": 3, "recovery": 6,
-      "shape": { "type": "ARC", "inner": 0.0, "angle": 120.0, "height": 1.6 },
-      "damage": 1.24, "poise": 7.5, "knockback": 0.44, "stamina": 14.0,
-      "step": 0.25, "turn_limit": 65.0, "super_armor": false,
-      "next": [], "cancel_from": 3
+      "windup": 3,
+      "active": 3,
+      "recovery": 6,
+      "shape": {
+        "type": "ARC",
+        "inner": 0.0,
+        "angle": 120.0,
+        "height": 1.6
+      },
+      "damage": 1.24,
+      "poise": 7.5,
+      "knockback": 0.44,
+      "stamina": 14.0,
+      "step": 0.25,
+      "turn_limit": 65.0,
+      "super_armor": false,
+      "next": [],
+      "cancel_from": 3
     },
     "plunge": {
       "pose": "PLUNGE_ATTACK",
-      "windup": 2, "active": 3, "recovery": 9,
-      "shape": { "type": "DISC", "offset": 1.1, "radius": 2.6, "height": 1.85 },
-      "damage": 1.55, "poise": 12.5, "knockback": 0.68, "stamina": 20.0,
-      "step": 0.15, "turn_limit": 35.0, "super_armor": true, "plunge": true,
-      "next": [], "cancel_from": 5
+      "windup": 2,
+      "active": 3,
+      "recovery": 9,
+      "shape": {
+        "type": "DISC",
+        "offset": 1.1,
+        "radius": 2.6,
+        "height": 1.85
+      },
+      "damage": 1.55,
+      "poise": 12.5,
+      "knockback": 0.68,
+      "stamina": 20.0,
+      "step": 0.15,
+      "turn_limit": 35.0,
+      "super_armor": true,
+      "plunge": true,
+      "next": [],
+      "cancel_from": 5
     }
   }
 }

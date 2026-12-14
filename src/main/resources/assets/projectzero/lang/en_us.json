@@ -2312,5 +2312,12 @@
   "guide.projectzero.notice.recorded_sub": "A reward waits in your guide.",
   "guide.projectzero.notice.chapter_sealed": "Chapter sealed: %s",
   "guide.projectzero.notice.claimed": "Reward claimed: %s",
-  "guide.projectzero.notice.reissued": "A clerk hands you a fresh copy of The Hunter's Road."
+  "guide.projectzero.notice.reissued": "A clerk hands you a fresh copy of The Hunter's Road.",
+  "item.projectzero.iron_dagger": "Iron Dagger",
+  "item.projectzero.iron_shortsword": "Iron Shortsword",
+  "item.projectzero.iron_sabre": "Iron Sabre",
+  "item.projectzero.iron_katana": "Iron Katana",
+  "item.projectzero.iron_rapier": "Iron Rapier",
+  "item.projectzero.iron_spear": "Iron Spear",
+  "item.projectzero.iron_greatsword": "Iron Greatsword"
 }

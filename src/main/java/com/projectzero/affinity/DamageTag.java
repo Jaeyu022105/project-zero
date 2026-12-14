@@ -53,8 +53,8 @@ public enum DamageTag {
     public static DamageTag physicalFor(@Nullable WeaponClass wc) {
         if (wc == null) return BLUNT;
         return switch (wc) {
-            case SHORT_SWORD, LONGSWORD, GREATSWORD, CURVED_BLADE, AXE, GREAT_AXE, SCYTHE, WHIP -> SLASH;
-            case DAGGER, SPEAR -> PIERCE;
+            case SHORT_SWORD, LONGSWORD, GREATSWORD, CURVED_BLADE, KATANA, AXE, GREAT_AXE, SCYTHE, WHIP -> SLASH;
+            case DAGGER, SPEAR, RAPIER -> PIERCE;
             case FIST, HAMMER, GAUNTLET, STAFF, WAND, TOOL -> BLUNT;
         };
     }

@@ -1,6 +1,7 @@
 {
   "replace": false,
   "values": [
-    "projectzero:wyvern_bone_greatsword"
+    "projectzero:wyvern_bone_greatsword",
+    "projectzero:iron_greatsword"
   ]
 }

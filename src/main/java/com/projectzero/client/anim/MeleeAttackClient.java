@@ -445,7 +445,7 @@ public final class MeleeAttackClient {
         return (ord >= PlayerAnim.WEAPON_FIST.ordinal() && ord <= PlayerAnim.WEAPON_HEAVY.ordinal())
                 || anim == PlayerAnim.RUN_SLASH
                 || anim == PlayerAnim.RIPOSTE
-                || (ord >= PlayerAnim.HEAVY_SLASH_1.ordinal() && ord <= PlayerAnim.SPEAR_SWEEP.ordinal());
+                || (ord >= PlayerAnim.HEAVY_SLASH_1.ordinal() && ord <= PlayerAnim.DAGGER_POUNCE.ordinal());
     }
 
     private static void clearMove() {

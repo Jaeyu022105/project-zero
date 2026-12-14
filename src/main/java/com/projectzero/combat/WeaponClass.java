@@ -25,7 +25,10 @@ public enum WeaponClass {
     WHIP("whip", "Whip"),
     WAND("wand", "Wand"),
     STAFF("staff", "Staff"),
-    TOOL("tool", "Tool");
+    TOOL("tool", "Tool"),
+    // Appended 2026-12-14 (owner playtest): their own movesets. Keep new classes at the end, MoveSet writes the ordinal.
+    RAPIER("rapier", "Rapier"),
+    KATANA("katana", "Katana");
 
     public final String id;
     public final String displayName;

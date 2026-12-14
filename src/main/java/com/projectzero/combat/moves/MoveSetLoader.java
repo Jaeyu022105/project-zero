@@ -124,7 +124,8 @@ public final class MoveSetLoader extends SimpleJsonResourceReloadListener {
                 windup + 4, 3, heavy ? 12 : 8, baseShape,
                 1.35F, st.poiseDamage() * 1.4, heavy ? 0.85 : 0.55, heavy ? 24.0F : 20.0F,
                 0.35, heavy ? 20.0F : 55.0F, true, List.of(), heavy ? 8 : 5, 0.0F, false, false);
-        MoveDef charged = new MoveDef("charged_heavy", heavy ? PlayerAnim.HEAVY_SLAM : PlayerAnim.SLAM,
+        MoveDef charged = new MoveDef("charged_heavy", heavy ? PlayerAnim.HEAVY_SLAM
+                        : (wc == WeaponClass.FIST || wc == WeaponClass.GAUNTLET ? PlayerAnim.SLAM : PlayerAnim.SWORD_LEAP_CLEAVE),
                 windup + 5, 3, heavy ? 14 : 10, heavy ? HitShape.disc(2.2, 3.5) : baseShape,
                 2.0F, st.poiseDamage() * 2.1, heavy ? 1.15 : 0.80, heavy ? 32.0F : 28.0F,
                 0.45, 20.0F, true, List.of(), heavy ? 10 : 6, 0.0F, true, false);

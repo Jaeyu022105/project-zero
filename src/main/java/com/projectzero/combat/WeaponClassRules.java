@@ -33,7 +33,7 @@ public final class WeaponClassRules {
             PlayerAnim[] comboAnims
     ) {}
 
-    // TODO(claude-art): replace placeholder WeaponClass combo animations with per-class poses.
+    // comboAnims only feed MoveSetLoader.fallbackFor; the real per-class poses are in the moveset JSONs.
     public static Stats stats(WeaponClass wc) {
         return switch (wc) {
             case FIST -> new Stats(1, 2.0, 4, 2.6, 0.32, 3, false,
@@ -84,6 +84,14 @@ public final class WeaponClassRules {
             case TOOL -> new Stats(4, 6.0, 2, 3.0, 0.28, 5, false,
                     HitShape.arc(0.0, 100.0),
                     new PlayerAnim[]{PlayerAnim.WEAPON_AXE, PlayerAnim.WEAPON_SWORD});
+            // Rapier: fastest point work, long narrow reach, little poise. Katana: draw-cut speed with a
+            // longsword's bite. Their real moves live in data/projectzero/movesets/{rapier,katana}.json.
+            case RAPIER -> new Stats(2, 4.5, 4, 3.9, 0.46, 4, false,
+                    HitShape.line(0.70),
+                    new PlayerAnim[]{PlayerAnim.RAPIER_LUNGE});
+            case KATANA -> new Stats(3, 6.5, 3, 3.6, 0.40, 3, false,
+                    HitShape.arc(0.0, 120.0),
+                    new PlayerAnim[]{PlayerAnim.KATANA_DRAW});
         };
     }
 

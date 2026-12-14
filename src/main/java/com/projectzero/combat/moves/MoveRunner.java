@@ -370,7 +370,10 @@ public final class MoveRunner {
         // 2. Wind-up phase: soft lock-on, turn limit, step root motion.
         if (st.moveTick < st.windupTicks) {
             updateWindupFacing(player, st, move);
-            if (st.moveTick == st.windupTicks - 1 && Math.abs(move.step()) > 0.01) {
+            // Leaps spring halfway through the wind-up so the body is airborne when the blade comes down;
+            // every other move steps on the last wind-up tick, right into the strike.
+            int stepTick = LEAP_POSES.contains(move.pose()) ? st.windupTicks / 2 : st.windupTicks - 1;
+            if (st.moveTick == stepTick && Math.abs(move.step()) > 0.01) {
                 applyStepMotion(player, st, move);
             }
         }
@@ -448,6 +451,15 @@ public final class MoveRunner {
         st.attackYaw = yaw;
     }
 
+    /** Moves whose pose is a jump (owner playtest 2026-12-14): the step also lifts the body off the ground. */
+    private static final java.util.Set<PlayerAnim> LEAP_POSES = java.util.EnumSet.of(
+            PlayerAnim.SWORD_LEAP_CLEAVE, PlayerAnim.SPEAR_SKEWER, PlayerAnim.DAGGER_POUNCE);
+    private static final double LEAP_LIFT = 0.48;
+    /** Downward strikes whose blade ends in the ground in front of you. */
+    private static final java.util.Set<PlayerAnim> OVERHEAD_POSES = java.util.EnumSet.of(
+            PlayerAnim.SWORD_OVERHEAD, PlayerAnim.KATANA_OVERHEAD, PlayerAnim.SPEAR_OVERHEAD,
+            PlayerAnim.SLAM);
+
     private static void applyStepMotion(ServerPlayer player, State st, MoveDef move) {
         float rad = st.attackYaw * ((float) Math.PI / 180.0F);
         double fwdX = -Mth.sin(rad);
@@ -465,7 +477,8 @@ public final class MoveRunner {
         }
 
         double speed = move.step() * 0.42;
-        player.setDeltaMovement(cur.x * 0.5 + fwdX * speed, cur.y, cur.z * 0.5 + fwdZ * speed);
+        double up = LEAP_POSES.contains(move.pose()) && player.onGround() ? LEAP_LIFT : cur.y;
+        player.setDeltaMovement(cur.x * 0.5 + fwdX * speed, up, cur.z * 0.5 + fwdZ * speed);
         player.hurtMarked = true;
     }
 
@@ -475,6 +488,25 @@ public final class MoveRunner {
         level.playSound(null, player.getX(), player.getY() + 1.0, player.getZ(),
                 SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.PLAYERS,
                 0.45F + weight * 0.25F, 1.30F - weight * 0.60F);
+
+        // The swing meets the world (owner playtest 2026-12-14): mow the grass it passes through, ring off a
+        // wall it strikes before any enemy.
+        double reach = WeaponClassRules.effectiveReach(player, wc);
+        double nearest = Double.MAX_VALUE;
+        for (LivingEntity t : HitShapes.findTargets(player, move.shape(), reach, st.attackYaw)) {
+            nearest = Math.min(nearest, t.position().add(0, t.getBbHeight() * 0.5, 0).distanceTo(player.getEyePosition()) - t.getBbWidth() * 0.5);
+        }
+        if (!move.plunge()) {
+            com.projectzero.combat.hit.SlashEnvironment.cutPlants(player, move.shape(), reach, st.attackYaw, wc);
+            com.projectzero.combat.hit.SlashEnvironment.wallClang(player, move.shape(), reach, st.attackYaw, wc, nearest);
+            if (OVERHEAD_POSES.contains(move.pose()) && player.onGround()) {
+                // The blade finishes in the dirt: a small crack where its tip lands.
+                float r = st.attackYaw * ((float) Math.PI / 180.0F);
+                double d = Math.min(reach, 3.0) * 0.75;
+                com.projectzero.combat.hit.SlashEnvironment.crackGround(player.serverLevel(),
+                        player.getX() - Mth.sin(r) * d, player.getY() + 0.1, player.getZ() + Mth.cos(r) * d, 1.3);
+            }
+        }
 
         // Charged heavy overhead slam DISC shockwave (existing vanilla + Fx particles only).
         if (move.shape().kind() == HitShape.Kind.DISC && (st.charged || move.charged() || move.plunge())) {
@@ -514,6 +546,7 @@ public final class MoveRunner {
         }
         level.playSound(null, cx, cy, cz, SoundEvents.GENERIC_EXPLODE.value(), SoundSource.PLAYERS, 0.55F, 1.35F);
         HitJuice.groundImpact(player, new Vec3(cx, cy, cz), r * 3.0);
+        com.projectzero.combat.hit.SlashEnvironment.crackGround(level, cx, cy, cz, r * 0.85);
     }
 
     private static void performActiveSweep(ServerPlayer player, State st, WeaponClass wc, MoveDef move) {

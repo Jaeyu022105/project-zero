@@ -220,6 +220,13 @@ public final class ModCreativeTabs {
                         output.accept(ModItems.WYVERNHIDE_BOOTS.get());
                         output.accept(ModItems.WYVERN_BONE_SPEAR.get());
                         output.accept(ModItems.WYVERN_BONE_GREATSWORD.get());
+                        output.accept(ModItems.IRON_DAGGER.get());
+                        output.accept(ModItems.IRON_SHORTSWORD.get());
+                        output.accept(ModItems.IRON_SABRE.get());
+                        output.accept(ModItems.IRON_KATANA.get());
+                        output.accept(ModItems.IRON_RAPIER.get());
+                        output.accept(ModItems.IRON_SPEAR.get());
+                        output.accept(ModItems.IRON_GREATSWORD.get());
                         output.accept(ModItems.STILLWATER_DRAUGHT.get());
                         output.accept(ModMaterials.BRIAR_HEARTWOOD.get());
                         output.accept(ModItems.GUILD_HALL_CHARTER.get());

@@ -304,6 +304,29 @@ public final class ModItems {
     public static final RegistryObject<Item> WYVERN_BONE_GREATSWORD = ITEMS.register("wyvern_bone_greatsword",
             () -> new com.projectzero.mobs.wyvern.WyvernBoneWeaponItem(7, -3.0F, "tooltip.projectzero.wyvern_bone_greatsword"));
 
+    // ---- One forged weapon per weapon class (owner playtest 2026-12-14: every type its own moveset). ----
+    public static final RegistryObject<Item> IRON_DAGGER = ITEMS.register("iron_dagger",
+            () -> new net.minecraft.world.item.SwordItem(net.minecraft.world.item.Tiers.IRON, new Item.Properties()
+                    .attributes(net.minecraft.world.item.SwordItem.createAttributes(net.minecraft.world.item.Tiers.IRON, 1, -1.0F))));
+    public static final RegistryObject<Item> IRON_SHORTSWORD = ITEMS.register("iron_shortsword",
+            () -> new net.minecraft.world.item.SwordItem(net.minecraft.world.item.Tiers.IRON, new Item.Properties()
+                    .attributes(net.minecraft.world.item.SwordItem.createAttributes(net.minecraft.world.item.Tiers.IRON, 2, -1.8F))));
+    public static final RegistryObject<Item> IRON_SABRE = ITEMS.register("iron_sabre",
+            () -> new net.minecraft.world.item.SwordItem(net.minecraft.world.item.Tiers.IRON, new Item.Properties()
+                    .attributes(net.minecraft.world.item.SwordItem.createAttributes(net.minecraft.world.item.Tiers.IRON, 3, -2.3F))));
+    public static final RegistryObject<Item> IRON_KATANA = ITEMS.register("iron_katana",
+            () -> new net.minecraft.world.item.SwordItem(net.minecraft.world.item.Tiers.IRON, new Item.Properties()
+                    .attributes(net.minecraft.world.item.SwordItem.createAttributes(net.minecraft.world.item.Tiers.IRON, 3, -2.2F))));
+    public static final RegistryObject<Item> IRON_RAPIER = ITEMS.register("iron_rapier",
+            () -> new net.minecraft.world.item.SwordItem(net.minecraft.world.item.Tiers.IRON, new Item.Properties()
+                    .attributes(net.minecraft.world.item.SwordItem.createAttributes(net.minecraft.world.item.Tiers.IRON, 2, -1.6F))));
+    public static final RegistryObject<Item> IRON_SPEAR = ITEMS.register("iron_spear",
+            () -> new net.minecraft.world.item.SwordItem(net.minecraft.world.item.Tiers.IRON, new Item.Properties()
+                    .attributes(net.minecraft.world.item.SwordItem.createAttributes(net.minecraft.world.item.Tiers.IRON, 3, -2.6F))));
+    public static final RegistryObject<Item> IRON_GREATSWORD = ITEMS.register("iron_greatsword",
+            () -> new net.minecraft.world.item.SwordItem(net.minecraft.world.item.Tiers.IRON, new Item.Properties()
+                    .attributes(net.minecraft.world.item.SwordItem.createAttributes(net.minecraft.world.item.Tiers.IRON, 6, -3.0F))));
+
     // ---- Thornkeep & Act III story item ----
     public static final RegistryObject<Item> STILLWATER_DRAUGHT = ITEMS.register("stillwater_draught",
             com.projectzero.story.item.StillwaterDraughtItem::new);
