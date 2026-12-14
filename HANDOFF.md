@@ -6494,3 +6494,12 @@ Not compiled here (the sandbox can't reach maven.minecraftforge.net). Needs `bui
 **Remaining Recommendations**
 - Launch `runClient` to visually verify `forge:separate_transforms` on `hunters_road.json` (if Forge 52.1.0 rejects it on client load, swap to `{"parent":"projectzero:item/hunters_road_3d"}`), check `GuideBookScreen` alignment against `previews/2026-12-14/guide_book_mock.png`, and walk through Acceptance Checks 2–7.
 - Claude text pass: polish `dialogue.projectzero.association.receptionist.choice.reissue_guide` (`TODO(claude-text)`).
+
+### Session Log — 2026-12-14 (Claude: review of Gemini's guide book code, §27)
+
+Reviewed `7129582` against `prompts/gemini-hunters-road-guide.md`. Scope was kept (no art touched, only the three hooks plus two small read/grant helpers). Server side, claims, sync, rate limit and the screen layout match the prompt. Fixes:
+- **Seal could lock forever:** "No One Left Behind" (save both party members) and "Weighed" (judged in the Court) are outcomes a player can miss for good, and they counted toward Chapter II's seal. Secret entries are now bonus entries: `GuideChapter.sealEntries` skips them, `GuideService` seal claim and `done/total` use it. "Weighed" is marked `secret` in `02_hidden_test.json`.
+- **Story titles with the story off:** `TITLE` entries on story-only titles (`last_to_wake`, `court_survivor`, `thorn_climber`, `bait_that_bit`, `risen`) are now `storyOnly`, so they hide with `mainStory` false like the other story entries.
+- Text: receptionist reissue choice reads "I lost my copy of The Hunter's Road."
+
+Not compiled in the sandbox (no Forge Maven); needs a build on the owner's PC. Still unchecked in game: the `forge:separate_transforms` item model, screen alignment against the mock, glint/sparkle/stamp.

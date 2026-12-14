@@ -153,7 +153,7 @@ public final class GuideService {
                         chapterId, player.getGameProfile().getName());
                 return;
             }
-            List<GuideEntry> counted = chapter.countedEntries(storyEnabled);
+            List<GuideEntry> counted = chapter.sealEntries(storyEnabled);
             if (counted.isEmpty()) return;
             for (GuideEntry e : counted) {
                 if (!guide.isClaimed(e.fullKey(chapter.id()))) {
@@ -291,12 +291,12 @@ public final class GuideService {
                     int goal = Math.max(1, e.criterion().goal());
                     int prog = e.planned() ? 0 : (completed ? goal : Math.min(goal, Math.max(0, e.criterion().progress(player))));
 
-                    if (!e.planned()) {
+                    if (!e.planned() && !e.secret()) {
                         totalCount++;
                         if (completed) doneCount++;
                         if (!claimed) allClaimed = false;
-                        if (open && completed && !claimed) anyUnclaimed = true;
                     }
+                    if (!e.planned() && open && completed && !claimed) anyUnclaimed = true;
 
                     entryViews.add(new SyncGuidePacket.EntryView(
                             e.id(),

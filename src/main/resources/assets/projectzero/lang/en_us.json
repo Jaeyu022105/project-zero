@@ -2313,5 +2313,5 @@
   "guide.projectzero.notice.chapter_sealed": "Chapter sealed: %s",
   "guide.projectzero.notice.claimed": "Reward claimed: %s",
   "guide.projectzero.notice.reissued": "A clerk hands you a fresh copy of The Hunter's Road.",
-  "dialogue.projectzero.association.receptionist.choice.reissue_guide": "Replace lost Hunter's Road"
+  "dialogue.projectzero.association.receptionist.choice.reissue_guide": "I lost my copy of The Hunter's Road."
 }

@@ -48,13 +48,29 @@ public record GuideChapter(
         return out;
     }
 
-    /** Entries that count toward unlocking the chapter seal (visible and non-planned). */
+    /**
+     * Entries that can complete for this player (visible and non-planned). Secret entries are
+     * included here so they still get recorded, but they are bonus entries: see {@link #sealEntries}.
+     */
     public List<GuideEntry> countedEntries(boolean storyEnabled) {
         List<GuideEntry> out = new ArrayList<>(entries.size());
         for (GuideEntry e : entries) {
             if (e.planned()) continue;
             if (!storyEnabled && e.criterion().storyOnly()) continue;
             out.add(e);
+        }
+        return out;
+    }
+
+    /**
+     * Entries the chapter seal waits on: counted entries minus secret ones. Secret entries are
+     * optional story outcomes (saving both party members, being judged in the Court) that a player
+     * can miss for good, so they must never lock the seal (Claude review 2026-12-14).
+     */
+    public List<GuideEntry> sealEntries(boolean storyEnabled) {
+        List<GuideEntry> out = new ArrayList<>(entries.size());
+        for (GuideEntry e : countedEntries(storyEnabled)) {
+            if (!e.secret()) out.add(e);
         }
         return out;
     }

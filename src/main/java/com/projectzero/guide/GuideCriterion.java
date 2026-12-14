@@ -51,6 +51,15 @@ public interface GuideCriterion {
             "ysolde_cured"
     );
 
+    /** Titles only the main story grants (story titles), so a TITLE entry on one is story-only. */
+    Set<String> STORY_ONLY_TITLES = Set.of(
+            "projectzero:last_to_wake",
+            "projectzero:court_survivor",
+            "projectzero:thorn_climber",
+            "projectzero:bait_that_bit",
+            "projectzero:risen"
+    );
+
     GuideCriterion PLANNED = new GuideCriterion() {
         @Override public boolean met(ServerPlayer player) { return false; }
         @Override public int progress(ServerPlayer player) { return 0; }
@@ -252,7 +261,7 @@ public interface GuideCriterion {
         @Override public boolean met(ServerPlayer p) { return TitleService.get(p).hasUnlocked(titleId); }
         @Override public int progress(ServerPlayer p) { return met(p) ? 1 : 0; }
         @Override public int goal() { return 1; }
-        @Override public boolean storyOnly() { return false; }
+        @Override public boolean storyOnly() { return STORY_ONLY_TITLES.contains(titleId.toString()); }
     }
 
     record LevelCriterion(int count) implements GuideCriterion {
