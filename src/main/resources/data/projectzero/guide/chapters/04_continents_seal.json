@@ -1,0 +1,75 @@
+{
+  "id": "continents_seal",
+  "order": 4,
+  "numeral": "IV",
+  "icon": 3,
+  "planned": true,
+  "title": "guide.projectzero.chapter.continents_seal.title",
+  "band": "guide.projectzero.chapter.continents_seal.band",
+  "intro": "guide.projectzero.chapter.continents_seal.intro",
+  "unlock_any": [
+    {
+      "type": "LEVEL",
+      "count": 45
+    }
+  ],
+  "seal_reward": {},
+  "entries": [
+    {
+      "id": "grand_station",
+      "criterion": {
+        "type": "PLANNED"
+      },
+      "reward": {}
+    },
+    {
+      "id": "varghast",
+      "criterion": {
+        "type": "PLANNED"
+      },
+      "reward": {}
+    },
+    {
+      "id": "trimaw",
+      "criterion": {
+        "type": "PLANNED"
+      },
+      "reward": {}
+    },
+    {
+      "id": "nithrak",
+      "criterion": {
+        "type": "PLANNED"
+      },
+      "reward": {}
+    },
+    {
+      "id": "the_coil",
+      "criterion": {
+        "type": "PLANNED"
+      },
+      "reward": {}
+    },
+    {
+      "id": "glasswing",
+      "criterion": {
+        "type": "PLANNED"
+      },
+      "reward": {}
+    },
+    {
+      "id": "the_seal",
+      "criterion": {
+        "type": "PLANNED"
+      },
+      "reward": {}
+    },
+    {
+      "id": "wings_out",
+      "criterion": {
+        "type": "PLANNED"
+      },
+      "reward": {}
+    }
+  ]
+}

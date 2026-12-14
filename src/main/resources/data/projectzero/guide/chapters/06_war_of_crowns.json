@@ -1,0 +1,54 @@
+{
+  "id": "war_of_crowns",
+  "order": 6,
+  "numeral": "VI",
+  "icon": 5,
+  "planned": true,
+  "title": "guide.projectzero.chapter.war_of_crowns.title",
+  "band": "guide.projectzero.chapter.war_of_crowns.band",
+  "intro": "guide.projectzero.chapter.war_of_crowns.intro",
+  "unlock_any": [
+    {
+      "type": "LEVEL",
+      "count": 100
+    }
+  ],
+  "seal_reward": {},
+  "entries": [
+    {
+      "id": "the_ceiling",
+      "criterion": {
+        "type": "PLANNED"
+      },
+      "reward": {}
+    },
+    {
+      "id": "paragon",
+      "criterion": {
+        "type": "PLANNED"
+      },
+      "reward": {}
+    },
+    {
+      "id": "ancient_dragon",
+      "criterion": {
+        "type": "PLANNED"
+      },
+      "reward": {}
+    },
+    {
+      "id": "nine_crowns",
+      "criterion": {
+        "type": "PLANNED"
+      },
+      "reward": {}
+    },
+    {
+      "id": "the_choice",
+      "criterion": {
+        "type": "PLANNED"
+      },
+      "reward": {}
+    }
+  ]
+}

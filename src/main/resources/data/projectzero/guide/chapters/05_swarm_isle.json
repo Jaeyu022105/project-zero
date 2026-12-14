@@ -1,0 +1,47 @@
+{
+  "id": "swarm_isle",
+  "order": 5,
+  "numeral": "V",
+  "icon": 4,
+  "planned": true,
+  "title": "guide.projectzero.chapter.swarm_isle.title",
+  "band": "guide.projectzero.chapter.swarm_isle.band",
+  "intro": "guide.projectzero.chapter.swarm_isle.intro",
+  "unlock_any": [
+    {
+      "type": "LEVEL",
+      "count": 70
+    }
+  ],
+  "seal_reward": {},
+  "entries": [
+    {
+      "id": "the_break",
+      "criterion": {
+        "type": "PLANNED"
+      },
+      "reward": {}
+    },
+    {
+      "id": "joint_raid",
+      "criterion": {
+        "type": "PLANNED"
+      },
+      "reward": {}
+    },
+    {
+      "id": "brood_queen",
+      "criterion": {
+        "type": "PLANNED"
+      },
+      "reward": {}
+    },
+    {
+      "id": "tidewing",
+      "criterion": {
+        "type": "PLANNED"
+      },
+      "reward": {}
+    }
+  ]
+}

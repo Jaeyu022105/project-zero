@@ -6385,3 +6385,16 @@ texture showing when armour is worn. Not compiled in the sandbox (no route to ma
 **Remaining Recommendations**
 - Claude art pass: replace `WyrmPlaceholderRenderer` with the 6 bespoke models/textures/animations reading `moveState`, `wingReach`, `surfaceFrame.surfaceTiltQuaternion`, neck/tail spring chains, `specialFlashTicks`, and `SerpentSegmentEntity` positions; draw 16×16 icons for `drake_scale` and `serpent_scale`; polish `notes.projectzero.*` copy.
 - In-game client playtest of all 6 kinds via `/pz wyrm spawn <kind>` and `/pz wyrm info` in caves, marshes, cliffs, and open skies.
+
+### Session Log — 2026-12-14 (Claude: The Hunter's Road guide book — art, chapter data, text, Gemini prompt; §27)
+
+**Context:** Jaime asked for a custom in-game guide book for the playthrough that shows the player's advancements and gives a reward per completed one. Design is DESIGN-DOCUMENT §27 (rewards are a proposal awaiting Jaime). Code goes to Gemini via `prompts/gemini-hunters-road-guide.md` (in the project files folder, not the repo).
+
+**Changes Made (no Java):**
+- `tools/textures/hunters_road_book.py` draws: `textures/item/hunters_road.png` (16×16 icon), `textures/item/hunters_road_3d.png` (32×32, for the 3D in-hand book), `textures/gui/guide/book.png` (512×256: 300×190 open spread at 0,0 + every UI sprite; the script prints the sprite table), `textures/gui/guide/chapter_icons.png` (7 icons, 24×24, one row, order I, II, III, IV, V, VI, Records).
+- Models: `models/item/hunters_road_3d.json` (closed book with brass corners, page block and ribbon tail) and `models/item/hunters_road.json` (`forge:separate_transforms`: flat icon in GUI and item frames, 3D in hands/on the ground). Hand angles are guesses until checked in game.
+- Data: `data/projectzero/guide/chapters/*.json`, 7 chapters / 53 entries (I-III and Field Records live, IV-VI `planned` with `PLANNED` criteria). Schema is defined in the Gemini prompt; criterion types: `STORY_STEP`, `STORY_ACT`, `FLAG`, `FLAGS_ALL`, `TITLE`, `LEVEL`, `MILESTONE`, `KILL_ANY`, `NOTES_PAGES`, `GUILD_MEMBER`, `SECT_RANK`, `GUIDE_COUNTER`, `PLANNED`.
+- Lang: `guide.projectzero.*` chapter/entry/UI/notice text and `item.projectzero.hunters_road` in `en_us.json`.
+- Mock of the finished screen for the builder: `previews/2026-12-14/guide_book_mock.png` (project files).
+
+**Not done / needs:** everything in Java (loader, player data, criteria, claim packet, screen, item, hooks). Not compiled: nothing here is code, but the item model's `forge:separate_transforms` loader and the textures only get checked once the item is registered.

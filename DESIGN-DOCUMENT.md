@@ -1549,3 +1549,50 @@ The owner remembered asking for bigger world boss arenas (§16i part 4: world bo
 4. Claude after each: poses and the hit reaction (1), smith and work loop poses (2), all creature models (3), then 3D weapons, 3D armor and the hand fix.
 
 **Open questions for the owner:** which new kinds become mounts; the guild founding fee.
+
+---
+
+## 27. The Hunter's Road: the playthrough guide book (owner idea 2026-12-14) **[Planned]**; art and chapter data **[Built]** by Claude
+
+Owner, 2026-12-14: "a custom book as a guide for the playthrough where people can see their advancements and maybe after completing one gain a reward." Our take: **The Hunter's Road** (`projectzero:hunters_road`), a field guide the Association hands to new hunters. The System writes into it too: an entry fills with cyan ink when you complete it, and you press its seal to claim the reward. It is the road of §16i and the acts of §24b in one place, so a player always knows what comes next.
+
+### 27a. How it works
+
+- **The book is a key, not the save.** Progress and claims live on the player (`projectzero:guide`), copied on death and respawn. Every player gets the book on first join (in the shed spawn too). A lost copy is reissued by any Association receptionist, free, or with `/pz guide`.
+- **Right-click opens a two-page book** (art: `textures/gui/guide/book.png`, mock: `previews/2026-12-14/guide_book_mock.png`). Left page: the chapter (numeral, icon, name, rank band, `done / total`, entry list with a state icon each). Right page: the chosen entry (title, flavour text, HOW, progress bar, reward slots, **CLAIM** seal). Cloth ribbon tabs on the right edge switch chapters; arrows at the bottom corners page through long lists. Page-turn sound; the game does not pause.
+- **Entry states:** locked (padlock, `???`), open (hollow diamond), ready (glowing cyan diamond + sparkle, reward unclaimed), recorded (filled diamond with a check, and a cyan "recorded" stamp over the right page).
+- **No spoilers:** a chapter's entries show only once the chapter unlocks. Secret entries stay `???` until done. Planned chapters (IV-VI) show their name under a wax seal ("The ink has not dried.") so the player sees the road ahead without its contents.
+- **Claiming is manual** (press the seal) so a full inventory never eats a reward; anything that doesn't fit drops at the player's feet. The book item glints while a reward is waiting. Completing every entry in a chapter unlocks its **chapter seal** reward.
+- **Retroactive:** on login and when the book opens, every criterion is checked, so existing saves fill in at once.
+- **Story off:** with `projectzero:mainStory` false, story-only entries are hidden and don't count toward the chapter seal.
+- Chapter and entry data is JSON (`data/projectzero/guide/chapters/*.json`, written by Claude), text in `en_us.json` under `guide.projectzero.*`. New content adds entries without code; a planned entry becomes live by changing its `PLANNED` criterion.
+
+### 27b. Chapters (from §24b and §16i)
+
+| # | Chapter | Opens | Entries |
+|---|---|---|---|
+| I | The Weakest Hunter (E, 1-15) | always | The Shed, Paper Proof, First Job, Through the Gate, Splinter of the System, Know Your Prey, Fifty Down, Ten Steps Up |
+| II | The Hidden Test (E-D, 10-30) | Act I done or level 10 | A Cough in the Night, Strangers With Swords, The Door Behind the Boss, Weighed, No One Left Behind (secret), Ten Doors, Something Bigger, A Tower in the Thorns, Thirty Steps Up |
+| III | Rise Through the Ranks (D-B, 30-50) | Act II done or level 30 | Thornkeep, Stillwater, Red Sky, Bait That Bit (secret), The Proving, B Rank, Under a Banner, Next Stop, Lord of the Land, Sky Bond, Mist Disciple |
+| IV | The Continent's Seal (B-A, 45-80) | sealed (planned) | the capital by train, the five world beasts, the seal, flying out |
+| V | The Swarm Isle (A, 70-100) | sealed (planned) | the break, the joint raid, the Brood Queen, the Tidewing |
+| VI | The War of Crowns (S+, 100+) | sealed (planned) | past the ceiling, Paragon, an ancient dragon, the nine Crowns, the choice |
+| R | Field Records | always | 100 and 1,000 kills, 10 bosses, 50 gates, 10 and 25 Notes pages, first reroll, 25 parries |
+
+### 27c. Rewards (proposal, owner to approve)
+
+Rules: the guide **never gives XP** (levels stay earned in fights and story) and story entries pay less than the story step already does. Entries give Marks and useful consumables from things we already have; each chapter seal gives **+1 free stat point** and one bigger item.
+
+| Chapter | Entry rewards | Chapter seal |
+|---|---|---|
+| I | 4 bread; 50 / 75 / 100 Marks; Regional Map + 50; Awakening Shard; Sun Oil; 3 cooked beast meat | +1 stat point, Hunter's Pack, 150 Marks |
+| II | 50 Marks ×3; 2 Mana Crystal Shards; Clear Breath Pill; Steady Root Pill + 150; 3 shards + 100; Frost Oil; 200 Marks | +1 stat point, 2 Awakening Shards, 250 Marks |
+| III | 150 / 300 / 400 / 150 / 100 Marks; Light Body Pill; Blight Oil + 100; Awakening Shard + 200; 5 shards + 250; Wyvern Saddle; 2 Clear Breath Pills | +1 stat point, Hunter Charm, 500 Marks |
+| R | 50-300 Marks; 2 Sun Oil; Awakening Shard | 300 Marks |
+| IV-VI | set when those chapters are built | |
+
+### 27d. Build order
+
+1. **[Built] Claude:** art (`tools/textures/hunters_road_book.py`: item icon, 3D hand model, GUI sheet, chapter icons), chapter JSONs, all page text.
+2. **[Planned] Gemini, code only:** `prompts/gemini-hunters-road-guide.md` (loader, criteria, player data, sync, claim packet, book item and screen from the art sheet, hooks for train rides / wyvern taming / parries, first-join give and reissue, `/pz guide`).
+3. **Claude after:** screen polish against the mock, text pass, then fill chapters IV-VI as their content lands.
