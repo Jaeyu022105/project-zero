@@ -2331,5 +2331,17 @@
   "item.projectzero.iron_scythe": "Iron Scythe",
   "item.projectzero.leather_whip": "Leather Whip",
   "item.projectzero.iron_warhammer": "Iron Warhammer",
-  "dialogue.projectzero.association.receptionist.choice.reissue_guide": "I lost my copy of The Hunter's Road."
+  "dialogue.projectzero.association.receptionist.choice.reissue_guide": "I lost my copy of The Hunter's Road.",
+  "block.projectzero.gloomhollow_wyvern_egg": "Gloomhollow Wyvern Egg",
+  "item.projectzero.gloomhollow_wyvern_egg": "Gloomhollow Wyvern Egg",
+  "block.projectzero.reedmire_wyvern_egg": "Reedmire Wyvern Egg",
+  "item.projectzero.reedmire_wyvern_egg": "Reedmire Wyvern Egg",
+  "block.projectzero.rimecrest_wyvern_egg": "Rimecrest Wyvern Egg",
+  "item.projectzero.rimecrest_wyvern_egg": "Rimecrest Wyvern Egg",
+  "block.projectzero.cragback_drake_egg": "Cragback Drake Egg",
+  "item.projectzero.cragback_drake_egg": "Cragback Drake Egg",
+  "block.projectzero.cinderhorn_drake_egg": "Cinderhorn Drake Egg",
+  "item.projectzero.cinderhorn_drake_egg": "Cinderhorn Drake Egg",
+  "block.projectzero.stormthread_serpent_egg": "Stormthread Serpent Egg",
+  "item.projectzero.stormthread_serpent_egg": "Stormthread Serpent Egg"
 }

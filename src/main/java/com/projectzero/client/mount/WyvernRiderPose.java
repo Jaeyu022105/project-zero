@@ -31,10 +31,18 @@ public final class WyvernRiderPose {
     @SubscribeEvent(priority = EventPriority.LOW)
     public static void onPre(RenderPlayerEvent.Pre event) {
         Player player = event.getEntity();
-        if (!(player.getVehicle() instanceof YoungWyvernEntity wyvern)) return;
         float pt = event.getPartialTick();
-        float heading = Mth.rotLerp(pt, wyvern.yBodyRotO, wyvern.yBodyRot);
-        Quaternionf tilt = wyvern.bodyTilt(pt, heading);
+        float heading;
+        Quaternionf tilt;
+        if (player.getVehicle() instanceof YoungWyvernEntity wyvern) {
+            heading = Mth.rotLerp(pt, wyvern.yBodyRotO, wyvern.yBodyRot);
+            tilt = wyvern.bodyTilt(pt, heading);
+        } else if (player.getVehicle() instanceof com.projectzero.mobs.drake.AbstractWyrmEntity wyrm) {
+            heading = Mth.rotLerp(pt, wyrm.yBodyRotO, wyrm.yBodyRot);
+            tilt = wyrm.bodyTilt(pt, heading);
+        } else {
+            return;
+        }
         if (tilt.x == 0.0F && tilt.y == 0.0F && tilt.z == 0.0F) return;
         // World rotation = Ry(-heading) * tilt * Ry(heading), around the hips on the saddle.
         Quaternionf world = new Quaternionf().rotationY(-heading * Mth.DEG_TO_RAD).mul(tilt)

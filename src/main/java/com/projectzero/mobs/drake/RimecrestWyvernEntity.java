@@ -60,13 +60,14 @@ public class RimecrestWyvernEntity extends AbstractWyrmEntity {
     protected void registerGoals() {
         this.goalSelector.addGoal(6, new LookAtPlayerGoal(this, Player.class, 24.0F));
         this.targetSelector.addGoal(1, new HurtByTargetGoal(this));
-        this.targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, 16, true, false, null));
+        this.targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, 16, true, false, this::canAutoAggroPlayer));
     }
 
     @Override
     public void aiStep() {
         super.aiStep();
         if (this.level().isClientSide()) return;
+        if (this.isVehicle()) return;
 
         if (patrolAnchor == null) {
             patrolAnchor = this.position();

@@ -54,13 +54,14 @@ public class ReedmireWyvernEntity extends AbstractWyrmEntity {
     public void aiStep() {
         super.aiStep();
         if (this.level().isClientSide()) return;
+        if (this.isVehicle()) return;
 
         LivingEntity target = this.getTarget();
-        if (target == null || !target.isAlive()) {
+        if (!isTamed() && (target == null || !target.isAlive())) {
             // Half-submerged ambush wait: wake when a player enters 14 blocks.
             List<Player> nearby = this.level().getEntitiesOfClass(Player.class,
                     this.getBoundingBox().inflate(WyrmRules.REEDMIRE_AMBUSH_RADIUS),
-                    p -> p.isAlive() && !p.isCreative() && !p.isSpectator());
+                    p -> p.isAlive() && !p.isCreative() && !p.isSpectator() && canAutoAggroPlayer(p));
             if (!nearby.isEmpty()) {
                 this.setTarget(nearby.get(0));
             }

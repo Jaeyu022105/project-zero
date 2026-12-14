@@ -53,4 +53,14 @@ public final class ModBlockEntities {
                     () -> BlockEntityType.Builder.of(
                             com.projectzero.guilds.GuildChestBlockEntity::new,
                             ModBlocks.GUILD_CHEST.get()).build(null));
+
+    public static final RegistryObject<BlockEntityType<com.projectzero.mobs.drake.WyrmEggBlockEntity>> WYRM_EGG =
+            BLOCK_ENTITIES.register("wyrm_egg",
+                    () -> BlockEntityType.Builder.of(com.projectzero.mobs.drake.WyrmEggBlockEntity::new,
+                            ModBlocks.GLOOMHOLLOW_WYVERN_EGG.get(),
+                            ModBlocks.REEDMIRE_WYVERN_EGG.get(),
+                            ModBlocks.RIMECREST_WYVERN_EGG.get(),
+                            ModBlocks.CRAGBACK_DRAKE_EGG.get(),
+                            ModBlocks.CINDERHORN_DRAKE_EGG.get(),
+                            ModBlocks.STORMTHREAD_SERPENT_EGG.get()).build(null));
 }
