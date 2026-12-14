@@ -78,11 +78,34 @@ public class AnimatedPlayerModel extends PlayerModel<AbstractClientPlayer> {
             t = attackTime;
         }
         if (keys != null && !vanillaShieldBlock) applyPose(keys, t, PlayerPoses.weight(t, keys), left);
+        applyHeavyCarry(player, keys == null && !vanillaShieldBlock, left);
         applyHunterShieldGuard(player, v, partial);
         applyBountySlipHold(player);
         copySkins();
         applyJoints();
         if (isBlade(player.getMainHandItem())) BladeTrail.recordWorld(this, player, partial);
+    }
+
+    /** Smoothed blend into the heavy-blade carry stances, per player: {rest weight, drag weight}. */
+    private static final java.util.Map<AbstractClientPlayer, float[]> CARRY = new java.util.WeakHashMap<>();
+
+    /** Heavy two-handed blades rest on the shoulder when idle or walking and trail low behind when sprinting (§26a). */
+    private void applyHeavyCarry(AbstractClientPlayer player, boolean free, boolean left) {
+        HeavyCarry carry = free ? HeavyCarry.of(player) : HeavyCarry.NONE;
+        float[] w = CARRY.computeIfAbsent(player, k -> new float[2]);
+        w[0] += ((carry == HeavyCarry.RESTING ? 1F : 0F) - w[0]) * 0.15F;
+        w[1] += ((carry == HeavyCarry.DRAGGING ? 1F : 0F) - w[1]) * 0.15F;
+        if (!free || (w[0] <= 0.01F && w[1] <= 0.01F)) return;
+        // Only the arms carry: keep the walk/run legs, torso pitch and the off arm's natural swing.
+        float rl = rightLeg.xRot, ll = leftLeg.xRot, bx = body.xRot;
+        ModelPart off = left ? rightArm : leftArm;
+        float ox = off.xRot;
+        if (w[0] > 0.01F) applyPose(PlayerPoses.CARRY_REST, 0.5F, w[0], left);
+        if (w[1] > 0.01F) applyPose(PlayerPoses.CARRY_DRAG, 0.5F, w[1], left);
+        rightLeg.xRot = rl;
+        leftLeg.xRot = ll;
+        body.xRot = bx;
+        off.xRot = ox;
     }
 
     private void applyBountySlipHold(AbstractClientPlayer player) {

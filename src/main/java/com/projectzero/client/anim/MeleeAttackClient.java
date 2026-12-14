@@ -223,15 +223,21 @@ public final class MeleeAttackClient {
             } else {
                 holdTicks++;
                 if (holdTicks == HEAVY_HOLD_TICKS && activeMove == null) {
-                    // Show heavy charge anticipation pose while holding (TODO(claude-art): charge cue pose).
+                    // The blade goes back over the shoulder and down the back (PlayerPoses.HEAVY_CHARGE).
                     chargePoseStarted = true;
                     ClientSkillVisuals.add(player.getId(), ClientSkillVisuals.Kind.ANIM.ordinal(),
                             PlayerAnim.HEAVY_CHARGE.ordinal(), 60);
                 }
                 if (holdTicks == CHARGED_HOLD_TICKS && !playedChargeCue) {
                     playedChargeCue = true;
-                    // TODO(claude-art): charged heavy visual cue hook (sound cue uses existing vanilla chime).
+                    // Fully charged: a chime and a ring of sparks rising round the stance.
                     player.playSound(SoundEvents.AMETHYST_BLOCK_CHIME, 0.75F, 1.35F);
+                    for (int i = 0; i < 14; i++) {
+                        double a = i * (Math.PI * 2.0 / 14.0);
+                        player.level().addParticle(net.minecraft.core.particles.ParticleTypes.ENCHANTED_HIT,
+                                player.getX() + Math.cos(a) * 0.7, player.getY() + 0.1, player.getZ() + Math.sin(a) * 0.7,
+                                Math.cos(a) * 0.04, 0.18, Math.sin(a) * 0.04);
+                    }
                 }
             }
         }

@@ -120,8 +120,55 @@ public final class PlayerAnimEvents {
             pose.mulPose(Axis.ZP.rotationDegrees(-side * ms.fly(partial) * ms.flySpeed(partial) * 14F));
             pose.mulPose(Axis.YP.rotationDegrees(yaw));
         }
+        applySoulsBodyMotion(p, pose, partial);
         float land = MoveState.of(p).land(partial) * MoveState.of(p).landPower;
         if (land > 0.01F) pose.scale(1F + land * 0.05F, 1F - land * 0.09F, 1F + land * 0.05F);
+    }
+
+    /** Last horizontal roll direction per player, so the tumble keeps its axis when movement stalls. */
+    private static final Map<Player, float[]> ROLL_DIR = new WeakHashMap<>();
+
+    /**
+     * Whole-body motion the limb poses can't do (§26a): HEAVY_SPIN turns the body once round between its
+     * wind-up and the end of the active frames, and DODGE_ROLL tumbles the body forward round the hips in
+     * the direction you are moving (position delta, so it works for other players too).
+     */
+    private static void applySoulsBodyMotion(AbstractClientPlayer p, PoseStack pose, float partial) {
+        ClientSkillVisuals.Visual v = ClientSkillVisuals.find(p.getId(), ClientSkillVisuals.Kind.ANIM);
+        if (v == null) return;
+        PlayerAnim anim = PlayerAnim.byId(v.rgb);
+        float t = v.progress(partial);
+        if (anim == PlayerAnim.HEAVY_SPIN) {
+            float f = smoothStep(Mth.clamp((t - 0.30F) / 0.32F, 0F, 1F));
+            // Right to left round the front, the way the blade travels.
+            if (f > 0F && f < 1F) pose.mulPose(Axis.YP.rotationDegrees(360F * f));
+        } else if (anim == PlayerAnim.DODGE_ROLL) {
+            float[] dir = ROLL_DIR.computeIfAbsent(p, k -> new float[2]);
+            double dx = p.getX() - p.xo, dz = p.getZ() - p.zo;
+            double len = Math.sqrt(dx * dx + dz * dz);
+            if (len > 0.02) {
+                dir[0] = (float) (dx / len);
+                dir[1] = (float) (dz / len);
+            } else if (dir[0] == 0F && dir[1] == 0F) {
+                float yaw = p.getYRot() * Mth.DEG_TO_RAD;
+                dir[0] = -Mth.sin(yaw);
+                dir[1] = Mth.cos(yaw);
+            }
+            float f = smoothStep(Mth.clamp((t - 0.06F) / 0.80F, 0F, 1F));
+            if (f <= 0F || f >= 1F) return;
+            float angle = Mth.TWO_PI * f;
+            float hip = 0.56F;
+            // Head toward the move direction: the axis is up x dir. Sinks a little so the ball meets the ground.
+            pose.translate(0.0, hip - 0.30F * Mth.sin(angle * 0.5F), 0.0);
+            pose.mulPose(new org.joml.Quaternionf().fromAxisAngleRad(dir[1], 0F, -dir[0], angle));
+            pose.translate(0.0, -hip, 0.0);
+        } else {
+            ROLL_DIR.remove(p);
+        }
+    }
+
+    private static float smoothStep(float x) {
+        return x * x * (3F - 2F * x);
     }
 
     @SubscribeEvent

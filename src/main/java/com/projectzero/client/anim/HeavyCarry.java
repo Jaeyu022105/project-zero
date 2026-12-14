@@ -13,8 +13,8 @@ import net.minecraft.world.entity.player.Player;
  * so Claude's future idle/sprint poses can read shoulder-resting vs dragging states
  * (DESIGN-DOCUMENT.md §26a, Task 3).
  *
- * <p>TODO(claude-art): read {@link #of(Player)} inside {@code AnimatedPlayerModel} / {@code PlayerPoses}
- * to draw shoulder-resting and dragging heavy-weapon carry poses.
+ * <p>{@code AnimatedPlayerModel.applyHeavyCarry} reads it to blend in {@code PlayerPoses.CARRY_REST} and
+ * {@code CARRY_DRAG}.
  */
 public enum HeavyCarry {
     NONE,

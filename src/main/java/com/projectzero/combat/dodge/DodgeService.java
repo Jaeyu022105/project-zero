@@ -118,7 +118,6 @@ public final class DodgeService {
         level.sendParticles(ParticleTypes.CLOUD, player.getX(), player.getY() + 0.15, player.getZ(),
                 backstep ? 4 : 7, 0.25, 0.08, 0.25, 0.04);
 
-        // TODO(claude-art): dedicated DODGE_ROLL / BACKSTEP full-body animations (mapped to DASH placeholder).
         PlayerAnim anim = backstep ? PlayerAnim.BACKSTEP : PlayerAnim.DODGE_ROLL;
         ModNetwork.sendToTrackingAndSelf(player, new SkillVisualPacket(player.getId(),
                 ClientSkillVisuals.Kind.ANIM.ordinal(), anim.ordinal(), spec.durationTicks()));
