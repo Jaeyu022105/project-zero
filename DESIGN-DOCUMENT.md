@@ -1579,7 +1579,7 @@ Owner, 2026-12-14: "a custom book as a guide for the playthrough where people ca
 | VI | The War of Crowns (S+, 100+) | sealed (planned) | past the ceiling, Paragon, an ancient dragon, the nine Crowns, the choice |
 | R | Field Records | always | 100 and 1,000 kills, 10 bosses, 50 gates, 10 and 25 Notes pages, first reroll, 25 parries |
 
-### 27c. Rewards (proposal, owner to approve)
+### 27c. Rewards (owner approved 2026-12-14)
 
 Rules: the guide **never gives XP** (levels stay earned in fights and story) and story entries pay less than the story step already does. Entries give Marks and useful consumables from things we already have; each chapter seal gives **+1 free stat point** and one bigger item.
 
