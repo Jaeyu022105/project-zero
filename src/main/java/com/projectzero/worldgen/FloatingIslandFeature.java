@@ -31,6 +31,7 @@ public class FloatingIslandFeature extends Feature<NoneFeatureConfiguration> {
         RandomSource r = ctx.random();
         // Islands belong to the Skyfall Isles alone: skip any that would hang over a neighbouring biome.
         BlockPos o = ctx.origin();
+        if (com.projectzero.worldgen.civ.TownZones.touchesTown(ctx, o, REACH)) return false;
         for (int i = 0; i < 8; i++) {
             double a = i * Math.PI / 4;
             BlockPos edge = o.offset((int) Math.round(Math.cos(a) * (REACH + 6)), 0, (int) Math.round(Math.sin(a) * (REACH + 6)));

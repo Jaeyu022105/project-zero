@@ -41,7 +41,8 @@ public final class SettlementVegetationGuard {
 
     private static final int TILE_MARGIN = 1;
     private static final int BELOW_GROUND = 3;
-    private static final int ABOVE_GROUND = 44;
+    /** High enough for a giant elder tree's crown (trunk up to 40, leaf clouds above it). */
+    private static final int ABOVE_GROUND = 64;
     private static final int MAX_TREE_LOGS = 6000;
     private static final int MAX_CANOPY = 16000;
     private static final int CANOPY_REACH = 8;

@@ -6385,3 +6385,23 @@ texture showing when armour is worn. Not compiled in the sandbox (no route to ma
 **Remaining Recommendations**
 - Claude art pass: replace `WyrmPlaceholderRenderer` with the 6 bespoke models/textures/animations reading `moveState`, `wingReach`, `surfaceFrame.surfaceTiltQuaternion`, neck/tail spring chains, `specialFlashTicks`, and `SerpentSegmentEntity` positions; draw 16×16 icons for `drake_scale` and `serpent_scale`; polish `notes.projectzero.*` copy.
 - In-game client playtest of all 6 kinds via `/pz wyrm spawn <kind>` and `/pz wyrm info` in caves, marshes, cliffs, and open skies.
+
+### Session Log — 2026-12-14 (Claude: keep giant features out of towns)
+
+**Context & Direction Check**
+- Jaime's spawn-town screenshot: elder tree leaf clouds with glow-berry vines floating over and in the village. Jaime suggested clearing everything above the village that isn't part of it, or only placing villages where Elderwood, floating islands etc. can't interfere. Did both halves that matter: towns avoid the Elderwood, and big features refuse to generate where they could touch a town.
+
+**Changes Made**
+- New `worldgen/civ/TownZones.touchesTown(ctx, origin, reach)`: town structure references in the chunks under a feature, cached town plans (the spawn town is planned before its chunks generate), and Tier 2-4 slices beyond vanilla reach. `AncientGateFeature` now uses it (moved out of its private helper).
+- `ElderTreeFeature`, `FloatingIslandFeature`, `SkyFragmentFeature`, `SkyArchFeature` skip spots that touch a town.
+- `FrontierTownStructure.isAllowedTemperateBiome` rejects the Elderwood, so the spawn-town search and planner site checks avoid it.
+- `SettlementVegetationGuard.ABOVE_GROUND` 44 -> 64 so an elder tree crown is in reach when a town is cleared.
+- Likely root cause: elder trees in a dense Elderwood touch each other's roots, so the guard's whole-tree walk exceeds `MAX_TREE_LOGS` and leaves the tree, then only trims the leaves over town columns, leaving cut-off leaf clouds.
+
+**Verification Executed**
+- Not compiled (no maven.minecraftforge.net here). No planner geometry changed, so the offline harness wasn't rerun.
+
+**Remaining Recommendations**
+1. Build and make a fresh world: the spawn town should sit in plains/forest/savanna/taiga, with no elder trees, sky islands, fragments or gates inside it. Existing towns keep their blocks.
+
+---
