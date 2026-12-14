@@ -46,6 +46,22 @@ public final class GuildRules {
     /** Pending invite expiration (2 minutes). */
     public static final long INVITE_TIMEOUT_TICKS = 20L * 120L;
 
+    /** Pending guild application expiration (3 in-game days = 72,000 ticks, §26b). */
+    public static final long APPLICATION_EXPIRE_TICKS = 3L * 24_000L;
+
+    /** Delay before an NPC guild master answers a player's application (1 in-game hour = 1,000 ticks, §26b). */
+    public static final long NPC_APPLICATION_REPLY_TICKS = 1_000L;
+
+    /** Cooldown after leaving a guild before joining another (1 in-game day = 24,000 ticks, §26b). */
+    public static final long LEAVE_COOLDOWN_TICKS = 24_000L;
+
+    /** Max length of a guild motto shown in the directory (§26b). */
+    public static final int MOTTO_MAX_LEN = 60;
+
+    /** Personal guild XP thresholds to rise inside an NPC guild: Recruit -> Member -> Officer (§26b). */
+    public static final long NPC_RANK_MEMBER_XP = 300L;
+    public static final long NPC_RANK_OFFICER_XP = 1_200L;
+
     /** Guild XP awarded when a member clears a floor boss (e.g. Thornkeep). */
     public static final long FLOOR_BOSS_XP = 350L;
 

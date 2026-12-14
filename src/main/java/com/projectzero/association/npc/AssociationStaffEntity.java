@@ -69,7 +69,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * Stands at its saved home post, cannot be pushed or harmed in survival, never despawns,
  * and talks to players through the server-driven {@link DialogueSpeaker} framework.
  */
-public class AssociationStaffEntity extends PathfinderMob implements DialogueSpeaker, ScheduledNpc, com.projectzero.npc.anim.AnimatedNpc {
+public class AssociationStaffEntity extends PathfinderMob implements DialogueSpeaker, ScheduledNpc, com.projectzero.npc.anim.AnimatedNpc, com.projectzero.npc.mind.NpcMind.Holder {
     private static final EntityDataAccessor<Integer> DATA_VARIANT =
             SynchedEntityData.defineId(AssociationStaffEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Boolean> DATA_NIGHT_CLERK =
@@ -91,6 +91,15 @@ public class AssociationStaffEntity extends PathfinderMob implements DialogueSpe
     private NpcPlaces schedulePlaces = new NpcPlaces();
     private ScheduleBlock currentBlock = ScheduleBlock.WORK;
     private NpcActivity currentActivity = NpcActivity.STAND_COUNTER;
+    private @Nullable com.projectzero.npc.mind.NpcMind mind;
+
+    @Override
+    public com.projectzero.npc.mind.NpcMind npcMind() {
+        if (mind == null) {
+            mind = com.projectzero.npc.mind.NpcMind.createFresh(getUUID(), level().getGameTime(), mindMinNerve());
+        }
+        return mind;
+    }
 
     public AssociationStaffEntity(EntityType<? extends PathfinderMob> type, Level level, StaffRole role) {
         super(type, level);
@@ -221,10 +230,11 @@ public class AssociationStaffEntity extends PathfinderMob implements DialogueSpe
     protected void registerGoals() {
         this.goalSelector.addGoal(0, new net.minecraft.world.entity.ai.goal.FloatGoal(this));
         this.goalSelector.addGoal(1, new net.minecraft.world.entity.ai.goal.OpenDoorGoal(this, true));
-        this.goalSelector.addGoal(2, new NpcScheduleGoal<>(this));
-        this.goalSelector.addGoal(3, new com.projectzero.npc.moments.NpcMomentGoal<>(this));
-        this.goalSelector.addGoal(4, new LookAtPlayerGoal(this, Player.class, 8.0F));
-        this.goalSelector.addGoal(5, new RandomLookAroundGoal(this));
+        this.goalSelector.addGoal(2, new com.projectzero.npc.mind.MindGoal<>(this));
+        this.goalSelector.addGoal(3, new NpcScheduleGoal<>(this));
+        this.goalSelector.addGoal(4, new com.projectzero.npc.moments.NpcMomentGoal<>(this));
+        this.goalSelector.addGoal(5, new LookAtPlayerGoal(this, Player.class, 8.0F));
+        this.goalSelector.addGoal(6, new RandomLookAroundGoal(this));
     }
 
     @Override
@@ -372,6 +382,8 @@ public class AssociationStaffEntity extends PathfinderMob implements DialogueSpe
         if (!level().isClientSide() && source.getEntity() instanceof ServerPlayer attacker) {
             com.projectzero.standing.StandingService.onHostileAttempt(
                     attacker, com.projectzero.standing.StandingService.FACTION_ASSOCIATION);
+            com.projectzero.npc.mind.NpcMind.recordHurt(this, attacker);
+            com.projectzero.npc.anim.NpcAnimController.onNpcHurt(this);
         }
         return false;
     }
@@ -453,7 +465,7 @@ public class AssociationStaffEntity extends PathfinderMob implements DialogueSpe
         if ("bye".equals(optionId)) return null;
         if ("back".equals(optionId)) return open(player);
         if ("offduty_gossip".equals(optionId)) {
-            return view(TavernGossipService.pickGossip(player, blockPosition()), List.of(
+            return view(TavernGossipService.pickGossip(player, this), List.of(
                     opt("offduty_gossip", "dialogue.projectzero.townsfolk.choice.gossip", OptionKind.TALK),
                     opt("bye", "dialogue.projectzero.choice.goodbye", OptionKind.LEAVE)
             ));
@@ -630,6 +642,10 @@ public class AssociationStaffEntity extends PathfinderMob implements DialogueSpe
                 );
             }
             case "guild" -> handleReceptionistGuild(player);
+            case "guild_directory" -> {
+                com.projectzero.guilds.GuildService.openDirectory(player);
+                yield null;
+            }
             case "found_guild_open" -> {
                 String err = com.projectzero.guilds.GuildService.validateFoundingPrerequisites(player);
                 if (err != null) {
@@ -691,28 +707,33 @@ public class AssociationStaffEntity extends PathfinderMob implements DialogueSpe
         var guild = com.projectzero.guilds.GuildService.guildOf(player);
         if (guild == null) {
             String err = com.projectzero.guilds.GuildService.validateFoundingPrerequisites(player);
-            if (err != null) {
-                return view(Component.translatable("dialogue.projectzero.association.receptionist.guild_requirements",
-                        com.projectzero.guilds.GuildRules.FOUNDING_FEE, err), backAndBye());
+            List<DialogueOption> opts = new ArrayList<>();
+            // TODO(claude-text): Guild Directory option on the Association Receptionist.
+            opts.add(opt("guild_directory", "dialogue.projectzero.association.receptionist.choice.guild_directory", OptionKind.ACTION));
+            if (err == null) {
+                opts.add(opt("found_guild_open", "dialogue.projectzero.association.receptionist.choice.found_guild", OptionKind.ACTION));
             }
-            return view(Component.translatable("dialogue.projectzero.association.receptionist.guild_ready",
-                    com.projectzero.guilds.GuildRules.FOUNDING_FEE),
-                    List.of(
-                            opt("found_guild_open", "dialogue.projectzero.association.receptionist.choice.found_guild", OptionKind.ACTION),
-                            opt("back", "dialogue.projectzero.choice.back", OptionKind.TALK),
-                            opt("bye", "dialogue.projectzero.choice.goodbye", OptionKind.LEAVE)
-                    ));
+            opts.add(opt("back", "dialogue.projectzero.choice.back", OptionKind.TALK));
+            opts.add(opt("bye", "dialogue.projectzero.choice.goodbye", OptionKind.LEAVE));
+            Component line = err != null
+                    ? Component.translatable("dialogue.projectzero.association.receptionist.guild_requirements",
+                            com.projectzero.guilds.GuildRules.FOUNDING_FEE, err)
+                    : Component.translatable("dialogue.projectzero.association.receptionist.guild_ready",
+                            com.projectzero.guilds.GuildRules.FOUNDING_FEE);
+            return view(line, opts);
         }
+        List<DialogueOption> opts = new ArrayList<>();
+        opts.add(opt("guild_directory", "dialogue.projectzero.association.receptionist.choice.guild_directory", OptionKind.ACTION));
+        if (!guild.isNpcGuild()) {
+            opts.add(opt("buy_charter", "dialogue.projectzero.association.receptionist.choice.buy_charter",
+                    OptionKind.ACTION, com.projectzero.guilds.GuildRules.CHARTER_FEE));
+            opts.add(opt("buy_guild_chest", "dialogue.projectzero.association.receptionist.choice.buy_guild_chest",
+                    OptionKind.ACTION, com.projectzero.guilds.GuildRules.GUILD_CHEST_FEE));
+        }
+        opts.add(opt("back", "dialogue.projectzero.choice.back", OptionKind.TALK));
+        opts.add(opt("bye", "dialogue.projectzero.choice.goodbye", OptionKind.LEAVE));
         return view(Component.translatable("dialogue.projectzero.association.receptionist.guild_member",
-                        guild.tag(), guild.name(), guild.level()),
-                List.of(
-                        opt("buy_charter", "dialogue.projectzero.association.receptionist.choice.buy_charter",
-                                OptionKind.ACTION, com.projectzero.guilds.GuildRules.CHARTER_FEE),
-                        opt("buy_guild_chest", "dialogue.projectzero.association.receptionist.choice.buy_guild_chest",
-                                OptionKind.ACTION, com.projectzero.guilds.GuildRules.GUILD_CHEST_FEE),
-                        opt("back", "dialogue.projectzero.choice.back", OptionKind.TALK),
-                        opt("bye", "dialogue.projectzero.choice.goodbye", OptionKind.LEAVE)
-                ));
+                        guild.tag(), guild.name(), guild.level()), opts);
     }
 
     // ---- Quest Clerk ----
@@ -858,6 +879,17 @@ public class AssociationStaffEntity extends PathfinderMob implements DialogueSpe
         if (QuestService.turnIn(player)) {
             if (!slip.isEmpty()) slip.shrink(1);
             BountyEvents.removeStampedSlips(player, q.id());
+            com.projectzero.npc.mind.NpcMind.recordHelped(this, player, 1.3F);
+            // Word of a completed bounty reaches colleagues in the same hall / town square.
+            for (AssociationStaffEntity colleague : level().getEntitiesOfClass(AssociationStaffEntity.class,
+                    getBoundingBox().inflate(32.0), e -> e != this && e.isAlive())) {
+                com.projectzero.npc.mind.NpcMind.recordHelped(colleague, player, 1.0F);
+            }
+            for (com.projectzero.worldgen.town.TownsfolkEntity folk : level().getEntitiesOfClass(
+                    com.projectzero.worldgen.town.TownsfolkEntity.class, getBoundingBox().inflate(32.0),
+                    e -> e.isAlive())) {
+                com.projectzero.npc.mind.NpcMind.recordHelped(folk, player, 0.8F);
+            }
             player.level().playSound(null, player.blockPosition(), SoundEvents.EXPERIENCE_ORB_PICKUP,
                     SoundSource.PLAYERS, 0.85F, 1.1F);
             return view(Component.translatable("dialogue.projectzero.association.clerk.turn_in",
@@ -941,8 +973,9 @@ public class AssociationStaffEntity extends PathfinderMob implements DialogueSpe
                 AssociationService.sync(player);
                 String shopId = AssociationShopRegistry.FRONTIER_SUPPLIES;
                 List<ShopOffer> offers = AssociationShopRegistry.offers(shopId);
-                List<ShopOffer> adjusted = com.projectzero.standing.StandingService.adjustShopOffers(
-                        player, com.projectzero.standing.StandingService.FACTION_ASSOCIATION, offers);
+                List<ShopOffer> adjusted = com.projectzero.economy.EconomyRules.adjustShopOffersForNpc(player, this,
+                        com.projectzero.standing.StandingService.adjustShopOffers(
+                                player, com.projectzero.standing.StandingService.FACTION_ASSOCIATION, offers));
                 int[] stock = ShopStockData.remaining(player, shopId, offers);
                 ModNetwork.sendToPlayer(player, new OpenTradePacket(getId(), shopId, adjusted, stock));
                 yield null;
@@ -1008,6 +1041,7 @@ public class AssociationStaffEntity extends PathfinderMob implements DialogueSpe
         tag.putInt("Variant", variant());
         tag.putString("StaffName", staffName());
         tag.putBoolean("NightClerk", isNightClerk());
+        tag.put("NpcMind", npcMind().save());
         if (schedulePlaces.hasAny()) {
             tag.put("Places", schedulePlaces.save());
         }
@@ -1035,6 +1069,12 @@ public class AssociationStaffEntity extends PathfinderMob implements DialogueSpe
         if (tag.contains("HomeX")) {
             homePos = new BlockPos(tag.getInt("HomeX"), tag.getInt("HomeY"), tag.getInt("HomeZ"));
             homeYaw = tag.getFloat("HomeYaw");
+        }
+        if (tag.contains("NpcMind")) {
+            this.mind = com.projectzero.npc.mind.NpcMind.load(
+                    tag.getCompound("NpcMind"), getUUID(), level().getGameTime(), mindMinNerve());
+        } else {
+            this.mind = com.projectzero.npc.mind.NpcMind.createFresh(getUUID(), level().getGameTime(), mindMinNerve());
         }
     }
 

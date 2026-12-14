@@ -64,12 +64,14 @@ public record TradeActionPacket(int entityId, int action, int index, int count) 
             if (folk.distanceToSqr(player) > AssociationRules.TRADE_MAX_DISTANCE_SQR) return false;
             if (action != ACTION_BUY) return false;
             String shopId = AssociationShopRegistry.TAVERN_MENU;
-            List<ShopOffer> adjusted = com.projectzero.standing.StandingService.adjustShopOffers(
-                    player, com.projectzero.standing.StandingService.FACTION_FRONTIER_TOWNS,
-                    AssociationShopRegistry.offers(shopId));
+            List<ShopOffer> adjusted = com.projectzero.economy.EconomyRules.adjustShopOffersForNpc(player, folk,
+                    com.projectzero.standing.StandingService.adjustShopOffers(
+                            player, com.projectzero.standing.StandingService.FACTION_FRONTIER_TOWNS,
+                            AssociationShopRegistry.offers(shopId)));
             boolean bought = handleListBuy(player, folk, shopId, adjusted, index, count);
             if (bought) {
                 com.projectzero.npc.anim.NpcAnimController.onTavernDrinkBought(folk);
+                com.projectzero.npc.mind.NpcMind.recordHelped(folk, player, 0.6F);
             }
             return bought;
         }
@@ -96,10 +98,10 @@ public record TradeActionPacket(int entityId, int action, int index, int count) 
             return handleBuy(player, staff, index, count);
         }
         if (action == ACTION_SELL_SLOT) {
-            return handleSellSlot(player, index, count);
+            return handleSellSlot(player, staff, index, count);
         }
         if (action == ACTION_SELL_ALL) {
-            return handleSellAll(player);
+            return handleSellAll(player, staff);
         }
         return false;
     }
@@ -119,7 +121,8 @@ public record TradeActionPacket(int entityId, int action, int index, int count) 
 
         int qty = Math.max(1, Math.min(Math.min(requested, AssociationRules.BUY_SHIFT_COUNT), remaining));
         var band = com.projectzero.standing.StandingService.band(player, com.projectzero.standing.StandingService.FACTION_ASSOCIATION);
-        long unitPrice = com.projectzero.standing.StandingRules.buyPrice(offer.price(), band);
+        long unitPrice = com.projectzero.economy.EconomyRules.adjustBuyPriceForNpc(
+                com.projectzero.standing.StandingRules.buyPrice(offer.price(), band), player, staff);
         long totalCost = unitPrice * (long) qty;
         if (!WalletService.charge(player, totalCost)) {
             return false;
@@ -136,11 +139,13 @@ public record TradeActionPacket(int entityId, int action, int index, int count) 
         com.projectzero.standing.StandingService.onTrade(player,
                 com.projectzero.standing.StandingService.FACTION_ASSOCIATION,
                 com.projectzero.standing.StandingRules.TRADE_BUY_GAIN);
+        com.projectzero.npc.mind.NpcMind.recordHelped(staff, player, 0.6F);
         player.level().playSound(null, player.blockPosition(), SoundEvents.EXPERIENCE_ORB_PICKUP,
                 SoundSource.PLAYERS, 0.55F, 1.2F);
         int[] updatedStock = ShopStockData.remaining(player, shopId, offers);
-        List<ShopOffer> adjusted = com.projectzero.standing.StandingService.adjustShopOffers(
-                player, com.projectzero.standing.StandingService.FACTION_ASSOCIATION, offers);
+        List<ShopOffer> adjusted = com.projectzero.economy.EconomyRules.adjustShopOffersForNpc(player, staff,
+                com.projectzero.standing.StandingService.adjustShopOffers(
+                        player, com.projectzero.standing.StandingService.FACTION_ASSOCIATION, offers));
         ModNetwork.sendToPlayer(player, new OpenTradePacket(staff.getId(), shopId, adjusted, updatedStock));
         return true;
     }
@@ -176,7 +181,8 @@ public record TradeActionPacket(int entityId, int action, int index, int count) 
 
         int qty = Math.max(1, Math.min(Math.min(requested, AssociationRules.BUY_SHIFT_COUNT), remaining));
         var band = com.projectzero.standing.StandingService.band(player, com.projectzero.standing.StandingService.FACTION_HANGING_MIST);
-        long unitPrice = com.projectzero.standing.StandingRules.buyPrice(offer.price(), band);
+        long unitPrice = com.projectzero.economy.EconomyRules.adjustBuyPriceForNpc(
+                com.projectzero.standing.StandingRules.buyPrice(offer.price(), band), player, member);
         long totalCost = unitPrice * (long) qty;
         if (!WalletService.charge(player, totalCost)) {
             return false;
@@ -193,16 +199,18 @@ public record TradeActionPacket(int entityId, int action, int index, int count) 
         com.projectzero.standing.StandingService.onTrade(player,
                 com.projectzero.standing.StandingService.FACTION_HANGING_MIST,
                 com.projectzero.standing.StandingRules.TRADE_BUY_GAIN);
+        com.projectzero.npc.mind.NpcMind.recordHelped(member, player, 0.6F);
         player.level().playSound(null, player.blockPosition(), SoundEvents.EXPERIENCE_ORB_PICKUP,
                 SoundSource.PLAYERS, 0.55F, 1.2F);
         int[] updatedStock = ShopStockData.remaining(player, shopId, offers);
-        List<ShopOffer> adjusted = com.projectzero.standing.StandingService.adjustShopOffers(
-                player, com.projectzero.standing.StandingService.FACTION_HANGING_MIST, offers);
+        List<ShopOffer> adjusted = com.projectzero.economy.EconomyRules.adjustShopOffersForNpc(player, member,
+                com.projectzero.standing.StandingService.adjustShopOffers(
+                        player, com.projectzero.standing.StandingService.FACTION_HANGING_MIST, offers));
         ModNetwork.sendToPlayer(player, new OpenTradePacket(member.getId(), shopId, adjusted, updatedStock));
         return true;
     }
 
-    private static boolean handleSellSlot(ServerPlayer player, int slot, int count) {
+    private static boolean handleSellSlot(ServerPlayer player, AssociationStaffEntity staff, int slot, int count) {
         if (slot < 0 || slot >= player.getInventory().getContainerSize()) return false;
         ItemStack stack = player.getInventory().getItem(slot);
         int base = MaterialRules.sellValue(stack.getItem());
@@ -210,7 +218,9 @@ public record TradeActionPacket(int entityId, int action, int index, int count) 
 
         int sold = Math.max(1, Math.min(count, stack.getCount()));
         var band = com.projectzero.standing.StandingService.band(player, com.projectzero.standing.StandingService.FACTION_ASSOCIATION);
-        int unit = com.projectzero.standing.StandingRules.sellPrice(AssociationRules.sellPrice(base, AssociationService.rank(player)), band);
+        int unit = com.projectzero.economy.EconomyRules.adjustSellPriceForNpc(
+                com.projectzero.standing.StandingRules.sellPrice(AssociationRules.sellPrice(base, AssociationService.rank(player)), band),
+                player, staff);
         long total = (long) unit * sold;
         stack.shrink(sold);
         WalletService.pay(player, total);
@@ -218,12 +228,13 @@ public record TradeActionPacket(int entityId, int action, int index, int count) 
         com.projectzero.standing.StandingService.onTrade(player,
                 com.projectzero.standing.StandingService.FACTION_ASSOCIATION,
                 com.projectzero.standing.StandingRules.TRADE_SELL_GAIN);
+        com.projectzero.npc.mind.NpcMind.recordHelped(staff, player, 0.5F);
         player.level().playSound(null, player.blockPosition(), SoundEvents.EXPERIENCE_ORB_PICKUP,
                 SoundSource.PLAYERS, 0.5F, 1.15F);
         return true;
     }
 
-    private static boolean handleSellAll(ServerPlayer player) {
+    private static boolean handleSellAll(ServerPlayer player, AssociationStaffEntity staff) {
         HunterRank rank = AssociationService.rank(player);
         var band = com.projectzero.standing.StandingService.band(player, com.projectzero.standing.StandingService.FACTION_ASSOCIATION);
         long total = 0L;
@@ -231,7 +242,9 @@ public record TradeActionPacket(int entityId, int action, int index, int count) 
             ItemStack stack = player.getInventory().getItem(i);
             int base = MaterialRules.sellValue(stack.getItem());
             if (base > 0 && !stack.isEmpty()) {
-                int unit = com.projectzero.standing.StandingRules.sellPrice(AssociationRules.sellPrice(base, rank), band);
+                int unit = com.projectzero.economy.EconomyRules.adjustSellPriceForNpc(
+                        com.projectzero.standing.StandingRules.sellPrice(AssociationRules.sellPrice(base, rank), band),
+                        player, staff);
                 total += (long) unit * stack.getCount();
                 player.getInventory().setItem(i, ItemStack.EMPTY);
             }
@@ -242,6 +255,7 @@ public record TradeActionPacket(int entityId, int action, int index, int count) 
         com.projectzero.standing.StandingService.onTrade(player,
                 com.projectzero.standing.StandingService.FACTION_ASSOCIATION,
                 com.projectzero.standing.StandingRules.TRADE_SELL_GAIN);
+        com.projectzero.npc.mind.NpcMind.recordHelped(staff, player, 0.6F);
         player.level().playSound(null, player.blockPosition(), SoundEvents.EXPERIENCE_ORB_PICKUP,
                 SoundSource.PLAYERS, 0.65F, 1.2F);
         return true;

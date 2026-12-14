@@ -148,11 +148,10 @@ public class MonolithGiantEntity extends Monster implements EnemyAttackMob, Lair
         if (!openArenaRegistered) {
             openArenaRegistered = true;
             BossArenaLockService.registerOpenArena(this, homeCenter,
-                    GiantRules.MONOLITH_OPEN_ARENA_RADIUS, GiantRules.MONOLITH_RESET_GRACE_TICKS);
+                    GiantRules.MONOLITH_OPEN_ARENA_RADIUS, GiantRules.MONOLITH_RESET_GRACE_TICKS, bossBar);
         }
 
         bossBar.setProgress(Math.max(0.0F, Math.min(1.0F, this.getHealth() / Math.max(1.0F, this.getMaxHealth()))));
-        updateBossBarPlayers(sLevel);
         BossArenaLockService.tickOpenArena(sLevel, this, () -> resetLairFight(BlockPos.containing(homeCenter)));
         attackController.tick();
     }
@@ -232,22 +231,15 @@ public class MonolithGiantEntity extends Monster implements EnemyAttackMob, Lair
         if (!player.addItem(shard)) player.drop(shard, false);
     }
 
-    private void updateBossBarPlayers(ServerLevel sLevel) {
-        double rSq = (GiantRules.MONOLITH_OPEN_ARENA_RADIUS + 16.0) * (GiantRules.MONOLITH_OPEN_ARENA_RADIUS + 16.0);
-        for (ServerPlayer sp : sLevel.players()) {
-            if (sp.distanceToSqr(this) <= rSq) {
-                bossBar.addPlayer(sp);
-            } else {
-                bossBar.removePlayer(sp);
-            }
-        }
-    }
-
     @Override
     public void remove(Entity.RemovalReason reason) {
         super.remove(reason);
         bossBar.removeAllPlayers();
-        BossArenaLockService.unregisterOpenArena(this.getUUID());
+        if (this.level() instanceof ServerLevel sl) {
+            BossArenaLockService.unregisterOpenArena(sl, this.getUUID());
+        } else {
+            BossArenaLockService.unregisterOpenArena(this.getUUID());
+        }
     }
 
     @Override public EnemyAttackController attackController() { return attackController; }

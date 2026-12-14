@@ -142,13 +142,21 @@ public class LairHeartBlockEntity extends BlockEntity {
                 }
             }
         } else if (lord.getTarget() instanceof Player || lord.getHealth() < lord.getMaxHealth()) {
-            // OPEN mode (§23a): 10 s grace when all players leave the expanded radius before resetting.
-            AABB arenaBox = new AABB(pos).inflate(be.arenaRadius + 6.0);
-            List<ServerPlayer> inside = sLevel.getEntitiesOfClass(ServerPlayer.class, arenaBox,
-                    p -> p.isAlive() && !p.isSpectator() && !p.isCreative());
-            if (inside.isEmpty()) {
+            // OPEN mode (§23a, §26e): 10 s grace when all players leave the expanded horizontal radius before resetting.
+            double rSq = be.arenaRadius * be.arenaRadius;
+            boolean anyInside = false;
+            for (ServerPlayer sp : sLevel.players()) {
+                if (!sp.isAlive() || sp.isSpectator() || sp.isCreative()) continue;
+                double dx = sp.getX() - (pos.getX() + 0.5);
+                double dz = sp.getZ() - (pos.getZ() + 0.5);
+                if (dx * dx + dz * dz <= rSq) {
+                    anyInside = true;
+                    break;
+                }
+            }
+            if (!anyInside) {
                 be.openEmptyChecks++;
-                if (be.openEmptyChecks * LairRules.HEART_TICK_INTERVAL >= 200) {
+                if (be.openEmptyChecks * LairRules.HEART_TICK_INTERVAL >= ArenaRules.OPEN_ARENA_RESET_GRACE_TICKS) {
                     be.openEmptyChecks = 0;
                     be.openMode = false;
                     be.resetFight(sLevel, pos, lord);

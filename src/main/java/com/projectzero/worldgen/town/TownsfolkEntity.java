@@ -55,7 +55,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * Lives by {@link NpcSchedule} (home bed, job workplace, midday meal, evening tavern leisure/gossip)
  * and talks to players via {@link DialogueSpeaker}. Tavernkeeps open {@code TradeScreen} with food & drink.
  */
-public class TownsfolkEntity extends PathfinderMob implements ScheduledNpc, DialogueSpeaker, com.projectzero.npc.anim.AnimatedNpc {
+public class TownsfolkEntity extends PathfinderMob implements ScheduledNpc, DialogueSpeaker, com.projectzero.npc.anim.AnimatedNpc, com.projectzero.npc.mind.NpcMind.Holder {
     private static final EntityDataAccessor<Integer> DATA_VARIANT =
             SynchedEntityData.defineId(TownsfolkEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<String> DATA_JOB =
@@ -78,6 +78,7 @@ public class TownsfolkEntity extends PathfinderMob implements ScheduledNpc, Dial
     private ScheduleBlock currentBlock = ScheduleBlock.WANDER;
     private NpcActivity currentActivity = NpcActivity.NONE;
     private String folkName = "";
+    private @Nullable com.projectzero.npc.mind.NpcMind mind;
 
     public TownsfolkEntity(EntityType<? extends PathfinderMob> type, Level level) {
         super(type, level);
@@ -126,6 +127,25 @@ public class TownsfolkEntity extends PathfinderMob implements ScheduledNpc, Dial
     public void setJob(TownJob job) {
         TownJob safe = job != null ? job : TownJob.FARMER;
         this.entityData.set(DATA_JOB, safe.id());
+        if (this.mind != null) {
+            this.mind.enforceMinNerve(mindMinNerve());
+        }
+    }
+
+    @Override
+    public float mindMinNerve() {
+        TownJob j = job();
+        if (j == TownJob.GUARD || j == TownJob.STATION_GUARD) return com.projectzero.npc.mind.MindRules.GUARD_MIN_NERVE;
+        if (j == TownJob.SMITH_HELPER) return com.projectzero.npc.mind.MindRules.SMITH_MIN_NERVE;
+        return -1.0F;
+    }
+
+    @Override
+    public com.projectzero.npc.mind.NpcMind npcMind() {
+        if (mind == null) {
+            mind = com.projectzero.npc.mind.NpcMind.createFresh(getUUID(), level().getGameTime(), mindMinNerve());
+        }
+        return mind;
     }
 
     public String folkName() {
@@ -164,8 +184,9 @@ public class TownsfolkEntity extends PathfinderMob implements ScheduledNpc, Dial
     protected void registerGoals() {
         this.goalSelector.addGoal(0, new FloatGoal(this));
         this.goalSelector.addGoal(1, new OpenDoorGoal(this, true));
-        this.goalSelector.addGoal(2, new NpcScheduleGoal<>(this));
-        this.goalSelector.addGoal(3, new com.projectzero.npc.moments.NpcMomentGoal<>(this));
+        this.goalSelector.addGoal(2, new com.projectzero.npc.mind.MindGoal<>(this));
+        this.goalSelector.addGoal(3, new NpcScheduleGoal<>(this));
+        this.goalSelector.addGoal(4, new com.projectzero.npc.moments.NpcMomentGoal<>(this));
         this.goalSelector.addGoal(6, new LookAtPlayerGoal(this, Player.class, 8.0F));
         this.goalSelector.addGoal(7, new RandomLookAroundGoal(this));
     }
@@ -277,6 +298,8 @@ public class TownsfolkEntity extends PathfinderMob implements ScheduledNpc, Dial
         if (!this.level().isClientSide() && source.getEntity() instanceof ServerPlayer attacker) {
             com.projectzero.standing.StandingService.onHostileAttempt(
                     attacker, com.projectzero.standing.StandingService.FACTION_FRONTIER_TOWNS);
+            com.projectzero.npc.mind.NpcMind.recordHurt(this, attacker);
+            com.projectzero.npc.anim.NpcAnimController.onNpcHurt(this);
         }
         return false;
     }
@@ -357,7 +380,7 @@ public class TownsfolkEntity extends PathfinderMob implements ScheduledNpc, Dial
         // Regular townsfolk: gossip when relaxing at the tavern, job ambient line during work.
         boolean inTavernMood = currentBlock == ScheduleBlock.LEISURE || currentBlock == ScheduleBlock.MEAL;
         Component line = inTavernMood
-                ? TavernGossipService.pickGossip(player, blockPosition())
+                ? TavernGossipService.pickGossip(player, this)
                 : nextAmbientLine(player, j);
         opts.add(new DialogueOption("gossip",
                 Component.translatable("dialogue.projectzero.townsfolk.choice.gossip"), OptionKind.TALK));
@@ -375,14 +398,15 @@ public class TownsfolkEntity extends PathfinderMob implements ScheduledNpc, Dial
             AssociationService.sync(player);
             String shopId = AssociationShopRegistry.TAVERN_MENU;
             List<ShopOffer> offers = AssociationShopRegistry.offers(shopId);
-            List<ShopOffer> adjusted = com.projectzero.standing.StandingService.adjustShopOffers(
-                    player, com.projectzero.standing.StandingService.FACTION_FRONTIER_TOWNS, offers);
+            List<ShopOffer> adjusted = com.projectzero.economy.EconomyRules.adjustShopOffersForNpc(player, this,
+                    com.projectzero.standing.StandingService.adjustShopOffers(
+                            player, com.projectzero.standing.StandingService.FACTION_FRONTIER_TOWNS, offers));
             int[] stock = ShopStockData.remaining(player, shopId, offers);
             ModNetwork.sendToPlayer(player, new OpenTradePacket(getId(), shopId, adjusted, stock));
             return null;
         }
         if ("gossip".equals(optionId)) {
-            return makeView(TavernGossipService.pickGossip(player, blockPosition()), followUpOptions());
+            return makeView(TavernGossipService.pickGossip(player, this), followUpOptions());
         }
         if ("work".equals(optionId)) {
             return makeView(nextAmbientLine(player, job()), followUpOptions());
@@ -429,6 +453,7 @@ public class TownsfolkEntity extends PathfinderMob implements ScheduledNpc, Dial
         tag.putString("TownJob", job().id());
         tag.putString("FolkName", folkName());
         tag.put("Places", places.save());
+        tag.put("NpcMind", npcMind().save());
     }
 
     @Override
@@ -436,6 +461,12 @@ public class TownsfolkEntity extends PathfinderMob implements ScheduledNpc, Dial
         super.readAdditionalSaveData(tag);
         setVariant(tag.getInt("Variant"));
         if (tag.contains("TownJob")) setJob(TownJob.byId(tag.getString("TownJob")));
+        if (tag.contains("NpcMind")) {
+            this.mind = com.projectzero.npc.mind.NpcMind.load(
+                    tag.getCompound("NpcMind"), getUUID(), level().getGameTime(), mindMinNerve());
+        } else {
+            this.mind = com.projectzero.npc.mind.NpcMind.createFresh(getUUID(), level().getGameTime(), mindMinNerve());
+        }
         if (tag.contains("FolkName")) {
             folkName = tag.getString("FolkName");
             if (!folkName.isEmpty()) {

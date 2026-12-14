@@ -43,6 +43,8 @@ public class NpcHumanoidModel<T extends PathfinderMob> extends PlayerModel<T> {
         NpcPose prevPose = NpcPose.ZERO;
         NpcPose currentPose = NpcPose.ZERO;
         float blendStartAge = -100F;
+        float lastLimbSwing = Float.NaN;
+        float stridePhase = 0F;
         public float lastWholePitchDeg = 0F;
         public float lastWholeRollDeg = 0F;
         public float lastBodyDropPx = 0F;
@@ -133,7 +135,7 @@ public class NpcHumanoidModel<T extends PathfinderMob> extends PlayerModel<T> {
         }
 
         // 3. Role-driven jointed locomotion (brisk staff, slow elders, Ysolde cane limp/cured, flee run).
-        float[] locoJoints = applyLocomotion(entity, npc, anim, limbSwing, limbSwingAmount, ageInTicks, effectiveWeight);
+        float[] locoJoints = applyLocomotion(entity, npc, st, anim, limbSwing, limbSwingAmount, ageInTicks, effectiveWeight);
         float rElbow = locoJoints[0];
         float lElbow = locoJoints[1];
         float rKnee = locoJoints[2];
@@ -201,7 +203,17 @@ public class NpcHumanoidModel<T extends PathfinderMob> extends PlayerModel<T> {
         applyJoints();
     }
 
-    private float[] applyLocomotion(T entity, AnimatedNpc npc, NpcAnimId anim,
+    /** Full 2-step stride cycle length (blocks) per walk style; matched to leg length (0.75 b) for zero foot slip. */
+    private static final float STRIDE_NORMAL_BLOCKS = 1.45F;
+    private static final float STRIDE_BRISK_BLOCKS = 1.60F;
+    private static final float STRIDE_SLOW_BLOCKS = 1.20F;
+    private static final float STRIDE_LIMP_BLOCKS = 1.15F;
+    private static final float STRIDE_CURED_BLOCKS = 1.35F;
+    private static final float STRIDE_FLEE_BLOCKS = 2.30F;
+    /** 4 * legLength (4 * 0.75 blocks = 3.0) for full 2-step horizontal foot arc. */
+    private static final float FULL_CYCLE_LEG_SPAN = 3.0F;
+
+    private float[] applyLocomotion(T entity, AnimatedNpc npc, BlendState st, NpcAnimId anim,
                                     float limbSwing, float amount, float age, float poseWeight) {
         NpcWalkStyle style = npc.walkStyle();
         if (anim == NpcAnimId.WALK_BRISK) style = NpcWalkStyle.BRISK;
@@ -217,35 +229,53 @@ public class NpcHumanoidModel<T extends PathfinderMob> extends PlayerModel<T> {
                 && move < 0.08F;
         // Never run in place: a fleeing NPC that isn't moving (cornered, path blocked) keeps a plain stance.
         if (fleeing && move < 0.08F) fleeing = false;
-        if (forcedWalkDemo) {
-            move = fleeing ? 0.95F : 0.65F;
-            limbSwing = age * (fleeing ? 0.55F : (style == NpcWalkStyle.SLOW ? 0.24F : 0.36F));
-        }
 
-        float phase = limbSwing * 0.6662F;
-        float speedMul = switch (style) {
-            case BRISK -> 1.18F;
-            case SLOW -> 0.72F;
-            case YSOLDE_LIMP -> 0.80F;
-            case YSOLDE_CURED -> 0.94F;
-            case NORMAL -> 1.0F;
+        float strideLen = fleeing ? STRIDE_FLEE_BLOCKS : switch (style) {
+            case BRISK -> STRIDE_BRISK_BLOCKS;
+            case SLOW -> STRIDE_SLOW_BLOCKS;
+            case YSOLDE_LIMP -> STRIDE_LIMP_BLOCKS;
+            case YSOLDE_CURED -> STRIDE_CURED_BLOCKS;
+            case NORMAL -> STRIDE_NORMAL_BLOCKS;
         };
-        if (fleeing) speedMul = 1.38F;
 
+        float phase;
+        float moveRamp;
         if (forcedWalkDemo) {
-            rightLeg.xRot = Mth.cos(phase) * 0.95F * move;
-            leftLeg.xRot = Mth.cos(phase + Mth.PI) * 0.95F * move;
-            rightArm.xRot = Mth.cos(phase + Mth.PI) * 0.75F * move;
-            leftArm.xRot = Mth.cos(phase) * 0.75F * move;
+            move = 0.26F;
+            moveRamp = 1.0F;
+            float demoBlocksPerTick = style == NpcWalkStyle.SLOW ? 0.050F : (style == NpcWalkStyle.BRISK ? 0.072F : 0.065F);
+            phase = age * demoBlocksPerTick * (Mth.TWO_PI / strideLen);
+        } else {
+            // Vanilla WalkAnimationState advances limbSwing by 4.0 * horizontalDistanceMoved (up to 5 b/s),
+            // so deltaLimb * 0.25 is actual horizontal blocks travelled since the previous frame.
+            if (Float.isNaN(st.lastLimbSwing)) {
+                st.lastLimbSwing = limbSwing;
+                st.stridePhase = (limbSwing * 0.25F) * (Mth.TWO_PI / strideLen);
+            } else {
+                float deltaLimb = limbSwing - st.lastLimbSwing;
+                if (deltaLimb > 0F && deltaLimb < 4.0F) {
+                    float deltaDistBlocks = deltaLimb * 0.25F;
+                    st.stridePhase += deltaDistBlocks * (Mth.TWO_PI / strideLen);
+                }
+                st.lastLimbSwing = limbSwing;
+            }
+            phase = st.stridePhase;
+            // Ramp smoothly from 0 (standing) to full zero-slip stride angle by ~1.1 b/s (move ~= 0.22).
+            moveRamp = Mth.clamp(move / (fleeing ? 0.45F : 0.22F), 0F, 1F);
         }
 
-        rightLeg.xRot *= speedMul;
-        leftLeg.xRot *= speedMul;
-        rightArm.xRot *= speedMul;
-        leftArm.xRot *= speedMul;
+        // Zero-slip leg amplitude: 4 * L * sin(theta) == strideLen -> foot speed matches ground speed.
+        float zeroSlipAngle = (float) Math.asin(Mth.clamp(strideLen / FULL_CYCLE_LEG_SPAN, 0.15F, 0.92F));
+        float legAmp = zeroSlipAngle * moveRamp;
+        float armAmp = legAmp * (fleeing ? 0.92F : 0.72F);
 
-        float bob = Math.abs(Mth.cos(phase)) * move * (fleeing ? 1.45F : 0.65F);
-        float twist = Mth.sin(phase) * move * (fleeing ? 0.24F : 0.10F);
+        rightLeg.xRot = Mth.cos(phase) * legAmp;
+        leftLeg.xRot = Mth.cos(phase + Mth.PI) * legAmp;
+        rightArm.xRot = Mth.cos(phase + Mth.PI) * armAmp;
+        leftArm.xRot = Mth.cos(phase) * armAmp;
+
+        float bob = Math.abs(Mth.cos(phase)) * moveRamp * (fleeing ? 1.15F : 0.42F);
+        float twist = Mth.sin(phase) * moveRamp * (fleeing ? 0.22F : 0.08F);
 
         if (fleeing) {
             body.xRot += 0.28F * move;

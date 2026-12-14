@@ -46,7 +46,7 @@ import java.util.function.BiConsumer;
  * Monks carry staffs and brooms, never tridents. It is invulnerable except when the Senior Disciple is
  * sparring, and implements both {@link DialogueSpeaker} and {@link EnemyAttackMob}.
  */
-public class SectMemberEntity extends PathfinderMob implements DialogueSpeaker, EnemyAttackMob, com.projectzero.npc.anim.AnimatedNpc {
+public class SectMemberEntity extends PathfinderMob implements DialogueSpeaker, EnemyAttackMob, com.projectzero.npc.anim.AnimatedNpc, com.projectzero.npc.mind.NpcMind.Holder {
     private static final EntityDataAccessor<Integer> DATA_ROLE =
             SynchedEntityData.defineId(SectMemberEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Boolean> DATA_MEDITATING =
@@ -77,6 +77,18 @@ public class SectMemberEntity extends PathfinderMob implements DialogueSpeaker, 
     private @Nullable SectSchedule.Activity lastActivity;
     private int travelTicks = 0;
     private boolean arrived = false;
+    private @Nullable com.projectzero.npc.mind.NpcMind mind;
+
+    @Override
+    public float mindMinNerve() { return 0.40F; }
+
+    @Override
+    public com.projectzero.npc.mind.NpcMind npcMind() {
+        if (mind == null) {
+            mind = com.projectzero.npc.mind.NpcMind.createFresh(getUUID(), level().getGameTime(), mindMinNerve());
+        }
+        return mind;
+    }
 
     public SectMemberEntity(EntityType<? extends PathfinderMob> type, Level level) {
         super(type, level);
@@ -179,6 +191,7 @@ public class SectMemberEntity extends PathfinderMob implements DialogueSpeaker, 
                 return isSparring() && super.canContinueToUse();
             }
         });
+        this.goalSelector.addGoal(2, new com.projectzero.npc.mind.MindGoal<>(this));
         this.goalSelector.addGoal(3, new com.projectzero.npc.moments.NpcMomentGoal<>(this));
         this.goalSelector.addGoal(5, new WaterAvoidingRandomStrollGoal(this, 0.7) {
             @Override
@@ -439,6 +452,7 @@ public class SectMemberEntity extends PathfinderMob implements DialogueSpeaker, 
         }
         if (!this.level().isClientSide() && source.getEntity() instanceof ServerPlayer player) {
             onPlayerHostileAttempt.accept(player, this);
+            com.projectzero.npc.mind.NpcMind.recordHurt(this, player);
         }
         return false;
     }
@@ -492,6 +506,7 @@ public class SectMemberEntity extends PathfinderMob implements DialogueSpeaker, 
             tag.putInt("HomeY", workPost.getY());
             tag.putInt("HomeZ", workPost.getZ());
         }
+        tag.put("NpcMind", npcMind().save());
     }
 
     @Override
@@ -501,6 +516,12 @@ public class SectMemberEntity extends PathfinderMob implements DialogueSpeaker, 
         if (parsed != null) setRole(parsed);
         if (tag.contains("HomeX")) {
             workPost = new BlockPos(tag.getInt("HomeX"), tag.getInt("HomeY"), tag.getInt("HomeZ"));
+        }
+        if (tag.contains("NpcMind")) {
+            this.mind = com.projectzero.npc.mind.NpcMind.load(
+                    tag.getCompound("NpcMind"), getUUID(), level().getGameTime(), mindMinNerve());
+        } else {
+            this.mind = com.projectzero.npc.mind.NpcMind.createFresh(getUUID(), level().getGameTime(), mindMinNerve());
         }
     }
 

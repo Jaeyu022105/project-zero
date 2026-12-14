@@ -1,8 +1,10 @@
 package com.projectzero.mobs.giant;
 
+import com.projectzero.lairs.ArenaRules;
+
 /**
  * Balance, scale, hitbox, weak-point, and open-arena constants for Mythic Giants
- * (DESIGN-DOCUMENT.md §25).
+ * (DESIGN-DOCUMENT.md §25, §26e).
  */
 public final class GiantRules {
     private GiantRules() {}
@@ -22,8 +24,8 @@ public final class GiantRules {
     public static final double MONOLITH_KB_RESIST = 0.98;
     public static final double MONOLITH_SPEED = 0.24;
     public static final double MONOLITH_PREFERRED_RANGE = 8.5;
-    public static final double MONOLITH_OPEN_ARENA_RADIUS = 44.0;
-    public static final int MONOLITH_RESET_GRACE_TICKS = 200; // 10 s (§23a)
+    public static final double MONOLITH_OPEN_ARENA_RADIUS = ArenaRules.MONOLITH_GIANT_RADIUS;
+    public static final int MONOLITH_RESET_GRACE_TICKS = ArenaRules.OPEN_ARENA_RESET_GRACE_TICKS; // 10 s (§23a)
     /** Damage multiplier when striking the cracked mana-geode eye (high hits or any hit while staggered). */
     public static final float MONOLITH_EYE_WEAKPOINT_MULT = 1.75F;
     /** Vertical fraction of hitbox above which ranged/high hits strike the geode eye. */
@@ -44,8 +46,8 @@ public final class GiantRules {
     public static final double COLOSSUS_KB_RESIST = 1.00;
     public static final double COLOSSUS_SPEED = 0.21;
     public static final double COLOSSUS_PREFERRED_RANGE = 13.5;
-    public static final double COLOSSUS_OPEN_ARENA_RADIUS = 64.0;
-    public static final int COLOSSUS_RESET_GRACE_TICKS = 200; // 10 s (§23a)
+    public static final double COLOSSUS_OPEN_ARENA_RADIUS = ArenaRules.SKYRIDGE_COLOSSUS_RADIUS;
+    public static final int COLOSSUS_RESET_GRACE_TICKS = ArenaRules.OPEN_ARENA_RESET_GRACE_TICKS; // 10 s (§23a)
 
     // Multipart hitbox damage multipliers (Skyridge Colossus)
     public static final float TITAN_FOOT_MULT = 1.00F;

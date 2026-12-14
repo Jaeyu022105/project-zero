@@ -81,7 +81,7 @@ public class StatusScreen extends Screen {
     private float spin;
     private Page page = Page.STATUS;
     private int standingScroll = 0;
-    private int guildSubTab = 0; // 0=MEMBERS, 1=RANKS, 2=PERKS, 3=CLAIMS
+    private int guildSubTab = 0; // 0=MEMBERS, 1=RANKS, 2=PERKS, 3=CLAIMS, 4=APPS
     private int guildScroll = 0;
 
     public StatusScreen() {
@@ -277,13 +277,71 @@ public class StatusScreen extends Screen {
 
         var snap = ClientGuildCache.guild();
         if (!ClientGuildCache.inGuild() || snap == null) {
-            g.fill(18, 44, W - 18, H - 24, PANEL_DEEP);
-            g.renderOutline(18, 44, W - 36, H - 68, BORDER_DIM);
-            g.drawCenteredString(font, "NO GUILD AFFILIATION", W / 2, 74, LABEL);
-            g.drawCenteredString(font, "Speak with an Association Receptionist to found a guild.", W / 2, 96, VALUE);
-            g.drawCenteredString(font, "Requires C Rank+, Friendly Association standing, "
-                    + com.projectzero.guilds.GuildRules.FOUNDING_FEE + " Marks, and a held banner.", W / 2, 112, MUTED);
-            g.drawCenteredString(font, "Or join one via /pz guild accept when invited.", W / 2, 132, MUTED);
+            int dx = 12, dy = 30, dw = W - 24, dh = 184;
+            g.fill(dx, dy, dx + dw, dy + dh, PANEL_DEEP);
+            g.renderOutline(dx, dy, dw, dh, BORDER_DIM);
+            g.drawString(font, "GUILD DIRECTORY", dx + 6, dy + 5, LABEL, false);
+            button(g, dx + dw - 86, dy + 3, 80, 12, "FULL DIRECTORY", true,
+                    in(mx, my, dx + dw - 86, dy + 3, 80, 12));
+            g.fill(dx + 4, dy + 17, dx + dw - 4, dy + 18, DIVIDER);
+
+            String pendingTag = ClientGuildCache.pendingAppliedTag();
+            long cdTicks = ClientGuildCache.leaveCooldownTicks();
+            String statusLine;
+            int statusCol = MUTED;
+            if (cdTicks > 0L) {
+                long hrs = Math.max(1L, (cdTicks + 999L) / 1000L);
+                statusLine = "Leave cooldown: " + hrs + " in-game hour" + (hrs == 1L ? "" : "s") + " left.";
+                statusCol = HIGHLIGHT;
+            } else if (!pendingTag.isEmpty()) {
+                statusLine = "Pending application to [" + pendingTag + "]. Speak to Receptionist to found a guild.";
+                statusCol = HIGHLIGHT;
+            } else {
+                statusLine = "Join an open guild, apply below, or found one at the Receptionist (C+, "
+                        + com.projectzero.guilds.GuildRules.FOUNDING_FEE + " M).";
+            }
+            g.drawString(font, font.plainSubstrByWidth(statusLine, dw - 12), dx + 6, dy + 21, statusCol, false);
+
+            var dir = ClientGuildCache.directory();
+            int maxShow = 5;
+            int rowH = 29;
+            int listTop = dy + 33;
+            if (dir.isEmpty()) {
+                g.drawCenteredString(font, "No guilds listed yet.", W / 2, listTop + 56, MUTED);
+            } else {
+                int maxScroll = Math.max(0, dir.size() - maxShow);
+                guildScroll = Math.max(0, Math.min(guildScroll, maxScroll));
+                int shown = Math.min(maxShow, dir.size() - guildScroll);
+                for (int i = 0; i < shown; i++) {
+                    var e = dir.get(guildScroll + i);
+                    int ry = listTop + i * rowH;
+                    g.fill(dx + 4, ry, dx + dw - 4, ry + rowH - 2, 0x200E2234);
+                    g.renderOutline(dx + 4, ry, dw - 8, rowH - 2, 0x443FD0FF);
+
+                    String tagStr = "[" + e.tag() + "] ";
+                    g.drawString(font, tagStr, dx + 8, ry + 3, e.npcGuild() ? HIGHLIGHT : LABEL, false);
+                    int nx = dx + 8 + font.width(tagStr);
+                    String nameTxt = e.name() + (e.npcGuild() ? " (NPC)" : "");
+                    g.drawString(font, font.plainSubstrByWidth(nameTxt, 118), nx, ry + 3, VALUE, false);
+
+                    String meta = "Lv" + e.level() + " " + e.members() + "m Best:" + e.highestGateRank()
+                            + " Min:" + e.minRank() + " " + e.recruiting().displayName();
+                    String trimmedMeta = font.plainSubstrByWidth(meta, 140);
+                    g.drawString(font, trimmedMeta, dx + dw - 58 - font.width(trimmedMeta), ry + 3, LABEL, false);
+
+                    String sub = "Master: " + e.master() + (e.motto().isEmpty() ? "" : " — " + e.motto());
+                    g.drawString(font, font.plainSubstrByWidth(sub, dw - 72), dx + 8, ry + 15, MUTED, false);
+
+                    int bx = dx + dw - 52;
+                    int byBtn = ry + 7;
+                    boolean closed = e.recruiting() == com.projectzero.guilds.GuildData.RecruitingStatus.CLOSED;
+                    boolean applied = !pendingTag.isEmpty() && pendingTag.equalsIgnoreCase(e.tag());
+                    boolean canAct = cdTicks <= 0L && !closed && pendingTag.isEmpty();
+                    String btnTxt = applied ? "SENT"
+                            : (closed ? "CLOSED" : (e.recruiting() == com.projectzero.guilds.GuildData.RecruitingStatus.OPEN && !e.npcGuild() ? "JOIN" : "APPLY"));
+                    button(g, bx, byBtn, 44, 13, btnTxt, canAct, canAct && in(mx, my, bx, byBtn, 44, 13));
+                }
+            }
             return null;
         }
 
@@ -335,7 +393,7 @@ public class StatusScreen extends Screen {
         int by = yCur + 14;
         boolean canBank = snap.permissions().getOrDefault(snap.myRank(), java.util.EnumSet.noneOf(com.projectzero.guilds.GuildPermission.class))
                 .contains(com.projectzero.guilds.GuildPermission.USE_BANK);
-        boolean canWithdraw = snap.permissions().getOrDefault(snap.myRank(), java.util.EnumSet.noneOf(com.projectzero.guilds.GuildPermission.class))
+        boolean canWithdraw = !snap.npcGuild() && snap.permissions().getOrDefault(snap.myRank(), java.util.EnumSet.noneOf(com.projectzero.guilds.GuildPermission.class))
                 .contains(com.projectzero.guilds.GuildPermission.WITHDRAW_BANK);
         button(g, lx + 6, by, 48, 13, "+100 M", canBank, canBank && in(mx, my, lx + 6, by, 48, 13));
         button(g, lx + 60, by, 48, 13, "-100 M", canWithdraw, canWithdraw && in(mx, my, lx + 60, by, 48, 13));
@@ -351,11 +409,12 @@ public class StatusScreen extends Screen {
         ay += 16;
         button(g, lx + 6, ay, lw - 12, 13, "LEAVE GUILD", true, in(mx, my, lx + 6, ay, lw - 12, 13));
 
-        // Right column: sub-tabs (MEMBERS | RANKS | PERKS | CLAIMS)
+        // Right column: sub-tabs (MEMBERS | RANKS | PERKS | CLAIMS | APPS)
         int rx = 130, ry = 30, rw = W - rx - 10, rh = 184;
-        String[] tabNames = {"MEMBERS", "RANKS", "PERKS", "CLAIMS"};
-        int tw = (rw - 9) / 4;
-        for (int i = 0; i < 4; i++) {
+        String appsTab = snap.applications().isEmpty() ? "APPS" : "APPS(" + snap.applications().size() + ")";
+        String[] tabNames = {"MEMBERS", "RANKS", "PERKS", "CLAIMS", appsTab};
+        int tw = (rw - 12) / 5;
+        for (int i = 0; i < 5; i++) {
             int tx = rx + i * (tw + 3);
             boolean active = guildSubTab == i;
             boolean hov = in(mx, my, tx, ry, tw, 13);
@@ -383,22 +442,24 @@ public class StatusScreen extends Screen {
             }
         } else if (guildSubTab == 1) {
             // RANKS & EDITABLE PERMISSIONS
-            boolean isMaster = snap.myRank() == com.projectzero.guilds.GuildRank.GUILD_MASTER;
-            g.drawString(font, isMaster ? "Click cells to edit permissions:" : "Rank Permissions (Master edits):", bx + 6, by0 + 5, MUTED, false);
+            boolean isMaster = !snap.npcGuild() && snap.myRank() == com.projectzero.guilds.GuildRank.GUILD_MASTER;
+            g.drawString(font, snap.npcGuild() ? "NPC Guild Ranks (Earned by XP):"
+                    : (isMaster ? "Click cells to edit permissions:" : "Rank Permissions (Master edits):"),
+                    bx + 6, by0 + 5, MUTED, false);
             var perms = com.projectzero.guilds.GuildPermission.values();
-            String[] shortCols = {"INV", "KCK", "PRM", "BNK", "WDR", "CLM"};
-            int colX0 = bx + 68, colStep = 26;
-            for (int c = 0; c < perms.length; c++) {
+            String[] shortCols = {"INV", "KCK", "PRM", "BNK", "WDR", "CLM", "REC"};
+            int colX0 = bx + 62, colStep = 24;
+            for (int c = 0; c < perms.length && c < shortCols.length; c++) {
                 g.drawCenteredString(font, shortCols[c], colX0 + c * colStep + 10, by0 + 18, LABEL);
             }
             var ranks = com.projectzero.guilds.GuildRank.values();
             for (int r = 0; r < ranks.length; r++) {
                 var rk = ranks[r];
                 int rowY = by0 + 32 + r * 22;
-                g.drawString(font, font.plainSubstrByWidth(rk.displayName(), 60), bx + 6, rowY + 3,
+                g.drawString(font, font.plainSubstrByWidth(rk.displayName(), 54), bx + 5, rowY + 3,
                         rk == com.projectzero.guilds.GuildRank.GUILD_MASTER ? HIGHLIGHT : VALUE, false);
                 var set = snap.permissions().getOrDefault(rk, java.util.EnumSet.noneOf(com.projectzero.guilds.GuildPermission.class));
-                for (int c = 0; c < perms.length; c++) {
+                for (int c = 0; c < perms.length && c < shortCols.length; c++) {
                     int cx = colX0 + c * colStep;
                     boolean on = set.contains(perms[c]);
                     boolean editable = isMaster && rk != com.projectzero.guilds.GuildRank.GUILD_MASTER;
@@ -427,7 +488,7 @@ public class StatusScreen extends Screen {
                 g.drawString(font, st, bx + rw - 10 - font.width(st), rowY + 4, p.unlocked() ? 0xFF7BFFB0 : MUTED, false);
                 g.drawString(font, font.plainSubstrByWidth(p.description(), rw - 20), bx + 10, rowY + 15, p.unlocked() ? VALUE : MUTED, false);
             }
-        } else {
+        } else if (guildSubTab == 3) {
             // CLAIMS
             var claims = ClientGuildCache.publicClaims().stream().filter(c -> c.ownGuild()).toList();
             if (claims.isEmpty()) {
@@ -443,6 +504,48 @@ public class StatusScreen extends Screen {
                     g.drawString(font, font.plainSubstrByWidth(line, rw - 54), bx + 8, rowY, VALUE, false);
                     String rem = mins + "m left";
                     g.drawString(font, rem, bx + rw - 8 - font.width(rem), rowY, HIGHLIGHT, false);
+                }
+            }
+        } else {
+            // APPS & RECRUITING (§26b)
+            boolean canRec = !snap.npcGuild() && snap.permissions().getOrDefault(snap.myRank(),
+                    java.util.EnumSet.noneOf(com.projectzero.guilds.GuildPermission.class))
+                    .contains(com.projectzero.guilds.GuildPermission.MANAGE_RECRUITING);
+            boolean canInvite = !snap.npcGuild() && snap.permissions().getOrDefault(snap.myRank(),
+                    java.util.EnumSet.noneOf(com.projectzero.guilds.GuildPermission.class))
+                    .contains(com.projectzero.guilds.GuildPermission.INVITE);
+            g.drawString(font, "Recruiting: " + snap.recruiting().displayName() + " (Min " + snap.minRank() + ")",
+                    bx + 6, by0 + 6, LABEL, false);
+            if (canRec) {
+                button(g, bx + rw - 92, by0 + 3, 44, 13, "MODE", true, in(mx, my, bx + rw - 92, by0 + 3, 44, 13));
+                button(g, bx + rw - 44, by0 + 3, 38, 13, "RANK", true, in(mx, my, bx + rw - 44, by0 + 3, 38, 13));
+            }
+            if (!snap.motto().isEmpty()) {
+                g.drawString(font, font.plainSubstrByWidth("\"" + snap.motto() + "\"", rw - 12), bx + 6, by0 + 19, MUTED, false);
+            } else if (canRec) {
+                g.drawString(font, "Set motto: /pz guild motto <text>", bx + 6, by0 + 19, MUTED, false);
+            }
+            g.fill(bx + 4, by0 + 30, bx + rw - 4, by0 + 31, DIVIDER);
+
+            if (snap.npcGuild()) {
+                g.drawCenteredString(font, "NPC guild applications are handled by " + snap.name() + ".", bx + rw / 2, by0 + 70, MUTED);
+            } else if (!canInvite) {
+                g.drawCenteredString(font, "Requires Invite permission to review applications.", bx + rw / 2, by0 + 70, MUTED);
+            } else if (snap.applications().isEmpty()) {
+                g.drawCenteredString(font, "No pending applications.", bx + rw / 2, by0 + 70, MUTED);
+            } else {
+                var apps = snap.applications();
+                int maxShow = 6;
+                int start = Math.max(0, Math.min(guildScroll, Math.max(0, apps.size() - maxShow)));
+                for (int i = 0; i < Math.min(maxShow, apps.size() - start); i++) {
+                    var a = apps.get(start + i);
+                    int rowY = by0 + 36 + i * 21;
+                    g.drawString(font, font.plainSubstrByWidth(a.playerName() + " [" + a.hunterRank() + "]", rw - 102),
+                            bx + 6, rowY + 3, VALUE, false);
+                    int ax = bx + rw - 90;
+                    int rfx = bx + rw - 46;
+                    button(g, ax, rowY, 42, 14, "ACCEPT", true, in(mx, my, ax, rowY, 42, 14));
+                    button(g, rfx, rowY, 40, 14, "REFUSE", true, in(mx, my, rfx, rowY, 40, 14));
                 }
             }
         }
@@ -814,7 +917,33 @@ public class StatusScreen extends Screen {
 
     private boolean handleGuildClick(double mx, double my) {
         var snap = ClientGuildCache.guild();
-        if (!ClientGuildCache.inGuild() || snap == null) return false;
+        if (!ClientGuildCache.inGuild() || snap == null) {
+            int dx = 12, dy = 30, dw = W - 24;
+            if (in(mx, my, dx + dw - 86, dy + 3, 80, 12)) {
+                click();
+                ModNetwork.sendToServer(com.projectzero.network.GuildActionPacket.openDirectory());
+                return true;
+            }
+            var dir = ClientGuildCache.directory();
+            int maxShow = 5, rowH = 29, listTop = dy + 33;
+            String pendingTag = ClientGuildCache.pendingAppliedTag();
+            long cdTicks = ClientGuildCache.leaveCooldownTicks();
+            int shown = Math.min(maxShow, Math.max(0, dir.size() - guildScroll));
+            for (int i = 0; i < shown; i++) {
+                var e = dir.get(guildScroll + i);
+                int ry = listTop + i * rowH;
+                int bx = dx + dw - 52;
+                int byBtn = ry + 7;
+                boolean closed = e.recruiting() == com.projectzero.guilds.GuildData.RecruitingStatus.CLOSED;
+                boolean canAct = cdTicks <= 0L && !closed && pendingTag.isEmpty();
+                if (canAct && in(mx, my, bx, byBtn, 44, 13)) {
+                    click();
+                    ModNetwork.sendToServer(com.projectzero.network.GuildActionPacket.applyOrJoin(e.tag()));
+                    return true;
+                }
+            }
+            return false;
+        }
 
         int lx = 10, ly = 30, lw = 114;
         int by = ly + 38 + 18 + 11 + 11 + 14 + 14;
@@ -848,8 +977,8 @@ public class StatusScreen extends Screen {
         }
 
         int rx = 130, ry = 30, rw = W - rx - 10;
-        int tw = (rw - 9) / 4;
-        for (int i = 0; i < 4; i++) {
+        int tw = (rw - 12) / 5;
+        for (int i = 0; i < 5; i++) {
             int tx = rx + i * (tw + 3);
             if (in(mx, my, tx, ry, tw, 13)) {
                 click();
@@ -860,9 +989,9 @@ public class StatusScreen extends Screen {
         }
 
         // Master permission toggle matrix
-        if (guildSubTab == 1 && snap.myRank() == com.projectzero.guilds.GuildRank.GUILD_MASTER) {
+        if (guildSubTab == 1 && !snap.npcGuild() && snap.myRank() == com.projectzero.guilds.GuildRank.GUILD_MASTER) {
             int by0 = ry + 16;
-            int colX0 = rx + 68, colStep = 26;
+            int colX0 = rx + 62, colStep = 24;
             var perms = com.projectzero.guilds.GuildPermission.values();
             var ranks = com.projectzero.guilds.GuildRank.values();
             for (int r = 0; r < ranks.length; r++) {
@@ -875,6 +1004,54 @@ public class StatusScreen extends Screen {
                     if (in(mx, my, cx, rowY, 20, 14)) {
                         click();
                         ModNetwork.sendToServer(com.projectzero.network.GuildActionPacket.togglePerm(rk, perms[c], !set.contains(perms[c])));
+                        return true;
+                    }
+                }
+            }
+        }
+
+        // Applications & recruiting controls (§26b)
+        if (guildSubTab == 4 && !snap.npcGuild()) {
+            int by0 = ry + 16;
+            var myPerms = snap.permissions().getOrDefault(snap.myRank(),
+                    java.util.EnumSet.noneOf(com.projectzero.guilds.GuildPermission.class));
+            if (myPerms.contains(com.projectzero.guilds.GuildPermission.MANAGE_RECRUITING)) {
+                if (in(mx, my, rx + rw - 92, by0 + 3, 44, 13)) {
+                    click();
+                    var statuses = com.projectzero.guilds.GuildData.RecruitingStatus.values();
+                    var next = statuses[(snap.recruiting().ordinal() + 1) % statuses.length];
+                    ModNetwork.sendToServer(com.projectzero.network.GuildActionPacket.setRecruiting(next, null));
+                    return true;
+                }
+                if (in(mx, my, rx + rw - 44, by0 + 3, 38, 13)) {
+                    click();
+                    var hrs = com.projectzero.association.HunterRank.values();
+                    int curIdx = 0;
+                    for (int i = 0; i < hrs.length; i++) {
+                        if (hrs[i].name().equals(snap.minRank())) { curIdx = i; break; }
+                    }
+                    var nextRank = hrs[(curIdx + 1) % hrs.length];
+                    ModNetwork.sendToServer(com.projectzero.network.GuildActionPacket.setRecruiting(snap.recruiting(), nextRank));
+                    return true;
+                }
+            }
+            if (myPerms.contains(com.projectzero.guilds.GuildPermission.INVITE)) {
+                var apps = snap.applications();
+                int maxShow = 6;
+                int start = Math.max(0, Math.min(guildScroll, Math.max(0, apps.size() - maxShow)));
+                for (int i = 0; i < Math.min(maxShow, apps.size() - start); i++) {
+                    var a = apps.get(start + i);
+                    int rowY = by0 + 36 + i * 21;
+                    int ax = rx + rw - 90;
+                    int rfx = rx + rw - 46;
+                    if (in(mx, my, ax, rowY, 42, 14)) {
+                        click();
+                        ModNetwork.sendToServer(com.projectzero.network.GuildActionPacket.acceptApp(a.playerId()));
+                        return true;
+                    }
+                    if (in(mx, my, rfx, rowY, 40, 14)) {
+                        click();
+                        ModNetwork.sendToServer(com.projectzero.network.GuildActionPacket.refuseApp(a.playerId()));
                         return true;
                     }
                 }

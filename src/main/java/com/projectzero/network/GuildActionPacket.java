@@ -1,5 +1,7 @@
 package com.projectzero.network;
 
+import com.projectzero.association.HunterRank;
+import com.projectzero.guilds.GuildData;
 import com.projectzero.guilds.GuildPermission;
 import com.projectzero.guilds.GuildRank;
 import com.projectzero.guilds.GuildService;
@@ -26,7 +28,13 @@ public record GuildActionPacket(Action action, String arg1, String arg2, long am
         KICK_MEMBER,
         LEAVE_GUILD,
         TOGGLE_CHAT,
-        CLAIM_GATE
+        CLAIM_GATE,
+        APPLY_OR_JOIN,
+        ACCEPT_APP,
+        REFUSE_APP,
+        SET_RECRUITING,
+        SET_MOTTO,
+        OPEN_DIRECTORY
     }
 
     private static final UUID ZERO = new UUID(0L, 0L);
@@ -67,9 +75,33 @@ public record GuildActionPacket(Action action, String arg1, String arg2, long am
         return new GuildActionPacket(Action.CLAIM_GATE, "", "", 0L, ZERO);
     }
 
+    public static GuildActionPacket applyOrJoin(String tag) {
+        return new GuildActionPacket(Action.APPLY_OR_JOIN, tag == null ? "" : tag, "", 0L, ZERO);
+    }
+
+    public static GuildActionPacket acceptApp(UUID applicantId) {
+        return new GuildActionPacket(Action.ACCEPT_APP, "", "", 0L, applicantId);
+    }
+
+    public static GuildActionPacket refuseApp(UUID applicantId) {
+        return new GuildActionPacket(Action.REFUSE_APP, "", "", 0L, applicantId);
+    }
+
+    public static GuildActionPacket setRecruiting(GuildData.RecruitingStatus status, @org.jetbrains.annotations.Nullable HunterRank minRank) {
+        return new GuildActionPacket(Action.SET_RECRUITING, status.name(), minRank != null ? minRank.name() : "", 0L, ZERO);
+    }
+
+    public static GuildActionPacket setMotto(String motto) {
+        return new GuildActionPacket(Action.SET_MOTTO, motto == null ? "" : motto, "", 0L, ZERO);
+    }
+
+    public static GuildActionPacket openDirectory() {
+        return new GuildActionPacket(Action.OPEN_DIRECTORY, "", "", 0L, ZERO);
+    }
+
     public static void encode(GuildActionPacket msg, FriendlyByteBuf buf) {
         buf.writeVarInt(msg.action.ordinal());
-        buf.writeUtf(msg.arg1, 48);
+        buf.writeUtf(msg.arg1, 64);
         buf.writeUtf(msg.arg2, 48);
         buf.writeVarLong(msg.amount);
         buf.writeUUID(msg.targetId == null ? ZERO : msg.targetId);
@@ -79,7 +111,7 @@ public record GuildActionPacket(Action action, String arg1, String arg2, long am
         Action[] vals = Action.values();
         int ord = buf.readVarInt();
         Action action = vals[Math.max(0, Math.min(vals.length - 1, ord))];
-        return new GuildActionPacket(action, buf.readUtf(48), buf.readUtf(48), buf.readVarLong(), buf.readUUID());
+        return new GuildActionPacket(action, buf.readUtf(64), buf.readUtf(48), buf.readVarLong(), buf.readUUID());
     }
 
     public static void handle(GuildActionPacket msg, CustomPayloadEvent.Context ctx) {
@@ -113,6 +145,23 @@ public record GuildActionPacket(Action action, String arg1, String arg2, long am
                     yield null;
                 }
                 case CLAIM_GATE -> GuildService.claimNearbyGate(player);
+                case APPLY_OR_JOIN -> GuildService.applyOrJoin(player, msg.arg1);
+                case ACCEPT_APP -> ZERO.equals(msg.targetId) ? "Invalid applicant." : GuildService.acceptApplication(player, msg.targetId);
+                case REFUSE_APP -> ZERO.equals(msg.targetId) ? "Invalid applicant." : GuildService.refuseApplication(player, msg.targetId);
+                case SET_RECRUITING -> {
+                    GuildData.RecruitingStatus st = GuildData.RecruitingStatus.byName(msg.arg1);
+                    if (st == null) yield "Invalid recruiting status.";
+                    HunterRank mr = null;
+                    if (!msg.arg2.isEmpty()) {
+                        try { mr = HunterRank.valueOf(msg.arg2); } catch (IllegalArgumentException ignored) {}
+                    }
+                    yield GuildService.setRecruiting(player, st, mr);
+                }
+                case SET_MOTTO -> GuildService.setMotto(player, msg.arg1);
+                case OPEN_DIRECTORY -> {
+                    GuildService.openDirectory(player);
+                    yield null;
+                }
             };
             if (err != null) {
                 SystemNotices.system(player, NoticeType.WARNING, Component.literal("GUILD"),

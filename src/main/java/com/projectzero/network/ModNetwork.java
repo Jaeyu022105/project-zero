@@ -53,7 +53,8 @@ public final class ModNetwork {
     // 52: Red gate rules v2 inside clock & hazard sync (SyncRedGateClockPacket, §9).
     // 53: Trains & license check (OpenTrainTicketPacket, BuyTrainTicketPacket, TrainFadePacket, §16f).
     // 54: Souls combat part 1 (MeleeAttackPacket movesets, SyncMoveSetsPacket, SyncStaminaPacket, DodgePacket, OpenDuelRequestPacket, DuelResponsePacket, §26a).
-    private static final int PROTOCOL_VERSION = 54;
+    // 55: Joining guilds & Guild Directory (OpenGuildDirectoryPacket, extended SyncGuildPacket & GuildActionPacket, §26b).
+    private static final int PROTOCOL_VERSION = 55;
 
     public static final SimpleChannel CHANNEL = ChannelBuilder
             .named(ProjectZero.id("main"))
@@ -76,6 +77,7 @@ public final class ModNetwork {
         CHANNEL.messageBuilder(SyncGuildPacket.class, NetworkDirection.PLAY_TO_CLIENT).encoder(SyncGuildPacket::encode).decoder(SyncGuildPacket::decode).consumerMainThread(SyncGuildPacket::handle).add();
         CHANNEL.messageBuilder(GuildActionPacket.class, NetworkDirection.PLAY_TO_SERVER).encoder(GuildActionPacket::encode).decoder(GuildActionPacket::decode).consumerMainThread(GuildActionPacket::handle).add();
         CHANNEL.messageBuilder(OpenFoundGuildPacket.class, NetworkDirection.PLAY_TO_CLIENT).encoder(OpenFoundGuildPacket::encode).decoder(OpenFoundGuildPacket::decode).consumerMainThread(OpenFoundGuildPacket::handle).add();
+        CHANNEL.messageBuilder(OpenGuildDirectoryPacket.class, NetworkDirection.PLAY_TO_CLIENT).encoder(OpenGuildDirectoryPacket::encode).decoder(OpenGuildDirectoryPacket::decode).consumerMainThread(OpenGuildDirectoryPacket::handle).add();
         CHANNEL.messageBuilder(SyncNotesPacket.class, NetworkDirection.PLAY_TO_CLIENT).encoder(SyncNotesPacket::encode).decoder(SyncNotesPacket::decode).consumerMainThread(SyncNotesPacket::handle).add();
         CHANNEL.messageBuilder(SyncObjectivePacket.class, NetworkDirection.PLAY_TO_CLIENT).encoder(SyncObjectivePacket::encode).decoder(SyncObjectivePacket::decode).consumerMainThread(SyncObjectivePacket::handle).add();
         CHANNEL.messageBuilder(SyncStoryPacket.class, NetworkDirection.PLAY_TO_CLIENT).encoder(SyncStoryPacket::encode).decoder(SyncStoryPacket::decode).consumerMainThread(SyncStoryPacket::handle).add();

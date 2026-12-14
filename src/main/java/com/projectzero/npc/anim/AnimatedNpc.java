@@ -44,6 +44,9 @@ public interface AnimatedNpc {
 
     /** Deterministic personality temperament shaping moment choice, duration, and animation tempo. */
     default NpcTemperament temperament() {
+        if (this instanceof com.projectzero.npc.mind.NpcMind.Holder holder) {
+            return holder.npcMind().derivedTemperament();
+        }
         if (this instanceof PathfinderMob mob) {
             return NpcTemperament.fromUuid(mob.getUUID());
         }

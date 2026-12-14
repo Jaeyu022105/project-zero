@@ -5,11 +5,14 @@ import com.projectzero.registry.ModBlocks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerBossEvent;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.level.TicketType;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
@@ -19,10 +22,14 @@ import net.minecraftforge.event.server.ServerStartedEvent;
 import net.minecraftforge.event.server.ServerStoppedEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -44,7 +51,16 @@ public final class BossArenaLockService {
         OPEN
     }
 
-    /** Runtime state for one active open-world boss arena (§23a). */
+    /**
+     * Non-persistent chunk ticket (~15 s, refreshed while active and explicitly removed when a fight ends/resets)
+     * keeping wide open-arena chunks (80–150 blocks) loaded during combat (§26e).
+     */
+    private static final TicketType<ChunkPos> OPEN_ARENA_TICKET =
+            TicketType.create("projectzero_open_arena", Comparator.comparingLong(ChunkPos::toLong), 20 * 15);
+    private static final int TICKET_REFRESH_INTERVAL = 100;
+    private static final int TICKET_RADIUS = 2;
+
+    /** Runtime state for one active open-world boss arena (§23a, §26e). */
     public static final class OpenArena {
         public final UUID bossId;
         public final ResourceKey<Level> dimension;
@@ -53,13 +69,18 @@ public final class BossArenaLockService {
         public int resetGraceTicks;
         public boolean fightActive = false;
         public int emptyTicks = 0;
+        public @Nullable ServerBossEvent bossBar;
+        final Set<ChunkPos> ticketChunks = new HashSet<>();
+        long lastTicketRefreshTick = -1000L;
 
-        OpenArena(UUID bossId, ResourceKey<Level> dimension, Vec3 center, double radius, int resetGraceTicks) {
+        OpenArena(UUID bossId, ResourceKey<Level> dimension, Vec3 center, double radius, int resetGraceTicks,
+                  @Nullable ServerBossEvent bossBar) {
             this.bossId = bossId;
             this.dimension = dimension;
             this.center = center;
             this.radius = Math.max(12.0, radius);
             this.resetGraceTicks = Math.max(20, resetGraceTicks);
+            this.bossBar = bossBar;
         }
 
         public boolean containsHorizontal(Vec3 pos) {
@@ -126,7 +147,17 @@ public final class BossArenaLockService {
 
     /** Registers or updates an open boss arena (§23a: centre, radius, leash, reset). */
     public static OpenArena registerOpenArena(Mob boss, Vec3 center, double radius, int resetGraceTicks) {
-        OpenArena arena = new OpenArena(boss.getUUID(), boss.level().dimension(), center, radius, resetGraceTicks);
+        return registerOpenArena(boss, center, radius, resetGraceTicks, null);
+    }
+
+    /** Registers or updates an open boss arena with full-radius boss bar &amp; chunk-ticket management (§26e). */
+    public static OpenArena registerOpenArena(Mob boss, Vec3 center, double radius, int resetGraceTicks,
+                                              @Nullable ServerBossEvent bossBar) {
+        OpenArena existing = OPEN_ARENAS.get(boss.getUUID());
+        if (existing != null && boss.level() instanceof ServerLevel sl) {
+            releaseArenaTickets(sl, existing);
+        }
+        OpenArena arena = new OpenArena(boss.getUUID(), boss.level().dimension(), center, radius, resetGraceTicks, bossBar);
         OPEN_ARENAS.put(boss.getUUID(), arena);
         return arena;
     }
@@ -136,13 +167,29 @@ public final class BossArenaLockService {
     }
 
     public static void unregisterOpenArena(UUID bossId) {
-        OPEN_ARENAS.remove(bossId);
+        OpenArena removed = OPEN_ARENAS.remove(bossId);
+        if (removed != null && removed.bossBar != null) {
+            removed.bossBar.removeAllPlayers();
+        }
+    }
+
+    public static void unregisterOpenArena(ServerLevel level, UUID bossId) {
+        OpenArena removed = OPEN_ARENAS.remove(bossId);
+        if (removed != null) {
+            releaseArenaTickets(level, removed);
+            if (removed.bossBar != null) {
+                removed.bossBar.removeAllPlayers();
+            }
+        }
     }
 
     /**
-     * Ticks an open boss arena: keeps the boss leashed inside its radius, activates the fight when
-     * the boss has a player target inside the radius, and runs {@code onReset} if all players leave
-     * or die for {@code resetGraceTicks} ticks (default 10 s).
+     * Ticks an open boss arena (§23a, §26e):
+     * <ul>
+     *     <li>Shows the boss bar to EVERY player inside {@code arena.radius} and hides it when they leave.</li>
+     *     <li>Keeps the arena's chunks loaded with a ticket while the fight is active, releasing it on end/reset.</li>
+     *     <li>Leashes the boss inside {@code arena.radius} and resets after {@code resetGraceTicks} (10 s) empty.</li>
+     * </ul>
      *
      * @return {@code true} if the arena triggered a reset this tick.
      */
@@ -150,7 +197,7 @@ public final class BossArenaLockService {
         OpenArena arena = OPEN_ARENAS.get(boss.getUUID());
         if (arena == null || !arena.dimension.equals(level.dimension())) return false;
 
-        // Leash boss: never chase outside the open arena radius.
+        // 1. Leash boss: never chase outside the open arena radius.
         double dx = boss.getX() - arena.center.x;
         double dz = boss.getZ() - arena.center.z;
         double distSq = dx * dx + dz * dz;
@@ -166,26 +213,45 @@ public final class BossArenaLockService {
             }
         }
 
-        // Players currently fighting inside the open radius.
-        AABB search = new AABB(
-                arena.center.x - arena.radius, arena.center.y - 40.0, arena.center.z - arena.radius,
-                arena.center.x + arena.radius, arena.center.y + 48.0, arena.center.z + arena.radius);
-        List<ServerPlayer> inside = level.getEntitiesOfClass(ServerPlayer.class, search,
-                p -> p.isAlive() && !p.isSpectator() && !p.isCreative() && arena.containsHorizontal(p.position()));
+        // 2. Scan ALL players in the dimension (not vanilla's nearby entity-tracking range!) for boss bar & participants.
+        List<ServerPlayer> insideCombatants = new ArrayList<>();
+        for (ServerPlayer sp : level.players()) {
+            boolean inRadius = sp.isAlive() && !sp.isSpectator() && arena.containsHorizontal(sp.position());
+            if (arena.bossBar != null) {
+                if (inRadius) {
+                    arena.bossBar.addPlayer(sp);
+                } else {
+                    arena.bossBar.removePlayer(sp);
+                }
+            }
+            if (inRadius && !sp.isCreative()) {
+                insideCombatants.add(sp);
+            }
+        }
 
         if (!arena.fightActive) {
-            if (boss.getTarget() instanceof ServerPlayer && !inside.isEmpty()) {
+            boolean engaged = (boss.getTarget() instanceof ServerPlayer || boss.getHealth() < boss.getMaxHealth())
+                    && !insideCombatants.isEmpty();
+            if (engaged) {
                 arena.fightActive = true;
                 arena.emptyTicks = 0;
+                refreshArenaTickets(level, arena, level.getGameTime());
             }
             return false;
         }
 
-        if (inside.isEmpty()) {
+        // 3. Keep arena chunks loaded while the fight is on.
+        long now = level.getGameTime();
+        if (now - arena.lastTicketRefreshTick >= TICKET_REFRESH_INTERVAL) {
+            refreshArenaTickets(level, arena, now);
+        }
+
+        if (insideCombatants.isEmpty()) {
             arena.emptyTicks++;
             if (arena.emptyTicks >= arena.resetGraceTicks) {
                 arena.fightActive = false;
                 arena.emptyTicks = 0;
+                releaseArenaTickets(level, arena);
                 boss.setTarget(null);
                 boss.setHealth(boss.getMaxHealth());
                 boss.getNavigation().stop();
@@ -197,10 +263,39 @@ public final class BossArenaLockService {
             arena.emptyTicks = 0;
             // Drop target if current target ran outside the open arena.
             if (boss.getTarget() instanceof ServerPlayer sp && !arena.containsHorizontal(sp.position())) {
-                boss.setTarget(inside.get(0));
+                boss.setTarget(insideCombatants.get(0));
             }
         }
         return false;
+    }
+
+    private static void refreshArenaTickets(ServerLevel level, OpenArena arena, long now) {
+        arena.lastTicketRefreshTick = now;
+        int centerCx = ((int) Math.floor(arena.center.x)) >> 4;
+        int centerCz = ((int) Math.floor(arena.center.z)) >> 4;
+        int chunkSpan = Math.min(10, (int) Math.ceil(arena.radius / 16.0));
+        // Place radius-2 entity-ticking tickets on a 3-chunk grid covering the circular arena footprint.
+        for (int dcx = -chunkSpan; dcx <= chunkSpan; dcx += 3) {
+            for (int dcz = -chunkSpan; dcz <= chunkSpan; dcz += 3) {
+                if (dcx * dcx + dcz * dcz > (chunkSpan + 1) * (chunkSpan + 1)) continue;
+                ChunkPos cp = new ChunkPos(centerCx + dcx, centerCz + dcz);
+                level.getChunkSource().addRegionTicket(OPEN_ARENA_TICKET, cp, TICKET_RADIUS, cp);
+                arena.ticketChunks.add(cp);
+            }
+        }
+        // Always include center chunk directly.
+        ChunkPos centerChunk = new ChunkPos(centerCx, centerCz);
+        level.getChunkSource().addRegionTicket(OPEN_ARENA_TICKET, centerChunk, TICKET_RADIUS, centerChunk);
+        arena.ticketChunks.add(centerChunk);
+    }
+
+    private static void releaseArenaTickets(ServerLevel level, OpenArena arena) {
+        if (arena.ticketChunks.isEmpty()) return;
+        for (ChunkPos cp : arena.ticketChunks) {
+            level.getChunkSource().removeRegionTicket(OPEN_ARENA_TICKET, cp, TICKET_RADIUS, cp);
+        }
+        arena.ticketChunks.clear();
+        arena.lastTicketRefreshTick = -1000L;
     }
 
     @SubscribeEvent

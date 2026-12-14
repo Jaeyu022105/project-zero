@@ -1428,7 +1428,7 @@ Ancient stone-born colossi that walk the open plateaus, quarries, and high ridge
   - *Tremor Stomp* (`tremor_stomp`): colossal 360° stomp sending double concentric dust shockwaves.
 - **Drops:** Awakening Shard, Mana Crystal Shards, rolled S-rank accessory (`TODO(claude-art)`: dedicated `titan_keystone` mythical trophy & model polish).
 
-## 26. Owner list (2026-12-13): Souls combat for real, guild joining, NPC minds, wyvern and dragon kinds, bigger arenas (26a part 1 **[Built]**, rest **[Planned]**)
+## 26. Owner list (2026-12-13): Souls combat for real, guild joining, NPC minds, wyvern and dragon kinds, bigger arenas (26a part 1, 26b, 26c, 26e **[Built]**; 26d & art passes **[Planned]**)
 
 The owner's playtest list of 2026-12-13, plus a new batch of learning-set videos. As always (§21e, §23), the videos are inspiration only: we take the feel and the quality bar, never a model, texture, name or move.
 
@@ -1488,32 +1488,29 @@ Builds on §10, §12b and §23c (whole-body, weapon-true, Souls-style; still **[
 | `wand` | 3.0 | 2 (ARC 90–100°; non-catalyst) | 10–10.5 | Jab (`LINE`) | 18 | Force Push (`LINE`) | 25 |
 | `tool` | 3.0 | 2 (ARC 100–105°) | 11–12 | Heavy Swing (`ARC` 105°) | 20 | Slam (`DISC` r2.4) | 26 |
 
-### 26b. Guilds: join one, not only found one
+### 26b. Guilds: join one, not only found one (**[Built]** 2026-12-14, `PROTOCOL_VERSION` 55)
 
-Guilds are built (§23d), but the only way in is an invite, and founding needs C rank. The owner, 2026-12-13: "you can make your own guild or join a guild other players made."
+Guilds are built (§23d), but the only way in was an invite, and founding needs C rank. The owner, 2026-12-13: "you can make your own guild or join a guild other players made."
 
-- **Guild directory:** the Association receptionist (and the GUILD page when you're not in a guild) lists every player guild and NPC guild: tag, name, master, level, members, recruiting status, and a short motto the master writes.
-- **Recruiting status per guild:** `Open` (anyone who meets the guild's minimum rank joins at once as Recruit), `Apply` (you send an application; Officers+ accept or refuse it in the GUILD page; it expires after 3 in-game days), `Closed` (invite only). Default `Apply`.
-- **NPC guilds take members too** (single player needs this): the three NPC guilds (§23d) accept a player who meets their rank and standing. You join as Recruit, get their tag and their guild's perks, and can rise by clears. You can't manage an NPC guild. Leaving an NPC guild has a 1 in-game-day cooldown before joining another.
+- **[Built] Guild directory** (`client/GuildDirectoryScreen`, `client/StatusScreen` GUILD page, `network/OpenGuildDirectoryPacket`, `SyncGuildPacket`, `GuildSavedData.sortedForDirectory`, `AssociationStaffEntity` Receptionist `"Guilds"` -> `"Guild Directory"`): lists every player guild and NPC guild (tag, name, master, level, members, highest gate cleared, recruiting status, min rank, motto up to 60 chars), sorted by level then members.
+- **[Built] Recruiting status per guild** (`guilds/GuildData.RecruitingStatus`, `GuildPermission.MANAGE_RECRUITING`, `GuildService`, `GuildCommands`): `Open` (anyone meeting `minRank` joins immediately as Recruit), `Apply` (default; application shown in GUILD page APPS tab for ranks with `invite`, expires after 3 in-game days, one pending application per player), `Closed` (invite only). Commands: `/pz guild list|apply|applications|accept-app|refuse-app|recruiting|motto`.
+- **[Built] NPC guilds take members too** (`GuildSavedData.ensureNpcGuilds`, `NpcGuildDefinition`, `GuildService`, `GuildEvents`): the three NPC guilds (`Lantern Wardens`, `Ironvow Company`, `Ashen Hand`) accept players meeting `rank - 2` (min E) and Neutral+ standing for Ashen Hand after a 1 in-game-hour review, granting their tag, canned NPC guild chat (`TODO(claude-text)`), `guild_perks.json` perks, and XP-driven Recruit → Member → Officer promotions (`GuildRules.NPC_RANK_MEMBER_XP` / `NPC_RANK_OFFICER_XP`) without management/bank-withdrawal permissions. Leaving any guild enforces a 1 in-game-day cooldown (`projectzero:guild_left_at`).
 - Founding rules (C rank, Friendly standing, fee placeholder 2000 Marks) stay until the owner changes them.
 
-### 26c. NPC minds (and the NPC bugs first)
+### 26c. NPC minds (and the NPC bugs first) (**[Built]** 2026-12-14; Claude bug fixes in `dc45b4e`, stride timing + mind systems built; work-loop art polish **[Planned]**)
 
 The owner's playtest, 2026-12-13: NPCs clump and run together in a wall, especially NPCs with jobs; some spawn inside walls; all of them run, no walking; NPCs aren't at their posts in buildings when they should be; a blacksmith should hammer a weapon during work hours; "we sort of want NPCs to have a mind of their own".
 
-**Bugs first (found 2026-12-13; Claude fixes these directly, Gemini only checks them):**
-- *Clumping:* `NpcScheduleGoal` spreads NPCs around a shared anchor for every block **except WORK**, so everyone whose work anchor is the same (guards, clerks, a shop's staff) walks onto one block. NPCs also don't steer around each other on the way.
-- *Running:* job NPCs move at speed attribute 0.24–0.25 × 0.68–0.78; the walk cycle's stride doesn't match the ground speed, so it reads as a run. Walk should be ~1.3 blocks/s with a stride that matches; run only when fleeing or late.
-- *Inside walls:* NPCs are placed at their spawn or bed position without checking that two blocks of air are free there.
-- *Not at their posts:* work places resolve to the lot centre or the door, not the workstation inside (anvil, counter, desk), and a stuck NPC never retries a different path.
+**Bugs first (Claude `dc45b4e` + Gemini stride timing):**
+- **[Built]** Clumping, wall-spawning, sticky `RUN_FLEE`, work stations, and smith hammering fixed by Claude (`dc45b4e`: `NpcFooting`, `NpcScheduleGoal`, `NpcAnimController`, `NpcMomentGoal`, `SettlementBuilder`).
+- **[Built]** Distance-matched NPC walk stride timing (`client/anim/npc/NpcHumanoidModel`): stride phase now integrates actual horizontal blocks moved (`deltaLimb * 0.25`) with zero-slip leg swing angles (`4 * L * sin(theta) == strideLen`, normal `1.45` b/cycle vs old `2.36` b/cycle at `0.6662F`) so legs match ~1.3 b/s walking without sliding.
 
-**The mind (on top of schedules, temperaments and life moments, which already exist):**
-- **Personality:** five numbers per NPC, rolled at spawn and saved: *Warmth* (friendly ↔ cold), *Nerve* (brave ↔ timid), *Drive* (hard-working ↔ idle), *Curiosity* (nosy ↔ keeps to self), *Temper* (patient ↔ quick to anger). The existing temperament (lively, calm, shy…) is derived from them so old saves keep working.
-- **Needs:** hunger, rest and company, each 0–100, slowly falling. They bend the schedule: a hungry NPC leaves work a little early for a meal; a lonely one lingers at the tavern; a tired one goes to bed sooner.
-- **Memory:** each NPC remembers the last few things that mattered to it (the player helped me, the player hit me, a gate opened near town, a neighbour died), with time. Memory changes greetings, prices (§16d) and gossip (`TavernGossipService`).
-- **Reactions:** timid NPCs run from monsters and gate breaks, brave ones (guards, smiths) stand or fight; everyone looks at a player who stares at them or walks through their shop; NPCs greet each other in passing.
-- **Work you can see:** each job's work loop happens at its real workstation with a matching action: the smith hammers a blade on the anvil (sparks, sound; pose `WORK_SMITH_HAMMER` exists), quenches it, hangs it on the rack; the farmer tends crops; the clerk writes and stamps; the tavernkeeper pours and wipes.
-- Decision-making stays simple and cheap: every few seconds each NPC scores its options (schedule, needs, nearby events) and picks one. No pathfinding on far-away NPCs; NPCs in unloaded chunks just keep their schedule position.
+**The mind (`npc/mind/`):**
+- **[Built] Personality** (`npc/mind/Personality`, `AnimatedNpc.temperament`): five UUID-seeded saved traits in `[-1, +1]` (`warmth`, `nerve`, `drive`, `curiosity`, `temper`; guards & smiths `nerve >= 0.3`); `NpcTemperament` is derived from them so old saves and Life Moments keep working.
+- **[Built] Needs** (`npc/mind/Needs`, `NpcMind.effectiveScheduleBlock`, `NpcScheduleGoal`): `hunger`, `rest`, `company` (0–100) decay by game time and refill during meals, sleep, and socialising; needs bend schedule boundaries up to 1 in-game hour (shifted by `drive`).
+- **[Built] Memory** (`npc/mind/NpcMemory`, `DialogueService`, `TavernGossipService`, `EconomyRules`, `TradeActionPacket`, `StandingDialogueHook`): up to 8 memories per NPC faded after 7 in-game days (`PLAYER_HELPED`, `PLAYER_HURT`, `PLAYER_STARED`, `GATE_NEAR`, `GATE_BREAK`, `NEIGHBOUR_LOST`), driving greeting `DialogueMood` + cold greeting prefix (`TODO(claude-text)`), shop prices capped at ±10% (`EconomyRules.adjustBuyPriceForNpc`/`adjustSellPriceForNpc`), and tavern gossip.
+- **[Built] Reactions & cheap decisions** (`npc/mind/MindGoal`, `NpcMind`, `MindRules`): thinks every 40–80 ticks (UUID-staggered) only within 64 blocks of a player; timid (`nerve < 0`) flee monsters/gate breaks indoors while brave guards/smiths stand ground; staring reactions (3 s look/step/avoid, 5 s memory); warm passing NPC nods (`30%`); workplace visitor facing; `/pz npc mind [hunger|rest|company <0..100>]`.
+- **[Built] Visible work loops** (`NpcScheduleGoal`): 8–20 s rotating work steps with existing `NpcAnimId`s and vanilla sounds/particles — smith extends Claude's `hammerAtAnvil` with quench (cauldron/barrel) and rack (`TODO(claude-art)` for quench pose); farmer hoe/kneel; clerk/receptionist write/stamp; tavernkeep wipe/pour; shopkeep arrange; appraiser weigh (`TODO(claude-art)` for other jobs).
 
 ### 26d. Wyvern and dragon kinds
 
@@ -1536,14 +1533,13 @@ The owner, 2026-12-13: make different types of wyverns and dragons; each should 
 - **Taming and riding** of the new kinds is **not** in this pass; only the Ember Wyvern is tameable. Owner to decide which others become mounts.
 - **Gemini registers** each kind (entity, attributes, hitbox, AI, spawns, drops) and leaves `TODO(claude-art)`; **Claude** builds each model (`tools/mobs/`), with the arched walking wings for the new wyverns and the four-leg-plus-wing rig for drakes.
 
-### 26e. Bigger arenas
+### 26e. Bigger arenas (**[Built]** 2026-12-14: `lairs/ArenaRules`, `GateDungeonArena`, `BossArenaLockService`, `LairRules`, `LairHeartBlockEntity`, `LairEvents`, `GiantRules`, `MonolithGiantEntity`, `SkyridgeColossusEntity`; world bosses **[Planned]**)
 
-The owner remembered asking for bigger world boss arenas (§16i part 4: world bosses get 80–150 block arenas, biome lords 30–60). Today: the lair heart default arena is **16 blocks** (`LairRules.DEFAULT_ARENA_RADIUS`), Houzhan's open stretch 48, the Monolith Giant 44, the Skyridge Colossus 64, and a gate dungeon's boss cavern ~24 across.
+The owner remembered asking for bigger world boss arenas (§16i part 4: world bosses get 80–150 block arenas, biome lords 30–60).
 
-- **Arena classes in one table** (`ArenaRules`): dungeon boss cavern (scales with gate size and boss height: small 32, medium 40, large 48 blocks across), biome lord (open, 30–60 radius, lair default 32), mythic giant (open, 80–100), world boss (open, 80–150).
-- The giants move up to the world-boss band (they are the size of world bosses): Monolith 80, Colossus 100.
-- **Big open arenas need care:** the boss bar shows to everyone inside the radius (vanilla only shows nearby players), the arena's chunks stay loaded while a fight is on (a ticket like the red-gate break fix), and the leash/reset of §23a uses the larger radius.
-- World bosses themselves (Varghast, the Coil Beneath the Bay and the rest) are still **[Planned]**; their arena shapes come with them.
+- **[Built] Arena classes in one table** (`lairs/ArenaRules`): `DUNGEON_BOSS_CAVERN` (diameters small 32, medium 40, large 48, never < 6× boss height, ceiling ≥ 2.5× boss height; wired into `GateDungeonArena`), `BIOME_LORD` (open, 30–60, default 32 wired into `LairRules.DEFAULT_ARENA_RADIUS` & `/pz lair test` widened to 70%+ floor; Houzhan open stretch stays 48), `MYTHIC_GIANT` (open, Monolith 80, Skyridge Colossus 100 wired into `GiantRules`), `WORLD_BOSS` (open, 80–150, default 120, `TODO(world-bosses)`).
+- **[Built] Big open arena fixes** (`gates/BossArenaLockService`, `MonolithGiantEntity`, `SkyridgeColossusEntity`, `LairHeartBlockEntity`): boss bar shows to every player in `level.players()` inside `arena.radius` and hides on leaving; active fights hold non-persistent circular-grid `OPEN_ARENA_TICKET` chunk tickets released on end/reset/unregister; leash and 10 s reset grace use the class radius.
+- **[Planned]** World bosses themselves (Varghast, the Coil Beneath the Bay and the rest); their arena shapes come with them (`TODO(world-bosses)`).
 
 ### 26f. Prompts and order
 

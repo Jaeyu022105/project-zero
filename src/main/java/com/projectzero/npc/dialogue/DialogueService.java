@@ -66,8 +66,25 @@ public final class DialogueService {
         }
         view = StoryDialogueHook.injectStoryOption(player, speaker, view);
         view = com.projectzero.standing.StandingDialogueHook.onDialogueOpen(player, entity, speaker, view);
-        Set<String> valid = collectOptionIds(view);
         long now = player.serverLevel().getGameTime();
+        if (entity instanceof com.projectzero.npc.mind.NpcMind.Holder mindHolder) {
+            com.projectzero.npc.mind.NpcMind.onDialogueStarted(entity, player);
+            com.projectzero.npc.mind.NpcMind mind = mindHolder.npcMind();
+            DialogueMood mindMood = mind.greetingMoodFor(player.getUUID(), now);
+            DialogueMood resolvedMood = view.mood() == DialogueMood.NEUTRAL ? mindMood : view.mood();
+            net.minecraft.network.chat.Component line = view.line();
+            if (mind.memory().hasRecent(com.projectzero.npc.mind.NpcMemory.MemoryType.PLAYER_HURT, player.getUUID(), now)) {
+                // TODO(claude-text): cold greeting prefix when the NPC remembers the player hitting them.
+                line = net.minecraft.network.chat.Component.translatable("dialogue.projectzero.mind.greeting.cold")
+                        .append(net.minecraft.network.chat.Component.literal(" "))
+                        .append(line);
+                resolvedMood = DialogueMood.ANGRY;
+            }
+            if (resolvedMood != view.mood() || line != view.line()) {
+                view = new DialogueView(view.entityId(), view.speakerName(), view.speakerTitle(), line, view.options(), resolvedMood);
+            }
+        }
+        Set<String> valid = collectOptionIds(view);
         SESSIONS.put(player.getUUID(), new Session(
                 player.serverLevel().dimension(),
                 entity.getId(),

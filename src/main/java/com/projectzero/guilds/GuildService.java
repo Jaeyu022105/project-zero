@@ -51,6 +51,7 @@ public final class GuildService {
     private GuildService() {}
 
     public static final String GUILD_CHAT_MODE_KEY = ProjectZero.MOD_ID + ":guild_chat_mode";
+    public static final String GUILD_LEFT_AT_KEY = ProjectZero.MOD_ID + ":guild_left_at";
 
     public record PendingInvite(UUID guildId, String guildName, String inviterName, long expiresAt) {}
 
@@ -183,6 +184,28 @@ public final class GuildService {
         return out;
     }
 
+    public static long remainingLeaveCooldownTicks(ServerPlayer player) {
+        if (player == null || player.getServer() == null) return 0L;
+        if (!player.getPersistentData().contains(GUILD_LEFT_AT_KEY)) return 0L;
+        long leftAt = player.getPersistentData().getLong(GUILD_LEFT_AT_KEY);
+        long now = player.getServer().overworld().getGameTime();
+        return Math.max(0L, GuildRules.LEAVE_COOLDOWN_TICKS - (now - leftAt));
+    }
+
+    public static String formatCooldown(long ticks) {
+        long hours = Math.max(1L, (ticks + 999L) / 1000L);
+        return hours + " in-game hour" + (hours == 1L ? "" : "s");
+    }
+
+    public static void copyPlayerData(net.minecraft.world.entity.player.Player from, net.minecraft.world.entity.player.Player to) {
+        if (from.getPersistentData().contains(GUILD_CHAT_MODE_KEY)) {
+            to.getPersistentData().putBoolean(GUILD_CHAT_MODE_KEY, from.getPersistentData().getBoolean(GUILD_CHAT_MODE_KEY));
+        }
+        if (from.getPersistentData().contains(GUILD_LEFT_AT_KEY)) {
+            to.getPersistentData().putLong(GUILD_LEFT_AT_KEY, from.getPersistentData().getLong(GUILD_LEFT_AT_KEY));
+        }
+    }
+
     // ------------------------------------------------------------------ membership
 
     public static @Nullable String invite(ServerPlayer actor, ServerPlayer target) {
@@ -190,6 +213,7 @@ public final class GuildService {
         if (server == null) return "Server unavailable.";
         GuildData guild = guildOf(actor);
         if (guild == null) return "You are not in a guild.";
+        if (guild.isNpcGuild()) return "NPC guilds manage their own membership.";
         if (!guild.hasPermission(actor.getUUID(), GuildPermission.INVITE)) {
             return "You do not have permission to invite players.";
         }
@@ -209,6 +233,10 @@ public final class GuildService {
         if (guildOf(player) != null) {
             PENDING_INVITES.remove(player.getUUID());
             return "You are already in a guild.";
+        }
+        long cd = remainingLeaveCooldownTicks(player);
+        if (cd > 0L) {
+            return "You left a guild recently. Wait " + formatCooldown(cd) + " before joining another.";
         }
         PendingInvite inv = PENDING_INVITES.remove(player.getUUID());
         if (inv == null || inv.expiresAt() < server.overworld().getGameTime()) {
@@ -242,14 +270,19 @@ public final class GuildService {
         GuildData guild = data.byPlayer(player.getUUID());
         if (guild == null) return "You are not in a guild.";
         GuildData.Member self = guild.member(player.getUUID());
-        if (self != null && self.rank() == GuildRank.GUILD_MASTER) {
+        if (!guild.isNpcGuild() && self != null && self.rank() == GuildRank.GUILD_MASTER) {
             if (guild.members().size() > 1) {
                 return "Pass mastership first (/pz guild promote <player> master) or /pz guild disband.";
             }
-            return disband(player);
+            String err = disband(player);
+            if (err == null) {
+                player.getPersistentData().putLong(GUILD_LEFT_AT_KEY, server.overworld().getGameTime());
+            }
+            return err;
         }
         data.removeMember(guild, player.getUUID());
         player.getPersistentData().putBoolean(GUILD_CHAT_MODE_KEY, false);
+        player.getPersistentData().putLong(GUILD_LEFT_AT_KEY, server.overworld().getGameTime());
         player.refreshDisplayName();
         player.refreshTabListName();
         sync(player);
@@ -265,6 +298,7 @@ public final class GuildService {
         GuildSavedData data = GuildSavedData.get(server);
         GuildData guild = data.byPlayer(actor.getUUID());
         if (guild == null) return "You are not in a guild.";
+        if (guild.isNpcGuild()) return "NPC guilds manage their own membership.";
         if (!guild.hasPermission(actor.getUUID(), GuildPermission.KICK)) {
             return "You do not have permission to kick members.";
         }
@@ -298,6 +332,7 @@ public final class GuildService {
         GuildSavedData data = GuildSavedData.get(server);
         GuildData guild = data.byPlayer(actor.getUUID());
         if (guild == null) return "You are not in a guild.";
+        if (guild.isNpcGuild()) return "Ranks in NPC guilds are earned by guild XP, not assigned by members.";
         GuildData.Member actorMem = guild.member(actor.getUUID());
         GuildData.Member targetMem = guild.member(targetId);
         if (actorMem == null || targetMem == null) return "That player is not in your guild.";
@@ -337,6 +372,7 @@ public final class GuildService {
         GuildSavedData data = GuildSavedData.get(server);
         GuildData guild = data.byPlayer(actor.getUUID());
         if (guild == null) return "You are not in a guild.";
+        if (guild.isNpcGuild()) return "NPC guild rank permissions cannot be edited.";
         GuildData.Member mem = guild.member(actor.getUUID());
         if (mem == null || mem.rank() != GuildRank.GUILD_MASTER) {
             return "Only the Guild Master can edit rank permissions.";
@@ -354,6 +390,7 @@ public final class GuildService {
         GuildSavedData data = GuildSavedData.get(server);
         GuildData guild = data.byPlayer(actor.getUUID());
         if (guild == null) return "You are not in a guild.";
+        if (guild.isNpcGuild()) return "You cannot disband an NPC guild.";
         GuildData.Member mem = guild.member(actor.getUUID());
         if (mem == null || mem.rank() != GuildRank.GUILD_MASTER) {
             return "Only the Guild Master can disband the guild.";
@@ -419,6 +456,7 @@ public final class GuildService {
         GuildSavedData data = GuildSavedData.get(server);
         GuildData guild = data.byPlayer(player.getUUID());
         if (guild == null) return "You are not in a guild.";
+        if (guild.isNpcGuild()) return "You cannot withdraw from an NPC guild's bank.";
         if (!guild.hasPermission(player.getUUID(), GuildPermission.WITHDRAW_BANK)) {
             return "You do not have permission to withdraw from the guild bank.";
         }
@@ -445,6 +483,7 @@ public final class GuildService {
         GuildSavedData data = GuildSavedData.get(server);
         GuildData guild = data.byPlayer(player.getUUID());
         if (guild == null) return "You must belong to a guild to use a Guild Hall Charter.";
+        if (guild.isNpcGuild()) return "NPC guilds already hold their own quarters.";
         GuildData.Member mem = guild.member(player.getUUID());
         if (mem == null || (mem.rank() != GuildRank.GUILD_MASTER && mem.rank() != GuildRank.VICE_MASTER)) {
             return "Only the Guild Master or Vice-Master may charter a guild hall.";
@@ -583,6 +622,252 @@ public final class GuildService {
         return null;
     }
 
+    // ------------------------------------------------------------------ directory, recruiting & applications (§26b)
+
+    public static @Nullable String applyOrJoin(ServerPlayer player, String tagOrId) {
+        MinecraftServer server = player.getServer();
+        if (server == null) return "Server unavailable.";
+        if (guildOf(player) != null) return "You already belong to a guild.";
+        long cd = remainingLeaveCooldownTicks(player);
+        if (cd > 0L) {
+            return "You left a guild recently. Wait " + formatCooldown(cd) + " before joining another.";
+        }
+        GuildSavedData data = GuildSavedData.get(server);
+        GuildData guild = data.byTag(tagOrId);
+        if (guild == null) guild = data.byNpcId(tagOrId);
+        if (guild == null) guild = data.byName(tagOrId);
+        if (guild == null) return "No guild found matching \"" + tagOrId + "\".";
+
+        if (guild.recruiting() == GuildData.RecruitingStatus.CLOSED) {
+            return "[" + guild.tag() + "] " + guild.name() + " is invite-only.";
+        }
+
+        HunterRank playerRank = AssociationService.rank(player);
+        if (playerRank.ordinal() < guild.minRank().ordinal()) {
+            return "Requires Hunter Rank " + guild.minRank().name() + " or higher (current: " + playerRank.name() + ").";
+        }
+
+        if (guild.isNpcGuild()) {
+            NpcGuildDefinition def = NpcGuildRegistry.byId(guild.npcGuildId());
+            if (def != null && def.requiresNeutralStanding()) {
+                var band = StandingService.band(player, def.id());
+                if (band.ordinal() < com.projectzero.standing.StandingBand.NEUTRAL.ordinal()) {
+                    return "Requires Neutral or better standing with " + guild.name() + ".";
+                }
+            }
+        }
+
+        long now = server.overworld().getGameTime();
+        if (guild.recruiting() == GuildData.RecruitingStatus.OPEN && !guild.isNpcGuild()) {
+            GuildData prevApp = data.findPendingApplicationGuild(player.getUUID(), now);
+            if (prevApp != null) prevApp.removeApplication(player.getUUID());
+            data.addMember(guild, new GuildData.Member(
+                    player.getUUID(), player.getGameProfile().getName(), GuildRank.RECRUIT, now));
+            player.refreshDisplayName();
+            player.refreshTabListName();
+            attuneMemberToHallWaypoint(server, guild, player);
+            notifyGuild(server, guild, Component.literal(player.getGameProfile().getName() + " joined the guild.")
+                    .withStyle(ChatFormatting.AQUA));
+            syncGuild(server, guild);
+            return null;
+        }
+
+        GuildData existingAppGuild = data.findPendingApplicationGuild(player.getUUID(), now);
+        if (existingAppGuild != null) {
+            return "You already have a pending application to [" + existingAppGuild.tag() + "] " + existingAppGuild.name() + ".";
+        }
+        guild.pendingApplications().add(new GuildData.Application(
+                player.getUUID(),
+                player.getGameProfile().getName(),
+                playerRank,
+                now,
+                now + GuildRules.APPLICATION_EXPIRE_TICKS
+        ));
+        data.setDirty();
+        if (guild.isNpcGuild()) {
+            // TODO(claude-text): NPC guild application received notice.
+            SystemNotices.system(player, NoticeType.QUEST, Component.literal("GUILD APPLICATION"),
+                    Component.translatable("message.projectzero.guild.npc_app_sent",
+                            guild.tag(), guild.name(), guild.masterDisplayName()).withStyle(ChatFormatting.WHITE), null);
+        } else {
+            for (GuildData.Member m : guild.members().values()) {
+                if (!guild.hasPermission(m.id(), GuildPermission.INVITE)) continue;
+                ServerPlayer officer = server.getPlayerList().getPlayer(m.id());
+                if (officer != null) {
+                    // TODO(claude-text): officer notification when a player applies to their guild.
+                    officer.sendSystemMessage(Component.translatable("message.projectzero.guild.app_received",
+                            player.getGameProfile().getName(), playerRank.name()).withStyle(ChatFormatting.AQUA));
+                }
+            }
+            syncGuild(server, guild);
+        }
+        sync(player);
+        return null;
+    }
+
+    public static @Nullable String acceptApplication(ServerPlayer actor, UUID applicantId) {
+        MinecraftServer server = actor.getServer();
+        if (server == null) return "Server unavailable.";
+        GuildSavedData data = GuildSavedData.get(server);
+        GuildData guild = data.byPlayer(actor.getUUID());
+        if (guild == null) return "You are not in a guild.";
+        if (guild.isNpcGuild()) return "NPC guild applications are handled by its master.";
+        if (!guild.hasPermission(actor.getUUID(), GuildPermission.INVITE)) {
+            return "You do not have permission to review applications.";
+        }
+        long now = server.overworld().getGameTime();
+        guild.pruneExpiredApplications(now);
+        GuildData.Application app = guild.applicationOf(applicantId);
+        if (app == null) return "No pending application from that player.";
+        if (data.byPlayer(applicantId) != null) {
+            guild.removeApplication(applicantId);
+            data.setDirty();
+            syncGuild(server, guild);
+            return app.playerName() + " has already joined another guild.";
+        }
+        ServerPlayer onlineApplicant = server.getPlayerList().getPlayer(applicantId);
+        if (onlineApplicant != null) {
+            long cd = remainingLeaveCooldownTicks(onlineApplicant);
+            if (cd > 0L) {
+                return app.playerName() + " must wait " + formatCooldown(cd) + " after leaving their previous guild.";
+            }
+        }
+
+        guild.removeApplication(applicantId);
+        data.addMember(guild, new GuildData.Member(app.playerId(), app.playerName(), GuildRank.RECRUIT, now));
+        if (onlineApplicant != null) {
+            onlineApplicant.refreshDisplayName();
+            onlineApplicant.refreshTabListName();
+            attuneMemberToHallWaypoint(server, guild, onlineApplicant);
+            // TODO(claude-text): accepted into player guild notice.
+            SystemNotices.system(onlineApplicant, NoticeType.QUEST, Component.literal("GUILD ACCEPTED"),
+                    Component.translatable("message.projectzero.guild.app_accepted",
+                            guild.tag(), guild.name()).withStyle(ChatFormatting.WHITE), null);
+        }
+        notifyGuild(server, guild, Component.literal(app.playerName() + " joined the guild.")
+                .withStyle(ChatFormatting.AQUA));
+        syncGuild(server, guild);
+        return null;
+    }
+
+    public static @Nullable String refuseApplication(ServerPlayer actor, UUID applicantId) {
+        MinecraftServer server = actor.getServer();
+        if (server == null) return "Server unavailable.";
+        GuildSavedData data = GuildSavedData.get(server);
+        GuildData guild = data.byPlayer(actor.getUUID());
+        if (guild == null) return "You are not in a guild.";
+        if (guild.isNpcGuild()) return "NPC guild applications are handled by its master.";
+        if (!guild.hasPermission(actor.getUUID(), GuildPermission.INVITE)) {
+            return "You do not have permission to review applications.";
+        }
+        GuildData.Application app = guild.applicationOf(applicantId);
+        if (app == null) return "No pending application from that player.";
+        guild.removeApplication(applicantId);
+        data.setDirty();
+        ServerPlayer onlineApplicant = server.getPlayerList().getPlayer(applicantId);
+        if (onlineApplicant != null) {
+            // TODO(claude-text): refused guild application notice.
+            SystemNotices.system(onlineApplicant, NoticeType.WARNING, Component.literal("GUILD APPLICATION"),
+                    Component.translatable("message.projectzero.guild.app_refused",
+                            guild.tag(), guild.name()).withStyle(ChatFormatting.WHITE), null);
+            sync(onlineApplicant);
+        }
+        syncGuild(server, guild);
+        return null;
+    }
+
+    public static @Nullable String setRecruiting(ServerPlayer actor, GuildData.RecruitingStatus status,
+                                                 @Nullable HunterRank minRank) {
+        MinecraftServer server = actor.getServer();
+        if (server == null) return "Server unavailable.";
+        GuildSavedData data = GuildSavedData.get(server);
+        GuildData guild = data.byPlayer(actor.getUUID());
+        if (guild == null) return "You are not in a guild.";
+        if (guild.isNpcGuild()) return "You cannot edit an NPC guild's recruiting settings.";
+        if (!guild.hasPermission(actor.getUUID(), GuildPermission.MANAGE_RECRUITING)) {
+            return "You do not have permission to manage recruiting.";
+        }
+        guild.setRecruiting(status);
+        if (minRank != null) {
+            guild.setMinRank(minRank);
+        }
+        data.setDirty();
+        syncGuild(server, guild);
+        return null;
+    }
+
+    public static @Nullable String setMotto(ServerPlayer actor, String rawMotto) {
+        MinecraftServer server = actor.getServer();
+        if (server == null) return "Server unavailable.";
+        GuildSavedData data = GuildSavedData.get(server);
+        GuildData guild = data.byPlayer(actor.getUUID());
+        if (guild == null) return "You are not in a guild.";
+        if (guild.isNpcGuild()) return "You cannot edit an NPC guild's motto.";
+        if (!guild.hasPermission(actor.getUUID(), GuildPermission.MANAGE_RECRUITING)) {
+            return "Only the Guild Master or a rank with Manage Recruiting can set the motto.";
+        }
+        guild.setMotto(rawMotto);
+        data.setDirty();
+        syncGuild(server, guild);
+        return null;
+    }
+
+    /** Processes NPC guild applications that have waited 1 in-game hour (called from server tick). */
+    public static void tickPendingApplications(MinecraftServer server, long now) {
+        GuildSavedData data = GuildSavedData.get(server);
+        boolean dirty = false;
+        for (GuildData g : data.allGuilds()) {
+            if (g.pruneExpiredApplications(now)) dirty = true;
+            if (!g.isNpcGuild() || g.pendingApplications().isEmpty()) continue;
+
+            List<GuildData.Application> ready = new ArrayList<>();
+            for (GuildData.Application app : g.pendingApplications()) {
+                if (now - app.submittedAt() >= GuildRules.NPC_APPLICATION_REPLY_TICKS) {
+                    ready.add(app);
+                }
+            }
+            if (ready.isEmpty()) continue;
+            NpcGuildDefinition def = NpcGuildRegistry.byId(g.npcGuildId());
+            for (GuildData.Application app : ready) {
+                g.removeApplication(app.playerId());
+                dirty = true;
+                if (data.byPlayer(app.playerId()) != null) continue;
+                ServerPlayer player = server.getPlayerList().getPlayer(app.playerId());
+                if (player == null) {
+                    g.pendingApplications().add(app);
+                    continue;
+                }
+                boolean rankOk = AssociationService.rank(player).ordinal() >= g.minRank().ordinal();
+                boolean standingOk = def == null || !def.requiresNeutralStanding()
+                        || StandingService.band(player, def.id()).ordinal() >= com.projectzero.standing.StandingBand.NEUTRAL.ordinal();
+                boolean cdOk = remainingLeaveCooldownTicks(player) <= 0L;
+                if (rankOk && standingOk && cdOk) {
+                    data.addMember(g, new GuildData.Member(player.getUUID(), player.getGameProfile().getName(), GuildRank.RECRUIT, now));
+                    player.refreshDisplayName();
+                    player.refreshTabListName();
+                    // TODO(claude-text): NPC guild master welcome notice.
+                    SystemNotices.system(player, NoticeType.QUEST, Component.literal("GUILD ACCEPTED"),
+                            Component.translatable("message.projectzero.guild.npc_app_accepted",
+                                    g.masterDisplayName(), g.tag(), g.name()).withStyle(ChatFormatting.WHITE), null);
+                    sync(player);
+                } else {
+                    // TODO(claude-text): NPC guild master refusal notice.
+                    SystemNotices.system(player, NoticeType.WARNING, Component.literal("GUILD APPLICATION"),
+                            Component.translatable("message.projectzero.guild.npc_app_refused",
+                                    g.masterDisplayName(), g.tag(), g.name()).withStyle(ChatFormatting.WHITE), null);
+                    sync(player);
+                }
+            }
+        }
+        if (dirty) data.setDirty();
+    }
+
+    public static void openDirectory(ServerPlayer player) {
+        MinecraftServer server = player.getServer();
+        if (server == null) return;
+        ModNetwork.sendToPlayer(player, com.projectzero.network.OpenGuildDirectoryPacket.from(server, player));
+    }
+
     // ------------------------------------------------------------------ XP, perks & progression hooks
 
     public static void onGateCleared(ServerPlayer player, GateRank rank) {
@@ -591,7 +876,9 @@ public final class GuildService {
         GuildData guild = data.byPlayer(player.getUUID());
         if (guild == null) return;
         guild.recordGateClear(rank);
-        addGuildXpInternal(player.getServer(), data, guild, GuildRules.gateClearXp(rank));
+        long xp = GuildRules.gateClearXp(rank);
+        recordMemberContribution(player.getServer(), data, guild, player, xp);
+        addGuildXpInternal(player.getServer(), data, guild, xp);
     }
 
     public static void onFloorBossCleared(ServerPlayer player) {
@@ -599,6 +886,7 @@ public final class GuildService {
         GuildSavedData data = GuildSavedData.get(player.getServer());
         GuildData guild = data.byPlayer(player.getUUID());
         if (guild == null) return;
+        recordMemberContribution(player.getServer(), data, guild, player, GuildRules.FLOOR_BOSS_XP);
         addGuildXpInternal(player.getServer(), data, guild, GuildRules.FLOOR_BOSS_XP);
     }
 
@@ -607,7 +895,33 @@ public final class GuildService {
         GuildSavedData data = GuildSavedData.get(player.getServer());
         GuildData guild = data.byPlayer(player.getUUID());
         if (guild == null) return;
+        recordMemberContribution(player.getServer(), data, guild, player, GuildRules.BOUNTY_XP);
         addGuildXpInternal(player.getServer(), data, guild, GuildRules.BOUNTY_XP);
+    }
+
+    private static void recordMemberContribution(MinecraftServer server, GuildSavedData data, GuildData guild,
+                                                 ServerPlayer player, long xp) {
+        GuildData.Member m = guild.member(player.getUUID());
+        if (m == null || xp <= 0L) return;
+        GuildData.Member updated = m.withXpAdded(xp);
+        if (guild.isNpcGuild()) {
+            GuildRank next = updated.rank();
+            if (next == GuildRank.RECRUIT && updated.xpContributed() >= GuildRules.NPC_RANK_MEMBER_XP) {
+                next = GuildRank.MEMBER;
+            }
+            if (next == GuildRank.MEMBER && updated.xpContributed() >= GuildRules.NPC_RANK_OFFICER_XP) {
+                next = GuildRank.OFFICER;
+            }
+            if (next != updated.rank()) {
+                updated = updated.withRank(next);
+                // TODO(claude-text): NPC guild rank promotion notice.
+                SystemNotices.system(player, NoticeType.QUEST, Component.literal("GUILD PROMOTION"),
+                        Component.translatable("message.projectzero.guild.npc_promoted",
+                                guild.name(), next.displayName()).withStyle(ChatFormatting.GOLD), null);
+            }
+        }
+        guild.members().put(player.getUUID(), updated);
+        data.setDirty();
     }
 
     public static void addGuildXp(MinecraftServer server, GuildData guild, long xp) {
@@ -653,6 +967,21 @@ public final class GuildService {
                 .append(Component.literal(sender.getGameProfile().getName() + ": ").withStyle(ChatFormatting.WHITE))
                 .append(Component.literal(message).withStyle(ChatFormatting.GRAY));
         notifyGuild(server, guild, line);
+        if (guild.isNpcGuild()) {
+            NpcGuildDefinition def = NpcGuildRegistry.byId(guild.npcGuildId());
+            String speaker = (def != null && !def.memberNames().isEmpty())
+                    ? def.memberNames().get(Math.floorMod((int) server.overworld().getGameTime() + message.hashCode(), def.memberNames().size()))
+                    : guild.masterDisplayName();
+            int replyIdx = Math.floorMod(message.hashCode(), 3);
+            // TODO(claude-text): canned NPC guild chat replies per guild temperament.
+            String tempKey = def != null ? def.temperament().name().toLowerCase(Locale.ROOT) : "honest";
+            Component reply = Component.literal("[GUILD] ").withStyle(ChatFormatting.AQUA, ChatFormatting.BOLD)
+                    .append(Component.literal("[" + guild.tag() + "] ").withStyle(ChatFormatting.GOLD))
+                    .append(Component.literal(speaker + ": ").withStyle(ChatFormatting.YELLOW))
+                    .append(Component.translatable("dialogue.projectzero.npc_guild.chat." + tempKey + "_" + replyIdx)
+                            .withStyle(ChatFormatting.GRAY));
+            sender.sendSystemMessage(reply);
+        }
         return true;
     }
 
@@ -674,7 +1003,7 @@ public final class GuildService {
         GuildData guild = data.byPlayer(player.getUUID());
         long now = server.overworld().getGameTime();
         List<GuildSavedData.PublicGateClaim> publicClaims = data.activeGateClaims(now);
-        ModNetwork.sendToPlayer(player, SyncGuildPacket.from(guild, player, publicClaims, now));
+        ModNetwork.sendToPlayer(player, SyncGuildPacket.from(guild, data, player, publicClaims, now));
     }
 
     public static void syncGuild(MinecraftServer server, GuildData guild) {

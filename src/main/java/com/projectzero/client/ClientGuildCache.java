@@ -16,12 +16,18 @@ public final class ClientGuildCache {
     private static boolean inGuild = false;
     private static @Nullable SyncGuildPacket.GuildSnapshot guild = null;
     private static boolean guildChatMode = false;
+    private static String pendingAppliedTag = "";
+    private static long leaveCooldownTicks = 0L;
+    private static List<SyncGuildPacket.DirectoryEntry> directory = List.of();
     private static List<SyncGuildPacket.PublicClaimEntry> publicClaims = List.of();
 
     public static void update(SyncGuildPacket pkt) {
         inGuild = pkt.inGuild();
         guild = pkt.guild();
         guildChatMode = pkt.guildChatMode();
+        pendingAppliedTag = pkt.pendingAppliedTag();
+        leaveCooldownTicks = pkt.leaveCooldownTicks();
+        directory = pkt.directory();
         publicClaims = pkt.publicClaims();
     }
 
@@ -29,12 +35,18 @@ public final class ClientGuildCache {
         inGuild = false;
         guild = null;
         guildChatMode = false;
+        pendingAppliedTag = "";
+        leaveCooldownTicks = 0L;
+        directory = List.of();
         publicClaims = List.of();
     }
 
     public static boolean inGuild() { return inGuild && guild != null; }
     public static @Nullable SyncGuildPacket.GuildSnapshot guild() { return guild; }
     public static boolean guildChatMode() { return guildChatMode; }
+    public static String pendingAppliedTag() { return pendingAppliedTag; }
+    public static long leaveCooldownTicks() { return leaveCooldownTicks; }
+    public static List<SyncGuildPacket.DirectoryEntry> directory() { return directory; }
     public static List<SyncGuildPacket.PublicClaimEntry> publicClaims() { return publicClaims; }
 
     public static List<SyncGuildPacket.PublicClaimEntry> ownGuildClaims(ResourceLocation dimension) {

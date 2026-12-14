@@ -156,7 +156,9 @@ public final class NpcAnimController {
         //     a short timed burst toward home (or away at a personal angle, so a crowd scatters instead of running
         //     as one wall), and the run pose ends with it (owner playtest 2026-12-13).
         if (isCivilian(mob)) {
-            Monster threat = findNearbyThreat(level, mob);
+            boolean braveMind = mob instanceof com.projectzero.npc.mind.NpcMind.Holder mh
+                    && mh.npcMind().personality().nerve() >= 0.0F;
+            Monster threat = braveMind ? null : findNearbyThreat(level, mob);
             if (threat != null) {
                 double d2 = mob.distanceToSqr(threat);
                 if (d2 < 36.0) {

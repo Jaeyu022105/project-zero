@@ -48,9 +48,59 @@ public final class GuildSavedData extends SavedData {
     public static GuildSavedData get(MinecraftServer server) {
         ServerLevel overworld = server.getLevel(Level.OVERWORLD);
         if (overworld == null) return new GuildSavedData();
-        return overworld.getDataStorage().computeIfAbsent(
+        GuildSavedData data = overworld.getDataStorage().computeIfAbsent(
                 new SavedData.Factory<>(GuildSavedData::new, GuildSavedData::load, null),
                 DATA_NAME);
+        data.ensureNpcGuilds();
+        return data;
+    }
+
+    /** Ensures every JSON-defined NPC guild exists as a live joinable entry in the guild registry (§26b). */
+    public void ensureNpcGuilds() {
+        for (NpcGuildDefinition def : NpcGuildRegistry.all()) {
+            UUID npcUuid = npcGuildUuid(def.id());
+            GuildData existing = guilds.get(npcUuid);
+            if (existing == null) {
+                // Skip only if a player guild already took this exact tag or name.
+                if (isTagTaken(def.tag()) || isNameTaken(def.name())) continue;
+                GuildData g = new GuildData(npcUuid, def.name(), def.tag(), new CompoundTag());
+                g.configureNpcGuild(def);
+                registerGuild(g);
+            } else {
+                existing.configureNpcGuild(def);
+            }
+        }
+    }
+
+    public static UUID npcGuildUuid(String npcGuildId) {
+        return UUID.nameUUIDFromBytes(("projectzero:npc_guild:" + npcGuildId).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+    }
+
+    public @Nullable GuildData byNpcId(String npcGuildId) {
+        return guilds.get(npcGuildUuid(npcGuildId));
+    }
+
+    /** Finds which guild (if any) currently holds an active application from {@code playerId}. */
+    public @Nullable GuildData findPendingApplicationGuild(UUID playerId, long overworldTime) {
+        boolean changed = false;
+        GuildData found = null;
+        for (GuildData g : guilds.values()) {
+            if (g.pruneExpiredApplications(overworldTime)) changed = true;
+            if (found == null && g.applicationOf(playerId) != null) {
+                found = g;
+            }
+        }
+        if (changed) setDirty();
+        return found;
+    }
+
+    /** Sorts every player &amp; NPC guild for the Guild Directory (§26b): level desc, then members desc, then name. */
+    public List<GuildData> sortedForDirectory() {
+        List<GuildData> list = new ArrayList<>(guilds.values());
+        list.sort(Comparator.comparingInt(GuildData::level).reversed()
+                .thenComparingInt(GuildData::displayMemberCount).reversed()
+                .thenComparing(GuildData::name));
+        return list;
     }
 
     public Collection<GuildData> allGuilds() {

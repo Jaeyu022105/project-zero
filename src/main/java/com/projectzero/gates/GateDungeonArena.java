@@ -140,18 +140,19 @@ public final class GateDungeonArena {
             prev = next;
         }
 
-        // Boss cavern straight-ish ahead (sized generously for 5.5+ block tall bosses).
+        // Boss cavern straight-ish ahead (sized by GateSize and boss height from ArenaRules, §26e).
+        int bossR = com.projectzero.lairs.ArenaRules.dungeonBossRadius(size, com.projectzero.lairs.ArenaRules.DEFAULT_DUNGEON_BOSS_HEIGHT);
+        int bossH = com.projectzero.lairs.ArenaRules.dungeonBossHeight(size, com.projectzero.lairs.ArenaRules.DEFAULT_DUNGEON_BOSS_HEIGHT);
         Cave boss = null;
         for (int attempt = 0; attempt < 20 && boss == null; attempt++) {
             double h = (random.nextDouble() - 0.5) * 0.6;
-            int r = 24 + random.nextInt(4);
-            double dist = prev.reach() + r + 12 + attempt * 2;
+            double dist = prev.reach() + bossR + 12 + attempt * 2;
             Cave c = new Cave(Kind.BOSS, (int) Math.round(prev.x + Math.sin(h) * dist), sea ? o.getY() - 10 : prev.floor,
-                    (int) Math.round(prev.z + Math.cos(h) * dist), r, r, sea ? 25 : 24);
+                    (int) Math.round(prev.z + Math.cos(h) * dist), bossR, bossR, sea ? bossH + 1 : bossH);
             if (fits(caves, c, 6)) boss = c;
         }
         if (boss == null) {
-            boss = new Cave(Kind.BOSS, prev.x, prev.floor, (int) (prev.z + prev.reach() + 50), 24, 24, 24);
+            boss = new Cave(Kind.BOSS, prev.x, prev.floor, (int) (prev.z + prev.reach() + bossR + 18), bossR, bossR, bossH);
         }
         caves.add(boss);
         tunnels.add(tunnel(prev, boss, random));

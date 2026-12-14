@@ -6276,3 +6276,65 @@ texture showing when armour is worn. Not compiled in the sandbox (no route to ma
 
 **Verification Executed**
 - Docs only from this session. The merge had no Java overlaps (dc45b4e and 7f711bb touch different files); NOT compiled here (sandbox can't reach maven.minecraftforge.net). Run `build-main.bat` on the PC.
+
+
+---
+
+### Session Log — 2026-12-14 (Gemini: NPC Stride Timing & Minds, Joining Guilds & Directory, Bigger Arenas — §26b, §26c, §26e)
+
+**Context & Direction Check**
+- Executed `gemini-npc-minds-guilds-arenas.md` on `main` right after fast-forwarding to `dcb6cc5` (containing both `7f711bb` Souls combat pass and Claude's `dc45b4e` NPC bug fixes).
+- Code-only pass (`PROTOCOL_VERSION` 54 → 55). Preserved Claude's `dc45b4e` NPC bug fixes (`NpcFooting`, `NpcScheduleGoal` personal spots & `hammerAtAnvil`, `NpcAnimController` threat LOS & flee scatter, `NpcMomentGoal` work-hour cap) without rewriting them. Left wyverns, `magic/`, music, `tools/`, textures/models, Souls combat pass, town layout/planner/bridges/footpaths/trees, trains, gate spawning, red gates, and local unstaged `rift_block.png` / `rift_stream.png` untouched.
+
+**Changes**
+1. **Task 1 — Distance-matched NPC walk stride timing (`client/anim/npc/NpcHumanoidModel`):**
+   - Replaced vanilla `super.setupAnim` fixed-phase `limbSwing * 0.6662F` (`2.665 rad/block`, `2.36` blocks/cycle; at `1.315 b/s`, `limbSwingAmount ≈ 0.263`, leg swing `0.368 rad`, foot travel `1.08` b vs `2.36` b moved = ~54% slide) with incremental distance tracking (`deltaDistBlocks = deltaLimb * 0.25F`) and zero-slip leg amplitudes (`4 * 0.75 * sin(theta) == strideLen`):
+     - `NORMAL`: `1.45` b/cycle (`4.333 rad/block`, effective limbSwing mult `1.083F`, `0.504 rad` full stride, ~`1.81` steps/s at `1.315 b/s`, 0% foot slip).
+     - `BRISK`: `1.60` b/cycle (`3.927 rad/block`, `0.563 rad`); `SLOW`: `1.20` b/cycle (`5.236 rad/block`, `0.412 rad`); `YSOLDE_LIMP`: `1.15` b/cycle; `YSOLDE_CURED`: `1.35` b/cycle; `RUN_FLEE`: `2.30` b/cycle (`2.732 rad/block`, `0.874 rad`).
+   - Kept all `NpcPoses` pose shapes untouched.
+2. **Task 2 — NPC minds (`npc/mind/`, `§26c`):**
+   - Created `npc/mind/`: `MindRules`, `Personality` (5 UUID-seeded saved traits in `[-1, +1]`: `warmth`, `nerve`, `drive`, `curiosity`, `temper`; guards/smiths `nerve >= 0.3`; derives `NpcTemperament`), `Needs` (`hunger`, `rest`, `company` 0–100 decaying by game time, company faster for warm NPCs, refilled by meals/sleep/chat), `NpcMemory` (max 8 entries, 7-day fade, oldest/weakest dropped: `PLAYER_HELPED`, `PLAYER_HURT`, `PLAYER_STARED`, `GATE_NEAR`, `GATE_BREAK`, `NEIGHBOUR_LOST`), `NpcMind` (`Holder`, schedule bending up to 1 h shifted by `drive`, greeting mood, ±10% price multiplier, `NEIGHBOUR_LOST` death listener, `/pz npc mind [hunger|rest|company <0..100>]`), and `MindGoal` (thinks every 40–80 ticks UUID-staggered only within 64 blocks of a player; scores `{FOLLOW_SCHEDULE, EAT, SOCIALISE, SLEEP_EARLY, FLEE, FACE_PLAYER, GREET}`; nearby threat/gate-break flee via `NpcFooting` vs brave guard/smith stand-ground, 3 s stare reaction & 5 s memory, 30% warm passing-NPC nods, workplace visitor facing, cheap `DungeonSavedData` gate/break scan).
+   - Wired `NpcMind.Holder` + `MindGoal` + NBT save/load + hurt/helped/gossip/price hooks into `TownsfolkEntity`, `AssociationStaffEntity`, `MentorEntity`, `NpcGuildMemberEntity`, `SectMemberEntity`, `AnimatedNpc`, `NpcAnimController`, `DialogueService`, `TavernGossipService`, `EconomyRules`, `TradeActionPacket`, `StandingDialogueHook`, and `SectDialogue`.
+   - Extended `NpcScheduleGoal` with mind schedule-bending and 8–20 s visible work loops (smith extends Claude's `hammerAtAnvil` with quench at water cauldron/barrel + rack at item frame/armor stand; farmer hoe/kneel on farmland; clerk/receptionist write/stamp; tavernkeep wipe/pour; shopkeep arrange; appraiser weigh).
+3. **Task 3 — Joining guilds & Guild Directory (`guilds/`, `network/`, `client/`, `§26b`):**
+   - Extended `GuildData` & `GuildSavedData` with `RecruitingStatus` (`OPEN|APPLY|CLOSED`, default `APPLY`), `minRank`, 60-char `motto`, 3-day `pendingApplications` (max 1 active per player), `GuildPermission.MANAGE_RECRUITING`, and auto-materialized joinable NPC guild entries (`Lantern Wardens`, `Ironvow Company`, `Ashen Hand`, min rank `rank - 2` min E, Ashen Hand requires `Neutral+` standing).
+   - Extended `GuildService` & `GuildEvents` with 1 in-game-day leave cooldown (`projectzero:guild_left_at`, copied on clone), immediate join for `OPEN`, application submit/accept/refuse, 1 in-game-hour automatic NPC guild master reply, NPC guild Recruit→Member (`300` XP)→Officer (`1200` XP) progression, canned NPC guild chat replies, and management/bank-withdrawal guards on NPC guilds.
+   - Added `OpenGuildDirectoryPacket`, bumped `ModNetwork.PROTOCOL_VERSION` to `55`, extended `SyncGuildPacket` / `GuildActionPacket` / `ClientGuildCache`, added System-styled `GuildDirectoryScreen`, upgraded `StatusScreen` GUILD page (embedded directory when unguilded, `APPS` sub-tab + recruiting mode/minRank controls + `REC` permission column when in a guild), added Receptionist `"Guild Directory"` dialogue option, and added all 7 commands (`/pz guild list|apply|applications|accept-app|refuse-app|recruiting|motto`).
+4. **Task 4 — Bigger arenas (`lairs/ArenaRules`, `gates/`, `mobs/giant/`, `§26e`):**
+   - Created `lairs/ArenaRules` holding every arena class in one table: `DUNGEON_BOSS_CAVERN` (diameters small 32, medium 40, large 48; never < 6× boss height; height ≥ 2.5× boss height), `BIOME_LORD` (30–60, default 32; Houzhan stays 48), `MYTHIC_GIANT` (Monolith 80, Skyridge Colossus 100), `WORLD_BOSS` (80–150, default 120, `TODO(world-bosses)`).
+   - Replaced old constants in `LairRules`, `GiantRules`, `LairEvents` (`/pz lair test` cleared ground widened to 70%+ of 32 = radius 23), and `GateDungeonArena` (boss cavern radius/height scaled by `ArenaRules` while preserving `bossArenaBounds`, `bossTunnelMouthPositions`, `exitPortalCenter`, and `HiddenSectionBuilder`'s reserved corridor).
+   - Upgraded `BossArenaLockService` open arenas (and wired `MonolithGiantEntity`, `SkyridgeColossusEntity`, `LairHeartBlockEntity`): boss bar now syncs to every player in `level.players()` inside `arena.radius` and hides when they leave; active open-arena fights hold non-persistent circular-grid `OPEN_ARENA_TICKET` chunk tickets released on fight end, reset, or boss removal; leash & 10 s reset grace use the class radius.
+
+**Files**
+- Created: `npc/mind/{MindRules,Personality,Needs,NpcMemory,NpcMind,MindGoal}.java`, `network/OpenGuildDirectoryPacket.java`, `client/GuildDirectoryScreen.java`, `lairs/ArenaRules.java`.
+- Edited: `client/anim/npc/NpcHumanoidModel.java`, `npc/anim/{AnimatedNpc,NpcAnimController}.java`, `npc/schedule/{NpcScheduleGoal,TavernGossipService}.java`, `npc/dialogue/DialogueService.java`, `economy/EconomyRules.java`, `standing/StandingDialogueHook.java`, `worldgen/town/TownsfolkEntity.java`, `association/npc/AssociationStaffEntity.java`, `story/npc/MentorEntity.java`, `sect/{SectMemberEntity,SectDialogue}.java`, `guilds/{GuildPermission,GuildRules,GuildData,GuildSavedData,GuildService,GuildEvents,GuildCommands,NpcGuildDefinition,NpcGuildRegistry,NpcGuildMemberEntity}.java`, `network/{ModNetwork,SyncGuildPacket,GuildActionPacket,TradeActionPacket}.java`, `client/{ClientGuildCache,ScreenClientHooks,StatusScreen}.java`, `lairs/{LairRules,LairHeartBlockEntity,LairEvents}.java`, `mobs/giant/{GiantRules,MonolithGiantEntity,SkyridgeColossusEntity}.java`, `gates/{BossArenaLockService,GateDungeonArena}.java`, `assets/projectzero/lang/en_us.json`, `DESIGN-DOCUMENT.md`, `PROGRESS.md`, `HANDOFF.md`.
+
+**New `TODO(claude-art)` and `TODO(claude-text)`**
+- `TODO(claude-art)`:
+  - `npc/schedule/NpcScheduleGoal.java`: dedicated `WORK_SMITH_QUENCH` pose (reuses `WORK_WELL_HAUL`), and dedicated work-loop animations for baker, carpenter, tanner, stablehand, priest.
+  - `client/GuildDirectoryScreen.java`: guild directory frame ornamentation and NPC guild insignia icons.
+- `TODO(claude-text)`:
+  - `en_us.json` / `DialogueService`: `dialogue.projectzero.mind.greeting.cold`
+  - `en_us.json` / `TavernGossipService`: `dialogue.projectzero.mind.gossip.{gate_break,gate_near,neighbour_lost,player_helped,player_hurt,player_stared}`
+  - `en_us.json` / `AssociationStaffEntity`: `dialogue.projectzero.association.receptionist.choice.guild_directory`
+  - `en_us.json` / `GuildService`: `message.projectzero.guild.{npc_app_sent,app_received,app_accepted,app_refused,npc_app_accepted,npc_app_refused,npc_promoted}`
+  - `en_us.json` / `GuildService`: `dialogue.projectzero.npc_guild.chat.{honest,ruthless,rogue}_{0,1,2}`
+  - `guilds/NpcGuildDefinition.java`: bespoke default NPC guild directory mottos.
+
+**Still open**
+- Interactive `runClient` playtesting (headless environment; compiled and 5-seed dedicated-server verified only):
+  - Task 1 in-game visual verification of Claude's `dc45b4e` NPC fixes in spawn town & Tier 2 `market_town` at 08:00, and visual check of the new zero-slip walk stride.
+  - Task 2 acceptance checks 1–6 in game (including `/forge tps` with 60+ loaded Tier 2 town NPCs).
+  - Task 3 acceptance checks 1–5 (including 2-client LAN open/apply/cooldown flow and 1-hour Lantern Wardens single-player join).
+  - Task 4 acceptance checks 2–3 (measuring small/medium/large dungeon boss caverns in game and running 90/105 blocks from Skyridge Colossus).
+
+**Verification**
+- `gradlew.bat build --no-daemon` (Java 21.0.7): `BUILD SUCCESSFUL in 1m 14s` (0 errors).
+- JSON validation across `src/main/resources/**/*.json`: `Validated 2997 JSON files: 0 errors`.
+- Fresh dedicated-server boots (`gradlew.bat runServer --no-daemon --args="--nogui"`, clean `run/world` per seed, 0 mod errors / 0 dist crashes):
+  - Seed `1`: `Loaded 16 weapon move sets`, `Loaded 3 NPC guilds.` → `Done (8.364s)! For help, type "help"`
+  - Seed `42`: `Loaded 3 NPC guilds.` → `Done (9.616s)! For help, type "help"`
+  - Seed `-8812301`: `Loaded 3 NPC guilds.` → `Done (9.410s)! For help, type "help"`
+  - Seed `20261213`: `Loaded 3 NPC guilds.` → `Done (7.273s)! For help, type "help"`
+  - Seed `987654321`: `Loaded 3 NPC guilds.` → `Done (7.651s)! For help, type "help"`
+- Interactive client tests & live `/forge tps` with 60+ NPCs: **not tested in game**.

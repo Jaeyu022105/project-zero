@@ -58,7 +58,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * is never hostile, cannot be killed by players (backs off and complains), and serves as the
  * {@code "mentor"} {@link DialogueSpeaker} for Act I and later acts.
  */
-public class MentorEntity extends PathfinderMob implements DialogueSpeaker, ScheduledNpc, com.projectzero.npc.anim.AnimatedNpc {
+public class MentorEntity extends PathfinderMob implements DialogueSpeaker, ScheduledNpc, com.projectzero.npc.anim.AnimatedNpc, com.projectzero.npc.mind.NpcMind.Holder {
     public static final String STORY_ID = "mentor";
 
     private static final net.minecraft.network.syncher.EntityDataAccessor<Integer> DATA_ANIM_ID =
@@ -78,6 +78,18 @@ public class MentorEntity extends PathfinderMob implements DialogueSpeaker, Sche
     private ScheduleBlock currentBlock = ScheduleBlock.WANDER;
     private NpcActivity currentActivity = NpcActivity.NONE;
     private long lastComplainTick = -1000L;
+    private @Nullable com.projectzero.npc.mind.NpcMind mind;
+
+    @Override
+    public float mindMinNerve() { return 0.5F; }
+
+    @Override
+    public com.projectzero.npc.mind.NpcMind npcMind() {
+        if (mind == null) {
+            mind = com.projectzero.npc.mind.NpcMind.createFresh(getUUID(), level().getGameTime(), mindMinNerve());
+        }
+        return mind;
+    }
 
     public MentorEntity(EntityType<? extends PathfinderMob> type, Level level) {
         super(type, level);
@@ -150,8 +162,9 @@ public class MentorEntity extends PathfinderMob implements DialogueSpeaker, Sche
     protected void registerGoals() {
         this.goalSelector.addGoal(0, new FloatGoal(this));
         this.goalSelector.addGoal(1, new OpenDoorGoal(this, true));
-        this.goalSelector.addGoal(2, new NpcScheduleGoal<>(this));
-        this.goalSelector.addGoal(3, new com.projectzero.npc.moments.NpcMomentGoal<>(this));
+        this.goalSelector.addGoal(2, new com.projectzero.npc.mind.MindGoal<>(this));
+        this.goalSelector.addGoal(3, new NpcScheduleGoal<>(this));
+        this.goalSelector.addGoal(4, new com.projectzero.npc.moments.NpcMomentGoal<>(this));
         this.goalSelector.addGoal(6, new LookAtPlayerGoal(this, Player.class, 10.0F));
         this.goalSelector.addGoal(7, new RandomLookAroundGoal(this));
     }
@@ -391,6 +404,7 @@ public class MentorEntity extends PathfinderMob implements DialogueSpeaker, Sche
                 com.projectzero.standing.StandingService.onHostileAttempt(
                         attacker, com.projectzero.standing.StandingService.FACTION_FRONTIER_TOWNS);
             }
+            com.projectzero.npc.mind.NpcMind.recordHurt(this, attacker);
         }
         return false;
     }
@@ -406,6 +420,7 @@ public class MentorEntity extends PathfinderMob implements DialogueSpeaker, Sche
         if (porchPos != null) tag.putLong("PorchPos", porchPos.asLong());
         if (indoorPos != null) tag.putLong("IndoorPos", indoorPos.asLong());
         if (places.hasAny()) tag.put("Places", places.save());
+        tag.put("NpcMind", npcMind().save());
     }
 
     @Override
@@ -418,6 +433,12 @@ public class MentorEntity extends PathfinderMob implements DialogueSpeaker, Sche
         } else {
             if (porchPos != null) places.setWorkplace(porchPos);
             if (indoorPos != null) places.setHome(indoorPos);
+        }
+        if (tag.contains("NpcMind")) {
+            this.mind = com.projectzero.npc.mind.NpcMind.load(
+                    tag.getCompound("NpcMind"), getUUID(), level().getGameTime(), mindMinNerve());
+        } else {
+            this.mind = com.projectzero.npc.mind.NpcMind.createFresh(getUUID(), level().getGameTime(), mindMinNerve());
         }
     }
 

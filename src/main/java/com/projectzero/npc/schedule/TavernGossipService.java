@@ -36,15 +36,43 @@ public final class TavernGossipService {
     }
 
     public static Component pickGossip(ServerPlayer player, BlockPos npcPos) {
-        List<Component> pool = buildWorldRumorPool(player, npcPos);
+        return pickGossip(player, npcPos, null);
+    }
+
+    /** Picks a world-state or NPC-memory gossip line (§22i, §26c). */
+    public static Component pickGossip(ServerPlayer player, net.minecraft.world.entity.Entity speaker) {
+        return pickGossip(player, speaker.blockPosition(), speaker);
+    }
+
+    private static Component pickGossip(ServerPlayer player, BlockPos npcPos,
+                                        @org.jetbrains.annotations.Nullable net.minecraft.world.entity.Entity speaker) {
+        List<Component> pool = buildWorldRumorPool(player, npcPos, speaker);
         int next = LAST_INDEX.merge(player.getUUID(), 1, Integer::sum);
         return pool.get(Math.floorMod(next, pool.size()));
     }
 
-    private static List<Component> buildWorldRumorPool(ServerPlayer player, BlockPos npcPos) {
+    private static List<Component> buildWorldRumorPool(ServerPlayer player, BlockPos npcPos,
+                                                       @org.jetbrains.annotations.Nullable net.minecraft.world.entity.Entity speaker) {
         List<Component> lines = new ArrayList<>();
         ServerLevel level = player.serverLevel();
         MinecraftServer server = level.getServer();
+
+        // 0. NPC personal & town memories (§26c)
+        if (speaker instanceof com.projectzero.npc.mind.NpcMind.Holder holder) {
+            var mem = holder.npcMind().memory().strongestForGossip(player.getUUID(), level.getGameTime());
+            if (mem != null) {
+                // TODO(claude-text): memory-driven tavern gossip lines.
+                String key = switch (mem.type()) {
+                    case GATE_BREAK -> "dialogue.projectzero.mind.gossip.gate_break";
+                    case GATE_NEAR -> "dialogue.projectzero.mind.gossip.gate_near";
+                    case NEIGHBOUR_LOST -> "dialogue.projectzero.mind.gossip.neighbour_lost";
+                    case PLAYER_HELPED -> "dialogue.projectzero.mind.gossip.player_helped";
+                    case PLAYER_HURT -> "dialogue.projectzero.mind.gossip.player_hurt";
+                    case PLAYER_STARED -> "dialogue.projectzero.mind.gossip.player_stared";
+                };
+                lines.add(Component.translatable(key));
+            }
+        }
 
         // 1. Nearby open Gate in DungeonSavedData
         ServerLevel dungeonLevel = server.getLevel(GateService.DUNGEON);

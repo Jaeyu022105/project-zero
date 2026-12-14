@@ -32,6 +32,9 @@ public final class NpcScheduleGoal<T extends PathfinderMob & ScheduledNpc> exten
     /** Cached personal spot near a shared anchor, so NPCs that share a place don't stack on one block. */
     private @Nullable BlockPos spreadAnchor = null;
     private @Nullable BlockPos spreadSpot = null;
+    /** Visible work-loop state (§26c): changes step every 8–20 s so jobs don't look frozen or looping tightly. */
+    private int workStep = 0;
+    private int workStepTicksLeft = 0;
 
     public NpcScheduleGoal(T npc) {
         this.npc = npc;
@@ -59,8 +62,15 @@ public final class NpcScheduleGoal<T extends PathfinderMob & ScheduledNpc> exten
     @Override
     public void start() {
         recheckCooldown = ScheduleRules.RECHECK_INTERVAL_TICKS + npc.getRandom().nextInt(30);
+        // If the NPC's mind is actively fleeing or sheltering from a nearby threat, let MindGoal drive movement.
+        if (npc instanceof com.projectzero.npc.mind.NpcMind.Holder mh
+                && mh.npcMind().currentChoice() == com.projectzero.npc.mind.NpcMind.Choice.FLEE) {
+            return;
+        }
         long dayTime = npc.level().getDayTime();
-        ScheduleBlock block = npc.npcSchedule().blockAt(dayTime);
+        ScheduleBlock block = (npc instanceof com.projectzero.npc.mind.NpcMind.Holder mh)
+                ? mh.npcMind().effectiveScheduleBlock(npc.npcSchedule(), dayTime)
+                : npc.npcSchedule().blockAt(dayTime);
         NpcActivity activity = npc.resolveActivity(block, dayTime);
         npc.updateScheduleState(block, activity);
 
@@ -114,11 +124,15 @@ public final class NpcScheduleGoal<T extends PathfinderMob & ScheduledNpc> exten
                 npc.setYRot(yaw);
                 npc.setYHeadRot(yaw);
                 npc.setYBodyRot(yaw);
+                performCounterWorkLoop(anchor);
             }
             case SWEEP, TEND_WORKPLACE -> {
                 BlockPos anvil = activity == NpcActivity.TEND_WORKPLACE ? findNearby(anchor, 2, Blocks.ANVIL) : null;
                 if (anvil != null) {
-                    hammerAtAnvil(anvil);
+                    performSmithWorkLoop(anvil);
+                    return;
+                }
+                if (performJobWorkLoop(anchor)) {
                     return;
                 }
                 if (npc.getRandom().nextFloat() < 0.45F) {
@@ -160,6 +174,188 @@ public final class NpcScheduleGoal<T extends PathfinderMob & ScheduledNpc> exten
                 // Rest calmly at anchor
             }
         }
+    }
+
+    /** Advances the 8–20 s visible work-loop step timer (§26c). */
+    private void tickWorkStep(int stepCount) {
+        workStepTicksLeft -= ScheduleRules.RECHECK_INTERVAL_TICKS;
+        if (workStepTicksLeft <= 0) {
+            workStep = (workStep + 1) % Math.max(1, stepCount);
+            int span = com.projectzero.npc.mind.MindRules.WORK_STEP_MAX_TICKS
+                    - com.projectzero.npc.mind.MindRules.WORK_STEP_MIN_TICKS;
+            workStepTicksLeft = com.projectzero.npc.mind.MindRules.WORK_STEP_MIN_TICKS
+                    + npc.getRandom().nextInt(Math.max(1, span));
+        }
+    }
+
+    /**
+     * Extends Claude's {@link #hammerAtAnvil} with quench (cauldron/barrel) and rack (item frame / armor stand) steps
+     * cycling every 8–20 s (§26c).
+     */
+    private void performSmithWorkLoop(BlockPos anvil) {
+        tickWorkStep(3);
+        if (npc.getMainHandItem().isEmpty()) {
+            npc.setItemSlot(net.minecraft.world.entity.EquipmentSlot.MAINHAND,
+                    new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.IRON_SWORD));
+            npc.setDropChance(net.minecraft.world.entity.EquipmentSlot.MAINHAND, 0.0F);
+        }
+        if (workStep == 1) {
+            BlockPos quench = findNearby(anvil, 4, Blocks.WATER_CAULDRON);
+            if (quench == null) quench = findNearby(anvil, 4, Blocks.CAULDRON);
+            if (quench == null) quench = findNearby(anvil, 4, Blocks.BARREL);
+            if (quench != null) {
+                if (npc.blockPosition().distSqr(quench) > 4.5) {
+                    BlockPos stand = NpcFooting.nearestStandable(npc.level(), quench, 2);
+                    if (stand != null) {
+                        npc.getNavigation().moveTo(stand.getX() + 0.5, stand.getY(), stand.getZ() + 0.5,
+                                ScheduleRules.WALK_SPEED_WORK * 0.85);
+                        return;
+                    }
+                }
+                npc.getNavigation().stop();
+                faceBlock(quench);
+                // TODO(claude-art): dedicated WORK_SMITH_QUENCH pose (reuses WORK_WELL_HAUL for now).
+                if (npc instanceof com.projectzero.npc.anim.AnimatedNpc anim && !anim.isForcedAnim()) {
+                    anim.playTimedAnim(com.projectzero.npc.anim.NpcAnimId.WORK_WELL_HAUL, 44);
+                }
+                npc.swing(InteractionHand.MAIN_HAND);
+                if (npc.level() instanceof ServerLevel sl) {
+                    sl.playSound(null, quench, SoundEvents.FIRE_EXTINGUISH, SoundSource.NEUTRAL,
+                            0.35F, 1.3F + npc.getRandom().nextFloat() * 0.25F);
+                    sl.sendParticles(ParticleTypes.SMOKE, quench.getX() + 0.5, quench.getY() + 1.0, quench.getZ() + 0.5,
+                            6, 0.15, 0.12, 0.15, 0.02);
+                }
+                return;
+            }
+        } else if (workStep == 2) {
+            AABB rackBox = new AABB(anvil).inflate(5.0, 2.0, 5.0);
+            List<net.minecraft.world.entity.Entity> racks = npc.level().getEntitiesOfClass(
+                    net.minecraft.world.entity.Entity.class, rackBox,
+                    e -> e instanceof net.minecraft.world.entity.decoration.ItemFrame
+                            || e instanceof net.minecraft.world.entity.decoration.ArmorStand);
+            if (!racks.isEmpty()) {
+                net.minecraft.world.entity.Entity rack = racks.get(0);
+                BlockPos rp = rack.blockPosition();
+                if (npc.blockPosition().distSqr(rp) > 4.5) {
+                    BlockPos stand = NpcFooting.nearestStandable(npc.level(), rp, 2);
+                    if (stand != null) {
+                        npc.getNavigation().moveTo(stand.getX() + 0.5, stand.getY(), stand.getZ() + 0.5,
+                                ScheduleRules.WALK_SPEED_WORK * 0.85);
+                        return;
+                    }
+                }
+                npc.getNavigation().stop();
+                faceBlock(rp);
+                if (npc instanceof com.projectzero.npc.anim.AnimatedNpc anim && !anim.isForcedAnim()) {
+                    anim.playTimedAnim(com.projectzero.npc.anim.NpcAnimId.WORK_SHOPKEEP_ARRANGE, 44);
+                }
+                npc.swing(InteractionHand.MAIN_HAND);
+                if (npc.level() instanceof ServerLevel sl) {
+                    sl.playSound(null, rp, SoundEvents.ITEM_FRAME_PLACE, SoundSource.NEUTRAL, 0.35F, 1.0F);
+                }
+                return;
+            }
+        }
+        // Step 0 (or fallback when forge lacks cauldron/rack): step back to the anvil and hammer.
+        if (npc.blockPosition().distSqr(anvil) > 4.5) {
+            BlockPos stand = NpcFooting.nearestStandable(npc.level(), anvil, 2);
+            if (stand != null) {
+                npc.getNavigation().moveTo(stand.getX() + 0.5, stand.getY(), stand.getZ() + 0.5,
+                        ScheduleRules.WALK_SPEED_WORK * 0.85);
+                return;
+            }
+        }
+        if (npc instanceof com.projectzero.npc.anim.AnimatedNpc anim && !anim.isForcedAnim()) {
+            anim.setSyncedAnim(com.projectzero.npc.anim.NpcAnimId.WORK_SMITH_HAMMER);
+        }
+        hammerAtAnvil(anvil);
+    }
+
+    /** Visible work loops for counter jobs (Clerk/Receptionist, Tavernkeeper, Shopkeeper, Appraiser). */
+    private void performCounterWorkLoop(BlockPos anchor) {
+        if (!(npc instanceof com.projectzero.npc.anim.AnimatedNpc anim) || anim.isForcedAnim()) return;
+        tickWorkStep(2);
+        ServerLevel sl = npc.level() instanceof ServerLevel s ? s : null;
+        if (npc instanceof com.projectzero.association.npc.AssociationStaffEntity staff) {
+            switch (staff.role()) {
+                case RECEPTIONIST, QUEST_CLERK -> {
+                    if (workStep == 1) {
+                        anim.playTimedAnim(com.projectzero.npc.anim.NpcAnimId.WORK_RECEPTION_STAMP, 34);
+                        if (sl != null && npc.getRandom().nextFloat() < 0.5F) {
+                            sl.playSound(null, anchor, SoundEvents.VILLAGER_WORK_CARTOGRAPHER, SoundSource.NEUTRAL, 0.25F, 1.1F);
+                        }
+                    } else {
+                        anim.setSyncedAnim(com.projectzero.npc.anim.NpcAnimId.WORK_RECEPTION_WRITE);
+                        if (sl != null && npc.getRandom().nextFloat() < 0.3F) {
+                            sl.playSound(null, anchor, SoundEvents.BOOK_PAGE_TURN, SoundSource.NEUTRAL, 0.25F, 1.0F);
+                        }
+                    }
+                }
+                case APPRAISER -> {
+                    anim.setSyncedAnim(com.projectzero.npc.anim.NpcAnimId.WORK_APPRAISER_WEIGH);
+                    if (sl != null && npc.getRandom().nextFloat() < 0.3F) {
+                        sl.playSound(null, anchor, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.NEUTRAL, 0.2F, 1.25F);
+                    }
+                }
+                default -> {}
+            }
+            return;
+        }
+        if (npc instanceof com.projectzero.worldgen.town.TownsfolkEntity folk) {
+            if (folk.job() == com.projectzero.worldgen.town.TownJob.TAVERNKEEP) {
+                if (workStep == 1) {
+                    anim.playTimedAnim(com.projectzero.npc.anim.NpcAnimId.WORK_TAVERN_POUR, 42);
+                    if (sl != null && npc.getRandom().nextFloat() < 0.5F) {
+                        sl.playSound(null, anchor, SoundEvents.BOTTLE_FILL, SoundSource.NEUTRAL, 0.25F, 1.05F);
+                        sl.sendParticles(ParticleTypes.SPLASH, npc.getX(), npc.getY() + 1.1, npc.getZ(), 2, 0.15, 0.05, 0.15, 0.0);
+                    }
+                } else {
+                    anim.setSyncedAnim(com.projectzero.npc.anim.NpcAnimId.WORK_TAVERN_WIPE);
+                }
+            } else if (folk.job() == com.projectzero.worldgen.town.TownJob.SHOPKEEP
+                    || folk.job() == com.projectzero.worldgen.town.TownJob.TICKET_MASTER) {
+                anim.setSyncedAnim(com.projectzero.npc.anim.NpcAnimId.WORK_SHOPKEEP_ARRANGE);
+                if (sl != null && npc.getRandom().nextFloat() < 0.25F) {
+                    sl.playSound(null, anchor, SoundEvents.WOOD_STEP, SoundSource.NEUTRAL, 0.2F, 1.1F);
+                }
+            }
+        }
+    }
+
+    /** Visible work loops for outdoor/field jobs (Farmer on farmland, etc.). Returns true if handled. */
+    private boolean performJobWorkLoop(BlockPos anchor) {
+        if (!(npc instanceof com.projectzero.worldgen.town.TownsfolkEntity folk)) return false;
+        if (!(npc instanceof com.projectzero.npc.anim.AnimatedNpc anim) || anim.isForcedAnim()) return false;
+        if (folk.job() == com.projectzero.worldgen.town.TownJob.FARMER) {
+            BlockPos farm = findNearby(anchor, 4, Blocks.FARMLAND);
+            if (farm != null) {
+                tickWorkStep(2);
+                faceBlock(farm);
+                boolean kneel = workStep == 1;
+                anim.setSyncedAnim(kneel
+                        ? com.projectzero.npc.anim.NpcAnimId.WORK_FARMER_KNEEL
+                        : com.projectzero.npc.anim.NpcAnimId.WORK_FARMER_HOE);
+                if (npc.level() instanceof ServerLevel sl && npc.getRandom().nextFloat() < 0.45F) {
+                    sl.playSound(null, farm, kneel ? SoundEvents.CROP_PLANTED : SoundEvents.HOE_TILL,
+                            SoundSource.NEUTRAL, 0.25F, 1.0F + npc.getRandom().nextFloat() * 0.15F);
+                    sl.sendParticles(ParticleTypes.COMPOSTER, farm.getX() + 0.5, farm.getY() + 1.05, farm.getZ() + 0.5,
+                            2, 0.2, 0.05, 0.2, 0.0);
+                }
+                return true;
+            }
+        }
+        // TODO(claude-art): dedicated work-loop animations for baker, carpenter, tanner, stablehand, priest.
+        return false;
+    }
+
+    private void faceBlock(BlockPos pos) {
+        double dx = pos.getX() + 0.5 - npc.getX();
+        double dz = pos.getZ() + 0.5 - npc.getZ();
+        float yaw = (float) (Math.atan2(dz, dx) * (180.0 / Math.PI)) - 90.0F;
+        npc.setYRot(yaw);
+        npc.setYBodyRot(yaw);
+        npc.setYHeadRot(yaw);
+        npc.getLookControl().setLookAt(pos.getX() + 0.5, pos.getY() + 0.9, pos.getZ() + 0.5);
     }
 
     /**

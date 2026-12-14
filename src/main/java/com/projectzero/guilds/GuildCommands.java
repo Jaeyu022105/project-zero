@@ -5,6 +5,7 @@ import com.mojang.brigadier.arguments.BoolArgumentType;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.LongArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
+import com.projectzero.association.HunterRank;
 import com.projectzero.registry.ModEntities;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
@@ -153,6 +154,60 @@ public final class GuildCommands {
                                 }))
                         .then(Commands.literal("info")
                                 .executes(ctx -> showInfo(ctx.getSource())))
+                        .then(Commands.literal("list")
+                                .executes(ctx -> listDirectory(ctx.getSource())))
+                        .then(Commands.literal("apply")
+                                .then(Commands.argument("tag", StringArgumentType.word())
+                                        .executes(ctx -> {
+                                            ServerPlayer p = ctx.getSource().getPlayerOrException();
+                                            String tag = StringArgumentType.getString(ctx, "tag");
+                                            return reply(ctx.getSource(), GuildService.applyOrJoin(p, tag),
+                                                    "Submitted guild join/application for [" + tag.toUpperCase() + "].");
+                                        })))
+                        .then(Commands.literal("applications")
+                                .executes(ctx -> listApplications(ctx.getSource())))
+                        .then(Commands.literal("accept-app")
+                                .then(Commands.argument("player", StringArgumentType.word())
+                                        .executes(ctx -> {
+                                            ServerPlayer actor = ctx.getSource().getPlayerOrException();
+                                            String name = StringArgumentType.getString(ctx, "player");
+                                            UUID appId = resolveApplicantId(actor, name);
+                                            if (appId == null) {
+                                                ctx.getSource().sendFailure(Component.literal("No pending application from " + name + "."));
+                                                return 0;
+                                            }
+                                            return reply(ctx.getSource(), GuildService.acceptApplication(actor, appId),
+                                                    "Accepted " + name + " into the guild.");
+                                        })))
+                        .then(Commands.literal("refuse-app")
+                                .then(Commands.argument("player", StringArgumentType.word())
+                                        .executes(ctx -> {
+                                            ServerPlayer actor = ctx.getSource().getPlayerOrException();
+                                            String name = StringArgumentType.getString(ctx, "player");
+                                            UUID appId = resolveApplicantId(actor, name);
+                                            if (appId == null) {
+                                                ctx.getSource().sendFailure(Component.literal("No pending application from " + name + "."));
+                                                return 0;
+                                            }
+                                            return reply(ctx.getSource(), GuildService.refuseApplication(actor, appId),
+                                                    "Refused application from " + name + ".");
+                                        })))
+                        .then(Commands.literal("recruiting")
+                                .then(Commands.argument("status", StringArgumentType.word())
+                                        .executes(ctx -> setRecruitingCmd(ctx.getSource(),
+                                                StringArgumentType.getString(ctx, "status"), null))
+                                        .then(Commands.argument("minRank", StringArgumentType.word())
+                                                .executes(ctx -> setRecruitingCmd(ctx.getSource(),
+                                                        StringArgumentType.getString(ctx, "status"),
+                                                        StringArgumentType.getString(ctx, "minRank"))))))
+                        .then(Commands.literal("motto")
+                                .then(Commands.argument("text", StringArgumentType.greedyString())
+                                        .executes(ctx -> {
+                                            ServerPlayer actor = ctx.getSource().getPlayerOrException();
+                                            String text = StringArgumentType.getString(ctx, "text");
+                                            return reply(ctx.getSource(), GuildService.setMotto(actor, text),
+                                                    "Updated guild motto.");
+                                        })))
                         .then(Commands.literal("admin")
                                 .requires(s -> s.hasPermission(2))
                                 .then(Commands.literal("create")
@@ -258,6 +313,81 @@ public final class GuildCommands {
             if (m.name().equalsIgnoreCase(name)) return m.id();
         }
         return null;
+    }
+
+    private static UUID resolveApplicantId(ServerPlayer actor, String name) {
+        GuildData g = GuildService.guildOf(actor);
+        if (g == null) return null;
+        for (GuildData.Application a : g.pendingApplications()) {
+            if (a.playerName().equalsIgnoreCase(name)) return a.playerId();
+        }
+        return null;
+    }
+
+    private static int listDirectory(CommandSourceStack src) {
+        GuildSavedData data = GuildSavedData.get(src.getServer());
+        var all = data.sortedForDirectory();
+        src.sendSuccess(() -> Component.literal("Guild Directory (" + all.size() + "):").withStyle(ChatFormatting.AQUA, ChatFormatting.BOLD), false);
+        for (GuildData g : all) {
+            String best = g.highestGateRank() == null ? "-" : g.highestGateRank().name();
+            String kind = g.isNpcGuild() ? " [NPC]" : "";
+            String motto = g.motto().isEmpty() ? "" : " — \"" + g.motto() + "\"";
+            src.sendSuccess(() -> Component.literal("  [" + g.tag() + "] " + g.name() + kind
+                    + " | Master: " + g.masterDisplayName()
+                    + " | Lv " + g.level()
+                    + " | " + g.displayMemberCount() + "m"
+                    + " | Best " + best
+                    + " | " + g.recruiting().displayName() + " (Min " + g.minRank().name() + ")"
+                    + motto).withStyle(ChatFormatting.WHITE), false);
+        }
+        return all.size();
+    }
+
+    private static int listApplications(CommandSourceStack src) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+        ServerPlayer actor = src.getPlayerOrException();
+        GuildData g = GuildService.guildOf(actor);
+        if (g == null) {
+            src.sendFailure(Component.literal("You are not in a guild."));
+            return 0;
+        }
+        if (g.isNpcGuild() || !g.hasPermission(actor.getUUID(), GuildPermission.INVITE)) {
+            src.sendFailure(Component.literal("You do not have permission to view applications."));
+            return 0;
+        }
+        long now = src.getServer().overworld().getGameTime();
+        g.pruneExpiredApplications(now);
+        if (g.pendingApplications().isEmpty()) {
+            src.sendSuccess(() -> Component.literal("No pending applications.").withStyle(ChatFormatting.GRAY), false);
+            return 1;
+        }
+        src.sendSuccess(() -> Component.literal("Pending Applications (" + g.pendingApplications().size() + "):").withStyle(ChatFormatting.AQUA), false);
+        for (GuildData.Application a : g.pendingApplications()) {
+            long remHours = Math.max(1L, (a.expiresAt() - now + 999L) / 1000L);
+            src.sendSuccess(() -> Component.literal("  " + a.playerName() + " (Rank " + a.hunterRank().name()
+                    + ") — expires in ~" + remHours + "h").withStyle(ChatFormatting.WHITE), false);
+        }
+        return g.pendingApplications().size();
+    }
+
+    private static int setRecruitingCmd(CommandSourceStack src, String statusRaw, String minRankRaw)
+            throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+        ServerPlayer actor = src.getPlayerOrException();
+        GuildData.RecruitingStatus st = GuildData.RecruitingStatus.byName(statusRaw);
+        if (st == null) {
+            src.sendFailure(Component.literal("Use open, apply, or closed."));
+            return 0;
+        }
+        HunterRank minRank = null;
+        if (minRankRaw != null && !minRankRaw.isBlank()) {
+            try {
+                minRank = HunterRank.valueOf(minRankRaw.trim().toUpperCase(java.util.Locale.ROOT));
+            } catch (IllegalArgumentException e) {
+                src.sendFailure(Component.literal("Unknown hunter rank: " + minRankRaw + " (use E, D, C, B, A, S)."));
+                return 0;
+            }
+        }
+        return reply(src, GuildService.setRecruiting(actor, st, minRank),
+                "Recruiting set to " + st.displayName() + (minRank != null ? " (Min Rank " + minRank.name() + ")" : "") + ".");
     }
 
     private static int showInfo(CommandSourceStack src) throws com.mojang.brigadier.exceptions.CommandSyntaxException {

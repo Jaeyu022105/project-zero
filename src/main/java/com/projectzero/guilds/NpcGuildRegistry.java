@@ -53,4 +53,13 @@ public final class NpcGuildRegistry extends SimpleJsonResourceReloadListener {
     public static @Nullable NpcGuildDefinition byId(String id) {
         return guilds.get(id);
     }
+
+    public static @Nullable NpcGuildDefinition byTag(String tag) {
+        if (tag == null || tag.isBlank()) return null;
+        String norm = tag.trim().toUpperCase(java.util.Locale.ROOT);
+        for (NpcGuildDefinition def : guilds.values()) {
+            if (def.tag().equalsIgnoreCase(norm)) return def;
+        }
+        return null;
+    }
 }

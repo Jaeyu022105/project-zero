@@ -14,6 +14,10 @@ public final class ScreenClientHooks {
         Minecraft.getInstance().setScreen(new FoundGuildScreen(foundingFee));
     }
 
+    public static void openGuildDirectory(com.projectzero.network.OpenGuildDirectoryPacket pkt) {
+        Minecraft.getInstance().setScreen(new GuildDirectoryScreen(pkt));
+    }
+
     public static void openHiddenTrial(int slot, boolean kneelingCourt) {
         Minecraft.getInstance().setScreen(new HiddenTrialScreen(slot, kneelingCourt));
     }

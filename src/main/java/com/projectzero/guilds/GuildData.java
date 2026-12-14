@@ -1,5 +1,6 @@
 package com.projectzero.guilds;
 
+import com.projectzero.association.HunterRank;
 import com.projectzero.gates.GateRank;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
@@ -25,7 +26,49 @@ import java.util.UUID;
  * Persistent state of a single player guild (§23d).
  */
 public final class GuildData {
-    public record Member(UUID id, String name, GuildRank rank, long joinedAt) {}
+    public enum RecruitingStatus {
+        OPEN("Open"),
+        APPLY("Apply"),
+        CLOSED("Closed");
+
+        private final String displayName;
+
+        RecruitingStatus(String displayName) {
+            this.displayName = displayName;
+        }
+
+        public String displayName() { return displayName; }
+
+        public static @Nullable RecruitingStatus byName(String raw) {
+            if (raw == null || raw.isBlank()) return null;
+            for (RecruitingStatus s : values()) {
+                if (s.name().equalsIgnoreCase(raw.trim())) return s;
+            }
+            return null;
+        }
+    }
+
+    public record Member(UUID id, String name, GuildRank rank, long joinedAt, long xpContributed) {
+        public Member(UUID id, String name, GuildRank rank, long joinedAt) {
+            this(id, name, rank, joinedAt, 0L);
+        }
+
+        public Member withXpAdded(long delta) {
+            return new Member(id, name, rank, joinedAt, Math.max(0L, xpContributed + delta));
+        }
+
+        public Member withRank(GuildRank nextRank) {
+            return new Member(id, name, nextRank, joinedAt, xpContributed);
+        }
+    }
+
+    public record Application(
+            UUID playerId,
+            String playerName,
+            HunterRank hunterRank,
+            long submittedAt,
+            long expiresAt
+    ) {}
 
     public record GateClaim(
             ResourceLocation dimension,
@@ -56,6 +99,18 @@ public final class GuildData {
     private final List<GateClaim> gateClaims = new ArrayList<>();
     private final NonNullList<ItemStack> vault = NonNullList.withSize(VAULT_CAPACITY, ItemStack.EMPTY);
 
+    // Recruiting & directory fields (§26b)
+    private RecruitingStatus recruiting = RecruitingStatus.APPLY;
+    private HunterRank minRank = HunterRank.E;
+    private String motto = "";
+    private final List<Application> pendingApplications = new ArrayList<>();
+
+    // NPC guild metadata (§26b)
+    private boolean npcGuild = false;
+    private String npcGuildId = "";
+    private String npcMasterName = "";
+    private int npcRosterBaseCount = 0;
+
     public GuildData(UUID id, String name, String tag, CompoundTag emblemBanner) {
         this.id = id;
         this.name = name;
@@ -82,6 +137,61 @@ public final class GuildData {
     public void setHallClaim(@Nullable GuildHallClaims.HallClaim claim) { this.hallClaim = claim; }
     public List<GateClaim> gateClaims() { return gateClaims; }
     public NonNullList<ItemStack> vault() { return vault; }
+    public RecruitingStatus recruiting() { return recruiting; }
+    public void setRecruiting(RecruitingStatus status) { this.recruiting = status != null ? status : RecruitingStatus.APPLY; }
+    public HunterRank minRank() { return minRank; }
+    public void setMinRank(HunterRank rank) { this.minRank = rank != null ? rank : HunterRank.E; }
+    public String motto() { return motto; }
+    public void setMotto(String raw) {
+        String clean = raw == null ? "" : raw.replace('\n', ' ').replace('\r', ' ').trim();
+        this.motto = clean.length() > GuildRules.MOTTO_MAX_LEN ? clean.substring(0, GuildRules.MOTTO_MAX_LEN) : clean;
+    }
+    public List<Application> pendingApplications() { return pendingApplications; }
+    public boolean isNpcGuild() { return npcGuild; }
+    public String npcGuildId() { return npcGuildId; }
+    public String npcMasterName() { return npcMasterName; }
+    public int displayMemberCount() { return members.size() + npcRosterBaseCount; }
+
+    public void configureNpcGuild(NpcGuildDefinition def) {
+        this.npcGuild = true;
+        this.npcGuildId = def.id();
+        this.npcMasterName = def.masterNpc();
+        this.npcRosterBaseCount = 1 + def.memberNames().size();
+        this.recruiting = RecruitingStatus.APPLY;
+        this.minRank = def.minApplyRank();
+        if (this.motto.isEmpty()) {
+            setMotto(def.motto());
+        }
+        if (this.level < def.defaultLevel()) {
+            setLevel(def.defaultLevel());
+        }
+        if (this.highestGateRank == null || def.rank().ordinal() > this.highestGateRank.ordinal()) {
+            this.highestGateRank = def.rank();
+        }
+    }
+
+    public String masterDisplayName() {
+        if (npcGuild && !npcMasterName.isEmpty()) return npcMasterName;
+        for (Member m : members.values()) {
+            if (m.rank() == GuildRank.GUILD_MASTER) return m.name();
+        }
+        return "-";
+    }
+
+    public @Nullable Application applicationOf(UUID playerId) {
+        for (Application a : pendingApplications) {
+            if (a.playerId().equals(playerId)) return a;
+        }
+        return null;
+    }
+
+    public boolean removeApplication(UUID playerId) {
+        return pendingApplications.removeIf(a -> a.playerId().equals(playerId));
+    }
+
+    public boolean pruneExpiredApplications(long overworldTime) {
+        return pendingApplications.removeIf(a -> a.expiresAt() <= overworldTime);
+    }
 
     public int unlockedVaultRows() {
         return GuildPerkRegistry.totalChestRows(level);
@@ -105,6 +215,12 @@ public final class GuildData {
     public boolean hasPermission(UUID playerId, GuildPermission perm) {
         Member m = members.get(playerId);
         if (m == null) return false;
+        if (npcGuild) {
+            // Players in NPC guilds can't edit ranks, withdraw bank, manage recruiting, invite, kick, promote, or disband.
+            if (perm == GuildPermission.USE_BANK) return m.rank() != GuildRank.RECRUIT;
+            if (perm == GuildPermission.CLAIM_GATES) return m.rank() == GuildRank.OFFICER;
+            return false;
+        }
         if (m.rank() == GuildRank.GUILD_MASTER) return true;
         EnumSet<GuildPermission> set = rankPermissions.get(m.rank());
         return set != null && set.contains(perm);
@@ -174,9 +290,32 @@ public final class GuildData {
             mt.putString("Name", m.name());
             mt.putString("Rank", m.rank().name());
             mt.putLong("JoinedAt", m.joinedAt());
+            if (m.xpContributed() > 0L) mt.putLong("XpContributed", m.xpContributed());
             memberList.add(mt);
         }
         out.put("Members", memberList);
+
+        out.putString("Recruiting", recruiting.name());
+        out.putString("MinRank", minRank.name());
+        if (!motto.isEmpty()) out.putString("Motto", motto);
+        if (npcGuild) {
+            out.putBoolean("NpcGuild", true);
+            out.putString("NpcGuildId", npcGuildId);
+            out.putString("NpcMasterName", npcMasterName);
+            out.putInt("NpcRosterBaseCount", npcRosterBaseCount);
+        }
+
+        ListTag appList = new ListTag();
+        for (Application a : pendingApplications) {
+            CompoundTag at = new CompoundTag();
+            at.putUUID("PlayerId", a.playerId());
+            at.putString("PlayerName", a.playerName());
+            at.putString("HunterRank", a.hunterRank().name());
+            at.putLong("SubmittedAt", a.submittedAt());
+            at.putLong("ExpiresAt", a.expiresAt());
+            appList.add(at);
+        }
+        out.put("Applications", appList);
 
         CompoundTag permsTag = new CompoundTag();
         for (GuildRank r : GuildRank.values()) {
@@ -241,7 +380,45 @@ public final class GuildData {
             GuildRank rank = GuildRank.byName(mt.getString("Rank"));
             if (rank == null) rank = GuildRank.MEMBER;
             long joined = mt.getLong("JoinedAt");
-            data.members.put(mid, new Member(mid, mname, rank, joined));
+            long contrib = Math.max(0L, mt.getLong("XpContributed"));
+            data.members.put(mid, new Member(mid, mname, rank, joined, contrib));
+        }
+
+        if (tag.contains("Recruiting")) {
+            RecruitingStatus rs = RecruitingStatus.byName(tag.getString("Recruiting"));
+            if (rs != null) data.recruiting = rs;
+        }
+        if (tag.contains("MinRank")) {
+            try {
+                data.minRank = HunterRank.valueOf(tag.getString("MinRank"));
+            } catch (IllegalArgumentException ignored) {
+                data.minRank = HunterRank.E;
+            }
+        }
+        if (tag.contains("Motto")) {
+            data.setMotto(tag.getString("Motto"));
+        }
+        data.npcGuild = tag.getBoolean("NpcGuild");
+        if (data.npcGuild) {
+            data.npcGuildId = tag.getString("NpcGuildId");
+            data.npcMasterName = tag.getString("NpcMasterName");
+            data.npcRosterBaseCount = tag.getInt("NpcRosterBaseCount");
+        }
+        ListTag appList = tag.getList("Applications", Tag.TAG_COMPOUND);
+        for (int i = 0; i < appList.size(); i++) {
+            CompoundTag at = appList.getCompound(i);
+            if (!at.hasUUID("PlayerId")) continue;
+            HunterRank hr = HunterRank.E;
+            try {
+                hr = HunterRank.valueOf(at.getString("HunterRank"));
+            } catch (IllegalArgumentException ignored) {}
+            data.pendingApplications.add(new Application(
+                    at.getUUID("PlayerId"),
+                    at.getString("PlayerName"),
+                    hr,
+                    at.getLong("SubmittedAt"),
+                    at.getLong("ExpiresAt")
+            ));
         }
 
         if (tag.contains("Permissions", Tag.TAG_COMPOUND)) {

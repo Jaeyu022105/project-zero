@@ -10,8 +10,8 @@ public final class LairRules {
     /** Distance at which a lair heart first spawns its lord when a player approaches. */
     public static final double SPAWN_TRIGGER_RADIUS = 32.0;
 
-    /** Default arena radius around the lair heart. */
-    public static final double DEFAULT_ARENA_RADIUS = 16.0;
+    /** Default arena radius around the lair heart (looked up from {@link ArenaRules}). */
+    public static final double DEFAULT_ARENA_RADIUS = ArenaRules.BIOME_LORD_DEFAULT_RADIUS;
 
     /** Respawn delay after a lord is killed (3 in-game days = 72000 ticks). */
     public static final long RESPAWN_DELAY_TICKS = 72000L;

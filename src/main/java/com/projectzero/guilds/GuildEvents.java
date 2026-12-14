@@ -48,6 +48,11 @@ public final class GuildEvents {
     }
 
     @SubscribeEvent
+    public static void onPlayerClone(PlayerEvent.Clone event) {
+        GuildService.copyPlayerData(event.getOriginal(), event.getEntity());
+    }
+
+    @SubscribeEvent
     public static void onPlayerLogin(PlayerEvent.PlayerLoggedInEvent event) {
         if (event.getEntity() instanceof ServerPlayer sp) {
             GuildData g = GuildService.guildOf(sp);
@@ -133,7 +138,8 @@ public final class GuildEvents {
         long tick = server.overworld().getGameTime();
         if (tick % 200L != 40L) return;
 
-        // Prune expired gate claims every 10 seconds and keep clients synced if anything expired.
+        // Prune expired gate claims every 10 seconds and process pending NPC guild applications (§26b).
+        GuildService.tickPendingApplications(server, tick);
         GuildSavedData data = GuildSavedData.get(server);
         boolean pruned = false;
         for (GuildData g : data.allGuilds()) {

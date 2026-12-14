@@ -11,7 +11,8 @@ public enum GuildPermission {
     PROMOTE("Promote"),
     USE_BANK("Use Bank & Chest"),
     WITHDRAW_BANK("Withdraw Marks"),
-    CLAIM_GATES("Claim Gates");
+    CLAIM_GATES("Claim Gates"),
+    MANAGE_RECRUITING("Manage Recruiting");
 
     private final String displayName;
 

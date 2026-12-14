@@ -89,8 +89,8 @@ public final class LairEvents {
             return 0;
         }
 
-        // Spacious test arena sized for 6-7 block biome lords.
-        int r = 18;
+        // Spacious test arena widened to at least 70% of ArenaRules.BIOME_LORD_DEFAULT_RADIUS (§26e).
+        int r = ArenaRules.minClearedGroundRadius(ArenaRules.BIOME_LORD_DEFAULT_RADIUS);
         BlockPos center = player.blockPosition().offset(0, 0, r + 4).below();
         for (int dx = -r; dx <= r; dx++) {
             for (int dz = -r; dz <= r; dz++) {
@@ -125,7 +125,7 @@ public final class LairEvents {
         BlockPos heartPos = center.above();
         level.setBlock(heartPos, ModBlocks.LAIR_HEART.get().defaultBlockState(), 3);
         if (level.getBlockEntity(heartPos) instanceof LairHeartBlockEntity heart) {
-            heart.configure(lordId, GateRank.B, r + 2.0, seals);
+            heart.configure(lordId, GateRank.B, ArenaRules.BIOME_LORD_DEFAULT_RADIUS, seals);
         }
 
         source.sendSuccess(() -> Component.literal("Built lair test arena for " + lordId + " at " + heartPos.toShortString()), false);

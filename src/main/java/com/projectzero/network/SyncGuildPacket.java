@@ -11,6 +11,8 @@ import com.projectzero.guilds.GuildRank;
 import com.projectzero.guilds.GuildRules;
 import com.projectzero.guilds.GuildSavedData;
 import com.projectzero.guilds.GuildService;
+import com.projectzero.guilds.NpcGuildDefinition;
+import com.projectzero.guilds.NpcGuildRegistry;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.FriendlyByteBuf;
@@ -29,15 +31,34 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * Server -> client snapshot of the player's guild (or none) plus active public gate claims (§23d).
+ * Server -> client snapshot of the player's guild (or guild directory when unguilded),
+ * pending applications, recruiting state, and active public gate claims (§23d, §26b).
  */
 public record SyncGuildPacket(
         boolean inGuild,
         @Nullable GuildSnapshot guild,
         boolean guildChatMode,
+        String pendingAppliedTag,
+        long leaveCooldownTicks,
+        List<DirectoryEntry> directory,
         List<PublicClaimEntry> publicClaims
 ) {
     public record MemberEntry(UUID id, String name, GuildRank rank) {}
+
+    public record ApplicationEntry(UUID playerId, String playerName, String hunterRank, long ticksRemaining) {}
+
+    public record DirectoryEntry(
+            String tag,
+            String name,
+            String master,
+            int level,
+            int members,
+            String highestGateRank,
+            GuildData.RecruitingStatus recruiting,
+            String minRank,
+            String motto,
+            boolean npcGuild
+    ) {}
 
     public record PerkEntry(String id, int level, String name, String description, boolean unlocked) {}
 
@@ -65,13 +86,39 @@ public record SyncGuildPacket(
             String highestGateRank,
             boolean hasHall,
             @Nullable BlockPos hallPos,
+            boolean npcGuild,
+            GuildData.RecruitingStatus recruiting,
+            String minRank,
+            String motto,
             List<MemberEntry> members,
+            List<ApplicationEntry> applications,
             Map<GuildRank, EnumSet<GuildPermission>> permissions,
             List<PerkEntry> perks
     ) {}
 
+    public static List<DirectoryEntry> buildDirectoryEntries(GuildSavedData data) {
+        List<GuildData> sorted = data.sortedForDirectory();
+        List<DirectoryEntry> out = new ArrayList<>(sorted.size());
+        for (GuildData g : sorted) {
+            out.add(new DirectoryEntry(
+                    g.tag(),
+                    g.name(),
+                    g.masterDisplayName(),
+                    g.level(),
+                    g.displayMemberCount(),
+                    g.highestGateRank() == null ? "-" : g.highestGateRank().name(),
+                    g.recruiting(),
+                    g.minRank().name(),
+                    g.motto(),
+                    g.isNpcGuild()
+            ));
+        }
+        return List.copyOf(out);
+    }
+
     public static SyncGuildPacket from(
             @Nullable GuildData guild,
+            GuildSavedData savedData,
             ServerPlayer viewer,
             List<GuildSavedData.PublicGateClaim> publicClaims,
             long overworldTime
@@ -84,19 +131,52 @@ public record SyncGuildPacket(
                     c.dimension(), c.gatePos(), c.rank(), c.guildTag(), c.guildName(),
                     myGuildId != null && myGuildId.equals(c.guildId()), rem));
         }
+        GuildData appliedGuild = savedData.findPendingApplicationGuild(viewer.getUUID(), overworldTime);
+        String pendingTag = appliedGuild != null ? appliedGuild.tag() : "";
+        long cooldown = GuildService.remainingLeaveCooldownTicks(viewer);
+        List<DirectoryEntry> dir = buildDirectoryEntries(savedData);
+
         if (guild == null) {
-            return new SyncGuildPacket(false, null, false, List.copyOf(claimEntries));
+            return new SyncGuildPacket(false, null, false, pendingTag, cooldown, dir, List.copyOf(claimEntries));
         }
 
         GuildData.Member self = guild.member(viewer.getUUID());
         GuildRank myRank = self != null ? self.rank() : GuildRank.RECRUIT;
-        List<MemberEntry> members = new ArrayList<>(guild.members().size());
+        List<MemberEntry> members = new ArrayList<>(guild.members().size() + 6);
+        if (guild.isNpcGuild()) {
+            // Include NPC master and roster members at the top of the member list.
+            members.add(new MemberEntry(new UUID(0L, 1L), guild.masterDisplayName() + " (NPC)", GuildRank.GUILD_MASTER));
+            NpcGuildDefinition def = NpcGuildRegistry.byId(guild.npcGuildId());
+            if (def != null) {
+                int idx = 2;
+                for (String npcName : def.memberNames()) {
+                    members.add(new MemberEntry(new UUID(0L, idx++), npcName + " (NPC)", GuildRank.MEMBER));
+                }
+            }
+        }
         for (GuildData.Member m : guild.members().values()) {
             members.add(new MemberEntry(m.id(), m.name(), m.rank()));
         }
+
+        List<ApplicationEntry> apps = new ArrayList<>();
+        if (!guild.isNpcGuild() && guild.hasPermission(viewer.getUUID(), GuildPermission.INVITE)) {
+            guild.pruneExpiredApplications(overworldTime);
+            for (GuildData.Application a : guild.pendingApplications()) {
+                apps.add(new ApplicationEntry(a.playerId(), a.playerName(), a.hunterRank().name(),
+                        Math.max(0L, a.expiresAt() - overworldTime)));
+            }
+        }
+
         EnumMap<GuildRank, EnumSet<GuildPermission>> perms = new EnumMap<>(GuildRank.class);
         for (GuildRank r : GuildRank.values()) {
-            perms.put(r, guild.permissionsFor(r));
+            if (guild.isNpcGuild()) {
+                EnumSet<GuildPermission> npcPerms = EnumSet.noneOf(GuildPermission.class);
+                if (r == GuildRank.MEMBER || r == GuildRank.OFFICER) npcPerms.add(GuildPermission.USE_BANK);
+                if (r == GuildRank.OFFICER) npcPerms.add(GuildPermission.CLAIM_GATES);
+                perms.put(r, npcPerms);
+            } else {
+                perms.put(r, guild.permissionsFor(r));
+            }
         }
         List<PerkEntry> perks = new ArrayList<>();
         for (GuildPerk p : GuildPerkRegistry.all()) {
@@ -120,16 +200,53 @@ public record SyncGuildPacket(
                 guild.highestGateRank() == null ? "-" : guild.highestGateRank().name(),
                 hc != null,
                 hc != null ? hc.originPos() : null,
+                guild.isNpcGuild(),
+                guild.recruiting(),
+                guild.minRank().name(),
+                guild.motto(),
                 List.copyOf(members),
+                List.copyOf(apps),
                 perms,
                 List.copyOf(perks)
         );
-        return new SyncGuildPacket(true, snap, GuildService.isGuildChatMode(viewer), List.copyOf(claimEntries));
+        return new SyncGuildPacket(true, snap, GuildService.isGuildChatMode(viewer),
+                pendingTag, cooldown, dir, List.copyOf(claimEntries));
+    }
+
+    public static void encodeDirectoryEntry(DirectoryEntry e, FriendlyByteBuf buf) {
+        buf.writeUtf(e.tag, 8);
+        buf.writeUtf(e.name, 32);
+        buf.writeUtf(e.master, 32);
+        buf.writeVarInt(e.level);
+        buf.writeVarInt(e.members);
+        buf.writeUtf(e.highestGateRank, 8);
+        buf.writeVarInt(e.recruiting.ordinal());
+        buf.writeUtf(e.minRank, 8);
+        buf.writeUtf(e.motto, GuildRules.MOTTO_MAX_LEN);
+        buf.writeBoolean(e.npcGuild);
+    }
+
+    public static DirectoryEntry decodeDirectoryEntry(FriendlyByteBuf buf) {
+        String tag = buf.readUtf(8);
+        String name = buf.readUtf(32);
+        String master = buf.readUtf(32);
+        int level = buf.readVarInt();
+        int members = buf.readVarInt();
+        String highest = buf.readUtf(8);
+        GuildData.RecruitingStatus[] statuses = GuildData.RecruitingStatus.values();
+        int sOrd = buf.readVarInt();
+        GuildData.RecruitingStatus rec = statuses[Math.max(0, Math.min(statuses.length - 1, sOrd))];
+        String minRank = buf.readUtf(8);
+        String motto = buf.readUtf(GuildRules.MOTTO_MAX_LEN);
+        boolean npc = buf.readBoolean();
+        return new DirectoryEntry(tag, name, master, level, members, highest, rec, minRank, motto, npc);
     }
 
     public static void encode(SyncGuildPacket msg, FriendlyByteBuf buf) {
         buf.writeBoolean(msg.inGuild);
         buf.writeBoolean(msg.guildChatMode);
+        buf.writeUtf(msg.pendingAppliedTag, 8);
+        buf.writeVarLong(msg.leaveCooldownTicks);
         if (msg.inGuild && msg.guild != null) {
             GuildSnapshot g = msg.guild;
             buf.writeUUID(g.id);
@@ -147,11 +264,22 @@ public record SyncGuildPacket(
             if (g.hasHall && g.hallPos != null) {
                 buf.writeBlockPos(g.hallPos);
             }
+            buf.writeBoolean(g.npcGuild);
+            buf.writeVarInt(g.recruiting.ordinal());
+            buf.writeUtf(g.minRank, 8);
+            buf.writeUtf(g.motto, GuildRules.MOTTO_MAX_LEN);
             buf.writeVarInt(g.members.size());
             for (MemberEntry m : g.members) {
                 buf.writeUUID(m.id);
-                buf.writeUtf(m.name, 32);
+                buf.writeUtf(m.name, 40);
                 buf.writeVarInt(m.rank.ordinal());
+            }
+            buf.writeVarInt(g.applications.size());
+            for (ApplicationEntry a : g.applications) {
+                buf.writeUUID(a.playerId);
+                buf.writeUtf(a.playerName, 32);
+                buf.writeUtf(a.hunterRank, 8);
+                buf.writeVarLong(a.ticksRemaining);
             }
             for (GuildRank r : GuildRank.values()) {
                 int mask = 0;
@@ -170,6 +298,10 @@ public record SyncGuildPacket(
                 buf.writeBoolean(p.unlocked);
             }
         }
+        buf.writeVarInt(msg.directory.size());
+        for (DirectoryEntry d : msg.directory) {
+            encodeDirectoryEntry(d, buf);
+        }
         buf.writeVarInt(msg.publicClaims.size());
         for (PublicClaimEntry c : msg.publicClaims) {
             buf.writeResourceLocation(c.dimension);
@@ -185,6 +317,8 @@ public record SyncGuildPacket(
     public static SyncGuildPacket decode(FriendlyByteBuf buf) {
         boolean inGuild = buf.readBoolean();
         boolean chatMode = buf.readBoolean();
+        String pendingTag = buf.readUtf(8);
+        long cooldown = buf.readVarLong();
         GuildSnapshot snap = null;
         if (inGuild) {
             UUID id = buf.readUUID();
@@ -202,14 +336,26 @@ public record SyncGuildPacket(
             String highest = buf.readUtf(8);
             boolean hasHall = buf.readBoolean();
             BlockPos hallPos = hasHall ? buf.readBlockPos() : null;
+            boolean npcGuild = buf.readBoolean();
+            GuildData.RecruitingStatus[] statuses = GuildData.RecruitingStatus.values();
+            int sOrd = buf.readVarInt();
+            GuildData.RecruitingStatus recruiting = statuses[Math.max(0, Math.min(statuses.length - 1, sOrd))];
+            String minRank = buf.readUtf(8);
+            String motto = buf.readUtf(GuildRules.MOTTO_MAX_LEN);
 
             int mCount = Math.min(buf.readVarInt(), 256);
             List<MemberEntry> members = new ArrayList<>(mCount);
             for (int i = 0; i < mCount; i++) {
                 UUID mid = buf.readUUID();
-                String mname = buf.readUtf(32);
+                String mname = buf.readUtf(40);
                 int rOrd = buf.readVarInt();
                 members.add(new MemberEntry(mid, mname, ranks[Math.max(0, Math.min(ranks.length - 1, rOrd))]));
+            }
+
+            int aCount = Math.min(buf.readVarInt(), 128);
+            List<ApplicationEntry> apps = new ArrayList<>(aCount);
+            for (int i = 0; i < aCount; i++) {
+                apps.add(new ApplicationEntry(buf.readUUID(), buf.readUtf(32), buf.readUtf(8), buf.readVarLong()));
             }
 
             EnumMap<GuildRank, EnumSet<GuildPermission>> perms = new EnumMap<>(GuildRank.class);
@@ -229,7 +375,14 @@ public record SyncGuildPacket(
                 perks.add(new PerkEntry(buf.readUtf(48), buf.readVarInt(), buf.readUtf(48), buf.readUtf(128), buf.readBoolean()));
             }
             snap = new GuildSnapshot(id, name, tag, emblem, myRank, bankMarks, xp, nextXp, level, clears, highest,
-                    hasHall, hallPos, List.copyOf(members), perms, List.copyOf(perks));
+                    hasHall, hallPos, npcGuild, recruiting, minRank, motto,
+                    List.copyOf(members), List.copyOf(apps), perms, List.copyOf(perks));
+        }
+
+        int dCount = Math.min(buf.readVarInt(), 256);
+        List<DirectoryEntry> dir = new ArrayList<>(dCount);
+        for (int i = 0; i < dCount; i++) {
+            dir.add(decodeDirectoryEntry(buf));
         }
 
         int cCount = Math.min(buf.readVarInt(), 256);
@@ -242,7 +395,7 @@ public record SyncGuildPacket(
             GateRank gr = gateRanks[Math.max(0, Math.min(gateRanks.length - 1, grOrd))];
             claims.add(new PublicClaimEntry(dim, pos, gr, buf.readUtf(8), buf.readUtf(32), buf.readBoolean(), buf.readVarLong()));
         }
-        return new SyncGuildPacket(inGuild, snap, chatMode, List.copyOf(claims));
+        return new SyncGuildPacket(inGuild, snap, chatMode, pendingTag, cooldown, List.copyOf(dir), List.copyOf(claims));
     }
 
     public static void handle(SyncGuildPacket msg, CustomPayloadEvent.Context ctx) {

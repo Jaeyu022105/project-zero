@@ -57,6 +57,9 @@ public final class StandingDialogueHook {
         if (def == null) return speaker.open(player);
 
         boolean accepted = StandingService.tryGiveGift(player, def.id(), player.getMainHandItem());
+        if (accepted) {
+            com.projectzero.npc.mind.NpcMind.recordHelped(entity, player, 1.0F);
+        }
         Component reply = accepted
                 ? Component.translatable("dialogue.projectzero.standing.gift_thanks")
                 : Component.translatable("dialogue.projectzero.standing.gift_decline");

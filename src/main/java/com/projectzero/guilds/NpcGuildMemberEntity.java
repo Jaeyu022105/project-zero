@@ -35,7 +35,7 @@ import java.util.List;
  * using the standard {@link DialogueSpeaker} system.
  * TODO(claude-art): dedicated NPC guild coats / insignia skins (reuses StoryHunterRenderer skins for now).
  */
-public class NpcGuildMemberEntity extends PathfinderMob implements DialogueSpeaker, com.projectzero.npc.anim.AnimatedNpc {
+public class NpcGuildMemberEntity extends PathfinderMob implements DialogueSpeaker, com.projectzero.npc.anim.AnimatedNpc, com.projectzero.npc.mind.NpcMind.Holder {
     private static final EntityDataAccessor<Integer> DATA_SKIN =
             SynchedEntityData.defineId(NpcGuildMemberEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> DATA_ANIM_ID =
@@ -49,6 +49,18 @@ public class NpcGuildMemberEntity extends PathfinderMob implements DialogueSpeak
     private String memberName = "Guild Hunter";
     private String customStoryId = "";
     private boolean wounded = false;
+    private @Nullable com.projectzero.npc.mind.NpcMind mind;
+
+    @Override
+    public float mindMinNerve() { return 0.35F; }
+
+    @Override
+    public com.projectzero.npc.mind.NpcMind npcMind() {
+        if (mind == null) {
+            mind = com.projectzero.npc.mind.NpcMind.createFresh(getUUID(), level().getGameTime(), mindMinNerve());
+        }
+        return mind;
+    }
 
     public NpcGuildMemberEntity(EntityType<? extends PathfinderMob> type, Level level) {
         super(type, level);
@@ -111,9 +123,10 @@ public class NpcGuildMemberEntity extends PathfinderMob implements DialogueSpeak
     @Override
     protected void registerGoals() {
         this.goalSelector.addGoal(0, new FloatGoal(this));
-        this.goalSelector.addGoal(1, new com.projectzero.npc.moments.NpcMomentGoal<>(this));
-        this.goalSelector.addGoal(2, new LookAtPlayerGoal(this, Player.class, 8.0F));
-        this.goalSelector.addGoal(3, new RandomLookAroundGoal(this));
+        this.goalSelector.addGoal(1, new com.projectzero.npc.mind.MindGoal<>(this));
+        this.goalSelector.addGoal(2, new com.projectzero.npc.moments.NpcMomentGoal<>(this));
+        this.goalSelector.addGoal(3, new LookAtPlayerGoal(this, Player.class, 8.0F));
+        this.goalSelector.addGoal(4, new RandomLookAroundGoal(this));
     }
 
     @Override
@@ -208,6 +221,9 @@ public class NpcGuildMemberEntity extends PathfinderMob implements DialogueSpeak
         if (source.getEntity() instanceof Player p && p.getAbilities().instabuild) {
             return super.hurt(source, amount);
         }
+        if (!level().isClientSide() && source.getEntity() instanceof ServerPlayer attacker) {
+            com.projectzero.npc.mind.NpcMind.recordHurt(this, attacker);
+        }
         return false;
     }
 
@@ -281,6 +297,7 @@ public class NpcGuildMemberEntity extends PathfinderMob implements DialogueSpeak
         tag.putInt("Skin", skinIndex());
         if (!customStoryId.isEmpty()) tag.putString("StoryId", customStoryId);
         if (wounded) tag.putBoolean("Wounded", true);
+        tag.put("NpcMind", npcMind().save());
     }
 
     @Override
@@ -291,6 +308,12 @@ public class NpcGuildMemberEntity extends PathfinderMob implements DialogueSpeak
         this.entityData.set(DATA_SKIN, Math.floorMod(tag.getInt("Skin"), 4));
         this.customStoryId = tag.getString("StoryId");
         this.wounded = tag.getBoolean("Wounded");
+        if (tag.contains("NpcMind")) {
+            this.mind = com.projectzero.npc.mind.NpcMind.load(
+                    tag.getCompound("NpcMind"), getUUID(), level().getGameTime(), mindMinNerve());
+        } else {
+            this.mind = com.projectzero.npc.mind.NpcMind.createFresh(getUUID(), level().getGameTime(), mindMinNerve());
+        }
         refreshOverheadName();
     }
 }
