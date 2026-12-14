@@ -1389,6 +1389,14 @@ The source ends by undoing time. A sandbox cannot do that, so ours is a choice i
 
 ---
 
+### 24g. Ancient dragons and the final bosses (owner idea 2026-12-14) **[Proposal]**
+
+Owner: "maybe we can also have ancient dragons as bosses too and the final bosses are of course the ones from solo leveling ending of the story". In our story the source's rulers at the end are the **Sundered Crowns** (24a), so they are the final bosses; the ancient dragons are their oldest war-beasts.
+
+- **Ancient dragons** (a tier above the §26d wyverns and drakes; our own designs, original names): huge four-legged, two-winged dragons, boss only, never tameable. Each lives in an open lair arena on the overworld (a caldera, a glacier shelf, a storm peak), not inside a gate. Proposed: one per continent from continent 2 on, as optional world bosses beside the 3-5 continent bosses (progression road, §16i); continent 1 keeps its five. Killing one with a Monarch class unlocks the **raised dragon** (§13), so the showcase summon finally has a source.
+- **Final bosses: the Crowns themselves** in Act V. The Crown generals (world events) come first; then each Crown is fought in its own hidden realm (§16h). The last and strongest is the **Dragon Crown** (our counterpart to the source's dragon king, working name **Ourvane, the Wyrm Crown**). It arrives at the head of the ancient dragons as a server-wide event, and beating it opens the ending choice (24d).
+- **Open questions for the owner:** how many Crowns are fought (all nine, or only those no player Monarch has taken); how many ancient dragons per continent; the Dragon Crown's name.
+
 ## 25. Mythic giants (original designs, 2026-12-09) **[Built]**
 
 Ancient stone-born colossi that walk the open plateaus, quarries, and high ridges of the first continent. Public myths (one-eyed giants, primordial mountain titans) serve only as seeds; silhouettes, palettes, materials, names, and movesets are completely original to Project Zero. Following §22a, both giants are **overworld open-arena bosses** (§23a, `BossArenaLockService` OPEN mode) and **never spawn inside gate dungeons or dungeon breaks**. Neither may grief terrain outside an arena.
