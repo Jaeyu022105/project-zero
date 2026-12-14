@@ -68,6 +68,7 @@ Last updated: **2026-12-14**
 
 ## In progress
 - **The Hunter's Road guide book (§27) [art + chapter data built by Claude 2026-12-14; rewards approved by Jaime; code waiting on Gemini]:** item icon, 3D hand model, open-book GUI sheet, chapter icons (`tools/textures/hunters_road_book.py`), 7 chapter JSONs with 53 entries and all page text. Code prompt: `prompts/gemini-hunters-road-guide.md`.
+- **No bald trees at town edges (Claude) [Implemented, build pending] 2026-12-14** (§16a): outside trees keep their crowns unless they get in the way of buildings or road headroom; removing one tree no longer eats into its neighbours' crowns.
 - **Association loft (Claude) [Implemented, build pending] 2026-12-14** (§16c): the Frontier Office attic is a lit, furnished storeroom reached by a ladder, so mobs no longer spawn there; upper floors of higher tiers are lit too.
 - **Keep giant features out of towns (Claude) [Implemented, build pending] 2026-12-14** (§16a): no towns in the Elderwood; elder trees, floating islands, sky fragments/arches and ancient gates skip town areas (`TownZones`).
 - **Art pass 2026-12-13 (Claude) [built, not compiled in the sandbox, in-game check pending]:** icons for all 143 skills, 3D models for the six vanilla swords and the wyvern bone greatsword/spear, 3D Wyvernhide armour (horns, pauldrons, tassets, spurs), Wyvernhide sleeves end in a glove (fixes the hand showing through).
