@@ -45,6 +45,9 @@ public final class PoiseService {
         public long lastPoiseHitTick;
         public long lastTouchedTick;
         public long staggeredUntil;
+        /** Consecutive melee hitstun/stagger ticks accumulated on a player (Task 6 cap: 30t -> 10t immunity). */
+        public int consecutiveHitstunTicks;
+        public long poiseImmuneUntil;
 
         PoiseState(double max, long now) {
             this.max = max;
@@ -52,6 +55,8 @@ public final class PoiseService {
             this.lastPoiseHitTick = -1000L;
             this.lastTouchedTick = now;
             this.staggeredUntil = -1L;
+            this.consecutiveHitstunTicks = 0;
+            this.poiseImmuneUntil = -1L;
         }
     }
 
@@ -79,19 +84,23 @@ public final class PoiseService {
     }
 
     public static double currentPoise(LivingEntity entity) {
-        if (entity instanceof Player) return 0.0;
         return state(entity).current;
     }
 
     public static double maxPoise(LivingEntity entity) {
-        if (entity instanceof Player) return 0.0;
         return state(entity).max;
     }
 
     public static boolean isStaggered(LivingEntity entity) {
-        if (entity instanceof Player || entity.level().isClientSide()) return false;
+        if (entity.level().isClientSide()) return false;
         PoiseState s = STATES.get(entity.getUUID());
         return s != null && entity.level().getGameTime() < s.staggeredUntil;
+    }
+
+    public static boolean isPoiseImmune(LivingEntity entity) {
+        if (entity.level().isClientSide()) return false;
+        PoiseState s = STATES.get(entity.getUUID());
+        return s != null && entity.level().getGameTime() < s.poiseImmuneUntil;
     }
 
     public static long staggerTicksRemaining(LivingEntity entity) {
@@ -108,12 +117,22 @@ public final class PoiseService {
      * Applies poise damage to {@code target}. Returns true if this hit broke poise and triggered stagger.
      */
     public static boolean damagePoise(LivingEntity target, double amount, @Nullable ServerPlayer source) {
-        if (target instanceof Player || !target.isAlive() || target.level().isClientSide() || amount <= 0.0) {
+        if (!target.isAlive() || target.level().isClientSide() || amount <= 0.0) {
             return false;
         }
         long now = target.level().getGameTime();
         PoiseState s = state(target);
+        if (now < s.poiseImmuneUntil) {
+            return false;
+        }
         if (now < s.staggeredUntil) {
+            // Task 6 point 2: cap consecutive player melee hitstun/stagger at 30 ticks, then grant 10 ticks immunity.
+            if (target instanceof ServerPlayer) {
+                s.consecutiveHitstunTicks += 4;
+                if (s.consecutiveHitstunTicks >= PoiseRules.MAX_PLAYER_HITSTUN_TICKS) {
+                    grantPlayerPoiseImmunity(target, s, now);
+                }
+            }
             return false;
         }
         if (source != null) {
@@ -131,10 +150,10 @@ public final class PoiseService {
 
     /**
      * Called by {@link ParryService} on a clean parry. Deals parry poise damage and returns true
-     * if the parry broke the attacker's poise (staggering them).
+     * if the parry broke the attacker's poise (staggering them, including PvP players).
      */
     public static boolean parried(LivingEntity attacker, ServerPlayer defender) {
-        if (attacker instanceof Player || !attacker.isAlive() || attacker.level().isClientSide()) {
+        if (!attacker.isAlive() || attacker.level().isClientSide()) {
             return false;
         }
         PoiseState s = state(attacker);
@@ -142,8 +161,41 @@ public final class PoiseService {
         return damagePoise(attacker, dmg, defender);
     }
 
+    /** Staggers a player (e.g. guard break when stamina empties while blocking), respecting the 30t hitstun cap. */
+    public static void forceStaggerPlayer(ServerPlayer player, int durationTicks) {
+        if (!player.isAlive() || player.level().isClientSide()) return;
+        long now = player.level().getGameTime();
+        PoiseState s = state(player);
+        if (now < s.poiseImmuneUntil) return;
+        int allowed = Math.max(4, Math.min(durationTicks, PoiseRules.MAX_PLAYER_HITSTUN_TICKS - s.consecutiveHitstunTicks));
+        s.current = 0.0;
+        s.staggeredUntil = now + allowed;
+        s.lastTouchedTick = now;
+        applyStaggerSlow(player);
+        com.projectzero.combat.moves.MoveRunner.forceCancel(player);
+        ParryService.cancelGuardSilently(player);
+    }
+
+    private static void grantPlayerPoiseImmunity(LivingEntity target, PoiseState s, long now) {
+        s.staggeredUntil = -1L;
+        s.consecutiveHitstunTicks = 0;
+        s.poiseImmuneUntil = now + PoiseRules.PLAYER_POISE_IMMUNITY_TICKS;
+        s.current = s.max;
+        removeStaggerSlow(target);
+    }
+
     private static void triggerStagger(LivingEntity target, PoiseState s, long now, @Nullable ServerPlayer source) {
         int duration = PoiseRules.staggerTicks(target);
+        if (target instanceof ServerPlayer player) {
+            int remCap = PoiseRules.MAX_PLAYER_HITSTUN_TICKS - s.consecutiveHitstunTicks;
+            if (remCap <= 0) {
+                grantPlayerPoiseImmunity(target, s, now);
+                return;
+            }
+            duration = Math.min(duration, remCap);
+            com.projectzero.combat.moves.MoveRunner.forceCancel(player);
+            ParryService.cancelGuardSilently(player);
+        }
         s.current = 0.0;
         s.staggeredUntil = now + duration;
         s.lastTouchedTick = now;
@@ -257,11 +309,22 @@ public final class PoiseService {
                 continue;
             }
             if (s.staggeredUntil > 0L) {
+                if (living instanceof ServerPlayer) {
+                    s.consecutiveHitstunTicks++;
+                    if (s.consecutiveHitstunTicks >= PoiseRules.MAX_PLAYER_HITSTUN_TICKS) {
+                        grantPlayerPoiseImmunity(living, s, now);
+                        continue;
+                    }
+                }
                 if (now >= s.staggeredUntil) {
                     s.staggeredUntil = -1L;
                     removeStaggerSlow(living);
                     s.current = s.max;
                     s.lastTouchedTick = now;
+                    if (living instanceof ServerPlayer) {
+                        s.poiseImmuneUntil = now + PoiseRules.PLAYER_POISE_IMMUNITY_TICKS;
+                        s.consecutiveHitstunTicks = 0;
+                    }
                 } else {
                     s.lastTouchedTick = now;
                     if (living instanceof Mob mob) {
@@ -269,15 +332,20 @@ public final class PoiseService {
                         mob.setTarget(null);
                     }
                 }
-            } else if (s.current < s.max && now - s.lastPoiseHitTick >= PoiseRules.POISE_REGEN_DELAY_TICKS
-                    && !com.projectzero.magic.WeatherZoneService.stopsRecovery(living)) {
-                double regen = com.projectzero.affinity.AilmentService.isCursed(living)
-                        ? PoiseRules.POISE_REGEN_PER_TICK * 0.35
-                        : PoiseRules.POISE_REGEN_PER_TICK;
-                s.current = Math.min(s.max, s.current + regen);
-                s.lastTouchedTick = now;
-            } else if (s.current >= s.max && now - s.lastTouchedTick >= STALE_ENTRY_TICKS) {
-                it.remove();
+            } else {
+                if (living instanceof ServerPlayer && s.consecutiveHitstunTicks > 0 && now - s.lastPoiseHitTick >= 15L) {
+                    s.consecutiveHitstunTicks = 0;
+                }
+                if (s.current < s.max && now - s.lastPoiseHitTick >= PoiseRules.POISE_REGEN_DELAY_TICKS
+                        && !com.projectzero.magic.WeatherZoneService.stopsRecovery(living)) {
+                    double regen = com.projectzero.affinity.AilmentService.isCursed(living)
+                            ? PoiseRules.POISE_REGEN_PER_TICK * 0.35
+                            : PoiseRules.POISE_REGEN_PER_TICK;
+                    s.current = Math.min(s.max, s.current + regen);
+                    s.lastTouchedTick = now;
+                } else if (s.current >= s.max && now - s.lastTouchedTick >= STALE_ENTRY_TICKS) {
+                    it.remove();
+                }
             }
         }
     }

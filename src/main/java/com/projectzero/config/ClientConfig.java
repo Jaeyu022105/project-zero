@@ -10,6 +10,7 @@ public final class ClientConfig {
     public static final ForgeConfigSpec.BooleanValue SCREEN_SHAKE;
     public static final ForgeConfigSpec.BooleanValue HIT_FLASH;
     public static final ForgeConfigSpec.BooleanValue GORE;
+    public static final ForgeConfigSpec.BooleanValue DOUBLE_TAP_DODGE;
     public static final ForgeConfigSpec.BooleanValue FALLING_LEAVES;
     public static final ForgeConfigSpec.BooleanValue FIREFLIES;
     public static final ForgeConfigSpec.BooleanValue SHADOW_AFTERIMAGE;
@@ -61,6 +62,8 @@ public final class ClientConfig {
                 .define("hitFlash", true);
         GORE = b.comment("Red blood and rot when creatures are hit. Off keeps bone dust, ichor and sparks.")
                 .define("gore", true);
+        DOUBLE_TAP_DODGE = b.comment("Double-tap a movement key (W/A/S/D) to dodge roll in that direction.")
+                .define("doubleTapDodge", false);
         b.pop();
         b.push("ambience");
         FALLING_LEAVES = b.comment("Leaves drift down from trees (and some get pulled into open gates).")

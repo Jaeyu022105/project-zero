@@ -40,6 +40,37 @@ public final class ParryService {
     private static final Map<UUID, RiposteWindow> RIPOSTE_WINDOWS = new ConcurrentHashMap<>();
     /** Marks a target currently receiving a riposte hurt event so PoiseEvents skips the 1.25x stagger mult. */
     private static final Map<UUID, Long> ACTIVE_RIPOSTE_TICK = new ConcurrentHashMap<>();
+    /** Marks a defender who plain-blocked a hit on this tick so MeleeDamage plays block sparks instead of flash. */
+    private static final Map<UUID, Long> BLOCKED_THIS_TICK = new ConcurrentHashMap<>();
+
+    public static boolean wasBlockedThisTick(LivingEntity target) {
+        Long t = BLOCKED_THIS_TICK.get(target.getUUID());
+        return t != null && t == target.level().getGameTime();
+    }
+
+    /** Drops guard silently without triggering whiff recovery (e.g. starting an attack or dodge roll). */
+    public static void cancelGuardSilently(ServerPlayer player) {
+        GuardState s = STATES.get(player.getUUID());
+        if (s != null && s.guarding) {
+            s.guarding = false;
+            s.flatBlade = false;
+        }
+    }
+
+    /** Force-breaks guard when stamina hits 0 while blocking (Task 4). */
+    public static void forceBreakGuard(ServerPlayer player) {
+        GuardState s = STATES.get(player.getUUID());
+        if (s != null) {
+            s.guarding = false;
+            s.flatBlade = false;
+            s.caughtHit = true;
+            s.recoveryUntil = player.serverLevel().getGameTime() + ParryRules.BLOCK_RECOVERY_TICKS * 2L;
+        }
+        if (player.isUsingItem() && player.getUseItem().getItem() instanceof net.minecraft.world.item.ShieldItem) {
+            player.stopUsingItem();
+            player.getCooldowns().addCooldown(player.getUseItem().getItem(), 40);
+        }
+    }
 
     public static boolean canRiposte(ServerPlayer player, LivingEntity target) {
         return canRiposte(player.getUUID(), target);
@@ -74,6 +105,7 @@ public final class ParryService {
         STATES.clear();
         RIPOSTE_WINDOWS.clear();
         ACTIVE_RIPOSTE_TICK.clear();
+        BLOCKED_THIS_TICK.clear();
         ShieldRules.clearAll();
     }
 
@@ -113,14 +145,23 @@ public final class ParryService {
                 debugLog(player, s, "GUARD IGNORED (recovery " + (s.recoveryUntil - now) + "t left)");
                 return;
             }
+            if (PoiseService.isStaggered(player)
+                    || com.projectzero.combat.dodge.DodgeService.isRolling(player)
+                    || com.projectzero.combat.moves.MoveRunner.isInUncancellableMove(player)) {
+                return;
+            }
             if (!ParryRules.canGuard(player)) return;
 
+            boolean flatBlade = ParryRules.isFlatBladeGuard(player);
             s.guarding = true;
+            s.flatBlade = flatBlade;
             s.guardStartTick = now;
+            s.guardReadyTick = flatBlade ? now + ParryRules.FLAT_BLADE_RAISE_TICKS : now;
             s.caughtHit = false;
-            // TODO(claude-art): placeholder guard-raise animation mapped to GUARD pose.
+            // TODO(claude-art): placeholder guard-raise / flat-blade guard animations mapped to GUARD pose.
+            PlayerAnim anim = flatBlade ? PlayerAnim.FLAT_BLADE_GUARD : PlayerAnim.GUARD_RAISE;
             ModNetwork.sendToTrackingAndSelf(player, new SkillVisualPacket(player.getId(),
-                    ClientSkillVisuals.Kind.ANIM.ordinal(), PlayerAnim.GUARD_RAISE.ordinal(), PlayerAnim.GUARD_RAISE.ticks));
+                    ClientSkillVisuals.Kind.ANIM.ordinal(), anim.ordinal(), anim.ticks));
         } else {
             endGuard(player, s, now);
         }
@@ -181,7 +222,11 @@ public final class ParryService {
             return;
         }
 
-        long offset = now - s.guardStartTick;
+        if (!s.isRaised(now)) {
+            debugLog(player, s, "HIT (flat-blade raising, " + (s.guardReadyTick - now) + "t left)");
+            return;
+        }
+        long offset = now - s.guardReadyTick;
         int window = ParryRules.parryWindowTicks(player);
 
         if (!isFromFront(player, source)) {
@@ -256,8 +301,10 @@ public final class ParryService {
 
         // Outside parry window (or unparryable projectile / unparryable attacker): plain block.
         if (player.isBlocking() && activeShield != ShieldKind.BUCKLER) {
-            // Shield keeps vanilla blocking; mark caughtHit so dropping shield does not trigger whiff recovery.
+            // Shield keeps vanilla blocking; drain stamina for the blocked hit (guard breaks at 0 stamina).
             s.caughtHit = true;
+            BLOCKED_THIS_TICK.put(player.getUUID(), now);
+            com.projectzero.combat.stamina.StaminaService.drainGuardHit(player, event.getAmount());
             debugLog(player, s, "BLOCK (vanilla shield, offset=" + offset + "t / window=" + window + "t)");
             return;
         }
@@ -265,8 +312,14 @@ public final class ParryService {
         float blockMult = ParryRules.plainBlockMultiplier(player);
         s.caughtHit = true;
         s.pendingBlockTick = now;
-        s.guarding = false;
-        s.recoveryUntil = now + ParryRules.BLOCK_RECOVERY_TICKS;
+        BLOCKED_THIS_TICK.put(player.getUUID(), now);
+        // Flat-blade guard stays raised until released or guard-broken by empty stamina; plain weapon block drops into recovery.
+        if (!s.flatBlade) {
+            s.guarding = false;
+            s.recoveryUntil = now + ParryRules.BLOCK_RECOVERY_TICKS;
+        }
+        float blockedPortion = event.getAmount() * (1.0F - blockMult);
+        com.projectzero.combat.stamina.StaminaService.drainGuardHit(player, Math.max(1.0F, blockedPortion));
 
         // TODO(claude-art): placeholder plain-block sound.
         level.playSound(null, player.getX(), player.getY() + 1.0, player.getZ(),
@@ -290,7 +343,7 @@ public final class ParryService {
                     event.setAmount(event.getAmount() * ParryRules.plainBlockMultiplier(player));
                 }
             }
-            return;
+            // Fall through to riposte check so PvP ripostes also work on staggered players (Task 6).
         }
 
         // 2. Outgoing riposte finisher check (direct melee strike by the parrier within RIPOSTE_WINDOW_TICKS).

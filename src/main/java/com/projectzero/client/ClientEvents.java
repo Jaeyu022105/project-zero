@@ -39,6 +39,9 @@ public final class ClientEvents {
         com.projectzero.client.map.WorldMapMarkers.clear();
         com.projectzero.client.map.MapTileCache.clear(net.minecraft.client.Minecraft.getInstance());
         com.projectzero.client.anim.MeleeAttackClient.resetDrawState();
+        ClientStaminaCache.reset();
+        ClientDodgeHandler.reset();
+        com.projectzero.combat.moves.MoveSetLoader.resetClientSets();
         GauntletLayer.clearCache();
         BackpackMotion.clear();
     }

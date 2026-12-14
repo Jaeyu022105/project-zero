@@ -41,6 +41,34 @@ public final class SettlementPlan {
      */
     public record BridgeSpan(int ax, int ay, int az, int bx, int by, int bz, int halfWidth, boolean stone) {
         public double length() { return Math.hypot(bx - ax, bz - az); }
+
+        /**
+         * Where column (wx, wz) sits on this bridge. The deck is laid in straight rows across the axis the bridge
+         * mostly runs along (X or Z), each row shifted sideways to follow the crossing. Every block of a row then has
+         * the same height, so a diagonal bridge rises in clean steps instead of the ragged checkerboard of slabs and
+         * full blocks a rotated frame gave (owner playtest 2026-12-13). {@code along} runs 0..{@code len} from bank
+         * a to bank b, {@code lat} is the sideways distance from the centre line, and rows are widened by the
+         * crossing angle so the walkway keeps its width.
+         */
+        public Frame frame(int wx, int wz) {
+            int dx = bx - ax, dz = bz - az;
+            boolean alongX = Math.abs(dx) >= Math.abs(dz);
+            int major = alongX ? dx : dz;
+            int minor = alongX ? dz : dx;
+            double len = Math.max(1, Math.abs(major));
+            double slope = minor / len;
+            double along = (alongX ? wx - ax : wz - az) * (major < 0 ? -1 : 1);
+            double centre = (alongX ? az : ax) + slope * along;
+            double lat = Math.abs((alongX ? wz : wx) - centre);
+            double deckEdge = (halfWidth + 0.5) * Math.hypot(1.0, slope);
+            return new Frame(along, lat, len, deckEdge, 1.0 + Math.abs(slope), alongX);
+        }
+    }
+
+    /** See {@link BridgeSpan#frame}. {@code railBand} keeps a shifting railing joined from row to row. */
+    public record Frame(double along, double lat, double len, double deckEdge, double railBand, boolean alongX) {
+        public boolean deck() { return lat <= deckEdge; }
+        public boolean rail() { return !deck() && lat <= deckEdge + railBand; }
     }
 
     /** Kinds of tree the townsfolk plant themselves (never the biome's wild trees). */
@@ -241,14 +269,10 @@ public final class SettlementPlan {
     /** The bridge whose deck or railings cover column (wx, wz), or null. */
     public @Nullable BridgeSpan bridgeAt(int wx, int wz) {
         for (BridgeSpan b : bridges) {
-            double dx = b.bx() - b.ax(), dz = b.bz() - b.az();
-            double len2 = dx * dx + dz * dz;
-            if (len2 < 1) continue;
-            double t = ((wx - b.ax()) * dx + (wz - b.az()) * dz) / len2;
-            double len = Math.sqrt(len2);
-            if (t * len < -2.5 || t * len > len + 2.5) continue;
-            double lat = Math.abs((wx - b.ax()) * dz - (wz - b.az()) * dx) / len;
-            if (lat <= b.halfWidth() + 1.5) return b;
+            if (b.length() < 1) continue;
+            Frame f = b.frame(wx, wz);
+            if (f.along() < -2.5 || f.along() > f.len() + 2.5) continue;
+            if (f.lat() <= f.deckEdge() + f.railBand() + 0.5) return b;
         }
         return null;
     }

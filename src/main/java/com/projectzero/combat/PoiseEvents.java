@@ -33,15 +33,17 @@ public final class PoiseEvents {
     @SubscribeEvent
     public static void onLivingHurt(LivingHurtEvent event) {
         LivingEntity target = event.getEntity();
-        if (target.level().isClientSide() || target instanceof Player) return;
+        if (target.level().isClientSide()) return;
 
-        // Staggered mobs take bonus damage (1.25x), unless this hit is already a riposte finisher.
+        // Staggered targets (mobs and PvP players) take bonus damage (1.25x), unless this hit is already a riposte finisher.
         if (PoiseService.isStaggered(target) && !ParryService.isRiposteStrikeThisTick(target)) {
             event.setAmount(event.getAmount() * PoiseRules.STAGGERED_DAMAGE_MULT);
         }
 
-        // Direct player melee hits deal poise damage by WeaponClass (skip on riposte finisher or shield bash).
-        if (!ParryService.isRiposteStrikeThisTick(target)
+        // Direct player melee hits that bypass MeleeDamage (fallback) deal WeaponClass poise damage;
+        // custom Souls melee hits apply exact move poise inside MeleeDamage.
+        if (!MeleeDamage.isCustomMeleeHitThisTick(target)
+                && !ParryService.isRiposteStrikeThisTick(target)
                 && !ShieldRules.isBashHitThisTick(target)
                 && event.getSource().getDirectEntity() instanceof ServerPlayer attacker
                 && event.getSource().getEntity() == attacker) {

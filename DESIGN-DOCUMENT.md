@@ -1188,9 +1188,9 @@ Big builds go to Codex or Gemini as prompts; Claude draws the art and animations
 - **[Built] Rank by danger & town protection:** `bloodmoon_steppe`, `mana_wastes`, `ice_cathedral`, and `shattered_plateau` shift the rank roll up `+1` step (E→D..A→S, S stays S); inside a Tier 1 town's planned radius + `64` blocks shifts down `-1` step. Gates never spawn on a town lot, road, footpath, bridge, wall, or square. Continent level-band shift (§16g) marked `TODO(continents)`.
 - **[Built] Knobs & command:** all numbers live in `GateRules`, and `/pz gate rates` (op) prints the player's current chance, new chunks this minute, nearby open gates, active shift, and shifted rank/size odds. Size odds (`55/33/12`), 10% ancient share, sealed-zone B/A/S rolls, and B+ red gate rolls remain unchanged.
 
-### 23c. Melee and PvP overhaul: whole-body, weapon-true, Souls-style
+### 23c. Melee and PvP overhaul: whole-body, weapon-true, Souls-style (**[Built — backend systems 2026-12-13]**; whole-body poses **[Planned]** for Claude)
 
-The player side has weighty wind-ups, parry, poise, weapon classes and armor weight (§10, §12b). This pass makes **every** melee fight use them, including **player against player**, and makes every weapon move the whole body.
+The player side has weighty wind-ups, parry, poise, weapon classes and armor weight (§10, §12b). Part 1 (`PROTOCOL_VERSION` 54, §26a) replaced vanilla `Player#attack` with shape-based server-decided melee (`combat/hit/`, `combat/MeleeDamage`, `combat/moves/`, `combat/stamina/`, `combat/dodge/`, `combat/pvp/`), while full-body per-move poses remain `[Planned]` for Claude (`TODO(claude-art)`).
 
 - **Whole-body motion:** every swing starts from the legs and hips. Feet plant or step, hips turn, shoulders follow, and the arms come last. Heavy swings lean the torso into the strike and recover with a step. Light weapons are wrist and elbow; heavy weapons are the whole body. This applies in first and third person (AGENTS.md §4b).
 - **Weapons follow real rules:**
@@ -1202,7 +1202,7 @@ The player side has weighty wind-ups, parry, poise, weapon classes and armor wei
 - **Giant swords (owner reference: the way an anti-magic knight swings a huge blade in a manga, and a greatsword fighter in an action RPG).** We take the *feel* only, never a character, outfit or move name. The blade is heavier than the body that swings it: it rests on the shoulder or drags behind, swings are wide arcs that pull the wielder's whole body round with them (a full spin on the third hit), the wielder plants a foot and uses the sword's weight to stop, and a charged overhead brings the blade down from behind the back into a ground crater (§21e ground slam). Between swings the sword can be used as a shield (a flat-blade block that is slow to raise but stops almost anything).
 - **Souls-style rules for everyone:** wind-up, active frames and recovery on every attack, poise and stagger, parry and riposte, no attack spam (cooldown and recovery are the cost), and back attacks and fall attacks get bonus damage. Hit-stun is short so a combo can't lock a player forever.
 - **PvP specifics:** players parry and riposte each other with the same windows as against mobs. A player's poise breaks into a stagger like a mob's. Vanilla's 0.5 s invulnerability after a hit is replaced by per-attack hit rules (each swing hits each target once). Duels can be requested (a [System] duel window, arenas in cities, §16d), and open-world PvP is a server option.
-- **Needs the owner's OK:** Souls fighting usually has a **stamina bar** and a **dodge roll with i-frames**. Both are still on hold (§10). This overhaul is the natural place to add them.
+- **Owner approved 2026-12-13 (see §26a):** Souls fighting usually has a **stamina bar** and a **dodge roll with i-frames**. Both are still on hold (§10). This overhaul is the natural place to add them.
 - Code: player-side work lands in `combat/` (`WeaponClassRules`, `MeleeAttackEvents`, `ParryService`, `PoiseService`) and the poses in `client/anim` (`PlayerPoses`). The enemy side already uses `combat/enemy/`.
 
 ### 23d. Guilds **[Built]** (inspired by the hunter guilds of Solo Leveling; our own names and rules; built 2026-12-11 in `guilds/`, `PROTOCOL_VERSION` 49)
@@ -1427,3 +1427,129 @@ Ancient stone-born colossi that walk the open plateaus, quarries, and high ridge
   - *Ridge Sweep* (`ridge_sweep`): sweeping 170° low forearm arc across the front.
   - *Tremor Stomp* (`tremor_stomp`): colossal 360° stomp sending double concentric dust shockwaves.
 - **Drops:** Awakening Shard, Mana Crystal Shards, rolled S-rank accessory (`TODO(claude-art)`: dedicated `titan_keystone` mythical trophy & model polish).
+
+## 26. Owner list (2026-12-13): Souls combat for real, guild joining, NPC minds, wyvern and dragon kinds, bigger arenas (26a part 1 **[Built]**, rest **[Planned]**)
+
+The owner's playtest list of 2026-12-13, plus a new batch of learning-set videos. As always (§21e, §23), the videos are inspiration only: we take the feel and the quality bar, never a model, texture, name or move.
+
+**What the new videos taught (2026-12-13):**
+- *A sword hit that feels heavy* is a stack, built up in layers: the swing pose, then the **hit reaction** of the victim (it rocks back), a **white hit flash**, a short **screen shake**, a moment of **hitstop** (both fighters freeze for a few frames), then **slash trail and sparks**. Each layer alone is small; together the hit lands. We already have most layers for skills (`skills/HitJuice`); melee gets the same stack.
+- *A 3D weapon mod* shows held weapons as real 3D models (katanas, scimitars, a massive greatsword dragged at the hip), with glow and particles on the special ones. This is Claude's art work (§26a, Claude's side).
+- *A Minecraft combat showcase* shows whole-body attacks: lunges with dust at the feet, a spin slash leaving a wide golden arc on the ground, a jump slash, crowd fights against many mobs. The slash arcs are big, flat, readable shapes.
+- *Two dragon mods* show: a temperament chart on each dragon (aggression, bravery, nerves and so on) and needs (food, stamina, sleep); very different silhouettes per kind (bony white, spiky black, red-and-gold, green); flight over towns; and a **climbing system** where a dragon walks up cave walls and across the ceiling.
+- *A long serpent dragon* (an eastern-style sky serpent) coils through the air around a glowing sigil. Long, segmented, no legs or tiny legs.
+- *Magic VFX breakdowns* (a shield dome with a hex flash where it's hit, a beam built from core beam + caster rune circle + helix ribbons + sparks + impact flare) belong with the magic system (§19), another team member's work. Noted, not planned here.
+
+### 26a. Souls combat that replaces vanilla
+
+Builds on §10, §12b and §23c (whole-body, weapon-true, Souls-style; still **[Planned]**). The owner, 2026-12-13: "combat isn't overhauled yet, we still use vanilla, not our own like the inspirations and a Souls-like mod"; "reach is also a problem"; "full body usage with animation, like how a heavy-sword fighter in an action RPG or an anti-magic knight in a manga swings a huge blade".
+
+**What is vanilla today** (found 2026-12-13): the wind-up is ours (`MeleeAttackPacket`, `MeleeAttackClient`), but the hit itself is `player.attack(target)`: vanilla damage, vanilla knockback, vanilla 0.5 s invulnerability, vanilla sweep. The target is **one entity under the crosshair**, picked on the client with a **fixed 3.75 reach** while the server adds the weapon's reach bonus, so long weapons whiff on the client and small or fast mobs are missed if the crosshair slips during the wind-up. A hit on the attacker during the wind-up cancels the swing. These are the reach complaints.
+
+**The plan (Gemini builds the systems, Claude makes the poses, weapons and armor):**
+1. **Weapon hit shapes, not a crosshair ray.** Each attack sweeps a shape in front of the player during its active frames: a flat **arc** for slashes (width and angle per weapon class), a **line** for thrusts, a **ring** for spins and a **disc** for ground slams. Everything the shape touches is hit, once per swing. Reach is measured to the edge of the target's hitbox, the same number on client and server, from one table in `WeaponClassRules`. A light lock-on (the swing turns up to ~25° toward the nearest enemy in the arc as it starts) keeps small and fast mobs hittable.
+2. **Our own damage.** The hit no longer calls vanilla `attack`. It applies our damage (weapon damage × stat scaling × combo step × affinities §22b), our knockback (by weapon weight vs target poise), and poise damage, then calls the game-feel stack. Vanilla sweep and the attack-strength meter are off for melee weapons. Vanilla's 0.5 s invulnerability is replaced by "each swing hits each target once".
+3. **Move sets per weapon class, as data.** `data/projectzero/movesets/<class>.json`: each attack has wind-up / active / recovery ticks, a hit shape, damage and poise multipliers, stamina cost, a forward step (root motion), which attacks it can chain into and when (cancel windows), and the pose id Claude will draw. Inputs: **light** (click), **heavy** (hold), **charged heavy** (hold long), **running attack** (attack while sprinting), **jumping attack** (attack while falling, plunging if high), **guard** (right-click with shield or two-hander), **parry** (existing), **riposte** (existing).
+4. **The heavy blade set** (greatsword, great axe, hammer, scythe): the weapon's weight drives the body. The blade rests on the shoulder or drags behind when idle; swings are wide arcs that pull the wielder round (the third light attack is a full spin); a missed heavy swing over-rotates (longer recovery); the charged heavy brings the blade from behind the back into a ground slam with a shockwave disc; the flat of the blade blocks (slow to raise, stops almost anything, costs a lot of stamina). Our own moves, no one's names.
+5. **Stamina and dodge roll** (owner approved 2026-12-13): a green stamina line under the MP line. Light attack 12, heavy 22, charged 30, roll 18, guarded hit = damage × weapon guard cost, sprint 2/s. Regen 30/s after 0.6 s idle, slower while guarding. At zero: no attacks, rolls or sprint until it's back to 20%, and a guard break if blocking. AGI adds max stamina and regen; armor weight (§12b) adds cost. The **roll** (double-tap a direction or a key) moves ~3.5 blocks with **i-frames** for 8 ticks (fewer in heavy armor: light 8, medium 6, heavy 4 plus a shorter, slower roll). Backstep when no direction.
+6. **Hit feel** (the layers from the video): hitstop (both attacker and victim freeze 2–6 ticks by weapon weight), victim white flash, short camera shake for the attacker on heavy hits, victim hit reaction (a small rock-back pose, Claude's art) and directional sparks; all through `HitJuice` and its client options.
+7. **Players and mobs follow the same rules.** PvP uses the same hit shapes, poise, parry and stamina. Mobs' attacks already use `combat/enemy/`; they now also respect the player's roll i-frames.
+
+**Claude's side (art, after the systems land):** the whole-body poses for every move set entry (legs and hips first, arms last), the giant-sword carry and drag, 3D held weapon models with depth like real weapons (owner, 2026-12-13: "our weapons aren't 3D or detailed like in real life or the inspiration videos"), 3D armor layered on the jointed player model (owner: "armor should also be 3D"), and the leftover texture on the hands when armor is worn (owner: "we have that issue with our hands again").
+
+#### 26a status: what Gemini built (2026-12-13, `gemini-souls-combat-1.md`)
+
+- **[Built]** **Hit shapes & per-class reach** (`combat/hit/`: `HitShape`, `HitShapes`, `SwingTracker`; `combat/WeaponClassRules`, `combat/WeaponClassEvents`, `network/MeleeAttackPacket`, `client/anim/MeleeAttackClient`): `ARC`, `LINE`, `RING`, `DISC` bounding-box sweeps at exact per-class reach (+1.5 creative; hard-coded `3.75` removed on both sides), air swings with server strike-tick hit resolution, once-per-swing deduplication, 40° cone / up-to-25° body-only soft lock-on, chest-to-AABB full-block line of sight, and pet/companion/ally/PvP filtering.
+- **[Built]** **Custom melee damage** (`combat/MeleeDamage`, `combat/PoiseEvents`): replaces `Player#attack` with `ATTACK_DAMAGE` × move × combo × back-attack (×1.3 within 60°) × charge/plunge (×1.5) + vanilla enchantment damage & post-attack durability/Fire Aspect hooks, Affinity 2.0 scaling (`AffinityService`), `invulnerableTime` bypass-and-restore, weight-based knockback minus target poise resistance, move poise damage, 0.1 swing exhaustion, vanilla jump crits off, `getAttackStrengthScale >= 0.9` removed, and vanilla attack indicator hidden for melee weapons.
+- **[Built]** **Data-driven move sets & heavy-blade rules** (`combat/moves/`: `MoveInput`, `MoveDef`, `MoveSet`, `MoveSetLoader`, `MoveRunner`; `network/SyncMoveSetsPacket`; `data/projectzero/movesets/*.json`; `client/anim/HeavyCarry`; `combat/ParryService`, `combat/ParryRules`, `combat/GuardState`): 16 JSON move sets (Light chain, Heavy hold 6t+, Charged Heavy hold 20t+, Running, Jumping, Plunge >3 block fall `DISC`), 8-tick input buffering after `cancel_from`, 20-tick combo reset, super armor, heavy-blade 60° diagonal arcs + `RING` finisher + 6-tick whiff over-rotation + charged `DISC` shockwave + 8-tick flat-blade guard + `HeavyCarry.RESTING`/`DRAGGING`.
+- **[Built]** **Stamina & dodge roll** (`combat/stamina/`: `StaminaRules`, `PlayerStamina`, `StaminaService`, `StaminaEvents`; `combat/dodge/`: `DodgeRules`, `DodgeService`, `DodgePacket`, `DodgeEvents`; `client/ClientStaminaCache`, `client/ClientDodgeHandler`, `client/hud/PlayerFrameHud`, `client/ModKeyBindings.DODGE`, `config/ClientConfig.DOUBLE_TAP_DODGE`, `network/SyncStaminaPacket`): max `100 + AGI above base` (cap 200), armor-weight cost scaling (1.0/1.15/1.3), 30/s regen after 0.6 s (half guarding, 0 sprinting), 20% exhausted recovery gate, guard-break stagger at 0 stamina, slanted green HUD line hidden after 3 s full, and server-authoritative i-frame roll/backstep (light 3.5b/8t, medium 3.0b/6t, heavy 2.5b/4t+4t rec; backstep 1.5b/4t).
+- **[Built]** **Layered melee hit feel** (`skills/HitJuice.meleeImpact`, `combat/hit/HitstopService`, `client/ClientSkillVisuals.Kind.HITSTOP`): hitstop pose freeze & victim freeze (`LIGHT` 2t / `HEAVY` 4t / `FINISHER` 6t), white flash, directional sparks, camera shake on heavy/finisher, and block sound/sparks without flash on guarded hits.
+- **[Built]** **PvP, duels & unified rules** (`config/ServerConfig.PVP_MODE`, `combat/pvp/`: `PvpService`, `PvpEvents`, `DuelCommands`; `network/OpenDuelRequestPacket`, `DuelResponsePacket`; `client/DuelRequestScreen`, `client/ScreenClientHooks`; `combat/PoiseService`, `combat/PoiseRules`, `combat/enemy/EnemyAttackController`): `pvpMode` (`OFF`/`DUELS`/`OPEN`), `/pz duel <player>` with System accept/decline window ending at 1 HP, player poise & stagger with 30-tick consecutive hitstun cap → 10-tick poise immunity, PvP parry/riposte, and enemy strike active frames respecting dodge i-frames.
+- **[Planned]** **Whole-body melee & dodge poses** (Claude art pass): draw dedicated first- and third-person poses for the 15 new `PlayerAnim` ids (`DODGE_ROLL`, `BACKSTEP`, `HEAVY_SLASH_1`, `HEAVY_SLASH_2`, `HEAVY_SPIN`, `HEAVY_CHARGE`, `HEAVY_SLAM`, `FLAT_BLADE_GUARD`, `LIGHT_THRUST`, `JUMP_ATTACK`, `PLUNGE_ATTACK`, `WHIP_LASH`, `SCYTHE_REAP`, `DAGGER_FLURRY`, `SPEAR_SWEEP`), heavy-blade `HeavyCarry` idle/sprint poses, charged-heavy visual cue, and victim flinch animation.
+
+#### Move Set Reference Table (for Claude's pose pass)
+
+| Weapon Class | Reach | Light Chain | Light Stamina | Heavy (`shape`) | Heavy Stamina | Charged Heavy (`shape`) | Charged Stamina |
+|---|---:|---:|---:|---|---:|---|---:|
+| `fist` | 2.6 | 4 (ARC 90–105°) | 8–10 | Straight (`LINE`) | 16 | Power Palm (`LINE`) | 24 |
+| `dagger` | 2.8 | 4 (ARC / LINE) | 9–11 | Lunge Stab (`LINE`) | 17 | Piercing Thrust (`LINE`) | 25 |
+| `gauntlet` | 2.8 | 4 (ARC 95–110°) | 10–12 | Heavy Cross (`LINE`) | 18 | Ground Fist (`DISC` r2.4) | 26 |
+| `short_sword` | 3.2 | 3 (ARC / ARC / LINE) | 10–12 | Wide Cut (`ARC` 120°) | 19 | Deep Thrust (`LINE`) | 27 |
+| `curved_blade` | 3.3 | 3 (ARC 125–145°) | 11–13 | Draw Cleave (`ARC` 150°) | 20 | Crescent Sweep (`ARC` 170°) | 28 |
+| `longsword` | 3.5 | 3 (ARC / ARC / LINE) | 12–14 | Broad Slash (`ARC` 135°) | 22 | Lunging Thrust (`LINE`) | 30 |
+| `axe` | 3.4 | 2 (ARC 115–125°) | 14–15 | Overhead Chop (`ARC` 115°) | 23 | Crushing Slam (`DISC` r2.8) | 30 |
+| `hammer` | 3.5 | 3 (ARC 60° / ARC -60° / `RING`) | 16–20 | Ground Crush (`DISC` r2.8) | 25 | Overhead Slam (`DISC` r3.5) | 33 |
+| `great_axe` | 4.0 | 3 (ARC 60° / ARC -60° / `RING`) | 16–20 | Heavy Cleave (`ARC` 135°) | 26 | Overhead Slam (`DISC` r3.5) | 34 |
+| `greatsword` | 4.2 | 3 (ARC 60° / ARC -60° / `RING`) | 15–19 | Heavy Cleave (`ARC` 140°) | 25 | Overhead Slam (`DISC` r3.5) | 32 |
+| `staff` | 4.0 | 3 (ARC / ARC / LINE) | 12–14.5 | Extended Thrust (`LINE`) | 22 | Whirling Sweep (`RING`) | 28 |
+| `scythe` | 4.4 | 3 (ARC 60° / ARC -60° / `RING`) | 14–18 | Wide Reap (`ARC` 180°) | 23 | Overhead Slam (`DISC` r3.5) | 31 |
+| `spear` | 4.6 | 3 (LINE / LINE / ARC 140°) | 12–15 | Power Thrust (`LINE`) | 22 | Impale (`LINE` ×1.15) | 30 |
+| `whip` | 5.0 | 3 (LINE / ARC / LINE) | 11–13.5 | Wide Lash (`ARC` 155°) | 20 | Coiled Ring (`RING`) | 28 |
+| `wand` | 3.0 | 2 (ARC 90–100°; non-catalyst) | 10–10.5 | Jab (`LINE`) | 18 | Force Push (`LINE`) | 25 |
+| `tool` | 3.0 | 2 (ARC 100–105°) | 11–12 | Heavy Swing (`ARC` 105°) | 20 | Slam (`DISC` r2.4) | 26 |
+
+### 26b. Guilds: join one, not only found one
+
+Guilds are built (§23d), but the only way in is an invite, and founding needs C rank. The owner, 2026-12-13: "you can make your own guild or join a guild other players made."
+
+- **Guild directory:** the Association receptionist (and the GUILD page when you're not in a guild) lists every player guild and NPC guild: tag, name, master, level, members, recruiting status, and a short motto the master writes.
+- **Recruiting status per guild:** `Open` (anyone who meets the guild's minimum rank joins at once as Recruit), `Apply` (you send an application; Officers+ accept or refuse it in the GUILD page; it expires after 3 in-game days), `Closed` (invite only). Default `Apply`.
+- **NPC guilds take members too** (single player needs this): the three NPC guilds (§23d) accept a player who meets their rank and standing. You join as Recruit, get their tag and their guild's perks, and can rise by clears. You can't manage an NPC guild. Leaving an NPC guild has a 1 in-game-day cooldown before joining another.
+- Founding rules (C rank, Friendly standing, fee placeholder 2000 Marks) stay until the owner changes them.
+
+### 26c. NPC minds (and the NPC bugs first)
+
+The owner's playtest, 2026-12-13: NPCs clump and run together in a wall, especially NPCs with jobs; some spawn inside walls; all of them run, no walking; NPCs aren't at their posts in buildings when they should be; a blacksmith should hammer a weapon during work hours; "we sort of want NPCs to have a mind of their own".
+
+**Bugs first (found 2026-12-13; Claude fixes these directly, Gemini only checks them):**
+- *Clumping:* `NpcScheduleGoal` spreads NPCs around a shared anchor for every block **except WORK**, so everyone whose work anchor is the same (guards, clerks, a shop's staff) walks onto one block. NPCs also don't steer around each other on the way.
+- *Running:* job NPCs move at speed attribute 0.24–0.25 × 0.68–0.78; the walk cycle's stride doesn't match the ground speed, so it reads as a run. Walk should be ~1.3 blocks/s with a stride that matches; run only when fleeing or late.
+- *Inside walls:* NPCs are placed at their spawn or bed position without checking that two blocks of air are free there.
+- *Not at their posts:* work places resolve to the lot centre or the door, not the workstation inside (anvil, counter, desk), and a stuck NPC never retries a different path.
+
+**The mind (on top of schedules, temperaments and life moments, which already exist):**
+- **Personality:** five numbers per NPC, rolled at spawn and saved: *Warmth* (friendly ↔ cold), *Nerve* (brave ↔ timid), *Drive* (hard-working ↔ idle), *Curiosity* (nosy ↔ keeps to self), *Temper* (patient ↔ quick to anger). The existing temperament (lively, calm, shy…) is derived from them so old saves keep working.
+- **Needs:** hunger, rest and company, each 0–100, slowly falling. They bend the schedule: a hungry NPC leaves work a little early for a meal; a lonely one lingers at the tavern; a tired one goes to bed sooner.
+- **Memory:** each NPC remembers the last few things that mattered to it (the player helped me, the player hit me, a gate opened near town, a neighbour died), with time. Memory changes greetings, prices (§16d) and gossip (`TavernGossipService`).
+- **Reactions:** timid NPCs run from monsters and gate breaks, brave ones (guards, smiths) stand or fight; everyone looks at a player who stares at them or walks through their shop; NPCs greet each other in passing.
+- **Work you can see:** each job's work loop happens at its real workstation with a matching action: the smith hammers a blade on the anvil (sparks, sound; pose `WORK_SMITH_HAMMER` exists), quenches it, hangs it on the rack; the farmer tends crops; the clerk writes and stamps; the tavernkeeper pours and wipes.
+- Decision-making stays simple and cheap: every few seconds each NPC scores its options (schedule, needs, nearby events) and picks one. No pathfinding on far-away NPCs; NPCs in unloaded chunks just keep their schedule position.
+
+### 26d. Wyvern and dragon kinds
+
+The owner, 2026-12-13: make different types of wyverns and dragons; each should look unique, drawing from many depictions (films, cartoons, anime, manga) but our own; for the new wyverns, arch the folded wings out from the body when walking so it looks like it reaches ahead with them; climbing like the dragon mod's, for cave wyverns and the climbing dragons. Builds on §23e and §23f. The current wyvern (charcoal and ember, Shattered Plateau, tameable when young, rideable when raised) stays exactly as it is, **including its walk** (owner, 2026-12-13: its walk stays unique to it); every future wyvern kind walks with its wing-arms arched out and reaching ahead. Dragons were planned for after wyverns (owner, 2026-12-12); wyverns are done.
+
+**Body plans:** a *wyvern* has two legs and two wings that are its arms (§23f). A *drake* (our dragon) has **four legs and two separate wings**, a heavier body and a longer neck. A *sky serpent* is long, legless or tiny-legged, and flies by swimming through the air.
+
+| Kind | Body | Where | How it fights and moves | Look (for Claude's art) |
+|---|---|---|---|---|
+| Ember Wyvern (existing `young_wyvern`) | wyvern | Shattered Plateau | unchanged | unchanged |
+| **Gloomhollow Wyvern** | wyvern, lean | deep caves under any biome, Mistfall Cave | **climbs walls and ceilings**, roosts upside down, drops on prey from above, blinding shriek (darkness for 3 s), never flies far in the open | pale grey-violet hide, tiny eyes, big ears and nose leaves, wings arched high when walking |
+| **Reedmire Wyvern** | wyvern, low and long | Sunken Marsh | swims, waits half under water, spits a venom glob that slows, short low glides | moss-green and brown mottling, frilled jaw, webbed wing claws |
+| **Rimecrest Wyvern** | wyvern, light | Crystal Tundra, Ice Cathedral | rides updrafts, dives from height, breath of ice shards that slow | white and steel-blue, crystal spikes on the crest and tail |
+| **Cragback Drake** | drake | Sky Pillars, Shattered Plateau cliffs, Tsingy | **climbs cliffs** and pillars like a lizard, perches on peaks, pounces down, rock-throw tail swipe, flies short hops between cliffs | slate and ochre plates like layered rock, short thick wings |
+| **Cinderhorn Drake** | drake, big | Bloodmoon Steppe, Geyser Basin | ground charge, fire breath cone, wing buffet, flies in wide circles | black-red with glowing seams, swept-back horn crown |
+| **Stormthread Serpent** | sky serpent | Cloud Forest, Skyfall Isles | coils in the air, lightning arcs between its body segments, never lands | pearl-white and teal, long whiskers, ribbon fins |
+
+- **Ranks:** wild ones are B to A rank overworld elites (not world bosses, not dungeon bosses). Rare: at most one per area, never near towns.
+- **Climbing** is a shared movement mode: the creature turns to stick to a wall or ceiling, keeps its belly to the surface, and walks across it; it drops off to attack or flee. Cave Wyverns and Cragback Drakes climb; later the other kinds may too.
+- **Taming and riding** of the new kinds is **not** in this pass; only the Ember Wyvern is tameable. Owner to decide which others become mounts.
+- **Gemini registers** each kind (entity, attributes, hitbox, AI, spawns, drops) and leaves `TODO(claude-art)`; **Claude** builds each model (`tools/mobs/`), with the arched walking wings for the new wyverns and the four-leg-plus-wing rig for drakes.
+
+### 26e. Bigger arenas
+
+The owner remembered asking for bigger world boss arenas (§16i part 4: world bosses get 80–150 block arenas, biome lords 30–60). Today: the lair heart default arena is **16 blocks** (`LairRules.DEFAULT_ARENA_RADIUS`), Houzhan's open stretch 48, the Monolith Giant 44, the Skyridge Colossus 64, and a gate dungeon's boss cavern ~24 across.
+
+- **Arena classes in one table** (`ArenaRules`): dungeon boss cavern (scales with gate size and boss height: small 32, medium 40, large 48 blocks across), biome lord (open, 30–60 radius, lair default 32), mythic giant (open, 80–100), world boss (open, 80–150).
+- The giants move up to the world-boss band (they are the size of world bosses): Monolith 80, Colossus 100.
+- **Big open arenas need care:** the boss bar shows to everyone inside the radius (vanilla only shows nearby players), the arena's chunks stay loaded while a fight is on (a ticket like the red-gate break fix), and the leash/reset of §23a uses the larger radius.
+- World bosses themselves (Varghast, the Coil Beneath the Bay and the rest) are still **[Planned]**; their arena shapes come with them.
+
+### 26f. Prompts and order
+
+1. `prompts/gemini-souls-combat-1.md`: §26a systems (hit shapes and reach, our damage, move-set data, heavy blade rules, stamina and roll (approved), hit feel, PvP).
+2. `prompts/gemini-npc-minds-guilds-arenas.md`: check Claude's §26c bug fixes, then minds, §26b guild joining, §26e arena sizes.
+3. `prompts/gemini-wyvern-dragon-kinds.md`: §26d kinds, the climbing movement, spawns and drops. No art.
+4. Claude after each: poses and the hit reaction (1), smith and work loop poses (2), all creature models (3), then 3D weapons, 3D armor and the hand fix.
+
+**Open questions for the owner:** which new kinds become mounts; the guild founding fee.

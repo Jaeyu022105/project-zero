@@ -37,13 +37,36 @@ public final class PoiseRules {
     /** Stagger durations when poise hits 0. */
     public static final int NORMAL_STAGGER_TICKS = 30;
     public static final int BOSS_STAGGER_TICKS = 50;
+    /** Player stagger duration on poise break (Task 6). */
+    public static final int PLAYER_STAGGER_TICKS = 22;
+    /** Maximum consecutive hit-stun / stagger ticks a player can suffer from melee before gaining immunity (Task 6). */
+    public static final int MAX_PLAYER_HITSTUN_TICKS = 30;
+    /** Poise & hit-stun immunity duration granted to a player after hitting the 30-tick cap (Task 6). */
+    public static final int PLAYER_POISE_IMMUNITY_TICKS = 10;
     /** Damage multiplier against a staggered mob. */
     public static final float STAGGERED_DAMAGE_MULT = 1.25F;
 
-    /** Computes a mob's maximum poise pool from its max health, boss status, and hard-start scaling. */
+    /** Computes maximum poise pool for any living entity (mobs and PvP players). */
     public static double poiseFor(LivingEntity entity) {
+        if (entity instanceof Player player) {
+            return playerPoisePool(player);
+        }
         double mult = BossAffinity.isBoss(entity) ? BOSS_POISE_PER_HP : NORMAL_POISE_PER_HP;
         return Math.max(MIN_POISE, entity.getMaxHealth() * mult * com.projectzero.gates.MobScaling.poiseMultiplier(entity));
+    }
+
+    /** Player poise pool for PvP / guard-break staggers, scaled by armor weight (doubled by Rooted Stance). */
+    public static double playerPoisePool(Player player) {
+        double base = switch (ArmorWeightRules.overall(player)) {
+            case NONE -> 20.0;
+            case LIGHT -> 26.0;
+            case MEDIUM -> 40.0;
+            case HEAVY -> 60.0;
+        };
+        if (com.projectzero.sect.SectSkillBehaviors.isRooted(player)) {
+            base *= 2.0;
+        }
+        return base;
     }
 
     /** Computes poise damage for a player's melee strike using its {@link WeaponClass}. */
@@ -59,6 +82,7 @@ public final class PoiseRules {
     }
 
     public static int staggerTicks(LivingEntity entity) {
+        if (entity instanceof Player) return PLAYER_STAGGER_TICKS;
         return BossAffinity.isBoss(entity) ? BOSS_STAGGER_TICKS : NORMAL_STAGGER_TICKS;
     }
 

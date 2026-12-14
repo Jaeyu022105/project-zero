@@ -540,6 +540,12 @@ public final class EnemyAttackController {
                 if (dot < cosHalfArc) continue;
             }
 
+            // Task 6 point 3: mobs respect player dodge roll i-frames during strike active frames.
+            if (target instanceof net.minecraft.server.level.ServerPlayer sp
+                    && com.projectzero.combat.dodge.DodgeService.isInvulnerable(sp)) {
+                continue;
+            }
+
             hitThisStrike.add(target.getUUID());
             boolean landed;
             if (finalDmg > 0.0F) {

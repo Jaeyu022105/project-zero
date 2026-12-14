@@ -47,7 +47,7 @@ public final class ClientGuardHandler {
         ItemStack off = player.getOffhandItem();
         boolean keyGuard = ModKeyBindings.GUARD.isDown() && ParryRules.canGuard(main, off);
         boolean rightClickGuard = mc.options.keyUse.isDown() && ParryRules.canRightClickGuard(main, off);
-        boolean wantGuard = keyGuard || rightClickGuard;
+        boolean wantGuard = !ClientDodgeHandler.isRolling() && (keyGuard || rightClickGuard);
 
         if (wantGuard != guarding) {
             guarding = wantGuard;

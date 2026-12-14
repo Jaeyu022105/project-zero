@@ -23,6 +23,10 @@ public final class ServerConfig {
     public static final ForgeConfigSpec.IntValue RUIN_COOLDOWN;
     public static final ForgeConfigSpec.DoubleValue RUIN_GRAND_DAMAGE, RUIN_SCATTER_DAMAGE, RUIN_BEAM_DAMAGE, RUIN_BEAM_RAMP;
     public static final ForgeConfigSpec.ConfigValue<String> RUIN_COLOR_GRAND, RUIN_COLOR_SCATTER, RUIN_COLOR_BEAM;
+    public static final ForgeConfigSpec.EnumValue<PvpMode> PVP_MODE;
+
+    /** Server PvP mode for Souls melee & duels (DESIGN-DOCUMENT.md §26a, Task 6). */
+    public enum PvpMode { OFF, DUELS, OPEN }
 
     static {
         ForgeConfigSpec.Builder b = new ForgeConfigSpec.Builder();
@@ -59,6 +63,10 @@ public final class ServerConfig {
         RUIN_COLOR_GRAND = b.comment("Colour of each mode (hex RRGGBB).").define("colorGrand", "FF5A3C");
         RUIN_COLOR_SCATTER = b.define("colorScatter", "FFA531");
         RUIN_COLOR_BEAM = b.define("colorBeam", "C46BFF");
+        b.pop();
+        b.push("combat");
+        PVP_MODE = b.comment("Player-vs-player combat mode: OFF (default for single player), DUELS (/pz duel only), or OPEN (free PvP).")
+                .defineEnum("pvpMode", PvpMode.OFF);
         b.pop();
         SPEC = b.build();
     }
@@ -130,5 +138,13 @@ public final class ServerConfig {
 
     public static int maxDebris() {
         return get(MAX_DEBRIS, 1800);
+    }
+
+    public static PvpMode pvpMode() {
+        try {
+            return PVP_MODE.get();
+        } catch (IllegalStateException e) {
+            return PvpMode.OFF;
+        }
     }
 }

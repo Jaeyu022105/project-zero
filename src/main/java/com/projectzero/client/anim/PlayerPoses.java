@@ -600,6 +600,15 @@ public final class PlayerPoses {
             case WARD_RAISE -> MAGIC_WARD;
             case WARD_PERFECT -> MAGIC_WARD_PERFECT;
             case WARD_BREAK -> MAGIC_WARD_BREAK;
+            // TODO(claude-art): Souls melee & dodge poses mapped to closest existing placeholders.
+            case DODGE_ROLL, BACKSTEP -> DASH;
+            case HEAVY_SLASH_1 -> AXE[0];
+            case HEAVY_SLASH_2 -> SWING_BACK;
+            case HEAVY_SPIN -> NOVA;
+            case HEAVY_CHARGE, HEAVY_SLAM, JUMP_ATTACK, PLUNGE_ATTACK -> SLAM;
+            case FLAT_BLADE_GUARD -> GUARD;
+            case LIGHT_THRUST, DAGGER_FLURRY -> STAB;
+            case WHIP_LASH, SCYTHE_REAP, SPEAR_SWEEP -> SLASH;
         };
     }
 

@@ -115,6 +115,13 @@ public final class ModKeyBindings {
             GLFW.GLFW_KEY_R,
             CATEGORY);
 
+    /** Dodge roll / backstep key (default Left Alt; DESIGN-DOCUMENT.md §26a). */
+    public static final KeyMapping DODGE = new KeyMapping(
+            "key." + ProjectZero.MOD_ID + ".dodge",
+            InputConstants.Type.KEYSYM,
+            GLFW.GLFW_KEY_LEFT_ALT,
+            CATEGORY);
+
     /** Opens the Main Story System window (§24f). */
     public static final KeyMapping OPEN_STORY = new KeyMapping(
             "key." + ProjectZero.MOD_ID + ".story",
@@ -137,6 +144,7 @@ public final class ModKeyBindings {
             event.register(CYCLE_PRESET);
             event.register(TOME);
             event.register(GUARD);
+            event.register(DODGE);
             event.register(TOGGLE_NAMEPLATES);
             event.register(MOUNT_FIREBALL);
             event.register(OPEN_STORY);
@@ -151,6 +159,9 @@ public final class ModKeyBindings {
         @SubscribeEvent
         public static void onKey(InputEvent.Key event) {
             Minecraft mc = Minecraft.getInstance();
+            while (DODGE.consumeClick()) {
+                ClientDodgeHandler.triggerFromKey();
+            }
             while (OPEN_STATUS.consumeClick()) {
                 if (mc.player != null && mc.screen == null) {
                     mc.setScreen(new StatusScreen());

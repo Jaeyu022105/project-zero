@@ -34,7 +34,9 @@ public final class ClientSkillVisuals {
         /** Remove a pending player attack animation after its wind-up was cancelled. */
         ANIM_CANCEL,
         /** Keep the local player's sprint state active right after a run-slash (no flicker). */
-        SPRINT_KEEP;
+        SPRINT_KEEP,
+        /** Freeze the entity's active ANIM pose timer for a few ticks (melee hitstop). */
+        HITSTOP;
 
         public static Kind byId(int id) {
             Kind[] all = values();
@@ -60,9 +62,10 @@ public final class ClientSkillVisuals {
             this.total = Math.max(1, total);
         }
 
-        /** 0..1 through its life, with partial ticks. */
+        /** 0..1 through its life, with partial ticks (frozen while hitstopped). */
         public float progress(float partialTick) {
-            return Math.min(1F, (age + partialTick) / total);
+            float pt = (kind == Kind.ANIM && isHitstopped(entityId)) ? 0F : partialTick;
+            return Math.min(1F, (age + pt) / total);
         }
     }
 
@@ -75,7 +78,7 @@ public final class ClientSkillVisuals {
             return null;
         }
         // One bubble per entity: a recast refreshes it.
-        if (k == Kind.BUBBLE || k == Kind.HIT_FLASH || k == Kind.SHAKE || k == Kind.PUNCH || k == Kind.ANIM || k == Kind.MARK || k == Kind.TAG)
+        if (k == Kind.BUBBLE || k == Kind.HIT_FLASH || k == Kind.SHAKE || k == Kind.PUNCH || k == Kind.ANIM || k == Kind.MARK || k == Kind.TAG || k == Kind.HITSTOP)
             ACTIVE.removeIf(v -> v.entityId == entityId && v.kind == k);
         Visual v = new Visual(entityId, k, rgb, ticks);
         ACTIVE.add(v);
@@ -102,8 +105,15 @@ public final class ClientSkillVisuals {
     public static void tick() {
         for (Iterator<Visual> it = ACTIVE.iterator(); it.hasNext(); ) {
             Visual v = it.next();
+            if (v.kind == Kind.ANIM && isHitstopped(v.entityId)) {
+                continue;
+            }
             if (++v.age >= v.total) it.remove();
         }
+    }
+
+    public static boolean isHitstopped(int entityId) {
+        return find(entityId, Kind.HITSTOP) != null;
     }
 
     public static void clear() {

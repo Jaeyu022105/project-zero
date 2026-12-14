@@ -401,7 +401,9 @@ public final class BuildingKit {
         if (ridgeAlongX) {
             int span = z1 - z0 + 1;
             int half = span / 2;
-            for (int step = 0; step <= half; step++) {
+            // half + 1: an odd span needs one more course, the ridge slab over the middle column. Stopping at half
+            // left that column open along the whole roof (owner playtest: "top middle strip of houses").
+            for (int step = 0; step <= half + 1; step++) {
                 int y = yBase + step;
                 int zMin = z0 - 1 + step;
                 int zMax = z1 + 1 - step;
@@ -433,7 +435,9 @@ public final class BuildingKit {
         } else {
             int span = x1 - x0 + 1;
             int half = span / 2;
-            for (int step = 0; step <= half; step++) {
+            // half + 1: an odd span needs one more course, the ridge slab over the middle column. Stopping at half
+            // left that column open along the whole roof (owner playtest: "top middle strip of houses").
+            for (int step = 0; step <= half + 1; step++) {
                 int y = yBase + step;
                 int xMin = x0 - 1 + step;
                 int xMax = x1 + 1 - step;
