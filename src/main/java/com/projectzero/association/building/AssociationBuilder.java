@@ -337,6 +337,12 @@ public final class AssociationBuilder {
             at.set(x, ROOF_BASE + 3, mid, Blocks.CYAN_STAINED_GLASS.defaultBlockState());
         }
 
+        // Pass 4b: the loft under the roof. It used to be a dark, empty, sealed space where mobs spawned (owner playtest
+        // 2026-12-14): now it's the Association's lit storeroom with a ladder and hatch up from the lounge.
+        if (tier == AssociationTier.FRONTIER_OFFICE) {
+            buildLoft(at, w, d, mid, frontDir, backDir, rightDir, xAxis);
+        }
+
         // Pass 5: hanging lanterns under the ceiling.
         int[][] lanterns = {
                 {5, 3}, {11, 3}, {17, 3},
@@ -393,7 +399,10 @@ public final class AssociationBuilder {
                         }
                     }
                 }
-                at.set(w / 2, y0 + 4, d / 2, Blocks.LANTERN.defaultBlockState().setValue(LanternBlock.HANGING, true));
+                // Enough light that nothing spawns on an upper floor (one centre lantern left the corners dark).
+                for (int[] lc : new int[][]{{w / 2, d / 2}, {5, 4}, {w - 6, 4}, {5, d - 5}, {w - 6, d - 5}}) {
+                    at.set(lc[0], y0 + 4, lc[1], Blocks.LANTERN.defaultBlockState().setValue(LanternBlock.HANGING, true));
+                }
             }
             int capY = baseY + extraFloors * 5;
             for (int z = 0; z < d; z++) {
@@ -433,6 +442,73 @@ public final class AssociationBuilder {
             case EAST -> CrossCollisionBlock.EAST;
             default -> CrossCollisionBlock.WEST;
         };
+    }
+
+    /**
+     * The loft between the timber ceiling (Y=6) and the roof: a lantern under every few metres of ridge, a cyan runner
+     * down the middle, the Association's spare stock and old records along the low eaves, and a ladder from the back
+     * corner of the lounge through a hatch. Lit throughout, so no mob can spawn up here.
+     */
+    private static void buildLoft(Placer at, int w, int d, int mid, Direction frontDir, Direction backDir,
+                                  Direction rightDir, Direction.Axis xAxis) {
+        int floorY = CEILING + 1;
+        BlockState air = Blocks.AIR.defaultBlockState();
+        // Clear anything (terrain, leaves) caught inside the roof space.
+        for (int k = 0; k < mid - 1; k++) { // the top course holds the ridge tiles
+            int y = ROOF_BASE + k;
+            for (int z = k + 1; z < d - 1 - k; z++) {
+                for (int x = 1; x < w - 1; x++) at.set(x, y, z, air);
+            }
+        }
+        // Ridge lanterns, hanging from the ridge tiles, plus low lanterns along both eaves.
+        BlockState hanging = Blocks.LANTERN.defaultBlockState().setValue(LanternBlock.HANGING, true);
+        for (int x = 3; x < w - 1; x += 4) at.set(x, ROOF_BASE + mid - 2, mid, hanging);
+        BlockState standing = Blocks.LANTERN.defaultBlockState();
+        for (int x = 2; x < w - 1; x += 6) {
+            at.set(x, floorY, 3, standing);
+            at.set(x, floorY, d - 4, standing);
+        }
+        // Runner down the middle.
+        for (int x = 2; x < w - 2; x++) {
+            at.set(x, floorY, mid, Blocks.CYAN_CARPET.defaultBlockState());
+        }
+        // Stock and records under the eaves (rows 2 and d-3 have two blocks of headroom).
+        for (int x = 1; x < w - 1; x++) {
+            if (x % 6 == 2) continue; // lantern columns
+            int pick = Math.floorMod(x * 7 + 3, 5);
+            BlockState front = switch (pick) {
+                case 0, 1 -> Blocks.BARREL.defaultBlockState().setValue(BarrelBlock.FACING, Direction.UP);
+                case 2 -> Blocks.BOOKSHELF.defaultBlockState();
+                case 3 -> Blocks.CHISELED_BOOKSHELF.defaultBlockState()
+                        .setValue(HorizontalDirectionalBlock.FACING, backDir);
+                default -> Blocks.HAY_BLOCK.defaultBlockState();
+            };
+            BlockState back = switch (Math.floorMod(x * 5 + 1, 4)) {
+                case 0 -> Blocks.BARREL.defaultBlockState().setValue(BarrelBlock.FACING, Direction.UP);
+                case 1 -> Blocks.SPRUCE_PLANKS.defaultBlockState();
+                case 2 -> Blocks.BOOKSHELF.defaultBlockState();
+                default -> Blocks.WHITE_WOOL.defaultBlockState();
+            };
+            at.set(x, floorY, 2, front);
+            if (x != 7) at.set(x, floorY, d - 3, back); // keep the way off the ladder clear
+            if (pick <= 1 && x % 3 == 0) at.set(x, floorY + 1, 2, Blocks.BARREL.defaultBlockState()
+                    .setValue(BarrelBlock.FACING, Direction.UP));
+        }
+        // A post table with candles and a chair by each gable window.
+        for (int x : new int[]{2, w - 3}) {
+            at.set(x, floorY, mid - 2, Blocks.SPRUCE_FENCE.defaultBlockState());
+            at.set(x, floorY + 1, mid - 2, Blocks.CANDLE.defaultBlockState()
+                    .setValue(net.minecraft.world.level.block.CandleBlock.CANDLES, 2)
+                    .setValue(net.minecraft.world.level.block.CandleBlock.LIT, true));
+            at.set(x, floorY, mid + 2, Blocks.SPRUCE_STAIRS.defaultBlockState()
+                    .setValue(StairBlock.FACING, x == 2 ? rightDir.getOpposite() : rightDir)
+                    .setValue(StairBlock.HALF, Half.BOTTOM));
+        }
+        // Ladder from the lounge's back-left corner (x=7, z=d-2, against the back wall) up through the ceiling.
+        BlockState ladder = Blocks.LADDER.defaultBlockState().setValue(LadderBlock.FACING, frontDir);
+        for (int y = 1; y <= CEILING; y++) at.set(7, y, d - 2, ladder);
+        at.set(7, floorY, d - 2, Blocks.SPRUCE_TRAPDOOR.defaultBlockState()
+                .setValue(TrapDoorBlock.FACING, frontDir).setValue(TrapDoorBlock.OPEN, true));
     }
 
     private static void sign(Placer at, int x, int y, int z, AssociationSignBlock.Kind kind, boolean hanging, Direction facing) {
