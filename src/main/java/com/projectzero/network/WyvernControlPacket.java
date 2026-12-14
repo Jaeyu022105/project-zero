@@ -11,9 +11,24 @@ import net.minecraftforge.event.network.CustomPayloadEvent;
  * pitch and roll (so other players see loops and rolls, and rider fireballs fly out of the nose).
  */
 public record WyvernControlPacket(boolean flapHeld, boolean brakeHeld, float lookYaw, float lookPitch, float roll,
-                                  byte surface) {
-    /** No wall or ceiling held (surface = the support Direction's ordinal while a ridden climber clings). */
-    public static final byte NO_SURFACE = -1;
+                                  int surface) {
+    /** No surface held. Otherwise a ridden climber's surface normal, packed by packNormal. */
+    public static final int NO_SURFACE = -1;
+
+    public static int packNormal(double x, double y, double z) {
+        return (q(x) << 16) | (q(y) << 8) | q(z);
+    }
+
+    private static int q(double v) {
+        return (int) Math.round(Math.max(-1.0, Math.min(1.0, v)) * 127.0) + 127;
+    }
+
+    /** The normal from {@link #packNormal}, or null for NO_SURFACE. */
+    public static net.minecraft.world.phys.Vec3 unpackNormal(int code) {
+        if (code < 0) return null;
+        return new net.minecraft.world.phys.Vec3((((code >> 16) & 0xFF) - 127) / 127.0,
+                (((code >> 8) & 0xFF) - 127) / 127.0, ((code & 0xFF) - 127) / 127.0);
+    }
 
     public WyvernControlPacket(boolean flapHeld, boolean brakeHeld, float lookYaw, float lookPitch, float roll) {
         this(flapHeld, brakeHeld, lookYaw, lookPitch, roll, NO_SURFACE);
@@ -25,11 +40,11 @@ public record WyvernControlPacket(boolean flapHeld, boolean brakeHeld, float loo
         buf.writeFloat(msg.lookYaw);
         buf.writeFloat(msg.lookPitch);
         buf.writeFloat(msg.roll);
-        buf.writeByte(msg.surface);
+        buf.writeInt(msg.surface);
     }
 
     public static WyvernControlPacket decode(FriendlyByteBuf buf) {
-        return new WyvernControlPacket(buf.readBoolean(), buf.readBoolean(), buf.readFloat(), buf.readFloat(), buf.readFloat(), buf.readByte());
+        return new WyvernControlPacket(buf.readBoolean(), buf.readBoolean(), buf.readFloat(), buf.readFloat(), buf.readFloat(), buf.readInt());
     }
 
     public static void handle(WyvernControlPacket msg, CustomPayloadEvent.Context ctx) {

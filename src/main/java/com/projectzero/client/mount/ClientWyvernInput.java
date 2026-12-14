@@ -28,7 +28,7 @@ public final class ClientWyvernInput {
 
     private static boolean lastFlap = false;
     private static boolean lastBrake = false;
-    private static byte lastSurface = WyvernControlPacket.NO_SURFACE;
+    private static int lastSurface = WyvernControlPacket.NO_SURFACE;
     private static int syncTicker = 0;
 
     /** True while the local player is the controlling rider of a saddled wyvern or drake. */
@@ -112,8 +112,8 @@ public final class ClientWyvernInput {
 
         boolean changed = (flapHeld != lastFlap) || (brakeHeld != lastBrake);
         // A ridden climber's wall/ceiling grip is decided here (the client moves the mount) and told to the server.
-        byte surface = WyvernControlPacket.NO_SURFACE;
-        if (!isEmber) surface = ((AbstractWyrmEntity) player.getVehicle()).riderSurfaceByte();
+        int surface = WyvernControlPacket.NO_SURFACE;
+        if (!isEmber) surface = ((AbstractWyrmEntity) player.getVehicle()).riderSurfaceCode();
         if (changed || ++syncTicker >= 2 || surface != lastSurface) {
             syncTicker = 0;
             lastFlap = flapHeld;

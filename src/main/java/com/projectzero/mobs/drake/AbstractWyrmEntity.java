@@ -581,23 +581,22 @@ public abstract class AbstractWyrmEntity extends Monster implements EnemyAttackM
 
     /** Pushes the server's current {@link SurfaceFrame} normal &amp; attachment flag into synched entity data. */
     /** The support side of the wall/ceiling the ridden climber clings to, for WyvernControlPacket. */
-    public byte riderSurfaceByte() {
-        if (!surfaceFrame.isGripping() || surfaceFrame.supportDirection() == null) {
-            return com.projectzero.network.WyvernControlPacket.NO_SURFACE;
-        }
-        return (byte) surfaceFrame.supportDirection().ordinal();
+    public int riderSurfaceCode() {
+        if (!surfaceFrame.isAttached()) return com.projectzero.network.WyvernControlPacket.NO_SURFACE;
+        Vec3 n = surfaceFrame.targetNormal();
+        return com.projectzero.network.WyvernControlPacket.packNormal(n.x, n.y, n.z);
     }
 
     /** Server: the rider's client says which surface the mount clings to (it moves the mount itself). */
-    public void applyRiderSurface(byte surface) {
+    public void applyRiderSurface(int surface) {
         if (!kind.canClimb()) return;
-        if (surface < 0 || surface >= net.minecraft.core.Direction.values().length) {
+        Vec3 normal = com.projectzero.network.WyvernControlPacket.unpackNormal(surface);
+        if (normal == null || normal.lengthSqr() < 0.25) {
             if (surfaceFrame.isAttached()) surfaceFrame.detach();
             this.setNoGravity(false);
             if (moveState() == WyrmKind.MoveState.CLIMBING) setMoveState(WyrmKind.MoveState.GROUND);   // observers stop the crawl
         } else {
-            net.minecraft.core.Direction d = net.minecraft.core.Direction.values()[surface];
-            surfaceFrame.attach(this.blockPosition().relative(d), d);
+            surfaceFrame.attachNormal(normal);
             this.setNoGravity(true);
             this.fallDistance = 0.0F;
             setMoveState(WyrmKind.MoveState.CLIMBING);

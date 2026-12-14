@@ -6626,3 +6626,10 @@ Jaime's first in-game screenshot: the chapter title and long entry names ran int
 - Tamed new kinds: runTamedCompanion() in each kind's aiStep skips the wild routines (Rimecrest/Cinderhorn sky patrol circles, Gloomhollow roosting/daylight flight/wake ambush, Cragback cliff AI, Reedmire ambush). New SitGoal (priority 1) holds position; habits pause while sitting.
 - Climbing crawl in WyrmModel (climbBlend): limbs splayed and bent flat to the stone, diagonal reaches, spine and tail swinging, head up; wyverns pull with wing-wrists spread. calculateEntityAnimation counts vertical travel while climbing. Topping a wall now runs an 8-tick mantle (pull up, then forward) instead of a hop; ceiling-to-wall inner corners re-grip; the server resets CLIMBING to GROUND when the rider lets go.
 - Not compiled in the sandbox (no Forge maven).
+
+### 2026-12-14 Claude: ridden climbing reworked toward the owner's reference clip (dragon crawling a cave)
+- The clip: the dragon flows floor -> wall -> ceiling over rough, stair-stepped cave stone without stopping, the body and the chase camera hugging the stone (the view rolls with it, upside down on the ceiling).
+- WyrmRiding.travelClimb is now a crawl on an averaged surface normal (estimateSurfaceNormal: every solid block within reach of the body pushes the normal away from itself, nearer and ahead-of-travel ones harder), smoothed per tick. It engages when walking into stone that tilts the surface past ~30 degrees, follows walls, overhangs and ceilings with no grab/let-go or mantle steps, hands back to the ground walk on level ground, lifts off ledges it snags on, and lets go after a few ticks with nothing in reach. CLIMB_SPEED 0.27.
+- The climbing view (climbView) is on for the whole crawl, so the camera hugs slopes and walls like the clip.
+- WyvernControlPacket's surface field is now an int: the packed normal (packNormal/unpackNormal) or NO_SURFACE; SurfaceFrame.attachNormal holds a free normal on the server, so other players see the same tilt.
+- Not compiled in the sandbox (no Forge maven).

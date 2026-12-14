@@ -135,9 +135,9 @@ public final class WyrmRiding {
 
     public Quaternionf aim() { return aim; }
 
-    /** True while the local rider holds the mount on a wall or ceiling. */
+    /** True while the local rider's mount crawls the stone (walls, ceilings, steep rock): the view hugs it. */
     public boolean isRiderClimbing() {
-        return !airborneFlying && wyrm.wyrmKind().canClimb() && wyrm.surfaceFrame().isGripping();
+        return !airborneFlying && wyrm.wyrmKind().canClimb() && wyrm.surfaceFrame().isAttached();
     }
 
     /** The climbing view in world space: the surface tilt, then the rider's yaw and pitch in that frame. */
@@ -214,7 +214,7 @@ public final class WyrmRiding {
         aimInitialized = false;
         orientLive = false;
         yawVel = pitchVel = rollVel = 0.0F;
-        mantleTicks = 0;
+        crawlNormal = new Vec3(0.0, 1.0, 0.0);
         wyrm.setNoGravity(false);
         wyrm.setSyncedFlightState(false, false, false, 0.0F, 0.0F, 0.0F);
     }
@@ -288,23 +288,24 @@ public final class WyrmRiding {
         }
     }
 
-    // ---- Ridden climbing (owner 2026-12-14, the cave-climbing clip in the learning set) ----
-    public static final double CLIMB_SPEED = 0.20;
-    public static final double CLIMB_STICK = 0.08;
+    // ---- Ridden climbing (owner 2026-12-14, reference clip of a dragon crawling a cave: floor, walls and
+    // ceiling in one flowing motion, body and camera hugging the rough stone) ----
+    public static final double CLIMB_SPEED = 0.27;
+    public static final double CLIMB_STICK = 0.09;
     private boolean prevClimbJump = false;
-    /** Ticks left of pulling up over a wall top (the mantle), and which way. */
-    private int mantleTicks = 0;
-    private Vec3 mantleDir = Vec3.ZERO;
-    public static final int MANTLE_TICKS = 8;
+    /** The smoothed surface normal the crawl holds (averaged over the stone around the body). */
+    private Vec3 crawlNormal = new Vec3(0.0, 1.0, 0.0);
+    private int crawlLostTicks = 0;
 
     /**
-     * Climber kinds (Gloomhollow, Cragback) ridden into a climbable wall take hold of it and carry the rider
-     * up walls and across ceilings. The rider looks around in the body's own frame (climbView) and W goes
-     * where that view faces along the surface, A/D sidestep, jump lets go with a push off the stone
-     * (a flier then takes off). Corners are taken by re-probing the faces around the body each tick. The
-     * client moves the mount; WyvernControlPacket tells the server which surface it holds.
+     * Climber kinds (Gloomhollow, Cragback) crawl over any rough stone: the surface is not one block face but
+     * the averaged normal of the solid blocks around the body, leaning toward the stone ahead, so walking into
+     * a cave wall tilts the body up it, the top of the wall tilts it back level, and a wall running into the
+     * ceiling carries it overhead, with no grab or let-go steps. The rider looks around in the body's own
+     * frame (climbView) and W goes where that view faces along the surface; A/D sidestep; jump pushes off (a
+     * flier then takes off). The client moves the mount; WyvernControlPacket sends the normal to the server.
      *
-     * @return true if this tick was a climbing tick (the ground walk is skipped).
+     * @return true if this tick was a crawling tick (the ground walk is skipped).
      */
     private boolean travelClimb(Player rider) {
         net.minecraft.world.level.Level level = wyrm.level();
@@ -312,120 +313,71 @@ public final class WyrmRiding {
         boolean jump = flapHeld && !prevClimbJump;
         prevClimbJump = flapHeld;
         float fwd = rider.zza, strafe = rider.xxa;
-        // Gripping goes by the face just grabbed; the smoothed normal takes several ticks to turn over, and
-        // testing that one (as before) let go again on the next tick, so a ridden climber never got up a wall.
-        boolean holding = f.isGripping();
+        boolean crawling = f.isAttached();
 
-        if (!holding) {
-            if (fwd <= 0.0F || flapHeld) return false;
-            // Walking into a face taller than a step: the row above the step must be climbable stone too
-            // (low ledges are stepped up as usual).
-            net.minecraft.core.Direction facing = net.minecraft.core.Direction.fromYRot(wyrm.getYRot());
-            double reach = wyrm.getBbWidth() * 0.5 + 0.35;
-            double stepTop = wyrm.getY() + wyrm.maxUpStep() + 0.3;
-            net.minecraft.core.BlockPos low = net.minecraft.core.BlockPos.containing(
-                    wyrm.getX() + facing.getStepX() * reach, wyrm.getY() + 0.4, wyrm.getZ() + facing.getStepZ() * reach);
-            net.minecraft.core.BlockPos high = net.minecraft.core.BlockPos.containing(
-                    wyrm.getX() + facing.getStepX() * reach, stepTop, wyrm.getZ() + facing.getStepZ() * reach);
-            if (!(wyrm.horizontalCollision || SurfaceFrameAccess.solid(level, low))) return false;
-            if (!com.projectzero.mobs.drake.climb.SurfaceFrame.isClimbableFace(level, high, facing.getOpposite())) return false;
-            f.attach(com.projectzero.mobs.drake.climb.SurfaceFrame.isClimbableFace(level, low, facing.getOpposite()) ? low : high, facing);
-            holding = true;
-            // The view starts along the body (the frame turns it up the wall as the normal turns over).
+        Vec3 ahead = crawling ? headingOnSurface(crawlNormal) : Vec3.directionFromRotation(0.0F, wyrm.getYRot());
+        Vec3 est = estimateSurfaceNormal(level, ahead.scale(Math.max(0.0F, fwd)));
+
+        if (!crawling) {
+            // On the floor the usual walk runs until the stone ahead tilts the surface well up (a wall).
+            if (est == null || fwd <= 0.0F || flapHeld || est.y > 0.86 || est.dot(ahead) > -0.25) return false;
             climbYaw = wyrm.getYRot();
             climbPitch = 12.0F;
-            // The rider's client moves the mount, so the grab sound plays here, for the rider.
+            crawlNormal = est;
+            crawlLostTicks = 0;
             level.playSound(rider, wyrm.blockPosition(), SoundEvents.ARMOR_EQUIP_NETHERITE.value(),
                     SoundSource.NEUTRAL, 0.5F, 0.7F);
+        } else if (est == null) {
+            // Nothing to hold for a few ticks (pushed off a lip into the open): fall.
+            if (++crawlLostTicks > 3) {
+                releaseCrawl();
+                return false;
+            }
+        } else {
+            crawlLostTicks = 0;
+            crawlNormal = crawlNormal.lerp(est, 0.3).normalize();
+            if (crawlNormal.y > 0.95 && wyrm.onGround()) {
+                // Level ground again: the ground walk takes over, the body settles level.
+                releaseCrawl();
+                return false;
+            }
         }
+        f.attachNormal(crawlNormal);
 
-        // Let go: push off the surface. A flier's takeoff then runs from travelRidden next tick.
+        Vec3 n = crawlNormal;
         if (jump) {
-            Vec3 n = f.targetNormal();
-            f.detach();
-            wyrm.setNoGravity(false);
+            releaseCrawl();
             wyrm.setDeltaMovement(n.x * 0.55, Math.max(0.25, n.y * 0.4 + 0.25), n.z * 0.55);
-            wyrm.setMoveState(WyrmKind.MoveState.GROUND);
             return true;
         }
 
-        // Keep a grip: the support may end (a ledge top, an outer corner) or meet another face (inner corner).
-        // Faces are probed at the hitbox's edge, not next to its centre (a wyrm is wider than a block).
-        net.minecraft.core.Direction sup = f.supportDirection();
-        if (sup == null || !hasSupport(level, sup)) {
-            net.minecraft.core.Direction other = null;
-            for (net.minecraft.core.Direction d : CLIMB_PROBE_ORDER) {
-                if (d != sup && hasSupport(level, d)) { other = d; break; }
-            }
-            if (other == null) {
-                // Over the top of the wall (or off the ceiling's edge): back onto the ground, with a little hop
-                // up and over the lip when climbing.
-                Vec3 n = f.targetNormal();
-                f.detach();
-                if (n.y > -0.5 && n.y < 0.72) {
-                    // Topping a wall: pull up and over the lip over a few ticks (travelGround runs the mantle)
-                    // while the body turns back level, instead of popping onto the top.
-                    mantleTicks = MANTLE_TICKS;
-                    mantleDir = new Vec3(-n.x, 0.0, -n.z).normalize();
-                    wyrm.setNoGravity(true);
-                    wyrm.setMoveState(WyrmKind.MoveState.CLIMBING);
-                } else {
-                    wyrm.setNoGravity(false);
-                    wyrm.setMoveState(WyrmKind.MoveState.GROUND);
-                }
-                return true;
-            }
-            f.attach(supportBlock(level, other), other);
-        }
-        // Climbed into a ceiling: move onto it.
-        if (wyrm.verticalCollision && !wyrm.onGround() && f.targetNormal().y > -0.5
-                && hasSupport(level, net.minecraft.core.Direction.UP)) {
-            f.attach(supportBlock(level, net.minecraft.core.Direction.UP), net.minecraft.core.Direction.UP);
-        }
-
-        // W goes where the rider faces in the body's frame: the climbing view's heading laid onto the face
-        // being held (looking up or down in that frame does not push into the stone or off it).
-        Vec3 n = f.targetNormal();
-        Quaternionf grip = surfaceTilt(n);
-        Vector3f h0 = grip.transform(new Vector3f(-Mth.sin(climbYaw * Mth.DEG_TO_RAD), 0.0F, Mth.cos(climbYaw * Mth.DEG_TO_RAD)));
-        Vec3 dir = new Vec3(h0.x, h0.y, h0.z);
-        dir = dir.subtract(n.scale(dir.dot(n)));
-        if (dir.lengthSqr() < 1.0E-4) dir = n.y > -0.5 ? new Vec3(0, 1, 0).subtract(n.scale(n.y)) : Vec3.directionFromRotation(0, wyrm.getYRot());
-        dir = dir.normalize();
-
-        // Reached the floor going down a wall: stand on it.
-        if (wyrm.onGround() && n.y > -0.5 && fwd > 0.0F && dir.y < -0.5) {
-            f.detach();
-            wyrm.setNoGravity(false);
-            wyrm.setMoveState(WyrmKind.MoveState.GROUND);
-            return false;
-        }
+        Vec3 dir = headingOnSurface(n);
         Vec3 left = n.cross(dir);
         if (left.lengthSqr() > 1.0E-6) left = left.normalize();
         double speed = CLIMB_SPEED * Mth.clamp(wyrm.getScale(), 0.75, 1.35);
-        Vec3 move = dir.scale(fwd * speed).add(left.scale(strafe * speed * 0.7)).subtract(n.scale(CLIMB_STICK));
+        Vec3 want = dir.scale(fwd * speed).add(left.scale(strafe * speed * 0.7));
+        Vec3 move = want.subtract(n.scale(CLIMB_STICK));
         wyrm.setNoGravity(true);
         wyrm.fallDistance = 0.0F;
+        Vec3 before = wyrm.position();
         wyrm.setDeltaMovement(move);
         wyrm.move(net.minecraft.world.entity.MoverType.SELF, move);
-        // Sidestepped or turned into another wall (an inner corner): take hold of that one.
-        // (also off a ceiling into a wall)
-        if (wyrm.horizontalCollision && n.y < 0.72) {
-            net.minecraft.core.Direction d = net.minecraft.core.Direction.getNearest(move.x, 0.0, move.z);
-            net.minecraft.core.Direction cur = f.supportDirection();
-            if (d.getAxis().isHorizontal() && cur != null && d.getAxis() != cur.getAxis() && hasSupport(level, d)) {
-                f.attach(supportBlock(level, d), d);
+        // Snagged on a ledge of the rough stone: lift off it a little and go on (the normal turns over it).
+        if (want.lengthSqr() > 1.0E-4) {
+            double made = wyrm.position().subtract(before).dot(want.normalize());
+            if (made < want.length() * 0.3) {
+                Vec3 lift = n.scale(0.14).add(want.scale(0.6));
+                wyrm.move(net.minecraft.world.entity.MoverType.SELF, lift);
             }
         }
 
-        // Point the body along the travel direction, in the frame the renderer tilts it into
-        // (SurfaceFrame.surfaceTiltQuaternion): yaw is the heading before that tilt.
+        // Point the body along the travel direction, in the frame the renderer tilts it into: yaw is the
+        // heading before that tilt.
         if (fwd != 0.0F || strafe != 0.0F) {
-            Vec3 travel = move.add(n.scale(CLIMB_STICK));
-            if (fwd < 0.0F) travel = travel.scale(-1.0);
+            Vec3 travel = fwd < 0.0F ? want.scale(-1.0) : want;
             if (travel.lengthSqr() > 1.0E-6) {
-                Quaternionf tilt = grip;
-                Vector3f h = new Quaternionf(tilt).conjugate().transform(new Vector3f((float) travel.x, (float) travel.y, (float) travel.z));
+                Vector3f h = new Quaternionf(surfaceTilt(n)).conjugate()
+                        .transform(new Vector3f((float) travel.x, (float) travel.y, (float) travel.z));
                 if (h.x * h.x + h.z * h.z > 1.0E-6) {
                     float yaw = (float) (Mth.atan2(-h.x, h.z) * Mth.RAD_TO_DEG);
                     float next = Mth.approachDegrees(wyrm.getYRot(), yaw, GROUND_TURN_RATE_DEG);
@@ -442,37 +394,68 @@ public final class WyrmRiding {
         return true;   // the frame is smoothed once a tick in AbstractWyrmEntity.aiStep
     }
 
-    private static final net.minecraft.core.Direction[] CLIMB_PROBE_ORDER = {
-            net.minecraft.core.Direction.UP, net.minecraft.core.Direction.NORTH, net.minecraft.core.Direction.SOUTH,
-            net.minecraft.core.Direction.EAST, net.minecraft.core.Direction.WEST};
-
-    /** Block positions just past the hitbox edge toward {@code d}: three heights for walls, the middle for a ceiling. */
-    private net.minecraft.core.BlockPos[] supportProbes(net.minecraft.core.Direction d) {
-        double w = wyrm.getBbWidth() * 0.5 + 0.3, hgt = wyrm.getBbHeight();
-        double x = wyrm.getX(), y = wyrm.getY(), z = wyrm.getZ();
-        if (d == net.minecraft.core.Direction.UP) {
-            return new net.minecraft.core.BlockPos[]{net.minecraft.core.BlockPos.containing(x, y + hgt + 0.3, z)};
-        }
-        if (d == net.minecraft.core.Direction.DOWN) {
-            return new net.minecraft.core.BlockPos[]{net.minecraft.core.BlockPos.containing(x, y - 0.3, z)};
-        }
-        double px = x + d.getStepX() * w, pz = z + d.getStepZ() * w;
-        return new net.minecraft.core.BlockPos[]{
-                net.minecraft.core.BlockPos.containing(px, y + hgt * 0.5, pz),
-                net.minecraft.core.BlockPos.containing(px, y + 0.3, pz),
-                net.minecraft.core.BlockPos.containing(px, y + hgt - 0.3, pz)};
+    private void releaseCrawl() {
+        wyrm.surfaceFrame().detach();
+        crawlNormal = new Vec3(0.0, 1.0, 0.0);
+        crawlLostTicks = 0;
+        wyrm.setNoGravity(false);
+        wyrm.setMoveState(WyrmKind.MoveState.GROUND);
     }
 
-    private boolean hasSupport(net.minecraft.world.level.Level level, net.minecraft.core.Direction d) {
-        return supportBlock(level, d) != null;
+    /** The climbing view's heading laid onto the surface with normal n (W goes this way). */
+    private Vec3 headingOnSurface(Vec3 n) {
+        Vector3f h0 = surfaceTilt(n).transform(new Vector3f(-Mth.sin(climbYaw * Mth.DEG_TO_RAD), 0.0F,
+                Mth.cos(climbYaw * Mth.DEG_TO_RAD)));
+        Vec3 dir = new Vec3(h0.x, h0.y, h0.z);
+        dir = dir.subtract(n.scale(dir.dot(n)));
+        if (dir.lengthSqr() < 1.0E-4) {
+            dir = n.y > -0.5 ? new Vec3(0, 1, 0).subtract(n.scale(n.y)) : Vec3.directionFromRotation(0, wyrm.getYRot());
+        }
+        return dir.normalize();
     }
 
-    private net.minecraft.core.BlockPos supportBlock(
-            net.minecraft.world.level.Level level, net.minecraft.core.Direction d) {
-        for (net.minecraft.core.BlockPos p : supportProbes(d)) {
-            if (com.projectzero.mobs.drake.climb.SurfaceFrame.isClimbableFace(level, p, d.getOpposite())) return p;
+    /**
+     * The averaged outward normal of the solid stone around the body: every solid block within reach pushes
+     * the normal away from itself, nearer ones harder, and blocks in the direction of travel count extra so
+     * the body starts turning onto a wall or ceiling before it touches it. Null when nothing is in reach.
+     */
+    private Vec3 estimateSurfaceNormal(net.minecraft.world.level.Level level, Vec3 bias) {
+        double hw = wyrm.getBbWidth() * 0.5, hh = wyrm.getBbHeight() * 0.5;
+        double reach = Math.max(hw, hh) + 0.8;
+        double cx = wyrm.getX(), cy = wyrm.getY() + hh, cz = wyrm.getZ();
+        Vec3 b = bias.lengthSqr() > 1.0E-6 ? bias.normalize() : Vec3.ZERO;
+        int steps = 6;
+        double step = reach * 2.0 / steps;
+        double sx = 0, sy = 0, sz = 0;
+        int hits = 0;
+        net.minecraft.core.BlockPos.MutableBlockPos pos = new net.minecraft.core.BlockPos.MutableBlockPos();
+        for (int i = 0; i <= steps; i++) {
+            double dx = -reach + i * step;
+            for (int j = 0; j <= steps; j++) {
+                double dy = -reach + j * step;
+                for (int k = 0; k <= steps; k++) {
+                    double dz = -reach + k * step;
+                    double d2 = dx * dx + dy * dy + dz * dz;
+                    if (d2 > reach * reach || d2 < 0.04) continue;
+                    pos.set(cx + dx, cy + dy, cz + dz);
+                    if (!level.isLoaded(pos)) continue;
+                    net.minecraft.world.level.block.state.BlockState st = level.getBlockState(pos);
+                    if (st.isAir() || st.getCollisionShape(level, pos).isEmpty()) continue;
+                    if (!st.getFluidState().isEmpty()) continue;
+                    double d = Math.sqrt(d2);
+                    double ahead = (dx * b.x + dy * b.y + dz * b.z) / d;
+                    double w = (1.0 / d2) * (1.0 + 1.4 * Math.max(0.0, ahead));
+                    sx -= dx / d * w;
+                    sy -= dy / d * w;
+                    sz -= dz / d * w;
+                    hits++;
+                }
+            }
         }
-        return null;
+        if (hits == 0) return null;
+        Vec3 n = new Vec3(sx, sy, sz);
+        if (n.lengthSqr() < 1.0E-6) return crawlNormal;   // boxed in all round: keep the last
+        return n.normalize();
     }
 
     /** The surface tilt for a face normal (as SurfaceFrame turns the model once its normal has settled). */
@@ -484,31 +467,9 @@ public final class WyrmRiding {
         return new Quaternionf().rotationTo(new Vector3f(0.0F, 1.0F, 0.0F), to);
     }
 
-    private static final class SurfaceFrameAccess {
-        static boolean solid(net.minecraft.world.level.Level level, net.minecraft.core.BlockPos pos) {
-            return !level.getBlockState(pos).getCollisionShape(level, pos).isEmpty();
-        }
-    }
-
     private void travelGround(Player rider, Vec3 input) {
-        if (mantleTicks > 0) {
-            // Pull-up over the lip: up first, then forward onto the top, still in the crawl.
-            mantleTicks--;
-            float t = 1.0F - mantleTicks / (float) MANTLE_TICKS;
-            double up = t < 0.5F ? 0.13 : 0.03;
-            Vec3 m = mantleDir.scale(t < 0.35F ? 0.05 : 0.17).add(0.0, up, 0.0);
-            wyrm.setNoGravity(mantleTicks > 0);
-            wyrm.setDeltaMovement(m);
-            wyrm.move(net.minecraft.world.entity.MoverType.SELF, m);
-            wyrm.calculateEntityAnimation(true);
-            wyrm.fallDistance = 0.0F;
-            wyrm.setMoveState(mantleTicks > 0 ? WyrmKind.MoveState.CLIMBING : WyrmKind.MoveState.GROUND);
-            return;
-        }
         if (wyrm.wyrmKind().canClimb() && travelClimb(rider)) return;
-        if (wyrm.wyrmKind().canClimb() && wyrm.surfaceFrame().isGripping()) {
-            wyrm.surfaceFrame().detach();
-        }
+        if (wyrm.wyrmKind().canClimb() && wyrm.surfaceFrame().isAttached()) releaseCrawl();
         wyrm.setNoGravity(false);
         freeFlying = false;
         flightPitch = Mth.lerp(0.25F, flightPitch, 0.0F);

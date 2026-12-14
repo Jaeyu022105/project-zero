@@ -69,6 +69,18 @@ public final class SurfaceFrame {
         this.targetNormal = new Vec3(outward.getStepX(), outward.getStepY(), outward.getStepZ());
     }
 
+    /**
+     * Holds a free surface normal, averaged over the rough stone around the body (ridden crawl), rather than
+     * one block face. The support direction is the face nearest to it, for code that wants a Direction.
+     */
+    public void attachNormal(Vec3 normal) {
+        Vec3 n = normal.normalize();
+        this.attached = true;
+        this.targetNormal = n;
+        this.supportDirection = Direction.getNearest(-n.x, -n.y, -n.z);
+        this.supportBlock = null;
+    }
+
     /** Detaches back to normal gravity (normal smoothly rotates back to world +Y). */
     public void detach() {
         this.attached = false;
