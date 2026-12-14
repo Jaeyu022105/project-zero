@@ -116,8 +116,16 @@ public class TownsfolkEntity extends PathfinderMob implements ScheduledNpc, Dial
         return this.entityData.get(DATA_VARIANT);
     }
 
+    /** Variant flag for station staff of Tier 3+ towns: they wear the modern uniform (TownsfolkRenderer). */
+    public static final int MODERN_UNIFORM = 4;
+
     public void setVariant(int variant) {
-        this.entityData.set(DATA_VARIANT, Math.floorMod(variant, 3));
+        // 0..2 pick the person; +MODERN_UNIFORM marks modern station staff
+        this.entityData.set(DATA_VARIANT, Math.floorMod(variant, 3) + (Math.floorMod(variant, 8) >= MODERN_UNIFORM ? MODERN_UNIFORM : 0));
+    }
+
+    public boolean modernUniform() {
+        return variant() >= MODERN_UNIFORM;
     }
 
     public TownJob job() {

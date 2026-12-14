@@ -779,7 +779,7 @@ def dress(job, seed, slim=None, age=None):
         dust(s, hexc("d8c070"), 0.07, ("body", "rleg", "lleg", "rarm"), seed=13)   # straw
         dust(s, hexc("4a3a24"), 0.08, ("rleg", "lleg"), (5, 11), seed=14)
         hat, hc = rnd.choice(("straw", None, "cap")), hexc("c8ad68")
-    elif job in ("guard", "station_guard"):
+    elif job == "guard":
         town = hexc("2e4a7a") if job == "guard" else hexc("4a4f5a")
         chainmail(s, hexc("8a9098"))
         tabard(s, rnd.choice((town, mul(town, 1.15))), emblem=(lambda q: (
@@ -816,12 +816,43 @@ def dress(job, seed, slim=None, age=None):
         s.rect("body", "front", 3, 2, 4, 2, hexc("e8d080"))                    # sun charm
         s.dot("body", "front", 3, 3, hexc("e8d080"))
         hat, hc = rnd.choice((None, None, "hood")), robe
-    elif job == "ticket_master":
-        coat(s, H(rnd, ["2e3a5a", "3a2e4a", "2e4a3e"]), trim=hexc("c9a85a"), open_front=False, tails=True,
-             skin=skin)
+    elif job == "ticket_master":                                               # old film-era booking clerk
+        shirt(s, H(rnd, ["e8e2d2", "dcd6c4", "e2dccb"]), "full", skin, collar=hexc("f2eee4"))
+        for a in ("rarm", "larm"):
+            s.bands(a, 4, 4, hexc("6a1e22"))                                   # sleeve garters
+        vest(s, H(rnd, ["2e3a5a", "3a2e2a", "2e3e34", "3a3a40"]), buttons=hexc("d8b45a"))
+        s.rect("body", "front", 5, 6, 6, 6, hexc("d8b45a"))                    # watch chain
+        s.rect("body", "front", 4, 0, 4, 3, hexc("5a1e22"))                    # tie
         trousers(s, hexc("2a2a30"), boot, 10, tuck=False)
-        s.rect("body", "front", 6, 5, 7, 6, hexc("d8d0c0"))                    # ticket stub in the pocket
-        hat, hc = "uniform_cap", hexc("2e3a5a")
+        s.rect("body", "front", 6, 2, 7, 3, hexc("d8d0c0"))                    # ticket stubs
+        hat, hc = "uniform_cap", H(rnd, ["2e3a5a", "2a2a30"])
+    elif job == "station_guard":                                              # old film-era platform inspector
+        coat(s, H(rnd, ["1f2433", "262a36", "2a2420"]), trim=hexc("8a2a2a"), open_front=False, tails=True,
+             buttons=hexc("e0c060"), skin=skin)
+        trousers(s, hexc("22242c"), boot, 9, tuck=False)
+        belt(s, hexc("1a1a1e"), row=7, buckle=hexc("e0c060"))
+        s.dot("body", "front", 6, 2, hexc("e0c060"))                           # whistle
+        s.dot("body", "front", 6, 3, hexc("c8c8c8"))                           # whistle chain
+        s.dot("body", "front", 1, 8, hexc("9a9aa2"))                           # ticket punch
+        for a in ("rarm",):
+            s.bands(a, 3, 4, hexc("b84a3a"))                                   # armband
+        hat, hc = "uniform_cap", hexc("1f2433")
+    elif job in ("ticket_master_modern", "station_guard_modern"):             # modern station staff
+        navy = H(rnd, ["1e2a44", "1a2440", "222c48"])
+        shirt(s, hexc("cfe0ee"), "full", skin, collar=hexc("eef4f8"))
+        coat(s, navy, trim=hexc("2e3a58"), open_front=True, tails=False, buttons=hexc("c8c8d0"), skin=skin,
+             inner=hexc("cfe0ee"))
+        s.rect("body", "front", 3, 1, 4, 1, hexc("cfe0ee"))
+        s.rect("body", "front", 3, 2, 3, 6, hexc("1a7a88"))                    # tie in the line colour
+        s.rect("body", "front", 4, 2, 4, 6, hexc("cfe0ee"))
+        s.rect("body", "front", 6, 2, 7, 2, hexc("e8e8e8"))                    # name badge
+        trousers(s, mul(navy, 0.9), hexc("15151a"), 10, tuck=False)
+        gloves(s, hexc("f0f0f0"), 10)
+        if job == "station_guard_modern":
+            for a in ("larm",):
+                s.bands(a, 3, 4, hexc("e8c020"))                               # duty armband
+            s.dot("body", "front", 6, 4, hexc("c0c0c8"))                       # whistle
+        hat, hc = "uniform_cap", navy
     else:
         raise ValueError(job)
     head(s, skin, hair, iris, look, hat)
@@ -942,7 +973,8 @@ def story_party():
 # ---------------------------------------------------------------- output
 
 JOBS = ["farmer", "well_keeper", "carter", "smith_helper", "shopkeep", "tavernkeep", "baker", "carpenter",
-        "tanner", "stablehand", "guard", "priest", "ticket_master", "station_guard"]
+        "tanner", "stablehand", "guard", "priest", "ticket_master", "station_guard",
+        "ticket_master_modern", "station_guard_modern"]
 
 
 def build():

@@ -15,7 +15,8 @@ public class TownsfolkRenderer extends NpcHumanoidRenderer<TownsfolkEntity> {
     }
 
     private static NpcSkins.Pool pool(TownsfolkEntity entity) {
-        NpcSkins.Pool pool = NpcSkins.TOWN.get(entity.job().id());
+        NpcSkins.Pool pool = entity.modernUniform() ? NpcSkins.TOWN.get(entity.job().id() + "_modern") : null;
+        if (pool == null) pool = NpcSkins.TOWN.get(entity.job().id());
         return pool != null ? pool : NpcSkins.TOWN.get("farmer");
     }
 

@@ -34,8 +34,8 @@ public enum BuildingType {
     KEEP("keep", "citadel_heights", 27, 27, 6, true, 'C'),
 
     // Reserved transport lots (§16f, §16i; TODO(transport))
-    TRAIN_HALT("train_halt", "outskirts", 11, 7, 0, false, 'h'),
-    TRAIN_STATION("train_station", "gate_yard", 21, 13, 0, false, 'X'),
+    TRAIN_HALT("train_halt", "outskirts", 27, 18, 0, false, 'h'),
+    TRAIN_STATION("train_station", "gate_yard", 47, 22, 0, false, 'X'),
     SUBWAY_ENTRANCE("subway_entrance", "residential", 9, 7, 0, false, 'v'),
     AIRPORT("airport", "outskirts", 160, 48, 0, false, 'J');
 

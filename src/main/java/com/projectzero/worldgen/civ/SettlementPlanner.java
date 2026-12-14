@@ -886,8 +886,9 @@ public final class SettlementPlanner {
             int haltX = cartWX - (int) Math.round(mainDirX * 16 + perpDirX * 8);
             int haltZ = cartWZ - (int) Math.round(mainDirZ * 16 + perpDirZ * 8);
             SettlementPlan.BuildingLot halt = tryPlaceLotNear(lots, occupiedBoxes, BuildingType.TRAIN_HALT, "outskirts",
-                    haltX, haltZ, 11, 7, facingToward(haltX, haltZ, cartWX, cartWZ),
-                    gridOriginX, gridOriginZ, gridSize, step, heights, water, tiles, mapOriginX, mapOriginZ, mapSize, rng, 20, false);
+                    haltX, haltZ, com.projectzero.transport.StationTemplate.HALT_OLD_W,
+                    com.projectzero.transport.StationTemplate.HALT_OLD_D, facingToward(haltX, haltZ, cartWX, cartWZ),
+                    gridOriginX, gridOriginZ, gridSize, step, heights, water, tiles, mapOriginX, mapOriginZ, mapSize, rng, 28, false);
             if (halt == null) {
                 ProjectZero.LOGGER.info("Tier 1 TRAIN_HALT skipped at {} (no free edge spot without moving existing buildings)",
                         squareCenter.toShortString());
@@ -1356,8 +1357,10 @@ public final class SettlementPlanner {
             int[] heights, boolean[] water, byte[] tiles, int mapOriginX, int mapOriginZ, int mapSize, RandomSource rng) {
 
         // 1. Train Station lot: Tier 2 by a wall gate, Tier 3 central, Tier 4 grand central station
-        int stW = tierNum == 4 ? 25 : 21;
-        int stD = tierNum == 4 ? 15 : 13;
+        // Tier 2 gets the old film-era station, Tiers 3-4 the modern one (StationTemplate, tools/worldgen/stations.py)
+        String stId = com.projectzero.transport.StationTemplate.idForTier(tierNum, true);
+        int stW = com.projectzero.transport.StationTemplate.widthOf(stId);
+        int stD = com.projectzero.transport.StationTemplate.depthOf(stId);
         int stPrefX, stPrefZ;
         if (tierNum == 2 && !wallGates.isEmpty()) {
             BlockPos g = wallGates.get(0);
@@ -1858,7 +1861,7 @@ public final class SettlementPlanner {
         int maxH = hs[8];
         int delta = maxH - minH;
         int maxAllowedSlope = slopeOverride > 0 ? slopeOverride : ((type == BuildingType.KEEP || type == BuildingType.ASSOCIATION_OFFICE
-                || type == BuildingType.TEMPLE || type == BuildingType.TRAIN_STATION) ? 6 : 5);
+                || type == BuildingType.TEMPLE || type == BuildingType.TRAIN_STATION || type == BuildingType.TRAIN_HALT) ? 6 : 5);
         if (delta > maxAllowedSlope) return null;
         if (medianH < TownRules.MIN_SURFACE_Y || medianH > TownRules.MAX_SURFACE_Y + 34) return null;
 

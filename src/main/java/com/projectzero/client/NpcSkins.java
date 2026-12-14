@@ -127,6 +127,20 @@ public final class NpcSkins {
             ProjectZero.id("textures/entity/townsfolk/station_guard_3.png"),
             ProjectZero.id("textures/entity/townsfolk/station_guard_4.png")
         }, new boolean[]{true, true, false, true, false}));
+        TOWN.put("ticket_master_modern", new Pool(new ResourceLocation[]{
+            ProjectZero.id("textures/entity/townsfolk/ticket_master_modern_0.png"),
+            ProjectZero.id("textures/entity/townsfolk/ticket_master_modern_1.png"),
+            ProjectZero.id("textures/entity/townsfolk/ticket_master_modern_2.png"),
+            ProjectZero.id("textures/entity/townsfolk/ticket_master_modern_3.png"),
+            ProjectZero.id("textures/entity/townsfolk/ticket_master_modern_4.png")
+        }, new boolean[]{true, true, true, true, true}));
+        TOWN.put("station_guard_modern", new Pool(new ResourceLocation[]{
+            ProjectZero.id("textures/entity/townsfolk/station_guard_modern_0.png"),
+            ProjectZero.id("textures/entity/townsfolk/station_guard_modern_1.png"),
+            ProjectZero.id("textures/entity/townsfolk/station_guard_modern_2.png"),
+            ProjectZero.id("textures/entity/townsfolk/station_guard_modern_3.png"),
+            ProjectZero.id("textures/entity/townsfolk/station_guard_modern_4.png")
+        }, new boolean[]{true, false, false, false, false}));
         GUILD.put("lantern_wardens", new Pool(new ResourceLocation[]{
             ProjectZero.id("textures/entity/npc_guild/lantern_wardens_0.png"),
             ProjectZero.id("textures/entity/npc_guild/lantern_wardens_1.png"),
