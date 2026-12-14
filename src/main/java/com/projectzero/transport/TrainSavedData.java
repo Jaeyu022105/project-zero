@@ -118,6 +118,10 @@ public final class TrainSavedData extends SavedData {
         return stations.get(townId);
     }
 
+    public void removeStation(String townId) {
+        if (stations.remove(townId) != null) setDirty();
+    }
+
     public void putStation(StationRecord record) {
         stations.put(record.townId(), record);
         setDirty();

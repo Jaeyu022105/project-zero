@@ -15,6 +15,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.Level;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.level.TicketType;
 import net.minecraft.sounds.SoundEvents;
@@ -75,7 +76,7 @@ public final class TrainService {
     private static final long ARRIVAL_GRACE_TICKS = 20L * 180L;
     private static final long GUARD_COOLDOWN_TICKS = 20L * 6L;
 
-    private record PendingPassenger(UUID playerId, int seatNumber) {}
+    record PendingPassenger(UUID playerId, int seatNumber) {}
 
     private static final class PendingArrival {
         final ServerLevel level;
@@ -102,6 +103,7 @@ public final class TrainService {
         ACTIVE_DEPARTURES.clear();
         OPEN_GATES.clear();
         PENDING_ARRIVALS.clear();
+        TrainRide.clear();
         ARRIVAL_GRACE.clear();
         GUARD_COOLDOWN.clear();
     }
@@ -333,7 +335,7 @@ public final class TrainService {
                 if (sp.getVehicle() instanceof TrainSeatEntity) continue;
                 if (!level.isLoaded(town)) continue;
                 boolean byGateTown = feet.distSqr(town) <= 5 && Math.abs(feet.getY() - town.getY()) <= 1;
-                boolean byGatePlatform = feet.distSqr(platform) <= 2 && Math.abs(feet.getY() - platform.getY()) <= 1;
+                boolean byGatePlatform = feet.distSqr(platform) <= 6 && Math.abs(feet.getY() - platform.getY()) <= 1;
                 if (byGatePlatform && !gateIsOpen(s) && guardMaySpeakPeek(sp, level)) {
                     letOut(sp, level, s);
                     continue;
@@ -629,6 +631,7 @@ public final class TrainService {
         for (PendingArrival pa : PENDING_ARRIVALS) {
             pa.passengers.removeIf(p -> p.playerId().equals(player.getUUID()));
         }
+        TrainRide.onLogout(player);
     }
 
     // ------------------------------------------------------------------ Server tick: gates, departures, arrivals
@@ -662,6 +665,11 @@ public final class TrainService {
                     it.remove();
                 }
             }
+        }
+
+        // 2a. Trains under way (sessions live in the journey dimension; ticked once, from the overworld)
+        if (level.dimension() == Level.OVERWORLD) {
+            TrainRide.tick(level.getServer());
         }
 
         // 2b. The station guard watches the gate and the platform
@@ -745,7 +753,6 @@ public final class TrainService {
     }
 
     private static void departPassengers(ServerLevel level, ActiveDeparture dep, List<ServerPlayer> seated) {
-        // TODO(train-ride): replace instant fade-skip teleport with live moving carriage ride along rail route.
         List<PendingPassenger> batch = new ArrayList<>();
         String rideLabel = TrainRules.formatRideTime(dep.link.distanceBlocks());
 
@@ -760,18 +767,51 @@ public final class TrainService {
         }
         if (batch.isEmpty()) return;
 
-        // Preload destination station chunk with a short-lived non-persistent ticket before teleporting
-        TrainStationLayout.LotGeom destLot = dep.link.destLot();
-        BlockPos destRef = TrainStationLayout.platformArrivalPos(destLot);
-        ChunkPos destChunk = new ChunkPos(destRef);
-        level.getChunkSource().addRegionTicket(TRAIN_ARRIVAL_TICKET, destChunk, 2, destChunk);
+        // The ride itself: the passengers board a moving copy of this train in the journey dimension, can
+        // get up and walk the cars, and arrive when it pulls in. The destination generates meanwhile.
+        preloadDestination(level, dep.link);
+        TrainSavedData.StationRecord origin = TrainSavedData.get(level).byTownId(dep.originTownId);
+        if (!TrainRide.start(level, origin != null ? origin.lot() : null, dep.link, batch)) {
+            queueArrival(level, dep.link, batch, TrainRules.TELEPORT_DELAY_TICKS);   // no journey world: old fade-skip
+        }
+    }
+
+    static final int ARRIVAL_TICKET_RADIUS = 4;
+
+    static ChunkPos destinationChunk(TrainSavedData.TrainLink link) {
+        return new ChunkPos(TrainStationLayout.platformArrivalPos(link.destLot()));
+    }
+
+    /** Keeps the destination station area generating and loaded until the arrival (removed in finishArrival). */
+    static void preloadDestination(ServerLevel level, TrainSavedData.TrainLink link) {
+        ChunkPos c = destinationChunk(link);
+        level.getChunkSource().addRegionTicket(TRAIN_ARRIVAL_TICKET, c, ARRIVAL_TICKET_RADIUS, c);
+    }
+
+    static void queueArrival(ServerLevel level, TrainSavedData.TrainLink link, List<PendingPassenger> batch, int delayTicks) {
         PENDING_ARRIVALS.add(new PendingArrival(
-                level, dep.link, destChunk, batch, level.getGameTime() + TrainRules.TELEPORT_DELAY_TICKS));
+                level, link, destinationChunk(link), new ArrayList<>(batch), level.getGameTime() + delayTicks));
+    }
+
+    /**
+     * The guard only watches stations it knows. A destination town that was never visited (or is still
+     * generating) has no record yet, which left arrivals shut in behind the platform gate; register the
+     * station from the line so the gate lets them out. The town's own record replaces it once it finalizes.
+     */
+    private static void ensureStationRecord(ServerLevel level, TrainSavedData.TrainLink link) {
+        TrainSavedData data = TrainSavedData.get(level);
+        TrainStationLayout.LotGeom g = link.destLot();
+        for (TrainSavedData.StationRecord s : data.allStations()) {
+            if (s.lot() != null && s.lot().centerX() == g.centerX() && s.lot().centerZ() == g.centerZ()) return;
+        }
+        data.putStation(new TrainSavedData.StationRecord(link.destTownId(), link.destTownName(), link.destTier(),
+                link.destTownCenter(), true, g, false, null, null));
     }
 
     private static void finishArrival(PendingArrival pa) {
         ServerLevel level = pa.level;
         try {
+            ensureStationRecord(level, pa.dest);
             // Ensure destination station chunk is fully generated & loaded
             level.getChunk(pa.destChunk.x, pa.destChunk.z);
             TrainStationLayout.LotGeom destLot = pa.dest.destLot();
@@ -814,7 +854,7 @@ public final class TrainService {
         } catch (RuntimeException e) {
             ProjectZero.LOGGER.error("Train arrival failed for {}: {}", pa.dest.destTownName(), e.toString(), e);
         } finally {
-            level.getChunkSource().removeRegionTicket(TRAIN_ARRIVAL_TICKET, pa.destChunk, 2, pa.destChunk);
+            level.getChunkSource().removeRegionTicket(TRAIN_ARRIVAL_TICKET, pa.destChunk, ARRIVAL_TICKET_RADIUS, pa.destChunk);
         }
     }
 

@@ -44,6 +44,14 @@ public final class TrainNetwork {
         SettlementPlan.BuildingLot stationLot = findTrainLot(plan);
         TrainStationLayout.LotGeom geom = stationLot != null ? TrainStationLayout.LotGeom.fromLot(stationLot) : null;
         TrainSavedData data = TrainSavedData.get(level);
+        if (geom != null) {   // drop the stand-in a train arrival registered for this same station
+            for (TrainSavedData.StationRecord s : data.allStations()) {
+                if (!s.townId().equals(town.id()) && s.lot() != null
+                        && s.lot().centerX() == geom.centerX() && s.lot().centerZ() == geom.centerZ()) {
+                    data.removeStation(s.townId());
+                }
+            }
+        }
         TrainSavedData.StationRecord existing = data.byTownId(town.id());
         if (existing != null && existing.linksResolved() && existing.hasStation() == (geom != null)) {
             return;

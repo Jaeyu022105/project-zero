@@ -40,9 +40,9 @@ public final class StationTemplate {
     public static final String STATION_MODERN = "station_modern";
 
     /** Lot sizes; must match the JSON written by tools/worldgen/stations.py (checked on load). */
-    public static final int HALT_OLD_W = 27, HALT_OLD_D = 18;
-    public static final int STATION_OLD_W = 47, STATION_OLD_D = 22;
-    public static final int STATION_MODERN_W = 51, STATION_MODERN_D = 27;
+    public static final int HALT_OLD_W = 27, HALT_OLD_D = 20;
+    public static final int STATION_OLD_W = 47, STATION_OLD_D = 24;
+    public static final int STATION_MODERN_W = 51, STATION_MODERN_D = 29;
     /** Long lots: the same station centred on a lot this much longer at EACH end, where the line runs on
      *  past lineside fences and signals into a tunnel mouth (stations.py LONG). Tried first by the planner. */
     public static final String LONG_SUFFIX = "_long";
@@ -67,6 +67,7 @@ public final class StationTemplate {
     public final List<int[]> machines;
     /** x0, z0, x1, z1 of the ticket-only area (platform + track). */
     public final int[] platformZone;
+    private int trackZ = 0;
 
     private StationTemplate(String id, int w, int h, int d, int yMin, BlockState[] palette, int[] cells,
                             List<GateCell> gate, List<int[]> ticketMasters, int[] guard, int[] gateTown,
@@ -152,6 +153,18 @@ public final class StationTemplate {
         }
         CACHE.put(id, t);
         return t;
+    }
+
+    /** The block a template cell holds (lot-local, unrotated), or null for "keep the world" / outside. */
+    public @Nullable BlockState localState(int x, int y, int z) {
+        if (x < 0 || x >= width || z < 0 || z >= depth || y < yMin || y >= yMin + height) return null;
+        int v = cells[((y - yMin) * depth + z) * width + x];
+        return v < 0 ? null : palette[v];
+    }
+
+    /** First row of the track bed (the train stands on z = trackZ .. trackZ + 4). */
+    public int trackZ() {
+        return trackZ;
     }
 
     // ------------------------------------------------------------------ building
@@ -241,11 +254,13 @@ public final class StationTemplate {
             seats.add(new Seat(a.get(0).getAsInt(), a.get(1).getAsInt(), a.get(2).getAsInt(),
                     look != null ? look : Direction.NORTH));
         }
-        return new StationTemplate(id, w, h, d, yMin, palette, cells, gate,
+        StationTemplate built = new StationTemplate(id, w, h, d, yMin, palette, cells, gate,
                 list(m.getAsJsonArray("ticket_masters")), ints(m.getAsJsonArray("guard")),
                 ints(m.getAsJsonArray("gate_town")), ints(m.getAsJsonArray("gate_platform")),
                 ints(m.getAsJsonArray("arrival")), seats, list(m.getAsJsonArray("machines")),
                 ints(m.getAsJsonArray("platform_zone")));
+        if (m.has("track_z")) built.trackZ = m.get("track_z").getAsInt();
+        return built;
     }
 
     private static int[] ints(JsonArray a) {

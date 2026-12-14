@@ -54,7 +54,7 @@ B = st  # plain block shorthand: B("bricks")
 
 # ======================================================================== shared track pieces
 def trench(t, x0, x1, zt, ballast="gravel", wall="stone_bricks", back=None):
-    """5-wide track trench z = zt..zt+4, rails at y-1 on zt+1 and zt+3, ballast at y-2."""
+    """5-wide track bed z = zt..zt+4, rails at y-1 on zt+1 and zt+3, ballast at y-2; open on the far side (zt+5, zt+6)."""
     for x in range(x0, x1 + 1):
         for z in range(zt, zt + 5):
             t.set(x, -2, z, B(ballast))
@@ -65,7 +65,16 @@ def trench(t, x0, x1, zt, ballast="gravel", wall="stone_bricks", back=None):
         t.set(x, -1, zt + 3, rail())
         for y in (-3, -2, -1):
             t.set(x, y, zt - 1, B(wall))      # platform face
-            t.set(x, y, zt + 5, B(back or wall))
+        # far side stays open, so the train stands on its rails in plain view instead of in a slot:
+        # a gravel cess at track level, one grassy step, then ground level (zt + 7)
+        t.set(x, -3, zt + 5, B("stone"))
+        t.set(x, -2, zt + 5, B(ballast))
+        t.set(x, -1, zt + 5, AIR)
+        t.set(x, 0, zt + 5, AIR)
+        t.set(x, -3, zt + 6, B("stone"))
+        t.set(x, -2, zt + 6, B("dirt"))
+        t.set(x, -1, zt + 6, B("grass_block"))
+        t.set(x, 0, zt + 6, AIR)
 
 
 def buffer_stop(t, x, zt, beam="red_concrete", frame="polished_blackstone", inward="east"):
@@ -299,7 +308,7 @@ def coupling(t, x, zt):
 
 # ======================================================================== Tier 2: old film-era station
 def station_old():
-    W, D = 47, 22
+    W, D = 47, 24
     t = Template("station_old", W, D, -3, 19)
     ZT = 15                     # trench z 15..19
     # ---- ground everywhere
@@ -320,10 +329,10 @@ def station_old():
     trench(t, 0, W - 1, ZT)
     # back retaining wall + hedge
     for x in range(W):
-        t.set(x, 0, ZT + 5, B("stone_bricks"))
-        t.set(x, 1, ZT + 5, B("stone_brick_wall"))
-        t.set(x, 0, ZT + 6, B("grass_block"))
-        t.set(x, 1, ZT + 6, st("azalea_leaves", persistent="true", distance=1, waterlogged="false")
+        t.set(x, 0, ZT + 7, B("stone_bricks"))
+        t.set(x, 1, ZT + 7, B("stone_brick_wall"))
+        t.set(x, 0, ZT + 8, B("grass_block"))
+        t.set(x, 1, ZT + 8, st("azalea_leaves", persistent="true", distance=1, waterlogged="false")
               if x % 7 else st("flowering_azalea_leaves", persistent="true", distance=1, waterlogged="false"))
     for x in (0, W - 1):
         buffer_stop(t, x, ZT)
@@ -596,7 +605,7 @@ def station_old():
 
 # ======================================================================== Tier 1: country halt
 def halt_old():
-    W, D = 27, 18
+    W, D = 27, 20
     t = Template("halt_old", W, D, -3, 10)
     ZT = 12
     for x in range(W):
@@ -610,8 +619,8 @@ def halt_old():
             t.set(x, 0, z, st("stripped_spruce_log", axis="x") if z == ZT - 1 else B("spruce_planks"))
     trench(t, 0, W - 1, ZT, wall="cobblestone", back="mossy_cobblestone")
     for x in range(W):
-        t.set(x, 0, ZT + 5, B("mossy_cobblestone"))
-        t.set(x, 1, ZT + 5, st("spruce_fence"))
+        t.set(x, 0, ZT + 7, B("mossy_cobblestone"))
+        t.set(x, 1, ZT + 7, st("spruce_fence"))
     for x in (0, W - 1):
         buffer_stop(t, x, ZT, beam="spruce_planks", frame="spruce_log")
 
@@ -835,7 +844,7 @@ def emu_car(t, x0, zt, n, nose, seats_a, seats_b, door_dxs, seat_dxs, panto=Fals
 
 
 def station_modern():
-    W, D = 51, 27
+    W, D = 51, 29
     t = Template("station_modern", W, D, -3, 12)
     ZT = 20
     Z0, Z1 = 4, 13
@@ -1063,19 +1072,19 @@ def station_modern():
             t.set(x, y, Z1, st("glass_pane"))
     # back sound wall + overhead line masts
     for x in range(W):
-        t.set(x, 0, ZT + 5, B("light_gray_concrete"))
-        t.set(x, 1, ZT + 5, B("light_gray_concrete"))
-        t.set(x, 2, ZT + 5, st("glass_pane"))
-        t.set(x, 3, ZT + 5, st("glass_pane"))
-        t.set(x, 0, ZT + 6, B("grass_block"))
-        t.set(x, 1, ZT + 6, st("azalea_leaves", persistent="true", distance=1, waterlogged="false"))
+        t.set(x, 0, ZT + 7, B("light_gray_concrete"))
+        t.set(x, 1, ZT + 7, B("light_gray_concrete"))
+        t.set(x, 2, ZT + 7, st("glass_pane"))
+        t.set(x, 3, ZT + 7, st("glass_pane"))
+        t.set(x, 0, ZT + 8, B("grass_block"))
+        t.set(x, 1, ZT + 8, st("azalea_leaves", persistent="true", distance=1, waterlogged="false"))
         t.set(x, 7, ZT + 2, st("chain", axis="x", waterlogged="false"))
     for mx in (2, 14, 25, 36, 48):
         for y in range(1, 8):
-            t.set(mx, y, ZT + 5, B("polished_andesite_wall") if False else st("andesite_wall"))
-        for z in range(ZT + 2, ZT + 5):
+            t.set(mx, y, ZT + 7, st("andesite_wall"))
+        for z in range(ZT + 2, ZT + 7):
             t.set(mx, 8, z, st("iron_bars"))
-        t.set(mx, 8, ZT + 5, st("andesite_wall"))
+        t.set(mx, 8, ZT + 7, st("andesite_wall"))
     for x in (0, W - 1):
         zc = ZT + 2
         for z in (zc - 1, zc, zc + 1):
@@ -1166,7 +1175,7 @@ def extend(t, ext, walls, portal, bore_top, fence):
                 L.set(x, 7, zc, st("chain", axis="x", waterlogged="false"))
             if d > 6:                   # lineside fences
                 L.set(x, 1, zt - 2, st(fence))
-                L.set(x, 1, zt + 6, st(fence))
+                L.set(x, 1, zt + 7, st(fence))
         # a signal a few blocks before the platform end, on the driver's side
         sxp = X(ext - 4)
         for y in range(1, 5):
@@ -1176,10 +1185,10 @@ def extend(t, ext, walls, portal, bore_top, fence):
         if modern:                      # one more overhead-line mast out on the open line
             mx = X(ext - 10)
             for y in range(1, 8):
-                L.set(mx, y, zt + 5, st("andesite_wall"))
-            for z in range(zt + 2, zt + 5):
+                L.set(mx, y, zt + 7, st("andesite_wall"))
+            for z in range(zt + 2, zt + 7):
                 L.set(mx, 8, z, st("iron_bars"))
-            L.set(mx, 8, zt + 5, st("andesite_wall"))
+            L.set(mx, 8, zt + 7, st("andesite_wall"))
         # the hill and the tunnel mouth (face at d = 5)
         face = 5
         for d in range(face + 1):
@@ -1191,11 +1200,11 @@ def extend(t, ext, walls, portal, bore_top, fence):
                     L.set(x, y, z, B("dirt"))
                 L.set(x, top, z, B("grass_block"))
             # the bore, lined in the portal stone
-            for z in range(zt - 1, zt + 6):
+            for z in range(zt - 1, zt + 8):
                 for y in range(-3, bore_top + 2):
-                    lining = z in (zt - 1, zt + 5) or y == bore_top + 1 or y <= -2
+                    lining = z in (zt - 1, zt + 7) or y == bore_top + 1 or y <= -2
                     if lining:
-                        L.set(x, y, z, B("gravel") if y == -2 and zt <= z <= zt + 4 else B(portal))
+                        L.set(x, y, z, B("gravel") if y == -2 and zt <= z <= zt + 6 else B(portal))
                     else:
                         L.set(x, y, z, AIR)
                 if zt <= z <= zt + 4:
@@ -1203,15 +1212,15 @@ def extend(t, ext, walls, portal, bore_top, fence):
                     if modern:
                         L.set(x, 7, zc, st("chain", axis="x", waterlogged="false"))
             if d <= 1:                  # darkness at the back so the tunnel reads as going on,
-                for z in range(zt, zt + 5):     # sealed with rock at the lot edge
+                for z in range(zt, zt + 7):     # sealed with rock at the lot edge
                     for y in range(-1, bore_top + 1):
                         L.set(x, y, z, B("black_concrete") if d == 1 else B("stone"))
         # portal face: a stone wall around the arch with a keystone and coping
         x = X(face)
-        for z in range(zt - 3, zt + 8):
+        for z in range(zt - 3, zt + 10):
             for y in range(0, bore_top + 4):
-                inside = zt <= z <= zt + 4 and y <= bore_top
-                corner = z in (zt, zt + 4) and y == bore_top
+                inside = zt <= z <= zt + 6 and y <= bore_top
+                corner = z in (zt, zt + 6) and y == bore_top
                 if inside and not corner:
                     continue
                 L.set(x, y, z, B(portal))

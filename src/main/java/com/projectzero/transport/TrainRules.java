@@ -42,7 +42,7 @@ public final class TrainRules {
     /** Maximum radius (blocks) around a station to search for an active ticket window or gate. */
     public static final int STATION_INTERACT_RADIUS = 28;
     /** Chunk search radius (chunks) for {@code findNearestMapStructure} when resolving up/down lines. */
-    public static final int LINE_SEARCH_RADIUS_CHUNKS = 300;
+    public static final int LINE_SEARCH_RADIUS_CHUNKS = 480;
 
     // ---- Carriage capacities ----
 

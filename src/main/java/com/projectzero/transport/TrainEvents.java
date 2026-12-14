@@ -46,9 +46,31 @@ public final class TrainEvents {
             event.setCanceled(true);
             return;
         }
-        if (TrainService.trySitInCarriage(sp, event.getPos())) {
+        if (TrainService.trySitInCarriage(sp, event.getPos()) || TrainRide.trySit(sp, event.getPos())) {
             event.setCancellationResult(InteractionResult.SUCCESS);
             event.setCanceled(true);
+        }
+    }
+
+    /** The moving train is scenery: nothing aboard can be broken. */
+    @SubscribeEvent
+    public static void onBreak(net.minecraftforge.event.level.BlockEvent.BreakEvent event) {
+        if (event.getLevel() instanceof net.minecraft.world.level.Level lvl && TrainRide.isJourney(lvl)) {
+            event.setCanceled(true);
+        }
+    }
+
+    @SubscribeEvent
+    public static void onPlace(net.minecraftforge.event.level.BlockEvent.EntityPlaceEvent event) {
+        if (event.getLevel() instanceof net.minecraft.world.level.Level lvl && TrainRide.isJourney(lvl)) {
+            event.setCanceled(true);
+        }
+    }
+
+    @SubscribeEvent
+    public static void onPlayerLogin(PlayerEvent.PlayerLoggedInEvent event) {
+        if (event.getEntity() instanceof ServerPlayer sp) {
+            TrainRide.onLogin(sp);
         }
     }
 
