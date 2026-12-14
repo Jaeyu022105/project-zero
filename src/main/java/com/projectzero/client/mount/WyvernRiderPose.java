@@ -34,25 +34,37 @@ public final class WyvernRiderPose {
         float pt = event.getPartialTick();
         float heading;
         Quaternionf tilt;
-        if (player.getVehicle() instanceof YoungWyvernEntity wyvern) {
+        net.minecraft.world.entity.Entity mount = player.getVehicle();
+        if (mount instanceof YoungWyvernEntity wyvern) {
             heading = Mth.rotLerp(pt, wyvern.yBodyRotO, wyvern.yBodyRot);
             tilt = wyvern.bodyTilt(pt, heading);
-        } else if (player.getVehicle() instanceof com.projectzero.mobs.drake.AbstractWyrmEntity wyrm) {
+        } else if (mount instanceof com.projectzero.mobs.drake.AbstractWyrmEntity wyrm) {
             heading = Mth.rotLerp(pt, wyrm.yBodyRotO, wyrm.yBodyRot);
             tilt = wyrm.bodyTilt(pt, heading);
         } else {
             return;
         }
-        if (tilt.x == 0.0F && tilt.y == 0.0F && tilt.z == 0.0F) return;
-        // World rotation = Ry(-heading) * tilt * Ry(heading), around the hips on the saddle.
-        Quaternionf world = new Quaternionf().rotationY(-heading * Mth.DEG_TO_RAD).mul(tilt)
-                .rotateY(heading * Mth.DEG_TO_RAD);
+        org.joml.Matrix4f body = RiderSync.delta(mount);
+        boolean tilted = tilt.x != 0.0F || tilt.y != 0.0F || tilt.z != 0.0F;
+        if (!tilted && body == null) return;
         PoseStack ps = event.getPoseStack();
         ps.pushPose();
         PUSHED.add(player.getId());
-        ps.translate(0.0F, HIPS, 0.0F);
-        ps.mulPose(world);
-        ps.translate(0.0F, -HIPS, 0.0F);
+        if (body != null) {
+            // Ride the animated body (wingbeat heave, bank, pitch): its move from rest, about the mount's origin.
+            net.minecraft.world.phys.Vec3 o = player.getPosition(pt).subtract(mount.getPosition(pt));
+            ps.translate(-o.x, -o.y, -o.z);
+            ps.mulPose(body);
+            ps.translate(o.x, o.y, o.z);
+        }
+        if (tilted) {
+            // World rotation = Ry(-heading) * tilt * Ry(heading), around the hips on the saddle.
+            Quaternionf world = new Quaternionf().rotationY(-heading * Mth.DEG_TO_RAD).mul(tilt)
+                    .rotateY(heading * Mth.DEG_TO_RAD);
+            ps.translate(0.0F, HIPS, 0.0F);
+            ps.mulPose(world);
+            ps.translate(0.0F, -HIPS, 0.0F);
+        }
     }
 
     @SubscribeEvent(priority = EventPriority.HIGH)

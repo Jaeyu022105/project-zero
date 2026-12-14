@@ -38,6 +38,8 @@ public class YoungWyvernRenderer extends MobRenderer<YoungWyvernEntity, YoungWyv
             public void render(PoseStack poseStack, MultiBufferSource buffer, int packedLight,
                                YoungWyvernEntity entity, float limbSwing, float limbSwingAmount,
                                float partialTick, float ageInTicks, float netHeadYaw, float headPitch) {
+                com.projectzero.client.mount.RiderSync.capture(entity, poseStack,
+                        this.getParentModel().root(), this.getParentModel().bodyPart());
                 if (!WingtipTrailRenderer.isWorldEntityRenderActive()) return;
                 Vec3 camPos = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
                 this.getParentModel().recordWorldWingtips(entity, poseStack, camPos, System.nanoTime());
@@ -49,6 +51,7 @@ public class YoungWyvernRenderer extends MobRenderer<YoungWyvernEntity, YoungWyv
     public void render(YoungWyvernEntity entity, float entityYaw, float partialTick, PoseStack poseStack,
                        MultiBufferSource buffer, int packedLight) {
         this.shadowRadius = 1.6F * entity.growthScale();
+        com.projectzero.client.mount.RiderSync.begin(entity, poseStack);
         super.render(entity, entityYaw, partialTick, poseStack, buffer, packedLight);
     }
 

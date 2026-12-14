@@ -214,12 +214,6 @@ public final class ModCreativeTabs {
                         output.accept(ModMaterials.DRAKE_SCALE.get());
                         output.accept(ModMaterials.SERPENT_SCALE.get());
                         output.accept(ModItems.WYVERN_SADDLE.get());
-                        output.accept(ModItems.GLOOMHOLLOW_WYVERN_EGG.get());
-                        output.accept(ModItems.REEDMIRE_WYVERN_EGG.get());
-                        output.accept(ModItems.RIMECREST_WYVERN_EGG.get());
-                        output.accept(ModItems.CRAGBACK_DRAKE_EGG.get());
-                        output.accept(ModItems.CINDERHORN_DRAKE_EGG.get());
-                        output.accept(ModItems.STORMTHREAD_SERPENT_EGG.get());
                         output.accept(ModItems.WYVERNHIDE_HELMET.get());
                         output.accept(ModItems.WYVERNHIDE_CHESTPLATE.get());
                         output.accept(ModItems.WYVERNHIDE_LEGGINGS.get());

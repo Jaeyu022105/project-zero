@@ -37,7 +37,7 @@ public final class WyvernCommands {
                         .then(Commands.literal("grow")
                                 .then(Commands.argument("stage", StringArgumentType.word())
                                         .suggests((c, b) -> SharedSuggestionProvider.suggest(
-                                                Arrays.stream(WyvernGrowthStage.values()).map(WyvernGrowthStage::id), b))
+                                                java.util.stream.Stream.of("hatchling", "young", "juvenile", "adult"), b))
                                         .executes(ctx -> growLookedAt(ctx.getSource(),
                                                 StringArgumentType.getString(ctx, "stage")))))
                         .then(Commands.literal("info")
@@ -48,7 +48,7 @@ public final class WyvernCommands {
         ServerPlayer player = source.getPlayerOrException();
         YoungWyvernEntity wyvern = findLookedAtWyvern(player, 24.0);
         if (wyvern == null) {
-            // The new kinds (§26d) answer to /pz wyrm; forward so either command works on them.
+            // The new kinds (§26d) share this command: hand them to WyrmCommands.
             if (com.projectzero.mobs.drake.WyrmCommands.findLookedAtWyrm(player, 32.0) != null) {
                 return com.projectzero.mobs.drake.WyrmCommands.tameLookedAt(source);
             }
@@ -95,6 +95,9 @@ public final class WyvernCommands {
         ServerPlayer player = source.getPlayerOrException();
         YoungWyvernEntity wyvern = findLookedAtWyvern(player, 24.0);
         if (wyvern == null) {
+            if (com.projectzero.mobs.drake.WyrmCommands.findLookedAtWyrm(player, 32.0) != null) {
+                return com.projectzero.mobs.drake.WyrmCommands.inspectLookedAt(source);
+            }
             source.sendFailure(Component.translatable("command.projectzero.wyvern.none"));
             return 0;
         }

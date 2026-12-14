@@ -23,12 +23,31 @@ public class WyrmRenderer extends MobRenderer<AbstractWyrmEntity, WyrmModel> {
         this.rig = rig;
         this.texture = ProjectZero.id("textures/entity/wyrm/" + rig.id() + ".png");
         RenderType glow = RenderType.eyes(ProjectZero.id("textures/entity/wyrm/" + rig.id() + "_glow.png"));
+        // Measures the animated body each frame so the rider moves with it (client/mount/RiderSync).
+        this.addLayer(new net.minecraft.client.renderer.entity.layers.RenderLayer<>(this) {
+            @Override
+            public void render(PoseStack poseStack, net.minecraft.client.renderer.MultiBufferSource buffer, int packedLight,
+                               AbstractWyrmEntity entity, float limbSwing, float limbSwingAmount, float partialTick,
+                               float ageInTicks, float netHeadYaw, float headPitch) {
+                if (entity.isVehicle()) {
+                    com.projectzero.client.mount.RiderSync.capture(entity, poseStack,
+                            this.getParentModel().root(), this.getParentModel().bodyPart());
+                }
+            }
+        });
         this.addLayer(new EyesLayer<>(this) {
             @Override
             public RenderType renderType() {
                 return glow;
             }
         });
+    }
+
+    @Override
+    public void render(AbstractWyrmEntity entity, float entityYaw, float partialTick, PoseStack poseStack,
+                       net.minecraft.client.renderer.MultiBufferSource buffer, int packedLight) {
+        if (entity.isVehicle()) com.projectzero.client.mount.RiderSync.begin(entity, poseStack);
+        super.render(entity, entityYaw, partialTick, poseStack, buffer, packedLight);
     }
 
     @Override

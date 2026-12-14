@@ -115,6 +115,11 @@ public abstract class AbstractWyrmEntity extends Monster implements EnemyAttackM
             SynchedEntityData.defineId(AbstractWyrmEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<BlockPos> DATA_HABIT_LOOK_POS =
             SynchedEntityData.defineId(AbstractWyrmEntity.class, EntityDataSerializers.BLOCK_POS);
+    // Ember-Wyvern-style taming (owner 2026-12-14: tame, grow and ride them like the young wyvern).
+    private static final EntityDataAccessor<Integer> DATA_CALM_TICKS =
+            SynchedEntityData.defineId(AbstractWyrmEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Boolean> DATA_SITTING =
+            SynchedEntityData.defineId(AbstractWyrmEntity.class, EntityDataSerializers.BOOLEAN);
 
     /** Growth stages for the new kinds, as fractions of the adult size (owner 2026-12-14: tame and grow them). */
     public enum Growth {
@@ -128,6 +133,20 @@ public abstract class AbstractWyrmEntity extends Monster implements EnemyAttackM
                 case YOUNG -> JUVENILE;
                 case JUVENILE, ADULT -> ADULT;
             };
+        }
+        /** Growth ticks at which a tamed, fed wyrm reaches this stage (Ember Wyvern clock: adult in 3 days). */
+        public int ticks() {
+            return switch (this) {
+                case HATCHLING -> 0;
+                case YOUNG -> com.projectzero.mobs.wyvern.WyvernRules.GROWTH_JUVENILE_TICKS / 3;
+                case JUVENILE -> com.projectzero.mobs.wyvern.WyvernRules.GROWTH_JUVENILE_TICKS;
+                case ADULT -> com.projectzero.mobs.wyvern.WyvernRules.GROWTH_ADULT_TICKS;
+            };
+        }
+        public static Growth fromTicks(int ticks) {
+            Growth out = HATCHLING;
+            for (Growth g : values()) if (ticks >= g.ticks()) out = g;
+            return out;
         }
         public static @Nullable Growth byId(String id) {
             for (Growth g : values()) if (g.id.equalsIgnoreCase(id)) return g;
@@ -147,6 +166,10 @@ public abstract class AbstractWyrmEntity extends Monster implements EnemyAttackM
     // Growth-over-time & nest-guarding persistence.
     private long lastFedDay = -1L;
     private int fedDaysCount = 0;
+    private int growthTicks = Growth.ADULT.ticks();
+    private int fedTicks = 0;
+    private int trustRequired = 0;
+    private int calmRetryCooldown = 0;
     private @Nullable BlockPos nestPos = null;
     private int habitDuration = 0;
 
@@ -197,6 +220,8 @@ public abstract class AbstractWyrmEntity extends Monster implements EnemyAttackM
         builder.define(DATA_OWNER, java.util.Optional.empty());
         builder.define(DATA_GROWTH, Growth.ADULT.ordinal());
         builder.define(DATA_SADDLED, false);
+        builder.define(DATA_CALM_TICKS, 0);
+        builder.define(DATA_SITTING, false);
         builder.define(DATA_FLIGHT_STAMINA, WyrmRiding.MAX_FLIGHT_STAMINA);
         builder.define(DATA_RIDDEN_FLYING, false);
         builder.define(DATA_FREE_FLIGHT, false);
@@ -225,6 +250,11 @@ public abstract class AbstractWyrmEntity extends Monster implements EnemyAttackM
     /** Tames this wyrm to {@code player}: it stops hunting players, follows them and never despawns. */
     public void tameTo(Player player) {
         this.entityData.set(DATA_OWNER, java.util.Optional.of(player.getUUID()));
+        this.entityData.set(DATA_CALM_TICKS, 0);
+        this.entityData.set(DATA_SITTING, false);
+        this.fedTicks = Math.max(this.fedTicks, com.projectzero.mobs.wyvern.WyvernRules.FED_TICKS_PER_MEAT);
+        this.attackController.reset();
+        this.getNavigation().stop();
         this.setTarget(null);
         this.setLastHurtByMob(null);
         this.setPersistenceRequired();
@@ -238,7 +268,102 @@ public abstract class AbstractWyrmEntity extends Monster implements EnemyAttackM
     /** Sets the growth stage; size (hitbox and model) follows through the SCALE attribute. */
     public void setGrowth(Growth g) {
         this.entityData.set(DATA_GROWTH, g.ordinal());
+        // Natural growth carries on from the start of this stage.
+        if (Growth.fromTicks(growthTicks) != g) growthTicks = g.ticks();
         applySize();
+    }
+
+    public int growthTicks() { return growthTicks; }
+
+    /** 0..1 from hatchling to adult. */
+    public float growthProgress() {
+        return Mth.clamp(growthTicks / (float) Growth.ADULT.ticks(), 0.0F, 1.0F);
+    }
+
+    public int calmTicks() { return this.entityData.get(DATA_CALM_TICKS); }
+    public boolean isCalm() { return !isTamed() && calmTicks() > 0; }
+    public boolean isSitting() { return this.entityData.get(DATA_SITTING); }
+
+    public void setSitting(boolean sitting) {
+        this.entityData.set(DATA_SITTING, sitting);
+        if (sitting) {
+            this.getNavigation().stop();
+            this.setTarget(null);
+            this.attackController.reset();
+        }
+    }
+
+    /** Feedings a calm young one needs before it is tamed (rolled once, like the Ember Wyvern's 4-6). */
+    public int trustRequired() {
+        if (trustRequired <= 0) {
+            trustRequired = com.projectzero.mobs.wyvern.WyvernRules.TAME_FEEDINGS_MIN + this.random.nextInt(
+                    com.projectzero.mobs.wyvern.WyvernRules.TAME_FEEDINGS_MAX - com.projectzero.mobs.wyvern.WyvernRules.TAME_FEEDINGS_MIN + 1);
+        }
+        return trustRequired;
+    }
+
+    /** Wild adults are never tamed, exactly like wild adult Ember Wyverns. */
+    public boolean isWildAdult() {
+        return !isTamed() && growth() == Growth.ADULT;
+    }
+
+    /** Raw beast meat (the Ember Wyvern's food) or this kind's favourite food. */
+    public boolean isTamingFood(ItemStack stack) {
+        return com.projectzero.mobs.wyvern.WyvernRules.isTamingMeat(stack) || WyrmRules.isFavouriteFood(kind, stack);
+    }
+
+    private void enterCalm(@Nullable Player subduer) {
+        this.entityData.set(DATA_CALM_TICKS, com.projectzero.mobs.wyvern.WyvernRules.TAME_CALM_TICKS);
+        this.setTarget(null);
+        this.attackController.reset();
+        this.getNavigation().stop();
+        if (this.level() instanceof ServerLevel sl) {
+            sl.sendParticles(ParticleTypes.CLOUD, getX(), getY() + 0.8, getZ(),
+                    12, getBbWidth() * 0.4, 0.35, getBbWidth() * 0.4, 0.03);
+            sl.playSound(null, blockPosition(), SoundEvents.ENDER_DRAGON_GROWL, SoundSource.NEUTRAL, 0.6F, 1.4F);
+        }
+        if (subduer != null) {
+            subduer.displayClientMessage(Component.translatable("notice.projectzero.wyvern.calm")
+                    .withStyle(ChatFormatting.AQUA), true);
+        }
+    }
+
+    /** Ember-Wyvern clock: calm countdown, and growth while fed (pauses when hungry). Server side. */
+    private void tickTaming() {
+        if (calmRetryCooldown > 0) calmRetryCooldown--;
+        int calm = calmTicks();
+        if (calm > 0) {
+            if (isTamed()) {
+                this.entityData.set(DATA_CALM_TICKS, 0);
+            } else {
+                this.entityData.set(DATA_CALM_TICKS, calm - 1);
+                this.setTarget(null);
+                this.getNavigation().stop();
+            }
+        }
+        if (isSitting()) {
+            this.getNavigation().stop();
+        }
+        if (isTamed() && growth() != Growth.ADULT && fedTicks > 0) {
+            fedTicks--;
+            addGrowthTicks(1, true);
+        }
+    }
+
+    private void addGrowthTicks(int amount, boolean announce) {
+        Growth before = growth();
+        growthTicks = Math.min(Growth.ADULT.ticks(), growthTicks + amount);
+        Growth after = Growth.fromTicks(growthTicks);
+        if (after.ordinal() > before.ordinal()) {
+            this.entityData.set(DATA_GROWTH, after.ordinal());
+            applySize();
+            this.level().playSound(null, blockPosition(), SoundEvents.PLAYER_LEVELUP, SoundSource.NEUTRAL, 0.7F, 1.2F);
+            Player o = owner();
+            if (announce && o != null) {
+                o.displayClientMessage(Component.literal(kind.displayName() + " grew to "
+                        + after.id + "!").withStyle(ChatFormatting.AQUA), false);
+            }
+        }
     }
 
     /** Adult size for the kind (WyrmRules.adultSize) times the growth stage, on the SCALE attribute. */
@@ -258,6 +383,11 @@ public abstract class AbstractWyrmEntity extends Monster implements EnemyAttackM
         tag.putInt("WyrmTrust", trust());
         tag.putLong("WyrmFedDay", lastFedDay);
         tag.putInt("WyrmFedDays", fedDaysCount);
+        tag.putInt("WyrmGrowthTicks", growthTicks);
+        tag.putInt("WyrmFedTicks", fedTicks);
+        tag.putInt("WyrmTrustRequired", trustRequired);
+        tag.putInt("WyrmCalmTicks", calmTicks());
+        tag.putBoolean("WyrmSitting", isSitting());
         if (nestPos != null) {
             tag.putInt("WyrmNestX", nestPos.getX());
             tag.putInt("WyrmNestY", nestPos.getY());
@@ -270,7 +400,12 @@ public abstract class AbstractWyrmEntity extends Monster implements EnemyAttackM
         super.readAdditionalSaveData(tag);
         if (tag.hasUUID("WyrmOwner")) this.entityData.set(DATA_OWNER, java.util.Optional.of(tag.getUUID("WyrmOwner")));
         Growth g = tag.contains("WyrmGrowth") ? Growth.byId(tag.getString("WyrmGrowth")) : null;
+        if (tag.contains("WyrmGrowthTicks")) this.growthTicks = tag.getInt("WyrmGrowthTicks");
         setGrowth(g != null ? g : Growth.ADULT);
+        this.fedTicks = tag.getInt("WyrmFedTicks");
+        this.trustRequired = tag.getInt("WyrmTrustRequired");
+        this.entityData.set(DATA_CALM_TICKS, tag.getInt("WyrmCalmTicks"));
+        this.entityData.set(DATA_SITTING, tag.getBoolean("WyrmSitting"));
         setSaddled(tag.getBoolean("WyrmSaddled"));
         setTrust(tag.getInt("WyrmTrust"));
         this.lastFedDay = tag.contains("WyrmFedDay") ? tag.getLong("WyrmFedDay") : -1L;
@@ -294,6 +429,7 @@ public abstract class AbstractWyrmEntity extends Monster implements EnemyAttackM
     @Override
     public void setTarget(@Nullable net.minecraft.world.entity.LivingEntity target) {
         if (isTamed() && target instanceof Player) target = null;
+        if (isSitting() || isCalm()) target = null;
         super.setTarget(target);
     }
 
@@ -309,14 +445,14 @@ public abstract class AbstractWyrmEntity extends Monster implements EnemyAttackM
 
         @Override
         public boolean canUse() {
-            if (wyrm.isVehicle()) return false;
+            if (wyrm.isVehicle() || wyrm.isSitting()) return false;
             Player o = wyrm.owner();
             return o != null && !o.isSpectator() && wyrm.getTarget() == null && wyrm.distanceToSqr(o) > 64.0;
         }
 
         @Override
         public boolean canContinueToUse() {
-            if (wyrm.isVehicle()) return false;
+            if (wyrm.isVehicle() || wyrm.isSitting()) return false;
             Player o = wyrm.owner();
             return o != null && wyrm.getTarget() == null && wyrm.distanceToSqr(o) > 16.0;
         }
@@ -376,6 +512,30 @@ public abstract class AbstractWyrmEntity extends Monster implements EnemyAttackM
     }
 
     /** Pushes the server's current {@link SurfaceFrame} normal &amp; attachment flag into synched entity data. */
+    /** The support side of the wall/ceiling the ridden climber clings to, for WyvernControlPacket. */
+    public byte riderSurfaceByte() {
+        if (!surfaceFrame.isAttached() || !surfaceFrame.isOnWallOrCeiling() || surfaceFrame.supportDirection() == null) {
+            return com.projectzero.network.WyvernControlPacket.NO_SURFACE;
+        }
+        return (byte) surfaceFrame.supportDirection().ordinal();
+    }
+
+    /** Server: the rider's client says which surface the mount clings to (it moves the mount itself). */
+    public void applyRiderSurface(byte surface) {
+        if (!kind.canClimb()) return;
+        if (surface < 0 || surface >= net.minecraft.core.Direction.values().length) {
+            if (surfaceFrame.isAttached()) surfaceFrame.detach();
+            this.setNoGravity(false);
+        } else {
+            net.minecraft.core.Direction d = net.minecraft.core.Direction.values()[surface];
+            surfaceFrame.attach(this.blockPosition().relative(d), d);
+            this.setNoGravity(true);
+            this.fallDistance = 0.0F;
+            setMoveState(WyrmKind.MoveState.CLIMBING);
+        }
+        syncSurfaceFrame();
+    }
+
     public void syncSurfaceFrame() {
         Vec3 n = surfaceFrame.targetNormal();
         this.entityData.set(DATA_SURF_NX, (float) n.x);
@@ -401,6 +561,10 @@ public abstract class AbstractWyrmEntity extends Monster implements EnemyAttackM
         SpawnGroupData res = super.finalizeSpawn(level, difficulty, spawnType, groupData);
         this.setWingReach(kind.defaultWingReach());
         MobScaling.apply(this, kind.rank(), kind.rank().minLevel());
+        // A spawn egg gives a wild young one, like the Ember Wyvern's egg, so it can be tamed and raised.
+        if (spawnType == MobSpawnType.SPAWN_EGG && kind.bodyPlan() != WyrmKind.BodyPlan.SERPENT) {
+            setGrowth(Growth.YOUNG);
+        }
         if ((spawnType == MobSpawnType.NATURAL || spawnType == MobSpawnType.CHUNK_GENERATION)
                 && level.getLevel() instanceof ServerLevel sl) {
             WyrmTrust.tryPlaceNaturalNest(sl, this);
@@ -411,7 +575,17 @@ public abstract class AbstractWyrmEntity extends Monster implements EnemyAttackM
     @Override
     public void aiStep() {
         super.aiStep();
-        if (this.level().isClientSide()) {
+        if (this.level().isClientSide() && this.isControlledByLocalInstance() && kind.canClimb()) {
+            // The local rider steers the climb: keep our own frame (sent to the server in WyvernControlPacket).
+            surfaceFrame.tickSmooth();
+            riding.syncFromServer(
+                    this.entityData.get(DATA_RIDDEN_FLYING),
+                    this.entityData.get(DATA_FREE_FLIGHT),
+                    this.entityData.get(DATA_FLIGHT_PITCH),
+                    this.entityData.get(DATA_FLIGHT_ROLL),
+                    this.entityData.get(DATA_FLIGHT_SPEED));
+            tickSpringChain();
+        } else if (this.level().isClientSide()) {
             surfaceFrame.syncFromServer(
                     this.entityData.get(DATA_SURF_NX),
                     this.entityData.get(DATA_SURF_NY),
@@ -442,6 +616,7 @@ public abstract class AbstractWyrmEntity extends Monster implements EnemyAttackM
                 }
             }
             trustController.tickServer();
+            tickTaming();
             tickSpringChain();
             attackController.tick();
         }
@@ -459,8 +634,7 @@ public abstract class AbstractWyrmEntity extends Monster implements EnemyAttackM
     public boolean canBeSaddled() {
         if (kind.bodyPlan() == WyrmKind.BodyPlan.SERPENT) return false;
         if (!isTamed()) return false;
-        Growth g = growth();
-        return g == Growth.JUVENILE || g == Growth.ADULT;
+        return growth() != Growth.HATCHLING;    // like the Ember Wyvern: young ones ride (ground and glides)
     }
 
     public boolean canBeRidden() {
@@ -503,9 +677,29 @@ public abstract class AbstractWyrmEntity extends Monster implements EnemyAttackM
 
     public Vec3 riderSeat(float partial) {
         double x = Mth.lerp(partial, this.xo, this.getX());
-        double y = Mth.lerp(partial, this.yo, this.getY()) + this.getBbHeight() * 0.72;
+        double y = Mth.lerp(partial, this.yo, this.getY()) + this.getBbHeight() * SEAT_HEIGHT;
         double z = Mth.lerp(partial, this.zo, this.getZ());
-        return new Vec3(x, y, z);
+        Vec3 fwd = new Vec3(0, 0, seatForward() * this.getScale()).yRot(-Mth.rotLerp(partial, this.yBodyRotO, this.yBodyRot) * Mth.DEG_TO_RAD);
+        return new Vec3(x + fwd.x, y, z + fwd.z);
+    }
+
+    /**
+     * The saddle sits on top of the back, over the middle of the torso (owner playtest 2026-12-14: the
+     * rider sat sunk into the body and too far back). The model's back stands at 85% of the hitbox
+     * (tools/mobs/wyrms.py fits each rig so); the torso middle is (depth/2 - 8) px ahead of the origin,
+     * times the rig's scale.
+     */
+    private static final float SEAT_HEIGHT = 0.87F;
+
+    private float seatForward() {
+        return switch (kind) {
+            case GLOOMHOLLOW_WYVERN -> 0.0F;
+            case REEDMIRE_WYVERN -> 0.114F;
+            case RIMECREST_WYVERN -> 0.059F;
+            case CRAGBACK_DRAKE -> 0.187F;
+            case CINDERHORN_DRAKE -> 0.272F;
+            default -> 0.0F;
+        };
     }
 
     public void applyRiderControls(boolean flap, boolean brake, float lookYaw, float lookPitch, float roll) {
@@ -604,7 +798,18 @@ public abstract class AbstractWyrmEntity extends Monster implements EnemyAttackM
     @Override
     protected Vec3 getPassengerAttachmentPoint(Entity passenger, EntityDimensions dims, float scale) {
         float s = this.getScale();
-        return new Vec3(0.0, dims.height() * 0.72, -0.18 * s);
+        return new Vec3(0.0, dims.height() * SEAT_HEIGHT, seatForward() * s);
+    }
+
+    @Override
+    protected void addPassenger(Entity passenger) {
+        super.addPassenger(passenger);
+        // Mounting starts from the ground pose; the rider can walk it back onto a wall.
+        if (!this.level().isClientSide() && surfaceFrame.isAttached()) {
+            surfaceFrame.detach();
+            this.setNoGravity(false);
+            syncSurfaceFrame();
+        }
     }
 
     @Override
@@ -638,9 +843,36 @@ public abstract class AbstractWyrmEntity extends Monster implements EnemyAttackM
 
     @Override
     public boolean hurt(DamageSource source, float amount) {
+        boolean wasCalm = isCalm();
+        float prevHealth = this.getHealth();
         boolean res = super.hurt(source, amount);
-        if (res && !this.level().isClientSide() && source.getEntity() instanceof Player attacker) {
-            trustController.onHurtByPlayer(attacker);
+        if (!res || this.level().isClientSide()) return res;
+        Entity attacker = source.getEntity();
+        if (!isTamed() && isAlive()) {
+            // The Ember Wyvern's way: beat a wild young one down below a third of its health and it calms
+            // for 20 s; hitting it while calm breaks the calm and the feedings so far.
+            if (wasCalm) {
+                setTrust(0);
+                this.entityData.set(DATA_CALM_TICKS, 0);
+                this.calmRetryCooldown = com.projectzero.mobs.wyvern.WyvernRules.TAME_CALM_RETRY_COOLDOWN;
+                if (this.level() instanceof ServerLevel sl) {
+                    sl.sendParticles(ParticleTypes.ANGRY_VILLAGER, getX(), getY() + getBbHeight() * 0.7, getZ(),
+                            6, 0.5, 0.4, 0.5, 0.02);
+                }
+                if (attacker instanceof Player p) {
+                    p.displayClientMessage(Component.translatable("notice.projectzero.wyvern.calm_broken")
+                            .withStyle(ChatFormatting.RED), true);
+                    if (!p.isCreative() && !p.isSpectator()) this.setTarget(p);
+                }
+            } else if (!isWildAdult() && calmRetryCooldown <= 0) {
+                float threshold = this.getMaxHealth() * com.projectzero.mobs.wyvern.WyvernRules.TAME_CALM_HEALTH_FRACTION;
+                if (this.getHealth() <= threshold && (prevHealth > threshold || attacker instanceof Player)) {
+                    enterCalm(attacker instanceof Player p ? p : null);
+                }
+            }
+        } else if (isTamed() && isSitting() && attacker instanceof LivingEntity living
+                && !living.getUUID().equals(ownerId())) {
+            setSitting(false);
         }
         return res;
     }
@@ -709,118 +941,144 @@ public abstract class AbstractWyrmEntity extends Monster implements EnemyAttackM
         tailPitch[0] = Mth.lerp(0.42F, tailPitch[0], leadPitch);
     }
 
+    /**
+     * The Ember Wyvern's interactions, one for one (owner 2026-12-14: "should be like the young wyvern"):
+     * wild adults refuse food and saddles; a wild young one takes food only while calm and is tamed after
+     * 4-6 feedings; the owner feeds to heal and speed growth, saddles with a Wyvern Saddle, unsaddles with
+     * shears, sneaks with an empty hand to sit or stand, and uses it to mount.
+     */
     @Override
     protected InteractionResult mobInteract(Player player, InteractionHand hand) {
         if (hand != InteractionHand.MAIN_HAND) return InteractionResult.PASS;
-        ItemStack held = player.getItemInHand(hand);
+        ItemStack stack = player.getItemInHand(hand);
+        boolean client = this.level().isClientSide();
 
-        // 1. Wild YOUNG / JUVENILE trust taming (food or empty-hand touch at 100 trust).
+        if (isWildAdult()) {
+            if (!client && (isTamingFood(stack) || stack.getItem() instanceof WyvernSaddleItem)) {
+                player.displayClientMessage(Component.translatable("notice.projectzero.wyvern.wild_adult_reject")
+                        .withStyle(ChatFormatting.RED), true);
+                return InteractionResult.CONSUME;
+            }
+            return super.mobInteract(player, hand);
+        }
+
         if (!isTamed()) {
-            if (!this.level().isClientSide() && trustController.handleWildInteract(player, held)) {
-                return InteractionResult.SUCCESS;
+            if (!isTamingFood(stack)) return super.mobInteract(player, hand);
+            if (client) return InteractionResult.SUCCESS;
+            if (!isCalm()) {
+                player.displayClientMessage(Component.translatable("notice.projectzero.wyvern.too_hostile")
+                        .withStyle(ChatFormatting.GRAY), true);
+                return InteractionResult.CONSUME;
             }
-            if (trustController.canBuildTrust() && (WyrmRules.isFavouriteFood(kind, held) || (trust() >= WyrmRules.TRUST_MAX && held.isEmpty()))) {
-                return InteractionResult.sidedSuccess(this.level().isClientSide());
-            }
-            return InteractionResult.PASS;
-        }
-
-        // Only the owner interacts with a tamed wyrm.
-        if (!player.getUUID().equals(ownerId())) return InteractionResult.PASS;
-
-        // 2. Equip Wyvern Saddle.
-        if (held.getItem() instanceof WyvernSaddleItem) {
-            if (kind.bodyPlan() == WyrmKind.BodyPlan.SERPENT) {
-                if (!this.level().isClientSide()) {
-                    player.displayClientMessage(Component.literal("Stormthread Serpents cannot be saddled.").withStyle(ChatFormatting.GRAY), true);
-                }
-                return InteractionResult.sidedSuccess(this.level().isClientSide());
-            }
-            if (!canBeSaddled()) {
-                if (!this.level().isClientSide()) {
-                    player.displayClientMessage(Component.literal(kind.displayName() + " is still too small to wear a saddle.").withStyle(ChatFormatting.GRAY), true);
-                }
-                return InteractionResult.sidedSuccess(this.level().isClientSide());
-            }
-            if (!isSaddled()) {
-                if (!this.level().isClientSide()) {
-                    setSaddled(true);
-                    if (!player.getAbilities().instabuild) held.shrink(1);
-                    this.level().playSound(null, this.blockPosition(), SoundEvents.HORSE_SADDLE, SoundSource.NEUTRAL, 0.9F, 1.0F);
-                }
-                return InteractionResult.sidedSuccess(this.level().isClientSide());
-            }
-        }
-
-        // 3. Shears remove saddle.
-        if (held.is(Items.SHEARS) && isSaddled()) {
-            if (!this.level().isClientSide()) {
-                setSaddled(false);
-                if (this.isVehicle()) this.ejectPassengers();
-                ItemStack drop = new ItemStack(ModItems.WYVERN_SADDLE.get());
-                if (!player.getInventory().add(drop)) {
-                    player.drop(drop, false);
-                }
-                this.level().playSound(null, this.blockPosition(), SoundEvents.SHEEP_SHEAR, SoundSource.NEUTRAL, 0.85F, 1.0F);
-            }
-            return InteractionResult.sidedSuccess(this.level().isClientSide());
-        }
-
-        // 4. Favourite food feeding: heals & counts toward 2-day growth per stage (Task 2).
-        if (WyrmRules.isFavouriteFood(kind, held)) {
-            if (!this.level().isClientSide()) {
-                if (!player.getAbilities().instabuild) held.shrink(1);
-                this.heal(8.0F);
-                this.level().playSound(null, this.blockPosition(), SoundEvents.GENERIC_EAT, SoundSource.NEUTRAL, 0.9F, 0.95F);
+            if (!player.getAbilities().instabuild) stack.shrink(1);
+            int next = trust() + 1;
+            int required = trustRequired();
+            setTrust(next);
+            this.entityData.set(DATA_CALM_TICKS, com.projectzero.mobs.wyvern.WyvernRules.TAME_CALM_TICKS);
+            this.heal(com.projectzero.mobs.wyvern.WyvernRules.TAME_FEED_HEAL);
+            this.level().playSound(null, blockPosition(), SoundEvents.GENERIC_EAT, SoundSource.NEUTRAL,
+                    0.9F, 0.95F + this.random.nextFloat() * 0.15F);
+            if (next >= required) {
+                tameTo(player);
+                setHealth(getMaxHealth());
                 if (this.level() instanceof ServerLevel sl) {
-                    sl.sendParticles(ParticleTypes.HEART, this.getX(), this.getY() + this.getBbHeight() * 0.7, this.getZ(),
-                            6, 0.4, 0.3, 0.4, 0.03);
+                    sl.sendParticles(ParticleTypes.HEART, getX(), getY() + getBbHeight() * 0.7, getZ(),
+                            14, 0.5, 0.4, 0.5, 0.04);
                 }
-                long today = this.level().getDayTime() / WyrmRules.DAY_TICKS;
-                if (growth() != Growth.ADULT && today != lastFedDay) {
-                    lastFedDay = today;
-                    fedDaysCount++;
-                    if (fedDaysCount >= WyrmRules.DAYS_PER_GROWTH_STAGE) {
-                        fedDaysCount = 0;
-                        Growth next = growth().next();
-                        setGrowth(next);
-                        this.level().playSound(null, this.blockPosition(), SoundEvents.PLAYER_LEVELUP, SoundSource.NEUTRAL, 0.7F, 1.2F);
-                        player.displayClientMessage(Component.literal(
-                                kind.displayName() + " grew to " + next.id + "!").withStyle(ChatFormatting.AQUA), true);
-                    } else {
-                        player.displayClientMessage(Component.literal(
-                                kind.displayName() + " fed (" + fedDaysCount + "/" + WyrmRules.DAYS_PER_GROWTH_STAGE + " days toward next stage)")
-                                .withStyle(ChatFormatting.GREEN), true);
-                    }
+                player.displayClientMessage(Component.literal(kind.displayName() + " is now yours!")
+                        .withStyle(ChatFormatting.AQUA), true);
+            } else {
+                if (this.level() instanceof ServerLevel sl) {
+                    sl.sendParticles(ParticleTypes.HAPPY_VILLAGER, getX(), getY() + getBbHeight() * 0.6, getZ(),
+                            7, 0.5, 0.35, 0.5, 0.02);
                 }
+                player.displayClientMessage(Component.translatable("notice.projectzero.wyvern.trust", next, required)
+                        .withStyle(ChatFormatting.AQUA), true);
             }
-            return InteractionResult.sidedSuccess(this.level().isClientSide());
+            return InteractionResult.CONSUME;
         }
 
-        // 5. Sneak + empty hand: PURR habit (+1 trust/loyalty).
-        if (held.isEmpty() && player.isShiftKeyDown()) {
-            if (!this.level().isClientSide()) {
-                habitGoal.triggerPurr(player);
+        if (!player.getUUID().equals(ownerId())) return super.mobInteract(player, hand);
+
+        // Feed: heal, keep fed, and speed up growth.
+        if (isTamingFood(stack)) {
+            if (client) return InteractionResult.SUCCESS;
+            if (!player.getAbilities().instabuild) stack.shrink(1);
+            this.heal(com.projectzero.mobs.wyvern.WyvernRules.TAMED_FEED_HEAL);
+            fedTicks = Math.min(com.projectzero.mobs.wyvern.WyvernRules.MAX_FED_TICKS,
+                    fedTicks + com.projectzero.mobs.wyvern.WyvernRules.FED_TICKS_PER_MEAT);
+            boolean growing = growth() != Growth.ADULT;
+            if (growing) addGrowthTicks(com.projectzero.mobs.wyvern.WyvernRules.FEED_GROWTH_BOOST_TICKS, true);
+            this.level().playSound(null, blockPosition(), SoundEvents.GENERIC_EAT, SoundSource.NEUTRAL, 0.9F, 1.0F);
+            if (this.level() instanceof ServerLevel sl) {
+                sl.sendParticles(ParticleTypes.HEART, getX(), getY() + getBbHeight() * 0.65, getZ(),
+                        5, 0.4, 0.3, 0.4, 0.02);
             }
-            return InteractionResult.sidedSuccess(this.level().isClientSide());
+            if (growing) {
+                int pct = Math.round(growthProgress() * 100.0F);
+                player.displayClientMessage(Component.translatable("notice.projectzero.wyvern.fed_growth",
+                        Component.translatable("wyvern.projectzero.stage." + growth().id), pct)
+                        .withStyle(ChatFormatting.AQUA), true);
+            }
+            return InteractionResult.CONSUME;
         }
 
-        // 6. Empty hand: mount if saddled, else inform if too small.
-        if (held.isEmpty() && !player.isShiftKeyDown()) {
-            if (canBeRidden()) {
-                if (!this.level().isClientSide()) {
-                    player.startRiding(this);
-                }
-                return InteractionResult.sidedSuccess(this.level().isClientSide());
-            } else if (kind.bodyPlan() != WyrmKind.BodyPlan.SERPENT && (growth() == Growth.HATCHLING || growth() == Growth.YOUNG)) {
-                if (!this.level().isClientSide()) {
-                    player.displayClientMessage(Component.literal(kind.displayName() + " is too young to ride yet.").withStyle(ChatFormatting.GRAY), true);
-                }
-                return InteractionResult.sidedSuccess(this.level().isClientSide());
+        // Saddle on.
+        if (stack.getItem() instanceof WyvernSaddleItem && !isSaddled()) {
+            if (client) return InteractionResult.SUCCESS;
+            if (!canBeSaddled()) {
+                player.displayClientMessage(Component.literal(kind.bodyPlan() == WyrmKind.BodyPlan.SERPENT
+                        ? kind.displayName() + " can't wear a saddle."
+                        : kind.displayName() + " is still too small to wear a saddle.").withStyle(ChatFormatting.GRAY), true);
+                return InteractionResult.CONSUME;
             }
+            if (!player.getAbilities().instabuild) stack.shrink(1);
+            setSaddled(true);
+            this.level().playSound(null, blockPosition(), SoundEvents.HORSE_SADDLE, SoundSource.NEUTRAL, 0.9F, 0.95F);
+            player.displayClientMessage(Component.translatable("notice.projectzero.wyvern.saddled")
+                    .withStyle(ChatFormatting.AQUA), true);
+            return InteractionResult.CONSUME;
         }
 
-        return InteractionResult.PASS;
+        // Saddle off with shears.
+        if (stack.is(Items.SHEARS) && isSaddled()) {
+            if (client) return InteractionResult.SUCCESS;
+            setSaddled(false);
+            if (this.isVehicle()) this.ejectPassengers();
+            ItemStack drop = new ItemStack(ModItems.WYVERN_SADDLE.get());
+            if (!player.getInventory().add(drop)) player.drop(drop, false);
+            if (!player.getAbilities().instabuild) stack.hurtAndBreak(1, player, net.minecraft.world.entity.EquipmentSlot.MAINHAND);
+            this.level().playSound(null, blockPosition(), SoundEvents.SHEEP_SHEAR, SoundSource.NEUTRAL, 0.9F, 1.0F);
+            player.displayClientMessage(Component.translatable("notice.projectzero.wyvern.unsaddled")
+                    .withStyle(ChatFormatting.AQUA), true);
+            return InteractionResult.CONSUME;
+        }
+
+        // Sneak + empty hand: sit / stand (a happy purr when it settles down).
+        if (player.isShiftKeyDown() && stack.isEmpty()) {
+            if (!client) {
+                boolean sit = !isSitting();
+                setSitting(sit);
+                if (sit) habitGoal.triggerPurr(player);
+                player.displayClientMessage(Component.translatable(
+                        sit ? "notice.projectzero.wyvern.sit" : "notice.projectzero.wyvern.stand")
+                        .withStyle(ChatFormatting.AQUA), true);
+            }
+            return InteractionResult.sidedSuccess(client);
+        }
+
+        // Use: mount when saddled.
+        if (isSaddled() && !this.isVehicle() && !player.isShiftKeyDown()) {
+            if (!client) {
+                setSitting(false);
+                setTarget(null);
+                player.setYRot(this.getYRot());
+                player.setXRot(this.getXRot());
+                player.startRiding(this);
+            }
+            return InteractionResult.sidedSuccess(client);
+        }
+        return super.mobInteract(player, hand);
     }
 
     // ---- Shared wild overworld spawn rules (rare, never near towns, cap 1 per kind within 128 blocks) ----

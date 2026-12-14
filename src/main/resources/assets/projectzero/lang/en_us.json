@@ -1307,6 +1307,7 @@
   "command.projectzero.wyvern.tamed": "Tamed the looked-at Young Wyvern.",
   "command.projectzero.wyvern.tame_failed": "Could not tame this wyvern.",
   "command.projectzero.wyvern.grew": "Wyvern growth stage set to %s.",
+  "wyvern.projectzero.stage.hatchling": "Hatchling",
   "wyvern.projectzero.stage.young": "Young",
   "wyvern.projectzero.stage.juvenile": "Juvenile",
   "wyvern.projectzero.stage.adult": "Adult",

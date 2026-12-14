@@ -121,6 +121,11 @@ public class WyrmModel extends HierarchicalModel<AbstractWyrmEntity> {
         return rig;
     }
 
+    /** The animated torso the rider sits on (client/mount/RiderSync). */
+    public ModelPart bodyPart() {
+        return body;
+    }
+
     @Override
     public ModelPart root() {
         return root;

@@ -49,6 +49,9 @@ public final class WyrmTrust {
     }
 
     public boolean canBuildTrust() {
+        // Owner 2026-12-14: tame them exactly like the Ember Wyvern (subdue, then feed while calm; see
+        // AbstractWyrmEntity.mobInteract). The approach-trust loop is off; nest guarding below still runs.
+        if (true) return false;
         if (wyrm.isTamed()) return false;
         AbstractWyrmEntity.Growth g = wyrm.growth();
         return g == AbstractWyrmEntity.Growth.YOUNG || g == AbstractWyrmEntity.Growth.JUVENILE;

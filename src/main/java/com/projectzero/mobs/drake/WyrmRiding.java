@@ -211,6 +211,7 @@ public final class WyrmRiding {
             stam = Math.max(0.0F, stam - TAKEOFF_STAMINA_COST);
             wyrm.setFlightStamina(stam);
             wyrm.setNoGravity(true);
+            if (wyrm.surfaceFrame().isAttached()) wyrm.surfaceFrame().detach();   // launching off a wall
 
             // Initialize aim quaternion from rider's current yaw/pitch.
             aim.identity()
@@ -242,7 +243,136 @@ public final class WyrmRiding {
         }
     }
 
+    // ---- Ridden climbing (owner 2026-12-14, the cave-climbing clip in the learning set) ----
+    public static final double CLIMB_SPEED = 0.20;
+    public static final double CLIMB_STICK = 0.08;
+    private boolean prevClimbJump = false;
+
+    /**
+     * Climber kinds (Gloomhollow, Cragback) ridden into a climbable wall take hold of it and carry the rider
+     * up walls and across ceilings. W goes where the rider looks, projected onto the surface (look up a wall
+     * to climb it, look along a ceiling to cross it), A/D sidestep, jump lets go with a push off the stone
+     * (a flier then takes off). Corners are taken by re-probing the faces around the body each tick. The
+     * client moves the mount; WyvernControlPacket tells the server which surface it holds.
+     *
+     * @return true if this tick was a climbing tick (the ground walk is skipped).
+     */
+    private boolean travelClimb(Player rider) {
+        net.minecraft.world.level.Level level = wyrm.level();
+        com.projectzero.mobs.drake.climb.SurfaceFrame f = wyrm.surfaceFrame();
+        boolean jump = flapHeld && !prevClimbJump;
+        prevClimbJump = flapHeld;
+        float fwd = rider.zza, strafe = rider.xxa;
+        boolean holding = f.isAttached() && f.isOnWallOrCeiling();
+
+        if (!holding) {
+            if (fwd <= 0.0F || !wyrm.horizontalCollision || flapHeld) return false;
+            net.minecraft.core.Direction facing = net.minecraft.core.Direction.fromYRot(wyrm.getYRot());
+            double reach = wyrm.getBbWidth() * 0.5 + 0.35;
+            int rows = Math.max(1, Mth.ceil(wyrm.getBbHeight()));
+            for (int dy = 0; dy < rows && !holding; dy++) {
+                net.minecraft.core.BlockPos wall = net.minecraft.core.BlockPos.containing(
+                        wyrm.getX() + facing.getStepX() * reach, wyrm.getY() + 0.4 + dy, wyrm.getZ() + facing.getStepZ() * reach);
+                if (com.projectzero.mobs.drake.climb.SurfaceFrame.isClimbableFace(level, wall, facing.getOpposite())) {
+                    f.attach(wall, facing);
+                    holding = true;
+                }
+            }
+            if (!holding) return false;
+            if (!level.isClientSide()) {
+                level.playSound(null, wyrm.blockPosition(), SoundEvents.ARMOR_EQUIP_NETHERITE.value(),
+                        SoundSource.NEUTRAL, 0.5F, 0.7F);
+            }
+        }
+
+        // Let go: push off the surface. A flier's takeoff then runs from travelRidden next tick.
+        if (jump) {
+            Vec3 n = f.targetNormal();
+            f.detach();
+            wyrm.setNoGravity(false);
+            wyrm.setDeltaMovement(n.x * 0.55, Math.max(0.25, n.y * 0.4 + 0.25), n.z * 0.55);
+            wyrm.setMoveState(WyrmKind.MoveState.GROUND);
+            return true;
+        }
+
+        // Keep a grip: the support may end (a ledge top, an outer corner) or meet another face (inner corner).
+        net.minecraft.core.BlockPos at = net.minecraft.core.BlockPos.containing(wyrm.getX(), wyrm.getY() + 0.2, wyrm.getZ());
+        net.minecraft.core.Direction sup = f.supportDirection();
+        if (sup == null || !com.projectzero.mobs.drake.climb.SurfaceFrame.isClimbableFace(level, at.relative(sup), sup.getOpposite())) {
+            net.minecraft.core.Direction other = com.projectzero.mobs.drake.climb.SurfaceFrame.findSupportFace(level, at, sup);
+            if (other == null || other == net.minecraft.core.Direction.DOWN) {
+                // Over the top of the wall (or off the ceiling's edge): back onto the ground, with a little hop
+                // up and over the lip when climbing.
+                Vec3 n = f.targetNormal();
+                f.detach();
+                wyrm.setNoGravity(false);
+                if (n.y > -0.5) wyrm.setDeltaMovement(-n.x * 0.25, 0.42, -n.z * 0.25);
+                wyrm.setMoveState(WyrmKind.MoveState.GROUND);
+                return true;
+            }
+            f.attach(at.relative(other), other);
+        }
+        // Walked into another face while climbing (wall into ceiling, wall into wall): move onto it.
+        if ((wyrm.verticalCollision && !wyrm.onGround() && f.targetNormal().y > -0.5
+                && com.projectzero.mobs.drake.climb.SurfaceFrame.isClimbableFace(level, at.above(), net.minecraft.core.Direction.DOWN))) {
+            f.attach(at.above(), net.minecraft.core.Direction.UP);
+        }
+        // Reached the floor going down a wall: stand on it.
+        if (wyrm.onGround() && f.targetNormal().y > -0.5 && fwd != 0.0F) {
+            Vec3 look0 = rider.getLookAngle();
+            if (look0.y < -0.2) {
+                f.detach();
+                wyrm.setNoGravity(false);
+                wyrm.setMoveState(WyrmKind.MoveState.GROUND);
+                return false;
+            }
+        }
+
+        Vec3 n = f.targetNormal();
+        Vec3 look = rider.getLookAngle();
+        Vec3 dir = look.subtract(n.scale(look.dot(n)));
+        if (dir.lengthSqr() < 0.02) {
+            dir = n.y > -0.5 ? new Vec3(0, 1, 0).subtract(n.scale(n.y)) : Vec3.directionFromRotation(0, rider.getYRot());
+        }
+        dir = dir.normalize();
+        Vec3 left = n.cross(dir);
+        if (left.lengthSqr() > 1.0E-6) left = left.normalize();
+        double speed = CLIMB_SPEED * Mth.clamp(wyrm.getScale(), 0.75, 1.35);
+        Vec3 move = dir.scale(fwd * speed).add(left.scale(strafe * speed * 0.7)).subtract(n.scale(CLIMB_STICK));
+        wyrm.setNoGravity(true);
+        wyrm.fallDistance = 0.0F;
+        wyrm.setDeltaMovement(move);
+        wyrm.move(net.minecraft.world.entity.MoverType.SELF, move);
+
+        // Point the body along the travel direction, in the frame the renderer tilts it into
+        // (SurfaceFrame.surfaceTiltQuaternion): yaw is the heading before that tilt.
+        if (fwd != 0.0F || strafe != 0.0F) {
+            Vec3 travel = move.add(n.scale(CLIMB_STICK));
+            if (fwd < 0.0F) travel = travel.scale(-1.0);
+            if (travel.lengthSqr() > 1.0E-6) {
+                Quaternionf tilt = f.surfaceTiltQuaternion(1.0F);
+                Vector3f h = new Quaternionf(tilt).conjugate().transform(new Vector3f((float) travel.x, (float) travel.y, (float) travel.z));
+                if (h.x * h.x + h.z * h.z > 1.0E-6) {
+                    float yaw = (float) (Mth.atan2(-h.x, h.z) * Mth.RAD_TO_DEG);
+                    float next = Mth.approachDegrees(wyrm.getYRot(), yaw, GROUND_TURN_RATE_DEG);
+                    wyrm.setYRot(next);
+                    wyrm.yRotO = next;
+                    wyrm.yBodyRot = next;
+                    wyrm.yHeadRot = next;
+                }
+            }
+        }
+        wyrm.setXRot(0.0F);
+        wyrm.setMoveState(WyrmKind.MoveState.CLIMBING);
+        f.tickSmooth();
+        return true;
+    }
+
     private void travelGround(Player rider, Vec3 input) {
+        if (wyrm.wyrmKind().canClimb() && travelClimb(rider)) return;
+        if (wyrm.wyrmKind().canClimb() && wyrm.surfaceFrame().isAttached() && wyrm.surfaceFrame().isOnWallOrCeiling()) {
+            wyrm.surfaceFrame().detach();
+        }
         wyrm.setNoGravity(false);
         freeFlying = false;
         flightPitch = Mth.lerp(0.25F, flightPitch, 0.0F);

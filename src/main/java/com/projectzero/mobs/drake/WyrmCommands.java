@@ -23,8 +23,8 @@ import java.util.Locale;
 /**
  * Op debug commands for the six new wyvern, drake, and serpent kinds (§26d):
  * <ul>
- *     <li>{@code /pz wyrm spawn <kind>}</li>
- *     <li>{@code /pz wyrm info} (looked-at wyrm: kind, rank, HP, moveState, surface normal, current attack)</li>
+ *     <li>{@code /pz wyvern spawn <kind>}</li>
+ *     <li>{@code /pz wyvern info} (looked-at wyrm: kind, rank, HP, moveState, surface normal, current attack)</li>
  * </ul>
  */
 public final class WyrmCommands {
@@ -33,7 +33,9 @@ public final class WyrmCommands {
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         dispatcher.register(Commands.literal("pz")
                 .requires(src -> src.hasPermission(2))
-                .then(Commands.literal("wyrm")
+                // Owner 2026-12-14: one command family for every wyvern, drake and serpent. tame / grow / info
+                // live in WyvernCommands and hand the new kinds to the methods below; this only adds spawn.
+                .then(Commands.literal("wyvern")
                         .then(Commands.literal("spawn")
                                 .then(Commands.argument("kind", StringArgumentType.word())
                                         .suggests((c, b) -> {
@@ -42,17 +44,7 @@ public final class WyrmCommands {
                                             return SharedSuggestionProvider.suggest(ids, b);
                                         })
                                         .executes(ctx -> spawnKind(ctx.getSource(),
-                                                StringArgumentType.getString(ctx, "kind")))))
-                        .then(Commands.literal("info")
-                                .executes(ctx -> inspectLookedAt(ctx.getSource())))
-                        .then(Commands.literal("tame")
-                                .executes(ctx -> tameLookedAt(ctx.getSource())))
-                        .then(Commands.literal("grow")
-                                .then(Commands.argument("stage", StringArgumentType.word())
-                                        .suggests((c, b) -> SharedSuggestionProvider.suggest(
-                                                java.util.Arrays.stream(AbstractWyrmEntity.Growth.values()).map(g -> g.id), b))
-                                        .executes(ctx -> growLookedAt(ctx.getSource(),
-                                                StringArgumentType.getString(ctx, "stage")))))));
+                                                StringArgumentType.getString(ctx, "kind")))))));
     }
 
     private static int spawnKind(CommandSourceStack src, String rawKind)
@@ -81,7 +73,7 @@ public final class WyrmCommands {
         return 1;
     }
 
-    private static int inspectLookedAt(CommandSourceStack src)
+    public static int inspectLookedAt(CommandSourceStack src)
             throws com.mojang.brigadier.exceptions.CommandSyntaxException {
         ServerPlayer player = src.getPlayerOrException();
         AbstractWyrmEntity target = findLookedAtWyrm(player, 32.0);

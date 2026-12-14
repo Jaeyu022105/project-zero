@@ -678,6 +678,11 @@ public class YoungWyvernModel extends HierarchicalModel<YoungWyvernEntity> {
         // GENERATED-END
     }
 
+    /** The animated torso the rider sits on (client/mount/RiderSync). */
+    public ModelPart bodyPart() {
+        return body;
+    }
+
     @Override
     public ModelPart root() {
         return root;

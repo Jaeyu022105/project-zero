@@ -118,9 +118,7 @@ public class CragbackDrakeEntity extends AbstractWyrmEntity {
 
     @Override
     protected void onRidingTickServer() {
-        if (surfaceFrame.isAttached()) {
-            climbControl.release(20);
-        }
+        // Ridden, the rider climbs it (WyrmRiding.travelClimb); its own climb AI stays out of the way.
     }
 
     @Override

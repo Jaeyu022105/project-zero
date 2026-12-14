@@ -6601,3 +6601,14 @@ Jaime's first in-game screenshot: the chapter title and long entry names ran int
 - Gauntlets: the held `iron_gauntlet` SwordItem is removed. The recipe now makes the worn `iron_gauntlets` (gear GAUNTLETS slot). `WeaponClassRules.forPlayer(player)` returns GAUNTLET for an empty hand in worn gauntlets; all player-side `classify(mainHand, speed)` callers use it.
 - Slash ribbons: `BladeTrail` uses a per-item edge table for our upright 3D models (the old flat-icon diagonal put the ribbon beside the blade), records only during weapon attack animations, and only while the tip moves fast relative to the body (no ribbon on wind-up, idle, walking or equipping). Idle enchant motes in first person are off.
 - Not compiled in the sandbox (no Forge maven).
+
+### 2026-12-14 Claude: new wyrm kinds tame/grow/ride like the Ember Wyvern, ridden climbing, rider seat and motion (owner playtest)
+- Taming (AbstractWyrmEntity.mobInteract/hurt): the Ember Wyvern loop. Wild adults refuse food and saddles; beat a wild young one below 1/3 HP and it calms for 20 s; feed raw beast meat (or the kind's favourite food) 4-6 times while calm to tame; hitting it while calm resets. WyrmTrust's approach-trust loop is switched off (canBuildTrust false); nest guarding still runs.
+- Growth: Ember clock (growth ticks while fed, feeding adds fed time and a boost; adult at 3 in-game days; hatchling 0, young 12k, juvenile 36k, adult 72k ticks). Spawn eggs now give a wild YOUNG one (half size), so /pz wyvern grow adult visibly doubles it.
+- Saddle at young and up (ground ride and glides), adults fly; shears unsaddle; sneak + empty hand sits/stands (with a purr); use to mount.
+- Commands: /pz wyrm is gone. /pz wyvern tame | grow <hatchling|young|juvenile|adult> | info work on every kind, plus /pz wyvern spawn <kind>.
+- Creative menu: the six wyrm egg blocks are no longer listed (spawn eggs cover it); the blocks still exist for natural nests.
+- Ridden climbing (WyrmRiding.travelClimb, Gloomhollow and Cragback): walk into a climbable wall to grab it; W goes where you look projected on the surface (look up to climb), A/D sidestep, jump lets go (a flier takes off). Wall-to-ceiling and corners re-probe faces; topping a wall hops onto the ground. The client moves the mount and sends the held face in WyvernControlPacket (new trailing byte).
+- Rider seat: on top of the back (87% of hitbox) over the torso middle per kind, instead of 72% and slightly back.
+- Rider follows the mount's animated body (client/mount/RiderSync): the renderer measures body motion from rest each frame and WyvernRiderPose applies it, for the Ember Wyvern and the new kinds.
+- Not compiled in the sandbox (no Forge maven).
