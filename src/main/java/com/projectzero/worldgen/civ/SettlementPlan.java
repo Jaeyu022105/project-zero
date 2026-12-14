@@ -300,6 +300,40 @@ public final class SettlementPlan {
         return false;
     }
 
+    /**
+     * How the Awakening Crystal sits in the town square (owner 2026-12-14: not always ringed by stalls). Picked from
+     * the town seed, so worldgen and the post-gen crystal placement agree without storing anything.
+     */
+    public enum CrystalSetting { MARKET_RING, PEDESTAL, FOUNTAIN, GARDEN }
+
+    public static CrystalSetting crystalSettingFor(long seed) {
+        long h = seed + 0x9E3779B97F4A7C15L; // splitmix64 finaliser: neighbouring seeds land on different settings
+        h = (h ^ (h >>> 30)) * 0xBF58476D1CE4E5B9L;
+        h = (h ^ (h >>> 27)) * 0x94D049BB133111EBL;
+        h ^= (h >>> 31);
+        return CrystalSetting.values()[(int) Math.floorMod(h, (long) CrystalSetting.values().length)];
+    }
+
+    public CrystalSetting crystalSetting() {
+        return crystalSettingFor(seed);
+    }
+
+    /** Radius of the crystal's setting (pedestal, fountain basin or garden bed); grows with the crystal. */
+    public static int crystalSettingRadius(int tier) {
+        return tier >= 3 ? 7 : (tier == 2 ? 6 : 4);
+    }
+
+    /** Steps of the pedestal under the crystal. */
+    public static int pedestalHeight(int tier) {
+        return tier >= 2 ? 2 : 3;
+    }
+
+    /** First block of the crystal itself: on top of the pedestal, otherwise just above the square paving. */
+    public BlockPos crystalBase() {
+        int raise = crystalSetting() == CrystalSetting.PEDESTAL ? pedestalHeight(tier) : 0;
+        return squareCenter.above(1 + raise);
+    }
+
     public @Nullable BuildingLot firstLotOf(BuildingType type) {
         for (BuildingLot l : lots) {
             if (l.type() == type) return l;

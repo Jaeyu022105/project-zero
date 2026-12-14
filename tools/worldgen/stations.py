@@ -54,7 +54,7 @@ B = st  # plain block shorthand: B("bricks")
 
 # ======================================================================== shared track pieces
 def trench(t, x0, x1, zt, ballast="gravel", wall="stone_bricks", back=None):
-    """5-wide track trench z = zt..zt+4, rails at y-1 on zt+1 and zt+3, ballast at y-2."""
+    """5-wide track bed z = zt..zt+4, rails at y-1 on zt+1 and zt+3, ballast at y-2; open on the far side (zt+5, zt+6)."""
     for x in range(x0, x1 + 1):
         for z in range(zt, zt + 5):
             t.set(x, -2, z, B(ballast))
@@ -65,7 +65,16 @@ def trench(t, x0, x1, zt, ballast="gravel", wall="stone_bricks", back=None):
         t.set(x, -1, zt + 3, rail())
         for y in (-3, -2, -1):
             t.set(x, y, zt - 1, B(wall))      # platform face
-            t.set(x, y, zt + 5, B(back or wall))
+        # far side stays open, so the train stands on its rails in plain view instead of in a slot:
+        # a gravel cess at track level, one grassy step, then ground level (zt + 7)
+        t.set(x, -3, zt + 5, B("stone"))
+        t.set(x, -2, zt + 5, B(ballast))
+        t.set(x, -1, zt + 5, AIR)
+        t.set(x, 0, zt + 5, AIR)
+        t.set(x, -3, zt + 6, B("stone"))
+        t.set(x, -2, zt + 6, B("dirt"))
+        t.set(x, -1, zt + 6, B("grass_block"))
+        t.set(x, 0, zt + 6, AIR)
 
 
 def buffer_stop(t, x, zt, beam="red_concrete", frame="polished_blackstone", inward="east"):
@@ -102,12 +111,12 @@ def steam_loco(t, x0, zt, body="dark_prismarine", band="waxed_cut_copper", big=T
             t.set(x, 0, z, B("polished_blackstone"))
     # wheels on both sides
     drivers = [x0 + 3, x0 + 5, x0 + 7] if big else [x0 + 2, x0 + 4, x0 + 6]
-    for z in (zt, zt + 4):
-        t.set(x0 + 1, -1, z, B("polished_blackstone"))            # leading truck
+    for z, outer in ((zt, "north"), (zt + 4, "south")):
+        bogie(t, x0 + 1, z, outer)                                  # leading truck
         for dx in drivers:
-            wheel_pair(t, dx, -1, z, "red_nether_brick")
+            driving_wheel(t, dx, -1, z, outer)
         if big:
-            t.set(x0 + 10, -1, z, B("polished_blackstone"))
+            bogie(t, x0 + 10, z, outer)                             # trailing truck under the cab
     for z in (zt, zt + 4):
         for x in range(x0 + 1, xe + 1):
             if t.get(x, 0, z) is None:
@@ -181,23 +190,60 @@ def tender(t, x0, zt, body="dark_prismarine", band="waxed_cut_copper"):
             t.set(x, 2, z, (B(band) if z in (zt, zt + 4) and x in (x0, x0 + 4) else B(body))
                   if z in (zt, zt + 4) or x in (x0, x0 + 4) else B("coal_block"))
             t.set(x, 3, z, slab(body, "bottom") if z in (zt, zt + 4) or x in (x0, x0 + 4) else slab("blackstone"))
-        for z in (zt, zt + 4):
-            t.set(x, -1, z, B("polished_blackstone") if x in (x0 + 1, x0 + 3) else AIR)
+        for z, outer in ((zt, "north"), (zt + 4, "south")):
+            if x in (x0 + 1, x0 + 3):
+                bogie(t, x, z, outer)
+            else:
+                t.set(x, -1, z, AIR)
         t.set(x, -1, zc, B("polished_blackstone"))
     t.set(x0 + 2, 3, zc, B("coal_block"))
     return x0 + 4
 
 
+def pz(name, **props):
+    """A Project Zero train part (tools/textures/train_parts.py)."""
+    return st("projectzero:" + name, **props)
+
+
+def bogie(t, x, z, outer):
+    t.set(x, -1, z, pz("train_bogie", facing=outer))
+
+
+def driving_wheel(t, x, y, z, outer):
+    """2x2 spoked driving wheel (loco_wheel quarters), lower cells at y, columns x and x+1.
+    The quarter names are as seen from outside, so 'left' is east on the north side and west on the south side."""
+    west, east = ("right", "left") if outer == "north" else ("left", "right")
+    t.set(x, y + 1, z, pz("loco_wheel", facing=outer, part="high_" + west))
+    t.set(x + 1, y + 1, z, pz("loco_wheel", facing=outer, part="high_" + east))
+    t.set(x, y, z, pz("loco_wheel", facing=outer, part="low_" + west))
+    t.set(x + 1, y, z, pz("loco_wheel", facing=outer, part="low_" + east))
+
+
 def old_coach(t, x0, zt, n, seat_xs, seats_a, seats_b, door_dx,
               lower="mangrove_planks", upper="birch_planks", trim="stripped_dark_oak_log",
               roof="polished_deepslate", seat_mat="dark_oak"):
-    """Two-tone wooden coach, n long. Row A (zt+1) looks at the platform, row B (zt+3) looks out back."""
+    """Teak-panelled saloon coach, n long (12 or 14), drawn after old film-era carriages but our own.
+
+    x0 / xe   end walls with a window over the gangway
+    x0+1/xe-1 vestibules: hinged doors on both sides
+    x0+2/xe-2 glazed partitions with an open doorway on the aisle
+    x0+3..    the saloon: two bays per side, plush seats facing each other over a table by the window,
+              brass luggage racks above, lamps over the tables, carpet down the aisle.
+    A 14-long coach has a luggage corner after the saloon. Always 4 seats per side (8 per coach).
+    seat_xs, door_dx and the colour arguments are kept for older callers; the layout no longer uses them.
+    """
     zc = zt + 2
     xe = x0 + n - 1
+    vest = (x0 + 1, xe - 1)
+    parts = (x0 + 2, xe - 2)
     for x in range(x0, xe + 1):
+        # under-frame: bogies under each end, a dark solebar between, centre sill
         bog = x in (x0 + 1, x0 + 2, xe - 2, xe - 1)
-        for z in (zt, zt + 4):
-            t.set(x, -1, z, B("polished_deepslate") if bog else slab("dark_oak", "top"))
+        for z, outer in ((zt, "north"), (zt + 4, "south")):
+            if bog:
+                bogie(t, x, z, outer)
+            else:
+                t.set(x, -1, z, slab("dark_oak", "top"))
         t.set(x, -1, zc, B("polished_deepslate"))
         for z in range(zt, zt + 5):
             t.set(x, 0, z, B("dark_oak_planks") if z in (zt, zt + 4) or x in (x0, xe) else B("spruce_planks"))
@@ -208,43 +254,51 @@ def old_coach(t, x0, zt, n, seat_xs, seats_a, seats_b, door_dx,
                 for y in (1, 2, 3):
                     t.set(x, y, z, AIR)
                 continue
-            pillar = (x - x0) % 3 == 0 or end
-            t.set(x, 1, z, B(lower))
-            if end:
-                t.set(x, 2, z, B(upper) if z != zc else st("glass_pane"))
-            else:
-                t.set(x, 2, z, B(trim if pillar else "glass") if False else (B(trim) if pillar else st("glass_pane")))
-            t.set(x, 3, z, B(upper))
-        # roof: arched with a low clerestory
+            t.set(x, 1, z, pz("coach_panel_teak"))
+            solid = x in parts or (end and z != zc)
+            t.set(x, 2, z, pz("coach_panel_teak") if solid else pz("coach_window"))
+            t.set(x, 3, z, pz("coach_panel_teak"))
+        # roof: curved sides and a raised clerestory with its own little lights
         t.set(x, 4, zt, slab(roof, "bottom"))
         t.set(x, 4, zt + 4, slab(roof, "bottom"))
         for z in (zt + 1, zc, zt + 3):
             t.set(x, 4, z, B(roof))
         t.set(x, 5, zc, slab(roof, "bottom"))
-    # door on the platform side + step
-    dx = x0 + door_dx
-    t.set(dx, 1, zt, AIR)
-    t.set(dx, 2, zt, AIR)
-    t.set(dx - 1, 2, zt, B(trim))
-    t.set(dx + 1, 2, zt, B(trim))
-    # outside door (closed) on the far side
-    t.set(dx, 2, zt + 4, B(lower))
-    # aisle carpet + lights
+    # vestibule doors (closed; a hunter opens them like any door)
+    for vx in vest:
+        for y, half in ((1, "lower"), (2, "upper")):
+            t.set(vx, y, zt, door("spruce", "south", half))
+            t.set(vx, y, zt + 4, door("spruce", "north", half))
+        t.set(vx, 3, zc, lantern(True))
+    # partitions between the vestibules and the saloon
+    for px in parts:
+        for z in (zt + 1, zt + 3):
+            t.set(px, 1, z, pz("coach_panel_teak"))
+            t.set(px, 2, z, pz("coach_window"))
+            t.set(px, 3, z, pz("coach_panel_teak"))
+        t.set(px, 3, zc, pz("coach_panel_teak"))
+    # saloon: two facing bays per side (seat looking east, table, seat looking west)
     for x in range(x0 + 1, xe):
         t.set(x, 1, zc, st("red_carpet"))
-    for x in (x0 + 3, xe - 3):
-        t.set(x, 3, zc, lantern(True))
-    # seats
-    for sx in seat_xs:
-        xa = x0 + sx
-        t.set(xa, 1, zt + 1, stairs(seat_mat, "south"))   # sitter looks north (platform window)
-        t.set(xa, 1, zt + 3, stairs(seat_mat, "north"))   # sitter looks south
-        seats_a.append([xa, 1, zt + 1, "north"])
-        seats_b.append([xa, 1, zt + 3, "south"])
-    # gangway bellows at the ends
-    for x in (x0, xe):
+    for bay in (x0 + 3, x0 + 6):
+        for z, look_in, sl in ((zt + 1, "south", seats_a), (zt + 3, "north", seats_b)):
+            t.set(bay, 1, z, pz("coach_seat", facing="east"))
+            t.set(bay + 1, 1, z, pz("coach_table", facing=look_in))
+            t.set(bay + 2, 1, z, pz("coach_seat", facing="west"))
+            sl.append([bay, 1, z, "east"])
+            sl.append([bay + 2, 1, z, "west"])
+            for rx in (bay, bay + 1, bay + 2):
+                t.set(rx, 3, z, pz("luggage_rack", facing=look_in))
+        t.set(bay + 1, 3, zc, lantern(True))
+    # a 14-long coach keeps a luggage corner after the saloon
+    for x in range(x0 + 9, xe - 2):
+        t.set(x, 1, zt + 1, st("barrel", facing="up", open="false"))
+        t.set(x, 1, zt + 3, st("chest", facing="north", type="single", waterlogged="false"))
+        t.set(x, 3, zt + 1, pz("luggage_rack", facing="south"))
+        t.set(x, 3, zt + 3, pz("luggage_rack", facing="north"))
+    # gangway bellows on the end walls
+    for x, dx in ((x0, -1), (xe, 1)):
         t.set(x, 1, zc, B("black_wool"))
-        t.set(x, 2, zc, B("black_wool")) if False else None
     return xe
 
 
@@ -254,7 +308,7 @@ def coupling(t, x, zt):
 
 # ======================================================================== Tier 2: old film-era station
 def station_old():
-    W, D = 47, 22
+    W, D = 47, 24
     t = Template("station_old", W, D, -3, 19)
     ZT = 15                     # trench z 15..19
     # ---- ground everywhere
@@ -275,10 +329,10 @@ def station_old():
     trench(t, 0, W - 1, ZT)
     # back retaining wall + hedge
     for x in range(W):
-        t.set(x, 0, ZT + 5, B("stone_bricks"))
-        t.set(x, 1, ZT + 5, B("stone_brick_wall"))
-        t.set(x, 0, ZT + 6, B("grass_block"))
-        t.set(x, 1, ZT + 6, st("azalea_leaves", persistent="true", distance=1, waterlogged="false")
+        t.set(x, 0, ZT + 7, B("stone_bricks"))
+        t.set(x, 1, ZT + 7, B("stone_brick_wall"))
+        t.set(x, 0, ZT + 8, B("grass_block"))
+        t.set(x, 1, ZT + 8, st("azalea_leaves", persistent="true", distance=1, waterlogged="false")
               if x % 7 else st("flowering_azalea_leaves", persistent="true", distance=1, waterlogged="false"))
     for x in (0, W - 1):
         buffer_stop(t, x, ZT)
@@ -551,7 +605,7 @@ def station_old():
 
 # ======================================================================== Tier 1: country halt
 def halt_old():
-    W, D = 27, 18
+    W, D = 27, 20
     t = Template("halt_old", W, D, -3, 10)
     ZT = 12
     for x in range(W):
@@ -565,8 +619,8 @@ def halt_old():
             t.set(x, 0, z, st("stripped_spruce_log", axis="x") if z == ZT - 1 else B("spruce_planks"))
     trench(t, 0, W - 1, ZT, wall="cobblestone", back="mossy_cobblestone")
     for x in range(W):
-        t.set(x, 0, ZT + 5, B("mossy_cobblestone"))
-        t.set(x, 1, ZT + 5, st("spruce_fence"))
+        t.set(x, 0, ZT + 7, B("mossy_cobblestone"))
+        t.set(x, 1, ZT + 7, st("spruce_fence"))
     for x in (0, W - 1):
         buffer_stop(t, x, ZT, beam="spruce_planks", frame="spruce_log")
 
@@ -689,7 +743,8 @@ def emu_car(t, x0, zt, n, nose, seats_a, seats_b, door_dxs, seat_dxs, panto=Fals
     """One electric car, n long. nose: 'west', 'east' or None. Stripe colours are our own line livery."""
     zc = zt + 2
     xe = x0 + n - 1
-    body, stripe, skirt, win = "smooth_quartz", "cyan_concrete", "light_gray_concrete", "tinted_glass"
+    body, stripe, skirt = pz("train_body"), pz("train_body_stripe"), B("light_gray_concrete")
+    win = pz("train_window")
 
     def k_of(x):
         if nose == "west":
@@ -706,7 +761,7 @@ def emu_car(t, x0, zt, n, nose, seats_a, seats_b, door_dxs, seat_dxs, panto=Fals
             side = z in (zt, zt + 4)
             # underbody
             if bog and side:
-                t.set(x, -1, z, B("polished_blackstone"))
+                bogie(t, x, z, "north" if z == zt else "south")
             elif side and k >= 1:
                 t.set(x, -1, z, B("gray_concrete"))
             if z == zc and k >= 1:
@@ -718,7 +773,7 @@ def emu_car(t, x0, zt, n, nose, seats_a, seats_b, door_dxs, seat_dxs, panto=Fals
                     halves = h - 2 * y
                     if halves >= 2:
                         glassy = (not side) and k >= 3 and y in (2, 3) and halves >= 2
-                        m = B(win) if glassy else (B(stripe) if y == 1 and k >= 2 else B(body))
+                        m = win if glassy else (stripe if y == 1 and k >= 2 else body)
                         if side and k == 2 and y == 0:
                             m = B("ochre_froglight")
                         t.set(x, y, z, m)
@@ -731,36 +786,48 @@ def emu_car(t, x0, zt, n, nose, seats_a, seats_b, door_dxs, seat_dxs, panto=Fals
                 continue
             # full body
             end = x in (x0, xe) and k > 5
-            t.set(x, 0, z, B(skirt) if side or end else B("light_gray_concrete"))
+            t.set(x, 0, z, skirt if side or end else B("light_gray_concrete"))
             if side or end or k == 6:
-                t.set(x, 1, z, B(stripe))
-                t.set(x, 2, z, B(win) if not (end and z == zc) else AIR)
-                t.set(x, 3, z, B(body))
+                t.set(x, 1, z, stripe)
+                t.set(x, 2, z, win if not (end and z == zc) else AIR)
+                t.set(x, 3, z, body)
             else:
                 for y in (1, 2, 3):
                     t.set(x, y, z, AIR)
-            t.set(x, 4, z, slab("smooth_quartz") if side else B(body))
+            t.set(x, 4, z, slab("smooth_quartz") if side else body)
         if k > 6:
-            t.set(x, 3, zc, light(14)) if (x - x0) % 4 == 0 else t.set(x, 3, zc, st("chain", axis="y", waterlogged="false")) if (x - x0) % 2 == 0 else None
+            # LED strip lights down the ceiling and overhead racks above both bench rows
+            if (x - x0) % 2 == 0:
+                t.set(x, 3, zc, pz("train_ceiling_light", facing="north"))
+            t.set(x, 3, zt + 1, pz("luggage_rack", facing="south"))
+            t.set(x, 3, zt + 3, pz("luggage_rack", facing="north"))
     # gangway opening at the non-nose end(s)
     for x in ((xe,) if nose == "west" else (x0,) if nose == "east" else (x0, xe)):
         t.set(x, 1, zc, AIR)
         t.set(x, 2, zc, AIR)
-    # doors: platform side open, far side closed panels
+    # double sliding doors: open on the platform side (they part to each side), shut on the far side
     for dd in door_dxs:
         dx = x0 + dd
-        for y in (1, 2):
-            t.set(dx, y, zt, AIR)
-            t.set(dx + 1, y, zt, AIR)
-            t.set(dx, y, zt + 4, B("light_gray_concrete"))
-            t.set(dx + 1, y, zt + 4, B("light_gray_concrete"))
-        t.set(dx, 3, zt, B("cyan_concrete"))
-        t.set(dx + 1, 3, zt, B("cyan_concrete"))
-    # long bench seats facing the aisle
+        for y, half in ((1, "lower"), (2, "upper")):
+            t.set(dx, y, zt, pz("train_sliding_door", facing="south", half=half, hinge="right", open="true",
+                                powered="false"))
+            t.set(dx + 1, y, zt, pz("train_sliding_door", facing="south", half=half, hinge="left", open="true",
+                                    powered="false"))
+            t.set(dx, y, zt + 4, pz("train_sliding_door", facing="north", half=half, hinge="left", open="false",
+                                    powered="false"))
+            t.set(dx + 1, y, zt + 4, pz("train_sliding_door", facing="north", half=half, hinge="right",
+                                        open="false", powered="false"))
+        for zz in (zt, zt + 4):
+            t.set(dx, 3, zz, B("cyan_concrete"))
+            t.set(dx + 1, 3, zz, B("cyan_concrete"))
+        for zz in (zt + 1, zt + 3):       # no racks over the doorways
+            t.set(dx, 3, zz, AIR)
+            t.set(dx + 1, 3, zz, AIR)
+    # long moquette bench seats along the windows, facing across the aisle
     for sd in seat_dxs:
         xa = x0 + sd
-        t.set(xa, 1, zt + 1, stairs("warped", "north"))   # back to the window, sitter looks south
-        t.set(xa, 1, zt + 3, stairs("warped", "south"))   # sitter looks north
+        t.set(xa, 1, zt + 1, pz("train_seat", facing="south"))   # back to the window, sitter looks south
+        t.set(xa, 1, zt + 3, pz("train_seat", facing="north"))   # sitter looks north
         seats_a.append([xa, 1, zt + 1, "south"])
         seats_b.append([xa, 1, zt + 3, "north"])
     for sd in (min(seat_dxs) - 1, max(seat_dxs) + 1):
@@ -777,7 +844,7 @@ def emu_car(t, x0, zt, n, nose, seats_a, seats_b, door_dxs, seat_dxs, panto=Fals
 
 
 def station_modern():
-    W, D = 51, 27
+    W, D = 51, 29
     t = Template("station_modern", W, D, -3, 12)
     ZT = 20
     Z0, Z1 = 4, 13
@@ -1005,19 +1072,19 @@ def station_modern():
             t.set(x, y, Z1, st("glass_pane"))
     # back sound wall + overhead line masts
     for x in range(W):
-        t.set(x, 0, ZT + 5, B("light_gray_concrete"))
-        t.set(x, 1, ZT + 5, B("light_gray_concrete"))
-        t.set(x, 2, ZT + 5, st("glass_pane"))
-        t.set(x, 3, ZT + 5, st("glass_pane"))
-        t.set(x, 0, ZT + 6, B("grass_block"))
-        t.set(x, 1, ZT + 6, st("azalea_leaves", persistent="true", distance=1, waterlogged="false"))
+        t.set(x, 0, ZT + 7, B("light_gray_concrete"))
+        t.set(x, 1, ZT + 7, B("light_gray_concrete"))
+        t.set(x, 2, ZT + 7, st("glass_pane"))
+        t.set(x, 3, ZT + 7, st("glass_pane"))
+        t.set(x, 0, ZT + 8, B("grass_block"))
+        t.set(x, 1, ZT + 8, st("azalea_leaves", persistent="true", distance=1, waterlogged="false"))
         t.set(x, 7, ZT + 2, st("chain", axis="x", waterlogged="false"))
     for mx in (2, 14, 25, 36, 48):
         for y in range(1, 8):
-            t.set(mx, y, ZT + 5, B("polished_andesite_wall") if False else st("andesite_wall"))
-        for z in range(ZT + 2, ZT + 5):
+            t.set(mx, y, ZT + 7, st("andesite_wall"))
+        for z in range(ZT + 2, ZT + 7):
             t.set(mx, 8, z, st("iron_bars"))
-        t.set(mx, 8, ZT + 5, st("andesite_wall"))
+        t.set(mx, 8, ZT + 7, st("andesite_wall"))
     for x in (0, W - 1):
         zc = ZT + 2
         for z in (zc - 1, zc, zc + 1):
@@ -1052,6 +1119,116 @@ TITLES = {"halt_old": "Tier 1 country halt", "station_old": "Tier 2 old station"
           "station_modern": "Tier 3-4 modern station"}
 
 
+# ======================================================================== long lots: the line runs on into tunnels
+# Long variants (DESIGN-DOCUMENT §16f) put the station in the middle of a lot EXT blocks longer at each end.
+# The track runs on past the platform, between lineside fences and signals, into a tunnel mouth cut into a
+# grassy hill at each end of the lot, so the line visibly carries on to the next town.
+LONG = {
+    #  id               EXT  trench wall / back                          portal           bore top  fence
+    "halt_old":       (16, ("cobblestone", "mossy_cobblestone"), "mossy_stone_bricks", 4, "spruce_fence"),
+    "station_old":    (20, ("stone_bricks", "stone_bricks"), "bricks", 4, "dark_oak_fence"),
+    "station_modern": (20, ("light_gray_concrete", "light_gray_concrete"), "smooth_stone", 7, "iron_bars"),
+}
+
+
+def extend(t, ext, walls, portal, bore_top, fence):
+    W, D = t.w, t.d
+    L = Template(t.id + "_long", W + 2 * ext, D, t.ymin, max(t.ymax, bore_top + 6))
+    L.keep_below = t.keep_below
+    for (x, y, z), v in t.c.items():
+        L.c[(x + ext, y, z)] = v
+    for g in t.gate:
+        g = dict(g)
+        g["pos"] = [g["pos"][0] + ext] + g["pos"][1:]
+        L.gate.append(g)
+
+    def sx(v):
+        return [v[0] + ext] + list(v[1:])
+
+    for k, v in t.markers.items():
+        if k in ("guard", "gate_town", "gate_platform", "arrival"):
+            v = sx(v)
+        elif k in ("ticket_masters", "seats", "machines"):
+            v = [sx(e) for e in v]
+        elif k == "platform_zone":
+            v = [v[0] + ext, v[1], v[2] + ext, v[3]]
+        L.markers[k] = v
+    zt = t.markers["track_z"]
+    zc = zt + 2
+    wall, back = walls
+    # the old buffer stops go: the line runs straight through
+    for x in (ext, ext + W - 1):
+        trench(L, x, x, zt, wall=wall, back=back)
+        L.set(x, 1, zc, AIR)
+    modern = bore_top > 4
+    for side in (0, 1):
+        def X(d):                       # d = distance from the lot's outer end
+            return d if side == 0 else L.w - 1 - d
+        for d in range(ext):
+            x = X(d)
+            for z in range(D):
+                L.set(x, 0, z, B("grass_block"))
+                for y in range(1, L.ymax + 1):
+                    L.set(x, y, z, AIR)
+            trench(L, x, x, zt, wall=wall, back=back)
+            if modern:
+                L.set(x, 7, zc, st("chain", axis="x", waterlogged="false"))
+            if d > 6:                   # lineside fences
+                L.set(x, 1, zt - 2, st(fence))
+                L.set(x, 1, zt + 7, st(fence))
+        # a signal a few blocks before the platform end, on the driver's side
+        sxp = X(ext - 4)
+        for y in range(1, 5):
+            L.set(sxp, y, zt - 2, B("polished_blackstone_wall") if modern else st("dark_oak_fence"))
+        L.set(sxp, 5, zt - 2, B("black_concrete"))
+        L.set(sxp, 6, zt - 2, B("verdant_froglight") if modern else lantern(False))
+        if modern:                      # one more overhead-line mast out on the open line
+            mx = X(ext - 10)
+            for y in range(1, 8):
+                L.set(mx, y, zt + 7, st("andesite_wall"))
+            for z in range(zt + 2, zt + 7):
+                L.set(mx, 8, z, st("iron_bars"))
+            L.set(mx, 8, zt + 7, st("andesite_wall"))
+        # the hill and the tunnel mouth (face at d = 5)
+        face = 5
+        for d in range(face + 1):
+            x = X(d)
+            for z in range(D):
+                top = bore_top + 3 + (face - d) // 2 - max(0, abs(z - zc) - 5) // 2
+                top = max(1, top)
+                for y in range(0, top):
+                    L.set(x, y, z, B("dirt"))
+                L.set(x, top, z, B("grass_block"))
+            # the bore, lined in the portal stone
+            for z in range(zt - 1, zt + 8):
+                for y in range(-3, bore_top + 2):
+                    lining = z in (zt - 1, zt + 7) or y == bore_top + 1 or y <= -2
+                    if lining:
+                        L.set(x, y, z, B("gravel") if y == -2 and zt <= z <= zt + 6 else B(portal))
+                    else:
+                        L.set(x, y, z, AIR)
+                if zt <= z <= zt + 4:
+                    L.set(x, -1, z, rail() if z in (zt + 1, zt + 3) else AIR)
+                    if modern:
+                        L.set(x, 7, zc, st("chain", axis="x", waterlogged="false"))
+            if d <= 1:                  # darkness at the back so the tunnel reads as going on,
+                for z in range(zt, zt + 7):     # sealed with rock at the lot edge
+                    for y in range(-1, bore_top + 1):
+                        L.set(x, y, z, B("black_concrete") if d == 1 else B("stone"))
+        # portal face: a stone wall around the arch with a keystone and coping
+        x = X(face)
+        for z in range(zt - 3, zt + 10):
+            for y in range(0, bore_top + 4):
+                inside = zt <= z <= zt + 6 and y <= bore_top
+                corner = z in (zt, zt + 6) and y == bore_top
+                if inside and not corner:
+                    continue
+                L.set(x, y, z, B(portal))
+            L.set(x, bore_top + 4, z, slab(portal if portal != "bricks" else "brick", "bottom"))
+        L.set(x, bore_top + 1, zc, B("chiseled_stone_bricks"))
+    return L
+
+
 def main():
     prev = None
     if "--preview" in sys.argv:
@@ -1064,11 +1241,19 @@ def main():
         assert len(seats) == want, (tid, len(seats))
         size = t.write(OUT)
         print(f"{tid}: {t.w}x{t.d}, y {t.ymin}..{t.ymax}, {len(seats)} seats, {len(t.gate)} gate cells, {size} bytes")
+        L = extend(t, *LONG[tid])
+        size_l = L.write(OUT)
+        print(f"{L.id}: {L.w}x{L.d}, y {L.ymin}..{L.ymax}, {size_l} bytes")
+        if prev:
+            preview(L, prev / f"{L.id}.png", title=f"{TITLES[tid]}, long lot: the line runs into tunnels  ({L.w}x{L.d})")
         if prev:
             preview(t, prev / f"{tid}.png", title=f"{TITLES[tid]}  ({t.w}x{t.d})")
             zt = t.markers["track_z"]
             preview(t, prev / f"{tid}_train.png", views=("nw", "sw"), scale=10, title=f"{TITLES[tid]}: the train",
                     region=(1, t.w - 2, zt, zt + 4))
+            preview(t, prev / f"{tid}_interior.png", views=("nw",), scale=12,
+                    title=f"{TITLES[tid]}: inside (roof and platform-side wall cut away)",
+                    crop_below=-1, crop_above=3, region=(1, t.w - 2, zt + 1, zt + 4))
 
 
 if __name__ == "__main__":

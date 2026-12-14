@@ -8,7 +8,7 @@
   "max_buildings": 100,
   "min_population": 50,
   "max_population": 80,
-  "spacing_chunks": 80,
+  "spacing_chunks": 160,
   "road_style": "cobble_avenues",
   "wall_style": "stone_walls_with_gates",
   "association_tier": "MARKET_HALL",

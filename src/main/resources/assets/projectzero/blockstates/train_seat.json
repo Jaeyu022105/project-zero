@@ -1,0 +1,19 @@
+{
+ "variants": {
+  "facing=north": {
+   "model": "projectzero:block/train_seat"
+  },
+  "facing=east": {
+   "model": "projectzero:block/train_seat",
+   "y": 90
+  },
+  "facing=south": {
+   "model": "projectzero:block/train_seat",
+   "y": 180
+  },
+  "facing=west": {
+   "model": "projectzero:block/train_seat",
+   "y": 270
+  }
+ }
+}

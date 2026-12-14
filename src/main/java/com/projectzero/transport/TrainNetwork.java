@@ -37,11 +37,21 @@ import java.util.Optional;
 public final class TrainNetwork {
     private TrainNetwork() {}
 
+    private static final java.util.Set<String> RETRIED = new java.util.HashSet<>();
+
     /** Registers a finalized town's train halt / station geometry (or records hasStation=false if skipped). */
     public static void registerStationFromPlan(ServerLevel level, TownSavedData.TownRecord town, SettlementPlan plan) {
         SettlementPlan.BuildingLot stationLot = findTrainLot(plan);
         TrainStationLayout.LotGeom geom = stationLot != null ? TrainStationLayout.LotGeom.fromLot(stationLot) : null;
         TrainSavedData data = TrainSavedData.get(level);
+        if (geom != null) {   // drop the stand-in a train arrival registered for this same station
+            for (TrainSavedData.StationRecord s : data.allStations()) {
+                if (!s.townId().equals(town.id()) && s.lot() != null
+                        && s.lot().centerX() == geom.centerX() && s.lot().centerZ() == geom.centerZ()) {
+                    data.removeStation(s.townId());
+                }
+            }
+        }
         TrainSavedData.StationRecord existing = data.byTownId(town.id());
         if (existing != null && existing.linksResolved() && existing.hasStation() == (geom != null)) {
             return;
@@ -61,8 +71,15 @@ public final class TrainNetwork {
 
     /** Ensures {@code station}'s up-tier and down-tier links are resolved and cached in {@link TrainSavedData}. */
     public static TrainSavedData.StationRecord ensureResolved(ServerLevel level, TrainSavedData.StationRecord station) {
-        if (station.linksResolved() || !station.hasStation() || station.lot() == null) {
+        if (!station.hasStation() || station.lot() == null) {
             return station;
+        }
+        if (station.linksResolved()) {
+            // A line cached as missing (older search gave up early) gets one fresh search per server run.
+            boolean missing = (station.tier() < 4 && station.upLink() == null) || (station.tier() > 1 && station.downLink() == null);
+            if (!missing || !RETRIED.add(station.townId())) {
+                return station;
+            }
         }
         BlockPos origin = new BlockPos(station.lot().centerX(), station.lot().floorY(), station.lot().centerZ());
         TrainSavedData.TrainLink up = station.tier() < 4
@@ -102,37 +119,18 @@ public final class TrainNetwork {
         if (targetTier == 1) {
             return resolveNearestTier1(level, origin);
         }
-        String structurePath = switch (targetTier) {
-            case 2 -> "market_town";
-            case 3 -> "city";
-            case 4 -> "kingdom_capital";
-            default -> null;
-        };
-        if (structurePath == null) return null;
-
-        Registry<Structure> reg = level.registryAccess().registryOrThrow(Registries.STRUCTURE);
-        Optional<Holder.Reference<Structure>> holderOpt = reg.getHolder(
-                ResourceKey.create(Registries.STRUCTURE, ResourceLocation.fromNamespaceAndPath(ProjectZero.MOD_ID, structurePath)));
-        if (holderOpt.isEmpty()) return null;
-
-        ChunkGenerator generator = level.getChunkSource().getGenerator();
-        Pair<BlockPos, Holder<Structure>> found = generator.findNearestMapStructure(
-                level, HolderSet.direct(holderOpt.get()), origin, TrainRules.LINE_SEARCH_RADIUS_CHUNKS, false);
-        if (found == null) return null;
-
-        BlockPos startPos = found.getFirst();
-        ChunkPos startChunk = new ChunkPos(startPos);
-        RandomState rs = level.getChunkSource().randomState();
-        Structure struct = holderOpt.get().value();
-        HolderSet<net.minecraft.world.level.biome.Biome> biomes = struct.biomes();
-
-        Optional<CivilizationStructure.EvaluatedSite> siteOpt = CivilizationStructure.evaluateSite(
-                targetTier, startChunk, level.getSeed(), generator, level, rs, biomes);
-        if (siteOpt.isEmpty()) return null;
-
-        CivilizationStructure.EvaluatedSite site = siteOpt.get();
+        // Scan the tier's placement cells outward and take the nearest town that really has a station
+        // (findNearestMapStructure stopped at the first candidate even when the planner rejected it).
+        CivilizationStructure.EvaluatedSite site = com.projectzero.worldgen.civ.CivilizationSiteIndex.findNearestSite(
+                level, targetTier, origin, TrainRules.LINE_SEARCH_RADIUS_CHUNKS, p -> findTrainLot(p) != null);
+        if (site == null) {
+            ProjectZero.LOGGER.warn("Train line: no Tier {} town with a station within {} chunks of {}",
+                    targetTier, TrainRules.LINE_SEARCH_RADIUS_CHUNKS, origin.toShortString());
+            return null;
+        }
         SettlementPlan.BuildingLot stationLot = findTrainLot(site.plan());
         if (stationLot == null) return null;
+        ChunkPos startChunk = site.startChunk();
 
         TrainStationLayout.LotGeom destGeom = TrainStationLayout.LotGeom.fromLot(stationLot);
         int dist = (int) Math.round(Math.hypot(

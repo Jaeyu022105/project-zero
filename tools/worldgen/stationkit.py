@@ -23,6 +23,12 @@ PARTIAL = ("stairs", "slab", "pane", "iron_bars", "fence", "wall", "door", "trap
            "cauldron", "grindstone", "lectern", "scaffolding", "bamboo")
 
 
+# Project Zero train parts (tools/textures/train_parts.py): not full cubes, so they go in the second pass.
+PZ_PARTIAL = {"projectzero:coach_seat", "projectzero:train_seat", "projectzero:coach_table",
+              "projectzero:luggage_rack", "projectzero:train_ceiling_light", "projectzero:train_bogie",
+              "projectzero:loco_wheel", "projectzero:train_sliding_door"}
+
+
 def st(name, **props):
     return (name, tuple(sorted((k, str(v).lower()) for k, v in props.items())))
 
@@ -46,16 +52,17 @@ def with_props(s, **kw):
 
 def state_str(s):
     n, p = s
+    ns = "" if ":" in n else "minecraft:"
     if not p:
-        return "minecraft:" + n
-    return "minecraft:" + n + "[" + ",".join(f"{k}={v}" for k, v in p) + "]"
+        return ns + n
+    return ns + n + "[" + ",".join(f"{k}={v}" for k, v in p) + "]"
 
 
 def is_full(s):
     if s is None:
         return False
     n = s[0]
-    if n in ("air", "light"):
+    if n in ("air", "light") or n in PZ_PARTIAL:
         return False
     if n.endswith("_slab"):
         return dict(s[1]).get("type") == "double"
@@ -248,12 +255,21 @@ COLORS = {
     "cauldron": (70, 70, 70), "hopper": (70, 70, 70), "anvil": (68, 68, 68), "flower_pot": (124, 68, 52),
     "bell": (230, 190, 70), "stonecutter": (120, 120, 120), "observer": (100, 100, 100), "dispenser": (110, 110, 110),
     "piston": (150, 130, 100), "crafter": (110, 100, 100), "lodestone": (140, 140, 145), "magma_block": (140, 60, 20),
-    "dark_prismarine": (51, 91, 75), "coal_block": (18, 18, 20), "mossy_cobblestone": (100, 118, 92),
+    "dark_prismarine": (51, 91, 75), "mossy_stone_bricks": (115, 121, 105), "coal_block": (18, 18, 20), "mossy_cobblestone": (100, 118, 92),
     "furnace": (110, 110, 110), "lectern": (150, 115, 70), "white_stained_glass": (240, 245, 248),
     "light_blue_stained_glass": (102, 153, 216), "cyan_stained_glass": (76, 127, 153),
     "black_stained_glass": (25, 25, 25), "gray_stained_glass": (76, 76, 76),
+    "projectzero:coach_panel_teak": (128, 70, 34), "projectzero:coach_window": (150, 170, 178),
+    "projectzero:train_body": (226, 228, 226), "projectzero:train_body_stripe": (30, 150, 160),
+    "projectzero:train_window": (40, 48, 58), "projectzero:coach_seat": (140, 30, 36),
+    "projectzero:train_seat": (30, 120, 130), "projectzero:coach_table": (110, 66, 36),
+    "projectzero:luggage_rack": (196, 154, 68), "projectzero:train_ceiling_light": (250, 250, 235),
+    "projectzero:train_bogie": (58, 60, 64), "projectzero:loco_wheel": (150, 28, 30),
+    "projectzero:train_sliding_door": (186, 192, 198), "brown_carpet": (114, 72, 41),
+    "gray_carpet": (62, 68, 71), "light_gray_carpet": (142, 142, 134), "red_carpet": (160, 39, 34),
+    "spruce_door": (114, 84, 48), "dark_oak_door": (66, 43, 20),
 }
-GLASSY = ("glass", "pane")
+GLASSY = ("glass", "pane", "_window")
 INVISIBLE = ("air", "light", "button", "sign", "lever")
 
 
@@ -283,6 +299,50 @@ def base_color(n):
     return (200, 0, 200)
 
 
+def _turn(cells, facing):
+    """Turns north-based sub-voxels clockwise like a blockstate y rotation."""
+    k = {"north": 0, "east": 1, "south": 2, "west": 3}.get(facing, 0)
+    out = set()
+    for a, b, c in cells:
+        for _ in range(k):
+            a, c = R - 1 - c, a
+        out.add((a, b, c))
+    return out
+
+
+def pz_cells(n, p):
+    full = range(R)
+    f = p.get("facing", "north")
+    if n.endswith("_seat"):     # cushion low, backrest at the south
+        cells = {(a, b, c) for a in full for b in (0, 1) for c in range(0, R)}
+        cells |= {(a, b, R - 1) for a in full for b in (2, 3)}
+        return _turn(cells, f)
+    if n.endswith("coach_table"):
+        cells = {(a, 2, c) for a in full for c in range(1, R)} | {(1, b, 2) for b in (0, 1)} | {(2, b, 2) for b in (0, 1)}
+        return _turn(cells, f)
+    if n.endswith("luggage_rack"):
+        return _turn({(a, 2, c) for a in full for c in range(2, R)}, f)
+    if n.endswith("ceiling_light"):
+        return {(a, R - 1, c) for a in full for c in (1, 2)} if f in ("north", "south") else \
+            {(a, R - 1, c) for a in (1, 2) for c in full}
+    if n.endswith("train_bogie") or n.endswith("loco_wheel"):
+        cells = {(a, b, 0) for a in full for b in full}
+        if n.endswith("loco_wheel"):    # a quarter disc: drop the outer corner
+            part = p.get("part", "low_left")
+            ca = 0 if part.endswith("left") else R - 1
+            cb = R - 1 if part.startswith("high") else 0
+            cells.discard((ca, cb, 0))
+        return _turn(cells, f)
+    if n.endswith("sliding_door"):
+        if p.get("open") == "true":
+            a0 = 0 if p.get("hinge", "left") == "left" else R - 1
+            cells = {(a0, b, c) for b in full for c in (1, 2)}
+        else:
+            cells = {(a, b, c) for a in full for b in full for c in (1, 2)}
+        return _turn(cells, f)
+    return None
+
+
 def subcells(s):
     """Sub-voxel cells (sx, sy, sz in 0..R-1) a block fills in the preview, or None for a full cube."""
     n, p = s[0], dict(s[1])
@@ -291,6 +351,8 @@ def subcells(s):
     out = set()
     if is_full(s):
         return None
+    if n in PZ_PARTIAL:
+        return pz_cells(n, p)
     if n.endswith("_slab"):
         ys = lo if p.get("type") == "bottom" else hi
         return {(a, b, c) for a in full for b in ys for c in full}
@@ -382,7 +444,7 @@ def subcells(s):
     return None
 
 
-def preview(t, path, views=("nw", "se"), scale=6, title=None, crop_below=-3, region=None):
+def preview(t, path, views=("nw", "se"), scale=6, title=None, crop_below=-3, region=None, crop_above=None):
     from PIL import Image, ImageDraw, ImageFont
     import numpy as np
     t.connect()
@@ -392,7 +454,7 @@ def preview(t, path, views=("nw", "se"), scale=6, title=None, crop_below=-3, reg
     pidx = {}
     rnd = random.Random(7)
     for (x, y, z), s in t.c.items():
-        if y < crop_below:
+        if y < crop_below or (crop_above is not None and y > crop_above):
             continue
         if region and not (region[0] <= x <= region[1] and region[2] <= z <= region[3]):
             continue

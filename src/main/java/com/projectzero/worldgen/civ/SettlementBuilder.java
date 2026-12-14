@@ -148,10 +148,12 @@ public final class SettlementBuilder {
         // 1. Central Awakening Stone formation (scales with tier!)
         CrystalFormation.Size crystalSize = tier.tier() >= 3 ? CrystalFormation.Size.COLOSSAL
                 : (tier.tier() == 2 ? CrystalFormation.Size.LARGE : CrystalFormation.Size.SMALL);
-        BlockPos stoneCheck = sq.above(2);
+        // On a pedestal, in a fountain, in a garden bed or among the stalls (SettlementPlan.crystalSetting).
+        BlockPos crystalBase = plan.crystalBase();
+        BlockPos stoneCheck = crystalBase.above();
         if (!level.getBlockState(stoneCheck).is(ModBlocks.AWAKENING_CRYSTAL.get())
                 && !level.getBlockState(stoneCheck).is(ModBlocks.AWAKENING_CRYSTAL_DEEP.get())) {
-            CrystalFormation.place(level, sq.above(), crystalSize, rng);
+            CrystalFormation.place(level, crystalBase, crystalSize, rng);
         }
 
         // 2. Build Hunter's Association on its planned square lot, facing the Market Square!

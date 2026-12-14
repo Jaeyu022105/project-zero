@@ -2343,5 +2343,18 @@
   "block.projectzero.cinderhorn_drake_egg": "Cinderhorn Drake Egg",
   "item.projectzero.cinderhorn_drake_egg": "Cinderhorn Drake Egg",
   "block.projectzero.stormthread_serpent_egg": "Stormthread Serpent Egg",
-  "item.projectzero.stormthread_serpent_egg": "Stormthread Serpent Egg"
+  "item.projectzero.stormthread_serpent_egg": "Stormthread Serpent Egg",
+  "block.projectzero.coach_panel_teak": "Teak Coach Panel",
+  "block.projectzero.coach_window": "Coach Window",
+  "block.projectzero.train_body": "Train Body Panel",
+  "block.projectzero.train_body_stripe": "Train Body Stripe",
+  "block.projectzero.train_window": "Train Window",
+  "block.projectzero.coach_seat": "Plush Coach Seat",
+  "block.projectzero.train_seat": "Train Bench Seat",
+  "block.projectzero.coach_table": "Coach Table",
+  "block.projectzero.luggage_rack": "Luggage Rack",
+  "block.projectzero.train_ceiling_light": "Train Ceiling Light",
+  "block.projectzero.train_bogie": "Bogie",
+  "block.projectzero.loco_wheel": "Driving Wheel",
+  "block.projectzero.train_sliding_door": "Sliding Train Door"
 }

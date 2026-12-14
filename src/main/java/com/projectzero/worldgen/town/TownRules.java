@@ -27,7 +27,7 @@ public final class TownRules {
     /** Stone plaza radius around the central Awakening Stone formation. */
     public static final int PLAZA_RADIUS = 9;
     /** Worldgen structure_set spacing in chunks (rare). */
-    public static final int WORLDGEN_SPACING_CHUNKS = 48;
+    public static final int WORLDGEN_SPACING_CHUNKS = 96;
 
     /** Outward search radius from vanilla world spawn when choosing a site for the Tier 1 spawn town. */
     public static final int SPAWN_SEARCH_RADIUS = 1500;

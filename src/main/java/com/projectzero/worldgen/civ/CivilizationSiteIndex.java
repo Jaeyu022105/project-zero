@@ -143,6 +143,55 @@ public final class CivilizationSiteIndex {
         return matches == null ? List.of() : matches;
     }
 
+    /**
+     * Nearest valid site of {@code tierNumber} whose plan passes {@code filter}, scanning the structure's placement
+     * cells outward from {@code origin} (zero chunk loading). Unlike {@code findNearestMapStructure} this skips
+     * candidates that the planner rejects or that lack what the caller needs (a train station, for the rail lines),
+     * instead of giving up on the first one.
+     */
+    public static @org.jetbrains.annotations.Nullable CivilizationStructure.EvaluatedSite findNearestSite(
+            ServerLevel level, int tierNumber, net.minecraft.core.BlockPos origin, int maxChunks,
+            java.util.function.Predicate<SettlementPlan> filter) {
+        ChunkGeneratorStructureState state = level.getChunkSource().getGeneratorState();
+        long levelSeed = state.getLevelSeed();
+        long worldSeed = level.getSeed();
+        ChunkGenerator generator = level.getChunkSource().getGenerator();
+        RandomState rs = level.getChunkSource().randomState();
+        ChunkPos o = new ChunkPos(origin);
+        CivilizationStructure.EvaluatedSite best = null;
+        double bestD = Double.MAX_VALUE;
+        for (Holder<StructureSet> setHolder : state.possibleStructureSets()) {
+            StructureSet set = setHolder.value();
+            if (!(set.placement() instanceof RandomSpreadStructurePlacement placement)) continue;
+            CivilizationStructure civ = extractCivStructure(set);
+            if (civ == null || civ.tierNumber() != tierNumber) continue;
+            int spacing = placement.spacing();
+            int ocx = Math.floorDiv(o.x, spacing), ocz = Math.floorDiv(o.z, spacing);
+            int maxR = maxChunks / spacing + 1;
+            for (int r = 0; r <= maxR; r++) {
+                if (best != null && (r - 1) * spacing * 16.0 > bestD) break;
+                for (int dz = -r; dz <= r; dz++) {
+                    for (int dx = -r; dx <= r; dx++) {
+                        if (Math.max(Math.abs(dx), Math.abs(dz)) != r) continue;
+                        ChunkPos cand = placement.getPotentialStructureChunk(levelSeed, (ocx + dx) * spacing, (ocz + dz) * spacing);
+                        double cd = Math.hypot(cand.x - o.x, cand.z - o.z);
+                        if (cd > maxChunks || cd * 16.0 - 400 > bestD) continue;
+                        Optional<CivilizationStructure.EvaluatedSite> siteOpt = CivilizationStructure.evaluateSite(
+                                tierNumber, cand, worldSeed, generator, level, rs, civ.biomes());
+                        if (siteOpt.isEmpty() || !filter.test(siteOpt.get().plan())) continue;
+                        net.minecraft.core.BlockPos c = siteOpt.get().plan().squareCenter;
+                        double d = Math.hypot(c.getX() - origin.getX(), c.getZ() - origin.getZ());
+                        if (d < bestD) {
+                            bestD = d;
+                            best = siteOpt.get();
+                        }
+                    }
+                }
+            }
+        }
+        return best;
+    }
+
     /** Result of a cached-only beyond-reach lookup (never runs {@link SettlementPlanner#plan} on the caller's thread). */
     public record CachedBeyondReach(List<SettlementPlan> plans, boolean hadUncachedCandidate) {}
 

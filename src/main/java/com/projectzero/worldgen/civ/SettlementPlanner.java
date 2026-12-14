@@ -671,9 +671,14 @@ public final class SettlementPlanner {
 
         // 4d. Market Stalls around the Market Square (and Craft Square on Tier 2+)
         int stallCount = tier.mixFor("market_stall").roll(rng);
-        int innerStalls = Math.min(stallCount, tierNum == 1 ? 5 : 10);
+        // Only the MARKET_RING setting rings the crystal with stalls. The others keep a small market corner on the
+        // side away from the Association, so the pedestal, fountain or garden stands free (owner 2026-12-14).
+        boolean stallRing = SettlementPlan.crystalSettingFor(seed) == SettlementPlan.CrystalSetting.MARKET_RING;
+        int innerStalls = Math.min(stallCount, stallRing ? (tierNum == 1 ? 5 : 10) : 3);
         for (int i = 0; i < innerStalls; i++) {
-            double ang = (Math.PI * 2.0 * i) / Math.max(1, innerStalls) + 0.4;
+            double ang = stallRing
+                    ? (Math.PI * 2.0 * i) / Math.max(1, innerStalls) + 0.4
+                    : Math.PI / 2.0 + (i - (innerStalls - 1) / 2.0) * 0.6;
             int sx = sqX + (int) Math.round(Math.cos(ang) * (squareR - 2));
             int sz = sqZ + (int) Math.round(Math.sin(ang) * (squareR - 2));
             tryPlaceLotNear(lots, occupiedBoxes, BuildingType.MARKET_STALL, "market_square",
@@ -885,10 +890,18 @@ public final class SettlementPlanner {
         if (tierNum == 1) {
             int haltX = cartWX - (int) Math.round(mainDirX * 16 + perpDirX * 8);
             int haltZ = cartWZ - (int) Math.round(mainDirZ * 16 + perpDirZ * 8);
+            // Long lot first (the line runs on into tunnels), then the compact halt.
+            String haltLong = com.projectzero.transport.StationTemplate.HALT_OLD + com.projectzero.transport.StationTemplate.LONG_SUFFIX;
             SettlementPlan.BuildingLot halt = tryPlaceLotNear(lots, occupiedBoxes, BuildingType.TRAIN_HALT, "outskirts",
-                    haltX, haltZ, com.projectzero.transport.StationTemplate.HALT_OLD_W,
-                    com.projectzero.transport.StationTemplate.HALT_OLD_D, facingToward(haltX, haltZ, cartWX, cartWZ),
+                    haltX, haltZ, com.projectzero.transport.StationTemplate.widthOf(haltLong),
+                    com.projectzero.transport.StationTemplate.depthOf(haltLong), facingToward(haltX, haltZ, cartWX, cartWZ),
                     gridOriginX, gridOriginZ, gridSize, step, heights, water, tiles, mapOriginX, mapOriginZ, mapSize, rng, 28, false);
+            if (halt == null) {
+                halt = tryPlaceLotNear(lots, occupiedBoxes, BuildingType.TRAIN_HALT, "outskirts",
+                        haltX, haltZ, com.projectzero.transport.StationTemplate.HALT_OLD_W,
+                        com.projectzero.transport.StationTemplate.HALT_OLD_D, facingToward(haltX, haltZ, cartWX, cartWZ),
+                        gridOriginX, gridOriginZ, gridSize, step, heights, water, tiles, mapOriginX, mapOriginZ, mapSize, rng, 28, false);
+            }
             if (halt == null) {
                 ProjectZero.LOGGER.info("Tier 1 TRAIN_HALT skipped at {} (no free edge spot without moving existing buildings)",
                         squareCenter.toShortString());
@@ -980,10 +993,18 @@ public final class SettlementPlanner {
         BlockPos wellPos = new BlockPos(sqX - 8, heightAtGrid(sqX - 8, sqZ + 5, gridOriginX, gridOriginZ, gridSize, step, heights), sqZ + 5);
         BlockPos noticePos = new BlockPos(sqX + 7, heightAtGrid(sqX + 7, sqZ + 6, gridOriginX, gridOriginZ, gridSize, step, heights), sqZ + 6);
 
+        // Lamp posts never stand in a doorway or on the path to one (owner playtest 2026-12-14: "lanterns blocking
+        // the front door of houses"). Keep them 3 blocks from every door front, out of every lot and off paths.
+        List<BlockPos> doorFronts = new ArrayList<>();
+        for (SettlementPlan.BuildingLot l : lots) {
+            int[] dl = l.type().doorOutsideLocal(l.width(), l.depth());
+            doorFronts.add(l.toWorld(dl[0], 0, dl[1]));
+        }
         List<BlockPos> lampSpots = new ArrayList<>();
         int[][] sqLamps = {{-9, -9}, {9, -9}, {-9, 9}, {9, 9}};
         for (int[] lp : sqLamps) {
             int lx = sqX + lp[0], lz = sqZ + lp[1];
+            if (!lampSpotClear(lx, lz, doorFronts, lotRects, tiles, mapOriginX, mapOriginZ, mapSize)) continue;
             lampSpots.add(new BlockPos(lx, heightAtGrid(lx, lz, gridOriginX, gridOriginZ, gridSize, step, heights), lz));
         }
         int lampStride = Math.max(4, roadAnchors.size() / (tierNum == 1 ? 14 : (tierNum == 2 ? 22 : 32)));
@@ -993,6 +1014,7 @@ public final class SettlementPlanner {
             int lz = rp.getZ() + 2;
             if (getTile(tiles, mapOriginX, mapOriginZ, mapSize, lx, lz) == SettlementPlan.TILE_NONE
                     && canReserveRect(occupiedBoxes, lx, lz, lx, lz)
+                    && lampSpotClear(lx, lz, doorFronts, lotRects, tiles, mapOriginX, mapOriginZ, mapSize)
                     && !sampleWater(lx, lz, gridOriginX, gridOriginZ, gridSize, step, water)) {
                 lampSpots.add(new BlockPos(lx, heightAtGrid(lx, lz, gridOriginX, gridOriginZ, gridSize, step, heights), lz));
             }
@@ -1009,7 +1031,9 @@ public final class SettlementPlanner {
         if (innLot != null) {
             leisureSpots.add(innLot.toWorld(innLot.width() / 2, 1, innLot.depth() / 2));
         }
-        leisureSpots.add(squareCenter.above());
+        // Beside the crystal's setting, not inside the fountain or on the pedestal.
+        int besideCrystal = SettlementPlan.crystalSettingRadius(tierNum) + 2;
+        leisureSpots.add(squareCenter.offset(0, 1, besideCrystal));
         leisureSpots.add(wellPos.above());
         for (BlockPos b : benchSpots) leisureSpots.add(b.above());
         SettlementPlan.BuildingLot shrineLot = lots.stream()
@@ -1370,9 +1394,36 @@ public final class SettlementPlanner {
             stPrefX = sqX + (int) Math.round(mainDirX * (effectiveRadius * 0.28) - perpDirX * 18);
             stPrefZ = sqZ + (int) Math.round(mainDirZ * (effectiveRadius * 0.28) - perpDirZ * 18);
         }
-        tryPlaceLotNear(lots, occupied, BuildingType.TRAIN_STATION, "gate_yard",
-                stPrefX, stPrefZ, stW, stD, facingToward(stPrefX, stPrefZ, sqX, sqZ),
+        // Long lot first: the same station with the line running on into tunnels at both ends.
+        String stLong = stId + com.projectzero.transport.StationTemplate.LONG_SUFFIX;
+        SettlementPlan.BuildingLot stationLot = tryPlaceLotNear(lots, occupied, BuildingType.TRAIN_STATION, "gate_yard",
+                stPrefX, stPrefZ, com.projectzero.transport.StationTemplate.widthOf(stLong),
+                com.projectzero.transport.StationTemplate.depthOf(stLong), facingToward(stPrefX, stPrefZ, sqX, sqZ),
                 gridOriginX, gridOriginZ, gridSize, step, heights, water, tiles, mapOriginX, mapOriginZ, mapSize, rng, 34, false);
+        if (stationLot == null) {
+            stationLot = tryPlaceLotNear(lots, occupied, BuildingType.TRAIN_STATION, "gate_yard",
+                    stPrefX, stPrefZ, stW, stD, facingToward(stPrefX, stPrefZ, sqX, sqZ),
+                    gridOriginX, gridOriginZ, gridSize, step, heights, water, tiles, mapOriginX, mapOriginZ, mapSize, rng, 34, false);
+        }
+        if (stationLot == null) {
+            // The station is the town's rail line: look further out before giving up on it.
+            stationLot = tryPlaceLotNear(lots, occupied, BuildingType.TRAIN_STATION, "gate_yard",
+                    stPrefX, stPrefZ, stW, stD, facingToward(stPrefX, stPrefZ, sqX, sqZ),
+                    gridOriginX, gridOriginZ, gridSize, step, heights, water, tiles, mapOriginX, mapOriginZ, mapSize, rng, 90, false);
+        }
+        if (stationLot == null) {
+            // Every Tier 2-4 town must have its station, or no rail line can reach it. Last resort: walk
+            // out to the town edge and beyond, densely sampled, accepting steeper ground (the template's
+            // foundation and the tunnel hills absorb it), long lot first, then the compact one.
+            stationLot = placeStationAnywhere(lots, occupied, BuildingType.TRAIN_STATION, "gate_yard", sqX, sqZ,
+                    new int[][]{{com.projectzero.transport.StationTemplate.widthOf(stLong),
+                            com.projectzero.transport.StationTemplate.depthOf(stLong)}, {stW, stD}},
+                    facingToward(stPrefX, stPrefZ, sqX, sqZ),
+                    gridOriginX, gridOriginZ, gridSize, step, heights, water, tiles, mapOriginX, mapOriginZ, mapSize, rng);
+        }
+        if (stationLot == null) {
+            ProjectZero.LOGGER.warn("Tier {} train station dropped at ({}, {}): no free {}x{} spot anywhere", tierNum, sqX, sqZ, stW, stD);
+        }
 
         // 2. Subway Entrance lots: Tier 3 gets 2-3 spread across districts; Tier 4 gets 1 hub + 2 district entrances
         if (tierNum >= 3) {
@@ -1874,6 +1925,35 @@ public final class SettlementPlanner {
         return lot;
     }
 
+    /**
+     * Station fallback: dense rings from the square out to 220 blocks, every facing, slope up to 10, each
+     * size in order. Same no-road / no-water / no-overlap rules as any lot; only the slope is relaxed.
+     */
+    private static @Nullable SettlementPlan.BuildingLot placeStationAnywhere(
+            List<SettlementPlan.BuildingLot> lots, List<int[]> occupied, BuildingType type, String district,
+            int cx, int cz, int[][] sizes, Direction facing,
+            int gridOriginX, int gridOriginZ, int gridSize, int step, int[] heights, boolean[] water,
+            byte[] tiles, int mapOriginX, int mapOriginZ, int mapSize, RandomSource rng) {
+        Direction[] all = {facing, facing.getClockWise(), facing.getOpposite(), facing.getCounterClockWise()};
+        for (int[] size : sizes) {
+            for (int r = 0; r <= 220; r += 4) {
+                int steps = r == 0 ? 1 : Math.max(16, r / 3);
+                for (int k = 0; k < steps; k++) {
+                    double a = (Math.PI * 2.0 * k) / steps;
+                    int tx = cx + (int) Math.round(Math.cos(a) * r);
+                    int tz = cz + (int) Math.round(Math.sin(a) * r);
+                    for (Direction f : all) {
+                        SettlementPlan.BuildingLot lot = evaluateAndCommitLot(lots, occupied, type, district, tx, tz,
+                                size[0], size[1], f, gridOriginX, gridOriginZ, gridSize, step, heights, water, tiles,
+                                mapOriginX, mapOriginZ, mapSize, rng, false, 10);
+                        if (lot != null) return lot;
+                    }
+                }
+            }
+        }
+        return null;
+    }
+
     /** Fallback placement for essential landmarks (Association, starter sheds, Keep): picks the gentlest dry spot nearby. */
     private static SettlementPlan.BuildingLot forcePlaceLot(
             List<SettlementPlan.BuildingLot> lots, List<int[]> occupied,
@@ -1928,6 +2008,19 @@ public final class SettlementPlanner {
         lots.add(lot);
         occupied.add(new int[]{bestX - halfX - 2, bestZ - halfZ - 2, bestX + halfX + 2, bestZ + halfZ + 2});
         return lot;
+    }
+
+    /** A lamp post spot that keeps clear of door fronts, lots and footpaths. */
+    private static boolean lampSpotClear(int x, int z, List<BlockPos> doorFronts, List<int[]> lotRects,
+                                         byte[] tiles, int mapOriginX, int mapOriginZ, int mapSize) {
+        for (BlockPos d : doorFronts) {
+            if (Math.max(Math.abs(d.getX() - x), Math.abs(d.getZ() - z)) < 3) return false;
+        }
+        for (int[] r : lotRects) {
+            if (x >= r[0] - 1 && x <= r[2] + 1 && z >= r[1] - 1 && z <= r[3] + 1) return false;
+        }
+        byte t = getTile(tiles, mapOriginX, mapOriginZ, mapSize, x, z);
+        return t != SettlementPlan.TILE_FOOTPATH && t != SettlementPlan.TILE_BRIDGE;
     }
 
     private static boolean canReserveRect(List<int[]> occupied, int minX, int minZ, int maxX, int maxZ) {

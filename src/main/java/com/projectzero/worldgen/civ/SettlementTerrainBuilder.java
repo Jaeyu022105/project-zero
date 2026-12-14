@@ -96,6 +96,8 @@ public final class SettlementTerrainBuilder {
         //    Each prop reads the ground height at its own spot, so only build the ones that touch this chunk.
         //    A worldgen region can only read a few chunks around the one being decorated; a City's road lamps
         //    reach hundreds of blocks out, and reading one of those crashed world creation (2026-12-13).
+        int settingR = SettlementPlan.crystalSettingRadius(plan.tier);
+        if (touchesClip(clip, plan.squareCenter, settingR + 1)) buildCrystalSetting(level, plan, pal, clip, flags);
         if (touchesClip(clip, plan.wellPos, 2)) buildWell(level, pal, plan.wellPos, clip, flags);
         if (touchesClip(clip, plan.noticeBoardPos, 3)) buildNoticeBoard(level, pal, plan.noticeBoardPos, clip, flags);
         if (touchesClip(clip, plan.cartYardCenter, 4)) buildCartYardProps(level, pal, plan.cartYardCenter, clip, flags);
@@ -683,6 +685,92 @@ public final class SettlementTerrainBuilder {
                     .setValue(SlabBlock.TYPE, SlabType.BOTTOM), flags);
         }
         set(level, clip, ox + 1, oy + 1, oz, Blocks.LANTERN.defaultBlockState(), flags);
+    }
+
+    /**
+     * The Awakening Crystal's setting in the square (owner 2026-12-14: "on a pedestal or on a fountain etc, just to
+     * change things up"). The crystal itself is grown later by SettlementBuilder at {@link SettlementPlan#crystalBase}.
+     * Only writes blocks around the square centre, whose paving sits at squareCenter.y.
+     */
+    private static void buildCrystalSetting(LevelAccessor level, SettlementPlan plan, BiomeCivPalette pal,
+                                            @Nullable BoundingBox clip, int flags) {
+        SettlementPlan.CrystalSetting setting = plan.crystalSetting();
+        if (setting == SettlementPlan.CrystalSetting.MARKET_RING) return;
+        int cx = plan.squareCenter.getX(), cy = plan.squareCenter.getY(), cz = plan.squareCenter.getZ();
+        int r = SettlementPlan.crystalSettingRadius(plan.tier);
+        RandomSource rng = RandomSource.create(plan.seed ^ 0xC2157A1L);
+        for (int dz = -r; dz <= r; dz++) {
+            for (int dx = -r; dx <= r; dx++) {
+                double d = Math.sqrt(dx * dx + dz * dz);
+                if (d > r + 0.4) continue;
+                int x = cx + dx, z = cz + dz;
+                boolean rim = d > r - 0.6;
+                switch (setting) {
+                    case PEDESTAL -> {
+                        // Round stepped plinth; each step one block in from the one below, stairs on the straight runs.
+                        int h = SettlementPlan.pedestalHeight(plan.tier);
+                        for (int k = 0; k < h; k++) {
+                            double stepR = r - k * 1.2;
+                            if (d > stepR + 0.4) break;
+                            boolean edge = d > stepR - 0.6;
+                            BlockState st = k == h - 1 && !edge ? Blocks.CHISELED_STONE_BRICKS.defaultBlockState()
+                                    : (k % 2 == 0 ? pal.foundationAlt() : pal.foundationMain());
+                            if (edge && Math.abs(Math.abs(dx) - Math.abs(dz)) >= 2) {
+                                Direction in = Math.abs(dx) > Math.abs(dz)
+                                        ? (dx > 0 ? Direction.WEST : Direction.EAST)
+                                        : (dz > 0 ? Direction.NORTH : Direction.SOUTH);
+                                st = pal.stairStepBlock().defaultBlockState()
+                                        .setValue(StairBlock.FACING, in).setValue(StairBlock.HALF, Half.BOTTOM);
+                            }
+                            set(level, clip, x, cy + 1 + k, z, st, flags);
+                        }
+                        // Lanterns stand on the bottom step at the four diagonals.
+                        if (Math.abs(dx) == Math.abs(dz) && rim && dx != 0) {
+                            set(level, clip, x, cy + 2, z, Blocks.LANTERN.defaultBlockState(), flags);
+                        }
+                    }
+                    case FOUNTAIN -> {
+                        // Sunken basin with a low rim; the crystal rises from a stone island in the middle.
+                        if (rim) {
+                            set(level, clip, x, cy, z, pal.foundationAlt(), flags);
+                            set(level, clip, x, cy + 1, z, pal.foundationAlt(), flags);
+                        } else if (d <= 1.6) {
+                            set(level, clip, x, cy, z, pal.foundationAlt(), flags);
+                        } else {
+                            set(level, clip, x, cy - 1, z, pal.foundationAlt(), flags);
+                            set(level, clip, x, cy, z, Blocks.WATER.defaultBlockState(), flags);
+                            if (d > 2.5 && rng.nextInt(9) == 0) {
+                                set(level, clip, x, cy + 1, z, Blocks.LILY_PAD.defaultBlockState(), flags);
+                            }
+                        }
+                    }
+                    case GARDEN -> {
+                        // Raised flower bed in a stone curb with four gaps; the crystal grows out of the grass.
+                        boolean gap = Math.abs(dx) <= 0 || Math.abs(dz) <= 0;
+                        if (rim) {
+                            set(level, clip, x, cy, z, pal.foundationAlt(), flags);
+                            if (!gap) set(level, clip, x, cy + 1, z, pal.stairStepBlock().defaultBlockState()
+                                    .setValue(StairBlock.FACING, Math.abs(dx) > Math.abs(dz)
+                                            ? (dx > 0 ? Direction.WEST : Direction.EAST)
+                                            : (dz > 0 ? Direction.NORTH : Direction.SOUTH))
+                                    .setValue(StairBlock.HALF, Half.TOP), flags);
+                        } else {
+                            set(level, clip, x, cy, z, Blocks.GRASS_BLOCK.defaultBlockState(), flags);
+                            if (gap) {
+                                set(level, clip, x, cy, z, Blocks.MOSSY_COBBLESTONE.defaultBlockState(), flags);
+                            } else if (d > 2.2) {
+                                int roll = rng.nextInt(6);
+                                BlockState plant = roll < 2 ? pal.flowerA() : roll < 4 ? pal.flowerB()
+                                        : roll == 4 ? Blocks.FLOWERING_AZALEA.defaultBlockState()
+                                        : Blocks.SHORT_GRASS.defaultBlockState();
+                                set(level, clip, x, cy + 1, z, plant, flags);
+                            }
+                        }
+                    }
+                    default -> { }
+                }
+            }
+        }
     }
 
     private static void buildStreetLamp(LevelAccessor level, BiomeCivPalette pal, BlockPos pos,
