@@ -1,0 +1,59 @@
+package com.projectzero.client.mob;
+
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.projectzero.ProjectZero;
+import com.projectzero.mobs.drake.AbstractWyrmEntity;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.client.renderer.entity.MobRenderer;
+import net.minecraft.client.renderer.entity.layers.EyesLayer;
+import net.minecraft.resources.ResourceLocation;
+
+/**
+ * The five winged wild kinds (DESIGN-DOCUMENT §26d): {@link WyrmModel} on the kind's {@link WyrmRigs.Rig}, its
+ * texture and a glow layer (eyes, the Cinderhorn's ember seams, the Rimecrest's crystals). On a wall or ceiling
+ * the whole body turns onto the surface ({@code SurfaceFrame}), belly to the stone.
+ */
+public class WyrmRenderer extends MobRenderer<AbstractWyrmEntity, WyrmModel> {
+    private final WyrmRigs.Rig rig;
+    private final ResourceLocation texture;
+
+    public WyrmRenderer(EntityRendererProvider.Context ctx, WyrmRigs.Rig rig) {
+        super(ctx, new WyrmModel(ctx.bakeLayer(rig.layer()), rig), rig.drake() ? 1.3F : 1.0F);
+        this.rig = rig;
+        this.texture = ProjectZero.id("textures/entity/wyrm/" + rig.id() + ".png");
+        RenderType glow = RenderType.eyes(ProjectZero.id("textures/entity/wyrm/" + rig.id() + "_glow.png"));
+        this.addLayer(new EyesLayer<>(this) {
+            @Override
+            public RenderType renderType() {
+                return glow;
+            }
+        });
+    }
+
+    @Override
+    protected void scale(AbstractWyrmEntity entity, PoseStack poseStack, float partialTick) {
+        float s = rig.scale();
+        poseStack.scale(s, s, s);
+    }
+
+    @Override
+    protected void setupRotations(AbstractWyrmEntity entity, PoseStack poseStack, float bob, float yBodyRot,
+                                  float partialTick, float scale) {
+        float h = entity.getBbHeight() * 0.5F;
+        poseStack.translate(0.0F, h, 0.0F);
+        poseStack.mulPose(entity.surfaceFrame().surfaceTiltQuaternion(partialTick));
+        poseStack.translate(0.0F, -h, 0.0F);
+        super.setupRotations(entity, poseStack, bob, yBodyRot, partialTick, scale);
+    }
+
+    @Override
+    protected float getWhiteOverlayProgress(AbstractWyrmEntity entity, float partialTick) {
+        return entity.specialFlashTicks() > 0 ? 0.55F : 0F;
+    }
+
+    @Override
+    public ResourceLocation getTextureLocation(AbstractWyrmEntity entity) {
+        return texture;
+    }
+}

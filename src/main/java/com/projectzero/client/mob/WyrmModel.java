@@ -1,0 +1,336 @@
+package com.projectzero.client.mob;
+
+import com.projectzero.combat.enemy.EnemyAttackPhase;
+import com.projectzero.mobs.drake.AbstractWyrmEntity;
+import com.projectzero.mobs.drake.WyrmKind;
+import net.minecraft.client.model.HierarchicalModel;
+import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.util.Mth;
+import org.joml.Matrix3f;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.WeakHashMap;
+
+/**
+ * One animated rig for the five winged wild kinds (DESIGN-DOCUMENT §26d), built in {@code tools/mobs/wyrms.py}
+ * ({@link WyrmRigs}). Wyverns walk on their wing-arms, which arch high and reach ahead (unlike the Ember
+ * Wyvern's own walk); drakes walk on four legs with the wings folded on the back. All of them breathe, look
+ * round, lag their neck and tail through turns (the entity's spring chain), beat and glide in the air,
+ * crawl on walls and ceilings (the renderer turns the whole body onto the surface), and swim.
+ */
+public class WyrmModel extends HierarchicalModel<AbstractWyrmEntity> {
+    private final WyrmRigs.Rig rig;
+    private final ModelPart root, body, hips, head, jaw;
+    private final ModelPart[] neck, tail;
+    private final Wing left, right;
+    private final Leg leftLeg, rightLeg;
+    private final Leg leftFront, rightFront;
+
+    /** Smoothed fold per entity (1 = wings folded on the ground). */
+    private static final Map<AbstractWyrmEntity, float[]> FOLD = new WeakHashMap<>();
+    private static final float FOLDED_MEMBRANE_SHRINK = 0.85F;
+
+    private record Panel(ModelPart inner, ModelPart edge, float out, int index) {}
+
+    private static final class Wing {
+        final float side;
+        final ModelPart arm, forearm, hand, thumb;
+        final ModelPart[] fingers;
+        final List<Panel> panels = new ArrayList<>();
+
+        Wing(ModelPart body, String s, float side, WyrmRigs.Rig rig) {
+            this.side = side;
+            arm = body.getChild(s + "_wing_arm");
+            forearm = arm.getChild(s + "_wing_forearm");
+            hand = forearm.getChild(s + "_wing_hand");
+            thumb = hand.getChild(s + "_thumb");
+            fingers = new ModelPart[rig.fingers()];
+            for (int k = 0; k < fingers.length; k++) fingers[k] = hand.getChild(s + "_finger_" + k);
+            for (int i = 0; i < rig.panels().length; i++) {
+                String name = s + "_" + rig.panels()[i];
+                ModelPart owner = name.contains("_arm_mem_") ? arm : name.contains("_fore_mem_") ? forearm
+                        : fingers[Integer.parseInt(rig.panels()[i].substring(4, 5))];
+                ModelPart inner = owner.getChild(name);
+                panels.add(new Panel(inner, inner.getChild(name + "_edge"), rig.panelOut()[i], i));
+            }
+        }
+    }
+
+    private record Leg(ModelPart thigh, ModelPart shin, ModelPart ankle, ModelPart foot) {}
+
+    public WyrmModel(ModelPart root, WyrmRigs.Rig rig) {
+        this.rig = rig;
+        this.root = root;
+        body = root.getChild("body");
+        hips = body.getChild("hips");
+        neck = new ModelPart[rig.necks()];
+        ModelPart p = body;
+        for (int i = 0; i < neck.length; i++) {
+            p = p.getChild("neck" + (i + 1));
+            neck[i] = p;
+        }
+        head = p.getChild("head");
+        jaw = head.getChild("jaw");
+        tail = new ModelPart[rig.tails()];
+        p = hips;
+        for (int i = 0; i < tail.length; i++) {
+            p = p.getChild("tail" + (i + 1));
+            tail[i] = p;
+        }
+        left = new Wing(body, "left", 1F, rig);
+        right = new Wing(body, "right", -1F, rig);
+        leftLeg = hindLeg(hips, "left");
+        rightLeg = hindLeg(hips, "right");
+        if (rig.drake()) {
+            leftFront = frontLeg(body, "left");
+            rightFront = frontLeg(body, "right");
+        } else {
+            leftFront = rightFront = null;
+        }
+    }
+
+    private static Leg hindLeg(ModelPart hips, String s) {
+        ModelPart thigh = hips.getChild(s + "_thigh");
+        ModelPart shin = thigh.getChild(s + "_shin");
+        ModelPart ankle = shin.getChild(s + "_ankle");
+        return new Leg(thigh, shin, ankle, ankle.getChild(s + "_foot"));
+    }
+
+    private static Leg frontLeg(ModelPart body, String s) {
+        ModelPart up = body.getChild(s + "_front_leg");
+        ModelPart shin = up.getChild(s + "_front_shin");
+        return new Leg(up, shin, shin.getChild(s + "_front_foot"), null);
+    }
+
+    public WyrmRigs.Rig rig() {
+        return rig;
+    }
+
+    @Override
+    public ModelPart root() {
+        return root;
+    }
+
+    /** 0..1 fold of the wings, eased per entity (1 on the ground, 0 in the air). */
+    public static float fold(AbstractWyrmEntity e, float ageInTicks) {
+        float[] f = FOLD.computeIfAbsent(e, k -> new float[]{1F, ageInTicks});
+        WyrmKind.MoveState ms = e.moveState();
+        float target = switch (ms) {
+            case FLYING, GLIDING -> 0F;
+            case SWIMMING -> 0.45F;
+            default -> 1F;
+        };
+        float dt = Mth.clamp(ageInTicks - f[1], 0F, 5F);
+        f[1] = ageInTicks;
+        f[0] += (target - f[0]) * (1F - (float) Math.pow(0.86F, dt));
+        return f[0];
+    }
+
+    @Override
+    public void setupAnim(AbstractWyrmEntity e, float limbSwing, float limbSwingAmount, float ageInTicks,
+                          float netHeadYaw, float headPitch) {
+        root.getAllParts().forEach(ModelPart::resetPose);
+        float partial = ageInTicks - e.tickCount;
+        float fold = fold(e, ageInTicks);
+        float open = 1F - fold;
+        WyrmKind.MoveState ms = e.moveState();
+        boolean gliding = ms == WyrmKind.MoveState.GLIDING;
+        boolean climbing = ms == WyrmKind.MoveState.CLIMBING;
+        boolean perched = ms == WyrmKind.MoveState.PERCHED;
+        float walk = Mth.clamp(limbSwingAmount * 1.6F, 0F, 1F);
+
+        // ---- breathing and idle looking round
+        float breathOut = Mth.sin(ageInTicks * (0.06F + 0.05F * walk + 0.04F * open) + e.getId());
+        body.xRot += breathOut * 0.025F;
+        body.y -= (breathOut * 0.5F + 0.5F) * 0.4F * fold;
+        neck[0].xRot -= breathOut * 0.02F;
+        float still = fold * (1F - walk);
+        float look = Mth.sin(ageInTicks * 0.021F + e.getId()) * Mth.sin(ageInTicks * 0.013F) * 0.5F * still;
+        float yaw = netHeadYaw * Mth.DEG_TO_RAD, pitch = headPitch * Mth.DEG_TO_RAD;
+        float springYaw = e.neckYaw(partial) * Mth.DEG_TO_RAD, springPitch = e.neckPitch(partial) * Mth.DEG_TO_RAD;
+        float share = 1F / (neck.length + 1);
+        for (int i = 0; i < neck.length; i++) {
+            neck[i].yRot += (yaw + look) * share - springYaw * 0.35F * (1F - i * 0.2F);
+            neck[i].xRot -= springPitch * 0.2F;
+        }
+        head.yRot += (yaw + look) * share;
+        head.zRot += look * 0.12F;
+        head.xRot += pitch * 0.5F;
+        neck[neck.length - 1].xRot += pitch * 0.3F;
+        jaw.xRot += 0.04F + Mth.sin(ageInTicks * 0.09F) * 0.03F;
+        if (perched) {
+            // perched on a peak: neck up and alert, slow tail sway
+            neck[0].xRot -= 0.25F;
+            head.xRot += 0.2F;
+        }
+
+        // ---- wings: folded into walking arms (wyverns) or onto the back (drakes); beat or glide in the air
+        float p = ageInTicks * (rig.drake() ? 0.26F : 0.32F);
+        float flapAmp = open * (gliding ? 0.08F : 0.6F);
+        float gait = limbSwing * (rig.drake() ? 0.45F : 0.55F);
+        float stride = Mth.cos(gait) * limbSwingAmount;
+        float[] f = rig.fold();
+        for (Wing w : new Wing[]{left, right}) {
+            float s = w.side;
+            w.arm.xRot += f[0] * fold;
+            w.arm.yRot += s * f[1] * fold;
+            w.arm.zRot += s * f[2] * fold;
+            w.forearm.xRot += f[3] * fold;
+            w.forearm.yRot += s * f[4] * fold;
+            w.forearm.zRot += s * f[5] * fold;
+            w.hand.xRot += f[6] * fold;
+            w.hand.yRot += s * f[7] * fold;
+            w.hand.zRot += s * f[8] * fold;
+            w.thumb.xRot += f[9] * fold;
+            for (int k = 0; k < w.fingers.length; k++) w.fingers[k].yRot += s * rig.foldFingers()[k] * fold;
+
+            w.arm.zRot += s * (Mth.sin(p) + 0.25F) * flapAmp;
+            w.forearm.zRot += s * Mth.sin(p - 0.7F) * flapAmp * 0.6F;
+            w.hand.zRot += s * Mth.sin(p - 1.3F) * flapAmp * 0.45F;
+            for (int k = 0; k < w.fingers.length; k++) {
+                w.fingers[k].zRot += s * Mth.sin(p - 1.6F - k * 0.3F) * flapAmp * 0.12F;
+            }
+            for (Panel pn : w.panels) {
+                float beat = Mth.cos(p - pn.out() * 0.5F) * flapAmp * (0.15F + 0.2F * pn.out());
+                pn.inner().xRot += (0.08F + 0.1F * pn.out()) * open + beat - fold * 0.05F;
+                pn.inner().zScale = 1F - fold * FOLDED_MEMBRANE_SHRINK;
+                pn.edge().xRot += Mth.sin(ageInTicks * 1.3F + pn.index() * 1.7F) * 0.04F * open
+                        + Mth.cos(p - pn.out() * 0.5F - 0.6F) * flapAmp * 0.2F;
+            }
+            if (!rig.drake()) {
+                // Wing-arm crawl: the arched arm swings from the shoulder, lifts the wrist as it reaches,
+                // plants the thumb claw and pushes back; diagonal to the hind leg on its side. Climbing
+                // uses the same crawl with a longer reach.
+                float reach = -s * Mth.cos(gait) * limbSwingAmount * fold * (climbing ? 1.3F : 1F);
+                float up = Math.max(0F, s * Mth.sin(gait)) * limbSwingAmount * fold;
+                preRotate(w.arm, -reach * 0.5F, -s * (up * 0.35F + breathOut * 0.03F));
+                w.thumb.xRot -= up * 0.45F;
+            } else {
+                // Drakes keep the folded wings still against the back; a small settle with each step.
+                w.arm.zRot -= s * Math.abs(Mth.sin(gait)) * limbSwingAmount * 0.05F * fold;
+            }
+        }
+
+        // ---- legs
+        float tuck = open * 0.9F;
+        stepLeg(leftLeg, stride * fold, tuck);
+        stepLeg(rightLeg, -stride * fold, tuck);
+        if (rig.drake()) {
+            // diagonal gait: the front leg moves with the opposite hind leg
+            stepFront(leftFront, -stride * fold, tuck);
+            stepFront(rightFront, stride * fold, tuck);
+        }
+        body.y += Math.abs(Mth.sin(gait)) * limbSwingAmount * 0.6F * fold;
+        float roll = Mth.sin(gait) * limbSwingAmount * 0.06F * fold;
+        body.zRot += roll;
+        neck[0].zRot -= roll * 0.6F;
+
+        // ---- tail: idle wave + the entity's spring chain through turns and climbs
+        for (int i = 0; i < tail.length; i++) {
+            int link = Math.min(i, AbstractWyrmEntity.TAIL_SPRING_LINKS - 1);
+            float t = (i + 1) / (float) tail.length;
+            tail[i].yRot += Mth.sin(ageInTicks * 0.09F - i * 0.55F) * (0.04F + 0.05F * t)
+                    + e.tailYaw(link, partial) * Mth.DEG_TO_RAD * 0.25F;
+            tail[i].xRot += e.tailPitch(link, partial) * Mth.DEG_TO_RAD * 0.15F - 0.04F * open
+                    + Mth.sin(p - 1.0F - i * 0.4F) * flapAmp * 0.05F;
+            if (climbing) tail[i].yRot += Mth.sin(gait - i * 0.6F) * limbSwingAmount * 0.12F;
+        }
+
+        // ---- swimming: rows with half-open wings, sculls with the tail, head held up
+        if (ms == WyrmKind.MoveState.SWIMMING) {
+            float st = ageInTicks * 0.22F;
+            for (Wing w : new Wing[]{left, right}) {
+                w.arm.zRot -= w.side * (0.25F + 0.2F * Mth.sin(st));
+                w.arm.yRot += w.side * 0.3F * Mth.cos(st);
+            }
+            for (int i = 0; i < tail.length; i++) tail[i].yRot += Mth.sin(st * 1.4F - i * 0.7F) * (0.10F + 0.05F * i);
+            neck[0].xRot -= 0.3F;
+            head.xRot += 0.2F;
+        }
+
+        // ---- attacks, from the synced phase: coil on the wind-up, snap on the strike
+        String id = e.syncedAttackId();
+        if (id == null || id.isEmpty()) return;
+        EnemyAttackPhase phase = e.syncedAttackPhase();
+        float tick = e.syncedPhaseTick() + partial;
+        float coil = 0F, strike = 0F;
+        switch (phase) {
+            case WINDUP, SIGNAL -> coil = Mth.clamp(tick / 8F, 0F, 1F);
+            case STRIKE -> strike = Mth.clamp(tick / 3F, 0F, 1F);
+            case END_POSE -> strike = 1F;
+            case RECOVER -> strike = Mth.clamp(1F - tick / 10F, 0F, 1F);
+            default -> { }
+        }
+        coil = smooth(coil);
+        if (id.contains("breath") || id.contains("shriek") || id.contains("spit") || id.contains("bite")) {
+            // neck draws back with the jaw creeping open, then thrusts forward with the jaw wide
+            neck[0].xRot -= 0.35F * coil - 0.25F * strike;
+            if (neck.length > 1) neck[1].xRot -= 0.25F * coil - 0.3F * strike;
+            head.xRot += 0.15F * coil + 0.1F * strike;
+            jaw.xRot += 0.35F * coil + (id.contains("bite") ? 0.6F * strike * (1F - strike) * 2F : 0.9F * strike);
+            body.xRot -= 0.08F * coil;
+            if (id.contains("shriek")) head.zRot += Mth.sin(ageInTicks * 2.3F) * 0.06F * strike;
+        } else if (id.startsWith("tail")) {
+            for (int i = 0; i < tail.length; i++) {
+                float lag = Mth.clamp(strike * 1.6F - i * 0.12F, 0F, 1F);
+                tail[i].yRot += -0.35F * coil * (1F - i * 0.08F) + 0.45F * lag * (1F - i * 0.05F);
+                if (id.contains("slam")) tail[i].xRot += -0.25F * coil + 0.35F * lag;
+            }
+            body.yRot += 0.25F * coil - 0.3F * strike;
+        } else if (id.contains("horn_charge")) {
+            // head down, horns forward
+            neck[0].xRot += 0.35F * (coil + strike);
+            head.xRot += 0.25F * (coil + strike);
+            body.xRot += 0.08F * strike;
+        } else if (id.contains("buffet")) {
+            for (Wing w : new Wing[]{left, right}) {
+                w.arm.zRot -= w.side * (0.6F * coil - 1.1F * strike);
+                w.arm.yRot += w.side * 0.4F * coil;
+            }
+            body.xRot -= 0.3F * coil;
+        } else {
+            // pounce, drop, dive, rock throw: crouch and coil, then spring with claws and jaws forward
+            body.xRot -= 0.25F * coil - 0.3F * strike;
+            body.y += 1.5F * coil;
+            jaw.xRot += 0.5F * strike;
+            for (Wing w : new Wing[]{left, right}) {
+                w.arm.yRot += w.side * 0.4F * strike * fold;
+                w.thumb.xRot -= 0.5F * strike;
+            }
+            if (rig.drake()) {
+                leftFront.thigh().xRot -= 0.6F * strike;
+                rightFront.thigh().xRot -= 0.6F * strike;
+            }
+        }
+    }
+
+    private static float smooth(float x) {
+        return x * x * (3F - 2F * x);
+    }
+
+    private static void stepLeg(Leg leg, float stride, float tuck) {
+        leg.thigh().xRot += stride * 0.6F + tuck * 0.8F;
+        leg.shin().xRot += Math.max(0F, -stride) * 0.5F - tuck * 0.3F;
+        leg.ankle().xRot += Math.max(0F, stride) * 0.3F + tuck * 0.6F;
+        leg.foot().xRot -= stride * 0.25F;
+    }
+
+    private static void stepFront(Leg leg, float stride, float tuck) {
+        leg.thigh().xRot += stride * 0.55F + tuck * 0.9F;
+        leg.shin().xRot -= Math.max(0F, stride) * 0.6F + tuck * 0.9F;
+        leg.ankle().xRot += Math.max(0F, stride) * 0.4F + tuck * 0.5F;
+    }
+
+    private static final Matrix3f ROT = new Matrix3f();
+
+    /** Rotates about the parent's axes (outside the part's own pose), as in {@link YoungWyvernModel}. */
+    private static void preRotate(ModelPart part, float rx, float rz) {
+        if (rx == 0F && rz == 0F) return;
+        ROT.rotationX(rx).rotateZ(rz).rotateZ(part.zRot).rotateY(part.yRot).rotateX(part.xRot);
+        part.yRot = (float) Math.asin(Mth.clamp(-ROT.m02, -1F, 1F));
+        part.xRot = (float) Math.atan2(ROT.m12, ROT.m22);
+        part.zRot = (float) Math.atan2(ROT.m01, ROT.m00);
+    }
+}

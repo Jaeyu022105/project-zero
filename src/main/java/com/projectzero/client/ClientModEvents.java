@@ -106,12 +106,12 @@ public final class ClientModEvents {
                         com.projectzero.mobs.duskborn.DuskbornRules.WARDEN_SCALE));
         event.registerEntityRenderer(ModEntities.DUSK_BOLT.get(), com.projectzero.client.mob.FlameBoltRenderer.duskBolt());
         event.registerEntityRenderer(ModEntities.YOUNG_WYVERN.get(), com.projectzero.client.mob.YoungWyvernRenderer::new);
-        event.registerEntityRenderer(ModEntities.GLOOMHOLLOW_WYVERN.get(), com.projectzero.client.mob.WyrmPlaceholderRenderer::new);
-        event.registerEntityRenderer(ModEntities.REEDMIRE_WYVERN.get(), com.projectzero.client.mob.WyrmPlaceholderRenderer::new);
-        event.registerEntityRenderer(ModEntities.RIMECREST_WYVERN.get(), com.projectzero.client.mob.WyrmPlaceholderRenderer::new);
-        event.registerEntityRenderer(ModEntities.CRAGBACK_DRAKE.get(), com.projectzero.client.mob.WyrmPlaceholderRenderer::new);
-        event.registerEntityRenderer(ModEntities.CINDERHORN_DRAKE.get(), com.projectzero.client.mob.WyrmPlaceholderRenderer::new);
-        event.registerEntityRenderer(ModEntities.STORMTHREAD_SERPENT.get(), com.projectzero.client.mob.WyrmPlaceholderRenderer::new);
+        event.registerEntityRenderer(ModEntities.GLOOMHOLLOW_WYVERN.get(), ctx -> new com.projectzero.client.mob.WyrmRenderer(ctx, com.projectzero.client.mob.WyrmRigs.GLOOMHOLLOW_WYVERN));
+        event.registerEntityRenderer(ModEntities.REEDMIRE_WYVERN.get(), ctx -> new com.projectzero.client.mob.WyrmRenderer(ctx, com.projectzero.client.mob.WyrmRigs.REEDMIRE_WYVERN));
+        event.registerEntityRenderer(ModEntities.RIMECREST_WYVERN.get(), ctx -> new com.projectzero.client.mob.WyrmRenderer(ctx, com.projectzero.client.mob.WyrmRigs.RIMECREST_WYVERN));
+        event.registerEntityRenderer(ModEntities.CRAGBACK_DRAKE.get(), ctx -> new com.projectzero.client.mob.WyrmRenderer(ctx, com.projectzero.client.mob.WyrmRigs.CRAGBACK_DRAKE));
+        event.registerEntityRenderer(ModEntities.CINDERHORN_DRAKE.get(), ctx -> new com.projectzero.client.mob.WyrmRenderer(ctx, com.projectzero.client.mob.WyrmRigs.CINDERHORN_DRAKE));
+        event.registerEntityRenderer(ModEntities.STORMTHREAD_SERPENT.get(), com.projectzero.client.mob.StormthreadSerpentRenderer::new);
         event.registerEntityRenderer(ModEntities.WYVERN_BOLT.get(), com.projectzero.client.mob.FlameBoltRenderer.wyvernFire());
         event.registerEntityRenderer(ModEntities.MONOLITH_GIANT.get(), com.projectzero.client.mob.MonolithGiantRenderer::new);
         event.registerEntityRenderer(ModEntities.SKYRIDGE_COLOSSUS.get(), com.projectzero.client.mob.SkyridgeColossusRenderer::new);
@@ -224,6 +224,13 @@ public final class ClientModEvents {
                 com.projectzero.client.mob.WargModel::createBodyLayer);
         event.registerLayerDefinition(com.projectzero.client.mob.YoungWyvernModel.LAYER,
                 com.projectzero.client.mob.YoungWyvernModel::createBodyLayer);
+        event.registerLayerDefinition(com.projectzero.client.mob.WyrmRigs.GLOOMHOLLOW_WYVERN.layer(), com.projectzero.client.mob.WyrmRigs::createGloomhollowWyvern);
+        event.registerLayerDefinition(com.projectzero.client.mob.WyrmRigs.REEDMIRE_WYVERN.layer(), com.projectzero.client.mob.WyrmRigs::createReedmireWyvern);
+        event.registerLayerDefinition(com.projectzero.client.mob.WyrmRigs.RIMECREST_WYVERN.layer(), com.projectzero.client.mob.WyrmRigs::createRimecrestWyvern);
+        event.registerLayerDefinition(com.projectzero.client.mob.WyrmRigs.CRAGBACK_DRAKE.layer(), com.projectzero.client.mob.WyrmRigs::createCragbackDrake);
+        event.registerLayerDefinition(com.projectzero.client.mob.WyrmRigs.CINDERHORN_DRAKE.layer(), com.projectzero.client.mob.WyrmRigs::createCinderhornDrake);
+        event.registerLayerDefinition(com.projectzero.client.mob.WyrmRigs.SERPENT_HEAD, com.projectzero.client.mob.WyrmRigs::createSerpentHead);
+        event.registerLayerDefinition(com.projectzero.client.mob.WyrmRigs.SERPENT_SEGMENT, com.projectzero.client.mob.WyrmRigs::createSerpentSegment);
         event.registerLayerDefinition(com.projectzero.client.mob.BriarholdModel.LAYER,
                 com.projectzero.client.mob.BriarholdModel::createBodyLayer);
     }
