@@ -8,7 +8,7 @@
   "max_buildings": 210,
   "min_population": 100,
   "max_population": 150,
-  "spacing_chunks": 128,
+  "spacing_chunks": 240,
   "road_style": "paved_stone_boulevards",
   "wall_style": "district_stone_walls",
   "association_tier": "CITY_HALL",

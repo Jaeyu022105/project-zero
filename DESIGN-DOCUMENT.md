@@ -526,10 +526,10 @@ Our biomes are placed with **TerraBlender** (`worldgen/ProjectZeroRegion`, weigh
 
   | Tier | Name | Size across | Buildings | Population | Spacing | Status |
   |---|---|---|---|---|---|---|
-  | 1 | **Frontier Town** (the start) | 160–220 blocks | 35–50 | 25–40 | 48 chunks | **[Built]** |
-  | 2 | **Market Town** | 250–350 blocks | 70–100 | 50–80 | 80 chunks | **[Partly built]** |
-  | 3 | **City** | 400–600 blocks | 150–210 | 100–150 | 128 chunks | **[Partly built]** |
-  | 4 | **Kingdom Capital** | 700–900 blocks | 260–360 | 180–260 | 220 chunks | **[Partly built]** |
+  | 1 | **Frontier Town** (the start) | 160–220 blocks | 35–50 | 25–40 | 96 chunks | **[Built]** |
+  | 2 | **Market Town** | 250–350 blocks | 70–100 | 50–80 | 160 chunks | **[Partly built]** |
+  | 3 | **City** | 400–600 blocks | 150–210 | 100–150 | 240 chunks | **[Partly built]** |
+  | 4 | **Kingdom Capital** | 700–900 blocks | 260–360 | 180–260 | 400 chunks | **[Partly built]** |
 
   - Tiers 2–4 generate via `CivilizationStructure` (`market_town`, `city`, `kingdom_capital` structures & structure sets) and `/pz town plan|build <1..4>`, adding stone outer walls (stopping cleanly at cliffs/water), gate towers, craft squares, inner walls / high towns, guild halls (`TODO(guilds)`), temples, river port quays & warehouses, a Tier 4 Keep, scaling `AssociationTier` halls (`MARKET_HALL`, `CITY_HALL`, `GRAND_HEADQUARTERS`), and reserved transport placeholder lots with signs (`TRAIN_HALT`, `TRAIN_STATION`, `SUBWAY_ENTRANCE`, and Tier 4 outside-wall `AIRPORT` with 160×48 → 120×40 → logged drop fallback; `TODO(transport)`). Steep lots are rotated/shifted/dropped before building and `BuildingKit.prepareLotFoundation` caps exposed stone foundations at ~3 blocks via real downhill walk-out lower storeys or sloped soil berms (`SettlementGrading.MAX_DELTA` stays 9); `SettlementVegetationGuard` clears whole natural trees whenever trunk or canopy reaches into a settlement footprint.
 
@@ -635,6 +635,21 @@ Our biomes are placed with **TerraBlender** (`worldgen/ProjectZeroRegion`, weigh
   - **Seals:** beating a continent's mythical bosses earns its **seal**. The next continent's airport only sells a ticket to a player whose hunter license carries the previous seal (or who is in a party with one, for co-op). Each seal also gives a permanent bonus against the next continent's trait.
   - **Mythical bosses are locked to their continent's progress:** a boss cannot be staggered or damaged past a set health threshold until the player holds that continent's earlier seals or has cleared its required quests, so a player who sneaks in under-leveled cannot cheese it.
   - Exact traits, bands and the number of continents are open questions for the owner.
+
+### 16j. Each tier unlocks something new, and the world grows modern (owner direction 2026-12-14) [Planned]
+
+The owner: every tier should feel like unlocking the next part of the game, with new features, new NPCs and their own buildings, and the look should move from the old world to the modern one as you climb. Reaching a town of a new tier is a milestone: the System announces it ("Civilization reached: Market Town") with what just opened, the Hunter's Road guide book opens that tier's chapter, and the player's **highest tier reached** is saved. Some unlocks also need a license rank or standing, so the tier opens the door and the player still earns the way in.
+
+| | Tier 1 Frontier Town | Tier 2 Market Town | Tier 3 City | Tier 4 Kingdom Capital |
+|---|---|---|---|---|
+| **Era / look** | Frontier timber and thatch, oil lanterns, dirt and cobble lanes | Stone walls and towers, cobbled avenues, half-timber and brick, iron lamp posts, the first clock tower | The turn to modern: paved boulevards with kerbs and pavements, electric street lights, brick and concrete blocks of 4-6 storeys, shop fronts with big glass windows, awnings and signs, tram or subway entrances | Modern capital around an old royal heart: glass and steel towers, plazas, neon and screens at night, a modern terminus and an airport, the royal keep on its hill |
+| **Travel** | Country halt, tank engine | Old station, steam train | Modern station, **subway** across the city | Terminus, subway hub, **airport** (next continent, with the seal) |
+| **New features** | Awakening, Association Frontier Office (E licence, bounties), tavern, repairs, waypoint stones | **Guilds** (join or found), **alchemy** (potions), temple **blessings**, weapon **forging** from parts, first **Synthesizer**, D/C licence exams | **Auction house** (player market), **arena** (ranked duels), **real estate** (land and apartments, realtor), **builder** schematics, **magic store** and enchanting, B/A licence exams, raid parties | **Fiefdoms and titles** from the crown, national raids, the **S-rank exam**, mana research institute, flights |
+| **New NPCs** | Farmers, smith, baker, carpenter, tanner, stablehand, guards, priest, Association staff | Alchemist, priest of the temple, guild masters, travelling merchants, ticket master and station guard | Auctioneer, realtor, builder, arena master, enchanter, police officers instead of guards, office workers, subway staff | Royal court and herald, pilots and airport staff, researchers, high clergy, the Grand HQ's S-rank officers |
+| **Signature buildings** | Halt, watermill, watchtower, Frontier Office | Clock-tower station, guild hall, temple, craft square, walls and gatehouses | Subway stations, auction house, arena, City Hall, department store, apartment blocks, clinic | Royal keep, airport, Grand HQ tower, grand cathedral, research institute, skyline towers |
+
+- **Modernity rule:** each tier keeps something of the one below (a Tier 3 city still has an old quarter), and adds its own era on top, so the climb reads as history moving forward, not a costume change.
+- **Work split:** Claude draws the buildings, skins and blocks per tier (templates like the stations, `tools/worldgen/`); the unlock system (tier reached, announcement, gated services) and each feature's code go to Gemini prompts, one tier at a time, starting with Tier 3 (subway, modern look) since that is the next ticket up.
 
 ### 16h. Hidden realms (owner idea 2026-12-02)
 

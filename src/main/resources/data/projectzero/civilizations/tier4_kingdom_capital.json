@@ -8,7 +8,7 @@
   "max_buildings": 360,
   "min_population": 180,
   "max_population": 260,
-  "spacing_chunks": 220,
+  "spacing_chunks": 400,
   "road_style": "grand_marble_ways",
   "wall_style": "concentric_citadel_walls",
   "association_tier": "GRAND_HEADQUARTERS",

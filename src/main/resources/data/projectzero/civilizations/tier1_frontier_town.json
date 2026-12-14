@@ -8,7 +8,7 @@
   "max_buildings": 50,
   "min_population": 25,
   "max_population": 40,
-  "spacing_chunks": 48,
+  "spacing_chunks": 96,
   "road_style": "packed_dirt_and_cobble",
   "wall_style": "partial_palisade_and_hedge",
   "association_tier": "FRONTIER_OFFICE",
