@@ -66,7 +66,14 @@ public final class TrainService {
         }
     }
 
-    private record OpenGate(BlockPos doorBottomPos, long closeAtGameTime) {}
+    private record OpenGate(BlockPos doorBottomPos, TrainStationLayout.LotGeom geom, long closeAtGameTime) {}
+
+    /** Players who just arrived by train may walk off the platform without a ticket (game time they lose that). */
+    private static final Map<UUID, Long> ARRIVAL_GRACE = new HashMap<>();
+    /** Next game time the station guard may speak to a player again. */
+    private static final Map<UUID, Long> GUARD_COOLDOWN = new HashMap<>();
+    private static final long ARRIVAL_GRACE_TICKS = 20L * 180L;
+    private static final long GUARD_COOLDOWN_TICKS = 20L * 6L;
 
     private record PendingPassenger(UUID playerId, int seatNumber) {}
 
@@ -95,6 +102,8 @@ public final class TrainService {
         ACTIVE_DEPARTURES.clear();
         OPEN_GATES.clear();
         PENDING_ARRIVALS.clear();
+        ARRIVAL_GRACE.clear();
+        GUARD_COOLDOWN.clear();
     }
 
     // ------------------------------------------------------------------ NPC interactions
@@ -151,9 +160,12 @@ public final class TrainService {
         ServerLevel level = player.serverLevel();
         for (TrainSavedData.StationRecord s : TrainSavedData.get(level).allStations()) {
             if (!s.hasStation() || s.lot() == null) continue;
-            BlockPos gateBottom = TrainStationLayout.gatePos(s.lot());
-            if (clickedPos.equals(gateBottom) || clickedPos.equals(gateBottom.above())) {
-                tryPassGate(player, level, s, "Station Guard");
+            if (isGateCell(s.lot(), clickedPos)) {
+                if (onPlatformSide(s.lot(), player.blockPosition())) {
+                    letOut(player, level, s);
+                } else {
+                    tryPassGate(player, level, s, guardName(level, s));
+                }
                 return true;
             }
         }
@@ -180,10 +192,7 @@ public final class TrainService {
                     SoundEvents.IRON_DOOR_CLOSE, SoundSource.BLOCKS, 0.7F, 0.85F);
             return;
         }
-        BlockPos gateBottom = TrainStationLayout.gatePos(station.lot());
-        setGateOpen(level, gateBottom, true);
-        OPEN_GATES.removeIf(g -> g.doorBottomPos().equals(gateBottom));
-        OPEN_GATES.add(new OpenGate(gateBottom, level.getGameTime() + TrainRules.GATE_OPEN_TICKS));
+        openGateFor(level, station);
         player.sendSystemMessage(Component.literal("[" + guardName + "] ")
                 .withStyle(ChatFormatting.AQUA)
                 .append(Component.translatable("dialogue.projectzero.train.guard_pass",
@@ -191,11 +200,203 @@ public final class TrainService {
                         .withStyle(ChatFormatting.GREEN)));
     }
 
-    private static void setGateOpen(ServerLevel level, BlockPos bottomPos, boolean open) {
+    private static void openGateFor(ServerLevel level, TrainSavedData.StationRecord station) {
+        BlockPos gateBottom = TrainStationLayout.gatePos(station.lot());
+        setGateOpen(level, station.lot(), true);
+        OPEN_GATES.removeIf(g -> g.doorBottomPos().equals(gateBottom));
+        OPEN_GATES.add(new OpenGate(gateBottom, station.lot(), level.getGameTime() + TrainRules.GATE_OPEN_TICKS));
+    }
+
+    private static boolean gateIsOpen(TrainSavedData.StationRecord station) {
+        BlockPos gateBottom = TrainStationLayout.gatePos(station.lot());
+        for (OpenGate g : OPEN_GATES) {
+            if (g.doorBottomPos().equals(gateBottom)) return true;
+        }
+        return false;
+    }
+
+    /** Opens or closes the platform gate: the template's own gate cells (door, flaps), or the legacy iron door. */
+    private static void setGateOpen(ServerLevel level, TrainStationLayout.LotGeom geom, boolean open) {
+        StationTemplate t = StationTemplate.forGeom(geom);
+        if (t != null) {
+            boolean door = false;
+            for (StationTemplate.GateCell c : t.gate) {
+                BlockPos p = geom.toWorld(c.x(), c.y(), c.z());
+                if (!level.isLoaded(p)) continue;
+                BlockState want = t.gateState(c, open, geom.facing());
+                door |= want.getBlock() instanceof DoorBlock;
+                level.setBlock(p, want, net.minecraft.world.level.block.Block.UPDATE_ALL);
+            }
+            BlockPos at = TrainStationLayout.gatePos(geom);
+            if (door) {
+                level.playSound(null, at, open ? SoundEvents.IRON_DOOR_OPEN : SoundEvents.IRON_DOOR_CLOSE,
+                        SoundSource.BLOCKS, 0.8F, 1.0F);
+            } else {
+                level.playSound(null, at, SoundEvents.NOTE_BLOCK_BELL.value(), SoundSource.BLOCKS,
+                        0.6F, open ? 1.6F : 1.2F);
+            }
+            return;
+        }
+        BlockPos bottomPos = TrainStationLayout.gatePos(geom);
         BlockState st = level.getBlockState(bottomPos);
         if (st.getBlock() instanceof DoorBlock door) {
             door.setOpen(null, level, st, bottomPos, open);
         }
+    }
+
+    private static boolean isGateCell(TrainStationLayout.LotGeom geom, BlockPos pos) {
+        StationTemplate t = StationTemplate.forGeom(geom);
+        if (t != null) {
+            for (StationTemplate.GateCell c : t.gate) {
+                if (geom.toWorld(c.x(), c.y(), c.z()).equals(pos)) return true;
+            }
+            return false;
+        }
+        BlockPos gateBottom = TrainStationLayout.gatePos(geom);
+        return pos.equals(gateBottom) || pos.equals(gateBottom.above());
+    }
+
+    private static boolean onPlatformSide(TrainStationLayout.LotGeom geom, BlockPos feet) {
+        return feet.distSqr(TrainStationLayout.gatePlatformSide(geom)) < feet.distSqr(TrainStationLayout.gateTownSide(geom));
+    }
+
+    /** Leaving the platform needs no ticket: the guard waves arriving passengers through. */
+    private static void letOut(ServerPlayer player, ServerLevel level, TrainSavedData.StationRecord station) {
+        if (!gateIsOpen(station)) {
+            openGateFor(level, station);
+        }
+        if (guardMaySpeak(player, level)) {
+            guardSay(player, level, station, Component.translatable(modern(station)
+                    ? "dialogue.projectzero.train.guard_exit_modern" : "dialogue.projectzero.train.guard_exit",
+                    station.townName()).withStyle(ChatFormatting.GRAY));
+        }
+    }
+
+    private static boolean modern(TrainSavedData.StationRecord station) {
+        StationTemplate t = station.lot() != null ? StationTemplate.forGeom(station.lot()) : null;
+        return t != null && StationTemplate.STATION_MODERN.equals(t.id);
+    }
+
+    private static boolean guardMaySpeak(ServerPlayer player, ServerLevel level) {
+        long now = level.getGameTime();
+        Long next = GUARD_COOLDOWN.get(player.getUUID());
+        if (next != null && now < next) return false;
+        GUARD_COOLDOWN.put(player.getUUID(), now + GUARD_COOLDOWN_TICKS);
+        return true;
+    }
+
+    private static @Nullable TownsfolkEntity findGuard(ServerLevel level, TrainSavedData.StationRecord station) {
+        BlockPos post = TrainStationLayout.stationGuardPos(station.lot());
+        List<TownsfolkEntity> found = level.getEntitiesOfClass(TownsfolkEntity.class,
+                new net.minecraft.world.phys.AABB(post).inflate(10.0),
+                e -> e.job() == com.projectzero.worldgen.town.TownJob.STATION_GUARD);
+        return found.isEmpty() ? null : found.get(0);
+    }
+
+    private static String guardName(ServerLevel level, TrainSavedData.StationRecord station) {
+        TownsfolkEntity g = station.lot() != null ? findGuard(level, station) : null;
+        return g != null ? g.folkName() : "Station Guard";
+    }
+
+    /** The station guard turns to the player and says one line in chat. */
+    private static void guardSay(ServerPlayer player, ServerLevel level, TrainSavedData.StationRecord station,
+                                 Component line) {
+        TownsfolkEntity g = findGuard(level, station);
+        if (g != null) {
+            g.getLookControl().setLookAt(player, 30.0F, 30.0F);
+        }
+        String name = g != null ? g.folkName() : "Station Guard";
+        player.sendSystemMessage(Component.literal("[" + name + " — Station Guard] ")
+                .withStyle(ChatFormatting.AQUA).append(line));
+    }
+
+    /**
+     * The guard watches the gate (§16f, owner 2026-12-14): walk up to it and they ask for your ticket for this
+     * town, or open it when you have one; slip onto the platform without one and they walk you back out.
+     * Runs twice a second for players near a station.
+     */
+    private static void watchGates(ServerLevel level) {
+        if (level.players().isEmpty()) return;
+        long now = level.getGameTime();
+        ARRIVAL_GRACE.values().removeIf(t -> t < now);
+        boolean open = TrainRules.isStationOpen(level.getDayTime());
+        for (TrainSavedData.StationRecord s : TrainSavedData.get(level).allStations()) {
+            if (!s.hasStation() || s.lot() == null) continue;
+            TrainStationLayout.LotGeom g = s.lot();
+            BlockPos center = new BlockPos(g.centerX(), g.floorY(), g.centerZ());
+            BlockPos town = TrainStationLayout.gateTownSide(g);
+            BlockPos platform = TrainStationLayout.gatePlatformSide(g);
+            StationTemplate t = StationTemplate.forGeom(g);
+            for (ServerPlayer sp : level.players()) {
+                if (sp.isSpectator() || sp.distanceToSqr(center.getX(), center.getY(), center.getZ()) > 40 * 40) continue;
+                BlockPos feet = sp.blockPosition();
+                if (sp.getVehicle() instanceof TrainSeatEntity) continue;
+                if (!level.isLoaded(town)) continue;
+                boolean byGateTown = feet.distSqr(town) <= 5 && Math.abs(feet.getY() - town.getY()) <= 1;
+                boolean byGatePlatform = feet.distSqr(platform) <= 2 && Math.abs(feet.getY() - platform.getY()) <= 1;
+                if (byGatePlatform && !gateIsOpen(s) && guardMaySpeakPeek(sp, level)) {
+                    letOut(sp, level, s);
+                    continue;
+                }
+                if (byGateTown && !gateIsOpen(s)) {
+                    if (!guardMaySpeak(sp, level)) continue;
+                    if (!open) {
+                        guardSay(sp, level, s, Component.translatable("dialogue.projectzero.train.closed_night")
+                                .withStyle(ChatFormatting.GRAY));
+                    } else if (findValidTicketForStation(sp, s.townId()) != null) {
+                        GUARD_COOLDOWN.remove(sp.getUUID());
+                        tryPassGate(sp, level, s, guardName(level, s));
+                        GUARD_COOLDOWN.put(sp.getUUID(), now + GUARD_COOLDOWN_TICKS);
+                    } else {
+                        guardSay(sp, level, s, Component.translatable(modern(s)
+                                        ? "dialogue.projectzero.train.guard_ask_ticket_modern"
+                                        : "dialogue.projectzero.train.guard_ask_ticket", s.townName())
+                                .withStyle(ChatFormatting.YELLOW));
+                    }
+                    continue;
+                }
+                // Sneaked past (jumped the fare gate, climbed in from the track): walk them back out.
+                if (t != null && !sp.isCreative() && t.inPlatformZone(g, feet)
+                        && !ARRIVAL_GRACE.containsKey(sp.getUUID())
+                        && (!open || findValidTicketForStation(sp, s.townId()) == null)) {
+                    sp.teleportTo(level, town.getX() + 0.5, town.getY(), town.getZ() + 0.5, sp.getYRot(), sp.getXRot());
+                    GUARD_COOLDOWN.remove(sp.getUUID());
+                    guardMaySpeak(sp, level);
+                    guardSay(sp, level, s, Component.translatable(modern(s)
+                                    ? "dialogue.projectzero.train.guard_escort_modern"
+                                    : "dialogue.projectzero.train.guard_escort", s.townName())
+                            .withStyle(ChatFormatting.RED));
+                }
+            }
+        }
+    }
+
+    private static boolean guardMaySpeakPeek(ServerPlayer player, ServerLevel level) {
+        Long next = GUARD_COOLDOWN.get(player.getUUID());
+        return next == null || level.getGameTime() >= next;
+    }
+
+    /** Called when a player right-clicks a block; a station ticket machine opens the ticket window. */
+    public static boolean onInteractTicketMachine(ServerPlayer player, BlockPos clickedPos) {
+        ServerLevel level = player.serverLevel();
+        for (TrainSavedData.StationRecord s : TrainSavedData.get(level).allStations()) {
+            if (!s.hasStation() || s.lot() == null) continue;
+            StationTemplate t = StationTemplate.forGeom(s.lot());
+            if (t == null || t.machines.isEmpty()) continue;
+            if (clickedPos.distSqr(new BlockPos(s.lot().centerX(), s.lot().floorY(), s.lot().centerZ())) > 40 * 40) continue;
+            for (int[] m : t.machines) {
+                if (!t.world(s.lot(), m).equals(clickedPos)) continue;
+                if (!TrainRules.isStationOpen(level.getDayTime())) {
+                    SystemNotices.system(player, NoticeType.WARNING,
+                            Component.translatable("dialogue.projectzero.train.closed_night"));
+                    return true;
+                }
+                level.playSound(null, clickedPos, SoundEvents.NOTE_BLOCK_CHIME.value(), SoundSource.BLOCKS, 0.5F, 1.8F);
+                openTicketWindow(player, level, TrainNetwork.ensureResolved(level, s));
+                return true;
+            }
+        }
+        return false;
     }
 
     // ------------------------------------------------------------------ Ticket window & purchase
@@ -418,7 +619,7 @@ public final class TrainService {
                 OpenGate g = it.next();
                 if (nowGame >= g.closeAtGameTime()) {
                     if (level.isLoaded(g.doorBottomPos())) {
-                        setGateOpen(level, g.doorBottomPos(), false);
+                        setGateOpen(level, g.geom(), false);
                     }
                     it.remove();
                 }
@@ -436,6 +637,11 @@ public final class TrainService {
                     it.remove();
                 }
             }
+        }
+
+        // 2b. The station guard watches the gate and the platform
+        if (nowGame % 10L == 0L) {
+            watchGates(level);
         }
 
         // 3. Check active departures once per second (20 ticks)
@@ -575,6 +781,7 @@ public final class TrainService {
                     sp.teleportTo(level, safe.getX() + 0.5, safe.getY(), safe.getZ() + 0.5, look.toYRot(), 0.0F);
                 }
 
+                ARRIVAL_GRACE.put(sp.getUUID(), level.getGameTime() + ARRIVAL_GRACE_TICKS);
                 SystemNotices.system(sp, NoticeType.QUEST,
                         Component.translatable("notice.projectzero.train.arrived", pa.dest.destTownName()));
                 com.projectzero.guide.GuideService.bump(sp, "train_rides", 1);

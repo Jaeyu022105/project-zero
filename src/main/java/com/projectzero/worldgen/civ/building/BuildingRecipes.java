@@ -1193,6 +1193,12 @@ public final class BuildingRecipes {
      * TODO(claude-art): restyle halt shelter, carriage trim, and signage.
      */
     private static void buildTrainHaltLot(BuildingKit.BuildCtx ctx) {
+        com.projectzero.transport.StationTemplate tpl =
+                com.projectzero.transport.StationTemplate.forLot(false, ctx.lot.width(), ctx.lot.depth());
+        if (tpl != null) {
+            tpl.build(ctx);
+            return;
+        }
         int w = ctx.lot.width();
         int d = ctx.lot.depth();
         BuildingKit.prepareLotFoundation(ctx, 0, 0, w - 1, d - 1, 7);
@@ -1312,9 +1318,15 @@ public final class BuildingRecipes {
      * Tier 2–4 Train Station (21×13): town concourse, ticket office, guarded iron gate in a barrier
      * wall separating concourse from covered platform, rail track, and a full parked block-built
      * carriage with 16 window-facing seats (§16f).
-     * TODO(claude-art): restyle station concourse, clock gable, carriage exterior, and signage.
+     * Legacy layout, kept for 21x13 lots generated before the station rework.
      */
     private static void buildTrainStationLot(BuildingKit.BuildCtx ctx) {
+        com.projectzero.transport.StationTemplate tpl =
+                com.projectzero.transport.StationTemplate.forLot(true, ctx.lot.width(), ctx.lot.depth());
+        if (tpl != null) {
+            tpl.build(ctx);   // old film-era (Tier 2) or modern (Tier 3-4) look, tools/worldgen/stations.py
+            return;
+        }
         int w = ctx.lot.width();
         int d = ctx.lot.depth();
         BuildingKit.prepareLotFoundation(ctx, 0, 0, w - 1, d - 1, 9);

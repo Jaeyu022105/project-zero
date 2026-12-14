@@ -266,21 +266,26 @@ public final class SettlementBuilder {
         spawnTownsfolk(level, data, id, TownJob.TAVERNKEEP, tavernSpawn, tavernKeepBed, tavernBar,
                 tavernCommon, tavernCommon, 2, rng);
 
-        // 5b. Spawn Train Station staff (1 Ticket Master at ticket window + 1 Station Guard at gate, §16f)
+        // 5b. Spawn Train Station staff: a Ticket Master at every ticket window (two at the old Tier 2 station)
+        //     + a Station Guard at the gate (§16f). From Tier 3 the staff wear the modern uniform
+        //     (TownsfolkEntity.MODERN_UNIFORM, picked by TownsfolkRenderer).
         SettlementPlan.BuildingLot trainLot = com.projectzero.transport.TrainNetwork.findTrainLot(plan);
         if (trainLot != null) {
             com.projectzero.transport.TrainStationLayout.LotGeom geom =
                     com.projectzero.transport.TrainStationLayout.LotGeom.fromLot(trainLot);
-            BlockPos tmWork = com.projectzero.transport.TrainStationLayout.ticketMasterPos(geom);
+            int uniform = tier.tier() >= 3 ? TownsfolkEntity.MODERN_UNIFORM : 0;
+            int seller = 0;
+            for (BlockPos tmWork : com.projectzero.transport.TrainStationLayout.ticketMasterPositions(geom)) {
+                BlockPos tmBed = availableBeds.get(bedCursor++ % availableBeds.size());
+                BlockPos tmSpawn = level.isLoaded(tmWork) ? tmWork : sq.above();
+                spawnTownsfolk(level, data, id, TownJob.TICKET_MASTER, tmSpawn, tmBed, tmWork,
+                        tavernCommon, tavernCommon, uniform + seller++, rng);
+            }
             BlockPos sgWork = com.projectzero.transport.TrainStationLayout.stationGuardPos(geom);
-            BlockPos tmBed = availableBeds.get(bedCursor++ % availableBeds.size());
             BlockPos sgBed = availableBeds.get(bedCursor++ % availableBeds.size());
-            BlockPos tmSpawn = level.isLoaded(tmWork) ? tmWork : sq.above();
             BlockPos sgSpawn = level.isLoaded(sgWork) ? sgWork : sq.above();
-            spawnTownsfolk(level, data, id, TownJob.TICKET_MASTER, tmSpawn, tmBed, tmWork,
-                    tavernCommon, tavernCommon, 0, rng);
             spawnTownsfolk(level, data, id, TownJob.STATION_GUARD, sgSpawn, sgBed, sgWork,
-                    tavernCommon, tavernCommon, 1, rng);
+                    tavernCommon, tavernCommon, uniform + 1, rng);
         }
 
         // 6. Spawn town population matching CivilizationTier JSON (25..40 total people in Tier 1!)

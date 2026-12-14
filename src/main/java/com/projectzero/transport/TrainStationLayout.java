@@ -9,8 +9,9 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Deterministic local-to-world coordinate layout for both Tier 1 {@link BuildingType#TRAIN_HALT}
- * (11×7, 8 carriage seats) and Tier 2–4 {@link BuildingType#TRAIN_STATION} (21×13, 16 carriage seats).
+ * Deterministic local-to-world coordinate layout for Tier 1 {@link BuildingType#TRAIN_HALT} (8 carriage seats)
+ * and Tier 2–4 {@link BuildingType#TRAIN_STATION} (16 carriage seats). Lots planned after the station rework
+ * read their posts from {@link StationTemplate}; older 11×7 / 21×13 lots keep the constants below.
  *
  * <p>Shared by {@link com.projectzero.worldgen.civ.building.BuildingRecipes},
  * {@link com.projectzero.worldgen.civ.SettlementBuilder}, {@link TrainNetwork}, and {@link TrainService}
@@ -58,42 +59,64 @@ public final class TrainStationLayout {
     }
 
     public static int seatCount(LotGeom g) {
+        StationTemplate t = StationTemplate.forGeom(g);
+        if (t != null) return t.seats.size();
         return g.fullStation() ? TrainRules.STATION_SEAT_COUNT : TrainRules.HALT_SEAT_COUNT;
     }
 
     /** Standing position for the Ticket Master behind the ticket window counter. */
     public static BlockPos ticketMasterPos(LotGeom g) {
+        StationTemplate t = StationTemplate.forGeom(g);
+        if (t != null && !t.ticketMasters.isEmpty()) return t.world(g, t.ticketMasters.get(0));
         return g.fullStation() ? g.toWorld(4, 1, 3) : g.toWorld(2, 1, 2);
     }
 
     /** Standing position for the Station Guard right beside the platform gate on the town side. */
     public static BlockPos stationGuardPos(LotGeom g) {
+        StationTemplate t = StationTemplate.forGeom(g);
+        if (t != null) return t.world(g, t.guard);
         return g.fullStation() ? g.toWorld(11, 1, 3) : g.toWorld(6, 1, 1);
     }
 
     /** Bottom BlockPos of the iron platform gate door separating the town side from the platform. */
     public static BlockPos gatePos(LotGeom g) {
+        StationTemplate t = StationTemplate.forGeom(g);
+        if (t != null && !t.gate.isEmpty()) {
+            StationTemplate.GateCell c = t.gate.get(0);
+            return g.toWorld(c.x(), c.y(), c.z());
+        }
         return g.fullStation() ? g.toWorld(10, 1, 4) : g.toWorld(5, 1, 2);
     }
 
     /** Town-side standing square right in front of the gate. */
     public static BlockPos gateTownSide(LotGeom g) {
+        StationTemplate t = StationTemplate.forGeom(g);
+        if (t != null) return t.world(g, t.gateTown);
         return g.fullStation() ? g.toWorld(10, 1, 3) : g.toWorld(5, 1, 1);
     }
 
     /** Platform-side standing square right past the gate. */
     public static BlockPos gatePlatformSide(LotGeom g) {
+        StationTemplate t = StationTemplate.forGeom(g);
+        if (t != null) return t.world(g, t.gatePlatform);
         return g.fullStation() ? g.toWorld(10, 1, 5) : g.toWorld(5, 1, 3);
     }
 
     /** Safe platform standing spot outside the carriage boarding door (used as arrival fallback). */
     public static BlockPos platformArrivalPos(LotGeom g) {
+        StationTemplate t = StationTemplate.forGeom(g);
+        if (t != null) return t.world(g, t.arrival);
         return g.fullStation() ? g.toWorld(6, 1, 7) : g.toWorld(5, 1, 3);
     }
 
     /** World position of the seat stair block (1-based seatNumber, 1..8 or 1..16). */
     public static BlockPos seatPos(LotGeom g, int seatNumber) {
         int idx = Math.floorMod(seatNumber - 1, seatCount(g));
+        StationTemplate t = StationTemplate.forGeom(g);
+        if (t != null) {
+            StationTemplate.Seat s = t.seats.get(idx);
+            return g.toWorld(s.x(), s.y(), s.z());
+        }
         if (!g.fullStation()) {
             return g.toWorld(HALT_SEAT_XS[idx], 1, 5);
         }
@@ -106,12 +129,25 @@ public final class TrainStationLayout {
     /** World direction a passenger in seat {@code seatNumber} faces (looking out the carriage window). */
     public static Direction seatLookDirection(LotGeom g, int seatNumber) {
         int idx = Math.floorMod(seatNumber - 1, seatCount(g));
+        StationTemplate t = StationTemplate.forGeom(g);
+        if (t != null) return g.worldDir(t.seats.get(idx).look());
         if (!g.fullStation()) {
             return g.worldDir(Direction.SOUTH);
         }
         return idx < STATION_SEAT_XS.length
                 ? g.worldDir(Direction.NORTH)
                 : g.worldDir(Direction.SOUTH);
+    }
+
+    /** Every ticket window post (the old station has two sellers). */
+    public static List<BlockPos> ticketMasterPositions(LotGeom g) {
+        StationTemplate t = StationTemplate.forGeom(g);
+        List<BlockPos> out = new ArrayList<>();
+        if (t != null) {
+            for (int[] p : t.ticketMasters) out.add(t.world(g, p));
+        }
+        if (out.isEmpty()) out.add(ticketMasterPos(g));
+        return out;
     }
 
     /** All seat world positions in seat-number order (index 0 = Seat #1). */

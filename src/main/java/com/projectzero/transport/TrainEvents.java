@@ -41,6 +41,11 @@ public final class TrainEvents {
             event.setCanceled(true);
             return;
         }
+        if (TrainService.onInteractTicketMachine(sp, event.getPos())) {
+            event.setCancellationResult(InteractionResult.SUCCESS);
+            event.setCanceled(true);
+            return;
+        }
         if (TrainService.trySitInCarriage(sp, event.getPos())) {
             event.setCancellationResult(InteractionResult.SUCCESS);
             event.setCanceled(true);
