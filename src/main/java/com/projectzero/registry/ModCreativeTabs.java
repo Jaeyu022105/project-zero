@@ -224,6 +224,7 @@ public final class ModCreativeTabs {
                         output.accept(ModMaterials.BRIAR_HEARTWOOD.get());
                         output.accept(ModItems.GUILD_HALL_CHARTER.get());
                         output.accept(ModItems.GUILD_CHEST.get());
+                        output.accept(ModItems.HUNTERS_ROAD.get());
                         output.accept(ModItems.APPRENTICE_WAND.get());
                         output.accept(ModItems.APPRENTICE_STAFF.get());
                         output.accept(ModItems.APPRENTICE_TOME.get());

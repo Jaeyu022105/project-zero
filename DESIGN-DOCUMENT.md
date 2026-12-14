@@ -1564,7 +1564,7 @@ The owner remembered asking for bigger world boss arenas (§16i part 4: world bo
 
 ---
 
-## 27. The Hunter's Road: the playthrough guide book (owner idea 2026-12-14) **[Planned]**; art and chapter data **[Built]** by Claude
+## 27. The Hunter's Road: the playthrough guide book (owner idea 2026-12-14) **[Built]** (art & chapter data by Claude; code by Gemini; screen/text polish & chapters IV–VI **[Planned]**)
 
 Owner, 2026-12-14: "a custom book as a guide for the playthrough where people can see their advancements and maybe after completing one gain a reward." Our take: **The Hunter's Road** (`projectzero:hunters_road`), a field guide the Association hands to new hunters. The System writes into it too: an entry fills with cyan ink when you complete it, and you press its seal to claim the reward. It is the road of §16i and the acts of §24b in one place, so a player always knows what comes next.
 
@@ -1606,5 +1606,5 @@ Rules: the guide **never gives XP** (levels stay earned in fights and story) and
 ### 27d. Build order
 
 1. **[Built] Claude:** art (`tools/textures/hunters_road_book.py`: item icon, 3D hand model, GUI sheet, chapter icons), chapter JSONs, all page text.
-2. **[Planned] Gemini, code only:** `prompts/gemini-hunters-road-guide.md` (loader, criteria, player data, sync, claim packet, book item and screen from the art sheet, hooks for train rides / wyvern taming / parries, first-join give and reissue, `/pz guide`).
+2. **[Built] Gemini, code only (2026-12-14, `PROTOCOL_VERSION` 56):** `guide/` (`GuideChapter`, `GuideEntry`, `GuideCriterion`, `GuideReward`, `GuideRegistry`, `PlayerGuide`, `GuideService`, `GuideEvents`, `GuideCommands`, `HuntersRoadItem`), `network/` (`SyncGuidePacket`, `ClaimGuideRewardPacket`), `client/guide/` (`ClientGuideCache`, `GuideBookArt`, `GuideBookScreen`), Receptionist reissue option, and the three counter hooks (`train_rides`, `wyverns_tamed`, `parries`).
 3. **Claude after:** screen polish against the mock, text pass, then fill chapters IV-VI as their content lands.

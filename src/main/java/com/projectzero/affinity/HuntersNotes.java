@@ -88,6 +88,10 @@ public final class HuntersNotes {
         ModNetwork.sendToPlayer(player, new SyncNotesPacket(entries, openScreen));
     }
 
+    public static int unlockedCount(Player player) {
+        return readUnlocked(player.getPersistentData().getCompound(DATA_KEY)).size();
+    }
+
     public static void copy(Player from, Player to) {
         if (from.getPersistentData().contains(DATA_KEY)) {
             to.getPersistentData().put(DATA_KEY, from.getPersistentData().getCompound(DATA_KEY).copy());

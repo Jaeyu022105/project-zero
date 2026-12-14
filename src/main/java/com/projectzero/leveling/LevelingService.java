@@ -45,6 +45,14 @@ public final class LevelingService {
         ModNetwork.sendToPlayer(player, new SyncStatsPacket(stats));
     }
 
+    /** Grants free unspent stat points (without granting XP) and syncs to the client. */
+    public static void grantStatPoints(ServerPlayer player, int amount) {
+        if (amount <= 0) return;
+        PlayerStats stats = get(player);
+        stats.addUnspentPoints(amount);
+        set(player, stats);
+    }
+
     /** Grants XP, handles level ups, and tells the player. */
     public static void grantXp(ServerPlayer player, long amount) {
         if (amount <= 0) return;

@@ -31,6 +31,7 @@ public final class ClientEvents {
         ClientGrandmasterCache.clear();
         com.projectzero.npc.moments.NpcMomentRegistry.clearClientMoments();
         com.projectzero.client.story.ClientStoryCache.clear();
+        com.projectzero.client.guide.ClientGuideCache.clear();
         ClientAfterimageCache.clear();
         ClientSealedZoneCache.clear();
         ClientRedGateCache.clear();
