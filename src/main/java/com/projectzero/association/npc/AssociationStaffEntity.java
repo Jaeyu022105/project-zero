@@ -533,38 +533,48 @@ public class AssociationStaffEntity extends PathfinderMob implements DialogueSpe
     // ---- Receptionist ----
 
     private DialogueView openReceptionist(ServerPlayer player) {
+        boolean needsGuide = !com.projectzero.guide.GuideService.hasBook(player);
         if (!AssociationService.registered(player)) {
+            List<DialogueOption> opts = new ArrayList<>();
+            opts.add(opt("register", "dialogue.projectzero.association.receptionist.choice.register", OptionKind.ACTION));
+            opts.add(opt("about", "dialogue.projectzero.association.receptionist.choice.about", OptionKind.TALK));
+            if (needsGuide) {
+                opts.add(opt("reissue_guide", "dialogue.projectzero.association.receptionist.choice.reissue_guide", OptionKind.ACTION));
+            }
+            opts.add(opt("bye", "dialogue.projectzero.choice.goodbye", OptionKind.LEAVE));
             return view(
                     Component.translatable("dialogue.projectzero.association.receptionist.greet_unregistered"),
-                    List.of(
-                            opt("register", "dialogue.projectzero.association.receptionist.choice.register", OptionKind.ACTION),
-                            opt("about", "dialogue.projectzero.association.receptionist.choice.about", OptionKind.TALK),
-                            opt("bye", "dialogue.projectzero.choice.goodbye", OptionKind.LEAVE)
-                    )
+                    opts
             );
         }
         if (!AssociationService.hasLicense(player)) {
+            List<DialogueOption> opts = new ArrayList<>();
+            opts.add(opt("lost_license", "dialogue.projectzero.association.receptionist.choice.lost_license",
+                    OptionKind.ACTION, AssociationRules.LICENSE_REISSUE_FEE));
+            if (needsGuide) {
+                opts.add(opt("reissue_guide", "dialogue.projectzero.association.receptionist.choice.reissue_guide", OptionKind.ACTION));
+            }
+            opts.add(opt("rank", "dialogue.projectzero.association.receptionist.choice.rank", OptionKind.TALK));
+            opts.add(opt("bye", "dialogue.projectzero.choice.goodbye", OptionKind.LEAVE));
             return view(
                     Component.translatable("dialogue.projectzero.association.receptionist.greet_no_license"),
-                    List.of(
-                            opt("lost_license", "dialogue.projectzero.association.receptionist.choice.lost_license",
-                                    OptionKind.ACTION, AssociationRules.LICENSE_REISSUE_FEE),
-                            opt("rank", "dialogue.projectzero.association.receptionist.choice.rank", OptionKind.TALK),
-                            opt("bye", "dialogue.projectzero.choice.goodbye", OptionKind.LEAVE)
-                    )
+                    opts
             );
         }
         HunterRank rank = AssociationService.rank(player);
+        List<DialogueOption> opts = new ArrayList<>();
+        opts.add(opt("proving_gate", "dialogue.projectzero.association.receptionist.choice.proving_gate", OptionKind.ACTION));
+        opts.add(opt("guild", "dialogue.projectzero.association.receptionist.choice.guild", OptionKind.ACTION));
+        if (needsGuide) {
+            opts.add(opt("reissue_guide", "dialogue.projectzero.association.receptionist.choice.reissue_guide", OptionKind.ACTION));
+        }
+        opts.add(opt("rank", "dialogue.projectzero.association.receptionist.choice.rank", OptionKind.TALK));
+        opts.add(opt("bounties", "dialogue.projectzero.association.receptionist.choice.bounties", OptionKind.TALK));
+        opts.add(opt("appraiser", "dialogue.projectzero.association.receptionist.choice.appraiser", OptionKind.TALK));
+        opts.add(opt("bye", "dialogue.projectzero.choice.goodbye", OptionKind.LEAVE));
         return view(
                 Component.translatable("dialogue.projectzero.association.receptionist.greet_registered", rank.name()),
-                List.of(
-                        opt("proving_gate", "dialogue.projectzero.association.receptionist.choice.proving_gate", OptionKind.ACTION),
-                        opt("guild", "dialogue.projectzero.association.receptionist.choice.guild", OptionKind.ACTION),
-                        opt("rank", "dialogue.projectzero.association.receptionist.choice.rank", OptionKind.TALK),
-                        opt("bounties", "dialogue.projectzero.association.receptionist.choice.bounties", OptionKind.TALK),
-                        opt("appraiser", "dialogue.projectzero.association.receptionist.choice.appraiser", OptionKind.TALK),
-                        opt("bye", "dialogue.projectzero.choice.goodbye", OptionKind.LEAVE)
-                )
+                opts
         );
     }
 
@@ -586,6 +596,13 @@ public class AssociationStaffEntity extends PathfinderMob implements DialogueSpe
                     Component.translatable("dialogue.projectzero.association.receptionist.about"),
                     backAndBye()
             );
+            case "reissue_guide" -> {
+                com.projectzero.guide.GuideService.giveBookIfMissing(player, true);
+                yield view(
+                        Component.translatable("guide.projectzero.notice.reissued"),
+                        backAndBye()
+                );
+            }
             case "lost_license" -> view(
                     Component.translatable("dialogue.projectzero.association.receptionist.confirm_reissue",
                             AssociationRules.LICENSE_REISSUE_FEE),

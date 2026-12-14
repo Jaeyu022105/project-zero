@@ -33,4 +33,12 @@ public final class ScreenClientHooks {
     public static void openDuelRequest(java.util.UUID challengerId, String challengerName) {
         Minecraft.getInstance().setScreen(new DuelRequestScreen(challengerId, challengerName));
     }
+
+    public static void openGuideBook() {
+        Minecraft.getInstance().setScreen(new com.projectzero.client.guide.GuideBookScreen());
+    }
+
+    public static boolean guideHasUnclaimed() {
+        return com.projectzero.client.guide.ClientGuideCache.hasUnclaimedRewards();
+    }
 }

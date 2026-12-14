@@ -88,6 +88,9 @@ public final class ModItems {
     public static final RegistryObject<Item> REGIONAL_MAP = ITEMS.register("regional_map",
             () -> new com.projectzero.map.RegionalMapItem(new Item.Properties().stacksTo(16)));
 
+    public static final RegistryObject<Item> HUNTERS_ROAD = ITEMS.register("hunters_road",
+            com.projectzero.guide.HuntersRoadItem::new);
+
     public static final RegistryObject<Item> ASSOCIATION_DESK = ITEMS.register("association_desk",
             () -> new BlockItem(ModBlocks.ASSOCIATION_DESK.get(), new Item.Properties()));
     public static final RegistryObject<Item> HUNTER_LICENSE = ITEMS.register("hunter_license",

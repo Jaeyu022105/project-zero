@@ -79,7 +79,8 @@
             "count": 1
           }
         ]
-      }
+      },
+      "secret": true
     },
     {
       "id": "no_one_left",

@@ -577,6 +577,7 @@ public final class TrainService {
 
                 SystemNotices.system(sp, NoticeType.QUEST,
                         Component.translatable("notice.projectzero.train.arrived", pa.dest.destTownName()));
+                com.projectzero.guide.GuideService.bump(sp, "train_rides", 1);
             }
         } catch (RuntimeException e) {
             ProjectZero.LOGGER.error("Train arrival failed for {}: {}", pa.dest.destTownName(), e.toString(), e);

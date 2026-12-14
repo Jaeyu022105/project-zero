@@ -47,6 +47,12 @@ public final class SettlementVegetationGuard {
     private static final int MAX_CANOPY = 16000;
     private static final int CANOPY_REACH = 8;
     private static final int LEAF_TO_TRUNK = 7;
+    /** Blocks above the ground kept free of outside foliage over roads, yards and squares. */
+    private static final int HEADROOM = 5;
+    /** Blocks above the ground kept free over a building lot (walls, roof, chimney). */
+    private static final int LOT_CLEAR_HEIGHT = 22;
+    /** Leaves searched when checking that a crown still hangs from a log. */
+    private static final int MAX_ATTACH_SEARCH = 900;
 
     /** What a clearing pass did. {@code deferred} trees reached an unloaded chunk and were left whole. */
     public record Result(int removed, int deferred) {}
@@ -105,27 +111,38 @@ public final class SettlementVegetationGuard {
             }
         }
 
-        // Pass 2: leaves over the town. First follow them back to their trunk (a tree rooted just outside the town
-        // whose crown hangs over it goes whole, instead of keeping a sliced-off crown); then any loose leftovers.
+        // Pass 2: foliage over the town from trees rooted outside it. Only what gets in the way goes: leaves inside a
+        // building's space or in the headroom over a road, yard or square. A tree that intrudes like that goes whole
+        // when it can; otherwise just the intruding blocks are trimmed. A crown that merely overhangs the town edge
+        // higher up stays whole, so the forest around a town isn't left bald (owner playtest 2026-12-14). Leaf clumps
+        // that connect to no log at all are loose leftovers and go.
         for (int wz = minZ; wz <= maxZ; wz++) {
             for (int wx = minX; wx <= maxX; wx++) {
                 if (!isProtected(plan, margins, wx, wz)) continue;
                 boolean greenery = plan.isTownGreenery(wx, wz);
+                boolean inLot = inAny(margins, wx, wz);
                 int ground = plan.heightAt(wx, wz);
                 int y0 = Math.max(levelMin, ground - BELOW_GROUND);
                 int y1 = Math.min(levelMax, ground + ABOVE_GROUND);
+                int clearTop = ground + (inLot ? LOT_CLEAR_HEIGHT : HEADROOM);
                 for (int y = y0; y <= y1; y++) {
                     m.set(wx, y, wz);
                     if (!canTouch.test(m)) break;
                     BlockState st = level.getBlockState(m);
                     if (!isLooseFoliage(st, greenery)) continue;
+                    boolean intrudes = y <= clearTop;
                     if (st.getBlock() instanceof LeavesBlock) {
-                        BlockPos trunk = ctx.findTrunk(m.immutable());
-                        if (trunk != null && ctx.walkable(trunk.getX(), trunk.getZ())) {
-                            ctx.removeTree(trunk, true);
-                            st = level.getBlockState(m);
-                            if (!isLooseFoliage(st, greenery)) continue;
+                        if (!intrudes && ctx.attachedToLog(m.immutable())) continue;
+                        if (intrudes) {
+                            BlockPos trunk = ctx.findTrunk(m.immutable());
+                            if (trunk != null && ctx.walkable(trunk.getX(), trunk.getZ())) {
+                                ctx.removeTree(trunk, true);
+                                st = level.getBlockState(m);
+                                if (!isLooseFoliage(st, greenery)) continue;
+                            }
                         }
+                    } else if (!intrudes) {
+                        continue; // vines and the like hanging high over the edge belong to the kept crown
                     }
                     level.setBlock(m, Blocks.AIR.defaultBlockState(), flags);
                     ctx.removed++;
@@ -159,6 +176,13 @@ public final class SettlementVegetationGuard {
         BlockPos b = lot.toWorld(lot.width() - 1, 0, lot.depth() - 1);
         return new int[]{Math.min(a.getX(), b.getX()), Math.min(a.getZ(), b.getZ()),
                 Math.max(a.getX(), b.getX()), Math.max(a.getZ(), b.getZ())};
+    }
+
+    private static boolean inAny(List<int[]> rects, int wx, int wz) {
+        for (int[] r : rects) {
+            if (wx >= r[0] && wx <= r[2] && wz >= r[1] && wz <= r[3]) return true;
+        }
+        return false;
     }
 
     static boolean isProtected(SettlementPlan plan, List<int[]> margins, int wx, int wz) {
@@ -204,6 +228,40 @@ public final class SettlementVegetationGuard {
             byte t = plan.tileAt(wx, wz);
             return t != SettlementPlan.TILE_PALISADE && t != SettlementPlan.TILE_BRIDGE && t != SettlementPlan.TILE_PEN
                     && t != SettlementPlan.TILE_STONE_WALL && t != SettlementPlan.TILE_INNER_WALL;
+        }
+
+        final Set<Long> attachedLeaves = new HashSet<>();
+        final Set<Long> orphanLeaves = new HashSet<>();
+
+        /**
+         * True if the leaf clump containing {@code leafPos} touches a log anywhere (or reaches an unloaded chunk, which
+         * counts as attached so nothing is cut on a guess). Results are remembered for the whole clump.
+         */
+        boolean attachedToLog(BlockPos leafPos) {
+            long key = leafPos.asLong();
+            if (attachedLeaves.contains(key)) return true;
+            if (orphanLeaves.contains(key)) return false;
+            ArrayDeque<BlockPos> q = new ArrayDeque<>();
+            Set<Long> seen = new HashSet<>();
+            q.add(leafPos);
+            seen.add(key);
+            boolean attached = false;
+            while (!q.isEmpty() && !attached) {
+                BlockPos p = q.poll();
+                for (Direction dir : Direction.values()) {
+                    BlockPos n = p.relative(dir);
+                    if (!canTouch.test(n)) { attached = true; break; }
+                    BlockState st = level.getBlockState(n);
+                    if (st.is(BlockTags.LOGS)) { attached = true; break; }
+                    if (st.getBlock() instanceof LeavesBlock && seen.add(n.asLong())) {
+                        if (attachedLeaves.contains(n.asLong())) { attached = true; break; }
+                        q.add(n);
+                    }
+                }
+                if (seen.size() > MAX_ATTACH_SEARCH) attached = true; // a big crown: assume it hangs from its tree
+            }
+            (attached ? attachedLeaves : orphanLeaves).addAll(seen);
+            return attached;
         }
 
         /** Walks natural leaves (up to {@link #LEAF_TO_TRUNK} steps) from {@code leafPos} to the nearest log. */
@@ -332,7 +390,8 @@ public final class SettlementVegetationGuard {
                 BlockPos q = queue.poll();
                 if (!canTouch.test(q)) continue;
                 BlockState st = level.getBlockState(q);
-                boolean leaf = st.getBlock() instanceof LeavesBlock && !plan.isTownGreenery(q.getX(), q.getZ());
+                boolean leaf = st.getBlock() instanceof LeavesBlock && !plan.isTownGreenery(q.getX(), q.getZ())
+                        && !belongsToAnotherTree(level, canTouch, q, st, dist.getOrDefault(q.asLong(), 1));
                 if (!leaf) {
                     if (isHanging(st)) {
                         level.setBlock(q, Blocks.AIR.defaultBlockState(), flags);
@@ -361,6 +420,25 @@ public final class SettlementVegetationGuard {
             }
             return count;
         }
+    }
+
+    /**
+     * True if a leaf is nearer some other log than the tree being removed: a natural leaf records its distance to the
+     * nearest log, and if that is shorter than the steps from our trunk, it hangs from a neighbour. Persistent leaves
+     * (our elder trees) record nothing useful, so for those look for a remaining log within two blocks. Keeps the
+     * removal of one tree from biting into the crowns of the trees beside it.
+     */
+    private static boolean belongsToAnotherTree(LevelAccessor level, Predicate<BlockPos> canTouch, BlockPos q, BlockState st, int stepsFromOurLogs) {
+        if (st.hasProperty(LeavesBlock.DISTANCE)
+                && !(st.hasProperty(LeavesBlock.PERSISTENT) && st.getValue(LeavesBlock.PERSISTENT))) {
+            return st.getValue(LeavesBlock.DISTANCE) < stepsFromOurLogs;
+        }
+        if (stepsFromOurLogs <= 2) return false;
+        for (BlockPos p : BlockPos.betweenClosed(q.offset(-2, -2, -2), q.offset(2, 2, 2))) {
+            if (!canTouch.test(p)) continue;
+            if (level.getBlockState(p).is(BlockTags.LOGS)) return true; // our own logs are already gone
+        }
+        return false;
     }
 
     /** An upright log standing on paving, planks, bricks or a foundation is a built post, not a tree. */

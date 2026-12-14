@@ -76,6 +76,11 @@ public final class PlayerStats {
         return true;
     }
 
+    /** Adds free unspent stat points (e.g. chapter seal rewards). */
+    public void addUnspentPoints(int amount) {
+        if (amount > 0) unspentPoints += amount;
+    }
+
     // ---- persistence ----
 
     public CompoundTag save() {

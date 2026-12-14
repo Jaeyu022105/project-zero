@@ -840,6 +840,7 @@ public class YoungWyvernEntity extends Monster implements EnemyAttackMob, Ownabl
                     Component.translatable("notice.projectzero.wyvern.tamed.title"),
                     Component.translatable("notice.projectzero.wyvern.tamed.body"),
                     Component.translatable("notice.projectzero.wyvern.tamed.chat"));
+            com.projectzero.guide.GuideService.bump(sp, "wyverns_tamed", 1);
         }
         return true;
     }
