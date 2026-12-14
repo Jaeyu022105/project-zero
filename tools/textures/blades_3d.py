@@ -60,8 +60,8 @@ PALETTES = {
                             d=0x7E7468, d2=0x5A5248, e=0x8E8478, e2=0xB08A48),
     "iron_sabre": dict(a=0xBCC2CA, a2=0x8C929A, b=0xEEF2F6, b2=0x9EA4AC, c=0x2A2A3A, c2=0xC8A050,
                        d=0xB8924A, d2=0x8A6A30, e=0xC8A050, e2=0x2E6AB4),
-    "iron_katana": dict(a=0xC4CAD2, a2=0x7E848C, b=0xF2F5F8, b2=0xA6ACB4, c=0x1E1E24, c2=0xE6E0D0,
-                        d=0x3A3634, d2=0x6A5A3A, e=0x2C2A2A, e2=0xA8323A, f=0x8C2A2E),
+    "iron_katana": dict(a=0xB8BFC8, a2=0x8E959E, b=0xEEF2F6, b2=0xA6ACB4, c=0x2A3358, c2=0xE6E0D0,
+                        d=0x34302E, d2=0x4A4440, e=0x2C2A2A, e2=0xB08A48, f=0xA8323A),
     "iron_rapier": dict(a=0xC0C6CE, a2=0x8A9098, b=0xEAEEF2, b2=0x9AA0A8, c=0x3A2418, c2=0xC8A050,
                         d=0xA8AEB8, d2=0x787E88, e=0xB4BAC2, e2=0x6A2A8A),
     "iron_spear": dict(a=0x7A5636, a2=0x5E4028, b=0xE2E6EC, b2=0x9AA0A8, c=0x3E2818, c2=0xB89A64,
@@ -137,32 +137,32 @@ def cbox(cx, y0, y1, hw, hd, part, cz=8.0, rot=None):
 
 
 def blade(y0, length, width, core, edge, spine, tip, thick=0.5, taper=0.45, tip_len=None):
-    """Core, two bevelled edges, a raised spine, then a smooth ogive taper to a fine point.
+    """A thin, sharp blade: a slim core, edges that thin out to a knife line (the cross-section is a
+    flattened diamond: thickest at the spine, a hair thick at the edge), a fine raised spine, and a
+    straight-sided taper that closes to a needle point.
 
-    Owner 2026-12-14: keep the depth but make it smooth, so the taper is many thin slices whose width
-    follows a curve (no visible steps) and the point closes to a sliver instead of a chunky diamond."""
+    Owner 2026-12-14: weapons looked "thicker and blunter" than they should, so blades are narrower
+    (x0.8), half as thick, and the point is a true point rather than a rounded ogive."""
     out = []
-    tip_len = tip_len or width * 1.1
+    width *= 0.8
+    thick *= 0.5
+    tip_len = (tip_len or width * 1.1) * 1.6
     hw = width / 2
-    seg = (length - tip_len) * (1 - taper)
-    out.append(cbox(8, y0, y0 + seg, hw - 0.5, thick, core))
-    out.append(box((8 - hw, y0, 8 - thick * 0.55), (8 - hw + 0.6, y0 + seg, 8 + thick * 0.55), edge))
-    out.append(box((8 + hw - 0.6, y0, 8 - thick * 0.55), (8 + hw, y0 + seg, 8 + thick * 0.55), edge))
-    out.append(cbox(8, y0 + 0.6, y0 + seg, 0.4, thick + 0.12, spine))
-    y = y0 + seg
-    rest = length - seg
-    n = max(6, int(rest / 0.9))
-    for k in range(n):                                       # ogive: width = hw * sqrt(1 - f^2)
-        f0, f1 = k / n, (k + 1) / n
-        w = hw * math.sqrt(max(0.0, 1 - ((f0 + f1) / 2) ** 2.2))
-        w = max(0.18, w)
-        h = rest / n
-        th = thick * (1 - 0.45 * f1)
-        top = min(32.0, y + h + (0.05 if k < n - 1 else 0.0))
-        out.append(cbox(8, y, top, max(0.12, w - 0.45), th, core))
-        out.append(cbox(8, y, top, w, th * 0.55, edge if k < n - 1 else tip))
-        if f1 < 0.7:
-            out.append(cbox(8, y, top, 0.32 * (1 - f1), th + 0.1, spine))
+    rest = max(tip_len * 1.2, length * 0.2)   # the point: the last fifth or so
+    seg = length - rest
+    n = max(8, int(length / 0.7))
+    h = length / n
+    y = y0
+    for k in range(n):
+        yc = y + h / 2
+        f = 0.0 if yc < y0 + seg else (yc - y0 - seg) / rest       # 0 along the body, 0..1 along the point
+        w = max(0.1, hw * (1 - f) ** 0.85) if f > 0 else hw * (1 - 0.06 * (yc - y0) / max(1.0, seg))
+        top = min(32.0, y + h + (0.04 if k < n - 1 else 0.0))
+        th = thick * (1 - 0.6 * f)
+        out.append(cbox(8, y, top, max(0.08, w * 0.55), th, core))           # thick middle
+        out.append(cbox(8, y, top, w, th * 0.4, edge if f < 0.92 else tip))   # thin edge flats
+        if f < 0.6:
+            out.append(cbox(8, y, top, 0.14, th + 0.06, spine))              # fine spine ridge
         y += h
     return out
 
@@ -307,7 +307,7 @@ def iron_dagger():
     """A parrying dagger: a short leaf blade that swells before the point, a down-swept cross, a
     leather grip and a ring pommel tied with a red cord."""
     out = blade(9.6, 9.0, 2.2, "a", "b", "a2", "b2", thick=0.42, taper=0.35, tip_len=2.4)
-    out += [cbox(8, 12.0, 14.6, 1.35, 0.38, "a")]                       # the leaf swell
+    out += [cbox(8, 12.0, 14.6, 1.0, 0.2, "a")]                         # the leaf swell
     out += [cbox(8, 8.8, 9.6, 2.4, 0.6, "d")]
     for side in (-1, 1):
         out.append(box((8 + side * 2.4 - 0.4, 7.6, 7.5), (8 + side * 2.4 + 0.4, 9.4, 8.5), "d2",
@@ -333,6 +333,7 @@ def _curve(y0, n, seg, hw, bend, part, edge, spine, thick=0.45):
     in 22.5 degree steps, too coarse for a gentle curve). Each slice sits a hair further over and the
     last third narrows on an ogive to the point, so the curve reads smooth. Edge on +x, spine on -x.
     n and seg give the total length; it is re-sliced into ~0.8-block pieces."""
+    thick *= 0.55                           # thin, sharp (owner 2026-12-14: no blunt-looking blades)
     length = n * seg
     m = max(n, int(length / 0.8))
     seg = length / m
@@ -354,7 +355,7 @@ def _curve(y0, n, seg, hw, bend, part, edge, spine, thick=0.45):
 def iron_sabre():
     """A cavalry sabre: a single-edged blade that sweeps back, a brass knuckle-bow from guard to pommel,
     a dark wrapped grip and a blue enamel pommel cap."""
-    out, x, y = _curve(10.0, 8, 2.15, 1.45, 2.2, "a", "b", "a2")
+    out, x, y = _curve(10.0, 8, 2.15, 1.1, 2.2, "a", "b", "a2")
     out += [cbox(8, 9.0, 10.0, 2.4, 0.8, "d")]
     out += [box((9.9, 3.6, 7.6), (10.5, 9.6, 8.4), "d2"), box((8.0, 3.0, 7.6), (10.5, 3.6, 8.4), "d2")]  # knuckle-bow
     out += grip(3.6, 9.0, 0.66, "c", "c2")
@@ -363,16 +364,36 @@ def iron_sabre():
 
 
 def iron_katana():
-    """A long single-edged blade with a gentle curve and a pale temper line along the edge, a round
-    dark guard, a long two-hand grip in diamond wrap over pale ray-skin, and a red cord at the cap."""
-    out, x, y = _curve(10.4, 9, 2.15, 1.15, 1.5, "a", "b", "a2", thick=0.4)
-    out += [cbox(8, 9.6, 10.4, 2.0, 2.0, "d"), cbox(8, 9.7, 10.3, 2.2, 1.2, "d2"), cbox(8, 9.7, 10.3, 1.2, 2.2, "d2")]
-    out += [cbox(8, 10.4, 11.2, 0.95, 0.7, "d2")]                        # the collar above the guard
-    out += [cbox(8, 1.6, 9.6, 0.68, 0.6, "c2")]
-    for i in range(6):                                                   # diamond wrap
-        yy = 2.0 + i * 1.3
-        out.append(box((7.2, yy, 7.3), (8.8, yy + 0.7, 8.7), "c", ("z", 45 if i % 2 else -45, (8, yy + 0.35, 8))))
-    out += [cbox(8, 0.8, 1.6, 0.8, 0.72, "e"), cbox(8, 0.2, 0.9, 0.3, 0.3, "e2"), box((8.0, -1.6, 7.8), (8.4, 0.4, 8.2), "f")]
+    """A long, slender single-edged blade with an even curve from collar to point, the way the owner's
+    learning-set katana reads (long, narrow, held far out from a long grip), drawn our own way: plain
+    steel with a pale wavy temper line along the edge, an angled point where the edge sweeps up to the
+    spine, a bronze collar, an oval dark-iron guard and a long grip in indigo diamond wrap over pale
+    ray-skin, with a bronze cap and a short red cord. Built from thin slices so the curve is smooth."""
+    out = []
+    y0, y1 = 11.2, 31.9                     # blade from the collar to the point (20.7 long)
+    n = 30
+    h = (y1 - y0) / n
+    for k in range(n):
+        f = (k + 0.5) / n
+        y = y0 + k * h
+        top = min(32.0, y + h + 0.04)
+        xs = 8.0 + 0.55 - 1.9 * f ** 1.7     # spine line: an even backward curve
+        w = 1.35                             # full width spine to edge
+        if f > 0.88:                         # the point: the edge rises to meet the spine
+            w = max(0.16, 1.35 * (1 - (f - 0.88) / 0.12) ** 0.9)
+        xe = xs - w                          # the edge faces forward (-x side in hand, cuts downward)
+        out.append(box((xe + 0.3, y, 7.72), (xs, top, 8.28), "a"))            # body (thicker toward spine)
+        out.append(box((xs - 0.35, y, 7.62), (xs, top, 8.38), "a2"))          # spine ridge
+        hamon = 0.32 + 0.1 * math.sin(f * 37.0)                               # wavy temper line
+        out.append(box((xe, y, 7.84), (xe + min(w, hamon + 0.12), top, 8.16), "b"))
+    out += [cbox(7.9, 10.0, 11.3, 0.85, 0.45, "e2")]                          # bronze collar
+    out += [cbox(8, 9.4, 10.0, 1.7, 1.35, "d"), cbox(8, 9.5, 9.9, 1.9, 0.9, "d2")]   # oval guard
+    out += [cbox(8, 9.0, 9.4, 1.05, 0.65, "e2")]                              # guard washer
+    out += [cbox(8, -1.0, 9.0, 0.62, 0.52, "c2")]                             # ray-skin
+    for k in range(8):                                                        # diamond wrap
+        yy = -0.6 + k * 1.2
+        out.append(box((7.25, yy, 7.42), (8.75, yy + 0.6, 8.58), "c", ("z", 45 if k % 2 else -45, (8, yy + 0.3, 8))))
+    out += [cbox(8, -1.8, -1.0, 0.7, 0.6, "e2"), box((7.85, -3.6, 7.85), (8.15, -1.8, 8.15), "f")]
     return out
 
 
