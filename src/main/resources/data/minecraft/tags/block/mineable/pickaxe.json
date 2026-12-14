@@ -16,6 +16,13 @@
     "projectzero:salt_brick_slab",
     "projectzero:salt_brick_stairs",
     "projectzero:salt_brick_wall",
-    "projectzero:spirit_lantern"
+    "projectzero:spirit_lantern",
+    "projectzero:train_body",
+    "projectzero:train_body_stripe",
+    "projectzero:luggage_rack",
+    "projectzero:train_bogie",
+    "projectzero:loco_wheel",
+    "projectzero:train_sliding_door",
+    "projectzero:train_ceiling_light"
   ]
 }

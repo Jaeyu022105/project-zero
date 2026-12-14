@@ -43,6 +43,10 @@ public final class StationTemplate {
     public static final int HALT_OLD_W = 27, HALT_OLD_D = 18;
     public static final int STATION_OLD_W = 47, STATION_OLD_D = 22;
     public static final int STATION_MODERN_W = 51, STATION_MODERN_D = 27;
+    /** Long lots: the same station centred on a lot this much longer at EACH end, where the line runs on
+     *  past lineside fences and signals into a tunnel mouth (stations.py LONG). Tried first by the planner. */
+    public static final String LONG_SUFFIX = "_long";
+    public static final int HALT_EXT = 16, STATION_EXT = 20;
 
     public record Seat(int x, int y, int z, Direction look) {}
 
@@ -94,6 +98,10 @@ public final class StationTemplate {
     }
 
     public static int widthOf(String id) {
+        if (id.endsWith(LONG_SUFFIX)) {
+            String base = id.substring(0, id.length() - LONG_SUFFIX.length());
+            return widthOf(base) + 2 * (HALT_OLD.equals(base) ? HALT_EXT : STATION_EXT);
+        }
         return switch (id) {
             case HALT_OLD -> HALT_OLD_W;
             case STATION_OLD -> STATION_OLD_W;
@@ -102,6 +110,7 @@ public final class StationTemplate {
     }
 
     public static int depthOf(String id) {
+        if (id.endsWith(LONG_SUFFIX)) return depthOf(id.substring(0, id.length() - LONG_SUFFIX.length()));
         return switch (id) {
             case HALT_OLD -> HALT_OLD_D;
             case STATION_OLD -> STATION_OLD_D;
@@ -111,9 +120,12 @@ public final class StationTemplate {
 
     /** The template a lot of this size was planned for, or null for a pre-rework lot. */
     public static @Nullable StationTemplate forLot(boolean fullStation, int w, int d) {
-        if (!fullStation && w == HALT_OLD_W && d == HALT_OLD_D) return get(HALT_OLD);
-        if (fullStation && w == STATION_OLD_W && d == STATION_OLD_D) return get(STATION_OLD);
-        if (fullStation && w == STATION_MODERN_W && d == STATION_MODERN_D) return get(STATION_MODERN);
+        String[] ids = fullStation ? new String[]{STATION_OLD, STATION_MODERN} : new String[]{HALT_OLD};
+        for (String base : ids) {
+            for (String id : new String[]{base, base + LONG_SUFFIX}) {
+                if (w == widthOf(id) && d == depthOf(id)) return get(id);
+            }
+        }
         return null;
     }
 

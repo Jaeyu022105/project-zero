@@ -885,10 +885,18 @@ public final class SettlementPlanner {
         if (tierNum == 1) {
             int haltX = cartWX - (int) Math.round(mainDirX * 16 + perpDirX * 8);
             int haltZ = cartWZ - (int) Math.round(mainDirZ * 16 + perpDirZ * 8);
+            // Long lot first (the line runs on into tunnels), then the compact halt.
+            String haltLong = com.projectzero.transport.StationTemplate.HALT_OLD + com.projectzero.transport.StationTemplate.LONG_SUFFIX;
             SettlementPlan.BuildingLot halt = tryPlaceLotNear(lots, occupiedBoxes, BuildingType.TRAIN_HALT, "outskirts",
-                    haltX, haltZ, com.projectzero.transport.StationTemplate.HALT_OLD_W,
-                    com.projectzero.transport.StationTemplate.HALT_OLD_D, facingToward(haltX, haltZ, cartWX, cartWZ),
+                    haltX, haltZ, com.projectzero.transport.StationTemplate.widthOf(haltLong),
+                    com.projectzero.transport.StationTemplate.depthOf(haltLong), facingToward(haltX, haltZ, cartWX, cartWZ),
                     gridOriginX, gridOriginZ, gridSize, step, heights, water, tiles, mapOriginX, mapOriginZ, mapSize, rng, 28, false);
+            if (halt == null) {
+                halt = tryPlaceLotNear(lots, occupiedBoxes, BuildingType.TRAIN_HALT, "outskirts",
+                        haltX, haltZ, com.projectzero.transport.StationTemplate.HALT_OLD_W,
+                        com.projectzero.transport.StationTemplate.HALT_OLD_D, facingToward(haltX, haltZ, cartWX, cartWZ),
+                        gridOriginX, gridOriginZ, gridSize, step, heights, water, tiles, mapOriginX, mapOriginZ, mapSize, rng, 28, false);
+            }
             if (halt == null) {
                 ProjectZero.LOGGER.info("Tier 1 TRAIN_HALT skipped at {} (no free edge spot without moving existing buildings)",
                         squareCenter.toShortString());
@@ -1370,9 +1378,26 @@ public final class SettlementPlanner {
             stPrefX = sqX + (int) Math.round(mainDirX * (effectiveRadius * 0.28) - perpDirX * 18);
             stPrefZ = sqZ + (int) Math.round(mainDirZ * (effectiveRadius * 0.28) - perpDirZ * 18);
         }
-        tryPlaceLotNear(lots, occupied, BuildingType.TRAIN_STATION, "gate_yard",
-                stPrefX, stPrefZ, stW, stD, facingToward(stPrefX, stPrefZ, sqX, sqZ),
+        // Long lot first: the same station with the line running on into tunnels at both ends.
+        String stLong = stId + com.projectzero.transport.StationTemplate.LONG_SUFFIX;
+        SettlementPlan.BuildingLot stationLot = tryPlaceLotNear(lots, occupied, BuildingType.TRAIN_STATION, "gate_yard",
+                stPrefX, stPrefZ, com.projectzero.transport.StationTemplate.widthOf(stLong),
+                com.projectzero.transport.StationTemplate.depthOf(stLong), facingToward(stPrefX, stPrefZ, sqX, sqZ),
                 gridOriginX, gridOriginZ, gridSize, step, heights, water, tiles, mapOriginX, mapOriginZ, mapSize, rng, 34, false);
+        if (stationLot == null) {
+            stationLot = tryPlaceLotNear(lots, occupied, BuildingType.TRAIN_STATION, "gate_yard",
+                    stPrefX, stPrefZ, stW, stD, facingToward(stPrefX, stPrefZ, sqX, sqZ),
+                    gridOriginX, gridOriginZ, gridSize, step, heights, water, tiles, mapOriginX, mapOriginZ, mapSize, rng, 34, false);
+        }
+        if (stationLot == null) {
+            // The station is the town's rail line: look further out before giving up on it.
+            stationLot = tryPlaceLotNear(lots, occupied, BuildingType.TRAIN_STATION, "gate_yard",
+                    stPrefX, stPrefZ, stW, stD, facingToward(stPrefX, stPrefZ, sqX, sqZ),
+                    gridOriginX, gridOriginZ, gridSize, step, heights, water, tiles, mapOriginX, mapOriginZ, mapSize, rng, 90, false);
+        }
+        if (stationLot == null) {
+            ProjectZero.LOGGER.info("Tier {} train station dropped at ({}, {}): no free {}x{} spot", tierNum, sqX, sqZ, stW, stD);
+        }
 
         // 2. Subway Entrance lots: Tier 3 gets 2-3 spread across districts; Tier 4 gets 1 hub + 2 district entrances
         if (tierNum >= 3) {

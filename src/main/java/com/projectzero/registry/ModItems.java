@@ -400,6 +400,34 @@ public final class ModItems {
     public static final RegistryObject<Item> TEST_WAND_GEOMANCY = ITEMS.register("test_wand_geomancy",
             () -> new com.projectzero.magic.TestWandItem(com.projectzero.magic.MagicElement.GEOMANCY));
 
+    // ---- Train parts
+    public static final RegistryObject<Item> COACH_PANEL_TEAK = ITEMS.register("coach_panel_teak",
+            () -> new BlockItem(ModBlocks.COACH_PANEL_TEAK.get(), new Item.Properties()));
+    public static final RegistryObject<Item> COACH_WINDOW = ITEMS.register("coach_window",
+            () -> new BlockItem(ModBlocks.COACH_WINDOW.get(), new Item.Properties()));
+    public static final RegistryObject<Item> TRAIN_BODY = ITEMS.register("train_body",
+            () -> new BlockItem(ModBlocks.TRAIN_BODY.get(), new Item.Properties()));
+    public static final RegistryObject<Item> TRAIN_BODY_STRIPE = ITEMS.register("train_body_stripe",
+            () -> new BlockItem(ModBlocks.TRAIN_BODY_STRIPE.get(), new Item.Properties()));
+    public static final RegistryObject<Item> TRAIN_WINDOW = ITEMS.register("train_window",
+            () -> new BlockItem(ModBlocks.TRAIN_WINDOW.get(), new Item.Properties()));
+    public static final RegistryObject<Item> COACH_SEAT = ITEMS.register("coach_seat",
+            () -> new BlockItem(ModBlocks.COACH_SEAT.get(), new Item.Properties()));
+    public static final RegistryObject<Item> TRAIN_SEAT = ITEMS.register("train_seat",
+            () -> new BlockItem(ModBlocks.TRAIN_SEAT.get(), new Item.Properties()));
+    public static final RegistryObject<Item> COACH_TABLE = ITEMS.register("coach_table",
+            () -> new BlockItem(ModBlocks.COACH_TABLE.get(), new Item.Properties()));
+    public static final RegistryObject<Item> LUGGAGE_RACK = ITEMS.register("luggage_rack",
+            () -> new BlockItem(ModBlocks.LUGGAGE_RACK.get(), new Item.Properties()));
+    public static final RegistryObject<Item> TRAIN_CEILING_LIGHT = ITEMS.register("train_ceiling_light",
+            () -> new BlockItem(ModBlocks.TRAIN_CEILING_LIGHT.get(), new Item.Properties()));
+    public static final RegistryObject<Item> TRAIN_BOGIE = ITEMS.register("train_bogie",
+            () -> new BlockItem(ModBlocks.TRAIN_BOGIE.get(), new Item.Properties()));
+    public static final RegistryObject<Item> LOCO_WHEEL = ITEMS.register("loco_wheel",
+            () -> new BlockItem(ModBlocks.LOCO_WHEEL.get(), new Item.Properties()));
+    public static final RegistryObject<Item> TRAIN_SLIDING_DOOR = ITEMS.register("train_sliding_door",
+            () -> new net.minecraft.world.item.DoubleHighBlockItem(ModBlocks.TRAIN_SLIDING_DOOR.get(), new Item.Properties()));
+
     /** The registered test wand for {@code element}, or null if its school has not shipped yet. */
     public static Item testWand(com.projectzero.magic.MagicElement element) {
         return switch (element) {

@@ -227,6 +227,47 @@ public final class ModBlocks {
     public static final RegistryObject<Block> STORMTHREAD_SERPENT_EGG = BLOCKS.register("stormthread_serpent_egg",
             () -> new com.projectzero.mobs.drake.WyrmEggBlock(com.projectzero.mobs.drake.WyrmKind.STORMTHREAD_SERPENT));
 
+    // ---- Train parts (art: tools/textures/train_parts.py). Station templates build carriages from them.
+    public static final RegistryObject<Block> COACH_PANEL_TEAK = BLOCKS.register("coach_panel_teak",
+            () -> new Block(BlockBehaviour.Properties.of().mapColor(MapColor.TERRACOTTA_BROWN).strength(2.0F, 3.0F).sound(SoundType.WOOD)));
+    public static final RegistryObject<Block> COACH_WINDOW = BLOCKS.register("coach_window",
+            () -> new net.minecraft.world.level.block.TransparentBlock(BlockBehaviour.Properties.of().mapColor(MapColor.TERRACOTTA_BROWN)
+                    .strength(0.6F).sound(SoundType.GLASS).noOcclusion().isViewBlocking((s, l, p) -> false)
+                    .isSuffocating((s, l, p) -> false).isRedstoneConductor((s, l, p) -> false)));
+    public static final RegistryObject<Block> TRAIN_BODY = BLOCKS.register("train_body",
+            () -> new Block(BlockBehaviour.Properties.of().mapColor(MapColor.SNOW).strength(3.0F, 6.0F).sound(SoundType.METAL)));
+    public static final RegistryObject<Block> TRAIN_BODY_STRIPE = BLOCKS.register("train_body_stripe",
+            () -> new Block(BlockBehaviour.Properties.of().mapColor(MapColor.SNOW).strength(3.0F, 6.0F).sound(SoundType.METAL)));
+    public static final RegistryObject<Block> TRAIN_WINDOW = BLOCKS.register("train_window",
+            () -> new net.minecraft.world.level.block.TransparentBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLACK)
+                    .strength(0.6F).sound(SoundType.GLASS).noOcclusion().isViewBlocking((s, l, p) -> false)
+                    .isSuffocating((s, l, p) -> false).isRedstoneConductor((s, l, p) -> false)));
+    public static final RegistryObject<Block> COACH_SEAT = BLOCKS.register("coach_seat",
+            () -> new com.projectzero.transport.block.TrainPartBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_RED)
+                    .strength(1.5F).sound(SoundType.WOOL).noOcclusion(), com.projectzero.transport.block.TrainPartBlock.Kind.SEAT));
+    public static final RegistryObject<Block> TRAIN_SEAT = BLOCKS.register("train_seat",
+            () -> new com.projectzero.transport.block.TrainPartBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_CYAN)
+                    .strength(1.5F).sound(SoundType.WOOL).noOcclusion(), com.projectzero.transport.block.TrainPartBlock.Kind.SEAT));
+    public static final RegistryObject<Block> COACH_TABLE = BLOCKS.register("coach_table",
+            () -> new com.projectzero.transport.block.TrainPartBlock(BlockBehaviour.Properties.of().mapColor(MapColor.WOOD)
+                    .strength(1.5F).sound(SoundType.WOOD).noOcclusion(), com.projectzero.transport.block.TrainPartBlock.Kind.TABLE));
+    public static final RegistryObject<Block> LUGGAGE_RACK = BLOCKS.register("luggage_rack",
+            () -> new com.projectzero.transport.block.TrainPartBlock(BlockBehaviour.Properties.of().mapColor(MapColor.METAL)
+                    .strength(1.5F).sound(SoundType.METAL).noOcclusion(), com.projectzero.transport.block.TrainPartBlock.Kind.RACK));
+    public static final RegistryObject<Block> TRAIN_CEILING_LIGHT = BLOCKS.register("train_ceiling_light",
+            () -> new com.projectzero.transport.block.TrainPartBlock(BlockBehaviour.Properties.of().mapColor(MapColor.SNOW)
+                    .strength(1.0F).sound(SoundType.GLASS).noOcclusion().lightLevel(s -> 14),
+                    com.projectzero.transport.block.TrainPartBlock.Kind.CEILING_LIGHT));
+    public static final RegistryObject<Block> TRAIN_BOGIE = BLOCKS.register("train_bogie",
+            () -> new com.projectzero.transport.block.TrainPartBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_GRAY)
+                    .strength(4.0F, 6.0F).sound(SoundType.METAL).noOcclusion(), com.projectzero.transport.block.TrainPartBlock.Kind.BOGIE));
+    public static final RegistryObject<Block> LOCO_WHEEL = BLOCKS.register("loco_wheel",
+            () -> new com.projectzero.transport.block.LocoWheelBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_RED)
+                    .strength(4.0F, 6.0F).sound(SoundType.METAL).noOcclusion()));
+    public static final RegistryObject<Block> TRAIN_SLIDING_DOOR = BLOCKS.register("train_sliding_door",
+            () -> new com.projectzero.transport.block.TrainSlidingDoorBlock(BlockBehaviour.Properties.of().mapColor(MapColor.SNOW)
+                    .strength(3.0F).sound(SoundType.METAL).noOcclusion().pushReaction(PushReaction.DESTROY)));
+
     private static RegistryObject<Block> registerBoundStone(String name, MapColor color, SoundType sound) {
         return BLOCKS.register(name, () -> new com.projectzero.instance.BoundStoneBlock(
                 BlockBehaviour.Properties.of()
