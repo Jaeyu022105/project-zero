@@ -685,7 +685,6 @@ public final class GuildService {
         ));
         data.setDirty();
         if (guild.isNpcGuild()) {
-            // TODO(claude-text): NPC guild application received notice.
             SystemNotices.system(player, NoticeType.QUEST, Component.literal("GUILD APPLICATION"),
                     Component.translatable("message.projectzero.guild.npc_app_sent",
                             guild.tag(), guild.name(), guild.masterDisplayName()).withStyle(ChatFormatting.WHITE), null);
@@ -694,7 +693,6 @@ public final class GuildService {
                 if (!guild.hasPermission(m.id(), GuildPermission.INVITE)) continue;
                 ServerPlayer officer = server.getPlayerList().getPlayer(m.id());
                 if (officer != null) {
-                    // TODO(claude-text): officer notification when a player applies to their guild.
                     officer.sendSystemMessage(Component.translatable("message.projectzero.guild.app_received",
                             player.getGameProfile().getName(), playerRank.name()).withStyle(ChatFormatting.AQUA));
                 }
@@ -739,7 +737,6 @@ public final class GuildService {
             onlineApplicant.refreshDisplayName();
             onlineApplicant.refreshTabListName();
             attuneMemberToHallWaypoint(server, guild, onlineApplicant);
-            // TODO(claude-text): accepted into player guild notice.
             SystemNotices.system(onlineApplicant, NoticeType.QUEST, Component.literal("GUILD ACCEPTED"),
                     Component.translatable("message.projectzero.guild.app_accepted",
                             guild.tag(), guild.name()).withStyle(ChatFormatting.WHITE), null);
@@ -766,7 +763,6 @@ public final class GuildService {
         data.setDirty();
         ServerPlayer onlineApplicant = server.getPlayerList().getPlayer(applicantId);
         if (onlineApplicant != null) {
-            // TODO(claude-text): refused guild application notice.
             SystemNotices.system(onlineApplicant, NoticeType.WARNING, Component.literal("GUILD APPLICATION"),
                     Component.translatable("message.projectzero.guild.app_refused",
                             guild.tag(), guild.name()).withStyle(ChatFormatting.WHITE), null);
@@ -845,13 +841,11 @@ public final class GuildService {
                     data.addMember(g, new GuildData.Member(player.getUUID(), player.getGameProfile().getName(), GuildRank.RECRUIT, now));
                     player.refreshDisplayName();
                     player.refreshTabListName();
-                    // TODO(claude-text): NPC guild master welcome notice.
                     SystemNotices.system(player, NoticeType.QUEST, Component.literal("GUILD ACCEPTED"),
                             Component.translatable("message.projectzero.guild.npc_app_accepted",
                                     g.masterDisplayName(), g.tag(), g.name()).withStyle(ChatFormatting.WHITE), null);
                     sync(player);
                 } else {
-                    // TODO(claude-text): NPC guild master refusal notice.
                     SystemNotices.system(player, NoticeType.WARNING, Component.literal("GUILD APPLICATION"),
                             Component.translatable("message.projectzero.guild.npc_app_refused",
                                     g.masterDisplayName(), g.tag(), g.name()).withStyle(ChatFormatting.WHITE), null);
@@ -914,7 +908,6 @@ public final class GuildService {
             }
             if (next != updated.rank()) {
                 updated = updated.withRank(next);
-                // TODO(claude-text): NPC guild rank promotion notice.
                 SystemNotices.system(player, NoticeType.QUEST, Component.literal("GUILD PROMOTION"),
                         Component.translatable("message.projectzero.guild.npc_promoted",
                                 guild.name(), next.displayName()).withStyle(ChatFormatting.GOLD), null);
@@ -973,7 +966,6 @@ public final class GuildService {
                     ? def.memberNames().get(Math.floorMod((int) server.overworld().getGameTime() + message.hashCode(), def.memberNames().size()))
                     : guild.masterDisplayName();
             int replyIdx = Math.floorMod(message.hashCode(), 3);
-            // TODO(claude-text): canned NPC guild chat replies per guild temperament.
             String tempKey = def != null ? def.temperament().name().toLowerCase(Locale.ROOT) : "honest";
             Component reply = Component.literal("[GUILD] ").withStyle(ChatFormatting.AQUA, ChatFormatting.BOLD)
                     .append(Component.literal("[" + guild.tag() + "] ").withStyle(ChatFormatting.GOLD))

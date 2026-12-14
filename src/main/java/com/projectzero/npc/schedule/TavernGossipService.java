@@ -61,7 +61,6 @@ public final class TavernGossipService {
         if (speaker instanceof com.projectzero.npc.mind.NpcMind.Holder holder) {
             var mem = holder.npcMind().memory().strongestForGossip(player.getUUID(), level.getGameTime());
             if (mem != null) {
-                // TODO(claude-text): memory-driven tavern gossip lines.
                 String key = switch (mem.type()) {
                     case GATE_BREAK -> "dialogue.projectzero.mind.gossip.gate_break";
                     case GATE_NEAR -> "dialogue.projectzero.mind.gossip.gate_near";

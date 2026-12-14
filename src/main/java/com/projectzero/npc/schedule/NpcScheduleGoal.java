@@ -214,9 +214,8 @@ public final class NpcScheduleGoal<T extends PathfinderMob & ScheduledNpc> exten
                 }
                 npc.getNavigation().stop();
                 faceBlock(quench);
-                // TODO(claude-art): dedicated WORK_SMITH_QUENCH pose (reuses WORK_WELL_HAUL for now).
                 if (npc instanceof com.projectzero.npc.anim.AnimatedNpc anim && !anim.isForcedAnim()) {
-                    anim.playTimedAnim(com.projectzero.npc.anim.NpcAnimId.WORK_WELL_HAUL, 44);
+                    anim.playTimedAnim(com.projectzero.npc.anim.NpcAnimId.WORK_SMITH_QUENCH, 44);
                 }
                 npc.swing(InteractionHand.MAIN_HAND);
                 if (npc.level() instanceof ServerLevel sl) {
@@ -344,7 +343,7 @@ public final class NpcScheduleGoal<T extends PathfinderMob & ScheduledNpc> exten
                 return true;
             }
         }
-        // TODO(claude-art): dedicated work-loop animations for baker, carpenter, tanner, stablehand, priest.
+        // Baker, carpenter, tanner, stablehand and priest loops play from NpcAnimController (TEND_WORKPLACE).
         return false;
     }
 

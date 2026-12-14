@@ -708,7 +708,6 @@ public class AssociationStaffEntity extends PathfinderMob implements DialogueSpe
         if (guild == null) {
             String err = com.projectzero.guilds.GuildService.validateFoundingPrerequisites(player);
             List<DialogueOption> opts = new ArrayList<>();
-            // TODO(claude-text): Guild Directory option on the Association Receptionist.
             opts.add(opt("guild_directory", "dialogue.projectzero.association.receptionist.choice.guild_directory", OptionKind.ACTION));
             if (err == null) {
                 opts.add(opt("found_guild_open", "dialogue.projectzero.association.receptionist.choice.found_guild", OptionKind.ACTION));

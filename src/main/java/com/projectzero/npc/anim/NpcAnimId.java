@@ -90,7 +90,15 @@ public enum NpcAnimId {
     // ---- Life Moments phases (pose keyframes come from data/projectzero/npc_moments/*.json) ----
     MOMENT_SETTLE_IN("moment_settle_in", false),
     MOMENT_ACTIVE("moment_active", true),
-    MOMENT_GET_UP("moment_get_up", false);
+    MOMENT_GET_UP("moment_get_up", false),
+
+    // ---- More work loops (§26c art polish). Appended so older ordinals stay put. ----
+    WORK_SMITH_QUENCH("work_smith_quench", true),
+    WORK_BAKER_KNEAD("work_baker_knead", true),
+    WORK_CARPENTER_SAW("work_carpenter_saw", true),
+    WORK_TANNER_SCRAPE("work_tanner_scrape", true),
+    WORK_STABLE_BRUSH("work_stable_brush", true),
+    WORK_PRIEST_PRAY("work_priest_pray", true);
 
     private final String id;
     private final boolean looping;

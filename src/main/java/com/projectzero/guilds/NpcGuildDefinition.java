@@ -73,7 +73,7 @@ public record NpcGuildDefinition(
             JsonArray arr = o.getAsJsonArray("lounge_lines");
             for (JsonElement el : arr) lines.add(el.getAsString());
         }
-        // TODO(claude-text): bespoke NPC guild directory mottos.
+        // Fallback mottos; each npc_guilds/*.json carries its own.
         String defaultMotto = switch (temp) {
             case HONEST -> "Holding the frontier line against every rift.";
             case RUTHLESS -> "Contracts first. Steel second.";

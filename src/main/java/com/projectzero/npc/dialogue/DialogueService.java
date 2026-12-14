@@ -74,7 +74,6 @@ public final class DialogueService {
             DialogueMood resolvedMood = view.mood() == DialogueMood.NEUTRAL ? mindMood : view.mood();
             net.minecraft.network.chat.Component line = view.line();
             if (mind.memory().hasRecent(com.projectzero.npc.mind.NpcMemory.MemoryType.PLAYER_HURT, player.getUUID(), now)) {
-                // TODO(claude-text): cold greeting prefix when the NPC remembers the player hitting them.
                 line = net.minecraft.network.chat.Component.translatable("dialogue.projectzero.mind.greeting.cold")
                         .append(net.minecraft.network.chat.Component.literal(" "))
                         .append(line);

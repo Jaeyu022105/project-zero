@@ -152,6 +152,44 @@ public final class NpcPoses {
             k(0.55F, 0.24F, 0F, 0.22F, -0.10F, -1.10F, -0.10F, 0.08F, -0.90F, 0.25F, -0.08F, 0.18F, -0.18F, 0.55F, 0.85F, 0.25F, 0.25F, 1.0F),
             k(1.0F, 0.18F, 0F, 0.12F, 0.25F, -2.45F, 0.18F, 0.22F, -0.88F, 0.25F, -0.10F, 0.18F, -0.18F, 0.75F, 0.82F, 0.22F, 0.22F, 0.8F)
     };
+    // Quench: dips the hot blade into the trough, then lifts it to the light to check the edge.
+    private static final Key[] WORK_SMITH_QUENCH = {
+            k(0.0F, 0.35F, 0F, 0.30F, 0F, -0.75F, -0.10F, 0.05F, -0.85F, 0.25F, -0.05F, 0.10F, -0.10F, 0.20F, 0.50F, 0.25F, 0.25F, 1.2F),
+            k(0.40F, 0.48F, 0F, 0.42F, 0F, -0.55F, -0.10F, 0.05F, -0.70F, 0.25F, -0.05F, 0.10F, -0.10F, 0.10F, 0.40F, 0.36F, 0.36F, 1.9F),
+            k(0.75F, -0.05F, 0.18F, 0.06F, 0.12F, -1.40F, -0.22F, 0.10F, -0.90F, 0.25F, -0.05F, 0.05F, -0.05F, 0.65F, 0.60F, 0.10F, 0.10F, 0.3F),
+            k(1.0F, 0.35F, 0F, 0.30F, 0F, -0.75F, -0.10F, 0.05F, -0.85F, 0.25F, -0.05F, 0.10F, -0.10F, 0.20F, 0.50F, 0.25F, 0.25F, 1.2F)
+    };
+    // Knead: heels of both hands push the dough away, roll it back, the body rocking with each push.
+    private static final Key[] WORK_BAKER_KNEAD = {
+            k(0.0F, 0.35F, 0F, 0.20F, 0F, -0.98F, -0.28F, 0.05F, -0.98F, 0.28F, -0.05F, 0F, 0F, 0.95F, 0.95F, 0.08F, 0.08F, 0.3F),
+            k(0.5F, 0.42F, 0F, 0.40F, 0F, -0.70F, -0.15F, 0.05F, -0.70F, 0.15F, -0.05F, 0.05F, -0.05F, 0.25F, 0.25F, 0.20F, 0.20F, 0.9F),
+            k(1.0F, 0.35F, 0F, 0.20F, 0F, -0.98F, -0.28F, 0.05F, -0.98F, 0.28F, -0.05F, 0F, 0F, 0.95F, 0.95F, 0.08F, 0.08F, 0.3F)
+    };
+    // Saw: the off hand pins the plank, the saw arm drives long strokes, shoulders turning into the push.
+    private static final Key[] WORK_CARPENTER_SAW = {
+            k(0.0F, 0.42F, -0.12F, 0.30F, 0.18F, -0.55F, 0.10F, 0.05F, -0.85F, 0.35F, -0.10F, 0.25F, -0.20F, 1.25F, 0.40F, 0.25F, 0.20F, 1.0F),
+            k(0.5F, 0.42F, -0.12F, 0.38F, 0.02F, -1.08F, 0.05F, 0.05F, -0.85F, 0.35F, -0.10F, 0.25F, -0.20F, 0.15F, 0.40F, 0.32F, 0.22F, 1.3F),
+            k(1.0F, 0.42F, -0.12F, 0.30F, 0.18F, -0.55F, 0.10F, 0.05F, -0.85F, 0.35F, -0.10F, 0.25F, -0.20F, 1.25F, 0.40F, 0.25F, 0.20F, 1.0F)
+    };
+    // Scrape: both fists on a two-handled blade, drawn down the stretched hide in long strokes.
+    private static final Key[] WORK_TANNER_SCRAPE = {
+            k(0.0F, 0.30F, 0F, 0.18F, 0F, -1.30F, -0.30F, 0.05F, -1.30F, 0.30F, -0.05F, 0.15F, -0.15F, 0.70F, 0.70F, 0.15F, 0.15F, 0.4F),
+            k(0.6F, 0.45F, 0F, 0.45F, 0F, -0.55F, -0.25F, 0.05F, -0.55F, 0.25F, -0.05F, 0.15F, -0.15F, 0.15F, 0.15F, 0.40F, 0.40F, 1.8F),
+            k(1.0F, 0.30F, 0F, 0.18F, 0F, -1.30F, -0.30F, 0.05F, -1.30F, 0.30F, -0.05F, 0.15F, -0.15F, 0.70F, 0.70F, 0.15F, 0.15F, 0.4F)
+    };
+    // Brush: long strokes down a horse's flank, the free hand resting on its back.
+    private static final Key[] WORK_STABLE_BRUSH = {
+            k(0.0F, 0.10F, 0.25F, 0.05F, 0.20F, -1.55F, 0.35F, 0.10F, -1.35F, -0.15F, -0.05F, 0F, 0F, 0.55F, 0.35F, 0.05F, 0.05F, 0F),
+            k(0.45F, 0.18F, 0.25F, 0.12F, 0.10F, -1.00F, 0.05F, 0.10F, -1.35F, -0.15F, -0.05F, 0F, 0F, 0.30F, 0.35F, 0.10F, 0.10F, 0.4F),
+            k(0.75F, 0.14F, 0.25F, 0.08F, 0.25F, -1.30F, 0.45F, 0.10F, -1.35F, -0.15F, -0.05F, 0F, 0F, 0.75F, 0.35F, 0.06F, 0.06F, 0.1F),
+            k(1.0F, 0.10F, 0.25F, 0.05F, 0.20F, -1.55F, 0.35F, 0.10F, -1.35F, -0.15F, -0.05F, 0F, 0F, 0.55F, 0.35F, 0.05F, 0.05F, 0F)
+    };
+    // Prayer: palms together at the chest, head bowed, a slow breath and sway.
+    private static final Key[] WORK_PRIEST_PRAY = {
+            k(0.0F, 0.38F, 0F, 0.06F, 0F, -1.05F, -0.58F, 0F, -1.05F, 0.58F, 0F, 0F, 0F, 1.35F, 1.35F, 0.02F, 0.02F, 0F),
+            k(0.5F, 0.46F, 0.04F, 0.10F, 0.03F, -1.10F, -0.58F, 0F, -1.10F, 0.58F, 0F, 0F, 0F, 1.40F, 1.40F, 0.04F, 0.04F, 0.2F),
+            k(1.0F, 0.38F, 0F, 0.06F, 0F, -1.05F, -0.58F, 0F, -1.05F, 0.58F, 0F, 0F, 0F, 1.35F, 1.35F, 0.02F, 0.02F, 0F)
+    };
     private static final Key[] WORK_SHOPKEEP_ARRANGE = {
             k(0.0F, 0.15F, -0.15F, 0.10F, -0.18F, -1.05F, 0.12F, 0.10F, -0.82F, 0.28F, -0.08F, 0F, 0F, 0.62F, 0.72F, 0.06F, 0.06F, 0.2F),
             k(0.5F, 0.12F, 0.18F, 0.08F, 0.20F, -0.88F, -0.25F, 0.08F, -1.12F, -0.10F, -0.12F, 0F, 0F, 0.75F, 0.55F, 0.06F, 0.06F, 0.2F),
@@ -354,6 +392,12 @@ public final class NpcPoses {
             case WORK_WELL_HAUL -> sampleKeys(WORK_WELL_HAUL, loopT(tTicks, 32F, seedHash));
             case WORK_CARTER_CRATE -> sampleKeys(WORK_CARTER_CRATE, loopT(tTicks, 56F, seedHash));
             case WORK_SMITH_HAMMER -> sampleKeys(WORK_SMITH_HAMMER, loopT(tTicks, 26F, seedHash));
+            case WORK_SMITH_QUENCH -> sampleKeys(WORK_SMITH_QUENCH, loopT(tTicks, 44F, seedHash));
+            case WORK_BAKER_KNEAD -> sampleKeys(WORK_BAKER_KNEAD, loopT(tTicks, 30F, seedHash));
+            case WORK_CARPENTER_SAW -> sampleKeys(WORK_CARPENTER_SAW, loopT(tTicks, 22F, seedHash));
+            case WORK_TANNER_SCRAPE -> sampleKeys(WORK_TANNER_SCRAPE, loopT(tTicks, 36F, seedHash));
+            case WORK_STABLE_BRUSH -> sampleKeys(WORK_STABLE_BRUSH, loopT(tTicks, 28F, seedHash));
+            case WORK_PRIEST_PRAY -> sampleKeys(WORK_PRIEST_PRAY, loopT(tTicks, 120F, seedHash));
             case WORK_SHOPKEEP_ARRANGE -> sampleKeys(WORK_SHOPKEEP_ARRANGE, loopT(tTicks, 52F, seedHash));
             case WORK_RECEPTION_WRITE -> sampleKeys(WORK_RECEPTION_WRITE, loopT(tTicks, 42F, seedHash));
             case WORK_RECEPTION_STAMP -> sampleKeys(WORK_RECEPTION_STAMP, clampT(tTicks, 28F));

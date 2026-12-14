@@ -258,15 +258,19 @@ public final class NpcAnimController {
             case TEND_WORKPLACE -> {
                 if (mob instanceof TownsfolkEntity folk) {
                     yield switch (folk.job()) {
-                        case FARMER, STABLEHAND -> (mob.tickCount / 160) % 2 == 0 ? NpcAnimId.WORK_FARMER_HOE : NpcAnimId.WORK_FARMER_KNEEL;
+                        case FARMER -> (mob.tickCount / 160) % 2 == 0 ? NpcAnimId.WORK_FARMER_HOE : NpcAnimId.WORK_FARMER_KNEEL;
+                        case STABLEHAND -> (mob.tickCount / 200) % 3 == 0 ? NpcAnimId.WORK_FARMER_HOE : NpcAnimId.WORK_STABLE_BRUSH;
                         case WELL_KEEPER -> NpcAnimId.WORK_WELL_HAUL;
                         case CARTER -> NpcAnimId.WORK_CARTER_CRATE;
-                        case SMITH_HELPER, CARPENTER -> NpcAnimId.WORK_SMITH_HAMMER;
-                        case SHOPKEEP, BAKER, TANNER -> NpcAnimId.WORK_SHOPKEEP_ARRANGE;
+                        case SMITH_HELPER -> NpcAnimId.WORK_SMITH_HAMMER;
+                        case CARPENTER -> (mob.tickCount / 180) % 3 == 0 ? NpcAnimId.WORK_SMITH_HAMMER : NpcAnimId.WORK_CARPENTER_SAW;
+                        case BAKER -> (mob.tickCount / 160) % 3 == 0 ? NpcAnimId.WORK_SHOPKEEP_ARRANGE : NpcAnimId.WORK_BAKER_KNEAD;
+                        case TANNER -> NpcAnimId.WORK_TANNER_SCRAPE;
+                        case SHOPKEEP -> NpcAnimId.WORK_SHOPKEEP_ARRANGE;
                         case TAVERNKEEP -> NpcAnimId.WORK_TAVERN_WIPE;
                         case GUARD, STATION_GUARD -> NpcAnimId.IDLE_HANDS_BEHIND_BACK;
                         case TICKET_MASTER -> NpcAnimId.WORK_SHOPKEEP_ARRANGE;
-                        case PRIEST -> NpcAnimId.GREET_NOD;
+                        case PRIEST -> NpcAnimId.WORK_PRIEST_PRAY;
                     };
                 }
                 if (mob instanceof MentorEntity) {
