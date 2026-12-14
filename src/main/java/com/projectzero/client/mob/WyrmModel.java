@@ -36,25 +36,38 @@ public class WyrmModel extends HierarchicalModel<AbstractWyrmEntity> {
 
     private static final class Wing {
         final float side;
-        final ModelPart arm, forearm, hand, thumb;
-        final ModelPart[] fingers;
+        /** The wing-arm is two bones above the elbow and two below, so the folded arm bends in an even arch. */
+        final ModelPart arm, arm2, forearm, fore2, hand, thumb;
+        final ModelPart[] fingers, bones;
         final List<Panel> panels = new ArrayList<>();
 
         Wing(ModelPart body, String s, float side, WyrmRigs.Rig rig) {
             this.side = side;
             arm = body.getChild(s + "_wing_arm");
-            forearm = arm.getChild(s + "_wing_forearm");
-            hand = forearm.getChild(s + "_wing_hand");
+            arm2 = arm.getChild(s + "_wing_arm2");
+            forearm = arm2.getChild(s + "_wing_forearm");
+            fore2 = forearm.getChild(s + "_wing_fore2");
+            hand = fore2.getChild(s + "_wing_hand");
             thumb = hand.getChild(s + "_thumb");
+            bones = new ModelPart[]{arm, arm2, forearm, fore2, hand};
             fingers = new ModelPart[rig.fingers()];
             for (int k = 0; k < fingers.length; k++) fingers[k] = hand.getChild(s + "_finger_" + k);
             for (int i = 0; i < rig.panels().length; i++) {
                 String name = s + "_" + rig.panels()[i];
-                ModelPart owner = name.contains("_arm_mem_") ? arm : name.contains("_fore_mem_") ? forearm
-                        : fingers[Integer.parseInt(rig.panels()[i].substring(4, 5))];
+                ModelPart owner = owner(rig.panelOwner()[i]);
                 ModelPart inner = owner.getChild(name);
                 panels.add(new Panel(inner, inner.getChild(name + "_edge"), rig.panelOut()[i], i));
             }
+        }
+
+        private ModelPart owner(String bone) {
+            return switch (bone) {
+                case "wing_arm" -> arm;
+                case "wing_arm2" -> arm2;
+                case "wing_forearm" -> forearm;
+                case "wing_fore2" -> fore2;
+                default -> fingers[Integer.parseInt(bone.substring("finger_".length()))];
+            };
         }
     }
 
@@ -174,21 +187,22 @@ public class WyrmModel extends HierarchicalModel<AbstractWyrmEntity> {
         float[] f = rig.fold();
         for (Wing w : new Wing[]{left, right}) {
             float s = w.side;
-            w.arm.xRot += f[0] * fold;
-            w.arm.yRot += s * f[1] * fold;
-            w.arm.zRot += s * f[2] * fold;
-            w.forearm.xRot += f[3] * fold;
-            w.forearm.yRot += s * f[4] * fold;
-            w.forearm.zRot += s * f[5] * fold;
-            w.hand.xRot += f[6] * fold;
-            w.hand.yRot += s * f[7] * fold;
-            w.hand.zRot += s * f[8] * fold;
-            w.thumb.xRot += f[9] * fold;
+            // fold layout: arm, arm2, forearm, fore2, hand (xyz each), thumb x; fitted for the left wing
+            ModelPart[] bones = w.bones;
+            for (int b = 0; b < bones.length; b++) {
+                bones[b].xRot += f[b * 3] * fold;
+                bones[b].yRot += s * f[b * 3 + 1] * fold;
+                bones[b].zRot += s * f[b * 3 + 2] * fold;
+            }
+            w.thumb.xRot += f[15] * fold;
             for (int k = 0; k < w.fingers.length; k++) w.fingers[k].yRot += s * rig.foldFingers()[k] * fold;
 
-            w.arm.zRot += s * (Mth.sin(p) + 0.25F) * flapAmp;
-            w.forearm.zRot += s * Mth.sin(p - 0.7F) * flapAmp * 0.6F;
-            w.hand.zRot += s * Mth.sin(p - 1.3F) * flapAmp * 0.45F;
+            // the beat rolls out along the arm as a wave, each bone a little behind the one before
+            w.arm.zRot += s * (Mth.sin(p) + 0.25F) * flapAmp * 0.8F;
+            w.arm2.zRot += s * Mth.sin(p - 0.35F) * flapAmp * 0.25F;
+            w.forearm.zRot += s * Mth.sin(p - 0.7F) * flapAmp * 0.4F;
+            w.fore2.zRot += s * Mth.sin(p - 1.0F) * flapAmp * 0.25F;
+            w.hand.zRot += s * Mth.sin(p - 1.3F) * flapAmp * 0.4F;
             for (int k = 0; k < w.fingers.length; k++) {
                 w.fingers[k].zRot += s * Mth.sin(p - 1.6F - k * 0.3F) * flapAmp * 0.12F;
             }

@@ -6395,3 +6395,9 @@ Not compiled here (the sandbox can't reach maven.minecraftforge.net). Needs `bui
 - **NPC work loops and text** (`cc7feb67`): new NPC anims `WORK_SMITH_QUENCH`, `WORK_BAKER_KNEAD`, `WORK_CARPENTER_SAW`, `WORK_TANNER_SCRAPE`, `WORK_STABLE_BRUSH`, `WORK_PRIEST_PRAY` (appended to `NpcAnimId`, so older ordinals don't move). Guild notices, NPC guild chat, mind gossip lines and per-guild mottos rewritten.
 - **Still open (art):** NPC guild member skins, guild directory/charter frame ornaments and insignia, Guild Chest texture, `drake_scale`/`serpent_scale` icons, Hunter's Notes copy for the six kinds.
 - **Check in game:** `/pz wyrm spawn <kind>` for each kind (walk, climb a wall, perch, fly), a greatsword's light/heavy/charged chain and a dodge roll seen from a second player, and a smith at the quench trough.
+
+### 2026-12-14 (Claude) – wyrm quality pass + NPC skin pool (after Jaime's review)
+- Wyrm wing-arms are now four bones (arm, arm2, forearm, fore2) so the folded wyvern arm is one even arch (~50° per joint); drakes fold bat-style flat along the flank. `WyrmModel` reads the 16-value fold and `Rig.panelOwner()`; flap rolls down the arm as a wave.
+- `tools/mobs/wyrms.py` paints in world space (3D noise, countershading, bevels, per-kind patterns: scale, mottle, frost, strata, cinder veins) on 256x512 textures, and adds cuffs, muscle, scutes, head plates. Re-run it; never hand-edit `WyrmRigs.java`.
+- New `tools/textures/townsfolk_skins.py`: 70 townsfolk (5 per job), 15 NPC guild members (5 per guild), 4 Act II party skins, plus generated `client/NpcSkins.java`. Townsfolk pick by job + UUID; guild members carry the guild in the synced skin index (`NpcGuildMemberEntity.SKIN_VARIANTS`).
+- Not compiled in the sandbox; needs `build-main.bat` on Jaime's PC.

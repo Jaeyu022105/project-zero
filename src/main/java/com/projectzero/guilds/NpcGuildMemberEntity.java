@@ -83,6 +83,15 @@ public class NpcGuildMemberEntity extends PathfinderMob implements DialogueSpeak
         builder.define(DATA_MOMENT_ID, "");
     }
 
+    /** Skins per guild; the synced skin index carries the guild in its upper part (index / SKIN_VARIANTS). */
+    public static final int SKIN_VARIANTS = 16;
+    public static final String[] SKIN_GUILDS = {"lantern_wardens", "ironvow_company", "ashen_hand"};
+
+    private static int guildSkinSlot(String guildId) {
+        for (int i = 0; i < SKIN_GUILDS.length; i++) if (SKIN_GUILDS[i].equals(guildId)) return i;
+        return 0;
+    }
+
     public int skinIndex() {
         return entityData.get(DATA_SKIN);
     }
@@ -98,7 +107,7 @@ public class NpcGuildMemberEntity extends PathfinderMob implements DialogueSpeak
     public void configure(String npcGuildId, String memberName, int skinIndex, @Nullable String storyId) {
         this.npcGuildId = npcGuildId == null ? "lantern_wardens" : npcGuildId;
         this.memberName = memberName == null || memberName.isBlank() ? "Guild Hunter" : memberName;
-        this.entityData.set(DATA_SKIN, Math.floorMod(skinIndex, 4));
+        this.entityData.set(DATA_SKIN, Math.floorMod(skinIndex, SKIN_VARIANTS) + SKIN_VARIANTS * guildSkinSlot(this.npcGuildId));
         this.customStoryId = storyId == null ? "" : storyId;
         refreshOverheadName();
     }
@@ -305,7 +314,7 @@ public class NpcGuildMemberEntity extends PathfinderMob implements DialogueSpeak
         super.readAdditionalSaveData(tag);
         this.npcGuildId = tag.contains("NpcGuildId") ? tag.getString("NpcGuildId") : "lantern_wardens";
         this.memberName = tag.contains("MemberName") ? tag.getString("MemberName") : "Guild Hunter";
-        this.entityData.set(DATA_SKIN, Math.floorMod(tag.getInt("Skin"), 4));
+        this.entityData.set(DATA_SKIN, Math.floorMod(tag.getInt("Skin"), SKIN_VARIANTS) + SKIN_VARIANTS * guildSkinSlot(this.npcGuildId));
         this.customStoryId = tag.getString("StoryId");
         this.wounded = tag.getBoolean("Wounded");
         if (tag.contains("NpcMind")) {
