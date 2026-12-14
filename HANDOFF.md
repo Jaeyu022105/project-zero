@@ -6449,3 +6449,13 @@ Not compiled here (the sandbox can't reach maven.minecraftforge.net). Needs `bui
 - `tools/mobs/wyrms.py` paints in world space (3D noise, countershading, bevels, per-kind patterns: scale, mottle, frost, strata, cinder veins) on 256x512 textures, and adds cuffs, muscle, scutes, head plates. Re-run it; never hand-edit `WyrmRigs.java`.
 - New `tools/textures/townsfolk_skins.py`: 70 townsfolk (5 per job), 15 NPC guild members (5 per guild), 4 Act II party skins, plus generated `client/NpcSkins.java`. Townsfolk pick by job + UUID; guild members carry the guild in the synced skin index (`NpcGuildMemberEntity.SKIN_VARIANTS`).
 - Not compiled in the sandbox; needs `build-main.bat` on Jaime's PC.
+
+### 2026-12-14 (Claude) – per-weapon movesets, rapier/katana, iron weapon set, swings that touch the world (after Jaime's playtest)
+- Jaime: "why is there a smash with hands animation for sword? ... blades, heavy swords, rapiers, spears, daggers, katanas ... should have different animations ... no exaggeration and interaction with the surroundings".
+- `tools/anim/weapon_poses.py` (uses `souls_poses.py`): 28 whole-body poses (SWORD_*, BLADE_*, KATANA_*, RAPIER_*, SPEAR_*, DAGGER_*), each with anticipation, hold, snap, overshoot, settle. Blade direction is solved per key (`AIMS`, includes the whole-body lean). Output pasted into `PlayerPoses`; values appended to `PlayerAnim` (ordinals of older anims unchanged).
+- Movesets: longsword, short_sword, curved_blade, spear, dagger reworked; new `katana.json`, `rapier.json`. `WeaponClass.RAPIER/KATANA` appended (stats, `DamageTag`, tags). Sword charged = leaping cleave; `MoveSetLoader.fallbackFor` no longer uses the fist SLAM for weapons.
+- `MoveRunner.LEAP_POSES` (leap cleave, spear skewer, dagger pounce) really jump halfway through the wind-up. `BLADE_SPIN_CUT`/`DAGGER_SPIN` turn the body in `applySoulsBodyMotion`.
+- `combat/hit/SlashEnvironment`: swings cut grass/flowers in the hit shape (never crops/saplings, `mayBuild`/`mayInteract` checked, max 14), blades ring and spark off a wall hit before any enemy, DISC slams/plunges and overhead strikes crack the ground (block-crack overlay, cleared after 50 ticks) with dust of the real block.
+- Items: iron dagger, shortsword, sabre, katana, rapier, spear, greatsword (`SwordItem`, Tiers.IRON), 3D models from `tools/textures/blades_3d.py`, recipes, weapon_class tags, `minecraft:enchantable/*` tags, lang.
+- Gemini prompt for taming/growing/habits of the six new kinds: `/mnt/project-files/prompts/gemini-wyrm-taming-habits.md`.
+- Not compiled in the sandbox. Check in game: every weapon's light chain, heavy and charged; a slash through tall grass; a swing into a wall; a charged slam on grass/stone.
