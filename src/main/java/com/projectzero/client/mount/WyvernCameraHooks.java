@@ -51,6 +51,7 @@ public final class WyvernCameraHooks {
     private static float zoom = 1.0F;
 
     private static boolean wasFree = false;
+    private static boolean wasClimb = false;
     private static long lastRollNanos = 0L;
     private static long lastFrameNanos = 0L;
     private static float freeBlend = 0.0F;
@@ -89,6 +90,7 @@ public final class WyvernCameraHooks {
             viewOnFoot = null;
             freeBlend = 0.0F;
             wasFree = false;
+            wasClimb = false;
             lastFrameNanos = 0L;
         }
         wasRiding = riding;
@@ -263,7 +265,29 @@ public final class WyvernCameraHooks {
         float blendRate = 1.0F / Math.max(0.1F, WyrmRiding.CAMERA_TRANSITION_SECONDS);
 
         boolean free = wyrm.isFreeFlying() && wyrm.getControllingPassenger() == player;
-        if (free) {
+        // Climbing views like flight (owner 2026-12-14): the mouse looks around in the body's own frame and
+        // the horizon turns with it up walls and over ceilings.
+        boolean climb = !free && wyrm.getControllingPassenger() == player && wyrm.isRiderClimbing();
+        if (climb) {
+            if (wasClimb && mc.screen == null) {
+                float dYaw = Mth.wrapDegrees(player.getYRot() - lastLookYaw);
+                float dPitch = player.getXRot() - lastLookPitch;
+                if (dYaw != 0.0F || dPitch != 0.0F) wyrm.turnClimbView(dYaw, dPitch);
+            }
+            org.joml.Quaternionf cv = wyrm.climbView(partial);
+            lastFreeAim.set(cv);
+            freeBlend = Math.min(1.0F, freeBlend + frameDt * blendRate);
+            // The player's look follows the view (attacks and fire aim where the rider looks); the body sits
+            // the saddle facing the mount's heading.
+            float[] a = aimAngles(cv);
+            float p = Mth.clamp(a[1], -89.0F, 89.0F);
+            player.setYRot(a[0]);
+            player.yRotO = a[0];
+            player.setXRot(p);
+            player.xRotO = p;
+            player.yBodyRot = player.yHeadRot = wyrm.yBodyRot;
+            player.yBodyRotO = player.yHeadRotO = wyrm.yBodyRotO;
+        } else if (free) {
             if (wasFree && mc.screen == null) {
                 float dYaw = Mth.wrapDegrees(player.getYRot() - lastLookYaw);
                 float dPitch = player.getXRot() - lastLookPitch;
@@ -285,7 +309,7 @@ public final class WyvernCameraHooks {
             player.yBodyRot = player.yHeadRot = wyrm.yBodyRot;
             player.yBodyRotO = player.yHeadRotO = wyrm.yBodyRotO;
         } else {
-            if (wasFree) {
+            if (wasFree || wasClimb) {
                 float[] prev = aimAngles(lastFreeAim);
                 float pClamped = Mth.clamp(prev[1], -80.0F, 80.0F);
                 player.setYRot(prev[0]);
@@ -298,14 +322,15 @@ public final class WyvernCameraHooks {
             freeBlend = Math.max(0.0F, freeBlend - frameDt * blendRate);
         }
         wasFree = free;
+        wasClimb = climb;
         lastLookYaw = player.getYRot();
         lastLookPitch = player.getXRot();
 
         float smoothBlend = freeBlend * freeBlend * (3.0F - 2.0F * freeBlend);
         org.joml.Quaternionf viewQuat = null;
         if (freeBlend > 0.001F) {
-            if (free && smoothBlend >= 0.999F) {
-                viewQuat = new org.joml.Quaternionf(wyrm.aim());
+            if ((free || climb) && smoothBlend >= 0.999F) {
+                viewQuat = new org.joml.Quaternionf(free ? wyrm.aim() : lastFreeAim);
             } else {
                 org.joml.Quaternionf normalQ = new org.joml.Quaternionf()
                         .rotationY(-event.getYaw() * Mth.DEG_TO_RAD)

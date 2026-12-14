@@ -49,6 +49,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Quaternionf;
+import org.joml.Vector3f;
 
 /**
  * Shared base class for all six wild wyvern, drake, and sky-serpent kinds (DESIGN-DOCUMENT.md §26d).
@@ -514,7 +515,7 @@ public abstract class AbstractWyrmEntity extends Monster implements EnemyAttackM
     /** Pushes the server's current {@link SurfaceFrame} normal &amp; attachment flag into synched entity data. */
     /** The support side of the wall/ceiling the ridden climber clings to, for WyvernControlPacket. */
     public byte riderSurfaceByte() {
-        if (!surfaceFrame.isAttached() || !surfaceFrame.isOnWallOrCeiling() || surfaceFrame.supportDirection() == null) {
+        if (!surfaceFrame.isGripping() || surfaceFrame.supportDirection() == null) {
             return com.projectzero.network.WyvernControlPacket.NO_SURFACE;
         }
         return (byte) surfaceFrame.supportDirection().ordinal();
@@ -672,15 +673,28 @@ public abstract class AbstractWyrmEntity extends Monster implements EnemyAttackM
     public float relativeBankDeg(float partial) { return riding.relativeBankDeg(partial); }
     public Quaternionf bodyTilt(float partial, float heading) { return riding.bodyTilt(partial, heading); }
     public Vec3 riderUp(float partial) { return riding.riderUp(partial); }
+    public Quaternionf bodyWorldRotation(float partial) { return riding.bodyWorldRotation(partial); }
+    public boolean isRiderClimbing() { return riding.isRiderClimbing(); }
+    public Quaternionf climbView(float partial) { return riding.climbView(partial); }
+    public void turnClimbView(float dYaw, float dPitch) { riding.turnClimbView(dYaw, dPitch); }
     public float visualScale() { return this.getScale(); }
     public boolean shouldBlockSneakDismount() { return riding.shouldBlockSneakDismount(); }
 
     public Vec3 riderSeat(float partial) {
-        double x = Mth.lerp(partial, this.xo, this.getX());
-        double y = Mth.lerp(partial, this.yo, this.getY()) + this.getBbHeight() * SEAT_HEIGHT;
-        double z = Mth.lerp(partial, this.zo, this.getZ());
-        Vec3 fwd = new Vec3(0, 0, seatForward() * this.getScale()).yRot(-Mth.rotLerp(partial, this.yBodyRotO, this.yBodyRot) * Mth.DEG_TO_RAD);
-        return new Vec3(x + fwd.x, y, z + fwd.z);
+        Vec3 base = new Vec3(Mth.lerp(partial, this.xo, this.getX()), Mth.lerp(partial, this.yo, this.getY()),
+                Mth.lerp(partial, this.zo, this.getZ()));
+        return base.add(seatOffset(partial));
+    }
+
+    /**
+     * The saddle seat from the feet, turned with the whole body (flight pitch and roll, walls and ceilings)
+     * about the middle of the hitbox, where WyrmRenderer turns the model, so the rider stays in the saddle.
+     */
+    private Vec3 seatOffset(float partial) {
+        float pivot = this.getBbHeight() * 0.5F;
+        Vector3f seat = new Vector3f(0.0F, this.getBbHeight() * SEAT_HEIGHT - pivot, seatForward() * this.getScale());
+        riding.bodyWorldRotation(partial).transform(seat);
+        return new Vec3(seat.x, seat.y + pivot, seat.z);
     }
 
     /**
@@ -797,8 +811,9 @@ public abstract class AbstractWyrmEntity extends Monster implements EnemyAttackM
 
     @Override
     protected Vec3 getPassengerAttachmentPoint(Entity passenger, EntityDimensions dims, float scale) {
-        float s = this.getScale();
-        return new Vec3(0.0, dims.height() * SEAT_HEIGHT, seatForward() * s);
+        // World axes (LivingEntity adds it to the position as is), so it turns with the body. The last
+        // argument is the entity scale, not a partial tick.
+        return seatOffset(1.0F);
     }
 
     @Override

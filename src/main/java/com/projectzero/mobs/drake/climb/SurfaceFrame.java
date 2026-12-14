@@ -29,18 +29,30 @@ public final class SurfaceFrame {
     private Vec3 currentNormal = new Vec3(0.0, 1.0, 0.0);
     private Vec3 prevNormal = new Vec3(0.0, 1.0, 0.0);
     private boolean attached = false;
+    /** Axis of the last well-defined up-to-normal turn, so a full flip onto a ceiling keeps turning the same way. */
+    private Vector3f flipAxis = new Vector3f(1.0F, 0.0F, 0.0F);
     private @Nullable Direction supportDirection = Direction.DOWN;
     private @Nullable BlockPos supportBlock = null;
 
     public Vec3 targetNormal() { return targetNormal; }
     public Vec3 currentNormal() { return currentNormal; }
     public boolean isAttached() { return attached; }
+    /** The axis a full turn onto a ceiling rotates about (see tickSmooth). */
+    public Vector3f flipAxis() { return new Vector3f(flipAxis); }
     public @Nullable Direction supportDirection() { return supportDirection; }
     public @Nullable BlockPos supportBlock() { return supportBlock; }
 
     /** True when attached to a wall or ceiling (anything other than flat ground). */
     public boolean isOnWallOrCeiling() {
         return attached && currentNormal.y < 0.72;
+    }
+
+    /**
+     * True when holding a wall or ceiling by the target normal (the face just grabbed), not the smoothed one,
+     * which takes several ticks to turn over. Ridden climbing and its server sync use this.
+     */
+    public boolean isGripping() {
+        return attached && targetNormal.y < 0.72;
     }
 
     /** True when hanging upside-down on a ceiling. */
@@ -93,6 +105,9 @@ public final class SurfaceFrame {
         }
         double len = blended.length();
         currentNormal = len > 1.0E-4 ? blended.scale(1.0 / len) : targetNormal;
+        // Y x n: the axis rotationTo(up, n) turns about. Kept while defined (wall -> ceiling keeps its heading).
+        Vector3f ax = new Vector3f((float) currentNormal.z, 0.0F, (float) -currentNormal.x);
+        if (ax.lengthSquared() > 0.0025F) flipAxis = ax.normalize();
     }
 
     public Vec3 interpolatedNormal(float partialTick) {
@@ -114,7 +129,7 @@ public final class SurfaceFrame {
         float dot = from.dot(to);
         if (dot > 0.999F) return new Quaternionf();
         if (dot < -0.999F) {
-            return new Quaternionf().rotationX((float) Math.PI);
+            return new Quaternionf().fromAxisAngleRad(flipAxis, (float) Math.PI);
         }
         return new Quaternionf().rotationTo(from, to);
     }

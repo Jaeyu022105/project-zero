@@ -59,11 +59,22 @@ public class WyrmRenderer extends MobRenderer<AbstractWyrmEntity, WyrmModel> {
     @Override
     protected void setupRotations(AbstractWyrmEntity entity, PoseStack poseStack, float bob, float yBodyRot,
                                   float partialTick, float scale) {
-        float h = entity.getBbHeight() * 0.5F;
+        // The pose is already scaled by the entity scale here, and the hitbox height includes it: the pivot
+        // (the hitbox middle, where the rider's seat turns too) is h / scale in this space.
+        float h = entity.getBbHeight() * 0.5F / Math.max(0.01F, scale);
         poseStack.translate(0.0F, h, 0.0F);
         poseStack.mulPose(entity.surfaceFrame().surfaceTiltQuaternion(partialTick));
         poseStack.translate(0.0F, -h, 0.0F);
         super.setupRotations(entity, poseStack, bob, yBodyRot, partialTick, scale);
+        // Flight turns the whole body about its middle (pitch and roll, any angle), as the Ember Wyvern's
+        // renderer does (owner 2026-12-14: the new wyverns' model did not follow the mouse or A/D). The tilt
+        // is in the entity frame (+z nose); this frame faces -z, so x and z swap sign.
+        org.joml.Quaternionf tilt = entity.bodyTilt(partialTick, yBodyRot);
+        if (tilt.x != 0.0F || tilt.y != 0.0F || tilt.z != 0.0F) {
+            poseStack.translate(0.0F, h, 0.0F);
+            poseStack.mulPose(new org.joml.Quaternionf(-tilt.x, tilt.y, -tilt.z, tilt.w));
+            poseStack.translate(0.0F, -h, 0.0F);
+        }
     }
 
     @Override

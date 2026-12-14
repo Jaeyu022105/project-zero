@@ -33,19 +33,23 @@ public final class WyvernRiderPose {
         Player player = event.getEntity();
         float pt = event.getPartialTick();
         float heading;
-        Quaternionf tilt;
+        Quaternionf world;
         net.minecraft.world.entity.Entity mount = player.getVehicle();
         if (mount instanceof YoungWyvernEntity wyvern) {
             heading = Mth.rotLerp(pt, wyvern.yBodyRotO, wyvern.yBodyRot);
-            tilt = wyvern.bodyTilt(pt, heading);
+            Quaternionf tilt = wyvern.bodyTilt(pt, heading);
+            // World rotation = Ry(-heading) * tilt * Ry(heading).
+            world = new Quaternionf().rotationY(-heading * Mth.DEG_TO_RAD).mul(tilt).rotateY(heading * Mth.DEG_TO_RAD);
         } else if (mount instanceof com.projectzero.mobs.drake.AbstractWyrmEntity wyrm) {
             heading = Mth.rotLerp(pt, wyrm.yBodyRotO, wyrm.yBodyRot);
-            tilt = wyrm.bodyTilt(pt, heading);
+            // The whole body turn (flight tilt, or a wall or ceiling it climbs) with the heading taken out:
+            // the rider already faces the heading.
+            world = wyrm.bodyWorldRotation(pt).rotateY(heading * Mth.DEG_TO_RAD);
         } else {
             return;
         }
         org.joml.Matrix4f body = RiderSync.delta(mount);
-        boolean tilted = tilt.x != 0.0F || tilt.y != 0.0F || tilt.z != 0.0F;
+        boolean tilted = Math.abs(world.w) < 0.99999F;
         if (!tilted && body == null) return;
         PoseStack ps = event.getPoseStack();
         ps.pushPose();
@@ -58,9 +62,7 @@ public final class WyvernRiderPose {
             ps.translate(o.x, o.y, o.z);
         }
         if (tilted) {
-            // World rotation = Ry(-heading) * tilt * Ry(heading), around the hips on the saddle.
-            Quaternionf world = new Quaternionf().rotationY(-heading * Mth.DEG_TO_RAD).mul(tilt)
-                    .rotateY(heading * Mth.DEG_TO_RAD);
+            // Around the hips on the saddle.
             ps.translate(0.0F, HIPS, 0.0F);
             ps.mulPose(world);
             ps.translate(0.0F, -HIPS, 0.0F);
