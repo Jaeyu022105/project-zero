@@ -30,6 +30,7 @@ public class WyrmModel extends HierarchicalModel<AbstractWyrmEntity> {
 
     /** Smoothed fold per entity (1 = wings folded on the ground). */
     private static final Map<AbstractWyrmEntity, float[]> FOLD = new WeakHashMap<>();
+    private static final Map<AbstractWyrmEntity, float[]> CLIMB = new WeakHashMap<>();
     private static final float FOLDED_MEMBRANE_SHRINK = 0.85F;
 
     private record Panel(ModelPart inner, ModelPart edge, float out, int index) {}
@@ -146,6 +147,16 @@ public class WyrmModel extends HierarchicalModel<AbstractWyrmEntity> {
         return f[0];
     }
 
+    /** 0..1 blend into the climbing crawl, eased per entity so grabbing a wall and topping out flow. */
+    private static float climbBlend(AbstractWyrmEntity e, float ageInTicks) {
+        float[] c = CLIMB.computeIfAbsent(e, k -> new float[]{0F, ageInTicks});
+        boolean on = e.moveState() == WyrmKind.MoveState.CLIMBING;
+        float dt = Mth.clamp(ageInTicks - c[1], 0F, 5F);
+        c[1] = ageInTicks;
+        c[0] += ((on ? 1F : 0F) - c[0]) * (1F - (float) Math.pow(on ? 0.72F : 0.82F, dt));
+        return c[0];
+    }
+
     @Override
     public void setupAnim(AbstractWyrmEntity e, float limbSwing, float limbSwingAmount, float ageInTicks,
                           float netHeadYaw, float headPitch) {
@@ -245,6 +256,69 @@ public class WyrmModel extends HierarchicalModel<AbstractWyrmEntity> {
         float roll = Mth.sin(gait) * limbSwingAmount * 0.06F * fold;
         body.zRot += roll;
         neck[0].zRot -= roll * 0.6F;
+
+        // ---- climbing crawl (owner 2026-12-14: climbing needs its own animation). A lizard-like sprawl flat
+        // against the stone: limbs splayed out to the sides and bent, the body pressed in and swinging side to
+        // side with each diagonal reach, head raised along the climb, tail sweeping as a counterweight.
+        // Wyverns pull with the wing-wrist claws spread wide; drakes with all four legs.
+        float cl = climbBlend(e, ageInTicks);
+        if (cl > 0.001F) {
+            float cs = smooth(cl);
+            float move = Mth.clamp(limbSwingAmount * 2.2F, 0F, 1F);
+            float g = limbSwing * (rig.drake() ? 0.5F : 0.6F);
+            float sw = Mth.sin(g), cw = Mth.cos(g);
+            body.y += 1.6F * cs;                                     // pressed to the surface
+            body.xRot -= 0.06F * cs;
+            body.yRot += sw * 0.16F * move * cs;                     // spine swings into each reach
+            body.zRot += cw * 0.05F * move * cs;
+            neck[0].xRot -= 0.3F * cs;                               // head up the climb, eyes on the next hold
+            neck[0].yRot -= sw * 0.12F * move * cs;
+            head.xRot += 0.18F * cs;
+            // hind legs: splay out and fold at the knee; the diagonal pair pushes while the other reaches
+            for (int k = 0; k < 2; k++) {
+                Leg leg = k == 0 ? leftLeg : rightLeg;
+                float side = k == 0 ? 1F : -1F;
+                float phase = side * cw;                             // + reaching forward, - pushing back
+                float lift = Math.max(0F, side * sw);                // off the stone while it reaches
+                leg.thigh().zRot -= side * (0.95F + 0.25F * lift * move) * cs;
+                leg.thigh().xRot += (-0.35F - 0.55F * phase * move) * cs;
+                leg.thigh().yRot += side * 0.25F * phase * move * cs;
+                leg.shin().xRot -= (0.55F + 0.3F * lift * move) * cs;
+                leg.ankle().xRot += (0.45F + 0.2F * phase * move) * cs;
+                leg.foot().xRot += 0.3F * cs;                        // toes flat on the stone
+            }
+            if (rig.drake()) {
+                for (int k = 0; k < 2; k++) {
+                    Leg leg = k == 0 ? leftFront : rightFront;
+                    float side = k == 0 ? 1F : -1F;
+                    float phase = -side * cw;                        // diagonal to the hind leg on its side
+                    float lift = Math.max(0F, -side * sw);
+                    leg.thigh().zRot -= side * (0.9F + 0.3F * lift * move) * cs;
+                    leg.thigh().xRot += (-0.5F - 0.6F * phase * move) * cs;
+                    leg.shin().xRot += (0.6F + 0.35F * lift * move) * cs;
+                    leg.ankle().xRot -= 0.35F * cs;
+                }
+            }
+            for (Wing w : new Wing[]{left, right}) {
+                float s = w.side;
+                if (!rig.drake()) {
+                    // wing-arms spread wide and forward, wrists hooked over the next hold
+                    float reachW = -s * cw * move;
+                    float liftW = Math.max(0F, -s * sw) * move;
+                    preRotate(w.arm, (-0.25F - reachW * 0.35F) * cs, -s * (0.35F + liftW * 0.3F) * cs);
+                    w.forearm.yRot -= s * 0.2F * cs;
+                    w.thumb.xRot -= (0.3F + liftW * 0.4F) * cs;
+                } else {
+                    // drakes tuck the folded wings flat so they don't catch on the stone
+                    w.arm.zRot += s * 0.08F * cs;
+                }
+            }
+            for (int i = 0; i < tail.length; i++) {
+                float t = (i + 1) / (float) tail.length;
+                tail[i].yRot -= Mth.sin(g - 1.2F - i * 0.55F) * (0.08F + 0.1F * t) * move * cs;
+                tail[i].xRot += 0.05F * cs;                          // laid along the surface
+            }
+        }
 
         // ---- tail: idle wave + the entity's spring chain through turns and climbs
         for (int i = 0; i < tail.length; i++) {

@@ -18,6 +18,8 @@ public final class WyvernMountEvents {
     public static void onEntityMount(EntityMountEvent event) {
         if (!event.isDismounting()) return;
         if (!(event.getEntityMounting() instanceof Player player)) return;
+        // The server decides; a client-side cancel left the rider seated on screen after the server let go.
+        if (player.level().isClientSide()) return;
         if (event.getEntityBeingMounted() instanceof YoungWyvernEntity wyvern) {
             if (!player.isAlive() || player.isRemoved() || !wyvern.isAlive() || !wyvern.isSaddled()) return;
             if (wyvern.shouldBlockSneakDismount()) {

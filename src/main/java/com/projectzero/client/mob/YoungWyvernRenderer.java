@@ -53,6 +53,11 @@ public class YoungWyvernRenderer extends MobRenderer<YoungWyvernEntity, YoungWyv
         this.shadowRadius = 1.6F * entity.growthScale();
         com.projectzero.client.mount.RiderSync.begin(entity, poseStack);
         super.render(entity, entityYaw, partialTick, poseStack, buffer, packedLight);
+        if (com.projectzero.client.mount.TamingMeter.shows(entity.isTamed(), entity.trust(), entity.calmTicks())) {
+            com.projectzero.client.mount.TamingMeter.render(poseStack, buffer, entity,
+                    entity.getBbHeight() + 0.9F * entity.growthScale(), entity.trust(), entity.trustRequired(),
+                    entity.calmTicks(), partialTick);
+        }
     }
 
     @Override

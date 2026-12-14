@@ -108,6 +108,8 @@ public abstract class AbstractWyrmEntity extends Monster implements EnemyAttackM
             SynchedEntityData.defineId(AbstractWyrmEntity.class, EntityDataSerializers.FLOAT);
     private static final EntityDataAccessor<Integer> DATA_TRUST =
             SynchedEntityData.defineId(AbstractWyrmEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> DATA_TRUST_REQUIRED =
+            SynchedEntityData.defineId(AbstractWyrmEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> DATA_HABIT =
             SynchedEntityData.defineId(AbstractWyrmEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> DATA_HABIT_TICK =
@@ -189,6 +191,7 @@ public abstract class AbstractWyrmEntity extends Monster implements EnemyAttackM
         this.xpReward = 45;
         this.entityData.set(DATA_WING_REACH, kind.defaultWingReach());
         this.habitGoal = new WyrmHabitGoal(this);
+        this.goalSelector.addGoal(1, new SitGoal(this));
         this.goalSelector.addGoal(2, new FollowOwnerGoal(this));
         this.goalSelector.addGoal(4, this.habitGoal);
         applySize();
@@ -231,6 +234,7 @@ public abstract class AbstractWyrmEntity extends Monster implements EnemyAttackM
         builder.define(DATA_FLIGHT_ROLL, 0.0F);
         builder.define(DATA_FLIGHT_SPEED, 0.0F);
         builder.define(DATA_TRUST, 0);
+        builder.define(DATA_TRUST_REQUIRED, 0);
         builder.define(DATA_HABIT, WyrmHabit.NONE.ordinal());
         builder.define(DATA_HABIT_TICK, 0);
         builder.define(DATA_HABIT_LOOK_ENTITY, -1);
@@ -296,10 +300,16 @@ public abstract class AbstractWyrmEntity extends Monster implements EnemyAttackM
 
     /** Feedings a calm young one needs before it is tamed (rolled once, like the Ember Wyvern's 4-6). */
     public int trustRequired() {
+        if (this.level().isClientSide()) {
+            int synced = this.entityData.get(DATA_TRUST_REQUIRED);
+            return synced > 0 ? synced : com.projectzero.mobs.wyvern.WyvernRules.TAME_FEEDINGS_MIN;
+        }
         if (trustRequired <= 0) {
             trustRequired = com.projectzero.mobs.wyvern.WyvernRules.TAME_FEEDINGS_MIN + this.random.nextInt(
                     com.projectzero.mobs.wyvern.WyvernRules.TAME_FEEDINGS_MAX - com.projectzero.mobs.wyvern.WyvernRules.TAME_FEEDINGS_MIN + 1);
         }
+        // Synced for the taming meter (client/mount/TamingMeter).
+        if (this.entityData.get(DATA_TRUST_REQUIRED) != trustRequired) this.entityData.set(DATA_TRUST_REQUIRED, trustRequired);
         return trustRequired;
     }
 
@@ -323,10 +333,7 @@ public abstract class AbstractWyrmEntity extends Monster implements EnemyAttackM
                     12, getBbWidth() * 0.4, 0.35, getBbWidth() * 0.4, 0.03);
             sl.playSound(null, blockPosition(), SoundEvents.ENDER_DRAGON_GROWL, SoundSource.NEUTRAL, 0.6F, 1.4F);
         }
-        if (subduer != null) {
-            subduer.displayClientMessage(Component.translatable("notice.projectzero.wyvern.calm")
-                    .withStyle(ChatFormatting.AQUA), true);
-        }
+        trustRequired();   // the meter shows the pips from the first moment of calm (no chat text)
     }
 
     /** Ember-Wyvern clock: calm countdown, and growth while fed (pauses when hungry). Server side. */
@@ -434,6 +441,66 @@ public abstract class AbstractWyrmEntity extends Monster implements EnemyAttackM
         super.setTarget(target);
     }
 
+    /** Holds position while told to sit: nothing else that moves it runs (strolls, habits, following). */
+    private static final class SitGoal extends net.minecraft.world.entity.ai.goal.Goal {
+        private final AbstractWyrmEntity wyrm;
+
+        SitGoal(AbstractWyrmEntity wyrm) {
+            this.wyrm = wyrm;
+            this.setFlags(java.util.EnumSet.of(Flag.MOVE, Flag.JUMP));
+        }
+
+        @Override
+        public boolean canUse() {
+            return wyrm.isTamed() && wyrm.isSitting() && !wyrm.isVehicle();
+        }
+
+        @Override
+        public void start() {
+            wyrm.getNavigation().stop();
+        }
+
+        @Override
+        public void tick() {
+            wyrm.getNavigation().stop();
+        }
+    }
+
+    /**
+     * A tamed wyrm drops its wild routine (patrol circles in the sky, cave roosting, ambush waits, fleeing
+     * daylight) and behaves like the tamed Ember Wyvern: it walks after its owner (fliers fly after them),
+     * sits where told, and keeps its habits. Owner playtest 2026-12-14: tamed ones broke off to patrol or
+     * roost instead of following or holding position. Server side, called by each kind's aiStep.
+     *
+     * @return true when tamed (the kind's wild logic is skipped).
+     */
+    protected boolean runTamedCompanion() {
+        if (!isTamed()) return false;
+        if (surfaceFrame.isAttached()) {
+            surfaceFrame.detach();
+            syncSurfaceFrame();
+        }
+        boolean flier = this.getNavigation() instanceof net.minecraft.world.entity.ai.navigation.FlyingPathNavigation;
+        boolean airborneNav = flier && !isSitting() && !this.onGround() && this.getNavigation().isInProgress();
+        this.setNoGravity(airborneNav);
+        if (isSitting()) {
+            Vec3 dm = this.getDeltaMovement();
+            this.setDeltaMovement(0.0, Math.min(dm.y, 0.0), 0.0);
+        }
+        if (this.isInWater()) {
+            setMoveState(WyrmKind.MoveState.SWIMMING);
+        } else if (this.onGround()) {
+            setMoveState(WyrmKind.MoveState.GROUND);
+        } else if (airborneNav) {
+            setMoveState(this.getDeltaMovement().y < -0.05 ? WyrmKind.MoveState.GLIDING : WyrmKind.MoveState.FLYING);
+        } else if (this.getDeltaMovement().y < -0.25) {
+            setMoveState(WyrmKind.MoveState.GLIDING);
+            Vec3 dm = this.getDeltaMovement();
+            this.setDeltaMovement(dm.x, Math.max(dm.y, -0.3), dm.z);   // wings out to land, as the wild ones glide
+        }
+        return true;
+    }
+
     /** Walks (or flies) after its owner; teleports to them when left far behind. */
     private static final class FollowOwnerGoal extends net.minecraft.world.entity.ai.goal.Goal {
         private final AbstractWyrmEntity wyrm;
@@ -527,6 +594,7 @@ public abstract class AbstractWyrmEntity extends Monster implements EnemyAttackM
         if (surface < 0 || surface >= net.minecraft.core.Direction.values().length) {
             if (surfaceFrame.isAttached()) surfaceFrame.detach();
             this.setNoGravity(false);
+            if (moveState() == WyrmKind.MoveState.CLIMBING) setMoveState(WyrmKind.MoveState.GROUND);   // observers stop the crawl
         } else {
             net.minecraft.core.Direction d = net.minecraft.core.Direction.values()[surface];
             surfaceFrame.attach(this.blockPosition().relative(d), d);
@@ -608,6 +676,9 @@ public abstract class AbstractWyrmEntity extends Monster implements EnemyAttackM
             } else {
                 onRidingTickServer();
             }
+            // Touchdown grace for Shift (see shouldBlockSneakDismount).
+            if (this.isVehicle() && !surfaceFrame.isGripping() && !nearGroundOrWater(0.6)) airGraceTicks = 14;
+            else if (airGraceTicks > 0) airGraceTicks--;
             if (habit() != WyrmHabit.NONE) {
                 int nextTick = habitTick() + 1;
                 if (habitDuration > 0 && nextTick > habitDuration) {
@@ -678,7 +749,25 @@ public abstract class AbstractWyrmEntity extends Monster implements EnemyAttackM
     public Quaternionf climbView(float partial) { return riding.climbView(partial); }
     public void turnClimbView(float dYaw, float dPitch) { riding.turnClimbView(dYaw, dPitch); }
     public float visualScale() { return this.getScale(); }
-    public boolean shouldBlockSneakDismount() { return riding.shouldBlockSneakDismount(); }
+    /**
+     * Server: Shift brakes instead of dismounting only while really in the air, or for a moment after
+     * touching down (so a braked landing doesn't drop the rider). The rider's client moves the mount, so the
+     * server can't use its own flight state (it was never set there) or onGround; it checks for ground or
+     * water under the hitbox. Holding a wall or ceiling, Shift lets go of the mount (owner 2026-12-14: "I
+     * can't shift to get off").
+     */
+    public boolean shouldBlockSneakDismount() {
+        if (!this.isAlive() || surfaceFrame.isGripping()) return false;
+        return !nearGroundOrWater(0.6) || airGraceTicks > 0;
+    }
+
+    public boolean nearGroundOrWater(double reach) {
+        if (this.onGround() || this.isInWater()) return true;
+        net.minecraft.world.phys.AABB below = this.getBoundingBox().expandTowards(0.0, -reach, 0.0);
+        return !this.level().noCollision(this, below) || this.level().containsAnyLiquid(below);
+    }
+
+    private int airGraceTicks = 0;
 
     public Vec3 riderSeat(float partial) {
         Vec3 base = new Vec3(Mth.lerp(partial, this.xo, this.getX()), Mth.lerp(partial, this.yo, this.getY()),
@@ -844,6 +933,12 @@ public abstract class AbstractWyrmEntity extends Monster implements EnemyAttackM
         super.travel(travelVector);
     }
 
+    /** Climbing moves up and down walls, so the crawl's stride counts vertical travel too. */
+    @Override
+    public void calculateEntityAnimation(boolean includeHeight) {
+        super.calculateEntityAnimation(includeHeight || moveState() == WyrmKind.MoveState.CLIMBING);
+    }
+
     void callSuperTravel(Vec3 vec) {
         super.travel(vec);
     }
@@ -874,11 +969,7 @@ public abstract class AbstractWyrmEntity extends Monster implements EnemyAttackM
                     sl.sendParticles(ParticleTypes.ANGRY_VILLAGER, getX(), getY() + getBbHeight() * 0.7, getZ(),
                             6, 0.5, 0.4, 0.5, 0.02);
                 }
-                if (attacker instanceof Player p) {
-                    p.displayClientMessage(Component.translatable("notice.projectzero.wyvern.calm_broken")
-                            .withStyle(ChatFormatting.RED), true);
-                    if (!p.isCreative() && !p.isSpectator()) this.setTarget(p);
-                }
+                if (attacker instanceof Player p && !p.isCreative() && !p.isSpectator()) this.setTarget(p);
             } else if (!isWildAdult() && calmRetryCooldown <= 0) {
                 float threshold = this.getMaxHealth() * com.projectzero.mobs.wyvern.WyvernRules.TAME_CALM_HEALTH_FRACTION;
                 if (this.getHealth() <= threshold && (prevHealth > threshold || attacker instanceof Player)) {
@@ -1007,8 +1098,6 @@ public abstract class AbstractWyrmEntity extends Monster implements EnemyAttackM
                     sl.sendParticles(ParticleTypes.HAPPY_VILLAGER, getX(), getY() + getBbHeight() * 0.6, getZ(),
                             7, 0.5, 0.35, 0.5, 0.02);
                 }
-                player.displayClientMessage(Component.translatable("notice.projectzero.wyvern.trust", next, required)
-                        .withStyle(ChatFormatting.AQUA), true);
             }
             return InteractionResult.CONSUME;
         }

@@ -55,6 +55,7 @@ public class ReedmireWyvernEntity extends AbstractWyrmEntity {
         super.aiStep();
         if (this.level().isClientSide()) return;
         if (this.isVehicle()) return;
+        if (runTamedCompanion()) return;
 
         LivingEntity target = this.getTarget();
         if (!isTamed() && (target == null || !target.isAlive())) {

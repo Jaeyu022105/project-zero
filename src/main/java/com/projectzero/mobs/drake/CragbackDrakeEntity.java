@@ -61,6 +61,7 @@ public class CragbackDrakeEntity extends AbstractWyrmEntity {
 
         if (hopCooldown > 0) hopCooldown--;
         if (this.isVehicle()) return;
+        if (runTamedCompanion()) return;
 
         boolean climbed = climbControl.tickServer(false);
         if (!climbed && !surfaceFrame.isAttached()) {

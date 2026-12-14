@@ -214,6 +214,7 @@ public final class WyrmRiding {
         aimInitialized = false;
         orientLive = false;
         yawVel = pitchVel = rollVel = 0.0F;
+        mantleTicks = 0;
         wyrm.setNoGravity(false);
         wyrm.setSyncedFlightState(false, false, false, 0.0F, 0.0F, 0.0F);
     }
@@ -291,6 +292,10 @@ public final class WyrmRiding {
     public static final double CLIMB_SPEED = 0.20;
     public static final double CLIMB_STICK = 0.08;
     private boolean prevClimbJump = false;
+    /** Ticks left of pulling up over a wall top (the mantle), and which way. */
+    private int mantleTicks = 0;
+    private Vec3 mantleDir = Vec3.ZERO;
+    public static final int MANTLE_TICKS = 8;
 
     /**
      * Climber kinds (Gloomhollow, Cragback) ridden into a climbable wall take hold of it and carry the rider
@@ -357,9 +362,17 @@ public final class WyrmRiding {
                 // up and over the lip when climbing.
                 Vec3 n = f.targetNormal();
                 f.detach();
-                wyrm.setNoGravity(false);
-                if (n.y > -0.5) wyrm.setDeltaMovement(-n.x * 0.25, 0.42, -n.z * 0.25);
-                wyrm.setMoveState(WyrmKind.MoveState.GROUND);
+                if (n.y > -0.5 && n.y < 0.72) {
+                    // Topping a wall: pull up and over the lip over a few ticks (travelGround runs the mantle)
+                    // while the body turns back level, instead of popping onto the top.
+                    mantleTicks = MANTLE_TICKS;
+                    mantleDir = new Vec3(-n.x, 0.0, -n.z).normalize();
+                    wyrm.setNoGravity(true);
+                    wyrm.setMoveState(WyrmKind.MoveState.CLIMBING);
+                } else {
+                    wyrm.setNoGravity(false);
+                    wyrm.setMoveState(WyrmKind.MoveState.GROUND);
+                }
                 return true;
             }
             f.attach(supportBlock(level, other), other);
@@ -396,7 +409,8 @@ public final class WyrmRiding {
         wyrm.setDeltaMovement(move);
         wyrm.move(net.minecraft.world.entity.MoverType.SELF, move);
         // Sidestepped or turned into another wall (an inner corner): take hold of that one.
-        if (wyrm.horizontalCollision && n.y > -0.5 && n.y < 0.72) {
+        // (also off a ceiling into a wall)
+        if (wyrm.horizontalCollision && n.y < 0.72) {
             net.minecraft.core.Direction d = net.minecraft.core.Direction.getNearest(move.x, 0.0, move.z);
             net.minecraft.core.Direction cur = f.supportDirection();
             if (d.getAxis().isHorizontal() && cur != null && d.getAxis() != cur.getAxis() && hasSupport(level, d)) {
@@ -424,6 +438,7 @@ public final class WyrmRiding {
         }
         wyrm.setXRot(0.0F);
         wyrm.setMoveState(WyrmKind.MoveState.CLIMBING);
+        wyrm.calculateEntityAnimation(true);   // the crawl's stride (super.travel is skipped while climbing)
         return true;   // the frame is smoothed once a tick in AbstractWyrmEntity.aiStep
     }
 
@@ -476,6 +491,20 @@ public final class WyrmRiding {
     }
 
     private void travelGround(Player rider, Vec3 input) {
+        if (mantleTicks > 0) {
+            // Pull-up over the lip: up first, then forward onto the top, still in the crawl.
+            mantleTicks--;
+            float t = 1.0F - mantleTicks / (float) MANTLE_TICKS;
+            double up = t < 0.5F ? 0.13 : 0.03;
+            Vec3 m = mantleDir.scale(t < 0.35F ? 0.05 : 0.17).add(0.0, up, 0.0);
+            wyrm.setNoGravity(mantleTicks > 0);
+            wyrm.setDeltaMovement(m);
+            wyrm.move(net.minecraft.world.entity.MoverType.SELF, m);
+            wyrm.calculateEntityAnimation(true);
+            wyrm.fallDistance = 0.0F;
+            wyrm.setMoveState(mantleTicks > 0 ? WyrmKind.MoveState.CLIMBING : WyrmKind.MoveState.GROUND);
+            return;
+        }
         if (wyrm.wyrmKind().canClimb() && travelClimb(rider)) return;
         if (wyrm.wyrmKind().canClimb() && wyrm.surfaceFrame().isGripping()) {
             wyrm.surfaceFrame().detach();

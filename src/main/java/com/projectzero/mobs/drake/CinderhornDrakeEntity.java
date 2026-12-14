@@ -61,6 +61,7 @@ public class CinderhornDrakeEntity extends AbstractWyrmEntity {
         super.aiStep();
         if (this.level().isClientSide()) return;
         if (this.isVehicle()) return;
+        if (runTamedCompanion()) return;
 
         if (patrolAnchor == null) {
             patrolAnchor = this.position();

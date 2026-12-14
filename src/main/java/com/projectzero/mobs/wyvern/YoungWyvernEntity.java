@@ -858,8 +858,7 @@ public class YoungWyvernEntity extends Monster implements EnemyAttackMob, Ownabl
                     SoundSource.NEUTRAL, 0.6F, 1.4F);
         }
         if (subduer instanceof ServerPlayer sp) {
-            sp.displayClientMessage(Component.translatable("notice.projectzero.wyvern.calm")
-                    .withStyle(ChatFormatting.AQUA), true);
+            trustRequired();   // the taming meter shows from the first moment of calm (no chat text)
             alertNearbyWildWyverns(sp);
         }
     }
@@ -895,10 +894,6 @@ public class YoungWyvernEntity extends Monster implements EnemyAttackMob, Ownabl
                             6, 0.5, 0.4, 0.5, 0.02);
                 }
                 if (attacker instanceof Player p) {
-                    if (p instanceof ServerPlayer sp) {
-                        sp.displayClientMessage(Component.translatable("notice.projectzero.wyvern.calm_broken")
-                                .withStyle(ChatFormatting.RED), true);
-                    }
                     if (!p.isCreative() && !p.isSpectator()) {
                         this.setTarget(p);
                     }
@@ -961,9 +956,6 @@ public class YoungWyvernEntity extends Monster implements EnemyAttackMob, Ownabl
                                 getX(), getY() + getBbHeight() * 0.6, getZ(),
                                 7, 0.5, 0.35, 0.5, 0.02);
                     }
-                    player.displayClientMessage(Component.translatable(
-                            "notice.projectzero.wyvern.trust", nextTrust, required)
-                            .withStyle(ChatFormatting.AQUA), true);
                 }
                 return InteractionResult.CONSUME;
             }

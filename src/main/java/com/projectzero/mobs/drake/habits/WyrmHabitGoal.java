@@ -99,6 +99,7 @@ public final class WyrmHabitGoal extends Goal {
     public boolean canUse() {
         if (wyrm.level().isClientSide()) return false;
         if (wyrm.isVehicle() || wyrm.getTarget() != null) return false;
+        if (wyrm.isSitting()) return false;   // holding position: habits wait (SitGoal owns movement)
         if (wyrm.habit() == WyrmHabit.TRUST_BOW) return false;
 
         updateOwnerAbsenceTracking();
@@ -146,7 +147,7 @@ public final class WyrmHabitGoal extends Goal {
 
     @Override
     public boolean canContinueToUse() {
-        if (wyrm.isVehicle() || wyrm.getTarget() != null) return false;
+        if (wyrm.isVehicle() || wyrm.getTarget() != null || wyrm.isSitting()) return false;
         if (active == WyrmHabit.NONE || ticksLeft <= 0) return false;
         if (active == WyrmHabit.CHASE_LIGHT && findOwnerLightSpot() == null) return false;
         return true;

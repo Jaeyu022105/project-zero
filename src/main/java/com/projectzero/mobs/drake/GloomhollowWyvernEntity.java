@@ -88,6 +88,7 @@ public class GloomhollowWyvernEntity extends AbstractWyrmEntity {
 
         if (shriekCooldownTicks > 0) shriekCooldownTicks--;
         if (this.isVehicle()) return;
+        if (runTamedCompanion()) return;
 
         boolean roosting = (this.getTarget() == null || !this.getTarget().isAlive())
                 && this.surfaceFrame.isOnCeiling();
