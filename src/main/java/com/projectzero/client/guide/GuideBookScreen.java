@@ -1,5 +1,6 @@
 package com.projectzero.client.guide;
 
+import com.mojang.blaze3d.systems.RenderSystem;
 import com.projectzero.guide.GuideReward;
 import com.projectzero.network.ClaimGuideRewardPacket;
 import com.projectzero.network.ModNetwork;
@@ -30,7 +31,7 @@ import java.util.Locale;
 public class GuideBookScreen extends Screen {
     private static final int SPREAD_W = 300;
     private static final int SPREAD_H = 190;
-    private static final int ROWS_PER_PAGE = 7;
+    private static final int ROWS_PER_PAGE = 6;
 
     // Paper & System ink palette (drawn WITHOUT shadow on paper).
     private static final int INK = 0xFF22324A;
@@ -57,12 +58,15 @@ public class GuideBookScreen extends Screen {
     private static final int CLAIM_X = 196;
     private static final int CLAIM_Y = 160;
 
-    private static final int SEAL_CLAIM_X = 92;
-    private static final int SEAL_CLAIM_Y = 162;
+    private static final int SEAL_CLAIM_X = 55;
+    private static final int SEAL_CLAIM_Y = 158;
 
     private static final int PREV_X = 18;
     private static final int NEXT_X = 132;
-    private static final int ARROW_Y = 165;
+    private static final int ARROW_Y = 170;
+    /** Small text (labels, band, seal line, progress numbers): 3/4 of the game font. */
+    private static final float SMALL = 0.75F;
+    private static final int SEAL_Y = 149;
 
     private int selectedChapter = 0;
     private int selectedEntry = 0;
@@ -154,6 +158,8 @@ public class GuideBookScreen extends Screen {
         List<Component> hoverTooltip = null;
         ItemStack hoverItem = ItemStack.EMPTY;
 
+        RenderSystem.enableBlend();
+        RenderSystem.defaultBlendFunc();
         g.pose().pushPose();
         g.pose().translate(this.width * 0.5F, this.height * 0.5F, 0.0F);
         g.pose().scale(scale, scale, 1.0F);
@@ -194,19 +200,19 @@ public class GuideBookScreen extends Screen {
             String label = "R".equals(ch.numeral())
                     ? I18n.get("guide.projectzero.ui.records")
                     : I18n.get("guide.projectzero.ui.chapter", ch.numeral());
-            g.drawString(font, label, LEFT_X + 28, 16, CYAN_INK, false);
+            drawSmall(g, label, LEFT_X + 28, 18, CYAN_INK);
             String titleStr = I18n.get(ch.titleKey());
-            drawClippedBold(g, titleStr, LEFT_X + 28, 27, 98, INK);
+            drawFitted(g, Component.literal(titleStr).withStyle(ChatFormatting.BOLD), LEFT_X + 28, 27, LEFT_W - 30, INK, 0.6F);
             GuideBookArt.DIVIDER.blit(g, LEFT_X, 43);
 
             String bandStr = I18n.get(ch.bandKey());
             if (!ch.planned() && ch.open()) {
                 String prog = I18n.get("guide.projectzero.ui.progress", ch.doneCount(), ch.totalCount());
-                int pw = font.width(prog);
-                drawClipped(g, bandStr, LEFT_X, 50, LEFT_W - pw - 4, MUTED_INK);
-                g.drawString(font, prog, LEFT_X + LEFT_W - pw, 50, CYAN_INK, false);
+                int pw = Math.round(font.width(prog) * SMALL);
+                drawSmallClipped(g, bandStr, LEFT_X, 51, LEFT_W - pw - 6, MUTED_INK);
+                drawSmall(g, prog, LEFT_X + LEFT_W - 4 - pw, 51, CYAN_INK);
             } else {
-                drawClipped(g, bandStr, LEFT_X, 50, LEFT_W, MUTED_INK);
+                drawSmallClipped(g, bandStr, LEFT_X, 51, LEFT_W - 4, MUTED_INK);
             }
 
             if (ch.planned()) {
@@ -260,7 +266,7 @@ public class GuideBookScreen extends Screen {
                             : I18n.get("guide.projectzero.entry." + ch.id() + "." + e.id() + ".title");
                     int rowColor = hideSecret || e.planned() ? MUTED_INK
                             : (e.isReady() ? CYAN_INK : (e.claimed() ? MUTED_INK : INK));
-                    drawClipped(g, rowText, LEFT_X + 15, ry + 2, LEFT_W - 18, rowColor);
+                    drawFitted(g, Component.literal(rowText), LEFT_X + 15, ry + 2, LEFT_W - 20, rowColor, 0.75F);
                 }
 
                 // Page arrows if > 7 entries.
@@ -276,22 +282,22 @@ public class GuideBookScreen extends Screen {
                     }
                 }
 
-                // Chapter seal bar under the list (left page bottom).
+                // Chapter seal under the list (left page bottom), small text, clear of the arrows.
                 if (!ch.sealReward().isEmpty()) {
-                    int sealY = 160;
-                    int textStartX = totalPages > 1 ? PREV_X + 18 : LEFT_X;
-                    g.drawString(font, I18n.get("guide.projectzero.ui.chapter_seal"), textStartX, sealY, GOLD, false);
+                    drawSmall(g, I18n.get("guide.projectzero.ui.chapter_seal"), LEFT_X, SEAL_Y, GOLD);
                     String sealSummary = formatSealSummary(ch.sealReward());
                     if (ch.sealReady()) {
-                        drawClipped(g, sealSummary, textStartX, sealY + 10, SEAL_CLAIM_X - textStartX - 2, GOLD);
                         boolean hov = over(bx, by, SEAL_CLAIM_X, SEAL_CLAIM_Y, 54, 18);
                         (hov ? GuideBookArt.CLAIM_HOVER : GuideBookArt.CLAIM).blit(g, SEAL_CLAIM_X, SEAL_CLAIM_Y);
                         drawCenteredNoShadow(g, Component.translatable("guide.projectzero.ui.claim"),
                                 SEAL_CLAIM_X + 27, SEAL_CLAIM_Y + 5, BUTTON_TEXT);
+                        if (hov) {
+                            hoverTooltip = List.of(Component.literal(sealSummary).withStyle(ChatFormatting.GOLD));
+                        }
                     } else if (ch.sealClaimed()) {
-                        drawClipped(g, I18n.get("guide.projectzero.ui.claimed"), textStartX, sealY + 10, 100, CYAN_INK);
+                        drawSmall(g, I18n.get("guide.projectzero.ui.claimed"), LEFT_X, SEAL_Y + 8, CYAN_INK);
                     } else {
-                        drawClipped(g, sealSummary, textStartX, sealY + 10, 110, GOLD);
+                        drawSmallWrapped(g, sealSummary, LEFT_X, SEAL_Y + 8, LEFT_W - 6, GOLD, 2);
                     }
                 }
 
@@ -354,8 +360,13 @@ public class GuideBookScreen extends Screen {
         }
 
         // HOW label & description.
-        g.drawString(font, I18n.get("guide.projectzero.ui.how"), RIGHT_X, y, CYAN_INK, false);
-        y += 10;
+        drawSmall(g, I18n.get("guide.projectzero.ui.how"), RIGHT_X, y + 1, CYAN_INK);
+        {
+            int goalN = Math.max(1, e.goal());
+            String pStr = Math.min(goalN, Math.max(0, e.progress())) + "/" + goalN;
+            drawSmall(g, pStr, RIGHT_X + RIGHT_W - Math.round(font.width(pStr) * SMALL), y + 1, CYAN_INK);
+        }
+        y += 9;
         String howKey = "guide.projectzero.entry." + ch.id() + "." + e.id() + ".how";
         y += drawWrapped(g, Component.translatable(howKey), RIGHT_X, y, RIGHT_W, MUTED_INK);
         y += 5;
@@ -366,14 +377,12 @@ public class GuideBookScreen extends Screen {
         int prog = Math.min(goal, Math.max(0, e.progress()));
         int fillW = (int) Math.round(100.0 * prog / goal);
         GuideBookArt.BAR_FILL.blitClipped(g, RIGHT_X + 2, y + 2, fillW, 3);
-        String progStr = prog + "/" + goal;
-        g.drawString(font, progStr, RIGHT_X + 106, y - 1, CYAN_INK, false);
-        y += 12;
+        y += 11;
 
         // REWARD section.
         if (!e.reward().isEmpty()) {
-            g.drawString(font, I18n.get("guide.projectzero.ui.reward"), RIGHT_X, y, CYAN_INK, false);
-            y += 10;
+            drawSmall(g, I18n.get("guide.projectzero.ui.reward"), RIGHT_X, y, CYAN_INK);
+            y += 8;
 
             int sx = RIGHT_X;
             int itemRowH = 0;
@@ -530,23 +539,57 @@ public class GuideBookScreen extends Screen {
 
     private static String formatSealSummary(GuideReward r) {
         List<String> parts = new ArrayList<>();
-        if (r.statPoints() > 0) parts.add("+" + r.statPoints() + " SP");
-        if (r.marks() > 0) parts.add("+" + r.marks() + " M");
+        if (r.statPoints() > 0) parts.add(I18n.get("guide.projectzero.ui.stat_points", r.statPoints()));
+        if (r.marks() > 0) parts.add(I18n.get("guide.projectzero.ui.marks", r.marks()));
         if (!r.items().isEmpty()) {
             ItemStack st = r.items().get(0).createStack();
             if (!st.isEmpty()) parts.add(st.getHoverName().getString());
         }
-        return String.join(" · ", parts);
+        return String.join(", ", parts);
     }
 
-    private void drawClipped(GuiGraphics g, String text, int x, int y, int maxW, int color) {
-        String s = font.plainSubstrByWidth(text, Math.max(8, maxW));
-        g.drawString(font, s, x, y, color, false);
+    /** Draws {@code text} at {@link #SMALL} scale. */
+    private void drawSmall(GuiGraphics g, String text, int x, int y, int color) {
+        g.pose().pushPose();
+        g.pose().translate(x, y, 0.0F);
+        g.pose().scale(SMALL, SMALL, 1.0F);
+        g.drawString(font, text, 0, 0, color, false);
+        g.pose().popPose();
     }
 
-    private void drawClippedBold(GuiGraphics g, String text, int x, int y, int maxW, int color) {
-        String s = font.plainSubstrByWidth(text, Math.max(8, maxW));
-        g.drawString(font, Component.literal(s).withStyle(ChatFormatting.BOLD), x, y, color, false);
+    /** Small text cut to {@code maxW} book pixels. */
+    private void drawSmallClipped(GuiGraphics g, String text, int x, int y, int maxW, int color) {
+        drawSmall(g, font.plainSubstrByWidth(text, Math.max(8, Math.round(maxW / SMALL))), x, y, color);
+    }
+
+    /** Small text wrapped to {@code maxW} book pixels, at most {@code maxLines} lines (8 px apart). */
+    private void drawSmallWrapped(GuiGraphics g, String text, int x, int y, int maxW, int color, int maxLines) {
+        List<FormattedCharSequence> lines = font.split(Component.literal(text), Math.round(maxW / SMALL));
+        g.pose().pushPose();
+        g.pose().translate(x, y, 0.0F);
+        g.pose().scale(SMALL, SMALL, 1.0F);
+        for (int i = 0; i < Math.min(maxLines, lines.size()); i++) {
+            g.drawString(font, lines.get(i), 0, Math.round(i * 8 / SMALL), color, false);
+        }
+        g.pose().popPose();
+    }
+
+    /**
+     * Draws one line that fits {@code maxW} book pixels: shrinks it down to {@code minScale}
+     * (measured with its real style, so bold is counted), then cuts what still doesn't fit.
+     */
+    private void drawFitted(GuiGraphics g, Component text, int x, int y, int maxW, int color, float minScale) {
+        int w = font.width(text);
+        float scale = w <= maxW ? 1.0F : Math.max(minScale, maxW / (float) w);
+        int room = Math.round(maxW / scale);
+        FormattedCharSequence line = w * scale <= maxW ? text.getVisualOrderText()
+                : net.minecraft.locale.Language.getInstance().getVisualOrder(font.substrByWidth(text, room));
+        int lineH = font.lineHeight;
+        g.pose().pushPose();
+        g.pose().translate(x, y + (lineH - lineH * scale) * 0.5F, 0.0F);
+        g.pose().scale(scale, scale, 1.0F);
+        g.drawString(font, line, 0, 0, color, false);
+        g.pose().popPose();
     }
 
     private int drawWrapped(GuiGraphics g, Component text, int x, int y, int width, int color) {

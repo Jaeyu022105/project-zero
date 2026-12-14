@@ -6503,3 +6503,7 @@ Reviewed `7129582` against `prompts/gemini-hunters-road-guide.md`. Scope was kep
 - Text: receptionist reissue choice reads "I lost my copy of The Hunter's Road."
 
 Not compiled in the sandbox (no Forge Maven); needs a build on the owner's PC. Still unchecked in game: the `forge:separate_transforms` item model, screen alignment against the mock, glint/sparkle/stamp.
+
+### Session Log — 2026-12-14 (Claude: guide book screen layout fix from Jaime's screenshot, §27)
+
+Jaime's first in-game screenshot: the chapter title and long entry names ran into the spine (bold text was measured as plain), the band line cut into the `0 / 8` count, the chapter seal line overlapped the page arrow, `0/1` sat past the page edge, and the selected-row wash drew solid (blend was off). `GuideBookScreen`: blend on for the sprites; labels, band, counts, the seal line and HOW/REWARD at 3/4 size (`drawSmall*`); titles and rows shrink to fit then cut (`drawFitted`, measures styled width); 6 rows per page so the seal sits between the list and the arrows (arrows y 170, seal claim button centred at 55,158 with its reward in a tooltip); progress numbers on the HOW line. Seal text reads "+ 1 stat point, + 150 Marks, Hunter's Pack". "The Shed" HOW now says to talk to Ysolde (its story step is TALK_TO mentor). Not compiled in the sandbox.
