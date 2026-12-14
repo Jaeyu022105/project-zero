@@ -10,7 +10,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 
 /**
- * Single operator diagnostic command for trains: {@code /pz train info} (DESIGN-DOCUMENT.md §16f).
+ * Operator commands for trains: {@code /pz train info} and {@code /pz train ticket [up|down]} (DESIGN-DOCUMENT.md §16f).
  * Prints the nearest station's town, tier, destinations (name, town center, station pos, prices,
  * required license ranks), and next departure time.
  */
@@ -21,7 +21,22 @@ public final class TrainCommands {
         dispatcher.register(Commands.literal("pz")
                 .requires(src -> src.hasPermission(2))
                 .then(Commands.literal("train")
-                        .then(Commands.literal("info").executes(ctx -> info(ctx.getSource())))));
+                        .then(Commands.literal("info").executes(ctx -> info(ctx.getSource())))
+                        .then(Commands.literal("ticket")
+                                .executes(ctx -> ticket(ctx.getSource(), "up"))
+                                .then(Commands.literal("up").executes(ctx -> ticket(ctx.getSource(), "up")))
+                                .then(Commands.literal("down").executes(ctx -> ticket(ctx.getSource(), "down"))))));
+    }
+
+    /** {@code /pz train ticket [up|down]}: a free ticket from the nearest station, for testing. */
+    private static int ticket(CommandSourceStack src, String direction) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+        String err = TrainService.giveFreeTicket(src.getPlayerOrException(), direction);
+        if (err != null) {
+            src.sendFailure(Component.literal(err));
+            return 0;
+        }
+        src.sendSuccess(() -> Component.literal("Gave you a " + direction + " ticket from the nearest station."), false);
+        return 1;
     }
 
     private static int info(CommandSourceStack src) {

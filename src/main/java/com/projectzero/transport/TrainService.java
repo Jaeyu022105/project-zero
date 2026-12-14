@@ -502,6 +502,31 @@ public final class TrainService {
             return;
         }
 
+        issueTicket(player, level, station, direction, link);
+    }
+
+    /**
+     * Operator shortcut: a ticket from the nearest station for {@code direction} ("up"/"down"), with no
+     * license, rank, fare, opening-hours or distance checks ({@code /pz train ticket}). Returns a message
+     * for the command, or null on success.
+     */
+    public static @org.jetbrains.annotations.Nullable String giveFreeTicket(ServerPlayer player, String direction) {
+        ServerLevel level = player.serverLevel();
+        TrainSavedData.StationRecord station = TrainNetwork.findNearestStation(level, player.blockPosition(), -1);
+        if (station == null || !station.hasStation() || station.lot() == null) {
+            return "No train station or halt near you.";
+        }
+        station = TrainNetwork.ensureResolved(level, station);
+        TrainSavedData.TrainLink link = "up".equals(direction) ? station.upLink() : station.downLink();
+        if (link == null) {
+            return station.townName() + " has no " + direction + " line yet (see /pz train info).";
+        }
+        issueTicket(player, level, station, direction, link);
+        return null;
+    }
+
+    private static void issueTicket(ServerPlayer player, ServerLevel level, TrainSavedData.StationRecord station,
+                                    String direction, TrainSavedData.TrainLink link) {
         long depDayTime = TrainRules.nextScheduledDepartureDayTime(level.getDayTime());
         String resolvedTownId = station.townId();
         DepartureKey key = new DepartureKey(resolvedTownId, direction);
