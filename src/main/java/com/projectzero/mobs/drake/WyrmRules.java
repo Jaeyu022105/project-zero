@@ -1,0 +1,117 @@
+package com.projectzero.mobs.drake;
+
+/**
+ * Central balance, geometry, climbing, attack, and spawn tuning constants for the six new
+ * wyvern, drake, and sky-serpent kinds (DESIGN-DOCUMENT.md §26d).
+ *
+ * <p>Does NOT touch {@code WyvernRules} or {@code YoungWyvernEntity}.
+ */
+public final class WyrmRules {
+    private WyrmRules() {}
+
+    // ---- Shared body-plan defaults ----
+    /** New wyvern kinds default to 0.8 forward-arched wing reach (existing Ember Wyvern keeps its own walk). */
+    public static final float NEW_WYVERN_WING_REACH = 0.80F;
+
+    // ---- Spawn rarity & town safety ----
+    /** Never spawn naturally within 128 blocks of a town's planned radius. */
+    public static final double TOWN_EXCLUSION_MARGIN = 128.0;
+    /** At most 1 wild entity of the same wyrm kind within 128 blocks of a player / spawn point. */
+    public static final double SAME_KIND_CAP_RADIUS = 128.0;
+    public static final int SAME_KIND_CAP = 1;
+
+    // ---- Climbing system (§26d Task 2) ----
+    public static final int CLIMB_MAX_NODES = 48;
+    public static final int CLIMB_MAX_SEARCH_EXPANSIONS = 160;
+    public static final int CLIMB_REPATH_TICKS = 20;
+    /** Smooth normal transition rate (~7-8 ticks for a 90-degree turn, within 6-10 tick target). */
+    public static final float SURFACE_NORMAL_LERP = 0.22F;
+    /** Gentle adhesion acceleration along -surfaceNormal while attached to a face. */
+    public static final double SURFACE_STICK_PULL = 0.08;
+    public static final double CLIMB_PROBE_RADIUS = 1.6;
+    /** Distance at which a ceiling-roosting cave wyvern wakes from player proximity. */
+    public static final double ROOST_WAKE_PROXIMITY = 16.0;
+    /** Distance at which a ceiling-roosting cave wyvern wakes from player sprinting/combat noise. */
+    public static final double ROOST_WAKE_NOISE = 24.0;
+
+    // ---- 1. Gloomhollow Wyvern (WYVERN, B, 2.2 x 1.6, HP 120, climbs) ----
+    public static final float GLOOMHOLLOW_WIDTH = 2.2F;
+    public static final float GLOOMHOLLOW_HEIGHT = 1.6F;
+    public static final double GLOOMHOLLOW_HP = 120.0;
+    public static final double GLOOMHOLLOW_ATTACK = 9.0;
+    public static final double GLOOMHOLLOW_ARMOR = 5.0;
+    public static final double GLOOMHOLLOW_SPEED = 0.28;
+    public static final int GLOOMHOLLOW_MAX_SPAWN_Y = 20;
+    public static final double GLOOMHOLLOW_SHRIEK_RANGE = 10.0;
+    public static final int GLOOMHOLLOW_DARKNESS_TICKS = 60; // 3 s
+    public static final int GLOOMHOLLOW_SHRIEK_COOLDOWN = 400; // 20 s
+    public static final double GLOOMHOLLOW_DROP_RADIUS = 3.8;
+    public static final float GLOOMHOLLOW_DROP_POISE = 28.0F;
+
+    // ---- 2. Reedmire Wyvern (WYVERN, B, 2.6 x 1.4, HP 140, swims) ----
+    public static final float REEDMIRE_WIDTH = 2.6F;
+    public static final float REEDMIRE_HEIGHT = 1.4F;
+    public static final double REEDMIRE_HP = 140.0;
+    public static final double REEDMIRE_ATTACK = 10.0;
+    public static final double REEDMIRE_ARMOR = 6.0;
+    public static final double REEDMIRE_SPEED = 0.26;
+    public static final double REEDMIRE_AMBUSH_RADIUS = 14.0;
+    public static final int REEDMIRE_VENOM_SLOW_TICKS = 80; // 4 s
+
+    // ---- 3. Rimecrest Wyvern (WYVERN, A, 2.8 x 1.8, HP 180, flies) ----
+    public static final float RIMECREST_WIDTH = 2.8F;
+    public static final float RIMECREST_HEIGHT = 1.8F;
+    public static final double RIMECREST_HP = 180.0;
+    public static final double RIMECREST_ATTACK = 12.0;
+    public static final double RIMECREST_ARMOR = 7.0;
+    public static final double RIMECREST_SPEED = 0.30;
+    public static final double RIMECREST_CRUISE_ALTITUDE = 12.0;
+    public static final double RIMECREST_BREATH_RANGE = 11.0;
+    public static final int RIMECREST_SLOW_TICKS = 80;
+
+    // ---- 4. Cragback Drake (DRAKE, A, 3.0 x 2.0, HP 220, climbs cliffs + short hops) ----
+    public static final float CRAGBACK_WIDTH = 3.0F;
+    public static final float CRAGBACK_HEIGHT = 2.0F;
+    public static final double CRAGBACK_HP = 220.0;
+    public static final double CRAGBACK_ATTACK = 13.5;
+    public static final double CRAGBACK_ARMOR = 11.0;
+    public static final double CRAGBACK_SPEED = 0.27;
+    public static final double CRAGBACK_HOP_MAX_DIST = 18.0;
+
+    // ---- 5. Cinderhorn Drake (DRAKE, A, 3.6 x 2.4, HP 300, flies) ----
+    public static final float CINDERHORN_WIDTH = 3.6F;
+    public static final float CINDERHORN_HEIGHT = 2.4F;
+    public static final double CINDERHORN_HP = 300.0;
+    public static final double CINDERHORN_ATTACK = 15.5;
+    public static final double CINDERHORN_ARMOR = 12.0;
+    public static final double CINDERHORN_SPEED = 0.28;
+    public static final double CINDERHORN_CIRCLE_RADIUS = 22.0;
+    public static final double CINDERHORN_CRUISE_ALTITUDE = 14.0;
+    public static final double CINDERHORN_BREATH_RANGE = 12.0;
+    public static final int CINDERHORN_BURN_SECONDS = 5;
+
+    // ---- 6. Stormthread Serpent (SERPENT, A, head + 12 segments 1.2x1.2, ~16 blocks, HP 260) ----
+    public static final float SERPENT_HEAD_SIZE = 1.2F;
+    public static final float SERPENT_SEGMENT_SIZE = 1.2F;
+    public static final int SERPENT_SEGMENT_COUNT = 12;
+    public static final double SERPENT_SEGMENT_SPACING = 1.25;
+    public static final double SERPENT_HP = 260.0;
+    public static final double SERPENT_ATTACK = 13.0;
+    public static final double SERPENT_ARMOR = 8.0;
+    public static final double SERPENT_SPEED = 0.34;
+    /** Hitting the head deals 1.5x damage; hitting any body segment deals 1.0x shared damage. */
+    public static final float SERPENT_HEAD_DAMAGE_MULT = 1.5F;
+    public static final int SERPENT_ARC_TELL_TICKS = 10;
+    public static final double SERPENT_ARC_STEP_DAMAGE = 7.0;
+    public static final double SERPENT_COIL_RADIUS = 5.5;
+    public static final int SERPENT_COIL_DURATION_TICKS = 90;
+    public static final float SERPENT_COIL_TICK_DAMAGE = 3.5F;
+    /** Damage dealt to the head while coiled breaks the coil squeeze immediately. */
+    public static final float SERPENT_COIL_BREAK_HEAD_DAMAGE = 6.0F;
+
+    // ---- Material drops (§18, §26d) ----
+    public static final float DRAKE_SCALE_CHANCE = 0.65F;
+    public static final float SERPENT_SCALE_CHANCE = 0.65F;
+    public static final int DRAKE_SCALE_SELL_VALUE = 46;
+    public static final int SERPENT_SCALE_SELL_VALUE = 52;
+}

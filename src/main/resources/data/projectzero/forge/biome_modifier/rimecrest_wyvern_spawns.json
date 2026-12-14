@@ -1,0 +1,15 @@
+{
+  "type": "forge:add_spawns",
+  "biomes": [
+    "projectzero:crystal_tundra",
+    "projectzero:ice_cathedral"
+  ],
+  "spawners": [
+    {
+      "type": "projectzero:rimecrest_wyvern",
+      "weight": 2,
+      "minCount": 1,
+      "maxCount": 1
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "kind": "draconic",
+  "weak": [
+    "frost",
+    "pierce"
+  ],
+  "resist": [
+    "sun"
+  ]
+}

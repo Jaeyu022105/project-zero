@@ -1,0 +1,14 @@
+{
+  "type": "forge:add_spawns",
+  "biomes": [
+    "projectzero:sunken_marsh"
+  ],
+  "spawners": [
+    {
+      "type": "projectzero:reedmire_wyvern",
+      "weight": 3,
+      "minCount": 1,
+      "maxCount": 1
+    }
+  ]
+}

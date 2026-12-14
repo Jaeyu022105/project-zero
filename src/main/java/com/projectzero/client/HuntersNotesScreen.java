@@ -156,6 +156,19 @@ public class HuntersNotesScreen extends Screen {
         if (!e.immune().isEmpty()) {
             lines.add(Component.literal("Unaffected by: " + String.join(", ", e.immune())).withColor(IMMUNE_COLOR));
         }
+        String keyBase = "notes." + e.entityId().getNamespace() + "." + e.entityId().getPath();
+        if (net.minecraft.client.resources.language.I18n.exists(keyBase + ".rank")) {
+            lines.add(Component.literal("Rank: " + net.minecraft.client.resources.language.I18n.get(keyBase + ".rank"))
+                    .withColor(SystemUi.LABEL));
+        }
+        if (net.minecraft.client.resources.language.I18n.exists(keyBase + ".biome")) {
+            lines.add(Component.literal("Habitat: " + net.minecraft.client.resources.language.I18n.get(keyBase + ".biome"))
+                    .withColor(SystemUi.LABEL));
+        }
+        if (net.minecraft.client.resources.language.I18n.exists(keyBase + ".desc")) {
+            lines.add(Component.literal(net.minecraft.client.resources.language.I18n.get(keyBase + ".desc"))
+                    .withColor(SystemUi.MUTED));
+        }
         return lines;
     }
 

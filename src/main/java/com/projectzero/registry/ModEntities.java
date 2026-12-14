@@ -441,6 +441,62 @@ public final class ModEntities {
                             .updateInterval(4)
                             .build("wyvern_bolt"));
 
+    // ---- Wild Wyverns, Drakes & Sky Serpents (§26d) ----
+    public static final RegistryObject<EntityType<com.projectzero.mobs.drake.GloomhollowWyvernEntity>> GLOOMHOLLOW_WYVERN =
+            ENTITIES.register("gloomhollow_wyvern",
+                    () -> EntityType.Builder.<com.projectzero.mobs.drake.GloomhollowWyvernEntity>of(
+                                    com.projectzero.mobs.drake.GloomhollowWyvernEntity::new, MobCategory.MONSTER)
+                            .sized(com.projectzero.mobs.drake.WyrmRules.GLOOMHOLLOW_WIDTH,
+                                    com.projectzero.mobs.drake.WyrmRules.GLOOMHOLLOW_HEIGHT)
+                            .clientTrackingRange(12)
+                            .build("gloomhollow_wyvern"));
+
+    public static final RegistryObject<EntityType<com.projectzero.mobs.drake.ReedmireWyvernEntity>> REEDMIRE_WYVERN =
+            ENTITIES.register("reedmire_wyvern",
+                    () -> EntityType.Builder.<com.projectzero.mobs.drake.ReedmireWyvernEntity>of(
+                                    com.projectzero.mobs.drake.ReedmireWyvernEntity::new, MobCategory.MONSTER)
+                            .sized(com.projectzero.mobs.drake.WyrmRules.REEDMIRE_WIDTH,
+                                    com.projectzero.mobs.drake.WyrmRules.REEDMIRE_HEIGHT)
+                            .clientTrackingRange(12)
+                            .build("reedmire_wyvern"));
+
+    public static final RegistryObject<EntityType<com.projectzero.mobs.drake.RimecrestWyvernEntity>> RIMECREST_WYVERN =
+            ENTITIES.register("rimecrest_wyvern",
+                    () -> EntityType.Builder.<com.projectzero.mobs.drake.RimecrestWyvernEntity>of(
+                                    com.projectzero.mobs.drake.RimecrestWyvernEntity::new, MobCategory.MONSTER)
+                            .sized(com.projectzero.mobs.drake.WyrmRules.RIMECREST_WIDTH,
+                                    com.projectzero.mobs.drake.WyrmRules.RIMECREST_HEIGHT)
+                            .clientTrackingRange(14)
+                            .build("rimecrest_wyvern"));
+
+    public static final RegistryObject<EntityType<com.projectzero.mobs.drake.CragbackDrakeEntity>> CRAGBACK_DRAKE =
+            ENTITIES.register("cragback_drake",
+                    () -> EntityType.Builder.<com.projectzero.mobs.drake.CragbackDrakeEntity>of(
+                                    com.projectzero.mobs.drake.CragbackDrakeEntity::new, MobCategory.MONSTER)
+                            .sized(com.projectzero.mobs.drake.WyrmRules.CRAGBACK_WIDTH,
+                                    com.projectzero.mobs.drake.WyrmRules.CRAGBACK_HEIGHT)
+                            .clientTrackingRange(14)
+                            .build("cragback_drake"));
+
+    public static final RegistryObject<EntityType<com.projectzero.mobs.drake.CinderhornDrakeEntity>> CINDERHORN_DRAKE =
+            ENTITIES.register("cinderhorn_drake",
+                    () -> EntityType.Builder.<com.projectzero.mobs.drake.CinderhornDrakeEntity>of(
+                                    com.projectzero.mobs.drake.CinderhornDrakeEntity::new, MobCategory.MONSTER)
+                            .sized(com.projectzero.mobs.drake.WyrmRules.CINDERHORN_WIDTH,
+                                    com.projectzero.mobs.drake.WyrmRules.CINDERHORN_HEIGHT)
+                            .fireImmune()
+                            .clientTrackingRange(16)
+                            .build("cinderhorn_drake"));
+
+    public static final RegistryObject<EntityType<com.projectzero.mobs.drake.StormthreadSerpentEntity>> STORMTHREAD_SERPENT =
+            ENTITIES.register("stormthread_serpent",
+                    () -> EntityType.Builder.<com.projectzero.mobs.drake.StormthreadSerpentEntity>of(
+                                    com.projectzero.mobs.drake.StormthreadSerpentEntity::new, MobCategory.MONSTER)
+                            .sized(com.projectzero.mobs.drake.WyrmRules.SERPENT_HEAD_SIZE,
+                                    com.projectzero.mobs.drake.WyrmRules.SERPENT_HEAD_SIZE)
+                            .clientTrackingRange(18)
+                            .build("stormthread_serpent"));
+
     // ---- Mythic Giants (§25): overworld open-arena bosses, never spawned in gate dungeons ----
     public static final RegistryObject<EntityType<com.projectzero.mobs.giant.MonolithGiantEntity>> MONOLITH_GIANT =
             ENTITIES.register("monolith_giant",
@@ -624,6 +680,12 @@ public final class ModEntities {
         event.put(HEXWEAVER.get(), com.projectzero.mobs.duskborn.HexweaverEntity.createAttributes().build());
         event.put(DUSK_WARDEN.get(), com.projectzero.mobs.duskborn.DuskWardenEntity.createAttributes().build());
         event.put(YOUNG_WYVERN.get(), com.projectzero.mobs.wyvern.YoungWyvernEntity.createAttributes().build());
+        event.put(GLOOMHOLLOW_WYVERN.get(), com.projectzero.mobs.drake.AbstractWyrmEntity.attributesFor(com.projectzero.mobs.drake.WyrmKind.GLOOMHOLLOW_WYVERN).build());
+        event.put(REEDMIRE_WYVERN.get(), com.projectzero.mobs.drake.AbstractWyrmEntity.attributesFor(com.projectzero.mobs.drake.WyrmKind.REEDMIRE_WYVERN).build());
+        event.put(RIMECREST_WYVERN.get(), com.projectzero.mobs.drake.AbstractWyrmEntity.attributesFor(com.projectzero.mobs.drake.WyrmKind.RIMECREST_WYVERN).build());
+        event.put(CRAGBACK_DRAKE.get(), com.projectzero.mobs.drake.AbstractWyrmEntity.attributesFor(com.projectzero.mobs.drake.WyrmKind.CRAGBACK_DRAKE).build());
+        event.put(CINDERHORN_DRAKE.get(), com.projectzero.mobs.drake.AbstractWyrmEntity.attributesFor(com.projectzero.mobs.drake.WyrmKind.CINDERHORN_DRAKE).build());
+        event.put(STORMTHREAD_SERPENT.get(), com.projectzero.mobs.drake.AbstractWyrmEntity.attributesFor(com.projectzero.mobs.drake.WyrmKind.STORMTHREAD_SERPENT).build());
         event.put(MONOLITH_GIANT.get(), com.projectzero.mobs.giant.MonolithGiantEntity.createAttributes().build());
         event.put(SKYRIDGE_COLOSSUS.get(), com.projectzero.mobs.giant.SkyridgeColossusEntity.createAttributes().build());
         event.put(TOWNSFOLK.get(), com.projectzero.worldgen.town.TownsfolkEntity.createAttributes().build());
@@ -738,6 +800,36 @@ public final class ModEntities {
                 net.minecraft.world.entity.SpawnPlacementTypes.ON_GROUND,
                 net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
                 ModEntities::checkLargeMobSpawnRules,
+                net.minecraftforge.event.entity.SpawnPlacementRegisterEvent.Operation.REPLACE);
+        event.register(GLOOMHOLLOW_WYVERN.get(),
+                net.minecraft.world.entity.SpawnPlacementTypes.NO_RESTRICTIONS,
+                net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                com.projectzero.mobs.drake.GloomhollowWyvernEntity::canSpawnGloomhollow,
+                net.minecraftforge.event.entity.SpawnPlacementRegisterEvent.Operation.REPLACE);
+        event.register(REEDMIRE_WYVERN.get(),
+                net.minecraft.world.entity.SpawnPlacementTypes.NO_RESTRICTIONS,
+                net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                com.projectzero.mobs.drake.ReedmireWyvernEntity::canSpawnReedmire,
+                net.minecraftforge.event.entity.SpawnPlacementRegisterEvent.Operation.REPLACE);
+        event.register(RIMECREST_WYVERN.get(),
+                net.minecraft.world.entity.SpawnPlacementTypes.NO_RESTRICTIONS,
+                net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                com.projectzero.mobs.drake.RimecrestWyvernEntity::canSpawnRimecrest,
+                net.minecraftforge.event.entity.SpawnPlacementRegisterEvent.Operation.REPLACE);
+        event.register(CRAGBACK_DRAKE.get(),
+                net.minecraft.world.entity.SpawnPlacementTypes.ON_GROUND,
+                net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                com.projectzero.mobs.drake.CragbackDrakeEntity::canSpawnCragback,
+                net.minecraftforge.event.entity.SpawnPlacementRegisterEvent.Operation.REPLACE);
+        event.register(CINDERHORN_DRAKE.get(),
+                net.minecraft.world.entity.SpawnPlacementTypes.NO_RESTRICTIONS,
+                net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                com.projectzero.mobs.drake.CinderhornDrakeEntity::canSpawnCinderhorn,
+                net.minecraftforge.event.entity.SpawnPlacementRegisterEvent.Operation.REPLACE);
+        event.register(STORMTHREAD_SERPENT.get(),
+                net.minecraft.world.entity.SpawnPlacementTypes.NO_RESTRICTIONS,
+                net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                com.projectzero.mobs.drake.StormthreadSerpentEntity::canSpawnStormthread,
                 net.minecraftforge.event.entity.SpawnPlacementRegisterEvent.Operation.REPLACE);
     }
 

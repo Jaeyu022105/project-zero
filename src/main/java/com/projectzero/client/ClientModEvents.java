@@ -106,6 +106,12 @@ public final class ClientModEvents {
                         com.projectzero.mobs.duskborn.DuskbornRules.WARDEN_SCALE));
         event.registerEntityRenderer(ModEntities.DUSK_BOLT.get(), com.projectzero.client.mob.FlameBoltRenderer.duskBolt());
         event.registerEntityRenderer(ModEntities.YOUNG_WYVERN.get(), com.projectzero.client.mob.YoungWyvernRenderer::new);
+        event.registerEntityRenderer(ModEntities.GLOOMHOLLOW_WYVERN.get(), com.projectzero.client.mob.WyrmPlaceholderRenderer::new);
+        event.registerEntityRenderer(ModEntities.REEDMIRE_WYVERN.get(), com.projectzero.client.mob.WyrmPlaceholderRenderer::new);
+        event.registerEntityRenderer(ModEntities.RIMECREST_WYVERN.get(), com.projectzero.client.mob.WyrmPlaceholderRenderer::new);
+        event.registerEntityRenderer(ModEntities.CRAGBACK_DRAKE.get(), com.projectzero.client.mob.WyrmPlaceholderRenderer::new);
+        event.registerEntityRenderer(ModEntities.CINDERHORN_DRAKE.get(), com.projectzero.client.mob.WyrmPlaceholderRenderer::new);
+        event.registerEntityRenderer(ModEntities.STORMTHREAD_SERPENT.get(), com.projectzero.client.mob.WyrmPlaceholderRenderer::new);
         event.registerEntityRenderer(ModEntities.WYVERN_BOLT.get(), com.projectzero.client.mob.FlameBoltRenderer.wyvernFire());
         event.registerEntityRenderer(ModEntities.MONOLITH_GIANT.get(), com.projectzero.client.mob.MonolithGiantRenderer::new);
         event.registerEntityRenderer(ModEntities.SKYRIDGE_COLOSSUS.get(), com.projectzero.client.mob.SkyridgeColossusRenderer::new);

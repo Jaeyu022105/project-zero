@@ -1,0 +1,27 @@
+{
+  "type": "melee",
+  "windup": 8,
+  "signal": 4,
+  "strike": 3,
+  "end_pose": 5,
+  "recover": 18,
+  "reach": 5.2,
+  "arc": 125,
+  "damage": 1.25,
+  "poise_damage": 22.0,
+  "knockback": 0.85,
+  "parryable": true,
+  "ground_only": false,
+  "lunge": 0.0,
+  "min_range": 0.0,
+  "max_range": 5.8,
+  "weight": 0,
+  "cooldown": 12,
+  "min_phase": 1,
+  "sounds": {
+    "windup": "minecraft:entity.ender_dragon.growl",
+    "signal": "minecraft:entity.wolf.growl",
+    "strike": "minecraft:entity.player.attack.sweep",
+    "impact": "minecraft:entity.player.attack.strong"
+  }
+}

@@ -69,6 +69,11 @@ public class PoisonSeedEntity extends ThrowableProjectile implements ParryablePr
         if (landed && target instanceof LivingEntity living) {
             AilmentService.applyElementalAilment(DamageTag.BLIGHT, living,
                     owner instanceof LivingEntity l ? l : null);
+            if (owner instanceof com.projectzero.mobs.drake.ReedmireWyvernEntity) {
+                living.addEffect(new net.minecraft.world.effect.MobEffectInstance(
+                        net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN,
+                        com.projectzero.mobs.drake.WyrmRules.REEDMIRE_VENOM_SLOW_TICKS, 0));
+            }
             if (this.knockback > 0.0) {
                 double rx = -this.getDeltaMovement().x;
                 double rz = -this.getDeltaMovement().z;

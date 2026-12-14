@@ -71,6 +71,9 @@ public final class ModMaterials {
     public static final RegistryObject<Item> WYVERN_SCALE = material("wyvern_scale", "tooltip.projectzero.source.young_wyvern");
     public static final RegistryObject<Item> WYVERN_HIDE = material("wyvern_hide", "tooltip.projectzero.source.young_wyvern");
     public static final RegistryObject<Item> WYVERN_BONE = material("wyvern_bone", "tooltip.projectzero.source.young_wyvern");
+    // TODO(claude-art): draw dedicated 16x16 icons for drake_scale (thick armored ridge plate) and serpent_scale (iridescent storm-veined scale); currently parenting item/wyvern_scale.
+    public static final RegistryObject<Item> DRAKE_SCALE = material("drake_scale", "tooltip.projectzero.source.drake");
+    public static final RegistryObject<Item> SERPENT_SCALE = material("serpent_scale", "tooltip.projectzero.source.stormthread_serpent");
     // Briar Heartwood icon: tools/textures/kit_items.py.
     public static final RegistryObject<Item> BRIAR_HEARTWOOD = material("briar_heartwood", "tooltip.projectzero.source.briarhold");
 

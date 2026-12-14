@@ -211,6 +211,8 @@ public final class ModCreativeTabs {
                         output.accept(ModMaterials.WYVERN_SCALE.get());
                         output.accept(ModMaterials.WYVERN_HIDE.get());
                         output.accept(ModMaterials.WYVERN_BONE.get());
+                        output.accept(ModMaterials.DRAKE_SCALE.get());
+                        output.accept(ModMaterials.SERPENT_SCALE.get());
                         output.accept(ModItems.WYVERN_SADDLE.get());
                         output.accept(ModItems.WYVERNHIDE_HELMET.get());
                         output.accept(ModItems.WYVERNHIDE_CHESTPLATE.get());

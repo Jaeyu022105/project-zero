@@ -114,6 +114,11 @@ public final class MaterialRules {
             new PartDrop(ModMaterials.WYVERN_SCALE, 0.55F),
             new PartDrop(ModMaterials.WYVERN_HIDE, 0.55F),
             new PartDrop(ModMaterials.WYVERN_BONE, 0.50F));
+    private static final List<PartDrop> DRAKE_DROPS = List.of(
+            new PartDrop(ModMaterials.DRAKE_SCALE, com.projectzero.mobs.drake.WyrmRules.DRAKE_SCALE_CHANCE),
+            new PartDrop(ModMaterials.WYVERN_BONE, 0.55F));
+    private static final List<PartDrop> SERPENT_DROPS = List.of(
+            new PartDrop(ModMaterials.SERPENT_SCALE, com.projectzero.mobs.drake.WyrmRules.SERPENT_SCALE_CHANCE));
     private static final List<PartDrop> BRIARHOLD_DROPS = List.of(
             new PartDrop(ModMaterials.BRIAR_HEARTWOOD, BOSS_PART_CHANCE));
 
@@ -173,6 +178,8 @@ public final class MaterialRules {
                 Map.entry(ModMaterials.WYVERN_HIDE.get(), 42),
                 Map.entry(ModMaterials.WYVERN_BONE.get(), 34),
                 Map.entry(ModMaterials.BRIAR_HEARTWOOD.get(), 68),
+                Map.entry(ModMaterials.DRAKE_SCALE.get(), com.projectzero.mobs.drake.WyrmRules.DRAKE_SCALE_SELL_VALUE),
+                Map.entry(ModMaterials.SERPENT_SCALE.get(), com.projectzero.mobs.drake.WyrmRules.SERPENT_SCALE_SELL_VALUE),
                 Map.entry(ModMaterials.MONSTER_CRYSTAL_E.get(), 40),
                 Map.entry(ModMaterials.MONSTER_CRYSTAL_D.get(), 80),
                 Map.entry(ModMaterials.MONSTER_CRYSTAL_C.get(), 160),
@@ -217,7 +224,13 @@ public final class MaterialRules {
                 || type == com.projectzero.registry.ModEntities.DUSK_WARDEN.get()) return DUSKBORN_COMMON_DROPS;
         if (type == com.projectzero.registry.ModEntities.HEXWEAVER.get()
                 || type == com.projectzero.registry.ModEntities.DUSKBORN_SPELLBLADE.get()) return HEXWEAVER_DROPS;
-        if (type == com.projectzero.registry.ModEntities.YOUNG_WYVERN.get()) return WYVERN_DROPS;
+        if (type == com.projectzero.registry.ModEntities.YOUNG_WYVERN.get()
+                || type == com.projectzero.registry.ModEntities.GLOOMHOLLOW_WYVERN.get()
+                || type == com.projectzero.registry.ModEntities.REEDMIRE_WYVERN.get()
+                || type == com.projectzero.registry.ModEntities.RIMECREST_WYVERN.get()) return WYVERN_DROPS;
+        if (type == com.projectzero.registry.ModEntities.CRAGBACK_DRAKE.get()
+                || type == com.projectzero.registry.ModEntities.CINDERHORN_DRAKE.get()) return DRAKE_DROPS;
+        if (type == com.projectzero.registry.ModEntities.STORMTHREAD_SERPENT.get()) return SERPENT_DROPS;
         if (type == com.projectzero.registry.ModEntities.BRIARHOLD.get()) return BRIARHOLD_DROPS;
         return VANILLA_PART_DROPS.getOrDefault(type, List.of());
     }
