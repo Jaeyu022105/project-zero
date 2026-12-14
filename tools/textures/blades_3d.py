@@ -19,6 +19,7 @@ Run from the repo root: python tools/textures/blades_3d.py [--preview out.png]
 from __future__ import annotations
 
 import json
+import math
 import os
 import random
 import sys
@@ -103,17 +104,18 @@ def sheet(name):
         streak = [rnd.uniform(-0.09, 0.09) for _ in range(4)]
         for y in range(4):
             for x in range(4):
-                k = 1.0 + rnd.uniform(-0.04, 0.04)
+                k = 1.0 + (rnd.uniform(-0.04, 0.04) if slot in grain or slot.startswith("c") else 0.0)
                 if slot in grain:
                     k += streak[x] + rnd.uniform(-0.05, 0.05)
                 elif slot in ("a", "b", "b2"):   # metal: a soft vertical sheen
-                    k += (0.10, 0.04, -0.03, -0.08)[x]
+                    k += (0.06, 0.03, 0.0, -0.03)[x]
                 if slot == "c2":                 # wrap: diagonal cord bands
                     k += 0.12 if (x + y) % 2 == 0 else -0.10
-                if y == 0:
-                    k += 0.06
-                if y == 3:
-                    k -= 0.08
+                if slot in grain or slot in ("c", "c2"):   # only wood and leather show bands; metal stays smooth
+                    if y == 0:
+                        k += 0.06
+                    if y == 3:
+                        k -= 0.08
                 px[cx * 4 + x, cy * 4 + y] = shade(base, k) + (255,)
     return img
 
@@ -135,29 +137,33 @@ def cbox(cx, y0, y1, hw, hd, part, cz=8.0, rot=None):
 
 
 def blade(y0, length, width, core, edge, spine, tip, thick=0.5, taper=0.45, tip_len=None):
-    """Core, two bevelled edges standing proud of it, a raised spine, a stepped taper and a diamond point."""
+    """Core, two bevelled edges, a raised spine, then a smooth ogive taper to a fine point.
+
+    Owner 2026-12-14: keep the depth but make it smooth, so the taper is many thin slices whose width
+    follows a curve (no visible steps) and the point closes to a sliver instead of a chunky diamond."""
     out = []
     tip_len = tip_len or width * 1.1
-    body = length - tip_len
     hw = width / 2
-    steps = 2
-    seg = body * (1 - taper)
+    seg = (length - tip_len) * (1 - taper)
     out.append(cbox(8, y0, y0 + seg, hw - 0.5, thick, core))
     out.append(box((8 - hw, y0, 8 - thick * 0.55), (8 - hw + 0.6, y0 + seg, 8 + thick * 0.55), edge))
     out.append(box((8 + hw - 0.6, y0, 8 - thick * 0.55), (8 + hw, y0 + seg, 8 + thick * 0.55), edge))
-    out.append(cbox(8, y0 + 0.6, y0 + seg, 0.45, thick + 0.18, spine))
+    out.append(cbox(8, y0 + 0.6, y0 + seg, 0.4, thick + 0.12, spine))
     y = y0 + seg
-    rest = body - seg
-    for i in range(steps):                                   # the taper: each step a little narrower
-        h = rest / steps
-        w2 = hw * (1 - (i + 1) * 0.2)
-        out.append(cbox(8, y, y + h, w2 - 0.45, thick * 0.95, core))
-        out.append(cbox(8, y, y + h, w2, thick * 0.5, edge))
-        out.append(cbox(8, y, y + h, 0.4, thick + 0.12, spine))
+    rest = length - seg
+    n = max(6, int(rest / 0.9))
+    for k in range(n):                                       # ogive: width = hw * sqrt(1 - f^2)
+        f0, f1 = k / n, (k + 1) / n
+        w = hw * math.sqrt(max(0.0, 1 - ((f0 + f1) / 2) ** 2.2))
+        w = max(0.18, w)
+        h = rest / n
+        th = thick * (1 - 0.45 * f1)
+        top = min(32.0, y + h + (0.05 if k < n - 1 else 0.0))
+        out.append(cbox(8, y, top, max(0.12, w - 0.45), th, core))
+        out.append(cbox(8, y, top, w, th * 0.55, edge if k < n - 1 else tip))
+        if f1 < 0.7:
+            out.append(cbox(8, y, top, 0.32 * (1 - f1), th + 0.1, spine))
         y += h
-    d = min(hw * (1 - steps * 0.2) * 1.45, tip_len * 0.7)  # diamond point: a square turned 45 degrees
-    out.append(box((8 - d / 2, y - d / 2, 8 - thick * 0.45), (8 + d / 2, y + d / 2, 8 + thick * 0.45), tip,
-                   ("z", 45, (8, y, 8))))
     return out
 
 
@@ -323,16 +329,24 @@ def iron_shortsword():
 
 
 def _curve(y0, n, seg, hw, bend, part, edge, spine, thick=0.45):
-    """A blade that sweeps back toward the spine: many short segments, each set a little further over
-    (model rotations only come in 22.5 degree steps, too coarse for a gentle curve). The edge is on the
-    +x side, the spine on -x; returns the cubes and the tip position."""
+    """A blade that sweeps back toward the spine, built from many thin slices (model rotations only come
+    in 22.5 degree steps, too coarse for a gentle curve). Each slice sits a hair further over and the
+    last third narrows on an ogive to the point, so the curve reads smooth. Edge on +x, spine on -x.
+    n and seg give the total length; it is re-sliced into ~0.8-block pieces."""
+    length = n * seg
+    m = max(n, int(length / 0.8))
+    seg = length / m
     out, x, y = [], 8.0, y0
-    for i in range(n):
-        x = 8.0 - bend * (i / max(1, n - 1)) ** 2
-        top = y + seg + 0.15
-        out.append(box((x - hw + 0.35, y, 8 - thick), (x + hw - 0.5, top, 8 + thick), part))
+    for i in range(m):
+        f = (i + 0.5) / m
+        x = 8.0 - bend * f ** 2
+        w = hw if f < 0.66 else max(0.2, hw * math.sqrt(max(0.0, 1 - ((f - 0.66) / 0.34) ** 2)))
+        top = y + seg + (0.06 if i < m - 1 else 0.0)
+        out.append(box((x + hw - 2 * w + 0.35, y, 8 - thick), (x + hw - 0.5, top, 8 + thick), part)
+                   if w > 0.5 else box((x + hw - 2 * w, y, 8 - thick * 0.6), (x + hw, top, 8 + thick * 0.6), edge))
         out.append(box((x + hw - 0.6, y, 8 - thick * 0.55), (x + hw, top, 8 + thick * 0.55), edge))
-        out.append(box((x - hw, y, 8 - thick - 0.1), (x - hw + 0.45, top, 8 + thick + 0.1), spine))
+        if w > 0.5:
+            out.append(box((x + hw - 2 * w, y, 8 - thick - 0.08), (x + hw - 2 * w + 0.45, top, 8 + thick + 0.08), spine))
         y += seg
     return out, x, y
 
@@ -341,7 +355,6 @@ def iron_sabre():
     """A cavalry sabre: a single-edged blade that sweeps back, a brass knuckle-bow from guard to pommel,
     a dark wrapped grip and a blue enamel pommel cap."""
     out, x, y = _curve(10.0, 8, 2.15, 1.45, 2.2, "a", "b", "a2")
-    out.append(box((x - 1.2, y - 0.8, 7.6), (x + 0.6, y + 1.0, 8.4), "b2", ("z", 45, (x - 0.3, y + 0.1, 8))))
     out += [cbox(8, 9.0, 10.0, 2.4, 0.8, "d")]
     out += [box((9.9, 3.6, 7.6), (10.5, 9.6, 8.4), "d2"), box((8.0, 3.0, 7.6), (10.5, 3.6, 8.4), "d2")]  # knuckle-bow
     out += grip(3.6, 9.0, 0.66, "c", "c2")
@@ -353,7 +366,6 @@ def iron_katana():
     """A long single-edged blade with a gentle curve and a pale temper line along the edge, a round
     dark guard, a long two-hand grip in diamond wrap over pale ray-skin, and a red cord at the cap."""
     out, x, y = _curve(10.4, 9, 2.15, 1.15, 1.5, "a", "b", "a2", thick=0.4)
-    out.append(box((x - 0.9, y - 0.4, 7.65), (x + 0.6, y + 1.6, 8.35), "b2", ("z", 22.5, (x - 0.2, y + 0.6, 8))))
     out += [cbox(8, 9.6, 10.4, 2.0, 2.0, "d"), cbox(8, 9.7, 10.3, 2.2, 1.2, "d2"), cbox(8, 9.7, 10.3, 1.2, 2.2, "d2")]
     out += [cbox(8, 10.4, 11.2, 0.95, 0.7, "d2")]                        # the collar above the guard
     out += [cbox(8, 1.6, 9.6, 0.68, 0.6, "c2")]
@@ -385,8 +397,13 @@ def iron_spear():
     under the head and an iron butt cap."""
     out = [cbox(8, -13.4, 22.5, 0.58, 0.58, "a"), cbox(8, -13.4, 22.5, 0.3, 0.64, "a2")]
     out += [cbox(8, 21.5, 23.6, 0.85, 0.85, "d"), cbox(8, 22.0, 23.0, 1.0, 1.0, "d2")]    # socket
-    out += [cbox(8, 23.6, 28.4, 1.45, 0.32, "b"), cbox(8, 24.6, 27.6, 1.8, 0.28, "b"), cbox(8, 23.6, 30.0, 0.4, 0.5, "b2")]
-    out.append(box((7.1, 28.4, 7.7), (8.9, 30.2, 8.3), "b", ("z", 45, (8, 29.3, 8))))
+    for k in range(10):                                                                 # smooth leaf head
+        f = (k + 0.5) / 10
+        w = max(0.15, 1.8 * math.sin(math.pi * min(1.0, 0.25 + f * 0.85)) * (1 - f ** 3))
+        y = 23.6 + k * 0.75
+        out.append(cbox(8, y, min(32.0, y + 0.8), w, 0.3 * (1 - 0.5 * f), "b"))
+        if f < 0.85:
+            out.append(cbox(8, y, y + 0.8, 0.3, 0.45 * (1 - 0.5 * f), "b2"))
     for dx, dz in ((-0.7, 0), (0.7, 0), (0, -0.7), (0, 0.7)):                # tassel
         out.append(box((8 + dx - 0.3, 18.8, 8 + dz - 0.3), (8 + dx + 0.3, 21.5, 8 + dz + 0.3), "e2"))
     for y in (1.0, 2.4, 3.8):                                            # hand wrap
@@ -441,12 +458,13 @@ def iron_scythe():
     out = [cbox(8, -12.0, 27.0, 0.55, 0.55, "a"), cbox(8, -12.0, 27.0, 0.28, 0.6, "a2")]
     out += [cbox(9.2, 4.0, 4.9, 1.2, 0.4, "c"), cbox(9.2, 14.0, 14.9, 1.2, 0.4, "c")]       # hand pegs
     out += [cbox(8, 25.0, 27.4, 0.9, 0.9, "d")]
-    x, y = 7.0, 26.0
-    for i in range(7):                                                                    # crescent blade
-        w = 3.2 - i * 0.35
-        out.append(box((x - 2.4, y - w * 0.5 - i * 0.9, 7.7), (x, y + w * 0.5 - i * 0.9, 8.3), "b"))
-        out.append(box((x - 2.4, y + w * 0.5 - i * 0.9 - 0.5, 7.65), (x, y + w * 0.5 - i * 0.9, 8.35), "b2"))
-        x -= 2.0
+    for i in range(22):                                                                  # crescent blade
+        f = (i + 0.5) / 22
+        x1 = 7.4 - f * 16.0
+        y1 = 26.0 - 5.0 * f ** 2
+        w = max(0.25, 1.7 * math.sqrt(max(0.0, 1 - f ** 2.5)))
+        out.append(box((x1 - 0.8, y1 - w, 7.7), (x1, y1 + w * 0.6, 8.3), "b"))
+        out.append(box((x1 - 0.8, y1 - w - 0.35, 7.8), (x1, y1 - w + 0.15, 8.2), "b2"))
     return out
 
 
@@ -455,11 +473,11 @@ def leather_whip():
     out = grip(2.0, 9.0, 0.6, "c", "c2", bands=4)
     out += [cbox(8, 1.0, 2.0, 0.8, 0.8, "d"), cbox(8, 9.0, 9.8, 0.75, 0.75, "d2")]
     x, y = 8.0, 9.8
-    for i in range(10):                                                                   # the thong, thinning
-        hw = 0.5 - i * 0.03
-        nx, ny = x + (1.0 if (i // 2) % 2 == 0 else -1.0), y + 1.6
-        out.append(box((min(x, nx) - hw, y, 8 - hw), (max(x, nx) + hw, ny, 8 + hw), "a" if i % 2 else "b"))
-        x, y = nx, ny
+    for i in range(24):                                                                  # the thong, thinning
+        hw = 0.48 - i * 0.012
+        x = 8.0 + 1.6 * math.sin(i / 24 * math.pi * 2.2)
+        out.append(box((x - hw, y, 8 - hw), (x + hw, y + 0.78, 8 + hw), "a" if (i // 2) % 2 else "b"))
+        y += 0.72
     out.append(box((x - 0.3, y, 7.7), (x + 0.3, y + 1.4, 8.3), "e2"))                      # popper
     return out
 
