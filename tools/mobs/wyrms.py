@@ -835,7 +835,12 @@ def fit_fold(root, c):
         turns = [math.acos(max(-1.0, min(1.0, float(d[i] @ d[i + 1])))) for i in range(3)]
         mean = sum(turns) / 3
         if wyv:
-            e += 120.0 * sum((t_ - mean) ** 2 for t_ in turns)
+            # Owner 2026-12-14: the tall horseshoe arch looked unnatural. Walking wing-arms now follow a
+            # pterosaur/bat stance: the upper arm goes out and a little up and back to a high elbow just
+            # above the shoulder, the forearm comes down and forward to the wrist on the ground ahead, and
+            # the folded fingers lie back along the forearm toward the hips. One gentle bend, not a loop.
+            e += 25.0 * sum((t_ - mean) ** 2 for t_ in turns)
+            e += 6.0 * max(0.0, sum(turns) - math.radians(150)) ** 2
         else:
             e += 40.0 * (sum(x * x for x in v[3:6]) + sum(x * x for x in v[9:12]))   # drakes fold flat: sub-bones straight
         if wyv:
@@ -843,9 +848,10 @@ def fit_fold(root, c):
             reach = c["reach"]
             target = np.array([sh[0] + 6.0, GROUND, sh[2] - 4.0 - 7.0 * reach])
             e += 3.0 * float(np.sum((claw - target) ** 2))
-            top = min(p_[1] for p_ in pts)                                  # highest point of the arch
-            e += 4.0 * max(0.0, top - (sh[1] - 4.0 - 3.0 * reach)) ** 2
-            e += 4.0 * max(0.0, (sh[0] + 7.0) - elbow[0]) ** 2
+            top = min(p_[1] for p_ in pts)                                  # highest point of the arm
+            e += 4.0 * max(0.0, (sh[1] - 4.0) - top) ** 2                   # never towers over the back
+            target_el = np.array([sh[0] + 6.0, sh[1] - 2.0, sh[2] + 1.5])   # high elbow, out and a bit back
+            e += 2.5 * float(np.sum((elbow - target_el) ** 2))
             e += 2.0 * max(0.0, (sh[0] + 6.0) - wrist[0]) ** 2
             e += 0.6 * max(0.0, (hip[2] + 2.0) - tip[2]) ** 2
             e += 0.6 * max(0.0, tip[1] - (sh[1] + 6.0)) ** 2

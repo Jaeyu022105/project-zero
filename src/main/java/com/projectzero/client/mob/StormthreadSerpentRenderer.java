@@ -66,47 +66,51 @@ public class StormthreadSerpentRenderer extends EntityRenderer<AbstractWyrmEntit
         int overlay = OverlayTexture.pack(OverlayTexture.u(flash ? 0.6F : 0F),
                 OverlayTexture.v(serpent.hurtTime > 0 || serpent.deathTime > 0));
         int lit = flash ? 0xF000F0 : light;
-        VertexConsumer vc = buffers.getBuffer(RenderType.entityCutoutNoCull(TEXTURE));
-        VertexConsumer glow = buffers.getBuffer(RenderType.eyes(GLOW));
-        float age = serpent.tickCount + partial;
+        // Two passes, each with its own buffer fetched right before use. Fetching the glow buffer while the
+        // skin buffer is still being filled ends the skin buffer ("Not building!" crash, owner 2026-12-14).
+        for (int pass = 0; pass < 2; pass++) {
+            final VertexConsumer vc = buffers.getBuffer(pass == 0
+                    ? RenderType.entityCutoutNoCull(TEXTURE) : RenderType.eyes(GLOW));
+            final int passLight = pass == 0 ? lit : 0xF000F0;
+            float age = serpent.tickCount + partial;
+            float size = serpent.getScale();   // growth stage (SCALE attribute)
 
-        Vec3 headPos = lerp(serpent, partial);
-        SerpentSegmentEntity[] parts = serpent.segments();
-        Vec3 prev = headPos;
-        Vec3 firstBehind = parts.length > 0 ? lerp(parts[0], partial) : headPos.add(0, 0, 1);
+            Vec3 headPos = lerp(serpent, partial);
+            SerpentSegmentEntity[] parts = serpent.segments();
+            Vec3 prev = headPos;
+            Vec3 firstBehind = parts.length > 0 ? lerp(parts[0], partial) : headPos.add(0, 0, 1);
 
-        // ---- head: faces away from the first segment (its path), jaw and whiskers alive
-        head.resetPose();
-        jaw.resetPose();
-        jaw.xRot = 0.08F + Math.max(0F, Mth.sin(age * 0.07F)) * 0.12F
-                + ("lightning_arcs".equals(serpent.syncedAttackId()) || flash ? 0.6F : 0F);
-        for (int k = 0; k < whiskers.length; k++) {
-            whiskers[k].resetPose();
-            whiskers[k].yRot += Mth.sin(age * 0.15F - k * 0.8F) * 0.18F * (k < 3 ? 1F : -1F);
-            whiskers[k].xRot += Mth.sin(age * 0.11F - k * 0.6F) * 0.12F;
-        }
-        drawAlong(pose, headPos.subtract(firstBehind), Vec3.ZERO, 0F, 1F, () -> {
-            headRoot.render(pose, vc, lit, overlay);
-            headRoot.render(pose, glow, 0xF000F0, overlay);
-        });
-
-        // ---- body: every segment points at the one in front, swimming wave down the fins
-        for (int i = 0; i < parts.length; i++) {
-            Vec3 at = lerp(parts[i], partial);
-            Vec3 dir = prev.subtract(at);
-            float taper = 1F - (i / (float) parts.length) * 0.45F;
-            float roll = Mth.sin(age * 0.18F - i * 0.5F) * 0.12F;
-            fin.resetPose();
-            leftRibbon.resetPose();
-            rightRibbon.resetPose();
-            fin.xRot += Mth.sin(age * 0.25F - i * 0.7F) * 0.15F;
-            leftRibbon.yRot += Mth.sin(age * 0.3F - i * 0.6F) * 0.3F;
-            rightRibbon.yRot -= Mth.sin(age * 0.3F - i * 0.6F) * 0.3F;
-            drawAlong(pose, dir, at.subtract(headPos), roll, taper, () -> {
-                segRoot.render(pose, vc, lit, overlay);
-                segRoot.render(pose, glow, 0xF000F0, overlay);
+            // ---- head: faces away from the first segment (its path), jaw and whiskers alive
+            head.resetPose();
+            jaw.resetPose();
+            jaw.xRot = 0.08F + Math.max(0F, Mth.sin(age * 0.07F)) * 0.12F
+                    + ("lightning_arcs".equals(serpent.syncedAttackId()) || flash ? 0.6F : 0F);
+            for (int k = 0; k < whiskers.length; k++) {
+                whiskers[k].resetPose();
+                whiskers[k].yRot += Mth.sin(age * 0.15F - k * 0.8F) * 0.18F * (k < 3 ? 1F : -1F);
+                whiskers[k].xRot += Mth.sin(age * 0.11F - k * 0.6F) * 0.12F;
+            }
+            drawAlong(pose, headPos.subtract(firstBehind), Vec3.ZERO, 0F, size, () -> {
+                headRoot.render(pose, vc, passLight, overlay);
             });
-            prev = at;
+
+            // ---- body: every segment points at the one in front, swimming wave down the fins
+            for (int i = 0; i < parts.length; i++) {
+                Vec3 at = lerp(parts[i], partial);
+                Vec3 dir = prev.subtract(at);
+                float taper = 1F - (i / (float) parts.length) * 0.45F;
+                float roll = Mth.sin(age * 0.18F - i * 0.5F) * 0.12F;
+                fin.resetPose();
+                leftRibbon.resetPose();
+                rightRibbon.resetPose();
+                fin.xRot += Mth.sin(age * 0.25F - i * 0.7F) * 0.15F;
+                leftRibbon.yRot += Mth.sin(age * 0.3F - i * 0.6F) * 0.3F;
+                rightRibbon.yRot -= Mth.sin(age * 0.3F - i * 0.6F) * 0.3F;
+                drawAlong(pose, dir, at.subtract(headPos), roll, taper * size, () -> {
+                    segRoot.render(pose, vc, passLight, overlay);
+                });
+                prev = at;
+            }
         }
         super.render(entity, entityYaw, partial, pose, buffers, light);
     }

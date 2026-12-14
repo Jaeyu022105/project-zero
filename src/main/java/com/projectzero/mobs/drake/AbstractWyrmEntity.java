@@ -66,6 +66,23 @@ public abstract class AbstractWyrmEntity extends Monster implements EnemyAttackM
     private static final EntityDataAccessor<Integer> DATA_SPECIAL_FLASH =
             SynchedEntityData.defineId(AbstractWyrmEntity.class, EntityDataSerializers.INT);
 
+    private static final EntityDataAccessor<java.util.Optional<java.util.UUID>> DATA_OWNER =
+            SynchedEntityData.defineId(AbstractWyrmEntity.class, EntityDataSerializers.OPTIONAL_UUID);
+    private static final EntityDataAccessor<Integer> DATA_GROWTH =
+            SynchedEntityData.defineId(AbstractWyrmEntity.class, EntityDataSerializers.INT);
+
+    /** Growth stages for the new kinds, as fractions of the adult size (owner 2026-12-14: tame and grow them). */
+    public enum Growth {
+        HATCHLING("hatchling", 0.30F), YOUNG("young", 0.50F), JUVENILE("juvenile", 0.75F), ADULT("adult", 1.0F);
+        public final String id;
+        public final float scale;
+        Growth(String id, float scale) { this.id = id; this.scale = scale; }
+        public static @Nullable Growth byId(String id) {
+            for (Growth g : values()) if (g.id.equalsIgnoreCase(id)) return g;
+            return null;
+        }
+    }
+
     public static final int TAIL_SPRING_LINKS = 6;
 
     protected final WyrmKind kind;
@@ -86,6 +103,7 @@ public abstract class AbstractWyrmEntity extends Monster implements EnemyAttackM
         this.kind = kind;
         this.xpReward = 45;
         this.entityData.set(DATA_WING_REACH, kind.defaultWingReach());
+        this.goalSelector.addGoal(2, new FollowOwnerGoal(this));
     }
 
     public static AttributeSupplier.Builder attributesFor(WyrmKind kind) {
@@ -112,6 +130,117 @@ public abstract class AbstractWyrmEntity extends Monster implements EnemyAttackM
         builder.define(DATA_SURF_NZ, 0.0F);
         builder.define(DATA_CLIMB_ATTACHED, false);
         builder.define(DATA_SPECIAL_FLASH, 0);
+        builder.define(DATA_OWNER, java.util.Optional.empty());
+        builder.define(DATA_GROWTH, Growth.ADULT.ordinal());
+    }
+
+    // ---- taming and growth (commands for now; the trust/egg process is prompts/gemini-wyrm-taming-habits.md)
+
+    public boolean isTamed() { return this.entityData.get(DATA_OWNER).isPresent(); }
+
+    public @Nullable java.util.UUID ownerId() { return this.entityData.get(DATA_OWNER).orElse(null); }
+
+    public @Nullable Player owner() {
+        java.util.UUID id = ownerId();
+        return id == null ? null : this.level().getPlayerByUUID(id);
+    }
+
+    /** Tames this wyrm to {@code player}: it stops hunting players, follows them and never despawns. */
+    public void tameTo(Player player) {
+        this.entityData.set(DATA_OWNER, java.util.Optional.of(player.getUUID()));
+        this.setTarget(null);
+        this.setLastHurtByMob(null);
+        this.setPersistenceRequired();
+    }
+
+    public Growth growth() {
+        int i = this.entityData.get(DATA_GROWTH);
+        return Growth.values()[Mth.clamp(i, 0, Growth.values().length - 1)];
+    }
+
+    /** Sets the growth stage; size (hitbox and model) follows through the SCALE attribute. */
+    public void setGrowth(Growth g) {
+        this.entityData.set(DATA_GROWTH, g.ordinal());
+        var scale = this.getAttribute(Attributes.SCALE);
+        if (scale != null) scale.setBaseValue(g.scale);
+        this.refreshDimensions();
+    }
+
+    @Override
+    public void addAdditionalSaveData(net.minecraft.nbt.CompoundTag tag) {
+        super.addAdditionalSaveData(tag);
+        java.util.UUID id = ownerId();
+        if (id != null) tag.putUUID("WyrmOwner", id);
+        tag.putString("WyrmGrowth", growth().id);
+    }
+
+    @Override
+    public void readAdditionalSaveData(net.minecraft.nbt.CompoundTag tag) {
+        super.readAdditionalSaveData(tag);
+        if (tag.hasUUID("WyrmOwner")) this.entityData.set(DATA_OWNER, java.util.Optional.of(tag.getUUID("WyrmOwner")));
+        Growth g = tag.contains("WyrmGrowth") ? Growth.byId(tag.getString("WyrmGrowth")) : null;
+        if (g != null) setGrowth(g);
+    }
+
+    @Override
+    protected boolean shouldDespawnInPeaceful() {
+        return !isTamed();
+    }
+
+    @Override
+    public boolean removeWhenFarAway(double distance) {
+        return !isTamed() && super.removeWhenFarAway(distance);
+    }
+
+    /** A tamed wyrm never turns on players; anything else it may still fight. */
+    @Override
+    public void setTarget(@Nullable net.minecraft.world.entity.LivingEntity target) {
+        if (isTamed() && target instanceof Player) target = null;
+        super.setTarget(target);
+    }
+
+    /** Walks (or flies) after its owner; teleports to them when left far behind. */
+    private static final class FollowOwnerGoal extends net.minecraft.world.entity.ai.goal.Goal {
+        private final AbstractWyrmEntity wyrm;
+        private int repath;
+
+        FollowOwnerGoal(AbstractWyrmEntity wyrm) {
+            this.wyrm = wyrm;
+            this.setFlags(java.util.EnumSet.of(Flag.MOVE, Flag.LOOK));
+        }
+
+        @Override
+        public boolean canUse() {
+            Player o = wyrm.owner();
+            return o != null && !o.isSpectator() && wyrm.getTarget() == null && wyrm.distanceToSqr(o) > 64.0;
+        }
+
+        @Override
+        public boolean canContinueToUse() {
+            Player o = wyrm.owner();
+            return o != null && wyrm.getTarget() == null && wyrm.distanceToSqr(o) > 16.0;
+        }
+
+        @Override
+        public void tick() {
+            Player o = wyrm.owner();
+            if (o == null) return;
+            wyrm.getLookControl().setLookAt(o, 10.0F, wyrm.getMaxHeadXRot());
+            if (wyrm.distanceToSqr(o) > 1024.0 && o.onGround()) {
+                wyrm.moveTo(o.getX(), o.getY(), o.getZ(), wyrm.getYRot(), wyrm.getXRot());
+                wyrm.getNavigation().stop();
+                return;
+            }
+            if (--repath <= 0) {
+                repath = 10;
+                wyrm.getNavigation().moveTo(o, 1.1);
+            }
+        }
+
+        @Override
+        public void stop() {
+            wyrm.getNavigation().stop();
+        }
     }
 
     public WyrmKind wyrmKind() { return kind; }

@@ -48,6 +48,10 @@ public final class WyvernCommands {
         ServerPlayer player = source.getPlayerOrException();
         YoungWyvernEntity wyvern = findLookedAtWyvern(player, 24.0);
         if (wyvern == null) {
+            // The new kinds (§26d) answer to /pz wyrm; forward so either command works on them.
+            if (com.projectzero.mobs.drake.WyrmCommands.findLookedAtWyrm(player, 32.0) != null) {
+                return com.projectzero.mobs.drake.WyrmCommands.tameLookedAt(source);
+            }
             source.sendFailure(Component.translatable("command.projectzero.wyvern.none"));
             return 0;
         }
@@ -67,6 +71,9 @@ public final class WyvernCommands {
         ServerPlayer player = source.getPlayerOrException();
         YoungWyvernEntity wyvern = findLookedAtWyvern(player, 24.0);
         if (wyvern == null) {
+            if (com.projectzero.mobs.drake.WyrmCommands.findLookedAtWyrm(player, 32.0) != null) {
+                return com.projectzero.mobs.drake.WyrmCommands.growLookedAt(source, rawStage);
+            }
             source.sendFailure(Component.translatable("command.projectzero.wyvern.none"));
             return 0;
         }

@@ -24,19 +24,19 @@ public final class WyrmRigs {
                       String[] panelOwner) {}
 
     public static final Rig GLOOMHOLLOW_WYVERN = new Rig("gloomhollow_wyvern", new ModelLayerLocation(ProjectZero.id("gloomhollow_wyvern"), "main"), 0.895F, false, 3, 6, 4,
-            new float[]{0.933F, 0.645F, -0.642F, -0.289F, 1.05F, -0.17F, 0.177F, 0.464F, -0.166F, -0.527F, 0.752F, 0.105F, -2.281F, 0.603F, 1.203F, -0.084F},
+            new float[]{0.319F, -0.798F, -0.089F, 0.391F, 1.823F, -0.531F, 0.575F, 0.436F, -0.424F, -0.527F, 0.587F, -0.008F, -1.939F, 1.442F, 1.386F, -0.225F},
             new float[]{-0.5F, -0.342F, -0.183F, -0.025F},
             new String[]{"arm_mem_0", "arm2_mem_0", "fore_mem_0", "fore2_mem_0", "mem_0_0", "mem_0_1", "mem_0_2", "mem_1_0", "mem_1_1", "mem_1_2", "mem_2_0", "mem_2_1", "mem_2_2", "mem_3_0", "mem_3_1", "mem_3_2"},
             new float[]{0.25F, 0.35F, 0.45F, 0.55F, 0.58F, 0.75F, 0.92F, 0.58F, 0.75F, 0.92F, 0.58F, 0.75F, 0.92F, 0.58F, 0.75F, 0.92F},
             new String[]{"wing_arm", "wing_arm2", "wing_forearm", "wing_fore2", "finger_0", "finger_0", "finger_0", "finger_1", "finger_1", "finger_1", "finger_2", "finger_2", "finger_2", "finger_3", "finger_3", "finger_3"});
     public static final Rig REEDMIRE_WYVERN = new Rig("reedmire_wyvern", new ModelLayerLocation(ProjectZero.id("reedmire_wyvern"), "main"), 0.913F, false, 3, 6, 4,
-            new float[]{0.591F, 0.561F, -0.586F, 0.391F, 0.862F, 0.748F, 0.528F, 0.38F, 0.462F, 0.477F, 0.794F, -0.083F, -2.675F, 0.856F, 1.142F, -0.15F},
+            new float[]{0.591F, -0.616F, -0.141F, 0.4F, 1.434F, -0.053F, 0.823F, 0.539F, -0.007F, -0.184F, 0.611F, -0.031F, -2.127F, 1.104F, 1.316F, -0.277F},
             new float[]{-0.5F, -0.342F, -0.183F, -0.025F},
             new String[]{"arm_mem_0", "arm2_mem_0", "fore_mem_0", "fore2_mem_0", "mem_0_0", "mem_0_1", "mem_0_2", "mem_1_0", "mem_1_1", "mem_1_2", "mem_2_0", "mem_2_1", "mem_2_2", "mem_3_0", "mem_3_1", "mem_3_2"},
             new float[]{0.25F, 0.35F, 0.45F, 0.55F, 0.58F, 0.75F, 0.92F, 0.58F, 0.75F, 0.92F, 0.58F, 0.75F, 0.92F, 0.58F, 0.75F, 0.92F},
             new String[]{"wing_arm", "wing_arm2", "wing_forearm", "wing_fore2", "finger_0", "finger_0", "finger_0", "finger_1", "finger_1", "finger_1", "finger_2", "finger_2", "finger_2", "finger_3", "finger_3", "finger_3"});
     public static final Rig RIMECREST_WYVERN = new Rig("rimecrest_wyvern", new ModelLayerLocation(ProjectZero.id("rimecrest_wyvern"), "main"), 0.936F, false, 3, 6, 4,
-            new float[]{0.698F, 0.734F, -0.577F, -0.125F, 1.055F, 0.233F, 0.884F, 0.459F, 0.186F, -0.156F, 0.766F, 0.095F, -2.478F, 0.874F, 1.138F, -0.066F},
+            new float[]{0.314F, -0.888F, -0.042F, 0.419F, 1.903F, -0.194F, 1.423F, 0.633F, 0.223F, -0.658F, 0.508F, 0.142F, -1.709F, 1.446F, 1.48F, -0.234F},
             new float[]{-0.5F, -0.342F, -0.183F, -0.025F},
             new String[]{"arm_mem_0", "arm2_mem_0", "fore_mem_0", "fore2_mem_0", "mem_0_0", "mem_0_1", "mem_0_2", "mem_1_0", "mem_1_1", "mem_1_2", "mem_2_0", "mem_2_1", "mem_2_2", "mem_3_0", "mem_3_1", "mem_3_2"},
             new float[]{0.25F, 0.35F, 0.45F, 0.55F, 0.58F, 0.75F, 0.92F, 0.58F, 0.75F, 0.92F, 0.58F, 0.75F, 0.92F, 0.58F, 0.75F, 0.92F},

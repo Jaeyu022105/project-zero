@@ -44,7 +44,15 @@ public final class WyrmCommands {
                                         .executes(ctx -> spawnKind(ctx.getSource(),
                                                 StringArgumentType.getString(ctx, "kind")))))
                         .then(Commands.literal("info")
-                                .executes(ctx -> inspectLookedAt(ctx.getSource())))));
+                                .executes(ctx -> inspectLookedAt(ctx.getSource())))
+                        .then(Commands.literal("tame")
+                                .executes(ctx -> tameLookedAt(ctx.getSource())))
+                        .then(Commands.literal("grow")
+                                .then(Commands.argument("stage", StringArgumentType.word())
+                                        .suggests((c, b) -> SharedSuggestionProvider.suggest(
+                                                java.util.Arrays.stream(AbstractWyrmEntity.Growth.values()).map(g -> g.id), b))
+                                        .executes(ctx -> growLookedAt(ctx.getSource(),
+                                                StringArgumentType.getString(ctx, "stage")))))));
     }
 
     private static int spawnKind(CommandSourceStack src, String rawKind)
@@ -101,7 +109,42 @@ public final class WyrmCommands {
         return 1;
     }
 
-    private static @Nullable AbstractWyrmEntity findLookedAtWyrm(ServerPlayer player, double range) {
+    /** Tames the looked-at wyrm of a new kind to the command's player (owner 2026-12-14). */
+    public static int tameLookedAt(CommandSourceStack src) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+        ServerPlayer player = src.getPlayerOrException();
+        AbstractWyrmEntity target = findLookedAtWyrm(player, 32.0);
+        if (target == null) {
+            src.sendFailure(Component.literal("Look at a wyvern, drake or serpent within 32 blocks."));
+            return 0;
+        }
+        target.tameTo(player);
+        src.sendSuccess(() -> Component.literal(target.wyrmKind().displayName() + " is tamed to you. It follows you and won't attack players.")
+                .withStyle(ChatFormatting.GREEN), false);
+        return 1;
+    }
+
+    /** Sets the looked-at wyrm's growth stage (tames it first if it is wild). */
+    public static int growLookedAt(CommandSourceStack src, String rawStage)
+            throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+        ServerPlayer player = src.getPlayerOrException();
+        AbstractWyrmEntity target = findLookedAtWyrm(player, 32.0);
+        if (target == null) {
+            src.sendFailure(Component.literal("Look at a wyvern, drake or serpent within 32 blocks."));
+            return 0;
+        }
+        AbstractWyrmEntity.Growth g = AbstractWyrmEntity.Growth.byId(rawStage);
+        if (g == null) {
+            src.sendFailure(Component.literal("Unknown stage '" + rawStage + "' (hatchling, young, juvenile, adult)."));
+            return 0;
+        }
+        if (!target.isTamed()) target.tameTo(player);
+        target.setGrowth(g);
+        src.sendSuccess(() -> Component.literal(target.wyrmKind().displayName() + " is now " + g.id
+                + " (" + Math.round(g.scale * 100) + "% size).").withStyle(ChatFormatting.GREEN), false);
+        return 1;
+    }
+
+    public static @Nullable AbstractWyrmEntity findLookedAtWyrm(ServerPlayer player, double range) {
         Vec3 eye = player.getEyePosition();
         Vec3 look = player.getLookAngle().normalize();
         AABB box = player.getBoundingBox().expandTowards(look.scale(range)).inflate(2.5);

@@ -6459,3 +6459,9 @@ Not compiled here (the sandbox can't reach maven.minecraftforge.net). Needs `bui
 - Items: iron dagger, shortsword, sabre, katana, rapier, spear, greatsword (`SwordItem`, Tiers.IRON), 3D models from `tools/textures/blades_3d.py`, recipes, weapon_class tags, `minecraft:enchantable/*` tags, lang.
 - Gemini prompt for taming/growing/habits of the six new kinds: `/mnt/project-files/prompts/gemini-wyrm-taming-habits.md`.
 - Not compiled in the sandbox. Check in game: every weapon's light chain, heavy and charged; a slash through tall grass; a swing into a wall; a charged slam on grass/stone.
+
+### 2026-12-14 (Claude) – serpent crash, natural wing stance, tame/grow for the new kinds
+- Crash (Jaime's PC, crash-2026-12-14_16.02.17-client "Not building!"): `StormthreadSerpentRenderer` fetched the skin and glow buffers up front; fetching the second ended the first. Now two passes, each buffer fetched right before use.
+- Wing stance (`tools/mobs/wyrms.py` fit_fold, re-run → `WyrmRigs.java`): new wyverns walk bat/pterosaur-style, high elbow just above and outside the shoulder, forearm down and forward to the wrist claw, fingers folded back along the flank. No more tall horseshoe arch.
+- `AbstractWyrmEntity`: owner (synced UUID), growth stage HATCHLING/YOUNG/JUVENILE/ADULT via the SCALE attribute (hitbox + model), FollowOwnerGoal, tamed never target players and don't despawn. `/pz wyrm tame`, `/pz wyrm grow <stage>`; `/pz wyvern tame|grow` forward to them when you look at a new kind. Riding, eggs, trust and habits are still the Gemini prompt `prompts/gemini-wyrm-taming-habits.md`.
+- Not compiled in the sandbox.
