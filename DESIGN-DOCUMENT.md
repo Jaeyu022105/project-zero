@@ -680,6 +680,7 @@ Builds on §16c (hunter license), §16f (transport table) and §16a (tiers). Tod
   | Waypoint stone | stones you've used | none, but **never across continents** (see conflict below) |
 
 - **Only the biggest civilization has an airport.** One Tier 4 capital per continent, and that capital is the only airport. So reaching the capital is a real milestone, not a detour.
+- **Continent size (owner 2026-12-14):** about 10,000 blocks across, holding 1 Tier 4 capital (the airport), 3 Tier 3 cities, about 8 Tier 2 market towns and about 25 Tier 1 frontier towns. Fits the town spacing (Tier 1-4 cells of 96/160/240/400 chunks); §16g continent generation builds to this.
 - **Stations are lots in the town plan:** Tier 1 gets a small train halt at the edge on the trade road, Tier 2 a train station, Tier 3 a central station plus subway entrances, Tier 4 a grand station, subway hub and the airport outside the walls. The tier generators reserve these lots now and the transport build fills them later.
 - **Conflict to settle:** §16f's waypoint stones may travel across natural skylit dimensions, and every continent is its own dimension (§16g). Left as is, a waypoint stone would skip the airport and the seal. Rule: waypoint stones only link stones on the **same continent**.
 - **Open question (from §16g):** can a player who chose a harder start (§20) fly *back* to an easier continent without its seal? Proposal: yes, return flights need no seal, only the ticket.
