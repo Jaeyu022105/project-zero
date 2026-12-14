@@ -77,8 +77,10 @@ public class FrontierTownStructure extends Structure {
                 || path.contains("peaks") || path.contains("mountain") || path.contains("badlands")) {
             return false;
         }
+        // Not the Elderwood (owner playtest 2026-12-14): its giant trees tower over and into a village.
+        if (path.contains("elderwood")) return false;
         return path.contains("plains") || path.contains("meadow") || path.contains("forest")
-                || path.contains("savanna") || path.contains("taiga") || path.contains("elderwood");
+                || path.contains("savanna") || path.contains("taiga");
     }
 
     @Override

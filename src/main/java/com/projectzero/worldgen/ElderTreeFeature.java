@@ -42,6 +42,8 @@ public class ElderTreeFeature extends Feature<NoneFeatureConfiguration> {
         RandomSource r = ctx.random();
         BlockPos base = ctx.origin();
         if (!level.getBlockState(base.below()).is(BlockTags.DIRT)) return false;
+        // Never grow a giant tree into a town: it would be cut up and leave leaf clouds floating overhead.
+        if (com.projectzero.worldgen.civ.TownZones.touchesTown(ctx, base, REACH + 2)) return false;
 
         int height = 26 + r.nextInt(14);
         if (base.getY() + height + 8 >= level.getMaxBuildHeight()) return false;
