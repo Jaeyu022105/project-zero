@@ -115,7 +115,11 @@ public final class TrainNetwork {
         // (findNearestMapStructure stopped at the first candidate even when the planner rejected it).
         CivilizationStructure.EvaluatedSite site = com.projectzero.worldgen.civ.CivilizationSiteIndex.findNearestSite(
                 level, targetTier, origin, TrainRules.LINE_SEARCH_RADIUS_CHUNKS, p -> findTrainLot(p) != null);
-        if (site == null) return null;
+        if (site == null) {
+            ProjectZero.LOGGER.warn("Train line: no Tier {} town with a station within {} chunks of {}",
+                    targetTier, TrainRules.LINE_SEARCH_RADIUS_CHUNKS, origin.toShortString());
+            return null;
+        }
         SettlementPlan.BuildingLot stationLot = findTrainLot(site.plan());
         if (stationLot == null) return null;
         ChunkPos startChunk = site.startChunk();

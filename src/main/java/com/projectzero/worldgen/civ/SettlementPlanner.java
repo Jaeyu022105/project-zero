@@ -1396,7 +1396,17 @@ public final class SettlementPlanner {
                     gridOriginX, gridOriginZ, gridSize, step, heights, water, tiles, mapOriginX, mapOriginZ, mapSize, rng, 90, false);
         }
         if (stationLot == null) {
-            ProjectZero.LOGGER.info("Tier {} train station dropped at ({}, {}): no free {}x{} spot", tierNum, sqX, sqZ, stW, stD);
+            // Every Tier 2-4 town must have its station, or no rail line can reach it. Last resort: walk
+            // out to the town edge and beyond, densely sampled, accepting steeper ground (the template's
+            // foundation and the tunnel hills absorb it), long lot first, then the compact one.
+            stationLot = placeStationAnywhere(lots, occupied, BuildingType.TRAIN_STATION, "gate_yard", sqX, sqZ,
+                    new int[][]{{com.projectzero.transport.StationTemplate.widthOf(stLong),
+                            com.projectzero.transport.StationTemplate.depthOf(stLong)}, {stW, stD}},
+                    facingToward(stPrefX, stPrefZ, sqX, sqZ),
+                    gridOriginX, gridOriginZ, gridSize, step, heights, water, tiles, mapOriginX, mapOriginZ, mapSize, rng);
+        }
+        if (stationLot == null) {
+            ProjectZero.LOGGER.warn("Tier {} train station dropped at ({}, {}): no free {}x{} spot anywhere", tierNum, sqX, sqZ, stW, stD);
         }
 
         // 2. Subway Entrance lots: Tier 3 gets 2-3 spread across districts; Tier 4 gets 1 hub + 2 district entrances
@@ -1897,6 +1907,35 @@ public final class SettlementPlanner {
         lots.add(lot);
         occupied.add(new int[]{minX, minZ, maxX, maxZ});
         return lot;
+    }
+
+    /**
+     * Station fallback: dense rings from the square out to 220 blocks, every facing, slope up to 10, each
+     * size in order. Same no-road / no-water / no-overlap rules as any lot; only the slope is relaxed.
+     */
+    private static @Nullable SettlementPlan.BuildingLot placeStationAnywhere(
+            List<SettlementPlan.BuildingLot> lots, List<int[]> occupied, BuildingType type, String district,
+            int cx, int cz, int[][] sizes, Direction facing,
+            int gridOriginX, int gridOriginZ, int gridSize, int step, int[] heights, boolean[] water,
+            byte[] tiles, int mapOriginX, int mapOriginZ, int mapSize, RandomSource rng) {
+        Direction[] all = {facing, facing.getClockWise(), facing.getOpposite(), facing.getCounterClockWise()};
+        for (int[] size : sizes) {
+            for (int r = 0; r <= 220; r += 4) {
+                int steps = r == 0 ? 1 : Math.max(16, r / 3);
+                for (int k = 0; k < steps; k++) {
+                    double a = (Math.PI * 2.0 * k) / steps;
+                    int tx = cx + (int) Math.round(Math.cos(a) * r);
+                    int tz = cz + (int) Math.round(Math.sin(a) * r);
+                    for (Direction f : all) {
+                        SettlementPlan.BuildingLot lot = evaluateAndCommitLot(lots, occupied, type, district, tx, tz,
+                                size[0], size[1], f, gridOriginX, gridOriginZ, gridSize, step, heights, water, tiles,
+                                mapOriginX, mapOriginZ, mapSize, rng, false, 10);
+                        if (lot != null) return lot;
+                    }
+                }
+            }
+        }
+        return null;
     }
 
     /** Fallback placement for essential landmarks (Association, starter sheds, Keep): picks the gentlest dry spot nearby. */
