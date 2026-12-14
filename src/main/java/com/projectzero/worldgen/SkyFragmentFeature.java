@@ -20,6 +20,7 @@ public class SkyFragmentFeature extends Feature<NoneFeatureConfiguration> {
         WorldGenLevel level = ctx.level();
         RandomSource r = ctx.random();
         BlockPos origin = ctx.origin();
+        if (com.projectzero.worldgen.civ.TownZones.touchesTown(ctx, origin, 12)) return false;
         BlockPos centre = origin.offset(r.nextInt(11) - 5, 35 + r.nextInt(76), r.nextInt(11) - 5);
         int fragments = 3 + r.nextInt(6);
         for (int i = 0; i < fragments; i++) {

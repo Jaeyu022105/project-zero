@@ -1,15 +1,6 @@
 package com.projectzero.gates;
 
-import com.projectzero.worldgen.civ.CivilizationSiteIndex;
-import com.projectzero.worldgen.civ.CivilizationStructure;
-import com.projectzero.worldgen.civ.SettlementPlanner;
-import com.projectzero.worldgen.town.FrontierTownStructure;
 import net.minecraft.core.BlockPos;
-import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.level.ChunkPos;
-import net.minecraft.world.level.Level;
-import net.minecraft.world.level.chunk.ChunkAccess;
-import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.tags.BiomeTags;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.WorldGenLevel;
@@ -43,7 +34,7 @@ public class AncientGateFeature extends Feature<NoneFeatureConfiguration> {
             return false;
         }
 
-        if (insideTown(ctx)) return false;
+        if (com.projectzero.worldgen.civ.TownZones.touchesTown(ctx, ctx.origin(), SLOPE_REACH + 3)) return false;
 
         int min = Integer.MAX_VALUE;
         int max = Integer.MIN_VALUE;
@@ -73,40 +64,5 @@ public class AncientGateFeature extends Feature<NoneFeatureConfiguration> {
         AncientGate.build(level, base, rank, size, alongX, AncientGate.paletteFor(level.getBiome(ground), ground),
                 random, true, plan);
         return true;
-    }
-
-    /**
-     * True when the ruin would touch a town (owner playtest 2026-12-13: a gate stood half inside a house). Covers
-     * worldgen towns referenced by the chunks under the ruin, towns whose plan is cached (the spawn town is planned
-     * before its chunks generate, so its gates are skipped too), and Tier 2-4 slices beyond vanilla's reach.
-     */
-    private static boolean insideTown(FeaturePlaceContext<NoneFeatureConfiguration> ctx) {
-        WorldGenLevel level = ctx.level();
-        BlockPos o = ctx.origin();
-        int r = SLOPE_REACH + 3;
-        for (int cx = (o.getX() - r) >> 4; cx <= (o.getX() + r) >> 4; cx++) {
-            for (int cz = (o.getZ() - r) >> 4; cz <= (o.getZ() + r) >> 4; cz++) {
-                if (!level.hasChunk(cx, cz)) continue;
-                ChunkAccess chunk = level.getChunk(cx, cz);
-                for (Structure s : chunk.getAllReferences().keySet()) {
-                    if (s instanceof FrontierTownStructure || s instanceof CivilizationStructure) return true;
-                }
-            }
-        }
-        for (int dx = -r; dx <= r; dx += r) {
-            for (int dz = -r; dz <= r; dz += r) {
-                if (SettlementPlanner.findCachedPlanCovering(o.getX() + dx, o.getZ() + dz) != null) return true;
-            }
-        }
-        ServerLevel server = level.getLevel();
-        if (server != null && server.dimension().equals(Level.OVERWORLD)) {
-            ChunkPos cp = new ChunkPos(o);
-            if (CivilizationSiteIndex.hasCandidateBeyondReach(server, cp)
-                    && !CivilizationSiteIndex.findSitesCoveringBeyondReach(server, cp, ctx.chunkGenerator(), level,
-                            server.getChunkSource().randomState()).isEmpty()) {
-                return true;
-            }
-        }
-        return false;
     }
 }

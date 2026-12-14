@@ -24,6 +24,7 @@ public class SkyArchFeature extends Feature<NoneFeatureConfiguration> {
         WorldGenLevel level = ctx.level();
         RandomSource r = ctx.random();
         BlockPos origin = ctx.origin();
+        if (com.projectzero.worldgen.civ.TownZones.touchesTown(ctx, origin, 16)) return false;
         int width = 10 + r.nextInt(15);
         int height = 30 + r.nextInt(51);
         if (origin.getY() + height + 12 >= level.getMaxBuildHeight()) return false;
