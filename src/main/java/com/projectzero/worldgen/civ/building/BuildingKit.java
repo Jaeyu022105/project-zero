@@ -628,7 +628,9 @@ public final class BuildingKit {
             }
         }
         int mid = (x0 + x1) / 2;
-        ctx.set(mid, yFloor + 2, zPorch, Blocks.LANTERN.defaultBlockState().setValue(LanternBlock.HANGING, true));
+        // The lantern sits on top of the corner post. Hung from the porch roof it was at head height, and over the
+        // middle of the porch it often hung right in the doorway (owner playtest 2026-12-14).
+        ctx.set(x1, yFloor + 2, zPorch, Blocks.LANTERN.defaultBlockState());
         ctx.markers.porchSpot = ctx.world(mid, yFloor + 1, zPorch);
     }
 

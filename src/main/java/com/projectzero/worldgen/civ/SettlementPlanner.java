@@ -671,9 +671,14 @@ public final class SettlementPlanner {
 
         // 4d. Market Stalls around the Market Square (and Craft Square on Tier 2+)
         int stallCount = tier.mixFor("market_stall").roll(rng);
-        int innerStalls = Math.min(stallCount, tierNum == 1 ? 5 : 10);
+        // Only the MARKET_RING setting rings the crystal with stalls. The others keep a small market corner on the
+        // side away from the Association, so the pedestal, fountain or garden stands free (owner 2026-12-14).
+        boolean stallRing = SettlementPlan.crystalSettingFor(seed) == SettlementPlan.CrystalSetting.MARKET_RING;
+        int innerStalls = Math.min(stallCount, stallRing ? (tierNum == 1 ? 5 : 10) : 3);
         for (int i = 0; i < innerStalls; i++) {
-            double ang = (Math.PI * 2.0 * i) / Math.max(1, innerStalls) + 0.4;
+            double ang = stallRing
+                    ? (Math.PI * 2.0 * i) / Math.max(1, innerStalls) + 0.4
+                    : Math.PI / 2.0 + (i - (innerStalls - 1) / 2.0) * 0.6;
             int sx = sqX + (int) Math.round(Math.cos(ang) * (squareR - 2));
             int sz = sqZ + (int) Math.round(Math.sin(ang) * (squareR - 2));
             tryPlaceLotNear(lots, occupiedBoxes, BuildingType.MARKET_STALL, "market_square",
@@ -988,10 +993,18 @@ public final class SettlementPlanner {
         BlockPos wellPos = new BlockPos(sqX - 8, heightAtGrid(sqX - 8, sqZ + 5, gridOriginX, gridOriginZ, gridSize, step, heights), sqZ + 5);
         BlockPos noticePos = new BlockPos(sqX + 7, heightAtGrid(sqX + 7, sqZ + 6, gridOriginX, gridOriginZ, gridSize, step, heights), sqZ + 6);
 
+        // Lamp posts never stand in a doorway or on the path to one (owner playtest 2026-12-14: "lanterns blocking
+        // the front door of houses"). Keep them 3 blocks from every door front, out of every lot and off paths.
+        List<BlockPos> doorFronts = new ArrayList<>();
+        for (SettlementPlan.BuildingLot l : lots) {
+            int[] dl = l.type().doorOutsideLocal(l.width(), l.depth());
+            doorFronts.add(l.toWorld(dl[0], 0, dl[1]));
+        }
         List<BlockPos> lampSpots = new ArrayList<>();
         int[][] sqLamps = {{-9, -9}, {9, -9}, {-9, 9}, {9, 9}};
         for (int[] lp : sqLamps) {
             int lx = sqX + lp[0], lz = sqZ + lp[1];
+            if (!lampSpotClear(lx, lz, doorFronts, lotRects, tiles, mapOriginX, mapOriginZ, mapSize)) continue;
             lampSpots.add(new BlockPos(lx, heightAtGrid(lx, lz, gridOriginX, gridOriginZ, gridSize, step, heights), lz));
         }
         int lampStride = Math.max(4, roadAnchors.size() / (tierNum == 1 ? 14 : (tierNum == 2 ? 22 : 32)));
@@ -1001,6 +1014,7 @@ public final class SettlementPlanner {
             int lz = rp.getZ() + 2;
             if (getTile(tiles, mapOriginX, mapOriginZ, mapSize, lx, lz) == SettlementPlan.TILE_NONE
                     && canReserveRect(occupiedBoxes, lx, lz, lx, lz)
+                    && lampSpotClear(lx, lz, doorFronts, lotRects, tiles, mapOriginX, mapOriginZ, mapSize)
                     && !sampleWater(lx, lz, gridOriginX, gridOriginZ, gridSize, step, water)) {
                 lampSpots.add(new BlockPos(lx, heightAtGrid(lx, lz, gridOriginX, gridOriginZ, gridSize, step, heights), lz));
             }
@@ -1017,7 +1031,9 @@ public final class SettlementPlanner {
         if (innLot != null) {
             leisureSpots.add(innLot.toWorld(innLot.width() / 2, 1, innLot.depth() / 2));
         }
-        leisureSpots.add(squareCenter.above());
+        // Beside the crystal's setting, not inside the fountain or on the pedestal.
+        int besideCrystal = SettlementPlan.crystalSettingRadius(tierNum) + 2;
+        leisureSpots.add(squareCenter.offset(0, 1, besideCrystal));
         leisureSpots.add(wellPos.above());
         for (BlockPos b : benchSpots) leisureSpots.add(b.above());
         SettlementPlan.BuildingLot shrineLot = lots.stream()
@@ -1992,6 +2008,19 @@ public final class SettlementPlanner {
         lots.add(lot);
         occupied.add(new int[]{bestX - halfX - 2, bestZ - halfZ - 2, bestX + halfX + 2, bestZ + halfZ + 2});
         return lot;
+    }
+
+    /** A lamp post spot that keeps clear of door fronts, lots and footpaths. */
+    private static boolean lampSpotClear(int x, int z, List<BlockPos> doorFronts, List<int[]> lotRects,
+                                         byte[] tiles, int mapOriginX, int mapOriginZ, int mapSize) {
+        for (BlockPos d : doorFronts) {
+            if (Math.max(Math.abs(d.getX() - x), Math.abs(d.getZ() - z)) < 3) return false;
+        }
+        for (int[] r : lotRects) {
+            if (x >= r[0] - 1 && x <= r[2] + 1 && z >= r[1] - 1 && z <= r[3] + 1) return false;
+        }
+        byte t = getTile(tiles, mapOriginX, mapOriginZ, mapSize, x, z);
+        return t != SettlementPlan.TILE_FOOTPATH && t != SettlementPlan.TILE_BRIDGE;
     }
 
     private static boolean canReserveRect(List<int[]> occupied, int minX, int minZ, int maxX, int maxZ) {
