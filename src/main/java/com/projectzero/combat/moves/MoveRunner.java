@@ -128,7 +128,7 @@ public final class MoveRunner {
             return;
         }
 
-        WeaponClass wc = WeaponClassRules.classify(held, WeaponFeelRules.attackSpeed(player));
+        WeaponClass wc = WeaponClassRules.forPlayer(player);
         if (wc == null) {
             reject(player);
             return;

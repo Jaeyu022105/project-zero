@@ -6555,3 +6555,10 @@ Jaime's first in-game screenshot: the chapter title and long entry names ran int
 - `WyrmRules.adultSize(kind)` sets the `Attributes.SCALE` base through `AbstractWyrmEntity.applySize()` (constructor + `setGrowth`); growth stages multiply it. Approx adult heights: Gloomhollow (cave) 1.8, Reedmire 2.45, Rimecrest 2.8, Cragback 4.0, Cinderhorn 4.8; Stormthread serpent ~30 blocks long (segment spacing and segment hitboxes follow scale).
 - Saddle/ride for the new kinds is NOT built: it is Task 1 of `prompts/gemini-wyrm-riding-habits.md` (supersedes gemini-wyrm-taming-habits.md).
 - Not compiled in the sandbox (no Forge maven).
+
+### 2026-12-14 Claude: legs, whip rope, gauntlets, slash ribbons (owner playtest)
+- Hips: `AnimatedPlayerModel.attachHips()` re-hangs the legs from the torso's bottom corners after every pose and lowers the torso (with head and arms) if a lean lifted it off the legs. Overlap from the stride bob is left alone.
+- Whip: the held model is only the handle (`leather_whip_handle`; inventory/ground/frame show `leather_whip_coiled` through `forge:separate_transforms`). The thong is `client/anim/WhipRope.java`: a 20-link verlet rope that hangs and drags on the ground, lifts along the handle line during whip attacks and lags into the lash; the slash ribbon comes from its last links. Cosmetic only, hits are still the server WHIP shape.
+- Gauntlets: the held `iron_gauntlet` SwordItem is removed. The recipe now makes the worn `iron_gauntlets` (gear GAUNTLETS slot). `WeaponClassRules.forPlayer(player)` returns GAUNTLET for an empty hand in worn gauntlets; all player-side `classify(mainHand, speed)` callers use it.
+- Slash ribbons: `BladeTrail` uses a per-item edge table for our upright 3D models (the old flat-icon diagonal put the ribbon beside the blade), records only during weapon attack animations, and only while the tip moves fast relative to the body (no ribbon on wind-up, idle, walking or equipping). Idle enchant motes in first person are off.
+- Not compiled in the sandbox (no Forge maven).

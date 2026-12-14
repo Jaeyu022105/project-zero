@@ -88,7 +88,7 @@ public final class StaminaRules {
                 case TOWER -> TOWER_GUARD_COST_FACTOR;
             };
         } else {
-            WeaponClass wc = WeaponClassRules.classify(player.getMainHandItem(), WeaponFeelRules.attackSpeed(player));
+            WeaponClass wc = WeaponClassRules.forPlayer(player);
             factor = WeaponClassRules.isHeavyBlade(wc) ? FLAT_BLADE_GUARD_COST_FACTOR : WEAPON_GUARD_COST_FACTOR;
         }
         return blockedDamage * factor * armorCostMultiplier(player);

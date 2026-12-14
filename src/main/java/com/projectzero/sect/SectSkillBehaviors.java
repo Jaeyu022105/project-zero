@@ -206,7 +206,7 @@ public final class SectSkillBehaviors {
 
     // ---- 4. Iron Palm ----
     private static boolean castIronPalm(ServerPlayer player, Skill skill, JsonObject params) {
-        WeaponClass wc = WeaponClassRules.classify(player.getMainHandItem(), WeaponFeelRules.attackSpeed(player));
+        WeaponClass wc = WeaponClassRules.forPlayer(player);
         if (wc != WeaponClass.FIST && wc != WeaponClass.GAUNTLET) {
             player.displayClientMessage(Component.translatable("message.projectzero.sect.need_bare_hand")
                     .withStyle(ChatFormatting.YELLOW), true);
@@ -245,7 +245,7 @@ public final class SectSkillBehaviors {
 
     // ---- 6. Ninefold Staff ----
     private static boolean castNinefoldStaff(ServerPlayer player, Skill skill, JsonObject params) {
-        WeaponClass wc = WeaponClassRules.classify(player.getMainHandItem(), WeaponFeelRules.attackSpeed(player));
+        WeaponClass wc = WeaponClassRules.forPlayer(player);
         if (wc != WeaponClass.SPEAR && wc != WeaponClass.STAFF) {
             player.displayClientMessage(Component.translatable("message.projectzero.sect.need_polearm")
                     .withStyle(ChatFormatting.YELLOW), true);

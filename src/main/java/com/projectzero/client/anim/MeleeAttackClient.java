@@ -140,7 +140,7 @@ public final class MeleeAttackClient {
             return;
         }
 
-        WeaponClass wc = WeaponClassRules.classify(held, WeaponFeelRules.attackSpeed(player));
+        WeaponClass wc = WeaponClassRules.forPlayer(player);
         if (wc == null) return;
 
         // Preserve immediate block breaking when aiming at a block with no mob closer along the weapon's reach.
@@ -210,7 +210,7 @@ public final class MeleeAttackClient {
         // 1. Tap/hold attack detector for Light vs Heavy vs Charged Heavy.
         if (holdingAttack) {
             ItemStack held = player.getMainHandItem();
-            WeaponClass wc = WeaponClassRules.classify(held, WeaponFeelRules.attackSpeed(player));
+            WeaponClass wc = WeaponClassRules.forPlayer(player);
             if (mc.screen != null || !player.isAlive() || player.isPassenger()
                     || wc == null || CatalystItem.isCatalyst(held) || ClientDodgeHandler.isRolling()) {
                 cancelChargeHold(player);
@@ -299,7 +299,7 @@ public final class MeleeAttackClient {
                     if (player.tickCount <= bufferedUntilTick) {
                         MoveInput next = bufferedInput;
                         bufferedInput = null;
-                        WeaponClass wc = WeaponClassRules.classify(player.getMainHandItem(), WeaponFeelRules.attackSpeed(player));
+                        WeaponClass wc = WeaponClassRules.forPlayer(player);
                         if (wc != null) {
                             beginLocalMove(player, wc, player.getMainHandItem(), next);
                             return;
@@ -466,7 +466,7 @@ public final class MeleeAttackClient {
         }
         if (ItemStack.isSameItemSameComponents(observedWeapon, held)) return;
         WeaponClass from = WeaponClassRules.classifyByItemType(observedWeapon);
-        WeaponClass to = WeaponClassRules.classify(held, WeaponFeelRules.attackSpeed(player));
+        WeaponClass to = WeaponClassRules.forPlayer(player);
         observedWeapon = held.copy();
         if (to != null && to != WeaponClass.FIST && to != from) {
             drawUntilTick = player.tickCount + WeaponClassRules.drawTicks(to);

@@ -42,10 +42,66 @@ public final class BladeTrail {
     private static final Vector3f AXE_HEEL = new Vector3f(0.36F, 0.56F, 0.5F), AXE_TOE = new Vector3f(0.52F, 0.86F, 0.5F);
 
     private static boolean isAxe(ItemStack stack) { return stack.getItem() instanceof net.minecraft.world.item.AxeItem; }
-    private static Vector3f base(ItemStack stack) { return isAxe(stack) ? AXE_HEEL : HILT; }
-    private static Vector3f edge(ItemStack stack, Style style) { return isAxe(stack) ? AXE_TOE : reach(style); }
 
-    private record Sample(Vec3 base, Vec3 tip, long t, int rgb, long life) {}
+    /**
+     * Where the cutting edge runs on our 3D weapon models (tools/textures/blades_3d.py), in model pixels:
+     * from the root of the edge to the point. Those models stand upright (y up, centred on x 8, z 8), so
+     * the old flat-icon diagonal put the ribbon beside the blade (owner playtest 2026-12-14). Flat icons
+     * (vanilla axes, other mods) still use the diagonal.
+     */
+    private record Edge(Vector3f base, Vector3f tip) {}
+    private static final Map<String, Edge> EDGES = new java.util.HashMap<>();
+    private static void edge(String id, float bx, float by, float tx, float ty) {
+        EDGES.put(id, new Edge(new Vector3f(bx / 16F, by / 16F, 0.5F), new Vector3f(tx / 16F, ty / 16F, 0.5F)));
+    }
+    static {
+        edge("minecraft:wooden_sword", 8, 9.6F, 8, 26.3F);
+        edge("minecraft:stone_sword", 8, 10.2F, 8, 24.2F);
+        edge("minecraft:iron_sword", 8, 10.2F, 8, 28.7F);
+        edge("minecraft:golden_sword", 8, 10.6F, 8, 27.1F);
+        edge("minecraft:diamond_sword", 8, 10.2F, 8, 30.2F);
+        edge("minecraft:netherite_sword", 8, 10.0F, 8, 31.0F);
+        edge("projectzero:wyvern_bone_greatsword", 8, 3.0F, 8, 32.0F);
+        edge("projectzero:wyvern_bone_spear", 8, 24.6F, 8, 31.6F);
+        edge("projectzero:iron_dagger", 8, 9.6F, 8, 18.6F);
+        edge("projectzero:iron_shortsword", 8, 10.0F, 8, 24.0F);
+        edge("projectzero:iron_sabre", 8, 10.0F, 6.6F, 27.2F);
+        edge("projectzero:iron_katana", 7.9F, 11.2F, 6.65F, 31.9F);
+        edge("projectzero:iron_rapier", 8, 10.2F, 8, 31.7F);
+        edge("projectzero:iron_spear", 8, 23.6F, 8, 31.15F);
+        edge("projectzero:iron_greatsword", 8, 5.0F, 8, 30.5F);
+        edge("projectzero:iron_great_axe", 2.7F, 18.0F, 2.7F, 28.0F);
+        edge("projectzero:iron_scythe", 7.0F, 26.0F, -8.6F, 21.0F);
+        edge("projectzero:iron_warhammer", 8, 22.0F, 8, 27.8F);
+    }
+    private static @org.jetbrains.annotations.Nullable Edge edgeOf(ItemStack stack) {
+        return EDGES.get(net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(stack.getItem()).toString());
+    }
+    private static Vector3f base(ItemStack stack) {
+        Edge e = edgeOf(stack);
+        return e != null ? e.base() : isAxe(stack) ? AXE_HEEL : HILT;
+    }
+    private static Vector3f edge(ItemStack stack, Style style) {
+        Edge e = edgeOf(stack);
+        if (e != null) return new Vector3f(e.tip()).sub(e.base()).mul(style.reach()).add(e.base());
+        return isAxe(stack) ? AXE_TOE : reach(style);
+    }
+
+    private record Sample(Vec3 base, Vec3 tip, long t, int rgb, long life, boolean joined) {}
+
+    /** Recent samples plus the last tip seen, so only fast blade travel (the cut itself) leaves a ribbon. */
+    private static final class Trail extends ArrayDeque<Sample> {
+        final double minSpeed;
+        Trail(double minSpeed) { this.minSpeed = minSpeed; }
+        Vec3 lastTip;
+        long lastT;
+        boolean cut = true;
+    }
+    /**
+     * Tip speed below which the blade is winding up, recovering or just carried: blocks a second relative
+     * to the body in the world, hand-space units a second in first person (the item sits closer there).
+     */
+    private static final double MIN_SPEED = 6.0, MIN_SPEED_HAND = 3.0;
 
     /**
      * How a weapon's trail looks, from its material and enchantments: color, how far past the tip
@@ -91,8 +147,8 @@ public final class BladeTrail {
         return new Style(rgb, reach, life, shed);
     }
 
-    private static final Map<AbstractClientPlayer, ArrayDeque<Sample>> WORLD = new WeakHashMap<>();
-    private static final ArrayDeque<Sample> HAND = new ArrayDeque<>();
+    private static final Map<AbstractClientPlayer, Trail> WORLD = new WeakHashMap<>();
+    private static final Trail HAND = new Trail(MIN_SPEED_HAND);
 
     // ---- recording ----
 
@@ -100,27 +156,34 @@ public final class BladeTrail {
     static void recordWorld(AnimatedPlayerModel model, AbstractClientPlayer p, float partial) {
         Minecraft mc = Minecraft.getInstance();
         if (p == mc.player && mc.screen != null) return;          // inventory preview, not the world
-        boolean left = p.getMainArm() == HumanoidArm.LEFT;
         ItemStack stack = p.getMainHandItem();
+        PoseStack pose = heldItemPose(model, p, partial, stack);
+        Vec3 at = p.getPosition(partial);
+        Matrix4f m = pose.last().pose();
+        Style style = styleOf(stack);
+        Vec3 hilt = at.add(point(m, base(stack))), tip = at.add(point(m, edge(stack, style)));
+        if (add(WORLD.computeIfAbsent(p, k -> new Trail(MIN_SPEED)), hilt, tip, tip.subtract(at), style)) shed(p, tip, style);
+    }
+
+    /**
+     * The held item's model space in third person, relative to the player's position: the same chain
+     * LivingEntityRenderer and ItemInHandLayer use to draw it (body yaw, flip, scale, model offset,
+     * hand, held-item turn, the item's own display transform).
+     */
+    static PoseStack heldItemPose(AnimatedPlayerModel model, AbstractClientPlayer p, float partial, ItemStack stack) {
+        boolean left = p.getMainArm() == HumanoidArm.LEFT;
         PoseStack pose = new PoseStack();
-        // LivingEntityRenderer: body yaw, flip, player scale, model offset (plus the crouch offset).
         if (p.isCrouching()) pose.translate(0, -0.125, 0);
         pose.mulPose(Axis.YP.rotationDegrees(180F - Mth.rotLerp(partial, p.yBodyRotO, p.yBodyRot)));
         pose.scale(-1F, -1F, 1F);
         pose.scale(0.9375F, 0.9375F, 0.9375F);
         pose.translate(0, -1.501, 0);
-        // ItemInHandLayer: hand, then the held-item turn and offset.
         model.translateToHand(left ? HumanoidArm.LEFT : HumanoidArm.RIGHT, pose);
         pose.mulPose(Axis.XP.rotationDegrees(-90F));
         pose.mulPose(Axis.YP.rotationDegrees(180F));
         pose.translate((left ? -1F : 1F) / 16F, 0.125F, -0.625F);
         itemTransform(pose, stack, p, left ? ItemDisplayContext.THIRD_PERSON_LEFT_HAND : ItemDisplayContext.THIRD_PERSON_RIGHT_HAND, left);
-        Vec3 at = p.getPosition(partial);
-        Matrix4f m = pose.last().pose();
-        Style style = styleOf(stack);
-        Vec3 hilt = at.add(point(m, base(stack))), tip = at.add(point(m, edge(stack, style)));
-        add(WORLD.computeIfAbsent(p, k -> new ArrayDeque<>()), hilt, tip, style);
-        shed(p, tip, style);
+        return pose;
     }
 
     /** First person: called with the pose already set up to draw the held item. */
@@ -130,8 +193,7 @@ public final class BladeTrail {
         Matrix4f m = pose.last().pose();
         Style style = styleOf(stack);
         Vec3 hilt = point(m, base(stack)), tip = point(m, edge(stack, style));
-        add(HAND, hilt, tip, style);
-        shedHand(hilt, tip, style, true);
+        if (add(HAND, hilt, tip, tip, style)) shedHand(hilt, tip, style, true);
         pose.popPose();
     }
 
@@ -220,14 +282,14 @@ public final class BladeTrail {
                 .setLight(0xF000F0).setNormal(p, 0, 0, 1);
     }
 
-    private static void itemTransform(PoseStack pose, ItemStack stack, AbstractClientPlayer p, ItemDisplayContext ctx, boolean left) {
+    static void itemTransform(PoseStack pose, ItemStack stack, AbstractClientPlayer p, ItemDisplayContext ctx, boolean left) {
         Minecraft mc = Minecraft.getInstance();
         BakedModel baked = mc.getItemRenderer().getModel(stack, p.level(), p, p.getId());
         baked.getTransforms().getTransform(ctx).apply(left, pose);
         pose.translate(-0.5F, -0.5F, -0.5F);
     }
 
-    private static Vec3 point(Matrix4f m, Vector3f local) {
+    static Vec3 point(Matrix4f m, Vector3f local) {
         Vector3f v = m.transformPosition(new Vector3f(local));
         return new Vec3(v.x, v.y, v.z);
     }
@@ -237,10 +299,29 @@ public final class BladeTrail {
         return new Vector3f(TIP).sub(HILT).mul(style.reach()).add(HILT);
     }
 
-    private static void add(ArrayDeque<Sample> trail, Vec3 base, Vec3 tip, Style style) {
+    /** Records a sample if the tip is really cutting; returns whether it did. */
+    private static boolean add(Trail trail, Vec3 base, Vec3 tip, Vec3 rel, Style style) {
         long now = System.nanoTime();
-        trail.addLast(new Sample(base, tip, now, style.rgb(), style.life()));
         prune(trail, now);
+        boolean fast = false;
+        if (trail.lastTip != null && now > trail.lastT) {
+            double dt = (now - trail.lastT) / 1.0E9;
+            fast = dt < 0.1 && rel.distanceTo(trail.lastTip) / dt > trail.minSpeed;
+        }
+        trail.lastTip = rel;
+        trail.lastT = now;
+        if (!fast) {
+            trail.cut = true;
+            return false;
+        }
+        trail.addLast(new Sample(base, tip, now, style.rgb(), style.life(), !trail.cut));
+        trail.cut = false;
+        return true;
+    }
+
+    /** The whip's rope draws its own ribbon from its last links (see WhipRope). */
+    static void addRope(AbstractClientPlayer p, Vec3 base, Vec3 tip, Vec3 rel, Style style) {
+        add(WORLD.computeIfAbsent(p, k -> new Trail(MIN_SPEED)), base, tip, rel, style);
     }
 
     private static void prune(ArrayDeque<Sample> trail, long now) {
@@ -268,13 +349,14 @@ public final class BladeTrail {
     public static void renderWorld(PoseStack pose, MultiBufferSource buffers, Vec3 cam) {
         long now = System.nanoTime();
         VertexConsumer vc = null;
-        for (Iterator<Map.Entry<AbstractClientPlayer, ArrayDeque<Sample>>> it = WORLD.entrySet().iterator(); it.hasNext(); ) {
-            ArrayDeque<Sample> trail = it.next().getValue();
+        for (Iterator<Map.Entry<AbstractClientPlayer, Trail>> it = WORLD.entrySet().iterator(); it.hasNext(); ) {
+            Trail trail = it.next().getValue();
             prune(trail, now);
             if (trail.size() < 2) continue;
             if (vc == null) vc = buffers.getBuffer(RenderType.eyes(TEX));
             ribbon(vc, pose.last(), trail, cam, now);
         }
+        WhipRope.render(pose, buffers, cam);
     }
 
     /** The first-person trail, in hand space (identity pose), drawn with the hand. */
@@ -290,7 +372,7 @@ public final class BladeTrail {
         Sample prev = null;
         for (Sample s : trail) {
             float r = ((s.rgb() >> 16) & 0xFF) / 255F, g = ((s.rgb() >> 8) & 0xFF) / 255F, b = (s.rgb() & 0xFF) / 255F;
-            if (prev != null) {
+            if (prev != null && s.joined()) {
                 float k0 = fade(prev, now), k1 = fade(s, now);
                 Vec3 b0 = prev.base().subtract(off), t0 = prev.tip().subtract(off);
                 Vec3 b1 = s.base().subtract(off), t1 = s.tip().subtract(off);

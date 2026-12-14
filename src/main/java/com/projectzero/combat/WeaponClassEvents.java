@@ -90,7 +90,7 @@ public final class WeaponClassEvents {
         AttributeInstance inst = player.getAttribute(Attributes.ENTITY_INTERACTION_RANGE);
         if (inst == null) return;
         inst.removeModifier(REACH_MODIFIER_ID);
-        WeaponClass wc = WeaponClassRules.classify(player.getMainHandItem(), WeaponFeelRules.attackSpeed(player));
+        WeaponClass wc = WeaponClassRules.forPlayer(player);
         if (wc == null) return;
         double bonus = WeaponClassRules.reachBonus(wc);
         if (bonus > 0.0) {

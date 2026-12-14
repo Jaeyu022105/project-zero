@@ -227,7 +227,6 @@ public final class ModCreativeTabs {
                         output.accept(ModItems.IRON_RAPIER.get());
                         output.accept(ModItems.IRON_SPEAR.get());
                         output.accept(ModItems.IRON_GREATSWORD.get());
-                        output.accept(ModItems.IRON_GAUNTLET.get());
                         output.accept(ModItems.IRON_GREAT_AXE.get());
                         output.accept(ModItems.IRON_SCYTHE.get());
                         output.accept(ModItems.LEATHER_WHIP.get());

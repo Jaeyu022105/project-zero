@@ -123,7 +123,7 @@ public final class TowerEvents {
         if (!sLevel.getBlockState(pos).is(ModNature.THORNWOOD_THORNS.get())) return;
         if (!isActiveBriarholdBramble(sLevel, pos)) return;
 
-        WeaponClass wc = WeaponClassRules.classify(player.getMainHandItem(), WeaponFeelRules.attackSpeed(player));
+        WeaponClass wc = WeaponClassRules.forPlayer(player);
         if (DamageTag.physicalFor(wc) != DamageTag.SLASH) return;
 
         // Cut a clean vertical gap (the clicked block + 1 above/below) so the player slices through the bramble wall.

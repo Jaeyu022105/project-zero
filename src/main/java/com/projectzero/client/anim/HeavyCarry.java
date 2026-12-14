@@ -25,7 +25,7 @@ public enum HeavyCarry {
 
     public static HeavyCarry of(Player player) {
         if (player == null || player.isUsingItem() || player.isPassenger()) return NONE;
-        WeaponClass wc = WeaponClassRules.classify(player.getMainHandItem(), WeaponFeelRules.attackSpeed(player));
+        WeaponClass wc = WeaponClassRules.forPlayer(player);
         if (!WeaponClassRules.isHeavyBlade(wc)) return NONE;
         if (ClientSkillVisuals.find(player.getId(), ClientSkillVisuals.Kind.ANIM) != null) return NONE;
         if (ClientGuardHandler.isGuarding() || ClientDodgeHandler.isRolling()) return NONE;

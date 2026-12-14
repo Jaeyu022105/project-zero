@@ -41,6 +41,15 @@ public final class EquipmentService {
         ModNetwork.sendToTrackingAndSelf(player, wornGearPacket(player));
     }
 
+    /** True if {@code player} has anything in a gauntlets gear slot. */
+    public static boolean wearsGauntlets(Player player) {
+        PlayerAccessories acc = get(player);
+        for (int i = 0; i < PlayerAccessories.ACTIVE_SLOTS; i++) {
+            if (PlayerAccessories.SLOT_LAYOUT[i] == AccessorySlotType.GAUNTLETS && !acc.get(i).isEmpty()) return true;
+        }
+        return false;
+    }
+
     /** What {@code player} visibly wears, for the client render layers. */
     public static SyncWornGearPacket wornGearPacket(Player player) {
         PlayerAccessories acc = get(player);

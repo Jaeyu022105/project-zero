@@ -66,7 +66,7 @@ public final class GrandmasterEvents {
 
         // 1. Apply Martial Sum unarmed & staff damage bonus and slow practice XP on hit.
         if (event.getSource().getEntity() instanceof ServerPlayer attacker) {
-            WeaponClass wc = WeaponClassRules.classify(attacker.getMainHandItem(), WeaponFeelRules.attackSpeed(attacker));
+            WeaponClass wc = WeaponClassRules.forPlayer(attacker);
             if (wc == WeaponClass.FIST || wc == WeaponClass.GAUNTLET || wc == WeaponClass.STAFF || wc == WeaponClass.SPEAR) {
                 double mult = GrandmasterService.unarmedStaffDamageMultiplier(attacker);
                 if (mult > 1.0001) {

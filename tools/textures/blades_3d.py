@@ -503,6 +503,20 @@ def leather_whip():
     return out
 
 
+def leather_whip_handle():
+    """What the hand holds: the handle and the first links of the thong. The rest of the thong is a
+    live rope drawn by the game (client/anim/WhipRope.java) that trails on the ground and lifts into the
+    lash (owner playtest 2026-12-14: the whip looked stiff)."""
+    out = grip(2.0, 9.0, 0.6, "c", "c2", bands=4)
+    out += [cbox(8, 1.0, 2.0, 0.8, 0.8, "d"), cbox(8, 9.0, 9.8, 0.75, 0.75, "d2")]
+    y = 9.8
+    for i in range(2):
+        hw = 0.48 - i * 0.012
+        out.append(box((8 - hw, y, 8 - hw), (8 + hw, y + 0.78, 8 + hw), "a" if i % 2 else "b"))
+        y += 0.72
+    return out
+
+
 def iron_warhammer():
     """A war maul: a long haft and a square iron head, one face flat and one a short spike."""
     out = [cbox(8, -12.0, 24.0, 0.62, 0.62, "a"), cbox(8, -12.0, 24.0, 0.32, 0.68, "a2")]
@@ -566,7 +580,6 @@ DESIGNS = {
     "iron_spear": (iron_spear, "projectzero", SPEAR_DISPLAY),
     "iron_greatsword": (iron_greatsword, "projectzero", GREAT_DISPLAY),
     # Basic forged weapons for the remaining classes, so every moveset can be tested (owner 2026-12-14).
-    "iron_gauntlet": (iron_gauntlet, "projectzero", SWORD_DISPLAY),
     "iron_great_axe": (iron_great_axe, "projectzero", SPEAR_DISPLAY),
     "iron_scythe": (iron_scythe, "projectzero", SPEAR_DISPLAY),
     "leather_whip": (leather_whip, "projectzero", SWORD_DISPLAY),
@@ -599,6 +612,21 @@ def main():
             "textures": {"parts": f"projectzero:item/blades/{name}", "particle": f"projectzero:item/blades/{name}"},
             "elements": els, "display": display})
         print(f"{name}: {len(els)} cubes")
+    # The whip: the coiled look in the inventory, on the ground and in frames; only the handle in the hand
+    # (the thong is the live rope). Same texture sheet.
+    tex = "projectzero:item/blades/leather_whip"
+    write(model_path("leather_whip_coiled", "projectzero"), {
+        "credit": "Project Zero, our own design (tools/textures/blades_3d.py)",
+        "texture_size": [16, 16], "gui_light": "front", "textures": {"parts": tex, "particle": tex},
+        "elements": leather_whip(), "display": SWORD_DISPLAY})
+    write(model_path("leather_whip_handle", "projectzero"), {
+        "credit": "Project Zero, our own design (tools/textures/blades_3d.py)",
+        "texture_size": [16, 16], "gui_light": "front", "textures": {"parts": tex, "particle": tex},
+        "elements": leather_whip_handle(), "display": SWORD_DISPLAY})
+    write(model_path("leather_whip", "projectzero"), {
+        "loader": "forge:separate_transforms",
+        "base": {"parent": "projectzero:item/leather_whip_handle"},
+        "perspectives": {k: {"parent": "projectzero:item/leather_whip_coiled"} for k in ("gui", "fixed", "ground")}})
     if "--preview" in sys.argv:
         preview(sys.argv[sys.argv.index("--preview") + 1])
 

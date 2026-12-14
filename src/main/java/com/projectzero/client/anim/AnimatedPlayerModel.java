@@ -81,9 +81,41 @@ public class AnimatedPlayerModel extends PlayerModel<AbstractClientPlayer> {
         applyHeavyCarry(player, keys == null && !vanillaShieldBlock, left);
         applyHunterShieldGuard(player, v, partial);
         applyBountySlipHold(player);
+        attachHips();
         copySkins();
         applyJoints();
-        if (isBlade(player.getMainHandItem())) BladeTrail.recordWorld(this, player, partial);
+        // Slash ribbons only while actually attacking (not idle, walking or switching items); the whip's rope
+        // keeps simulating either way and draws its own ribbon when lashing.
+        boolean slashing = keys != null && (v == null || MeleeAttackClient.isWeaponAnimation(v));
+        if (WhipRope.isWhip(player.getMainHandItem())) WhipRope.recordWorld(this, player, partial, slashing);
+        else if (slashing && isBlade(player.getMainHandItem())) BladeTrail.recordWorld(this, player, partial);
+    }
+
+    /**
+     * A Minecraft body has no hips: the torso turns round its neck pivot while the legs hang from fixed
+     * points, so a strong lean or twist pulls the bottom of the torso off the legs (owner playtest
+     * 2026-12-14). Here the legs are re-hung from the torso's own bottom corners every frame, and if the
+     * torso has lifted above the legs it is lowered (with the head and arms) until they meet again.
+     * Overlap (the stride bob pushing the torso down) is left alone, it reads as the hips giving.
+     */
+    private void attachHips() {
+        org.joml.Matrix3f r = new org.joml.Matrix3f().rotationZYX(body.zRot, body.yRot, body.xRot);
+        org.joml.Vector3f bottom = r.transform(new org.joml.Vector3f(0F, 12F, 0F));
+        float legTop = Math.min(rightLeg.y, leftLeg.y);
+        float gap = legTop - (body.y + bottom.y);
+        if (gap > 0.01F) {
+            body.y += gap;
+            head.y += gap;
+            hat.y += gap;
+            rightArm.y += gap;
+            leftArm.y += gap;
+        }
+        org.joml.Vector3f rh = r.transform(new org.joml.Vector3f(-1.9F, 12F, 0F));
+        org.joml.Vector3f lh = r.transform(new org.joml.Vector3f(1.9F, 12F, 0F));
+        rightLeg.x = body.x + rh.x;
+        rightLeg.z = body.z + rh.z;
+        leftLeg.x = body.x + lh.x;
+        leftLeg.z = body.z + lh.z;
     }
 
     /** Smoothed blend into the heavy-blade carry stances, per player: {rest weight, drag weight}. */

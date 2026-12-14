@@ -81,7 +81,7 @@ public final class ParryRules {
     /** True when {@code player} is holding a two-handed heavy weapon with no shield (flat-blade guard). */
     public static boolean isFlatBladeGuard(Player player) {
         if (ShieldRules.activeShieldKind(player) != null) return false;
-        WeaponClass wc = WeaponClassRules.classify(player.getMainHandItem(), WeaponFeelRules.attackSpeed(player));
+        WeaponClass wc = WeaponClassRules.forPlayer(player);
         return WeaponClassRules.isHeavyBlade(wc);
     }
 

@@ -310,8 +310,9 @@ public final class PlayerAnimEvents {
         mc.getEntityRenderDispatcher().getItemInHandRenderer().renderItem(player, stack,
                 i > 0 ? ItemDisplayContext.FIRST_PERSON_RIGHT_HAND : ItemDisplayContext.FIRST_PERSON_LEFT_HAND,
                 i < 0, pose, event.getMultiBufferSource(), event.getPackedLight());
-        if (keys != null && AnimatedPlayerModel.isBlade(stack)) BladeTrail.recordHand(pose, player, stack, i < 0);
-        else if (AnimatedPlayerModel.isBlade(stack)) BladeTrail.idleHand(pose, player, stack, i < 0);
+        boolean slashing = keys != null && (v == null || MeleeAttackClient.isWeaponAnimation(v));
+        if (WhipRope.isWhip(stack)) WhipRope.recordHand(pose, player, stack, i < 0, slashing);
+        else if (slashing && AnimatedPlayerModel.isBlade(stack)) BladeTrail.recordHand(pose, player, stack, i < 0);
         pose.popPose();
         BladeTrail.renderHand(event.getMultiBufferSource());
     }

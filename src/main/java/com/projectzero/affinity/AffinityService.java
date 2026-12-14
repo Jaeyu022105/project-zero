@@ -102,7 +102,7 @@ public final class AffinityService {
         BossAffinity.Element skillEl = BossAffinity.activeElement();
         if (skillCaster != null && skillEl != null && attacker == skillCaster) {
             if (skillEl == BossAffinity.Element.PHYSICAL) {
-                WeaponClass wc = WeaponClassRules.classify(skillCaster.getMainHandItem(), WeaponFeelRules.attackSpeed(skillCaster));
+                WeaponClass wc = WeaponClassRules.forPlayer(skillCaster);
                 tags.add(DamageTag.physicalFor(wc));
             } else {
                 DamageTag mapped = mapBossElement(skillEl);
@@ -124,7 +124,7 @@ public final class AffinityService {
             if (ShieldRules.isBashHitThisTick(target)) {
                 tags.add(DamageTag.BLUNT);
             } else {
-                WeaponClass wc = WeaponClassRules.classify(player.getMainHandItem(), WeaponFeelRules.attackSpeed(player));
+                WeaponClass wc = WeaponClassRules.forPlayer(player);
                 tags.add(DamageTag.physicalFor(wc));
                 DamageTag oil = activeOilElement(player.getMainHandItem(), player.level().getGameTime());
                 if (oil != null) tags.add(oil);

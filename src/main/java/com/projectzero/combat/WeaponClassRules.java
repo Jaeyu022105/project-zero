@@ -120,6 +120,23 @@ public final class WeaponClassRules {
         return resolve(stack, 4.0) != null;
     }
 
+    /**
+     * The class {@code player} fights with right now: the main-hand item, except that an empty hand in
+     * worn gauntlets (gear GAUNTLETS slot) fights as {@link WeaponClass#GAUNTLET}, not a bare fist.
+     * Gauntlets are worn gear, never held like a sword (owner playtest 2026-12-14).
+     */
+    public static @Nullable WeaponClass forPlayer(Player player) {
+        ItemStack held = player.getMainHandItem();
+        if (held.isEmpty() && wearsGauntlets(player)) return WeaponClass.GAUNTLET;
+        return classify(held, WeaponFeelRules.attackSpeed(player));
+    }
+
+    /** Worn gauntlets: the server reads the gear slots, the client the synced worn-gear copy. */
+    public static boolean wearsGauntlets(Player player) {
+        if (player.level().isClientSide()) return com.projectzero.client.ClientWornGear.gauntlets(player.getId()) != null;
+        return com.projectzero.equipment.EquipmentService.wearsGauntlets(player);
+    }
+
     /** Classifies {@code stack} using item tags first, then type/attack-speed fallback. Returns null if non-melee. */
     public static @Nullable WeaponClass classify(ItemStack stack, double attackSpeed) {
         Resolution res = resolve(stack, attackSpeed);
