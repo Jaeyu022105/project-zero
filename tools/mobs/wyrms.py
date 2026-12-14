@@ -101,7 +101,8 @@ SERPENT = dict(
              plate=((48, 128, 132), (80, 168, 170), (26, 86, 92)), membrane=((70, 170, 172), (130, 214, 210), (40, 120, 126)),
              horn=((210, 196, 150), (240, 228, 186), (150, 136, 96)), claw=((200, 190, 150), (230, 222, 186), (140, 130, 96)),
              eye=((120, 240, 255), (230, 255, 255), (0, 60, 90)), whisker=((236, 230, 200), (255, 252, 230), (180, 170, 140)),
-             arc=((90, 230, 255), (200, 250, 255), (40, 160, 220))),
+             arc=((90, 230, 255), (200, 250, 255), (40, 160, 220)),
+             scale=((150, 196, 192), (196, 226, 222), (104, 150, 150))),
     pattern="scale")
 
 
@@ -474,6 +475,14 @@ def build_serpent_head():
     root = Part("root")
     head = root.add(Part("head", (0, 16, 0), (0, 0, 0)))
     head.box("hide", -4, -4, -7, 8, 7, 8)                 # skull
+    head.box("hide", -3.2, -4.6, -6.5, 6.4, 0.6, 7)       # rounded crown
+    head.box("hide", -4.6, -3.2, -6.0, 9.2, 5.0, 6)       # rounded sides
+    head.box("hide", -4.4, -4.2, 0.5, 8.8, 8.6, 3.0)      # neck collar that meets the first link
+    head.box("scale", -4.8, -3.6, 0.8, 0.6, 5.0, 2.4)
+    head.box("scale", 4.2, -3.6, 0.8, 0.6, 5.0, 2.4, True)
+    for k in range(3):                                    # snout scales
+        head.box("plate", -2.2, -3.2, -15.5 + k * 2.6, 4.4, 0.7, 1.8)
+    head.box("plate", -3.4, 0.6, -15.8, 6.8, 0.8, 9.6)    # upper lip line
     head.box("hide", -4.4, -3.0, -4, 8.8, 5.0, 4.6)       # cheeks
     head.box("hide", -2.8, -2.6, -14, 5.6, 4.6, 7.5)      # long snout
     head.box("hide", -2.3, -2.2, -16.4, 4.6, 3.6, 2.6)
@@ -510,20 +519,40 @@ def build_serpent_head():
 
 
 def build_serpent_segment():
+    """One body link, round in section (stacked boxes step the corners off), shingled scale rows along
+    the back and flanks, belly scutes, and a collar at the front that tucks under the link ahead so the
+    chain reads as one body with no gaps."""
     root = Part("root")
     seg = root.add(Part("segment", (0, 16, 0), (0, 0, 0)))
-    seg.box("hide", -5, -5, -7, 10, 10, 14)            # round the chain: a full core and a narrower sleeve
-    seg.box("hide", -4, -4, -10.5, 8, 8, 21)
-    seg.box("hide", -5.5, -3.5, -5, 11, 7, 10)         # side swell
-    seg.box("belly", -3.5, 4.4, -9.5, 7, 1.4, 19)
-    seg.box("arc", -0.6, -5.4, -9.5, 1.2, 0.6, 19)
-    for k in range(3):
-        seg.box("plate", -2.2, -5.6, -8 + k * 6, 4.4, 0.8, 3.4)
-    fin = seg.add(Part("fin", (0, -5.2, -6), (-0.2, 0, 0)))
+    seg.box("hide", -4.0, -5.0, -10.5, 8, 10, 21)          # round section: tall core
+    seg.box("hide", -5.0, -4.0, -10.0, 10, 8, 20)          # wide core
+    seg.box("hide", -5.5, -3.0, -6.0, 11, 6, 12)           # side swell at mid-link
+    seg.box("hide", -3.0, -5.6, -9.0, 6, 0.6, 18)          # rounded back crown
+    seg.box("bone", -3.6, -4.4, -13.0, 7.2, 8.4, 3.0) # collar tucked under the link ahead
+    seg.box("belly", -3.6, 4.4, -10.0, 7.2, 1.2, 20)
+    for k in range(5):                                      # belly scutes: overlapping bands
+        seg.box("belly", -3.9, 4.9, -9.6 + k * 4.0, 7.8, 0.8, 2.6)
+    for k in range(4):                                      # shingled back scales, each lifting at its rear edge
+        z = -9.5 + k * 5.0
+        seg.box("plate", -3.2, -6.0, z, 6.4, 0.7, 4.2)
+        seg.box("plate", -2.0, -6.5, z + 1.0, 4.0, 0.6, 2.6)
+    for side, sgn in (("left", 1), ("right", -1)):
+        m = side == "right"
+        x = 5.3 if sgn > 0 else -5.9
+        for k in range(3):                                  # flank scale rows above and below the swell
+            z = -9.0 + k * 6.5
+            seg.box("scale", x, -3.6, z, 0.6, 2.2, 5.0, m)
+            seg.box("scale", x, 1.4, z + 2.0, 0.6, 2.0, 5.0, m)
+        seg.box("arc", (4.9 if sgn > 0 else -5.5), -0.6, -9.0, 0.6, 1.2, 18, m)   # lateral glow line
+    seg.box("arc", -0.6, -6.9, -9.0, 1.2, 0.5, 18)
+    fin = seg.add(Part("fin", (0, -6.0, -7), (-0.2, 0, 0)))
     fin.box("membrane", -0.03, -5.0, 0, 0.06, 5.0, 14.0)
-    for side, s in (("left", 1), ("right", -1)):
-        rib = seg.add(Part(f"{side}_ribbon", (s * 5.0, -1.0, -4), (0, s * 0.5, s * -0.25)))
-        rib.box("membrane", -0.03, -1.2, 0, 0.06, 2.4, 9.0, side == "right")
+    for k in range(3):                                      # fin rays
+        fin.box("horn", -0.3, -5.2 + k * 0.6, 1.0 + k * 4.5, 0.6, 5.2 - k * 1.2, 0.6)
+    for side, sgn in (("left", 1), ("right", -1)):
+        rib = seg.add(Part(f"{side}_ribbon", (sgn * 5.4, -0.5, -4), (0, sgn * 0.5, sgn * -0.25)))
+        rib.box("membrane", -0.03, -1.4, 0, 0.06, 2.8, 10.0, side == "right")
+        rib.box("horn", -0.25, -0.25, 0, 0.5, 0.5, 4.0, side == "right")
     return root
 
 
@@ -988,15 +1017,15 @@ def main():
     head, seg = build_serpent_head(), build_serpent_segment()
     hroot = Part("root")
     hroot.children = head.children + seg.children   # one texture for both layers
-    print("stormthread uv rows", pack(hroot, 128, 128))
+    print("stormthread uv rows", pack(hroot, 128, 256))
     TW, TH = TEX_W, TEX_H
-    globals()["TEX_W"], globals()["TEX_H"] = 128, 128
+    globals()["TEX_W"], globals()["TEX_H"] = 128, 256
     tex, glow = paint(hroot, SERPENT["pal"], "frost", 7)
     globals()["TEX_W"], globals()["TEX_H"] = TW, TH
     tex.save(TEXDIR / "stormthread_serpent.png")
     glow.save(TEXDIR / "stormthread_serpent_glow.png")
-    layers["createSerpentHead"] = java_layer(head, 128, 128)
-    layers["createSerpentSegment"] = java_layer(seg, 128, 128)
+    layers["createSerpentHead"] = java_layer(head, 128, 256)
+    layers["createSerpentSegment"] = java_layer(seg, 128, 256)
     if prev:
         render(head, tex, {}, view=(35, 15), size=(700, 600), scale=12.0, ground=False,
                center=np.array([0, 16, -6], float)).save(prev / "stormthread_head.png")
