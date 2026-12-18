@@ -109,7 +109,14 @@ public final class SettlementPlanner {
             public boolean isAllowedBiome(int x, int z) {
                 Holder<Biome> b = gen.getBiomeSource().getNoiseBiome(
                         QuartPos.fromBlock(x), QuartPos.fromBlock(68), QuartPos.fromBlock(z), rs.sampler());
-                return FrontierTownStructure.isAllowedTemperateBiome(b);
+                if (!FrontierTownStructure.isAllowedTemperateBiome(b)) return false;
+                // Biomes are 3D: on raised land the biome at y=68 can be a different one from the surface's
+                // (owner playtest 2026-12-18: Alderbrook stood among tsingy needles, likely this). Check the real surface too.
+                int surf = surfaceY(x, z);
+                if (Math.abs(surf - 68) < 8) return true;
+                Holder<Biome> top = gen.getBiomeSource().getNoiseBiome(
+                        QuartPos.fromBlock(x), QuartPos.fromBlock(surf + 1), QuartPos.fromBlock(z), rs.sampler());
+                return FrontierTownStructure.isAllowedTemperateBiome(top);
             }
         };
     }
@@ -189,6 +196,7 @@ public final class SettlementPlanner {
         int waterEdgeCount = 0;
         int deepWaterCount = 0;
         int disallowedBiomes = 0;
+        int outerDisallowed = 0;
         double slopeSum = 0.0;
         int maxDelta = 0;
 
@@ -214,8 +222,11 @@ public final class SettlementPlanner {
                 slopeSum += localSlope;
                 maxDelta = Math.max(maxDelta, Math.abs(h - cy));
                 if (localSlope <= 5) dryBuildable++;
-                if (Math.abs(dx) <= radius / 2 && Math.abs(dz) <= radius / 2 && !sampler.isAllowedBiome(wx, wz)) {
-                    disallowedBiomes++;
+                if (!sampler.isAllowedBiome(wx, wz)) {
+                    // Inner half decides suitability; the outskirts still cost score so a town isn't ringed by
+                    // tsingy or peaks it can't blend into.
+                    if (Math.abs(dx) <= radius / 2 && Math.abs(dz) <= radius / 2) disallowedBiomes++;
+                    else outerDisallowed++;
                 }
             }
         }
@@ -229,6 +240,7 @@ public final class SettlementPlanner {
                 + (1.0 - buildableFrac) * 140.0
                 + deepWaterCount * 120.0
                 + disallowedBiomes * 200.0
+                + outerDisallowed * 45.0
                 + Math.max(0, maxDelta - 14) * 3.5
                 - (hasWater ? 24.0 : 0.0);
         return new SiteScore(score, suitable, hasWater, cy, avgSlope);

@@ -62,6 +62,13 @@ public final class SettlementBuilder {
         int gates = clearAncientGates(level, plan);
         if (gates > 0) ProjectZero.LOGGER.info("Removed {} ancient gate(s) from the site of '{}'", gates, townName);
 
+        // 0c. Rock features that generated here before the town was planned (the spawn area's chunks exist before the
+        //     server starts) stand up through streets and yards: tsingy needles, spires, boulders (owner playtest
+        //     2026-12-18, Alderbrook). Anything natural above the generator's own terrain surface was put there by a
+        //     feature, so it goes. Worldgen towns don't need this: those features now skip town areas (TownZones).
+        int rock = clearFeatureRock(level, plan, sampler);
+        if (rock > 0) ProjectZero.LOGGER.info("Cleared {} feature rock blocks from the site of '{}'", rock, townName);
+
         // 1. Place roads, bridges, market square, terraced farms, orchards, pens, hedges, lamps & benches
         SettlementTerrainBuilder.placeTerrainOverlay(level, plan, null);
 
@@ -80,6 +87,55 @@ public final class SettlementBuilder {
                 tier.tier(), townName, plan.squareCenter.toShortString(),
                 totalMs, plan.planTimeMs, plan.lots.size());
         return new BuildTiming(record, plan, totalMs);
+    }
+
+    /** How far above the ground feature rock is looked for (tsingy needles reach about 35 blocks). */
+    private static final int FEATURE_ROCK_SCAN = 48;
+
+    /**
+     * Removes natural rock that stands above the generator's terrain surface inside the town's area (its tiles and
+     * lot margins, as {@link SettlementVegetationGuard} protects them). The noise surface never includes features, so
+     * a block above it can only come from one. Vines and dripstone points on that rock go with it.
+     */
+    private static int clearFeatureRock(ServerLevel level, SettlementPlan plan, SettlementPlanner.TerrainSampler sampler) {
+        var full = plan.fullBounds();
+        java.util.List<int[]> margins = new java.util.ArrayList<>();
+        for (SettlementPlan.BuildingLot lot : plan.lots) {
+            var wb = lot.worldBounds();
+            margins.add(new int[]{wb.minX(), wb.minZ(), wb.maxX(), wb.maxZ()});
+        }
+        BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
+        var air = net.minecraft.world.level.block.Blocks.AIR.defaultBlockState();
+        int top = level.getMaxBuildHeight() - 1;
+        int removed = 0;
+        for (int wz = full.minZ(); wz <= full.maxZ(); wz++) {
+            for (int wx = full.minX(); wx <= full.maxX(); wx++) {
+                if (!SettlementVegetationGuard.isProtected(plan, margins, wx, wz)) continue;
+                int ground = plan.heightAt(wx, wz);
+                int y1 = Math.min(top, ground + FEATURE_ROCK_SCAN);
+                int natural = Integer.MIN_VALUE;
+                for (int y = ground + 1; y <= y1; y++) {
+                    m.set(wx, y, wz);
+                    if (!isFeatureRock(level.getBlockState(m))) continue;
+                    if (natural == Integer.MIN_VALUE) natural = sampler.surfaceY(wx, wz);
+                    if (y <= natural) continue;
+                    level.setBlock(m, air, net.minecraft.world.level.block.Block.UPDATE_CLIENTS);
+                    removed++;
+                }
+            }
+        }
+        return removed;
+    }
+
+    private static boolean isFeatureRock(net.minecraft.world.level.block.state.BlockState st) {
+        return st.is(net.minecraft.tags.BlockTags.BASE_STONE_OVERWORLD)
+                || st.is(net.minecraft.tags.BlockTags.TERRACOTTA)
+                || st.is(com.projectzero.registry.ModNature.LIMESTONE.get())
+                || st.is(net.minecraft.world.level.block.Blocks.POINTED_DRIPSTONE)
+                || st.is(net.minecraft.world.level.block.Blocks.CALCITE)
+                || st.is(net.minecraft.world.level.block.Blocks.SANDSTONE)
+                || st.is(net.minecraft.world.level.block.Blocks.MOSSY_COBBLESTONE)
+                || st.is(net.minecraft.world.level.block.Blocks.VINE);
     }
 
     /** Removes every gate rift (and an ancient gate's carved ring stones) standing on the town's footprint. */

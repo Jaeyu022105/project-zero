@@ -20,6 +20,8 @@ public final class ThornwoodFeature extends Feature<NoneFeatureConfiguration> {
 
     @Override
     public boolean place(FeaturePlaceContext<NoneFeatureConfiguration> ctx) {
+        // Stay out of towns (owner playtest 2026-12-18: tsingy needles grew up through Alderbrook).
+        if (com.projectzero.worldgen.civ.TownZones.touchesTown(ctx, ctx.origin(), 16)) return false;
         WorldGenLevel level = ctx.level();
         BlockPos origin = ctx.origin();
         if (!level.getBlockState(origin.below()).is(BlockTags.DIRT)) return false;
