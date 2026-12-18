@@ -1,0 +1,13 @@
+{
+  "type": "projectzero:landmark",
+  "templates": [
+    "rimewatch"
+  ],
+  "base": "median",
+  "max_relief": 7,
+  "blend": 8,
+  "biomes": "#projectzero:has_structure/rimewatch",
+  "step": "surface_structures",
+  "spawn_overrides": {},
+  "terrain_adaptation": "none"
+}

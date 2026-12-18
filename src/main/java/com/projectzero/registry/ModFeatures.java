@@ -53,6 +53,9 @@ public final class ModFeatures {
             FEATURES.register("termite_mound", com.projectzero.worldgen.TermiteMoundFeature::new);
     public static final RegistryObject<Feature<NoneFeatureConfiguration>> TSINGY =
             FEATURES.register("tsingy", com.projectzero.worldgen.TsingyFeature::new);
+    /** Sea stacks on cool coasts (DESIGN-DOCUMENT §15b). */
+    public static final RegistryObject<Feature<NoneFeatureConfiguration>> SEA_STACK =
+            FEATURES.register("sea_stack", com.projectzero.worldgen.SeaStackFeature::new);
     public static final RegistryObject<Feature<NoneFeatureConfiguration>> KARST_TOWER =
             FEATURES.register("karst_tower", com.projectzero.worldgen.KarstTowerFeature::new);
     /** Low limestone islets with sand coves in the Karst Tower Bay. */

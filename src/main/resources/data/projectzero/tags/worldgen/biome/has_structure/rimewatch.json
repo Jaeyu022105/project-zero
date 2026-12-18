@@ -1,0 +1,19 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:snowy_taiga",
+    "minecraft:snowy_plains",
+    "minecraft:grove",
+    "minecraft:taiga",
+    "minecraft:snowy_slopes",
+    "minecraft:old_growth_spruce_taiga",
+    {
+      "id": "projectzero:crystal_tundra",
+      "required": false
+    },
+    {
+      "id": "projectzero:cloud_forest",
+      "required": false
+    }
+  ]
+}

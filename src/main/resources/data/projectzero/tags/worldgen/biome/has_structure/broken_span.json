@@ -1,0 +1,30 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:meadow",
+    "minecraft:windswept_hills",
+    "minecraft:windswept_forest",
+    "minecraft:windswept_gravelly_hills",
+    "minecraft:taiga",
+    "minecraft:grove",
+    "minecraft:plains",
+    "minecraft:savanna_plateau",
+    "minecraft:old_growth_pine_taiga",
+    {
+      "id": "projectzero:sky_pillars",
+      "required": false
+    },
+    {
+      "id": "projectzero:skyfall_isles",
+      "required": false
+    },
+    {
+      "id": "projectzero:cloud_forest",
+      "required": false
+    },
+    {
+      "id": "projectzero:bloodmoon_steppe",
+      "required": false
+    }
+  ]
+}

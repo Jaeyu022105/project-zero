@@ -89,6 +89,7 @@ class Template:
         self.id, self.w, self.d, self.ymin, self.ymax = tid, w, d, ymin, ymax
         self.c = {}
         self.keep_below = True      # cells below y=0 that were never set keep the world's block
+        self.keep_all = False       # landmarks: every cell that was never set keeps the world's block
         self.markers = {}
         self.gate = []
 
@@ -185,7 +186,7 @@ class Template:
                 for x in range(self.w):
                     s = self.c.get((x, y, z))
                     if s is None:
-                        v = -1 if (y < 0 and self.keep_below) else 0
+                        v = -1 if (self.keep_all or (y < 0 and self.keep_below)) else 0
                     else:
                         v = idx(s)
                     if v == last:

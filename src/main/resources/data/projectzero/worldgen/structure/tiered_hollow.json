@@ -1,0 +1,13 @@
+{
+  "type": "projectzero:landmark",
+  "templates": [
+    "tiered_hollow"
+  ],
+  "base": "median",
+  "max_relief": 6,
+  "blend": 8,
+  "biomes": "#projectzero:has_structure/tiered_hollow",
+  "step": "surface_structures",
+  "spawn_overrides": {},
+  "terrain_adaptation": "none"
+}

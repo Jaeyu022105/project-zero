@@ -1,0 +1,27 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:plains",
+    "minecraft:forest",
+    "minecraft:birch_forest",
+    "minecraft:flower_forest",
+    "minecraft:meadow",
+    "minecraft:savanna",
+    {
+      "id": "projectzero:elderwood",
+      "required": false
+    },
+    {
+      "id": "projectzero:baobab_savanna",
+      "required": false
+    },
+    {
+      "id": "projectzero:spirit_bamboo",
+      "required": false
+    },
+    {
+      "id": "projectzero:capwood",
+      "required": false
+    }
+  ]
+}

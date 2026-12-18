@@ -1,0 +1,13 @@
+{
+  "type": "projectzero:landmark",
+  "templates": [
+    "broken_span"
+  ],
+  "base": "max",
+  "max_relief": 18,
+  "blend": 3,
+  "biomes": "#projectzero:has_structure/broken_span",
+  "step": "surface_structures",
+  "spawn_overrides": {},
+  "terrain_adaptation": "none"
+}

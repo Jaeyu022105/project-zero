@@ -4,7 +4,7 @@ Where the project stands against the plan, in one page. `DESIGN-DOCUMENT.md` is 
 
 **Every agent keeps this file current** (AGENTS.md §3): when you finish or start a piece of work, move it between the lists below, and when the owner adds to the plan, add a line to the plan log at the bottom in the same commit as the design doc change.
 
-Last updated: **2026-12-14**
+Last updated: **2026-12-18**
 
 ---
 
@@ -69,6 +69,7 @@ Last updated: **2026-12-14**
 - **Bloodmoon Steppe unique blocks [Built] 2026-11-29:** blood grass, blood fibre recipes and the Thornwood tree/building set, with crooked-tree worldgen and damaging thorns. **Mana Wastes unique blocks [Built] 2026-11-29:** light-4 mana glass and panes, a shard/sand mix smelted into glass, mana lamp, and bonemeal-spreading crystal moss/carpet registered for composting and placed in craters/on the ground. **Salt Mirror Flats [Built] 2026-11-29:** salt block and brick set, salt mining, preserved-meat recipe, brine reeds and woven baskets. **Spirit Bamboo Sea [Built] 2026-11-29:** harvestable culm block and bamboo building set, lotus patches and pink dye, light-13 lanterns in grove lanes.
 
 ## In progress
+- **Landmarks and sea stacks (Claude) [Implemented, build pending] 2026-12-18** (§15b): a landmark structure system for hand-designed wild builds, and three of them from the owner's reference set (the Tiered Hollow sunken garden, Rimewatch crag lookout, the Broken Span arcade wall), plus sea stacks on cool coasts. Terrain shaping and Tier 3-4 city looks are in a builder prompt.
 - **Lanterns out of doorways; varied crystal settings (Claude) [Implemented, build pending] 2026-12-14** (§16a): porch lanterns sit on the corner post and lamp posts keep clear of doors and paths; the town's Awakening Crystal stands on a pedestal, in a fountain, in a garden bed or among market stalls, picked per town.
 - **No gap between walls and roof (Claude) [Implemented, build pending] 2026-12-14** (§16a): town roofs no longer sit one block above the walls; the first roof course is closed with gable infill and an eave beam.
 - **Train stations rework (Claude) [Implemented, build pending] 2026-12-14** (§16f): Tier 1 country halt and Tier 2 old film-era brick terminal (clock tower, booking hall with two ticket windows, steam locomotive, tender and coaches), Tier 3-4 modern station (glass concourse, ticket machines, ticket office, fare gates, platform screen panels, overhead wires, two-car electric train). The guard asks for your ticket at the gate and walks you back if you sneak onto the platform. Old-era and modern staff uniforms. Needs a build and a fresh world. Round 2 (same day): train blocks (seats, tables, racks, sliding doors, ceiling lights, teak/white panels, windows, bogies, spoked wheels) and real coach/car interiors, long lots where the line runs into tunnels, ticket window fixed (blur, overlap) and the "No rail lines found" line search fixed. Round 3: the ride is a journey (moving scenery past the windows, walk the cars, destination generates meanwhile), track bed open on the far side, arrival exit fixed, towns spaced thousands of blocks apart by tier.
@@ -219,3 +220,4 @@ Additions and changes to the plan, newest last. One line each, with the design d
 - 2026-12-14: The Hunter's Road guide book (§27): a two-page in-game guide with chapters following the story acts and the progression road, entries that record the player's advancements, and a reward to claim for each (rewards proposed, owner to approve). Claude drew the art and wrote the chapter data and text; the code goes to Gemini.
 - 2026-12-14: Owner: stations look like old film stations (ticket sellers, real-looking trains, a gate NPC who asks for your ticket for this civilization) in lower tiers and like today's Japanese stations in advanced tiers (§16f).
 - 2026-12-18: Owner: players can always leave a dungeon break or sealed zone; the dome no longer traps anyone (§9).
+- 2026-12-18: Owner reference set for terraforming and building: learn from it and make our own versions (§15b). Landmarks (sunken garden, crag lookout, ruined arcade wall), sea stacks, and a builder prompt for river valleys, lakes, taller ranges and Tier 3-4 city looks.

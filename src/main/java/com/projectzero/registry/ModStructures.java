@@ -43,4 +43,9 @@ public final class ModStructures {
             TYPES.register("floor_tower", () -> () -> com.projectzero.towers.FloorTowerStructure.CODEC);
     public static final RegistryObject<StructurePieceType> FLOOR_TOWER_PIECE =
             PIECES.register("floor_tower", () -> (StructurePieceType) com.projectzero.towers.FloorTowerPiece::new);
+
+    public static final RegistryObject<StructureType<com.projectzero.worldgen.landmark.LandmarkStructure>> LANDMARK =
+            TYPES.register("landmark", () -> () -> com.projectzero.worldgen.landmark.LandmarkStructure.CODEC);
+    public static final RegistryObject<StructurePieceType> LANDMARK_PIECE =
+            PIECES.register("landmark", () -> (StructurePieceType) com.projectzero.worldgen.landmark.LandmarkPiece::new);
 }

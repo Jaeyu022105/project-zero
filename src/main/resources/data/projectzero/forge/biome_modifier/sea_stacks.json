@@ -1,0 +1,6 @@
+{
+  "type": "forge:add_features",
+  "biomes": "#projectzero:has_sea_stacks",
+  "features": "projectzero:sea_stack",
+  "step": "local_modifications"
+}

@@ -276,7 +276,7 @@ public final class StationTemplate {
     }
 
     /** Parses {@code minecraft:name[key=value,...]}; unknown blocks become air, unknown properties are skipped. */
-    static BlockState parseState(String s) {
+    public static BlockState parseState(String s) {
         String name = s;
         String props = "";
         int br = s.indexOf('[');
