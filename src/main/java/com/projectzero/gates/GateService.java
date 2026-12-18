@@ -767,12 +767,6 @@ public final class GateService {
             return;
         }
 
-        if (SealedZoneService.isTrappedInSealedZone(player)) {
-            SystemNotices.system(player, NoticeType.WARNING, Component.literal("SEALED ZONE"),
-                    Component.literal("You cannot enter a Gate while trapped inside a Sealed Zone.")
-                            .withStyle(ChatFormatting.WHITE), null);
-            return;
-        }
 
         if (!(player.level().getBlockEntity(pos) instanceof GateBlockEntity touchedBe)) return;
         BlockPos anchorPos = touchedBe.anchorPos();
@@ -987,11 +981,6 @@ public final class GateService {
     }
 
     public static void returnFromDungeon(ServerPlayer player) {
-        if (SealedZoneService.isTrappedInSealedZone(player)) {
-            SystemNotices.system(player, NoticeType.WARNING, Component.literal("SEALED ZONE"),
-                    Component.literal("Return rifts cannot breach a Sealed Zone.").withStyle(ChatFormatting.WHITE), null);
-            return;
-        }
         MinecraftServer server = player.getServer();
         if (server == null) return;
         int prevSlot = player.getPersistentData().contains(ACTIVE_SLOT_KEY)

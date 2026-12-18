@@ -1,25 +1,18 @@
 package com.projectzero.gates;
 
 import com.projectzero.ProjectZero;
-import com.projectzero.ui.NoticeType;
-import com.projectzero.ui.SystemNotices;
-import net.minecraft.ChatFormatting;
-import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.Mob;
 import net.minecraftforge.event.RegisterCommandsEvent;
 import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.event.entity.EntityTeleportEvent;
-import net.minecraftforge.event.entity.EntityTravelToDimensionEvent;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.event.server.ServerStoppedEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
-/** Server-side Forge event hooks for Sealed Zones: ticking, teleport blocking, death release, sync, and commands. */
+/** Server-side Forge event hooks for Sealed Zones: ticking, death release, sync, and commands. */
 @Mod.EventBusSubscriber(modid = ProjectZero.MOD_ID, bus = Mod.EventBusSubscriber.Bus.FORGE)
 public final class SealedZoneEvents {
     private SealedZoneEvents() {}
@@ -31,47 +24,9 @@ public final class SealedZoneEvents {
         }
     }
 
-    @SubscribeEvent
-    public static void onEnderPearl(EntityTeleportEvent.EnderPearl event) {
-        ServerPlayer player = event.getPlayer();
-        if (player == null || player.level().isClientSide()) return;
-        SealedZoneSavedData.SealedZone zone = SealedZoneService.trappedZoneOf(player);
-        if (zone != null && !SealedZoneRules.isInsideDome(zone.center, zone.radius, event.getTargetX(), event.getTargetY(), event.getTargetZ())) {
-            event.setCanceled(true);
-            SystemNotices.system(player, NoticeType.WARNING, Component.literal("SEALED ZONE"),
-                    Component.literal("Ender Pearls cannot breach a Sealed Zone dome.").withStyle(ChatFormatting.WHITE), null);
-        }
-    }
-
-    @SubscribeEvent
-    public static void onChorusFruit(EntityTeleportEvent.ChorusFruit event) {
-        if (!(event.getEntity() instanceof ServerPlayer player) || player.level().isClientSide()) return;
-        SealedZoneSavedData.SealedZone zone = SealedZoneService.trappedZoneOf(player);
-        if (zone != null && !SealedZoneRules.isInsideDome(zone.center, zone.radius, event.getTargetX(), event.getTargetY(), event.getTargetZ())) {
-            event.setCanceled(true);
-            SystemNotices.system(player, NoticeType.WARNING, Component.literal("SEALED ZONE"),
-                    Component.literal("Chorus Fruit cannot breach a Sealed Zone dome.").withStyle(ChatFormatting.WHITE), null);
-        }
-    }
-
-    @SubscribeEvent
-    public static void onTravelToDimension(EntityTravelToDimensionEvent event) {
-        Entity entity = event.getEntity();
-        if (entity.level().isClientSide()) return;
-
-        if (entity instanceof ServerPlayer player && SealedZoneService.isTrappedInSealedZone(player)) {
-            event.setCanceled(true);
-            SealedZoneService.notifyDimensionBlocked(player);
-            return;
-        }
-        for (Entity passenger : entity.getIndirectPassengers()) {
-            if (passenger instanceof ServerPlayer rider && SealedZoneService.isTrappedInSealedZone(rider)) {
-                event.setCanceled(true);
-                SealedZoneService.notifyDimensionBlocked(rider);
-                return;
-            }
-        }
-    }
+    // Ender pearls, chorus fruit and dimension travel used to be cancelled here so the dome trapped
+    // players. Jaime (2026-12-18): players must be able to leave a break, so nothing is blocked now.
+    // Leaving the dome on foot drops a player from playersInside (SealedZoneService.tickServerLevel).
 
     @SubscribeEvent
     public static void onDeath(LivingDeathEvent event) {

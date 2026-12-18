@@ -20,6 +20,8 @@ public class BoulderFeature extends Feature<BlockStateConfiguration> {
 
     @Override
     public boolean place(FeaturePlaceContext<BlockStateConfiguration> ctx) {
+        // Stay out of towns (owner playtest 2026-12-18: tsingy needles grew up through Alderbrook).
+        if (com.projectzero.worldgen.civ.TownZones.touchesTown(ctx, ctx.origin(), 16)) return false;
         WorldGenLevel level = ctx.level();
         RandomSource r = ctx.random();
         BlockPos origin = ctx.origin();

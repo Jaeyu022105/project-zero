@@ -112,6 +112,8 @@ public class GiantBambooFeature extends Feature<NoneFeatureConfiguration> {
 
     @Override
     public boolean place(FeaturePlaceContext<NoneFeatureConfiguration> ctx) {
+        // Stay out of towns (owner playtest 2026-12-18: tsingy needles grew up through Alderbrook).
+        if (com.projectzero.worldgen.civ.TownZones.touchesTown(ctx, ctx.origin(), 16)) return false;
         WorldGenLevel level = ctx.level();
         init(level.getSeed());
         BiomeCheck biome = new BiomeCheck(ctx);

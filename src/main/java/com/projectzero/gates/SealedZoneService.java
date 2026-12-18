@@ -52,7 +52,8 @@ import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Server-authoritative manager for Sealed Zones (open-world domes, DESIGN-DOCUMENT.md §9).
- * Handles limits, warning shimmer, dome sealing, pushback/teleport containment, and client sync.
+ * Handles limits, warning shimmer, dome sealing, and client sync. The dome does not trap anyone:
+ * players can walk, pearl, waypoint or change dimension out at any time (Jaime, 2026-12-18).
  */
 public final class SealedZoneService {
     private SealedZoneService() {}
@@ -64,7 +65,6 @@ public final class SealedZoneService {
     private static final int BOSS_CHECK_INTERVAL_TICKS = 100;
     private static final int BOSS_UNLOADED_TIMEOUT_TICKS = 1200;
 
-    private static final Map<UUID, Long> PUSH_NOTICE_COOLDOWN = new ConcurrentHashMap<>();
     private static final Map<UUID, Long> DIM_NOTICE_COOLDOWN = new ConcurrentHashMap<>();
     private static final Map<UUID, BlockPos> BOSS_LAST_POS = new ConcurrentHashMap<>();
     private static final Map<UUID, Integer> BOSS_MISSING_TICKS = new ConcurrentHashMap<>();
@@ -135,7 +135,7 @@ public final class SealedZoneService {
         Component body = Component.literal("A ")
                 .withStyle(ChatFormatting.WHITE)
                 .append(Component.literal(rank.name() + "-Rank Sealed Zone").withStyle(rank.chatColor(), ChatFormatting.BOLD))
-                .append(Component.literal(" is closing in " + (SealedZoneRules.WARNING_TICKS / 20) + "s! Leave the dome now or be trapped inside.")
+                .append(Component.literal(" is closing in " + (SealedZoneRules.WARNING_TICKS / 20) + "s! Inside, mana goes dead and monsters rise in waves.")
                         .withStyle(ChatFormatting.WHITE));
         for (ServerPlayer p : level.players()) {
             if (SealedZoneRules.horizontalDistance(center, p.getX(), p.getZ()) <= radius + SealedZoneRules.WARNING_NOTIFY_MARGIN) {
@@ -147,7 +147,7 @@ public final class SealedZoneService {
         return zone;
     }
 
-    /** True if {@code player} is currently trapped inside any SEALED zone in their current dimension. */
+    /** True if {@code player} is currently standing inside a SEALED zone (mana-dead ground). Never blocks leaving. */
     public static boolean isTrappedInSealedZone(ServerPlayer player) {
         return trappedZoneOf(player) != null;
     }
@@ -341,7 +341,7 @@ public final class SealedZoneService {
                             p.connection.send(new ClientboundSetTitleTextPacket(
                                     Component.literal("SEALED ZONE").withStyle(z.rank.chatColor(), ChatFormatting.BOLD)));
                             p.connection.send(new ClientboundSetSubtitleTextPacket(
-                                    Component.literal("The dome has closed — slay the boss to escape").withStyle(ChatFormatting.GRAY)));
+                                    Component.literal("The dome has closed. Slay the boss to lift it").withStyle(ChatFormatting.GRAY)));
                             p.level().playSound(null, p.blockPosition(), SoundEvents.END_PORTAL_SPAWN, SoundSource.AMBIENT, 0.9F, 0.7F);
                         }
                     }
@@ -356,10 +356,14 @@ public final class SealedZoneService {
                         if (z.playersInside.add(p.getUUID())) {
                             dirty = true;
                             SystemNotices.system(p, NoticeType.WARNING, Component.literal("SEALED ZONE"),
-                                    Component.literal("You crossed into a Sealed Zone. The dome will not let you leave.").withStyle(ChatFormatting.WHITE), null);
+                                    Component.literal("You crossed into a Sealed Zone. Mana is dead inside; slay the boss to lift the dome.").withStyle(ChatFormatting.WHITE), null);
                         }
-                    } else if (z.playersInside.contains(p.getUUID())) {
-                        pushPlayerInside(level, z, p, now);
+                    } else if (z.playersInside.remove(p.getUUID())) {
+                        // Jaime 2026-12-18: players must always be able to walk away from a break.
+                        // The dome marks the zone; it no longer holds anyone in.
+                        dirty = true;
+                        SystemNotices.system(p, NoticeType.GATE, Component.literal("SEALED ZONE"),
+                                Component.literal("You left the Sealed Zone. Slay its boss to lift the dome.").withStyle(ChatFormatting.WHITE), null);
                     }
                 }
 
@@ -397,50 +401,6 @@ public final class SealedZoneService {
                 if (!level.isLoaded(col)) continue;
                 level.sendParticles(ParticleTypes.REVERSE_PORTAL, x, p.getY() + 1.5, zc, 3, 0.15, 2.0, 0.15, 0.02);
             }
-        }
-    }
-
-    private static void pushPlayerInside(ServerLevel level, SealedZoneSavedData.SealedZone z, ServerPlayer p, long now) {
-        double cx = z.center.getX() + 0.5;
-        double cz = z.center.getZ() + 0.5;
-        double capY = z.center.getY() + SealedZoneRules.DOME_CYLINDER_HEIGHT;
-        double dx = p.getX() - cx;
-        double dz = p.getZ() - cz;
-        double dy = Math.max(0.0, p.getY() - capY);
-        double dist3d = Math.sqrt(dx * dx + dy * dy + dz * dz);
-        double horizDist = Math.sqrt(dx * dx + dz * dz);
-
-        double targetR = Math.max(2.0, z.radius - 1.75);
-        Vec3 inward;
-        double clampedX, clampedY, clampedZ;
-
-        if (p.getY() <= capY) {
-            double len = Math.max(1.0E-4, horizDist);
-            inward = new Vec3(-dx / len, 0.15, -dz / len);
-            clampedX = cx + (dx / len) * targetR;
-            clampedY = p.getY();
-            clampedZ = cz + (dz / len) * targetR;
-        } else {
-            double len = Math.max(1.0E-4, dist3d);
-            inward = new Vec3(-dx / len, -dy / len, -dz / len);
-            clampedX = cx + (dx / len) * targetR;
-            clampedY = capY + (dy / len) * targetR;
-            clampedZ = cz + (dz / len) * targetR;
-        }
-
-        // Apply inward pushback velocity + teleport fallback if more than 1 block past the wall.
-        p.setDeltaMovement(inward.scale(0.65));
-        p.hurtMarked = true;
-        double overshoot = (p.getY() <= capY ? horizDist : dist3d) - z.radius;
-        if (overshoot > 0.75) {
-            p.teleportTo(level, clampedX, clampedY, clampedZ, p.getYRot(), p.getXRot());
-        }
-
-        Long lastNotice = PUSH_NOTICE_COOLDOWN.get(p.getUUID());
-        if (lastNotice == null || now - lastNotice >= 40L) {
-            PUSH_NOTICE_COOLDOWN.put(p.getUUID(), now);
-            p.displayClientMessage(Component.literal("The Sealed Zone dome bars your exit.").withStyle(ChatFormatting.RED), true);
-            level.playSound(null, p.blockPosition(), SoundEvents.GLASS_HIT, SoundSource.BLOCKS, 0.6F, 0.65F);
         }
     }
 
@@ -661,7 +621,6 @@ public final class SealedZoneService {
     }
 
     public static void clearServerCaches() {
-        PUSH_NOTICE_COOLDOWN.clear();
         DIM_NOTICE_COOLDOWN.clear();
         BOSS_LAST_POS.clear();
         BOSS_MISSING_TICKS.clear();

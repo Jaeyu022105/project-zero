@@ -103,11 +103,6 @@ public final class WaypointService {
         BlockPos pos = BlockPos.of(packedPos);
         PlayerWaypoints.Key key = new PlayerWaypoints.Key(dimension, packedPos);
         if (!PlayerWaypoints.knows(player, dimension, packedPos)) return;
-        if (com.projectzero.gates.SealedZoneService.isTrappedInSealedZone(player)) {
-            SystemNotices.system(player, NoticeType.WARNING, Component.literal("SEALED ZONE"),
-                    Component.literal("Waypoint stones cannot be used inside a Sealed Zone.").withStyle(ChatFormatting.WHITE), null);
-            return;
-        }
         if (com.projectzero.gates.red.RedGateService.isTrapped(player)) {
             SystemNotices.system(player, NoticeType.WARNING, Component.literal("RED GATE SEALED"),
                     Component.translatable("message.projectzero.red_gate.escape_blocked").withStyle(ChatFormatting.RED), null);
