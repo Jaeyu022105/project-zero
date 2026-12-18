@@ -602,6 +602,21 @@ public final class SettlementBuilder {
                     m.beds.add(lot.toWorld(3, 1, d - 3));
                     m.workSpot = lot.toWorld(w / 2, 1, d - 6);
                 }
+                case CIVIC_HALL -> {
+                    m.waypoints.add(lot.toWorld(3, 1, 5));
+                    m.workSpot = lot.toWorld(w / 2, 1, d - 6);
+                }
+                case TENEMENT -> {
+                    for (int s = 1; s <= 3; s++) {
+                        m.beds.add(lot.toWorld(2, s * 4 + 1, d - 3));
+                        m.beds.add(lot.toWorld(w - 3, s * 4 + 1, d - 3));
+                    }
+                    m.waypoints.add(lot.toWorld(1, 1, d - 2));
+                    m.workSpot = lot.toWorld(w / 2, 1, 3);
+                }
+                case FISH_MARKET -> {
+                    m.workSpot = lot.toWorld(w / 2, 1, 2);
+                }
                 default -> {
                     if (lot.type().bedSlots() > 0) m.beds.add(lot.toWorld(1, 1, d - 3));
                     m.workSpot = lot.frontDoorOutside();
@@ -626,6 +641,9 @@ public final class SettlementBuilder {
             case GATE_TOWER -> "Gate";
             case WAREHOUSE -> "Warehouse";
             case QUAY -> "Quay";
+            case CIVIC_HALL -> "Civic Hall";
+            case TENEMENT -> "Tenement";
+            case FISH_MARKET -> "Fish Market";
             case TRAIN_HALT -> "Train Halt";
             case TRAIN_STATION -> "Train Station";
             case SUBWAY_ENTRANCE -> "Subway";

@@ -30,8 +30,11 @@ public enum BuildingType {
     GUILD_HALL("guild_hall", "guild_quarter", 17, 15, 0, false, 'U'),
     TEMPLE("temple", "temple_rise", 17, 21, 1, false, 'P'),
     WAREHOUSE("warehouse", "river_port", 15, 9, 0, false, 'w'),
-    QUAY("quay", "river_port", 17, 9, 0, false, 'q'),
+    QUAY("quay", "river_port", 17, 13, 0, false, 'q'),
     KEEP("keep", "citadel_heights", 27, 27, 6, true, 'C'),
+    CIVIC_HALL("civic_hall", "high_town", 21, 21, 0, false, 'O'),
+    TENEMENT("tenement", "main_avenue", 11, 10, 6, true, 'L'),
+    FISH_MARKET("fish_market", "harbour_quarter", 9, 6, 0, false, 'k'),
 
     // Reserved transport lots (§16f, §16i; TODO(transport))
     TRAIN_HALT("train_halt", "outskirts", 27, 20, 0, false, 'h'),
@@ -78,7 +81,7 @@ public enum BuildingType {
     public int[] doorOutsideLocal(int w, int d) {
         return switch (this) {
             case INN_TAVERN -> new int[]{(w - 5) / 2, -1};
-            case SHOP_HOUSE, COTTAGE -> new int[]{2, -1};
+            case SHOP_HOUSE, COTTAGE, TENEMENT -> new int[]{2, -1};
             case SMITHY -> new int[]{(w / 2) / 2, -1};
             case CARPENTER, TANNERY -> new int[]{(w - 4) / 2, -1};
             case FARMHOUSE_BARN -> new int[]{3, -1};

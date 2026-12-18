@@ -536,6 +536,181 @@ public final class BuildingKit {
         }
     }
 
+    /**
+     * Builds a circular/octagonal stone drum crowned by a weathered green copper or dark slate dome
+     * (never blue wool) topped with a glazed lantern cupola and finial (DESIGN-DOCUMENT §15b).
+     * TODO(claude-art): polish dome cornice moulding, rib trim, and lantern cupola finial.
+     */
+    public static void buildDome(BuildCtx ctx, int cx, int cz, int yDrumBase, int radius, boolean weatheredCopper) {
+        BlockState domeFull = weatheredCopper
+                ? Blocks.WEATHERED_CUT_COPPER.defaultBlockState()
+                : Blocks.DEEPSLATE_TILES.defaultBlockState();
+        BlockState domeAccent = weatheredCopper
+                ? Blocks.OXIDIZED_CUT_COPPER.defaultBlockState()
+                : Blocks.POLISHED_DEEPSLATE.defaultBlockState();
+        BlockState domeRib = weatheredCopper
+                ? Blocks.WEATHERED_COPPER.defaultBlockState()
+                : Blocks.DEEPSLATE_BRICKS.defaultBlockState();
+        BlockState domeSlab = (weatheredCopper
+                ? Blocks.WEATHERED_CUT_COPPER_SLAB
+                : Blocks.DEEPSLATE_TILE_SLAB).defaultBlockState().setValue(SlabBlock.TYPE, SlabType.BOTTOM);
+        BlockState drumStone = Blocks.STONE_BRICKS.defaultBlockState();
+        BlockState drumTrim = Blocks.POLISHED_ANDESITE.defaultBlockState();
+
+        // 1. Circular clerestory drum (3 blocks tall) with vertical windows
+        int drumH = 3;
+        for (int dy = 0; dy < drumH; dy++) {
+            int y = yDrumBase + dy;
+            for (int dz = -radius; dz <= radius; dz++) {
+                for (int dx = -radius; dx <= radius; dx++) {
+                    double d = Math.hypot(dx, dz);
+                    if (d > radius + 0.35) continue;
+                    if (d < radius - 1.15) {
+                        ctx.set(cx + dx, y, cz + dz, Blocks.AIR.defaultBlockState());
+                        continue;
+                    }
+                    boolean cardinal = Math.abs(dx) <= 1 || Math.abs(dz) <= 1;
+                    boolean diag = Math.abs(Math.abs(dx) - Math.abs(dz)) <= 1;
+                    if (dy == 1 && (cardinal || diag) && !(Math.abs(dx) == 0 && Math.abs(dz) == 0)) {
+                        ctx.set(cx + dx, y, cz + dz, Blocks.GLASS_PANE.defaultBlockState());
+                    } else if (dy == drumH - 1) {
+                        ctx.set(cx + dx, y, cz + dz, drumTrim);
+                    } else {
+                        ctx.set(cx + dx, y, cz + dz, drumStone);
+                    }
+                }
+            }
+        }
+
+        // 2. Curved hemispherical dome shell rising above the drum
+        int yDomeBase = yDrumBase + drumH;
+        int domeH = radius + 1;
+        for (int dy = 0; dy <= domeH; dy++) {
+            double t = (double) dy / domeH;
+            double rOuter = radius * Math.cos(t * (Math.PI * 0.46));
+            double rInner = Math.max(0.0, rOuter - 1.35);
+            int y = yDomeBase + dy;
+            int ri = (int) Math.ceil(rOuter) + 1;
+            for (int dz = -ri; dz <= ri; dz++) {
+                for (int dx = -ri; dx <= ri; dx++) {
+                    double d = Math.hypot(dx, dz);
+                    if (d > rOuter + 0.35) continue;
+                    if (d < rInner && dy < domeH - 1) {
+                        ctx.set(cx + dx, y, cz + dz, Blocks.AIR.defaultBlockState());
+                        continue;
+                    }
+                    boolean onRib = dx == 0 || dz == 0 || Math.abs(dx) == Math.abs(dz);
+                    BlockState mat = onRib ? domeRib
+                            : (((dx + dz + dy) & 3) == 0 ? domeAccent : domeFull);
+                    if (dy == domeH && d <= 2.2) {
+                        ctx.set(cx + dx, y, cz + dz, domeSlab);
+                    } else {
+                        ctx.set(cx + dx, y, cz + dz, mat);
+                    }
+                }
+            }
+        }
+
+        // 3. Crown lantern cupola + glowing core + spire finial
+        int yCup = yDomeBase + domeH;
+        for (int dz = -1; dz <= 1; dz++) {
+            for (int dx = -1; dx <= 1; dx++) {
+                boolean corner = Math.abs(dx) == 1 && Math.abs(dz) == 1;
+                boolean center = dx == 0 && dz == 0;
+                ctx.set(cx + dx, yCup, cz + dz, drumTrim);
+                if (corner) {
+                    ctx.set(cx + dx, yCup + 1, cz + dz, Blocks.STONE_BRICK_WALL.defaultBlockState());
+                    ctx.set(cx + dx, yCup + 2, cz + dz, Blocks.STONE_BRICK_WALL.defaultBlockState());
+                } else if (center) {
+                    ctx.set(cx, yCup + 1, cz, Blocks.SEA_LANTERN.defaultBlockState());
+                    ctx.set(cx, yCup + 2, cz, Blocks.LANTERN.defaultBlockState());
+                } else {
+                    ctx.set(cx + dx, yCup + 1, cz + dz, Blocks.GLASS_PANE.defaultBlockState());
+                    ctx.set(cx + dx, yCup + 2, cz + dz, Blocks.GLASS_PANE.defaultBlockState());
+                }
+                ctx.set(cx + dx, yCup + 3, cz + dz, corner ? domeSlab : domeFull);
+            }
+        }
+        ctx.set(cx, yCup + 4, cz, weatheredCopper
+                ? Blocks.WEATHERED_CUT_COPPER.defaultBlockState()
+                : Blocks.POLISHED_DEEPSLATE.defaultBlockState());
+        ctx.set(cx, yCup + 5, cz, Blocks.IRON_BARS.defaultBlockState());
+        ctx.set(cx, yCup + 6, cz, Blocks.LANTERN.defaultBlockState());
+    }
+
+    /**
+     * Builds a 4x4 projecting corner turret on corbels rising one storey above a tenement roof,
+     * topped with a steep copper or dark-slate spire (DESIGN-DOCUMENT §15b).
+     * TODO(claude-art): polish turret brackets, window mullions, and finial spire.
+     */
+    public static void buildCornerTurret(BuildCtx ctx, int x0, int z0, int yStart, int yRoofBase, boolean weatheredCopper) {
+        int x1 = x0 + 3;
+        int z1 = z0 + 3;
+        int yTop = yRoofBase + 5;
+        BlockState wall = ctx.pal.wallPlaster();
+        BlockState cornerStone = Blocks.STONE_BRICKS.defaultBlockState();
+        Block roofStair = weatheredCopper ? Blocks.WEATHERED_CUT_COPPER_STAIRS : Blocks.DEEPSLATE_TILE_STAIRS;
+        BlockState roofFull = weatheredCopper
+                ? Blocks.WEATHERED_CUT_COPPER.defaultBlockState()
+                : Blocks.DEEPSLATE_TILES.defaultBlockState();
+
+        // Stone corbel base under turret
+        for (int lz = z0; lz <= z1; lz++) {
+            for (int lx = x0; lx <= x1; lx++) {
+                ctx.set(lx, yStart - 1, lz, Blocks.POLISHED_ANDESITE.defaultBlockState());
+            }
+        }
+        // Turret shaft with windows on each upper storey
+        for (int ly = yStart; ly <= yTop; ly++) {
+            boolean band = (ly - yStart) % 4 == 0 || ly == yTop;
+            for (int lz = z0; lz <= z1; lz++) {
+                for (int lx = x0; lx <= x1; lx++) {
+                    boolean edge = lx == x0 || lx == x1 || lz == z0 || lz == z1;
+                    boolean corner = (lx == x0 || lx == x1) && (lz == z0 || lz == z1);
+                    if (!edge) {
+                        ctx.set(lx, ly, lz, band ? ctx.pal.upperPlanks() : Blocks.AIR.defaultBlockState());
+                        continue;
+                    }
+                    if (corner) {
+                        ctx.set(lx, ly, lz, cornerStone);
+                    } else if (band) {
+                        ctx.set(lx, ly, lz, Blocks.POLISHED_ANDESITE.defaultBlockState());
+                    } else if ((ly - yStart) % 4 == 2) {
+                        ctx.set(lx, ly, lz, Blocks.GLASS_PANE.defaultBlockState());
+                    } else {
+                        ctx.set(lx, ly, lz, wall);
+                    }
+                }
+            }
+            if ((ly - yStart) % 4 == 3) {
+                hangLantern(ctx, x0 + 1, ly, z0 + 1);
+            }
+        }
+        // Steep pointed spire roof
+        for (int lz = z0 - 1; lz <= z1 + 1; lz++) {
+            for (int lx = x0 - 1; lx <= x1 + 1; lx++) {
+                boolean rim = lx == x0 - 1 || lx == x1 + 1 || lz == z0 - 1 || lz == z1 + 1;
+                if (!rim) continue;
+                Direction d = (lz == z0 - 1) ? Direction.SOUTH
+                        : (lz == z1 + 1 ? Direction.NORTH : (lx == x0 - 1 ? Direction.EAST : Direction.WEST));
+                ctx.set(lx, yTop + 1, lz, stair(roofStair, ctx.worldDir(d), Half.BOTTOM));
+            }
+        }
+        for (int lz = z0; lz <= z1; lz++) {
+            for (int lx = x0; lx <= x1; lx++) {
+                ctx.set(lx, yTop + 2, lz, roofFull);
+            }
+        }
+        for (int lz = z0 + 1; lz <= z1 - 1; lz++) {
+            for (int lx = x0 + 1; lx <= x1 - 1; lx++) {
+                ctx.set(lx, yTop + 3, lz, roofFull);
+                ctx.set(lx, yTop + 4, lz, roofFull);
+            }
+        }
+        ctx.set(x0 + 1, yTop + 5, z0 + 1, Blocks.IRON_BARS.defaultBlockState());
+        ctx.set(x0 + 1, yTop + 6, z0 + 1, Blocks.LANTERN.defaultBlockState());
+    }
+
     /** Small front dormer window punched through a gable roof slope. */
     public static void addDormer(BuildCtx ctx, int cx, int yBase, int zFront) {
         ctx.set(cx - 1, yBase + 1, zFront, ctx.pal.wallPlaster());
