@@ -78,16 +78,6 @@ Every block and item gets its own texture, drawn for its material. Nothing of a 
 
 Each skill is a folder with a `SKILL.md` (YAML front matter `name` + `description`, then instructions). Claude Code and Gemini CLI both read this format.
 
-## Owner rule: references are inspiration, not copies (2026-12-18)
-
-When the owner sends reference clips or pictures (builds, terrain, mobs, moves), make our own version that people can see was inspired by it, but that no one would call a copy and that doesn't insult the original creator.
-
-- **Keep** the idea that makes the reference good: its scale, overall shape or composition, mood and the way it sits in the land. Similar enough that the inspiration shows is fine.
-- **Change at least three** of: main palette (materials and colours), signature motif (the one detail people remember it by), layout or proportions, added features of our own, setting (biome, story role). Say which ones you changed when you report.
-- **Never** copy block for block, import or trace a schematic, reuse a preset, datapack or config, or use the creator's names, logos, text, characters or watermark.
-- **Tie it to our world**: give it our own name and a reason to exist in Project Zero (a gate stone, a ruin of a lost people, a lookout for gate watchers).
-- **Write it down**: the design doc entry names which reference inspired it and what we changed (see DESIGN-DOCUMENT §15b for the format).
-
 ## Worldgen rule: features only read nearby chunks
 
 A feature may only read and write the 3x3 chunks around its origin chunk. `level.getBiome(pos)` (or getBlockState) farther out crashes the server ("Requested chunk unavailable during world generation"), which shows up in game as "connection lost". To check biomes farther away, never read biomes through the level; ask the generator's biome source: `ctx.chunkGenerator().getBiomeSource().getNoiseBiome(QuartPos.fromBlock(x), QuartPos.fromBlock(y), QuartPos.fromBlock(z), level.getLevel().getChunkSource().randomState().sampler())`.
