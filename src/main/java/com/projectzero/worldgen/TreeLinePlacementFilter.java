@@ -1,0 +1,44 @@
+package com.projectzero.worldgen;
+
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.MapCodec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+import com.projectzero.registry.ModFeatures;
+import net.minecraft.core.BlockPos;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.levelgen.placement.PlacementContext;
+import net.minecraft.world.level.levelgen.placement.PlacementFilter;
+import net.minecraft.world.level.levelgen.placement.PlacementModifierType;
+
+/**
+ * Alpine tree line filter (DESIGN-DOCUMENT §15b): trees thin out linearly above {@code startY}
+ * (default 200) and stop completely at {@code stopY} (default 230).
+ */
+public class TreeLinePlacementFilter extends PlacementFilter {
+    public static final MapCodec<TreeLinePlacementFilter> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
+            Codec.INT.optionalFieldOf("start_y", 200).forGetter(f -> f.startY),
+            Codec.INT.optionalFieldOf("stop_y", 230).forGetter(f -> f.stopY)
+    ).apply(i, TreeLinePlacementFilter::new));
+
+    private final int startY;
+    private final int stopY;
+
+    public TreeLinePlacementFilter(int startY, int stopY) {
+        this.startY = startY;
+        this.stopY = Math.max(startY + 1, stopY);
+    }
+
+    @Override
+    protected boolean shouldPlace(PlacementContext ctx, RandomSource random, BlockPos pos) {
+        int y = pos.getY();
+        if (y < startY) return true;
+        if (y >= stopY) return false;
+        float keep = (float) (stopY - y) / (float) (stopY - startY);
+        return random.nextFloat() < keep;
+    }
+
+    @Override
+    public PlacementModifierType<?> type() {
+        return ModFeatures.TREE_LINE.get();
+    }
+}

@@ -53,6 +53,7 @@ public final class ProjectZero {
         com.projectzero.fx.ModParticles.PARTICLES.register(modBus);
         com.projectzero.registry.ModFeatures.FEATURES.register(modBus);
         com.projectzero.registry.ModFeatures.TREE_DECORATORS.register(modBus);
+        com.projectzero.registry.ModFeatures.PLACEMENT_MODIFIERS.register(modBus);
         com.projectzero.registry.ModStructures.TYPES.register(modBus);
         com.projectzero.registry.ModStructures.PIECES.register(modBus);
         modBus.addListener(com.projectzero.worldgen.ModWorldgen::onCommonSetup);

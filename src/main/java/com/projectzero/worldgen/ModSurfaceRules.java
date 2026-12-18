@@ -1,10 +1,13 @@
 package com.projectzero.worldgen;
 
+import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.levelgen.Noises;
 import net.minecraft.world.level.levelgen.SurfaceRules;
+import net.minecraft.world.level.levelgen.VerticalAnchor;
+import net.minecraft.world.level.levelgen.placement.CaveSurface;
 
-/** Ground cover for our biomes, added in front of vanilla's rules through TerraBlender. */
+/** Ground cover for our biomes and overworld cliffs/alpine peaks, registered through TerraBlender. */
 public final class ModSurfaceRules {
     private ModSurfaceRules() {}
 
@@ -12,8 +15,43 @@ public final class ModSurfaceRules {
     private static final SurfaceRules.RuleSource PODZOL = SurfaceRules.state(Blocks.PODZOL.defaultBlockState());
     private static final SurfaceRules.RuleSource COARSE_DIRT = SurfaceRules.state(Blocks.COARSE_DIRT.defaultBlockState());
     private static final SurfaceRules.RuleSource TERRACOTTA = SurfaceRules.state(Blocks.TERRACOTTA.defaultBlockState());
+    private static final SurfaceRules.RuleSource SNOW_BLOCK = SurfaceRules.state(Blocks.SNOW_BLOCK.defaultBlockState());
+    private static final SurfaceRules.RuleSource STONE = SurfaceRules.state(Blocks.STONE.defaultBlockState());
+    private static final SurfaceRules.RuleSource ANDESITE = SurfaceRules.state(Blocks.ANDESITE.defaultBlockState());
+    private static final SurfaceRules.RuleSource TUFF = SurfaceRules.state(Blocks.TUFF.defaultBlockState());
+    private static final SurfaceRules.RuleSource CALCITE = SurfaceRules.state(Blocks.CALCITE.defaultBlockState());
+    private static final SurfaceRules.RuleSource ROCK_BANDS = buildRockBands(0, 47);
+
     // Built lazily (blocks registered by then): surface rules are created during common setup.
     private static SurfaceRules.RuleSource LIMESTONE;
+
+    /**
+     * Balanced binary tree of undulating horizontal rock strata (y 64..352, 6-block bands with
+     * surfaceDepthMultiplier=2 so bands wave smoothly across cliff faces) in O(log N) comparisons.
+     */
+    private static SurfaceRules.RuleSource buildRockBands(int lo, int hi) {
+        if (lo == hi) {
+            int bandY = 64 + lo * 6;
+            return switch (lo % 9) {
+                case 0, 4 -> SurfaceRules.sequence(
+                        SurfaceRules.ifTrue(SurfaceRules.noiseCondition(Noises.SURFACE, 0.45D), ANDESITE),
+                        TUFF);
+                case 1, 3, 6 -> ANDESITE;
+                case 2 -> SurfaceRules.sequence(
+                        SurfaceRules.ifTrue(SurfaceRules.yBlockCheck(VerticalAnchor.absolute(bandY + 4), 2),
+                                SurfaceRules.ifTrue(SurfaceRules.noiseCondition(Noises.CALCITE, -0.35D), CALCITE)),
+                        STONE);
+                default -> SurfaceRules.sequence(
+                        SurfaceRules.ifTrue(SurfaceRules.noiseCondition(Noises.SURFACE, 0.35D), ANDESITE),
+                        STONE);
+            };
+        }
+        int mid = (lo + hi + 1) / 2;
+        int midY = 64 + mid * 6;
+        return SurfaceRules.sequence(
+                SurfaceRules.ifTrue(SurfaceRules.yBlockCheck(VerticalAnchor.absolute(midY), 2), buildRockBands(mid, hi)),
+                buildRockBands(lo, mid - 1));
+    }
 
     private static SurfaceRules.RuleSource state(net.minecraft.world.level.block.Block b) {
         return SurfaceRules.state(b.defaultBlockState());
@@ -23,6 +61,64 @@ public final class ModSurfaceRules {
     private static SurfaceRules.RuleSource floor(net.minecraft.resources.ResourceKey<net.minecraft.world.level.biome.Biome> biome, SurfaceRules.RuleSource rule) {
         return SurfaceRules.ifTrue(SurfaceRules.isBiome(biome), SurfaceRules.ifTrue(SurfaceRules.abovePreliminarySurface(),
                 SurfaceRules.ifTrue(SurfaceRules.ON_FLOOR, rule)));
+    }
+
+    /**
+     * Exposed horizontal rock strata (stone, andesite, tuff, a little calcite) on steep faces
+     * above sea level so cliffs read as rock instead of grass.
+     */
+    private static SurfaceRules.RuleSource cliffBands() {
+        return SurfaceRules.ifTrue(SurfaceRules.abovePreliminarySurface(),
+                SurfaceRules.ifTrue(SurfaceRules.steep(),
+                        SurfaceRules.ifTrue(SurfaceRules.yBlockCheck(VerticalAnchor.absolute(64), 0),
+                                SurfaceRules.ifTrue(SurfaceRules.stoneDepthCheck(0, true, CaveSurface.FLOOR), ROCK_BANDS))));
+    }
+
+    /**
+     * Alpine bare rock and snow above the tree line (DESIGN-DOCUMENT §15b):
+     * transitions smoothly between y 200 and y 230 into bare banded rock and high-altitude snowfields,
+     * keeping steep faces as exposed banded rock.
+     */
+    private static SurfaceRules.RuleSource alpineCap() {
+        SurfaceRules.ConditionSource surfaceLayers = SurfaceRules.stoneDepthCheck(0, true, CaveSurface.FLOOR);
+        SurfaceRules.RuleSource snowOrScree = SurfaceRules.sequence(
+                // Steep alpine walls always show exposed banded rock.
+                SurfaceRules.ifTrue(SurfaceRules.steep(), ROCK_BANDS),
+                // High alpine snowfield above ~y 222..240, with wind-scoured rock ribs poking through.
+                SurfaceRules.ifTrue(SurfaceRules.not(SurfaceRules.verticalGradient(
+                        "projectzero:alpine_snow", VerticalAnchor.absolute(222), VerticalAnchor.absolute(240))),
+                        SurfaceRules.ifTrue(SurfaceRules.waterBlockCheck(-1, 0), SurfaceRules.sequence(
+                                SurfaceRules.ifTrue(SurfaceRules.noiseCondition(Noises.SURFACE, 0.35D), ROCK_BANDS),
+                                SNOW_BLOCK))),
+                // Tree-line transition y 200..228: patchy bare rock and snow drifts so trees naturally thin out and stop.
+                SurfaceRules.ifTrue(SurfaceRules.not(SurfaceRules.verticalGradient(
+                        "projectzero:alpine_treeline", VerticalAnchor.absolute(200), VerticalAnchor.absolute(228))),
+                        SurfaceRules.ifTrue(SurfaceRules.waterBlockCheck(-1, 0), SurfaceRules.sequence(
+                                SurfaceRules.ifTrue(SurfaceRules.noiseCondition(Noises.SURFACE, -0.35D), ROCK_BANDS),
+                                SNOW_BLOCK)))
+        );
+        return SurfaceRules.ifTrue(SurfaceRules.abovePreliminarySurface(),
+                SurfaceRules.ifTrue(SurfaceRules.yBlockCheck(VerticalAnchor.absolute(200), 0),
+                        SurfaceRules.ifTrue(surfaceLayers, snowOrScree)));
+    }
+
+    /**
+     * Terrain surface rules injected into vanilla overworld biomes (after bedrock, before vanilla grass/dirt):
+     * exposes banded rock on steep cliffs and caps tall alpine ranges with bare rock and snow above y 200..230.
+     */
+    public static SurfaceRules.RuleSource vanillaTerrainRules() {
+        SurfaceRules.ConditionSource skipCliffBiomes = SurfaceRules.isBiome(
+                Biomes.BADLANDS, Biomes.ERODED_BADLANDS, Biomes.WOODED_BADLANDS,
+                Biomes.DESERT, Biomes.ICE_SPIKES, Biomes.FROZEN_PEAKS,
+                Biomes.BEACH, Biomes.SNOWY_BEACH, Biomes.MUSHROOM_FIELDS
+        );
+        SurfaceRules.RuleSource vanillaCliffs = SurfaceRules.ifTrue(SurfaceRules.not(skipCliffBiomes), cliffBands());
+        SurfaceRules.ConditionSource skipAlpineBiomes = SurfaceRules.isBiome(
+                Biomes.BADLANDS, Biomes.ERODED_BADLANDS, Biomes.WOODED_BADLANDS,
+                Biomes.FROZEN_PEAKS, Biomes.ICE_SPIKES
+        );
+        SurfaceRules.RuleSource vanillaAlpine = SurfaceRules.ifTrue(SurfaceRules.not(skipAlpineBiomes), alpineCap());
+        return SurfaceRules.sequence(vanillaAlpine, vanillaCliffs);
     }
 
     public static SurfaceRules.RuleSource rules() {
@@ -65,7 +161,7 @@ public final class ModSurfaceRules {
         // Ice Cathedral: packed snow over packed ice.
         SurfaceRules.RuleSource ice = SurfaceRules.ifTrue(SurfaceRules.isBiome(ModBiomes.ICE_CATHEDRAL),
                 SurfaceRules.ifTrue(SurfaceRules.abovePreliminarySurface(), SurfaceRules.sequence(
-                        SurfaceRules.ifTrue(SurfaceRules.ON_FLOOR, state(Blocks.SNOW_BLOCK)),
+                        SurfaceRules.ifTrue(SurfaceRules.ON_FLOOR, SNOW_BLOCK),
                         SurfaceRules.ifTrue(SurfaceRules.UNDER_FLOOR, state(Blocks.PACKED_ICE)))));
         // Mana Wastes: crystallised ground in bands: amethyst, calcite, tuff, bare dirt.
         SurfaceRules.RuleSource mana = floor(ModBiomes.MANA_WASTES, SurfaceRules.sequence(
@@ -86,6 +182,15 @@ public final class ModSurfaceRules {
                                 SurfaceRules.ifTrue(SurfaceRules.noiseCondition(Noises.SURFACE, 0.3D), COARSE_DIRT),
                                 state(Blocks.GRASS_BLOCK)))),
                         SurfaceRules.ifTrue(SurfaceRules.waterStartCheck(-6, -1), SurfaceRules.ifTrue(SurfaceRules.UNDER_FLOOR, state(Blocks.DIRT))))));
-        return SurfaceRules.sequence(capwood, baobab, tsingy, saltFlats, geyser, ice, mana, blood, marsh, shattered);
+
+        // Biomes with their own rock/ice/salt/tuff rules keep full priority; all other PZ biomes get cliff rock bands and alpine caps.
+        SurfaceRules.RuleSource pzAlpine = SurfaceRules.ifTrue(
+                SurfaceRules.not(SurfaceRules.isBiome(ModBiomes.SKYFALL_ISLES, ModBiomes.SKY_PILLARS, ModBiomes.SHATTERED_PLATEAU, ModBiomes.ICE_CATHEDRAL)),
+                alpineCap());
+        SurfaceRules.RuleSource pzCliffs = SurfaceRules.ifTrue(
+                SurfaceRules.not(SurfaceRules.isBiome(ModBiomes.TSINGY, ModBiomes.SALT_FLATS, ModBiomes.ICE_CATHEDRAL, ModBiomes.MANA_WASTES, ModBiomes.SHATTERED_PLATEAU)),
+                cliffBands());
+
+        return SurfaceRules.sequence(tsingy, saltFlats, ice, mana, shattered, pzAlpine, pzCliffs, capwood, baobab, geyser, blood, marsh);
     }
 }

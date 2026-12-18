@@ -14,6 +14,12 @@ public final class ModWorldgen {
             Regions.register(new ProjectZeroRegion(ProjectZero.id("overworld")));
             SurfaceRuleManager.addSurfaceRules(SurfaceRuleManager.RuleCategory.OVERWORLD, ProjectZero.MOD_ID,
                     ModSurfaceRules.rules());
+            // Exposed cliff rock bands and alpine bare-rock/snow caps also apply to vanilla biomes.
+            SurfaceRuleManager.addToDefaultSurfaceRulesAtStage(
+                    SurfaceRuleManager.RuleCategory.OVERWORLD,
+                    SurfaceRuleManager.RuleStage.AFTER_BEDROCK,
+                    0,
+                    ModSurfaceRules.vanillaTerrainRules());
             net.minecraft.world.level.block.ComposterBlock.COMPOSTABLES.put(
                     com.projectzero.registry.ModNature.CRYSTAL_MOSS.get(), 0.65F);
             net.minecraft.world.level.block.ComposterBlock.COMPOSTABLES.put(

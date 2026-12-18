@@ -1,0 +1,6 @@
+{
+  "type": "forge:add_features",
+  "biomes": "#projectzero:has_inland_lakes",
+  "features": "projectzero:inland_lake",
+  "step": "lakes"
+}
