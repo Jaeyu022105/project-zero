@@ -6653,3 +6653,11 @@ Jaime's first in-game screenshot: the chapter title and long entry names ran int
 - The climbing view (climbView) is on for the whole crawl, so the camera hugs slopes and walls like the clip.
 - WyvernControlPacket's surface field is now an int: the packed normal (packNormal/unpackNormal) or NO_SURFACE; SurfaceFrame.attachNormal holds a free normal on the server, so other players see the same tilt.
 - Not compiled in the sandbox (no Forge maven).
+
+### 2026-12-18 Claude: ridden climbing reworked after the owner's "looks weird" screenshot
+- The screenshot showed the Gloomhollow hovering in its crawl pose about a block over a deck, claws in the air, rider bolt upright. Causes: the averaged-normal crawl (estimateSurfaceNormal) took hold of 1-block ledges and tilted on flat ground near walls, and its "lift off the snag" nudge (0.14/tick) outpaced the 0.09 press onto the stone, so it floated; and the hitbox can't turn, so on a wall the turned body stood ~0.3 off the stone.
+- WyrmRiding.travelClimb now: takes hold only of a climbable wall at least 2 blocks tall (isWallFace at mid-body and above step height); feels the stone with four rays from the footprint corners down the body's own up axis (feelSurface: plane through the contacts blended with the faces hit); turns onto a wall/floor/ceiling across the way ahead (CLIMB_TURN_AHEAD) and over a lip under the front claws (wrap ray); presses onto the stone by the measured gap; steps over knobs by lift, move, press back (no net lift); lets go after 4 ticks with nothing under it; hands back to the ground walk when level and grounded.
+- AbstractWyrmEntity.contactShift: each tick short rays down the turned up axis measure the stone; the model (WyrmRenderer.setupRotations) and the seat (seatOffset) move onto it. Works for wild climbers and roosts too.
+- WyvernRiderPose: a climbing rider leans flat along the neck (up to 42 degrees on walls and ceilings, less on slopes).
+- Kept: wing-walk, climbing camera (hugs the stone, upside down on ceilings), Space push-off, Shift dismount.
+- Not compiled in the sandbox (no Forge maven).

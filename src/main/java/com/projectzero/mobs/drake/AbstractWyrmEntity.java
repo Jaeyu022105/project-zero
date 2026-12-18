@@ -691,6 +691,54 @@ public abstract class AbstractWyrmEntity extends Monster implements EnemyAttackM
             tickSpringChain();
             attackController.tick();
         }
+        tickContactShift();
+    }
+
+    // ---- Climbing contact (owner 2026-12-15: the ridden climb "looks weird"). The hitbox is a box that never
+    // turns, and the body turns about its middle, so on a wall the belly stood a few tenths of a block off the
+    // stone and the claws hung in the air. Each tick the stone under the turned body is felt with short rays
+    // and the model (and the rider's seat) is moved onto it. ----
+    private Vec3 contactShift = Vec3.ZERO, prevContactShift = Vec3.ZERO;
+
+    /** World-space move that sets the turned body's belly on the stone it clings to (render and seat). */
+    public Vec3 contactShift(float partial) {
+        return prevContactShift.lerp(contactShift, Mth.clamp(partial, 0.0F, 1.0F));
+    }
+
+    private void tickContactShift() {
+        prevContactShift = contactShift;
+        Vec3 target = Vec3.ZERO;
+        if (kind.canClimb() && surfaceFrame.isAttached()) {
+            Vec3 n = surfaceFrame.currentNormal();
+            if (n.y < 0.97) {
+                double hh = this.getBbHeight() * 0.5;
+                Vec3 c = this.position().add(0.0, hh, 0.0);
+                Vec3 a = n.cross(new Vec3(0.0, 1.0, 0.0));
+                if (a.lengthSqr() < 0.01) a = n.cross(new Vec3(1.0, 0.0, 0.0));
+                a = a.normalize();
+                Vec3 b = n.cross(a).normalize();
+                double spread = Math.min(0.7, this.getBbWidth() * 0.35);
+                Vec3[] offsets = {Vec3.ZERO, a.scale(spread), a.scale(-spread), b.scale(spread), b.scale(-spread)};
+                double nearest = Double.MAX_VALUE;
+                for (Vec3 o : offsets) {
+                    Vec3 from = c.add(o);
+                    Vec3 to = from.subtract(n.scale(hh + 1.6));
+                    net.minecraft.world.phys.BlockHitResult hit = this.level().clip(new net.minecraft.world.level.ClipContext(
+                            from, to, net.minecraft.world.level.ClipContext.Block.COLLIDER,
+                            net.minecraft.world.level.ClipContext.Fluid.NONE, this));
+                    if (hit.getType() == net.minecraft.world.phys.HitResult.Type.BLOCK) {
+                        nearest = Math.min(nearest, hit.getLocation().distanceTo(from));
+                    }
+                }
+                if (nearest < Double.MAX_VALUE) {
+                    // The belly is hh below the middle along the turned up axis; the stone is `nearest` away.
+                    double s = Mth.clamp(nearest - hh, -0.4, 1.0);
+                    target = n.scale(-s);
+                }
+            }
+        }
+        contactShift = contactShift.lerp(target, 0.35);
+        if (contactShift.lengthSqr() < 1.0E-6 && target == Vec3.ZERO) contactShift = Vec3.ZERO;
     }
 
     /** Hook for climbing subclasses to immediately detach whenever a player mounts them. */
@@ -782,7 +830,8 @@ public abstract class AbstractWyrmEntity extends Monster implements EnemyAttackM
         float pivot = this.getBbHeight() * 0.5F;
         Vector3f seat = new Vector3f(0.0F, this.getBbHeight() * SEAT_HEIGHT - pivot, seatForward() * this.getScale());
         riding.bodyWorldRotation(partial).transform(seat);
-        return new Vec3(seat.x, seat.y + pivot, seat.z);
+        Vec3 contact = contactShift(partial);   // the body set onto the stone it climbs
+        return new Vec3(seat.x + contact.x, seat.y + pivot + contact.y, seat.z + contact.z);
     }
 
     /**

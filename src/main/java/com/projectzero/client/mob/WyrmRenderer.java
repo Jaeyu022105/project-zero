@@ -66,6 +66,12 @@ public class WyrmRenderer extends MobRenderer<AbstractWyrmEntity, WyrmModel> {
         // The pose is already scaled by the entity scale here, and the hitbox height includes it: the pivot
         // (the hitbox middle, where the rider's seat turns too) is h / scale in this space.
         float h = entity.getBbHeight() * 0.5F / Math.max(0.01F, scale);
+        // Climbing: set the turned body onto the stone (the hitbox can't turn with it; AbstractWyrmEntity).
+        net.minecraft.world.phys.Vec3 contact = entity.contactShift(partialTick);
+        if (contact.lengthSqr() > 1.0E-6) {
+            float inv = 1.0F / Math.max(0.01F, scale);
+            poseStack.translate(contact.x * inv, contact.y * inv, contact.z * inv);
+        }
         poseStack.translate(0.0F, h, 0.0F);
         poseStack.mulPose(entity.surfaceFrame().surfaceTiltQuaternion(partialTick));
         poseStack.translate(0.0F, -h, 0.0F);

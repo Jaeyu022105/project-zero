@@ -45,6 +45,13 @@ public final class WyvernRiderPose {
             // The whole body turn (flight tilt, or a wall or ceiling it climbs) with the heading taken out:
             // the rider already faces the heading.
             world = wyrm.bodyWorldRotation(pt).rotateY(heading * Mth.DEG_TO_RAD);
+            // Climbing (owner 2026-12-15: sitting bolt upright on a wall or under a ceiling looked wrong): the
+            // rider leans down flat along the neck and holds on, more the steeper the stone.
+            float lean = climbLean(wyrm, pt);
+            if (lean > 0.0F) {
+                world.mul(new Quaternionf().rotationY(-heading * Mth.DEG_TO_RAD)
+                        .rotateX(lean * Mth.DEG_TO_RAD).rotateY(heading * Mth.DEG_TO_RAD));
+            }
         } else {
             return;
         }
@@ -68,6 +75,16 @@ public final class WyvernRiderPose {
             ps.translate(0.0F, -HIPS, 0.0F);
         }
     }
+
+    /** Forward lean (degrees) of a rider hugging a climbing wyrm: some on a slope, flat on walls and ceilings. */
+    private static float climbLean(com.projectzero.mobs.drake.AbstractWyrmEntity wyrm, float pt) {
+        if (wyrm.moveState() != com.projectzero.mobs.drake.WyrmKind.MoveState.CLIMBING
+                || !wyrm.surfaceFrame().isAttached()) return 0.0F;
+        double up = wyrm.surfaceFrame().interpolatedNormal(pt).y;
+        return CLIMB_LEAN_DEG * (float) Mth.clamp((1.0 - up) / 0.7, 0.35, 1.0);
+    }
+
+    private static final float CLIMB_LEAN_DEG = 42.0F;
 
     @SubscribeEvent(priority = EventPriority.HIGH)
     public static void onPost(RenderPlayerEvent.Post event) {
