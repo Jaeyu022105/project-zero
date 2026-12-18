@@ -6705,4 +6705,5 @@ Jaime's first in-game screenshot: the chapter title and long entry names ran int
 - Owner build + new world: `/locate structure projectzero:tiered_hollow` (also `rimewatch`, `broken_span`), and look for sea stacks off cold/normal coasts. Watch the ground easing around each build and that piers reach the ground.
 - Tier 2-4 towns are only kept away through the planner cache and the Frontier Town exclusion zone; if a landmark ever lands in a bigger town, add a `CivilizationSiteIndex` check in `LandmarkStructure`.
 - Ideas for more landmarks from the same set: a mountain-pass fortress across a real valley (needs a valley finder), an old-town street ruin.
+- Follow-up the same day (owner asked whether the builds could count as copies): the Tiered Hollow is now an oval with round-headed niches and a waterfall flume from the north rim; Rimewatch's house on the rock became a round deepslate beacon tower with a timber gallery, soul fire and copper cone. The Broken Span (a generic arcade wall) is unchanged. An AGENTS.md rule about references was added and reverted at the owner's request.
 

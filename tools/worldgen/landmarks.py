@@ -38,7 +38,7 @@ stationkit.COLORS.update({
     "dark_oak_leaves": (60, 100, 40), "snow_block": (246, 250, 250), "snow": (246, 250, 250), "powder_snow": (246, 250, 250),
     "packed_ice": (140, 180, 230), "ice": (150, 190, 240), "calcite": (223, 224, 220), "cracked_stone_bricks": (118, 117, 118),
     "waxed_oxidized_cut_copper": (80, 150, 120), "waxed_weathered_cut_copper": (108, 150, 104),
-    "campfire": (120, 80, 40), "soul_lantern": (90, 190, 200), "vine": (60, 110, 30), "glow_lichen": (110, 140, 110),
+    "campfire": (120, 80, 40), "ladder": (150, 115, 70), "soul_campfire": (90, 190, 200), "lightning_rod": (200, 110, 80), "soul_lantern": (90, 190, 200), "vine": (60, 110, 30), "glow_lichen": (110, 140, 110),
     "cornflower": (70, 100, 220), "lily_of_the_valley": (240, 240, 240), "oxeye_daisy": (230, 230, 200),
     "blue_orchid": (40, 160, 220), "allium": (180, 110, 220), "pearlescent_froglight": (245, 230, 235),
     "polished_blackstone_bricks": (48, 42, 50), "crying_obsidian": (40, 10, 70), "rooted_dirt": (144, 103, 76),
@@ -173,6 +173,11 @@ def tiered_hollow(seed=11):
     wall_face = [(10, B("tuff_bricks")), (2, B("mossy_stone_bricks")), (1, B("cracked_stone_bricks"))]
     ret_face = [(8, B("tuff_bricks")), (3, B("mossy_cobblestone")), (2, B("mossy_stone_bricks"))]
 
+    AZ = 1.2              # the hollow is an oval, longer along x (the stair axis)
+
+    def ell(dx, dz):
+        return math.hypot(dx, dz * AZ)
+
     def terrace_of(r):
         if r > WALL_IN:
             return None
@@ -188,7 +193,7 @@ def tiered_hollow(seed=11):
     for x in range(n):
         for z in range(n):
             dx, dz = x - c, z - c
-            r = math.hypot(dx, dz)
+            r = ell(dx, dz)
             if r > RIM:
                 continue
             ang = math.atan2(dz, dx)
@@ -205,13 +210,16 @@ def tiered_hollow(seed=11):
                     t.set(x, y, z, pick(rnd, wall_face) if r < WALL_IN + 1.6 else pick(rnd, stone_mass))
                 if r <= WALL_IN + 1.0:
                     # pilasters every 6 blocks of arc; between them a 1-deep slot with a dark back
-                    arc = ang * 30.0
-                    slot = (arc % 6.0) > 2.2
+                    # round-headed niches between pilasters, one per 7-high storey
+                    arc = (ang * 30.0) % 6.0
+                    slot = arc > 2.2
                     for y in range(TOP0 + 1, -1):
-                        band = (y - TOP0) % 7 == 0
+                        local = (y - TOP0) % 7
+                        band = local == 0
+                        head = local == 5 and 3.0 < arc < 5.3
                         if band:
                             t.set(x, y, z, B("chiseled_tuff_bricks") if not slot else B("polished_tuff"))
-                        elif slot:
+                        elif slot and (local <= 4 or head):
                             t.set(x, y, z, AIR)
                         else:
                             t.set(x, y, z, B("polished_tuff") if y % 2 else B("tuff_bricks"))
@@ -281,7 +289,7 @@ def tiered_hollow(seed=11):
                 for yy in range(y + 1, 4):
                     t.set(x, yy, z, AIR)
                 if abs(dz) == 2:
-                    ground = top_at(math.hypot(sign * rr, dz + (1 if dz > 0 else -1)))
+                    ground = top_at(ell(sign * rr, dz + (1 if dz > 0 else -1)))
                     if ground < y + 1:                   # raised above the terrace: a rail
                         t.set(x, y + 1, z, lantern() if i % 6 == 3 else wall("tuff_brick"))
             # landing on the floor
@@ -294,7 +302,7 @@ def tiered_hollow(seed=11):
     for x in range(n):
         for z in range(n):
             dx, dz = x - c, z - c
-            r = math.hypot(dx, dz)
+            r = ell(dx, dz)
             if WALL_IN + 1.6 < r <= WALL_IN + 2.6 and abs(dz) > 2:
                 ang = math.atan2(dz, dx)
                 post = int((ang + math.pi) * r) % 12 == 0
@@ -305,13 +313,49 @@ def tiered_hollow(seed=11):
                 else:
                     t.set(x, 0, z, wall("tuff_brick"))
 
+    # our own touch: a spring falls from the north rim into a stepped stone flume down to the pool
+    fall_z = None
+    for z in range(0, c):
+        r = ell(0, z - c)
+        if WALL_IN < r <= WALL_IN + 1.0:
+            fall_z = z
+    if fall_z is not None:
+        for y in range(TOP0 + 1, -1):
+            t.set(c, y, fall_z, WATER)
+            t.set(c, y, fall_z - 1, WATER if y >= -3 else B("tuff_bricks"))
+            for sx in (-1, 1):
+                t.set(c + sx, y, fall_z, B("chiseled_tuff_bricks") if (y - TOP0) % 3 == 0 else B("polished_tuff"))
+        t.set(c, -1, fall_z - 1, WATER)
+        t.set(c, -1, fall_z - 2, WATER)
+        for sx in (-1, 1):
+            for zz in (fall_z - 1, fall_z - 2):
+                t.set(c + sx, -1, zz, B("polished_tuff"))
+                t.set(c + sx, 0, zz, wall("tuff_brick"))
+        t.set(c, 0, fall_z - 3, wall("tuff_brick"))
+        t.set(c, -1, fall_z - 3, B("polished_tuff"))
+        prev_top = TOP0
+        for z in range(fall_z + 1, c + 1):
+            r = ell(0, z - c)
+            if r <= POOL:
+                break
+            top = top_at(r)
+            hi = max(top, prev_top)
+            t.set(c, top - 1, z, B("polished_tuff"))
+            for y in range(top, hi + 1):
+                t.set(c, y, z, WATER)
+                for sx in (-1, 1):
+                    t.set(c + sx, y, z, B("polished_tuff"))
+            for sx in (-1, 1):
+                t.set(c + sx, hi + 1, z, AIR)
+            prev_top = top
+
     # vegetation on the terraces and floor
     for x in range(n):
         for z in range(n):
             dx, dz = x - c, z - c
-            r = math.hypot(dx, dz)
+            r = ell(dx, dz)
             k = terrace_of(r)
-            if k is None or abs(dz) <= 2:
+            if k is None or abs(dz) <= 2 or (abs(dx) <= 2 and dz < 0):
                 continue
             top = top_at(r)
             if t.get(x, top, z) not in (B("grass_block"), B("moss_block")):
@@ -334,7 +378,7 @@ def tiered_hollow(seed=11):
     for x in range(n):
         for z in range(n):
             dx, dz = x - c, z - c
-            r = math.hypot(dx, dz)
+            r = ell(dx, dz)
             if not (WALL_IN < r <= WALL_IN + 1.0) or rnd.random() > 0.18:
                 continue
             face = face_toward(dx, dz)
@@ -530,70 +574,73 @@ def rimewatch(seed=23):
         a = nxt
     stair_end = a
 
-    # lookout cabin on brackets
+    # beacon tower: a round deepslate watchtower with a timber gallery and a copper cone, a soul fire on top
     F = CRAG_TOP
-    for x in range(c - 4, c + 5):
-        for z in range(c - 4, c + 5):
-            edge = abs(x - c) == 4 or abs(z - c) == 4
-            t.set(x, F, z, B("spruce_planks"))
-            if edge:
-                t.set(x, F - 1, z, stairs("dark_oak", face_toward(c - x, c - z), half="top"))
-            for y in range(F + 1, F + 12):
-                t.set(x, y, z, AIR)
-    for x in range(c - 3, c + 4):
-        for z in range(c - 3, c + 4):
-            side = abs(x - c) == 3 or abs(z - c) == 3
-            corner = abs(x - c) == 3 and abs(z - c) == 3
-            for y in range(F + 1, F + 5):
-                if corner:
-                    t.set(x, y, z, log("dark_oak"))
-                elif side:
-                    win = y in (F + 2, F + 3) and (x - c) % 2 == 0 and (z - c) % 2 == 0 and not (x == c and z == c + 3)
-                    t.set(x, y, z, st("glass_pane") if win else B("spruce_planks"))
-            if side and not corner:
-                t.set(x, F + 5, z, log("dark_oak", "x" if abs(z - c) == 3 else "z"))
+    TR = 3.6
+    for x in range(c - 6, c + 7):
+        for z in range(c - 6, c + 7):
+            rr = math.hypot(x - c, z - c)
+            if rr <= 4.8:                                   # a paved apron on the crag top
+                t.set(x, F - 1, z, B("polished_deepslate") if rr > TR else B("deepslate_tiles"))
+                for y in range(F, F + 20):
+                    t.set(x, y, z, AIR)
+            if rr > TR + 0.01:
+                continue
+            ring = rr > TR - 1.0
+            for y in range(F, F + 12):
+                if ring:
+                    band = y in (F + 4, F + 8)
+                    slit = y in (F + 2, F + 6) and int((math.atan2(z - c, x - c) + math.pi) * 4 / math.pi) % 2 == 0 \
+                        and (abs(x - c) < 1 or abs(z - c) < 1)
+                    t.set(x, y, z, B("iron_bars") if slit else (B("polished_deepslate") if band else pick(rnd, dark)))
+                elif y in (F, F + 5, F + 11):
+                    t.set(x, y, z, B("spruce_planks"))
+    # ladder up the inside, holes in the floors above it
+    lx, lz = c, c - 2
+    for y in range(F + 1, F + 12):
+        t.set(lx, y, lz, st("ladder", facing="south", waterlogged="false"))
+    # timber gallery around the top on brackets, with a rail
+    G = F + 11
+    for x in range(c - 6, c + 7):
+        for z in range(c - 6, c + 7):
+            rr = math.hypot(x - c, z - c)
+            if TR < rr <= TR + 1.7:
+                t.set(x, G, z, slab("spruce", "top"))
+                t.set(x, G - 1, z, stairs("dark_oak", face_toward(c - x, c - z), half="top") if rr <= TR + 0.9 else AIR)
+                if rr > TR + 0.9:
+                    t.set(x, G + 1, z, st("spruce_fence"))
+    for (x, z) in ((c + 5, c), (c - 5, c), (c, c + 5), (c, c - 5)):  # corner posts holding the roof
+        for y in range(G + 1, G + 4):
+            t.set(x, y, z, log("dark_oak"))
+    # copper cone roof (rings shrinking upward) with a lightning rod
+    for k, rad in enumerate((5.6, 4.6, 3.6, 2.6, 1.6, 0.6)):
+        y = G + 4 + k
+        for x in range(c - 6, c + 7):
+            for z in range(c - 6, c + 7):
+                rr = math.hypot(x - c, z - c)
+                if rr <= rad:
+                    t.set(x, y, z, B("waxed_oxidized_cut_copper"))
+    t.set(c, G + 10, c, st("lightning_rod", facing="up", powered="false", waterlogged="false"))
+    # the signal fire on the gallery floor, open to all sides between the posts
+    t.set(c, G + 1, c, st("soul_campfire", lit="true", facing="north", signal_fire="false", waterlogged="false"))
+    for x in range(c - 1, c + 2):
+        for z in range(c - 1, c + 2):
+            if (x, z) != (c, c):
+                t.set(x, G + 1, z, slab("polished_deepslate"))
     # door toward where the stair arrives
     ex = int(round(c + 5 * math.cos(stair_end)))
     ez = int(round(c + 5 * math.sin(stair_end)))
     dface = face_toward(ex - c, ez - c)
     ddx, ddz = stationkit.DIRS[dface]
     dxp, dzp = c + ddx * 3, c + ddz * 3
-    t.set(dxp, F + 1, dzp, st("spruce_door", facing=dface, half="lower", hinge="left", open="false", powered="false"))
-    t.set(dxp, F + 2, dzp, st("spruce_door", facing=dface, half="upper", hinge="left", open="false", powered="false"))
-    # gable roof of green copper along x, with a chimney
-    for k in range(0, 5):
-        y = F + 5 + k
-        for x in range(c - 5, c + 6):
-            for side in (-1, 1):
-                z = c + side * (4 - k)
-                if k == 4:
-                    t.set(x, y, c, slab("waxed_oxidized_cut_copper"))
-                    continue
-                t.set(x, y, z, stairs("waxed_oxidized_cut_copper", "north" if side < 0 else "south"))
-                if abs(x - c) <= 3 and k < 3:
-                    for zz in range(c - (3 - k), c + (3 - k) + 1):
-                        if abs(x - c) == 3:
-                            t.set(x, y + 1, zz, B("spruce_planks"))
-    for y in range(F - 2, F + 11):
-        t.set(c + 2, y, c - 1, B("cobbled_deepslate") if y < F + 10 else st("campfire", lit="true", facing="north",
-                                                                              signal_fire="false", waterlogged="false"))
-    # inside: a hanging soul lantern, a chest, a bed-roll of carpet, a table
-    for y in range(F + 5, F + 9):
-        t.set(c, y, c, st("chain", axis="y", waterlogged="false"))
+    t.set(dxp, F + 1, dzp, st("dark_oak_door", facing=dface, half="lower", hinge="left", open="false", powered="false"))
+    t.set(dxp, F + 2, dzp, st("dark_oak_door", facing=dface, half="upper", hinge="left", open="false", powered="false"))
+    t.set(dxp, F + 3, dzp, B("polished_deepslate"))
+    # inside the ground floor: lantern, chest, barrel
     t.set(c, F + 4, c, lantern(hanging=True, soul=True))
-    t.set(c - 2, F + 1, c - 2, st("chest", facing="east", type="single", waterlogged="false"))
-    t.add_mark("chests", [c - 2, F + 1, c - 2, "minecraft:chests/simple_dungeon"])
-    t.set(c - 2, F + 1, c + 1, st("gray_carpet"))
-    t.set(c - 2, F + 1, c + 2, st("gray_carpet"))
-    t.set(c + 1, F + 1, c + 2, st("barrel", facing="up", open="false"))
-    t.set(c + 2, F + 1, c + 2, st("crafting_table"))
-    # a signal lantern on a post over the edge, away from the door
-    px, pz = c - ddx * 5, c - ddz * 5
-    for y in range(F, F + 5):
-        t.set(px, y, pz, B("dark_oak_fence") if y > F else log("dark_oak"))
-    t.set(px - ddx, F + 4, pz - ddz, B("dark_oak_fence"))
-    t.set(px - ddx, F + 3, pz - ddz, st("chain", axis="y", waterlogged="false"))
-    t.set(px - ddx, F + 2, pz - ddz, lantern(hanging=True, soul=True))
+    t.set(c + 1, F + 1, c + 1, st("chest", facing="west", type="single", waterlogged="false"))
+    t.add_mark("chests", [c + 1, F + 1, c + 1, "minecraft:chests/simple_dungeon"])
+    t.set(c - 1, F + 1, c + 1, st("barrel", facing="up", open="false"))
     return t
 
 
