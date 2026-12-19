@@ -25,25 +25,31 @@ public final class ModCity {
 
     public static void init() {}
 
-    private static BlockBehaviour.Properties stone(MapColor color, float strength) {
-        return BlockBehaviour.Properties.of().mapColor(color).strength(strength, 6.0F)
-                .requiresCorrectToolForDrops().sound(SoundType.STONE);
+    /** Vanilla-style mineral block: pickaxe to drop, hardness and blast resistance near the real material. */
+    private static BlockBehaviour.Properties stone(MapColor color, float hardness, float resistance) {
+        return BlockBehaviour.Properties.of().mapColor(color).strength(hardness, resistance)
+                .requiresCorrectToolForDrops().sound(SoundType.STONE)
+                .instrument(net.minecraft.world.level.block.state.properties.NoteBlockInstrument.BASEDRUM);
     }
 
+    // Asphalt is softer than stone (hardness 1.2, like a softer rock); paving matches stone bricks; cast concrete
+    // matches vanilla concrete; glazed tiles match terracotta.
+    private static BlockBehaviour.Properties asphalt() { return stone(MapColor.COLOR_GRAY, 1.2F, 4.0F); }
+
     public static final RegistryObject<Block> ASPHALT = block("asphalt",
-            () -> new Block(stone(MapColor.COLOR_GRAY, 1.5F)));
+            () -> new Block(asphalt()));
     public static final RegistryObject<Block> ASPHALT_SLAB = block("asphalt_slab",
-            () -> new SlabBlock(stone(MapColor.COLOR_GRAY, 1.5F)));
+            () -> new SlabBlock(asphalt()));
     public static final RegistryObject<Block> ASPHALT_LINE = block("asphalt_line",
-            () -> new RoadMarkingBlock(stone(MapColor.COLOR_GRAY, 1.5F)));
+            () -> new RoadMarkingBlock(asphalt()));
     public static final RegistryObject<Block> ASPHALT_CROSSING = block("asphalt_crossing",
-            () -> new RoadMarkingBlock(stone(MapColor.COLOR_GRAY, 1.5F)));
+            () -> new RoadMarkingBlock(asphalt()));
     public static final RegistryObject<Block> PAVING_SLABS = block("paving_slabs",
-            () -> new Block(stone(MapColor.STONE, 1.5F)));
+            () -> new Block(stone(MapColor.STONE, 1.5F, 6.0F)));
     public static final RegistryObject<Block> PAVING_SLAB = block("paving_slab",
-            () -> new SlabBlock(stone(MapColor.STONE, 1.5F)));
+            () -> new SlabBlock(stone(MapColor.STONE, 1.5F, 6.0F)));
     public static final RegistryObject<Block> CAST_CONCRETE = block("cast_concrete",
-            () -> new Block(stone(MapColor.STONE, 1.8F)));
+            () -> new Block(stone(MapColor.STONE, 1.8F, 1.8F)));
     public static final RegistryObject<Block> LAMP_POLE = block("lamp_pole",
             () -> new LampPoleBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.IRON_BARS)
                     .mapColor(MapColor.COLOR_GREEN).noOcclusion()));
@@ -51,9 +57,9 @@ public final class ModCity {
             () -> new StreetLightBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.LANTERN)
                     .mapColor(MapColor.COLOR_GREEN).lightLevel(s -> 15).noOcclusion()));
     public static final RegistryObject<Block> SUBWAY_TILE = block("subway_tile",
-            () -> new Block(stone(MapColor.SNOW, 1.5F)));
+            () -> new Block(stone(MapColor.SNOW, 1.25F, 4.2F)));
     public static final RegistryObject<Block> SUBWAY_LINE_TILE = block("subway_line_tile",
-            () -> new Block(stone(MapColor.SNOW, 1.5F)));
+            () -> new Block(stone(MapColor.SNOW, 1.25F, 4.2F)));
 
     /** Creative tab order. */
     public static List<RegistryObject<Block>> all() {

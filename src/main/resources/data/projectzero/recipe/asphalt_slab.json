@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "AAA"
+  ],
+  "key": {
+    "A": {
+      "item": "projectzero:asphalt"
+    }
+  },
+  "result": {
+    "id": "projectzero:asphalt_slab",
+    "count": 6
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:stonecutting",
+  "ingredient": {
+    "item": "projectzero:paving_slabs"
+  },
+  "result": {
+    "id": "projectzero:paving_slab",
+    "count": 2
+  }
+}

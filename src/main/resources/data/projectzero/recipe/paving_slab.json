@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "PPP"
+  ],
+  "key": {
+    "P": {
+      "item": "projectzero:paving_slabs"
+    }
+  },
+  "result": {
+    "id": "projectzero:paving_slab",
+    "count": 6
+  }
+}
