@@ -6777,3 +6777,5 @@ Jaime's first in-game screenshot: the chapter title and long entry names ran int
 
 **Remaining Recommendations**
 - Owner playtest `/pz town build 3` on a hillside and `/pz town build 4` on a coast: check terrace ledges, the door steps, turret bays and arch piers.
+- 2026-12-19 (owner screenshot: lantern and stone caps floating on the flume, Hollow too small): the flume now clears its whole width above the water (terrace wall caps and lamps used to sit on it), the rim spout runs straight into the fall, stepping stones and Rimewatch's rubble stand on the bed, and the Hollow is scaled up to 107 x 89, 40 deep, 9 terraces, 21-high wall (stairs walk on through the lowest terraces to the pool). `tiered_hollow.json` max_relief 14, blend 12; site sampling every 8 blocks. Not compiled.
+

@@ -4,8 +4,8 @@
     "tiered_hollow"
   ],
   "base": "median",
-  "max_relief": 6,
-  "blend": 8,
+  "max_relief": 14,
+  "blend": 12,
   "biomes": "#projectzero:has_structure/tiered_hollow",
   "step": "surface_structures",
   "spawn_overrides": {},
