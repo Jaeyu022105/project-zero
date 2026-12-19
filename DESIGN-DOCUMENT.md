@@ -801,21 +801,25 @@ Builds on §16a rule 3. **[Built] for Tier 1:** `SettlementVegetationGuard` / `S
 
 Owner, 2026-12-19: our mod likes its scaling **big**, but **David and Goliath, not an ant and a mountain**: *"our character won't look like an ant ... as long as the bosses don't reach the sky and we're literally not as small as an ant."* A boss should loom over the player and feel heavy, while the player still reads as a real opponent standing in front of it, not a speck. The player is about 1.8 blocks tall; most bosses are **2 to 6 times** that, and only the very top tier goes past 10 times. Nothing reaches the sky.
 
-**The ladder.** Small monsters stay small so the big ones read as big; each step is a clear jump.
+**Sizing is relational** (owner 2026-12-19). Sizes are set against two things, never as loose numbers:
+1. **The player.** Every size is also read as "times the player" (player = 1.8 blocks): a 5.4-block boss is 3×, a 14-block beast is about 8×. Keep that ratio in mind when picking a size, and check it in game with a player standing next to the model.
+2. **Each other and the real thing.** A creature is sized against its real-world kind and its neighbours on the ladder: a lord is clearly bigger than the monsters it leads, a mythical beast is clearly bigger than its biome's lord, and a beast based on an animal is that animal enlarged (Varghast is a wolf several times a real wolf's size, not a wolf the size of a hill). Two bosses of the same tier stay in proportion to each other.
 
-| Tier | Height (blocks, standing or at the shoulder) | Long bodies (serpents, wyrms) |
-|---|---|---|
-| Regular monsters | 0.9–3.5 (goblins, slimes and macaques stay small for contrast) | — |
-| Pack leaders and elites | 3–4.5 | — |
-| Dungeon bosses (inside gates) | E–D 4–6, C–B 5–7, A–S 6–9 | up to 20 |
-| Red gate world and hidden-dungeon bosses | 5–10 by rank | up to 25 |
-| Biome lords (§22d) | D 4–6, C 5–8, B 6–9, A 8–12 | up to 30 |
-| World bosses, mythical beasts | 9–16 | 40–80 |
-| Mythic giants (§25) | as built: 9 and 19.5 (the Colossus stays the tallest walker in the mod) | — |
-| Ancient dragons (§24g) | 14–18, wingspan 40–50 | — |
-| Hidden-realm bosses and the Sundered Crowns | 8–14 | up to 40 |
-| The Dragon Crown (final boss) | ~22, wingspan ~60 | — |
-| Hidden guardians (§28c) | 10–14, or up to 35 long | — |
+**The ladder.** Small monsters stay small so the big ones read as big; each step is a clear jump. The right column is the same height in player heights.
+
+| Tier | Height (blocks, standing or at the shoulder) | Long bodies (serpents, wyrms) | Times the player |
+|---|---|---|---|
+| Regular monsters | 0.9–3.5 (goblins, slimes and macaques stay small for contrast) | — | 0.5–2× |
+| Pack leaders and elites | 3–4.5 | — | 1.7–2.5× |
+| Dungeon bosses (inside gates) | E–D 4–6, C–B 5–7, A–S 6–9 | up to 20 | 2–5× |
+| Red gate world and hidden-dungeon bosses | 5–10 by rank | up to 25 | 3–5.5× |
+| Biome lords (§22d) | D 4–6, C 5–8, B 6–9, A 8–12 | up to 30 | 2–6.5× |
+| World bosses, mythical beasts | 9–16 | 40–80 | 5–9× |
+| Mythic giants (§25) | as built: 9 and 19.5 (the Colossus stays the tallest walker in the mod) | — | 5× and 11× |
+| Ancient dragons (§24g) | 14–18, wingspan 40–50 | — | 8–10× |
+| Hidden-realm bosses and the Sundered Crowns | 8–14 | up to 40 | 4.5–8× |
+| The Dragon Crown (final boss) | ~22, wingspan ~60 | — | ~12× |
+| Hidden guardians (§28c) | 10–14, or up to 35 long | — | 5.5–8× |
 
 **Size targets for every named boss** (built ones show today's height; most already fit and stay as they are):
 
