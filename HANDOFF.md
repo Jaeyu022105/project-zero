@@ -6779,3 +6779,26 @@ Jaime's first in-game screenshot: the chapter title and long entry names ran int
 - Owner playtest `/pz town build 3` on a hillside and `/pz town build 4` on a coast: check terrace ledges, the door steps, turret bays and arch piers.
 - 2026-12-19 (owner screenshot: lantern and stone caps floating on the flume, Hollow too small): the flume now clears its whole width above the water (terrace wall caps and lamps used to sit on it), the rim spout runs straight into the fall, stepping stones and Rimewatch's rubble stand on the bed, and the Hollow is scaled up to 107 x 89, 40 deep, 9 terraces, 21-high wall (stairs walk on through the lowest terraces to the pool). `tiered_hollow.json` max_relief 14, blend 12; site sampling every 8 blocks. Not compiled.
 
+
+### Session Log — 2026-12-19 (Claude: town vegetation cleanup, terrain/city scale-up, train ride fixes, 3D train wheels, terrain measuring)
+
+**Context & Direction Check**
+- Owner screenshots (spawn town Brambleford): floating / half-cut trees, cut huge mushrooms, leftover leaves, dark stump pillars in the square. Then: "scale it up yourself" (terrain and structures should match the scale of the 2026-12-18 reference clips: Terraforged/Tectonic-style landscapes, hillside port city, old-town street), fix the train ride (sky gap under the track, floating grass slabs) and the flat train wheels. Then: "check all scalings if they are implemented properly". The Tiered Hollow (floating blocks on the flume, size) belongs to the "Improve terrain and builds from references" thread, not this one.
+
+**Changes Made** (all on `main` 499a37f except the last bullet)
+- Town vegetation (`SettlementVegetationGuard`, `SettlementBuilder`): protected area = each lot's overhang bounds **plus the whole grading ring** (`lotMargins`; the grading ring reached past the old margins and cut soil from under trees); huge mushrooms removed whole (vanilla stem/caps + our `VIOLET_CAP`/`GLOWCAP_GILLS`); live builds also take leafless stumps/fallen logs (≤80 logs); new pass 4 removes leaves and caps that lost their tree/stem (cut leaves never decay: no shape updates); fence twigs of dead trees go with the trunk; live builds run the guard a second time after building; `LOT_CLEAR_HEIGHT` 36. `FallenLogFeature`, `DeadTreeFeature`, `TreeFernFeature`, `BoneRemainsFeature` skip towns (`TownZones`).
+- Terrain scale (data only): `rolling_hills` spline ~3x (max 0.28 depth ≈ 45 blocks; 0.1 depth ≈ 17 blocks with our 519-block gradient) and noise octave -8 → -9 (~500-block hills); `alpine_peaks` wider continent/erosion zone, base 0.28 + 0.4 ridge (~120 blocks higher peaks); `river_valley` wider, deeper banks; lake basins wider/deeper, `lake_basin` octave -7 → -8.
+- Cities: `CIVIC_HALL` 27x27 (dome radius up to 10), `TENEMENT` 13x11 with 5-6 storeys.
+- Train ride (`TrainRide`): the gravel bed is a falling block and dropped into the void (rails went with it) → barrier course under the bed; far ground is a grid of 100x100 static displays plus moving `far_ground` rows out to |z| 130 so houses/hills stand on moving ground.
+- Train wheels (`tools/textures/train_parts.py`, regenerated models): driving-wheel quarters and bogie sides are real 3D geometry (greedy boxes per layer: tyre + flange, rim, 12 straight spokes, hub, axle cap, crank boss/pin). Preview: project files `previews/2026-12-19/loco_wheel_3d.png`.
+- NOT yet on main: `f140bad` on `claude/project-thread-8sszpw` adds `/pz terrain scale [radius] [step]` (`worldgen/TerrainScaleCommands`, registered in `TownEvents`): samples `getFirstOccupiedHeight` from the noise, prints height percentiles, % above 150/200/250/300, % under water, land relief per 512-block window, writes a shaded PNG height map to `<world>/pz_terrain/`.
+
+**Verification Executed**
+- `gradlew compileJava` passed on the owner's PC for every commit above up to 8908d33; terrain JSONs and wheel models validated. Nothing seen in game yet.
+- IN PROGRESS when this log was written: a before/after run on the owner's PC (worktrees at 6295083 = before Gemini, 593ee5d = Gemini only, f140bad = now; seeds 1, 42, 20261218; `pz terrain scale 2048 16` at 0,0 and at 3000,3000; `locate structure projectzero:tiered_hollow`). PNGs are to be pushed to branch `scratch/terrain-scale-2026-12-19` (folder `terrain-scale/`, prefixes A_/B_/C_).
+
+**Remaining Recommendations / next steps for the next Claude**
+1. Read the measurement tables + PNGs. Target from the reference clips: lowland hills that read as rolling country (relief per 512-block window roughly 30-60 blocks), long snowy ranges reaching y 250-350 in mountain zones, wide valley rivers, lake clusters. If C still looks timid, raise `rolling_hills` spline values / `alpine_peaks` constants further; if towns stop finding sites, ease `rolling_hills` where continentalness is mid (towns favour gentle land).
+2. Merge `f140bad` into main (it's only the debug command) once compiled.
+3. Owner checks in a fresh world: spawn town free of floating trees/mushrooms/stumps; `/pz town build 3` / `4` with the bigger halls and tenements; a train ride (no sky under the track, ground under the hills, 3D wheels).
+4. Open: lakes from `InlandLakeFeature` stay small (14-block radius, chunk-safe); bigger lakes rely on the density basins. Very large detached leaf crowns (>900 leaves) are still treated as attached by pass 4.
