@@ -288,7 +288,8 @@ public final class StationTemplate {
                 }
             }
         }
-        BuildingKit.blendLotEdges(ctx, this::solidTopAt, 3);
+        BuildingKit.blendLotEdges(ctx, this::solidTopAt,
+                com.projectzero.worldgen.civ.SettlementPlan.BuildingLot.STATION_BANK);
     }
 
     /** The highest full block of this template at a column, relative to the floor (0 when only the floor). */

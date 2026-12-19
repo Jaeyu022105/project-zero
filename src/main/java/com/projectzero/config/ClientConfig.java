@@ -20,6 +20,7 @@ public final class ClientConfig {
     public static final ForgeConfigSpec.ConfigValue<Integer> MINIMAP_ZOOM;
     public static final ForgeConfigSpec.BooleanValue MINIMAP_COORDS;
     public static final ForgeConfigSpec.BooleanValue MINIMAP_NORTH_UP;
+    public static final ForgeConfigSpec.BooleanValue QUEST_TRACKER_COLLAPSED;
     public static final ForgeConfigSpec.IntValue DIALOGUE_TEXT_SPEED;
     public static final ForgeConfigSpec.BooleanValue DIALOGUE_TYPE_SOUND;
     public static final ForgeConfigSpec.BooleanValue SHOULDER_CAMERA;
@@ -50,6 +51,8 @@ public final class ClientConfig {
         MINIMAP_COORDS = b.comment("Show coordinates under the minimap's area tab.").define("minimapCoords", true);
         MINIMAP_NORTH_UP = b.comment("Keep north at the top of the minimap. Off (default) turns the map with your view.")
                 .define("minimapNorthUp", false);
+        QUEST_TRACKER_COLLAPSED = b.comment("Show the bounty and story objectives under the minimap as a small icon only.")
+                .define("questTrackerCollapsed", false);
         DIALOGUE_TEXT_SPEED = b.comment("Characters per second when NPC dialogue lines type out (10 to 200).")
                 .defineInRange("dialogueTextSpeed", 40, 10, 200);
         DIALOGUE_TYPE_SOUND = b.comment("Play a quiet tick sound as NPC dialogue lines type out.")

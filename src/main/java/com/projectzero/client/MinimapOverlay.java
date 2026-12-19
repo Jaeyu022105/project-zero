@@ -113,6 +113,19 @@ public final class MinimapOverlay {
     }
 
     /** Flips between rotating and north-up, saves the choice, and tells the player. */
+    /** Folds the objective lines under the minimap into one small icon, or opens them again (owner 2026-12-19). */
+    public static void toggleQuestTracker() {
+        boolean collapsed = !ClientConfig.QUEST_TRACKER_COLLAPSED.get();
+        ClientConfig.QUEST_TRACKER_COLLAPSED.set(collapsed);
+        ClientConfig.QUEST_TRACKER_COLLAPSED.save();
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player != null) {
+            mc.player.displayClientMessage(Component.translatable(collapsed
+                    ? "message.projectzero.quest_tracker.collapsed" : "message.projectzero.quest_tracker.shown")
+                    .withStyle(net.minecraft.ChatFormatting.AQUA), true);
+        }
+    }
+
     public static void toggleNorthUp() {
         boolean northUp = !ClientConfig.MINIMAP_NORTH_UP.get();
         ClientConfig.MINIMAP_NORTH_UP.set(northUp);
@@ -633,6 +646,16 @@ public final class MinimapOverlay {
             g.drawString(mc.font, coords, -mc.font.width(coords), 0, LIGHT_CYAN, true);
             g.pose().popPose();
             y += 8F;
+        }
+        Component storyNow = com.projectzero.client.story.ClientStoryCache.objectiveLine();
+        if (ClientConfig.QUEST_TRACKER_COLLAPSED.get()) {
+            // Folded: one icon per tracked objective, no text.
+            String icons = (objectiveLine != null ? "!" : "") + (storyNow != null ? "◆" : "");
+            if (!icons.isEmpty()) {
+                Component c = Component.literal(icons).withStyle(net.minecraft.ChatFormatting.GOLD);
+                g.drawString(mc.font, c, Math.round(right - 6F - mc.font.width(c)), Math.round(y + 1F), WHITE, true);
+            }
+            return;
         }
         if (objectiveLine != null) {
             int w = mc.font.width(objectiveLine);

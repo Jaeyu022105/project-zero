@@ -396,6 +396,7 @@ public final class BuildingKit {
         if (ctx.clip != null && (base.getX() < ctx.clip.minX() || base.getX() > ctx.clip.maxX()
                 || base.getZ() < ctx.clip.minZ() || base.getZ() > ctx.clip.maxZ())) return;
         int surf = Integer.MIN_VALUE;
+        BlockState surfState = Blocks.GRASS_BLOCK.defaultBlockState();
         for (int ly = 24; ly >= -10; ly--) {
             BlockPos p = base.above(ly);
             if (ctx.clip != null && !ctx.clip.isInside(p)) continue;
@@ -404,6 +405,7 @@ public final class BuildingKit {
             if (s.isAir() || (s.canBeReplaced() && !s.is(net.minecraft.tags.BlockTags.LEAVES))) continue;
             if (naturalGround(s)) {
                 surf = ly;
+                surfState = s;
                 break;
             }
             return;   // a tree, a wall, a path block of another lot: leave it
@@ -420,10 +422,14 @@ public final class BuildingKit {
                 ctx.setWorld(topPos, Blocks.GRASS_BLOCK.defaultBlockState());
             }
         } else if (fillTo > 0 && surf < fillTo) {
+            // Built up from what is there: a grass bank on grass, a sand bank on a beach (owner playtest 2026-12-19).
+            boolean soil = surfState.is(net.minecraft.tags.BlockTags.DIRT);
+            BlockState body = soil ? Blocks.DIRT.defaultBlockState() : surfState;
+            BlockState top = soil ? Blocks.GRASS_BLOCK.defaultBlockState() : surfState;
             for (int ly = surf; ly < fillTo; ly++) {
-                ctx.setWorld(base.above(ly), Blocks.DIRT.defaultBlockState());
+                ctx.setWorld(base.above(ly), body);
             }
-            ctx.setWorld(base.above(fillTo), Blocks.GRASS_BLOCK.defaultBlockState());
+            ctx.setWorld(base.above(fillTo), top);
         }
     }
 

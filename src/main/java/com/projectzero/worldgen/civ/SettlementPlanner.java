@@ -2426,6 +2426,24 @@ public final class SettlementPlanner {
                     || dt == SettlementPlan.TILE_TERRACE_WALL) {
                 return null;
             }
+            // ... nor a few steps further out: an arriving passenger walked out of a station straight into the
+            // town wall two blocks from its door (owner playtest 2026-12-19)
+            for (int k = 1; k <= 5; k++) {
+                byte at = getTile(tiles, mapOriginX, mapOriginZ, mapSize,
+                        dox + facing.getStepX() * k, doz + facing.getStepZ() * k);
+                if (at == SettlementPlan.TILE_STONE_WALL || at == SettlementPlan.TILE_INNER_WALL) return null;
+            }
+        }
+        // Stations grade their banks out STATION_BANK blocks round the lot and need room to walk round them:
+        // keep the town wall out of that ring.
+        if (type == BuildingType.TRAIN_STATION || type == BuildingType.TRAIN_HALT) {
+            int m = SettlementPlan.BuildingLot.STATION_BANK;
+            for (int z = minZ - m; z <= maxZ + m; z += 2) {
+                for (int x = minX - m; x <= maxX + m; x += 2) {
+                    byte t = getTile(tiles, mapOriginX, mapOriginZ, mapSize, x, z);
+                    if (t == SettlementPlan.TILE_STONE_WALL || t == SettlementPlan.TILE_INNER_WALL) return null;
+                }
+            }
         }
 
         lots.add(candidate);

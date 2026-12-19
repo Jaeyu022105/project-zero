@@ -59,6 +59,8 @@ public final class StationTraffic {
         @Nullable Departure departure;
         long fadeAt = -1;
         List<ServerPlayer> outRiders = List.of();
+        /** Latest game time the departing train waits, at the end of its run, for the ride to collect riders. */
+        long outEndsBy;
         Consumer<List<ServerPlayer>> outGone;
         List<UUID> inRiders = new ArrayList<>();
         List<Integer> inSeats = new ArrayList<>();
@@ -368,10 +370,31 @@ public final class StationTraffic {
                     ts.outGone = null;
                 }
                 if (e != null && !e.finished()) return;
+                if (ts.outGone != null) {
+                    // the run is over before the fade fired (a stalled server): hand the riders on now
+                    ts.fadeAt = -1;
+                    List<ServerPlayer> still = new ArrayList<>();
+                    for (ServerPlayer sp : ts.outRiders) if (!sp.isRemoved()) still.add(sp);
+                    ts.outGone.accept(still);
+                    ts.outGone = null;
+                }
                 if (e != null) {
+                    // Riders stay in their seats (behind the fade) until the ride takes them; dropping them here
+                    // left one standing in the hillside past the tunnel (owner playtest 2026-12-19).
+                    boolean waiting = false;
+                    for (Entity p : e.getPassengers()) waiting |= ts.outRiders.contains(p);
+                    if (waiting && now < ts.outEndsBy) return;
                     e.releasing = true;
+                    List<Entity> left = new ArrayList<>(e.getPassengers());
                     e.ejectPassengers();
                     e.discard();
+                    // anyone the ride never collected goes back to the platform, never into the ground
+                    for (Entity p : left) {
+                        if (p instanceof ServerPlayer sp && !sp.isRemoved() && sp.level() == s.level) {
+                            BlockPos to = TrainStationLayout.platformArrivalPos(s.g);
+                            sp.teleportTo(to.getX() + 0.5, to.getY(), to.getZ() + 0.5);
+                        }
+                    }
                 }
                 ts.entity = null;
                 ts.outRiders = List.of();
@@ -460,6 +483,7 @@ public final class StationTraffic {
             }
             if (first == Double.MAX_VALUE) first = 60;
             ts.fadeAt = now + (long) Math.max(16, Math.min(200, first - 16));
+            ts.outEndsBy = now + (long) TrainEntity.duration(TrainEntity.DEPART, dist) + 200;
             ts.outGone = d.onGone();
             if (riders.isEmpty()) {
                 ts.fadeAt = now;

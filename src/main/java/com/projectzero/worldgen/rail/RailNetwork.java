@@ -51,9 +51,11 @@ public final class RailNetwork {
     /** Longest line from a town of this tier to its parent (blocks). */
     private static int maxLink(int tier) {
         return switch (tier) {
-            case 1 -> 3600;
-            case 2 -> 5600;
-            default -> 8400;
+            // Long enough to reach the town the ticket window sells (most cells hold no town, so the next one up is
+            // often 5-10 km off); a halt whose line never left the town looked like a dead end (owner 2026-12-19).
+            case 1 -> 9000;
+            case 2 -> 11000;
+            default -> 13000;
         };
     }
 

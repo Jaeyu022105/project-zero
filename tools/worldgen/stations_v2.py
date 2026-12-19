@@ -252,12 +252,18 @@ def footbridge(t, bx, z_from, z_to, landings, sty, deck_y=7):
             t.set(bx + 3, deck_y + 2, z, AIR)
             t.set(bx + 3, deck_y + 3, z, AIR if not modern else st(sty["rail_side"]))
             t.set(bx + 3, deck_y + 3, z, AIR)
-        # handrail beside the stair
+        # a solid balustrade beside the stair: a stepped stone wall on a masonry string, so the rail follows
+        # the steps instead of single iron bars hanging in the air (owner playtest 2026-12-19)
+        wall = "andesite_wall" if modern else "stone_brick_wall"
         for k in range(deck_y):
             x = bx + 4 + k
             for z in (lz + 1, lz + 4):
-                if t.get(x, deck_y - k + 1, z) in (None, AIR):
-                    t.set(x, deck_y - k + 1, z, st("iron_bars"))
+                for y in range(1, deck_y - k + 1):
+                    t.set(x, y, z, B("white_concrete") if modern else B("stone_bricks"))
+                t.set(x, deck_y - k + 1, z, st(wall, up="true"))
+                for y in range(deck_y - k + 2, deck_y + 4):
+                    if x > bx + 3:
+                        t.set(x, y, z, AIR)
     return set(range(bx, bx + 4 + deck_y + 1))
 
 
@@ -496,24 +502,29 @@ def station_v2():
     base = S.station_old()
     W = 52
     t, off = town_side(base, 15, W)
-    t = regrow(t, 42, 19)
+    # Roomier than the first cut (owner playtest 2026-12-19: stairs, walkways and rails jammed together): the
+    # side platform is 7 deep and the island 10, so each stair lands with a clear walk on both sides of it.
+    t = regrow(t, 47, 19)
     for x in range(W):
-        for z in range(11, 15):
-            edge = z == 14
+        for z in range(11, 18):
+            edge = z == 17
             t.set(x, 0, z, B("smooth_stone") if edge else B("polished_andesite") if (x // 2 + z) % 3 else B("andesite"))
-    rows = [("track", ("up", "steam_express", "west")), ("platform", 8),
+            if z >= 15:
+                for y in range(1, 6):
+                    t.set(x, y, z, AIR)
+    rows = [("track", ("up", "steam_express", "west")), ("platform", 10),
             ("track", ("down", "steam_express", "east")), ("gap",),
             ("track", ("through", "steam_country", "west")), ("gap",), ("fence",)]
-    tracks, plats, zend = yard(t, 15, rows, sty, 0, W - 1, 1, W - 2)
-    plats = [(11, 4)] + plats
+    tracks, plats, zend = yard(t, 18, rows, sty, 0, W - 1, 1, W - 2)
+    plats = [(11, 7)] + plats
     bx = base.markers["gate_platform"][0] + off + 5
-    skip = footbridge(t, bx, 12, 23, [(11, None), (20, None)], sty)
-    island_canopy(t, 20, 8, 2, W - 3, sty, skip)
+    skip = footbridge(t, bx, 12, 28, [(12, None), (24, None)], sty)
+    island_canopy(t, 23, 10, 2, W - 3, sty, skip)
     recs = finish_tracks(t, tracks, plats, 1, W - 2, sty)
     t.mark("arrival", [base.markers["gate_platform"][0] + off, 1, 12])
     t.mark("platform_zone", [0, 11, W - 1, t.d - 1])
     t.mark("zone_top", 12)
-    return t, sty, (15, 38)
+    return t, sty, (18, 43)
 
 
 def city(tid, n_islands):

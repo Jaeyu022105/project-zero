@@ -44,6 +44,8 @@ public class TrainEntity extends Entity {
     private static final EntityDataAccessor<Integer> CLIP_LO = SynchedEntityData.defineId(TrainEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> CLIP_HI = SynchedEntityData.defineId(TrainEntity.class, EntityDataSerializers.INT);
     /** Consist seat index of each passenger, in passenger order ("3,4,10"); missing entries sit in order. */
+    /** The server's game time, written every tick: the client never runs the train ahead of the last one it saw. */
+    private static final EntityDataAccessor<Long> SERVER_NOW = SynchedEntityData.defineId(TrainEntity.class, EntityDataSerializers.LONG);
     private static final EntityDataAccessor<String> SEATS = SynchedEntityData.defineId(TrainEntity.class, EntityDataSerializers.STRING);
 
     /** Set by the station while it lets passengers off on purpose (otherwise a rider who gets up is sat back down). */
@@ -84,6 +86,7 @@ public class TrainEntity extends Entity {
         builder.define(CLIP_LO, Integer.MIN_VALUE);
         builder.define(CLIP_HI, Integer.MAX_VALUE);
         builder.define(SEATS, "");
+        builder.define(SERVER_NOW, 0L);
     }
 
     // ------------------------------------------------------------------ the motion
@@ -126,7 +129,14 @@ public class TrainEntity extends Entity {
     }
 
     public double elapsed(float partialTick) {
-        return level().getGameTime() - entityData.get(START) + partialTick;
+        long now = level().getGameTime();
+        if (level().isClientSide()) {
+            // A server that stalls (a town generating) stops sending time, but the client's clock runs on: hold
+            // the train where the server last had it, so riders never pass into the tunnel ahead of the fade.
+            long seen = entityData.get(SERVER_NOW);
+            if (seen > 0 && now > seen + 2) return seen + 2 - entityData.get(START);
+        }
+        return now - entityData.get(START) + partialTick;
     }
 
     public double offsetAt(float partialTick) {
@@ -216,7 +226,9 @@ public class TrainEntity extends Entity {
             super.positionRider(passenger, move);
             return;
         }
-        double o = offsetAt(0.0F);
+        // the client draws the rider one tick behind its position (it lerps from the last one), so place them a
+        // tick ahead there: otherwise a seated rider visibly slid back through the carriage at speed
+        double o = offsetAt(level().isClientSide() ? 1.0F : 0.0F);
         Direction f = forward();
         Vec3 att = passenger.getVehicleAttachmentPoint(this);
         move.accept(passenger,
@@ -242,6 +254,7 @@ public class TrainEntity extends Entity {
     public void tick() {
         super.tick();
         if (level().isClientSide()) return;
+        entityData.set(SERVER_NOW, level().getGameTime());
         if (!remount.isEmpty()) {
             for (UUID id : remount) {
                 Player p = level().getPlayerByUUID(id);

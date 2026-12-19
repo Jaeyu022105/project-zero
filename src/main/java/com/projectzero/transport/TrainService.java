@@ -47,6 +47,14 @@ public final class TrainService {
     /** Short-lived non-persistent chunk ticket so destination station chunks load before teleport. */
     private static final TicketType<ChunkPos> TRAIN_ARRIVAL_TICKET =
             TicketType.create("pz_train_arrival", Comparator.comparingLong(ChunkPos::toLong));
+    /**
+     * Warms the destination while ticket holders are still at the platform. Generating a town is heavy: done at
+     * departure it froze the server for most of a minute in the owner's playtest (2026-12-19) while the client
+     * kept the train rolling on its own clock, so the rider sailed through the tunnel and out into the hillside
+     * before the ride could take over. Times out by itself (one minute after the last refresh).
+     */
+    private static final TicketType<ChunkPos> TRAIN_WARM_TICKET =
+            TicketType.create("pz_train_warm", Comparator.comparingLong(ChunkPos::toLong), 20 * 60);
 
     private record DepartureKey(String originTownId, String direction) {}
 
@@ -770,6 +778,10 @@ public final class TrainService {
                 }
             }
 
+            if (!onlineHolders.isEmpty() && nowGame % 100 == 0) {
+                ChunkPos wc = destinationChunk(dep.link);
+                level.getChunkSource().addRegionTicket(TRAIN_WARM_TICKET, wc, 2, wc);
+            }
             if (onlineHolders.isEmpty()) {
                 if (nowDay >= dep.scheduledDayTime) {
                     it.remove();

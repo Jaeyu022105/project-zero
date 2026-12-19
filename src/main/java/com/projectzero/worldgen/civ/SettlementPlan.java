@@ -110,9 +110,14 @@ public final class SettlementPlan {
             long variantSeed
     ) {
         /** World-space bounding box of this building including roof overhang and stepped foundation. */
+        /** Blocks of graded bank round a station lot (BuildingKit.blendLotEdges). */
+        public static final int STATION_BANK = 9;
+
         public BoundingBox worldBounds() {
-            int halfX = (facing.getAxis() == Direction.Axis.Z ? width : depth) / 2 + 3;
-            int halfZ = (facing.getAxis() == Direction.Axis.Z ? depth : width) / 2 + 3;
+            // Stations get a wide margin: their banks are graded out to it so the long lot meets the land around it.
+            int margin = type == BuildingType.TRAIN_HALT || type == BuildingType.TRAIN_STATION ? STATION_BANK + 1 : 3;
+            int halfX = (facing.getAxis() == Direction.Axis.Z ? width : depth) / 2 + margin;
+            int halfZ = (facing.getAxis() == Direction.Axis.Z ? depth : width) / 2 + margin;
             return new BoundingBox(
                     centerX - halfX, floorY - (type == BuildingType.SUBWAY_ENTRANCE
                             ? com.projectzero.worldgen.civ.building.SubwayStation.DEPTH + 4 : 12), centerZ - halfZ,

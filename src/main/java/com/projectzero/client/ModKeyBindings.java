@@ -122,6 +122,13 @@ public final class ModKeyBindings {
             GLFW.GLFW_KEY_LEFT_ALT,
             CATEGORY);
 
+    /** Folds the objective lines under the minimap to an icon, or opens them (owner 2026-12-19). */
+    public static final KeyMapping TOGGLE_QUEST_TRACKER = new KeyMapping(
+            "key." + ProjectZero.MOD_ID + ".quest_tracker",
+            InputConstants.Type.KEYSYM,
+            GLFW.GLFW_KEY_O,
+            CATEGORY);
+
     /** Opens the Main Story System window (§24f). */
     public static final KeyMapping OPEN_STORY = new KeyMapping(
             "key." + ProjectZero.MOD_ID + ".story",
@@ -146,6 +153,7 @@ public final class ModKeyBindings {
             event.register(GUARD);
             event.register(DODGE);
             event.register(TOGGLE_NAMEPLATES);
+            event.register(TOGGLE_QUEST_TRACKER);
             event.register(MOUNT_FIREBALL);
             event.register(OPEN_STORY);
             for (KeyMapping key : SKILL_KEYS) {
@@ -199,6 +207,9 @@ public final class ModKeyBindings {
             while (OPEN_STORY.consumeClick()) {
                 if (mc.player != null && mc.screen == null) mc.setScreen(new com.projectzero.client.story.StoryScreen());
                 else if (mc.screen instanceof com.projectzero.client.story.StoryScreen) mc.setScreen(null);
+            }
+            while (TOGGLE_QUEST_TRACKER.consumeClick()) {
+                if (mc.player != null && mc.screen == null) MinimapOverlay.toggleQuestTracker();
             }
             while (TOGGLE_NAMEPLATES.consumeClick()) {
                 if (mc.player != null && mc.screen == null) MobNameplateRenderer.toggle();

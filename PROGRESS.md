@@ -249,3 +249,4 @@ Additions and changes to the plan, newest last. One line each, with the design d
 - 2026-12-19: Owner: hidden guardians bind only to summoner jobs (§28c); others who pass a test keep the token until they become a summoner.
 - 2026-12-19: Owner: each hidden guardian has one holder per server, like Monarch authority (§28c): passed down to a summoner heir, or lost on binding another, rerolling out of summoner or 30 real days offline.
 - 2026-12-19 (Russell): flight standard for every dragon, now and new ones: smooth eased turns, air resistance and wind, natural recovery when braking upside down, wings and tail reacting to the air, downdraft on leaves and water, hop on/off animation, no underbite (§13).
+- 2026-12-19: Owner: the train ride between towns should run through real generated terrain, not moving block pictures (§16f). Tier 2 station gets roomier platforms and solid stair handrails; stations stay clear of town walls.
