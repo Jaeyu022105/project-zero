@@ -1,0 +1,10 @@
+{
+    "vertex": "projectzero:sky_volume",
+    "fragment": "projectzero:sky_volume_blit",
+    "samplers": [
+        { "name": "CloudSampler" }
+    ],
+    "uniforms": [
+        { "name": "TexelSize", "type": "float", "count": 2, "values": [ 0.002, 0.002 ] }
+    ]
+}

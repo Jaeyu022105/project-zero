@@ -107,6 +107,7 @@ public final class SkyAtmosphere {
         Minecraft mc = Minecraft.getInstance();
         ClientLevel level = mc.level;
         if (!ready(level) || event.getCamera().getFluidInCamera() != FogType.NONE) return;
+        if (SkyVolume.active(level)) return;   // the volumetric pass draws the sun glow and shafts itself
         float partial = event.getPartialTick();
         SkyState.update(level, partial, event.getCamera().getPosition());
         float clear = (1F - SkyState.rain * 0.9F) * (1F - SkyState.cameraInCloud);

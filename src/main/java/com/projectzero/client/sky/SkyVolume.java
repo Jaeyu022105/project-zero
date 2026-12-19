@@ -1,0 +1,261 @@
+package com.projectzero.client.sky;
+
+import com.mojang.blaze3d.pipeline.RenderTarget;
+import com.mojang.blaze3d.pipeline.TextureTarget;
+import com.mojang.blaze3d.platform.GlStateManager;
+import com.mojang.blaze3d.platform.NativeImage;
+import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.BufferBuilder;
+import com.mojang.blaze3d.vertex.BufferUploader;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.Tesselator;
+import com.mojang.blaze3d.vertex.VertexFormat;
+import com.projectzero.ProjectZero;
+import com.projectzero.config.ClientConfig;
+import net.minecraft.client.CloudStatus;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.renderer.FogRenderer;
+import net.minecraft.client.renderer.ShaderInstance;
+import net.minecraft.client.renderer.texture.DynamicTexture;
+import net.minecraft.util.Mth;
+import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.client.event.RegisterShadersEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+import org.joml.Matrix4f;
+
+import java.io.IOException;
+
+/**
+ * Volumetric overworld clouds (Russell's playtest, 2026-12-19: the sprite clouds and the sun "feel like 2D
+ * images following me"). One full-screen pass ({@code shaders/core/sky_volume}) ray-marches the cloud layers
+ * through real 3D space, so a cloud keeps its shape and place as you move round it, mountains go into and
+ * behind clouds, and each cloud is lit through its depth by the sun or moon. The same pass draws the sun's
+ * glow (hidden by cloud) and light shafts through cloud gaps. Drawn at the cloud stage, after the terrain,
+ * reading a copy of the depth buffer. The march runs at half resolution and a soft 3x3 blit spreads it over
+ * the screen, which also hides the march dither.
+ *
+ * <p>Falls back to {@link SkyClouds} sprites if the shader fails to load or {@code ambience.volumetricClouds}
+ * is off. FAST clouds halve the steps.
+ */
+@Mod.EventBusSubscriber(modid = ProjectZero.MOD_ID, bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
+public final class SkyVolume {
+    private SkyVolume() {}
+
+    private static ShaderInstance shader, blit;
+    private static RenderTarget half;
+    private static boolean failed;
+    private static DynamicTexture noise;
+    /** CPU copy of the noise texture (r, g, b, a planes, 0..1) so the white-out test matches the shader. */
+    private static float[][] planes;
+    private static final int N = 256;
+    private static RenderTarget depthCopy;
+
+    @SubscribeEvent
+    public static void onRegisterShaders(RegisterShadersEvent event) {
+        try {
+            event.registerShader(new ShaderInstance(event.getResourceProvider(), ProjectZero.id("sky_volume"),
+                    DefaultVertexFormat.POSITION), s -> shader = s);
+            event.registerShader(new ShaderInstance(event.getResourceProvider(), ProjectZero.id("sky_volume_blit"),
+                    DefaultVertexFormat.POSITION), s -> blit = s);
+        } catch (IOException | RuntimeException ex) {
+            failed = true;
+            ProjectZero.LOGGER.warn("Sky: could not load the volumetric cloud shader; using sprite clouds", ex);
+        }
+    }
+
+    /** True when the volumetric pass will draw this frame (so the sprite clouds and the sky halo stay off). */
+    public static boolean active(ClientLevel level) {
+        return !failed && shader != null && blit != null && SkyState.cloudsOn(level) && ClientConfig.VOLUMETRIC_CLOUDS.get();
+    }
+
+    public static boolean render(ClientLevel level, float partial, Matrix4f view) {
+        if (!active(level)) return false;
+        Minecraft mc = Minecraft.getInstance();
+        CloudStatus status = mc.options.getCloudsType();
+        if (status == CloudStatus.OFF) return true;
+        Vec3 cam = mc.gameRenderer.getMainCamera().getPosition();
+        SkyState.update(level, partial, cam);
+        ensureNoise();
+        RenderTarget main = mc.getMainRenderTarget();
+        if (depthCopy == null || depthCopy.width != main.width || depthCopy.height != main.height) {
+            if (depthCopy != null) depthCopy.destroyBuffers();
+            depthCopy = new TextureTarget(main.width, main.height, true, Minecraft.ON_OSX);
+        }
+        depthCopy.copyDepthFrom(main);
+        // The march runs at half resolution, then a soft blit spreads it over the screen.
+        int hw = Math.max(1, main.width / 2), hh = Math.max(1, main.height / 2);
+        if (half == null || half.width != hw || half.height != hh) {
+            if (half != null) half.destroyBuffers();
+            half = new TextureTarget(hw, hh, false, Minecraft.ON_OSX);
+            half.setClearColor(0F, 0F, 0F, 0F);
+            half.setFilterMode(9729); // GL_LINEAR
+        }
+        half.clear(Minecraft.ON_OSX);
+        half.bindWrite(true);
+
+        FogRenderer.levelFogColor();
+        float[] fog = RenderSystem.getShaderFogColor();
+        Vec3 sky = level.getSkyColor(cam, partial);
+
+        Matrix4f invProj = new Matrix4f(RenderSystem.getProjectionMatrix()).invert();
+        Matrix4f invView = new Matrix4f(view).invert();
+        float ox = (float) wrap(cam.x - SkyState.windOffX), oz = (float) wrap(cam.z - SkyState.windOffZ);
+        float haze = Math.max(mc.options.getEffectiveRenderDistance() * 16F, 96F);
+
+        shader.setSampler("DepthSampler", depthCopy.getDepthTextureId());
+        shader.setSampler("NoiseSampler", noise.getId());
+        shader.safeGetUniform("InvProj").set(invProj);
+        shader.safeGetUniform("InvView").set(invView);
+        shader.safeGetUniform("NoiseOrigin").set(ox, (float) cam.y, oz);
+        shader.safeGetUniform("SunDir").set(SkyState.SUN.x, SkyState.SUN.y, SkyState.SUN.z);
+        shader.safeGetUniform("LightDir").set(SkyState.LIGHT_DIR.x, SkyState.LIGHT_DIR.y, SkyState.LIGHT_DIR.z);
+        shader.safeGetUniform("LightCol").set(SkyState.LIGHT.x, SkyState.LIGHT.y, SkyState.LIGHT.z);
+        shader.safeGetUniform("ShadeCol").set(SkyState.SHADE.x, SkyState.SHADE.y, SkyState.SHADE.z);
+        shader.safeGetUniform("SkyCol").set((float) sky.x, (float) sky.y, (float) sky.z);
+        shader.safeGetUniform("FogCol").set(fog[0], fog[1], fog[2]);
+        shader.safeGetUniform("Cloud").set(SkyState.coverage, SkyState.cloudBase, SkyState.cloudThickness,
+                Math.max(SkyState.rain, SkyState.thunder));
+        shader.safeGetUniform("Layers").set(SkyState.seaStrength, SkyState.seaY, SkyState.thunder, SkyState.evolve);
+        shader.safeGetUniform("Look").set(haze, SkyState.dusk, SkyState.day, status == CloudStatus.FANCY ? 1F : 0.5F);
+
+        RenderSystem.setShader(() -> shader);
+        RenderSystem.disableDepthTest();
+        RenderSystem.depthMask(false);
+        RenderSystem.disableCull();
+        RenderSystem.disableBlend();
+        fullScreen();
+
+        main.bindWrite(true);
+        blit.setSampler("CloudSampler", half.getColorTextureId());
+        blit.safeGetUniform("TexelSize").set(1F / hw, 1F / hh);
+        RenderSystem.setShader(() -> blit);
+        RenderSystem.enableBlend();
+        RenderSystem.blendFuncSeparate(GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA,
+                GlStateManager.SourceFactor.ZERO, GlStateManager.DestFactor.ONE);
+        fullScreen();
+        RenderSystem.defaultBlendFunc();
+        RenderSystem.disableBlend();
+        RenderSystem.enableCull();
+        RenderSystem.depthMask(true);
+        RenderSystem.enableDepthTest();
+        return true;
+    }
+
+    private static void fullScreen() {
+        BufferBuilder buf = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION);
+        buf.addVertex(-1F, -1F, 0F);
+        buf.addVertex(1F, -1F, 0F);
+        buf.addVertex(1F, 1F, 0F);
+        buf.addVertex(-1F, 1F, 0F);
+        BufferUploader.drawWithShader(buf.buildOrThrow());
+    }
+
+    private static double wrap(double v) {
+        return v - Math.floor(v / 8192.0) * 8192.0;
+    }
+
+    // ---- tileable noise texture ----
+
+    private static void ensureNoise() {
+        if (noise != null) return;
+        int n = N;
+        NativeImage img = new NativeImage(n, n, false);
+        float[][] pl = new float[4][n * n];
+        for (int y = 0; y < n; y++) {
+            for (int x = 0; x < n; x++) {
+                float u = x / (float) n, v = y / (float) n;
+                int r = byteOf(fbm(u, v, 8, 5, 11));
+                int g = byteOf(fbm(u, v, 16, 4, 23));
+                int b = byteOf(fbm(u, v, 16, 2, 37));
+                int a = byteOf(fbm(u, v, 4, 4, 51));
+                img.setPixelRGBA(x, y, (a << 24) | (b << 16) | (g << 8) | r);
+                pl[0][y * n + x] = r / 255F; pl[1][y * n + x] = g / 255F; pl[2][y * n + x] = b / 255F; pl[3][y * n + x] = a / 255F;
+            }
+        }
+        planes = pl;
+        noise = new DynamicTexture(img);
+        noise.setFilter(true, false);
+        noise.bind();
+        GlStateManager._texParameter(3553, 10242, 10497); // GL_TEXTURE_WRAP_S = GL_REPEAT
+        GlStateManager._texParameter(3553, 10243, 10497); // GL_TEXTURE_WRAP_T = GL_REPEAT
+    }
+
+    /** Bilinear, repeating lookup in one noise plane, matching the GPU's linear filter (texel centres at +0.5). */
+    private static float sample(int ch, float u, float v) {
+        float x = u * N - 0.5F, y = v * N - 0.5F;
+        int ix = Mth.floor(x), iy = Mth.floor(y);
+        float fx = x - ix, fy = y - iy;
+        float[] p = planes[ch];
+        int x0 = Math.floorMod(ix, N), x1 = Math.floorMod(ix + 1, N), y0 = Math.floorMod(iy, N), y1 = Math.floorMod(iy + 1, N);
+        return Mth.lerp(fy, Mth.lerp(fx, p[y0 * N + x0], p[y0 * N + x1]), Mth.lerp(fx, p[y1 * N + x0], p[y1 * N + x1]));
+    }
+
+    private static float sstep(float a, float b, float x) {
+        float t = Mth.clamp((x - a) / (b - a), 0F, 1F);
+        return t * t * (3F - 2F * t);
+    }
+
+    /**
+     * How deep in cloud a world point is (0..1), from the same fields the shader marches (without the fine
+     * detail), for the white-out fog when you fly into one.
+     */
+    static float densityAt(double wx, double wy, double wz) {
+        if (planes == null) return 0F;
+        float x = (float) wrap(wx - SkyState.windOffX), z = (float) wrap(wz - SkyState.windOffZ), y = (float) wy;
+        float e = SkyState.evolve, dx = e * 0.011F, dz = -e * 0.007F;
+        float cover = 0.5F + (0.5F - SkyState.coverage) * 0.42F;
+        float best = 0F;
+        float base = SkyState.cloudBase;
+        float n = sample(0, x / 4096F + dx, z / 4096F + dz) * 0.65F + sample(1, x / 1024F - dx * 2, z / 1024F - dz * 2) * 0.35F;
+        float d = Mth.clamp((n - cover) / 0.11F, 0F, 1F);
+        if (d > 0.01F) {
+            float tall = sstep(0.33F, 0.72F, sample(3, x / 8192F + dx * 0.5F, z / 8192F + dz * 0.5F));
+            float top = base + SkyState.cloudThickness * d * (0.22F + 1.15F * tall) + 8F;
+            float h = (y - base) / (top - base);
+            if (h > 0F && h < 1F) {
+                float env = sstep(0F, 0.08F, h) * sstep(1F, 0.5F - 0.3F * d, h);
+                best = Math.max(best, Mth.clamp(d * env * 1.7F - 0.3F, 0F, 1F) * 1.6F);
+            }
+        }
+        float wet = Math.max(SkyState.rain, SkyState.thunder);
+        if (wet > 0.02F && y > base + 1F && y < base + 12F) best = Math.max(best, wet * 0.8F);
+        float sea = SkyState.seaStrength;
+        if (sea > 0.02F && y < SkyState.seaY && y > SkyState.seaY - 28F) {
+            float sn = sample(0, x / 2048F + 0.37F + dx * 0.4F, z / 2048F + 0.71F + dz * 0.4F);
+            float sd = Mth.clamp((sn - 0.42F) / 0.2F, 0F, 1F) * sea;
+            best = Math.max(best, sd * sstep(SkyState.seaY + 1F, SkyState.seaY - 5F, y) * 1.2F);
+        }
+        return Mth.clamp(best, 0F, 1F);
+    }
+
+    private static int byteOf(float f) {
+        return Mth.clamp((int) (f * 255F), 0, 255);
+    }
+
+    /** Periodic fractal value noise: {@code period} cells across the tile at the first octave. */
+    private static float fbm(float u, float v, int period, int octaves, int seed) {
+        float sum = 0F, amp = 0.5F, norm = 0F;
+        int p = period;
+        for (int o = 0; o < octaves; o++) {
+            sum += periodic(u * p, v * p, p, seed + o * 101) * amp;
+            norm += amp;
+            amp *= 0.5F;
+            p *= 2;
+        }
+        return sum / norm;
+    }
+
+    private static float periodic(float x, float y, int p, int seed) {
+        int ix = Mth.floor(x), iy = Mth.floor(y);
+        float fx = x - ix, fy = y - iy;
+        fx = fx * fx * (3F - 2F * fx);
+        fy = fy * fy * (3F - 2F * fy);
+        int x0 = Math.floorMod(ix, p), x1 = Math.floorMod(ix + 1, p), y0 = Math.floorMod(iy, p), y1 = Math.floorMod(iy + 1, p);
+        float a = SkyTextures.hash(x0 + seed * 7919, y0 - seed * 31), b = SkyTextures.hash(x1 + seed * 7919, y0 - seed * 31);
+        float c = SkyTextures.hash(x0 + seed * 7919, y1 - seed * 31), d = SkyTextures.hash(x1 + seed * 7919, y1 - seed * 31);
+        return Mth.lerp(fy, Mth.lerp(fx, a, b), Mth.lerp(fx, c, d));
+    }
+}
