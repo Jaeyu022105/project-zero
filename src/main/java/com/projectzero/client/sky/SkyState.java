@@ -110,7 +110,8 @@ public final class SkyState {
         sea += (seaTarget - sea) * 0.004F;
 
         Vec3 eye = mc.gameRenderer.getMainCamera().getPosition();
-        float target = ClientConfig.REALISTIC_CLOUDS.get() ? SkyClouds.densityAt(eye.x, eye.y, eye.z) : 0F;
+        float target = !ClientConfig.REALISTIC_CLOUDS.get() ? 0F
+                : SkyVolume.active(level) ? SkyVolume.densityAt(eye.x, eye.y, eye.z) : SkyClouds.densityAt(eye.x, eye.y, eye.z);
         inCloud += (target - inCloud) * 0.12F;
     }
 
@@ -155,7 +156,7 @@ public final class SkyState {
         float drift = (float) Math.sin(evolve * 1.7) * 0.1F + (float) Math.sin(evolve * 0.43 + 1.3) * 0.08F;
         coverage = Mth.clamp(0.42F + drift + rain * 0.42F + thunder * 0.2F, 0.12F, 0.97F);
         cloudBase = 236F - rain * 28F - thunder * 18F;
-        cloudThickness = 60F + rain * 40F + thunder * 110F;
+        cloudThickness = 110F + rain * 40F + thunder * 110F;
 
         float s = Mth.lerp(partial, seaO, sea);
         seaStrength = s * (1F - thunder);
