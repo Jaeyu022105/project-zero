@@ -2359,5 +2359,16 @@
   "block.projectzero.train_ceiling_light": "Train Ceiling Light",
   "block.projectzero.train_bogie": "Bogie",
   "block.projectzero.loco_wheel": "Driving Wheel",
-  "block.projectzero.train_sliding_door": "Sliding Train Door"
+  "block.projectzero.train_sliding_door": "Sliding Train Door",
+  "block.projectzero.asphalt": "Asphalt",
+  "block.projectzero.asphalt_line": "Asphalt Centre Line",
+  "block.projectzero.asphalt_crossing": "Asphalt Crossing",
+  "block.projectzero.paving_slabs": "Paving Slabs",
+  "block.projectzero.paving_slab": "Paving Slab",
+  "block.projectzero.cast_concrete": "Cast Concrete",
+  "block.projectzero.lamp_pole": "Lamp Pole",
+  "block.projectzero.street_light": "Street Light",
+  "block.projectzero.subway_tile": "Subway Tile",
+  "block.projectzero.subway_line_tile": "Subway Line Tile",
+  "block.projectzero.asphalt_slab": "Asphalt Slab"
 }

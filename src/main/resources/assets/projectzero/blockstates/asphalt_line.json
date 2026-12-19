@@ -1,0 +1,11 @@
+{
+  "variants": {
+    "axis=z": {
+      "model": "projectzero:block/asphalt_line"
+    },
+    "axis=x": {
+      "model": "projectzero:block/asphalt_line",
+      "y": 90
+    }
+  }
+}

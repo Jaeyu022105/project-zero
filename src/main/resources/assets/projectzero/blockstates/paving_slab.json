@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "projectzero:block/paving_slab"
+    },
+    "type=top": {
+      "model": "projectzero:block/paving_slab_top"
+    },
+    "type=double": {
+      "model": "projectzero:block/paving_slabs"
+    }
+  }
+}

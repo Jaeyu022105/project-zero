@@ -40,7 +40,13 @@ public enum BuildingType {
     TRAIN_HALT("train_halt", "outskirts", 27, 20, 0, false, 'h'),
     TRAIN_STATION("train_station", "gate_yard", 47, 24, 0, false, 'X'),
     SUBWAY_ENTRANCE("subway_entrance", "residential", 9, 7, 0, false, 'v'),
-    AIRPORT("airport", "outskirts", 160, 48, 0, false, 'J');
+    AIRPORT("airport", "outskirts", 160, 48, 0, false, 'J'),
+    // Tier 3 mid-century city (§16j)
+    APARTMENT_BLOCK("apartment_block", "main_avenue", 15, 12, 10, true, 'a'),
+    OFFICE_BLOCK("office_block", "main_avenue", 13, 13, 0, false, 'o'),
+    DEPARTMENT_STORE("department_store", "market_square", 21, 17, 0, false, '$'),
+    SHOP_ROW("shop_row", "main_avenue", 17, 10, 3, true, 'r'),
+    CLINIC("clinic", "high_town", 15, 11, 6, false, '+');
 
     private final String id;
     private final String defaultDistrict;

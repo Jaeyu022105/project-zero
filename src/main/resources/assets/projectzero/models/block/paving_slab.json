@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/slab",
+  "textures": {
+    "bottom": "projectzero:block/paving_slabs",
+    "top": "projectzero:block/paving_slabs",
+    "side": "projectzero:block/paving_slabs"
+  }
+}

@@ -518,7 +518,7 @@ public final class SettlementBuilder {
             case STABLES -> workplaces.get(TownJob.STABLEHAND).add(spot);
             case SHRINE, TEMPLE -> workplaces.get(TownJob.PRIEST).add(spot);
             case WATCHTOWER, GATE_TOWER, KEEP, GUILD_HALL -> workplaces.get(TownJob.GUARD).add(spot);
-            case MARKET_STALL, SHOP_HOUSE -> workplaces.get(TownJob.SHOPKEEP).add(spot);
+            case MARKET_STALL, SHOP_HOUSE, SHOP_ROW, DEPARTMENT_STORE -> workplaces.get(TownJob.SHOPKEEP).add(spot);
             case GRANARY, WAREHOUSE, QUAY, TRAIN_HALT, TRAIN_STATION, SUBWAY_ENTRANCE, AIRPORT ->
                     workplaces.get(TownJob.CARTER).add(spot);
             case FARMHOUSE_BARN, WATERMILL -> workplaces.get(TownJob.FARMER).add(spot);
@@ -621,6 +621,26 @@ public final class SettlementBuilder {
                 case FISH_MARKET -> {
                     m.workSpot = lot.toWorld(w / 2, 1, 2);
                 }
+                // Mid-century city blocks (ModernBuildings): every storey but the ground floor has two beds.
+                case APARTMENT_BLOCK -> {
+                    for (int s = 1; s <= 4; s++) {
+                        m.beds.add(lot.toWorld(1, s * 4 + 1, 2));
+                        m.beds.add(lot.toWorld(w - 2, s * 4 + 1, 2));
+                    }
+                    m.waypoints.add(lot.toWorld(w - 2, 1, d - 3));
+                    m.commonRoomSpot = lot.toWorld(w / 2, 1, d / 2);
+                }
+                case SHOP_ROW -> {
+                    int unit = w / 3;
+                    for (int u = 0; u < 3; u++) m.beds.add(lot.toWorld(u * unit + 1, 5, 2));
+                    m.workSpot = lot.toWorld(w / 2, 1, 3);
+                }
+                case CLINIC -> {
+                    for (int s = 1; s <= 2; s++) for (int x = 2; x <= w - 3; x += 3) m.beds.add(lot.toWorld(x, s * 4 + 1, 2));
+                    m.workSpot = lot.toWorld(w / 2, 1, 4);
+                }
+                case OFFICE_BLOCK -> m.workSpot = lot.toWorld(w / 2, 1, d / 2 + 1);
+                case DEPARTMENT_STORE -> m.workSpot = lot.toWorld(w / 2, 1, d / 2);
                 default -> {
                     if (lot.type().bedSlots() > 0) m.beds.add(lot.toWorld(1, 1, d - 3));
                     m.workSpot = lot.frontDoorOutside();
@@ -647,6 +667,11 @@ public final class SettlementBuilder {
             case QUAY -> "Quay";
             case CIVIC_HALL -> "Civic Hall";
             case TENEMENT -> "Tenement";
+            case APARTMENT_BLOCK -> "Apartments";
+            case OFFICE_BLOCK -> "Offices";
+            case DEPARTMENT_STORE -> "Department Store";
+            case SHOP_ROW -> "Shops";
+            case CLINIC -> "Clinic";
             case FISH_MARKET -> "Fish Market";
             case TRAIN_HALT -> "Train Halt";
             case TRAIN_STATION -> "Train Station";

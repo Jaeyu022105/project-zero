@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/cube",
+  "textures": {
+    "particle": "projectzero:block/asphalt",
+    "up": "projectzero:block/asphalt_crossing",
+    "down": "projectzero:block/asphalt",
+    "north": "projectzero:block/asphalt",
+    "south": "projectzero:block/asphalt",
+    "east": "projectzero:block/asphalt",
+    "west": "projectzero:block/asphalt"
+  }
+}

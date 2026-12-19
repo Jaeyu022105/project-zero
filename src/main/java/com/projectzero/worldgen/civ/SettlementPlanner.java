@@ -801,6 +801,47 @@ public final class SettlementPlanner {
             }
         }
 
+        // 4d3. Tier 3 mid-century city (§16j): department store by the square, office blocks on the central avenues,
+        //      shop rows along the main roads, apartment blocks along roads and lanes, a clinic in high town.
+        if (tierNum >= 3) {
+            List<BlockPos> cityStreets = new ArrayList<>(roadAnchors);
+            cityStreets.addAll(resLanePoints);
+            int stores = tier.mixFor("department_store").roll(rng);
+            for (int i = 0; i < stores; i++) {
+                int w = 19 + rng.nextInt(5), d = 15 + rng.nextInt(4);
+                tryPlaceAlongRoad(lots, occupiedBoxes, BuildingType.DEPARTMENT_STORE, "market_square",
+                        roadAnchors, sqX, sqZ, w, d, squareR + 4, (int) (effectiveRadius * 0.40),
+                        gridOriginX, gridOriginZ, gridSize, step, heights, water, tiles, mapOriginX, mapOriginZ, mapSize, rng);
+            }
+            int offices = tier.mixFor("office_block").roll(rng);
+            for (int i = 0; i < offices; i++) {
+                int w = 11 + rng.nextInt(5), d = 11 + rng.nextInt(4);
+                tryPlaceAlongRoad(lots, occupiedBoxes, BuildingType.OFFICE_BLOCK, "main_avenue",
+                        roadAnchors, sqX, sqZ, w, d, squareR + 6, (int) (effectiveRadius * 0.50),
+                        gridOriginX, gridOriginZ, gridSize, step, heights, water, tiles, mapOriginX, mapOriginZ, mapSize, rng);
+            }
+            int clinics = tier.mixFor("clinic").roll(rng);
+            for (int i = 0; i < clinics; i++) {
+                tryPlaceAlongRoad(lots, occupiedBoxes, BuildingType.CLINIC, "high_town",
+                        cityStreets, sqX, sqZ, 13 + rng.nextInt(3), 11, squareR + 10, (int) (effectiveRadius * 0.62),
+                        gridOriginX, gridOriginZ, gridSize, step, heights, water, tiles, mapOriginX, mapOriginZ, mapSize, rng);
+            }
+            int rows = tier.mixFor("shop_row").roll(rng);
+            for (int i = 0; i < rows; i++) {
+                int w = 15 + rng.nextInt(4), d = 9 + rng.nextInt(2);
+                tryPlaceAlongRoad(lots, occupiedBoxes, BuildingType.SHOP_ROW, "main_avenue",
+                        roadAnchors, sqX, sqZ, w, d, squareR + 6, (int) (effectiveRadius * 0.66),
+                        gridOriginX, gridOriginZ, gridSize, step, heights, water, tiles, mapOriginX, mapOriginZ, mapSize, rng);
+            }
+            int flats = tier.mixFor("apartment_block").roll(rng);
+            for (int i = 0; i < flats; i++) {
+                int w = 13 + rng.nextInt(5), d = 11 + rng.nextInt(3);
+                tryPlaceAlongRoad(lots, occupiedBoxes, BuildingType.APARTMENT_BLOCK, "residential",
+                        cityStreets, sqX, sqZ, w, d, squareR + 10, (int) (effectiveRadius * 0.80),
+                        gridOriginX, gridOriginZ, gridSize, step, heights, water, tiles, mapOriginX, mapOriginZ, mapSize, rng);
+            }
+        }
+
         // 4e. Townhouses & Shop-Houses framing Market Square and main avenues
         int townhouseCount = Math.min(tier.mixFor("townhouse").roll(rng), tierNum == 1 ? 4 : (tierNum == 2 ? 14 : (tierNum == 3 ? 42 : 70)));
         for (int i = 0; i < townhouseCount; i++) {
@@ -854,7 +895,7 @@ public final class SettlementPlanner {
         BlockPos cartYardCenter = new BlockPos(cartWX, heightAtGrid(cartWX, cartWZ, gridOriginX, gridOriginZ, gridSize, step, heights), cartWZ);
         occupiedBoxes.add(new int[]{cartWX - 5, cartWZ - 5, cartWX + 5, cartWZ + 5});
 
-        int stablesCount = Math.max(1, tier.mixFor("stables").roll(rng));
+        int stablesCount = tierNum >= 3 ? tier.mixFor("stables").roll(rng) : Math.max(1, tier.mixFor("stables").roll(rng));
         for (int s = 0; s < stablesCount; s++) {
             int stX = s == 0 ? cartWX + (int) Math.round(perpDirX * 14) : sqX + (int) Math.round(mainDirX * (effectiveRadius * 0.62));
             int stZ = s == 0 ? cartWZ + (int) Math.round(perpDirZ * 14) : sqZ + (int) Math.round(mainDirZ * (effectiveRadius * 0.62));
@@ -977,6 +1018,12 @@ public final class SettlementPlanner {
             int d = 7 + rng.nextInt(3);
             BuildingType fillType = (safety % 3 == 0) ? BuildingType.TWO_STOREY_HOUSE
                     : (safety % 5 == 0 ? BuildingType.TOWNHOUSE : BuildingType.COTTAGE);
+            if (tierNum == 3) {
+                // The mid-century city fills out with flats and shop rows, not cottages (§16j).
+                fillType = (safety % 3 == 0) ? BuildingType.SHOP_ROW : BuildingType.APARTMENT_BLOCK;
+                w = fillType == BuildingType.SHOP_ROW ? 15 + rng.nextInt(3) : 13 + rng.nextInt(4);
+                d = fillType == BuildingType.SHOP_ROW ? 9 : 11 + rng.nextInt(2);
+            }
             if (tryPlaceAlongRoad(lots, occupiedBoxes, fillType, "residential",
                     allLanes, sqX, sqZ, w, d, squareR + 8, maxResDist,
                     gridOriginX, gridOriginZ, gridSize, step, heights, water, tiles, mapOriginX, mapOriginZ, mapSize, rng) == null) {

@@ -69,6 +69,11 @@ public final class BuildingRecipes {
             case TRAIN_STATION -> buildTrainStationLot(ctx);
             case SUBWAY_ENTRANCE -> buildSubwayEntranceLot(ctx);
             case AIRPORT -> buildAirportLot(ctx);
+            case APARTMENT_BLOCK -> ModernBuildings.apartmentBlock(ctx);
+            case OFFICE_BLOCK -> ModernBuildings.officeBlock(ctx);
+            case DEPARTMENT_STORE -> ModernBuildings.departmentStore(ctx);
+            case SHOP_ROW -> ModernBuildings.shopRow(ctx);
+            case CLINIC -> ModernBuildings.clinic(ctx);
         }
         return ctx.markers;
     }

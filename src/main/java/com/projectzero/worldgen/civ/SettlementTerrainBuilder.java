@@ -1,6 +1,9 @@
 package com.projectzero.worldgen.civ;
 
+import com.projectzero.city.RoadMarkingBlock;
+import com.projectzero.city.StreetLightBlock;
 import com.projectzero.registry.ModBlocks;
+import com.projectzero.registry.ModCity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.util.RandomSource;
@@ -106,7 +109,7 @@ public final class SettlementTerrainBuilder {
         if (touchesClip(clip, plan.cartYardCenter, 4)) buildCartYardProps(level, pal, plan.cartYardCenter, clip, flags);
 
         for (BlockPos lamp : plan.lampSpots) {
-            if (touchesClip(clip, lamp, 1)) buildStreetLamp(level, plan.tier, pal, lamp, clip, flags);
+            if (touchesClip(clip, lamp, 1)) buildStreetLamp(level, plan, pal, lamp, clip, flags);
         }
         for (BlockPos bench : plan.benchSpots) {
             if (touchesClip(clip, bench, 2)) buildBench(level, pal, bench, plan.squareCenter, clip, flags);
@@ -154,7 +157,8 @@ public final class SettlementTerrainBuilder {
                 || st.is(Blocks.RED_SAND) || st.is(Blocks.GRAVEL) || st.is(Blocks.STONE)
                 || st.is(Blocks.COBBLESTONE) || st.is(Blocks.STONE_BRICKS) || st.is(Blocks.ANDESITE)
                 || st.is(Blocks.DIRT_PATH) || st.is(Blocks.MUD) || st.is(Blocks.MUD_BRICKS)
-                || st.is(Blocks.FARMLAND) || st.is(Blocks.MOSS_BLOCK);
+                || st.is(Blocks.FARMLAND) || st.is(Blocks.MOSS_BLOCK)
+                || st.is(ModCity.ASPHALT.get()) || st.is(ModCity.ASPHALT_LINE.get()) || st.is(ModCity.PAVING_SLABS.get());
     }
 
     private static void placeSquareColumn(LevelAccessor level, SettlementPlan plan, BiomeCivPalette pal,
@@ -184,25 +188,24 @@ public final class SettlementTerrainBuilder {
         int y = findNaturalGroundY(level, wx, wz, plan.heightAt(wx, wz));
         if (level.getBlockState(new BlockPos(wx, y, wz)).getFluidState().isSource()) return;
 
-        // Tier 3-4 main avenues: cobbled carriageway with recessed dark gutter line and raised slab kerbs (§15b).
-        if (plan.tier >= 3 && mainRoad && !approachFade) {
-            boolean kerbEdge = isMainRoadKerbEdge(plan, wx, wz);
-            boolean gutterLine = !kerbEdge && isAdjacentToMainRoadKerb(plan, wx, wz);
+        // Tier 3-4 streets (§16j mid-century city): asphalt carriageway with a dashed centre line, raised paving
+        // along the kerb edge; lanes are plain asphalt. Slopes step with asphalt slabs instead of full blocks.
+        if (plan.tier >= 3 && !approachFade) {
+            boolean kerbEdge = mainRoad && isMainRoadKerbEdge(plan, wx, wz);
             BlockState citySurface;
             if (kerbEdge) {
-                citySurface = Blocks.STONE_BRICKS.defaultBlockState();
-            } else if (gutterLine) {
-                citySurface = (rng.nextInt(3) == 0 ? Blocks.CRACKED_DEEPSLATE_BRICKS : Blocks.DEEPSLATE_BRICKS).defaultBlockState();
+                citySurface = ModCity.PAVING_SLABS.get().defaultBlockState();
             } else {
-                int roll = rng.nextInt(10);
-                citySurface = roll < 6 ? Blocks.COBBLESTONE.defaultBlockState()
-                        : (roll < 8 ? Blocks.ANDESITE.defaultBlockState() : Blocks.MOSSY_COBBLESTONE.defaultBlockState());
+                Direction.Axis line = mainRoad ? centreLineAxis(plan, wx, wz) : null;
+                citySurface = line != null
+                        ? ModCity.ASPHALT_LINE.get().defaultBlockState().setValue(RoadMarkingBlock.AXIS, line)
+                        : ModCity.ASPHALT.get().defaultBlockState();
             }
             set(level, clip, wx, y, wz, citySurface, flags);
             fillUnder(level, clip, wx, y, wz, Blocks.COBBLESTONE.defaultBlockState(), flags);
             clearRoadHeadroom(level, clip, wx, y, wz, 5, flags);
             if (kerbEdge && !nearCrossingOrDoor(plan, wx, wz)) {
-                set(level, clip, wx, y + 1, wz, Blocks.SMOOTH_STONE_SLAB.defaultBlockState()
+                set(level, clip, wx, y + 1, wz, ModCity.PAVING_SLAB.get().defaultBlockState()
                         .setValue(SlabBlock.TYPE, SlabType.BOTTOM), flags);
             } else if (!kerbEdge) {
                 Direction[] dirs = {Direction.NORTH, Direction.SOUTH, Direction.EAST, Direction.WEST};
@@ -210,10 +213,10 @@ public final class SettlementTerrainBuilder {
                     int nx = wx + dir.getStepX();
                     int nz = wz + dir.getStepZ();
                     byte nt = plan.tileAt(nx, nz);
-                    if (nt == SettlementPlan.TILE_MAIN_ROAD || nt == SettlementPlan.TILE_SQUARE) {
+                    if (nt == SettlementPlan.TILE_MAIN_ROAD || nt == SettlementPlan.TILE_LANE || nt == SettlementPlan.TILE_SQUARE) {
                         int ny = plan.heightAt(nx, nz);
-                        if (ny == y + 1 && rng.nextInt(2) == 0) {
-                            set(level, clip, wx, y + 1, wz, Blocks.COBBLESTONE_SLAB.defaultBlockState()
+                        if (ny == y + 1) {
+                            set(level, clip, wx, y + 1, wz, ModCity.ASPHALT_SLAB.get().defaultBlockState()
                                     .setValue(SlabBlock.TYPE, SlabType.BOTTOM), flags);
                             break;
                         }
@@ -827,17 +830,33 @@ public final class SettlementTerrainBuilder {
         }
     }
 
-    private static void buildStreetLamp(LevelAccessor level, int tier, BiomeCivPalette pal, BlockPos pos,
+    private static void buildStreetLamp(LevelAccessor level, SettlementPlan plan, BiomeCivPalette pal, BlockPos pos,
                                         @Nullable BoundingBox clip, int flags) {
+        int tier = plan.tier;
         int ox = pos.getX(), oy = findNaturalGroundY(level, pos.getX(), pos.getZ(), pos.getY()), oz = pos.getZ();
         fillDown(level, clip, ox, oy, oz, pal.foundationMain(), 4, flags);
         if (tier >= 3) {
-            // Tier 3-4 tall city street lamp with stone plinth, iron post, and lantern (TODO(claude-art))
-            set(level, clip, ox, oy + 1, oz, Blocks.CHISELED_STONE_BRICKS.defaultBlockState(), flags);
-            set(level, clip, ox, oy + 2, oz, Blocks.STONE_BRICK_WALL.defaultBlockState(), flags);
-            set(level, clip, ox, oy + 3, oz, Blocks.IRON_BARS.defaultBlockState(), flags);
-            set(level, clip, ox, oy + 4, oz, Blocks.IRON_BARS.defaultBlockState(), flags);
-            set(level, clip, ox, oy + 5, oz, Blocks.LANTERN.defaultBlockState(), flags);
+            // Tier 3-4 electric street light (§16j): painted steel pole, arm and lit shade out over the street.
+            Direction toStreet = null;
+            for (Direction d : new Direction[]{Direction.NORTH, Direction.SOUTH, Direction.EAST, Direction.WEST}) {
+                byte t = plan.tileAt(ox + d.getStepX(), oz + d.getStepZ());
+                if (t == SettlementPlan.TILE_MAIN_ROAD || t == SettlementPlan.TILE_LANE || t == SettlementPlan.TILE_SQUARE) {
+                    toStreet = d;
+                    if (t == SettlementPlan.TILE_MAIN_ROAD) break;
+                }
+            }
+            int poleTop = oy + 6;
+            for (int y = oy + 1; y <= poleTop; y++) {
+                set(level, clip, ox, y, oz, ModCity.LAMP_POLE.get().defaultBlockState(), flags);
+            }
+            if (toStreet == null) toStreet = Direction.NORTH;
+            {
+                int hx = ox + toStreet.getStepX(), hz = oz + toStreet.getStepZ();
+                if (level.getBlockState(new BlockPos(hx, poleTop, hz)).isAir()) {
+                    set(level, clip, hx, poleTop, hz, ModCity.STREET_LIGHT.get().defaultBlockState()
+                            .setValue(StreetLightBlock.FACING, toStreet), flags);
+                }
+            }
             return;
         }
         set(level, clip, ox, oy + 1, oz, pal.chimneyWall(), flags);
@@ -847,6 +866,31 @@ public final class SettlementTerrainBuilder {
     }
 
     // ------------------------------------------------------------------ Tier 3-4 City Looks (§15b)
+
+    /**
+     * Axis of the dashed centre line if this main-road tile is the middle of an odd-width carriageway (kerbs
+     * excluded), every other block along the road; null elsewhere and at junctions.
+     */
+    private static @Nullable Direction.Axis centreLineAxis(SettlementPlan plan, int wx, int wz) {
+        int w = runLength(plan, wx, wz, -1, 0), e = runLength(plan, wx, wz, 1, 0);
+        int n = runLength(plan, wx, wz, 0, -1), so = runLength(plan, wx, wz, 0, 1);
+        boolean acrossX = w + e + 1 <= 11 && n + so >= 8;   // road runs north-south, narrow across x
+        boolean acrossZ = n + so + 1 <= 11 && w + e >= 8;   // road runs east-west
+        if (acrossX == acrossZ) return null;
+        if (acrossX) return (w == e && w >= 2 && (wz & 1) == 0) ? Direction.Axis.Z : null;
+        return (n == so && n >= 2 && (wx & 1) == 0) ? Direction.Axis.X : null;
+    }
+
+    /** Main-road tiles beyond this one in a direction, kerb tiles not counted, up to 12. */
+    private static int runLength(SettlementPlan plan, int wx, int wz, int dx, int dz) {
+        int k = 0;
+        for (int i = 1; i <= 12; i++) {
+            int x = wx + dx * i, z = wz + dz * i;
+            if (plan.tileAt(x, z) != SettlementPlan.TILE_MAIN_ROAD || isMainRoadKerbEdge(plan, x, z)) break;
+            k++;
+        }
+        return k;
+    }
 
     private static boolean isMainRoadKerbEdge(SettlementPlan plan, int wx, int wz) {
         int[] dx = {1, -1, 0, 0};

@@ -26,6 +26,16 @@
     "projectzero:train_ceiling_light",
     "projectzero:ancient_gate_stone",
     "projectzero:mana_crystal",
-    "projectzero:sect_post"
-  ]
+    "projectzero:sect_post",
+    "projectzero:asphalt",
+    "projectzero:asphalt_line",
+    "projectzero:asphalt_crossing",
+    "projectzero:paving_slabs",
+    "projectzero:paving_slab",
+    "projectzero:cast_concrete",
+    "projectzero:lamp_pole",
+    "projectzero:street_light",
+    "projectzero:subway_tile",
+    "projectzero:subway_line_tile",
+    "projectzero:asphalt_slab"  ]
 }

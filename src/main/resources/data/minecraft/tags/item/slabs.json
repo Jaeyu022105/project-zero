@@ -2,6 +2,8 @@
   "replace": false,
   "values": [
     "projectzero:salt_brick_slab",
-    "projectzero:spirit_bamboo_slab"
+    "projectzero:spirit_bamboo_slab",
+    "projectzero:paving_slab",
+    "projectzero:asphalt_slab"
   ]
 }
