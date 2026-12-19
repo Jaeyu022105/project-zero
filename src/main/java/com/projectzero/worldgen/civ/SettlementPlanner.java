@@ -1008,7 +1008,24 @@ public final class SettlementPlanner {
                         gridOriginX, gridOriginZ, gridSize, step, heights, water, tiles, mapOriginX, mapOriginZ, mapSize, rng, 28, false);
             }
             if (halt == null) {
-                ProjectZero.LOGGER.info("Tier 1 TRAIN_HALT skipped at {} (no free edge spot without moving existing buildings)",
+                // The live halt (48-72 x 25) rarely fits the 28-block search: widen it before giving up.
+                halt = tryPlaceLotNear(lots, occupiedBoxes, BuildingType.TRAIN_HALT, "outskirts",
+                        haltX, haltZ, com.projectzero.transport.StationTemplate.widthOf(haltId),
+                        com.projectzero.transport.StationTemplate.depthOf(haltId), facingToward(haltX, haltZ, cartWX, cartWZ),
+                        gridOriginX, gridOriginZ, gridSize, step, heights, water, tiles, mapOriginX, mapOriginZ, mapSize, rng, 90, false);
+            }
+            if (halt == null) {
+                // Every town needs its halt or the rail line has nowhere to stop: same last resort as Tiers 2-4.
+                halt = placeStationAnywhere(lots, occupiedBoxes, BuildingType.TRAIN_HALT, "outskirts", sqX, sqZ,
+                        new int[][]{{com.projectzero.transport.StationTemplate.widthOf(haltLong),
+                                com.projectzero.transport.StationTemplate.depthOf(haltLong)},
+                                {com.projectzero.transport.StationTemplate.widthOf(haltId),
+                                        com.projectzero.transport.StationTemplate.depthOf(haltId)}},
+                        facingToward(haltX, haltZ, cartWX, cartWZ),
+                        gridOriginX, gridOriginZ, gridSize, step, heights, water, tiles, mapOriginX, mapOriginZ, mapSize, rng);
+            }
+            if (halt == null) {
+                ProjectZero.LOGGER.warn("Tier 1 TRAIN_HALT dropped at {}: no free spot anywhere",
                         squareCenter.toShortString());
             }
         }
