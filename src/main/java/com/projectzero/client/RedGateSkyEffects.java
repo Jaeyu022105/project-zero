@@ -10,6 +10,7 @@ import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.math.Axis;
 import com.projectzero.ProjectZero;
+import com.projectzero.gates.red.RedGateRules;
 import com.projectzero.gates.red.RedGateService;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
@@ -276,15 +277,44 @@ public final class RedGateSkyEffects extends DimensionSpecialEffects {
     public static void onRenderFog(ViewportEvent.RenderFog event) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null || !mc.level.dimension().equals(RedGateService.RED_GATE)) return;
-        if (!"chill".equals(ClientRedGateCache.hazardType())) return;
-        float day = ClientRedGateCache.skyBrightness((float) event.getPartialTick());
-        float night = 1.0F - day;
-        if (night > 0.15F) {
-            float targetFar = Mth.lerp(night, event.getFarPlaneDistance(), Math.min(event.getFarPlaneDistance(), 68.0F));
-            float targetNear = Mth.lerp(night, event.getNearPlaneDistance(), Math.min(event.getNearPlaneDistance(), 12.0F));
-            event.setNearPlaneDistance(targetNear);
-            event.setFarPlaneDistance(targetFar);
+        float far = event.getFarPlaneDistance();
+        float near = event.getNearPlaneDistance();
+        boolean changed = false;
+
+        // Night lagoon mist (chill hazard)
+        if ("chill".equals(ClientRedGateCache.hazardType())) {
+            float day = ClientRedGateCache.skyBrightness((float) event.getPartialTick());
+            float night = 1.0F - day;
+            if (night > 0.15F) {
+                far = Mth.lerp(night, far, Math.min(far, 68.0F));
+                near = Mth.lerp(night, near, Math.min(near, 12.0F));
+                changed = true;
+            }
+        }
+
+        // Forest-edge mist (§9, 2026-12-19): the closer you get to the world's edge, the thicker the
+        // haze, so the dense forest fades into mist and never visibly ends.
+        Vec3 cam = event.getCamera().getPosition();
+        double cx = Math.round(cam.x / RedGateRules.REGION_STRIDE) * (double) RedGateRules.REGION_STRIDE;
+        double dist = Math.hypot(cam.x - cx, cam.z);
+        double start = RedGateRules.DEFAULT_WORLD_RADIUS - EDGE_MIST_RANGE;
+        if (dist > start) {
+            float k = (float) Mth.clamp((dist - start) / EDGE_MIST_RANGE, 0.0, 1.0);
+            k = k * k * (3.0F - 2.0F * k);
+            far = Math.min(far, Mth.lerp(k, event.getFarPlaneDistance(), EDGE_MIST_FAR));
+            near = Math.min(near, Mth.lerp(k, event.getNearPlaneDistance(), EDGE_MIST_NEAR));
+            changed = true;
+        }
+
+        if (changed) {
+            event.setNearPlaneDistance(near);
+            event.setFarPlaneDistance(far);
             event.setCanceled(true);
         }
     }
+
+    /** Edge mist starts this many blocks inside the radius and is thickest at the barrier. */
+    private static final double EDGE_MIST_RANGE = 110.0;
+    private static final float EDGE_MIST_FAR = 52.0F;
+    private static final float EDGE_MIST_NEAR = 6.0F;
 }

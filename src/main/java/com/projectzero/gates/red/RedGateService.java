@@ -438,7 +438,7 @@ public final class RedGateService {
         }
     }
 
-    /** Server tick inside {@code projectzero:red_gate}: inside clock, hazards, boss bars, streaming, and fog wall. */
+    /** Server tick inside {@code projectzero:red_gate}: inside clock, hazards, boss bars, streaming, and the forest edge. */
     public static void tickRedGateDimension(ServerLevel redLevel) {
         if (redLevel.players().isEmpty()) return;
         RedGateSavedData data = RedGateSavedData.get(redLevel);
@@ -460,14 +460,15 @@ public final class RedGateService {
                     if (sp.isAlive() && !sp.isSpectator()) {
                         rec.huntersInside.add(sp.getUUID());
                     }
-                    // Soft fog-wall boundary pushback at radius - 4 so players stay inside the playable lagoon.
+                    // The forest edge's barrier ring sits at the radius; this soft pushback only catches
+                    // anyone who somehow ends up past it.
                     double dist = Math.hypot(dx, dz);
-                    if (dist > radius - 4.0 && !sp.isSpectator() && !sp.getAbilities().instabuild) {
+                    if (dist > radius + 0.5 && !sp.isSpectator() && !sp.getAbilities().instabuild) {
                         double nx = dx / dist, nz = dz / dist;
                         sp.setDeltaMovement(-nx * 0.45, 0.15, -nz * 0.45);
                         sp.hurtMarked = true;
                         if (redLevel.getGameTime() % 40L == 0L) {
-                            sp.displayClientMessage(Component.literal("The fog wall turns you back.")
+                            sp.displayClientMessage(Component.literal("The forest will not let you through.")
                                     .withStyle(ChatFormatting.AQUA), true);
                         }
                     }

@@ -84,12 +84,12 @@ public final class DrownedColonnadeBuilder {
                     long key = ChunkPos.asLong(cx, cz);
                     if (rec.builtChunks.contains(key)) continue;
 
-                    // Skip chunks completely outside the circular disc
+                    // Skip chunks completely outside the disc and its backdrop forest
                     int wx = (cx << 4) + 8;
                     int wz = (cz << 4) + 8;
                     long d2 = (long) (wx - plan.origin.getX()) * (wx - plan.origin.getX())
                             + (long) (wz - plan.origin.getZ()) * (wz - plan.origin.getZ());
-                    long maxR = plan.radius + 24L;
+                    long maxR = plan.radius + RedForestEdge.DEPTH_OUT + 12L;
                     if (d2 > maxR * maxR) {
                         rec.builtChunks.add(key);
                         continue;
