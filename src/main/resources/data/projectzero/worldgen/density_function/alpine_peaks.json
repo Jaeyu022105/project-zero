@@ -38,17 +38,17 @@
               "derivative": 0.0
             },
             {
-              "location": -0.45,
+              "location": -0.4,
               "value": 0.9,
               "derivative": -0.6
             },
             {
-              "location": -0.2,
+              "location": -0.12,
               "value": 0.5,
               "derivative": -1.8
             },
             {
-              "location": 0.05,
+              "location": 0.12,
               "value": 0.0,
               "derivative": 0.0
             }
@@ -87,10 +87,10 @@
         },
         "argument2": {
           "type": "minecraft:add",
-          "argument1": 0.42,
+          "argument1": 0.5,
           "argument2": {
             "type": "minecraft:mul",
-            "argument1": 0.62,
+            "argument1": 0.75,
             "argument2": {
               "type": "minecraft:square",
               "argument": {
