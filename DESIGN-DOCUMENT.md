@@ -633,7 +633,7 @@ The owner sent six clips and a photo for terraforming and building: an alpine va
 - **Subways are the quick way to far biomes** (owner direction 2026-12-02): biomes are huge and each continent has its own set, so the subway network reaches stations near the continent's main biomes. Association quests that send you to a far-off biome point you to the nearest line and station (and the minimap marker leads there), so you ride most of the way and walk the last stretch instead of crossing several biomes on foot.
 - **Subways** look like Japanese subways: tiled stations, ticket gates, platform screen doors, **escalators**, maps on the walls.
 - **Planes** work like the train with an airport instead of a station: ticket, gate, seat, then the flight (skippable).
-- **[Planned] Secret: taking over the plane** (owner idea 2026-12-02). Players who ride the flight instead of skipping it can, with the right steps, get into the cockpit and take the controls. Fly far **too high** and the plane breaks through into a hidden heaven-like realm; dive far **too low** (into the sea, through a storm wall) and it falls into a hidden hell-like realm (section 16h). Neither is announced anywhere: no tutorial, no quest, no System hint until the player arrives.
+- **[Planned] Secret: taking over the plane** (owner idea 2026-12-02). Players who ride the flight instead of skipping it can, with the right steps, get into the cockpit and take the controls. Fly far **too high**, past the height limit, and the plane breaks through into a hidden heaven-like realm. **Jump out of the plane mid-flight** and the fall does not end at the ground: the player falls through into a hidden hell-like realm (section 16h; owner 2026-12-19, replaces the earlier "dive too low"). Neither is announced anywhere: no tutorial, no quest, no System hint until the player arrives.
   - **Airport clues:** NPCs at the airport drop pieces of the secret if players talk to them, more than once or with enough reputation: a retired pilot who talks about "the light above the clouds", a mechanic who mentions the cockpit lock, a cleaner who found strange feathers or ash in the luggage hold, a nervous traveler who swears a flight never landed. No single NPC tells the whole thing.
   - **Steps (draft):** find the cockpit key or way in, get past or talk down the crew, then hold the plane past a height or depth limit for long enough. The plane takes visible damage and the System warns the player before the crossing.
   - **Multiplayer:** every passenger on that flight goes with the plane. Open question: whether they get a vote or a warning first.
@@ -648,6 +648,7 @@ The owner sent six clips and a photo for terraforming and building: an alpine va
 - You **choose which continent you spawn on**.
 - Planes are the only regular way between continents. Trains and subways stay inside one.
 - **3 to 5 mythical (world) bosses per continent** (owner 2026-12-12; the first continent has five, §22e; arenas and seal rules in §16i), hidden: in ruins, in underground dungeons, under a civilization, under a shrine and so on. They are the hardest fights on each continent, Souls-style (section 10).
+- **Continents are parts of one world** (owner 2026-12-19). Story-wise they are regions of the same planet, across the sea from each other. They are split into dimensions only because that is easier to build and run. **Some biomes are locked to one continent:** they generate there and nowhere else, so each continent has land you can only see by flying there.
 - **[Planned] Continents are progression, not shortcuts** (owner direction 2026-12-02). Travelling to a harder continent must not let a player beat its bosses early and skip to the end. Each continent has its own **attributes**, so it has to be prepared for and earned:
   - **Tier and level band:** each continent has a tier with a recommended level range (for example the first one 1-40, the next 30-70 and so on). Its gates, monsters and mythical bosses scale to that band, never down to the player.
   - **A hostile trait:** each continent has one environmental trait an unprepared player feels at once: mana pressure that drains MP and slows regeneration, scorching heat, killing cold, storms that strike metal armor, thin air on high ground, or a curse that weakens healing. Gear, consumables, a blessing or a skill made on an earlier continent counters it.
@@ -673,9 +674,11 @@ The owner: every tier should feel like unlocking the next part of the game, with
 
 ### 16h. Hidden realms (owner idea 2026-12-02)
 
-- **[Planned]** Two secret dimensions reached only by taking over a plane (section 16f), working names **the Upper Reach** (heaven-like) and **the Under Reach** (hell-like). Names, look and story are our own and are open for the owner.
+- **[Planned]** Two secret dimensions reached only from a plane in flight (section 16f): **hijack it and climb past the height limit** to reach the Upper Reach, or **jump out mid-flight** to fall into the Under Reach, working names **the Upper Reach** (heaven-like) and **the Under Reach** (hell-like). Names, look and story are our own and are open for the owner.
 - **The Upper Reach:** a bright realm above the clouds. White stone and gold-veined cloud islands, light-falls instead of waterfalls, great ruined halls, and guardians that are beautiful and unforgiving. Its threat is judgment: monsters punish players who fight dishonorably (attacking from behind, fleeing).
 - **The Under Reach:** a burning realm below the sea floor. Black rock, rivers of slow fire, chained ruins, ash storms, and things that hunt by sound. Its threat is attrition: heat, burns and no natural healing.
+- **The two towers** (owner 2026-12-19). Each realm has one great **conquerable tower**, and **every floor is another world** to conquer (its own land, sky, monsters and floor boss, built like Thornkeep's sealed floors, §21c, but each floor a whole small world). The two are polar opposites: the Upper Reach's tower climbs up into the light, the Under Reach's tower sinks down into the dark. **Both must be conquered** to finish the hidden realms; neither alone is enough.
+- **Civilizations outside the towers** (owner 2026-12-19). Around each tower live the realm's people: **angels** in the Upper Reach and **devils** in the Under Reach (working names; our own designs, not religious figures copied from any work). They have towns, traders, quest givers and their own customs, and players can talk to them and earn standing (§22i faction standing). Their shops and quests give **special items** found nowhere else (angel and devil gear, blessings and pacts, tower keys and floor hints). Open: whether helping one people angers the other.
 - Both are end-game: monsters above the highest continent's band, their own blocks, mobs with full animation sets, and at least one mythical boss each. Each has its own way back to the world, which the player must find inside.
 - Rewards there are things nothing else in the mod gives (unique gear sets, rare skills, Monarch-tier materials).
 
@@ -774,6 +777,8 @@ Builds on §16a rule 3. **[Built] for Tier 1:** `SettlementVegetationGuard` / `S
 - **What may share a drawing:** only tiers or ranks of the *same* thing (the E to S gate portals, shard tiers, copper, silver and gold rings) and the parts of one block (a door's top and bottom, a basket's rim and inside). Say so in `tools/textures/check_unique.py` when you add such a family.
 - **Let the material lead.** Decide what the thing is made of and how it grew or was built, then draw that: bamboo is segmented culms with nodes, baobab is fibrous and swollen, thornwood is twisted and barbed, skywood is pale and wind-polished. A shared helper is fine for the mechanics (tiling, shading, palettes); the shapes on the face must be the block's own.
 - **Custom shapes are welcome.** When a full cube does not fit the feel (lanterns, lamps, baskets, plants, crystals, waystones, furniture, ruins), give the block its own non-cube model, as art pass 4 did. Keep collision and outlines matching the model.
+- **Blocks follow vanilla rules and real life** (owner 2026-12-19). Every block we add must work with vanilla's logic like a vanilla block of the same material would: hardness and blast resistance close to the real material (marble near stone, soft tuff and sandstone lower, basalt and deepslate higher, glass and ice shatter), the right **tool tag** (`mineable/pickaxe`, `axe`, `shovel`, `hoe`) and **tool tier** (`needs_stone_tool`, `needs_iron_tool`, `needs_diamond_tool`) so it mines at the right speed and drops what it should, the right sound type, map colour and instrument, flammability and fire spread for wood, plants and cloth, gravity for loose material (sand, gravel, ash), slipperiness for ice, piston behaviour, light, and redstone conductivity where it makes sense. A block that sets `requiresCorrectToolForDrops` must be in a tool tag, or it drops nothing. Only story and arena blocks (seals, gate portals, the Awakening Stone, murals) may be unbreakable.
+  - **Fixed 2026-12-19:** `ancient_gate_stone` (needed a tool but was in no tool tag, so it dropped nothing; now pickaxe, stone tier), `mana_crystal` and `sect_post` (pickaxe), and the wooden boards, desks, signs, guild chest, Runeloom, skill workbench and camp post (axe). Still to audit: the Awakening crystals and clusters, wyvern and drake eggs, train windows and seats, and flammability on all our wood and plant blocks.
 - **Check before committing:** `python tools/textures/check_unique.py` lists every group of textures that share a drawing across different natures. It must report no clashes before an art pass is called done.
 - **Open violations (2026-11-30):** the latest art pass gave each wood its own planks, bark, log ends, placed doors, saplings and leaves, but a few pieces still share one drawing with only the colors changed: the Baobab and Skywood trapdoors, the stripped Baobab and Skywood logs, the stripped log ends of Baobab, Skywood and Thornwood, all four wooden door items, and the Hunter's Pack and Leather Satchel item icons. Redraw these per material.
 
@@ -1668,11 +1673,11 @@ The owner sent ten short clips (Blender scene breakdowns and two game builds). C
 | 2c, 9c | A domed tower floating in a starry void; a hanging, inverted spire with golden rings | **The Loom** | Upper Reach, Act V | story place (28f) |
 | 3a | An overgrown stair climbing to two giant glowing stone hands | **The Upturned Palms** | Continent 1, Elderwood | landmark + blessing (28d) |
 | 3b | A moon gate over a lily pond, the crescent moon framed in it, hanging wisteria and stone lanterns | **The Moon Gate pond**, Ninelamp's way in | Continent 1, Spirit Bamboo Sea | lair entrance (28d) |
-| 3c, 4 | A seraph-like figure in chains with a great clock ring behind it and swords standing out of the ring like hands; a pillared nave with a cosmic crack behind a statue | **The Bound Veilkeeper** in the Hall of Hours | Upper Reach | mythical boss (28b) |
+| 3c, 4 | A seraph-like figure in chains with a great clock ring behind it and swords standing out of the ring like hands; a pillared nave with a cosmic crack behind a statue | **The Bound Veilkeeper** in the Hall of Hours | Upper Reach, top of its tower | mythical boss (28b) |
 | 5 | A tall timber-and-stone tower house on a crag, chained to the cliff, balconies and a garden ledge | **Cragperch towers** (hermit homes) | every continent, 3 each | structure (28d) |
 | 6 | A colossal white tiger rising out of a cloud sea at the end of a long white marble bridge; a lone walker in red meets it and it lowers its head | **Hoarfang, the Cloud-Strider**, and the White Causeway | Continent 3 | hidden guardian (28c) |
 | 7 | A many-winged haloed figure over a gothic spired city; a greatsword stuck point-down in a cathedral stair; giant hands closing on the hilt | **The Unclaimed Blade** and **Aurieth, Keeper of the Blade** | Continent 2, the Spirewreck | sword in stone + world boss (28b) |
-| 8 | A horned, lute-playing noblewoman with a glowing ribcage and long green hair in a dark palace, skull carvings in the rails | **Yaresh, the Dirge Crown** | Act V, her own hidden realm | one of the nine Crowns (28b) |
+| 8 | A horned, lute-playing noblewoman with a glowing ribcage and long green hair in a dark palace, skull carvings in the rails | **Yaresh, the Dirge Crown** | Act V, bottom of the Under Reach's tower | one of the nine Crowns (28b) |
 | 9a | A great spiral tower (ramps wound round it) seen through a gothic arch | **The Ascending Stair** | Continent 3 | floor tower (28d) |
 | 9b | A cave where robed statues haul on chains that hold a glowing sword down | **The Chained Edge** | Continent 1, under the Monarch's Graveyard | sealed blade (28d) |
 | 9d | A colossal toppled statue head in a flooded colonnade | the **Fallen Magistrate's Head** | the Drowned Colonnade red gate world (built) | addition |
@@ -1680,7 +1685,7 @@ The owner sent ten short clips (Blender scene breakdowns and two game builds). C
 
 **Spread check:** Continent 1 gets one guardian, two blessings/entrances, one sealed blade and its towers; Continent 2 gets one guardian and one world boss with a sword in stone; Continent 3 gets one guardian and the great tower; the Upper Reach gets one boss and the ending place; Act V gets a Crown; red gate worlds get a new world and an addition to the built one; hidden dungeons get a new variant. No continent holds more than one guardian, and no biome gets two new things.
 
-**Continents 2 and 3 have no biome sets yet.** To place things we assume (owner to approve): **Continent 2** is a sea and island continent (it already holds the Swarm Isle, Act IV, band 45–80); **Continent 3** is a high continent of peaks over a permanent cloud sea (band 75–100, the ceiling-break continent).
+**Continents are regions of one world, with some biomes locked to each** (owner 2026-12-19, §16g). So the Continent 2 and 3 places above are tied to **two new continent-locked biomes**: the **Drowned Grove** (ivy-choked ancient pillars in a mana mist that bends light like water; only on Continent 2, which also holds the Swarm Isle, Act IV) and the **Cloud Sea Peaks** (white peaks standing out of a permanent sea of cloud; only on Continent 3, band 75–100). The Spirewreck stands on a Continent 2 headland. The biome split for each continent is still the owner's to set; these two are proposals for it.
 
 ### 28b. The bosses
 
@@ -1697,14 +1702,14 @@ All use the enemy attack framework (`combat/enemy/`, five phases, JSON attacks, 
 
 **The Bound Veilkeeper, the Seventh Hour** (Upper Reach mythical boss; kind Spirit; weak Soul / resists Hex, Pierce). *From clips 3c and 4; changed:* we keep the chains and the ring of swords; ours is a tall armoured judge with a cracked mask, the ring is a stone and brass **clock of twelve swords** that turns behind it, and it has no tentacles.
 - **Lore:** the Veilkeeper chained by its own kind for helping the Weaver build the System (§24a). It judges the player before it will speak.
-- **The Hall of Hours:** a long pillared nave in the Upper Reach, a statue at the far end, and behind it a crack into the starry dark (clip 3c). Chains run from the boss to anchors in the pillars.
+- **The Hall of Hours:** the top floor of the Upper Reach's tower (§16h), a long pillared nave, a statue at the far end, and behind it a crack into the starry dark (clip 3c). Chains run from the boss to anchors in the pillars.
 - **The clock is the tell:** each sword sits at an hour. The ring turns, and the sword that reaches the top falls as the next attack, with a bell chime that rises in pitch with the hour. Players learn to read the ring and the chime; nothing is drawn over it.
 - **Phases by quarter:** 3 o'clock (chains whip and drag), 6 (the swords fire in clock order), 9 (it breaks two chains and walks), 12 (all swords fall in a spiral; one safe lane that turns with the ring).
 - **Judgment (Upper Reach rule §16h):** a player who runs from it is dragged back by a chain; a player who attacks it from behind takes a mirror cut.
 - **Reward:** a Soul-element relic and its chain (a whip-chain weapon), and the first true words from the Weaver (story flag for Act V).
 
 **Yaresh, the Dirge Crown** (one of the nine Sundered Crowns, Act V, second wave; kind Infernal; weak Soul / resists Sun, Storm). *From clip 8; changed:* ours plays a bone-and-lacquer long-necked lute of our own design, her horns sweep back like a crown, her hair is ash-grey smoke, not green, and the glow comes from a **caged ember heart**.
-- **Realm: the Silent Palace**, under the Under Reach: a black palace of lacquered wood and carved bone, long galleries of balustrades, banners, lanterns that sway to her music.
+- **Realm: the Silent Palace**, the deepest floor of the Under Reach's tower (§16h), where the Crowns' power pooled (§24a): a black palace of lacquered wood and carved bone, long galleries of balustrades, banners, lanterns that sway to her music.
 - **The music is the fight.** Every attack is played as a phrase: the opening notes are the wind-up, the beat is the strike. Different phrases are different attacks, so a player learns her songs. Her heart pulses on the beat. This is the purest "sound tell" fight in the mod.
 - **Hunts by sound** (Under Reach rule): sprinting and armour clatter draw her notes to you; sneaking quiets them.
 - **Phases:** a slow dirge (wide note waves), a fast dance (she moves and plays), and the last song (the palace lights die; only her heart and the beat show where she is).
@@ -1745,7 +1750,7 @@ All three show up nowhere on the map until found, and the Association never post
 
 ### 28f. The Loom (Act V)
 
-*From clips 2c and 9c:* where the Weaver built the System. A tower hanging upside down in the starry void (the same void as the Library domain and the continent select, §5, §20), wrapped in turning golden rings, reached at the end of Act V from the Upper Reach. The ending choice (§24d) is made here. Its look is ours: the rings carry the System's blue window lines and turn like a loom's beams.
+*From clips 2c and 9c:* where the Weaver built the System. A tower hanging upside down in the starry void (the same void as the Library domain and the continent select, §5, §20), wrapped in turning golden rings, which opens only after **both** hidden-realm towers are conquered (§16h). The ending choice (§24d) is made here. Its look is ours: the rings carry the System's blue window lines and turn like a loom's beams.
 
 ### 28g. Build order and who does it
 
@@ -1753,10 +1758,11 @@ All three show up nowhere on the map until found, and the Association never post
 2. **Gemini, code:** the `GUARDIAN` companion kind and `GuardianRules`; the three guardian tests (story-free side quests through the existing quest window); the Chained Edge's per-player chain state tied to mythical beast kills; the Moon Gate's night-and-moon entry rule; the Sun blessing.
 3. **With continents (roadmap 25):** the Spirewreck and Aurieth, the Drowned Grove and the Lanternwhale, the White Causeway and Hoarfang, the Ascending Stair.
 4. **With red gate worlds and hidden dungeons:** the Spilled Stacks variant, the Fallen Magistrate's Head, then the Underside.
-5. **With the hidden realms and Act V:** the Bound Veilkeeper, Yaresh and the Loom.
+5. **With the hidden realms and Act V:** the two towers and the angel and devil civilizations (§16h), the Bound Veilkeeper at the top of one, Yaresh at the bottom of the other, then the Loom.
+6. **Every new block in this section** follows the vanilla-and-real-life rule (§17a): marble, basalt, tuff, lacquered wood, bone, brass, chain and cloud stone each get their real material's hardness, tool, sound and fire behaviour.
 
 **Open questions for the owner:**
-- The themes assumed for Continents 2 and 3 (sea and islands; peaks over a cloud sea).
+- The two continent-locked biomes proposed here (the Drowned Grove on Continent 2, the Cloud Sea Peaks on Continent 3).
 - Guardians: any job (proposed) or only summoner-type jobs? One per player (proposed) or one holder per server, like Monarch authority?
 - Should the Unclaimed Blade be one copy per server (the first player to beat Aurieth) or one per player (proposed)?
 - Yaresh as one of the nine Crowns: yes or keep her as a Crown's general?

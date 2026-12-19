@@ -23,6 +23,9 @@
     "projectzero:train_bogie",
     "projectzero:loco_wheel",
     "projectzero:train_sliding_door",
-    "projectzero:train_ceiling_light"
+    "projectzero:train_ceiling_light",
+    "projectzero:ancient_gate_stone",
+    "projectzero:mana_crystal",
+    "projectzero:sect_post"
   ]
 }

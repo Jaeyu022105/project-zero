@@ -51,6 +51,14 @@
     "projectzero:spirit_bamboo_trapdoor",
     "projectzero:coach_panel_teak",
     "projectzero:coach_seat",
-    "projectzero:coach_table"
+    "projectzero:coach_table",
+    "projectzero:association_desk",
+    "projectzero:association_sign",
+    "projectzero:bounty_board",
+    "projectzero:ranking_board",
+    "projectzero:guild_chest",
+    "projectzero:runeloom",
+    "projectzero:skill_workbench",
+    "projectzero:camp_post"
   ]
 }
