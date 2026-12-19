@@ -797,67 +797,67 @@ Builds on §16a rule 3. **[Built] for Tier 1:** `SettlementVegetationGuard` / `S
 
 - Other AI tools may draw first versions of textures, models and effects. Claude **polishes** them: checks them against §17a and the pixel-art style skill, fixes UVs, seams, palettes and silhouettes, makes them match the rest of the mod, and wires them into the game. Nothing goes in unreviewed.
 
-### 17d. Scale: our mod goes big (owner rule 2026-12-19)
+### 17d. Scale: big, but David and Goliath (owner rule 2026-12-19)
 
-Owner, 2026-12-19: our mod likes its scaling **big**. Bosses, beasts, giants and landmarks should dwarf the player, the way the reference clips do (a lone walker under a tiger that fills the sky, a figure at a wolf's paw, §21e). Big is part of the look, not a special effect. This applies to every boss, every lord and beast, every guardian and every landmark from now on, and to the ones already built (they get re-scaled, below).
+Owner, 2026-12-19: our mod likes its scaling **big**, but **David and Goliath, not an ant and a mountain**: *"our character won't look like an ant ... as long as the bosses don't reach the sky and we're literally not as small as an ant."* A boss should loom over the player and feel heavy, while the player still reads as a real opponent standing in front of it, not a speck. The player is about 1.8 blocks tall; most bosses are **2 to 6 times** that, and only the very top tier goes past 10 times. Nothing reaches the sky.
 
-**The ladder.** Small monsters stay small so the big ones read as big; each step up the ladder is a clear jump.
+**The ladder.** Small monsters stay small so the big ones read as big; each step is a clear jump.
 
-| Tier | Height (blocks, standing or at the shoulder) | Long bodies (serpents, dragons) |
+| Tier | Height (blocks, standing or at the shoulder) | Long bodies (serpents, wyrms) |
 |---|---|---|
 | Regular monsters | 0.9–3.5 (goblins, slimes and macaques stay small for contrast) | — |
-| Pack leaders and elites | 3.5–6 | — |
-| Dungeon bosses (inside gates) | E–D 6–8, C–B 8–12, A–S 12–18 | up to 40 |
-| Red gate world and hidden-dungeon bosses | 10–30 by rank | up to 60 |
-| Biome lords (§22d) | D 8–10, C 10–14, B 14–18, A 18–24 | up to 60 |
-| World bosses, mythical beasts, mythic giants | 25–60 | 100–250 |
-| Ancient dragons (§24g) | 40–60, wingspan 120–160 | 150+ |
-| Hidden-realm bosses and the Sundered Crowns | 20–40 | up to 100 |
-| The Dragon Crown (final boss) | ~70, wingspan ~200 | — |
-| Hidden guardians (§28c) | 30–50, or 80+ long | — |
+| Pack leaders and elites | 3–4.5 | — |
+| Dungeon bosses (inside gates) | E–D 4–6, C–B 5–7, A–S 6–9 | up to 20 |
+| Red gate world and hidden-dungeon bosses | 5–10 by rank | up to 25 |
+| Biome lords (§22d) | D 4–6, C 5–8, B 6–9, A 8–12 | up to 30 |
+| World bosses, mythical beasts | 9–16 | 40–80 |
+| Mythic giants (§25) | as built: 9 and 19.5 (the Colossus stays the tallest walker in the mod) | — |
+| Ancient dragons (§24g) | 14–18, wingspan 40–50 | — |
+| Hidden-realm bosses and the Sundered Crowns | 8–14 | up to 40 |
+| The Dragon Crown (final boss) | ~22, wingspan ~60 | — |
+| Hidden guardians (§28c) | 10–14, or up to 35 long | — |
 
-**Size targets for every named boss** (built ones show today's height → target; the re-scale is **[Planned]**):
+**Size targets for every named boss** (built ones show today's height; most already fit and stay as they are):
 
 | Boss | Where | Target size (blocks) |
 |---|---|---|
-| Riftbound Sentinel | dungeon boss | 5.67 → 8 |
-| The Kneeling Warden | Act II hidden dungeon | ~5.5 → 9 |
-| The Last Magistrate | Act III red gate | ~4 → 12 |
-| Thornkeep floor bosses (Briarhold and others) | Thornkeep | ~4–5 → 8–12 |
-| The Crown's lieutenant | top of Thornkeep | 16 |
-| Dawnantler | Elderwood lord (D) | 9 at the shoulder, antlers to 16 |
-| Old Mossback | Cloud Forest lord (C) | 7.0 → 13 |
-| The Spore Mother | Capwood lord (C) | 5.5 → 12, cap 20 across |
-| Goldhide | Savanna lord (C) | 9 at the shoulder |
-| Needlequeen | Tsingy lord (C) | 10, tail to 18 |
-| Saltgaze | Salt Flats lord (C) | 8 tall, 30 long |
-| Ninelamp | Bamboo Sea lord (B) | 14 at the shoulder, tails fan 35 |
-| The Mire Hydra | Marsh lord (B) | heads rise 16, body 20 across |
-| Houzhan, the Cloudstep Ape | Sky Pillars lord (B) | 6.2 → 16, staff to 40 at full length |
-| Stormroc | Skyfall Isles lord (B) | 15, wingspan 50 |
-| The Orc Warboss | Bloodmoon camp boss (B) | 4.8 → 9 (humanoid; his warg 7 at the shoulder) |
-| The Rime Jarl | Ice Cathedral lord (A) | 24 |
-| Vyre, the Wyvern Matriarch | Shattered Sky lord (A) | 20, wingspan 65 |
-| Varghast, the Unchained Wolf | mythical beast | 35 at the shoulder |
-| Trimaw | mythical beast | 30 at the shoulder |
-| Nithrak, the Root-Gnawer | mythical beast | 120 long, 14 thick |
-| The Coil Beneath the Bay | mythical beast | 250 long, 12 thick |
-| Glasswing, the Crystal Dragon | mythical beast | 30 tall, wingspan 90 |
-| Quarry-Gaze, the Monolith Giant | mythic giant (§25) | 9.0 → 25 |
-| Skyridge Colossus | mythic giant (§25) | 19.5 → 45 |
-| The Brood Queen | Act IV, Swarm Isle | 30, 60 long |
-| The Tidewing | Act IV | 20, wingspan 60 |
-| Ancient dragons | one per continent | 45–60, wingspan 120–160 |
-| Sundered Crowns and their generals | Act V | Crowns 25–40, generals 16–24 |
-| Ourvane, the Dragon Crown | final boss | ~70, wingspan ~200 |
+| Riftbound Sentinel | dungeon boss | 5.67 (keep) |
+| The Kneeling Warden | Act II hidden dungeon | ~5.5 (keep) |
+| The Last Magistrate | Act III red gate | ~4 → 6 |
+| Thornkeep floor bosses (Briarhold and others) | Thornkeep | ~4–5 (keep) |
+| The Crown's lieutenant | top of Thornkeep | 7 |
+| Dawnantler | Elderwood lord (D) | 4 at the shoulder, antlers to 7 |
+| Old Mossback | Cloud Forest lord (C) | 7.0 (keep) |
+| The Spore Mother | Capwood lord (C) | 5.5 (keep), cap 9 across |
+| Goldhide | Savanna lord (C) | 4 at the shoulder |
+| Needlequeen | Tsingy lord (C) | 4.5, tail to 8 |
+| Saltgaze | Salt Flats lord (C) | 3.5 tall, 14 long |
+| Ninelamp | Bamboo Sea lord (B) | 5 at the shoulder, tails fan 14 |
+| The Mire Hydra | Marsh lord (B) | heads rise 8, body 10 across |
+| Houzhan, the Cloudstep Ape | Sky Pillars lord (B) | 6.2 (keep), staff to 16 at full length |
+| Stormroc | Skyfall Isles lord (B) | 6, wingspan 22 |
+| The Orc Warboss | Bloodmoon camp boss (B) | 4.8 (keep) |
+| The Rime Jarl | Ice Cathedral lord (A) | 11 |
+| Vyre, the Wyvern Matriarch | Shattered Sky lord (A) | 8, wingspan 28 |
+| Varghast, the Unchained Wolf | mythical beast | 10 at the shoulder |
+| Trimaw | mythical beast | 9 at the shoulder |
+| Nithrak, the Root-Gnawer | mythical beast | 60 long, 6 thick |
+| The Coil Beneath the Bay | mythical beast | 80 long, 5 thick |
+| Glasswing, the Crystal Dragon | mythical beast | 12 tall, wingspan 36 |
+| Quarry-Gaze, the Monolith Giant | mythic giant (§25) | 9.0 (keep) |
+| Skyridge Colossus | mythic giant (§25) | 19.5 (keep, the ceiling for walkers) |
+| The Brood Queen | Act IV, Swarm Isle | 10, 22 long |
+| The Tidewing | Act IV | 8, wingspan 26 |
+| Ancient dragons | one per continent | 14–18, wingspan 40–50 |
+| Sundered Crowns and their generals | Act V | Crowns 8–14, generals 6–9 |
+| Ourvane, the Dragon Crown | final boss | ~22, wingspan ~60 |
 | §28's bosses and guardians | see §28b | see the §28b size table |
 
-**What big needs (rules for builders):**
-- **Hitboxes:** anything over about 8 blocks uses **multipart hitboxes** (body, head, limbs, tail as part entities, like the vanilla dragon), not one huge box, so the player can hit a leg, stand under a belly and be missed by a swing that passes overhead. Collision stays fair: you are hit by what visibly touches you.
-- **Everything scales with the body:** attack ranges and wind-up distances (the JSONs in `enemy_attacks/`), step height, turn speed, knockback, footstep and impact sounds (lower pitch, heavier), ground shake and dust on steps, shadow radius, nameplate and boss bar distance, render culling box (big mobs must not vanish at the screen edge) and tracking range so they are seen from far away.
-- **Arenas grow to fit:** lord arenas move up to 50–90 blocks (from 30–60, §23a) for B and A lords, world bosses keep 80–150, and dungeon boss caverns grow with the boss's rank. The fight must leave room to see the whole creature.
-- **Readable at size:** a tell on a 40-block creature is a big, slow pose and a loud sound, still with no overlays (§10). Big bosses are slower to turn and slower to wind up, and their punish windows are longer, not shorter.
-- **Camera:** pull the third-person and the boss-intro camera out for big bosses so they fit the frame.
+**What size needs (rules for builders):**
+- **Hitboxes:** anything over about 8 blocks tall or 12 long uses **multipart hitboxes** (body, head, limbs, tail as part entities, like the vanilla dragon), so the player can hit a leg or stand under a belly and be missed by a swing that passes overhead. You are hit by what visibly touches you.
+- **Everything scales with the body:** attack ranges (the JSONs in `enemy_attacks/`), step height, turn speed, knockback, footstep and impact sounds (lower and heavier), ground shake and dust on steps, shadow radius, nameplate and boss bar distance, and the render culling box.
+- **Arenas fit the fight:** lord arenas stay 30–60 blocks (§23a), world bosses 80–150 (§16i). The player should be able to see the whole creature and still reach it.
+- **Readable at size:** bigger bosses have slower, bigger wind-ups and longer punish windows, still with no overlays (§10).
 - Size numbers live in each mob's rules class (`*_SCALE`, `*_HEIGHT`), like `GiantRules` and `ApeRules` today.
 
 ## 18. Monster materials and drops (owner direction 2026-11-27)
@@ -1756,18 +1756,18 @@ The owner sent ten short clips (Blender scene breakdowns and two game builds). C
 
 ### 28b. The bosses
 
-**Scale: big** (owner 2026-12-19; the mod-wide ladder is §17d). Every boss and guardian here sits on that ladder, so the player is tiny next to it, as in the clips (the tiger fills the sky above a lone walker). Arenas and lairs are sized to fit (world bosses 80–150 blocks, §16i). Sizes are targets for the models; numbers go in each boss's rules class.
+**Scale: big, David and Goliath** (owner 2026-12-19; the mod-wide ladder is §17d). Every boss and guardian here sits on that ladder: it looms over the player but never makes them look like an ant. The clips exaggerate (a tiger that fills the sky); ours are smaller than that. Arenas and lairs are sized to fit. Sizes are targets for the models; numbers go in each boss's rules class.
 
 | Creature | Size (blocks) |
 |---|---|
-| Aurieth | ~30 tall, wingspan ~80; her stone hands ~18 long each; the Unclaimed Blade ~20 long while she holds it (player-sized once claimed) |
-| The Bound Veilkeeper | ~32 tall; the clock ring ~80 across, each ring sword ~24 long |
-| Yaresh, the Dirge Crown | ~28 tall, lute ~22 long; hair and smoke trail to ~60 |
-| The Suspended Saint | ~28 tall, wingspan ~56; hangs 40–80 above the street in phases 1–2 |
-| The Index (Spilled Stacks warden) | ~12 tall, a swarm of books that spreads to ~25 across |
-| The Moss-Shell Sleeper | shell ~48 long and ~20 high, head ~10 across |
-| The Lanternwhale | ~80 long (calf ~20) |
-| Hoarfang | ~32 at the shoulder, ~90 long with the tail; his head alone is wider than the causeway |
+| Aurieth | ~10 tall, wingspan ~28; her stone hands ~6 long each; the Unclaimed Blade ~7 long while she holds it (player-sized once claimed) |
+| The Bound Veilkeeper | ~12 tall; the clock ring ~26 across, each ring sword ~7 long |
+| Yaresh, the Dirge Crown | ~9 tall, lute ~7 long; hair and smoke trail to ~18 |
+| The Suspended Saint | ~10 tall, wingspan ~24; hangs 20–40 above the street in phases 1–2 |
+| The Index (Spilled Stacks warden) | ~6 tall, a swarm of books that spreads to ~14 across |
+| The Moss-Shell Sleeper | shell ~16 long and ~7 high, head ~4 across |
+| The Lanternwhale | ~30 long (calf ~9) |
+| Hoarfang | ~11 at the shoulder, ~30 long with the tail; his head is about as wide as the causeway |
 | When called as a guardian | the same size, but it appears for its move and leaves, so it never has to fit a room |
 
 All use the enemy attack framework (`combat/enemy/`, five phases, JSON attacks, parry and poise), the arena rules (§23a, §26e) and the no-overlay rule: tells are pose and sound only. Every one ships with full animation sets (AGENTS.md §4b) and a blood type.

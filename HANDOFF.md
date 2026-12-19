@@ -6884,3 +6884,5 @@ Jaime's first in-game screenshot: the chapter title and long entry names ran int
 4. Tier 4 still uses the stone-and-copper look (only its streets went asphalt).
 **Follow-up 2 (owner, same day): "our mod likes scaling big".** New `DESIGN-DOCUMENT.md` §17d (size ladder per tier, target size for every named boss, builder rules: multipart hitboxes over ~8 blocks, scaled attack ranges/sounds/arenas/culling/camera) and `AGENTS.md` §4d pointing every agent at it. Built bosses are only marked for a re-scale (`ROADMAP` 40c); no code constants changed yet. §28's Aurieth, the Bound Veilkeeper and Yaresh moved up to ~30 tall to fit the ladder.
 
+**Follow-up 3 (owner, same day): "David and Goliath, not an ant".** §17d and AGENTS §4d cut down: most bosses 2–6× player height, world bosses 9–16 (long ones 40–80), ancient dragons 14–18, Dragon Crown ~22, Colossus (19.5) stays the tallest walker. Built bosses mostly keep their size. §28 sizes cut to match (Aurieth ~10, Veilkeeper ~12, Yaresh ~9, Saint ~10, Hoarfang ~11 at the shoulder, Lanternwhale ~30 long).
+
