@@ -4,7 +4,7 @@ Where the project stands against the plan, in one page. `DESIGN-DOCUMENT.md` is 
 
 **Every agent keeps this file current** (AGENTS.md §3): when you finish or start a piece of work, move it between the lists below, and when the owner adds to the plan, add a line to the plan log at the bottom in the same commit as the design doc change.
 
-Last updated: **2026-12-18**
+Last updated: **2026-12-19**
 
 ---
 
@@ -68,6 +68,11 @@ Last updated: **2026-12-18**
 - 17 biomes of our own: Capwood, Elderwood (with World Trees), Sky Pillars, Skyfall Isles (with Skywood), Cloud Forest, Baobab Savanna, Tsingy Blade Forest, Karst Tower Bay, Salt Mirror Flats, Geyser Basin, Ice Cathedral, Crystal Tundra, Mana Wastes, Bloodmoon Steppe, Spirit Bamboo Sea, Sunken Ruins Marsh, Shattered Sky Plateau.
 - **Bloodmoon Steppe unique blocks [Built] 2026-11-29:** blood grass, blood fibre recipes and the Thornwood tree/building set, with crooked-tree worldgen and damaging thorns. **Mana Wastes unique blocks [Built] 2026-11-29:** light-4 mana glass and panes, a shard/sand mix smelted into glass, mana lamp, and bonemeal-spreading crystal moss/carpet registered for composting and placed in craters/on the ground. **Salt Mirror Flats [Built] 2026-11-29:** salt block and brick set, salt mining, preserved-meat recipe, brine reeds and woven baskets. **Spirit Bamboo Sea [Built] 2026-11-29:** harvestable culm block and bamboo building set, lotus patches and pink dye, light-13 lanterns in grove lanes.
 - **Terrain shaping & Tier 3–4 city looks (§15b, `main`) [Built] 2026-12-18:** added `projectzero:{rolling_hills,river_valley,alpine_peaks,terrain_shaping}` density functions wired into `overworld_large_biomes/depth.json` (gentle 150–300 block rolling lowland hills, wider sloped river valleys with meandering river-lakes, and sharper alpine ranges climbing toward y 340); added `InlandLakeFeature` (step `lakes`, world-space lake clusters with rocky bluffs, linking creeks, and `TownZones` exclusion), undulating `O(log N)` cliff rock strata (stone/andesite/tuff/thin calcite) & alpine snow/rock caps in `ModSurfaceRules` (both vanilla via TerraBlender `AFTER_BEDROCK` and Project Zero biomes), and `TreeLinePlacementFilter` (`y 200..230`) on 23 tree/shrub features; upgraded Tier 3–4 cities (Tiers 1–2 untouched) with hillside terrace retaining walls & stair lanes, harbour quarters (stone quay promenade, timber piers, chain dock crane, cargo stacks, `FISH_MARKET` stalls), weathered-copper/dark-slate domed `CIVIC_HALL`s, 4–5 storey shopfront `TENEMENT` rows with corner turrets, and kerbed cobbled main streets with gutters, steady lamps, stone entry arches, and grounded plaza props (`TODO(claude-art)`). Verified with Java 21 `gradlew.bat build --no-daemon`, 3,189-file JSON check, fresh-world RCON server boots + 2,000-block sweeps + `/locate projectzero:tiered_hollow` on seeds `1`, `42`, `20261218`, and live Tier 3–4 hillside & coastal builds (`HillsideCity`, `HarbourCity`, `HighCrownCapital`, 0 errors); interactive `runClient` walkthrough & F2 screenshots pending.
+
+## Done 2026-12-19 (Claude, picked up for Russell)
+- Tier 1 towns always get their train halt (the 72-wide live halt was skipped in most towns).
+- Tier 3 mid-century city: street grid, frontage pass, apartment/office/department store/shop row/clinic, asphalt streets with centre lines, paving, electric street lights; 11 city blocks with vanilla-style properties and recipes (DESIGN §16j).
+- Terrain scale measured with `/pz terrain scale` (headless server, seed 20261219) and alpine ranges tuned: peaks y 310-365, 2-3% of land above y 200 (was max 258, ~0%).
 
 ## In progress
 - **Whip crack and first-person rope (Claude) [Implemented, compileJava passes, not seen in game] 2026-12-19** (§12b): the whip's rope shows in first person, and the lash draws back over the shoulder, unrolls straight to where you look, cracks at the tip and falls ahead instead of circling round.
@@ -143,6 +148,7 @@ In roughly this order (see `ROADMAP.md` for the full list):
 
 ## Plan log
 
+- 2026-12-19 (Russell): Tier 3 is a mid-century city (§16j); city blocks behave like vanilla blocks, close to real life; reference clips: changing details is enough, colours may stay.
 Additions and changes to the plan, newest last. One line each, with the design doc section.
 
 - 2026-11-26: Project start: leveling, stats, jobs by rarity, Awakening Stones, gates by color and size, Monarch path (§1 to §9).

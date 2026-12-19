@@ -657,7 +657,7 @@ The owner sent six clips and a photo for terraforming and building: an alpine va
   - **Mythical bosses are locked to their continent's progress:** a boss cannot be staggered or damaged past a set health threshold until the player holds that continent's earlier seals or has cleared its required quests, so a player who sneaks in under-leveled cannot cheese it.
   - Exact traits, bands and the number of continents are open questions for the owner.
 
-### 16j. Each tier unlocks something new, and the world grows modern (owner direction 2026-12-14) [Planned]
+### 16j. Each tier unlocks something new, and the world grows modern (owner direction 2026-12-14) [Planned; Tier 3 look built 2026-12-19]
 
 The owner: every tier should feel like unlocking the next part of the game, with new features, new NPCs and their own buildings, and the look should move from the old world to the modern one as you climb. Reaching a town of a new tier is a milestone: the System announces it ("Civilization reached: Market Town") with what just opened, the Hunter's Road guide book opens that tier's chapter, and the player's **highest tier reached** is saved. Some unlocks also need a license rank or standing, so the tier opens the door and the player still earns the way in.
 
@@ -671,6 +671,10 @@ The owner: every tier should feel like unlocking the next part of the game, with
 
 - **Modernity rule:** each tier keeps something of the one below (a Tier 3 city still has an old quarter), and adds its own era on top, so the climb reads as history moving forward, not a costume change.
 - **Work split:** Claude draws the buildings, skins and blocks per tier (templates like the stations, `tools/worldgen/`); the unlock system (tier reached, announcement, gated services) and each feature's code go to Gemini prompts, one tier at a time, starting with Tier 3 (subway, modern look) since that is the next ticket up.
+
+- **[Built] Tier 3 mid-century city look** (2026-12-19, Russell chose "mid-century city" over "today's modern city"): a 40-block street grid on the world axes inside the city (`SettlementPlanner` 3b, streets stop at water and steep ground), a frontage pass that lines both sides of every grid street with buildings (4d4), asphalt carriageways with a dashed centre line, raised paving along the kerb, asphalt slab ramps on slopes, and electric street lights (painted steel pole, arm and lit shade over the street). New buildings in `civ/building/ModernBuildings`: apartment blocks (5-6 storeys, brick or board-formed concrete, balconies, roof water tank), office blocks (6-8 storeys, concrete fins and blue-grey glass, lit roof sign), department store (4 tall floors, glass ground floor, red sign band), shop rows (three shop fronts under striped awnings, flats above) and a clinic (white, green cross). Every one has a real stair flight per storey and ceiling lights. Farms, stables, watchtowers, tannery, carpenter, granary and cottages are gone from Tier 3; a small old quarter (tenements, townhouses, shop-houses, inns) stays. Glass towers and neon stay for Tier 4. **Planned:** the subway (§16f).
+- **City blocks** (`registry/ModCity`, art `tools/textures/city_blocks.py`): asphalt (+slab), asphalt centre line, asphalt crossing, paving slabs (+slab), cast concrete, lamp pole, street light, subway tile, subway line tile. Owner rule (Russell, 2026-12-19): blocks behave like vanilla ones, close to real life: hardness and blast resistance by material (asphalt 1.2 softer than stone, paving like stone bricks, concrete like vanilla concrete, tiles like terracotta), pickaxe to drop, sounds, recipes (asphalt from gravel and coal, concrete from sand, gravel and water).
+- **Reference rule** (Russell, 2026-12-19): reference clips are inspiration. Changing the details is enough for nothing to be a copy; colours may stay close to the reference.
 
 ### 16h. Hidden realms (owner idea 2026-12-02)
 
