@@ -316,6 +316,18 @@ def bogie():
     return im
 
 
+def is_spoke(dx, dy, d):
+    """One of 12 straight spokes, a little wider toward the hub, unbroken from hub to rim."""
+    half = 0.75 + 0.55 * max(0.0, 1.0 - d / 12.0)
+    for k in range(12):
+        ang = k * math.pi / 6 + math.pi / 12
+        ux, uy = math.cos(ang), math.sin(ang)
+        along = dx * ux + dy * uy
+        if along > 0 and abs(-dx * uy + dy * ux) < half:
+            return True
+    return False
+
+
 def loco_wheel_quarters():
     """32x32 spoked driving wheel in signal red with a black tyre and a brass hub, cut in four 16px quarters."""
     big = Image.new("RGBA", (32, 32), (0, 0, 0, 0))
@@ -334,11 +346,14 @@ def loco_wheel_quarters():
             elif d < 3.2:
                 px[x, y] = hexc("c9a24a") if d < 2.0 else hexc("8a6a2a")           # hub
             else:
-                spoke = abs(math.sin(a * 6)) < 0.22 + 0.6 / max(d, 1)
-                if spoke:
+                if is_spoke(dx, dy, d):
                     px[x, y] = mul(hexc("a82424"), 0.85 + 0.25 * (dx < 0))
             if 5 < d < 9 and abs(math.sin(a - 0.6)) < 0.12 and dx > 0:
                 px[x, y] = hexc("5a5c60")                                           # crank pin web
+    for y in range(32):                                                             # crank boss (3D: stands proud)
+        for x in range(32):
+            if math.hypot(x + 0.5 - 21, y + 0.5 - 20) < 2.4:
+                px[x, y] = hexc("4a4c50")
     for (cx, cy) in ((21, 20),):
         for yy in range(cy - 1, cy + 2):
             for xx in range(cx - 1, cx + 2):
@@ -349,6 +364,107 @@ def loco_wheel_quarters():
     q["low_left"] = big.crop((0, 16, 16, 32))
     q["low_right"] = big.crop((16, 16, 32, 32))
     return q, big
+
+
+# ======================================================================== 3D driving wheel
+# The wheel used to be one flat 2.5px plate with the picture painted on (owner 2026-12-19: "it's flat completely").
+# Now each quarter is real geometry built from the same 32x32 picture: a thick tyre with a flange on the rail side,
+# a raised rim, spokes set back, a hub boss and axle cap standing proud, a crank boss and pin on the outside.
+# z = 0 is the outer face (the FACING side); smaller z stands out from the loco, larger z goes in toward the frame.
+WHEEL_LAYERS = (
+    # name, test(d, a, dx, dy, x, y), z0, z1
+    ("tyre", lambda d, a, dx, dy, x, y: 13.6 < d <= 15.6, 0.5, 4.0),
+    ("flange", lambda d, a, dx, dy, x, y: 14.6 < d <= 15.6, 4.0, 5.5),
+    ("rim", lambda d, a, dx, dy, x, y: 12.2 < d <= 13.6, 0.0, 3.5),
+    ("spokes", lambda d, a, dx, dy, x, y: 3.2 <= d <= 12.2 and (
+        is_spoke(dx, dy, d) or (5 < d < 9 and abs(math.sin(a - 0.6)) < 0.12 and dx > 0)), 1.25, 2.75),
+    ("hub", lambda d, a, dx, dy, x, y: d < 3.2, -0.5, 4.5),
+    ("axle", lambda d, a, dx, dy, x, y: d < 1.6, -1.5, -0.5),
+    ("crank_boss", lambda d, a, dx, dy, x, y: math.hypot(x + 0.5 - 21, y + 0.5 - 20) < 2.4, -0.5, 2.0),
+    ("crank_pin", lambda d, a, dx, dy, x, y: 20 <= x <= 21 and 19 <= y <= 20, -3.0, -0.5),
+)
+
+
+def _wheel_mask(test, qx, qy):
+    """16x16 occupancy of one layer in quarter (qx, qy) of the 32x32 picture, indexed [v][u]."""
+    m = [[False] * 16 for _ in range(16)]
+    for v in range(16):
+        for u in range(16):
+            x, y = qx * 16 + u, qy * 16 + v
+            dx, dy = x + 0.5 - 16, y + 0.5 - 16
+            m[v][u] = test(math.hypot(dx, dy), math.atan2(dy, dx), dx, dy, x, y)
+    return m
+
+
+def _rects(mask):
+    """Greedy cover of the True cells by rectangles (u0, v0, u1, v1), u1/v1 exclusive."""
+    m = [row[:] for row in mask]
+    out = []
+    for v in range(16):
+        u = 0
+        while u < 16:
+            if not m[v][u]:
+                u += 1
+                continue
+            u1 = u
+            while u1 < 16 and m[v][u1]:
+                u1 += 1
+            v1 = v + 1
+            while v1 < 16 and all(m[v1][k] for k in range(u, u1)):
+                v1 += 1
+            for vv in range(v, v1):
+                for k in range(u, u1):
+                    m[vv][k] = False
+            out.append((u, v, u1, v1))
+            u = u1
+    return out
+
+
+def _bogie_wheel(x, y):
+    return min(math.hypot(x + 0.5 - 4, y + 0.5 - 10), math.hypot(x + 0.5 - 12, y + 0.5 - 10))
+
+
+BOGIE_LAYERS = (
+    ("wheels", lambda x, y: _bogie_wheel(x, y) < 4.2, 0.5, 4.0),
+    ("flange", lambda x, y: 3.2 < _bogie_wheel(x, y) < 4.2, 4.0, 5.0),
+    ("axle_cap", lambda x, y: _bogie_wheel(x, y) < 1.2, -1.0, 0.5),
+    ("frame", lambda x, y: 3 <= y <= 5, -0.5, 2.5),
+    ("spring", lambda x, y: 6 <= y <= 7 and 6 <= x <= 9, -0.5, 2.0),
+)
+
+
+def bogie_elements(tex):
+    """The bogie side as geometry: two thick small wheels with flanges and axle caps under a raised frame."""
+    els = []
+    for _name, test, z0, z1 in BOGIE_LAYERS:
+        mask = [[test(u, v) for u in range(16)] for v in range(16)]
+        for (u0, v0, u1, v1) in _rects(mask):
+            els.append(el([16 - u1, 16 - v1, z0], [16 - u0, 16 - v0, z1], tex, uvmap={
+                "north": [u0, v0, u1, v1], "south": [u1, v0, u0, v1],
+                "east": [u0, v0, u0 + 1, v1], "west": [u1 - 1, v0, u1, v1],
+                "up": [u0, v0, u1, v0 + 1], "down": [u0, v1 - 1, u1, v1]}))
+    return els
+
+
+def wheel_quarter_elements(qn, tex):
+    qx = 0 if qn.endswith("left") else 1
+    qy = 0 if qn.startswith("high") else 1
+    els = []
+    for _name, test, z0, z1 in WHEEL_LAYERS:
+        for (u0, v0, u1, v1) in _rects(_wheel_mask(test, qx, qy)):
+            # Looking at the north face the picture's u runs toward -x, so pixel column u covers x 16-u-1 .. 16-u.
+            fr = [16 - u1, 16 - v1, z0]
+            to = [16 - u0, 16 - v0, z1]
+            uv = {
+                "north": [u0, v0, u1, v1],
+                "south": [u1, v0, u0, v1],
+                "east": [u0, v0, u0 + 1, v1],
+                "west": [u1 - 1, v0, u1, v1],
+                "up": [u0, v0, u1, v0 + 1],
+                "down": [u0, v1 - 1, u1, v1],
+            }
+            els.append(el(fr, to, tex, uvmap=uv))
+    return els
 
 
 # ======================================================================== models
@@ -462,17 +578,15 @@ def build_parts():
          ], ao=False), facing_states("train_ceiling_light"))
     # ---- bogie side frame (FACING = the outer side; plate on that face)
     part("train_bogie", "Bogie", {"train_bogie": bogie()},
-         model({"particle": T + "train_bogie", "b": T + "train_bogie"}, [
-             el([0, 0, 0], [16, 16, 3], "#b", ("north", "south")),
-             el([0, 0, 3], [16, 4, 13], "#b", ("up", "down")),
-         ], render="minecraft:cutout"), facing_states("train_bogie"))
+         model({"particle": T + "train_bogie", "b": T + "train_bogie"},
+               bogie_elements("#b") + [el([0, 0, 3], [16, 4, 13], "#b", ("up", "down"))],
+               render="minecraft:cutout"), facing_states("train_bogie"))
     # ---- driving wheel 2x2 (FACING = outer side; PART = quarter in the base frame looking at the north face)
     quarters, _ = loco_wheel_quarters()
     wheel_models = {}
     for qn, im in quarters.items():
-        wheel_models[f"loco_wheel_{qn}"] = model({"particle": T + f"loco_wheel_{qn}", "w": T + f"loco_wheel_{qn}"}, [
-            el([0, 0, 0], [16, 16, 2.5], "#w", ("north", "south")),
-        ], render="minecraft:cutout")
+        wheel_models[f"loco_wheel_{qn}"] = model({"particle": T + f"loco_wheel_{qn}", "w": T + f"loco_wheel_{qn}"},
+                                                 wheel_quarter_elements(qn, "#w"), render="minecraft:cutout")
     v = {}
     for f, r in (("north", 0), ("east", 90), ("south", 180), ("west", 270)):
         for qn in quarters:
