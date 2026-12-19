@@ -60,8 +60,11 @@ PALETTES = {
                             d=0x7E7468, d2=0x5A5248, e=0x8E8478, e2=0xB08A48),
     "iron_sabre": dict(a=0xBCC2CA, a2=0x8C929A, b=0xEEF2F6, b2=0x9EA4AC, c=0x2A2A3A, c2=0xC8A050,
                        d=0xB8924A, d2=0x8A6A30, e=0xC8A050, e2=0x2E6AB4),
-    "iron_katana": dict(a=0xB8BFC8, a2=0x8E959E, b=0xEEF2F6, b2=0xA6ACB4, c=0x2A3358, c2=0xE6E0D0,
-                        d=0x34302E, d2=0x4A4440, e=0x2C2A2A, e2=0xB08A48, f=0xA8323A),
+    # Owner reference 2026-12-19: a bright, almost white blade with a glowing edge, gold guard and
+    # fittings. The wrap swatch c is pale grey because the game tints it (tintindex 0): black by default,
+    # any dye colour the player gives it (owner 2026-12-19, "you can put your own wrap"). c2 is pale ray-skin.
+    "iron_katana": dict(a=0xD6DCE4, a2=0xA8B0BC, b=0xFFFFFF, b2=0xC4CCD6, c=0xECECF0, c2=0xD8D2C4,
+                        d=0xE2BA52, d2=0xA67E2C, e=0x2A2632, e2=0xD8AE48, f=0x6C2CA8),
     "iron_rapier": dict(a=0xC0C6CE, a2=0x8A9098, b=0xEAEEF2, b2=0x9AA0A8, c=0x3A2418, c2=0xC8A050,
                         d=0xA8AEB8, d2=0x787E88, e=0xB4BAC2, e2=0x6A2A8A),
     "iron_spear": dict(a=0x7A5636, a2=0x5E4028, b=0xE2E6EC, b2=0x9AA0A8, c=0x3E2818, c2=0xB89A64,
@@ -120,7 +123,7 @@ def sheet(name):
     return img
 
 
-def box(frm, to, part, rot=None):
+def box(frm, to, part, rot=None, glow=False, tint=None):
     cx, cy = SLOTS[part]
     uv = [cx * 4, cy * 4, cx * 4 + 4, cy * 4 + 4]
     e = {"from": [round(v, 3) for v in frm], "to": [round(v, 3) for v in to],
@@ -128,6 +131,14 @@ def box(frm, to, part, rot=None):
     if rot:
         axis, angle, origin = rot
         e["rotation"] = {"angle": angle, "axis": axis, "origin": [round(v, 3) for v in origin]}
+    if tint is not None:
+        for face in e["faces"].values():
+            face["tintindex"] = tint
+    if glow:
+        # Lit at full brightness in the dark (Forge reads light per face), like the catalyst gems.
+        for face in e["faces"].values():
+            face["forge_data"] = {"block_light": 15, "sky_light": 15}
+        e["shade"] = False
     return e
 
 
@@ -364,11 +375,12 @@ def iron_sabre():
 
 
 def iron_katana():
-    """A long, slender single-edged blade with an even curve from collar to point, the way the owner's
-    learning-set katana reads (long, narrow, held far out from a long grip), drawn our own way: plain
-    steel with a pale wavy temper line along the edge, an angled point where the edge sweeps up to the
-    spine, a bronze collar, an oval dark-iron guard and a long grip in indigo diamond wrap over pale
-    ray-skin, with a bronze cap and a short red cord. Built from thin slices so the curve is smooth."""
+    """A long, slender single-edged blade with an even curve from collar to point. Owner reference
+    2026-12-19 ("how a katana should look"): a polished, almost white blade whose edge glows in the dark,
+    a small gold guard with four lobes, gold collar and fittings, and a long grip of pale ray-skin under a
+    diamond wrap, ending in a gold cap and a cord. The wrap and cord are tinted in game: black by default,
+    or the colour the player dyes them (owner 2026-12-19). Our own design; only the colours and the feel
+    come from the reference. Built from thin slices so the curve is smooth."""
     out = []
     y0, y1 = 11.2, 31.9                     # blade from the collar to the point (20.7 long)
     n = 30
@@ -377,23 +389,34 @@ def iron_katana():
         f = (k + 0.5) / n
         y = y0 + k * h
         top = min(32.0, y + h + 0.04)
-        xs = 8.0 + 0.55 - 1.9 * f ** 1.7     # spine line: an even backward curve
-        w = 1.35                             # full width spine to edge
-        if f > 0.88:                         # the point: the edge rises to meet the spine
-            w = max(0.16, 1.35 * (1 - (f - 0.88) / 0.12) ** 0.9)
+        # Owner 2026-12-19: the edge belongs on the outside (convex side) of the bend. The blade bends
+        # back toward +x as it rises, so the spine runs along the inside (+x) and the edge along the
+        # outside (-x, forward in the hand, the side that cuts).
+        xs = 8.6 + 1.9 * f ** 1.7            # spine line: an even backward curve, away from the edge
+        w = 1.25                             # full width spine to edge
+        if f > 0.88:                         # the point: the edge sweeps up to meet the spine
+            w = max(0.16, 1.25 * (1 - (f - 0.88) / 0.12) ** 0.9)
         xe = xs - w                          # the edge faces forward (-x side in hand, cuts downward)
-        out.append(box((xe + 0.3, y, 7.72), (xs, top, 8.28), "a"))            # body (thicker toward spine)
-        out.append(box((xs - 0.35, y, 7.62), (xs, top, 8.38), "a2"))          # spine ridge
-        hamon = 0.32 + 0.1 * math.sin(f * 37.0)                               # wavy temper line
-        out.append(box((xe, y, 7.84), (xe + min(w, hamon + 0.12), top, 8.16), "b"))
-    out += [cbox(7.9, 10.0, 11.3, 0.85, 0.45, "e2")]                          # bronze collar
-    out += [cbox(8, 9.4, 10.0, 1.7, 1.35, "d"), cbox(8, 9.5, 9.9, 1.9, 0.9, "d2")]   # oval guard
-    out += [cbox(8, 9.0, 9.4, 1.05, 0.65, "e2")]                              # guard washer
-    out += [cbox(8, -1.0, 9.0, 0.62, 0.52, "c2")]                             # ray-skin
-    for k in range(8):                                                        # diamond wrap
-        yy = -0.6 + k * 1.2
-        out.append(box((7.25, yy, 7.42), (8.75, yy + 0.6, 8.58), "c", ("z", 45 if k % 2 else -45, (8, yy + 0.3, 8))))
-    out += [cbox(8, -1.8, -1.0, 0.7, 0.6, "e2"), box((7.85, -3.6, 7.85), (8.15, -1.8, 8.15), "f")]
+        out.append(box((xe + 0.3, y, 7.76), (xs, top, 8.24), "a"))            # body (thicker toward spine)
+        out.append(box((xs - 0.3, y, 7.66), (xs, top, 8.34), "a2"))           # spine ridge
+        out.append(box((xe, y, 7.86), (xe + min(w, 0.5), top, 8.14), "b", glow=True))   # glowing edge
+    out += [cbox(7.9, 10.0, 11.3, 0.8, 0.42, "e2")]                           # gold collar
+    out += [cbox(8, 9.45, 10.0, 1.45, 1.05, "d"), cbox(8, 9.5, 9.95, 1.6, 0.7, "d2")]   # guard plate
+    for sx, sz in ((-1, -1), (-1, 1), (1, -1), (1, 1)):                        # the four lobes
+        out.append(cbox(8 + sx * 1.15, 9.45, 10.0, 0.55, 0.55, "d", cz=8 + sz * 0.8,
+                        rot=("y", 45, (8 + sx * 1.15, 9.7, 8 + sz * 0.8))))
+    out += [cbox(8, 9.05, 9.45, 0.95, 0.6, "e2")]                             # gold washer
+    # Owner 2026-12-19: the handle was too long. A katana's grip is about a third of the blade
+    # (7 of 20.7 here), so it ends at y 2.
+    out += [cbox(8, 2.0, 9.05, 0.6, 0.5, "c2")]                               # pale ray-skin core
+    for k in range(6):                                                        # tinted diamond wrap
+        yy = 2.35 + k * 1.12
+        out.append(box((7.28, yy, 7.44), (8.72, yy + 0.56, 8.56), "c", ("z", 45 if k % 2 else -45, (8, yy + 0.28, 8)),
+                       tint=0))
+    out += [cbox(8, 5.0, 5.7, 0.68, 0.6, "e2")]                               # gold grip ornament
+    out += [cbox(8, 1.3, 2.0, 0.72, 0.62, "e2"), cbox(8, 1.0, 1.3, 0.45, 0.4, "d2")]   # gold cap
+    out += [box((7.85, 0.0, 7.85), (8.15, 1.0, 8.15), "c", tint=0),           # short cord + tassel, wrap colour
+            box((7.72, -0.35, 7.72), (8.28, 0.0, 8.28), "c", tint=0)]
     return out
 
 

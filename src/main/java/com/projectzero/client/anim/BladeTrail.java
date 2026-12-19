@@ -66,7 +66,7 @@ public final class BladeTrail {
         edge("projectzero:iron_dagger", 8, 9.6F, 8, 18.6F);
         edge("projectzero:iron_shortsword", 8, 10.0F, 8, 24.0F);
         edge("projectzero:iron_sabre", 8, 10.0F, 6.6F, 27.2F);
-        edge("projectzero:iron_katana", 7.9F, 11.2F, 6.65F, 31.9F);
+        edge("projectzero:iron_katana", 7.4F, 11.2F, 10.3F, 31.9F);
         edge("projectzero:iron_rapier", 8, 10.2F, 8, 31.7F);
         edge("projectzero:iron_spear", 8, 23.6F, 8, 31.15F);
         edge("projectzero:iron_greatsword", 8, 5.0F, 8, 30.5F);

@@ -6826,3 +6826,20 @@ Jaime's first in-game screenshot: the chapter title and long entry names ran int
 3. Rail lines: the line simply stops at the edge of a chunk owned by a town it passes through (no portal there); lines inside towns are only "underground" in concept. The station tunnels and the overland portal are not physically joined yet. Lines do not avoid each other.
 4. `TrainEntityRenderer.clearCache()` is not hooked to resource reload.
 5. DESIGN-DOCUMENT §16f still needs a short "live trains / rail lines" section.
+
+### Session Log — 2026-12-19 (Claude: katana look and dyeable wrap)
+
+**Owner ask (Russell, 2026-12-19):** three reference videos for special-weapon animations (a layered greatsword fire slam, an acrobatic bow moveset, a katana void rift) and how a katana should look; then "forging a katana you can put your own wrap but the default wrap is black", and "the cross cut should be different, look at katana users in anime and real life from the big three anime".
+
+**State: `gradlew compileJava` PASSES** in the cloud sandbox. Not seen in game.
+
+**What changed**
+- `tools/textures/blades_3d.py` `iron_katana()`: rebuilt from the reference. Bright steel body, an edge strip that glows (`forge_data` light 15, `shade: false`, new `glow=` arg on `box`), gold collar, four-lobed gold guard and washer, pale ray-skin core under a 9-turn diamond wrap, gold grip ornament and cap, cord and tassel. Wrap and cord use swatch `c` (pale grey) with `tintindex: 0` (new `tint=` arg on `box`). Regenerated `models/item/iron_katana.json` and `textures/item/blades/iron_katana.png`; no other blade changed. Blade length unchanged (20.7 px). Owner fix the same day: the edge now runs along the outside (convex side) of the bend and the spine along the inside, and the handle is about a third of the blade (grip y 2-9.05, short cord); `BladeTrail` edge updated to 7.4,11.2 -> 10.3,31.9.
+- `client/KatanaWrapColors` (MOD bus, client): tint 0 = `dyed_color` or `DEFAULT_WRAP` 0x1E1C22 (black). `iron_katana` added to `data/minecraft/tags/item/dyeable.json`, so katana + dyes in a crafting grid sets the wrap. When the forging minigame (§16b) exists it should set the same `dyed_color` component.
+- A katana rift / delayed-cut effect was built and then removed the same day at the owner's request; only the katana itself changes.
+- DESIGN-DOCUMENT §12b: katana spec, katana move ideas, and the three special-weapon references (stills in the project's `references/2026-12-19-weapon-anims/`).
+
+**Next steps**
+1. In game: hold the iron katana at night; check the edge glow, the edge on the outer curve, the shorter handle in the hand, the black wrap and dyeing it.
+2. Worn weapons on the back (scabbard across the back, §12b) are still not built; there is no worn-weapon layer yet.
+3. The six-layer sound rule and the bow acrobatics are design only so far.
