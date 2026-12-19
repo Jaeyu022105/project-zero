@@ -80,6 +80,7 @@ Last updated: **2026-12-19**
 - Terrain scale measured with `/pz terrain scale` (headless server, seed 20261219) and alpine ranges tuned: peaks y 310-365, 2-3% of land above y 200 (was max 258, ~0%).
 
 ## In progress
+- **Clouds and atmosphere (Claude) [Implemented, build passes, not seen in game] 2026-12-19** (§15c): layered overworld clouds (cloud sea, thin-to-towering cumulus, rain deck, altocumulus, cirrus) and haze, golden-hour tint, sun halo, light shafts and in-cloud white-out, all following time of day and weather (`client/sky/`).
 - **Dragon flight polish (Claude) [Implemented, build passes, not seen in game] 2026-12-19** (§13): one flight standard for every dragon kind (`mobs/flight/`): turns ease in and out with airflow authority, the flight path carries momentum, banked turns bleed speed, wind drift and turbulence; S or Shift upside down or in a steep dive half-rolls upright and pulls out before the flare; wings and tail answer the air (eased beat, dive tuck, flare, turn and roll asymmetry, tail rudder and brake, landing legs, takeoff kick); downdraft ripples and wake on water, leaves torn off canopies, grass, sand and snow blown out; riders hop on and off; lower jaws tucked under the snout (no underbite).
 - **Whip crack and first-person rope (Claude) [Implemented, compileJava passes, not seen in game] 2026-12-19** (§12b): the whip's rope shows in first person, and the lash draws back over the shoulder, unrolls straight to where you look, cracks at the tip and falls ahead instead of circling round.
 - **Katana look and dyeable wrap (Claude) [Implemented, compileJava passes, not seen in game] 2026-12-19** (§12b): the iron katana is restyled from the owner's reference (glowing white edge on the outside of the curve, gold four-lobed guard and fittings, pale ray-skin grip about a third of the blade's length); its wrap and cord are black by default and dyeable (`#minecraft:dyeable`, `client/KatanaWrapColors`).
@@ -154,6 +155,7 @@ In roughly this order (see `ROADMAP.md` for the full list):
 
 ## Plan log
 
+- 2026-12-19 (Russell): Realistic clouds and atmosphere that follow the weather and time of day; thick to thin, several layers; reference clips are inspiration only (§15c).
 - 2026-12-19 (Russell): Tier 3 is a mid-century city (§16j); city blocks behave like vanilla blocks, close to real life; reference clips: changing details is enough, colours may stay.
 Additions and changes to the plan, newest last. One line each, with the design doc section.
 

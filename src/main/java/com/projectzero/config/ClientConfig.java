@@ -13,6 +13,8 @@ public final class ClientConfig {
     public static final ForgeConfigSpec.BooleanValue DOUBLE_TAP_DODGE;
     public static final ForgeConfigSpec.BooleanValue FALLING_LEAVES;
     public static final ForgeConfigSpec.BooleanValue FIREFLIES;
+    public static final ForgeConfigSpec.BooleanValue REALISTIC_CLOUDS;
+    public static final ForgeConfigSpec.BooleanValue ATMOSPHERE;
     public static final ForgeConfigSpec.BooleanValue SHADOW_AFTERIMAGE;
     public static final ForgeConfigSpec.BooleanValue NOTICE_CHAT_LINES;
     public static final ForgeConfigSpec.BooleanValue MINIMAP;
@@ -73,6 +75,12 @@ public final class ClientConfig {
                 .define("fallingLeaves", true);
         FIREFLIES = b.comment("Glowing fireflies drift around firefly bushes at night and swarm over water at dusk.")
                 .define("fireflies", true);
+        REALISTIC_CLOUDS = b.comment("Layered soft clouds (low cloud sea, cumulus, altocumulus, cirrus) that follow the weather and time of day,",
+                        "in place of the vanilla box clouds. The vanilla Clouds option still picks FANCY, FAST or OFF.",
+                        "Always off while a shader-pack mod (Iris, Oculus) is loaded.")
+                .define("realisticClouds", true);
+        ATMOSPHERE = b.comment("Aerial haze, golden-hour tint, sun halo and light shafts, and a white-out inside clouds.")
+                .define("atmosphere", true);
         b.pop();
         b.push("fx");
         SHADOW_AFTERIMAGE = b.comment("Leave a fading shadow copy behind when casting Shadow Step.")
