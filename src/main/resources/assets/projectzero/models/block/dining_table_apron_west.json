@@ -1,0 +1,43 @@
+{
+  "textures": {
+    "top": "projectzero:block/dining_table_top",
+    "leg": "projectzero:block/dining_table_leg",
+    "apron": "projectzero:block/dining_table_apron",
+    "particle": "projectzero:block/dining_table_top"
+  },
+  "elements": [
+    {
+      "from": [
+        0,
+        10,
+        1
+      ],
+      "to": [
+        3.5,
+        13,
+        2
+      ],
+      "faces": {
+        "north": {
+          "texture": "#apron"
+        },
+        "south": {
+          "texture": "#apron"
+        },
+        "east": {
+          "texture": "#apron"
+        },
+        "west": {
+          "texture": "#apron"
+        },
+        "up": {
+          "texture": "#apron"
+        },
+        "down": {
+          "texture": "#apron"
+        }
+      }
+    }
+  ],
+  "ambientocclusion": false
+}

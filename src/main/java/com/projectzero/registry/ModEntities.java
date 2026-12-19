@@ -65,6 +65,18 @@ public final class ModEntities {
                             .noSummon()
                             .build("train_seat"));
 
+    /** Invisible seat a player rides while sitting on a chair (furniture); never saved. */
+    public static final RegistryObject<EntityType<com.projectzero.furniture.SeatEntity>> FURNITURE_SEAT =
+            ENTITIES.register("furniture_seat",
+                    () -> EntityType.Builder.<com.projectzero.furniture.SeatEntity>of(
+                                    com.projectzero.furniture.SeatEntity::new, MobCategory.MISC)
+                            .sized(0.1F, 0.1F)
+                            .clientTrackingRange(8)
+                            .updateInterval(20)
+                            .noSummon()
+                            .noSave()
+                            .build("furniture_seat"));
+
     /** A whole train pulling into or out of a station (§16f live trains); drawn from its consist, never saved. */
     public static final RegistryObject<EntityType<com.projectzero.transport.TrainEntity>> TRAIN =
             ENTITIES.register("train",

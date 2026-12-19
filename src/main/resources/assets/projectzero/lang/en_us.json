@@ -2383,5 +2383,11 @@
   "block.projectzero.street_light": "Street Light",
   "block.projectzero.subway_tile": "Subway Tile",
   "block.projectzero.subway_line_tile": "Subway Line Tile",
-  "block.projectzero.asphalt_slab": "Asphalt Slab"
+  "block.projectzero.asphalt_slab": "Asphalt Slab",
+  "block.projectzero.wooden_chair": "Wooden Chair",
+  "block.projectzero.cushioned_armchair": "Cushioned Armchair",
+  "block.projectzero.dining_table": "Dining Table",
+  "block.projectzero.writing_desk": "Writing Desk",
+  "block.projectzero.seat.occupied": "Someone is already sitting there",
+  "container.projectzero.writing_desk": "Writing Desk"
 }

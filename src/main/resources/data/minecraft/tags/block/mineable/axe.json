@@ -59,6 +59,10 @@
     "projectzero:guild_chest",
     "projectzero:runeloom",
     "projectzero:skill_workbench",
-    "projectzero:camp_post"
+    "projectzero:camp_post",
+    "projectzero:wooden_chair",
+    "projectzero:cushioned_armchair",
+    "projectzero:dining_table",
+    "projectzero:writing_desk"
   ]
 }

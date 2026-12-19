@@ -41,6 +41,19 @@ public final class ClientModEvents {
                         return false;
                     }
                 });
+        event.registerEntityRenderer(ModEntities.FURNITURE_SEAT.get(), ctx ->
+                new net.minecraft.client.renderer.entity.EntityRenderer<com.projectzero.furniture.SeatEntity>(ctx) {
+                    @Override
+                    public net.minecraft.resources.ResourceLocation getTextureLocation(com.projectzero.furniture.SeatEntity e) {
+                        return null;
+                    }
+                    @Override
+                    public boolean shouldRender(com.projectzero.furniture.SeatEntity e,
+                                                net.minecraft.client.renderer.culling.Frustum frustum,
+                                                double x, double y, double z) {
+                        return false;
+                    }
+                });
         event.registerEntityRenderer(ModEntities.ASSOCIATION_RECEPTIONIST.get(), AssociationStaffRenderer::new);
         event.registerEntityRenderer(ModEntities.ASSOCIATION_QUEST_CLERK.get(), AssociationStaffRenderer::new);
         event.registerEntityRenderer(ModEntities.ASSOCIATION_APPRAISER.get(), AssociationStaffRenderer::new);

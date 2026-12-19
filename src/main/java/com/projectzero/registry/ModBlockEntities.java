@@ -63,4 +63,11 @@ public final class ModBlockEntities {
                             ModBlocks.CRAGBACK_DRAKE_EGG.get(),
                             ModBlocks.CINDERHORN_DRAKE_EGG.get(),
                             ModBlocks.STORMTHREAD_SERPENT_EGG.get()).build(null));
+
+    @SuppressWarnings("DataFlowIssue")
+    public static final RegistryObject<BlockEntityType<com.projectzero.furniture.DeskBlockEntity>> WRITING_DESK =
+            BLOCK_ENTITIES.register("writing_desk",
+                    () -> BlockEntityType.Builder.of(
+                            com.projectzero.furniture.DeskBlockEntity::new,
+                            ModFurniture.WRITING_DESK.get()).build(null));
 }

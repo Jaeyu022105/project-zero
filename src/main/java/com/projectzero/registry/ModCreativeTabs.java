@@ -127,6 +127,7 @@ public final class ModCreativeTabs {
                         output.accept(ModNature.CRYSTAL_MOSS_CARPET.get());
                         output.accept(ModNature.MANA_LAMP.get());
                         for (var b : ModCity.all()) output.accept(b.get());
+                        for (var b : ModFurniture.all()) output.accept(b.get());
                         output.accept(ModItems.MANA_GLASS_MIX.get());
                         output.accept(ModItems.AWAKENING_SHARD.get());
                         output.accept(ModItems.SHARD_VESSEL.get());

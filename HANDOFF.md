@@ -6932,3 +6932,24 @@ Jaime's first in-game screenshot: the chapter title and long entry names ran int
 1. Play test: S while inverted, Shift in a vertical dive, tight turns at low and high speed, a stormy day at height, low passes over water, trees and sand, mounting and dismounting in third person.
 2. Tuning knobs are in `FlightFeel` (TURN_ACCEL_DEG, GRIP_SLOW/FAST, INDUCED_DRAG, TURBULENCE_DEG) and `WindField` (BASE_DRIFT, GUST_DRIFT).
 3. Wild dragon habits and flight intelligence (natural behaviour in the air) are not touched yet.
+
+### Session Log — 2026-12-19 (Claude for Russell: furniture)
+
+**Changes Made**
+- New `furniture/` package and `registry/ModFurniture` (registered like `ModCity`, own creative-tab line): `wooden_chair` and `cushioned_armchair` (`SeatBlock`), `dining_table` (`TableBlock`), `writing_desk` (`DeskBlock` + `DeskBlockEntity`).
+- Sitting: right-click a chair (not while sneaking) within 3 blocks; `FurnitureService.sit` spawns an invisible `SeatEntity` (`projectzero:furniture_seat`, never saved) on the seat surface. Body follows the chair, head may turn 80° either way; you stand up in front of the chair (then the sides, behind, on top). The seat removes itself when empty or when the chair is broken. "Someone is already sitting there" if taken.
+- Dining table joins with tables beside it (N/E/S/W booleans): legs only on the outer corners, the apron only along the outer edges, outline follows the legs.
+- Writing desk: drawer pedestal on the left, knee space on the right, faces the placer; right-click opens 18 slots (`GENERIC_9x2`), drawer slide sounds, contents drop on break, comparator output.
+- Vanilla rules (§17a): chair and table hardness 2 / blast 3 (planks), desk 2.5 (chest), armchair 1.5 with wool sound; all in `mineable/axe`, bass/guitar note, `ignitedByLava`, flammability 20 / spread 5. Recipes (group `furniture`): chair x2 (planks + sticks), armchair (wool + planks), table x2 (planks + sticks), desk (planks, chest, sticks). Loot tables drop the block.
+- Art: `tools/textures/furniture.py` writes 11 own textures (honey oak + woven rush seat, burgundy velvet + button tufting + walnut feet, chestnut boards + turned legs + beaded apron, flame mahogany + green leather inset + drawer fronts), the block/item models (tall pieces get a smaller GUI display), the blockstates (table is multipart), loot, recipes and the axe tag. `check_unique.py` reports no new clashes.
+- Animation (§4b): `PlayerPoses` placement keys `PLACE_WOODEN_CHAIR`, `PLACE_CUSHIONED_ARMCHAIR`, `PLACE_DINING_TABLE`, `PLACE_WRITING_DESK` with joints, mapped in `forHeld`. Sitting uses vanilla's riding pose.
+
+**Verification Executed**
+- `gradlew build` passes. Headless dedicated server (`runServer -x downloadAssets`) boots to "Done" with no recipe, loot, tag or registry errors.
+- Model previews rendered with `render_model.py` (chairs round a joined 2-block table, armchair, desk at all four facings). Not seen in a game client; sitting not tried with a real player.
+
+**Remaining Recommendations**
+1. In game: sit on both chairs at all four facings (check the sitter's height on the seat and the stand-up spot), join 3+ tables in an L, open the desk drawers.
+2. Furnish town and city interiors with these (towns are being edited in another thread).
+3. More woods and an office chair/desk for Tier 3 cities, each drawn for its own material.
+

@@ -271,6 +271,12 @@ public final class PlayerPoses {
     public static final Key[] USE_RANK_PACK = placement(-0.24F, 0.30F, -5F, 222F);
     public static final Key[] USE_STILLWATER_DRAUGHT = placement(-0.18F, 0.12F, -2F, 170F);
     public static final Key[] USE_BRIAR_HEARTWOOD = placement(0.14F, 0.22F, 3F, 185F);
+    // Furniture: a chair is swung down by its back, the armchair heaved low with a lean, the table
+    // tipped onto its legs with both arms wide, the desk set down with a deep knee bend.
+    public static final Key[] PLACE_WOODEN_CHAIR = placement(0.26F, 0.18F, 3F, 38F);
+    public static final Key[] PLACE_CUSHIONED_ARMCHAIR = placement(-0.36F, 0.34F, 8F, 18F);
+    public static final Key[] PLACE_DINING_TABLE = placement(0.38F, 0.46F, 6F, 56F);
+    public static final Key[] PLACE_WRITING_DESK = placement(-0.14F, 0.40F, 9F, 30F);
     public static final Key[] USE_REGIONAL_MAP = {
             k(0.12F, -1.35F, -0.22F, 0.06F, -0.38F, 0F, -0.12F, 0.08F, -2F, 0.14F, 0.10F, 0.02F, -18, 5, 0),
             k(0.38F, -1.72F, -0.08F, 0.02F, -0.54F, 0F, -0.08F, -0.06F, 3F, 0.18F, 0.08F, -0.12F, -45, 0, 0),
@@ -352,6 +358,10 @@ public final class PlayerPoses {
         if (item == com.projectzero.registry.ModItems.STILLWATER_DRAUGHT.get()) return USE_STILLWATER_DRAUGHT;
         if (item == com.projectzero.registry.ModMaterials.BRIAR_HEARTWOOD.get()) return USE_BRIAR_HEARTWOOD;
         if (item == com.projectzero.registry.ModItems.REGIONAL_MAP.get()) return USE_REGIONAL_MAP;
+        if (item == com.projectzero.registry.ModFurniture.WOODEN_CHAIR.get().asItem()) return PLACE_WOODEN_CHAIR;
+        if (item == com.projectzero.registry.ModFurniture.CUSHIONED_ARMCHAIR.get().asItem()) return PLACE_CUSHIONED_ARMCHAIR;
+        if (item == com.projectzero.registry.ModFurniture.DINING_TABLE.get().asItem()) return PLACE_DINING_TABLE;
+        if (item == com.projectzero.registry.ModFurniture.WRITING_DESK.get().asItem()) return PLACE_WRITING_DESK;
         if (item instanceof net.minecraft.world.item.BlockItem) return PLACE;
         return TAP;
     }
@@ -714,6 +724,10 @@ public final class PlayerPoses {
         joints(PLACE, 0.7F, 0.3F, 0.1F, 0.2F, 0.3F, 0.15F, 0.25F, 0.3F, 0.15F);
         joints(FLICK, 1.2F, 0.3F, 0.1F, 0.3F, 0.3F, 0.1F, 0.35F, 0.3F, 0.1F);
         joints(TAP, 0.6F, 0.3F, 0.1F, 0.3F, 0.3F, 0.1F, 0.3F, 0.3F, 0.1F);
+        joints(PLACE_WOODEN_CHAIR, 0.75F, 0.35F, 0.2F, 0.3F, 0.3F, 0.35F, 0.3F, 0.3F, 0.3F);
+        joints(PLACE_CUSHIONED_ARMCHAIR, 0.9F, 0.8F, 0.3F, 0.45F, 0.6F, 0.6F, 0.4F, 0.55F, 0.5F);
+        joints(PLACE_DINING_TABLE, 0.6F, 0.6F, 0.15F, 0.25F, 0.25F, 0.4F, 0.25F, 0.25F, 0.35F);
+        joints(PLACE_WRITING_DESK, 0.85F, 0.75F, 0.35F, 0.4F, 0.5F, 0.7F, 0.35F, 0.45F, 0.6F);
         joints(PLACE_SKYWOOD_STRIPPED_LOG, 0.7F, 0.35F, 0.1F, 0.25F, 0.3F, 0.1F, 0.3F, 0.35F, 0.1F);
         joints(PLACE_SKYWOOD_WOOD, 0.7F, 0.35F, 0.1F, 0.25F, 0.3F, 0.1F, 0.3F, 0.35F, 0.1F);
         joints(PLACE_SKYWOOD_STRIPPED_WOOD, 0.7F, 0.35F, 0.1F, 0.25F, 0.3F, 0.1F, 0.3F, 0.35F, 0.1F);
