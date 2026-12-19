@@ -314,7 +314,8 @@ public final class DrownedColonnadePlan {
                 double dx = (c - size / 2.0) * scale;
                 double d = Math.hypot(dx, dz);
                 if (d > radius + 8) g[r][c] = ' ';
-                else if (d > radius - 14) g[r][c] = '#';
+                else if (d > radius - RedForestEdge.TREE_LINE) g[r][c] = '#';
+                else if (d > radius - RedForestEdge.SHORE_IN) g[r][c] = '.';
                 else g[r][c] = '~';
             }
         }
@@ -362,7 +363,7 @@ public final class DrownedColonnadePlan {
         for (int r = 0; r < size; r++) {
             sb.append(g[r]).append('\n');
         }
-        sb.append("Legend: # Fog Wall & Bound Stone | ~ Lagoon | = Causeway | : Broken Bridge\n");
+        sb.append("Legend: # Forest edge (barrier at the rim) | . Beach | ~ Lagoon | = Causeway | : Broken Bridge\n");
         sb.append("        @ Arrival (Lagoon Gate L) | C Colonnade Ward | W Wardens' Camp | Q Aqueduct Terraces\n");
         sb.append("        A Archive of Weights | T Temple Tree | G Hanging Gardens | H High Court | ! Last Magistrate\n");
         sb.append("        S Sky Wards (floating y+78..+128)\n");

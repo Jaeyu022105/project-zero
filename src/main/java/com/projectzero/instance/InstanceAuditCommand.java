@@ -276,7 +276,7 @@ public final class InstanceAuditCommand {
                     for (int y = minY; y <= maxY; y++) {
                         checked++;
                         BlockState wallSt = level.getBlockState(m.set(x, y, z));
-                        if (!isSkin(wallSt)) {
+                        if (!isSkin(wallSt) && !isSealedNatural(level, m, wallSt)) {
                             leakCount++;
                             if (leaks.size() < InstanceRules.AUDIT_MAX_REPORTED_LEAKS) {
                                 leaks.add("Wall gap at " + m.toShortString() + " (" + wallSt.getBlock().getName().getString() + ")");
@@ -403,6 +403,17 @@ public final class InstanceAuditCommand {
             source.sendFailure(Component.literal(
                     "  ... and " + (leakCount - leaks.size()) + " more.").withStyle(ChatFormatting.YELLOW));
         }
+    }
+
+    /**
+     * Red gate worlds end in a forest (§9): where a tree or the forest floor crosses the rim, the
+     * ring is that solid, world-generated block instead of barrier. Players can't break it (only
+     * player-placed and {@code #projectzero:instance_breakable} blocks break), so it still seals.
+     */
+    private static boolean isSealedNatural(ServerLevel level, BlockPos pos, BlockState state) {
+        if (state.isAir() || !state.getFluidState().isEmpty()) return false;
+        if (!state.blocksMotion() || state.is(InstanceProtectionService.INSTANCE_BREAKABLE)) return false;
+        return !InstanceSavedData.get(level).isPlayerPlaced(pos);
     }
 
     private static boolean isSkin(BlockState state) {

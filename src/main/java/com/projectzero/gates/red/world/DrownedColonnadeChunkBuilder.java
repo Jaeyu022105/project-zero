@@ -27,8 +27,10 @@ import static com.projectzero.gates.red.world.DrownedColonnadeDetail.set;
  * Chunk-by-chunk world builder for **The Drowned Colonnade v2** (~1000 blocks across, §9).
  *
  * <p>Builds a single 16×16 chunk cleanly from a cached {@link DrownedColonnadePlan} in ~1–3 ms,
- * sealing every chunk's floor ({@code bound_stone}), sky ceiling ({@code barrier}), and outer
- * circular fog wall + {@code bound_stone} shell so {@code /pz instance audit} stays 100% clean.
+ * sealing every chunk's floor ({@code bound_stone}) and sky ceiling ({@code barrier}). The edge of
+ * the world is a dense forest ({@link RedForestEdge}, owner 2026-12-19) instead of a visible wall:
+ * an invisible {@code barrier} ring at the radius keeps everyone in, and the forest carries on past
+ * it as backdrop so the world looks endless. {@code /pz instance audit} stays clean.
  */
 public final class DrownedColonnadeChunkBuilder {
     private DrownedColonnadeChunkBuilder() {}
@@ -49,51 +51,37 @@ public final class DrownedColonnadeChunkBuilder {
         int floorY = wy - InstanceRules.RED_WORLD_FLOOR_DEPTH;
         int ceilY = wy + InstanceRules.RED_WORLD_CEILING_OFFSET;
 
-        // Quick reject if entire chunk lies completely outside the circular disc + 2-block margin
+        // Quick reject if the entire chunk lies outside the backdrop forest
+        int outerR = r + RedForestEdge.DEPTH_OUT;
         int nearestX = Math.max(x0, Math.min(ox, x1));
         int nearestZ = Math.max(z0, Math.min(oz, z1));
         long minDistSq = (long) (nearestX - ox) * (nearestX - ox) + (long) (nearestZ - oz) * (nearestZ - oz);
-        if (minDistSq > (long) (r + 3) * (r + 3)) {
+        if (minDistSq > (long) (outerR + 1) * (outerR + 1)) {
             return;
         }
+        int outerR2 = outerR * outerR;
+        int bandR = r - RedForestEdge.SHORE_IN;
+        long bandR2 = (long) bandR * bandR;
 
         BoundingBox box = new BoundingBox(x0, Math.max(0, floorY), z0, x1, Math.min(255, ceilY), z1);
         RandomSource rng = RandomSource.create(plan.seed ^ ChunkPos.asLong(chunkX, chunkZ));
         BlockState boundStone = ModBlocks.BOUND_STONE.get().defaultBlockState();
         BlockState barrier = Blocks.BARRIER.defaultBlockState();
 
-        // 1. Watertight lagoon floor, shallow turquoise water, sand bars, coral/kelp, fog wall & sky cap
+        // 1. Watertight lagoon floor, shallow turquoise water, sand bars, coral/kelp & sky cap
         for (int z = z0; z <= z1; z++) {
             int dz = z - oz;
             for (int x = x0; x <= x1; x++) {
                 int dx = x - ox;
                 int d2 = dx * dx + dz * dz;
-                if (d2 > r2) continue;
+                if (d2 > outerR2) continue;
 
-                // Solid unbreakable floor & invisible sky ceiling on EVERY interior column
+                // Solid unbreakable floor & invisible sky ceiling under the whole world and its forest
                 set(level, box, x, floorY, z, boundStone);
                 set(level, box, x, ceilY, z, barrier);
 
-                // Watertight outer circular wall wherever any 4-neighbor exits the disc
-                boolean isRim = ((dx + 1) * (dx + 1) + dz * dz > r2)
-                        || ((dx - 1) * (dx - 1) + dz * dz > r2)
-                        || (dx * dx + (dz + 1) * (dz + 1) > r2)
-                        || (dx * dx + (dz - 1) * (dz - 1) > r2);
-                if (isRim) {
-                    for (int y = floorY + 1; y < ceilY; y++) {
-                        set(level, box, x, y, z, boundStone);
-                    }
-                    continue;
-                }
-
-                // Translucent turquoise fog-wall curtain just inside the bound_stone rim
-                double dist = Math.sqrt(d2);
-                if (dist >= r - 2.5) {
-                    for (int y = floorY + 1; y <= wy + 46; y++) {
-                        set(level, box, x, y, z, pal.fogWall());
-                    }
-                    continue;
-                }
+                // The beach and the forest band are built by RedForestEdge below
+                if (d2 >= bandR2) continue;
 
                 // Organic lagoon seabed height (shallows, sand bars, deeper channels)
                 double wave = Math.sin(dx * 0.025) * Math.cos(dz * 0.021)
@@ -128,6 +116,9 @@ public final class DrownedColonnadeChunkBuilder {
                 }
             }
         }
+
+        // 1b. The forest edge: beach, dense forest and the backdrop forest past the barrier
+        buildForestEdge(level, box, plan, floorY);
 
         // 2. Causeways & broken bridges connecting all districts
         buildCauseways(level, box, plan, pal);
@@ -172,6 +163,113 @@ public final class DrownedColonnadeChunkBuilder {
 
         // 11. 8 Hidden Rubble Rooms, 24 Mural Tablets, 25 Loot Caches
         buildInteractiveLandmarks(level, box, plan, rank, pal, rng);
+
+        // 12. Invisible barrier ring at the radius (last, so nothing built above can open a gap)
+        buildBarrierRing(level, box, plan, floorY, ceilY);
+    }
+
+    // ------------------------------------------------------------------ Forest edge & barrier
+
+    private static void buildForestEdge(ServerLevel level, BoundingBox box, DrownedColonnadePlan plan, int floorY) {
+        BlockPos o = plan.origin;
+        BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
+        RedForestEdge.Sink sink = (x, y, z, code, replace) -> {
+            if (!box.isInside(x, y, z)) return;
+            m.set(x, y, z);
+            if (!replace) {
+                BlockState cur = level.getBlockState(m);
+                if (!cur.isAir() && !cur.canBeReplaced()) return;
+                if (!cur.getFluidState().isEmpty()) return;
+            }
+            BlockState st = forestBlock(code);
+            if (st != null) level.setBlock(m, st, Block.UPDATE_CLIENTS);
+        };
+        RedForestEdge.build(sink, o.getX(), o.getY(), o.getZ(), plan.radius, floorY, plan.seed ^ 0xF0E5L,
+                box.minX(), box.minZ(), box.maxX(), box.maxZ());
+    }
+
+    /**
+     * Closes the world at its radius: every rim column (where a 4-neighbour leaves the disc, the
+     * same ring {@code /pz instance audit} checks) gets {@code bound_stone} below the ground and an
+     * invisible {@code barrier} wherever a player could otherwise pass. Tree trunks and leaves that
+     * cross the ring stay (they block movement and can't be broken here), so no slice is cut
+     * through the canopy.
+     */
+    private static void buildBarrierRing(ServerLevel level, BoundingBox box, DrownedColonnadePlan plan,
+                                         int floorY, int ceilY) {
+        int ox = plan.origin.getX(), wy = plan.origin.getY(), oz = plan.origin.getZ();
+        int r = plan.radius;
+        int r2 = r * r;
+        long forestSeed = plan.seed ^ 0xF0E5L;
+        BlockState boundStone = ModBlocks.BOUND_STONE.get().defaultBlockState();
+        BlockState barrier = Blocks.BARRIER.defaultBlockState();
+        BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
+        for (int z = box.minZ(); z <= box.maxZ(); z++) {
+            int dz = z - oz;
+            for (int x = box.minX(); x <= box.maxX(); x++) {
+                int dx = x - ox;
+                if (dx * dx + dz * dz > r2) continue;
+                boolean isRim = ((dx + 1) * (dx + 1) + dz * dz > r2)
+                        || ((dx - 1) * (dx - 1) + dz * dz > r2)
+                        || (dx * dx + (dz + 1) * (dz + 1) > r2)
+                        || (dx * dx + (dz - 1) * (dz - 1) > r2);
+                if (!isRim) continue;
+                int groundTop = wy + RedForestEdge.groundRel(dx, dz, r, forestSeed);
+                for (int y = floorY + 1; y < ceilY; y++) {
+                    m.set(x, y, z);
+                    if (y < groundTop) {
+                        // Hidden under the forest floor: seal the column so nobody can dig around the ring
+                        level.setBlock(m, boundStone, Block.UPDATE_CLIENTS);
+                    } else if (y > groundTop && !isRingSolid(level.getBlockState(m))) {
+                        level.setBlock(m, barrier, Block.UPDATE_CLIENTS);
+                    }
+                }
+            }
+        }
+    }
+
+    /** Solid natural blocks that already block movement (logs, leaves, wood) and can stay in the ring. */
+    private static boolean isRingSolid(BlockState st) {
+        return st.is(net.minecraft.tags.BlockTags.LOGS) || st.is(net.minecraft.tags.BlockTags.LEAVES)
+                || st.is(Blocks.BARRIER) || st.getBlock().defaultDestroyTime() < 0.0F;
+    }
+
+    /** Maps {@link RedForestEdge} block codes to block states. Leaves are persistent so they never decay. */
+    private static BlockState forestBlock(char code) {
+        return switch (code) {
+            case 'g' -> Blocks.GRASS_BLOCK.defaultBlockState();
+            case 'p' -> Blocks.PODZOL.defaultBlockState();
+            case 'm' -> Blocks.MOSS_BLOCK.defaultBlockState();
+            case 'c' -> Blocks.COARSE_DIRT.defaultBlockState();
+            case 'r' -> Blocks.ROOTED_DIRT.defaultBlockState();
+            case 'd' -> Blocks.DIRT.defaultBlockState();
+            case 's' -> Blocks.STONE.defaultBlockState();
+            case 'a' -> Blocks.SAND.defaultBlockState();
+            case 'w' -> Blocks.WATER.defaultBlockState();
+            case 'T' -> Blocks.DARK_OAK_LOG.defaultBlockState();
+            case 'U' -> Blocks.MANGROVE_LOG.defaultBlockState();
+            case 'K' -> Blocks.DARK_OAK_WOOD.defaultBlockState();
+            case 'x' -> Blocks.DARK_OAK_LOG.defaultBlockState()
+                    .setValue(net.minecraft.world.level.block.RotatedPillarBlock.AXIS, Direction.Axis.X);
+            case 'z' -> Blocks.DARK_OAK_LOG.defaultBlockState()
+                    .setValue(net.minecraft.world.level.block.RotatedPillarBlock.AXIS, Direction.Axis.Z);
+            case 'A' -> persistent(Blocks.DARK_OAK_LEAVES.defaultBlockState());
+            case 'B' -> persistent(Blocks.AZALEA_LEAVES.defaultBlockState());
+            case 'F' -> persistent(Blocks.FLOWERING_AZALEA_LEAVES.defaultBlockState());
+            case 'f' -> Blocks.FERN.defaultBlockState();
+            case 't' -> Blocks.SHORT_GRASS.defaultBlockState();
+            case 'o' -> Blocks.MOSS_CARPET.defaultBlockState();
+            case 'y' -> Blocks.AZALEA.defaultBlockState();
+            case 'Y' -> Blocks.FLOWERING_AZALEA.defaultBlockState();
+            case 'h' -> Blocks.CAVE_VINES_PLANT.defaultBlockState();
+            case 'H' -> Blocks.CAVE_VINES.defaultBlockState();
+            case 'G' -> Blocks.CAVE_VINES.defaultBlockState().setValue(CaveVines.BERRIES, true);
+            default -> null;
+        };
+    }
+
+    private static BlockState persistent(BlockState leaves) {
+        return leaves.hasProperty(LeavesBlock.PERSISTENT) ? leaves.setValue(LeavesBlock.PERSISTENT, true) : leaves;
     }
 
     // ------------------------------------------------------------------ Causeways
