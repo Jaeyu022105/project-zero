@@ -176,6 +176,10 @@ public class YoungWyvernEntity extends Monster implements EnemyAttackMob, Ownabl
     private float pitchVel = 0.0F;   // degrees/tick, + = nose down
     private float rollVel = 0.0F;    // degrees/tick, + = right wing down
     private float turnRate = 0.0F;   // smoothed for effects
+    /** True while S or Shift rights the body (half-roll, pull-out) before it can flare. */
+    private boolean recovering = false;
+    /** The air on the wings and tail, for the model (client). */
+    private final com.projectzero.mobs.flight.AeroState aero = new com.projectzero.mobs.flight.AeroState();
     // What other viewers (and the model) see: pitch and roll relative to the heading, in degrees.
     private float tiltPitch = 0.0F, tiltPitchO = 0.0F;
     private float tiltRoll = 0.0F, tiltRollO = 0.0F;
@@ -438,6 +442,11 @@ public class YoungWyvernEntity extends Monster implements EnemyAttackMob, Ownabl
     /** True while the controlling rider flies it freely (the orientation drives body, rider and camera). */
     public boolean isFreeFlying() {
         return freeFlight;
+    }
+
+    /** How the air acts on the wings and tail this tick (client side, for the model). */
+    public com.projectzero.mobs.flight.AeroState aero() {
+        return aero;
     }
 
     /** True while flaring nose-up with wings spread to brake from free flight into hover. */
@@ -1261,6 +1270,11 @@ public class YoungWyvernEntity extends Monster implements EnemyAttackMob, Ownabl
         // ---- ADULT FREE FLIGHT ----
         if (rider.zza < 0.0F && !riderBrakeHeld) {
             if (freeFlight) {
+                // Upside down, on a knife edge or in a steep dive, S first rights the body: a half-roll onto
+                // its belly and a pull-out to the horizon, wings spread. Then it flares (owner 2026-12-19).
+                if (!hoverTransition && (recovering || com.projectzero.mobs.flight.FlightFeel.needsRecovery(orient))) {
+                    if (tickRecovery(rider)) return;
+                }
                 if (!hoverTransition) {
                     hoverTransition = true;
                     hoverTransitionTicks = 0;
@@ -1274,6 +1288,11 @@ public class YoungWyvernEntity extends Monster implements EnemyAttackMob, Ownabl
             tickAdultHover(rider);
             return;
         }
+        if (riderBrakeHeld && freeFlight
+                && (recovering || com.projectzero.mobs.flight.FlightFeel.needsRecovery(orient))) {
+            if (tickRecovery(rider)) return;
+        }
+        recovering = false;
         if (hoverTransition) {
             // Player released S or pressed W mid-flare: seamlessly resume free flight from current attitude.
             hoverTransition = false;
@@ -1317,17 +1336,27 @@ public class YoungWyvernEntity extends Monster implements EnemyAttackMob, Ownabl
             errLeft = (float) Math.toDegrees(Math.atan2(look.x, look.z));
             errUp = (float) Math.toDegrees(Math.atan2(look.y, Math.sqrt(look.x * look.x + look.z * look.z)));
         }
-        float wantYaw = Mth.clamp(errLeft * WyvernRidingRules.STEER_GAIN,
-                -WyvernRidingRules.STEER_YAW_RATE_DEG * rateScale, WyvernRidingRules.STEER_YAW_RATE_DEG * rateScale);
-        float wantPitch = Mth.clamp(-errUp * WyvernRidingRules.STEER_GAIN,
-                -WyvernRidingRules.STEER_PITCH_RATE_DEG * rateScale, WyvernRidingRules.STEER_PITCH_RATE_DEG * rateScale);
+        // Ease in and out (owner 2026-12-19: turns felt "rigid like a robot input"): the asked-for rate
+        // saturates softly, the air gives less authority when slow, and the turn builds and dies at a limit.
+        float auth = com.projectzero.mobs.flight.FlightFeel.authority(airspeed, WyvernRidingRules.CRUISE_SPEED);
+        float wantYaw = com.projectzero.mobs.flight.FlightFeel.shapeRate(errLeft, WyvernRidingRules.STEER_GAIN,
+                WyvernRidingRules.STEER_YAW_RATE_DEG * rateScale * auth);
+        float wantPitch = com.projectzero.mobs.flight.FlightFeel.shapeRate(-errUp, WyvernRidingRules.STEER_GAIN,
+                WyvernRidingRules.STEER_PITCH_RATE_DEG * rateScale * auth);
         if (riderBrakeHeld) {
             wantPitch = Mth.clamp(wantPitch, -2.0F, 2.0F);
         }
-        yawVel += (wantYaw - yawVel) * WyvernRidingRules.STEER_INERTIA;
-        pitchVel += (wantPitch - pitchVel) * WyvernRidingRules.STEER_INERTIA;
+        float accel = com.projectzero.mobs.flight.FlightFeel.TURN_ACCEL_DEG * auth;
+        yawVel = com.projectzero.mobs.flight.FlightFeel.easeRate(yawVel, wantYaw, WyvernRidingRules.STEER_INERTIA, accel);
+        pitchVel = com.projectzero.mobs.flight.FlightFeel.easeRate(pitchVel, wantPitch, WyvernRidingRules.STEER_INERTIA, accel);
         orient.rotateY(yawVel * Mth.DEG_TO_RAD);
         orient.rotateX(pitchVel * Mth.DEG_TO_RAD);
+        // Rough air: gusts bump the pitch and roll a little; the steering above settles it again.
+        org.joml.Vector3f bump = com.projectzero.mobs.flight.FlightFeel.bumps(this.level(), this.position(),
+                this.getId(), airspeed, 1.0F);
+        orient.rotateX(bump.x * Mth.DEG_TO_RAD);
+        orient.rotateZ(bump.y * Mth.DEG_TO_RAD);
+        orient.rotateY(bump.z * Mth.DEG_TO_RAD);
         turnRate += (Mth.clamp(Math.abs(yawVel) / WyvernRidingRules.STEER_YAW_RATE_DEG + Math.abs(pitchVel)
                 / WyvernRidingRules.STEER_PITCH_RATE_DEG * 0.6F, 0F, 1F) - turnRate) * 0.2F;
 
@@ -1356,7 +1385,8 @@ public class YoungWyvernEntity extends Monster implements EnemyAttackMob, Ownabl
         } else {
             wantRoll = 0.0F;
         }
-        rollVel += (wantRoll - rollVel) * 0.3F;
+        rollVel = com.projectzero.mobs.flight.FlightFeel.easeRate(rollVel, wantRoll, 0.3F,
+                com.projectzero.mobs.flight.FlightFeel.ROLL_ACCEL_DEG * auth);
         orient.rotateZ(rollVel * Mth.DEG_TO_RAD);
 
         // The view is never levelled for you (owner: hold it like a jet in GTA V); A/D roll the view itself.
@@ -1441,6 +1471,12 @@ public class YoungWyvernEntity extends Monster implements EnemyAttackMob, Ownabl
             airspeed = Mth.clamp(airspeed, WyvernRidingRules.MIN_FLIGHT_SPEED, WyvernRidingRules.MAX_DIVE_SPEED);
         }
 
+        // Banked and pulled turns bleed speed.
+        float turnFrac = Mth.clamp(Math.abs(yawVel) / WyvernRidingRules.STEER_YAW_RATE_DEG
+                + Math.abs(pitchVel) / WyvernRidingRules.STEER_PITCH_RATE_DEG * 0.5F, 0F, 1F);
+        airspeed = Math.max(WyvernRidingRules.MIN_FLIGHT_SPEED * 0.5,
+                com.projectzero.mobs.flight.FlightFeel.inducedDrag(airspeed, turnFrac));
+
         double vx = fwd.x * airspeed;
         double vz = fwd.z * airspeed;
         double vy = Mth.clamp(fwd.y * airspeed + vertAdjust,
@@ -1448,6 +1484,13 @@ public class YoungWyvernEntity extends Monster implements EnemyAttackMob, Ownabl
         if (riderBrakeHeld) {
             vy = Mth.lerp(0.35, this.getDeltaMovement().y, -WyvernRidingRules.BRAKE_FLARE_SINK);
         }
+        // Momentum: the flight path swings onto the nose a little behind it, and the wind drifts it.
+        Vec3 path = com.projectzero.mobs.flight.FlightFeel.carry(this.getDeltaMovement(), new Vec3(vx, vy, vz),
+                airspeed, WyvernRidingRules.MAX_DIVE_SPEED)
+                .add(com.projectzero.mobs.flight.WindField.drift(this.level(), this.position()));
+        vx = path.x;
+        vy = path.y;
+        vz = path.z;
 
         climb = (float) vy;
         this.setDeltaMovement(vx, vy, vz);
@@ -1485,6 +1528,70 @@ public class YoungWyvernEntity extends Monster implements EnemyAttackMob, Ownabl
         float roll = (float) Math.toDegrees(Math.atan2(x.y, x.x));
         pitch = (float) Math.toDegrees(pitch);
         return new float[]{pitch, roll};
+    }
+
+    /**
+     * S or Shift while upside down, on a knife edge or in a steep dive (owner 2026-12-19: "what if we're upside
+     * down and pressed S to glide"): the wings spread, the body half-rolls onto its belly the short way round and
+     * pulls out to the horizon in its own frame, carrying its speed through the arc, and the view follows. Returns
+     * false once it is upright and level, so the caller goes on into the flare.
+     */
+    private boolean tickRecovery(Player rider) {
+        if (!com.projectzero.mobs.flight.FlightFeel.needsRecovery(orient)
+                && com.projectzero.mobs.flight.FlightFeel.uprightness(orient) > 0.75F) {
+            recovering = false;
+            return false;
+        }
+        recovering = true;
+        hoverTransition = false;
+        hoverTransitionTicks = 0;
+        float auth = com.projectzero.mobs.flight.FlightFeel.authority(airspeed, WyvernRidingRules.CRUISE_SPEED);
+        float[] rates = {yawVel, pitchVel, rollVel};
+        com.projectzero.mobs.flight.FlightFeel.recoverStep(orient, rates, auth);
+        yawVel = rates[0];
+        pitchVel = rates[1];
+        rollVel = rates[2];
+        // the rider's view rides along, so nothing yanks back when the flare starts
+        aim.slerp(orient, 0.18F).normalize();
+        turnRate += (Mth.clamp(Math.abs(pitchVel) / WyvernRidingRules.STEER_PITCH_RATE_DEG, 0F, 1F) - turnRate) * 0.2F;
+
+        Vector3f fwd = orient.transform(new Vector3f(0, 0, 1));
+        Vector3f up = orient.transform(new Vector3f(0, 1, 0));
+        float heading = headingOf(orient);
+        float[] t2 = tiltOf(orient);
+        tiltPitch = t2[0];
+        tiltRoll = t2[1];
+        flightPitch = tiltPitch;
+        this.setRot(heading, Mth.clamp(tiltPitch, -90.0F, 90.0F));
+        this.yBodyRot = heading;
+        this.yHeadRot = heading;
+        bank = 0.0F;
+
+        // spread wings: a dive still trades height for speed, a climb spends it, and the air brakes a little
+        float sinPitch = -fwd.y;
+        if (sinPitch > 0.05F) airspeed += sinPitch * WyvernRidingRules.DIVE_SPEED_GAIN * 0.7;
+        else if (sinPitch < -0.05F) airspeed -= -sinPitch * WyvernRidingRules.CLIMB_SPEED_COST;
+        airspeed = Mth.clamp(airspeed * 0.985, WyvernRidingRules.MIN_FLIGHT_SPEED, WyvernRidingRules.MAX_DIVE_SPEED);
+        double lift = Math.min(airspeed * airspeed, 1.6) * WyvernRidingRules.LIFT_PER_SPEED2;
+        double vertAdjust = lift * up.y - WyvernRidingRules.FLIGHT_GRAVITY;
+        clientFlapping = false;
+        clientStamina = Math.min(WyvernRidingRules.MAX_FLIGHT_STAMINA, clientStamina + WyvernRidingRules.STAMINA_REGEN_GLIDE);
+        Vec3 target = new Vec3(fwd.x * airspeed,
+                Mth.clamp(fwd.y * airspeed + vertAdjust, -WyvernRidingRules.MAX_DIVE_VY, WyvernRidingRules.MAX_DIVE_SPEED),
+                fwd.z * airspeed);
+        Vec3 path = com.projectzero.mobs.flight.FlightFeel.carry(this.getDeltaMovement(), target, airspeed,
+                WyvernRidingRules.MAX_DIVE_SPEED).add(com.projectzero.mobs.flight.WindField.drift(this.level(), this.position()));
+        climb = (float) path.y;
+        this.setDeltaMovement(path);
+        this.move(MoverType.SELF, path);
+        this.calculateEntityAnimation(false);
+        skimWater(airspeed);
+        return true;
+    }
+
+    /** True while S or Shift is righting the body before the flare. */
+    public boolean isRecovering() {
+        return recovering;
     }
 
     /**
@@ -1537,6 +1644,10 @@ public class YoungWyvernEntity extends Monster implements EnemyAttackMob, Ownabl
                 ? WyvernRidingRules.HOVER_RISE
                 : Mth.lerp(t, 0.04, -WyvernRidingRules.HOVER_SINK);
         double vy = Mth.lerp(0.25, this.getDeltaMovement().y, targetVy);
+        // the body keeps some of its old path for a moment instead of turning on a dime
+        Vec3 dmPrev = this.getDeltaMovement();
+        vx = Mth.lerp(0.35, dmPrev.x, vx);
+        vz = Mth.lerp(0.35, dmPrev.z, vz);
         clientFlapping = true;
         if (++flapSoundTicks >= WyvernRidingRules.FLAP_SOUND_INTERVAL + 2) {
             flapSoundTicks = 0;
@@ -1644,6 +1755,10 @@ public class YoungWyvernEntity extends Monster implements EnemyAttackMob, Ownabl
         double sideIn = rider.xxa * WyvernRidingRules.HOVER_STRAFE_SPEED;
         double vx = -Mth.sin(yawRad) * airspeed + Mth.cos(yawRad) * sideIn;
         double vz = Mth.cos(yawRad) * airspeed + Mth.sin(yawRad) * sideIn;
+        // hovering bodies drift: ease into the strafe and let the wind push a little
+        Vec3 drift = com.projectzero.mobs.flight.WindField.drift(this.level(), this.position()).scale(0.6);
+        vx = Mth.lerp(0.2, this.getDeltaMovement().x, vx + drift.x);
+        vz = Mth.lerp(0.2, this.getDeltaMovement().z, vz + drift.z);
         double dy = this.getDeltaMovement().y;
         double vy;
         boolean flapUp = riderFlapHeld && clientStamina > 0.0F;
@@ -2016,6 +2131,25 @@ public class YoungWyvernEntity extends Monster implements EnemyAttackMob, Ownabl
         boolean folded = this.onGround() || this.isInWater() || this.isCalm() || this.isSitting();
         float target = folded ? 1F : 0F;
         wingFold += (target - wingFold) * WyvernRules.WING_FOLD_RATE;
+
+        // The air on the wings and tail (owner 2026-12-19), from the body's real motion, for every viewer.
+        if (this.level().isClientSide()) {
+            float heading = this.yBodyRot;
+            Quaternionf world = new Quaternionf().rotationY(-heading * Mth.DEG_TO_RAD).mul(bodyTilt(1.0F, heading));
+            Vec3 vel = new Vec3(this.getX() - this.xo, this.getY() - this.yo, this.getZ() - this.zo);
+            boolean airborne = !folded && !this.onGround() && !this.isInWater();
+            boolean beating = isFlapping();
+            boolean hard = beating && (vel.y > 0.03 || airspeed < 0.7 || hoverTransition || !freeFlight);
+            boolean braking = hoverTransition || recovering
+                    || (this.isControlledByLocalInstance() && riderBrakeHeld && airborne)
+                    || (airborne && !freeFlight && this.isVehicle() && airspeed < 0.3);
+            double below = nearGroundOrWater(2.0) ? 1.0 : nearGroundOrWater(4.5) ? 3.5 : 99.0;
+            aero.tick(this.level(), this.position(), this.getId(), new com.projectzero.mobs.flight.AeroState.Input(
+                    world, vel, Math.max(airspeed, vel.length()), WyvernRidingRules.CRUISE_SPEED, airborne,
+                    wingFold < 0.6F, hard, beating && !hard, braking, below));
+            com.projectzero.mobs.flight.Downdraft.tick(this, aero, airborne, vel, this.getBbWidth() * 1.2,
+                    growthScale());
+        }
 
         tailSwingO = tailSwing;
         float turnDeg = Mth.wrapDegrees(this.yBodyRot - this.yBodyRotO);

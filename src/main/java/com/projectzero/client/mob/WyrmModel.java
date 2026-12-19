@@ -188,7 +188,7 @@ public class WyrmModel extends HierarchicalModel<AbstractWyrmEntity> {
         head.zRot += look * 0.12F;
         head.xRot += pitch * 0.5F;
         neck[neck.length - 1].xRot += pitch * 0.3F;
-        jaw.xRot += 0.04F + Mth.sin(ageInTicks * 0.09F) * 0.03F;
+        jaw.xRot += 0.008F + Mth.sin(ageInTicks * 0.09F) * 0.008F;   // mouth stays shut at rest
         if (perched) {
             // perched on a peak: neck up and alert, slow tail sway
             neck[0].xRot -= 0.25F;
@@ -196,8 +196,18 @@ public class WyrmModel extends HierarchicalModel<AbstractWyrmEntity> {
         }
 
         // ---- wings: folded into walking arms (wyverns) or onto the back (drakes); beat or glide in the air
-        float p = ageInTicks * (rig.drake() ? 0.26F : 0.32F);
-        float flapAmp = open * (gliding ? 0.08F : 0.6F);
+        // The air on the wings and tail (shared AeroState, owner 2026-12-19): the beat's size and speed wind up
+        // and down with the effort instead of switching, and the wings tuck, flare, bend and steer.
+        com.projectzero.mobs.flight.AeroState aero = e.aero();
+        float effort = aero.effort(partial), dive = aero.tuck(partial) * open, flare = aero.flare(partial) * open;
+        float aTurn = aero.turn(partial), aRoll = aero.roll(partial), aPull = aero.pull(partial);
+        float aSlip = aero.slip(partial), aGust = aero.gust(partial), gear = aero.gear(partial);
+        float kick = aero.kick(partial), impact = aero.impact(partial);
+        float beatScale = rig.drake() ? 0.8F : 1F;           // heavy drakes beat slower and deeper
+        float p = open > 0.05F ? aero.phase(partial) * beatScale : ageInTicks * (rig.drake() ? 0.26F : 0.32F);
+        float flapAmp = open * Mth.lerp(effort, 0.06F, 0.64F) * (1F - dive * 0.85F) * (1F - flare * 0.3F) + open * kick * 0.25F;
+        body.y += impact * 1.6F * fold;
+        body.xRot -= flare * 0.35F * (1F - (e.isFreeFlying() ? 1F : 0F));
         float gait = limbSwing * (rig.drake() ? 0.45F : 0.55F);
         float stride = Mth.cos(gait) * limbSwingAmount;
         float[] f = rig.fold();
@@ -222,11 +232,28 @@ public class WyrmModel extends HierarchicalModel<AbstractWyrmEntity> {
             for (int k = 0; k < w.fingers.length; k++) {
                 w.fingers[k].zRot += s * Mth.sin(p - 1.6F - k * 0.3F) * flapAmp * 0.12F;
             }
+            // dive: sweep the wings back and fold the tips in; flare: swing forward and cup the air
+            w.arm.yRot -= s * dive * 0.8F;
+            w.arm.zRot -= s * dive * 0.3F;
+            w.forearm.yRot -= s * dive * 0.6F;
+            w.hand.yRot += s * dive * 0.8F;
+            w.arm.yRot += s * flare * 0.5F;
+            w.arm.zRot -= s * flare * 0.28F;
+            // each wing in the air: the rising wing of a roll pushes harder, the outside wing of a turn reaches
+            // and the inside one draws in, tips bend up in a hard pull, gusts lift the span
+            float outside = s * aTurn;
+            w.arm.zRot -= s * (aRoll * s * 0.22F + aGust * 0.05F) * open;
+            w.arm.yRot += s * (outside * 0.12F - Math.max(0F, s * aSlip) * 0.15F) * open;
+            w.forearm.yRot += s * outside * 0.1F * open;
+            w.hand.zRot -= s * aPull * 0.2F * open;
+            w.fore2.zRot -= s * aPull * 0.1F * open;
             for (Panel pn : w.panels) {
                 float beat = Mth.cos(p - pn.out() * 0.5F) * flapAmp * (0.15F + 0.2F * pn.out());
-                pn.inner().xRot += (0.08F + 0.1F * pn.out()) * open + beat - fold * 0.05F;
+                float fill = (0.08F + 0.1F * pn.out()) + flare * 0.3F + aPull * 0.08F + aGust * 0.06F * pn.out();
+                pn.inner().xRot += fill * open + beat - fold * 0.05F;
                 pn.inner().zScale = 1F - fold * FOLDED_MEMBRANE_SHRINK;
-                pn.edge().xRot += Mth.sin(ageInTicks * 1.3F + pn.index() * 1.7F) * 0.04F * open
+                pn.edge().xRot += Mth.sin(ageInTicks * (1.3F + 0.8F * aGust) + pn.index() * 1.7F)
+                        * (0.04F + 0.04F * aGust + 0.05F * flare) * open
                         + Mth.cos(p - pn.out() * 0.5F - 0.6F) * flapAmp * 0.2F;
             }
             if (!rig.drake()) {
@@ -243,8 +270,8 @@ public class WyrmModel extends HierarchicalModel<AbstractWyrmEntity> {
             }
         }
 
-        // ---- legs
-        float tuck = open * 0.9F;
+        // ---- legs: tucked in flight, reaching down to land, kicking straight on the takeoff spring
+        float tuck = open * (0.9F - 0.75F * gear - 0.5F * kick);
         stepLeg(leftLeg, stride * fold, tuck);
         stepLeg(rightLeg, -stride * fold, tuck);
         if (rig.drake()) {
@@ -324,10 +351,14 @@ public class WyrmModel extends HierarchicalModel<AbstractWyrmEntity> {
         for (int i = 0; i < tail.length; i++) {
             int link = Math.min(i, AbstractWyrmEntity.TAIL_SPRING_LINKS - 1);
             float t = (i + 1) / (float) tail.length;
-            tail[i].yRot += Mth.sin(ageInTicks * 0.09F - i * 0.55F) * (0.04F + 0.05F * t)
-                    + e.tailYaw(link, partial) * Mth.DEG_TO_RAD * 0.25F;
+            // in the air the tail rudders against turns and slips, streamlines in a dive, drops as a brake
+            tail[i].yRot += Mth.sin(ageInTicks * 0.09F - i * 0.55F) * (0.04F + 0.05F * t) * (1F - dive * 0.7F)
+                    + e.tailYaw(link, partial) * Mth.DEG_TO_RAD * 0.25F
+                    + (-aTurn * 0.10F - aSlip * 0.08F) * (0.4F + t) * open;
             tail[i].xRot += e.tailPitch(link, partial) * Mth.DEG_TO_RAD * 0.15F - 0.04F * open
-                    + Mth.sin(p - 1.0F - i * 0.4F) * flapAmp * 0.05F;
+                    + Mth.sin(p - 1.0F - i * 0.4F) * flapAmp * 0.05F
+                    + (flare * 0.16F - dive * 0.05F + aPull * 0.05F) * open;
+            tail[i].zRot += aRoll * 0.05F * t * open;
             if (climbing) tail[i].yRot += Mth.sin(gait - i * 0.6F) * limbSwingAmount * 0.12F;
         }
 

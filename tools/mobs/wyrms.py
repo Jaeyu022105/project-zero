@@ -192,16 +192,20 @@ def neck_and_head(body, c, front_z, top_y):
         z = tip + 0.4 + k * (sl / 4)
         head.box("tooth", -sw / 2 + 0.2, hh * 0.27, z, 0.6, 1.3 if k % 2 == 0 else 0.9, 0.6)
         head.box("tooth", sw / 2 - 0.8, hh * 0.27, z, 0.6, 1.3 if k % 2 == 0 else 0.9, 0.6, True)
-    jaw = head.add(Part("jaw", (0, hh * 0.3, -hd + 0.8), (0.06, 0, 0)))
-    jl = sl + hd - 0.6
-    jaw.box("hide", -sw / 2 + 0.2, 0, -jl, sw - 0.4, 1.8, jl)
+    # Lower jaw (owner 2026-12-19: "why do the dragons look like they have an underbite"). It used to run
+    # past the snout tip with a chin block under it. Now it ends tucked under the snout tip and tapers, so
+    # the upper jaw overhangs it like a reptile's and the bite closes flush.
+    jaw = head.add(Part("jaw", (0, hh * 0.3, -hd + 0.8), (0.0, 0, 0)))
+    jl = sl + 1.6
+    jaw.box("hide", -sw / 2 + 0.3, 0, -jl + 1.4, sw - 0.6, 1.6, jl - 1.4)
+    jaw.box("hide", -sw / 2 + 0.8, 0.1, -jl, sw - 1.6, 1.3, 1.5)                      # tapered tip
     jaw.box("hide", -hw / 2 + 0.4, -0.4, -3.6, hw - 0.8, 2.4, 3.8)                      # jaw muscle at the hinge
-    jaw.box("belly", -sw / 2 + 0.7, 1.6, -jl + 1, sw - 1.4, 0.6, jl - 1)
-    jaw.box("hide", -sw / 2 + 0.6, 1.2, -jl - 0.4, sw - 1.2, 1.4, 2.0)                 # chin
+    jaw.box("belly", -sw / 2 + 0.8, 1.4, -jl + 1, sw - 1.6, 0.5, jl - 1)
     for k in range(3):
-        z = -jl + 1.0 + k * 2.2
-        jaw.box("tooth", -sw / 2 + 0.4, -0.9, z, 0.5, 0.9, 0.5)
-        jaw.box("tooth", sw / 2 - 0.9, -0.9, z, 0.5, 0.9, 0.5, True)
+        z = -jl + 0.6 + k * 2.2
+        inset = 0.5 if k == 0 else 0.0
+        jaw.box("tooth", -sw / 2 + 0.5 + inset, -0.8, z, 0.5, 0.8, 0.5)
+        jaw.box("tooth", sw / 2 - 1.0 - inset, -0.8, z, 0.5, 0.8, 0.5, True)
     head_features(head, jaw, c, hw, hh, hd, sl)
     return head
 

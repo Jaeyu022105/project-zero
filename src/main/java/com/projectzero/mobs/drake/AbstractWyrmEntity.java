@@ -1068,7 +1068,34 @@ public abstract class AbstractWyrmEntity extends Monster implements EnemyAttackM
         return null;
     }
 
+    /** The air on the wings and tail (client side, for WyrmModel). */
+    private final com.projectzero.mobs.flight.AeroState aero = new com.projectzero.mobs.flight.AeroState();
+
+    public com.projectzero.mobs.flight.AeroState aero() {
+        return aero;
+    }
+
+    /** Client tick of the shared aero state and downdraft (owner 2026-12-19), for every viewer. */
+    private void tickAero() {
+        if (!this.level().isClientSide() || kind.bodyPlan() == WyrmKind.BodyPlan.SERPENT) return;
+        WyrmKind.MoveState ms = moveState();
+        boolean airborne = (ms == WyrmKind.MoveState.FLYING || ms == WyrmKind.MoveState.GLIDING)
+                && !this.onGround() && !this.isInWater();
+        Vec3 vel = new Vec3(this.getX() - this.xo, this.getY() - this.yo, this.getZ() - this.zo);
+        boolean beating = isFlapping() || (ms == WyrmKind.MoveState.FLYING && !this.isVehicle());
+        double speed = Math.max(riding.airspeed(1.0F), vel.length());
+        boolean braking = riding.isRecovering() || riding.isFlaring() || riding.isBraking()
+                || (airborne && this.isVehicle() && !riding.isFreeFlying());
+        boolean hard = beating && (vel.y > 0.03 || speed < 0.65 || braking);
+        double below = nearGroundOrWater(2.0) ? 1.0 : nearGroundOrWater(4.5) ? 3.5 : 99.0;
+        aero.tick(this.level(), this.position(), this.getId(), new com.projectzero.mobs.flight.AeroState.Input(
+                riding.bodyWorldRotation(1.0F), vel, speed, WyrmRiding.CRUISE_SPEED, airborne, airborne,
+                hard, beating && !hard, braking, below));
+        com.projectzero.mobs.flight.Downdraft.tick(this, aero, airborne, vel, this.getBbWidth() * 1.3, this.getScale());
+    }
+
     private void tickSpringChain() {
+        tickAero();
         prevNeckYaw = neckYaw;
         prevNeckPitch = neckPitch;
         System.arraycopy(tailYaw, 0, prevTailYaw, 0, TAIL_SPRING_LINKS);

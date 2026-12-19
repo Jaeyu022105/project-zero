@@ -80,13 +80,16 @@ def build() -> Part:
         hgt = 1.5 if k in (0, 2) else 1.0
         head.box("tooth", -2.1, 1.1, z, 0.6, hgt, 0.6)
         head.box("tooth", 1.5, 1.1, z, 0.6, hgt, 0.6, True)
-    jaw = head.add(Part("jaw", (0, 1.6, -5.2), (0.06, 0, 0)))
-    jaw.box("hide", -2.2, 0, -10.0, 4.4, 1.8, 10.5)
-    jaw.box("belly", -1.6, 1.6, -9.0, 3.2, 0.6, 9)
-    jaw.box("hide", -1.2, 1.6, -10.4, 2.4, 1.2, 2.2)           # chin
-    for z in (-9.2, -7.0, -4.8):
-        jaw.box("tooth", -1.9, -0.9, z, 0.5, 0.9, 0.5)
-        jaw.box("tooth", 1.4, -0.9, z, 0.5, 0.9, 0.5, True)
+    # Lower jaw (owner 2026-12-19: "why do the dragons look like they have an underbite"). It used to reach
+    # as far as the snout tip with a chin block hanging under it. Now it tapers and sits tucked behind and
+    # inside the upper jaw, so the snout overhangs it like a reptile's and the bite closes flush.
+    jaw = head.add(Part("jaw", (0, 1.6, -5.2), (0.0, 0, 0)))
+    jaw.box("hide", -2.0, 0, -8.6, 4.0, 1.6, 9.1)
+    jaw.box("hide", -1.5, 0.1, -9.7, 3.0, 1.2, 1.2)            # tapered tip, behind the snout tip
+    jaw.box("belly", -1.5, 1.4, -8.4, 3.0, 0.5, 8.4)
+    for z, x in ((-8.6, 1.1), (-6.4, 1.4), (-4.2, 1.4)):
+        jaw.box("tooth", -x - 0.5, -0.8, z, 0.5, 0.8, 0.5)
+        jaw.box("tooth", x, -0.8, z, 0.5, 0.8, 0.5, True)
 
     for side, s in (("left", 1), ("right", -1)):
         m = side == "right"

@@ -105,6 +105,10 @@ public final class WyrmRiding {
     // the rider looks around in the body's own frame, yaw about the surface normal and pitch off the
     // surface, so the horizon turns with the body on walls and ceilings as it does in flight.
     private float climbYaw = 0.0F, climbPitch = 0.0F;
+    /** True while S or Shift rights the body (half-roll, pull-out) before it can flare. */
+    private boolean recovering = false;
+    /** True while S slows free flight into a hover (wings cupped, nose up). */
+    private boolean flaring = false;
 
     public WyrmRiding(AbstractWyrmEntity wyrm) {
         this.wyrm = wyrm;
@@ -127,6 +131,9 @@ public final class WyrmRiding {
 
     public boolean isAirborneFlying() { return airborneFlying; }
     public boolean isFreeFlying() { return freeFlying; }
+    public boolean isRecovering() { return recovering; }
+    public boolean isFlaring() { return flaring; }
+    public boolean isBraking() { return brakeHeld && airborneFlying; }
     public boolean isFlapping() { return airborneFlying && flapHeld && wyrm.flightStamina() > 1.0F; }
     public float airspeed(float partial) { return Mth.lerp(partial, prevAirspeed, (float) airspeed); }
     public float flightTiltPitch() { return flightPitch; }
@@ -172,7 +179,8 @@ public final class WyrmRiding {
     }
 
     public Quaternionf bodyTilt(float partial, float headingDeg) {
-        if (!airborneFlying) return new Quaternionf();
+        if (!airborneFlying && Math.abs(flightPitch) < 0.2F && Math.abs(flightRoll) < 0.2F
+                && Math.abs(prevFlightPitch) < 0.2F && Math.abs(prevFlightRoll) < 0.2F) return new Quaternionf();
         if (freeFlying && orientLive) {
             // As the Ember Wyvern: the whole body is the flight orientation, heading taken back out.
             Quaternionf q = new Quaternionf(prevBodyQuat).slerp(bodyQuat, partial).normalize();
@@ -603,8 +611,10 @@ public final class WyrmRiding {
             freeFlying = false;
             orientLive = false;
             landingGraceTicks = brakeHeld ? LANDING_DISMOUNT_GRACE_TICKS : 0;
-            flightPitch = 0.0F;
-            flightRoll = 0.0F;
+            // the pitch and roll ease out on the ground (travelGround) instead of snapping level
+            flightRoll = Mth.wrapDegrees(flightRoll);
+            recovering = false;
+            flaring = false;
             wyrm.setNoGravity(false);
             wyrm.setMoveState(WyrmKind.MoveState.GROUND);
             return;
@@ -613,6 +623,14 @@ public final class WyrmRiding {
         // Back (S) slows into hover; Forward (W) or flapping resumes free flight.
         boolean pressingBack = rider.zza < -0.1F;
         boolean pressingFwd = rider.zza > 0.1F;
+        // Upside down, on a knife edge or in a steep dive, S or Shift first rights the body: a half-roll onto
+        // its belly and a pull-out to the horizon (owner 2026-12-19). Then it flares or brakes.
+        if ((pressingBack || brakeHeld) && freeFlying && orientLive
+                && (recovering || com.projectzero.mobs.flight.FlightFeel.needsRecovery(bodyQuat))) {
+            if (tickRecovery(rider)) return;
+        }
+        recovering = false;
+        flaring = pressingBack && freeFlying;
         if (pressingBack) {
             airspeed *= HOVER_SPEED_DRAG;
             if (airspeed < HOVER_ENTER_SPEED) {
@@ -640,7 +658,9 @@ public final class WyrmRiding {
             flightPitch = Mth.lerp(0.18F, flightPitch, -14.0F);
             flightRoll = Mth.lerp(0.22F, flightRoll, 0.0F);
             Vec3 fwd = Vec3.directionFromRotation(0.0F, wyrm.getYRot());
-            wyrm.setDeltaMovement(fwd.x * airspeed, -BRAKE_FLARE_SINK, fwd.z * airspeed);
+            Vec3 dmPrev = wyrm.getDeltaMovement();
+            wyrm.setDeltaMovement(Mth.lerp(0.3, dmPrev.x, fwd.x * airspeed), Mth.lerp(0.3, dmPrev.y, -BRAKE_FLARE_SINK),
+                    Mth.lerp(0.3, dmPrev.z, fwd.z * airspeed));
             wyrm.move(net.minecraft.world.entity.MoverType.SELF, wyrm.getDeltaMovement());
             wyrm.setMoveState(WyrmKind.MoveState.GLIDING);
             wyrm.setFlightStamina(Math.min(MAX_FLIGHT_STAMINA, stam + STAMINA_REGEN_GLIDE));
@@ -668,7 +688,10 @@ public final class WyrmRiding {
             wyrm.setFlightStamina(stam);
 
             Vec3 right = Vec3.directionFromRotation(0.0F, wyrm.getYRot() + 90.0F);
-            Vec3 vel = right.scale(-rider.xxa * HOVER_STRAFE_SPEED).add(0.0, vy, 0.0);
+            Vec3 dmPrev = wyrm.getDeltaMovement();
+            Vec3 want = right.scale(-rider.xxa * HOVER_STRAFE_SPEED).add(0.0, vy, 0.0)
+                    .add(com.projectzero.mobs.flight.WindField.drift(wyrm.level(), wyrm.position()).scale(0.6));
+            Vec3 vel = new Vec3(Mth.lerp(0.2, dmPrev.x, want.x), Mth.lerp(0.25, dmPrev.y, want.y), Mth.lerp(0.2, dmPrev.z, want.z));
             wyrm.setDeltaMovement(vel);
             wyrm.move(net.minecraft.world.entity.MoverType.SELF, vel);
             wyrm.setMoveState(WyrmKind.MoveState.FLYING);
@@ -680,7 +703,8 @@ public final class WyrmRiding {
         // momentum, pitching and yawing in its own frame, and rolls to keep its back toward the view's up
         // (A/D roll that view), leaning into turns. The renderer turns the whole model by bodyQuat.
         if (!orientLive) {
-            bodyQuat.rotationY(-wyrm.getYRot() * Mth.DEG_TO_RAD).rotateX(flightPitch * Mth.DEG_TO_RAD);
+            bodyQuat.rotationY(-wyrm.getYRot() * Mth.DEG_TO_RAD).rotateX(flightPitch * Mth.DEG_TO_RAD)
+                    .rotateZ(flightRoll * Mth.DEG_TO_RAD);
             prevBodyQuat.set(bodyQuat);
             orientLive = true;
         }
@@ -697,12 +721,25 @@ public final class WyrmRiding {
             errLeft = (float) Math.toDegrees(Math.atan2(look.x, look.z));
             errUp = (float) Math.toDegrees(Math.atan2(look.y, Math.sqrt(look.x * look.x + look.z * look.z)));
         }
-        float wantYaw = Mth.clamp(errLeft * STEER_GAIN, -STEER_YAW_RATE_DEG * rateScale, STEER_YAW_RATE_DEG * rateScale);
-        float wantPitch = Mth.clamp(-errUp * STEER_GAIN, -STEER_PITCH_RATE_DEG * rateScale, STEER_PITCH_RATE_DEG * rateScale);
-        yawVel += (wantYaw - yawVel) * STEER_INERTIA;
-        pitchVel += (wantPitch - pitchVel) * STEER_INERTIA;
+        // Turns ease in and out, with the authority the airflow gives (shared with every dragon: FlightFeel).
+        float auth = com.projectzero.mobs.flight.FlightFeel.authority(airspeed, CRUISE_SPEED);
+        float wantYaw = com.projectzero.mobs.flight.FlightFeel.shapeRate(errLeft, STEER_GAIN, STEER_YAW_RATE_DEG * rateScale * auth);
+        float wantPitch = com.projectzero.mobs.flight.FlightFeel.shapeRate(-errUp, STEER_GAIN, STEER_PITCH_RATE_DEG * rateScale * auth);
+        float accel = com.projectzero.mobs.flight.FlightFeel.TURN_ACCEL_DEG * auth;
+        yawVel = com.projectzero.mobs.flight.FlightFeel.easeRate(yawVel, wantYaw, STEER_INERTIA, accel);
+        pitchVel = com.projectzero.mobs.flight.FlightFeel.easeRate(pitchVel, wantPitch, STEER_INERTIA, accel);
         bodyQuat.rotateY(yawVel * Mth.DEG_TO_RAD);
         bodyQuat.rotateX(pitchVel * Mth.DEG_TO_RAD);
+        Vector3f bump = com.projectzero.mobs.flight.FlightFeel.bumps(wyrm.level(), wyrm.position(), wyrm.getId(), airspeed, 1.0F);
+        bodyQuat.rotateX(bump.x * Mth.DEG_TO_RAD);
+        bodyQuat.rotateZ(bump.y * Mth.DEG_TO_RAD);
+        bodyQuat.rotateY(bump.z * Mth.DEG_TO_RAD);
+        if (pressingBack) {
+            // S flare: lift the nose and level the wings as it slows, eased
+            Quaternionf flare = new Quaternionf().rotationY(-headingOf(bodyQuat) * Mth.DEG_TO_RAD)
+                    .rotateX(-14.0F * Mth.DEG_TO_RAD);
+            bodyQuat.slerp(flare, 0.12F);
+        }
 
         Vector3f nose = bodyQuat.transform(new Vector3f(0, 0, 1));
         Vector3f back = bodyQuat.transform(new Vector3f(0, 1, 0));
@@ -717,7 +754,7 @@ public final class WyrmRiding {
             if (Math.abs(rollErr) > 165.0F && Math.abs(rollVel) > 1.0F) rollErr = Math.copySign(Math.abs(rollErr), rollVel);
             wantRoll = Mth.clamp(rollErr * 0.35F, -FREE_ROLL_RATE_DEG * 1.4F, FREE_ROLL_RATE_DEG * 1.4F);
         }
-        rollVel += (wantRoll - rollVel) * 0.3F;
+        rollVel = com.projectzero.mobs.flight.FlightFeel.easeRate(rollVel, wantRoll, 0.3F, com.projectzero.mobs.flight.FlightFeel.ROLL_ACCEL_DEG * auth);
         bodyQuat.rotateZ(rollVel * Mth.DEG_TO_RAD);
         bodyQuat.normalize();
 
@@ -771,10 +808,54 @@ public final class WyrmRiding {
             vy = Mth.clamp(vy - sink, -MAX_DIVE_VY, MAX_CLIMB_VY);
         }
 
-        Vec3 vel = new Vec3(vx, vy, vz);
+        // Momentum and wind: the path swings onto the nose a little behind it; banked turns bleed speed.
+        float turnFrac = Mth.clamp(Math.abs(yawVel) / STEER_YAW_RATE_DEG + Math.abs(pitchVel) / STEER_PITCH_RATE_DEG * 0.5F, 0F, 1F);
+        airspeed = Math.max(MIN_FLIGHT_SPEED, com.projectzero.mobs.flight.FlightFeel.inducedDrag(airspeed, turnFrac));
+        Vec3 vel = com.projectzero.mobs.flight.FlightFeel.carry(wyrm.getDeltaMovement(), new Vec3(vx, vy, vz), airspeed, MAX_DIVE_SPEED)
+                .add(com.projectzero.mobs.flight.WindField.drift(wyrm.level(), wyrm.position()));
         wyrm.setDeltaMovement(vel);
         wyrm.move(net.minecraft.world.entity.MoverType.SELF, vel);
         wyrm.setMoveState(flapping || pressingFwd ? WyrmKind.MoveState.FLYING : WyrmKind.MoveState.GLIDING);
+    }
+
+    /**
+     * S or Shift while upside down, on a knife edge or in a steep dive: wings spread, a half-roll onto the belly
+     * the short way round and a pull-out to the horizon in the body's own frame, carrying speed through the arc;
+     * the rider's view rides along. False once upright and level, so the caller goes on into the flare.
+     */
+    private boolean tickRecovery(Player rider) {
+        if (!com.projectzero.mobs.flight.FlightFeel.needsRecovery(bodyQuat) && com.projectzero.mobs.flight.FlightFeel.uprightness(bodyQuat) > 0.75F) {
+            recovering = false;
+            return false;
+        }
+        recovering = true;
+        float[] rates = {yawVel, pitchVel, rollVel};
+        com.projectzero.mobs.flight.FlightFeel.recoverStep(bodyQuat, rates, com.projectzero.mobs.flight.FlightFeel.authority(airspeed, CRUISE_SPEED));
+        yawVel = rates[0];
+        pitchVel = rates[1];
+        rollVel = rates[2];
+        if (aimInitialized) aim.slerp(bodyQuat, 0.18F).normalize();
+        Vector3f nose = bodyQuat.transform(new Vector3f(0, 0, 1));
+        float newYaw = headingOf(bodyQuat);
+        float[] tilt = tiltOf(bodyQuat);
+        flightPitch = tilt[0];
+        flightRoll = tilt[1];
+        wyrm.setYRot(newYaw);
+        wyrm.yBodyRot = newYaw;
+        wyrm.yHeadRot = newYaw;
+        wyrm.setXRot(Mth.clamp(flightPitch, -90.0F, 90.0F));
+        double sinPitch = -nose.y;
+        airspeed += sinPitch > 0.0 ? sinPitch * DIVE_SPEED_GAIN * 0.7 : sinPitch * CLIMB_SPEED_COST;
+        airspeed = Mth.clamp(airspeed * 0.985, MIN_FLIGHT_SPEED, MAX_DIVE_SPEED);
+        wyrm.setFlightStamina(Math.min(MAX_FLIGHT_STAMINA, wyrm.flightStamina() + STAMINA_REGEN_GLIDE));
+        Vec3 target = new Vec3(nose.x * airspeed, Mth.clamp(nose.y * airspeed - GLIDE_SINK, -MAX_DIVE_VY, MAX_CLIMB_VY),
+                nose.z * airspeed);
+        Vec3 vel = com.projectzero.mobs.flight.FlightFeel.carry(wyrm.getDeltaMovement(), target, airspeed, MAX_DIVE_SPEED)
+                .add(com.projectzero.mobs.flight.WindField.drift(wyrm.level(), wyrm.position()));
+        wyrm.setDeltaMovement(vel);
+        wyrm.move(net.minecraft.world.entity.MoverType.SELF, vel);
+        wyrm.setMoveState(WyrmKind.MoveState.GLIDING);
+        return true;
     }
 
     private static float headingOf(Quaternionf q) {

@@ -81,6 +81,12 @@ public class AnimatedPlayerModel extends PlayerModel<AbstractClientPlayer> {
         applyHeavyCarry(player, keys == null && !vanillaShieldBlock, left);
         applyHunterShieldGuard(player, v, partial);
         applyBountySlipHold(player);
+        // hopping on or off a dragon (client/mount/MountHop)
+        float hopKnee = com.projectzero.client.mount.MountHop.applyPose(this, player, partial);
+        if (hopKnee > 0F) {
+            joints = new Joints.Angles(joints.rightElbow(), joints.leftElbow(),
+                    Math.max(joints.rightKnee(), hopKnee), Math.max(joints.leftKnee(), hopKnee));
+        }
         attachHips();
         copySkins();
         applyJoints();
