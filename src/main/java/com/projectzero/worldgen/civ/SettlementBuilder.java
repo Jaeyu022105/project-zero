@@ -80,6 +80,14 @@ public final class SettlementBuilder {
             lotMarkers.put(lot, m);
         }
 
+        // 3. Grading, terraces and building over the land can still leave natural pieces behind: a crown whose trunk
+        //    the grading cut, leaves that lost their tree (cut leaves never decay on their own), a capless mushroom
+        //    stem. A second pass, now with the town standing, takes whatever is left floating (owner playtest
+        //    2026-12-19: floating trees, cut mushrooms, leaves in the square).
+        int after = SettlementVegetationGuard.clear(level, plan, null, p -> true,
+                net.minecraft.world.level.block.Block.UPDATE_CLIENTS, false).removed();
+        if (after > 0) ProjectZero.LOGGER.debug("Cleared {} leftover vegetation blocks after building '{}'", after, townName);
+
         TownSavedData.TownRecord record = finalizeEntitiesAndRecord(
                 level, plan, tier, townName, isSpawnTown, seed, lotMarkers);
         long totalMs = (System.nanoTime() - startNs) / 1_000_000L;
@@ -99,11 +107,7 @@ public final class SettlementBuilder {
      */
     private static int clearFeatureRock(ServerLevel level, SettlementPlan plan, SettlementPlanner.TerrainSampler sampler) {
         var full = plan.fullBounds();
-        java.util.List<int[]> margins = new java.util.ArrayList<>();
-        for (SettlementPlan.BuildingLot lot : plan.lots) {
-            var wb = lot.worldBounds();
-            margins.add(new int[]{wb.minX(), wb.minZ(), wb.maxX(), wb.maxZ()});
-        }
+        java.util.List<int[]> margins = SettlementVegetationGuard.lotMargins(plan);
         BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
         var air = net.minecraft.world.level.block.Blocks.AIR.defaultBlockState();
         int top = level.getMaxBuildHeight() - 1;

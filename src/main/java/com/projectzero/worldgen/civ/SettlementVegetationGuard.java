@@ -53,6 +53,12 @@ public final class SettlementVegetationGuard {
     private static final int LOT_CLEAR_HEIGHT = 22;
     /** Leaves searched when checking that a crown still hangs from a log. */
     private static final int MAX_ATTACH_SEARCH = 900;
+    /** Largest leafless log cluster a live build treats as a stump or fallen log. */
+    private static final int MAX_STUMP_LOGS = 80;
+    /** Largest huge mushroom (stem + cap blocks) removed as one piece. */
+    private static final int MAX_MUSHROOM = 3000;
+    /** Blocks beyond the protected area searched for leaves and caps left orphaned by the passes above. */
+    private static final int ORPHAN_REACH = 10;
 
     /** What a clearing pass did. {@code deferred} trees reached an unloaded chunk and were left whole. */
     public record Result(int removed, int deferred) {}
@@ -77,11 +83,9 @@ public final class SettlementVegetationGuard {
         if (minX > maxX || minZ > maxZ) return new Result(0, 0);
 
         List<int[]> frames = new ArrayList<>();
-        List<int[]> margins = new ArrayList<>();
-        for (SettlementPlan.BuildingLot lot : plan.lots) {
-            if (!beforeBuild) frames.add(footprint(lot));
-            BoundingBox wb = lot.worldBounds();
-            margins.add(new int[]{wb.minX(), wb.minZ(), wb.maxX(), wb.maxZ()});
+        List<int[]> margins = lotMargins(plan);
+        if (!beforeBuild) {
+            for (SettlementPlan.BuildingLot lot : plan.lots) frames.add(footprint(lot));
         }
         Ctx ctx = new Ctx(level, plan, frames, canTouch, flags, beforeBuild);
 
@@ -103,6 +107,10 @@ public final class SettlementVegetationGuard {
                     BlockState st = level.getBlockState(m);
                     if (isBambooCulm(st)) {
                         ctx.removed += removeBambooColumn(level, wx, y, wz, levelMin, levelMax, canTouch, flags);
+                        continue;
+                    }
+                    if (st.is(Blocks.MUSHROOM_STEM)) {
+                        ctx.removeMushroom(m.immutable());
                         continue;
                     }
                     if (!st.is(BlockTags.LOGS) || ctx.visitedLogs.contains(m.asLong())) continue;
@@ -141,6 +149,10 @@ public final class SettlementVegetationGuard {
                                 if (!isLooseFoliage(st, greenery)) continue;
                             }
                         }
+                    } else if (isMushroomPart(st)) {
+                        // A huge mushroom is never trimmed: half a cap or a capless stem is what the owner saw.
+                        if (intrudes) ctx.removeMushroom(m.immutable());
+                        continue;
                     } else if (!intrudes) {
                         continue; // vines and the like hanging high over the edge belong to the kept crown
                     }
@@ -167,7 +179,71 @@ public final class SettlementVegetationGuard {
                 }
             }
         }
+        // Pass 4: leaves and mushroom caps left hanging with nothing holding them up. Cutting a tree never sends the shape
+        // updates leaf decay needs (post-gen flags, worldgen levels), so such leaves would float forever (owner playtest
+        // 2026-12-19). Inside the protected area any natural foliage cut off from its log goes; just outside it only
+        // non-persistent leaves, which nature would have dropped anyway, so a neighbouring elder tree's clouds are safe.
+        int oMinX = area == null ? full.minX() - ORPHAN_REACH : Math.max(full.minX() - ORPHAN_REACH, area.minX());
+        int oMaxX = area == null ? full.maxX() + ORPHAN_REACH : Math.min(full.maxX() + ORPHAN_REACH, area.maxX());
+        int oMinZ = area == null ? full.minZ() - ORPHAN_REACH : Math.max(full.minZ() - ORPHAN_REACH, area.minZ());
+        int oMaxZ = area == null ? full.maxZ() + ORPHAN_REACH : Math.min(full.maxZ() + ORPHAN_REACH, area.maxZ());
+        for (int wz = oMinZ; wz <= oMaxZ; wz++) {
+            for (int wx = oMinX; wx <= oMaxX; wx++) {
+                if (!nearProtected(plan, margins, wx, wz)) continue;
+                boolean inside = isProtected(plan, margins, wx, wz);
+                boolean greenery = plan.isTownGreenery(wx, wz);
+                int ground = plan.heightAt(wx, wz);
+                int y0 = Math.max(levelMin, ground - BELOW_GROUND);
+                int y1 = Math.min(levelMax, ground + ABOVE_GROUND);
+                for (int y = y0; y <= y1; y++) {
+                    m.set(wx, y, wz);
+                    if (!canTouch.test(m)) break;
+                    BlockState st = level.getBlockState(m);
+                    if (st.getBlock() instanceof LeavesBlock) {
+                        if (greenery) continue;
+                        boolean persistent = st.hasProperty(LeavesBlock.PERSISTENT) && st.getValue(LeavesBlock.PERSISTENT);
+                        if (persistent && !inside) continue;
+                        if (ctx.attachedToLog(m.immutable())) continue;
+                        ctx.removeOrphanLeaves(m.immutable(), inside);
+                    } else if (st.is(Blocks.RED_MUSHROOM_BLOCK) || st.is(Blocks.BROWN_MUSHROOM_BLOCK)) {
+                        ctx.removeCapWithoutStem(m.immutable());
+                    }
+                }
+            }
+        }
         return new Result(ctx.removed, ctx.deferred);
+    }
+
+    /** True within {@link #ORPHAN_REACH} blocks of the protected area (checked coarsely, on a 5-block grid). */
+    private static boolean nearProtected(SettlementPlan plan, List<int[]> margins, int wx, int wz) {
+        if (isProtected(plan, margins, wx, wz)) return true;
+        for (int dz = -ORPHAN_REACH; dz <= ORPHAN_REACH; dz += 5) {
+            for (int dx = -ORPHAN_REACH; dx <= ORPHAN_REACH; dx += 5) {
+                if (isProtected(plan, margins, wx + dx, wz + dz)) return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean isMushroomPart(BlockState st) {
+        return st.is(Blocks.MUSHROOM_STEM) || st.is(Blocks.RED_MUSHROOM_BLOCK) || st.is(Blocks.BROWN_MUSHROOM_BLOCK);
+    }
+
+    /**
+     * The ground each lot reshapes: its overhang bounds and the whole grading ring around its walls (plus one block).
+     * The ring reaches past the overhang bounds, so a tree standing there used to keep its place while the grading cut
+     * the soil from under its trunk, leaving it floating or cut off at the root (owner playtest 2026-12-19).
+     */
+    public static List<int[]> lotMargins(SettlementPlan plan) {
+        List<int[]> margins = new ArrayList<>();
+        int reach = SettlementGrading.RING + 2;
+        for (SettlementPlan.BuildingLot lot : plan.lots) {
+            BoundingBox wb = lot.worldBounds();
+            int[] fp = footprint(lot);
+            margins.add(new int[]{Math.min(wb.minX(), fp[0] - reach), Math.min(wb.minZ(), fp[1] - reach),
+                    Math.max(wb.maxX(), fp[2] + reach), Math.max(wb.maxZ(), fp[3] + reach)});
+        }
+        return margins;
     }
 
     /** World-space building rectangle {minX, minZ, maxX, maxZ} of a lot (walls only, no overhang). */
@@ -323,13 +399,118 @@ public final class SettlementVegetationGuard {
                     }
                 }
             }
-            if (keep || (!leaves && !fromLeaves)) return;
+            // A leafless cluster is usually a built post, so it stays, except on a live build, where nothing of the town
+            // stands yet: there it is a stump or a fallen log, and it would end up as a pillar in a street.
+            if (keep || (!leaves && !fromLeaves && !(beforeBuild && logs.size() <= MAX_STUMP_LOGS))) return;
             if (incomplete) { deferred++; return; } // Never cut a tree in half at an unloaded chunk.
 
             for (BlockPos p : logs) {
                 level.setBlock(p, Blocks.AIR.defaultBlockState(), flags);
             }
             removed += logs.size() + removeCanopy(logs);
+        }
+
+        /** Removes a whole huge mushroom (every stem and cap block connected to {@code start}), never half of one. */
+        void removeMushroom(BlockPos start) {
+            if (visitedMushroom.contains(start.asLong())) return;
+            List<BlockPos> parts = new ArrayList<>();
+            ArrayDeque<BlockPos> queue = new ArrayDeque<>();
+            queue.add(start);
+            visitedMushroom.add(start.asLong());
+            BlockPos.MutableBlockPos n = new BlockPos.MutableBlockPos();
+            boolean incomplete = false;
+            while (!queue.isEmpty()) {
+                BlockPos p = queue.poll();
+                parts.add(p);
+                if (parts.size() > MAX_MUSHROOM) return;
+                for (int dy = -1; dy <= 1; dy++) {
+                    for (int dz = -1; dz <= 1; dz++) {
+                        for (int dx = -1; dx <= 1; dx++) {
+                            if (dx == 0 && dy == 0 && dz == 0) continue;
+                            n.set(p.getX() + dx, p.getY() + dy, p.getZ() + dz);
+                            if (visitedMushroom.contains(n.asLong())) continue;
+                            if (!canTouch.test(n)) { incomplete = true; continue; }
+                            if (!isMushroomPart(level.getBlockState(n))) continue;
+                            visitedMushroom.add(n.asLong());
+                            queue.add(n.immutable());
+                        }
+                    }
+                }
+            }
+            if (incomplete) {
+                // Never cut a mushroom in half at an unloaded chunk; a later pass sees it whole.
+                for (BlockPos p : parts) visitedMushroom.remove(p.asLong());
+                deferred++;
+                return;
+            }
+            for (BlockPos p : parts) level.setBlock(p, Blocks.AIR.defaultBlockState(), flags);
+            removed += parts.size();
+        }
+
+        final Set<Long> visitedMushroom = new HashSet<>();
+
+        /** A mushroom cap cluster touching no stem (its stem was cut by an older pass) goes. */
+        void removeCapWithoutStem(BlockPos start) {
+            List<BlockPos> parts = new ArrayList<>();
+            ArrayDeque<BlockPos> queue = new ArrayDeque<>();
+            Set<Long> seen = new HashSet<>();
+            queue.add(start);
+            seen.add(start.asLong());
+            BlockPos.MutableBlockPos n = new BlockPos.MutableBlockPos();
+            while (!queue.isEmpty()) {
+                BlockPos p = queue.poll();
+                parts.add(p);
+                if (parts.size() > MAX_MUSHROOM) return;
+                for (int dy = -1; dy <= 1; dy++) {
+                    for (int dz = -1; dz <= 1; dz++) {
+                        for (int dx = -1; dx <= 1; dx++) {
+                            if (dx == 0 && dy == 0 && dz == 0) continue;
+                            n.set(p.getX() + dx, p.getY() + dy, p.getZ() + dz);
+                            if (seen.contains(n.asLong())) continue;
+                            if (!canTouch.test(n)) return; // can't see all of it: leave it for now
+                            BlockState st = level.getBlockState(n);
+                            if (st.is(Blocks.MUSHROOM_STEM)) return; // still held up
+                            if (!st.is(Blocks.RED_MUSHROOM_BLOCK) && !st.is(Blocks.BROWN_MUSHROOM_BLOCK)) continue;
+                            seen.add(n.asLong());
+                            queue.add(n.immutable());
+                        }
+                    }
+                }
+            }
+            for (BlockPos p : parts) level.setBlock(p, Blocks.AIR.defaultBlockState(), flags);
+            removed += parts.size();
+        }
+
+        /**
+         * Removes a leaf clump that {@link #attachedToLog} found hanging from no log, with the vines under it.
+         * {@code anyLeaves}: persistent leaves go too (inside the town's area, where none of the town's own grow).
+         */
+        void removeOrphanLeaves(BlockPos start, boolean anyLeaves) {
+            ArrayDeque<BlockPos> queue = new ArrayDeque<>();
+            Set<Long> seen = new HashSet<>();
+            queue.add(start);
+            seen.add(start.asLong());
+            int count = 0;
+            while (!queue.isEmpty() && count < MAX_CANOPY) {
+                BlockPos p = queue.poll();
+                BlockState st = level.getBlockState(p);
+                if (!(st.getBlock() instanceof LeavesBlock) || plan.isTownGreenery(p.getX(), p.getZ())) continue;
+                boolean persistent = st.hasProperty(LeavesBlock.PERSISTENT) && st.getValue(LeavesBlock.PERSISTENT);
+                if (persistent && !anyLeaves) continue;
+                level.setBlock(p, Blocks.AIR.defaultBlockState(), flags);
+                count++;
+                for (int dy = 1; dy <= 12; dy++) {
+                    BlockPos v = p.below(dy);
+                    if (!canTouch.test(v) || !isHanging(level.getBlockState(v))) break;
+                    level.setBlock(v, Blocks.AIR.defaultBlockState(), flags);
+                    count++;
+                }
+                for (Direction d : Direction.values()) {
+                    BlockPos r = p.relative(d);
+                    if (canTouch.test(r) && seen.add(r.asLong())) queue.add(r);
+                }
+            }
+            removed += count;
         }
 
         /** Removes a cluster of logs that rests on nothing solid (and is not one of the town's own). */
