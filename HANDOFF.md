@@ -6755,3 +6755,25 @@ Jaime's first in-game screenshot: the chapter title and long entry names ran int
 ---
 - Follow-up the same day (owner asked whether the builds could count as copies): the Tiered Hollow is now an oval with round-headed niches and a waterfall flume from the north rim; Rimewatch's house on the rock became a round deepslate beacon tower with a timber gallery, soul fire and copper cone. The Broken Span (a generic arcade wall) is unchanged. An AGENTS.md rule about references was added and reverted at the owner's request.
 
+
+---
+
+### Session Log — 2026-12-19 (Review & Polish of Gemini's Tier 3–4 City Looks)
+
+**Context & Direction Check**
+- Owner asked to check Gemini's terrain/city pass and make structures blend with their surroundings, with no entrance blocked by lamps or blocks.
+
+**Changes Made**
+- `CIVIC_HALL`: no portico column in front of the grand doorway (one stood dead centre at `w/2`).
+- `BuildingKit.buildCornerTurret`: turret bands now sit on the tenement storey floors and its two inner faces are open below the roof, so it is a bay of each room instead of a sealed 4×4 cell cutting into the front rooms.
+- `BuildingKit.prepareLotFoundation`: uphill retaining collar goes up to 5 blocks (Tier 3–4 lots allow 6–8 block slopes); new `cutDoorApproach` cuts a 3-wide notch with stone-brick steps when the bank (or the collar) stands in front of a door.
+- Terrace walls: cap flush with the lot floor they retain and the 1-block strip between wall and building is filled to that level (no trench); no walls over 7 high; a 5-wide gap is left mid-side on big lots with a ≥3 drop so walk-out cellar doors are not walled in.
+- Street arches: piers must stand on open verge (not carriageway of a curved/wide road, lane, footpath, square, lot, lamp or door front) within 2 blocks of road height.
+- Plaza props (fountain, statues, post boxes, bins) use `propAreaClear`: whole footprint off roads/paths/walls, 3+ from doors, out of lots, a block clear of well, notice board, benches, lamps; fountain kept away from the cart yard.
+- Harbour promenade lantern posts skip quay/warehouse lots and door fronts.
+
+**Verification Executed**
+- `gradlew.bat compileJava` passed on the owner's PC. Not run in-game.
+
+**Remaining Recommendations**
+- Owner playtest `/pz town build 3` on a hillside and `/pz town build 4` on a coast: check terrace ledges, the door steps, turret bays and arch piers.

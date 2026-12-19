@@ -1168,6 +1168,8 @@ public final class BuildingRecipes {
 
         // 1. Stone colonnade portico across front (lz 0..2)
         for (int lx = 2; lx <= w - 3; lx += 4) {
+            // No column in front of the grand doorway (w/2 - 1 .. w/2 + 1): keep the walk-in line open.
+            if (Math.abs(lx - w / 2) <= 2) continue;
             for (int ly = 1; ly <= 7; ly++) {
                 ctx.set(lx, ly, 1, Blocks.STONE_BRICKS.defaultBlockState());
             }

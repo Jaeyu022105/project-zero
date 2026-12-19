@@ -273,7 +273,7 @@ public final class BuildingKit {
                 if (inside) continue;
                 BlockPos rim = ctx.world(lx, 0, lz);
                 if (ctx.clip != null && !ctx.clip.isInside(rim.getX(), rim.getY(), rim.getZ())) continue;
-                for (int ly = 1; ly <= 3; ly++) {
+                for (int ly = 1; ly <= 5; ly++) {
                     BlockPos up = rim.above(ly);
                     if (ctx.clip != null && !ctx.clip.isInside(up)) continue;
                     BlockState st = ctx.level.getBlockState(up);
@@ -297,6 +297,72 @@ public final class BuildingKit {
                 }
             }
         }
+
+        // 3. Never let the uphill bank (or the collar just laid) wall up the front door.
+        cutDoorApproach(ctx, x0, z0, x1, z1);
+    }
+
+    /**
+     * When the ground outside the front door stands above the floor, cut a 3-wide notch out through the bank
+     * with stone steps climbing to the natural ground, so the doorway always opens onto a walkable approach.
+     */
+    private static void cutDoorApproach(BuildCtx ctx, int x0, int z0, int x1, int z1) {
+        int[] door = ctx.lot.type().doorOutsideLocal(ctx.lot.width(), ctx.lot.depth());
+        int dx = door[0], dz = door[1];
+        int ox, oz;
+        Direction outLocal;
+        if (dz < z0) { ox = 0; oz = -1; outLocal = Direction.NORTH; }
+        else if (dz > z1) { ox = 0; oz = 1; outLocal = Direction.SOUTH; }
+        else if (dx < x0) { ox = -1; oz = 0; outLocal = Direction.WEST; }
+        else if (dx > x1) { ox = 1; oz = 0; outLocal = Direction.EAST; }
+        else return;
+        // Lateral axis across the doorway
+        int lxStep = oz != 0 ? 1 : 0;
+        int lzStep = ox != 0 ? 1 : 0;
+        BlockState step = stair(Blocks.STONE_BRICK_STAIRS, ctx.worldDir(outLocal), Half.BOTTOM);
+        for (int k = 1; k <= 4; k++) {
+            int cx = dx + ox * (k - 1);
+            int cz = dz + oz * (k - 1);
+            int bankTop = naturalTopAbove(ctx, cx, cz);
+            if (bankTop < 0) continue; // outside this chunk pass; another pass handles it
+            if (bankTop == 0) break;   // open ground from here on
+            int stepY = Math.min(k, bankTop);
+            for (int lat = -1; lat <= 1; lat++) {
+                int px = cx + lxStep * lat, pz = cz + lzStep * lat;
+                BlockPos colBase = ctx.world(px, 0, pz);
+                if (ctx.clip != null && !ctx.clip.isInside(colBase.getX(), colBase.getY(), colBase.getZ())) continue;
+                for (int ly = stepY + 1; ly <= stepY + 3; ly++) {
+                    BlockState cur = ctx.level.getBlockState(ctx.world(px, ly, pz));
+                    if (isBankBlock(ctx, cur) || cur.canBeReplaced()) ctx.set(px, ly, pz, Blocks.AIR.defaultBlockState());
+                }
+                for (int ly = 1; ly < stepY; ly++) {
+                    BlockState cur = ctx.level.getBlockState(ctx.world(px, ly, pz));
+                    if (cur.canBeReplaced()) ctx.set(px, ly, pz, ctx.pal.foundationMain());
+                }
+                ctx.set(px, stepY, pz, step);
+            }
+        }
+    }
+
+    /** Height (relative to the floor) of the highest natural bank block in the first 6 blocks above it; 0 if none, -1 outside the clip. */
+    private static int naturalTopAbove(BuildCtx ctx, int lx, int lz) {
+        BlockPos base = ctx.world(lx, 0, lz);
+        if (ctx.clip != null && !ctx.clip.isInside(base.getX(), base.getY(), base.getZ())) return -1;
+        for (int ly = 6; ly >= 1; ly--) {
+            BlockState st = ctx.level.getBlockState(ctx.world(lx, ly, lz));
+            if (isBankBlock(ctx, st)) return ly;
+        }
+        return 0;
+    }
+
+    private static boolean isBankBlock(BuildCtx ctx, BlockState st) {
+        if (st.isAir() || !st.getFluidState().isEmpty()) return false;
+        return st.is(net.minecraft.tags.BlockTags.DIRT) || st.is(net.minecraft.tags.BlockTags.BASE_STONE_OVERWORLD)
+                || st.is(net.minecraft.tags.BlockTags.SAND) || st.is(Blocks.GRAVEL) || st.is(Blocks.SNOW_BLOCK)
+                || st.is(Blocks.SANDSTONE) || st.is(Blocks.RED_SANDSTONE) || st.is(Blocks.CLAY)
+                || st.is(net.minecraft.tags.BlockTags.TERRACOTTA)
+                || st.is(ctx.pal.retainingWall().getBlock()) || st.is(ctx.pal.foundationMain().getBlock())
+                || st.is(ctx.pal.foundationAlt().getBlock());
     }
 
     /** Places a standing oak sign with two lines of placeholder text (for Guild Hall / Transport reserved lots). */
@@ -661,8 +727,11 @@ public final class BuildingKit {
             }
         }
         // Turret shaft with windows on each upper storey
+        // Bands sit on the storey floors (the corbel at yStart - 1 is the first), so the turret reads as a
+        // bay of each room: its two inner faces stay open below the roof instead of walling off a sealed cell.
         for (int ly = yStart; ly <= yTop; ly++) {
-            boolean band = (ly - yStart) % 4 == 0 || ly == yTop;
+            int rel = ly - (yStart - 1);
+            boolean band = rel % 4 == 0 || ly == yTop;
             for (int lz = z0; lz <= z1; lz++) {
                 for (int lx = x0; lx <= x1; lx++) {
                     boolean edge = lx == x0 || lx == x1 || lz == z0 || lz == z1;
@@ -671,18 +740,21 @@ public final class BuildingKit {
                         ctx.set(lx, ly, lz, band ? ctx.pal.upperPlanks() : Blocks.AIR.defaultBlockState());
                         continue;
                     }
-                    if (corner) {
+                    boolean innerFace = !corner && (lx == x0 || lz == z1) && ly < yRoofBase;
+                    if (innerFace) {
+                        ctx.set(lx, ly, lz, band ? ctx.pal.upperPlanks() : Blocks.AIR.defaultBlockState());
+                    } else if (corner) {
                         ctx.set(lx, ly, lz, cornerStone);
                     } else if (band) {
                         ctx.set(lx, ly, lz, Blocks.POLISHED_ANDESITE.defaultBlockState());
-                    } else if ((ly - yStart) % 4 == 2) {
+                    } else if (rel % 4 == 2) {
                         ctx.set(lx, ly, lz, Blocks.GLASS_PANE.defaultBlockState());
                     } else {
                         ctx.set(lx, ly, lz, wall);
                     }
                 }
             }
-            if ((ly - yStart) % 4 == 3) {
+            if (rel % 4 == 3) {
                 hangLantern(ctx, x0 + 1, ly, z0 + 1);
             }
         }

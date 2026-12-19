@@ -1191,11 +1191,38 @@ public final class SettlementPlanner {
                 Direction.Axis roadAxis = Math.abs(nextP.getX() - prevP.getX()) >= Math.abs(nextP.getZ() - prevP.getZ())
                         ? Direction.Axis.X : Direction.Axis.Z;
                 int ay = heightAtGrid(rp.getX(), rp.getZ(), gridOriginX, gridOriginZ, gridSize, step, heights);
+                // The piers (lateral +-4..5, along +-1; see SettlementTerrainBuilder.buildStreetArch) must stand on
+                // open verge: not on the carriageway (curved or wide road), a lane, a footpath, a lot, a lamp, or in
+                // front of a door, and on ground close to the road's level so the arch doesn't bury itself in a bank.
+                int psx = roadAxis == Direction.Axis.Z ? 1 : 0, psz = roadAxis == Direction.Axis.Z ? 0 : 1;
+                int pax = roadAxis == Direction.Axis.Z ? 0 : 1, paz = roadAxis == Direction.Axis.Z ? 1 : 0;
+                for (int side = -1; side <= 1 && !blocked; side += 2) {
+                    for (int p = 4; p <= 5 && !blocked; p++) {
+                        for (int d = -1; d <= 1; d++) {
+                            int px = rp.getX() + psx * side * p + pax * d;
+                            int pz = rp.getZ() + psz * side * p + paz * d;
+                            if (!propCellClear(px, pz, doorFronts, lotRects, tiles, mapOriginX, mapOriginZ, mapSize, lampSpots, true)
+                                    || sampleWater(px, pz, gridOriginX, gridOriginZ, gridSize, step, water)
+                                    || Math.abs(heightAtGrid(px, pz, gridOriginX, gridOriginZ, gridSize, step, heights) - ay) > 2) {
+                                blocked = true;
+                                break;
+                            }
+                        }
+                    }
+                }
+                if (blocked) continue;
                 streetArches.add(new SettlementPlan.StreetArch(rp.getX(), ay, rp.getZ(), roadAxis));
             }
 
             // Craft Square centerpiece: Fountain or Statue (grounded on paving, clear of lots/doors)
-            if (lampSpotClear(craftCenterX, craftCenterZ, doorFronts, lotRects, tiles, mapOriginX, mapOriginZ, mapSize)
+            // Props keep clear of the well, notice board, square benches, lamps and the cart yard as well as doors/paths.
+            List<BlockPos> propAvoid = new ArrayList<>(lampSpots);
+            propAvoid.add(wellPos);
+            propAvoid.add(noticePos);
+            for (int[] bo : new int[][]{{-5, 8}, {5, -8}, {-8, -2}, {8, 2}}) propAvoid.add(new BlockPos(sqX + bo[0], sqY, sqZ + bo[1]));
+            boolean clearOfCartYard = Math.abs(craftCenterX - cartYardCenter.getX()) > 9
+                    || Math.abs(craftCenterZ - cartYardCenter.getZ()) > 9;
+            if (clearOfCartYard && propAreaClear(craftCenterX, craftCenterZ, 2, doorFronts, lotRects, tiles, mapOriginX, mapOriginZ, mapSize, propAvoid)
                     && !sampleWater(craftCenterX, craftCenterZ, gridOriginX, gridOriginZ, gridSize, step, water)) {
                 SettlementPlan.PropKind centerKind = (seed & 1L) == 0 ? SettlementPlan.PropKind.FOUNTAIN : SettlementPlan.PropKind.STATUE;
                 plazaProps.add(new SettlementPlan.PlazaProp(
@@ -1206,13 +1233,13 @@ public final class SettlementPlanner {
             int statX = sqX + (SettlementPlan.crystalSettingRadius(tierNum) + 5);
             int statZ = sqZ - 5;
             if (getTile(tiles, mapOriginX, mapOriginZ, mapSize, statX, statZ) == SettlementPlan.TILE_SQUARE
-                    && lampSpotClear(statX, statZ, doorFronts, lotRects, tiles, mapOriginX, mapOriginZ, mapSize)) {
+                    && propAreaClear(statX, statZ, 1, doorFronts, lotRects, tiles, mapOriginX, mapOriginZ, mapSize, propAvoid)) {
                 plazaProps.add(new SettlementPlan.PlazaProp(statX, sqY, statZ, SettlementPlan.PropKind.STATUE));
             }
             // Post boxes at Market Square & Craft Square
             int[][] postSpots = {{sqX - 10, sqZ - 4}, {craftCenterX + 6, craftCenterZ + 4}};
             for (int[] ps : postSpots) {
-                if (lampSpotClear(ps[0], ps[1], doorFronts, lotRects, tiles, mapOriginX, mapOriginZ, mapSize)
+                if (propAreaClear(ps[0], ps[1], 0, doorFronts, lotRects, tiles, mapOriginX, mapOriginZ, mapSize, propAvoid)
                         && !sampleWater(ps[0], ps[1], gridOriginX, gridOriginZ, gridSize, step, water)) {
                     plazaProps.add(new SettlementPlan.PlazaProp(
                             ps[0], heightAtGrid(ps[0], ps[1], gridOriginX, gridOriginZ, gridSize, step, heights),
@@ -1224,7 +1251,7 @@ public final class SettlementPlanner {
             for (int i = 0; i < lampSpots.size() && binsAdded < 10; i += 3) {
                 BlockPos lp = lampSpots.get(i);
                 int bx = lp.getX() + 1, bz = lp.getZ();
-                if (lampSpotClear(bx, bz, doorFronts, lotRects, tiles, mapOriginX, mapOriginZ, mapSize)
+                if (propCellClear(bx, bz, doorFronts, lotRects, tiles, mapOriginX, mapOriginZ, mapSize, List.of(), true)
                         && getTile(tiles, mapOriginX, mapOriginZ, mapSize, bx, bz) == SettlementPlan.TILE_NONE
                         && !sampleWater(bx, bz, gridOriginX, gridOriginZ, gridSize, step, water)) {
                     plazaProps.add(new SettlementPlan.PlazaProp(
@@ -1400,6 +1427,11 @@ public final class SettlementPlanner {
             SettlementPlan.BuildingLot l = lots.get(li);
             if (l.type().isTransportLot() || l.type() == BuildingType.QUAY || l.type() == BuildingType.MARKET_STALL) continue;
             int[] r = lotRects.get(li);
+            // Big buildings on a deep drop get a walk-out cellar door in the middle of that side
+            // (BuildingKit.prepareLotFoundation): leave that stretch of the terrace open.
+            boolean cellarLot = l.width() >= 7 && l.depth() >= 7 && l.type() != BuildingType.GUILD_HALL
+                    && l.type() != BuildingType.SHABBY_SHED;
+            int midX = (r[0] + r[2]) / 2, midZ = (r[1] + r[3]) / 2;
             for (int wx = r[0] - 2; wx <= r[2] + 2; wx++) {
                 for (int wz = r[1] - 2; wz <= r[3] + 2; wz++) {
                     boolean onRim = (wx == r[0] - 2 || wx == r[2] + 2 || wz == r[1] - 2 || wz == r[3] + 2);
@@ -1407,7 +1439,14 @@ public final class SettlementPlanner {
                     if (getTile(tiles, mapOriginX, mapOriginZ, mapSize, wx, wz) != SettlementPlan.TILE_NONE) continue;
                     if (sampleWater(wx, wz, gridOriginX, gridOriginZ, gridSize, step, water)) continue;
                     int natH = heightAtGrid(wx, wz, gridOriginX, gridOriginZ, gridSize, step, heights);
-                    if (l.floorY() - natH < 2) continue; // Only on genuine downhill terrace drops!
+                    int drop = l.floorY() - natH;
+                    if (drop < 2) continue; // Only on genuine downhill terrace drops!
+                    if (drop > 7) continue; // Taller than a believable retaining wall: the foundation berm handles it
+                    if (cellarLot && drop >= 3) {
+                        boolean sideX = wx == r[0] - 2 || wx == r[2] + 2;
+                        boolean sideZ = wz == r[1] - 2 || wz == r[3] + 2;
+                        if ((sideX && Math.abs(wz - midZ) <= 2) || (sideZ && Math.abs(wx - midX) <= 2)) continue;
+                    }
                     boolean blocked = insideAnyLot(lotRects, -1, wx, wz);
                     for (BlockPos d : doors) {
                         if (Math.max(Math.abs(d.getX() - wx), Math.abs(d.getZ() - wz)) <= 2) { blocked = true; break; }
@@ -2298,6 +2337,46 @@ public final class SettlementPlanner {
         lots.add(lot);
         occupied.add(new int[]{bestX - halfX - 2, bestZ - halfZ - 2, bestX + halfX + 2, bestZ + halfZ + 2});
         return lot;
+    }
+
+    /**
+     * True when a prop covering the square of half-size {@code r} around (cx, cz) blocks nothing: every cell is
+     * off roads, lanes, stair lanes, footpaths, bridges and walls, out of every lot (plus a 1-block margin), at
+     * least 3 blocks from every door front, and the prop keeps a block of space from each {@code avoid} spot.
+     * Squares are fine to stand on (people walk around a fountain), carriageways and paths are not.
+     */
+    private static boolean propAreaClear(int cx, int cz, int r, List<BlockPos> doorFronts, List<int[]> lotRects,
+                                         byte[] tiles, int mapOriginX, int mapOriginZ, int mapSize, List<BlockPos> avoid) {
+        for (int dz = -r; dz <= r; dz++) {
+            for (int dx = -r; dx <= r; dx++) {
+                if (!propCellClear(cx + dx, cz + dz, doorFronts, lotRects, tiles, mapOriginX, mapOriginZ, mapSize, List.of(), false)) {
+                    return false;
+                }
+            }
+        }
+        for (BlockPos a : avoid) {
+            if (Math.max(Math.abs(a.getX() - cx), Math.abs(a.getZ() - cz)) <= r + 1) return false;
+        }
+        return true;
+    }
+
+    /** One cell of {@link #propAreaClear}; {@code verge} additionally refuses square paving (for arch piers, bins). */
+    private static boolean propCellClear(int x, int z, List<BlockPos> doorFronts, List<int[]> lotRects,
+                                         byte[] tiles, int mapOriginX, int mapOriginZ, int mapSize,
+                                         List<BlockPos> avoid, boolean verge) {
+        if (!lampSpotClear(x, z, doorFronts, lotRects, tiles, mapOriginX, mapOriginZ, mapSize)) return false;
+        byte t = getTile(tiles, mapOriginX, mapOriginZ, mapSize, x, z);
+        if (t == SettlementPlan.TILE_MAIN_ROAD || t == SettlementPlan.TILE_LANE || t == SettlementPlan.TILE_STAIR_LANE
+                || t == SettlementPlan.TILE_APPROACH_ROAD || t == SettlementPlan.TILE_FOOTPATH || t == SettlementPlan.TILE_BRIDGE
+                || t == SettlementPlan.TILE_STONE_WALL || t == SettlementPlan.TILE_INNER_WALL || t == SettlementPlan.TILE_TERRACE_WALL
+                || t == SettlementPlan.TILE_QUAY_PROMENADE) {
+            return false;
+        }
+        if (verge && (t == SettlementPlan.TILE_SQUARE || t == SettlementPlan.TILE_CRAFT_SQUARE)) return false;
+        for (BlockPos a : avoid) {
+            if (Math.max(Math.abs(a.getX() - x), Math.abs(a.getZ() - z)) <= 1) return false;
+        }
+        return true;
     }
 
     /** A lamp post spot that keeps clear of door fronts, lots and footpaths. */

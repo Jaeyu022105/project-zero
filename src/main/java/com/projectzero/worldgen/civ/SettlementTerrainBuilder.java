@@ -901,13 +901,23 @@ public final class SettlementTerrainBuilder {
                                                int wx, int wz, @Nullable BoundingBox clip, RandomSource rng, int flags) {
         int y = findNaturalGroundY(level, wx, wz, plan.heightAt(wx, wz));
         if (!level.getFluidState(new BlockPos(wx, y, wz)).isEmpty()) return;
-        int maxNeighbor = y;
-        for (int dz = -2; dz <= 2; dz += 2) {
-            for (int dx = -2; dx <= 2; dx += 2) {
-                maxNeighbor = Math.max(maxNeighbor, plan.heightAt(wx + dx, wz + dz));
+        // The wall retains the terrace of the lot it rings (planner puts it 2 blocks outside that lot):
+        // its cap sits flush with that lot's floor, and the 1-block strip between wall and building is
+        // filled to the same level, so the building stands on a real terrace instead of beside a trench.
+        SettlementPlan.BuildingLot owner = null;
+        int[] ownerRect = null;
+        for (SettlementPlan.BuildingLot lot : plan.lots) {
+            int[] r = lotRectOf(lot);
+            boolean onRim = wx >= r[0] - 2 && wx <= r[2] + 2 && wz >= r[1] - 2 && wz <= r[3] + 2
+                    && (wx == r[0] - 2 || wx == r[2] + 2 || wz == r[1] - 2 || wz == r[3] + 2);
+            if (onRim && (owner == null || lot.floorY() > owner.floorY())) {
+                owner = lot;
+                ownerRect = r;
             }
         }
-        int wallTop = Math.min(y + 4, Math.max(y + 1, maxNeighbor));
+        if (owner == null) return;
+        int wallTop = owner.floorY();
+        if (wallTop - y < 1) return; // no drop here after all
         fillDown(level, clip, wx, y, wz, pal.foundationMain(), 5, flags);
         for (int wy = y + 1; wy <= wallTop; wy++) {
             BlockState st = (wy == wallTop) ? Blocks.POLISHED_ANDESITE.defaultBlockState()
@@ -917,6 +927,47 @@ public final class SettlementTerrainBuilder {
         set(level, clip, wx, wallTop + 1, wz, Blocks.STONE_BRICK_SLAB.defaultBlockState()
                 .setValue(SlabBlock.TYPE, SlabType.BOTTOM), flags);
         clearRoadHeadroom(level, clip, wx, wallTop + 1, wz, 2, flags);
+
+        // Fill the strip between this wall column and the building up to the terrace level.
+        int ix = wx == ownerRect[0] - 2 ? 1 : (wx == ownerRect[2] + 2 ? -1 : 0);
+        int iz = wz == ownerRect[1] - 2 ? 1 : (wz == ownerRect[3] + 2 ? -1 : 0);
+        int gx = wx + ix, gz = wz + iz;
+        if ((ix != 0 || iz != 0) && plan.tileAt(gx, gz) == SettlementPlan.TILE_NONE && !insideAnyLotRect(plan, gx, gz)) {
+            int gy = findNaturalGroundY(level, gx, gz, plan.heightAt(gx, gz));
+            if (gy < wallTop && level.getFluidState(new BlockPos(gx, gy, gz)).isEmpty()) {
+                BlockState natural = level.getBlockState(new BlockPos(gx, gy, gz));
+                boolean grassy = natural.is(Blocks.GRASS_BLOCK) || natural.is(Blocks.PODZOL) || natural.is(Blocks.MYCELIUM);
+                BlockState fill = grassy || natural.is(net.minecraft.tags.BlockTags.DIRT) ? Blocks.DIRT.defaultBlockState() : natural;
+                for (int fy = gy; fy < wallTop; fy++) set(level, clip, gx, fy, gz, fill, flags);
+                set(level, clip, gx, wallTop, gz, grassy ? Blocks.GRASS_BLOCK.defaultBlockState() : natural, flags);
+            }
+        }
+    }
+
+    private static int[] lotRectOf(SettlementPlan.BuildingLot lot) {
+        BlockPos a = lot.toWorld(0, 0, 0);
+        BlockPos b = lot.toWorld(lot.width() - 1, 0, lot.depth() - 1);
+        return new int[]{Math.min(a.getX(), b.getX()), Math.min(a.getZ(), b.getZ()),
+                Math.max(a.getX(), b.getX()), Math.max(a.getZ(), b.getZ())};
+    }
+
+    private static boolean insideAnyLotRect(SettlementPlan plan, int x, int z) {
+        for (SettlementPlan.BuildingLot lot : plan.lots) {
+            int[] r = lotRectOf(lot);
+            if (x >= r[0] && x <= r[2] && z >= r[1] && z <= r[3]) return true;
+        }
+        return false;
+    }
+
+    /** True when (x, z) is within {@code radius} (Chebyshev) of any building's front-door step. */
+    private static boolean nearAnyDoor(SettlementPlan plan, int x, int z, int radius) {
+        for (SettlementPlan.BuildingLot lot : plan.lots) {
+            if (Math.abs(lot.centerX() - x) > 24 || Math.abs(lot.centerZ() - z) > 24) continue;
+            int[] dl = lot.type().doorOutsideLocal(lot.width(), lot.depth());
+            BlockPos door = lot.toWorld(dl[0], 0, dl[1]);
+            if (Math.abs(door.getX() - x) <= radius && Math.abs(door.getZ() - z) <= radius) return true;
+        }
+        return false;
     }
 
     /** Stepped stone stair lane connecting lower and upper hillside terraces in Tier 3-4 cities. TODO(claude-art) */
@@ -960,7 +1011,9 @@ public final class SettlementTerrainBuilder {
         set(level, clip, wx, y, wz, top, flags);
         fillDown(level, clip, wx, y - 1, wz, Blocks.STONE_BRICKS.defaultBlockState(), 10, flags);
         clearRoadHeadroom(level, clip, wx, y, wz, 5, flags);
-        if (waterEdge && Math.floorMod(wx + wz, 9) == 0) {
+        // Bollard lanterns only on open waterfront: never on a quay/warehouse lot or in front of a door.
+        if (waterEdge && Math.floorMod(wx + wz, 9) == 0
+                && !insideAnyLotRect(plan, wx, wz) && !nearAnyDoor(plan, wx, wz, 2)) {
             set(level, clip, wx, y + 1, wz, Blocks.CHISELED_STONE_BRICKS.defaultBlockState(), flags);
             set(level, clip, wx, y + 2, wz, Blocks.LANTERN.defaultBlockState(), flags);
         }
