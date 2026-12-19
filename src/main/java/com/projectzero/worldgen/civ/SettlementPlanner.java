@@ -507,8 +507,8 @@ public final class SettlementPlanner {
             paintOrganicSquare(tiles, mapOriginX, mapOriginZ, mapSize, craftCenterX, craftCenterZ,
                     tierNum == 2 ? 10 : 12, seed ^ 0xCAFEBABEL,
                     gridOriginX, gridOriginZ, gridSize, step, water, SettlementPlan.TILE_CRAFT_SQUARE);
-            // Extra organic cross-lanes connecting districts inside the walls
-            int ringWaypoints = tierNum == 2 ? 4 : (tierNum == 3 ? 6 : 8);
+            // Extra organic cross-lanes connecting districts inside the walls (Tier 3 gets its street grid instead)
+            int ringWaypoints = tierNum == 2 ? 4 : (tierNum == 3 ? 0 : 8);
             double ringR = effectiveRadius * 0.52;
             int prevRx = -1, prevRz = -1, firstRx = -1, firstRz = -1;
             for (int k = 0; k < ringWaypoints; k++) {
@@ -533,6 +533,49 @@ public final class SettlementPlanner {
                 paintPath(tiles, mapOriginX, mapOriginZ, mapSize,
                         findOrganicPath(prevRx, prevRz, firstRx, firstRz, gridSize, heights, water, slopes),
                         gridOriginX, gridOriginZ, gridSize, step, water, sqX, sqZ, effectiveRadius, 1, false, resLanePoints, heights, bridges);
+            }
+        }
+
+        // 3b. Tier 3 mid-century city (§16j): a street grid of city blocks (40 blocks centre to centre) on the
+        //     world axes inside the city, so buildings line the streets instead of scattering. Streets stop at water
+        //     and where the ground is too steep, so hills keep their winding roads.
+        List<int[]> gridStreets = new ArrayList<>(); // {axis (0 = runs along x), fixed coord, from, to}
+        if (tierNum == 3) {
+            int spacing = 40;
+            int gridR = (int) (effectiveRadius * 0.74);
+            for (int axis = 0; axis < 2; axis++) {
+                for (int k = -gridR / spacing; k <= gridR / spacing; k++) {
+                    int off = k * spacing;
+                    if (Math.abs(off) < squareR + 4) continue; // the square already has its main roads through it
+                    int half = (int) Math.sqrt(Math.max(0, (double) gridR * gridR - (double) off * off));
+                    List<int[]> seg = new ArrayList<>();
+                    int prevH = Integer.MIN_VALUE;
+                    for (int t = -half; t <= half; t += step) {
+                        int wx = axis == 0 ? sqX + t : sqX + off;
+                        int wz = axis == 0 ? sqZ + off : sqZ + t;
+                        int gx = (wx - gridOriginX) / step, gz = (wz - gridOriginZ) / step;
+                        boolean ok = gx >= 0 && gz >= 0 && gx < gridSize && gz < gridSize;
+                        int h = ok ? heights[gz * gridSize + gx] : 0;
+                        ok = ok && !water[gz * gridSize + gx] && (prevH == Integer.MIN_VALUE || Math.abs(h - prevH) <= 3);
+                        if (!ok) {
+                            if (seg.size() >= 3) {
+                                paintPath(tiles, mapOriginX, mapOriginZ, mapSize, seg, gridOriginX, gridOriginZ,
+                                        gridSize, step, water, sqX, sqZ, effectiveRadius, 2, true, roadAnchors, heights, bridges);
+                                gridStreets.add(streetRecord(axis, seg, gridOriginX, gridOriginZ, step));
+                            }
+                            seg = new ArrayList<>();
+                            prevH = Integer.MIN_VALUE;
+                            continue;
+                        }
+                        seg.add(new int[]{gx, gz});
+                        prevH = h;
+                    }
+                    if (seg.size() >= 3) {
+                        paintPath(tiles, mapOriginX, mapOriginZ, mapSize, seg, gridOriginX, gridOriginZ,
+                                gridSize, step, water, sqX, sqZ, effectiveRadius, 2, true, roadAnchors, heights, bridges);
+                        gridStreets.add(streetRecord(axis, seg, gridOriginX, gridOriginZ, step));
+                    }
+                }
             }
         }
 
@@ -813,7 +856,9 @@ public final class SettlementPlanner {
                         roadAnchors, sqX, sqZ, w, d, squareR + 4, (int) (effectiveRadius * 0.40),
                         gridOriginX, gridOriginZ, gridSize, step, heights, water, tiles, mapOriginX, mapOriginZ, mapSize, rng);
             }
-            int offices = tier.mixFor("office_block").roll(rng);
+            // With a street grid the frontage pass below lines the streets; only gridless (steep) cities scatter.
+            boolean scatter = gridStreets.size() < 6;
+            int offices = scatter ? tier.mixFor("office_block").roll(rng) : 0;
             for (int i = 0; i < offices; i++) {
                 int w = 11 + rng.nextInt(5), d = 11 + rng.nextInt(4);
                 tryPlaceAlongRoad(lots, occupiedBoxes, BuildingType.OFFICE_BLOCK, "main_avenue",
@@ -826,20 +871,73 @@ public final class SettlementPlanner {
                         cityStreets, sqX, sqZ, 13 + rng.nextInt(3), 11, squareR + 10, (int) (effectiveRadius * 0.62),
                         gridOriginX, gridOriginZ, gridSize, step, heights, water, tiles, mapOriginX, mapOriginZ, mapSize, rng);
             }
-            int rows = tier.mixFor("shop_row").roll(rng);
+            int rows = scatter ? tier.mixFor("shop_row").roll(rng) : 0;
             for (int i = 0; i < rows; i++) {
                 int w = 15 + rng.nextInt(4), d = 9 + rng.nextInt(2);
                 tryPlaceAlongRoad(lots, occupiedBoxes, BuildingType.SHOP_ROW, "main_avenue",
                         roadAnchors, sqX, sqZ, w, d, squareR + 6, (int) (effectiveRadius * 0.66),
                         gridOriginX, gridOriginZ, gridSize, step, heights, water, tiles, mapOriginX, mapOriginZ, mapSize, rng);
             }
-            int flats = tier.mixFor("apartment_block").roll(rng);
+            int flats = scatter ? tier.mixFor("apartment_block").roll(rng) : 0;
             for (int i = 0; i < flats; i++) {
                 int w = 13 + rng.nextInt(5), d = 11 + rng.nextInt(3);
                 tryPlaceAlongRoad(lots, occupiedBoxes, BuildingType.APARTMENT_BLOCK, "residential",
                         cityStreets, sqX, sqZ, w, d, squareR + 10, (int) (effectiveRadius * 0.80),
                         gridOriginX, gridOriginZ, gridSize, step, heights, water, tiles, mapOriginX, mapOriginZ, mapSize, rng);
             }
+        }
+
+        // 4d4. Tier 3 street frontage: walk both sides of every grid street and line it with buildings shoulder to
+        //      shoulder, offices and shop rows near the centre, apartment blocks further out (§16j).
+        if (tierNum == 3) {
+            int cap = tier.maxBuildings();
+            int before = lots.size(), tries = 0;
+            for (int[] st : gridStreets) {
+                for (int side = -1; side <= 1; side += 2) {
+                    int t = st[2] + 4;
+                    while (t < st[3] - 4 && lots.size() < cap) {
+                        int sx = st[0] == 0 ? t : st[1];
+                        int sz = st[0] == 0 ? st[1] : t;
+                        double r = Math.hypot(sx - sqX, sz - sqZ) / Math.max(1.0, effectiveRadius);
+                        BuildingType bt;
+                        int roll = rng.nextInt(10);
+                        if (r < 0.38) bt = roll < 4 ? BuildingType.OFFICE_BLOCK : (roll < 8 ? BuildingType.SHOP_ROW : BuildingType.APARTMENT_BLOCK);
+                        else bt = roll < 3 ? BuildingType.SHOP_ROW : BuildingType.APARTMENT_BLOCK;
+                        int w = switch (bt) {
+                            case OFFICE_BLOCK -> 11 + rng.nextInt(5);
+                            case SHOP_ROW -> 15 + rng.nextInt(3);
+                            default -> 13 + rng.nextInt(4);
+                        };
+                        int d = switch (bt) {
+                            case OFFICE_BLOCK -> 11 + rng.nextInt(4);
+                            case SHOP_ROW -> 9 + rng.nextInt(2);
+                            default -> 11 + rng.nextInt(3);
+                        };
+                        int off = 4 + (d + 1) / 2;
+                        int along = t + w / 2;
+                        int cx = st[0] == 0 ? along : st[1] + side * off;
+                        int cz = st[0] == 0 ? st[1] + side * off : along;
+                        Direction face = st[0] == 0 ? (side < 0 ? Direction.SOUTH : Direction.NORTH)
+                                : (side < 0 ? Direction.EAST : Direction.WEST);
+                        String dist = bt == BuildingType.APARTMENT_BLOCK ? "residential" : "main_avenue";
+                        SettlementPlan.BuildingLot lot = evaluateAndCommitLot(lots, occupiedBoxes, bt, dist, cx, cz, w, d, face,
+                                gridOriginX, gridOriginZ, gridSize, step, heights, water, tiles, mapOriginX, mapOriginZ, mapSize, rng, false, -1);
+                        if (lot == null && bt != BuildingType.SHOP_ROW) {
+                            // A narrower block (terraced row houses on steep ground) before giving up on this spot.
+                            int w2 = 11, d2 = 10;
+                            int off2 = 4 + (d2 + 1) / 2;
+                            int cx2 = st[0] == 0 ? t + w2 / 2 : st[1] + side * off2;
+                            int cz2 = st[0] == 0 ? st[1] + side * off2 : t + w2 / 2;
+                            lot = evaluateAndCommitLot(lots, occupiedBoxes, BuildingType.APARTMENT_BLOCK, "residential", cx2, cz2, w2, d2, face,
+                                    gridOriginX, gridOriginZ, gridSize, step, heights, water, tiles, mapOriginX, mapOriginZ, mapSize, rng, false, 10);
+                            if (lot != null) w = w2;
+                        }
+                        t += lot != null ? w + 3 : 2;
+                        tries++;
+                    }
+                }
+            }
+            ProjectZero.LOGGER.debug("Tier 3 frontage: {} streets, {} tries, {} buildings", gridStreets.size(), tries, lots.size() - before);
         }
 
         // 4e. Townhouses & Shop-Houses framing Market Square and main avenues
@@ -2110,6 +2208,13 @@ public final class SettlementPlanner {
         }
     }
 
+    /** {axis, fixed coordinate, from, to} in world blocks for a straight grid street painted from {@code seg}. */
+    private static int[] streetRecord(int axis, List<int[]> seg, int gridOriginX, int gridOriginZ, int step) {
+        int[] a = seg.get(0), b = seg.get(seg.size() - 1);
+        if (axis == 0) return new int[]{0, gridOriginZ + a[1] * step, gridOriginX + a[0] * step, gridOriginX + b[0] * step};
+        return new int[]{1, gridOriginX + a[0] * step, gridOriginZ + a[1] * step, gridOriginZ + b[1] * step};
+    }
+
     private static @Nullable SettlementPlan.BuildingLot tryPlaceAlongRoad(
             List<SettlementPlan.BuildingLot> lots, List<int[]> occupied,
             BuildingType type, String district,
@@ -2292,7 +2397,9 @@ public final class SettlementPlanner {
                 type == BuildingType.CIVIC_HALL ? 8
                 : (type == BuildingType.KEEP || type == BuildingType.ASSOCIATION_OFFICE
                         || type == BuildingType.TEMPLE || type == BuildingType.TENEMENT
-                        || type == BuildingType.TRAIN_STATION || type == BuildingType.TRAIN_HALT) ? 6 : 5);
+                        || type == BuildingType.TRAIN_STATION || type == BuildingType.TRAIN_HALT) ? 6
+                : (type == BuildingType.APARTMENT_BLOCK || type == BuildingType.OFFICE_BLOCK || type == BuildingType.SHOP_ROW
+                        || type == BuildingType.CLINIC || type == BuildingType.DEPARTMENT_STORE) ? 8 : 5);
         if (delta > maxAllowedSlope) return null;
         if (medianH < TownRules.MIN_SURFACE_Y || medianH > TownRules.MAX_SURFACE_Y + 34) return null;
 
