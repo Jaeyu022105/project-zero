@@ -1,0 +1,17 @@
+-d
+/tmp/jc
+-proc:none
+src/main/java/com/projectzero/transport/TrainEntity.java
+src/main/java/com/projectzero/transport/StationTraffic.java
+src/main/java/com/projectzero/transport/TrainConsist.java
+src/main/java/com/projectzero/transport/StationTemplate.java
+src/main/java/com/projectzero/transport/TrainService.java
+src/main/java/com/projectzero/transport/TrainRide.java
+src/main/java/com/projectzero/transport/TrainEvents.java
+src/main/java/com/projectzero/transport/TrainStationLayout.java
+src/main/java/com/projectzero/client/TrainEntityRenderer.java
+src/main/java/com/projectzero/worldgen/rail/RailEvents.java
+src/main/java/com/projectzero/worldgen/rail/RailLine.java
+src/main/java/com/projectzero/worldgen/rail/RailLineBuilder.java
+src/main/java/com/projectzero/worldgen/rail/RailLineFeature.java
+src/main/java/com/projectzero/worldgen/rail/RailNetwork.java

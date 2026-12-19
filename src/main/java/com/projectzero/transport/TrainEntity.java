@@ -49,6 +49,8 @@ public class TrainEntity extends Entity {
     /** Set by the station while it lets passengers off on purpose (otherwise a rider who gets up is sat back down). */
     boolean releasing;
     private final List<UUID> remount = new ArrayList<>();
+    /** Server side: the consist seat of each rider, kept across a stand-up-and-remount. */
+    private final java.util.Map<UUID, Integer> seatOf = new java.util.HashMap<>();
 
     public TrainEntity(EntityType<? extends TrainEntity> type, Level level) {
         super(type, level);
@@ -167,17 +169,31 @@ public class TrainEntity extends Entity {
 
     /** Seats a passenger in consist seat {@code seatIndex} (0-based) and records it for both sides. */
     public boolean board(Entity passenger, int seatIndex) {
-        if (!passenger.startRiding(this, true)) return false;
-        String cur = entityData.get(SEATS);
-        int n = getPassengers().size();
-        StringBuilder b = new StringBuilder();
-        String[] parts = cur.isEmpty() ? new String[0] : cur.split(",");
-        for (int k = 0; k < n - 1; k++) {
-            b.append(k < parts.length ? parts[k] : Integer.toString(k)).append(',');
+        seatOf.put(passenger.getUUID(), Math.max(0, seatIndex));
+        if (!passenger.startRiding(this, true)) {
+            seatOf.remove(passenger.getUUID());
+            return false;
         }
-        b.append(Math.max(0, seatIndex));
-        entityData.set(SEATS, b.toString());
+        syncSeats();
         return true;
+    }
+
+    /** Rewrites the synced seat list in passenger order. */
+    private void syncSeats() {
+        if (level().isClientSide()) return;
+        StringBuilder b = new StringBuilder();
+        List<Entity> riders = getPassengers();
+        for (int k = 0; k < riders.size(); k++) {
+            if (k > 0) b.append(',');
+            b.append(seatOf.getOrDefault(riders.get(k).getUUID(), k));
+        }
+        entityData.set(SEATS, b.toString());
+    }
+
+    @Override
+    protected void addPassenger(Entity passenger) {
+        super.addPassenger(passenger);
+        syncSeats();
     }
 
     public int seatIndexOf(Entity passenger) {
@@ -212,10 +228,13 @@ public class TrainEntity extends Entity {
     @Override
     protected void removePassenger(Entity passenger) {
         super.removePassenger(passenger);
+        syncSeats();
         // a passenger who stands up while the train moves is sat back down: there is nowhere to step off to
         if (!level().isClientSide() && !releasing && !isRemoved() && passenger instanceof Player
                 && passenger.level() == level() && passenger.distanceToSqr(this) < 160 * 160) {
             remount.add(passenger.getUUID());
+        } else {
+            seatOf.remove(passenger.getUUID());
         }
     }
 
