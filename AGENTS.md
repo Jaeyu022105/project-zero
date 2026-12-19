@@ -55,6 +55,10 @@ Every movement of the player is animated in third **and** first person: walk, ru
 
 **Every item and every action gets its own animation.** Bare hands box, swords chain slashes, pickaxes peck, shovels scoop, and so on. When you add an item, give it its own key set in `PlayerPoses` and map it in `PlayerPoses.forHeld`. Never leave it on the generic `TAP` fallback.
 
+## 4d. Owner rule: our mod goes big
+
+Our mod likes its scaling **big** (owner, 2026-12-19). Bosses, lords, beasts, giants, guardians and landmarks are built to dwarf the player; small monsters stay small for contrast. Before you add or change a creature, look up its size on the ladder and target table in `DESIGN-DOCUMENT.md` §17d, and scale its hitbox (multipart over ~8 blocks), attack ranges, sounds, arena and render culling with it. When in doubt, go bigger.
+
 ## 4c. Owner rule: every block is its own thing
 
 Every block and item gets its own texture, drawn for its material. Nothing of a different nature shares a texture, and a recolor does not count as a new one. Custom non-cube shapes are welcome when they fit the feel. Details and the allowed exceptions are in `DESIGN-DOCUMENT.md` §17a; `python tools/textures/check_unique.py` must pass before an art pass is done.

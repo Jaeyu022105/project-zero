@@ -797,6 +797,69 @@ Builds on §16a rule 3. **[Built] for Tier 1:** `SettlementVegetationGuard` / `S
 
 - Other AI tools may draw first versions of textures, models and effects. Claude **polishes** them: checks them against §17a and the pixel-art style skill, fixes UVs, seams, palettes and silhouettes, makes them match the rest of the mod, and wires them into the game. Nothing goes in unreviewed.
 
+### 17d. Scale: our mod goes big (owner rule 2026-12-19)
+
+Owner, 2026-12-19: our mod likes its scaling **big**. Bosses, beasts, giants and landmarks should dwarf the player, the way the reference clips do (a lone walker under a tiger that fills the sky, a figure at a wolf's paw, §21e). Big is part of the look, not a special effect. This applies to every boss, every lord and beast, every guardian and every landmark from now on, and to the ones already built (they get re-scaled, below).
+
+**The ladder.** Small monsters stay small so the big ones read as big; each step up the ladder is a clear jump.
+
+| Tier | Height (blocks, standing or at the shoulder) | Long bodies (serpents, dragons) |
+|---|---|---|
+| Regular monsters | 0.9–3.5 (goblins, slimes and macaques stay small for contrast) | — |
+| Pack leaders and elites | 3.5–6 | — |
+| Dungeon bosses (inside gates) | E–D 6–8, C–B 8–12, A–S 12–18 | up to 40 |
+| Red gate world and hidden-dungeon bosses | 10–30 by rank | up to 60 |
+| Biome lords (§22d) | D 8–10, C 10–14, B 14–18, A 18–24 | up to 60 |
+| World bosses, mythical beasts, mythic giants | 25–60 | 100–250 |
+| Ancient dragons (§24g) | 40–60, wingspan 120–160 | 150+ |
+| Hidden-realm bosses and the Sundered Crowns | 20–40 | up to 100 |
+| The Dragon Crown (final boss) | ~70, wingspan ~200 | — |
+| Hidden guardians (§28c) | 30–50, or 80+ long | — |
+
+**Size targets for every named boss** (built ones show today's height → target; the re-scale is **[Planned]**):
+
+| Boss | Where | Target size (blocks) |
+|---|---|---|
+| Riftbound Sentinel | dungeon boss | 5.67 → 8 |
+| The Kneeling Warden | Act II hidden dungeon | ~5.5 → 9 |
+| The Last Magistrate | Act III red gate | ~4 → 12 |
+| Thornkeep floor bosses (Briarhold and others) | Thornkeep | ~4–5 → 8–12 |
+| The Crown's lieutenant | top of Thornkeep | 16 |
+| Dawnantler | Elderwood lord (D) | 9 at the shoulder, antlers to 16 |
+| Old Mossback | Cloud Forest lord (C) | 7.0 → 13 |
+| The Spore Mother | Capwood lord (C) | 5.5 → 12, cap 20 across |
+| Goldhide | Savanna lord (C) | 9 at the shoulder |
+| Needlequeen | Tsingy lord (C) | 10, tail to 18 |
+| Saltgaze | Salt Flats lord (C) | 8 tall, 30 long |
+| Ninelamp | Bamboo Sea lord (B) | 14 at the shoulder, tails fan 35 |
+| The Mire Hydra | Marsh lord (B) | heads rise 16, body 20 across |
+| Houzhan, the Cloudstep Ape | Sky Pillars lord (B) | 6.2 → 16, staff to 40 at full length |
+| Stormroc | Skyfall Isles lord (B) | 15, wingspan 50 |
+| The Orc Warboss | Bloodmoon camp boss (B) | 4.8 → 9 (humanoid; his warg 7 at the shoulder) |
+| The Rime Jarl | Ice Cathedral lord (A) | 24 |
+| Vyre, the Wyvern Matriarch | Shattered Sky lord (A) | 20, wingspan 65 |
+| Varghast, the Unchained Wolf | mythical beast | 35 at the shoulder |
+| Trimaw | mythical beast | 30 at the shoulder |
+| Nithrak, the Root-Gnawer | mythical beast | 120 long, 14 thick |
+| The Coil Beneath the Bay | mythical beast | 250 long, 12 thick |
+| Glasswing, the Crystal Dragon | mythical beast | 30 tall, wingspan 90 |
+| Quarry-Gaze, the Monolith Giant | mythic giant (§25) | 9.0 → 25 |
+| Skyridge Colossus | mythic giant (§25) | 19.5 → 45 |
+| The Brood Queen | Act IV, Swarm Isle | 30, 60 long |
+| The Tidewing | Act IV | 20, wingspan 60 |
+| Ancient dragons | one per continent | 45–60, wingspan 120–160 |
+| Sundered Crowns and their generals | Act V | Crowns 25–40, generals 16–24 |
+| Ourvane, the Dragon Crown | final boss | ~70, wingspan ~200 |
+| §28's bosses and guardians | see §28b | see the §28b size table |
+
+**What big needs (rules for builders):**
+- **Hitboxes:** anything over about 8 blocks uses **multipart hitboxes** (body, head, limbs, tail as part entities, like the vanilla dragon), not one huge box, so the player can hit a leg, stand under a belly and be missed by a swing that passes overhead. Collision stays fair: you are hit by what visibly touches you.
+- **Everything scales with the body:** attack ranges and wind-up distances (the JSONs in `enemy_attacks/`), step height, turn speed, knockback, footstep and impact sounds (lower pitch, heavier), ground shake and dust on steps, shadow radius, nameplate and boss bar distance, render culling box (big mobs must not vanish at the screen edge) and tracking range so they are seen from far away.
+- **Arenas grow to fit:** lord arenas move up to 50–90 blocks (from 30–60, §23a) for B and A lords, world bosses keep 80–150, and dungeon boss caverns grow with the boss's rank. The fight must leave room to see the whole creature.
+- **Readable at size:** a tell on a 40-block creature is a big, slow pose and a loud sound, still with no overlays (§10). Big bosses are slower to turn and slower to wind up, and their punish windows are longer, not shorter.
+- **Camera:** pull the third-person and the boss-intro camera out for big bosses so they fit the frame.
+- Size numbers live in each mob's rules class (`*_SCALE`, `*_HEIGHT`), like `GiantRules` and `ApeRules` today.
+
 ## 18. Monster materials and drops (owner direction 2026-11-27)
 
 - **No vanilla mobs (owner, 2026-11-29):** parts dropping from vanilla wolves, spiders and so on are placeholders until our own mobs exist; then the drop table moves to them.
@@ -1693,13 +1756,13 @@ The owner sent ten short clips (Blender scene breakdowns and two game builds). C
 
 ### 28b. The bosses
 
-**Scale: big, like the giants** (owner 2026-12-19: keep the scaling big). Every boss and guardian here is built at giant scale (§25, `GiantRules`; the Skyridge Colossus is ~19.5 blocks tall), so the player is tiny next to it, as in the clips (the tiger fills the sky above a lone walker). Arenas and lairs are sized to fit (world bosses 80–150 blocks, §16i). Sizes are targets for the models; numbers go in each boss's rules class.
+**Scale: big** (owner 2026-12-19; the mod-wide ladder is §17d). Every boss and guardian here sits on that ladder, so the player is tiny next to it, as in the clips (the tiger fills the sky above a lone walker). Arenas and lairs are sized to fit (world bosses 80–150 blocks, §16i). Sizes are targets for the models; numbers go in each boss's rules class.
 
 | Creature | Size (blocks) |
 |---|---|
-| Aurieth | ~16 tall, wingspan ~44; her stone hands ~10 long each; the Unclaimed Blade ~12 long while she holds it (player-sized once claimed) |
-| The Bound Veilkeeper | ~20 tall; the clock ring ~48 across, each ring sword ~14 long |
-| Yaresh, the Dirge Crown | ~14 tall, lute ~11 long; hair and smoke trail to ~30 |
+| Aurieth | ~30 tall, wingspan ~80; her stone hands ~18 long each; the Unclaimed Blade ~20 long while she holds it (player-sized once claimed) |
+| The Bound Veilkeeper | ~32 tall; the clock ring ~80 across, each ring sword ~24 long |
+| Yaresh, the Dirge Crown | ~28 tall, lute ~22 long; hair and smoke trail to ~60 |
 | The Suspended Saint | ~28 tall, wingspan ~56; hangs 40–80 above the street in phases 1–2 |
 | The Index (Spilled Stacks warden) | ~12 tall, a swarm of books that spreads to ~25 across |
 | The Moss-Shell Sleeper | shell ~48 long and ~20 high, head ~10 across |

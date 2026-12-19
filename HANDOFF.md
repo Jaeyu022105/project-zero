@@ -6882,4 +6882,5 @@ Jaime's first in-game screenshot: the chapter title and long entry names ran int
 2. In game: walk a Tier 3 city (`/pz town build 3`), check stair flights, balconies, street lights at night, door approaches on slopes.
 3. Many small inland rivers/lakes remain in the lowlands (33-55% water over 8x8 km including sea); the reference has fewer, wider rivers.
 4. Tier 4 still uses the stone-and-copper look (only its streets went asphalt).
+**Follow-up 2 (owner, same day): "our mod likes scaling big".** New `DESIGN-DOCUMENT.md` §17d (size ladder per tier, target size for every named boss, builder rules: multipart hitboxes over ~8 blocks, scaled attack ranges/sounds/arenas/culling/camera) and `AGENTS.md` §4d pointing every agent at it. Built bosses are only marked for a re-scale (`ROADMAP` 40c); no code constants changed yet. §28's Aurieth, the Bound Veilkeeper and Yaresh moved up to ~30 tall to fit the ladder.
 
