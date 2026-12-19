@@ -120,7 +120,9 @@ def steam_loco(t, x0, zt, body="dark_prismarine", band="waxed_cut_copper", big=T
     for z in (zt, zt + 4):
         for x in range(x0 + 1, xe + 1):
             if t.get(x, 0, z) is None:
-                t.set(x, 0, z, slab("polished_blackstone", "top"))
+                # a full frame block, so the bogies and wheels below meet the engine (a top slab left them
+                # floating half a block under it, owner playtest 2026-12-19)
+                t.set(x, 0, z, B("polished_blackstone"))
             if x <= (x0 + 8 if big else x0 + 5):
                 t.set(x, 1, z, slab("polished_blackstone", "bottom"))    # running board
     # boiler
@@ -640,10 +642,11 @@ def halt_old():
             if wall:
                 t.set(x, 4, z, st("stripped_spruce_log", axis="x" if z in (Z0, Z1) else "z") if not post else
                       st("stripped_spruce_log", axis="y"))
-    # gable roof along x, ridge at z 5
+    # gable roof along x, ridge at z 5. The eave course hangs at the wall top (y 4) so the next course sits
+    # straight on the wall plate; starting it at y 5 left a one-block gap above the walls (owner playtest 2026-12-19).
     for x in range(X0 - 1, X1 + 2):
         for k in range(0, 5):
-            y = 5 + k
+            y = 4 + k
             zn, zs = Z0 - 1 + k, Z1 + 1 - k
             if zn < zs:
                 t.set(x, y, zn, stairs("dark_oak", "south"))
@@ -651,16 +654,16 @@ def halt_old():
             elif zn == zs:
                 t.set(x, y, zn, slab("dark_oak", "bottom"))
         if x in (X0, X1):
-            for k in range(0, 4):
-                for z in range(Z0 + k + 1, Z1 - k):
-                    t.set(x, 5 + k, z, B("spruce_planks"))
+            for k in range(1, 4):
+                for z in range(Z0 + k, Z1 - k + 1):
+                    t.set(x, 4 + k, z, B("spruce_planks"))
     # chimney
     for y in range(5, 11):
         t.set(15, y, 4, B("cobblestone") if y < 10 else B("cobblestone_wall"))
     # windows
-    for wx in (9, 12, 15):
+    for wx in (9, 15):              # x 12 sat right beside the door (x 13) (owner playtest 2026-12-19)
         for z in (Z0, Z1):
-            if not (z == Z1 and wx == 12):
+            if True:
                 t.set(wx, 2, z, st("glass_pane"))
                 t.set(wx, 3, z, st("glass_pane"))
     for z in (4, 6):
@@ -1194,7 +1197,11 @@ def extend(t, ext, walls, portal, bore_top, fence):
         for d in range(face + 1):
             x = X(d)
             for z in range(D):
-                top = bore_top + 3 + (face - d) // 2 - max(0, abs(z - zc) - 5) // 2
+                # A rounded mound over the bore that falls away to the lot's sides and outer end, so it meets
+                # the ground around the lot instead of standing as a cut dirt cliff (owner playtest 2026-12-19).
+                top = bore_top + 3 - max(0, abs(z - zc) - 4)
+                if d < 3:
+                    top = min(top, bore_top + 2)
                 top = max(1, top)
                 for y in range(0, top):
                     L.set(x, y, z, B("dirt"))

@@ -11,6 +11,10 @@ import net.minecraft.world.level.block.BedBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.CampfireBlock;
+import net.minecraft.world.level.block.CrossCollisionBlock;
+import net.minecraft.world.level.block.FenceBlock;
+import net.minecraft.world.level.block.FlowerPotBlock;
+import net.minecraft.world.level.block.IronBarsBlock;
 import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.level.block.LanternBlock;
@@ -27,6 +31,8 @@ import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.List;
 
 /**
@@ -57,6 +63,8 @@ public final class BuildingKit {
         public final RandomSource rng;
         public final int flags;
         public final LotMarkers markers;
+        /** Older-style buildings: a plain pane right beside a door is filled in (shopfronts keep theirs). */
+        private final boolean oldStyleLot;
 
         public BuildCtx(LevelAccessor level, SettlementPlan.BuildingLot lot, BiomeCivPalette pal,
                         @Nullable BoundingBox clip, RandomSource rng) {
@@ -67,6 +75,9 @@ public final class BuildingKit {
             this.rng = rng;
             this.flags = clip == null ? Block.UPDATE_ALL : Block.UPDATE_CLIENTS;
             this.markers = new LotMarkers();
+            BuildingType t = lot.type();
+            this.oldStyleLot = !t.isTransportLot() && t != BuildingType.APARTMENT_BLOCK && t != BuildingType.OFFICE_BLOCK
+                    && t != BuildingType.DEPARTMENT_STORE && t != BuildingType.SHOP_ROW && t != BuildingType.CLINIC;
         }
 
         public BlockPos world(int lx, int ly, int lz) {
@@ -93,15 +104,91 @@ public final class BuildingKit {
             return localAxis;
         }
 
+        /**
+         * Every block the recipe meant to place, inside the clip box or not. The recipe is seeded, so a chunk piece
+         * knows what its neighbour chunk's piece will put next to a pane or fence across the chunk border.
+         */
+        private final Map<BlockPos, BlockState> intended = new HashMap<>();
+        /** Panes, bars and fences placed inside the clip box: their side connections are fixed in {@link #finish()}. */
+        private final List<BlockPos> connectables = new ArrayList<>();
+        /** Glass panes placed as windows: dropped in {@link #finish()} if a door ended up right beside one. */
+        private final List<BlockPos> windows = new ArrayList<>();
+
         public void set(int lx, int ly, int lz, BlockState state) {
-            BlockPos p = world(lx, ly, lz);
-            if (clip != null && !clip.isInside(p)) return;
-            level.setBlock(p, state, flags);
+            setWorld(world(lx, ly, lz), state);
         }
 
         public void setWorld(BlockPos p, BlockState state) {
+            BlockPos key = p.immutable();
+            intended.put(key, state);
             if (clip != null && !clip.isInside(p)) return;
             level.setBlock(p, state, flags);
+            if (state.getBlock() instanceof IronBarsBlock || state.getBlock() instanceof FenceBlock) {
+                connectables.add(key);
+            }
+            if (state.is(Blocks.GLASS_PANE) && oldStyleLot) windows.add(key);
+        }
+
+        void markWindow(int lx, int ly, int lz) {
+            BlockPos p = world(lx, ly, lz).immutable();
+            if (!windows.contains(p)) windows.add(p);
+        }
+
+        private BlockState planned(BlockPos p) {
+            BlockState s = intended.get(p);
+            if (s != null) return s;
+            if (clip != null && !clip.isInside(p)) {
+                // Outside this piece and not part of the building: the ground the other chunk keeps.
+                return level.getBlockState(p);
+            }
+            return level.getBlockState(p);
+        }
+
+        /**
+         * After a recipe: no window right beside a door (owner playtest 2026-12-19), and glass panes, iron bars and
+         * fences joined to their neighbours. Worldgen runs no shape updates, so they would stand as lone posts.
+         */
+        public void finish() {
+            for (BlockPos w : windows) {
+                BlockState cur = intended.get(w);
+                if (cur == null || !(cur.getBlock() instanceof IronBarsBlock)) continue;
+                BlockPos doorAt = null;
+                for (Direction d : Direction.Plane.HORIZONTAL) {
+                    BlockPos n = w.relative(d);
+                    if (planned(n).getBlock() instanceof DoorBlock || planned(n.below()).getBlock() instanceof DoorBlock) {
+                        doorAt = n;
+                        break;
+                    }
+                }
+                if (doorAt == null) continue;
+                // Fill the opening with the wall it sits in: the block above (lintel), else below (sill).
+                BlockState fill = planned(w.above());
+                if (!fill.isSolid() || fill.getBlock() instanceof DoorBlock) fill = planned(w.below());
+                if (!fill.isSolid() || fill.getBlock() instanceof DoorBlock) fill = pal.wallPrimary();
+                intended.put(w, fill);
+                connectables.remove(w);
+                if (clip == null || clip.isInside(w)) level.setBlock(w, fill, flags);
+            }
+            for (BlockPos p : connectables) {
+                BlockState s = level.getBlockState(p);
+                Block b = s.getBlock();
+                if (!(b instanceof IronBarsBlock) && !(b instanceof FenceBlock)) continue;
+                BlockState out = s;
+                for (Direction d : Direction.Plane.HORIZONTAL) {
+                    BlockPos n = p.relative(d);
+                    BlockState ns = planned(n);
+                    boolean sturdy = ns.isFaceSturdy(level, n, d.getOpposite());
+                    boolean c = b instanceof IronBarsBlock bars ? bars.attachsTo(ns, sturdy)
+                            : ((FenceBlock) b).connectsTo(ns, sturdy, d.getOpposite());
+                    out = out.setValue(switch (d) {
+                        case NORTH -> CrossCollisionBlock.NORTH;
+                        case SOUTH -> CrossCollisionBlock.SOUTH;
+                        case EAST -> CrossCollisionBlock.EAST;
+                        default -> CrossCollisionBlock.WEST;
+                    }, c);
+                }
+                if (out != s) level.setBlock(p, out, flags);
+            }
         }
 
         public BlockState get(int lx, int ly, int lz) {
@@ -118,6 +205,82 @@ public final class BuildingKit {
                     }
                 }
             }
+        }
+    }
+
+    // ------------------------------------------------------------------ 0b. Edge banks for big sunk lots
+
+    /** Height of the lot's own top solid block at a local column (0 = the floor). */
+    public interface LotTop {
+        int topAt(int lx, int lz);
+    }
+
+    /**
+     * Grades the ground in the {@code margin} blocks around a lot into a 1:1 bank that meets the lot's own edge
+     * height: higher ground is cut back, lower ground is built up. A big station sunk into a slope otherwise left a
+     * straight dirt cliff around it, and a tunnel hill stood as a block with its stone seal showing (owner playtest
+     * 2026-12-19). Only natural ground is touched; a column with a tree, water or another build in it is left.
+     */
+    public static void blendLotEdges(BuildCtx ctx, LotTop top, int margin) {
+        int w = ctx.lot.width(), d = ctx.lot.depth();
+        for (int side = 0; side < 4; side++) {
+            int n = side < 2 ? w : d;
+            for (int i = 0; i < n; i++) {
+                int lx, lz, ox, oz;
+                switch (side) {
+                    case 0 -> { lx = i; lz = 0; ox = 0; oz = -1; }
+                    case 1 -> { lx = i; lz = d - 1; ox = 0; oz = 1; }
+                    case 2 -> { lx = 0; lz = i; ox = -1; oz = 0; }
+                    default -> { lx = w - 1; lz = i; ox = 1; oz = 0; }
+                }
+                int edgeTop = Math.max(0, top.topAt(lx, lz));
+                for (int step = 1; step <= margin; step++) {
+                    gradeColumn(ctx, lx + ox * step, lz + oz * step, edgeTop + step, edgeTop - step);
+                }
+            }
+        }
+    }
+
+    private static boolean naturalGround(BlockState s) {
+        return s.is(net.minecraft.tags.BlockTags.DIRT) || s.is(net.minecraft.tags.BlockTags.BASE_STONE_OVERWORLD)
+                || s.is(net.minecraft.tags.BlockTags.SAND) || s.is(Blocks.GRAVEL) || s.is(Blocks.CLAY)
+                || s.is(net.minecraft.tags.BlockTags.TERRACOTTA) || s.is(Blocks.SNOW_BLOCK)
+                || s.is(net.minecraftforge.common.Tags.Blocks.ORES);
+    }
+
+    private static void gradeColumn(BuildCtx ctx, int lx, int lz, int cutTo, int fillTo) {
+        BlockPos base = ctx.world(lx, 0, lz);
+        if (ctx.clip != null && (base.getX() < ctx.clip.minX() || base.getX() > ctx.clip.maxX()
+                || base.getZ() < ctx.clip.minZ() || base.getZ() > ctx.clip.maxZ())) return;
+        int surf = Integer.MIN_VALUE;
+        for (int ly = 24; ly >= -10; ly--) {
+            BlockPos p = base.above(ly);
+            if (ctx.clip != null && !ctx.clip.isInside(p)) continue;
+            BlockState s = ctx.level.getBlockState(p);
+            if (!s.getFluidState().isEmpty()) return;
+            if (s.isAir() || (s.canBeReplaced() && !s.is(net.minecraft.tags.BlockTags.LEAVES))) continue;
+            if (naturalGround(s)) {
+                surf = ly;
+                break;
+            }
+            return;   // a tree, a wall, a path block of another lot: leave it
+        }
+        if (surf == Integer.MIN_VALUE) return;
+        if (surf > cutTo) {
+            for (int ly = surf + 1; ly > cutTo; ly--) {
+                BlockPos p = base.above(ly);
+                BlockState s = ctx.level.getBlockState(p);
+                if (s.isAir() || s.canBeReplaced() || naturalGround(s)) ctx.setWorld(p, Blocks.AIR.defaultBlockState());
+            }
+            BlockPos topPos = base.above(cutTo);
+            if (ctx.level.getBlockState(topPos).is(net.minecraft.tags.BlockTags.DIRT)) {
+                ctx.setWorld(topPos, Blocks.GRASS_BLOCK.defaultBlockState());
+            }
+        } else if (fillTo > 0 && surf < fillTo) {
+            for (int ly = surf; ly < fillTo; ly++) {
+                ctx.setWorld(base.above(ly), Blocks.DIRT.defaultBlockState());
+            }
+            ctx.setWorld(base.above(fillTo), Blocks.GRASS_BLOCK.defaultBlockState());
         }
     }
 
@@ -829,17 +992,20 @@ public final class BuildingKit {
     public static void placeWindow(BuildCtx ctx, int lx, int y, int lz, Direction outwardLocal,
                                    boolean shutters, boolean flowerBox) {
         ctx.set(lx, y, lz, Blocks.GLASS_PANE.defaultBlockState());
+        ctx.markWindow(lx, y, lz);
         int ox = lx + outwardLocal.getStepX();
         int oz = lz + outwardLocal.getStepZ();
         if (flowerBox) {
-            ctx.set(ox, y - 1, oz, Blocks.DIRT.defaultBlockState());
-            ctx.set(ox, y, oz, ctx.rng.nextBoolean() ? ctx.pal.flowerA() : ctx.pal.flowerB());
-            // Wrap front of flower box with a trapdoor
-            int fx = ox + outwardLocal.getStepX();
-            int fz = oz + outwardLocal.getStepZ();
-            ctx.set(fx, y - 1, fz, ctx.pal.shutterTrapdoor().defaultBlockState()
-                    .setValue(TrapDoorBlock.FACING, ctx.worldDir(outwardLocal))
-                    .setValue(TrapDoorBlock.OPEN, true));
+            // A thin sill shelf under the window with a potted flower on it. The old box was a bare dirt cube with
+            // a trapdoor a block out, which looked odd and floated on upper floors (owner playtest 2026-12-19).
+            BlockState here = ctx.get(ox, y - 1, oz);
+            if (here.isAir() || here.canBeReplaced()) {
+                ctx.set(ox, y - 1, oz, ctx.pal.shutterTrapdoor().defaultBlockState()
+                        .setValue(TrapDoorBlock.FACING, ctx.worldDir(outwardLocal.getOpposite()))
+                        .setValue(TrapDoorBlock.HALF, Half.TOP)
+                        .setValue(TrapDoorBlock.OPEN, false));
+                ctx.set(ox, y, oz, pottedFlower(ctx.rng.nextBoolean() ? ctx.pal.flowerA() : ctx.pal.flowerB(), ctx.rng));
+            }
         }
         if (shutters) {
             Direction left = outwardLocal.getCounterClockWise();
@@ -853,6 +1019,17 @@ public final class BuildingKit {
                             .setValue(TrapDoorBlock.FACING, ctx.worldDir(outwardLocal))
                             .setValue(TrapDoorBlock.OPEN, true));
         }
+    }
+
+    private static final Block[] POTTED = {Blocks.POTTED_POPPY, Blocks.POTTED_DANDELION, Blocks.POTTED_CORNFLOWER,
+            Blocks.POTTED_AZURE_BLUET, Blocks.POTTED_RED_TULIP, Blocks.POTTED_OXEYE_DAISY, Blocks.POTTED_ALLIUM};
+
+    /** The potted form of a palette flower, or a common potted flower when that one has no pot form. */
+    static BlockState pottedFlower(BlockState flower, RandomSource rng) {
+        for (Block b : POTTED) {
+            if (b instanceof FlowerPotBlock pot && pot.getPotted() == flower.getBlock()) return b.defaultBlockState();
+        }
+        return POTTED[rng.nextInt(POTTED.length)].defaultBlockState();
     }
 
     /** Small covered front porch with wooden posts, slab awning, and hanging lantern. */

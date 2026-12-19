@@ -94,5 +94,6 @@ public final class TrainEvents {
     public static void onServerStopping(ServerStoppingEvent event) {
         StationTraffic.shutDownAll();
         TrainService.clearServerCaches();
+        com.projectzero.npc.schedule.NpcFooting.clearServerCaches();
     }
 }

@@ -73,6 +73,7 @@ Last updated: **2026-12-19**
 - Tier 1 towns always get their train halt (the 72-wide live halt was skipped in most towns).
 - Tier 3 mid-century city: street grid, frontage pass, apartment/office/department store/shop row/clinic, asphalt streets with centre lines, paving, electric street lights; 11 city blocks with vanilla-style properties and recipes (DESIGN §16j).
 - Tier 3 subway stations: 2-3 per city, street-level square and stair down to a tiled platform hall with ticket gates, screen doors and a track (no tunnels between stations or subway trains yet).
+- Playtest fixes (Tier 1): halt roof on its walls, no window by the door, earth banks and tapered tunnel hills instead of cut walls, joined glass panes and fences, sill shelves with potted flowers, a second line from every halt (to the nearest Tier 1 town, §16f), NPC stuck watchdog, bogies under the engine frame and turning driving wheels.
 - Caught without a ticket: the station guard holds you, talks with you, then sets you back at the ticket side facing away from the platform (§16f).
 - Furniture: modelled Wooden Chair and Cushioned Armchair you can sit on, a Dining Table that joins into long tables, and a Writing Desk with 18 drawer slots; planks-like hardness, axe, wood/wool sounds, burn, recipes (§17a). Not yet seen in a game client.
 - Terrain scale measured with `/pz terrain scale` (headless server, seed 20261219) and alpine ranges tuned: peaks y 310-365, 2-3% of land above y 200 (was max 258, ~0%).

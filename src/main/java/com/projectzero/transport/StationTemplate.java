@@ -288,6 +288,19 @@ public final class StationTemplate {
                 }
             }
         }
+        BuildingKit.blendLotEdges(ctx, this::solidTopAt, 3);
+    }
+
+    /** The highest full block of this template at a column, relative to the floor (0 when only the floor). */
+    private int solidTopAt(int x, int z) {
+        if (x < 0 || z < 0 || x >= width || z >= depth) return 0;
+        for (int y = height - 1; y >= 0; y--) {
+            int p = cells[(y * depth + z) * width + x];
+            if (p < 0) continue;
+            BlockState s = palette[p];
+            if (!s.isAir() && s.canOcclude()) return Math.max(0, y + yMin);
+        }
+        return 0;
     }
 
     public static Rotation rotationFor(Direction lotFacing) {

@@ -1909,26 +1909,6 @@
      ]
     }
    }
-  },
-  {
-   "from": [
-    0,
-    0,
-    3
-   ],
-   "to": [
-    16,
-    4,
-    13
-   ],
-   "faces": {
-    "up": {
-     "texture": "#b"
-    },
-    "down": {
-     "texture": "#b"
-    }
-   }
   }
  ],
  "render_type": "minecraft:cutout"

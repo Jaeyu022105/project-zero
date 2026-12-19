@@ -37,6 +37,8 @@ import java.util.Optional;
 public final class TrainNetwork {
     private TrainNetwork() {}
 
+    /** A line shorter than this would run back to the same town. */
+    private static final int MIN_LINE_LENGTH = 400;
     private static final java.util.Set<String> RETRIED = new java.util.HashSet<>();
 
     /** Registers a finalized town's train halt / station geometry (or records hasStation=false if skipped). */
@@ -76,7 +78,7 @@ public final class TrainNetwork {
         }
         if (station.linksResolved()) {
             // A line cached as missing (older search gave up early) gets one fresh search per server run.
-            boolean missing = (station.tier() < 4 && station.upLink() == null) || (station.tier() > 1 && station.downLink() == null);
+            boolean missing = (station.tier() < 4 && station.upLink() == null) || station.downLink() == null;
             if (!missing || !RETRIED.add(station.townId())) {
                 return station;
             }
@@ -85,9 +87,11 @@ public final class TrainNetwork {
         TrainSavedData.TrainLink up = station.tier() < 4
                 ? resolveTargetTier(level, origin, station.tier() + 1)
                 : null;
+        // Tier 1 has no tier below it: its "down" line runs to the nearest other Tier 1 town, so a new player can buy
+        // a ticket from the first halt even when the nearest market town is far off (owner playtest 2026-12-19).
         TrainSavedData.TrainLink down = station.tier() > 1
                 ? resolveTargetTier(level, origin, station.tier() - 1)
-                : null;
+                : resolveNearestTier1(level, origin);
         TrainSavedData.StationRecord updated = station.withLinks(up, down);
         TrainSavedData.get(level).putStation(updated);
         return updated;
@@ -152,6 +156,7 @@ public final class TrainNetwork {
         for (TrainSavedData.StationRecord s : TrainSavedData.get(level).allStations()) {
             if (s.tier() != 1 || !s.hasStation() || s.lot() == null) continue;
             double d = Math.hypot(s.lot().centerX() - origin.getX(), s.lot().centerZ() - origin.getZ());
+            if (d < MIN_LINE_LENGTH) continue;   // this town's own halt
             if (d < bestDist) {
                 bestDist = d;
                 best = new TrainSavedData.TrainLink(s.townId(), s.townName(), 1, s.townCenter(), s.lot(), (int) Math.round(d));
@@ -179,7 +184,7 @@ public final class TrainNetwork {
                     if (haltLot != null) {
                         TrainStationLayout.LotGeom geom = TrainStationLayout.LotGeom.fromLot(haltLot);
                         double d = Math.hypot(geom.centerX() - origin.getX(), geom.centerZ() - origin.getZ());
-                        if (d < bestDist) {
+                        if (d >= MIN_LINE_LENGTH && d < bestDist) {
                             String name = TownRules.TOWN_NAMES.get(
                                     Math.floorMod((int) (townSeed ^ (townSeed >>> 19)), TownRules.TOWN_NAMES.size()));
                             String id = "worldgen_t1_" + cp.x + "_" + cp.z;

@@ -425,7 +425,11 @@ def tunnel_ends(t, ext, sty, z_lo, z_hi):
         for d in range(face + 1):
             x = X(d)
             for z in range(D):
-                top = bore_top + 3 + (face - d) // 2 - max(0, abs(z - zc) - half) // 2
+                # a rounded mound over the bores that falls away to the lot's sides and outer end, so it meets
+                # the ground around the lot instead of standing as a cut dirt cliff (owner playtest 2026-12-19)
+                top = bore_top + 3 - max(0, abs(z - zc) - half)
+                if d < 3:
+                    top = min(top, bore_top + 2)
                 top = max(1, top)
                 for y in range(0, top):
                     L.set(x, y, z, B("dirt"))

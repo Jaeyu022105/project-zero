@@ -46,6 +46,9 @@ public class TrainEntityRenderer extends EntityRenderer<TrainEntity> {
     private static final class CellMesh {
         final int dx, dy, dz, along;
         final Map<RenderType, List<Q>> quads = new HashMap<>();
+        /** Driving wheel quarters turn about their wheel's centre as the train moves (owner playtest 2026-12-19). */
+        boolean wheel;
+        float cx, cy, cz;
 
         CellMesh(int dx, int dy, int dz, int along) {
             this.dx = dx;
@@ -97,6 +100,7 @@ public class TrainEntityRenderer extends EntityRenderer<TrainEntity> {
             if (st.getRenderShape() != RenderShape.MODEL) continue;
             int[] o = offs.get(en.getKey());
             CellMesh cm = new CellMesh(o[0], o[1], o[2], o[0] * f.getStepX() + o[2] * f.getStepZ());
+            cm.wheel = st.getBlock() instanceof com.projectzero.transport.block.LocoWheelBlock;
             BakedModel model = dispatcher.getBlockModel(st);
             rand.setSeed(42L);
             for (RenderType rt : model.getRenderTypes(st, rand, ModelData.EMPTY)) {
@@ -113,8 +117,34 @@ public class TrainEntityRenderer extends EntityRenderer<TrainEntity> {
             }
             if (!cm.quads.isEmpty()) m.add(cm);
         }
+        groupWheels(m, f);
         MESHES.put(key, m);
         return m;
+    }
+
+    /** Pairs the 2x2 driving wheel quarters (two columns, two rows) on each side into wheels with one centre. */
+    private static void groupWheels(List<CellMesh> m, Direction f) {
+        Map<Integer, List<CellMesh>> rows = new HashMap<>();
+        for (CellMesh cm : m) if (cm.wheel) rows.computeIfAbsent(f.getAxis() == Direction.Axis.X ? cm.dz : cm.dx, k -> new ArrayList<>()).add(cm);
+        for (List<CellMesh> row : rows.values()) {
+            int min = Integer.MAX_VALUE;
+            for (CellMesh cm : row) min = Math.min(min, cm.along);
+            Map<Integer, List<CellMesh>> wheels = new HashMap<>();
+            for (CellMesh cm : row) wheels.computeIfAbsent(Math.floorDiv(cm.along - min, 2), k -> new ArrayList<>()).add(cm);
+            for (List<CellMesh> w : wheels.values()) {
+                float x = 0, y = 0, z = 0;
+                for (CellMesh cm : w) {
+                    x += cm.dx + 0.5F;
+                    y += cm.dy + 0.5F;
+                    z += cm.dz + 0.5F;
+                }
+                for (CellMesh cm : w) {
+                    cm.cx = x / w.size();
+                    cm.cy = y / w.size();
+                    cm.cz = z / w.size();
+                }
+            }
+        }
     }
 
     private static Q tinted(BlockState st, BakedQuad q) {
@@ -151,6 +181,9 @@ public class TrainEntityRenderer extends EntityRenderer<TrainEntity> {
                 light.put(cm.along, LevelRenderer.getLightColor(e.level(), at));
             }
         }
+        // the wheels roll: one block of travel turns a wheel of radius one block by one radian
+        org.joml.Quaternionf spin = new org.joml.Quaternionf().rotateAxis((float) o,
+                f.getStepZ(), 0.0F, -f.getStepX());
         for (RenderType rt : types) {
             VertexConsumer vc = buffers.getBuffer(rt);
             for (CellMesh cm : visible) {
@@ -158,7 +191,13 @@ public class TrainEntityRenderer extends EntityRenderer<TrainEntity> {
                 if (qs == null) continue;
                 int lc = light.get(cm.along);
                 pose.pushPose();
-                pose.translate(cm.dx, cm.dy, cm.dz);
+                if (cm.wheel) {
+                    pose.translate(cm.cx, cm.cy, cm.cz);
+                    pose.mulPose(spin);
+                    pose.translate(cm.dx - cm.cx, cm.dy - cm.cy, cm.dz - cm.cz);
+                } else {
+                    pose.translate(cm.dx, cm.dy, cm.dz);
+                }
                 PoseStack.Pose p = pose.last();
                 for (Q q : qs) {
                     vc.putBulkData(p, q.quad(), q.r(), q.g(), q.b(), 1.0F, lc, OverlayTexture.NO_OVERLAY);

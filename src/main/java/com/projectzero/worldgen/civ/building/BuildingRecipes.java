@@ -75,6 +75,7 @@ public final class BuildingRecipes {
             case SHOP_ROW -> ModernBuildings.shopRow(ctx);
             case CLINIC -> ModernBuildings.clinic(ctx);
         }
+        ctx.finish();
         return ctx.markers;
     }
 

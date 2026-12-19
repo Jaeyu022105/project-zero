@@ -206,6 +206,8 @@ public class TownsfolkEntity extends PathfinderMob implements ScheduledNpc, Dial
             com.projectzero.npc.anim.NpcAnimController.serverTick(this);
             if ((this.tickCount + this.getId()) % 20 == 0) {
                 com.projectzero.npc.schedule.NpcFooting.unstickIfInWall(this);
+                com.projectzero.npc.schedule.NpcFooting.watchdog(this,
+                        this.resolveDestination(this.currentBlock, this.level().getDayTime()));
             }
         }
     }

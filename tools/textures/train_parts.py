@@ -579,7 +579,7 @@ def build_parts():
     # ---- bogie side frame (FACING = the outer side; plate on that face)
     part("train_bogie", "Bogie", {"train_bogie": bogie()},
          model({"particle": T + "train_bogie", "b": T + "train_bogie"},
-               bogie_elements("#b") + [el([0, 0, 3], [16, 4, 13], "#b", ("up", "down"))],
+               bogie_elements("#b"),   # no loose plate under it: it read as a broken floating texture (owner playtest 2026-12-19)
                render="minecraft:cutout"), facing_states("train_bogie"))
     # ---- driving wheel 2x2 (FACING = outer side; PART = quarter in the base frame looking at the north face)
     quarters, _ = loco_wheel_quarters()
