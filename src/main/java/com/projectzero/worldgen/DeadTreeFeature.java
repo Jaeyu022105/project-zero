@@ -29,6 +29,7 @@ public class DeadTreeFeature extends Feature<NoneFeatureConfiguration> {
         WorldGenLevel level = ctx.level();
         RandomSource r = ctx.random();
         BlockPos o = ctx.origin();
+        if (com.projectzero.worldgen.civ.TownZones.touchesTown(ctx, o, 12)) return false;
         if (!level.getBlockState(o.below()).is(BlockTags.DIRT)) return false;
         BlockState log = (r.nextBoolean() ? Blocks.DARK_OAK_LOG : Blocks.STRIPPED_DARK_OAK_LOG).defaultBlockState();
         float kind = r.nextFloat();

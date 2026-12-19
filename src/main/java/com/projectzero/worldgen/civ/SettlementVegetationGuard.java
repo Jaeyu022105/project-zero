@@ -205,7 +205,7 @@ public final class SettlementVegetationGuard {
                         if (persistent && !inside) continue;
                         if (ctx.attachedToLog(m.immutable())) continue;
                         ctx.removeOrphanLeaves(m.immutable(), inside);
-                    } else if (st.is(Blocks.RED_MUSHROOM_BLOCK) || st.is(Blocks.BROWN_MUSHROOM_BLOCK)) {
+                    } else if (isMushroomCap(st)) {
                         ctx.removeCapWithoutStem(m.immutable());
                     }
                 }
@@ -226,7 +226,14 @@ public final class SettlementVegetationGuard {
     }
 
     private static boolean isMushroomPart(BlockState st) {
-        return st.is(Blocks.MUSHROOM_STEM) || st.is(Blocks.RED_MUSHROOM_BLOCK) || st.is(Blocks.BROWN_MUSHROOM_BLOCK);
+        return st.is(Blocks.MUSHROOM_STEM) || isMushroomCap(st);
+    }
+
+    /** Cap blocks of vanilla huge mushrooms and of our MegaMushroomFeature (violet caps, glowing gills). */
+    private static boolean isMushroomCap(BlockState st) {
+        return st.is(Blocks.RED_MUSHROOM_BLOCK) || st.is(Blocks.BROWN_MUSHROOM_BLOCK)
+                || st.is(com.projectzero.registry.ModNature.VIOLET_CAP.get())
+                || st.is(com.projectzero.registry.ModNature.GLOWCAP_GILLS.get());
     }
 
     /**
@@ -407,7 +414,7 @@ public final class SettlementVegetationGuard {
             for (BlockPos p : logs) {
                 level.setBlock(p, Blocks.AIR.defaultBlockState(), flags);
             }
-            removed += logs.size() + removeCanopy(logs);
+            removed += logs.size() + removeTwigs(logs) + removeCanopy(logs);
         }
 
         /** Removes a whole huge mushroom (every stem and cap block connected to {@code start}), never half of one. */
@@ -470,7 +477,7 @@ public final class SettlementVegetationGuard {
                             if (!canTouch.test(n)) return; // can't see all of it: leave it for now
                             BlockState st = level.getBlockState(n);
                             if (st.is(Blocks.MUSHROOM_STEM)) return; // still held up
-                            if (!st.is(Blocks.RED_MUSHROOM_BLOCK) && !st.is(Blocks.BROWN_MUSHROOM_BLOCK)) continue;
+                            if (!isMushroomCap(st)) continue;
                             seen.add(n.asLong());
                             queue.add(n.immutable());
                         }
@@ -549,7 +556,24 @@ public final class SettlementVegetationGuard {
             if (supported) return;
             if (incomplete) { deferred++; return; }
             for (BlockPos p : logs) level.setBlock(p, Blocks.AIR.defaultBlockState(), flags);
-            removed += logs.size() + removeCanopy(logs);
+            removed += logs.size() + removeTwigs(logs) + removeCanopy(logs);
+        }
+
+        /**
+         * Fence twigs on a removed natural log (our dead trees end their branches and snapped tops in dark oak fence):
+         * a fence stood on a tree's own log is part of that tree, so it goes with it, up to a short stack.
+         */
+        private int removeTwigs(List<BlockPos> logs) {
+            int count = 0;
+            for (BlockPos p : logs) {
+                for (int dy = 1; dy <= 3; dy++) {
+                    BlockPos up = p.above(dy);
+                    if (!canTouch.test(up) || !level.getBlockState(up).is(BlockTags.WOODEN_FENCES)) break;
+                    level.setBlock(up, Blocks.AIR.defaultBlockState(), flags);
+                    count++;
+                }
+            }
+            return count;
         }
 
         /** Takes the crown with the trunk so no leaves are left floating just outside the protected area. */
@@ -660,8 +684,7 @@ public final class SettlementVegetationGuard {
             boolean persistent = st.hasProperty(LeavesBlock.PERSISTENT) && st.getValue(LeavesBlock.PERSISTENT);
             return !persistent || !townGreenery;
         }
-        return isHanging(st) || st.is(Blocks.BROWN_MUSHROOM_BLOCK) || st.is(Blocks.RED_MUSHROOM_BLOCK)
-                || st.is(Blocks.MUSHROOM_STEM);
+        return isHanging(st) || isMushroomPart(st);
     }
 
     /** Flags for post-generation cleanup: tell clients, but don't cascade shape updates into neighbours. */
