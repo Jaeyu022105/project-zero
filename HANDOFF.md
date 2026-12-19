@@ -6846,3 +6846,13 @@ Jaime's first in-game screenshot: the chapter title and long entry names ran int
 2. Hold the iron katana at night; check the edge glow, the edge on the outer curve, the shorter handle in the hand, the black wrap and dyeing it.
 3. Worn weapons on the back (scabbard across the back, §12b) are still not built; there is no worn-weapon layer yet.
 4. The six-layer sound rule and the bow acrobatics are design only so far.
+
+### Session Log — 2026-12-19 (Claude: bosses, shrines, sealed blades and hidden guardians, design only)
+
+**Owner ask (2026-12-19):** ten inspiration clips for bosses, effects, structures, hidden summons and "item stuck in stone"; place them in the story, world bosses or continents, spread out.
+
+**State:** design only, no code. New `DESIGN-DOCUMENT.md` §28, a `PROGRESS.md` plan log line and `ROADMAP.md` item 40b. Claude saw eight stills per clip, not the audio.
+
+**What's in §28:** a table mapping every clip to a place; Aurieth and the Unclaimed Blade (Continent 2 world boss), the Bound Veilkeeper (Upper Reach), Yaresh the Dirge Crown (Act V), the Suspended Saint and the Underside red gate world; a new `GUARDIAN` companion kind with the Moss-Shell Sleeper (C1 Cloud Forest), the Lanternwhale (C2) and Hoarfang (C3); the Chained Edge, the Upturned Palms, the Moon Gate pond, Cragperch towers, the Ascending Stair, the Spilled Stacks hidden dungeon, the Fallen Magistrate's Head and the Loom.
+
+**Next steps:** owner answers the §28g open questions (Continent 2/3 themes, who can bind guardians, blade per player or per server, Yaresh as a Crown); then Claude draws the landmark templates and guardian models, and a Gemini prompt for the `GUARDIAN` kind and the tests.

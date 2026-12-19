@@ -1649,3 +1649,114 @@ Rules: the guide **never gives XP** (levels stay earned in fights and story) and
 1. **[Built] Claude:** art (`tools/textures/hunters_road_book.py`: item icon, 3D hand model, GUI sheet, chapter icons), chapter JSONs, all page text.
 2. **[Built] Gemini, code only (2026-12-14, `PROTOCOL_VERSION` 56):** `guide/` (`GuideChapter`, `GuideEntry`, `GuideCriterion`, `GuideReward`, `GuideRegistry`, `PlayerGuide`, `GuideService`, `GuideEvents`, `GuideCommands`, `HuntersRoadItem`), `network/` (`SyncGuidePacket`, `ClaimGuideRewardPacket`), `client/guide/` (`ClientGuideCache`, `GuideBookArt`, `GuideBookScreen`), Receptionist reissue option, and the three counter hooks (`train_rides`, `wyverns_tamed`, `parries`).
 3. **Claude after:** screen polish against the mock, text pass, then fill chapters IV-VI as their content lands.
+
+---
+
+## 28. Shrines, sealed blades, hidden guardians and new bosses (owner reference set 2026-12-19) **[Planned]**
+
+Owner, 2026-12-19: *"heres some boss, effects, structures, hidden summons or item stuck on stone type of thing, etc inspiration up to you where you want to implement it if in the story, world bosses, which continent, as long as its spread out."*
+
+The owner sent ten short clips (Blender scene breakdowns and two game builds). Claude looked at eight stills per clip; the audio was not checked. As always (AGENTS.md §3) we take the **idea and the mood**, never a creator's model, layout or character. Every name below is ours, and each entry says what we changed.
+
+### 28a. What the clips show and where each goes
+
+| # | Clip (what it shows) | Becomes | Where | Type |
+|---|---|---|---|---|
+| 1 | A forest spring with a giant stone creature asleep in it, only its head and a rune-cut shell above the water; a carved stone hand on the bank | **The Moss-Shell Sleeper** | Continent 1, Cloud Forest | hidden guardian (28c) |
+| 2a | A ruined library hall: grand stair, torn banners, pages falling through light shafts | **The Spilled Stacks** | any continent, a hidden-dungeon variant | hidden dungeon (28e) |
+| 2b | Ivy-choked giant pillars in a meadow, a hooded figure, and a whale drifting overhead in teal underwater-like light | **The Lanternwhale** and the Drowned Grove | Continent 2 | hidden guardian (28c) |
+| 2c, 9c | A domed tower floating in a starry void; a hanging, inverted spire with golden rings | **The Loom** | Upper Reach, Act V | story place (28f) |
+| 3a | An overgrown stair climbing to two giant glowing stone hands | **The Upturned Palms** | Continent 1, Elderwood | landmark + blessing (28d) |
+| 3b | A moon gate over a lily pond, the crescent moon framed in it, hanging wisteria and stone lanterns | **The Moon Gate pond**, Ninelamp's way in | Continent 1, Spirit Bamboo Sea | lair entrance (28d) |
+| 3c, 4 | A seraph-like figure in chains with a great clock ring behind it and swords standing out of the ring like hands; a pillared nave with a cosmic crack behind a statue | **The Bound Veilkeeper** in the Hall of Hours | Upper Reach | mythical boss (28b) |
+| 5 | A tall timber-and-stone tower house on a crag, chained to the cliff, balconies and a garden ledge | **Cragperch towers** (hermit homes) | every continent, 3 each | structure (28d) |
+| 6 | A colossal white tiger rising out of a cloud sea at the end of a long white marble bridge; a lone walker in red meets it and it lowers its head | **Hoarfang, the Cloud-Strider**, and the White Causeway | Continent 3 | hidden guardian (28c) |
+| 7 | A many-winged haloed figure over a gothic spired city; a greatsword stuck point-down in a cathedral stair; giant hands closing on the hilt | **The Unclaimed Blade** and **Aurieth, Keeper of the Blade** | Continent 2, the Spirewreck | sword in stone + world boss (28b) |
+| 8 | A horned, lute-playing noblewoman with a glowing ribcage and long green hair in a dark palace, skull carvings in the rails | **Yaresh, the Dirge Crown** | Act V, her own hidden realm | one of the nine Crowns (28b) |
+| 9a | A great spiral tower (ramps wound round it) seen through a gothic arch | **The Ascending Stair** | Continent 3 | floor tower (28d) |
+| 9b | A cave where robed statues haul on chains that hold a glowing sword down | **The Chained Edge** | Continent 1, under the Monarch's Graveyard | sealed blade (28d) |
+| 9d | A colossal toppled statue head in a flooded colonnade | the **Fallen Magistrate's Head** | the Drowned Colonnade red gate world (built) | addition |
+| 10 | A mechanical winged figure with a ring-halo head hanging upside-down on cables under an inverted megastructure, over a dense dead city | **The Underside** red gate world and **the Suspended Saint** | red gate world (S rank) | red gate boss (28b) |
+
+**Spread check:** Continent 1 gets one guardian, two blessings/entrances, one sealed blade and its towers; Continent 2 gets one guardian and one world boss with a sword in stone; Continent 3 gets one guardian and the great tower; the Upper Reach gets one boss and the ending place; Act V gets a Crown; red gate worlds get a new world and an addition to the built one; hidden dungeons get a new variant. No continent holds more than one guardian, and no biome gets two new things.
+
+**Continents 2 and 3 have no biome sets yet.** To place things we assume (owner to approve): **Continent 2** is a sea and island continent (it already holds the Swarm Isle, Act IV, band 45–80); **Continent 3** is a high continent of peaks over a permanent cloud sea (band 75–100, the ceiling-break continent).
+
+### 28b. The bosses
+
+All use the enemy attack framework (`combat/enemy/`, five phases, JSON attacks, parry and poise), the arena rules (§23a, §26e) and the no-overlay rule: tells are pose and sound only. Every one ships with full animation sets (AGENTS.md §4b) and a blood type.
+
+**Aurieth, Keeper of the Unclaimed Blade** (Continent 2 world boss, one of its 3–5; kind Spirit; weak Hex, Blunt / resists Sun, Slash). *From clip 7; changed:* the clip's figure is a nude winged woman; ours is a robed, faceless Veilkeeper with six wings of **beaten-gold blades** instead of feathers and a broken halo of light, and the "hands" are her own summoned stone hands, not a giant's.
+- **The Spirewreck:** a ruined gothic cathedral town on a headland, spires snapped and leaning, a wide stair up to the cathedral doors, and the **Unclaimed Blade** stuck point-down in the top step. The stair is the arena (open, about 100 blocks with the plaza).
+- **Pulling the blade** starts the fight: the player grips it (hold use 3 s), the stones crack, and Aurieth descends. Anyone can try; nobody can pull it until she falls.
+- **Phase 1 (the stair):** blade-wing sweeps (jump the low one, parry the high one), a drop from above that cracks the steps, light lances thrown in threes.
+- **Phase 2 (the hands):** two huge stone hands rise out of the stair, grab the Unclaimed Blade and swing it (not parryable; read the shoulders of the hands). Breaking a hand's fingers (Blunt) staggers her.
+- **Phase 3 (the spires):** she rises above the town, the spires become her perches; she dives between them and drops burning bells.
+- **Effects:** gold dust falling through light shafts, wing blades that shed sparks, the stair cracking into floating plates in phase 3.
+- **Reward:** the Unclaimed Blade becomes the player's (a legendary greatsword; one of the "relics of fallen Veilkeepers" §24c), her wing-blade parts and a piece of Continent 2's seal. Later players fight her again for parts; the blade is first-kill only.
+
+**The Bound Veilkeeper, the Seventh Hour** (Upper Reach mythical boss; kind Spirit; weak Soul / resists Hex, Pierce). *From clips 3c and 4; changed:* we keep the chains and the ring of swords; ours is a tall armoured judge with a cracked mask, the ring is a stone and brass **clock of twelve swords** that turns behind it, and it has no tentacles.
+- **Lore:** the Veilkeeper chained by its own kind for helping the Weaver build the System (§24a). It judges the player before it will speak.
+- **The Hall of Hours:** a long pillared nave in the Upper Reach, a statue at the far end, and behind it a crack into the starry dark (clip 3c). Chains run from the boss to anchors in the pillars.
+- **The clock is the tell:** each sword sits at an hour. The ring turns, and the sword that reaches the top falls as the next attack, with a bell chime that rises in pitch with the hour. Players learn to read the ring and the chime; nothing is drawn over it.
+- **Phases by quarter:** 3 o'clock (chains whip and drag), 6 (the swords fire in clock order), 9 (it breaks two chains and walks), 12 (all swords fall in a spiral; one safe lane that turns with the ring).
+- **Judgment (Upper Reach rule §16h):** a player who runs from it is dragged back by a chain; a player who attacks it from behind takes a mirror cut.
+- **Reward:** a Soul-element relic and its chain (a whip-chain weapon), and the first true words from the Weaver (story flag for Act V).
+
+**Yaresh, the Dirge Crown** (one of the nine Sundered Crowns, Act V, second wave; kind Infernal; weak Soul / resists Sun, Storm). *From clip 8; changed:* ours plays a bone-and-lacquer long-necked lute of our own design, her horns sweep back like a crown, her hair is ash-grey smoke, not green, and the glow comes from a **caged ember heart**.
+- **Realm: the Silent Palace**, under the Under Reach: a black palace of lacquered wood and carved bone, long galleries of balustrades, banners, lanterns that sway to her music.
+- **The music is the fight.** Every attack is played as a phrase: the opening notes are the wind-up, the beat is the strike. Different phrases are different attacks, so a player learns her songs. Her heart pulses on the beat. This is the purest "sound tell" fight in the mod.
+- **Hunts by sound** (Under Reach rule): sprinting and armour clatter draw her notes to you; sneaking quiets them.
+- **Phases:** a slow dirge (wide note waves), a fast dance (she moves and plays), and the last song (the palace lights die; only her heart and the beat show where she is).
+- **Before her:** her general walks out of a gate as a world event in Act V (§24g).
+
+**The Suspended Saint** (boss of the new red gate world **The Underside**, S rank; kind Construct; weak Storm, Blunt / resists Hex, Soul). *From clip 10; changed:* ours is a cable-hung machine-angel of wire and brass with a ring-lamp for a head, built by a fallen people who made machines to pray for them.
+- **The world:** a dead, dense city of grey towers. Above it, a second city hangs upside down from the sky, joined by thousands of cables. Fog, searchlights, no sun. The fallen people (the **Lattice-folk**, working name) left cable-hung husks as monsters.
+- **The fight:** it hangs from the hanging city by cables and drops, swings and climbs. Its ring-head sweeps a light beam that burns (Sun) what it touches; cutting its cables (each has health) brings it lower and finally to the ground for phase 3.
+- **Effects:** sparks running down cables, slow falling ash, the beam lighting fog.
+
+### 28c. Hidden guardians: summons found, not learned
+
+A new companion kind next to `SUMMON` and `PET` (§13): **`GUARDIAN`**. A guardian is a great creature sleeping somewhere in the world. It is never fought or raised; the player earns it by passing its test of conduct.
+- **Who:** any job (unlike raised enemies, which stay Monarch only, §24e). One guardian bound at a time; binding a new one releases the old one back to its home.
+- **Calling:** a big mana cost, a long cooldown (about 5 minutes) and a short appearance (about 20–30 s): it is an ultimate, not a pet. Numbers in a `GuardianRules` class.
+- **Not in dungeons:** guardians cannot be called inside gates, hidden dungeons or arenas of world bosses.
+- **One per continent** (proposal): continent 1, 2 and 3 each hide one; later continents and the hidden realms can add more.
+
+1. **The Moss-Shell Sleeper** (Continent 1, Cloud Forest; inspired by the black tortoise of the four directions in Chinese myth). *From clip 1; changed:* ours is a tortoise with a shell of mossy basalt plates and a ridge of tiny trees, and the rune on its shell is the System's own sigil. **Place: the Sleeper's Spring**, a clear pool under giant oaks with a broken stone hand on the bank, stepping stones and old offerings. **Test:** blight has crept into the spring (Capwood spores); clear the three blight blooms around it (small fights), then sit on the bank (sneak) from dusk to dawn without attacking anything that comes. It opens its eyes and gives a **shell scale**. **When called:** it rises out of the ground, draws every enemy's aggro for its time and covers nearby allies with a stone dome against projectiles, then sinks with a slam.
+2. **The Lanternwhale** (Continent 2, the **Drowned Grove**). *From clip 2b; changed:* a pale, slow whale with glowing lantern-spots along its flanks, swimming in the air through a grove of ivy-choked ancient pillars where light falls as if under water (a mana mist). **Test:** follow its song through the pillars to its calf, held in chains by rogue hunters of the Ashen Hand (§24f Act III), free the calf and get out. **When called:** it passes overhead; its light cleanses ailments and heals over time. Outside fights it can also carry the player's party across sea and lowland as a slow ferry (no use in dungeons).
+3. **Hoarfang, the Cloud-Strider** (Continent 3, the **White Causeway**; inspired by the white tiger of the west in Chinese myth). *From clip 6; changed:* ours has a mane of storm cloud and stripes like dark rock seams, and it is huge but not a copy of the clip's tiger. **Place:** a white marble causeway about 300 blocks long with carved rails, running from a cliff out over the cloud sea to a small shrine platform. **Test of nerve:** walk to the end with nothing in your hands, without sprinting, armour off; Hoarfang rises from the clouds, circles and lunges at you. Do not run, do not strike. If you stand, it lowers its head and gives a **cloud fang**. Fail and the causeway throws you off (Falling Leaf helps). **When called:** it pounces across the battlefield in a line of wind claws and roars (stagger to small mobs).
+
+All three show up nowhere on the map until found, and the Association never posts them. Murals in the red gate ruins and hints from the Cragperch hermits (28d) point to them.
+
+### 28d. Structures and sealed items
+
+- **The Chained Edge** (Continent 1, a cave under the Monarch's Graveyard, §15). *From clip 9b; changed:* five weathered robed statues of our own design stand in a ring, each hauling a chain that holds a glowing black-and-gold blade down in a pool. **Each chain falls when one of the continent's five mythical beasts dies** (§22e) for that player. With all five gone, the blade is free: **the Graveborn Edge**, a weapon that grows with its kills (§21b items that grow). A Monarch class holder gets an extra effect from it (raised companions hit harder near them). Effects: dust drifting in a single beam of light, the pool reflecting the glow, chains humming when a beast dies elsewhere.
+- **The Upturned Palms** (Continent 1, Elderwood, near the elven ruins). *From clip 3a; changed:* a long overgrown stair through elven ruins ending at two colossal carved hands cupping a sun-orb. Touching the orb plays a short lore vision of the Veilkeeper war (§24a) and grants a lasting **Sun blessing** (a small Sun bonus to weapon hits), which helps against Varghast (weak to Sun). Effects: motes and light shafts through the canopy, lanterns on the stair.
+- **The Moon Gate pond** (Continent 1, Spirit Bamboo Sea). *From clip 3b; changed:* our own round moon gate in grey-green tile and pale wood, not a copy of a real shrine gate. It becomes the way into **Ninelamp's** fox shrine (§22d): on clear nights, when the moon's reflection sits inside the gate, walking into the reflection takes the player to the shrine. Effects: wisteria and bamboo drift, lily pads that bob, lantern glow on the water.
+- **Cragperch towers** (every continent, about 3 each, on crags, cliff edges and windswept hills). *From clip 5; changed:* our own tall tower houses: stone footing, two or three jettied timber floors, a steep tile roof with a chimney, a garden ledge, chains anchoring it to the rock. Each is home to a **hermit NPC** (a retired hunter, an herbalist, an old cartographer) who sells one rare thing, teaches one small skill or gives hints toward that continent's guardian and sealed items. Built as landmark templates (`tools/worldgen/landmarks.py`, §15b).
+- **The Ascending Stair** (Continent 3's floor tower, like Thornkeep §21c). *From clip 9a; changed:* a huge round tower with a ramp wound around its outside, arcades on every ring, seen first through a broken gothic gate. Each ring is a floor; the top floor opens onto the cloud sea and holds a Crown's general (Act V foreshadow).
+
+### 28e. Dungeons and red gate worlds
+
+- **The Spilled Stacks** (a new hidden-dungeon variant, §9, behind the great stone door in a boss cavern, any continent, B rank and up). *From clip 2a; changed:* a ruined library hall of our own layout. Its rule: **pages fall like snow, and any page that touches you writes a curse** (the Hex ailment) unless you walk only through the light shafts. The warden is **the Index**, a body of flying books that reshapes between attacks. Effects: torn banners, falling books as falling blocks, dust in light.
+- **The Fallen Magistrate's Head** (the built Drowned Colonnade, §9). *From clip 9d:* a colossal toppled stone head of the Aurelline's last ruler, half sunk in the lagoon under an arch, with a chest hidden in its broken neck. A small addition to the built world.
+- **The Underside** (a new red gate world, S rank). See the Suspended Saint (28b).
+
+### 28f. The Loom (Act V)
+
+*From clips 2c and 9c:* where the Weaver built the System. A tower hanging upside down in the starry void (the same void as the Library domain and the continent select, §5, §20), wrapped in turning golden rings, reached at the end of Act V from the Upper Reach. The ending choice (§24d) is made here. Its look is ours: the rings carry the System's blue window lines and turn like a loom's beams.
+
+### 28g. Build order and who does it
+
+1. **Claude, design and art:** landmark templates for the Cragperch towers, the Sleeper's Spring, the Upturned Palms, the Moon Gate pond and the Chained Edge cave (`tools/worldgen/landmarks.py`); models and skins for the three guardians.
+2. **Gemini, code:** the `GUARDIAN` companion kind and `GuardianRules`; the three guardian tests (story-free side quests through the existing quest window); the Chained Edge's per-player chain state tied to mythical beast kills; the Moon Gate's night-and-moon entry rule; the Sun blessing.
+3. **With continents (roadmap 25):** the Spirewreck and Aurieth, the Drowned Grove and the Lanternwhale, the White Causeway and Hoarfang, the Ascending Stair.
+4. **With red gate worlds and hidden dungeons:** the Spilled Stacks variant, the Fallen Magistrate's Head, then the Underside.
+5. **With the hidden realms and Act V:** the Bound Veilkeeper, Yaresh and the Loom.
+
+**Open questions for the owner:**
+- The themes assumed for Continents 2 and 3 (sea and islands; peaks over a cloud sea).
+- Guardians: any job (proposed) or only summoner-type jobs? One per player (proposed) or one holder per server, like Monarch authority?
+- Should the Unclaimed Blade be one copy per server (the first player to beat Aurieth) or one per player (proposed)?
+- Yaresh as one of the nine Crowns: yes or keep her as a Crown's general?

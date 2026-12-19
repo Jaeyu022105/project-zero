@@ -82,6 +82,7 @@ Status: ✅ done · 🔨 in progress · ⏳ next · ⬜ later
 
 39. ⏳ **Mob art overhaul (Claude, owner 2026-12-05):** real 3D models with depth and detail, shaded skins and correct scale for the Sentinel, Scavenger, goblins, hobgoblins and every later mob; no scaled human bodies. Do this before more monster families get placeholder art.
 40. ⬜ **World bosses live outside gates:** biome lords and mythical beasts sit in their own overworld structures, never in a gate or a dungeon break (DESIGN-DOCUMENT §22a).
+40b. ⬜ **Shrines, sealed blades and hidden guardians** (DESIGN-DOCUMENT §28, owner reference set 2026-12-19): `GUARDIAN` companion kind and three guardians, the Chained Edge, the Unclaimed Blade and Aurieth, Cragperch towers, the Upturned Palms, the Moon Gate, the Spilled Stacks; the Bound Veilkeeper, Yaresh and the Suspended Saint come with the hidden realms, Act V and red gate worlds.
 
 41. ⬜ **Staffs and brooms** (DESIGN-DOCUMENT §22i): staff weapon family and a broom; monks use them instead of tridents.
 42. 🔨 **NPC daily life for every NPC (Sect + Frontier Towns built 2026-12-11):** `SectSchedule` for Hanging Mist Sect + shared `npc/schedule/` for Frontier Townsfolk, Tavernkeep, Association staff/Night Clerk, and Ysolde Varn. Elves, dwarves, and higher-tier towns remain planned.
