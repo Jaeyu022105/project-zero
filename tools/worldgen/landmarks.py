@@ -155,15 +155,15 @@ def shrub(t, x, y, z, rnd, kinds=("azalea", "flowering_azalea")):
 # ======================================================================== 1. the tiered hollow
 def tiered_hollow(seed=11):
     rnd = random.Random(seed)
-    RIM = 35.5            # outer edge of the paved rim
-    WALL_IN = 29.5        # inner face of the shaft wall
-    TERR_W = 3.5
-    TERRACES = 6
-    TOP0 = -16            # top of the highest terrace (grass block y)
+    RIM = 53.5            # outer edge of the paved rim (about 107 across, owner 2026-12-19: up to the clip's scale)
+    WALL_IN = 47.5        # inner face of the shaft wall
+    TERR_W = 4.0
+    TERRACES = 9
+    TOP0 = -22            # top of the highest terrace (grass block y): a 21-high wall above it
     STEP = 2
-    FLOOR = -28           # bottom floor top
-    POOL = 5.5
-    YMIN = -34
+    FLOOR = -40           # bottom floor top
+    POOL = 7.5
+    YMIN = -46
     n = int(RIM * 2) + 3
     c = n // 2
     t = Template("tiered_hollow", n, n, YMIN, 6)
@@ -269,12 +269,13 @@ def tiered_hollow(seed=11):
     # stepping stones over the pool on the stair axis
     for s in range(2, int(POOL) + 1):
         for sign in (1, -1):
-            if s % 2 == 0:
-                t.set(c + sign * s, FLOOR, c, B("polished_tuff"))
+            if s % 2 == 0:          # stepping stones stand on the pool bed
+                for y in range(FLOOR - 2, FLOOR + 1):
+                    t.set(c + sign * s, y, c, B("polished_tuff"))
 
     # two opposed stairways (east and west), 3 wide, cut through the terraces, one step per block
     for sign, facing in ((1, "east"), (-1, "west")):
-        for i in range(0, 28):
+        for i in range(0, -FLOOR - 1):
             rr = int(RIM) - i
             y = -1 - i
             x = c + sign * rr
@@ -293,10 +294,22 @@ def tiered_hollow(seed=11):
                     if ground < y + 1:                   # raised above the terrace: a rail
                         t.set(x, y + 1, z, lantern() if i % 6 == 3 else wall("tuff_brick"))
             # landing on the floor
-        for i in range(28, 32):
-            x = c + sign * (int(RIM) - i)
-            for dz in range(-1, 2):
-                t.set(x, FLOOR, c + dz, B("polished_tuff"))
+        # a level walk on from the last step to the pool rim, cut through the lowest terraces
+        floor_r = WALL_IN - TERRACES * TERR_W
+        i = -FLOOR - 1
+        while int(RIM) - i > POOL + 1:
+            rr = int(RIM) - i
+            x = c + sign * rr
+            for dz in range(-2, 3):
+                if abs(dz) <= 1:
+                    t.set(x, FLOOR, c + dz, B("polished_tuff"))
+                    for yy in range(FLOOR + 1, FLOOR + 5):
+                        if yy <= top_at(ell(sign * rr, dz)) + 1:
+                            t.set(x, yy, c + dz, AIR)
+                elif rr > floor_r:
+                    for yy in range(FLOOR, top_at(ell(sign * rr, dz)) + 1):
+                        t.set(x, yy, c + dz, B("tuff_bricks"))
+            i += 1
 
     # rim parapet with lamp posts, open at the stair heads
     for x in range(n):
@@ -325,8 +338,9 @@ def tiered_hollow(seed=11):
             t.set(c, y, fall_z - 1, WATER if y >= -3 else B("tuff_bricks"))
             for sx in (-1, 1):
                 t.set(c + sx, y, fall_z, B("chiseled_tuff_bricks") if (y - TOP0) % 3 == 0 else B("polished_tuff"))
-        t.set(c, -1, fall_z - 1, WATER)
-        t.set(c, -1, fall_z - 2, WATER)
+        for zz in (fall_z, fall_z - 1, fall_z - 2):
+            t.set(c, -1, zz, WATER)
+            t.set(c, 0, zz, AIR)
         for sx in (-1, 1):
             for zz in (fall_z - 1, fall_z - 2):
                 t.set(c + sx, -1, zz, B("polished_tuff"))
@@ -345,8 +359,9 @@ def tiered_hollow(seed=11):
                 t.set(c, y, z, WATER)
                 for sx in (-1, 1):
                     t.set(c + sx, y, z, B("polished_tuff"))
-            for sx in (-1, 1):
-                t.set(c + sx, hi + 1, z, AIR)
+            for sx in (-1, 0, 1):
+                for y in range(hi + 1, hi + 4):
+                    t.set(c + sx, y, z, AIR)
             prev_top = top
 
     # vegetation on the terraces and floor
@@ -501,8 +516,9 @@ def rimewatch(seed=23):
         ang = math.radians(rnd.uniform(290, 345))
         r = rnd.uniform(WALL_R1 + 0.5, WALL_R1 + 4)
         x, z = int(round(c + r * math.cos(ang))), int(round(c + r * math.sin(ang)))
-        y = rnd.choice([-3, -2, -2, -1])
-        t.set(x, y, z, pick(rnd, dark))
+        top = rnd.choice([-3, -2, -2, -1])
+        for y in range(-4, top + 1):          # rubble heaps rest on the tarn bed
+            t.set(x, y, z, pick(rnd, dark))
     # two round bastions
     for bang in (200, 20):
         bx = c + int(round(WALL_R1 * math.cos(math.radians(bang))))
