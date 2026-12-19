@@ -6791,7 +6791,7 @@ Jaime's first in-game screenshot: the chapter title and long entry names ran int
 - Cities: `CIVIC_HALL` 27x27 (dome radius up to 10), `TENEMENT` 13x11 with 5-6 storeys.
 - Train ride (`TrainRide`): the gravel bed is a falling block and dropped into the void (rails went with it) → barrier course under the bed; far ground is a grid of 100x100 static displays plus moving `far_ground` rows out to |z| 130 so houses/hills stand on moving ground.
 - Train wheels (`tools/textures/train_parts.py`, regenerated models): driving-wheel quarters and bogie sides are real 3D geometry (greedy boxes per layer: tyre + flange, rim, 12 straight spokes, hub, axle cap, crank boss/pin). Preview: project files `previews/2026-12-19/loco_wheel_3d.png`.
-- NOT yet on main: `f140bad` on `claude/project-thread-8sszpw` adds `/pz terrain scale [radius] [step]` (`worldgen/TerrainScaleCommands`, registered in `TownEvents`): samples `getFirstOccupiedHeight` from the noise, prints height percentiles, % above 150/200/250/300, % under water, land relief per 512-block window, writes a shaded PNG height map to `<world>/pz_terrain/`.
+- Also on main (42aa358, compile pending in the measurement run): `f140bad` adds `/pz terrain scale [radius] [step]` (`worldgen/TerrainScaleCommands`, registered in `TownEvents`): samples `getFirstOccupiedHeight` from the noise, prints height percentiles, % above 150/200/250/300, % under water, land relief per 512-block window, writes a shaded PNG height map to `<world>/pz_terrain/`.
 
 **Verification Executed**
 - `gradlew compileJava` passed on the owner's PC for every commit above up to 8908d33; terrain JSONs and wheel models validated. Nothing seen in game yet.
@@ -6799,6 +6799,6 @@ Jaime's first in-game screenshot: the chapter title and long entry names ran int
 
 **Remaining Recommendations / next steps for the next Claude**
 1. Read the measurement tables + PNGs. Target from the reference clips: lowland hills that read as rolling country (relief per 512-block window roughly 30-60 blocks), long snowy ranges reaching y 250-350 in mountain zones, wide valley rivers, lake clusters. If C still looks timid, raise `rolling_hills` spline values / `alpine_peaks` constants further; if towns stop finding sites, ease `rolling_hills` where continentalness is mid (towns favour gentle land).
-2. Merge `f140bad` into main (it's only the debug command) once compiled.
+2. `f140bad` (debug command) is on main; confirm the measurement run compiled it.
 3. Owner checks in a fresh world: spawn town free of floating trees/mushrooms/stumps; `/pz town build 3` / `4` with the bigger halls and tenements; a train ride (no sky under the track, ground under the hills, 3D wheels).
 4. Open: lakes from `InlandLakeFeature` stay small (14-block radius, chunk-safe); bigger lakes rely on the density basins. Very large detached leaf crowns (>900 leaves) are still treated as attached by pass 4.
