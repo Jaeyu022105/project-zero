@@ -87,7 +87,7 @@ public class AnimatedPlayerModel extends PlayerModel<AbstractClientPlayer> {
         // Slash ribbons only while actually attacking (not idle, walking or switching items); the whip's rope
         // keeps simulating either way and draws its own ribbon when lashing.
         boolean slashing = keys != null && (v == null || MeleeAttackClient.isWeaponAnimation(v));
-        if (WhipRope.isWhip(player.getMainHandItem())) WhipRope.recordWorld(this, player, partial, slashing);
+        if (WhipRope.isWhip(player.getMainHandItem())) WhipRope.recordWorld(this, player, partial, slashing ? t : -1F);
         else if (slashing && isBlade(player.getMainHandItem())) BladeTrail.recordWorld(this, player, partial);
     }
 

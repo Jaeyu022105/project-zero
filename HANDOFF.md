@@ -6827,7 +6827,7 @@ Jaime's first in-game screenshot: the chapter title and long entry names ran int
 4. `TrainEntityRenderer.clearCache()` is not hooked to resource reload.
 5. DESIGN-DOCUMENT §16f still needs a short "live trains / rail lines" section.
 
-### Session Log — 2026-12-19 (Claude: katana look and dyeable wrap)
+### Session Log — 2026-12-19 (Claude: katana look and dyeable wrap, whip crack and first-person rope)
 
 **Owner ask (Russell, 2026-12-19):** three reference videos for special-weapon animations (a layered greatsword fire slam, an acrobatic bow moveset, a katana void rift) and how a katana should look; then "forging a katana you can put your own wrap but the default wrap is black", and "the cross cut should be different, look at katana users in anime and real life from the big three anime".
 
@@ -6839,7 +6839,10 @@ Jaime's first in-game screenshot: the chapter title and long entry names ran int
 - A katana rift / delayed-cut effect was built and then removed the same day at the owner's request; only the katana itself changes.
 - DESIGN-DOCUMENT §12b: katana spec, katana move ideas, and the three special-weapon references (stills in the project's `references/2026-12-19-weapon-anims/`).
 
+- Whip (owner playtest 2026-12-19: rope invisible in first person; the lash went where you look and then circled round): `client/anim/WhipRope` now cracks instead of pulling the rope onto the turning handle line. By pose progress: before 0.2 the thong is drawn up and back over the shoulder; 0.2-0.45 a front runs from the hand to the tip pulling links onto a straight line along the look direction (links past the front ride behind as the rolling loop); when the front reaches the tip it cracks once (crit burst + quiet firework blast, pitch 1.9); after 0.45 it is let go and falls ahead. A combo restart is detected when progress drops. First person: `recordHand` marks the rope `inHand` and `PlayerAnimEvents` calls `WhipRope.renderHand` after the item, drawing the rope in hand/view space (world points turned back by the camera rotation), so it starts at the handle tip; the world pass skips those ropes. All whip moves that use `WHIP_LASH` (light 1/3, heavy, charged) now crack straight ahead; the hit shapes are unchanged.
+
 **Next steps**
-1. In game: hold the iron katana at night; check the edge glow, the edge on the outer curve, the shorter handle in the hand, the black wrap and dyeing it.
-2. Worn weapons on the back (scabbard across the back, §12b) are still not built; there is no worn-weapon layer yet.
-3. The six-layer sound rule and the bow acrobatics are design only so far.
+1. In game: try the whip in first and third person (rope visible from the handle, wind-up over the shoulder, straight crack where you look, falls ahead). Note the first-person rope is drawn over the world (hand pass), so it can show through a wall right in front of you.
+2. Hold the iron katana at night; check the edge glow, the edge on the outer curve, the shorter handle in the hand, the black wrap and dyeing it.
+3. Worn weapons on the back (scabbard across the back, §12b) are still not built; there is no worn-weapon layer yet.
+4. The six-layer sound rule and the bow acrobatics are design only so far.

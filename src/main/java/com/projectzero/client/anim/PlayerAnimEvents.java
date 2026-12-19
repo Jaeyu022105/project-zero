@@ -311,9 +311,10 @@ public final class PlayerAnimEvents {
                 i > 0 ? ItemDisplayContext.FIRST_PERSON_RIGHT_HAND : ItemDisplayContext.FIRST_PERSON_LEFT_HAND,
                 i < 0, pose, event.getMultiBufferSource(), event.getPackedLight());
         boolean slashing = keys != null && (v == null || MeleeAttackClient.isWeaponAnimation(v));
-        if (WhipRope.isWhip(stack)) WhipRope.recordHand(pose, player, stack, i < 0, slashing);
+        if (WhipRope.isWhip(stack)) WhipRope.recordHand(pose, player, stack, i < 0, slashing ? t : -1F, partial);
         else if (slashing && AnimatedPlayerModel.isBlade(stack)) BladeTrail.recordHand(pose, player, stack, i < 0);
         pose.popPose();
+        if (WhipRope.isWhip(stack)) WhipRope.renderHand(event.getMultiBufferSource(), player);
         BladeTrail.renderHand(event.getMultiBufferSource());
     }
 
