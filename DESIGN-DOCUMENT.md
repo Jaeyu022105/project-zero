@@ -1879,3 +1879,97 @@ All three show up nowhere on the map until found, and the Association never post
 - ~~Guardians: any job or only summoners? One per player or one per server?~~ Answered 2026-12-19: summoner jobs only, one holder per server.
 - Should the Unclaimed Blade be one copy per server (the first player to beat Aurieth) or one per player (proposed)?
 - Yaresh as one of the nine Crowns: yes or keep her as a Crown's general?
+
+## 29. Eight more clips: hit weight, the spear, seasons, a labyrinth and lonely places (owner reference set 2026-12-19, second batch) **[Planned]**
+
+Owner, 2026-12-19: *"heres some more learning set and inspiration to give you ideas on other implementations check all aspects applicable."*
+
+Eight clips: a Blender scene breakdown, an "axe hit feel" tutorial, a first-person ride along a sky boardwalk, an anime spear moveset reel, a cinematic edit of an empty overgrown world, a room with a window onto blossom and mountains, a labyrinth boss fight in another mod, and a town changing season. Claude read 12 to 20 stills per clip (contact sheets, a few frames zoomed). **The audio was not heard**; the only words read are on-screen text and burned-in subtitles. As always (AGENTS.md §3) we take the idea and the feel, never a model, layout, name or screen, and each entry says what we change.
+
+Several threads already own some of this ground, so items marked **→ route** are notes for them, not new builds here: dragon flight, clouds and atmosphere, tiered cities and continents, stations and transport, building polish, and bosses/shrines (§28).
+
+### 29a. What the clips show and where each goes
+
+| # | Clip (what it shows) | Becomes | Where | Owner |
+|---|---|---|---|---|
+| 1a | A red-grass hill bristling with swords stuck point-down, under a burning vortex sky with stairs and gates floating in it | **The Field of Left Blades** | Bloodmoon Steppe landmark | this section (29d) |
+| 1b | A giant carved stone hand with a gold ring round its wrist, in a forest pool, rows of square stones before it | already covered by **the Upturned Palms** (§28d); add the wrist ring and the pool | Continent 1 | → route §28 |
+| 1c | A dragon skull with a blade in it, lit by light shafts in a dark gorge | **Dragon graves** for §24g's ancient dragons | dragon lands | → route §24g |
+| 1d | A dark megastructure hangar with cables, a small figure on a gantry and a winged ship firing up | Tier 4 sky docks, airships | Tier 4 cities (§16j) | → route cities thread |
+| 2 | "How to make an axe hit feel heavy", built up in four layers: hit reaction + hitstop, red flash + screen shake, blood, slash + sparks | **The heavy hit recipe** and a layer toggle | §26a, `HitJuice` | this section (29b) |
+| 3 | First person on a small wheeled cart with handlebars, rolling down a long straight timber boardwalk with rails, high above a cloud sea, green peaks and a far city | **Cloudwalks** and a **pedal cart** | Cloud Sea Peaks (§28), transport | → route cities/transport; cart idea here (29e) |
+| 4 | A spear fighter's reel: wide teal crescents, overhead and behind-the-back spins, a vault kick off the planted shaft, a throw and catch, a low kneeling sweep, a handstand spin | **Spear moveset v2** | `movesets/spear.json` | this section (29c) |
+| 5 | An empty overgrown world: a leaning lighthouse, a chunk of building floating in the sky, power lines over wheat, a church in a sea of flowers, a pale girl who says "I didn't disappear, I just…" | **The Quiet After**, a red gate world, and **the Lingering** | red gate worlds, §11 | this section (29f) |
+| 6 | A dark timber room; the view turns to a big window framing a blossom branch and snowy peaks, a potted flower on the sill | **View windows** | town and city buildings | → route building polish |
+| 7 | A bull-headed brute in a dark pillared maze; a door key item, a "9/10" counter, three glyph lamps over a sealed door, a boss bar with phase pips, a red charge lane on the floor, and a "TAP SPACE — BREAK THE FALL" prompt after a throw | **The Turning Halls** gate and **Old Ironbrow** | gates (§9), bosses (§10) | this section (29g), bosses thread to model |
+| 8 | A town under snow with a "season changes in 00:05, spring is coming" notice, then the same town in spring: lotus pond, pavilion, blossom, harbour | **Seasons** | a new world system | this section (29h) |
+
+### 29b. The heavy hit recipe (clip 2)
+
+The clip adds one layer at a time to the same axe swing and shows how each one sells weight. We already have most layers (`HitJuice.meleeImpact`: hitstop, white flash, sparks, camera shake; §10 blood types). What we take is the **order and the balance**, plus the two layers we lack.
+
+- **Layer 1, hit reaction + hitstop.** We freeze the attacker's pose; the clip also throws the **victim's whole body** away from the blow (head snaps, knees buckle on a heavy). Ours: a directional flinch pose on every jointed mob and NPC, picked from the hit's direction (front, left, right, back) and weight (light: head and shoulders; heavy: a step back and a knee dip; finisher: a stagger). Bosses with super armour only flinch the struck part.
+- **Layer 2, flash + shake.** Ours stays a white flash (the System's colour), but heavy and finisher hits add a **one-tick red-hot rim** on the victim for blades that cut and a dust-grey rim for blunt weapons, so the flash also says what hit. Shake stays heavy-only.
+- **Layer 3, blood.** Built (§10). Tune the burst to leave the wound in the swing's direction and scale with weight, not with damage.
+- **Layer 4, slash + sparks.** The clip's bright one-frame streak along the edge's path, plus embers that **fall** after the burst. Ours: a 2-tick smear in the weapon's material colour (steel white, bone ivory, wyvern bone ember) and sparks that arc down with gravity.
+- **A/B toggle:** `/pz feel layers <1-4|all>` turns layers on and off live so the owner can feel each one, the same way the clip teaches it. Cheap, and it makes every future tuning pass faster.
+
+### 29c. Spear moveset v2 (clip 4)
+
+Our spear has three lights, a heavy, a charged heavy, a running, a jumping and a plunge attack, all thrusts and one sweep. The reel shows how a long weapon earns its reach with **movement**. Ours, in our own colours (no teal crescents: the trail takes the spear head's material tint):
+
+- **Wheel** (charged heavy alternative, hold longer): the spear spins overhead, then behind the back, hitting all round in a `RING` twice. Super armour on the second turn.
+- **Vault Kick** (dodge + attack): plant the butt, swing round the shaft and kick, landing past the target. Counts as the dodge's i-frames, ends behind them.
+- **Low Reap** (crouch + heavy): a kneeling sweep along the ground that **trips** (knockdown on small mobs, poise damage on big ones). It's the spear's answer to fast low enemies.
+- **Cast and Close** (a skill, not a basic move): throw the spear; press again within 3 s to dash to where it struck and pull it free with a cut. If not pressed it returns on its own after 3 s; empty-handed until then. Needs a thrown-spear entity.
+- **Each move** gets full first- and third-person poses (AGENTS.md rule), uses the five-phase timing in `.agents/skills/game-feel`, and stays data-driven in `movesets/spear.json`.
+
+### 29d. The Field of Left Blades (clip 1a)
+
+A rare Bloodmoon Steppe landmark: a low hill of blood grass where hundreds of old weapons stand point-down, the place hunters of a lost age came to lay down their blades. Ours swaps the clip's swords-only hill for **mixed weapons from every class** (spears, axes, staves, broken greatswords), each rusted or bone-pale, and replaces the vortex sky with the steppe's own red sky. A few are **Left Blades**: pull one (once per player) and you get a worn old weapon with one fixed trait and a line of the owner's last words in the tooltip. Pulling more than one per visit wakes the field's warden (a mini-boss to be designed). Fits §21b's crafter road: Left Blades are good reforging bases.
+
+### 29e. The pedal cart (clip 3)
+
+The clip's charm is the long straight ride with the view rolling past. **→ route:** the boardwalk itself (a timber sky road between Cloud Sea Peaks towns) belongs to the cities/continents thread, and the cloud sea under it to the atmosphere thread. One thing for transport to consider: a **pedal cart** (a hand-pumped rail cart) players can buy in Tier 1–2 towns to ride the rail lines between stations without a ticket, slower than the train, with a first-person handlebar view and a camera bob tied to speed.
+
+### 29f. The Quiet After and the Lingering (clip 5)
+
+The edit's mood is loneliness in a pretty world: nature has won, nobody is left, and one person who should not be there is.
+
+- **The Quiet After** (a red gate world, A rank): our world's own near future, long abandoned. Power lines over wheat fields, a leaning lighthouse on a dry sea bed, a white chapel in a sea of wild flowers, chunks of street lifted into the sky and hanging still. Hardly any monsters at first; the danger is the hazard (§9 red worlds): the longer you stay, the more of the world **fades** (blocks greying, sound dropping out), and you must finish before it takes you. Changed from the clip: no anime character or town, our own palette (faded pastels, not the clip's saturated blue sky).
+- **The Lingering:** a pale girl who appears only at the edge of your view in the Quiet After, and talks if you stop moving. She is the last memory of the people who lived there. Her few lines (`TODO(claude-text)`) carry the world's story and lead to its boss. Story fit: a hint toward §24's lore of what gates do to worlds.
+- **System glitch moment** (§11): the clip's blue overlay with floating plus signs. Ours: once, when you first enter the Quiet After, the System's blue window tears and repeats a line, the only time the System seems unsure.
+
+### 29g. The Turning Halls and Old Ironbrow (clip 7)
+
+The clip's structure works: find the key, light the door, enter the maze, the boss hunts you through it, then the arena. Ours:
+
+- **The Turning Halls** (a gate dungeon theme, C to B rank): a labyrinth of tall dark pillars and meander-carved floors. Three **lamp seals** over the arena door, each lit by a lamp-stone found in the maze. The maze walls **shift** a quarter turn each in-game hour, so a map drawn on one visit is wrong on the next.
+- **Old Ironbrow** (the boss): not a minotaur. A blind, horn-crowned **stone jailer** who once kept the maze, with a ring of keys hanging from its belt. It hunts **by sound** in the maze phase: running and fighting draw it, sneaking does not. In the arena it charges, grabs and throws.
+- **Our rules change two things from the clip.** No floor warning lanes (§10 and game-feel: no warning overlays): instead its past charges leave **scored grooves** in the floor, so the player can read its paths, and the charge has its own scrape and bellow. No "TAP SPACE" prompt: instead a **landing roll** (dodge within 6 ticks of hitting the ground after a throw) skips the knockdown for every throw in the game, taught once by the Hunter's Road guide.
+- **Boss bar phase pips** like the clip's are a good fit for `FloorBossController`'s multi-bar bosses. Ours: small diamond pips under our bar, one per bar left. **→ route** to the bosses thread for the model and the bar art.
+
+### 29h. Seasons (clip 8)
+
+A new world system; nothing like it exists yet.
+
+- **The cycle:** spring, summer, autumn, winter, each a set number of in-game days (proposed 7, a gamerule `projectzero:seasonLength`, 0 turns seasons off). A System notice counts down the last minute before a change, in our System window style, not the clip's leaf banner.
+- **The look:** grass and leaf tint moves by season (fresh green, deep green, gold and rust, grey-brown); in winter snow settles on the surface over a day in cold and temperate biomes and melts over a day in spring; ponds freeze at the edges; blossom trees flower only in spring and drop petals; autumn leaf-fall particles (§23h). Warm biomes only shift a little; deserts and jungles keep their look.
+- **What it changes:** crops grow faster in spring and summer, stop in winter outside greenhouses; some mobs and gates are seasonal (frost gates more common in winter); NPC Life Moments get seasonal ones (snowball fights, spring market, harvest festival, the year's-end lantern night); the tavern menu changes.
+- **Cost:** tinting is client-side and cheap; snow cover and melt touch blocks and must be spread over chunk ticks, never in a sweep. **→ route** the sky and weather side (winter fog, spring rain) to the atmosphere thread.
+
+### 29i. Build order and who does it
+
+1. **The heavy hit recipe (29b)** first: small, touches every fight, and builds on code that exists. Directional flinch poses, the coloured rim, the falling sparks, the smear, `/pz feel layers`.
+2. **Spear moveset v2 (29c):** Wheel, Vault Kick and Low Reap are data and poses; Cast and Close needs a thrown-spear entity, so it comes last.
+3. **Seasons (29h):** needs the owner's yes on season length and on snow cover touching blocks.
+4. **The Turning Halls (29g)** with the next gate themes, the landing roll with it.
+5. **The Field of Left Blades (29d)** with the next landmark batch.
+6. **The Quiet After (29f)** after the next red gate world is chosen.
+
+**Routed, not built here:** wrist ring and pool for the Upturned Palms (§28), dragon graves (§24g), Tier 4 sky docks (cities), cloudwalks and cloud seas (cities and atmosphere), pedal cart (transport), view windows (building polish), boss bar pips and Ironbrow's model (bosses).
+
+**Open questions for the owner:**
+- Which to build first: the heavy hit recipe (proposed), the spear moves, or seasons?
+- Seasons: 7 in-game days each? Should winter snow really settle on blocks, or only look white (tint only, cheaper)?
+- The Quiet After: our world's future (proposed) or another world entirely?

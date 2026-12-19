@@ -6973,3 +6973,18 @@ Jaime's first in-game screenshot: the chapter title and long entry names ran int
 **Remaining Recommendations**
 1. Fares on 5 km lines are about 830-1,100 Marks at rank E (several bounties): owner may want a cheaper first ride.
 2. Look in game at the halt banks, the sill planters and an NPC walking through a door.
+
+
+### Session Log — 2026-12-19 (Claude for Russell: second clip batch, ideas in §29)
+
+**Context & Direction Check:** Russell sent eight more reference clips "to give you ideas on other implementations, check all aspects applicable". Docs only; inspiration, so every idea is changed into our own. Other threads own dragon flight, clouds and atmosphere, cities and continents, stations, building polish and bosses, so their parts are routed, not built.
+
+**Changes Made**
+- `DESIGN-DOCUMENT.md` §29: what each clip shows and where it goes (29a); the heavy hit recipe with directional flinch, coloured rim, falling sparks, smear and a `/pz feel layers` toggle (29b); spear moveset v2: Wheel, Vault Kick, Low Reap, Cast and Close (29c); the Field of Left Blades landmark (29d); pedal cart note for transport (29e); the Quiet After red gate world and the Lingering (29f); the Turning Halls labyrinth gate and Old Ironbrow, with scored grooves and a landing roll instead of floor lanes and a QTE prompt (29g); Seasons (29h); build order and open questions (29i).
+
+**Verification Executed**
+- Contact sheets of 12 to 20 stills per clip read; audio not heard (only on-screen text and subtitles). No code changed.
+
+**Remaining Recommendations**
+1. Owner picks the first build (proposed: the heavy hit recipe, 29b).
+2. Owner answers the seasons questions (length, real snow cover or tint only).
