@@ -799,13 +799,15 @@ Builds on §16a rule 3. **[Built] for Tier 1:** `SettlementVegetationGuard` / `S
 
 ### 17d. Scale: big, but David and Goliath (owner rule 2026-12-19)
 
-Owner, 2026-12-19: our mod likes its scaling **big**, but **David and Goliath, not an ant and a mountain**: *"our character won't look like an ant ... as long as the bosses don't reach the sky and we're literally not as small as an ant."* A boss should loom over the player and feel heavy, while the player still reads as a real opponent standing in front of it, not a speck. The player is about 1.8 blocks tall; most bosses are **2 to 6 times** that, and only the very top tier goes past 10 times. Nothing reaches the sky.
+Owner, 2026-12-19: our mod likes its scaling **big**, but **David and Goliath, not an ant and a mountain**: *"our character won't look like an ant ... as long as the bosses don't reach the sky and we're literally not as small as an ant."* A boss should loom over the player and feel heavy, while the player still reads as a real opponent standing in front of it, not a speck. The player is about 1.8 blocks tall; most bosses are **2 to 6 times** that, and only the very top tier goes past 10 times.
+
+**Size follows power, and hill-sized is allowed** (owner 2026-12-19: *"don't kill the possibilities of bosses the size of a hill; we'll determine that with power scaling, like in Solo Leveling"*). The ladder below is the **default**, not a cap. A boss may go far past its tier, up to hill-sized (30–100+ blocks), when its place in the power scale earns it: the higher its rank (E → S → Paragon), the later its act, and the more it is meant to be a threat to a whole region, the bigger it may be. Weak things are never huge just to look cool; a hill-sized creature is a statement that it sits near the top of the world's power. Each such boss is sized case by case when it is designed, with the owner. Hill-sized fights use the open-arena rules, multipart hitboxes and weak points the player climbs to or reaches (legs, joints, a head that comes down to strike), so a tiny player can still fight it.
 
 **Sizing is relational** (owner 2026-12-19). Sizes are set against two things, never as loose numbers:
 1. **The player.** Every size is also read as "times the player" (player = 1.8 blocks): a 5.4-block boss is 3×, a 14-block beast is about 8×. Keep that ratio in mind when picking a size, and check it in game with a player standing next to the model.
-2. **Each other and the real thing.** A creature is sized against its real-world kind and its neighbours on the ladder: a lord is clearly bigger than the monsters it leads, a mythical beast is clearly bigger than its biome's lord, and a beast based on an animal is that animal enlarged (Varghast is a wolf several times a real wolf's size, not a wolf the size of a hill). Two bosses of the same tier stay in proportion to each other.
+2. **Each other and the real thing.** A creature is sized against its real-world kind and its neighbours on the ladder: a lord is clearly bigger than the monsters it leads, a mythical beast is clearly bigger than its biome's lord, and a beast based on an animal is that animal enlarged (Varghast is a wolf several times a real wolf's size, unless power scaling makes him more). Two bosses of the same tier stay in proportion to each other.
 
-**The ladder.** Small monsters stay small so the big ones read as big; each step is a clear jump. The right column is the same height in player heights.
+**The ladder (defaults).** Small monsters stay small so the big ones read as big; each step is a clear jump. The right column is the same height in player heights.
 
 | Tier | Height (blocks, standing or at the shoulder) | Long bodies (serpents, wyrms) | Times the player |
 |---|---|---|---|
@@ -815,7 +817,7 @@ Owner, 2026-12-19: our mod likes its scaling **big**, but **David and Goliath, n
 | Red gate world and hidden-dungeon bosses | 5–10 by rank | up to 25 | 3–5.5× |
 | Biome lords (§22d) | D 4–6, C 5–8, B 6–9, A 8–12 | up to 30 | 2–6.5× |
 | World bosses, mythical beasts | 9–16 | 40–80 | 5–9× |
-| Mythic giants (§25) | as built: 9 and 19.5 (the Colossus stays the tallest walker in the mod) | — | 5× and 11× |
+| Mythic giants (§25) | as built: 9 and 19.5 | — | 5× and 11× |
 | Ancient dragons (§24g) | 14–18, wingspan 40–50 | — | 8–10× |
 | Hidden-realm bosses and the Sundered Crowns | 8–14 | up to 40 | 4.5–8× |
 | The Dragon Crown (final boss) | ~22, wingspan ~60 | — | ~12× |
@@ -849,7 +851,7 @@ Owner, 2026-12-19: our mod likes its scaling **big**, but **David and Goliath, n
 | The Coil Beneath the Bay | mythical beast | 80 long, 5 thick |
 | Glasswing, the Crystal Dragon | mythical beast | 12 tall, wingspan 36 |
 | Quarry-Gaze, the Monolith Giant | mythic giant (§25) | 9.0 (keep) |
-| Skyridge Colossus | mythic giant (§25) | 19.5 (keep, the ceiling for walkers) |
+| Skyridge Colossus | mythic giant (§25) | 19.5 (keep) |
 | The Brood Queen | Act IV, Swarm Isle | 10, 22 long |
 | The Tidewing | Act IV | 8, wingspan 26 |
 | Ancient dragons | one per continent | 14–18, wingspan 40–50 |
