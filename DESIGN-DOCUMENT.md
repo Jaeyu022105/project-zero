@@ -1834,7 +1834,7 @@ All use the enemy attack framework (`combat/enemy/`, five phases, JSON attacks, 
 ### 28c. Hidden guardians: summons found, not learned
 
 A new companion kind next to `SUMMON` and `PET` (§13): **`GUARDIAN`**. A guardian is a great creature sleeping somewhere in the world. It is never fought or raised; the player earns it by passing its test of conduct.
-- **Who:** any job (unlike raised enemies, which stay Monarch only, §24e). One guardian bound at a time; binding a new one releases the old one back to its home.
+- **Who: summoner jobs only** (owner 2026-12-19, to keep it unique): Summoner, Beastcaller, Gravewarden and the other summoner-type jobs, with their advanced and Monarch forms (§5, §13). Anyone can take a guardian's test, but a non-summoner who passes only gets the token (the shell scale, the cloud fang...); the guardian answers the call once its holder becomes a summoner (for example after an Awakening Stone reroll, §6). One guardian bound at a time; binding a new one releases the old one back to its home.
 - **Calling:** a big mana cost, a long cooldown (about 5 minutes) and a short appearance (about 20–30 s): it is an ultimate, not a pet. Numbers in a `GuardianRules` class.
 - **Not in dungeons:** guardians cannot be called inside gates, hidden dungeons or arenas of world bosses.
 - **One per continent** (proposal): continent 1, 2 and 3 each hide one; later continents and the hidden realms can add more.
@@ -1874,6 +1874,6 @@ All three show up nowhere on the map until found, and the Association never post
 
 **Open questions for the owner:**
 - The two continent-locked biomes proposed here (the Drowned Grove on Continent 2, the Cloud Sea Peaks on Continent 3).
-- Guardians: any job (proposed) or only summoner-type jobs? One per player (proposed) or one holder per server, like Monarch authority?
+- ~~Guardians: any job or only summoners?~~ Answered 2026-12-19: summoner jobs only. Still open: one per player (proposed) or one holder per server, like Monarch authority?
 - Should the Unclaimed Blade be one copy per server (the first player to beat Aurieth) or one per player (proposed)?
 - Yaresh as one of the nine Crowns: yes or keep her as a Crown's general?
