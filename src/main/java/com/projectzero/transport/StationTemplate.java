@@ -372,9 +372,9 @@ public final class StationTemplate {
             for (JsonElement e : m.getAsJsonArray("tracks")) {
                 JsonObject tr = e.getAsJsonObject();
                 boolean dn = false, ds = false;
-                for (JsonElement d : tr.getAsJsonArray("doors")) {
-                    if ("north".equals(d.getAsString())) dn = true;
-                    if ("south".equals(d.getAsString())) ds = true;
+                for (JsonElement side : tr.getAsJsonArray("doors")) {
+                    if ("north".equals(side.getAsString())) dn = true;
+                    if ("south".equals(side.getAsString())) ds = true;
                 }
                 built.tracks.add(new Track(i++, tr.get("z").getAsInt(), tr.get("role").getAsString(),
                         tr.get("consist").getAsString(), "west".equals(tr.get("dir").getAsString()),
