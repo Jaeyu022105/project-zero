@@ -137,7 +137,11 @@ final class ModernBuildings {
                 BuildingKit.placeBed(ctx, 1, yb + 1, 2, Direction.SOUTH, BuildingKit.randomBedColor(ctx.rng));
                 BuildingKit.placeBed(ctx, w - 2, yb + 1, 2, Direction.SOUTH, BuildingKit.randomBedColor(ctx.rng));
                 BuildingKit.placeTable(ctx, w / 2, yb + 1, 3);
+                BuildingKit.placeTable(ctx, w / 2 + 1, yb + 1, 3);
+                BuildingKit.placeChair(ctx, w / 2 - 1, yb + 1, 3, Direction.EAST);
+                BuildingKit.placeChair(ctx, w / 2 + 2, yb + 1, 3, Direction.WEST);
                 ctx.set(w - 2, yb + 1, d - 3, Blocks.BOOKSHELF.defaultBlockState());
+                BuildingKit.placeDeskWithChair(ctx, w - 3, yb + 1, d - 2, Direction.NORTH);
                 // Front balconies on every other bay.
                 for (int x = 2; x <= w - 3; x += 6) {
                     for (int bx = x; bx <= x + 1 && bx <= w - 2; bx++) {

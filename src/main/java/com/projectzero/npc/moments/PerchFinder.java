@@ -14,6 +14,7 @@ import net.minecraft.world.level.block.FenceBlock;
 import net.minecraft.world.level.block.FurnaceBlock;
 import net.minecraft.world.level.block.HayBlock;
 import net.minecraft.world.level.block.SlabBlock;
+import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.WallBlock;
 import net.minecraft.world.level.block.state.BlockState;
@@ -157,6 +158,11 @@ public final class PerchFinder {
                 yield null;
             }
             case BENCH_OR_SEAT -> {
+                // Furniture chairs: the NPC stands in the chair's own cell and settles on its seat, looking the
+                // way the chair faces.
+                if (st.getBlock() instanceof com.projectzero.furniture.SeatBlock && hasHeadroom(level, above)) {
+                    yield new PerchSpot(pos.immutable(), st.getValue(HorizontalDirectionalBlock.FACING).toYRot(), type, partner);
+                }
                 if (st.getBlock() instanceof StairBlock) {
                     Direction facing = st.getValue(StairBlock.FACING).getOpposite();
                     yield new PerchSpot(above.immutable(), facing.toYRot(), type, partner);
@@ -202,13 +208,17 @@ public final class PerchFinder {
                 yield new PerchSpot(stand.immutable(), farmDir.toYRot(), type, partner);
             }
             case TAVERN_TABLE -> {
-                if (!(st.getBlock() instanceof FenceBlock) && !(st.getBlock() instanceof SlabBlock && st.is(BlockTags.WOODEN_SLABS))) {
+                if (!(st.getBlock() instanceof FenceBlock) && !(st.getBlock() instanceof com.projectzero.furniture.TableBlock)
+                        && !(st.getBlock() instanceof SlabBlock && st.is(BlockTags.WOODEN_SLABS))) {
                     yield null;
                 }
                 // Check for a nearby wooden stair/seat around the table
                 for (Direction d : HORIZONTAL) {
                     BlockPos seat = pos.relative(d);
                     BlockState seatSt = level.getBlockState(seat);
+                    if (seatSt.getBlock() instanceof com.projectzero.furniture.SeatBlock && hasHeadroom(level, seat.above())) {
+                        yield new PerchSpot(seat.immutable(), d.getOpposite().toYRot(), type, partner);
+                    }
                     if (seatSt.getBlock() instanceof StairBlock && hasHeadroom(level, seat.above())) {
                         yield new PerchSpot(seat.above().immutable(), d.getOpposite().toYRot(), type, partner);
                     }

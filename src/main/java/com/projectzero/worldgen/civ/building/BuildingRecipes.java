@@ -148,8 +148,9 @@ public final class BuildingRecipes {
         ctx.markers.commonRoomSpot = ctx.world(hallW / 2, 1, d / 2 + 1);
 
         // Stair/ladder to upper bedrooms
-        BuildingKit.placeInteriorLadder(ctx, 1, d - 2, 1, 5, Direction.SOUTH);
-        ctx.set(1, 5, d - 2, Blocks.AIR.defaultBlockState());
+        // Against the back wall. The ladder runs up through the floor hole: a ladder that stops under the floor
+        // leaves the player stuck under it.
+        BuildingKit.placeInteriorLadder(ctx, 1, d - 2, 1, 5, Direction.NORTH);
 
         // 4 real beds upstairs (room 0 = Tavernkeep, rooms 1-3 = staff/travelers)
         BuildingKit.placeBed(ctx, 2, 6, 3, Direction.NORTH, Blocks.RED_BED);
@@ -243,11 +244,12 @@ public final class BuildingRecipes {
         BuildingKit.placeChair(ctx, w / 2 - 1, 1, d / 2, Direction.EAST);
         ctx.set(1, 1, d - 2, Blocks.BOOKSHELF.defaultBlockState());
         ctx.set(1, 2, d - 2, Blocks.BOOKSHELF.defaultBlockState());
+        // A writing desk by the bookshelves, its chair turned to it.
+        BuildingKit.placeDeskWithChair(ctx, w - 3, 1, d - 2, Direction.NORTH);
         BuildingKit.placeWaypointStone(ctx, w - 2, 1, 2);
         BuildingKit.hangLantern(ctx, w / 2, 4, d / 2);
 
         BuildingKit.placeInteriorLadder(ctx, 1, 2, 1, 5, Direction.EAST);
-        ctx.set(1, 5, 2, Blocks.AIR.defaultBlockState());
         BuildingKit.placeBed(ctx, 2, 6, d - 3, Direction.SOUTH, BuildingKit.randomBedColor(ctx.rng));
         BuildingKit.placeBed(ctx, w - 3, 6, d - 3, Direction.SOUTH, BuildingKit.randomBedColor(ctx.rng));
         BuildingKit.hangLantern(ctx, w / 2, 8, d / 2);
@@ -291,7 +293,6 @@ public final class BuildingRecipes {
         BuildingKit.hangLantern(ctx, w / 2, 4, d / 2);
 
         BuildingKit.placeInteriorLadder(ctx, 1, d - 3, 1, 5, Direction.EAST);
-        ctx.set(1, 5, d - 3, Blocks.AIR.defaultBlockState());
         BuildingKit.placeBed(ctx, 2, 6, 3, Direction.NORTH, BuildingKit.randomBedColor(ctx.rng));
         BuildingKit.placeBed(ctx, w - 3, 6, d - 3, Direction.SOUTH, BuildingKit.randomBedColor(ctx.rng));
         BuildingKit.hangLantern(ctx, w / 2, 8, d / 2);
@@ -520,11 +521,13 @@ public final class BuildingRecipes {
         int cx = w / 2, cz = d / 2;
         ctx.set(cx, 2, cz, Blocks.CHISELED_STONE_BRICKS.defaultBlockState());
         ctx.set(cx, 3, cz, Blocks.LANTERN.defaultBlockState());
-        ctx.set(cx - 1, 2, cz, ctx.pal.flowerA());
-        ctx.set(cx + 1, 2, cz, ctx.pal.flowerB());
+        // Flowers can't root in the stone dais: they stand in pots either side of the altar.
+        ctx.set(cx - 1, 2, cz, BuildingKit.pottedFlower(ctx.pal.flowerA(), ctx.rng));
+        ctx.set(cx + 1, 2, cz, BuildingKit.pottedFlower(ctx.pal.flowerB(), ctx.rng));
         BuildingKit.buildHipRoof(ctx, 2, 2, w - 3, d - 3, 7, false);
-        BuildingKit.hangLantern(ctx, 2, 5, 1);
-        BuildingKit.hangLantern(ctx, w - 3, 5, 1);
+        // Hung right under the roof's front eave.
+        BuildingKit.hangLantern(ctx, 2, 6, 1);
+        BuildingKit.hangLantern(ctx, w - 3, 6, 1);
         // Quiet keeper bed tucked behind apse
         BuildingKit.placeBed(ctx, 2, 2, d - 2, Direction.EAST, Blocks.WHITE_BED);
         ctx.markers.workSpot = ctx.world(cx, 2, cz - 2);
@@ -564,9 +567,11 @@ public final class BuildingRecipes {
         }
         BuildingKit.buildHipRoof(ctx, 0, 0, w - 1, d - 1, 14, false);
         BuildingKit.hangLantern(ctx, w / 2, 13, 0);
-        BuildingKit.placeInteriorLadder(ctx, w - 2, d - 2, 1, 10, Direction.NORTH);
-        ctx.set(w - 2, 5, d - 2, Blocks.AIR.defaultBlockState());
-        ctx.set(w - 2, 10, d - 2, Blocks.AIR.defaultBlockState());
+        // The ladder climbs the inside corner of the narrower mid shaft, so its back is the shaft wall the whole way
+        // up; on the ground floor a timber post stands behind it. It used to replace the shaft's corner post and
+        // hang on nothing above the first floor.
+        for (int ly = 1; ly <= 4; ly++) ctx.set(w - 3, ly, d - 2, ctx.pal.frameLog());
+        BuildingKit.placeInteriorLadder(ctx, w - 3, d - 3, 1, 10, Direction.NORTH);
         ctx.markers.workSpot = ctx.world(w / 2, 1, -1);
     }
 
@@ -656,12 +661,13 @@ public final class BuildingRecipes {
 
         // Upstairs: 2-3 beds
         BuildingKit.placeInteriorLadder(ctx, 1, 3, 1, 5, Direction.EAST);
-        ctx.set(1, 5, 3, Blocks.AIR.defaultBlockState());
         BuildingKit.placeBed(ctx, 2, 6, d - 3, Direction.SOUTH, BuildingKit.randomBedColor(ctx.rng));
         BuildingKit.placeBed(ctx, w - 3, 6, d - 3, Direction.SOUTH, BuildingKit.randomBedColor(ctx.rng));
         if (w >= 10) {
             BuildingKit.placeBed(ctx, w - 3, 6, 3, Direction.NORTH, BuildingKit.randomBedColor(ctx.rng));
         }
+        // A writing desk against the back wall between the beds.
+        if (d >= 8) BuildingKit.placeDeskWithChair(ctx, w / 2, 6, d - 2, Direction.NORTH);
         BuildingKit.hangLantern(ctx, w / 2, 8, d / 2);
     }
 
@@ -724,7 +730,6 @@ public final class BuildingRecipes {
         BuildingKit.placeWindow(ctx, 2, 2, d - 1, Direction.SOUTH, true, false);
         BuildingKit.placeBed(ctx, 1, 6, d - 3, Direction.SOUTH, Blocks.WHITE_BED);
         BuildingKit.placeInteriorLadder(ctx, w - 2, d - 2, 1, 5, Direction.NORTH);
-        ctx.set(w - 2, 5, d - 2, Blocks.AIR.defaultBlockState());
         ctx.set(w / 2, 1, d / 2, Blocks.GRINDSTONE.defaultBlockState());
         ctx.set(2, 1, 2, Blocks.HAY_BLOCK.defaultBlockState());
         ctx.set(3, 1, 2, Blocks.BARREL.defaultBlockState());
@@ -771,8 +776,11 @@ public final class BuildingRecipes {
         BuildingKit.placeHearth(ctx, w - 2, 1, d - 2, Direction.NORTH);
         BuildingKit.placeBed(ctx, 1, 1, d - 3, Direction.SOUTH, Blocks.BLUE_BED);
         BuildingKit.placeTable(ctx, w / 2, 1, d / 2);
+        BuildingKit.placeArmchair(ctx, w / 2 - 1, 1, d / 2, Direction.EAST);
         ctx.set(1, 1, 2, Blocks.BOOKSHELF.defaultBlockState());
         ctx.set(1, 2, 2, Blocks.POTTED_FERN.defaultBlockState());
+        // Her writing desk under the front window, chair pulled up to it.
+        BuildingKit.placeDeskWithChair(ctx, 2, 1, 2, Direction.SOUTH);
         BuildingKit.placeWaypointStone(ctx, w - 2, 1, 2);
         BuildingKit.hangLantern(ctx, w / 2, 4, d / 2);
     }
@@ -997,15 +1005,24 @@ public final class BuildingRecipes {
             }
         }
         BuildingKit.buildHipRoof(ctx, tx0, tz0, tx1, tz1, 18, true);
-        ctx.set(w / 2, 15, (tz0 + tz1) / 2, Blocks.BELL.defaultBlockState());
+        // The bell hangs from a timber headstock across the belfry instead of standing on air.
+        int bz = (tz0 + tz1) / 2;
+        for (int lx = tx0 + 1; lx <= tx1 - 1; lx++) {
+            ctx.set(lx, 16, bz, BuildingKit.logAxis(ctx.pal.trimLog(), ctx.worldAxis(Direction.Axis.X)));
+        }
+        ctx.set(w / 2, 15, bz, Blocks.BELL.defaultBlockState()
+                .setValue(net.minecraft.world.level.block.BellBlock.ATTACHMENT,
+                        net.minecraft.world.level.block.state.properties.BellAttachType.CEILING)
+                .setValue(net.minecraft.world.level.block.BellBlock.FACING, ctx.worldDir(Direction.NORTH)));
 
         // Interior aisle, pews & sanctum altar
         for (int lz = 5; lz <= d - 5; lz++) {
             ctx.set(w / 2, 0, lz, Blocks.CYAN_CARPET.defaultBlockState());
             if (lz % 3 == 0 && lz < d - 7) {
                 for (int dx = 3; dx <= w / 2 - 2; dx++) {
-                    BuildingKit.placeChair(ctx, dx, 1, lz, Direction.NORTH);
-                    BuildingKit.placeChair(ctx, w - 1 - dx, 1, lz, Direction.NORTH);
+                    // Rows of chairs facing the altar at the back.
+                    BuildingKit.placeChair(ctx, dx, 1, lz, Direction.SOUTH);
+                    BuildingKit.placeChair(ctx, w - 1 - dx, 1, lz, Direction.SOUTH);
                 }
             }
         }
@@ -1271,10 +1288,11 @@ public final class BuildingRecipes {
         ctx.set(x1 - 2, 1, z1 - 2, Blocks.BOOKSHELF.defaultBlockState());
         ctx.set(x1 - 2, 2, z1 - 2, Blocks.BOOKSHELF.defaultBlockState());
         for (int lz = z0 + 3; lz <= z1 - 6; lz += 3) {
-            BuildingKit.placeChair(ctx, x0 + 3, 1, lz, Direction.EAST);
-            BuildingKit.placeChair(ctx, x0 + 3, 1, lz + 1, Direction.EAST);
-            BuildingKit.placeChair(ctx, x1 - 3, 1, lz, Direction.WEST);
-            BuildingKit.placeChair(ctx, x1 - 3, 1, lz + 1, Direction.WEST);
+            // Council seats along both sides, turned toward the speaker's dais at the back.
+            BuildingKit.placeChair(ctx, x0 + 3, 1, lz, Direction.SOUTH);
+            BuildingKit.placeChair(ctx, x0 + 4, 1, lz, Direction.SOUTH);
+            BuildingKit.placeChair(ctx, x1 - 3, 1, lz, Direction.SOUTH);
+            BuildingKit.placeChair(ctx, x1 - 4, 1, lz, Direction.SOUTH);
         }
         BuildingKit.hangLantern(ctx, domeCx, 8, domeCz);
         BuildingKit.hangLantern(ctx, x0 + 3, 8, z0 + 3);
@@ -1356,18 +1374,18 @@ public final class BuildingRecipes {
 
             // Furnish residential rooms with beds & tables on storeys 2..4
             if (s <= 3) {
-                BuildingKit.placeBed(ctx, 2, yFloor + 1, d - 3, Direction.SOUTH, BuildingKit.randomBedColor(ctx.rng));
+                // x = 3: the chimney rises through x = 2 at the back wall and used to wall over this bed's head.
+                BuildingKit.placeBed(ctx, 3, yFloor + 1, d - 3, Direction.SOUTH, BuildingKit.randomBedColor(ctx.rng));
                 BuildingKit.placeBed(ctx, w - 3, yFloor + 1, d - 3, Direction.SOUTH, BuildingKit.randomBedColor(ctx.rng));
                 BuildingKit.placeTable(ctx, w / 2, yFloor + 1, d / 2);
+                BuildingKit.placeChair(ctx, w / 2 - 1, yFloor + 1, d / 2, Direction.EAST);
+                BuildingKit.placeChair(ctx, w / 2 + 1, yFloor + 1, d / 2, Direction.WEST);
             }
         }
 
         // Continuous interior ladder connecting ground floor to top residential floor
         int topFloorY = (storeys - 1) * 4;
         BuildingKit.placeInteriorLadder(ctx, 1, d - 3, 1, topFloorY, Direction.EAST);
-        for (int s = 1; s < storeys; s++) {
-            ctx.set(1, s * 4, d - 3, Blocks.AIR.defaultBlockState());
-        }
 
         // Steep gable roof + front dormer + chimney
         int yRoof = storeys * 4;
@@ -1498,15 +1516,17 @@ public final class BuildingRecipes {
                 ctx.set(w / 2 + dx, 1, z1 - 3 + dz, ctx.pal.foundationAlt());
             }
         }
-        BuildingKit.placeChair(ctx, w / 2, 2, z1 - 4, Direction.SOUTH);
+        // The throne looks down the hall toward the entrance.
+        BuildingKit.placeArmchair(ctx, w / 2, 2, z1 - 4, Direction.NORTH);
         BuildingKit.hangLantern(ctx, w / 2, 11, d / 2);
         BuildingKit.hangLantern(ctx, w / 2 - 4, 11, d / 2);
         BuildingKit.hangLantern(ctx, w / 2 + 4, 11, d / 2);
         BuildingKit.placeWaypointStone(ctx, x0 + 2, 1, z0 + 2);
-        BuildingKit.placeBed(ctx, x0 + 2, 7, z1 - 3, Direction.SOUTH, Blocks.RED_BED);
-        BuildingKit.placeBed(ctx, x1 - 2, 7, z1 - 3, Direction.SOUTH, Blocks.BLUE_BED);
-        BuildingKit.placeBed(ctx, x0 + 2, 7, z0 + 3, Direction.SOUTH, Blocks.WHITE_BED);
-        BuildingKit.placeBed(ctx, x1 - 2, 7, z0 + 3, Direction.SOUTH, Blocks.WHITE_BED);
+        // Royal beds on the side galleries, clear of the corner towers (they used to sit inside the tower walls).
+        BuildingKit.placeBed(ctx, x0 + 2, 7, z1 - 6, Direction.NORTH, Blocks.RED_BED);
+        BuildingKit.placeBed(ctx, x1 - 2, 7, z1 - 6, Direction.NORTH, Blocks.BLUE_BED);
+        BuildingKit.placeBed(ctx, x0 + 2, 7, z0 + 5, Direction.SOUTH, Blocks.WHITE_BED);
+        BuildingKit.placeBed(ctx, x1 - 2, 7, z0 + 5, Direction.SOUTH, Blocks.WHITE_BED);
         ctx.markers.workSpot = ctx.world(w / 2, 1, z0 + 4);
     }
 

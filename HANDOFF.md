@@ -6988,3 +6988,25 @@ Jaime's first in-game screenshot: the chapter title and long entry names ran int
 **Remaining Recommendations**
 1. Owner picks the first build (proposed: the heavy hit recipe, 29b).
 2. Owner answers the seasons questions (length, real snow cover or tint only).
+
+
+### Session Log — 2026-12-19 (Claude for Russell: town building polish)
+
+**Context & Direction Check:** Russell found a shutter trapdoor right in front of a house door and stair-and-pressure-plate "chairs and tables", and asked to polish building details across the board. Station, halt, rail and subway code left alone (another thread owns it).
+
+**Changes Made**
+- New `civ/building/BuildingAudit` + `/pz town audit` (and `PZ_BUILDING_AUDIT=1 gradlew runServer -x downloadAssets`, which runs it at server start and stops): builds every non-transport `BuildingType` in every width/depth the planner rolls, facing north and east, 2 seeds each across the 4 palettes, one chunk piece at a time with no shape updates (like `SettlementStructurePieces`), on a flat pad high above spawn. Flags blocked or dead-end doorways, door drops, floating blocks (26-connected to the ground), blocks that can't survive or stand on air, windows by doors, unjoined or lone panes/fences, half beds and doors, ladders whose top rung has no step-off, and fittings (beds, doors, ladders, furniture, lanterns, pots, shutters) a later write replaced. Report in `logs/building_audit.txt`. First run: 2,100 findings.
+- `BuildingKit.BuildCtx.finish()`: a window filled in beside a door takes its shutters and planter down too (the trapdoor in Russell's screenshot was the shutter of a filled window on 7-8 wide townhouses and two-storey houses); small fittings in a doorway (inside or out, foot or head) are cleared; hanging lanterns with nothing above get a chain up to the first beam, roof course or floor within 8 blocks, or stand on the floor if none; dining tables are joined to each other.
+- `placeWindow`: shutters and planters go only on open air (they replaced porch posts and the porch lantern).
+- Furniture: `placeTable` = Dining Table, `placeChair` = Wooden Chair whose facing is the way the sitter looks (stairs had their backs to the tables), new `placeArmchair`, `placeDesk`, `placeDeskWithChair`. Temple pews and civic council seats face the altar/dais, the keep throne is an armchair; desks in townhouses, two-storey houses (upstairs), Ysolde's cottage (plus an armchair at her table) and apartment flats; chairs at tenement and apartment tables. `PerchFinder` seats NPCs on `SeatBlock` chairs and accepts `TableBlock` tavern tables.
+- Ladders: no more air rung in the floor hole (inn, townhouse, shop house, two-storey, watchtower, watermill, tenement); the inn ladder faces off the back wall; the watchtower ladder climbs the mid shaft's inside corner with a post behind it on the ground floor.
+- Shrine altar flowers in pots and eave lanterns under the roof; temple bell hangs from a headstock; keep royal beds moved out of the corner tower walls; tenement beds moved off the chimney column.
+
+**Verification Executed**
+- `gradlew build` passes. Headless `runServer` audit: 2,100 findings at the start, 0 after the fixes. Not seen in a game client.
+
+**Remaining Recommendations**
+1. Look in game at a 7-wide two-storey house door, the chained lanterns in single-storey houses, the chairs and joined tables, and an NPC sitting at the tavern.
+2. `AssociationBuilder` (Association office) is built by its own code and is not in the audit yet.
+3. "View windows" idea from the clip batch (DESIGN §29a row 6) is not done.
+

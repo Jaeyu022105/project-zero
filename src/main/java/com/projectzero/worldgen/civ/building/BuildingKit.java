@@ -45,6 +45,15 @@ import java.util.List;
 public final class BuildingKit {
     private BuildingKit() {}
 
+    /** Set by {@link BuildingAudit} while it builds: collects every fitting a later write replaced. */
+    static final ThreadLocal<List<String>> AUDIT_OVERWRITES = new ThreadLocal<>();
+
+    /** Older-style buildings, where a window never sits right beside a door (modern shopfronts keep theirs). */
+    public static boolean isOldStyle(BuildingType t) {
+        return !t.isTransportLot() && t != BuildingType.APARTMENT_BLOCK && t != BuildingType.OFFICE_BLOCK
+                && t != BuildingType.DEPARTMENT_STORE && t != BuildingType.SHOP_ROW && t != BuildingType.CLINIC;
+    }
+
     /** Collected interactive markers (beds, waypoint stones, workplaces) from a building lot. */
     public static final class LotMarkers {
         public final List<BlockPos> beds = new ArrayList<>();
@@ -75,9 +84,7 @@ public final class BuildingKit {
             this.rng = rng;
             this.flags = clip == null ? Block.UPDATE_ALL : Block.UPDATE_CLIENTS;
             this.markers = new LotMarkers();
-            BuildingType t = lot.type();
-            this.oldStyleLot = !t.isTransportLot() && t != BuildingType.APARTMENT_BLOCK && t != BuildingType.OFFICE_BLOCK
-                    && t != BuildingType.DEPARTMENT_STORE && t != BuildingType.SHOP_ROW && t != BuildingType.CLINIC;
+            this.oldStyleLot = isOldStyle(lot.type());
         }
 
         public BlockPos world(int lx, int ly, int lz) {
@@ -113,6 +120,14 @@ public final class BuildingKit {
         private final List<BlockPos> connectables = new ArrayList<>();
         /** Glass panes placed as windows: dropped in {@link #finish()} if a door ended up right beside one. */
         private final List<BlockPos> windows = new ArrayList<>();
+        /** The shutters and sill planter hung on each window, taken down with it when it is filled in. */
+        private final Map<BlockPos, List<BlockPos>> windowDecor = new HashMap<>();
+        /** Lower halves of every door the recipe placed, inside the clip box or not. */
+        private final List<BlockPos> doors = new ArrayList<>();
+        /** Hanging lanterns: hung from the rafters on a chain in {@link #finish()} when nothing is right above. */
+        private final List<BlockPos> hanging = new ArrayList<>();
+        /** Dining tables placed inside the clip box: joined to their neighbours in {@link #finish()}. */
+        private final List<BlockPos> tables = new ArrayList<>();
 
         public void set(int lx, int ly, int lz, BlockState state) {
             setWorld(world(lx, ly, lz), state);
@@ -120,8 +135,21 @@ public final class BuildingKit {
 
         public void setWorld(BlockPos p, BlockState state) {
             BlockPos key = p.immutable();
-            intended.put(key, state);
+            BlockState before = intended.put(key, state);
+            List<String> watch = AUDIT_OVERWRITES.get();
+            if (watch != null && before != null && before.getBlock() != state.getBlock() && isFitting(before)
+                    && (clip == null || clip.isInside(p))) {
+                watch.add(name(before) + " -> " + name(state) + " @" + key.toShortString());
+            }
+            if (state.getBlock() instanceof DoorBlock && state.getValue(DoorBlock.HALF) == DoubleBlockHalf.LOWER
+                    && !doors.contains(key)) {
+                doors.add(key);
+            }
+            if (state.getBlock() instanceof LanternBlock && state.getValue(LanternBlock.HANGING) && !hanging.contains(key)) {
+                hanging.add(key);
+            }
             if (clip != null && !clip.isInside(p)) return;
+            if (state.getBlock() instanceof com.projectzero.furniture.TableBlock) tables.add(key);
             level.setBlock(p, state, flags);
             if (state.getBlock() instanceof IronBarsBlock || state.getBlock() instanceof FenceBlock) {
                 connectables.add(key);
@@ -132,6 +160,20 @@ public final class BuildingKit {
         void markWindow(int lx, int ly, int lz) {
             BlockPos p = world(lx, ly, lz).immutable();
             if (!windows.contains(p)) windows.add(p);
+        }
+
+        /** What the recipe has put at a local spot so far, wherever the chunk border falls. */
+        BlockState plannedAt(int lx, int ly, int lz) {
+            return planned(world(lx, ly, lz).immutable());
+        }
+
+        void markWindowDecor(int wx, int wy, int wz, int lx, int ly, int lz) {
+            windowDecor.computeIfAbsent(world(wx, wy, wz).immutable(), k -> new ArrayList<>()).add(world(lx, ly, lz).immutable());
+        }
+
+        private void setPlanned(BlockPos p, BlockState state) {
+            intended.put(p, state);
+            if (clip == null || clip.isInside(p)) level.setBlock(p, state, flags);
         }
 
         private BlockState planned(BlockPos p) {
@@ -168,7 +210,14 @@ public final class BuildingKit {
                 intended.put(w, fill);
                 connectables.remove(w);
                 if (clip == null || clip.isInside(w)) level.setBlock(w, fill, flags);
+                // Its shutters and planter would hang on a plain wall, and one of them in the doorway.
+                for (BlockPos dp : windowDecor.getOrDefault(w, List.of())) {
+                    BlockState ds = intended.get(dp);
+                    if (ds != null && isDecor(ds)) setPlanned(dp, Blocks.AIR.defaultBlockState());
+                }
             }
+            clearDoorways();
+            hangOnChains();
             for (BlockPos p : connectables) {
                 BlockState s = level.getBlockState(p);
                 Block b = s.getBlock();
@@ -188,6 +237,100 @@ public final class BuildingKit {
                     }, c);
                 }
                 if (out != s) level.setBlock(p, out, flags);
+            }
+            for (BlockPos p : tables) {
+                BlockState s = level.getBlockState(p);
+                if (!(s.getBlock() instanceof com.projectzero.furniture.TableBlock)) continue;
+                BlockState out = s;
+                for (Direction d : Direction.Plane.HORIZONTAL) {
+                    boolean join = planned(p.relative(d)).getBlock() instanceof com.projectzero.furniture.TableBlock;
+                    out = out.setValue(switch (d) {
+                        case NORTH -> com.projectzero.furniture.TableBlock.NORTH;
+                        case SOUTH -> com.projectzero.furniture.TableBlock.SOUTH;
+                        case EAST -> com.projectzero.furniture.TableBlock.EAST;
+                        default -> com.projectzero.furniture.TableBlock.WEST;
+                    }, join);
+                }
+                if (out != s) level.setBlock(p, out, flags);
+            }
+        }
+
+        /**
+         * A lantern hung under an open roof or a tall ceiling hung in the air (owner playtest 2026-12-19). Run a
+         * chain up from it to the first beam, roof course or floor above, up to 8 blocks; with nothing in reach the
+         * lantern is set down on the floor under it instead.
+         */
+        private void hangOnChains() {
+            BlockState chain = Blocks.CHAIN.defaultBlockState();
+            for (BlockPos p : hanging) {
+                BlockState ls = intended.get(p);
+                if (ls == null || !(ls.getBlock() instanceof LanternBlock) || !ls.getValue(LanternBlock.HANGING)) continue;
+                int up = 1;
+                BlockState above = planned(p.above());
+                if (!above.isAir()) continue;
+                while (up <= 8 && planned(p.above(up)).isAir()) up++;
+                BlockState top = up <= 8 ? planned(p.above(up)) : Blocks.AIR.defaultBlockState();
+                if (up <= 8 && top.isFaceSturdy(level, p.above(up), Direction.DOWN, net.minecraft.world.level.block.SupportType.CENTER)
+                        || up <= 8 && (top.getBlock() instanceof StairBlock || top.getBlock() instanceof SlabBlock
+                        || top.getBlock() instanceof RotatedPillarBlock || top.is(Blocks.CHAIN))) {
+                    for (int k = 1; k < up; k++) setPlanned(p.above(k).immutable(), chain);
+                    continue;
+                }
+                // Nothing to hang from: stand it on the floor below.
+                setPlanned(p, Blocks.AIR.defaultBlockState());
+                for (int k = 1; k <= 8; k++) {
+                    BlockPos b = p.below(k);
+                    if (!planned(b).isAir()) {
+                        if (planned(b).isFaceSturdy(level, b, Direction.UP)) {
+                            setPlanned(b.above().immutable(), ls.setValue(LanternBlock.HANGING, false));
+                        }
+                        break;
+                    }
+                }
+            }
+        }
+
+        private static String name(BlockState s) {
+            return net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(s.getBlock()).getPath();
+        }
+
+        /** Pieces a later write should never silently replace: the audit lists it when one does. */
+        private static boolean isFitting(BlockState s) {
+            Block b = s.getBlock();
+            return isDecor(s) || b instanceof BedBlock || b instanceof DoorBlock
+                    || b instanceof net.minecraft.world.level.block.LadderBlock || b instanceof FenceBlock
+                    || s.is(ModBlocks.WAYPOINT_STONE.get()) || b instanceof CampfireBlock;
+        }
+
+        /** Small fittings that may be moved out of a doorway: shutters, planters, pots, furniture, props. */
+        private static boolean isDecor(BlockState s) {
+            Block b = s.getBlock();
+            return b instanceof TrapDoorBlock || b instanceof FlowerPotBlock || b instanceof LanternBlock
+                    || b instanceof net.minecraft.world.level.block.BarrelBlock
+                    || b instanceof net.minecraft.world.level.block.ChestBlock
+                    || b instanceof net.minecraft.world.level.block.FlowerBlock
+                    || b instanceof com.projectzero.furniture.SeatBlock
+                    || b instanceof com.projectzero.furniture.TableBlock
+                    || b instanceof com.projectzero.furniture.DeskBlock;
+        }
+
+        /**
+         * Nothing small stands in a doorway (owner playtest 2026-12-19: a shutter trapdoor right in front of a
+         * door). A shutter, planter, pot, chair or crate on the step in front of a door, or just inside it, at
+         * foot or head height is taken out. Walls and posts are left: the audit flags those for the recipe.
+         */
+        private void clearDoorways() {
+            for (BlockPos door : doors) {
+                BlockState ds = intended.get(door);
+                if (ds == null || !(ds.getBlock() instanceof DoorBlock)) continue;
+                Direction f = ds.getValue(DoorBlock.FACING);
+                for (Direction side : new Direction[]{f, f.getOpposite()}) {
+                    for (int dy = 0; dy <= 1; dy++) {
+                        BlockPos c = door.relative(side).above(dy).immutable();
+                        BlockState cs = planned(c);
+                        if (isDecor(cs)) setPlanned(c, Blocks.AIR.defaultBlockState());
+                    }
+                }
             }
         }
 
@@ -998,8 +1141,10 @@ public final class BuildingKit {
         if (flowerBox) {
             // A thin sill shelf under the window with a potted flower on it. The old box was a bare dirt cube with
             // a trapdoor a block out, which looked odd and floated on upper floors (owner playtest 2026-12-19).
-            BlockState here = ctx.get(ox, y - 1, oz);
-            if (here.isAir() || here.canBeReplaced()) {
+            // Only where both spots are open: a porch post or step already standing there wins.
+            if (open(ctx.plannedAt(ox, y - 1, oz)) && open(ctx.plannedAt(ox, y, oz))) {
+                ctx.markWindowDecor(lx, y, lz, ox, y - 1, oz);
+                ctx.markWindowDecor(lx, y, lz, ox, y, oz);
                 ctx.set(ox, y - 1, oz, ctx.pal.shutterTrapdoor().defaultBlockState()
                         .setValue(TrapDoorBlock.FACING, ctx.worldDir(outwardLocal.getOpposite()))
                         .setValue(TrapDoorBlock.HALF, Half.TOP)
@@ -1008,17 +1153,20 @@ public final class BuildingKit {
             }
         }
         if (shutters) {
-            Direction left = outwardLocal.getCounterClockWise();
-            Direction right = outwardLocal.getClockWise();
-            ctx.set(ox + left.getStepX(), y, oz + left.getStepZ(),
-                    ctx.pal.shutterTrapdoor().defaultBlockState()
-                            .setValue(TrapDoorBlock.FACING, ctx.worldDir(outwardLocal))
-                            .setValue(TrapDoorBlock.OPEN, true));
-            ctx.set(ox + right.getStepX(), y, oz + right.getStepZ(),
-                    ctx.pal.shutterTrapdoor().defaultBlockState()
-                            .setValue(TrapDoorBlock.FACING, ctx.worldDir(outwardLocal))
-                            .setValue(TrapDoorBlock.OPEN, true));
+            // Shutters hang only on open air: one used to replace a porch post or the porch lantern.
+            for (Direction side : new Direction[]{outwardLocal.getCounterClockWise(), outwardLocal.getClockWise()}) {
+                int sx = ox + side.getStepX(), sz = oz + side.getStepZ();
+                if (!open(ctx.plannedAt(sx, y, sz))) continue;
+                ctx.markWindowDecor(lx, y, lz, sx, y, sz);
+                ctx.set(sx, y, sz, ctx.pal.shutterTrapdoor().defaultBlockState()
+                        .setValue(TrapDoorBlock.FACING, ctx.worldDir(outwardLocal))
+                        .setValue(TrapDoorBlock.OPEN, true));
+            }
         }
+    }
+
+    private static boolean open(BlockState s) {
+        return s.isAir() || s.canBeReplaced() && s.getFluidState().isEmpty();
     }
 
     private static final Block[] POTTED = {Blocks.POTTED_POPPY, Blocks.POTTED_DANDELION, Blocks.POTTED_CORNFLOWER,
@@ -1090,13 +1238,33 @@ public final class BuildingKit {
         ctx.markers.beds.add(ctx.world(lx, y, lz).immutable());
     }
 
+    /** A dining table (joins with the table next to it into one long top; see {@link BuildCtx#finish()}). */
     public static void placeTable(BuildCtx ctx, int lx, int y, int lz) {
-        ctx.set(lx, y, lz, ctx.pal.fenceBlock().defaultBlockState());
-        ctx.set(lx, y + 1, lz, Blocks.OAK_PRESSURE_PLATE.defaultBlockState());
+        ctx.set(lx, y, lz, com.projectzero.registry.ModFurniture.DINING_TABLE.get().defaultBlockState());
     }
 
+    /** A wooden chair; {@code localFacing} is the way the sitter looks (toward the table, the altar, the street). */
     public static void placeChair(BuildCtx ctx, int lx, int y, int lz, Direction localFacing) {
-        ctx.set(lx, y, lz, stair(ctx.pal.roofStairsB(), ctx.worldDir(localFacing), Half.BOTTOM));
+        ctx.set(lx, y, lz, com.projectzero.registry.ModFurniture.WOODEN_CHAIR.get().defaultBlockState()
+                .setValue(HorizontalDirectionalBlock.FACING, ctx.worldDir(localFacing)));
+    }
+
+    /** A cushioned armchair; {@code localFacing} is the way the sitter looks. */
+    public static void placeArmchair(BuildCtx ctx, int lx, int y, int lz, Direction localFacing) {
+        ctx.set(lx, y, lz, com.projectzero.registry.ModFurniture.CUSHIONED_ARMCHAIR.get().defaultBlockState()
+                .setValue(HorizontalDirectionalBlock.FACING, ctx.worldDir(localFacing)));
+    }
+
+    /** A writing desk; {@code localFacing} is the side with the drawers, where the writer sits. */
+    public static void placeDesk(BuildCtx ctx, int lx, int y, int lz, Direction localFacing) {
+        ctx.set(lx, y, lz, com.projectzero.registry.ModFurniture.WRITING_DESK.get().defaultBlockState()
+                .setValue(com.projectzero.furniture.DeskBlock.FACING, ctx.worldDir(localFacing)));
+    }
+
+    /** A desk against a wall with a chair pulled up to it: {@code localFacing} points from the desk to the chair. */
+    public static void placeDeskWithChair(BuildCtx ctx, int lx, int y, int lz, Direction localFacing) {
+        placeDesk(ctx, lx, y, lz, localFacing);
+        placeChair(ctx, lx + localFacing.getStepX(), y, lz + localFacing.getStepZ(), localFacing.getOpposite());
     }
 
     public static void placeHearth(BuildCtx ctx, int lx, int y, int lz, Direction localOpenSide) {

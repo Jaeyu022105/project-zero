@@ -21,6 +21,11 @@ public final class TownEvents {
         ServerLevel overworld = event.getServer().overworld();
         if (overworld != null) {
             TownService.ensureSpawnTown(overworld);
+            // Dev check: PZ_BUILDING_AUDIT=1 gradlew runServer builds every house type, writes the report, stops.
+            if (System.getenv("PZ_BUILDING_AUDIT") != null) {
+                TownCommands.runAudit(overworld, overworld.getSharedSpawnPos());
+                event.getServer().halt(false);
+            }
         }
     }
 

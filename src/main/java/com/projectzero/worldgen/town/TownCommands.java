@@ -63,7 +63,9 @@ public final class TownCommands {
                                         })
                                         .executes(ctx -> tpTown(ctx.getSource(), StringArgumentType.getString(ctx, "name")))))
                         .then(Commands.literal("shed")
-                                .executes(ctx -> tpShed(ctx.getSource())))));
+                                .executes(ctx -> tpShed(ctx.getSource())))
+                        .then(Commands.literal("audit")
+                                .executes(ctx -> auditBuildings(ctx.getSource())))));
     }
 
     private static int planTown(CommandSourceStack src, int tierNum) {
@@ -179,5 +181,28 @@ public final class TownCommands {
         src.sendSuccess(() -> Component.literal("Returned to your starter shed (" + p.toShortString() + ").")
                 .withStyle(ChatFormatting.AQUA), false);
         return 1;
+    }
+
+    /** Builds every building type on a test pad in the sky above you and writes what looks wrong to logs/. */
+    private static int auditBuildings(CommandSourceStack src) {
+        String report = runAudit(src.getLevel(), BlockPos.containing(src.getPosition()));
+        String first = report.lines().findFirst().orElse("");
+        src.sendSuccess(() -> Component.literal(first + " (logs/building_audit.txt)").withStyle(ChatFormatting.GOLD), true);
+        return 1;
+    }
+
+    public static String runAudit(ServerLevel level, BlockPos at) {
+        long t0 = System.currentTimeMillis();
+        var findings = com.projectzero.worldgen.civ.building.BuildingAudit.run(level, at, 2);
+        String report = com.projectzero.worldgen.civ.building.BuildingAudit.report(findings);
+        try {
+            Path logFile = Path.of("logs", "building_audit.txt");
+            Files.createDirectories(logFile.getParent());
+            Files.writeString(logFile, report, StandardCharsets.UTF_8);
+        } catch (Exception e) {
+            ProjectZero.LOGGER.warn("Could not write building audit", e);
+        }
+        ProjectZero.LOGGER.info("Building audit done in {} ms: {}", System.currentTimeMillis() - t0, report.lines().findFirst().orElse(""));
+        return report;
     }
 }
