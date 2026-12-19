@@ -46,7 +46,20 @@ public enum BuildingType {
     OFFICE_BLOCK("office_block", "main_avenue", 13, 13, 0, false, 'o'),
     DEPARTMENT_STORE("department_store", "market_square", 21, 17, 0, false, '$'),
     SHOP_ROW("shop_row", "main_avenue", 17, 10, 3, true, 'r'),
-    CLINIC("clinic", "high_town", 15, 11, 6, false, '+');
+    CLINIC("clinic", "high_town", 15, 11, 6, false, '+'),
+    // Tier 2 market town (§16j): clock tower on the square, half-timber and brick row houses, alchemist
+    CLOCK_TOWER("clock_tower", "market_square", 11, 11, 0, false, 'Q'),
+    ROW_HOUSE("row_house", "residential", 9, 10, 3, true, 'b'),
+    ALCHEMIST_SHOP("alchemist_shop", "craft_square", 11, 9, 1, false, 'y'),
+    // Tier 3 city landmarks (§16j)
+    CITY_HALL("city_hall", "market_square", 29, 21, 0, false, 'Z'),
+    AUCTION_HOUSE("auction_house", "market_square", 23, 19, 0, false, '@'),
+    ARENA("arena", "outskirts", 41, 41, 0, false, '%'),
+    // Tier 4 modern capital (§16j)
+    SKYSCRAPER("skyscraper", "main_avenue", 19, 19, 0, false, '^'),
+    GRAND_HQ("grand_hq", "high_town", 27, 27, 0, false, '&'),
+    CATHEDRAL("cathedral", "temple_rise", 27, 47, 1, false, 't'),
+    RESEARCH_INSTITUTE("research_institute", "high_town", 25, 21, 0, false, 'i');
 
     private final String id;
     private final String defaultDistrict;
@@ -74,6 +87,26 @@ public enum BuildingType {
     public int bedSlots() { return bedSlots; }
     public boolean hasWaypoint() { return hasWaypoint; }
     public char mapChar() { return mapChar; }
+
+    /** Flat-roofed modern buildings (Tier 3-4): drawn in their own style, not the old-town window and pane pass. */
+    public boolean isModern() {
+        return switch (this) {
+            case APARTMENT_BLOCK, OFFICE_BLOCK, DEPARTMENT_STORE, SHOP_ROW, CLINIC, CITY_HALL, AUCTION_HOUSE, ARENA,
+                 SKYSCRAPER, GRAND_HQ, RESEARCH_INSTITUTE -> true;
+            default -> false;
+        };
+    }
+
+    /** How far above the lot floor this building may reach (the structure piece's clip box). */
+    public int heightAbove() {
+        return switch (this) {
+            case SKYSCRAPER -> 150;
+            case GRAND_HQ -> 196;
+            case CATHEDRAL -> 72;
+            case CLOCK_TOWER -> 50;
+            default -> 42;
+        };
+    }
 
     public boolean isTransportLot() {
         return this == TRAIN_HALT || this == TRAIN_STATION || this == SUBWAY_ENTRANCE || this == AIRPORT;

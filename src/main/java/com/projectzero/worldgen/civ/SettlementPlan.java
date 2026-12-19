@@ -121,7 +121,7 @@ public final class SettlementPlan {
             return new BoundingBox(
                     centerX - halfX, floorY - (type == BuildingType.SUBWAY_ENTRANCE
                             ? com.projectzero.worldgen.civ.building.SubwayStation.DEPTH + 4 : 12), centerZ - halfZ,
-                    centerX + halfX, floorY + 42, centerZ + halfZ);
+                    centerX + halfX, floorY + type.heightAbove(), centerZ + halfZ);
         }
 
         /** Converts local lot coordinates (lx in 0..width-1, ly >= 0, lz in 0..depth-1 where lz=0 is front) to world pos. */

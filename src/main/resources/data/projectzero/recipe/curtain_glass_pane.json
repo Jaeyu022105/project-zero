@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "GGG",
+    "GGG"
+  ],
+  "key": {
+    "G": {
+      "item": "projectzero:curtain_glass"
+    }
+  },
+  "result": {
+    "id": "projectzero:curtain_glass_pane",
+    "count": 16
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "axis=y": {
+      "model": "projectzero:block/neon_tube_red"
+    },
+    "axis=z": {
+      "model": "projectzero:block/neon_tube_red",
+      "x": 90
+    },
+    "axis=x": {
+      "model": "projectzero:block/neon_tube_red",
+      "x": 90,
+      "y": 90
+    }
+  }
+}

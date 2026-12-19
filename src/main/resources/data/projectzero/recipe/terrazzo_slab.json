@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "TTT"
+  ],
+  "key": {
+    "T": {
+      "item": "projectzero:terrazzo"
+    }
+  },
+  "result": {
+    "id": "projectzero:terrazzo_slab",
+    "count": 6
+  }
+}

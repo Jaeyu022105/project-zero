@@ -859,6 +859,15 @@ public final class SettlementTerrainBuilder {
             }
             return;
         }
+        if (tier == 2) {
+            // Tier 2 iron lamp post (§16j): a stone foot, a dark iron column and a lantern on a cap.
+            set(level, clip, ox, oy + 1, oz, Blocks.POLISHED_BLACKSTONE_WALL.defaultBlockState(), flags);
+            set(level, clip, ox, oy + 2, oz, Blocks.IRON_BARS.defaultBlockState(), flags);
+            set(level, clip, ox, oy + 3, oz, Blocks.IRON_BARS.defaultBlockState(), flags);
+            set(level, clip, ox, oy + 4, oz, Blocks.POLISHED_BLACKSTONE_SLAB.defaultBlockState(), flags);
+            set(level, clip, ox, oy + 5, oz, Blocks.LANTERN.defaultBlockState(), flags);
+            return;
+        }
         set(level, clip, ox, oy + 1, oz, pal.chimneyWall(), flags);
         set(level, clip, ox, oy + 2, oz, pal.fenceBlock().defaultBlockState(), flags);
         set(level, clip, ox, oy + 3, oz, pal.fenceBlock().defaultBlockState(), flags);

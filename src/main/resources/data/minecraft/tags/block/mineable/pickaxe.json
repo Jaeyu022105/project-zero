@@ -37,5 +37,12 @@
     "projectzero:street_light",
     "projectzero:subway_tile",
     "projectzero:subway_line_tile",
-    "projectzero:asphalt_slab"  ]
+    "projectzero:asphalt_slab",
+    "projectzero:brushed_steel",
+    "projectzero:steel_beam",
+    "projectzero:led_screen",
+    "projectzero:runway_marking",
+    "projectzero:terrazzo",
+    "projectzero:terrazzo_slab"
+  ]
 }

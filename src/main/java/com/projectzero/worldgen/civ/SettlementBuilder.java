@@ -516,9 +516,10 @@ public final class SettlementBuilder {
             case CARPENTER -> workplaces.get(TownJob.CARPENTER).add(spot);
             case TANNERY -> workplaces.get(TownJob.TANNER).add(spot);
             case STABLES -> workplaces.get(TownJob.STABLEHAND).add(spot);
-            case SHRINE, TEMPLE -> workplaces.get(TownJob.PRIEST).add(spot);
+            case SHRINE, TEMPLE, CATHEDRAL -> workplaces.get(TownJob.PRIEST).add(spot);
             case WATCHTOWER, GATE_TOWER, KEEP, GUILD_HALL -> workplaces.get(TownJob.GUARD).add(spot);
-            case MARKET_STALL, SHOP_HOUSE, SHOP_ROW, DEPARTMENT_STORE -> workplaces.get(TownJob.SHOPKEEP).add(spot);
+            case MARKET_STALL, SHOP_HOUSE, SHOP_ROW, DEPARTMENT_STORE, ALCHEMIST_SHOP, AUCTION_HOUSE ->
+                    workplaces.get(TownJob.SHOPKEEP).add(spot);
             case GRANARY, WAREHOUSE, QUAY, TRAIN_HALT, TRAIN_STATION, SUBWAY_ENTRANCE, AIRPORT ->
                     workplaces.get(TownJob.CARTER).add(spot);
             case FARMHOUSE_BARN, WATERMILL -> workplaces.get(TownJob.FARMER).add(spot);
@@ -641,6 +642,32 @@ public final class SettlementBuilder {
                 }
                 case OFFICE_BLOCK -> m.workSpot = lot.toWorld(w / 2, 1, d / 2 + 1);
                 case DEPARTMENT_STORE -> m.workSpot = lot.toWorld(w / 2, 1, d / 2);
+                // Tier 2 market town (MarketTownBuildings), Tier 3 landmarks, Tier 4 capital.
+                case ROW_HOUSE -> {
+                    m.beds.add(lot.toWorld(1, 6, d - 3));
+                    m.beds.add(lot.toWorld(1, 11, d - 3));
+                    m.commonRoomSpot = lot.toWorld(w / 2, 1, d / 2);
+                    m.workSpot = lot.frontDoorOutside();
+                }
+                case ALCHEMIST_SHOP -> {
+                    m.beds.add(lot.toWorld(1, 6, d - 3));
+                    m.workSpot = lot.toWorld(3, 1, 6);
+                }
+                case CLOCK_TOWER -> m.workSpot = lot.toWorld(w / 2, 1, d / 2);
+                case CITY_HALL -> m.workSpot = lot.toWorld(w / 2, 2, d - 3);
+                case AUCTION_HOUSE -> m.workSpot = lot.toWorld(w / 2, 2, d - 4);
+                case ARENA -> m.workSpot = lot.toWorld(w / 2, 1, Math.max(1, d / 2 - Math.max(8, Math.min(w, d) / 2 - 10) - 1));
+                case SKYSCRAPER -> {
+                    m.workSpot = lot.toWorld(w / 2, 1, d / 2 + 1);
+                    m.waypoints.add(lot.toWorld(w - 3, 1, d - 3));
+                }
+                case GRAND_HQ -> {
+                    m.workSpot = lot.toWorld(w / 2, 1, d - 6);
+                    m.waypoints.add(lot.toWorld(2, 1, d - 3));
+                    m.waypoints.add(lot.toWorld(w - 3, 1, d - 3));
+                }
+                case CATHEDRAL -> m.workSpot = lot.toWorld(w / 2, 2, d - 6);
+                case RESEARCH_INSTITUTE -> m.workSpot = lot.toWorld(w / 2, 1, d / 2 + 1);
                 default -> {
                     if (lot.type().bedSlots() > 0) m.beds.add(lot.toWorld(1, 1, d - 3));
                     m.workSpot = lot.frontDoorOutside();
@@ -677,6 +704,16 @@ public final class SettlementBuilder {
             case TRAIN_STATION -> "Train Station";
             case SUBWAY_ENTRANCE -> "Subway";
             case AIRPORT -> "Airport";
+            case CLOCK_TOWER -> "Clock Tower";
+            case ROW_HOUSE -> "Row House";
+            case ALCHEMIST_SHOP -> "Alchemist";
+            case CITY_HALL -> "City Hall";
+            case AUCTION_HOUSE -> "Auction House";
+            case ARENA -> "Arena";
+            case SKYSCRAPER -> "Tower";
+            case GRAND_HQ -> "Association Grand HQ";
+            case CATHEDRAL -> "Cathedral";
+            case RESEARCH_INSTITUTE -> "Mana Research Institute";
             default -> "Cottage";
         };
     }

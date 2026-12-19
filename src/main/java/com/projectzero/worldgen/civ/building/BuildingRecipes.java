@@ -68,12 +68,22 @@ public final class BuildingRecipes {
             case TRAIN_HALT -> buildTrainHaltLot(ctx);
             case TRAIN_STATION -> buildTrainStationLot(ctx);
             case SUBWAY_ENTRANCE -> SubwayStation.build(ctx);
-            case AIRPORT -> buildAirportLot(ctx);
+            case AIRPORT -> Airport.build(ctx);
             case APARTMENT_BLOCK -> ModernBuildings.apartmentBlock(ctx);
             case OFFICE_BLOCK -> ModernBuildings.officeBlock(ctx);
             case DEPARTMENT_STORE -> ModernBuildings.departmentStore(ctx);
             case SHOP_ROW -> ModernBuildings.shopRow(ctx);
             case CLINIC -> ModernBuildings.clinic(ctx);
+            case CLOCK_TOWER -> MarketTownBuildings.clockTower(ctx);
+            case ROW_HOUSE -> MarketTownBuildings.rowHouse(ctx);
+            case ALCHEMIST_SHOP -> MarketTownBuildings.alchemistShop(ctx);
+            case CITY_HALL -> CityLandmarks.cityHall(ctx);
+            case AUCTION_HOUSE -> CityLandmarks.auctionHouse(ctx);
+            case ARENA -> CityLandmarks.arena(ctx);
+            case SKYSCRAPER -> CapitalBuildings.skyscraper(ctx);
+            case GRAND_HQ -> CapitalBuildings.grandHq(ctx);
+            case CATHEDRAL -> CapitalBuildings.cathedral(ctx);
+            case RESEARCH_INSTITUTE -> CapitalBuildings.researchInstitute(ctx);
         }
         ctx.finish();
         return ctx.markers;
@@ -1851,57 +1861,4 @@ public final class BuildingRecipes {
         BuildingKit.placeLabelSign(ctx, w / 2, 1, 0, Direction.NORTH, "Subway Entrance", "(coming soon)");
     }
 
-    /**
-     * Tier 4 ONLY reserved Airport Field outside the walls (~160x48 or 120x40): fenced, graded gravel/stone
-     * runway strip with threshold markings and a sign (no planes, no NPCs, no stamped vertical pad).
-     * TODO(transport): replace placeholder strip with real airport &amp; planes when §16f air travel is built.
-     * TODO(claude-art): restyle runway markers, windsock, and terminal apron.
-     */
-    private static void buildAirportLot(BuildingKit.BuildCtx ctx) {
-        int w = ctx.lot.width();
-        int d = ctx.lot.depth();
-        // Graded terrain-conforming runway strip: gently place gravel/stone surface with <= 3-block fill + banked edges
-        for (int lz = 0; lz < d; lz++) {
-            for (int lx = 0; lx < w; lx++) {
-                BlockPos base = ctx.world(lx, 0, lz);
-                if (ctx.clip != null && !ctx.clip.isInside(base.getX(), base.getY(), base.getZ())) continue;
-
-                for (int ly = 1; ly <= 10; ly++) {
-                    BlockPos up = base.above(ly);
-                    if (ctx.clip != null && !ctx.clip.isInside(up)) continue;
-                    BlockState cur = ctx.level.getBlockState(up);
-                    if (!cur.isAir()) ctx.setWorld(up, Blocks.AIR.defaultBlockState());
-                }
-
-                boolean fence = lx == 0 || lx == w - 1 || lz == 0 || lz == d - 1;
-                boolean gate = lz == 0 && Math.abs(lx - w / 2) <= 3;
-                boolean centerStrip = Math.abs(lz - d / 2) <= 8;
-                boolean centerDash = (lz == d / 2) && (lx >= 6 && lx <= w - 7) && ((lx / 6) % 2 == 0);
-                boolean threshold = (lx == 4 || lx == w - 5) && centerStrip && (lz % 2 == 0);
-
-                BlockState surface;
-                if (centerDash || threshold) surface = Blocks.WHITE_CONCRETE.defaultBlockState();
-                else if (centerStrip) surface = Blocks.GRAVEL.defaultBlockState();
-                else if (fence) surface = ctx.pal.foundationMain();
-                else surface = Blocks.GRASS_BLOCK.defaultBlockState();
-
-                ctx.setWorld(base, surface);
-                // Short earth fill under surface so nothing floats (SettlementGrading smooths the outer ring)
-                for (int dy = -1; dy >= -4; dy--) {
-                    BlockPos down = base.offset(0, dy, 0);
-                    if (ctx.clip != null && !ctx.clip.isInside(down)) break;
-                    BlockState cur = ctx.level.getBlockState(down);
-                    if (!cur.canBeReplaced() && cur.getFluidState().isEmpty() && cur.isSolid()) break;
-                    ctx.setWorld(down, Blocks.DIRT.defaultBlockState());
-                }
-                if (fence && !gate) {
-                    ctx.setWorld(base.above(), ctx.pal.fenceBlock().defaultBlockState());
-                    if ((lx % 16 == 0 || lz % 16 == 0)) {
-                        ctx.setWorld(base.above(2), Blocks.LANTERN.defaultBlockState());
-                    }
-                }
-            }
-        }
-        BuildingKit.placeLabelSign(ctx, w / 2 + 4, 1, 0, Direction.NORTH, "Airport Field", "(coming soon)");
-    }
 }

@@ -2392,5 +2392,18 @@
   "block.projectzero.dining_table": "Dining Table",
   "block.projectzero.writing_desk": "Writing Desk",
   "block.projectzero.seat.occupied": "Someone is already sitting there",
-  "container.projectzero.writing_desk": "Writing Desk"
+  "container.projectzero.writing_desk": "Writing Desk",
+  "block.projectzero.curtain_glass": "Curtain Wall Glass",
+  "block.projectzero.curtain_glass_pane": "Curtain Wall Glass Pane",
+  "block.projectzero.brushed_steel": "Brushed Steel",
+  "block.projectzero.steel_beam": "Steel Beam",
+  "block.projectzero.led_screen": "LED Screen",
+  "block.projectzero.runway_marking": "Runway Marking",
+  "block.projectzero.terrazzo": "Terrazzo",
+  "block.projectzero.terrazzo_slab": "Terrazzo Slab",
+  "block.projectzero.neon_tube_red": "Red Neon Tube",
+  "block.projectzero.neon_tube_pink": "Pink Neon Tube",
+  "block.projectzero.neon_tube_cyan": "Cyan Neon Tube",
+  "block.projectzero.neon_tube_amber": "Amber Neon Tube",
+  "block.projectzero.neon_tube_violet": "Violet Neon Tube"
 }

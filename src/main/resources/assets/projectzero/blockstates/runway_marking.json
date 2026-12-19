@@ -1,0 +1,11 @@
+{
+  "variants": {
+    "axis=z": {
+      "model": "projectzero:block/runway_marking"
+    },
+    "axis=x": {
+      "model": "projectzero:block/runway_marking",
+      "y": 90
+    }
+  }
+}

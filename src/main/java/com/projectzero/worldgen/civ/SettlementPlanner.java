@@ -540,7 +540,7 @@ public final class SettlementPlanner {
         //     world axes inside the city, so buildings line the streets instead of scattering. Streets stop at water
         //     and where the ground is too steep, so hills keep their winding roads.
         List<int[]> gridStreets = new ArrayList<>(); // {axis (0 = runs along x), fixed coord, from, to}
-        if (tierNum == 3) {
+        if (tierNum >= 3) {
             int spacing = 40;
             int gridR = (int) (effectiveRadius * 0.74);
             for (int axis = 0; axis < 2; axis++) {
@@ -729,6 +729,11 @@ public final class SettlementPlanner {
                     templeX, templeZ, 17, 21, facingToward(templeX, templeZ, sqX, sqZ),
                     gridOriginX, gridOriginZ, gridSize, step, heights, water, tiles, mapOriginX, mapOriginZ, mapSize, rng, 28, false);
 
+            // Each tier's signature buildings (§16j), placed before the street fill so they get the best ground.
+            placeTierLandmarks(lots, occupiedBoxes, tier, tierNum, sqX, sqZ, squareR, effectiveRadius,
+                    mainDirX, mainDirZ, perpDirX, perpDirZ, craftCenterX, craftCenterZ, roadAnchors,
+                    gridOriginX, gridOriginZ, gridSize, step, heights, water, tiles, mapOriginX, mapOriginZ, mapSize, rng);
+
             // Tier 3–4 Harbour Quarter (stone quay promenade, timber piers + dock cranes, warehouses, fish market stalls; §15b)
             if (tierNum >= 3 && hasWaterNearby) {
                 int quaysPlaced = 0;
@@ -824,8 +829,9 @@ public final class SettlementPlanner {
 
         // 4d2. Tier 3-4 Tall Tenement Rows (4-5 storeys with ground-floor shops & corner turrets along main streets; §15b)
         if (tierNum >= 3) {
-            int tenementTarget = Math.min(tier.mixFor("tenement").roll(rng), tierNum == 3 ? 22 : 38);
-            if (tenementTarget <= 0) tenementTarget = tierNum == 3 ? 18 : 30;
+            // Tier 4 keeps a smaller old quarter round the royal heart; its streets are glass and steel (§16j).
+            int tenementTarget = Math.min(tier.mixFor("tenement").roll(rng), tierNum == 3 ? 22 : 16);
+            if (tenementTarget <= 0) tenementTarget = tierNum == 3 ? 18 : 12;
             List<BlockPos> tenementStreets = new ArrayList<>(roadAnchors);
             tenementStreets.addAll(resLanePoints);
             for (int i = 0; i < tenementTarget; i++) {
@@ -887,9 +893,10 @@ public final class SettlementPlanner {
             }
         }
 
-        // 4d4. Tier 3 street frontage: walk both sides of every grid street and line it with buildings shoulder to
-        //      shoulder, offices and shop rows near the centre, apartment blocks further out (§16j).
-        if (tierNum == 3) {
+        // 4d4. Tier 3-4 street frontage: walk both sides of every grid street and line it with buildings shoulder to
+        //      shoulder, offices and shop rows near the centre, apartment blocks further out (§16j). In the Tier 4
+        //      capital the centre is glass towers.
+        if (tierNum >= 3) {
             int cap = tier.maxBuildings();
             int before = lots.size(), tries = 0;
             for (int[] st : gridStreets) {
@@ -901,14 +908,19 @@ public final class SettlementPlanner {
                         double r = Math.hypot(sx - sqX, sz - sqZ) / Math.max(1.0, effectiveRadius);
                         BuildingType bt;
                         int roll = rng.nextInt(10);
-                        if (r < 0.38) bt = roll < 4 ? BuildingType.OFFICE_BLOCK : (roll < 8 ? BuildingType.SHOP_ROW : BuildingType.APARTMENT_BLOCK);
+                        if (tierNum == 4 && r < 0.34) bt = roll < 7 ? BuildingType.SKYSCRAPER : BuildingType.OFFICE_BLOCK;
+                        else if (tierNum == 4 && r < 0.55) bt = roll < 3 ? BuildingType.SKYSCRAPER
+                                : (roll < 6 ? BuildingType.OFFICE_BLOCK : BuildingType.SHOP_ROW);
+                        else if (r < 0.38) bt = roll < 4 ? BuildingType.OFFICE_BLOCK : (roll < 8 ? BuildingType.SHOP_ROW : BuildingType.APARTMENT_BLOCK);
                         else bt = roll < 3 ? BuildingType.SHOP_ROW : BuildingType.APARTMENT_BLOCK;
                         int w = switch (bt) {
+                            case SKYSCRAPER -> 17 + rng.nextInt(7);
                             case OFFICE_BLOCK -> 11 + rng.nextInt(5);
                             case SHOP_ROW -> 15 + rng.nextInt(3);
                             default -> 13 + rng.nextInt(4);
                         };
                         int d = switch (bt) {
+                            case SKYSCRAPER -> 17 + rng.nextInt(7);
                             case OFFICE_BLOCK -> 11 + rng.nextInt(4);
                             case SHOP_ROW -> 9 + rng.nextInt(2);
                             default -> 11 + rng.nextInt(3);
@@ -937,7 +949,7 @@ public final class SettlementPlanner {
                     }
                 }
             }
-            ProjectZero.LOGGER.debug("Tier 3 frontage: {} streets, {} tries, {} buildings", gridStreets.size(), tries, lots.size() - before);
+            ProjectZero.LOGGER.debug("Tier {} frontage: {} streets, {} tries, {} buildings", tierNum, gridStreets.size(), tries, lots.size() - before);
         }
 
         // 4e. Townhouses & Shop-Houses framing Market Square and main avenues
@@ -1116,7 +1128,13 @@ public final class SettlementPlanner {
             int d = 7 + rng.nextInt(3);
             BuildingType fillType = (safety % 3 == 0) ? BuildingType.TWO_STOREY_HOUSE
                     : (safety % 5 == 0 ? BuildingType.TOWNHOUSE : BuildingType.COTTAGE);
-            if (tierNum == 3) {
+            if (tierNum == 2) {
+                // Market towns fill out with half-timber and brick row houses (§16j).
+                fillType = (safety % 3 == 0) ? BuildingType.TWO_STOREY_HOUSE : BuildingType.ROW_HOUSE;
+                w = fillType == BuildingType.ROW_HOUSE ? 8 + rng.nextInt(3) : w;
+                d = fillType == BuildingType.ROW_HOUSE ? 10 + rng.nextInt(2) : d;
+            }
+            if (tierNum >= 3) {
                 // The mid-century city fills out with flats and shop rows, not cottages (§16j).
                 fillType = (safety % 3 == 0) ? BuildingType.SHOP_ROW : BuildingType.APARTMENT_BLOCK;
                 w = fillType == BuildingType.SHOP_ROW ? 15 + rng.nextInt(3) : 13 + rng.nextInt(4);
@@ -1928,10 +1946,13 @@ public final class SettlementPlanner {
         // 3. Airport strip: ONLY Tier 4, strictly OUTSIDE the walls! (160x48 -> 120x40 fallback -> logged drop)
         if (tierNum == 4) {
             int[][] sizes = {{160, 48}, {120, 40}};
-            double[] distOffsets = {effectiveRadius + 52, effectiveRadius + 78, effectiveRadius + 100};
+            double[] distOffsets = {effectiveRadius + 52, effectiveRadius + 78, effectiveRadius + 100, effectiveRadius + 130};
+            double r2 = Math.sqrt(0.5);
             double[][] dirs = {
                     {mainDirX, mainDirZ}, {-mainDirX, -mainDirZ},
-                    {perpDirX, perpDirZ}, {-perpDirX, -perpDirZ}
+                    {perpDirX, perpDirZ}, {-perpDirX, -perpDirZ},
+                    {(mainDirX + perpDirX) * r2, (mainDirZ + perpDirZ) * r2}, {(mainDirX - perpDirX) * r2, (mainDirZ - perpDirZ) * r2},
+                    {(-mainDirX + perpDirX) * r2, (-mainDirZ + perpDirZ) * r2}, {(-mainDirX - perpDirX) * r2, (-mainDirZ - perpDirZ) * r2}
             };
             SettlementPlan.BuildingLot airport = null;
             outer:
@@ -1955,6 +1976,121 @@ public final class SettlementPlanner {
             } else {
                 ProjectZero.LOGGER.info("Tier 4 airport reserved outside walls at {} ({}x{})",
                         airport.centerPos().toShortString(), airport.width(), airport.depth());
+            }
+        }
+    }
+
+    /**
+     * Signature buildings of each tier (DESIGN-DOCUMENT §16j). Tier 2: the clock tower on the square, the alchemist
+     * by the craft square and row houses along the avenues. Tier 3: City Hall and the auction house by the square,
+     * the arena out toward the edge. Tier 4 keeps those and adds the Association's Grand HQ by the square, the
+     * grand cathedral and the mana research institute.
+     */
+    private static void placeTierLandmarks(List<SettlementPlan.BuildingLot> lots, List<int[]> occupied,
+                                           CivilizationTier tier, int tierNum, int sqX, int sqZ, int squareR,
+                                           double effectiveRadius, double mainDirX, double mainDirZ,
+                                           double perpDirX, double perpDirZ, int craftCenterX, int craftCenterZ,
+                                           List<BlockPos> roadAnchors,
+                                           int gridOriginX, int gridOriginZ, int gridSize, int step, int[] heights,
+                                           boolean[] water, byte[] tiles, int mapOriginX, int mapOriginZ, int mapSize,
+                                           RandomSource rng) {
+        if (tierNum == 2) {
+            int tx = sqX + (int) Math.round(perpDirX * (squareR + 7));
+            int tz = sqZ + (int) Math.round(perpDirZ * (squareR + 7));
+            SettlementPlan.BuildingLot clock = tryPlaceLotNear(lots, occupied, BuildingType.CLOCK_TOWER, "market_square",
+                    tx, tz, 11, 11, facingToward(tx, tz, sqX, sqZ),
+                    gridOriginX, gridOriginZ, gridSize, step, heights, water, tiles, mapOriginX, mapOriginZ, mapSize, rng, 18, true);
+            if (clock == null) {
+                tryPlaceAlongRoad(lots, occupied, BuildingType.CLOCK_TOWER, "market_square", roadAnchors, sqX, sqZ, 11, 11,
+                        squareR + 2, (int) (effectiveRadius * 0.35),
+                        gridOriginX, gridOriginZ, gridSize, step, heights, water, tiles, mapOriginX, mapOriginZ, mapSize, rng);
+            }
+            int alchemists = Math.max(1, tier.mixFor("alchemist_shop").roll(rng));
+            for (int i = 0; i < alchemists; i++) {
+                tryPlaceAlongRoad(lots, occupied, BuildingType.ALCHEMIST_SHOP, "craft_square", roadAnchors,
+                        craftCenterX, craftCenterZ, 11, 9, 10, (int) (effectiveRadius * 0.6),
+                        gridOriginX, gridOriginZ, gridSize, step, heights, water, tiles, mapOriginX, mapOriginZ, mapSize, rng);
+            }
+            int rows = tier.mixFor("row_house").roll(rng);
+            for (int i = 0; i < rows; i++) {
+                tryPlaceAlongRoad(lots, occupied, BuildingType.ROW_HOUSE, "main_avenue", roadAnchors, sqX, sqZ,
+                        8 + rng.nextInt(3), 10 + rng.nextInt(2), squareR + 6, (int) (effectiveRadius * 0.7),
+                        gridOriginX, gridOriginZ, gridSize, step, heights, water, tiles, mapOriginX, mapOriginZ, mapSize, rng);
+            }
+            return;
+        }
+        if (tierNum < 3) return;
+
+        // City Hall faces the square from one side, the auction house from the other.
+        for (int side = -1; side <= 1; side += 2) {
+            BuildingType bt = side < 0 ? BuildingType.CITY_HALL : BuildingType.AUCTION_HOUSE;
+            if (tierNum == 4 && bt == BuildingType.CITY_HALL) bt = BuildingType.GRAND_HQ; // the capital's seat is the HQ
+            int w = bt == BuildingType.AUCTION_HOUSE ? 23 : bt == BuildingType.GRAND_HQ ? 27 : 29;
+            int d = bt == BuildingType.AUCTION_HOUSE ? 19 : bt == BuildingType.GRAND_HQ ? 27 : 21;
+            int off = squareR + 4 + d / 2;
+            int bx = sqX + (int) Math.round(side * perpDirX * off);
+            int bz = sqZ + (int) Math.round(side * perpDirZ * off);
+            SettlementPlan.BuildingLot lot = tryPlaceLotNear(lots, occupied, bt, "market_square",
+                    bx, bz, w, d, facingToward(bx, bz, sqX, sqZ),
+                    gridOriginX, gridOriginZ, gridSize, step, heights, water, tiles, mapOriginX, mapOriginZ, mapSize, rng, 30, false);
+            if (lot == null) {
+                lot = tryPlaceAlongRoad(lots, occupied, bt, "market_square", roadAnchors, sqX, sqZ, w, d,
+                        squareR + 4, (int) (effectiveRadius * 0.45),
+                        gridOriginX, gridOriginZ, gridSize, step, heights, water, tiles, mapOriginX, mapOriginZ, mapSize, rng);
+            }
+            if (lot == null && (bt == BuildingType.GRAND_HQ || bt == BuildingType.CITY_HALL)) {
+                // The seat of the city (City Hall, or the Grand HQ in the capital) is never skipped.
+                lot = forcePlaceLot(lots, occupied, bt, "market_square", bx, bz, w, d, facingToward(bx, bz, sqX, sqZ),
+                        gridOriginX, gridOriginZ, gridSize, step, heights, water, tiles, mapOriginX, mapOriginZ, mapSize, rng);
+            }
+            if (lot == null) ProjectZero.LOGGER.info("Tier {} {} skipped near ({}, {}): no flat {}x{} spot", tierNum, bt.id(), sqX, sqZ, w, d);
+        }
+        // The arena out toward the edge.
+        boolean arena = false;
+        for (int k = 0; k < 16 && !arena; k++) {
+            double ang = k * Math.PI / 4 + 0.6;
+            double frac = k < 8 ? 0.55 : 0.4;
+            double dx = mainDirX * Math.cos(ang) - mainDirZ * Math.sin(ang);
+            double dz = mainDirX * Math.sin(ang) + mainDirZ * Math.cos(ang);
+            int ax = sqX + (int) Math.round(dx * effectiveRadius * frac);
+            int az = sqZ + (int) Math.round(dz * effectiveRadius * frac);
+            arena = tryPlaceLotNear(lots, occupied, BuildingType.ARENA, "outskirts", ax, az, 41, 41, facingToward(ax, az, sqX, sqZ),
+                    gridOriginX, gridOriginZ, gridSize, step, heights, water, tiles, mapOriginX, mapOriginZ, mapSize, rng, 30, false) != null;
+        }
+        if (!arena) ProjectZero.LOGGER.info("Tier {} arena skipped near ({}, {}): no flat 41x41 spot", tierNum, sqX, sqZ);
+        if (tierNum < 4) return;
+        // Downtown: a cluster of glass towers round the square and along the main avenues (§16j, "big scale").
+        int towers = Math.min(40, tier.mixFor("skyscraper").roll(rng)), placed = 0;
+        for (int i = 0; i < towers * 3 && placed < towers; i++) {
+            int tw = 15 + rng.nextInt(7), td = 15 + rng.nextInt(7);
+            if (tryPlaceAlongRoad(lots, occupied, BuildingType.SKYSCRAPER, "main_avenue", roadAnchors, sqX, sqZ, tw, td,
+                    squareR + 6, (int) (effectiveRadius * (0.30 + 0.25 * i / Math.max(1, towers * 3))),
+                    gridOriginX, gridOriginZ, gridSize, step, heights, water, tiles, mapOriginX, mapOriginZ, mapSize, rng) != null) {
+                placed++;
+            }
+        }
+        ProjectZero.LOGGER.info("Tier 4 downtown: {} of {} towers placed", placed, towers);
+        // Capital: cathedral and the research institute; City Hall moves out of the square.
+        int[][] spots = {
+                {(int) Math.round(mainDirX * effectiveRadius * 0.30), (int) Math.round(mainDirZ * effectiveRadius * 0.30)},
+                {(int) Math.round(-mainDirX * effectiveRadius * 0.30), (int) Math.round(-mainDirZ * effectiveRadius * 0.30)},
+                {(int) Math.round((perpDirX + mainDirX) * effectiveRadius * 0.25), (int) Math.round((perpDirZ + mainDirZ) * effectiveRadius * 0.25)}};
+        BuildingType[] capital = {BuildingType.CATHEDRAL, BuildingType.RESEARCH_INSTITUTE, BuildingType.CITY_HALL};
+        int[][] sizes = {{27, 47}, {25, 21}, {29, 21}};
+        for (int i = 0; i < capital.length; i++) {
+            int cx = sqX + spots[i][0], cz = sqZ + spots[i][1];
+            if (tryPlaceLotNear(lots, occupied, capital[i], capital[i].defaultDistrict(), cx, cz, sizes[i][0], sizes[i][1],
+                    facingToward(cx, cz, sqX, sqZ),
+                    gridOriginX, gridOriginZ, gridSize, step, heights, water, tiles, mapOriginX, mapOriginZ, mapSize, rng, 40, false) == null) {
+                SettlementPlan.BuildingLot lot = tryPlaceAlongRoad(lots, occupied, capital[i], capital[i].defaultDistrict(), roadAnchors, sqX, sqZ,
+                        sizes[i][0], sizes[i][1], squareR + 8, (int) (effectiveRadius * 0.6),
+                        gridOriginX, gridOriginZ, gridSize, step, heights, water, tiles, mapOriginX, mapOriginZ, mapSize, rng);
+                if (lot == null && capital[i] != BuildingType.CITY_HALL) {
+                    lot = forcePlaceLot(lots, occupied, capital[i], capital[i].defaultDistrict(), cx, cz, sizes[i][0], sizes[i][1],
+                            facingToward(cx, cz, sqX, sqZ),
+                            gridOriginX, gridOriginZ, gridSize, step, heights, water, tiles, mapOriginX, mapOriginZ, mapSize, rng);
+                }
+                if (lot == null) ProjectZero.LOGGER.info("Tier 4 {} skipped near ({}, {})", capital[i].id(), sqX, sqZ);
             }
         }
     }
@@ -1991,7 +2127,7 @@ public final class SettlementPlanner {
                 samples++;
             }
         }
-        if (samples == 0 || maxH - minH > 10) return null;
+        if (samples == 0 || maxH - minH > 18) return null; // Airport.grade cuts and fills the field level
         int floorY = (int) Math.round((double) sumH / samples);
         if (floorY < TownRules.MIN_SURFACE_Y || floorY > TownRules.MAX_SURFACE_Y + 34) return null;
 
@@ -2405,8 +2541,10 @@ public final class SettlementPlanner {
                 : (type == BuildingType.KEEP || type == BuildingType.ASSOCIATION_OFFICE
                         || type == BuildingType.TEMPLE || type == BuildingType.TENEMENT
                         || type == BuildingType.TRAIN_STATION || type == BuildingType.TRAIN_HALT) ? 6
-                : (type == BuildingType.APARTMENT_BLOCK || type == BuildingType.OFFICE_BLOCK || type == BuildingType.SHOP_ROW
-                        || type == BuildingType.CLINIC || type == BuildingType.DEPARTMENT_STORE) ? 8 : 5);
+                : (type == BuildingType.SKYSCRAPER || type == BuildingType.GRAND_HQ) ? 12
+                : type == BuildingType.ARENA ? 14
+                : type == BuildingType.CATHEDRAL ? 10
+                : (type.isModern() || type == BuildingType.CLOCK_TOWER) ? 8 : 5);
         if (delta > maxAllowedSlope) return null;
         if (medianH < TownRules.MIN_SURFACE_Y || medianH > TownRules.MAX_SURFACE_Y + 34) return null;
 

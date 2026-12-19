@@ -40,6 +40,7 @@ public final class ProjectZero {
         ModDataComponents.DATA_COMPONENTS.register(modBus);
         com.projectzero.registry.ModNature.init();
         com.projectzero.registry.ModCity.init();
+        com.projectzero.registry.ModSkyline.init();
         com.projectzero.registry.ModFurniture.init();
         com.projectzero.registry.ModMaterials.init();
         ModBlocks.BLOCKS.register(modBus);

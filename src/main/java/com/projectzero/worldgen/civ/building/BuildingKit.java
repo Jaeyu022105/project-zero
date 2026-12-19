@@ -50,8 +50,7 @@ public final class BuildingKit {
 
     /** Older-style buildings, where a window never sits right beside a door (modern shopfronts keep theirs). */
     public static boolean isOldStyle(BuildingType t) {
-        return !t.isTransportLot() && t != BuildingType.APARTMENT_BLOCK && t != BuildingType.OFFICE_BLOCK
-                && t != BuildingType.DEPARTMENT_STORE && t != BuildingType.SHOP_ROW && t != BuildingType.CLINIC;
+        return !t.isTransportLot() && !t.isModern();
     }
 
     /** Collected interactive markers (beds, waypoint stones, workplaces) from a building lot. */

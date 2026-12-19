@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column",
+  "textures": {
+    "end": "projectzero:block/steel_beam_end",
+    "side": "projectzero:block/steel_beam"
+  }
+}

@@ -1,6 +1,8 @@
 {
   "replace": false,
   "values": [
-    "projectzero:ancient_gate_stone"
+    "projectzero:ancient_gate_stone",
+    "projectzero:brushed_steel",
+    "projectzero:steel_beam"
   ]
 }
