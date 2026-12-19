@@ -1693,6 +1693,20 @@ The owner sent ten short clips (Blender scene breakdowns and two game builds). C
 
 ### 28b. The bosses
 
+**Scale: big, like the giants** (owner 2026-12-19: keep the scaling big). Every boss and guardian here is built at giant scale (§25, `GiantRules`; the Skyridge Colossus is ~19.5 blocks tall), so the player is tiny next to it, as in the clips (the tiger fills the sky above a lone walker). Arenas and lairs are sized to fit (world bosses 80–150 blocks, §16i). Sizes are targets for the models; numbers go in each boss's rules class.
+
+| Creature | Size (blocks) |
+|---|---|
+| Aurieth | ~16 tall, wingspan ~44; her stone hands ~10 long each; the Unclaimed Blade ~12 long while she holds it (player-sized once claimed) |
+| The Bound Veilkeeper | ~20 tall; the clock ring ~48 across, each ring sword ~14 long |
+| Yaresh, the Dirge Crown | ~14 tall, lute ~11 long; hair and smoke trail to ~30 |
+| The Suspended Saint | ~28 tall, wingspan ~56; hangs 40–80 above the street in phases 1–2 |
+| The Index (Spilled Stacks warden) | ~12 tall, a swarm of books that spreads to ~25 across |
+| The Moss-Shell Sleeper | shell ~48 long and ~20 high, head ~10 across |
+| The Lanternwhale | ~80 long (calf ~20) |
+| Hoarfang | ~32 at the shoulder, ~90 long with the tail; his head alone is wider than the causeway |
+| When called as a guardian | the same size, but it appears for its move and leaves, so it never has to fit a room |
+
 All use the enemy attack framework (`combat/enemy/`, five phases, JSON attacks, parry and poise), the arena rules (§23a, §26e) and the no-overlay rule: tells are pose and sound only. Every one ships with full animation sets (AGENTS.md §4b) and a blood type.
 
 **Aurieth, Keeper of the Unclaimed Blade** (Continent 2 world boss, one of its 3–5; kind Spirit; weak Hex, Blunt / resists Sun, Slash). *From clip 7; changed:* the clip's figure is a nude winged woman; ours is a robed, faceless Veilkeeper with six wings of **beaten-gold blades** instead of feathers and a broken halo of light, and the "hands" are her own summoned stone hands, not a giant's.
