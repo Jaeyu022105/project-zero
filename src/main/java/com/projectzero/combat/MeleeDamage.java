@@ -140,15 +140,17 @@ public final class MeleeDamage {
             PoiseService.damagePoise(target, poiseDmg, attacker);
         }
 
-        // 8. Layered hit feel (Task 5): hitstop freeze, white flash, directional sparks, flinch.
-        // TODO(claude-art): victim mob-agnostic flinch visual currently uses hurt tilt + HIT_FLASH jitter.
-        if (guarded) {
-            HitJuice.meleeImpact(attacker, target, weight, true);
+        // 8. Layered hit feel (Task 5, §29b heavy hit recipe): flinch + hitstop freeze, flash and rim,
+        // blood, sparks with the edge smear. Each layer can be switched off with /pz feel layers.
+        boolean reaction = com.projectzero.combat.hit.HitFeelLayers.on(attacker,
+                com.projectzero.combat.hit.HitFeelLayers.REACTION);
+        if (guarded || !reaction) {
+            HitJuice.meleeImpact(attacker, target, weight, guarded, weapon, wc, move);
             target.setDeltaMovement(postKnockbackVel);
             target.hasImpulse = true;
             target.hurtMarked = true;
         } else {
-            HitJuice.meleeImpact(attacker, target, weight, false);
+            HitJuice.meleeImpact(attacker, target, weight, false, weapon, wc, move);
             HitstopService.freeze(target, weight.stop, postKnockbackVel);
         }
 

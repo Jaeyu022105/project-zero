@@ -1905,7 +1905,9 @@ Several threads already own some of this ground, so items marked **→ route** a
 | 7 | A bull-headed brute in a dark pillared maze; a door key item, a "9/10" counter, three glyph lamps over a sealed door, a boss bar with phase pips, a red charge lane on the floor, and a "TAP SPACE — BREAK THE FALL" prompt after a throw | **The Turning Halls** gate and **Old Ironbrow** | gates (§9), bosses (§10) | this section (29g), bosses thread to model |
 | 8 | A town under snow with a "season changes in 00:05, spring is coming" notice, then the same town in spring: lotus pond, pavilion, blossom, harbour | **Seasons** | a new world system | this section (29h) |
 
-### 29b. The heavy hit recipe (clip 2)
+### 29b. The heavy hit recipe (clip 2) **[Built 2026-12-19, compiled, not yet seen in game]**
+
+Built in `skills/HitJuice` (`meleeImpact` with the weapon, its class and the move; `Rim`; smear; falling embers or chips), `client/HitFeelRenderer` (flinch tilt, step back and knee dip about the feet, hot or dusty rim tick), a new `FLINCH` visual kind (appended to `ClientSkillVisuals.Kind`), `client/EnemyReactions` (blood layer gate) and `combat/hit/HitFeelLayers` (`/pz feel layers <digits|all|none>`, per player, not saved). Skill hits flinch too, with no rim. Flinch and flash follow the `hitFlash` client option.
 
 The clip adds one layer at a time to the same axe swing and shows how each one sells weight. We already have most layers (`HitJuice.meleeImpact`: hitstop, white flash, sparks, camera shake; §10 blood types). What we take is the **order and the balance**, plus the two layers we lack.
 

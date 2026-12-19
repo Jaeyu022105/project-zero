@@ -7027,3 +7027,21 @@ Jaime's first in-game screenshot: the chapter title and long entry names ran int
 
 **Next:** Russell chose a real-terrain ride (decision 2026-12-19): replace the block-display scenery in `TrainRide` with a moving train through real generated land. Still open: fare for the first ride (asked, no answer).
 
+
+
+### Session Log — 2026-12-19 (Claude for Russell: the heavy hit recipe, §29b)
+
+**Context & Direction Check:** Russell picked the heavy hit recipe as the first build from the second clip batch. It builds on the existing layered melee feel (§26a Task 5).
+
+**Changes Made**
+- `skills/HitJuice`: `meleeImpact(attacker, target, weight, guarded, weapon, weaponClass, move)` (the old 4-argument form still works); every hit sends a `FLINCH` visual first (packed hit yaw, weight, rim, boss flag and which layers are off); heavy and finisher hits from cutting classes get a `HOT` rim and ember shards, blunt classes (fist, hammer, gauntlet, staff, wand, tool) a `DUST` rim and grit chips; a tapered streak smear along the edge path (upright for overheads, cleaves and plunges, along the thrust for `LINE` moves, a tilted sweep otherwise) in the weapon material's colour from its item id (`edgeColor`). Skill `impact` calls flinch too (no rim).
+- `combat/hit/HitFeelLayers` + `/pz feel layers [digits|all|none]` (op, per player, not saved): 1 reaction + hitstop, 2 flash + rim + camera shake, 3 blood, 4 sparks + smear + debris. Registered from `PoiseEvents`, cleared on server stop.
+- `combat/MeleeDamage`: passes weapon, class and move; with layer 1 off, no `HitstopService` freeze (knockback applied at once).
+- `client/ClientSkillVisuals.Kind.FLINCH` (appended last). `client/HitFeelRenderer`: flinch tips the body away from the blow about the feet (5/10/15 degrees, a 0.03/0.10/0.16 step back, a knee dip on heavy hits; bosses at 35%), snaps in over 2 ticks, holds through the hitstop, settles over 7 ticks; the tick after the white flash shows the rim (hot: hurt-red drawn full-bright with a warm tint; dust: pale grey wash). `client/EnemyReactions`: no hurt spray when the hitter turned blood off.
+
+**Verification Executed**
+- `gradlew compileJava --no-daemon` on the owner PC (Java 21 from the Minecraft runtime, on top of 10048a2): passed, no new warnings. Not seen in a game client.
+
+**Remaining Recommendations**
+1. In game: hit a zombie with an axe (heavy) and a hammer, then `/pz feel layers 1`, `12`, `123`, `all` to feel each layer. Check the flinch on a boss stays small and the smear reads at a glance.
+2. Tune `TILT`/`STEP`/`DIP` in `HitFeelRenderer` and the smear length in `HitJuice.smear` after a look.

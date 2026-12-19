@@ -91,10 +91,12 @@ public final class PoiseEvents {
         PoiseService.clearAll();
         ParryableAttack.clearAll();
         ParryService.clearAll();
+        com.projectzero.combat.hit.HitFeelLayers.clearAll();
     }
 
     @SubscribeEvent
     public static void onRegisterCommands(RegisterCommandsEvent event) {
         PoiseCommands.register(event.getDispatcher());
+        com.projectzero.combat.hit.HitFeelLayers.register(event.getDispatcher());
     }
 }

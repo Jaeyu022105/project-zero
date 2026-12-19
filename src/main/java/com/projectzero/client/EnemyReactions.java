@@ -93,6 +93,7 @@ public final class EnemyReactions {
             if (!hurtNow && !diedNow) continue;
             Blood blood = bloodOf(e);
             if (blood.gore && !gore) continue;
+            if (hurtNow && !diedNow && HitFeelRenderer.bloodOff(e.getId())) continue;
             spray(level, e, blood, diedNow);
         }
         for (ClientSkillVisuals.Visual v : ClientSkillVisuals.active()) {

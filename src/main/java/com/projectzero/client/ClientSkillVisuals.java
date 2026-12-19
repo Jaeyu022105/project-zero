@@ -36,7 +36,12 @@ public final class ClientSkillVisuals {
         /** Keep the local player's sprint state active right after a run-slash (no flicker). */
         SPRINT_KEEP,
         /** Freeze the entity's active ANIM pose timer for a few ticks (melee hitstop). */
-        HITSTOP;
+        HITSTOP,
+        /**
+         * Whole-body flinch away from a hit (§29b); rgb packs the hit yaw, weight, rim and which hit
+         * feel layers are off (see {@code HitJuice.flinchBits}). Appended: the ordinal goes over the network.
+         */
+        FLINCH;
 
         public static Kind byId(int id) {
             Kind[] all = values();
@@ -78,7 +83,7 @@ public final class ClientSkillVisuals {
             return null;
         }
         // One bubble per entity: a recast refreshes it.
-        if (k == Kind.BUBBLE || k == Kind.HIT_FLASH || k == Kind.SHAKE || k == Kind.PUNCH || k == Kind.ANIM || k == Kind.MARK || k == Kind.TAG || k == Kind.HITSTOP)
+        if (k == Kind.BUBBLE || k == Kind.HIT_FLASH || k == Kind.SHAKE || k == Kind.PUNCH || k == Kind.ANIM || k == Kind.MARK || k == Kind.TAG || k == Kind.HITSTOP || k == Kind.FLINCH)
             ACTIVE.removeIf(v -> v.entityId == entityId && v.kind == k);
         Visual v = new Visual(entityId, k, rgb, ticks);
         ACTIVE.add(v);
