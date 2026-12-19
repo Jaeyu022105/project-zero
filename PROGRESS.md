@@ -243,3 +243,4 @@ Additions and changes to the plan, newest last. One line each, with the design d
 - 2026-12-19: Owner: the size ladder is a default, not a cap; size follows power scaling (like Solo Leveling), so top-of-the-power-scale bosses can be hill-sized (30–100+), set case by case (§17d).
 - 2026-12-19: Owner: angels and devils are rival factions (§16h): standing with one costs standing with the other (new `rivals` field in faction JSON), top rewards go to whoever commits, towers stay open to both sides.
 - 2026-12-19: Owner: hidden guardians bind only to summoner jobs (§28c); others who pass a test keep the token until they become a summoner.
+- 2026-12-19: Owner: each hidden guardian has one holder per server, like Monarch authority (§28c): passed down to a summoner heir, or lost on binding another, rerolling out of summoner or 30 real days offline.

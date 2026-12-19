@@ -1835,6 +1835,7 @@ All use the enemy attack framework (`combat/enemy/`, five phases, JSON attacks, 
 
 A new companion kind next to `SUMMON` and `PET` (§13): **`GUARDIAN`**. A guardian is a great creature sleeping somewhere in the world. It is never fought or raised; the player earns it by passing its test of conduct.
 - **Who: summoner jobs only** (owner 2026-12-19, to keep it unique): Summoner, Beastcaller, Gravewarden and the other summoner-type jobs, with their advanced and Monarch forms (§5, §13). Anyone can take a guardian's test, but a non-summoner who passes only gets the token (the shell scale, the cloud fang...); the guardian answers the call once its holder becomes a summoner (for example after an Awakening Stone reroll, §6). One guardian bound at a time; binding a new one releases the old one back to its home.
+- **One holder per server** (owner 2026-12-19, like Monarch authority, §24c). Each guardian answers one player on the whole server. While it is held, its test still runs for others, but at the end the guardian refuses them ("already bound") and nobody else can earn its token. It changes hands only when it is **passed down** (the holder names an heir through a System window; the heir must be a summoner who has passed its test), or **lost**: the holder binds another guardian, rerolls out of a summoner job, or stays offline for **30 real days**; then it goes back to its home and its test opens again. A token held by a non-summoner does not hold the guardian. A server-wide [System] notice announces every bind and every change of hands. In single player this changes nothing.
 - **Calling:** a big mana cost, a long cooldown (about 5 minutes) and a short appearance (about 20–30 s): it is an ultimate, not a pet. Numbers in a `GuardianRules` class.
 - **Not in dungeons:** guardians cannot be called inside gates, hidden dungeons or arenas of world bosses.
 - **One per continent** (proposal): continent 1, 2 and 3 each hide one; later continents and the hidden realms can add more.
@@ -1874,6 +1875,6 @@ All three show up nowhere on the map until found, and the Association never post
 
 **Open questions for the owner:**
 - The two continent-locked biomes proposed here (the Drowned Grove on Continent 2, the Cloud Sea Peaks on Continent 3).
-- ~~Guardians: any job or only summoners?~~ Answered 2026-12-19: summoner jobs only. Still open: one per player (proposed) or one holder per server, like Monarch authority?
+- ~~Guardians: any job or only summoners? One per player or one per server?~~ Answered 2026-12-19: summoner jobs only, one holder per server.
 - Should the Unclaimed Blade be one copy per server (the first player to beat Aurieth) or one per player (proposed)?
 - Yaresh as one of the nine Crowns: yes or keep her as a Crown's general?
