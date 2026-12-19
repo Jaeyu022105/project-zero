@@ -995,15 +995,16 @@ public final class SettlementPlanner {
             int haltX = cartWX - (int) Math.round(mainDirX * 16 + perpDirX * 8);
             int haltZ = cartWZ - (int) Math.round(mainDirZ * 16 + perpDirZ * 8);
             // Long lot first (the line runs on into tunnels), then the compact halt.
-            String haltLong = com.projectzero.transport.StationTemplate.HALT_OLD + com.projectzero.transport.StationTemplate.LONG_SUFFIX;
+            String haltId = com.projectzero.transport.StationTemplate.idForTier(1, false);
+            String haltLong = haltId + com.projectzero.transport.StationTemplate.LONG_SUFFIX;
             SettlementPlan.BuildingLot halt = tryPlaceLotNear(lots, occupiedBoxes, BuildingType.TRAIN_HALT, "outskirts",
                     haltX, haltZ, com.projectzero.transport.StationTemplate.widthOf(haltLong),
                     com.projectzero.transport.StationTemplate.depthOf(haltLong), facingToward(haltX, haltZ, cartWX, cartWZ),
                     gridOriginX, gridOriginZ, gridSize, step, heights, water, tiles, mapOriginX, mapOriginZ, mapSize, rng, 28, false);
             if (halt == null) {
                 halt = tryPlaceLotNear(lots, occupiedBoxes, BuildingType.TRAIN_HALT, "outskirts",
-                        haltX, haltZ, com.projectzero.transport.StationTemplate.HALT_OLD_W,
-                        com.projectzero.transport.StationTemplate.HALT_OLD_D, facingToward(haltX, haltZ, cartWX, cartWZ),
+                        haltX, haltZ, com.projectzero.transport.StationTemplate.widthOf(haltId),
+                        com.projectzero.transport.StationTemplate.depthOf(haltId), facingToward(haltX, haltZ, cartWX, cartWZ),
                         gridOriginX, gridOriginZ, gridSize, step, heights, water, tiles, mapOriginX, mapOriginZ, mapSize, rng, 28, false);
             }
             if (halt == null) {

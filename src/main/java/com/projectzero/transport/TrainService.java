@@ -104,6 +104,7 @@ public final class TrainService {
         OPEN_GATES.clear();
         PENDING_ARRIVALS.clear();
         TrainRide.clear();
+        StationTraffic.clear();
         ARRIVAL_GRACE.clear();
         GUARD_COOLDOWN.clear();
     }
@@ -330,9 +331,9 @@ public final class TrainService {
             BlockPos platform = TrainStationLayout.gatePlatformSide(g);
             StationTemplate t = StationTemplate.forGeom(g);
             for (ServerPlayer sp : level.players()) {
-                if (sp.isSpectator() || sp.distanceToSqr(center.getX(), center.getY(), center.getZ()) > 40 * 40) continue;
+                if (sp.isSpectator() || sp.distanceToSqr(center.getX(), center.getY(), center.getZ()) > 72 * 72) continue;
                 BlockPos feet = sp.blockPosition();
-                if (sp.getVehicle() instanceof TrainSeatEntity) continue;
+                if (sp.getVehicle() instanceof TrainSeatEntity || sp.getVehicle() instanceof TrainEntity) continue;
                 if (!level.isLoaded(town)) continue;
                 boolean byGateTown = feet.distSqr(town) <= 5 && Math.abs(feet.getY() - town.getY()) <= 1;
                 boolean byGatePlatform = feet.distSqr(platform) <= 6 && Math.abs(feet.getY() - platform.getY()) <= 1;
@@ -541,6 +542,10 @@ public final class TrainService {
         }
 
         int maxSeats = TrainStationLayout.seatCount(station.lot());
+        StationTemplate liveTpl = StationTemplate.forGeom(station.lot());
+        if (liveTpl != null && liveTpl.live() && liveTpl.boardTrack(direction) != null) {
+            maxSeats = Math.max(1, liveTpl.boardTrack(direction).seats().size());
+        }
         int seatNum = ((dep.nextSeat - 1) % maxSeats) + 1;
         dep.nextSeat++;
 
@@ -580,6 +585,11 @@ public final class TrainService {
         ServerLevel level = player.serverLevel();
         for (TrainSavedData.StationRecord s : TrainSavedData.get(level).allStations()) {
             if (!s.hasStation() || s.lot() == null) continue;
+            StationTemplate live = StationTemplate.forGeom(s.lot());
+            if (live != null && live.live()) {
+                if (trySitLive(player, level, s, live, clickedPos)) return true;
+                continue;
+            }
             int seatNum = TrainStationLayout.seatNumberAt(s.lot(), clickedPos);
             if (seatNum < 0) continue;
 
@@ -617,6 +627,59 @@ public final class TrainService {
             SystemNotices.system(player, NoticeType.QUEST,
                     Component.translatable("notice.projectzero.train.boarded",
                             found.data().destName(), seatNum));
+            return true;
+        }
+        return false;
+    }
+
+    /** Sitting down in a live station's boarding train (several tracks; the seat must be in your train). */
+    private static boolean trySitLive(ServerPlayer player, ServerLevel level, TrainSavedData.StationRecord s,
+                                      StationTemplate tpl, BlockPos clickedPos) {
+        TrainStationLayout.LotGeom g = s.lot();
+        for (StationTemplate.Track tr : tpl.tracks) {
+            if (!tr.boarding()) continue;
+            List<StationTemplate.Seat> seats = tr.seats();
+            int seatNum = -1;
+            for (int i = 0; i < seats.size(); i++) {
+                StationTemplate.Seat st = seats.get(i);
+                if (g.toWorld(st.x(), st.y(), st.z()).equals(clickedPos)) {
+                    seatNum = i + 1;
+                    break;
+                }
+            }
+            if (seatNum < 0) continue;
+            if (!StationTraffic.boardingTrainIn(level, g, tr.role)) return false;
+            if (!TrainRules.isStationOpen(level.getDayTime())) {
+                SystemNotices.system(player, NoticeType.WARNING,
+                        Component.translatable("dialogue.projectzero.train.closed_night"));
+                return true;
+            }
+            FoundTicket found = findValidTicketForStation(player, s.townId());
+            if (found == null) {
+                SystemNotices.system(player, NoticeType.WARNING,
+                        Component.translatable("dialogue.projectzero.train.need_ticket_to_board"));
+                return true;
+            }
+            if (!tr.role.equals(found.data().direction())) {
+                SystemNotices.system(player, NoticeType.WARNING,
+                        Component.translatable("notice.projectzero.train.wrong_train", found.data().destName()));
+                return true;
+            }
+            TrainSavedData.StationRecord resolved = TrainNetwork.ensureResolved(level, s);
+            TrainSavedData.TrainLink link = "up".equals(tr.role) ? resolved.upLink() : resolved.downLink();
+            if (link == null) link = linkFromTicket(found.data());
+            DepartureKey key = new DepartureKey(s.townId(), tr.role);
+            long depDayTime = TrainRules.nextScheduledDepartureDayTime(level.getDayTime());
+            TrainSavedData.TrainLink finalLink = link;
+            ACTIVE_DEPARTURES.computeIfAbsent(key, k -> new ActiveDeparture(s.townId(), tr.role, finalLink, depDayTime));
+            Direction look = g.worldDir(seats.get(seatNum - 1).look());
+            TrainSeatEntity seat = TrainSeatEntity.createAt(level, clickedPos, look.toYRot(), s.townId(), seatNum);
+            level.addFreshEntity(seat);
+            player.startRiding(seat, true);
+            player.setYRot(look.toYRot());
+            player.setYHeadRot(look.toYRot());
+            SystemNotices.system(player, NoticeType.QUEST,
+                    Component.translatable("notice.projectzero.train.boarded", found.data().destName(), seatNum));
             return true;
         }
         return false;
@@ -670,6 +733,7 @@ public final class TrainService {
         // 2a. Trains under way (sessions live in the journey dimension; ticked once, from the overworld)
         if (level.dimension() == Level.OVERWORLD) {
             TrainRide.tick(level.getServer());
+            StationTraffic.tick(level);   // live trains coming and going at the stations players are near
         }
 
         // 2b. The station guard watches the gate and the platform
@@ -753,6 +817,10 @@ public final class TrainService {
     }
 
     private static void departPassengers(ServerLevel level, ActiveDeparture dep, List<ServerPlayer> seated) {
+        TrainSavedData.StationRecord originRec = TrainSavedData.get(level).byTownId(dep.originTownId);
+        if (originRec != null && StationTraffic.isLive(originRec.lot()) && departLive(level, dep, originRec, seated)) {
+            return;
+        }
         List<PendingPassenger> batch = new ArrayList<>();
         String rideLabel = TrainRules.formatRideTime(dep.link.distanceBlocks());
 
@@ -774,6 +842,50 @@ public final class TrainService {
         if (!TrainRide.start(level, origin != null ? origin.lot() : null, dep.link, batch)) {
             queueArrival(level, dep.link, batch, TrainRules.TELEPORT_DELAY_TICKS);   // no journey world: old fade-skip
         }
+    }
+
+    /**
+     * Live stations: the train with its passengers pulls out of the platform for real; once their seats are
+     * about to pass into the tunnel wall the screen fades and the ride (TrainRide) takes over.
+     */
+    private static boolean departLive(ServerLevel level, ActiveDeparture dep, TrainSavedData.StationRecord origin,
+                                      List<ServerPlayer> seated) {
+        List<ServerPlayer> riders = new ArrayList<>();
+        List<Integer> seats = new ArrayList<>();
+        Map<UUID, Integer> seatOf = new HashMap<>();
+        for (ServerPlayer sp : seated) {
+            FoundTicket ft = findValidTicketForDeparture(sp, dep.originTownId, dep.direction);
+            if (ft == null) continue;
+            int seatNum = sp.getVehicle() instanceof TrainSeatEntity se ? se.seatNumber() : ft.data().seatNumber();
+            riders.add(sp);
+            seats.add(seatNum);
+            seatOf.put(sp.getUUID(), seatNum);
+        }
+        if (riders.isEmpty()) return false;
+        TrainSavedData.TrainLink link = dep.link;
+        TrainStationLayout.LotGeom lot = origin.lot();
+        String direction = dep.direction;
+        boolean ok = StationTraffic.depart(level, lot, direction, riders, seats, gone -> {
+            List<PendingPassenger> batch = new ArrayList<>();
+            for (ServerPlayer sp : gone) batch.add(new PendingPassenger(sp.getUUID(), seatOf.getOrDefault(sp.getUUID(), 1)));
+            if (batch.isEmpty()) return;
+            preloadDestination(level, link);
+            if (!TrainRide.start(level, lot, direction, link, batch)) {
+                for (ServerPlayer sp : gone) {
+                    ModNetwork.sendToPlayer(sp, new TrainFadePacket(link.destTownName(),
+                            TrainRules.formatRideTime(link.distanceBlocks()), TrainRules.FADE_TICKS));
+                }
+                queueArrival(level, link, batch, TrainRules.TELEPORT_DELAY_TICKS);
+            }
+        });
+        if (!ok) return false;
+        for (ServerPlayer sp : riders) {
+            FoundTicket ft = findValidTicketForDeparture(sp, dep.originTownId, dep.direction);
+            if (ft != null) ft.stack().shrink(1);   // ticket taken as the doors close
+            SystemNotices.system(sp, NoticeType.QUEST,
+                    Component.translatable("notice.projectzero.train.departing", link.destTownName()));
+        }
+        return true;
     }
 
     static final int ARRIVAL_TICKET_RADIUS = 4;
@@ -815,6 +927,7 @@ public final class TrainService {
             // Ensure destination station chunk is fully generated & loaded
             level.getChunk(pa.destChunk.x, pa.destChunk.z);
             TrainStationLayout.LotGeom destLot = pa.dest.destLot();
+            if (StationTraffic.isLive(destLot) && arriveLive(pa)) return;
             int destSeats = TrainStationLayout.seatCount(destLot);
 
             int fallbackIdx = 0;
@@ -856,6 +969,37 @@ public final class TrainService {
         } finally {
             level.getChunkSource().removeRegionTicket(TRAIN_ARRIVAL_TICKET, pa.destChunk, ARRIVAL_TICKET_RADIUS, pa.destChunk);
         }
+    }
+
+    /** Live stations: the passengers come in seated on a train that pulls into a free platform. */
+    private static boolean arriveLive(PendingArrival pa) {
+        ServerLevel level = pa.level;
+        List<ServerPlayer> riders = new ArrayList<>();
+        List<Integer> seats = new ArrayList<>();
+        for (PendingPassenger pp : pa.passengers) {
+            ServerPlayer sp = level.getServer().getPlayerList().getPlayer(pp.playerId());
+            if (sp == null || sp.isRemoved()) continue;
+            riders.add(sp);
+            seats.add(pp.seatNumber());
+        }
+        if (riders.isEmpty()) return true;
+        TrainStationLayout.LotGeom g = pa.dest.destLot();
+        for (int dx = -1; dx <= 1; dx++) {           // the platforms and both tunnel mouths
+            level.getChunk((g.centerX() >> 4) + dx * Math.max(1, g.width() / 32), g.centerZ() >> 4);
+            level.getChunk(g.centerX() >> 4, (g.centerZ() >> 4) + dx * Math.max(1, g.width() / 32));
+        }
+        long now = level.getGameTime();
+        for (ServerPlayer sp : riders) ARRIVAL_GRACE.put(sp.getUUID(), now + ARRIVAL_GRACE_TICKS);
+        String destName = pa.dest.destTownName();
+        boolean ok = StationTraffic.arrive(level, g, riders, seats, stopped -> {
+            for (ServerPlayer sp : stopped) {
+                ARRIVAL_GRACE.put(sp.getUUID(), level.getGameTime() + ARRIVAL_GRACE_TICKS);
+                SystemNotices.system(sp, NoticeType.QUEST,
+                        Component.translatable("notice.projectzero.train.arrived", destName));
+                com.projectzero.guide.GuideService.bump(sp, "train_rides", 1);
+            }
+        });
+        return ok;
     }
 
     /** WaypointService-style safe standing fallback if destination carriage blocks were altered. */

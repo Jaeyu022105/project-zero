@@ -1,0 +1,172 @@
+package com.projectzero.client;
+
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.projectzero.transport.TrainConsist;
+import com.projectzero.transport.TrainEntity;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.LevelRenderer;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.block.BlockRenderDispatcher;
+import net.minecraft.client.renderer.block.model.BakedQuad;
+import net.minecraft.client.renderer.culling.Frustum;
+import net.minecraft.client.renderer.entity.EntityRenderer;
+import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.client.renderer.texture.TextureAtlas;
+import net.minecraft.client.resources.model.BakedModel;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.EmptyBlockGetter;
+import net.minecraft.world.level.block.RenderShape;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraftforge.client.RenderTypeHelper;
+import net.minecraftforge.client.model.data.ModelData;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * Draws a moving {@link TrainEntity} from its consist (DESIGN-DOCUMENT §16f live trains).
+ *
+ * <p>The consist's block models are baked once per consist and direction into a list of quads with the faces
+ * between solid neighbours already dropped, so a frame only streams quads (no model lookups, no per-block work).
+ * Each block column is lit from the world where it is right now (dark in the tunnel, bright on the platform) and
+ * skipped outside the train's two clip columns, which is how the train comes out of, and goes into, the tunnel's
+ * black back wall.
+ */
+public class TrainEntityRenderer extends EntityRenderer<TrainEntity> {
+    private record Q(BakedQuad quad, float r, float g, float b) {}
+
+    private static final class CellMesh {
+        final int dx, dy, dz, along;
+        final Map<RenderType, List<Q>> quads = new HashMap<>();
+
+        CellMesh(int dx, int dy, int dz, int along) {
+            this.dx = dx;
+            this.dy = dy;
+            this.dz = dz;
+            this.along = along;
+        }
+    }
+
+    private static final Map<String, List<CellMesh>> MESHES = new HashMap<>();
+
+    public TrainEntityRenderer(EntityRendererProvider.Context ctx) {
+        super(ctx);
+        this.shadowRadius = 0.0F;
+    }
+
+    @Override
+    public ResourceLocation getTextureLocation(TrainEntity e) {
+        return TextureAtlas.LOCATION_BLOCKS;
+    }
+
+    @Override
+    public boolean shouldRender(TrainEntity e, Frustum frustum, double x, double y, double z) {
+        return e.consist() != null && frustum.isVisible(e.getBoundingBoxForCulling());
+    }
+
+    /** Resource reloads re-bake the models, so the cached quads go with them. */
+    public static void clearCache() {
+        MESHES.clear();
+    }
+
+    private static List<CellMesh> mesh(TrainConsist c, Direction f) {
+        String key = c.id + "/" + f.getName();
+        List<CellMesh> m = MESHES.get(key);
+        if (m != null) return m;
+        BlockRenderDispatcher dispatcher = Minecraft.getInstance().getBlockRenderer();
+        Map<Long, BlockState> states = new HashMap<>();
+        Map<Long, int[]> offs = new HashMap<>();
+        for (TrainConsist.Cell cell : c.cells()) {
+            int[] o = TrainConsist.offset(f, cell.x(), cell.y(), cell.z());
+            long k = BlockPos.asLong(o[0], o[1], o[2]);
+            states.put(k, TrainConsist.worldState(cell, f, false, false));
+            offs.put(k, o);
+        }
+        m = new ArrayList<>();
+        RandomSource rand = RandomSource.create();
+        for (Map.Entry<Long, BlockState> en : states.entrySet()) {
+            BlockState st = en.getValue();
+            if (st.getRenderShape() != RenderShape.MODEL) continue;
+            int[] o = offs.get(en.getKey());
+            CellMesh cm = new CellMesh(o[0], o[1], o[2], o[0] * f.getStepX() + o[2] * f.getStepZ());
+            BakedModel model = dispatcher.getBlockModel(st);
+            rand.setSeed(42L);
+            for (RenderType rt : model.getRenderTypes(st, rand, ModelData.EMPTY)) {
+                List<Q> list = new ArrayList<>();
+                for (Direction side : Direction.values()) {
+                    BlockState n = states.get(BlockPos.asLong(o[0] + side.getStepX(), o[1] + side.getStepY(), o[2] + side.getStepZ()));
+                    if (n != null && n.canOcclude() && n.isSolidRender(EmptyBlockGetter.INSTANCE, BlockPos.ZERO)) continue;
+                    rand.setSeed(42L);
+                    for (BakedQuad q : model.getQuads(st, side, rand, ModelData.EMPTY, rt)) list.add(tinted(st, q));
+                }
+                rand.setSeed(42L);
+                for (BakedQuad q : model.getQuads(st, null, rand, ModelData.EMPTY, rt)) list.add(tinted(st, q));
+                if (!list.isEmpty()) cm.quads.put(RenderTypeHelper.getEntityRenderType(rt, false), list);
+            }
+            if (!cm.quads.isEmpty()) m.add(cm);
+        }
+        MESHES.put(key, m);
+        return m;
+    }
+
+    private static Q tinted(BlockState st, BakedQuad q) {
+        if (!q.isTinted()) return new Q(q, 1.0F, 1.0F, 1.0F);
+        int c = Minecraft.getInstance().getBlockColors().getColor(st, null, null, q.getTintIndex());
+        return new Q(q, ((c >> 16) & 255) / 255.0F, ((c >> 8) & 255) / 255.0F, (c & 255) / 255.0F);
+    }
+
+    @Override
+    public void render(TrainEntity e, float yaw, float partialTick, PoseStack pose, MultiBufferSource buffers, int packedLight) {
+        TrainConsist c = e.consist();
+        if (c == null || e.level() == null) return;
+        Direction f = e.forward();
+        List<CellMesh> mesh = mesh(c, f);
+        double o = e.offsetAt(partialTick);
+        BlockPos a = e.anchor();
+        int anchorAlong = TrainEntity.along(f, a.getX(), a.getZ());
+        int lo = e.clipLo(), hi = e.clipHi();
+        int shift = (int) Math.floor(o + 0.5);
+        Map<Integer, Integer> light = new HashMap<>();
+        pose.pushPose();
+        // the entity stands at the stop (anchor + 0.5, 1, 0.5); the train is drawn o blocks along from there
+        pose.translate(-0.5 + f.getStepX() * o, -1.0, -0.5 + f.getStepZ() * o);
+        // one render type at a time: a buffer source may close the previous type's buffer when asked for another
+        List<CellMesh> visible = new ArrayList<>();
+        java.util.Set<RenderType> types = new java.util.LinkedHashSet<>();
+        for (CellMesh cm : mesh) {
+            double along = anchorAlong + cm.along + o;
+            if (along < lo || along > hi + 0.999) continue;
+            visible.add(cm);
+            types.addAll(cm.quads.keySet());
+            if (!light.containsKey(cm.along)) {
+                BlockPos at = a.offset(cm.dx + f.getStepX() * shift, 1, cm.dz + f.getStepZ() * shift);
+                light.put(cm.along, LevelRenderer.getLightColor(e.level(), at));
+            }
+        }
+        for (RenderType rt : types) {
+            VertexConsumer vc = buffers.getBuffer(rt);
+            for (CellMesh cm : visible) {
+                List<Q> qs = cm.quads.get(rt);
+                if (qs == null) continue;
+                int lc = light.get(cm.along);
+                pose.pushPose();
+                pose.translate(cm.dx, cm.dy, cm.dz);
+                PoseStack.Pose p = pose.last();
+                for (Q q : qs) {
+                    vc.putBulkData(p, q.quad(), q.r(), q.g(), q.b(), 1.0F, lc, OverlayTexture.NO_OVERLAY);
+                }
+                pose.popPose();
+            }
+        }
+        pose.popPose();
+        super.render(e, yaw, partialTick, pose, buffers, packedLight);
+    }
+}

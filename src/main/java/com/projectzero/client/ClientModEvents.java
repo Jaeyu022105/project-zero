@@ -27,6 +27,7 @@ public final class ClientModEvents {
     @SubscribeEvent
     public static void onRegisterRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(ModEntities.JOB_CARD.get(), JobCardRenderer::new);
+        event.registerEntityRenderer(ModEntities.TRAIN.get(), com.projectzero.client.TrainEntityRenderer::new);
         event.registerEntityRenderer(ModEntities.TRAIN_SEAT.get(), ctx ->
                 new net.minecraft.client.renderer.entity.EntityRenderer<com.projectzero.transport.TrainSeatEntity>(ctx) {
                     @Override

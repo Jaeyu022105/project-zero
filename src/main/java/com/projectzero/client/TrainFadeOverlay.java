@@ -39,6 +39,14 @@ public final class TrainFadeOverlay {
         totalTicks = 0;
     }
 
+    /** A train passes through its tunnel walls with the passengers aboard: no stone texture over the screen. */
+    @SubscribeEvent
+    public static void onBlockOverlay(net.minecraftforge.client.event.RenderBlockScreenEffectEvent event) {
+        if (event.getPlayer().getVehicle() instanceof com.projectzero.transport.TrainEntity) {
+            event.setCanceled(true);
+        }
+    }
+
     @SubscribeEvent
     public static void onClientTick(TickEvent.ClientTickEvent.Post event) {
         Minecraft mc = Minecraft.getInstance();

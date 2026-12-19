@@ -114,6 +114,8 @@ final class TrainRide {
         final TrainSavedData.TrainLink dest;
         final List<TrainService.PendingPassenger> riders;
         final StationTemplate tpl;
+        /** The live station's boarding track this train left from (null: the older looks with a parked train). */
+        final @Nullable StationTemplate.Track track;
         final int slot;
         final BlockPos origin;          // journey position of template local (centreX, 0, trackZ)
         final int minX, maxX, centreX, trackZ;
@@ -126,18 +128,20 @@ final class TrainRide {
         boolean boarded, faded;
 
         Session(ServerLevel home, ServerLevel journey, TrainSavedData.TrainLink dest,
-                List<TrainService.PendingPassenger> riders, StationTemplate tpl, int slot,
+                List<TrainService.PendingPassenger> riders, StationTemplate tpl,
+                @Nullable StationTemplate.Track track, int slot,
                 int minX, int maxX, long now, int rideTicks) {
             this.home = home;
             this.journey = journey;
             this.dest = dest;
             this.riders = new ArrayList<>(riders);
             this.tpl = tpl;
+            this.track = track;
             this.slot = slot;
             this.minX = minX;
             this.maxX = maxX;
             this.centreX = (minX + maxX) / 2;
-            this.trackZ = tpl.trackZ();
+            this.trackZ = track != null ? track.z : tpl.trackZ();
             this.origin = new BlockPos(slot * SLOT_SPACING, BASE_Y, 0);
             this.boardAt = now + BOARD_DELAY;
             this.rideStart = boardAt;
@@ -150,6 +154,12 @@ final class TrainRide {
             return origin.offset(lx - centreX, ly, lz - trackZ);
         }
 
+        /** The train's block at template-local (x, y, z): from the consist on live stations. */
+        @Nullable BlockState trainState(int x, int y, int z) {
+            if (track != null) return track.cells().get(BlockPos.asLong(x, y, z));
+            return tpl.localState(x, y, z);
+        }
+
         double travelled(long now) {
             return Math.max(0, now - rideStart) * SPEED;
         }
@@ -159,6 +169,11 @@ final class TrainRide {
 
     /** Starts the ride; false when the journey dimension is missing (the caller falls back to the old fade). */
     static boolean start(ServerLevel home, @Nullable TrainStationLayout.LotGeom originLot,
+                         TrainSavedData.TrainLink dest, List<TrainService.PendingPassenger> riders) {
+        return start(home, originLot, "up", dest, riders);
+    }
+
+    static boolean start(ServerLevel home, @Nullable TrainStationLayout.LotGeom originLot, String direction,
                          TrainSavedData.TrainLink dest, List<TrainService.PendingPassenger> riders) {
         MinecraftServer server = home.getServer();
         ServerLevel journey = server.getLevel(JOURNEY);
@@ -171,11 +186,22 @@ final class TrainRide {
         if (tpl == null) return false;
         // The train is wherever its floor/frame runs along the sides of the track bed (buffer stops only
         // sit in the middle rows, so they are left out).
-        int zt = tpl.trackZ();
+        StationTemplate.Track track = null;
+        if (tpl.live()) {
+            track = tpl.boardTrack(direction);
+            if (track == null) track = tpl.boardTrack("up".equals(direction) ? "down" : "up");
+            if (track == null) return false;
+        }
+        final StationTemplate.Track tr = track;
+        final StationTemplate tp = tpl;
+        java.util.function.IntFunction<BlockState[]> probe = x -> new BlockState[]{
+                tr != null ? tr.cells().get(BlockPos.asLong(x, 0, tr.z)) : tp.localState(x, 0, tp.trackZ()),
+                tr != null ? tr.cells().get(BlockPos.asLong(x, 0, tr.z + 4)) : tp.localState(x, 0, tp.trackZ() + 4)};
         int minX = Integer.MAX_VALUE, maxX = Integer.MIN_VALUE;
-        for (int x = 0; x < tpl.width; x++) {
-            BlockState a = tpl.localState(x, 0, zt);
-            BlockState b = tpl.localState(x, 0, zt + 4);
+        for (int x = -8; x < tpl.width + 8; x++) {
+            BlockState[] ab = probe.apply(x);
+            BlockState a = ab[0];
+            BlockState b = ab[1];
             if ((a != null && !a.isAir()) || (b != null && !b.isAir())) {
                 minX = Math.min(minX, x);
                 maxX = Math.max(maxX, x);
@@ -185,7 +211,7 @@ final class TrainRide {
 
         int slot = freeSlot();
         int rideTicks = (int) Math.max(MIN_RIDE_TICKS, Math.min(MAX_RIDE_TICKS, dest.distanceBlocks() * 0.5));
-        Session s = new Session(home, journey, dest, riders, tpl, slot, minX, maxX, home.getGameTime(), rideTicks);
+        Session s = new Session(home, journey, dest, riders, tpl, track, slot, minX, maxX, home.getGameTime(), rideTicks);
         try {
             journey.getChunkSource().addRegionTicket(JOURNEY_TICKET, new ChunkPos(s.origin), 4, new ChunkPos(s.origin));
             buildCarriage(s);
@@ -255,7 +281,7 @@ final class TrainRide {
             for (int y = -1; y < t.yMin + t.height; y++) {
                 for (int z = zt; z <= zt + 4; z++) {
                     for (int x = s.minX; x <= s.maxX; x++) {
-                        BlockState st = t.localState(x, y, z);
+                        BlockState st = s.trainState(x, y, z);
                         if (st == null || st.isAir() || st.is(Blocks.RAIL)) continue;
                         boolean attached = !st.canOcclude();
                         if ((pass == 1) != attached) continue;
@@ -540,7 +566,7 @@ final class TrainRide {
     }
 
     private static void board(MinecraftServer server, Session s) {
-        List<StationTemplate.Seat> seats = s.tpl.seats;
+        List<StationTemplate.Seat> seats = s.track != null ? s.track.seats() : s.tpl.seats;
         for (TrainService.PendingPassenger r : s.riders) {
             ServerPlayer sp = server.getPlayerList().getPlayer(r.playerId());
             if (sp == null || sp.isRemoved()) continue;

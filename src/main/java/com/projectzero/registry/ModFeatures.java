@@ -127,6 +127,10 @@ public final class ModFeatures {
     public static final RegistryObject<Feature<NoneFeatureConfiguration>> CIVILIZATION_SLICE =
             FEATURES.register("civilization_slice", com.projectzero.worldgen.civ.CivilizationSliceFeature::new);
 
+    /** Overland railway between towns, laid chunk by chunk (§16f). */
+    public static final RegistryObject<Feature<NoneFeatureConfiguration>> RAIL_LINE =
+            FEATURES.register("rail_line", com.projectzero.worldgen.rail.RailLineFeature::new);
+
     /** Lowland lake clusters linked to rivers with rocky banks (DESIGN-DOCUMENT §15b). */
     public static final RegistryObject<Feature<NoneFeatureConfiguration>> INLAND_LAKE =
             FEATURES.register("inland_lake", com.projectzero.worldgen.InlandLakeFeature::new);

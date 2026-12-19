@@ -1,0 +1,235 @@
+package com.projectzero.worldgen.rail;
+
+import com.projectzero.ProjectZero;
+import com.projectzero.worldgen.civ.CivilizationStructure;
+import com.projectzero.worldgen.civ.CivilizationTier;
+import com.projectzero.worldgen.civ.CivilizationTierRegistry;
+import com.projectzero.worldgen.civ.SettlementPlanner;
+import com.projectzero.worldgen.town.FrontierTownStructure;
+import net.minecraft.core.Holder;
+import net.minecraft.core.HolderSet;
+import net.minecraft.core.QuartPos;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.LevelHeightAccessor;
+import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.chunk.ChunkGenerator;
+import net.minecraft.world.level.chunk.ChunkGeneratorStructureState;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.levelgen.RandomState;
+import net.minecraft.world.level.levelgen.structure.Structure;
+import net.minecraft.world.level.levelgen.structure.StructureSet;
+import net.minecraft.world.level.levelgen.structure.placement.RandomSpreadStructurePlacement;
+import org.jetbrains.annotations.Nullable;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CopyOnWriteArrayList;
+
+/**
+ * The overland railway that joins every town to the network (DESIGN-DOCUMENT §16f, 2026-12-19).
+ *
+ * <p>Each town with a station links to its nearest town one tier up (Frontier Town → Market Town → City → Capital),
+ * the same lines the ticket windows sell, so following the track always leads to the next stop and every town is
+ * on one network. Pure placement math: town sites come from the structure sets' spread (the same cells the towns
+ * use) plus the cheap site score, never a chunk read, so any worldgen thread can ask which lines cross its chunk.
+ *
+ * <p>A line runs between two portals on the towns' edges: inside a town the line is underground (the station's
+ * own tunnel mouths), so the track never cuts through houses. Between the portals it is drawn as two straight
+ * legs joined by one wide curve, with a level, gently graded bed on embankments, cuttings, bridges and tunnels
+ * ({@link RailLineBuilder}).
+ */
+public final class RailNetwork {
+    private RailNetwork() {}
+
+    /** A town on the network: its tier, centre and the radius the line stops short at. */
+    public record Town(int tier, int x, int z, int radius, String key) {}
+
+    /** Longest line from a town of this tier to its parent (blocks). */
+    private static int maxLink(int tier) {
+        return switch (tier) {
+            case 1 -> 3600;
+            case 2 -> 5600;
+            default -> 8400;
+        };
+    }
+
+    private static final int REGION_CHUNKS = 64;
+
+    private static final Map<String, Optional<Town>> SITES = new ConcurrentHashMap<>();
+    private static final Map<String, Optional<RailLine>> PARENT_LINES = new ConcurrentHashMap<>();
+    private static final Map<Long, List<RailLine>> REGIONS = new ConcurrentHashMap<>();
+    /** Towns that are not on the structure grid (the spawn Frontier Town), added when they are built. */
+    private static final List<Town> EXTRA = new CopyOnWriteArrayList<>();
+
+    public static void clear() {
+        SITES.clear();
+        PARENT_LINES.clear();
+        REGIONS.clear();
+        EXTRA.clear();
+    }
+
+    /** Adds a town that is not on the structure grid and forgets every cached region so it is linked in. */
+    public static void addTown(Town t) {
+        for (Town e : EXTRA) if (e.key().equals(t.key())) return;
+        EXTRA.add(t);
+        REGIONS.clear();
+    }
+
+    // ------------------------------------------------------------------ the towns
+
+    private record Grid(int tier, RandomSpreadStructurePlacement placement, @Nullable HolderSet<Biome> biomes) {}
+
+    private static List<Grid> grids(ServerLevel level) {
+        List<Grid> out = new ArrayList<>();
+        ChunkGeneratorStructureState state = level.getChunkSource().getGeneratorState();
+        for (Holder<StructureSet> h : state.possibleStructureSets()) {
+            StructureSet set = h.value();
+            if (!(set.placement() instanceof RandomSpreadStructurePlacement p)) continue;
+            for (StructureSet.StructureSelectionEntry e : set.structures()) {
+                Structure s = e.structure().value();
+                if (s instanceof CivilizationStructure civ) out.add(new Grid(civ.tierNumber(), p, s.biomes()));
+                else if (s instanceof FrontierTownStructure) out.add(new Grid(1, p, s.biomes()));
+            }
+        }
+        return out;
+    }
+
+    private static @Nullable Grid grid(List<Grid> grids, int tier) {
+        for (Grid g : grids) if (g.tier() == tier) return g;
+        return null;
+    }
+
+    /** The town on the given grid cell, or empty when the cell's site would not hold one. */
+    private static Optional<Town> site(ServerLevel level, Grid g, int cellX, int cellZ) {
+        String key = g.tier() + ":" + cellX + ":" + cellZ;
+        Optional<Town> cached = SITES.get(key);
+        if (cached != null) return cached;
+        Optional<Town> t = Optional.empty();
+        try {
+            long seed = level.getChunkSource().getGeneratorState().getLevelSeed();
+            int spacing = g.placement().spacing();
+            ChunkPos cp = g.placement().getPotentialStructureChunk(seed, cellX * spacing, cellZ * spacing);
+            int x = cp.getMiddleBlockX(), z = cp.getMiddleBlockZ();
+            CivilizationTier tier = CivilizationTierRegistry.tier(g.tier());
+            boolean ok = tier.implemented() && (g.tier() == 1 || Math.hypot(x, z) >= CivilizationStructure.minOriginDist(g.tier()));
+            if (ok) {
+                ChunkGenerator gen = level.getChunkSource().getGenerator();
+                RandomState rs = level.getChunkSource().randomState();
+                SettlementPlanner.SiteScore score = SettlementPlanner.scoreSite(
+                        SettlementPlanner.fromGenerator(gen, level, rs), x, z, tier.maxDiameter() / 2);
+                ok = score.suitable();
+                if (ok && g.biomes() != null) {
+                    Holder<Biome> b = gen.getBiomeSource().getNoiseBiome(QuartPos.fromBlock(x),
+                            QuartPos.fromBlock(score.centerY()), QuartPos.fromBlock(z), rs.sampler());
+                    ok = g.biomes().contains(b);
+                }
+                if (ok) t = Optional.of(new Town(g.tier(), x, z, tier.maxDiameter() / 2 + 24, "t" + key));
+            }
+        } catch (RuntimeException e) {
+            ProjectZero.LOGGER.warn("Rail network: site check failed for {}", key, e);
+        }
+        SITES.putIfAbsent(key, t);
+        return t;
+    }
+
+    private static @Nullable Town nearest(ServerLevel level, List<Grid> grids, int tier, int x, int z, int maxDist) {
+        Grid g = grid(grids, tier);
+        if (g == null) return null;
+        int spacing = g.placement().spacing() * 16;
+        int r = maxDist / spacing + 1;
+        int ocx = Math.floorDiv(x, spacing), ocz = Math.floorDiv(z, spacing);
+        Town best = null;
+        double bestD = maxDist;
+        for (int dz = -r; dz <= r; dz++) {
+            for (int dx = -r; dx <= r; dx++) {
+                Optional<Town> t = site(level, g, ocx + dx, ocz + dz);
+                if (t.isEmpty()) continue;
+                double d = Math.hypot(t.get().x() - x, t.get().z() - z);
+                if (d < bestD) {
+                    bestD = d;
+                    best = t.get();
+                }
+            }
+        }
+        return best;
+    }
+
+    private static Optional<RailLine> parentLine(ServerLevel level, List<Grid> grids, Town child) {
+        Optional<RailLine> cached = PARENT_LINES.get(child.key());
+        if (cached != null) return cached;
+        Optional<RailLine> line = Optional.empty();
+        if (child.tier() < 4) {
+            Town parent = nearest(level, grids, child.tier() + 1, child.x(), child.z(), maxLink(child.tier()));
+            if (parent != null) line = Optional.of(RailLine.between(child, parent));
+        }
+        PARENT_LINES.putIfAbsent(child.key(), line);
+        return line;
+    }
+
+    /** The line from this town to its parent town one tier up, if there is one in reach. */
+    public static Optional<RailLine> lineFor(ServerLevel level, Town child) {
+        return parentLine(level, grids(level), child);
+    }
+
+    // ------------------------------------------------------------------ which lines cross a chunk
+
+    public static List<RailLine> linesNear(ServerLevel level, ChunkPos chunk) {
+        long rk = ChunkPos.asLong(Math.floorDiv(chunk.x, REGION_CHUNKS), Math.floorDiv(chunk.z, REGION_CHUNKS));
+        List<RailLine> region = REGIONS.get(rk);
+        if (region == null) {
+            region = computeRegion(level, Math.floorDiv(chunk.x, REGION_CHUNKS), Math.floorDiv(chunk.z, REGION_CHUNKS));
+            REGIONS.putIfAbsent(rk, region);
+        }
+        int x0 = chunk.getMinBlockX(), z0 = chunk.getMinBlockZ();
+        List<RailLine> out = null;
+        for (RailLine l : region) {
+            if (l.touches(x0 - RailLineBuilder.REACH, z0 - RailLineBuilder.REACH,
+                    x0 + 15 + RailLineBuilder.REACH, z0 + 15 + RailLineBuilder.REACH)) {
+                if (out == null) out = new ArrayList<>(1);
+                out.add(l);
+            }
+        }
+        return out == null ? List.of() : out;
+    }
+
+    private static List<RailLine> computeRegion(ServerLevel level, int rx, int rz) {
+        long t0 = System.nanoTime();
+        int bx0 = rx * REGION_CHUNKS * 16, bz0 = rz * REGION_CHUNKS * 16;
+        int bx1 = bx0 + REGION_CHUNKS * 16 - 1, bz1 = bz0 + REGION_CHUNKS * 16 - 1;
+        int m = RailLineBuilder.REACH + 8;
+        List<Grid> grids = grids(level);
+        List<RailLine> out = new ArrayList<>();
+        List<Town> children = new ArrayList<>();
+        for (int tier = 1; tier <= 3; tier++) {
+            Grid g = grid(grids, tier);
+            if (g == null) continue;
+            int spacing = g.placement().spacing() * 16;
+            int reach = maxLink(tier);
+            for (int cz = Math.floorDiv(bz0 - reach, spacing); cz <= Math.floorDiv(bz1 + reach, spacing); cz++) {
+                for (int cx = Math.floorDiv(bx0 - reach, spacing); cx <= Math.floorDiv(bx1 + reach, spacing); cx++) {
+                    site(level, g, cx, cz).ifPresent(children::add);
+                }
+            }
+        }
+        for (Town t : EXTRA) children.add(t);
+        for (Town child : children) {
+            // a line can only cross the region if its box (two legs) does
+            Optional<RailLine> l = parentLine(level, grids, child);
+            if (l.isPresent() && l.get().touches(bx0 - m, bz0 - m, bx1 + m, bz1 + m)) out.add(l.get());
+        }
+        long ms = (System.nanoTime() - t0) / 1_000_000L;
+        if (ms > 200) ProjectZero.LOGGER.info("Rail network: region {},{} worked out in {} ms ({} lines)", rx, rz, ms, out.size());
+        return out;
+    }
+
+    /** Ground height the noise generator gives a column (no chunk needed). */
+    static int[] noiseGround(ChunkGenerator gen, LevelHeightAccessor h, RandomState rs, int x, int z) {
+        int surface = gen.getBaseHeight(x, z, Heightmap.Types.WORLD_SURFACE_WG, h, rs);
+        int floor = gen.getBaseHeight(x, z, Heightmap.Types.OCEAN_FLOOR_WG, h, rs);
+        return new int[]{surface, floor};
+    }
+}

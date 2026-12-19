@@ -38,6 +38,12 @@ public final class StationTemplate {
     public static final String HALT_OLD = "halt_old";
     public static final String STATION_OLD = "station_old";
     public static final String STATION_MODERN = "station_modern";
+    /** Live-train looks (tools/worldgen/stations_v2.py): several tracks, trains that arrive and leave. */
+    public static final String HALT_V2 = "halt_v2";
+    public static final String STATION_V2 = "station_v2";
+    public static final String STATION_TOKYO = "station_tokyo";
+    public static final String STATION_GRAND = "station_grand";
+    private static final String[] LIVE_IDS = {HALT_V2, STATION_V2, STATION_TOKYO, STATION_GRAND};
 
     /** Lot sizes; must match the JSON written by tools/worldgen/stations.py (checked on load). */
     public static final int HALT_OLD_W = 27, HALT_OLD_D = 20;
@@ -51,6 +57,69 @@ public final class StationTemplate {
     public record Seat(int x, int y, int z, Direction look) {}
 
     public record GateCell(int x, int y, int z, BlockState closed, BlockState open) {}
+
+    /**
+     * One track of a live-train station. Trains on it run {@code west} (toward local -x) or east, stop with their
+     * head at local x {@code stop}, and open their doors on the listed station sides. role: up / down (the
+     * boarding trains of the two lines), stop (other lines that call here), through (passes without stopping).
+     */
+    public static final class Track {
+        public final int index, z, stop;
+        public final String role, consistId;
+        public final boolean west, doorsNorth, doorsSouth;
+        private Map<Long, BlockState> cells;
+        private List<Seat> seats;
+
+        Track(int index, int z, String role, String consistId, boolean west, int stop, boolean dn, boolean ds) {
+            this.index = index;
+            this.z = z;
+            this.role = role;
+            this.consistId = consistId;
+            this.west = west;
+            this.stop = stop;
+            this.doorsNorth = dn;
+            this.doorsSouth = ds;
+        }
+
+        public boolean boarding() { return "up".equals(role) || "down".equals(role); }
+        public boolean stops() { return !"through".equals(role); }
+        public @Nullable TrainConsist consist() { return TrainConsist.get(consistId); }
+
+        /** Station-local cell of consist cell (lx, ly, lz) when this track's train has stopped. */
+        public int[] local(int lx, int ly, int lz) {
+            return west ? new int[]{stop + lx, ly, z + lz} : new int[]{stop - lx, ly, z + 4 - lz};
+        }
+
+        /** The stopped train's blocks in station-local coordinates and orientation (doors as the consist has them). */
+        public synchronized Map<Long, BlockState> cells() {
+            if (cells == null) {
+                cells = new HashMap<>();
+                TrainConsist c = consist();
+                if (c != null) {
+                    for (TrainConsist.Cell cell : c.cells()) {
+                        int[] p = local(cell.x(), cell.y(), cell.z());
+                        cells.put(BlockPos.asLong(p[0], p[1], p[2]), west ? cell.state() : cell.state().rotate(Rotation.CLOCKWISE_180));
+                    }
+                }
+            }
+            return cells;
+        }
+
+        /** Seats of the stopped train, station-local, in the consist's seat order (seat number = index + 1). */
+        public synchronized List<Seat> seats() {
+            if (seats == null) {
+                seats = new ArrayList<>();
+                TrainConsist c = consist();
+                if (c != null) {
+                    for (Seat s : c.seats) {
+                        int[] p = local(s.x(), s.y(), s.z());
+                        seats.add(new Seat(p[0], p[1], p[2], west ? s.look() : s.look().getOpposite()));
+                    }
+                }
+            }
+            return seats;
+        }
+    }
 
     private static final Gson GSON = new Gson();
     private static final Map<String, StationTemplate> CACHE = new HashMap<>();
@@ -68,6 +137,11 @@ public final class StationTemplate {
     /** x0, z0, x1, z1 of the ticket-only area (platform + track). */
     public final int[] platformZone;
     private int trackZ = 0;
+    /** Live-train tracks (empty for the older looks with one parked train). */
+    public final List<Track> tracks = new ArrayList<>();
+    /** Columns between which moving trains are drawn (the tunnels' black back walls); null without tunnels. */
+    public int[] clip;
+    public int zoneTop = 8;
 
     private StationTemplate(String id, int w, int h, int d, int yMin, BlockState[] palette, int[] cells,
                             List<GateCell> gate, List<int[]> ticketMasters, int[] guard, int[] gateTown,
@@ -94,11 +168,30 @@ public final class StationTemplate {
 
     /** Template id for a station lot of a civilization tier: old looks below Tier 3, modern from Tier 3. */
     public static String idForTier(int tier, boolean fullStation) {
-        if (!fullStation) return HALT_OLD;
-        return tier >= 3 ? STATION_MODERN : STATION_OLD;
+        if (!fullStation) return HALT_V2;
+        return switch (tier) {
+            case 1, 2 -> STATION_V2;
+            case 3 -> STATION_TOKYO;
+            default -> STATION_GRAND;
+        };
+    }
+
+    /** True for the live-train looks (their size comes from their JSON). */
+    public static boolean isLive(String id) {
+        String base = id.endsWith(LONG_SUFFIX) ? id.substring(0, id.length() - LONG_SUFFIX.length()) : id;
+        for (String l : LIVE_IDS) if (l.equals(base)) return true;
+        return false;
+    }
+
+    public boolean live() {
+        return !tracks.isEmpty();
     }
 
     public static int widthOf(String id) {
+        if (isLive(id)) {
+            StationTemplate t = get(id);
+            return t != null ? t.width : 0;
+        }
         if (id.endsWith(LONG_SUFFIX)) {
             String base = id.substring(0, id.length() - LONG_SUFFIX.length());
             return widthOf(base) + 2 * (HALT_OLD.equals(base) ? HALT_EXT : STATION_EXT);
@@ -111,6 +204,10 @@ public final class StationTemplate {
     }
 
     public static int depthOf(String id) {
+        if (isLive(id)) {
+            StationTemplate t = get(id);
+            return t != null ? t.depth : 0;
+        }
         if (id.endsWith(LONG_SUFFIX)) return depthOf(id.substring(0, id.length() - LONG_SUFFIX.length()));
         return switch (id) {
             case HALT_OLD -> HALT_OLD_D;
@@ -121,7 +218,9 @@ public final class StationTemplate {
 
     /** The template a lot of this size was planned for, or null for a pre-rework lot. */
     public static @Nullable StationTemplate forLot(boolean fullStation, int w, int d) {
-        String[] ids = fullStation ? new String[]{STATION_OLD, STATION_MODERN} : new String[]{HALT_OLD};
+        String[] ids = fullStation
+                ? new String[]{STATION_V2, STATION_TOKYO, STATION_GRAND, STATION_OLD, STATION_MODERN}
+                : new String[]{HALT_V2, HALT_OLD};
         for (String base : ids) {
             for (String id : new String[]{base, base + LONG_SUFFIX}) {
                 if (w == widthOf(id) && d == depthOf(id)) return get(id);
@@ -141,7 +240,7 @@ public final class StationTemplate {
         try (InputStream in = StationTemplate.class.getClassLoader().getResourceAsStream(path)) {
             if (in != null) {
                 t = parse(GSON.fromJson(new InputStreamReader(in, StandardCharsets.UTF_8), JsonObject.class));
-                if (t.width != widthOf(id) || t.depth != depthOf(id)) {
+                if (!isLive(id) && (t.width != widthOf(id) || t.depth != depthOf(id))) {
                     ProjectZero.LOGGER.error("Station template {} is {}x{}, expected {}x{}; re-run tools/worldgen/stations.py",
                             id, t.width, t.depth, widthOf(id), depthOf(id));
                 }
@@ -213,12 +312,18 @@ public final class StationTemplate {
         int x0 = Math.min(a.getX(), b.getX()), x1 = Math.max(a.getX(), b.getX());
         int z0 = Math.min(a.getZ(), b.getZ()), z1 = Math.max(a.getZ(), b.getZ());
         int y = pos.getY() - g.floorY();
-        return pos.getX() >= x0 && pos.getX() <= x1 && pos.getZ() >= z0 && pos.getZ() <= z1 && y >= yMin && y <= 8;
+        return pos.getX() >= x0 && pos.getX() <= x1 && pos.getZ() >= z0 && pos.getZ() <= z1 && y >= yMin && y <= zoneTop;
     }
 
     /** The gate cell state for a world rotation. */
     public BlockState gateState(GateCell c, boolean open, Direction lotFacing) {
         return (open ? c.open() : c.closed()).rotate(rotationFor(lotFacing));
+    }
+
+    /** The boarding track for a ticket direction ("up" / "down"); null when this station has no such line. */
+    public @Nullable Track boardTrack(String direction) {
+        for (Track t : tracks) if (t.role.equals(direction)) return t;
+        return null;
     }
 
     // ------------------------------------------------------------------ parsing
@@ -260,6 +365,29 @@ public final class StationTemplate {
                 ints(m.getAsJsonArray("arrival")), seats, list(m.getAsJsonArray("machines")),
                 ints(m.getAsJsonArray("platform_zone")));
         if (m.has("track_z")) built.trackZ = m.get("track_z").getAsInt();
+        if (m.has("zone_top")) built.zoneTop = m.get("zone_top").getAsInt();
+        if (m.has("clip")) built.clip = ints(m.getAsJsonArray("clip"));
+        if (m.has("tracks")) {
+            int i = 0;
+            for (JsonElement e : m.getAsJsonArray("tracks")) {
+                JsonObject tr = e.getAsJsonObject();
+                boolean dn = false, ds = false;
+                for (JsonElement d : tr.getAsJsonArray("doors")) {
+                    if ("north".equals(d.getAsString())) dn = true;
+                    if ("south".equals(d.getAsString())) ds = true;
+                }
+                built.tracks.add(new Track(i++, tr.get("z").getAsInt(), tr.get("role").getAsString(),
+                        tr.get("consist").getAsString(), "west".equals(tr.get("dir").getAsString()),
+                        tr.get("stop").getAsInt(), dn, ds));
+            }
+            // the old single-train code paths (seat lookups) see the up train first, then the down train
+            Track up = built.boardTrack("up"), down = built.boardTrack("down");
+            built.seats.clear();
+            if (up != null) built.seats.addAll(up.seats());
+            if (down != null) built.seats.addAll(down.seats());
+            Track first = up != null ? up : down != null ? down : built.tracks.get(0);
+            built.trackZ = first.z;
+        }
         return built;
     }
 

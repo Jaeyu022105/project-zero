@@ -70,7 +70,7 @@ public class CivilizationStructure extends Structure {
         REJECTED_SITES.clear();
     }
 
-    static double minOriginDist(int tierNumber) {
+    public static double minOriginDist(int tierNumber) {
         return switch (tierNumber) {
             case 2 -> 900.0;
             case 3 -> 1600.0;

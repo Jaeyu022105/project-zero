@@ -46,6 +46,19 @@ public final class TrainStationLayout {
             };
         }
 
+        /** Inverse of {@link #toWorld}: lot-local x, y, z of a world block. */
+        public int[] toLocal(BlockPos p) {
+            int wx = p.getX() - centerX, wz = p.getZ() - centerZ;
+            int dx, dz;
+            switch (facing) {
+                case SOUTH -> { dx = -wx; dz = -wz; }
+                case EAST -> { dz = -wx; dx = wz; }
+                case WEST -> { dz = wx; dx = -wz; }
+                default -> { dx = wx; dz = wz; }
+            }
+            return new int[]{dx + width / 2, p.getY() - floorY, dz + depth / 2};
+        }
+
         /** Converts a lot-local horizontal direction to world direction (mirrors BuildingKit.worldDir). */
         public Direction worldDir(Direction local) {
             if (local.getAxis().isVertical()) return local;

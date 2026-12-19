@@ -1,0 +1,276 @@
+package com.projectzero.transport;
+
+import com.projectzero.registry.ModEntities;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+
+/**
+ * A train pulling into or out of a station (DESIGN-DOCUMENT §16f, live trains). One entity draws the whole consist.
+ *
+ * <p>The entity itself never moves: it stands at the train's stopping place and both sides work out how far
+ * along the track the train is from the game time ({@link #offsetAt}), so the motion is perfectly smooth and costs
+ * no position packets. Passengers ride it seated (one per consist seat) and are carried with it. A train that has
+ * stopped is swapped for real blocks by {@link StationTraffic}, so people walk through it like any building; while
+ * it moves it is this entity. It is only drawn between its two clip columns, the black back walls of the station's
+ * tunnels, which is where trains appear and disappear: nobody ever sees one spawn.
+ */
+public class TrainEntity extends Entity {
+    public static final byte ARRIVE = 0, DEPART = 1, PASS = 2;
+    /** Line speed in blocks per tick (14 blocks a second, the same as the journey). */
+    public static final double SPEED = 0.7;
+
+    private static final EntityDataAccessor<String> CONSIST = SynchedEntityData.defineId(TrainEntity.class, EntityDataSerializers.STRING);
+    private static final EntityDataAccessor<BlockPos> ANCHOR = SynchedEntityData.defineId(TrainEntity.class, EntityDataSerializers.BLOCK_POS);
+    private static final EntityDataAccessor<Direction> FORWARD = SynchedEntityData.defineId(TrainEntity.class, EntityDataSerializers.DIRECTION);
+    private static final EntityDataAccessor<Byte> PHASE = SynchedEntityData.defineId(TrainEntity.class, EntityDataSerializers.BYTE);
+    private static final EntityDataAccessor<Long> START = SynchedEntityData.defineId(TrainEntity.class, EntityDataSerializers.LONG);
+    private static final EntityDataAccessor<Float> DIST = SynchedEntityData.defineId(TrainEntity.class, EntityDataSerializers.FLOAT);
+    private static final EntityDataAccessor<Integer> CLIP_LO = SynchedEntityData.defineId(TrainEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> CLIP_HI = SynchedEntityData.defineId(TrainEntity.class, EntityDataSerializers.INT);
+    /** Consist seat index of each passenger, in passenger order ("3,4,10"); missing entries sit in order. */
+    private static final EntityDataAccessor<String> SEATS = SynchedEntityData.defineId(TrainEntity.class, EntityDataSerializers.STRING);
+
+    /** Set by the station while it lets passengers off on purpose (otherwise a rider who gets up is sat back down). */
+    boolean releasing;
+    private final List<UUID> remount = new ArrayList<>();
+
+    public TrainEntity(EntityType<? extends TrainEntity> type, Level level) {
+        super(type, level);
+        this.noPhysics = true;
+        this.setNoGravity(true);
+    }
+
+    public static TrainEntity create(ServerLevel level, String consist, BlockPos anchor, Direction forward, byte phase,
+                                     long start, double dist, int clipLo, int clipHi) {
+        TrainEntity e = new TrainEntity(ModEntities.TRAIN.get(), level);
+        e.entityData.set(CONSIST, consist);
+        e.entityData.set(ANCHOR, anchor);
+        e.entityData.set(FORWARD, forward);
+        e.entityData.set(PHASE, phase);
+        e.entityData.set(START, start);
+        e.entityData.set(DIST, (float) dist);
+        e.entityData.set(CLIP_LO, clipLo);
+        e.entityData.set(CLIP_HI, clipHi);
+        e.setPos(anchor.getX() + 0.5, anchor.getY() + 1.0, anchor.getZ() + 0.5);
+        return e;
+    }
+
+    @Override
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        builder.define(CONSIST, "");
+        builder.define(ANCHOR, BlockPos.ZERO);
+        builder.define(FORWARD, Direction.WEST);
+        builder.define(PHASE, ARRIVE);
+        builder.define(START, 0L);
+        builder.define(DIST, 0.0F);
+        builder.define(CLIP_LO, Integer.MIN_VALUE);
+        builder.define(CLIP_HI, Integer.MAX_VALUE);
+        builder.define(SEATS, "");
+    }
+
+    // ------------------------------------------------------------------ the motion
+
+    public String consistId() { return entityData.get(CONSIST); }
+    public @Nullable TrainConsist consist() { return TrainConsist.get(consistId()); }
+    public BlockPos anchor() { return entityData.get(ANCHOR); }
+    public Direction forward() { return entityData.get(FORWARD); }
+    public byte phase() { return entityData.get(PHASE); }
+    public int clipLo() { return entityData.get(CLIP_LO); }
+    public int clipHi() { return entityData.get(CLIP_HI); }
+    public double dist() { return entityData.get(DIST); }
+
+    /** Ticks the whole phase takes. */
+    public static double duration(byte phase, double dist) {
+        return phase == PASS ? 2.0 * dist / SPEED : 2.0 * dist / SPEED;
+    }
+
+    /** Signed distance along {@link #forward()} from the stopping place, {@code t} ticks into a phase. */
+    public static double offset(byte phase, double dist, double t) {
+        double T = duration(phase, dist);
+        if (T <= 0) return 0;
+        double u = Math.max(0.0, Math.min(1.0, t / T));
+        return switch (phase) {
+            case ARRIVE -> -dist * (1.0 - u) * (1.0 - u);     // braking to a stand at the platform
+            case DEPART -> dist * u * u;                        // pulling away
+            default -> -dist + 2.0 * dist * u;                 // running straight through at line speed
+        };
+    }
+
+    /** Ticks into a phase at which the train is {@code o} blocks along (inverse of {@link #offset}). */
+    public static double timeAtOffset(byte phase, double dist, double o) {
+        double T = duration(phase, dist);
+        if (dist <= 0) return 0;
+        return switch (phase) {
+            case ARRIVE -> T * (1.0 - Math.sqrt(Math.max(0.0, Math.min(1.0, -o / dist))));
+            case DEPART -> T * Math.sqrt(Math.max(0.0, Math.min(1.0, o / dist)));
+            default -> T * Math.max(0.0, Math.min(1.0, (o + dist) / (2.0 * dist)));
+        };
+    }
+
+    public double elapsed(float partialTick) {
+        return level().getGameTime() - entityData.get(START) + partialTick;
+    }
+
+    public double offsetAt(float partialTick) {
+        return offset(phase(), dist(), elapsed(partialTick));
+    }
+
+    public boolean finished() {
+        return elapsed(0) >= duration(phase(), dist());
+    }
+
+    /** Along-track coordinate of a world block (x or z, signed so it grows in the direction of travel). */
+    public static int along(Direction forward, int x, int z) {
+        return x * forward.getStepX() + z * forward.getStepZ();
+    }
+
+    // ------------------------------------------------------------------ riding
+
+    @Override
+    protected boolean canAddPassenger(Entity passenger) {
+        TrainConsist c = consist();
+        return c != null && getPassengers().size() < Math.max(1, c.seats.size());
+    }
+
+    /** World position (block) of consist seat {@code i} when the train stands at its stop. */
+    public @Nullable BlockPos seatBlock(int i) {
+        TrainConsist c = consist();
+        if (c == null || c.seats.isEmpty()) return null;
+        StationTemplate.Seat s = c.seats.get(Math.floorMod(i, c.seats.size()));
+        int[] o = TrainConsist.offset(forward(), s.x(), s.y(), s.z());
+        return anchor().offset(o[0], o[1], o[2]);
+    }
+
+    /** Which way a sitter in consist seat {@code i} looks, for a train running {@code forward}. */
+    public @Nullable Direction seatLook(int i) {
+        TrainConsist c = consist();
+        if (c == null || c.seats.isEmpty()) return null;
+        Direction local = c.seats.get(Math.floorMod(i, c.seats.size())).look();
+        return TrainConsist.rotationFor(forward()).rotate(local);
+    }
+
+    /** Seats a passenger in consist seat {@code seatIndex} (0-based) and records it for both sides. */
+    public boolean board(Entity passenger, int seatIndex) {
+        if (!passenger.startRiding(this, true)) return false;
+        String cur = entityData.get(SEATS);
+        int n = getPassengers().size();
+        StringBuilder b = new StringBuilder();
+        String[] parts = cur.isEmpty() ? new String[0] : cur.split(",");
+        for (int k = 0; k < n - 1; k++) {
+            b.append(k < parts.length ? parts[k] : Integer.toString(k)).append(',');
+        }
+        b.append(Math.max(0, seatIndex));
+        entityData.set(SEATS, b.toString());
+        return true;
+    }
+
+    public int seatIndexOf(Entity passenger) {
+        int i = getPassengers().indexOf(passenger);
+        if (i < 0) return 0;
+        String[] parts = entityData.get(SEATS).split(",");
+        if (i < parts.length) {
+            try {
+                return Integer.parseInt(parts[i].trim());
+            } catch (NumberFormatException ignored) {
+            }
+        }
+        return i;
+    }
+
+    @Override
+    protected void positionRider(Entity passenger, Entity.MoveFunction move) {
+        BlockPos seat = seatBlock(seatIndexOf(passenger));
+        if (seat == null) {
+            super.positionRider(passenger, move);
+            return;
+        }
+        double o = offsetAt(0.0F);
+        Direction f = forward();
+        Vec3 att = passenger.getVehicleAttachmentPoint(this);
+        move.accept(passenger,
+                seat.getX() + 0.5 + f.getStepX() * o - att.x,
+                seat.getY() + 0.43 - att.y,
+                seat.getZ() + 0.5 + f.getStepZ() * o - att.z);
+    }
+
+    @Override
+    protected void removePassenger(Entity passenger) {
+        super.removePassenger(passenger);
+        // a passenger who stands up while the train moves is sat back down: there is nowhere to step off to
+        if (!level().isClientSide() && !releasing && !isRemoved() && passenger instanceof Player
+                && passenger.level() == level() && passenger.distanceToSqr(this) < 160 * 160) {
+            remount.add(passenger.getUUID());
+        }
+    }
+
+    @Override
+    public void tick() {
+        super.tick();
+        if (level().isClientSide()) return;
+        if (!remount.isEmpty()) {
+            for (UUID id : remount) {
+                Player p = level().getPlayerByUUID(id);
+                if (p != null && p.isAlive() && p.getVehicle() == null && p.level() == level()) {
+                    p.startRiding(this, true);
+                }
+            }
+            remount.clear();
+        }
+        // nothing outlives its run by long: the station removes it, this is only the safety net
+        if (elapsed(0) > duration(phase(), dist()) + 200 && getPassengers().isEmpty()) {
+            discard();
+        }
+    }
+
+    // ------------------------------------------------------------------ an entity that is only a picture
+
+    @Override
+    public AABB getBoundingBoxForCulling() {
+        TrainConsist c = consist();
+        double r = (c != null ? c.length : 64) + dist() + 8;
+        BlockPos a = anchor();
+        return new AABB(a.getX() - r, a.getY() - 3, a.getZ() - r, a.getX() + r, a.getY() + 10, a.getZ() + r);
+    }
+
+    @Override
+    public boolean shouldRenderAtSqrDistance(double d) {
+        return d < 320.0 * 320.0;
+    }
+
+    @Override
+    public boolean isPickable() { return false; }
+
+    @Override
+    public boolean isPushable() { return false; }
+
+    @Override
+    public boolean canBeCollidedWith() { return false; }
+
+    @Override
+    public boolean shouldBeSaved() { return false; }
+
+    @Override
+    public boolean isAttackable() { return false; }
+
+    @Override
+    protected void readAdditionalSaveData(CompoundTag tag) {}
+
+    @Override
+    protected void addAdditionalSaveData(CompoundTag tag) {}
+}

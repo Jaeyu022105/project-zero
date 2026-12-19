@@ -67,6 +67,15 @@ public final class TrainEvents {
         }
     }
 
+    /** Riders of a moving train pass through the tunnel walls with it: no suffocation on the way in or out. */
+    @SubscribeEvent
+    public static void onRiderInWall(net.minecraftforge.event.entity.living.LivingAttackEvent event) {
+        if (event.getEntity().getVehicle() instanceof TrainEntity
+                && event.getSource().is(net.minecraft.world.damagesource.DamageTypes.IN_WALL)) {
+            event.setCanceled(true);
+        }
+    }
+
     @SubscribeEvent
     public static void onPlayerLogin(PlayerEvent.PlayerLoggedInEvent event) {
         if (event.getEntity() instanceof ServerPlayer sp) {
@@ -83,6 +92,7 @@ public final class TrainEvents {
 
     @SubscribeEvent
     public static void onServerStopping(ServerStoppingEvent event) {
+        StationTraffic.shutDownAll();
         TrainService.clearServerCaches();
     }
 }

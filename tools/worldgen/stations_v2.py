@@ -1,0 +1,620 @@
+"""Live-train stations (DESIGN-DOCUMENT §16f, 2026-12-19): several tracks and platforms, trains that really
+arrive and leave, and big-city stations after Tokyo's (island platforms, a footbridge over the tracks, platform
+screen doors, LED boards), all our own build.
+
+The station buildings are the earlier looks from stations.py (town side kept, rows z < track_z). Behind them
+this script lays a whole yard instead of one parked train: side platform, tracks, island platforms and a
+footbridge. Trains are NOT part of the template any more: they are consists (tools/worldgen/trains.py) that
+StationTraffic.java brings in through the tunnel at one end, stops at the platform (placed as blocks, so people
+walk through them), and sends out through the tunnel at the other end. The tunnel's black back wall is where a
+train appears and disappears, so nobody ever sees one spawn.
+
+  halt_v2         Tier 1   country halt: platform track (to the Tier 2 town) + a through line
+  station_v2      Tier 2   brick terminal: side platform + island, up and down trains, a through express line
+  station_tokyo   Tier 3   modern station: side platform + 2 islands, 4 tracks, footbridge, screen doors
+  station_grand   Tier 4   grand central: side platform + 3 islands, 6 tracks, long covered footbridge
+
+Each comes as <id> (short tunnel ends) and <id>_long (the line runs on 20 blocks past the platforms first).
+
+Markers added for the live trains:
+  tracks  [{z, role: up|down|stop|through, consist, dir: west|east, stop: head x, doors: [north|south],
+            seat_from, seat_to}]   (seat numbers 1-based into "seats")
+  clip    [x_west, x_east]   trains are only drawn between these columns (the tunnels' black back walls)
+  zone_top                   highest y of the ticket-only platform zone (the footbridge is inside it)
+
+Run:  python tools/worldgen/stations_v2.py [--preview OUT_DIR]
+"""
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from stationkit import Template, st, AIR, preview  # noqa: E402
+import stations as S  # noqa: E402
+import trains as T  # noqa: E402
+
+OUT = S.OUT
+B = st
+slab, stairs, lantern = S.slab, S.stairs, S.lantern
+
+STYLE = {
+    "country": dict(ballast="gravel", face="cobblestone", plat=("spruce_planks", "spruce_planks"),
+                    edge=("stripped_spruce_log", {"axis": "x"}), fence="spruce_fence", portal="mossy_stone_bricks",
+                    bore_top=6, modern=False, deck="spruce_planks", rail_side="spruce_fence",
+                    canopy="dark_oak", post="spruce_fence"),
+    "old": dict(ballast="gravel", face="stone_bricks", plat=("polished_andesite", "andesite"),
+                edge=("smooth_stone", {}), fence="dark_oak_fence", portal="bricks", bore_top=6, modern=False,
+                deck="dark_oak_planks", rail_side="iron_bars", canopy="dark_oak", post="dark_oak_fence"),
+    "tokyo": dict(ballast="gravel", face="light_gray_concrete", plat=("light_gray_concrete", "smooth_stone"),
+                  edge=("white_concrete", {}), fence="iron_bars", portal="smooth_stone", bore_top=8, modern=True,
+                  deck="smooth_stone", rail_side="white_stained_glass_pane", canopy="smooth_quartz",
+                  post="white_concrete"),
+}
+
+
+def opp(d):
+    return {"north": "south", "south": "north", "east": "west", "west": "east"}[d]
+
+
+# ======================================================================== reuse the town side of a look
+def town_side(base, cut_z, width):
+    """Copies the base look's rows z < cut_z into a template `width` wide (the building stays centred; the
+    added margins repeat the base's outer columns)."""
+    off = (width - base.w) // 2
+    t = Template(base.id, width, cut_z, base.ymin, base.ymax)
+    for (x, y, z), v in base.c.items():
+        if z < cut_z:
+            t.c[(x + off, y, z)] = v
+    for x in range(width):
+        src = x - off
+        if 0 <= src < base.w:
+            continue
+        sx = 0 if src < 0 else base.w - 1
+        for (bx, y, z), v in base.c.items():
+            if bx == sx and z < cut_z:
+                t.c[(x, y, z)] = v
+    t.gate = []
+    for g in base.gate:
+        g = dict(g)
+        g["pos"] = [g["pos"][0] + off] + g["pos"][1:]
+        t.gate.append(g)
+    for k, v in base.markers.items():
+        if k in ("guard", "gate_town", "gate_platform", "arrival"):
+            t.markers[k] = [v[0] + off] + list(v[1:])
+        elif k in ("ticket_masters", "machines"):
+            t.markers[k] = [[e[0] + off] + list(e[1:]) for e in v]
+    return t, off
+
+
+def regrow(t, depth, ymax=None):
+    """A copy of t with more rows at the back (and optionally more headroom)."""
+    n = Template(t.id, t.w, depth, t.ymin, ymax if ymax is not None else t.ymax)
+    n.c = dict(t.c)
+    n.gate = t.gate
+    n.markers = dict(t.markers)
+    return n
+
+
+# ======================================================================== the yard
+def lay_track(t, z0, x0, x1, sty):
+    for x in range(x0, x1 + 1):
+        for z in range(z0, z0 + 5):
+            t.set(x, -3, z, B("stone"))
+            t.set(x, -2, z, B(sty["ballast"]))
+            for y in range(-1, t.ymax + 1):
+                t.set(x, y, z, AIR)
+        t.set(x, -1, z0 + 1, S.rail())
+        t.set(x, -1, z0 + 3, S.rail())
+
+
+def lay_platform(t, z0, w, x0, x1, sty, faces):
+    """A platform w rows wide from z0; faces = rows that are track edges (get the edge stone / tactile line)."""
+    a, b = sty["plat"]
+    for x in range(x0, x1 + 1):
+        for z in range(z0, z0 + w):
+            for y in (-3, -2, -1):
+                t.set(x, y, z, B(sty["face"]))
+            t.set(x, 0, z, B(a) if (x + z) % 3 else B(b))
+            for y in range(1, t.ymax + 1):
+                t.set(x, y, z, AIR)
+        for z in faces:
+            e, p = sty["edge"]
+            t.set(x, 0, z, st(e, **p))
+            if sty["modern"]:
+                inner = z + 1 if z == z0 else z - 1
+                t.set(x, 0, inner, B("yellow_concrete"))   # tactile warning line
+
+
+def lay_gap(t, z, x0, x1, sty):
+    for x in range(x0, x1 + 1):
+        t.set(x, -3, z, B("stone"))
+        t.set(x, -2, z, B(sty["ballast"]))
+        for y in range(-1, t.ymax + 1):
+            t.set(x, y, z, AIR)
+
+
+def back_fence(t, z, x0, x1, sty):
+    for x in range(x0, x1 + 1):
+        t.set(x, -3, z, B("stone"))
+        t.set(x, -2, z, B("dirt"))
+        t.set(x, -1, z, B(sty["face"]))
+        t.set(x, 0, z, B(sty["face"]))
+        t.set(x, 1, z, st(sty["fence"]))
+        for y in range(2, t.ymax + 1):
+            t.set(x, y, z, AIR)
+
+
+def place_consist(t, cons, zt, stop, direction):
+    """Where each consist cell stands when the train has stopped (mirrors TrainConsist.java)."""
+    out = {}
+    for (lx, ly, lz), v in cons.c.items():
+        if direction == "west":
+            out[(stop + lx, ly, zt + lz)] = v
+        else:
+            out[(stop - lx, ly, zt + 4 - lz)] = v
+    return out
+
+
+def consist_seats(cons, zt, stop, direction):
+    seats = []
+    for lx, ly, lz, look in cons.markers["seats"]:
+        if direction == "west":
+            seats.append([stop + lx, ly, zt + lz, look])
+        else:
+            seats.append([stop - lx, ly, zt + 4 - lz, opp(look)])
+    return seats
+
+
+def door_columns(cons, zt, stop, direction, side):
+    """Station x of every consist door leaf on the given station side (north = row zt, south = zt + 4)."""
+    xs = set()
+    for (x, y, z), v in place_consist(None, cons, zt, stop, direction).items():
+        if "door" in v[0] and y == 1 and z == (zt if side == "north" else zt + 4):
+            xs.add(x)
+    return xs
+
+
+def screen_doors(t, z, x0, x1, gaps):
+    """Waist-high platform screen doors along the edge row z, open where the train's doors stop."""
+    for x in range(x0, x1 + 1):
+        if x in gaps:
+            continue
+        if x - 1 in gaps or x + 1 in gaps or (x - x0) % 4 == 0:
+            t.set(x, 1, z, B("white_concrete"))
+            t.set(x, 2, z, slab("smooth_quartz"))
+        else:
+            t.set(x, 1, z, st("white_stained_glass_pane"))
+
+
+def island_canopy(t, z0, w, x0, x1, sty, skip):
+    zc = z0 + w // 2
+    for x in range(x0, x1 + 1):
+        for z in range(z0, z0 + w):
+            if sty["modern"]:
+                lit = x % 5 == 2 and z == zc
+                t.set(x, 5, z, B("sea_lantern") if lit else slab(sty["canopy"], "top"))
+            else:
+                t.set(x, 4, z, slab(sty["canopy"], "top") if z in (z0, z0 + w - 1) else B(sty["canopy"] + "_planks"))
+        if (x - x0) % 9 == 4 and x not in skip:
+            for y in range(1, 5 if sty["modern"] else 4):
+                t.set(x, y, zc, B(sty["post"]) if sty["modern"] else st(sty["post"]))
+            if not sty["modern"]:
+                t.set(x, 3, zc - 1, lantern(True)) if False else None
+    if not sty["modern"]:
+        for x in range(x0 + 2, x1, 6):
+            if x not in skip:
+                t.set(x, 3, zc, lantern(True))
+
+
+def led_board(t, x, y, z):
+    """A hanging departure board: black panel, amber LED rows."""
+    for dx in (0, 1, 2):
+        t.set(x + dx, y, z, B("black_concrete"))
+    t.set(x + 1, y, z, B("ochre_froglight"))
+    t.set(x, y + 1, z, st("chain", axis="y", waterlogged="false"))
+    t.set(x + 2, y + 1, z, st("chain", axis="y", waterlogged="false"))
+
+
+def footbridge(t, bx, z_from, z_to, landings, sty, deck_y=7):
+    """A covered footbridge 4 wide (x bx..bx+3) over the tracks from z_from to z_to. landings = (z, run_dir) where
+    a 2-wide stair runs down from the deck onto a platform starting at row z (stairs go toward +x)."""
+    modern = sty["modern"]
+    for z in range(z_from, z_to + 1):
+        for x in range(bx, bx + 4):
+            t.set(x, deck_y, z, B(sty["deck"]))
+            for y in range(deck_y + 1, deck_y + 4):
+                t.set(x, y, z, AIR)
+            t.set(x, deck_y + 4, z, slab("smooth_quartz" if modern else "dark_oak", "bottom"))
+        for x in (bx, bx + 3):
+            t.set(x, deck_y + 1, z, B("white_concrete") if modern else st(sty["rail_side"]))
+            t.set(x, deck_y + 2, z, st(sty["rail_side"]))
+            t.set(x, deck_y + 3, z, st(sty["rail_side"]) if modern else AIR)
+        if modern and z % 4 == 0:
+            t.set(bx + 1, deck_y + 3, z, B("sea_lantern"))
+        if not modern and z % 5 == 0:
+            t.set(bx + 1, deck_y + 3, z, lantern(True))
+    # deck support columns on the platforms only (never in a track)
+    for lz, _ in landings:
+        for x in (bx, bx + 3):
+            for y in range(1, deck_y):
+                t.set(x, y, lz + 1, B("white_concrete") if modern else B("stone_bricks"))
+    for lz, _ in landings:
+        for k in range(deck_y):
+            x = bx + 4 + k
+            for z in (lz + 2, lz + 3):
+                t.set(x, deck_y - k, z, stairs("quartz" if modern else "stone_brick", "west"))
+                for y in range(deck_y - k + 1, deck_y + 4):
+                    t.set(x, y, z, AIR)
+                for y in range(1, deck_y - k):
+                    t.set(x, y, z, B("white_concrete") if modern else B("stone_bricks"))
+            # open the deck rail where the stair leaves it
+        for z in (lz + 2, lz + 3):
+            t.set(bx + 3, deck_y + 1, z, AIR)
+            t.set(bx + 3, deck_y + 2, z, AIR)
+            t.set(bx + 3, deck_y + 3, z, AIR if not modern else st(sty["rail_side"]))
+            t.set(bx + 3, deck_y + 3, z, AIR)
+        # handrail beside the stair
+        for k in range(deck_y):
+            x = bx + 4 + k
+            for z in (lz + 1, lz + 4):
+                if t.get(x, deck_y - k + 1, z) in (None, AIR):
+                    t.set(x, deck_y - k + 1, z, st("iron_bars"))
+    return set(range(bx, bx + 4 + deck_y + 1))
+
+
+def yard(t, z0, rows, sty, x0, x1, plat_x0, plat_x1):
+    """rows: ("track", spec) / ("platform", w) / ("gap",) / ("fence",). Returns (track list, platform list)."""
+    z = z0
+    tracks, plats = [], []
+    layout = []
+    for r in rows:
+        if r[0] == "track":
+            layout.append(("track", z, r[1]))
+            z += 5
+        elif r[0] == "platform":
+            layout.append(("platform", z, r[1]))
+            z += r[1]
+        elif r[0] == "gap":
+            layout.append(("gap", z, None))
+            z += 1
+        elif r[0] == "fence":
+            layout.append(("fence", z, None))
+            z += 1
+    for i, (kind, zz, spec) in enumerate(layout):
+        if kind == "track":
+            lay_track(t, zz, x0, x1, sty)
+            tracks.append((zz, spec))
+        elif kind == "gap":
+            lay_gap(t, zz, x0, x1, sty)
+        elif kind == "fence":
+            back_fence(t, zz, x0, x1, sty)
+    for i, (kind, zz, spec) in enumerate(layout):
+        if kind != "platform":
+            continue
+        faces = []
+        if i > 0 and layout[i - 1][0] == "track":
+            faces.append(zz)
+        if i + 1 < len(layout) and layout[i + 1][0] == "track":
+            faces.append(zz + spec - 1)
+        lay_platform(t, zz, spec, plat_x0, plat_x1, sty, faces)
+        # ends of the platform ramp down to the cess, fenced off
+        for x in list(range(x0, plat_x0)) + list(range(plat_x1 + 1, x1 + 1)):
+            for zr in range(zz, zz + spec):
+                lay_gap(t, zr, x, x, sty)
+        for zr in range(zz, zz + spec):
+            for x in (plat_x0, plat_x1):
+                t.set(x, 1, zr, st(sty["fence"]))
+        plats.append((zz, spec))
+    return tracks, plats, z
+
+
+def platform_side(tz, plats):
+    """Which station sides of the track at tz have a platform."""
+    sides = []
+    for pz_, w in plats:
+        if pz_ + w == tz:
+            sides.append("north")
+        if pz_ == tz + 5:
+            sides.append("south")
+    return sides
+
+
+def finish_tracks(t, tracks, plats, plat_x0, plat_x1, sty, screen=False, side_platform=None):
+    """Works out where each train stops, records the markers, seat lists and screen doors."""
+    seats, recs = [], []
+    plen = plat_x1 - plat_x0 - 1
+    for zt, spec in tracks:
+        role, cid, direction = spec
+        cons = T.build(cid)
+        L = cons.w
+        if role == "through":
+            stop = plat_x0 + (plen - L) // 2 + 1 if direction == "west" else plat_x1 - (plen - L) // 2 - 1
+            doors = []
+        else:
+            off = max(1, (plen - L) // 2 + 1)
+            stop = plat_x0 + off if direction == "west" else plat_x1 - off
+            doors = platform_side(zt, plats)
+        rec = {"z": zt, "role": role, "consist": cid, "dir": direction, "stop": stop, "doors": doors}
+        if role in ("up", "down"):
+            s = consist_seats(cons, zt, stop, direction)
+            rec["seat_from"] = len(seats) + 1
+            seats += s
+            rec["seat_to"] = len(seats)
+        recs.append(rec)
+        if screen and role != "through":
+            for side in doors:
+                gaps = door_columns(cons, zt, stop, direction, side)
+                edge_z = zt - 1 if side == "north" else zt + 5
+                screen_doors(t, edge_z, plat_x0 + 1, plat_x1 - 1, gaps)
+    t.mark("tracks", recs)
+    t.mark("seats", seats)
+    return recs
+
+
+# ======================================================================== tunnel ends (multi-track)
+def tunnel_ends(t, ext, sty, z_lo, z_hi):
+    """The same yard in a lot ext blocks longer at each end; the tracks run on into one tunnel mouth per end.
+    z_lo..z_hi = the rows of the tracks (the bore spans them all)."""
+    W, D = t.w, t.d
+    bore_top = sty["bore_top"]
+    portal = sty["portal"]
+    L = Template(t.id, W + 2 * ext, D, t.ymin, max(t.ymax, bore_top + 6))
+    L.keep_below = t.keep_below
+    for (x, y, z), v in t.c.items():
+        L.c[(x + ext, y, z)] = v
+    for g in t.gate:
+        g = dict(g)
+        g["pos"] = [g["pos"][0] + ext] + g["pos"][1:]
+        L.gate.append(g)
+
+    def sx(v):
+        return [v[0] + ext] + list(v[1:])
+
+    for k, v in t.markers.items():
+        if k in ("guard", "gate_town", "gate_platform", "arrival"):
+            v = sx(v)
+        elif k in ("ticket_masters", "seats", "machines"):
+            v = [sx(e) for e in v]
+        elif k == "platform_zone":
+            v = [v[0] + ext, v[1], v[2] + ext, v[3]]
+        elif k == "tracks":
+            v = [dict(r, stop=r["stop"] + ext) for r in v]
+        L.markers[k] = v
+    track_rows = [r["z"] for r in t.markers["tracks"]]
+    for side in (0, 1):
+        def X(d):
+            return d if side == 0 else L.w - 1 - d
+        for d in range(ext):
+            x = X(d)
+            for z in range(D):
+                L.set(x, 0, z, B("grass_block"))
+                for y in range(1, L.ymax + 1):
+                    L.set(x, y, z, AIR)
+            for z in range(z_lo, z_hi + 1):
+                lay_gap(L, z, x, x, sty)
+            for zt in track_rows:
+                lay_track(L, zt, x, x, sty)
+            if d > 6:
+                L.set(x, 1, z_lo - 1, st(sty["fence"]))
+                L.set(x, 1, z_hi + 1, st(sty["fence"]))
+            if sty["modern"]:
+                for zt in track_rows:
+                    L.set(x, 7, zt + 2, st("chain", axis="x", waterlogged="false"))
+        # signals before the platform ends, one per track, on a gantry for the city stations
+        sxp = X(ext - 3)
+        for zt in track_rows:
+            if sty["modern"]:
+                L.set(sxp, 6, zt + 2, B("black_concrete"))
+                L.set(sxp, 5, zt + 2, B("verdant_froglight"))
+            else:
+                pass
+        if sty["modern"]:
+            for y in range(1, 8):
+                L.set(sxp, y, z_lo - 1, st("andesite_wall"))
+                L.set(sxp, y, z_hi + 1, st("andesite_wall"))
+            for z in range(z_lo - 1, z_hi + 2):
+                L.set(sxp, 7, z, B("gray_concrete"))
+        else:
+            for y in range(1, 5):
+                L.set(sxp, y, z_lo - 1, st("dark_oak_fence"))
+            L.set(sxp, 5, z_lo - 1, B("black_concrete"))
+            L.set(sxp, 6, z_lo - 1, lantern(False))
+        # the hill and the tunnel mouth (face at d = 5)
+        face = 5
+        zc = (z_lo + z_hi) // 2
+        half = (z_hi - z_lo) // 2 + 4
+        for d in range(face + 1):
+            x = X(d)
+            for z in range(D):
+                top = bore_top + 3 + (face - d) // 2 - max(0, abs(z - zc) - half) // 2
+                top = max(1, top)
+                for y in range(0, top):
+                    L.set(x, y, z, B("dirt"))
+                L.set(x, top, z, B("grass_block"))
+            for z in range(z_lo - 1, z_hi + 2):
+                for y in range(-3, bore_top + 2):
+                    lining = z in (z_lo - 1, z_hi + 1) or y == bore_top + 1 or y <= -2
+                    if lining:
+                        L.set(x, y, z, B("gravel") if y == -2 and z_lo <= z <= z_hi else B(portal))
+                    else:
+                        L.set(x, y, z, AIR)
+            for zt in track_rows:
+                L.set(x, -1, zt + 1, S.rail())
+                L.set(x, -1, zt + 3, S.rail())
+            if d <= 1:          # darkness at the back: trains appear and vanish here
+                for z in range(z_lo, z_hi + 1):
+                    for y in range(-1, bore_top + 1):
+                        L.set(x, y, z, B("black_concrete") if d == 1 else B("stone"))
+        x = X(face)
+        for z in range(z_lo - 3, z_hi + 4):
+            for y in range(0, bore_top + 4):
+                inside = z_lo <= z <= z_hi and y <= bore_top
+                corner = z in (z_lo, z_hi) and y == bore_top
+                if inside and not corner:
+                    continue
+                L.set(x, y, z, B(portal))
+            L.set(x, bore_top + 4, z, slab(portal if portal != "bricks" else "brick", "bottom"))
+        # piers between the bores so it reads as one portal per track
+        for zt in track_rows[1:]:
+            for y in range(-1, bore_top + 1):
+                L.set(x, y, zt - 1, B(portal)) if L.get(x, -2, zt - 1) and False else None
+        L.set(x, bore_top + 1, zc, B("chiseled_stone_bricks"))
+    L.mark("clip", [2, L.w - 3])
+    return L
+
+
+# ======================================================================== the looks
+def halt_v2():
+    sty = STYLE["country"]
+    base = S.halt_old()
+    W = 32
+    t, off = town_side(base, 12, W)
+    t = regrow(t, 25)
+    rows = [("track", ("up", "steam_country", "west")), ("gap",), ("track", ("through", "steam_express", "east")),
+            ("gap",), ("fence",)]
+    # the town-side wooden platform z 9..11 comes from the base look; extend it over the margins
+    for x in range(W):
+        for z in range(9, 12):
+            t.set(x, 0, z, st("stripped_spruce_log", axis="x") if z == 11 else B("spruce_planks"))
+    tracks, plats, zend = yard(t, 12, rows, sty, 0, W - 1, 0, W - 1)
+    plats = [(9, 3)]
+    recs = finish_tracks(t, tracks, plats, 0, W - 1, sty)
+    t.mark("arrival", [base.markers["gate_platform"][0] + off, 1, 10])
+    t.mark("platform_zone", [0, 9, W - 1, t.d - 1])
+    t.mark("zone_top", 8)
+    for x in (0, W - 1):
+        for z in range(9, 12):
+            t.set(x, 1, z, st("spruce_fence"))
+    return t, sty, (12, 22)
+
+
+def station_v2():
+    sty = STYLE["old"]
+    base = S.station_old()
+    W = 52
+    t, off = town_side(base, 15, W)
+    t = regrow(t, 42, 19)
+    for x in range(W):
+        for z in range(11, 15):
+            edge = z == 14
+            t.set(x, 0, z, B("smooth_stone") if edge else B("polished_andesite") if (x // 2 + z) % 3 else B("andesite"))
+    rows = [("track", ("up", "steam_express", "west")), ("platform", 8),
+            ("track", ("down", "steam_express", "east")), ("gap",),
+            ("track", ("through", "steam_country", "west")), ("gap",), ("fence",)]
+    tracks, plats, zend = yard(t, 15, rows, sty, 0, W - 1, 1, W - 2)
+    plats = [(11, 4)] + plats
+    bx = base.markers["gate_platform"][0] + off + 5
+    skip = footbridge(t, bx, 12, 23, [(11, None), (20, None)], sty)
+    island_canopy(t, 20, 8, 2, W - 3, sty, skip)
+    recs = finish_tracks(t, tracks, plats, 1, W - 2, sty)
+    t.mark("arrival", [base.markers["gate_platform"][0] + off, 1, 12])
+    t.mark("platform_zone", [0, 11, W - 1, t.d - 1])
+    t.mark("zone_top", 12)
+    return t, sty, (15, 38)
+
+
+def city(tid, n_islands):
+    sty = STYLE["tokyo"]
+    base = S.station_modern()
+    W = 72
+    t, off = town_side(base, 20, W)
+    # side platform z 14..19: drop the old train's screen panels, keep canopy and benches
+    for x in range(W):
+        t.set(x, 1, 19, AIR)
+        t.set(x, 2, 19, AIR)
+    rows = [("track", ("up" if n_islands == 2 else "down", "emu_azure", "west"))]
+    lines = ["emu_ember", "emu_azure", "emu_ember", "emu_azure"]
+    roles = ["down" if n_islands == 2 else "stop", "stop", "stop", "stop", "stop"]
+    dirs = ["east", "west", "east", "west", "east"]
+    k = 0
+    for i in range(n_islands):
+        rows.append(("platform", 8))
+        rows.append(("track", (roles[k], lines[k % 4], dirs[k])))
+        k += 1
+        if i < n_islands - 1:
+            rows.append(("gap",))
+            rows.append(("track", (roles[k], lines[k % 4], dirs[k])))
+            k += 1
+    rows += [("gap",), ("fence",)]
+    depth = 20 + sum(5 if r[0] == "track" else r[1] if r[0] == "platform" else 1 for r in rows)
+    t = regrow(t, depth, 14)
+    tracks, plats, zend = yard(t, 20, rows, sty, 0, W - 1, 1, W - 2)
+    plats = [(14, 6)] + plats
+    bx = base.markers["gate_platform"][0] + off + 8
+    landings = [(14, None)] + [(p, None) for p, w in plats[1:]]
+    last_island = plats[-1]
+    skip = footbridge(t, bx, 14, last_island[0] + 5, landings, sty)
+    for pz_, w in plats[1:]:
+        island_canopy(t, pz_, w, 2, W - 3, sty, skip)
+        for lx in (bx - 14, bx + 16):
+            led_board(t, lx, 4, pz_ + w // 2)
+    for lx in (bx - 14, bx + 16):
+        led_board(t, lx, 4, 17)
+    recs = finish_tracks(t, tracks, plats, 1, W - 2, sty, screen=True)
+    t.mark("arrival", [base.markers["gate_platform"][0] + off, 1, 15])
+    t.mark("platform_zone", [0, 14, W - 1, t.d - 1])
+    t.mark("zone_top", 12)
+    # overhead line masts on the back fence and between the paired tracks
+    for mx in range(4, W - 2, 12):
+        for y in range(1, 8):
+            t.set(mx, y, t.d - 2, st("andesite_wall"))
+    return t, sty, (20, zend - 3)
+
+
+def station_tokyo():
+    t, sty, zr = city("station_tokyo", 2)
+    return t, sty, zr
+
+
+def station_grand():
+    t, sty, zr = city("station_grand", 3)
+    t.id = "station_grand"
+    return t, sty, zr
+
+
+BUILDERS = {"halt_v2": halt_v2, "station_v2": station_v2, "station_tokyo": station_tokyo,
+            "station_grand": station_grand}
+TITLES = {"halt_v2": "Tier 1 halt: platform + through line", "station_v2": "Tier 2 station: side platform + island",
+          "station_tokyo": "Tier 3 city station: 4 tracks, 2 islands, footbridge",
+          "station_grand": "Tier 4 grand central: 6 tracks, 3 islands"}
+EXT_SHORT, EXT_LONG = 8, 20
+
+
+def build_all():
+    out = {}
+    for tid, fn in BUILDERS.items():
+        t, sty, (z_lo, z_hi) = fn()
+        t.id = tid
+        for ext, suffix in ((EXT_SHORT, ""), (EXT_LONG, "_long")):
+            L = tunnel_ends(t, ext, sty, z_lo, z_hi)
+            L.id = tid + suffix
+            out[L.id] = (L, t)
+    return out
+
+
+def main():
+    prev = None
+    if "--preview" in sys.argv:
+        prev = Path(sys.argv[sys.argv.index("--preview") + 1])
+        prev.mkdir(parents=True, exist_ok=True)
+    sizes = {}
+    for lid, (L, base) in build_all().items():
+        n = L.write(OUT)
+        tr = L.markers["tracks"]
+        sizes[lid] = (L.w, L.d)
+        print(f"{lid}: {L.w}x{L.d}, y {L.ymin}..{L.ymax}, {len(tr)} tracks, {len(L.markers['seats'])} seats, {n} bytes")
+        if prev and not lid.endswith("_long"):
+            preview(L, prev / f"{lid}.png", title=f"{TITLES[lid]}  ({L.w}x{L.d})")
+            # with every stopping train in, as players will see it
+            shown = Template(L.id, L.w, L.d, L.ymin, L.ymax)
+            shown.c = dict(L.c)
+            for r in tr:
+                if r["role"] == "through":
+                    continue
+                cons = T.build(r["consist"])
+                shown.c.update(place_consist(None, cons, r["z"], r["stop"], r["dir"]))
+            preview(shown, prev / f"{lid}_trains.png", title=f"{TITLES[lid]}, trains in")
+    print("SIZES", sizes)
+
+
+if __name__ == "__main__":
+    main()
