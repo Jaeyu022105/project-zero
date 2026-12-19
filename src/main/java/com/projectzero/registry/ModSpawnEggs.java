@@ -39,6 +39,12 @@ public final class ModSpawnEggs {
     public static final RegistryObject<Item> SULFUR_SLIME_SPAWN_EGG = egg("sulfur_slime", ModEntities.SULFUR_SLIME, 0xD8C23A, 0x8A6A1E);
     public static final RegistryObject<Item> BOG_SLIME_SPAWN_EGG = egg("bog_slime", ModEntities.BOG_SLIME, 0x4E5A2A, 0x8A7A3E);
     public static final RegistryObject<Item> RIME_SLIME_SPAWN_EGG = egg("rime_slime", ModEntities.RIME_SLIME, 0xBFE6F5, 0x5E9EC8);
+    public static final RegistryObject<Item> CRYSTAL_GNAWER_SPAWN_EGG = egg("crystal_gnawer", ModEntities.CRYSTAL_GNAWER, 0x5E606C, 0xA060D6);
+    public static final RegistryObject<Item> LANTERN_CRAWLER_SPAWN_EGG = egg("lantern_crawler", ModEntities.LANTERN_CRAWLER, 0x84382A, 0xFAB046);
+    public static final RegistryObject<Item> SILKFANG_BROOD_SPAWN_EGG = egg("silkfang_brood", ModEntities.SILKFANG_BROOD, 0xD6D8DE, 0x78DCFF);
+    public static final RegistryObject<Item> LOOM_MATRON_SPAWN_EGG = egg("loom_matron", ModEntities.LOOM_MATRON, 0xB0ACAA, 0xAAE6FF);
+    public static final RegistryObject<Item> TUSKED_RAMPAGER_SPAWN_EGG = egg("tusked_rampager", ModEntities.TUSKED_RAMPAGER, 0x5C4638, 0x965AFF);
+    public static final RegistryObject<Item> GRAVEMOTH_SPAWN_EGG = egg("gravemoth", ModEntities.GRAVEMOTH, 0x848076, 0x2C2A28);
     public static final RegistryObject<Item> SNAPJAW_SPAWN_EGG = egg("snapjaw", ModEntities.SNAPJAW, 0x3E7A2E, 0xC23A4A);
     public static final RegistryObject<Item> SPITBLOOM_SPAWN_EGG = egg("spitbloom", ModEntities.SPITBLOOM, 0x4A8A36, 0xE07AB8);
     public static final RegistryObject<Item> THORNWALKER_SPAWN_EGG = egg("thornwalker", ModEntities.THORNWALKER, 0x5A4A2A, 0x7FA03A);
@@ -60,12 +66,6 @@ public final class ModSpawnEggs {
     public static final RegistryObject<Item> RIFT_MAGUS_SPAWN_EGG = egg("rift_magus", ModEntities.RIFT_MAGUS, 0x24203A, 0x4FE0D0);
     public static final RegistryObject<Item> SPIRE_MAGE_SPAWN_EGG = egg("spire_mage", ModEntities.SPIRE_MAGE, 0x2E4A8A, 0xE8E8F0);
     public static final RegistryObject<Item> YOUNG_WYVERN_SPAWN_EGG = egg("young_wyvern", ModEntities.YOUNG_WYVERN, 0x3A3A30, 0xC86A2E);
-    public static final RegistryObject<Item> GLOOMHOLLOW_WYVERN_SPAWN_EGG = egg("gloomhollow_wyvern", ModEntities.GLOOMHOLLOW_WYVERN, 0x24262E, 0x9C927E);
-    public static final RegistryObject<Item> REEDMIRE_WYVERN_SPAWN_EGG = egg("reedmire_wyvern", ModEntities.REEDMIRE_WYVERN, 0x2F462A, 0x7EB83C);
-    public static final RegistryObject<Item> RIMECREST_WYVERN_SPAWN_EGG = egg("rimecrest_wyvern", ModEntities.RIMECREST_WYVERN, 0xB8D8E8, 0x4A8BC8);
-    public static final RegistryObject<Item> CRAGBACK_DRAKE_SPAWN_EGG = egg("cragback_drake", ModEntities.CRAGBACK_DRAKE, 0x565450, 0x9A8C72);
-    public static final RegistryObject<Item> CINDERHORN_DRAKE_SPAWN_EGG = egg("cinderhorn_drake", ModEntities.CINDERHORN_DRAKE, 0x282020, 0xE65C1C);
-    public static final RegistryObject<Item> STORMTHREAD_SERPENT_SPAWN_EGG = egg("stormthread_serpent", ModEntities.STORMTHREAD_SERPENT, 0x1E3A4C, 0x7CE8FF);
     public static final RegistryObject<Item> MONOLITH_GIANT_SPAWN_EGG = egg("monolith_giant", ModEntities.MONOLITH_GIANT, 0x6E6A62, 0xE0B050);
     public static final RegistryObject<Item> SKYRIDGE_COLOSSUS_SPAWN_EGG = egg("skyridge_colossus", ModEntities.SKYRIDGE_COLOSSUS, 0x8A8E96, 0x9AD0F0);
     public static final RegistryObject<Item> HOLLOW_CHORISTER_SPAWN_EGG = egg("hollow_chorister", ModEntities.HOLLOW_CHORISTER, 0x5A1E1E, 0xD8D0C0);
@@ -106,6 +106,12 @@ public final class ModSpawnEggs {
             SULFUR_SLIME_SPAWN_EGG::get,
             BOG_SLIME_SPAWN_EGG::get,
             RIME_SLIME_SPAWN_EGG::get,
+            CRYSTAL_GNAWER_SPAWN_EGG::get,
+            LANTERN_CRAWLER_SPAWN_EGG::get,
+            SILKFANG_BROOD_SPAWN_EGG::get,
+            LOOM_MATRON_SPAWN_EGG::get,
+            TUSKED_RAMPAGER_SPAWN_EGG::get,
+            GRAVEMOTH_SPAWN_EGG::get,
             SNAPJAW_SPAWN_EGG::get,
             SPITBLOOM_SPAWN_EGG::get,
             THORNWALKER_SPAWN_EGG::get,
@@ -127,12 +133,6 @@ public final class ModSpawnEggs {
             RIFT_MAGUS_SPAWN_EGG::get,
             SPIRE_MAGE_SPAWN_EGG::get,
             YOUNG_WYVERN_SPAWN_EGG::get,
-            GLOOMHOLLOW_WYVERN_SPAWN_EGG::get,
-            REEDMIRE_WYVERN_SPAWN_EGG::get,
-            RIMECREST_WYVERN_SPAWN_EGG::get,
-            CRAGBACK_DRAKE_SPAWN_EGG::get,
-            CINDERHORN_DRAKE_SPAWN_EGG::get,
-            STORMTHREAD_SERPENT_SPAWN_EGG::get,
             MONOLITH_GIANT_SPAWN_EGG::get,
             SKYRIDGE_COLOSSUS_SPAWN_EGG::get,
             HOLLOW_CHORISTER_SPAWN_EGG::get,

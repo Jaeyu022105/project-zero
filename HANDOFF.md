@@ -7089,3 +7089,14 @@ Jaime's first in-game screenshot: the chapter title and long entry names ran int
 2. Look at cloud/terrain edges (half-res blur can halo by a pixel or two) and the in-cloud white-out when flying through a cloud.
 3. Storm and rain decks read flat from below; more structure later. Biome mist in the Cloud Forest still uses vanilla fog.
 
+
+## Session log 2026-12-20: Phase 2 monster roster, round 1 (Claude)
+
+- Branch `claude/phase2-monsters-round1` (worktree `..\project-zero-monsters`), merged with `main` at `6792ae3`. Not pushed, not merged.
+- Already built before this round and checked against the roster: the five core slimes, Snapjaw, Spitbloom, Bloodmoon Warg.
+- New package `mobs/beast/`: `AbstractBeastEntity` (synced attack state + a "beast state" for body language), `BeastRules` (all numbers), `BeastPacks` (gnawer swarms), `CrystalGnawerEntity`, `LanternCrawlerEntity`, `SilkfangBroodEntity`, `LoomMatronEntity`, `WebSnareEntity` (projectile `projectzero:web_snare`), `SilkNestBlock` (`projectzero:silk_nest`, burns at any fire), `TuskedRampagerEntity`, `GravemothEntity`, `WargFlankGoal` (added to `WargEntity`).
+- Art: `tools/mobs/beasts.py` writes the six models (`client/mob/*Model.java` GENERATED blocks), textures and glow layers; poses live in each model's `setupAnim` with `BeastAnim` helpers (idle, walk/run, five attack phases, stagger, hurt flinch, death curl). `BeastRenderer` draws texture + glow. Item icons in `tools/textures/kit_items.py`; spawn eggs via `tools/eggs/spawn_eggs.py`.
+- Data: 12 attack JSONs, 6 affinity JSONs, `gate_monsters` tag, 5 `beast_*_spawns` biome modifiers, Silk Nest blockstate/model/loot, 6 parts (Gnawer Tooth, Lantern Chitin, Silkfang Silk, Loom Heartsilk, Rampager Tusk, Gravemoth Dust) with Appraiser prices, lang.
+- Gates: `GateDungeonArena.mobsFor(rank, world)` themes the pools; gnawers spawn as 5-8 swarms; `createGateMonsterOfType` added. `/pz mob pack gnawer <rank>`.
+- Balance: Gnawer 10 HP / 2.5 dmg (a swarm is the threat, about a goblin pack's damage); Crawler 22 HP, x0.55 from the front, x1.35 from side/rear; Brood 7 HP; Matron 70 HP (mini-boss, ~4 brood-hatching nests' worth of pressure); Rampager 48 HP, charge x1.4 damage, 70-tick daze on wall hits (+25% damage taken); Gravemoth 12 HP, blind cloud 90 ticks. All scaled by `MobScaling` with the gate rank.
+- **Not verified:** no JDK 21 on this PC any more (only 8 and 17; Gradle's toolchain download is blocked), so the mod was not compiled or run. Previews of the models are in `build/pz-previews/round1/`.

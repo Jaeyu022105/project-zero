@@ -65,6 +65,13 @@ public final class ModMaterials {
     public static final RegistryObject<Item> WARBOSS_CLEAVER_SHARD = material("warboss_cleaver_shard", "tooltip.projectzero.source.orc_warboss");
     public static final RegistryObject<Item> ROOTWALKER_HEART = material("rootwalker_heart", "tooltip.projectzero.source.rootwalker");
     public static final RegistryObject<Item> MOSSBACK_AMBER = material("mossback_amber", "tooltip.projectzero.source.old_mossback");
+    // Phase 2 round 1 beast parts. Icons: tools/textures/kit_items.py.
+    public static final RegistryObject<Item> GNAWER_TOOTH = material("gnawer_tooth", "tooltip.projectzero.source.crystal_gnawer");
+    public static final RegistryObject<Item> LANTERN_CHITIN = material("lantern_chitin", "tooltip.projectzero.source.lantern_crawler");
+    public static final RegistryObject<Item> SILKFANG_SILK = material("silkfang_silk", "tooltip.projectzero.source.silkfang");
+    public static final RegistryObject<Item> LOOM_HEARTSILK = material("loom_heartsilk", "tooltip.projectzero.source.loom_matron");
+    public static final RegistryObject<Item> RAMPAGER_TUSK = material("rampager_tusk", "tooltip.projectzero.source.tusked_rampager");
+    public static final RegistryObject<Item> GRAVEMOTH_DUST = material("gravemoth_dust", "tooltip.projectzero.source.gravemoth");
     // Icons for Duskborn and Wyvern parts: tools/textures/kit_items.py.
     public static final RegistryObject<Item> DUSK_CLOTH = material("dusk_cloth", "tooltip.projectzero.source.duskborn");
     public static final RegistryObject<Item> HEXWEAVER_SIGIL = material("hexweaver_sigil", "tooltip.projectzero.source.hexweaver");

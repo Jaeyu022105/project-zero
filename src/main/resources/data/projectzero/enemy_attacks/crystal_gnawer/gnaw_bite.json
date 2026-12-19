@@ -1,0 +1,27 @@
+{
+  "type": "melee",
+  "windup": 6,
+  "signal": 4,
+  "strike": 2,
+  "end_pose": 3,
+  "recover": 10,
+  "reach": 1.8,
+  "arc": 80,
+  "damage": 1.0,
+  "poise_damage": 5.0,
+  "knockback": 0.3,
+  "parryable": true,
+  "ground_only": false,
+  "lunge": 0.0,
+  "min_range": 0.0,
+  "max_range": 2.2,
+  "weight": 55,
+  "cooldown": 14,
+  "min_phase": 1,
+  "sounds": {
+    "windup": "minecraft:entity.silverfish.ambient",
+    "signal": "minecraft:entity.rabbit.attack",
+    "strike": "minecraft:block.amethyst_block.hit",
+    "impact": "minecraft:entity.player.hurt"
+  }
+}

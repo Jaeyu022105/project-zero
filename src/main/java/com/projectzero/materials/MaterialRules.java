@@ -119,6 +119,16 @@ public final class MaterialRules {
             new PartDrop(ModMaterials.WYVERN_BONE, 0.55F));
     private static final List<PartDrop> SERPENT_DROPS = List.of(
             new PartDrop(ModMaterials.SERPENT_SCALE, com.projectzero.mobs.drake.WyrmRules.SERPENT_SCALE_CHANCE));
+    private static final List<PartDrop> GNAWER_DROPS = List.of(new PartDrop(ModMaterials.GNAWER_TOOTH, 0.45F));
+    private static final List<PartDrop> CRAWLER_DROPS = List.of(new PartDrop(ModMaterials.LANTERN_CHITIN, 0.50F));
+    private static final List<PartDrop> BROOD_DROPS = List.of(new PartDrop(ModMaterials.SILKFANG_SILK, 0.35F));
+    private static final List<PartDrop> MATRON_DROPS = List.of(
+            new PartDrop(ModMaterials.SILKFANG_SILK, 0.95F),
+            new PartDrop(ModMaterials.LOOM_HEARTSILK, BOSS_PART_CHANCE));
+    private static final List<PartDrop> RAMPAGER_DROPS = List.of(
+            new PartDrop(ModMaterials.RAMPAGER_TUSK, 0.55F),
+            new PartDrop(ModMaterials.RAW_BEAST_MEAT, 0.80F));
+    private static final List<PartDrop> GRAVEMOTH_DROPS = List.of(new PartDrop(ModMaterials.GRAVEMOTH_DUST, 0.50F));
     private static final List<PartDrop> BRIARHOLD_DROPS = List.of(
             new PartDrop(ModMaterials.BRIAR_HEARTWOOD, BOSS_PART_CHANCE));
 
@@ -178,6 +188,12 @@ public final class MaterialRules {
                 Map.entry(ModMaterials.WYVERN_HIDE.get(), 42),
                 Map.entry(ModMaterials.WYVERN_BONE.get(), 34),
                 Map.entry(ModMaterials.BRIAR_HEARTWOOD.get(), 68),
+                Map.entry(ModMaterials.GNAWER_TOOTH.get(), 6),
+                Map.entry(ModMaterials.LANTERN_CHITIN.get(), 9),
+                Map.entry(ModMaterials.SILKFANG_SILK.get(), 8),
+                Map.entry(ModMaterials.LOOM_HEARTSILK.get(), 46),
+                Map.entry(ModMaterials.RAMPAGER_TUSK.get(), 16),
+                Map.entry(ModMaterials.GRAVEMOTH_DUST.get(), 10),
                 Map.entry(ModMaterials.DRAKE_SCALE.get(), com.projectzero.mobs.drake.WyrmRules.DRAKE_SCALE_SELL_VALUE),
                 Map.entry(ModMaterials.SERPENT_SCALE.get(), com.projectzero.mobs.drake.WyrmRules.SERPENT_SCALE_SELL_VALUE),
                 Map.entry(ModMaterials.MONSTER_CRYSTAL_E.get(), 40),
@@ -232,6 +248,12 @@ public final class MaterialRules {
                 || type == com.projectzero.registry.ModEntities.CINDERHORN_DRAKE.get()) return DRAKE_DROPS;
         if (type == com.projectzero.registry.ModEntities.STORMTHREAD_SERPENT.get()) return SERPENT_DROPS;
         if (type == com.projectzero.registry.ModEntities.BRIARHOLD.get()) return BRIARHOLD_DROPS;
+        if (type == com.projectzero.registry.ModEntities.CRYSTAL_GNAWER.get()) return GNAWER_DROPS;
+        if (type == com.projectzero.registry.ModEntities.LANTERN_CRAWLER.get()) return CRAWLER_DROPS;
+        if (type == com.projectzero.registry.ModEntities.SILKFANG_BROOD.get()) return BROOD_DROPS;
+        if (type == com.projectzero.registry.ModEntities.LOOM_MATRON.get()) return MATRON_DROPS;
+        if (type == com.projectzero.registry.ModEntities.TUSKED_RAMPAGER.get()) return RAMPAGER_DROPS;
+        if (type == com.projectzero.registry.ModEntities.GRAVEMOTH.get()) return GRAVEMOTH_DROPS;
         return VANILLA_PART_DROPS.getOrDefault(type, List.of());
     }
 

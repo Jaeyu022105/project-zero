@@ -181,6 +181,17 @@ public final class ModBlocks {
             com.projectzero.lairs.LairSealMarkerBlock::new);
 
     /** War-camp home anchor post for Orc warbands. TODO(claude-art) */
+    /** Loom Matron's brood nest: hatches Silkfang Brood while she fights, burns away at a touch of fire. */
+    public static final RegistryObject<Block> SILK_NEST = BLOCKS.register("silk_nest",
+            () -> new com.projectzero.mobs.beast.SilkNestBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.WOOL)
+                    .noCollission()
+                    .noOcclusion()
+                    .strength(1.2F)
+                    .sound(SoundType.WOOL)
+                    .ignitedByLava()
+                    .lightLevel(s -> 4)));
+
     public static final RegistryObject<Block> CAMP_POST = BLOCKS.register("camp_post",
             com.projectzero.mobs.orc.CampPostBlock::new);
 

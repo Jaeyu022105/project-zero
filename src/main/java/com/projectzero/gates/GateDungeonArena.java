@@ -368,7 +368,18 @@ public final class GateDungeonArena {
         };
     }
 
-    private static EntityType<?>[] mobsFor(GateRank rank) {
+    /** World theme index ({@link #world(int)}) a dungeon slot rolls for this rank; sea gates are always Sunken Ruins. */
+    public static int worldIndexFor(int slot, GateRank rank, boolean sea) {
+        int[] pool = worldsFor(rank);
+        return sea ? 1 : pool[Math.floorMod(slot * 31 + 7, pool.length)];
+    }
+
+    /**
+     * The gate's monster pool: the rank's base families plus the families that fit the world theme
+     * (DESIGN-DOCUMENT §22f "In the gates"). Duplicates raise a family's odds. Vanilla stand-ins stay only
+     * where no fitting mob of ours exists yet (undead in Bone Ossuary and Frozen Tomb, A/S ranks).
+     */
+    private static EntityType<?>[] mobsFor(GateRank rank, int world) {
         EntityType<?> scavenger = com.projectzero.registry.ModEntities.RIFT_SCAVENGER.get();
         EntityType<?> gobCutter = com.projectzero.registry.ModEntities.GOBLIN_CUTTER.get();
         EntityType<?> gobSlinger = com.projectzero.registry.ModEntities.GOBLIN_SLINGER.get();
@@ -395,23 +406,56 @@ public final class GateDungeonArena {
         EntityType<?> duskWarden = com.projectzero.registry.ModEntities.DUSK_WARDEN.get();
         EntityType<?> spellblade = com.projectzero.registry.ModEntities.DUSKBORN_SPELLBLADE.get();
         EntityType<?> youngWyvern = com.projectzero.registry.ModEntities.YOUNG_WYVERN.get();
-        return switch (rank) {
-            case E -> new EntityType<?>[]{EntityType.ZOMBIE, EntityType.SPIDER, EntityType.SKELETON,
-                    scavenger, scavenger, scavenger, gobCutter, gobCutter, gobSlinger};
-            case D -> new EntityType<?>[]{EntityType.ZOMBIE, EntityType.SKELETON, EntityType.SPIDER,
-                    EntityType.CAVE_SPIDER, scavenger, scavenger, gobCutter, gobCutter, gobHexer,
-                    manaSlime, brineSlime, bogSlime, snapjaw, spitbloom};
-            case C -> new EntityType<?>[]{EntityType.SKELETON, EntityType.ZOMBIE, EntityType.VINDICATOR,
-                    scavenger, scavenger, gobCutter, hobShield, hobSpear, hobShield,
-                    manaSlime, sulfurSlime, rimeSlime, snapjaw, spitbloom, thornwalker, rootwalker};
-            case B -> new EntityType<?>[]{EntityType.VINDICATOR, EntityType.SKELETON, EntityType.STRAY, EntityType.HUSK,
-                    sulfurSlime, rimeSlime, thornwalker, rootwalker,
+        EntityType<?> gnawer = com.projectzero.registry.ModEntities.CRYSTAL_GNAWER.get();
+        EntityType<?> crawler = com.projectzero.registry.ModEntities.LANTERN_CRAWLER.get();
+        EntityType<?> brood = com.projectzero.registry.ModEntities.SILKFANG_BROOD.get();
+        EntityType<?> matron = com.projectzero.registry.ModEntities.LOOM_MATRON.get();
+        EntityType<?> rampager = com.projectzero.registry.ModEntities.TUSKED_RAMPAGER.get();
+        EntityType<?> moth = com.projectzero.registry.ModEntities.GRAVEMOTH.get();
+        java.util.List<EntityType<?>> out = new java.util.ArrayList<>(java.util.List.of(switch (rank) {
+            case E -> new EntityType<?>[]{scavenger, scavenger, scavenger, gobCutter, gobCutter, gobSlinger,
+                    gnawer, crawler, snapjaw};
+            case D -> new EntityType<?>[]{scavenger, gobCutter, gobCutter, gobHexer, gnawer, crawler,
+                    brood, brood, rampager, moth, warg};
+            case C -> new EntityType<?>[]{scavenger, gobCutter, hobShield, hobSpear, hobShield,
+                    rampager, brood, warg, moth, thornwalker, rootwalker};
+            case B -> new EntityType<?>[]{thornwalker, rootwalker, rampager,
                     orcBrute, orcRavager, orcBonecaller, warg, wargRider, duskBlade, duskArcher, spellblade};
             case A -> new EntityType<?>[]{EntityType.DROWNED, EntityType.STRAY, EntityType.VINDICATOR, EntityType.EVOKER,
                     duskBlade, duskArcher, hexweaver, duskWarden, youngWyvern, spellblade};
             case S -> new EntityType<?>[]{EntityType.WITHER_SKELETON, EntityType.VINDICATOR, EntityType.BLAZE, EntityType.SKELETON,
                     hexweaver, duskWarden, youngWyvern};
-        };
+        }));
+        boolean low = rank.ordinal() <= GateRank.C.ordinal();
+        switch (world) {
+            case 0 -> { // Crystal Grotto: Mana Slimes, Gnawers, Crawlers
+                out.addAll(java.util.List.of(manaSlime, manaSlime, gnawer, gnawer, crawler));
+            }
+            case 1 -> { // Sunken Ruins: Brine Slimes, Crawlers in the dark
+                out.addAll(java.util.List.of(brineSlime, brineSlime, crawler));
+            }
+            case 2 -> { // Fungal Hollow: mutated plants, Bog Slimes, Gravemoths
+                out.addAll(java.util.List.of(snapjaw, spitbloom, spitbloom, bogSlime, bogSlime, moth));
+            }
+            case 3 -> { // Frozen Tomb: Rime Slimes; frozen undead stay vanilla until the Rime Husk (round 2)
+                out.addAll(java.util.List.of(rimeSlime, rimeSlime, EntityType.STRAY));
+            }
+            case 4 -> { // Ember Depths: Sulfur Slimes and orcs
+                out.addAll(java.util.List.of(sulfurSlime, sulfurSlime, orcBrute, rampager));
+            }
+            case 5 -> { // Bone Ossuary: goblins and undead (vanilla undead until round 2), moths, a spider lair
+                out.addAll(java.util.List.of(EntityType.SKELETON, EntityType.ZOMBIE, moth, brood));
+                if (rank == GateRank.D || rank == GateRank.C) out.add(matron);
+            }
+            case 6 -> { // Sculk Abyss
+                out.addAll(java.util.List.of(crawler, moth));
+            }
+            default -> { // Mossy Crypt: Rootwalkers, Snapjaws, a Silkfang lair
+                out.addAll(java.util.List.of(snapjaw, snapjaw, brood, moth));
+                if (low && rank != GateRank.E) out.addAll(java.util.List.of(rootwalker, matron));
+            }
+        }
+        return out.toArray(new EntityType<?>[0]);
     }
 
     private static BlockState b(Block block) { return block.defaultBlockState(); }
@@ -935,8 +979,14 @@ public final class GateDungeonArena {
                                                   boolean sea, Vec3 pos, RandomSource random) {
         EntityType<?>[] mobs = sea
                 ? new EntityType<?>[]{EntityType.DROWNED, EntityType.DROWNED, EntityType.GUARDIAN}
-                : mobsFor(rank);
+                : mobsFor(rank, worldIndexFor(slot, rank, false));
         EntityType<?> type = mobs[random.nextInt(mobs.length)];
+        return createGateMonsterOfType(level, slot, rank, surges, type, pos, random);
+    }
+
+    /** Creates and scales one gate monster of a given type (packmates, summons). */
+    public static @Nullable Mob createGateMonsterOfType(ServerLevel level, int slot, GateRank rank, int surges,
+                                                        EntityType<?> type, Vec3 pos, RandomSource random) {
         if (!(type.create(level) instanceof Mob mob)) return null;
         mob.moveTo(pos.x, pos.y, pos.z, random.nextFloat() * 360.0F, 0.0F);
         mob.finalizeSpawn(level, level.getCurrentDifficultyAt(mob.blockPosition()), MobSpawnType.EVENT, null);
@@ -1026,6 +1076,21 @@ public final class GateDungeonArena {
                     hMob.getPersistentData().putInt(DUNGEON_SLOT_KEY, slot);
                 }
                 i += Math.max(0, squad.size() - 1);
+            } else if (mob instanceof com.projectzero.mobs.beast.CrystalGnawerEntity gnawer) {
+                // Gnawers come as a swarm of 5-8 sharing one pack id (they flee once two fall).
+                int extra = com.projectzero.mobs.beast.BeastPacks.swarmSize(random) - 1;
+                int pack = com.projectzero.mobs.beast.BeastPacks.newPackId(random);
+                gnawer.setPackId(pack);
+                level.addFreshEntity(gnawer);
+                for (int k = 0; k < extra; k++) {
+                    Vec3 at = center.add(random.nextDouble() * 3 - 1.5, 0, random.nextDouble() * 3 - 1.5);
+                    if (createGateMonsterOfType(level, slot, rank, surges, gnawer.getType(), at, random)
+                            instanceof com.projectzero.mobs.beast.CrystalGnawerEntity mate) {
+                        mate.setPackId(pack);
+                        level.addFreshEntity(mate);
+                    }
+                }
+                i += Math.max(0, extra / 2);   // a swarm counts as about half its size against the room budget
             } else {
                 level.addFreshEntity(mob);
             }

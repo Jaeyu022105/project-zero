@@ -216,6 +216,12 @@ public final class ModCreativeTabs {
                         output.accept(ModMaterials.ORC_TUSK.get());
                         output.accept(ModMaterials.BONECALLER_FETISH.get());
                         output.accept(ModMaterials.WARG_PELT.get());
+                        output.accept(ModMaterials.GNAWER_TOOTH.get());
+                        output.accept(ModMaterials.LANTERN_CHITIN.get());
+                        output.accept(ModMaterials.SILKFANG_SILK.get());
+                        output.accept(ModMaterials.LOOM_HEARTSILK.get());
+                        output.accept(ModMaterials.RAMPAGER_TUSK.get());
+                        output.accept(ModMaterials.GRAVEMOTH_DUST.get());
                         output.accept(ModMaterials.WARBOSS_CLEAVER_SHARD.get());
                         output.accept(ModMaterials.ROOTWALKER_HEART.get());
                         output.accept(ModMaterials.MOSSBACK_AMBER.get());
