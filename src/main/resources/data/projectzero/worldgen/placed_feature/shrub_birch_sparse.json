@@ -29,6 +29,11 @@
       }
     },
     {
+      "type": "projectzero:tree_line",
+      "start_y": 200,
+      "stop_y": 230
+    },
+    {
       "type": "minecraft:biome"
     }
   ]

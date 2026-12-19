@@ -33,6 +33,21 @@ public final class SettlementPlan {
     public static final byte TILE_CRAFT_SQUARE = 13;
     /** A one-block garden path from a house door to the nearest road, lane or square. */
     public static final byte TILE_FOOTPATH = 14;
+    /** Tier 3-4 hillside terrace retaining wall stepping up sloped city districts (§15b). */
+    public static final byte TILE_TERRACE_WALL = 15;
+    /** Tier 3-4 stepped stone stair lane linking hillside terraces (§15b). */
+    public static final byte TILE_STAIR_LANE = 16;
+    /** Tier 3-4 stone harbour quay promenade along coastal or large-lake shorelines (§15b). */
+    public static final byte TILE_QUAY_PROMENADE = 17;
+
+    /** Stone arch spanning a Tier 3-4 main avenue where it enters the city (§15b). */
+    public record StreetArch(int x, int y, int z, Direction.Axis roadAxis) {}
+
+    /** Simple block-built plaza/street props for Tier 3-4 cities (TODO(claude-art) for custom models). */
+    public enum PropKind { STATUE, FOUNTAIN, POST_BOX, BIN }
+
+    /** One placed plaza/street prop grounded on paving. */
+    public record PlazaProp(int x, int y, int z, PropKind kind) {}
 
     /**
      * One straight bridge over water, from the last dry ground on one bank ({@code a}) to the first dry
@@ -100,7 +115,7 @@ public final class SettlementPlan {
             int halfZ = (facing.getAxis() == Direction.Axis.Z ? depth : width) / 2 + 3;
             return new BoundingBox(
                     centerX - halfX, floorY - 12, centerZ - halfZ,
-                    centerX + halfX, floorY + 34, centerZ + halfZ);
+                    centerX + halfX, floorY + 42, centerZ + halfZ);
         }
 
         /** Converts local lot coordinates (lx in 0..width-1, ly >= 0, lz in 0..depth-1 where lz=0 is front) to world pos. */
@@ -163,6 +178,10 @@ public final class SettlementPlan {
     public final List<PlantedTree> plantedTrees;
     /** Which species the townsfolk plant in this town (see {@code SettlementTerrainBuilder.plantedSpecies}). */
     public final int plantedSpecies;
+    /** Tier 3-4 stone entry arches spanning main avenues entering the city. */
+    public final List<StreetArch> streetArches;
+    /** Tier 3-4 plaza and street props (statues, fountains, post boxes, bins). */
+    public final List<PlazaProp> plazaProps;
 
     public final double siteScore;
     public final boolean hasWaterNearby;
@@ -178,6 +197,7 @@ public final class SettlementPlan {
             List<BlockPos> lampSpots, List<BlockPos> benchSpots, List<BlockPos> leisureSpots,
             BlockPos wellPos, BlockPos noticeBoardPos, BlockPos cartYardCenter,
             List<BridgeSpan> bridges, List<PlantedTree> plantedTrees, int plantedSpecies,
+            List<StreetArch> streetArches, List<PlazaProp> plazaProps,
             double siteScore, boolean hasWaterNearby, long planTimeMs
     ) {
         this.seed = seed;
@@ -207,6 +227,8 @@ public final class SettlementPlan {
         this.bridges = List.copyOf(bridges);
         this.plantedTrees = List.copyOf(plantedTrees);
         this.plantedSpecies = plantedSpecies;
+        this.streetArches = List.copyOf(streetArches);
+        this.plazaProps = List.copyOf(plazaProps);
         this.siteScore = siteScore;
         this.hasWaterNearby = hasWaterNearby;
         this.planTimeMs = planTimeMs;
@@ -387,6 +409,9 @@ public final class SettlementPlan {
                         case TILE_ORCHARD -> 'o';
                         case TILE_PEN -> 'p';
                         case TILE_FOOTPATH -> ',';
+                        case TILE_TERRACE_WALL -> '|';
+                        case TILE_STAIR_LANE -> '/';
+                        case TILE_QUAY_PROMENADE -> 'Q';
                         default -> ch;
                     };
                 }
@@ -436,7 +461,8 @@ public final class SettlementPlan {
         sb.append("Legend: * Awakening Stone | + Market Sq | x Craft Sq | # Main Road | : Lane | ; Approach | = Bridge | ~ Water\n");
         sb.append("        A Assoc | I Inn | m Stall | T Townhouse | S Shop | F Smithy | B Bakery | K Carpenter | N Tannery | G Granary\n");
         sb.append("        E Stables | R Shrine | W Wall/Watchtower | c Cottage | H 2-Storey | f Farmhouse | M Mill | Y Ysolde | s Shed\n");
-        sb.append("        D GateTower | U GuildLot | P Temple | w Warehouse | q Quay | C Keep | h Halt | X Station | v Subway | J Airport\n");
+        sb.append("        D GateTower | U GuildLot | P Temple | w Warehouse | q Quay | C Keep | O CivicHall | L Tenement | k FishMkt\n");
+        sb.append("        h Halt | X Station | v Subway | J Airport | | TerraceWall | / StairLane | Q QuayProm\n");
         sb.append("        % Farm Terrace | o Orchard | p Pen | ^ Palisade | \" Hedge | , Footpath | t Planted tree\n");
         return sb.toString();
     }
@@ -445,9 +471,12 @@ public final class SettlementPlan {
         return switch (t) {
             case TILE_STONE_WALL -> 12;
             case TILE_INNER_WALL -> 11;
+            case TILE_TERRACE_WALL -> 10;
             case TILE_BRIDGE -> 10;
+            case TILE_QUAY_PROMENADE -> 9;
             case TILE_SQUARE, TILE_CRAFT_SQUARE -> 9;
             case TILE_MAIN_ROAD -> 8;
+            case TILE_STAIR_LANE -> 8;
             case TILE_LANE -> 7;
             case TILE_APPROACH_ROAD -> 6;
             case TILE_FOOTPATH -> 6;

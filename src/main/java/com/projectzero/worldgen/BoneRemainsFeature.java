@@ -26,6 +26,7 @@ public class BoneRemainsFeature extends Feature<NoneFeatureConfiguration> {
         WorldGenLevel level = ctx.level();
         RandomSource r = ctx.random();
         BlockPos o = ctx.origin();
+        if (com.projectzero.worldgen.civ.TownZones.touchesTown(ctx, o, 12)) return false;
         if (!level.getBlockState(o.below()).isSolid()) return false;
         Direction along = Direction.Plane.HORIZONTAL.getRandomDirection(r);
         Direction side = along.getClockWise();

@@ -127,9 +127,19 @@ public final class ModFeatures {
     public static final RegistryObject<Feature<NoneFeatureConfiguration>> CIVILIZATION_SLICE =
             FEATURES.register("civilization_slice", com.projectzero.worldgen.civ.CivilizationSliceFeature::new);
 
+    /** Lowland lake clusters linked to rivers with rocky banks (DESIGN-DOCUMENT §15b). */
+    public static final RegistryObject<Feature<NoneFeatureConfiguration>> INLAND_LAKE =
+            FEATURES.register("inland_lake", com.projectzero.worldgen.InlandLakeFeature::new);
+
     public static final DeferredRegister<net.minecraft.world.level.levelgen.feature.treedecorators.TreeDecoratorType<?>> TREE_DECORATORS =
             DeferredRegister.create(net.minecraft.core.registries.Registries.TREE_DECORATOR_TYPE, ProjectZero.MOD_ID);
     /** Buttress roots at the base of a tree (see worldgen/RootsDecorator). */
     public static final RegistryObject<net.minecraft.world.level.levelgen.feature.treedecorators.TreeDecoratorType<com.projectzero.worldgen.RootsDecorator>> ROOTS =
             TREE_DECORATORS.register("roots", () -> new net.minecraft.world.level.levelgen.feature.treedecorators.TreeDecoratorType<>(com.projectzero.worldgen.RootsDecorator.CODEC));
+
+    public static final DeferredRegister<net.minecraft.world.level.levelgen.placement.PlacementModifierType<?>> PLACEMENT_MODIFIERS =
+            DeferredRegister.create(net.minecraft.core.registries.Registries.PLACEMENT_MODIFIER_TYPE, ProjectZero.MOD_ID);
+    /** Alpine tree line filter (thinning y 200..230, stopping at 230). */
+    public static final RegistryObject<net.minecraft.world.level.levelgen.placement.PlacementModifierType<com.projectzero.worldgen.TreeLinePlacementFilter>> TREE_LINE =
+            PLACEMENT_MODIFIERS.register("tree_line", () -> () -> com.projectzero.worldgen.TreeLinePlacementFilter.CODEC);
 }

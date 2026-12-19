@@ -62,6 +62,9 @@ public final class BuildingRecipes {
             case WAREHOUSE -> buildWarehouse(ctx);
             case QUAY -> buildQuay(ctx);
             case KEEP -> buildKeep(ctx);
+            case CIVIC_HALL -> buildCivicHall(ctx);
+            case TENEMENT -> buildTenement(ctx);
+            case FISH_MARKET -> buildFishMarket(ctx);
             case TRAIN_HALT -> buildTrainHaltLot(ctx);
             case TRAIN_STATION -> buildTrainStationLot(ctx);
             case SUBWAY_ENTRANCE -> buildSubwayEntranceLot(ctx);
@@ -1047,21 +1050,32 @@ public final class BuildingRecipes {
      * mooring bollards, cargo crates, and dockside lanterns.
      * TODO(claude-art): restyle quay stonework, mooring ropes, and crane derrick.
      */
+    /**
+     * Tier 3-4 Harbour Quarter Quay (DESIGN-DOCUMENT §15b): stone waterfront bulkhead grounded to seabed,
+     * projecting timber pier on heavy pilings, timber-and-chain dock crane with suspended crate,
+     * mooring bollards, stacked crates and barrels, and dockside lanterns.
+     * TODO(claude-art): restyle quay stonework, mooring ropes, dock crane derrick, and stacked cargo models.
+     */
     private static void buildQuay(BuildingKit.BuildCtx ctx) {
         int w = ctx.lot.width();
         int d = ctx.lot.depth();
-        // Clear headroom above quay deck
+        int pierEndZ = Math.max(4, d / 2); // lz 0..pierEndZ-1 = projecting timber pier over water; lz pierEndZ..d-1 = stone quay
+
+        // 1. Stone quay bulkhead (land half) + projecting timber pier deck (water half)
         for (int lz = 0; lz < d; lz++) {
             for (int lx = 0; lx < w; lx++) {
-                for (int ly = 1; ly <= 7; ly++) {
+                for (int ly = 1; ly <= 12; ly++) {
                     ctx.set(lx, ly, lz, Blocks.AIR.defaultBlockState());
                 }
-                boolean waterFront = lz < d / 2;
-                ctx.set(lx, 0, lz, waterFront ? ctx.pal.bridgePlanks() : ctx.pal.foundationAlt());
-                // Timber pilings on front edge, stone bulkhead on land half
-                if (waterFront) {
-                    if (lx % 4 == 0 && (lz == 0 || lz == d / 2 - 1)) {
-                        for (int dy = -1; dy >= -10; dy--) {
+                boolean waterHalf = lz < pierEndZ;
+                boolean onPier = waterHalf && lx >= 3 && lx <= w - 4;
+                if (waterHalf) {
+                    if (!onPier) continue;
+                    boolean pierRim = lx == 3 || lx == w - 4 || lz == 0;
+                    ctx.set(lx, 0, lz, pierRim ? ctx.pal.trimLog() : ctx.pal.bridgePlanks());
+                    // Heavy timber pilings grounded to the seafloor every 4 blocks
+                    if ((lx == 3 || lx == w - 4 || lx == w / 2) && (lz == 0 || lz == pierEndZ / 2 || lz == pierEndZ - 1)) {
+                        for (int dy = -1; dy >= -14; dy--) {
                             BlockPos p = ctx.world(lx, dy, lz);
                             if (ctx.clip != null && !ctx.clip.isInside(p)) break;
                             BlockState cur = ctx.level.getBlockState(p);
@@ -1070,28 +1084,334 @@ public final class BuildingRecipes {
                         }
                     }
                 } else {
-                    for (int dy = -1; dy >= -4; dy--) {
+                    // Coursed stone quay apron & retaining bulkhead
+                    boolean seawall = lz == pierEndZ;
+                    ctx.set(lx, 0, lz, seawall ? Blocks.POLISHED_ANDESITE.defaultBlockState()
+                            : ((lx + lz) % 3 == 0 ? ctx.pal.foundationAlt() : ctx.pal.foundationMain()));
+                    for (int dy = -1; dy >= -10; dy--) {
                         BlockPos p = ctx.world(lx, dy, lz);
                         if (ctx.clip != null && !ctx.clip.isInside(p)) break;
                         BlockState cur = ctx.level.getBlockState(p);
                         if (!cur.canBeReplaced() && cur.getFluidState().isEmpty() && cur.isSolid()) break;
-                        ctx.setWorld(p, ctx.pal.foundationMain());
+                        ctx.setWorld(p, seawall ? Blocks.STONE_BRICKS.defaultBlockState() : ctx.pal.foundationMain());
                     }
                 }
             }
         }
-        // Mooring bollards & dockside cargo
-        for (int lx = 1; lx < w - 1; lx += 4) {
-            ctx.set(lx, 1, 0, ctx.pal.frameLog());
-            if (lx == 1 || lx == w - 2) {
-                ctx.set(lx, 2, 0, ctx.pal.fenceBlock().defaultBlockState());
-                ctx.set(lx, 3, 0, Blocks.LANTERN.defaultBlockState());
+
+        // 2. Mooring bollards & lanterns along pier and seawall
+        ctx.set(3, 1, 0, ctx.pal.frameLog());
+        ctx.set(3, 2, 0, Blocks.LANTERN.defaultBlockState());
+        ctx.set(w - 4, 1, 0, ctx.pal.frameLog());
+        ctx.set(w - 4, 2, 0, Blocks.LANTERN.defaultBlockState());
+        for (int lx = 1; lx < w - 1; lx += 5) {
+            ctx.set(lx, 1, pierEndZ, Blocks.POLISHED_ANDESITE.defaultBlockState());
+            if (lx == 1 || lx >= w - 3) {
+                ctx.set(lx, 2, pierEndZ, ctx.pal.fenceBlock().defaultBlockState());
+                ctx.set(lx, 3, pierEndZ, Blocks.LANTERN.defaultBlockState());
             }
         }
+
+        // 3. Timber-frame dock crane with hanging chain and suspended cargo crate (TODO(claude-art))
+        int cx = 5;
+        int cz = pierEndZ + 1;
+        // Heavy timber mast + diagonal bracing + stone counterweight
+        for (int ly = 1; ly <= 8; ly++) {
+            ctx.set(cx, ly, cz, ctx.pal.frameLog());
+        }
+        ctx.set(cx - 1, 1, cz, Blocks.COBBLESTONE_WALL.defaultBlockState());
+        ctx.set(cx + 1, 1, cz, Blocks.COBBLESTONE_WALL.defaultBlockState());
+        ctx.set(cx, 1, cz + 1, Blocks.POLISHED_DEEPSLATE.defaultBlockState());
+        ctx.set(cx, 2, cz + 1, Blocks.POLISHED_DEEPSLATE.defaultBlockState());
+        ctx.set(cx, 2, cz - 1, ctx.pal.fenceBlock().defaultBlockState());
+        // Sloped timber jib boom reaching out over the pier edge
+        for (int step = 1; step <= 4; step++) {
+            int boomZ = cz - step;
+            int boomY = 6 + (step + 1) / 2;
+            ctx.set(cx, boomY, boomZ, BuildingKit.logAxis(ctx.pal.trimLog(), ctx.worldAxis(Direction.Axis.Z)));
+            if (step == 2) ctx.set(cx, boomY - 1, boomZ, ctx.pal.fenceBlock().defaultBlockState());
+        }
+        // Hanging iron chain + suspended wooden crate
+        int tipZ = cz - 4;
+        ctx.set(cx, 7, tipZ, Blocks.CHAIN.defaultBlockState());
+        ctx.set(cx, 6, tipZ, Blocks.CHAIN.defaultBlockState());
+        ctx.set(cx, 5, tipZ, Blocks.CHAIN.defaultBlockState());
+        ctx.set(cx, 4, tipZ, Blocks.BARREL.defaultBlockState());
+
+        // 4. Stacked crates, barrels, and cargo piles on the stone quay apron
+        int cargoZ = d - 2;
+        ctx.set(w - 3, 1, cargoZ, Blocks.BARREL.defaultBlockState());
+        ctx.set(w - 4, 1, cargoZ, Blocks.BARREL.defaultBlockState());
+        ctx.set(w - 3, 2, cargoZ, Blocks.BARREL.defaultBlockState());
+        ctx.set(w - 5, 1, cargoZ, Blocks.OAK_PLANKS.defaultBlockState());
+        ctx.set(w - 5, 2, cargoZ, Blocks.CHEST.defaultBlockState());
+        ctx.set(w - 2, 1, cargoZ - 1, Blocks.HAY_BLOCK.defaultBlockState());
+        ctx.set(2, 1, cargoZ, Blocks.OAK_PLANKS.defaultBlockState());
+        ctx.set(2, 2, cargoZ, Blocks.OAK_PLANKS.defaultBlockState());
+        ctx.set(3, 1, cargoZ, Blocks.BARREL.defaultBlockState());
+        ctx.set(w - 5, 1, 1, Blocks.BARREL.defaultBlockState());
+        ctx.markers.workSpot = ctx.world(w / 2, 1, pierEndZ + 2);
+    }
+
+    /**
+     * Tier 3-4 Domed Civic Hall (21x21, DESIGN-DOCUMENT §15b): colonnaded stone facade, grand arched
+     * entrance portico, tall clerestory hall, weathered green copper or dark slate dome (never blue wool)
+     * crowned with a glowing lantern cupola, and council chamber interior.
+     * TODO(claude-art): restyle civic portico pediment, dome cornice reliefs, and council hall interior.
+     */
+    private static void buildCivicHall(BuildingKit.BuildCtx ctx) {
+        int w = ctx.lot.width();
+        int d = ctx.lot.depth();
+        boolean weatheredCopper = ctx.rng.nextBoolean();
+        BuildingKit.prepareLotFoundation(ctx, 0, 0, w - 1, d - 1, 32);
+        BuildingKit.buildFloor(ctx, 0, 0, w - 1, d - 1, 0, Blocks.POLISHED_ANDESITE.defaultBlockState());
+
+        // 1. Stone colonnade portico across front (lz 0..2)
+        for (int lx = 2; lx <= w - 3; lx += 4) {
+            // No column in front of the grand doorway (w/2 - 1 .. w/2 + 1): keep the walk-in line open.
+            if (Math.abs(lx - w / 2) <= 2) continue;
+            for (int ly = 1; ly <= 7; ly++) {
+                ctx.set(lx, ly, 1, Blocks.STONE_BRICKS.defaultBlockState());
+            }
+            ctx.set(lx, 1, 1, Blocks.CHISELED_STONE_BRICKS.defaultBlockState());
+            ctx.set(lx, 7, 1, Blocks.POLISHED_ANDESITE.defaultBlockState());
+        }
+        for (int lx = 1; lx <= w - 2; lx++) {
+            ctx.set(lx, 8, 0, Blocks.POLISHED_ANDESITE.defaultBlockState());
+            ctx.set(lx, 8, 1, Blocks.STONE_BRICKS.defaultBlockState());
+            ctx.set(lx, 8, 2, Blocks.STONE_BRICKS.defaultBlockState());
+            ctx.set(lx, 9, 0, Blocks.STONE_BRICK_SLAB.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.BOTTOM));
+        }
+
+        // 2. Main stone hall shell (lx 1..w-2, lz 3..d-2, height 9)
+        int x0 = 1, x1 = w - 2, z0 = 3, z1 = d - 2;
+        for (int ly = 1; ly <= 9; ly++) {
+            for (int lz = z0; lz <= z1; lz++) {
+                for (int lx = x0; lx <= x1; lx++) {
+                    boolean wallX = lx == x0 || lx == x1;
+                    boolean wallZ = lz == z0 || lz == z1;
+                    if (!wallX && !wallZ) {
+                        ctx.set(lx, ly, lz, ly == 9 ? Blocks.STONE_BRICKS.defaultBlockState() : Blocks.AIR.defaultBlockState());
+                        continue;
+                    }
+                    boolean corner = wallX && wallZ;
+                    boolean pilaster = (wallX && (lz - z0) % 4 == 0) || (wallZ && (lx - x0) % 4 == 0);
+                    boolean tallWin = !corner && !pilaster && ly >= 3 && ly <= 6
+                            && ((wallX && (lz - z0) % 2 == 0) || (wallZ && Math.abs(lx - w / 2) > 2));
+                    if (corner || pilaster) {
+                        ctx.set(lx, ly, lz, Blocks.STONE_BRICKS.defaultBlockState());
+                    } else if (ly == 9 || ly == 1) {
+                        ctx.set(lx, ly, lz, Blocks.POLISHED_ANDESITE.defaultBlockState());
+                    } else if (tallWin) {
+                        ctx.set(lx, ly, lz, Blocks.GLASS_PANE.defaultBlockState());
+                    } else {
+                        ctx.set(lx, ly, lz, ctx.pal.wallPlaster());
+                    }
+                }
+            }
+        }
+        // Parapet rim around the hall roof
+        for (int lx = x0; lx <= x1; lx++) {
+            ctx.set(lx, 10, z0, Blocks.STONE_BRICK_SLAB.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.BOTTOM));
+            ctx.set(lx, 10, z1, Blocks.STONE_BRICK_SLAB.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.BOTTOM));
+        }
+        for (int lz = z0; lz <= z1; lz++) {
+            ctx.set(x0, 10, lz, Blocks.STONE_BRICK_SLAB.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.BOTTOM));
+            ctx.set(x1, 10, lz, Blocks.STONE_BRICK_SLAB.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.BOTTOM));
+        }
+
+        // Grand entrance doorway (open arch + flanking doors; doorOutsideLocal at (w/2, -1))
+        for (int dx = -1; dx <= 1; dx++) {
+            for (int ly = 1; ly <= 4; ly++) {
+                ctx.set(w / 2 + dx, ly, z0, Blocks.AIR.defaultBlockState());
+            }
+        }
+        BuildingKit.placeDoor(ctx, w / 2 - 1, 0, z0, Direction.SOUTH);
+        BuildingKit.placeDoor(ctx, w / 2 + 1, 0, z0, Direction.SOUTH);
+        ctx.set(w / 2, 5, z0, Blocks.CHISELED_STONE_BRICKS.defaultBlockState());
+        ctx.set(w / 2, 7, 1, Blocks.LANTERN.defaultBlockState().setValue(LanternBlock.HANGING, true));
+
+        // 3. Central weathered-copper or dark-slate dome + lantern cupola
+        int domeCx = w / 2;
+        int domeCz = (z0 + z1) / 2;
+        int domeR = Math.min(10, Math.min(w, d - 3) / 2 - 2);
+        BuildingKit.buildDome(ctx, domeCx, domeCz, 9, domeR, weatheredCopper);
+
+        // Open coffered ceiling under the dome so visitors look up into the vault!
+        for (int dz = -(domeR - 2); dz <= (domeR - 2); dz++) {
+            for (int dx = -(domeR - 2); dx <= (domeR - 2); dx++) {
+                if (dx * dx + dz * dz <= (domeR - 2) * (domeR - 2)) {
+                    ctx.set(domeCx + dx, 9, domeCz + dz, Blocks.AIR.defaultBlockState());
+                }
+            }
+        }
+
+        // 4. Council hall interior: checkered aisle, speaker dais, lecterns, benches, chandeliers, Waypoint Stone
+        for (int lz = z0 + 1; lz < z1; lz++) {
+            for (int lx = x0 + 1; lx < x1; lx++) {
+                if (((lx + lz) & 1) == 0) {
+                    ctx.set(lx, 0, lz, Blocks.STONE_BRICKS.defaultBlockState());
+                }
+            }
+        }
+        for (int lx = w / 2 - 3; lx <= w / 2 + 3; lx++) {
+            ctx.set(lx, 1, z1 - 3, Blocks.POLISHED_ANDESITE.defaultBlockState());
+            ctx.set(lx, 1, z1 - 2, Blocks.POLISHED_ANDESITE.defaultBlockState());
+        }
+        ctx.set(w / 2, 2, z1 - 3, Blocks.LECTERN.defaultBlockState()
+                .setValue(HorizontalDirectionalBlock.FACING, ctx.worldDir(Direction.NORTH)));
+        ctx.set(x0 + 2, 1, z1 - 2, Blocks.BOOKSHELF.defaultBlockState());
+        ctx.set(x0 + 2, 2, z1 - 2, Blocks.BOOKSHELF.defaultBlockState());
+        ctx.set(x1 - 2, 1, z1 - 2, Blocks.BOOKSHELF.defaultBlockState());
+        ctx.set(x1 - 2, 2, z1 - 2, Blocks.BOOKSHELF.defaultBlockState());
+        for (int lz = z0 + 3; lz <= z1 - 6; lz += 3) {
+            BuildingKit.placeChair(ctx, x0 + 3, 1, lz, Direction.EAST);
+            BuildingKit.placeChair(ctx, x0 + 3, 1, lz + 1, Direction.EAST);
+            BuildingKit.placeChair(ctx, x1 - 3, 1, lz, Direction.WEST);
+            BuildingKit.placeChair(ctx, x1 - 3, 1, lz + 1, Direction.WEST);
+        }
+        BuildingKit.hangLantern(ctx, domeCx, 8, domeCz);
+        BuildingKit.hangLantern(ctx, x0 + 3, 8, z0 + 3);
+        BuildingKit.hangLantern(ctx, x1 - 3, 8, z0 + 3);
+        BuildingKit.hangLantern(ctx, x0 + 3, 8, z1 - 3);
+        BuildingKit.hangLantern(ctx, x1 - 3, 8, z1 - 3);
+        BuildingKit.placeWaypointStone(ctx, x0 + 2, 1, z0 + 2);
+        ctx.markers.workSpot = ctx.world(w / 2, 1, z1 - 4);
+    }
+
+    /**
+     * Tier 3-4 Tall Tenement (4-5 storeys, DESIGN-DOCUMENT §15b): ground-floor shop front with glazed
+     * display window and striped awning, 3-4 residential storeys above with string-courses and framed
+     * windows, steep gable roof, chimney, interior stairwell/beds, and a projecting corner turret on
+     * corner lots (district {@code "tenement_corner"}).
+     * TODO(claude-art): restyle tenement shopfront signs, Juliet balconies, and corner turret masonry.
+     */
+    private static void buildTenement(BuildingKit.BuildCtx ctx) {
+        int w = ctx.lot.width();
+        int d = ctx.lot.depth();
+        int storeys = 5 + (ctx.rng.nextInt(3) == 0 ? 1 : 0); // 5 or 6 storeys (owner 2026-12-19: city scale like the reference clips)
+        boolean cornerTurret = "tenement_corner".equals(ctx.lot.district());
+        boolean weatheredCopperTurret = ctx.rng.nextBoolean();
+        int totalWallH = storeys * 4;
+        BuildingKit.prepareLotFoundation(ctx, 0, 0, w - 1, d - 1, totalWallH + 14);
+
+        // Ground floor (ly 0..4): dressed stone shop front
+        BuildingKit.buildFloor(ctx, 0, 1, w - 1, d - 1, 0, ctx.pal.foundationAlt());
+        BuildingKit.buildTimberFramedStorey(ctx, 0, 1, w - 1, d - 1, 0, 4, true, Blocks.STONE_BRICKS.defaultBlockState());
+        BuildingKit.placeDoor(ctx, 2, 0, 1, Direction.SOUTH);
+
+        // Wide shop display window + warm old-town striped awning (never blue wool)
+        for (int lx = 4; lx <= w - 3; lx++) {
+            ctx.set(lx, 2, 1, Blocks.GLASS_PANE.defaultBlockState());
+            ctx.set(lx, 3, 1, Blocks.GLASS_PANE.defaultBlockState());
+            ctx.set(lx, 1, 2, ctx.pal.roofSlabA().defaultBlockState().setValue(SlabBlock.TYPE, SlabType.TOP));
+        }
+        Block awning = switch (ctx.rng.nextInt(3)) {
+            case 0 -> Blocks.RED_WOOL;
+            case 1 -> Blocks.GREEN_WOOL;
+            default -> Blocks.BROWN_WOOL;
+        };
+        for (int lx = 1; lx <= w - 2; lx++) {
+            ctx.set(lx, 4, 0, (lx % 2 == 0 ? awning : Blocks.WHITE_WOOL).defaultBlockState());
+        }
+        ctx.set(w - 2, 3, 0, Blocks.LANTERN.defaultBlockState().setValue(LanternBlock.HANGING, true));
+        // Shop counter, barrels, chests, waypoint stone
+        ctx.set(w - 2, 1, d - 2, Blocks.BARREL.defaultBlockState());
+        ctx.set(w - 3, 1, d - 2, Blocks.CHEST.defaultBlockState());
+        ctx.set(w - 2, 2, d - 2, Blocks.BARREL.defaultBlockState());
+        BuildingKit.hangLantern(ctx, w / 2, 3, d / 2);
+        BuildingKit.placeWaypointStone(ctx, 1, 1, d - 2);
+        ctx.markers.workSpot = ctx.world(w / 2, 1, 3);
+
+        // Upper residential storeys (storeys 2..4/5)
+        BlockState upperInfill = ctx.rng.nextInt(3) == 0 ? Blocks.BRICKS.defaultBlockState() : ctx.pal.wallPlaster();
+        for (int s = 1; s < storeys; s++) {
+            int yFloor = s * 4;
+            BuildingKit.buildFloor(ctx, 0, 1, w - 1, d - 1, yFloor, ctx.pal.upperPlanks());
+            // Stone string-course on front facade between storeys
+            for (int lx = 0; lx < w; lx++) {
+                ctx.set(lx, yFloor, 1, Blocks.POLISHED_ANDESITE.defaultBlockState());
+            }
+            BuildingKit.buildTimberFramedStorey(ctx, 0, 1, w - 1, d - 1, yFloor, 4, false, upperInfill);
+
+            // Front & back framed windows (with flower boxes / iron-bar Juliet balcony on floor 2)
+            BuildingKit.placeWindow(ctx, 2, yFloor + 2, 1, Direction.NORTH, true, s == 1);
+            if (w >= 9) {
+                BuildingKit.placeWindow(ctx, w / 2, yFloor + 2, 1, Direction.NORTH, false, s == 2);
+                BuildingKit.placeWindow(ctx, w - 3, yFloor + 2, 1, Direction.NORTH, true, s == 1);
+            }
+            if (s == 1) {
+                for (int lx = 3; lx <= w - 4; lx++) {
+                    ctx.set(lx, yFloor + 1, 0, Blocks.IRON_BARS.defaultBlockState());
+                }
+            }
+            BuildingKit.placeWindow(ctx, w / 2, yFloor + 2, d - 1, Direction.SOUTH, true, false);
+            BuildingKit.hangLantern(ctx, w / 2, yFloor + 3, d / 2);
+
+            // Furnish residential rooms with beds & tables on storeys 2..4
+            if (s <= 3) {
+                BuildingKit.placeBed(ctx, 2, yFloor + 1, d - 3, Direction.SOUTH, BuildingKit.randomBedColor(ctx.rng));
+                BuildingKit.placeBed(ctx, w - 3, yFloor + 1, d - 3, Direction.SOUTH, BuildingKit.randomBedColor(ctx.rng));
+                BuildingKit.placeTable(ctx, w / 2, yFloor + 1, d / 2);
+            }
+        }
+
+        // Continuous interior ladder connecting ground floor to top residential floor
+        int topFloorY = (storeys - 1) * 4;
+        BuildingKit.placeInteriorLadder(ctx, 1, d - 3, 1, topFloorY, Direction.EAST);
+        for (int s = 1; s < storeys; s++) {
+            ctx.set(1, s * 4, d - 3, Blocks.AIR.defaultBlockState());
+        }
+
+        // Steep gable roof + front dormer + chimney
+        int yRoof = storeys * 4;
+        BuildingKit.buildGableRoof(ctx, 0, 1, w - 1, d - 1, yRoof, true, ctx.rng.nextBoolean(), upperInfill);
+        BuildingKit.addDormer(ctx, w / 2, yRoof + 1, 1);
+        BuildingKit.addChimney(ctx, 2, d - 2, 1, yRoof + 5);
+
+        // Corner buildings get a projecting 4x4 corner turret rising above the eaves
+        if (cornerTurret && w >= 9) {
+            BuildingKit.buildCornerTurret(ctx, w - 4, 0, 5, yRoof, weatheredCopperTurret);
+        }
+    }
+
+    /**
+     * Tier 3-4 Harbour Fish Market Stall (9x6, DESIGN-DOCUMENT §15b): coastal stone apron, timber canopy
+     * with striped wool roof, ice-chilled stone display counter, water tub, barrels, and crates.
+     * TODO(claude-art): restyle fish display counter, hanging catch sign, and stall awning.
+     */
+    private static void buildFishMarket(BuildingKit.BuildCtx ctx) {
+        int w = ctx.lot.width();
+        int d = ctx.lot.depth();
+        BuildingKit.prepareLotFoundation(ctx, 0, 0, w - 1, d - 1, 6);
+        BuildingKit.buildFloor(ctx, 0, 0, w - 1, d - 1, 0, ctx.pal.foundationAlt());
+
+        // Corner timber posts & striped coastal canopy
+        for (int ly = 1; ly <= 3; ly++) {
+            ctx.set(0, ly, 0, ctx.pal.frameLog());
+            ctx.set(w - 1, ly, 0, ctx.pal.frameLog());
+            ctx.set(0, ly, d - 1, ctx.pal.frameLog());
+            ctx.set(w - 1, ly, d - 1, ctx.pal.frameLog());
+        }
+        Block stripe = ctx.rng.nextBoolean() ? Blocks.CYAN_WOOL : Blocks.LIGHT_GRAY_WOOL;
+        for (int lz = 0; lz < d; lz++) {
+            for (int lx = 0; lx < w; lx++) {
+                ctx.set(lx, 4, lz, ((lx + lz) % 2 == 0 ? stripe : Blocks.WHITE_WOOL).defaultBlockState());
+            }
+        }
+        // Ice-chilled stone fish counter along the front + water cauldron + barrels & crates
+        for (int lx = 1; lx <= w - 2; lx++) {
+            ctx.set(lx, 1, 1, lx % 3 == 0 ? Blocks.PACKED_ICE.defaultBlockState()
+                    : Blocks.STONE_BRICK_SLAB.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.TOP));
+        }
+        ctx.set(1, 1, d - 2, Blocks.WATER_CAULDRON.defaultBlockState());
         ctx.set(2, 1, d - 2, Blocks.BARREL.defaultBlockState());
-        ctx.set(3, 1, d - 2, Blocks.BARREL.defaultBlockState());
-        ctx.set(w - 3, 1, d - 2, Blocks.HAY_BLOCK.defaultBlockState());
-        ctx.markers.workSpot = ctx.world(w / 2, 1, d / 2);
+        ctx.set(w - 2, 1, d - 2, Blocks.BARREL.defaultBlockState());
+        ctx.set(w - 2, 2, d - 2, Blocks.BARREL.defaultBlockState());
+        ctx.set(w - 3, 1, d - 2, Blocks.CHEST.defaultBlockState());
+        ctx.set(w / 2, 3, 0, Blocks.LANTERN.defaultBlockState().setValue(LanternBlock.HANGING, true));
+        ctx.set(w / 2, 3, d - 1, Blocks.LANTERN.defaultBlockState().setValue(LanternBlock.HANGING, true));
+        ctx.markers.workSpot = ctx.world(w / 2, 1, 2);
     }
 
     /**

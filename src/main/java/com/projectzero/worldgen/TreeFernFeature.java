@@ -24,6 +24,7 @@ public class TreeFernFeature extends Feature<NoneFeatureConfiguration> {
         WorldGenLevel level = ctx.level();
         RandomSource r = ctx.random();
         BlockPos o = ctx.origin();
+        if (com.projectzero.worldgen.civ.TownZones.touchesTown(ctx, o, 12)) return false;
         if (!level.getBlockState(o.below()).is(BlockTags.DIRT)) return false;
         int h = 4 + r.nextInt(5);
         for (int y = 0; y < h; y++) {

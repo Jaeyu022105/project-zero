@@ -71,6 +71,9 @@ public final class SettlementTerrainBuilder {
                     case SettlementPlan.TILE_STONE_WALL -> placeStoneWallColumn(level, plan, pal, wx, wz, 6, clip, rng, flags);
                     case SettlementPlan.TILE_INNER_WALL -> placeStoneWallColumn(level, plan, pal, wx, wz, 5, clip, rng, flags);
                     case SettlementPlan.TILE_FOOTPATH -> placeFootpathColumn(level, plan, pal, wx, wz, clip, rng, flags);
+                    case SettlementPlan.TILE_TERRACE_WALL -> placeTerraceWallColumn(level, plan, pal, wx, wz, clip, rng, flags);
+                    case SettlementPlan.TILE_STAIR_LANE -> placeStairLaneColumn(level, plan, pal, wx, wz, clip, rng, flags);
+                    case SettlementPlan.TILE_QUAY_PROMENADE -> placeQuayPromenadeColumn(level, plan, pal, wx, wz, clip, rng, flags);
                     default -> {}
                 }
             }
@@ -103,10 +106,22 @@ public final class SettlementTerrainBuilder {
         if (touchesClip(clip, plan.cartYardCenter, 4)) buildCartYardProps(level, pal, plan.cartYardCenter, clip, flags);
 
         for (BlockPos lamp : plan.lampSpots) {
-            if (touchesClip(clip, lamp, 1)) buildStreetLamp(level, pal, lamp, clip, flags);
+            if (touchesClip(clip, lamp, 1)) buildStreetLamp(level, plan.tier, pal, lamp, clip, flags);
         }
         for (BlockPos bench : plan.benchSpots) {
             if (touchesClip(clip, bench, 2)) buildBench(level, pal, bench, plan.squareCenter, clip, flags);
+        }
+        // Tier 3-4 city entry arches and plaza/street props (strictly clip-checked for 3x3 chunk safety)
+        for (SettlementPlan.StreetArch arch : plan.streetArches) {
+            if (touchesClip(clip, new BlockPos(arch.x(), arch.y(), arch.z()), 7)) {
+                buildStreetArch(level, pal, arch, clip, flags);
+            }
+        }
+        for (SettlementPlan.PlazaProp prop : plan.plazaProps) {
+            int r = (prop.kind() == SettlementPlan.PropKind.FOUNTAIN) ? 3 : 2;
+            if (touchesClip(clip, new BlockPos(prop.x(), prop.y(), prop.z()), r)) {
+                buildPlazaProp(level, pal, prop, clip, flags);
+            }
         }
     }
 
@@ -168,6 +183,45 @@ public final class SettlementTerrainBuilder {
 
         int y = findNaturalGroundY(level, wx, wz, plan.heightAt(wx, wz));
         if (level.getBlockState(new BlockPos(wx, y, wz)).getFluidState().isSource()) return;
+
+        // Tier 3-4 main avenues: cobbled carriageway with recessed dark gutter line and raised slab kerbs (§15b).
+        if (plan.tier >= 3 && mainRoad && !approachFade) {
+            boolean kerbEdge = isMainRoadKerbEdge(plan, wx, wz);
+            boolean gutterLine = !kerbEdge && isAdjacentToMainRoadKerb(plan, wx, wz);
+            BlockState citySurface;
+            if (kerbEdge) {
+                citySurface = Blocks.STONE_BRICKS.defaultBlockState();
+            } else if (gutterLine) {
+                citySurface = (rng.nextInt(3) == 0 ? Blocks.CRACKED_DEEPSLATE_BRICKS : Blocks.DEEPSLATE_BRICKS).defaultBlockState();
+            } else {
+                int roll = rng.nextInt(10);
+                citySurface = roll < 6 ? Blocks.COBBLESTONE.defaultBlockState()
+                        : (roll < 8 ? Blocks.ANDESITE.defaultBlockState() : Blocks.MOSSY_COBBLESTONE.defaultBlockState());
+            }
+            set(level, clip, wx, y, wz, citySurface, flags);
+            fillUnder(level, clip, wx, y, wz, Blocks.COBBLESTONE.defaultBlockState(), flags);
+            clearRoadHeadroom(level, clip, wx, y, wz, 5, flags);
+            if (kerbEdge && !nearCrossingOrDoor(plan, wx, wz)) {
+                set(level, clip, wx, y + 1, wz, Blocks.SMOOTH_STONE_SLAB.defaultBlockState()
+                        .setValue(SlabBlock.TYPE, SlabType.BOTTOM), flags);
+            } else if (!kerbEdge) {
+                Direction[] dirs = {Direction.NORTH, Direction.SOUTH, Direction.EAST, Direction.WEST};
+                for (Direction dir : dirs) {
+                    int nx = wx + dir.getStepX();
+                    int nz = wz + dir.getStepZ();
+                    byte nt = plan.tileAt(nx, nz);
+                    if (nt == SettlementPlan.TILE_MAIN_ROAD || nt == SettlementPlan.TILE_SQUARE) {
+                        int ny = plan.heightAt(nx, nz);
+                        if (ny == y + 1 && rng.nextInt(2) == 0) {
+                            set(level, clip, wx, y + 1, wz, Blocks.COBBLESTONE_SLAB.defaultBlockState()
+                                    .setValue(SlabBlock.TYPE, SlabType.BOTTOM), flags);
+                            break;
+                        }
+                    }
+                }
+            }
+            return;
+        }
 
         BlockState surface = approachFade
                 ? (rng.nextBoolean() ? pal.roadWear() : pal.roadMain())
@@ -773,13 +827,328 @@ public final class SettlementTerrainBuilder {
         }
     }
 
-    private static void buildStreetLamp(LevelAccessor level, BiomeCivPalette pal, BlockPos pos,
+    private static void buildStreetLamp(LevelAccessor level, int tier, BiomeCivPalette pal, BlockPos pos,
                                         @Nullable BoundingBox clip, int flags) {
         int ox = pos.getX(), oy = findNaturalGroundY(level, pos.getX(), pos.getZ(), pos.getY()), oz = pos.getZ();
+        fillDown(level, clip, ox, oy, oz, pal.foundationMain(), 4, flags);
+        if (tier >= 3) {
+            // Tier 3-4 tall city street lamp with stone plinth, iron post, and lantern (TODO(claude-art))
+            set(level, clip, ox, oy + 1, oz, Blocks.CHISELED_STONE_BRICKS.defaultBlockState(), flags);
+            set(level, clip, ox, oy + 2, oz, Blocks.STONE_BRICK_WALL.defaultBlockState(), flags);
+            set(level, clip, ox, oy + 3, oz, Blocks.IRON_BARS.defaultBlockState(), flags);
+            set(level, clip, ox, oy + 4, oz, Blocks.IRON_BARS.defaultBlockState(), flags);
+            set(level, clip, ox, oy + 5, oz, Blocks.LANTERN.defaultBlockState(), flags);
+            return;
+        }
         set(level, clip, ox, oy + 1, oz, pal.chimneyWall(), flags);
         set(level, clip, ox, oy + 2, oz, pal.fenceBlock().defaultBlockState(), flags);
         set(level, clip, ox, oy + 3, oz, pal.fenceBlock().defaultBlockState(), flags);
         set(level, clip, ox, oy + 4, oz, Blocks.LANTERN.defaultBlockState(), flags);
+    }
+
+    // ------------------------------------------------------------------ Tier 3-4 City Looks (§15b)
+
+    private static boolean isMainRoadKerbEdge(SettlementPlan plan, int wx, int wz) {
+        int[] dx = {1, -1, 0, 0};
+        int[] dz = {0, 0, 1, -1};
+        boolean touchesEdge = false;
+        for (int i = 0; i < 4; i++) {
+            byte nt = plan.tileAt(wx + dx[i], wz + dz[i]);
+            if (nt == SettlementPlan.TILE_NONE || nt == SettlementPlan.TILE_TERRACE_WALL
+                    || nt == SettlementPlan.TILE_HEDGE || nt == SettlementPlan.TILE_STONE_WALL) {
+                touchesEdge = true;
+            }
+        }
+        return touchesEdge;
+    }
+
+    private static boolean isAdjacentToMainRoadKerb(SettlementPlan plan, int wx, int wz) {
+        int[] dx = {1, -1, 0, 0};
+        int[] dz = {0, 0, 1, -1};
+        for (int i = 0; i < 4; i++) {
+            int nx = wx + dx[i], nz = wz + dz[i];
+            if (plan.tileAt(nx, nz) == SettlementPlan.TILE_MAIN_ROAD && isMainRoadKerbEdge(plan, nx, nz)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** True if a kerb slab here would block a crossing, footpath, bridge, square, or nearby door. */
+    private static boolean nearCrossingOrDoor(SettlementPlan plan, int wx, int wz) {
+        for (int dz = -1; dz <= 1; dz++) {
+            for (int dx = -1; dx <= 1; dx++) {
+                byte nt = plan.tileAt(wx + dx, wz + dz);
+                if (nt == SettlementPlan.TILE_FOOTPATH || nt == SettlementPlan.TILE_LANE
+                        || nt == SettlementPlan.TILE_STAIR_LANE || nt == SettlementPlan.TILE_BRIDGE
+                        || nt == SettlementPlan.TILE_SQUARE || nt == SettlementPlan.TILE_CRAFT_SQUARE
+                        || nt == SettlementPlan.TILE_QUAY_PROMENADE || nt == SettlementPlan.TILE_APPROACH_ROAD) {
+                    return true;
+                }
+            }
+        }
+        for (SettlementPlan.BuildingLot lot : plan.lots) {
+            if (Math.abs(lot.centerX() - wx) > 20 || Math.abs(lot.centerZ() - wz) > 20) continue;
+            int[] dl = lot.type().doorOutsideLocal(lot.width(), lot.depth());
+            BlockPos door = lot.toWorld(dl[0], 0, dl[1]);
+            if (Math.abs(door.getX() - wx) <= 2 && Math.abs(door.getZ() - wz) <= 2) return true;
+        }
+        return false;
+    }
+
+    /** Hillside terrace retaining wall stepping up sloped Tier 3-4 city districts. TODO(claude-art) */
+    private static void placeTerraceWallColumn(LevelAccessor level, SettlementPlan plan, BiomeCivPalette pal,
+                                               int wx, int wz, @Nullable BoundingBox clip, RandomSource rng, int flags) {
+        int y = findNaturalGroundY(level, wx, wz, plan.heightAt(wx, wz));
+        if (!level.getFluidState(new BlockPos(wx, y, wz)).isEmpty()) return;
+        // The wall retains the terrace of the lot it rings (planner puts it 2 blocks outside that lot):
+        // its cap sits flush with that lot's floor, and the 1-block strip between wall and building is
+        // filled to the same level, so the building stands on a real terrace instead of beside a trench.
+        SettlementPlan.BuildingLot owner = null;
+        int[] ownerRect = null;
+        for (SettlementPlan.BuildingLot lot : plan.lots) {
+            int[] r = lotRectOf(lot);
+            boolean onRim = wx >= r[0] - 2 && wx <= r[2] + 2 && wz >= r[1] - 2 && wz <= r[3] + 2
+                    && (wx == r[0] - 2 || wx == r[2] + 2 || wz == r[1] - 2 || wz == r[3] + 2);
+            if (onRim && (owner == null || lot.floorY() > owner.floorY())) {
+                owner = lot;
+                ownerRect = r;
+            }
+        }
+        if (owner == null) return;
+        int wallTop = owner.floorY();
+        if (wallTop - y < 1) return; // no drop here after all
+        fillDown(level, clip, wx, y, wz, pal.foundationMain(), 5, flags);
+        for (int wy = y + 1; wy <= wallTop; wy++) {
+            BlockState st = (wy == wallTop) ? Blocks.POLISHED_ANDESITE.defaultBlockState()
+                    : (rng.nextInt(4) == 0 ? Blocks.MOSSY_STONE_BRICKS.defaultBlockState() : Blocks.STONE_BRICKS.defaultBlockState());
+            set(level, clip, wx, wy, wz, st, flags);
+        }
+        set(level, clip, wx, wallTop + 1, wz, Blocks.STONE_BRICK_SLAB.defaultBlockState()
+                .setValue(SlabBlock.TYPE, SlabType.BOTTOM), flags);
+        clearRoadHeadroom(level, clip, wx, wallTop + 1, wz, 2, flags);
+
+        // Fill the strip between this wall column and the building up to the terrace level.
+        int ix = wx == ownerRect[0] - 2 ? 1 : (wx == ownerRect[2] + 2 ? -1 : 0);
+        int iz = wz == ownerRect[1] - 2 ? 1 : (wz == ownerRect[3] + 2 ? -1 : 0);
+        int gx = wx + ix, gz = wz + iz;
+        if ((ix != 0 || iz != 0) && plan.tileAt(gx, gz) == SettlementPlan.TILE_NONE && !insideAnyLotRect(plan, gx, gz)) {
+            int gy = findNaturalGroundY(level, gx, gz, plan.heightAt(gx, gz));
+            if (gy < wallTop && level.getFluidState(new BlockPos(gx, gy, gz)).isEmpty()) {
+                BlockState natural = level.getBlockState(new BlockPos(gx, gy, gz));
+                boolean grassy = natural.is(Blocks.GRASS_BLOCK) || natural.is(Blocks.PODZOL) || natural.is(Blocks.MYCELIUM);
+                BlockState fill = grassy || natural.is(net.minecraft.tags.BlockTags.DIRT) ? Blocks.DIRT.defaultBlockState() : natural;
+                for (int fy = gy; fy < wallTop; fy++) set(level, clip, gx, fy, gz, fill, flags);
+                set(level, clip, gx, wallTop, gz, grassy ? Blocks.GRASS_BLOCK.defaultBlockState() : natural, flags);
+            }
+        }
+    }
+
+    private static int[] lotRectOf(SettlementPlan.BuildingLot lot) {
+        BlockPos a = lot.toWorld(0, 0, 0);
+        BlockPos b = lot.toWorld(lot.width() - 1, 0, lot.depth() - 1);
+        return new int[]{Math.min(a.getX(), b.getX()), Math.min(a.getZ(), b.getZ()),
+                Math.max(a.getX(), b.getX()), Math.max(a.getZ(), b.getZ())};
+    }
+
+    private static boolean insideAnyLotRect(SettlementPlan plan, int x, int z) {
+        for (SettlementPlan.BuildingLot lot : plan.lots) {
+            int[] r = lotRectOf(lot);
+            if (x >= r[0] && x <= r[2] && z >= r[1] && z <= r[3]) return true;
+        }
+        return false;
+    }
+
+    /** True when (x, z) is within {@code radius} (Chebyshev) of any building's front-door step. */
+    private static boolean nearAnyDoor(SettlementPlan plan, int x, int z, int radius) {
+        for (SettlementPlan.BuildingLot lot : plan.lots) {
+            if (Math.abs(lot.centerX() - x) > 24 || Math.abs(lot.centerZ() - z) > 24) continue;
+            int[] dl = lot.type().doorOutsideLocal(lot.width(), lot.depth());
+            BlockPos door = lot.toWorld(dl[0], 0, dl[1]);
+            if (Math.abs(door.getX() - x) <= radius && Math.abs(door.getZ() - z) <= radius) return true;
+        }
+        return false;
+    }
+
+    /** Stepped stone stair lane connecting lower and upper hillside terraces in Tier 3-4 cities. TODO(claude-art) */
+    private static void placeStairLaneColumn(LevelAccessor level, SettlementPlan plan, BiomeCivPalette pal,
+                                             int wx, int wz, @Nullable BoundingBox clip, RandomSource rng, int flags) {
+        int y = findNaturalGroundY(level, wx, wz, plan.heightAt(wx, wz));
+        if (!level.getFluidState(new BlockPos(wx, y, wz)).isEmpty()) return;
+        set(level, clip, wx, y, wz, Blocks.STONE_BRICKS.defaultBlockState(), flags);
+        fillUnder(level, clip, wx, y, wz, Blocks.COBBLESTONE.defaultBlockState(), flags);
+        clearRoadHeadroom(level, clip, wx, y, wz, 5, flags);
+
+        // Find uphill direction along the lane so stairs climb cleanly toward upper terraces
+        Direction uphill = null;
+        int bestDelta = 0;
+        for (Direction d : Direction.Plane.HORIZONTAL) {
+            int nx = wx + d.getStepX(), nz = wz + d.getStepZ();
+            byte nt = plan.tileAt(nx, nz);
+            if (nt == SettlementPlan.TILE_STAIR_LANE || nt == SettlementPlan.TILE_LANE
+                    || nt == SettlementPlan.TILE_MAIN_ROAD || nt == SettlementPlan.TILE_SQUARE) {
+                int delta = plan.heightAt(nx, nz) - y;
+                if (delta > bestDelta) {
+                    bestDelta = delta;
+                    uphill = d;
+                }
+            }
+        }
+        if (uphill != null && bestDelta >= 1) {
+            set(level, clip, wx, y + 1, wz, Blocks.STONE_BRICK_STAIRS.defaultBlockState()
+                    .setValue(StairBlock.FACING, uphill).setValue(StairBlock.HALF, Half.BOTTOM), flags);
+        }
+    }
+
+    /** Stone harbour quay promenade along coastal or big-lake shorelines in Tier 3-4 cities. TODO(claude-art) */
+    private static void placeQuayPromenadeColumn(LevelAccessor level, SettlementPlan plan, BiomeCivPalette pal,
+                                                 int wx, int wz, @Nullable BoundingBox clip, RandomSource rng, int flags) {
+        int y = Math.max(64, findNaturalGroundY(level, wx, wz, plan.heightAt(wx, wz)));
+        boolean waterEdge = plan.isWaterAt(wx + 2, wz) || plan.isWaterAt(wx - 2, wz)
+                || plan.isWaterAt(wx, wz + 2) || plan.isWaterAt(wx, wz - 2);
+        BlockState top = waterEdge ? Blocks.POLISHED_ANDESITE.defaultBlockState()
+                : (rng.nextInt(3) == 0 ? Blocks.STONE_BRICKS.defaultBlockState() : Blocks.COBBLESTONE.defaultBlockState());
+        set(level, clip, wx, y, wz, top, flags);
+        fillDown(level, clip, wx, y - 1, wz, Blocks.STONE_BRICKS.defaultBlockState(), 10, flags);
+        clearRoadHeadroom(level, clip, wx, y, wz, 5, flags);
+        // Bollard lanterns only on open waterfront: never on a quay/warehouse lot or in front of a door.
+        if (waterEdge && Math.floorMod(wx + wz, 9) == 0
+                && !insideAnyLotRect(plan, wx, wz) && !nearAnyDoor(plan, wx, wz, 2)) {
+            set(level, clip, wx, y + 1, wz, Blocks.CHISELED_STONE_BRICKS.defaultBlockState(), flags);
+            set(level, clip, wx, y + 2, wz, Blocks.LANTERN.defaultBlockState(), flags);
+        }
+    }
+
+    /**
+     * Stone city entry arch spanning a Tier 3-4 main avenue where it enters the city (DESIGN-DOCUMENT §15b).
+     * Grounded piers straddle the carriageway with 5 blocks of clear headroom underneath.
+     * TODO(claude-art): restyle arch voussoirs, city crest keystone, and flanking lanterns.
+     */
+    private static void buildStreetArch(LevelAccessor level, BiomeCivPalette pal,
+                                        SettlementPlan.StreetArch arch, @Nullable BoundingBox clip, int flags) {
+        int ox = arch.x(), oz = arch.z();
+        int oy = findNaturalGroundY(level, ox, oz, arch.y());
+        // Span perpendicular to the road axis so traffic rides straight through the opening.
+        int sx = arch.roadAxis() == Direction.Axis.Z ? 1 : 0;
+        int sz = arch.roadAxis() == Direction.Axis.Z ? 0 : 1;
+        int ax = arch.roadAxis() == Direction.Axis.Z ? 0 : 1; // along road
+        int az = arch.roadAxis() == Direction.Axis.Z ? 1 : 0;
+
+        int halfSpan = 4; // Piers at +-4..+-5; clear 7-block opening at -3..+3!
+        for (int side = -1; side <= 1; side += 2) {
+            for (int p = halfSpan; p <= halfSpan + 1; p++) {
+                for (int d = -1; d <= 1; d++) {
+                    int wx = ox + sx * (side * p) + ax * d;
+                    int wz = oz + sz * (side * p) + az * d;
+                    fillDown(level, clip, wx, oy, wz, Blocks.STONE_BRICKS.defaultBlockState(), 8, flags);
+                    for (int dy = 1; dy <= 7; dy++) {
+                        BlockState st = (dy == 1 || dy == 7) ? Blocks.CHISELED_STONE_BRICKS.defaultBlockState()
+                                : (d == 0 ? Blocks.STONE_BRICKS.defaultBlockState() : Blocks.POLISHED_ANDESITE.defaultBlockState());
+                        set(level, clip, wx, oy + dy, wz, st, flags);
+                    }
+                    set(level, clip, wx, oy + 8, wz, Blocks.STONE_BRICK_SLAB.defaultBlockState()
+                            .setValue(SlabBlock.TYPE, SlabType.BOTTOM), flags);
+                }
+            }
+        }
+        // Overhead stone arch spanning across -3..+3 with 5+ blocks headroom
+        for (int lat = -(halfSpan - 1); lat <= (halfSpan - 1); lat++) {
+            int abs = Math.abs(lat);
+            int archBottom = (abs == halfSpan - 1) ? 5 : 6;
+            for (int d = -1; d <= 1; d++) {
+                int wx = ox + sx * lat + ax * d;
+                int wz = oz + sz * lat + az * d;
+                // Ensure clear carriageway below the arch
+                for (int dy = 1; dy < archBottom; dy++) {
+                    set(level, clip, wx, oy + dy, wz, Blocks.AIR.defaultBlockState(), flags);
+                }
+                for (int dy = archBottom; dy <= 7; dy++) {
+                    BlockState st = (lat == 0 && dy == 6) ? Blocks.CHISELED_STONE_BRICKS.defaultBlockState()
+                            : (dy == 7 ? Blocks.POLISHED_ANDESITE.defaultBlockState() : Blocks.STONE_BRICKS.defaultBlockState());
+                    set(level, clip, wx, oy + dy, wz, st, flags);
+                }
+                if (Math.abs(d) == 1 && (lat & 1) == 0) {
+                    set(level, clip, wx, oy + 8, wz, Blocks.STONE_BRICK_WALL.defaultBlockState(), flags);
+                } else {
+                    set(level, clip, wx, oy + 8, wz, Blocks.STONE_BRICK_SLAB.defaultBlockState()
+                            .setValue(SlabBlock.TYPE, SlabType.BOTTOM), flags);
+                }
+            }
+        }
+        // Hanging lantern at the arch crown + two pier lanterns
+        set(level, clip, ox, oy + 5, oz, Blocks.LANTERN.defaultBlockState()
+                .setValue(net.minecraft.world.level.block.LanternBlock.HANGING, true), flags);
+        set(level, clip, ox + sx * (halfSpan - 1), oy + 4, oz + sz * (halfSpan - 1),
+                Blocks.LANTERN.defaultBlockState().setValue(net.minecraft.world.level.block.LanternBlock.HANGING, true), flags);
+        set(level, clip, ox - sx * (halfSpan - 1), oy + 4, oz - sz * (halfSpan - 1),
+                Blocks.LANTERN.defaultBlockState().setValue(net.minecraft.world.level.block.LanternBlock.HANGING, true), flags);
+    }
+
+    /**
+     * Simple block-arranged Tier 3-4 plaza and street props (fountain, statue, post box, street bin).
+     * Grounded via {@link #fillDown} so nothing floats on sloped ground.
+     * TODO(claude-art): replace simple block props with bespoke models for statues, post boxes, and bins.
+     */
+    private static void buildPlazaProp(LevelAccessor level, BiomeCivPalette pal,
+                                       SettlementPlan.PlazaProp prop, @Nullable BoundingBox clip, int flags) {
+        int ox = prop.x(), oz = prop.z();
+        int oy = findNaturalGroundY(level, ox, oz, prop.y());
+        switch (prop.kind()) {
+            case FOUNTAIN -> {
+                // Grounded 5x5 stone basin with central pillar jet and corner lanterns (TODO(claude-art))
+                for (int dz = -2; dz <= 2; dz++) {
+                    for (int dx = -2; dx <= 2; dx++) {
+                        boolean rim = Math.abs(dx) == 2 || Math.abs(dz) == 2;
+                        boolean corner = Math.abs(dx) == 2 && Math.abs(dz) == 2;
+                        fillDown(level, clip, ox + dx, oy, oz + dz, Blocks.STONE_BRICKS.defaultBlockState(), 5, flags);
+                        if (rim) {
+                            set(level, clip, ox + dx, oy + 1, oz + dz, corner
+                                    ? Blocks.CHISELED_STONE_BRICKS.defaultBlockState()
+                                    : Blocks.STONE_BRICK_SLAB.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.BOTTOM), flags);
+                            if (corner) set(level, clip, ox + dx, oy + 2, oz + dz, Blocks.LANTERN.defaultBlockState(), flags);
+                        } else {
+                            set(level, clip, ox + dx, oy, oz + dz, Blocks.POLISHED_ANDESITE.defaultBlockState(), flags);
+                            set(level, clip, ox + dx, oy + 1, oz + dz, Blocks.WATER.defaultBlockState(), flags);
+                        }
+                    }
+                }
+                set(level, clip, ox, oy + 1, oz, Blocks.STONE_BRICKS.defaultBlockState(), flags);
+                set(level, clip, ox, oy + 2, oz, Blocks.STONE_BRICK_WALL.defaultBlockState(), flags);
+                set(level, clip, ox, oy + 3, oz, Blocks.WATER.defaultBlockState(), flags);
+            }
+            case STATUE -> {
+                // Grounded 3x3 stepped plinth + carved stone statue figure (TODO(claude-art))
+                for (int dz = -1; dz <= 1; dz++) {
+                    for (int dx = -1; dx <= 1; dx++) {
+                        fillDown(level, clip, ox + dx, oy, oz + dz, Blocks.STONE_BRICKS.defaultBlockState(), 5, flags);
+                        boolean center = dx == 0 && dz == 0;
+                        set(level, clip, ox + dx, oy + 1, oz + dz, center
+                                ? Blocks.CHISELED_STONE_BRICKS.defaultBlockState()
+                                : Blocks.STONE_BRICK_SLAB.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.BOTTOM), flags);
+                    }
+                }
+                set(level, clip, ox, oy + 2, oz, Blocks.POLISHED_ANDESITE.defaultBlockState(), flags);
+                set(level, clip, ox, oy + 3, oz, Blocks.STONE_BRICK_WALL.defaultBlockState(), flags);
+                set(level, clip, ox, oy + 4, oz, Blocks.POLISHED_ANDESITE.defaultBlockState(), flags);
+                set(level, clip, ox - 1, oy + 3, oz, Blocks.STONE_BRICK_WALL.defaultBlockState(), flags);
+                set(level, clip, ox + 1, oy + 3, oz, Blocks.IRON_BARS.defaultBlockState(), flags);
+                set(level, clip, ox + 1, oy + 4, oz, Blocks.LANTERN.defaultBlockState(), flags);
+            }
+            case POST_BOX -> {
+                // Grounded red terracotta post box with slab cap and iron slot (TODO(claude-art))
+                fillDown(level, clip, ox, oy, oz, Blocks.STONE_BRICKS.defaultBlockState(), 4, flags);
+                set(level, clip, ox, oy + 1, oz, Blocks.RED_TERRACOTTA.defaultBlockState(), flags);
+                set(level, clip, ox, oy + 2, oz, Blocks.RED_TERRACOTTA.defaultBlockState(), flags);
+                set(level, clip, ox, oy + 3, oz, Blocks.SMOOTH_STONE_SLAB.defaultBlockState()
+                        .setValue(SlabBlock.TYPE, SlabType.BOTTOM), flags);
+            }
+            case BIN -> {
+                // Grounded street bin: cauldron with dark-oak trapdoor lid (TODO(claude-art))
+                fillDown(level, clip, ox, oy, oz, Blocks.COBBLESTONE.defaultBlockState(), 4, flags);
+                set(level, clip, ox, oy + 1, oz, Blocks.CAULDRON.defaultBlockState(), flags);
+                set(level, clip, ox, oy + 2, oz, Blocks.DARK_OAK_TRAPDOOR.defaultBlockState(), flags);
+            }
+        }
     }
 
     private static void buildBench(LevelAccessor level, BiomeCivPalette pal, BlockPos pos, BlockPos faceTarget,

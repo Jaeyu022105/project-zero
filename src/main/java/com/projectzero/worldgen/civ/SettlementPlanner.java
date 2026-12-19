@@ -617,17 +617,53 @@ public final class SettlementPlanner {
                         forcePlaceLot(lots, occupiedBoxes, BuildingType.KEEP, "citadel_heights",
                                 hx, hz, 27, 27, facingToward(hx, hz, sqX, sqZ),
                                 gridOriginX, gridOriginZ, gridSize, step, heights, water,
-                    tiles, mapOriginX, mapOriginZ, mapSize, rng);
+                                tiles, mapOriginX, mapOriginZ, mapSize, rng);
+                    }
+                    // Two Domed Civic Halls crowning high ground & grand plaza approach (§15b)
+                    int hall1X = hx + (int) Math.round(perpDirX * 30);
+                    int hall1Z = hz + (int) Math.round(perpDirZ * 30);
+                    SettlementPlan.BuildingLot ch1 = tryPlaceLotNear(lots, occupiedBoxes, BuildingType.CIVIC_HALL, "citadel_heights",
+                            hall1X, hall1Z, 21, 21, facingToward(hall1X, hall1Z, sqX, sqZ),
+                            gridOriginX, gridOriginZ, gridSize, step, heights, water, tiles, mapOriginX, mapOriginZ, mapSize, rng, 48, false);
+                    if (ch1 == null) {
+                        forcePlaceLot(lots, occupiedBoxes, BuildingType.CIVIC_HALL, "citadel_heights",
+                                hall1X, hall1Z, 21, 21, facingToward(hall1X, hall1Z, sqX, sqZ),
+                                gridOriginX, gridOriginZ, gridSize, step, heights, water, tiles, mapOriginX, mapOriginZ, mapSize, rng);
+                    }
+                    int hall2X = sqX + (int) Math.round(-mainDirX * (squareR + 24) + perpDirX * 22);
+                    int hall2Z = sqZ + (int) Math.round(-mainDirZ * (squareR + 24) + perpDirZ * 22);
+                    SettlementPlan.BuildingLot ch2 = tryPlaceLotNear(lots, occupiedBoxes, BuildingType.CIVIC_HALL, "high_town",
+                            hall2X, hall2Z, 21, 21, facingToward(hall2X, hall2Z, sqX, sqZ),
+                            gridOriginX, gridOriginZ, gridSize, step, heights, water, tiles, mapOriginX, mapOriginZ, mapSize, rng, 48, false);
+                    if (ch2 == null) {
+                        forcePlaceLot(lots, occupiedBoxes, BuildingType.CIVIC_HALL, "high_town",
+                                hall2X, hall2Z, 21, 21, facingToward(hall2X, hall2Z, sqX, sqZ),
+                                gridOriginX, gridOriginZ, gridSize, step, heights, water, tiles, mapOriginX, mapOriginZ, mapSize, rng);
                     }
                 } else {
-                    // Tier 3 High Town noble townhouses inside the inner wall
+                    // Tier 3 Domed Civic Hall crowning the High Town hilltop (§15b)
+                    SettlementPlan.BuildingLot civicHall = tryPlaceLotNear(lots, occupiedBoxes, BuildingType.CIVIC_HALL, "high_town",
+                            hx, hz, 21, 21, facingToward(hx, hz, sqX, sqZ),
+                            gridOriginX, gridOriginZ, gridSize, step, heights, water, tiles, mapOriginX, mapOriginZ, mapSize, rng, 42, false);
+                    if (civicHall == null) {
+                        civicHall = tryPlaceLotNear(lots, occupiedBoxes, BuildingType.CIVIC_HALL, "high_town",
+                                sqX + (int) Math.round(perpDirX * (squareR + 24)), sqZ + (int) Math.round(perpDirZ * (squareR + 24)),
+                                21, 21, facingToward(hx, hz, sqX, sqZ),
+                                gridOriginX, gridOriginZ, gridSize, step, heights, water, tiles, mapOriginX, mapOriginZ, mapSize, rng, 52, false);
+                    }
+                    if (civicHall == null) {
+                        forcePlaceLot(lots, occupiedBoxes, BuildingType.CIVIC_HALL, "high_town",
+                                hx, hz, 21, 21, facingToward(hx, hz, sqX, sqZ),
+                                gridOriginX, gridOriginZ, gridSize, step, heights, water, tiles, mapOriginX, mapOriginZ, mapSize, rng);
+                    }
+                    // Tier 3 High Town noble townhouses framing the hilltop civic hall
                     for (int n = 0; n < 4; n++) {
                         double na = n * (Math.PI / 2.0) + 0.4;
-                        int nx = hx + (int) Math.round(Math.cos(na) * 14);
-                        int nz = hz + (int) Math.round(Math.sin(na) * 14);
+                        int nx = hx + (int) Math.round(Math.cos(na) * 20);
+                        int nz = hz + (int) Math.round(Math.sin(na) * 20);
                         tryPlaceLotNear(lots, occupiedBoxes, BuildingType.TOWNHOUSE, "high_town",
                                 nx, nz, 10, 10, facingToward(nx, nz, hx, hz),
-                                gridOriginX, gridOriginZ, gridSize, step, heights, water, tiles, mapOriginX, mapOriginZ, mapSize, rng, 10, false);
+                                gridOriginX, gridOriginZ, gridSize, step, heights, water, tiles, mapOriginX, mapOriginZ, mapSize, rng, 14, false);
                     }
                 }
             }
@@ -650,26 +686,60 @@ public final class SettlementPlanner {
                     templeX, templeZ, 17, 21, facingToward(templeX, templeZ, sqX, sqZ),
                     gridOriginX, gridOriginZ, gridSize, step, heights, water, tiles, mapOriginX, mapOriginZ, mapSize, rng, 28, false);
 
-            // Tier 3–4 River Port (Quays + Warehouses when site has river or coast)
+            // Tier 3–4 Harbour Quarter (stone quay promenade, timber piers + dock cranes, warehouses, fish market stalls; §15b)
             if (tierNum >= 3 && hasWaterNearby) {
                 int quaysPlaced = 0;
+                int fishMarketsPlaced = 0;
                 for (int[] we : waterEdgeCells) {
-                    if (quaysPlaced >= (tierNum == 4 ? 3 : 2)) break;
                     int qx = gridOriginX + we[0] * step;
                     int qz = gridOriginZ + we[1] * step;
                     Direction toWater = facingToward(qx, qz, gridOriginX + we[2] * step, gridOriginZ + we[3] * step);
-                    SettlementPlan.BuildingLot qLot = tryPlaceLotNear(lots, occupiedBoxes, BuildingType.QUAY, "river_port",
-                            qx, qz, 17, 9, toWater,
-                            gridOriginX, gridOriginZ, gridSize, step, heights, water, tiles, mapOriginX, mapOriginZ, mapSize, rng, 14, true);
-                    if (qLot != null) {
-                        quaysPlaced++;
-                        // Warehouse right behind the quay
-                        Direction inland = toWater.getOpposite();
-                        int whX = qLot.centerX() + inland.getStepX() * 14;
-                        int whZ = qLot.centerZ() + inland.getStepZ() * 14;
-                        tryPlaceLotNear(lots, occupiedBoxes, BuildingType.WAREHOUSE, "river_port",
-                                whX, whZ, 15, 9, toWater,
-                                gridOriginX, gridOriginZ, gridSize, step, heights, water, tiles, mapOriginX, mapOriginZ, mapSize, rng, 16, false);
+                    // Paint a continuous stone quay promenade along the dry shore edge beside water
+                    for (int dz = -6; dz <= 6; dz++) {
+                        for (int dx = -6; dx <= 6; dx++) {
+                            int px = qx + dx, pz = qz + dz;
+                            if (sampleWater(px, pz, gridOriginX, gridOriginZ, gridSize, step, water)) continue;
+                            boolean nearW = sampleWater(px + 3, pz, gridOriginX, gridOriginZ, gridSize, step, water)
+                                    || sampleWater(px - 3, pz, gridOriginX, gridOriginZ, gridSize, step, water)
+                                    || sampleWater(px, pz + 3, gridOriginX, gridOriginZ, gridSize, step, water)
+                                    || sampleWater(px, pz - 3, gridOriginX, gridOriginZ, gridSize, step, water);
+                            if (nearW && getTile(tiles, mapOriginX, mapOriginZ, mapSize, px, pz) == SettlementPlan.TILE_NONE) {
+                                setTile(tiles, mapOriginX, mapOriginZ, mapSize, px, pz, SettlementPlan.TILE_QUAY_PROMENADE);
+                            }
+                        }
+                    }
+                    if (quaysPlaced < (tierNum == 4 ? 3 : 2)) {
+                        SettlementPlan.BuildingLot qLot = tryPlaceLotNear(lots, occupiedBoxes, BuildingType.QUAY, "harbour_quarter",
+                                qx, qz, 17, 13, toWater,
+                                gridOriginX, gridOriginZ, gridSize, step, heights, water, tiles, mapOriginX, mapOriginZ, mapSize, rng, 16, true);
+                        if (qLot != null) {
+                            quaysPlaced++;
+                            // Connect harbour quay back to the city square with a paved harbour lane
+                            if (quaysPlaced == 1) {
+                                int qgx = clampGrid((qLot.centerX() - gridOriginX) / step, gridSize);
+                                int qgz = clampGrid((qLot.centerZ() - gridOriginZ) / step, gridSize);
+                                paintPath(tiles, mapOriginX, mapOriginZ, mapSize,
+                                        findOrganicPath(bestSqGx, bestSqGz, qgx, qgz, gridSize, heights, water, slopes),
+                                        gridOriginX, gridOriginZ, gridSize, step, water, sqX, sqZ, effectiveRadius, 2, false, resLanePoints, heights, bridges);
+                            }
+                            // Warehouse behind the quay + fish market stall beside the waterfront
+                            Direction inland = toWater.getOpposite();
+                            int whX = qLot.centerX() + inland.getStepX() * 16;
+                            int whZ = qLot.centerZ() + inland.getStepZ() * 16;
+                            tryPlaceLotNear(lots, occupiedBoxes, BuildingType.WAREHOUSE, "harbour_quarter",
+                                    whX, whZ, 15, 9, toWater,
+                                    gridOriginX, gridOriginZ, gridSize, step, heights, water, tiles, mapOriginX, mapOriginZ, mapSize, rng, 18, false);
+                            if (fishMarketsPlaced < 2) {
+                                Direction side = toWater.getClockWise();
+                                int fmX = qLot.centerX() + side.getStepX() * 14 + inland.getStepX() * 5;
+                                int fmZ = qLot.centerZ() + side.getStepZ() * 14 + inland.getStepZ() * 5;
+                                if (tryPlaceLotNear(lots, occupiedBoxes, BuildingType.FISH_MARKET, "harbour_quarter",
+                                        fmX, fmZ, 9, 6, toWater,
+                                        gridOriginX, gridOriginZ, gridSize, step, heights, water, tiles, mapOriginX, mapOriginZ, mapSize, rng, 16, false) != null) {
+                                    fishMarketsPlaced++;
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -706,6 +776,28 @@ public final class SettlementPlanner {
                 tryPlaceLotNear(lots, occupiedBoxes, BuildingType.MARKET_STALL, "craft_square",
                         sx, sz, 5, 4, facingToward(sx, sz, craftCenterX, craftCenterZ),
                         gridOriginX, gridOriginZ, gridSize, step, heights, water, tiles, mapOriginX, mapOriginZ, mapSize, rng, 6, true);
+            }
+        }
+
+        // 4d2. Tier 3-4 Tall Tenement Rows (4-5 storeys with ground-floor shops & corner turrets along main streets; §15b)
+        if (tierNum >= 3) {
+            int tenementTarget = Math.min(tier.mixFor("tenement").roll(rng), tierNum == 3 ? 22 : 38);
+            if (tenementTarget <= 0) tenementTarget = tierNum == 3 ? 18 : 30;
+            List<BlockPos> tenementStreets = new ArrayList<>(roadAnchors);
+            tenementStreets.addAll(resLanePoints);
+            for (int i = 0; i < tenementTarget; i++) {
+                int w = 10 + rng.nextInt(3);
+                int d = 9 + rng.nextInt(2);
+                boolean corner = (i % 3 == 0);
+                String distName = corner ? "tenement_corner" : "main_avenue";
+                SettlementPlan.BuildingLot tLot = tryPlaceAlongRoad(lots, occupiedBoxes, BuildingType.TENEMENT, distName,
+                        roadAnchors, sqX, sqZ, w, d, squareR + 8, (int) (effectiveRadius * 0.68),
+                        gridOriginX, gridOriginZ, gridSize, step, heights, water, tiles, mapOriginX, mapOriginZ, mapSize, rng);
+                if (tLot == null) {
+                    tryPlaceAlongRoad(lots, occupiedBoxes, BuildingType.TENEMENT, distName,
+                            tenementStreets, sqX, sqZ, w, d, squareR + 8, (int) (effectiveRadius * 0.72),
+                            gridOriginX, gridOriginZ, gridSize, step, heights, water, tiles, mapOriginX, mapOriginZ, mapSize, rng);
+                }
             }
         }
 
@@ -936,6 +1028,13 @@ public final class SettlementPlanner {
                     gridOriginX, gridOriginZ, gridSize, step, heights, water, bridges);
         }
 
+        // 4m. Tier 3-4 Terraced Hillside Districts: turn sloped lanes into stone stair lanes and paint stone
+        //     retaining walls along downhill terrace edges (strictly keeping off doors, footpaths, roads, and water; §15b)
+        if (tierNum >= 3) {
+            applyHillsideTerracing(tiles, mapOriginX, mapOriginZ, mapSize, lots, lotRects,
+                    gridOriginX, gridOriginZ, gridSize, step, heights, water);
+        }
+
         // 5. Terraced crop fields, orchards, and animal pens outside the houses / outer walls
         List<SettlementPlan.FarmPatch> farms = new ArrayList<>();
         int farmTarget = tierNum == 1 ? 11 : (tierNum == 2 ? 14 : (tierNum == 3 ? 18 : 24));
@@ -1019,16 +1118,147 @@ public final class SettlementPlanner {
             if (!lampSpotClear(lx, lz, doorFronts, lotRects, tiles, mapOriginX, mapOriginZ, mapSize)) continue;
             lampSpots.add(new BlockPos(lx, heightAtGrid(lx, lz, gridOriginX, gridOriginZ, gridSize, step, heights), lz));
         }
-        int lampStride = Math.max(4, roadAnchors.size() / (tierNum == 1 ? 14 : (tierNum == 2 ? 22 : 32)));
-        for (int i = 0; i < roadAnchors.size(); i += lampStride) {
-            BlockPos rp = roadAnchors.get(i);
-            int lx = rp.getX() + 3;
-            int lz = rp.getZ() + 2;
-            if (getTile(tiles, mapOriginX, mapOriginZ, mapSize, lx, lz) == SettlementPlan.TILE_NONE
-                    && canReserveRect(occupiedBoxes, lx, lz, lx, lz)
-                    && lampSpotClear(lx, lz, doorFronts, lotRects, tiles, mapOriginX, mapOriginZ, mapSize)
-                    && !sampleWater(lx, lz, gridOriginX, gridOriginZ, gridSize, step, water)) {
-                lampSpots.add(new BlockPos(lx, heightAtGrid(lx, lz, gridOriginX, gridOriginZ, gridSize, step, heights), lz));
+        if (tierNum >= 3) {
+            // Steady ~14-block lamp spacing along Tier 3-4 main avenues (never in doorways or on paths)
+            for (BlockPos rp : roadAnchors) {
+                boolean tooClose = false;
+                for (BlockPos ex : lampSpots) {
+                    if (ex.distSqr(rp) < 13 * 13) { tooClose = true; break; }
+                }
+                if (tooClose) continue;
+                int[][] offsets = {{4, 0}, {-4, 0}, {0, 4}, {0, -4}, {4, 4}, {-4, -4}};
+                for (int[] off : offsets) {
+                    int lx = rp.getX() + off[0];
+                    int lz = rp.getZ() + off[1];
+                    if (getTile(tiles, mapOriginX, mapOriginZ, mapSize, lx, lz) == SettlementPlan.TILE_NONE
+                            && touchesStreet(tiles, mapOriginX, mapOriginZ, mapSize, lx, lz)
+                            && canReserveRect(occupiedBoxes, lx, lz, lx, lz)
+                            && lampSpotClear(lx, lz, doorFronts, lotRects, tiles, mapOriginX, mapOriginZ, mapSize)
+                            && !sampleWater(lx, lz, gridOriginX, gridOriginZ, gridSize, step, water)) {
+                        lampSpots.add(new BlockPos(lx, heightAtGrid(lx, lz, gridOriginX, gridOriginZ, gridSize, step, heights), lz));
+                        break;
+                    }
+                }
+            }
+        } else {
+            int lampStride = Math.max(4, roadAnchors.size() / (tierNum == 1 ? 14 : 22));
+            for (int i = 0; i < roadAnchors.size(); i += lampStride) {
+                BlockPos rp = roadAnchors.get(i);
+                int lx = rp.getX() + 3;
+                int lz = rp.getZ() + 2;
+                if (getTile(tiles, mapOriginX, mapOriginZ, mapSize, lx, lz) == SettlementPlan.TILE_NONE
+                        && canReserveRect(occupiedBoxes, lx, lz, lx, lz)
+                        && lampSpotClear(lx, lz, doorFronts, lotRects, tiles, mapOriginX, mapOriginZ, mapSize)
+                        && !sampleWater(lx, lz, gridOriginX, gridOriginZ, gridSize, step, water)) {
+                    lampSpots.add(new BlockPos(lx, heightAtGrid(lx, lz, gridOriginX, gridOriginZ, gridSize, step, heights), lz));
+                }
+            }
+        }
+
+        // 7b. Tier 3-4 City Entry Stone Arches spanning main avenues & Plaza/Street Props (fountain/statue, post box, bins)
+        List<SettlementPlan.StreetArch> streetArches = new ArrayList<>();
+        List<SettlementPlan.PlazaProp> plazaProps = new ArrayList<>();
+        if (tierNum >= 3) {
+            // Stone arches spanning the main road approaches where they enter the city
+            double archMinR = effectiveRadius * 0.56;
+            double archMaxR = effectiveRadius * 0.74;
+            for (int i = 1; i < roadAnchors.size() - 1 && streetArches.size() < 4; i++) {
+                BlockPos rp = roadAnchors.get(i);
+                double dSq = Math.hypot(rp.getX() - sqX, rp.getZ() - sqZ);
+                if (dSq < archMinR || dSq > archMaxR) continue;
+                if (sampleWater(rp.getX(), rp.getZ(), gridOriginX, gridOriginZ, gridSize, step, water)) continue;
+                if (getTile(tiles, mapOriginX, mapOriginZ, mapSize, rp.getX(), rp.getZ()) != SettlementPlan.TILE_MAIN_ROAD) continue;
+                boolean nearExisting = false;
+                for (SettlementPlan.StreetArch a : streetArches) {
+                    if (Math.hypot(a.x() - rp.getX(), a.z() - rp.getZ()) < 48) { nearExisting = true; break; }
+                }
+                if (nearExisting) continue;
+                // Keep clear of bridges, gate towers, and any building lots
+                boolean blocked = false;
+                for (SettlementPlan.BuildingLot l : lots) {
+                    if (Math.hypot(l.centerX() - rp.getX(), l.centerZ() - rp.getZ()) < 16) { blocked = true; break; }
+                }
+                if (blocked) continue;
+                for (int dz = -6; dz <= 6 && !blocked; dz += 2) {
+                    for (int dx = -6; dx <= 6; dx += 2) {
+                        byte t = getTile(tiles, mapOriginX, mapOriginZ, mapSize, rp.getX() + dx, rp.getZ() + dz);
+                        if (t == SettlementPlan.TILE_BRIDGE || t == SettlementPlan.TILE_STONE_WALL) { blocked = true; break; }
+                    }
+                }
+                if (blocked) continue;
+                BlockPos prevP = roadAnchors.get(i - 1);
+                BlockPos nextP = roadAnchors.get(i + 1);
+                Direction.Axis roadAxis = Math.abs(nextP.getX() - prevP.getX()) >= Math.abs(nextP.getZ() - prevP.getZ())
+                        ? Direction.Axis.X : Direction.Axis.Z;
+                int ay = heightAtGrid(rp.getX(), rp.getZ(), gridOriginX, gridOriginZ, gridSize, step, heights);
+                // The piers (lateral +-4..5, along +-1; see SettlementTerrainBuilder.buildStreetArch) must stand on
+                // open verge: not on the carriageway (curved or wide road), a lane, a footpath, a lot, a lamp, or in
+                // front of a door, and on ground close to the road's level so the arch doesn't bury itself in a bank.
+                int psx = roadAxis == Direction.Axis.Z ? 1 : 0, psz = roadAxis == Direction.Axis.Z ? 0 : 1;
+                int pax = roadAxis == Direction.Axis.Z ? 0 : 1, paz = roadAxis == Direction.Axis.Z ? 1 : 0;
+                for (int side = -1; side <= 1 && !blocked; side += 2) {
+                    for (int p = 4; p <= 5 && !blocked; p++) {
+                        for (int d = -1; d <= 1; d++) {
+                            int px = rp.getX() + psx * side * p + pax * d;
+                            int pz = rp.getZ() + psz * side * p + paz * d;
+                            if (!propCellClear(px, pz, doorFronts, lotRects, tiles, mapOriginX, mapOriginZ, mapSize, lampSpots, true)
+                                    || sampleWater(px, pz, gridOriginX, gridOriginZ, gridSize, step, water)
+                                    || Math.abs(heightAtGrid(px, pz, gridOriginX, gridOriginZ, gridSize, step, heights) - ay) > 2) {
+                                blocked = true;
+                                break;
+                            }
+                        }
+                    }
+                }
+                if (blocked) continue;
+                streetArches.add(new SettlementPlan.StreetArch(rp.getX(), ay, rp.getZ(), roadAxis));
+            }
+
+            // Craft Square centerpiece: Fountain or Statue (grounded on paving, clear of lots/doors)
+            // Props keep clear of the well, notice board, square benches, lamps and the cart yard as well as doors/paths.
+            List<BlockPos> propAvoid = new ArrayList<>(lampSpots);
+            propAvoid.add(wellPos);
+            propAvoid.add(noticePos);
+            for (int[] bo : new int[][]{{-5, 8}, {5, -8}, {-8, -2}, {8, 2}}) propAvoid.add(new BlockPos(sqX + bo[0], sqY, sqZ + bo[1]));
+            boolean clearOfCartYard = Math.abs(craftCenterX - cartYardCenter.getX()) > 9
+                    || Math.abs(craftCenterZ - cartYardCenter.getZ()) > 9;
+            if (clearOfCartYard && propAreaClear(craftCenterX, craftCenterZ, 2, doorFronts, lotRects, tiles, mapOriginX, mapOriginZ, mapSize, propAvoid)
+                    && !sampleWater(craftCenterX, craftCenterZ, gridOriginX, gridOriginZ, gridSize, step, water)) {
+                SettlementPlan.PropKind centerKind = (seed & 1L) == 0 ? SettlementPlan.PropKind.FOUNTAIN : SettlementPlan.PropKind.STATUE;
+                plazaProps.add(new SettlementPlan.PlazaProp(
+                        craftCenterX, heightAtGrid(craftCenterX, craftCenterZ, gridOriginX, gridOriginZ, gridSize, step, heights),
+                        craftCenterZ, centerKind));
+            }
+            // Secondary Statue in Market Square alcove (well outside the Awakening Crystal setting)
+            int statX = sqX + (SettlementPlan.crystalSettingRadius(tierNum) + 5);
+            int statZ = sqZ - 5;
+            if (getTile(tiles, mapOriginX, mapOriginZ, mapSize, statX, statZ) == SettlementPlan.TILE_SQUARE
+                    && propAreaClear(statX, statZ, 1, doorFronts, lotRects, tiles, mapOriginX, mapOriginZ, mapSize, propAvoid)) {
+                plazaProps.add(new SettlementPlan.PlazaProp(statX, sqY, statZ, SettlementPlan.PropKind.STATUE));
+            }
+            // Post boxes at Market Square & Craft Square
+            int[][] postSpots = {{sqX - 10, sqZ - 4}, {craftCenterX + 6, craftCenterZ + 4}};
+            for (int[] ps : postSpots) {
+                if (propAreaClear(ps[0], ps[1], 0, doorFronts, lotRects, tiles, mapOriginX, mapOriginZ, mapSize, propAvoid)
+                        && !sampleWater(ps[0], ps[1], gridOriginX, gridOriginZ, gridSize, step, water)) {
+                    plazaProps.add(new SettlementPlan.PlazaProp(
+                            ps[0], heightAtGrid(ps[0], ps[1], gridOriginX, gridOriginZ, gridSize, step, heights),
+                            ps[1], SettlementPlan.PropKind.POST_BOX));
+                }
+            }
+            // Street bins tucked neatly beside plaza benches and steady main-street lamps
+            int binsAdded = 0;
+            for (int i = 0; i < lampSpots.size() && binsAdded < 10; i += 3) {
+                BlockPos lp = lampSpots.get(i);
+                int bx = lp.getX() + 1, bz = lp.getZ();
+                if (propCellClear(bx, bz, doorFronts, lotRects, tiles, mapOriginX, mapOriginZ, mapSize, List.of(), true)
+                        && getTile(tiles, mapOriginX, mapOriginZ, mapSize, bx, bz) == SettlementPlan.TILE_NONE
+                        && !sampleWater(bx, bz, gridOriginX, gridOriginZ, gridSize, step, water)) {
+                    plazaProps.add(new SettlementPlan.PlazaProp(
+                            bx, heightAtGrid(bx, bz, gridOriginX, gridOriginZ, gridSize, step, heights),
+                            bz, SettlementPlan.PropKind.BIN));
+                    binsAdded++;
+                }
             }
         }
 
@@ -1129,6 +1359,7 @@ public final class SettlementPlanner {
                 lots, farms, lampSpots, benchSpots, leisureSpots,
                 wellPos, noticePos, cartYardCenter,
                 bridges, planted, plantedSpecies,
+                streetArches, plazaProps,
                 bestSqScore, hasWaterNearby, elapsedMs
         );
         return plan;
@@ -1146,17 +1377,86 @@ public final class SettlementPlanner {
 
     private static boolean isStreetTile(byte t) {
         return t == SettlementPlan.TILE_MAIN_ROAD || t == SettlementPlan.TILE_LANE || t == SettlementPlan.TILE_SQUARE
-                || t == SettlementPlan.TILE_APPROACH_ROAD || t == SettlementPlan.TILE_BRIDGE || t == SettlementPlan.TILE_CRAFT_SQUARE;
+                || t == SettlementPlan.TILE_APPROACH_ROAD || t == SettlementPlan.TILE_BRIDGE || t == SettlementPlan.TILE_CRAFT_SQUARE
+                || t == SettlementPlan.TILE_STAIR_LANE || t == SettlementPlan.TILE_QUAY_PROMENADE;
     }
 
     private static boolean touchesStreet(byte[] tiles, int mapOriginX, int mapOriginZ, int mapSize, int x, int z) {
         for (int dz = -2; dz <= 2; dz++) {
             for (int dx = -2; dx <= 2; dx++) {
                 byte t = getTile(tiles, mapOriginX, mapOriginZ, mapSize, x + dx, z + dz);
-                if (t == SettlementPlan.TILE_MAIN_ROAD || t == SettlementPlan.TILE_LANE) return true;
+                if (t == SettlementPlan.TILE_MAIN_ROAD || t == SettlementPlan.TILE_LANE || t == SettlementPlan.TILE_STAIR_LANE) return true;
             }
         }
         return false;
+    }
+
+    /**
+     * Tier 3-4 Terraced Hillside Districts (§15b): upgrades sloped city lanes into stepped stone stair lanes
+     * and places grounded stone retaining walls along downhill terrace drops beside hillside lots, never
+     * touching doors, footpaths, roads, bridges, or water.
+     */
+    private static void applyHillsideTerracing(byte[] tiles, int mapOriginX, int mapOriginZ, int mapSize,
+                                               List<SettlementPlan.BuildingLot> lots, List<int[]> lotRects,
+                                               int gridOriginX, int gridOriginZ, int gridSize, int step,
+                                               int[] heights, boolean[] water) {
+        // 1. Convert sloped TILE_LANE segments into stepped TILE_STAIR_LANE
+        for (int lz = 2; lz < mapSize - 2; lz++) {
+            for (int lx = 2; lx < mapSize - 2; lx++) {
+                if (tiles[lz * mapSize + lx] != SettlementPlan.TILE_LANE) continue;
+                int wx = mapOriginX + lx, wz = mapOriginZ + lz;
+                int h = heightAtGrid(wx, wz, gridOriginX, gridOriginZ, gridSize, step, heights);
+                int maxDiff = Math.max(
+                        Math.max(Math.abs(heightAtGrid(wx + 2, wz, gridOriginX, gridOriginZ, gridSize, step, heights) - h),
+                                Math.abs(heightAtGrid(wx - 2, wz, gridOriginX, gridOriginZ, gridSize, step, heights) - h)),
+                        Math.max(Math.abs(heightAtGrid(wx, wz + 2, gridOriginX, gridOriginZ, gridSize, step, heights) - h),
+                                Math.abs(heightAtGrid(wx, wz - 2, gridOriginX, gridOriginZ, gridSize, step, heights) - h)));
+                if (maxDiff >= 1) {
+                    tiles[lz * mapSize + lx] = SettlementPlan.TILE_STAIR_LANE;
+                }
+            }
+        }
+
+        // 2. Place downhill stone terrace retaining walls along hillside lots (2 blocks outside the wall)
+        List<BlockPos> doors = new ArrayList<>();
+        for (SettlementPlan.BuildingLot l : lots) {
+            int[] dl = l.type().doorOutsideLocal(l.width(), l.depth());
+            doors.add(l.toWorld(dl[0], 0, dl[1]));
+        }
+        for (int li = 0; li < lots.size(); li++) {
+            SettlementPlan.BuildingLot l = lots.get(li);
+            if (l.type().isTransportLot() || l.type() == BuildingType.QUAY || l.type() == BuildingType.MARKET_STALL) continue;
+            int[] r = lotRects.get(li);
+            // Big buildings on a deep drop get a walk-out cellar door in the middle of that side
+            // (BuildingKit.prepareLotFoundation): leave that stretch of the terrace open.
+            boolean cellarLot = l.width() >= 7 && l.depth() >= 7 && l.type() != BuildingType.GUILD_HALL
+                    && l.type() != BuildingType.SHABBY_SHED;
+            int midX = (r[0] + r[2]) / 2, midZ = (r[1] + r[3]) / 2;
+            for (int wx = r[0] - 2; wx <= r[2] + 2; wx++) {
+                for (int wz = r[1] - 2; wz <= r[3] + 2; wz++) {
+                    boolean onRim = (wx == r[0] - 2 || wx == r[2] + 2 || wz == r[1] - 2 || wz == r[3] + 2);
+                    if (!onRim) continue;
+                    if (getTile(tiles, mapOriginX, mapOriginZ, mapSize, wx, wz) != SettlementPlan.TILE_NONE) continue;
+                    if (sampleWater(wx, wz, gridOriginX, gridOriginZ, gridSize, step, water)) continue;
+                    int natH = heightAtGrid(wx, wz, gridOriginX, gridOriginZ, gridSize, step, heights);
+                    int drop = l.floorY() - natH;
+                    if (drop < 2) continue; // Only on genuine downhill terrace drops!
+                    if (drop > 7) continue; // Taller than a believable retaining wall: the foundation berm handles it
+                    if (cellarLot && drop >= 3) {
+                        boolean sideX = wx == r[0] - 2 || wx == r[2] + 2;
+                        boolean sideZ = wz == r[1] - 2 || wz == r[3] + 2;
+                        if ((sideX && Math.abs(wz - midZ) <= 2) || (sideZ && Math.abs(wx - midX) <= 2)) continue;
+                    }
+                    boolean blocked = insideAnyLot(lotRects, -1, wx, wz);
+                    for (BlockPos d : doors) {
+                        if (Math.max(Math.abs(d.getX() - wx), Math.abs(d.getZ() - wz)) <= 2) { blocked = true; break; }
+                    }
+                    if (!blocked) {
+                        setTile(tiles, mapOriginX, mapOriginZ, mapSize, wx, wz, SettlementPlan.TILE_TERRACE_WALL);
+                    }
+                }
+            }
+        }
     }
 
     /**
@@ -1923,18 +2223,35 @@ public final class SettlementPlanner {
         int medianH = hs[4];
         int maxH = hs[8];
         int delta = maxH - minH;
-        int maxAllowedSlope = slopeOverride > 0 ? slopeOverride : ((type == BuildingType.KEEP || type == BuildingType.ASSOCIATION_OFFICE
-                || type == BuildingType.TEMPLE || type == BuildingType.TRAIN_STATION || type == BuildingType.TRAIN_HALT) ? 6 : 5);
+        int maxAllowedSlope = slopeOverride > 0 ? slopeOverride : (
+                type == BuildingType.CIVIC_HALL ? 8
+                : (type == BuildingType.KEEP || type == BuildingType.ASSOCIATION_OFFICE
+                        || type == BuildingType.TEMPLE || type == BuildingType.TENEMENT
+                        || type == BuildingType.TRAIN_STATION || type == BuildingType.TRAIN_HALT) ? 6 : 5);
         if (delta > maxAllowedSlope) return null;
         if (medianH < TownRules.MIN_SURFACE_Y || medianH > TownRules.MAX_SURFACE_Y + 34) return null;
 
         // Seat floor close to the downhill side (<= 3 blocks above minH) so piers never look like stilts!
         int floorY = Math.max(minH, Math.min(medianH, minH + 3));
-        SettlementPlan.BuildingLot lot = new SettlementPlan.BuildingLot(
+        SettlementPlan.BuildingLot candidate = new SettlementPlan.BuildingLot(
                 lots.size(), type, district, cx, floorY, cz, w, d, facing, rng.nextLong());
-        lots.add(lot);
+
+        // Never commit a building whose front door would open straight into another building or stone wall!
+        if (!allowRoadOverlap && type != BuildingType.QUAY && type != BuildingType.AIRPORT && type != BuildingType.MARKET_STALL) {
+            int[] dl = type.doorOutsideLocal(w, d);
+            BlockPos doorOut = candidate.toWorld(dl[0], 0, dl[1]);
+            int dox = doorOut.getX(), doz = doorOut.getZ();
+            if (!canReserveRect(occupied, dox, doz, dox, doz)) return null;
+            byte dt = getTile(tiles, mapOriginX, mapOriginZ, mapSize, dox, doz);
+            if (dt == SettlementPlan.TILE_STONE_WALL || dt == SettlementPlan.TILE_INNER_WALL
+                    || dt == SettlementPlan.TILE_TERRACE_WALL) {
+                return null;
+            }
+        }
+
+        lots.add(candidate);
         occupied.add(new int[]{minX, minZ, maxX, maxZ});
-        return lot;
+        return candidate;
     }
 
     /**
@@ -2020,6 +2337,46 @@ public final class SettlementPlanner {
         lots.add(lot);
         occupied.add(new int[]{bestX - halfX - 2, bestZ - halfZ - 2, bestX + halfX + 2, bestZ + halfZ + 2});
         return lot;
+    }
+
+    /**
+     * True when a prop covering the square of half-size {@code r} around (cx, cz) blocks nothing: every cell is
+     * off roads, lanes, stair lanes, footpaths, bridges and walls, out of every lot (plus a 1-block margin), at
+     * least 3 blocks from every door front, and the prop keeps a block of space from each {@code avoid} spot.
+     * Squares are fine to stand on (people walk around a fountain), carriageways and paths are not.
+     */
+    private static boolean propAreaClear(int cx, int cz, int r, List<BlockPos> doorFronts, List<int[]> lotRects,
+                                         byte[] tiles, int mapOriginX, int mapOriginZ, int mapSize, List<BlockPos> avoid) {
+        for (int dz = -r; dz <= r; dz++) {
+            for (int dx = -r; dx <= r; dx++) {
+                if (!propCellClear(cx + dx, cz + dz, doorFronts, lotRects, tiles, mapOriginX, mapOriginZ, mapSize, List.of(), false)) {
+                    return false;
+                }
+            }
+        }
+        for (BlockPos a : avoid) {
+            if (Math.max(Math.abs(a.getX() - cx), Math.abs(a.getZ() - cz)) <= r + 1) return false;
+        }
+        return true;
+    }
+
+    /** One cell of {@link #propAreaClear}; {@code verge} additionally refuses square paving (for arch piers, bins). */
+    private static boolean propCellClear(int x, int z, List<BlockPos> doorFronts, List<int[]> lotRects,
+                                         byte[] tiles, int mapOriginX, int mapOriginZ, int mapSize,
+                                         List<BlockPos> avoid, boolean verge) {
+        if (!lampSpotClear(x, z, doorFronts, lotRects, tiles, mapOriginX, mapOriginZ, mapSize)) return false;
+        byte t = getTile(tiles, mapOriginX, mapOriginZ, mapSize, x, z);
+        if (t == SettlementPlan.TILE_MAIN_ROAD || t == SettlementPlan.TILE_LANE || t == SettlementPlan.TILE_STAIR_LANE
+                || t == SettlementPlan.TILE_APPROACH_ROAD || t == SettlementPlan.TILE_FOOTPATH || t == SettlementPlan.TILE_BRIDGE
+                || t == SettlementPlan.TILE_STONE_WALL || t == SettlementPlan.TILE_INNER_WALL || t == SettlementPlan.TILE_TERRACE_WALL
+                || t == SettlementPlan.TILE_QUAY_PROMENADE) {
+            return false;
+        }
+        if (verge && (t == SettlementPlan.TILE_SQUARE || t == SettlementPlan.TILE_CRAFT_SQUARE)) return false;
+        for (BlockPos a : avoid) {
+            if (Math.max(Math.abs(a.getX() - x), Math.abs(a.getZ() - z)) <= 1) return false;
+        }
+        return true;
     }
 
     /** A lamp post spot that keeps clear of door fronts, lots and footpaths. */

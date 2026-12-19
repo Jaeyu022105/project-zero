@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:cache_2d",
+  "argument": {
+    "type": "minecraft:add",
+    "argument1": "projectzero:rolling_hills",
+    "argument2": {
+      "type": "minecraft:add",
+      "argument1": "projectzero:river_valley",
+      "argument2": "projectzero:alpine_peaks"
+    }
+  }
+}

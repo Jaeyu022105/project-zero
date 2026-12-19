@@ -1,4 +1,10 @@
 {
   "feature": "projectzero:cloud_tree_small",
-  "placement": []
+  "placement": [
+    {
+      "type": "projectzero:tree_line",
+      "start_y": 200,
+      "stop_y": 230
+    }
+  ]
 }

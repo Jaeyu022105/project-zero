@@ -1,0 +1,20 @@
+{
+  "values": [
+    "minecraft:plains",
+    "minecraft:forest",
+    "minecraft:birch_forest",
+    "minecraft:old_growth_birch_forest",
+    "minecraft:taiga",
+    "minecraft:old_growth_pine_taiga",
+    "minecraft:old_growth_spruce_taiga",
+    "minecraft:snowy_taiga",
+    "minecraft:snowy_plains",
+    "minecraft:meadow",
+    "minecraft:river",
+    "projectzero:elderwood",
+    "projectzero:cloud_forest",
+    "projectzero:spirit_bamboo",
+    "projectzero:crystal_tundra",
+    "projectzero:capwood"
+  ]
+}

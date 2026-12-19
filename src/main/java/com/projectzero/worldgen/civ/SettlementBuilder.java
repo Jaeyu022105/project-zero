@@ -80,6 +80,14 @@ public final class SettlementBuilder {
             lotMarkers.put(lot, m);
         }
 
+        // 3. Grading, terraces and building over the land can still leave natural pieces behind: a crown whose trunk
+        //    the grading cut, leaves that lost their tree (cut leaves never decay on their own), a capless mushroom
+        //    stem. A second pass, now with the town standing, takes whatever is left floating (owner playtest
+        //    2026-12-19: floating trees, cut mushrooms, leaves in the square).
+        int after = SettlementVegetationGuard.clear(level, plan, null, p -> true,
+                net.minecraft.world.level.block.Block.UPDATE_CLIENTS, false).removed();
+        if (after > 0) ProjectZero.LOGGER.debug("Cleared {} leftover vegetation blocks after building '{}'", after, townName);
+
         TownSavedData.TownRecord record = finalizeEntitiesAndRecord(
                 level, plan, tier, townName, isSpawnTown, seed, lotMarkers);
         long totalMs = (System.nanoTime() - startNs) / 1_000_000L;
@@ -99,11 +107,7 @@ public final class SettlementBuilder {
      */
     private static int clearFeatureRock(ServerLevel level, SettlementPlan plan, SettlementPlanner.TerrainSampler sampler) {
         var full = plan.fullBounds();
-        java.util.List<int[]> margins = new java.util.ArrayList<>();
-        for (SettlementPlan.BuildingLot lot : plan.lots) {
-            var wb = lot.worldBounds();
-            margins.add(new int[]{wb.minX(), wb.minZ(), wb.maxX(), wb.maxZ()});
-        }
+        java.util.List<int[]> margins = SettlementVegetationGuard.lotMargins(plan);
         BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
         var air = net.minecraft.world.level.block.Blocks.AIR.defaultBlockState();
         int top = level.getMaxBuildHeight() - 1;
@@ -602,6 +606,21 @@ public final class SettlementBuilder {
                     m.beds.add(lot.toWorld(3, 1, d - 3));
                     m.workSpot = lot.toWorld(w / 2, 1, d - 6);
                 }
+                case CIVIC_HALL -> {
+                    m.waypoints.add(lot.toWorld(3, 1, 5));
+                    m.workSpot = lot.toWorld(w / 2, 1, d - 6);
+                }
+                case TENEMENT -> {
+                    for (int s = 1; s <= 3; s++) {
+                        m.beds.add(lot.toWorld(2, s * 4 + 1, d - 3));
+                        m.beds.add(lot.toWorld(w - 3, s * 4 + 1, d - 3));
+                    }
+                    m.waypoints.add(lot.toWorld(1, 1, d - 2));
+                    m.workSpot = lot.toWorld(w / 2, 1, 3);
+                }
+                case FISH_MARKET -> {
+                    m.workSpot = lot.toWorld(w / 2, 1, 2);
+                }
                 default -> {
                     if (lot.type().bedSlots() > 0) m.beds.add(lot.toWorld(1, 1, d - 3));
                     m.workSpot = lot.frontDoorOutside();
@@ -626,6 +645,9 @@ public final class SettlementBuilder {
             case GATE_TOWER -> "Gate";
             case WAREHOUSE -> "Warehouse";
             case QUAY -> "Quay";
+            case CIVIC_HALL -> "Civic Hall";
+            case TENEMENT -> "Tenement";
+            case FISH_MARKET -> "Fish Market";
             case TRAIN_HALT -> "Train Halt";
             case TRAIN_STATION -> "Train Station";
             case SUBWAY_ENTRANCE -> "Subway";

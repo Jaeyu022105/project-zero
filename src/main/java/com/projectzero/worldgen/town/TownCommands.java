@@ -66,12 +66,10 @@ public final class TownCommands {
                                 .executes(ctx -> tpShed(ctx.getSource())))));
     }
 
-    private static int planTown(CommandSourceStack src, int tierNum)
-            throws com.mojang.brigadier.exceptions.CommandSyntaxException {
-        ServerPlayer player = src.getPlayerOrException();
-        ServerLevel level = player.serverLevel();
+    private static int planTown(CommandSourceStack src, int tierNum) {
+        ServerLevel level = src.getLevel();
         CivilizationTier tier = CivilizationTierRegistry.tier(tierNum);
-        BlockPos anchor = player.blockPosition();
+        BlockPos anchor = BlockPos.containing(src.getPosition());
         long seed = level.getSeed() ^ anchor.asLong();
 
         SettlementPlanner.TerrainSampler sampler = SettlementPlanner.fromGenerator(
@@ -98,17 +96,16 @@ public final class TownCommands {
         return 1;
     }
 
-    private static int buildTown(CommandSourceStack src, int tierNum, String customName)
-            throws com.mojang.brigadier.exceptions.CommandSyntaxException {
-        ServerPlayer player = src.getPlayerOrException();
-        ServerLevel level = player.serverLevel();
+    private static int buildTown(CommandSourceStack src, int tierNum, String customName) {
+        ServerLevel level = src.getLevel();
         CivilizationTier tier = CivilizationTierRegistry.tier(tierNum);
         TownSavedData data = TownSavedData.get(level);
-        long seed = level.getSeed() ^ player.blockPosition().asLong();
+        BlockPos pos = BlockPos.containing(src.getPosition());
+        long seed = level.getSeed() ^ pos.asLong();
         String name = (customName == null || customName.isBlank())
                 ? data.pickUniqueName(seed)
                 : customName.trim();
-        BlockPos center = player.blockPosition().below();
+        BlockPos center = pos.below();
         boolean isFirst = data.spawnTown() == null;
 
         if (!tier.implemented()) {
