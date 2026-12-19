@@ -860,7 +860,14 @@ Owner, 2026-12-19: our mod likes its scaling **big**, but **David and Goliath, n
 **What size needs (rules for builders):**
 - **Hitboxes:** anything over about 8 blocks tall or 12 long uses **multipart hitboxes** (body, head, limbs, tail as part entities, like the vanilla dragon), so the player can hit a leg or stand under a belly and be missed by a swing that passes overhead. You are hit by what visibly touches you.
 - **Everything scales with the body:** attack ranges (the JSONs in `enemy_attacks/`), step height, turn speed, knockback, footstep and impact sounds (lower and heavier), ground shake and dust on steps, shadow radius, nameplate and boss bar distance, and the render culling box.
-- **Arenas fit the fight:** lord arenas stay 30–60 blocks (§23a), world bosses 80–150 (§16i). The player should be able to see the whole creature and still reach it.
+- **Room to fight: every boss structure is sized from its boss** (owner 2026-12-19). Measured from the boss's height H, longest attack reach R and wingspan W:
+  - **Ceiling:** at least 2.5×H; 4×H for bosses that leap, rear up or fly indoors (Houzhan's 6.2 → Mistfall Cave's 24 high already passes).
+  - **Floor:** radius at least the larger of 5×H and 3×R, so the player can back out of every attack and circle behind; never below the tier's arena size (lord arenas 30–60 blocks, §23a; world bosses 80–150, §16i).
+  - **Flyers:** open sky, or a hall at least 4×W across if indoors.
+  - **Doors and tunnels the boss moves through:** at least 1.25×H high and 1.5× its width. Doors only the player uses can stay small (the boss can't follow; the arena seal handles that).
+  - **Pillars and cover** are spaced wider than the boss's body, so it never gets stuck between them, and its path to the player is never blocked by decoration.
+  - **No clipping:** the boss's spawn spot and its phase moves (leaps, cloud rides, phase-3 relocations) must have full hitbox clearance. Each lair template is checked with the boss standing in it (`/pz lair test <lord>` and a clearance check at spawn, like `checkLargeMobSpawnRules`) before it is called done.
+- **The player should be able to see the whole creature and still reach it.**
 - **Readable at size:** bigger bosses have slower, bigger wind-ups and longer punish windows, still with no overlays (§10).
 - Size numbers live in each mob's rules class (`*_SCALE`, `*_HEIGHT`), like `GiantRules` and `ApeRules` today.
 
@@ -1773,6 +1780,19 @@ The owner sent ten short clips (Blender scene breakdowns and two game builds). C
 | The Lanternwhale | ~30 long (calf ~9) |
 | Hoarfang | ~11 at the shoulder, ~30 long with the tail; his head is about as wide as the causeway |
 | When called as a guardian | the same size, but it appears for its move and leaves, so it never has to fit a room |
+
+**Room to fight** (owner 2026-12-19; rules in §17d): each arena is sized from its boss.
+
+| Arena | Boss size | Space |
+|---|---|---|
+| The Spirewreck stair and plaza | Aurieth ~10, wingspan ~28 | open sky; stair 30 wide, plaza ~100 across; spires 20+ apart for her phase 3 |
+| The Hall of Hours | Veilkeeper ~12, ring ~26 | nave ~70 long, ~45 wide, ~50 high (the ring must turn without touching the vault) |
+| The Silent Palace throne gallery | Yaresh ~9 | ~60 × 50, ~30 high; galleries 12 wide |
+| The Underside boss district | Saint ~10, wingspan ~24, hangs 20–40 up | street canyon 40+ wide, open to the hanging city, cable field ~80 across |
+| The Spilled Stacks hall | the Index ~6, swarm ~14 | ~45 × 35, ~24 high |
+| The Sleeper's Spring | Sleeper shell ~16 | pool ~32 × 24, banks 8 wide all round |
+| The Drowned Grove (whale's path) | Lanternwhale ~30 long | clearings 60+ across, pillars 14+ apart, nothing below 25 overhead where it swims |
+| The White Causeway | Hoarfang ~11, ~30 long | causeway 10 wide; he stays in the open cloud sea beside it, with the shrine platform 30 across |
 
 All use the enemy attack framework (`combat/enemy/`, five phases, JSON attacks, parry and poise), the arena rules (§23a, §26e) and the no-overlay rule: tells are pose and sound only. Every one ships with full animation sets (AGENTS.md §4b) and a blood type.
 
