@@ -39,7 +39,7 @@ public enum BuildingType {
     // Reserved transport lots (§16f, §16i; TODO(transport))
     TRAIN_HALT("train_halt", "outskirts", 27, 20, 0, false, 'h'),
     TRAIN_STATION("train_station", "gate_yard", 47, 24, 0, false, 'X'),
-    SUBWAY_ENTRANCE("subway_entrance", "residential", 9, 7, 0, false, 'v'),
+    SUBWAY_ENTRANCE("subway_entrance", "residential", SubwayStation.WIDTH, SubwayStation.LENGTH, 0, false, 'v'),
     AIRPORT("airport", "outskirts", 160, 48, 0, false, 'J'),
     // Tier 3 mid-century city (§16j)
     APARTMENT_BLOCK("apartment_block", "main_avenue", 15, 12, 10, true, 'a'),

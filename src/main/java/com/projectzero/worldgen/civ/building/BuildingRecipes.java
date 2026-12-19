@@ -67,7 +67,7 @@ public final class BuildingRecipes {
             case FISH_MARKET -> buildFishMarket(ctx);
             case TRAIN_HALT -> buildTrainHaltLot(ctx);
             case TRAIN_STATION -> buildTrainStationLot(ctx);
-            case SUBWAY_ENTRANCE -> buildSubwayEntranceLot(ctx);
+            case SUBWAY_ENTRANCE -> SubwayStation.build(ctx);
             case AIRPORT -> buildAirportLot(ctx);
             case APARTMENT_BLOCK -> ModernBuildings.apartmentBlock(ctx);
             case OFFICE_BLOCK -> ModernBuildings.officeBlock(ctx);

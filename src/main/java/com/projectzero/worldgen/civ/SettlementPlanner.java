@@ -1909,12 +1909,19 @@ public final class SettlementPlanner {
             };
             String[] subDistricts = {tierNum == 4 ? "subway_hub" : "market_square", "craft_square", "residential"};
             for (int i = 0; i < subTargets.length; i++) {
-                int sw = (tierNum == 4 && i == 0) ? 11 : 9;
-                int sd = (tierNum == 4 && i == 0) ? 9 : 7;
-                tryPlaceLotNear(lots, occupied, BuildingType.SUBWAY_ENTRANCE, subDistricts[i],
+                int sw = com.projectzero.worldgen.civ.building.SubwayStation.WIDTH;
+                int sd = com.projectzero.worldgen.civ.building.SubwayStation.LENGTH;
+                SettlementPlan.BuildingLot sub = tryPlaceLotNear(lots, occupied, BuildingType.SUBWAY_ENTRANCE, subDistricts[i],
                         subTargets[i][0], subTargets[i][1], sw, sd,
                         facingToward(subTargets[i][0], subTargets[i][1], sqX, sqZ),
-                        gridOriginX, gridOriginZ, gridSize, step, heights, water, tiles, mapOriginX, mapOriginZ, mapSize, rng, 28, false);
+                        gridOriginX, gridOriginZ, gridSize, step, heights, water, tiles, mapOriginX, mapOriginZ, mapSize, rng, 40, false);
+                if (sub == null) {
+                    // The station square is big (the platform hall is under it): look along the streets too.
+                    sub = tryPlaceAlongRoad(lots, occupied, BuildingType.SUBWAY_ENTRANCE, subDistricts[i], roadAnchors,
+                            subTargets[i][0], subTargets[i][1], sw, sd, 10, (int) (effectiveRadius * 0.75),
+                            gridOriginX, gridOriginZ, gridSize, step, heights, water, tiles, mapOriginX, mapOriginZ, mapSize, rng);
+                }
+                if (sub == null) ProjectZero.LOGGER.info("Tier {} subway station {} skipped: no {}x{} spot", tierNum, i, sw, sd);
             }
         }
 

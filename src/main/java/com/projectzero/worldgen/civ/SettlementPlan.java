@@ -114,7 +114,8 @@ public final class SettlementPlan {
             int halfX = (facing.getAxis() == Direction.Axis.Z ? width : depth) / 2 + 3;
             int halfZ = (facing.getAxis() == Direction.Axis.Z ? depth : width) / 2 + 3;
             return new BoundingBox(
-                    centerX - halfX, floorY - 12, centerZ - halfZ,
+                    centerX - halfX, floorY - (type == BuildingType.SUBWAY_ENTRANCE
+                            ? com.projectzero.worldgen.civ.building.SubwayStation.DEPTH + 4 : 12), centerZ - halfZ,
                     centerX + halfX, floorY + 42, centerZ + halfZ);
         }
 

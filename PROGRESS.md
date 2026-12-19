@@ -72,6 +72,7 @@ Last updated: **2026-12-19**
 ## Done 2026-12-19 (Claude, picked up for Russell)
 - Tier 1 towns always get their train halt (the 72-wide live halt was skipped in most towns).
 - Tier 3 mid-century city: street grid, frontage pass, apartment/office/department store/shop row/clinic, asphalt streets with centre lines, paving, electric street lights; 11 city blocks with vanilla-style properties and recipes (DESIGN §16j).
+- Tier 3 subway stations: 2-3 per city, street-level square and stair down to a tiled platform hall with ticket gates, screen doors and a track (no tunnels between stations or subway trains yet).
 - Terrain scale measured with `/pz terrain scale` (headless server, seed 20261219) and alpine ranges tuned: peaks y 310-365, 2-3% of land above y 200 (was max 258, ~0%).
 
 ## In progress
