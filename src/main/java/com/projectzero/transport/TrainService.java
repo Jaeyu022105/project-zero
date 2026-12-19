@@ -107,6 +107,7 @@ public final class TrainService {
         StationTraffic.clear();
         ARRIVAL_GRACE.clear();
         GUARD_COOLDOWN.clear();
+        GuardCatchScene.clear();
     }
 
     // ------------------------------------------------------------------ NPC interactions
@@ -331,6 +332,7 @@ public final class TrainService {
             BlockPos platform = TrainStationLayout.gatePlatformSide(g);
             StationTemplate t = StationTemplate.forGeom(g);
             for (ServerPlayer sp : level.players()) {
+                if (GuardCatchScene.inScene(sp)) continue;
                 if (sp.isSpectator() || sp.distanceToSqr(center.getX(), center.getY(), center.getZ()) > 72 * 72) continue;
                 BlockPos feet = sp.blockPosition();
                 if (sp.getVehicle() instanceof TrainSeatEntity || sp.getVehicle() instanceof TrainEntity) continue;
@@ -362,13 +364,9 @@ public final class TrainService {
                 if (t != null && !sp.isCreative() && t.inPlatformZone(g, feet)
                         && !ARRIVAL_GRACE.containsKey(sp.getUUID())
                         && (!open || findValidTicketForStation(sp, s.townId()) == null)) {
-                    sp.teleportTo(level, town.getX() + 0.5, town.getY(), town.getZ() + 0.5, sp.getYRot(), sp.getXRot());
-                    GUARD_COOLDOWN.remove(sp.getUUID());
-                    guardMaySpeak(sp, level);
-                    guardSay(sp, level, s, Component.translatable(modern(s)
-                                    ? "dialogue.projectzero.train.guard_escort_modern"
-                                    : "dialogue.projectzero.train.guard_escort", s.townName())
-                            .withStyle(ChatFormatting.RED));
+                    // The guard catches them: a short talk, then back to the ticket side facing away (owner 2026-12-19).
+                    GuardCatchScene.start(sp, level, s, findGuard(level, s), modern(s));
+                    GUARD_COOLDOWN.put(sp.getUUID(), now + GUARD_COOLDOWN_TICKS);
                 }
             }
         }
@@ -600,8 +598,13 @@ public final class TrainService {
             }
             FoundTicket found = findValidTicketForStation(player, s.townId());
             if (found == null) {
-                SystemNotices.system(player, NoticeType.WARNING,
-                        Component.translatable("dialogue.projectzero.train.need_ticket_to_board"));
+                if (!player.isCreative() && s.lot() != null) {
+                    // Forcing your way into a train without a ticket: the guard stops you.
+                    GuardCatchScene.start(player, level, s, findGuard(level, s), modern(s));
+                } else {
+                    SystemNotices.system(player, NoticeType.WARNING,
+                            Component.translatable("dialogue.projectzero.train.need_ticket_to_board"));
+                }
                 return true;
             }
             // Ensure active departure exists for this ticket's direction
@@ -656,8 +659,13 @@ public final class TrainService {
             }
             FoundTicket found = findValidTicketForStation(player, s.townId());
             if (found == null) {
-                SystemNotices.system(player, NoticeType.WARNING,
-                        Component.translatable("dialogue.projectzero.train.need_ticket_to_board"));
+                if (!player.isCreative() && s.lot() != null) {
+                    // Forcing your way into a train without a ticket: the guard stops you.
+                    GuardCatchScene.start(player, level, s, findGuard(level, s), modern(s));
+                } else {
+                    SystemNotices.system(player, NoticeType.WARNING,
+                            Component.translatable("dialogue.projectzero.train.need_ticket_to_board"));
+                }
                 return true;
             }
             if (!tr.role.equals(found.data().direction())) {
@@ -695,6 +703,7 @@ public final class TrainService {
             pa.passengers.removeIf(p -> p.playerId().equals(player.getUUID()));
         }
         TrainRide.onLogout(player);
+        GuardCatchScene.onLogout(player);
     }
 
     // ------------------------------------------------------------------ Server tick: gates, departures, arrivals
@@ -736,7 +745,8 @@ public final class TrainService {
             StationTraffic.tick(level);   // live trains coming and going at the stations players are near
         }
 
-        // 2b. The station guard watches the gate and the platform
+        // 2b. The station guard watches the gate and the platform (and plays out any "caught" scenes)
+        GuardCatchScene.tick(level);
         if (nowGame % 10L == 0L) {
             watchGates(level);
         }
