@@ -78,6 +78,14 @@ public final class ModEntities {
                             .build("furniture_seat"));
 
     /** A whole train pulling into or out of a station (§16f live trains); drawn from its consist, never saved. */
+    public static final RegistryObject<EntityType<com.projectzero.transport.LineTrainEntity>> LINE_TRAIN =
+            ENTITIES.register("line_train",
+                    () -> EntityType.Builder.<com.projectzero.transport.LineTrainEntity>of(
+                                    com.projectzero.transport.LineTrainEntity::new, MobCategory.MISC)
+                            .sized(1.0F, 1.0F)
+                            .clientTrackingRange(16)
+                            .updateInterval(2)
+                            .build("line_train"));
     public static final RegistryObject<EntityType<com.projectzero.transport.TrainEntity>> TRAIN =
             ENTITIES.register("train",
                     () -> EntityType.Builder.<com.projectzero.transport.TrainEntity>of(

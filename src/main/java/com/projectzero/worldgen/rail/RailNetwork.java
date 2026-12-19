@@ -177,6 +177,36 @@ public final class RailNetwork {
         return parentLine(level, grids(level), child);
     }
 
+    /** A line found between two towns; {@code reversed} when it runs from b to a. */
+    public record Match(RailLine line, boolean reversed) {}
+
+    /**
+     * The laid line that joins the towns centred near {@code a} and {@code b} (either way round), for the ride
+     * along it (DESIGN-DOCUMENT §16f). Null when the towns are not joined by a line (e.g. a Tier 1 down line).
+     */
+    public static @Nullable Match lineBetween(ServerLevel level, int ax, int az, int bx, int bz) {
+        // each line belongs to its child town: look the child up on its grid (a few cached site checks) and ask
+        // for its parent line, rather than working out whole regions of the network (slow when cold)
+        List<Grid> grids = grids(level);
+        for (int pass = 0; pass < 2; pass++) {
+            int cx = pass == 0 ? ax : bx, cz = pass == 0 ? az : bz;
+            int px = pass == 0 ? bx : ax, pz = pass == 0 ? bz : az;
+            List<Town> cands = new ArrayList<>();
+            for (Town t : EXTRA) if (Math.hypot(t.x() - cx, t.z() - cz) < 400) cands.add(t);   // the spawn town
+            for (int tier = 1; tier <= 3; tier++) {
+                Town t = nearest(level, grids, tier, cx, cz, 400);
+                if (t != null) cands.add(t);
+            }
+            for (Town child : cands) {
+                Optional<RailLine> l = parentLine(level, grids, child);
+                if (l.isEmpty() || l.get().length() < 2) continue;
+                RailLine line = l.get();
+                if (Math.hypot(line.to.x() - px, line.to.z() - pz) < 400) return new Match(line, pass == 1);
+            }
+        }
+        return null;
+    }
+
     // ------------------------------------------------------------------ which lines cross a chunk
 
     public static List<RailLine> linesNear(ServerLevel level, ChunkPos chunk) {

@@ -750,6 +750,8 @@ public final class TrainService {
         // 2a. Trains under way (sessions live in the journey dimension; ticked once, from the overworld)
         if (level.dimension() == Level.OVERWORLD) {
             TrainRide.tick(level.getServer());
+            LineTrainEntity.tickAll(level);   // trains running the overland lines
+            LineTrainEntity.debugWatch(level);
             StationTraffic.tick(level);   // live trains coming and going at the stations players are near
         }
 
@@ -892,6 +894,8 @@ public final class TrainService {
             for (ServerPlayer sp : gone) batch.add(new PendingPassenger(sp.getUUID(), seatOf.getOrDefault(sp.getUUID(), 1)));
             if (batch.isEmpty()) return;
             preloadDestination(level, link);
+            // the ride runs on the real line through the real land; the journey dimension is the fallback
+            if (LineRide.start(level, lot, direction, origin.townCenter(), link, batch)) return;
             if (!TrainRide.start(level, lot, direction, link, batch)) {
                 for (ServerPlayer sp : gone) {
                     ModNetwork.sendToPlayer(sp, new TrainFadePacket(link.destTownName(),

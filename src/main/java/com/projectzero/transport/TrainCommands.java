@@ -22,6 +22,7 @@ public final class TrainCommands {
                 .requires(src -> src.hasPermission(2))
                 .then(Commands.literal("train")
                         .then(Commands.literal("info").executes(ctx -> info(ctx.getSource())))
+                        .then(Commands.literal("linetest").executes(ctx -> lineTest(ctx.getSource())))
                         .then(Commands.literal("ticket")
                                 .executes(ctx -> ticket(ctx.getSource(), "up"))
                                 .then(Commands.literal("up").executes(ctx -> ticket(ctx.getSource(), "up")))
@@ -37,6 +38,21 @@ public final class TrainCommands {
         }
         src.sendSuccess(() -> Component.literal("Gave you a " + direction + " ticket from the nearest station."), false);
         return 1;
+    }
+
+    /** {@code /pz train linetest}: an empty train runs the nearest station's up line, logging its progress. */
+    private static int lineTest(CommandSourceStack src) {
+        ServerLevel level = src.getLevel();
+        TrainSavedData.StationRecord st = TrainNetwork.findNearestStation(level, BlockPos.containing(src.getPosition()), -1);
+        if (st == null || (st = TrainNetwork.ensureResolved(level, st)).upLink() == null) {
+            src.sendFailure(Component.literal("No station with an up line nearby."));
+            return 0;
+        }
+        LineTrainEntity.debug = true;
+        boolean ok = LineRide.start(level, st.lot(), "up", st.townCenter(), st.upLink(), java.util.List.of());
+        TrainSavedData.TrainLink l = st.upLink();
+        src.sendSuccess(() -> Component.literal(ok ? "Line train running to " + l.destTownName() : "No line between these towns"), false);
+        return ok ? 1 : 0;
     }
 
     private static int info(CommandSourceStack src) {

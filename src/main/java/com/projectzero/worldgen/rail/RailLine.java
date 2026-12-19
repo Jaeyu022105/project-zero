@@ -64,6 +64,11 @@ public final class RailLine {
         return cx.length;
     }
 
+    /** Centre cell {@code i} of the line (from the child town's portal to the parent's). */
+    public int centreX(int i) { return cx[i]; }
+
+    public int centreZ(int i) { return cz[i]; }
+
     public boolean touches(int x0, int z0, int x1, int z1) {
         return cx.length > 0 && maxX >= x0 && minX <= x1 && maxZ >= z0 && minZ <= z1;
     }

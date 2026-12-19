@@ -55,7 +55,7 @@ public final class ModNetwork {
     // 54: Souls combat part 1 (MeleeAttackPacket movesets, SyncMoveSetsPacket, SyncStaminaPacket, DodgePacket, OpenDuelRequestPacket, DuelResponsePacket, §26a).
     // 55: Joining guilds & Guild Directory (OpenGuildDirectoryPacket, extended SyncGuildPacket & GuildActionPacket, §26b).
     // 56: The Hunter's Road guide book (SyncGuidePacket, ClaimGuideRewardPacket, §27).
-    private static final int PROTOCOL_VERSION = 56;
+    private static final int PROTOCOL_VERSION = 57;
 
     public static final SimpleChannel CHANNEL = ChannelBuilder
             .named(ProjectZero.id("main"))
@@ -316,6 +316,11 @@ public final class ModNetwork {
                 .encoder(BuyTrainTicketPacket::encode)
                 .decoder(BuyTrainTicketPacket::decode)
                 .consumerMainThread(BuyTrainTicketPacket::handle)
+                .add();
+        CHANNEL.messageBuilder(LineTrainPathPacket.class, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(LineTrainPathPacket::encode)
+                .decoder(LineTrainPathPacket::decode)
+                .consumerMainThread(LineTrainPathPacket::handle)
                 .add();
         CHANNEL.messageBuilder(TrainFadePacket.class, NetworkDirection.PLAY_TO_CLIENT)
                 .encoder(TrainFadePacket::encode)
