@@ -32,8 +32,8 @@ public enum BuildingType {
     WAREHOUSE("warehouse", "river_port", 15, 9, 0, false, 'w'),
     QUAY("quay", "river_port", 17, 13, 0, false, 'q'),
     KEEP("keep", "citadel_heights", 27, 27, 6, true, 'C'),
-    CIVIC_HALL("civic_hall", "high_town", 21, 21, 0, false, 'O'),
-    TENEMENT("tenement", "main_avenue", 11, 10, 6, true, 'L'),
+    CIVIC_HALL("civic_hall", "high_town", 27, 27, 0, false, 'O'),
+    TENEMENT("tenement", "main_avenue", 13, 11, 6, true, 'L'),
     FISH_MARKET("fish_market", "harbour_quarter", 9, 6, 0, false, 'k'),
 
     // Reserved transport lots (§16f, §16i; TODO(transport))

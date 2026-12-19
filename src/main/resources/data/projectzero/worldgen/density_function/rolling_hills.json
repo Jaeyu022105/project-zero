@@ -49,12 +49,12 @@
               "y_scale": 0.0
             },
             "points": [
-              { "location": -1.0, "value": -0.006, "derivative": 0.0 },
-              { "location": -0.4, "value": 0.005, "derivative": 0.04 },
-              { "location": 0.0, "value": 0.032, "derivative": 0.075 },
-              { "location": 0.4, "value": 0.064, "derivative": 0.07 },
-              { "location": 0.85, "value": 0.09, "derivative": 0.03 },
-              { "location": 1.2, "value": 0.098, "derivative": 0.0 }
+              { "location": -1.0, "value": -0.03, "derivative": 0.0 },
+              { "location": -0.4, "value": 0.0, "derivative": 0.12 },
+              { "location": 0.0, "value": 0.08, "derivative": 0.22 },
+              { "location": 0.4, "value": 0.17, "derivative": 0.2 },
+              { "location": 0.85, "value": 0.25, "derivative": 0.09 },
+              { "location": 1.2, "value": 0.28, "derivative": 0.0 }
             ]
           }
         }

@@ -1234,7 +1234,7 @@ public final class BuildingRecipes {
         // 3. Central weathered-copper or dark-slate dome + lantern cupola
         int domeCx = w / 2;
         int domeCz = (z0 + z1) / 2;
-        int domeR = Math.min(7, Math.min(w, d - 3) / 2 - 2);
+        int domeR = Math.min(10, Math.min(w, d - 3) / 2 - 2);
         BuildingKit.buildDome(ctx, domeCx, domeCz, 9, domeR, weatheredCopper);
 
         // Open coffered ceiling under the dome so visitors look up into the vault!
@@ -1289,7 +1289,7 @@ public final class BuildingRecipes {
     private static void buildTenement(BuildingKit.BuildCtx ctx) {
         int w = ctx.lot.width();
         int d = ctx.lot.depth();
-        int storeys = 4 + (ctx.rng.nextInt(3) == 0 ? 1 : 0); // 4 or 5 storeys
+        int storeys = 5 + (ctx.rng.nextInt(3) == 0 ? 1 : 0); // 5 or 6 storeys (owner 2026-12-19: city scale like the reference clips)
         boolean cornerTurret = "tenement_corner".equals(ctx.lot.district());
         boolean weatheredCopperTurret = ctx.rng.nextBoolean();
         int totalWallH = storeys * 4;

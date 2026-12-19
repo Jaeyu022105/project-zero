@@ -50,7 +50,7 @@ public final class SettlementVegetationGuard {
     /** Blocks above the ground kept free of outside foliage over roads, yards and squares. */
     private static final int HEADROOM = 5;
     /** Blocks above the ground kept free over a building lot (walls, roof, chimney). */
-    private static final int LOT_CLEAR_HEIGHT = 22;
+    private static final int LOT_CLEAR_HEIGHT = 36;
     /** Leaves searched when checking that a crown still hangs from a log. */
     private static final int MAX_ATTACH_SEARCH = 900;
     /** Largest leafless log cluster a live build treats as a stump or fallen log. */

@@ -228,6 +228,12 @@ final class TrainRide {
     private static void buildCarriage(Session s) {
         StationTemplate t = s.tpl;
         int zt = s.trackZ;
+        // Gravel is a falling block: over the void it dropped out of the bed as soon as it was placed, the rails
+        // popped off with it and the ride showed sky under the sleepers (owner playtest 2026-12-19). A barrier
+        // course under the whole bed holds it up.
+        for (int x = (int) -VIEW; x <= (int) VIEW; x++) {
+            for (int z = -2; z <= 6; z++) place(s, s.origin.offset(x, -3, z), Blocks.BARRIER.defaultBlockState());
+        }
         // track bed and a walkable (invisible) floor around the train so nobody steps into the void
         for (int x = -48; x <= 48; x++) {
             for (int z = -20; z <= 26; z++) {
@@ -262,9 +268,16 @@ final class TrainRide {
                 }
             }
         }
-        // two wide static strips of far ground that reach to the horizon (far ground barely moves anyway)
-        s.statics.add(spawnStatic(s, Blocks.GRASS_BLOCK.defaultBlockState(), -400, -2.02, -420, 800, 1, 370));
-        s.statics.add(spawnStatic(s, Blocks.GRASS_BLOCK.defaultBlockState(), -400, -2.02, 56, 800, 1, 370));
+        // static far ground that reaches to the horizon (far ground barely moves anyway), as a grid of 100x100
+        // tiles: one 800x370 display went missing in game and the hills on it looked like floating slabs
+        for (int tx = -400; tx < 400; tx += 100) {
+            for (int tz = -500; tz < -130; tz += 100) {
+                s.statics.add(spawnStatic(s, Blocks.GRASS_BLOCK.defaultBlockState(), tx, -2.03, tz, 100.02f, 1, 100.02f));
+            }
+            for (int tz = 135; tz < 505; tz += 100) {
+                s.statics.add(spawnStatic(s, Blocks.GRASS_BLOCK.defaultBlockState(), tx, -2.03, tz, 100.02f, 1, 100.02f));
+            }
+        }
     }
 
     private static Display.BlockDisplay spawnStatic(Session s, BlockState st, double x, double y, double z,
@@ -281,6 +294,12 @@ final class TrainRide {
         for (int k = 0; k < 6; k++) {
             s.lanes.add(new Lane("ground", -2 - 8 * (k + 1), 16, 0));
             s.lanes.add(new Lane("ground", 7 + 8 * k, 16, 0));
+        }
+        // wider moving rows out to the far ground, so houses and hills always stand on ground that travels with
+        // them (they used to stand on the static strip, or on nothing where it failed to show)
+        for (int k = 0; k < 5; k++) {
+            s.lanes.add(new Lane("far_ground", -50 - 16 * (k + 1), 32, 0));
+            s.lanes.add(new Lane("far_ground", 55 + 16 * k, 32, 0));
         }
         s.lanes.add(new Lane("sleeper", -0.2, 2, 0));
         s.lanes.add(new Lane("pole", -4.5, 14, 0));
@@ -323,6 +342,11 @@ final class TrainRide {
                             Blocks.POPPY, Blocks.OXEYE_DAISY);
                     part(s, p, f, r.nextInt(14), -1, (float) z + r.nextInt(7), 1, 1, 1);
                 }
+            }
+            case "far_ground" -> {
+                BlockState g = pick(r, Blocks.GRASS_BLOCK, Blocks.GRASS_BLOCK, Blocks.GRASS_BLOCK, Blocks.MOSS_BLOCK,
+                        Blocks.PODZOL);
+                part(s, p, g, 0, -2, (float) z, 32.02f, 1, 16.02f);
             }
             case "sleeper" -> part(s, p, Blocks.SPRUCE_PLANKS.defaultBlockState(), 0, -0.99f, -0.2f, 0.8f, 0.06f, 5.4f);
             case "pole" -> {
