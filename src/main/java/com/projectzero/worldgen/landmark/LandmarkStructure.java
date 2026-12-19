@@ -69,10 +69,10 @@ public class LandmarkStructure extends Structure {
             if (SettlementPlanner.findCachedPlanCovering(cx + dx, cz + dz) != null) return Optional.empty();
         }
 
-        // Sample the ground under the footprint (every 6 blocks, plus the corners of the template).
+        // Sample the ground under the footprint (every 8 blocks).
         List<Integer> heights = new ArrayList<>();
         int sea = ctx.chunkGenerator().getSeaLevel();
-        for (int lx = 0; lx < t.width; lx += 6) for (int lz = 0; lz < t.depth; lz += 6) {
+        for (int lx = 0; lx < t.width; lx += 8) for (int lz = 0; lz < t.depth; lz += 8) {
             if (!t.inFootprint(lx, lz)) continue;
             int[] w = LandmarkPiece.toWorld(o, rot, lx, lz);
             int top = ctx.chunkGenerator().getFirstOccupiedHeight(w[0], w[1], Heightmap.Types.WORLD_SURFACE_WG,

@@ -80,5 +80,6 @@ public final class TownEvents {
     @SubscribeEvent
     public static void onRegisterCommands(RegisterCommandsEvent event) {
         TownCommands.register(event.getDispatcher());
+        com.projectzero.worldgen.TerrainScaleCommands.register(event.getDispatcher());
     }
 }
