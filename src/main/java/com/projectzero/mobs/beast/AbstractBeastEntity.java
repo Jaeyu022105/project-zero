@@ -80,6 +80,23 @@ public abstract class AbstractBeastEntity extends Monster implements EnemyAttack
         setBeastState(tag.getInt("BeastState"));
     }
 
+    /**
+     * A mob that this one calls, lays or hatches inside a gate counts as a gate monster of the same rank and
+     * level: copy the gate tags and apply the same {@link com.projectzero.gates.MobScaling}.
+     */
+    public static void inheritGate(net.minecraft.world.entity.LivingEntity parent, net.minecraft.world.entity.Mob child) {
+        var src = parent.getPersistentData();
+        var dst = child.getPersistentData();
+        for (String key : java.util.List.of(com.projectzero.gates.MobScaling.GATE_MONSTER_KEY,
+                com.projectzero.gates.GateDungeonArena.DUNGEON_SLOT_KEY)) {
+            if (src.contains(key)) dst.put(key, src.get(key).copy());
+        }
+        var rank = com.projectzero.gates.MobScaling.getRank(parent);
+        if (rank != null) {
+            com.projectzero.gates.MobScaling.apply(child, rank, com.projectzero.gates.MobScaling.effectiveLevel(parent));
+        }
+    }
+
     @Override public EnemyAttackController attackController() { return attackController; }
     @Override public String enemyMobKey() { return mobKey; }
     @Override public String syncedAttackId() { return this.entityData.get(DATA_ATTACK_ID); }

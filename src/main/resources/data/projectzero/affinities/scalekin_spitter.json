@@ -1,0 +1,10 @@
+{
+  "kind": "humanoid",
+  "weak": [
+    "blunt",
+    "frost"
+  ],
+  "resist": [
+    "blight"
+  ]
+}

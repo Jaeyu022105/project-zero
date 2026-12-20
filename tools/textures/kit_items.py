@@ -704,6 +704,30 @@ def gravemoth_dust():
     ic = I(96).ell("glass", (4, 5, 12, 15)).rect("glass", (6, 2, 10, 5)).rect("cork", (5, 1, 11, 2))
     return ic.ell("dust", (5, 8, 11, 14))
 
+@icon
+def scalekin_shell():
+    ic = I(97).poly("calcite", [(3, 4), (8, 2), (13, 4), (13, 10), (8, 14), (3, 10)])
+    ic.line("slate", [(8, 3), (8, 13)], 1).line("slate", [(4, 8), (12, 8)], 1)
+    return ic.px("salt", [(5, 5), (11, 6), (6, 11), (10, 11)]).px("moss", [(3, 9), (13, 5)])
+
+
+@icon
+def vow_ember():
+    ic = I(98).ell("iron", (4, 9, 12, 15)).poly("crystal_c", [(8, 2), (11, 7), (10, 11), (6, 11), (5, 7)])
+    return ic.poly("glass", [(8, 5), (9, 8), (8, 10), (7, 8)]).rect("rust", (5, 13, 11, 14))
+
+
+@icon
+def rime_shard():
+    ic = I(99).poly("ice", [(7, 1), (10, 4), (11, 11), (8, 15), (5, 11), (6, 4)])
+    return ic.line("glass", [(8, 3), (8, 12)], 1).px("slate", [(6, 12), (10, 10)])
+
+
+@icon
+def grave_salt():
+    ic = I(100).ell("leather_d", (3, 8, 13, 15)).rect("leather_d", (6, 6, 10, 9)).line("string", [(5, 8), (11, 8)], 1)
+    return ic.poly("salt", [(5, 6), (7, 3), (9, 3), (11, 6)]).px("salt", [(4, 11), (12, 12), (8, 13)])
+
 def main():
     sheet = None
     if "--sheet" in sys.argv:

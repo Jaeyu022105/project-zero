@@ -111,6 +111,23 @@ public final class ClientModEvents {
         event.registerEntityRenderer(ModEntities.GRAVEMOTH.get(), com.projectzero.client.mob.BeastRenderer.<com.projectzero.mobs.beast.GravemothEntity, com.projectzero.client.mob.GravemothModel>factory(
                 ctx -> new com.projectzero.client.mob.GravemothModel(ctx.bakeLayer(com.projectzero.client.mob.GravemothModel.LAYER)), "gravemoth", 0.3F, 1.0F));
         event.registerEntityRenderer(ModEntities.WEB_SNARE.get(), net.minecraft.client.renderer.entity.ThrownItemRenderer::new);
+        event.registerEntityRenderer(ModEntities.SCALEKIN_WARRIOR.get(), com.projectzero.client.mob.BeastRenderer.<com.projectzero.mobs.scalekin.ScalekinWarriorEntity, com.projectzero.client.mob.ScalekinWarriorModel>factory(
+                ctx -> new com.projectzero.client.mob.ScalekinWarriorModel(ctx.bakeLayer(com.projectzero.client.mob.ScalekinWarriorModel.LAYER)), "scalekin_warrior", 0.6F, 1.0F));
+        event.registerEntityRenderer(ModEntities.SCALEKIN_SPITTER.get(), com.projectzero.client.mob.BeastRenderer.<com.projectzero.mobs.scalekin.ScalekinSpitterEntity, com.projectzero.client.mob.ScalekinSpitterModel>factory(
+                ctx -> new com.projectzero.client.mob.ScalekinSpitterModel(ctx.bakeLayer(com.projectzero.client.mob.ScalekinSpitterModel.LAYER)), "scalekin_spitter", 0.5F, 1.0F));
+        event.registerEntityRenderer(ModEntities.SCALEKIN_BROOD_PRIEST.get(), com.projectzero.client.mob.BeastRenderer.<com.projectzero.mobs.scalekin.ScalekinBroodPriestEntity, com.projectzero.client.mob.ScalekinBroodPriestModel>factory(
+                ctx -> new com.projectzero.client.mob.ScalekinBroodPriestModel(ctx.bakeLayer(com.projectzero.client.mob.ScalekinBroodPriestModel.LAYER)), "scalekin_brood_priest", 0.5F, 1.0F));
+        event.registerEntityRenderer(ModEntities.VOWLESS_SWORN.get(), com.projectzero.client.mob.BeastRenderer.<com.projectzero.mobs.vowless.VowlessSwornEntity, com.projectzero.client.mob.VowlessSwornModel>factory(
+                ctx -> new com.projectzero.client.mob.VowlessSwornModel(ctx.bakeLayer(com.projectzero.client.mob.VowlessSwornModel.LAYER)), "vowless_sworn", 0.6F, 1.0F));
+        event.registerEntityRenderer(ModEntities.VOWLESS_LANCER.get(), com.projectzero.client.mob.BeastRenderer.<com.projectzero.mobs.vowless.VowlessLancerEntity, com.projectzero.client.mob.VowlessLancerModel>factory(
+                ctx -> new com.projectzero.client.mob.VowlessLancerModel(ctx.bakeLayer(com.projectzero.client.mob.VowlessLancerModel.LAYER)), "vowless_lancer", 0.6F, 1.0F));
+        event.registerEntityRenderer(ModEntities.VOWLESS_BANNERET.get(), com.projectzero.client.mob.BeastRenderer.<com.projectzero.mobs.vowless.VowlessBanneretEntity, com.projectzero.client.mob.VowlessBanneretModel>factory(
+                ctx -> new com.projectzero.client.mob.VowlessBanneretModel(ctx.bakeLayer(com.projectzero.client.mob.VowlessBanneretModel.LAYER)), "vowless_banneret", 0.6F, 1.0F));
+        event.registerEntityRenderer(ModEntities.RIME_HUSK.get(), com.projectzero.client.mob.BeastRenderer.<com.projectzero.mobs.undead.RimeHuskEntity, com.projectzero.client.mob.RimeHuskModel>factory(
+                ctx -> new com.projectzero.client.mob.RimeHuskModel(ctx.bakeLayer(com.projectzero.client.mob.RimeHuskModel.LAYER)), "rime_husk", 0.5F, 1.0F));
+        event.registerEntityRenderer(ModEntities.SALT_WALKER.get(), com.projectzero.client.mob.BeastRenderer.<com.projectzero.mobs.undead.SaltWalkerEntity, com.projectzero.client.mob.SaltWalkerModel>factory(
+                ctx -> new com.projectzero.client.mob.SaltWalkerModel(ctx.bakeLayer(com.projectzero.client.mob.SaltWalkerModel.LAYER)), "salt_walker", 0.5F, 1.0F));
+        event.registerEntityRenderer(ModEntities.BRINE_SPIT.get(), net.minecraft.client.renderer.entity.ThrownItemRenderer::new);
         event.registerEntityRenderer(ModEntities.WARG_RIDER.get(),
                 com.projectzero.client.mob.OrcRenderer.factory(com.projectzero.client.mob.OrcModel.RIDER, "warg_rider", 0.65F,
                         com.projectzero.mobs.orc.OrcRules.RIDER_SCALE));
@@ -263,6 +280,22 @@ public final class ClientModEvents {
                 com.projectzero.client.mob.TuskedRampagerModel::createBodyLayer);
         event.registerLayerDefinition(com.projectzero.client.mob.GravemothModel.LAYER,
                 com.projectzero.client.mob.GravemothModel::createBodyLayer);
+        event.registerLayerDefinition(com.projectzero.client.mob.ScalekinWarriorModel.LAYER,
+                com.projectzero.client.mob.ScalekinWarriorModel::createBodyLayer);
+        event.registerLayerDefinition(com.projectzero.client.mob.ScalekinSpitterModel.LAYER,
+                com.projectzero.client.mob.ScalekinSpitterModel::createBodyLayer);
+        event.registerLayerDefinition(com.projectzero.client.mob.ScalekinBroodPriestModel.LAYER,
+                com.projectzero.client.mob.ScalekinBroodPriestModel::createBodyLayer);
+        event.registerLayerDefinition(com.projectzero.client.mob.VowlessSwornModel.LAYER,
+                com.projectzero.client.mob.VowlessSwornModel::createBodyLayer);
+        event.registerLayerDefinition(com.projectzero.client.mob.VowlessLancerModel.LAYER,
+                com.projectzero.client.mob.VowlessLancerModel::createBodyLayer);
+        event.registerLayerDefinition(com.projectzero.client.mob.VowlessBanneretModel.LAYER,
+                com.projectzero.client.mob.VowlessBanneretModel::createBodyLayer);
+        event.registerLayerDefinition(com.projectzero.client.mob.RimeHuskModel.LAYER,
+                com.projectzero.client.mob.RimeHuskModel::createBodyLayer);
+        event.registerLayerDefinition(com.projectzero.client.mob.SaltWalkerModel.LAYER,
+                com.projectzero.client.mob.SaltWalkerModel::createBodyLayer);
         event.registerLayerDefinition(com.projectzero.client.mob.WargModel.LAYER,
                 com.projectzero.client.mob.WargModel::createBodyLayer);
         event.registerLayerDefinition(com.projectzero.client.mob.YoungWyvernModel.LAYER,

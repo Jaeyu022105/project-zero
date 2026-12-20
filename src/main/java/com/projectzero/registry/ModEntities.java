@@ -330,6 +330,80 @@ public final class ModEntities {
                             .updateInterval(4)
                             .build("web_snare"));
 
+    // ---- Phase 2 round 2 (roster round 2, §22f): Scalekin, Vowless Knights, Rime Husk, Salt-walker ----
+    public static final RegistryObject<EntityType<com.projectzero.mobs.scalekin.ScalekinWarriorEntity>> SCALEKIN_WARRIOR =
+            ENTITIES.register("scalekin_warrior",
+                    () -> EntityType.Builder.<com.projectzero.mobs.scalekin.ScalekinWarriorEntity>of(
+                                    com.projectzero.mobs.scalekin.ScalekinWarriorEntity::new, MobCategory.MONSTER)
+                            .sized(com.projectzero.mobs.scalekin.ScalekinRules.WARRIOR_WIDTH, com.projectzero.mobs.scalekin.ScalekinRules.WARRIOR_HEIGHT)
+                            .clientTrackingRange(10)
+                            .build("scalekin_warrior"));
+
+    public static final RegistryObject<EntityType<com.projectzero.mobs.scalekin.ScalekinSpitterEntity>> SCALEKIN_SPITTER =
+            ENTITIES.register("scalekin_spitter",
+                    () -> EntityType.Builder.<com.projectzero.mobs.scalekin.ScalekinSpitterEntity>of(
+                                    com.projectzero.mobs.scalekin.ScalekinSpitterEntity::new, MobCategory.MONSTER)
+                            .sized(com.projectzero.mobs.scalekin.ScalekinRules.SPITTER_WIDTH, com.projectzero.mobs.scalekin.ScalekinRules.SPITTER_HEIGHT)
+                            .clientTrackingRange(10)
+                            .build("scalekin_spitter"));
+
+    public static final RegistryObject<EntityType<com.projectzero.mobs.scalekin.ScalekinBroodPriestEntity>> SCALEKIN_BROOD_PRIEST =
+            ENTITIES.register("scalekin_brood_priest",
+                    () -> EntityType.Builder.<com.projectzero.mobs.scalekin.ScalekinBroodPriestEntity>of(
+                                    com.projectzero.mobs.scalekin.ScalekinBroodPriestEntity::new, MobCategory.MONSTER)
+                            .sized(com.projectzero.mobs.scalekin.ScalekinRules.PRIEST_WIDTH, com.projectzero.mobs.scalekin.ScalekinRules.PRIEST_HEIGHT)
+                            .clientTrackingRange(10)
+                            .build("scalekin_brood_priest"));
+
+    public static final RegistryObject<EntityType<com.projectzero.mobs.vowless.VowlessSwornEntity>> VOWLESS_SWORN =
+            ENTITIES.register("vowless_sworn",
+                    () -> EntityType.Builder.<com.projectzero.mobs.vowless.VowlessSwornEntity>of(
+                                    com.projectzero.mobs.vowless.VowlessSwornEntity::new, MobCategory.MONSTER)
+                            .sized(com.projectzero.mobs.vowless.VowlessRules.KNIGHT_WIDTH, com.projectzero.mobs.vowless.VowlessRules.KNIGHT_HEIGHT)
+                            .clientTrackingRange(10)
+                            .build("vowless_sworn"));
+
+    public static final RegistryObject<EntityType<com.projectzero.mobs.vowless.VowlessLancerEntity>> VOWLESS_LANCER =
+            ENTITIES.register("vowless_lancer",
+                    () -> EntityType.Builder.<com.projectzero.mobs.vowless.VowlessLancerEntity>of(
+                                    com.projectzero.mobs.vowless.VowlessLancerEntity::new, MobCategory.MONSTER)
+                            .sized(com.projectzero.mobs.vowless.VowlessRules.KNIGHT_WIDTH, com.projectzero.mobs.vowless.VowlessRules.KNIGHT_HEIGHT)
+                            .clientTrackingRange(10)
+                            .build("vowless_lancer"));
+
+    public static final RegistryObject<EntityType<com.projectzero.mobs.vowless.VowlessBanneretEntity>> VOWLESS_BANNERET =
+            ENTITIES.register("vowless_banneret",
+                    () -> EntityType.Builder.<com.projectzero.mobs.vowless.VowlessBanneretEntity>of(
+                                    com.projectzero.mobs.vowless.VowlessBanneretEntity::new, MobCategory.MONSTER)
+                            .sized(com.projectzero.mobs.vowless.VowlessRules.KNIGHT_WIDTH, com.projectzero.mobs.vowless.VowlessRules.KNIGHT_HEIGHT)
+                            .clientTrackingRange(10)
+                            .build("vowless_banneret"));
+
+    public static final RegistryObject<EntityType<com.projectzero.mobs.undead.RimeHuskEntity>> RIME_HUSK =
+            ENTITIES.register("rime_husk",
+                    () -> EntityType.Builder.<com.projectzero.mobs.undead.RimeHuskEntity>of(
+                                    com.projectzero.mobs.undead.RimeHuskEntity::new, MobCategory.MONSTER)
+                            .sized(com.projectzero.mobs.undead.UndeadRules.HUSK_WIDTH, com.projectzero.mobs.undead.UndeadRules.HUSK_HEIGHT)
+                            .clientTrackingRange(10)
+                            .build("rime_husk"));
+
+    public static final RegistryObject<EntityType<com.projectzero.mobs.undead.SaltWalkerEntity>> SALT_WALKER =
+            ENTITIES.register("salt_walker",
+                    () -> EntityType.Builder.<com.projectzero.mobs.undead.SaltWalkerEntity>of(
+                                    com.projectzero.mobs.undead.SaltWalkerEntity::new, MobCategory.MONSTER)
+                            .sized(com.projectzero.mobs.undead.UndeadRules.SALT_WIDTH, com.projectzero.mobs.undead.UndeadRules.SALT_HEIGHT)
+                            .clientTrackingRange(10)
+                            .build("salt_walker"));
+
+    public static final RegistryObject<EntityType<com.projectzero.mobs.scalekin.BrineSpitEntity>> BRINE_SPIT =
+            ENTITIES.register("brine_spit",
+                    () -> EntityType.Builder.<com.projectzero.mobs.scalekin.BrineSpitEntity>of(
+                                    com.projectzero.mobs.scalekin.BrineSpitEntity::new, MobCategory.MISC)
+                            .sized(0.35F, 0.35F)
+                            .clientTrackingRange(8)
+                            .updateInterval(4)
+                            .build("brine_spit"));
+
     // ---- Mutated Plants & The Spore Mother (§22f & §22d) ----
     public static final RegistryObject<EntityType<com.projectzero.mobs.plant.SnapjawEntity>> SNAPJAW =
             ENTITIES.register("snapjaw",
@@ -755,6 +829,14 @@ public final class ModEntities {
         event.put(LOOM_MATRON.get(), com.projectzero.mobs.beast.LoomMatronEntity.createAttributes().build());
         event.put(TUSKED_RAMPAGER.get(), com.projectzero.mobs.beast.TuskedRampagerEntity.createAttributes().build());
         event.put(GRAVEMOTH.get(), com.projectzero.mobs.beast.GravemothEntity.createAttributes().build());
+        event.put(SCALEKIN_WARRIOR.get(), com.projectzero.mobs.scalekin.ScalekinWarriorEntity.createAttributes().build());
+        event.put(SCALEKIN_SPITTER.get(), com.projectzero.mobs.scalekin.ScalekinSpitterEntity.createAttributes().build());
+        event.put(SCALEKIN_BROOD_PRIEST.get(), com.projectzero.mobs.scalekin.ScalekinBroodPriestEntity.createAttributes().build());
+        event.put(VOWLESS_SWORN.get(), com.projectzero.mobs.vowless.VowlessSwornEntity.createAttributes().build());
+        event.put(VOWLESS_LANCER.get(), com.projectzero.mobs.vowless.VowlessLancerEntity.createAttributes().build());
+        event.put(VOWLESS_BANNERET.get(), com.projectzero.mobs.vowless.VowlessBanneretEntity.createAttributes().build());
+        event.put(RIME_HUSK.get(), com.projectzero.mobs.undead.RimeHuskEntity.createAttributes().build());
+        event.put(SALT_WALKER.get(), com.projectzero.mobs.undead.SaltWalkerEntity.createAttributes().build());
         event.put(SNAPJAW.get(), com.projectzero.mobs.plant.SnapjawEntity.createAttributes().build());
         event.put(SPITBLOOM.get(), com.projectzero.mobs.plant.SpitbloomEntity.createAttributes().build());
         event.put(THORNWALKER.get(), com.projectzero.mobs.plant.ThornwalkerEntity.createAttributes().build());
@@ -858,6 +940,31 @@ public final class ModEntities {
                 net.minecraftforge.event.entity.SpawnPlacementRegisterEvent.Operation.REPLACE);
         event.register(GRAVEMOTH.get(),
                 net.minecraft.world.entity.SpawnPlacementTypes.NO_RESTRICTIONS,
+                net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                net.minecraft.world.entity.monster.Monster::checkMonsterSpawnRules,
+                net.minecraftforge.event.entity.SpawnPlacementRegisterEvent.Operation.REPLACE);
+        event.register(SCALEKIN_WARRIOR.get(),
+                net.minecraft.world.entity.SpawnPlacementTypes.ON_GROUND,
+                net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                net.minecraft.world.entity.monster.Monster::checkMonsterSpawnRules,
+                net.minecraftforge.event.entity.SpawnPlacementRegisterEvent.Operation.REPLACE);
+        event.register(SCALEKIN_SPITTER.get(),
+                net.minecraft.world.entity.SpawnPlacementTypes.ON_GROUND,
+                net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                net.minecraft.world.entity.monster.Monster::checkMonsterSpawnRules,
+                net.minecraftforge.event.entity.SpawnPlacementRegisterEvent.Operation.REPLACE);
+        event.register(SCALEKIN_BROOD_PRIEST.get(),
+                net.minecraft.world.entity.SpawnPlacementTypes.ON_GROUND,
+                net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                net.minecraft.world.entity.monster.Monster::checkMonsterSpawnRules,
+                net.minecraftforge.event.entity.SpawnPlacementRegisterEvent.Operation.REPLACE);
+        event.register(RIME_HUSK.get(),
+                net.minecraft.world.entity.SpawnPlacementTypes.ON_GROUND,
+                net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                net.minecraft.world.entity.monster.Monster::checkMonsterSpawnRules,
+                net.minecraftforge.event.entity.SpawnPlacementRegisterEvent.Operation.REPLACE);
+        event.register(SALT_WALKER.get(),
+                net.minecraft.world.entity.SpawnPlacementTypes.ON_GROUND,
                 net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
                 net.minecraft.world.entity.monster.Monster::checkMonsterSpawnRules,
                 net.minecraftforge.event.entity.SpawnPlacementRegisterEvent.Operation.REPLACE);

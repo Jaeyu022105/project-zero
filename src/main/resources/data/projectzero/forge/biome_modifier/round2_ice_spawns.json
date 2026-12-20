@@ -1,0 +1,14 @@
+{
+  "type": "forge:add_spawns",
+  "biomes": [
+    "projectzero:ice_cathedral"
+  ],
+  "spawners": [
+    {
+      "type": "projectzero:rime_husk",
+      "weight": 10,
+      "minCount": 1,
+      "maxCount": 3
+    }
+  ]
+}

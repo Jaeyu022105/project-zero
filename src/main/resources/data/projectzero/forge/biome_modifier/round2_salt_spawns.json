@@ -1,0 +1,14 @@
+{
+  "type": "forge:add_spawns",
+  "biomes": [
+    "projectzero:salt_flats"
+  ],
+  "spawners": [
+    {
+      "type": "projectzero:salt_walker",
+      "weight": 10,
+      "minCount": 1,
+      "maxCount": 3
+    }
+  ]
+}

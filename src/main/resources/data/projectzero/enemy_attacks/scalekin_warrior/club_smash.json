@@ -1,0 +1,27 @@
+{
+  "type": "melee",
+  "windup": 16,
+  "signal": 7,
+  "strike": 3,
+  "end_pose": 6,
+  "recover": 22,
+  "reach": 3.0,
+  "arc": 70,
+  "damage": 1.3,
+  "poise_damage": 18.0,
+  "knockback": 0.6,
+  "parryable": true,
+  "ground_only": false,
+  "lunge": 0.1,
+  "min_range": 0.0,
+  "max_range": 3.4,
+  "weight": 60,
+  "cooldown": 22,
+  "min_phase": 1,
+  "sounds": {
+    "windup": "minecraft:entity.turtle.ambient_land",
+    "signal": "minecraft:item.armor.equip_turtle",
+    "strike": "minecraft:entity.player.attack.sweep",
+    "impact": "minecraft:entity.player.attack.knockback"
+  }
+}

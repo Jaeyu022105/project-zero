@@ -223,6 +223,10 @@ public final class ModCreativeTabs {
                         output.accept(ModMaterials.LOOM_HEARTSILK.get());
                         output.accept(ModMaterials.RAMPAGER_TUSK.get());
                         output.accept(ModMaterials.GRAVEMOTH_DUST.get());
+                        output.accept(ModMaterials.SCALEKIN_SHELL.get());
+                        output.accept(ModMaterials.VOW_EMBER.get());
+                        output.accept(ModMaterials.RIME_SHARD.get());
+                        output.accept(ModMaterials.GRAVE_SALT.get());
                         output.accept(ModMaterials.WARBOSS_CLEAVER_SHARD.get());
                         output.accept(ModMaterials.ROOTWALKER_HEART.get());
                         output.accept(ModMaterials.MOSSBACK_AMBER.get());

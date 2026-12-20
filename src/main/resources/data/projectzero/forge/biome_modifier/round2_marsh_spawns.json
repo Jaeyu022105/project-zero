@@ -1,0 +1,26 @@
+{
+  "type": "forge:add_spawns",
+  "biomes": [
+    "projectzero:sunken_marsh"
+  ],
+  "spawners": [
+    {
+      "type": "projectzero:scalekin_warrior",
+      "weight": 8,
+      "minCount": 2,
+      "maxCount": 3
+    },
+    {
+      "type": "projectzero:scalekin_spitter",
+      "weight": 5,
+      "minCount": 1,
+      "maxCount": 2
+    },
+    {
+      "type": "projectzero:scalekin_brood_priest",
+      "weight": 2,
+      "minCount": 1,
+      "maxCount": 1
+    }
+  ]
+}

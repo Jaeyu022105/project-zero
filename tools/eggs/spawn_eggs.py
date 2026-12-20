@@ -29,6 +29,15 @@ EGGS = [
  ("loom_matron","LOOM_MATRON",0xB0ACAA,0xAAE6FF,"Loom Matron"),
  ("tusked_rampager","TUSKED_RAMPAGER",0x5C4638,0x965AFF,"Tusked Rampager"),
  ("gravemoth","GRAVEMOTH",0x848076,0x2C2A28,"Gravemoth"),
+ # Round 2: Scalekin, Vowless Knights, round 2 undead
+ ("scalekin_warrior","SCALEKIN_WARRIOR",0x3E5A3A,0xE2DCCB,"Scalekin Warrior"),
+ ("scalekin_spitter","SCALEKIN_SPITTER",0x4A6A44,0x7FC8B8,"Scalekin Spitter"),
+ ("scalekin_brood_priest","SCALEKIN_BROOD_PRIEST",0x5A4A38,0xD8C89A,"Scalekin Brood-priest"),
+ ("vowless_sworn","VOWLESS_SWORN",0x5A5E66,0x5AB8FF,"Vowless Sworn"),
+ ("vowless_lancer","VOWLESS_LANCER",0x4E525A,0x8A2A2A,"Vowless Lancer"),
+ ("vowless_banneret","VOWLESS_BANNERET",0x6A6E76,0xC8A040,"Vowless Banneret"),
+ ("rime_husk","RIME_HUSK",0x8EA8B8,0xE6F4FF,"Rime Husk"),
+ ("salt_walker","SALT_WALKER",0xE8E4DA,0x6A5A4A,"Salt-walker"),
  # Plants
  ("snapjaw","SNAPJAW",0x3E7A2E,0xC23A4A,"Snapjaw"),
  ("spitbloom","SPITBLOOM",0x4A8A36,0xE07AB8,"Spitbloom"),

@@ -478,6 +478,9 @@ public final class EnemyAttackController {
         if (ProjectZero.id("poison_seed").equals(spec.entity())) {
             return new com.projectzero.mobs.plant.PoisonSeedEntity(level, mob, damage, parryable, knockback);
         }
+        if (ProjectZero.id("brine_spit").equals(spec.entity())) {
+            return new com.projectzero.mobs.scalekin.BrineSpitEntity(level, mob, damage, parryable);
+        }
         if (ProjectZero.id("web_snare").equals(spec.entity())) {
             return new com.projectzero.mobs.beast.WebSnareEntity(level, mob, damage, parryable);
         }

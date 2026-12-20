@@ -192,6 +192,15 @@ public final class ModBlocks {
                     .ignitedByLava()
                     .lightLevel(s -> 4)));
 
+    /** Scalekin Brood-priest's egg: one hit smashes it, otherwise it hatches a young warrior. Drops nothing. */
+    public static final RegistryObject<Block> SCALEKIN_EGG = BLOCKS.register("scalekin_egg",
+            () -> new com.projectzero.mobs.scalekin.ScalekinEggBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.TERRACOTTA_WHITE)
+                    .noOcclusion()
+                    .instabreak()
+                    .sound(SoundType.METAL)
+                    .noLootTable()));
+
     public static final RegistryObject<Block> CAMP_POST = BLOCKS.register("camp_post",
             com.projectzero.mobs.orc.CampPostBlock::new);
 

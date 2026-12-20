@@ -1,0 +1,12 @@
+{
+  "kind": "undead",
+  "weak": [
+    "sun",
+    "blunt"
+  ],
+  "resist": [
+    "slash",
+    "pierce",
+    "blight"
+  ]
+}

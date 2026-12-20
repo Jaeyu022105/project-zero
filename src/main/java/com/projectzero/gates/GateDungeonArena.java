@@ -412,16 +412,24 @@ public final class GateDungeonArena {
         EntityType<?> matron = com.projectzero.registry.ModEntities.LOOM_MATRON.get();
         EntityType<?> rampager = com.projectzero.registry.ModEntities.TUSKED_RAMPAGER.get();
         EntityType<?> moth = com.projectzero.registry.ModEntities.GRAVEMOTH.get();
+        EntityType<?> skWarrior = com.projectzero.registry.ModEntities.SCALEKIN_WARRIOR.get();
+        EntityType<?> skSpitter = com.projectzero.registry.ModEntities.SCALEKIN_SPITTER.get();
+        EntityType<?> skPriest = com.projectzero.registry.ModEntities.SCALEKIN_BROOD_PRIEST.get();
+        EntityType<?> sworn = com.projectzero.registry.ModEntities.VOWLESS_SWORN.get();
+        EntityType<?> lancer = com.projectzero.registry.ModEntities.VOWLESS_LANCER.get();
+        EntityType<?> banneret = com.projectzero.registry.ModEntities.VOWLESS_BANNERET.get();
+        EntityType<?> rimeHusk = com.projectzero.registry.ModEntities.RIME_HUSK.get();
+        EntityType<?> saltWalker = com.projectzero.registry.ModEntities.SALT_WALKER.get();
         java.util.List<EntityType<?>> out = new java.util.ArrayList<>(java.util.List.of(switch (rank) {
             case E -> new EntityType<?>[]{scavenger, scavenger, scavenger, gobCutter, gobCutter, gobSlinger,
                     gnawer, crawler, snapjaw};
             case D -> new EntityType<?>[]{scavenger, gobCutter, gobCutter, gobHexer, gnawer, crawler,
                     brood, brood, rampager, moth, warg};
             case C -> new EntityType<?>[]{scavenger, gobCutter, hobShield, hobSpear, hobShield,
-                    rampager, brood, warg, moth, thornwalker, rootwalker};
+                    rampager, brood, warg, moth, thornwalker, rootwalker, skWarrior, skSpitter, sworn};
             case B -> new EntityType<?>[]{thornwalker, rootwalker, rampager,
                     orcBrute, orcRavager, orcBonecaller, warg, wargRider, duskBlade, duskArcher, spellblade};
-            case A -> new EntityType<?>[]{EntityType.DROWNED, EntityType.STRAY, EntityType.VINDICATOR, EntityType.EVOKER,
+            case A -> new EntityType<?>[]{EntityType.DROWNED, rimeHusk, EntityType.VINDICATOR, EntityType.EVOKER,
                     duskBlade, duskArcher, hexweaver, duskWarden, youngWyvern, spellblade};
             case S -> new EntityType<?>[]{EntityType.WITHER_SKELETON, EntityType.VINDICATOR, EntityType.BLAZE, EntityType.SKELETON,
                     hexweaver, duskWarden, youngWyvern};
@@ -431,20 +439,22 @@ public final class GateDungeonArena {
             case 0 -> { // Crystal Grotto: Mana Slimes, Gnawers, Crawlers
                 out.addAll(java.util.List.of(manaSlime, manaSlime, gnawer, gnawer, crawler));
             }
-            case 1 -> { // Sunken Ruins: Brine Slimes, Crawlers in the dark
-                out.addAll(java.util.List.of(brineSlime, brineSlime, crawler));
+            case 1 -> { // Sunken Ruins: Brine Slimes, Crawlers in the dark, Salt-walkers
+                out.addAll(java.util.List.of(brineSlime, brineSlime, crawler, saltWalker));
             }
-            case 2 -> { // Fungal Hollow: mutated plants, Bog Slimes, Gravemoths
+            case 2 -> { // Fungal Hollow: mutated plants, Bog Slimes, Gravemoths, a Scalekin band (marsh)
                 out.addAll(java.util.List.of(snapjaw, spitbloom, spitbloom, bogSlime, bogSlime, moth));
+                if (rank != GateRank.E) out.addAll(java.util.List.of(skWarrior, skSpitter));
             }
-            case 3 -> { // Frozen Tomb: Rime Slimes; frozen undead stay vanilla until the Rime Husk (round 2)
-                out.addAll(java.util.List.of(rimeSlime, rimeSlime, EntityType.STRAY));
+            case 3 -> { // Frozen Tomb: Rime Slimes and Rime Husks
+                out.addAll(java.util.List.of(rimeSlime, rimeSlime, rimeHusk, rimeHusk));
             }
-            case 4 -> { // Ember Depths: Sulfur Slimes and orcs
-                out.addAll(java.util.List.of(sulfurSlime, sulfurSlime, orcBrute, rampager));
+            case 4 -> { // Ember Depths: Sulfur Slimes, orcs and Scalekin from the hot springs
+                out.addAll(java.util.List.of(sulfurSlime, sulfurSlime, orcBrute, rampager, skWarrior, skPriest));
             }
-            case 5 -> { // Bone Ossuary: goblins and undead (vanilla undead until round 2), moths, a spider lair
-                out.addAll(java.util.List.of(EntityType.SKELETON, EntityType.ZOMBIE, moth, brood));
+            case 5 -> { // Bone Ossuary: Vowless Knights and Salt-walkers, moths, a spider lair
+                out.addAll(java.util.List.of(sworn, sworn, lancer, saltWalker, moth, brood));
+                if (rank.ordinal() >= GateRank.C.ordinal()) out.add(banneret);
                 if (rank == GateRank.D || rank == GateRank.C) out.add(matron);
             }
             case 6 -> { // Sculk Abyss

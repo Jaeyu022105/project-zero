@@ -72,6 +72,11 @@ public final class ModMaterials {
     public static final RegistryObject<Item> LOOM_HEARTSILK = material("loom_heartsilk", "tooltip.projectzero.source.loom_matron");
     public static final RegistryObject<Item> RAMPAGER_TUSK = material("rampager_tusk", "tooltip.projectzero.source.tusked_rampager");
     public static final RegistryObject<Item> GRAVEMOTH_DUST = material("gravemoth_dust", "tooltip.projectzero.source.gravemoth");
+    // Phase 2 round 2 parts. Icons: tools/textures/kit_items.py.
+    public static final RegistryObject<Item> SCALEKIN_SHELL = material("scalekin_shell", "tooltip.projectzero.source.scalekin");
+    public static final RegistryObject<Item> VOW_EMBER = material("vow_ember", "tooltip.projectzero.source.vowless");
+    public static final RegistryObject<Item> RIME_SHARD = material("rime_shard", "tooltip.projectzero.source.rime_husk");
+    public static final RegistryObject<Item> GRAVE_SALT = material("grave_salt", "tooltip.projectzero.source.salt_walker");
     // Icons for Duskborn and Wyvern parts: tools/textures/kit_items.py.
     public static final RegistryObject<Item> DUSK_CLOTH = material("dusk_cloth", "tooltip.projectzero.source.duskborn");
     public static final RegistryObject<Item> HEXWEAVER_SIGIL = material("hexweaver_sigil", "tooltip.projectzero.source.hexweaver");

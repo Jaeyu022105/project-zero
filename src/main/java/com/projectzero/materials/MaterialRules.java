@@ -129,6 +129,11 @@ public final class MaterialRules {
             new PartDrop(ModMaterials.RAMPAGER_TUSK, 0.55F),
             new PartDrop(ModMaterials.RAW_BEAST_MEAT, 0.80F));
     private static final List<PartDrop> GRAVEMOTH_DROPS = List.of(new PartDrop(ModMaterials.GRAVEMOTH_DUST, 0.50F));
+    private static final List<PartDrop> SCALEKIN_DROPS = List.of(new PartDrop(ModMaterials.SCALEKIN_SHELL, 0.45F));
+    private static final List<PartDrop> VOWLESS_DROPS = List.of(new PartDrop(ModMaterials.VOW_EMBER, 0.40F));
+    private static final List<PartDrop> BANNERET_DROPS = List.of(new PartDrop(ModMaterials.VOW_EMBER, 0.90F));
+    private static final List<PartDrop> RIME_HUSK_DROPS = List.of(new PartDrop(ModMaterials.RIME_SHARD, 0.50F));
+    private static final List<PartDrop> SALT_WALKER_DROPS = List.of(new PartDrop(ModMaterials.GRAVE_SALT, 0.55F));
     private static final List<PartDrop> BRIARHOLD_DROPS = List.of(
             new PartDrop(ModMaterials.BRIAR_HEARTWOOD, BOSS_PART_CHANCE));
 
@@ -194,6 +199,10 @@ public final class MaterialRules {
                 Map.entry(ModMaterials.LOOM_HEARTSILK.get(), 46),
                 Map.entry(ModMaterials.RAMPAGER_TUSK.get(), 16),
                 Map.entry(ModMaterials.GRAVEMOTH_DUST.get(), 10),
+                Map.entry(ModMaterials.SCALEKIN_SHELL.get(), 14),
+                Map.entry(ModMaterials.VOW_EMBER.get(), 20),
+                Map.entry(ModMaterials.RIME_SHARD.get(), 15),
+                Map.entry(ModMaterials.GRAVE_SALT.get(), 13),
                 Map.entry(ModMaterials.DRAKE_SCALE.get(), com.projectzero.mobs.drake.WyrmRules.DRAKE_SCALE_SELL_VALUE),
                 Map.entry(ModMaterials.SERPENT_SCALE.get(), com.projectzero.mobs.drake.WyrmRules.SERPENT_SCALE_SELL_VALUE),
                 Map.entry(ModMaterials.MONSTER_CRYSTAL_E.get(), 40),
@@ -254,6 +263,12 @@ public final class MaterialRules {
         if (type == com.projectzero.registry.ModEntities.LOOM_MATRON.get()) return MATRON_DROPS;
         if (type == com.projectzero.registry.ModEntities.TUSKED_RAMPAGER.get()) return RAMPAGER_DROPS;
         if (type == com.projectzero.registry.ModEntities.GRAVEMOTH.get()) return GRAVEMOTH_DROPS;
+        if (type == com.projectzero.registry.ModEntities.SCALEKIN_WARRIOR.get() || type == com.projectzero.registry.ModEntities.SCALEKIN_SPITTER.get()
+                || type == com.projectzero.registry.ModEntities.SCALEKIN_BROOD_PRIEST.get()) return SCALEKIN_DROPS;
+        if (type == com.projectzero.registry.ModEntities.VOWLESS_SWORN.get() || type == com.projectzero.registry.ModEntities.VOWLESS_LANCER.get()) return VOWLESS_DROPS;
+        if (type == com.projectzero.registry.ModEntities.VOWLESS_BANNERET.get()) return BANNERET_DROPS;
+        if (type == com.projectzero.registry.ModEntities.RIME_HUSK.get()) return RIME_HUSK_DROPS;
+        if (type == com.projectzero.registry.ModEntities.SALT_WALKER.get()) return SALT_WALKER_DROPS;
         return VANILLA_PART_DROPS.getOrDefault(type, List.of());
     }
 
