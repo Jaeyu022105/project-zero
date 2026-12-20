@@ -31,6 +31,7 @@ public final class ModSpawnEggs {
     public static final RegistryObject<Item> HOBGOBLIN_CAPTAIN_SPAWN_EGG = egg("hobgoblin_captain", ModEntities.HOBGOBLIN_CAPTAIN, 0x6A3F22, 0xD4AF37);
     public static final RegistryObject<Item> RIFTBOUND_SENTINEL_SPAWN_EGG = egg("riftbound_sentinel", ModEntities.RIFTBOUND_SENTINEL, 0x2B3445, 0x5FD8FF);
     public static final RegistryObject<Item> RUINHORN_SPAWN_EGG = egg("ruinhorn", ModEntities.RUINHORN, 0x3A3640, 0xAA60FF);
+    public static final RegistryObject<Item> VARGHAST_SPAWN_EGG = egg("varghast", ModEntities.VARGHAST, 0x281A1C, 0xC0282A);
     public static final RegistryObject<Item> RIFT_SCAVENGER_SPAWN_EGG = egg("rift_scavenger", ModEntities.RIFT_SCAVENGER, 0x3B2E3F, 0xB0A07A);
     public static final RegistryObject<Item> MIST_WRAITH_SPAWN_EGG = egg("mist_wraith", ModEntities.MIST_WRAITH, 0xB8C6CC, 0x5B6E7A);
     public static final RegistryObject<Item> MIST_MACAQUE_SPAWN_EGG = egg("mist_macaque", ModEntities.MIST_MACAQUE, 0x9C8E7E, 0xD9CBB5);
@@ -113,6 +114,7 @@ public final class ModSpawnEggs {
             HOBGOBLIN_CAPTAIN_SPAWN_EGG::get,
             RIFTBOUND_SENTINEL_SPAWN_EGG::get,
             RUINHORN_SPAWN_EGG::get,
+            VARGHAST_SPAWN_EGG::get,
             RIFT_SCAVENGER_SPAWN_EGG::get,
             MIST_WRAITH_SPAWN_EGG::get,
             MIST_MACAQUE_SPAWN_EGG::get,

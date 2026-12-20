@@ -60,7 +60,7 @@ public final class LairEvents {
                                                 List.of("projectzero:riftbound_sentinel", "projectzero:houzhan",
                                                         "projectzero:spore_mother", "projectzero:orc_warboss",
                                                         "projectzero:old_mossback", "projectzero:monolith_giant",
-                                                        "projectzero:skyridge_colossus"), b))
+                                                        "projectzero:skyridge_colossus", "projectzero:varghast"), b))
                                         .executes(ctx -> buildTestArena(ctx.getSource(),
                                                 StringArgumentType.getString(ctx, "lord")))))));
     }

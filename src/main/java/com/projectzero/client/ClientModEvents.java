@@ -160,6 +160,7 @@ public final class ClientModEvents {
         event.registerEntityRenderer(ModEntities.WYVERN_BOLT.get(), com.projectzero.client.mob.FlameBoltRenderer.wyvernFire());
         event.registerEntityRenderer(ModEntities.MONOLITH_GIANT.get(), com.projectzero.client.mob.MonolithGiantRenderer::new);
         event.registerEntityRenderer(ModEntities.RUINHORN.get(), com.projectzero.client.mob.RuinhornRenderer::new);
+        event.registerEntityRenderer(ModEntities.VARGHAST.get(), com.projectzero.client.mob.VarghastRenderer::new);
         event.registerEntityRenderer(ModEntities.SKYRIDGE_COLOSSUS.get(), com.projectzero.client.mob.SkyridgeColossusRenderer::new);
         event.registerEntityRenderer(ModEntities.BRIARHOLD.get(), com.projectzero.client.mob.BriarholdRenderer::new);
         event.registerEntityRenderer(ModEntities.PROVING_SHADE.get(), com.projectzero.client.mob.ProvingShadeRenderer::new);
@@ -261,6 +262,8 @@ public final class ClientModEvents {
                 com.projectzero.client.mob.DuskElfModel::createArcherLayer);
         event.registerLayerDefinition(com.projectzero.client.mob.RuinhornModel.LAYER,
                 com.projectzero.client.mob.RuinhornModel::createBodyLayer);
+        event.registerLayerDefinition(com.projectzero.client.mob.VarghastModel.LAYER,
+                com.projectzero.client.mob.VarghastModel::createBodyLayer);
         event.registerLayerDefinition(com.projectzero.client.mob.MonolithGiantModel.LAYER,
                 com.projectzero.client.mob.MonolithGiantModel::createBodyLayer);
         event.registerLayerDefinition(com.projectzero.client.mob.SkyridgeColossusModel.LAYER,

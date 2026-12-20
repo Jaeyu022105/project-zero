@@ -40,6 +40,7 @@ public final class ModMaterials {
     public static final RegistryObject<Item> SCAVENGER_TALON = material("scavenger_talon", "tooltip.projectzero.source.rift_scavenger");
     public static final RegistryObject<Item> SENTINEL_CRYSTAL_PLATE = material("sentinel_crystal_plate", "tooltip.projectzero.source.riftbound_sentinel");
     public static final RegistryObject<Item> RUINHORN_HORN = material("ruinhorn_horn", "tooltip.projectzero.source.ruinhorn");
+    public static final RegistryObject<Item> VARGHAST_FANG = material("varghast_fang", "tooltip.projectzero.source.varghast");
     public static final RegistryObject<Item> GOBLIN_EAR = material("goblin_ear", "tooltip.projectzero.source.goblin");
     public static final RegistryObject<Item> HEXERS_CHARM = material("hexers_charm", "tooltip.projectzero.source.goblin_hexer");
     public static final RegistryObject<Item> TOTEM_SHARD = material("totem_shard", "tooltip.projectzero.source.goblin_war_totem");

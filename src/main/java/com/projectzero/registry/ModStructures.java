@@ -28,6 +28,11 @@ public final class ModStructures {
     public static final RegistryObject<StructurePieceType> MISTFALL_CAVE_PIECE =
             PIECES.register("mistfall_cave", () -> (StructurePieceType) MistfallCavePiece::new);
 
+    public static final RegistryObject<StructureType<com.projectzero.worldgen.ChainpitStructure>> CHAINPIT =
+            TYPES.register("chainpit", () -> () -> com.projectzero.worldgen.ChainpitStructure.CODEC);
+    public static final RegistryObject<StructurePieceType> CHAINPIT_PIECE =
+            PIECES.register("chainpit", () -> (StructurePieceType) com.projectzero.worldgen.ChainpitPiece::new);
+
     public static final RegistryObject<StructureType<FrontierTownStructure>> FRONTIER_TOWN =
             TYPES.register("frontier_town", () -> () -> FrontierTownStructure.CODEC);
     public static final RegistryObject<StructureType<com.projectzero.worldgen.civ.CivilizationStructure>> CIVILIZATION =

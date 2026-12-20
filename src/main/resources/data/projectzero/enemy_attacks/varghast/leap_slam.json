@@ -1,0 +1,26 @@
+{
+  "windup": 22,
+  "signal": 8,
+  "strike": 14,
+  "end_pose": 8,
+  "recover": 40,
+  "reach": 10.0,
+  "arc": 360,
+  "damage": 1.5,
+  "poise_damage": 30.0,
+  "knockback": 1.8,
+  "parryable": false,
+  "ground_only": true,
+  "lunge": 0.0,
+  "min_range": 12.0,
+  "max_range": 32.0,
+  "weight": 18,
+  "cooldown": 120,
+  "min_phase": 3,
+  "sounds": {
+    "windup": "minecraft:entity.wolf.growl",
+    "signal": "minecraft:entity.wolf.howl",
+    "strike": "minecraft:entity.ravager.step",
+    "impact": "minecraft:entity.generic.explode"
+  }
+}

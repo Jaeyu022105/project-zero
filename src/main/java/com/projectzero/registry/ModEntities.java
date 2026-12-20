@@ -120,6 +120,15 @@ public final class ModEntities {
                             .clientTrackingRange(12)
                             .build("ruinhorn"));
 
+    public static final RegistryObject<EntityType<com.projectzero.mobs.varghast.VarghastEntity>> VARGHAST =
+            ENTITIES.register("varghast",
+                    () -> EntityType.Builder.<com.projectzero.mobs.varghast.VarghastEntity>of(
+                                    com.projectzero.mobs.varghast.VarghastEntity::new, MobCategory.MONSTER)
+                            .sized(com.projectzero.mobs.varghast.VarghastRules.HITBOX_WIDTH, com.projectzero.mobs.varghast.VarghastRules.HITBOX_HEIGHT)
+                            .clientTrackingRange(16)
+                            .fireImmune()
+                            .build("varghast"));
+
     public static final RegistryObject<EntityType<RiftScavengerEntity>> RIFT_SCAVENGER =
             ENTITIES.register("rift_scavenger",
                     () -> EntityType.Builder.<RiftScavengerEntity>of(RiftScavengerEntity::new, MobCategory.MONSTER)
@@ -813,6 +822,7 @@ public final class ModEntities {
         event.put(ASSOCIATION_LOUNGE_HUNTER.get(), attrs);
         event.put(RIFTBOUND_SENTINEL.get(), RiftboundSentinelEntity.createAttributes().build());
         event.put(RUINHORN.get(), com.projectzero.mobs.ruinhorn.RuinhornEntity.createAttributes().build());
+        event.put(VARGHAST.get(), com.projectzero.mobs.varghast.VarghastEntity.createAttributes().build());
         event.put(RIFT_SCAVENGER.get(), RiftScavengerEntity.createAttributes().build());
         event.put(GOBLIN_CUTTER.get(), GoblinCutterEntity.createAttributes().build());
         event.put(GOBLIN_SLINGER.get(), GoblinSlingerEntity.createAttributes().build());

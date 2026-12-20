@@ -1,0 +1,7 @@
+{
+  "type": "projectzero:chainpit",
+  "biomes": "#projectzero:has_structure/chainpit",
+  "step": "surface_structures",
+  "spawn_overrides": {},
+  "terrain_adaptation": "none"
+}

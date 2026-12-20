@@ -3,6 +3,7 @@
 Run from the repo root:  python tools/textures/boss_parts.py
 - ruinhorn_horn: a pale, banded horn curving up to a point, a violet rift crack running down it,
   the broken base dark with gate stone.
+- varghast_fang: a long hooked wolf fang, root dark red, a ring of rusted chain iron still round it.
 """
 from pathlib import Path
 
@@ -51,5 +52,39 @@ def ruinhorn_horn():
     img.save(OUT / "ruinhorn_horn.png")
 
 
+def varghast_fang():
+    img = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+    px = img.load()
+    enamel, hi, lo = (226, 218, 196), (248, 244, 230), (164, 154, 132)
+    root, root_lo = (128, 34, 36), (84, 20, 24)
+    iron, iron_hi, rust = (84, 84, 92), (132, 132, 140), (126, 70, 42)
+    # the fang: wide at the root (top left), hooking down to a point (bottom right)
+    spine = [(4, 2), (5, 3), (5, 4), (6, 5), (6, 6), (7, 7), (8, 8), (8, 9), (9, 10), (10, 11), (10, 12), (11, 13)]
+    widths = [3, 3, 3, 3, 2, 2, 2, 2, 1, 1, 1, 0]
+    for i, ((x, y), w) in enumerate(zip(spine, widths)):
+        for d in range(-w, w + 1):
+            xx = x + d
+            if not (0 <= xx < 16):
+                continue
+            c = enamel if d != -w else hi
+            if d == w:
+                c = lo
+            if i < 3:
+                c = root if d < w else root_lo
+            px[xx, y] = (*c, 255)
+    base = img.copy()
+    bp = base.load()
+    for y in range(16):
+        for x in range(16):
+            if bp[x, y][3] == 0 and any(0 <= x + dx < 16 and 0 <= y + dy < 16 and bp[x + dx, y + dy][3] > 0
+                                        for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1))):
+                px[x, y] = (40, 22, 24, 255)
+    # a rusted chain ring still round the root
+    for x in range(1, 10):
+        px[x, 5] = (*(iron_hi if x % 3 == 0 else rust if x % 4 == 1 else iron), 255)
+    img.save(OUT / "varghast_fang.png")
+
+
 if __name__ == "__main__":
     ruinhorn_horn()
+    varghast_fang()

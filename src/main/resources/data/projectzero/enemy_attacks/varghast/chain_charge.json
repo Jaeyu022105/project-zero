@@ -1,0 +1,26 @@
+{
+  "windup": 24,
+  "signal": 10,
+  "strike": 16,
+  "end_pose": 8,
+  "recover": 40,
+  "reach": 10.0,
+  "arc": 80,
+  "damage": 1.6,
+  "poise_damage": 30.0,
+  "knockback": 2.0,
+  "parryable": false,
+  "ground_only": false,
+  "lunge": 0.0,
+  "min_range": 14.0,
+  "max_range": 36.0,
+  "weight": 18,
+  "cooldown": 140,
+  "min_phase": 2,
+  "sounds": {
+    "windup": "minecraft:entity.wolf.growl",
+    "signal": "minecraft:entity.ravager.roar",
+    "strike": "minecraft:entity.ravager.step",
+    "impact": "minecraft:entity.iron_golem.damage"
+  }
+}
