@@ -605,8 +605,9 @@ public final class FrontierTownBuilder {
 
         // Interior furnishings: bed, table, barrel, lantern, bookshelf
         placeBed(level, clip, ox + 1, oy + 1, oz + 6, Direction.WEST, Blocks.BROWN_BED, flags);
-        set(level, clip, ox + 6, oy + 1, oz + 5, FrontierTownPalette.FENCE, flags);
-        set(level, clip, ox + 6, oy + 2, oz + 5, Blocks.SPRUCE_PRESSURE_PLATE.defaultBlockState(), flags);
+        set(level, clip, ox + 6, oy + 1, oz + 5, com.projectzero.registry.ModFurniture.DINING_TABLE.get().defaultBlockState(), flags);
+        set(level, clip, ox + 5, oy + 1, oz + 5, com.projectzero.registry.ModFurniture.WOODEN_CHAIR.get().defaultBlockState()
+                .setValue(HorizontalDirectionalBlock.FACING, Direction.EAST), flags);
         set(level, clip, ox + 7, oy + 1, oz + 6, Blocks.BOOKSHELF.defaultBlockState(), flags);
         set(level, clip, ox + 7, oy + 1, oz + 3, FrontierTownPalette.SHED_CRATE, flags);
         set(level, clip, ox + 4, oy + 3, oz + 4, FrontierTownPalette.LANTERN, flags);
@@ -659,8 +660,9 @@ public final class FrontierTownBuilder {
         buildGableRoof(level, clip, ox, oy + h + 1, oz, w, d, FrontierTownPalette.HOUSE_ROOF, FrontierTownPalette.HOUSE_ROOF_FILL, flags);
 
         // Room 1 (front): table + chair + lantern
-        set(level, clip, ox + 2, oy + 1, oz + 4, FrontierTownPalette.FENCE, flags);
-        set(level, clip, ox + 2, oy + 2, oz + 4, Blocks.OAK_PRESSURE_PLATE.defaultBlockState(), flags);
+        set(level, clip, ox + 2, oy + 1, oz + 4, com.projectzero.registry.ModFurniture.DINING_TABLE.get().defaultBlockState(), flags);
+        set(level, clip, ox + 3, oy + 1, oz + 4, com.projectzero.registry.ModFurniture.WOODEN_CHAIR.get().defaultBlockState()
+                .setValue(HorizontalDirectionalBlock.FACING, Direction.WEST), flags);
         set(level, clip, ox + 2, oy + 1, oz + 5, Blocks.CRAFTING_TABLE.defaultBlockState(), flags);
         set(level, clip, ox + 2, oy + 3, oz + 3, FrontierTownPalette.LANTERN, flags);
 
@@ -735,14 +737,13 @@ public final class FrontierTownBuilder {
             set(level, clip, ox + 7, oy + dy, oz + 1, FrontierTownPalette.TAVERN_HEARTH, flags);
         }
 
-        // Common room tables & stair seats
+        // Common room tables, a chair each side looking at the table (real furniture, not fence posts and stairs)
         int[][] tables = {{3, 6}, {7, 6}};
         for (int[] t : tables) {
-            set(level, clip, ox + t[0], oy + 1, oz + t[1], FrontierTownPalette.FENCE, flags);
-            set(level, clip, ox + t[0], oy + 2, oz + t[1], Blocks.DARK_OAK_PRESSURE_PLATE.defaultBlockState(), flags);
-            set(level, clip, ox + t[0] - 1, oy + 1, oz + t[1], Blocks.OAK_STAIRS.defaultBlockState()
+            set(level, clip, ox + t[0], oy + 1, oz + t[1], com.projectzero.registry.ModFurniture.DINING_TABLE.get().defaultBlockState(), flags);
+            set(level, clip, ox + t[0] - 1, oy + 1, oz + t[1], com.projectzero.registry.ModFurniture.WOODEN_CHAIR.get().defaultBlockState()
                     .setValue(HorizontalDirectionalBlock.FACING, Direction.EAST), flags);
-            set(level, clip, ox + t[0] + 1, oy + 1, oz + t[1], Blocks.OAK_STAIRS.defaultBlockState()
+            set(level, clip, ox + t[0] + 1, oy + 1, oz + t[1], com.projectzero.registry.ModFurniture.WOODEN_CHAIR.get().defaultBlockState()
                     .setValue(HorizontalDirectionalBlock.FACING, Direction.WEST), flags);
         }
 

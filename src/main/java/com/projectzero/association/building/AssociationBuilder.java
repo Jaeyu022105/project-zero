@@ -222,16 +222,14 @@ public final class AssociationBuilder {
                         at.set(x, 1, z, plinth);
                         for (int y = 2; y <= 4; y++) at.set(x, y, z, stone);
                     }
-                    case 'T' -> {
-                        at.set(x, 1, z, Blocks.SPRUCE_FENCE.defaultBlockState());
-                        at.set(x, 2, z, Blocks.SPRUCE_PRESSURE_PLATE.defaultBlockState());
-                    }
+                    // Real furniture, not a fence with a pressure plate and a stair: in a Tier 2 town the owner
+                    // could not tell they were a table and chairs (playtest 2026-12-19).
+                    case 'T' -> at.set(x, 1, z, com.projectzero.registry.ModFurniture.DINING_TABLE.get().defaultBlockState());
                     case 'H' -> {
-                        // Seat faces the table beside it, so the backrest (stair FACING) points away.
+                        // The sitter looks at the table beside it.
                         boolean tableToRight = x + 1 < w && row.charAt(x + 1) == 'T';
-                        at.set(x, 1, z, Blocks.DARK_OAK_STAIRS.defaultBlockState()
-                                .setValue(StairBlock.FACING, tableToRight ? leftDir : rightDir)
-                                .setValue(StairBlock.HALF, Half.BOTTOM));
+                        at.set(x, 1, z, com.projectzero.registry.ModFurniture.WOODEN_CHAIR.get().defaultBlockState()
+                                .setValue(HorizontalDirectionalBlock.FACING, tableToRight ? rightDir : leftDir));
                     }
                     case 'C' -> {
                         int top = z == d - 1 ? ROOF_BASE + 3 : WALL_TOP;
@@ -494,15 +492,14 @@ public final class AssociationBuilder {
             if (pick <= 1 && x % 3 == 0) at.set(x, floorY + 1, 2, Blocks.BARREL.defaultBlockState()
                     .setValue(BarrelBlock.FACING, Direction.UP));
         }
-        // A post table with candles and a chair by each gable window.
+        // A small table with candles and a chair by each gable window.
         for (int x : new int[]{2, w - 3}) {
-            at.set(x, floorY, mid - 2, Blocks.SPRUCE_FENCE.defaultBlockState());
+            at.set(x, floorY, mid - 2, com.projectzero.registry.ModFurniture.DINING_TABLE.get().defaultBlockState());
             at.set(x, floorY + 1, mid - 2, Blocks.CANDLE.defaultBlockState()
                     .setValue(net.minecraft.world.level.block.CandleBlock.CANDLES, 2)
                     .setValue(net.minecraft.world.level.block.CandleBlock.LIT, true));
-            at.set(x, floorY, mid + 2, Blocks.SPRUCE_STAIRS.defaultBlockState()
-                    .setValue(StairBlock.FACING, x == 2 ? rightDir.getOpposite() : rightDir)
-                    .setValue(StairBlock.HALF, Half.BOTTOM));
+            at.set(x, floorY, mid + 2, com.projectzero.registry.ModFurniture.WOODEN_CHAIR.get().defaultBlockState()
+                    .setValue(HorizontalDirectionalBlock.FACING, x == 2 ? rightDir : rightDir.getOpposite()));
         }
         // Ladder from the lounge's back-left corner (x=7, z=d-2, against the back wall) up through the ceiling.
         BlockState ladder = Blocks.LADDER.defaultBlockState().setValue(LadderBlock.FACING, frontDir);
