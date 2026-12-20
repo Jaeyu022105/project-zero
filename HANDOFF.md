@@ -7209,3 +7209,25 @@ Owner ask: rendering shouldn't take so long or tax the PC, without sacrificing a
 - `gradlew compileJava` (Java 21.0.7): passes.
 
 **Not verified:** in a game client (no frame-time measurements taken; the shader changes compile only at game start).
+
+---
+
+### Session Log — 2026-12-20 (Claude: Phase 3 bosses and lock-on)
+
+**Context & Direction Check**
+Owner ask: "Finish mob wave and start on phase 3"; this thread does Phase 3 only (the mob wave is another thread's). Stamina and dodge were already built, so combat feel started with lock-on. Owner follow-up: "Maybe we can turn the target lock on and off".
+
+**Changes Made**
+- **Ruinhorn, the Gatebreaker** (`mobs/ruinhorn/`, `projectzero:ruinhorn`): A/S gate boss (`GateDungeonArena.createGateBoss`), replacing the vanilla Wither Skeleton. HP 220, scale 3.4 (about 7-8 blocks tall, §17d). 9 attacks in `data/projectzero/enemy_attacks/ruinhorn/` (horn_gore, forefoot_stomp, tail_sweep behind it, ram_charge; phase 2 at 50%: rear_quake, gore_a→b→c chain, rift_breath with Weakness). Phase change is a rear-up roar with a [System] line. Dungeon arena lock and reset copied from the Sentinel.
+- `mobs/boss/BossHitPart`: reusable Forge `PartEntity` hit part that routes damage to its owner with a multiplier (Ruinhorn head ×1.2, ×1.5 while staggered when it drops to the floor; tail club ×0.8). Use it for Varghast's chains/anchors too.
+- Model/texture generator `tools/mobs/ruinhorn.py` (writes `RuinhornModel` between the GENERATED markers, 256×128 texture + glow, `--preview DIR`); `tools/textures/boss_parts.py` draws the Gatebreaker Horn icon. Drop `ruinhorn_horn` (appraiser 120), void blood, abyssal affinity, spawn egg, boss and gate_monsters tags.
+- **Lock-on** (`client/ClientLockOn`, key `key.projectzero.lock_on`, default Y): picks the enemy nearest the crosshair in a 40° cone within 24 blocks; the view eases onto chest height (capped at 4 blocks up, pitch never past -35°) each frame; HUD bracket + name; lets go on death, 32 blocks, 2 s out of sight, or a second press. `ClientConfig.LOCK_ON` (`lockOn`, default true) turns it off. Client-only; the server's soft lock-on still turns swings.
+
+**Verification Executed**
+- `gradlew compileJava` (Java 21): passes.
+- Ruinhorn on a headless server from a clean `git archive` copy (the shared clone's server would not boot because of another session's uncommitted structure_set spacing values over 16): 189 attacks across 65 mobs loaded, `/summon projectzero:ruinhorn` works, no mod exceptions.
+
+**Not verified:** Ruinhorn's poses, phase 2 and attacks landing, and lock-on camera feel, in a game client.
+
+**Remaining Recommendations**
+- Varghast, the Unchained Wolf and the Chainpit crater (Bloodmoon Steppe, open arena via `BossArenaLockService.registerOpenArena`, three chain phases).
