@@ -1,0 +1,413 @@
+package com.projectzero.client.wave;
+
+import com.projectzero.wave.WaveAnimated;
+import net.minecraft.client.model.HierarchicalModel;
+import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Mob;
+import org.jetbrains.annotations.Nullable;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * The shared animator for the whole mob wave. Bodies come from {@code tools/mobs/wave.py}
+ * ({@link WaveLayers}); this finds parts by name and moves whichever a mob has:
+ * <ul>
+ *   <li>Locomotion: four- and six-legged diagonal gaits, two-legged strides, hoppers, wing beats in the air
+ *       (folded on the ground), floating bob, undulating swimmers and burrowers, orbiting motes and lanterns.</li>
+ *   <li>Life: breathing, head look, tail and segment sway with lag, ear twitches.</li>
+ *   <li>Actions ({@link WaveAnimated}): eat, sleep, alert (puff, rear, ears up), the attack's coil / strike /
+ *       recover in its style, the mob's special, rising out of a sigil, sinking away, hiding.</li>
+ *   <li>Hurt flinch and a death curl; summon forms show their f2_ / f3_ parts.</li>
+ * </ul>
+ */
+public class WaveModel<T extends Mob & WaveAnimated> extends HierarchicalModel<T> {
+    private final ModelPart root;
+    private final Map<String, ModelPart> parts = new HashMap<>();
+    private final WaveRig rig;
+    private final List<ModelPart> tails = new ArrayList<>(), segs = new ArrayList<>(), orbs = new ArrayList<>(),
+            f2 = new ArrayList<>(), f3 = new ArrayList<>(), f2Hide = new ArrayList<>();
+    private final List<float[]> orbRest = new ArrayList<>();
+    private final @Nullable ModelPart body, head, neck, jaw, earL, earR, tongue, lid, sac, mane, shell, core,
+            wingL, wingR, wingL2, wingR2, armL, armR, legL, legR, clawL, clawR;
+    private final ModelPart[] quadFront, quadBack, quadMid;
+
+    public WaveModel(ModelPart root, String id, WaveRig rig) {
+        this.root = root;
+        this.rig = rig;
+        String[] paths = WaveLayers.PATHS.getOrDefault(id, new String[0]);
+        for (String path : paths) {
+            ModelPart p = root;
+            for (String step : path.split("/")) p = p.getChild(step);
+            String name = path.substring(path.lastIndexOf('/') + 1);
+            parts.put(name, p);
+            if (name.startsWith("f2_")) f2.add(p);
+            if (name.startsWith("f3_")) f3.add(p);
+        }
+        body = part("body"); head = part("head"); neck = part("neck"); jaw = part("jaw");
+        earL = part("ear_l"); earR = part("ear_r"); tongue = part("tongue"); lid = part("lid");
+        sac = part("sac"); mane = part("mane"); shell = part("shell"); core = part("core");
+        wingL = part("wing_l"); wingR = part("wing_r"); wingL2 = part("wing_l2"); wingR2 = part("wing_r2");
+        armL = part("arm_l"); armR = part("arm_r"); legL = part("leg_l"); legR = part("leg_r");
+        clawL = part("claw_l"); clawR = part("claw_r");
+        quadFront = present("leg_fl", "leg_fr");
+        quadBack = present("leg_bl", "leg_br");
+        quadMid = present("leg_ml", "leg_mr");
+        for (int i = 1; parts.containsKey("tail" + i); i++) tails.add(parts.get("tail" + i));
+        for (int i = 1; parts.containsKey("seg" + i); i++) segs.add(parts.get("seg" + i));
+        for (String name : parts.keySet()) {
+            if (name.startsWith("orb") || name.startsWith("f2_orb")) {
+                ModelPart o = parts.get(name);
+                orbs.add(o);
+                orbRest.add(new float[]{o.x, o.y, o.z});
+            }
+        }
+        // Form 1's own small bits that a bigger form replaces (the inkling's drip orbs hide when it unrolls).
+        if (parts.containsKey("f3_wyrm")) for (int i = 1; parts.containsKey("orb" + i); i++) f2Hide.add(parts.get("orb" + i));
+    }
+
+    private @Nullable ModelPart part(String name) {
+        return parts.get(name);
+    }
+
+    private ModelPart[] present(String... names) {
+        List<ModelPart> out = new ArrayList<>();
+        for (String n : names) if (parts.containsKey(n)) out.add(parts.get(n));
+        return out.toArray(new ModelPart[0]);
+    }
+
+    @Override
+    public ModelPart root() {
+        return root;
+    }
+
+    private static float ease(float t) {
+        t = Mth.clamp(t, 0F, 1F);
+        return t * t * (3F - 2F * t);
+    }
+
+    @Override
+    public void setupAnim(T e, float limbSwing, float limbAmount, float age, float yaw, float pitch) {
+        root.getAllParts().forEach(ModelPart::resetPose);
+        float partial = age - (int) age;
+        int form = e.waveForm();
+        for (ModelPart p : f2) p.visible = form >= 2;
+        for (ModelPart p : f3) p.visible = form >= 3;
+        for (ModelPart p : f2Hide) p.visible = form < 3;
+
+        int act = e.waveAction();
+        float at = e.waveActionTime(partial);
+        boolean air = !e.onGround() && !e.isInWater();
+        float amt = Math.min(1F, limbAmount);
+        float w = limbSwing * rig.gait();
+
+        // ---- locomotion
+        if (rig.hop() > 0F) {
+            float h = Math.abs(Mth.sin(w * 0.5F)) * rig.hop() * amt;
+            if (body != null) body.y -= h;
+            for (ModelPart l : quadFront) { l.y -= h; l.xRot -= 0.6F * amt; }
+            for (ModelPart l : quadBack) { l.y -= h; l.xRot += Mth.sin(w * 0.5F) * 0.9F * amt; }
+        } else if (!(air && (rig.hover() || wingL != null))) {
+            float s = rig.stride();
+            for (int i = 0; i < quadFront.length; i++) {
+                float sgn = i == 0 ? 1F : -1F;
+                quadFront[i].xRot += Mth.cos(w) * s * amt * sgn;
+                if (i < quadBack.length) quadBack[i].xRot -= Mth.cos(w) * s * amt * sgn;
+            }
+            for (int i = 0; i < quadMid.length; i++) quadMid[i].xRot += Mth.cos(w + 1.6F) * s * amt * (i == 0 ? 1F : -1F);
+            if (legL != null) legL.xRot += Mth.cos(w) * s * amt;
+            if (legR != null) legR.xRot -= Mth.cos(w) * s * amt;
+            if (armL != null && wingL == null) armL.xRot -= Mth.cos(w) * s * 0.7F * amt;
+            if (armR != null && wingR == null) armR.xRot += Mth.cos(w) * s * 0.7F * amt;
+            if (body != null) {
+                body.y -= Math.abs(Mth.sin(w)) * rig.bob() * amt;
+                body.zRot += Mth.sin(w) * 0.03F * amt;
+            }
+            if (head != null && legL != null && wingL != null) head.z += Mth.sin(w * 2F) * 0.6F * amt;   // bird head-bob
+        }
+        // wings: folded on the ground, beating in the air or while hovering
+        if (wingL != null && wingR != null) {
+            boolean flap = air || rig.hover() || act == WaveAnimated.ACT_ALERT && legL != null;
+            float beat = flap ? Mth.sin(age * rig.flapRate()) * rig.flapAmp() : 0F;
+            if (rig.swim()) beat = Mth.sin(age * rig.flapRate()) * rig.flapAmp() * 0.5F;
+            boolean side = legL != null || quadFront.length > 0 || rig.hover() && parts.containsKey("arm_l");
+            if (side && !rig.hover() && !rig.swim()) {
+                // feathered arms / bird wings: beat about the body's long axis (z)
+                wingL.zRot -= flap ? 0.4F + beat : 0.05F;
+                wingR.zRot += flap ? 0.4F + beat : 0.05F;
+                if (!flap) { wingL.yRot -= 0.1F; wingR.yRot += 0.1F; }
+            } else {
+                wingL.zRot += beat;
+                wingR.zRot -= beat;
+            }
+            if (wingL2 != null) wingL2.zRot -= beat * 0.6F + (flap ? 0F : 0.3F);
+            if (wingR2 != null) wingR2.zRot += beat * 0.6F + (flap ? 0F : 0.3F);
+            if (air && !rig.hover()) {
+                if (legL != null) legL.xRot += 0.9F;
+                if (legR != null) legR.xRot += 0.9F;
+                for (ModelPart l : quadFront) l.xRot -= 0.8F;
+                for (ModelPart l : quadBack) l.xRot += 0.8F;
+            }
+        }
+        if (rig.hover() && body != null) body.y += Mth.sin(age * 0.1F) * 1.2F;
+
+        // ---- life: breathing, look, tail, segments, ears, orbits
+        float breath = Mth.sin(age * 0.09F);
+        if (body != null) body.xRot += breath * 0.012F;
+        if (jaw != null) jaw.xRot += Math.max(0F, breath) * 0.04F;
+        ModelPart look = neck != null ? neck : head;
+        if (look != null) {
+            look.yRot += yaw * Mth.DEG_TO_RAD * (neck != null ? 0.5F : 0.9F);
+            if (head != null) head.xRot += pitch * Mth.DEG_TO_RAD * 0.7F;
+            if (neck != null && head != null) head.yRot += yaw * Mth.DEG_TO_RAD * 0.4F;
+        }
+        float moveK = Math.max(amt, air ? 0.6F : 0F);
+        for (int i = 0; i < tails.size(); i++) {
+            ModelPart t = tails.get(i);
+            t.yRot += Mth.sin(age * 0.12F - i * 0.7F) * rig.tail() * 0.6F + Mth.sin(w - i * 0.6F) * rig.tail() * amt;
+            t.xRot += Mth.sin(age * 0.08F - i) * 0.04F;
+        }
+        float swimAmp = rig.swim() ? 0.25F + 0.35F * moveK : 0.05F + 0.15F * amt;
+        for (int i = 0; i < segs.size(); i++) {
+            segs.get(i).yRot += Mth.sin(age * (rig.swim() ? 0.35F : 0.15F) - i * 0.9F) * swimAmp * rig.tail() * 3F;
+        }
+        if (rig.swim() && head != null) head.yRot -= Mth.sin(age * 0.35F + 0.9F) * swimAmp * 0.3F;
+        float twitch = Mth.sin(age * 0.05F) > 0.97F ? 0.35F : 0F;
+        if (earL != null) earL.zRot += twitch;
+        if (earR != null) earR.zRot -= twitch * 0.7F;
+        for (int i = 0; i < orbs.size(); i++) {
+            float[] r = orbRest.get(i);
+            float a = age * rig.orbit() + i * 0.3F;
+            float c = Mth.cos(a), s = Mth.sin(a);
+            ModelPart o = orbs.get(i);
+            o.x = r[0] * c - r[2] * s;
+            o.z = r[0] * s + r[2] * c;
+            o.y = r[1] + Mth.sin(age * 0.15F + i * 1.7F) * 1.0F;
+            o.yRot = -a;
+        }
+        if (core != null) {
+            float pulse = 1F + Mth.sin(age * 0.2F) * 0.06F;
+            core.xScale = core.yScale = core.zScale = pulse;
+        }
+
+        // ---- actions
+        switch (act) {
+            case WaveAnimated.ACT_EAT -> {
+                float t = ease(at / 8F);
+                if (neck != null) neck.xRot += 1.0F * t;
+                if (head != null) head.xRot += (neck != null ? 0.4F : 0.9F) * t;
+                if (jaw != null) jaw.xRot += (0.15F + Mth.sin(age * 0.9F) * 0.15F) * t;
+                if (body != null && legL != null) body.xRot += 0.4F * t;   // birds peck from the hips
+            }
+            case WaveAnimated.ACT_SLEEP -> {
+                float t = ease(at / 20F);
+                if (body != null) body.y += rig.sleepDrop() * t;
+                for (ModelPart l : quadFront) { l.xRot -= 1.4F * t; l.y += rig.sleepDrop() * t; }
+                for (ModelPart l : quadBack) { l.xRot += 1.4F * t; l.y += rig.sleepDrop() * t; }
+                for (ModelPart l : quadMid) { l.zRot += (l.x > 0 ? -1.2F : 1.2F) * t; l.y += rig.sleepDrop() * t; }
+                if (legL != null) { legL.xRot -= 1.3F * t; legL.y += rig.sleepDrop() * t; }
+                if (legR != null) { legR.xRot -= 1.3F * t; legR.y += rig.sleepDrop() * t; }
+                if (look != null) { look.xRot += 0.5F * t; look.yRot += 0.6F * t; }
+                for (ModelPart tl : tails) tl.yRot += 0.5F * t;
+                if (body != null) body.xRot -= breath * 0.01F - Mth.sin(age * 0.05F) * 0.02F * t;
+            }
+            case WaveAnimated.ACT_ALERT -> {
+                float t = ease(at / 4F) * (1F - ease((at - 10F) / 6F) * 0.3F);
+                if (look != null) look.xRot -= 0.35F * t;
+                if (earL != null) earL.xRot -= 0.5F * t;
+                if (earR != null) earR.xRot -= 0.5F * t;
+                if (sac != null) { float k = 1F + 0.45F * t; sac.xScale = sac.zScale = k; sac.yScale = 1F + 0.3F * t; }
+                if (mane != null) mane.yScale = 1F + 0.35F * t;
+                if (body != null && quadFront.length > 0 && rig.hop() == 0F) {
+                    body.xRot -= 0.15F * t;
+                    for (ModelPart l : quadFront) l.xRot -= 0.3F * t;
+                }
+                for (ModelPart tl : tails) tl.xRot -= 0.4F * t;
+            }
+            case WaveAnimated.ACT_COIL, WaveAnimated.ACT_STRIKE, WaveAnimated.ACT_RECOVER -> attack(e, act, at, age);
+            case WaveAnimated.ACT_SPECIAL -> special(e, at, age);
+            case WaveAnimated.ACT_SPAWN -> {
+                float t = ease(at / 20F);
+                if (body != null) {
+                    body.y += (1F - t) * 14F;
+                    float k = 0.2F + 0.8F * t;
+                    body.xScale = body.yScale = body.zScale = k;
+                }
+                if (look != null) look.xRot -= 0.5F * (1F - t);
+            }
+            case WaveAnimated.ACT_VANISH -> {
+                float t = ease(at / 16F);
+                if (body != null) {
+                    body.y += t * 14F;
+                    float k = 1F - 0.8F * t;
+                    body.xScale = body.yScale = body.zScale = k;
+                }
+                for (ModelPart l : quadFront) l.y += t * 14F;
+                for (ModelPart l : quadBack) l.y += t * 14F;
+                if (legL != null) legL.y += t * 14F;
+                if (legR != null) legR.y += t * 14F;
+            }
+            case WaveAnimated.ACT_HIDE -> {
+                float t = ease(at / 10F);
+                if (lid != null) {
+                    lid.xRot = 0F;           // a closed chest: perfectly still, only the lock breathes
+                    if (tongue != null) tongue.visible = false;
+                    for (ModelPart l : quadFront) l.y -= 6F * t;
+                    for (ModelPart l : quadBack) l.y -= 6F * t;
+                    for (ModelPart l : quadMid) l.y -= 6F * t;
+                    if (body != null) body.y += 6F * t;
+                } else if (shell != null && quadFront.length == 0) {
+                    if (head != null) { head.z += 4F * t; head.yScale = 1F - 0.8F * t; }
+                } else {
+                    // burrowed: only the back (or dorsal fin) shows above the floor
+                    if (body != null) body.y += 10F * t;
+                    for (ModelPart s : segs) s.yRot *= 0.4F;
+                    if (head != null) head.xRot += 0.5F * t;
+                    for (ModelPart l : quadFront) l.y += 10F * t;
+                    for (ModelPart l : quadBack) l.y += 10F * t;
+                }
+            }
+            default -> {
+                if (lid != null) lid.xRot -= 0.05F + Math.max(0F, breath) * 0.08F;   // awake maw: lid ajar, breathing
+            }
+        }
+
+        // ---- hurt and death
+        if (e.hurtTime > 0) {
+            float f = Mth.clamp((e.hurtTime - partial) / 10F, 0F, 1F);
+            if (body != null) body.xRot -= f * 0.12F;
+            if (look != null) look.xRot -= f * 0.3F;
+            if (earL != null) earL.zRot += f * 0.4F;
+            if (earR != null) earR.zRot -= f * 0.4F;
+            for (ModelPart tl : tails) tl.xRot += f * 0.3F;
+        }
+        if (e.deathTime > 0) {
+            float d = Mth.clamp((e.deathTime + partial) / 12F, 0F, 1F);
+            for (ModelPart l : quadFront) l.xRot -= d * 0.9F;
+            for (ModelPart l : quadBack) l.xRot += d * 0.9F;
+            if (legL != null) legL.xRot -= d * 0.8F;
+            if (legR != null) legR.xRot -= d * 0.6F;
+            if (look != null) look.xRot += d * 0.5F;
+            if (wingL != null) wingL.zRot -= d * 0.8F;
+            if (wingR != null) wingR.zRot += d * 0.8F;
+            for (ModelPart o : orbs) o.y += d * 8F;
+        }
+    }
+
+    private void attack(T e, int act, float at, float age) {
+        String style = e.waveAttackStyle();
+        float coil = act == WaveAnimated.ACT_COIL ? ease(at / 8F) : 1F;
+        float rel = act == WaveAnimated.ACT_STRIKE ? ease(at / 3F) : act == WaveAnimated.ACT_RECOVER ? 1F : 0F;
+        float back = act == WaveAnimated.ACT_RECOVER ? 1F - ease(at / 10F) : 1F;
+        boolean coiling = act == WaveAnimated.ACT_COIL;
+        ModelPart look = neck != null ? neck : head;
+        switch (style) {
+            case "bite", "peck" -> {
+                if (look != null) look.xRot += coiling ? -0.5F * coil : (-0.5F + 1.1F * rel) * back;
+                if (jaw != null) jaw.xRot += coiling ? 0.7F * coil : 0.7F * (1F - rel) * back;
+                if (head != null) head.z -= coiling ? -1F * coil : 2.5F * rel * back;
+                if (body != null) body.xRot += coiling ? -0.1F * coil : 0.2F * rel * back;
+                for (ModelPart l : quadBack) l.xRot += coiling ? 0.3F * coil : -0.4F * rel * back;
+            }
+            case "charge" -> {
+                if (body != null) body.xRot += (coiling ? 0.25F * coil : 0.35F) * back;
+                if (look != null) look.xRot += (coiling ? 0.5F * coil : 0.6F) * back;
+                if (!coiling) {
+                    float g = age * 1.2F;
+                    for (int i = 0; i < quadFront.length; i++) quadFront[i].xRot += Mth.cos(g + i * 3.14F) * 1.2F * back;
+                    for (int i = 0; i < quadBack.length; i++) quadBack[i].xRot -= Mth.cos(g + i * 3.14F) * 1.2F * back;
+                    if (legL != null) legL.xRot += Mth.cos(g) * 1.2F * back;
+                    if (legR != null) legR.xRot -= Mth.cos(g) * 1.2F * back;
+                } else for (ModelPart l : quadFront) l.xRot -= 0.6F * coil;   // pawing the ground
+            }
+            case "claw" -> {
+                ModelPart arm = armR != null ? armR : quadFront.length > 1 ? quadFront[1] : null;
+                if (arm != null) {
+                    arm.xRot += coiling ? -2.4F * coil : (-2.4F + 3.0F * rel) * back;
+                    arm.zRot += coiling ? 0.3F * coil : 0.3F * (1F - rel) * back;
+                }
+                if (body != null) {
+                    body.yRot += coiling ? 0.35F * coil : (0.35F - 0.7F * rel) * back;
+                    if (quadFront.length > 0) body.xRot -= coiling ? 0.2F * coil : 0.2F * (1F - rel) * back;
+                }
+            }
+            case "slam" -> {
+                float k = coiling ? coil : 1F;
+                if (armL != null) armL.xRot += coiling ? -2.9F * k : (-2.9F + 3.4F * rel) * back;
+                if (armR != null) armR.xRot += coiling ? -2.9F * k : (-2.9F + 3.4F * rel) * back;
+                if (body != null) body.xRot += coiling ? -0.2F * k : (-0.2F + 0.6F * rel) * back;
+                if (legL != null) legL.xRot -= rel * 0.3F * back;
+                if (wingL != null && armL == null) { wingL.zRot -= 1.2F * k * back; wingR.zRot += 1.2F * k * back; }
+            }
+            case "spit" -> {
+                if (look != null) look.xRot += coiling ? -0.6F * coil : (-0.6F + 0.9F * rel) * back;
+                if (jaw != null) jaw.xRot += coiling ? 0.1F * coil : 0.9F * back;
+                if (sac != null) { float s = 1F + (coiling ? 0.6F * coil : 0.6F * (1F - rel)) * back; sac.xScale = sac.yScale = sac.zScale = s; }
+                if (body != null) body.xRot += coiling ? -0.1F * coil : 0.15F * rel * back;
+            }
+            case "pounce" -> {
+                if (coiling) {
+                    if (body != null) { body.y += 2.5F * coil; body.xRot += 0.15F * coil; }
+                    for (ModelPart l : quadBack) l.xRot -= 0.5F * coil;
+                    for (ModelPart tl : tails) tl.yRot += Mth.sin(age * 0.8F) * 0.3F * coil;
+                } else {
+                    if (body != null) body.xRot -= 0.35F * back;
+                    for (ModelPart l : quadFront) l.xRot -= 1.3F * back;
+                    for (ModelPart l : quadBack) l.xRot += 1.0F * back;
+                    if (jaw != null) jaw.xRot += 0.6F * back;
+                }
+            }
+            case "snap" -> {
+                for (ModelPart c : new ModelPart[]{clawL, clawR}) {
+                    if (c == null) continue;
+                    c.xRot += coiling ? -0.8F * coil : (-0.8F + 1.1F * rel) * back;
+                    c.yRot += (c == clawL ? -1F : 1F) * (coiling ? 0.3F * coil : 0.3F * (1F - rel)) * back;
+                }
+                if (body != null) body.xRot += coiling ? -0.1F * coil : 0.1F * rel * back;
+            }
+            case "lid" -> {
+                if (lid != null) lid.xRot += coiling ? -0.3F * coil : (-1.4F + 0.6F * rel) * back;
+                if (tongue != null) { tongue.visible = true; tongue.z -= coiling ? 0F : 4F * (1F - rel) * back; tongue.xRot += coiling ? 0F : 0.3F * back; }
+                if (body != null) body.y -= coiling ? 1F * coil : 2F * back;
+            }
+            case "sting" -> {
+                for (int i = 0; i < tails.size(); i++) tails.get(i).xRot += (coiling ? -0.6F * coil : (-0.6F + 1.2F * rel)) * back;
+                for (int i = 0; i < segs.size(); i++) segs.get(i).xRot += (coiling ? -0.4F * coil : 0.4F * rel) * back;
+            }
+            default -> {
+                if (body != null) body.xRot += coiling ? -0.2F * coil : 0.3F * rel * back;
+            }
+        }
+    }
+
+    /** Each mob's signature move, picked by the parts it has. */
+    private void special(T e, float at, float age) {
+        float t = ease(at / 8F) * (1F - ease((at - 30F) / 10F));
+        ModelPart look = neck != null ? neck : head;
+        if (sac != null && look != null && quadFront.length > 0) {
+            // croak / swell / howl
+            float k = 1F + 0.7F * t * (0.8F + 0.2F * Mth.sin(age * 0.8F));
+            sac.xScale = sac.yScale = sac.zScale = k;
+            look.xRot -= 0.4F * t;
+        } else if (look != null && quadFront.length > 0) {
+            // rear up and call (howl, roar, bellow)
+            if (body != null) body.xRot -= 0.5F * t;
+            for (ModelPart l : quadFront) l.xRot -= 1.0F * t;
+            look.xRot -= 0.7F * t;
+            if (jaw != null) jaw.xRot += 0.7F * t;
+        } else if (armL != null && armR != null) {
+            // raise both arms (taunt, rally, cast)
+            armL.xRot -= 2.6F * t; armR.xRot -= 2.6F * t;
+            armL.zRot += 0.4F * t; armR.zRot -= 0.4F * t;
+            if (look != null) look.xRot -= 0.4F * t;
+        } else if (body != null) {
+            // spin in place (orbiters, wisps, the inkling writing a seal)
+            body.yRot += at * 0.4F;
+            body.y -= 2F * t;
+        }
+        if (wingL != null && wingR != null) { wingL.zRot -= 1.0F * t; wingR.zRot += 1.0F * t; }
+    }
+}

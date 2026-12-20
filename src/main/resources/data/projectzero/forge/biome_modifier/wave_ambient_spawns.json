@@ -1,0 +1,16 @@
+{
+  "type": "forge:add_spawns",
+  "biomes": [
+    "projectzero:mana_wastes",
+    "projectzero:crystal_tundra",
+    "projectzero:skyfall_isles"
+  ],
+  "spawners": [
+    {
+      "type": "projectzero:driftmote",
+      "weight": 10,
+      "minCount": 2,
+      "maxCount": 5
+    }
+  ]
+}

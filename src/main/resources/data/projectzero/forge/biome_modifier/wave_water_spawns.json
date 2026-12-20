@@ -1,0 +1,17 @@
+{
+  "type": "forge:add_spawns",
+  "biomes": [
+    "minecraft:lukewarm_ocean",
+    "minecraft:ocean",
+    "minecraft:river",
+    "minecraft:warm_ocean"
+  ],
+  "spawners": [
+    {
+      "type": "projectzero:glimmerfin",
+      "weight": 10,
+      "minCount": 3,
+      "maxCount": 7
+    }
+  ]
+}

@@ -1,0 +1,42 @@
+{
+  "type": "forge:add_spawns",
+  "biomes": [
+    "minecraft:birch_forest",
+    "minecraft:dark_forest",
+    "minecraft:flower_forest",
+    "minecraft:forest",
+    "minecraft:grove",
+    "minecraft:jagged_peaks",
+    "minecraft:mangrove_swamp",
+    "minecraft:meadow",
+    "minecraft:old_growth_birch_forest",
+    "minecraft:old_growth_pine_taiga",
+    "minecraft:old_growth_spruce_taiga",
+    "minecraft:plains",
+    "minecraft:river",
+    "minecraft:savanna",
+    "minecraft:stony_peaks",
+    "minecraft:sunflower_plains",
+    "minecraft:swamp",
+    "minecraft:taiga",
+    "minecraft:windswept_gravelly_hills",
+    "minecraft:windswept_hills",
+    "projectzero:baobab_savanna",
+    "projectzero:bloodmoon_steppe",
+    "projectzero:capwood",
+    "projectzero:cloud_forest",
+    "projectzero:elderwood",
+    "projectzero:shattered_plateau",
+    "projectzero:sky_pillars",
+    "projectzero:sunken_marsh",
+    "projectzero:tsingy"
+  ],
+  "spawners": [
+    {
+      "type": "projectzero:duskprowler",
+      "weight": 4,
+      "minCount": 1,
+      "maxCount": 1
+    }
+  ]
+}

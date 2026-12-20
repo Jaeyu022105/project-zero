@@ -7232,6 +7232,15 @@ Owner ask: "Finish mob wave and start on phase 3"; this thread does Phase 3 only
 **Remaining Recommendations**
 - Varghast, the Unchained Wolf and the Chainpit crater (Bloodmoon Steppe, open arena via `BossArenaLockService.registerOpenArena`, three chain phases).
 
+### Session Log — 2026-12-20 (Claude: the mob wave, 34 creatures and summons)
+
+- Flight: A/D roll now eases in and out (`FlightFeel.easedRollStep`), no auto-level.
+- Built DESIGN-DOCUMENT §30: 7 summons with grades and three forms (contracts + Summoner's Sigil), 7 town animals with `WaveTownLife`, 9 nature mobs with Rift-touched forms, 7 dungeon and 4 overworld hostiles on the Phase 2 attack framework. Beastcaller Pack Howl now calls the new Spirit Hound instead of a vanilla wolf.
+- Everything lives in new packages (`wave/`, `client/wave/`) with its own registers; shared files got one-line hooks only (`ProjectZero`, `GateDungeonArena.mobsFor`, `SkillBehaviors.castPackHowl`).
+- Regenerate art with `python tools/mobs/wave.py` and data with `python tools/mobs/wave_data.py`.
+
+**Not verified:** looks, animations and behaviour in a game client.
+
 ---
 
 ### Session Log — 2026-12-20 (Claude: Varghast and the Chainpit)

@@ -1,0 +1,10 @@
+{
+  "kind": "plant",
+  "weak": [
+    "blight"
+  ],
+  "resist": [
+    "physical",
+    "blunt"
+  ]
+}

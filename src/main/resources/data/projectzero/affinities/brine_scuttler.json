@@ -1,0 +1,11 @@
+{
+  "kind": "aqua",
+  "weak": [
+    "blunt",
+    "storm"
+  ],
+  "resist": [
+    "slash",
+    "pierce"
+  ]
+}

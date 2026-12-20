@@ -322,7 +322,7 @@ public final class SkillBehaviors {
         return true;
     }
 
-    /** Beastcaller: summons temporary tamed Spirit Hounds that hunt nearby enemies. TODO(claude-art): dedicated hound model and full animation set. */
+    /** Beastcaller: summons temporary Spirit Hounds (the mob wave's hound model and animations) that hunt nearby enemies. */
     private static boolean castPackHowl(ServerPlayer player, Skill skill, JsonObject params) {
         int count = GsonHelper.getAsInt(params, "count", 2);
         int duration = GsonHelper.getAsInt(params, "duration_ticks", 240);
@@ -337,16 +337,15 @@ public final class SkillBehaviors {
                 .orElse(null);
 
         for (int i = 0; i < count; i++) {
-            Wolf hound = EntityType.WOLF.create(level);
+            com.projectzero.wave.summon.SpiritHoundEntity hound = com.projectzero.wave.WaveEntities.SPIRIT_HOUND.get().create(level);
             if (hound == null) continue;
             double angle = (Math.PI * 2 * i) / Math.max(1, count);
             hound.moveTo(player.getX() + Math.cos(angle) * 1.5, player.getY(),
                     player.getZ() + Math.sin(angle) * 1.5, player.getYRot(), 0);
-            hound.tame(player);
+            hound.callForPackHowl(player, companion);
             hound.setCustomName(Component.translatable("companion.projectzero.spirit_hound").withStyle(ChatFormatting.AQUA));
             hound.getPersistentData().putBoolean(SkillEffects.SUMMON_TAG, true);
             hound.getPersistentData().putLong(SkillEffects.SUMMON_EXPIRE_TAG, expireAt);
-            com.projectzero.companions.CompanionService.applySpiritHoundStats(hound, companion);
             com.projectzero.companions.CompanionService.markSpawned(player, companion, hound, i == 0);
             hound.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, duration, 0, false, false));
             hound.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, duration, 1, false, false));

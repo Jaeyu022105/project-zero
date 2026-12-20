@@ -1,0 +1,10 @@
+{
+  "kind": "abyssal",
+  "weak": [
+    "sun"
+  ],
+  "resist": [
+    "arcane",
+    "hex"
+  ]
+}

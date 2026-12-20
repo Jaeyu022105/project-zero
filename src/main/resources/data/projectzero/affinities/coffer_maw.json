@@ -1,0 +1,10 @@
+{
+  "kind": "construct",
+  "weak": [
+    "sun",
+    "blunt"
+  ],
+  "resist": [
+    "pierce"
+  ]
+}

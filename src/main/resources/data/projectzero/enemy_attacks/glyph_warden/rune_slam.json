@@ -1,0 +1,27 @@
+{
+  "type": "melee",
+  "windup": 16,
+  "signal": 7,
+  "strike": 4,
+  "end_pose": 6,
+  "recover": 24,
+  "reach": 2.6,
+  "arc": 100,
+  "damage": 1.6,
+  "poise_damage": 22,
+  "knockback": 0.8,
+  "parryable": true,
+  "ground_only": false,
+  "lunge": 0.3,
+  "min_range": 0,
+  "max_range": 3.2,
+  "weight": 40,
+  "cooldown": 40,
+  "min_phase": 1,
+  "sounds": {
+    "windup": "minecraft:block.respawn_anchor.charge",
+    "signal": "minecraft:block.enchantment_table.use",
+    "strike": "minecraft:entity.iron_golem.attack",
+    "impact": "minecraft:entity.player.hurt"
+  }
+}

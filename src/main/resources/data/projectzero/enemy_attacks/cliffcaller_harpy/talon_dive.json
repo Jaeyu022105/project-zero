@@ -1,0 +1,27 @@
+{
+  "type": "melee",
+  "windup": 14,
+  "signal": 8,
+  "strike": 4,
+  "end_pose": 5,
+  "recover": 24,
+  "reach": 2.4,
+  "arc": 70,
+  "damage": 1.5,
+  "poise_damage": 16,
+  "knockback": 0.6,
+  "parryable": true,
+  "ground_only": false,
+  "lunge": 0.0,
+  "min_range": 3.0,
+  "max_range": 9.0,
+  "weight": 25,
+  "cooldown": 70,
+  "min_phase": 1,
+  "sounds": {
+    "windup": "minecraft:entity.parrot.imitate.phantom",
+    "signal": "minecraft:entity.phantom.swoop",
+    "strike": "minecraft:entity.phantom.bite",
+    "impact": "minecraft:entity.player.hurt"
+  }
+}

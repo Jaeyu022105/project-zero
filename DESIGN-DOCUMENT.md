@@ -1992,3 +1992,24 @@ A new world system; nothing like it exists yet.
 - Which to build first: the heavy hit recipe (proposed), the spear moves, or seasons?
 - Seasons: 7 in-game days each? Should winter snow really settle on blocks, or only look white (tint only, cheaper)?
 - The Quiet After: our world's future (proposed) or another world entirely?
+
+## 30. The mob wave: lifestyle, nature, dungeon, overworld and summons (owner idea 2026-12-20, defaults approved) **[Built 2026-12-20, compiled; not yet seen in a game client]**
+
+A new set of 34 creatures apart from the Phase 2 roster. Summons take only the *feel* of graded summons from hunter manhwa (grades, a weak-looking summon hiding a grade above S, evolution lines); every name and design is our own. Proposal: Claude Doc "Project Zero: new mob wave proposal". The owner approved the recommended answers: hidden grade **Off-Scale**, contracts for **Beastcaller, Packlord and Gravewarden**, lifestyle animals live in towns.
+
+**Code:** `com.projectzero.wave` (registries `WaveEntities` / `WaveItems`, hooked by one line in `ProjectZero`), `wave/base` (shared bases with one synced action for animations), `wave/summon`, `wave/life`, `wave/nature`, `wave/hostile`, client in `client/wave` (`WaveModel` animates every mob from its part names, `WaveRenderer` adds glow and Rift-touched skins). Models and textures: `tools/mobs/wave.py` (writes `client/wave/WaveLayers.java`). Data: `tools/mobs/wave_data.py` (attacks, affinities, loot, biome spawns, item models, lang in `assets/projectzero_wave/lang`).
+
+### 30a. Summons
+- Grades F to S plus Off-Scale. An Off-Scale summon shows a false grade (F? or S?) until form II.
+- Bind a **Summon Contract** (summoner jobs only) to add the summon to the companion roster; it levels, takes stat points and gear like any companion. Forms at companion level 1 / 10 / 25.
+- **Summoner's Sigil**: use to call a summon for mana (swap to the next if one is out), sneak-use to send it back. One out at a time. A fallen summon rests 60 s.
+- Roster: Inkling (Off-Scale: Inkling > Inkshade > Brushwyrm; copies your hits, then binding seals), Spirit Hound (C; fire, then a Strength howl; also what Pack Howl calls now), Bramble Golem (B tank; taunt, root slam, damage cut, healing), Lantern Choir (B; soul bolts, then a healing halo), Glass Kestrel (C scout; marks foes: glow and +15/20/25% damage from you and your summons), Mendmoth Swarm (C healer; heals, cleanses, regeneration), Echo Knight (Off-Scale: takes the strength of the strongest foe you recently killed; lifesteal, blade shards).
+
+### 30b. Lifestyle (towns)
+Furrowback (milk, ride it at a walk), Downhen (eggs, feathers, slow fall), Burrwool (shear; wool colour by climate, regrows after grazing), Hearthkit (tame with fish, sits, defends, hunts nibblers), Postwing (circles town squares, feather gifts), Granary Nibbler (night pest that eats crops back), Packstrider (chest of 27 slots, lead it). `WaveTownLife` tops towns up to 10 animals while a player is inside, never closer than 20 blocks to them.
+
+### 30c. Nature
+Bracken Doe, Shardhare (burrows away), Glowshell Snail (hides in shell), Stiltwader (flock lift-off), Steam Toad (steam puffs), Shoot Badger (digs up finds), Glimmerfin (schooling fish, not bucketable), Petal Wisp (leads you to hidden containers), Driftmote (ambient). Born near corruption (24 blocks past a zone's edge), the six land animals turn **Rift-touched**: violet cracks, more health and damage, and they attack.
+
+### 30d. Dungeon and overworld hostiles (Phase 2 attack framework)
+Coffer Maw (chest mimic), Delve Eel (swims through the floor), Hushfang (hunts by sound: sneak past it), Cinderling (fire imp, spits cinders), Rotspinner (poison, web spit), Glyph Warden (rebuilds once unless a blunt blow breaks its core), Riftleech (drains mana). Overworld: Cliffcaller Harpy (mountains; dives, calls the flock), Duskprowler (night pouncer), Brine Scuttler (beaches; flip it with an axe or mace), Vent Skink (hot lands; spits fire). Gate pools in `WaveGatePools`.

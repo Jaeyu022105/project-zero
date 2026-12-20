@@ -465,6 +465,7 @@ public final class GateDungeonArena {
                 if (low && rank != GateRank.E) out.addAll(java.util.List.of(rootwalker, matron));
             }
         }
+        com.projectzero.wave.WaveGatePools.add(out, rank, world);
         return out.toArray(new EntityType<?>[0]);
     }
 

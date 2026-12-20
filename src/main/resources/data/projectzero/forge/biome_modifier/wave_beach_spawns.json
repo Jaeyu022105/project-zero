@@ -1,0 +1,16 @@
+{
+  "type": "forge:add_spawns",
+  "biomes": [
+    "minecraft:beach",
+    "minecraft:stony_shore",
+    "projectzero:karst_bay"
+  ],
+  "spawners": [
+    {
+      "type": "projectzero:brine_scuttler",
+      "weight": 8,
+      "minCount": 1,
+      "maxCount": 3
+    }
+  ]
+}
