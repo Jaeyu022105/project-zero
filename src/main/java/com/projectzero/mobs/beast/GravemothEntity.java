@@ -107,7 +107,6 @@ public class GravemothEntity extends AbstractBeastEntity {
         cloud.setWaitTime(0);
         cloud.setDuration(BeastRules.DUST_CLOUD_TICKS);
         cloud.setParticle(ParticleTypes.WHITE_ASH);
-        cloud.setFixedColor(0x8A8578);
         cloud.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, BeastRules.DUST_BLIND_TICKS, 0));
         sLevel.addFreshEntity(cloud);
         sLevel.sendParticles(ParticleTypes.ASH, this.getX(), this.getY(), this.getZ(), 40, 1.2, 0.6, 1.2, 0.02);
@@ -179,7 +178,7 @@ public class GravemothEntity extends AbstractBeastEntity {
         public void tick() {
             if (light == null) return;
             double ang = tickCount * 0.08 + getId();
-            getMoveControl().setWantedPosition(light.getX() + 0.5 + Math.cos(ang) * 1.3, light.getY() + 0.8,
+            getMoveControl().setWantedPosition(light.getX() + 0.5 + Math.cos(ang) * 1.3, light.getY() + 1.6,
                     light.getZ() + 0.5 + Math.sin(ang) * 1.3, 0.6);
         }
 
@@ -189,7 +188,12 @@ public class GravemothEntity extends AbstractBeastEntity {
             BlockPos best = null;
             double bestD = Double.MAX_VALUE;
             for (BlockPos p : BlockPos.betweenClosed(here.offset(-r, -4, -r), here.offset(r, 4, r))) {
-                if (level().getBlockState(p).getLightEmission(level(), p) < 12) continue;
+                net.minecraft.world.level.block.state.BlockState st = level().getBlockState(p);
+                if (st.getLightEmission(level(), p) < 12) continue;
+                // Fire, lava and campfires would burn it: only lamps and lanterns draw it in.
+                if (st.is(net.minecraft.tags.BlockTags.FIRE) || st.is(net.minecraft.tags.BlockTags.CAMPFIRES)
+                        || st.getFluidState().is(net.minecraft.tags.FluidTags.LAVA)
+                        || st.is(net.minecraft.world.level.block.Blocks.MAGMA_BLOCK)) continue;
                 double d = p.distSqr(here);
                 if (d < bestD) {
                     bestD = d;

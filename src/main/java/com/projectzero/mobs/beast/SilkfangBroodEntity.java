@@ -100,7 +100,7 @@ public class SilkfangBroodEntity extends AbstractBeastEntity {
         this.setDeltaMovement(Vec3.ZERO);
         this.getNavigation().stop();
         Player below = this.level().getNearestPlayer(this.getX(), this.getY() - 3, this.getZ(),
-                BeastRules.BROOD_DROP_RADIUS + 3, p -> !p.isCreative() && !p.isSpectator()
+                BeastRules.BROOD_DROP_RADIUS + 3, p -> net.minecraft.world.entity.EntitySelector.NO_CREATIVE_OR_SPECTATOR.test(p)
                         && p.getY() < this.getY()
                         && Math.hypot(p.getX() - this.getX(), p.getZ() - this.getZ()) < BeastRules.BROOD_DROP_RADIUS);
         if (below != null || this.hurtTime > 0) drop(below);
