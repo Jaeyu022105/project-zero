@@ -11,6 +11,7 @@ public final class ClientConfig {
     public static final ForgeConfigSpec.BooleanValue HIT_FLASH;
     public static final ForgeConfigSpec.BooleanValue GORE;
     public static final ForgeConfigSpec.BooleanValue DOUBLE_TAP_DODGE;
+    public static final ForgeConfigSpec.BooleanValue LOCK_ON;
     public static final ForgeConfigSpec.BooleanValue FALLING_LEAVES;
     public static final ForgeConfigSpec.BooleanValue FIREFLIES;
     public static final ForgeConfigSpec.BooleanValue REALISTIC_CLOUDS;
@@ -70,6 +71,9 @@ public final class ClientConfig {
                 .define("gore", true);
         DOUBLE_TAP_DODGE = b.comment("Double-tap a movement key (W/A/S/D) to dodge roll in that direction.")
                 .define("doubleTapDodge", false);
+        LOCK_ON = b.comment("Souls-style target lock-on: the lock-on key (default Y) locks your view onto the enemy nearest",
+                        "the crosshair and releases it on a second press. Off turns the feature off entirely.")
+                .define("lockOn", true);
         b.pop();
         b.push("ambience");
         FALLING_LEAVES = b.comment("Leaves drift down from trees (and some get pulled into open gates).")

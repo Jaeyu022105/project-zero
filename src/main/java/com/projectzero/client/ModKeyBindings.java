@@ -122,6 +122,13 @@ public final class ModKeyBindings {
             GLFW.GLFW_KEY_LEFT_ALT,
             CATEGORY);
 
+    /** Souls-style target lock-on: press to lock onto an enemy, press again to let go (§26a). */
+    public static final KeyMapping LOCK_ON = new KeyMapping(
+            "key." + ProjectZero.MOD_ID + ".lock_on",
+            InputConstants.Type.KEYSYM,
+            GLFW.GLFW_KEY_Y,
+            CATEGORY);
+
     /** Folds the objective lines under the minimap to an icon, or opens them (owner 2026-12-19). */
     public static final KeyMapping TOGGLE_QUEST_TRACKER = new KeyMapping(
             "key." + ProjectZero.MOD_ID + ".quest_tracker",
@@ -152,6 +159,7 @@ public final class ModKeyBindings {
             event.register(TOME);
             event.register(GUARD);
             event.register(DODGE);
+            event.register(LOCK_ON);
             event.register(TOGGLE_NAMEPLATES);
             event.register(TOGGLE_QUEST_TRACKER);
             event.register(MOUNT_FIREBALL);
@@ -169,6 +177,9 @@ public final class ModKeyBindings {
             Minecraft mc = Minecraft.getInstance();
             while (DODGE.consumeClick()) {
                 ClientDodgeHandler.triggerFromKey();
+            }
+            while (LOCK_ON.consumeClick()) {
+                if (mc.player != null && mc.screen == null) ClientLockOn.toggle();
             }
             while (OPEN_STATUS.consumeClick()) {
                 if (mc.player != null && mc.screen == null) {
