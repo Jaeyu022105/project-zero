@@ -1,0 +1,26 @@
+{
+  "windup": 20,
+  "signal": 8,
+  "strike": 3,
+  "end_pose": 6,
+  "recover": 30,
+  "reach": 12.0,
+  "arc": 40,
+  "damage": 1.1,
+  "poise_damage": 10.0,
+  "knockback": 0.4,
+  "parryable": false,
+  "ground_only": false,
+  "lunge": 0.0,
+  "min_range": 4.0,
+  "max_range": 12.0,
+  "weight": 12,
+  "cooldown": 80,
+  "min_phase": 2,
+  "sounds": {
+    "windup": "minecraft:entity.ender_dragon.growl",
+    "signal": "minecraft:block.portal.trigger",
+    "strike": "minecraft:entity.ender_dragon.shoot",
+    "impact": "minecraft:entity.player.hurt_on_fire"
+  }
+}

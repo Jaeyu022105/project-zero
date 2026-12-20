@@ -1,0 +1,26 @@
+{
+  "windup": 10,
+  "signal": 6,
+  "strike": 2,
+  "end_pose": 8,
+  "recover": 34,
+  "reach": 8.0,
+  "arc": 50,
+  "damage": 1.5,
+  "poise_damage": 24.0,
+  "knockback": 1.2,
+  "parryable": true,
+  "ground_only": false,
+  "lunge": 0.6,
+  "min_range": 0.0,
+  "max_range": 9.2,
+  "weight": 0,
+  "cooldown": 0,
+  "min_phase": 2,
+  "sounds": {
+    "windup": "minecraft:entity.ravager.roar",
+    "signal": "minecraft:entity.ravager.step",
+    "strike": "minecraft:entity.generic.explode",
+    "impact": "minecraft:block.deepslate.break"
+  }
+}

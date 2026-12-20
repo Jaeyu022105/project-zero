@@ -1016,7 +1016,7 @@ public final class GateDungeonArena {
                             ? com.projectzero.registry.ModEntities.RIFT_MAGUS.get()
                             : com.projectzero.registry.ModEntities.RIFTBOUND_SENTINEL.get();
                     case E, D, C -> com.projectzero.registry.ModEntities.RIFTBOUND_SENTINEL.get();
-                    case A, S -> EntityType.WITHER_SKELETON;
+                    case A, S -> com.projectzero.registry.ModEntities.RUINHORN.get();
                 };
         Mob boss = bossType.create(level);
         if (boss == null) return null;

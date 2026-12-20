@@ -72,6 +72,7 @@ public final class MaterialRules {
             List.of(new PartDrop(ModMaterials.SCAVENGER_TALON, SCAVENGER_TALON_CHANCE));
     private static final List<PartDrop> SENTINEL_DROPS =
             List.of(new PartDrop(ModMaterials.SENTINEL_CRYSTAL_PLATE, SENTINEL_CRYSTAL_PLATE_CHANCE));
+    private static final List<PartDrop> RUINHORN_DROPS = List.of(new PartDrop(ModMaterials.RUINHORN_HORN, 0.9F));
     private static final List<PartDrop> GOBLIN_COMMON_DROPS =
             List.of(new PartDrop(ModMaterials.GOBLIN_EAR, GOBLIN_EAR_CHANCE));
     private static final List<PartDrop> GOBLIN_HEXER_DROPS = List.of(
@@ -164,6 +165,7 @@ public final class MaterialRules {
                 Map.entry(ModMaterials.ROTTEN_SINEW.get(), 3),
                 Map.entry(ModMaterials.SCAVENGER_TALON.get(), 8),
                 Map.entry(ModMaterials.SENTINEL_CRYSTAL_PLATE.get(), 45),
+                Map.entry(ModMaterials.RUINHORN_HORN.get(), 120),
                 Map.entry(ModMaterials.GOBLIN_EAR.get(), 3),
                 Map.entry(ModMaterials.HEXERS_CHARM.get(), 12),
                 Map.entry(ModMaterials.TOTEM_SHARD.get(), 10),
@@ -218,6 +220,7 @@ public final class MaterialRules {
     public static List<PartDrop> partDrops(EntityType<?> type) {
         if (type == com.projectzero.registry.ModEntities.RIFT_SCAVENGER.get()) return SCAVENGER_DROPS;
         if (type == com.projectzero.registry.ModEntities.RIFTBOUND_SENTINEL.get()) return SENTINEL_DROPS;
+        if (type == com.projectzero.registry.ModEntities.RUINHORN.get()) return RUINHORN_DROPS;
         if (type == com.projectzero.registry.ModEntities.GOBLIN_HEXER.get()) return GOBLIN_HEXER_DROPS;
         if (type == com.projectzero.registry.ModEntities.GOBLIN_CUTTER.get()
                 || type == com.projectzero.registry.ModEntities.GOBLIN_SLINGER.get()

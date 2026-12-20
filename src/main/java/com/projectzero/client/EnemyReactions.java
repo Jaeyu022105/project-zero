@@ -55,6 +55,7 @@ public final class EnemyReactions {
     public static Blood bloodOf(Entity e) {
         // TODO(claude-art): give Riftbound Sentinel its own crystal-tinted stone chip blood color if desired.
         if (e instanceof com.projectzero.mobs.sentinel.RiftboundSentinelEntity) return Blood.STONE;
+        if (e instanceof com.projectzero.mobs.ruinhorn.RuinhornEntity) return Blood.VOID;
         if (e instanceof com.projectzero.mobs.giant.MonolithGiantEntity
                 || e instanceof com.projectzero.mobs.giant.SkyridgeColossusEntity) return Blood.STONE;
         if (e instanceof com.projectzero.mobs.scavenger.RiftScavengerEntity) return Blood.VOID;

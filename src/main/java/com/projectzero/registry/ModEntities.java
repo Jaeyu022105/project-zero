@@ -112,6 +112,14 @@ public final class ModEntities {
                             .clientTrackingRange(10)
                             .build("riftbound_sentinel"));
 
+    public static final RegistryObject<EntityType<com.projectzero.mobs.ruinhorn.RuinhornEntity>> RUINHORN =
+            ENTITIES.register("ruinhorn",
+                    () -> EntityType.Builder.<com.projectzero.mobs.ruinhorn.RuinhornEntity>of(
+                                    com.projectzero.mobs.ruinhorn.RuinhornEntity::new, MobCategory.MONSTER)
+                            .sized(com.projectzero.mobs.ruinhorn.RuinhornRules.HITBOX_WIDTH, com.projectzero.mobs.ruinhorn.RuinhornRules.HITBOX_HEIGHT)
+                            .clientTrackingRange(12)
+                            .build("ruinhorn"));
+
     public static final RegistryObject<EntityType<RiftScavengerEntity>> RIFT_SCAVENGER =
             ENTITIES.register("rift_scavenger",
                     () -> EntityType.Builder.<RiftScavengerEntity>of(RiftScavengerEntity::new, MobCategory.MONSTER)
@@ -804,6 +812,7 @@ public final class ModEntities {
         event.put(ASSOCIATION_APPRAISER.get(), attrs);
         event.put(ASSOCIATION_LOUNGE_HUNTER.get(), attrs);
         event.put(RIFTBOUND_SENTINEL.get(), RiftboundSentinelEntity.createAttributes().build());
+        event.put(RUINHORN.get(), com.projectzero.mobs.ruinhorn.RuinhornEntity.createAttributes().build());
         event.put(RIFT_SCAVENGER.get(), RiftScavengerEntity.createAttributes().build());
         event.put(GOBLIN_CUTTER.get(), GoblinCutterEntity.createAttributes().build());
         event.put(GOBLIN_SLINGER.get(), GoblinSlingerEntity.createAttributes().build());

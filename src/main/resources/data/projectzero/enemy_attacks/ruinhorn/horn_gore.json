@@ -1,0 +1,26 @@
+{
+  "windup": 14,
+  "signal": 6,
+  "strike": 2,
+  "end_pose": 6,
+  "recover": 22,
+  "reach": 8.5,
+  "arc": 75,
+  "damage": 1.0,
+  "poise_damage": 14.0,
+  "knockback": 0.9,
+  "parryable": true,
+  "ground_only": false,
+  "lunge": 0.6,
+  "min_range": 0.0,
+  "max_range": 9.2,
+  "weight": 22,
+  "cooldown": 40,
+  "min_phase": 1,
+  "sounds": {
+    "windup": "minecraft:entity.ravager.ambient",
+    "signal": "minecraft:entity.hoglin.angry",
+    "strike": "minecraft:entity.player.attack.sweep",
+    "impact": "minecraft:entity.ravager.attack"
+  }
+}
