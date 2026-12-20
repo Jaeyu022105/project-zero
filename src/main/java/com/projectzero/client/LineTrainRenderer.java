@@ -159,46 +159,61 @@ public class LineTrainRenderer extends EntityRenderer<LineTrainEntity> {
         double ey = Mth.lerp(partialTick, e.yo, e.getY());
         double ez = Mth.lerp(partialTick, e.zo, e.getZ());
 
-        // one place and turn per consist column (x): every block of a column shares it
+        // One place and turn per consist column (x): every block of a column shares it. Each cell's pose and light
+        // are worked out once here and reused for every render type it draws in (they used to be redone per type,
+        // with a new rotation and a boxed light lookup for every block every frame).
         Map<Integer, double[]> cols = new HashMap<>();
-        Map<Long, Integer> light = new HashMap<>();
         Set<RenderType> types = new LinkedHashSet<>();
         for (Cell cm : mesh) {
             types.addAll(cm.quads.keySet());
             cols.computeIfAbsent(cm.x, x -> LineTrainEntity.place(p, head, x, 0, 2));
         }
+        int n = mesh.size();
+        PoseStack.Pose[] poses = new PoseStack.Pose[n];
+        int[] lights = new int[n];
+        it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap light = new it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap();
+        light.defaultReturnValue(Integer.MIN_VALUE);
+        BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
         Quaternionf spin = new Quaternionf().rotateAxis((float) head, 0.0F, 0.0F, 1.0F);
+        Quaternionf turn = new Quaternionf();
+        for (int k = 0; k < n; k++) {
+            Cell cm = mesh.get(k);
+            double[] col = cols.get(cm.x);
+            double a = col[3];
+            // the rotation below also carries this cell sideways to its row; the light is read there
+            double side = cm.z - 2.0;
+            at.set(Mth.floor(col[0] + Math.sin(a) * side), Mth.floor(col[1] + cm.y + 0.5), Mth.floor(col[2] + Math.cos(a) * side));
+            long key = at.asLong();
+            int lc = light.get(key);
+            if (lc == Integer.MIN_VALUE) {
+                lc = LevelRenderer.getLightColor(e.level(), at);
+                light.put(key, lc);
+            }
+            lights[k] = lc;
+            pose.pushPose();
+            pose.translate(col[0] - ex, col[1] - ey, col[2] - ez);
+            // into the consist's frame: forward is -x, left is +z, this column's centre line at the origin
+            pose.mulPose(turn.identity().rotateY((float) a));
+            float bx = -0.5F, by = cm.y, bz = (float) (side - 0.5);
+            if (cm.wheel) {
+                float cx = cm.wx - cm.x - 0.5F, cy = cm.wy, cz = cm.wz - 2.5F;
+                pose.translate(cx, cy, cz);
+                pose.mulPose(spin);
+                pose.translate(bx - cx, by - cy, bz - cz);
+            } else {
+                pose.translate(bx, by, bz);
+            }
+            poses[k] = pose.last().copy();
+            pose.popPose();
+        }
         for (RenderType rt : types) {
             VertexConsumer vc = buffers.getBuffer(rt);
-            for (Cell cm : mesh) {
-                List<Q> qs = cm.quads.get(rt);
+            for (int k = 0; k < n; k++) {
+                List<Q> qs = mesh.get(k).quads.get(rt);
                 if (qs == null) continue;
-                double[] col = cols.get(cm.x);
-                double a = col[3];
-                // the rotation below also carries this cell sideways to its row; the light is read there
-                double side = cm.z - 2.0;
-                BlockPos at = BlockPos.containing(col[0] + Math.sin(a) * side, col[1] + cm.y + 0.5, col[2] + Math.cos(a) * side);
-                Integer lc = light.get(at.asLong());
-                if (lc == null) {
-                    lc = LevelRenderer.getLightColor(e.level(), at);
-                    light.put(at.asLong(), lc);
-                }
-                pose.pushPose();
-                pose.translate(col[0] - ex, col[1] - ey, col[2] - ez);
-                // into the consist's frame: forward is -x, left is +z, this column's centre line at the origin
-                pose.mulPose(new Quaternionf().rotateY((float) a));
-                float bx = -0.5F, by = cm.y, bz = (float) (side - 0.5);
-                if (cm.wheel) {
-                    float cx = cm.wx - cm.x - 0.5F, cy = cm.wy, cz = cm.wz - 2.5F;
-                    pose.translate(cx, cy, cz);
-                    pose.mulPose(spin);
-                    pose.translate(bx - cx, by - cy, bz - cz);
-                } else {
-                    pose.translate(bx, by, bz);
-                }
-                PoseStack.Pose pp = pose.last();
+                PoseStack.Pose pp = poses[k];
+                int lc = lights[k];
                 for (Q q : qs) vc.putBulkData(pp, q.quad(), q.r(), q.g(), q.b(), 1.0F, lc, OverlayTexture.NO_OVERLAY);
-                pose.popPose();
             }
         }
         super.render(e, yaw, partialTick, pose, buffers, packedLight);

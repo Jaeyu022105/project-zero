@@ -51,7 +51,7 @@ public final class SkyVolume {
     /** CPU copy of the noise texture (r, g, b, a planes, 0..1) so the white-out test matches the shader. */
     private static float[][] planes;
     private static final int N = 256;
-    private static RenderTarget depthCopy;
+    private static final Matrix4f INV_PROJ = new Matrix4f(), INV_VIEW = new Matrix4f();
 
     @SubscribeEvent
     public static void onRegisterShaders(RegisterShadersEvent event) {
@@ -80,11 +80,8 @@ public final class SkyVolume {
         SkyState.update(level, partial, cam);
         ensureNoise();
         RenderTarget main = mc.getMainRenderTarget();
-        if (depthCopy == null || depthCopy.width != main.width || depthCopy.height != main.height) {
-            if (depthCopy != null) depthCopy.destroyBuffers();
-            depthCopy = new TextureTarget(main.width, main.height, true, Minecraft.ON_OSX);
-        }
-        depthCopy.copyDepthFrom(main);
+        // The march draws into its own half-size target, so it can read the main depth buffer directly: no
+        // full-screen depth copy each frame (the blit back into main never reads depth).
         // The march runs at half resolution, then a soft blit spreads it over the screen.
         int hw = Math.max(1, main.width / 2), hh = Math.max(1, main.height / 2);
         if (half == null || half.width != hw || half.height != hh) {
@@ -100,12 +97,12 @@ public final class SkyVolume {
         float[] fog = RenderSystem.getShaderFogColor();
         Vec3 sky = level.getSkyColor(cam, partial);
 
-        Matrix4f invProj = new Matrix4f(RenderSystem.getProjectionMatrix()).invert();
-        Matrix4f invView = new Matrix4f(view).invert();
+        Matrix4f invProj = INV_PROJ.set(RenderSystem.getProjectionMatrix()).invert();
+        Matrix4f invView = INV_VIEW.set(view).invert();
         float ox = (float) wrap(cam.x - SkyState.windOffX), oz = (float) wrap(cam.z - SkyState.windOffZ);
         float haze = Math.max(mc.options.getEffectiveRenderDistance() * 16F, 96F);
 
-        shader.setSampler("DepthSampler", depthCopy.getDepthTextureId());
+        shader.setSampler("DepthSampler", main.getDepthTextureId());
         shader.setSampler("NoiseSampler", noise.getId());
         shader.safeGetUniform("InvProj").set(invProj);
         shader.safeGetUniform("InvView").set(invView);

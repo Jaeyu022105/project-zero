@@ -60,8 +60,11 @@ float coverage(vec2 xz) {
     return clamp((n - cover) / 0.11, 0.0, 1.0);
 }
 
-/** Cumulus and rain-deck density; h01 is the height inside the cloud (0 base, 1 top). */
-float cumulus(vec3 p, out float h01) {
+/**
+ * Cumulus and rain-deck density; h01 is the height inside the cloud (0 base, 1 top). d is coverage(p.xz),
+ * worked out once by the caller (the march already needs it to skip empty sky).
+ */
+float cumulus(vec3 p, float d, out float h01) {
     float base = Cloud.y;
     h01 = 0.0;
     float deck = 0.0;
@@ -74,7 +77,6 @@ float cumulus(vec3 p, out float h01) {
             h01 = dh * 0.2;
         }
     }
-    float d = coverage(p.xz);
     if (d < 0.01) return deck;
     float tall = sstep(0.33, 0.72, tex(p.xz / 8192.0 + drift * 0.5).a);
     float top = base + Cloud.z * d * (0.22 + 1.15 * tall) + 8.0;
@@ -83,6 +85,9 @@ float cumulus(vec3 p, out float h01) {
     // Flat bases, round tops: the envelope narrows as it climbs, so heaps get domes.
     float env = sstep(0.0, 0.08, h) * sstep(1.0, 0.5 - 0.3 * d, h);
     float shape = d * env;
+    // The fine detail only ever takes density away (n >= 0), so where the shape alone cannot reach above zero
+    // the result is 0 whatever it is: skip its six texture reads. Same picture, less work at cloud edges.
+    if (shape * 1.7 - 0.04 <= 0.0) return deck;
     float n = detail(p * 0.25 + 3.0) * 0.45 + detail(p) * 0.35 + detail(p * 2.0 + 17.0) * 0.2;
     float dens = clamp(shape * 1.7 - n * (0.6 + 0.25 * h) * (1.0 - 0.25 * d) - 0.04, 0.0, 1.0);
     if (dens > deck) h01 = h;
@@ -172,8 +177,17 @@ void march(float y0, float y1, int kind, float maxSteps) {
         if (i >= n || trans < 0.02) break;
         vec3 p = cam + rd * t;
         float h = 0.5;
-        if (kind == 0 && coverage(p.xz) < 0.01 && Cloud.w < 0.02) { t += dt * 2.0; i += 1.0; continue; }
-        float d = kind == 0 ? cumulus(p, h) : kind == 1 ? sea(p) : alto(p);
+        float cov = 0.0;
+        if (kind == 0) {
+            cov = coverage(p.xz);
+            if (cov < 0.01) {
+                if (Cloud.w < 0.02) { t += dt * 2.0; i += 1.0; continue; }
+                // Rain: empty sky outside the deck's band has nothing to add; skip it without changing the steps.
+                float dh = (p.y - Cloud.y) / 14.0;
+                if (dh <= 0.0 || dh >= 1.0) { t += dt; continue; }
+            }
+        }
+        float d = kind == 0 ? cumulus(p, cov, h) : kind == 1 ? sea(p) : alto(p);
         if (d > 0.003) {
             float l = kind == 0 ? lightTo(p) : 0.75 + 0.25 * h;
             float powder = 1.0 - exp(-d * 4.0);

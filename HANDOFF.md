@@ -7197,3 +7197,15 @@ Russell's Tier 2 screenshot: a stair beside a fence-and-pressure-plate "table" d
 - Also seen: "Rail network: no market town in reach of the spawn town, no line laid" on seed 42 (the continent spacing problem).
 
 **Not verified:** models, textures and animations in a game client.
+
+### Session Log — 2026-12-20 (Claude on Jaime's PC: lighter rendering, nothing cut)
+Owner ask: rendering shouldn't take so long or tax the PC, without sacrificing anything. Every change below draws the same picture; only work that could not change the result was removed.
+- `shaders/core/sky_volume.fsh` (the volumetric clouds, the biggest per-frame GPU cost): cumulus coverage is read once per march step instead of twice; the six fine-detail texture reads are skipped where the cloud shape alone already gives zero density (detail only subtracts); in rain, empty sky outside the deck band is skipped without changing the step pattern.
+- `client/sky/SkyVolume`: no more full-screen depth copy each frame. The march draws into its own half-size target, so it reads the main depth texture directly (the blit back never reads depth). Inverse matrices reuse two fields instead of allocating per frame.
+- `client/LineTrainRenderer`: each block's pose and light are worked out once per frame and reused for every render type, with a primitive light cache, instead of per render type with a new rotation and boxed lookups per block.
+- Looked at and left as is (already gated or cheap): client ambience ticks (leaves, fireflies, mist, geysers), minimap, nameplates (parse cached), NPC animation checks (interval-staggered), server level ticks (trains, stations, poise, towers, corruption). Worldgen town/civ/rail files were being edited by other sessions and were not touched; `TownZones.touchesTown` → `CivilizationSiteIndex` is the next worldgen place to profile.
+
+**Verification Executed**
+- `gradlew compileJava` (Java 21.0.7): passes.
+
+**Not verified:** in a game client (no frame-time measurements taken; the shader changes compile only at game start).
