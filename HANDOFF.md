@@ -7258,3 +7258,27 @@ Phase 3 continued (same thread as Ruinhorn and lock-on): the first continent wor
 **Remaining Recommendations**
 - Playtest in a client: chain attach points, attack reach against a player, the tether feel, and the Wargs' numbers.
 - The DESIGN-DOCUMENT §22c entry still reads as a plan; mark Varghast [Built] when the owner has seen it.
+
+## Session log 2026-12-20: town spacing doubled, town sites fixed, train reach (Claude on Jaime's PC)
+
+**Owner asks:** towns must not be close enough to walk between; they are reached by train. Spacing doubled ("I can travel 3000 blocks easily"); counts per continent stay (1 capital, 3 cities, ~8 market towns, ~25 frontier towns), so a continent is now ~20k blocks.
+
+**What was wrong:** on seed 42 almost no Tier 1-4 cell held a town. `/pz town sites` showed why: `isAllowedBiome` sampled y=68 first, which under raised land is a cave biome (lush caves, deep dark, dripstone), so most hill country failed; plains and forest at y 130-200 failed the y 128 cap; and a cell's single candidate chunk usually landed on salt flats, tsingy, elderwood, sea or a slope. Nearest market town from spawn was 12.7 km, so the spawn line was never laid.
+
+**Changes:**
+- Structure sets: frontier 192/128, market 320/192, city 480/320, capital 800/560 (exclusion zones stay 16, the vanilla maximum).
+- `SettlementPlanner.isAllowedBiome` reads the biome at the ground only. `TownRules.MAX_SURFACE_Y` 176. Town biome tag + old_growth_birch_forest, projectzero:baobab_savanna.
+- `CivilizationStructure.findCenter`: a Tier 2-4 town settles on the nearest good land up to 768/1,024/1,280 blocks from its start chunk (grid of 192 blocks, cheap biome look, then nine heights, then at most 3 full `scoreSite`s). Cities and capitals judge a 220-block core. Cached per cell; the structure, `CivilizationSiteIndex` (reach includes the shift) and `RailNetwork` all use it.
+- `RailNetwork`: parent search ring by ring with early stop; reach 13k/16k/24k. `TrainRules.LINE_SEARCH_RADIUS_CHUNKS` 2000.
+- New `/pz town sites <tier> [cells]` (writes `logs/pz_site_scan_t<tier>.txt`).
+
+**Tested (headless server, seed 42, fresh world, a clean copy of HEAD plus these files because the shared clone held another thread's half-written wave mobs):** boots, no mod exceptions, spawn town line laid (11,989 blocks). Nearest market town 8.9 km, city 22 km, capital 26 km.
+
+**Known cost:** the first rail region of a new world works out every line that could cross it: 133 s on a fresh world (was 30 s before; the first versions of this change took 550 s). Spawn prep is that much slower once per world. Follow-up: save worked-out sites in the world's saved data, or score sites more coarsely.
+
+**Trains and clouds playtest list for Jaime (both build; not checked in a client this session):**
+1. New world: ride from the spawn halt to the market town; the line should be laid and the ride should run through real land.
+2. At the market town, buy a ticket up to the city; check the ticket window finds it (cities are now ~20 km off).
+3. Watch a train arrive, stand and leave; express trains run through; trains vanish only inside tunnels.
+4. Clouds: clear, rain and thunder at dawn, noon, dusk and night; layers thin to thick; frame rate with the lighter cloud shader.
+

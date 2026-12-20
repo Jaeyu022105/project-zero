@@ -35,7 +35,8 @@ public final class CivilizationSiteIndex {
 
     /** Generous upper bound on chunk reach from a Tier 2–4 start chunk to any block/canopy in its plan. */
     public static int maxReachChunks(int tierNumber) {
-        return switch (tierNumber) {
+        // plus how far a town may settle from its cell's start chunk (CivilizationStructure.findCenter)
+        return CivilizationStructure.maxShiftChunks(tierNumber) + switch (tierNumber) {
             case 2 -> 16; // maxDiameter 350 -> r<=175 + 28 margin -> ~13 chunks
             case 3 -> 24; // maxDiameter 600 -> r<=300 + 28 margin -> ~21 chunks
             case 4 -> 42; // maxDiameter 900 -> r<=450 + 132 airport margin -> ~37 chunks
@@ -169,13 +170,13 @@ public final class CivilizationSiteIndex {
             int ocx = Math.floorDiv(o.x, spacing), ocz = Math.floorDiv(o.z, spacing);
             int maxR = maxChunks / spacing + 1;
             for (int r = 0; r <= maxR; r++) {
-                if (best != null && (r - 1) * spacing * 16.0 > bestD) break;
+                if (best != null && (r - 1) * spacing * 16.0 - CivilizationStructure.MAX_SHIFT_BLOCKS > bestD) break;
                 for (int dz = -r; dz <= r; dz++) {
                     for (int dx = -r; dx <= r; dx++) {
                         if (Math.max(Math.abs(dx), Math.abs(dz)) != r) continue;
                         ChunkPos cand = placement.getPotentialStructureChunk(levelSeed, (ocx + dx) * spacing, (ocz + dz) * spacing);
                         double cd = Math.hypot(cand.x - o.x, cand.z - o.z);
-                        if (cd > maxChunks || cd * 16.0 - 400 > bestD) continue;
+                        if (cd > maxChunks || cd * 16.0 - 400 - CivilizationStructure.MAX_SHIFT_BLOCKS > bestD) continue;
                         Optional<CivilizationStructure.EvaluatedSite> siteOpt = CivilizationStructure.evaluateSite(
                                 tierNumber, cand, worldSeed, generator, level, rs, civ.biomes());
                         if (siteOpt.isEmpty() || !filter.test(siteOpt.get().plan())) continue;
@@ -237,10 +238,16 @@ public final class CivilizationSiteIndex {
                     if (cheb <= VANILLA_STRUCTURE_REACH_CHUNKS || cheb > reach) {
                         continue;
                     }
-                    int x = cand.getMiddleBlockX();
-                    int z = cand.getMiddleBlockZ();
-                    if (Math.hypot(x, z) < CivilizationStructure.minOriginDist(tierNum)) continue;
                     if (CivilizationStructure.isKnownRejected(worldSeed, tierNum, cand)) continue;
+                    Optional<CivilizationStructure.SiteCenter> center =
+                            CivilizationStructure.cachedCenter(worldSeed, tierNum, cand);
+                    if (center == null) {
+                        hadUncached = true;
+                        continue;
+                    }
+                    if (center.isEmpty()) continue;
+                    int x = center.get().x();
+                    int z = center.get().z();
 
                     long townSeed = CivilizationStructure.townSeedFor(worldSeed, tierNum, cand);
                     SettlementPlan plan = SettlementPlanner.getCachedPlan(tierNum, x, z, townSeed);

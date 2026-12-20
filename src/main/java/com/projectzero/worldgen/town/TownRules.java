@@ -37,8 +37,11 @@ public final class TownRules {
     public static final int FLATNESS_MAX_DELTA = 6;
     /** Minimum Y above sea level for a dry inland frontier town. */
     public static final int MIN_SURFACE_Y = 63;
-    /** Maximum Y so towns never spawn on sky islands or mountain peaks. */
-    public static final int MAX_SURFACE_Y = 128;
+    /**
+     * Maximum Y so towns never spawn on sky islands or mountain peaks. Raised from 128 on 2026-12-20: the scaled-up
+     * terrain lifts much of the plains, forest and savanna to y 130-170, and seed 42 had almost no town sites left.
+     */
+    public static final int MAX_SURFACE_Y = 176;
 
     /** Number of shabby starter sheds per Frontier Town. */
     public static final int SHED_COUNT = 3;

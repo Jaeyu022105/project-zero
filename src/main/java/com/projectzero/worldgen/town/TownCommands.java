@@ -65,7 +65,31 @@ public final class TownCommands {
                         .then(Commands.literal("shed")
                                 .executes(ctx -> tpShed(ctx.getSource())))
                         .then(Commands.literal("audit")
-                                .executes(ctx -> auditBuildings(ctx.getSource())))));
+                                .executes(ctx -> auditBuildings(ctx.getSource())))
+                        .then(Commands.literal("sites")
+                                .then(Commands.argument("tier", IntegerArgumentType.integer(1, 4))
+                                        .executes(ctx -> scanSites(ctx.getSource(), IntegerArgumentType.getInteger(ctx, "tier"), 3))
+                                        .then(Commands.argument("cells", IntegerArgumentType.integer(1, 12))
+                                                .executes(ctx -> scanSites(ctx.getSource(),
+                                                        IntegerArgumentType.getInteger(ctx, "tier"),
+                                                        IntegerArgumentType.getInteger(ctx, "cells"))))))));
+    }
+
+    /** Which placement cells near the origin hold a town of this tier, and why the rest do not (logs/pz_site_scan_t*.txt). */
+    private static int scanSites(CommandSourceStack src, int tierNum, int cells) {
+        long t0 = System.currentTimeMillis();
+        com.projectzero.worldgen.civ.CivSiteScan.Result r = com.projectzero.worldgen.civ.CivSiteScan.run(src.getLevel(), tierNum, cells);
+        Path file = Path.of("logs", "pz_site_scan_t" + tierNum + ".txt");
+        try {
+            Files.createDirectories(file.getParent());
+            Files.write(file, r.lines(), StandardCharsets.UTF_8);
+        } catch (java.io.IOException e) {
+            ProjectZero.LOGGER.warn("Could not write {}", file, e);
+        }
+        long ms = System.currentTimeMillis() - t0;
+        src.sendSuccess(() -> Component.literal("Tier " + tierNum + ": " + r.towns() + " towns in " + r.cells()
+                + " cells (" + ms + " ms), see " + file), false);
+        return r.towns();
     }
 
     private static int planTown(CommandSourceStack src, int tierNum) {

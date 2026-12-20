@@ -7,8 +7,8 @@
   ],
   "placement": {
     "type": "minecraft:random_spread",
-    "spacing": 400,
-    "separation": 280,
+    "spacing": 800,
+    "separation": 560,
     "salt": 612839471,
     "exclusion_zone": {
       "other_set": "projectzero:city",

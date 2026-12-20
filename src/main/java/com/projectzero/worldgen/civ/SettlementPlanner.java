@@ -107,13 +107,10 @@ public final class SettlementPlanner {
 
             @Override
             public boolean isAllowedBiome(int x, int z) {
-                Holder<Biome> b = gen.getBiomeSource().getNoiseBiome(
-                        QuartPos.fromBlock(x), QuartPos.fromBlock(68), QuartPos.fromBlock(z), rs.sampler());
-                if (!FrontierTownStructure.isAllowedTemperateBiome(b)) return false;
-                // Biomes are 3D: on raised land the biome at y=68 can be a different one from the surface's
-                // (owner playtest 2026-12-18: Alderbrook stood among tsingy needles, likely this). Check the real surface too.
-                int surf = surfaceY(x, z);
-                if (Math.abs(surf - 68) < 8) return true;
+                // The biome at the ground itself. Biomes are 3D: sampling a fixed y=68 hit cave biomes (lush caves,
+                // deep dark, dripstone) under raised land and rejected most hill country, and on high ground it could
+                // read a different surface biome (owner playtest 2026-12-18: Alderbrook stood among tsingy needles).
+                int surf = Math.max(surfaceY(x, z), SEA_LEVEL);
                 Holder<Biome> top = gen.getBiomeSource().getNoiseBiome(
                         QuartPos.fromBlock(x), QuartPos.fromBlock(surf + 1), QuartPos.fromBlock(z), rs.sampler());
                 return FrontierTownStructure.isAllowedTemperateBiome(top);

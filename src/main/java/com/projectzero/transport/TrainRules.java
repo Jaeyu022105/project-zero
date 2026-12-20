@@ -42,7 +42,7 @@ public final class TrainRules {
     /** Maximum radius (blocks) around a station to search for an active ticket window or gate. */
     public static final int STATION_INTERACT_RADIUS = 28;
     /** Chunk search radius (chunks) for {@code findNearestMapStructure} when resolving up/down lines. */
-    public static final int LINE_SEARCH_RADIUS_CHUNKS = 800;   // most placement cells are sea or rough ground, so the next town up is often 10+ km off
+    public static final int LINE_SEARCH_RADIUS_CHUNKS = 2000;  // towns stay far apart (reached by train; cells 3k-12.8k blocks) and many cells are sea or rough ground: the next town up can be 20-30 km off
 
     // ---- Carriage capacities ----
 

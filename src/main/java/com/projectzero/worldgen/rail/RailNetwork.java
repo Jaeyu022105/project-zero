@@ -54,9 +54,14 @@ public final class RailNetwork {
         return switch (tier) {
             // Long enough to reach the town the ticket window sells (most cells hold no town, so the next one up is
             // often 5-10 km off); a halt whose line never left the town looked like a dead end (owner 2026-12-19).
-            case 1 -> 9000;
-            case 2 -> 11000;
-            default -> 13000;
+            // Raised 2026-12-20: towns stay far apart by design (reached by train, not on foot), and in rough or exotic
+            // country the next town up can be 10+ km off; a line must still reach it.
+            // Town spacing doubled the same day (owner: 3,000 blocks is an easy walk), so these are about 2.5 cells
+            // of the parent tier (3k/5k/7.7k/12.8k-block cells for Tiers 1-4), kept as short as that allows: every
+            // region of new land works out all lines that could cross it, and longer reach scores many more sites.
+            case 1 -> 13000;
+            case 2 -> 16000;
+            default -> 24000;
         };
     }
 
@@ -116,12 +121,12 @@ public final class RailNetwork {
             long seed = level.getChunkSource().getGeneratorState().getLevelSeed();
             int spacing = g.placement().spacing();
             ChunkPos cp = g.placement().getPotentialStructureChunk(seed, cellX * spacing, cellZ * spacing);
-            int x = cp.getMiddleBlockX(), z = cp.getMiddleBlockZ();
             CivilizationTier tier = CivilizationTierRegistry.tier(g.tier());
-            boolean ok = tier.implemented() && (g.tier() == 1 || Math.hypot(x, z) >= CivilizationStructure.minOriginDist(g.tier()));
-            if (ok) {
-                ChunkGenerator gen = level.getChunkSource().getGenerator();
-                RandomState rs = level.getChunkSource().randomState();
+            ChunkGenerator gen = level.getChunkSource().getGenerator();
+            RandomState rs = level.getChunkSource().randomState();
+            int x = cp.getMiddleBlockX(), z = cp.getMiddleBlockZ();
+            boolean ok = tier.implemented();
+            if (ok && g.tier() == 1) {
                 SettlementPlanner.SiteScore score = SettlementPlanner.scoreSite(
                         SettlementPlanner.fromGenerator(gen, level, rs), x, z, tier.maxDiameter() / 2);
                 ok = score.suitable();
@@ -130,8 +135,17 @@ public final class RailNetwork {
                             QuartPos.fromBlock(score.centerY()), QuartPos.fromBlock(z), rs.sampler());
                     ok = g.biomes().contains(b);
                 }
-                if (ok) t = Optional.of(new Town(g.tier(), x, z, tier.maxDiameter() / 2 + 24, "t" + key));
+            } else if (ok) {
+                // Same settled centre the structure itself uses (it may sit off the cell's start chunk)
+                Optional<CivilizationStructure.SiteCenter> c = CivilizationStructure.findCenter(
+                        g.tier(), cp, seed, gen, level, rs, g.biomes());
+                ok = c.isPresent();
+                if (ok) {
+                    x = c.get().x();
+                    z = c.get().z();
+                }
             }
+            if (ok) t = Optional.of(new Town(g.tier(), x, z, tier.maxDiameter() / 2 + 24, "t" + key));
         } catch (RuntimeException e) {
             ProjectZero.LOGGER.warn("Rail network: site check failed for {}", key, e);
         }
@@ -147,14 +161,21 @@ public final class RailNetwork {
         int ocx = Math.floorDiv(x, spacing), ocz = Math.floorDiv(z, spacing);
         Town best = null;
         double bestD = maxDist;
-        for (int dz = -r; dz <= r; dz++) {
-            for (int dx = -r; dx <= r; dx++) {
-                Optional<Town> t = site(level, g, ocx + dx, ocz + dz);
-                if (t.isEmpty()) continue;
-                double d = Math.hypot(t.get().x() - x, t.get().z() - z);
-                if (d < bestD) {
-                    bestD = d;
-                    best = t.get();
+        // Ring by ring outward, so a near town ends the search before the far cells are scored: each cell's site
+        // search costs real noise sampling, and most lines find their town in the first two rings.
+        for (int ring = 0; ring <= r; ring++) {
+            // Every town of this ring lies at least (ring - 1) cells away, less how far a town may settle off its cell.
+            if (best != null && (ring - 1) * (double) spacing - CivilizationStructure.MAX_SHIFT_BLOCKS > bestD) break;
+            for (int dz = -ring; dz <= ring; dz++) {
+                for (int dx = -ring; dx <= ring; dx++) {
+                    if (Math.max(Math.abs(dx), Math.abs(dz)) != ring) continue;
+                    Optional<Town> t = site(level, g, ocx + dx, ocz + dz);
+                    if (t.isEmpty()) continue;
+                    double d = Math.hypot(t.get().x() - x, t.get().z() - z);
+                    if (d < bestD) {
+                        bestD = d;
+                        best = t.get();
+                    }
                 }
             }
         }
