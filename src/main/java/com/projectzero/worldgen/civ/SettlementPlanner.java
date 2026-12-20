@@ -246,6 +246,90 @@ public final class SettlementPlanner {
         return new SiteScore(score, suitable, hasWater, cy, avgSlope);
     }
 
+    /**
+     * Walkable routes out (of {@link #ESCAPE_DIRECTIONS}) the spawn town needs, spread round at least a quarter turn.
+     * The spawn town once sat in a cliff-walled valley whose only way on was a dead-end rail tunnel (owner playtest
+     * 2026-12-19). Only the spawn search enforces it: a probe of seed 42 found most land within 1,600 blocks has
+     * fewer, so worldgen towns would mostly vanish under a hard rule.
+     */
+    public static final int MIN_ESCAPES = 3;
+    private static final int ESCAPE_DIRECTIONS = 16;
+    /** Blocks walked per probe step and the most the ground may rise or fall in one (1 in 1: a stepped hill a player can jump up). */
+    private static final int ESCAPE_STEP = 4;
+    private static final int ESCAPE_MAX_RISE = 4;
+
+    /**
+     * Counts directions in which a player can walk from the town centre out past its edge ({@code radius} + 64)
+     * without meeting a cliff, wiggling up to 35 degrees either side of the heading to follow the easiest ground.
+     * Water counts as passable (a player swims). Stops as soon as {@link #MIN_ESCAPES} routes spread round at least
+     * 90 degrees are found (three paths out the same gap are one way out, and count as one short of the minimum).
+     */
+    public static int walkableEscapes(TerrainSampler sampler, int cx, int cz, int radius) {
+        int outTo = radius + 64;
+        // Spread-out order (0, 120, 240 degrees first, then the gaps) so a good site proves itself in a few rays.
+        int[] order = {0, 5, 11, 3, 8, 13, 1, 6, 10, 14, 2, 7, 12, 4, 9, 15};
+        List<Double> ok = new ArrayList<>();
+        for (int i = 0; i < order.length; i++) {
+            double heading = Math.PI * 2.0 * order[i] / ESCAPE_DIRECTIONS;
+            if (walkOut(sampler, cx, cz, heading, outTo)) {
+                ok.add(heading);
+                if (ok.size() >= MIN_ESCAPES && spread(ok) >= Math.PI / 2 - 1e-6) return ok.size();
+            }
+            // Not enough rays left to reach the minimum: stop early.
+            if (ok.size() + (order.length - 1 - i) < MIN_ESCAPES) break;
+        }
+        if (ok.size() >= MIN_ESCAPES && spread(ok) < Math.PI / 2 - 1e-6) return MIN_ESCAPES - 1;
+        return ok.size();
+    }
+
+    private static double spread(List<Double> headings) {
+        double best = 0;
+        for (double a : headings) {
+            for (double b : headings) {
+                double d = Math.abs(a - b);
+                best = Math.max(best, Math.min(d, Math.PI * 2 - d));
+            }
+        }
+        return best;
+    }
+
+    private static boolean walkOut(TerrainSampler sampler, int cx, int cz, double heading, int outTo) {
+        double x = cx, z = cz, dir = heading;
+        int h = sampler.surfaceY(cx, cz);
+        double travelled = 0;
+        int guard = 0;
+        while (travelled < outTo && guard++ < 200) {
+            double bestDir = Double.NaN;
+            int bestRise = Integer.MAX_VALUE, bestH = h;
+            boolean bestWet = false;
+            for (double turn : new double[]{0.0, 0.45, -0.45}) {
+                double nd = dir + turn;
+                // Never wander more than 35 degrees off the heading, or the route curls back into the valley.
+                double off = Math.atan2(Math.sin(nd - heading), Math.cos(nd - heading));
+                if (Math.abs(off) > 0.62) continue;
+                if (turn != 0.0 && bestRise <= 1) break;   // straight on is easy enough: skip the side probes
+                int nx = (int) Math.round(x + Math.cos(nd) * ESCAPE_STEP);
+                int nz = (int) Math.round(z + Math.sin(nd) * ESCAPE_STEP);
+                boolean wet = sampler.isWater(nx, nz);
+                int nh = sampler.surfaceY(nx, nz);
+                int rise = wet ? 0 : Math.abs(nh - h);
+                if (rise < bestRise) {
+                    bestRise = rise;
+                    bestDir = nd;
+                    bestH = nh;
+                    bestWet = wet;
+                }
+            }
+            if (Double.isNaN(bestDir) || bestRise > ESCAPE_MAX_RISE) return false;
+            dir = bestDir;
+            x += Math.cos(dir) * ESCAPE_STEP;
+            z += Math.sin(dir) * ESCAPE_STEP;
+            h = bestWet ? Math.max(bestH, SEA_LEVEL) : bestH;
+            travelled = Math.hypot(x - cx, z - cz);
+        }
+        return travelled >= outTo;
+    }
+
     /** Plans a complete settlement deterministically for any tier 1–4 and caches the result single-flight. */
     public static SettlementPlan plan(TerrainSampler sampler, int anchorX, int anchorZ, long seed, CivilizationTier tier) {
         CacheKey key = new CacheKey(tier.tier(), anchorX, anchorZ, seed);
@@ -2550,6 +2634,16 @@ public final class SettlementPlanner {
 
         // Seat floor close to the downhill side (<= 3 blocks above minH) so piers never look like stilts!
         int floorY = Math.max(minH, Math.min(medianH, minH + 3));
+        // ...but never below the ground at the front door: a house facing uphill was sunk with its door at the
+        // bottom of a stone-walled pit (owner playtest 2026-12-19, the starter shed). The downhill side gets the
+        // foundation, berm or walk-out cellar instead.
+        if (!type.isTransportLot()) {
+            int[] dl0 = type.doorOutsideLocal(w, d);
+            BlockPos probe = new SettlementPlan.BuildingLot(lots.size(), type, district, cx, floorY, cz, w, d, facing, 0L)
+                    .toWorld(dl0[0], 0, dl0[1] < 0 ? dl0[1] - 1 : dl0[1] + 1);   // two steps out from the door
+            int doorGround = heightAtGrid(probe.getX(), probe.getZ(), gridOriginX, gridOriginZ, gridSize, step, heights);
+            if (doorGround - 1 > floorY) floorY = Math.min(doorGround - 1, maxH);
+        }
         SettlementPlan.BuildingLot candidate = new SettlementPlan.BuildingLot(
                 lots.size(), type, district, cx, floorY, cz, w, d, facing, rng.nextLong());
 

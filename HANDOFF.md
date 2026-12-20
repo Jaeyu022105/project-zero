@@ -7135,3 +7135,22 @@ Jaime's first in-game screenshot: the chapter title and long entry names ran int
 ### Session Log — 2026-12-20 (Claude for Russell: real chairs and tables)
 Russell's Tier 2 screenshot: a stair beside a fence-and-pressure-plate "table" did not read as a chair and table. The Association office lounge and loft (`AssociationBuilder`, every tier, incl. Tier 2 Market Hall) and the old frontier town (`FrontierTownBuilder`: tavern, plain house, mentor cottage) still used vanilla stand-ins; they now place `ModFurniture.DINING_TABLE` and `WOODEN_CHAIR`, each chair looking at its table (the tavern stair seats used to face away). Civ `BuildingRecipes`/`MarketTownBuildings` already used the real furniture.
 - `gradlew compileJava` passes on the owner PC. Not seen in game; existing towns keep the old blocks (only newly built offices/towns change).
+
+### Session Log — 2026-12-20 (Claude for Russell: ways out of town, hillside blending)
+
+**Owner feedback:** "I can't get out of my starting point" (spawn town in a cliff-walled valley, the only way on was the halt's rail tunnel); a starter shed door sunk at the bottom of a stone-walled pit; asked for rules on pathways and structures and another terrain/structure blending pass. Sun and clouds went to another thread; station and rail code left alone.
+
+**Changes Made**
+- `SettlementPlanner.walkableEscapes(sampler, cx, cz, radius)`: walks 16 headings from the centre out to radius + 64 in 4-block steps (up to 4 blocks up or down per step, wiggling up to 35 degrees to follow easier ground, water passable) and counts routes out; needs 3 spread round at least 90 degrees. A probe of seed 42 over ±1600 blocks found most land has fewer, so it is a hard rule only in `TownService.findSuitableSpawnSpot` (first suitable site that passes, else the best of the top 8 that passes, else the most routes with a WARN). Worldgen towns are unchanged.
+- `evaluateAndCommitLot`: a lot's floor is never seated more than one block under the ground two steps outside its door (the shed pit); the downhill side gets the foundation, berm or cellar instead.
+- `BuildingKit.prepareLotFoundation`: which wall is downhill and whether a lot gets a walk-out cellar is now decided from the generator's ground (`groundHeight`, `wallDrop`), so every chunk piece of a lot agrees (one chunk used to get a cellar and the next none). The cellar walk-out never goes in the front wall; `openCellarDoor` clears a 3-wide way out through the berm; the cellar walls are placed through the recipe so windows next to a chunk border join them. Chunk pieces build with `UPDATE_KNOWN_SHAPE` (no neighbour shape updates, like real worldgen).
+- Temple aisle and keep carpets sit on the floor; market stalls get a plank floor over the foundation.
+- `BuildingAudit` now also builds each house on slopes (rising to the front, back and side, 5 blocks across the lot) with the planner's floor seating, and lets the door's step stair count as walkable.
+
+**Verification Executed**
+- `gradlew build` passes. Slope audit on the pre-merge tree: 972 findings, then 0. After merging the Tier 2-4 commit (426d29e): 0 for every older building type; 400 findings in 11 groups are all in the new Tier 2-4 buildings (city hall iron bars, clock tower bell/fence, alchemist shop and research institute ladders, row house window by door, skyscraper panes) and were left to that thread. Spawn search on seed 42 found a site with 3+ routes (no WARN). Not seen in a game client.
+
+**Remaining Recommendations**
+1. Walk out of a fresh spawn town in game.
+2. Tier 2-4 audit findings above.
+3. Worldgen towns in cliff valleys could get a carved trail out (not done).

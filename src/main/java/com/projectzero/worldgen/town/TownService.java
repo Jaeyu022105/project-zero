@@ -97,10 +97,11 @@ public final class TownService {
         int step = TownRules.SPAWN_SEARCH_STEP;
         int maxRings = TownRules.SPAWN_SEARCH_RADIUS / step;
 
-        BlockPos bestPos = null;
-        double bestScore = Double.MAX_VALUE;
+        // Every site looked at, so the fallback below can still pick one with a way out.
+        java.util.List<double[]> seen = new java.util.ArrayList<>();
         long deadlineNs = System.nanoTime() + 8_000_000_000L;
 
+        search:
         for (int ring = 0; ring <= maxRings; ring++) {
             for (int dx = -ring; dx <= ring; dx++) {
                 for (int dz = -ring; dz <= ring; dz++) {
@@ -114,29 +115,46 @@ public final class TownService {
                     if (cy < TownRules.MIN_SURFACE_Y || cy > TownRules.MAX_SURFACE_Y) continue;
                     if (sampler.isWater(x, z)) continue;
 
+                    // scoreSite only calls a site suitable when it also has walkable routes out (MIN_ESCAPES).
                     SettlementPlanner.SiteScore s = SettlementPlanner.scoreSite(sampler, x, z, evalRadius);
-                    double distPenalty = ring * 1.6;
-                    double totalScore = s.score() + distPenalty;
-                    if (totalScore < bestScore) {
-                        bestScore = totalScore;
-                        bestPos = new BlockPos(x, cy, z);
-                    }
+                    double totalScore = s.score() + ring * 1.6;
+                    seen.add(new double[]{totalScore, x, cy, z, s.suitable() ? 1 : 0});
                     // Ideal site found early: suitable, gentle slope, AND has a river/lake edge!
                     if (s.suitable() && s.hasWaterNearby() && s.avgSlope() <= 2.6) {
                         return new BlockPos(x, cy, z);
                     }
                     // Very gentle dry site after scanning the inner 600 blocks
-                    if (ring >= 9 && s.suitable() && s.avgSlope() <= 2.2 && bestScore < 45.0) {
-                        return bestPos;
+                    if (ring >= 9 && s.suitable() && s.avgSlope() <= 2.2 && totalScore < 45.0) {
+                        return new BlockPos(x, cy, z);
                     }
                     // Never risk a dedicated-server watchdog stall searching outer rings once we have a candidate
-                    if (bestPos != null && System.nanoTime() >= deadlineNs) {
-                        return bestPos;
-                    }
+                    if (!seen.isEmpty() && System.nanoTime() >= deadlineNs) break search;
                 }
             }
         }
-        if (bestPos != null) return bestPos;
+        if (!seen.isEmpty()) {
+            seen.sort(java.util.Comparator.comparingDouble(a -> a[0]));
+            // Best suitable site first (it already has its routes out).
+            for (double[] c : seen) {
+                if (c[4] == 1) return new BlockPos((int) c[1], (int) c[2], (int) c[3]);
+            }
+            // None suitable: of the best-scored sites, take the one a player can walk out of. The spawn town was once
+            // put in a cliff-walled valley with no way out but a dead-end rail tunnel (owner playtest 2026-12-19).
+            double[] pick = seen.get(0);
+            int bestEsc = -1;
+            for (int i = 0; i < Math.min(8, seen.size()); i++) {
+                double[] c = seen.get(i);
+                int esc = SettlementPlanner.walkableEscapes(sampler, (int) c[1], (int) c[3], evalRadius);
+                if (esc >= SettlementPlanner.MIN_ESCAPES) return new BlockPos((int) c[1], (int) c[2], (int) c[3]);
+                if (esc > bestEsc) {
+                    bestEsc = esc;
+                    pick = c;
+                }
+            }
+            ProjectZero.LOGGER.warn("Spawn town: no site with {} walkable routes out in reach; best had {}",
+                    SettlementPlanner.MIN_ESCAPES, bestEsc);
+            return new BlockPos((int) pick[1], (int) pick[2], (int) pick[3]);
+        }
         int fallbackY = Math.max(TownRules.MIN_SURFACE_Y, sampler.surfaceY(start.getX(), start.getZ()));
         return new BlockPos(start.getX(), fallbackY, start.getZ());
     }

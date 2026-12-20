@@ -197,6 +197,8 @@ public final class BuildingRecipes {
         int w = ctx.lot.width();
         int d = ctx.lot.depth();
         BuildingKit.prepareLotFoundation(ctx, 0, 0, w - 1, d - 1, 5);
+        // A plank deck under the stall: on a slope its crates stood on air at the low end.
+        BuildingKit.buildFloor(ctx, 0, 0, w - 1, d - 1, 0, ctx.pal.floorPlanks());
         Block woolA = switch (ctx.rng.nextInt(4)) {
             case 0 -> Blocks.RED_WOOL;
             case 1 -> Blocks.BLUE_WOOL;
@@ -1027,7 +1029,7 @@ public final class BuildingRecipes {
 
         // Interior aisle, pews & sanctum altar
         for (int lz = 5; lz <= d - 5; lz++) {
-            ctx.set(w / 2, 0, lz, Blocks.CYAN_CARPET.defaultBlockState());
+            ctx.set(w / 2, 1, lz, Blocks.CYAN_CARPET.defaultBlockState());   // on the floor, not in place of it
             if (lz % 3 == 0 && lz < d - 7) {
                 for (int dx = 3; dx <= w / 2 - 2; dx++) {
                     // Rows of chairs facing the altar at the back.
@@ -1517,9 +1519,10 @@ public final class BuildingRecipes {
 
         // Great Hall runner, hearth, throne dais, banners & upstairs royal beds
         for (int lz = z0 + 1; lz <= z1 - 3; lz++) {
-            ctx.set(w / 2, 0, lz, Blocks.RED_CARPET.defaultBlockState());
-            ctx.set(w / 2 - 1, 0, lz, Blocks.RED_CARPET.defaultBlockState());
-            ctx.set(w / 2 + 1, 0, lz, Blocks.RED_CARPET.defaultBlockState());
+            // Laid on the floor: in place of it, the runner hung over the cellar on a slope.
+            ctx.set(w / 2, 1, lz, Blocks.RED_CARPET.defaultBlockState());
+            ctx.set(w / 2 - 1, 1, lz, Blocks.RED_CARPET.defaultBlockState());
+            ctx.set(w / 2 + 1, 1, lz, Blocks.RED_CARPET.defaultBlockState());
         }
         for (int dx = -3; dx <= 3; dx++) {
             for (int dz = -2; dz <= 0; dz++) {

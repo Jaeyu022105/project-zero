@@ -60,11 +60,16 @@ public final class BuildingAudit {
             for (int[] size : sizes(type)) {
                 for (Direction facing : new Direction[]{Direction.NORTH, Direction.EAST}) {
                     for (int s = 0; s < seedsPerSize; s++) {
-                        long seed = seedBase++ * 0x9E3779B97F4A7C15L;
-                        BiomeCivPalette pal = PALETTES[(int) Math.floorMod(seedBase, PALETTES.length)];
-                        SettlementPlan.BuildingLot lot = new SettlementPlan.BuildingLot(0, type, type.defaultDistrict(),
-                                cx, floorY, cz, size[0], size[1], facing, seed);
-                        out.addAll(buildAndCheck(level, lot, pal, palName(pal)));
+                        for (Slope slope : Slope.values()) {
+                            long seed = seedBase++ * 0x9E3779B97F4A7C15L;
+                            BiomeCivPalette pal = PALETTES[(int) Math.floorMod(seedBase, PALETTES.length)];
+                            SettlementPlan.BuildingLot flat = new SettlementPlan.BuildingLot(0, type, type.defaultDistrict(),
+                                    cx, floorY, cz, size[0], size[1], facing, seed);
+                            SettlementPlan.BuildingLot lot = new SettlementPlan.BuildingLot(0, type, type.defaultDistrict(),
+                                    cx, seatFloor(flat, slope, floorY), cz, size[0], size[1], facing, seed);
+                            out.addAll(buildAndCheck(level, lot, pal, palName(pal) + "/" + slope.name().toLowerCase(),
+                                    slope, floorY));
+                        }
                     }
                 }
             }
@@ -101,22 +106,55 @@ public final class BuildingAudit {
         return l;
     }
 
+    /** Test ground: flat, or rising 5 blocks across the lot toward the door side, the back or one side. */
+    enum Slope { FLAT, UP_FRONT, UP_BACK, UP_SIDE }
+
+    /** Ground height (relative to {@code base}) at a local column on the test pad. */
+    private static int ground(SettlementPlan.BuildingLot lot, Slope slope, int lx, int lz) {
+        int w = lot.width(), d = lot.depth();
+        double t = switch (slope) {
+            case FLAT -> 0;
+            case UP_FRONT -> (double) (d - 1 - lz) / Math.max(1, d - 1);
+            case UP_BACK -> (double) lz / Math.max(1, d - 1);
+            case UP_SIDE -> (double) lx / Math.max(1, w - 1);
+        };
+        return (int) Math.round(t * 5.0);
+    }
+
+    /** The floor height SettlementPlanner picks for this ground: near the downhill side, never below the door. */
+    private static int seatFloor(SettlementPlan.BuildingLot lot, Slope slope, int base) {
+        int w = lot.width(), d = lot.depth();
+        int[] hs = {ground(lot, slope, w / 2, d / 2), ground(lot, slope, 0, 0), ground(lot, slope, w - 1, 0),
+                ground(lot, slope, 0, d - 1), ground(lot, slope, w - 1, d - 1), ground(lot, slope, w / 2, 0),
+                ground(lot, slope, w / 2, d - 1), ground(lot, slope, 0, d / 2), ground(lot, slope, w - 1, d / 2)};
+        java.util.Arrays.sort(hs);
+        int floor = Math.max(hs[0], Math.min(hs[4], hs[0] + 3));
+        int[] dl = lot.type().doorOutsideLocal(w, d);
+        int door = ground(lot, slope, Math.max(0, Math.min(w - 1, dl[0])), dl[1] < 0 ? -2 : dl[1] + 1);
+        if (door - 1 > floor) floor = Math.min(door - 1, hs[8]);
+        return base + floor;
+    }
+
     private static final int MARGIN = 7;
     private static final int BELOW = 13;
     private static final int ABOVE = 46;
 
     private static List<Finding> buildAndCheck(ServerLevel level, SettlementPlan.BuildingLot lot, BiomeCivPalette pal,
-                                               String palName) {
+                                               String palName, Slope slope, int base) {
         int w = lot.width(), d = lot.depth();
-        // Flat test pad: grass at the floor, dirt and stone under it, air above.
-        BoundingBox wb = lot.worldBounds().inflatedBy(MARGIN);
-        for (int x = wb.minX(); x <= wb.maxX(); x++) {
-            for (int z = wb.minZ(); z <= wb.maxZ(); z++) {
-                for (int y = lot.floorY() - BELOW; y <= lot.floorY() + ABOVE; y++) {
-                    BlockState s = y > lot.floorY() ? Blocks.AIR.defaultBlockState()
-                            : y == lot.floorY() ? Blocks.GRASS_BLOCK.defaultBlockState()
-                            : y > lot.floorY() - 4 ? Blocks.DIRT.defaultBlockState() : Blocks.STONE.defaultBlockState();
-                    level.setBlock(new BlockPos(x, y, z), s, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+        // Test pad: grass on top, dirt and stone under it, air above; flat or a hillside running on past the lot.
+        int x0 = -MARGIN - 4, x1 = w - 1 + MARGIN + 4, z0 = -MARGIN - 4, z1 = d - 1 + MARGIN + 4;
+        for (int lz = z0; lz <= z1; lz++) {
+            for (int lx = x0; lx <= x1; lx++) {
+                int top = base + Math.max(-3, Math.min(8, ground(lot, slope,
+                        slope == Slope.UP_SIDE ? lx : Math.max(0, Math.min(w - 1, lx)),
+                        slope == Slope.UP_SIDE ? Math.max(0, Math.min(d - 1, lz)) : lz)));
+                BlockPos col = lot.toWorld(lx, 0, lz);
+                for (int y = base - BELOW - 4; y <= base + ABOVE + 6; y++) {
+                    BlockState s = y > top ? Blocks.AIR.defaultBlockState()
+                            : y == top ? Blocks.GRASS_BLOCK.defaultBlockState()
+                            : y > top - 4 ? Blocks.DIRT.defaultBlockState() : Blocks.STONE.defaultBlockState();
+                    level.setBlock(new BlockPos(col.getX(), y, col.getZ()), s, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
                 }
             }
         }
@@ -124,6 +162,17 @@ public final class BuildingAudit {
         BoundingBox lb = lot.worldBounds();
         List<String> overwrites = new ArrayList<>();
         BuildingKit.AUDIT_OVERWRITES.set(overwrites);
+        // The pad's ground, for the foundation's cellar decision (the generator's ground is far below the pad).
+        java.util.Map<Long, Integer> padTop = new java.util.HashMap<>();
+        for (int lz = z0; lz <= z1; lz++) {
+            for (int lx = x0; lx <= x1; lx++) {
+                BlockPos col = lot.toWorld(lx, 0, lz);
+                padTop.put(BlockPos.asLong(col.getX(), 0, col.getZ()), base + Math.max(-3, Math.min(8, ground(lot, slope,
+                        slope == Slope.UP_SIDE ? lx : Math.max(0, Math.min(w - 1, lx)),
+                        slope == Slope.UP_SIDE ? Math.max(0, Math.min(d - 1, lz)) : lz))));
+            }
+        }
+        BuildingKit.AUDIT_GROUND.set((x, z) -> padTop.getOrDefault(BlockPos.asLong(x, 0, z), base));
         for (int chx = lb.minX() >> 4; chx <= lb.maxX() >> 4; chx++) {
             for (int chz = lb.minZ() >> 4; chz <= lb.maxZ() >> 4; chz++) {
                 BoundingBox clip = new BoundingBox(chx << 4, lb.minY(), chz << 4, (chx << 4) + 15, lb.maxY(), (chz << 4) + 15);
@@ -131,6 +180,7 @@ public final class BuildingAudit {
             }
         }
         BuildingKit.AUDIT_OVERWRITES.remove();
+        BuildingKit.AUDIT_GROUND.remove();
         List<Finding> out = check(level, lot, palName);
         for (String o : overwrites) {
             // A post the recipe tops with its lantern or swaps for a log is meant.
@@ -269,6 +319,11 @@ public final class BuildingAudit {
                         && !s.getValue(net.minecraft.world.level.block.LanternBlock.HANGING));
     }
 
+    private static boolean isStep(BlockState s) {
+        return s.getBlock() instanceof StairBlock && s.getValue(StairBlock.HALF) == net.minecraft.world.level.block.state.properties.Half.BOTTOM
+                || s.getBlock() instanceof SlabBlock && s.getValue(SlabBlock.TYPE) == net.minecraft.world.level.block.state.properties.SlabType.BOTTOM;
+    }
+
     private static boolean passable(ServerLevel level, BlockPos p) {
         BlockState s = level.getBlockState(p);
         return s.getBlock() instanceof DoorBlock || s.getCollisionShape(level, p).isEmpty();
@@ -293,6 +348,11 @@ public final class BuildingAudit {
             String where = side == f ? "inside" : "outside";
             for (int dy = 0; dy <= 1; dy++) {
                 BlockPos c = n.above(dy);
+                // A bottom stair or slab at foot height is a step up, walkable while the two blocks above it are open.
+                if (dy == 0 && isStep(level.getBlockState(c)) && passable(level, c.above()) && passable(level, c.above(2))) {
+                    dy = 2;
+                    continue;
+                }
                 if (!passable(level, c)) {
                     add.accept(p, new String[]{"door blocked", where + " " + (dy == 0 ? "feet" : "head") + ": "
                             + blockName(level.getBlockState(c))});
@@ -313,7 +373,8 @@ public final class BuildingAudit {
     private static int walkable(ServerLevel level, BlockPos start, Map<BlockPos, int[]> local, int cap) {
         BlockPos s0 = start;
         if (!standable(level, s0)) {
-            if (standable(level, s0.below())) s0 = s0.below();
+            if (isStep(level.getBlockState(s0)) && standable(level, s0.above())) s0 = s0.above();
+            else if (standable(level, s0.below())) s0 = s0.below();
             else return 0;
         }
         Set<BlockPos> seen = new HashSet<>();

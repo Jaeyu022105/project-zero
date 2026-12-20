@@ -45,6 +45,38 @@ import java.util.List;
 public final class BuildingKit {
     private BuildingKit() {}
 
+    /** Set by {@link BuildingAudit}: the test pad's ground height at a world column, in place of the generator's. */
+    static final ThreadLocal<java.util.function.IntBinaryOperator> AUDIT_GROUND = new ThreadLocal<>();
+
+    /**
+     * Natural ground height (top solid block) at a world column from the chunk generator's noise, the same in every
+     * chunk piece of a lot. Reading the level would give each piece only its own chunk, so a big lot on a slope
+     * used to get a cellar in one chunk and none in the next.
+     */
+    static int groundHeight(BuildCtx ctx, int x, int z) {
+        java.util.function.IntBinaryOperator test = AUDIT_GROUND.get();
+        if (test != null) return test.applyAsInt(x, z);
+        net.minecraft.server.level.ServerLevel sl = ctx.level instanceof net.minecraft.world.level.WorldGenLevel wg
+                ? wg.getLevel() : ctx.level instanceof net.minecraft.server.level.ServerLevel s2 ? s2 : null;
+        if (sl == null) return ctx.lot.floorY();
+        var cs = sl.getChunkSource();
+        return cs.getGenerator().getBaseHeight(x, z, net.minecraft.world.level.levelgen.Heightmap.Types.OCEAN_FLOOR_WG,
+                sl, cs.randomState()) - 1;
+    }
+
+    /** Deepest drop from the floor to natural ground along one wall, sampled every other block. */
+    private static int wallDrop(BuildCtx ctx, int ax, int az, int bx, int bz) {
+        int n = Math.max(Math.abs(bx - ax), Math.abs(bz - az));
+        int deepest = 0;
+        for (int j = 0; j <= n + 1; j += 2) {
+            int i = Math.min(j, n);
+            int lx = ax + Integer.signum(bx - ax) * i, lz = az + Integer.signum(bz - az) * i;
+            BlockPos p = ctx.world(lx, 0, lz);
+            deepest = Math.max(deepest, Math.min(10, ctx.lot.floorY() - groundHeight(ctx, p.getX(), p.getZ())));
+        }
+        return deepest;
+    }
+
     /** Set by {@link BuildingAudit} while it builds: collects every fitting a later write replaced. */
     static final ThreadLocal<List<String>> AUDIT_OVERWRITES = new ThreadLocal<>();
 
@@ -81,7 +113,9 @@ public final class BuildingKit {
             this.pal = pal;
             this.clip = clip;
             this.rng = rng;
-            this.flags = clip == null ? Block.UPDATE_ALL : Block.UPDATE_CLIENTS;
+            // Chunk pieces: no shape updates, as in a WorldGenRegion (a bed half placed before its other half in the
+            // next chunk was dropped by its own shape update when the audit built on a live level).
+            this.flags = clip == null ? Block.UPDATE_ALL : Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE;
             this.markers = new LotMarkers();
             this.oldStyleLot = isOldStyle(lot.type());
         }
@@ -526,6 +560,12 @@ public final class BuildingKit {
 
         // 1b. If a building (>= 7x7, non-lot) sits on a >= 4-block downhill slope, turn the downhill
         //     under-floor into a real stone lower storey / cellar with doorway & framed windows!
+        // Which wall is downhill, and whether there is room for a cellar, is decided from the generator's ground so
+        // every chunk piece of the lot agrees (the drops measured above only see this piece's chunk).
+        maxDropNorth = wallDrop(ctx, x0, z0, x1, z0);
+        maxDropSouth = wallDrop(ctx, x0, z1, x1, z1);
+        maxDropWest = wallDrop(ctx, x0, z0, x0, z1);
+        maxDropEast = wallDrop(ctx, x1, z0, x1, z1);
         int deepest = Math.max(Math.max(maxDropNorth, maxDropSouth), Math.max(maxDropWest, maxDropEast));
         boolean allowLowerStorey = spanX >= 7 && spanZ >= 7
                 && !ctx.lot.type().isTransportLot()
@@ -544,29 +584,48 @@ public final class BuildingKit {
                     }
                 }
             }
+            // Wall the cellar through the recipe, not only the per-chunk foundation pass, so a window pane next to
+            // a chunk border knows the wall beside it is there and joins to it.
+            for (int ly = cellarFloorY; ly <= -1; ly++) {
+                for (int lx = x0; lx <= x1; lx++) {
+                    ctx.set(lx, ly, z0, ly == -1 ? ctx.pal.foundationAlt() : ctx.pal.foundationMain());
+                    ctx.set(lx, ly, z1, ly == -1 ? ctx.pal.foundationAlt() : ctx.pal.foundationMain());
+                }
+                for (int lz = z0 + 1; lz <= z1 - 1; lz++) {
+                    ctx.set(x0, ly, lz, ly == -1 ? ctx.pal.foundationAlt() : ctx.pal.foundationMain());
+                    ctx.set(x1, ly, lz, ly == -1 ? ctx.pal.foundationAlt() : ctx.pal.foundationMain());
+                }
+            }
             // Pick the deepest downhill wall for the walk-out cellar door & flanking windows
             int midX = (x0 + x1) / 2;
             int midZ = (z0 + z1) / 2;
+            // The front wall keeps the main door and its stoop, whose apron fill runs under it: the walk-out goes in
+            // the deepest of the other three walls.
+            maxDropNorth = -1;
             if (maxDropSouth >= maxDropNorth && maxDropSouth >= maxDropWest && maxDropSouth >= maxDropEast) {
                 placeDoor(ctx, midX, cellarFloorY, z1, Direction.NORTH);
+                openCellarDoor(ctx, midX, cellarFloorY, z1, 0, 1);
                 if (spanX >= 9) {
                     placeWindow(ctx, x0 + 2, cellarFloorY + 2, z1, Direction.SOUTH, true, false);
                     placeWindow(ctx, x1 - 2, cellarFloorY + 2, z1, Direction.SOUTH, true, false);
                 }
             } else if (maxDropNorth >= maxDropWest && maxDropNorth >= maxDropEast) {
                 placeDoor(ctx, midX, cellarFloorY, z0, Direction.SOUTH);
+                openCellarDoor(ctx, midX, cellarFloorY, z0, 0, -1);
                 if (spanX >= 9) {
                     placeWindow(ctx, x0 + 2, cellarFloorY + 2, z0, Direction.NORTH, true, false);
                     placeWindow(ctx, x1 - 2, cellarFloorY + 2, z0, Direction.NORTH, true, false);
                 }
             } else if (maxDropWest >= maxDropEast) {
                 placeDoor(ctx, x0, cellarFloorY, midZ, Direction.EAST);
+                openCellarDoor(ctx, x0, cellarFloorY, midZ, -1, 0);
                 if (spanZ >= 9) {
                     placeWindow(ctx, x0, cellarFloorY + 2, z0 + 2, Direction.WEST, true, false);
                     placeWindow(ctx, x0, cellarFloorY + 2, z1 - 2, Direction.WEST, true, false);
                 }
             } else {
                 placeDoor(ctx, x1, cellarFloorY, midZ, Direction.WEST);
+                openCellarDoor(ctx, x1, cellarFloorY, midZ, 1, 0);
                 if (spanZ >= 9) {
                     placeWindow(ctx, x1, cellarFloorY + 2, z0 + 2, Direction.EAST, true, false);
                     placeWindow(ctx, x1, cellarFloorY + 2, z1 - 2, Direction.EAST, true, false);
@@ -611,6 +670,27 @@ public final class BuildingKit {
 
         // 3. Never let the uphill bank (or the collar just laid) wall up the front door.
         cutDoorApproach(ctx, x0, z0, x1, z1);
+    }
+
+    /**
+     * Keeps a walk-out cellar door open: the earth berm banked round a deep foundation used to bury it. Clears a
+     * 3-wide, 2-high way out for two blocks and puts ground under it, stepping down to the natural ground.
+     */
+    private static void openCellarDoor(BuildCtx ctx, int lx, int floorY, int lz, int ox, int oz) {
+        int sx = oz != 0 ? 1 : 0, sz = ox != 0 ? 1 : 0;
+        for (int k = 1; k <= 2; k++) {
+            for (int lat = -1; lat <= 1; lat++) {
+                int px = lx + ox * k + sx * lat, pz = lz + oz * k + sz * lat;
+                for (int ly = floorY + 1; ly <= floorY + 3; ly++) {
+                    BlockState cur = ctx.plannedAt(px, ly, pz);
+                    if (isBankBlock(ctx, cur) || cur.is(Blocks.GRASS_BLOCK) || cur.canBeReplaced()) {
+                        ctx.set(px, ly, pz, Blocks.AIR.defaultBlockState());
+                    }
+                }
+                BlockState under = ctx.plannedAt(px, floorY, pz);
+                if (under.isAir() || under.canBeReplaced()) ctx.set(px, floorY, pz, Blocks.GRASS_BLOCK.defaultBlockState());
+            }
+        }
     }
 
     /**

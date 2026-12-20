@@ -254,3 +254,4 @@ Additions and changes to the plan, newest last. One line each, with the design d
 - 2026-12-19 (Russell): flight standard for every dragon, now and new ones: smooth eased turns, air resistance and wind, natural recovery when braking upside down, wings and tail reacting to the air, downdraft on leaves and water, hop on/off animation, no underbite (§13).
 - 2026-12-19: Owner: the train ride between towns should run through real generated terrain, not moving block pictures (§16f). Tier 2 station gets roomier platforms and solid stair handrails; stations stay clear of town walls.
 - 2026-12-19: Built: the train ride between towns runs on the real overland rail line through real generated land (§16f); the journey dimension stays as the fallback for links without a line.
+- 2026-12-20 (Russell): the spawn town must have at least 3 walkable ways out on foot; houses never sink their door below the ground outside it; hillside cellars blend and open properly.

@@ -21,3 +21,5 @@ __pycache__/
 
 # Owner reference videos, kept local only
 learning set/
+
+javac.*.args
