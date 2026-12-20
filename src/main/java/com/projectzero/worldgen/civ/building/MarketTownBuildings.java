@@ -43,7 +43,7 @@ final class MarketTownBuildings {
                 boolean edge = x == x0 || x == x1 || z == z0 || z == z1;
                 boolean corner = (x == x0 || x == x1) && (z == z0 || z == z1);
                 if (y == 0) { ctx.set(x, 0, z, plinth); continue; }
-                if (!edge) { ctx.set(x, y, z, Blocks.AIR.defaultBlockState()); continue; }
+                if (!edge) { ctx.set(x, y, z, y == belfryTop ? dressed : Blocks.AIR.defaultBlockState()); continue; }
                 BlockState s = corner ? dressed : stone;
                 if (y <= 2 && !corner) s = plinth;
                 if (y > clockTop && !corner) s = Blocks.AIR.defaultBlockState(); // open belfry arches
@@ -90,7 +90,7 @@ final class MarketTownBuildings {
             ctx.set(x, clockTop, z, Blocks.SPRUCE_PLANKS.defaultBlockState());
         }
         ctx.set(cx, clockTop, cz + 1, Blocks.AIR.defaultBlockState()); // ladder hatch
-        ctx.set(cx, belfryTop - 1, cz, Blocks.DARK_OAK_FENCE.defaultBlockState());
+        ctx.set(cx, belfryTop - 1, cz, Blocks.CHAIN.defaultBlockState());
         ctx.set(cx, belfryTop - 2, cz, Blocks.BELL.defaultBlockState()
                 .setValue(net.minecraft.world.level.block.BellBlock.ATTACHMENT,
                         net.minecraft.world.level.block.state.properties.BellAttachType.CEILING)
@@ -206,7 +206,7 @@ final class MarketTownBuildings {
         int door = w / 2;
         if (shop) {
             for (int x = 1; x <= x1 - 1; x++) {
-                if (x == door) continue;
+                if (Math.abs(x - door) <= 1) continue; // brick piers beside the door
                 ctx.set(x, 2, z0, Blocks.GLASS_PANE.defaultBlockState());
                 ctx.set(x, 3, z0, Blocks.GLASS_PANE.defaultBlockState());
             }
@@ -221,7 +221,7 @@ final class MarketTownBuildings {
         } else {
             BuildingKit.placeWindow(ctx, 2, 2, z0, Direction.NORTH, true, true);
             BuildingKit.placeWindow(ctx, x1 - 2, 2, z0, Direction.NORTH, true, true);
-            BuildingKit.placeHearth(ctx, x1 - 1, 1, z1 - 1, Direction.NORTH);
+            BuildingKit.placeHearth(ctx, x0 + 2, 1, z1 - 1, Direction.NORTH);
             BuildingKit.placeTable(ctx, 3, 1, d / 2);
         }
         door(ctx, door, z0, 0);
@@ -249,7 +249,7 @@ final class MarketTownBuildings {
             upperFront = z0 - 1; // both upper floors share the jetty line
         }
         // Ladder up through both floors along the back wall.
-        BuildingKit.placeInteriorLadder(ctx, x1 - 1, z1 - 1, 1, 14, Direction.NORTH);
+        BuildingKit.placeInteriorLadder(ctx, x1 - 1, z1 - 1, 1, 10, Direction.NORTH);
         ctx.set(x1 - 1, 5, z1 - 1, Blocks.LADDER.defaultBlockState()
                 .setValue(net.minecraft.world.level.block.LadderBlock.FACING, ctx.worldDir(Direction.NORTH)));
         ctx.set(x1 - 1, 10, z1 - 1, Blocks.LADDER.defaultBlockState()
@@ -318,7 +318,7 @@ final class MarketTownBuildings {
             ctx.set(x, 1, z1 - 1, Blocks.CHISELED_BOOKSHELF.defaultBlockState());
             ctx.set(x, 2, z1 - 1, Blocks.BOOKSHELF.defaultBlockState());
         }
-        ctx.set(x1 - 1, 1, z1 - 2, Blocks.DECORATED_POT.defaultBlockState());
+        ctx.set(x1 - 1, 1, z1 - 3, Blocks.DECORATED_POT.defaultBlockState());
         BuildingKit.hangLantern(ctx, 3, 4, 5);
         BuildingKit.hangLantern(ctx, x1 - 3, 4, 5);
         // Hanging shop sign: a lantern on a bracket out over the door.
@@ -331,10 +331,10 @@ final class MarketTownBuildings {
         BuildingKit.placeWindow(ctx, 2, 7, z0, Direction.NORTH, true, true);
         BuildingKit.placeWindow(ctx, x1 - 2, 7, z0, Direction.NORTH, true, true);
         BuildingKit.placeBed(ctx, 1, 6, z1 - 2, Direction.NORTH, Blocks.GREEN_BED);
-        ctx.set(x1 - 1, 6, z1 - 1, Blocks.BOOKSHELF.defaultBlockState());
-        BuildingKit.placeInteriorLadder(ctx, x1 - 1, 5, 1, 5, Direction.SOUTH);
-        ctx.set(x1 - 1, 5, 5, Blocks.LADDER.defaultBlockState()
-                .setValue(net.minecraft.world.level.block.LadderBlock.FACING, ctx.worldDir(Direction.SOUTH)));
+        ctx.set(x1 - 2, 6, z1 - 1, Blocks.BOOKSHELF.defaultBlockState());
+        BuildingKit.placeInteriorLadder(ctx, x1 - 1, z1 - 1, 1, 5, Direction.NORTH);
+        ctx.set(x1 - 1, 5, z1 - 1, Blocks.LADDER.defaultBlockState()
+                .setValue(net.minecraft.world.level.block.LadderBlock.FACING, ctx.worldDir(Direction.NORTH)));
         BuildingKit.buildGableRoof(ctx, x0, z0, x1, z1, 9, true, true, ctx.pal.wallPlaster());
         BuildingKit.addChimney(ctx, 1, z1 - 1, 5, 14);
         ctx.markers.workSpot = ctx.world(3, 1, 6);

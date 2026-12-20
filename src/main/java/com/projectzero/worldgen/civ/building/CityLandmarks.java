@@ -111,7 +111,7 @@ final class CityLandmarks {
         BuildingKit.buildDome(ctx, cx, (bz0 + d) / 2 + 1, topY + 1, Math.min(5, (d - bz0) / 2 - 2), true);
         for (int side = -1; side <= 1; side += 2) {
             int fx = cx + side * (w / 2 - 3);
-            for (int y = topY + 1; y <= topY + 8; y++) ctx.set(fx, y, bz0 + 1, Blocks.IRON_BARS.defaultBlockState());
+            for (int y = topY + 1; y <= topY + 8; y++) ctx.set(fx, y, bz0 + 1, Blocks.CHAIN.defaultBlockState());
             ctx.set(fx + side, topY + 8, bz0 + 1, Blocks.BLUE_WOOL.defaultBlockState());
             ctx.set(fx + 2 * side, topY + 8, bz0 + 1, Blocks.BLUE_WOOL.defaultBlockState());
             ctx.set(fx + side, topY + 7, bz0 + 1, Blocks.WHITE_WOOL.defaultBlockState());

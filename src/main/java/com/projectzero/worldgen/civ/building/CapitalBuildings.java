@@ -400,8 +400,8 @@ final class CapitalBuildings {
         ctx.set(cx, yRoof + 3, cz, Blocks.AMETHYST_CLUSTER.defaultBlockState());
         ctx.set(cx, yRoof + r, cz, Blocks.SEA_LANTERN.defaultBlockState());
         // A ladder hatch from the top floor into the dome.
-        BuildingKit.placeInteriorLadder(ctx, w - 2, d - 2, (storeys - 1) * h + 1, yRoof, Direction.NORTH);
-        ctx.set(w - 2, yRoof + 1, d - 2, Blocks.AIR.defaultBlockState());
+        BuildingKit.placeInteriorLadder(ctx, w - 5, d - 2, (storeys - 1) * h + 1, yRoof, Direction.NORTH);
+        ctx.set(w - 5, yRoof + 1, d - 2, Blocks.AIR.defaultBlockState());
         // Sign band.
         for (int x = cx - 5; x <= cx + 5; x++) {
             ctx.set(x, h - 1, 0, x % 2 == 0 ? Blocks.SEA_LANTERN.defaultBlockState() : Blocks.PURPLE_CONCRETE.defaultBlockState());
