@@ -783,6 +783,12 @@ public final class TrainService {
             if (!onlineHolders.isEmpty() && nowGame % 100 == 0) {
                 ChunkPos wc = destinationChunk(dep.link);
                 level.getChunkSource().addRegionTicket(TRAIN_WARM_TICKET, wc, 2, wc);
+                TrainSavedData.StationRecord orec = TrainSavedData.get(level).byTownId(dep.originTownId);
+                if (orec != null) {
+                    BlockPos dc = dep.link.destTownCenter();
+                    com.projectzero.worldgen.rail.RailNetwork.warmLineBetween(level, orec.townCenter().getX(),
+                            orec.townCenter().getZ(), dc.getX(), dc.getZ());
+                }
             }
             if (onlineHolders.isEmpty()) {
                 if (nowDay >= dep.scheduledDayTime) {

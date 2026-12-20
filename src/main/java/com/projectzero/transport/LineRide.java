@@ -30,7 +30,8 @@ final class LineRide {
                          BlockPos originCentre, TrainSavedData.TrainLink link, List<TrainService.PendingPassenger> riders) {
         try {
             BlockPos dc = link.destTownCenter();
-            RailNetwork.Match m = RailNetwork.lineBetween(level, originCentre.getX(), originCentre.getZ(), dc.getX(), dc.getZ());
+            // only a line already worked out (warmed while the riders waited): a cold search would stall the server
+            RailNetwork.Match m = RailNetwork.lineBetween(level, originCentre.getX(), originCentre.getZ(), dc.getX(), dc.getZ(), false);
             if (m == null) return false;
             RailLine line = m.line();
             int n = line.length();

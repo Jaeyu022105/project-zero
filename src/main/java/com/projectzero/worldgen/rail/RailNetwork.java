@@ -26,6 +26,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 
@@ -184,7 +185,31 @@ public final class RailNetwork {
      * The laid line that joins the towns centred near {@code a} and {@code b} (either way round), for the ride
      * along it (DESIGN-DOCUMENT §16f). Null when the towns are not joined by a line (e.g. a Tier 1 down line).
      */
+    private static final Set<String> WARMING = ConcurrentHashMap.newKeySet();
+
+    /**
+     * Works out (off the server thread) the line {@link #lineBetween} would find, so the ride can use it at once
+     * when the train leaves: a cold parent-line search scores dozens of sites and can take most of a minute.
+     */
+    public static void warmLineBetween(ServerLevel level, int ax, int az, int bx, int bz) {
+        String key = (ax >> 6) + ":" + (az >> 6) + ">" + (bx >> 6) + ":" + (bz >> 6);
+        if (!WARMING.add(key)) return;
+        java.util.concurrent.CompletableFuture.runAsync(() -> {
+            try {
+                Match m = lineBetween(level, ax, az, bx, bz, true);
+                if (m != null) m.line().heights(level);
+            } catch (RuntimeException e) {
+                ProjectZero.LOGGER.warn("Rail network: warming a line failed", e);
+            }
+        }, net.minecraft.Util.backgroundExecutor());
+    }
+
     public static @Nullable Match lineBetween(ServerLevel level, int ax, int az, int bx, int bz) {
+        return lineBetween(level, ax, az, bx, bz, true);
+    }
+
+    /** With {@code compute} false only lines already worked out are used (safe on the server thread). */
+    public static @Nullable Match lineBetween(ServerLevel level, int ax, int az, int bx, int bz, boolean compute) {
         // each line belongs to its child town: look the child up on its grid (a few cached site checks) and ask
         // for its parent line, rather than working out whole regions of the network (slow when cold)
         List<Grid> grids = grids(level);
@@ -198,7 +223,8 @@ public final class RailNetwork {
                 if (t != null) cands.add(t);
             }
             for (Town child : cands) {
-                Optional<RailLine> l = parentLine(level, grids, child);
+                Optional<RailLine> l = compute ? parentLine(level, grids, child) : PARENT_LINES.get(child.key());
+                if (l == null) continue;
                 if (l.isEmpty() || l.get().length() < 2) continue;
                 RailLine line = l.get();
                 if (Math.hypot(line.to.x() - px, line.to.z() - pz) < 400) return new Match(line, pass == 1);

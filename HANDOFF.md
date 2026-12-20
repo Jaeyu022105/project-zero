@@ -7129,3 +7129,5 @@ Jaime's first in-game screenshot: the chapter title and long entry names ran int
 
 **Next:** playtest a ride; tune cruise speed/ride length (5.5 km at 18 blocks/s is ~5 min, sneak skips); consider running the `TrainRide` fallback less (Tier 1 down links have no line).
 
+**Follow-up (2026-12-20, server watchdog report from the monsters thread):** the spawn town's line (`RailEvents.layLive`, run from the town-built hook inside `onServerStarted`) searched for its market town on the server thread; with link reach now 9 km that scores dozens of sites and held one tick past the 60 s watchdog on a fresh dedicated server. Now `lineFor` + `heights` run on `Util.backgroundExecutor()`, and the chunks are laid 2 per tick from `ServerTickEvent.Post` (absent chunks get a short `pz_rail_lay` ticket and are retried, so chunks made before the town was known still get track). `LineRide` only uses lines already worked out (`RailNetwork.lineBetween(..., compute=false)`); `TrainService` warms the line off-thread (`warmLineBetween`) while anyone holds a ticket. Verified: fresh world fix8 boots with no stall, "spawn town line (5485 blocks) laid through 4 chunks".
+

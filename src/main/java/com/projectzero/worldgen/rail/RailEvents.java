@@ -53,15 +53,42 @@ public final class RailEvents {
     @SubscribeEvent
     public static void onServerStopped(ServerStoppedEvent event) {
         RailNetwork.clear();
+        PENDING.clear();
+        pendingLine = null;
+        pendingLevel = null;
     }
 
+    /** Spawn-town line chunks waiting to be laid, a few per tick (laying them all at once held one tick for over a minute). */
+    private static final java.util.ArrayDeque<long[]> PENDING = new java.util.ArrayDeque<>();
+    private static RailLine pendingLine;
+    private static ServerLevel pendingLevel;
+    private static int laidCount;
+    private static final int CHUNKS_PER_TICK = 2;
+
+    /**
+     * Works the line out off the server thread (finding the market town scores dozens of candidate sites, which
+     * took the server watchdog past its 60 s on a fresh dedicated server), then lays it through the chunks that
+     * already exist a couple per tick.
+     */
     private static void layLive(ServerLevel level, RailNetwork.Town town) {
-        Optional<RailLine> found = RailNetwork.lineFor(level, town);
-        if (found.isEmpty()) {
-            ProjectZero.LOGGER.info("Rail network: no market town in reach of the spawn town, no line laid");
-            return;
-        }
-        RailLine line = found.get();
+        java.util.concurrent.CompletableFuture.supplyAsync(() -> {
+            Optional<RailLine> found = RailNetwork.lineFor(level, town);
+            found.ifPresent(l -> l.heights(level));
+            return found;
+        }, net.minecraft.Util.backgroundExecutor()).whenComplete((found, err) -> level.getServer().execute(() -> {
+            if (err != null) {
+                ProjectZero.LOGGER.warn("Rail network: spawn town line failed", err);
+                return;
+            }
+            if (found.isEmpty()) {
+                ProjectZero.LOGGER.info("Rail network: no market town in reach of the spawn town, no line laid");
+                return;
+            }
+            queue(level, town, found.get());
+        }));
+    }
+
+    private static void queue(ServerLevel level, RailNetwork.Town town, RailLine line) {
         int ocx = town.x() >> 4, ocz = town.z() >> 4;
         Set<Long> chunks = new LinkedHashSet<>();
         int r = RailLineBuilder.REACH;
@@ -73,18 +100,50 @@ public final class RailEvents {
                 }
             }
         }
-        int laid = 0;
-        for (long key : chunks) {
-            int cx = ChunkPos.getX(key), cz = ChunkPos.getZ(key);
-            // only chunks that already exist: new ones lay their part during generation
-            if (level.getChunkSource().getChunkNow(cx, cz) == null) continue;
+        PENDING.clear();
+        for (long k : chunks) PENDING.add(new long[]{k, 0});
+        pendingLine = line;
+        pendingLevel = level;
+        laidCount = 0;
+    }
+
+    private static final net.minecraft.server.level.TicketType<ChunkPos> LAY_TICKET = net.minecraft.server.level.TicketType.create(
+            "pz_rail_lay", java.util.Comparator.comparingLong(ChunkPos::toLong), 400);
+
+    @SubscribeEvent
+    public static void onServerTick(net.minecraftforge.event.TickEvent.ServerTickEvent.Post event) {
+        if (PENDING.isEmpty() || pendingLine == null || pendingLevel == null) return;
+        ServerLevel level = pendingLevel;
+        long now = level.getGameTime();
+        int built = 0, seen = 0, size = PENDING.size();
+        while (built < CHUNKS_PER_TICK && seen < size && !PENDING.isEmpty()) {
+            seen++;
+            long[] job = PENDING.poll();
+            int cx = ChunkPos.getX(job[0]), cz = ChunkPos.getZ(job[0]);
+            if (level.getChunkSource().getChunkNow(cx, cz) == null) {
+                // chunks made before the spawn town was known have no track: load them (a short ticket) and come
+                // back; a chunk that never was is generated and lays its own part
+                if (job[1] == 0) {
+                    ChunkPos c = new ChunkPos(cx, cz);
+                    level.getChunkSource().addRegionTicket(LAY_TICKET, c, 0, c);
+                    job[1] = now;
+                }
+                if (now - job[1] < 380) PENDING.add(job);
+                continue;
+            }
             try {
-                RailLineBuilder.build(level, level, line, cx << 4, cz << 4, true);
-                laid++;
+                RailLineBuilder.build(level, level, pendingLine, cx << 4, cz << 4, true);
+                laidCount++;
             } catch (RuntimeException e) {
                 ProjectZero.LOGGER.warn("Rail network: live line failed in chunk {},{}", cx, cz, e);
             }
+            built++;
         }
-        ProjectZero.LOGGER.info("Rail network: spawn town line ({} blocks) laid through {} loaded chunks", line.length(), laid);
+        if (PENDING.isEmpty()) {
+            ProjectZero.LOGGER.info("Rail network: spawn town line ({} blocks) laid through {} chunks",
+                    pendingLine.length(), laidCount);
+            pendingLine = null;
+            pendingLevel = null;
+        }
     }
 }
