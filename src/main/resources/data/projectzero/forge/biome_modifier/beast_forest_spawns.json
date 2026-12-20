@@ -1,0 +1,22 @@
+{
+  "type": "forge:add_spawns",
+  "biomes": [
+    "projectzero:elderwood",
+    "projectzero:capwood",
+    "projectzero:cloud_forest"
+  ],
+  "spawners": [
+    {
+      "type": "projectzero:silkfang_brood",
+      "weight": 6,
+      "minCount": 2,
+      "maxCount": 4
+    },
+    {
+      "type": "projectzero:gravemoth",
+      "weight": 6,
+      "minCount": 1,
+      "maxCount": 3
+    }
+  ]
+}

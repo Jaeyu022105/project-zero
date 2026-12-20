@@ -1,0 +1,11 @@
+{
+  "kind": "beast",
+  "weak": [
+    "sun",
+    "pierce"
+  ],
+  "resist": [
+    "blight",
+    "slash"
+  ]
+}

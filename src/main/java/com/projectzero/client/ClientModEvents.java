@@ -98,6 +98,19 @@ public final class ClientModEvents {
                 com.projectzero.client.mob.OrcRenderer.factory(com.projectzero.client.mob.OrcModel.BONECALLER, "orc_bonecaller", 0.65F,
                         com.projectzero.mobs.orc.OrcRules.BONECALLER_SCALE));
         event.registerEntityRenderer(ModEntities.WARG.get(), com.projectzero.client.mob.WargRenderer::new);
+        event.registerEntityRenderer(ModEntities.CRYSTAL_GNAWER.get(), com.projectzero.client.mob.BeastRenderer.<com.projectzero.mobs.beast.CrystalGnawerEntity, com.projectzero.client.mob.CrystalGnawerModel>factory(
+                ctx -> new com.projectzero.client.mob.CrystalGnawerModel(ctx.bakeLayer(com.projectzero.client.mob.CrystalGnawerModel.LAYER)), "crystal_gnawer", 0.4F, 1.0F));
+        event.registerEntityRenderer(ModEntities.LANTERN_CRAWLER.get(), com.projectzero.client.mob.BeastRenderer.<com.projectzero.mobs.beast.LanternCrawlerEntity, com.projectzero.client.mob.LanternCrawlerModel>factory(
+                ctx -> new com.projectzero.client.mob.LanternCrawlerModel(ctx.bakeLayer(com.projectzero.client.mob.LanternCrawlerModel.LAYER)), "lantern_crawler", 0.5F, 1.0F));
+        event.registerEntityRenderer(ModEntities.SILKFANG_BROOD.get(), com.projectzero.client.mob.BeastRenderer.<com.projectzero.mobs.beast.SilkfangBroodEntity, com.projectzero.client.mob.SilkfangBroodModel>factory(
+                ctx -> new com.projectzero.client.mob.SilkfangBroodModel(ctx.bakeLayer(com.projectzero.client.mob.SilkfangBroodModel.LAYER)), "silkfang_brood", 0.3F, 1.0F));
+        event.registerEntityRenderer(ModEntities.LOOM_MATRON.get(), com.projectzero.client.mob.BeastRenderer.<com.projectzero.mobs.beast.LoomMatronEntity, com.projectzero.client.mob.LoomMatronModel>factory(
+                ctx -> new com.projectzero.client.mob.LoomMatronModel(ctx.bakeLayer(com.projectzero.client.mob.LoomMatronModel.LAYER)), "loom_matron", 1.0F, 1.0F));
+        event.registerEntityRenderer(ModEntities.TUSKED_RAMPAGER.get(), com.projectzero.client.mob.BeastRenderer.<com.projectzero.mobs.beast.TuskedRampagerEntity, com.projectzero.client.mob.TuskedRampagerModel>factory(
+                ctx -> new com.projectzero.client.mob.TuskedRampagerModel(ctx.bakeLayer(com.projectzero.client.mob.TuskedRampagerModel.LAYER)), "tusked_rampager", 1.0F, 1.0F));
+        event.registerEntityRenderer(ModEntities.GRAVEMOTH.get(), com.projectzero.client.mob.BeastRenderer.<com.projectzero.mobs.beast.GravemothEntity, com.projectzero.client.mob.GravemothModel>factory(
+                ctx -> new com.projectzero.client.mob.GravemothModel(ctx.bakeLayer(com.projectzero.client.mob.GravemothModel.LAYER)), "gravemoth", 0.3F, 1.0F));
+        event.registerEntityRenderer(ModEntities.WEB_SNARE.get(), net.minecraft.client.renderer.entity.ThrownItemRenderer::new);
         event.registerEntityRenderer(ModEntities.WARG_RIDER.get(),
                 com.projectzero.client.mob.OrcRenderer.factory(com.projectzero.client.mob.OrcModel.RIDER, "warg_rider", 0.65F,
                         com.projectzero.mobs.orc.OrcRules.RIDER_SCALE));
@@ -238,6 +251,18 @@ public final class ClientModEvents {
                 com.projectzero.client.mob.DuskElfModel::createWardenLayer);
         event.registerLayerDefinition(com.projectzero.client.mob.DuskElfModel.SPELLBLADE,
                 com.projectzero.client.mob.DuskElfModel::createSpellbladeLayer);
+        event.registerLayerDefinition(com.projectzero.client.mob.CrystalGnawerModel.LAYER,
+                com.projectzero.client.mob.CrystalGnawerModel::createBodyLayer);
+        event.registerLayerDefinition(com.projectzero.client.mob.LanternCrawlerModel.LAYER,
+                com.projectzero.client.mob.LanternCrawlerModel::createBodyLayer);
+        event.registerLayerDefinition(com.projectzero.client.mob.SilkfangBroodModel.LAYER,
+                com.projectzero.client.mob.SilkfangBroodModel::createBodyLayer);
+        event.registerLayerDefinition(com.projectzero.client.mob.LoomMatronModel.LAYER,
+                com.projectzero.client.mob.LoomMatronModel::createBodyLayer);
+        event.registerLayerDefinition(com.projectzero.client.mob.TuskedRampagerModel.LAYER,
+                com.projectzero.client.mob.TuskedRampagerModel::createBodyLayer);
+        event.registerLayerDefinition(com.projectzero.client.mob.GravemothModel.LAYER,
+                com.projectzero.client.mob.GravemothModel::createBodyLayer);
         event.registerLayerDefinition(com.projectzero.client.mob.WargModel.LAYER,
                 com.projectzero.client.mob.WargModel::createBodyLayer);
         event.registerLayerDefinition(com.projectzero.client.mob.YoungWyvernModel.LAYER,

@@ -58,6 +58,12 @@ public final class EnemyReactions {
         if (e instanceof com.projectzero.mobs.giant.MonolithGiantEntity
                 || e instanceof com.projectzero.mobs.giant.SkyridgeColossusEntity) return Blood.STONE;
         if (e instanceof com.projectzero.mobs.scavenger.RiftScavengerEntity) return Blood.VOID;
+        if (e instanceof com.projectzero.mobs.beast.LanternCrawlerEntity
+                || e instanceof com.projectzero.mobs.beast.SilkfangBroodEntity
+                || e instanceof com.projectzero.mobs.beast.LoomMatronEntity) return Blood.ICHOR;
+        if (e instanceof com.projectzero.mobs.beast.GravemothEntity) return Blood.BONE;
+        if (e instanceof com.projectzero.mobs.beast.CrystalGnawerEntity
+                || e instanceof com.projectzero.mobs.beast.TuskedRampagerEntity) return Blood.RED;
         if (e instanceof com.projectzero.mobs.goblin.AbstractGoblinEntity) return Blood.ICHOR;
         // TODO(claude-art): confirm hobgoblin blood color (currently RED).
         if (e instanceof com.projectzero.mobs.hobgoblin.AbstractHobgoblinEntity) return Blood.RED;

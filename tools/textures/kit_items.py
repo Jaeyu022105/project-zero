@@ -60,6 +60,8 @@ MAT = {   # name -> (base colour, pattern)
     "pill_gold": ((240, 222, 160), "gloss"), "pill_root": ((130, 110, 70), "gloss"), "wyvern": ((70, 96, 92), "scale"),
     "bamboo": ((120, 170, 90), "grain"), "rank": ((200, 200, 200), "crystal"), "string": ((190, 170, 130), "strand"),
     "needle": ((190, 196, 206), "metal"), "plum": ((120, 50, 110), "gloss"),
+    "silk": ((222, 224, 232), "strand"), "lantern": ((250, 176, 70), "glow"), "plate_rust": ((132, 56, 40), "gloss"),
+    "dust": ((150, 144, 132), "salt"), "web_glow": ((170, 230, 255), "glow"),
     # wyvern gear, matched to the young wyvern's dark charcoal-and-oxblood hide
     "wyv_scale": ((70, 50, 48), "scale"), "wyv_hide": ((92, 60, 50), "fur"), "wyv_belly": ((128, 96, 72), "bands"),
     "wyv_horn": ((206, 192, 164), "bands"), "ember": ((236, 120, 40), "glow"), "leather_d": ((96, 64, 44), "grain"),
@@ -665,6 +667,42 @@ def stillwater_draught():
     ic = I(75).ell("glass", (3, 6, 13, 15)).rect("glass", (6, 3, 10, 6)).rect("wax", (5, 2, 11, 3))
     return ic.ell("still_water", (5, 9, 11, 14))
 
+
+
+@icon
+def gnawer_tooth():
+    ic = I(91).poly("crystal_v", [(6, 2), (10, 2), (11, 9), (9, 14), (7, 14), (5, 9)])
+    return ic.rect("skin_in", (5, 11, 11, 14)).line("crystal_c", [(8, 3), (8, 8)], 1)
+
+
+@icon
+def lantern_chitin():
+    ic = I(92).poly("plate_rust", [(2, 6), (8, 3), (14, 6), (13, 12), (8, 14), (3, 12)])
+    return ic.poly("lantern", [(5, 7), (8, 5), (11, 7), (10, 10), (8, 11), (6, 10)])
+
+
+@icon
+def silkfang_silk():
+    ic = I(93).ell("silk", (3, 4, 13, 13))
+    return ic.line("web_glow", [(4, 6), (12, 11)], 1).line("silk", [(12, 3), (14, 1)], 1)
+
+
+@icon
+def loom_heartsilk():
+    ic = I(94).rect("wood", (2, 2, 13, 3)).rect("wood", (2, 12, 13, 13)).rect("wood", (2, 3, 3, 12)).rect("wood", (12, 3, 13, 12))
+    return ic.rect("web_glow", (4, 4, 11, 11)).px("silk", [(6, 6), (9, 9), (6, 9), (9, 6)])
+
+
+@icon
+def rampager_tusk():
+    ic = I(95).poly("tusk", [(3, 14), (4, 9), (7, 5), (11, 2), (13, 3), (10, 6), (8, 10), (6, 14)])
+    return ic.rect("moss", (2, 12, 7, 14))
+
+
+@icon
+def gravemoth_dust():
+    ic = I(96).ell("glass", (4, 5, 12, 15)).rect("glass", (6, 2, 10, 5)).rect("cork", (5, 1, 11, 2))
+    return ic.ell("dust", (5, 8, 11, 14))
 
 def main():
     sheet = None

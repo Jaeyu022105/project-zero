@@ -272,6 +272,64 @@ public final class ModEntities {
                             .clientTrackingRange(10)
                             .build("rime_slime"));
 
+    // ---- Phase 2 round 1 gate beasts (roster round 1, §22f) ----
+    public static final RegistryObject<EntityType<com.projectzero.mobs.beast.CrystalGnawerEntity>> CRYSTAL_GNAWER =
+            ENTITIES.register("crystal_gnawer",
+                    () -> EntityType.Builder.<com.projectzero.mobs.beast.CrystalGnawerEntity>of(
+                                    com.projectzero.mobs.beast.CrystalGnawerEntity::new, MobCategory.MONSTER)
+                            .sized(com.projectzero.mobs.beast.BeastRules.GNAWER_WIDTH, com.projectzero.mobs.beast.BeastRules.GNAWER_HEIGHT)
+                            .clientTrackingRange(10)
+                            .build("crystal_gnawer"));
+
+    public static final RegistryObject<EntityType<com.projectzero.mobs.beast.LanternCrawlerEntity>> LANTERN_CRAWLER =
+            ENTITIES.register("lantern_crawler",
+                    () -> EntityType.Builder.<com.projectzero.mobs.beast.LanternCrawlerEntity>of(
+                                    com.projectzero.mobs.beast.LanternCrawlerEntity::new, MobCategory.MONSTER)
+                            .sized(com.projectzero.mobs.beast.BeastRules.CRAWLER_WIDTH, com.projectzero.mobs.beast.BeastRules.CRAWLER_HEIGHT)
+                            .clientTrackingRange(10)
+                            .build("lantern_crawler"));
+
+    public static final RegistryObject<EntityType<com.projectzero.mobs.beast.SilkfangBroodEntity>> SILKFANG_BROOD =
+            ENTITIES.register("silkfang_brood",
+                    () -> EntityType.Builder.<com.projectzero.mobs.beast.SilkfangBroodEntity>of(
+                                    com.projectzero.mobs.beast.SilkfangBroodEntity::new, MobCategory.MONSTER)
+                            .sized(com.projectzero.mobs.beast.BeastRules.BROOD_WIDTH, com.projectzero.mobs.beast.BeastRules.BROOD_HEIGHT)
+                            .clientTrackingRange(10)
+                            .build("silkfang_brood"));
+
+    public static final RegistryObject<EntityType<com.projectzero.mobs.beast.LoomMatronEntity>> LOOM_MATRON =
+            ENTITIES.register("loom_matron",
+                    () -> EntityType.Builder.<com.projectzero.mobs.beast.LoomMatronEntity>of(
+                                    com.projectzero.mobs.beast.LoomMatronEntity::new, MobCategory.MONSTER)
+                            .sized(com.projectzero.mobs.beast.BeastRules.MATRON_WIDTH, com.projectzero.mobs.beast.BeastRules.MATRON_HEIGHT)
+                            .clientTrackingRange(10)
+                            .build("loom_matron"));
+
+    public static final RegistryObject<EntityType<com.projectzero.mobs.beast.TuskedRampagerEntity>> TUSKED_RAMPAGER =
+            ENTITIES.register("tusked_rampager",
+                    () -> EntityType.Builder.<com.projectzero.mobs.beast.TuskedRampagerEntity>of(
+                                    com.projectzero.mobs.beast.TuskedRampagerEntity::new, MobCategory.MONSTER)
+                            .sized(com.projectzero.mobs.beast.BeastRules.RAMPAGER_WIDTH, com.projectzero.mobs.beast.BeastRules.RAMPAGER_HEIGHT)
+                            .clientTrackingRange(10)
+                            .build("tusked_rampager"));
+
+    public static final RegistryObject<EntityType<com.projectzero.mobs.beast.GravemothEntity>> GRAVEMOTH =
+            ENTITIES.register("gravemoth",
+                    () -> EntityType.Builder.<com.projectzero.mobs.beast.GravemothEntity>of(
+                                    com.projectzero.mobs.beast.GravemothEntity::new, MobCategory.MONSTER)
+                            .sized(com.projectzero.mobs.beast.BeastRules.MOTH_WIDTH, com.projectzero.mobs.beast.BeastRules.MOTH_HEIGHT)
+                            .clientTrackingRange(10)
+                            .build("gravemoth"));
+
+    public static final RegistryObject<EntityType<com.projectzero.mobs.beast.WebSnareEntity>> WEB_SNARE =
+            ENTITIES.register("web_snare",
+                    () -> EntityType.Builder.<com.projectzero.mobs.beast.WebSnareEntity>of(
+                                    com.projectzero.mobs.beast.WebSnareEntity::new, MobCategory.MISC)
+                            .sized(0.4F, 0.4F)
+                            .clientTrackingRange(8)
+                            .updateInterval(4)
+                            .build("web_snare"));
+
     // ---- Mutated Plants & The Spore Mother (§22f & §22d) ----
     public static final RegistryObject<EntityType<com.projectzero.mobs.plant.SnapjawEntity>> SNAPJAW =
             ENTITIES.register("snapjaw",
@@ -691,6 +749,12 @@ public final class ModEntities {
         event.put(SULFUR_SLIME.get(), com.projectzero.mobs.slime.AbstractCoreSlimeEntity.createAttributes(com.projectzero.mobs.slime.SlimeKind.SULFUR).build());
         event.put(BOG_SLIME.get(), com.projectzero.mobs.slime.AbstractCoreSlimeEntity.createAttributes(com.projectzero.mobs.slime.SlimeKind.BOG).build());
         event.put(RIME_SLIME.get(), com.projectzero.mobs.slime.AbstractCoreSlimeEntity.createAttributes(com.projectzero.mobs.slime.SlimeKind.RIME).build());
+        event.put(CRYSTAL_GNAWER.get(), com.projectzero.mobs.beast.CrystalGnawerEntity.createAttributes().build());
+        event.put(LANTERN_CRAWLER.get(), com.projectzero.mobs.beast.LanternCrawlerEntity.createAttributes().build());
+        event.put(SILKFANG_BROOD.get(), com.projectzero.mobs.beast.SilkfangBroodEntity.createAttributes().build());
+        event.put(LOOM_MATRON.get(), com.projectzero.mobs.beast.LoomMatronEntity.createAttributes().build());
+        event.put(TUSKED_RAMPAGER.get(), com.projectzero.mobs.beast.TuskedRampagerEntity.createAttributes().build());
+        event.put(GRAVEMOTH.get(), com.projectzero.mobs.beast.GravemothEntity.createAttributes().build());
         event.put(SNAPJAW.get(), com.projectzero.mobs.plant.SnapjawEntity.createAttributes().build());
         event.put(SPITBLOOM.get(), com.projectzero.mobs.plant.SpitbloomEntity.createAttributes().build());
         event.put(THORNWALKER.get(), com.projectzero.mobs.plant.ThornwalkerEntity.createAttributes().build());
@@ -772,6 +836,31 @@ public final class ModEntities {
                     net.minecraft.world.entity.Mob::checkMobSpawnRules,
                     net.minecraftforge.event.entity.SpawnPlacementRegisterEvent.Operation.REPLACE);
         }
+        event.register(CRYSTAL_GNAWER.get(),
+                net.minecraft.world.entity.SpawnPlacementTypes.ON_GROUND,
+                net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                net.minecraft.world.entity.monster.Monster::checkMonsterSpawnRules,
+                net.minecraftforge.event.entity.SpawnPlacementRegisterEvent.Operation.REPLACE);
+        event.register(LANTERN_CRAWLER.get(),
+                net.minecraft.world.entity.SpawnPlacementTypes.ON_GROUND,
+                net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                net.minecraft.world.entity.monster.Monster::checkMonsterSpawnRules,
+                net.minecraftforge.event.entity.SpawnPlacementRegisterEvent.Operation.REPLACE);
+        event.register(SILKFANG_BROOD.get(),
+                net.minecraft.world.entity.SpawnPlacementTypes.ON_GROUND,
+                net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                net.minecraft.world.entity.monster.Monster::checkMonsterSpawnRules,
+                net.minecraftforge.event.entity.SpawnPlacementRegisterEvent.Operation.REPLACE);
+        event.register(TUSKED_RAMPAGER.get(),
+                net.minecraft.world.entity.SpawnPlacementTypes.ON_GROUND,
+                net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                ModEntities::checkLargeMonsterSpawnRules,
+                net.minecraftforge.event.entity.SpawnPlacementRegisterEvent.Operation.REPLACE);
+        event.register(GRAVEMOTH.get(),
+                net.minecraft.world.entity.SpawnPlacementTypes.NO_RESTRICTIONS,
+                net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                net.minecraft.world.entity.monster.Monster::checkMonsterSpawnRules,
+                net.minecraftforge.event.entity.SpawnPlacementRegisterEvent.Operation.REPLACE);
         event.register(SNAPJAW.get(),
                 net.minecraft.world.entity.SpawnPlacementTypes.ON_GROUND,
                 net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,

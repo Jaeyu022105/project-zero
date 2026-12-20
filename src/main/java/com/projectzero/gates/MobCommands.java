@@ -58,7 +58,7 @@ public final class MobCommands {
                                                                 IntegerArgumentType.getInteger(ctx, "level")))))))
                         .then(Commands.literal("pack")
                                 .then(Commands.argument("family", StringArgumentType.word())
-                                        .suggests((c, b) -> SharedSuggestionProvider.suggest(List.of("goblin", "hobgoblin"), b))
+                                        .suggests((c, b) -> SharedSuggestionProvider.suggest(List.of("goblin", "hobgoblin", "gnawer"), b))
                                         .then(Commands.argument("rank", StringArgumentType.word())
                                                 .suggests((c, b) -> SharedSuggestionProvider.suggest(RANKS, b))
                                                 .executes(ctx -> spawnPack(
@@ -90,6 +90,12 @@ public final class MobCommands {
             var spawned = com.projectzero.mobs.hobgoblin.HobgoblinPack.spawnStandardSquad(
                     level, center, rank, -1, MobSpawnType.COMMAND);
             source.sendSuccess(() -> Component.literal("Spawned hobgoblin squad (" + spawned.size()
+                    + " mobs, rank " + rank.name() + ")"), false);
+            return spawned.size();
+        }
+        if ("gnawer".equals(family)) {
+            var spawned = com.projectzero.mobs.beast.BeastPacks.spawnGnawerSwarm(level, center, rank, rank.randomLevel(level.random));
+            source.sendSuccess(() -> Component.literal("Spawned Crystal Gnawer swarm (" + spawned.size()
                     + " mobs, rank " + rank.name() + ")"), false);
             return spawned.size();
         }

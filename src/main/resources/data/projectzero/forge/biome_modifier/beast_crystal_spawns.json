@@ -1,0 +1,21 @@
+{
+  "type": "forge:add_spawns",
+  "biomes": [
+    "projectzero:mana_wastes",
+    "projectzero:crystal_tundra"
+  ],
+  "spawners": [
+    {
+      "type": "projectzero:crystal_gnawer",
+      "weight": 10,
+      "minCount": 5,
+      "maxCount": 8
+    },
+    {
+      "type": "projectzero:lantern_crawler",
+      "weight": 6,
+      "minCount": 1,
+      "maxCount": 2
+    }
+  ]
+}

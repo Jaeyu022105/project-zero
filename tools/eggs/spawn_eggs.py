@@ -22,6 +22,13 @@ EGGS = [
  ("sulfur_slime","SULFUR_SLIME",0xD8C23A,0x8A6A1E,"Sulfur Slime"),
  ("bog_slime","BOG_SLIME",0x4E5A2A,0x8A7A3E,"Bog Slime"),
  ("rime_slime","RIME_SLIME",0xBFE6F5,0x5E9EC8,"Rime Slime"),
+ # Round 1 gate beasts
+ ("crystal_gnawer","CRYSTAL_GNAWER",0x5E606C,0xA060D6,"Crystal Gnawer"),
+ ("lantern_crawler","LANTERN_CRAWLER",0x84382A,0xFAB046,"Lantern Crawler"),
+ ("silkfang_brood","SILKFANG_BROOD",0xD6D8DE,0x78DCFF,"Silkfang Brood"),
+ ("loom_matron","LOOM_MATRON",0xB0ACAA,0xAAE6FF,"Loom Matron"),
+ ("tusked_rampager","TUSKED_RAMPAGER",0x5C4638,0x965AFF,"Tusked Rampager"),
+ ("gravemoth","GRAVEMOTH",0x848076,0x2C2A28,"Gravemoth"),
  # Plants
  ("snapjaw","SNAPJAW",0x3E7A2E,0xC23A4A,"Snapjaw"),
  ("spitbloom","SPITBLOOM",0x4A8A36,0xE07AB8,"Spitbloom"),

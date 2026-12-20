@@ -1,0 +1,27 @@
+{
+  "type": "melee",
+  "windup": 6,
+  "signal": 5,
+  "strike": 2,
+  "end_pose": 4,
+  "recover": 12,
+  "reach": 1.6,
+  "arc": 80,
+  "damage": 1.0,
+  "poise_damage": 4.0,
+  "knockback": 0.3,
+  "parryable": true,
+  "ground_only": false,
+  "lunge": 0.55,
+  "min_range": 0.0,
+  "max_range": 3.0,
+  "weight": 50,
+  "cooldown": 16,
+  "min_phase": 1,
+  "sounds": {
+    "windup": "minecraft:entity.spider.ambient",
+    "signal": "minecraft:entity.spider.step",
+    "strike": "minecraft:entity.evoker_fangs.attack",
+    "impact": "minecraft:entity.player.hurt"
+  }
+}

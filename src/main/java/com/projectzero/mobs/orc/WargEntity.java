@@ -62,6 +62,7 @@ public class WargEntity extends Monster implements EnemyAttackMob {
     @Override
     protected void registerGoals() {
         this.goalSelector.addGoal(0, new FloatGoal(this));
+        this.goalSelector.addGoal(1, new com.projectzero.mobs.beast.WargFlankGoal(this, WargEntity.class));
         this.goalSelector.addGoal(2, new EnemyApproachGoal(this, attackController, 1.15, OrcRules.WARG_PREFERRED_RANGE, 35.0F));
         this.goalSelector.addGoal(6, new WaterAvoidingRandomStrollGoal(this, 0.85));
         this.goalSelector.addGoal(7, new LookAtPlayerGoal(this, Player.class, 10.0F));
