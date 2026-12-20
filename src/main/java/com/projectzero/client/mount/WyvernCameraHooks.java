@@ -53,6 +53,8 @@ public final class WyvernCameraHooks {
     private static boolean wasFree = false;
     private static boolean wasClimb = false;
     private static long lastRollNanos = 0L;
+    /** Eased A/D roll rate, {stage1, rate} in deg/s (see FlightFeel.easedRollStep). */
+    private static final float[] rollEase = new float[2];
     private static long lastFrameNanos = 0L;
     private static float freeBlend = 0.0F;
     private static final org.joml.Quaternionf lastFreeAim = new org.joml.Quaternionf();
@@ -148,9 +150,12 @@ public final class WyvernCameraHooks {
                 float dt = lastRollNanos == 0L ? 0.0F : Math.min(0.1F, (now - lastRollNanos) / 1.0E9F);
                 lastRollNanos = now;
                 float rollIn = (mc.options.keyRight.isDown() ? 1F : 0F) - (mc.options.keyLeft.isDown() ? 1F : 0F);
-                if (rollIn != 0.0F) wyvern.turnAimRoll(rollIn * WyvernRidingRules.FREE_ROLL_RATE_DEG * 20.0F * dt);
+                float dRoll = com.projectzero.mobs.flight.FlightFeel.easedRollStep(rollEase,
+                        rollIn * WyvernRidingRules.FREE_ROLL_RATE_DEG * 20.0F, dt);
+                if (dRoll != 0.0F) wyvern.turnAimRoll(dRoll);
             } else {
                 lastRollNanos = 0L;
+                rollEase[0] = rollEase[1] = 0.0F;
             }
             lastFreeAim.set(wyvern.aim());
             freeBlend = Math.min(1.0F, freeBlend + frameDt * blendRate);
@@ -296,9 +301,12 @@ public final class WyvernCameraHooks {
                 float dt = lastRollNanos == 0L ? 0.0F : Math.min(0.1F, (now - lastRollNanos) / 1.0E9F);
                 lastRollNanos = now;
                 float rollIn = (mc.options.keyRight.isDown() ? 1F : 0F) - (mc.options.keyLeft.isDown() ? 1F : 0F);
-                if (rollIn != 0.0F) wyrm.turnAimRoll(rollIn * WyrmRiding.FREE_ROLL_RATE_DEG * 20.0F * dt);
+                float dRoll = com.projectzero.mobs.flight.FlightFeel.easedRollStep(rollEase,
+                        rollIn * WyrmRiding.FREE_ROLL_RATE_DEG * 20.0F, dt);
+                if (dRoll != 0.0F) wyrm.turnAimRoll(dRoll);
             } else {
                 lastRollNanos = 0L;
+                rollEase[0] = rollEase[1] = 0.0F;
             }
             lastFreeAim.set(wyrm.aim());
             freeBlend = Math.min(1.0F, freeBlend + frameDt * blendRate);

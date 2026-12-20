@@ -136,6 +136,31 @@ public final class FlightFeel {
         orient.normalize();
     }
 
+    /** Seconds for the A/D roll to build up to speed after a key goes down (ease-in). */
+    public static final float ROLL_KEY_EASE_IN_S = 0.11F;
+    /** Seconds for the A/D roll to die away after the key comes up (ease-out); the view stays where it stops. */
+    public static final float ROLL_KEY_EASE_OUT_S = 0.14F;
+
+    /**
+     * Eases the A/D roll rate (owner 2026-12-20: full rate on press and a dead stop on release looked robotic).
+     * Two smoothing stages in a row give an S-curve: the roll starts gently, reaches full rate, and on release
+     * coasts a few degrees and settles. It only shapes the rate; nothing ever levels the roll back.
+     * {@code state} is {stage1, rate} in deg/s and is updated; returns the degrees to roll this frame.
+     */
+    public static float easedRollStep(float[] state, float wantRateDegPerSec, float dt) {
+        if (dt <= 0.0F) return 0.0F;
+        boolean pressing = Math.abs(wantRateDegPerSec) > 1.0E-3F
+                && (Math.abs(state[1]) < 1.0E-3F || Math.signum(wantRateDegPerSec) == Math.signum(state[1]));
+        float tau = (pressing ? ROLL_KEY_EASE_IN_S : ROLL_KEY_EASE_OUT_S) * 0.5F;   // two stages share the time
+        float a = 1.0F - (float) Math.exp(-dt / tau);
+        state[0] += (wantRateDegPerSec - state[0]) * a;
+        state[1] += (state[0] - state[1]) * a;
+        if (wantRateDegPerSec == 0.0F && Math.abs(state[0]) < 0.05F && Math.abs(state[1]) < 0.05F) {
+            state[0] = state[1] = 0.0F;
+        }
+        return state[1] * dt;
+    }
+
     /** Smoothstep 0..1. */
     public static float smooth(float x) {
         x = Mth.clamp(x, 0.0F, 1.0F);
