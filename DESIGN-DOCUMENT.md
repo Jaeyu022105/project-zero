@@ -877,6 +877,7 @@ Owner, 2026-12-19: our mod likes its scaling **big**, but **David and Goliath, n
 | Sundered Crowns and their generals | Act V | Crowns 8–14, generals 6–9 |
 | Ourvane, the Dragon Crown | final boss | ~22, wingspan ~60 |
 | §28's bosses and guardians | see §28b | see the §28b size table |
+| §33's sea creatures, hydra and mythic beasts | see §33 | see the §33f size table |
 
 **What size needs (rules for builders):**
 - **Hitboxes:** anything over about 8 blocks tall or 12 long uses **multipart hitboxes** (body, head, limbs, tail as part entities, like the vanilla dragon), so the player can hit a leg or stand under a belly and be missed by a swing that passes overhead. You are hit by what visibly touches you.
@@ -2122,3 +2123,145 @@ The method the clips teach (break a reference into shapes, sketch in wool, build
 **Open questions for the owner:**
 - Which first: SpringChain (proposed), the mace moveset or the Hailwing?
 - Is the lost-empire lore (32f) right for the story, or should the Spire stay just a landmark?
+
+## 33. The deep sea, the hydra and the mythic bestiary (owner idea 2026-12-21) **[Planned]**
+
+Owner, 2026-12-21: *"maybe we can take inspiration from subnautica for sea monsters and also add a hydra, and other mythological beast and chinese beast inspiration"*. Same day, the reference rule: *"you dont need to change colors or blocks or shapes just change a few details and for terrain none at all just make sure it adapts our biomes."*
+
+**Pillars and feel.** Bosses are fights; growth is earned. The sea should give **dread** (you hear the big thing before you see it), **curiosity** (glowing life, a reef on a whale's back, a mirage island) and **mastery** (burning a hydra's stumps in time, knowing which zone you can survive). The myth beasts add **wonder**: not everything old and huge is there to be killed.
+
+**What we take from the sea-survival game we name only as an idea source:** the sea in **depth layers** that get darker and more dangerous the deeper you go; **leviathans** that roam rather than wait in lairs and announce themselves with a call; **gentle giants** you can stand on; bioluminescence; air as a resource. **What we never take:** names, creature designs, silhouettes, sounds, biome names or the story. Every creature below is our own (AGENTS.md §3), and each says what was changed from its seed.
+
+**Terrain: none at all.** Following the owner's rule, nothing in this section adds or reshapes terrain. Sea zones are read from the biomes and water we already generate (vanilla oceans, Karst Tower Bay, sea stacks, ocean ravines and underwater caves). New lairs are structures dropped into existing terrain, like every lair before them.
+
+**What already exists and stays** (this section builds on it, it doesn't repeat it): the Mire Hydra row (§22d, expanded in 33d), the Coil Beneath the Bay (§22e), the Lanternwhale (§28c), sea gates (§9), Glimmerfin schools and the Brine Scuttler (§30), Ninelamp the lantern fox, the Moss-Shell Sleeper (black tortoise) and Hoarfang (white tiger) for Chinese myth, Varghast, Trimaw, Nithrak, Goldhide, Needlequeen, Saltgaze, Stormroc, the Rime Jarl, the harpies and the giants for the Norse and Greek ones. Dragons stay under the How to Train Your Dragon rule (§26d) and are not part of this section.
+
+### 33a. Sea zones (no terrain change)
+
+A helper, `sea/SeaZone.of(level, pos)`, names the zone of any water block from its biome and the **depth of water above it** (surface y minus the block's y) and the **distance to the seabed**. Mobs spawn by zone, the music and ambience change by zone, and the water fog thickens by zone. Thresholds live in `SeaRules`.
+
+| Zone | Where (existing biomes) | Depth | Light | What it feels like |
+|---|---|---|---|---|
+| **Sunlit Shallows** | Karst Tower Bay, warm and lukewarm ocean, beach water | 0–12 | full | clear water, schools, coral, the first small predators |
+| **Kelp Reaches** | ocean and cold ocean (vanilla kelp) | 0–24 | dimming | kelp walls, ambushers in the sand and the kelp |
+| **The Blue** | deep ocean, deep lukewarm and deep cold ocean | open water over a floor 24+ down | dim blue | big open water, gentle giants, the first leviathan calls |
+| **The Drop** | ocean ravines, underwater caves, any water more than 36 below the surface | 36+ | dark | bioluminescence only, the worst things live here |
+| **Frozen Reaches** | frozen and deep frozen ocean | any | grey-white | under-ice swims, air holes in the ice, cold drains breath faster |
+| **The Outer Deep** | any deep ocean more than `SeaRules.OUTER_DEEP_RADIUS` (proposal 9,000) blocks from the continent's centre | any | dark | the continent's edge; the Veilwyrm hunts here (33c) |
+
+**Rules that come with the zones:**
+1. **Sound first.** Leviathans have a call heard up to 128 blocks away, positional, louder as they close. No marker, no overlay, no compass ping (game-feel rule). A player who knows the call knows to leave.
+2. **Bioluminescence.** In the Blue and below, sea creatures render their glow layer at full bright (the `WaveRenderer` glow path), so the dark has points of light that move.
+3. **Water fog by zone.** Client fog distance shrinks zone by zone (Shallows vanilla, Drop about a third). Night Vision and a Conduit still help, which keeps vanilla tools useful.
+4. **Air.** Vanilla breath stays. New: **Puffbells** refill it (33b), a **Tideglass Helm** (helmet, craft from Moorback barnacle shell + glass + Prismarine) adds 30 s of air and lessens the fog one step, and the herbalist sells a **Gillroot Draught** (3 minutes of water breathing). Frozen Reaches drain breath 1.5× unless the player is under an air hole.
+5. **Boats are not safe.** A leviathan that grabs (Hollowcry) can take a boat: the boat breaks, the rider is dropped into the water, the boat drops as an item.
+6. **No terrain griefing.** Sea creatures never break blocks; anything that looks like it (a whirl of sand, a burst of coral) is particles.
+
+### 33b. Sea creatures
+
+Ranks are where each usually appears; the usual one-rank-higher rare variant applies. Kind **Aquatic** (weak Storm / resists Sun) unless the row says otherwise.
+
+| Creature | Seed (role, never design) | Zone | Rank | Look (our own) | Behaviour |
+|---|---|---|---|---|---|
+| **Puffbell** (peaceful) | an air-holding fish | Shallows, Kelp, Frozen | — | a slow, glassy bell-jelly with an air bubble trapped inside, pale pink rim lights | swim into it and it pushes its air bubble out: +6 bubbles of breath, then it drifts off and refills over 60 s. Harming it pops the air away. |
+| **Lanternray** (peaceful) | a glowing gentle grazer | the Blue, the Drop | — | a manta-like ray with two rows of soft amber lights along its wing edges | follows a swimming player for a while, lighting the water around them. Some swim home to an underwater cave with a sunken cache (a guide, never a marker). |
+| **Silt Snapper** | a sand ambusher | Shallows, Kelp floors | D | a flat, mottled fish-lizard with a wide hinge jaw, only the eyes show above the sand | lies buried (`HIDE`, like the Delve Eel); lunges when a player swims within 4 blocks over it; misses leave it stuck in the open for 1.5 s (the punish). |
+| **Kelpwarden** | a kelp-forest patroller | Kelp Reaches | C | a long-necked seal-eel, dark green-brown hide with kelp-frond fins | patrols the kelp; grabs and drags a swimmer 6 blocks into the kelp; it hoards dropped items and ore in a kelp nest that you can loot (it does not steal from the player). |
+| **Platehead** | an armoured ram | the Blue | C | a heavy fish with an overlapping bone helmet and a short tail fan | rams from range; frontal hits blocked by the helmet unless Blunt; turns slowly, so you swim round it. |
+| **Lampsnuffer** | a dark-zone light killer | the Drop | B | six arms, a crab-shell back, a slit eye that glows violet before it pulses | its pulse snuffs light: Night Vision and Conduit Power off for 6 s, the player's own glowing items dim, mana drained 15. Hit it in the eye during the glow to cancel the pulse (Storm interrupts it too). |
+| **Riftfin** | a rift-touched blinker | around sea gates, the Drop | B | a translucent fish with violet crack-lines like the Rift-touched (§30c) | blinks short distances; its bite can blink the player 8 blocks up or sideways, often out of the water; appears in packs of 2–3 near open sea gates. Kind Abyssal. |
+
+**Leviathans (roaming elites).** They are not lords and have no lair: they roam their zone, one per ocean region (spacing about 64 chunks, `SeaRules`). They do not reset like a boss; they lose interest and leave if the player gets out of their zone. Killing one gives its parts and a Hunter's Notes page, and another moves in after 3 in-game days.
+
+| Leviathan | Seed | Zone | Rank | Size | Look and what changed | Behaviour |
+|---|---|---|---|---|---|---|
+| **Hollowcry** | the big ambush leviathan with the scary call | edge of the Blue over the Drop | A | 28 long, 3 thick | segmented pale bone plates over a dark red body, **four hooked jaw-arms** that close into a cage (not two front mandibles), a fringe of red gill-frills, two rows of small eyes, a clicking call that rises into a wail | circles far out, calls, then charges. **Grab:** the jaw-cage closes on the player, drags them 8 blocks down and shakes (damage over 3 s); a hit on the open maw or 25 poise damage makes it let go. Can grab a boat (33a rule 5). Weak point: the throat between the jaw-arms. Multipart (head, 4 body links, tail). |
+| **Moorback** (peaceful giant) | the gentle reef-backed giant, with the island-whale of sailors' myth | the Blue | — | 40 long, 9 high at the back | a broad, flat whale with a **back of coral, stone and a little sand isle** with two or three small trees and a wrecked rowboat, barnacle crust on its flanks | swims a slow loop through its region, surfacing every few minutes so its isle breaks the water. Players can stand and build nothing on it (no block placement), but can loot the wreck's cache (refills each in-game week) and harvest **barnacle shell** from its flanks (regrows). Hurting it makes it dive for 5 minutes. Never fights. |
+| **Veilwyrm** | the translucent leviathan at the world's edge | the Outer Deep | S | 60 long, 5 thick | glass-clear skin with its organs, spine and a slow violet heart-light visible inside, long whisker-fins, no eyes | hunts anything that crosses into the Outer Deep and keeps hunting until they leave it. Juveniles (20 long, A rank) spawn more often. Killing an adult gives the **Veil Heart** trophy. This is the continent's natural edge: the reason Hunters fly between continents (§16i). |
+
+**Sea gate bosses.** Today a sea gate's boss is a drowned (E–C) or an elder guardian (A–S) (§9). B to S sea gates get our own instead:
+- **Tidegrasp** (seed: the kraken). A rank-scaled squid-thing wedged in the flooded boss chamber's back wall, body 8 across, **eight arms 16 long** that reach through holes in the chamber walls from every side. Each arm is a part with its own health; cutting four forces the body to surface into the chamber's air pocket and bite (the punish window). Ink clouds blind (fog, not an overlay). Look: barnacled slate-blue skin, pale suckers rimmed in coral pink, one huge gold eye. Kind Aquatic. Rank scaling makes the arms longer and adds an arm grab at A/S.
+
+### 33c. The Outer Deep in the progression
+
+The Veilwyrm makes swimming or boating to the edge of the continent a death wish at any level below the top of the continent's band. It does **not** block anything the player needs: other continents are reached by plane (§16i), and the Outer Deep holds only the Veilwyrm, its juveniles and rare wrecks. Open question for the owner: should killing an adult Veilwyrm be a continent milestone title?
+
+### 33d. The Mire Hydra, built out (§22d)
+
+The hydra the owner asked for already has a slot: the **Sunken Ruins Marsh** biome lord, B rank, in a drowned temple. This is its full design. Working name **Vashra, the Mire Hydra**.
+
+- **Size:** body 10 across and 4 high, necks rise to 8 (§17d target, keep). Multipart: the body plus one part per head.
+- **Look (what changed from the Greek hydra):** not a dragon with heads. A swollen, low, turtle-backed marsh body crusted in **peat, drowned roots and temple stones** it grew around, so it looks half like the ruin it lives in. Necks are long and eel-like, mottled moss-green and black with yellow belly bands. Heads are blunt, frog-wide, with rows of needle teeth and milky eyes. The **Elder Head** in the middle is bigger, horned with old root, with one gold eye. Peat-water drips from every neck.
+- **Kind:** Aquatic; weak Storm / resists Blight (§22d). Blood type bog-water.
+- **Heads:** it starts with **five**: four ordinary heads and the Elder Head.
+  1. Each ordinary head has its own health (`HydraRules.HEAD_HP_FRACTION` of the body, proposal 8%). At 0 it is **severed**: the neck becomes a stump.
+  2. A stump **regrows two heads** after `REGROW_TICKS` (proposal 240, 12 s) unless it is **cauterised** first: any Sun damage, a Burn ailment, a flaming weapon or arrow, a fire charge, or a torch or flint-and-steel used on the stump. Aquatic resists Sun damage, but cauterising is a flag, not damage, so the resistance doesn't matter.
+  3. A cauterised stump stays dead for the fight. The heads cap at **nine**; at nine it stops regrowing and gets faster instead.
+  4. Killing heads does not kill the hydra; the **body** has the boss bar. The body takes ×0.5 damage while more than three heads are alive (they guard it) and full damage at three or fewer.
+  5. **The Elder Head cannot be severed** until the body is below 15%. When it falls, it does not die: it lies twitching and regrows the whole hydra to 40% in 20 s unless the player **seals it** by using one of the arena's **capstones** (an interactable fallen temple slab beside it, 2 s channel). Sealing ends the fight. (From the myth's buried immortal head; ours is a puzzle beat, not a cutscene.)
+- **Phase 1 (5 heads):** *Head Barrage* (heads strike one after another, each with its own rear-back tell, parryable); *Neck Sweep* (two heads sweep low across the front, jump it, not parryable); *Bog Spit* (a head spits a peat glob that leaves a poison puddle for 6 s).
+- **Phase 2 (body below 60%):** it sinks into the temple's flooded centre and the fight moves to the pools: heads burst up out of different pools around the arena (the body under the water is hit only through the pool it surfaces in), *Drag Under* (a head grabs and pulls the player into a pool for 2 s), *Rearing Crash* (the body rises out of the centre and slams, a wave that knocks back and staggers; long punish window).
+- **Phase 3 (body below 25%):** every remaining head attacks at once in a ring; regrowth time halves; the Elder Head joins the barrage.
+- **Arena:** the drowned temple, floor 60 across (§17d: 5× body), a sunken centre pool and five side pools, broken colonnades spaced wider than the body, six **braziers** the player can light (a burning brazier sets a held weapon alight for 10 s when touched with it, the in-arena way to cauterise without a fire skill) and three capstones. Arena seal and reset per lair rules (§22d).
+- **Drops:** first kill: **Elder Hydra Eye** (accessory: slowly regrow health after taking damage, stops while Burned); always: **hydra fangs** (spear and dagger tips, Blight), **peat-crust plates**, **regrowth gland** (alchemy: a strong regen brew), Awakening Shard.
+- **Teaching:** the Hunter's Notes page fills from the first stump that regrows, with the line "burn what you cut".
+
+### 33e. Mythic beasts
+
+Each beast says where it sits on the ladder (§17d) and where it lives. Continent 1 already has its five mythical beasts and is full; new world-tier beasts go to Continents 2 and 3 (§16i: 3–5 world bosses each).
+
+**Greek, Norse and other myth**
+
+| Beast | Seed | Tier, rank, size | Where | Look (changed) | The fight or the encounter |
+|---|---|---|---|---|---|
+| **Cinderwake** | the phoenix | mythical beast, S, 9 tall, wingspan 30 | Continent 3, a caldera nest | a lean, long-legged ash-grey bird whose feathers are **embers that cool to black and flare again**; no gold, no rainbow tail; a crest like a split flame | *Rebirth:* at 0 health it collapses into an **ash egg**; break the egg (health 15% of the bird, takes Frost ×2) within 20 s or it hatches at 50%. It can do this twice; the third death is real. Fire dives, ember rain, a heat shimmer that bends its projectiles. Kind Infernal; weak Frost / resists Sun. |
+| **Hookwing** | the griffin | monster and pack leader, B, 3 at the shoulder | Continent 2 cliffs and high meadows | eagle front half with a **hooked, crested beak** and a lynx back half (tufted ears, short tail), grey-brown with storm-blue wing bands | dives in pairs, grabs and lifts the player 6 blocks and drops them. **Tameable later** as the first non-dragon flying mount (proposal, after the wyrm riding work; owner to say). Kind Beast. |
+| **Tarnmare** | the kelpie (water horse) | monster, C, horse-sized | rivers, lakes and swamps (Sunken Ruins Marsh, Cloud Forest) | a black-green horse with a wet weed mane and gills at the throat, hooves like river stones | stands in shallows looking like a tame horse with a saddle of reeds. If a player tries to mount it, it bolts into deep water and **drags them under** (rider stuck 4 s, a hit breaks it). Fights with kicks and a lunging bite. Kind Aquatic. |
+
+**Chinese myth** (the Moss-Shell Sleeper, Hoarfang and Ninelamp already cover the black tortoise, the white tiger and the nine-tailed fox)
+
+| Beast | Seed | Tier, rank, size | Where | Look (changed) | The fight or the encounter |
+|---|---|---|---|---|---|
+| **Vastfin → Vastwing** | Kun that becomes Peng (the fish of the northern sea that turns into a bird the size of the sky) | mythical beast, S, Continent 2; fish 70 long, bird wingspan 90 (hill-sized under the power-scaling rule, owner to confirm) | Continent 2's northern sea, a ring of sea stacks | as a fish: dark slate-blue, scales like cracked ice, whisker-barbels, a fan of fins that already look like folded wings. As a bird: the same fins opened into vast storm-grey wings, a fish's tail kept as a long trailing streamer | **Phase 1 (sea):** fought from the sea stacks and the water; *Swallow:* it can swallow a player whole. Inside is a short **belly arena** (stomach walls, acid pools); hitting the stomach's heart-knot three times makes it spit the player out with a big stagger on the beast. **Phase 2 (breach):** at 50% it leaps out of the sea and **turns into the bird mid-air** (a long, unskippable-but-short transformation pose). **Phase 3 (sky):** hurricane wing-beats push players toward the stack edges, dives that throw up walls of spray, a storm that rolls in. Kind Aquatic, then Beast in the sky (weakness changes with the form: Storm in the sea, Frost in the air). Trophy: **Kunfeather Scale**. |
+| **The Ninefold Flood** | Xiangliu, the nine-headed serpent whose poison spoiled the land | mythical beast, S, Continent 2; body 14 long, heads rise 16 | a flooded valley of dead rice terraces | not the Mire Hydra: **nine human-like masks** on serpent necks (stone-pale, each with a different expression), one coiled black body, the water around it green with poison | heads do **not** regrow. Instead the fight is about **rising water**: each phase the valley floods a terrace higher (temporary water, restored after the fight like break corruption) and poisoned water drains health; you fight up the terraces. Each head that dies cleans part of the water. Kind Abyssal; weak Sun / resists Blight. |
+| **Gorgemaw** | the taotie, the gluttonous beast on old bronzes | dungeon boss, A–S Ember Depths gates; 7, growing to 10 | Ember Depths gates | a squat beast that is **mostly mouth**, bronze-green hide with raised spiral patterns like a cast bronze vessel, short legs, horns that curl back | it **eats**: dropped items, its own minions (heals), projectiles and **spells cast at it** (absorbs them and grows 10% bigger and stronger each time). Melee and traps win. When it has eaten five spells it vomits them all back in one burst (the big tell). Kind Infernal. |
+| **Hoardmaw** | the pixiu, the beast that eats gold and never gives it back | treasure monster, C–A in gates (rare, like a treasure goblin) | any gate, 2% chance per gate | a small winged lion-dog with a round belly, jade-green hide, one curled horn, coin-scale chest | appears, eats the gate's ore and dropped Marks, and runs for its own exit rift; it escapes in 30 s. Kill it first and it bursts with everything it ate plus a Marks bonus. Never attacks. |
+| **The Yearbeast** | the Nian, scared off by red, noise and fire | town event, rank of the town's tier | every town | an ox-sized beast with a lion's mane of dark red, a single blunt horn and a wide grinning mouth, gold eyes | once each in-game year (every 24 in-game days, a knob in `YearbeastRules`; the owner may prefer the real Lunar New Year) it **attacks a town at night**. It is hurt little by weapons but **driven off by red lanterns, banners, fireworks and loud sounds**: NPCs hang lanterns and set off firecrackers, the player buys **firecrackers** and lights braziers. Drive it off and the town holds a festival the next day (stalls, food buffs, a lantern sky). |
+| **Lumenhoof** | the qilin, which walks without crushing grass and appears for the just | wonder encounter (never fought) | rare, Spirit Bamboo Sea and Elderwood at dawn | a deer-dragon with **moss-jade scales**, a single soft antler of white wood, a mane that trails light, hooves that leave flowers | appears only to players in good standing (no recent murders of NPCs, faction standing not hostile). It walks with you for a minute and gives a **blessing** (luck and regen for a day). Attacking it is the worst idea in the game: a long curse and every faction drops a step. |
+| **Lorehorn** | the Bai Ze, the beast that knew every monster | wonder encounter (never fought) | Continent 1, Hanging Mist pillar tops in fog, after Sect rank Inner | a pale goat-lion with six eyes (two open), a beard of white mist and a voice like a temple bell | it **talks**: each visit it fills in three Hunter's Notes pages the player hasn't completed and tells one rumour pointing toward a hidden beast or guardian. |
+| **Stiffwalkers** | the jiangshi, hopping corpses that find you by breath | monster family, D–B | graveyards, the Monarch's Graveyard, Spirit Bamboo Sea at night | stiff, arms-forward corpses in **our own funeral wraps** (grey-blue cloth and paper talismans of the System's sigil), hopping | they hunt by breath: **standing still and sneaking makes you invisible to them** (holding your breath). A talisman slapped on the forehead (crafted item) freezes one. Kind Undead. |
+| **Hazeclam** | the shen, the clam-dragon whose breath makes mirages | lord of the Blue (a sea lord, proposal), B, shell 8 across | Continent 1, the Blue under a mirage island | a giant ribbed clam with a pearl the size of a player, a dragon-whiskered mantle that shows between the shells | it breathes **mirages**: a phantom island and phantom ships appear above the sea over it (seen far off, gone up close). Its fight is illusions: copies of the player's party and of past bosses that vanish when hit, while the real clam opens only for its pearl beam. Kind Aquatic. Drops a **Mirage Pearl** (makes a decoy of yourself, like a weaker Mist Mirror). |
+
+### 33f. Size targets (part of §17d)
+
+| Creature | Where | Target size (blocks) |
+|---|---|---|
+| Vashra, the Mire Hydra | Marsh lord (B) | body 10 across, necks rise 8 (keep) |
+| Hollowcry | leviathan (A) | 28 long, 3 thick |
+| Moorback | gentle giant | 40 long, 9 at the back |
+| Veilwyrm | leviathan (S) | adult 60 long, juvenile 20 |
+| Tidegrasp | sea gate boss (B–S) | body 8, arms 16 |
+| Hazeclam | sea lord (B) | shell 8 across |
+| Vastfin → Vastwing | mythical beast (S, C2) | fish 70 long, wingspan 90 |
+| The Ninefold Flood | mythical beast (S, C2) | body 14, heads rise 16 |
+| Cinderwake | mythical beast (S, C3) | 9 tall, wingspan 30 |
+| Gorgemaw | dungeon boss (A–S) | 7, growing to 10 |
+| The Yearbeast | town event | 4 at the shoulder |
+| Hookwing, Tarnmare, sea monsters | monsters | 1–3.5 |
+
+### 33g. Build order and who does it
+
+Big builds go to Gemini as prompts; Claude does the 3D models, textures and animation at the `TODO(claude-art)` markers and polishes.
+
+1. **Sea base + first sea wave + the Mire Hydra** (Gemini prompt `gemini-sea-depths-hydra.md`): `SeaZone`, `SeaRules`, a swimming base on the Phase 2 attack framework (3D swim navigation, grab-and-drag, call sounds), zone fog, Puffbell, Lanternray, Silt Snapper, Kelpwarden, Platehead, Lampsnuffer, Hollowcry, Moorback; the Tideglass Helm and Gillroot Draught; Vashra and its drowned temple. Claude: models for all of them, the call sounds plan.
+2. **Second sea wave:** Riftfin, Tidegrasp for sea gates, Hazeclam, Veilwyrm and the Outer Deep.
+3. **Continent-1 myth monsters and events:** Tarnmare, Stiffwalkers, Hoardmaw, the Yearbeast festival, Lumenhoof and Lorehorn.
+4. **Gorgemaw** with the next dungeon boss round.
+5. **With continents (roadmap 25):** Vastfin → Vastwing and the Ninefold Flood (Continent 2), Cinderwake (Continent 3), Hookwing (and its taming, if the owner wants it).
+
+**Open questions for the owner:**
+- Are the names right (Vashra, Hollowcry, Moorback, Veilwyrm, Vastfin, the Ninefold Flood, Cinderwake, Gorgemaw, Hoardmaw, Yearbeast, Lumenhoof, Lorehorn, Stiffwalkers, Hazeclam, Tarnmare, Hookwing, Tidegrasp)?
+- Should the deep ocean get a lord (Hazeclam), stretching the "vanilla biomes get no lord" rule now that the sea has zones?
+- The Yearbeast: every 24 in-game days, or on the real Lunar New Year?
+- Vastfin's 90-block wingspan: is that the right size for its power, or smaller?
+- Hookwing as a mount: yes, later, or keep flying mounts to wyrms only?
