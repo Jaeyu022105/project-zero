@@ -1,7 +1,7 @@
 {
   "type": "melee",
   "windup": 8,
-  "signal": 3,
+  "signal": 5,
   "strike": 2,
   "end_pose": 4,
   "recover": 16,
