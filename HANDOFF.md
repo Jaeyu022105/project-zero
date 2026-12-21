@@ -7387,3 +7387,14 @@ Owner playtest 2026-12-21: world creation took very long; the station sat in a c
 **Remaining Recommendations**
 - The first ride over never-generated land is limited by terrain generation; consider pre-generating the line a few hundred blocks ahead of departure.
 - Seed 42 spawn town drops its Tier 1 halt ("no free spot anywhere"); it did before this pass too.
+
+### Session Log — 2026-12-21 (Claude: the deep sea, the hydra and the mythic bestiary, design only)
+
+- **What:** owner idea "take inspiration from subnautica for sea monsters and also add a hydra, and other mythological beast and chinese beast inspiration" written up as `DESIGN-DOCUMENT.md` §33 **[Planned]**. No code.
+- **§33a sea zones** read from existing biomes and water depth (no terrain change, per the owner's 2026-12-21 rule): Sunlit Shallows, Kelp Reaches, the Blue, the Drop, Frozen Reaches, the Outer Deep; sound-first leviathan calls, glow in the dark zones, zone fog, air items (Tideglass Helm, Gillroot Draught), boats can be grabbed.
+- **§33b sea creatures:** Puffbell, Lanternray, Silt Snapper, Kelpwarden, Platehead, Lampsnuffer, Riftfin; leviathans Hollowcry (A), Moorback (gentle giant with a reef isle on its back), Veilwyrm (S, the continent's edge); Tidegrasp as the B–S sea gate boss.
+- **§33d the hydra:** the existing Mire Hydra lord slot built out as Vashra (regrow-unless-burned stumps, cap 9, Elder Head sealed with a capstone, braziers, three phases).
+- **§33e mythic beasts:** Cinderwake (phoenix), Hookwing (griffin), Tarnmare (kelpie); Chinese: Vastfin → Vastwing (Kun/Peng), the Ninefold Flood (Xiangliu), Gorgemaw (taotie), Hoardmaw (pixiu), the Yearbeast (Nian town event), Lumenhoof (qilin), Lorehorn (Bai Ze), Stiffwalkers (jiangshi), Hazeclam (shen). New world-tier beasts go to Continents 2 and 3 (Continent 1's five are full).
+- **§17d** gets a pointer to the §33f size table. `PROGRESS.md` plan log line added.
+- **Prompt:** `.agents/prompts/gemini-sea-depths-hydra.md` (also in the project's prompts folder): sea zones, swimming base with grab/drag and call sounds, air items, the first sea wave incl. Hollowcry and Moorback, and Vashra with its temple. Code only; Claude does models, textures, animation and sounds after.
+- **Open for the owner:** names, a lord for the deep ocean (Hazeclam), Yearbeast timing (in-game year or real Lunar New Year), Vastfin's 90-block wingspan, Hookwing as a mount.
