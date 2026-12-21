@@ -43,7 +43,9 @@ public enum PlayerAnim {
     DAGGER_STAB_LOW(9), DAGGER_SPIN(14), DAGGER_POUNCE(20),
     // Legendary classes and the Sword Cultivator line (§31). Appended: the ordinal goes over the network.
     SKILL_SEVERING_DRAW(22), SKILL_HEAVEN_PARTING_ARC(26), SKILL_SANCTUM_HYMN(22), SKILL_VOW_OF_TEN_LIGHTS(24),
-    SKILL_HEAVEN_SCORNING_PALM(22), SKILL_BLOOD_DEMON_ASCENSION(22), SKILL_SWORD_FLIGHT(14), SKILL_MYRIAD_SWORD_ARRAY(20);
+    SKILL_HEAVEN_SCORNING_PALM(22), SKILL_BLOOD_DEMON_ASCENSION(22), SKILL_SWORD_FLIGHT(14), SKILL_MYRIAD_SWORD_ARRAY(20),
+    // Mace and shield (§32b), poses from tools/anim/weapon_poses.py. Appended: the ordinal goes over the network.
+    MACE_CHOP(14), MACE_BACKHAND(14), MACE_CRESCENT(16), MACE_LEAP_SLAM(24), MACE_SHIELD_BASH(12), MACE_PIVOT_SWEEP(18);
 
     public final int ticks;
 

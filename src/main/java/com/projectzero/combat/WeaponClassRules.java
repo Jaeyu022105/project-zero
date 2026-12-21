@@ -93,10 +93,9 @@ public final class WeaponClassRules {
                     HitShape.arc(0.0, 120.0),
                     new PlayerAnim[]{PlayerAnim.KATANA_DRAW});
             // Mace (§32b): one-handed, slightly faster than the hammer, same guard-break poise, offhand free for shields.
-            // TODO(claude-art): mace poses
             case MACE -> new Stats(6, 13.0, 3, 3.3, 0.28, 6, true,
                     HitShape.arc(0.1, 110.0),
-                    new PlayerAnim[]{PlayerAnim.HEAVY_SLASH_1, PlayerAnim.HEAVY_SLASH_2, PlayerAnim.HEAVY_SPIN});
+                    new PlayerAnim[]{PlayerAnim.MACE_CHOP, PlayerAnim.MACE_BACKHAND, PlayerAnim.MACE_CRESCENT});
         };
     }
 

@@ -13,7 +13,7 @@
   "after_roll": "pivot_sweep",
   "moves": {
     "light_1": {
-      "pose": "HEAVY_SLASH_1",
+      "pose": "MACE_CHOP",
       "windup": 7,
       "active": 3,
       "recovery": 9,
@@ -37,7 +37,7 @@
       "cancel_from": 6
     },
     "light_2": {
-      "pose": "HEAVY_SLASH_2",
+      "pose": "MACE_BACKHAND",
       "windup": 7,
       "active": 3,
       "recovery": 9,
@@ -51,7 +51,7 @@
       "poise": 15.5,
       "knockback": 0.72,
       "stamina": 14.0,
-      "step": 0.30,
+      "step": 0.3,
       "turn_limit": 45.0,
       "super_armor": false,
       "body_spin_deg": -45.0,
@@ -61,7 +61,7 @@
       "cancel_from": 6
     },
     "light_3": {
-      "pose": "HEAVY_SPIN",
+      "pose": "MACE_CRESCENT",
       "windup": 8,
       "active": 4,
       "recovery": 12,
@@ -73,7 +73,7 @@
       },
       "damage": 1.28,
       "poise": 18.0,
-      "knockback": 0.90,
+      "knockback": 0.9,
       "stamina": 17.0,
       "step": 0.34,
       "turn_limit": 35.0,
@@ -85,7 +85,7 @@
       "cancel_from": 8
     },
     "heavy": {
-      "pose": "HEAVY_SLAM",
+      "pose": "MACE_LEAP_SLAM",
       "windup": 10,
       "active": 4,
       "recovery": 13,
@@ -108,7 +108,7 @@
       "cancel_from": 10
     },
     "charged_heavy": {
-      "pose": "HEAVY_SLAM",
+      "pose": "MACE_LEAP_SLAM",
       "windup": 12,
       "active": 4,
       "recovery": 15,
@@ -186,7 +186,7 @@
         "radius": 3.0,
         "height": 2.0
       },
-      "damage": 1.60,
+      "damage": 1.6,
       "poise": 26.0,
       "knockback": 1.15,
       "stamina": 21.0,
@@ -198,7 +198,7 @@
       "cancel_from": 10
     },
     "shield_bash": {
-      "pose": "SHIELD_BASH",
+      "pose": "MACE_SHIELD_BASH",
       "windup": 3,
       "active": 2,
       "recovery": 3,
@@ -212,7 +212,7 @@
       "poise": 14.0,
       "knockback": 1.15,
       "stamina": 12.0,
-      "step": 0.30,
+      "step": 0.3,
       "turn_limit": 55.0,
       "super_armor": true,
       "riposte_window": 10,
@@ -220,7 +220,7 @@
       "cancel_from": 2
     },
     "pivot_sweep": {
-      "pose": "HEAVY_SPIN",
+      "pose": "MACE_PIVOT_SWEEP",
       "windup": 5,
       "active": 4,
       "recovery": 10,
@@ -230,7 +230,7 @@
         "reach_scale": 1.0,
         "height": 1.55
       },
-      "damage": 1.20,
+      "damage": 1.2,
       "poise": 16.0,
       "knockback": 0.85,
       "stamina": 15.0,

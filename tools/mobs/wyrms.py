@@ -1,6 +1,8 @@
 """Wild wyvern, drake and sky-serpent kinds (DESIGN-DOCUMENT §26d): models, textures, fold fits, previews.
 
 Run from the repo root:  python3 tools/mobs/wyrms.py [--preview DIR] [--only KIND]
+(Rerunning also rewrites the serpent's two textures with tiny pixel drift; restore them with git if the serpent
+did not change.)
 
 Writes client/mob/WyrmRigs.java (every kind's createBodyLayer, folded-wing angles and membrane panel
 lists), textures/entity/wyrm/<kind>.png and <kind>_glow.png. WyrmModel animates every winged kind from
@@ -21,6 +23,8 @@ own proportions and own signature details per kind.
                       overlapping back slabs, heavy digging claws.
   Cinderhorn Drake    big four-legged drake; soot-black with ember seams that glow, a crown of swept-back
                       horns, a long neck and broad wings.
+  Hailwing Drake      frost-grey, pale belly, crown horns, blade ridge, gold eyes; walks on long wing-arms
+                      with a second, shorter wing pair folded on the back (DESIGN §32d).
   Stormthread Serpent pearl and teal sky serpent: whiskered horned head, a ribbon mane, a ribbon fin on
                       every segment and a cyan arc line down the back that glows.
 """
@@ -44,7 +48,7 @@ TEX_W, TEX_H = 256, 512
 GROUND = 24.0
 FOLDED_SHRINK = 0.85
 HITBOX_H = {"gloomhollow_wyvern": 1.6, "reedmire_wyvern": 1.4, "rimecrest_wyvern": 1.8,
-            "cragback_drake": 2.0, "cinderhorn_drake": 2.4}   # WyrmKind heights   # WyrmModel shrinks folded membranes by this much (like the Ember Wyvern)
+            "cragback_drake": 2.0, "cinderhorn_drake": 2.4, "hailwing_drake": 2.0}   # WyrmKind heights   # WyrmModel shrinks folded membranes by this much (like the Ember Wyvern)
 
 # ------------------------------------------------------------------------------------------- kinds
 # Sizes are in model pixels before the renderer's per-kind scale (WyrmRigs.SCALE), which fits the hitbox.
@@ -94,6 +98,20 @@ KINDS = {
                  horn=((54, 44, 40), (96, 80, 70), (24, 18, 16)), claw=((30, 26, 26), (70, 60, 56), (12, 10, 10)),
                  eye=((255, 150, 30), (255, 230, 140), (80, 10, 0)), seam=((255, 110, 30), (255, 190, 80), (200, 50, 10))),
         pattern="cinder", membrane_tears=0.02),
+    # DESIGN §32d (owner reference set 2026-12-21, a four-winged dragon's flight loop): walks on its long front
+    # wing-arms like the wyverns, with a second, shorter pair of wings folded along the back behind them that
+    # beats a quarter cycle after the front pair. Ours: frost-grey hide with a pale belly, swept-back crown
+    # horns and a blade ridge, gold eyes, deep blue membranes.
+    "hailwing_drake": dict(
+        plan="wyvern", scale=1.0, body=(10, 9, 18), neck=4, neck_w=5.8, head=(6.2, 4.8, 7), snout=7.0,
+        tail=7, tail_w=6.0, arm=(15, 20), fingers=((31, 7), (28, 8), (24, 8), (18, 7)), reach=0.9,
+        legs=1.0, spines="blades", horns="crown", extras=("tailfan",),
+        rear_wings=dict(scale=0.66, z=0.0),
+        pal=dict(hide=((168, 180, 198), (204, 214, 228), (112, 124, 146)), belly=((220, 222, 214), (240, 240, 232), (170, 172, 166)),
+                 plate=((116, 132, 162), (148, 164, 192), (76, 90, 120)), membrane=((70, 96, 150), (108, 136, 190), (40, 58, 100)),
+                 horn=((226, 226, 216), (248, 248, 240), (160, 160, 150)), claw=((56, 66, 86), (92, 104, 126), (28, 34, 48)),
+                 eye=((240, 196, 70), (255, 236, 150), (90, 50, 0))),
+        pattern="frost", membrane_tears=0.0),
 }
 
 SERPENT = dict(
@@ -119,7 +137,7 @@ def X(s, x0, w):
 
 def membrane(parent, side, s, tag, x0, span, y, z0, chord, nseg, chord_end=None, panels=None, out0=0.0, owner=""):
     """Hinged membrane panels (inner + trailing edge) like the Ember Wyvern's, so they can billow."""
-    m = side == "right"
+    m = side.startswith("right")
     seg = span / nseg
     lap = seg * 0.12
     for i in range(nseg):
@@ -290,13 +308,15 @@ def spine(part, c, tag, top_y, z, size):
 ARM_SEG = 2      # sub-bones per wing bone: the folded arm bends through these into a smooth arch
 
 
-def wings(body, c, shoulder, panels):
+def wings(body, c, shoulder, panels, pre=""):
     """Wing-arms: shoulder, two-part arm, two-part forearm, hand (thumb claw) and fingers carrying the
-    membranes. The extra sub-bones (wing_arm2, wing_fore2) let the folded arm bend as a curve."""
+    membranes. The extra sub-bones (wing_arm2, wing_fore2) let the folded arm bend as a curve.
+    pre names a second pair ("_rear": left_rear_wing_arm ...), which reuses the first pair's panel list."""
     a_len, f_len = c["arm"]
     drake = c["plan"] == "drake"
-    for side, s in (("left", 1), ("right", -1)):
-        m = side == "right"
+    for base, s in (("left", 1), ("right", -1)):
+        m = base == "right"
+        side = base + pre
         sx, sy, sz = shoulder
         th = 3.6 if not drake else 3.0
         ch_arm = 14 if not drake else 10
@@ -466,6 +486,12 @@ def build_winged(c):
     neck_and_head(body, c, front_z, top)
     if c["plan"] == "wyvern":
         wings(body, c, (bw / 2 + 0.5, top + 1.5, front_z + 3.5), panels)
+        if "rear_wings" in c:
+            rw = c["rear_wings"]
+            k = rw["scale"]
+            rc = dict(c, plan="drake", arm=(c["arm"][0] * k, c["arm"][1] * k),
+                      fingers=tuple((ln * k, ch * 0.75) for ln, ch in c["fingers"]))
+            wings(body, rc, (bw / 2 - 1.0, top + 1.0, rw["z"]), None, pre="_rear")
     else:
         wings(body, c, (bw / 2 - 1.5, top + 0.8, front_z + 6.5), panels)
         front_legs(body, c, bh / 2 - 3.0, front_z + 4.0, bw / 2 - 1.8)
@@ -854,9 +880,10 @@ FOLD_PARTS = ("wing_arm", "wing_arm2", "wing_forearm", "wing_fore2", "wing_hand"
 NV = 16
 
 
-def fold_pose(v, nf, fingers):
+def fold_pose(v, nf, fingers, pre=""):
     p = {}
-    for side, k in (("left", 1), ("right", -1)):
+    for base, k in (("left", 1), ("right", -1)):
+        side = base + pre
         for i, name in enumerate(FOLD_PARTS):
             x, y, z = v[i * 3:i * 3 + 3]
             p[f"{side}_{name}"] = (x, k * y, k * z)
@@ -866,12 +893,12 @@ def fold_pose(v, nf, fingers):
     return p
 
 
-def fit_fold(root, c):
+def fit_fold(root, c, pre="left"):
     """Fits the folded stance. Wyverns: the thumb claw plants on the ground ahead of the shoulder, and the
     wing-arm rises from the shoulder in one smooth arch (four sub-bones turning by about the same angle each)
     out and over to the wrist. Drakes: the wing folds onto the back with the hand above the hips."""
     rest = world_transforms(root, {})
-    sh = point(rest, "left_wing_arm", (0, 0, 0))
+    sh = point(rest, f"{pre}_wing_arm", (0, 0, 0))
     hip = point(rest, "hips", (0, 0, 0))
     nf = len(c["fingers"])
     wyv = c["plan"] == "wyvern"
@@ -879,15 +906,16 @@ def fit_fold(root, c):
         fingers = [-0.5 + 0.95 * f / max(1, nf - 1) * 0.5 for f in range(nf)]
     else:
         fingers = [0.05 + 0.12 * f for f in range(nf)]   # folded fingers lie nearly together
-    joints = ("left_wing_arm", "left_wing_arm2", "left_wing_forearm", "left_wing_fore2", "left_wing_hand")
+    joints = tuple(f"{pre}_{j}" for j in FOLD_PARTS)
+    fpre = pre[len("left"):]
     rest_pts = [point(rest, j, (0, 0, 0)) for j in joints]
 
     def cost(v):
-        tr = world_transforms(root, fold_pose(v, nf, fingers))
+        tr = world_transforms(root, fold_pose(v, nf, fingers, fpre))
         pts = [point(tr, j, (0, 0, 0)) for j in joints]
         e = 0.0
         elbow, wrist = pts[2], pts[4]
-        tip = point(tr, "left_finger_0", (c["fingers"][0][0], 0, 0))
+        tip = point(tr, f"{pre}_finger_0", (c["fingers"][0][0], 0, 0))
         # smooth arch: equal turning between consecutive sub-bones, all bending the same way
         d = [pts[i + 1] - pts[i] for i in range(4)]
         d = [q / max(1e-6, np.linalg.norm(q)) for q in d]
@@ -903,7 +931,7 @@ def fit_fold(root, c):
         else:
             e += 40.0 * (sum(x * x for x in v[3:6]) + sum(x * x for x in v[9:12]))   # drakes fold flat: sub-bones straight
         if wyv:
-            claw = point(tr, "left_thumb", (0, 0.6, -6.0))
+            claw = point(tr, f"{pre}_thumb", (0, 0.6, -6.0))
             reach = c["reach"]
             target = np.array([sh[0] + 6.0, GROUND, sh[2] - 4.0 - 7.0 * reach])
             e += 3.0 * float(np.sum((claw - target) ** 2))
@@ -928,7 +956,7 @@ def fit_fold(root, c):
             e += 0.8 * (tip[1] - (sh[1] - 2.0)) ** 2
             e += 1.0 * max(0.0, abs(tip[0]) - (sh[0] + 2.5)) ** 2
             for k in range(nf):
-                ft = point(tr, "left_finger_%d" % k, (c["fingers"][k][0], 0, 0))
+                ft = point(tr, f"{pre}_finger_{k}", (c["fingers"][k][0], 0, 0))
                 e += 0.6 * max(0.0, ft[1] - (sh[1] + 1.0)) ** 2 + 0.6 * max(0.0, (sh[1] - 6.0) - ft[1]) ** 2
         e += 0.05 * sum(x * x for x in v[3:6]) + 0.05 * sum(x * x for x in v[9:12])   # sub-bones bend, not twist wildly
         return e
@@ -963,12 +991,12 @@ def fit_fold(root, c):
 
     best = min((descend(v, c0) for c0, v in cands[:5]), key=lambda q: q[0])
     cc, v = best
-    tr = world_transforms(root, fold_pose(v, nf, fingers))
+    tr = world_transforms(root, fold_pose(v, nf, fingers, fpre))
     pts = [point(tr, j, (0, 0, 0)) for j in joints]
     d = [pts[i + 1] - pts[i] for i in range(4)]
     d = [q / max(1e-6, np.linalg.norm(q)) for q in d]
     turns = [round(math.degrees(math.acos(max(-1.0, min(1.0, float(d[i] @ d[i + 1]))))), 1) for i in range(3)]
-    claw = point(tr, "left_thumb", (0, 0.6, -6.0))
+    claw = point(tr, f"{pre}_thumb", (0, 0.6, -6.0))
     print("   arch turns (deg)", turns, "claw", np.round(claw, 1), "shoulder", np.round(sh, 1))
     return [round(x, 3) for x in v], [round(f, 3) for f in fingers], cc
 
@@ -1013,7 +1041,10 @@ public final class WyrmRigs {
     /** Per-kind rig facts the shared model needs. fold = arm, arm2, forearm, fore2, hand (xyz each), thumb x; left side. */
     public record Rig(String id, ModelLayerLocation layer, float scale, boolean drake, int necks, int tails,
                       int fingers, float[] fold, float[] foldFingers, String[] panels, float[] panelOut,
-                      String[] panelOwner) {}
+                      String[] panelOwner, float[] rearFold, float[] rearFoldFingers) {
+        /** A second, shorter wing pair folded on the back (left_rear_ / right_rear_ parts), DESIGN §32d. */
+        public boolean rearWings() { return rearFold.length > 0; }
+    }
 
 '''
 
@@ -1028,7 +1059,9 @@ def java_file(rigs, layers):
                    f'            new float[]{{{", ".join(f"{x}F" for x in r["ffold"])}}},\n'
                    f'            new String[]{{{", ".join(chr(34) + p + chr(34) for p, _, _ in r["panels"])}}},\n'
                    f'            new float[]{{{", ".join(f"{o}F" for _, o, _ in r["panels"])}}},\n'
-                   f'            new String[]{{{", ".join(chr(34) + w + chr(34) for _, _, w in r["panels"])}}});\n')
+                   f'            new String[]{{{", ".join(chr(34) + w + chr(34) for _, _, w in r["panels"])}}},\n'
+                   f'            new float[]{{{", ".join(f"{x}F" for x in r.get("rfold", []))}}},\n'
+                   f'            new float[]{{{", ".join(f"{x}F" for x in r.get("rffold", []))}}});\n')
     out.append("    public static final Map<String, Rig> BY_ID = Map.of(" + ", ".join(
         f'"{k}", {k.upper()}' for k in rigs) + ");\n\n")
     out.append('    public static final ModelLayerLocation SERPENT_HEAD = new ModelLayerLocation(ProjectZero.id("stormthread_serpent"), "head");\n')
@@ -1064,11 +1097,24 @@ def main():
         glow.save(TEXDIR / f"{kid}_glow.png")
         rigs[kid] = dict(scale=c["scale"], drake=c["plan"] == "drake", necks=c["neck"], tails=c["tail"],
                          fingers=len(c["fingers"]), fold=fold, ffold=ffold, panels=panels)
+        rear = None
+        if "rear_wings" in c:
+            k = c["rear_wings"]["scale"]
+            rc = dict(c, plan="drake", arm=(c["arm"][0] * k, c["arm"][1] * k),
+                      fingers=tuple((ln * k, ch * 0.75) for ln, ch in c["fingers"]))
+            rfold, rffold, rerr = fit_fold(root, rc, pre="left_rear")
+            print("  rear fold", rfold, "fingers", rffold, "err", round(rerr, 2))
+            rigs[kid].update(rfold=rfold, rffold=rffold)
+            rear = (rfold, rffold)
         layers[method_name(kid)] = java_layer(root, TEX_W, TEX_H)
         if prev and (not only or only == kid):
             prev.mkdir(parents=True, exist_ok=True)
             fp = fold_pose(fold, len(c["fingers"]), ffold)
-            for side in ("left", "right"):
+            sides = ("left", "right")
+            if rear:
+                fp.update(fold_pose(rear[0], len(c["fingers"]), rear[1], "_rear"))
+                sides += ("left_rear", "right_rear")
+            for side in sides:
                 for pn, _, _ in panels:
                     fp[f"{side}_{pn}"] = {"scale": (1, 1, 1 - FOLDED_SHRINK)}
             sheet = Image.new("RGB", (1200, 1000))

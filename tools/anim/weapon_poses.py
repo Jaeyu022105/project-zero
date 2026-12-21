@@ -36,6 +36,7 @@ def A(aim, key):
 GUARD = (-0.95, -0.35, -0.15)      # one-handed off arm: up in front of the chest as a guard
 BACK = (0.55, 0.25, -0.35)         # off arm thrown back for balance on a big one-handed strike
 FENCE = (-2.35, -0.40, -0.55)      # rapier off hand raised behind the head
+SHIELD = (-1.35, 0.55, 0.05)       # shield arm: forearm across the chest, shield face forward (mace and shield)
 
 POSES = {
     # ------------------------------------------------------------------ one-handed sword (longsword)
@@ -432,6 +433,97 @@ POSES = {
         K(0.94, (0.30, 0.20, 0.15), (-1.10, 0.40, 0.0), body=0.30, lean=6, pitch=0.08, rleg=0.25, lleg=-0.25,
           fp=(0.05, -0.05, 0.20, 0, 0, 0), j=(1.10, 1.20, 0.50)),
     ],
+
+    # ------------------------------------------------------------------ mace and shield (DESIGN §32b)
+    # Owner reference 2026-12-21 (an anime mace-and-kite-shield moveset): short heavy chops with the shield held
+    # up in front the whole time, a wide flat crescent, a leaping slam, a shield bash and a pivot sweep out of a
+    # roll. Ours: the shield never leaves the guard line except in the bash and the leap, and every strike
+    # lands with the body behind it (a mace has no edge, the weight does the work).
+    # Light 1: short overhead chop, mace cocked behind the head, brought straight down over the shield rim.
+    "MACE_CHOP": [
+        K(0.10, (-2.70, 0.25, 0.20), SHIELD, body=0.35, lean=-5, pitch=-0.10, rleg=0.30, lleg=-0.20,
+          fp=(0.10, 0.35, 0.10, 55, 10, -10), j=(0.60, 0.90, 0.30)),
+        K(0.28, (-2.95, 0.20, 0.20), SHIELD, body=0.45, lean=-8, pitch=-0.15, rleg=0.35, lleg=-0.30,
+          fp=(0.10, 0.45, 0.15, 65, 10, -10), j=(0.80, 0.90, 0.40)),
+        K(0.38, (-0.40, -0.10, 0.05), SHIELD, body=-0.25, lean=16, pitch=0.30, rleg=0.45, lleg=-0.60,
+          fp=(0.0, -0.35, -0.10, -75, 0, 0), j=(0.05, 0.90, 0.75)),
+        K(0.56, (-0.25, -0.10, 0.05), SHIELD, body=-0.30, lean=15, pitch=0.28, rleg=0.42, lleg=-0.58,
+          fp=(0.0, -0.40, -0.05, -78, 0, 0), j=(0.05, 0.90, 0.70)),
+        K(0.86, (-0.60, 0.0, 0.05), SHIELD, body=0.0, lean=4, pitch=0.08, rleg=0.15, lleg=-0.20,
+          fp=(0.0, -0.10, 0, -30, 0, 0), j=(0.40, 0.90, 0.30)),
+    ],
+    # Light 2: rising backhand from low left up past the right shoulder; the shield turns with the hips.
+    "MACE_BACKHAND": [
+        K(0.10, (0.30, -0.95, 0.10), SHIELD, body=-1.00, lean=10, pitch=0.22, rleg=0.38, lleg=-0.45,
+          fp=(-0.30, -0.40, 0, -55, -60, 40), j=(0.05, 0.90, 0.60)),
+        K(0.26, (0.45, -1.05, 0.10), SHIELD, body=-1.15, lean=12, pitch=0.28, rleg=0.42, lleg=-0.50,
+          fp=(-0.35, -0.45, 0, -60, -65, 40), j=(0.05, 0.90, 0.70)),
+        K(0.36, (-1.65, 0.75, 0.45), SHIELD, body=0.75, lean=-3, pitch=-0.08, rleg=-0.40, lleg=0.35,
+          fp=(0.30, 0.20, 0.05, 30, 55, -40), j=(0.25, 0.90, 0.40)),
+        K(0.52, (-2.40, 0.95, 0.55), SHIELD, body=1.00, lean=-6, pitch=-0.14, rleg=-0.45, lleg=0.42,
+          fp=(0.32, 0.30, 0.10, 45, 60, -40), j=(0.55, 0.90, 0.45)),
+        K(0.86, (-1.20, 0.35, 0.25), SHIELD, body=0.35, lean=0, pitch=0.0, rleg=-0.15, lleg=0.15,
+          fp=(0.15, 0.15, 0.05, 20, 25, -15), j=(0.50, 0.90, 0.25)),
+    ],
+    # Light 3: the wide crescent. Wound far round to the right, then one flat sweep across the whole front with
+    # the hips leading; the shield arm swings out wide to balance the weight.
+    "MACE_CRESCENT": [
+        K(0.10, (-0.85, 1.25, 0.50), SHIELD, body=1.15, lean=3, pitch=0.08, rleg=0.40, lleg=-0.30,
+          fp=(0.40, -0.05, 0.05, 0, 75, -15), j=(0.30, 0.90, 0.45)),
+        K(0.26, (-0.90, 1.35, 0.55), SHIELD, body=1.30, lean=4, pitch=0.10, rleg=0.45, lleg=-0.32,
+          fp=(0.45, -0.05, 0.05, 0, 85, -15), j=(0.35, 0.90, 0.55)),
+        K(0.36, (-0.85, -1.10, 0.10), BACK, body=-1.10, lean=12, pitch=0.12, rleg=0.30, lleg=-0.55,
+          fp=(-0.40, -0.10, -0.05, 0, -75, 15), j=(0.05, 0.50, 0.60)),
+        K(0.54, (-0.75, -1.40, 0.10), BACK, body=-1.35, lean=12, pitch=0.14, rleg=0.30, lleg=-0.58,
+          fp=(-0.45, -0.10, -0.05, 0, -85, 15), j=(0.05, 0.50, 0.60)),
+        K(0.88, (-0.55, -0.55, 0.10), SHIELD, body=-0.40, lean=4, pitch=0.04, rleg=0.15, lleg=-0.20,
+          fp=(-0.20, -0.05, 0, 0, -40, 10), j=(0.30, 0.90, 0.30)),
+    ],
+    # Heavy: the run-up leap. Crouch with the mace low behind, spring (MOTION hop, the move's leap), mace raised
+    # two-handed-high over the head at the top with the shield flung back, and drive it into the ground; the
+    # shock ring goes off on landing.
+    "MACE_LEAP_SLAM": [
+        K(0.10, (0.70, 0.55, 0.35), SHIELD, body=0.70, lean=14, pitch=0.28, rleg=0.65, lleg=-0.35,
+          fp=(0.10, -0.10, 0.30, -10, 30, 0), j=(0.40, 0.90, 1.30)),
+        K(0.24, (0.80, 0.60, 0.35), SHIELD, body=0.80, lean=17, pitch=0.32, rleg=0.70, lleg=-0.40,
+          fp=(0.10, -0.10, 0.35, -10, 30, 0), j=(0.40, 0.90, 1.45)),
+        K(0.40, (-3.10, 0.15, 0.20), BACK, body=0.10, lean=-12, pitch=-0.25, rleg=-0.85, lleg=0.25,
+          fp=(0.10, 0.50, 0.25, 72, 5, -5), j=(0.70, 0.50, 1.35)),
+        K(0.54, (0.0, -0.10, 0.05), BACK, body=-0.15, lean=30, pitch=0.62, rleg=0.80, lleg=-0.85,
+          fp=(0.0, -0.48, -0.10, -84, 0, 0), j=(0.05, 0.40, 1.45)),
+        K(0.76, (0.08, -0.10, 0.05), BACK, body=-0.15, lean=28, pitch=0.58, rleg=0.76, lleg=-0.82,
+          fp=(0.0, -0.48, -0.10, -82, 0, 0), j=(0.05, 0.40, 1.40)),
+        K(0.94, (-0.40, -0.05, 0.05), SHIELD, body=0.0, lean=6, pitch=0.15, rleg=0.20, lleg=-0.25,
+          fp=(0.0, -0.20, 0, -35, 0, 0), j=(0.30, 0.90, 0.45)),
+    ],
+    # Shield bash: shield pulled in tight and the left shoulder loaded back, then the whole body drives the
+    # shield face forward off the front foot; the mace stays cocked low at the hip, ready for the riposte.
+    "MACE_SHIELD_BASH": [
+        K(0.10, (0.35, 0.25, 0.20), (-0.85, 0.95, 0.15), body=-0.55, lean=-4, pitch=-0.05, rleg=-0.20, lleg=0.30,
+          fp=(0.10, -0.15, 0.30, 0, 0, 0), j=(1.20, 1.40, 0.45)),
+        K(0.24, (0.40, 0.25, 0.20), (-0.80, 1.05, 0.15), body=-0.65, lean=-6, pitch=-0.08, rleg=-0.25, lleg=0.35,
+          fp=(0.10, -0.15, 0.32, 0, 0, 0), j=(1.25, 1.50, 0.55)),
+        K(0.34, (0.45, 0.20, 0.20), (-1.55, -0.05, -0.05), body=0.55, lean=15, pitch=0.22, rleg=0.30, lleg=-0.75,
+          fp=(0.10, -0.15, 0.30, 0, 0, 0), j=(1.25, 0.15, 0.85)),
+        K(0.58, (0.45, 0.20, 0.20), (-1.50, -0.05, -0.05), body=0.50, lean=13, pitch=0.20, rleg=0.28, lleg=-0.70,
+          fp=(0.10, -0.15, 0.30, 0, 0, 0), j=(1.25, 0.20, 0.80)),
+        K(0.88, (0.30, 0.20, 0.15), SHIELD, body=0.10, lean=4, pitch=0.06, rleg=0.10, lleg=-0.20,
+          fp=(0.05, -0.05, 0.20, 0, 0, 0), j=(1.10, 0.90, 0.35)),
+    ],
+    # After a roll: come up out of the tumble into one full turn (MOTION spin) with the mace held out flat at
+    # arm's length and the shield tucked to the chest, then settle back behind the shield.
+    "MACE_PIVOT_SWEEP": [
+        K(0.08, (-0.50, 1.20, 0.55), SHIELD, body=1.00, lean=14, pitch=0.25, rleg=0.60, lleg=-0.40,
+          fp=(0.35, -0.15, 0.05, -10, 70, -20), j=(0.15, 0.90, 1.20)),
+        K(0.22, (-0.55, 1.30, 0.60), SHIELD, body=1.10, lean=12, pitch=0.22, rleg=0.55, lleg=-0.40,
+          fp=(0.40, -0.15, 0.05, -10, 80, -20), j=(0.15, 0.90, 1.00)),
+        K(0.36, (-1.25, 0.30, 1.35), (-1.20, 0.60, 0.10), body=0.10, lean=10, pitch=0.15, rleg=0.35, lleg=-0.35,
+          fp=(0.0, -0.10, -0.15, 0, -10, -10), j=(0.05, 1.10, 0.75)),
+        K(0.60, (-1.25, 0.25, 1.35), (-1.20, 0.60, 0.10), body=0.05, lean=10, pitch=0.15, rleg=0.35, lleg=-0.35,
+          fp=(-0.30, -0.15, -0.10, 0, -70, 10), j=(0.05, 1.10, 0.75)),
+        K(0.88, (-0.45, -0.40, 0.15), SHIELD, body=-0.30, lean=5, pitch=0.08, rleg=0.20, lleg=-0.25,
+          fp=(-0.15, -0.20, 0, -20, -40, 20), j=(0.25, 0.90, 0.40)),
+    ],
 }
 
 # Blade directions (right, up, forward) the main arm is solved to, per key; None keeps the authored arm.
@@ -458,6 +550,10 @@ AIMS = {
     "SWORD_LUNGE": [FWD, FWD, FWD, FWD, FWD_UP],
     "SPEAR_THRUST": [FWD, FWD, FWD, FWD, FWD_UP],
     "SPEAR_DRIVE": [FWD, FWD, FWD, FWD, FWD_UP],
+    "MACE_CHOP": [(0.1, 0.6, -0.8), (0.1, 0.7, -0.7), FWD_LOW, (0.0, -0.5, 0.85), FWD_UP],
+    "MACE_CRESCENT": [R_BACK, R_BACK, L_FWD, L_BACK, None],
+    "MACE_LEAP_SLAM": [None, None, (0.0, 0.7, -0.7), (0.0, -0.6, 0.8), (0.0, -0.6, 0.8), FWD_UP],
+    "MACE_PIVOT_SWEEP": [R_BACK, R_BACK, SIDE, SIDE, None],
 }
 for _n, _aims in AIMS.items():
     for _k, _a in zip(POSES[_n], _aims):
@@ -478,8 +574,10 @@ MOTION = {
     "SWORD_LEAP_CLEAVE": dict(hop=(0.28, 0.56, 0.85)),
     "SPEAR_SKEWER": dict(hop=(0.30, 0.58, 0.95)),
     "DAGGER_POUNCE": dict(hop=(0.30, 0.58, 0.75)),
+    "MACE_LEAP_SLAM": dict(hop=(0.28, 0.56, 0.85)),
+    "MACE_PIVOT_SWEEP": dict(spin=(0.30, 0.62, 360.0)),
 }
-BLADES = {"SWORD": 20, "BLADE": 15, "KATANA": 22, "RAPIER": 24, "SPEAR": 30, "DAGGER": 8}
+BLADES = {"SWORD": 20, "BLADE": 15, "KATANA": 22, "RAPIER": 24, "SPEAR": 30, "DAGGER": 8, "MACE": 14}
 
 
 def solve_aims(root):

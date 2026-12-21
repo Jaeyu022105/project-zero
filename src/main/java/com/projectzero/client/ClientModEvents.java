@@ -154,8 +154,8 @@ public final class ClientModEvents {
         event.registerEntityRenderer(ModEntities.GLOOMHOLLOW_WYVERN.get(), ctx -> new com.projectzero.client.mob.WyrmRenderer(ctx, com.projectzero.client.mob.WyrmRigs.GLOOMHOLLOW_WYVERN));
         event.registerEntityRenderer(ModEntities.REEDMIRE_WYVERN.get(), ctx -> new com.projectzero.client.mob.WyrmRenderer(ctx, com.projectzero.client.mob.WyrmRigs.REEDMIRE_WYVERN));
         event.registerEntityRenderer(ModEntities.RIMECREST_WYVERN.get(), ctx -> new com.projectzero.client.mob.WyrmRenderer(ctx, com.projectzero.client.mob.WyrmRigs.RIMECREST_WYVERN));
-        // TODO(claude-art): Hailwing 4-wing rig in tools/mobs/wyrms.py, WyrmRigs and WyrmModel
-        event.registerEntityRenderer(ModEntities.HAILWING_DRAKE.get(), ctx -> new com.projectzero.client.mob.WyrmRenderer(ctx, com.projectzero.client.mob.WyrmRigs.RIMECREST_WYVERN));
+        // Hailwing: its own four-wing rig (tools/mobs/wyrms.py, DESIGN §32d)
+        event.registerEntityRenderer(ModEntities.HAILWING_DRAKE.get(), ctx -> new com.projectzero.client.mob.WyrmRenderer(ctx, com.projectzero.client.mob.WyrmRigs.HAILWING_DRAKE));
         event.registerEntityRenderer(ModEntities.CRAGBACK_DRAKE.get(), ctx -> new com.projectzero.client.mob.WyrmRenderer(ctx, com.projectzero.client.mob.WyrmRigs.CRAGBACK_DRAKE));
         event.registerEntityRenderer(ModEntities.CINDERHORN_DRAKE.get(), ctx -> new com.projectzero.client.mob.WyrmRenderer(ctx, com.projectzero.client.mob.WyrmRigs.CINDERHORN_DRAKE));
         event.registerEntityRenderer(ModEntities.STORMTHREAD_SERPENT.get(), com.projectzero.client.mob.StormthreadSerpentRenderer::new);
@@ -318,6 +318,7 @@ public final class ClientModEvents {
         event.registerLayerDefinition(com.projectzero.client.mob.WyrmRigs.RIMECREST_WYVERN.layer(), com.projectzero.client.mob.WyrmRigs::createRimecrestWyvern);
         event.registerLayerDefinition(com.projectzero.client.mob.WyrmRigs.CRAGBACK_DRAKE.layer(), com.projectzero.client.mob.WyrmRigs::createCragbackDrake);
         event.registerLayerDefinition(com.projectzero.client.mob.WyrmRigs.CINDERHORN_DRAKE.layer(), com.projectzero.client.mob.WyrmRigs::createCinderhornDrake);
+        event.registerLayerDefinition(com.projectzero.client.mob.WyrmRigs.HAILWING_DRAKE.layer(), com.projectzero.client.mob.WyrmRigs::createHailwingDrake);
         event.registerLayerDefinition(com.projectzero.client.mob.WyrmRigs.SERPENT_HEAD, com.projectzero.client.mob.WyrmRigs::createSerpentHead);
         event.registerLayerDefinition(com.projectzero.client.mob.WyrmRigs.SERPENT_SEGMENT, com.projectzero.client.mob.WyrmRigs::createSerpentSegment);
         event.registerLayerDefinition(com.projectzero.client.mob.BriarholdModel.LAYER,

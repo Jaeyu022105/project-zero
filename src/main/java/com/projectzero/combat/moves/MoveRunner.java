@@ -495,7 +495,8 @@ public final class MoveRunner {
 
     /** Moves whose pose is a jump (owner playtest 2026-12-14): the step also lifts the body off the ground. */
     private static final java.util.Set<PlayerAnim> LEAP_POSES = java.util.EnumSet.of(
-            PlayerAnim.SWORD_LEAP_CLEAVE, PlayerAnim.SPEAR_SKEWER, PlayerAnim.DAGGER_POUNCE);
+            PlayerAnim.SWORD_LEAP_CLEAVE, PlayerAnim.SPEAR_SKEWER, PlayerAnim.DAGGER_POUNCE,
+            PlayerAnim.MACE_LEAP_SLAM);
     private static final double LEAP_LIFT = 0.48;
     /** Downward strikes whose blade ends in the ground in front of you. */
     private static final java.util.Set<PlayerAnim> OVERHEAD_POSES = java.util.EnumSet.of(
@@ -605,7 +606,8 @@ public final class MoveRunner {
         net.minecraft.world.phys.AABB box = new net.minecraft.world.phys.AABB(
                 cx - r, cy - 1.5, cz - r, cx + r, cy + 2.0, cz + r);
         for (LivingEntity t : player.serverLevel().getEntitiesOfClass(LivingEntity.class, box,
-                e -> e != player && e.isAlive() && !e.isSpectator())) {
+                e -> com.projectzero.combat.hit.HitShapes.isValidTarget(player, e))) {
+            // same target rules as every melee hit: no own pets, summons, allies or PvP-off players
             double dx = t.getX() - cx;
             double dz = t.getZ() - cz;
             if (dx * dx + dz * dz > (r + t.getBbWidth() * 0.5) * (r + t.getBbWidth() * 0.5)) continue;
