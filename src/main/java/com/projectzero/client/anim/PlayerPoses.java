@@ -516,6 +516,60 @@ public final class PlayerPoses {
     public static final Key[] CARRY_DRAG = {
             full(k(0.5F, 0.75F, 0.25F, 0.3F, -0.45F, 0F, -0.1F, 0.2F, 0F, 0F, 0F, 0F, 0, 0, 0), 0F, 0F, 0F)};
 
+    // ---- Legendary classes and the Sword Cultivator line (§31). ----
+    /** Edgesage iai: crouched with the hand on the hilt at the off hip for the long tell, then one flat draw. */
+    public static final Key[] SKILL_SEVERING_DRAW = {
+            full(k(0.12F, -0.55F, 0.95F, 0.25F, -0.35F, -0.45F, -0.1F, 0.55F, -10F, 0.28F, 0.05F, 0.2F, 25, 60, -20), -0.22F, -0.42F, 0.38F),
+            full(k(0.34F, -0.6F, 1.05F, 0.3F, -0.35F, -0.5F, -0.1F, 0.65F, -13F, 0.32F, 0.02F, 0.24F, 28, 66, -22), -0.26F, -0.48F, 0.42F),
+            full(k(0.44F, -1.55F, -1.35F, 0.1F, 0.25F, 0.2F, -0.35F, -0.8F, 16F, -0.45F, 0.02F, -0.3F, -15, -80, 30), 0.12F, -0.3F, 0.5F),
+            full(k(0.76F, -1.45F, -1.3F, 0.1F, 0.25F, 0.2F, -0.3F, -0.72F, 12F, -0.4F, 0.02F, -0.26F, -12, -75, 28), 0.06F, -0.18F, 0.32F)};
+    /** Edgesaint: a forehand, a backhand and a leaping overhead cut, one crescent each. */
+    public static final Key[] SKILL_HEAVEN_PARTING_ARC = {
+            full(k(0.1F, -2.2F, 1.1F, 0.45F, -0.6F, -0.2F, -0.15F, 0.7F, -8F, 0.3F, 0.2F, 0.06F, 35, 50, -30), -0.1F, -0.3F, 0.2F),
+            full(k(0.24F, -1.35F, -1.2F, 0.05F, 0.2F, 0.1F, -0.3F, -0.7F, 12F, -0.42F, 0F, -0.25F, -15, -70, 35), 0.1F, 0.25F, -0.2F),
+            full(k(0.42F, -1.4F, 1.25F, -0.15F, -0.3F, -0.1F, -0.2F, 0.75F, 10F, 0.42F, 0F, -0.2F, -12, 70, -30), 0.1F, -0.25F, 0.25F),
+            full(k(0.58F, -3.05F, 0.1F, 0.1F, -2.8F, -0.1F, -0.1F, 0.05F, -14F, 0.05F, 0.35F, 0.1F, 60, 5, -8), -0.3F, -0.45F, 0.3F),
+            full(k(0.72F, -0.7F, 0F, 0F, -0.65F, 0F, 0F, 0F, 16F, 0F, -0.28F, -0.25F, -72, 0, 0), 0.26F, 0.5F, 0.55F),
+            full(k(0.9F, -0.75F, 0F, 0F, -0.7F, 0F, 0F, 0F, 12F, 0F, -0.24F, -0.2F, -66, 0, 0), 0.12F, 0.25F, 0.28F)};
+    /** Hallowed: hands meet at the chest in prayer, then open wide and up as the sanctum rises. */
+    public static final Key[] SKILL_SANCTUM_HYMN = {
+            k(0.16F, -1.25F, -0.55F, 0.05F, -1.25F, 0.55F, -0.05F, 0F, 6F, 0.05F, 0.12F, -0.15F, -10, -30, 0),
+            k(0.36F, -1.3F, -0.6F, 0.05F, -1.3F, 0.6F, -0.05F, 0F, 8F, 0.05F, 0.14F, -0.16F, -12, -32, 0),
+            k(0.56F, -2.6F, 0F, 0.75F, -2.6F, 0F, -0.75F, 0F, -12F, 0.05F, 0.28F, 0.02F, 50, 0, -25),
+            k(0.82F, -2.45F, 0F, 0.7F, -2.45F, 0F, -0.7F, 0F, -9F, 0.05F, 0.24F, 0.02F, 42, 0, -22)};
+    /** Living Saint: both arms reach to the sky for the ten lights, then sweep down and out over the allies. */
+    public static final Key[] SKILL_VOW_OF_TEN_LIGHTS = {
+            full(k(0.14F, -0.4F, 0F, 0.2F, -0.4F, 0F, -0.2F, 0F, 14F, 0.02F, -0.05F, -0.2F, -20, 0, -10), 0.18F, 0.1F, -0.1F),
+            full(k(0.4F, -3.05F, 0F, 0.3F, -3.05F, 0F, -0.3F, 0F, -18F, 0.02F, 0.35F, 0.1F, 65, 0, -12), -0.3F, 0F, 0F),
+            full(k(0.62F, -1.1F, 0F, 1.3F, -1.1F, 0F, -1.3F, 0F, 6F, 0.02F, 0.05F, -0.2F, -5, 0, -45), 0.06F, 0F, 0F),
+            full(k(0.84F, -1.0F, 0F, 1.2F, -1.0F, 0F, -1.2F, 0F, 4F, 0.02F, 0.04F, -0.18F, -5, 0, -40), 0.03F, 0F, 0F)};
+    /** Heavenscorn: the palm draws back to the shoulder, then drives down and forward onto the print. */
+    public static final Key[] SKILL_HEAVEN_SCORNING_PALM = {
+            full(k(0.14F, -1.1F, 0.55F, 0.45F, -0.9F, -0.3F, -0.2F, 0.7F, -12F, 0.25F, 0.22F, 0.15F, 30, 40, -20), -0.2F, -0.35F, 0.3F),
+            full(k(0.4F, -1.2F, 0.6F, 0.5F, -0.95F, -0.3F, -0.2F, 0.78F, -14F, 0.28F, 0.24F, 0.18F, 34, 44, -22), -0.24F, -0.4F, 0.34F),
+            full(k(0.52F, -1.15F, -0.1F, 0F, 0.35F, 0.15F, -0.35F, -0.5F, 22F, -0.08F, -0.1F, -0.4F, -35, -10, 0), 0.34F, -0.55F, 0.6F),
+            full(k(0.82F, -1.05F, -0.1F, 0F, 0.3F, 0.15F, -0.3F, -0.42F, 17F, -0.06F, -0.08F, -0.34F, -30, -8, 0), 0.24F, -0.4F, 0.45F)};
+    /** Heavenscorn Tyrant: hunched, fists at the chest gathering the blood qi, then flung wide with the head back. */
+    public static final Key[] SKILL_BLOOD_DEMON_ASCENSION = {
+            full(k(0.16F, -1.0F, -0.7F, 0.2F, -1.0F, 0.7F, -0.2F, 0F, 20F, 0.12F, -0.1F, -0.2F, -15, 0, -15), 0.3F, -0.25F, 0.25F),
+            full(k(0.38F, -1.05F, -0.75F, 0.2F, -1.05F, 0.75F, -0.2F, 0F, 24F, 0.14F, -0.12F, -0.22F, -18, 0, -16), 0.36F, -0.3F, 0.3F),
+            full(k(0.54F, -0.25F, 0.2F, 1.4F, -0.25F, -0.2F, -1.4F, 0F, -16F, 0.2F, 0.05F, -0.05F, -5, 0, -50), -0.28F, -0.3F, 0.3F),
+            full(k(0.82F, -0.2F, 0.15F, 1.25F, -0.2F, -0.15F, -1.25F, 0F, -12F, 0.18F, 0.04F, -0.04F, -5, 0, -44), -0.2F, -0.22F, 0.22F)};
+    /** Sword Flight: two fingers raised to call the sword, then a crouch and spring onto it. */
+    public static final Key[] SKILL_SWORD_FLIGHT = {
+            full(k(0.2F, -2.1F, -0.3F, 0.1F, -0.4F, 0F, -0.15F, 0.2F, -6F, -0.05F, 0.25F, 0.05F, 40, -15, 5), 0F, 0F, 0F),
+            full(k(0.45F, -0.5F, 0F, 0.45F, -0.5F, 0F, -0.45F, 0.3F, 16F, 0.02F, -0.05F, -0.15F, -15, 0, -20), 0.3F, -0.35F, 0.25F),
+            full(k(0.7F, -0.3F, 0F, 0.75F, -0.3F, 0F, -0.75F, 0.45F, 4F, 0.02F, 0F, -0.1F, -8, 0, -28), 0.08F, -0.3F, 0.3F)};
+    /** Myriad Sword Array: the sword hand circles up from the hip and points; the blades rise with it. */
+    public static final Key[] SKILL_MYRIAD_SWORD_ARRAY = {
+            full(k(0.14F, -0.3F, 0.8F, 0.4F, -0.4F, 0F, -0.15F, 0.45F, 8F, 0.15F, -0.1F, -0.05F, -20, 40, -20), 0.05F, -0.2F, 0.15F),
+            full(k(0.38F, -2.85F, -0.2F, 0.5F, -0.5F, 0F, -0.3F, -0.1F, -12F, -0.02F, 0.32F, 0.05F, 60, -10, -20), -0.15F, -0.2F, 0.15F),
+            full(k(0.58F, -1.65F, -0.15F, 0.05F, -0.4F, 0F, -0.3F, -0.25F, 4F, -0.05F, 0.12F, -0.12F, 5, -10, 0), 0F, -0.25F, 0.2F),
+            full(k(0.82F, -1.6F, -0.15F, 0.05F, -0.35F, 0F, -0.25F, -0.2F, 3F, -0.05F, 0.1F, -0.1F, 4, -8, 0), 0F, -0.2F, 0.16F)};
+    /** Riding a flying sword (held while the ride lasts, not a PlayerAnim): side-on, knees soft, arms out. */
+    public static final Key[] SWORD_RIDE_STANCE = {
+            full(k(0.5F, -0.35F, 0.1F, 0.75F, -0.25F, -0.1F, -0.65F, 0.55F, 5F, 0F, 0F, 0F, 0, 0, 0), 0.1F, -0.32F, 0.32F)};
+
     // ---- Per-weapon movesets (owner playtest 2026-12-14). Generated by tools/anim/weapon_poses.py. ----
     public static final Key[] SWORD_CUT_DIAG = {
             full(k(0.1F, -2.45F, 0.85F, 0.55F, -0.95F, -0.35F, -0.15F, 0.85F, -5F, 0.25F, 0.25F, 0.1F, 40, 35, -35), -0.1F, 0.3F, -0.2F),
@@ -832,6 +886,16 @@ public final class PlayerPoses {
         joints(BACKSTEP, 0.9F, 1F, 0.55F, 0.8F, 0.95F, 0.45F);
         joints(CARRY_REST, 1.9F, 0.15F, 0F);
         joints(CARRY_DRAG, 0F, 0.45F, 0F);
+        joints(SKILL_SEVERING_DRAW, 1.7F, 1.2F, 0.55F, 1.8F, 1.25F, 0.6F, 0.1F, 0.3F, 0.65F, 0.15F, 0.3F, 0.45F);
+        joints(SKILL_HEAVEN_PARTING_ARC, 1.3F, 0.6F, 0.25F, 0.1F, 0.6F, 0.3F, 0.15F, 0.6F, 0.35F, 0.1F, 0.2F, 0.6F,
+                0.05F, 0.1F, 0.9F, 0.1F, 0.15F, 0.55F);
+        joints(SKILL_SANCTUM_HYMN, 1.5F, 1.5F, 0.05F, 1.55F, 1.55F, 0.05F, 0.2F, 0.2F, 0F, 0.25F, 0.25F, 0F);
+        joints(SKILL_VOW_OF_TEN_LIGHTS, 0.4F, 0.4F, 0.2F, 0.1F, 0.1F, 0F, 0.3F, 0.3F, 0.05F, 0.3F, 0.3F, 0.05F);
+        joints(SKILL_HEAVEN_SCORNING_PALM, 1.9F, 0.9F, 0.5F, 2F, 0.95F, 0.55F, 0.05F, 0.4F, 0.8F, 0.1F, 0.4F, 0.6F);
+        joints(SKILL_BLOOD_DEMON_ASCENSION, 2F, 2F, 0.55F, 2.1F, 2.1F, 0.6F, 0.2F, 0.2F, 0.5F, 0.25F, 0.25F, 0.4F);
+        joints(SKILL_SWORD_FLIGHT, 0.6F, 0.3F, 0.05F, 0.3F, 0.3F, 0.85F, 0.2F, 0.2F, 0.45F);
+        joints(SKILL_MYRIAD_SWORD_ARRAY, 0.9F, 0.4F, 0.3F, 0.15F, 0.6F, 0.25F, 0.05F, 0.5F, 0.3F, 0.05F, 0.45F, 0.25F);
+        joints(SWORD_RIDE_STANCE, 0.45F, 0.4F, 0.55F);
     }
 
     private static void joints(Key[] keys, float... v) {
@@ -955,6 +1019,14 @@ public final class PlayerPoses {
             case DAGGER_STAB_LOW -> DAGGER_STAB_LOW;
             case DAGGER_SPIN -> DAGGER_SPIN;
             case DAGGER_POUNCE -> DAGGER_POUNCE;
+            case SKILL_SEVERING_DRAW -> SKILL_SEVERING_DRAW;
+            case SKILL_HEAVEN_PARTING_ARC -> SKILL_HEAVEN_PARTING_ARC;
+            case SKILL_SANCTUM_HYMN -> SKILL_SANCTUM_HYMN;
+            case SKILL_VOW_OF_TEN_LIGHTS -> SKILL_VOW_OF_TEN_LIGHTS;
+            case SKILL_HEAVEN_SCORNING_PALM -> SKILL_HEAVEN_SCORNING_PALM;
+            case SKILL_BLOOD_DEMON_ASCENSION -> SKILL_BLOOD_DEMON_ASCENSION;
+            case SKILL_SWORD_FLIGHT -> SKILL_SWORD_FLIGHT;
+            case SKILL_MYRIAD_SWORD_ARRAY -> SKILL_MYRIAD_SWORD_ARRAY;
         };
     }
 

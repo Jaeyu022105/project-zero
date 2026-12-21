@@ -1,0 +1,10 @@
+{
+  "id": "projectzero:heavenscorn_tyrant",
+  "rarity": "legendary",
+  "advanced_from": "projectzero:heavenscorn",
+  "stat_bonuses": {
+    "strength": 4,
+    "vitality": 3,
+    "agility": 2
+  }
+}

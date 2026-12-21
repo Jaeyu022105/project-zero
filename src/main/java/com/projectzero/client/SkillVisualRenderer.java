@@ -66,6 +66,8 @@ public final class SkillVisualRenderer {
                     slash(pose, buffers, e, v.yaw, v.variant, life, r, g, b);
                 }
                 case TAG -> tag(pose, buffers, mc, e, life, v.rgb == 1);
+                case SWORD_RIDE -> swordRide(pose, buffers, mc, e, partial);
+                case SWORD_ARRAY -> swordArray(pose, buffers, mc, e, v, partial);
                 default -> {}
             }
             pose.popPose();
@@ -74,6 +76,60 @@ public final class SkillVisualRenderer {
         buffers.endBatch(RenderType.eyes(BUBBLE));
         buffers.endBatch(RenderType.eyes(SLASH));
         buffers.endBatch();
+    }
+
+    // ---- Sword Cultivator (§31) ----
+
+    /** The blade you ride: a sword under the feet, lying flat and pointing where you face, bobbing on the air. */
+    private static void swordRide(PoseStack pose, MultiBufferSource buffers, Minecraft mc, Entity e, float partial) {
+        float age = e.tickCount + partial;
+        float yaw = e instanceof net.minecraft.world.entity.LivingEntity le ? Mth.rotLerp(partial, le.yBodyRotO, le.yBodyRot) : e.getViewYRot(partial);
+        pose.pushPose();
+        pose.translate(0F, -0.08F + Mth.sin(age * 0.12F) * 0.04F, 0F);
+        pose.mulPose(Axis.YP.rotationDegrees(-yaw));
+        pose.mulPose(Axis.ZP.rotationDegrees(Mth.sin(age * 0.09F) * 3F));   // rocks under the rider's weight
+        pose.mulPose(Axis.XP.rotationDegrees(90F));
+        pose.mulPose(Axis.ZP.rotationDegrees(45F));
+        pose.scale(2.4F, 2.4F, 2.4F);
+        drawSword(pose, buffers, mc, e, swordFor(e));
+        pose.popPose();
+    }
+
+    /** Swords circling the shoulders, tips out, each one turning on its own as the ring spins. */
+    private static void swordArray(PoseStack pose, MultiBufferSource buffers, Minecraft mc, Entity e,
+                                   ClientSkillVisuals.Visual v, float partial) {
+        int n = Mth.clamp(v.rgb, 1, 12);
+        float age = v.age + partial;
+        float in = Math.min(1F, age / 8F), out = Math.min(1F, (v.total - age) / 8F);
+        float grow = Math.max(0F, Math.min(in, out));
+        float radius = 0.6F + 0.8F * grow;
+        net.minecraft.world.item.ItemStack sword = swordFor(e);
+        for (int i = 0; i < n; i++) {
+            float a = i * Mth.TWO_PI / n + age * 0.15F;
+            pose.pushPose();
+            pose.translate(Mth.cos(a) * radius, 1.6F + Mth.sin(age * 0.2F + i) * 0.08F, Mth.sin(a) * radius);
+            pose.mulPose(Axis.YP.rotation(Mth.HALF_PI - a));     // +Z points out from the body
+            pose.mulPose(Axis.XP.rotationDegrees(70F));          // tip out and a little up
+            pose.mulPose(Axis.ZP.rotationDegrees(45F));
+            pose.scale(0.9F * grow, 0.9F * grow, 0.9F * grow);
+            drawSword(pose, buffers, mc, e, sword);
+            pose.popPose();
+        }
+    }
+
+    /** The rider's own sword when holding one, otherwise a plain steel blade. */
+    private static net.minecraft.world.item.ItemStack swordFor(Entity e) {
+        if (e instanceof net.minecraft.world.entity.LivingEntity le && le.getMainHandItem().getItem() instanceof net.minecraft.world.item.SwordItem) {
+            return le.getMainHandItem();
+        }
+        return SPARE_SWORD;
+    }
+
+    private static final net.minecraft.world.item.ItemStack SPARE_SWORD = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.IRON_SWORD);
+
+    private static void drawSword(PoseStack pose, MultiBufferSource buffers, Minecraft mc, Entity e, net.minecraft.world.item.ItemStack stack) {
+        mc.getItemRenderer().renderStatic(stack, net.minecraft.world.item.ItemDisplayContext.FIXED,
+                net.minecraft.client.renderer.LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, pose, buffers, mc.level, e.getId());
     }
 
     /** Pops up (overshoot), holds, fades; faces where the caster's body faces, ~1.2 blocks ahead. */

@@ -1,0 +1,6 @@
+{
+  "type": "forge:add_features",
+  "biomes": "#minecraft:is_overworld",
+  "features": "projectzero:gloomhollow_wyvern_nest",
+  "step": "surface_structures"
+}

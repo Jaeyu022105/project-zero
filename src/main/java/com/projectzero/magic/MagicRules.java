@@ -680,7 +680,7 @@ public final class MagicRules {
     public static @org.jetbrains.annotations.Nullable MagicElement jobElement(net.minecraft.resources.ResourceLocation job) {
         return switch (job.getPath()) {
             case "stormweaver" -> MagicElement.STORM;
-            case "sunbreaker" -> MagicElement.SUN;
+            case "sunbreaker", "hallowed", "living_saint" -> MagicElement.SUN;
             case "gravewarden" -> MagicElement.SOUL;
             case "hexblade" -> MagicElement.HEX;
             case "arcanist", "archmage" -> MagicElement.ARCANE;

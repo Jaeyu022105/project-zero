@@ -1,0 +1,6 @@
+{
+  "type": "forge:add_features",
+  "biomes": ["projectzero:cloud_forest", "projectzero:skyfall_isles"],
+  "features": "projectzero:stormthread_serpent_nest",
+  "step": "surface_structures"
+}

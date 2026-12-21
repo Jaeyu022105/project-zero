@@ -1,0 +1,10 @@
+{
+  "id": "projectzero:edgesaint",
+  "rarity": "legendary",
+  "advanced_from": "projectzero:edgesage",
+  "stat_bonuses": {
+    "agility": 4,
+    "strength": 3,
+    "sense": 2
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "id": "projectzero:blood_demon_ascension",
+  "type": "active",
+  "source": "job",
+  "job": "projectzero:heavenscorn_tyrant",
+  "mana_cost": 50,
+  "cooldown_ticks": 900,
+  "unlock_level": 1,
+  "behavior": "projectzero:blood_demon_ascension",
+  "params": {
+    "duration_ticks": 240
+  }
+}

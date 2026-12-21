@@ -1,0 +1,14 @@
+{
+  "id": "projectzero:vow_of_ten_lights",
+  "type": "active",
+  "source": "job",
+  "job": "projectzero:living_saint",
+  "mana_cost": 70,
+  "cooldown_ticks": 1800,
+  "unlock_level": 1,
+  "behavior": "projectzero:vow_of_ten_lights",
+  "params": {
+    "radius": 10.0,
+    "duration_ticks": 600
+  }
+}

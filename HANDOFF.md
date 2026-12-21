@@ -7334,3 +7334,29 @@ Owner 2026-12-20: "make the serpent longer and closer looking to actual model". 
 **Remaining Recommendations**
 - Watch one fly in game; if the ripple looks rubbery, lower `ripple` amplitude in the renderer. If 50 blocks feels too big for a wild A-rank, lower `SERPENT_SIZE` (the link count can stay).
 
+
+### Session Log — 2026-12-21 (Claude: legendary classes, sword flight, wild spawns, wyrm nests)
+
+**Context & Direction Check**
+Owner 2026-12-20/21: "other legendary classes like sword saint, saintesses, heavenly demon", "cultivators as jobs", "flight with swords", "natural spawns of mobs", "nests for dragons". Built as DESIGN-DOCUMENT §31 with our own names (Edgesage, Hallowed, Heavenscorn, Sword Cultivator and their advanced forms).
+
+**Changes Made**
+- Jobs (`data/projectzero/jobs/`): edgesage → edgesaint, hallowed → living_saint, heavenscorn → heavenscorn_tyrant (legendary), sword_cultivator → sword_ascendant (rare). One skill each in `data/projectzero/skills/`.
+- `jobs/legendary/LegendarySkillBehaviors` (registered from `SkillBehaviors.registerAll`): Severing Draw, Heaven-Parting Arc, Sanctum Hymn, Vow of Ten Lights, Heaven-Scorning Palm, Blood Demon Ascension. `LegendaryEvents`: the vow cancels one `LivingDeathEvent` (HIGH priority, the only prioritized death handler) and stands you up at 30%; the frenzy's lifesteal, burst (once per half second, so bursts never chain) and 1 HP/s drain.
+- `jobs/legendary/SwordFlight`: Sword Flight toggle (server-run ability flight; state in persistent data `projectzero:sword_flight`, so a crash mid-flight resumes; creative flight left alone; ends on landing, double-tap jump, recast, no mana, water, mounting, elytra, dimension change, logout, or a 6+ damage hit), Myriad Sword Array.
+- Visuals: `ClientSkillVisuals.Kind` gains `SWORD_RIDE` and `SWORD_ARRAY` (ticks 0 removes them), drawn in `SkillVisualRenderer` with the held sword or an iron sword. `PROTOCOL_VERSION` 59.
+- Animation: 8 new `PlayerAnim` entries (appended) with `PlayerPoses` keys, joints and first-person offsets; `SWORD_RIDE_STANCE` blended in `AnimatedPlayerModel.applySwordRide` with a rocking sway; first-person ride sway in `PlayerAnimEvents.locomotion`.
+- `MagicRules.jobElement`: hallowed, living_saint → SUN. Lang strings for every job and skill.
+- Wild spawns: `forge/biome_modifier/{hobgoblin,duskborn,mist_wraith}_wild_spawns.json`, placements in `mobs/spawn/WildSpawnPlacements`.
+- Nests: `mobs/drake/nest/WyrmNestFeature` (one feature per `WyrmKind`, registered in `ModFeatures`), configured/placed features and biome modifiers `<kind>_nest`. The surface is found by scanning the column (the worldgen heightmaps are gone on finished chunks).
+- `worldgen/civ/TownZones.touchesTown`: inside worldgen it reads the region's chunks as before; on a live world (the place command) it uses `getChunk(x, z, STRUCTURE_REFERENCES, false)` so it never loads or waits (it hung the tick on a half-loaded edge chunk). `npc/schedule/NpcScheduleGoal.standable` skips spots in unloaded chunks (same hang, from a townsperson picking a spot).
+
+**Verification Executed**
+- `gradlew compileJava` passes on a clean `git archive` copy.
+- Headless server: 30 jobs (15 advanced) and 151 skills load. Every surface nest kind places with `/place feature` on flat stone pads and spawns its guardian; on Sky Pillars ground the slope check refuses (log line `<KIND> nest skipped at ...: too steep`, debug level). Gloomhollow refuses where there is no cave chamber under the spot (its rarity is 1 in 140 chunks to make up for that). Serpent summons. Skills were not cast (no player on a headless server).
+- Found and fixed on the way: `TownZones.touchesTown` and `NpcScheduleGoal.standable` could each load a chunk from the server thread and hang the tick on a live world. The world here is 384 high (pillar tops near y 367), so test pads must sit above that.
+
+**Not verified:** in a game client: every new pose, the sword under the feet and the orbiting array, how flight feels at speed 0.08, nest looks in their real biomes.
+
+**Remaining Recommendations**
+- Tune flight speed and mana drain after a playtest. Larger dragon kinds get nests once they have models (§31d **[Planned]**).

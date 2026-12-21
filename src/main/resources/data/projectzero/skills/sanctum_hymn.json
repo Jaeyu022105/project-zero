@@ -1,0 +1,16 @@
+{
+  "id": "projectzero:sanctum_hymn",
+  "type": "active",
+  "source": "job",
+  "job": "projectzero:hallowed",
+  "mana_cost": 40,
+  "cooldown_ticks": 400,
+  "unlock_level": 1,
+  "behavior": "projectzero:sanctum_hymn",
+  "params": {
+    "radius": 8.0,
+    "duration_ticks": 160,
+    "heal_per_second": 2.0,
+    "holy_mult": 0.6
+  }
+}

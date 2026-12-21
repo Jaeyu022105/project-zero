@@ -1,0 +1,17 @@
+{
+  "id": "projectzero:heaven_parting_arc",
+  "type": "active",
+  "source": "job",
+  "job": "projectzero:edgesaint",
+  "mana_cost": 45,
+  "cooldown_ticks": 240,
+  "unlock_level": 1,
+  "behavior": "projectzero:heaven_parting_arc",
+  "params": {
+    "range": 20.0,
+    "half_width": 3.0,
+    "waves": 3,
+    "poise_damage": 20.0,
+    "damage_mult": 1.4
+  }
+}

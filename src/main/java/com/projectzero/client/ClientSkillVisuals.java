@@ -41,7 +41,12 @@ public final class ClientSkillVisuals {
          * Whole-body flinch away from a hit (§29b); rgb packs the hit yaw, weight, rim and which hit
          * feel layers are off (see {@code HitJuice.flinchBits}). Appended: the ordinal goes over the network.
          */
-        FLINCH;
+        FLINCH,
+        /** Riding a flying sword (Sword Cultivator, §31): the sword under the feet and the riding stance.
+         *  Refreshed by the server while the ride lasts; ticks 0 removes it. Appended. */
+        SWORD_RIDE,
+        /** Sword Ascendant's orbiting swords; rgb is the sword count. Appended. */
+        SWORD_ARRAY;
 
         public static Kind byId(int id) {
             Kind[] all = values();
@@ -82,8 +87,13 @@ public final class ClientSkillVisuals {
             remove(entityId, Kind.ANIM);
             return null;
         }
+        if ((k == Kind.SWORD_RIDE || k == Kind.SWORD_ARRAY) && ticks <= 0) {
+            remove(entityId, k);
+            return null;
+        }
         // One bubble per entity: a recast refreshes it.
-        if (k == Kind.BUBBLE || k == Kind.HIT_FLASH || k == Kind.SHAKE || k == Kind.PUNCH || k == Kind.ANIM || k == Kind.MARK || k == Kind.TAG || k == Kind.HITSTOP || k == Kind.FLINCH)
+        if (k == Kind.BUBBLE || k == Kind.HIT_FLASH || k == Kind.SHAKE || k == Kind.PUNCH || k == Kind.ANIM || k == Kind.MARK || k == Kind.TAG || k == Kind.HITSTOP || k == Kind.FLINCH
+                || k == Kind.SWORD_RIDE || k == Kind.SWORD_ARRAY)
             ACTIVE.removeIf(v -> v.entityId == entityId && v.kind == k);
         Visual v = new Visual(entityId, k, rgb, ticks);
         ACTIVE.add(v);

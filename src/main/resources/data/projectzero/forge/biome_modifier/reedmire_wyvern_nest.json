@@ -1,0 +1,6 @@
+{
+  "type": "forge:add_features",
+  "biomes": ["projectzero:sunken_marsh"],
+  "features": "projectzero:reedmire_wyvern_nest",
+  "step": "surface_structures"
+}

@@ -1,0 +1,10 @@
+{
+  "id": "projectzero:living_saint",
+  "rarity": "legendary",
+  "advanced_from": "projectzero:hallowed",
+  "stat_bonuses": {
+    "sense": 4,
+    "intelligence": 3,
+    "vitality": 2
+  }
+}

@@ -2025,3 +2025,32 @@ Bracken Doe, Shardhare (burrows away), Glowshell Snail (hides in shell), Stiltwa
 
 ### 30d. Dungeon and overworld hostiles (Phase 2 attack framework)
 Coffer Maw (chest mimic), Delve Eel (swims through the floor), Hushfang (hunts by sound: sneak past it), Cinderling (fire imp, spits cinders), Rotspinner (poison, web spit), Glyph Warden (rebuilds once unless a blunt blow breaks its core), Riftleech (drains mana). Overworld: Cliffcaller Harpy (mountains; dives, calls the flock), Duskprowler (night pouncer), Brine Scuttler (beaches; flip it with an axe or mace), Vent Skink (hot lands; spits fire). Gate pools in `WaveGatePools`.
+
+## 31. Legendary classes, sword cultivators, wild spawns and wyrm nests (owner idea 2026-12-21) **[Built 2026-12-21, compiled and checked on a headless server; not yet seen in a game client]**
+
+Owner list: "other legendary classes like sword saint, saintesses, heavenly demon", "cultivators as jobs", "flight with swords", "natural spawns of mobs", "nests for dragons". Every name below is our own; the archetypes (the sword saint, the saintess, the heavenly demon, the sword-riding cultivator) are genre ideas, not copied characters.
+
+### 31a. Three legendary job lines
+Rolled like every legendary job (§5, §6: the LEGENDARY column of the shard weights), each with one signature skill and an advanced form (§5) with its own. Each skill changes how you fight a boss, not just how hard you hit, and each has a readable tell.
+
+| Base (legendary) | Skill | Advanced form | Skill |
+|---|---|---|---|
+| **Edgesage** (the sword saint) | **Severing Draw**: blade stays sheathed for 8 ticks while a thin line of light marks the cut (the tell), then one draw cuts everything 14 blocks along it; heavy poise damage | **Edgesaint** (+4 AGI, +3 STR, +2 SEN) | **Heaven-Parting Arc**: forehand, backhand, leaping overhead; each throws a crescent of sword light that flies 20 blocks |
+| **Hallowed** (the saintess) | **Sanctum Hymn**: an 8-block dome of light for 8 s where it is cast: allies heal and shed one harmful effect each second, the undead and withered burn (Sun ailment), every hostile is pushed to the edge. Holds ground in a boss arena | **Living Saint** (+4 SEN, +3 INT, +2 VIT) | **Vow of Ten Lights**: for 30 s the caster and every player within 10 blocks refuse one killing blow and rise at 30% health in a burst of light (long cooldown, 90 s) |
+| **Heavenscorn** (the heavenly demon) | **Heaven-Scorning Palm**: a crimson palm print opens 6 blocks ahead (the tell), half a second later a giant palm of demon qi slams it: drags in, pins (slowness), staggers | **Heavenscorn Tyrant** (+4 STR, +3 VIT, +2 AGI) | **Blood Demon Ascension**: 12 s frenzy: Strength II and speed, melee heals 15% of the damage and bursts 40% of it on enemies within 3 blocks of the target; the qi eats 1 HP a second (never below 1 heart) |
+
+Hallowed and Living Saint boost Sun magic (§10a). Code: `jobs/legendary/LegendarySkillBehaviors`, lasting parts in `LegendaryEvents`.
+
+**[Idea]** Monarch-route tie-ins for later: an Edgesaint who masters a sealed blade (§28d), a Living Saint whose vow can be taken by a Monarch (§24), a Heavenscorn tie to the Hanging Mist Sect's rivals (§22c); Sword Cultivators trained by the Sect (§22c). Not built.
+
+### 31b. Sword cultivators and sword flight
+**Sword Cultivator** (rare) → **Sword Ascendant** (rare advanced, +3 AGI, +3 SEN).
+- **Sword Flight** (toggle): the sword lies flat under your feet and you fly on it (server-run ability flight, flying speed 0.08). It costs 12 mana to take off and 3 mana a second; you step off when you land, double-tap jump, cast again, run out of mana, touch water, mount something, or take a hit of 6 damage or more (thrown off, slow falling for 3 s). Creative players keep their own flight. State lives in the player's saved data, so a crash mid-flight resumes safely.
+- **Myriad Sword Array** (Ascendant): 6 swords circle the shoulders for 10 s; every 0.6 s one flies at the nearest enemy you can see within 16 blocks.
+- Animation: cast poses for both skills; while riding, a side-on balance stance in third person that rocks with the blade, and the hands drift out and rock in first person. The sword is your own held sword if you hold one, otherwise a plain steel blade, drawn for everyone in sight (`SkillVisualPacket` kinds `SWORD_RIDE` / `SWORD_ARRAY`, protocol 59).
+
+### 31c. Natural spawns
+The wave mobs (§30) and the Phase 2 overworld mobs already spawn in the wild. Added: hobgoblin war bands in the Baobab Savanna and Tsingy (spearmen, shieldbearers, a rare captain), Duskborn patrols in the Mana Wastes (blades, archers, hexweavers, a warden, a rare spellblade), and mist wraiths around the Sky Pillars. All use monster light rules. Dungeon-only, tower, guild and red-gate mobs stay where they are.
+
+### 31d. Wyrm nests
+Each wyvern and drake kind (§26d) has a nest feature in its own biomes: a shallow bowl of the kind's materials with a raised rim, woven branches, bones, two to four eggs of its kind, and an adult guardian (half the nests also hold a young one). Gloomhollow nests in cave chambers (any overworld biome), Reedmire in the Sunken Marsh, Rimecrest in the Crystal Tundra and Ice Cathedral, Cragback on the Sky Pillars, Shattered Plateau and Tsingy, Cinderhorn in the Bloodmoon Steppe and Geyser Basin, the Stormthread Serpent high (y 120+) in the Cloud Forest and Skyfall Isles. Nests skip steep ground and stay 48 blocks clear of towns; each fits inside the 3x3 chunks round its origin. Code: `mobs/drake/nest/WyrmNestFeature`. **[Planned]** nests for the larger dragon kinds once they have their own models.

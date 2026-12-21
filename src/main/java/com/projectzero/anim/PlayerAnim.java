@@ -40,7 +40,10 @@ public enum PlayerAnim {
     KATANA_DRAW(14), KATANA_KESA(14), KATANA_RISE(14), KATANA_OVERHEAD(20), KATANA_FLASH(24),
     RAPIER_LUNGE(11), RAPIER_DOUBLE(12), RAPIER_FLICK(10), RAPIER_RISING(14), RAPIER_FLECHE(18),
     SPEAR_THRUST(13), SPEAR_OVERHEAD(20), SPEAR_DRIVE(16), SPEAR_SKEWER(24), DAGGER_SLASH(9),
-    DAGGER_STAB_LOW(9), DAGGER_SPIN(14), DAGGER_POUNCE(20);
+    DAGGER_STAB_LOW(9), DAGGER_SPIN(14), DAGGER_POUNCE(20),
+    // Legendary classes and the Sword Cultivator line (§31). Appended: the ordinal goes over the network.
+    SKILL_SEVERING_DRAW(22), SKILL_HEAVEN_PARTING_ARC(26), SKILL_SANCTUM_HYMN(22), SKILL_VOW_OF_TEN_LIGHTS(24),
+    SKILL_HEAVEN_SCORNING_PALM(22), SKILL_BLOOD_DEMON_ASCENSION(22), SKILL_SWORD_FLIGHT(14), SKILL_MYRIAD_SWORD_ARRAY(20);
 
     public final int ticks;
 
@@ -70,6 +73,14 @@ public enum PlayerAnim {
             case "bloodlust" -> SKILL_BLOODLUST;
             case "dash" -> SKILL_DASH;
             case "shadow_step" -> SKILL_SHADOW_STEP;
+            case "severing_draw" -> SKILL_SEVERING_DRAW;
+            case "heaven_parting_arc" -> SKILL_HEAVEN_PARTING_ARC;
+            case "sanctum_hymn" -> SKILL_SANCTUM_HYMN;
+            case "vow_of_ten_lights" -> SKILL_VOW_OF_TEN_LIGHTS;
+            case "heaven_scorning_palm" -> SKILL_HEAVEN_SCORNING_PALM;
+            case "blood_demon_ascension" -> SKILL_BLOOD_DEMON_ASCENSION;
+            case "sword_flight" -> SKILL_SWORD_FLIGHT;
+            case "myriad_sword_array" -> SKILL_MYRIAD_SWORD_ARRAY;
             default -> null;
         };
     }

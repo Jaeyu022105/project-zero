@@ -29,7 +29,12 @@ public final class TownZones {
         for (int cx = (o.getX() - reach) >> 4; cx <= (o.getX() + reach) >> 4; cx++) {
             for (int cz = (o.getZ() - reach) >> 4; cz <= (o.getZ() + reach) >> 4; cz++) {
                 if (!level.hasChunk(cx, cz)) continue;
-                ChunkAccess chunk = level.getChunk(cx, cz);
+                // In worldgen the region hands out its own chunks. On a live world (the place command) never load
+                // or wait: half-loaded chunks at the edge of loaded ground would hang the server tick.
+                ChunkAccess chunk = level instanceof net.minecraft.server.level.WorldGenRegion
+                        ? level.getChunk(cx, cz)
+                        : level.getChunk(cx, cz, net.minecraft.world.level.chunk.status.ChunkStatus.STRUCTURE_REFERENCES, false);
+                if (chunk == null) continue;
                 for (Structure s : chunk.getAllReferences().keySet()) {
                     if (s instanceof FrontierTownStructure || s instanceof CivilizationStructure) return true;
                 }

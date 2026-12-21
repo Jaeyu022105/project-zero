@@ -1,0 +1,18 @@
+{
+  "id": "projectzero:heaven_scorning_palm",
+  "type": "active",
+  "source": "job",
+  "job": "projectzero:heavenscorn",
+  "mana_cost": 35,
+  "cooldown_ticks": 200,
+  "unlock_level": 1,
+  "behavior": "projectzero:heaven_scorning_palm",
+  "params": {
+    "reach": 6.0,
+    "radius": 5.0,
+    "delay_ticks": 10,
+    "poise_damage": 55.0,
+    "pin_ticks": 40,
+    "damage_mult": 2.2
+  }
+}

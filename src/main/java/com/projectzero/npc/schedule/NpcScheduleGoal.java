@@ -425,6 +425,8 @@ public final class NpcScheduleGoal<T extends PathfinderMob & ScheduledNpc> exten
 
     private boolean standable(BlockPos feet) {
         var level = npc.level();
+        // an anchor across an unloaded chunk edge must not load it from the AI tick (it hung a headless server)
+        if (!level.isLoaded(feet.below()) || !level.isLoaded(feet.above())) return false;
         return level.getBlockState(feet.below()).isFaceSturdy(level, feet.below(), net.minecraft.core.Direction.UP)
                 && level.getBlockState(feet).getCollisionShape(level, feet).isEmpty()
                 && level.getBlockState(feet.above()).getCollisionShape(level, feet.above()).isEmpty();

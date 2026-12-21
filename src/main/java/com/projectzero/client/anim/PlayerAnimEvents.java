@@ -461,6 +461,13 @@ public final class PlayerAnimEvents {
         ty += fly * (Mth.sin(age * 0.09F + (main ? 0F : 0.8F)) * 0.012F - flySpeed * 0.04F);
         tz += fly * flySpeed * 0.05F;
         rx -= fly * flySpeed * 6F;
+        // Riding a flying sword (§31): hands drift out for balance and rock with the blade.
+        if (com.projectzero.client.ClientSkillVisuals.find(p.getId(), com.projectzero.client.ClientSkillVisuals.Kind.SWORD_RIDE) != null) {
+            float rock = Mth.sin(age * 0.09F);
+            tx += i * 0.05F;
+            ty += -0.03F + rock * 0.018F * i;
+            rz += i * (6F + rock * 4F);
+        }
         // Crouch: hands sink and pull in.
         ty -= crouch * 0.075F;
         tx -= i * crouch * 0.045F;

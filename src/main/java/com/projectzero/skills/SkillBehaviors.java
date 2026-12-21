@@ -77,6 +77,7 @@ public final class SkillBehaviors {
         com.projectzero.sect.SectSkillBehaviors.registerAll();
         // Advanced job form signature skills (§5)
         AdvancedSkillBehaviors.registerAll();
+        com.projectzero.jobs.legendary.LegendarySkillBehaviors.registerAll();
     }
 
     public static void register(ResourceLocation id, SkillBehavior behavior) {

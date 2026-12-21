@@ -46,6 +46,24 @@ public final class ModFeatures {
     public static final RegistryObject<Feature<NoneFeatureConfiguration>> SKY_ARCH =
             FEATURES.register("sky_arch", com.projectzero.worldgen.SkyArchFeature::new);
 
+    /** Wild wyrm nests: a bowl of the kind's materials with eggs and a guarding adult (DESIGN-DOCUMENT §26d). */
+    public static final RegistryObject<Feature<NoneFeatureConfiguration>> GLOOMHOLLOW_WYVERN_NEST = nest("gloomhollow_wyvern_nest",
+            com.projectzero.mobs.drake.WyrmKind.GLOOMHOLLOW_WYVERN);
+    public static final RegistryObject<Feature<NoneFeatureConfiguration>> REEDMIRE_WYVERN_NEST = nest("reedmire_wyvern_nest",
+            com.projectzero.mobs.drake.WyrmKind.REEDMIRE_WYVERN);
+    public static final RegistryObject<Feature<NoneFeatureConfiguration>> RIMECREST_WYVERN_NEST = nest("rimecrest_wyvern_nest",
+            com.projectzero.mobs.drake.WyrmKind.RIMECREST_WYVERN);
+    public static final RegistryObject<Feature<NoneFeatureConfiguration>> CRAGBACK_DRAKE_NEST = nest("cragback_drake_nest",
+            com.projectzero.mobs.drake.WyrmKind.CRAGBACK_DRAKE);
+    public static final RegistryObject<Feature<NoneFeatureConfiguration>> CINDERHORN_DRAKE_NEST = nest("cinderhorn_drake_nest",
+            com.projectzero.mobs.drake.WyrmKind.CINDERHORN_DRAKE);
+    public static final RegistryObject<Feature<NoneFeatureConfiguration>> STORMTHREAD_SERPENT_NEST = nest("stormthread_serpent_nest",
+            com.projectzero.mobs.drake.WyrmKind.STORMTHREAD_SERPENT);
+
+    private static RegistryObject<Feature<NoneFeatureConfiguration>> nest(String id, com.projectzero.mobs.drake.WyrmKind kind) {
+        return FEATURES.register(id, () -> new com.projectzero.mobs.drake.nest.WyrmNestFeature(kind));
+    }
+
     // Round 3 biomes.
     public static final RegistryObject<Feature<NoneFeatureConfiguration>> BAOBAB =
             FEATURES.register("baobab", com.projectzero.worldgen.BaobabFeature::new);

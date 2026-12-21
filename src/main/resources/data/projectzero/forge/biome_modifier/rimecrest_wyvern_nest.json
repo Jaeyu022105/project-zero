@@ -1,0 +1,6 @@
+{
+  "type": "forge:add_features",
+  "biomes": ["projectzero:crystal_tundra", "projectzero:ice_cathedral"],
+  "features": "projectzero:rimecrest_wyvern_nest",
+  "step": "surface_structures"
+}

@@ -1,0 +1,18 @@
+{
+  "id": "projectzero:myriad_sword_array",
+  "type": "active",
+  "source": "job",
+  "job": "projectzero:sword_ascendant",
+  "mana_cost": 45,
+  "cooldown_ticks": 500,
+  "unlock_level": 1,
+  "behavior": "projectzero:myriad_sword_array",
+  "params": {
+    "duration_ticks": 200,
+    "swords": 6,
+    "range": 16.0,
+    "fire_every_ticks": 12,
+    "poise_damage": 8.0,
+    "damage_mult": 0.7
+  }
+}

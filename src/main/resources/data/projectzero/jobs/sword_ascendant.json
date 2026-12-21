@@ -1,0 +1,9 @@
+{
+  "id": "projectzero:sword_ascendant",
+  "rarity": "rare",
+  "advanced_from": "projectzero:sword_cultivator",
+  "stat_bonuses": {
+    "agility": 3,
+    "sense": 3
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "id": "projectzero:sword_flight",
+  "type": "active",
+  "source": "job",
+  "job": "projectzero:sword_cultivator",
+  "mana_cost": 12,
+  "cooldown_ticks": 40,
+  "unlock_level": 1,
+  "behavior": "projectzero:sword_flight",
+  "params": {
+    "mana_per_second": 3.0,
+    "flying_speed": 0.08
+  }
+}

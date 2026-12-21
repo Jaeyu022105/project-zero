@@ -79,6 +79,7 @@ public class AnimatedPlayerModel extends PlayerModel<AbstractClientPlayer> {
         }
         if (keys != null && !vanillaShieldBlock) applyPose(keys, t, PlayerPoses.weight(t, keys), left);
         applyHeavyCarry(player, keys == null && !vanillaShieldBlock, left);
+        applySwordRide(player, keys == null && !vanillaShieldBlock, left, ageInTicks);
         applyHunterShieldGuard(player, v, partial);
         applyBountySlipHold(player);
         // hopping on or off a dragon (client/mount/MountHop)
@@ -126,6 +127,8 @@ public class AnimatedPlayerModel extends PlayerModel<AbstractClientPlayer> {
 
     /** Smoothed blend into the heavy-blade carry stances, per player: {rest weight, drag weight}. */
     private static final java.util.Map<AbstractClientPlayer, float[]> CARRY = new java.util.WeakHashMap<>();
+    /** Smoothed blend into the sword-riding stance, per player. */
+    private static final java.util.Map<AbstractClientPlayer, float[]> RIDE = new java.util.WeakHashMap<>();
 
     /** Heavy two-handed blades rest on the shoulder when idle or walking and trail low behind when sprinting (§26a). */
     private void applyHeavyCarry(AbstractClientPlayer player, boolean free, boolean left) {
@@ -204,6 +207,21 @@ public class AnimatedPlayerModel extends PlayerModel<AbstractClientPlayer> {
     }
 
     /** Blends a keyed pose (arms, torso twist, elbows, knees) over the current one with weight w. */
+    /** Riding a flying sword (§31): ease into a side-on balance stance, swaying with the blade under you. */
+    private void applySwordRide(AbstractClientPlayer player, boolean free, boolean left, float ageInTicks) {
+        boolean riding = ClientSkillVisuals.find(player.getId(), ClientSkillVisuals.Kind.SWORD_RIDE) != null;
+        float[] w = RIDE.computeIfAbsent(player, k -> new float[1]);
+        w[0] += ((riding && free ? 1F : 0F) - w[0]) * 0.18F;
+        if (w[0] <= 0.01F) return;
+        applyPose(PlayerPoses.SWORD_RIDE_STANCE, 0.5F, w[0], left);
+        float sway = Mth.sin(ageInTicks * 0.09F) * w[0];
+        body.zRot += sway * 0.06F;
+        rightArm.zRot += sway * 0.12F;
+        leftArm.zRot += sway * 0.12F;
+        rightArm.xRot += Mth.sin(ageInTicks * 0.13F) * 0.08F * w[0];
+        leftArm.xRot -= Mth.sin(ageInTicks * 0.13F) * 0.08F * w[0];
+    }
+
     private void applyPose(PlayerPoses.Key[] keys, float t, float w, boolean left) {
         if (w <= 0F) return;
         PlayerPoses.Key p = PlayerPoses.sample(keys, t);

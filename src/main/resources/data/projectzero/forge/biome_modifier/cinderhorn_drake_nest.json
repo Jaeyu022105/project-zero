@@ -1,0 +1,6 @@
+{
+  "type": "forge:add_features",
+  "biomes": ["projectzero:bloodmoon_steppe", "projectzero:geyser_basin"],
+  "features": "projectzero:cinderhorn_drake_nest",
+  "step": "surface_structures"
+}

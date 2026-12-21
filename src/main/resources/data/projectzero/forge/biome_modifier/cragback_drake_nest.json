@@ -1,0 +1,6 @@
+{
+  "type": "forge:add_features",
+  "biomes": ["projectzero:sky_pillars", "projectzero:shattered_plateau", "projectzero:tsingy"],
+  "features": "projectzero:cragback_drake_nest",
+  "step": "surface_structures"
+}

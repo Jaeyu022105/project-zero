@@ -56,7 +56,8 @@ public final class ModNetwork {
     // 55: Joining guilds & Guild Directory (OpenGuildDirectoryPacket, extended SyncGuildPacket & GuildActionPacket, §26b).
     // 56: The Hunter's Road guide book (SyncGuidePacket, ClaimGuideRewardPacket, §27).
     // 58: Training yard lock-on lesson (TrainingLockOnPacket).
-    private static final int PROTOCOL_VERSION = 58;
+    // 59: Sword Cultivator visuals (SkillVisualPacket kinds SWORD_RIDE, SWORD_ARRAY, §31).
+    private static final int PROTOCOL_VERSION = 59;
 
     public static final SimpleChannel CHANNEL = ChannelBuilder
             .named(ProjectZero.id("main"))
