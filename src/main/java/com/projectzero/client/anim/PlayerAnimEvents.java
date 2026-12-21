@@ -138,8 +138,9 @@ public final class PlayerAnimEvents {
         if (v == null) return;
         PlayerAnim anim = PlayerAnim.byId(v.rgb);
         float t = v.progress(partial);
-        if (anim == PlayerAnim.HEAVY_SPIN || anim == PlayerAnim.BLADE_SPIN_CUT || anim == PlayerAnim.DAGGER_SPIN) {
-            // Same window in all three (tools/anim weapon_poses.py MOTION); the dagger spin lingers a hair longer.
+        if (anim == PlayerAnim.HEAVY_SPIN || anim == PlayerAnim.BLADE_SPIN_CUT || anim == PlayerAnim.DAGGER_SPIN
+                || anim == PlayerAnim.MACE_PIVOT_SWEEP) {
+            // Same window in all of them (tools/anim weapon_poses.py MOTION); the dagger spin lingers a hair longer.
             float span = anim == PlayerAnim.DAGGER_SPIN ? 0.34F : 0.32F;
             float f = smoothStep(Mth.clamp((t - 0.30F) / span, 0F, 1F));
             // Right to left round the front, the way the blade travels.
