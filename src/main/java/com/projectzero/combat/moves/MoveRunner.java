@@ -605,7 +605,8 @@ public final class MoveRunner {
         net.minecraft.world.phys.AABB box = new net.minecraft.world.phys.AABB(
                 cx - r, cy - 1.5, cz - r, cx + r, cy + 2.0, cz + r);
         for (LivingEntity t : player.serverLevel().getEntitiesOfClass(LivingEntity.class, box,
-                e -> e != player && e.isAlive() && !e.isSpectator())) {
+                e -> com.projectzero.combat.hit.HitShapes.isValidTarget(player, e))) {
+            // same target rules as every melee hit: no own pets, summons, allies or PvP-off players
             double dx = t.getX() - cx;
             double dz = t.getZ() - cz;
             if (dx * dx + dz * dz > (r + t.getBbWidth() * 0.5) * (r + t.getBbWidth() * 0.5)) continue;

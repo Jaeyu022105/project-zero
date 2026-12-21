@@ -25,6 +25,8 @@ public class WyrmModel extends HierarchicalModel<AbstractWyrmEntity> {
     private final ModelPart root, body, hips, head, jaw;
     private final ModelPart[] neck, tail;
     private final Wing left, right;
+    /** The Hailwing's second, shorter pair, folded on the back (null for every other kind). DESIGN §32d. */
+    private final Wing leftRear, rightRear;
     private final Leg leftLeg, rightLeg;
     private final Leg leftFront, rightFront;
 
@@ -96,6 +98,12 @@ public class WyrmModel extends HierarchicalModel<AbstractWyrmEntity> {
         }
         left = new Wing(body, "left", 1F, rig);
         right = new Wing(body, "right", -1F, rig);
+        if (rig.rearWings()) {
+            leftRear = new Wing(body, "left_rear", 1F, rig);
+            rightRear = new Wing(body, "right_rear", -1F, rig);
+        } else {
+            leftRear = rightRear = null;
+        }
         leftLeg = hindLeg(hips, "left");
         rightLeg = hindLeg(hips, "right");
         if (rig.drake()) {
@@ -283,6 +291,45 @@ public class WyrmModel extends HierarchicalModel<AbstractWyrmEntity> {
             } else {
                 // Drakes keep the folded wings still against the back; a small settle with each step.
                 w.arm.zRot -= s * Math.abs(Mth.sin(gait)) * limbSwingAmount * 0.05F * fold;
+            }
+        }
+
+        // ---- the rear pair (Hailwing, DESIGN §32d): folded flat on the back like a drake's on the ground; in
+        // the air it beats a quarter cycle behind the front pair with a shorter stroke, so lift never stops, and
+        // sweeps back a little so the two pairs don't overlap. In a glide all four lock flat. The loom half
+        // opens it too.
+        if (leftRear != null) {
+            float[] rf = rig.rearFold(), rff = rig.rearFoldFingers();
+            float rearFold = fold * (1F - 0.35F * loom);
+            float rp = p - Mth.HALF_PI;
+            float rAmp = flapAmp * 0.75F;
+            for (Wing w : new Wing[]{leftRear, rightRear}) {
+                float s = w.side;
+                ModelPart[] bones = w.bones;
+                for (int b = 0; b < bones.length; b++) {
+                    bones[b].xRot += rf[b * 3] * rearFold;
+                    bones[b].yRot += s * rf[b * 3 + 1] * rearFold;
+                    bones[b].zRot += s * rf[b * 3 + 2] * rearFold;
+                }
+                w.thumb.xRot += rf[15] * rearFold;
+                for (int k = 0; k < w.fingers.length; k++) w.fingers[k].yRot += s * rff[k] * rearFold;
+                w.arm.yRot -= s * 0.35F * open;                       // swept back behind the front pair
+                w.arm.zRot += s * (Mth.sin(rp) + 0.2F) * rAmp * 0.8F;
+                w.forearm.zRot += s * Mth.sin(rp - 0.7F) * rAmp * 0.4F;
+                w.hand.zRot += s * Mth.sin(rp - 1.3F) * rAmp * 0.4F;
+                for (int k = 0; k < w.fingers.length; k++) {
+                    w.fingers[k].zRot += s * Mth.sin(rp - 1.6F - k * 0.3F) * rAmp * 0.12F;
+                }
+                w.arm.yRot -= s * dive * 0.9F;                        // tucked tight in a dive
+                w.hand.yRot += s * dive * 0.8F;
+                w.arm.zRot -= s * (aRoll * s * 0.18F) * open;
+                for (Panel pn : w.panels) {
+                    float beat = Mth.cos(rp - pn.out() * 0.5F) * rAmp * (0.15F + 0.2F * pn.out());
+                    pn.inner().xRot += (0.08F + 0.1F * pn.out() + flare * 0.25F) * open + beat - rearFold * 0.05F;
+                    pn.inner().zScale = 1F - rearFold * FOLDED_MEMBRANE_SHRINK;
+                    pn.edge().xRot += Mth.sin(ageInTicks * 1.4F + pn.index() * 1.3F) * 0.04F * open
+                            + Mth.cos(rp - pn.out() * 0.5F - 0.6F) * rAmp * 0.2F;
+                }
             }
         }
 
