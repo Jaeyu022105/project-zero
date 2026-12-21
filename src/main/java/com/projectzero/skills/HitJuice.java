@@ -190,7 +190,7 @@ public final class HitJuice {
     /** Weapons whose heavy hits leave a red-hot rim and embers; the rest are blunt (dust rim, chips). */
     public static boolean cuts(WeaponClass wc) {
         return switch (wc) {
-            case FIST, HAMMER, GAUNTLET, STAFF, WAND, TOOL -> false;
+            case FIST, HAMMER, MACE, GAUNTLET, STAFF, WAND, TOOL -> false;
             default -> true;
         };
     }

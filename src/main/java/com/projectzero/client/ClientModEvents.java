@@ -154,6 +154,8 @@ public final class ClientModEvents {
         event.registerEntityRenderer(ModEntities.GLOOMHOLLOW_WYVERN.get(), ctx -> new com.projectzero.client.mob.WyrmRenderer(ctx, com.projectzero.client.mob.WyrmRigs.GLOOMHOLLOW_WYVERN));
         event.registerEntityRenderer(ModEntities.REEDMIRE_WYVERN.get(), ctx -> new com.projectzero.client.mob.WyrmRenderer(ctx, com.projectzero.client.mob.WyrmRigs.REEDMIRE_WYVERN));
         event.registerEntityRenderer(ModEntities.RIMECREST_WYVERN.get(), ctx -> new com.projectzero.client.mob.WyrmRenderer(ctx, com.projectzero.client.mob.WyrmRigs.RIMECREST_WYVERN));
+        // TODO(claude-art): Hailwing 4-wing rig in tools/mobs/wyrms.py, WyrmRigs and WyrmModel
+        event.registerEntityRenderer(ModEntities.HAILWING_DRAKE.get(), ctx -> new com.projectzero.client.mob.WyrmRenderer(ctx, com.projectzero.client.mob.WyrmRigs.RIMECREST_WYVERN));
         event.registerEntityRenderer(ModEntities.CRAGBACK_DRAKE.get(), ctx -> new com.projectzero.client.mob.WyrmRenderer(ctx, com.projectzero.client.mob.WyrmRigs.CRAGBACK_DRAKE));
         event.registerEntityRenderer(ModEntities.CINDERHORN_DRAKE.get(), ctx -> new com.projectzero.client.mob.WyrmRenderer(ctx, com.projectzero.client.mob.WyrmRigs.CINDERHORN_DRAKE));
         event.registerEntityRenderer(ModEntities.STORMTHREAD_SERPENT.get(), com.projectzero.client.mob.StormthreadSerpentRenderer::new);

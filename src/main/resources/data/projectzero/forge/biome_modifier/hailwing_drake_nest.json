@@ -1,0 +1,11 @@
+{
+  "type": "forge:add_features",
+  "biomes": [
+    "projectzero:crystal_tundra",
+    "projectzero:ice_cathedral",
+    "minecraft:frozen_peaks",
+    "minecraft:jagged_peaks"
+  ],
+  "features": "projectzero:hailwing_drake_nest",
+  "step": "surface_structures"
+}

@@ -197,7 +197,7 @@ public final class MeleeDamage {
         if (riposte || plunge || charged || move.charged() || move.plunge()) {
             return HitJuice.Weight.FINISHER;
         }
-        if (WeaponClassRules.isHeavyBlade(wc) || wc == WeaponClass.AXE || move.poise() >= 11.0) {
+        if (WeaponClassRules.isHeavyBlade(wc) || wc == WeaponClass.AXE || wc == WeaponClass.MACE || move.poise() >= 11.0) {
             return HitJuice.Weight.HEAVY;
         }
         return HitJuice.Weight.LIGHT;

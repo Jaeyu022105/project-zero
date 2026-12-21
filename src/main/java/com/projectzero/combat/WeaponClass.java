@@ -28,7 +28,9 @@ public enum WeaponClass {
     TOOL("tool", "Tool"),
     // Appended 2026-12-14 (owner playtest): their own movesets. Keep new classes at the end, MoveSet writes the ordinal.
     RAPIER("rapier", "Rapier"),
-    KATANA("katana", "Katana");
+    KATANA("katana", "Katana"),
+    // Appended 2026-12-21 (§32b): one-handed mace with shield bash & pivot sweep.
+    MACE("mace", "Mace");
 
     public final String id;
     public final String displayName;

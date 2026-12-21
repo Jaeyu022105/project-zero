@@ -527,6 +527,7 @@ public final class WyrmHabitGoal extends Goal {
             case CRAGBACK_DRAKE -> addWeighted(pool, WyrmHabit.BACK_SCRATCH, 4, tamed);
             case CINDERHORN_DRAKE -> addWeighted(pool, WyrmHabit.EMBER_SIT, 4, tamed);
             case STORMTHREAD_SERPENT -> addWeighted(pool, WyrmHabit.STORM_DANCE, 5, tamed);
+            case HAILWING -> addWeighted(pool, WyrmHabit.SNOW_ROLL, 4, tamed);
         }
 
         if (pool.isEmpty()) return false;

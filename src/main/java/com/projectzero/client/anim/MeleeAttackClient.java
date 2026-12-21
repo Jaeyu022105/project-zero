@@ -134,8 +134,19 @@ public final class MeleeAttackClient {
             event.setCanceled(true);
             event.setSwingHand(false);
             int id = SWING_IDS.incrementAndGet();
+            WeaponClass bashWc = WeaponClassRules.forPlayer(player);
+            PlayerAnim bashAnim = PlayerAnim.SHIELD_BASH;
+            int bashDur = PlayerAnim.SHIELD_BASH.ticks;
+            if (bashWc != null) {
+                MoveSet bashSet = MoveSetLoader.clientSet(bashWc);
+                MoveDef bashMove = bashSet.get(bashSet.shieldBashMove());
+                if (bashMove != null) {
+                    bashAnim = bashMove.pose();
+                    bashDur = bashMove.totalTicks(ArmorWeightRules.windupPenalty(player, bashMove.windup()));
+                }
+            }
             ClientSkillVisuals.add(player.getId(), ClientSkillVisuals.Kind.ANIM.ordinal(),
-                    PlayerAnim.SHIELD_BASH.ordinal(), PlayerAnim.SHIELD_BASH.ticks);
+                    bashAnim.ordinal(), bashDur);
             ModNetwork.sendToServer(new MeleeAttackPacket(false, MoveInput.LIGHT.ordinal(), id, player.getYRot(), 0.0F));
             return;
         }
@@ -342,7 +353,15 @@ public final class MeleeAttackClient {
         }
         MoveSet set = MoveSetLoader.clientSet(wc);
         MoveDef prev = activeMove != null ? activeMove : lastMove;
-        MoveDef move = set.resolve(input, prev, comboStep);
+        boolean afterRoll = false;
+        MoveDef move;
+        if (input == MoveInput.LIGHT && set.afterRollMove() != null && set.get(set.afterRollMove()) != null
+                && ClientDodgeHandler.consumeAfterRollWindow(player.tickCount, 8)) {
+            move = set.get(set.afterRollMove());
+            afterRoll = true;
+        } else {
+            move = set.resolve(input, prev, comboStep);
+        }
 
         float scaledStamina = StaminaRules.scaledCost(player, move.stamina());
         if (!player.getAbilities().instabuild && !ClientStaminaCache.canAfford(scaledStamina)) {
@@ -368,7 +387,7 @@ public final class MeleeAttackClient {
 
         lastMove = move;
         lastClass = wc;
-        if (input == MoveInput.LIGHT) {
+        if (input == MoveInput.LIGHT && !afterRoll) {
             comboStep = (set.lightStepIndex(move.id()) + 1) % Math.max(1, set.lightChain().size());
         } else {
             comboStep = 0;

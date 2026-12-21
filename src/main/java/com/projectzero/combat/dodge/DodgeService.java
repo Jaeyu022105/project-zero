@@ -35,6 +35,8 @@ public final class DodgeService {
         long rollingUntil = -1L;
         long iframesUntil = -1L;
         long recoveryUntil = -1L;
+        boolean wasBackstep;
+        boolean afterRollConsumed = true;
         double dirX;
         double dirZ;
         double speed;
@@ -55,6 +57,18 @@ public final class DodgeService {
     public static boolean inRecovery(ServerPlayer player) {
         DodgeState s = STATES.get(player.getUUID());
         return s != null && player.serverLevel().getGameTime() < s.recoveryUntil;
+    }
+
+    /** Consumes a one-shot after-roll attack window within {@code windowTicks} after a roll (not backstep) ends. */
+    public static boolean consumeAfterRollWindow(ServerPlayer player, int windowTicks) {
+        DodgeState s = STATES.get(player.getUUID());
+        if (s == null || s.wasBackstep || s.afterRollConsumed) return false;
+        long now = player.serverLevel().getGameTime();
+        if (now >= s.recoveryUntil && now <= s.recoveryUntil + windowTicks) {
+            s.afterRollConsumed = true;
+            return true;
+        }
+        return false;
     }
 
     public static void handleDodgeRequest(ServerPlayer player, float rawDirX, float rawDirZ, boolean backstep) {
@@ -109,6 +123,8 @@ public final class DodgeService {
         s.rollingUntil = now + spec.durationTicks();
         s.iframesUntil = now + spec.iframeTicks();
         s.recoveryUntil = now + spec.durationTicks() + spec.extraRecoveryTicks();
+        s.wasBackstep = backstep;
+        s.afterRollConsumed = backstep;
 
         applyRollVelocity(player, s, 1.0);
 

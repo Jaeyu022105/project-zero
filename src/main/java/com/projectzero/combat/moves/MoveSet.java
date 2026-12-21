@@ -23,6 +23,8 @@ public record MoveSet(
         String runningMove,
         String jumpingMove,
         String plungeMove,
+        @Nullable String shieldBashMove,
+        @Nullable String afterRollMove,
         Map<String, MoveDef> moves
 ) {
     public @Nullable MoveDef get(@Nullable String id) {
@@ -78,6 +80,10 @@ public record MoveSet(
         String running = obj.has("running") ? obj.get("running").getAsString() : "running";
         String jumping = obj.has("jumping") ? obj.get("jumping").getAsString() : "jumping";
         String plunge = obj.has("plunge") ? obj.get("plunge").getAsString() : "plunge";
+        String shieldBash = obj.has("shield_bash") && !obj.get("shield_bash").isJsonNull()
+                ? obj.get("shield_bash").getAsString() : null;
+        String afterRoll = obj.has("after_roll") && !obj.get("after_roll").isJsonNull()
+                ? obj.get("after_roll").getAsString() : null;
 
         Map<String, MoveDef> moves = new LinkedHashMap<>();
         if (obj.has("moves") && obj.get("moves").isJsonObject()) {
@@ -91,7 +97,8 @@ public record MoveSet(
         if (lightChain.isEmpty() && moves.containsKey("light_1")) {
             lightChain.add("light_1");
         }
-        return new MoveSet(wc, List.copyOf(lightChain), heavy, chargedHeavy, running, jumping, plunge, Map.copyOf(moves));
+        return new MoveSet(wc, List.copyOf(lightChain), heavy, chargedHeavy, running, jumping, plunge,
+                shieldBash, afterRoll, Map.copyOf(moves));
     }
 
     public void write(FriendlyByteBuf buf) {
@@ -103,6 +110,10 @@ public record MoveSet(
         buf.writeUtf(runningMove, 64);
         buf.writeUtf(jumpingMove, 64);
         buf.writeUtf(plungeMove, 64);
+        buf.writeBoolean(shieldBashMove != null);
+        if (shieldBashMove != null) buf.writeUtf(shieldBashMove, 64);
+        buf.writeBoolean(afterRollMove != null);
+        if (afterRollMove != null) buf.writeUtf(afterRollMove, 64);
         buf.writeVarInt(moves.size());
         for (MoveDef def : moves.values()) {
             def.write(buf);
@@ -121,12 +132,15 @@ public record MoveSet(
         String running = buf.readUtf(64);
         String jumping = buf.readUtf(64);
         String plunge = buf.readUtf(64);
+        String shieldBash = buf.readBoolean() ? buf.readUtf(64) : null;
+        String afterRoll = buf.readBoolean() ? buf.readUtf(64) : null;
         int moveCount = Math.min(32, Math.max(0, buf.readVarInt()));
         Map<String, MoveDef> moves = new LinkedHashMap<>(moveCount);
         for (int i = 0; i < moveCount; i++) {
             MoveDef def = MoveDef.read(buf);
             moves.put(def.id(), def);
         }
-        return new MoveSet(wc, List.copyOf(lightChain), heavy, chargedHeavy, running, jumping, plunge, Map.copyOf(moves));
+        return new MoveSet(wc, List.copyOf(lightChain), heavy, chargedHeavy, running, jumping, plunge,
+                shieldBash, afterRoll, Map.copyOf(moves));
     }
 }

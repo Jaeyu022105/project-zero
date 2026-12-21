@@ -59,6 +59,8 @@ public final class ModFeatures {
             com.projectzero.mobs.drake.WyrmKind.CINDERHORN_DRAKE);
     public static final RegistryObject<Feature<NoneFeatureConfiguration>> STORMTHREAD_SERPENT_NEST = nest("stormthread_serpent_nest",
             com.projectzero.mobs.drake.WyrmKind.STORMTHREAD_SERPENT);
+    public static final RegistryObject<Feature<NoneFeatureConfiguration>> HAILWING_DRAKE_NEST = nest("hailwing_drake_nest",
+            com.projectzero.mobs.drake.WyrmKind.HAILWING);
 
     private static RegistryObject<Feature<NoneFeatureConfiguration>> nest(String id, com.projectzero.mobs.drake.WyrmKind kind) {
         return FEATURES.register(id, () -> new com.projectzero.mobs.drake.nest.WyrmNestFeature(kind));

@@ -665,6 +665,15 @@ public final class ModEntities {
                             .clientTrackingRange(14)
                             .build("rimecrest_wyvern"));
 
+    public static final RegistryObject<EntityType<com.projectzero.mobs.drake.HailwingDrakeEntity>> HAILWING_DRAKE =
+            ENTITIES.register("hailwing_drake",
+                    () -> EntityType.Builder.<com.projectzero.mobs.drake.HailwingDrakeEntity>of(
+                                    com.projectzero.mobs.drake.HailwingDrakeEntity::new, MobCategory.MONSTER)
+                            .sized(com.projectzero.mobs.drake.WyrmRules.HAILWING_WIDTH,
+                                    com.projectzero.mobs.drake.WyrmRules.HAILWING_HEIGHT)
+                            .clientTrackingRange(14)
+                            .build("hailwing_drake"));
+
     public static final RegistryObject<EntityType<com.projectzero.mobs.drake.CragbackDrakeEntity>> CRAGBACK_DRAKE =
             ENTITIES.register("cragback_drake",
                     () -> EntityType.Builder.<com.projectzero.mobs.drake.CragbackDrakeEntity>of(
@@ -897,6 +906,7 @@ public final class ModEntities {
         event.put(GLOOMHOLLOW_WYVERN.get(), com.projectzero.mobs.drake.AbstractWyrmEntity.attributesFor(com.projectzero.mobs.drake.WyrmKind.GLOOMHOLLOW_WYVERN).build());
         event.put(REEDMIRE_WYVERN.get(), com.projectzero.mobs.drake.AbstractWyrmEntity.attributesFor(com.projectzero.mobs.drake.WyrmKind.REEDMIRE_WYVERN).build());
         event.put(RIMECREST_WYVERN.get(), com.projectzero.mobs.drake.AbstractWyrmEntity.attributesFor(com.projectzero.mobs.drake.WyrmKind.RIMECREST_WYVERN).build());
+        event.put(HAILWING_DRAKE.get(), com.projectzero.mobs.drake.AbstractWyrmEntity.attributesFor(com.projectzero.mobs.drake.WyrmKind.HAILWING).build());
         event.put(CRAGBACK_DRAKE.get(), com.projectzero.mobs.drake.AbstractWyrmEntity.attributesFor(com.projectzero.mobs.drake.WyrmKind.CRAGBACK_DRAKE).build());
         event.put(CINDERHORN_DRAKE.get(), com.projectzero.mobs.drake.AbstractWyrmEntity.attributesFor(com.projectzero.mobs.drake.WyrmKind.CINDERHORN_DRAKE).build());
         event.put(STORMTHREAD_SERPENT.get(), com.projectzero.mobs.drake.AbstractWyrmEntity.attributesFor(com.projectzero.mobs.drake.WyrmKind.STORMTHREAD_SERPENT).build());
@@ -1079,6 +1089,11 @@ public final class ModEntities {
                 net.minecraft.world.entity.SpawnPlacementTypes.NO_RESTRICTIONS,
                 net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
                 com.projectzero.mobs.drake.RimecrestWyvernEntity::canSpawnRimecrest,
+                net.minecraftforge.event.entity.SpawnPlacementRegisterEvent.Operation.REPLACE);
+        event.register(HAILWING_DRAKE.get(),
+                net.minecraft.world.entity.SpawnPlacementTypes.NO_RESTRICTIONS,
+                net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                com.projectzero.mobs.drake.HailwingDrakeEntity::canSpawnHailwing,
                 net.minecraftforge.event.entity.SpawnPlacementRegisterEvent.Operation.REPLACE);
         event.register(CRAGBACK_DRAKE.get(),
                 net.minecraft.world.entity.SpawnPlacementTypes.ON_GROUND,

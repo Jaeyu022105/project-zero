@@ -35,7 +35,7 @@ public final class ParryService {
     private ParryService() {}
 
     private static final Map<UUID, GuardState> STATES = new ConcurrentHashMap<>();
-    private record RiposteWindow(UUID parrierId, long expiresAt) {}
+    private record RiposteWindow(UUID parrierId, long expiresAt, boolean requireStagger) {}
     /** Keyed by staggered target UUID -> parrier + expiry tick. */
     private static final Map<UUID, RiposteWindow> RIPOSTE_WINDOWS = new ConcurrentHashMap<>();
     /** Marks a target currently receiving a riposte hurt event so PoiseEvents skips the 1.25x stagger mult. */
@@ -80,11 +80,18 @@ public final class ParryService {
         RiposteWindow w = RIPOSTE_WINDOWS.get(target.getUUID());
         if (w == null) return false;
         long now = target.level().getGameTime();
-        if (now > w.expiresAt || !PoiseService.isStaggered(target)) {
+        if (now > w.expiresAt || (w.requireStagger && !PoiseService.isStaggered(target))) {
             RIPOSTE_WINDOWS.remove(target.getUUID(), w);
             return false;
         }
         return w.parrierId.equals(playerId);
+    }
+
+    /** Opens a riposte finisher window on {@code target} for {@code player} (used by parries and shield bash). */
+    public static void openRiposteWindow(ServerPlayer player, LivingEntity target, int durationTicks, boolean requireStagger) {
+        if (durationTicks <= 0 || !target.isAlive()) return;
+        long now = target.level().getGameTime();
+        RIPOSTE_WINDOWS.put(target.getUUID(), new RiposteWindow(player.getUUID(), now + durationTicks, requireStagger));
     }
 
     public static boolean isRiposteStrikeThisTick(LivingEntity target) {
@@ -253,8 +260,7 @@ public final class ParryService {
             com.projectzero.grandmaster.GrandmasterService.awardMartialPractice(
                     player, com.projectzero.grandmaster.GrandmasterRules.XP_PARRY);
             if (brokePoise) {
-                RIPOSTE_WINDOWS.put(attacker.getUUID(),
-                        new RiposteWindow(player.getUUID(), now + ParryRules.RIPOSTE_WINDOW_TICKS));
+                openRiposteWindow(player, attacker, ParryRules.RIPOSTE_WINDOW_TICKS, true);
             }
 
             // TODO(claude-art): placeholder parry clang (pitched anvil) and vanilla sparks at contact point.
@@ -361,7 +367,9 @@ public final class ParryService {
             event.setAmount(event.getAmount() * mult);
 
             // End stagger immediately after this riposte hit lands.
-            PoiseService.endStagger(target);
+            if (PoiseService.isStaggered(target)) {
+                PoiseService.endStagger(target);
+            }
 
             // Finisher hitstop + placeholder FX/sound/pose (TODO(claude-art)).
             ServerLevel level = attacker.serverLevel();

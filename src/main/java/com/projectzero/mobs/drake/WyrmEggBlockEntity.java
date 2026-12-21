@@ -97,7 +97,7 @@ public class WyrmEggBlockEntity extends BlockEntity {
             case CINDERHORN_DRAKE -> hasNearbyBlock(level, pos, 2, st ->
                     st.is(BlockTags.FIRE) || st.is(BlockTags.CAMPFIRES)
                             || st.getFluidState().is(FluidTags.LAVA) || st.is(Blocks.MAGMA_BLOCK));
-            case RIMECREST_WYVERN -> hasNearbyBlock(level, pos, 1, st ->
+            case RIMECREST_WYVERN, HAILWING -> hasNearbyBlock(level, pos, 1, st ->
                     st.is(BlockTags.SNOW) || st.is(BlockTags.ICE));
             case REEDMIRE_WYVERN -> level.isRainingAt(pos.above()) || hasNearbyBlock(level, pos, 2, st ->
                     st.getFluidState().is(FluidTags.WATER));
@@ -110,7 +110,7 @@ public class WyrmEggBlockEntity extends BlockEntity {
     public static String conditionHint(WyrmKind kind) {
         return switch (kind) {
             case CINDERHORN_DRAKE -> "needs fire or lava nearby";
-            case RIMECREST_WYVERN -> "needs snow or ice";
+            case RIMECREST_WYVERN, HAILWING -> "needs snow or ice";
             case REEDMIRE_WYVERN -> "needs water nearby";
             case GLOOMHOLLOW_WYVERN -> "needs darkness (light <= 4)";
             case CRAGBACK_DRAKE -> "needs stone below y=40";

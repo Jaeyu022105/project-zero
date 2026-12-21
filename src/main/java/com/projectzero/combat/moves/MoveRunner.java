@@ -80,6 +80,7 @@ public final class MoveRunner {
 
         // Shield bash state (keeps existing shield bash working cleanly).
         @Nullable ShieldKind bashShield;
+        @Nullable ShieldKind moveBashShield;
         int bashWindup;
         int bashTick;
 
@@ -124,6 +125,26 @@ public final class MoveRunner {
                 ? ShieldRules.activeShieldKind(player)
                 : null;
         if (bashShield != null) {
+            WeaponClass bashWc = WeaponClassRules.forPlayer(player);
+            if (bashWc != null) {
+                MoveSet bashSet = MoveSetLoader.serverSet(bashWc);
+                MoveDef bashMove = bashSet.get(bashSet.shieldBashMove());
+                if (bashMove != null) {
+                    long bashNow = player.serverLevel().getGameTime();
+                    if (!ShieldRules.isBashReady(player, bashNow)) {
+                        reject(player);
+                        return;
+                    }
+                    State bst = STATES.computeIfAbsent(player.getUUID(), id -> new State());
+                    if (bst.bashShield != null || bst.activeMove != null) {
+                        reject(player);
+                        return;
+                    }
+                    ShieldRules.startBashCooldown(player, bashShield, bashNow);
+                    startNamedMove(player, bst, bashWc, held, bashMove, MoveInput.LIGHT, swingId, clientYaw, bashNow, bashShield);
+                    return;
+                }
+            }
             beginShieldBash(player, bashShield, held);
             return;
         }
@@ -238,8 +259,28 @@ public final class MoveRunner {
 
         MoveSet set = MoveSetLoader.serverSet(wc);
         MoveDef prev = st.activeMove != null ? st.activeMove : st.lastMove;
-        MoveDef move = set.resolve(input, prev, st.comboStep);
+        MoveDef move;
+        boolean afterRoll = false;
+        if (input == MoveInput.LIGHT && set.afterRollMove() != null && set.get(set.afterRollMove()) != null
+                && DodgeService.consumeAfterRollWindow(player, 8)) {
+            move = set.get(set.afterRollMove());
+            afterRoll = true;
+        } else {
+            move = set.resolve(input, prev, st.comboStep);
+        }
+        startNamedMove(player, st, wc, held, move, input, swingId, clientYaw, now, null, afterRoll);
+    }
 
+    private static void startNamedMove(ServerPlayer player, State st, WeaponClass wc, ItemStack held,
+                                       MoveDef move, MoveInput input, int swingId, float clientYaw, long now,
+                                       @Nullable ShieldKind moveBashShield) {
+        startNamedMove(player, st, wc, held, move, input, swingId, clientYaw, now, moveBashShield, false);
+    }
+
+    private static void startNamedMove(ServerPlayer player, State st, WeaponClass wc, ItemStack held,
+                                       MoveDef move, MoveInput input, int swingId, float clientYaw, long now,
+                                       @Nullable ShieldKind moveBashShield, boolean afterRoll) {
+        MoveSet set = MoveSetLoader.serverSet(wc);
         if (!StaminaService.trySpend(player, move.stamina())) {
             reject(player);
             return;
@@ -266,6 +307,7 @@ public final class MoveRunner {
         st.casterFeelSent = false;
         st.hitstopTicks = 0;
         st.bufferedInput = null;
+        st.moveBashShield = moveBashShield;
 
         float baseYaw = Float.isFinite(clientYaw) ? clientYaw : player.getYRot();
         st.startYaw = baseYaw;
@@ -279,7 +321,7 @@ public final class MoveRunner {
         // Advance combo tracking for next chain hit.
         st.lastMove = move;
         st.lastWeaponClass = wc;
-        if (input == MoveInput.LIGHT) {
+        if (input == MoveInput.LIGHT && moveBashShield == null && !afterRoll) {
             st.comboStep = (set.lightStepIndex(move.id()) + 1) % Math.max(1, set.lightChain().size());
         } else {
             st.comboStep = 0;
@@ -289,7 +331,7 @@ public final class MoveRunner {
 
         // Broadcast pose to tracking players (owner already started locally).
         PlayerAnim anim = move.pose();
-        if (softTarget != null && ParryService.canRiposte(player, softTarget)) {
+        if (moveBashShield == null && softTarget != null && ParryService.canRiposte(player, softTarget)) {
             anim = PlayerAnim.RIPOSTE;
         }
         int duration = st.windupTicks + st.activeTicks + st.recoveryTicks;
@@ -372,7 +414,7 @@ public final class MoveRunner {
             updateWindupFacing(player, st, move);
             // Leaps spring halfway through the wind-up so the body is airborne when the blade comes down;
             // every other move steps on the last wind-up tick, right into the strike.
-            int stepTick = LEAP_POSES.contains(move.pose()) ? st.windupTicks / 2 : st.windupTicks - 1;
+            int stepTick = (move.leap() || LEAP_POSES.contains(move.pose())) ? st.windupTicks / 2 : st.windupTicks - 1;
             if (st.moveTick == stepTick && Math.abs(move.step()) > 0.01) {
                 applyStepMotion(player, st, move);
             }
@@ -477,7 +519,7 @@ public final class MoveRunner {
         }
 
         double speed = move.step() * 0.42;
-        double up = LEAP_POSES.contains(move.pose()) && player.onGround() ? LEAP_LIFT : cur.y;
+        double up = (move.leap() || LEAP_POSES.contains(move.pose())) && player.onGround() ? LEAP_LIFT : cur.y;
         player.setDeltaMovement(cur.x * 0.5 + fwdX * speed, up, cur.z * 0.5 + fwdZ * speed);
         player.hurtMarked = true;
     }
@@ -511,6 +553,11 @@ public final class MoveRunner {
         // Charged heavy overhead slam DISC shockwave (existing vanilla + Fx particles only).
         if (move.shape().kind() == HitShape.Kind.DISC && (st.charged || move.charged() || move.plunge())) {
             spawnGroundSlamShockwave(player, st.attackYaw, move.shape());
+        } else if (move.shockRingRadius() > 0.0) {
+            spawnGroundSlamShockwave(player, st.attackYaw, HitShape.disc(move.shape().offset(), move.shockRingRadius()));
+        }
+        if (move.shockRingRadius() > 0.0) {
+            applyShockRingStagger(player, st.attackYaw, move);
         }
     }
 
@@ -549,6 +596,26 @@ public final class MoveRunner {
         com.projectzero.combat.hit.SlashEnvironment.crackGround(level, cx, cy, cz, r * 0.85);
     }
 
+    private static void applyShockRingStagger(ServerPlayer player, float yaw, MoveDef move) {
+        double r = Math.max(0.5, move.shockRingRadius());
+        float rad = yaw * ((float) Math.PI / 180.0F);
+        double cx = player.getX() - Mth.sin(rad) * move.shape().offset();
+        double cz = player.getZ() + Mth.cos(rad) * move.shape().offset();
+        double cy = player.getY() + 0.5;
+        net.minecraft.world.phys.AABB box = new net.minecraft.world.phys.AABB(
+                cx - r, cy - 1.5, cz - r, cx + r, cy + 2.0, cz + r);
+        for (LivingEntity t : player.serverLevel().getEntitiesOfClass(LivingEntity.class, box,
+                e -> e != player && e.isAlive() && !e.isSpectator())) {
+            double dx = t.getX() - cx;
+            double dz = t.getZ() - cz;
+            if (dx * dx + dz * dz > (r + t.getBbWidth() * 0.5) * (r + t.getBbWidth() * 0.5)) continue;
+            PoiseService.damagePoise(t, move.poise(), player);
+            if (!com.projectzero.combat.BossAffinity.isBoss(t)) {
+                PoiseService.forceStagger(t, player, 20);
+            }
+        }
+    }
+
     private static void performActiveSweep(ServerPlayer player, State st, WeaponClass wc, MoveDef move) {
         double reach = WeaponClassRules.effectiveReach(player, wc);
         List<LivingEntity> targets = HitShapes.findTargets(player, move.shape(), reach, st.attackYaw);
@@ -559,12 +626,22 @@ public final class MoveRunner {
             if (!SwingTracker.markHit(player.getUUID(), st.swingId, target.getUUID())) {
                 continue;
             }
+            if (st.moveBashShield != null) {
+                ShieldRules.markBashHit(target, player.serverLevel().getGameTime());
+            }
             MeleeDamage.HitOutcome out = MeleeDamage.applyHit(
                     player, target, st.weapon, wc, move, 1.0F, st.charged, move.plunge());
             if (out.landed() || out.guarded()) {
                 st.hitAny = true;
             }
             if (out.landed() && !out.guarded()) {
+                if (move.riposteWindow() > 0) {
+                    ParryService.openRiposteWindow(player, target, move.riposteWindow(), false);
+                }
+                if (st.moveBashShield != null) {
+                    player.serverLevel().playSound(null, target.getX(), target.getY() + 1.0, target.getZ(),
+                            SoundEvents.SHIELD_BLOCK, SoundSource.PLAYERS, 0.8F, 0.85F);
+                }
                 if (maxWeight == null || out.weight().ordinal() > maxWeight.ordinal()) {
                     maxWeight = out.weight();
                 }
@@ -609,6 +686,7 @@ public final class MoveRunner {
         st.weapon = ItemStack.EMPTY;
         st.plungePending = false;
         st.hitstopTicks = 0;
+        st.moveBashShield = null;
         SwingTracker.clear(player.getUUID());
         if (broadcastCancel) {
             ModNetwork.sendToTrackingAndSelf(player, new SkillVisualPacket(player.getId(),

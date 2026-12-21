@@ -62,7 +62,8 @@ public final class ModBlockEntities {
                             ModBlocks.RIMECREST_WYVERN_EGG.get(),
                             ModBlocks.CRAGBACK_DRAKE_EGG.get(),
                             ModBlocks.CINDERHORN_DRAKE_EGG.get(),
-                            ModBlocks.STORMTHREAD_SERPENT_EGG.get()).build(null));
+                            ModBlocks.STORMTHREAD_SERPENT_EGG.get(),
+                            ModBlocks.HAILWING_DRAKE_EGG.get()).build(null));
 
     @SuppressWarnings("DataFlowIssue")
     public static final RegistryObject<BlockEntityType<com.projectzero.furniture.DeskBlockEntity>> WRITING_DESK =

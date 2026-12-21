@@ -32,7 +32,10 @@ public record MoveDef(
         int cancelFrom,
         float bodySpinDeg,
         boolean charged,
-        boolean plunge
+        boolean plunge,
+        boolean leap,
+        double shockRingRadius,
+        int riposteWindow
 ) {
     public int totalTicks(int windupPenalty) {
         return Math.max(1, windup + windupPenalty) + Math.max(1, active) + Math.max(1, recovery);
@@ -72,9 +75,13 @@ public record MoveDef(
         float bodySpinDeg = obj.has("body_spin_deg") ? obj.get("body_spin_deg").getAsFloat() : 0.0F;
         boolean charged = obj.has("charged") && obj.get("charged").getAsBoolean();
         boolean plunge = obj.has("plunge") && obj.get("plunge").getAsBoolean();
+        boolean leap = obj.has("leap") && obj.get("leap").getAsBoolean();
+        double shockRingRadius = obj.has("shock_ring_radius") ? Math.max(0.0, obj.get("shock_ring_radius").getAsDouble()) : 0.0;
+        int riposteWindow = obj.has("riposte_window") ? Math.max(0, obj.get("riposte_window").getAsInt()) : 0;
 
         return new MoveDef(id, pose, windup, active, recovery, shape, damage, poise, knockback,
-                stamina, step, turnLimit, superArmor, List.copyOf(next), cancelFrom, bodySpinDeg, charged, plunge);
+                stamina, step, turnLimit, superArmor, List.copyOf(next), cancelFrom, bodySpinDeg, charged, plunge,
+                leap, shockRingRadius, riposteWindow);
     }
 
     public void write(FriendlyByteBuf buf) {
@@ -97,6 +104,9 @@ public record MoveDef(
         buf.writeFloat(bodySpinDeg);
         buf.writeBoolean(charged);
         buf.writeBoolean(plunge);
+        buf.writeBoolean(leap);
+        buf.writeDouble(shockRingRadius);
+        buf.writeVarInt(riposteWindow);
     }
 
     public static MoveDef read(FriendlyByteBuf buf) {
@@ -120,7 +130,11 @@ public record MoveDef(
         float bodySpinDeg = buf.readFloat();
         boolean charged = buf.readBoolean();
         boolean plunge = buf.readBoolean();
+        boolean leap = buf.readBoolean();
+        double shockRingRadius = buf.readDouble();
+        int riposteWindow = buf.readVarInt();
         return new MoveDef(id, pose, windup, active, recovery, shape, damage, poise, knockback,
-                stamina, step, turnLimit, superArmor, List.copyOf(next), cancelFrom, bodySpinDeg, charged, plunge);
+                stamina, step, turnLimit, superArmor, List.copyOf(next), cancelFrom, bodySpinDeg, charged, plunge,
+                leap, shockRingRadius, riposteWindow);
     }
 }

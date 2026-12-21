@@ -57,6 +57,8 @@ public class WyrmNestFeature extends Feature<NoneFeatureConfiguration> {
                     Blocks.SMOOTH_BASALT.defaultBlockState(), Blocks.DARK_OAK_LOG, Blocks.MAGMA_BLOCK.defaultBlockState(), 7);
             case STORMTHREAD_SERPENT -> new Palette(Blocks.CALCITE.defaultBlockState(), Blocks.QUARTZ_BLOCK.defaultBlockState(),
                     Blocks.WHITE_WOOL.defaultBlockState(), Blocks.BIRCH_LOG, Blocks.LIGHTNING_ROD.defaultBlockState(), 5);
+            case HAILWING -> new Palette(Blocks.PACKED_ICE.defaultBlockState(), Blocks.BLUE_ICE.defaultBlockState(),
+                    Blocks.SNOW_BLOCK.defaultBlockState(), Blocks.SPRUCE_LOG, Blocks.BLUE_ICE.defaultBlockState(), 6);
         };
     }
 
@@ -145,7 +147,7 @@ public class WyrmNestFeature extends Feature<NoneFeatureConfiguration> {
             BlockPos at = topOfRim(level, centre.offset(Mth.floor(Math.cos(a) * radius), 0, Mth.floor(Math.sin(a) * radius)), cy);
             if (at == null) continue;
             level.setBlock(at, pal.accent(), 2);
-            if (kind == WyrmKind.RIMECREST_WYVERN && r.nextBoolean()) level.setBlock(at.above(), pal.accent(), 2);
+            if ((kind == WyrmKind.RIMECREST_WYVERN || kind == WyrmKind.HAILWING) && r.nextBoolean()) level.setBlock(at.above(), pal.accent(), 2);
         }
 
         // Eggs in the middle of the bowl.

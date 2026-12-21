@@ -48,7 +48,14 @@ public enum WyrmKind {
             WyrmRules.SERPENT_HEAD_SIZE, WyrmRules.SERPENT_HEAD_SIZE,
             WyrmRules.SERPENT_HP, WyrmRules.SERPENT_ATTACK, WyrmRules.SERPENT_ARMOR, WyrmRules.SERPENT_SPEED,
             false, true, false, 0.0F,
-            () -> ModEntities.STORMTHREAD_SERPENT.get());
+            () -> ModEntities.STORMTHREAD_SERPENT.get()),
+    // §32d: four-winged frost drake of Crystal Tundra, Ice Cathedral & Rimewatch heights.
+    HAILWING(
+            "hailwing_drake", "Hailwing Drake", BodyPlan.DRAKE, GateRank.A,
+            WyrmRules.HAILWING_WIDTH, WyrmRules.HAILWING_HEIGHT,
+            WyrmRules.HAILWING_HP, WyrmRules.HAILWING_ATTACK, WyrmRules.HAILWING_ARMOR, WyrmRules.HAILWING_SPEED,
+            false, true, false, 0.0F,
+            () -> ModEntities.HAILWING_DRAKE.get());
 
     /** Structural anatomy read by placeholder renderers and Claude's upcoming 3D models. */
     public enum BodyPlan {

@@ -1,0 +1,17 @@
+{
+  "type": "forge:add_spawns",
+  "biomes": [
+    "projectzero:crystal_tundra",
+    "projectzero:ice_cathedral",
+    "minecraft:frozen_peaks",
+    "minecraft:jagged_peaks"
+  ],
+  "spawners": [
+    {
+      "type": "projectzero:hailwing_drake",
+      "weight": 2,
+      "minCount": 1,
+      "maxCount": 1
+    }
+  ]
+}

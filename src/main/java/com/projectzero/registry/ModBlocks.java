@@ -246,6 +246,8 @@ public final class ModBlocks {
             () -> new com.projectzero.mobs.drake.WyrmEggBlock(com.projectzero.mobs.drake.WyrmKind.CINDERHORN_DRAKE));
     public static final RegistryObject<Block> STORMTHREAD_SERPENT_EGG = BLOCKS.register("stormthread_serpent_egg",
             () -> new com.projectzero.mobs.drake.WyrmEggBlock(com.projectzero.mobs.drake.WyrmKind.STORMTHREAD_SERPENT));
+    public static final RegistryObject<Block> HAILWING_DRAKE_EGG = BLOCKS.register("hailwing_drake_egg",
+            () -> new com.projectzero.mobs.drake.WyrmEggBlock(com.projectzero.mobs.drake.WyrmKind.HAILWING));
 
     // ---- Train parts (art: tools/textures/train_parts.py). Station templates build carriages from them.
     public static final RegistryObject<Block> COACH_PANEL_TEAK = BLOCKS.register("coach_panel_teak",

@@ -90,6 +90,34 @@ public final class WyrmRules {
     public static final double CINDERHORN_BREATH_RANGE = 12.0;
     public static final int CINDERHORN_BURN_SECONDS = 5;
 
+    // ---- 6. Hailwing Drake (§32d: four-winged frost drake, steadier lift, shorter frost puffs) ----
+    public static final float HAILWING_WIDTH = 3.0F;
+    public static final float HAILWING_HEIGHT = 2.0F;
+    public static final double HAILWING_HP = 210.0;
+    public static final double HAILWING_ATTACK = 13.0;
+    public static final double HAILWING_ARMOR = 8.0;
+    public static final double HAILWING_SPEED = 0.31;
+    public static final double HAILWING_CRUISE_ALTITUDE = 15.0;
+    /** Shorter puff cone than Rimecrest's 11.0-block breath. */
+    public static final double HAILWING_BREATH_RANGE = 7.5;
+    public static final int HAILWING_SLOW_TICKS = 70;
+    /** Four wings give steadier lift per speed and slightly lower stamina per flap than Rimecrest. */
+    public static final double HAILWING_FLAP_LIFT_MULT = 1.18;
+    public static final double HAILWING_GLIDE_SINK_MULT = 0.80;
+    public static final float HAILWING_FLAP_STAMINA_MULT = 0.78F;
+
+    public static double flapLift(WyrmKind kind) {
+        return kind == WyrmKind.HAILWING ? WyrmRiding.FLAP_LIFT * HAILWING_FLAP_LIFT_MULT : WyrmRiding.FLAP_LIFT;
+    }
+
+    public static double glideSink(WyrmKind kind) {
+        return kind == WyrmKind.HAILWING ? WyrmRiding.GLIDE_SINK * HAILWING_GLIDE_SINK_MULT : WyrmRiding.GLIDE_SINK;
+    }
+
+    public static float flapStaminaDrain(WyrmKind kind) {
+        return kind == WyrmKind.HAILWING ? WyrmRiding.STAMINA_DRAIN_FLAP * HAILWING_FLAP_STAMINA_MULT : WyrmRiding.STAMINA_DRAIN_FLAP;
+    }
+
     // ---- Adult size (owner 2026-12-14: "the scaling might be off; cave ones can be small").
     // A multiplier on the modelled body and hitbox above, applied through the SCALE attribute, so growth
     // stages (AbstractWyrmEntity.Growth) are fractions of these. Targets: wyverns 2.5-3 tall with a 9-11
@@ -100,6 +128,7 @@ public final class WyrmRules {
     public static final float CRAGBACK_SIZE = 2.0F;       // 2.0 -> 4.0 tall
     public static final float CINDERHORN_SIZE = 2.0F;     // 2.4 -> 4.8 tall
     public static final float SERPENT_SIZE = 2.0F;        // 32 tapering links -> about 50 blocks nose to tail fan
+    public static final float HAILWING_SIZE = 1.75F;      // 2.0 -> 3.5 tall
 
     public static float adultSize(WyrmKind kind) {
         return switch (kind) {
@@ -109,6 +138,7 @@ public final class WyrmRules {
             case CRAGBACK_DRAKE -> CRAGBACK_SIZE;
             case CINDERHORN_DRAKE -> CINDERHORN_SIZE;
             case STORMTHREAD_SERPENT -> SERPENT_SIZE;
+            case HAILWING -> HAILWING_SIZE;
         };
     }
 
@@ -206,6 +236,7 @@ public final class WyrmRules {
             case CRAGBACK_DRAKE -> net.minecraft.world.item.Items.MUTTON;
             case CINDERHORN_DRAKE -> net.minecraft.world.item.Items.BEEF;
             case STORMTHREAD_SERPENT -> net.minecraft.world.item.Items.PHANTOM_MEMBRANE;
+            case HAILWING -> net.minecraft.world.item.Items.COD;
         };
     }
 
@@ -216,6 +247,9 @@ public final class WyrmRules {
         if (kind == WyrmKind.REEDMIRE_WYVERN) {
             return stack.is(net.minecraft.world.item.Items.SALMON)
                     || stack.is(net.minecraft.world.item.Items.TROPICAL_FISH);
+        }
+        if (kind == WyrmKind.HAILWING) {
+            return stack.is(net.minecraft.world.item.Items.SALMON);
         }
         return false;
     }

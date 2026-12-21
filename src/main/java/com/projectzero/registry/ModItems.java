@@ -320,6 +320,8 @@ public final class ModItems {
             () -> new BlockItem(ModBlocks.CINDERHORN_DRAKE_EGG.get(), new Item.Properties().stacksTo(16)));
     public static final RegistryObject<Item> STORMTHREAD_SERPENT_EGG = ITEMS.register("stormthread_serpent_egg",
             () -> new BlockItem(ModBlocks.STORMTHREAD_SERPENT_EGG.get(), new Item.Properties().stacksTo(16)));
+    public static final RegistryObject<Item> HAILWING_DRAKE_EGG = ITEMS.register("hailwing_drake_egg",
+            () -> new BlockItem(ModBlocks.HAILWING_DRAKE_EGG.get(), new Item.Properties().stacksTo(16)));
 
     // ---- One forged weapon per weapon class (owner playtest 2026-12-14: every type its own moveset). ----
     public static final RegistryObject<Item> IRON_DAGGER = ITEMS.register("iron_dagger",

@@ -300,6 +300,7 @@ public final class WyrmTrust {
             case CRAGBACK_DRAKE -> ModBlocks.CRAGBACK_DRAKE_EGG.get();
             case CINDERHORN_DRAKE -> ModBlocks.CINDERHORN_DRAKE_EGG.get();
             case STORMTHREAD_SERPENT -> ModBlocks.STORMTHREAD_SERPENT_EGG.get();
+            case HAILWING -> ModBlocks.HAILWING_DRAKE_EGG.get();
         };
     }
 }

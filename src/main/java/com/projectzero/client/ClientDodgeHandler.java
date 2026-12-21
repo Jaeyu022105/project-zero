@@ -33,6 +33,9 @@ public final class ClientDodgeHandler {
 
     private static int rollingTicksLeft;
     private static int recoveryTicksLeft;
+    private static int lastRollEndTick = -1000;
+    private static boolean lastWasBackstep;
+    private static boolean afterRollConsumed = true;
     private static double dirX;
     private static double dirZ;
     private static double speed;
@@ -47,6 +50,16 @@ public final class ClientDodgeHandler {
 
     public static boolean inRecovery() {
         return recoveryTicksLeft > 0;
+    }
+
+    /** Client prediction matching {@code DodgeService.consumeAfterRollWindow}. */
+    public static boolean consumeAfterRollWindow(int currentTick, int windowTicks) {
+        if (lastWasBackstep || afterRollConsumed) return false;
+        if (currentTick >= lastRollEndTick && currentTick <= lastRollEndTick + windowTicks) {
+            afterRollConsumed = true;
+            return true;
+        }
+        return false;
     }
 
     /** Called by ModKeyBindings when DODGE is pressed. */
@@ -104,6 +117,8 @@ public final class ClientDodgeHandler {
         speed = DodgeRules.horizontalSpeed(spec);
         rollingTicksLeft = spec.durationTicks();
         recoveryTicksLeft = spec.durationTicks() + spec.extraRecoveryTicks();
+        lastWasBackstep = backstep;
+        afterRollConsumed = true;
 
         MeleeAttackClient.cancelForDodge();
         PlayerAnim anim = backstep ? PlayerAnim.BACKSTEP : PlayerAnim.DODGE_ROLL;
@@ -124,7 +139,13 @@ public final class ClientDodgeHandler {
             player.setSprinting(false);
         }
 
-        if (recoveryTicksLeft > 0) recoveryTicksLeft--;
+        if (recoveryTicksLeft > 0) {
+            recoveryTicksLeft--;
+            if (recoveryTicksLeft == 0 && !lastWasBackstep) {
+                lastRollEndTick = player.tickCount;
+                afterRollConsumed = false;
+            }
+        }
         if (rollingTicksLeft > 0) {
             double taper = rollingTicksLeft <= 2 ? 0.55 : 1.0;
             applyPredictedVelocity(player, taper);
@@ -164,6 +185,9 @@ public final class ClientDodgeHandler {
     public static void reset() {
         rollingTicksLeft = 0;
         recoveryTicksLeft = 0;
+        lastRollEndTick = -1000;
+        lastWasBackstep = false;
+        afterRollConsumed = true;
         for (int i = 0; i < 4; i++) {
             WAS_DOWN[i] = false;
             LAST_TAP_TICK[i] = -100L;

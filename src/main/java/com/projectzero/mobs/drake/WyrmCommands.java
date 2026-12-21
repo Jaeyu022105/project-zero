@@ -52,7 +52,7 @@ public final class WyrmCommands {
         WyrmKind kind = WyrmKind.byId(rawKind);
         if (kind == null) {
             src.sendFailure(Component.literal("Unknown wyrm kind '" + rawKind
-                    + "'. Valid: gloomhollow_wyvern, reedmire_wyvern, rimecrest_wyvern, cragback_drake, cinderhorn_drake, stormthread_serpent."));
+                    + "'. Valid: gloomhollow_wyvern, reedmire_wyvern, rimecrest_wyvern, cragback_drake, cinderhorn_drake, stormthread_serpent, hailwing_drake."));
             return 0;
         }
         ServerPlayer player = src.getPlayerOrException();

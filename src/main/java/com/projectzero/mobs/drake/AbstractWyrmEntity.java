@@ -843,6 +843,7 @@ public abstract class AbstractWyrmEntity extends Monster implements EnemyAttackM
             case RIMECREST_WYVERN -> 0.059F;
             case CRAGBACK_DRAKE -> 0.187F;
             case CINDERHORN_DRAKE -> 0.272F;
+            case HAILWING -> 0.14F;
             default -> 0.0F;
         };
     }
@@ -870,6 +871,7 @@ public abstract class AbstractWyrmEntity extends Monster implements EnemyAttackM
             case CRAGBACK_DRAKE -> "claw_combo_1";
             case CINDERHORN_DRAKE -> "tail_slam";
             case STORMTHREAD_SERPENT -> "bite_dive";
+            case HAILWING -> "wing_buffet";
         };
     }
 
@@ -881,6 +883,7 @@ public abstract class AbstractWyrmEntity extends Monster implements EnemyAttackM
             case CRAGBACK_DRAKE -> "rock_fling";
             case CINDERHORN_DRAKE -> "fire_breath";
             case STORMTHREAD_SERPENT -> "lightning_arcs";
+            case HAILWING -> "frost_puff_breath";
         };
     }
 

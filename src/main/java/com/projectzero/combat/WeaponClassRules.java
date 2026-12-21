@@ -92,6 +92,11 @@ public final class WeaponClassRules {
             case KATANA -> new Stats(3, 6.5, 3, 3.6, 0.40, 3, false,
                     HitShape.arc(0.0, 120.0),
                     new PlayerAnim[]{PlayerAnim.KATANA_DRAW});
+            // Mace (§32b): one-handed, slightly faster than the hammer, same guard-break poise, offhand free for shields.
+            // TODO(claude-art): mace poses
+            case MACE -> new Stats(6, 13.0, 3, 3.3, 0.28, 6, true,
+                    HitShape.arc(0.1, 110.0),
+                    new PlayerAnim[]{PlayerAnim.HEAVY_SLASH_1, PlayerAnim.HEAVY_SLASH_2, PlayerAnim.HEAVY_SPIN});
         };
     }
 
@@ -155,7 +160,7 @@ public final class WeaponClassRules {
                 || item instanceof FoodOnAStickItem) return null;
         if (item instanceof SwordItem) return WeaponClass.LONGSWORD;
         if (item instanceof AxeItem) return WeaponClass.AXE;
-        if (item instanceof MaceItem) return WeaponClass.HAMMER;
+        if (item instanceof MaceItem) return WeaponClass.MACE;
         if (item instanceof TridentItem) return WeaponClass.SPEAR;
         if (item instanceof DiggerItem) return WeaponClass.TOOL;
         return null;
@@ -183,7 +188,7 @@ public final class WeaponClassRules {
             return new Resolution(attackSpeed >= 2.8 ? WeaponClass.SHORT_SWORD : WeaponClass.LONGSWORD, false);
         }
         if (item instanceof AxeItem) return new Resolution(WeaponClass.AXE, false);
-        if (item instanceof MaceItem) return new Resolution(WeaponClass.HAMMER, false);
+        if (item instanceof MaceItem) return new Resolution(WeaponClass.MACE, false);
         if (item instanceof TridentItem) return new Resolution(WeaponClass.SPEAR, false);
         if (item instanceof DiggerItem) return new Resolution(WeaponClass.TOOL, false);
 

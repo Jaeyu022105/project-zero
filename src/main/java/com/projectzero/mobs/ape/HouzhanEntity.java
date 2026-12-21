@@ -1125,7 +1125,7 @@ public class HouzhanEntity extends Monster implements EnemyAttackMob, LairLord {
             WeaponClass wc = WeaponClassRules.classify(held, atkSpeed);
             if (wc != null) {
                 if (DamageTag.physicalFor(wc) == DamageTag.BLUNT) return true;
-                if (wc == WeaponClass.HAMMER || wc == WeaponClass.GREATSWORD
+                if (wc == WeaponClass.HAMMER || wc == WeaponClass.MACE || wc == WeaponClass.GREATSWORD
                         || wc == WeaponClass.GREAT_AXE || wc == WeaponClass.AXE) {
                     return true;
                 }

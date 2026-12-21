@@ -57,7 +57,8 @@ public final class ModNetwork {
     // 56: The Hunter's Road guide book (SyncGuidePacket, ClaimGuideRewardPacket, §27).
     // 58: Training yard lock-on lesson (TrainingLockOnPacket).
     // 59: Sword Cultivator visuals (SkillVisualPacket kinds SWORD_RIDE, SWORD_ARRAY, §31).
-    private static final int PROTOCOL_VERSION = 59;
+    // 60: MoveSet shield_bash & after_roll + MoveDef leap/shockRingRadius/riposteWindow (§32b).
+    private static final int PROTOCOL_VERSION = 60;
 
     public static final SimpleChannel CHANNEL = ChannelBuilder
             .named(ProjectZero.id("main"))

@@ -32,6 +32,7 @@ public record HitShape(
                 case "LINE", "THRUST" -> LINE;
                 case "RING", "SPIN" -> RING;
                 case "DISC", "SLAM" -> DISC;
+                case "CONE", "ARC" -> ARC;
                 default -> ARC;
             };
         }

@@ -680,7 +680,7 @@ public final class WyrmRiding {
             double vy = -HOVER_SINK;
             if (flapHeld && stam > 0.0F) {
                 vy = HOVER_RISE;
-                stam = Math.max(0.0F, stam - STAMINA_DRAIN_FLAP);
+                stam = Math.max(0.0F, stam - WyrmRules.flapStaminaDrain(wyrm.wyrmKind()));
                 playFlapSoundIfDue();
             } else {
                 stam = Math.min(MAX_FLIGHT_STAMINA, stam + STAMINA_REGEN_GLIDE * 0.5F);
@@ -783,7 +783,7 @@ public final class WyrmRiding {
             if (airspeed < FLAP_SPEED_CAP) {
                 airspeed = Math.min(FLAP_SPEED_CAP, airspeed + FLAP_THRUST);
             }
-            stam = Math.max(0.0F, stam - STAMINA_DRAIN_FLAP);
+            stam = Math.max(0.0F, stam - WyrmRules.flapStaminaDrain(wyrm.wyrmKind()));
             playFlapSoundIfDue();
         } else if (pressingFwd && stam > 0.0F) {
             if (airspeed < CRUISE_SPEED) {
@@ -802,9 +802,9 @@ public final class WyrmRiding {
         double vz = dir.z * airspeed;
         double vy = dir.y * airspeed;
         if (flapping) {
-            vy = Math.min(MAX_CLIMB_VY, vy + FLAP_LIFT);
+            vy = Math.min(MAX_CLIMB_VY, vy + WyrmRules.flapLift(wyrm.wyrmKind()));
         } else {
-            double sink = GLIDE_SINK + (airspeed < MIN_FLIGHT_SPEED + 0.12 ? STALL_EXTRA_SINK : 0.0);
+            double sink = WyrmRules.glideSink(wyrm.wyrmKind()) + (airspeed < MIN_FLIGHT_SPEED + 0.12 ? STALL_EXTRA_SINK : 0.0);
             vy = Mth.clamp(vy - sink, -MAX_DIVE_VY, MAX_CLIMB_VY);
         }
 

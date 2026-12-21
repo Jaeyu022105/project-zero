@@ -124,7 +124,7 @@ public final class SlashEnvironment {
             if (state.isAir()) continue;
             Vec3 at = hit.getLocation();
             boolean edged = wc != WeaponClass.FIST && wc != WeaponClass.GAUNTLET && wc != WeaponClass.STAFF
-                    && wc != WeaponClass.HAMMER;
+                    && wc != WeaponClass.HAMMER && wc != WeaponClass.MACE;
             level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, state), at.x, at.y, at.z,
                     10, 0.12, 0.12, 0.12, 0.15);
             if (edged) {

@@ -71,7 +71,8 @@ public final class EnemyReactions {
                 || e instanceof com.projectzero.mobs.scalekin.ScalekinSpitterEntity
                 || e instanceof com.projectzero.mobs.scalekin.ScalekinBroodPriestEntity) return Blood.RED;
         if (e instanceof com.projectzero.mobs.vowless.AbstractVowlessKnightEntity) return Blood.VOID;
-        if (e instanceof com.projectzero.mobs.undead.RimeHuskEntity) return Blood.SNOW;
+        if (e instanceof com.projectzero.mobs.undead.RimeHuskEntity
+                || e instanceof com.projectzero.mobs.drake.HailwingDrakeEntity) return Blood.SNOW;
         if (e instanceof com.projectzero.mobs.undead.SaltWalkerEntity) return Blood.BONE;
         if (e instanceof com.projectzero.mobs.goblin.AbstractGoblinEntity) return Blood.ICHOR;
         // TODO(claude-art): confirm hobgoblin blood color (currently RED).
