@@ -53,4 +53,9 @@ public final class ModStructures {
             TYPES.register("landmark", () -> () -> com.projectzero.worldgen.landmark.LandmarkStructure.CODEC);
     public static final RegistryObject<StructurePieceType> LANDMARK_PIECE =
             PIECES.register("landmark", () -> (StructurePieceType) com.projectzero.worldgen.landmark.LandmarkPiece::new);
+
+    public static final RegistryObject<StructureType<com.projectzero.worldgen.MireHydraTempleStructure>> MIRE_HYDRA_TEMPLE =
+            TYPES.register("mire_hydra_temple", () -> () -> com.projectzero.worldgen.MireHydraTempleStructure.CODEC);
+    public static final RegistryObject<StructurePieceType> MIRE_HYDRA_TEMPLE_PIECE =
+            PIECES.register("mire_hydra_temple", () -> (StructurePieceType) com.projectzero.worldgen.MireHydraTemplePiece::new);
 }

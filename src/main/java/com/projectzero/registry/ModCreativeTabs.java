@@ -257,6 +257,11 @@ public final class ModCreativeTabs {
                         output.accept(ModItems.IRON_SCYTHE.get());
                         output.accept(ModItems.LEATHER_WHIP.get());
                         output.accept(ModItems.IRON_WARHAMMER.get());
+                        output.accept(ModItems.TIDEGLASS_HELM.get());
+                        output.accept(ModItems.GILLROOT_DRAUGHT.get());
+                        output.accept(ModItems.ELDER_HYDRA_EYE.get());
+                        output.accept(ModItems.HYDRA_BRAZIER.get());
+                        output.accept(ModItems.HYDRA_CAPSTONE.get());
                         output.accept(ModItems.STILLWATER_DRAUGHT.get());
                         output.accept(ModMaterials.BRIAR_HEARTWOOD.get());
                         output.accept(ModItems.GUILD_HALL_CHARTER.get());

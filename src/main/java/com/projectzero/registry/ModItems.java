@@ -323,6 +323,23 @@ public final class ModItems {
     public static final RegistryObject<Item> HAILWING_DRAKE_EGG = ITEMS.register("hailwing_drake_egg",
             () -> new BlockItem(ModBlocks.HAILWING_DRAKE_EGG.get(), new Item.Properties().stacksTo(16)));
 
+    // ---- Sea Depths Air Items (§33a) ----
+    // TODO(claude-art): icons & armor texture for tideglass_helm and gillroot_draught.
+    public static final RegistryObject<Item> TIDEGLASS_HELM = ITEMS.register("tideglass_helm",
+            com.projectzero.sea.TideglassHelmItem::new);
+    public static final RegistryObject<Item> GILLROOT_DRAUGHT = ITEMS.register("gillroot_draught",
+            com.projectzero.sea.GillrootDraughtItem::new);
+
+    // ---- Mire Hydra Trophy & Arena Blocks (§33d) ----
+    // TODO(claude-art): dedicated icon for elder_hydra_eye.
+    public static final RegistryObject<Item> ELDER_HYDRA_EYE = ITEMS.register("elder_hydra_eye",
+            () -> new com.projectzero.equipment.AccessoryItem(
+                    com.projectzero.equipment.AccessorySlotType.CHARM, new Item.Properties().stacksTo(1)));
+    public static final RegistryObject<Item> HYDRA_BRAZIER = ITEMS.register("hydra_brazier",
+            () -> new BlockItem(ModBlocks.HYDRA_BRAZIER.get(), new Item.Properties()));
+    public static final RegistryObject<Item> HYDRA_CAPSTONE = ITEMS.register("hydra_capstone",
+            () -> new BlockItem(ModBlocks.HYDRA_CAPSTONE.get(), new Item.Properties()));
+
     // ---- One forged weapon per weapon class (owner playtest 2026-12-14: every type its own moveset). ----
     public static final RegistryObject<Item> IRON_DAGGER = ITEMS.register("iron_dagger",
             () -> new net.minecraft.world.item.SwordItem(net.minecraft.world.item.Tiers.IRON, new Item.Properties()

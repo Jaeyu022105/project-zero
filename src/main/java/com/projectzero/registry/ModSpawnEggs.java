@@ -94,6 +94,16 @@ public final class ModSpawnEggs {
     public static final RegistryObject<Item> PROVING_SHADE_SPAWN_EGG = egg("proving_shade", ModEntities.PROVING_SHADE, 0x1A1A22, 0x8AA0C8);
     public static final RegistryObject<Item> STONE_STATUE_SPAWN_EGG = egg("stone_statue", ModEntities.STONE_STATUE, 0x7E7A72, 0x4E4A44);
     public static final RegistryObject<Item> HIDDEN_WARDEN_SPAWN_EGG = egg("hidden_warden", ModEntities.HIDDEN_WARDEN, 0x5E5A52, 0x5FD8FF);
+    // Sea depths & Mire Hydra (§33b, §33d).
+    public static final RegistryObject<Item> PUFFBELL_SPAWN_EGG = egg("puffbell", com.projectzero.sea.SeaEntities.PUFFBELL, 0xBCE8F0, 0xF5B5D8);
+    public static final RegistryObject<Item> LANTERNRAY_SPAWN_EGG = egg("lanternray", com.projectzero.sea.SeaEntities.LANTERNRAY, 0x1D2D44, 0xFFBF5A);
+    public static final RegistryObject<Item> SILT_SNAPPER_SPAWN_EGG = egg("silt_snapper", com.projectzero.sea.SeaEntities.SILT_SNAPPER, 0x8A7A58, 0x4A4434);
+    public static final RegistryObject<Item> KELPWARDEN_SPAWN_EGG = egg("kelpwarden", com.projectzero.sea.SeaEntities.KELPWARDEN, 0x2F4B2F, 0x6A8F4A);
+    public static final RegistryObject<Item> PLATEHEAD_SPAWN_EGG = egg("platehead", com.projectzero.sea.SeaEntities.PLATEHEAD, 0x3C4F60, 0xD8D2C2);
+    public static final RegistryObject<Item> LAMPSNUFFER_SPAWN_EGG = egg("lampsnuffer", com.projectzero.sea.SeaEntities.LAMPSNUFFER, 0x2A2338, 0xA855F7);
+    public static final RegistryObject<Item> HOLLOWCRY_SPAWN_EGG = egg("hollowcry", com.projectzero.sea.SeaEntities.HOLLOWCRY, 0x6B1C20, 0xE6DFD0);
+    public static final RegistryObject<Item> MOORBACK_SPAWN_EGG = egg("moorback", com.projectzero.sea.SeaEntities.MOORBACK, 0x2D5A52, 0xC8B078);
+    public static final RegistryObject<Item> MIRE_HYDRA_SPAWN_EGG = egg("mire_hydra", ModEntities.MIRE_HYDRA, 0x3B4A2E, 0xE0C84A);
     public static final RegistryObject<Item> BRIARHOLD_SPAWN_EGG = egg("briarhold", ModEntities.BRIARHOLD, 0x3E2A1E, 0x8A2E4A);
     public static final RegistryObject<Item> ASHEN_ROGUE_SPAWN_EGG = egg("ashen_rogue", ModEntities.ASHEN_ROGUE, 0x3A3634, 0xB04A2A);
     public static final RegistryObject<Item> NPC_GUILD_MEMBER_SPAWN_EGG = egg("npc_guild_member", ModEntities.NPC_GUILD_MEMBER, 0x3A4A5E, 0xC8C8D0);
@@ -186,7 +196,16 @@ public final class ModSpawnEggs {
             STORY_HUNTER_SPAWN_EGG::get,
             MENTOR_SPAWN_EGG::get,
             SECT_MEMBER_SPAWN_EGG::get,
-            TOWNSFOLK_SPAWN_EGG::get);
+            TOWNSFOLK_SPAWN_EGG::get,
+            PUFFBELL_SPAWN_EGG::get,
+            LANTERNRAY_SPAWN_EGG::get,
+            SILT_SNAPPER_SPAWN_EGG::get,
+            KELPWARDEN_SPAWN_EGG::get,
+            PLATEHEAD_SPAWN_EGG::get,
+            LAMPSNUFFER_SPAWN_EGG::get,
+            HOLLOWCRY_SPAWN_EGG::get,
+            MOORBACK_SPAWN_EGG::get,
+            MIRE_HYDRA_SPAWN_EGG::get);
 
     /** Forces class loading so the eggs register on {@link ModItems#ITEMS}. */
     public static void init() {}

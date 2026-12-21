@@ -79,6 +79,8 @@ public final class EnemyReactions {
         if (e instanceof com.projectzero.mobs.hobgoblin.AbstractHobgoblinEntity) return Blood.RED;
         // TODO(claude-art): optional wispy mist reaction for Mist Wraith (currently SNOW).
         if (e instanceof com.projectzero.sect.MistWraithEntity) return Blood.SNOW;
+        if (e instanceof com.projectzero.mobs.hydra.MireHydraEntity) return Blood.ROT;
+        if (e instanceof com.projectzero.wave.base.WaveSwimmer) return Blood.ICHOR;
         if (e instanceof com.projectzero.mobs.ape.MistDoubleEntity) return Blood.SNOW;
         if (e instanceof com.projectzero.mobs.ape.MistMacaqueEntity || e instanceof com.projectzero.mobs.ape.HouzhanEntity) return Blood.RED;
         if (e instanceof com.projectzero.towers.boss.BriarholdEntity) return Blood.LEAF;

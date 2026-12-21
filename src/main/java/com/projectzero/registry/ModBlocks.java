@@ -249,6 +249,12 @@ public final class ModBlocks {
     public static final RegistryObject<Block> HAILWING_DRAKE_EGG = BLOCKS.register("hailwing_drake_egg",
             () -> new com.projectzero.mobs.drake.WyrmEggBlock(com.projectzero.mobs.drake.WyrmKind.HAILWING));
 
+    // ---- Mire Hydra Drowned Temple Blocks (§33d; TODO(claude-art) for custom models/textures) ----
+    public static final RegistryObject<Block> HYDRA_BRAZIER = BLOCKS.register("hydra_brazier",
+            com.projectzero.mobs.hydra.HydraBrazierBlock::new);
+    public static final RegistryObject<Block> HYDRA_CAPSTONE = BLOCKS.register("hydra_capstone",
+            com.projectzero.mobs.hydra.HydraCapstoneBlock::new);
+
     // ---- Train parts (art: tools/textures/train_parts.py). Station templates build carriages from them.
     public static final RegistryObject<Block> COACH_PANEL_TEAK = BLOCKS.register("coach_panel_teak",
             () -> new Block(BlockBehaviour.Properties.of().mapColor(MapColor.TERRACOTTA_BROWN).strength(2.0F, 3.0F).sound(SoundType.WOOD)));

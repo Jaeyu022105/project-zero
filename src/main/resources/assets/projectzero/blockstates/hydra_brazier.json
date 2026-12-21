@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "lit=false": {
+      "model": "minecraft:block/cauldron"
+    },
+    "lit=true": {
+      "model": "minecraft:block/campfire"
+    }
+  }
+}

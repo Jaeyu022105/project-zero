@@ -702,6 +702,16 @@ public final class ModEntities {
                             .clientTrackingRange(18)
                             .build("stormthread_serpent"));
 
+    // ---- Vashra, the Mire Hydra (§33d): B-rank Sunken Ruins Marsh biome lord ----
+    public static final RegistryObject<EntityType<com.projectzero.mobs.hydra.MireHydraEntity>> MIRE_HYDRA =
+            ENTITIES.register("mire_hydra",
+                    () -> EntityType.Builder.<com.projectzero.mobs.hydra.MireHydraEntity>of(
+                                    com.projectzero.mobs.hydra.MireHydraEntity::new, MobCategory.MONSTER)
+                            .sized(com.projectzero.mobs.hydra.HydraRules.BODY_WIDTH,
+                                    com.projectzero.mobs.hydra.HydraRules.BODY_HEIGHT)
+                            .clientTrackingRange(16)
+                            .build("mire_hydra"));
+
     // ---- Mythic Giants (§25): overworld open-arena bosses, never spawned in gate dungeons ----
     public static final RegistryObject<EntityType<com.projectzero.mobs.giant.MonolithGiantEntity>> MONOLITH_GIANT =
             ENTITIES.register("monolith_giant",
@@ -910,6 +920,7 @@ public final class ModEntities {
         event.put(CRAGBACK_DRAKE.get(), com.projectzero.mobs.drake.AbstractWyrmEntity.attributesFor(com.projectzero.mobs.drake.WyrmKind.CRAGBACK_DRAKE).build());
         event.put(CINDERHORN_DRAKE.get(), com.projectzero.mobs.drake.AbstractWyrmEntity.attributesFor(com.projectzero.mobs.drake.WyrmKind.CINDERHORN_DRAKE).build());
         event.put(STORMTHREAD_SERPENT.get(), com.projectzero.mobs.drake.AbstractWyrmEntity.attributesFor(com.projectzero.mobs.drake.WyrmKind.STORMTHREAD_SERPENT).build());
+        event.put(MIRE_HYDRA.get(), com.projectzero.mobs.hydra.MireHydraEntity.createAttributes().build());
         event.put(MONOLITH_GIANT.get(), com.projectzero.mobs.giant.MonolithGiantEntity.createAttributes().build());
         event.put(SKYRIDGE_COLOSSUS.get(), com.projectzero.mobs.giant.SkyridgeColossusEntity.createAttributes().build());
         event.put(TOWNSFOLK.get(), com.projectzero.worldgen.town.TownsfolkEntity.createAttributes().build());

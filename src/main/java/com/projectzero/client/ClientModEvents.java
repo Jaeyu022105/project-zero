@@ -168,6 +168,16 @@ public final class ClientModEvents {
         event.registerEntityRenderer(ModEntities.SKYRIDGE_COLOSSUS.get(), com.projectzero.client.mob.SkyridgeColossusRenderer::new);
         event.registerEntityRenderer(ModEntities.BRIARHOLD.get(), com.projectzero.client.mob.BriarholdRenderer::new);
         event.registerEntityRenderer(ModEntities.PROVING_SHADE.get(), com.projectzero.client.mob.ProvingShadeRenderer::new);
+        // TODO(claude-art): replace placeholder renderers for the first sea wave (§33b) and Mire Hydra (§33d).
+        event.registerEntityRenderer(com.projectzero.sea.SeaEntities.PUFFBELL.get(), ctx -> new com.projectzero.client.sea.SeaPlaceholderRenderer<>(ctx, 1.4F, 1.4F, 1.4F));
+        event.registerEntityRenderer(com.projectzero.sea.SeaEntities.LANTERNRAY.get(), ctx -> new com.projectzero.client.sea.SeaPlaceholderRenderer<>(ctx, 2.8F, 0.8F, 2.2F));
+        event.registerEntityRenderer(com.projectzero.sea.SeaEntities.SILT_SNAPPER.get(), ctx -> new com.projectzero.client.sea.SeaPlaceholderRenderer<>(ctx, 2.2F, 1.1F, 2.8F));
+        event.registerEntityRenderer(com.projectzero.sea.SeaEntities.KELPWARDEN.get(), ctx -> new com.projectzero.client.sea.SeaPlaceholderRenderer<>(ctx, 2.4F, 1.8F, 3.6F));
+        event.registerEntityRenderer(com.projectzero.sea.SeaEntities.PLATEHEAD.get(), ctx -> new com.projectzero.client.sea.SeaPlaceholderRenderer<>(ctx, 3.2F, 2.2F, 3.8F));
+        event.registerEntityRenderer(com.projectzero.sea.SeaEntities.LAMPSNUFFER.get(), ctx -> new com.projectzero.client.sea.SeaPlaceholderRenderer<>(ctx, 3.6F, 2.6F, 3.6F));
+        event.registerEntityRenderer(com.projectzero.sea.SeaEntities.HOLLOWCRY.get(), ctx -> new com.projectzero.client.sea.SeaPlaceholderRenderer<>(ctx, 4.8F, 4.8F, 14.0F));
+        event.registerEntityRenderer(com.projectzero.sea.SeaEntities.MOORBACK.get(), ctx -> new com.projectzero.client.sea.SeaPlaceholderRenderer<>(ctx, 18.0F, 14.0F, 28.0F));
+        event.registerEntityRenderer(ModEntities.MIRE_HYDRA.get(), com.projectzero.client.mob.HydraPlaceholderRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.GATE_PORTAL.get(), GateRiftRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.BOUNTY_BOARD.get(), BountyBoardRenderer::new);
     }

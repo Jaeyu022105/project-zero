@@ -91,6 +91,24 @@ public final class ModMaterials {
     // Briar Heartwood icon: tools/textures/kit_items.py.
     public static final RegistryObject<Item> BRIAR_HEARTWOOD = material("briar_heartwood", "tooltip.projectzero.source.briarhold");
 
+    // Sea depths parts (§33b). TODO(claude-art): dedicated 16x16 icons for each sea part.
+    public static final RegistryObject<Item> PUFFBELL_JELLY = material("puffbell_jelly", "tooltip.projectzero.source.puffbell");
+    public static final RegistryObject<Item> LANTERNRAY_WING = material("lanternray_wing", "tooltip.projectzero.source.lanternray");
+    public static final RegistryObject<Item> SNAPPER_JAW = material("snapper_jaw", "tooltip.projectzero.source.silt_snapper");
+    public static final RegistryObject<Item> KELPWARDEN_HIDE = material("kelpwarden_hide", "tooltip.projectzero.source.kelpwarden");
+    public static final RegistryObject<Item> PLATEHEAD_HELM = material("platehead_helm", "tooltip.projectzero.source.platehead");
+    public static final RegistryObject<Item> SNUFFER_EYE = material("snuffer_eye", "tooltip.projectzero.source.lampsnuffer");
+    public static final RegistryObject<Item> SNUFFER_SHELL = material("snuffer_shell", "tooltip.projectzero.source.lampsnuffer");
+    public static final RegistryObject<Item> HOLLOWCRY_PLATE = material("hollowcry_plate", "tooltip.projectzero.source.hollowcry");
+    public static final RegistryObject<Item> HOLLOWCRY_HOOK = material("hollowcry_hook", "tooltip.projectzero.source.hollowcry");
+    public static final RegistryObject<Item> HOLLOWCRY_FRILL = material("hollowcry_frill", "tooltip.projectzero.source.hollowcry");
+    public static final RegistryObject<Item> BARNACLE_SHELL = material("barnacle_shell", "tooltip.projectzero.source.moorback");
+
+    // Mire Hydra parts (§33d). TODO(claude-art): dedicated 16x16 icons for each hydra part.
+    public static final RegistryObject<Item> HYDRA_FANG = material("hydra_fang", "tooltip.projectzero.source.mire_hydra");
+    public static final RegistryObject<Item> PEAT_CRUST_PLATE = material("peat_crust_plate", "tooltip.projectzero.source.mire_hydra");
+    public static final RegistryObject<Item> REGROWTH_GLAND = material("regrowth_gland", "tooltip.projectzero.source.mire_hydra");
+
     public static final RegistryObject<Item> MONSTER_CRYSTAL_E = crystal("monster_crystal_e", Rarity.COMMON, false);
     public static final RegistryObject<Item> MONSTER_CRYSTAL_D = crystal("monster_crystal_d", Rarity.UNCOMMON, false);
     public static final RegistryObject<Item> MONSTER_CRYSTAL_C = crystal("monster_crystal_c", Rarity.UNCOMMON, false);

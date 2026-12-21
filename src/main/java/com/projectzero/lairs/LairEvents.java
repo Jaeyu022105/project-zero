@@ -60,7 +60,8 @@ public final class LairEvents {
                                                 List.of("projectzero:riftbound_sentinel", "projectzero:houzhan",
                                                         "projectzero:spore_mother", "projectzero:orc_warboss",
                                                         "projectzero:old_mossback", "projectzero:monolith_giant",
-                                                        "projectzero:skyridge_colossus", "projectzero:varghast"), b))
+                                                        "projectzero:skyridge_colossus", "projectzero:varghast",
+                                                        "projectzero:mire_hydra"), b))
                                         .executes(ctx -> buildTestArena(ctx.getSource(),
                                                 StringArgumentType.getString(ctx, "lord")))))));
     }
@@ -87,6 +88,14 @@ public final class LairEvents {
         if (lordId == null || !ForgeRegistries.ENTITY_TYPES.containsKey(lordId)) {
             source.sendFailure(Component.literal("Unknown entity id for lair test: " + lordRaw));
             return 0;
+        }
+
+        if (lordId.equals(ProjectZero.id("mire_hydra"))) {
+            BlockPos center = player.blockPosition().offset(0, 0, com.projectzero.mobs.hydra.HydraRules.ARENA_RADIUS + 6).below();
+            com.projectzero.worldgen.MireHydraTemplePiece.buildTemple(level, center);
+            source.sendSuccess(() -> Component.literal("Built Mire Hydra drowned temple test arena at "
+                    + center.toShortString() + " (heart " + center.above().toShortString() + ")."), false);
+            return 1;
         }
 
         // Spacious test arena widened to at least 70% of ArenaRules.BIOME_LORD_DEFAULT_RADIUS (§26e).
