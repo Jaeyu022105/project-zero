@@ -1,10 +1,6 @@
 {
   "variants": {
-    "lit=false": {
-      "model": "minecraft:block/cauldron"
-    },
-    "lit=true": {
-      "model": "minecraft:block/campfire"
-    }
+    "lit=false": { "model": "projectzero:block/hydra_brazier" },
+    "lit=true": { "model": "projectzero:block/hydra_brazier_lit" }
   }
 }

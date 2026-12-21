@@ -169,7 +169,9 @@ public final class SeaGrab {
 
             // Optional drag impulse applied to grabber.
             if (g.spec.dragX() != 0.0 || g.spec.dragY() != 0.0 || g.spec.dragZ() != 0.0) {
-                grabber.setDeltaMovement(grabber.getDeltaMovement().add(g.spec.dragX(), g.spec.dragY(), g.spec.dragZ()));
+                // Set, not add: adding every tick compounded into a dive many times the intended depth.
+                Vec3 v = grabber.getDeltaMovement();
+                grabber.setDeltaMovement(v.x * 0.5 + g.spec.dragX(), g.spec.dragY(), v.z * 0.5 + g.spec.dragZ());
                 grabber.hurtMarked = true;
             }
 

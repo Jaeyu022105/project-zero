@@ -249,7 +249,7 @@ public final class ModBlocks {
     public static final RegistryObject<Block> HAILWING_DRAKE_EGG = BLOCKS.register("hailwing_drake_egg",
             () -> new com.projectzero.mobs.drake.WyrmEggBlock(com.projectzero.mobs.drake.WyrmKind.HAILWING));
 
-    // ---- Mire Hydra Drowned Temple Blocks (§33d; TODO(claude-art) for custom models/textures) ----
+    // ---- Mire Hydra Drowned Temple Blocks (§33d; art: tools/textures/sea_items.py) ----
     public static final RegistryObject<Block> HYDRA_BRAZIER = BLOCKS.register("hydra_brazier",
             com.projectzero.mobs.hydra.HydraBrazierBlock::new);
     public static final RegistryObject<Block> HYDRA_CAPSTONE = BLOCKS.register("hydra_capstone",

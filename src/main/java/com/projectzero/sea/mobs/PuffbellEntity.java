@@ -65,6 +65,11 @@ public class PuffbellEntity extends WaveSwimmer {
     }
 
     @Override
+    protected boolean isPeacefulSea() {
+        return true;
+    }
+
+    @Override
     protected void registerGoals() {
         this.goalSelector.addGoal(1, new RandomSwimmingGoal(this, 0.75, 40));
     }

@@ -2162,7 +2162,7 @@ A helper, `sea/SeaZone.of(level, pos)`, names the zone of any water block from i
 5. **Boats are not safe.** A leviathan that grabs (Hollowcry) can take a boat: the boat breaks, the rider is dropped into the water, the boat drops as an item.
 6. **No terrain griefing.** Sea creatures never break blocks; anything that looks like it (a whirl of sand, a burst of coral) is particles.
 
-### 33b. Sea creatures **[Built, code — first wave 2026-12-21: `sea/SeaEntities`, `sea/mobs/{Puffbell,Lanternray,SiltSnapper,Kelpwarden,Platehead,Lampsnuffer,Hollowcry,Moorback}Entity`, `client/sea/SeaPlaceholderRenderer`, `sea_wave_spawns.json`, `moorback_cache.json`; art/models/sounds still Claude's; Riftfin/Veilwyrm/Tidegrasp still planned]**
+### 33b. Sea creatures **[Built, code — first wave 2026-12-21: `sea/SeaEntities`, `sea/mobs/{Puffbell,Lanternray,SiltSnapper,Kelpwarden,Platehead,Lampsnuffer,Hollowcry,Moorback}Entity`, `sea_wave_spawns.json`, `moorback_cache.json`. Art 2026-12-21 (Claude): six wave models in `tools/mobs/wave.py`, Hollowcry/Moorback in `tools/mobs/sea_giants.py` + `client/sea/{Hollowcry,Moorback}Renderer`, item icons + Tideglass armor in `tools/textures/sea_items.py`. Review fixes: leviathan region claims (one per region, saved home anchor), grab drag no longer compounds, peaceful sea life stays on Peaceful. Sounds are vanilla chains in sounds.json. Riftfin/Veilwyrm/Tidegrasp still planned]**
 
 Ranks are where each usually appears; the usual one-rank-higher rare variant applies. Kind **Aquatic** (weak Storm / resists Sun) unless the row says otherwise.
 
@@ -2191,7 +2191,7 @@ Ranks are where each usually appears; the usual one-rank-higher rare variant app
 
 The Veilwyrm makes swimming or boating to the edge of the continent a death wish at any level below the top of the continent's band. It does **not** block anything the player needs: other continents are reached by plane (§16i), and the Outer Deep holds only the Veilwyrm, its juveniles and rare wrecks. Open question for the owner: should killing an adult Veilwyrm be a continent milestone title?
 
-### 33d. The Mire Hydra, built out (§22d) **[Built, code — 2026-12-21: `mobs/hydra/{HydraRules,HydraHeadPart,MireHydraEntity,HydraBrazierBlock,HydraCapstoneBlock,HydraEvents}`, `client/mob/HydraPlaceholderRenderer`, `worldgen/MireHydraTemple{Structure,Piece}`, `/pz lair test mire_hydra`; art/models/sounds still Claude's]**
+### 33d. The Mire Hydra, built out (§22d) **[Built, code — 2026-12-21: `mobs/hydra/{HydraRules,HydraHeadPart,MireHydraEntity,HydraBrazierBlock,HydraCapstoneBlock,HydraEvents}`, `client/sea/MireHydraRenderer` (bezier necks, head/elder/stump by state, jaw bites), `worldgen/MireHydraTemple{Structure,Piece}`, `/pz lair test mire_hydra`. Review fixes 2026-12-21: head states and pools synced to the client, hydra can't drown or be pushed by water, heads sit higher/further out. Brazier and capstone block models + textures in `tools/textures/sea_items.py`]**
 
 The hydra the owner asked for already has a slot: the **Sunken Ruins Marsh** biome lord, B rank, in a drowned temple. This is its full design. Working name **Vashra, the Mire Hydra**.
 

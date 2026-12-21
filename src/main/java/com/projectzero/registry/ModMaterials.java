@@ -91,7 +91,7 @@ public final class ModMaterials {
     // Briar Heartwood icon: tools/textures/kit_items.py.
     public static final RegistryObject<Item> BRIAR_HEARTWOOD = material("briar_heartwood", "tooltip.projectzero.source.briarhold");
 
-    // Sea depths parts (§33b). TODO(claude-art): dedicated 16x16 icons for each sea part.
+    // Sea depths parts (§33b). Icons: tools/textures/sea_items.py.
     public static final RegistryObject<Item> PUFFBELL_JELLY = material("puffbell_jelly", "tooltip.projectzero.source.puffbell");
     public static final RegistryObject<Item> LANTERNRAY_WING = material("lanternray_wing", "tooltip.projectzero.source.lanternray");
     public static final RegistryObject<Item> SNAPPER_JAW = material("snapper_jaw", "tooltip.projectzero.source.silt_snapper");
@@ -104,7 +104,7 @@ public final class ModMaterials {
     public static final RegistryObject<Item> HOLLOWCRY_FRILL = material("hollowcry_frill", "tooltip.projectzero.source.hollowcry");
     public static final RegistryObject<Item> BARNACLE_SHELL = material("barnacle_shell", "tooltip.projectzero.source.moorback");
 
-    // Mire Hydra parts (§33d). TODO(claude-art): dedicated 16x16 icons for each hydra part.
+    // Mire Hydra parts (§33d). Icons: tools/textures/sea_items.py.
     public static final RegistryObject<Item> HYDRA_FANG = material("hydra_fang", "tooltip.projectzero.source.mire_hydra");
     public static final RegistryObject<Item> PEAT_CRUST_PLATE = material("peat_crust_plate", "tooltip.projectzero.source.mire_hydra");
     public static final RegistryObject<Item> REGROWTH_GLAND = material("regrowth_gland", "tooltip.projectzero.source.mire_hydra");

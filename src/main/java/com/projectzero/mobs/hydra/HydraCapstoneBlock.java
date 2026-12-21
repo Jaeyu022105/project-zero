@@ -22,7 +22,7 @@ import java.util.List;
  * When Vashra's Elder Head is downed, right-click to channel for 2 s (interrupted by damage) to seal it
  * and finish the fight as a kill.
  *
- * <p>TODO(claude-art): custom carved capstone slab model &amp; textures.
+ * <p>Art: dark slate cut with the nine-spoke seal glyph ({@code tools/textures/sea_items.py}).
  */
 public class HydraCapstoneBlock extends Block {
     public HydraCapstoneBlock() {

@@ -27,7 +27,8 @@ import net.minecraft.world.phys.BlockHitResult;
  * Drowned temple brazier (DESIGN-DOCUMENT.md §33d): right-click with a torch or flint-and-steel to light.
  * Touching a lit brazier with a held melee weapon sets it alight for 10 s (counts as cauterising hydra stumps).
  *
- * <p>TODO(claude-art): custom stone-and-iron brazier model &amp; textures (unlit/lit).
+ * <p>Model: a carved stone bowl on an iron stem ({@code models/block/hydra_brazier[_lit].json}); art in
+ * {@code tools/textures/sea_items.py}.
  */
 public class HydraBrazierBlock extends Block {
     public static final BooleanProperty LIT = BooleanProperty.create("lit");
@@ -37,8 +38,18 @@ public class HydraBrazierBlock extends Block {
                 .mapColor(MapColor.STONE)
                 .strength(3.5F, 6.0F)
                 .sound(SoundType.STONE)
+                .noOcclusion()
                 .lightLevel(s -> s.getValue(LIT) ? 14 : 0));
         registerDefaultState(this.stateDefinition.any().setValue(LIT, false));
+    }
+
+    private static final net.minecraft.world.phys.shapes.VoxelShape SHAPE = net.minecraft.world.phys.shapes.Shapes.or(
+            Block.box(1, 9, 1, 15, 15, 15), Block.box(6, 4, 6, 10, 9, 10), Block.box(3, 0, 3, 13, 4, 13));
+
+    @Override
+    protected net.minecraft.world.phys.shapes.VoxelShape getShape(BlockState state, net.minecraft.world.level.BlockGetter level,
+            BlockPos pos, net.minecraft.world.phys.shapes.CollisionContext ctx) {
+        return SHAPE;
     }
 
     @Override

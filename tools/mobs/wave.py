@@ -139,6 +139,26 @@ MATS = {
     "crab_belly": ((226, 200, 170), (246, 226, 200), (180, 150, 120), "smooth", False),
     "skink_scale": ((80, 120, 110), (120, 160, 150), (46, 80, 72), "scale", False),
     "skink_belly": ((220, 200, 120), (246, 226, 160), (170, 150, 80), "bands", False),
+    # sea depths (DESIGN §33b; Claude 2026-12-21)
+    "bell_jelly": ((226, 170, 196), (250, 214, 232), (176, 116, 150), "slime", False),
+    "bell_rim": ((255, 150, 190), (255, 220, 236), (220, 90, 140), "flame", True),
+    "air_bubble": ((200, 236, 250), (250, 255, 255), (150, 200, 230), "glass", False),
+    "ray_skin": ((44, 62, 92), (70, 92, 128), (24, 34, 54), "skin", False),
+    "ray_belly": ((206, 214, 222), (236, 240, 246), (160, 170, 182), "smooth", False),
+    "ray_light": ((255, 176, 70), (255, 232, 160), (220, 120, 30), "flame", True),
+    "silt_mottle": ((176, 156, 112), (210, 192, 150), (120, 102, 70), "spots", False),
+    "silt_belly": ((222, 210, 180), (240, 232, 210), (180, 166, 136), "smooth", False),
+    "silt_tooth": ((236, 230, 210), (255, 252, 240), (190, 180, 150), "bone", False),
+    "kelp_hide": ((66, 72, 40), (98, 104, 62), (38, 42, 22), "skin", False),
+    "kelp_belly": ((150, 132, 86), (180, 164, 116), (106, 92, 56), "bands", False),
+    "kelp_frond": ((70, 120, 46), (110, 160, 76), (40, 76, 26), "leaf", False),
+    "plate_bone": ((206, 196, 170), (232, 226, 206), (150, 140, 114), "bone", False),
+    "plate_fish": ((70, 84, 96), (104, 120, 134), (40, 48, 58), "scale", False),
+    "plate_fin": ((96, 110, 120), (140, 156, 166), (60, 70, 80), "fin", False),
+    "snuffer_shell": ((44, 40, 58), (76, 70, 96), (22, 20, 32), "shell", False),
+    "snuffer_flesh": ((96, 70, 110), (130, 100, 146), (60, 40, 72), "slime", False),
+    "snuffer_eye": ((190, 110, 255), (240, 210, 255), (120, 50, 210), "flame", True),
+    "snuffer_spot": ((150, 90, 230), (220, 190, 255), (90, 40, 170), "speck", True),
     "rift_glow": ((170, 90, 255), (230, 200, 255), (110, 40, 210), "flame", True),
 }
 
@@ -1043,6 +1063,150 @@ def vent_skink():
     return root
 
 
+# ================================================================= SEA DEPTHS (DESIGN §33b)
+
+def puffbell():
+    """A slow glassy bell-jelly with an air bubble trapped inside and pale pink lights round its rim."""
+    root = Part("root")
+    body = root.add(Part("body", (0, 14, 0)))
+    body.box("bell_jelly", -5, -7, -5, 10, 6, 10)
+    body.box("bell_jelly", -4, -8.5, -4, 8, 1.5, 8)
+    body.box("bell_jelly", -2.5, -9.4, -2.5, 5, 1, 5)
+    for k in range(8):                                             # rim lights
+        a = k * math.pi / 4
+        body.box("bell_rim", math.cos(a) * 4.6 - 0.6, -1.4, math.sin(a) * 4.6 - 0.6, 1.2, 1, 1.2)
+    core = body.add(Part("core", (0, -4.5, 0)))                    # the trapped air bubble
+    core.box("air_bubble", -2, -2, -2, 4, 4, 4)
+    for k in range(6):                                             # trailing tentacles
+        a = k * math.pi / 3 + 0.3
+        t = body.add(Part(f"tail{k + 1}", (math.cos(a) * 3.2, -1, math.sin(a) * 3.2)))
+        t.box("bell_jelly", -0.35, 0, -0.35, 0.7, 7 + (k % 3) * 1.5, 0.7)
+        t.box("bell_rim", -0.4, 6 + (k % 3) * 1.5, -0.4, 0.8, 0.8, 0.8)
+    return root
+
+
+def lanternray():
+    """A manta-like ray, dusk-blue above and pale below, two rows of soft amber lights along its wing edges."""
+    root = Part("root")
+    body = root.add(Part("body", (0, 20, 0)))
+    body.box("ray_skin", -5, -3, -7, 10, 3, 14)
+    body.box("ray_belly", -4.5, -0.2, -6.5, 9, 0.4, 13)
+    head = body.add(Part("head", (0, -1.5, -7)))
+    head.box("ray_skin", -4, -1.4, -2, 8, 2.4, 2)
+    for side, s in (("l", 1), ("r", -1)):
+        lobe = head.add(Part(f"ear_{side}", (s * 3.3, 0, -2), (0.2, 0, 0)))
+        lobe.box("ray_skin", -0.7, -0.6, -3, 1.4, 1.2, 3, s < 0)
+    eyes(head, 3.2, -1.2, -1.9, "ray_light", 0.8)
+    for side, s in (("l", 1), ("r", -1)):
+        w = body.add(Part(f"wing_{side}", (s * 5, -1.5, 0)))
+        x0 = 0 if s > 0 else -10
+        w.box("ray_skin", x0, -0.8, -5, 10, 1.6, 10, s < 0)
+        w.box("ray_belly", x0, 0.75, -4.5, 10, 0.3, 9, s < 0)
+        for k in range(4):                                         # two rows of lights near the edge
+            w.box("ray_light", (1.5 + k * 2.1) * s - 0.4, -0.9, -4.2 + k * 1.2, 0.8, 0.2, 0.8)
+            w.box("ray_light", (2.5 + k * 2.1) * s - 0.4, -0.9, -1.4 + k * 1.2, 0.8, 0.2, 0.8)
+        w2 = w.add(Part(f"wing_{side}2", (s * 10, 0, 0)))
+        w2.box("ray_skin", 0 if s > 0 else -5, -0.5, -3, 5, 1, 6, s < 0)
+        w2.box("ray_light", 2 * s - 0.4, -0.6, -1, 0.8, 0.2, 0.8)
+    tail_chain(body, "ray_skin", 4, 4.5, 1.4, (0, -1.5, 7), 0.0)
+    return root
+
+
+def silt_snapper():
+    """A flat, sand-mottled fish-lizard with a wide hinge jaw; buried, only its eyes show above the sand."""
+    root = Part("root")
+    body = root.add(Part("body", (0, 21, 0)))
+    body.box("silt_mottle", -5, -3.5, -6, 10, 3.5, 12)
+    body.box("silt_belly", -4.5, -0.3, -5.5, 9, 0.6, 11)
+    body.box("silt_mottle", -1, -4.5, -4, 2, 1, 8)                 # low dorsal ridge
+    head = body.add(Part("head", (0, -1.5, -6)))
+    head.box("silt_mottle", -5.5, -2.5, -6, 11, 2.5, 6)
+    head.box("silt_tooth", -5, 0, -5.8, 10, 0.6, 0.6)
+    for side, s in (("l", 1), ("r", -1)):                          # eyes on top, like a buried ambusher
+        head.box("silt_mottle", s * 3 - 1, -3.6, -4, 2, 1.2, 2, s < 0)
+        head.box("eye_amber", s * 3 - 0.6, -3.9, -3.6, 1.2, 0.5, 1.2, s < 0)
+    jaw = head.add(Part("jaw", (0, 0, 0)))
+    jaw.box("silt_belly", -5.4, 0, -6, 10.8, 1.4, 6)
+    jaw.box("silt_tooth", -5, -0.5, -5.8, 10, 0.6, 0.6)
+    for name, sx, sz in (("fl", 1, -1), ("fr", -1, -1), ("bl", 1, 1), ("br", -1, 1)):
+        lg = root.add(Part(f"leg_{name}", (sx * 5, 21, sz * 3.5), (0, 0, sx * -0.9)))
+        lg.box("silt_mottle", -1, 0, -1.5, 2, 3, 3, sx < 0)
+    tail_chain(body, "silt_mottle", 3, 4, 3.5, (0, -1.8, 6), 0.0, "seg")
+    return root
+
+
+def kelpwarden():
+    """A long-necked seal-eel, dark kelp-brown with banded belly and frond-like fins down its tail."""
+    root = Part("root")
+    body = root.add(Part("body", (0, 18, 0)))
+    body.box("kelp_hide", -5, -8, -9, 10, 9, 18)
+    body.box("kelp_belly", -4, 0.5, -8, 8, 1, 16)
+    body.box("kelp_frond", -0.5, -10, -6, 1, 2.5, 12)
+    neck = body.add(Part("neck", (0, -5, -9), (-0.5, 0, 0)))
+    neck.box("kelp_hide", -2.5, -2.5, -9, 5, 5, 9)
+    neck.box("kelp_frond", -0.4, -4.5, -8, 0.8, 2, 7)
+    head = neck.add(Part("head", (0, 0, -9), (0.5, 0, 0)))
+    head.box("kelp_hide", -3, -3, -6, 6, 4.5, 6)
+    head.box("kelp_hide", -2, -2, -9, 4, 2.5, 3)                   # long snout
+    eyes(head, 2.5, -2.4, -5, "eye_black", 1.0)
+    for side, s in (("l", 1), ("r", -1)):
+        wh = head.add(Part(f"ear_{side}", (s * 1.8, -0.5, -8.5), (0, s * 0.7, 0)))
+        wh.box("kelp_frond", -0.2, 0, -0.2, 0.4, 0.4, 4, s < 0)    # whisker-fronds
+    jaw = head.add(Part("jaw", (0, 1.5, -1)))
+    jaw.box("kelp_belly", -2, 0, -8, 4, 1.2, 8)
+    for side, s in (("l", 1), ("r", -1)):
+        f = body.add(Part(f"wing_{side}", (s * 5, -2, -5), (0, 0, s * 0.5)))
+        f.box("kelp_hide", 0 if s > 0 else -6, -0.5, -2, 6, 1, 5, s < 0)
+    seg = tail_chain(body, "kelp_hide", 4, 5, 7, (0, -4, 9), 0.05, "seg")
+    seg.box("kelp_frond", -0.4, -5, 0, 0.8, 10, 6)                # frond tail fluke
+    return root
+
+
+def platehead():
+    """A heavy fish under an overlapping bone helmet, slate scales and a short fan tail."""
+    root = Part("root")
+    body = root.add(Part("body", (0, 18, 0)))
+    body.box("plate_fish", -6, -12, -8, 12, 13, 18)
+    body.box("plate_fin", -0.5, -16, -3, 1, 4, 9)
+    head = body.add(Part("head", (0, -5, -8)))
+    head.box("plate_fish", -5.5, -6, -6, 11, 11, 6)
+    for k in range(3):                                             # overlapping helm plates, front plate biggest
+        head.box("plate_bone", -6.5 + k * 0.4, -7.5 + k * 1.2, -7.5 + k * 2.6, 13 - k * 0.8, 6 - k * 0.6, 3)
+    head.box("plate_bone", -6.5, -2, -7.8, 13, 5, 1.5)
+    eyes(head, 4.5, -0.5, -6.2, "eye_amber", 1.2)
+    jaw = head.add(Part("jaw", (0, 4, -3)))
+    jaw.box("plate_fish", -4.5, 0, -4, 9, 2.5, 5)
+    for side, s in (("l", 1), ("r", -1)):
+        f = body.add(Part(f"wing_{side}", (s * 6, -3, -3), (0, 0, s * 0.6)))
+        f.box("plate_fin", 0 if s > 0 else -5, -0.4, 0, 5, 0.8, 5, s < 0)
+    seg = tail_chain(body, "plate_fish", 2, 5, 9, (0, -6, 10), 0.0, "seg")
+    seg.box("plate_fin", -0.5, -7, 3, 1, 14, 5)                  # fan tail
+    return root
+
+
+def lampsnuffer():
+    """Six arms under a dark crab-shell back speckled violet, and one slit eye that glows before it pulses."""
+    root = Part("root")
+    body = root.add(Part("body", (0, 14, 0)))
+    body.box("snuffer_flesh", -7, -5, -7, 14, 6, 14)
+    shell = body.add(Part("shell", (0, -5, 0)))
+    shell.box("snuffer_shell", -10, -5, -9, 20, 5, 18)
+    shell.box("snuffer_shell", -7, -7, -6, 14, 2, 12)
+    for (x, z) in ((-6, -4), (5, -2), (-3, 4), (6, 5), (0, -6)):
+        shell.box("snuffer_spot", x - 0.6, -5.4 if abs(x) > 4 else -7.4, z - 0.6, 1.2, 0.4, 1.2)
+    head = body.add(Part("head", (0, -2, -7)))
+    head.box("snuffer_shell", -6, -3, -3, 12, 5, 3)
+    core = head.add(Part("core", (0, -0.5, -3.1)))               # the slit eye
+    core.box("snuffer_eye", -4, -0.6, -0.2, 8, 1.2, 0.4)
+    for name, sx, sz in (("fl", 1, -1), ("fr", -1, -1), ("ml", 1, 0), ("mr", -1, 0), ("bl", 1, 1), ("br", -1, 1)):
+        lg = root.add(Part(f"leg_{name}", (sx * 6, 15, sz * 5), (sz * 0.25, 0, sx * -0.35)))
+        lg.box("snuffer_flesh", -1.2, 0, -1.2, 2.4, 6, 2.4, sx < 0)
+        tip = lg.add(Part(f"tip_{name}", (0, 6, 0), (0, 0, sx * 0.5)))
+        tip.box("snuffer_flesh", -0.8, 0, -0.8, 1.6, 5, 1.6, sx < 0)
+        tip.box("snuffer_spot", -0.9, 4, -0.9, 1.8, 1, 1.8, sx < 0)
+    return root
+
+
 # ================================================================= table
 
 # id, builder, texture size, rift variant?, preview scale, preview centre y
@@ -1081,6 +1245,12 @@ MOBS = [
     ("duskprowler", duskprowler, (64, 64), False, 9, 10),
     ("brine_scuttler", brine_scuttler, (128, 128), False, 7, 14),
     ("vent_skink", vent_skink, (64, 64), False, 10, 18),
+    ("puffbell", puffbell, (64, 64), False, 14, 10),
+    ("lanternray", lanternray, (64, 64), False, 9, 18),
+    ("silt_snapper", silt_snapper, (64, 64), False, 11, 18),
+    ("kelpwarden", kelpwarden, (64, 64), False, 7, 12),
+    ("platehead", platehead, (128, 64), False, 7, 10),
+    ("lampsnuffer", lampsnuffer, (128, 64), False, 7, 10),
 ]
 
 

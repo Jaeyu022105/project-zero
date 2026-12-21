@@ -136,6 +136,16 @@ public class MoorbackEntity extends WaveSwimmer {
     }
 
     @Override
+    protected @Nullable String leviathanKey() {
+        return MOB_KEY;
+    }
+
+    @Override
+    protected boolean isPeacefulSea() {
+        return true;
+    }
+
+    @Override
     public boolean removeWhenFarAway(double distance) {
         return false;
     }
@@ -189,7 +199,7 @@ public class MoorbackEntity extends WaveSwimmer {
     protected void waveServerTick() {
         super.waveServerTick();
         if (loopAnchor == null) {
-            loopAnchor = this.position();
+            loopAnchor = seaHome();   // saved, so a reload doesn't move the loop
             loopAngle = this.random.nextFloat() * Mth.TWO_PI;
         }
 

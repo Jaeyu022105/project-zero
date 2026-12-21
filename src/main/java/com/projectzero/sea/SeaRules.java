@@ -55,6 +55,10 @@ public final class SeaRules {
     public static final int LEVIATHAN_REGION_CHUNKS = 64;
     /** 3 in-game days before a slain leviathan is replaced in its ocean region. */
     public static final long LEVIATHAN_RESPAWN_TICKS = 72000L;
+    /** A leviathan refreshes its region claim this often while it ticks. */
+    public static final int LEVIATHAN_CLAIM_REFRESH_TICKS = 600;
+    /** A claim not refreshed for 7 in-game days is treated as gone (its leviathan was removed some other way). */
+    public static final long LEVIATHAN_CLAIM_STALE_TICKS = 168000L;
     public static final int HOLLOWCRY_ROAM_CALL_TICKS = 320;
     public static final int HOLLOWCRY_HUNT_CALL_TICKS = 140;
     public static final int MOORBACK_ROAM_CALL_TICKS = 600;

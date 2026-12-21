@@ -324,14 +324,14 @@ public final class ModItems {
             () -> new BlockItem(ModBlocks.HAILWING_DRAKE_EGG.get(), new Item.Properties().stacksTo(16)));
 
     // ---- Sea Depths Air Items (§33a) ----
-    // TODO(claude-art): icons & armor texture for tideglass_helm and gillroot_draught.
+    // Icons and the helm's worn layer: tools/textures/sea_items.py.
     public static final RegistryObject<Item> TIDEGLASS_HELM = ITEMS.register("tideglass_helm",
             com.projectzero.sea.TideglassHelmItem::new);
     public static final RegistryObject<Item> GILLROOT_DRAUGHT = ITEMS.register("gillroot_draught",
             com.projectzero.sea.GillrootDraughtItem::new);
 
     // ---- Mire Hydra Trophy & Arena Blocks (§33d) ----
-    // TODO(claude-art): dedicated icon for elder_hydra_eye.
+    // elder_hydra_eye icon: tools/textures/sea_items.py.
     public static final RegistryObject<Item> ELDER_HYDRA_EYE = ITEMS.register("elder_hydra_eye",
             () -> new com.projectzero.equipment.AccessoryItem(
                     com.projectzero.equipment.AccessorySlotType.CHARM, new Item.Properties().stacksTo(1)));

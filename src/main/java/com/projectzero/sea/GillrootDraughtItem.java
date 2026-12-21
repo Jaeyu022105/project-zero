@@ -23,7 +23,7 @@ import java.util.List;
  * Gillroot Draught (DESIGN-DOCUMENT.md §33a): 3 minutes of Water Breathing, sold by the herbalist
  * ({@code sect_herbs.json}), not brewable.
  *
- * <p>TODO(claude-art): dedicated Gillroot Draught bottle icon/texture.
+ * <p>Icon: tools/textures/sea_items.py (gillroot_draught).
  */
 public class GillrootDraughtItem extends Item {
     public GillrootDraughtItem() {

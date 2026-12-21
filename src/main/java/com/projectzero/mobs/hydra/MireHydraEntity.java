@@ -64,7 +64,7 @@ import java.util.List;
  * <p>Parts for Claude's model: {@code body, shell_peat, elder_head, head_1..8, neck_0..8, stump_0..8}.
  * Synced animation state:
  * <ul>
- *     <li>{@link #syncedHeadStates()} — 9-char string encoding each head:
+ *     <li>{@link #syncedHeadStates()} — 3 chars per head (state, pool index, splash tell); state
  *         {@code A}=alive, {@code S}=stump, {@code R}=regrowing, {@code C}=cauterised, {@code D}=elder downed, {@code .}=inactive.</li>
  *     <li>{@link #aliveHeadCount()}</li>
  *     <li>{@link #isSubmerged()}</li>
@@ -165,7 +165,7 @@ public class MireHydraEntity extends Monster implements EnemyAttackMob, LairLord
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         super.defineSynchedData(builder);
-        builder.define(DATA_HEAD_STATES, "AAAAA....");
+        builder.define(DATA_HEAD_STATES, "A-_A0_A1_A2_A3_.4_.0_.1_.2_");
         builder.define(DATA_HEAD_COUNT, HydraRules.START_HEADS);
         builder.define(DATA_SUBMERGED, false);
         builder.define(DATA_REARING, false);
@@ -182,6 +182,32 @@ public class MireHydraEntity extends Monster implements EnemyAttackMob, LairLord
     public int phase() { return this.entityData.get(DATA_PHASE); }
     public boolean isElderDowned() { return slots[0].state == HeadState.ELDER_DOWNED; }
     public boolean isHeadStump(int i) { return i >= 0 && i < slots.length && (slots[i].state == HeadState.STUMP || slots[i].state == HeadState.REGROWING); }
+    private void readHeadData() {
+        String data = syncedHeadStates();
+        for (int i = 0; i < slots.length && i * 3 + 2 < data.length(); i++) {
+            char c = data.charAt(i * 3);
+            for (HeadState st : HeadState.values()) if (st.code == c) slots[i].state = st;
+            char p = data.charAt(i * 3 + 1);
+            slots[i].poolIndex = p == '-' ? -1 : p - '0';
+            slots[i].splashTellTicks = data.charAt(i * 3 + 2) == 'T' ? 1 : 0;
+        }
+    }
+
+    /** Head state for the renderer: 0 inactive, 1 alive, 2 stump, 3 regrowing, 4 cauterised, 5 elder downed. */
+    public int headStateOrdinal(int i) {
+        return i >= 0 && i < slots.length ? slots[i].state.ordinal() : 0;
+    }
+
+    public boolean isHeadSplashing(int i) {
+        return i >= 0 && i < slots.length && slots[i].splashTellTicks > 0;
+    }
+
+    public net.minecraft.world.phys.Vec3 headPartPos(int i, float partial) {
+        HydraHeadPart p = headParts[i];
+        return new net.minecraft.world.phys.Vec3(Mth.lerp(partial, p.xo, p.getX()), Mth.lerp(partial, p.yo, p.getY()),
+                Mth.lerp(partial, p.zo, p.getZ()));
+    }
+
     public boolean isHeadPickable(int i) {
         if (i < 0 || i >= slots.length) return false;
         HeadState s = slots[i].state;
@@ -196,6 +222,17 @@ public class MireHydraEntity extends Monster implements EnemyAttackMob, LairLord
     @Override
     public PartEntity<?>[] getParts() {
         return headParts;
+    }
+
+    /** A marsh creature: it sits in the temple pools (phase 2 fully under) and must never drown or drift. */
+    @Override
+    public boolean canBreatheUnderwater() {
+        return true;
+    }
+
+    @Override
+    public boolean isPushedByFluid() {
+        return false;
     }
 
     @Override
@@ -250,6 +287,7 @@ public class MireHydraEntity extends Monster implements EnemyAttackMob, LairLord
     public void aiStep() {
         super.aiStep();
         if (arenaCenter == null) arenaCenter = this.blockPosition();
+        if (this.level().isClientSide) readHeadData();
         updateHeadPositions();
         if (this.level().isClientSide) return;
 
@@ -280,6 +318,7 @@ public class MireHydraEntity extends Monster implements EnemyAttackMob, LairLord
             HeadSlot s = slots[i];
             if (s.splashTellTicks > 0) {
                 s.splashTellTicks--;
+                if (s.splashTellTicks == 0) dirty = true;
                 if (this.level() instanceof ServerLevel sl && s.splashTellTicks % 3 == 0) {
                     sl.sendParticles(ParticleTypes.SPLASH, headParts[i].getX(), headParts[i].getY(), headParts[i].getZ(),
                             6, 0.9, 0.4, 0.9, 0.15);
@@ -310,6 +349,7 @@ public class MireHydraEntity extends Monster implements EnemyAttackMob, LairLord
                         slots[i].splashTellTicks = HydraRules.POOL_SPLASH_TELL_TICKS;
                     }
                 }
+                dirty = true;
                 if (this.level() instanceof ServerLevel sl) {
                     sl.playSound(null, this.blockPosition(), SoundEvents.GENERIC_SPLASH, SoundSource.HOSTILE, 1.4F, 0.65F);
                 }
@@ -565,9 +605,12 @@ public class MireHydraEntity extends Monster implements EnemyAttackMob, LairLord
         double cz = arenaCenter != null ? arenaCenter.getZ() + 0.5 : this.getZ();
 
         // Elder Head in the middle.
-        double ex = this.getX() - Mth.sin(baseYaw) * 5.2;
-        double ez = this.getZ() + Mth.cos(baseYaw) * 5.2;
-        double ey = this.getY() + (slots[0].state == HeadState.ELDER_DOWNED ? 0.5 : 5.2);
+        // Heads ride high on long necks (§17d: necks rise to 8) and well out past the shell rim (Claude 2026-12-21).
+        boolean elderDown = slots[0].state == HeadState.ELDER_DOWNED;
+        double ed = elderDown ? 8.0 : 6.4;
+        double ex = this.getX() - Mth.sin(baseYaw) * ed;
+        double ez = this.getZ() + Mth.cos(baseYaw) * ed;
+        double ey = this.getY() + (elderDown ? 0.2 : 6.6 + Mth.sin(this.tickCount * 0.05F) * 0.4);
         headParts[0].place(ex, ey, ez);
 
         for (int i = 1; i < HydraRules.MAX_HEADS; i++) {
@@ -581,8 +624,8 @@ public class MireHydraEntity extends Monster implements EnemyAttackMob, LairLord
             } else {
                 double spread = ((i - 4.5) / 4.0) * 1.1;
                 double yaw = baseYaw + spread;
-                double dist = 5.4 + (i % 2) * 0.8;
-                double yOff = s.state == HeadState.ALIVE ? (3.6 + (i % 3) * 0.7) : 1.1;
+                double dist = s.state == HeadState.ALIVE ? 6.6 + (i % 2) * 1.0 : 5.6;
+                double yOff = s.state == HeadState.ALIVE ? (4.8 + (i % 3) * 0.9 + Mth.sin(this.tickCount * 0.07F + i) * 0.3) : 2.2;
                 headParts[i].place(this.getX() - Mth.sin((float) yaw) * dist, this.getY() + yOff, this.getZ() + Mth.cos((float) yaw) * dist);
             }
         }
@@ -594,9 +637,18 @@ public class MireHydraEntity extends Monster implements EnemyAttackMob, LairLord
         return n;
     }
 
+    /**
+     * Three chars per head: state code, pool index ('0'..'4' or '-') and 'T' while its splash tell runs.
+     * The client reads it back into {@link #slots} (see {@link #readHeadData()}) so head hitboxes, picking and
+     * the renderer sit where the server has them (Claude 2026-12-21: before, the client kept its spawn state).
+     */
     private void syncHeadData() {
-        StringBuilder sb = new StringBuilder(HydraRules.MAX_HEADS);
-        for (HeadSlot s : slots) sb.append(s.state.code);
+        StringBuilder sb = new StringBuilder(HydraRules.MAX_HEADS * 3);
+        for (HeadSlot s : slots) {
+            sb.append(s.state.code);
+            sb.append(s.poolIndex >= 0 ? (char) ('0' + s.poolIndex) : '-');
+            sb.append(s.splashTellTicks > 0 ? 'T' : '_');
+        }
         this.entityData.set(DATA_HEAD_STATES, sb.toString());
         this.entityData.set(DATA_HEAD_COUNT, countAliveHeads());
     }

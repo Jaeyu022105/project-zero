@@ -54,6 +54,8 @@ public class WaveRenderer<T extends Mob & WaveAnimated> extends MobRenderer<T, W
         public void render(PoseStack pose, MultiBufferSource buffers, int light, T e, float limbSwing, float limbAmount,
                            float partial, float age, float yaw, float pitch) {
             if (e.isInvisible()) return;
+            // Sea life lights up only in the Blue and below (§33a); in the shallows its lights read as plain colour.
+            if (e instanceof com.projectzero.wave.base.WaveSwimmer sw && !sw.hasGlowLayer()) return;
             VertexConsumer vc = buffers.getBuffer(RenderType.eyes(e.waveVariant() ? glowAlt : glow));
             getParentModel().renderToBuffer(pose, vc, 0xF00000, OverlayTexture.NO_OVERLAY);
         }

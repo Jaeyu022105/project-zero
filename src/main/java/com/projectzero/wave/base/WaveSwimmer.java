@@ -41,6 +41,11 @@ public abstract class WaveSwimmer extends WaveHostile {
 
     private int callTimer = 80;
     private int zoneCheckTimer = 0;
+    /** Leviathans: the point they patrol around and whose region they hold; saved so a reload doesn't drift it. */
+    private @Nullable Vec3 seaHome = null;
+    private int claimTimer = 0;
+    private boolean naturalSpawn = false;
+    private boolean claimedOnce = false;
 
     protected WaveSwimmer(EntityType<? extends Monster> type, Level level, String mobKey, int xp) {
         super(type, level, mobKey, xp);
@@ -93,8 +98,78 @@ public abstract class WaveSwimmer extends WaveHostile {
 
     protected void onCallSoundPlayed() {}
 
+    /** Roaming leviathans (one per region, §33b) return their tracker key; everything else returns null. */
+    protected @Nullable String leviathanKey() {
+        return null;
+    }
+
+    /** The patrol centre (spawn point for leviathans), set on the first server tick and saved. */
+    public Vec3 seaHome() {
+        if (seaHome == null) seaHome = this.position();
+        return seaHome;
+    }
+
+    @Override
+    public void addAdditionalSaveData(net.minecraft.nbt.CompoundTag tag) {
+        super.addAdditionalSaveData(tag);
+        if (seaHome != null) {
+            tag.putDouble("SeaHomeX", seaHome.x);
+            tag.putDouble("SeaHomeY", seaHome.y);
+            tag.putDouble("SeaHomeZ", seaHome.z);
+        }
+    }
+
+    @Override
+    public void readAdditionalSaveData(net.minecraft.nbt.CompoundTag tag) {
+        super.readAdditionalSaveData(tag);
+        if (tag.contains("SeaHomeX")) {
+            seaHome = new Vec3(tag.getDouble("SeaHomeX"), tag.getDouble("SeaHomeY"), tag.getDouble("SeaHomeZ"));
+        }
+    }
+
+    @Override
+    public @Nullable net.minecraft.world.entity.SpawnGroupData finalizeSpawn(ServerLevelAccessor level,
+            net.minecraft.world.DifficultyInstance difficulty, MobSpawnType spawnType,
+            @Nullable net.minecraft.world.entity.SpawnGroupData data) {
+        naturalSpawn = spawnType == MobSpawnType.NATURAL || spawnType == MobSpawnType.CHUNK_GENERATION;
+        return super.finalizeSpawn(level, difficulty, spawnType, data);
+    }
+
+    @Override
+    public boolean shouldDespawnInPeaceful() {
+        return !isPeacefulSea() && super.shouldDespawnInPeaceful();
+    }
+
+    /** Peaceful sea life (Puffbell, Lanternray, Moorback) stays on Peaceful difficulty. */
+    protected boolean isPeacefulSea() {
+        return false;
+    }
+
+    @Override
+    public void die(net.minecraft.world.damagesource.DamageSource source) {
+        String key = leviathanKey();
+        if (key != null && this.level() instanceof net.minecraft.server.level.ServerLevel sl) {
+            Vec3 home = seaHome();
+            com.projectzero.sea.SeaLeviathanTracker.get(sl).markKilled(sl, key, (int) home.x, (int) home.z);
+        }
+        super.die(source);
+    }
+
     @Override
     protected void waveServerTick() {
+        // Leviathans hold their region: claim it on the first tick, refresh it while alive. A second one
+        // that finds the region already held (two spawned at once) leaves quietly.
+        String levKey = leviathanKey();
+        if (levKey != null && this.level() instanceof net.minecraft.server.level.ServerLevel sl && --claimTimer <= 0) {
+            claimTimer = SeaRules.LEVIATHAN_CLAIM_REFRESH_TICKS;
+            Vec3 home = seaHome();
+            boolean held = com.projectzero.sea.SeaLeviathanTracker.get(sl).claim(sl, levKey, (int) home.x, (int) home.z, this.getUUID());
+            if (!held && naturalSpawn && !claimedOnce) {
+                this.discard();   // spawn eggs and /summon never vanish, so test spawns still work
+                return;
+            }
+            claimedOnce |= held;
+        }
         // Update glow flag based on sea zone every 20 ticks.
         if (++zoneCheckTimer >= 20) {
             zoneCheckTimer = 0;

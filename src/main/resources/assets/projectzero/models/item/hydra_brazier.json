@@ -1,3 +1,1 @@
-{
-  "parent": "minecraft:block/cauldron"
-}
+{ "parent": "projectzero:block/hydra_brazier" }

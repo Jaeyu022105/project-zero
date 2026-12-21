@@ -7437,3 +7437,11 @@ Owner playtest 2026-12-21: world creation took very long; the station sat in a c
 3. Next in §33g: second sea wave (`Riftfin`, `Tidegrasp`, `Hazeclam`, `Veilwyrm` & Outer Deep).
 
 ---
+
+### Session Log — 2026-12-21 (Claude: §33 step 1 review, sea and hydra art)
+
+- **Review fixes:** leviathans claim their region in `SeaLeviathanTracker` (saved, refreshed every 600 ticks, dropped after ~7 days unseen), so only one Hollowcry/Moorback per region even across unloaded chunks; `WaveSwimmer` saves its sea home so patrols don't drift on reload; `SeaGrab` drag sets velocity instead of adding every tick; Puffbell, Lanternray and Moorback stay on Peaceful. `MireHydraEntity` syncs each head's state, pool and splash tell to the client (3 chars per head), can't drown or be pushed by water, and its heads sit higher and further out.
+- **Art:** six sea wave models in `tools/mobs/wave.py` (registered in `client/wave/WaveClient.addSea`); Hollowcry, Moorback and Vashra models from `tools/mobs/sea_giants.py` → `client/sea/SeaGiantLayers`, drawn by `client/sea/{Hollowcry,Moorback,MireHydra}Renderer` + `SeaPiece`, registered in `SeaGiantClient`. Placeholder renderers deleted. 17 item icons, Tideglass armor layer, brazier/capstone block models and textures from `tools/textures/sea_items.py`.
+- **Sounds:** still vanilla event chains in `sounds.json` (no .ogg yet; music/sound files are paused with the music plan).
+- **Not compiled in the sandbox** (no Forge maven). Risk points: `SeaPiece` ModelPart.render call, `WaveSwimmer.finalizeSpawn` signature, `HydraBrazierBlock.getShape` imports.
+- **Check in game:** `/pz lair test mire_hydra` (necks, head states, stumps, pool rises), a deep ocean for Hollowcry (grab drag) and a warm ocean for Moorback (stand on the isle), the six wave mobs in their zones.

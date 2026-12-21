@@ -72,6 +72,11 @@ public class LanternrayEntity extends WaveSwimmer {
     }
 
     @Override
+    protected boolean isPeacefulSea() {
+        return true;
+    }
+
+    @Override
     protected void registerGoals() {
         this.goalSelector.addGoal(1, new RandomSwimmingGoal(this, 0.85, 35));
     }

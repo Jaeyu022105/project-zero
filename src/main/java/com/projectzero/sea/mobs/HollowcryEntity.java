@@ -131,6 +131,11 @@ public class HollowcryEntity extends WaveSwimmer implements BossHitPart.Owner {
     }
 
     @Override
+    protected @Nullable String leviathanKey() {
+        return MOB_KEY;
+    }
+
+    @Override
     public boolean removeWhenFarAway(double distance) {
         return false;
     }
@@ -197,7 +202,7 @@ public class HollowcryEntity extends WaveSwimmer implements BossHitPart.Owner {
         }
 
         if (patrolAnchor == null) {
-            patrolAnchor = this.position();
+            patrolAnchor = seaHome();   // saved, so a reload doesn't move the patrol
             orbitAngle = this.random.nextFloat() * Mth.TWO_PI;
         }
 
@@ -240,7 +245,7 @@ public class HollowcryEntity extends WaveSwimmer implements BossHitPart.Owner {
                     SeaRules.HOLLOWCRY_GRAB_TICKS,
                     2.6, 0.3,
                     SeaRules.HOLLOWCRY_GRAB_DOT, SeaRules.HOLLOWCRY_GRAB_DOT_INTERVAL,
-                    0.0, -SeaRules.HOLLOWCRY_GRAB_DRAG_DOWN * 0.5, 0.0,
+                    0.0, -SeaRules.HOLLOWCRY_GRAB_DRAG_DOWN, 0.0,   // 8 blocks down over the 3 s hold
                     "maw", SeaRules.HOLLOWCRY_RELEASE_POISE, SeaRules.HOLLOWCRY_REGRAB_COOLDOWN);
             SeaGrab.tryGrab(this, target, spec);
         }
@@ -257,10 +262,7 @@ public class HollowcryEntity extends WaveSwimmer implements BossHitPart.Owner {
     @Override
     public void die(DamageSource source) {
         SeaGrab.releaseGrabber(this);
-        if (this.level() instanceof ServerLevel sl) {
-            SeaLeviathanTracker.get(sl).markKilled(sl, MOB_KEY, this.getBlockX(), this.getBlockZ());
-        }
-        super.die(source);
+        super.die(source);   // WaveSwimmer frees the home region and starts its respawn cooldown
     }
 
     public static boolean canSpawnHollowcry(EntityType<HollowcryEntity> type, ServerLevelAccessor level,

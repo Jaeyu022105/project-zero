@@ -41,6 +41,11 @@ public final class WaveClient {
         ENTRIES.add(new Entry(type, id, layer, rig, shadow, 1.0F, true));
     }
 
+    private static void addSea(RegistryObject<? extends EntityType<?>> type, String id, Supplier<LayerDefinition> layer,
+                               WaveRig rig, float shadow, float scale) {
+        ENTRIES.add(new Entry(type, id, layer, rig, shadow, scale, false));
+    }
+
     static {
         add(WaveEntities.INKLING, "inkling", WaveLayers::inkling, WaveRig.hopper(0.5F, 0.3F), 0.3F);
         add(WaveEntities.SPIRIT_HOUND, "spirit_hound", WaveLayers::spirit_hound, WaveRig.walker(0.9F, 0.4F, 0.5F), 0.4F);
@@ -76,6 +81,13 @@ public final class WaveClient {
         add(WaveEntities.DUSKPROWLER, "duskprowler", WaveLayers::duskprowler, WaveRig.walker(0.9F, 0.3F, 0.5F), 0.5F);
         add(WaveEntities.BRINE_SCUTTLER, "brine_scuttler", WaveLayers::brine_scuttler, WaveRig.walker(1.2F, 0.2F, 0.2F), 0.5F);
         add(WaveEntities.VENT_SKINK, "vent_skink", WaveLayers::vent_skink, WaveRig.walker(1.1F, 0.2F, 0.3F), 0.4F);
+        // Sea depths, first wave (§33b): models in tools/mobs/wave.py. Hollowcry, Moorback: client/sea.
+        addSea(com.projectzero.sea.SeaEntities.PUFFBELL, "puffbell", WaveLayers::puffbell, WaveRig.floater(0.5F, 0.3F, 0.1F), 0.0F, 1.4F);
+        addSea(com.projectzero.sea.SeaEntities.LANTERNRAY, "lanternray", WaveLayers::lanternray, new WaveRig(0F, 0.6662F, 0F, 0.3F, 0.18F, 0.45F, 0F, true, 0.08F, 0F, true), 0.0F, 1.0F);
+        addSea(com.projectzero.sea.SeaEntities.SILT_SNAPPER, "silt_snapper", WaveLayers::silt_snapper, WaveRig.swimmer(0.5F), 0.3F, 1.0F);
+        addSea(com.projectzero.sea.SeaEntities.KELPWARDEN, "kelpwarden", WaveLayers::kelpwarden, WaveRig.swimmer(0.6F), 0.0F, 1.0F);
+        addSea(com.projectzero.sea.SeaEntities.PLATEHEAD, "platehead", WaveLayers::platehead, WaveRig.swimmer(0.45F), 0.0F, 1.6F);
+        addSea(com.projectzero.sea.SeaEntities.LAMPSNUFFER, "lampsnuffer", WaveLayers::lampsnuffer, WaveRig.floater(0.3F, 0.2F, 0.1F), 0.0F, 1.7F);
     }
 
     @SubscribeEvent
