@@ -9,9 +9,10 @@ import net.minecraft.world.entity.Pose;
 import net.minecraftforge.entity.PartEntity;
 
 /**
- * One trailing body segment (1.2 x 1.2) of {@link StormthreadSerpentEntity} (DESIGN-DOCUMENT.md §26d).
+ * One trailing body link of {@link StormthreadSerpentEntity} (DESIGN-DOCUMENT.md §26d), sized
+ * {@link WyrmRules#SERPENT_SEGMENT_SIZE} times its girth ({@link WyrmRules#serpentTaper}).
  *
- * <p>Twelve segments follow the head along a smooth trailing path (~16 blocks total length).
+ * <p>The links follow the head along a smooth trailing path (about 25 blocks at size 1).
  * Hits on any segment deal {@code 1.0x} damage to the serpent's shared health pool; direct hits on
  * the head deal {@code 1.5x}.
  */
@@ -22,7 +23,8 @@ public class SerpentSegmentEntity extends PartEntity<StormthreadSerpentEntity> {
     public SerpentSegmentEntity(StormthreadSerpentEntity parent, int segmentIndex) {
         super(parent);
         this.segmentIndex = segmentIndex;
-        this.size = EntityDimensions.scalable(WyrmRules.SERPENT_SEGMENT_SIZE, WyrmRules.SERPENT_SEGMENT_SIZE);
+        this.size = EntityDimensions.scalable(WyrmRules.SERPENT_SEGMENT_SIZE * WyrmRules.serpentTaper(segmentIndex),
+                WyrmRules.SERPENT_SEGMENT_SIZE * WyrmRules.serpentTaper(segmentIndex));
         this.refreshDimensions();
     }
 

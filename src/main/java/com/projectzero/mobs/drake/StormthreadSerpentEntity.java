@@ -38,7 +38,8 @@ import java.util.UUID;
  * 6. Stormthread Serpent (Eastern wingless sky serpent, Rank A, HP 260, DESIGN-DOCUMENT.md §26d).
  *
  * <p>Multipart entity: a {@code 1.2 x 1.2} head plus {@value WyrmRules#SERPENT_SEGMENT_COUNT}
- * trailing {@link SerpentSegmentEntity} body segments (~16 blocks long total). Always airborne,
+ * trailing {@link SerpentSegmentEntity} body links that taper like a real serpent's body
+ * ({@link WyrmRules#serpentTaper}): about 25 blocks at size 1, 50 as an adult. Always airborne,
  * weaving through the sky in a smooth 3D sine wave and never landing.
  *
  * <p>Weak spot: hitting the head deals {@code 1.5x} damage; hitting any body segment deals
@@ -257,7 +258,7 @@ public class StormthreadSerpentEntity extends AbstractWyrmEntity {
             return;
         }
 
-        // Orbit tightly around the coiled victim so the 12 segments wrap into a glowing ring.
+        // Orbit tightly around the coiled victim so the front of the body wraps into a glowing ring.
         coilAngle += 0.28F;
         double tx = coiledTarget.getX() + Math.cos(coilAngle) * WyrmRules.SERPENT_COIL_RADIUS * 0.68;
         double tz = coiledTarget.getZ() + Math.sin(coilAngle) * WyrmRules.SERPENT_COIL_RADIUS * 0.68;
@@ -301,9 +302,10 @@ public class StormthreadSerpentEntity extends AbstractWyrmEntity {
         this.yHeadRot = this.getYRot();
     }
 
-    /** Updates all 12 trailing body segments along a constrained follow-the-leader chain. */
+    /** Updates every trailing body link along a constrained follow-the-leader chain; links sit closer
+     *  together as the body thins toward the tail, so the smaller links still overlap. */
     private void updateSegmentsFollowHead() {
-        double spacing = WyrmRules.SERPENT_SEGMENT_SPACING * this.getScale();
+        double scale = this.getScale();
         if (this.getScale() != segmentScale) {             // size or growth changed: resize the body hitboxes
             segmentScale = this.getScale();
             for (SerpentSegmentEntity seg : segments) seg.refreshDimensions();
@@ -312,8 +314,11 @@ public class StormthreadSerpentEntity extends AbstractWyrmEntity {
         Vec3 backward = Vec3.directionFromRotation(0.0F, this.getYRot()).scale(-1.0);
         if (backward.lengthSqr() < 1.0E-4) backward = new Vec3(0.0, 0.0, 1.0);
 
+        double behind = 0.0;
         for (int i = 0; i < segments.length; i++) {
             SerpentSegmentEntity seg = segments[i];
+            double spacing = WyrmRules.serpentSpacing(i) * scale;
+            behind += spacing;
             Vec3 oldPos = seg.position();
             seg.xo = oldPos.x;
             seg.yo = oldPos.y;
@@ -325,7 +330,7 @@ public class StormthreadSerpentEntity extends AbstractWyrmEntity {
 
             Vec3 newPos;
             if (oldPos.distanceToSqr(leaderPos) > 400.0 || (oldPos.x == 0.0 && oldPos.y == 0.0 && oldPos.z == 0.0)) {
-                newPos = leaderPos.add(backward.scale(spacing * (i + 1)));
+                newPos = this.position().add(backward.scale(behind));
             } else {
                 Vec3 delta = oldPos.subtract(leaderPos);
                 double d = delta.length();
@@ -341,6 +346,21 @@ public class StormthreadSerpentEntity extends AbstractWyrmEntity {
             seg.setYRot(yaw);
             leaderPos = newPos;
         }
+    }
+
+    /** The whole body, not just the head, so the tail still draws when the head is off screen. */
+    @Override
+    public AABB getBoundingBoxForCulling() {
+        AABB box = super.getBoundingBoxForCulling();
+        for (SerpentSegmentEntity seg : segments) box = box.minmax(seg.getBoundingBox());
+        return box.inflate(1.5 * this.getScale());
+    }
+
+    /** A 50-block body is visible from far off; the default distance check only looks at the small head box. */
+    @Override
+    public boolean shouldRenderAtSqrDistance(double distSqr) {
+        double d = 160.0 * getViewScale();
+        return distSqr < d * d;
     }
 
     @Override

@@ -7313,3 +7313,24 @@ Owner idea 2026-12-20: training grounds with dummies on posts to test weapons, a
 **Remaining Recommendations**
 - Playtest the yard on a new world; check the sparring swing timing feels fair for a beginner and the yard sits well beside the sheds.
 - Parrying the sparring post also counts toward the Field Records "25 parries" entry (it bumps the shared `parries` counter).
+
+### Session Log — 2026-12-21 (Claude: a longer, more serpent-like Stormthread Serpent)
+
+**Context & Direction Check**
+Owner 2026-12-20: "make the serpent longer and closer looking to actual model". Kept its identity (pearl and teal, whiskers, antler horns, ribbon mane, glowing arc line); changed its build to a real serpent's (DESIGN-DOCUMENT §26d note under the kinds table).
+
+**Changes Made**
+- `tools/mobs/wyrms.py`: new `build_serpent_head` (wedge head, wide jaw hinge, brow ridges, nostrils, longer snout), `build_serpent_segment` (short octagon-section link with a front collar, belly scutes, shingled back scales, flank rows, short dorsal fin, ribbon tufts) and a `tail` root part in the segment layer (whip tip inside a ribbon fan). `serpent_taper` / `serpent_spacing` mirror the Java curve. The script now writes WyrmRigs.java as UTF-8 (it wrote cp1252 on Windows, which mangled the § in the header).
+- `WyrmRules`: 32 links, `serpentTaper(i)` (neck 0.6, thickest 1.0 a fifth of the way down, 0.2 at the tail) and `serpentSpacing(i)`; adult about 50 blocks.
+- `StormthreadSerpentEntity`: links spaced by the taper; culling box covers the whole body and render distance 160 blocks (the default only looked at the head box, so the tail popped out). `SerpentSegmentEntity`: hitbox times the taper.
+- `StormthreadSerpentRenderer`: each link drawn at its girth, head drawn 1.3x, a ripple from neck to tail on top of the path, ribbon tufts on every third link, tail tip with fluttering fan after the last link.
+
+**Verification Executed**
+- `gradlew compileJava` passes on a clean `git archive` copy with these files.
+- Offline full-body renders of the model chain (scratch script that places head, links and tail the way the renderer does): long tapering body, head wider than the neck, tail fan reads.
+
+**Not verified:** in a game client: the ripple speed, the size next to a player, the tail fan, and coil squeeze with the longer body (the coil wraps the front of the body; the rest trails).
+
+**Remaining Recommendations**
+- Watch one fly in game; if the ripple looks rubbery, lower `ripple` amplitude in the renderer. If 50 blocks feels too big for a wild A-rank, lower `SERPENT_SIZE` (the link count can stay).
+

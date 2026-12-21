@@ -99,7 +99,7 @@ public final class WyrmRules {
     public static final float RIMECREST_SIZE = 1.55F;     // 1.8 -> 2.8 tall
     public static final float CRAGBACK_SIZE = 2.0F;       // 2.0 -> 4.0 tall
     public static final float CINDERHORN_SIZE = 2.0F;     // 2.4 -> 4.8 tall
-    public static final float SERPENT_SIZE = 2.0F;        // 12 segments x 2.5 -> about 30 blocks
+    public static final float SERPENT_SIZE = 2.0F;        // 32 tapering links -> about 50 blocks nose to tail fan
 
     public static float adultSize(WyrmKind kind) {
         return switch (kind) {
@@ -112,11 +112,30 @@ public final class WyrmRules {
         };
     }
 
-    // ---- 6. Stormthread Serpent (SERPENT, A, head + 12 segments 1.2x1.2, ~16 blocks, HP 260) ----
+    // ---- 6. Stormthread Serpent (SERPENT, A, head + 32 tapering links, ~25 blocks at size 1, HP 260) ----
+    // Owner 2026-12-20: longer and closer to a real serpent. Short overlapping links with a serpent's profile
+    // (narrow neck, thickest a fifth of the way down, long taper to a thin tail); see serpentTaper.
     public static final float SERPENT_HEAD_SIZE = 1.2F;
-    public static final float SERPENT_SEGMENT_SIZE = 1.2F;
-    public static final int SERPENT_SEGMENT_COUNT = 12;
-    public static final double SERPENT_SEGMENT_SPACING = 1.25;
+    public static final float SERPENT_SEGMENT_SIZE = 1.3F;     // hitbox of the thickest link, times serpentTaper
+    public static final int SERPENT_SEGMENT_COUNT = 32;
+    public static final double SERPENT_SEGMENT_SPACING = 1.0;  // gap at the thickest link, times serpentTaper
+
+    /** Girth of body link {@code i} (1.0 = thickest). tools/mobs/wyrms.py serpent_taper draws the same curve. */
+    public static float serpentTaper(int i) {
+        float t = i / (float) Math.max(1, SERPENT_SEGMENT_COUNT - 1);
+        if (t < 0.2F) {
+            float u = t / 0.2F;
+            return 0.6F + 0.4F * u * u * (3F - 2F * u);
+        }
+        float u = (t - 0.2F) / 0.8F;
+        return 1.0F - 0.8F * (float) Math.pow(u, 1.25);
+    }
+
+    /** Distance from link {@code i} to the part ahead of it (the head for link 0), in blocks at size 1. */
+    public static double serpentSpacing(int i) {
+        float ahead = i > 0 ? serpentTaper(i - 1) : 0.9F;
+        return SERPENT_SEGMENT_SPACING * (ahead + serpentTaper(i)) / 2.0;
+    }
     public static final double SERPENT_HP = 260.0;
     public static final double SERPENT_ATTACK = 13.0;
     public static final double SERPENT_ARMOR = 8.0;

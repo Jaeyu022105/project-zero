@@ -56,7 +56,7 @@ public enum WyrmKind {
         WYVERN,
         /** Four legs + two separate wings folded on the back. */
         DRAKE,
-        /** Segmented sky serpent (head + 12 body segments), legless, always airborne. */
+        /** Segmented sky serpent (head + 32 tapering body links), legless, always airborne. */
         SERPENT
     }
 

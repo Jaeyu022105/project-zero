@@ -4,7 +4,7 @@ Where the project stands against the plan, in one page. `DESIGN-DOCUMENT.md` is 
 
 **Every agent keeps this file current** (AGENTS.md §3): when you finish or start a piece of work, move it between the lists below, and when the owner adds to the plan, add a line to the plan log at the bottom in the same commit as the design doc change.
 
-Last updated: **2026-12-19**
+Last updated: **2026-12-21**
 
 ---
 
@@ -81,6 +81,9 @@ Last updated: **2026-12-19**
 
 ## Done 2026-12-20 (Claude, town spacing and site fill)
 - Towns twice as far apart (Tier 1-4 cells 3k/5k/7.7k/12.8k blocks, continent ~20k across, same counts); Tier 2-4 towns settle on the nearest good land in their cell so most cells hold one; town biome check no longer misreads caves under hills; town height cap 128 → 176; train lines reach 13k/16k/24k blocks and the ticket window 2,000 chunks. Seed 42 test: the spawn town line is laid again (12 km to the nearest market town). `/pz town sites <tier> [cells]` reports why each cell has or lacks a town.
+
+## Done 2026-12-21 (Claude, serpent)
+- Stormthread Serpent longer and closer to a real serpent: 32 tapering links (about 50 blocks as an adult, was 30), wedge head wider than the neck, long taper to a ribbon-fanned tail tip, slithering ripple, hitboxes that taper with the body (§26d). Compile passes; not yet seen in a game client.
 
 ## In progress
 - **Phase 3, the Souls part (Claude) [Ruinhorn and lock-on pushed, compile passes, Ruinhorn summons on a headless server, not seen in game] 2026-12-20** (§10, §26, roadmap 12-13): **Ruinhorn, the Gatebreaker** (`projectzero:ruinhorn`) is the A/S gate boss in place of the vanilla Wither Skeleton: 3D rift-beast model, full animation set, 9 data-driven attacks over two phases (rear-up roar at 50%), head and tail-club hitboxes (`mobs/boss/BossHitPart`, head is a weak point and drops when staggered), Gatebreaker Horn drop, void blood. **Souls-style target lock-on**: Y locks the view onto the enemy nearest the crosshair, Y again lets go, `lockOn` client option turns it off (`client/ClientLockOn`). **Varghast, the Unchained Wolf** (`projectzero:varghast`), the first continent world boss: 10 blocks at the shoulder, chained to three anchors in the **Chainpit** crater (`projectzero:chainpit`, Bloodmoon Steppe); a chain snaps at 66% and it charges, the rest break at 33% and it howls the sky red while Wargs join; 11 attacks, head weak point, Unchained Fang drop. Phases and the crater checked on a headless server. **Training yard, the game's tutorial** (2026-12-21, §27e): a fenced yard by the spawn town's sheds with three straw dummies (show your damage, never break), two sparring posts that swing back, and Daghan Rook, the Yard Master, who hands out the beginner kit once and teaches strike, lock on, guard, parry and dodge; each lesson is a Hunter's Road chapter I entry. Yard placement and its NPCs checked on a fresh headless world.

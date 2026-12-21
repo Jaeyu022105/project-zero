@@ -1684,6 +1684,8 @@ The owner, 2026-12-13: make different types of wyverns and dragons; each should 
 | **Cinderhorn Drake** | drake, big | Bloodmoon Steppe, Geyser Basin | ground charge, fire breath cone, wing buffet, flies in wide circles | black-red with glowing seams, swept-back horn crown |
 | **Stormthread Serpent** | sky serpent | Cloud Forest, Skyfall Isles | coils in the air, lightning arcs between its body segments, never lands | pearl-white and teal, long whiskers, ribbon fins |
 
+**Stormthread Serpent, longer and more serpent-like (owner 2026-12-20, [Built]):** *"make the serpent longer and closer looking to actual model."* The body is now 32 short overlapping links (was 12 long boxes) with a real serpent's profile: a wedge head clearly wider than the slim neck behind it, the thickest girth about a fifth of the way down, then a long even taper to a whip-thin tail that ends in a ribbon fan. About 25 blocks at size 1 and **about 50 blocks as an adult** (was 30): a big wild A-rank creature, between a biome lord (up to 30) and a world boss (40-80) on the §17d ladder. Hitboxes follow the same taper (`WyrmRules.serpentTaper`), and a side-to-side ripple runs from neck to tail on top of the path the head flies, so the body slithers even in a straight line. Ribbon tufts on every third link.
+
 - **Ranks:** wild ones are B to A rank overworld elites (not world bosses, not dungeon bosses). Rare: at most one per area, never near towns.
 - **Climbing** is a shared movement mode: the creature turns to stick to a wall or ceiling, keeps its belly to the surface, and walks across it; it drops off to attack or flee. Cave Wyverns and Cragback Drakes climb; later the other kinds may too.
 - **Taming, growth, riding and habits ([Built] 2026-12-14):**
