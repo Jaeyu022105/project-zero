@@ -82,6 +82,15 @@ Last updated: **2026-12-21**
 ## Done 2026-12-20 (Claude, town spacing and site fill)
 - Towns twice as far apart (Tier 1-4 cells 3k/5k/7.7k/12.8k blocks, continent ~20k across, same counts); Tier 2-4 towns settle on the nearest good land in their cell so most cells hold one; town biome check no longer misreads caves under hills; town height cap 128 → 176; train lines reach 13k/16k/24k blocks and the ticket window 2,000 chunks. Seed 42 test: the spawn town line is laid again (12 km to the nearest market town). `/pz town sites <tier> [cells]` reports why each cell has or lacks a town.
 
+## Done 2026-12-21 (Claude, station and train playtest fixes)
+- Station tracks run into a tunnel bored into a hill (10 blocks on long lots, 6 on short) instead of a black wall a few blocks into a cut; lot sizes unchanged.
+- Tier 2 platform canopy rebuilt (slab roof on a beam and fence posts, lanterns, benches against the wall); bad block names in station templates fixed (mossy/terracotta slabs and stairs, andesite bollards).
+- Steam locos: the third driving wheel is whole again (the cab floor overwrote its top quarters).
+- Ancient gate ruins keep clear of towns, so no ruin pillar comes up through a station roof.
+- World creation: rail regions are worked out in parallel and off the spawn wait; chunks made before their region was known get their track laid live after. A fresh dedicated server is ready in about 12 s (was 45 s, 129 s on the owner's PC).
+- Buying a ticket no longer freezes the server for 10-15 s: station links are worked out in the background while a player is near.
+- Open: the ride over never-generated land slows to the speed terrain generation keeps up with; Tier 1 spawn town on seed 42 has no halt (no free spot, was so before).
+
 ## Done 2026-12-21 (Claude, serpent)
 - Stormthread Serpent longer and closer to a real serpent: 32 tapering links (about 50 blocks as an adult, was 30), wedge head wider than the neck, long taper to a ribbon-fanned tail tip, slithering ripple, hitboxes that taper with the body (§26d). Compile passes; not yet seen in a game client.
 

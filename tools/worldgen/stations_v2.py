@@ -399,7 +399,7 @@ def tunnel_ends(t, ext, sty, z_lo, z_hi):
                 lay_gap(L, z, x, x, sty)
             for zt in track_rows:
                 lay_track(L, zt, x, x, sty)
-            if d > 6:
+            if d > min(TUNNEL, ext - 2) + 1:
                 L.set(x, 1, z_lo - 1, st(sty["fence"]))
                 L.set(x, 1, z_hi + 1, st(sty["fence"]))
             if sty["modern"]:
@@ -424,18 +424,20 @@ def tunnel_ends(t, ext, sty, z_lo, z_hi):
                 L.set(sxp, y, z_lo - 1, st("dark_oak_fence"))
             L.set(sxp, 5, z_lo - 1, B("black_concrete"))
             L.set(sxp, 6, z_lo - 1, lantern(False))
-        # the hill and the tunnel mouth (face at d = 5)
-        face = 5
+        # the hill and the tunnel mouth. The bore runs TUNNEL blocks into the hill before the black back wall where
+        # trains appear and vanish, so from the platform the line goes on into a dark tunnel instead of stopping at
+        # a wall a few blocks in (owner playtest 2026-12-21: "where is the train going?").
+        face = min(TUNNEL, ext - 2)
         zc = (z_lo + z_hi) // 2
         half = (z_hi - z_lo) // 2 + 4
         for d in range(face + 1):
             x = X(d)
             for z in range(D):
-                # a rounded mound over the bores that falls away to the lot's sides and outer end, so it meets
-                # the ground around the lot instead of standing as a cut dirt cliff (owner playtest 2026-12-19)
-                top = bore_top + 3 - max(0, abs(z - zc) - half)
-                if d < 3:
-                    top = min(top, bore_top + 2)
+                # a rounded hill over the bores that falls away to the lot's sides, so it meets the ground around
+                # the lot instead of standing as a cut dirt cliff (owner playtest 2026-12-19); it stands highest
+                # over the middle of the tunnel and comes down a little toward the portal face and the lot's end
+                rise = min(2, d // 3, (face - d) // 3)
+                top = bore_top + 3 + rise - max(0, abs(z - zc) - half)
                 top = max(1, top)
                 for y in range(0, top):
                     L.set(x, y, z, B("dirt"))
@@ -497,6 +499,42 @@ def halt_v2():
     return t, sty, (12, 22)
 
 
+def side_canopy(t, W, gate_x, bridge):
+    """The town-side platform's canopy (rows 11..14 in front of the station building), rebuilt whole.
+
+    The one copied from the old look had glass skylights sticking out under a top-slab roof, trapdoors hanging
+    off the posts, benches and an old water crane jammed against the posts (owner playtest 2026-12-21). Now: a
+    dark oak roof on a stripped-log beam, carried by posts on the platform side with brackets under the beam,
+    lanterns between the posts, and benches against the building wall facing the trains. The gate, the name
+    board over it and the footbridge stair (bridge = its columns) are kept clear."""
+    for x in range(W):
+        for z in range(11, 15):
+            for y in range(1, 7):
+                t.set(x, y, z, AIR)
+            t.set(x, 5, z, slab("dark_oak", "bottom"))
+        t.set(x, 5, 14, st("stripped_dark_oak_log", axis="x"))
+    posts = [x for x in range(3, W - 3, 6) if x not in bridge and abs(x - gate_x) > 2]
+    for x in posts:
+        for y in range(1, 5):
+            t.set(x, y, 14, st("dark_oak_fence"))
+        t.set(x, 4, 13, stairs("dark_oak", "south", "top"))     # bracket under the roof
+    for x in range(6, W - 3, 6):
+        if x not in bridge and abs(x - gate_x) > 2:
+            t.set(x, 4, 12, lantern(True))
+    # benches against the building, in pairs between posts, never in front of the gate or a door
+    for x in range(4, W - 4, 6):
+        for bx in (x, x + 1):
+            if bx in bridge or abs(bx - gate_x) <= 3 or bx in posts:
+                continue
+            behind = t.get(bx, 1, 10)
+            if behind is None or "door" in behind[0] or behind[0] == "air":
+                continue
+            t.set(bx, 1, 11, stairs("dark_oak", "north"))        # the sitter looks south, at the trains
+    # name board over the gate, hung from the roof
+    for x in range(gate_x - 2, gate_x + 3):
+        t.set(x, 4, 11, B("dark_oak_planks") if abs(x - gate_x) == 2 else B("smooth_quartz"))
+
+
 def station_v2():
     sty = STYLE["old"]
     base = S.station_old()
@@ -518,6 +556,7 @@ def station_v2():
     tracks, plats, zend = yard(t, 18, rows, sty, 0, W - 1, 1, W - 2)
     plats = [(11, 7)] + plats
     bx = base.markers["gate_platform"][0] + off + 5
+    side_canopy(t, W, base.markers["gate_platform"][0] + off, set(range(bx - 1, bx + 4 + 7 + 2)))
     skip = footbridge(t, bx, 12, 28, [(12, None), (24, None)], sty)
     island_canopy(t, 23, 10, 2, W - 3, sty, skip)
     recs = finish_tracks(t, tracks, plats, 1, W - 2, sty)
@@ -591,6 +630,10 @@ BUILDERS = {"halt_v2": halt_v2, "station_v2": station_v2, "station_tokyo": stati
 TITLES = {"halt_v2": "Tier 1 halt: platform + through line", "station_v2": "Tier 2 station: side platform + island",
           "station_tokyo": "Tier 3 city station: 4 tracks, 2 islands, footbridge",
           "station_grand": "Tier 4 grand central: 6 tracks, 3 islands"}
+# lot extension at each end: the tunnel (TUNNEL deep) plus an open run past the platforms (short / long lots)
+TUNNEL = 10
+# Both lots keep their old sizes so every town that fitted a station still does (a short lot 4 blocks longer an
+# end lost the spawn halt on seed 42): the long lot gets the full TUNNEL, the short one ext - 2 (6 deep).
 EXT_SHORT, EXT_LONG = 8, 20
 
 

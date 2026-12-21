@@ -26,8 +26,8 @@ public final class RailLineFeature extends Feature<NoneFeatureConfiguration> {
         ServerLevel server = level.getLevel();
         if (server == null || !server.dimension().equals(Level.OVERWORLD)) return false;
         ChunkPos chunk = new ChunkPos(ctx.origin());
-        List<RailLine> lines = RailNetwork.linesNear(server, chunk);
-        if (lines.isEmpty()) return false;
+        List<RailLine> lines = RailNetwork.linesNearIfReady(server, chunk);
+        if (lines == null || lines.isEmpty()) return false;   // null: laid live once the region is known
         for (RailLine line : lines) {
             RailLineBuilder.build(level, server, line, chunk.getMinBlockX(), chunk.getMinBlockZ(), false);
         }

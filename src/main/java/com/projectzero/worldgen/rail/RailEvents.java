@@ -54,6 +54,8 @@ public final class RailEvents {
     public static void onServerStopped(ServerStoppedEvent event) {
         RailNetwork.clear();
         PENDING.clear();
+        LIVE.clear();
+        LIVE_KEYS.clear();
         pendingLine = null;
         pendingLevel = null;
     }
@@ -109,6 +111,59 @@ public final class RailEvents {
 
     private static final net.minecraft.server.level.TicketType<ChunkPos> LAY_TICKET = net.minecraft.server.level.TicketType.create(
             "pz_rail_lay", java.util.Comparator.comparingLong(ChunkPos::toLong), 400);
+
+    /** A chunk generated before its rail region was worked out, and a line that crosses it. */
+    private static final class LiveJob {
+        final ServerLevel level;
+        final RailLine line;
+        final long chunk;
+        long ticketAt = -1000;
+
+        LiveJob(ServerLevel level, RailLine line, long chunk) {
+            this.level = level;
+            this.line = line;
+            this.chunk = chunk;
+        }
+
+        ServerLevel level() { return level; }
+        RailLine line() { return line; }
+        long chunk() { return chunk; }
+    }
+
+    private static final java.util.ArrayDeque<LiveJob> LIVE = new java.util.ArrayDeque<>();
+    private static final Set<String> LIVE_KEYS = new java.util.HashSet<>();
+
+    /** Lays a line's part in a chunk that already exists, a few chunks a tick (server thread only). */
+    static void queueLive(ServerLevel level, RailLine line, long chunk) {
+        if (LIVE_KEYS.add(System.identityHashCode(line) + ":" + chunk)) LIVE.add(new LiveJob(level, line, chunk));
+    }
+
+    @SubscribeEvent
+    public static void onLiveTick(net.minecraftforge.event.TickEvent.ServerTickEvent.Post event) {
+        int built = 0, size = LIVE.size();
+        for (int seen = 0; seen < size && built < CHUNKS_PER_TICK && !LIVE.isEmpty(); seen++) {
+            LiveJob job = LIVE.poll();
+            int cx = ChunkPos.getX(job.chunk()), cz = ChunkPos.getZ(job.chunk());
+            if (job.level().getChunkSource().getChunkNow(cx, cz) == null) {
+                // unloaded since it was made: load it with a short ticket and come back to it
+                long now = job.level().getGameTime();
+                if (now - job.ticketAt > 380) {
+                    ChunkPos c = new ChunkPos(cx, cz);
+                    job.level().getChunkSource().addRegionTicket(LAY_TICKET, c, 0, c);
+                    job.ticketAt = now;
+                }
+                LIVE.add(job);
+                continue;
+            }
+            LIVE_KEYS.remove(System.identityHashCode(job.line()) + ":" + job.chunk());
+            try {
+                RailLineBuilder.build(job.level(), job.level(), job.line(), cx << 4, cz << 4, true);
+            } catch (RuntimeException e) {
+                ProjectZero.LOGGER.warn("Rail network: live line failed in chunk {},{}", cx, cz, e);
+            }
+            built++;
+        }
+    }
 
     @SubscribeEvent
     public static void onServerTick(net.minecraftforge.event.TickEvent.ServerTickEvent.Post event) {

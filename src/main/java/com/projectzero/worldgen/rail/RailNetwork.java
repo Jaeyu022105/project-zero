@@ -78,6 +78,7 @@ public final class RailNetwork {
         PARENT_LINES.clear();
         REGIONS.clear();
         EXTRA.clear();
+        MISSED.clear();
     }
 
     /** Adds a town that is not on the structure grid and forgets every cached region so it is linked in. */
@@ -116,6 +117,23 @@ public final class RailNetwork {
         String key = g.tier() + ":" + cellX + ":" + cellZ;
         Optional<Town> cached = SITES.get(key);
         if (cached != null) return cached;
+        java.util.concurrent.CompletableFuture<Optional<Town>> mine = new java.util.concurrent.CompletableFuture<>();
+        java.util.concurrent.CompletableFuture<Optional<Town>> running = SITES_PENDING.putIfAbsent(key, mine);
+        if (running != null) return running.join();
+        try {
+            cached = SITES.get(key);
+            Optional<Town> t = cached != null ? cached : scoreCell(level, g, cellX, cellZ, key);
+            mine.complete(t);
+            return t;
+        } catch (RuntimeException | Error e) {
+            mine.completeExceptionally(e);
+            throw e;
+        } finally {
+            SITES_PENDING.remove(key, mine);
+        }
+    }
+
+    private static Optional<Town> scoreCell(ServerLevel level, Grid g, int cellX, int cellZ, String key) {
         Optional<Town> t = Optional.empty();
         try {
             long seed = level.getChunkSource().getGeneratorState().getLevelSeed();
@@ -256,12 +274,85 @@ public final class RailNetwork {
 
     // ------------------------------------------------------------------ which lines cross a chunk
 
+    /** Regions being worked out right now: every other worldgen thread that needs one waits for that one run. */
+    private static final Map<Long, java.util.concurrent.CompletableFuture<List<RailLine>>> REGIONS_PENDING =
+            new ConcurrentHashMap<>();
+
+    /** Chunks generated while their region was still being worked out: they get their track laid live after. */
+    private static final Map<Long, Set<Long>> MISSED = new ConcurrentHashMap<>();
+    private static final Object MISSED_LOCK = new Object();
+
+    /**
+     * For worldgen: the lines near a chunk if its region is worked out, else null after starting the work off
+     * the generating thread. A chunk that gets null is remembered, and once the region is known its track is laid
+     * live ({@link RailEvents#queueLive}). A new world's first region took minutes and held "Preparing spawn" the
+     * whole time (owner playtest 2026-12-21); now nothing waits on it.
+     */
+    public static @Nullable List<RailLine> linesNearIfReady(ServerLevel level, ChunkPos chunk) {
+        int rx = Math.floorDiv(chunk.x, REGION_CHUNKS), rz = Math.floorDiv(chunk.z, REGION_CHUNKS);
+        long rk = ChunkPos.asLong(rx, rz);
+        if (REGIONS.containsKey(rk)) return linesNear(level, chunk);
+        synchronized (MISSED_LOCK) {
+            if (REGIONS.containsKey(rk)) return linesNear(level, chunk);
+            MISSED.computeIfAbsent(rk, k -> new java.util.HashSet<>()).add(chunk.toLong());
+        }
+        if (!REGIONS_PENDING.containsKey(rk)) {
+            java.util.concurrent.CompletableFuture.runAsync(() -> {
+                try {
+                    List<RailLine> lines = linesNear(level, new ChunkPos(rx * REGION_CHUNKS, rz * REGION_CHUNKS));
+                    for (RailLine l : lines) l.heights(level);
+                    lines = REGIONS.getOrDefault(rk, List.of());
+                    Set<Long> missed;
+                    synchronized (MISSED_LOCK) {
+                        missed = MISSED.remove(rk);
+                    }
+                    if (missed == null || lines.isEmpty()) return;
+                    List<RailLine> all = lines;
+                    level.getServer().execute(() -> {
+                        for (long ck : missed) {
+                            ChunkPos c = new ChunkPos(ck);
+                            int x0 = c.getMinBlockX(), z0 = c.getMinBlockZ();
+                            for (RailLine l : all) {
+                                if (l.touches(x0 - RailLineBuilder.REACH, z0 - RailLineBuilder.REACH,
+                                        x0 + 15 + RailLineBuilder.REACH, z0 + 15 + RailLineBuilder.REACH)) {
+                                    RailEvents.queueLive(level, l, ck);
+                                }
+                            }
+                        }
+                    });
+                } catch (RuntimeException e) {
+                    ProjectZero.LOGGER.warn("Rail network: region {},{} failed", rx, rz, e);
+                }
+            }, net.minecraft.Util.backgroundExecutor());
+        }
+        return null;
+    }
+
     public static List<RailLine> linesNear(ServerLevel level, ChunkPos chunk) {
         long rk = ChunkPos.asLong(Math.floorDiv(chunk.x, REGION_CHUNKS), Math.floorDiv(chunk.z, REGION_CHUNKS));
         List<RailLine> region = REGIONS.get(rk);
         if (region == null) {
-            region = computeRegion(level, Math.floorDiv(chunk.x, REGION_CHUNKS), Math.floorDiv(chunk.z, REGION_CHUNKS));
-            REGIONS.putIfAbsent(rk, region);
+            // One run per region. Spawn generation asks for the same region from a dozen worker threads at once,
+            // and each used to work the whole region out itself, all fighting over the same cores.
+            java.util.concurrent.CompletableFuture<List<RailLine>> mine = new java.util.concurrent.CompletableFuture<>();
+            java.util.concurrent.CompletableFuture<List<RailLine>> running = REGIONS_PENDING.putIfAbsent(rk, mine);
+            if (running != null) {
+                region = running.join();
+            } else {
+                try {
+                    region = REGIONS.get(rk);
+                    if (region == null) {
+                        region = computeRegion(level, Math.floorDiv(chunk.x, REGION_CHUNKS), Math.floorDiv(chunk.z, REGION_CHUNKS));
+                        REGIONS.putIfAbsent(rk, region);
+                    }
+                    mine.complete(region);
+                } catch (RuntimeException | Error e) {
+                    mine.completeExceptionally(e);
+                    throw e;
+                } finally {
+                    REGIONS_PENDING.remove(rk, mine);
+                }
+            }
         }
         int x0 = chunk.getMinBlockX(), z0 = chunk.getMinBlockZ();
         List<RailLine> out = null;
@@ -282,7 +373,8 @@ public final class RailNetwork {
         int m = RailLineBuilder.REACH + 8;
         List<Grid> grids = grids(level);
         List<RailLine> out = new ArrayList<>();
-        List<Town> children = new ArrayList<>();
+        List<Grid> cellGrid = new ArrayList<>();
+        List<int[]> cells = new ArrayList<>();
         for (int tier = 1; tier <= 3; tier++) {
             Grid g = grid(grids, tier);
             if (g == null) continue;
@@ -290,11 +382,19 @@ public final class RailNetwork {
             int reach = maxLink(tier);
             for (int cz = Math.floorDiv(bz0 - reach, spacing); cz <= Math.floorDiv(bz1 + reach, spacing); cz++) {
                 for (int cx = Math.floorDiv(bx0 - reach, spacing); cx <= Math.floorDiv(bx1 + reach, spacing); cx++) {
-                    site(level, g, cx, cz).ifPresent(children::add);
+                    cellGrid.add(g);
+                    cells.add(new int[]{cx, cz});
                 }
             }
         }
+        // Every site check is pure noise sampling (no chunks), so they run side by side on all cores: the first
+        // region of a new world scores a couple of hundred sites and took over two minutes on one thread.
+        List<Town> children = new ArrayList<>();
+        List<Optional<Town>> found = parallel(cells.size(), i -> site(level, cellGrid.get(i), cells.get(i)[0], cells.get(i)[1]));
+        for (Optional<Town> t : found) t.ifPresent(children::add);
         for (Town t : EXTRA) children.add(t);
+        // and each child's parent search (more site checks, shared and never done twice) the same way
+        parallel(children.size(), i -> parentLine(level, grids, children.get(i)));
         for (Town child : children) {
             // a line can only cross the region if its box (two legs) does
             Optional<RailLine> l = parentLine(level, grids, child);
@@ -304,6 +404,52 @@ public final class RailNetwork {
         if (ms > 200) ProjectZero.LOGGER.info("Rail network: region {},{} worked out in {} ms ({} lines)", rx, rz, ms, out.size());
         return out;
     }
+
+    // ------------------------------------------------------------------ working sites out side by side
+
+    private static volatile java.util.concurrent.ForkJoinPool pool;
+
+    /** A pool of its own (worldgen workers are busy generating chunks); one thread short of every core. */
+    private static java.util.concurrent.ForkJoinPool pool() {
+        java.util.concurrent.ForkJoinPool p = pool;
+        if (p == null) {
+            synchronized (RailNetwork.class) {
+                p = pool;
+                if (p == null) {
+                    int n = Math.max(1, Runtime.getRuntime().availableProcessors() - 1);
+                    java.util.concurrent.atomic.AtomicInteger id = new java.util.concurrent.atomic.AtomicInteger();
+                    p = new java.util.concurrent.ForkJoinPool(n, fjp -> {
+                        java.util.concurrent.ForkJoinWorkerThread t =
+                                java.util.concurrent.ForkJoinPool.defaultForkJoinWorkerThreadFactory.newThread(fjp);
+                        t.setName("PZ-RailSites-" + id.incrementAndGet());
+                        t.setDaemon(true);
+                        t.setPriority(Thread.NORM_PRIORITY - 1);
+                        return t;
+                    }, null, false);
+                    pool = p;
+                }
+            }
+        }
+        return p;
+    }
+
+    /** Runs {@code job} for 0..n-1 on the site pool and waits; results in order. */
+    @SuppressWarnings("unchecked")
+    private static <T> List<T> parallel(int n, java.util.function.IntFunction<T> job) {
+        Object[] out = new Object[n];
+        if (n == 1) {
+            out[0] = job.apply(0);
+        } else if (n > 1) {
+            pool().submit(() -> java.util.stream.IntStream.range(0, n).parallel().forEach(i -> out[i] = job.apply(i))).join();
+        }
+        List<T> list = new ArrayList<>(n);
+        for (Object o : out) list.add((T) o);
+        return list;
+    }
+
+    /** Sites being scored right now, so two threads that need the same cell wait for one check. */
+    private static final Map<String, java.util.concurrent.CompletableFuture<Optional<Town>>> SITES_PENDING =
+            new ConcurrentHashMap<>();
 
     /** Ground height the noise generator gives a column (no chunk needed). */
     static int[] noiseGround(ChunkGenerator gen, LevelHeightAccessor h, RandomState rs, int x, int z) {

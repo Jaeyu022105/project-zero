@@ -64,6 +64,9 @@ public class LineTrainEntity extends Entity {
 
     /** Logs progress every 10 s (set by /pz train linetest). */
     static boolean debug;
+    /** Debug: chunks round the train held as a rider's view would load them (/pz train linetest <radius>). */
+    static int debugView;
+    private @Nullable ChunkPos viewAt;
     static final List<LineTrainEntity> WATCH = new java.util.concurrent.CopyOnWriteArrayList<>();
 
     /** Debug: from the level tick, whether each test train is still ticking and why not. */
@@ -312,6 +315,14 @@ public class LineTrainEntity extends Entity {
                 }
             }
         }
+        if (debugView > 0) {
+            ChunkPos here = chunkPosition();
+            if (!here.equals(viewAt)) {
+                if (viewAt != null) level.getChunkSource().removeRegionTicket(AHEAD_TICKET, viewAt, debugView, viewAt);
+                level.getChunkSource().addRegionTicket(AHEAD_TICKET, here, debugView, here);
+                viewAt = here;
+            }
+        }
         boolean ready = level.isPositionEntityTicking(ap)
                 && level.isPositionEntityTicking(BlockPos.containing(p.at(Math.min(endDist, dist + 20))));
 
@@ -355,9 +366,10 @@ public class LineTrainEntity extends Entity {
         Vec3 h = p.at(dist);
         setPos(h.x, h.y + 1, h.z);
         if (debug && now % 400 == 0) {
-            ProjectZero.LOGGER.info("Line train {}: {}/{} blocks at {}, speed {}, ground ahead {}, here ticking {}", getId(), (int) dist,
+            ProjectZero.LOGGER.info("Line train {}: {}/{} blocks at {}, speed {}, ground ahead {}, here ticking {}, mspt {}", getId(), (int) dist,
                     (int) endDist, BlockPos.containing(h).toShortString(), String.format("%.2f", speed), ready,
-                    level.isPositionEntityTicking(BlockPos.containing(h)));
+                    level.isPositionEntityTicking(BlockPos.containing(h)),
+                    String.format("%.1f", level.getServer().getAverageTickTimeNanos() / 1.0e6));
         }
         if (now % 26 == 0 || now % 26 == 5) {
             level.playSound(null, BlockPos.containing(h), SoundEvents.NOTE_BLOCK_BASEDRUM.value(), SoundSource.AMBIENT,
@@ -476,6 +488,8 @@ public class LineTrainEntity extends Entity {
             }
         }
         held.clear();
+        if (viewAt != null && level() instanceof ServerLevel sl) sl.getChunkSource().removeRegionTicket(AHEAD_TICKET, viewAt, debugView, viewAt);
+        viewAt = null;
     }
 
     @Override

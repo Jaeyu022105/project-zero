@@ -84,17 +84,51 @@ public final class TrainNetwork {
             }
         }
         BlockPos origin = new BlockPos(station.lot().centerX(), station.lot().floorY(), station.lot().centerZ());
+        java.util.List<TrainSavedData.StationRecord> known = new java.util.ArrayList<>(TrainSavedData.get(level).allStations());
+        java.util.List<TownSavedData.TownRecord> towns = new java.util.ArrayList<>(TownSavedData.get(level).all());
         TrainSavedData.TrainLink up = station.tier() < 4
-                ? resolveTargetTier(level, origin, station.tier() + 1)
+                ? resolveTargetTier(level, origin, station.tier() + 1, known, towns)
                 : null;
         // Tier 1 has no tier below it: its "down" line runs to the nearest other Tier 1 town, so a new player can buy
         // a ticket from the first halt even when the nearest market town is far off (owner playtest 2026-12-19).
         TrainSavedData.TrainLink down = station.tier() > 1
-                ? resolveTargetTier(level, origin, station.tier() - 1)
-                : resolveNearestTier1(level, origin);
+                ? resolveTargetTier(level, origin, station.tier() - 1, known, towns)
+                : resolveNearestTier1(level, origin, known, towns);
         TrainSavedData.StationRecord updated = station.withLinks(up, down);
         TrainSavedData.get(level).putStation(updated);
         return updated;
+    }
+
+    private static final java.util.Set<String> WARMING = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    /**
+     * Works a station's lines out off the server thread ahead of time (TrainService calls it for stations players
+     * are near), so opening the ticket window or buying a ticket does not stall the server while the next towns'
+     * plans are worked out: that took 10-15 s on the server thread in the owner's playtest (2026-12-21).
+     */
+    public static void warmLinks(ServerLevel level, TrainSavedData.StationRecord station) {
+        if (!station.hasStation() || station.lot() == null || station.linksResolved()) return;
+        if (!WARMING.add(station.townId())) return;
+        BlockPos origin = new BlockPos(station.lot().centerX(), station.lot().floorY(), station.lot().centerZ());
+        java.util.List<TrainSavedData.StationRecord> known = new java.util.ArrayList<>(TrainSavedData.get(level).allStations());
+        java.util.List<TownSavedData.TownRecord> towns = new java.util.ArrayList<>(TownSavedData.get(level).all());
+        int tier = station.tier();
+        String id = station.townId();
+        java.util.concurrent.CompletableFuture.supplyAsync(() -> {
+            TrainSavedData.TrainLink up = tier < 4 ? resolveTargetTier(level, origin, tier + 1, known, towns) : null;
+            TrainSavedData.TrainLink down = tier > 1 ? resolveTargetTier(level, origin, tier - 1, known, towns)
+                    : resolveNearestTier1(level, origin, known, towns);
+            return new TrainSavedData.TrainLink[]{up, down};
+        }, net.minecraft.Util.backgroundExecutor()).whenComplete((links, ex) -> level.getServer().execute(() -> {
+            WARMING.remove(id);
+            if (ex != null) {
+                ProjectZero.LOGGER.warn("Train line: working out the lines of {} failed", id, ex);
+                return;
+            }
+            TrainSavedData data = TrainSavedData.get(level);
+            TrainSavedData.StationRecord now = data.byTownId(id);
+            if (now != null && !now.linksResolved()) data.putStation(now.withLinks(links[0], links[1]));
+        }));
     }
 
     /** Finds the nearest station (including checking TownSavedData if TrainSavedData hasn't registered it yet). */
@@ -119,9 +153,10 @@ public final class TrainNetwork {
         return data.byTownId(nearestTown.id());
     }
 
-    private static @Nullable TrainSavedData.TrainLink resolveTargetTier(ServerLevel level, BlockPos origin, int targetTier) {
+    private static @Nullable TrainSavedData.TrainLink resolveTargetTier(ServerLevel level, BlockPos origin, int targetTier,
+            java.util.List<TrainSavedData.StationRecord> known, java.util.List<TownSavedData.TownRecord> towns) {
         if (targetTier == 1) {
-            return resolveNearestTier1(level, origin);
+            return resolveNearestTier1(level, origin, known, towns);
         }
         // Scan the tier's placement cells outward and take the nearest town that really has a station
         // (findNearestMapStructure stopped at the first candidate even when the planner rejected it).
@@ -141,19 +176,20 @@ public final class TrainNetwork {
                 destGeom.centerX() - origin.getX(), destGeom.centerZ() - origin.getZ()));
         String destId = "worldgen_t" + targetTier + "_" + startChunk.x + "_" + startChunk.z;
         // Prefer already-finalized TownSavedData id/name if this destination town was already visited
-        TownSavedData.TownRecord existing = findTownNear(level, site.plan().squareCenter, 96);
+        TownSavedData.TownRecord existing = findTownNear(towns, site.plan().squareCenter, 96);
         String name = existing != null ? existing.name() : site.townName();
         if (existing != null) destId = existing.id();
 
         return new TrainSavedData.TrainLink(destId, name, targetTier, site.plan().squareCenter, destGeom, dist);
     }
 
-    private static @Nullable TrainSavedData.TrainLink resolveNearestTier1(ServerLevel level, BlockPos origin) {
+    private static @Nullable TrainSavedData.TrainLink resolveNearestTier1(ServerLevel level, BlockPos origin,
+            java.util.List<TrainSavedData.StationRecord> known, java.util.List<TownSavedData.TownRecord> towns) {
         TrainSavedData.TrainLink best = null;
         double bestDist = Double.MAX_VALUE;
 
         // 1. Check already-built Tier 1 stations (including the spawn Frontier Town!)
-        for (TrainSavedData.StationRecord s : TrainSavedData.get(level).allStations()) {
+        for (TrainSavedData.StationRecord s : known) {
             if (s.tier() != 1 || !s.hasStation() || s.lot() == null) continue;
             double d = Math.hypot(s.lot().centerX() - origin.getX(), s.lot().centerZ() - origin.getZ());
             if (d < MIN_LINE_LENGTH) continue;   // this town's own halt
@@ -188,7 +224,7 @@ public final class TrainNetwork {
                             String name = TownRules.TOWN_NAMES.get(
                                     Math.floorMod((int) (townSeed ^ (townSeed >>> 19)), TownRules.TOWN_NAMES.size()));
                             String id = "worldgen_t1_" + cp.x + "_" + cp.z;
-                            TownSavedData.TownRecord existing = findTownNear(level, plan.squareCenter, 96);
+                            TownSavedData.TownRecord existing = findTownNear(towns, plan.squareCenter, 96);
                             if (existing != null) {
                                 name = existing.name();
                                 id = existing.id();
@@ -202,9 +238,9 @@ public final class TrainNetwork {
         return best;
     }
 
-    private static @Nullable TownSavedData.TownRecord findTownNear(ServerLevel level, BlockPos center, int maxBlocks) {
+    private static @Nullable TownSavedData.TownRecord findTownNear(java.util.List<TownSavedData.TownRecord> towns, BlockPos center, int maxBlocks) {
         long maxSq = (long) maxBlocks * maxBlocks;
-        for (TownSavedData.TownRecord t : TownSavedData.get(level).all()) {
+        for (TownSavedData.TownRecord t : towns) {
             if (t.center().distSqr(center) <= maxSq) return t;
         }
         return null;

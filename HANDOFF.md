@@ -7360,3 +7360,30 @@ Owner 2026-12-20/21: "other legendary classes like sword saint, saintesses, heav
 
 **Remaining Recommendations**
 - Tune flight speed and mana drain after a playtest. Larger dragon kinds get nests once they have models (§31d **[Planned]**).
+
+---
+
+### Session Log — 2026-12-21 (Claude: station tunnels, canopy, third wheel, ride, world creation speed)
+
+**Context & Direction Check**
+Owner playtest 2026-12-21: world creation took very long; the station sat in a cut with the tracks running into an earth wall ("where is the train going"); the third wheel of every train was half drawn while moving; the train ride was still broken; a stone-brick ruin stuck up through a station roof; the platform canopy had floating trapdoors, glass panes in the air, a bench in a post and a loose beam.
+
+**Changes Made**
+- `tools/worldgen/stations_v2.py`: `tunnel_ends` bores `min(TUNNEL, ext - 2)` blocks into a rounded hill (TUNNEL = 10; long lots 10 deep, short 6), side fences only past the portal. Lot sizes unchanged (`EXT_SHORT, EXT_LONG = 8, 20`); a short lot 4 blocks longer an end dropped the spawn halt on seed 42 in a test, so it stayed. New `side_canopy` replaces the old station_old platform canopy on the Tier 2 station.
+- `tools/worldgen/stations.py`: slab/stairs helpers map block names that have no `_slab`/`_stairs` form (mossy_stone_bricks → mossy_stone_brick, terracotta/concrete/wool → full block); andesite bollards (polished_andesite_wall does not exist); `steam_loco` cab floor no longer overwrites loco_wheel cells (the half third wheel). JSON regenerated (stations, trains).
+- `gates/GateService` + `AncientGateFeature`: an ancient gate keeps `AncientGatePlan.REACH + 3` from any town feature (its ruins scatter 15 blocks out).
+- `worldgen/rail/RailNetwork`: sites scored in parallel on a dedicated low-priority pool, one computation per region and per site (in-flight dedupe). New `linesNearIfReady` for worldgen: when a region is not known yet it starts the work in the background, remembers the chunk, and once known queues `RailEvents.queueLive` for each line that crosses it. `RailLineFeature` uses it, so chunk generation never waits on the rail network.
+- `worldgen/rail/RailEvents`: live-lay queue (2 chunks a tick; an unloaded chunk gets a short ticket and is retried).
+- `transport/TrainNetwork.warmLinks` + `TrainService`: up/down links of stations near a player worked out off-thread (was synchronous town planning on the ticket, 10-15 s freeze).
+- `LineTrainEntity`/`TrainCommands`: `/pz train linetest [view]` loads a view-distance square around the test train like a rider's client; progress log has mspt.
+
+**Verification Executed**
+- `gradlew compileJava` passes. Headless dedicated server, fresh worlds: seed 42 "Done" 12.5 s (45 s before this pass); seed 7 "Done" 11.6 s. Rail regions finish in the background 30-50 s later.
+- `/pz train linetest 8` on seed 7: the line train ran 1592 blocks and arrived both times. First run over fresh land waited for terrain (speed 0.02-0.9, server lagging behind while chunks generate); second run held 0.9 blocks/tick all the way.
+- Station previews regenerated and looked at (halt_v2: tracks into a tunnel in a grassed hill at both ends).
+
+**Not verified:** in a game client: canopy and tunnel looks in real terrain, the wheel while moving, the ride with a player aboard.
+
+**Remaining Recommendations**
+- The first ride over never-generated land is limited by terrain generation; consider pre-generating the line a few hundred blocks ahead of departure.
+- Seed 42 spawn town drops its Tier 1 halt ("no free spot anywhere"); it did before this pass too.

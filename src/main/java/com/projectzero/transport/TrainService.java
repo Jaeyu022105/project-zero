@@ -755,6 +755,20 @@ public final class TrainService {
             StationTraffic.tick(level);   // live trains coming and going at the stations players are near
         }
 
+        // 2a. Work out the lines of stations players are near before anyone asks the ticket window (off-thread)
+        if (nowGame % 200L == 37L && !level.players().isEmpty()) {
+            for (TrainSavedData.StationRecord s : TrainSavedData.get(level).allStations()) {
+                if (s.linksResolved() || !s.hasStation() || s.lot() == null) continue;
+                BlockPos c = new BlockPos(s.lot().centerX(), s.lot().floorY(), s.lot().centerZ());
+                for (ServerPlayer sp : level.players()) {
+                    if (sp.blockPosition().distSqr(c) < 256 * 256) {
+                        TrainNetwork.warmLinks(level, s);
+                        break;
+                    }
+                }
+            }
+        }
+
         // 2b. The station guard watches the gate and the platform (and plays out any "caught" scenes)
         GuardCatchScene.tick(level);
         if (nowGame % 10L == 0L) {

@@ -34,7 +34,7 @@ public class AncientGateFeature extends Feature<NoneFeatureConfiguration> {
             return false;
         }
 
-        if (com.projectzero.worldgen.civ.TownZones.touchesTown(ctx, ctx.origin(), SLOPE_REACH + 3)) return false;
+        if (com.projectzero.worldgen.civ.TownZones.touchesTown(ctx, ctx.origin(), AncientGatePlan.REACH + 3)) return false;
 
         int min = Integer.MAX_VALUE;
         int max = Integer.MIN_VALUE;

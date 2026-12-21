@@ -21,12 +21,30 @@ from stationkit import Template, st, AIR, preview  # noqa: E402
 OUT = Path("src/main/resources/data/projectzero/stations")
 
 
+# Block families whose stairs and slabs are not named "<block>_stairs" / "<block>_slab" in vanilla, and blocks
+# with no stairs or slab at all (the full block stands in). The game logged "block not found" for these and
+# placed air, which left holes in portals and engines (owner playtest 2026-12-21).
+_PARTIAL_NAME = {"mossy_stone_bricks": "mossy_stone_brick", "stone_bricks": "stone_brick", "bricks": "brick",
+                 "end_stone_bricks": "end_stone_brick", "nether_bricks": "nether_brick", "mud_bricks": "mud_brick",
+                 "polished_blackstone_bricks": "polished_blackstone_brick", "deepslate_bricks": "deepslate_brick",
+                 "deepslate_tiles": "deepslate_tile", "quartz_block": "quartz", "purpur_block": "purpur"}
+_NO_PARTIAL = ("_terracotta", "_concrete", "_wool")
+
+
+def _partial(mat):
+    return _PARTIAL_NAME.get(mat, mat)
+
+
 def stairs(mat, facing, half="bottom", shape="straight"):
-    return st(mat + "_stairs", facing=facing, half=half, shape=shape, waterlogged="false")
+    if mat.endswith(_NO_PARTIAL) or mat == "terracotta":
+        return st(mat)
+    return st(_partial(mat) + "_stairs", facing=facing, half=half, shape=shape, waterlogged="false")
 
 
 def slab(mat, typ="bottom"):
-    return st(mat + "_slab", type=typ, waterlogged="false")
+    if mat.endswith(_NO_PARTIAL) or mat == "terracotta":
+        return st(mat)
+    return st(_partial(mat) + "_slab", type=typ, waterlogged="false")
 
 
 def lantern(hanging=True):
@@ -158,7 +176,11 @@ def steam_loco(t, x0, zt, body="dark_prismarine", band="waxed_cut_copper", big=T
     cx0 = xe - 3 if big else xe - 2
     for x in range(cx0, xe + 1):
         for z in zs:
-            t.set(x, 0, z, B("polished_blackstone"))
+            # the cab floor stops at the last driving wheel: its top quarters stand in this row, and covering
+            # them drew that wheel half missing (owner playtest 2026-12-21)
+            below = t.get(x, 0, z)
+            if not (below and "loco_wheel" in below[0]):
+                t.set(x, 0, z, B("polished_blackstone"))
             edge = z in (zt, zt + 4) or x in (cx0, xe)
             for y in (1, 2, 3, 4):
                 if edge:
@@ -869,7 +891,7 @@ def station_modern():
             t.set(px + dx, 1, 2 + dz, slab("smooth_quartz"))
     for bx in range(16, 35, 3):
         if bx not in (22, 25, 28):
-            t.set(bx, 1, 1, B("polished_andesite_wall"))         # bollards
+            t.set(bx, 1, 1, st("andesite_wall"))         # bollards
     # side yards beside the building
     for x in list(range(0, X0)) + list(range(X1 + 1, W)):
         for z in range(Z0, Z1 + 1):

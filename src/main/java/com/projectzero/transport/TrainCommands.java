@@ -22,7 +22,10 @@ public final class TrainCommands {
                 .requires(src -> src.hasPermission(2))
                 .then(Commands.literal("train")
                         .then(Commands.literal("info").executes(ctx -> info(ctx.getSource())))
-                        .then(Commands.literal("linetest").executes(ctx -> lineTest(ctx.getSource())))
+                        .then(Commands.literal("linetest").executes(ctx -> lineTest(ctx.getSource(), 0))
+                                .then(Commands.argument("view", com.mojang.brigadier.arguments.IntegerArgumentType.integer(0, 12))
+                                        .executes(ctx -> lineTest(ctx.getSource(),
+                                                com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(ctx, "view")))))
                         .then(Commands.literal("ticket")
                                 .executes(ctx -> ticket(ctx.getSource(), "up"))
                                 .then(Commands.literal("up").executes(ctx -> ticket(ctx.getSource(), "up")))
@@ -41,7 +44,8 @@ public final class TrainCommands {
     }
 
     /** {@code /pz train linetest}: an empty train runs the nearest station's up line, logging its progress. */
-    private static int lineTest(CommandSourceStack src) {
+    private static int lineTest(CommandSourceStack src, int view) {
+        LineTrainEntity.debugView = view;
         ServerLevel level = src.getLevel();
         TrainSavedData.StationRecord st = TrainNetwork.findNearestStation(level, BlockPos.containing(src.getPosition()), -1);
         if (st == null || (st = TrainNetwork.ensureResolved(level, st)).upLink() == null) {

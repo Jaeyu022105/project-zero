@@ -1141,8 +1141,11 @@ public final class GateService {
      * road, footpath, bridge, wall, or square (DESIGN-DOCUMENT.md §23b).
      */
     private static boolean isOnTownFeature(ServerLevel level, BlockPos basePos, GateSize size, boolean alongX) {
+        return isOnTownFeature(level, basePos, size, alongX, 2);
+    }
+
+    private static boolean isOnTownFeature(ServerLevel level, BlockPos basePos, GateSize size, boolean alongX, int pad) {
         int pw = size.portalWidth();
-        int pad = 2;
         int minX = basePos.getX() - pad;
         int maxX = basePos.getX() + (alongX ? pw - 1 : 0) + pad;
         int minZ = basePos.getZ() - pad;
@@ -1352,6 +1355,9 @@ public final class GateService {
             }
         }
         boolean ancient = !sea && random.nextDouble() < GateRules.ANCIENT_NATURAL_SHARE;
+        // an ancient gate scatters ruins up to AncientGatePlan.REACH blocks round the ring: next to a town they
+        // landed on roofs and platforms (a broken pillar through the station deck, owner playtest 2026-12-21)
+        if (ancient && isOnTownFeature(level, pos, size, alongX, AncientGatePlan.REACH + 3)) ancient = false;
         var rec = ancient ? spawnAncientGate(level, (alongX ? pos.east(size.portalWidth() / 2) : pos.south(size.portalWidth() / 2)).below(), rank, size, alongX)
                 : spawnGate(level, pos, rank, size, alongX, sea);
         if (rec != null) {
