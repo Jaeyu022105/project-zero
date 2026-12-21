@@ -2114,8 +2114,8 @@ The method the clips teach (break a reference into shapes, sketch in wool, build
 
 ### 32i. Build order and who does it
 1. **SpringChain (32c)**: Claude, small, client only, improves every wyrm at once.
-2. **Mace and shield moveset (32b)**: Gemini prompt (code), Claude poses and polish.
-3. **The Hailwing (32d)**: Claude's model and animation, Gemini's entity code.
+2. **Mace and shield moveset (32b)**: Gemini prompt `.agents/prompts/gemini-mace-and-hailwing.md` part 1 (code), Claude poses and polish.
+3. **The Hailwing (32d)**: Gemini entity code (same prompt, part 2), then Claude's 4-wing model and animation.
 4. **Hollowpine Manor (32e)** with the next landmark batch.
 5. **The Unfinished Spire (32f)** after the owner confirms the lore.
 6. Waterfall mist and the saddle banner whenever a related thread is open.
