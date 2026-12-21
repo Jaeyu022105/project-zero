@@ -2054,3 +2054,71 @@ The wave mobs (§30) and the Phase 2 overworld mobs already spawn in the wild. A
 
 ### 31d. Wyrm nests
 Each wyvern and drake kind (§26d) has a nest feature in its own biomes: a shallow bowl of the kind's materials with a raised rim, woven branches, bones, two to four eggs of its kind, and an adult guardian (half the nests also hold a young one). Gloomhollow nests in cave chambers (any overworld biome), Reedmire in the Sunken Marsh, Rimecrest in the Crystal Tundra and Ice Cathedral, Cragback on the Sky Pillars, Shattered Plateau and Tsingy, Cinderhorn in the Bloodmoon Steppe and Geyser Basin, the Stormthread Serpent high (y 120+) in the Cloud Forest and Skyfall Isles. Nests skip steep ground and stay 48 blocks clear of towns; each fits inside the 3x3 chunks round its origin. Code: `mobs/drake/nest/WyrmNestFeature`. **[Planned]** nests for the larger dragon kinds once they have their own models.
+
+## 32. Ten clips and a painting: a mace and shield, a four-winged dragon, spring chains, tracery and a lost empire (owner reference set 2026-12-21) **[Planned]**
+
+Owner, 2026-12-21: *"heres some videos use it as learning set, inspiration, integration, building skill etc etc"*, and earlier the same day: *"for inspiration you dont need to change colors or blocks or shapes just change a few details and for terrain none at all just make sure it adapts our biomes."*
+
+Ten clips and one image: a snowy steep-roofed manor in a pine wood, a cinematic of an "Oaken Empire" raising a colossal tower and golem armies, an Unreal time-lapse of rocks dressed round a coastal castle, a jungle gorge with a plank bridge and a waterfall, a Maya dragon-rigging breakdown, a Gothic window tutorial, a giant ring portal in torn-up land, an anime mace-and-shield moveset, a dragon-riding flight edit, a four-winged dragon flight cycle, and a side-by-side of a Minecraft build made from an old winter painting of a town gate tower. Claude read 12 to 24 stills per clip. **The audio was not heard**; the only words read are on-screen captions. Rule for this batch (owner, above): keep the look, change a few details and every name; terrain ideas are taken as they are and fitted to our biomes.
+
+Items marked **→ route** belong to work that already exists and are notes for it, not new builds.
+
+### 32a. What the clips show and where each goes
+
+| # | Clip (what it shows) | Becomes | Where | Owner |
+|---|---|---|---|---|
+| 1 | Snowy pine forest, a tall manor of pale plank and dark slate with a pointed spire, snow on every roof edge, warm windows, a small graveyard and broken fences, fog | **Hollowpine Manor**, a lone abandoned manor landmark | Crystal Tundra / snowy taiga edges | this section (32e) |
+| 2 | "The day the Oaken Empire arrived": stone-head bridge pillars, a temple carved into a cliff, a colossal tiered tower with cable stays, a white colonnade wall, rows of golems in a vast arena, a dark golem stepping out; captions "they made us part of their vision", "we will never need protection again" | **The Unfinished Spire** and the **Warden Legions**: a lost empire that built a tower and a golem army instead of Hunters | story (§24), mesa/desert landmark, a red gate world | this section (32f); story → route §24 |
+| 3 | Unreal: "6 hours of placing rocks and walls", boulders and cliff pieces layered round a hill, then a castle on an island with a long arched causeway and snow peaks behind | **Rock dressing** (layered boulders, trees in the gaps) for every structure that meets terrain, and an **island keep with a causeway** | settlements, landmarks | building skill (32h); keep → route landmarks |
+| 4 | Jungle gorge, low-poly then detailed: a plank bridge with rope rails over teal water, a cave mouth, a waterfall with mist at its foot, ferns, light shafts | **Gorge crossings**: rope-rail plank bridges and waterfall mist in our jungle and cloud forest gorges | worldgen, ambience | → route landmarks/terrain; mist particle here (32g) |
+| 5 | Dragon rigging: one bone chain head to tail, simple FK controls, then a spring solver per chain (stiffness, damping, gravity), repeated for legs, mane, whiskers and cloth | **`SpringChain`**: one reusable spring for every tail, neck, mane, banner, cape and strap | client models | this section (32c) |
+| 6 | Gothic windows: a real tracery window broken into shapes, sketched in wool, then rebuilt with walls, stairs, slabs, shelves and trapdoors; a rose window and a spire | **Tracery stamps**: a small library of lancet and rose windows | grand cathedral (§16j), shrines (§28), the Spire | building skill (32h) and → route cities |
+| 7 | A giant stone ring with a swirling violet portal, the land around it torn up in tilted slabs, floating chunks, vines and chains, golden clouds | **Torn gates**: S-rank and red gates rip the ground up round their ring as they age | gates (§9), gate aging | → route gate aging |
+| 8 | Mace and kite shield, cape: running leap into an overhead slam with a dust burst, wide horizontal crescents, a shield bash, a spin, a plant-and-pivot, the shield swung off the back | **Mace and shield moveset** | `movesets/mace.json`, §26a | this section (32b) |
+| 9 | Flying a dragon: diving through clouds, sun rays, speed lines, skimming dark water, a glowing ring burst, a red banner streaming from the saddle | confirms §23 riding; adds a **saddle banner** | wyvern riding | → route riding (banner allowed now, owner rule above) |
+| 10 | A pale four-winged dragon's flight loop: a long front pair and a shorter rear pair beating out of step, spiked crest | **The Hailwing**, a four-winged drake kind | §26d dragon kinds | this section (32d) |
+| 11 | Image: a Minecraft gate tower built from an old winter painting: brick tower over a big arched gate, a ladder to a side door, a stepped-gable house beside it, a snow-covered market lean-to | **Painting to build** method, and a **Tier 2 gate tower** with a stepped-gable house | building skill (32h), Tier 2 walls | → route settlements |
+
+### 32b. Mace and shield moveset (clip 8)
+Today a vanilla mace counts as a hammer (`WeaponClassRules`). A one-handed mace with a shield in the off hand gets its own class and `movesets/mace.json`, all moves in the five-phase format (§26a):
+- **Light chain (3):** short overhead chop, rising backhand, a wide flat crescent that sweeps the front 150°. Each hit does the hammer's guard-break poise.
+- **Heavy:** run-up leap into an overhead slam; ground dust ring and a small shock ring that staggers anything within 2 blocks. Uses the heavy hit recipe (§29b).
+- **Shield bash** (attack while guarding): a short shove that knocks back and opens a 0.5 s riposte window.
+- **Pivot sweep** (attack after a roll): plant, spin once, sweep 360°.
+- Without a shield the mace still works, with no bash.
+- Detail changes from the clip: no cape tied to the moves; the shield stays our `HunterShieldItem` look.
+
+### 32c. SpringChain (clip 5)
+`WyrmModel` already lags necks and tails through the entity's own spring links. Lift that into one client class, `client/anim/SpringChain`: a list of joints with `stiffness`, `damping` and `gravity`, driven by the parent bone each frame, settled each tick. Use it for wyrm necks and tails (replacing the inline maths), manes and whiskers of the Stormthread Serpent, the Hailwing's crest and rear wings, saddle straps and the new saddle banner (clip 9), player capes when we add them, and tree-top sway for giants. Numbers live in the rig (`WyrmRigs`), not the solver.
+
+### 32d. The Hailwing (clip 10)
+A four-winged drake for the Crystal Tundra and Rimewatch heights. Front wings long and narrow, rear wings a third shorter; the rear pair beats about a quarter cycle behind the front, so it never stops lifting. Pale blue-grey hide, a split ice crest, frost breath in short puffs. In a glide all four lock flat. Built on `AbstractWyrmEntity` (§26d) with a 4-wing rig in `tools/mobs/wyrms.py`; inspiration follows the owner's How to Train Your Dragon rule (look, movement, habits), never a copy. Changes from the clip: different head and crest, different wing-finger count, our colours on the belly.
+
+### 32e. Hollowpine Manor (clip 1)
+A lone manor in snowy pine woods, abandoned: pale planks, dark slate roofs, a spired tower, snow lips on every eave, a few still-lit windows. A small fenced graveyard behind it, broken fences, fog. Inside: a dusty hall, a hidden cellar with a gate seed that opens at night. Same blocks and look as the clip; our details: a second smaller tower, a broken greenhouse, a different floor plan.
+
+### 32f. The Unfinished Spire and the Warden Legions (clip 2)
+Lore: before the Gates, an empire tried to make Hunters unnecessary. It built golem legions and a tower meant to reach the sky, and both were left unfinished when the Gates opened. Pieces:
+- **The Unfinished Spire:** a colossal tiered tower (100+ blocks) on a mesa, with scaffold and cable stays at its broken top. A late-game landmark you climb.
+- **The Legion Field:** a red gate world, rows of dormant stone wardens in a vast sunken arena that wake in waves.
+- **Cliff-carved temple fronts** as dungeon entrances in mesa and canyon biomes.
+- Fits §24 as a backstory chapter; names are ours.
+
+### 32g. Small things
+- **Waterfall mist** at the foot of tall falls (clip 4): a soft white particle puff where falling water meets a pool. Cheap, client only.
+- **Saddle banner** (clip 9): a cloth strip on the wyvern saddle, driven by `SpringChain`.
+
+### 32h. Building skill
+The method the clips teach (break a reference into shapes, sketch in wool, build in slabs/stairs/walls/trapdoors, layer rocks and plant into the gaps, build from paintings) is written up as `.agents/skills/build-from-reference/SKILL.md` for every AI that builds structures or templates.
+
+### 32i. Build order and who does it
+1. **SpringChain (32c)**: Claude, small, client only, improves every wyrm at once.
+2. **Mace and shield moveset (32b)**: Gemini prompt (code), Claude poses and polish.
+3. **The Hailwing (32d)**: Claude's model and animation, Gemini's entity code.
+4. **Hollowpine Manor (32e)** with the next landmark batch.
+5. **The Unfinished Spire (32f)** after the owner confirms the lore.
+6. Waterfall mist and the saddle banner whenever a related thread is open.
+
+**Open questions for the owner:**
+- Which first: SpringChain (proposed), the mace moveset or the Hailwing?
+- Is the lost-empire lore (32f) right for the story, or should the Spire stay just a landmark?

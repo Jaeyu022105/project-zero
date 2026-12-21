@@ -79,6 +79,7 @@ Every block and item gets its own texture, drawn for its material. Nothing of a 
 | `balance-check` | Checking numbers in `*Rules` classes: time-to-kill, XP curve, Marks economy, loot, dominant options |
 | `playtest-and-bugs` | Smoke testing a build, writing test cases and playtest notes, reporting bugs |
 | `sound-and-music` | Planning or adding sounds, ambience and music |
+| `build-from-reference` | Turning a reference video, painting or photo into a structure, landmark or town building that sits in the terrain |
 
 Each skill is a folder with a `SKILL.md` (YAML front matter `name` + `description`, then instructions). Claude Code and Gemini CLI both read this format.
 
