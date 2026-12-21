@@ -226,8 +226,8 @@ public class MireHydraEntity extends Monster implements EnemyAttackMob, LairLord
 
     /** A marsh creature: it sits in the temple pools (phase 2 fully under) and must never drown or drift. */
     @Override
-    public boolean canBreatheUnderwater() {
-        return true;
+    public boolean canDrownInFluidType(net.minecraftforge.fluids.FluidType type) {
+        return false;
     }
 
     @Override
