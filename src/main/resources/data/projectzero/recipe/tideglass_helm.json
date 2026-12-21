@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "BBB",
+    "GPG"
+  ],
+  "key": {
+    "B": { "item": "projectzero:barnacle_shell" },
+    "G": { "item": "minecraft:glass" },
+    "P": { "item": "minecraft:prismarine_shard" }
+  },
+  "result": {
+    "id": "projectzero:tideglass_helm",
+    "count": 1
+  }
+}

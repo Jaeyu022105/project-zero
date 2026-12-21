@@ -120,6 +120,7 @@ public final class PoiseService {
         if (!target.isAlive() || target.level().isClientSide() || amount <= 0.0) {
             return false;
         }
+        com.projectzero.sea.SeaGrab.onPoiseDamage(target, amount);
         long now = target.level().getGameTime();
         PoiseState s = state(target);
         if (now < s.poiseImmuneUntil) {

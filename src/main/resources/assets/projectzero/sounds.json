@@ -488,5 +488,67 @@
         "volume": 1.0
       }
     ]
+  },
+  "sea.hollowcry_call": {
+    "subtitle": "subtitles.projectzero.sea.hollowcry_call",
+    "sounds": [
+      {
+        "name": "minecraft:entity.elder_guardian.ambient",
+        "type": "event",
+        "pitch": 0.45,
+        "volume": 1.0
+      },
+      {
+        "name": "minecraft:entity.warden.roar",
+        "type": "event",
+        "pitch": 0.55,
+        "volume": 0.85
+      }
+    ]
+  },
+  "sea.moorback_call": {
+    "subtitle": "subtitles.projectzero.sea.moorback_call",
+    "sounds": [
+      {
+        "name": "minecraft:entity.elder_guardian.ambient",
+        "type": "event",
+        "pitch": 0.35,
+        "volume": 1.0
+      },
+      {
+        "name": "minecraft:block.conduit.ambient",
+        "type": "event",
+        "pitch": 0.4,
+        "volume": 0.8
+      }
+    ]
+  },
+  "sea.lampsnuffer_pulse": {
+    "subtitle": "subtitles.projectzero.sea.lampsnuffer_pulse",
+    "sounds": [
+      {
+        "name": "minecraft:entity.warden.sonic_boom",
+        "type": "event",
+        "pitch": 0.65,
+        "volume": 0.9
+      }
+    ]
+  },
+  "boss.hydra.roar": {
+    "subtitle": "subtitles.projectzero.boss.hydra.roar",
+    "sounds": [
+      {
+        "name": "minecraft:entity.ender_dragon.growl",
+        "type": "event",
+        "pitch": 0.52,
+        "volume": 1.0
+      },
+      {
+        "name": "minecraft:entity.ravager.roar",
+        "type": "event",
+        "pitch": 0.6,
+        "volume": 1.0
+      }
+    ]
   }
 }

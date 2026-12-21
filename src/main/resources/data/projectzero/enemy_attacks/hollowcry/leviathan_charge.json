@@ -1,0 +1,27 @@
+{
+  "type": "melee",
+  "windup": 14,
+  "signal": 6,
+  "strike": 4,
+  "end_pose": 6,
+  "recover": 26,
+  "reach": 6.2,
+  "arc": 100,
+  "damage": 1.45,
+  "poise_damage": 26.0,
+  "knockback": 1.35,
+  "parryable": false,
+  "ground_only": false,
+  "lunge": 1.1,
+  "min_range": 6.0,
+  "max_range": 22.0,
+  "weight": 45,
+  "cooldown": 80,
+  "min_phase": 1,
+  "sounds": {
+    "windup": "projectzero:sea.hollowcry_call",
+    "signal": "minecraft:entity.warden.roar",
+    "strike": "minecraft:entity.player.splash.high_speed",
+    "impact": "minecraft:entity.player.attack.strong"
+  }
+}

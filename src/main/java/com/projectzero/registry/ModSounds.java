@@ -45,6 +45,12 @@ public final class ModSounds {
     public static final RegistryObject<SoundEvent> HOUZHAN_PERCH_EXTEND = reg("boss.houzhan.perch_extend");
     public static final RegistryObject<SoundEvent> HOUZHAN_PERCH_TOPPLE = reg("boss.houzhan.perch_topple");
 
+    // TODO(claude-sound): deep sea leviathan calls, Lampsnuffer pulse, and Mire Hydra roar (§33a, §33b, §33d).
+    public static final RegistryObject<SoundEvent> SEA_HOLLOWCRY_CALL = reg("sea.hollowcry_call");
+    public static final RegistryObject<SoundEvent> SEA_MOORBACK_CALL = reg("sea.moorback_call");
+    public static final RegistryObject<SoundEvent> SEA_LAMPSNUFFER_PULSE = reg("sea.lampsnuffer_pulse");
+    public static final RegistryObject<SoundEvent> HYDRA_ROAR = reg("boss.hydra.roar");
+
     private static RegistryObject<SoundEvent> reg(String path) {
         return SOUNDS.register(path, () -> SoundEvent.createVariableRangeEvent(ProjectZero.id(path)));
     }

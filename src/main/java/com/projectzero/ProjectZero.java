@@ -52,6 +52,7 @@ public final class ProjectZero {
         ModCreativeTabs.TABS.register(modBus);
         ModEntities.ENTITIES.register(modBus);
         com.projectzero.wave.WaveEntities.register(modBus);
+        com.projectzero.sea.SeaEntities.register(modBus);
         ModMenus.MENUS.register(modBus);
         ModLootModifiers.LOOT_MODIFIERS.register(modBus);
         com.projectzero.fx.ModParticles.PARTICLES.register(modBus);
