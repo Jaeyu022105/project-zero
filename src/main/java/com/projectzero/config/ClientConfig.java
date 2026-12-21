@@ -20,6 +20,7 @@ public final class ClientConfig {
     public static final ForgeConfigSpec.BooleanValue SHADOW_AFTERIMAGE;
     public static final ForgeConfigSpec.BooleanValue NOTICE_CHAT_LINES;
     public static final ForgeConfigSpec.BooleanValue MINIMAP;
+    public static final ForgeConfigSpec.BooleanValue HIDE_VANILLA_HEARTS;
     public static final ForgeConfigSpec.IntValue MINIMAP_SIZE;
     public static final ForgeConfigSpec.ConfigValue<Integer> MINIMAP_ZOOM;
     public static final ForgeConfigSpec.BooleanValue MINIMAP_COORDS;
@@ -48,6 +49,9 @@ public final class ClientConfig {
         NOTICE_CHAT_LINES = b.comment("Also print [System] chat lines for events shown as bottom-right System notices.")
                 .define("noticeChatLines", false);
         MINIMAP = b.comment("Show the top-right terrain minimap.").define("minimap", true);
+        HIDE_VANILLA_HEARTS = b.comment("Hide the vanilla hearts above the hotbar while the top-left player frame shows your HP",
+                        "(the armor row drops into their place; hunger and air stay).")
+                .define("hideVanillaHearts", true);
         MINIMAP_SIZE = b.comment("Minimap diameter in GUI pixels (48 to 128).")
                 .defineInRange("minimapSize", 72, 48, 128);
         MINIMAP_ZOOM = b.comment("World blocks represented by one minimap pixel (1, 2, or 4).")

@@ -81,6 +81,7 @@ public final class PlayerFrameHud {
                 if (f.getType() == LayeredDraw.class) {
                     f.setAccessible(true);
                     ((LayeredDraw) f.get(mc.gui)).add(PlayerFrameHud::render);
+                    VanillaHeartsHider.install((LayeredDraw) f.get(mc.gui));
                     return;
                 }
             }
@@ -89,13 +90,17 @@ public final class PlayerFrameHud {
         }
     }
 
+    /** True while the frame (and so the player's HP) is on screen; the vanilla hearts hide only then. */
+    public static boolean visible(Minecraft mc) {
+        LocalPlayer player = mc.player;
+        return player != null && !mc.options.hideGui && !player.isSpectator() && !mc.getDebugOverlay().showDebugScreen()
+                && VisionOverlayState.coverage() <= 0.5F;
+    }
+
     private static void render(GuiGraphics g, DeltaTracker delta) {
         Minecraft mc = Minecraft.getInstance();
         LocalPlayer player = mc.player;
-        if (player == null || mc.options.hideGui || player.isSpectator() || mc.getDebugOverlay().showDebugScreen()
-                || VisionOverlayState.coverage() > 0.5F) {
-            return;
-        }
+        if (!visible(mc)) return;
 
         long now = Util.getMillis();
         float frames = lastFrameMs < 0L ? 1F : Mth.clamp((now - lastFrameMs) / 16.667F, 0F, 12F);
@@ -137,15 +142,18 @@ public final class PlayerFrameHud {
         HudShapes.slant(g, mpX, mpY, BAR_W - 14, 2, 2 * LEAN, BAR_BG);
         HudShapes.slant(g, mpX, mpY, (BAR_W - 14) * mpShown, 2, 2 * LEAN, MP_FILL);
         if (maxMp > 0) small(g, mc, mp + " MP", mpX + BAR_W - 14 + 4, mpY - 2, MP_HI);
-        y = mpY + 8;
+        // Thin lines under MP (stamina, wing, fire) each take their own 8 px row: a label is about 7 px tall,
+        // so stacking them closer made WING and FIRE print over the MP label and each other.
+        int lineY = mpY + 8;
+        y = lineY;
 
         // Stamina: thin green slanted line under MP, hidden when full for 3 s (§26a, TODO(claude-art)).
         if (com.projectzero.client.ClientStaminaCache.shouldShowBar()) {
             float stFrac = com.projectzero.client.ClientStaminaCache.ratio();
             boolean exh = com.projectzero.client.ClientStaminaCache.exhausted();
             staminaShown += (stFrac - staminaShown) * ease;
-            int staY = mpY + 5;
-            float staX = mpX - 5 * LEAN;
+            int staY = lineY;
+            float staX = mpX - (staY - mpY) * LEAN;
             int staW = BAR_W - 20;
             int staColor = exh ? STAMINA_EXHAUSTED : STAMINA_FILL;
             HudShapes.slant(g, staX - 1, staY - 1, staW + 2, 4, 4 * LEAN, 0x90000000);
@@ -153,7 +161,8 @@ public final class PlayerFrameHud {
             HudShapes.slant(g, staX, staY, staW * staminaShown, 2, 2 * LEAN, staColor);
             small(g, mc, Math.round(com.projectzero.client.ClientStaminaCache.current()) + " ST",
                     staX + staW + 4, staY - 2, exh ? STAMINA_EXHAUSTED : STAMINA_HI);
-            y = staY + 8;
+            lineY += 8;
+            y = lineY;
         } else {
             staminaShown = 1F;
         }
@@ -172,7 +181,7 @@ public final class PlayerFrameHud {
         }
         if (wingStaminaRatio >= 0.0F) {
             wingShown += (wingStaminaRatio - wingShown) * ease;
-            int stY = y - 3;
+            int stY = lineY;
             float stX = mpX - (stY - mpY) * LEAN;
             int stW = BAR_W - 24;
             int stColor = wingStaminaRatio <= 0.15F ? HP_LOW : (wingFlapping ? WING_FLAP : WING_FILL);
@@ -180,7 +189,8 @@ public final class PlayerFrameHud {
             HudShapes.slant(g, stX, stY, stW, 2, 2 * LEAN, BAR_BG);
             HudShapes.slant(g, stX, stY, stW * wingShown, 2, 2 * LEAN, stColor);
             small(g, mc, Component.translatable("hud.projectzero.wyvern.wing").getString(), stX + stW + 4, stY - 2, WING_FLAP);
-            y = stY + 8;
+            lineY += 8;
+            y = lineY;
         }
 
         // Wyvern fire: held R pours a flame stream until this runs dry (owner, 2026-12-12).
@@ -188,7 +198,7 @@ public final class PlayerFrameHud {
                 && wyvern.getControllingPassenger() == player && wyvern.isTamed()) {
             float fr = wyvern.fireReserveRatio();
             fireShown += (fr - fireShown) * ease;
-            int frY = y - 3;
+            int frY = lineY;
             float frX = mpX - (frY - mpY) * LEAN;
             int frW = BAR_W - 24;
             boolean dry = wyvern.isFireExhausted();
@@ -198,7 +208,8 @@ public final class PlayerFrameHud {
             HudShapes.slant(g, frX, frY, frW * fireShown, 2, 2 * LEAN, frColor);
             small(g, mc, Component.translatable("hud.projectzero.wyvern.fire").getString(), frX + frW + 4, frY - 2,
                     dry ? FIRE_DRY : FIRE_HOT);
-            y = frY + 8;
+            lineY += 8;
+            y = lineY;
         }
 
         // Party, stacked smaller under the player.

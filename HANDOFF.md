@@ -7445,3 +7445,11 @@ Owner playtest 2026-12-21: world creation took very long; the station sat in a c
 - **Sounds:** still vanilla event chains in `sounds.json` (no .ogg yet; music/sound files are paused with the music plan).
 - **Not compiled in the sandbox** (no Forge maven). Risk points: `SeaPiece` ModelPart.render call, `WaveSwimmer.finalizeSpawn` signature, `HydraBrazierBlock.getShape` imports.
 - **Check in game:** `/pz lair test mire_hydra` (necks, head states, stumps, pool rises), a deep ocean for Hollowcry (grab drag) and a warm ocean for Moorback (stand on the isle), the six wave mobs in their zones.
+
+### Session Log — 2026-12-21 (Claude on Jaime's PC: HUD tidy, chunk-load profile)
+- `client/hud/PlayerFrameHud`: stamina, WING and FIRE lines each take their own 8 px row under MP, so their labels no longer print over the MP label or each other.
+- New `client/hud/VanillaHeartsHider`: hides the vanilla hearts while the player frame shows HP (client config `ui.hideVanillaHearts`, default on). Forge 52 has no GUI element events, so it wraps vanilla's hotbar layer and draws it scissored around the hearts; the armor row is drawn one row lower in their place. Hunger, air, vehicle hearts, XP and hotbar unchanged. If the GUI layout is not vanilla's, it logs a warning and leaves the hearts alone.
+- Profiled chunk generation headless (JFR, seed 424242, 1,280 force-loaded chunks, about 10 chunks/s): of the mod's own work, nearly all samples are in `worldgen/rail/RailNetwork` lambdas (its PZ worker thread ~38% of all samples, plus server-thread time via `RailEvents`). That is the next thing to optimize for faster chunk loading; not changed here because another session is editing RailNetwork.
+- Not done yet: mob nameplates not showing (owner report 2026-12-21).
+
+**Verification Executed:** `gradlew compileJava` (Java 21.0.7) passes. **Not verified:** the HUD in a game client.
