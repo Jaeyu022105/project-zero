@@ -129,6 +129,22 @@ public final class ModEntities {
                             .fireImmune()
                             .build("varghast"));
 
+    public static final RegistryObject<EntityType<com.projectzero.training.TrainingDummyEntity>> TRAINING_DUMMY =
+            ENTITIES.register("training_dummy",
+                    () -> EntityType.Builder.<com.projectzero.training.TrainingDummyEntity>of(
+                                    com.projectzero.training.TrainingDummyEntity::new, MobCategory.MISC)
+                            .sized(0.8F, 2.0F)
+                            .clientTrackingRange(8)
+                            .build("training_dummy"));
+
+    public static final RegistryObject<EntityType<com.projectzero.training.YardMasterEntity>> YARD_MASTER =
+            ENTITIES.register("yard_master",
+                    () -> EntityType.Builder.<com.projectzero.training.YardMasterEntity>of(
+                                    com.projectzero.training.YardMasterEntity::new, MobCategory.CREATURE)
+                            .sized(0.6F, 1.8F)
+                            .clientTrackingRange(10)
+                            .build("yard_master"));
+
     public static final RegistryObject<EntityType<RiftScavengerEntity>> RIFT_SCAVENGER =
             ENTITIES.register("rift_scavenger",
                     () -> EntityType.Builder.<RiftScavengerEntity>of(RiftScavengerEntity::new, MobCategory.MONSTER)
@@ -823,6 +839,8 @@ public final class ModEntities {
         event.put(RIFTBOUND_SENTINEL.get(), RiftboundSentinelEntity.createAttributes().build());
         event.put(RUINHORN.get(), com.projectzero.mobs.ruinhorn.RuinhornEntity.createAttributes().build());
         event.put(VARGHAST.get(), com.projectzero.mobs.varghast.VarghastEntity.createAttributes().build());
+        event.put(TRAINING_DUMMY.get(), com.projectzero.training.TrainingDummyEntity.createAttributes().build());
+        event.put(YARD_MASTER.get(), com.projectzero.training.YardMasterEntity.createAttributes().build());
         event.put(RIFT_SCAVENGER.get(), RiftScavengerEntity.createAttributes().build());
         event.put(GOBLIN_CUTTER.get(), GoblinCutterEntity.createAttributes().build());
         event.put(GOBLIN_SLINGER.get(), GoblinSlingerEntity.createAttributes().build());

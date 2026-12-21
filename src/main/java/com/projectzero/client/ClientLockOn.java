@@ -97,6 +97,9 @@ public final class ClientLockOn {
             return;
         }
         targetId = best.getId();
+        if (best instanceof com.projectzero.training.TrainingDummyEntity) {
+            com.projectzero.network.ModNetwork.sendToServer(new com.projectzero.training.TrainingLockOnPacket(best.getId()));
+        }
         hiddenTicks = 0;
         lastFrameNanos = 0L;
         player.playSound(SoundEvents.UI_BUTTON_CLICK.value(), 0.3F, 1.4F);

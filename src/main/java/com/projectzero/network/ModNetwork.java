@@ -55,7 +55,8 @@ public final class ModNetwork {
     // 54: Souls combat part 1 (MeleeAttackPacket movesets, SyncMoveSetsPacket, SyncStaminaPacket, DodgePacket, OpenDuelRequestPacket, DuelResponsePacket, §26a).
     // 55: Joining guilds & Guild Directory (OpenGuildDirectoryPacket, extended SyncGuildPacket & GuildActionPacket, §26b).
     // 56: The Hunter's Road guide book (SyncGuidePacket, ClaimGuideRewardPacket, §27).
-    private static final int PROTOCOL_VERSION = 57;
+    // 58: Training yard lock-on lesson (TrainingLockOnPacket).
+    private static final int PROTOCOL_VERSION = 58;
 
     public static final SimpleChannel CHANNEL = ChannelBuilder
             .named(ProjectZero.id("main"))
@@ -336,6 +337,11 @@ public final class ModNetwork {
                 .encoder(SyncStaminaPacket::encode)
                 .decoder(SyncStaminaPacket::decode)
                 .consumerMainThread(SyncStaminaPacket::handle)
+                .add();
+        CHANNEL.messageBuilder(com.projectzero.training.TrainingLockOnPacket.class, NetworkDirection.PLAY_TO_SERVER)
+                .encoder(com.projectzero.training.TrainingLockOnPacket::encode)
+                .decoder(com.projectzero.training.TrainingLockOnPacket::decode)
+                .consumerMainThread(com.projectzero.training.TrainingLockOnPacket::handle)
                 .add();
         CHANNEL.messageBuilder(com.projectzero.combat.dodge.DodgePacket.class, NetworkDirection.PLAY_TO_SERVER)
                 .encoder(com.projectzero.combat.dodge.DodgePacket::encode)

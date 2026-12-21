@@ -36,6 +36,74 @@
       }
     },
     {
+      "id": "yard_kit",
+      "criterion": {
+        "type": "GUIDE_COUNTER",
+        "key": "training_kit",
+        "count": 1
+      }
+    },
+    {
+      "id": "yard_strike",
+      "criterion": {
+        "type": "GUIDE_COUNTER",
+        "key": "training_strike",
+        "count": 3
+      },
+      "reward": {
+        "items": [
+          {
+            "item": "minecraft:bread",
+            "count": 2
+          }
+        ]
+      }
+    },
+    {
+      "id": "yard_lock_on",
+      "criterion": {
+        "type": "GUIDE_COUNTER",
+        "key": "training_lock_on",
+        "count": 1
+      },
+      "reward": {
+        "marks": 25
+      }
+    },
+    {
+      "id": "yard_guard",
+      "criterion": {
+        "type": "GUIDE_COUNTER",
+        "key": "training_guard",
+        "count": 1
+      },
+      "reward": {
+        "marks": 25
+      }
+    },
+    {
+      "id": "yard_parry",
+      "criterion": {
+        "type": "GUIDE_COUNTER",
+        "key": "training_parry",
+        "count": 1
+      },
+      "reward": {
+        "marks": 25
+      }
+    },
+    {
+      "id": "yard_dodge",
+      "criterion": {
+        "type": "GUIDE_COUNTER",
+        "key": "training_dodge",
+        "count": 1
+      },
+      "reward": {
+        "marks": 25
+      }
+    },
+    {
       "id": "paper_proof",
       "criterion": {
         "type": "FLAG",

@@ -1757,6 +1757,16 @@ Rules: the guide **never gives XP** (levels stay earned in fights and story) and
 2. **[Built] Gemini, code only (2026-12-14, `PROTOCOL_VERSION` 56):** `guide/` (`GuideChapter`, `GuideEntry`, `GuideCriterion`, `GuideReward`, `GuideRegistry`, `PlayerGuide`, `GuideService`, `GuideEvents`, `GuideCommands`, `HuntersRoadItem`), `network/` (`SyncGuidePacket`, `ClaimGuideRewardPacket`), `client/guide/` (`ClientGuideCache`, `GuideBookArt`, `GuideBookScreen`), Receptionist reissue option, and the three counter hooks (`train_rides`, `wyverns_tamed`, `parries`).
 3. **Claude after:** screen polish against the mock, text pass, then fill chapters IV-VI as their content lands.
 
+### 27e. The training yard: the game's tutorial (owner idea 2026-12-20) **[Built 2026-12-21; headless-tested, not yet seen in a game client]**
+
+Owner: "training grounds like dummies on sticks where you can test out your weapons ... a trainer there which gives you your first beginner kit", "sort of like the tutorial of the game", "it will teach mechanics like lock on, blocking, dodging".
+
+- **Where:** a fenced 13x13 yard of beaten earth beside the spawn town's starter sheds (`training/TrainingYardBuilder`, placed when the spawn town is built, or on the next login for older worlds; open natural ground 10-56 blocks from the sheds, never on a road or garden; hill towns get steeper ground graded four blocks out). Lantern posts, a gate facing the sheds, a sign, a target on a hay bale, barrels, a bench.
+- **Straw dummies** (`projectzero:training_dummy`, three at the back): never break; the action bar shows the hit, the damage over the last 5 s and per second, so weapons can be compared. **Sparring posts** (same entity, two in the middle): while a survival player stands in front, the arm creaks back (14 ticks), sweeps a padded club through the front (2 hearts, never below 3 HP) and drifts home. Model and animations from `tools/mobs/training_dummy.py`.
+- **Daghan Rook, the Yard Master** (`projectzero:yard_master`): gives the beginner kit once (iron shortsword, buckler, leather chestplate and boots, 6 bread, 8 torches), then teaches the first lesson left with the player's own key bindings, explains why it matters, shows the move himself, and lets experienced players skip. Can't be hurt by players.
+- **Lessons** (guide counters `training_*`, chapter I entries `yard_*`): First Steel (the kit), Straw Doesn't Bleed (3 hits), Eyes on the Target (lock on to a dummy, `TrainingLockOnPacket`, `PROTOCOL_VERSION` 58), Take It on the Blade (guard a swing), Turn It Aside (parry it), Under the Club (roll through it). Small rewards (2 bread, 25 Marks each); never XP.
+- Debug: `/pz training yard` (build one in front of you), `/pz training dummy [sparring]`.
+
 ---
 
 ## 28. Shrines, sealed blades, hidden guardians and new bosses (owner reference set 2026-12-19) **[Planned]**

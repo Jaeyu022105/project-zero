@@ -36,7 +36,7 @@ public final class EnemyReactions {
     public enum Blood {
         RED(0x6E0A0E, true), ROT(0x3E4A22, true), BONE(0xE6E0CC, false), GOO(0x6CC04A, false),
         EMBER(0xFF8A2A, false), STONE(0x9A9A96, false), SNOW(0xF2F6FF, false), VOID(0x7A3AD8, false),
-        ICHOR(0xA8C832, false), LEAF(0x4E9A3A, false);
+        ICHOR(0xA8C832, false), LEAF(0x4E9A3A, false), STRAW(0xD8B860, false);
 
         final int rgb;
         final boolean gore;
@@ -57,6 +57,7 @@ public final class EnemyReactions {
         if (e instanceof com.projectzero.mobs.sentinel.RiftboundSentinelEntity) return Blood.STONE;
         if (e instanceof com.projectzero.mobs.ruinhorn.RuinhornEntity) return Blood.VOID;
         if (e instanceof com.projectzero.mobs.varghast.VarghastEntity) return Blood.RED;
+        if (e instanceof com.projectzero.training.TrainingDummyEntity) return Blood.STRAW;
         if (e instanceof com.projectzero.mobs.giant.MonolithGiantEntity
                 || e instanceof com.projectzero.mobs.giant.SkyridgeColossusEntity) return Blood.STONE;
         if (e instanceof com.projectzero.mobs.scavenger.RiftScavengerEntity) return Blood.VOID;
