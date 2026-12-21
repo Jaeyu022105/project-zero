@@ -1494,6 +1494,7 @@ Each act lines up with a hunter rank band (§9) and the main path (§16), so the
 - **Continent bosses tie in:** each continent's five mythical beasts (§22e) were Crown war-beasts left behind and sealed. Beating them earns the seal (§16g) that the Act V story needs. Continent bosses stay outside dungeons; dungeon bosses stay inside gates.
 - **Sects, elves, the Association:** the Hanging Mist Sect (§22c) trained hunters before the System and distrusts it (a side questline that asks whether to rely on the System). The elves keep the Veilkeeper lore. The Association master (§16c) knows more than they say about the Weaver.
 - **Magic:** no change to the magic system (§19, another team member's work). Story only adds where its legendaries come from: relics of fallen Veilkeepers found in red gate ruins.
+- **The Wardwright Dominion (owner approved 2026-12-21, §32f):** the people who tried before the System. After the Crown war, a human empire answered the first gates with stone instead of people: the **Warden Legions**, golems carved by the thousand, and **the Unfinished Spire**, a tower meant to climb to the Upper Reach (§16h) and seal the gates from above. "We will never need protection again." A Crown opened a gate beneath the Spire; the wardens froze where they stood and the Dominion fell. The Weaver watched it fail, which is why the System awakens people rather than building weapons. In play: Act III's red gate pool gains **the Legion Field** (rows of dormant wardens that wake in waves); mesa and canyon dungeons get Dominion cliff-temple fronts; in Act V the Spire is climbed as one road to the Upper Reach, and its summit holds the Dominion's last record of the Crown that broke it.
 - **Jobs and rerolls stay ours:** random job, Awakening Stone rerolls and the Shard Vessel stay. The story gives them meaning (stones are System splinters) but does not lock any job to the story. Any job can finish Acts I-IV; only the ending differs for Monarchs.
 
 ### 24d. The ending: a choice, not a reset
@@ -2055,7 +2056,7 @@ The wave mobs (§30) and the Phase 2 overworld mobs already spawn in the wild. A
 ### 31d. Wyrm nests
 Each wyvern and drake kind (§26d) has a nest feature in its own biomes: a shallow bowl of the kind's materials with a raised rim, woven branches, bones, two to four eggs of its kind, and an adult guardian (half the nests also hold a young one). Gloomhollow nests in cave chambers (any overworld biome), Reedmire in the Sunken Marsh, Rimecrest in the Crystal Tundra and Ice Cathedral, Cragback on the Sky Pillars, Shattered Plateau and Tsingy, Cinderhorn in the Bloodmoon Steppe and Geyser Basin, the Stormthread Serpent high (y 120+) in the Cloud Forest and Skyfall Isles. Nests skip steep ground and stay 48 blocks clear of towns; each fits inside the 3x3 chunks round its origin. Code: `mobs/drake/nest/WyrmNestFeature`. **[Planned]** nests for the larger dragon kinds once they have their own models.
 
-## 32. Ten clips and a painting: a mace and shield, a four-winged dragon, spring chains, tracery and a lost empire (owner reference set 2026-12-21) **[Planned]**
+## 32. Ten clips and a painting: a mace and shield, a four-winged dragon, spring chains, tracery and a lost empire (owner reference set 2026-12-21) **[In progress: SpringChain and the menace loom built 2026-12-21; lore folded into §24c]**
 
 Owner, 2026-12-21: *"heres some videos use it as learning set, inspiration, integration, building skill etc etc"*, and earlier the same day: *"for inspiration you dont need to change colors or blocks or shapes just change a few details and for terrain none at all just make sure it adapts our biomes."*
 
@@ -2088,7 +2089,7 @@ Today a vanilla mace counts as a hammer (`WeaponClassRules`). A one-handed mace 
 - Without a shield the mace still works, with no bash.
 - Detail changes from the clip: no cape tied to the moves; the shield stays our `HunterShieldItem` look.
 
-### 32c. SpringChain (clip 5)
+### 32c. SpringChain (clip 5) **[Built 2026-12-21: `anim/SpringChain` (`Joint`, `Links`); wyrm neck and tail moved onto it with identical numbers]**
 `WyrmModel` already lags necks and tails through the entity's own spring links. Lift that into one client class, `client/anim/SpringChain`: a list of joints with `stiffness`, `damping` and `gravity`, driven by the parent bone each frame, settled each tick. Use it for wyrm necks and tails (replacing the inline maths), manes and whiskers of the Stormthread Serpent, the Hailwing's crest and rear wings, saddle straps and the new saddle banner (clip 9), player capes when we add them, and tree-top sway for giants. Numbers live in the rig (`WyrmRigs`), not the solver.
 
 ### 32d. The Hailwing (clip 10)
@@ -2102,7 +2103,7 @@ Lore: before the Gates, an empire tried to make Hunters unnecessary. It built go
 - **The Unfinished Spire:** a colossal tiered tower (100+ blocks) on a mesa, with scaffold and cable stays at its broken top. A late-game landmark you climb.
 - **The Legion Field:** a red gate world, rows of dormant stone wardens in a vast sunken arena that wake in waves.
 - **Cliff-carved temple fronts** as dungeon entrances in mesa and canyon biomes.
-- Fits §24 as a backstory chapter; names are ours.
+- Owner 2026-12-21 ("whatever enriches the mod"): folded into the story as **the Wardwright Dominion**, §24c.
 
 ### 32g. Small things
 - **Waterfall mist** at the foot of tall falls (clip 4): a soft white particle puff where falling water meets a pool. Cheap, client only.
@@ -2119,6 +2120,10 @@ The method the clips teach (break a reference into shapes, sketch in wool, build
 5. **The Unfinished Spire (32f)** after the owner confirms the lore.
 6. Waterfall mist and the saddle banner whenever a related thread is open.
 
-**Open questions for the owner:**
-- Which first: SpringChain (proposed), the mace moveset or the Hailwing?
-- Is the lost-empire lore (32f) right for the story, or should the Spire stay just a landmark?
+Owner 2026-12-21: "ill go with the recommended whatever enriches the mod", so this order stands and the lore is in the story.
+
+### 32j. The menace loom (owner clip 2026-12-21, sent after this set) **[Built 2026-12-21]**
+Owner: the clip of a fiery wing-walking dragon towering over the player "is what i thought of when we were using the wing arches to crawl, like being a menace vibe". The clip shows the dragon reared up high on its planted wing-arms, a ridge of spines, the neck curling down over the player, and a temperament card (aggression, bravery, nerves) with "approach slowly, weapons away". What we take: a **threat display**, not a change to any walk (the Ember Wyvern's own wing-walk stays as it is).
+- **When:** a wild adult on the ground rears up once (`WyrmHabit.THREAT_LOOM`, 2.5 s) before it attacks a player it has not fought yet; stay and it attacks when the loom ends, back off and it lets you go. Passive kinds (Gloomhollow, Reedmire) also loom at an armed or sprinting player inside 10 blocks but never attack for it. Revenge and nest guarding skip the warning. A warned player stays warned for 30 s. Numbers: `WyrmRules.LOOM_*`.
+- **Pose (`WyrmModel`):** body reared on the planted wing-arms (front legs on drakes), the wing bones past the elbow half open into a membrane mantle, neck rising at the base and hooking down at the tip, jaws open with a tremble, a slow side-to-side weave, hind legs braced, tail raised and lashing. A growl as it rises, a hiss and a puff of smoke at the top.
+- **Later:** the other habit poses (`WyrmHabit` TODOs: sniff, bask, preen, play bow, startle...) use the same blend pattern; a temperament stat for each wild wyrm (aggression, nerves) could scale how long it looms.

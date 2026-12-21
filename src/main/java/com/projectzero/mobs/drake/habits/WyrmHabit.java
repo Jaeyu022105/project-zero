@@ -46,7 +46,12 @@ public enum WyrmHabit {
     // TODO(claude-art): pose for EMBER_SIT (Cinderhorn settling contentedly beside lava/fire edge)
     EMBER_SIT(true, 260),
     // TODO(claude-art): pose for STORM_DANCE (Stormthread Serpent soaring & weaving high in rain/thunder)
-    STORM_DANCE(true, 240);
+    STORM_DANCE(true, 240),
+
+    // ---- Threat display (DESIGN §32j) ----
+    // Wild adults rear up on the wing-arms, wings half spread, neck high, jaws open, before attacking or when an
+    // armed player comes close. Posed in WyrmModel. Appended last so saved ordinals stay valid.
+    THREAT_LOOM(true, 50);
 
     public final boolean wildOk;
     public final int defaultDurationTicks;

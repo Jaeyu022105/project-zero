@@ -8,6 +8,7 @@ import com.projectzero.combat.enemy.EnemyAttackRegistry;
 import com.projectzero.gates.MobScaling;
 import com.projectzero.mobs.drake.climb.SurfaceFrame;
 import com.projectzero.mobs.drake.habits.WyrmHabit;
+import com.projectzero.anim.SpringChain;
 import com.projectzero.mobs.drake.habits.WyrmHabitGoal;
 import com.projectzero.mobs.wyvern.WyvernSaddleItem;
 import com.projectzero.registry.ModItems;
@@ -176,14 +177,13 @@ public abstract class AbstractWyrmEntity extends Monster implements EnemyAttackM
     private @Nullable BlockPos nestPos = null;
     private int habitDuration = 0;
 
-    // Independent neck & tail secondary-motion spring chain (read by Claude's upcoming models).
+    // Independent neck & tail secondary-motion spring chain, read by WyrmModel
     private float prevBodyYawForSpring = 0.0F;
-    private float neckYaw = 0.0F, neckYawVel = 0.0F, prevNeckYaw = 0.0F;
-    private float neckPitch = 0.0F, neckPitchVel = 0.0F, prevNeckPitch = 0.0F;
-    private final float[] tailYaw = new float[TAIL_SPRING_LINKS];
-    private final float[] prevTailYaw = new float[TAIL_SPRING_LINKS];
-    private final float[] tailPitch = new float[TAIL_SPRING_LINKS];
-    private final float[] prevTailPitch = new float[TAIL_SPRING_LINKS];
+    // (com.projectzero.anim.SpringChain, §32c): the neck leads into turns and settles; the tail swing runs back link by link.
+    private final SpringChain.Joint neckYaw = new SpringChain.Joint(new SpringChain.Tuning(0.22F, 0.72F, 35.0F));
+    private final SpringChain.Joint neckPitch = new SpringChain.Joint(new SpringChain.Tuning(0.25F, 0.74F, 28.0F));
+    private final SpringChain.Links tailYaw = new SpringChain.Links(TAIL_SPRING_LINKS, 0.42F, 0.38F, 28.0F);
+    private final SpringChain.Links tailPitch = new SpringChain.Links(TAIL_SPRING_LINKS, 0.42F, 0.38F, 22.0F);
 
     protected AbstractWyrmEntity(EntityType<? extends Monster> type, Level level, WyrmKind kind) {
         super(type, level);
@@ -612,16 +612,10 @@ public abstract class AbstractWyrmEntity extends Monster implements EnemyAttackM
         this.entityData.set(DATA_CLIMB_ATTACHED, surfaceFrame.isAttached());
     }
 
-    public float neckYaw(float partialTick) { return Mth.lerp(partialTick, prevNeckYaw, neckYaw); }
-    public float neckPitch(float partialTick) { return Mth.lerp(partialTick, prevNeckPitch, neckPitch); }
-    public float tailYaw(int link, float partialTick) {
-        int i = Mth.clamp(link, 0, TAIL_SPRING_LINKS - 1);
-        return Mth.lerp(partialTick, prevTailYaw[i], tailYaw[i]);
-    }
-    public float tailPitch(int link, float partialTick) {
-        int i = Mth.clamp(link, 0, TAIL_SPRING_LINKS - 1);
-        return Mth.lerp(partialTick, prevTailPitch[i], tailPitch[i]);
-    }
+    public float neckYaw(float partialTick) { return neckYaw.get(partialTick); }
+    public float neckPitch(float partialTick) { return neckPitch.get(partialTick); }
+    public float tailYaw(int link, float partialTick) { return tailYaw.get(link, partialTick); }
+    public float tailPitch(int link, float partialTick) { return tailPitch.get(link, partialTick); }
 
     @Override
     public @Nullable SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty,
@@ -902,7 +896,29 @@ public abstract class AbstractWyrmEntity extends Monster implements EnemyAttackM
         if (nestPos != null && this.getLastHurtByMob() == null) {
             return candidate.blockPosition().distSqr(nestPos) <= WyrmRules.NEST_GUARD_RADIUS * WyrmRules.NEST_GUARD_RADIUS;
         }
-        return true;
+        return warnedOrLoom(candidate);
+    }
+
+    private int loomWarnedId = -1;
+    private long loomWarnedAt = Long.MIN_VALUE / 2;
+
+    /**
+     * The menace loom (DESIGN §32j, owner reference 2026-12-21): before a wild adult on the ground goes for
+     * a player it has not hurt or been hurt by, it rears up once on its wing-arms, wings half spread, neck
+     * high and jaws open ({@link WyrmHabit#THREAT_LOOM}). Back off and it lets you go; stay and it attacks
+     * when the loom ends. Nest guarding and revenge skip the warning.
+     */
+    private boolean warnedOrLoom(LivingEntity candidate) {
+        if (this.getLastHurtByMob() != null) return true;
+        long now = this.level().getGameTime();
+        if (candidate.getId() == loomWarnedId && now - loomWarnedAt <= WyrmRules.LOOM_WARNING_MEMORY_TICKS) {
+            return habit() != WyrmHabit.THREAT_LOOM;
+        }
+        if (moveState() != WyrmKind.MoveState.GROUND || !this.onGround()) return true;
+        if (!habitGoal.triggerLoom(candidate)) return true;
+        loomWarnedId = candidate.getId();
+        loomWarnedAt = now;
+        return false;
     }
 
     public WyrmHabit habit() { return WyrmHabit.byOrdinal(this.entityData.get(DATA_HABIT)); }
@@ -1096,30 +1112,16 @@ public abstract class AbstractWyrmEntity extends Monster implements EnemyAttackM
 
     private void tickSpringChain() {
         tickAero();
-        prevNeckYaw = neckYaw;
-        prevNeckPitch = neckPitch;
-        System.arraycopy(tailYaw, 0, prevTailYaw, 0, TAIL_SPRING_LINKS);
-        System.arraycopy(tailPitch, 0, prevTailPitch, 0, TAIL_SPRING_LINKS);
-
         float dYaw = Mth.wrapDegrees(this.yBodyRot - prevBodyYawForSpring);
         prevBodyYawForSpring = this.yBodyRot;
         float vy = (float) Mth.clamp(this.getDeltaMovement().y, -1.0, 1.0);
 
-        // Neck leads slightly into turns and settles with spring damping.
-        neckYawVel = (neckYawVel - dYaw * 0.28F - neckYaw * 0.22F) * 0.72F;
-        neckYaw = Mth.clamp(neckYaw + neckYawVel, -35.0F, 35.0F);
-        neckPitchVel = (neckPitchVel + vy * 18.0F - neckPitch * 0.25F) * 0.74F;
-        neckPitch = Mth.clamp(neckPitch + neckPitchVel, -28.0F, 28.0F);
-
-        // Tail wave propagates backward down 6 links.
-        float leadYaw = Mth.clamp(-dYaw * 1.4F, -28.0F, 28.0F);
-        float leadPitch = Mth.clamp(-vy * 22.0F, -22.0F, 22.0F);
-        for (int i = TAIL_SPRING_LINKS - 1; i >= 1; i--) {
-            tailYaw[i] = Mth.lerp(0.38F, tailYaw[i], tailYaw[i - 1]);
-            tailPitch[i] = Mth.lerp(0.38F, tailPitch[i], tailPitch[i - 1]);
-        }
-        tailYaw[0] = Mth.lerp(0.42F, tailYaw[0], leadYaw);
-        tailPitch[0] = Mth.lerp(0.42F, tailPitch[0], leadPitch);
+        // Neck leads slightly into turns and climbs, then settles.
+        neckYaw.tick(-dYaw * 0.28F);
+        neckPitch.tick(vy * 18.0F);
+        // Tail swings against the turn and the climb; the wave runs back down the links.
+        tailYaw.tick(-dYaw * 1.4F);
+        tailPitch.tick(-vy * 22.0F);
     }
 
     /**

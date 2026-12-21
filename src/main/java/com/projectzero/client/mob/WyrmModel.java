@@ -31,6 +31,7 @@ public class WyrmModel extends HierarchicalModel<AbstractWyrmEntity> {
     /** Smoothed fold per entity (1 = wings folded on the ground). */
     private static final Map<AbstractWyrmEntity, float[]> FOLD = new WeakHashMap<>();
     private static final Map<AbstractWyrmEntity, float[]> CLIMB = new WeakHashMap<>();
+    private static final Map<AbstractWyrmEntity, float[]> LOOM = new WeakHashMap<>();
     private static final float FOLDED_MEMBRANE_SHRINK = 0.85F;
 
     private record Panel(ModelPart inner, ModelPart edge, float out, int index) {}
@@ -157,6 +158,16 @@ public class WyrmModel extends HierarchicalModel<AbstractWyrmEntity> {
         return c[0];
     }
 
+    /** 0..1 blend into the menace loom (DESIGN §32j), eased per entity so rearing up and settling flow. */
+    private static float loomBlend(AbstractWyrmEntity e, float ageInTicks) {
+        float[] c = LOOM.computeIfAbsent(e, k -> new float[]{0F, ageInTicks});
+        boolean on = e.habit() == com.projectzero.mobs.drake.habits.WyrmHabit.THREAT_LOOM;
+        float dt = Mth.clamp(ageInTicks - c[1], 0F, 5F);
+        c[1] = ageInTicks;
+        c[0] += ((on ? 1F : 0F) - c[0]) * (1F - (float) Math.pow(on ? 0.80F : 0.88F, dt));
+        return c[0];
+    }
+
     @Override
     public void setupAnim(AbstractWyrmEntity e, float limbSwing, float limbSwingAmount, float ageInTicks,
                           float netHeadYaw, float headPitch) {
@@ -211,17 +222,22 @@ public class WyrmModel extends HierarchicalModel<AbstractWyrmEntity> {
         float gait = limbSwing * (rig.drake() ? 0.45F : 0.55F);
         float stride = Mth.cos(gait) * limbSwingAmount;
         float[] f = rig.fold();
+        // the menace loom half-opens the folded wings (a mantle of membrane), the arms stay planted
+        float loom = smooth(loomBlend(e, ageInTicks)) * fold;
+        float wingFold = fold * (1F - 0.4F * loom);
         for (Wing w : new Wing[]{left, right}) {
             float s = w.side;
             // fold layout: arm, arm2, forearm, fore2, hand (xyz each), thumb x; fitted for the left wing
             ModelPart[] bones = w.bones;
             for (int b = 0; b < bones.length; b++) {
-                bones[b].xRot += f[b * 3] * fold;
-                bones[b].yRot += s * f[b * 3 + 1] * fold;
-                bones[b].zRot += s * f[b * 3 + 2] * fold;
+                // the arm itself keeps its planted fold; the bones past the elbow open up
+                float bf = b < 2 ? fold : wingFold;
+                bones[b].xRot += f[b * 3] * bf;
+                bones[b].yRot += s * f[b * 3 + 1] * bf;
+                bones[b].zRot += s * f[b * 3 + 2] * bf;
             }
             w.thumb.xRot += f[15] * fold;
-            for (int k = 0; k < w.fingers.length; k++) w.fingers[k].yRot += s * rig.foldFingers()[k] * fold;
+            for (int k = 0; k < w.fingers.length; k++) w.fingers[k].yRot += s * rig.foldFingers()[k] * wingFold;
 
             // the beat rolls out along the arm as a wave, each bone a little behind the one before
             w.arm.zRot += s * (Mth.sin(p) + 0.25F) * flapAmp * 0.8F;
@@ -251,7 +267,7 @@ public class WyrmModel extends HierarchicalModel<AbstractWyrmEntity> {
                 float beat = Mth.cos(p - pn.out() * 0.5F) * flapAmp * (0.15F + 0.2F * pn.out());
                 float fill = (0.08F + 0.1F * pn.out()) + flare * 0.3F + aPull * 0.08F + aGust * 0.06F * pn.out();
                 pn.inner().xRot += fill * open + beat - fold * 0.05F;
-                pn.inner().zScale = 1F - fold * FOLDED_MEMBRANE_SHRINK;
+                pn.inner().zScale = 1F - wingFold * FOLDED_MEMBRANE_SHRINK;
                 pn.edge().xRot += Mth.sin(ageInTicks * (1.3F + 0.8F * aGust) + pn.index() * 1.7F)
                         * (0.04F + 0.04F * aGust + 0.05F * flare) * open
                         + Mth.cos(p - pn.out() * 0.5F - 0.6F) * flapAmp * 0.2F;
@@ -344,6 +360,39 @@ public class WyrmModel extends HierarchicalModel<AbstractWyrmEntity> {
                 float t = (i + 1) / (float) tail.length;
                 tail[i].yRot -= Mth.sin(g - 1.2F - i * 0.55F) * (0.08F + 0.1F * t) * move * cs;
                 tail[i].xRot += 0.05F * cs;                          // laid along the surface
+            }
+        }
+
+        // ---- the menace loom (DESIGN §32j, owner reference 2026-12-21): reared up over the threat on the
+        // planted wing-arms (wyverns) or front legs (drakes), wings mantled, neck high and curled down at the
+        // threat like a hook, jaws open with a tremble, slow side-to-side weave, tail raised and lashing.
+        if (loom > 0.001F) {
+            float weave = Mth.sin(ageInTicks * 0.16F + e.getId()) * loom;
+            body.xRot -= (rig.drake() ? 0.22F : 0.38F) * loom;
+            body.y -= (rig.drake() ? 1.2F : 2.4F) * loom;
+            for (int i = 0; i < neck.length; i++) {
+                float t = i / (float) Math.max(1, neck.length - 1);
+                neck[i].xRot -= (0.42F - 0.6F * t) * loom;            // base rises, tip hooks down
+                neck[i].yRot += weave * 0.09F;
+            }
+            head.xRot += 0.35F * loom;
+            head.zRot -= weave * 0.08F;
+            jaw.xRot += (0.38F + Mth.sin(ageInTicks * 1.9F) * 0.035F) * loom;
+            for (Wing w : new Wing[]{left, right}) {
+                w.arm.yRot += w.side * 0.18F * loom;                   // shoulders wide
+                w.hand.zRot -= w.side * 0.35F * loom;                  // membrane hood raised
+                w.thumb.xRot -= 0.3F * loom;                           // claws flexed into the ground
+            }
+            if (rig.drake()) {
+                leftFront.thigh().xRot -= 0.3F * loom;
+                rightFront.thigh().xRot -= 0.3F * loom;
+            }
+            leftLeg.thigh().xRot += 0.25F * loom;                     // hind legs braced under the rear
+            rightLeg.thigh().xRot += 0.25F * loom;
+            for (int i = 0; i < tail.length; i++) {
+                float t = (i + 1) / (float) tail.length;
+                tail[i].xRot -= 0.1F * loom * (1F - t);
+                tail[i].yRot += Mth.sin(ageInTicks * 0.35F - i * 0.7F) * 0.09F * t * loom;
             }
         }
 

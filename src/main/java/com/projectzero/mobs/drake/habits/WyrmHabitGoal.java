@@ -54,6 +54,9 @@ public final class WyrmHabitGoal extends Goal {
     private @Nullable BlockPos pendingStartlePos = null;
     private long ownerLastSeenTick = -1L;
     private boolean pendingPlayBow = false;
+    private @Nullable Entity pendingLoom = null;
+    private int loomCooldown = 0;
+    private int loomScan = 0;
 
     public WyrmHabitGoal(AbstractWyrmEntity wyrm) {
         this.wyrm = wyrm;
@@ -64,6 +67,17 @@ public final class WyrmHabitGoal extends Goal {
     public void triggerStartle(BlockPos sourcePos) {
         if (wyrm.isVehicle() || wyrm.getTarget() != null) return;
         this.pendingStartlePos = sourcePos.immutable();
+    }
+
+    /**
+     * Queues the menace loom ({@link WyrmHabit#THREAT_LOOM}) at {@code threat}. Returns false when the wyrm
+     * cannot loom now (ridden, tamed, sitting, already fighting), so the caller attacks without a warning.
+     */
+    public boolean triggerLoom(Entity threat) {
+        if (wyrm.isVehicle() || wyrm.isTamed() || wyrm.isSitting() || wyrm.getTarget() != null) return false;
+        if (active == WyrmHabit.THREAT_LOOM && ticksLeft > 0) return true;
+        pendingLoom = threat;
+        return true;
     }
 
     /** Triggers {@link WyrmHabit#PURR} immediately when the owner sneaks and touches with empty hand. */
@@ -103,6 +117,22 @@ public final class WyrmHabitGoal extends Goal {
         if (wyrm.habit() == WyrmHabit.TRUST_BOW) return false;
 
         updateOwnerAbsenceTracking();
+        if (loomCooldown > 0) loomCooldown--;
+
+        // 0. Reactive: the menace loom, queued by the attack check or seen here (an armed or sprinting
+        //    player close to a wild adult).
+        if (pendingLoom == null && wyrm.isWildAdult() && loomCooldown <= 0 && ++loomScan >= 20) {
+            loomScan = 0;
+            pendingLoom = findLoomThreat();
+        }
+        if (pendingLoom != null) {
+            Entity threat = pendingLoom;
+            pendingLoom = null;
+            if (threat.isAlive() && wyrm.onGround()) {
+                startLoom(threat);
+                return true;
+            }
+        }
 
         // 1. Reactive: STARTLE from loud nearby event.
         if (pendingStartlePos != null) {
@@ -149,6 +179,7 @@ public final class WyrmHabitGoal extends Goal {
     public boolean canContinueToUse() {
         if (wyrm.isVehicle() || wyrm.getTarget() != null || wyrm.isSitting()) return false;
         if (active == WyrmHabit.NONE || ticksLeft <= 0) return false;
+        if (pendingLoom != null && active != WyrmHabit.THREAT_LOOM) return false;   // a threat cuts any idle habit short
         if (active == WyrmHabit.CHASE_LIGHT && findOwnerLightSpot() == null) return false;
         return true;
     }
@@ -188,6 +219,7 @@ public final class WyrmHabitGoal extends Goal {
             case BACK_SCRATCH -> tickBackScratch(elapsed);
             case EMBER_SIT -> tickEmberSit();
             case STORM_DANCE -> tickStormDance(elapsed);
+            case THREAT_LOOM -> tickLoom(elapsed);
             default -> {}
         }
     }
@@ -211,6 +243,49 @@ public final class WyrmHabitGoal extends Goal {
         this.targetEntity = ent;
         this.targetPos = pos.equals(BlockPos.ZERO) ? null : pos.immutable();
         wyrm.startHabit(habit, duration, ent != null ? ent.getId() : -1, pos);
+    }
+
+    private void startLoom(Entity threat) {
+        loomCooldown = WyrmRules.LOOM_COOLDOWN_TICKS;
+        startSpecific(WyrmHabit.THREAT_LOOM, WyrmRules.LOOM_TICKS, threat, BlockPos.ZERO);
+        wyrm.getNavigation().stop();
+    }
+
+    /** Nearest visible survival player inside the loom range who is sprinting or holding a weapon. */
+    private @Nullable Player findLoomThreat() {
+        Player best = null;
+        double bestSq = WyrmRules.LOOM_RANGE * WyrmRules.LOOM_RANGE;
+        for (Player p : wyrm.level().getEntitiesOfClass(Player.class,
+                wyrm.getBoundingBox().inflate(WyrmRules.LOOM_RANGE),
+                p -> p.isAlive() && !p.isCreative() && !p.isSpectator())) {
+            if (!p.isSprinting() && !com.projectzero.mobs.drake.WyrmTrust.isHoldingWeapon(p.getMainHandItem())) continue;
+            double d = wyrm.distanceToSqr(p);
+            if (d < bestSq && wyrm.hasLineOfSight(p)) {
+                best = p;
+                bestSq = d;
+            }
+        }
+        return best;
+    }
+
+    /** Rear up and hold still, glaring at the threat; a low growl as it rises and a hiss at the top. */
+    private void tickLoom(int elapsed) {
+        wyrm.getNavigation().stop();
+        if (targetEntity == null || !targetEntity.isAlive()) {
+            ticksLeft = Math.min(ticksLeft, 8);
+            return;
+        }
+        wyrm.getLookControl().setLookAt(targetEntity, 30.0F, 30.0F);
+        if (!(wyrm.level() instanceof ServerLevel sl)) return;
+        float pitch = 0.55F + 0.35F / Math.max(0.5F, wyrm.getScale());
+        if (elapsed == 2) {
+            sl.playSound(null, wyrm.blockPosition(), SoundEvents.ENDER_DRAGON_GROWL, SoundSource.HOSTILE, 0.8F, pitch);
+        } else if (elapsed == 16) {
+            sl.playSound(null, wyrm.blockPosition(), SoundEvents.CAT_HISS, SoundSource.HOSTILE, 1.4F, pitch * 0.6F);
+            Vec3 mouth = wyrm.position().add(wyrm.getLookAngle().scale(wyrm.getBbWidth() * 0.9))
+                    .add(0, wyrm.getBbHeight() * 1.1, 0);
+            sl.sendParticles(ParticleTypes.SMOKE, mouth.x, mouth.y, mouth.z, 8, 0.25, 0.15, 0.25, 0.02);
+        }
     }
 
     // ---- Habit behaviors ----

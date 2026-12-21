@@ -184,6 +184,16 @@ public final class WyrmRules {
     // ---- Habits (Task 4) ----
     public static final int HABIT_COOLDOWN_MIN_TICKS = 600;   // 30 s
     public static final int HABIT_COOLDOWN_MAX_TICKS = 1800;  // 90 s
+
+    // ---- Menace loom (DESIGN §32j): the threat display before a wild adult attacks
+    /** How long the loom lasts; matches WyrmHabit.THREAT_LOOM's default (2.5 s: time to read it and back off). */
+    public static final int LOOM_TICKS = 50;
+    /** A loomed-at player stays "warned" this long; come back inside it and the wyrm attacks without a second loom. */
+    public static final int LOOM_WARNING_MEMORY_TICKS = 600;   // 30 s
+    /** Passive kinds also loom at a player who comes this close armed or sprinting (they never attack for it). */
+    public static final double LOOM_RANGE = 10.0;
+    /** Shortest gap between two looms from the same wyrm. */
+    public static final int LOOM_COOLDOWN_TICKS = 400;          // 20 s
     public static final int PLAY_BOW_ABSENCE_TICKS = 6000;    // 5 minutes away
     public static final double STARTLE_RADIUS = 24.0;
 
