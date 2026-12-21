@@ -67,17 +67,18 @@ POSES = {
           fp=(0.15, 0.15, 0.05, 20, 25, -15), j=(0.60, 0.90, 0.25)),
     ],
     # Light 3: a deep lunge thrust. Sword pulled back to the hip, then the whole body drives the point out.
+    # Thrust keys lock the arm out at shoulder height with the wrist cocked (wrist=), see the rapier note.
     "SWORD_LUNGE": [
         K(0.12, (0.65, 0.30, 0.20), (-0.80, -0.30, -0.15), body=0.70, lean=-6, pitch=-0.05, rleg=0.45, lleg=-0.15,
           fp=(0.05, -0.05, 0.35, 0, 0, 0), j=(1.30, 0.90, 0.45)),
         K(0.30, (0.75, 0.35, 0.20), (-0.85, -0.30, -0.15), body=0.80, lean=-8, pitch=-0.08, rleg=0.50, lleg=-0.18,
           fp=(0.05, -0.05, 0.40, 0, 0, 0), j=(1.40, 0.90, 0.60)),
-        K(0.40, (-0.35, -0.05, 0.0), BACK, body=-0.55, lean=20, pitch=0.15, rleg=0.75, lleg=-0.90,
-          fp=(0.0, 0.0, -0.50, 0, 0, 0), j=(0.0, 0.50, 0.90)),
-        K(0.62, (-0.30, -0.05, 0.0), BACK, body=-0.50, lean=18, pitch=0.12, rleg=0.70, lleg=-0.85,
-          fp=(0.0, 0.0, -0.48, 0, 0, 0), j=(0.0, 0.50, 0.85)),
-        K(0.88, (-0.30, -0.10, 0.0), GUARD, body=-0.15, lean=5, pitch=0.04, rleg=0.25, lleg=-0.30,
-          fp=(0.0, 0.0, -0.20, 0, 0, 0), j=(0.30, 0.90, 0.35)),
+        K(0.40, (-1.50, -0.05, 0.0), BACK, body=-0.55, lean=20, pitch=0.15, rleg=0.75, lleg=-0.90,
+          fp=(0.0, 0.05, -0.50, -50, 0, 0), j=(0.0, 0.50, 0.90), wrist=1.40),
+        K(0.62, (-1.45, -0.05, 0.0), BACK, body=-0.50, lean=18, pitch=0.12, rleg=0.70, lleg=-0.85,
+          fp=(0.0, 0.05, -0.48, -48, 0, 0), j=(0.0, 0.50, 0.85), wrist=1.40),
+        K(0.88, (-0.60, -0.10, 0.0), GUARD, body=-0.15, lean=5, pitch=0.04, rleg=0.25, lleg=-0.30,
+          fp=(0.0, 0.0, -0.20, -15, 0, 0), j=(0.30, 0.90, 0.35), wrist=0.60),
     ],
     # Heavy: one-handed overhead chop. Rise onto the toes with the blade straight up, then drop the body with it.
     "SWORD_OVERHEAD": [
@@ -252,72 +253,77 @@ POSES = {
     ],
 
     # ------------------------------------------------------------------ rapier (side-on, point first)
+    # The sword arm leads every rapier move: en garde it is half out in front with the point up at the
+    # opponent's eyes, and every thrust locks it out at shoulder height with the wrist cocked so the blade
+    # runs on from the arm (wrist=). Owner playtest 2026-12-21: the first set kept the fist at the hip with
+    # the blade square to the forearm, so from behind the rapier hid end-on behind the body and the moves
+    # read as the raised empty off hand doing the work.
     # Light 1: the lunge. En garde side-on with the off hand up behind; the back leg straightens and the
     # front foot shoots forward, the arm extends before the body follows.
     "RAPIER_LUNGE": [
-        K(0.10, (0.25, 0.20, 0.10), FENCE, body=0.85, lean=-2, pitch=0.0, rleg=0.40, lleg=-0.20,
-          fp=(0.05, -0.05, 0.25, 0, 0, 0), j=(0.90, 1.40, 0.55)),
-        K(0.24, (0.35, 0.25, 0.10), FENCE, body=0.90, lean=-4, pitch=-0.03, rleg=0.45, lleg=-0.22,
-          fp=(0.05, -0.05, 0.30, 0, 0, 0), j=(1.10, 1.40, 0.65)),
-        K(0.34, (-0.30, -0.10, 0.0), (0.45, 0.30, -0.50), body=0.55, lean=22, pitch=0.12, rleg=-0.95, lleg=0.85,
-          fp=(0.0, 0.0, -0.55, 0, 0, 0), j=(0.0, 0.20, 1.00)),
-        K(0.58, (-0.28, -0.10, 0.0), (0.45, 0.30, -0.50), body=0.55, lean=20, pitch=0.10, rleg=-0.90, lleg=0.80,
-          fp=(0.0, 0.0, -0.52, 0, 0, 0), j=(0.0, 0.20, 0.95)),
-        K(0.88, (0.15, 0.15, 0.10), FENCE, body=0.85, lean=0, pitch=0.0, rleg=0.30, lleg=-0.15,
-          fp=(0.05, -0.05, 0.15, 0, 0, 0), j=(0.80, 1.40, 0.45)),
+        K(0.10, (-0.95, 0.25, 0.10), FENCE, body=0.85, lean=-2, pitch=0.0, rleg=0.40, lleg=-0.20,
+          fp=(0.05, -0.05, 0.25, -10, 0, 0), j=(0.80, 1.40, 0.55), wrist=0.85),
+        K(0.24, (-0.85, 0.30, 0.10), FENCE, body=0.90, lean=-4, pitch=-0.03, rleg=0.45, lleg=-0.22,
+          fp=(0.05, -0.05, 0.30, -5, 0, 0), j=(0.95, 1.40, 0.65), wrist=0.80),
+        K(0.34, (-1.55, -0.10, 0.0), (0.45, 0.30, -0.50), body=0.55, lean=22, pitch=0.12, rleg=-0.95, lleg=0.85,
+          fp=(0.0, 0.05, -0.55, -50, 0, 0), j=(0.0, 0.20, 1.00), wrist=1.40),
+        K(0.58, (-1.50, -0.10, 0.0), (0.45, 0.30, -0.50), body=0.55, lean=20, pitch=0.10, rleg=-0.90, lleg=0.80,
+          fp=(0.0, 0.05, -0.52, -48, 0, 0), j=(0.0, 0.20, 0.95), wrist=1.40),
+        K(0.88, (-0.90, 0.20, 0.10), FENCE, body=0.85, lean=0, pitch=0.0, rleg=0.30, lleg=-0.15,
+          fp=(0.05, -0.05, 0.15, -10, 0, 0), j=(0.80, 1.40, 0.45), wrist=0.85),
     ],
     # Light 2: double touch. Two short extensions, the second a little lower, without stepping out of guard.
     "RAPIER_DOUBLE": [
-        K(0.08, (0.25, 0.20, 0.10), FENCE, body=0.85, lean=0, rleg=0.30, lleg=-0.20,
-          fp=(0.05, -0.05, 0.25, 0, 0, 0), j=(0.90, 1.40, 0.50)),
-        K(0.22, (-0.40, -0.05, 0.0), FENCE, body=0.70, lean=12, rleg=-0.30, lleg=0.30,
-          fp=(0.0, 0.0, -0.45, 0, 0, 0), j=(0.0, 1.40, 0.60)),
-        K(0.40, (0.30, 0.20, 0.10), FENCE, body=0.85, lean=2, rleg=0.25, lleg=-0.20,
-          fp=(0.05, -0.05, 0.25, 0, 0, 0), j=(1.00, 1.40, 0.55)),
-        K(0.56, (-0.20, -0.10, 0.0), FENCE, body=0.70, lean=15, pitch=0.08, rleg=-0.40, lleg=0.40,
-          fp=(0.0, -0.05, -0.50, -5, 0, 0), j=(0.0, 1.40, 0.70)),
-        K(0.88, (0.15, 0.15, 0.10), FENCE, body=0.85, lean=1, rleg=0.25, lleg=-0.15,
-          fp=(0.05, -0.05, 0.15, 0, 0, 0), j=(0.80, 1.40, 0.45)),
+        K(0.08, (-0.95, 0.25, 0.10), FENCE, body=0.85, lean=0, rleg=0.30, lleg=-0.20,
+          fp=(0.05, -0.05, 0.25, -10, 0, 0), j=(0.80, 1.40, 0.50), wrist=0.85),
+        K(0.22, (-1.50, -0.05, 0.0), FENCE, body=0.70, lean=12, rleg=-0.30, lleg=0.30,
+          fp=(0.0, 0.05, -0.45, -45, 0, 0), j=(0.0, 1.40, 0.60), wrist=1.40),
+        K(0.40, (-0.95, 0.25, 0.10), FENCE, body=0.85, lean=2, rleg=0.25, lleg=-0.20,
+          fp=(0.05, -0.05, 0.25, -10, 0, 0), j=(0.85, 1.40, 0.55), wrist=0.85),
+        K(0.56, (-1.30, -0.10, 0.0), FENCE, body=0.70, lean=15, pitch=0.08, rleg=-0.40, lleg=0.40,
+          fp=(0.0, -0.05, -0.50, -55, 0, 0), j=(0.0, 1.40, 0.70), wrist=1.40),
+        K(0.88, (-0.90, 0.20, 0.10), FENCE, body=0.85, lean=1, rleg=0.25, lleg=-0.15,
+          fp=(0.05, -0.05, 0.15, -10, 0, 0), j=(0.80, 1.40, 0.45), wrist=0.85),
     ],
     # Light 3: a wrist flick cut, high outside to low inside; small arm, fast blade.
     "RAPIER_FLICK": [
         K(0.10, (-1.55, 0.70, 0.45), FENCE, body=0.70, lean=0, rleg=0.30, lleg=-0.20,
-          fp=(0.30, 0.20, 0.05, 30, 55, -40), j=(0.40, 1.40, 0.45)),
+          fp=(0.30, 0.20, 0.05, 30, 55, -40), j=(0.40, 1.40, 0.45), wrist=0.30),
         K(0.24, (-1.70, 0.80, 0.50), FENCE, body=0.80, lean=-2, rleg=0.32, lleg=-0.20,
-          fp=(0.32, 0.25, 0.05, 35, 60, -40), j=(0.50, 1.40, 0.50)),
-        K(0.32, (-0.40, -0.60, 0.10), FENCE, body=0.30, lean=9, pitch=0.10, rleg=-0.30, lleg=0.25,
-          fp=(-0.25, -0.30, -0.10, -45, -55, 40), j=(0.05, 1.40, 0.55)),
-        K(0.52, (-0.30, -0.75, 0.10), FENCE, body=0.20, lean=9, pitch=0.10, rleg=-0.30, lleg=0.25,
-          fp=(-0.30, -0.35, -0.05, -55, -60, 40), j=(0.05, 1.40, 0.55)),
-        K(0.88, (0.15, 0.15, 0.10), FENCE, body=0.85, lean=1, rleg=0.25, lleg=-0.15,
-          fp=(0.05, -0.05, 0.15, 0, 0, 0), j=(0.80, 1.40, 0.45)),
+          fp=(0.32, 0.25, 0.05, 35, 60, -40), j=(0.50, 1.40, 0.50), wrist=0.30),
+        K(0.32, (-1.10, -0.60, 0.10), FENCE, body=0.30, lean=9, pitch=0.10, rleg=-0.30, lleg=0.25,
+          fp=(-0.25, -0.30, -0.10, -45, -55, 40), j=(0.05, 1.40, 0.55), wrist=0.80),
+        K(0.52, (-1.00, -0.75, 0.10), FENCE, body=0.20, lean=9, pitch=0.10, rleg=-0.30, lleg=0.25,
+          fp=(-0.30, -0.35, -0.05, -55, -60, 40), j=(0.05, 1.40, 0.55), wrist=0.80),
+        K(0.88, (-0.90, 0.20, 0.10), FENCE, body=0.85, lean=1, rleg=0.25, lleg=-0.15,
+          fp=(0.05, -0.05, 0.15, -10, 0, 0), j=(0.80, 1.40, 0.45), wrist=0.85),
     ],
     # Heavy: rising thrust. Drop low under the guard, then drive the point up and forward from the knees.
     "RAPIER_RISING": [
-        K(0.12, (0.70, 0.25, 0.10), (-0.60, -0.30, -0.30), body=0.80, lean=14, pitch=0.30, rleg=0.75, lleg=-0.45,
-          fp=(0.05, -0.15, 0.30, -20, 0, 0), j=(1.00, 1.00, 1.35)),
-        K(0.32, (0.80, 0.30, 0.10), (-0.60, -0.30, -0.30), body=0.85, lean=16, pitch=0.34, rleg=0.80, lleg=-0.50,
-          fp=(0.05, -0.15, 0.35, -20, 0, 0), j=(1.10, 1.00, 1.50)),
-        K(0.42, (-0.95, -0.10, 0.0), FENCE, body=0.40, lean=8, pitch=-0.10, rleg=-0.70, lleg=0.60,
-          fp=(0.0, 0.10, -0.50, 25, 0, 0), j=(0.0, 1.40, 0.60)),
-        K(0.66, (-1.00, -0.10, 0.0), FENCE, body=0.40, lean=6, pitch=-0.12, rleg=-0.65, lleg=0.55,
-          fp=(0.0, 0.10, -0.48, 28, 0, 0), j=(0.0, 1.40, 0.55)),
-        K(0.90, (0.15, 0.15, 0.10), FENCE, body=0.85, lean=1, rleg=0.25, lleg=-0.15,
-          fp=(0.05, -0.05, 0.15, 0, 0, 0), j=(0.80, 1.40, 0.45)),
+        K(0.12, (-0.45, 0.25, 0.10), (-0.60, -0.30, -0.30), body=0.80, lean=14, pitch=0.30, rleg=0.75, lleg=-0.45,
+          fp=(0.05, -0.15, 0.30, -20, 0, 0), j=(0.60, 1.00, 1.35), wrist=0.90),
+        K(0.32, (-0.40, 0.30, 0.10), (-0.60, -0.30, -0.30), body=0.85, lean=16, pitch=0.34, rleg=0.80, lleg=-0.50,
+          fp=(0.05, -0.15, 0.35, -20, 0, 0), j=(0.65, 1.00, 1.50), wrist=0.90),
+        K(0.42, (-2.05, -0.10, 0.0), FENCE, body=0.40, lean=8, pitch=-0.10, rleg=-0.70, lleg=0.60,
+          fp=(0.0, 0.10, -0.50, -25, 0, 0), j=(0.0, 1.40, 0.60), wrist=1.35),
+        K(0.66, (-2.10, -0.10, 0.0), FENCE, body=0.40, lean=6, pitch=-0.12, rleg=-0.65, lleg=0.55,
+          fp=(0.0, 0.10, -0.48, -22, 0, 0), j=(0.0, 1.40, 0.55), wrist=1.35),
+        K(0.90, (-0.90, 0.20, 0.10), FENCE, body=0.85, lean=1, rleg=0.25, lleg=-0.15,
+          fp=(0.05, -0.05, 0.15, -10, 0, 0), j=(0.80, 1.40, 0.45), wrist=0.85),
     ],
     # Charged: fleche. Off-balance on purpose: the body falls forward, the back leg passes the front one and
     # the arm is locked out the whole way (the step carries the run).
     "RAPIER_FLECHE": [
-        K(0.10, (0.30, 0.20, 0.10), FENCE, body=0.90, lean=4, rleg=0.45, lleg=-0.25,
-          fp=(0.05, -0.05, 0.25, 0, 0, 0), j=(1.00, 1.40, 0.80)),
-        K(0.28, (0.35, 0.25, 0.10), FENCE, body=0.95, lean=8, pitch=0.08, rleg=0.55, lleg=-0.30,
-          fp=(0.05, -0.05, 0.30, 0, 0, 0), j=(1.10, 1.40, 1.00)),
-        K(0.38, (-0.25, -0.10, 0.0), (0.70, 0.40, -0.30), body=0.40, lean=30, pitch=0.20, rleg=0.60, lleg=-0.95,
-          fp=(0.0, 0.0, -0.58, 0, 0, 0), j=(0.0, 0.20, 0.70)),
-        K(0.62, (-0.25, -0.10, 0.0), (0.70, 0.40, -0.30), body=0.40, lean=28, pitch=0.18, rleg=-0.95, lleg=0.65,
-          fp=(0.0, 0.0, -0.58, 0, 0, 0), j=(0.0, 0.20, 0.70)),
-        K(0.90, (0.15, 0.15, 0.10), FENCE, body=0.85, lean=2, rleg=0.25, lleg=-0.15,
-          fp=(0.05, -0.05, 0.15, 0, 0, 0), j=(0.80, 1.40, 0.45)),
+        K(0.10, (-0.95, 0.25, 0.10), FENCE, body=0.90, lean=4, rleg=0.45, lleg=-0.25,
+          fp=(0.05, -0.05, 0.25, -10, 0, 0), j=(0.85, 1.40, 0.80), wrist=0.85),
+        K(0.28, (-0.90, 0.30, 0.10), FENCE, body=0.95, lean=8, pitch=0.08, rleg=0.55, lleg=-0.30,
+          fp=(0.05, -0.05, 0.30, -5, 0, 0), j=(0.95, 1.40, 1.00), wrist=0.80),
+        K(0.38, (-1.50, -0.10, 0.0), (0.70, 0.40, -0.30), body=0.40, lean=30, pitch=0.20, rleg=0.60, lleg=-0.95,
+          fp=(0.0, 0.05, -0.58, -50, 0, 0), j=(0.0, 0.20, 0.70), wrist=1.40),
+        K(0.62, (-1.50, -0.10, 0.0), (0.70, 0.40, -0.30), body=0.40, lean=28, pitch=0.18, rleg=-0.95, lleg=0.65,
+          fp=(0.0, 0.05, -0.58, -50, 0, 0), j=(0.0, 0.20, 0.70), wrist=1.40),
+        K(0.90, (-0.90, 0.20, 0.10), FENCE, body=0.85, lean=2, rleg=0.25, lleg=-0.15,
+          fp=(0.05, -0.05, 0.15, -10, 0, 0), j=(0.80, 1.40, 0.45), wrist=0.85),
     ],
 
     # ------------------------------------------------------------------ spear (two hands on the haft)
@@ -643,6 +649,8 @@ def main():
     body = ["    // ---- Per-weapon movesets (owner playtest 2026-12-14). Generated by tools/anim/weapon_poses.py. ----"]
     body += [sp.java(n, k) for n, k in POSES.items()]
     (out / "PlayerPoses_weapons.java.txt").write_text("\n".join(body) + "\n")
+    wr = [w for w in (sp.java_wrists(n, k) for n, k in POSES.items()) if w]
+    (out / "PlayerPoses_weapons_wrists.java.txt").write_text("\n".join(wr) + "\n")
     (out / "PlayerPoses_weapons_joints.java.txt").write_text(
         "\n".join(sp.java_joints(n, k) for n, k in POSES.items()) + "\n")
     print("wrote", out)

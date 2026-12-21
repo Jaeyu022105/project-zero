@@ -7476,3 +7476,9 @@ Owner playtest 2026-12-21: world creation took very long; the station sat in a c
 2. The four interior floor themes are still `TODO(claude-art)`.
 
 ---
+
+### Session Log — 2026-12-21 (Claude: rapier attacks showed an empty hand)
+
+- **Cause:** Minecraft holds an item square to the forearm (arm down = blade forward). The rapier set (and the sword lunge) was solved for "blade forward", so every thrust kept the fist at the hip with the point aimed straight ahead. From the F5 camera the blade sat end-on behind the body, and the raised off hand was the only thing moving, so it read as attacking with an empty hand. The item model itself was fine.
+- **Fix:** a main-hand wrist cock. `PlayerPoses.wrists(...)` / `sampleWrist` (per key, radians) and `AnimatedPlayerModel.translateToHand` tips the held item toward the forearm about the fist, so a locked-out arm carries the blade on in line. `tools/anim/souls_poses.py` `K(..., wrist=)` + `java_wrists`, previews draw it. All five rapier moves rebuilt in `tools/anim/weapon_poses.py`: the sword arm leads (en garde half-extended, thrusts locked out at shoulder height, wrist 1.4); first-person thrust keys tip the blade toward the crosshair (fp pitch about -50). `SWORD_LUNGE` thrust keys got the same treatment. Spear (two hands at the hip) and the low dagger stab are left as they were on purpose.
+- **Check in game:** F5 with an iron rapier: lunge, double touch, flick, rising thrust (heavy), fleche (charged); the blade should run on from the extended arm. Also the longsword's lunge.

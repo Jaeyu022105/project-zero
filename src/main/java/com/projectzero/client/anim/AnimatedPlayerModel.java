@@ -28,6 +28,9 @@ import net.minecraft.world.phys.BlockHitResult;
 public class AnimatedPlayerModel extends PlayerModel<AbstractClientPlayer> {
     private static final float POSE_EXAGGERATION = 1.12F;
     private Joints.Angles joints = Joints.Angles.ZERO;
+    /** Main-hand wrist cock this frame, radians (PlayerPoses.sampleWrist), and which arm holds the main hand. */
+    private float mainWrist = 0F;
+    private boolean mainLeft = false;
 
     public AnimatedPlayerModel(ModelPart root, boolean slim) {
         super(root, slim);
@@ -38,6 +41,7 @@ public class AnimatedPlayerModel extends PlayerModel<AbstractClientPlayer> {
                           float netHeadYaw, float headPitch) {
         super.setupAnim(player, limbSwing, limbSwingAmount, ageInTicks, netHeadYaw, headPitch);
         // The first-person arm calls this with all zeros: keep it plain and straight, or it flies off.
+        mainWrist = 0F;
         if (ageInTicks == 0F && limbSwing == 0F && limbSwingAmount == 0F) {
             joints = Joints.Angles.ZERO;
             applyJoints();
@@ -256,6 +260,8 @@ public class AnimatedPlayerModel extends PlayerModel<AbstractClientPlayer> {
         float rk = Mth.lerp(w, joints.rightKnee(), Math.max(joints.rightKnee(), j[2] * 1.08F));
         float lk = Mth.lerp(w, joints.leftKnee(), Math.max(joints.leftKnee(), j[2] * 1.08F));
         joints = left ? new Joints.Angles(offElbow, mainElbow, rk, lk) : new Joints.Angles(mainElbow, offElbow, rk, lk);
+        mainWrist = PlayerPoses.sampleWrist(keys, t) * w;
+        mainLeft = left;
     }
 
     private void applyJoints() {
@@ -277,7 +283,18 @@ public class AnimatedPlayerModel extends PlayerModel<AbstractClientPlayer> {
     @Override
     public void translateToHand(HumanoidArm side, com.mojang.blaze3d.vertex.PoseStack pose) {
         super.translateToHand(side, pose);
-        Joints.rotateLower(side == HumanoidArm.LEFT ? leftArm : rightArm, pose);
+        ModelPart arm = side == HumanoidArm.LEFT ? leftArm : rightArm;
+        Joints.rotateLower(arm, pose);
+        // Thrusts cock the wrist so the blade runs on from the arm instead of sitting square to the forearm
+        // (owner playtest 2026-12-21: rapier lunges hid the blade end-on at the hip). Pivot: the fist,
+        // 5.5 px down the forearm and 1 px in front, as in tools/anim/souls_poses.py.
+        if (mainWrist != 0F && (side == HumanoidArm.LEFT) == mainLeft) {
+            ModelPart lower = Joints.lower(arm);
+            float hx = lower.x / 16F, hy = (lower.y + 5.5F) / 16F, hz = (lower.z - 1F) / 16F;
+            pose.translate(hx, hy, hz);
+            pose.mulPose(com.mojang.math.Axis.XP.rotation(mainWrist));
+            pose.translate(-hx, -hy, -hz);
+        }
     }
 
     /**

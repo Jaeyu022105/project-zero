@@ -31,8 +31,12 @@ EX = 1.12          # AnimatedPlayerModel.POSE_EXAGGERATION
 LEAN_MUL = 1.15    # AnimatedPlayerModel.animLean
 
 
-def K(t, r, l, body=0.0, lean=0.0, pitch=0.0, rleg=0.0, lleg=0.0, fp=(0, 0, 0, 0, 0, 0), j=(0.0, 0.0, 0.0)):
-    return dict(t=t, r=r, l=l, body=body, lean=lean, pitch=pitch, rleg=rleg, lleg=lleg, fp=fp, j=j)
+def K(t, r, l, body=0.0, lean=0.0, pitch=0.0, rleg=0.0, lleg=0.0, fp=(0, 0, 0, 0, 0, 0), j=(0.0, 0.0, 0.0),
+      wrist=0.0):
+    """wrist: radians the main hand cocks the held item toward the forearm (AnimatedPlayerModel.translateToHand).
+    0 is Minecraft's fist grip (blade square to the forearm); ~1.4 lines the blade up with an extended arm,
+    which a thrust needs or the point ends at the hip, hidden behind the body."""
+    return dict(t=t, r=r, l=l, body=body, lean=lean, pitch=pitch, rleg=rleg, lleg=lleg, fp=fp, j=j, wrist=wrist)
 
 
 # ----------------------------------------------------------------------------- the poses
@@ -331,6 +335,7 @@ def pose_dict(s, t, keys, anim):
         "left_leg": {"rot": (s["lleg"] * EX * w, 0, 0)},
         "right_leg_lower": {"rot": (kn, 0, 0)},
         "left_leg_lower": {"rot": (kn, 0, 0)},
+        "weapon": {"rot": (-0.20 + s.get("wrist", 0.0) * w, 0.0, 0.0)},
     }
     lean = math.radians(s["lean"] * LEAN_MUL * w)
     yaw = 0.0
@@ -424,6 +429,13 @@ def java(name, keys):
 def java_joints(name, keys):
     vals = ", ".join(jf(x) for k in keys for x in k["j"])
     return f"        joints({name}, {vals});"
+
+
+def java_wrists(name, keys):
+    if not any(k.get("wrist", 0.0) for k in keys):
+        return None
+    vals = ", ".join(jf(k.get("wrist", 0.0)) for k in keys)
+    return f"        wrists({name}, {vals});"
 
 
 # ----------------------------------------------------------------------------- two-handed grip

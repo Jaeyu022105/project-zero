@@ -586,9 +586,9 @@ public final class PlayerPoses {
     public static final Key[] SWORD_LUNGE = {
             full(k(0.12F, 1.1F, -0.7F, 0.14F, -0.8F, -0.3F, -0.15F, 0.7F, -6F, 0.05F, -0.05F, 0.35F, 0, 0, 0), -0.05F, 0.45F, -0.15F),
             full(k(0.3F, 1.24F, -0.8F, 0.1F, -0.85F, -0.3F, -0.15F, 0.8F, -8F, 0.05F, -0.05F, 0.4F, 0, 0, 0), -0.08F, 0.5F, -0.18F),
-            full(k(0.4F, -0.19F, 0.38F, -0.35F, 0.55F, 0.25F, -0.35F, -0.55F, 20F, 0F, 0F, -0.5F, 0, 0, 0), 0.15F, 0.75F, -0.9F),
-            full(k(0.62F, -0.16F, 0.36F, -0.3F, 0.55F, 0.25F, -0.35F, -0.5F, 18F, 0F, 0F, -0.48F, 0, 0, 0), 0.12F, 0.7F, -0.85F),
-            full(k(0.88F, -0.05F, 0.24F, 0.14F, -0.95F, -0.35F, -0.15F, -0.15F, 5F, 0F, 0F, -0.2F, 0, 0, 0), 0.04F, 0.25F, -0.3F)};
+            full(k(0.4F, -1.42F, 0.35F, -0.41F, 0.55F, 0.25F, -0.35F, -0.55F, 20F, 0F, 0.05F, -0.5F, -50, 0, 0), 0.15F, 0.75F, -0.9F),
+            full(k(0.62F, -1.44F, 0.45F, -0.11F, 0.55F, 0.25F, -0.35F, -0.5F, 18F, 0F, 0.05F, -0.48F, -48, 0, 0), 0.12F, 0.7F, -0.85F),
+            full(k(0.88F, -0.56F, 0.24F, 0.14F, -0.95F, -0.35F, -0.15F, -0.15F, 5F, 0F, 0F, -0.2F, -15, 0, 0), 0.04F, 0.25F, -0.3F)};
     public static final Key[] SWORD_OVERHEAD = {
             full(k(0.12F, -2.95F, 0.15F, 0.15F, -0.4F, 0F, -0.4F, 0.15F, -10F, 0.1F, 0.45F, 0.2F, 65, 10, -10), -0.22F, 0.25F, -0.25F),
             full(k(0.36F, -3.15F, 0.15F, 0.15F, -0.3F, 0F, -0.45F, 0.2F, -13F, 0.1F, 0.5F, 0.25F, 70, 5, -5), -0.28F, 0.3F, -0.3F),
@@ -665,35 +665,35 @@ public final class PlayerPoses {
             full(k(0.8F, 0.7F, 0.24F, -0.22F, 0.2F, -0.4F, 0.15F, 0.2F, 8F, 0.1F, -0.3F, 0.1F, -70, 30, 10), 0.1F, 0.35F, -0.4F),
             full(k(0.96F, 0.86F, -2.1F, 0.46F, 0.2F, -0.55F, 0.2F, -0.3F, 3F, -0.25F, -0.35F, 0.3F, -80, -60, 40), 0.05F, 0.1F, -0.1F)};
     public static final Key[] RAPIER_LUNGE = {
-            full(k(0.1F, 0.34F, -0.63F, 0.5F, -2.35F, -0.4F, -0.55F, 0.85F, -2F, 0.05F, -0.05F, 0.25F, 0, 0, 0), 0F, 0.4F, -0.2F),
-            full(k(0.24F, 0.56F, -0.7F, 0.49F, -2.35F, -0.4F, -0.55F, 0.9F, -4F, 0.05F, -0.05F, 0.3F, 0, 0, 0), -0.03F, 0.45F, -0.22F),
-            full(k(0.34F, -0.26F, -0.49F, 0.11F, 0.45F, 0.3F, -0.5F, 0.55F, 22F, 0F, 0F, -0.55F, 0, 0, 0), 0.12F, -0.95F, 0.85F),
-            full(k(0.58F, -0.22F, -0.5F, 0.1F, 0.45F, 0.3F, -0.5F, 0.55F, 20F, 0F, 0F, -0.52F, 0, 0, 0), 0.1F, -0.9F, 0.8F),
-            full(k(0.88F, 0.19F, -0.65F, 0.4F, -2.35F, -0.4F, -0.55F, 0.85F, 0F, 0.05F, -0.05F, 0.15F, 0, 0, 0), 0F, 0.3F, -0.15F)};
+            full(k(0.1F, -0.54F, -0.68F, 0.39F, -2.35F, -0.4F, -0.55F, 0.85F, -2F, 0.05F, -0.05F, 0.25F, -10, 0, 0), 0F, 0.4F, -0.2F),
+            full(k(0.24F, -0.31F, -0.71F, 0.45F, -2.35F, -0.4F, -0.55F, 0.9F, -4F, 0.05F, -0.05F, 0.3F, -5, 0, 0), -0.03F, 0.45F, -0.22F),
+            full(k(0.34F, -1.51F, -0.49F, 0.11F, 0.45F, 0.3F, -0.5F, 0.55F, 22F, 0F, 0.05F, -0.55F, -50, 0, 0), 0.12F, -0.95F, 0.85F),
+            full(k(0.58F, -1.48F, -0.5F, 0.1F, 0.45F, 0.3F, -0.5F, 0.55F, 20F, 0F, 0.05F, -0.52F, -48, 0, 0), 0.1F, -0.9F, 0.8F),
+            full(k(0.88F, -0.5F, -0.57F, 0.58F, -2.35F, -0.4F, -0.55F, 0.85F, 0F, 0.05F, -0.05F, 0.15F, -10, 0, 0), 0F, 0.3F, -0.15F)};
     public static final Key[] RAPIER_DOUBLE = {
-            full(k(0.08F, 0.4F, -0.59F, 0.55F, -2.35F, -0.4F, -0.55F, 0.85F, 0F, 0.05F, -0.05F, 0.25F, 0, 0, 0), 0F, 0.3F, -0.2F),
-            full(k(0.22F, -0.08F, -0.61F, 0.26F, -2.35F, -0.4F, -0.55F, 0.7F, 12F, 0F, 0F, -0.45F, 0, 0, 0), 0F, -0.3F, 0.3F),
-            full(k(0.4F, 0.34F, -0.68F, 0.31F, -2.35F, -0.4F, -0.55F, 0.85F, 2F, 0.05F, -0.05F, 0.25F, 0, 0, 0), 0F, 0.25F, -0.2F),
-            full(k(0.56F, 0.12F, -0.69F, 0.06F, -2.35F, -0.4F, -0.55F, 0.7F, 15F, 0F, -0.05F, -0.5F, -5, 0, 0), 0.08F, -0.4F, 0.4F),
-            full(k(0.88F, 0.26F, -0.65F, 0.38F, -2.35F, -0.4F, -0.55F, 0.85F, 1F, 0.05F, -0.05F, 0.15F, 0, 0, 0), 0F, 0.25F, -0.15F)};
+            full(k(0.08F, -0.57F, -0.65F, 0.39F, -2.35F, -0.4F, -0.55F, 0.85F, 0F, 0.05F, -0.05F, 0.25F, -10, 0, 0), 0F, 0.3F, -0.2F),
+            full(k(0.22F, -1.33F, -0.65F, 0.15F, -2.35F, -0.4F, -0.55F, 0.7F, 12F, 0F, 0.05F, -0.45F, -45, 0, 0), 0F, -0.3F, 0.3F),
+            full(k(0.4F, -0.54F, -0.61F, 0.42F, -2.35F, -0.4F, -0.55F, 0.85F, 2F, 0.05F, -0.05F, 0.25F, -10, 0, 0), 0F, 0.25F, -0.2F),
+            full(k(0.56F, -1.16F, -0.69F, 0.06F, -2.35F, -0.4F, -0.55F, 0.7F, 15F, 0F, -0.05F, -0.5F, -55, 0, 0), 0.08F, -0.4F, 0.4F),
+            full(k(0.88F, -0.59F, -0.65F, 0.38F, -2.35F, -0.4F, -0.55F, 0.85F, 1F, 0.05F, -0.05F, 0.15F, -10, 0, 0), 0F, 0.25F, -0.15F)};
     public static final Key[] RAPIER_FLICK = {
-            full(k(0.1F, -0.69F, 0.21F, -0.15F, -2.35F, -0.4F, -0.55F, 0.7F, 0F, 0.3F, 0.2F, 0.05F, 30, 55, -40), 0F, 0.3F, -0.2F),
-            full(k(0.24F, -0.75F, 0.21F, -0.3F, -2.35F, -0.4F, -0.55F, 0.8F, -2F, 0.32F, 0.25F, 0.05F, 35, 60, -40), 0F, 0.32F, -0.2F),
-            full(k(0.32F, -0.01F, -0.72F, 0.46F, -2.35F, -0.4F, -0.55F, 0.3F, 9F, -0.25F, -0.3F, -0.1F, -45, -55, 40), 0.1F, -0.3F, 0.25F),
-            full(k(0.52F, 0.08F, -0.95F, 0.36F, -2.35F, -0.4F, -0.55F, 0.2F, 9F, -0.3F, -0.35F, -0.05F, -55, -60, 40), 0.1F, -0.3F, 0.25F),
-            full(k(0.88F, 0.26F, -0.65F, 0.38F, -2.35F, -0.4F, -0.55F, 0.85F, 1F, 0.05F, -0.05F, 0.15F, 0, 0, 0), 0F, 0.25F, -0.15F)};
+            full(k(0.1F, -1F, 0.16F, -0.21F, -2.35F, -0.4F, -0.55F, 0.7F, 0F, 0.3F, 0.2F, 0.05F, 30, 55, -40), 0F, 0.3F, -0.2F),
+            full(k(0.24F, -0.99F, 0.24F, -0.26F, -2.35F, -0.4F, -0.55F, 0.8F, -2F, 0.32F, 0.25F, 0.05F, 35, 60, -40), 0F, 0.32F, -0.2F),
+            full(k(0.32F, -0.75F, -0.73F, 0.5F, -2.35F, -0.4F, -0.55F, 0.3F, 9F, -0.25F, -0.3F, -0.1F, -45, -55, 40), 0.1F, -0.3F, 0.25F),
+            full(k(0.52F, -0.61F, -0.95F, 0.34F, -2.35F, -0.4F, -0.55F, 0.2F, 9F, -0.3F, -0.35F, -0.05F, -55, -60, 40), 0.1F, -0.3F, 0.25F),
+            full(k(0.88F, -0.59F, -0.65F, 0.38F, -2.35F, -0.4F, -0.55F, 0.85F, 1F, 0.05F, -0.05F, 0.15F, -10, 0, 0), 0F, 0.25F, -0.15F)};
     public static final Key[] RAPIER_RISING = {
-            full(k(0.12F, 1F, -0.78F, 0.17F, -0.6F, -0.3F, -0.3F, 0.8F, 14F, 0.05F, -0.15F, 0.3F, -20, 0, 0), 0.3F, 0.75F, -0.45F),
-            full(k(0.32F, 0.81F, -0.81F, 0.21F, -0.6F, -0.3F, -0.3F, 0.85F, 16F, 0.05F, -0.15F, 0.35F, -20, 0, 0), 0.34F, 0.8F, -0.5F),
-            full(k(0.42F, -0.49F, -0.4F, 0F, -2.35F, -0.4F, -0.55F, 0.4F, 8F, 0F, 0.1F, -0.5F, 25, 0, 0), -0.1F, -0.7F, 0.6F),
-            full(k(0.66F, -0.51F, -0.4F, 0F, -2.35F, -0.4F, -0.55F, 0.4F, 6F, 0F, 0.1F, -0.48F, 28, 0, 0), -0.12F, -0.65F, 0.55F),
-            full(k(0.9F, 0.26F, -0.65F, 0.38F, -2.35F, -0.4F, -0.55F, 0.85F, 1F, 0.05F, -0.05F, 0.15F, 0, 0, 0), 0F, 0.25F, -0.15F)};
+            full(k(0.12F, -0.12F, -0.78F, 0.17F, -0.6F, -0.3F, -0.3F, 0.8F, 14F, 0.05F, -0.15F, 0.3F, -20, 0, 0), 0.3F, 0.75F, -0.45F),
+            full(k(0.32F, -0.41F, -0.81F, 0.21F, -0.6F, -0.3F, -0.3F, 0.85F, 16F, 0.05F, -0.15F, 0.35F, -20, 0, 0), 0.34F, 0.8F, -0.5F),
+            full(k(0.42F, -1.65F, -0.18F, 0.25F, -2.35F, -0.4F, -0.55F, 0.4F, 8F, 0F, 0.1F, -0.5F, -25, 0, 0), -0.1F, -0.7F, 0.6F),
+            full(k(0.66F, -1.69F, -0.21F, 0.2F, -2.35F, -0.4F, -0.55F, 0.4F, 6F, 0F, 0.1F, -0.48F, -22, 0, 0), -0.12F, -0.65F, 0.55F),
+            full(k(0.9F, -0.59F, -0.65F, 0.38F, -2.35F, -0.4F, -0.55F, 0.85F, 1F, 0.05F, -0.05F, 0.15F, -10, 0, 0), 0F, 0.25F, -0.15F)};
     public static final Key[] RAPIER_FLECHE = {
-            full(k(0.1F, 0.44F, -0.56F, 0.61F, -2.35F, -0.4F, -0.55F, 0.9F, 4F, 0.05F, -0.05F, 0.25F, 0, 0, 0), 0F, 0.45F, -0.25F),
-            full(k(0.28F, 0.36F, -0.66F, 0.41F, -2.35F, -0.4F, -0.55F, 0.95F, 8F, 0.05F, -0.05F, 0.3F, 0, 0, 0), 0.08F, 0.55F, -0.3F),
-            full(k(0.38F, -0.36F, -0.18F, 0.3F, 0.7F, 0.4F, -0.3F, 0.4F, 30F, 0F, 0F, -0.58F, 0, 0, 0), 0.2F, 0.6F, -0.95F),
-            full(k(0.62F, -0.36F, -0.34F, 0.09F, 0.7F, 0.4F, -0.3F, 0.4F, 28F, 0F, 0F, -0.58F, 0, 0, 0), 0.18F, -0.95F, 0.65F),
-            full(k(0.9F, 0.15F, -0.65F, 0.36F, -2.35F, -0.4F, -0.55F, 0.85F, 2F, 0.05F, -0.05F, 0.15F, 0, 0, 0), 0F, 0.25F, -0.15F)};
+            full(k(0.1F, -0.57F, -0.65F, 0.43F, -2.35F, -0.4F, -0.55F, 0.9F, 4F, 0.05F, -0.05F, 0.25F, -10, 0, 0), 0F, 0.45F, -0.25F),
+            full(k(0.28F, -0.69F, -0.7F, 0.35F, -2.35F, -0.4F, -0.55F, 0.95F, 8F, 0.05F, -0.05F, 0.3F, -5, 0, 0), 0.08F, 0.55F, -0.3F),
+            full(k(0.38F, -1.61F, -0.18F, 0.3F, 0.7F, 0.4F, -0.3F, 0.4F, 30F, 0F, 0.05F, -0.58F, -50, 0, 0), 0.2F, 0.6F, -0.95F),
+            full(k(0.62F, -1.61F, -0.34F, 0.09F, 0.7F, 0.4F, -0.3F, 0.4F, 28F, 0F, 0.05F, -0.58F, -50, 0, 0), 0.18F, -0.95F, 0.65F),
+            full(k(0.9F, -0.6F, -0.64F, 0.39F, -2.35F, -0.4F, -0.55F, 0.85F, 2F, 0.05F, -0.05F, 0.15F, -10, 0, 0), 0F, 0.25F, -0.15F)};
     public static final Key[] SPEAR_THRUST = {
             full(k(0.12F, 0.98F, -0.74F, 0.1F, 0.7F, -1.11F, 0.6F, 0.75F, -4F, 0.05F, -0.05F, 0.35F, 0, 0, 0), 0F, 0.4F, -0.15F),
             full(k(0.3F, 1.15F, -0.85F, 0.11F, 0.76F, -1.11F, 0.63F, 0.85F, -6F, 0.05F, -0.05F, 0.4F, 0, 0, 0), -0.03F, 0.45F, -0.18F),
@@ -784,6 +784,8 @@ public final class PlayerPoses {
             full(k(0.88F, -0.45F, -0.4F, 0.15F, -1.35F, 0.55F, 0.05F, -0.3F, 5F, -0.15F, -0.2F, 0F, -20, -40, 20), 0.08F, 0.2F, -0.25F)};
 
     private static final java.util.Map<Key[], float[][]> JOINTS = new java.util.IdentityHashMap<>();
+    /** Main-hand wrist cock per key (see {@link #sampleWrist}); declared before the static block that fills it. */
+    private static final java.util.Map<Key[], float[]> WRISTS = new java.util.IdentityHashMap<>();
 
     static {
         joints(SWING, 1.0F, 0.6F, 0.15F, 0.15F, 0.6F, 0.2F, 0.2F, 0.6F, 0.2F);
@@ -894,7 +896,7 @@ public final class PlayerPoses {
         joints(SPEAR_SWEEP, 0.35F, 0F, 0.5F, 0.35F, 0F, 0.6F, 0.15F, 0F, 0.6F, 0.25F, 0F, 0.45F);
         joints(SWORD_CUT_DIAG, 0.6F, 1F, 0.3F, 0.8F, 1F, 0.4F, 0.05F, 0.5F, 0.7F, 0.05F, 0.5F, 0.75F, 0.3F, 0.9F, 0.3F);
         joints(SWORD_CUT_RISE, 0.05F, 0.9F, 0.6F, 0.05F, 0.9F, 0.7F, 0.25F, 0.5F, 0.4F, 0.55F, 0.5F, 0.45F, 0.6F, 0.9F, 0.25F);
-        joints(SWORD_LUNGE, 0.9F, 0.9F, 0.45F, 1F, 0.9F, 0.6F, 0F, 0.5F, 0.9F, 0F, 0.5F, 0.85F, 0.27F, 0.9F, 0.35F);
+        joints(SWORD_LUNGE, 0.9F, 0.9F, 0.45F, 1F, 0.9F, 0.6F, 0F, 0.5F, 0.9F, 0F, 0.5F, 0.85F, 0.3F, 0.9F, 0.35F);
         joints(SWORD_OVERHEAD, 0.6F, 0.6F, 0.2F, 0.9F, 0.6F, 0.25F, 0.05F, 0.4F, 1F, 0.05F, 0.4F, 0.95F, 0.3F, 0.9F, 0.4F);
         joints(SWORD_LEAP_CLEAVE, 0.4F, 0.9F, 1.2F, 0.4F, 0.9F, 1.4F, 0.7F, 0.5F, 1.3F, 0.05F, 0.4F, 1.4F, 0.05F, 0.4F, 1.35F, 0.3F, 0.9F, 0.45F);
         joints(BLADE_CUT_FLAT, 0F, 1F, 0.4F, 0F, 1F, 0.5F, 0F, 0.5F, 0.55F, 0F, 0.5F, 0.55F, 0.25F, 1F, 0.3F);
@@ -907,11 +909,17 @@ public final class PlayerPoses {
         joints(KATANA_RISE, 0.05F, 0F, 0.7F, 0.05F, 0F, 0.8F, 0.25F, 0F, 0.5F, 0.55F, 0F, 0.5F, 0.7F, 0F, 0.3F);
         joints(KATANA_OVERHEAD, 0.6F, 0F, 0.25F, 0.9F, 0F, 0.3F, 0.05F, 0F, 0.95F, 0.05F, 0F, 0.9F, 0.6F, 0F, 0.35F);
         joints(KATANA_FLASH, 0.48F, 0.8F, 1.4F, 0.47F, 0.8F, 1.55F, 0F, 0.3F, 1.2F, 0F, 0.3F, 1.15F, 0.16F, 0.8F, 0.6F, 0.5F, 0.8F, 0.25F);
-        joints(RAPIER_LUNGE, 0.5F, 1.4F, 0.55F, 0.7F, 1.4F, 0.65F, 0F, 0.2F, 1F, 0F, 0.2F, 0.95F, 0.4F, 1.4F, 0.45F);
-        joints(RAPIER_DOUBLE, 0.58F, 1.4F, 0.5F, 0F, 1.4F, 0.6F, 0.6F, 1.4F, 0.55F, 0.04F, 1.4F, 0.7F, 0.5F, 1.4F, 0.45F);
-        joints(RAPIER_FLICK, 0F, 1.4F, 0.45F, 0F, 1.4F, 0.5F, 0F, 1.4F, 0.55F, 0F, 1.4F, 0.55F, 0.5F, 1.4F, 0.45F);
-        joints(RAPIER_RISING, 0.93F, 1F, 1.35F, 0.77F, 1F, 1.5F, 0F, 1.4F, 0.6F, 0F, 1.4F, 0.55F, 0.5F, 1.4F, 0.45F);
-        joints(RAPIER_FLECHE, 0.65F, 1.4F, 0.8F, 0.7F, 1.4F, 1F, 0F, 0.2F, 0.7F, 0F, 0.2F, 0.7F, 0.4F, 1.4F, 0.45F);
+        joints(RAPIER_LUNGE, 0.4F, 1.4F, 0.55F, 0.55F, 1.4F, 0.65F, 0F, 0.2F, 1F, 0F, 0.2F, 0.95F, 0.43F, 1.4F, 0.45F);
+        joints(RAPIER_DOUBLE, 0.4F, 1.4F, 0.5F, 0F, 1.4F, 0.6F, 0.46F, 1.4F, 0.55F, 0F, 1.4F, 0.7F, 0.4F, 1.4F, 0.45F);
+        joints(RAPIER_FLICK, 0F, 1.4F, 0.45F, 0F, 1.4F, 0.5F, 0F, 1.4F, 0.55F, 0F, 1.4F, 0.55F, 0.4F, 1.4F, 0.45F);
+        joints(RAPIER_RISING, 0.6F, 1F, 1.35F, 0.34F, 1F, 1.5F, 0F, 1.4F, 0.6F, 0F, 1.4F, 0.55F, 0.4F, 1.4F, 0.45F);
+        joints(RAPIER_FLECHE, 0.45F, 1.4F, 0.8F, 0.37F, 1.4F, 1F, 0F, 0.2F, 0.7F, 0F, 0.2F, 0.7F, 0.4F, 1.4F, 0.45F);
+        wrists(SWORD_LUNGE, 0F, 0F, 1.4F, 1.4F, 0.6F);
+        wrists(RAPIER_LUNGE, 0.85F, 0.8F, 1.4F, 1.4F, 0.85F);
+        wrists(RAPIER_DOUBLE, 0.85F, 1.4F, 0.85F, 1.4F, 0.85F);
+        wrists(RAPIER_FLICK, 0.3F, 0.3F, 0.8F, 0.8F, 0.85F);
+        wrists(RAPIER_RISING, 0.9F, 0.9F, 1.35F, 1.35F, 0.85F);
+        wrists(RAPIER_FLECHE, 0.85F, 0.8F, 1.4F, 1.4F, 0.85F);
         joints(SPEAR_THRUST, 0.8F, 0F, 0.45F, 0.95F, 0F, 0.55F, 0F, 0F, 0.85F, 0.04F, 0F, 0.8F, 0.8F, 0F, 0.35F);
         joints(SPEAR_OVERHEAD, 0.8F, 0F, 0.35F, 0.9F, 0.02F, 0.45F, 0.05F, 0F, 1F, 0.05F, 0F, 0.95F, 0.8F, 0F, 0.4F);
         joints(SPEAR_DRIVE, 1F, 0F, 1F, 1.09F, 0F, 1.15F, 0F, 0F, 1F, 0F, 0F, 0.95F, 0.8F, 0F, 0.4F);
@@ -946,6 +954,32 @@ public final class PlayerPoses {
         float[][] rows = new float[keys.length][3];
         for (int i = 0; i < keys.length; i++) System.arraycopy(v, i * 3, rows[i], 0, 3);
         JOINTS.put(keys, rows);
+    }
+
+    /**
+     * Wrist cock per key, radians: the main hand tips the held item toward the forearm (see
+     * AnimatedPlayerModel.translateToHand). Minecraft holds items square to the forearm, so without it a
+     * thrust leaves the point at the hip; ~1.4 runs the blade on from a locked-out arm. Generated by
+     * tools/anim/weapon_poses.py ("wrist=" on a key).
+     */
+
+    private static void wrists(Key[] keys, float... v) {
+        WRISTS.put(keys, v);
+    }
+
+    /** Main-hand wrist cock at time t, eased between keys like {@link #sampleJoints}; 0 for poses without one. */
+    public static float sampleWrist(Key[] keys, float t) {
+        float[] rows = WRISTS.get(keys);
+        if (rows == null) return 0F;
+        if (t <= keys[0].t()) return rows[0];
+        for (int i = 0; i < keys.length - 1; i++) {
+            if (t <= keys[i + 1].t()) {
+                float f = (t - keys[i].t()) / (keys[i + 1].t() - keys[i].t());
+                f = 1F - (1F - f) * (1F - f) * (1F - f);
+                return Mth.lerp(f, rows[i], rows[i + 1]);
+            }
+        }
+        return rows[rows.length - 1];
     }
 
     /** {main elbow, off elbow, knees} at time t, eased between keys like {@link #sample}. */
