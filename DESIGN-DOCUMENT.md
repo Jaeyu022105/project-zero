@@ -2081,7 +2081,7 @@ Items marked **→ route** belong to work that already exists and are notes for 
 | 10 | A pale four-winged dragon's flight loop: a long front pair and a shorter rear pair beating out of step, spiked crest | **The Hailwing**, a four-winged drake kind | §26d dragon kinds | this section (32d) |
 | 11 | Image: a Minecraft gate tower built from an old winter painting: brick tower over a big arched gate, a ladder to a side door, a stepped-gable house beside it, a snow-covered market lean-to | **Painting to build** method, and a **Tier 2 gate tower** with a stepped-gable house | building skill (32h), Tier 2 walls | → route settlements |
 
-### 32b. Mace and shield moveset (clip 8)
+### 32b. Mace and shield moveset (clip 8) **[Built, code — 2026-12-21; poses/art still Claude's: `WeaponClass.MACE`, `WeaponClassRules`, `data/projectzero/movesets/mace.json`, `MoveSet.{shieldBashMove,afterRollMove}`, `MoveDef.{leap,shockRingRadius,riposteWindow}`, `ParryService.openRiposteWindow`, `DodgeService`/`ClientDodgeHandler` after-roll window]**
 Today a vanilla mace counts as a hammer (`WeaponClassRules`). A one-handed mace with a shield in the off hand gets its own class and `movesets/mace.json`, all moves in the five-phase format (§26a):
 - **Light chain (3):** short overhead chop, rising backhand, a wide flat crescent that sweeps the front 150°. Each hit does the hammer's guard-break poise.
 - **Heavy:** run-up leap into an overhead slam; ground dust ring and a small shock ring that staggers anything within 2 blocks. Uses the heavy hit recipe (§29b).
@@ -2093,7 +2093,7 @@ Today a vanilla mace counts as a hammer (`WeaponClassRules`). A one-handed mace 
 ### 32c. SpringChain (clip 5) **[Built 2026-12-21: `anim/SpringChain` (`Joint`, `Links`); wyrm neck and tail moved onto it with identical numbers]**
 `WyrmModel` already lags necks and tails through the entity's own spring links. Lift that into one client class, `client/anim/SpringChain`: a list of joints with `stiffness`, `damping` and `gravity`, driven by the parent bone each frame, settled each tick. Use it for wyrm necks and tails (replacing the inline maths), manes and whiskers of the Stormthread Serpent, the Hailwing's crest and rear wings, saddle straps and the new saddle banner (clip 9), player capes when we add them, and tree-top sway for giants. Numbers live in the rig (`WyrmRigs`), not the solver.
 
-### 32d. The Hailwing (clip 10)
+### 32d. The Hailwing (clip 10) **[Built, code — 2026-12-21; 4-wing rig/art still Claude's: `mobs/drake/HailwingDrakeEntity`, `WyrmKind.HAILWING`, `WyrmRules` flight tuning, `WyrmNestFeature`, `hailwing_drake_egg`, `hailwing_drake_spawns.json`]**
 A four-winged drake for the Crystal Tundra and Rimewatch heights. Front wings long and narrow, rear wings a third shorter; the rear pair beats about a quarter cycle behind the front, so it never stops lifting. Pale blue-grey hide, a split ice crest, frost breath in short puffs. In a glide all four lock flat. Built on `AbstractWyrmEntity` (§26d) with a 4-wing rig in `tools/mobs/wyrms.py`; inspiration follows the owner's How to Train Your Dragon rule (look, movement, habits), never a copy. Changes from the clip: different head and crest, different wing-finger count, our colours on the belly.
 
 ### 32e. Hollowpine Manor (clip 1)
@@ -2129,7 +2129,7 @@ Owner: the clip of a fiery wing-walking dragon towering over the player "is what
 - **Pose (`WyrmModel`):** body reared on the planted wing-arms (front legs on drakes), the wing bones past the elbow half open into a membrane mantle, neck rising at the base and hooking down at the tip, jaws open with a tremble, a slow side-to-side weave, hind legs braced, tail raised and lashing. A growl as it rises, a hiss and a puff of smoke at the top.
 - **Later:** the other habit poses (`WyrmHabit` TODOs: sniff, bask, preen, play bow, startle...) use the same blend pattern; a temperament stat for each wild wyrm (aggression, nerves) could scale how long it looms.
 
-## 33. The deep sea, the hydra and the mythic bestiary (owner idea 2026-12-21) **[Planned]**
+## 33. The deep sea, the hydra and the mythic bestiary (owner idea 2026-12-21) **[In progress — step 1 built (code), 2026-12-21; art/sounds still Claude's]**
 
 Owner, 2026-12-21: *"maybe we can take inspiration from subnautica for sea monsters and also add a hydra, and other mythological beast and chinese beast inspiration"*. Same day, the reference rule: *"you dont need to change colors or blocks or shapes just change a few details and for terrain none at all just make sure it adapts our biomes."*
 
@@ -2141,7 +2141,7 @@ Owner, 2026-12-21: *"maybe we can take inspiration from subnautica for sea monst
 
 **What already exists and stays** (this section builds on it, it doesn't repeat it): the Mire Hydra row (§22d, expanded in 33d), the Coil Beneath the Bay (§22e), the Lanternwhale (§28c), sea gates (§9), Glimmerfin schools and the Brine Scuttler (§30), Ninelamp the lantern fox, the Moss-Shell Sleeper (black tortoise) and Hoarfang (white tiger) for Chinese myth, Varghast, Trimaw, Nithrak, Goldhide, Needlequeen, Saltgaze, Stormroc, the Rime Jarl, the harpies and the giants for the Norse and Greek ones. Dragons stay under the How to Train Your Dragon rule (§26d) and are not part of this section.
 
-### 33a. Sea zones (no terrain change)
+### 33a. Sea zones (no terrain change) **[Built, code — 2026-12-21: `sea/SeaZone`, `sea/SeaRules`, `sea/SeaEvents`, `sea/SeaGrab`, `sea/SeaLeviathanTracker`, `wave/base/WaveSwimmer`, `client/sea/SeaFog`, `sea/TideglassHelmItem`, `sea/GillrootDraughtItem`]**
 
 A helper, `sea/SeaZone.of(level, pos)`, names the zone of any water block from its biome and the **depth of water above it** (surface y minus the block's y) and the **distance to the seabed**. Mobs spawn by zone, the music and ambience change by zone, and the water fog thickens by zone. Thresholds live in `SeaRules`.
 
@@ -2162,7 +2162,7 @@ A helper, `sea/SeaZone.of(level, pos)`, names the zone of any water block from i
 5. **Boats are not safe.** A leviathan that grabs (Hollowcry) can take a boat: the boat breaks, the rider is dropped into the water, the boat drops as an item.
 6. **No terrain griefing.** Sea creatures never break blocks; anything that looks like it (a whirl of sand, a burst of coral) is particles.
 
-### 33b. Sea creatures
+### 33b. Sea creatures **[Built, code — first wave 2026-12-21: `sea/SeaEntities`, `sea/mobs/{Puffbell,Lanternray,SiltSnapper,Kelpwarden,Platehead,Lampsnuffer,Hollowcry,Moorback}Entity`, `client/sea/SeaPlaceholderRenderer`, `sea_wave_spawns.json`, `moorback_cache.json`; art/models/sounds still Claude's; Riftfin/Veilwyrm/Tidegrasp still planned]**
 
 Ranks are where each usually appears; the usual one-rank-higher rare variant applies. Kind **Aquatic** (weak Storm / resists Sun) unless the row says otherwise.
 
@@ -2191,7 +2191,7 @@ Ranks are where each usually appears; the usual one-rank-higher rare variant app
 
 The Veilwyrm makes swimming or boating to the edge of the continent a death wish at any level below the top of the continent's band. It does **not** block anything the player needs: other continents are reached by plane (§16i), and the Outer Deep holds only the Veilwyrm, its juveniles and rare wrecks. Open question for the owner: should killing an adult Veilwyrm be a continent milestone title?
 
-### 33d. The Mire Hydra, built out (§22d)
+### 33d. The Mire Hydra, built out (§22d) **[Built, code — 2026-12-21: `mobs/hydra/{HydraRules,HydraHeadPart,MireHydraEntity,HydraBrazierBlock,HydraCapstoneBlock,HydraEvents}`, `client/mob/HydraPlaceholderRenderer`, `worldgen/MireHydraTemple{Structure,Piece}`, `/pz lair test mire_hydra`; art/models/sounds still Claude's]**
 
 The hydra the owner asked for already has a slot: the **Sunken Ruins Marsh** biome lord, B rank, in a drowned temple. This is its full design. Working name **Vashra, the Mire Hydra**.
 
