@@ -1,0 +1,17 @@
+{
+  "parent": "projectzero:block/line_sign",
+  "display": {
+    "gui": {
+      "rotation": [
+        15,
+        200,
+        0
+      ],
+      "scale": [
+        0.8,
+        0.8,
+        0.8
+      ]
+    }
+  }
+}

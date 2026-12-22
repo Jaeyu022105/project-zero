@@ -99,6 +99,8 @@ public class AnimatedPlayerModel extends PlayerModel<AbstractClientPlayer> {
             joints = new Joints.Angles(joints.rightElbow(), joints.leftElbow(),
                     Math.max(joints.rightKnee(), hopKnee), Math.max(joints.leftKnee(), hopKnee));
         }
+        Joints.Angles cycling = com.projectzero.client.city.BicycleRiderPose.apply(this, player, partial);
+        if (cycling != null) joints = cycling;
         attachHips();
         copySkins();
         applyJoints();

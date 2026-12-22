@@ -1,0 +1,16 @@
+{
+  "offers": [
+    {
+      "item": "projectzero:rice_ball",
+      "price": 16
+    },
+    {
+      "item": "projectzero:melon_bread",
+      "price": 18
+    },
+    {
+      "item": "projectzero:rice_crackers",
+      "price": 10
+    }
+  ]
+}

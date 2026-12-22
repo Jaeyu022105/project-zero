@@ -40,7 +40,9 @@ public final class TownZones {
                 if (chunk == null) continue;
                 for (Structure s : chunk.getAllReferences().keySet()) {
                     if (s instanceof FrontierTownStructure || s instanceof CivilizationStructure
-                            || s instanceof LandmarkStructure) return true;
+                            || s instanceof LandmarkStructure
+                            || s instanceof com.projectzero.worldgen.ScaldingGateStructure
+                            || s instanceof com.projectzero.worldgen.GlassHollowStructure) return true;
                 }
             }
         }

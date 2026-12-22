@@ -1,0 +1,18 @@
+{
+  "structures": [
+    {
+      "structure": "projectzero:glass_hollow",
+      "weight": 1
+    }
+  ],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "spacing": 22,
+    "separation": 12,
+    "salt": 655038217,
+    "exclusion_zone": {
+      "other_set": "projectzero:frontier_town",
+      "chunk_count": 10
+    }
+  }
+}

@@ -162,12 +162,17 @@ public final class ClientModEvents {
         event.registerEntityRenderer(ModEntities.WYVERN_BOLT.get(), com.projectzero.client.mob.FlameBoltRenderer.wyvernFire());
         event.registerEntityRenderer(ModEntities.MONOLITH_GIANT.get(), com.projectzero.client.mob.MonolithGiantRenderer::new);
         event.registerEntityRenderer(ModEntities.RUINHORN.get(), com.projectzero.client.mob.RuinhornRenderer::new);
+        event.registerEntityRenderer(ModEntities.TRIMAW.get(), com.projectzero.client.mob.TrimawRenderer::new);
         event.registerEntityRenderer(ModEntities.VARGHAST.get(), com.projectzero.client.mob.VarghastRenderer::new);
+        event.registerEntityRenderer(ModEntities.NITHRAK.get(), com.projectzero.client.mob.NithrakRenderer::new);
+        event.registerEntityRenderer(ModEntities.GLASSWING.get(), com.projectzero.client.mob.GlasswingRenderer::new);
+        event.registerEntityRenderer(ModEntities.RAINMANE.get(), com.projectzero.client.mob.RainmaneRenderer::new);
         event.registerEntityRenderer(ModEntities.TRAINING_DUMMY.get(), com.projectzero.client.mob.TrainingDummyRenderer::new);
         event.registerEntityRenderer(ModEntities.YARD_MASTER.get(), com.projectzero.client.YardMasterRenderer::new);
         event.registerEntityRenderer(ModEntities.SKYRIDGE_COLOSSUS.get(), com.projectzero.client.mob.SkyridgeColossusRenderer::new);
         event.registerEntityRenderer(ModEntities.BRIARHOLD.get(), com.projectzero.client.mob.BriarholdRenderer::new);
         event.registerEntityRenderer(ModEntities.PROVING_SHADE.get(), com.projectzero.client.mob.ProvingShadeRenderer::new);
+        event.registerEntityRenderer(ModEntities.BICYCLE.get(), com.projectzero.client.city.BicycleRenderer::new);
         // Sea wave and Mire Hydra renderers: client/wave/WaveClient (small sea life) and client/sea/SeaGiantClient.
         event.registerBlockEntityRenderer(ModBlockEntities.GATE_PORTAL.get(), GateRiftRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.BOUNTY_BOARD.get(), BountyBoardRenderer::new);
@@ -267,8 +272,22 @@ public final class ClientModEvents {
                 com.projectzero.client.mob.DuskElfModel::createArcherLayer);
         event.registerLayerDefinition(com.projectzero.client.mob.RuinhornModel.LAYER,
                 com.projectzero.client.mob.RuinhornModel::createBodyLayer);
+        event.registerLayerDefinition(com.projectzero.client.mob.TrimawModel.LAYER,
+                com.projectzero.client.mob.TrimawModel::createBodyLayer);
         event.registerLayerDefinition(com.projectzero.client.mob.VarghastModel.LAYER,
                 com.projectzero.client.mob.VarghastModel::createBodyLayer);
+        event.registerLayerDefinition(com.projectzero.client.mob.NithrakRig.HEAD, com.projectzero.client.mob.NithrakRig::createHead);
+        event.registerLayerDefinition(com.projectzero.client.mob.NithrakRig.BODY0, com.projectzero.client.mob.NithrakRig::createBody0);
+        event.registerLayerDefinition(com.projectzero.client.mob.NithrakRig.BODY1, com.projectzero.client.mob.NithrakRig::createBody1);
+        event.registerLayerDefinition(com.projectzero.client.mob.NithrakRig.BODY2, com.projectzero.client.mob.NithrakRig::createBody2);
+        event.registerLayerDefinition(com.projectzero.client.mob.NithrakRig.CLAW, com.projectzero.client.mob.NithrakRig::createClaw);
+        event.registerLayerDefinition(com.projectzero.client.mob.NithrakRig.TAIL, com.projectzero.client.mob.NithrakRig::createTail);
+        event.registerLayerDefinition(com.projectzero.client.mob.GlasswingModel.LAYER, com.projectzero.client.mob.GlasswingModel::createBodyLayer);
+        event.registerLayerDefinition(com.projectzero.client.mob.RainmaneRig.HEAD, com.projectzero.client.mob.RainmaneRig::createHead);
+        event.registerLayerDefinition(com.projectzero.client.mob.RainmaneRig.BODY, com.projectzero.client.mob.RainmaneRig::createBody);
+        event.registerLayerDefinition(com.projectzero.client.mob.RainmaneRig.LEG, com.projectzero.client.mob.RainmaneRig::createLeg);
+        event.registerLayerDefinition(com.projectzero.client.mob.RainmaneRig.TAIL, com.projectzero.client.mob.RainmaneRig::createTail);
+        event.registerLayerDefinition(com.projectzero.client.mob.RainmaneRig.PEARL, com.projectzero.client.mob.RainmaneRig::createPearl);
         event.registerLayerDefinition(com.projectzero.client.mob.TrainingDummyModel.LAYER,
                 com.projectzero.client.mob.TrainingDummyModel::createBodyLayer);
         event.registerLayerDefinition(com.projectzero.client.mob.MonolithGiantModel.LAYER,

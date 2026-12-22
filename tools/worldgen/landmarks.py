@@ -16,6 +16,9 @@ Our own builds, inspired by (never copied from) the owner's 2026-12-18 reference
                   growths (jungle, broadleaf, conifer) so it suits the biome (idea: the owner's 2026-12-22 jungle clip;
                   ours has a bend, a boulder scramble you can walk down, a lit cave with a cache, and big rooted trees)
 
+  sunken_chapel, leaning_needle, cold_barrow
+                  the hidden ruins (DESIGN-DOCUMENT §9): small ruins of our own with a stair down to a sealed door
+
 Coordinates: x/z across the footprint, y = 0 is the first block above the ground (the ground is y = -1).
 Every cell that is never set keeps the world's block (Template.keep_all), so the build sits in real terrain.
 
@@ -1193,13 +1196,477 @@ def overgrow(t, seed, stones=("stone_bricks", "mossy_stone_bricks", "cracked_sto
                 t.set(a, y - k, c, vine(OPP_FACE[f]))
 
 
+# ======================================================================== 5. hidden ruins
+def crypt_shell(t, x0, y0, z0, x1, y1, z1, body, rnd, thick=2):
+    """Solid mass round a room, so no cave, water or gravel ever shows inside it."""
+    for x in range(x0 - thick, x1 + thick + 1):
+        for y in range(y0 - thick, y1 + thick + 1):
+            for z in range(z0 - thick, z1 + thick + 1):
+                if y > -2 or t.get(x, y, z) is not None:
+                    continue
+                t.set(x, y, z, pick(rnd, body))
+    t.box(x0, y0, z0, x1, y1, z1, AIR)
+
+
+def seal_door(t, cx, fy, z, look, frame, dark, glow, trim_stairs):
+    """The sealed door: a carved seal in a tall stepped frame on the wall at `z`, facing `look` (north or south)."""
+    s = -1 if look == "north" else 1          # toward the room
+    for dx in range(-4, 5):
+        for y in range(0, 7):
+            t.set(cx + dx, fy + y, z, dark)
+    for dx in (-4, 4):                         # posts, proud of the wall
+        for y in range(0, 6):
+            t.set(cx + dx, fy + y, z + s, frame)
+    for dx in range(-4, 5):                    # lintel, stepped in toward the middle
+        t.set(cx + dx, fy + 6, z + s, frame)
+    for dx, f in ((-3, "west"), (3, "east")):
+        t.set(cx + dx, fy + 5, z + s, stairs(trim_stairs, f, half="top"))
+    for dx in (-2, 2):                         # the two glowing seams of the shut leaves
+        for y in (1, 3):
+            t.set(cx + dx, fy + y, z, glow)
+    for dx, y in ((-1, 0), (0, 0), (1, 0), (-1, 1), (1, 1), (-1, 2), (0, 2), (1, 2), (0, 4)):
+        t.set(cx + dx, fy + y, z, frame)
+    t.set(cx, fy + 1, z, st("projectzero:hidden_seal", awakened="false", facing=look))
+    t.add_mark("seals", [cx, fy + 1, z])
+
+
+def sunken_chapel(seed=61):
+    """A roofless chapel; the stair behind its altar goes down to a crypt whose end wall is a sealed door."""
+    rnd = random.Random(seed)
+    W, D, YMIN = 25, 46, -17
+    c = W // 2
+    t = Template("sunken_chapel", W, D, YMIN, 17)
+    t.keep_all = True
+    body = [(8, B("stone_bricks")), (4, B("mossy_stone_bricks")), (3, B("cracked_stone_bricks")), (1, B("andesite"))]
+    deep = [(6, B("deepslate_bricks")), (3, B("cracked_deepslate_bricks")), (2, B("cobbled_deepslate")), (1, B("tuff_bricks"))]
+    paving = [(5, B("stone_bricks")), (4, B("mossy_stone_bricks")), (3, B("mossy_cobblestone")), (2, B("grass_block")), (1, B("moss_block"))]
+    HALF, ZN, ZS = 8, 12, 41          # nave half width, its north (apse) and south (front) ends
+
+    def inside(x, z):
+        """0 outside, 1 wall, 2 floor."""
+        dx = abs(x - c)
+        if ZN <= z <= ZS:
+            return 0 if dx > HALF else (1 if dx == HALF or z == ZS else 2)
+        r = math.hypot(dx, (z - ZN) * 0.95)
+        return 0 if z > ZN or r > HALF + 0.3 else (1 if r > HALF - 1.0 else 2)
+
+    # floor, and a skirt of broken paving round the walls
+    for x in range(W):
+        for z in range(D):
+            k = inside(x, z)
+            if k:
+                for y in range(-4, -1):
+                    t.set(x, y, z, B("cobblestone") if k == 1 else B("dirt"))
+                t.set(x, -1, z, pick(rnd, paving) if k == 2 else B("stone_bricks"))
+                for y in range(0, 17):
+                    t.set(x, y, z, AIR)
+
+    # walls: tall by the front gable and the apse, broken down along the east side
+    for x in range(W):
+        for z in range(D):
+            if inside(x, z) != 1:
+                continue
+            side = x - c
+            top = 9 + 2.4 * noise2(x, z, seed, 5)
+            if z == ZS:
+                top = 15 - abs(side) * 0.9 + (0 if side < 3 else -3.5 * (side - 2) * 0.6)
+            elif side > 0 and z >= ZN:
+                top = 3.5 + 4 * noise2(x, z, seed + 1, 6) + (4 if (z - ZN) % 7 < 2 else 0)
+            top = int(max(1, min(16, top)))
+            bay = (z - ZN) % 7
+            for y in range(0, top + 1):
+                window = ZN <= z < ZS and abs(side) == HALF and bay in (3, 4) and 2 <= y <= 7
+                if window and y == 7:
+                    t.set(x, y, z, stairs("stone_brick", "south" if bay == 4 else "north", half="top"))
+                    continue
+                if window:
+                    if y == 2:
+                        t.set(x, y, z, slab("stone_brick"))
+                    continue
+                t.set(x, y, z, pick(rnd, body))
+            if ZN <= z < ZS and abs(side) == HALF and bay == 0:      # buttresses
+                bx = x + (1 if side > 0 else -1)
+                for y in range(-2, min(top, 7)):
+                    t.set(bx, y, z, pick(rnd, body))
+                if top > 5:
+                    t.set(bx, min(top, 7), z, stairs("stone_brick", "west" if side > 0 else "east"))
+
+    # front: a doorway with a pointed head, and a round window with half its tracery left
+    for dx in range(-1, 2):
+        for y in range(0, 4 + (dx == 0)):
+            t.set(c + dx, y, ZS, AIR)
+    for dx, f in ((-1, "west"), (1, "east")):
+        t.set(c + dx, 4, ZS, stairs("stone_brick", f, half="top"))
+    for dx in (-2, 2):
+        for y in range(0, 5):
+            t.set(c + dx, y, ZS, B("chiseled_stone_bricks") if y in (0, 4) else B("polished_andesite"))
+    for dx in range(-2, 3):
+        for dy in range(-2, 3):
+            if math.hypot(dx, dy) < 2.3:
+                t.set(c + dx, 9 + dy, ZS, AIR)
+    t.set(c, 9, ZS, B("chiseled_stone_bricks"))
+    for dx, dy in ((-1, 0), (-2, 0), (0, 1), (0, 2), (0, -1), (0, -2)):
+        t.set(c + dx, 9 + dy, ZS, wall("stone_brick"))
+
+    # nave: two rows of columns, most of them snapped, one lying across the floor
+    for i, z in enumerate((17, 23, 29, 35)):
+        for sx in (-4, 4):
+            h = {(-4, 0): 8, (4, 0): 5, (-4, 1): 8, (4, 1): 1, (-4, 2): 3, (4, 2): 6, (-4, 3): 7, (4, 3): 2}[(sx, i)]
+            t.set(c + sx, 0, z, B("chiseled_stone_bricks"))
+            for y in range(1, h):
+                t.set(c + sx, y, z, B("polished_andesite"))
+            t.set(c + sx, h, z, B("chiseled_stone_bricks") if h > 7 else wall("andesite"))
+    for k in range(4):                           # the drum of the snapped column
+        t.set(c + 3 - k, 0, 24 + (k > 1), B("polished_andesite"))
+    # one roof truss still up on the tall pair, the others down in the nave
+    for dx in range(-3, 4):
+        t.set(c + dx, 8, 23, log("dark_oak", "x"))
+    for k in range(5):
+        t.set(c - 6 + k, k // 2, 31 + k // 3, log("dark_oak", "x"))
+    for k in range(4):
+        t.set(c + 1 + k, 0, 32, log("stripped_dark_oak", "x"))
+    # pews turned to sticks
+    for z in (26, 28, 34, 37):
+        for dx in (-3, -2, 2, 3):
+            if rnd.random() < 0.6:
+                t.set(c + dx, 0, z, stairs("dark_oak", "south"))
+
+    # altar on a two-step dais across the apse mouth; it hides the stair behind it
+    for dx in range(-5, 6):
+        for z in (13, 14, 15):
+            t.set(c + dx, 0, z, slab("stone_brick") if z == 15 else B("stone_bricks"))
+    for dx in (-1, 0, 1):
+        t.set(c + dx, 1, 13, B("chiseled_stone_bricks") if dx else B("polished_andesite"))
+    for dx in range(-3, 4):                      # what is left of the screen
+        for y in range(1, 5 - abs(dx) // 2 + (dx < 0)):
+            if abs(dx) > 1 or y > 2:
+                t.set(c + dx, y, 12, B("stone_bricks") if rnd.random() < 0.7 else B("cracked_stone_bricks"))
+    t.set(c, 3, 13, lantern())
+    t.set(c, 2, 13, wall("stone_brick"))
+
+    # the stair: opens in the apse floor at z = 6, runs south under the nave
+    FEET = -13
+    crypt_shell(t, c - 7, FEET, 20, c + 7, FEET + 7, 37, deep, rnd)
+    for k in range(13):
+        z, y = 6 + k, -1 - k
+        for dx in range(-3, 4):
+            for yy in range(max(YMIN, y - 2), min(-1, y + 7) + 1):
+                if abs(dx) == 3 or yy <= y or (yy >= y + 5 and z > 10):
+                    if yy < -1:
+                        t.set(c + dx, yy, z, pick(rnd, deep))
+        for dx in (-1, 0, 1):
+            for yy in range(y + 1, min(y + 5, 0) if z > 10 else 1):
+                t.set(c + dx, yy, z, AIR)
+            t.set(c + dx, y, z, stairs("deepslate_brick", "north"))
+        for dx in (-2, 2):
+            for yy in range(y + 1, min(y + 5, 0) if z > 10 else 0):
+                t.set(c + dx, yy, z, pick(rnd, deep))
+    for z in (19, 20):
+        for dx in (-1, 0, 1):
+            t.set(c + dx, FEET - 1, z, B("polished_deepslate"))
+            for y in range(4):
+                t.set(c + dx, FEET + y, z, AIR)
+    # a rubble kerb round the opening, so it reads as a cave-in rather than a door
+    for x, z, s in ((c - 2, 6, slab("cobblestone")), (c + 2, 7, B("mossy_cobblestone")), (c - 2, 8, B("cobblestone")),
+                    (c + 2, 9, slab("mossy_cobblestone")), (c, 5, slab("stone_brick")), (c + 1, 5, B("mossy_cobblestone"))):
+        t.set(x, 0, z, s)
+
+    # crypt: ribs on eight piers, tombs in the aisles, a run of worn floor to the door
+    fy = FEET
+    for x in range(c - 7, c + 8):
+        for z in range(20, 38):
+            mid = abs(x - c) <= 1
+            t.set(x, fy - 1, z, B("polished_deepslate") if mid else pick(rnd, [(5, B("deepslate_tiles")), (2, B("cracked_deepslate_tiles")), (1, B("cobbled_deepslate"))]))
+    for z in (22, 27, 32, 36):
+        for sx in (-4, 4):
+            for y in range(0, 8):
+                t.set(c + sx, fy + y, z, B("chiseled_deepslate") if y in (0, 5) else B("deepslate_bricks"))
+            for d, f in ((-1, "east"), (1, "west")):
+                t.set(c + sx + d, fy + 6, z, stairs("deepslate_brick", f, half="top"))
+                t.set(c + sx + d, fy + 7, z, B("deepslate_bricks"))
+        for dx in range(-3, 4):
+            t.set(c + dx, fy + 7, z, B("deepslate_bricks"))
+    for z in (24, 29, 34):
+        for sx in (-6, 6):
+            for d in (-1, 0, 1):
+                t.set(c + sx, fy, z + d, B("polished_deepslate"))
+                t.set(c + sx, fy + 1, z + d, slab("polished_deepslate"))
+            if rnd.random() < 0.5:                # a tomb someone opened
+                t.set(c + sx, fy + 1, z, AIR)
+                t.set(c + sx, fy, z, B("bone_block"))
+    for z in (22, 32):
+        for sx in (-3, 3):
+            t.set(c + sx, fy + 5, z, lantern(True, True))
+    for x, y, z in ((c - 7, fy + 5, 30), (c + 7, fy + 6, 26), (c + 6, fy + 7, 21), (c - 6, fy + 7, 35)):
+        t.set(x, y, z, B("cobweb"))
+    seal_door(t, c, fy, 38, "north", B("polished_deepslate"), B("deepslate_tiles"), B("crying_obsidian"), "polished_deepslate")
+    for sx in (-3, 3):
+        t.set(c + sx, fy, 36, st("soul_campfire", facing="north", lit="true", signal_fire="false", waterlogged="false"))
+    t.set(c - 6, fy, 21, st("chest", facing="south", type="single", waterlogged="false"))
+    t.add_mark("chests", [c - 6, fy, 21, "minecraft:chests/simple_dungeon"])
+
+    # nature takes the nave
+    for x in range(W):
+        for z in range(D):
+            if inside(x, z) == 2 and t.get(x, 0, z) == AIR and t.get(x, -1, z) in (B("grass_block"), B("moss_block")):
+                t.set(x, 0, z, B(rnd.choice(("short_grass", "fern", "short_grass", "moss_carpet", "oxeye_daisy"))))
+    small_tree(t, c + 6, 0, 28, rnd, trunk="oak", crown=("azalea", "flowering_azalea"), h=5, r=2.6)
+    t.set(c + 6, -1, 28, B("rooted_dirt"))
+    shrub(t, c - 6, 0, 20, rnd)
+    shrub(t, c + 5, 0, 38, rnd)
+    overgrow(t, seed)
+    return t
+
+
+def leaning_needle(seed=67):
+    """A dry court round a toppled obelisk; the plinth it stood on has split open over a spiral stair."""
+    rnd = random.Random(seed)
+    N, YMIN = 41, -18
+    c = N // 2
+    t = Template("leaning_needle", N, N, YMIN, 14)
+    t.keep_all = True
+    sand = [(6, B("cut_sandstone")), (4, B("sandstone")), (2, B("smooth_sandstone"))]
+    deep = [(6, B("cut_red_sandstone")), (4, B("red_sandstone")), (2, B("smooth_red_sandstone")), (1, B("terracotta"))]
+    R = 18.5
+    for x in range(N):
+        for z in range(N):
+            r = math.hypot(x - c, z - c)
+            if r > R:
+                continue
+            worn = noise2(x, z, seed, 5) + (r - 11) * 0.05
+            for y in range(-4, -1):
+                t.set(x, y, z, B("sandstone"))
+            t.set(x, -1, z, B("sand") if worn > 0.45 else pick(rnd, sand))
+            for y in range(0, 14):
+                t.set(x, y, z, AIR)
+            if worn > 0.6 and r < R - 1:
+                t.set(x, 0, z, B("sand") if worn > 0.95 else slab("sandstone"))
+    # ring of pillars, half of them stumps, some still carrying their lintel
+    n = 12
+    tops = {}
+    for i in range(n):
+        a = math.pi * 2 * i / n + 0.26
+        px, pz = c + round(math.cos(a) * 15.5), c + round(math.sin(a) * 15.5)
+        h = 7 if i in (0, 1, 5, 6, 7, 10) else rnd.choice((1, 2, 3, 4))
+        tops[i] = (px, pz, h)
+        for dx in (0, 1):
+            for dz in (0, 1):
+                for y in range(0, h):
+                    t.set(px + dx, y, pz + dz, B("chiseled_sandstone") if y in (0, 6) else B("cut_sandstone"))
+                if h < 7 and rnd.random() < 0.6:
+                    t.set(px + dx, h, pz + dz, slab("cut_sandstone"))
+    for i, j in ((0, 1), (5, 6), (6, 7)):
+        (x0, z0, _), (x1, z1, _) = tops[i], tops[j]
+        steps = max(abs(x1 - x0), abs(z1 - z0))
+        for k in range(steps + 1):
+            x, z = x0 + round((x1 - x0) * k / steps), z0 + round((z1 - z0) * k / steps)
+            for dx in (0, 1):
+                for dz in (0, 1):
+                    t.set(x + dx, 7, z + dz, pick(rnd, sand))
+                    t.set(x + dx, 8, z + dz, slab("sandstone"))
+    # the plinth: stepped, its south-east corner torn away
+    for y, half in ((0, 6), (1, 5), (2, 4)):
+        for x in range(c - half, c + half + 1):
+            for z in range(c - half, c + half + 1):
+                if (x - c) + (z - c) > 6 - y and rnd.random() < 0.85:
+                    continue
+                edge = max(abs(x - c), abs(z - c)) == half
+                t.set(x, y, z, B("chiseled_red_sandstone") if edge and (x + z) % 4 == 0 else B("cut_red_sandstone"))
+    # the obelisk's foot still stands; the shaft lies across the court in three lengths toward the west
+    for y in range(3, 8):
+        for dx in (-3, -2):
+            for dz in (-1, 0, 1):
+                if y < 6 or dz < 1 - (y - 6):
+                    t.set(c + dx, y, c + dz, B("cut_red_sandstone") if y != 5 else B("gold_block") if dz == 0 and dx == -3 else B("chiseled_red_sandstone"))
+    for x0, x1, half, dz in ((c - 12, c - 8, 1, 3), (c - 17, c - 13, 1, 5)):
+        for x in range(x0, x1):
+            for z in range(-half, half + 1):
+                for y in range(0, 3):
+                    if y < 2 or z == 0 or rnd.random() < 0.7:
+                        t.set(x, y, c + dz + z, B("chiseled_red_sandstone") if (x + y) % 5 == 0 else B("cut_red_sandstone"))
+    for k, x in enumerate((c - 18, c - 19)):     # the tip
+        t.set(x, 0, c + 6, B("cut_red_sandstone") if k == 0 else stairs("smooth_red_sandstone", "east"))
+    # spiral stair down through the split
+    FEET = -14
+    for y in range(YMIN, 3):
+        for x in range(c - 5, c + 6):
+            for z in range(c - 5, c + 6):
+                r = math.hypot(x - c, z - c)
+                if r <= 5.2 and y < -1:
+                    t.set(x, y, z, pick(rnd, deep))
+                if r <= 3.4 and y >= FEET:
+                    t.set(x, y, z, AIR)
+    seq = [(3, 0), (3, 1), (2, 2), (1, 3), (0, 3), (-1, 3), (-2, 2), (-3, 1), (-3, 0), (-3, -1), (-2, -2), (-1, -3), (0, -3), (1, -3), (2, -2), (3, -1)]
+    for y in range(FEET, 3):
+        t.set(c, y, c, B("chiseled_red_sandstone") if y % 4 == 0 else B("cut_red_sandstone"))
+    for x in range(c + 1, c + 7):                # the torn corner lies open at court level: the way in
+        for z in range(c + 1, c + 7):
+            for y in range(0, 3):
+                t.set(x, y, z, AIR)
+    for x, z, k in ((c + 6, c + 2, B("cut_red_sandstone")), (c + 2, c + 6, stairs("smooth_red_sandstone", "west")),
+                    (c + 6, c + 1, B("chiseled_red_sandstone")), (c + 7, c + 5, slab("cut_red_sandstone")), (c + 5, c + 8, slab("smooth_red_sandstone"))):
+        t.set(x, 0, z, k)
+    for k in range(-2 * FEET - 1):               # half a block a step: walkable without jumping
+        sx, sz = seq[(k + 2) % 16]               # the first tread is at the torn corner
+        h2 = -1 - k                              # height of the tread's top in half blocks
+        y = (h2 - 1) // 2
+        kind = slab("smooth_red_sandstone", "bottom" if h2 % 2 else "top")
+        for f in (1.0, 0.67, 0.34):
+            x, z = c + round(sx * f), c + round(sz * f)
+            if (x, z) != (c, c):
+                t.set(x, y, z, kind)
+    for x in range(c - 3, c + 4):
+        for z in range(c - 3, c + 4):
+            if math.hypot(x - c, z - c) <= 3.4:
+                t.set(x, FEET - 1, z, B("smooth_red_sandstone"))
+    # the chamber lies north of the shaft
+    z0, z1 = c - 19, c - 6
+    crypt_shell(t, c - 6, FEET, z0 + 3, c + 6, FEET + 6, z1, deep, rnd)
+    for x in range(c - 6, c + 7):
+        for z in range(z0 + 3, z1 + 1):
+            t.set(x, FEET - 1, z, B("chiseled_red_sandstone") if (abs(x - c) + z) % 6 == 0 else B("smooth_red_sandstone"))
+            if noise2(x, z, seed + 9, 3) > 0.45 and abs(x - c) > 2:
+                t.set(x, FEET, z, B("red_sand") if noise2(x, z, seed + 9, 3) > 0.75 else slab("red_sandstone"))
+    for z in range(z1 + 1, c - 2):               # doorway
+        for dx in (-1, 0, 1):
+            t.set(c + dx, FEET - 1, z, B("smooth_red_sandstone"))
+            for y in range(4):
+                t.set(c + dx, FEET + y, z, AIR)
+    for sx in (-4, 4):
+        for z in (z0 + 5, z0 + 9, z0 + 13):
+            for y in range(0, 7):
+                t.set(c + sx, FEET + y, z, B("chiseled_red_sandstone") if y in (0, 6) else B("cut_red_sandstone"))
+            t.set(c + sx - (1 if sx > 0 else -1), FEET + 4, z, stairs("smooth_red_sandstone", "east" if sx > 0 else "west", half="top"))
+            t.set(c + sx - (1 if sx > 0 else -1), FEET + 5, z, lantern(False, True))
+    seal_door(t, c, FEET, z0 + 2, "south", B("chiseled_red_sandstone"), B("cut_red_sandstone"), B("crying_obsidian"), "smooth_red_sandstone")
+    t.set(c + 5, FEET, z1 - 1, st("chest", facing="west", type="single", waterlogged="false"))
+    t.add_mark("chests", [c + 5, FEET, z1 - 1, "minecraft:chests/desert_pyramid"])
+    for _ in range(9):
+        x, z = c + rnd.randint(-14, 14), c + rnd.randint(-14, 14)
+        if t.get(x, 0, z) == AIR and t.get(x, -1, z) == B("sand"):
+            t.set(x, 0, z, B("dead_bush"))
+    return t
+
+
+def cold_barrow(seed=71):
+    """A turf barrow in a ring of standing stones; its passage slopes down to a corbelled chamber."""
+    rnd = random.Random(seed)
+    N, YMIN = 45, -11
+    c = N // 2
+    t = Template("cold_barrow", N, N, YMIN, 11)
+    t.keep_all = True
+    rock = [(6, B("cobbled_deepslate")), (4, B("tuff")), (2, B("andesite")), (1, B("mossy_cobblestone"))]
+    deep = [(5, B("tuff_bricks")), (4, B("cobbled_deepslate")), (3, B("deepslate_bricks")), (1, B("packed_ice"))]
+    MR, MH = 12.5, 6.4
+    FEET = -7
+
+    def mound(x, z):
+        r = math.hypot((x - c) * 1.05, (z - c) * 0.95) + 0.8 * noise2(x, z, seed, 5)
+        return MH * (1 - (r / MR) ** 2) if r < MR else 0.0
+
+    for x in range(N):
+        for z in range(N):
+            h = mound(x, z)
+            if h <= 0.3:
+                continue
+            top = int(round(h)) - 1
+            for y in range(-3, top + 1):
+                t.set(x, y, z, B("dirt"))
+            t.set(x, top, z, B("snow_block") if noise2(x, z, seed + 3, 4) > -0.2 else B("podzol"))
+            if noise2(x, z, seed + 3, 4) > 0.2:
+                t.set(x, top + 1, z, st("snow", layers=1 + hash3(x, z) % 3))
+    # kerb of boulders round the foot
+    for i in range(44):
+        a = math.pi * 2 * i / 44
+        x, z = c + round(math.cos(a) * 12.4), c + round(math.sin(a) * 13.2)
+        for y in range(-1, rnd.choice((0, 1, 1, 2))):
+            t.set(x, y, z, pick(rnd, rock))
+    # standing stones: tall, leaning, two down
+    for i in range(11):
+        a = math.pi * 2 * (i + 0.5) / 11 + 0.18
+        x, z = c + round(math.cos(a) * 19), c + round(math.sin(a) * 19)
+        if abs(x - c) < 4 and z > c:
+            continue
+        if i in (3, 8):                          # fallen
+            ox, oz = (1, 0) if i == 3 else (0, 1)
+            for k in range(5):
+                t.set(x + ox * k - ox * 2, 0, z + oz * k - oz * 2, pick(rnd, rock))
+            continue
+        h = rnd.randint(4, 7)
+        wide = (1, 0) if abs(math.sin(a)) > 0.7 else (0, 1)
+        for y in range(-2, h):
+            for k in (0, 1):
+                if y == h - 1 and k == 1:
+                    continue
+                lean = 1 if y > 4 and i % 3 == 0 else 0
+                t.set(x + wide[0] * k + lean * wide[1], y, z + wide[1] * k + lean * wide[0], pick(rnd, rock))
+        t.set(x + (0 if h <= 5 or i % 3 else wide[1]), h, z + (0 if h <= 5 or i % 3 else wide[0]), st("snow", layers=2))
+    # chamber: corbelled, each course stepping in
+    for y in range(YMIN + 1, FEET + 12):
+        for x in range(c - 10, c + 11):
+            for z in range(c - 10, c + 11):
+                r = math.hypot(x - c, z - c)
+                k = y - FEET
+                inner = 7.4 if k < 3 else 7.4 - (k - 2) * 0.95
+                if r <= inner + 2.2 and y < int(round(mound(x, z))) - 1 or (r <= 9.6 and y < FEET):
+                    t.set(x, y, z, pick(rnd, deep))
+                if k >= 0 and r <= inner and k < 9:
+                    t.set(x, y, z, AIR)
+                elif k == -1 and r <= 7.4:
+                    t.set(x, y, z, B("polished_tuff") if abs(x - c) <= 1 or 3.2 < r < 4.3 else B("cobbled_deepslate"))
+    # passage from the south: seven steps down under the foot of the mound
+    z_in = c + 14
+    for k in range(8):
+        z, y = z_in - k, max(-1 - k, FEET)
+        for dx in range(-2, 3):
+            for yy in range(y - 1, y + 6):
+                roof = yy >= y + 4 + (k % 3 != 0)
+                if yy > max(-1, int(round(mound(c + dx, z))) - 1) and k > 0:
+                    continue
+                if abs(dx) == 2 or yy <= y or (roof and k > 1):
+                    t.set(c + dx, yy, z, pick(rnd, deep if k > 3 else rock))
+                else:
+                    t.set(c + dx, yy, z, AIR)
+        for dx in (-1, 0, 1):
+            t.set(c + dx, y if k < 7 else FEET - 1, z, stairs("tuff_brick", "south") if k < 7 else B("polished_tuff"))
+            for q in range(1, 4):
+                t.set(c + dx, y + q if k < 7 else FEET + q - 1, z, AIR)
+    # trilithon mouth
+    for sx in (-2, 2):
+        for y in range(-1, 4):
+            t.set(c + sx, y, z_in, B("polished_tuff") if y == 3 else B("tuff"))
+            t.set(c + sx, y, z_in + 1, B("tuff") if y < 3 else AIR)
+    for dx in range(-3, 4):
+        t.set(c + dx, 4, z_in, B("cobbled_deepslate"))
+        t.set(c + dx, 5, z_in, st("snow", layers=2))
+    # inside: a ring of low slabs, bones, soul light, and the door in the north wall
+    for i in range(8):
+        a = math.pi * 2 * (i + 0.5) / 8
+        x, z = c + round(math.cos(a) * 5.6), c + round(math.sin(a) * 5.6)
+        for y in range(0, 3):
+            t.set(x, FEET + y, z, B("chiseled_tuff") if y == 2 else B("tuff_bricks"))
+        if i % 2 == 0:
+            t.set(x, FEET + 3, z, lantern(False, True))
+    seal_door(t, c, FEET, c - 7, "south", B("chiseled_tuff_bricks"), B("tuff_bricks"), B("crying_obsidian"), "tuff_brick")
+    t.box(c - 2, FEET, c - 5, c + 2, FEET + 3, c - 6, AIR)
+    t.set(c, FEET, c, B("bone_block"))
+    t.set(c, FEET + 1, c, st("candle", candles=4, lit="true", waterlogged="false"))
+    t.set(c - 6, FEET, c + 1, st("chest", facing="east", type="single", waterlogged="false"))
+    t.add_mark("chests", [c - 6, FEET, c + 1, "minecraft:chests/igloo_chest"])
+    return t
+
+
 # ======================================================================== main
 BUILDERS = {"tiered_hollow": tiered_hollow, "rimewatch": rimewatch, "broken_span": broken_span,
+            "sunken_chapel": sunken_chapel, "leaning_needle": leaning_needle, "cold_barrow": cold_barrow,
             **{"fernfall_gorge_" + g: (lambda g=g: fernfall_gorge(g)) for g in GROWTHS}}
 TITLES = {
     "tiered_hollow": "The Tiered Hollow: a sunken garden with a sealed gate stone",
     "rimewatch": "Rimewatch: a lookout on a frozen crag",
     "broken_span": "The Broken Span: a fallen arcade wall and gatehouse",
+    "sunken_chapel": "The Sunken Chapel: a hidden seal in the crypt under its altar",
+    "leaning_needle": "The Leaning Needle: a hidden seal under a fallen obelisk",
+    "cold_barrow": "The Cold Barrow: a hidden seal in a corbelled tomb",
     **{"fernfall_gorge_" + g: "Fernfall Gorge (" + g + "): a rope bridge, a cave and a waterfall" for g in GROWTHS},
 }
 

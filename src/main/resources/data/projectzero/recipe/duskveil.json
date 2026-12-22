@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "PPP",
+    "SWS",
+    " C "
+  ],
+  "key": {
+    "P": {
+      "item": "projectzero:dusk_edge"
+    },
+    "S": {
+      "item": "projectzero:dusk_cloth"
+    },
+    "W": {
+      "item": "projectzero:iron_katana"
+    },
+    "C": {
+      "item": "projectzero:monster_crystal_a"
+    }
+  },
+  "result": {
+    "id": "projectzero:duskveil",
+    "count": 1
+  }
+}

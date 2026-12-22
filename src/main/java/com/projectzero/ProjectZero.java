@@ -42,6 +42,7 @@ public final class ProjectZero {
         com.projectzero.registry.ModCity.init();
         com.projectzero.registry.ModSkyline.init();
         com.projectzero.registry.ModStreetscape.init();
+        com.projectzero.registry.ModTransit.init();
         com.projectzero.registry.ModFurniture.init();
         com.projectzero.registry.ModMaterials.init();
         ModBlocks.BLOCKS.register(modBus);

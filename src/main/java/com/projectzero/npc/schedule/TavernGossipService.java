@@ -28,7 +28,7 @@ import java.util.concurrent.ConcurrentHashMap;
 public final class TavernGossipService {
     private TavernGossipService() {}
 
-    private static final int FALLBACK_COUNT = 4;
+    private static final int FALLBACK_COUNT = 7;
     private static final Map<UUID, Integer> LAST_INDEX = new ConcurrentHashMap<>();
 
     public static void clearServerCaches() {

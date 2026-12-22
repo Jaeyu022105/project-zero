@@ -27,6 +27,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.PriorityQueue;
+import java.util.TreeSet;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -999,6 +1000,17 @@ public final class SettlementPlanner {
             }
         }
 
+        // 4d3b. Second-continent modern Tier 3-4 Terraced Districts (§34e, §36b): blocks of homes on a 4..14 block
+        //       slope step up in rows with a balustrade retaining wall between rows, 2-wide stair lanes beside uphill
+        //       streets with flat landings at every row, and flush footpaths to every door. Uses its own RNG so
+        //       kingdom cities and Continent 2 small towns never change.
+        Map<Long, Integer> terraceHeights = new HashMap<>();
+        if (modern && tierNum >= 3 && gridStreets.size() >= 6) {
+            planTerracedBlocks(sampler, gridStreets, lots, occupiedBoxes, tiles, mapOriginX, mapOriginZ, mapSize,
+                    gridOriginX, gridOriginZ, gridSize, step, heights, water, sqX, sqZ, effectiveRadius,
+                    tierNum, seed, terraceHeights);
+        }
+
         // 4d4. Tier 3-4 street frontage: walk both sides of every grid street and line it with buildings shoulder to
         //      shoulder, offices and shop rows near the centre, apartment blocks further out (§16j). In the Tier 4
         //      capital the centre is glass towers. In the kingdom: tenements, shop-houses, guild halls and row houses.
@@ -1642,12 +1654,298 @@ public final class SettlementPlanner {
                 mapOriginX, mapOriginZ, mapSize, tiles,
                 lots, farms, lampSpots, benchSpots, leisureSpots,
                 wellPos, noticePos, cartYardCenter,
-                bridges, bridgeLandings(sampler, bridges, tiles, mapOriginX, mapOriginZ, mapSize, lots), planted, plantedSpecies,
+                bridges, bridgeLandings(sampler, bridges, tiles, mapOriginX, mapOriginZ, mapSize, lots), terraceHeights, planted, plantedSpecies,
                 streetArches, plazaProps,
                 bestSqScore, hasWaterNearby, elapsedMs,
                 tier.continent(), modern
         );
         return plan;
+    }
+
+    // ------------------------------------------------------------------ modern terraced districts (§34e)
+
+    /**
+     * Plans terraced rows of modern townhomes on sloped grid blocks (slope 4..14 blocks across the block) in
+     * second-continent Tier 3–4 cities (§34e, §36b). Never runs for kingdom cities or Tier 1–2 towns.
+     */
+    private static void planTerracedBlocks(
+            TerrainSampler sampler, List<int[]> gridStreets,
+            List<SettlementPlan.BuildingLot> lots, List<int[]> occupied,
+            byte[] tiles, int mapOriginX, int mapOriginZ, int mapSize,
+            int gridOriginX, int gridOriginZ, int gridSize, int step,
+            int[] heights, boolean[] water,
+            int sqX, int sqZ, int effectiveRadius, int tierNum, long seed,
+            Map<Long, Integer> terraceHeights
+    ) {
+        TreeSet<Integer> xSet = new TreeSet<>(), zSet = new TreeSet<>();
+        for (int[] st : gridStreets) {
+            if (st[0] == 1) xSet.add(st[1]);
+            else zSet.add(st[1]);
+        }
+        List<Integer> xs = new ArrayList<>(xSet);
+        List<Integer> zs = new ArrayList<>(zSet);
+        RandomSource tRng = RandomSource.create(seed ^ 0x7E44ACE5L);
+        int cTotal = 0, cOcc = 0, cTile = 0, cSlope = 0, cAxis = 0, cStreet = 0, cFloor = 0, cWall = 0, cLane = 0, cPlaced = 0;
+
+        for (int ix = 0; ix < xs.size() - 1; ix++) {
+            int sx0 = xs.get(ix), sx1 = xs.get(ix + 1);
+            int gapX = sx1 - sx0;
+            if (gapX < 34 || gapX > 48) continue;
+            int bx0 = sx0 + 3, bx1 = sx1 - 3;
+
+            for (int iz = 0; iz < zs.size() - 1; iz++) {
+                int sz0 = zs.get(iz), sz1 = zs.get(iz + 1);
+                int gapZ = sz1 - sz0;
+                if (gapZ < 34 || gapZ > 48) continue;
+                int bz0 = sz0 + 3, bz1 = sz1 - 3;
+
+                int midX = (bx0 + bx1) / 2, midZ = (bz0 + bz1) / 2;
+                double distFrac = Math.hypot(midX - sqX, midZ - sqZ) / Math.max(1.0, effectiveRadius);
+                if (tierNum == 4 && distFrac < 0.36) continue; // Keep downtown core for skyscrapers.
+                if (distFrac > 0.78) continue;
+                cTotal++;
+                if (!canReserveRect(occupied, bx0, bz0, bx1, bz1)) { cOcc++; continue; }
+
+                // Ensure block interior is dry and free of streets, squares, bridges, or walls.
+                boolean blocked = false;
+                int minH = Integer.MAX_VALUE, maxH = Integer.MIN_VALUE;
+                for (int z = bz0; z <= bz1 && !blocked; z += 2) {
+                    for (int x = bx0; x <= bx1; x += 2) {
+                        if (sampleWater(x, z, gridOriginX, gridOriginZ, gridSize, step, water)) { blocked = true; break; }
+                        byte t = getTile(tiles, mapOriginX, mapOriginZ, mapSize, x, z);
+                        if (t != SettlementPlan.TILE_NONE) { blocked = true; break; }
+                        int h = sampler.surfaceY(x, z);
+                        minH = Math.min(minH, h);
+                        maxH = Math.max(maxH, h);
+                    }
+                }
+                if (blocked) { cTile++; continue; }
+                int slope = maxH - minH;
+                if (slope < 4 || slope > 14) { cSlope++; continue; }
+
+                // Primary slope axis (along Z vs along X).
+                int sumN = 0, sumS = 0, sumW = 0, sumE = 0, cnt = 0;
+                for (int x = bx0; x <= bx1; x += 4) {
+                    sumN += sampler.surfaceY(x, bz0);
+                    sumS += sampler.surfaceY(x, bz1);
+                    cnt++;
+                }
+                int cntZ = 0;
+                for (int z = bz0; z <= bz1; z += 4) {
+                    sumW += sampler.surfaceY(bx0, z);
+                    sumE += sampler.surfaceY(bx1, z);
+                    cntZ++;
+                }
+                int dzSlope = (sumS - sumN) / Math.max(1, cnt);
+                int dxSlope = (sumE - sumW) / Math.max(1, cntZ);
+                boolean alongZ = Math.abs(dzSlope) >= Math.abs(dxSlope);
+                int primaryDelta = alongZ ? dzSlope : dxSlope;
+                if (Math.abs(primaryDelta) < 3) { cAxis++; continue; } // Slope is too diagonal/flat for crisp terraced rows.
+                int upSign = primaryDelta >= 0 ? 1 : -1;
+
+                // s runs 0..lenS-1 from downhill edge to uphill edge; a runs 0..lenA-1 across the row.
+                int lenS = alongZ ? (bz1 - bz0 + 1) : (bx1 - bx0 + 1);
+                int lenA = alongZ ? (bx1 - bx0 + 1) : (bz1 - bz0 + 1);
+                if (lenS < 33 || lenA < 31) continue;
+
+                // Check uphill streets along side edges (a = -1 and a = lenA) and end streets (s = -1 and s = lenS).
+                int lowRoadHits = 0, highRoadHits = 0;
+                int downEndHits = 0, upEndHits = 0;
+                for (int s = 0; s < lenS; s++) {
+                    int[] pLow = terraceCoord(bx0, bz0, bx1, bz1, alongZ, upSign, -1, s);
+                    int[] pHigh = terraceCoord(bx0, bz0, bx1, bz1, alongZ, upSign, lenA, s);
+                    if (isMainRoadTile(tiles, mapOriginX, mapOriginZ, mapSize, pLow[0], pLow[1])) lowRoadHits++;
+                    if (isMainRoadTile(tiles, mapOriginX, mapOriginZ, mapSize, pHigh[0], pHigh[1])) highRoadHits++;
+                }
+                for (int a = 0; a < lenA; a++) {
+                    int[] pDown = terraceCoord(bx0, bz0, bx1, bz1, alongZ, upSign, a, -1);
+                    int[] pUp = terraceCoord(bx0, bz0, bx1, bz1, alongZ, upSign, a, lenS);
+                    if (isMainRoadTile(tiles, mapOriginX, mapOriginZ, mapSize, pDown[0], pDown[1])) downEndHits++;
+                    if (isMainRoadTile(tiles, mapOriginX, mapOriginZ, mapSize, pUp[0], pUp[1])) upEndHits++;
+                }
+                boolean hasLowStreet = lowRoadHits >= lenS * 7 / 10;
+                boolean hasHighStreet = highRoadHits >= lenS * 7 / 10;
+                if (!hasLowStreet && !hasHighStreet) { cStreet++; continue; }
+                if (downEndHits < lenA / 2 && upEndHits < lenA / 2) { cStreet++; continue; }
+
+                // Two homes per row, width 10, depth 9, with a 4-block gap so terraceOwner stays unbroken across s = 18.
+                int w = 10, d = 9;
+                int aStart0 = (lenA - (2 * w + 4)) / 2;
+                int aStart1 = aStart0 + w + 4;
+                if (aStart0 < 4 || aStart1 + w > lenA - 4) continue;
+
+                // Row 0 (downhill): front at s = 4 (doorOutside at s = 3), back at s = 12.
+                // Row 1 (uphill): back at s = 20 (wall rim 2 out = s = 18), front at s = 28 (doorOutside at s = 29).
+                int s0Front = 4, s0Back = s0Front + d - 1;
+                int s1Back = 20, s1Front = s1Back + d - 1;
+                if (s1Front + 1 >= lenS - 2) continue;
+
+                Direction face0 = alongZ ? (upSign > 0 ? Direction.NORTH : Direction.SOUTH)
+                        : (upSign > 0 ? Direction.WEST : Direction.EAST);
+                Direction face1 = face0.getOpposite();
+
+                int[] r0Sample = sampleRowHeights(sampler, bx0, bz0, bx1, bz1, alongZ, upSign, aStart0, aStart1 + w - 1, s0Front, s0Back);
+                int[] r1Sample = sampleRowHeights(sampler, bx0, bz0, bx1, bz1, alongZ, upSign, aStart0, aStart1 + w - 1, s1Back, s1Front);
+                // Measure natural ground along the terrace wall line (s = s1Back - 2 = 18).
+                int wallS = s1Back - 2;
+                int[] wallSample = sampleRowHeights(sampler, bx0, bz0, bx1, bz1, alongZ, upSign, aStart0, aStart1 + w - 1, wallS, wallS);
+                // Anchor street heights right outside the block ends so stair lanes step cleanly onto both streets.
+                int[] lowLaneRef = terraceCoord(bx0, bz0, bx1, bz1, alongZ, upSign, hasLowStreet ? 0 : lenA - 1, -1);
+                int[] highLaneRef = terraceCoord(bx0, bz0, bx1, bz1, alongZ, upSign, hasLowStreet ? 0 : lenA - 1, lenS);
+                int floorY0 = Math.max(r0Sample[0], Math.min(r0Sample[1], r0Sample[0] + 3));
+                int streetDownY = downEndHits >= lenA / 2 ? sampler.surfaceY(lowLaneRef[0], lowLaneRef[1]) : floorY0;
+                int streetUpY = upEndHits >= lenA / 2 ? sampler.surfaceY(highLaneRef[0], highLaneRef[1]) : Math.max(floorY0 + 2, r1Sample[1]);
+                // Keep Row 0 within reach of the downhill street (s = -1 -> s0Front-1 = 3: 4 steps = 2 blocks).
+                floorY0 = Math.max(streetDownY - 1, Math.min(floorY0, streetDownY + 2));
+                // Seat Row 1 at its median (or at least 2 blocks above the wall line & Row 0) so the terrace wall carries a balustrade.
+                int floorY1 = Math.max(Math.max(floorY0 + 2, r1Sample[1]), wallSample[1] + 2);
+                floorY1 = Math.min(floorY1, Math.min(r1Sample[0] + 5, wallSample[0] + 7));
+                // Keep Row 1 within reach of the uphill street (s1Front+1 = 29 -> lenS = 35: 6 steps = 3 blocks).
+                if (upEndHits >= lenA / 2) {
+                    floorY1 = Math.max(streetUpY - 2, Math.min(floorY1, streetUpY + 2));
+                }
+                if (floorY1 < floorY0 + 2 || floorY1 > r1Sample[2] + 4 || floorY0 < r0Sample[0] - 2) { cFloor++; continue; }
+
+                int wallOk = 0;
+                for (int a = aStart0; a < aStart1 + w; a++) {
+                    int[] wp = terraceCoord(bx0, bz0, bx1, bz1, alongZ, upSign, a, wallS);
+                    int drop = floorY1 - sampler.surfaceY(wp[0], wp[1]);
+                    if (drop >= 2 && drop <= 7) wallOk++;
+                }
+                if (wallOk < 6) { cWall++; continue; }
+
+                // Build stair lane half-block profile s = 0..lenS-1 with flat landings at both row footpaths (s = 3 and s = 29).
+                int[] laneHalf = buildStairLaneProfile(lenS, streetDownY * 2, streetUpY * 2,
+                        s0Front - 1, s0Front, floorY0 * 2,
+                        s1Front + 1, Math.min(lenS - 1, s1Front + 1), floorY1 * 2);
+                if (laneHalf == null) { cLane++; continue; }
+                cPlaced++;
+
+                // Commit all 4 townhome lots.
+                int[] lotAs = {aStart0, aStart1};
+                for (int a0 : lotAs) {
+                    int[] c0 = terraceLotCenter(bx0, bz0, bx1, bz1, alongZ, upSign, a0, a0 + w - 1, s0Front, s0Back, face0);
+                    lots.add(new SettlementPlan.BuildingLot(lots.size(), BuildingType.APARTMENT_BLOCK, "terraced",
+                            c0[0], floorY0, c0[1], w, d, face0, tRng.nextLong()));
+                    int[] c1 = terraceLotCenter(bx0, bz0, bx1, bz1, alongZ, upSign, a0, a0 + w - 1, s1Back, s1Front, face1);
+                    lots.add(new SettlementPlan.BuildingLot(lots.size(), BuildingType.APARTMENT_BLOCK, "terraced",
+                            c1[0], floorY1, c1[1], w, d, face1, tRng.nextLong()));
+                }
+                occupied.add(new int[]{bx0, bz0, bx1, bz1});
+
+                // Paint 2-wide TILE_STAIR_LANE beside each uphill street.
+                if (hasLowStreet) {
+                    for (int s = 0; s < lenS; s++) {
+                        for (int a = 0; a <= 1; a++) {
+                            int[] p = terraceCoord(bx0, bz0, bx1, bz1, alongZ, upSign, a, s);
+                            setTile(tiles, mapOriginX, mapOriginZ, mapSize, p[0], p[1], SettlementPlan.TILE_STAIR_LANE);
+                            terraceHeights.put(SettlementPlan.columnKey(p[0], p[1]), laneHalf[s]);
+                        }
+                    }
+                }
+                if (hasHighStreet) {
+                    for (int s = 0; s < lenS; s++) {
+                        for (int a = lenA - 2; a < lenA; a++) {
+                            int[] p = terraceCoord(bx0, bz0, bx1, bz1, alongZ, upSign, a, s);
+                            setTile(tiles, mapOriginX, mapOriginZ, mapSize, p[0], p[1], SettlementPlan.TILE_STAIR_LANE);
+                            terraceHeights.put(SettlementPlan.columnKey(p[0], p[1]), laneHalf[s]);
+                        }
+                    }
+                }
+
+                // Paint flush TILE_FOOTPATH along both rows connecting every door to the stair-lane landing(s).
+                int pathMinA = hasLowStreet ? 2 : aStart0;
+                int pathMaxA = hasHighStreet ? lenA - 3 : (aStart1 + w - 1);
+                for (int a = pathMinA; a <= pathMaxA; a++) {
+                    int[] p0 = terraceCoord(bx0, bz0, bx1, bz1, alongZ, upSign, a, s0Front - 1);
+                    setTile(tiles, mapOriginX, mapOriginZ, mapSize, p0[0], p0[1], SettlementPlan.TILE_FOOTPATH);
+                    terraceHeights.put(SettlementPlan.columnKey(p0[0], p0[1]), floorY0 * 2);
+
+                    int[] p1 = terraceCoord(bx0, bz0, bx1, bz1, alongZ, upSign, a, s1Front + 1);
+                    setTile(tiles, mapOriginX, mapOriginZ, mapSize, p1[0], p1[1], SettlementPlan.TILE_FOOTPATH);
+                    terraceHeights.put(SettlementPlan.columnKey(p1[0], p1[1]), floorY1 * 2);
+                }
+
+                // Paint TILE_TERRACE_WALL along s = s1Back - 2 (2 blocks outside Row 1's back wall).
+                for (int a = Math.max(2, aStart0 - 2); a <= Math.min(lenA - 3, aStart1 + w + 1); a++) {
+                    int[] wp = terraceCoord(bx0, bz0, bx1, bz1, alongZ, upSign, a, wallS);
+                    int drop = floorY1 - sampler.surfaceY(wp[0], wp[1]);
+                    if (drop >= 2 && drop <= 7 && getTile(tiles, mapOriginX, mapOriginZ, mapSize, wp[0], wp[1]) == SettlementPlan.TILE_NONE) {
+                        setTile(tiles, mapOriginX, mapOriginZ, mapSize, wp[0], wp[1], SettlementPlan.TILE_TERRACE_WALL);
+                    }
+                }
+            }
+        }
+        ProjectZero.LOGGER.debug("Terraced blocks: placed={}/{} (occ={}, tile={}, slope={}, axis={}, street={}, floor={}, wall={}, lane={})",
+                cPlaced, cTotal, cOcc, cTile, cSlope, cAxis, cStreet, cFloor, cWall, cLane);
+        if (cPlaced == 0) {
+            ProjectZero.LOGGER.info("Terraced blocks: placed=0/{} (xs={}, zs={}, occ={}, tile={}, slope={}, axis={}, street={}, floor={}, wall={}, lane={})",
+                    cTotal, xs.size(), zs.size(), cOcc, cTile, cSlope, cAxis, cStreet, cFloor, cWall, cLane);
+        }
+    }
+
+    private static boolean isMainRoadTile(byte[] tiles, int mapOriginX, int mapOriginZ, int mapSize, int x, int z) {
+        return getTile(tiles, mapOriginX, mapOriginZ, mapSize, x, z) == SettlementPlan.TILE_MAIN_ROAD;
+    }
+
+    private static int[] terraceCoord(int bx0, int bz0, int bx1, int bz1, boolean alongZ, int upSign, int a, int s) {
+        if (alongZ) {
+            return new int[]{bx0 + a, upSign > 0 ? bz0 + s : bz1 - s};
+        }
+        return new int[]{upSign > 0 ? bx0 + s : bx1 - s, bz0 + a};
+    }
+
+    private static int[] terraceLotCenter(int bx0, int bz0, int bx1, int bz1, boolean alongZ, int upSign,
+                                          int a0, int a1, int s0, int s1, Direction face) {
+        int[] p0 = terraceCoord(bx0, bz0, bx1, bz1, alongZ, upSign, a0, s0);
+        int[] p1 = terraceCoord(bx0, bz0, bx1, bz1, alongZ, upSign, a1, s1);
+        int minX = Math.min(p0[0], p1[0]), maxX = Math.max(p0[0], p1[0]);
+        int minZ = Math.min(p0[1], p1[1]), maxZ = Math.max(p0[1], p1[1]);
+        int w = a1 - a0 + 1;
+        int halfW = w / 2;
+        return switch (face) {
+            case NORTH -> new int[]{minX + halfW, (minZ + maxZ) / 2};
+            case SOUTH -> new int[]{maxX - halfW, (minZ + maxZ) / 2};
+            case WEST -> new int[]{(minX + maxX) / 2, minZ + halfW};
+            case EAST -> new int[]{(minX + maxX) / 2, maxZ - halfW};
+            default -> new int[]{(minX + maxX) / 2, (minZ + maxZ) / 2};
+        };
+    }
+
+    private static int[] sampleRowHeights(TerrainSampler sampler, int bx0, int bz0, int bx1, int bz1,
+                                          boolean alongZ, int upSign, int a0, int a1, int s0, int s1) {
+        List<Integer> hs = new ArrayList<>();
+        for (int a = a0; a <= a1; a += 3) {
+            for (int s = s0; s <= s1; s += 3) {
+                int[] p = terraceCoord(bx0, bz0, bx1, bz1, alongZ, upSign, a, s);
+                hs.add(sampler.surfaceY(p[0], p[1]));
+            }
+        }
+        Collections.sort(hs);
+        return new int[]{hs.get(0), hs.get(hs.size() / 2), hs.get(hs.size() - 1)};
+    }
+
+    /** Linear half-block stair lane profile with flat landings, stepping at most 1 half-block per cell. */
+    private static int @Nullable [] buildStairLaneProfile(int len, int startHalf, int endHalf,
+                                                          int l0a, int l0b, int l0Half,
+                                                          int l1a, int l1b, int l1Half) {
+        int[] out = new int[len];
+        for (int s = 0; s < len; s++) {
+            if (s <= l0a) out[s] = interpolateHalf(0, startHalf, l0a, l0Half, s);
+            else if (s <= l0b) out[s] = l0Half;
+            else if (s < l1a) out[s] = interpolateHalf(l0b, l0Half, l1a, l1Half, s);
+            else if (s <= l1b) out[s] = l1Half;
+            else out[s] = interpolateHalf(l1b, l1Half, len - 1, endHalf, s);
+        }
+        for (int s = 1; s < len; s++) {
+            if (Math.abs(out[s] - out[s - 1]) > 1) return null;
+        }
+        return out;
+    }
+
+    private static int interpolateHalf(int x0, int y0, int x1, int y1, int x) {
+        if (x1 <= x0) return y1;
+        return (int) Math.round(y0 + (y1 - y0) * ((x - x0) / (double) (x1 - x0)));
     }
 
     // ------------------------------------------------------------------ footpaths & planted trees
@@ -2193,14 +2491,16 @@ public final class SettlementPlanner {
         }
         if (tierNum < 3) return;
 
-        // A Tier 3–4 city has one quiet pond park within walking distance of its square (§34g).
-        int parkX = sqX + (int) Math.round(mainDirX * 72 + perpDirX * 24);
-        int parkZ = sqZ + (int) Math.round(mainDirZ * 72 + perpDirZ * 24);
-        SettlementPlan.BuildingLot park = tryPlaceLotNear(lots, occupied, BuildingType.LOTUS_PARK, "park",
-                parkX, parkZ, 27, 23, facingToward(parkX, parkZ, sqX, sqZ),
-                gridOriginX, gridOriginZ, gridSize, step, heights, water, tiles, mapOriginX, mapOriginZ, mapSize, rng, 48, true);
-        if (park == null) {
-            ProjectZero.LOGGER.info("Tier {} lotus park skipped near ({}, {}): no level 27x23 lot within 120 blocks", tierNum, sqX, sqZ);
+        // A second-continent modern Tier 3–4 city has one quiet pond park within walking distance of its square (§34g, §36b).
+        if (tier.modern()) {
+            int parkX = sqX + (int) Math.round(mainDirX * 72 + perpDirX * 24);
+            int parkZ = sqZ + (int) Math.round(mainDirZ * 72 + perpDirZ * 24);
+            SettlementPlan.BuildingLot park = tryPlaceLotNear(lots, occupied, BuildingType.LOTUS_PARK, "park",
+                    parkX, parkZ, 27, 23, facingToward(parkX, parkZ, sqX, sqZ),
+                    gridOriginX, gridOriginZ, gridSize, step, heights, water, tiles, mapOriginX, mapOriginZ, mapSize, rng, 48, true);
+            if (park == null) {
+                ProjectZero.LOGGER.info("Tier {} lotus park skipped near ({}, {}): no level 27x23 lot within 120 blocks", tierNum, sqX, sqZ);
+            }
         }
 
         // City Hall faces the square from one side, the auction house from the other.

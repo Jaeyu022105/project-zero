@@ -1,0 +1,18 @@
+{
+  "type": "projectzero:landmark",
+  "avoid": [
+    "projectzero:world_tree",
+    "projectzero:dead_world_tree",
+    "minecraft:villages"
+  ],
+  "templates": [
+    "sunken_chapel"
+  ],
+  "base": "median",
+  "max_relief": 5,
+  "blend": 7,
+  "biomes": "#projectzero:has_structure/sunken_chapel",
+  "step": "surface_structures",
+  "spawn_overrides": {},
+  "terrain_adaptation": "none"
+}

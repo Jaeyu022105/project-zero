@@ -1,0 +1,43 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:plains",
+    "minecraft:sunflower_plains",
+    "minecraft:forest",
+    "minecraft:birch_forest",
+    "minecraft:old_growth_birch_forest",
+    "minecraft:flower_forest",
+    "minecraft:dark_forest",
+    "minecraft:meadow",
+    "minecraft:cherry_grove",
+    "minecraft:taiga",
+    {
+      "id": "projectzero:emerald_downs",
+      "required": false
+    },
+    {
+      "id": "projectzero:amberwood",
+      "required": false
+    },
+    {
+      "id": "projectzero:gloamwood",
+      "required": false
+    },
+    {
+      "id": "projectzero:heather_moor",
+      "required": false
+    },
+    {
+      "id": "projectzero:blossom_vale",
+      "required": false
+    },
+    {
+      "id": "projectzero:elderwood",
+      "required": false
+    },
+    {
+      "id": "projectzero:capwood",
+      "required": false
+    }
+  ]
+}

@@ -3,6 +3,7 @@ package com.projectzero.gates.hidden;
 import com.projectzero.gates.GateRank;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.block.Blocks;
 import org.jetbrains.annotations.Nullable;
@@ -33,6 +34,15 @@ public final class HiddenDungeonRules {
     public static final int OVERWORLD_SEAL_SHARD_COST = 3;
     /** Extra surge bonus inside overworld Hidden Seal dungeons. */
     public static final int HIDDEN_DUNGEON_SURGE_BONUS = 2;
+
+    /**
+     * Rank of the hidden dungeon behind an overworld ruin's seal: C 60%, B 30%, A 10%. The ruins are rare and far
+     * apart, so the door is worth coming back for with a stronger party.
+     */
+    public static GateRank ruinSealRank(RandomSource random) {
+        double r = random.nextDouble();
+        return r < 0.60 ? GateRank.C : r < 0.90 ? GateRank.B : GateRank.A;
+    }
 
     /**
      * Roll chance when a gate dungeon is built that a physical hidden section generates behind

@@ -60,7 +60,7 @@ public final class LairEvents {
                                                 List.of("projectzero:riftbound_sentinel", "projectzero:houzhan",
                                                         "projectzero:spore_mother", "projectzero:orc_warboss",
                                                         "projectzero:old_mossback", "projectzero:monolith_giant",
-                                                        "projectzero:skyridge_colossus", "projectzero:varghast",
+                                                        "projectzero:skyridge_colossus", "projectzero:varghast", "projectzero:trimaw", "projectzero:nithrak", "projectzero:glasswing", "projectzero:rainmane",
                                                         "projectzero:mire_hydra", "projectzero:marblewidow",
                                                         "projectzero:mismane"), b))
                                         .executes(ctx -> buildTestArena(ctx.getSource(),

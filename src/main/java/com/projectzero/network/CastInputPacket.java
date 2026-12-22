@@ -26,7 +26,8 @@ public record CastInputPacket(int source, boolean down) {
 
     public static void handle(CastInputPacket m, CustomPayloadEvent.Context ctx) {
         ServerPlayer player = ctx.getSender();
-        if (player != null && m.source >= 0 && m.source <= SOURCE_TOME_2) {
+        if (player != null && m.source >= 0 && m.source <= SOURCE_TOME_2
+                && !(m.down && player.getVehicle() instanceof com.projectzero.city.BicycleEntity)) {
             CastService.input(player, m.source, m.down);
         }
         ctx.setPacketHandled(true);

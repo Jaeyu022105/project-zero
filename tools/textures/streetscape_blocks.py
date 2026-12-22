@@ -353,40 +353,6 @@ def flower_box_blooms():
     return im
 
 
-def vending(half):
-    """Red drinks machine: lit shelves of cans above, buttons, coin slot and delivery flap below."""
-    red = (188, 40, 44)
-    cans = ((226, 60, 56), (62, 132, 206), (244, 190, 60), (74, 164, 96), (236, 236, 230), (138, 84, 176))
-
-    def f(x, y):
-        edge = x in (0, 1, 14, 15)
-        if half == "upper":
-            if edge or y < 2:
-                return s(red, 1.2 if x <= 1 or y == 0 else 0.86)
-            shelf = (y - 2) % 5
-            if shelf == 4:
-                return (196, 200, 196)
-            if (x - 2) % 2 == 0 and shelf >= 1:
-                c = cans[((x - 2) // 2 + (y // 5) * 2) % 6]
-                return s(c, 1.12 if shelf == 1 else 0.96)
-            return (236, 244, 246) if shelf < 2 else (206, 222, 228)
-        if edge or y > 13:
-            return s(red, 1.2 if x == 0 else 0.62 if y > 13 else 0.86)
-        if y in (1,) and x % 2 == 0:
-            return (120, 236, 160)
-        if x in (11, 12) and 3 <= y <= 6:
-            return (40, 42, 46) if x == 11 and y != 6 else (188, 190, 188)
-        if 8 <= y <= 12 and 3 <= x <= 10:
-            return (34, 36, 40) if y > 8 else (150, 152, 152)
-        return s(red, 1.02 if y < 8 else 0.94)
-    return draw(f)
-
-
-def vending_side():
-    red = (176, 38, 42)
-    return draw(lambda x, y: s(red, 1.16 if x == 0 else 0.7 if x == 15 or y == 15 else 0.9 if x in (5, 10) else 1.0))
-
-
 def boardwalk_planks():
     """Honey-coloured decking: narrow boards in a running bond, nail heads at every butt joint."""
     base = (206, 156, 78)
@@ -670,18 +636,6 @@ def wall_props():
         box([0, 5, 13.5], [16, 21, 13.5], "#blooms", "ns", n={"uv": [16, 0, 0, 16]}, s={"uv": [16, 0, 0, 16]})], cutout=True)
     facing_state("flower_box")
     item("flower_box")
-    for h in ("lower", "upper"):
-        els = [box([1, 0, 3], [15, 16, 16], "#side", "nsew" + ("u" if h == "upper" else "d"), n={"texture": "#front", "uv": [0, 0, 16, 16]})]
-        model(f"vending_machine_{h}", {"side": "vending_machine_side", "front": f"vending_machine_{h}"}, els)
-    facing_state("vending_machine", {"half=lower": "vending_machine_lower", "half=upper": "vending_machine_upper"})
-    lower = box([1, 0, 3], [15, 16, 16], "#side", "nsewd", n={"texture": "#lower", "uv": [0, 0, 16, 16]})
-    upper = box([1, 16, 3], [15, 32, 16], "#side", "nsewu", n={"texture": "#upper", "uv": [0, 0, 16, 16]})
-    model("vending_machine_item", {"side": "vending_machine_side", "lower": "vending_machine_lower", "upper": "vending_machine_upper"},
-          [lower, upper], display={"gui": {"rotation": [30, 225, 0], "translation": [0, -3.5, 0], "scale": [0.42] * 3},
-                                   "ground": {"translation": [0, 1, 0], "scale": [0.2] * 3}, "fixed": {"translation": [0, -4, 0], "scale": [0.45] * 3},
-                                   "thirdperson_righthand": {"rotation": [75, 45, 0], "translation": [0, 0, 0], "scale": [0.3] * 3},
-                                   "firstperson_righthand": {"rotation": [0, 225, 0], "translation": [0, -1, 0], "scale": [0.3] * 3}})
-    item("vending_machine", "vending_machine_item")
 
 
 def quay():
@@ -724,7 +678,6 @@ def recipes():
     shaped("cafe_chair", ["N  ", "NNN", "N N"], {"N": mc + "iron_nugget"}, 2)
     shaped("air_conditioner", ["III", "IRI", "INI"], {"I": mc + "iron_nugget", "R": mc + "redstone", "N": mc + "iron_ingot"}, 1)
     shaped("flower_box", ["FFF", "PDP"], {"F": "#minecraft:small_flowers", "P": "#minecraft:planks", "D": mc + "dirt"}, 2)
-    shaped("vending_machine", ["IRI", "IGI", "IRI"], {"I": mc + "iron_ingot", "R": mc + "redstone", "G": mc + "glass"}, 1)
     shaped("boardwalk_planks", ["PPP", "PNP", "PPP"], {"P": "#minecraft:planks", "N": mc + "iron_nugget"}, 8)
     shaped("boardwalk_slab", ["PPP"], {"P": pz + "boardwalk_planks"}, 6)
     shaped("boardwalk_railing", ["PSP", "PSP"], {"P": pz + "boardwalk_planks", "S": mc + "stick"}, 6)
@@ -737,7 +690,7 @@ STAIRS = tuple(f"{r}_tile_stairs" for r in ROOFS)
 SLABS = tuple(f"{r}_tile_slab" for r in ROOFS) + ("boardwalk_slab",)
 METAL_STONE = tuple(f"{r}_tiles" for r in ROOFS) + STAIRS + SLABS[:3] + (
     "stucco", "quay_concrete", "quay_rib", "promenade_railing", "stone_balustrade", "promenade_lamp_post",
-    "promenade_lantern", "cafe_table", "cafe_chair", "air_conditioner", "vending_machine")
+    "promenade_lantern", "cafe_table", "cafe_chair", "air_conditioner")
 NAMES = {"quay_rib": "Ribbed Quay Wall", "cafe_table": "Café Table", "cafe_chair": "Café Chair",
          "red_awning": "Red Striped Awning", "green_awning": "Green Striped Awning", "blue_awning": "Blue Striped Awning",
          "flower_box": "Window Flower Box"}
@@ -776,8 +729,7 @@ def main():
            "cafe_iron": cafe_iron(), "air_conditioner_front": ac_front(), "air_conditioner_case": ac_case(),
            "flower_box_side": flower_box_side(), "flower_box_blooms": flower_box_blooms(),
            "flower_box_soil": draw(lambda x, y: s((74, 54, 38), (0.8, 1.0, 1.16)[(x * 7 + y * 5 + x * y) % 3])),
-           "vending_machine_lower": vending("lower"), "vending_machine_upper": vending("upper"),
-           "vending_machine_side": vending_side(), "boardwalk_planks": boardwalk_planks(), "boardwalk_timber": boardwalk_timber()}
+           "boardwalk_planks": boardwalk_planks(), "boardwalk_timber": boardwalk_timber()}
     for c, rgb in AWNING.items():
         art[f"{c}_awning"] = awning_cloth(rgb)
         art[f"{c}_awning_valance"] = awning_valance(rgb)
@@ -805,7 +757,7 @@ def main():
     recipes()
     everything = METAL_STONE + WOOD + CLOTH
     for n in everything:
-        loot(n, double=n in SLABS, lower=n == "vending_machine")
+        loot(n, double=n in SLABS)
     tags_and_names(everything)
     print(f"{len(everything)} streetscape blocks, {len(art)} textures written")
 

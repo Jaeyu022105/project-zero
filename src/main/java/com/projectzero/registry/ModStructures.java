@@ -33,6 +33,17 @@ public final class ModStructures {
     public static final RegistryObject<StructurePieceType> CHAINPIT_PIECE =
             PIECES.register("chainpit", () -> (StructurePieceType) com.projectzero.worldgen.ChainpitPiece::new);
 
+    public static final RegistryObject<StructureType<com.projectzero.worldgen.ScaldingGateStructure>> SCALDING_GATE =
+            TYPES.register("scalding_gate", () -> () -> com.projectzero.worldgen.ScaldingGateStructure.CODEC);
+    public static final RegistryObject<StructurePieceType> SCALDING_GATE_PIECE =
+            PIECES.register("scalding_gate", () -> (StructurePieceType) com.projectzero.worldgen.ScaldingGatePiece::new);
+    public static final RegistryObject<StructurePieceType> ROOT_HOLLOW_PIECE =
+            PIECES.register("root_hollow", () -> (StructurePieceType) com.projectzero.worldgen.RootHollowPiece::new);
+    public static final RegistryObject<StructureType<com.projectzero.worldgen.GlassHollowStructure>> GLASS_HOLLOW =
+            TYPES.register("glass_hollow", () -> () -> com.projectzero.worldgen.GlassHollowStructure.CODEC);
+    public static final RegistryObject<StructurePieceType> GLASS_HOLLOW_PIECE =
+            PIECES.register("glass_hollow", () -> (StructurePieceType) com.projectzero.worldgen.GlassHollowPiece::new);
+
     public static final RegistryObject<StructureType<FrontierTownStructure>> FRONTIER_TOWN =
             TYPES.register("frontier_town", () -> () -> FrontierTownStructure.CODEC);
     public static final RegistryObject<StructureType<com.projectzero.worldgen.civ.CivilizationStructure>> CIVILIZATION =

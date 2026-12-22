@@ -223,7 +223,8 @@ Our own mechanic, not in Solo Leveling.
     - **The Low Arch (`low_arch`):** a heavy slab lifts only while every living player in the room crouches facing the arch for 3 continuous seconds; standing upright near it while it lifts throws you back and resets the slab.
   - **The trial room & judgement:** the final room speaks in the System's judging register (`HiddenTrialScreen`, `PROTOCOL_VERSION` 47) and offers **"Leave with your life"** (opens the sealed side return corridor back to the boss cavern; no advancement; section closes) or **"Be judged"** (seals the room and begins a combined-rules fight with flank statues, water strips, and the multipart `HiddenWardenEntity` carrying 3 glowing breakable `WardenSealPartEntity` seals). Breaking all 3 seals passes the trial, reopens the great door, and calls `JobService.advance` (or grants an Awakening Shard + Rare accessory if already advanced / jobless). Failing means death inside and closes the section for that player. Debug: `/pz hidden force`, `/pz hidden room <id>`, `/pz hidden reset`.
   - **Multiplayer:** anyone in the party may enter while the door is open; only living players in the trial room are judged, each separately.
-  - **Still planned:** Monarch re-awakening roll (`TODO(monarch-route)` + one-holder-per-server authority §24c), overworld Hidden Seal ruins (ROADMAP item 9), more rule rooms in `gates/hidden/rules/`, and Claude art polish for the door, rooms, statues, and Warden.
+  - **[Built] Overworld ruins (2026-12-22):** three landmark templates each hide a carved seal at the bottom of a stair: the **Sunken Chapel** (temperate; stair behind the altar to a crypt), the **Leaning Needle** (dry lands; a fallen obelisk, spiral stair under its torn plinth) and the **Cold Barrow** (cold lands; a corbelled chamber in a ring of stones). Seal rank by position: C 60%, B 30%, A 10%. Three Mana Crystal Shards open one, and the dungeon behind it always holds a hidden section.
+  - **Still planned:** Monarch re-awakening roll (`TODO(monarch-route)` + one-holder-per-server authority §24c), more rule rooms in `gates/hidden/rules/`, and Claude art polish for the door, rooms, statues, and Warden.
 - **[Built] Sealed zones** (owner idea 2026-12-02, an open-world dungeon; core loop built on `gemini/sealed-zones`, art polish `TODO(claude-art)`): sometimes a high-rank gate does not open a portal. Instead the dungeon **swallows a patch of the overworld**: a dome of rift light drops over a wide area (around 150 to 400 blocks across, by rank), the land inside takes on the dungeon's theme (like corruption spread, recorded and restored the same way), and monsters spawn in waves across it.
   - **Leaving is always allowed** (Jaime, 2026-12-18; replaces the old "No leaving" rule): the dome marks the zone and the land inside is mana-dead, but players can walk out, pearl, use waypoint stones, enter gates or change dimension at any time. Killing the boss is how the dome lifts, not how you escape.
   - **Warning:** a [System] notice and a visible shimmer give a few seconds of warning before the dome seals.
@@ -444,7 +445,8 @@ Our biomes are placed with **TerraBlender** (`worldgen/ProjectZeroRegion`, weigh
 - **[Built] World Trees** (`worldgen/WorldTreeStructure`, `WorldTreePiece`, shape in `WorldTreeShape`; one structure type, two structures, spacing 48 chunks each; owner direction 2026-12-03). Inspired by a learning-set video, deliberately made our own in shape and color (the reference is a pale white dead tree; ours are a leafy living tree and a dark petrified one). Both are drawn chunk by chunk from their seed, up to 8 chunks from the center and the build height. Preview any seed offline: `python tools/worldgen/world_tree_preview.py <seed> [--dead]`.
   - **Living World Tree** (Elderwood, the elves' tree; `/locate structure projectzero:world_tree`): 215 to 245 tall. Three thick strands of warm jungle wood twist gently into a rope over dark oak, the roots splay out mossy, and at two fifths of the height the rope opens into broad, arching limbs (three per strand, plus a dozen lone limbs lower down) under a canopy about 200 across that **fills the sky** when you stand under it (owner direction 2026-12-04; leafy all along the twigs, and twigs grown out into any gap): azalea leaves with pink blossom patches, shroomlight fruit glowing inside the leaf clouds, and glow berry vines hanging below.
   - **Dead World Tree** (Mana Wastes, killed by the dead gate there; `/locate structure projectzero:dead_world_tree`): 240 to 280 tall, petrified into grey basalt with smooth patches and amethyst veins, blackstone in the grooves. Six or seven thin strands braided tightly, pinched at the waist and splayed into buttress roots, opening into a tall, bare crown that forks six times (two great limbs per strand, ten lone limbs below, and small forking branches grown into any empty patch of sky so the crown is a dense net all the way round; owner direction 2026-12-04), with amethyst clusters growing from the twig ends.
-  - Next: a hollow heart chamber, and a quest tie-in for the main path.
+  - **The Root Hollow [Built 2026-12-22]:** every dead tree whose ground allows it has a burrow at its foot leading down to Nithrak's hollow (§22e). The dead tree now also grows in the **Bloodmoon Steppe**: the biomes it had before start so far out that the nearest one was about 24,000 blocks from spawn on seed 1; with the Steppe it is about 14,000, close to Varghast.
+  - Next: a quest tie-in for the main path.
 - **World Tree city** (owner direction 2026-12-03, idea from learning set video R030, our own design to come): the living tree stands inside **giant ring arches** with walkways running around them, and a round **capital city** at its foot, with walkways and water channels radiating out from the trunk and patterned plazas. Our version needs its own materials and motifs (elven, not white marble). This is the top-tier capital the Association and civilizations scale up toward (§16c); the elven capital (§16a) is built here.
 - **[Built] Skywood** (`ModNature`, textures from `tools/textures/nature.py`): the first tree species of our own, growing on and under the Skyfall Isles. Pale silver bark with sky-blue streaks, blue-white leaves that trail down in strands. Two shapes: a branching one with hanging leaves and a tall broad one (`configured_feature/skywood`, `skywood_tall`). Blocks: Skywood Log, Planks (4 from a log, counts as planks for sticks, tables and so on), Leaves (5% sapling drop), sapling, stripped log, wood, stripped wood, slabs, stairs, fences, fence gates, doors, trapdoors, buttons and pressure plates. Axe stripping preserves log axis; all set pieces have recipes, loot, tags and dedicated held-item placement poses.
 - **[Built] Species foliage:** Baobab crowns, Thornwood branch tips, and Spirit Bamboo sprays use their own leaf blocks and textures. Leaves are tagged as leaves and hoe-mineable; shears and Silk Touch harvest them, and Baobab/Thornwood leaves can drop their sapling.
@@ -906,6 +908,28 @@ Owner, 2026-12-19: our mod likes its scaling **big**, but **David and Goliath, n
 - **[Built]** Gate monsters drop the crystal matching their rank: 20% at E, rising by 8 percentage points per rank to 60% at S. Bosses always drop one matching crystal. A and S crystals have an enchantment glint.
 - **[Planned]** Extend the table as original Project Zero mobs arrive. Crafting uses for parts and crystals will be designed with those mobs and stations (roadmap Phase 2 and 4).
 
+### 18a. Monster-forged weapons (roadmap 16) **[Built 2026-12-22]**
+
+A monster that fights like one weapon class drops the part for that weapon, and the weapon fights the way the monster did. Claude chose this reading of the one-line roadmap item: it uses the monsters that exist instead of adding new ones.
+
+| Weapon | Class | Made from | Rank | Damage* | Trait |
+|---|---|---|---|---|---|
+| **Gnawtooth** | Dagger | Crystal Gnawer teeth | E | 4.5 | every 4th hit in a row on one enemy ×1.6 |
+| **Tuskbreaker** | Hammer | Tusked Rampager tusks | D | 10.5 | the running attack ×1.35 and +10 poise damage |
+| **Lineholder** | Spear | Hobgoblin Spearman spearheads | C | 7 | ×1.2 when the enemy is 3 blocks away or more |
+| **Oathkeeper** | Longsword | Vowless Sworn blade shards | C | 7 | ×1.5 on an unhurt enemy |
+| **Rimefang** | Rapier | Rime Husk shards | C | 6 | every 3rd hit in a row chills (three chills freeze) |
+| **Ravager's Cleaver** | Great axe | Orc tusks and the Warboss's cleaver shard | B | 11.5 | below half health, up to ×1.4 at the brink of death |
+| **Mirereap** | Scythe | Mire Hydra fangs and a regrowth gland | B | 9.5 | heals 8% of the damage, at most 3 health a second |
+| **Duskveil** | Katana | Dusk Blade edges | A | 8 | the first hit within 1.5 s after a dodge ×1.5 |
+
+*Attack damage before move, strength and trait. The plain iron weapon of each class has the same numbers with 2 where these have 2.5 (E, D), 3 (C), 3.5 (B) or 4 (A).
+
+- **Recipe:** three of the part around the plain iron weapon of the class, a second part of the same family, and a monster crystal of the rank. The same part repairs it.
+- **Drops:** the three new parts (Hobgoblin Spearhead, Sworn Blade Shard, Dusk Edge) drop at 40% before rank bonuses. Hobgoblin Spearmen dropped nothing before. A part's tooltip says what it forges.
+- **Code:** `combat/forged/` (`ForgedWeapon`, `ForgedWeaponRules` for every number, `ForgedWeaponTraits`), called from `MeleeDamage`. Models in `tools/textures/blades_3d.py`.
+- **[Planned]** Weapons from the world bosses' trophies (Varghast's fang, Trimaw's collar, Nithrak's scales, Glasswing's fin), which have no use yet.
+
 ## 19. Magic combat (owner direction 2026-12-02)
 
 **[Planned].** Magic should feel as weighty as melee: a wind-up you commit to, a visible build of power, and an impact you feel. Timing follows `.agents/skills/game-feel/SKILL.md` (opening pose, signal, strike, end pose, return).
@@ -1246,9 +1270,17 @@ The hardest fights, hidden as §16g says. Each is S-rank for its continent, has 
 
 1. **Varghast, the Unchained Wolf** (inspired by Fenrir). **Bloodmoon Steppe**, the **Chainpit**: a crater ringed by giant broken chains anchored into the bones of something huge (`BoneRemainsFeature`). A colossal wolf, corrupted by an old dungeon break: black-red fur with thornwood spikes growing through it, chain cuffs still on its legs, one eye burning moon-white. Kind Abyssal; weak Sun / resists Hex. **Phase 1:** chained to three anchors, so its reach is limited and players can learn its bites and swipes from outside the chain's reach. **Phase 2:** a chain snaps and it charges across the pit. **Phase 3:** free; it howls the sky blood-red, and its packs of Bloodmoon Wargs join.
 2. **Trimaw, Warden of the Scalding Gate** (inspired by Cerberus). **Geyser Basin**, a steaming vent cavern below the biggest hot spring, where the heat comes from something below. A three-headed hound with sinter-white crust over rust-orange hide (the basin's colours). Each head has **its own element, health and weakness**: the Flame head (Sun, weak to Frost), the Steam head (Storm, weak to Blight), the Sulfur head (Blight, weak to Sun). Killing a head silences its attacks and enrages the body. Kind Infernal. This is the fight that teaches affinities.
+   - **[Built 2026-12-22]** `mobs/trimaw/`, `client/mob/Trimaw*`, `worldgen/ScaldingGate*` (`/locate structure projectzero:scalding_gate`). Boss health is the sum of the three heads (a third each, own boss bar); damage never spills from one head to the next. Hits: ×1.75 with the feared element, ×0.3 with its own, the crusted body passes on ×0.45, and an elemental hit anywhere reaches the head that fears it. The System says each lesson once per fight.
+   - **Attacks:** a bite per head, the one-two-three snap (needs all three), flame breath that sweeps right to left (roll through it), geysers marked under each player, sulfur clouds, paw slam (jump it), tail club behind, pounce. One head dead: vent burst and a second slam. Two dead: the blind charge, which costs it poise if you lure it into the wall. A biting head stays on the ground through its recovery: that is the opening.
+   - **The Scalding Gate:** a drained spring ringed in white, yellow, orange and rust, a ramp down its throat (walkable without jumping), a blackstone gate with three lights, and a cavern 90 across and 29 high. It spawns no other monsters. Drops the Threefold Collar. No seal piece or separate trophy yet (nor for Varghast).
 3. **Nithrak, the Root-Gnawer** (inspired by Nidhogg, the serpent at the world tree's roots). **Mana Wastes**, the **Root Hollow** under the Dead World Tree (fills the planned hollow heart chamber, §15). A wingless wyrm whose scales have turned to basalt and amethyst like the dead tree it chewed to death. The Duskborn (§22f) worship it. Kind Draconic; weak Storm, Blunt / resists Hex, Soul. It burrows through the roots and erupts under players.
+   - **[Built 2026-12-22]** `mobs/nithrak/`, `client/mob/Nithrak*`, model from `tools/mobs/nithrak.py`, `worldgen/RootHollowPiece` (under `/locate structure projectzero:dead_world_tree`). The head swims through solid rock and the 24-link body follows the exact path it took. Blows on the armoured body count for less than blows on the head.
+   - **The lesson: make it bite the wrong root.** Six great roots of polished basalt stand in the hollow. If its lunge ends in one, its tusks stick for five and a half seconds and the head takes ×1.7. The System explains this the first time it happens in a fight.
+   - **Attacks:** eruption (the floor shakes where it follows you, then stops: move), lunge, breach (leaps out and falls full length), crushing coil, shard spit. Phase 2 (two thirds): it winds round the hanging taproot and gnaws the roof down on marked spots. Phase 3 (one third): a chain of eruptions, one after another. It dies tail first, crumbling to stone.
+   - **The Root Hollow:** a burrow with soul lanterns curling down under the roots (walkable without jumping), a round hollow 88 across, amethyst beds, the gnawed taproot hanging over the middle. Drops Stonebound Scales. No seal piece yet.
 4. **The Coil Beneath the Bay** (inspired by the Norse world serpent). **Karst Tower Bay**: a sea serpent whose body loops through the sea caves of the karst towers. The fight is on the tower tops and in the caves as it surfaces. Kind Aquatic; weak Storm / resists Sun. Its loops can crush a tower's sea cave shut.
 5. **Glasswing, the Crystal Dragon.** **Crystal Tundra**, a frozen crystal cavern. Our own dragon: wings of **overlapping mana-crystal fins** instead of membranes (so it does not copy the pale crystal-membrane dragon in the learning set, §21e), a long low body, breath of crystal shards. Kind Draconic; weak Blunt (it shatters) / resists Pierce, Frost. It is the first dragon a Monarch can **raise** (§13).
+   - **[Built 2026-12-22]** `mobs/glasswing/`, `client/mob/Glasswing*`, model from `tools/mobs/glasswing.py`, `worldgen/GlassHollow*` (`/locate structure projectzero:glass_hollow`). 13 tall, 39 across. It fights on foot (bite, wing slash, tail sweep, a breath of shards that crystal stops) and from the air (dive, shard rain; from phase 2 a strafing run along a line drawn on the ice; from phase 3 the **White Glare**, which hits everyone it can see). Each wing breaks after 11% of its health in damage, faster to blunt weapons; a broken wing grounds and dazes it, longest when it is shot out of the air, and grows back in 35 seconds. The **Glass Hollow**: a crown of leaning crystal round a hole in the snow, an ice stair down, and a vault with seven crystal pillars for cover. Not built: raising it (§13).
 
 Later continents and the hidden realms get their own dragons, each with a different silhouette and wing material (§21e): an ember drake in the Under Reach (§16h), a storm dragon of the Upper Reach, and so on.
 
@@ -1739,6 +1771,21 @@ The owner remembered asking for bigger world boss arenas (§16i part 4: world bo
 - **[Built] Arena classes in one table** (`lairs/ArenaRules`): `DUNGEON_BOSS_CAVERN` (diameters small 32, medium 40, large 48, never < 6× boss height, ceiling ≥ 2.5× boss height; wired into `GateDungeonArena`), `BIOME_LORD` (open, 30–60, default 32 wired into `LairRules.DEFAULT_ARENA_RADIUS` & `/pz lair test` widened to 70%+ floor; Houzhan open stretch stays 48), `MYTHIC_GIANT` (open, Monolith 80, Skyridge Colossus 100 wired into `GiantRules`), `WORLD_BOSS` (open, 80–150, default 120, `TODO(world-bosses)`).
 - **[Built] Big open arena fixes** (`gates/BossArenaLockService`, `MonolithGiantEntity`, `SkyridgeColossusEntity`, `LairHeartBlockEntity`): boss bar shows to every player in `level.players()` inside `arena.radius` and hides on leaving; active fights hold non-persistent circular-grid `OPEN_ARENA_TICKET` chunk tickets released on end/reset/unregister; leash and 10 s reset grace use the class radius.
 - **[Planned]** World bosses themselves (Varghast, the Coil Beneath the Bay and the rest); their arena shapes come with them (`TODO(world-bosses)`).
+
+### 26g. Rainmane, the Sky River (**[Built]** 2026-12-22, Claude: `mobs/rainmane/`, `anim/BodyTrail`, `client/mob/RainmaneRenderer` + generated `RainmaneRig`, `tools/mobs/rainmane.py`, `enemy_attacks/rainmane/`)
+
+*Owner 2026-12-22, about a Chinese dragon rigging clip: "id say keep the chinese dragon with claws too."* A long eastern dragon with no wings and four clawed legs, five gold claws to a foot. **The name, the rank and the home are Claude's suggestion, the owner decides.**
+
+- **Look:** about 64 blocks long (world boss row of §17d). Jade scales with gold lips, a vermilion mane, back fin and tail plume, ivory-gold antlers, long gold whiskers, and a glowing pearl under the chin. It is not the Stormthread Serpent (§26d), which is legless, pearl-white, wild A-rank and tameable.
+- **Movement:** only the head flies, nose first, along a heading that can turn just so fast. The body is laid on the path the head flew (`BodyTrail`), with a wave running neck to tail. Hair, whiskers, legs and plume trail on springs (`SpringChain`). Legs sweep back in flight and reach forward to grab.
+- **Fight:** kind Aquatic, weak to Storm. No warning overlays: body and sound only. Every move ends in a low, slow glide with the head in sword reach (head hits ×1.25, ×1.6 while staggered).
+  - *Bite dive*, *claw rake* (a low pass, both pairs of claws), *river breath* (a sweeping water beam).
+  - *Tail lash:* the body arches up and over from the shoulders and brings the tail down on the target.
+  - *Coil:* it rings the target, the ring closes, then it shoots straight up out of the middle and throws whoever is inside. Leave through the gap before it closes, or roll through the scales.
+  - *Phase 2 at half health:* it climbs and calls the storm, rain falls wherever it flies, wind-ups are 5 ticks shorter, and *cloudburst* drops rain in marked columns.
+- **Death:** it comes apart into rain from the tail forward. Drops the **Sky River Pearl**.
+- **Try it:** spawn egg, `/summon projectzero:rainmane`, or `/pz lair test projectzero:rainmane`.
+- **[Planned]** a home (suggested: the third continent of mountain and sky temples, §36), its own sounds, a use for the pearl. It does not spawn on its own yet.
 
 ### 26f. Prompts and order
 
@@ -2341,7 +2388,7 @@ Big builds go to Gemini as prompts; Claude does the 3D models, textures and anim
 
 ---
 
-## 34. City structure and streetscape for Tier 3 and 4 (owner reference clips 2026-12-22) **[In progress: blocks, street details, waterfront, first park/skywalk code and vending menu; bicycle, complete walk checks and in-game checks remain]**
+## 34. City structure and streetscape for modern Tier 3 and 4 cities (second continent, §36b) (owner reference clips 2026-12-22) **[Built: §34a–h; seen in the game client in the cloud 2026-12-22, waiting for the owner's playtest]**
 
 > Since 2026-12-22 each continent has its own theme and the modern look belongs to the second continent: see §36.
 
@@ -2385,23 +2432,26 @@ The clips were read as still frames: a bike ride along a timber boardwalk on a r
 
 `tools/scene/` plans and builds a city with the real code, checks rails and beds, and renders it. See its README.
 
-### 34e. Terraced districts **[Planned, Gemini]**
+### 34e. Terraced districts **[Built, offline-verified; in-game check pending]**
 
-Where a Tier 3-4 city already sits on a slope, homes step up it in rows. Each row has a retaining wall with a balustrade, and each street up the slope has stairs beside the ramp. The hill itself is not reshaped beyond the grading lots already do.
+Where a second-continent modern Tier 3-4 city (City or Metropolis, §36b; `plan.modern && plan.tier >= 3`) already sits on a slope (4–14 blocks across a grid block), `SettlementPlanner.planTerracedBlocks` lines townhomes up in rows at uniform floor levels with a `TILE_TERRACE_WALL` (crowned with stone balustrades) between rows, 2-wide `TILE_STAIR_LANE` runs beside uphill streets with flat row landings, and flush `TILE_FOOTPATH` walkways to every door. Verified offline on Continent 2 Tier 3 (`seed 5`, normal & steep: 8/8 doors reachable from the square without jumping).
 
-### 34f. The skywalk **[In progress: `worldgen/civ/SkywalkPlanner`, first offline placement pass]**
+### 34f. The skywalk **[Built, offline-verified; in-game check pending]**
 
-`SkywalkPlanner` selects a high sampled ridge and writes a deterministic 3-wide boardwalk, posts, rails, lamps, end stair runs and lookout seats when a ridge qualifies. The offline city test has not produced a qualifying ridge yet; the lookout-to-street connection and its no-jump walk check still need completion.
+`SkywalkPlanner` (second-continent modern Tier 3–4 cities only, `plan.modern && plan.tier >= 3`, §36b) routes a deterministic 60–160 block boardwalk from the edge of the built area (street or footpath, never the square) along a clear ridge ≥ 12 blocks above the square within `plannedRadius + 40`, avoiding all lots, airports, stations, rail corridors, streets and water. Three-wide deck with half-block slabs 1–5 blocks above ground, solid curb planks under railings, dual side posts every 4 blocks, 4-high promenade lamps with lanterns every 12 on outer brackets, and a 7×7 railed lookout with two seats facing the square. Whole natural trees in the way are cleared via `SettlementPlan.fullBounds()` and `SettlementVegetationGuard`. The first step is level with the street and the last three with the lookout, the route never winds past the lookout, and no deck covers a street. Where the real street lies lower than the plan sampled it, a slab closes the step. Approach roads of modern Tier 3–4 cities climb in half steps too. Walk check on Continent 2 Tier 3 with `-Dridge=true`: all of seeds 1–10 pass from the square to the lookout and back without a jump (Gemini's first version passed 4 of 10).
 
-### 34g. Lotus park **[In progress: `BuildingType.LOTUS_PARK`, `ModernBuildings.lotusPark`]**
+### 34g. Lotus park **[Built, offline-verified; in-game check pending]**
 
-One planned Tier 3–4 lot uses a watertight stone pond rim and floor, lily-pad placeholders, a jade-roof pavilion, boardwalk, café chairs, lamps and palette-species trees. It still needs a walkability check and game review. **TODO(claude-art):** original lotus flowers and pad texture.
+One planned lot in second-continent modern Tier 3–4 cities only (`tier.modern() && tierNum >= 3`, §36b) uses a watertight stone pond (`y=-2..-1` bed, `y=0` rim all round, open boardwalk crossing), half-step `BOARDWALK_SLAB` rise from the paved loop path, guarded 3-wide boardwalk and 7×7 jade-roof pavilion with hand-wired railings, two leisure perches plus two café chairs on the loop path, four 4-high promenade lamps with lanterns, four bank trees outside the pond, and `ModNature.LOTUS_PAD` / `ModNature.FLOWERING_LOTUS`. Verified offline on Continent 2 Tier 3 seeds 5, 9, 13 (bidirectional `street <-> pavilion` no-jump walk, 161 water blocks, 0 leaks).
 
-### 34h. Bicycle and working vending machine **[In progress: vending menu and server checks; bicycle planned]**
+### 34h. Bicycle **[Built, ridden in the game client in the cloud 2026-12-22, waiting for the owner's playtest]**
 
-- **Bicycle:** a rideable, faster than walking and slower than a horse. Best on paved streets and boardwalks, slow on grass. Never used in combat: a hit knocks the rider off.
-- **Vending machine:** right-click opens a small menu that sells drinks and snacks for Marks. Prices and stock are data.
-- `VendingMachineBlock` now opens a plain client menu backed by `data/projectzero/vending/city_machine.json`; the server rechecks the machine block, six-block reach, offer, Marks and inventory space before charging. **TODO(claude-art):** vending screen art.
+- **What it is:** a Japanese town bicycle: sea-green step-through frame, wire basket, cream mudguards, covered chain, rack, bell and a stand that folds away when you get on. Faster than walking, slower than a horse. Crafted from iron, leather and string; works in every dimension; not placed in towns. Use to ride, sneak and use to pick up.
+- **Riding:** sprint speed ×1.6 on city paving, asphalt and boardwalk, ×1.0 elsewhere, ×0.6 on sand and snow (measured in game: 9.0, 5.5 and 3.4 blocks a second). Climbs half steps, stops at a whole block, coasts, does not turn on the spot, leans into bends. Numbers are in `BicycleRules`.
+- **Never used in combat:** no hitting, digging, casting or shooting while riding. Any hit puts the rider off without fall damage. Riding off a cliff still hurts.
+- **How it moves:** the rider's own game moves it and the server follows, as with a boat; other players see it glide. Wheels and pedals turn by the distance really covered. Steering, lean and pedalling are synced.
+- **How it looks:** `client/city/BicycleMesh` holds the shape (tubes between two points, so any angle), `tools/textures/bicycle.py` draws the sheet and the item model. The item shows the same model. `BicycleRiderPose` keeps the rider's feet on the pedals and hands on the grips by bending knees and elbows.
+- Vending machines are built; see §37c.
 
 ## 35. Finish in layers: nature dressing, worn buildings and the gorge (owner reference 2026-12-22) **[Built 2026-12-22, compiled and checked on a headless server; not yet seen in a game client]**
 
@@ -2477,3 +2527,37 @@ Order of work: second continent, then the kingdom look, then the standard plane,
 - **Route:** the capital nearest the middle of the next continent, and from the last continent back to the first. A plane that carried you over always flies back to where you came from.
 - Op commands: `/pz airport tp` (nearest capital's lounge on this continent), `/pz airport fly` (leave now, free).
 - Not built: the plane secrets of §16i (sky gate, stowaway, cockpit takeover), other passengers, a check-in clerk with lines of their own, planes seen landing.
+
+## 37. Escalators, elevators and Japanese-style stations (owner idea 2026-12-22) **[Built 2026-12-22, checked in the game client in the cloud, waiting for the owner's playtest]**
+
+Owner: *"for modern cities i want a working escalator and elevator built in some of the areas like in a subway built in escalators and vending machines of course 3d following that japan theme all the way"*, *"even 3d escalators and elevators"*, *"make custom blocks if needed to complete the feel"*.
+
+Only the second continent's modern towns use these (`plan.modern`, §36). The kingdom's buildings come out block for block as before. Everything is in `city/transit/` and `registry/ModTransit`; all art comes from `tools/textures/transit_blocks.py`.
+
+### 37a. Escalator
+- One block up for each block along, so it replaces a stair flight block for block. Steps move, flatten at both ends and disappear under comb plates; handrails only on the outer edges of a lane.
+- It really carries you: 1.9 blocks a second, and walking adds to it. Players, townsfolk, animals and dropped items all ride. You step off by yourself at the end.
+- Sneak and right-click a slope with an empty hand to turn a whole lane round. People keep left: going down, the down lane is on your left.
+- The ride lifts the rider before moving along (`EscalatorRide.carry`). The game's own step-up climbs only the lowest slice of the ramp each tick, which made the ride up three times too slow.
+
+### 37b. Elevator
+- A 2 by 2 car in a shaft of any height: machine in the floor of the lowest stop, shaft blocks above it, a pair of doors at each stop, a call panel beside them. A stop is any height where the shaft has a door, so players can add floors.
+- Right-click the panel or the doors to call it. Inside, right-click opens the floor buttons (1, 2, 3 and B1F, the Japanese way). It starts softly and reaches 8 blocks a second: 160 blocks in about 22 seconds. It stops on the way for other calls.
+- Townsfolk do not use it; their stairs are still there.
+
+### 37c. Vending machines and station fittings
+- Three machines, each with its own goods: red (cold and hot drinks), white (tea and coffee), blue (snacks). Goods, prices and hot or cold are data in `data/projectzero/vending/{drinks,tea,snacks}.json`. The server checks the machine, reach, offer, Marks and bag space before it charges.
+- Recycling bin, tactile paving (bars lead the way, dots mean stop), fare gate, line sign and exit sign.
+
+### 37d. Where they stand
+| Place | What |
+|---|---|
+| Subway station | One escalator up and one down beside the stair, an elevator from the square to the platform, fare gates, signs, tactile paving, machines in the hall and behind the entrance |
+| Train stations (`station_metro`, `station_tokyo`, `station_grand`) | Escalators up and down and a glass elevator from every platform to the footbridge, machines and a bin on each platform |
+| Department store | Escalators on every floor with glass balustrades, an elevator, two machines |
+| Towers and Grand HQ | An elevator to every floor (up to 40), machines in the lobby |
+| Office blocks, shop rows | An elevator (offices), one machine |
+
+- `worldgen/civ/building/TransitKit` places them in lot space; `escalator_x` and `elevator_x` in `tools/worldgen/stations_v2.py` do the same for station templates. Rerun that script instead of editing the station files.
+- Found on the way: the canopy over every island platform cut straight through the footbridge stair, so **no island platform could be reached** in any station with a footbridge, kingdom ones too. The canopy now stays open there and both ends of the bridge have rails.
+- **Ideas, not built:** ticket gates that open with a ticket, station melodies, moving walkways in the airport.

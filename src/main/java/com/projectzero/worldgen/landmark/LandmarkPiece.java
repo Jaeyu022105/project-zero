@@ -1,5 +1,7 @@
 package com.projectzero.worldgen.landmark;
 
+import com.projectzero.gates.hidden.HiddenDungeonRules;
+import com.projectzero.gates.hidden.HiddenSealBlockEntity;
 import com.projectzero.registry.ModStructures;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
@@ -162,6 +164,13 @@ public class LandmarkPiece extends StructurePiece {
             ResourceLocation id = ResourceLocation.tryParse(c.lootTable());
             if (id != null) {
                 RandomizableContainer.setBlockEntityLootTable(level, random, at, ResourceKey.create(Registries.LOOT_TABLE, id));
+            }
+        }
+        for (LandmarkTemplate.Seal s : t.seals) {
+            int[] w = toWorld(new int[]{origin.getX(), origin.getZ()}, rot, s.x(), s.z());
+            BlockPos at = new BlockPos(w[0], baseY + s.y(), w[1]);
+            if (box.isInside(at) && level.getBlockEntity(at) instanceof HiddenSealBlockEntity seal) {
+                seal.configure(HiddenDungeonRules.ruinSealRank(random), HiddenDungeonRules.OVERWORLD_SEAL_SHARD_COST, false);
             }
         }
     }
