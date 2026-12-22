@@ -33,6 +33,11 @@ public final class ModStructures {
     public static final RegistryObject<StructurePieceType> CHAINPIT_PIECE =
             PIECES.register("chainpit", () -> (StructurePieceType) com.projectzero.worldgen.ChainpitPiece::new);
 
+    public static final RegistryObject<StructureType<com.projectzero.worldgen.ScaldingGateStructure>> SCALDING_GATE =
+            TYPES.register("scalding_gate", () -> () -> com.projectzero.worldgen.ScaldingGateStructure.CODEC);
+    public static final RegistryObject<StructurePieceType> SCALDING_GATE_PIECE =
+            PIECES.register("scalding_gate", () -> (StructurePieceType) com.projectzero.worldgen.ScaldingGatePiece::new);
+
     public static final RegistryObject<StructureType<FrontierTownStructure>> FRONTIER_TOWN =
             TYPES.register("frontier_town", () -> () -> FrontierTownStructure.CODEC);
     public static final RegistryObject<StructureType<com.projectzero.worldgen.civ.CivilizationStructure>> CIVILIZATION =

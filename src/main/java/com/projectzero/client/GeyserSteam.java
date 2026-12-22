@@ -33,6 +33,10 @@ public final class GeyserSteam {
         RandomSource r = level.random;
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
         BlockPos c = mc.player.blockPosition();
+        if (!level.canSeeSky(c.above()) && c.getY() < level.getSeaLevel()) {
+            caveSteam(level, r, c);
+            return;
+        }
         for (int i = 0; i < PROBES; i++) {
             int x = c.getX() + r.nextInt(RADIUS * 2 + 1) - RADIUS, z = c.getZ() + r.nextInt(RADIUS * 2 + 1) - RADIUS;
             int y = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, x, z) - 1;
@@ -46,6 +50,20 @@ public final class GeyserSteam {
             } else if (s.is(Blocks.WATER) && r.nextFloat() < 0.35F) {
                 level.addParticle(ParticleTypes.CLOUD, x + r.nextFloat(), y + 1.05, z + r.nextFloat(), 0, 0.03 + r.nextFloat() * 0.03, 0);
             }
+        }
+    }
+
+    /** Underground (the Scalding Gate's cavern): the surface probe above misses these pools, so look around the player. */
+    private static void caveSteam(ClientLevel level, RandomSource r, BlockPos c) {
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        for (int i = 0; i < PROBES * 3; i++) {
+            p.set(c.getX() + r.nextInt(RADIUS * 2 + 1) - RADIUS, c.getY() + 2 - r.nextInt(6), c.getZ() + r.nextInt(RADIUS * 2 + 1) - RADIUS);
+            var s = level.getBlockState(p);
+            boolean vent = s.is(Blocks.BUBBLE_COLUMN);
+            if (!vent && !s.is(Blocks.WATER) && !(s.is(Blocks.MAGMA_BLOCK) && r.nextFloat() < 0.4F)) continue;
+            if (!level.getBlockState(p.above()).isAir()) continue;
+            level.addParticle(vent ? ParticleTypes.CAMPFIRE_SIGNAL_SMOKE : r.nextFloat() < 0.3F ? ParticleTypes.CAMPFIRE_COSY_SMOKE : ParticleTypes.CLOUD,
+                    p.getX() + r.nextFloat(), p.getY() + 1.05, p.getZ() + r.nextFloat(), 0, 0.03 + r.nextFloat() * 0.04, 0);
         }
     }
 }

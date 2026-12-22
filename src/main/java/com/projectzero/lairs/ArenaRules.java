@@ -44,7 +44,7 @@ public final class ArenaRules {
     public static final double MONOLITH_GIANT_RADIUS = 80.0;
     public static final double SKYRIDGE_COLOSSUS_RADIUS = 100.0;
 
-    // ---- WORLD_BOSS (open arena radii; TODO(world-bosses): wire Varghast, Coil, Glasswing, Nithrak, Trimaw) ----
+    // ---- WORLD_BOSS (open arena radii; TODO(world-bosses): wire Coil, Glasswing, Nithrak) ----
     public static final double WORLD_BOSS_MIN_RADIUS = 80.0;
     public static final double WORLD_BOSS_MAX_RADIUS = 150.0;
     public static final double WORLD_BOSS_DEFAULT_RADIUS = 120.0;
