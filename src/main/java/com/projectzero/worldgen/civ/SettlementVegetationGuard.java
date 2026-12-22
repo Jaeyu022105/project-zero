@@ -282,6 +282,7 @@ public final class SettlementVegetationGuard {
         for (int[] r : margins) {
             if (wx >= r[0] && wx <= r[2] && wz >= r[1] && wz <= r[3]) return true;
         }
+        if (plan.modern && plan.tier >= 3 && SkywalkPlanner.isProtected(plan, wx, wz)) return true;
         return false;
     }
 
@@ -315,6 +316,7 @@ public final class SettlementVegetationGuard {
                 if (wx >= r[0] && wx <= r[2] && wz >= r[1] && wz <= r[3]) return false;
             }
             byte t = plan.tileAt(wx, wz);
+            if (plan.modern && plan.tier >= 3 && SkywalkPlanner.isPostColumn(plan, wx, wz)) return false;
             return t != SettlementPlan.TILE_PALISADE && t != SettlementPlan.TILE_BRIDGE && t != SettlementPlan.TILE_PEN
                     && t != SettlementPlan.TILE_STONE_WALL && t != SettlementPlan.TILE_INNER_WALL;
         }

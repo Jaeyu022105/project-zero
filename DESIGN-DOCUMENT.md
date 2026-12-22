@@ -2356,7 +2356,7 @@ Big builds go to Gemini as prompts; Claude does the 3D models, textures and anim
 
 ---
 
-## 34. City structure and streetscape for Tier 3 and 4 (owner reference clips 2026-12-22) **[In progress: blocks, street details, waterfront, first park/skywalk code and vending menu; bicycle, complete walk checks and in-game checks remain]**
+## 34. City structure and streetscape for modern Tier 3 and 4 cities (second continent, §36b) (owner reference clips 2026-12-22) **[In progress: code complete for §34a–h including terraced districts, ridge skywalk, walkable lotus park, and bicycle; vending screen & in-game checks remain]**
 
 > Since 2026-12-22 each continent has its own theme and the modern look belongs to the second continent: see §36.
 
@@ -2400,21 +2400,22 @@ The clips were read as still frames: a bike ride along a timber boardwalk on a r
 
 `tools/scene/` plans and builds a city with the real code, checks rails and beds, and renders it. See its README.
 
-### 34e. Terraced districts **[Planned, Gemini]**
+### 34e. Terraced districts **[Built, offline-verified; in-game check pending]**
 
-Where a Tier 3-4 city already sits on a slope, homes step up it in rows. Each row has a retaining wall with a balustrade, and each street up the slope has stairs beside the ramp. The hill itself is not reshaped beyond the grading lots already do.
+Where a second-continent modern Tier 3-4 city (City or Metropolis, §36b; `plan.modern && plan.tier >= 3`) already sits on a slope (4–14 blocks across a grid block), `SettlementPlanner.planTerracedBlocks` lines townhomes up in rows at uniform floor levels with a `TILE_TERRACE_WALL` (crowned with stone balustrades) between rows, 2-wide `TILE_STAIR_LANE` runs beside uphill streets with flat row landings, and flush `TILE_FOOTPATH` walkways to every door. Verified offline on Continent 2 Tier 3 (`seed 5`, normal & steep: 8/8 doors reachable from the square without jumping).
 
-### 34f. The skywalk **[In progress: `worldgen/civ/SkywalkPlanner`, first offline placement pass]**
+### 34f. The skywalk **[Built, offline-verified; in-game check pending]**
 
-`SkywalkPlanner` selects a high sampled ridge and writes a deterministic 3-wide boardwalk, posts, rails, lamps, end stair runs and lookout seats when a ridge qualifies. The offline city test has not produced a qualifying ridge yet; the lookout-to-street connection and its no-jump walk check still need completion.
+`SkywalkPlanner` (second-continent modern Tier 3–4 cities only, `plan.modern && plan.tier >= 3`, §36b) routes a deterministic 60–160 block boardwalk from the edge of the built area (street or footpath, never the square) along a clear ridge ≥ 12 blocks above the square within `plannedRadius + 40`, avoiding all lots, airports, stations, rail corridors, streets and water. Three-wide deck with half-block slabs 1–5 blocks above ground, solid curb planks under railings, dual side posts every 4 blocks, 4-high promenade lamps with lanterns every 12 on outer brackets, and a 7×7 railed lookout with two seats facing the square. Whole natural trees in the way are cleared via `SettlementPlan.fullBounds()` and `SettlementVegetationGuard`. Verified offline on Continent 2 Tier 3 (`-Dridge=true`, seeds 2, 5, 6, 9 passed bidirectional `square <-> lookout` no-jump walks, 0 floating rails; non-ridge seed 5 produced none).
 
-### 34g. Lotus park **[In progress: `BuildingType.LOTUS_PARK`, `ModernBuildings.lotusPark`]**
+### 34g. Lotus park **[Built, offline-verified; in-game check pending]**
 
-One planned Tier 3–4 lot uses a watertight stone pond rim and floor, lily-pad placeholders, a jade-roof pavilion, boardwalk, café chairs, lamps and palette-species trees. It still needs a walkability check and game review. **TODO(claude-art):** original lotus flowers and pad texture.
+One planned lot in second-continent modern Tier 3–4 cities only (`tier.modern() && tierNum >= 3`, §36b) uses a watertight stone pond (`y=-2..-1` bed, `y=0` rim all round, open boardwalk crossing), half-step `BOARDWALK_SLAB` rise from the paved loop path, guarded 3-wide boardwalk and 7×7 jade-roof pavilion with hand-wired railings, two leisure perches plus two café chairs on the loop path, four 4-high promenade lamps with lanterns, four bank trees outside the pond, and `ModNature.LOTUS_PAD` / `ModNature.FLOWERING_LOTUS`. Verified offline on Continent 2 Tier 3 seeds 5, 9, 13 (bidirectional `street <-> pavilion` no-jump walk, 161 water blocks, 0 leaks).
 
-### 34h. Bicycle **[Planned, Gemini]**
+### 34h. Bicycle **[In progress: code complete, in-game check pending]**
 
 - **Bicycle:** a rideable, faster than walking and slower than a horse. Best on paved streets and boardwalks, slow on grass. Never used in combat: a hit knocks the rider off.
+- **Built as:** `BicycleRules`, `BicycleEntity`, `BicycleItem`, `BicycleEvents`, `BicycleInputPacket`, `BicyclePlaceholderRenderer` (`TODO(claude-art)` model & item icon), recipe from iron, leather and string. Works in every dimension; not placed in towns. Speed: sprint ×1.6 on `ModCity` paving/asphalt/boardwalk, ×1.0 on grass/dirt, ×0.6 on sand/snow; climbs half steps and slopes, stops at full blocks, coasts, no turning on the spot, no attacking/casting while riding, any hit dismounts with no fall damage. Synced channels: `wheelTurn`, `steerAngle`, `lean`, `pedalling`.
 - Vending machines are built; see §37c.
 
 ## 35. Finish in layers: nature dressing, worn buildings and the gorge (owner reference 2026-12-22) **[Built 2026-12-22, compiled and checked on a headless server; not yet seen in a game client]**

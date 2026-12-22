@@ -229,9 +229,12 @@ public final class SettlementTerrainBuilder {
                     int nx = wx + dir.getStepX();
                     int nz = wz + dir.getStepZ();
                     byte nt = plan.tileAt(nx, nz);
-                    if (nt == SettlementPlan.TILE_MAIN_ROAD || nt == SettlementPlan.TILE_LANE || nt == SettlementPlan.TILE_SQUARE) {
-                        int ny = plan.heightAt(nx, nz);
-                        if (ny == y + 1) {
+                    if (nt == SettlementPlan.TILE_MAIN_ROAD || nt == SettlementPlan.TILE_LANE || nt == SettlementPlan.TILE_SQUARE
+                            || (plan.modern && plan.tier >= 3 && (nt == SettlementPlan.TILE_STAIR_LANE || nt == SettlementPlan.TILE_FOOTPATH))) {
+                        Integer tHalf = (plan.modern && plan.tier >= 3) ? plan.terraceHeights.get(SettlementPlan.columnKey(nx, nz)) : null;
+                        int ny = tHalf != null ? Math.floorDiv(tHalf, 2)
+                                : (plan.modern && plan.tier >= 3 ? findNaturalGroundY(level, nx, nz, plan.heightAt(nx, nz)) : plan.heightAt(nx, nz));
+                        if (ny == y + 1 || (tHalf != null && tHalf == y * 2 + 1)) {
                             set(level, clip, wx, y + 1, wz, (plan.modern ? ModCity.ASPHALT_SLAB.get() : Blocks.STONE_BRICK_SLAB).defaultBlockState()
                                     .setValue(SlabBlock.TYPE, SlabType.BOTTOM), flags);
                             break;
@@ -419,6 +422,19 @@ public final class SettlementTerrainBuilder {
     private static void placeFootpathColumn(LevelAccessor level, SettlementPlan plan, BiomeCivPalette pal,
                                             int wx, int wz, @Nullable BoundingBox clip, RandomSource rng, int flags) {
         if (placeBridgeLanding(level, plan, pal, wx, wz, false, clip, flags)) return;
+        Integer tHalf = (plan.modern && plan.tier >= 3) ? plan.terraceHeights.get(SettlementPlan.columnKey(wx, wz)) : null;
+        if (tHalf != null) {
+            int y = Math.floorDiv(tHalf, 2);
+            int natY = findNaturalGroundY(level, wx, wz, plan.heightAt(wx, wz));
+            set(level, clip, wx, y, wz, ModCity.PAVING_SLABS.get().defaultBlockState(), flags);
+            fillUnder(level, clip, wx, y, wz, Blocks.COBBLESTONE.defaultBlockState(), flags);
+            clearRoadHeadroom(level, clip, wx, y, wz, Math.max(4, natY - y + 3), flags);
+            if ((tHalf & 1) == 1) {
+                set(level, clip, wx, y + 1, wz, ModCity.PAVING_SLAB.get().defaultBlockState()
+                        .setValue(SlabBlock.TYPE, SlabType.BOTTOM), flags);
+            }
+            return;
+        }
         int y = findNaturalGroundY(level, wx, wz, plan.heightAt(wx, wz));
         BlockPos p = new BlockPos(wx, y, wz);
         if (!level.getFluidState(p).isEmpty() || !level.getFluidState(p.above()).isEmpty()) return;
@@ -427,6 +443,20 @@ public final class SettlementTerrainBuilder {
         set(level, clip, wx, y, wz, surface, flags);
         fillUnder(level, clip, wx, y, wz, Blocks.DIRT.defaultBlockState(), flags);
         clearRoadHeadroom(level, clip, wx, y, wz, 3, flags);
+        if (plan.modern && plan.tier >= 3) {
+            for (Direction dir : Direction.Plane.HORIZONTAL) {
+                int nx = wx + dir.getStepX(), nz = wz + dir.getStepZ();
+                byte nt = plan.tileAt(nx, nz);
+                if (nt == SettlementPlan.TILE_NONE && !insideAnyLotRect(plan, nx, nz)) continue;
+                Integer nHalf = plan.terraceHeights.get(SettlementPlan.columnKey(nx, nz));
+                int ny = nHalf != null ? Math.floorDiv(nHalf, 2) : findNaturalGroundY(level, nx, nz, plan.heightAt(nx, nz));
+                if (ny == y + 1) {
+                    set(level, clip, wx, y + 1, wz, ModCity.PAVING_SLAB.get().defaultBlockState()
+                            .setValue(SlabBlock.TYPE, SlabType.BOTTOM), flags);
+                    break;
+                }
+            }
+        }
     }
 
     // ------------------------------------------------------------------ trees the townsfolk planted
@@ -1071,6 +1101,33 @@ public final class SettlementTerrainBuilder {
     private static void placeStairLaneColumn(LevelAccessor level, SettlementPlan plan, BiomeCivPalette pal,
                                              int wx, int wz, @Nullable BoundingBox clip, RandomSource rng, int flags) {
         if (placeBridgeLanding(level, plan, pal, wx, wz, false, clip, flags)) return;
+        Integer tHalf = (plan.modern && plan.tier >= 3) ? plan.terraceHeights.get(SettlementPlan.columnKey(wx, wz)) : null;
+        if (tHalf != null) {
+            int y = Math.floorDiv(tHalf, 2);
+            int natY = findNaturalGroundY(level, wx, wz, plan.heightAt(wx, wz));
+            set(level, clip, wx, y, wz, ModCity.PAVING_SLABS.get().defaultBlockState(), flags);
+            fillUnder(level, clip, wx, y, wz, Blocks.COBBLESTONE.defaultBlockState(), flags);
+            clearRoadHeadroom(level, clip, wx, y, wz, Math.max(5, natY - y + 4), flags);
+            if ((tHalf & 1) == 1) {
+                Direction uphill = null;
+                for (Direction d : Direction.Plane.HORIZONTAL) {
+                    Integer higher = plan.terraceHeights.get(SettlementPlan.columnKey(wx + d.getStepX(), wz + d.getStepZ()));
+                    Integer lower = plan.terraceHeights.get(SettlementPlan.columnKey(wx - d.getStepX(), wz - d.getStepZ()));
+                    if (higher != null && lower != null && higher > tHalf && lower < tHalf) {
+                        uphill = d;
+                        break;
+                    }
+                }
+                if (uphill != null) {
+                    set(level, clip, wx, y + 1, wz, Blocks.STONE_BRICK_STAIRS.defaultBlockState()
+                            .setValue(StairBlock.FACING, uphill).setValue(StairBlock.HALF, Half.BOTTOM), flags);
+                } else {
+                    set(level, clip, wx, y + 1, wz, ModCity.PAVING_SLAB.get().defaultBlockState()
+                            .setValue(SlabBlock.TYPE, SlabType.BOTTOM), flags);
+                }
+            }
+            return;
+        }
         int y = findNaturalGroundY(level, wx, wz, plan.heightAt(wx, wz));
         if (!level.getFluidState(new BlockPos(wx, y, wz)).isEmpty()) return;
         set(level, clip, wx, y, wz, Blocks.STONE_BRICKS.defaultBlockState(), flags);

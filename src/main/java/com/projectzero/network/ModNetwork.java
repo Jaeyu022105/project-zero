@@ -60,7 +60,8 @@ public final class ModNetwork {
     // 60: MoveSet shield_bash & after_roll + MoveDef leap/shockRingRadius/riposteWindow (§32b).
     // 62: Vending machines (OpenVendingPacket, VendingBuyPacket, §34h).
     // 63: Elevator floor buttons (ElevatorCallPacket) and hot or cold vending offers (§37).
-    private static final int PROTOCOL_VERSION = 63;
+    // 64: BicycleInputPacket (throttle and steering for BicycleEntity, §34h).
+    private static final int PROTOCOL_VERSION = 64;
 
     public static final SimpleChannel CHANNEL = ChannelBuilder
             .named(ProjectZero.id("main"))
@@ -311,6 +312,11 @@ public final class ModNetwork {
                 .encoder(SyncRedGateClockPacket::encode)
                 .decoder(SyncRedGateClockPacket::decode)
                 .consumerMainThread(SyncRedGateClockPacket::handle)
+                .add();
+        CHANNEL.messageBuilder(BicycleInputPacket.class, NetworkDirection.PLAY_TO_SERVER)
+                .encoder(BicycleInputPacket::encode)
+                .decoder(BicycleInputPacket::decode)
+                .consumerMainThread(BicycleInputPacket::handle)
                 .add();
         CHANNEL.messageBuilder(OpenTrainTicketPacket.class, NetworkDirection.PLAY_TO_CLIENT)
                 .encoder(OpenTrainTicketPacket::encode)

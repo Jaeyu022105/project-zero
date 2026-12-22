@@ -166,6 +166,7 @@ public final class SkillService {
     public static boolean castSlot(ServerPlayer player, int slotIndex) {
         if (slotIndex < 0 || slotIndex >= SkillRules.ACTIVE_SLOTS) return false;
         if (LibraryDomain.isInDomain(player) || ReawakeningVision.isInVision(player)) return false;
+        if (player.getVehicle() instanceof com.projectzero.city.BicycleEntity) return false;
 
         Long lock = SWAP_LOCK.get(player.getUUID());
         if (lock != null) {
