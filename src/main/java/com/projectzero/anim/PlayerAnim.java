@@ -53,6 +53,14 @@ public enum PlayerAnim {
         this.ticks = ticks;
     }
 
+    /**
+     * The value to send for an attack: this animation plus the wind-up and active ticks it really runs with,
+     * so every client can land the drawn strike on the tick that hits ({@code client.anim.PoseTiming}).
+     */
+    public int packMove(int windup, int active) {
+        return ordinal() | Math.min(255, windup) << 12 | Math.min(255, active) << 20;
+    }
+
     public static PlayerAnim byId(int id) {
         PlayerAnim[] all = values();
         return id >= 0 && id < all.length ? all[id] : SLASH;

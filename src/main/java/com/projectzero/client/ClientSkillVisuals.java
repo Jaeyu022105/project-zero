@@ -25,7 +25,7 @@ public final class ClientSkillVisuals {
         SHAKE,
         /** FOV punch-in that snaps back (finishers). */
         PUNCH,
-        /** A player body animation; rgb carries the {@code PlayerAnim} ordinal. */
+        /** A player body animation; rgb carries the {@code PlayerAnim} ordinal (attacks: {@code PlayerAnim.packMove}). */
         ANIM,
         /** A lingering skill mark on an enemy's body; rgb top byte = mark style (+0x80 = minimal, bosses). */
         MARK,
@@ -64,6 +64,15 @@ public final class ClientSkillVisuals {
         public float yaw = Float.NaN;
         /** Slash arcs: 0 forehand (right to left), 1 backhand (left to right), 2 overhead chop. */
         public int variant;
+        /** Attacks: ticks before the first hit and ticks that hit; 0 for every other animation. */
+        public int windup, active;
+        /** The body as the animation this one replaced left it, so chained moves flow; null if there was none. */
+        public com.projectzero.client.anim.PoseTiming.Frame from;
+        /** Built on first use by {@code PoseTiming}. */
+        public com.projectzero.client.anim.PoseTiming.Timeline timeline;
+        /** Plunges: how long the fall has lasted. */
+        public int airTicks;
+        public boolean hanging;
 
         Visual(int entityId, Kind kind, int rgb, int total) {
             this.entityId = entityId;
@@ -74,7 +83,7 @@ public final class ClientSkillVisuals {
 
         /** 0..1 through its life, with partial ticks (frozen while hitstopped). */
         public float progress(float partialTick) {
-            float pt = (kind == Kind.ANIM && isHitstopped(entityId)) ? 0F : partialTick;
+            float pt = (hanging || kind == Kind.ANIM && isHitstopped(entityId)) ? 0F : partialTick;
             return Math.min(1F, (age + pt) / total);
         }
     }
@@ -91,11 +100,23 @@ public final class ClientSkillVisuals {
             remove(entityId, k);
             return null;
         }
+        int windup = 0, active = 0;
+        com.projectzero.client.anim.PoseTiming.Frame from = null;
+        if (k == Kind.ANIM) {
+            windup = rgb >> 12 & 0xFF;
+            active = rgb >> 20 & 0xFF;
+            rgb &= 0xFFF;
+            Visual old = find(entityId, Kind.ANIM);
+            if (old != null) from = com.projectzero.client.anim.PoseTiming.frame(old, 0F);
+        }
         // One bubble per entity: a recast refreshes it.
         if (k == Kind.BUBBLE || k == Kind.HIT_FLASH || k == Kind.SHAKE || k == Kind.PUNCH || k == Kind.ANIM || k == Kind.MARK || k == Kind.TAG || k == Kind.HITSTOP || k == Kind.FLINCH
                 || k == Kind.SWORD_RIDE || k == Kind.SWORD_ARRAY)
             ACTIVE.removeIf(v -> v.entityId == entityId && v.kind == k);
         Visual v = new Visual(entityId, k, rgb, ticks);
+        v.windup = windup;
+        v.active = active;
+        v.from = from;
         ACTIVE.add(v);
         return v;
     }
@@ -123,6 +144,7 @@ public final class ClientSkillVisuals {
             if (v.kind == Kind.ANIM && isHitstopped(v.entityId)) {
                 continue;
             }
+            if (v.kind == Kind.ANIM && com.projectzero.client.anim.PoseTiming.hangsInAir(v)) continue;
             if (++v.age >= v.total) it.remove();
         }
     }

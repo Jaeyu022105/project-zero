@@ -1646,6 +1646,37 @@ Builds on §10, §12b and §23c (whole-body, weapon-true, Souls-style; still **[
 | `wand` | 3.0 | 2 (ARC 90–100°; non-catalyst) | 10–10.5 | Jab (`LINE`) | 18 | Force Push (`LINE`) | 25 |
 | `tool` | 3.0 | 2 (ARC 100–105°) | 11–12 | Heavy Swing (`ARC` 105°) | 20 | Slam (`DISC` r2.4) | 26 |
 
+#### 26a weight: the pauses inside heavy attacks (**[Built]** 2026-12-22, `client/anim/PoseTiming`)
+
+Owner 2026-12-22: take inspiration from Epic Fight's animations, and from real life, where there are pauses between huge heavy moves; also use the small details in every learning-set video. The poses stayed; what changed is *when* each part of the body reaches them. Inspired by, not copied: no Epic Fight code or animation was used, and the numbers come from stepping through our own clips.
+
+| Beat | What the body does | Light (dagger) | Heavy (greatsword slam) |
+|---|---|---|---|
+| Gather | quick pull back, first thing to move is the hips | ~1 tick | ~5 ticks |
+| Pause at the top | keeps sinking deeper, never frozen | ~0.5 tick | ~6 ticks |
+| Dip and strike | a little further back, then faster and faster into the hit | ~1.5 ticks | ~3 ticks |
+| Stuck | the blade stays where it landed, knees give, small rebound | ~1 tick | ~8 ticks |
+| Heave | legs and hips stand up first, the weapon comes last | ~5 ticks | ~9 ticks |
+
+- The beats are laid over each move's real wind-up/active/recovery ticks, so the drawn strike lands on the ticks that hit. Heft (0 to 1) comes from the wind-up length, so heavy armour's slower wind-up reads as heavier too.
+- Chained moves start from where the last one left the body. Spins turn on the hit ticks and heavy ones swing about 14 degrees too far, then come back. Plunges hang in the dive until the ground arrives.
+- After a run of heavy swings the player breathes deeper and faster for a few seconds.
+- Damage, reach, wind-up, active and recovery ticks did not change.
+
+**Small movements seen in the learning set that belong to other work (`[Planned]`):**
+
+| Where | Detail |
+|---|---|
+| Big cats, wolves, wargs, large quadrupeds | The paw hangs in the air before it lands; dust on each footfall; the head sinks slowly and stares before a charge; ruff and belly arrive late |
+| Wyverns and dragons flying | Wings held spread through a long glide; they fold at the wrist on the way up and snap open; tips lag; the head bobs against the wingbeat; wing tuck into the take-off dive, then spread |
+| Dragons on the ground | Spines and frill rise with anger; eyes follow the weapon in your hand; sniffs and lowers its head to eat |
+| Long bodies (serpents, tails, whiskers) | Each link follows the one before with some stiffness and damping (`SpringChain`, §32) |
+| Riding | Wings fold in dives, tail fans out when slowing, the rider banks |
+| Bosses | Bursts in, dust, then stands dead still before the first charge; a long hold before a beam; the pose changes at a phase change |
+| Bows | The stance sinks and widens while drawn; the whole body kicks back on release |
+| Magic | Gather, a frozen beat, then release; one hand steadies the other on big spells |
+| Capes and cloth | Keep moving for half a second after the body has stopped |
+
 ### 26b. Guilds: join one, not only found one (**[Built]** 2026-12-14, `PROTOCOL_VERSION` 55)
 
 Guilds are built (§23d), but the only way in was an invite, and founding needs C rank. The owner, 2026-12-13: "you can make your own guild or join a guild other players made."

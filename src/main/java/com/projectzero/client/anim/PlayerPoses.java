@@ -969,34 +969,45 @@ public final class PlayerPoses {
 
     /** Main-hand wrist cock at time t, eased between keys like {@link #sampleJoints}; 0 for poses without one. */
     public static float sampleWrist(Key[] keys, float t) {
+        int i = segment(keys, t);
+        return wristBetween(keys, i, eased(keys, i, t));
+    }
+
+    /** Wrist cock {@code f} of the way from key i to the next. */
+    static float wristBetween(Key[] keys, int i, float f) {
         float[] rows = WRISTS.get(keys);
         if (rows == null) return 0F;
-        if (t <= keys[0].t()) return rows[0];
-        for (int i = 0; i < keys.length - 1; i++) {
-            if (t <= keys[i + 1].t()) {
-                float f = (t - keys[i].t()) / (keys[i + 1].t() - keys[i].t());
-                f = 1F - (1F - f) * (1F - f) * (1F - f);
-                return Mth.lerp(f, rows[i], rows[i + 1]);
-            }
-        }
-        return rows[rows.length - 1];
+        return i >= rows.length - 1 ? rows[rows.length - 1] : Mth.lerp(f, rows[i], rows[i + 1]);
     }
 
     /** {main elbow, off elbow, knees} at time t, eased between keys like {@link #sample}. */
     public static float[] sampleJoints(Key[] keys, float t) {
+        int i = segment(keys, t);
+        return jointsBetween(keys, i, eased(keys, i, t));
+    }
+
+    /** Joint bends {@code f} of the way from key i to the next. */
+    static float[] jointsBetween(Key[] keys, int i, float f) {
         float[][] rows = JOINTS.get(keys);
         if (rows == null) return new float[3];
-        if (t <= keys[0].t()) return rows[0];
-        for (int i = 0; i < keys.length - 1; i++) {
-            if (t <= keys[i + 1].t()) {
-                float f = (t - keys[i].t()) / (keys[i + 1].t() - keys[i].t());
-                f = 1F - (1F - f) * (1F - f) * (1F - f);
-                float[] out = new float[3];
-                for (int j = 0; j < 3; j++) out[j] = Mth.lerp(f, rows[i][j], rows[i + 1][j]);
-                return out;
-            }
-        }
-        return rows[rows.length - 1];
+        if (i >= rows.length - 1) return rows[rows.length - 1];
+        float[] out = new float[3];
+        for (int j = 0; j < 3; j++) out[j] = Mth.lerp(f, rows[i][j], rows[i + 1][j]);
+        return out;
+    }
+
+    /** The key at or before time t (the first one before that, the last one after the end). */
+    private static int segment(Key[] keys, float t) {
+        int i = 0;
+        while (i < keys.length - 1 && t > keys[i + 1].t()) i++;
+        return i;
+    }
+
+    /** How far from key i to the next, easing out so the strike snaps. */
+    private static float eased(Key[] keys, int i, float t) {
+        if (i >= keys.length - 1 || t <= keys[i].t()) return 0F;
+        float f = 1F - (t - keys[i].t()) / (keys[i + 1].t() - keys[i].t());
+        return 1F - f * f * f;
     }
 
     public static Key[] keys(PlayerAnim anim) {
@@ -1124,22 +1135,21 @@ public final class PlayerPoses {
 
     /** The pose at time t, eased between keys (fast strike, soft settle). */
     public static Key sample(Key[] keys, float t) {
-        if (t <= keys[0].t()) return keys[0];
-        for (int i = 0; i < keys.length - 1; i++) {
-            Key a = keys[i], b = keys[i + 1];
-            if (t <= b.t()) {
-                float f = (t - a.t()) / (b.t() - a.t());
-                f = 1F - (1F - f) * (1F - f) * (1F - f);   // ease out: the strike snaps
-                float[] fp = new float[6];
-                for (int j = 0; j < 6; j++) fp[j] = Mth.lerp(f, a.fp()[j], b.fp()[j]);
-                return new Key(t, Mth.lerp(f, a.rx(), b.rx()), Mth.lerp(f, a.ry(), b.ry()), Mth.lerp(f, a.rz(), b.rz()),
-                        Mth.lerp(f, a.lx(), b.lx()), Mth.lerp(f, a.ly(), b.ly()), Mth.lerp(f, a.lz(), b.lz()),
-                        Mth.lerp(f, a.body(), b.body()), Mth.lerp(f, a.lean(), b.lean()),
-                        Mth.lerp(f, a.torsoPitch(), b.torsoPitch()), Mth.lerp(f, a.rightLeg(), b.rightLeg()),
-                        Mth.lerp(f, a.leftLeg(), b.leftLeg()), fp);
-            }
-        }
-        return keys[keys.length - 1];
+        int i = segment(keys, t);
+        return between(keys, i, eased(keys, i, t));
+    }
+
+    /** The pose {@code f} of the way from key i to the next; below 0 pulls back past key i. */
+    static Key between(Key[] keys, int i, float f) {
+        if (i >= keys.length - 1) return keys[keys.length - 1];
+        Key a = keys[i], b = keys[i + 1];
+        float[] fp = new float[6];
+        for (int j = 0; j < 6; j++) fp[j] = Mth.lerp(f, a.fp()[j], b.fp()[j]);
+        return new Key(Mth.lerp(f, a.t(), b.t()), Mth.lerp(f, a.rx(), b.rx()), Mth.lerp(f, a.ry(), b.ry()), Mth.lerp(f, a.rz(), b.rz()),
+                Mth.lerp(f, a.lx(), b.lx()), Mth.lerp(f, a.ly(), b.ly()), Mth.lerp(f, a.lz(), b.lz()),
+                Mth.lerp(f, a.body(), b.body()), Mth.lerp(f, a.lean(), b.lean()),
+                Mth.lerp(f, a.torsoPitch(), b.torsoPitch()), Mth.lerp(f, a.rightLeg(), b.rightLeg()),
+                Mth.lerp(f, a.leftLeg(), b.leftLeg()), fp);
     }
 
     private static float smooth(float x) {

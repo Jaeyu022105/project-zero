@@ -29,6 +29,18 @@ writeups (see the end).
 - Combo chains cancel from the end pose. Give the last hit of a chain the biggest return.
 - The **player's own** skills get a short wind-up (2 to 6 ticks). Their power comes from juice (section 3), not from long commitment. Ultimates can take longer if the player has i-frames or is rooted with a shield.
 
+**Pauses are what make a move heavy** (owner, 2026-12-22; player attacks do this in `client/anim/PoseTiming`, use the same rules for mobs and bosses):
+
+- **Never ease out of every key.** A strike that starts at full speed has no weight. Start slow and arrive fast; only the follow-through eases out.
+- **A pause is not a freeze.** At the top the body keeps sinking a few degrees deeper. Dead stops look like lag.
+- **Dip the wrong way** for a frame or two just before letting go.
+- **Leave the weapon where it landed**: ~0.05 s for light, 0.35-0.5 s for a huge weapon. Then heave it out slowly.
+- **Nothing moves together.** Hips and legs lead, then torso, shoulders, elbows, wrist and weapon last.
+- **Draw the strike on the ticks that hit**, taken from the move's data, never on fixed fractions of the clip.
+- Start a chained move from the pose the last one ended in.
+
+Preview: `python3 tools/anim/pose_timing.py out_dir greatsword:light_1+greatsword:heavy` (before/after GIF).
+
 ## 2. Readability rules (bosses and mobs)
 
 - **No warning overlays.** Like vanilla mobs (the creeper hiss, the ravager roar, the warden's charge), the warning comes from the **body and sound only**: the wind-up pose, the weapon pulling back, a growl or swish. There are no red glows, glints, danger symbols or ground markers. The owner decided this to keep the Minecraft feel (2026-11-27).

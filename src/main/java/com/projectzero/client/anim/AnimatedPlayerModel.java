@@ -65,11 +65,13 @@ public class AnimatedPlayerModel extends PlayerModel<AbstractClientPlayer> {
         float guard = st.boxing(partial);
         if (guard > 0.01F) applyPose(PlayerPoses.BOX_GUARD, 0.5F, guard, left);
         PlayerPoses.Key[] keys = null;
+        PoseTiming.Frame frame = null;
         float t = 0F;
         ClientSkillVisuals.Visual v = ClientSkillVisuals.find(player.getId(), ClientSkillVisuals.Kind.ANIM);
         if (v != null && !vanillaShieldBlock) {
             keys = PlayerPoses.keys(PlayerAnim.byId(v.rgb));
-            t = v.progress(partial);
+            frame = PoseTiming.frame(v, partial);
+            t = frame.poseTime;
         } else if (attackTime > 0F && !player.isUsingItem()) {
             // Every item family has its own swing (fists box, swords combo, picks peck, shovels scoop...).
             boolean logChop = false;
@@ -81,7 +83,12 @@ public class AnimatedPlayerModel extends PlayerModel<AbstractClientPlayer> {
             keys = PlayerPoses.forHeld(player.getMainHandItem(), st.combo, logChop, player.isSprinting());
             t = attackTime;
         }
-        if (keys != null && !vanillaShieldBlock) applyPose(keys, t, PlayerPoses.weight(t, keys), left);
+        if (frame != null) {
+            applyPose(frame.key, frame.joints, frame.wrist, frame.arms, frame.body, frame.legs, left);
+            if (frame.impact > 0.01F && player.onGround()) landBlow(frame.impact);
+        } else if (keys != null && !vanillaShieldBlock) {
+            applyPose(keys, t, PlayerPoses.weight(t, keys), left);
+        }
         applyHeavyCarry(player, keys == null && !vanillaShieldBlock, left);
         applySwordRide(player, keys == null && !vanillaShieldBlock, left, ageInTicks);
         applyHunterShieldGuard(player, v, partial);
@@ -227,8 +234,24 @@ public class AnimatedPlayerModel extends PlayerModel<AbstractClientPlayer> {
     }
 
     private void applyPose(PlayerPoses.Key[] keys, float t, float w, boolean left) {
-        if (w <= 0F) return;
-        PlayerPoses.Key p = PlayerPoses.sample(keys, t);
+        applyPose(PlayerPoses.sample(keys, t), PlayerPoses.sampleJoints(keys, t), PlayerPoses.sampleWrist(keys, t), w, w, w, left);
+    }
+
+    /** A heavy blow landing: the body drops into the knees for a moment and comes back up. */
+    private void landBlow(float impact) {
+        float sink = impact * 1.3F;
+        body.y += sink;
+        head.y += sink;
+        hat.y += sink;
+        rightArm.y += sink;
+        leftArm.y += sink;
+        joints = new Joints.Angles(joints.rightElbow(), joints.leftElbow(),
+                joints.rightKnee() + impact * 0.22F, joints.leftKnee() + impact * 0.22F);
+    }
+
+    /** One pose over the current one, with its own weight for the arms, the torso and the legs. */
+    private void applyPose(PlayerPoses.Key p, float[] j, float wrist, float w, float torso, float legs, boolean left) {
+        if (w <= 0F && torso <= 0F && legs <= 0F) return;
         // Mirror for left-handed players so the main hand leads.
         float m = left ? -1F : 1F;
         ModelPart main = left ? leftArm : rightArm, off = left ? rightArm : leftArm;
@@ -241,10 +264,10 @@ public class AnimatedPlayerModel extends PlayerModel<AbstractClientPlayer> {
         off.xRot = Mth.lerp(w, off.xRot, p.lx() * POSE_EXAGGERATION);
         off.yRot = Mth.lerp(w, off.yRot, p.ly() * m * POSE_EXAGGERATION);
         off.zRot = Mth.lerp(w, off.zRot, p.lz() * m * POSE_EXAGGERATION);
-        body.yRot = Mth.lerp(w, body.yRot, p.body() * m * POSE_EXAGGERATION);
-        body.xRot = Mth.lerp(w, body.xRot, p.torsoPitch() * POSE_EXAGGERATION);
-        rightLeg.xRot = Mth.lerp(w, rightLeg.xRot, p.rightLeg() * m * POSE_EXAGGERATION);
-        leftLeg.xRot = Mth.lerp(w, leftLeg.xRot, p.leftLeg() * m * POSE_EXAGGERATION);
+        body.yRot = Mth.lerp(torso, body.yRot, p.body() * m * POSE_EXAGGERATION);
+        body.xRot = Mth.lerp(torso, body.xRot, p.torsoPitch() * POSE_EXAGGERATION);
+        rightLeg.xRot = Mth.lerp(legs, rightLeg.xRot, p.rightLeg() * m * POSE_EXAGGERATION);
+        leftLeg.xRot = Mth.lerp(legs, leftLeg.xRot, p.leftLeg() * m * POSE_EXAGGERATION);
         // Arms follow the twisting torso, like vanilla's attack swing.
         float by = body.yRot;
         rightArm.z = Mth.sin(by) * 5F;
@@ -253,14 +276,13 @@ public class AnimatedPlayerModel extends PlayerModel<AbstractClientPlayer> {
         leftArm.x = Mth.cos(by) * 5F;
         rightArm.yRot += by;
         leftArm.yRot += by;
-        float[] j = PlayerPoses.sampleJoints(keys, t);
         float mainElbow = left ? joints.leftElbow() : joints.rightElbow(), offElbow = left ? joints.rightElbow() : joints.leftElbow();
         mainElbow = Mth.lerp(w, mainElbow, j[0] * 1.08F);
         offElbow = Mth.lerp(w, offElbow, j[1] * 1.08F);
-        float rk = Mth.lerp(w, joints.rightKnee(), Math.max(joints.rightKnee(), j[2] * 1.08F));
-        float lk = Mth.lerp(w, joints.leftKnee(), Math.max(joints.leftKnee(), j[2] * 1.08F));
+        float rk = Mth.lerp(legs, joints.rightKnee(), Math.max(joints.rightKnee(), j[2] * 1.08F));
+        float lk = Mth.lerp(legs, joints.leftKnee(), Math.max(joints.leftKnee(), j[2] * 1.08F));
         joints = left ? new Joints.Angles(offElbow, mainElbow, rk, lk) : new Joints.Angles(mainElbow, offElbow, rk, lk);
-        mainWrist = PlayerPoses.sampleWrist(keys, t) * w;
+        mainWrist = wrist * w;
         mainLeft = left;
     }
 
@@ -324,7 +346,8 @@ public class AnimatedPlayerModel extends PlayerModel<AbstractClientPlayer> {
         leftArm.zRot -= sprint * move * 0.18F;
         // Idle breathing: a slow chest rise and arm drift, fading out as you move.
         float idle = (1F - Math.min(1F, amount * 3F)) * ground;
-        float breathe = Mth.sin(age * 0.075F) * 0.42F * idle;
+        // Heavy swings leave you breathing deeper and faster for a few seconds.
+        float breathe = Mth.sin(st.breathPhase(pt)) * (0.42F + 0.55F * st.effort(pt)) * idle;
         // Airborne: keep the take-off leg lead and arm phase, then ease both toward the landing pose.
         float rise = Math.max(0F, st.rise), fall = Math.max(0F, -st.rise);
         if (air > 0.01F) st.captureJumpPose(phase);
@@ -434,8 +457,7 @@ public class AnimatedPlayerModel extends PlayerModel<AbstractClientPlayer> {
     public static float animLean(AbstractClientPlayer player, float partial) {
         ClientSkillVisuals.Visual v = ClientSkillVisuals.find(player.getId(), ClientSkillVisuals.Kind.ANIM);
         if (v == null) return 0F;
-        PlayerPoses.Key[] keys = PlayerPoses.keys(PlayerAnim.byId(v.rgb));
-        float t = v.progress(partial);
-        return PlayerPoses.sample(keys, t).lean() * 1.15F * PlayerPoses.weight(t, keys);
+        PoseTiming.Frame frame = PoseTiming.frame(v, partial);
+        return frame.key.lean() * 1.15F * frame.body;
     }
 }

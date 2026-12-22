@@ -336,7 +336,7 @@ public final class MoveRunner {
         }
         int duration = st.windupTicks + st.activeTicks + st.recoveryTicks;
         ModNetwork.sendToTracking(player, new SkillVisualPacket(player.getId(),
-                ClientSkillVisuals.Kind.ANIM.ordinal(), anim.ordinal(), duration));
+                ClientSkillVisuals.Kind.ANIM.ordinal(), anim.packMove(st.windupTicks, st.activeTicks), duration));
     }
 
     private static void beginShieldBash(ServerPlayer player, ShieldKind kind, ItemStack held) {

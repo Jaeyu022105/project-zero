@@ -138,13 +138,10 @@ public final class PlayerAnimEvents {
         if (v == null) return;
         PlayerAnim anim = PlayerAnim.byId(v.rgb);
         float t = v.progress(partial);
-        if (anim == PlayerAnim.HEAVY_SPIN || anim == PlayerAnim.BLADE_SPIN_CUT || anim == PlayerAnim.DAGGER_SPIN
-                || anim == PlayerAnim.MACE_PIVOT_SWEEP) {
-            // Same window in all of them (tools/anim weapon_poses.py MOTION); the dagger spin lingers a hair longer.
-            float span = anim == PlayerAnim.DAGGER_SPIN ? 0.34F : 0.32F;
-            float f = smoothStep(Mth.clamp((t - 0.30F) / span, 0F, 1F));
-            // Right to left round the front, the way the blade travels.
-            if (f > 0F && f < 1F) pose.mulPose(Axis.YP.rotationDegrees(360F * f));
+        if (PoseTiming.isSpin(anim)) {
+            // Right to left round the front, the way the blade travels, over the ticks that hit.
+            float turn = PoseTiming.frame(v, partial).spin;
+            if (turn != 0F) pose.mulPose(Axis.YP.rotationDegrees(turn));
         } else if (anim == PlayerAnim.DODGE_ROLL) {
             float[] dir = ROLL_DIR.computeIfAbsent(p, k -> new float[2]);
             double dx = p.getX() - p.xo, dz = p.getZ() - p.zo;
@@ -225,10 +222,9 @@ public final class PlayerAnimEvents {
                 || activeAnim == PlayerAnim.INTERACT_ENTITY;
         if (mainHand && interacting && stack.isEmpty()) {
             event.setCanceled(true);
-            float t = v.progress(partial);
-            PlayerPoses.Key[] keys = PlayerPoses.keys(activeAnim);
-            float w = PlayerPoses.weight(t, keys);
-            float[] fp = PlayerPoses.sample(keys, t).fp();
+            PoseTiming.Frame hand = PoseTiming.frame(v, partial);
+            float w = hand.arms;
+            float[] fp = hand.key.fp();
             pose.pushPose();
             pose.translate(i * 0.56F + i * fp[0] * w, -0.52F + fp[1] * w, -0.72F + fp[2] * w);
             pose.mulPose(Axis.YP.rotationDegrees(i * fp[4] * w));
@@ -240,10 +236,9 @@ public final class PlayerAnimEvents {
         }
         if (mainHand && weaponAnimation && stack.isEmpty()) {
             event.setCanceled(true);
-            PlayerPoses.Key[] keys = PlayerPoses.keys(PlayerAnim.byId(v.rgb));
-            float t = v.progress(partial);
-            float w = PlayerPoses.weight(t, keys);
-            float[] fp = PlayerPoses.sample(keys, t).fp();
+            PoseTiming.Frame hand = PoseTiming.frame(v, partial);
+            float w = hand.arms;
+            float[] fp = hand.key.fp();
             pose.pushPose();
             pose.translate(i * (0.56F + fp[0] * w), -0.52F + fp[1] * w, -0.72F + fp[2] * w);
             pose.mulPose(Axis.YP.rotationDegrees(i * fp[4] * w));
@@ -271,11 +266,13 @@ public final class PlayerAnimEvents {
             return;
         }
         PlayerPoses.Key[] keys = null;
+        PoseTiming.Frame hand = null;
         float t = 0F;
         float swing = event.getSwingProgress();
         if (v != null) {
             keys = PlayerPoses.keys(PlayerAnim.byId(v.rgb));
-            t = v.progress(partial);
+            hand = PoseTiming.frame(v, partial);
+            t = hand.poseTime;
         } else if (swing > 0F) {
             // Each item family swings its own way (see PlayerPoses.forHeld).
             boolean logChop = Minecraft.getInstance().gameMode != null && Minecraft.getInstance().gameMode.isDestroying()
@@ -299,8 +296,8 @@ public final class PlayerAnimEvents {
             pose.mulPose(Axis.YP.rotationDegrees(i * -45F));
         } else {
             // Our swing. The cooldown dip (equip progress) is ignored so spam-slashing never sinks the blade.
-            float w = PlayerPoses.weight(t, keys);
-            float[] fp = PlayerPoses.sample(keys, t).fp();
+            float w = hand != null ? hand.arms : PlayerPoses.weight(t, keys);
+            float[] fp = (hand != null ? hand.key : PlayerPoses.sample(keys, t)).fp();
             pose.translate(i * 0.56F, -0.52F, -0.72F);
             pose.translate(i * fp[0] * w, fp[1] * w, fp[2] * w);
             pose.mulPose(Axis.YP.rotationDegrees(i * fp[4] * w));

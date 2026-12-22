@@ -7583,3 +7583,27 @@ Owner 2026-12-22, with a shot of a Bracken Doe: "why are our horns always go tow
 - RailLine: stationStart (tier <= 3, first straight >= 180) flattens the first 172 cells and drops the town-end portal; RailLineBuilder lays those cells inside town chunks and skips the columns behind cell 0 (they were rebuilt as bridge bed over the station's rails).
 - LineRide starts at dist 150+consist on a station start (the station's train has run out 160 blocks); StationTraffic prefers arrivals coming in off the line.
 - Open: lines arriving from smaller towns still meet the old tunnel station (step 3); the ride's look (owner said it still doesn't look realistic, waiting on what bothers them).
+
+---
+### Session Log — 2026-12-22 (Claude: weight and pauses in attack animations)
+
+**Context & Direction Check**
+- Owner: take inspiration from Epic Fight's animations and from real life, "those pauses right in between huge heavy moves"; also find small details in every learning-set video.
+
+**Changes Made**
+- `client/anim/PoseTiming` (new): plays the existing `PlayerPoses` keys over a move's real wind-up/active/recovery ticks. Quick gather, sinking pause, dip, accelerating strike, stuck blade, slow heave. Parts are sampled at different times (legs, torso, arms, elbows, wrist). Before, every key eased out at fixed fractions of the clip, so strikes started at top speed and often missed the hit ticks.
+- `PlayerAnim.packMove`: the ANIM visual for attacks carries wind-up and active ticks next to the ordinal; `ClientSkillVisuals.add` unpacks them. Protocol 61. Skills, dodges, casts and item animations still use the old playback.
+- Chained animations blend from the pose they replace (`Visual.from`). Plunges hang in the dive until landing. The heavy light-attack body turn is spread over 3 ticks. Body sinks on heavy impacts. Deeper breathing after heavy swings (`MoveState.effort`).
+- `tools/anim/pose_timing.py`: preview twin, writes before/after GIFs. Change it together with `PoseTiming.java`.
+- DESIGN §26a weight has the beat table and the list of details that belong to mobs, dragons, bows and magic.
+
+**Verification Executed**
+- `sh ./gradlew compileJava` passes.
+- The Java and Python timing agree on all 2,210 ticks of 111 weapon moves (0 differ by more than 0.02).
+- Four combos measured in the preview (greatsword, longsword, dagger, hammer): the fastest frame is now inside the hit window (before, it was in a wind-up), and the arm jump where one move cuts into the next is 2.4 to 9 times smaller.
+- Not seen in game. Movesets, damage and reach are unchanged.
+
+**Remaining Recommendations**
+1. Try greatsword, hammer and great axe first (light chain, held heavy), third and first person, then a dagger to check it still feels quick.
+2. To tune: `heft`, `sink` and the two pause shares (`gatherEnd`, `plantEnd`) in `PoseTiming.Timeline`.
+3. A heavy blade that misses is locked 6 ticks longer on the server, but the client doesn't draw that yet.

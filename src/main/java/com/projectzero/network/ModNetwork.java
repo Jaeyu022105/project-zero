@@ -58,7 +58,7 @@ public final class ModNetwork {
     // 58: Training yard lock-on lesson (TrainingLockOnPacket).
     // 59: Sword Cultivator visuals (SkillVisualPacket kinds SWORD_RIDE, SWORD_ARRAY, §31).
     // 60: MoveSet shield_bash & after_roll + MoveDef leap/shockRingRadius/riposteWindow (§32b).
-    private static final int PROTOCOL_VERSION = 60;
+    private static final int PROTOCOL_VERSION = 61;
 
     public static final SimpleChannel CHANNEL = ChannelBuilder
             .named(ProjectZero.id("main"))

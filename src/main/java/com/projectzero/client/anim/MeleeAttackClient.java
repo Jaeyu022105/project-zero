@@ -64,6 +64,7 @@ public final class MeleeAttackClient {
     public static final int CHARGED_HOLD_TICKS = 20;
     private static final int COMBO_RESET_TICKS = 20;
     private static final int INPUT_BUFFER_TICKS = 8;
+    private static final int BODY_TURN_TICKS = 3;
 
     private static final AtomicInteger SWING_IDS = new AtomicInteger();
 
@@ -297,10 +298,11 @@ public final class MeleeAttackClient {
                 }
             }
 
-            // Heavy-blade light 1 & 2 diagonal swing body turn (~60 deg in swing direction).
-            if (moveTick == windupTicks && activeMove.bodySpinDeg() != 0.0F
+            // Heavy-blade light 1 & 2 diagonal swing body turn (~60 deg in swing direction), spread over the strike
+            // so the hips are seen turning.
+            if (moveTick >= windupTicks - 1 && moveTick < windupTicks - 1 + BODY_TURN_TICKS && activeMove.bodySpinDeg() != 0.0F
                     && Math.abs(activeMove.bodySpinDeg()) <= 90.0F) {
-                player.yBodyRot += activeMove.bodySpinDeg();
+                player.yBodyRot += activeMove.bodySpinDeg() / BODY_TURN_TICKS;
             }
 
             int activeEnd = windupTicks + activeTicks;
@@ -394,7 +396,8 @@ public final class MeleeAttackClient {
         }
 
         int duration = windupTicks + activeTicks + recoveryTicks;
-        ClientSkillVisuals.add(player.getId(), ClientSkillVisuals.Kind.ANIM.ordinal(), move.pose().ordinal(), duration);
+        ClientSkillVisuals.add(player.getId(), ClientSkillVisuals.Kind.ANIM.ordinal(),
+                move.pose().packMove(windupTicks, activeTicks), duration);
         ModNetwork.sendToServer(new MeleeAttackPacket(false, input.ordinal(), activeSwingId, player.getYRot(), player.fallDistance));
     }
 

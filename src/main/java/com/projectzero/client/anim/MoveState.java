@@ -35,6 +35,8 @@ public final class MoveState {
     private int lastFist = -1000;
     /** How long (ticks) the guard stays up after the last punch. */
     public static final int GUARD_HOLD = 50;
+    /** How worked up heavy attacks have left you (0..1), and the breathing cycle it speeds up. */
+    private float effort, effortO, breathPhase, breathPhaseO;
     private boolean wasGround = true;
     private float lastYaw = Float.NaN;
     private int airTicks;
@@ -58,6 +60,12 @@ public final class MoveState {
     private void tick(AbstractClientPlayer p) {
         airO = air; sprintO = sprint; crouchO = crouch; landO = land; turnO = turn; flyO = fly; flySpeedO = flySpeed;
         flyForwardO = flyForward; flyStrafeO = flyStrafe;
+        effortO = effort;
+        breathPhaseO = breathPhase;
+        float work = PoseTiming.effort(com.projectzero.client.ClientSkillVisuals.find(p.getId(),
+                com.projectzero.client.ClientSkillVisuals.Kind.ANIM));
+        effort = work > 0F ? Math.min(1F, effort + work * 0.025F) : effort * 0.982F;
+        breathPhase += 0.075F + 0.11F * effort;
         boolean flying = p.getAbilities().flying && !p.onGround() && !p.isPassenger();
         fly += ((flying ? 1F : 0F) - fly) * 0.2F;
         float hs = (float) p.getDeltaMovement().horizontalDistance();
@@ -114,6 +122,8 @@ public final class MoveState {
 
     public float boxing(float pt) { return Mth.lerp(pt, boxingO, boxing); }
 
+    public float effort(float pt) { return Mth.lerp(pt, effortO, effort); }
+    public float breathPhase(float pt) { return Mth.lerp(pt, breathPhaseO, breathPhase); }
     public float air(float pt) { return Mth.lerp(pt, airO, air); }
     public float sprint(float pt) { return Mth.lerp(pt, sprintO, sprint); }
     public float crouch(float pt) { return Mth.lerp(pt, crouchO, crouch); }
