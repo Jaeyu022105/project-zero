@@ -38,6 +38,8 @@ public final class HitShapes {
     public static final double SOFT_LOCK_HALF_ANGLE_DEG = 20.0;
     public static final double SOFT_LOCK_EXTRA_RANGE = 1.5;
     public static final float SOFT_LOCK_MAX_TURN_DEG = 25.0F;
+    /** How far a boss's part may be from its main hitbox and still be found by a swing. */
+    private static final double MAX_PART_DISTANCE = 48.0;
 
     /**
      * Sweeps {@code shape} from {@code attacker}'s current position and {@code attackYaw} and returns
@@ -60,8 +62,11 @@ public final class HitShapes {
         double fwdX = -Mth.sin(rad);
         double fwdZ = Mth.cos(rad);
 
+        List<Entity> candidates = new ArrayList<>(level.getEntities(attacker, search, e -> e.isAlive() && !e.isSpectator()));
+        addFarParts(level, attacker, search, candidates);
+
         List<LivingEntity> hits = new ArrayList<>();
-        for (Entity candidate : level.getEntities(attacker, search, e -> e.isAlive() && !e.isSpectator())) {
+        for (Entity candidate : candidates) {
             LivingEntity living;
             AABB box;
             if (candidate instanceof LivingEntity le) {
@@ -82,6 +87,21 @@ public final class HitShapes {
         }
         hits.sort(Comparator.comparingDouble(e -> e.distanceToSqr(attacker)));
         return hits;
+    }
+
+    /**
+     * Adds the boss parts inside {@code search} whose owner's main hitbox is outside it. The game only offers an
+     * entity's parts once its main hitbox is in the search, so a head held far ahead of the body would be missed.
+     */
+    private static void addFarParts(ServerLevel level, ServerPlayer attacker, AABB search, List<Entity> candidates) {
+        for (LivingEntity owner : level.getEntitiesOfClass(LivingEntity.class, search.inflate(MAX_PART_DISTANCE),
+                e -> e != attacker && e.isAlive() && e.isMultipartEntity())) {
+            PartEntity<?>[] parts = owner.getParts();
+            if (parts == null || owner.getBoundingBox().intersects(search)) continue;
+            for (PartEntity<?> part : parts) {
+                if (part.isAlive() && part.getBoundingBox().intersects(search)) candidates.add(part);
+            }
+        }
     }
 
     /**

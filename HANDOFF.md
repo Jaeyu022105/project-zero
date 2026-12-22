@@ -7954,11 +7954,13 @@ Owner 2026-12-22, with a shot of a Bracken Doe: "why are our horns always go tow
 **Verification Executed**
 - `compileJava` passes. Real server, seed 1: hollows at -4472, -5912, -9464, -6984 and 10280 (x). The one at -6984, 51, -7000 was walked by script from the floor to daylight without jumping.
 - Real client (software rendering): all attacks seen, and each damages the player; White Glare hits a player in the open and not one behind a pillar; three mace swings broke a wing; a wing broken in the air brings it down and leaves it dazed; death, 5 blades dropped, first-victory line, lair timer set. Health, phase and broken wing survive a server restart. It resets when no player is left to fight.
-- Not tested: the part hits on the other bosses listed above (their balance may shift, since body hits no longer count as head hits on Nithrak and Rainmane), arrows on the wings (of twelve shots none counted as a wing hit; whether they simply missed was not established), wings growing back in play, several players, balance at a real S-rank level, sounds, frame rate on a real graphics card, shader packs.
+- **Sword hits on two more bosses (follow-up, same day).** Trying Varghast showed a second fault: `Level.getEntities` only offers a boss's parts when its *main* hitbox is already in the search, so swings at Varghast's head, front or haunches passed through at normal range. `HitShapes.addFarParts` now finds parts by their own hitboxes. Measured on standing bosses (`NoAI`) in a real client, same sword throughout, health lost per swing: Varghast forequarters 8.1 and haunches 11.5 (struck from behind), both staggered 10.9 and 15.7, lowered staggered head 19.9; Nithrak body 7.3, head 9.8, staggered 9.8 and 20.8. Varghast's head can't be reached while it is held high.
+- **Known gap: arrows and other projectiles** use the same game search, so they pass through a head, wing or tail that is more than about a block from the main hitbox. This is the likely reason none of twelve arrows counted on Glasswing's wings. Not fixed.
+- Not tested: sword hits on Trimaw, Rainmane, Ruinhorn, Mismane and Thricemaw (balance may shift: far parts can now be hit, and body hits no longer count as head hits on Rainmane), wings growing back in play, several players, balance at a real S-rank level, sounds, frame rate on a real graphics card, shader packs.
 
 **Remaining Recommendations**
 1. Needs a new world (or unexplored land). `/locate structure projectzero:glass_hollow`.
-2. Playtest Varghast, Nithrak and Rainmane once with a sword, and check the head and body multipliers in their `*Rules`.
+2. Make arrows hit far boss parts, then playtest Varghast, Nithrak and Rainmane in a moving fight and check the multipliers in their `*Rules`.
 3. The last boss of the first continent is the Coil Beneath the Bay.
 4. White Glare blinds with vanilla Blindness, so the screen goes black, not white. A white flash would suit it better.
 
