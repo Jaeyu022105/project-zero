@@ -1,0 +1,124 @@
+{
+  "tier": 1,
+  "id": "commuter_town",
+  "name": "Commuter Town",
+  "continent": 2,
+  "modern": true,
+  "min_diameter": 160,
+  "max_diameter": 220,
+  "min_buildings": 35,
+  "max_buildings": 50,
+  "min_population": 25,
+  "max_population": 40,
+  "spacing_chunks": 96,
+  "road_style": "asphalt_avenues",
+  "wall_style": "none",
+  "association_tier": "FRONTIER_OFFICE",
+  "implemented": true,
+  "services": [
+    "association_frontier_office",
+    "inn_tavern",
+    "market_square",
+    "smithy",
+    "bakery",
+    "clinic",
+    "shrine",
+    "train_station"
+  ],
+  "districts": [
+    "market_square",
+    "main_avenue",
+    "residential",
+    "shrine_rise"
+  ],
+  "building_mix": {
+    "association_office": {
+      "min": 1,
+      "max": 1
+    },
+    "inn_tavern": {
+      "min": 1,
+      "max": 1
+    },
+    "market_stall": {
+      "min": 2,
+      "max": 3
+    },
+    "townhouse": {
+      "min": 0,
+      "max": 0
+    },
+    "shop_house": {
+      "min": 0,
+      "max": 0
+    },
+    "smithy": {
+      "min": 1,
+      "max": 1
+    },
+    "bakery": {
+      "min": 1,
+      "max": 1
+    },
+    "carpenter": {
+      "min": 0,
+      "max": 0
+    },
+    "tannery": {
+      "min": 0,
+      "max": 0
+    },
+    "granary": {
+      "min": 0,
+      "max": 0
+    },
+    "stables": {
+      "min": 0,
+      "max": 0
+    },
+    "shrine": {
+      "min": 1,
+      "max": 1
+    },
+    "watchtower": {
+      "min": 0,
+      "max": 0
+    },
+    "cottage": {
+      "min": 0,
+      "max": 0
+    },
+    "two_storey_house": {
+      "min": 0,
+      "max": 0
+    },
+    "farmhouse_barn": {
+      "min": 0,
+      "max": 0
+    },
+    "watermill": {
+      "min": 0,
+      "max": 0
+    },
+    "ysolde_cottage": {
+      "min": 0,
+      "max": 0
+    },
+    "shabby_shed": {
+      "min": 0,
+      "max": 0
+    },
+    "row_house": {
+      "min": 0,
+      "max": 0
+    },
+    "tenement": {
+      "min": 0,
+      "max": 0
+    },
+    "clinic": {
+      "min": 1,
+      "max": 1
+    }
+  }
+}

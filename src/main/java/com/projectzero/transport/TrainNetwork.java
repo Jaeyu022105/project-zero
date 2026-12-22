@@ -10,18 +10,17 @@ import com.projectzero.worldgen.civ.SettlementPlanner;
 import com.projectzero.worldgen.civ.building.BuildingType;
 import com.projectzero.worldgen.town.TownRules;
 import com.projectzero.worldgen.town.TownSavedData;
+import com.projectzero.worldgen.continent.Continent;
+import com.projectzero.worldgen.town.FrontierTownStructure;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderSet;
-import net.minecraft.core.Registry;
-import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.levelgen.RandomState;
 import net.minecraft.world.level.levelgen.structure.Structure;
+import net.minecraft.world.level.levelgen.structure.StructureSet;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Optional;
@@ -199,10 +198,12 @@ public final class TrainNetwork {
             }
         }
 
-        // 2. Also check nearest worldgen frontier_town via findNearestMapStructure
-        Registry<Structure> reg = level.registryAccess().registryOrThrow(Registries.STRUCTURE);
-        Optional<Holder.Reference<Structure>> holderOpt = reg.getHolder(
-                ResourceKey.create(Registries.STRUCTURE, ResourceLocation.fromNamespaceAndPath(ProjectZero.MOD_ID, "frontier_town")));
+        // 2. Also check the continent's nearest worldgen Tier 1 town via findNearestMapStructure
+        Continent continent = Continent.orFirst(level);
+        Optional<Holder<Structure>> holderOpt = level.getChunkSource().getGeneratorState().possibleStructureSets().stream()
+                .flatMap(set -> set.value().structures().stream())
+                .map(StructureSet.StructureSelectionEntry::structure)
+                .filter(s -> s.value() instanceof FrontierTownStructure).findFirst();
         if (holderOpt.isPresent()) {
             ChunkGenerator generator = level.getChunkSource().getGenerator();
             Pair<BlockPos, Holder<Structure>> found = generator.findNearestMapStructure(
@@ -213,8 +214,8 @@ public final class TrainNetwork {
                 if (approxDist < bestDist) {
                     RandomState rs = level.getChunkSource().randomState();
                     SettlementPlanner.TerrainSampler sampler = SettlementPlanner.fromGenerator(generator, level, rs);
-                    CivilizationTier tier1 = CivilizationTierRegistry.tier(1);
-                    long townSeed = level.getSeed() ^ ((long) cp.x * 341873128712L) ^ ((long) cp.z * 132897987541L);
+                    CivilizationTier tier1 = CivilizationTierRegistry.tier(continent, 1);
+                    long townSeed = continent.townSeed(level.getSeed()) ^ ((long) cp.x * 341873128712L) ^ ((long) cp.z * 132897987541L);
                     SettlementPlan plan = SettlementPlanner.plan(sampler, cp.getMiddleBlockX(), cp.getMiddleBlockZ(), townSeed, tier1);
                     SettlementPlan.BuildingLot haltLot = findTrainLot(plan);
                     if (haltLot != null) {

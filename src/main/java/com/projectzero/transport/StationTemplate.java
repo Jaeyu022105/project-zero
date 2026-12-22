@@ -43,7 +43,9 @@ public final class StationTemplate {
     public static final String STATION_V2 = "station_v2";
     public static final String STATION_TOKYO = "station_tokyo";
     public static final String STATION_GRAND = "station_grand";
-    private static final String[] LIVE_IDS = {HALT_V2, STATION_V2, STATION_TOKYO, STATION_GRAND};
+    /** Commuter station of the second continent's small towns: side platform, one island, electric trains. */
+    public static final String STATION_METRO = "station_metro";
+    private static final String[] LIVE_IDS = {HALT_V2, STATION_V2, STATION_TOKYO, STATION_GRAND, STATION_METRO};
 
     /** Lot sizes; must match the JSON written by tools/worldgen/stations.py (checked on load). */
     public static final int HALT_OLD_W = 27, HALT_OLD_D = 20;
@@ -180,6 +182,12 @@ public final class StationTemplate {
         };
     }
 
+    /** The second continent's small towns get the one-island commuter station; its cities the same ones as before (§36). */
+    public static String idFor(com.projectzero.worldgen.continent.Continent continent, int tier, boolean fullStation) {
+        if (continent == com.projectzero.worldgen.continent.Continent.SECOND && tier < 3) return STATION_METRO;
+        return idForTier(tier, fullStation);
+    }
+
     /** True for the live-train looks (their size comes from their JSON). */
     public static boolean isLive(String id) {
         String base = id.endsWith(LONG_SUFFIX) ? id.substring(0, id.length() - LONG_SUFFIX.length())
@@ -224,8 +232,8 @@ public final class StationTemplate {
     /** The template a lot of this size was planned for, or null for a pre-rework lot. */
     public static @Nullable StationTemplate forLot(boolean fullStation, int w, int d) {
         String[] ids = fullStation
-                ? new String[]{STATION_V2, STATION_TOKYO, STATION_GRAND, STATION_OLD, STATION_MODERN}
-                : new String[]{HALT_V2, HALT_OLD};
+                ? new String[]{STATION_V2, STATION_TOKYO, STATION_GRAND, STATION_METRO, STATION_OLD, STATION_MODERN}
+                : new String[]{HALT_V2, STATION_METRO, HALT_OLD};
         for (String base : ids) {
             for (String id : new String[]{base, base + LONG_SUFFIX, base + LINE_SUFFIX}) {
                 if (w == widthOf(id) && d == depthOf(id)) return get(id);

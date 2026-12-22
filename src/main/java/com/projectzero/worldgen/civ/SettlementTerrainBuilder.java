@@ -104,7 +104,7 @@ public final class SettlementTerrainBuilder {
         placePlantedTrees(level, plan, pal, clip, flags);
 
         // 1d. Railings on harbour walls, terrace walls and street edges above a drop (Tier 3-4, §34).
-        if (plan.tier >= 3) {
+        if (plan.modern) {
             for (int wz = minZ; wz <= maxZ; wz++) for (int wx = minX; wx <= maxX; wx++) placeRailing(level, plan, wx, wz, clip, flags);
         }
 
@@ -202,7 +202,7 @@ public final class SettlementTerrainBuilder {
 
         // Tier 3-4 streets (§16j mid-century city): asphalt carriageway with a dashed centre line, raised paving
         // along the kerb edge; lanes are plain asphalt. Slopes step with asphalt slabs instead of full blocks.
-        if (plan.tier >= 3 && !approachFade) {
+        if (plan.modern && !approachFade) {
             if (isBroadWater(level, wx, wz)) return; // the street stops at the harbour wall, not on the seabed
             boolean kerbEdge = mainRoad && isMainRoadKerbEdge(plan, wx, wz);
             BlockState citySurface;
@@ -277,7 +277,7 @@ public final class SettlementTerrainBuilder {
         int y = Math.floorDiv(half, 2);
         int natY = findNaturalGroundY(level, wx, wz, plan.heightAt(wx, wz));
         RandomSource rng = RandomSource.create(plan.seed ^ ((long) wx * 341873128712L) ^ ((long) wz * 132897987541L));
-        boolean city = plan.tier >= 3;
+        boolean city = plan.modern;
         BlockState surface = plan.tileAt(wx, wz) == SettlementPlan.TILE_CRAFT_SQUARE ? pal.plazaStone(rng)
                 : city ? ModCity.ASPHALT.get().defaultBlockState() : pal.roadBlock(rng, mainRoad);
         set(level, clip, wx, y, wz, surface, flags);
@@ -874,7 +874,7 @@ public final class SettlementTerrainBuilder {
         int tier = plan.tier;
         int ox = pos.getX(), oy = findNaturalGroundY(level, pos.getX(), pos.getZ(), pos.getY()), oz = pos.getZ();
         fillDown(level, clip, ox, oy, oz, pal.foundationMain(), 4, flags);
-        if (tier >= 3) {
+        if (plan.modern) {
             // Tier 3-4 electric street light (§16j): painted steel pole, arm and lit shade out over the street.
             Direction toStreet = null;
             for (Direction d : new Direction[]{Direction.NORTH, Direction.SOUTH, Direction.EAST, Direction.WEST}) {

@@ -46,7 +46,7 @@ Status: ✅ done · 🔨 in progress · ⏳ next · ⬜ later
 22. ✅ **Trains between tiers**, then subways, craftable waypoint stones. Live trains on overland rail lines between towns, station tickets and guards, and Tier 3 subway stations are built; towns sit twice as far apart and are reached by train (2026-12-20). Craftable waypoint stones are built too (§16f).
 23. ✅ **Backpacks** are built. ✅ **Chosen-and-stacking skill retention on reroll** & **skill points / level-gated skill upgrades** backend (`SkillRules`, `PlayerSkills`, `SkillService`, `/pz skill upgrade|points|keep|kept`; Claude UI buttons in `SkillLoadoutScreen` later).
 24. ⬜ **Land, apartments, builder schematics** with hologram and worker NPCs; magic stores, auctions, arenas; civilization-locked NPCs.
-25. ⬜ **Continents** as dimensions, airports and planes, 5 mythical bosses per continent.
+25. 🔨 **Continents** as dimensions, airports and planes, 5 mythical bosses per continent. Second continent built 2026-12-22 (§36b); kingdom look, standard plane, airport styles and flights next.
 26. ⬜ **Cinematic texture pass.**
 
 ## Phase 6: Magic, continents and secrets (owner expansion 2026-12-02, DESIGN-DOCUMENT §9, §11, §13, §16g, §16h, §19, §20)

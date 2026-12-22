@@ -5,7 +5,9 @@
     "minecraft:meadow",
     "minecraft:cherry_grove",
     "minecraft:sunflower_plains",
-    "projectzero:spirit_bamboo"
+    "projectzero:spirit_bamboo",
+    "projectzero:heather_moor",
+    "projectzero:blossom_vale"
   ],
   "spawners": [
     {

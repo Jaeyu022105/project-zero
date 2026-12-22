@@ -1,0 +1,157 @@
+{
+  "tier": 3,
+  "id": "modern_city",
+  "name": "City",
+  "continent": 2,
+  "modern": true,
+  "min_diameter": 400,
+  "max_diameter": 600,
+  "min_buildings": 150,
+  "max_buildings": 240,
+  "min_population": 100,
+  "max_population": 150,
+  "spacing_chunks": 240,
+  "road_style": "asphalt_avenues",
+  "wall_style": "none",
+  "association_tier": "CITY_HALL",
+  "implemented": true,
+  "services": [
+    "association_city_hall",
+    "grand_inn",
+    "guild_halls",
+    "auction_house",
+    "magic_store",
+    "realtor",
+    "builder_office",
+    "river_port",
+    "cathedral",
+    "guard_barracks",
+    "train_station",
+    "subway_station",
+    "arena",
+    "department_store",
+    "clinic",
+    "offices"
+  ],
+  "districts": [
+    "high_town",
+    "grand_market",
+    "guild_quarter",
+    "artisans_ward",
+    "residential_east",
+    "residential_west",
+    "river_port",
+    "harbour_quarter",
+    "suburbs"
+  ],
+  "building_mix": {
+    "association_office": {
+      "min": 1,
+      "max": 1
+    },
+    "civic_hall": {
+      "min": 0,
+      "max": 0
+    },
+    "tenement": {
+      "min": 0,
+      "max": 0
+    },
+    "inn_tavern": {
+      "min": 2,
+      "max": 3
+    },
+    "market_stall": {
+      "min": 6,
+      "max": 10
+    },
+    "townhouse": {
+      "min": 0,
+      "max": 0
+    },
+    "shop_house": {
+      "min": 0,
+      "max": 0
+    },
+    "smithy": {
+      "min": 1,
+      "max": 1
+    },
+    "bakery": {
+      "min": 2,
+      "max": 3
+    },
+    "carpenter": {
+      "min": 0,
+      "max": 0
+    },
+    "tannery": {
+      "min": 0,
+      "max": 0
+    },
+    "granary": {
+      "min": 0,
+      "max": 0
+    },
+    "stables": {
+      "min": 0,
+      "max": 0
+    },
+    "shrine": {
+      "min": 1,
+      "max": 2
+    },
+    "watchtower": {
+      "min": 0,
+      "max": 0
+    },
+    "cottage": {
+      "min": 0,
+      "max": 0
+    },
+    "two_storey_house": {
+      "min": 0,
+      "max": 0
+    },
+    "farmhouse_barn": {
+      "min": 0,
+      "max": 0
+    },
+    "watermill": {
+      "min": 0,
+      "max": 0
+    },
+    "apartment_block": {
+      "min": 34,
+      "max": 46
+    },
+    "office_block": {
+      "min": 10,
+      "max": 14
+    },
+    "department_store": {
+      "min": 1,
+      "max": 2
+    },
+    "shop_row": {
+      "min": 18,
+      "max": 26
+    },
+    "clinic": {
+      "min": 1,
+      "max": 2
+    },
+    "city_hall": {
+      "min": 1,
+      "max": 1
+    },
+    "auction_house": {
+      "min": 1,
+      "max": 1
+    },
+    "arena": {
+      "min": 1,
+      "max": 1
+    }
+  }
+}

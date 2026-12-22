@@ -1,0 +1,14 @@
+{
+  "structures": [
+    {
+      "structure": "projectzero:continent_two_commuter_town",
+      "weight": 1
+    }
+  ],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "spacing": 192,
+    "separation": 128,
+    "salt": 428871913
+  }
+}

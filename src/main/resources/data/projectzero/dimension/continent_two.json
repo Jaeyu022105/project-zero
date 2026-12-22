@@ -1,0 +1,45 @@
+{
+  "type": "projectzero:continent",
+  "generator": {
+    "type": "minecraft:noise",
+    "settings": "projectzero:continent_two",
+    "biome_source": {
+      "type": "projectzero:continent",
+      "continent": 2,
+      "replace": {
+        "minecraft:plains": "projectzero:emerald_downs",
+        "minecraft:sunflower_plains": "projectzero:emerald_downs",
+        "minecraft:meadow": "projectzero:heather_moor",
+        "minecraft:forest": "projectzero:amberwood",
+        "minecraft:birch_forest": "projectzero:amberwood",
+        "minecraft:old_growth_birch_forest": "projectzero:amberwood",
+        "minecraft:flower_forest": "projectzero:blossom_vale",
+        "minecraft:cherry_grove": "projectzero:blossom_vale",
+        "minecraft:dark_forest": "projectzero:gloamwood",
+        "minecraft:swamp": "projectzero:drowned_grove",
+        "minecraft:mangrove_swamp": "projectzero:drowned_grove",
+        "minecraft:taiga": "projectzero:frostpine_heights",
+        "minecraft:old_growth_pine_taiga": "projectzero:frostpine_heights",
+        "minecraft:old_growth_spruce_taiga": "projectzero:frostpine_heights",
+        "minecraft:snowy_taiga": "projectzero:palefir_wilds",
+        "minecraft:grove": "projectzero:palefir_wilds",
+        "minecraft:snowy_plains": "projectzero:white_reach",
+        "minecraft:ice_spikes": "projectzero:white_reach",
+        "minecraft:savanna": "projectzero:copper_steppe",
+        "minecraft:savanna_plateau": "projectzero:copper_steppe",
+        "minecraft:windswept_savanna": "projectzero:copper_steppe",
+        "minecraft:desert": "projectzero:glasswind_desert",
+        "minecraft:badlands": "projectzero:painted_mesas",
+        "minecraft:eroded_badlands": "projectzero:painted_mesas",
+        "minecraft:wooded_badlands": "projectzero:painted_mesas",
+        "minecraft:jungle": "projectzero:rainveil_jungle",
+        "minecraft:sparse_jungle": "projectzero:rainveil_jungle",
+        "minecraft:bamboo_jungle": "projectzero:rainveil_jungle",
+        "minecraft:windswept_hills": "projectzero:greywind_heights",
+        "minecraft:windswept_gravelly_hills": "projectzero:greywind_heights",
+        "minecraft:windswept_forest": "projectzero:greywind_heights",
+        "minecraft:stony_shore": "projectzero:basalt_shore"
+      }
+    }
+  }
+}

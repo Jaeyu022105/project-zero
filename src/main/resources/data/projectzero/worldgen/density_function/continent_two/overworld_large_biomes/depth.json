@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:add",
+  "argument1": {
+    "type": "minecraft:y_clamped_gradient",
+    "from_value": 1.5,
+    "from_y": -109,
+    "to_value": -1.5,
+    "to_y": 410
+  },
+  "argument2": {
+    "type": "minecraft:add",
+    "argument1": "projectzero:continent_two/overworld_large_biomes/offset",
+    "argument2": "projectzero:continent_two/terrain_shaping"
+  }
+}

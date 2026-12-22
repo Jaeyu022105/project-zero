@@ -657,6 +657,8 @@ The owner sent six clips and a photo for terraforming and building: an alpine va
 
 ### 16g. Continents (owner direction 2026-11-27)
 
+> Since 2026-12-22 each continent has its own theme and the modern look belongs to the second continent: see §36.
+
 - The world has several **continents**. **Each continent is its own dimension** (owner and coordinator agreed 2026-11-27) with its own terrain, sky and **biome set**: today's biomes are split between continents, and each continent gets new biomes over time. The normal overworld is the first continent (TerraBlender only places biomes there); every other continent is its own dimension with its own data-driven biome layout.
 - You **choose which continent you spawn on**.
 - Planes are the only regular way between continents. Trains and subways stay inside one.
@@ -671,6 +673,8 @@ The owner sent six clips and a photo for terraforming and building: an alpine va
   - Exact traits, bands and the number of continents are open questions for the owner.
 
 ### 16j. Each tier unlocks something new, and the world grows modern (owner direction 2026-12-14) [Planned; Tier 2-4 looks built 2026-12-19]
+
+> Since 2026-12-22 each continent has its own theme and the modern look belongs to the second continent: see §36.
 
 The owner: every tier should feel like unlocking the next part of the game, with new features, new NPCs and their own buildings, and the look should move from the old world to the modern one as you climb. Reaching a town of a new tier is a milestone: the System announces it ("Civilization reached: Market Town") with what just opened, the Hunter's Road guide book opens that tier's chapter, and the player's **highest tier reached** is saved. Some unlocks also need a license rank or standing, so the tier opens the door and the player still earns the way in.
 
@@ -2339,6 +2343,8 @@ Big builds go to Gemini as prompts; Claude does the 3D models, textures and anim
 
 ## 34. City structure and streetscape for Tier 3 and 4 (owner reference clips 2026-12-22) **[In progress: blocks, street details and the waterfront built 2026-12-22, checked in an offline test city, not yet seen in game; 34e to 34h planned]**
 
+> Since 2026-12-22 each continent has its own theme and the modern look belongs to the second continent: see §36.
+
 Owner, 2026-12-22, with two clips: *"this one you can learn civilization structure and custom blocks you can add to enhance our advance civilizations"*. The reference rule of 2026-12-21 applies: change a few details, and no terrain changes at all, the city adapts to our biomes.
 
 The clips were read as still frames: a bike ride along a timber boardwalk on a ridge above a hillside city, and a walk through a riverside town.
@@ -2416,3 +2422,41 @@ A stream gorge with a sagging plank bridge on rope rails, a cave behind it with 
 
 ### 35d. Landmarks are kept clear
 `TownZones.touchesTown` also answers yes on a landmark, so lakes, boulders, giant trees, nests and gates no longer build on one. A lake had settled on the gorge bridge in a test world; the older landmarks had the same risk.
+
+---
+
+## 36. Continents with their own theme (owner direction 2026-12-22) **[In progress: second continent built first (36b), the rest planned]**
+
+Owner: *"maybe for advanced civilizations we can have it in a different continent but the first continent will be like a huge kingdom. So each continent can have its theme but all of them have airports fitting their style besides the plane the plane should be standard"*, then *"Build the second continent then build them all"*.
+
+This replaces "the world grows modern from tier to tier" (§16j) on the first continent: the world now grows modern from continent to continent. What a tier **does** (its services and unlocks, §16j) stays the same everywhere; only its look comes from the continent.
+
+### 36a. The rule
+| Continent | Theme | Tier 1 | Tier 2 | Tier 3 | Tier 4 |
+|---|---|---|---|---|---|
+| First (overworld) | One huge kingdom | Frontier Town | Market Town | Walled ducal city | Royal capital |
+| Second | The modern land | Commuter Town | Borough | City | Metropolis |
+| Third (proposal, not decided) | Mountain and sky temples | | | | |
+
+Order of work: second continent, then the kingdom look, then the standard plane, then an airport in each style with flights.
+
+### 36b. The second continent [Built 2026-12-22, tested on a headless server, not seen in game]
+- Dimension `projectzero:continent_two`. The id is neutral; its display name ("Second Continent") waits for the owner.
+- **Land:** the overworld's own terrain functions with renamed noises, so the same kind of land in a different shape. All of it is written by `tools/worldgen/continent_two.py`; run that again after changing the overworld's noise settings or a biome this land is built from.
+- **Biomes:** 15 of its own (Emerald Downs, Heather Moor, Amberwood, Blossom Vale, Gloamwood, Drowned Grove, Frostpine Heights, Palefir Wilds, White Reach, Copper Steppe, Glasswind Desert, Painted Mesas, Rainveil Jungle, Greywind Heights, Basalt Shore). Each starts from an overworld biome with its own colours. Seas, rivers, beaches, the high peaks and caves are shared. First-continent strongholds and bosses (Thornkeep, Tiered Hollow and so on) stay on the first continent.
+- **Towns:** `civilizations/continent2_tier*.json`. Every tier has asphalt streets on a grid, electric lights and today's buildings. No stone walls, gate towers, citadel or old quarter (`wall_style: none`). Small towns are shop rows and tiled townhouses with a few low flats; a borough adds offices, a department store and a hall on the square.
+- **Look and size are separate in code:** `CivilizationTier.modern` decides the look, `tier` the size and services. `Continent.of(...)` says where a town stands. New code must not use `tier >= 3` to mean "modern".
+- **Stations:** small towns get `station_metro` (one island, electric trains); cities keep the Tokyo-style ones. Each continent has its own rail network.
+- **Shared clock:** sleeping there moves the same night on.
+- **Waypoint stones** only link inside one continent, so the airport matters (§16i).
+- Until flights exist the way there is the op command `/pz continent 2`.
+
+### 36c. The first continent as a kingdom [Planned]
+- Tier 3 is a duke's walled stone city and Tier 4 the royal capital: a palace grown out of today's keep, the cathedral, an Association hall in stone instead of the 40-storey tower, a royal academy instead of the institute, and an iron-and-glass terminus with steam trains. Undergrounds are brick vaults.
+- One heraldry across the kingdom. Elves and the Hanging Mist Sect govern themselves. Fiefdoms (§16i) are fiefs of this crown.
+- Until this is built, first-continent Tier 3 and 4 keep the modern look.
+
+### 36d. One plane, many airports [Planned]
+- One airliner, one livery, run by the Hunter's Association, the same block for block at every airport. It has a cabin to walk through and seats for everyone. Today's parked plane is solid and shrinks to fit its lot; that goes.
+- Runway, apron stand and door position are the same everywhere so the plane always fits. Only the terminal, control tower and hangar change: a stone and brick aerodrome with a clock tower on the first continent, the glass terminal on the second.
+- Every continent must have at least one airport, or there is no way off it. Today the lot is dropped when no flat strip is found.

@@ -261,7 +261,7 @@ public final class StationTraffic {
 
     /** Wakes the stations players are near. */
     private static void discover(ServerLevel level) {
-        if (level.dimension() != Level.OVERWORLD) return;
+        if (!com.projectzero.worldgen.continent.Continent.isContinent(level)) return;
         for (TrainSavedData.StationRecord r : TrainSavedData.get(level).allStations()) {
             if (!r.hasStation() || r.lot() == null || !isLive(r.lot())) continue;
             if (STATIONS.containsKey(key(level, r.lot()))) continue;

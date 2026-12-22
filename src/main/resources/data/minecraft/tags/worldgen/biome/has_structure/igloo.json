@@ -1,6 +1,8 @@
 {
   "replace": false,
   "values": [
-    "projectzero:crystal_tundra"
+    "projectzero:crystal_tundra",
+    "projectzero:palefir_wilds",
+    "projectzero:white_reach"
   ]
 }

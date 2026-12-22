@@ -11,7 +11,11 @@
     "minecraft:old_growth_spruce_taiga",
     "projectzero:elderwood",
     "projectzero:capwood",
-    "projectzero:cloud_forest"
+    "projectzero:cloud_forest",
+    "projectzero:amberwood",
+    "projectzero:blossom_vale",
+    "projectzero:gloamwood",
+    "projectzero:frostpine_heights"
   ],
   "spawners": [
     {

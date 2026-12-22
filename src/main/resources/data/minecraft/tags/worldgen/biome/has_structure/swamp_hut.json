@@ -1,6 +1,7 @@
 {
   "replace": false,
   "values": [
-    "projectzero:sunken_marsh"
+    "projectzero:sunken_marsh",
+    "projectzero:drowned_grove"
   ]
 }

@@ -695,9 +695,9 @@ def city(tid, n_islands):
     for x in range(W):
         t.set(x, 1, 19, AIR)
         t.set(x, 2, 19, AIR)
-    rows = [("track", ("up" if n_islands == 2 else "down", "emu_azure", "west"))]
+    rows = [("track", ("up" if n_islands <= 2 else "down", "emu_azure", "west"))]
     lines = ["emu_ember", "emu_azure", "emu_ember", "emu_azure"]
-    roles = ["down" if n_islands == 2 else "stop", "stop", "stop", "stop", "stop"]
+    roles = ["down" if n_islands <= 2 else "stop", "stop", "stop", "stop", "stop"]
     dirs = ["east", "west", "east", "west", "east"]
     k = 0
     for i in range(n_islands):
@@ -745,11 +745,17 @@ def station_grand():
     return t, sty, zr
 
 
+def station_metro():
+    """Commuter station of the second continent's small towns (DESIGN-DOCUMENT §36): one island, two electric lines."""
+    return city("station_metro", 1)
+
+
 BUILDERS = {"halt_v2": halt_v2, "station_v2": station_v2, "station_tokyo": station_tokyo,
-            "station_grand": station_grand}
+            "station_grand": station_grand, "station_metro": station_metro}
 TITLES = {"halt_v2": "Tier 1 halt: platform + through line", "station_v2": "Tier 2 station: side platform + island",
           "station_tokyo": "Tier 3 city station: 4 tracks, 2 islands, footbridge",
-          "station_grand": "Tier 4 grand central: 6 tracks, 3 islands"}
+          "station_grand": "Tier 4 grand central: 6 tracks, 3 islands",
+          "station_metro": "Continent 2 commuter station: 2 tracks, 1 island"}
 # lot extension at each end: the tunnel (TUNNEL deep) plus an open run past the platforms (short / long lots)
 TUNNEL = 10
 # Both lots keep their old sizes so every town that fitted a station still does (a short lot 4 blocks longer an

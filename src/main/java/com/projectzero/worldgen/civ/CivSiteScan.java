@@ -1,6 +1,7 @@
 package com.projectzero.worldgen.civ;
 
 import com.projectzero.worldgen.town.FrontierTownStructure;
+import com.projectzero.worldgen.continent.Continent;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderSet;
 import net.minecraft.core.QuartPos;
@@ -52,10 +53,11 @@ public final class CivSiteScan {
             return new Result(lines, 0, 0);
         }
         long seed = state.getLevelSeed();
+        long townSeed = Continent.orFirst(level).townSeed(seed);
         ChunkGenerator gen = level.getChunkSource().getGenerator();
         RandomState rs = level.getChunkSource().randomState();
         SettlementPlanner.TerrainSampler sampler = SettlementPlanner.fromGenerator(gen, level, rs);
-        CivilizationTier tier = CivilizationTierRegistry.tier(tierNumber);
+        CivilizationTier tier = CivilizationTierRegistry.tier(Continent.orFirst(level), tierNumber);
         int radius = tier.maxDiameter() / 2;
         int spacing = placement.spacing();
         int cells = 0, towns = 0;
@@ -69,13 +71,13 @@ public final class CivSiteScan {
                 String settled = "-";
                 if (tierNumber >= 2) {
                     Optional<CivilizationStructure.EvaluatedSite> site = CivilizationStructure.evaluateSite(
-                            tierNumber, cp, seed, gen, level, rs, biomes);
+                            tierNumber, cp, townSeed, gen, level, rs, biomes);
                     if (site.isPresent()) {
                         towns++;
                         settled = "TOWN at " + site.get().anchor().getX() + "," + site.get().anchor().getZ()
                                 + " lots=" + site.get().plan().lots.size();
                     } else {
-                        Optional<CivilizationStructure.SiteCenter> c = CivilizationStructure.cachedCenter(seed, tierNumber, cp);
+                        Optional<CivilizationStructure.SiteCenter> c = CivilizationStructure.cachedCenter(townSeed, tierNumber, cp);
                         settled = c == null ? "none (not searched)" : c.isEmpty() ? "none (no land)"
                                 : "none (too few lots at " + c.get().x() + "," + c.get().z() + ")";
                     }

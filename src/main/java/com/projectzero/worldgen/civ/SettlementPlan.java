@@ -226,6 +226,9 @@ public final class SettlementPlan {
     public final double siteScore;
     public final boolean hasWaterNearby;
     public final long planTimeMs;
+    /** The continent this town stands on and whether it has the modern look (DESIGN-DOCUMENT §36). */
+    public final int continent;
+    public final boolean modern;
 
     public SettlementPlan(
             long seed, int tier, String tierId, String paletteId,
@@ -238,7 +241,8 @@ public final class SettlementPlan {
             BlockPos wellPos, BlockPos noticeBoardPos, BlockPos cartYardCenter,
             List<BridgeSpan> bridges, Map<Long, Integer> bridgeLandings, List<PlantedTree> plantedTrees, int plantedSpecies,
             List<StreetArch> streetArches, List<PlazaProp> plazaProps,
-            double siteScore, boolean hasWaterNearby, long planTimeMs
+            double siteScore, boolean hasWaterNearby, long planTimeMs,
+            int continent, boolean modern
     ) {
         this.seed = seed;
         this.tier = tier;
@@ -273,6 +277,8 @@ public final class SettlementPlan {
         this.siteScore = siteScore;
         this.hasWaterNearby = hasWaterNearby;
         this.planTimeMs = planTimeMs;
+        this.continent = continent;
+        this.modern = modern;
     }
 
     public BiomeCivPalette palette() {

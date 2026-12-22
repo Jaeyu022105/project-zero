@@ -66,7 +66,7 @@ public class LandmarkStructure extends Structure {
         // Never in or beside a town: the spawn town is planned before its chunks exist, so ask the planner too.
         int reach = Math.max(t.width, t.depth) / 2 + blend + 16;
         for (int dx = -reach; dx <= reach; dx += reach) for (int dz = -reach; dz <= reach; dz += reach) {
-            if (SettlementPlanner.findCachedPlanCovering(cx + dx, cz + dz) != null) return Optional.empty();
+            if (SettlementPlanner.findCachedPlanCovering(com.projectzero.worldgen.continent.Continent.of(ctx.chunkGenerator()), cx + dx, cz + dz) != null) return Optional.empty();
         }
 
         // Sample the ground under the footprint (every 8 blocks).

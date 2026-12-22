@@ -28,6 +28,15 @@ public final class WaypointRules {
                 || level.dimensionTypeRegistration().is(FORBIDDEN_DIMENSIONS);
     }
 
+    /**
+     * Stones only link inside one continent: crossing to another takes the capital's airport (DESIGN-DOCUMENT §16i).
+     * Natural worlds that are not a continent keep linking with the first one, as before.
+     */
+    public static boolean canLink(net.minecraft.server.level.ServerLevel from, net.minecraft.server.level.ServerLevel to) {
+        return isOverworldLike(from) && isOverworldLike(to)
+                && com.projectzero.worldgen.continent.Continent.orFirst(from) == com.projectzero.worldgen.continent.Continent.orFirst(to);
+    }
+
     public static boolean isOverworldLike(net.minecraft.server.level.ServerLevel level) {
         return !isForbidden(level) && level.dimensionType().natural() && level.dimensionType().hasSkyLight()
                 && !level.dimensionType().hasCeiling() && !level.dimensionType().ultraWarm();

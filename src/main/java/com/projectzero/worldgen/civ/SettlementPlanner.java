@@ -4,6 +4,7 @@ import com.projectzero.ProjectZero;
 import com.projectzero.worldgen.civ.building.BuildingType;
 import com.projectzero.worldgen.town.FrontierTownStructure;
 import com.projectzero.worldgen.town.TownRules;
+import com.projectzero.worldgen.continent.Continent;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
@@ -143,11 +144,11 @@ public final class SettlementPlanner {
     }
 
     /** Returns any already-cached plan whose full bounds contain (x, z), or null (zero generation cost). */
-    public static @Nullable SettlementPlan findCachedPlanCovering(int x, int z) {
+    public static @Nullable SettlementPlan findCachedPlanCovering(Continent continent, int x, int z) {
         for (CompletableFuture<SettlementPlan> f : PLAN_CACHE.values()) {
             if (!f.isDone() || f.isCompletedExceptionally()) continue;
             SettlementPlan plan = f.getNow(null);
-            if (plan == null) continue;
+            if (plan == null || plan.continent != continent.number()) continue;
             var b = plan.fullBounds();
             if (x >= b.minX() && x <= b.maxX() && z >= b.minZ() && z <= b.maxZ()) {
                 return plan;
@@ -358,6 +359,9 @@ public final class SettlementPlanner {
         long startNs = System.nanoTime();
         RandomSource rng = RandomSource.create(seed ^ 0x5E771E01L);
         int tierNum = tier.tier();
+        // The look (tier.modern) is separate from the size and services (tierNum): the second continent's small towns
+        // are modern too (DESIGN-DOCUMENT §36). lowRise = a modern town below city size.
+        boolean modern = tier.modern(), lowRise = modern && tierNum < 3, bigCity = modern && tierNum >= 3;
         int step = gridStepForTier(tierNum);
 
         int targetRadius = tier.targetRadius(rng);
@@ -503,7 +507,7 @@ public final class SettlementPlanner {
         double perpDirX = -mainDirZ;
         double perpDirZ = mainDirX;
 
-        int mainHalfW = tierNum >= 3 ? 3 : 2;
+        int mainHalfW = modern ? 3 : 2;
         List<BlockPos> roadAnchors = new ArrayList<>();
         List<SettlementPlan.BridgeSpan> bridges = new ArrayList<>();
         paintPath(sampler, tiles, mapOriginX, mapOriginZ, mapSize,
@@ -591,7 +595,7 @@ public final class SettlementPlanner {
                     tierNum == 2 ? 10 : 12, seed ^ 0xCAFEBABEL,
                     gridOriginX, gridOriginZ, gridSize, step, water, SettlementPlan.TILE_CRAFT_SQUARE);
             // Extra organic cross-lanes connecting districts inside the walls (Tier 3 gets its street grid instead)
-            int ringWaypoints = tierNum == 2 ? 4 : (tierNum == 3 ? 0 : 8);
+            int ringWaypoints = lowRise ? 0 : tierNum == 2 ? 4 : (tierNum == 3 ? 0 : 8);
             double ringR = effectiveRadius * 0.52;
             int prevRx = -1, prevRz = -1, firstRx = -1, firstRz = -1;
             for (int k = 0; k < ringWaypoints; k++) {
@@ -623,7 +627,7 @@ public final class SettlementPlanner {
         //     world axes inside the city, so buildings line the streets instead of scattering. Streets stop at water
         //     and where the ground is too steep, so hills keep their winding roads.
         List<int[]> gridStreets = new ArrayList<>(); // {axis (0 = runs along x), fixed coord, from, to}
-        if (tierNum >= 3) {
+        if (modern) {
             int spacing = 40;
             int gridR = (int) (effectiveRadius * 0.74);
             for (int axis = 0; axis < 2; axis++) {
@@ -670,7 +674,7 @@ public final class SettlementPlanner {
         // 4-. A Frontier Town's halt on its line out, before anything else takes the ground (Tiers 2-4: see the
         // transport lots); null leaves the halt to the cart-yard placement further down.
         SettlementPlan.BuildingLot lineHalt = tierNum == 1
-                ? placeLineStation(lots, occupiedBoxes, BuildingType.TRAIN_HALT, "outskirts", 1, false,
+                ? placeLineStation(lots, occupiedBoxes, BuildingType.TRAIN_HALT, "outskirts", tier.continentOf(), 1, false,
                         sqX, sqZ, effectiveRadius, tiles, mapOriginX, mapOriginZ, mapSize, rng)
                 : null;
 
@@ -709,10 +713,12 @@ public final class SettlementPlanner {
         // 4c. Tier 2–4 Walls, Gate Towers, High Town / Royal Keep, Guild Hall, Temple, River Port!
         List<BlockPos> wallGateCenters = new ArrayList<>();
         if (tierNum >= 2) {
-            double wallRadius = effectiveRadius * (tierNum == 2 ? 0.78 : (tierNum == 3 ? 0.80 : 0.75));
-            paintStoneWallRing(tiles, mapOriginX, mapOriginZ, mapSize, sqX, sqZ, wallRadius, seed,
-                    gridOriginX, gridOriginZ, gridSize, step, heights, water, slopes,
-                    SettlementPlan.TILE_STONE_WALL, wallGateCenters);
+            if (tier.walled()) {
+                double wallRadius = effectiveRadius * (tierNum == 2 ? 0.78 : (tierNum == 3 ? 0.80 : 0.75));
+                paintStoneWallRing(tiles, mapOriginX, mapOriginZ, mapSize, sqX, sqZ, wallRadius, seed,
+                        gridOriginX, gridOriginZ, gridSize, step, heights, water, slopes,
+                        SettlementPlan.TILE_STONE_WALL, wallGateCenters);
+            }
 
             // Place Gate Towers straddling main road crossings where walls open
             for (BlockPos gc : wallGateCenters) {
@@ -723,7 +729,7 @@ public final class SettlementPlanner {
             }
 
             // Tier 3 High Town / Tier 4 Citadel Heights inner wall on highest gentle ground
-            if (tierNum >= 3) {
+            if (tierNum >= 3 && tier.walled()) {
                 int[] highKnoll = findGentleHighKnoll(bestSqGx, bestSqGz, gridSize, step,
                         effectiveRadius * 0.28, effectiveRadius * 0.55, sqY, heights, water, slopes);
                 int hx = highKnoll != null ? gridOriginX + highKnoll[0] * step : sqX - (int) Math.round(perpDirX * effectiveRadius * 0.35);
@@ -883,7 +889,7 @@ public final class SettlementPlanner {
             }
 
             // Transport lots for Tiers 2–4 (TODO(transport)): Station, Subways, and Tier 4 Airport!
-            placeHigherTierTransportLots(lots, occupiedBoxes, tierNum, sqX, sqZ, effectiveRadius,
+            placeHigherTierTransportLots(lots, occupiedBoxes, tier.continentOf(), tierNum, sqX, sqZ, effectiveRadius,
                     mainDirX, mainDirZ, perpDirX, perpDirZ, craftCenterX, craftCenterZ,
                     wallGateCenters, roadAnchors, resLanePoints,
                     gridOriginX, gridOriginZ, gridSize, step, heights, water, tiles, mapOriginX, mapOriginZ, mapSize, rng);
@@ -918,7 +924,7 @@ public final class SettlementPlanner {
         }
 
         // 4d2. Tier 3-4 Tall Tenement Rows (4-5 storeys with ground-floor shops & corner turrets along main streets; §15b)
-        if (tierNum >= 3) {
+        if (tierNum >= 3 && tier.walled()) {
             // Tier 4 keeps a smaller old quarter round the royal heart; its streets are glass and steel (§16j).
             int tenementTarget = Math.min(tier.mixFor("tenement").roll(rng), tierNum == 3 ? 22 : 16);
             if (tenementTarget <= 0) tenementTarget = tierNum == 3 ? 18 : 12;
@@ -942,7 +948,7 @@ public final class SettlementPlanner {
 
         // 4d3. Tier 3 mid-century city (§16j): department store by the square, office blocks on the central avenues,
         //      shop rows along the main roads, apartment blocks along roads and lanes, a clinic in high town.
-        if (tierNum >= 3) {
+        if (bigCity || (lowRise && tier.mixFor("clinic").max() > 0)) {
             List<BlockPos> cityStreets = new ArrayList<>(roadAnchors);
             cityStreets.addAll(resLanePoints);
             int stores = tier.mixFor("department_store").roll(rng);
@@ -986,7 +992,7 @@ public final class SettlementPlanner {
         // 4d4. Tier 3-4 street frontage: walk both sides of every grid street and line it with buildings shoulder to
         //      shoulder, offices and shop rows near the centre, apartment blocks further out (§16j). In the Tier 4
         //      capital the centre is glass towers.
-        if (tierNum >= 3) {
+        if (modern) {
             int cap = tier.maxBuildings();
             int before = lots.size(), tries = 0;
             for (int[] st : gridStreets) {
@@ -998,7 +1004,14 @@ public final class SettlementPlanner {
                         double r = Math.hypot(sx - sqX, sz - sqZ) / Math.max(1.0, effectiveRadius);
                         BuildingType bt;
                         int roll = rng.nextInt(10);
-                        if (tierNum == 4 && r < 0.34) bt = roll < 7 ? BuildingType.SKYSCRAPER : BuildingType.OFFICE_BLOCK;
+                        // A small modern town: shops on the inner streets, tiled townhouses and a few low flats behind.
+                        boolean townhouse = false;
+                        if (lowRise) {
+                            bt = r < 0.45 && roll < 6 ? BuildingType.SHOP_ROW
+                                    : tierNum == 2 && r < 0.45 && roll < 8 ? BuildingType.OFFICE_BLOCK : BuildingType.APARTMENT_BLOCK;
+                            townhouse = bt == BuildingType.APARTMENT_BLOCK && roll % 4 != 1;
+                        }
+                        else if (tierNum == 4 && r < 0.34) bt = roll < 7 ? BuildingType.SKYSCRAPER : BuildingType.OFFICE_BLOCK;
                         else if (tierNum == 4 && r < 0.55) bt = roll < 3 ? BuildingType.SKYSCRAPER
                                 : (roll < 6 ? BuildingType.OFFICE_BLOCK : BuildingType.SHOP_ROW);
                         else if (r < 0.38) bt = roll < 4 ? BuildingType.OFFICE_BLOCK : (roll < 8 ? BuildingType.SHOP_ROW : BuildingType.APARTMENT_BLOCK);
@@ -1007,13 +1020,13 @@ public final class SettlementPlanner {
                             case SKYSCRAPER -> 17 + rng.nextInt(7);
                             case OFFICE_BLOCK -> 11 + rng.nextInt(5);
                             case SHOP_ROW -> 15 + rng.nextInt(3);
-                            default -> 13 + rng.nextInt(4);
+                            default -> townhouse ? 10 + rng.nextInt(3) : 13 + rng.nextInt(4);
                         };
                         int d = switch (bt) {
                             case SKYSCRAPER -> 17 + rng.nextInt(7);
                             case OFFICE_BLOCK -> 11 + rng.nextInt(4);
                             case SHOP_ROW -> 9 + rng.nextInt(2);
-                            default -> 11 + rng.nextInt(3);
+                            default -> townhouse ? 10 : 11 + rng.nextInt(3);
                         };
                         int off = 4 + (d + 1) / 2;
                         int along = t + w / 2;
@@ -1095,7 +1108,7 @@ public final class SettlementPlanner {
         BlockPos cartYardCenter = new BlockPos(cartWX, heightAtGrid(cartWX, cartWZ, gridOriginX, gridOriginZ, gridSize, step, heights), cartWZ);
         occupiedBoxes.add(new int[]{cartWX - 5, cartWZ - 5, cartWX + 5, cartWZ + 5});
 
-        int stablesCount = tierNum >= 3 ? tier.mixFor("stables").roll(rng) : Math.max(1, tier.mixFor("stables").roll(rng));
+        int stablesCount = modern ? tier.mixFor("stables").roll(rng) : Math.max(1, tier.mixFor("stables").roll(rng));
         for (int s = 0; s < stablesCount; s++) {
             int stX = s == 0 ? cartWX + (int) Math.round(perpDirX * 14) : sqX + (int) Math.round(mainDirX * (effectiveRadius * 0.62));
             int stZ = s == 0 ? cartWZ + (int) Math.round(perpDirZ * 14) : sqZ + (int) Math.round(mainDirZ * (effectiveRadius * 0.62));
@@ -1104,7 +1117,7 @@ public final class SettlementPlanner {
                     gridOriginX, gridOriginZ, gridSize, step, heights, water, tiles, mapOriginX, mapOriginZ, mapSize, rng, 22, false);
         }
 
-        if (tierNum == 1) {
+        if (tierNum == 1 && !modern) {
             int shedCount = Math.max(3, tier.mixFor("shabby_shed").roll(rng));
             int shedClusterX = cartWX - (int) Math.round(perpDirX * 14);
             int shedClusterZ = cartWZ - (int) Math.round(perpDirZ * 14);
@@ -1218,13 +1231,13 @@ public final class SettlementPlanner {
             int d = 7 + rng.nextInt(3);
             BuildingType fillType = (safety % 3 == 0) ? BuildingType.TWO_STOREY_HOUSE
                     : (safety % 5 == 0 ? BuildingType.TOWNHOUSE : BuildingType.COTTAGE);
-            if (tierNum == 2) {
+            if (tierNum == 2 && !modern) {
                 // Market towns fill out with half-timber and brick row houses (§16j).
                 fillType = (safety % 3 == 0) ? BuildingType.TWO_STOREY_HOUSE : BuildingType.ROW_HOUSE;
                 w = fillType == BuildingType.ROW_HOUSE ? 8 + rng.nextInt(3) : w;
                 d = fillType == BuildingType.ROW_HOUSE ? 10 + rng.nextInt(2) : d;
             }
-            if (tierNum >= 3) {
+            if (modern) {
                 // The mid-century city fills out with flats and shop rows, not cottages (§16j).
                 fillType = (safety % 3 == 0) ? BuildingType.SHOP_ROW : BuildingType.APARTMENT_BLOCK;
                 w = fillType == BuildingType.SHOP_ROW ? 15 + rng.nextInt(3) : 13 + rng.nextInt(4);
@@ -1248,7 +1261,7 @@ public final class SettlementPlanner {
             int haltX = cartWX - (int) Math.round(mainDirX * 16 + perpDirX * 8);
             int haltZ = cartWZ - (int) Math.round(mainDirZ * 16 + perpDirZ * 8);
             // Long lot first (the line runs on into tunnels), then the compact halt.
-            String haltId = com.projectzero.transport.StationTemplate.idForTier(1, false);
+            String haltId = com.projectzero.transport.StationTemplate.idFor(tier.continentOf(), 1, false);
             String haltLong = haltId + com.projectzero.transport.StationTemplate.LONG_SUFFIX;
             SettlementPlan.BuildingLot halt = tryPlaceLotNear(lots, occupiedBoxes, BuildingType.TRAIN_HALT, "outskirts",
                     haltX, haltZ, com.projectzero.transport.StationTemplate.widthOf(haltLong),
@@ -1301,7 +1314,7 @@ public final class SettlementPlanner {
 
         // 4m. Tier 3-4 Terraced Hillside Districts: turn sloped lanes into stone stair lanes and paint stone
         //     retaining walls along downhill terrace edges (strictly keeping off doors, footpaths, roads, and water; §15b)
-        if (tierNum >= 3) {
+        if (modern) {
             applyHillsideTerracing(tiles, mapOriginX, mapOriginZ, mapSize, lots, lotRects,
                     gridOriginX, gridOriginZ, gridSize, step, heights, water);
         }
@@ -1347,7 +1360,7 @@ public final class SettlementPlanner {
         }
 
         // 6. Tier 1 partial palisade and hedge arcs (Tiers 2-4 have full terrain-hugging stone walls above)
-        if (tierNum == 1) {
+        if (tierNum == 1 && !modern) {
             for (int arc = 0; arc < 5; arc++) {
                 double startAng = arc * (Math.PI * 2.0 / 5.0) + (rng.nextDouble() * 0.45);
                 double arcLen = 0.32 + rng.nextDouble() * 0.25;
@@ -1389,7 +1402,7 @@ public final class SettlementPlanner {
             if (!lampSpotClear(lx, lz, doorFronts, lotRects, tiles, mapOriginX, mapOriginZ, mapSize)) continue;
             lampSpots.add(new BlockPos(lx, heightAtGrid(lx, lz, gridOriginX, gridOriginZ, gridSize, step, heights), lz));
         }
-        if (tierNum >= 3) {
+        if (modern) {
             // Steady ~14-block lamp spacing along Tier 3-4 main avenues (never in doorways or on paths)
             for (BlockPos rp : roadAnchors) {
                 boolean tooClose = false;
@@ -1429,7 +1442,7 @@ public final class SettlementPlanner {
         // 7b. Tier 3-4 City Entry Stone Arches spanning main avenues & Plaza/Street Props (fountain/statue, post box, bins)
         List<SettlementPlan.StreetArch> streetArches = new ArrayList<>();
         List<SettlementPlan.PlazaProp> plazaProps = new ArrayList<>();
-        if (tierNum >= 3) {
+        if (modern) {
             // Stone arches spanning the main road approaches where they enter the city
             double archMinR = effectiveRadius * 0.56;
             double archMaxR = effectiveRadius * 0.74;
@@ -1559,7 +1572,7 @@ public final class SettlementPlanner {
         }
 
         // 7b. Tier 3-4: the promenade along the city's shore (§34), before the trees so none is planted on it.
-        if (tierNum >= 3 && hasWaterNearby) {
+        if (modern && hasWaterNearby) {
             WaterfrontPlanner.paint(tiles, mapOriginX, mapOriginZ, mapSize, gridOriginX, gridOriginZ, gridSize, step,
                     heights, water, lotRects, sqX, sqZ, effectiveRadius);
         }
@@ -1637,7 +1650,8 @@ public final class SettlementPlanner {
                 wellPos, noticePos, cartYardCenter,
                 bridges, bridgeLandings(sampler, bridges, tiles, mapOriginX, mapOriginZ, mapSize, lots), planted, plantedSpecies,
                 streetArches, plazaProps,
-                bestSqScore, hasWaterNearby, elapsedMs
+                bestSqScore, hasWaterNearby, elapsedMs,
+                tier.continent(), modern
         );
         return plan;
     }
@@ -1961,7 +1975,7 @@ public final class SettlementPlanner {
 
     /** Places reserved Train Station, Subway Entrance, and (Tier 4 ONLY!) outside-wall Airport lots (§16f, §16i). */
     private static void placeHigherTierTransportLots(
-            List<SettlementPlan.BuildingLot> lots, List<int[]> occupied, int tierNum,
+            List<SettlementPlan.BuildingLot> lots, List<int[]> occupied, Continent continent, int tierNum,
             int sqX, int sqZ, int effectiveRadius,
             double mainDirX, double mainDirZ, double perpDirX, double perpDirZ,
             int craftCenterX, int craftCenterZ,
@@ -1971,7 +1985,7 @@ public final class SettlementPlanner {
 
         // 1. Train Station lot: Tier 2 by a wall gate, Tier 3 central, Tier 4 grand central station
         // Tier 2 gets the old film-era station, Tiers 3-4 the modern one (StationTemplate, tools/worldgen/stations.py)
-        String stId = com.projectzero.transport.StationTemplate.idForTier(tierNum, true);
+        String stId = com.projectzero.transport.StationTemplate.idFor(continent, tierNum, true);
         int stW = com.projectzero.transport.StationTemplate.widthOf(stId);
         int stD = com.projectzero.transport.StationTemplate.depthOf(stId);
         int stPrefX, stPrefZ;
@@ -1987,7 +2001,7 @@ public final class SettlementPlanner {
         String stLong = stId + com.projectzero.transport.StationTemplate.LONG_SUFFIX;
         // First choice: on the town's line out, its track running on as the real line (owner pick 2026-12-22).
         SettlementPlan.BuildingLot stationLot = placeLineStation(lots, occupied, BuildingType.TRAIN_STATION, "gate_yard",
-                tierNum, true, sqX, sqZ, effectiveRadius, tiles, mapOriginX, mapOriginZ, mapSize, rng);
+                continent, tierNum, true, sqX, sqZ, effectiveRadius, tiles, mapOriginX, mapOriginZ, mapSize, rng);
         if (stationLot == null) stationLot = tryPlaceLotNear(lots, occupied, BuildingType.TRAIN_STATION, "gate_yard",
                 stPrefX, stPrefZ, com.projectzero.transport.StationTemplate.widthOf(stLong),
                 com.projectzero.transport.StationTemplate.depthOf(stLong), facingToward(stPrefX, stPrefZ, sqX, sqZ),
@@ -2093,6 +2107,23 @@ public final class SettlementPlanner {
                                            int gridOriginX, int gridOriginZ, int gridSize, int step, int[] heights,
                                            boolean[] water, byte[] tiles, int mapOriginX, int mapOriginZ, int mapSize,
                                            RandomSource rng) {
+        if (tierNum == 2 && tier.modern()) {
+            // A modern borough's landmark is its hall on the square; the alchemist keeps a shop by the craft square.
+            tryPlaceAlongRoad(lots, occupied, BuildingType.ALCHEMIST_SHOP, "craft_square", roadAnchors,
+                    craftCenterX, craftCenterZ, 11, 9, 10, (int) (effectiveRadius * 0.6),
+                    gridOriginX, gridOriginZ, gridSize, step, heights, water, tiles, mapOriginX, mapOriginZ, mapSize, rng);
+            int hx = sqX + (int) Math.round(perpDirX * (squareR + 15));
+            int hz = sqZ + (int) Math.round(perpDirZ * (squareR + 15));
+            SettlementPlan.BuildingLot hall = tryPlaceLotNear(lots, occupied, BuildingType.CITY_HALL, "market_square",
+                    hx, hz, 29, 21, facingToward(hx, hz, sqX, sqZ),
+                    gridOriginX, gridOriginZ, gridSize, step, heights, water, tiles, mapOriginX, mapOriginZ, mapSize, rng, 30, false);
+            if (hall == null) {
+                tryPlaceAlongRoad(lots, occupied, BuildingType.CITY_HALL, "market_square", roadAnchors, sqX, sqZ, 29, 21,
+                        squareR + 4, (int) (effectiveRadius * 0.5),
+                        gridOriginX, gridOriginZ, gridSize, step, heights, water, tiles, mapOriginX, mapOriginZ, mapSize, rng);
+            }
+            return;
+        }
         if (tierNum == 2) {
             int tx = sqX + (int) Math.round(perpDirX * (squareR + 7));
             int tz = sqZ + (int) Math.round(perpDirZ * (squareR + 7));
@@ -2925,11 +2956,12 @@ public final class SettlementPlanner {
      */
     private static @Nullable SettlementPlan.BuildingLot placeLineStation(
             List<SettlementPlan.BuildingLot> lots, List<int[]> occupied, BuildingType type, String district,
-            int tierNum, boolean fullStation, int townX, int townZ, int planRadius,
+            Continent continent, int tierNum, boolean fullStation, int townX, int townZ, int planRadius,
             byte[] tiles, int mapOriginX, int mapOriginZ, int mapSize, RandomSource rng) {
         net.minecraft.server.MinecraftServer server = net.minecraftforge.server.ServerLifecycleHooks.getCurrentServer();
         if (server == null) return null;
-        net.minecraft.server.level.ServerLevel level = server.overworld();
+        net.minecraft.server.level.ServerLevel level = server.getLevel(continent.dimension());
+        if (level == null) return null;
         java.util.Optional<com.projectzero.worldgen.rail.RailLine> found;
         try {
             found = com.projectzero.worldgen.rail.RailNetwork.upLineFrom(level, tierNum, townX, townZ, planRadius);
@@ -2939,7 +2971,7 @@ public final class SettlementPlanner {
         }
         if (found.isEmpty() || !found.get().stationStart()) return null;
         com.projectzero.worldgen.rail.RailLine line = found.get();
-        String id = com.projectzero.transport.StationTemplate.idForTier(tierNum, fullStation)
+        String id = com.projectzero.transport.StationTemplate.idFor(continent, tierNum, fullStation)
                 + com.projectzero.transport.StationTemplate.LINE_SUFFIX;
         com.projectzero.transport.StationTemplate tpl = com.projectzero.transport.StationTemplate.get(id);
         if (tpl == null || tpl.lineEnd == null) return null;

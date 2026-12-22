@@ -94,7 +94,7 @@ public final class TownCommands {
 
     private static int planTown(CommandSourceStack src, int tierNum) {
         ServerLevel level = src.getLevel();
-        CivilizationTier tier = CivilizationTierRegistry.tier(tierNum);
+        CivilizationTier tier = CivilizationTierRegistry.tier(com.projectzero.worldgen.continent.Continent.orFirst(level), tierNum);
         BlockPos anchor = BlockPos.containing(src.getPosition());
         long seed = level.getSeed() ^ anchor.asLong();
 
@@ -124,7 +124,7 @@ public final class TownCommands {
 
     private static int buildTown(CommandSourceStack src, int tierNum, String customName) {
         ServerLevel level = src.getLevel();
-        CivilizationTier tier = CivilizationTierRegistry.tier(tierNum);
+        CivilizationTier tier = CivilizationTierRegistry.tier(com.projectzero.worldgen.continent.Continent.orFirst(level), tierNum);
         TownSavedData data = TownSavedData.get(level);
         BlockPos pos = BlockPos.containing(src.getPosition());
         long seed = level.getSeed() ^ pos.asLong();

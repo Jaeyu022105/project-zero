@@ -6,6 +6,7 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import com.projectzero.registry.ModStructures;
 import com.projectzero.worldgen.town.FrontierTownStructure;
 import com.projectzero.worldgen.town.TownRules;
+import com.projectzero.worldgen.continent.Continent;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderSet;
@@ -32,7 +33,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * chunks beyond vanilla's 8-chunk structure-reference reach generate seamlessly via
  * {@link CivilizationSliceFeature}.
  *
- * <p>TODO(continents): enforce one Tier 4 Kingdom Capital per continent dimension once §16g continents exist.
+ * <p>TODO(continents): a capital still comes from random spread; §36 wants exactly one per continent.
  */
 public class CivilizationStructure extends Structure {
     public static final MapCodec<CivilizationStructure> CODEC = RecordCodecBuilder.mapCodec(inst -> inst.group(
@@ -141,7 +142,8 @@ public class CivilizationStructure extends Structure {
      * {@link #maxShift} suits it. Grid points round the start chunk, nearest first, pass a cheap biome look before
      * the full {@link SettlementPlanner#scoreSite}; the first suitable one wins (at most {@link #MAX_FULL_SCORES}
      * full scores). Pure function of the seed and the generator, cached per cell, so the structure,
-     * the slice index and the rail network always agree. Tier 1 is not shifted (its own spawn search).
+     * the slice index and the rail network always agree. {@code worldSeed} is the continent's town seed
+     * ({@link Continent#townSeed}) here and in every method below. Tier 1 is not shifted (its own spawn search).
      */
     public static Optional<SiteCenter> findCenter(
             int tierNumber,
@@ -154,7 +156,7 @@ public class CivilizationStructure extends Structure {
         SiteKey key = new SiteKey(worldSeed, tierNumber, startChunk.x, startChunk.z);
         Optional<SiteCenter> cached = CENTERS.get(key);
         if (cached != null) return cached;
-        CivilizationTier tier = CivilizationTierRegistry.tier(tierNumber);
+        CivilizationTier tier = CivilizationTierRegistry.tier(Continent.of(generator), tierNumber);
         SettlementPlanner.TerrainSampler sampler = SettlementPlanner.fromGenerator(generator, heightAccessor, randomState);
         // Cities and capitals judge their core, not their whole 600-900 block footprint: almost no land that size is
         // flat, and their outskirts already terrace, wall off at cliffs and drop lots that do not fit.
@@ -236,7 +238,7 @@ public class CivilizationStructure extends Structure {
             LevelHeightAccessor heightAccessor,
             RandomState randomState,
             @Nullable HolderSet<Biome> allowedBiomes) {
-        CivilizationTier tier = CivilizationTierRegistry.tier(tierNumber);
+        CivilizationTier tier = CivilizationTierRegistry.tier(Continent.of(generator), tierNumber);
         if (!tier.implemented()) {
             return Optional.empty();
         }
@@ -304,7 +306,7 @@ public class CivilizationStructure extends Structure {
         Optional<EvaluatedSite> evaluated = evaluateSite(
                 tierNumber,
                 ctx.chunkPos(),
-                ctx.seed(),
+                Continent.of(ctx.chunkGenerator()).townSeed(ctx.seed()),
                 ctx.chunkGenerator(),
                 ctx.heightAccessor(),
                 ctx.randomState(),

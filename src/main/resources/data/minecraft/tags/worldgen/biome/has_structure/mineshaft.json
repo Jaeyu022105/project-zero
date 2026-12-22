@@ -1,0 +1,11 @@
+{
+  "replace": false,
+  "values": [
+    "projectzero:emerald_downs",
+    "projectzero:drowned_grove",
+    "projectzero:white_reach",
+    "projectzero:copper_steppe",
+    "projectzero:glasswind_desert",
+    "projectzero:basalt_shore"
+  ]
+}

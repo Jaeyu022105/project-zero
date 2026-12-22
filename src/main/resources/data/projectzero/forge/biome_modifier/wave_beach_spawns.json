@@ -3,7 +3,8 @@
   "biomes": [
     "minecraft:beach",
     "minecraft:stony_shore",
-    "projectzero:karst_bay"
+    "projectzero:karst_bay",
+    "projectzero:basalt_shore"
   ],
   "spawners": [
     {

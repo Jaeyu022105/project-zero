@@ -315,7 +315,7 @@ public final class RailLineBuilder {
     private static boolean inTown(WorldGenLevel level, int x0, int z0, boolean live) {
         for (int dx = 0; dx <= 16; dx += 8) {
             for (int dz = 0; dz <= 16; dz += 8) {
-                if (SettlementPlanner.findCachedPlanCovering(x0 + dx, z0 + dz) != null) return true;
+                if (SettlementPlanner.findCachedPlanCovering(com.projectzero.worldgen.continent.Continent.orFirst(level.getLevel()), x0 + dx, z0 + dz) != null) return true;
             }
         }
         if (!live) {

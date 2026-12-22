@@ -1,6 +1,7 @@
 {
   "replace": false,
   "values": [
-    "projectzero:salt_flats"
+    "projectzero:salt_flats",
+    "projectzero:glasswind_desert"
   ]
 }
