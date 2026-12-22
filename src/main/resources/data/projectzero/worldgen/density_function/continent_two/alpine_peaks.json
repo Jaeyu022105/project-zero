@@ -63,22 +63,17 @@
             "coordinate": "projectzero:continent_two/overworld/ridges_folded",
             "points": [
               {
-                "location": -0.45,
-                "value": 0.0,
+                "location": -1.0,
+                "value": 0.25,
                 "derivative": 0.0
               },
               {
-                "location": -0.05,
-                "value": 0.3,
-                "derivative": 0.9
+                "location": -0.6,
+                "value": 0.9,
+                "derivative": 0.8
               },
               {
-                "location": 0.4,
-                "value": 0.75,
-                "derivative": 0.7
-              },
-              {
-                "location": 1.0,
+                "location": 0.0,
                 "value": 1.0,
                 "derivative": 0.0
               }
@@ -86,35 +81,31 @@
           }
         },
         "argument2": {
-          "type": "minecraft:add",
-          "argument1": 0.5,
+          "type": "minecraft:mul",
+          "argument1": 1.2,
           "argument2": {
-            "type": "minecraft:mul",
-            "argument1": 0.75,
-            "argument2": {
-              "type": "minecraft:square",
-              "argument": {
-                "type": "minecraft:clamp",
-                "input": {
-                  "type": "minecraft:add",
-                  "argument1": 1.0,
+            "type": "minecraft:square",
+            "argument": {
+              "type": "minecraft:clamp",
+              "input": {
+                "type": "minecraft:add",
+                "argument1": 1.0,
+                "argument2": {
+                  "type": "minecraft:mul",
+                  "argument1": -2.2,
                   "argument2": {
-                    "type": "minecraft:mul",
-                    "argument1": -1.0,
-                    "argument2": {
-                      "type": "minecraft:abs",
-                      "argument": {
-                        "type": "minecraft:noise",
-                        "noise": "projectzero:continent_two/alpine_ridge",
-                        "xz_scale": 1.0,
-                        "y_scale": 0.0
-                      }
+                    "type": "minecraft:abs",
+                    "argument": {
+                      "type": "minecraft:noise",
+                      "noise": "projectzero:continent_two/alpine_ridge",
+                      "xz_scale": 1.0,
+                      "y_scale": 0.0
                     }
                   }
-                },
-                "min": 0.0,
-                "max": 1.0
-              }
+                }
+              },
+              "min": 0.0,
+              "max": 1.0
             }
           }
         }

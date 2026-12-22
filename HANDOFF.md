@@ -7744,3 +7744,8 @@ Owner 2026-12-22, with a shot of a Bracken Doe: "why are our horns always go tow
 - `alpine_peaks.json` now: zone gates (continents, erosion) unchanged; ridges_folded gate softened (-1 → 0.25, -0.6 → 0.9, 0 → 1, so valley rivers between ranges stay lower); body is `1.2 * clamp(1 - 2.2*|alpine_ridge|)^2`, i.e. peaks follow the zero lines of `alpine_ridge` and are 0 away from them. `noise/alpine_ridge.json`: firstOctave -9, amplitudes [1.0, 0.35] for cleaner lines.
 - Seed 1, `/pz terrain scale 4096 32` (before → after): (0,0) >=150 1.7 → 1.6%; (6000,0) >=150 6.3 → 7.7%, max 367 → 356; (-6000,-6000) >=150 9.4 → 12.0%, >=300 0.9 → 0.8%. Water unchanged. Map: project files `previews/2026-12-22-terrain-scale/before_after_ranges.png`.
 - Not seen in a game client. Tuning knobs: 2.2 sets ridge width (higher = thinner ranges), 1.2 sets crest height, the noise octave sets range spacing/length.
+
+### Session Log — 2026-12-22 (Claude: continent two gets the new mountain ranges)
+
+- Reran `tools/worldgen/continent_two.py` after the mountain ranges change (1131bce7). Only `continent_two/alpine_peaks.json` and its `alpine_ridge` noise changed.
+- A fresh server loads it and generates continent two chunks. The mountains there were not looked at in a client.
