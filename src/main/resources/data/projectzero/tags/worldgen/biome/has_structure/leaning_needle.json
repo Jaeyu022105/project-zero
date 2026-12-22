@@ -1,0 +1,34 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:desert",
+    "minecraft:savanna",
+    "minecraft:badlands",
+    "minecraft:wooded_badlands",
+    "minecraft:savanna_plateau",
+    {
+      "id": "projectzero:glasswind_desert",
+      "required": false
+    },
+    {
+      "id": "projectzero:painted_mesas",
+      "required": false
+    },
+    {
+      "id": "projectzero:copper_steppe",
+      "required": false
+    },
+    {
+      "id": "projectzero:baobab_savanna",
+      "required": false
+    },
+    {
+      "id": "projectzero:salt_flats",
+      "required": false
+    },
+    {
+      "id": "projectzero:bloodmoon_steppe",
+      "required": false
+    }
+  ]
+}

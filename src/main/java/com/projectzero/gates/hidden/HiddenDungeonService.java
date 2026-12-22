@@ -99,7 +99,9 @@ public final class HiddenDungeonService {
             boolean enabled = HiddenDungeonRules.RULE_HIDDEN_DUNGEONS == null
                     || dungeonLevel.getGameRules().getBoolean(HiddenDungeonRules.RULE_HIDDEN_DUNGEONS);
             if (!enabled) return null;
-            shouldBuild = dungeonLevel.random.nextDouble() < HiddenDungeonRules.hiddenSectionChance(rank);
+            // A dungeon behind an overworld ruin's seal always holds the hidden section: that is what the seal hides.
+            shouldBuild = rec != null && rec.hidden
+                    || dungeonLevel.random.nextDouble() < HiddenDungeonRules.hiddenSectionChance(rank);
         }
         if (!shouldBuild) return null;
 
