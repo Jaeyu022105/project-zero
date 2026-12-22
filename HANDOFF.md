@@ -7677,3 +7677,8 @@ Owner 2026-12-22, with a shot of a Bracken Doe: "why are our horns always go tow
 1. New gorges have the moving deck. Gorges already generated get whole ropes, but keep their old still boards.
 2. To tune: loads in `RopeBridges.walkers`, `TENSION`/`STIFFNESS`/`KEEP` in `RopeBridgeSim`.
 3. The client runs in the cloud sandbox: Xvfb, `sh ./gradlew runClient -x downloadAssets --args='--quickPlayMultiplayer localhost:PORT'` with a local offline-mode server, commands by RCON (retry a dropped reply), keys by xdotool, `import` for screenshots.
+
+### Session Log — 2026-12-22 (Claude: spawn town plan no longer works out a whole rail profile on the server thread)
+- Report from the landscape thread: fresh dedicated server, seed 1, `ServerHangWatchdog` (60 s tick) in `TownService.ensureSpawnTown` → `SettlementPlanner.placeLineStation` → `RailLine.heights` (plan 57 s).
+- Fix: `RailLine.startHeight(level)` gives the rail level at cell 0 from the station run's ~23 noise samples only (exactly `heights()[0]`); `placeLineStation` uses it. The join back-propagation in `computeHeights` now stops at the station run so cell 0 can't change after the fact. Full profiles stay on the background threads (`RailEvents.layLive`, `linesNearIfReady`).
+- `gradlew compileJava` passes. Not re-timed on a server (the sandbox can't download assets for `runServer`). Recheck: fresh dedicated server, seed 1, default `max-tick-time`, look for "Built tier 1 ... (plan=... ms)".

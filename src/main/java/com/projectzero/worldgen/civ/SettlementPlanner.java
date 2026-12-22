@@ -3030,7 +3030,7 @@ public final class SettlementPlanner {
         int lzc = tpl.lineEnd[1] + 2;                       // the line's centre runs down the middle of that track
         BlockPos probe = new SettlementPlan.BuildingLot(0, type, district, 0, 0, 0, w, d, facing, 0L).toWorld(0, 0, lzc);
         int cx = line.centreX(0) - dx - probe.getX(), cz = line.centreZ(0) - dz - probe.getZ();
-        int floorY = line.heights(level)[0] + 1;           // station rails stand one below the lot floor
+        int floorY = line.startHeight(level) + 1;           // station rails stand one below the lot floor
         SettlementPlan.BuildingLot lot = new SettlementPlan.BuildingLot(lots.size(), type, district, cx, floorY, cz,
                 w, d, facing, rng.nextLong());
         net.minecraft.world.level.levelgen.structure.BoundingBox b = lot.worldBounds();
