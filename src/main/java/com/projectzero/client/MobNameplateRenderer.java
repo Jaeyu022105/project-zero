@@ -87,9 +87,18 @@ public final class MobNameplateRenderer {
     public static void onNameTag(RenderNameTagEvent event) {
         if (!(event.getEntity() instanceof LivingEntity mob) || mob instanceof Player) return;
         Component custom = mob.getCustomName();
-        if (custom == null) return;
-        Parsed p = parse(mob.getId(), custom.getString());
-        if (p == null) return;
+        Parsed p;
+        if (custom != null) {
+            p = parse(mob.getId(), custom.getString());
+            if (p == null) return;
+        } else if (mob instanceof net.minecraft.world.entity.monster.Enemy) {
+            // Unranked hostiles (vanilla mobs and anything the server never gave a rank) still get the plate,
+            // with a blank diamond and no level, so every enemy shows its name and HP (owner, 2026-12-21:
+            // "nameplates arent visible").
+            p = unranked(mob);
+        } else {
+            return;
+        }
 
         // Ours replaces the vanilla tag from here on, whether or not it is drawn this frame.
         event.setResult(Event.Result.DENY);
@@ -109,6 +118,16 @@ public final class MobNameplateRenderer {
         if (alpha < 0.05F) return;
 
         draw(mc, mob, p, event.getPoseStack(), event.getMultiBufferSource(), event.getPartialTick(), alpha);
+    }
+
+    private static Parsed unranked(LivingEntity mob) {
+        String raw = "?" + mob.getType().getDescriptionId();
+        Parsed cached = PARSED.get(mob.getId());
+        if (cached != null && cached.raw.equals(raw)) return cached;
+        Parsed p = new Parsed(raw, null, false, 0, mob.getType().getDescription().getString());
+        if (PARSED.size() > 512) PARSED.clear();
+        PARSED.put(mob.getId(), p);
+        return p;
     }
 
     private static Parsed parse(int id, String raw) {
@@ -135,8 +154,8 @@ public final class MobNameplateRenderer {
         int light = LightTexture.FULL_BRIGHT;
 
         String name = font.plainSubstrByWidth(p.name.toUpperCase(), 96);
-        String lv = "LV " + p.level;
-        int threat = threatColor(p.level - ClientStatsCache.get().level());
+        String lv = p.rank == null ? "" : "LV " + p.level;
+        int threat = p.rank == null ? MUTED : threatColor(p.level - ClientStatsCache.get().level());
         int edge = p.boss ? BOSS_EDGE : PANEL_EDGE;
 
         // Plate size in plate units (1 unit = SCALE blocks before the boss/target scale).
@@ -177,7 +196,7 @@ public final class MobNameplateRenderer {
 
         // --- rank diamond on the left, overlapping the panel's slant
         float dcx = ox + 12, dcy = (py0 + py1) / 2F, dr = 10;
-        int rankColor = p.rank.argb();
+        int rankColor = p.rank == null ? MUTED : p.rank.argb();
         diamond(vc, m, dcx, dcy, dr, 0.6F, fade(rankColor, alpha), light);
         diamond(vc, m, dcx, dcy, dr - 1.5F, 0.5F, fade(0xF0060C16, alpha), light);
         diamond(vc, m, dcx, dcy, dr - 3F, 0.4F, fade(rankColor & 0x30FFFFFF, alpha), light);
@@ -205,7 +224,8 @@ public final class MobNameplateRenderer {
         }
 
         // --- text
-        textAt(font, p.rank.name(), dcx - font.width(p.rank.name()) / 2F + 0.5F, dcy - 3.5F, fade(rankColor, alpha),
+        String rankText = p.rank == null ? "?" : p.rank.name();
+        textAt(font, rankText, dcx - font.width(rankText) / 2F + 0.5F, dcy - 3.5F, fade(rankColor, alpha),
                 m, buffers, light, 1F, pose);
         textAt(font, name, l + 7, py0 + 4, fade(p.boss ? BOSS_EDGE : VALUE, alpha), m, buffers, light, 1F, pose);
         textAt(font, lv, r - 4 - font.width(lv), py0 + 4, fade(threat, alpha), m, buffers, light, 1F, pose);
