@@ -64,7 +64,7 @@ public final class SkyState {
 
     /** Our sky only runs in the real overworld, not in dimensions that borrow its effects (gate caves, the Library). */
     public static boolean active(ClientLevel level) {
-        if (level == null || level.dimension() != Level.OVERWORLD) return false;
+        if (level == null || !com.projectzero.worldgen.continent.Continent.isContinent(level)) return false;
         if (shaderMod == null) shaderMod = ModList.get().isLoaded("iris") || ModList.get().isLoaded("oculus");
         return !shaderMod;
     }

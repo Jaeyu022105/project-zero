@@ -5,6 +5,7 @@ import com.google.gson.GsonBuilder;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.projectzero.ProjectZero;
+import com.projectzero.worldgen.continent.Continent;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.server.packs.resources.SimpleJsonResourceReloadListener;
@@ -36,10 +37,19 @@ public final class CivilizationTierRegistry extends SimpleJsonResourceReloadList
             "data/projectzero/civilizations/tier1_frontier_town.json",
             "data/projectzero/civilizations/tier2_market_town.json",
             "data/projectzero/civilizations/tier3_city.json",
-            "data/projectzero/civilizations/tier4_kingdom_capital.json"
+            "data/projectzero/civilizations/tier4_kingdom_capital.json",
+            "data/projectzero/civilizations/continent2_tier1_commuter_town.json",
+            "data/projectzero/civilizations/continent2_tier2_borough.json",
+            "data/projectzero/civilizations/continent2_tier3_city.json",
+            "data/projectzero/civilizations/continent2_tier4_metropolis.json"
     };
 
     public static final CivilizationTierRegistry INSTANCE = new CivilizationTierRegistry();
+
+    /** One entry per continent and tier: {@code continent * 10 + tier}. */
+    private static int key(int continent, int tier) {
+        return continent * 10 + tier;
+    }
 
     private volatile Map<Integer, CivilizationTier> byTier = new LinkedHashMap<>();
     private volatile Map<String, CivilizationTier> byId = new LinkedHashMap<>();
@@ -57,7 +67,7 @@ public final class CivilizationTierRegistry extends SimpleJsonResourceReloadList
             try {
                 if (!e.getValue().isJsonObject()) continue;
                 CivilizationTier def = CivilizationTier.fromJson(e.getValue().getAsJsonObject());
-                tiers.put(def.tier(), def);
+                tiers.put(key(def.continent(), def.tier()), def);
                 ids.put(def.id().toLowerCase(Locale.ROOT), def);
             } catch (Exception ex) {
                 ProjectZero.LOGGER.error("Failed to parse civilization tier JSON {}", e.getKey(), ex);
@@ -82,7 +92,7 @@ public final class CivilizationTierRegistry extends SimpleJsonResourceReloadList
                 JsonObject obj = GSON.fromJson(new InputStreamReader(in, StandardCharsets.UTF_8), JsonObject.class);
                 if (obj == null) continue;
                 CivilizationTier def = CivilizationTier.fromJson(obj);
-                tiers.put(def.tier(), def);
+                tiers.put(key(def.continent(), def.tier()), def);
                 ids.put(def.id().toLowerCase(Locale.ROOT), def);
             } catch (Exception ex) {
                 ProjectZero.LOGGER.error("Failed to load builtin civilization tier {}", path, ex);
@@ -94,11 +104,19 @@ public final class CivilizationTierRegistry extends SimpleJsonResourceReloadList
         }
     }
 
+    /** The first continent's town of this tier. */
     public static CivilizationTier tier(int tierNumber) {
+        return tier(Continent.FIRST, tierNumber);
+    }
+
+    /** This continent's town of this tier; a tier it does not define looks like the first continent's. */
+    public static CivilizationTier tier(Continent continent, int tierNumber) {
         if (INSTANCE.byTier.isEmpty()) INSTANCE.loadBuiltinDefaults();
-        CivilizationTier found = INSTANCE.byTier.get(tierNumber);
+        CivilizationTier found = INSTANCE.byTier.get(key(continent.number(), tierNumber));
+        if (found == null) found = INSTANCE.byTier.get(key(1, tierNumber));
         if (found != null) return found;
-        return INSTANCE.byTier.getOrDefault(1, fallbackTier1());
+        found = INSTANCE.byTier.get(key(1, 1));
+        return found != null ? found : fallbackTier1();
     }
 
     public static @Nullable CivilizationTier byId(String id) {
@@ -109,7 +127,7 @@ public final class CivilizationTierRegistry extends SimpleJsonResourceReloadList
         if (direct != null) return direct;
         try {
             int n = Integer.parseInt(norm.replace("tier", "").replace("_", ""));
-            return INSTANCE.byTier.get(n);
+            return INSTANCE.byTier.get(key(1, n));
         } catch (NumberFormatException ignored) {
             return null;
         }
@@ -118,7 +136,7 @@ public final class CivilizationTierRegistry extends SimpleJsonResourceReloadList
     public static Collection<CivilizationTier> all() {
         if (INSTANCE.byTier.isEmpty()) INSTANCE.loadBuiltinDefaults();
         return INSTANCE.byTier.values().stream()
-                .sorted(Comparator.comparingInt(CivilizationTier::tier))
+                .sorted(Comparator.comparingInt(CivilizationTier::continent).thenComparingInt(CivilizationTier::tier))
                 .toList();
     }
 
@@ -151,6 +169,6 @@ public final class CivilizationTierRegistry extends SimpleJsonResourceReloadList
                 List.of("association_frontier_office", "inn_tavern", "market_square", "smithy", "bakery",
                         "carpenter", "tannery", "stables", "shrine", "watchtower", "granary", "farms"),
                 List.of("market_square", "craft_lane", "residential", "cart_yard_and_sheds", "shrine_rise", "farms"),
-                mix, true);
+                mix, true, 1, false);
     }
 }

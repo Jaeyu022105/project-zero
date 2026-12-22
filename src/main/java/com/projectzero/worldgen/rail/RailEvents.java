@@ -30,7 +30,7 @@ public final class RailEvents {
         TownService.registerOnTownBuilt((level, town) -> {
             if (!town.spawnTown()) return;
             RailNetwork.Town t = asNetworkTown(town);
-            RailNetwork.addTown(t);
+            RailNetwork.addTown(level, t);
             layLive(level, t);
         });
     }
@@ -44,7 +44,7 @@ public final class RailEvents {
         ServerLevel level = event.getServer().overworld();
         try {
             TownSavedData.TownRecord spawn = TownSavedData.get(level).spawnTown();
-            if (spawn != null && spawn.spawnTown()) RailNetwork.addTown(asNetworkTown(spawn));
+            if (spawn != null && spawn.spawnTown()) RailNetwork.addTown(level, asNetworkTown(spawn));
         } catch (RuntimeException e) {
             ProjectZero.LOGGER.warn("Rail network: could not link the spawn town", e);
         }

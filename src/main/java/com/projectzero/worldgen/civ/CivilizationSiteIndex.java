@@ -1,9 +1,9 @@
 package com.projectzero.worldgen.civ;
 
+import com.projectzero.worldgen.continent.Continent;
 import net.minecraft.core.Holder;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
-import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelHeightAccessor;
 import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.chunk.ChunkGeneratorStructureState;
@@ -51,7 +51,7 @@ public final class CivilizationSiteIndex {
      * {@link SettlementTreeCleanup}.
      */
     public static boolean hasCandidateBeyondReach(ServerLevel level, ChunkPos chunkPos) {
-        if (!level.dimension().equals(Level.OVERWORLD)) return false;
+        if (!Continent.isContinent(level)) return false;
         ChunkGeneratorStructureState state = level.getChunkSource().getGeneratorState();
         long levelSeed = state.getLevelSeed();
 
@@ -93,10 +93,10 @@ public final class CivilizationSiteIndex {
             ChunkGenerator generator,
             LevelHeightAccessor heightAccessor,
             RandomState randomState) {
-        if (!serverLevel.dimension().equals(Level.OVERWORLD)) return List.of();
+        if (!Continent.isContinent(serverLevel)) return List.of();
         ChunkGeneratorStructureState state = serverLevel.getChunkSource().getGeneratorState();
         long levelSeed = state.getLevelSeed();
-        long worldSeed = serverLevel.getSeed();
+        long worldSeed = Continent.orFirst(serverLevel).townSeed(serverLevel.getSeed());
 
         int cMinX = chunkPos.getMinBlockX() - 4;
         int cMaxX = chunkPos.getMaxBlockX() + 4;
@@ -155,7 +155,7 @@ public final class CivilizationSiteIndex {
             java.util.function.Predicate<SettlementPlan> filter) {
         ChunkGeneratorStructureState state = level.getChunkSource().getGeneratorState();
         long levelSeed = state.getLevelSeed();
-        long worldSeed = level.getSeed();
+        long worldSeed = Continent.orFirst(level).townSeed(level.getSeed());
         ChunkGenerator generator = level.getChunkSource().getGenerator();
         RandomState rs = level.getChunkSource().randomState();
         ChunkPos o = new ChunkPos(origin);
@@ -202,12 +202,12 @@ public final class CivilizationSiteIndex {
      * cache is cold; reports {@code hadUncachedCandidate = true} so the caller can retry later.
      */
     public static CachedBeyondReach findCachedPlansCoveringBeyondReach(ServerLevel serverLevel, ChunkPos chunkPos) {
-        if (!serverLevel.dimension().equals(Level.OVERWORLD)) {
+        if (!Continent.isContinent(serverLevel)) {
             return new CachedBeyondReach(List.of(), false);
         }
         ChunkGeneratorStructureState state = serverLevel.getChunkSource().getGeneratorState();
         long levelSeed = state.getLevelSeed();
-        long worldSeed = serverLevel.getSeed();
+        long worldSeed = Continent.orFirst(serverLevel).townSeed(serverLevel.getSeed());
 
         int cMinX = chunkPos.getMinBlockX() - 4;
         int cMaxX = chunkPos.getMaxBlockX() + 4;

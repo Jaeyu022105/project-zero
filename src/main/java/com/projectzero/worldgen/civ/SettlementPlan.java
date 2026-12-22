@@ -143,12 +143,14 @@ public final class SettlementPlan {
 
         public BoundingBox worldBounds() {
             // Stations get a wide margin: their banks are graded out to it so the long lot meets the land around it.
-            int margin = type == BuildingType.TRAIN_HALT || type == BuildingType.TRAIN_STATION ? STATION_BANK + 1 : 3;
+            int margin = type == BuildingType.TRAIN_HALT || type == BuildingType.TRAIN_STATION
+                    || type == BuildingType.AIRPORT ? STATION_BANK + 1 : 3;
             int halfX = (facing.getAxis() == Direction.Axis.Z ? width : depth) / 2 + margin;
             int halfZ = (facing.getAxis() == Direction.Axis.Z ? depth : width) / 2 + margin;
             return new BoundingBox(
                     centerX - halfX, floorY - (type == BuildingType.SUBWAY_ENTRANCE
-                            ? com.projectzero.worldgen.civ.building.SubwayStation.DEPTH + 4 : 12), centerZ - halfZ,
+                            ? com.projectzero.worldgen.civ.building.SubwayStation.DEPTH + 4
+                            : type == BuildingType.AIRPORT ? com.projectzero.worldgen.civ.building.Airport.FILL + 1 : 12), centerZ - halfZ,
                     centerX + halfX, floorY + type.heightAbove(), centerZ + halfZ);
         }
 
@@ -226,6 +228,14 @@ public final class SettlementPlan {
     public final double siteScore;
     public final boolean hasWaterNearby;
     public final long planTimeMs;
+    /** The continent this town stands on and whether it has the modern look (DESIGN-DOCUMENT §36). */
+    public final int continent;
+    public final boolean modern;
+
+    /** Real streets with a kerb and step slabs: every modern town and the kingdom's cities. Smaller towns have dirt roads. */
+    public boolean paved() {
+        return modern || tier >= 3;
+    }
 
     public SettlementPlan(
             long seed, int tier, String tierId, String paletteId,
@@ -238,7 +248,8 @@ public final class SettlementPlan {
             BlockPos wellPos, BlockPos noticeBoardPos, BlockPos cartYardCenter,
             List<BridgeSpan> bridges, Map<Long, Integer> bridgeLandings, List<PlantedTree> plantedTrees, int plantedSpecies,
             List<StreetArch> streetArches, List<PlazaProp> plazaProps,
-            double siteScore, boolean hasWaterNearby, long planTimeMs
+            double siteScore, boolean hasWaterNearby, long planTimeMs,
+            int continent, boolean modern
     ) {
         this.seed = seed;
         this.tier = tier;
@@ -273,6 +284,8 @@ public final class SettlementPlan {
         this.siteScore = siteScore;
         this.hasWaterNearby = hasWaterNearby;
         this.planTimeMs = planTimeMs;
+        this.continent = continent;
+        this.modern = modern;
     }
 
     public BiomeCivPalette palette() {

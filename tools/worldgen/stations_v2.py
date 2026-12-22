@@ -695,9 +695,9 @@ def city(tid, n_islands):
     for x in range(W):
         t.set(x, 1, 19, AIR)
         t.set(x, 2, 19, AIR)
-    rows = [("track", ("up" if n_islands == 2 else "down", "emu_azure", "west"))]
+    rows = [("track", ("up" if n_islands <= 2 else "down", "emu_azure", "west"))]
     lines = ["emu_ember", "emu_azure", "emu_ember", "emu_azure"]
-    roles = ["down" if n_islands == 2 else "stop", "stop", "stop", "stop", "stop"]
+    roles = ["down" if n_islands <= 2 else "stop", "stop", "stop", "stop", "stop"]
     dirs = ["east", "west", "east", "west", "east"]
     k = 0
     for i in range(n_islands):
@@ -745,11 +745,98 @@ def station_grand():
     return t, sty, zr
 
 
+def station_metro():
+    """Commuter station of the second continent's small towns (DESIGN-DOCUMENT §36): one island, two electric lines."""
+    return city("station_metro", 1)
+
+
+def train_shed(t, a, b, cols, x0, x1, eave=12, rise=5):
+    """An iron and glass vault over rows a..b: blackstone ribs every 6 blocks on columns in the rows `cols`, glass
+    between them and a slate ridge. It stands clear of the footbridge (its roof is at 11)."""
+    import math
+    prev = eave
+    for z in range(a, b + 1):
+        y = eave + round(rise * math.sin(math.pi * (z - a) / (b - a)))
+        ridge = abs(z - (a + b) / 2) <= 1
+        for x in range(x0, x1 + 1):
+            rib = (x - x0) % 6 == 3 or x in (x0, x1)
+            # each step of the curve is closed down to the last one
+            for yy in range(min(y, prev + 1), y + 1) if y >= prev else range(y, prev):
+                t.set(x, yy, z, B("polished_blackstone") if rib or z in (a, b) else B("deepslate_tiles") if ridge and yy == y
+                      else B("glass"))
+        prev = y
+    for z in cols:
+        for x in range(x0 + 3, x1, 6):
+            for y in range(1, eave):
+                if t.get(x, y, z) in (None, AIR):
+                    t.set(x, y, z, st("polished_blackstone_wall", up="true"))
+            for dx, face in ((-1, "east"), (1, "west")):
+                t.set(x + dx, eave - 1, z, stairs("polished_blackstone", face, "top"))
+
+
+def royal(tid, n_islands, W):
+    """The kingdom's city stations (DESIGN-DOCUMENT §36c): the market town's brick hall and clock tower grown into a
+    terminus, steam trains on both faces of every island and one glass vault per pair of tracks."""
+    sty = STYLE["old"]
+    base = S.station_old()
+    t, off = town_side(base, 15, W)
+    rows = [("track", ("up" if n_islands <= 2 else "down", "steam_express", "west"))]
+    roles = ["down" if n_islands <= 2 else "stop", "stop", "stop", "stop", "stop"]
+    dirs = ["east", "west", "east", "west", "east"]
+    k = 0
+    for i in range(n_islands):
+        rows += [("platform", 10), ("track", (roles[k], "steam_express" if k % 2 == 0 else "steam_country", dirs[k]))]
+        k += 1
+        if i < n_islands - 1:
+            rows += [("gap",), ("track", (roles[k], "steam_express", dirs[k]))]
+            k += 1
+    rows += [("gap",), ("fence",)]
+    depth = 18 + sum(5 if r[0] == "track" else r[1] if r[0] == "platform" else 1 for r in rows)
+    t = regrow(t, depth, 19)
+    for x in range(W):
+        for z in range(11, 18):
+            t.set(x, 0, z, B("smooth_stone") if z == 17 else B("polished_andesite") if (x // 2 + z) % 3 else B("andesite"))
+            if z >= 15:
+                for y in range(1, 6):
+                    t.set(x, y, z, AIR)
+    tracks, plats, zend = yard(t, 18, rows, sty, 0, W - 1, 1, W - 2)
+    plats = [(11, 7)] + plats
+    gate_x = base.markers["gate_platform"][0] + off
+    bx = gate_x + 5
+    side_canopy(t, W, gate_x, set(range(bx - 1, bx + 13)))
+    skip = footbridge(t, bx, 12, plats[-1][0] + 5, [(12, None)] + [(p + 1, None) for p, w in plats[1:]], sty)
+    for p, w in plats[1:]:
+        island_canopy(t, p, w, 2, W - 3, sty, skip)
+    recs = finish_tracks(t, tracks, plats, 1, W - 2, sty)
+    # One vault per island: from the platform canopy to the gap between the tracks, then gap to gap.
+    a = 14
+    for i in range(n_islands):
+        b = 18 + 21 * i + 20
+        train_shed(t, a, b, [b], 1, W - 2)
+        a = b
+    t.mark("arrival", [gate_x, 1, 12])
+    t.mark("platform_zone", [0, 11, W - 1, t.d - 1])
+    t.mark("zone_top", 12)
+    return t, sty, (18, depth - 3)
+
+
+def station_ducal():
+    return royal("station_ducal", 2, 60)
+
+
+def station_royal():
+    return royal("station_royal", 3, 64)
+
+
 BUILDERS = {"halt_v2": halt_v2, "station_v2": station_v2, "station_tokyo": station_tokyo,
-            "station_grand": station_grand}
+            "station_grand": station_grand, "station_metro": station_metro,
+            "station_ducal": station_ducal, "station_royal": station_royal}
 TITLES = {"halt_v2": "Tier 1 halt: platform + through line", "station_v2": "Tier 2 station: side platform + island",
           "station_tokyo": "Tier 3 city station: 4 tracks, 2 islands, footbridge",
-          "station_grand": "Tier 4 grand central: 6 tracks, 3 islands"}
+          "station_grand": "Tier 4 grand central: 6 tracks, 3 islands",
+          "station_metro": "Continent 2 commuter station: 2 tracks, 1 island",
+          "station_ducal": "Kingdom city station: 4 steam tracks, 2 islands",
+          "station_royal": "Royal terminus: 6 steam tracks, 3 islands"}
 # lot extension at each end: the tunnel (TUNNEL deep) plus an open run past the platforms (short / long lots)
 TUNNEL = 10
 # Both lots keep their old sizes so every town that fitted a station still does (a short lot 4 blocks longer an

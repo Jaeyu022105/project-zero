@@ -750,8 +750,10 @@ public final class TrainService {
         // 2a. Trains under way (sessions live in the journey dimension; ticked once, from the overworld)
         if (level.dimension() == Level.OVERWORLD) {
             TrainRide.tick(level.getServer());
-            LineTrainEntity.tickAll(level);   // trains running the overland lines
             LineTrainEntity.debugWatch(level);
+        }
+        if (com.projectzero.worldgen.continent.Continent.isContinent(level)) {
+            LineTrainEntity.tickAll(level);   // trains running the overland lines
             StationTraffic.tick(level);   // live trains coming and going at the stations players are near
         }
 
@@ -1049,7 +1051,7 @@ public final class TrainService {
     }
 
     /** WaypointService-style safe standing fallback if destination carriage blocks were altered. */
-    private static BlockPos findSafeArrivalSpot(ServerLevel level, BlockPos anchor, int offsetHint) {
+    static BlockPos findSafeArrivalSpot(ServerLevel level, BlockPos anchor, int offsetHint) {
         for (int dy = 0; dy <= 4; dy++) {
             for (int r = 0; r <= 4; r++) {
                 for (int dx = -r; dx <= r; dx++) {

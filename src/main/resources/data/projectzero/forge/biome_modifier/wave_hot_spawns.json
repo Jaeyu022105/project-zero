@@ -6,7 +6,9 @@
     "minecraft:eroded_badlands",
     "minecraft:wooded_badlands",
     "projectzero:geyser_basin",
-    "projectzero:salt_flats"
+    "projectzero:salt_flats",
+    "projectzero:glasswind_desert",
+    "projectzero:painted_mesas"
   ],
   "spawners": [
     {

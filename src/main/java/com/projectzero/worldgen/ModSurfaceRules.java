@@ -110,12 +110,14 @@ public final class ModSurfaceRules {
         SurfaceRules.ConditionSource skipCliffBiomes = SurfaceRules.isBiome(
                 Biomes.BADLANDS, Biomes.ERODED_BADLANDS, Biomes.WOODED_BADLANDS,
                 Biomes.DESERT, Biomes.ICE_SPIKES, Biomes.FROZEN_PEAKS,
-                Biomes.BEACH, Biomes.SNOWY_BEACH, Biomes.MUSHROOM_FIELDS
+                Biomes.BEACH, Biomes.SNOWY_BEACH, Biomes.MUSHROOM_FIELDS,
+                ModBiomes.PAINTED_MESAS, ModBiomes.GLASSWIND_DESERT
         );
         SurfaceRules.RuleSource vanillaCliffs = SurfaceRules.ifTrue(SurfaceRules.not(skipCliffBiomes), cliffBands());
         SurfaceRules.ConditionSource skipAlpineBiomes = SurfaceRules.isBiome(
                 Biomes.BADLANDS, Biomes.ERODED_BADLANDS, Biomes.WOODED_BADLANDS,
-                Biomes.FROZEN_PEAKS, Biomes.ICE_SPIKES
+                Biomes.FROZEN_PEAKS, Biomes.ICE_SPIKES,
+                ModBiomes.PAINTED_MESAS
         );
         SurfaceRules.RuleSource vanillaAlpine = SurfaceRules.ifTrue(SurfaceRules.not(skipAlpineBiomes), alpineCap());
         return SurfaceRules.sequence(vanillaAlpine, vanillaCliffs);

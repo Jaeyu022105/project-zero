@@ -2,6 +2,7 @@ package com.projectzero.worldgen.civ.building;
 
 import com.projectzero.registry.ModCity;
 import net.minecraft.core.Direction;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.RailBlock;
 import net.minecraft.world.level.block.SlabBlock;
@@ -30,15 +31,21 @@ public final class SubwayStation {
         int ceil = pf + 6;         // hall ceiling y
         int hallZ0 = d - 9;        // hall from here to the back wall at d - 1
         int cx = w / 2;
-        BlockState tile = ModCity.SUBWAY_TILE.get().defaultBlockState();
-        BlockState band = ModCity.SUBWAY_LINE_TILE.get().defaultBlockState();
-        BlockState shell = ModCity.CAST_CONCRETE.get().defaultBlockState();
+        // The kingdom's underground is a brick vault with lanterns and iron railings (§36c); the rest is the same station.
+        boolean kingdom = ctx.pal.isKingdom();
+        BlockState tile = (kingdom ? Blocks.BRICKS : ModCity.SUBWAY_TILE.get()).defaultBlockState();
+        BlockState band = (kingdom ? Blocks.POLISHED_ANDESITE : ModCity.SUBWAY_LINE_TILE.get()).defaultBlockState();
+        BlockState shell = (kingdom ? Blocks.STONE_BRICKS : ModCity.CAST_CONCRETE.get()).defaultBlockState();
+        BlockState paving = (kingdom ? Blocks.POLISHED_ANDESITE : ModCity.PAVING_SLABS.get()).defaultBlockState();
+        Block pole = kingdom ? Blocks.DARK_OAK_FENCE : ModCity.LAMP_POLE.get();
+        Block screen = kingdom ? Blocks.IRON_BARS : Blocks.GLASS_PANE;
+        BlockState lamp = (kingdom ? Blocks.LANTERN : Blocks.SEA_LANTERN).defaultBlockState();
         BlockState floor = Blocks.POLISHED_ANDESITE.defaultBlockState();
         BlockState air = Blocks.AIR.defaultBlockState();
 
         // Surface: a paved station square.
         BuildingKit.prepareLotFoundation(ctx, 0, 0, w - 1, d - 1, 6);
-        for (int z = 0; z < d; z++) for (int x = 0; x < w; x++) ctx.set(x, 0, z, ModCity.PAVING_SLABS.get().defaultBlockState());
+        for (int z = 0; z < d; z++) for (int x = 0; x < w; x++) ctx.set(x, 0, z, paving);
 
         // Hall shell: concrete box, tiled inside, line band at eye height, lit ceiling.
         for (int z = hallZ0 - 1; z < d; z++) {
@@ -57,6 +64,13 @@ public final class SubwayStation {
         for (int x = 3; x < w - 3; x += 4) {
             ctx.set(x, ceil, hallZ0 + 1, Blocks.OCHRE_FROGLIGHT.defaultBlockState());
             ctx.set(x, ceil, d - 4, Blocks.OCHRE_FROGLIGHT.defaultBlockState());
+        }
+
+        if (kingdom) { // haunches of the vault along both long walls
+            for (int x = 1; x < w - 1; x++) {
+                ctx.set(x, ceil - 1, hallZ0, BuildingKit.stair(Blocks.BRICK_STAIRS, ctx.worldDir(Direction.NORTH), Half.TOP));
+                ctx.set(x, ceil - 1, d - 2, BuildingKit.stair(Blocks.BRICK_STAIRS, ctx.worldDir(Direction.SOUTH), Half.TOP));
+            }
         }
 
         int trackZ = d - 3;
@@ -85,11 +99,11 @@ public final class SubwayStation {
         // Platform edge: a yellow safety line and screen panels with door gaps every fourth block.
         int edgeZ = trackZ - 2;
         for (int x = 3; x < w - 3; x++) {
-            ctx.set(x, pf, edgeZ, Blocks.YELLOW_CONCRETE.defaultBlockState());
+            ctx.set(x, pf, edgeZ, (kingdom ? Blocks.SMOOTH_STONE : Blocks.YELLOW_CONCRETE).defaultBlockState());
             boolean door = (x - 3) % 4 == 1 || (x - 3) % 4 == 2;
             if (!door) {
-                ctx.set(x, pf + 1, edgeZ, ModernBuildings.pane(ctx, Blocks.GLASS_PANE, Direction.Axis.X));
-                ctx.set(x, pf + 2, edgeZ, ModernBuildings.pane(ctx, Blocks.GLASS_PANE, Direction.Axis.X));
+                ctx.set(x, pf + 1, edgeZ, ModernBuildings.pane(ctx, screen, Direction.Axis.X));
+                ctx.set(x, pf + 2, edgeZ, ModernBuildings.pane(ctx, screen, Direction.Axis.X));
             }
         }
         // Benches along the platform's back half.
@@ -141,7 +155,7 @@ public final class SubwayStation {
         // Gates: a low polished post between each walkway, with a lit indicator.
         for (int x = cx - 5; x <= cx + 5; x += 2) {
             ctx.set(x, pf + 1, hallZ0 + 1, Blocks.ANDESITE_WALL.defaultBlockState());
-            ctx.set(x, pf + 2, hallZ0 + 1, Blocks.SEA_LANTERN.defaultBlockState());
+            ctx.set(x, pf + 2, hallZ0 + 1, lamp);
         }
 
         // Street entrance: railings round the opening, a glass canopy, a lit line marker on a pole.
@@ -152,18 +166,18 @@ public final class SubwayStation {
         for (int x = sx0 - 1; x <= sx1 + 1; x++) ctx.set(x, 1, z0 + 6, ModernBuildings.pane(ctx, Blocks.IRON_BARS, Direction.Axis.X));
         for (int z = z0; z <= z0 + 3; z++) {
             for (int x = sx0 - 1; x <= sx1 + 1; x++) {
-                ctx.set(x, 4, z, Blocks.LIGHT_BLUE_STAINED_GLASS.defaultBlockState());
+                ctx.set(x, 4, z, (kingdom ? Blocks.DEEPSLATE_TILES : Blocks.LIGHT_BLUE_STAINED_GLASS).defaultBlockState());
             }
-            ctx.set(sx0 - 1, 2, z, ModCity.LAMP_POLE.get().defaultBlockState());
-            ctx.set(sx0 - 1, 3, z, ModCity.LAMP_POLE.get().defaultBlockState());
-            ctx.set(sx1 + 1, 2, z, ModCity.LAMP_POLE.get().defaultBlockState());
-            ctx.set(sx1 + 1, 3, z, ModCity.LAMP_POLE.get().defaultBlockState());
+            ctx.set(sx0 - 1, 2, z, pole.defaultBlockState());
+            ctx.set(sx0 - 1, 3, z, pole.defaultBlockState());
+            ctx.set(sx1 + 1, 2, z, pole.defaultBlockState());
+            ctx.set(sx1 + 1, 3, z, pole.defaultBlockState());
         }
         int mx = sx1 + 3;
-        for (int y = 1; y <= 3; y++) ctx.set(mx, y, 1, ModCity.LAMP_POLE.get().defaultBlockState());
+        for (int y = 1; y <= 3; y++) ctx.set(mx, y, 1, pole.defaultBlockState());
         ctx.set(mx, 4, 1, band);
-        ctx.set(mx, 5, 1, Blocks.SEA_LANTERN.defaultBlockState());
-        BuildingKit.placeLabelSign(ctx, sx0 - 3, 1, 1, Direction.NORTH, "Subway", "Line 1");
+        ctx.set(mx, 5, 1, lamp);
+        BuildingKit.placeLabelSign(ctx, sx0 - 3, 1, 1, Direction.NORTH, kingdom ? "Underground" : "Subway", "Line 1");
         // Square furniture: benches and planters.
         for (int x = 2; x < w - 2; x += 7) {
             if (Math.abs(x - cx) <= 3) continue;

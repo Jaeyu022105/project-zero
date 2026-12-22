@@ -1,5 +1,6 @@
 package com.projectzero.worldgen.civ;
 
+import com.projectzero.worldgen.ModBiomes;
 import net.minecraft.core.Holder;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.util.RandomSource;
@@ -208,6 +209,123 @@ public record BiomeCivPalette(
             Blocks.STONE_BRICK_WALL.defaultBlockState()
     );
 
+    /** The first continent's cities (§36c): one crown, one look. Grey stone, dark oak frames, slate roofs. */
+    public static final BiomeCivPalette KINGDOM = new BiomeCivPalette(
+            "kingdom",
+            Blocks.STONE_BRICKS.defaultBlockState(),
+            Blocks.POLISHED_ANDESITE.defaultBlockState(),
+            Blocks.STONE_BRICKS.defaultBlockState(),
+            Blocks.DARK_OAK_LOG.defaultBlockState(),
+            Blocks.STRIPPED_DARK_OAK_LOG.defaultBlockState(),
+            Blocks.STONE_BRICKS.defaultBlockState(),
+            Blocks.WHITE_TERRACOTTA.defaultBlockState(),
+            Blocks.BRICKS.defaultBlockState(),
+            Blocks.OAK_PLANKS.defaultBlockState(),
+            Blocks.SPRUCE_PLANKS.defaultBlockState(),
+            Blocks.DEEPSLATE_TILE_STAIRS,
+            Blocks.DEEPSLATE_TILE_SLAB,
+            Blocks.DARK_OAK_STAIRS,
+            Blocks.DARK_OAK_SLAB,
+            Blocks.STONE_BRICK_STAIRS,
+            Blocks.STONE_BRICK_SLAB,
+            Blocks.DARK_OAK_DOOR,
+            Blocks.DARK_OAK_TRAPDOOR,
+            Blocks.DARK_OAK_FENCE,
+            Blocks.DARK_OAK_FENCE_GATE,
+            Blocks.STONE_BRICK_STAIRS,
+            Blocks.STONE_BRICK_SLAB,
+            Blocks.STONE_BRICKS.defaultBlockState(),
+            Blocks.ANDESITE.defaultBlockState(),
+            Blocks.POLISHED_ANDESITE.defaultBlockState(),
+            Blocks.DARK_OAK_PLANKS.defaultBlockState(),
+            Blocks.DARK_OAK_FENCE.defaultBlockState(),
+            Blocks.AZALEA_LEAVES.defaultBlockState(),
+            Blocks.OAK_LOG.defaultBlockState(),
+            Blocks.OAK_LEAVES.defaultBlockState(),
+            Blocks.CORNFLOWER.defaultBlockState(),
+            Blocks.WHITE_TULIP.defaultBlockState(),
+            Blocks.BRICKS.defaultBlockState(),
+            Blocks.BRICK_WALL.defaultBlockState()
+    );
+
+    /** Second continent (§36): white render over smooth stone, dark tile roofs, grey metal trim. */
+    public static final BiomeCivPalette MODERN = new BiomeCivPalette(
+            "modern",
+            Blocks.SMOOTH_STONE.defaultBlockState(),
+            Blocks.POLISHED_ANDESITE.defaultBlockState(),
+            Blocks.STONE_BRICKS.defaultBlockState(),
+            Blocks.QUARTZ_PILLAR.defaultBlockState(),
+            Blocks.POLISHED_BASALT.defaultBlockState(),
+            Blocks.WHITE_CONCRETE.defaultBlockState(),
+            Blocks.LIGHT_GRAY_CONCRETE.defaultBlockState(),
+            Blocks.GRAY_CONCRETE.defaultBlockState(),
+            Blocks.BIRCH_PLANKS.defaultBlockState(),
+            Blocks.OAK_PLANKS.defaultBlockState(),
+            Blocks.DEEPSLATE_TILE_STAIRS,
+            Blocks.DEEPSLATE_TILE_SLAB,
+            Blocks.POLISHED_BLACKSTONE_STAIRS,
+            Blocks.POLISHED_BLACKSTONE_SLAB,
+            Blocks.SMOOTH_QUARTZ_STAIRS,
+            Blocks.SMOOTH_QUARTZ_SLAB,
+            Blocks.BIRCH_DOOR,
+            Blocks.SPRUCE_TRAPDOOR,
+            Blocks.BIRCH_FENCE,
+            Blocks.BIRCH_FENCE_GATE,
+            Blocks.STONE_BRICK_STAIRS,
+            Blocks.STONE_BRICK_SLAB,
+            Blocks.SMOOTH_STONE.defaultBlockState(),
+            Blocks.ANDESITE.defaultBlockState(),
+            Blocks.POLISHED_ANDESITE.defaultBlockState(),
+            Blocks.SPRUCE_PLANKS.defaultBlockState(),
+            Blocks.DARK_OAK_FENCE.defaultBlockState(),
+            Blocks.OAK_LEAVES.defaultBlockState(),
+            Blocks.OAK_LOG.defaultBlockState(),
+            Blocks.OAK_LEAVES.defaultBlockState(),
+            Blocks.WHITE_TULIP.defaultBlockState(),
+            Blocks.AZURE_BLUET.defaultBlockState(),
+            Blocks.STONE_BRICKS.defaultBlockState(),
+            Blocks.STONE_BRICK_WALL.defaultBlockState()
+    );
+
+    /** Second continent, dry and autumn land: brick and pale stone, copper-brown roofs. */
+    public static final BiomeCivPalette MODERN_WARM = new BiomeCivPalette(
+            "modern_warm",
+            Blocks.SMOOTH_SANDSTONE.defaultBlockState(),
+            Blocks.CUT_SANDSTONE.defaultBlockState(),
+            Blocks.BRICKS.defaultBlockState(),
+            Blocks.QUARTZ_PILLAR.defaultBlockState(),
+            Blocks.STRIPPED_DARK_OAK_LOG.defaultBlockState(),
+            Blocks.BRICKS.defaultBlockState(),
+            Blocks.SMOOTH_SANDSTONE.defaultBlockState(),
+            Blocks.BROWN_CONCRETE.defaultBlockState(),
+            Blocks.OAK_PLANKS.defaultBlockState(),
+            Blocks.BIRCH_PLANKS.defaultBlockState(),
+            Blocks.MUD_BRICK_STAIRS,
+            Blocks.MUD_BRICK_SLAB,
+            Blocks.DARK_OAK_STAIRS,
+            Blocks.DARK_OAK_SLAB,
+            Blocks.SMOOTH_SANDSTONE_STAIRS,
+            Blocks.SMOOTH_SANDSTONE_SLAB,
+            Blocks.DARK_OAK_DOOR,
+            Blocks.DARK_OAK_TRAPDOOR,
+            Blocks.DARK_OAK_FENCE,
+            Blocks.DARK_OAK_FENCE_GATE,
+            Blocks.BRICK_STAIRS,
+            Blocks.BRICK_SLAB,
+            Blocks.SMOOTH_STONE.defaultBlockState(),
+            Blocks.ANDESITE.defaultBlockState(),
+            Blocks.POLISHED_GRANITE.defaultBlockState(),
+            Blocks.DARK_OAK_PLANKS.defaultBlockState(),
+            Blocks.DARK_OAK_FENCE.defaultBlockState(),
+            Blocks.OAK_LEAVES.defaultBlockState(),
+            Blocks.OAK_LOG.defaultBlockState(),
+            Blocks.OAK_LEAVES.defaultBlockState(),
+            Blocks.ORANGE_TULIP.defaultBlockState(),
+            Blocks.DANDELION.defaultBlockState(),
+            Blocks.BRICKS.defaultBlockState(),
+            Blocks.BRICK_WALL.defaultBlockState()
+    );
+
     public BlockState foundation(RandomSource rng) {
         return rng.nextInt(3) == 0 ? foundationAlt : foundationMain;
     }
@@ -232,10 +350,18 @@ public record BiomeCivPalette(
         return Blocks.GRAVEL.defaultBlockState();
     }
 
+    /** A city of the first continent's kingdom: its civic buildings have their own stone versions. */
+    public boolean isKingdom() {
+        return this == KINGDOM;
+    }
+
     public static BiomeCivPalette byId(String id) {
         if ("forest_edge".equals(id)) return FOREST_EDGE;
         if ("savanna".equals(id)) return SAVANNA;
         if ("taiga".equals(id)) return TAIGA;
+        if ("kingdom".equals(id)) return KINGDOM;
+        if ("modern".equals(id)) return MODERN;
+        if ("modern_warm".equals(id)) return MODERN_WARM;
         return PLAINS_MEADOW;
     }
 
@@ -247,6 +373,8 @@ public record BiomeCivPalette(
         ResourceKey<Biome> key = biome.unwrapKey().orElse(null);
         if (key == null) return "plains_meadow";
         String path = key.location().getPath();
+        if (key.equals(ModBiomes.AMBERWOOD) || key.equals(ModBiomes.COPPER_STEPPE)) return "modern_warm";
+        if (ModBiomes.isContinentTwo(key)) return "modern";
         if (path.contains("savanna") || path.contains("baobab")) return "savanna";
         if (path.contains("taiga") || path.contains("cloud_forest") || path.contains("spruce")) return "taiga";
         if (path.contains("forest") || path.contains("elderwood") || path.contains("birch") || path.contains("grove")) {

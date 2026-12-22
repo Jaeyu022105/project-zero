@@ -109,7 +109,7 @@ public final class SettlementStructurePieces {
             SettlementPlanner.TerrainSampler sampler = SettlementPlanner.fromGenerator(
                     generator, level, serverLevel.getChunkSource().randomState());
             SettlementPlan plan = SettlementPlanner.plan(
-                    sampler, anchor.getX(), anchor.getZ(), townSeed, CivilizationTierRegistry.tier(tier));
+                    sampler, anchor.getX(), anchor.getZ(), townSeed, CivilizationTierRegistry.tier(com.projectzero.worldgen.continent.Continent.of(generator), tier));
             placeTerrainSlice(level, plan, anchor, townName, townSeed, tier, box, chunkPos);
         }
     }

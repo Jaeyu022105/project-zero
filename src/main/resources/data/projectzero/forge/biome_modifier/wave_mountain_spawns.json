@@ -9,7 +9,9 @@
     "minecraft:meadow",
     "projectzero:shattered_plateau",
     "projectzero:sky_pillars",
-    "projectzero:tsingy"
+    "projectzero:tsingy",
+    "projectzero:heather_moor",
+    "projectzero:greywind_heights"
   ],
   "spawners": [
     {

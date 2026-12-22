@@ -2,10 +2,10 @@ package com.projectzero.worldgen.civ;
 
 import com.projectzero.worldgen.landmark.LandmarkStructure;
 import com.projectzero.worldgen.town.FrontierTownStructure;
+import com.projectzero.worldgen.continent.Continent;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
-import net.minecraft.world.level.Level;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
@@ -46,11 +46,11 @@ public final class TownZones {
         }
         for (int dx = -reach; dx <= reach; dx += Math.max(1, reach)) {
             for (int dz = -reach; dz <= reach; dz += Math.max(1, reach)) {
-                if (SettlementPlanner.findCachedPlanCovering(o.getX() + dx, o.getZ() + dz) != null) return true;
+                if (SettlementPlanner.findCachedPlanCovering(Continent.orFirst(level.getLevel()), o.getX() + dx, o.getZ() + dz) != null) return true;
             }
         }
         ServerLevel server = level.getLevel();
-        if (server != null && server.dimension().equals(Level.OVERWORLD)) {
+        if (server != null && Continent.isContinent(server)) {
             ChunkPos cp = new ChunkPos(o);
             if (CivilizationSiteIndex.hasCandidateBeyondReach(server, cp)
                     && !CivilizationSiteIndex.findSitesCoveringBeyondReach(server, cp, ctx.chunkGenerator(), level,

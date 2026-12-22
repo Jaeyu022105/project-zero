@@ -4,7 +4,8 @@
     "minecraft:swamp",
     "minecraft:mangrove_swamp",
     "minecraft:river",
-    "projectzero:sunken_marsh"
+    "projectzero:sunken_marsh",
+    "projectzero:drowned_grove"
   ],
   "spawners": [
     {

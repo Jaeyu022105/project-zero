@@ -51,6 +51,48 @@ public final class ModBiomes {
     /** A plateau split by deep chasms, with broken-off slabs hanging over them. */
     public static final ResourceKey<Biome> SHATTERED_PLATEAU = key("shattered_plateau");
 
+    // ---- The second continent (§36). Laid out by worldgen/continent/ContinentBiomeSource, not TerraBlender; the data
+    // comes from tools/worldgen/continent_two.py.
+    /** Rolling, bright green open land; the second continent's farmland. */
+    public static final ResourceKey<Biome> EMERALD_DOWNS = key("emerald_downs");
+    /** High moor of faded grass thick with flowers. */
+    public static final ResourceKey<Biome> HEATHER_MOOR = key("heather_moor");
+    /** Woods in standing autumn: amber crowns over yellow grass. */
+    public static final ResourceKey<Biome> AMBERWOOD = key("amberwood");
+    /** Flower woods with pink-tinted leaves. */
+    public static final ResourceKey<Biome> BLOSSOM_VALE = key("blossom_vale");
+    /** Dense dark-green woods under a dim sky. */
+    public static final ResourceKey<Biome> GLOAMWOOD = key("gloamwood");
+    /** Flooded woods in teal water. */
+    public static final ResourceKey<Biome> DROWNED_GROVE = key("drowned_grove");
+    /** Cool blue-green pine country. */
+    public static final ResourceKey<Biome> FROSTPINE_HEIGHTS = key("frostpine_heights");
+    /** Snowed-in pale firs. */
+    public static final ResourceKey<Biome> PALEFIR_WILDS = key("palefir_wilds");
+    /** Open snow. */
+    public static final ResourceKey<Biome> WHITE_REACH = key("white_reach");
+    /** Copper-coloured dry grass and acacias. */
+    public static final ResourceKey<Biome> COPPER_STEPPE = key("copper_steppe");
+    /** Pale sand under haze. */
+    public static final ResourceKey<Biome> GLASSWIND_DESERT = key("glasswind_desert");
+    /** Banded clay mesas. */
+    public static final ResourceKey<Biome> PAINTED_MESAS = key("painted_mesas");
+    /** Wet, deep green jungle. */
+    public static final ResourceKey<Biome> RAINVEIL_JUNGLE = key("rainveil_jungle");
+    /** Bare windswept hills. */
+    public static final ResourceKey<Biome> GREYWIND_HEIGHTS = key("greywind_heights");
+    /** Rocky coast. */
+    public static final ResourceKey<Biome> BASALT_SHORE = key("basalt_shore");
+
+    private static final java.util.Set<ResourceKey<Biome>> CONTINENT_TWO = java.util.Set.of(
+            EMERALD_DOWNS, HEATHER_MOOR, AMBERWOOD, BLOSSOM_VALE, GLOAMWOOD,
+            DROWNED_GROVE, FROSTPINE_HEIGHTS, PALEFIR_WILDS, WHITE_REACH, COPPER_STEPPE,
+            GLASSWIND_DESERT, PAINTED_MESAS, RAINVEIL_JUNGLE, GREYWIND_HEIGHTS, BASALT_SHORE);
+
+    public static boolean isContinentTwo(ResourceKey<Biome> biome) {
+        return CONTINENT_TWO.contains(biome);
+    }
+
     private static ResourceKey<Biome> key(String name) {
         return ResourceKey.create(Registries.BIOME, ProjectZero.id(name));
     }
