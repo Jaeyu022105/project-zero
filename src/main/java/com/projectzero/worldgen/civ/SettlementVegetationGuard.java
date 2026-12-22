@@ -137,7 +137,7 @@ public final class SettlementVegetationGuard {
                     m.set(wx, y, wz);
                     if (!canTouch.test(m)) break;
                     BlockState st = level.getBlockState(m);
-                    if (!isLooseFoliage(st, greenery)) continue;
+                    if (!isLooseFoliage(st, greenery) || isIvy(level, m, st, canTouch)) continue;
                     boolean intrudes = y <= clearTop;
                     if (st.getBlock() instanceof LeavesBlock) {
                         if (!intrudes && ctx.attachedToLog(m.immutable())) continue;
@@ -666,6 +666,26 @@ public final class SettlementVegetationGuard {
             return false;
         }
         return true;
+    }
+
+    /** Vine clinging to built walls on every side it holds to: the ivy {@code BuildWear} grows, not a tree's leftovers. */
+    private static boolean isIvy(LevelAccessor level, BlockPos p, BlockState st, Predicate<BlockPos> canTouch) {
+        if (!st.is(Blocks.VINE) || st.getValue(net.minecraft.world.level.block.VineBlock.UP)) return false;
+        for (Direction d : Direction.Plane.HORIZONTAL) {
+            if (!st.getValue(net.minecraft.world.level.block.VineBlock.getPropertyForFace(d))) continue;
+            BlockPos wall = p.relative(d);
+            if (!canTouch.test(wall)) return false;
+            BlockState behind = level.getBlockState(wall);
+            boolean wild = behind.is(BlockTags.LEAVES) || behind.is(BlockTags.DIRT) || behind.is(BlockTags.BASE_STONE_OVERWORLD)
+                    || behind.is(BlockTags.LOGS) && !isStripped(behind) && !standsOnBuilt(level, wall);
+            if (wild || !behind.isFaceSturdy(level, wall, d.getOpposite())) return false;
+        }
+        return true;
+    }
+
+    /** Stripped wood is always somebody's work. */
+    private static boolean isStripped(BlockState st) {
+        return BuiltInRegistries.BLOCK.getKey(st.getBlock()).getPath().startsWith("stripped_");
     }
 
     private static boolean isHanging(BlockState st) {

@@ -14,6 +14,7 @@ public final class ClientConfig {
     public static final ForgeConfigSpec.BooleanValue LOCK_ON;
     public static final ForgeConfigSpec.BooleanValue FALLING_LEAVES;
     public static final ForgeConfigSpec.BooleanValue FIREFLIES;
+    public static final ForgeConfigSpec.BooleanValue WATERFALL_MIST;
     public static final ForgeConfigSpec.BooleanValue REALISTIC_CLOUDS;
     public static final ForgeConfigSpec.BooleanValue ATMOSPHERE;
     public static final ForgeConfigSpec.BooleanValue VOLUMETRIC_CLOUDS;
@@ -84,6 +85,8 @@ public final class ClientConfig {
                 .define("fallingLeaves", true);
         FIREFLIES = b.comment("Glowing fireflies drift around firefly bushes at night and swarm over water at dusk.")
                 .define("fireflies", true);
+        WATERFALL_MIST = b.comment("White mist and splash at the foot of waterfalls.")
+                .define("waterfallMist", true);
         REALISTIC_CLOUDS = b.comment("Layered soft clouds (low cloud sea, cumulus, altocumulus, cirrus) that follow the weather and time of day,",
                         "in place of the vanilla box clouds. The vanilla Clouds option still picks FANCY, FAST or OFF.",
                         "Always off while a shader-pack mod (Iris, Oculus) is loaded.")

@@ -1,0 +1,18 @@
+{
+  "variants": {
+    "axis=x,post=true": {
+      "model": "projectzero:block/rope_rail_post"
+    },
+    "axis=x,post=false": {
+      "model": "projectzero:block/rope_rail_span"
+    },
+    "axis=z,post=true": {
+      "model": "projectzero:block/rope_rail_post",
+      "y": 90
+    },
+    "axis=z,post=false": {
+      "model": "projectzero:block/rope_rail_span",
+      "y": 90
+    }
+  }
+}

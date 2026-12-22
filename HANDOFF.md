@@ -7633,3 +7633,28 @@ Owner 2026-12-22, with a shot of a Bracken Doe: "why are our horns always go tow
 3. Give Gemini `.agents/prompts/gemini-city-structure.md` for §34e to §34h.
 
 ---
+
+### Session Log — 2026-12-22 (Claude: finish in layers, nature and buildings)
+
+**Context & Direction Check**
+- Owner: "learn from this in styling our builds and nature" (jungle gorge clip). Standing rule: change a few details only, terrain not at all, adapt to our biomes. Plan and rules: DESIGN §35.
+
+**Changes Made**
+- New: `worldgen/NatureDressing`, `worldgen/LayeredPatchFeature`, `client/WaterfallMist`, `nature/RopeRailBlock`, `worldgen/civ/building/BuildWear`, landmark `fernfall_gorge_{jungle,broadleaf,conifer}`, tools `textures/rope_rail.py` and `worldgen/world_preview.py`.
+- Changed: boulders, fallen logs, karst towers, undergrowth and fern carpet, `BuildingKit.finish()` (calls the wear pass), the vegetation guard (keeps wall ivy), `broken_span` (moss and vines). `TownZones` now also keeps large features off landmarks.
+
+**Verification Executed**
+- `compileJava` passes. Headless servers with a flat and a normal world start and generate without worldgen errors.
+- `/pz town audit`: same 34 findings as before the change.
+- Broadleaf and conifer gorges drawn from a normal world: they sit in the hills and the bridge is whole. The jungle version was only seen on flat ground after it was taken out of Sky Pillars.
+- Not seen in a game client: the mist, how the rope rail feels to walk along, frame rate.
+
+**Remaining Recommendations**
+1. Needs new chunks. `/locate structure projectzero:fernfall_gorge_broadleaf`, then walk a starting town.
+2. To tune: patch and ivy chances in `BuildWear`, climates in `NatureDressing`.
+3. A headless server in the cloud sandbox: `sh ./gradlew runServer -x downloadAssets`, commands through RCON with a new connection for each command.
+### Session Log — 2026-12-22 (Claude on Jaime's PC: lines from smaller towns join the line out)
+- RailLine.joining(child, parent, up): a leg across from the child's edge, then a quarter curve meeting the parent's line out head-on at index j = child's distance out along it - CURVE_R (needs j >= STATION_RUN+8, within that line's first straight, and room for the leg). RailNetwork.parentLine tries it first, else RailLine.between. Logged as "line from ... joins the line out of ...".
+- Heights: the curve takes the parent line's height on the cells within 6 of its axis, then grades back to its own profile. Builder: no portal at a joining end, columns past the last cell left alone, existing rails never cleared (where two lines meet).
+- LineRide: a joined line's path carries on along the parent line's cells to its station; the ride hands over 150 out at either station end.
+- Open: at a parent station the down trains still pull out into the carriage shed (the ride then starts on the line); the ride's look (waiting on the owner).

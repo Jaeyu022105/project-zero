@@ -1,0 +1,26 @@
+{
+  "structures": [
+    {
+      "structure": "projectzero:fernfall_gorge_jungle",
+      "weight": 1
+    },
+    {
+      "structure": "projectzero:fernfall_gorge_broadleaf",
+      "weight": 1
+    },
+    {
+      "structure": "projectzero:fernfall_gorge_conifer",
+      "weight": 1
+    }
+  ],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "spacing": 36,
+    "separation": 16,
+    "salt": 734120934,
+    "exclusion_zone": {
+      "other_set": "projectzero:frontier_town",
+      "chunk_count": 10
+    }
+  }
+}

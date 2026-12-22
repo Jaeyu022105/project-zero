@@ -81,6 +81,11 @@ public final class RailLineBuilder {
                 int bx = x0 + (c & 15) - line.cx[0], bz = z0 + (c >> 4) - line.cz[0];
                 if (bx * line.dirX(0) + bz * line.dirZ(0) < 0) continue;
             }
+            // a line running into the parent's line: past its last cell is that line's bed, leave it
+            if (i == n - 1 && line.joinsLine()) {
+                int bx = x0 + (c & 15) - line.cx[n - 1], bz = z0 + (c >> 4) - line.cz[n - 1];
+                if (bx * line.dirX(n - 1) + bz * line.dirZ(n - 1) > 0) continue;
+            }
             if (modes[i - lo] == 0) modes[i - lo] = mode(line, ys, gen, server, rs, i, n);
             byte mode = modes[i - lo];
             buildColumn(level, line, ys, x0 + (c & 15), z0 + (c >> 4), i, bestK[c], mode, live, n);
@@ -105,7 +110,7 @@ public final class RailLineBuilder {
     // ------------------------------------------------------------------ what kind of bed
 
     private static byte mode(RailLine line, int[] ys, ChunkGenerator gen, ServerLevel server, RandomState rs, int i, int n) {
-        if ((i < RailLine.PORTAL_LEN && !line.stationStart()) || i >= n - RailLine.PORTAL_LEN) return PORTAL;
+        if ((i < RailLine.PORTAL_LEN && !line.stationStart()) || (i >= n - RailLine.PORTAL_LEN && !line.joinsLine())) return PORTAL;
         // a short look either side, so the bed doesn't flicker between kinds from block to block
         int tunnel = 0, bridge = 0, samples = 0;
         for (int k = -6; k <= 6; k += 3) {
@@ -148,7 +153,9 @@ public final class RailLineBuilder {
         for (int y = from; y <= to; y++) {
             BlockPos p = new BlockPos(x, y, z);
             BlockState s = level.getBlockState(p);
-            if (!s.isAir()) level.setBlock(p, Blocks.AIR.defaultBlockState(), 2);
+            // another line's rails (where two lines meet) stay
+            if (!s.isAir() && !(s.getBlock() instanceof net.minecraft.world.level.block.BaseRailBlock))
+                level.setBlock(p, Blocks.AIR.defaultBlockState(), 2);
         }
     }
 
@@ -187,7 +194,8 @@ public final class RailLineBuilder {
                 set(level, x, y - 2, z, bricks);
                 set(level, x, y - 1, z, k <= 2 ? gravel : bricks);
                 clearAbove(level, x, z, y, y + 6);
-                if (k == 3) set(level, x, y, z, Blocks.STONE_BRICK_WALL.defaultBlockState());
+                if (k == 3 && !(level.getBlockState(new BlockPos(x, y, z)).getBlock() instanceof net.minecraft.world.level.block.BaseRailBlock))
+                    set(level, x, y, z, Blocks.STONE_BRICK_WALL.defaultBlockState());
                 if (i % 16 == 0 && k <= 2) {               // a pier down to the ground or the river bed
                     int floor = g;
                     for (int yy = y - 3; yy > floor && yy > level.getMinBuildHeight(); yy--) set(level, x, yy, z, bricks);

@@ -1,0 +1,13 @@
+{
+  "type": "projectzero:landmark",
+  "templates": [
+    "fernfall_gorge_conifer"
+  ],
+  "base": "median",
+  "max_relief": 12,
+  "blend": 10,
+  "biomes": "#projectzero:has_structure/fernfall_gorge_conifer",
+  "step": "surface_structures",
+  "spawn_overrides": {},
+  "terrain_adaptation": "none"
+}

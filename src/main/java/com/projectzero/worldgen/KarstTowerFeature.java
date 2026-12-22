@@ -58,12 +58,28 @@ public class KarstTowerFeature extends Feature<NoneFeatureConfiguration> {
                 if (!(cur.isAir() || cur.canBeReplaced() || cur.is(BlockTags.SAND) || cur.is(BlockTags.DIRT)
                         || cur.is(BlockTags.BASE_STONE_OVERWORLD) || cur.is(Blocks.GRAVEL) || cur.getFluidState().isSource())) continue;
                 boolean outer = dx * dx + dz * dz > (edge - 1.3) * (edge - 1.3);
-                float f = r.nextFloat();
-                BlockState s = outer && y > sea + 3 && f < 0.12F ? Blocks.MOSSY_COBBLESTONE.defaultBlockState()
-                        : f < 0.75F ? ModNature.LIMESTONE.get().defaultBlockState() : f < 0.9F ? Blocks.STONE.defaultBlockState() : Blocks.DIORITE.defaultBlockState();
+                // Weathered in patches a few blocks wide, so the face reads as rock strata and not as speckle.
+                double tone = NatureDressing.patch(p.getX(), p.getY() * 2, p.getZ(), 4.5, 51);
+                double damp = NatureDressing.patch(p.getX(), p.getY(), p.getZ(), 5.5, 53);
+                BlockState s = outer && y > sea + 3 && damp > 0.7 ? Blocks.MOSSY_COBBLESTONE.defaultBlockState()
+                        : tone < 0.3 ? Blocks.STONE.defaultBlockState() : tone > 0.74 ? Blocks.DIORITE.defaultBlockState()
+                        : ModNature.LIMESTONE.get().defaultBlockState();
                 level.setBlock(p, s, 2);
                 int i = (dx + REACH) * span + dz + REACH;
                 topY[i] = Math.max(topY[i], y);
+            }
+        }
+        // Bushes rooted in the damp cracks of the cliff, so the walls are green in clumps and not bare to the rim.
+        BlockState crackLeaves = Blocks.AZALEA_LEAVES.defaultBlockState().setValue(LeavesBlock.PERSISTENT, true);
+        for (int dx = -REACH + 2; dx <= REACH - 2; dx++) for (int dz = -REACH + 2; dz <= REACH - 2; dz++) {
+            for (int y = sea + 6; y < top - 3; y++) {
+                p.set(o.getX() + dx, y, o.getZ() + dz);
+                if (!level.getBlockState(p).is(Blocks.MOSSY_COBBLESTONE)
+                        || NatureDressing.patch(p.getX(), p.getY(), p.getZ(), 5.5, 53) < 0.76) continue;
+                for (Direction d : Direction.Plane.HORIZONTAL) {
+                    BlockPos side = p.relative(d);
+                    if (level.getBlockState(side).isAir() && r.nextFloat() < 0.6F) level.setBlock(side, crackLeaves, 2);
+                }
             }
         }
         // Green dome, jungle shrubs and vines over the rim.

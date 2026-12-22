@@ -1,0 +1,19 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:forest",
+    "minecraft:flower_forest",
+    "minecraft:birch_forest",
+    "minecraft:old_growth_birch_forest",
+    "minecraft:dark_forest",
+    "minecraft:windswept_forest",
+    {
+      "id": "projectzero:elderwood",
+      "required": false
+    },
+    {
+      "id": "projectzero:capwood",
+      "required": false
+    }
+  ]
+}

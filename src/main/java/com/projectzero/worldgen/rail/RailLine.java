@@ -29,11 +29,25 @@ public final class RailLine {
     final List<int[]> railA = new ArrayList<>(), railB = new ArrayList<>();
     final int minX, minZ, maxX, maxZ;
     private volatile int[] heights;
+    /**
+     * The parent town's own line out that this line runs into (null when it ends at a portal on the parent's
+     * edge): its last cell lies on that line's first straight at {@link #joinIndex}, where it meets it on a curve,
+     * and trains carry on along that line's track into the parent's station.
+     */
+    public final RailLine joins;
+    public final int joinIndex;
 
     private RailLine(RailNetwork.Town from, RailNetwork.Town to, List<int[]> centre, int arcStart, int arcEnd,
                      List<int[]> a, List<int[]> b) {
+        this(from, to, centre, arcStart, arcEnd, a, b, null, -1);
+    }
+
+    private RailLine(RailNetwork.Town from, RailNetwork.Town to, List<int[]> centre, int arcStart, int arcEnd,
+                     List<int[]> a, List<int[]> b, RailLine joins, int joinIndex) {
         this.from = from;
         this.to = to;
+        this.joins = joins;
+        this.joinIndex = joinIndex;
         int n = centre.size();
         cx = new int[n];
         cz = new int[n];
@@ -94,6 +108,11 @@ public final class RailLine {
         return from.tier() <= 3 && firstLegLength() >= STATION_RUN + 8;
     }
 
+    /** True when this line runs into the parent's own line out instead of ending at a portal (see {@link #joins}). */
+    public boolean joinsLine() {
+        return joins != null;
+    }
+
     public boolean touches(int x0, int z0, int x1, int z1) {
         return cx.length > 0 && maxX >= x0 && minX <= x1 && maxZ >= z0 && minZ <= z1;
     }
@@ -142,6 +161,43 @@ public final class RailLine {
             }
         }
         return new RailLine(child, parent, centre, arcStart, arcEnd, ra, rb);
+    }
+
+    /**
+     * The line from a smaller town into its parent's line out (owner pick 2026-12-22: one station per town, on the
+     * line): a straight leg from the child's edge across toward the parent line, then one quarter curve that meets
+     * it head-on toward the parent, past the parent station's run out. Null when the child does not lie far enough
+     * out along that line, or far enough to one side of it, for that shape.
+     */
+    static RailLine joining(RailNetwork.Town child, RailNetwork.Town parent, RailLine up) {
+        if (!up.stationStart()) return null;
+        int sx0 = up.cx[0], sz0 = up.cz[0];
+        int dx = up.dirX[0], dz = up.dirZ[0];      // out of the parent along its line
+        int ex = -dz, ez = dx;                       // across it
+        int R = CURVE_R;
+        long along = (long) (child.x() - sx0) * dx + (long) (child.z() - sz0) * dz;
+        long side = (long) (child.x() - sx0) * ex + (long) (child.z() - sz0) * ez;
+        int s = side >= 0 ? 1 : -1;
+        long legLen = Math.abs(side) - child.radius() - R;
+        long j = along - R;                          // where on the parent line the curve meets it
+        if (legLen < 8 || j < STATION_RUN + 8 || j > up.firstLegLength() - 4) return null;
+        int vx = -s * ex, vz = -s * ez;              // the leg runs back across toward the parent line
+        int px = child.x() + vx * child.radius(), pz = child.z() + vz * child.radius();
+        int jx = sx0 + dx * (int) j, jz = sz0 + dz * (int) j;
+        int ccx = jx + s * ex * R, ccz = jz + s * ez * R;   // the curve's centre, beside the parent line
+        List<int[]> centre = new ArrayList<>();
+        List<int[]> ra = new ArrayList<>(), rb = new ArrayList<>();
+        // the leg ends on the curve's start, R out along the parent line from the meeting point
+        int lx = ccx + dx * R, lz = ccz + dz * R;
+        int steps = Math.abs(lx - px) + Math.abs(lz - pz);
+        for (int k = 0; k <= steps; k++) {
+            addLeg(centre, ra, rb, px + vx * k, pz + vz * k, vx, vz, dx, dz, -dx, -dz);
+        }
+        int arcStart = centre.size();
+        addArc(centre, ra, rb, ccx, ccz, R, dx, dz, -s * ex, -s * ez);
+        int arcEnd = centre.size() - 1;
+        if (centre.get(centre.size() - 1)[0] != jx || centre.get(centre.size() - 1)[1] != jz) return null;
+        return new RailLine(child, parent, centre, arcStart, arcEnd, ra, rb, up, (int) j);
     }
 
     /** One straight-leg centre cell and its two rail cells (offset by (ax, az) and (bx, bz)). */
@@ -248,8 +304,8 @@ public final class RailLine {
         }
         int[] y = new int[n];
         y[0] = (int) Math.round(smooth[0]);
-        int last = -GRADE;
         boolean station = stationStart();
+        int last = -GRADE;
         if (station) {
             // the station's level: the ground along its run out, so the lot and the line both sit on the land
             double s = 0;
@@ -265,6 +321,33 @@ public final class RailLine {
                 last = i;
             } else {
                 y[i] = y[i - 1];
+            }
+        }
+        if (joins != null) {
+            // the meeting point is at the parent line's height there: from that end back, climb or drop at the same
+            // grade until the profile worked out from this end is met
+            // where the curve runs on (or beside) the parent line's bed it takes that line's height cell by cell
+            int[] up = joins.heights(level);
+            int sx0 = joins.cx[0], sz0 = joins.cz[0], ldx = joins.dirX[0], ldz = joins.dirZ[0];
+            int i0 = n;
+            for (int i = n - 1; i >= 0; i--) {
+                int ox = cx[i] - sx0, oz = cz[i] - sz0;
+                if (Math.abs(ox * -ldz + oz * ldx) > 6) break;
+                y[i] = up[Math.max(0, Math.min(up.length - 1, ox * ldx + oz * ldz))];
+                i0 = i;
+            }
+            if (i0 == n) y[n - 1] = up[Math.min(joinIndex, up.length - 1)];
+            if (i0 == n) i0 = n - 1;
+            int b = y[i0];
+            int lastB = i0;
+            for (int i = i0 - 1; i >= 0; i--) {
+                if (y[i] == b) break;
+                boolean flat = (i >= arcStart && i <= arcEnd + 2) || i >= n - PORTAL_LEN;
+                y[i] = b;
+                if (!flat && lastB - i >= GRADE) {
+                    b += Integer.signum((i > 0 ? y[i - 1] : b) - b);
+                    lastB = i;
+                }
             }
         }
         return y;

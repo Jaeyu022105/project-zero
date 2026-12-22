@@ -27,8 +27,20 @@ A tracery window is a pointed arch, two or three lancets, and a circle above; a 
 - Paths reach every door; bridges have piers and railings (see settlements memory and §16).
 - Add life: a lit window, smoke, a fence gap, a graveyard, a cart.
 
-## 5. From a painting
+## 5. Finish in layers (gorge clip, 2026-12-22, DESIGN §35)
+Add one layer at a time over the whole build and look at it after each:
+1. Mottle the main material with 2 or 3 near tones in patches, never random single blocks.
+2. Moss on top faces and in damp corners.
+3. Vines and roots hanging from edges.
+4. Plants with space between them: a few tall, small ones around each.
+5. Wear where people walk or touch: mixed board tones, chipped edges.
+6. Mist, motes and a warm light.
+Let the biome choose the plants (`NatureDressing.climateAt`): no moss or ivy in dry places. Use position noise for every choice so pieces match across chunk borders.
+
+## 6. From a painting
 Paintings give mood and massing, not exact sizes. Pick the main shape, read its proportions against the people in the picture, then add Minecraft-scale detail (shutters, ladders, snow on ledges) that the painting only hints at.
 
-## 6. Check
+## 7. Check
 Render a preview with the tools in `tools/worldgen/` (for example `landmarks.py`) or `tools/ancient_gate/` from at least two angles and compare with the reference side by side before committing.
+
+`tools/worldgen/world_preview.py` draws a landmark template or a piece of a saved world with the real block models and textures. Always look at a landmark in a normal generated world too: lakes, cliffs and other features only show up there.
