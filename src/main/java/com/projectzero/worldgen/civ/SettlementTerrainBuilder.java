@@ -4,6 +4,11 @@ import com.projectzero.city.RoadMarkingBlock;
 import com.projectzero.city.StreetLightBlock;
 import com.projectzero.registry.ModBlocks;
 import com.projectzero.registry.ModCity;
+import net.minecraft.world.level.block.PipeBlock;
+import com.projectzero.city.PromenadeLampPostBlock;
+import com.projectzero.city.QuayRibBlock;
+import com.projectzero.city.FacingPropBlock;
+import com.projectzero.registry.ModStreetscape;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.util.RandomSource;
@@ -98,6 +103,11 @@ public final class SettlementTerrainBuilder {
         // 1c. Trees the townsfolk planted (square, street verges, yards); crowns reach into neighbouring chunks.
         placePlantedTrees(level, plan, pal, clip, flags);
 
+        // 1d. Railings on harbour walls, terrace walls and street edges above a drop (Tier 3-4, §34).
+        if (plan.tier >= 3) {
+            for (int wz = minZ; wz <= maxZ; wz++) for (int wx = minX; wx <= maxX; wx++) placeRailing(level, plan, wx, wz, clip, flags);
+        }
+
         // 2. Square landmarks: Well, Notice Board, Benches, Lamps, Cart Yard wagon
         //    Each prop reads the ground height at its own spot, so only build the ones that touch this chunk.
         //    A worldgen region can only read a few chunks around the one being decorated; a City's road lamps
@@ -126,6 +136,7 @@ public final class SettlementTerrainBuilder {
                 buildPlazaProp(level, pal, prop, clip, flags);
             }
         }
+        SkywalkPlanner.place(level, plan, clip);
     }
 
     /** True when a prop of half-size {@code r} around {@code pos} overlaps {@code clip} (null = live build). */
@@ -158,7 +169,8 @@ public final class SettlementTerrainBuilder {
                 || st.is(Blocks.COBBLESTONE) || st.is(Blocks.STONE_BRICKS) || st.is(Blocks.ANDESITE)
                 || st.is(Blocks.DIRT_PATH) || st.is(Blocks.MUD) || st.is(Blocks.MUD_BRICKS)
                 || st.is(Blocks.FARMLAND) || st.is(Blocks.MOSS_BLOCK)
-                || st.is(ModCity.ASPHALT.get()) || st.is(ModCity.ASPHALT_LINE.get()) || st.is(ModCity.PAVING_SLABS.get());
+                || st.is(ModCity.ASPHALT.get()) || st.is(ModCity.ASPHALT_LINE.get()) || st.is(ModCity.PAVING_SLABS.get())
+                || st.is(ModStreetscape.QUAY_CONCRETE.get());
     }
 
     private static void placeSquareColumn(LevelAccessor level, SettlementPlan plan, BiomeCivPalette pal,
@@ -192,6 +204,7 @@ public final class SettlementTerrainBuilder {
         // Tier 3-4 streets (§16j mid-century city): asphalt carriageway with a dashed centre line, raised paving
         // along the kerb edge; lanes are plain asphalt. Slopes step with asphalt slabs instead of full blocks.
         if (plan.tier >= 3 && !approachFade) {
+            if (isBroadWater(level, wx, wz)) return; // the street stops at the harbour wall, not on the seabed
             boolean kerbEdge = mainRoad && isMainRoadKerbEdge(plan, wx, wz);
             BlockState citySurface;
             if (kerbEdge) {
@@ -872,6 +885,10 @@ public final class SettlementTerrainBuilder {
                     if (t == SettlementPlan.TILE_MAIN_ROAD) break;
                 }
             }
+            if (toStreet != null && plan.tileAt(ox + toStreet.getStepX(), oz + toStreet.getStepZ()) == SettlementPlan.TILE_SQUARE) {
+                buildPromenadeLamp(level, ox, oy + 1, oz, clip, flags); // the square keeps the old cast-iron lamps
+                return;
+            }
             int poleTop = oy + 6;
             for (int y = oy + 1; y <= poleTop; y++) {
                 set(level, clip, ox, y, oz, ModCity.LAMP_POLE.get().defaultBlockState(), flags);
@@ -984,18 +1001,9 @@ public final class SettlementTerrainBuilder {
         // The wall retains the terrace of the lot it rings (planner puts it 2 blocks outside that lot):
         // its cap sits flush with that lot's floor, and the 1-block strip between wall and building is
         // filled to the same level, so the building stands on a real terrace instead of beside a trench.
-        SettlementPlan.BuildingLot owner = null;
-        int[] ownerRect = null;
-        for (SettlementPlan.BuildingLot lot : plan.lots) {
-            int[] r = lotRectOf(lot);
-            boolean onRim = wx >= r[0] - 2 && wx <= r[2] + 2 && wz >= r[1] - 2 && wz <= r[3] + 2
-                    && (wx == r[0] - 2 || wx == r[2] + 2 || wz == r[1] - 2 || wz == r[3] + 2);
-            if (onRim && (owner == null || lot.floorY() > owner.floorY())) {
-                owner = lot;
-                ownerRect = r;
-            }
-        }
+        SettlementPlan.BuildingLot owner = terraceOwner(plan, wx, wz);
         if (owner == null) return;
+        int[] ownerRect = lotRectOf(owner);
         int wallTop = owner.floorY();
         if (wallTop - y < 1) return; // no drop here after all
         fillDown(level, clip, wx, y, wz, pal.foundationMain(), 5, flags);
@@ -1081,22 +1089,209 @@ public final class SettlementTerrainBuilder {
         }
     }
 
-    /** Stone harbour quay promenade along coastal or big-lake shorelines in Tier 3-4 cities. TODO(claude-art) */
+    /** The lot whose terrace this wall column holds up, or null. */
+    private static @Nullable SettlementPlan.BuildingLot terraceOwner(SettlementPlan plan, int wx, int wz) {
+        SettlementPlan.BuildingLot owner = null;
+        for (SettlementPlan.BuildingLot lot : plan.lots) {
+            int[] r = lotRectOf(lot);
+            boolean onRim = wx >= r[0] - 2 && wx <= r[2] + 2 && wz >= r[1] - 2 && wz <= r[3] + 2
+                    && (wx == r[0] - 2 || wx == r[2] + 2 || wz == r[1] - 2 || wz == r[3] + 2);
+            if (onRim && (owner == null || lot.floorY() > owner.floorY())) owner = lot;
+        }
+        return owner;
+    }
+
+    // ------------------------------------------------------------------ waterfront streets (§34)
+
+    /** A railing standing at height {@code y}. */
+    private record Rail(int y, Block block) {}
+
+    /**
+     * The railing this column carries, or null: cream iron along the harbour wall and on street edges with water or a
+     * three-block drop beside them, pierced stone on terrace walls two or more blocks high. Asked for a column and its
+     * neighbours, so the pieces join across chunk borders without shape updates.
+     */
+    private static @Nullable Rail railAt(LevelAccessor level, SettlementPlan plan, int wx, int wz) {
+        byte tile = plan.tileAt(wx, wz);
+        if (tile == SettlementPlan.TILE_TERRACE_WALL) {
+            SettlementPlan.BuildingLot owner = terraceOwner(plan, wx, wz);
+            if (owner == null || owner.floorY() - plan.heightAt(wx, wz) < 2 || nearCrossingOrDoor(plan, wx, wz)) return null;
+            return new Rail(owner.floorY() + 1, ModStreetscape.STONE_BALUSTRADE.get());
+        }
+        if (tile == SettlementPlan.TILE_QUAY_PROMENADE) {
+            if (isOpenWater(level, wx, wz) || !onQuayEdge(level, plan, wx, wz) || insideAnyLotRect(plan, wx, wz) || nearAnyDoor(plan, wx, wz, 2)) return null;
+            return new Rail(quayTop(level, plan, wx, wz) + 1, ModStreetscape.PROMENADE_RAILING.get());
+        }
+        if ((tile == SettlementPlan.TILE_MAIN_ROAD || tile == SettlementPlan.TILE_LANE) && !isOpenWater(level, wx, wz)
+                && !plan.bridgeLandings.containsKey(SettlementPlan.columnKey(wx, wz))) {
+            for (int i = 0; i < 9; i++) { // where a street runs out at the shore
+                int nx = wx + i % 3 - 1, nz = wz + i / 3 - 1;
+                if (plan.tileAt(nx, nz) != SettlementPlan.TILE_BRIDGE && !insideAnyLotRect(plan, nx, nz) && isBroadWater(level, nx, nz)) {
+                    return new Rail(findNaturalGroundY(level, wx, wz, plan.heightAt(wx, wz)) + 1, ModStreetscape.PROMENADE_RAILING.get());
+                }
+            }
+        }
+        if (tile != SettlementPlan.TILE_MAIN_ROAD || !isMainRoadKerbEdge(plan, wx, wz) || nearCrossingOrDoor(plan, wx, wz)
+                || plan.bridgeLandings.containsKey(SettlementPlan.columnKey(wx, wz))) return null;
+        int y = findNaturalGroundY(level, wx, wz, plan.heightAt(wx, wz));
+        for (Direction d : Direction.Plane.HORIZONTAL) {
+            int nx = wx + d.getStepX(), nz = wz + d.getStepZ();
+            if (plan.tileAt(nx, nz) != SettlementPlan.TILE_NONE || insideAnyLotRect(plan, nx, nz)) continue;
+            if (plan.heightAt(nx, nz) <= y - 3 || isOpenWater(level, nx, nz)) return new Rail(y + 1, ModStreetscape.PROMENADE_RAILING.get());
+        }
+        return null;
+    }
+
+    private static void placeRailing(LevelAccessor level, SettlementPlan plan, int wx, int wz, @Nullable BoundingBox clip, int flags) {
+        Rail rail = railAt(level, plan, wx, wz);
+        if (rail == null) return;
+        BlockState st = rail.block().defaultBlockState();
+        for (Direction d : Direction.Plane.HORIZONTAL) {
+            if (rail.equals(railAt(level, plan, wx + d.getStepX(), wz + d.getStepZ()))) {
+                st = st.setValue(PipeBlock.PROPERTY_BY_DIRECTION.get(d), true);
+            }
+        }
+        BlockState below = level.getBlockState(new BlockPos(wx, rail.y() - 1, wz));
+        if (clip != null && !clip.isInside(wx, rail.y(), wz) || !below.isSolid()) return;
+        set(level, clip, wx, rail.y(), wz, st, flags);
+    }
+
+    /** Water at the sea surface in this column, in the world itself (the plan's own water map is a coarse grid). */
+    private static boolean isOpenWater(LevelAccessor level, int wx, int wz) {
+        BlockPos p = new BlockPos(wx, 62, wz);
+        // A harbour wall's ribs hold water too, but they are the wall.
+        return level.getFluidState(p).getType().isSame(net.minecraft.world.level.material.Fluids.WATER)
+                && !level.getBlockState(p).is(ModStreetscape.QUAY_RIB.get());
+    }
+
+    /** Open water that goes on for a few blocks at least two ways: a shore, not a puddle a street may simply cross. */
+    private static boolean isBroadWater(LevelAccessor level, int wx, int wz) {
+        if (!isOpenWater(level, wx, wz)) return false;
+        int wide = 0;
+        for (Direction d : Direction.Plane.HORIZONTAL) if (isOpenWater(level, wx + d.getStepX() * 6, wz + d.getStepZ() * 6)) wide++;
+        return wide >= 2;
+    }
+
+    /** The side of a promenade column that faces open water, or null inland. */
+    private static @Nullable Direction waterSide(LevelAccessor level, SettlementPlan plan, int wx, int wz) {
+        for (Direction d : Direction.Plane.HORIZONTAL) {
+            int nx = wx + d.getStepX(), nz = wz + d.getStepZ();
+            byte t = plan.tileAt(nx, nz); // the planned band runs out over the water; a bridge or road there is no edge
+            if ((t == SettlementPlan.TILE_NONE || t == SettlementPlan.TILE_QUAY_PROMENADE) && isOpenWater(level, nx, nz)) return d;
+        }
+        return null;
+    }
+
+    /**
+     * True where the promenade's rail runs: beside open water, or touching it only at a corner, so the rail turns the
+     * diagonal steps of a shore without a gap.
+     */
+    private static boolean onQuayEdge(LevelAccessor level, SettlementPlan plan, int wx, int wz) {
+        if (waterSide(level, plan, wx, wz) != null) return true;
+        for (int dx = -1; dx <= 1; dx += 2) for (int dz = -1; dz <= 1; dz += 2) {
+            byte t = plan.tileAt(wx + dx, wz + dz);
+            if ((t == SettlementPlan.TILE_NONE || t == SettlementPlan.TILE_QUAY_PROMENADE) && isOpenWater(level, wx + dx, wz + dz)) return true;
+        }
+        return false;
+    }
+
+    private static boolean onPromenade(LevelAccessor level, SettlementPlan plan, int wx, int wz) {
+        return plan.tileAt(wx, wz) == SettlementPlan.TILE_QUAY_PROMENADE && waterDistance(level, wx, wz) > 0;
+    }
+
+    /** Blocks to the nearest open water, 1 to {@link #PROMENADE_WIDTH}; 0 in the water, -1 if none is that near. */
+    private static int waterDistance(LevelAccessor level, int wx, int wz) {
+        if (isOpenWater(level, wx, wz)) return 0;
+        for (int k = 1; k <= PROMENADE_WIDTH; k++) {
+            for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) {
+                if ((dx != 0 || dz != 0) && isOpenWater(level, wx + dx * k, wz + dz * k)) return k;
+            }
+        }
+        return -1;
+    }
+
+    private static final int PROMENADE_WIDTH = 5;
+
+    /**
+     * Height of the promenade: level at two above the sea for the outer three blocks, then up a step a block to meet
+     * the bank. A high bank keeps its own height, and near a street the walk rises to meet it.
+     */
+    private static int quayTop(LevelAccessor level, SettlementPlan plan, int wx, int wz) {
+        int ground = findNaturalGroundY(level, wx, wz, plan.heightAt(wx, wz));
+        if (ground > 68) return ground;
+        int top = Math.min(Math.max(64, ground), 64 + Math.max(0, waterDistance(level, wx, wz) - 3));
+        for (int dz = -4; dz <= 4; dz++) for (int dx = -4; dx <= 4; dx++) {
+            byte t = plan.tileAt(wx + dx, wz + dz);
+            if (t != SettlementPlan.TILE_MAIN_ROAD && t != SettlementPlan.TILE_LANE) continue;
+            top = Math.max(top, Math.min(ground, plan.heightAt(wx + dx, wz + dz) - Math.max(Math.abs(dx), Math.abs(dz)) + 1));
+        }
+        return top;
+    }
+
+    /** Cast-iron promenade lamp: plinth, three lengths of column and the lantern; {@code y} is its lowest block. */
+    private static void buildPromenadeLamp(LevelAccessor level, int x, int y, int z, @Nullable BoundingBox clip, int flags) {
+        BlockState post = ModStreetscape.PROMENADE_LAMP_POST.get().defaultBlockState();
+        for (int k = 0; k < 4; k++) set(level, clip, x, y + k, z, post.setValue(PromenadeLampPostBlock.BASE, k == 0), flags);
+        set(level, clip, x, y + 4, z, ModStreetscape.PROMENADE_LANTERN.get().defaultBlockState(), flags);
+    }
+
+    /**
+     * Harbour promenade along the shoreline of Tier 3-4 cities (§34): a paved walk on a ribbed concrete harbour wall,
+     * with a dark kerb and railing at the edge, a cast-iron lamp every nine blocks one step in from the rail, and a pair
+     * of iron chairs facing the water between lamps. The railing itself goes on in {@link #placeRailing}.
+     */
     private static void placeQuayPromenadeColumn(LevelAccessor level, SettlementPlan plan, BiomeCivPalette pal,
                                                  int wx, int wz, @Nullable BoundingBox clip, RandomSource rng, int flags) {
-        int y = Math.max(64, findNaturalGroundY(level, wx, wz, plan.heightAt(wx, wz)));
-        boolean waterEdge = plan.isWaterAt(wx + 2, wz) || plan.isWaterAt(wx - 2, wz)
-                || plan.isWaterAt(wx, wz + 2) || plan.isWaterAt(wx, wz - 2);
-        BlockState top = waterEdge ? Blocks.POLISHED_ANDESITE.defaultBlockState()
-                : (rng.nextInt(3) == 0 ? Blocks.STONE_BRICKS.defaultBlockState() : Blocks.COBBLESTONE.defaultBlockState());
-        set(level, clip, wx, y, wz, top, flags);
-        fillDown(level, clip, wx, y - 1, wz, Blocks.STONE_BRICKS.defaultBlockState(), 10, flags);
-        clearRoadHeadroom(level, clip, wx, y, wz, 5, flags);
-        // Bollard lanterns only on open waterfront: never on a quay/warehouse lot or in front of a door.
-        if (waterEdge && Math.floorMod(wx + wz, 9) == 0
-                && !insideAnyLotRect(plan, wx, wz) && !nearAnyDoor(plan, wx, wz, 2)) {
-            set(level, clip, wx, y + 1, wz, Blocks.CHISELED_STONE_BRICKS.defaultBlockState(), flags);
-            set(level, clip, wx, y + 2, wz, Blocks.LANTERN.defaultBlockState(), flags);
+        if (waterDistance(level, wx, wz) <= 0) return; // open water, or the planned band's spare width
+        int y = quayTop(level, plan, wx, wz);
+        Direction out = waterSide(level, plan, wx, wz);
+        boolean edge = onQuayEdge(level, plan, wx, wz);
+        set(level, clip, wx, y, wz, (edge ? ModStreetscape.QUAY_CONCRETE : ModCity.PAVING_SLABS).get().defaultBlockState(), flags);
+        fillDown(level, clip, wx, y - 1, wz, ModStreetscape.QUAY_CONCRETE.get().defaultBlockState(), 10, flags);
+        clearRoadHeadroom(level, clip, wx, y, wz, 6, flags);
+        boolean open = !insideAnyLotRect(plan, wx, wz) && !nearAnyDoor(plan, wx, wz, 2);
+        if (out != null) {
+            // The face is concrete from the kerb to the bed, and every other column of it is a rib. A corner stays plain.
+            boolean corner = isOpenWater(level, wx + out.getClockWise().getStepX(), wz + out.getClockWise().getStepZ())
+                    || isOpenWater(level, wx + out.getCounterClockWise().getStepX(), wz + out.getCounterClockWise().getStepZ());
+            int along = out.getAxis() == Direction.Axis.Z ? wx : wz;
+            boolean rib = !corner && Math.floorMod(along, 2) == 0;
+            for (int wy = y - 1; wy >= y - 10; wy--) {
+                boolean wet = level.getFluidState(new BlockPos(wx + out.getStepX(), wy, wz + out.getStepZ())).getType().isSame(net.minecraft.world.level.material.Fluids.WATER);
+                if (wy <= 62 && !wet) break; // the seabed
+                set(level, clip, wx, wy, wz, rib ? ModStreetscape.QUAY_RIB.get().defaultBlockState()
+                        .setValue(FacingPropBlock.FACING, out).setValue(QuayRibBlock.WATERLOGGED, wet)
+                        : ModStreetscape.QUAY_CONCRETE.get().defaultBlockState(), flags);
+            }
+            return;
+        }
+        if (edge || !open) return;
+        // Half steps, so the walk is entered and climbed without a jump: down to the street or lawn, up to a higher bank.
+        BlockState half = ModCity.PAVING_SLAB.get().defaultBlockState().setValue(SlabBlock.TYPE, SlabType.BOTTOM);
+        for (Direction d : Direction.Plane.HORIZONTAL) {
+            int nx = wx + d.getStepX(), nz = wz + d.getStepZ();
+            if (insideAnyLotRect(plan, nx, nz)) continue;
+            if (onPromenade(level, plan, nx, nz)) {
+                if (quayTop(level, plan, nx, nz) != y + 1) continue;
+                set(level, clip, wx, y + 1, wz, half, flags);
+                return;
+            }
+            if (isOpenWater(level, nx, nz) || findNaturalGroundY(level, nx, nz, plan.heightAt(nx, nz)) != y - 1) continue;
+            set(level, clip, wx, y, wz, half, flags);
+            set(level, clip, wx, y - 1, wz, ModCity.PAVING_SLABS.get().defaultBlockState(), flags);
+            return;
+        }
+        for (Direction d : Direction.Plane.HORIZONTAL) {
+            int ex = wx + d.getStepX(), ez = wz + d.getStepZ();
+            if (plan.tileAt(ex, ez) != SettlementPlan.TILE_QUAY_PROMENADE || waterSide(level, plan, ex, ez) != d) continue;
+            int spot = Math.floorMod(d.getAxis() == Direction.Axis.Z ? wx : wz, 9);
+            if (spot == 0) {
+                buildPromenadeLamp(level, wx, y + 1, wz, clip, flags);
+            } else if (spot == 4 || spot == 5) {
+                set(level, clip, wx, y + 1, wz, ModStreetscape.CAFE_CHAIR.get().defaultBlockState()
+                        .setValue(HorizontalDirectionalBlock.FACING, d), flags);
+            }
+            return;
         }
     }
 

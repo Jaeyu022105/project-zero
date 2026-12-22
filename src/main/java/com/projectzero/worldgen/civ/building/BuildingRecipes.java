@@ -84,6 +84,7 @@ public final class BuildingRecipes {
             case GRAND_HQ -> CapitalBuildings.grandHq(ctx);
             case CATHEDRAL -> CapitalBuildings.cathedral(ctx);
             case RESEARCH_INSTITUTE -> CapitalBuildings.researchInstitute(ctx);
+            case LOTUS_PARK -> ModernBuildings.lotusPark(ctx);
         }
         ctx.finish();
         return ctx.markers;

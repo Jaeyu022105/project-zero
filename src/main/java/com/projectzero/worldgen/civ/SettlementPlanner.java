@@ -1558,6 +1558,12 @@ public final class SettlementPlanner {
             leisureSpots.add(new BlockPos(rx, heightAtGrid(rx, rz, gridOriginX, gridOriginZ, gridSize, step, heights) + 1, rz));
         }
 
+        // 7b. Tier 3-4: the promenade along the city's shore (§34), before the trees so none is planted on it.
+        if (tierNum >= 3 && hasWaterNearby) {
+            WaterfrontPlanner.paint(tiles, mapOriginX, mapOriginZ, mapSize, gridOriginX, gridOriginZ, gridSize, step,
+                    heights, water, lotRects, sqX, sqZ, effectiveRadius);
+        }
+
         // 8. Trees the townsfolk planted themselves: a showpiece ring in the square, rows along the streets and a tree
         //    in some back yards. One species for the whole town, never the biome's own wild tree.
         List<SettlementPlan.PlantedTree> planted = new ArrayList<>();
@@ -2113,6 +2119,16 @@ public final class SettlementPlanner {
             return;
         }
         if (tierNum < 3) return;
+
+        // A Tier 3–4 city has one quiet pond park within walking distance of its square (§34g).
+        int parkX = sqX + (int) Math.round(mainDirX * 72 + perpDirX * 24);
+        int parkZ = sqZ + (int) Math.round(mainDirZ * 72 + perpDirZ * 24);
+        SettlementPlan.BuildingLot park = tryPlaceLotNear(lots, occupied, BuildingType.LOTUS_PARK, "park",
+                parkX, parkZ, 27, 23, facingToward(parkX, parkZ, sqX, sqZ),
+                gridOriginX, gridOriginZ, gridSize, step, heights, water, tiles, mapOriginX, mapOriginZ, mapSize, rng, 48, true);
+        if (park == null) {
+            ProjectZero.LOGGER.info("Tier {} lotus park skipped near ({}, {}): no level 27x23 lot within 120 blocks", tierNum, sqX, sqZ);
+        }
 
         // City Hall faces the square from one side, the auction house from the other.
         for (int side = -1; side <= 1; side += 2) {

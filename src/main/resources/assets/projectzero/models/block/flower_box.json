@@ -1,0 +1,122 @@
+{
+  "parent": "minecraft:block/block",
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "side": "projectzero:block/flower_box_side",
+    "blooms": "projectzero:block/flower_box_blooms",
+    "soil": "projectzero:block/flower_box_soil",
+    "particle": "projectzero:block/flower_box_side"
+  },
+  "elements": [
+    {
+      "from": [
+        0,
+        5,
+        9.5
+      ],
+      "to": [
+        16,
+        10.5,
+        15.5
+      ],
+      "faces": {
+        "north": {
+          "texture": "#side"
+        },
+        "south": {
+          "texture": "#side"
+        },
+        "east": {
+          "texture": "#side"
+        },
+        "west": {
+          "texture": "#side"
+        },
+        "down": {
+          "texture": "#side"
+        }
+      }
+    },
+    {
+      "from": [
+        0,
+        9.5,
+        10
+      ],
+      "to": [
+        16,
+        9.8,
+        15
+      ],
+      "faces": {
+        "up": {
+          "texture": "#soil"
+        }
+      }
+    },
+    {
+      "from": [
+        0,
+        6,
+        11.5
+      ],
+      "to": [
+        16,
+        22,
+        11.5
+      ],
+      "faces": {
+        "north": {
+          "texture": "#blooms",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "south": {
+          "texture": "#blooms",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        0,
+        5,
+        13.5
+      ],
+      "to": [
+        16,
+        21,
+        13.5
+      ],
+      "faces": {
+        "north": {
+          "texture": "#blooms",
+          "uv": [
+            16,
+            0,
+            0,
+            16
+          ]
+        },
+        "south": {
+          "texture": "#blooms",
+          "uv": [
+            16,
+            0,
+            0,
+            16
+          ]
+        }
+      }
+    }
+  ]
+}

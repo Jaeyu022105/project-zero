@@ -624,7 +624,8 @@ public final class SettlementBuilder {
                 }
                 // Mid-century city blocks (ModernBuildings): every storey but the ground floor has two beds.
                 case APARTMENT_BLOCK -> {
-                    for (int s = 1; s <= 4; s++) {
+                    int floors = com.projectzero.worldgen.civ.building.ModernBuildings.bedStoreys(lot);
+                    for (int s = 1; s <= floors; s++) {
                         m.beds.add(lot.toWorld(1, s * 4 + 1, 2));
                         m.beds.add(lot.toWorld(w - 2, s * 4 + 1, 2));
                     }
@@ -668,6 +669,11 @@ public final class SettlementBuilder {
                 }
                 case CATHEDRAL -> m.workSpot = lot.toWorld(w / 2, 2, d - 6);
                 case RESEARCH_INSTITUTE -> m.workSpot = lot.toWorld(w / 2, 1, d / 2 + 1);
+                case LOTUS_PARK -> {
+                    m.commonRoomSpot = lot.toWorld(w / 2 - 1, 2, 8);
+                    m.porchSpot = lot.toWorld(w / 2 + 1, 2, 8);
+                    m.workSpot = lot.toWorld(w / 2, 1, 8);
+                }
                 default -> {
                     if (lot.type().bedSlots() > 0) m.beds.add(lot.toWorld(1, 1, d - 3));
                     m.workSpot = lot.frontDoorOutside();

@@ -2,6 +2,9 @@
   "replace": false,
   "values": [
     "projectzero:salt_brick_stairs",
-    "projectzero:spirit_bamboo_stairs"
+    "projectzero:spirit_bamboo_stairs",
+    "projectzero:vermilion_roof_tile_stairs",
+    "projectzero:jade_roof_tile_stairs",
+    "projectzero:slate_roof_tile_stairs"
   ]
 }

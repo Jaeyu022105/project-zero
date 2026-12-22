@@ -58,7 +58,7 @@ public final class ModNetwork {
     // 58: Training yard lock-on lesson (TrainingLockOnPacket).
     // 59: Sword Cultivator visuals (SkillVisualPacket kinds SWORD_RIDE, SWORD_ARRAY, §31).
     // 60: MoveSet shield_bash & after_roll + MoveDef leap/shockRingRadius/riposteWindow (§32b).
-    private static final int PROTOCOL_VERSION = 61;
+    private static final int PROTOCOL_VERSION = 62;
 
     public static final SimpleChannel CHANNEL = ChannelBuilder
             .named(ProjectZero.id("main"))
@@ -370,6 +370,12 @@ public final class ModNetwork {
                 .decoder(ClaimGuideRewardPacket::decode)
                 .consumerMainThread(ClaimGuideRewardPacket::handle)
                 .add();
+        CHANNEL.messageBuilder(OpenVendingPacket.class, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(OpenVendingPacket::encode).decoder(OpenVendingPacket::decode)
+                .consumerMainThread(OpenVendingPacket::handle).add();
+        CHANNEL.messageBuilder(VendingBuyPacket.class, NetworkDirection.PLAY_TO_SERVER)
+                .encoder(VendingBuyPacket::encode).decoder(VendingBuyPacket::decode)
+                .consumerMainThread(VendingBuyPacket::handle).add();
     }
 
     public static void sendToPlayer(ServerPlayer player, Object message) {

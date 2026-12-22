@@ -2335,6 +2335,68 @@ Big builds go to Gemini as prompts; Claude does the 3D models, textures and anim
 - Vastfin → Vastwing keeps its 90-block wingspan.
 - Hookwing becomes a tameable flying mount later, after the wyrm riding work.
 
+---
+
+## 34. City structure and streetscape for Tier 3 and 4 (owner reference clips 2026-12-22) **[In progress: blocks, street details, waterfront, first park/skywalk code and vending menu; bicycle, complete walk checks and in-game checks remain]**
+
+Owner, 2026-12-22, with two clips: *"this one you can learn civilization structure and custom blocks you can add to enhance our advance civilizations"*. The reference rule of 2026-12-21 applies: change a few details, and no terrain changes at all, the city adapts to our biomes.
+
+The clips were read as still frames: a bike ride along a timber boardwalk on a ridge above a hillside city, and a walk through a riverside town.
+
+**What makes those towns work**, and what we take:
+
+| Lesson | In our cities |
+|---|---|
+| The water edge is a place: wall, rail, lamps, seats | 34b promenade |
+| Every level change is finished: a wall, a rail, steps beside the slope | 34b half steps and railings, 34e terraces |
+| Roofs differ in colour and height along one street | 34c roofs |
+| Shopfronts reach into the street: awning, parasol, planter, machine | 34c shops |
+| Small everyday things (AC units, flower boxes) make walls look lived in | 34c walls |
+| A high path gives a view over the whole town | 34f boardwalk |
+| One quiet green place with water inside the city | 34g park |
+
+**What we changed:** our own drawings for every block, our own proportions, and the pieces go into our street grid and our existing building types. No layout or building from the clips is rebuilt.
+
+### 34a. The block set **[Built]**
+
+29 blocks in `registry/ModStreetscape`, art and data from `tools/textures/streetscape_blocks.py` (rerun it, never hand-edit its output): vermilion, jade and slate roof tiles (block, stairs, slab), stucco, quay concrete and quay rib, promenade railing, stone balustrade, promenade lamp post and lantern, red, green and blue sloped awnings, café table and chair, green and ochre parasols, air conditioner, flower box, vending machine, boardwalk planks, slab and railing.
+
+### 34b. The waterfront **[Built]**
+
+- `WaterfrontPlanner` marks a band along real shores inside a Tier 3-4 city. Ponds, cliffs over y 72, and shore more than 22 blocks from a building stay wild.
+- `SettlementTerrainBuilder.placeQuayPromenadeColumn` paves the five blocks nearest the water: ribbed concrete wall, kerb, railing, a lamp every nine blocks, pairs of chairs facing the water.
+- The walk is entered and climbed in half steps, never a jump. The rail turns corners without a gap.
+- City streets end at the wall with a rail instead of running on along the seabed.
+- Terrace walls and main streets above a drop get a balustrade or railing.
+
+### 34c. Homes and shops **[Built]**
+
+- Apartments: about three in five are stucco with a tiled hip roof. Lots 12 wide or less become three-storey townhouses with a tiled gable.
+- Shop rows: sloped awnings, flower boxes, AC units, sometimes a vending machine, and one of three tops: café terrace with parasols, tiled gable, or flat.
+- A choice that must match across chunks uses `ModernBuildings.pick(ctx, salt, n)`, not `ctx.rng`.
+
+### 34d. Checking a city without the game **[Built]**
+
+`tools/scene/` plans and builds a city with the real code, checks rails and beds, and renders it. See its README.
+
+### 34e. Terraced districts **[Planned, Gemini]**
+
+Where a Tier 3-4 city already sits on a slope, homes step up it in rows. Each row has a retaining wall with a balustrade, and each street up the slope has stairs beside the ramp. The hill itself is not reshaped beyond the grading lots already do.
+
+### 34f. The skywalk **[In progress: `worldgen/civ/SkywalkPlanner`, first offline placement pass]**
+
+`SkywalkPlanner` selects a high sampled ridge and writes a deterministic 3-wide boardwalk, posts, rails, lamps, end stair runs and lookout seats when a ridge qualifies. The offline city test has not produced a qualifying ridge yet; the lookout-to-street connection and its no-jump walk check still need completion.
+
+### 34g. Lotus park **[In progress: `BuildingType.LOTUS_PARK`, `ModernBuildings.lotusPark`]**
+
+One planned Tier 3–4 lot uses a watertight stone pond rim and floor, lily-pad placeholders, a jade-roof pavilion, boardwalk, café chairs, lamps and palette-species trees. It still needs a walkability check and game review. **TODO(claude-art):** original lotus flowers and pad texture.
+
+### 34h. Bicycle and working vending machine **[In progress: vending menu and server checks; bicycle planned]**
+
+- **Bicycle:** a rideable, faster than walking and slower than a horse. Best on paved streets and boardwalks, slow on grass. Never used in combat: a hit knocks the rider off.
+- **Vending machine:** right-click opens a small menu that sells drinks and snacks for Marks. Prices and stock are data.
+- `VendingMachineBlock` now opens a plain client menu backed by `data/projectzero/vending/city_machine.json`; the server rechecks the machine block, six-block reach, offer, Marks and inventory space before charging. **TODO(claude-art):** vending screen art.
+
 ## 35. Finish in layers: nature dressing, worn buildings and the gorge (owner reference 2026-12-22) **[Built 2026-12-22, compiled and checked on a headless server; not yet seen in a game client]**
 
 Owner: "learn from this in styling our builds and nature", with the jungle gorge clip (§32a row 4). The clip starts as a plain gorge and gets one detail at a time until it looks real. The lesson is the order, not the gorge: **base shape, mottled material, moss on top faces, things hanging from edges, plants with space between them, wear where people touch, then mist and light.** Terrain shape and biomes are unchanged; every layer reads the biome it stands in.

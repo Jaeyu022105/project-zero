@@ -43,6 +43,26 @@
     "projectzero:led_screen",
     "projectzero:runway_marking",
     "projectzero:terrazzo",
-    "projectzero:terrazzo_slab"
+    "projectzero:terrazzo_slab",
+    "projectzero:vermilion_roof_tiles",
+    "projectzero:jade_roof_tiles",
+    "projectzero:slate_roof_tiles",
+    "projectzero:vermilion_roof_tile_stairs",
+    "projectzero:jade_roof_tile_stairs",
+    "projectzero:slate_roof_tile_stairs",
+    "projectzero:vermilion_roof_tile_slab",
+    "projectzero:jade_roof_tile_slab",
+    "projectzero:slate_roof_tile_slab",
+    "projectzero:stucco",
+    "projectzero:quay_concrete",
+    "projectzero:quay_rib",
+    "projectzero:promenade_railing",
+    "projectzero:stone_balustrade",
+    "projectzero:promenade_lamp_post",
+    "projectzero:promenade_lantern",
+    "projectzero:cafe_table",
+    "projectzero:cafe_chair",
+    "projectzero:air_conditioner",
+    "projectzero:vending_machine"
   ]
 }
