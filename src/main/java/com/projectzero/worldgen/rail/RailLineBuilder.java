@@ -38,7 +38,10 @@ public final class RailLineBuilder {
     public static void build(WorldGenLevel level, ServerLevel server, RailLine line, int x0, int z0, boolean live) {
         int[] ys = line.heights(server);
         int n = line.length();
-        if (inTown(level, x0, z0, live)) return;
+        // A chunk of a town is left alone, but for the station's run out: that leaves the town's "_line" station
+        // lot straight onto the line, and the town's plan keeps its buildings off it.
+        int townCut = inTown(level, x0, z0, live) ? (line.stationStart() ? RailLine.STATION_RUN + 24 : 0) : n;
+        if (townCut == 0) return;
         ChunkGenerator gen = server.getChunkSource().getGenerator();
         RandomState rs = server.getChunkSource().randomState();
         // nearest centre cell for every column of the chunk (Chebyshev distance = distance across the bed)
@@ -47,6 +50,7 @@ public final class RailLineBuilder {
         java.util.Arrays.fill(bestK, Integer.MAX_VALUE);
         int lo = -1, hi = -1;
         for (int i = 0; i < n; i++) {
+            if (i >= townCut) break;
             int x = line.cx[i], z = line.cz[i];
             if (x < x0 - REACH || x > x0 + 15 + REACH || z < z0 - REACH || z > z0 + 15 + REACH) continue;
             if (lo < 0) lo = i;
@@ -72,12 +76,17 @@ public final class RailLineBuilder {
         for (int c = 0; c < 256; c++) {
             if (bestK[c] == Integer.MAX_VALUE) continue;
             int i = bestI[c];
+            // a station on the line: the columns behind the first cell are the station's own lot, leave them
+            if (i == 0 && line.stationStart()) {
+                int bx = x0 + (c & 15) - line.cx[0], bz = z0 + (c >> 4) - line.cz[0];
+                if (bx * line.dirX(0) + bz * line.dirZ(0) < 0) continue;
+            }
             if (modes[i - lo] == 0) modes[i - lo] = mode(line, ys, gen, server, rs, i, n);
             byte mode = modes[i - lo];
             buildColumn(level, line, ys, x0 + (c & 15), z0 + (c >> 4), i, bestK[c], mode, live, n);
         }
-        placeRails(level, line.railA, ys, x0, z0);
-        placeRails(level, line.railB, ys, x0, z0);
+        placeRails(level, line.railA, ys, x0, z0, townCut, line.stationStart());
+        placeRails(level, line.railB, ys, x0, z0, townCut, line.stationStart());
         // telegraph poles along the open line
         for (int i = Math.max(lo, 0); i <= hi; i++) {
             if (i % 32 != 16 || i < RailLine.PORTAL_LEN + 4 || i > n - RailLine.PORTAL_LEN - 4) continue;
@@ -96,7 +105,7 @@ public final class RailLineBuilder {
     // ------------------------------------------------------------------ what kind of bed
 
     private static byte mode(RailLine line, int[] ys, ChunkGenerator gen, ServerLevel server, RandomState rs, int i, int n) {
-        if (i < RailLine.PORTAL_LEN || i >= n - RailLine.PORTAL_LEN) return PORTAL;
+        if ((i < RailLine.PORTAL_LEN && !line.stationStart()) || i >= n - RailLine.PORTAL_LEN) return PORTAL;
         // a short look either side, so the bed doesn't flicker between kinds from block to block
         int tunnel = 0, bridge = 0, samples = 0;
         for (int k = -6; k <= 6; k += 3) {
@@ -229,7 +238,8 @@ public final class RailLineBuilder {
 
     // ------------------------------------------------------------------ rails
 
-    private static void placeRails(WorldGenLevel level, List<int[]> rail, int[] ys, int x0, int z0) {
+    private static void placeRails(WorldGenLevel level, List<int[]> rail, int[] ys, int x0, int z0, int townCut,
+                                   boolean stationStart) {
         int n = rail.size();
         for (int j = 0; j < n; j++) {
             int[] c = rail.get(j);
@@ -238,7 +248,8 @@ public final class RailLineBuilder {
             int[] prev = j > 0 ? rail.get(j - 1) : null;
             int[] next = j + 1 < n ? rail.get(j + 1) : null;
             // the rails stop short of the plugged tunnel end
-            if (c[2] < 2 || c[2] > ys.length - 3) continue;
+            // (at a station end they run from the first cell, straight on from the station's own rails)
+            if (c[2] >= townCut || (c[2] < 2 && !stationStart) || c[2] > ys.length - 3) continue;
             RailShape shape = shape(c, prev, next, y, prev != null ? ys[prev[2]] : y, next != null ? ys[next[2]] : y);
             level.setBlock(new BlockPos(c[0], y, c[1]), Blocks.RAIL.defaultBlockState().setValue(RailBlock.SHAPE, shape), 2);
         }

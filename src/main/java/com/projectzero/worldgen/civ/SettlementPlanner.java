@@ -665,6 +665,13 @@ public final class SettlementPlanner {
         List<int[]> occupiedBoxes = new ArrayList<>();
         occupiedBoxes.add(new int[]{sqX - 6, sqZ - 6, sqX + 6, sqZ + 6});
 
+        // 4-. A Frontier Town's halt on its line out, before anything else takes the ground (Tiers 2-4: see the
+        // transport lots); null leaves the halt to the cart-yard placement further down.
+        SettlementPlan.BuildingLot lineHalt = tierNum == 1
+                ? placeLineStation(lots, occupiedBoxes, BuildingType.TRAIN_HALT, "outskirts", 1, false,
+                        sqX, sqZ, effectiveRadius, tiles, mapOriginX, mapOriginZ, mapSize, rng)
+                : null;
+
         // 4a. Hunter's Association on the Market Square edge, facing the square
         SettlementPlan.BuildingLot assocLot = tryPlaceLotNear(
                 lots, occupiedBoxes, BuildingType.ASSOCIATION_OFFICE, tierNum >= 3 ? "association_quarter" : "market_square",
@@ -1235,7 +1242,7 @@ public final class SettlementPlanner {
         }
 
         // Tier 1 optional TRAIN_HALT at the town edge on the trade road near the cart yard (ONLY if it fits without moving anything!)
-        if (tierNum == 1) {
+        if (tierNum == 1 && lineHalt == null) {
             int haltX = cartWX - (int) Math.round(mainDirX * 16 + perpDirX * 8);
             int haltZ = cartWZ - (int) Math.round(mainDirZ * 16 + perpDirZ * 8);
             // Long lot first (the line runs on into tunnels), then the compact halt.
@@ -1970,7 +1977,10 @@ public final class SettlementPlanner {
         }
         // Long lot first: the same station with the line running on into tunnels at both ends.
         String stLong = stId + com.projectzero.transport.StationTemplate.LONG_SUFFIX;
-        SettlementPlan.BuildingLot stationLot = tryPlaceLotNear(lots, occupied, BuildingType.TRAIN_STATION, "gate_yard",
+        // First choice: on the town's line out, its track running on as the real line (owner pick 2026-12-22).
+        SettlementPlan.BuildingLot stationLot = placeLineStation(lots, occupied, BuildingType.TRAIN_STATION, "gate_yard",
+                tierNum, true, sqX, sqZ, effectiveRadius, tiles, mapOriginX, mapOriginZ, mapSize, rng);
+        if (stationLot == null) stationLot = tryPlaceLotNear(lots, occupied, BuildingType.TRAIN_STATION, "gate_yard",
                 stPrefX, stPrefZ, com.projectzero.transport.StationTemplate.widthOf(stLong),
                 com.projectzero.transport.StationTemplate.depthOf(stLong), facingToward(stPrefX, stPrefZ, sqX, sqZ),
                 gridOriginX, gridOriginZ, gridSize, step, heights, water, tiles, mapOriginX, mapOriginZ, mapSize, rng, 34, false);
@@ -2678,6 +2688,81 @@ public final class SettlementPlanner {
         lots.add(candidate);
         occupied.add(new int[]{minX, minZ, maxX, maxZ});
         return candidate;
+    }
+
+    /**
+     * The station on the town's line out (owner pick 2026-12-22: "the track runs on as the real line"). The
+     * "_line" lot is set right behind the first cell of the line worldgen lays toward the parent town, its tracks
+     * along the line's first straight, so the station's track runs on off the lot as the real line. The lot sits
+     * at the line's level and takes the place of approach roads, paths and fields under it; anything built
+     * (main roads, walls, squares, another lot) in the way (a back lane under it ends at the station fence) and the station goes where it always went (tunnel
+     * hills), and the line starts in the open. Null when the town has no line out or it bends too soon.
+     */
+    private static @Nullable SettlementPlan.BuildingLot placeLineStation(
+            List<SettlementPlan.BuildingLot> lots, List<int[]> occupied, BuildingType type, String district,
+            int tierNum, boolean fullStation, int townX, int townZ, int planRadius,
+            byte[] tiles, int mapOriginX, int mapOriginZ, int mapSize, RandomSource rng) {
+        net.minecraft.server.MinecraftServer server = net.minecraftforge.server.ServerLifecycleHooks.getCurrentServer();
+        if (server == null) return null;
+        net.minecraft.server.level.ServerLevel level = server.overworld();
+        java.util.Optional<com.projectzero.worldgen.rail.RailLine> found;
+        try {
+            found = com.projectzero.worldgen.rail.RailNetwork.upLineFrom(level, tierNum, townX, townZ, planRadius);
+        } catch (RuntimeException e) {
+            ProjectZero.LOGGER.warn("Line station: no line for the town at {}, {}", townX, townZ, e);
+            return null;
+        }
+        if (found.isEmpty() || !found.get().stationStart()) return null;
+        com.projectzero.worldgen.rail.RailLine line = found.get();
+        String id = com.projectzero.transport.StationTemplate.idForTier(tierNum, fullStation)
+                + com.projectzero.transport.StationTemplate.LINE_SUFFIX;
+        com.projectzero.transport.StationTemplate tpl = com.projectzero.transport.StationTemplate.get(id);
+        if (tpl == null || tpl.lineEnd == null) return null;
+        int w = tpl.width, d = tpl.depth;
+        int dx = line.dirX(0), dz = line.dirZ(0);
+        // the open end (local x 0) meets the line, so local +x runs back toward the town, against the line
+        Direction facing = dx > 0 ? Direction.SOUTH : dx < 0 ? Direction.NORTH : dz > 0 ? Direction.WEST : Direction.EAST;
+        int lzc = tpl.lineEnd[1] + 2;                       // the line's centre runs down the middle of that track
+        BlockPos probe = new SettlementPlan.BuildingLot(0, type, district, 0, 0, 0, w, d, facing, 0L).toWorld(0, 0, lzc);
+        int cx = line.centreX(0) - dx - probe.getX(), cz = line.centreZ(0) - dz - probe.getZ();
+        int floorY = line.heights(level)[0] + 1;           // station rails stand one below the lot floor
+        SettlementPlan.BuildingLot lot = new SettlementPlan.BuildingLot(lots.size(), type, district, cx, floorY, cz,
+                w, d, facing, rng.nextLong());
+        net.minecraft.world.level.levelgen.structure.BoundingBox b = lot.worldBounds();
+        int m = 2;
+        int minX = b.minX() + SettlementPlan.BuildingLot.STATION_BANK - m, maxX = b.maxX() - SettlementPlan.BuildingLot.STATION_BANK + m;
+        int minZ = b.minZ() + SettlementPlan.BuildingLot.STATION_BANK - m, maxZ = b.maxZ() - SettlementPlan.BuildingLot.STATION_BANK + m;
+        if (!canReserveRect(occupied, minX, minZ, maxX, maxZ)) {
+            ProjectZero.LOGGER.info("Line station for the town at {}, {}: a building stands in the way", townX, townZ);
+            return null;
+        }
+        List<int[]> clear = new ArrayList<>();
+        for (int z = b.minZ(); z <= b.maxZ(); z++) {
+            for (int x = b.minX(); x <= b.maxX(); x++) {
+                byte t = getTile(tiles, mapOriginX, mapOriginZ, mapSize, x, z);
+                boolean core = x >= minX && x <= maxX && z >= minZ && z <= maxZ;
+                if (t == SettlementPlan.TILE_STONE_WALL || t == SettlementPlan.TILE_INNER_WALL
+                        || t == SettlementPlan.TILE_PALISADE || t == SettlementPlan.TILE_BRIDGE
+                        || (core && (t == SettlementPlan.TILE_MAIN_ROAD
+                        || t == SettlementPlan.TILE_SQUARE || t == SettlementPlan.TILE_CRAFT_SQUARE
+                        || t == SettlementPlan.TILE_TERRACE_WALL || t == SettlementPlan.TILE_STAIR_LANE
+                        || t == SettlementPlan.TILE_QUAY_PROMENADE))) {
+                    ProjectZero.LOGGER.info("Line station for the town at {}, {}: tile {} in the way at {}, {}",
+                            townX, townZ, t, x, z);
+                    return null;
+                }
+                if (core && t != SettlementPlan.TILE_NONE) clear.add(new int[]{x, z});
+            }
+        }
+        for (int[] c : clear) {
+            int ix = c[0] - mapOriginX, iz = c[1] - mapOriginZ;
+            if (ix >= 0 && iz >= 0 && ix < mapSize && iz < mapSize) tiles[iz * mapSize + ix] = SettlementPlan.TILE_NONE;
+        }
+        lots.add(lot);
+        occupied.add(new int[]{minX, minZ, maxX, maxZ});
+        ProjectZero.LOGGER.info("Line station {} for the town at {}, {}: lot at {}, {}, {} facing {}, line out from {}, {}",
+                id, townX, townZ, cx, floorY, cz, facing, line.centreX(0), line.centreZ(0));
+        return lot;
     }
 
     /**

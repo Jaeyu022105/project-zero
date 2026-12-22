@@ -69,6 +69,31 @@ public final class RailLine {
 
     public int centreZ(int i) { return cz[i]; }
 
+    /** Step direction of the leg cell {@code i} belongs to. */
+    public int dirX(int i) { return dirX[i]; }
+
+    public int dirZ(int i) { return dirZ[i]; }
+
+    /**
+     * Cells from the child town's end that stay straight and level for its station (owner pick 2026-12-22: the
+     * station sits on the line). The town plan puts a "_line" station lot right behind cell 0, its tracks running
+     * on into the line, and station trains are drawn out along these cells (StationTemplate LINE_RUN, 160).
+     */
+    public static final int STATION_RUN = 172;
+
+    /** Cells before the curve (the whole line when it runs straight). */
+    public int firstLegLength() {
+        return arcStart <= arcEnd ? arcStart : cx.length;
+    }
+
+    /**
+     * True when the child town's station stands on this line: the line leaves it straight for at least
+     * {@link #STATION_RUN} cells, with no portal mound at that end (a Tier 4 capital has no line out).
+     */
+    public boolean stationStart() {
+        return from.tier() <= 3 && firstLegLength() >= STATION_RUN + 8;
+    }
+
     public boolean touches(int x0, int z0, int x1, int z1) {
         return cx.length > 0 && maxX >= x0 && minX <= x1 && maxZ >= z0 && minZ <= z1;
     }
@@ -224,9 +249,17 @@ public final class RailLine {
         int[] y = new int[n];
         y[0] = (int) Math.round(smooth[0]);
         int last = -GRADE;
+        boolean station = stationStart();
+        if (station) {
+            // the station's level: the ground along its run out, so the lot and the line both sit on the land
+            double s = 0;
+            for (int i = 0; i < STATION_RUN; i += 4) s += target[i];
+            y[0] = (int) Math.round(s / ((STATION_RUN + 3) / 4));
+        }
         for (int i = 1; i < n; i++) {
             int want = (int) Math.round(smooth[i]);
-            boolean flat = (i >= arcStart && i <= arcEnd + 2) || i >= n - PORTAL_LEN || i <= PORTAL_LEN;
+            boolean flat = (i >= arcStart && i <= arcEnd + 2) || i >= n - PORTAL_LEN || i <= PORTAL_LEN
+                    || (station && i <= STATION_RUN);
             if (!flat && want != y[i - 1] && i - last >= GRADE) {
                 y[i] = y[i - 1] + Integer.signum(want - y[i - 1]);
                 last = i;

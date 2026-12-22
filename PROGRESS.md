@@ -82,6 +82,11 @@ Last updated: **2026-12-21**
 ## Done 2026-12-20 (Claude, town spacing and site fill)
 - Towns twice as far apart (Tier 1-4 cells 3k/5k/7.7k/12.8k blocks, continent ~20k across, same counts); Tier 2-4 towns settle on the nearest good land in their cell so most cells hold one; town biome check no longer misreads caves under hills; town height cap 128 → 176; train lines reach 13k/16k/24k blocks and the ticket window 2,000 chunks. Seed 42 test: the spawn town line is laid again (12 km to the nearest market town). `/pz town sites <tier> [cells]` reports why each cell has or lacks a town.
 
+## Done 2026-12-22 (Claude, station on the line)
+- Owner pick: the station's track runs on as the real line. New "_line" station lots (halt, Tier 2, Tokyo, grand): open track with fences and a signal at the line end, a carriage shed with dark doorways at the town end, no tunnel hill. The town plan sets the lot on the first straight of the town's line toward the next town up; the line starts at the lot's end with no portal mound and runs level for 172 blocks. A back lane under the lot ends at its fence; main roads, walls, squares or buildings in the way put the station back on the old tunnel lot.
+- Station trains come in from 160 blocks out on the real track and stable in the shed; the line ride picks up where the station's train leaves off.
+- Checked on fresh seed 7 worlds: spawn halt, a Tier 2 station and a far halt all placed on their lines, rails continuous from platform onto the line, line ride runs. Lines coming in from smaller towns still meet the old station placement (step 3, later).
+
 ## Done 2026-12-21 (Claude, station and train playtest fixes)
 - Station tracks run into a tunnel bored into a hill (10 blocks on long lots, 6 on short) instead of a black wall a few blocks into a cut; lot sizes unchanged.
 - Tier 2 platform canopy rebuilt (slab roof on a beam and fence posts, lanterns, benches against the wall); bad block names in station templates fixed (mossy/terracotta slabs and stairs, andesite bollards).

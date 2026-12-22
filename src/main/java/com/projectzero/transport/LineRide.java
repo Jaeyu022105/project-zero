@@ -46,6 +46,12 @@ final class LineRide {
             if (c == null) return false;
             double startDist = c.length + RailLine.PORTAL_LEN + 2;
             double endDist = path.length() - RailLine.PORTAL_LEN + 4;
+            // a station on the line: the station's own train runs LINE_RUN (160) blocks out along the real track
+            // before the fade, so the ride picks up there, and an arrival hands over to the station's train there
+            if (line.stationStart()) {
+                if (!m.reversed()) startDist = Math.max(startDist, 150 + c.length);
+                else endDist = Math.min(endDist, path.length() - 150);
+            }
             if (endDist - startDist < 80) return false;
 
             LineTrainEntity e = new LineTrainEntity(ModEntities.LINE_TRAIN.get(), level);

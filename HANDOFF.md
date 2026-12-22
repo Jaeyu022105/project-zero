@@ -7544,3 +7544,10 @@ Owner 2026-12-22, with a shot of a Bracken Doe: "why are our horns always go tow
 
 **Remaining Recommendations**
 - Look at the Ruinhorn's charge and gore, and the Rampager's tusk hook, in game: hitboxes did not change, only the drawn horns.
+
+### Session Log — 2026-12-22 (Claude on Jaime's PC: station tracks run on as the real line)
+- stations_v2.py line_ends() makes the "<id>_line" templates: open end at local x 0 (fences, signal), carriage shed at the east end (black plug two in), markers clip [-160, w-3] and line_end [0, up track z]. StationTemplate: LINE_SUFFIX, lineEnd.
+- SettlementPlanner.placeLineStation(): RailNetwork.upLineFrom() gives the town's line to its parent; if RailLine.stationStart() the lot goes with local x 0 one cell behind the line's first cell, facing against the line, floor at heights[0]+1. Tier 1 tries it first thing in step 4; Tiers 2-4 before the old station lot. Rejects walls, bridges, main roads, squares and other lots; clears lanes, paths and fields under it.
+- RailLine: stationStart (tier <= 3, first straight >= 180) flattens the first 172 cells and drops the town-end portal; RailLineBuilder lays those cells inside town chunks and skips the columns behind cell 0 (they were rebuilt as bridge bed over the station's rails).
+- LineRide starts at dist 150+consist on a station start (the station's train has run out 160 blocks); StationTraffic prefers arrivals coming in off the line.
+- Open: lines arriving from smaller towns still meet the old tunnel station (step 3); the ride's look (owner said it still doesn't look realistic, waiting on what bothers them).

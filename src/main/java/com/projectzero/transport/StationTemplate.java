@@ -52,6 +52,8 @@ public final class StationTemplate {
     /** Long lots: the same station centred on a lot this much longer at EACH end, where the line runs on
      *  past lineside fences and signals into a tunnel mouth (stations.py LONG). Tried first by the planner. */
     public static final String LONG_SUFFIX = "_long";
+    /** Lots that sit on the town's line out: open track onto the real line at local +x, a carriage shed at x 0. */
+    public static final String LINE_SUFFIX = "_line";
     public static final int HALT_EXT = 16, STATION_EXT = 20;
 
     public record Seat(int x, int y, int z, Direction look) {}
@@ -141,6 +143,8 @@ public final class StationTemplate {
     public final List<Track> tracks = new ArrayList<>();
     /** Columns between which moving trains are drawn (the tunnels' black back walls); null without tunnels. */
     public int[] clip;
+    /** Local (x, track z) where the real line carries on off the lot ("_line" lots only), else null. */
+    public int[] lineEnd;
     public int zoneTop = 8;
 
     private StationTemplate(String id, int w, int h, int d, int yMin, BlockState[] palette, int[] cells,
@@ -178,7 +182,8 @@ public final class StationTemplate {
 
     /** True for the live-train looks (their size comes from their JSON). */
     public static boolean isLive(String id) {
-        String base = id.endsWith(LONG_SUFFIX) ? id.substring(0, id.length() - LONG_SUFFIX.length()) : id;
+        String base = id.endsWith(LONG_SUFFIX) ? id.substring(0, id.length() - LONG_SUFFIX.length())
+                : id.endsWith(LINE_SUFFIX) ? id.substring(0, id.length() - LINE_SUFFIX.length()) : id;
         for (String l : LIVE_IDS) if (l.equals(base)) return true;
         return false;
     }
@@ -222,7 +227,7 @@ public final class StationTemplate {
                 ? new String[]{STATION_V2, STATION_TOKYO, STATION_GRAND, STATION_OLD, STATION_MODERN}
                 : new String[]{HALT_V2, HALT_OLD};
         for (String base : ids) {
-            for (String id : new String[]{base, base + LONG_SUFFIX}) {
+            for (String id : new String[]{base, base + LONG_SUFFIX, base + LINE_SUFFIX}) {
                 if (w == widthOf(id) && d == depthOf(id)) return get(id);
             }
         }
@@ -381,6 +386,7 @@ public final class StationTemplate {
         if (m.has("track_z")) built.trackZ = m.get("track_z").getAsInt();
         if (m.has("zone_top")) built.zoneTop = m.get("zone_top").getAsInt();
         if (m.has("clip")) built.clip = ints(m.getAsJsonArray("clip"));
+        if (m.has("line_end")) built.lineEnd = ints(m.getAsJsonArray("line_end"));
         if (m.has("tracks")) {
             int i = 0;
             for (JsonElement e : m.getAsJsonArray("tracks")) {

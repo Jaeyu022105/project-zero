@@ -234,6 +234,23 @@ public final class RailNetwork {
         return parentLine(level, grids(level), child);
     }
 
+    /**
+     * For a town plan: the line out of the town of this tier centred near (x, z), toward its parent, as worldgen
+     * lays it (the plan sets its station on the line's first straight). The town is looked up on its grid, or
+     * among the added towns; a town on neither (the spawn town, planned before it is added) is taken as centred
+     * at (x, z) with the line stopping {@code planRadius} + 24 out, as {@link RailEvents} adds it.
+     */
+    public static Optional<RailLine> upLineFrom(ServerLevel level, int tier, int x, int z, int planRadius) {
+        if (tier >= 4) return Optional.empty();
+        List<Grid> grids = grids(level);
+        for (Town t : EXTRA) {
+            if (t.tier() == tier && Math.hypot(t.x() - x, t.z() - z) < 48) return parentLine(level, grids, t);
+        }
+        Town own = nearest(level, grids, tier, x, z, 160);
+        if (own == null) own = new Town(tier, x, z, planRadius + 24, "plan:" + tier + ":" + x + ":" + z);
+        return parentLine(level, grids, own);
+    }
+
     /** A line found between two towns; {@code reversed} when it runs from b to a. */
     public record Match(RailLine line, boolean reversed) {}
 

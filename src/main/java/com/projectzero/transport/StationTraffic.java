@@ -545,7 +545,9 @@ public final class StationTraffic {
             for (TrackState ts : s.tracks) {
                 if (!ts.tr.stops()) continue;
                 boolean free = ts.phase == EMPTY || (pass == 2 && ts.phase == IN && ts.inRiders.isEmpty());
-                boolean preferred = pass == 0 ? !ts.tr.boarding() : true;
+                // on a station on the line, arrivals come in off the line (east-bound), not out of the carriage shed
+                boolean fromLine = s.tpl.lineEnd == null || !ts.tr.west;
+                boolean preferred = pass == 0 ? !ts.tr.boarding() && fromLine : pass == 1 ? fromLine : true;
                 if (free && preferred) {
                     pick = ts;
                     break;

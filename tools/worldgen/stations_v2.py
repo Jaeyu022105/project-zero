@@ -474,6 +474,126 @@ def tunnel_ends(t, ext, sty, z_lo, z_hi):
     return L
 
 
+# ======================================================================== line ends (station on the real line)
+# The "_line" lots (owner pick 2026-12-22: the track runs on as the real line). The town plan sets the lot on the
+# first straight of the town's line out, so at the outer end (local x 0, where the up trains head) the tracks run off the lot onto the real
+# track, open, signals and fences; at the inner end (local east, toward the town) they run into a carriage shed, a
+# brick and timber building with a dark doorway per track, where trains are stabled (they appear and vanish behind
+# its back wall). Trains on the open side are drawn LINE_RUN blocks out along the line (the clip reaches past the
+# lot), so they come in from far off on the real track instead of out of a wall.
+SHED = 12          # carriage shed length (inner end)
+OPEN_EXT = 14      # open track past the platforms at the outer end, inside the lot
+LINE_RUN = 160     # how far out along the line trains are drawn (and start / end their runs)
+
+
+def line_ends(t, sty, z_lo, z_hi):
+    W, D = t.w, t.d
+    bore_top = sty["bore_top"]
+    portal = sty["portal"]
+    ext_lo, ext_hi = OPEN_EXT, SHED + 2
+    L = Template(t.id, W + ext_lo + ext_hi, D, t.ymin, max(t.ymax, bore_top + 8))
+    L.keep_below = t.keep_below
+    for (x, y, z), v in t.c.items():
+        L.c[(x + ext_lo, y, z)] = v
+    for g in t.gate:
+        g = dict(g)
+        g["pos"] = [g["pos"][0] + ext_lo] + g["pos"][1:]
+        L.gate.append(g)
+
+    def sx(v):
+        return [v[0] + ext_lo] + list(v[1:])
+
+    for k, v in t.markers.items():
+        if k in ("guard", "gate_town", "gate_platform", "arrival"):
+            v = sx(v)
+        elif k in ("ticket_masters", "seats", "machines"):
+            v = [sx(e) for e in v]
+        elif k == "platform_zone":
+            v = [v[0] + ext_lo, v[1], v[2] + ext_lo, v[3]]
+        elif k == "tracks":
+            v = [dict(r, stop=r["stop"] + ext_lo) for r in v]
+        L.markers[k] = v
+    track_rows = [r["z"] for r in t.markers["tracks"]]
+    modern = sty["modern"]
+    for x in list(range(ext_lo)) + list(range(L.w - ext_hi, L.w)):
+        for z in range(D):
+            L.set(x, 0, z, B("grass_block"))
+            for y in range(1, L.ymax + 1):
+                L.set(x, y, z, AIR)
+        for z in range(z_lo, z_hi + 1):
+            lay_gap(L, z, x, x, sty)
+        for zt in track_rows:
+            lay_track(L, zt, x, x, sty)
+    # the open end: fences along the line, a signal per track before the platform end, catenary chains in the city
+    for x in range(0, ext_lo):
+        L.set(x, 1, z_lo - 1, st(sty["fence"]))
+        L.set(x, 1, z_hi + 1, st(sty["fence"]))
+        if modern:
+            for zt in track_rows:
+                L.set(x, 7, zt + 2, st("chain", axis="x", waterlogged="false"))
+    sxp = ext_lo - 3
+    if modern:
+        for y in range(1, 8):
+            L.set(sxp, y, z_lo - 1, st("andesite_wall"))
+            L.set(sxp, y, z_hi + 1, st("andesite_wall"))
+        for z in range(z_lo - 1, z_hi + 2):
+            L.set(sxp, 7, z, B("gray_concrete"))
+        for zt in track_rows:
+            L.set(sxp, 6, zt + 2, B("black_concrete"))
+            L.set(sxp, 5, zt + 2, B("verdant_froglight"))
+    else:
+        for y in range(1, 5):
+            L.set(sxp, y, z_lo - 1, st("dark_oak_fence"))
+        L.set(sxp, 5, z_lo - 1, B("black_concrete"))
+        L.set(sxp, 6, z_lo - 1, lantern(False))
+    # the carriage shed over the inner end: walls along both sides and over the back, a pitched roof, one tall
+    # doorway per track in the front gable (toward the platforms), dark inside the back so trains stable out of sight
+    wall = portal
+    roof = "dark_oak" if not modern else "deepslate_tile"
+    zs, ze = z_lo - 2, z_hi + 2
+    eave = bore_top + 1
+    mid = (zs + ze) / 2.0
+    for x in range(0, SHED + 1):
+        X = L.w - 1 - x            # x counts in from the lot's east end (the shed's back wall)
+        for z in range(zs, ze + 1):
+            side = z in (zs, ze)
+            if side or x == 0:
+                for y in range(0, eave + 1):
+                    L.set(X, y, z, B(wall))
+            # the roof: stairs stepping up to a ridge over the middle of the shed
+            rise = int(min(z - zs, ze - z) // 2)
+            ry = eave + 1 + rise
+            if z < mid - 0.5:
+                L.set(X, ry, z, st(f"{roof}_stairs", facing="south", half="bottom", shape="straight", waterlogged="false"))
+            elif z > mid + 0.5:
+                L.set(X, ry, z, st(f"{roof}_stairs", facing="north", half="bottom", shape="straight", waterlogged="false"))
+            else:
+                L.set(X, ry, z, slab(roof if roof != "deepslate_tile" else "deepslate_tile", "bottom"))
+            for y in range(eave + 1, ry):
+                L.set(X, y, z, B(wall) if x in (0, SHED) else B(f"{roof}_planks" if not modern else "deepslate_tiles"))
+        # windows high along the side walls
+        if 2 <= x <= SHED - 2 and x % 3 == 0:
+            for z in (zs, ze):
+                L.set(X, eave - 1, z, B("glass"))
+        # dark inside: trains appear and vanish behind the back wall
+        if x <= 1:
+            for z in range(z_lo, z_hi + 1):
+                for y in range(-1, eave + 1):
+                    L.set(X, y, z, B("black_concrete") if x == 1 else B(wall))
+    # the front gable: wall above the doorways, a tall opening over each track
+    fx = L.w - 1 - SHED
+    for z in range(zs, ze + 1):
+        for y in range(0, eave + 1):
+            inside = any(zt <= z <= zt + 4 for zt in track_rows) and y <= bore_top
+            if not inside:
+                L.set(fx, y, z, B(wall))
+    L.set(fx, eave, int(mid), B("chiseled_stone_bricks") if not modern else B("chiseled_polished_blackstone"))
+    L.mark("clip", [-LINE_RUN, L.w - 3])
+    up = [r["z"] for r in L.markers["tracks"] if r["role"] == "up"] or track_rows[:1]
+    L.mark("line_end", [0, up[0]])
+    return L
+
+
 # ======================================================================== the looks
 def halt_v2():
     sty = STYLE["country"]
@@ -646,6 +766,9 @@ def build_all():
             L = tunnel_ends(t, ext, sty, z_lo, z_hi)
             L.id = tid + suffix
             out[L.id] = (L, t)
+        L = line_ends(t, sty, z_lo, z_hi)
+        L.id = tid + "_line"
+        out[L.id] = (L, t)
     return out
 
 
@@ -661,7 +784,7 @@ def main():
         sizes[lid] = (L.w, L.d)
         print(f"{lid}: {L.w}x{L.d}, y {L.ymin}..{L.ymax}, {len(tr)} tracks, {len(L.markers['seats'])} seats, {n} bytes")
         if prev and not lid.endswith("_long"):
-            preview(L, prev / f"{lid}.png", title=f"{TITLES[lid]}  ({L.w}x{L.d})")
+            preview(L, prev / f"{lid}.png", title=f"{TITLES[lid.replace('_line', '')]}  ({L.w}x{L.d})")
             # with every stopping train in, as players will see it
             shown = Template(L.id, L.w, L.d, L.ymin, L.ymax)
             shown.c = dict(L.c)
@@ -670,7 +793,7 @@ def main():
                     continue
                 cons = T.build(r["consist"])
                 shown.c.update(place_consist(None, cons, r["z"], r["stop"], r["dir"]))
-            preview(shown, prev / f"{lid}_trains.png", title=f"{TITLES[lid]}, trains in")
+            preview(shown, prev / f"{lid}_trains.png", title=f"{TITLES[lid.replace('_line', '')]}, trains in")
     print("SIZES", sizes)
 
 
