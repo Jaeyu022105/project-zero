@@ -7886,3 +7886,24 @@ Owner 2026-12-22, with a shot of a Bracken Doe: "why are our horns always go tow
 3. In-game playtest: ride bicycle across asphalt/boardwalk/grass/sand/slabs/full blocks, confirm no attacking/casting and hit-dismount with no fall damage; visit a Continent 2 Tier 3–4 city for terraced streets, skywalk, and lotus park.
 
 ---
+
+---
+
+### Session Log — 2026-12-23 (Claude: review of the modern city work, and the bicycle's model)
+
+**Context & Direction Check**
+- Reviewed Gemini's five tasks against `gemini-modern-city-2.md` and brought them together with the escalators, elevators and vending machines (§37). Terrain shape, kingdom cities and small towns are unchanged.
+
+**Changes Made**
+- **Skywalk (§34f):** 6 of 10 test cities did not pass the walk check. One was the check's own fault (it started on top of the crystal). In the others the deck could end a block above the lookout or the street, it could cover the street's own paving, the route could wind past the lookout, or an approach road climbed in whole blocks. All fixed (`SkywalkPlanner`, `SettlementTerrainBuilder.placeRoadColumn`, modern Tier 3–4 only).
+- **Lotus park (§34g):** the town vegetation guard stripped the four trees to bare trunks in a real world (the offline test does not run the guard). `SettlementPlan.isTownGreenery` now covers the park, and the leaves are persistent.
+- **Bicycle (§34h):** server and rider both moved it, other players had no smoothing, and a rider never took fall damage. The rider's game now moves it and the server follows. New: `client/city/{BicycleMesh,BicycleRenderer,BicycleItemRenderer,BicycleRiderPose}`, `tools/textures/bicycle.py`; the placeholder renderer is gone.
+- `CityDump` walk checks: start from the square's ground instead of the crystal's top, and print a height map where a walk breaks. `/logs/` is ignored.
+
+**Verification Executed**
+- Offline: skywalk seeds 1–10 (Tier 3, `-Dridge=true`) and one Tier 4 city pass both ways; lotus park 9 of 9 cities pass with no leaks; every terraced door reachable in the three of nine cities that have terraces (only where a block slopes enough). Kingdom Tier 1–2 seed 5 identical to before Gemini's work, Tier 3–4 identical to commit `931a6b2c` plus the §37 work.
+- Real client in the cloud: rode the bicycle on asphalt 9.0, grass 5.5 and snow 3.4 blocks a second, up half steps, against a wall, knocked off by a hit; looked at a skywalk and a lotus park in a generated city.
+- **Not checked:** terraces in the real client, two players watching each other ride, shader packs, frame rate in a full Tier 4 city.
+
+**Remaining Recommendations**
+1. Owner playtest in a new world on the second continent.
