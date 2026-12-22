@@ -1,0 +1,14 @@
+{
+  "type": "forge:add_spawns",
+  "biomes": [
+    "projectzero:shattered_plateau"
+  ],
+  "spawners": [
+    {
+      "type": "projectzero:hookwing",
+      "weight": 3,
+      "minCount": 2,
+      "maxCount": 2
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "type": "forge:add_spawns",
+  "biomes": [
+    "projectzero:sunken_marsh",
+    "projectzero:cloud_forest"
+  ],
+  "spawners": [
+    {
+      "type": "projectzero:tarnmare",
+      "weight": 4,
+      "minCount": 1,
+      "maxCount": 1
+    }
+  ]
+}

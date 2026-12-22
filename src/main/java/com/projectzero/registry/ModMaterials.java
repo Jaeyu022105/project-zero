@@ -109,6 +109,27 @@ public final class ModMaterials {
     public static final RegistryObject<Item> PEAT_CRUST_PLATE = material("peat_crust_plate", "tooltip.projectzero.source.mire_hydra");
     public static final RegistryObject<Item> REGROWTH_GLAND = material("regrowth_gland", "tooltip.projectzero.source.mire_hydra");
 
+    // Land & sky myth parts (§33e).
+    // TODO(claude-art): draw dedicated 16x16 icons for all 18 §33e myth part items below.
+    public static final RegistryObject<Item> TARNMARE_MANE = material("tarnmare_mane", "tooltip.projectzero.source.tarnmare");
+    public static final RegistryObject<Item> RIVER_STONE_HOOF = material("river_stone_hoof", "tooltip.projectzero.source.tarnmare");
+    public static final RegistryObject<Item> GRAVE_WRAP = material("grave_wrap", "tooltip.projectzero.source.stiffwalker");
+    public static final RegistryObject<Item> TALISMAN_SCRAP = material("talisman_scrap", "tooltip.projectzero.source.stiffwalker");
+    public static final RegistryObject<Item> BRONZE_QUILL = material("bronze_quill", "tooltip.projectzero.source.shrikeflock");
+    public static final RegistryObject<Item> SNATCHWING_FEATHER = material("snatchwing_feather", "tooltip.projectzero.source.snatchwing");
+    public static final RegistryObject<Item> ONESTILT_PLUME = material("onestilt_plume", "tooltip.projectzero.source.onestilt");
+    public static final RegistryObject<Item> BONE_BEAK = material("bone_beak", "tooltip.projectzero.source.onestilt");
+    public static final RegistryObject<Item> HOOKWING_FEATHER = material("hookwing_feather", "tooltip.projectzero.source.hookwing");
+    public static final RegistryObject<Item> HOOKED_BEAK = material("hooked_beak", "tooltip.projectzero.source.hookwing");
+    public static final RegistryObject<Item> HOARDMAW_COIN_SCALE = material("hoardmaw_coin_scale", "tooltip.projectzero.source.hoardmaw");
+    public static final RegistryObject<Item> MARBLE_SCALE = material("marble_scale", "tooltip.projectzero.source.marblewidow");
+    public static final RegistryObject<Item> STONE_SNAKE_LOCK = material("stone_snake_lock", "tooltip.projectzero.source.marblewidow");
+    public static final RegistryObject<Item> MISMANE_PELT = material("mismane_pelt", "tooltip.projectzero.source.mismane");
+    public static final RegistryObject<Item> RAM_HORN = material("ram_horn", "tooltip.projectzero.source.mismane");
+    public static final RegistryObject<Item> SERPENT_TAIL_FANG = material("serpent_tail_fang", "tooltip.projectzero.source.mismane");
+    public static final RegistryObject<Item> CHAIN_MANE_LINK = material("chain_mane_link", "tooltip.projectzero.source.thricemaw");
+    public static final RegistryObject<Item> THREE_FANG = material("three_fang", "tooltip.projectzero.source.thricemaw");
+
     public static final RegistryObject<Item> MONSTER_CRYSTAL_E = crystal("monster_crystal_e", Rarity.COMMON, false);
     public static final RegistryObject<Item> MONSTER_CRYSTAL_D = crystal("monster_crystal_d", Rarity.UNCOMMON, false);
     public static final RegistryObject<Item> MONSTER_CRYSTAL_C = crystal("monster_crystal_c", Rarity.UNCOMMON, false);

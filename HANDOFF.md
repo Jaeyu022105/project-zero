@@ -7685,3 +7685,37 @@ Owner 2026-12-22, with a shot of a Bracken Doe: "why are our horns always go tow
 4. Run the dedicated-server and in-game checks before marking §34 or §33e built.
 
 ---
+
+### Session Log — 2026-12-22 (Continent 1 Land & Sky Myth Beasts, §33e)
+
+**Context & Direction Check**
+- Owner asked to implement both `gemini-modern-city-structure.md` and `gemini-land-sky-myth-1.md`.
+- Commit `1a0cd5b` (Continent 2 / `plan.modern` / §36) is not present in the local repo and `git ls-remote origin` fails with `schannel: SEC_E_UNTRUSTED_ROOT`. Per owner confirmation, switched to local `main` (at `d5177785`), implemented `gemini-land-sky-myth-1.md` in full, and held `gemini-modern-city-structure.md` until `1a0cd5b` is pulled onto `main`.
+- No art/textures/models/poses created; no terrain/biomes/noise changed; forbidden packages (`sea/`, `mobs/hydra/`, `magic/`, `worldgen/civ/`, `mobs/drake/`) left untouched.
+
+**Changes Made**
+- Shared myth package: `src/main/java/com/projectzero/myth/{MythRules,MythEffects,MythEntities,MythStanding,MythSpawns,LiftGrab,MythWorldData,MythEvents,MythCommands}.java`.
+- Items & projectiles: `myth/item/{BindingTalismanItem,BronzeQuillArrowItem}.java`, `myth/projectile/{BronzeQuillArrowEntity,StoneSpitEntity}.java`, 18 parts in `ModMaterials`/`MaterialRules`, 3 trophy accessories (`widows_mask`, `mismane_mantle`, `thricemaw_collar`) in `ModItems`, 14 spawn eggs in `ModSpawnEggs`, creative tab entries in `ModCreativeTabs`.
+- Wild myth monsters: `myth/mobs/{TarnmareEntity,AbstractStiffwalkerEntity,StiffwalkerEntity,GravewrappedEntity,TalismanTornEntity,ShrikeflockEntity,SnatchwingEntity,OnestiltEntity,HookwingEntity}.java`.
+- Wonders & treasure: `myth/wonders/{HoardmawEntity,LumenhoofEntity,LorehornEntity}.java`.
+- Lair lords & structures: `myth/marblewidow/{MarblewidowRules,MarblewidowEntity}.java`, `myth/mismane/{MismaneRules,MismaneEntity}.java`, `worldgen/{MarblewidowGarden,MismaneDen}{Structure,Piece}.java`, `ModStructures`, `LairEvents` (`/pz lair test marblewidow|mismane`).
+- Gate boss & gate hooks: `myth/thricemaw/{ThricemawRules,ThricemawEntity}.java`, `GateDungeonArena` (Bone Ossuary added to A-rank pool, Thricemaw boss roll, 2% Hoardmaw spawn), `GateCommands` (`/pz gate test bone_ossuary <rank>`).
+- Client placeholders: `client/myth/{MythPlaceholderRenderer,MythClient}.java`, blood types in `client/EnemyReactions.java`.
+- Data & lang: 14 affinities, 17 enemy attack JSONs, 15 loot tables, 6 biome modifiers, 3 biome tags, 2 structure + 2 structure_set JSONs, 2 recipes, 2 item tags (`unstealable`, `arrows`), updated `bosses.json` & `gate_monsters.json`, 38 placeholder item/egg models, `en_us.json` entries.
+- Docs: `DESIGN-DOCUMENT.md` §33e/§33g marked `[Built]`, `PROGRESS.md` updated.
+
+**Verification Executed**
+- Java 21 `gradlew.bat build --no-daemon`: `BUILD SUCCESSFUL in 46s` (`3 actionable tasks: 3 executed`; 0 errors).
+- JSON validation across `src/main/resources/`: `Checked 4021 JSON files, 0 invalid.`
+- Fresh headless dedicated server boot (`gradlew.bat runServer --no-daemon`):
+  - Seed `1`: `Loaded 125 mob affinity profiles`, `Loaded 7 guide chapters, 59 entries`, `Done (14.453s)! For help, type "help"` (48.7s total, 0 mod/worldgen/registry errors).
+  - Seed `42`: `Loaded 125 mob affinity profiles`, `Loaded 7 guide chapters, 59 entries`, `Done (12.610s)! For help, type "help"` (45.5s total, 0 mod/worldgen/registry errors).
+  - (Only standard Java 21 Netty module-access warnings appeared before Forge loaded.)
+- Not tested in a live game client (`runClient`); models/textures/animations/sounds await Claude's art pass.
+
+**Remaining Recommendations**
+1. Resolve git TLS / pull `origin/main` with `1a0cd5b`, then execute `gemini-modern-city-structure.md`.
+2. Claude art & sound pass at every `TODO(claude-art)` and `TODO(claude-sound)` marker.
+3. In-game playtest covering Tarnmare drag, Stiffwalker breath-stealth + talisman freeze, Shrikeflock horn scatter, Snatchwing nest theft, Onestilt plant-only fire + grounding, Hookwing lift-drop, Hoardmaw burst/escape, Lumenhoof dawn blessing/curse, Lorehorn weekly notes, Marblewidow gaze/Mirrorwall/statues, Mismane tail cut/ram stagger, and Thricemaw Bone Ossuary head stagger/howl.
+
+---

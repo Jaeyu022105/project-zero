@@ -340,6 +340,22 @@ public final class ModItems {
     public static final RegistryObject<Item> HYDRA_CAPSTONE = ITEMS.register("hydra_capstone",
             () -> new BlockItem(ModBlocks.HYDRA_CAPSTONE.get(), new Item.Properties()));
 
+    // ---- Land & Sky Myth Items & Trophies (§33e) ----
+    // TODO(claude-art): draw dedicated 16x16 icons for binding_talisman, bronze_quill_arrow, widows_mask, mismane_mantle, and thricemaw_collar.
+    public static final RegistryObject<Item> BINDING_TALISMAN = ITEMS.register("binding_talisman",
+            () -> new com.projectzero.myth.item.BindingTalismanItem(new Item.Properties().stacksTo(16)));
+    public static final RegistryObject<Item> BRONZE_QUILL_ARROW = ITEMS.register("bronze_quill_arrow",
+            () -> new com.projectzero.myth.item.BronzeQuillArrowItem(new Item.Properties()));
+    public static final RegistryObject<Item> WIDOWS_MASK = ITEMS.register("widows_mask",
+            () -> new com.projectzero.equipment.AccessoryItem(
+                    com.projectzero.equipment.AccessorySlotType.CHARM, new Item.Properties().stacksTo(1)));
+    public static final RegistryObject<Item> MISMANE_MANTLE = ITEMS.register("mismane_mantle",
+            () -> new com.projectzero.equipment.AccessoryItem(
+                    com.projectzero.equipment.AccessorySlotType.CLOAK, new Item.Properties().stacksTo(1)));
+    public static final RegistryObject<Item> THRICEMAW_COLLAR = ITEMS.register("thricemaw_collar",
+            () -> new com.projectzero.equipment.AccessoryItem(
+                    com.projectzero.equipment.AccessorySlotType.AMULET, new Item.Properties().stacksTo(1)));
+
     // ---- One forged weapon per weapon class (owner playtest 2026-12-14: every type its own moveset). ----
     public static final RegistryObject<Item> IRON_DAGGER = ITEMS.register("iron_dagger",
             () -> new net.minecraft.world.item.SwordItem(net.minecraft.world.item.Tiers.IRON, new Item.Properties()

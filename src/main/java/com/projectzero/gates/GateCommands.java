@@ -78,6 +78,15 @@ public final class GateCommands {
                                         .executes(ctx -> growCorruption(ctx.getSource())))
                                 .then(Commands.literal("clear")
                                         .executes(ctx -> clearCorruption(ctx.getSource()))))
+                        .then(Commands.literal("test")
+                                .then(Commands.argument("theme", StringArgumentType.word())
+                                        .suggests((c, b) -> SharedSuggestionProvider.suggest(List.of("bone_ossuary"), b))
+                                        .then(Commands.argument("rank", StringArgumentType.word())
+                                                .suggests((c, b) -> SharedSuggestionProvider.suggest(RANKS, b))
+                                                .executes(ctx -> spawnThemeTestGate(
+                                                        ctx.getSource(),
+                                                        StringArgumentType.getString(ctx, "theme"),
+                                                        StringArgumentType.getString(ctx, "rank"))))))
                         .then(Commands.literal("spawn")
                                 .then(Commands.argument("rank", StringArgumentType.word())
                                         .suggests((c, b) -> SharedSuggestionProvider.suggest(RANKS, b))
@@ -327,6 +336,55 @@ public final class GateCommands {
         }
         source.sendSuccess(() -> Component.literal("Spawned " + rank.name() + "-Rank (" + size.name()
                 + ") " + (sea ? "Sea Gate" : "Gate") + " at " + base.toShortString() + " [slot " + rec.slot + "]."), false);
+        return 1;
+    }
+
+    /** {@code /pz gate test bone_ossuary <rank>}: spawns a gate targeting Bone Ossuary and prints boss info. */
+    private static int spawnThemeTestGate(CommandSourceStack source, String themeRaw, String rankRaw)
+            throws CommandSyntaxException {
+        ServerPlayer player = source.getPlayerOrException();
+        GateRank rank = GateRank.byName(rankRaw);
+        if (rank == null) {
+            source.sendFailure(Component.literal("Unknown gate rank: " + rankRaw));
+            return 0;
+        }
+        int wantedWorld = switch (themeRaw.toLowerCase(Locale.ROOT)) {
+            case "bone_ossuary" -> 5;
+            case "ember_depths" -> 4;
+            case "frozen_tomb" -> 3;
+            case "sculk_abyss" -> 6;
+            default -> -1;
+        };
+        if (wantedWorld < 0) {
+            source.sendFailure(Component.literal("Unknown theme: " + themeRaw));
+            return 0;
+        }
+        ServerLevel level = player.serverLevel();
+        Direction facing = player.getDirection();
+        boolean alongX = (facing.getAxis() == Direction.Axis.Z);
+        BlockPos base = player.blockPosition().relative(facing, 5)
+                .relative(alongX ? Direction.WEST : Direction.NORTH, 2);
+
+        // Allocate slots until one matches wantedWorld (bounded to avoid runaway).
+        DungeonSavedData.DungeonRecord rec = null;
+        for (int attempt = 0; attempt < 16; attempt++) {
+            var candidate = GateService.spawnGate(level, base, rank, GateSize.MEDIUM, alongX, false);
+            if (candidate == null) {
+                source.sendFailure(Component.literal("Failed to spawn gate (missing projectzero:dungeon dimension)."));
+                return 0;
+            }
+            if (GateDungeonArena.worldIndexFor(candidate.slot, rank, false) == wantedWorld) {
+                rec = candidate;
+                break;
+            }
+        }
+        if (rec == null) {
+            source.sendFailure(Component.literal("Could not roll theme " + themeRaw + " for rank " + rank.name() + " within 16 slots."));
+            return 0;
+        }
+        var finalRec = rec;
+        source.sendSuccess(() -> Component.literal("Spawned " + themeRaw + " " + rank.name()
+                + "-Rank Gate at " + finalRec.gateAnchor.toShortString() + " [slot " + finalRec.slot + "]."), false);
         return 1;
     }
 }
