@@ -1,0 +1,26 @@
+{
+  "structures": [
+    {
+      "structure": "projectzero:sunken_chapel",
+      "weight": 1
+    },
+    {
+      "structure": "projectzero:leaning_needle",
+      "weight": 1
+    },
+    {
+      "structure": "projectzero:cold_barrow",
+      "weight": 1
+    }
+  ],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "spacing": 38,
+    "separation": 16,
+    "salt": 550918273,
+    "exclusion_zone": {
+      "other_set": "projectzero:frontier_town",
+      "chunk_count": 10
+    }
+  }
+}

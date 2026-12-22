@@ -139,6 +139,34 @@ public final class ModEntities {
                             .fireImmune()
                             .build("varghast"));
 
+    public static final RegistryObject<EntityType<com.projectzero.mobs.trimaw.TrimawEntity>> TRIMAW =
+            ENTITIES.register("trimaw",
+                    () -> EntityType.Builder.<com.projectzero.mobs.trimaw.TrimawEntity>of(
+                                    com.projectzero.mobs.trimaw.TrimawEntity::new, MobCategory.MONSTER)
+                            .sized(com.projectzero.mobs.trimaw.TrimawRules.HITBOX_WIDTH, com.projectzero.mobs.trimaw.TrimawRules.HITBOX_HEIGHT)
+                            .clientTrackingRange(12)
+                            .fireImmune()
+                            .build("trimaw"));
+
+    public static final RegistryObject<EntityType<com.projectzero.mobs.nithrak.NithrakEntity>> NITHRAK =
+            ENTITIES.register("nithrak",
+                    () -> EntityType.Builder.<com.projectzero.mobs.nithrak.NithrakEntity>of(
+                                    com.projectzero.mobs.nithrak.NithrakEntity::new, MobCategory.MONSTER)
+                            .sized(com.projectzero.mobs.nithrak.NithrakRules.HEAD_SIZE, com.projectzero.mobs.nithrak.NithrakRules.HEAD_HEIGHT)
+                            .clientTrackingRange(16)
+                            .updateInterval(1)
+                            .fireImmune()
+                            .build("nithrak"));
+
+    public static final RegistryObject<EntityType<com.projectzero.mobs.glasswing.GlasswingEntity>> GLASSWING =
+            ENTITIES.register("glasswing",
+                    () -> EntityType.Builder.<com.projectzero.mobs.glasswing.GlasswingEntity>of(
+                                    com.projectzero.mobs.glasswing.GlasswingEntity::new, MobCategory.MONSTER)
+                            .sized(com.projectzero.mobs.glasswing.GlasswingRules.HITBOX_WIDTH, com.projectzero.mobs.glasswing.GlasswingRules.HITBOX_HEIGHT)
+                            .clientTrackingRange(14)
+                            .updateInterval(1)
+                            .build("glasswing"));
+
     public static final RegistryObject<EntityType<com.projectzero.mobs.rainmane.RainmaneEntity>> RAINMANE =
             ENTITIES.register("rainmane",
                     () -> EntityType.Builder.<com.projectzero.mobs.rainmane.RainmaneEntity>of(
@@ -877,7 +905,10 @@ public final class ModEntities {
         event.put(ASSOCIATION_LOUNGE_HUNTER.get(), attrs);
         event.put(RIFTBOUND_SENTINEL.get(), RiftboundSentinelEntity.createAttributes().build());
         event.put(RUINHORN.get(), com.projectzero.mobs.ruinhorn.RuinhornEntity.createAttributes().build());
+        event.put(TRIMAW.get(), com.projectzero.mobs.trimaw.TrimawEntity.createAttributes().build());
         event.put(VARGHAST.get(), com.projectzero.mobs.varghast.VarghastEntity.createAttributes().build());
+        event.put(NITHRAK.get(), com.projectzero.mobs.nithrak.NithrakEntity.createAttributes().build());
+        event.put(GLASSWING.get(), com.projectzero.mobs.glasswing.GlasswingEntity.createAttributes().build());
         event.put(RAINMANE.get(), com.projectzero.mobs.rainmane.RainmaneEntity.createAttributes().build());
         event.put(TRAINING_DUMMY.get(), com.projectzero.training.TrainingDummyEntity.createAttributes().build());
         event.put(YARD_MASTER.get(), com.projectzero.training.YardMasterEntity.createAttributes().build());

@@ -3,6 +3,7 @@
 Run from the repo root:  python tools/textures/boss_parts.py
 - ruinhorn_horn: a pale, banded horn curving up to a point, a violet rift crack running down it,
   the broken base dark with gate stone.
+- trimaw_collar: half of a huge broken iron collar, crusted white, with a stone for each head set in it.
 - varghast_fang: a long hooked wolf fang, root dark red, a ring of rusted chain iron still round it.
 """
 from pathlib import Path
@@ -85,6 +86,33 @@ def varghast_fang():
     img.save(OUT / "varghast_fang.png")
 
 
+def trimaw_collar():
+    img = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+    px = img.load()
+    iron, hi, lo, crust = (82, 78, 80), (128, 122, 122), (44, 42, 46), (226, 218, 204)
+    for y in range(16):
+        for x in range(16):
+            dx, dy = x - 7.5, (y - 6.0) * 1.05
+            r = (dx * dx + dy * dy) ** 0.5
+            if 4.3 <= r <= 7.6 and not (dy < -1.5 and abs(dx) < 4.6):      # a ring broken open at the top
+                c = hi if r > 6.7 and dy < 2 else lo if r < 5.2 else iron
+                if (x * 5 + y * 3) % 7 == 0 and dy > -1:
+                    c = crust
+                px[x, y] = (*c, 255)
+    for cx, cy, c, h in ((2, 8, (240, 96, 26), (255, 206, 110)), (7, 12, (128, 206, 240), (236, 252, 255)),
+                         (12, 8, (226, 202, 48), (255, 246, 160))):            # flame, steam, sulfur
+        for x in range(cx - 1, cx + 3):
+            for y in range(cy - 1, cy + 3):
+                edge = x in (cx - 1, cx + 2) or y in (cy - 1, cy + 2)
+                if not edge:
+                    px[x, y] = (*c, 255)
+                elif not (x in (cx - 1, cx + 2) and y in (cy - 1, cy + 2)):
+                    px[x, y] = (*lo, 255)
+        px[cx, cy] = (*h, 255)
+    img.save(OUT / "trimaw_collar.png")
+
+
 if __name__ == "__main__":
     ruinhorn_horn()
     varghast_fang()
+    trimaw_collar()

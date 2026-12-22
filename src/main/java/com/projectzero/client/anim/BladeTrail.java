@@ -63,6 +63,14 @@ public final class BladeTrail {
         edge("minecraft:netherite_sword", 8, 10.0F, 8, 31.0F);
         edge("projectzero:wyvern_bone_greatsword", 8, 3.0F, 8, 32.0F);
         edge("projectzero:wyvern_bone_spear", 8, 24.6F, 8, 31.6F);
+        edge("projectzero:gnawtooth", 8, 9.4F, 8, 19.6F);
+        edge("projectzero:tuskbreaker", 8, 21.4F, 8, 28.0F);
+        edge("projectzero:lineholder", 8, 22.6F, 8, 31.8F);
+        edge("projectzero:oathkeeper", 8, 10.4F, 8, 31.0F);
+        edge("projectzero:rimefang", 8, 10.0F, 8, 31.8F);
+        edge("projectzero:ravagers_cleaver", 1.2F, 16.4F, 1.2F, 29.4F);
+        edge("projectzero:mirereap", 7.0F, 25.0F, -8.8F, 20.4F);
+        edge("projectzero:duskveil", 7.4F, 11.0F, 10.6F, 31.9F);
         edge("projectzero:iron_dagger", 8, 9.6F, 8, 18.6F);
         edge("projectzero:iron_shortsword", 8, 10.0F, 8, 24.0F);
         edge("projectzero:iron_sabre", 8, 10.0F, 6.6F, 27.2F);
