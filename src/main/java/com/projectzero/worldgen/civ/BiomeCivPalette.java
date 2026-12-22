@@ -209,6 +209,45 @@ public record BiomeCivPalette(
             Blocks.STONE_BRICK_WALL.defaultBlockState()
     );
 
+    /** The first continent's cities (§36c): one crown, one look. Grey stone, dark oak frames, slate roofs. */
+    public static final BiomeCivPalette KINGDOM = new BiomeCivPalette(
+            "kingdom",
+            Blocks.STONE_BRICKS.defaultBlockState(),
+            Blocks.POLISHED_ANDESITE.defaultBlockState(),
+            Blocks.STONE_BRICKS.defaultBlockState(),
+            Blocks.DARK_OAK_LOG.defaultBlockState(),
+            Blocks.STRIPPED_DARK_OAK_LOG.defaultBlockState(),
+            Blocks.STONE_BRICKS.defaultBlockState(),
+            Blocks.WHITE_TERRACOTTA.defaultBlockState(),
+            Blocks.BRICKS.defaultBlockState(),
+            Blocks.OAK_PLANKS.defaultBlockState(),
+            Blocks.SPRUCE_PLANKS.defaultBlockState(),
+            Blocks.DEEPSLATE_TILE_STAIRS,
+            Blocks.DEEPSLATE_TILE_SLAB,
+            Blocks.DARK_OAK_STAIRS,
+            Blocks.DARK_OAK_SLAB,
+            Blocks.STONE_BRICK_STAIRS,
+            Blocks.STONE_BRICK_SLAB,
+            Blocks.DARK_OAK_DOOR,
+            Blocks.DARK_OAK_TRAPDOOR,
+            Blocks.DARK_OAK_FENCE,
+            Blocks.DARK_OAK_FENCE_GATE,
+            Blocks.STONE_BRICK_STAIRS,
+            Blocks.STONE_BRICK_SLAB,
+            Blocks.STONE_BRICKS.defaultBlockState(),
+            Blocks.ANDESITE.defaultBlockState(),
+            Blocks.POLISHED_ANDESITE.defaultBlockState(),
+            Blocks.DARK_OAK_PLANKS.defaultBlockState(),
+            Blocks.DARK_OAK_FENCE.defaultBlockState(),
+            Blocks.AZALEA_LEAVES.defaultBlockState(),
+            Blocks.OAK_LOG.defaultBlockState(),
+            Blocks.OAK_LEAVES.defaultBlockState(),
+            Blocks.CORNFLOWER.defaultBlockState(),
+            Blocks.WHITE_TULIP.defaultBlockState(),
+            Blocks.BRICKS.defaultBlockState(),
+            Blocks.BRICK_WALL.defaultBlockState()
+    );
+
     /** Second continent (§36): white render over smooth stone, dark tile roofs, grey metal trim. */
     public static final BiomeCivPalette MODERN = new BiomeCivPalette(
             "modern",
@@ -311,10 +350,16 @@ public record BiomeCivPalette(
         return Blocks.GRAVEL.defaultBlockState();
     }
 
+    /** A city of the first continent's kingdom: its civic buildings have their own stone versions. */
+    public boolean isKingdom() {
+        return this == KINGDOM;
+    }
+
     public static BiomeCivPalette byId(String id) {
         if ("forest_edge".equals(id)) return FOREST_EDGE;
         if ("savanna".equals(id)) return SAVANNA;
         if ("taiga".equals(id)) return TAIGA;
+        if ("kingdom".equals(id)) return KINGDOM;
         if ("modern".equals(id)) return MODERN;
         if ("modern_warm".equals(id)) return MODERN_WARM;
         return PLAINS_MEADOW;

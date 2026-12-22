@@ -104,6 +104,7 @@ public enum BuildingType {
             case GRAND_HQ -> 196;
             case CATHEDRAL -> 72;
             case CLOCK_TOWER -> 50;
+            case KEEP -> 56;
             default -> 42;
         };
     }

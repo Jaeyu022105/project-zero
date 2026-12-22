@@ -360,15 +360,19 @@ public final class SettlementPlanner {
         RandomSource rng = RandomSource.create(seed ^ 0x5E771E01L);
         int tierNum = tier.tier();
         // The look (tier.modern) is separate from the size and services (tierNum): the second continent's small towns
-        // are modern too (DESIGN-DOCUMENT §36). lowRise = a modern town below city size.
-        boolean modern = tier.modern(), lowRise = modern && tierNum < 3, bigCity = modern && tierNum >= 3;
+        // are modern too (DESIGN-DOCUMENT §36). lowRise = a modern town below city size, bigCity = Tier 3-4 in any look.
+        boolean modern = tier.modern(), lowRise = modern && tierNum < 3, bigCity = tierNum >= 3;
+        // The first continent's cities are stone and timber (§36c), but as big and as dense as the modern ones, so they
+        // share the street grid, the unbroken frontage, the lamps and the arches.
+        boolean kingdom = bigCity && !modern, dense = modern || bigCity;
         int step = gridStepForTier(tierNum);
 
         int targetRadius = tier.targetRadius(rng);
         int effectiveRadius = tier.implemented() ? targetRadius : Math.min(targetRadius, 150);
 
         // Tier 4 reserves room beyond the outer walls for the graded airport strip
-        int extraMargin = tierNum >= 4 ? 132 : 28;
+        // and Tier 3 room for a station when the streets leave none inside.
+        int extraMargin = tierNum >= 4 ? 132 : tierNum == 3 ? 72 : 28;
         int canvasHalf = effectiveRadius + extraMargin;
         int gridOriginX = anchorX - canvasHalf;
         int gridOriginZ = anchorZ - canvasHalf;
@@ -460,7 +464,7 @@ public final class SettlementPlanner {
         int sqZ = gridOriginZ + bestSqGz * step;
         int sqY = heights[bestSqGz * gridSize + bestSqGx];
         BlockPos squareCenter = new BlockPos(sqX, sqY, sqZ);
-        String paletteId = sampler.paletteIdAt(sqX, sqZ);
+        String paletteId = kingdom ? "kingdom" : sampler.paletteIdAt(sqX, sqZ);
 
         // Block-resolution tile map for roads, bridges, squares, walls, farms, palisades, hedges
         int mapHalf = effectiveRadius + (tierNum >= 4 ? 36 : 26);
@@ -507,7 +511,7 @@ public final class SettlementPlanner {
         double perpDirX = -mainDirZ;
         double perpDirZ = mainDirX;
 
-        int mainHalfW = modern ? 3 : 2;
+        int mainHalfW = dense ? 3 : 2;
         List<BlockPos> roadAnchors = new ArrayList<>();
         List<SettlementPlan.BridgeSpan> bridges = new ArrayList<>();
         paintPath(sampler, tiles, mapOriginX, mapOriginZ, mapSize,
@@ -627,7 +631,7 @@ public final class SettlementPlanner {
         //     world axes inside the city, so buildings line the streets instead of scattering. Streets stop at water
         //     and where the ground is too steep, so hills keep their winding roads.
         List<int[]> gridStreets = new ArrayList<>(); // {axis (0 = runs along x), fixed coord, from, to}
-        if (modern) {
+        if (dense) {
             int spacing = 40;
             int gridR = (int) (effectiveRadius * 0.74);
             for (int axis = 0; axis < 2; axis++) {
@@ -756,11 +760,11 @@ public final class SettlementPlanner {
                 if (tierNum == 4) {
                     // Royal Keep / Palace inside its citadel wall on high ground
                     SettlementPlan.BuildingLot keepLot = tryPlaceLotNear(lots, occupiedBoxes, BuildingType.KEEP, "citadel_heights",
-                            hx, hz, 27, 27, facingToward(hx, hz, sqX, sqZ),
+                            hx, hz, kingdom ? 41 : 27, kingdom ? 33 : 27, facingToward(hx, hz, sqX, sqZ),
                             gridOriginX, gridOriginZ, gridSize, step, heights, water, tiles, mapOriginX, mapOriginZ, mapSize, rng, 20, true);
                     if (keepLot == null) {
                         forcePlaceLot(lots, occupiedBoxes, BuildingType.KEEP, "citadel_heights",
-                                hx, hz, 27, 27, facingToward(hx, hz, sqX, sqZ),
+                                hx, hz, kingdom ? 41 : 27, kingdom ? 33 : 27, facingToward(hx, hz, sqX, sqZ),
                                 gridOriginX, gridOriginZ, gridSize, step, heights, water,
                                 tiles, mapOriginX, mapOriginZ, mapSize, rng);
                     }
@@ -997,8 +1001,8 @@ public final class SettlementPlanner {
 
         // 4d4. Tier 3-4 street frontage: walk both sides of every grid street and line it with buildings shoulder to
         //      shoulder, offices and shop rows near the centre, apartment blocks further out (§16j). In the Tier 4
-        //      capital the centre is glass towers.
-        if (modern) {
+        //      capital the centre is glass towers. In the kingdom: tenements, shop-houses, guild halls and row houses.
+        if (dense) {
             int cap = tier.maxBuildings();
             int before = lots.size(), tries = 0;
             for (int[] st : gridStreets) {
@@ -1017,6 +1021,13 @@ public final class SettlementPlanner {
                                     : tierNum == 2 && r < 0.45 && roll < 8 ? BuildingType.OFFICE_BLOCK : BuildingType.APARTMENT_BLOCK;
                             townhouse = bt == BuildingType.APARTMENT_BLOCK && roll % 4 != 1;
                         }
+                        else if (kingdom) {
+                            bt = r < 0.34 ? (roll < 4 ? BuildingType.TENEMENT : roll < 7 ? BuildingType.SHOP_HOUSE
+                                            : roll < 8 ? BuildingType.GUILD_HALL : BuildingType.TOWNHOUSE)
+                                    : r < 0.58 ? (roll < 3 ? BuildingType.TENEMENT : roll < 5 ? BuildingType.SHOP_HOUSE
+                                            : roll < 8 ? BuildingType.ROW_HOUSE : BuildingType.TOWNHOUSE)
+                                    : roll < 6 ? BuildingType.ROW_HOUSE : roll < 8 ? BuildingType.TWO_STOREY_HOUSE : BuildingType.TOWNHOUSE;
+                        }
                         else if (tierNum == 4 && r < 0.34) bt = roll < 7 ? BuildingType.SKYSCRAPER : BuildingType.OFFICE_BLOCK;
                         else if (tierNum == 4 && r < 0.55) bt = roll < 3 ? BuildingType.SKYSCRAPER
                                 : (roll < 6 ? BuildingType.OFFICE_BLOCK : BuildingType.SHOP_ROW);
@@ -1026,12 +1037,19 @@ public final class SettlementPlanner {
                             case SKYSCRAPER -> 17 + rng.nextInt(7);
                             case OFFICE_BLOCK -> 11 + rng.nextInt(5);
                             case SHOP_ROW -> 15 + rng.nextInt(3);
+                            case TENEMENT -> 10 + rng.nextInt(4);
+                            case GUILD_HALL -> 17;
+                            case ROW_HOUSE, TOWNHOUSE -> 8 + rng.nextInt(3);
+                            case SHOP_HOUSE, TWO_STOREY_HOUSE -> 9 + rng.nextInt(3);
                             default -> townhouse ? 10 + rng.nextInt(3) : 13 + rng.nextInt(4);
                         };
                         int d = switch (bt) {
                             case SKYSCRAPER -> 17 + rng.nextInt(7);
                             case OFFICE_BLOCK -> 11 + rng.nextInt(4);
                             case SHOP_ROW -> 9 + rng.nextInt(2);
+                            case TENEMENT, ROW_HOUSE -> 10 + rng.nextInt(2);
+                            case GUILD_HALL -> 15;
+                            case SHOP_HOUSE, TOWNHOUSE, TWO_STOREY_HOUSE -> 9;
                             default -> townhouse ? 10 : 11 + rng.nextInt(3);
                         };
                         int off = 4 + (d + 1) / 2;
@@ -1040,16 +1058,20 @@ public final class SettlementPlanner {
                         int cz = st[0] == 0 ? st[1] + side * off : along;
                         Direction face = st[0] == 0 ? (side < 0 ? Direction.SOUTH : Direction.NORTH)
                                 : (side < 0 ? Direction.EAST : Direction.WEST);
-                        String dist = bt == BuildingType.APARTMENT_BLOCK ? "residential" : "main_avenue";
+                        String dist = switch (bt) {
+                            case APARTMENT_BLOCK, ROW_HOUSE, TWO_STOREY_HOUSE -> "residential";
+                            case TENEMENT -> t == st[2] + 4 ? "tenement_corner" : "main_avenue";
+                            default -> "main_avenue";
+                        };
                         SettlementPlan.BuildingLot lot = evaluateAndCommitLot(lots, occupiedBoxes, bt, dist, cx, cz, w, d, face,
                                 gridOriginX, gridOriginZ, gridSize, step, heights, water, tiles, mapOriginX, mapOriginZ, mapSize, rng, false, -1);
                         if (lot == null && bt != BuildingType.SHOP_ROW) {
                             // A narrower block (terraced row houses on steep ground) before giving up on this spot.
-                            int w2 = 11, d2 = 10;
+                            int w2 = kingdom ? 8 : 11, d2 = 10;
                             int off2 = 4 + (d2 + 1) / 2;
                             int cx2 = st[0] == 0 ? t + w2 / 2 : st[1] + side * off2;
                             int cz2 = st[0] == 0 ? st[1] + side * off2 : t + w2 / 2;
-                            lot = evaluateAndCommitLot(lots, occupiedBoxes, BuildingType.APARTMENT_BLOCK, "residential", cx2, cz2, w2, d2, face,
+                            lot = evaluateAndCommitLot(lots, occupiedBoxes, kingdom ? BuildingType.ROW_HOUSE : BuildingType.APARTMENT_BLOCK, "residential", cx2, cz2, w2, d2, face,
                                     gridOriginX, gridOriginZ, gridSize, step, heights, water, tiles, mapOriginX, mapOriginZ, mapSize, rng, false, 10);
                             if (lot != null) w = w2;
                         }
@@ -1237,8 +1259,8 @@ public final class SettlementPlanner {
             int d = 7 + rng.nextInt(3);
             BuildingType fillType = (safety % 3 == 0) ? BuildingType.TWO_STOREY_HOUSE
                     : (safety % 5 == 0 ? BuildingType.TOWNHOUSE : BuildingType.COTTAGE);
-            if (tierNum == 2 && !modern) {
-                // Market towns fill out with half-timber and brick row houses (§16j).
+            if (tierNum >= 2 && !modern) {
+                // Market towns and the kingdom's cities fill out with half-timber and brick row houses (§16j).
                 fillType = (safety % 3 == 0) ? BuildingType.TWO_STOREY_HOUSE : BuildingType.ROW_HOUSE;
                 w = fillType == BuildingType.ROW_HOUSE ? 8 + rng.nextInt(3) : w;
                 d = fillType == BuildingType.ROW_HOUSE ? 10 + rng.nextInt(2) : d;
@@ -1286,7 +1308,7 @@ public final class SettlementPlanner {
 
         // 4m. Tier 3-4 Terraced Hillside Districts: turn sloped lanes into stone stair lanes and paint stone
         //     retaining walls along downhill terrace edges (strictly keeping off doors, footpaths, roads, and water; §15b)
-        if (modern) {
+        if (dense) {
             applyHillsideTerracing(tiles, mapOriginX, mapOriginZ, mapSize, lots, lotRects,
                     gridOriginX, gridOriginZ, gridSize, step, heights, water);
         }
@@ -1374,7 +1396,7 @@ public final class SettlementPlanner {
             if (!lampSpotClear(lx, lz, doorFronts, lotRects, tiles, mapOriginX, mapOriginZ, mapSize)) continue;
             lampSpots.add(new BlockPos(lx, heightAtGrid(lx, lz, gridOriginX, gridOriginZ, gridSize, step, heights), lz));
         }
-        if (modern) {
+        if (dense) {
             // Steady ~14-block lamp spacing along Tier 3-4 main avenues (never in doorways or on paths)
             for (BlockPos rp : roadAnchors) {
                 boolean tooClose = false;
@@ -1414,7 +1436,7 @@ public final class SettlementPlanner {
         // 7b. Tier 3-4 City Entry Stone Arches spanning main avenues & Plaza/Street Props (fountain/statue, post box, bins)
         List<SettlementPlan.StreetArch> streetArches = new ArrayList<>();
         List<SettlementPlan.PlazaProp> plazaProps = new ArrayList<>();
-        if (modern) {
+        if (dense) {
             // Stone arches spanning the main road approaches where they enter the city
             double archMinR = effectiveRadius * 0.56;
             double archMaxR = effectiveRadius * 0.74;
@@ -2070,6 +2092,13 @@ public final class SettlementPlanner {
                             subTargets[i][0], subTargets[i][1], sw, sd, 10, (int) (effectiveRadius * 0.75),
                             gridOriginX, gridOriginZ, gridSize, step, heights, water, tiles, mapOriginX, mapOriginZ, mapSize, rng);
                 }
+                if (sub == null) {
+                    // A square this size only just fits between two streets, so the sparse searches above can miss it.
+                    sub = placeStationAnywhere(lots, occupied, BuildingType.SUBWAY_ENTRANCE, subDistricts[i],
+                            subTargets[i][0], subTargets[i][1], new int[][]{{sw, sd}},
+                            facingToward(subTargets[i][0], subTargets[i][1], sqX, sqZ),
+                            gridOriginX, gridOriginZ, gridSize, step, heights, water, tiles, mapOriginX, mapOriginZ, mapSize, rng);
+                }
                 if (sub == null) ProjectZero.LOGGER.info("Tier {} subway station {} skipped: no {}x{} spot", tierNum, i, sw, sd);
             }
         }
@@ -2195,9 +2224,10 @@ public final class SettlementPlanner {
         }
         // The arena out toward the edge.
         boolean arena = false;
-        for (int k = 0; k < 16 && !arena; k++) {
+        for (int k = 0; k < 32 && !arena; k++) {
             double ang = k * Math.PI / 4 + 0.6;
-            double frac = k < 8 ? 0.55 : 0.4;
+            // The street grid's blocks are smaller than an arena, so it mostly ends up just outside the streets.
+            double frac = k < 8 ? 0.55 : k < 16 ? 0.4 : k < 24 ? 0.94 : 1.04;
             double dx = mainDirX * Math.cos(ang) - mainDirZ * Math.sin(ang);
             double dz = mainDirX * Math.sin(ang) + mainDirZ * Math.cos(ang);
             int ax = sqX + (int) Math.round(dx * effectiveRadius * frac);
@@ -3041,7 +3071,7 @@ public final class SettlementPlanner {
     }
 
     /**
-     * Station fallback: dense rings from the square out to 220 blocks, every facing, slope up to 10, each
+     * Station fallback: dense rings from the square out past the town edge, every facing, slope up to 10, each
      * size in order. Same no-road / no-water / no-overlap rules as any lot; only the slope is relaxed.
      */
     private static @Nullable SettlementPlan.BuildingLot placeStationAnywhere(
@@ -3050,8 +3080,10 @@ public final class SettlementPlanner {
             int gridOriginX, int gridOriginZ, int gridSize, int step, int[] heights, boolean[] water,
             byte[] tiles, int mapOriginX, int mapOriginZ, int mapSize, RandomSource rng) {
         Direction[] all = {facing, facing.getClockWise(), facing.getOpposite(), facing.getCounterClockWise()};
+        // A fixed 220 never left a Tier 4 capital (radius 350 and up), so its station was dropped.
+        int maxR = Math.max(220, (int) (gridSize * step * 0.5 * 1.3));
         for (int[] size : sizes) {
-            for (int r = 0; r <= 220; r += 4) {
+            for (int r = 0; r <= maxR; r += 4) {
                 int steps = r == 0 ? 1 : Math.max(16, r / 3);
                 for (int k = 0; k < steps; k++) {
                     double a = (Math.PI * 2.0 * k) / steps;

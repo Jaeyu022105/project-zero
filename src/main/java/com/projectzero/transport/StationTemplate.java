@@ -45,7 +45,10 @@ public final class StationTemplate {
     public static final String STATION_GRAND = "station_grand";
     /** Commuter station of the second continent's small towns: side platform, one island, electric trains. */
     public static final String STATION_METRO = "station_metro";
-    private static final String[] LIVE_IDS = {HALT_V2, STATION_V2, STATION_TOKYO, STATION_GRAND, STATION_METRO};
+    /** Steam termini of the first continent's kingdom: its Tier 3 cities and its capital (§36c). */
+    public static final String STATION_DUCAL = "station_ducal";
+    public static final String STATION_ROYAL = "station_royal";
+    private static final String[] LIVE_IDS = {HALT_V2, STATION_V2, STATION_TOKYO, STATION_GRAND, STATION_METRO, STATION_DUCAL, STATION_ROYAL};
 
     /** Lot sizes; must match the JSON written by tools/worldgen/stations.py (checked on load). */
     public static final int HALT_OLD_W = 27, HALT_OLD_D = 20;
@@ -172,7 +175,7 @@ public final class StationTemplate {
 
     // ------------------------------------------------------------------ lookup
 
-    /** Template id for a station lot of a civilization tier: old looks below Tier 3, modern from Tier 3. */
+    /** Template id by tier alone: old looks below Tier 3, modern from Tier 3. Towns use {@link #idFor}. */
     public static String idForTier(int tier, boolean fullStation) {
         if (!fullStation) return HALT_V2;
         return switch (tier) {
@@ -182,9 +185,12 @@ public final class StationTemplate {
         };
     }
 
-    /** The second continent's small towns get the one-island commuter station; its cities the same ones as before (§36). */
+    /** The second continent's small towns get the one-island commuter station; its cities the Tokyo-style ones; the kingdom's cities get steam termini (§36). */
     public static String idFor(com.projectzero.worldgen.continent.Continent continent, int tier, boolean fullStation) {
         if (continent == com.projectzero.worldgen.continent.Continent.SECOND && tier < 3) return STATION_METRO;
+        if (continent == com.projectzero.worldgen.continent.Continent.FIRST && tier >= 3 && fullStation) {
+            return tier == 3 ? STATION_DUCAL : STATION_ROYAL;
+        }
         return idForTier(tier, fullStation);
     }
 
@@ -232,7 +238,7 @@ public final class StationTemplate {
     /** The template a lot of this size was planned for, or null for a pre-rework lot. */
     public static @Nullable StationTemplate forLot(boolean fullStation, int w, int d) {
         String[] ids = fullStation
-                ? new String[]{STATION_V2, STATION_TOKYO, STATION_GRAND, STATION_METRO, STATION_OLD, STATION_MODERN}
+                ? new String[]{STATION_V2, STATION_TOKYO, STATION_GRAND, STATION_METRO, STATION_DUCAL, STATION_ROYAL, STATION_OLD, STATION_MODERN}
                 : new String[]{HALT_V2, STATION_METRO, HALT_OLD};
         for (String base : ids) {
             for (String id : new String[]{base, base + LONG_SUFFIX, base + LINE_SUFFIX}) {

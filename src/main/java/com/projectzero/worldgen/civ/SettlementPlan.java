@@ -230,6 +230,11 @@ public final class SettlementPlan {
     public final int continent;
     public final boolean modern;
 
+    /** Real streets with a kerb and step slabs: every modern town and the kingdom's cities. Smaller towns have dirt roads. */
+    public boolean paved() {
+        return modern || tier >= 3;
+    }
+
     public SettlementPlan(
             long seed, int tier, String tierId, String paletteId,
             BlockPos squareCenter, int plannedRadius,

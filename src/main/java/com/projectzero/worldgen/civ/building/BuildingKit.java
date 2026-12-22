@@ -101,6 +101,9 @@ public final class BuildingKit {
         public final BiomeCivPalette pal;
         public final @Nullable BoundingBox clip;
         public final RandomSource rng;
+        /** For picks made only for blocks inside this chunk's piece. Drawing those from {@link #rng} moved every later
+         *  choice, so one house came out with two roofs and two wall colours across a chunk border. */
+        final RandomSource blockRng;
         public final int flags;
         public final LotMarkers markers;
         /** Older-style buildings: a plain pane right beside a door is filled in (shopfronts keep theirs). */
@@ -113,6 +116,7 @@ public final class BuildingKit {
             this.pal = pal;
             this.clip = clip;
             this.rng = rng;
+            this.blockRng = RandomSource.create(lot.variantSeed() ^ 0x51AB1E5EEDL);
             // Chunk pieces: no shape updates, as in a WorldGenRegion (a bed half placed before its other half in the
             // next chunk was dropped by its own shape update when the audit built on a live level).
             this.flags = clip == null ? Block.UPDATE_ALL : Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE;
@@ -538,7 +542,7 @@ public final class BuildingKit {
                     BlockPos down = base.offset(0, dy, 0);
                     if (ctx.clip != null && !ctx.clip.isInside(down)) continue;
                     BlockState fill = edge
-                            ? (dy == -1 ? ctx.pal.foundationAlt() : ctx.pal.foundation(ctx.rng))
+                            ? (dy == -1 ? ctx.pal.foundationAlt() : ctx.pal.foundation(ctx.blockRng))
                             : (dy >= -2 ? ctx.pal.foundationMain() : Blocks.COBBLESTONE.defaultBlockState());
                     ctx.setWorld(down, fill);
                 }
@@ -659,7 +663,7 @@ public final class BuildingKit {
                     if (ctx.clip != null && !ctx.clip.isInside(up)) continue;
                     BlockState st = ctx.level.getBlockState(up);
                     if (st.is(Blocks.DIRT) || st.is(Blocks.GRASS_BLOCK) || st.is(Blocks.COARSE_DIRT) || st.is(Blocks.STONE)) {
-                        ctx.setWorld(up, ly == 1 ? ctx.pal.retainingWall() : ctx.pal.foundation(ctx.rng));
+                        ctx.setWorld(up, ly == 1 ? ctx.pal.retainingWall() : ctx.pal.foundation(ctx.blockRng));
                     }
                 }
                 // Fill tiny 1-block gap right outside door/apron so stairs connect cleanly to soil

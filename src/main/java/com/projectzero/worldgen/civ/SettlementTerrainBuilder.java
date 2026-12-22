@@ -104,7 +104,7 @@ public final class SettlementTerrainBuilder {
         placePlantedTrees(level, plan, pal, clip, flags);
 
         // 1d. Railings on harbour walls, terrace walls and street edges above a drop (Tier 3-4, §34).
-        if (plan.modern) {
+        if (plan.paved()) {
             for (int wz = minZ; wz <= maxZ; wz++) for (int wx = minX; wx <= maxX; wx++) placeRailing(level, plan, wx, wz, clip, flags);
         }
 
@@ -202,12 +202,14 @@ public final class SettlementTerrainBuilder {
 
         // Tier 3-4 streets (§16j mid-century city): asphalt carriageway with a dashed centre line, raised paving
         // along the kerb edge; lanes are plain asphalt. Slopes step with asphalt slabs instead of full blocks.
-        if (plan.modern && !approachFade) {
+        if (plan.paved() && !approachFade) {
             if (isBroadWater(level, wx, wz)) return; // the street stops at the harbour wall, not on the seabed
             boolean kerbEdge = mainRoad && isMainRoadKerbEdge(plan, wx, wz);
             BlockState citySurface;
             if (kerbEdge) {
-                citySurface = ModCity.PAVING_SLABS.get().defaultBlockState();
+                citySurface = (plan.modern ? ModCity.PAVING_SLABS.get() : Blocks.POLISHED_ANDESITE).defaultBlockState();
+            } else if (!plan.modern) {
+                citySurface = setts(rng); // the kingdom's streets: worn stone setts (§36c)
             } else {
                 Direction.Axis line = mainRoad ? centreLineAxis(plan, wx, wz) : null;
                 citySurface = line != null
@@ -218,7 +220,7 @@ public final class SettlementTerrainBuilder {
             fillUnder(level, clip, wx, y, wz, Blocks.COBBLESTONE.defaultBlockState(), flags);
             clearRoadHeadroom(level, clip, wx, y, wz, 5, flags);
             if (kerbEdge && !nearCrossingOrDoor(plan, wx, wz)) {
-                set(level, clip, wx, y + 1, wz, ModCity.PAVING_SLAB.get().defaultBlockState()
+                set(level, clip, wx, y + 1, wz, (plan.modern ? ModCity.PAVING_SLAB.get() : Blocks.POLISHED_ANDESITE_SLAB).defaultBlockState()
                         .setValue(SlabBlock.TYPE, SlabType.BOTTOM), flags);
             } else if (!kerbEdge) {
                 Direction[] dirs = {Direction.NORTH, Direction.SOUTH, Direction.EAST, Direction.WEST};
@@ -229,7 +231,7 @@ public final class SettlementTerrainBuilder {
                     if (nt == SettlementPlan.TILE_MAIN_ROAD || nt == SettlementPlan.TILE_LANE || nt == SettlementPlan.TILE_SQUARE) {
                         int ny = plan.heightAt(nx, nz);
                         if (ny == y + 1) {
-                            set(level, clip, wx, y + 1, wz, ModCity.ASPHALT_SLAB.get().defaultBlockState()
+                            set(level, clip, wx, y + 1, wz, (plan.modern ? ModCity.ASPHALT_SLAB.get() : Blocks.STONE_BRICK_SLAB).defaultBlockState()
                                     .setValue(SlabBlock.TYPE, SlabType.BOTTOM), flags);
                             break;
                         }
@@ -277,14 +279,14 @@ public final class SettlementTerrainBuilder {
         int y = Math.floorDiv(half, 2);
         int natY = findNaturalGroundY(level, wx, wz, plan.heightAt(wx, wz));
         RandomSource rng = RandomSource.create(plan.seed ^ ((long) wx * 341873128712L) ^ ((long) wz * 132897987541L));
-        boolean city = plan.modern;
+        boolean city = plan.paved();
         BlockState surface = plan.tileAt(wx, wz) == SettlementPlan.TILE_CRAFT_SQUARE ? pal.plazaStone(rng)
-                : city ? ModCity.ASPHALT.get().defaultBlockState() : pal.roadBlock(rng, mainRoad);
+                : !city ? pal.roadBlock(rng, mainRoad) : plan.modern ? ModCity.ASPHALT.get().defaultBlockState() : setts(rng);
         set(level, clip, wx, y, wz, surface, flags);
         fillUnder(level, clip, wx, y, wz, (city ? Blocks.COBBLESTONE : Blocks.DIRT).defaultBlockState(), flags);
         clearRoadHeadroom(level, clip, wx, y, wz, Math.max(4, natY - y + 3), flags);
         if (Math.floorMod(half, 2) == 1) {
-            set(level, clip, wx, y + 1, wz, (city ? ModCity.ASPHALT_SLAB.get() : pal.slabStepBlock()).defaultBlockState()
+            set(level, clip, wx, y + 1, wz, (plan.modern ? ModCity.ASPHALT_SLAB.get() : pal.slabStepBlock()).defaultBlockState()
                     .setValue(SlabBlock.TYPE, SlabType.BOTTOM), flags);
         }
         return true;
@@ -869,6 +871,13 @@ public final class SettlementTerrainBuilder {
         }
     }
 
+    /** One stone of a kingdom city's street. */
+    private static BlockState setts(RandomSource rng) {
+        int roll = rng.nextInt(10);
+        return (roll < 5 ? Blocks.STONE_BRICKS : roll < 8 ? Blocks.ANDESITE : roll < 9 ? Blocks.CRACKED_STONE_BRICKS
+                : Blocks.COBBLESTONE).defaultBlockState();
+    }
+
     private static void buildStreetLamp(LevelAccessor level, SettlementPlan plan, BiomeCivPalette pal, BlockPos pos,
                                         @Nullable BoundingBox clip, int flags) {
         int tier = plan.tier;
@@ -902,8 +911,8 @@ public final class SettlementTerrainBuilder {
             }
             return;
         }
-        if (tier == 2) {
-            // Tier 2 iron lamp post (§16j): a stone foot, a dark iron column and a lantern on a cap.
+        if (tier >= 2) {
+            // Tier 2 and kingdom city iron lamp post (§16j): a stone foot, a dark iron column and a lantern on a cap.
             set(level, clip, ox, oy + 1, oz, Blocks.POLISHED_BLACKSTONE_WALL.defaultBlockState(), flags);
             set(level, clip, ox, oy + 2, oz, Blocks.IRON_BARS.defaultBlockState(), flags);
             set(level, clip, ox, oy + 3, oz, Blocks.IRON_BARS.defaultBlockState(), flags);

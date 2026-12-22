@@ -21,6 +21,7 @@ import java.util.*;
  *
  * Args: tier seed out.txt [cx cz radius]   (cx cz default to the busiest stretch of promenade)
  * -Dcontinent=2 builds the second continent's town of that tier.
+ * -Dfocus=keep centres the square on the first building of that type (BuildingType id).
  * -Dsteep=true raises the land straight out of the water.
  */
 public final class CityDump {
@@ -28,6 +29,7 @@ public final class CityDump {
     static final Map<Block, String> modName = new IdentityHashMap<>();
     static long seed;
     static final boolean STEEP = Boolean.getBoolean("steep");
+    static final String FOCUS = System.getProperty("focus", "");
     static final Continent CONTINENT = Continent.byNumber(Integer.getInteger("continent", 1));
 
     /** Shore along z = -60 with a wavy edge, land rising to the south in soft terraces. */
@@ -126,6 +128,11 @@ public final class CityDump {
                 hits.merge(((long) (x >> 5) << 32) ^ ((z >> 5) & 0xffffffffL), 1, Integer::sum);
             long k = hits.isEmpty() ? 0 : Collections.max(hits.entrySet(), Map.Entry.comparingByValue()).getKey();
             cx = (int) (k >> 32) * 32 + 16; cz = (int) k * 32 + 16;
+        }
+        for (var lot : plan.lots) if (lot.type().id().equals(FOCUS)) {
+            cx = lot.centerX(); cz = lot.centerZ();
+            System.err.println("focus " + FOCUS + " at " + cx + " " + lot.floorY() + " " + cz + " facing " + lot.facing());
+            break;
         }
         ThreadLocal<java.util.function.IntBinaryOperator> ground = (ThreadLocal<java.util.function.IntBinaryOperator>) field(BuildingKit.class, "AUDIT_GROUND").get(null);
         ground.set((x, z) -> floor(x, z));
