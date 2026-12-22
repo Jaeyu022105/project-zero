@@ -230,6 +230,7 @@ public final class MythEvents {
         // Lumenhoof hurt: cancel damage, vanish, curse attacker for 3 days, drop all factions 1 band.
         if (victim instanceof LumenhoofEntity lumenhoof) {
             event.setCanceled(true);
+            if (attacker == null) return;   // a cactus or a fall doesn't scare it off; only being attacked does
             if (attacker instanceof ServerPlayer sp) {
                 sp.addEffect(new MobEffectInstance(
                         MythEffects.LUMEN_CURSE.getHolder().orElseThrow(),

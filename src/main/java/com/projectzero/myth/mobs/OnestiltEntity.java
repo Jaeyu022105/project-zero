@@ -165,14 +165,11 @@ public class OnestiltEntity extends WaveHostile {
                 for (int dy = -2; dy <= 3; dy++) {
                     BlockPos p = origin.offset(dx, dy, dz);
                     BlockState state = sl.getBlockState(p);
-                    if (isBurnablePlant(state)) {
-                        BlockPos above = p.above();
-                        if (sl.isEmptyBlock(above)) {
-                            sl.setBlock(above, Blocks.FIRE.defaultBlockState(), 3);
-                        } else if (state.is(Blocks.SHORT_GRASS) || state.is(Blocks.TALL_GRASS)
-                                || state.is(Blocks.FERN) || state.is(Blocks.LARGE_FERN)) {
-                            sl.setBlock(p, Blocks.FIRE.defaultBlockState(), 3);
-                        }
+                    if (!isBurnablePlant(state) || !safeToBurn(sl, p)) continue;
+                    if (state.is(Blocks.GRASS_BLOCK)) {
+                        if (sl.isEmptyBlock(p.above())) sl.setBlock(p.above(), Blocks.FIRE.defaultBlockState(), 3);
+                    } else {
+                        sl.setBlock(p, Blocks.FIRE.defaultBlockState(), 3);   // the plant burns away
                     }
                 }
             }
@@ -186,8 +183,23 @@ public class OnestiltEntity extends WaveHostile {
                 || state.is(Blocks.SHORT_GRASS)
                 || state.is(Blocks.TALL_GRASS)
                 || state.is(Blocks.FERN)
-                || state.is(Blocks.LARGE_FERN)
-                || state.is(BlockTags.LEAVES);
+                || state.is(Blocks.LARGE_FERN);
+    }
+
+    /**
+     * Grass fires only (§33e: "no block loss beyond grass and leaves"). Vanilla fire spreads to anything flammable,
+     * so a spot is skipped inside a town and wherever a flammable block that isn't grass sits within 3 blocks
+     * (logs, planks, leaves, wool, hay...). Leaves are never lit for the same reason: they touch the trunk
+     * (Claude 2026-12-22 review).
+     */
+    private static boolean safeToBurn(ServerLevel sl, BlockPos p) {
+        if (!com.projectzero.myth.MythSpawns.isOutsideTown(sl, p)) return false;
+        for (BlockPos q : BlockPos.betweenClosed(p.offset(-3, -1, -3), p.offset(3, 3, 3))) {
+            BlockState s = sl.getBlockState(q);
+            if (s.isAir() || isBurnablePlant(s)) continue;
+            if (s.ignitedByLava() || s.is(BlockTags.LEAVES)) return false;
+        }
+        return true;
     }
 
     @Override

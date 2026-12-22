@@ -110,7 +110,8 @@ public class SnatchwingEntity extends WaveFlyer {
             if (!level.isLoaded(new BlockPos(x, around.getY(), z))) continue;
             int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
             BlockPos p = new BlockPos(x, y, z);
-            if (level.getBlockState(p.below()).isSolid() && y > bestY) {
+            if (level.getBlockState(p.below()).isSolid() && y > bestY
+                    && com.projectzero.myth.MythSpawns.isOutsideTown(level, p)) {   // never on a town roof
                 bestY = y;
                 best = p;
             }

@@ -1319,6 +1319,12 @@ def main():
     if "--only" in sys.argv:
         only = set(sys.argv[sys.argv.index("--only") + 1].split(","))
     TEX.mkdir(parents=True, exist_ok=True)
+    # The §33e land and sky myth beasts live in their own file and join the list here, after every older mob,
+    # so the older mobs keep their paint seeds.
+    sys.modules.setdefault("wave", sys.modules[__name__])
+    import myth_beasts
+    if myth_beasts.MOBS[0] not in MOBS:
+        MOBS.extend(myth_beasts.MOBS)
     entries = []
     for i, (mid, build, (tw, th), rift, scale, cy) in enumerate(MOBS):
         root = build()
