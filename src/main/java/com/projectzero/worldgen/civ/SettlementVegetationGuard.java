@@ -53,6 +53,8 @@ public final class SettlementVegetationGuard {
     private static final int LOT_CLEAR_HEIGHT = 36;
     /** Leaves searched when checking that a crown still hangs from a log. */
     private static final int MAX_ATTACH_SEARCH = 900;
+    /** Height from which a log cluster outside the buildings is always a natural trunk, never a post. */
+    private static final int TALL_TRUNK = 14;
     /** Largest leafless log cluster a live build treats as a stump or fallen log. */
     private static final int MAX_STUMP_LOGS = 80;
     /** Largest huge mushroom (stem + cap blocks) removed as one piece. */
@@ -166,7 +168,8 @@ public final class SettlementVegetationGuard {
         // leaves to an older cleanup). Built logs always rest on something, so only unsupported clusters go.
         for (int wz = minZ; wz <= maxZ; wz++) {
             for (int wx = minX; wx <= maxX; wx++) {
-                if (!isProtected(plan, margins, wx, wz) || !ctx.walkable(wx, wz)) continue;
+                if (!isProtected(plan, margins, wx, wz)) continue;
+                boolean walkable = ctx.walkable(wx, wz);
                 int ground = plan.heightAt(wx, wz);
                 int y0 = Math.max(levelMin, ground - BELOW_GROUND);
                 int y1 = Math.min(levelMax, ground + ABOVE_GROUND);
@@ -174,7 +177,9 @@ public final class SettlementVegetationGuard {
                     m.set(wx, y, wz);
                     if (!canTouch.test(m)) break;
                     BlockState st = level.getBlockState(m);
-                    if (!st.is(BlockTags.LOGS) || ctx.visitedFloating.contains(m.asLong())) continue;
+                    if (!st.is(BlockTags.LOGS)) continue;
+                    if (!ctx.visitedHanging.contains(m.asLong()) && ctx.removeHanging(m.immutable())) continue;
+                    if (!walkable || ctx.visitedFloating.contains(m.asLong())) continue;
                     ctx.removeFloating(m.immutable());
                 }
             }
@@ -289,6 +294,7 @@ public final class SettlementVegetationGuard {
         final boolean beforeBuild;
         final Set<Long> visitedLogs = new HashSet<>();
         final Set<Long> visitedFloating = new HashSet<>();
+        final Set<Long> visitedHanging = new HashSet<>();
         int removed;
         int deferred;
 
@@ -379,14 +385,18 @@ public final class SettlementVegetationGuard {
             boolean leaves = false;
             boolean keep = false;
             boolean incomplete = false;
+            boolean paved = false;
+            int low = start.getY(), high = start.getY();
             BlockPos.MutableBlockPos n = new BlockPos.MutableBlockPos();
 
             while (!queue.isEmpty()) {
                 BlockPos p = queue.poll();
                 logs.add(p);
+                low = Math.min(low, p.getY());
+                high = Math.max(high, p.getY());
                 if (logs.size() > MAX_TREE_LOGS) return; // Not a tree (or far too big to judge): leave it.
                 if (plan.isTownTreeTrunk(p.getX(), p.getZ())) keep = true;
-                if (!beforeBuild && standsOnBuilt(level, p)) keep = true; // A post on paving or a foundation.
+                if (!beforeBuild && standsOnBuilt(level, p)) paved = true; // A post on paving or a foundation.
 
                 for (int dy = -1; dy <= 1; dy++) {
                     for (int dz = -1; dz <= 1; dz++) {
@@ -406,9 +416,12 @@ public final class SettlementVegetationGuard {
                     }
                 }
             }
+            // Nothing built outside a house is this tall: it is a trunk, even with a root on the paving or its leaves gone.
+            boolean trunk = high - low >= TALL_TRUNK;
+            if (paved && !trunk) keep = true;
             // A leafless cluster is usually a built post, so it stays, except on a live build, where nothing of the town
             // stands yet: there it is a stump or a fallen log, and it would end up as a pillar in a street.
-            if (keep || (!leaves && !fromLeaves && !(beforeBuild && logs.size() <= MAX_STUMP_LOGS))) return;
+            if (keep || (!leaves && !fromLeaves && !trunk && !(beforeBuild && logs.size() <= MAX_STUMP_LOGS))) return;
             if (incomplete) { deferred++; return; } // Never cut a tree in half at an unloaded chunk.
 
             for (BlockPos p : logs) {
@@ -518,6 +531,49 @@ public final class SettlementVegetationGuard {
                 }
             }
             removed += count;
+        }
+
+        /**
+         * Removes the top of a tall trunk whose lower part a house replaced: a log cluster that touches nothing but air,
+         * leaves and plants on any side. Unlike {@link #removeFloating} this also looks over buildings, where it is safe
+         * because a built log always touches some other block.
+         */
+        boolean removeHanging(BlockPos start) {
+            List<BlockPos> logs = new ArrayList<>();
+            ArrayDeque<BlockPos> queue = new ArrayDeque<>();
+            queue.add(start);
+            visitedHanging.add(start.asLong());
+            Set<Long> own = new HashSet<>();
+            own.add(start.asLong());
+            boolean held = false;
+            boolean incomplete = false;
+            BlockPos.MutableBlockPos n = new BlockPos.MutableBlockPos();
+            while (!queue.isEmpty()) {
+                BlockPos p = queue.poll();
+                logs.add(p);
+                if (logs.size() > 400 || plan.isTownTreeTrunk(p.getX(), p.getZ())) return false;
+                for (int dy = -1; dy <= 1; dy++) for (int dz = -1; dz <= 1; dz++) for (int dx = -1; dx <= 1; dx++) {
+                    if (dx == 0 && dy == 0 && dz == 0) continue;
+                    n.set(p.getX() + dx, p.getY() + dy, p.getZ() + dz);
+                    if (!canTouch.test(n)) { incomplete = true; continue; }
+                    BlockState st = level.getBlockState(n);
+                    if (st.is(BlockTags.LOGS)) {
+                        if (own.contains(n.asLong())) continue;
+                        // Part of a cluster an earlier search gave up on: this is the rest of it, so it stays too.
+                        if (!visitedHanging.add(n.asLong())) { held = true; continue; }
+                        own.add(n.asLong());
+                        queue.add(n.immutable());
+                    } else if (Math.abs(dx) + Math.abs(dy) + Math.abs(dz) == 1 && !st.canBeReplaced()
+                            && !(st.getBlock() instanceof LeavesBlock) && !(dy == 1 && st.is(BlockTags.WOODEN_FENCES))) {
+                        held = true;
+                    }
+                }
+            }
+            if (held) return false;
+            if (incomplete) { deferred++; return false; }
+            for (BlockPos p : logs) level.setBlock(p, Blocks.AIR.defaultBlockState(), flags);
+            removed += logs.size() + removeTwigs(logs) + removeCanopy(logs);
+            return true;
         }
 
         /** Removes a cluster of logs that rests on nothing solid (and is not one of the town's own). */
