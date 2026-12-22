@@ -167,6 +167,19 @@ public final class CityDump {
                 try { BuildingRecipes.build(lvl, lot, pal, box); } catch (Throwable t) { fails.merge(lot.type() + " " + root(t), 1, Integer::sum); }
             }
         }
+        if ("park".equals(WALK_CHECK)) {
+            SettlementPlan.BuildingLot park = plan.firstLotOf(BuildingType.LOTUS_PARK);
+            if (park == null) {
+                System.err.println("tier " + tier + ", seed " + seed + ", park=NONE, failures " + fails);
+                System.exit(3);
+            }
+            BoundingBox wb = park.worldBounds();
+            buildRect(lvl, plan, pal, fails, wb.minX() - 24, wb.minZ() - 24, wb.maxX() + 24, wb.maxZ() + 24);
+            boolean ok = checkLotusPark(plan, park);
+            System.err.println("tier " + tier + ", seed " + seed + ", parkWalk=" + (ok ? "PASS" : "FAIL") + ", failures " + fails);
+            if (!ok || !fails.isEmpty()) System.exit(2);
+            System.exit(0);
+        }
         if ("skywalk".equals(WALK_CHECK)) {
             BlockPos lookout = SkywalkPlanner.lookoutCenter(plan);
             BlockPos swStart = SkywalkPlanner.startStreetPos(plan);
@@ -335,6 +348,51 @@ public final class CityDump {
             }
         }
         return plan.squareCenter;
+    }
+
+    static boolean checkLotusPark(SettlementPlan plan, SettlementPlan.BuildingLot park) {
+        int w = park.width(), d = park.depth(), cx = w / 2;
+        BlockPos doorOut = park.toWorld(cx, 0, -1);
+        BlockPos pavilion = park.toWorld(cx, 1, 13);
+        // Find the nearest street tile connected to the park's front footpath.
+        BlockPos street = doorOut;
+        int bestD = Integer.MAX_VALUE;
+        for (int dz = -24; dz <= 24; dz++) for (int dx = -24; dx <= 24; dx++) {
+            int tx = doorOut.getX() + dx, tz = doorOut.getZ() + dz;
+            byte t = plan.tileAt(tx, tz);
+            if (t == SettlementPlan.TILE_MAIN_ROAD || t == SettlementPlan.TILE_LANE || t == SettlementPlan.TILE_SQUARE) {
+                int dd = Math.abs(dx) + Math.abs(dz);
+                if (dd < bestD) { bestD = dd; street = new BlockPos(tx, plan.heightAt(tx, tz), tz); }
+            }
+        }
+        Set<Long> fromStreet = reachableNoJump(street.getX(), street.getZ(), street.getY() + 1.0, 48);
+        boolean toPavilion = fromStreet.contains(BlockPos.asLong(pavilion.getX(), 0, pavilion.getZ()));
+        Set<Long> fromPav = reachableNoJump(pavilion.getX(), pavilion.getZ(), pavilion.getY() + 1.0, 48);
+        boolean toStreet = fromPav.contains(BlockPos.asLong(street.getX(), 0, street.getZ()));
+
+        // Watertightness check: no pond water block touches air at its side or below it.
+        int waterBlocks = 0, leaks = 0, lotusPads = 0, lamps = 0;
+        for (int lx = 0; lx < w; lx++) for (int lz = 0; lz < d; lz++) {
+            BlockPos lp = park.toWorld(lx, 1, lz);
+            BlockState above = get(lp);
+            if (above.is(com.projectzero.registry.ModNature.LOTUS_PAD.get())
+                    || above.is(com.projectzero.registry.ModNature.FLOWERING_LOTUS.get())) lotusPads++;
+            if (get(park.toWorld(lx, 5, lz)).is(com.projectzero.registry.ModStreetscape.PROMENADE_LANTERN.get())) lamps++;
+            BlockPos wp = park.toWorld(lx, 0, lz);
+            if (!get(wp).is(Blocks.WATER)) continue;
+            waterBlocks++;
+            BlockPos below = wp.below();
+            if (get(below).isAir()) { leaks++; System.err.println("LEAK below water at " + wp.toShortString()); }
+            for (Direction dir : Direction.Plane.HORIZONTAL) {
+                BlockPos side = wp.relative(dir);
+                if (get(side).isAir()) { leaks++; System.err.println("LEAK side " + dir + " at " + wp.toShortString()); }
+            }
+        }
+        System.err.println("park at " + park.centerX() + "," + park.floorY() + "," + park.centerZ()
+                + " street=" + street.toShortString() + " pav=" + pavilion.toShortString()
+                + " street->pav=" + toPavilion + " pav->street=" + toStreet
+                + " water=" + waterBlocks + " leaks=" + leaks + " lotus=" + lotusPads + " lanterns=" + lamps);
+        return toPavilion && toStreet && waterBlocks > 0 && leaks == 0 && lotusPads > 0 && lamps >= 4;
     }
 
     static boolean checkSkywalkWalk(SettlementPlan plan, BlockPos swStart, BlockPos lookout) {

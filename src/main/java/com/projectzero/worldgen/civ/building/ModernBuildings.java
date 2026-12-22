@@ -1,7 +1,9 @@
 package com.projectzero.worldgen.civ.building;
 
 import com.projectzero.registry.ModCity;
+import com.projectzero.registry.ModNature;
 import com.projectzero.registry.ModStreetscape;
+import com.projectzero.city.PromenadeLampPostBlock;
 import com.projectzero.worldgen.civ.SettlementPlan;
 import com.projectzero.city.FacingPropBlock;
 import com.projectzero.city.VendingMachineBlock;
@@ -12,6 +14,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.CrossCollisionBlock;
 import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
+import net.minecraft.world.level.block.PipeBlock;
 import net.minecraft.world.level.block.SlabBlock;
 import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.state.BlockState;
@@ -456,60 +459,142 @@ public final class ModernBuildings {
         flatRoof(ctx, 0, 1, w - 1, d - 1, storeys * h, f);
     }
 
-    /** A small walled pond, island pavilion and guarded boardwalk for Tier 3–4 parks (§34g). */
+    /** A watertight walled pond, island pavilion, guarded boardwalk, bank trees and paved loop (§34g). */
     static void lotusPark(BuildingKit.BuildCtx ctx) {
         int w = ctx.lot.width(), d = ctx.lot.depth(), cx = w / 2;
-        BuildingKit.prepareLotFoundation(ctx, 0, 0, w - 1, d - 1, 9);
+        BuildingKit.prepareLotFoundation(ctx, 0, 0, w - 1, d - 1, 10);
+        BlockState grass = Blocks.GRASS_BLOCK.defaultBlockState();
+        BlockState paving = ModCity.PAVING_SLABS.get().defaultBlockState();
         BlockState stone = Blocks.STONE_BRICKS.defaultBlockState();
+        BlockState stoneSlab = Blocks.STONE_BRICK_SLAB.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.BOTTOM);
         BlockState board = ModStreetscape.BOARDWALK_PLANKS.get().defaultBlockState();
-        BlockState rail = ModStreetscape.BOARDWALK_RAILING.get().defaultBlockState();
+        BlockState boardSlab = ModStreetscape.BOARDWALK_SLAB.get().defaultBlockState().setValue(SlabBlock.TYPE, SlabType.BOTTOM);
+        BlockState postLog = Blocks.DARK_OAK_LOG.defaultBlockState();
 
-        // A two-block rim and a continuous stone bed keep the one-block pond watertight.
-        int pondX0 = 2, pondX1 = w - 3, pondZ0 = 7, pondZ1 = d - 3;
+        // Park lawn base across the whole lot.
+        for (int x = 0; x < w; x++) for (int z = 0; z < d; z++) ctx.set(x, 0, z, grass);
+
+        // Paved entry apron (meets doorOutsideLocal flush) and perimeter loop path round the pond.
+        for (int x = cx - 2; x <= cx + 2; x++) for (int z = 0; z <= 4; z++) ctx.set(x, 0, z, paving);
+        for (int x = 3; x <= w - 4; x++) {
+            for (int z = 3; z <= 4; z++) ctx.set(x, 0, z, paving);
+            for (int z = d - 4; z <= d - 3; z++) ctx.set(x, 0, z, paving);
+        }
+        for (int z = 3; z <= d - 3; z++) {
+            for (int x = 3; x <= 4; x++) ctx.set(x, 0, z, paving);
+            for (int x = w - 5; x <= w - 4; x++) ctx.set(x, 0, z, paving);
+        }
+
+        // Watertight pond: continuous stone bed at y=-2..-1, stone rim at y=0 all the way round (keeping water in).
+        int pondX0 = 5, pondX1 = w - 6, pondZ0 = 6, pondZ1 = d - 5;
         for (int x = pondX0; x <= pondX1; x++) for (int z = pondZ0; z <= pondZ1; z++) {
-            ctx.set(x, 0, z, stone);
+            ctx.set(x, -2, z, stone);
+            ctx.set(x, -1, z, stone);
             boolean rim = x == pondX0 || x == pondX1 || z == pondZ0 || z == pondZ1;
             if (rim) {
-                ctx.set(x, 1, z, stone);
-                ctx.set(x, 2, z, stone);
+                ctx.set(x, 0, z, stone);
+                // Keep the rim open where the boardwalk and its curbs cross at z = pondZ0.
+                boolean atCrossing = z == pondZ0 && x >= cx - 2 && x <= cx + 2;
+                if (!atCrossing) ctx.set(x, 1, z, stoneSlab);
             } else {
-                ctx.set(x, 1, z, Blocks.WATER.defaultBlockState());
+                ctx.set(x, 0, z, Blocks.WATER.defaultBlockState());
+                ctx.set(x, 1, z, Blocks.AIR.defaultBlockState());
                 ctx.set(x, 2, z, Blocks.AIR.defaultBlockState());
             }
         }
-        // Sparse lily pads are the temporary lotus stand-in until Claude supplies the flower art.
-        // TODO(claude-art): add original lotus flowers and a park-specific lily pad texture.
-        for (int x = pondX0 + 2; x < pondX1 - 1; x += 5) {
-            for (int z = pondZ0 + 2; z < pondZ1 - 1; z += 4) {
-                if ((pick(ctx, 34 + x * 7 + z, 3)) == 0 && !(Math.abs(x - cx) <= 4 && z >= 10 && z <= 16)) {
-                    ctx.set(x, 2, z, Blocks.LILY_PAD.defaultBlockState());
+
+        // Half-step rise from the paved path (y=0 -> top 1.0) onto the boardwalk (y=1 -> top 2.0).
+        for (int x = cx - 1; x <= cx + 1; x++) {
+            ctx.set(x, 0, 5, paving);
+            ctx.set(x, 1, 5, boardSlab);
+        }
+        // Three-wide boardwalk crossing the open rim (z=6) and water (z=7..9) to the island pavilion (z=10).
+        for (int z = 6; z <= 9; z++) {
+            for (int x = cx - 2; x <= cx + 2; x++) {
+                ctx.set(x, 1, z, board);
+            }
+        }
+
+        // 7x7 island pavilion deck, corner posts grounded into the pond floor, and jade hip roof.
+        int px0 = cx - 3, px1 = cx + 3, pz0 = 10, pz1 = 16;
+        for (int x = px0; x <= px1; x++) for (int z = pz0; z <= pz1; z++) ctx.set(x, 1, z, board);
+        for (int x : new int[]{px0, px1}) for (int z : new int[]{pz0, pz1}) {
+            for (int y = -1; y <= 5; y++) ctx.set(x, y, z, postLog);
+        }
+        tiledHipRoof(ctx, px0, pz0, px1, pz1, 5, ModStreetscape.JADE_ROOF);
+
+        // Deterministic railings on both sides of the boardwalk over water and round the pavilion (except entrance).
+        java.util.Set<Long> railSet = new java.util.HashSet<>();
+        java.util.Set<Long> postSet = new java.util.HashSet<>();
+        for (int z = 6; z <= 9; z++) {
+            railSet.add(packXZ(cx - 2, z));
+            railSet.add(packXZ(cx + 2, z));
+        }
+        for (int x : new int[]{px0, px1}) for (int z : new int[]{pz0, pz1}) postSet.add(packXZ(x, z));
+        for (int x = px0; x <= px1; x++) {
+            if (!(x >= cx - 1 && x <= cx + 1) && !postSet.contains(packXZ(x, pz0))) railSet.add(packXZ(x, pz0));
+            if (!postSet.contains(packXZ(x, pz1))) railSet.add(packXZ(x, pz1));
+        }
+        for (int z = pz0 + 1; z < pz1; z++) {
+            railSet.add(packXZ(px0, z));
+            railSet.add(packXZ(px1, z));
+        }
+        BlockState railBase = ModStreetscape.BOARDWALK_RAILING.get().defaultBlockState();
+        for (long key : railSet) {
+            int rx = (int) (key >> 32), rz = (int) key;
+            BlockState rail = railBase;
+            for (Direction localDir : Direction.Plane.HORIZONTAL) {
+                long nk = packXZ(rx + localDir.getStepX(), rz + localDir.getStepZ());
+                if (railSet.contains(nk) || postSet.contains(nk)) {
+                    rail = rail.setValue(PipeBlock.PROPERTY_BY_DIRECTION.get(ctx.worldDir(localDir)), true);
+                }
+            }
+            ctx.set(rx, 2, rz, rail);
+        }
+
+        // Mod lotus pads and flowering lotuses floating over open pond water.
+        for (int x = pondX0 + 1; x <= pondX1 - 1; x += 2) {
+            for (int z = pondZ0 + 1; z <= pondZ1 - 1; z += 2) {
+                if (x >= cx - 2 && x <= cx + 2 && z <= 9) continue;
+                if (x >= px0 && x <= px1 && z >= pz0 && z <= pz1) continue;
+                int roll = pick(ctx, 34 + x * 13 + z * 7, 5);
+                if (roll == 0) ctx.set(x, 1, z, ModNature.LOTUS_PAD.get().defaultBlockState());
+                else if (roll == 1 && pick(ctx, 97 + x * 5 + z * 11, 3) == 0) {
+                    ctx.set(x, 1, z, ModNature.FLOWERING_LOTUS.get().defaultBlockState());
                 }
             }
         }
 
-        // Three-wide access walk, with a 7×7 island deck for the pavilion.
-        for (int z = 0; z <= 10; z++) {
-            for (int x = cx - 1; x <= cx + 1; x++) ctx.set(x, 1, z, board);
-            if (z < 7) {
-                ctx.set(cx - 2, 1, z, rail);
-                ctx.set(cx + 2, 1, z, rail);
-            }
-        }
-        int px0 = cx - 3, px1 = cx + 3, pz0 = 10, pz1 = 16;
-        for (int x = px0; x <= px1; x++) for (int z = pz0; z <= pz1; z++) ctx.set(x, 1, z, board);
-        for (int x : new int[]{px0, px1}) for (int z : new int[]{pz0, pz1}) {
-            for (int y = 2; y <= 5; y++) ctx.set(x, y, z, Blocks.DARK_OAK_LOG.defaultBlockState());
-        }
-        tiledHipRoof(ctx, px0, pz0, px1, pz1, 5, ModStreetscape.JADE_ROOF);
-        // Two leisure perches face out toward the square and away from the pavilion posts.
+        // Keep the two existing leisure perches on the boardwalk (center column cx stays clear to walk through).
         cafeChair(ctx, cx - 1, 2, 8, Direction.NORTH);
         cafeChair(ctx, cx + 1, 2, 8, Direction.NORTH);
-        ctx.set(cx - 4, 1, 2, ModStreetscape.PROMENADE_LAMP_POST.get().defaultBlockState());
-        ctx.set(cx + 4, 1, 2, ModStreetscape.PROMENADE_LAMP_POST.get().defaultBlockState());
-        parkTree(ctx, 3, 3);
-        parkTree(ctx, w - 4, 3);
-        parkTree(ctx, 3, d - 4);
-        parkTree(ctx, w - 4, d - 4);
+        // Two café chairs on the paved loop path round the pond, facing the water.
+        cafeChair(ctx, 3, 1, 12, Direction.EAST);
+        cafeChair(ctx, w - 4, 1, 12, Direction.WEST);
+
+        // Four-high promenade lamps with lanterns on the bank.
+        parkLamp(ctx, cx - 4, 2);
+        parkLamp(ctx, cx + 4, 2);
+        parkLamp(ctx, cx - 6, d - 2);
+        parkLamp(ctx, cx + 6, d - 2);
+
+        // Four bank trees strictly outside the pond and paved loop path.
+        parkTree(ctx, 2, 2);
+        parkTree(ctx, w - 3, 2);
+        parkTree(ctx, 2, d - 2);
+        parkTree(ctx, w - 3, d - 2);
+    }
+
+    private static long packXZ(int x, int z) {
+        return ((long) x << 32) ^ (z & 0xFFFFFFFFL);
+    }
+
+    private static void parkLamp(BuildingKit.BuildCtx ctx, int x, int z) {
+        BlockState post = ModStreetscape.PROMENADE_LAMP_POST.get().defaultBlockState();
+        for (int i = 0; i < 4; i++) {
+            ctx.set(x, 1 + i, z, post.setValue(PromenadeLampPostBlock.BASE, i == 0));
+        }
+        ctx.set(x, 5, z, ModStreetscape.PROMENADE_LANTERN.get().defaultBlockState());
     }
 
     /** Small hand-built specimens use this town's palette species, keeping the park tree line local. */
