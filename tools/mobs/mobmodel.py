@@ -4,6 +4,11 @@ A model is a tree of parts. Each part has a pivot offset, a rest rotation and bo
 tree writes the Java LayerDefinition (createBodyLayer), lays out the UVs, paints the texture
 through a per-material painter, and renders previews with a software rasterizer that follows
 Minecraft's ModelPart.Cube UV rules (y down, front is -z, rotation order Z*Y*X).
+
+Horns, antlers, ears and tusks must spread away from the head. With s = +1 on the left (+x) and -1 on the right:
+  a part standing up (-y) leans out with zRot = s * +angle; a part pointing back (+z) with yRot = s * +angle;
+  a part pointing forward (-z) with yRot = s * -angle. The opposite sign crosses the pair over the head.
+tools/mobs/check_horns.py measures every pair in the generated Java.
 """
 from __future__ import annotations
 

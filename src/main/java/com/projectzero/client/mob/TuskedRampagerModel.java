@@ -68,19 +68,19 @@ public class TuskedRampagerModel extends HierarchicalModel<TuskedRampagerEntity>
                 PartPose.offsetAndRotation(0F, 1F, -12F, 0.25F, 0F, 0F));
         PartDefinition p_left_tusk = p_head.addOrReplaceChild("left_tusk", CubeListBuilder.create()
                         .texOffs(63, 84).mirror(false).addBox(-0.9F, -6.5F, -0.9F, 1.8F, 6.5F, 1.8F),
-                PartPose.offsetAndRotation(3.6F, 3F, -11.5F, -0.9F, -0.25F, -0.2F));
+                PartPose.offsetAndRotation(3.6F, 3F, -11.5F, -0.25F, 0F, 0.5F));
         p_left_tusk.addOrReplaceChild("left_tusk_tip", CubeListBuilder.create()
                         .texOffs(120, 95).mirror(false).addBox(-0.6F, -3.5F, -0.6F, 1.2F, 3.5F, 1.2F),
-                PartPose.offsetAndRotation(0F, -6.3F, 0F, -0.7F, 0F, 0F));
+                PartPose.offsetAndRotation(0F, -6.3F, 0F, -0.45F, 0F, -0.35F));
         p_head.addOrReplaceChild("left_ear", CubeListBuilder.create()
                         .texOffs(93, 105).mirror(false).addBox(-1.4F, -3.4F, -0.5F, 2.8F, 3.4F, 1F),
                 PartPose.offsetAndRotation(4.5F, -5.6F, -3F, 0.3F, 0F, 0.6F));
         PartDefinition p_right_tusk = p_head.addOrReplaceChild("right_tusk", CubeListBuilder.create()
                         .texOffs(72, 84).mirror().addBox(-0.9F, -6.5F, -0.9F, 1.8F, 6.5F, 1.8F),
-                PartPose.offsetAndRotation(-3.6F, 3F, -11.5F, -0.9F, 0.25F, 0.2F));
+                PartPose.offsetAndRotation(-3.6F, 3F, -11.5F, -0.25F, 0F, -0.5F));
         p_right_tusk.addOrReplaceChild("right_tusk_tip", CubeListBuilder.create()
                         .texOffs(0, 105).mirror().addBox(-0.6F, -3.5F, -0.6F, 1.2F, 3.5F, 1.2F),
-                PartPose.offsetAndRotation(0F, -6.3F, 0F, -0.7F, 0F, 0F));
+                PartPose.offsetAndRotation(0F, -6.3F, 0F, -0.45F, 0F, 0.35F));
         p_head.addOrReplaceChild("right_ear", CubeListBuilder.create()
                         .texOffs(102, 105).mirror().addBox(-1.4F, -3.4F, -0.5F, 2.8F, 3.4F, 1F),
                 PartPose.offsetAndRotation(-4.5F, -5.6F, -3F, 0.3F, 0F, -0.6F));

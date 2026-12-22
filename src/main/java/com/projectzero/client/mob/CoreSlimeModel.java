@@ -241,19 +241,19 @@ public class CoreSlimeModel extends Model {
         p_deco.addOrReplaceChild("spike_1", CubeListBuilder.create()
                         .texOffs(13, 80).mirror(false).addBox(-1F, -2.4F, -1F, 2F, 2.4F, 2F)
                         .texOffs(116, 80).mirror(false).addBox(-0.5F, -4F, -0.5F, 1F, 1.6F, 1F),
-                PartPose.offsetAndRotation(-3.5F, -13.5F, 1.5F, 0.2F, 0F, 0.35F));
+                PartPose.offsetAndRotation(-3.5F, -13.5F, 1.5F, 0.2F, 0F, -0.35F));
         p_deco.addOrReplaceChild("spike_2", CubeListBuilder.create()
                         .texOffs(22, 80).mirror(false).addBox(-1F, -3F, -1F, 2F, 3F, 2F)
                         .texOffs(121, 80).mirror(false).addBox(-0.5F, -5F, -0.5F, 1F, 2F, 1F),
-                PartPose.offsetAndRotation(3F, -13.5F, -2F, -0.3F, 0F, -0.3F));
+                PartPose.offsetAndRotation(3F, -13.5F, -2F, -0.3F, 0F, 0.3F));
         p_deco.addOrReplaceChild("spike_3", CubeListBuilder.create()
                         .texOffs(45, 80).mirror(false).addBox(-1F, -1.8F, -1F, 2F, 1.8F, 2F)
                         .texOffs(0, 87).mirror(false).addBox(-0.5F, -3F, -0.5F, 1F, 1.2F, 1F),
-                PartPose.offsetAndRotation(2F, -13.5F, 3F, 0.4F, 0F, -0.2F));
+                PartPose.offsetAndRotation(2F, -13.5F, 3F, 0.4F, 0F, 0.2F));
         p_deco.addOrReplaceChild("spike_4", CubeListBuilder.create()
                         .texOffs(31, 80).mirror(false).addBox(-1F, -2.1F, -1F, 2F, 2.1F, 2F)
                         .texOffs(5, 87).mirror(false).addBox(-0.5F, -3.5F, -0.5F, 1F, 1.4F, 1F),
-                PartPose.offsetAndRotation(-2.5F, -13.5F, -3F, -0.4F, 0F, 0.3F));
+                PartPose.offsetAndRotation(-2.5F, -13.5F, -3F, -0.4F, 0F, -0.3F));
         PartDefinition p_core = root.addOrReplaceChild("core", CubeListBuilder.create()
                         .texOffs(82, 64).mirror(false).addBox(-0.8F, -3.2F, -0.8F, 1.6F, 6.4F, 1.6F)
                         .texOffs(0, 80).mirror(false).addBox(-1.4F, -1.4F, -1.4F, 2.8F, 2.8F, 2.8F),

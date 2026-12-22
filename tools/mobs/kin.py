@@ -374,9 +374,9 @@ def hobgoblin(v: str) -> Part:
         helm.box("metal", -3.9, 1.8, -3.4, 1.4, 3.6, 3.0)             # cheek guards
         helm.box("metal", 2.5, 1.8, -3.4, 1.4, 3.6, 3.0, True)
         for side in (1, -1):
-            hn = helm.add(Part(f"horn_{'l' if side > 0 else 'r'}", (side * 3.6, -0.4, 0), (0, 0, side * -0.9)))
+            hn = helm.add(Part(f"horn_{'l' if side > 0 else 'r'}", (side * 3.6, -0.4, 0), (0, 0, side * 0.9)))
             hn.box("bone", -0.8, -3.6, -0.8, 1.6, 3.6, 1.6)
-            hn.add(Part(f"horn_tip_{'l' if side > 0 else 'r'}", (0, -3.4, 0), (0, 0, side * 0.6))).box(
+            hn.add(Part(f"horn_tip_{'l' if side > 0 else 'r'}", (0, -3.4, 0), (0, 0, side * -0.6))).box(
                 "bone", -0.5, -2.6, -0.5, 1.0, 2.6, 1.0)
         helm.box("cloth", -0.6, -2.2, -2.4, 1.2, 1.0, 5.6)            # crimson horsehair ridge
         cape = torso.add(Part("sway_cape", (0, -0.4, 3.4), (0.12, 0, 0)))

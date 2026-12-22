@@ -243,7 +243,7 @@ def head_features(head, jaw, c, hw, hh, hd, sl):
             h2 = h1.add(Part(f"{side}_horn2", (0, 0, 4.2), (1.3, 0, 0)))
             h2.box("horn", -1.0, -1.0, 0, 2.0, 2.0, 4.0, m)
             h2.box("horn", -1.2, -1.2, 0.2, 2.4, 2.4, 0.8, m)
-            h3 = h2.add(Part(f"{side}_horn3", (0, 0, 3.8), (1.2, 0, 0)))
+            h3 = h2.add(Part(f"{side}_horn3", (0, 0, 3.8), (0.5, s * 1.0, 0)))
             h3.box("horntip", -0.65, -0.65, 0, 1.3, 1.3, 3.0, m)
         elif horns == "crown":
             for k, (dx, ln, yr) in enumerate(((0.42, 9.0, 0.28), (0.22, 7.5, 0.12), (0.5, 5.5, 0.55))):
@@ -261,7 +261,7 @@ def head_features(head, jaw, c, hw, hh, hd, sl):
                 h.box("crystal", -0.6, -0.6 - k * 0.1, 0, 1.2, 1.2, 4.0 + k * 1.2, m)
                 h.box("crystal", -0.35, -0.35, 4.0 + k * 1.2, 0.7, 0.7, 1.6, m)
         if "ears" in ex:
-            ear = head.add(Part(f"{side}_ear", (s * hw * 0.42, -hh * 0.6, -1.6), (0.35, s * 0.25, s * -0.55)))
+            ear = head.add(Part(f"{side}_ear", (s * hw * 0.42, -hh * 0.6, -1.6), (0.35, s * 0.25, s * 0.55)))
             ear.box("ear", -0.15, -6.5, -1.6, 0.3, 6.5, 4.4, m)
             ear.box("hide", -0.4, -6.8, -1.8, 0.8, 6.8, 0.8, m)
             ear.box("hide", -0.35, -4.0, 2.4, 0.7, 4.0, 0.6, m)

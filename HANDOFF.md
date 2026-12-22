@@ -7523,3 +7523,24 @@ Owner: "why am i backstepping when im not pressing anything". The owner's dodge 
 - Headless test (seed 424242): first launch saved 349 site checks; second launch loaded them and the new region needed no slow work-out (256 new chunks in 17 s versus 61 s cold).
 
 **Verification Executed:** `gradlew compileJava` (Java 21.0.7) passes; headless runServer twice as above. **Not verified:** nameplates in a game client.
+
+---
+
+### Session Log — 2026-12-22 (Claude: horns lean outward)
+
+**Context & Direction Check**
+Owner 2026-12-22, with a shot of a Bracken Doe: "why are our horns always go towards the middle on most of our mobs with horns".
+
+**Changes Made**
+- **Cause:** a sign mistake repeated in several builders. Model y points down, so a part standing up leans *out* with `zRot = side * +angle`; these used the minus sign and crossed over the head.
+- **Horns, antlers, tusks:** Bracken Doe (fern fronds are now child parts tipped upward), Hobgoblin Captain, Burrwool (its horns were also buried in the skull, now swept back), Ruinhorn, Tusked Rampager (tusks curve up outside the cheeks), Cragback Drake (horn tips curl forward, not in).
+- **Same mistake, other parts:** Gloomhollow Wyvern ears (they crossed), Cinderling head nubs, Rime Slime icicles.
+- Generators in `tools/mobs/` and their generated Java changed together. Box sizes and UVs are the same, so no texture changed.
+- New `tools/mobs/check_horns.py`: measures every paired horn, antler, tusk, ear and spike in the generated Java and fails if one leans inward. Run it after adding a horned mob. The sign rule is in the `mobmodel.py` docstring.
+
+**Verification Executed**
+- `check_horns.py`: 27 flagged before (4 of those were square ears measured wrongly, since fixed in the tool), 0 of 181 now. Before/after renders checked for all nine mobs.
+- `gradlew compileJava` passes. Not seen in a client.
+
+**Remaining Recommendations**
+- Look at the Ruinhorn's charge and gore, and the Rampager's tusk hook, in game: hitboxes did not change, only the drawn horns.

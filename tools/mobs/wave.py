@@ -607,7 +607,7 @@ def burrwool():
     eyes(head, 2.05, -3.4, -4)
     head.box("goat_face", -1, -1, -6, 2, 1.6, 1.6)                   # beard
     for side, s in (("l", 1), ("r", -1)):
-        hn = head.add(Part(f"horn_{side}", (s * 1.6, -4.5, -2), (-0.8, 0, s * 0.3)))
+        hn = head.add(Part(f"horn_{side}", (s * 1.6, -4.5, -2), (0.45, s * 0.5, s * 0.2)))
         hn.box("horn", -0.6, -0.6, 0, 1.2, 1.2, 4, s < 0)
         e = head.add(Part(f"ear_{side}", (s * 2, -3, -1.5), (0, 0, s * 1.1)))
         e.box("goat_face", 0 if s > 0 else -2.4, -0.5, -0.5, 2.4, 1, 1, s < 0)
@@ -703,10 +703,11 @@ def bracken_doe():
     for side, s in (("l", 1), ("r", -1)):
         e = head.add(Part(f"ear_{side}", (s * 2, -3, 0), (0, 0, s * 0.8)))
         e.box("doe_fur", 0 if s > 0 else -3, -0.8, -0.4, 3, 1.6, 0.8, s < 0)
-        a = head.add(Part(f"antler_{side}", (s * 1.2, -3, -0.5), (-0.2, 0, s * -0.3)))
+        a = head.add(Part(f"antler_{side}", (s * 1.2, -3, -0.5), (-0.2, 0, s * 0.35)))
         a.box("fern", -0.3, -5, -0.3, 0.6, 5, 0.6)
-        a.box("fern", 0 if s > 0 else -2.5, -4.5, -0.2, 2.5, 0.4, 1.6, s < 0)
-        a.box("fern", 0 if s > 0 else -2, -2.8, -0.2, 2, 0.4, 1.4, s < 0)
+        for k, (y, ln, dp) in enumerate(((-4.5, 2.5, 1.6), (-2.8, 2.0, 1.4))):   # fronds, tipped up past the lean
+            fr = a.add(Part(f"frond_{side}{k + 1}", (0, y, 0), (0, 0, s * -0.7)))
+            fr.box("fern", 0 if s > 0 else -ln, 0, -0.2, ln, 0.4, dp, s < 0)
     jaw = head.add(Part("jaw", (0, 0.4, -4)))
     jaw.box("doe_fur", -1.2, 0, -1, 2.4, 0.6, 1.6)
     tl = body.add(Part("tail1", (0, -5.5, 6), (0.5, 0, 0)))
@@ -917,7 +918,7 @@ def cinderling():
     head.box("fire", -1.6, -3.4, -2.6, 1, 0.8, 0.2)
     head.box("fire", 0.6, -3.4, -2.6, 1, 0.8, 0.2, True)
     for side, s in (("l", 1), ("r", -1)):
-        hn = head.add(Part(f"ear_{side}", (s * 2, -4.5, 0), (0, 0, s * -0.4)))
+        hn = head.add(Part(f"ear_{side}", (s * 2, -4.5, 0), (0, 0, s * 0.4)))
         hn.box("coal", -0.5, -2.2, -0.5, 1, 2.2, 1, s < 0)
     hand = ra.add(Part("hand_r", (0, 4, 0)))
     hand.box("fire", -1, 0, -1, 2, 2, 2)

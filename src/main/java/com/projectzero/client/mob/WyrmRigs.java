@@ -325,12 +325,12 @@ public final class WyrmRigs {
                         .texOffs(69, 42).mirror(false).addBox(-0.15F, -6.5F, -1.6F, 0.3F, 6.5F, 4.4F)
                         .texOffs(0, 106).mirror(false).addBox(-0.4F, -6.8F, -1.8F, 0.8F, 6.8F, 0.8F)
                         .texOffs(179, 169).mirror(false).addBox(-0.35F, -4F, 2.4F, 0.7F, 4F, 0.6F),
-                PartPose.offsetAndRotation(2.52F, -3F, -1.6F, 0.35F, 0.25F, -0.55F));
+                PartPose.offsetAndRotation(2.52F, -3F, -1.6F, 0.35F, 0.25F, 0.55F));
         p_head.addOrReplaceChild("right_ear", CubeListBuilder.create()
                         .texOffs(82, 42).mirror().addBox(-0.15F, -6.5F, -1.6F, 0.3F, 6.5F, 4.4F)
                         .texOffs(5, 106).mirror().addBox(-0.4F, -6.8F, -1.8F, 0.8F, 6.8F, 0.8F)
                         .texOffs(184, 169).mirror().addBox(-0.35F, -4F, 2.4F, 0.7F, 4F, 0.6F),
-                PartPose.offsetAndRotation(-2.52F, -3F, -1.6F, 0.35F, -0.25F, 0.55F));
+                PartPose.offsetAndRotation(-2.52F, -3F, -1.6F, 0.35F, -0.25F, -0.55F));
         p_head.addOrReplaceChild("noseleaf", CubeListBuilder.create()
                         .texOffs(166, 182).mirror(false).addBox(-1.4F, -3F, -0.2F, 2.8F, 3F, 0.3F),
                 PartPose.offsetAndRotation(0F, -2.25F, -14.6F, -0.3F, 0F, 0F));
@@ -2103,7 +2103,7 @@ public final class WyrmRigs {
                 PartPose.offsetAndRotation(0F, 0F, 4.2F, 1.3F, 0F, 0F));
         p_left_horn2.addOrReplaceChild("left_horn3", CubeListBuilder.create()
                         .texOffs(82, 192).mirror(false).addBox(-0.65F, -0.65F, 0F, 1.3F, 1.3F, 3F),
-                PartPose.offsetAndRotation(0F, 0F, 3.8F, 1.2F, 0F, 0F));
+                PartPose.offsetAndRotation(0F, 0F, 3.8F, 0.5F, 1F, 0F));
         PartDefinition p_right_horn = p_head.addOrReplaceChild("right_horn", CubeListBuilder.create()
                         .texOffs(144, 114).mirror().addBox(-1.3F, -1.3F, 0F, 2.6F, 2.6F, 4.5F)
                         .texOffs(144, 209).mirror().addBox(-1.5F, -1.5F, 0.2F, 3F, 3F, 1F),
@@ -2114,7 +2114,7 @@ public final class WyrmRigs {
                 PartPose.offsetAndRotation(0F, 0F, 4.2F, 1.3F, 0F, 0F));
         p_right_horn2.addOrReplaceChild("right_horn3", CubeListBuilder.create()
                         .texOffs(93, 192).mirror().addBox(-0.65F, -0.65F, 0F, 1.3F, 1.3F, 3F),
-                PartPose.offsetAndRotation(0F, 0F, 3.8F, 1.2F, 0F, 0F));
+                PartPose.offsetAndRotation(0F, 0F, 3.8F, 0.5F, -1F, 0F));
         p_head.addOrReplaceChild("nape_frill", CubeListBuilder.create()
                         .texOffs(104, 192).mirror(false).addBox(-2.6F, -1.8F, 0F, 1.2F, 1.8F, 2.2F)
                         .texOffs(227, 156).mirror(false).addBox(-0.6F, -2.6F, 0F, 1.2F, 2.6F, 2.2F)

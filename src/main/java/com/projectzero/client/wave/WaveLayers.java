@@ -34,7 +34,7 @@ public final class WaveLayers {
         PATHS.put("postwing", new String[]{"body", "body/wing_l", "body/wing_r", "body/head", "body/tail1", "leg_l", "leg_r"});
         PATHS.put("granary_nibbler", new String[]{"body", "body/head", "body/head/sac", "body/head/ear_l", "body/head/ear_r", "body/tail1", "body/tail1/tail2", "body/tail1/tail2/tail3", "leg_fl", "leg_fr", "leg_bl", "leg_br"});
         PATHS.put("packstrider", new String[]{"body", "body/neck", "body/neck/head", "body/neck/head/ear_l", "body/neck/head/ear_r", "body/neck/head/jaw", "body/neck/bell", "body/bag_l", "body/bag_r", "body/tail1", "body/tail1/tail2", "leg_fl", "leg_fr", "leg_bl", "leg_br"});
-        PATHS.put("bracken_doe", new String[]{"body", "body/neck", "body/neck/head", "body/neck/head/ear_l", "body/neck/head/antler_l", "body/neck/head/ear_r", "body/neck/head/antler_r", "body/neck/head/jaw", "body/tail1", "leg_fl", "leg_fr", "leg_bl", "leg_br"});
+        PATHS.put("bracken_doe", new String[]{"body", "body/neck", "body/neck/head", "body/neck/head/ear_l", "body/neck/head/antler_l", "body/neck/head/antler_l/frond_l1", "body/neck/head/antler_l/frond_l2", "body/neck/head/ear_r", "body/neck/head/antler_r", "body/neck/head/antler_r/frond_r1", "body/neck/head/antler_r/frond_r2", "body/neck/head/jaw", "body/tail1", "leg_fl", "leg_fr", "leg_bl", "leg_br"});
         PATHS.put("shardhare", new String[]{"body", "body/head", "body/head/ear_l", "body/head/ear_r", "body/head/jaw", "body/tail1", "leg_fl", "leg_fr", "leg_bl", "leg_br"});
         PATHS.put("glowshell_snail", new String[]{"body", "body/shell", "body/head", "body/head/ear_l", "body/head/ear_r", "body/seg1"});
         PATHS.put("stiltwader", new String[]{"body", "body/wing_l", "body/wing_r", "body/neck", "body/neck/head", "body/tail1", "leg_l", "leg_r"});
@@ -586,13 +586,13 @@ public final class WaveLayers {
                 PartPose.offsetAndRotation(0F, -4F, -1F, 0.4F, 0F, 0F));
         p_head.addOrReplaceChild("horn_l", CubeListBuilder.create()
                         .texOffs(64, 23).mirror(false).addBox(-0.6F, -0.6F, 0F, 1.2F, 1.2F, 4F),
-                PartPose.offsetAndRotation(1.6F, -4.5F, -2F, -0.8F, 0F, 0.3F));
+                PartPose.offsetAndRotation(1.6F, -4.5F, -2F, 0.45F, 0.5F, 0.2F));
         p_head.addOrReplaceChild("ear_l", CubeListBuilder.create()
                         .texOffs(100, 35).mirror(false).addBox(0F, -0.5F, -0.5F, 2.4F, 1F, 1F),
                 PartPose.offsetAndRotation(2F, -3F, -1.5F, 0F, 0F, 1.1F));
         p_head.addOrReplaceChild("horn_r", CubeListBuilder.create()
                         .texOffs(77, 23).mirror().addBox(-0.6F, -0.6F, 0F, 1.2F, 1.2F, 4F),
-                PartPose.offsetAndRotation(-1.6F, -4.5F, -2F, -0.8F, 0F, -0.3F));
+                PartPose.offsetAndRotation(-1.6F, -4.5F, -2F, 0.45F, -0.5F, -0.2F));
         p_head.addOrReplaceChild("ear_r", CubeListBuilder.create()
                         .texOffs(109, 35).mirror().addBox(-2.4F, -0.5F, -0.5F, 2.4F, 1F, 1F),
                 PartPose.offsetAndRotation(-2F, -3F, -1.5F, 0F, 0F, -1.1F));
@@ -834,19 +834,27 @@ public final class WaveLayers {
         p_head.addOrReplaceChild("ear_l", CubeListBuilder.create()
                         .texOffs(11, 41).mirror(false).addBox(0F, -0.8F, -0.4F, 3F, 1.6F, 0.8F),
                 PartPose.offsetAndRotation(2F, -3F, 0F, 0F, 0F, 0.8F));
-        p_head.addOrReplaceChild("antler_l", CubeListBuilder.create()
-                        .texOffs(15, 32).mirror(false).addBox(-0.3F, -5F, -0.3F, 0.6F, 5F, 0.6F)
-                        .texOffs(20, 41).mirror(false).addBox(0F, -4.5F, -0.2F, 2.5F, 0.4F, 1.6F)
-                        .texOffs(31, 41).mirror(false).addBox(0F, -2.8F, -0.2F, 2F, 0.4F, 1.4F),
-                PartPose.offsetAndRotation(1.2F, -3F, -0.5F, -0.2F, 0F, -0.3F));
+        PartDefinition p_antler_l = p_head.addOrReplaceChild("antler_l", CubeListBuilder.create()
+                        .texOffs(15, 32).mirror(false).addBox(-0.3F, -5F, -0.3F, 0.6F, 5F, 0.6F),
+                PartPose.offsetAndRotation(1.2F, -3F, -0.5F, -0.2F, 0F, 0.35F));
+        p_antler_l.addOrReplaceChild("frond_l1", CubeListBuilder.create()
+                        .texOffs(20, 41).mirror(false).addBox(0F, 0F, -0.2F, 2.5F, 0.4F, 1.6F),
+                PartPose.offsetAndRotation(0F, -4.5F, 0F, 0F, 0F, -0.7F));
+        p_antler_l.addOrReplaceChild("frond_l2", CubeListBuilder.create()
+                        .texOffs(31, 41).mirror(false).addBox(0F, 0F, -0.2F, 2F, 0.4F, 1.4F),
+                PartPose.offsetAndRotation(0F, -2.8F, 0F, 0F, 0F, -0.7F));
         p_head.addOrReplaceChild("ear_r", CubeListBuilder.create()
                         .texOffs(40, 41).mirror().addBox(-3F, -0.8F, -0.4F, 3F, 1.6F, 0.8F),
                 PartPose.offsetAndRotation(-2F, -3F, 0F, 0F, 0F, -0.8F));
-        p_head.addOrReplaceChild("antler_r", CubeListBuilder.create()
-                        .texOffs(20, 32).mirror(false).addBox(-0.3F, -5F, -0.3F, 0.6F, 5F, 0.6F)
-                        .texOffs(49, 41).mirror().addBox(-2.5F, -4.5F, -0.2F, 2.5F, 0.4F, 1.6F)
-                        .texOffs(0, 46).mirror().addBox(-2F, -2.8F, -0.2F, 2F, 0.4F, 1.4F),
-                PartPose.offsetAndRotation(-1.2F, -3F, -0.5F, -0.2F, 0F, 0.3F));
+        PartDefinition p_antler_r = p_head.addOrReplaceChild("antler_r", CubeListBuilder.create()
+                        .texOffs(20, 32).mirror(false).addBox(-0.3F, -5F, -0.3F, 0.6F, 5F, 0.6F),
+                PartPose.offsetAndRotation(-1.2F, -3F, -0.5F, -0.2F, 0F, -0.35F));
+        p_antler_r.addOrReplaceChild("frond_r1", CubeListBuilder.create()
+                        .texOffs(49, 41).mirror().addBox(-2.5F, 0F, -0.2F, 2.5F, 0.4F, 1.6F),
+                PartPose.offsetAndRotation(0F, -4.5F, 0F, 0F, 0F, 0.7F));
+        p_antler_r.addOrReplaceChild("frond_r2", CubeListBuilder.create()
+                        .texOffs(0, 46).mirror().addBox(-2F, 0F, -0.2F, 2F, 0.4F, 1.4F),
+                PartPose.offsetAndRotation(0F, -2.8F, 0F, 0F, 0F, 0.7F));
         p_head.addOrReplaceChild("jaw", CubeListBuilder.create()
                         .texOffs(9, 46).mirror(false).addBox(-1.2F, 0F, -1F, 2.4F, 0.6F, 1.6F),
                 PartPose.offsetAndRotation(0F, 0.4F, -4F, 0F, 0F, 0F));
@@ -1313,10 +1321,10 @@ public final class WaveLayers {
                 PartPose.offsetAndRotation(0F, -5F, 0F, 0F, 0F, 0F));
         p_head.addOrReplaceChild("ear_l", CubeListBuilder.create()
                         .texOffs(0, 17).mirror(false).addBox(-0.5F, -2.2F, -0.5F, 1F, 2.2F, 1F),
-                PartPose.offsetAndRotation(2F, -4.5F, 0F, 0F, 0F, -0.4F));
+                PartPose.offsetAndRotation(2F, -4.5F, 0F, 0F, 0F, 0.4F));
         p_head.addOrReplaceChild("ear_r", CubeListBuilder.create()
                         .texOffs(5, 17).mirror().addBox(-0.5F, -2.2F, -0.5F, 1F, 2.2F, 1F),
-                PartPose.offsetAndRotation(-2F, -4.5F, 0F, 0F, 0F, 0.4F));
+                PartPose.offsetAndRotation(-2F, -4.5F, 0F, 0F, 0F, -0.4F));
         p_body.addOrReplaceChild("arm_l", CubeListBuilder.create()
                         .texOffs(40, 0).mirror(false).addBox(-0.8F, -1F, -0.8F, 1.6F, 5F, 1.6F),
                 PartPose.offsetAndRotation(3.3F, -3.5F, 0F, 0F, 0F, 0F));

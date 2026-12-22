@@ -843,16 +843,16 @@ public final class KinLayers {
                 PartPose.offsetAndRotation(0F, -7.04F, -0.4F, 0F, 0F, 0F));
         PartDefinition p_horn_l = p_helm.addOrReplaceChild("horn_l", CubeListBuilder.create()
                         .texOffs(46, 87).mirror(false).addBox(-0.81F, -3.62F, -0.81F, 1.61F, 3.62F, 1.61F),
-                PartPose.offsetAndRotation(3.62F, -0.4F, 0F, 0F, 0F, -0.9F));
+                PartPose.offsetAndRotation(3.62F, -0.4F, 0F, 0F, 0F, 0.9F));
         p_horn_l.addOrReplaceChild("horn_tip_l", CubeListBuilder.create()
                         .texOffs(68, 95).mirror(false).addBox(-0.5F, -2.62F, -0.5F, 1.01F, 2.62F, 1.01F),
-                PartPose.offsetAndRotation(0F, -3.42F, 0F, 0F, 0F, 0.6F));
+                PartPose.offsetAndRotation(0F, -3.42F, 0F, 0F, 0F, -0.6F));
         PartDefinition p_horn_r = p_helm.addOrReplaceChild("horn_r", CubeListBuilder.create()
                         .texOffs(55, 87).mirror(false).addBox(-0.81F, -3.62F, -0.81F, 1.61F, 3.62F, 1.61F),
-                PartPose.offsetAndRotation(-3.62F, -0.4F, 0F, 0F, 0F, 0.9F));
+                PartPose.offsetAndRotation(-3.62F, -0.4F, 0F, 0F, 0F, -0.9F));
         p_horn_r.addOrReplaceChild("horn_tip_r", CubeListBuilder.create()
                         .texOffs(77, 95).mirror(false).addBox(-0.5F, -2.62F, -0.5F, 1.01F, 2.62F, 1.01F),
-                PartPose.offsetAndRotation(0F, -3.42F, 0F, 0F, 0F, -0.6F));
+                PartPose.offsetAndRotation(0F, -3.42F, 0F, 0F, 0F, 0.6F));
         root.addOrReplaceChild("hat", CubeListBuilder.create(),
                 PartPose.offsetAndRotation(0F, 1.26F, -1.61F, 0F, 0F, 0F));
         PartDefinition p_body = root.addOrReplaceChild("body", CubeListBuilder.create(),

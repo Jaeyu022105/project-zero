@@ -301,9 +301,9 @@ def rampager() -> Part:
     head.box("eye_amber", 5.85, -3.0, -7.0, 0.2, 1.4, 1.6, True)
     for side, s in (("left", 1), ("right", -1)):
         m = side == "right"
-        tk = head.add(Part(f"{side}_tusk", (s * 3.6, 3.0, -11.5), (-0.9, s * -0.25, s * -0.2)))
+        tk = head.add(Part(f"{side}_tusk", (s * 3.6, 3.0, -11.5), (-0.25, 0, s * 0.5)))
         tk.box("tusk", -0.9, -6.5, -0.9, 1.8, 6.5, 1.8, m)
-        tip = tk.add(Part(f"{side}_tusk_tip", (0, -6.3, 0), (-0.7, 0, 0)))
+        tip = tk.add(Part(f"{side}_tusk_tip", (0, -6.3, 0), (-0.45, 0, s * -0.35)))
         tip.box("tusk", -0.6, -3.5, -0.6, 1.2, 3.5, 1.2, m)
         ear = head.add(Part(f"{side}_ear", (s * 4.5, -5.6, -3.0), (0.3, 0, s * 0.6)))
         ear.box("hide_boar", -1.4, -3.4, -0.5, 2.8, 3.4, 1.0, m)

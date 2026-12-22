@@ -70,9 +70,9 @@ def build() -> Part:
     head.box("rh_eye", 6.3, -2.4, -8.8, 0.3, 1.4, 2.2, True)
     for side, s in (("left", 1), ("right", -1)):
         m = side == "right"
-        hn = head.add(Part(f"{side}_horn", (s * 5.2, -6.5, -9.0), (0.95, s * 0.35, s * 0.3)))
+        hn = head.add(Part(f"{side}_horn", (s * 5.2, -6.5, -9.0), (0.95, s * -0.35, s * 0.3)))
         hn.box("rh_horn", -2.1, -10, -2.1, 4.2, 10.2, 4.2, m)
-        tip = hn.add(Part(f"{side}_horn_tip", (0, -9.6, 0), (0.55, 0, s * -0.2)))
+        tip = hn.add(Part(f"{side}_horn_tip", (0, -9.6, 0), (0.55, 0, s * 0.1)))
         tip.box("rh_horn", -1.4, -8, -1.4, 2.8, 8.2, 2.8, m)
     crown = head.add(Part("crown_horn", (0, -7.2, -7.0), (0.45, 0, 0)))
     crown.box("rh_stone_dark", -1.5, -5, -1.5, 3, 5.2, 3)

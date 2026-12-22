@@ -95,16 +95,16 @@ public class RuinhornModel extends HierarchicalModel<RuinhornEntity> {
                 PartPose.offsetAndRotation(0F, -2F, -14F, 0.15F, 0F, 0F));
         PartDefinition p_left_horn = p_head.addOrReplaceChild("left_horn", CubeListBuilder.create()
                         .texOffs(82, 35).mirror(false).addBox(-2.1F, -10F, -2.1F, 4.2F, 10.2F, 4.2F),
-                PartPose.offsetAndRotation(5.2F, -6.5F, -9F, 0.95F, 0.35F, 0.3F));
+                PartPose.offsetAndRotation(5.2F, -6.5F, -9F, 0.95F, -0.35F, 0.3F));
         p_left_horn.addOrReplaceChild("left_horn_tip", CubeListBuilder.create()
                         .texOffs(54, 74).mirror(false).addBox(-1.4F, -8F, -1.4F, 2.8F, 8.2F, 2.8F),
-                PartPose.offsetAndRotation(0F, -9.6F, 0F, 0.55F, 0F, -0.2F));
+                PartPose.offsetAndRotation(0F, -9.6F, 0F, 0.55F, 0F, 0.1F));
         PartDefinition p_right_horn = p_head.addOrReplaceChild("right_horn", CubeListBuilder.create()
                         .texOffs(103, 35).mirror().addBox(-2.1F, -10F, -2.1F, 4.2F, 10.2F, 4.2F),
-                PartPose.offsetAndRotation(-5.2F, -6.5F, -9F, 0.95F, -0.35F, -0.3F));
+                PartPose.offsetAndRotation(-5.2F, -6.5F, -9F, 0.95F, 0.35F, -0.3F));
         p_right_horn.addOrReplaceChild("right_horn_tip", CubeListBuilder.create()
                         .texOffs(67, 74).mirror().addBox(-1.4F, -8F, -1.4F, 2.8F, 8.2F, 2.8F),
-                PartPose.offsetAndRotation(0F, -9.6F, 0F, 0.55F, 0F, 0.2F));
+                PartPose.offsetAndRotation(0F, -9.6F, 0F, 0.55F, 0F, -0.1F));
         PartDefinition p_crown_horn = p_head.addOrReplaceChild("crown_horn", CubeListBuilder.create()
                         .texOffs(175, 88).mirror(false).addBox(-1.5F, -5F, -1.5F, 3F, 5.2F, 3F),
                 PartPose.offsetAndRotation(0F, -7.2F, -7F, 0.45F, 0F, 0F));
