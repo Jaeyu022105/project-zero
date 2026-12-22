@@ -61,7 +61,8 @@ public final class LairEvents {
                                                         "projectzero:spore_mother", "projectzero:orc_warboss",
                                                         "projectzero:old_mossback", "projectzero:monolith_giant",
                                                         "projectzero:skyridge_colossus", "projectzero:varghast", "projectzero:rainmane",
-                                                        "projectzero:mire_hydra"), b))
+                                                        "projectzero:mire_hydra", "projectzero:marblewidow",
+                                                        "projectzero:mismane"), b))
                                         .executes(ctx -> buildTestArena(ctx.getSource(),
                                                 StringArgumentType.getString(ctx, "lord")))))));
     }
@@ -94,6 +95,20 @@ public final class LairEvents {
             BlockPos center = player.blockPosition().offset(0, 0, com.projectzero.mobs.hydra.HydraRules.ARENA_RADIUS + 6).below();
             com.projectzero.worldgen.MireHydraTemplePiece.buildTemple(level, center);
             source.sendSuccess(() -> Component.literal("Built Mire Hydra drowned temple test arena at "
+                    + center.toShortString() + " (heart " + center.above().toShortString() + ")."), false);
+            return 1;
+        }
+        if (lordId.equals(ProjectZero.id("marblewidow"))) {
+            BlockPos center = player.blockPosition().offset(0, 0, com.projectzero.myth.marblewidow.MarblewidowRules.ARENA_RADIUS + 6).below();
+            com.projectzero.worldgen.MarblewidowGardenPiece.buildGarden(level, center);
+            source.sendSuccess(() -> Component.literal("Built Marblewidow sculpture garden test arena at "
+                    + center.toShortString() + " (heart " + center.above().toShortString() + ")."), false);
+            return 1;
+        }
+        if (lordId.equals(ProjectZero.id("mismane"))) {
+            BlockPos center = player.blockPosition().offset(0, 0, com.projectzero.myth.mismane.MismaneRules.ARENA_RADIUS + 6).below();
+            com.projectzero.worldgen.MismaneDenPiece.buildDen(level, center);
+            source.sendSuccess(() -> Component.literal("Built Mismane den test arena at "
                     + center.toShortString() + " (heart " + center.above().toShortString() + ")."), false);
             return 1;
         }

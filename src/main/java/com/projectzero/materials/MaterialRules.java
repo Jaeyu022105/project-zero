@@ -139,6 +139,34 @@ public final class MaterialRules {
     private static final List<PartDrop> SALT_WALKER_DROPS = List.of(new PartDrop(ModMaterials.GRAVE_SALT, 0.55F));
     private static final List<PartDrop> BRIARHOLD_DROPS = List.of(
             new PartDrop(ModMaterials.BRIAR_HEARTWOOD, BOSS_PART_CHANCE));
+    private static final List<PartDrop> TARNMARE_DROPS = List.of(
+            new PartDrop(ModMaterials.TARNMARE_MANE, com.projectzero.myth.MythRules.COMMON_PART_CHANCE),
+            new PartDrop(ModMaterials.RIVER_STONE_HOOF, com.projectzero.myth.MythRules.RARE_PART_CHANCE));
+    private static final List<PartDrop> STIFFWALKER_DROPS = List.of(
+            new PartDrop(ModMaterials.GRAVE_WRAP, com.projectzero.myth.MythRules.COMMON_PART_CHANCE),
+            new PartDrop(ModMaterials.TALISMAN_SCRAP, com.projectzero.myth.MythRules.RARE_PART_CHANCE));
+    private static final List<PartDrop> SHRIKEFLOCK_DROPS = List.of(
+            new PartDrop(ModMaterials.BRONZE_QUILL, com.projectzero.myth.MythRules.COMMON_PART_CHANCE));
+    private static final List<PartDrop> SNATCHWING_DROPS = List.of(
+            new PartDrop(ModMaterials.SNATCHWING_FEATHER, com.projectzero.myth.MythRules.COMMON_PART_CHANCE));
+    private static final List<PartDrop> ONESTILT_DROPS = List.of(
+            new PartDrop(ModMaterials.ONESTILT_PLUME, com.projectzero.myth.MythRules.COMMON_PART_CHANCE),
+            new PartDrop(ModMaterials.BONE_BEAK, com.projectzero.myth.MythRules.RARE_PART_CHANCE));
+    private static final List<PartDrop> HOOKWING_DROPS = List.of(
+            new PartDrop(ModMaterials.HOOKWING_FEATHER, com.projectzero.myth.MythRules.COMMON_PART_CHANCE),
+            new PartDrop(ModMaterials.HOOKED_BEAK, com.projectzero.myth.MythRules.RARE_PART_CHANCE));
+    private static final List<PartDrop> HOARDMAW_DROPS = List.of(
+            new PartDrop(ModMaterials.HOARDMAW_COIN_SCALE, 1.0F));
+    private static final List<PartDrop> MARBLEWIDOW_DROPS = List.of(
+            new PartDrop(ModMaterials.MARBLE_SCALE, com.projectzero.myth.MythRules.BOSS_PART_CHANCE),
+            new PartDrop(ModMaterials.STONE_SNAKE_LOCK, com.projectzero.myth.MythRules.BOSS_PART_CHANCE));
+    private static final List<PartDrop> MISMANE_DROPS = List.of(
+            new PartDrop(ModMaterials.MISMANE_PELT, com.projectzero.myth.MythRules.BOSS_PART_CHANCE),
+            new PartDrop(ModMaterials.RAM_HORN, com.projectzero.myth.MythRules.BOSS_PART_CHANCE),
+            new PartDrop(ModMaterials.SERPENT_TAIL_FANG, com.projectzero.myth.MythRules.BOSS_PART_CHANCE));
+    private static final List<PartDrop> THRICEMAW_DROPS = List.of(
+            new PartDrop(ModMaterials.CHAIN_MANE_LINK, com.projectzero.myth.MythRules.BOSS_PART_CHANCE),
+            new PartDrop(ModMaterials.THREE_FANG, com.projectzero.myth.MythRules.BOSS_PART_CHANCE));
 
     private static final Map<EntityType<?>, List<PartDrop>> VANILLA_PART_DROPS = Map.ofEntries(
             Map.entry(EntityType.WOLF, BEAST_DROPS), Map.entry(EntityType.FOX, BEAST_DROPS),
@@ -225,6 +253,24 @@ public final class MaterialRules {
                 Map.entry(ModMaterials.HYDRA_FANG.get(), 62),
                 Map.entry(ModMaterials.PEAT_CRUST_PLATE.get(), 54),
                 Map.entry(ModMaterials.REGROWTH_GLAND.get(), 88),
+                Map.entry(ModMaterials.TARNMARE_MANE.get(), 22),
+                Map.entry(ModMaterials.RIVER_STONE_HOOF.get(), 26),
+                Map.entry(ModMaterials.GRAVE_WRAP.get(), 14),
+                Map.entry(ModMaterials.TALISMAN_SCRAP.get(), 24),
+                Map.entry(ModMaterials.BRONZE_QUILL.get(), 18),
+                Map.entry(ModMaterials.SNATCHWING_FEATHER.get(), 16),
+                Map.entry(ModMaterials.ONESTILT_PLUME.get(), 34),
+                Map.entry(ModMaterials.BONE_BEAK.get(), 30),
+                Map.entry(ModMaterials.HOOKWING_FEATHER.get(), 32),
+                Map.entry(ModMaterials.HOOKED_BEAK.get(), 36),
+                Map.entry(ModMaterials.HOARDMAW_COIN_SCALE.get(), 45),
+                Map.entry(ModMaterials.MARBLE_SCALE.get(), 58),
+                Map.entry(ModMaterials.STONE_SNAKE_LOCK.get(), 64),
+                Map.entry(ModMaterials.MISMANE_PELT.get(), 72),
+                Map.entry(ModMaterials.RAM_HORN.get(), 66),
+                Map.entry(ModMaterials.SERPENT_TAIL_FANG.get(), 70),
+                Map.entry(ModMaterials.CHAIN_MANE_LINK.get(), 95),
+                Map.entry(ModMaterials.THREE_FANG.get(), 110),
                 Map.entry(ModMaterials.MONSTER_CRYSTAL_E.get(), 40),
                 Map.entry(ModMaterials.MONSTER_CRYSTAL_D.get(), 80),
                 Map.entry(ModMaterials.MONSTER_CRYSTAL_C.get(), 160),
@@ -293,6 +339,18 @@ public final class MaterialRules {
         if (type == com.projectzero.registry.ModEntities.VOWLESS_BANNERET.get()) return BANNERET_DROPS;
         if (type == com.projectzero.registry.ModEntities.RIME_HUSK.get()) return RIME_HUSK_DROPS;
         if (type == com.projectzero.registry.ModEntities.SALT_WALKER.get()) return SALT_WALKER_DROPS;
+        if (type == com.projectzero.myth.MythEntities.TARNMARE.get()) return TARNMARE_DROPS;
+        if (type == com.projectzero.myth.MythEntities.STIFFWALKER.get()
+                || type == com.projectzero.myth.MythEntities.GRAVEWRAPPED.get()
+                || type == com.projectzero.myth.MythEntities.TALISMAN_TORN.get()) return STIFFWALKER_DROPS;
+        if (type == com.projectzero.myth.MythEntities.SHRIKEFLOCK.get()) return SHRIKEFLOCK_DROPS;
+        if (type == com.projectzero.myth.MythEntities.SNATCHWING.get()) return SNATCHWING_DROPS;
+        if (type == com.projectzero.myth.MythEntities.ONESTILT.get()) return ONESTILT_DROPS;
+        if (type == com.projectzero.myth.MythEntities.HOOKWING.get()) return HOOKWING_DROPS;
+        if (type == com.projectzero.myth.MythEntities.HOARDMAW.get()) return HOARDMAW_DROPS;
+        if (type == com.projectzero.myth.MythEntities.MARBLEWIDOW.get()) return MARBLEWIDOW_DROPS;
+        if (type == com.projectzero.myth.MythEntities.MISMANE.get()) return MISMANE_DROPS;
+        if (type == com.projectzero.myth.MythEntities.THRICEMAW.get()) return THRICEMAW_DROPS;
         return VANILLA_PART_DROPS.getOrDefault(type, List.of());
     }
 

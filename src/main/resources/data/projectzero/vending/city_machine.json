@@ -1,0 +1,10 @@
+{
+  "stock": [
+    {"item":"minecraft:honey_bottle","count":1,"price":12,"stock":8},
+    {"item":"minecraft:potion","count":1,"price":10,"stock":6},
+    {"item":"minecraft:milk_bucket","count":1,"price":16,"stock":4},
+    {"item":"minecraft:bread","count":2,"price":8,"stock":10},
+    {"item":"minecraft:cookie","count":4,"price":9,"stock":8},
+    {"item":"minecraft:golden_carrot","count":1,"price":18,"stock":4}
+  ]
+}

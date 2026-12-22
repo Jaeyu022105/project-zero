@@ -59,7 +59,8 @@ public enum BuildingType {
     SKYSCRAPER("skyscraper", "main_avenue", 19, 19, 0, false, '^'),
     GRAND_HQ("grand_hq", "high_town", 27, 27, 0, false, '&'),
     CATHEDRAL("cathedral", "temple_rise", 27, 47, 1, false, 't'),
-    RESEARCH_INSTITUTE("research_institute", "high_town", 25, 21, 0, false, 'i');
+    RESEARCH_INSTITUTE("research_institute", "high_town", 25, 21, 0, false, 'i'),
+    LOTUS_PARK("lotus_park", "park", 27, 23, 0, false, 'l');
 
     private final String id;
     private final String defaultDistrict;
@@ -92,7 +93,7 @@ public enum BuildingType {
     public boolean isModern() {
         return switch (this) {
             case APARTMENT_BLOCK, OFFICE_BLOCK, DEPARTMENT_STORE, SHOP_ROW, CLINIC, CITY_HALL, AUCTION_HOUSE, ARENA,
-                 SKYSCRAPER, GRAND_HQ, RESEARCH_INSTITUTE -> true;
+                 SKYSCRAPER, GRAND_HQ, RESEARCH_INSTITUTE, LOTUS_PARK -> true;
             default -> false;
         };
     }

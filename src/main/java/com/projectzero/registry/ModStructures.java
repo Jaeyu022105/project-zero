@@ -58,4 +58,14 @@ public final class ModStructures {
             TYPES.register("mire_hydra_temple", () -> () -> com.projectzero.worldgen.MireHydraTempleStructure.CODEC);
     public static final RegistryObject<StructurePieceType> MIRE_HYDRA_TEMPLE_PIECE =
             PIECES.register("mire_hydra_temple", () -> (StructurePieceType) com.projectzero.worldgen.MireHydraTemplePiece::new);
+
+    public static final RegistryObject<StructureType<com.projectzero.worldgen.MarblewidowGardenStructure>> MARBLEWIDOW_GARDEN =
+            TYPES.register("marblewidow_garden", () -> () -> com.projectzero.worldgen.MarblewidowGardenStructure.CODEC);
+    public static final RegistryObject<StructurePieceType> MARBLEWIDOW_GARDEN_PIECE =
+            PIECES.register("marblewidow_garden", () -> (StructurePieceType) com.projectzero.worldgen.MarblewidowGardenPiece::new);
+
+    public static final RegistryObject<StructureType<com.projectzero.worldgen.MismaneDenStructure>> MISMANE_DEN =
+            TYPES.register("mismane_den", () -> () -> com.projectzero.worldgen.MismaneDenStructure.CODEC);
+    public static final RegistryObject<StructurePieceType> MISMANE_DEN_PIECE =
+            PIECES.register("mismane_den", () -> (StructurePieceType) com.projectzero.worldgen.MismaneDenPiece::new);
 }

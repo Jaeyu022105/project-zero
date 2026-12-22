@@ -363,9 +363,18 @@ public final class GateDungeonArena {
             case D -> new int[]{2, 7, 1, 0};
             case C -> new int[]{0, 1, 3, 5};
             case B -> new int[]{4, 3, 5};
-            case A -> new int[]{1, 4, 6};
+            case A -> new int[]{1, 4, 5, 6};
             case S -> new int[]{6, 4, 5};
         };
+    }
+
+    /** Returns the first unused-style slot offset that rolls {@code worldIndex} for {@code rank}. */
+    public static int slotForWorld(int baseSlot, GateRank rank, int worldIndex) {
+        for (int i = 0; i < 64; i++) {
+            int candidate = baseSlot + i;
+            if (worldIndexFor(candidate, rank, false) == worldIndex) return candidate;
+        }
+        return baseSlot;
     }
 
     /** World theme index ({@link #world(int)}) a dungeon slot rolls for this rank; sea gates are always Sunken Ruins. */
@@ -1017,7 +1026,10 @@ public final class GateDungeonArena {
                             ? com.projectzero.registry.ModEntities.RIFT_MAGUS.get()
                             : com.projectzero.registry.ModEntities.RIFTBOUND_SENTINEL.get();
                     case E, D, C -> com.projectzero.registry.ModEntities.RIFTBOUND_SENTINEL.get();
-                    case A, S -> com.projectzero.registry.ModEntities.RUINHORN.get();
+                    case A, S -> worldIndexFor(slot, rank, false) == 5
+                            && level.random.nextFloat() < com.projectzero.myth.MythRules.THRICEMAW_GATE_BOSS_CHANCE
+                            ? com.projectzero.myth.MythEntities.THRICEMAW.get()
+                            : com.projectzero.registry.ModEntities.RUINHORN.get();
                 };
         Mob boss = bossType.create(level);
         if (boss == null) return null;
@@ -1104,6 +1116,22 @@ public final class GateDungeonArena {
                 i += Math.max(0, extra / 2);   // a swarm counts as about half its size against the room budget
             } else {
                 level.addFreshEntity(mob);
+            }
+        }
+
+        // Rare treasure encounter: Hoardmaw (§33e, 2% chance per gate).
+        if (!fights.isEmpty() && random.nextFloat() < com.projectzero.myth.MythRules.HOARDMAW_GATE_CHANCE) {
+            Cave hoardCave = fights.get(random.nextInt(fights.size()));
+            BlockPos hoardSpot = spawnSpot(g, hoardCave, random);
+            if (hoardSpot != null) {
+                var hoardmaw = com.projectzero.myth.MythEntities.HOARDMAW.get().create(level);
+                if (hoardmaw != null) {
+                    hoardmaw.moveTo(hoardSpot.getX() + 0.5, hoardSpot.getY(), hoardSpot.getZ() + 0.5, random.nextFloat() * 360.0F, 0.0F);
+                    hoardmaw.setPersistenceRequired();
+                    hoardmaw.getPersistentData().putInt(DUNGEON_SLOT_KEY, slot);
+                    MobScaling.apply(hoardmaw, rank, surgedMobLevel(rank, surges, random));
+                    level.addFreshEntity(hoardmaw);
+                }
             }
         }
 

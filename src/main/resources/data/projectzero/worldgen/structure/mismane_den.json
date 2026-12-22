@@ -1,0 +1,7 @@
+{
+  "type": "projectzero:mismane_den",
+  "biomes": "#projectzero:has_structure/mismane_den",
+  "step": "surface_structures",
+  "spawn_overrides": {},
+  "terrain_adaptation": "none"
+}

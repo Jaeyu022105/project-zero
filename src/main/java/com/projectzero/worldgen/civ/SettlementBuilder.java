@@ -670,6 +670,11 @@ public final class SettlementBuilder {
                 }
                 case CATHEDRAL -> m.workSpot = lot.toWorld(w / 2, 2, d - 6);
                 case RESEARCH_INSTITUTE -> m.workSpot = lot.toWorld(w / 2, 1, d / 2 + 1);
+                case LOTUS_PARK -> {
+                    m.commonRoomSpot = lot.toWorld(w / 2 - 1, 2, 8);
+                    m.porchSpot = lot.toWorld(w / 2 + 1, 2, 8);
+                    m.workSpot = lot.toWorld(w / 2, 1, 8);
+                }
                 default -> {
                     if (lot.type().bedSlots() > 0) m.beds.add(lot.toWorld(1, 1, d - 3));
                     m.workSpot = lot.frontDoorOutside();

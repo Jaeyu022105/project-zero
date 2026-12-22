@@ -105,6 +105,21 @@ public final class ModSpawnEggs {
     public static final RegistryObject<Item> HOLLOWCRY_SPAWN_EGG = egg("hollowcry", com.projectzero.sea.SeaEntities.HOLLOWCRY, 0x6B1C20, 0xE6DFD0);
     public static final RegistryObject<Item> MOORBACK_SPAWN_EGG = egg("moorback", com.projectzero.sea.SeaEntities.MOORBACK, 0x2D5A52, 0xC8B078);
     public static final RegistryObject<Item> MIRE_HYDRA_SPAWN_EGG = egg("mire_hydra", ModEntities.MIRE_HYDRA, 0x3B4A2E, 0xE0C84A);
+    // Land & sky myth (§33e).
+    public static final RegistryObject<Item> TARNMARE_SPAWN_EGG = egg("tarnmare", com.projectzero.myth.MythEntities.TARNMARE, 0x1E3A2F, 0x6A8A58);
+    public static final RegistryObject<Item> STIFFWALKER_SPAWN_EGG = egg("stiffwalker", com.projectzero.myth.MythEntities.STIFFWALKER, 0x5A6A7A, 0xD8D0A0);
+    public static final RegistryObject<Item> GRAVEWRAPPED_SPAWN_EGG = egg("gravewrapped", com.projectzero.myth.MythEntities.GRAVEWRAPPED, 0x4A5868, 0x98B0A8);
+    public static final RegistryObject<Item> TALISMAN_TORN_SPAWN_EGG = egg("talisman_torn", com.projectzero.myth.MythEntities.TALISMAN_TORN, 0x3A4658, 0xC83A3A);
+    public static final RegistryObject<Item> SHRIKEFLOCK_SPAWN_EGG = egg("shrikeflock", com.projectzero.myth.MythEntities.SHRIKEFLOCK, 0x6A5E50, 0xB88A40);
+    public static final RegistryObject<Item> SNATCHWING_SPAWN_EGG = egg("snatchwing", com.projectzero.myth.MythEntities.SNATCHWING, 0x4A505A, 0x2A2628);
+    public static final RegistryObject<Item> ONESTILT_SPAWN_EGG = egg("onestilt", com.projectzero.myth.MythEntities.ONESTILT, 0x202A3A, 0xD83A2E);
+    public static final RegistryObject<Item> HOOKWING_SPAWN_EGG = egg("hookwing", com.projectzero.myth.MythEntities.HOOKWING, 0x6A6058, 0x4A78B8);
+    public static final RegistryObject<Item> HOARDMAW_SPAWN_EGG = egg("hoardmaw", com.projectzero.myth.MythEntities.HOARDMAW, 0x3E7A58, 0xE8C84A);
+    public static final RegistryObject<Item> LUMENHOOF_SPAWN_EGG = egg("lumenhoof", com.projectzero.myth.MythEntities.LUMENHOOF, 0x4E9A78, 0xF0F4E8);
+    public static final RegistryObject<Item> LOREHORN_SPAWN_EGG = egg("lorehorn", com.projectzero.myth.MythEntities.LOREHORN, 0xDCE4E8, 0x8AA8C0);
+    public static final RegistryObject<Item> MARBLEWIDOW_SPAWN_EGG = egg("marblewidow", com.projectzero.myth.MythEntities.MARBLEWIDOW, 0xDCDAD2, 0x6E786E);
+    public static final RegistryObject<Item> MISMANE_SPAWN_EGG = egg("mismane", com.projectzero.myth.MythEntities.MISMANE, 0x7A322A, 0xD8A840);
+    public static final RegistryObject<Item> THRICEMAW_SPAWN_EGG = egg("thricemaw", com.projectzero.myth.MythEntities.THRICEMAW, 0x28282E, 0xE86A2A);
     public static final RegistryObject<Item> BRIARHOLD_SPAWN_EGG = egg("briarhold", ModEntities.BRIARHOLD, 0x3E2A1E, 0x8A2E4A);
     public static final RegistryObject<Item> ASHEN_ROGUE_SPAWN_EGG = egg("ashen_rogue", ModEntities.ASHEN_ROGUE, 0x3A3634, 0xB04A2A);
     public static final RegistryObject<Item> NPC_GUILD_MEMBER_SPAWN_EGG = egg("npc_guild_member", ModEntities.NPC_GUILD_MEMBER, 0x3A4A5E, 0xC8C8D0);
@@ -207,7 +222,21 @@ public final class ModSpawnEggs {
             LAMPSNUFFER_SPAWN_EGG::get,
             HOLLOWCRY_SPAWN_EGG::get,
             MOORBACK_SPAWN_EGG::get,
-            MIRE_HYDRA_SPAWN_EGG::get);
+            MIRE_HYDRA_SPAWN_EGG::get,
+            TARNMARE_SPAWN_EGG::get,
+            STIFFWALKER_SPAWN_EGG::get,
+            GRAVEWRAPPED_SPAWN_EGG::get,
+            TALISMAN_TORN_SPAWN_EGG::get,
+            SHRIKEFLOCK_SPAWN_EGG::get,
+            SNATCHWING_SPAWN_EGG::get,
+            ONESTILT_SPAWN_EGG::get,
+            HOOKWING_SPAWN_EGG::get,
+            HOARDMAW_SPAWN_EGG::get,
+            LUMENHOOF_SPAWN_EGG::get,
+            LOREHORN_SPAWN_EGG::get,
+            MARBLEWIDOW_SPAWN_EGG::get,
+            MISMANE_SPAWN_EGG::get,
+            THRICEMAW_SPAWN_EGG::get);
 
     /** Forces class loading so the eggs register on {@link ModItems#ITEMS}. */
     public static void init() {}
