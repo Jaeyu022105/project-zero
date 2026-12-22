@@ -1,23 +1,31 @@
 package com.projectzero.worldgen.civ.building;
 
 import com.projectzero.registry.ModCity;
+import com.projectzero.registry.ModStreetscape;
+import com.projectzero.worldgen.civ.SettlementPlan;
+import com.projectzero.city.FacingPropBlock;
+import com.projectzero.city.VendingMachineBlock;
 import net.minecraft.core.Direction;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.CrossCollisionBlock;
 import net.minecraft.world.level.block.DoorBlock;
+import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.level.block.SlabBlock;
+import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.level.block.state.properties.Half;
 import net.minecraft.world.level.block.state.properties.SlabType;
+import net.minecraft.world.level.block.state.properties.StairsShape;
 
 /**
  * Tier 3 mid-century city buildings (DESIGN-DOCUMENT §16j): flat-roofed blocks with floor bands, ribbon
  * windows, piers, real stairwells and lit interiors. Lot space as everywhere: x 0..w-1, the building on
  * z 1..d-1, z = 0 the front apron, the main door at (w/2, 1) to match {@link BuildingType#doorOutsideLocal}.
  */
-final class ModernBuildings {
+public final class ModernBuildings {
     private ModernBuildings() {}
 
     /** How a facade is drawn: materials, bay rhythm and glass. */
@@ -111,19 +119,126 @@ final class ModernBuildings {
         }
     }
 
+    // ------------------------------------------------------------------ waterfront street details (§34)
+
+    /** Hangs a fitting (awning, flower box, air conditioner) so it faces the given local direction. */
+    private static void hang(BuildingKit.BuildCtx ctx, int lx, int y, int lz, Block fitting, Direction localOut) {
+        ctx.set(lx, y, lz, fitting.defaultBlockState().setValue(FacingPropBlock.FACING, ctx.worldDir(localOut)));
+    }
+
+    /** Four-sided tiled roof with a one-block eave; {@code y} is the first course, level with the wall tops. */
+    static void tiledHipRoof(BuildingKit.BuildCtx ctx, int x0, int z0, int x1, int z1, int y, ModStreetscape.Roof roof) {
+        Block stairs = roof.stairs().get();
+        int ax = x0 - 1, bx = x1 + 1, az = z0 - 1, bz = z1 + 1;
+        for (; ax <= bx && az <= bz; ax++, bx--, az++, bz--, y++) {
+            if (ax == bx || az == bz) {
+                for (int z = az; z <= bz; z++) for (int x = ax; x <= bx; x++) ctx.set(x, y, z, roof.slab().get().defaultBlockState());
+                return;
+            }
+            for (int x = ax + 1; x < bx; x++) {
+                ctx.set(x, y, az, BuildingKit.stair(stairs, ctx.worldDir(Direction.SOUTH), Half.BOTTOM));
+                ctx.set(x, y, bz, BuildingKit.stair(stairs, ctx.worldDir(Direction.NORTH), Half.BOTTOM));
+            }
+            for (int z = az + 1; z < bz; z++) {
+                ctx.set(ax, y, z, BuildingKit.stair(stairs, ctx.worldDir(Direction.EAST), Half.BOTTOM));
+                ctx.set(bx, y, z, BuildingKit.stair(stairs, ctx.worldDir(Direction.WEST), Half.BOTTOM));
+            }
+            // Worldgen runs no shape updates, so the hips are turned here.
+            hip(ctx, ax, y, az, stairs, Direction.EAST);
+            hip(ctx, bx, y, az, stairs, Direction.SOUTH);
+            hip(ctx, bx, y, bz, stairs, Direction.WEST);
+            hip(ctx, ax, y, bz, stairs, Direction.NORTH);
+        }
+    }
+
+    private static void hip(BuildingKit.BuildCtx ctx, int x, int y, int z, Block stairs, Direction localUp) {
+        ctx.set(x, y, z, BuildingKit.stair(stairs, ctx.worldDir(localUp), Half.BOTTOM)
+                .setValue(StairBlock.SHAPE, StairsShape.OUTER_RIGHT));
+    }
+
+    /** Tiled gable roof, ridge along the street, with the end walls filled in {@code gable}. */
+    static void tiledGableRoof(BuildingKit.BuildCtx ctx, int x0, int z0, int x1, int z1, int y, ModStreetscape.Roof roof, BlockState gable) {
+        for (int az = z0 - 1, bz = z1 + 1; az <= bz; az++, bz--, y++) {
+            for (int x = x0 - 1; x <= x1 + 1; x++) {
+                if (az == bz) {
+                    ctx.set(x, y, az, roof.slab().get().defaultBlockState());
+                } else {
+                    ctx.set(x, y, az, BuildingKit.stair(roof.stairs().get(), ctx.worldDir(Direction.SOUTH), Half.BOTTOM));
+                    ctx.set(x, y, bz, BuildingKit.stair(roof.stairs().get(), ctx.worldDir(Direction.NORTH), Half.BOTTOM));
+                }
+            }
+            for (int z = az + 1; z < bz; z++) {
+                ctx.set(x0, y, z, gable);
+                ctx.set(x1, y, z, gable);
+                for (int x = x0 + 1; x < x1; x++) ctx.set(x, y, z, Blocks.AIR.defaultBlockState());
+            }
+        }
+    }
+
+    /**
+     * A choice that comes out the same in every chunk piece of a lot. {@code ctx.rng} does not: laying the foundation
+     * draws from it once per block inside the piece, so later picks differ (one roof came out in two colours).
+     */
+    private static int pick(BuildingKit.BuildCtx ctx, int salt, int bound) {
+        return RandomSource.create(ctx.lot.variantSeed() ^ (salt * 0x9E3779B97F4A7C15L)).nextInt(bound);
+    }
+
+    private static ModStreetscape.Roof randomRoof(BuildingKit.BuildCtx ctx) {
+        return ModStreetscape.ROOFS.get(pick(ctx, 1, ModStreetscape.ROOFS.size()));
+    }
+
+    /** Café terrace on a flat roof: a railing in place of the parapet, parasol tables, and a stair up from below. */
+    private static void roofTerrace(BuildingKit.BuildCtx ctx, int w, int d, int yRoof, int h) {
+        Block rail = ModStreetscape.PROMENADE_RAILING.get();
+        for (int z = 1; z <= d - 1; z++) for (int x = 0; x < w; x++) {
+            if (x == 0 || x == w - 1 || z == 1 || z == d - 1) ctx.set(x, yRoof + 1, z, rail.defaultBlockState());
+            else ctx.set(x, yRoof, z, ModCity.PAVING_SLABS.get().defaultBlockState());
+        }
+        stairFlight(ctx, 1, d - 2, yRoof - h, h, Blocks.SPRUCE_STAIRS);
+        for (int x = 1; x <= h - 1; x++) ctx.set(x, yRoof + 1, d - 3, rail.defaultBlockState()); // guards the stairwell
+        Block parasol = (pick(ctx, 2, 2) == 0 ? ModStreetscape.GREEN_PARASOL : ModStreetscape.OCHRE_PARASOL).get();
+        for (int x = 3; x <= w - 4; x += 5) {
+            ctx.set(x, yRoof + 1, 3, ModStreetscape.CAFE_TABLE.get().defaultBlockState());
+            ctx.set(x, yRoof + 2, 3, parasol.defaultBlockState());
+            cafeChair(ctx, x - 1, yRoof + 1, 3, Direction.EAST);
+            cafeChair(ctx, x + 1, yRoof + 1, 3, Direction.WEST);
+        }
+    }
+
+    private static void cafeChair(BuildingKit.BuildCtx ctx, int x, int y, int z, Direction localFacing) {
+        ctx.set(x, y, z, ModStreetscape.CAFE_CHAIR.get().defaultBlockState()
+                .setValue(HorizontalDirectionalBlock.FACING, ctx.worldDir(localFacing)));
+    }
+
+    /** Narrow lots get a three-storey townhome instead of a tower of flats. */
+    private static boolean isTownhome(SettlementPlan.BuildingLot lot) {
+        return lot.width() <= 12;
+    }
+
+    /** Storeys with two beds each above the ground floor of an apartment lot; the NPC homes read this too. */
+    public static int bedStoreys(SettlementPlan.BuildingLot lot) {
+        return isTownhome(lot) ? 2 : 4;
+    }
+
     private static BlockState topSlab(Block slab) {
         return slab.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.TOP);
     }
 
     // ------------------------------------------------------------------ buildings
 
-    /** Apartment block: 5-6 storeys of brick or board-formed concrete flats, balconies, a roof water tank. */
+    /**
+     * Apartment block: 5-6 storeys of brick, board-formed concrete or stucco flats with balconies. Stucco blocks carry
+     * a tiled hip roof, the others a flat one with a water tank. A narrow lot becomes a three-storey stucco townhome
+     * under a tiled gable, so a street mixes roof colours and heights (§34).
+     */
     static void apartmentBlock(BuildingKit.BuildCtx ctx) {
         int w = ctx.lot.width(), d = ctx.lot.depth();
-        int storeys = 5 + ctx.rng.nextInt(2);
+        boolean townhome = isTownhome(ctx.lot);
+        int storeys = townhome ? 3 : 5 + ctx.rng.nextInt(2);
         int h = 4;
         boolean brick = ctx.rng.nextBoolean();
-        BlockState wall = brick ? Blocks.BRICKS.defaultBlockState() : ModCity.CAST_CONCRETE.get().defaultBlockState();
+        boolean stucco = townhome || ctx.rng.nextInt(5) < 3;
+        BlockState wall = stucco ? ModStreetscape.STUCCO.get().defaultBlockState() : brick ? Blocks.BRICKS.defaultBlockState() : ModCity.CAST_CONCRETE.get().defaultBlockState();
         Facade f = new Facade(wall, Blocks.SMOOTH_STONE.defaultBlockState(), wall, Blocks.GLASS_PANE, 3, true);
         BuildingKit.prepareLotFoundation(ctx, 0, 0, w - 1, d - 1, storeys * h + 8);
         for (int s = 0; s < storeys; s++) {
@@ -146,9 +261,14 @@ final class ModernBuildings {
                 for (int x = 2; x <= w - 3; x += 6) {
                     for (int bx = x; bx <= x + 1 && bx <= w - 2; bx++) {
                         ctx.set(bx, yb, 0, topSlab(Blocks.SMOOTH_STONE_SLAB));
-                        ctx.set(bx, yb + 1, 0, pane(ctx, Blocks.IRON_BARS, Direction.Axis.X));
+                        ctx.set(bx, yb + 1, 0, pane(ctx, ModStreetscape.PROMENADE_RAILING.get(), Direction.Axis.X));
                     }
                 }
+                // Flower boxes under the windows between balconies, and an air conditioner on a side wall.
+                for (int x = 5; x <= w - 3; x += 6) {
+                    if (pick(ctx, 100 + s * 40 + x, 3) > 0) hang(ctx, x, yb + 1, 0, ModStreetscape.FLOWER_BOX.get(), Direction.NORTH);
+                }
+                if (pick(ctx, 60 + s, 2) == 0) hang(ctx, w, yb + 1, d / 2, ModStreetscape.AIR_CONDITIONER.get(), Direction.EAST);
             }
         }
         // Ground floor lobby with letter boxes and the waypoint stone.
@@ -156,6 +276,16 @@ final class ModernBuildings {
         ctx.set(w - 2, 1, 2, Blocks.CHISELED_BOOKSHELF.defaultBlockState());
         BuildingKit.placeWaypointStone(ctx, w - 2, 1, d - 3);
         int yRoof = storeys * h;
+        ctx.markers.commonRoomSpot = ctx.world(w / 2, 1, d / 2);
+        if (stucco) {
+            for (int z = 1; z <= d - 1; z++) for (int x = 0; x < w; x++) { // attic floor and wall plate
+                ctx.set(x, yRoof, z, (x == 0 || x == w - 1 || z == 1 || z == d - 1) ? f.band() : Blocks.SPRUCE_PLANKS.defaultBlockState());
+            }
+            ceilingLight(ctx, w / 2, yRoof, d / 2);
+            if (townhome) tiledGableRoof(ctx, 0, 1, w - 1, d - 1, yRoof + 1, randomRoof(ctx), wall);
+            else tiledHipRoof(ctx, 0, 1, w - 1, d - 1, yRoof + 1, randomRoof(ctx));
+            return;
+        }
         flatRoof(ctx, 0, 1, w - 1, d - 1, yRoof, f);
         // Water tank on legs.
         int tx = w - 4, tz = d - 4;
@@ -163,7 +293,6 @@ final class ModernBuildings {
             ctx.set(tx + dx, yRoof + 1, tz + dz, Blocks.SPRUCE_FENCE.defaultBlockState());
             ctx.set(tx + dx, yRoof + 2, tz + dz, Blocks.BARREL.defaultBlockState());
         }
-        ctx.markers.commonRoomSpot = ctx.world(w / 2, 1, d / 2);
     }
 
     /** Office block: 6-8 storeys of concrete fins and blue-grey glass, a lobby and a lit roof sign. */
@@ -243,7 +372,10 @@ final class ModernBuildings {
         flatRoof(ctx, 0, 1, w - 1, d - 1, storeys * h, upper);
     }
 
-    /** Shop row: three shop fronts under striped awnings, flats above, one flat roof. */
+    /**
+     * Shop row: three shop fronts under sloped striped awnings, flats with flower boxes above, and one of three tops: a
+     * café terrace you can walk up to, a tiled gable roof, or a plain flat roof (§34).
+     */
     static void shopRow(BuildingKit.BuildCtx ctx) {
         int w = ctx.lot.width(), d = ctx.lot.depth();
         int h = 4;
@@ -255,16 +387,13 @@ final class ModernBuildings {
         storey(ctx, 0, 1, w - 1, d - 1, h, h, flats, Blocks.SPRUCE_PLANKS.defaultBlockState(), false);
         stairFlight(ctx, 1, d - 2, 0, h, Blocks.SPRUCE_STAIRS);
         // Three units, the middle door at w/2; awnings in three colours.
-        Block[] awnings = {Blocks.RED_WOOL, Blocks.GREEN_WOOL, Blocks.YELLOW_WOOL, Blocks.ORANGE_WOOL};
         int unit = w / 3;
         for (int u = 0; u < 3; u++) {
             int ux0 = u * unit, ux1 = u == 2 ? w - 1 : (u + 1) * unit - 1;
             int door = u == 1 ? w / 2 : (ux0 + ux1) / 2;
             entrance(ctx, door, 1, 0, Blocks.SPRUCE_DOOR, topSlab(Blocks.SMOOTH_STONE_SLAB));
-            Block a = awnings[ctx.rng.nextInt(awnings.length)];
-            for (int x = ux0; x <= ux1; x++) {
-                ctx.set(x, h - 1, 0, ((x - ux0) % 2 == 0 ? a : Blocks.WHITE_WOOL).defaultBlockState());
-            }
+            Block a = ModStreetscape.AWNINGS.get(pick(ctx, 10 + u, ModStreetscape.AWNINGS.size())).get();
+            for (int x = ux0; x <= ux1; x++) hang(ctx, x, h - 1, 0, a, Direction.NORTH);
             ctx.set((ux0 + ux1) / 2 + 1, 1, d - 3, Blocks.BARREL.defaultBlockState());
             ctx.set((ux0 + ux1) / 2 - 1, 1, 3, topSlab(Blocks.SPRUCE_SLAB));
             if (u < 2) {
@@ -275,7 +404,21 @@ final class ModernBuildings {
         ceilingLight(ctx, w / 2, h, d / 2);
         ceilingLight(ctx, w / 2, 2 * h, d / 2);
         ctx.markers.workSpot = ctx.world(w / 2, 1, 3);
+        for (int x = 1; x < w - 1; x += 2) {
+            if (pick(ctx, 100 + x, 3) == 0) hang(ctx, x, h + 1, 0, ModStreetscape.FLOWER_BOX.get(), Direction.NORTH);
+        }
+        hang(ctx, w, h + 1, d / 2, ModStreetscape.AIR_CONDITIONER.get(), Direction.EAST);
+        if (pick(ctx, 3, 2) == 0) {
+            BlockState machine = ModStreetscape.VENDING_MACHINE.get().defaultBlockState()
+                    .setValue(FacingPropBlock.FACING, ctx.worldDir(Direction.NORTH));
+            ctx.set(w - 1, 0, 0, ModCity.PAVING_SLABS.get().defaultBlockState());
+            ctx.set(w - 1, 1, 0, machine);
+            ctx.set(w - 1, 2, 0, machine.setValue(VendingMachineBlock.HALF, DoubleBlockHalf.UPPER));
+        }
+        int top = pick(ctx, 4, 5);
         flatRoof(ctx, 0, 1, w - 1, d - 1, 2 * h, flats);
+        if (top < 2) roofTerrace(ctx, w, d, 2 * h, h);
+        else if (top < 4) tiledGableRoof(ctx, 0, 1, w - 1, d - 1, 2 * h + 1, randomRoof(ctx), brick);
     }
 
     /** Clinic: three white storeys with ribbon windows, an entrance canopy and a green cross sign. */

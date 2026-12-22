@@ -5,6 +5,10 @@
     "projectzero:spirit_bamboo_slab",
     "projectzero:paving_slab",
     "projectzero:asphalt_slab",
-    "projectzero:terrazzo_slab"
+    "projectzero:terrazzo_slab",
+    "projectzero:vermilion_roof_tile_slab",
+    "projectzero:jade_roof_tile_slab",
+    "projectzero:slate_roof_tile_slab",
+    "projectzero:boardwalk_slab"
   ]
 }

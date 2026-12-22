@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "PPP"
+  ],
+  "key": {
+    "P": {
+      "item": "projectzero:boardwalk_planks"
+    }
+  },
+  "result": {
+    "id": "projectzero:boardwalk_slab",
+    "count": 6
+  }
+}
