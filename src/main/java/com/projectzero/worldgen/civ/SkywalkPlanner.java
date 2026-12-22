@@ -31,7 +31,7 @@ public final class SkywalkPlanner {
 
     /** Places only positions inside the structure piece clip; all route choices come from the saved city plan. */
     public static void place(LevelAccessor level, SettlementPlan plan, @Nullable BoundingBox clip) {
-        if (plan.tier < 3) return;
+        if (plan.tier < 3 || !plan.modern) return;
         Walk walk = choose(plan);
         if (walk == null) return;
         int flags = clip == null ? Block.UPDATE_ALL : Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE;

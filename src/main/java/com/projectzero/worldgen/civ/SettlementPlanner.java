@@ -2193,14 +2193,16 @@ public final class SettlementPlanner {
         }
         if (tierNum < 3) return;
 
-        // A Tier 3–4 city has one quiet pond park within walking distance of its square (§34g).
-        int parkX = sqX + (int) Math.round(mainDirX * 72 + perpDirX * 24);
-        int parkZ = sqZ + (int) Math.round(mainDirZ * 72 + perpDirZ * 24);
-        SettlementPlan.BuildingLot park = tryPlaceLotNear(lots, occupied, BuildingType.LOTUS_PARK, "park",
-                parkX, parkZ, 27, 23, facingToward(parkX, parkZ, sqX, sqZ),
-                gridOriginX, gridOriginZ, gridSize, step, heights, water, tiles, mapOriginX, mapOriginZ, mapSize, rng, 48, true);
-        if (park == null) {
-            ProjectZero.LOGGER.info("Tier {} lotus park skipped near ({}, {}): no level 27x23 lot within 120 blocks", tierNum, sqX, sqZ);
+        // A second-continent modern Tier 3–4 city has one quiet pond park within walking distance of its square (§34g, §36b).
+        if (tier.modern()) {
+            int parkX = sqX + (int) Math.round(mainDirX * 72 + perpDirX * 24);
+            int parkZ = sqZ + (int) Math.round(mainDirZ * 72 + perpDirZ * 24);
+            SettlementPlan.BuildingLot park = tryPlaceLotNear(lots, occupied, BuildingType.LOTUS_PARK, "park",
+                    parkX, parkZ, 27, 23, facingToward(parkX, parkZ, sqX, sqZ),
+                    gridOriginX, gridOriginZ, gridSize, step, heights, water, tiles, mapOriginX, mapOriginZ, mapSize, rng, 48, true);
+            if (park == null) {
+                ProjectZero.LOGGER.info("Tier {} lotus park skipped near ({}, {}): no level 27x23 lot within 120 blocks", tierNum, sqX, sqZ);
+            }
         }
 
         // City Hall faces the square from one side, the auction house from the other.
