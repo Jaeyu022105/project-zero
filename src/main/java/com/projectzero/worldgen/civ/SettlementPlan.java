@@ -217,6 +217,8 @@ public final class SettlementPlan {
      * the deck columns that are lowered where two bridges run into each other.
      */
     public final Map<Long, Integer> bridgeLandings;
+    /** Half-block paving heights for terraced-district stair lanes and row footpaths (§34e), keyed by {@link #columnKey}. */
+    public final Map<Long, Integer> terraceHeights;
     public final List<PlantedTree> plantedTrees;
     /** Which species the townsfolk plant in this town (see {@code SettlementTerrainBuilder.plantedSpecies}). */
     public final int plantedSpecies;
@@ -246,7 +248,7 @@ public final class SettlementPlan {
             List<BuildingLot> lots, List<FarmPatch> farms,
             List<BlockPos> lampSpots, List<BlockPos> benchSpots, List<BlockPos> leisureSpots,
             BlockPos wellPos, BlockPos noticeBoardPos, BlockPos cartYardCenter,
-            List<BridgeSpan> bridges, Map<Long, Integer> bridgeLandings, List<PlantedTree> plantedTrees, int plantedSpecies,
+            List<BridgeSpan> bridges, Map<Long, Integer> bridgeLandings, Map<Long, Integer> terraceHeights, List<PlantedTree> plantedTrees, int plantedSpecies,
             List<StreetArch> streetArches, List<PlazaProp> plazaProps,
             double siteScore, boolean hasWaterNearby, long planTimeMs,
             int continent, boolean modern
@@ -277,6 +279,7 @@ public final class SettlementPlan {
         this.cartYardCenter = cartYardCenter.immutable();
         this.bridges = List.copyOf(bridges);
         this.bridgeLandings = Map.copyOf(bridgeLandings);
+        this.terraceHeights = Map.copyOf(terraceHeights);
         this.plantedTrees = List.copyOf(plantedTrees);
         this.plantedSpecies = plantedSpecies;
         this.streetArches = List.copyOf(streetArches);

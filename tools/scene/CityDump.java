@@ -30,6 +30,7 @@ public final class CityDump {
     static long seed;
     static final boolean STEEP = Boolean.getBoolean("steep");
     static final String FOCUS = System.getProperty("focus", "");
+    static final String WALK_CHECK = System.getProperty("walkCheck", "");
     static final Continent CONTINENT = Continent.byNumber(Integer.getInteger("continent", 1));
 
     /** Shore along z = -60 with a wavy edge, land rising to the south in soft terraces. */
@@ -146,6 +147,14 @@ public final class CityDump {
                 try { BuildingRecipes.build(lvl, lot, pal, box); } catch (Throwable t) { fails.merge(lot.type() + " " + root(t), 1, Integer::sum); }
             }
         }
+        if ("terrace".equals(WALK_CHECK) || "all".equals(WALK_CHECK)) {
+            buildRect(lvl, plan, pal, fails, plan.mapOriginX, plan.mapOriginZ,
+                    plan.mapOriginX + plan.mapSize - 1, plan.mapOriginZ + plan.mapSize - 1);
+            boolean ok = checkTerracedWalk(plan);
+            System.err.println("tier " + tier + ", seed " + seed + ", terraceWalk=" + (ok ? "PASS" : "FAIL") + ", failures " + fails);
+            if (!ok || !fails.isEmpty()) System.exit(2);
+            System.exit(0);
+        }
         check(plan, cx, cz, r);
         System.err.println("tier " + tier + ", centre " + cx + " " + cz + ", " + plan.lots.size() + " lots, failures " + fails);
         try (PrintWriter w = new PrintWriter(a[2])) {
@@ -158,6 +167,254 @@ public final class CityDump {
     }
 
     static String root(Throwable t) { while (t.getCause() != null) t = t.getCause(); return t + " @" + (t.getStackTrace().length > 0 ? t.getStackTrace()[0] : ""); }
+
+    static void buildRect(LevelAccessor lvl, SettlementPlan plan, BiomeCivPalette pal, Map<String, Integer> fails,
+                          int minX, int minZ, int maxX, int maxZ) {
+        for (int qx = minX >> 4; qx <= maxX >> 4; qx++) for (int qz = minZ >> 4; qz <= maxZ >> 4; qz++) {
+            BoundingBox box = new BoundingBox(qx << 4, -60, qz << 4, (qx << 4) + 15, 319, (qz << 4) + 15);
+            try { SettlementTerrainBuilder.placeTerrainOverlay(lvl, plan, box); } catch (Throwable t) { fails.merge("terrain " + root(t), 1, Integer::sum); }
+            for (var lot : plan.lots) {
+                BoundingBox wb = lot.worldBounds();
+                if (!wb.intersects(box)) continue;
+                try { BuildingRecipes.build(lvl, lot, pal, box); } catch (Throwable t) { fails.merge(lot.type() + " " + root(t), 1, Integer::sum); }
+            }
+        }
+    }
+
+    /** Exact walkable top height(s) in column (x, z) near hintY, rejecting water, rails, fences and blocked headroom. */
+    static List<Double> standHeights(int x, int z, double hintY) {
+        List<Double> out = new ArrayList<>();
+        int lo = (int) Math.floor(hintY) - 4;
+        int hi = (int) Math.floor(hintY) + 4;
+        for (int y = lo; y <= hi; y++) {
+            BlockPos p = new BlockPos(x, y, z);
+            BlockState s = get(p);
+            if (s.isAir() || !s.getFluidState().isEmpty()) continue;
+            if (s.getBlock() instanceof com.projectzero.city.RailingBlock
+                    || s.getBlock() instanceof FenceBlock
+                    || s.getBlock() instanceof WallBlock
+                    || s.getBlock() instanceof FenceGateBlock
+                    || s.getBlock() instanceof DoorBlock) continue;
+            double top;
+            if (s.getBlock() instanceof SlabBlock && s.getValue(SlabBlock.TYPE) == net.minecraft.world.level.block.state.properties.SlabType.BOTTOM) {
+                top = y + 0.5;
+            } else if (s.getBlock() instanceof StairBlock && s.getValue(StairBlock.HALF) == net.minecraft.world.level.block.state.properties.Half.BOTTOM) {
+                top = y + 0.5;
+            } else if (s.getBlock().defaultBlockState().is(Blocks.SNOW)) {
+                top = y + 0.125;
+            } else if (s.isSolid()) {
+                top = y + 1.0;
+            } else {
+                continue;
+            }
+            if (hasHeadroom(x, top, z)) out.add(top);
+        }
+        return out;
+    }
+
+    static boolean hasHeadroom(int x, double feetY, int z) {
+        int y0 = (int) Math.floor(feetY + 0.05);
+        int y1 = (int) Math.floor(feetY + 1.75);
+        for (int y = y0; y <= y1; y++) {
+            BlockState s = get(new BlockPos(x, y, z));
+            if (s.isAir() || s.getBlock() instanceof net.minecraft.world.level.block.WaterlilyBlock) continue;
+            if (!s.getFluidState().isEmpty()) return false;
+            if (s.getBlock() instanceof SlabBlock && s.getValue(SlabBlock.TYPE) == net.minecraft.world.level.block.state.properties.SlabType.BOTTOM && y + 0.5 <= feetY + 0.05) continue;
+            if (s.getBlock() instanceof StairBlock && s.getValue(StairBlock.HALF) == net.minecraft.world.level.block.state.properties.Half.BOTTOM && y + 0.5 <= feetY + 0.05) continue;
+            if (s.getBlock() instanceof DoorBlock) continue;
+            if (s.getBlock() instanceof com.projectzero.city.FacingPropBlock) continue;
+            if (s.getBlock() instanceof com.projectzero.furniture.SeatBlock) continue;
+            if (s.getBlock() instanceof com.projectzero.city.RailingBlock
+                    || s.getBlock() instanceof FenceBlock
+                    || s.getBlock() instanceof WallBlock
+                    || s.isSolid()) return false;
+        }
+        return true;
+    }
+
+    static boolean canStepNoJump(double fromY, double toY, BlockPos toBlock) {
+        double dy = toY - fromY;
+        if (dy < -2.6) return false;
+        if (dy <= 0.6) return true;
+        // Climbing onto a bottom stair block is two 0.5-block steps (tread at +0.5, top at +1.0).
+        BlockState toState = get(toBlock);
+        return dy <= 1.05 && toState.getBlock() instanceof StairBlock
+                && toState.getValue(StairBlock.HALF) == net.minecraft.world.level.block.state.properties.Half.BOTTOM;
+    }
+
+    /** BFS walkability check allowing steps up to 0.6 blocks (half slabs & stairs), never a jump. */
+    static boolean canWalkNoJump(int sx, int sz, double sHintY, int gx, int gz, int radius) {
+        List<Double> starts = standHeights(sx, sz, sHintY);
+        if (starts.isEmpty()) {
+            // Try nearest walkable block within 2 blocks of start (e.g., if crystal pedestal sits on center).
+            outer:
+            for (int r = 1; r <= 3; r++) for (int dx = -r; dx <= r; dx++) for (int dz = -r; dz <= r; dz++) {
+                List<Double> cand = standHeights(sx + dx, sz + dz, sHintY);
+                if (!cand.isEmpty()) { sx += dx; sz += dz; starts = cand; break outer; }
+            }
+        }
+        if (starts.isEmpty()) return false;
+        double startY = starts.get(starts.size() - 1);
+        record Node(int x, int z, int halfY) {}
+        ArrayDeque<Node> q = new ArrayDeque<>();
+        Set<Node> seen = new HashSet<>();
+        Node s0 = new Node(sx, sz, (int) Math.round(startY * 2));
+        q.add(s0);
+        seen.add(s0);
+        int[][] dirs = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
+        while (!q.isEmpty()) {
+            Node cur = q.poll();
+            if (cur.x == gx && cur.z == gz) return true;
+            double cy = cur.halfY * 0.5;
+            for (int[] d : dirs) {
+                int nx = cur.x + d[0], nz = cur.z + d[1];
+                if (Math.abs(nx - sx) > radius || Math.abs(nz - sz) > radius) continue;
+                for (double ny : standHeights(nx, nz, cy)) {
+                    BlockPos toBlock = new BlockPos(nx, (int) Math.floor(ny - 0.1), nz);
+                    if (!canStepNoJump(cy, ny, toBlock)) continue;
+                    // On a stair, allow leaving from either its tread (+0.5) or its upper lip (+1.0).
+                    Node next = new Node(nx, nz, (int) Math.round(ny * 2));
+                    if (seen.add(next)) q.add(next);
+                    if (get(toBlock).getBlock() instanceof StairBlock
+                            && get(toBlock).getValue(StairBlock.HALF) == net.minecraft.world.level.block.state.properties.Half.BOTTOM) {
+                        double topY = toBlock.getY() + 1.0;
+                        if (hasHeadroom(nx, topY, nz)) {
+                            Node topNode = new Node(nx, nz, (int) Math.round(topY * 2));
+                            if (seen.add(topNode)) q.add(topNode);
+                        }
+                    }
+                }
+            }
+        }
+        return false;
+    }
+
+    /** Returns an open paving tile on the Market Square, outside the Awakening Crystal setting. */
+    static BlockPos squareOpenPos(SettlementPlan plan) {
+        int sx = plan.squareCenter.getX(), sz = plan.squareCenter.getZ(), sy = plan.squareCenter.getY();
+        int r = SettlementPlan.crystalSettingRadius(plan.tier) + 2;
+        for (int[] off : new int[][]{{0, r}, {r, 0}, {0, -r}, {-r, 0}, {r, r}, {-r, r}, {r, -r}, {-r, -r}}) {
+            int x = sx + off[0], z = sz + off[1];
+            if (plan.tileAt(x, z) == SettlementPlan.TILE_SQUARE && !standHeights(x, z, sy + 1.0).isEmpty()) {
+                return new BlockPos(x, sy, z);
+            }
+        }
+        return plan.squareCenter;
+    }
+
+    static boolean checkTerracedWalk(SettlementPlan plan) {
+        List<SettlementPlan.BuildingLot> terraced = new ArrayList<>();
+        for (var lot : plan.lots) if ("terraced".equals(lot.district())) terraced.add(lot);
+        int balustrades = 0, stairTiles = 0, wallTiles = 0;
+        for (int z = plan.mapOriginZ; z < plan.mapOriginZ + plan.mapSize; z++) {
+            for (int x = plan.mapOriginX; x < plan.mapOriginX + plan.mapSize; x++) {
+                byte t = plan.tileAt(x, z);
+                if (t == SettlementPlan.TILE_STAIR_LANE) stairTiles++;
+                if (t == SettlementPlan.TILE_TERRACE_WALL) wallTiles++;
+            }
+        }
+        for (var s : placed.values()) if (s.is(com.projectzero.registry.ModStreetscape.STONE_BALUSTRADE.get())) balustrades++;
+        System.err.println("terraced lots=" + terraced.size() + ", terraceWalls=" + wallTiles
+                + ", balustrades=" + balustrades + ", stairLanes=" + stairTiles);
+        if (terraced.isEmpty()) return false;
+        int ok = 0, fail = 0;
+        BlockPos start = squareOpenPos(plan);
+        int sx = start.getX(), sz = start.getZ(), sy = start.getY();
+        Set<Long> fromSquare = reachableNoJump(sx, sz, sy + 1.0, plan.plannedRadius + 40);
+        System.err.println("reachable from square (" + sx + "," + sy + "," + sz + "): " + fromSquare.size() + " columns");
+        for (var lot : terraced) {
+            int[] dl = lot.type().doorOutsideLocal(lot.width(), lot.depth());
+            BlockPos door = lot.toWorld(dl[0], 0, dl[1]);
+            boolean reached = fromSquare.contains(BlockPos.asLong(door.getX(), 0, door.getZ()));
+            if (reached) ok++;
+            else {
+                fail++;
+                Set<Long> fromDoor = reachableNoJump(door.getX(), door.getZ(), lot.floorY() + 1.0, 48);
+                System.err.println("FAIL terraced door unreachable without jump: lot #" + lot.index()
+                        + " door=" + door.toShortString() + " floorY=" + lot.floorY()
+                        + " (door reaches " + fromDoor.size() + " cols, stands=" + standHeights(door.getX(), door.getZ(), lot.floorY() + 1.0) + ")");
+                // Print the frontier nearest the square to locate the exact step break.
+                if (fail == 1) {
+                    int bx = door.getX(), bz = door.getZ();
+                    double bestD = Double.MAX_VALUE;
+                    for (long k : fromDoor) {
+                        int x = BlockPos.getX(k), z = BlockPos.getZ(k);
+                        double d = Math.hypot(x - sx, z - sz);
+                        if (d < bestD) { bestD = d; bx = x; bz = z; }
+                    }
+                    System.err.println("  door frontier nearest square: (" + bx + "," + bz + ") dist=" + String.format("%.1f", bestD)
+                            + " tile=" + plan.tileAt(bx, bz) + " stand=" + standHeights(bx, bz, lot.floorY() + 1.0));
+                    for (int dz = -1; dz <= 1; dz++) for (int dx = -1; dx <= 1; dx++) {
+                        if (dx == 0 && dz == 0) continue;
+                        int nx = bx + dx, nz = bz + dz;
+                        if (Math.abs(dx) + Math.abs(dz) == 1) {
+                            System.err.println("    nbr (" + nx + "," + nz + ") tile=" + plan.tileAt(nx, nz)
+                                    + " stand=" + standHeights(nx, nz, lot.floorY() + 1.0)
+                                    + " blockAt=" + str(get(new BlockPos(nx, lot.floorY(), nz)))
+                                    + " above=" + str(get(new BlockPos(nx, lot.floorY() + 1, nz))));
+                        }
+                    }
+                    // Also print square frontier nearest door.
+                    int qx = sx, qz = sz;
+                    double bestQ = Double.MAX_VALUE;
+                    for (long k : fromSquare) {
+                        int x = BlockPos.getX(k), z = BlockPos.getZ(k);
+                        double d = Math.hypot(x - door.getX(), z - door.getZ());
+                        if (d < bestQ) { bestQ = d; qx = x; qz = z; }
+                    }
+                    System.err.println("  square frontier nearest door: (" + qx + "," + qz + ") dist=" + String.format("%.1f", bestQ)
+                            + " tile=" + plan.tileAt(qx, qz) + " stand=" + standHeights(qx, qz, sy + 1.0));
+                }
+            }
+        }
+        System.err.println("terraced doors reachable=" + ok + "/" + terraced.size());
+        return fail == 0;
+    }
+
+    static Set<Long> reachableNoJump(int sx, int sz, double sHintY, int radius) {
+        List<Double> starts = standHeights(sx, sz, sHintY);
+        if (starts.isEmpty()) {
+            outer:
+            for (int r = 1; r <= 3; r++) for (int dx = -r; dx <= r; dx++) for (int dz = -r; dz <= r; dz++) {
+                List<Double> cand = standHeights(sx + dx, sz + dz, sHintY);
+                if (!cand.isEmpty()) { sx += dx; sz += dz; starts = cand; break outer; }
+            }
+        }
+        Set<Long> cols = new HashSet<>();
+        if (starts.isEmpty()) return cols;
+        double startY = starts.get(starts.size() - 1);
+        record Node(int x, int z, int halfY) {}
+        ArrayDeque<Node> q = new ArrayDeque<>();
+        Set<Node> seen = new HashSet<>();
+        Node s0 = new Node(sx, sz, (int) Math.round(startY * 2));
+        q.add(s0);
+        seen.add(s0);
+        cols.add(BlockPos.asLong(sx, 0, sz));
+        int[][] dirs = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
+        while (!q.isEmpty()) {
+            Node cur = q.poll();
+            double cy = cur.halfY * 0.5;
+            for (int[] d : dirs) {
+                int nx = cur.x + d[0], nz = cur.z + d[1];
+                if (Math.abs(nx - sx) > radius || Math.abs(nz - sz) > radius) continue;
+                for (double ny : standHeights(nx, nz, cy)) {
+                    BlockPos toBlock = new BlockPos(nx, (int) Math.floor(ny - 0.1), nz);
+                    if (!canStepNoJump(cy, ny, toBlock)) continue;
+                    Node next = new Node(nx, nz, (int) Math.round(ny * 2));
+                    if (seen.add(next)) { q.add(next); cols.add(BlockPos.asLong(nx, 0, nz)); }
+                    if (get(toBlock).getBlock() instanceof StairBlock
+                            && get(toBlock).getValue(StairBlock.HALF) == net.minecraft.world.level.block.state.properties.Half.BOTTOM) {
+                        double topY = toBlock.getY() + 1.0;
+                        if (hasHeadroom(nx, topY, nz)) {
+                            Node topNode = new Node(nx, nz, (int) Math.round(topY * 2));
+                            if (seen.add(topNode)) { q.add(topNode); cols.add(BlockPos.asLong(nx, 0, nz)); }
+                        }
+                    }
+                }
+            }
+        }
+        return cols;
+    }
 
     /** Lone rails, rails joined to nothing, rails with no floor, and NPC beds that are not there. */
     static void check(SettlementPlan plan, int cx, int cz, int r) throws Exception {
