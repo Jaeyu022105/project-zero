@@ -74,6 +74,8 @@ public final class RailNetwork {
     private static final List<Town> EXTRA = new CopyOnWriteArrayList<>();
 
     public static void clear() {
+        RailSiteStore.close(SITES);
+        storeLoaded = false;
         SITES.clear();
         PARENT_LINES.clear();
         REGIONS.clear();
@@ -113,7 +115,22 @@ public final class RailNetwork {
     }
 
     /** The town on the given grid cell, or empty when the cell's site would not hold one. */
+    private static volatile boolean storeLoaded;
+
+    /** The saved site checks for this world, read once (they are pure functions of the seed and the rules). */
+    private static void loadStore(ServerLevel level) {
+        if (storeLoaded) return;
+        StringBuilder b = new StringBuilder();
+        for (Grid g : grids(level)) {
+            b.append(g.tier()).append('/').append(g.placement().spacing()).append('/').append(g.placement().separation())
+                    .append('/').append(g.biomes() == null ? "*" : g.biomes().size()).append(';');
+        }
+        RailSiteStore.load(level, b.toString(), SITES);
+        storeLoaded = true;
+    }
+
     private static Optional<Town> site(ServerLevel level, Grid g, int cellX, int cellZ) {
+        loadStore(level);
         String key = g.tier() + ":" + cellX + ":" + cellZ;
         Optional<Town> cached = SITES.get(key);
         if (cached != null) return cached;
@@ -167,7 +184,7 @@ public final class RailNetwork {
         } catch (RuntimeException e) {
             ProjectZero.LOGGER.warn("Rail network: site check failed for {}", key, e);
         }
-        SITES.putIfAbsent(key, t);
+        if (SITES.putIfAbsent(key, t) == null) RailSiteStore.noteNew(SITES);
         return t;
     }
 
@@ -409,21 +426,25 @@ public final class RailNetwork {
 
     private static volatile java.util.concurrent.ForkJoinPool pool;
 
-    /** A pool of its own (worldgen workers are busy generating chunks); one thread short of every core. */
+    /**
+     * A pool of its own (worldgen workers are busy generating chunks), on half the cores at low priority: nothing
+     * waits on it any more (chunks get their track laid live once a region is known), and running it on every core
+     * but one starved chunk generation and, in single player, the client's own chunk building and frames.
+     */
     private static java.util.concurrent.ForkJoinPool pool() {
         java.util.concurrent.ForkJoinPool p = pool;
         if (p == null) {
             synchronized (RailNetwork.class) {
                 p = pool;
                 if (p == null) {
-                    int n = Math.max(1, Runtime.getRuntime().availableProcessors() - 1);
+                    int n = Math.max(1, (Runtime.getRuntime().availableProcessors() - 1) / 2);
                     java.util.concurrent.atomic.AtomicInteger id = new java.util.concurrent.atomic.AtomicInteger();
                     p = new java.util.concurrent.ForkJoinPool(n, fjp -> {
                         java.util.concurrent.ForkJoinWorkerThread t =
                                 java.util.concurrent.ForkJoinPool.defaultForkJoinWorkerThreadFactory.newThread(fjp);
                         t.setName("PZ-RailSites-" + id.incrementAndGet());
                         t.setDaemon(true);
-                        t.setPriority(Thread.NORM_PRIORITY - 1);
+                        t.setPriority(Thread.MIN_PRIORITY);
                         return t;
                     }, null, false);
                     pool = p;

@@ -7516,3 +7516,10 @@ Owner: "why am i backstepping when im not pressing anything". The owner's dodge 
 
 **Remaining Recommendations**
 - In game with dodge on a mouse button: hold W and press it (rolls forward at once), then let go of W (nothing more happens).
+
+### Session Log — 2026-12-22 (Claude on Jaime's PC: nameplates on wild mobs, cheaper rail planner)
+- Nameplates: wild spawns had no rank, so no `[Rank · Lv N]` name and no plate. New `mobs/WildRanks` gives the Phase 2 roster its design rank (round 1 E/D, round 2 C) when it joins a level unscaled and unnamed; gates, lairs and broods still apply their own after. `client/MobNameplateRenderer` also draws a plate for unranked hostiles (vanilla mobs): grey "?" diamond, name and HP, no level.
+- Rail planner (the mod's biggest cost while land loads, per the 2026-12-21 JFR profile): new `worldgen/rail/RailSiteStore` saves the town-site checks per world (`<world>/data/projectzero_rail_sites.txt`), keyed to the seed, the town grids and a hash of the RailNetwork / SettlementPlanner / CivilizationStructure / CivilizationTier(Registry) class bytes, so any rule change rebuilds it. `RailNetwork.pool()` now uses half the cores at minimum priority (nothing waits on it; it was starving chunk generation and the client).
+- Headless test (seed 424242): first launch saved 349 site checks; second launch loaded them and the new region needed no slow work-out (256 new chunks in 17 s versus 61 s cold).
+
+**Verification Executed:** `gradlew compileJava` (Java 21.0.7) passes; headless runServer twice as above. **Not verified:** nameplates in a game client.
