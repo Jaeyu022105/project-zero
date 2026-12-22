@@ -7864,7 +7864,9 @@ Owner 2026-12-22, with a shot of a Bracken Doe: "why are our horns always go tow
 - `compileJava` passes. Real server, seed 1: all three ruins generate with a ranked seal; the seal is reachable on foot in all three templates.
 - Scalding Gate at 5392, -1312 on seed 1: walked by script from the surface to the cavern and back without jumping.
 - Real client (software rendering): every attack seen; a hit too big for one head stops at that head; blight oil goes to the steam head and sun oil to the sulfur head at x1.75; dead heads hang grey; the kill lands and pays out.
-- Not tested: opening a ruin's seal and running its dungeon, several players, balance at a real S-rank level, frame rate on a real graphics card, shader packs, sounds.
+- Real client, Sunken Chapel: with no shards the seal refuses and says why; with four it takes three, lights up, and the second click leads into a C-rank hidden dungeon that has its hidden section.
+- After merging Rainmane from `main`: compiles, server and client start.
+- Not tested: playing a ruin's dungeon through to its boss, the Needle and Barrow seals in a client, Trimaw's reset after everyone leaves, save and reload mid-fight, several players, balance at a real S-rank level, frame rate on a real graphics card, shader packs, sounds.
 
 **Remaining Recommendations**
 1. Needs a new world (or unexplored land). `/locate structure projectzero:scalding_gate`, `sunken_chapel`, `leaning_needle`, `cold_barrow`.
