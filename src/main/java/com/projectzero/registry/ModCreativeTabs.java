@@ -89,6 +89,7 @@ public final class ModCreativeTabs {
                         output.accept(ModItems.BRINE_REED.get());
                         output.accept(ModNature.BRINE_REEDS.get());
                         output.accept(ModNature.REED_BASKET.get());
+                        output.accept(ModNature.ROPE_RAIL.get());
                         output.accept(ModNature.SPIRIT_BAMBOO_BLOCK.get());
                         output.accept(ModNature.SPIRIT_BAMBOO_LEAVES.get());
                         output.accept(ModNature.SPIRIT_BAMBOO_PLANKS.get());

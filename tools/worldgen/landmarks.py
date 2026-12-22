@@ -12,6 +12,10 @@ Our own builds, inspired by (never copied from) the owner's 2026-12-18 reference
                   whatever dip it crosses (idea: the alpine pass wall clip; ours is grey andesite and stone
                   brick with spruce hoardings and a ruined end)
 
+  fernfall_gorge  a sunken ravine with a rope-railed plank bridge, a cave mouth and a waterfall beside it, in three
+                  growths (jungle, broadleaf, conifer) so it suits the biome (idea: the owner's 2026-12-22 jungle clip;
+                  ours has a bend, a boulder scramble you can walk down, a lit cave with a cache, and big rooted trees)
+
 Coordinates: x/z across the footprint, y = 0 is the first block above the ground (the ground is y = -1).
 Every cell that is never set keeps the world's block (Template.keep_all), so the build sits in real terrain.
 
@@ -822,15 +826,374 @@ def broken_span(seed=37):
         nb = [t.get(x + a, y + b, z + c) for a, b, c in ((1, 0, 0), (-1, 0, 0), (0, 0, 1), (0, 0, -1), (0, 1, 0), (0, -1, 0))]
         if all(v is None or v == AIR for v in nb):
             del t.c[(x, y, z)]
+    overgrow(t, seed)
     return t
 
 
+# ======================================================================== 4. the fernfall gorge
+# What grows on it, per biome family. The rock and the bridge stay the same.
+GROWTHS = {
+    "jungle": dict(trunk="jungle", crown=("jungle", "jungle", "azalea"), shrub=("azalea", "jungle"), top="grass_block",
+                   deck=("spruce", "spruce", "jungle", "dark_oak"), stake="jungle"),
+    "broadleaf": dict(trunk="dark_oak", crown=("oak", "oak", "azalea"), shrub=("azalea", "oak"), top="grass_block",
+                      deck=("spruce", "oak", "spruce", "dark_oak"), stake="oak"),
+    "conifer": dict(trunk="spruce", crown=("spruce", "spruce", "spruce"), shrub=("spruce", "spruce"), top="podzol",
+                    deck=("spruce", "spruce", "dark_oak", "oak"), stake="spruce"),
+}
+
+
+def noise3(x, y, z, seed, scale):
+    """Smooth value noise in [0, 1]."""
+    g = (x / scale, y / scale, z / scale)
+    b = [math.floor(v) for v in g]
+    f = [(v - w) ** 2 * (3 - 2 * (v - w)) for v, w in zip(g, b)]
+    out = 0.0
+    for i in range(8):
+        o = (i & 1, i >> 1 & 1, i >> 2 & 1)
+        w = 1.0
+        for k in range(3):
+            w *= f[k] if o[k] else 1 - f[k]
+        out += w * hash3(b[0] + o[0], b[1] + o[1], b[2] + o[2], seed) / 0xffffffff
+    return out
+
+
+class Spread:
+    """Accepts a spot only if nothing accepted before is within its gap: plants stand apart and never in lumps."""
+
+    def __init__(self):
+        self.taken = []
+
+    def ok(self, x, y, z, gap):
+        if any((x - a) ** 2 + (z - c) ** 2 + (y - b) ** 2 < gap * gap for a, b, c in self.taken):
+            return False
+        self.taken.append((x, y, z))
+        return True
+
+
+def leaf_blob(t, x, y, z, r, flat, kinds, rnd):
+    """A ragged clump of leaves; only fills open air."""
+    n = int(math.ceil(r)) + 1
+    for dx in range(-n, n + 1):
+        for dy in range(-n, n + 1):
+            for dz in range(-n, n + 1):
+                d = math.sqrt(dx * dx + (dy * flat) ** 2 + dz * dz)
+                if d > r + (noise3(x + dx, y + dy, z + dz, 5, 1.7) - 0.5) * 1.8:
+                    continue
+                if t.get(x + dx, y + dy, z + dz) in (None, AIR):
+                    t.set(x + dx, y + dy, z + dz, leaves(rnd.choice(kinds)))
+
+
+def limb(t, a, b, block, thick=0):
+    """A straight run of wood between two points."""
+    n = int(max(abs(a[i] - b[i]) for i in range(3))) or 1
+    for k in range(n + 1):
+        p = [round(a[i] + (b[i] - a[i]) * k / n) for i in range(3)]
+        for dx in range(thick + 1):
+            for dz in range(thick + 1):
+                t.set(p[0] + dx, p[1], p[2] + dz, block)
+
+
+def rooted_tree(t, x, y, z, h, g, rnd, solid, keep_clear):
+    """An old tree on a rim: a two-wide trunk, roots that run out and over the edge, and crowns on separate limbs."""
+    wood = st(g["trunk"] + "_wood", axis="y")
+    limb(t, (x, y - 2, z), (x + rnd.randint(-1, 1), y + h, z + rnd.randint(-1, 1)), wood, 1)
+    for k in range(7):                                             # roots
+        a = k * math.tau / 7 + rnd.random() * 0.5
+        px, py, pz = x + 0.5, y + rnd.randint(1, 2), z + 0.5
+        for _ in range(rnd.randint(8, 13)):
+            px, pz = px + math.cos(a) * 0.7, pz + math.sin(a) * 0.7
+            cx, cz = round(px), round(pz)
+            if keep_clear(cx, cz):
+                break
+            while py > y - 14 and not solid(cx, py - 1, cz):
+                t.set(cx, py, cz, wood)                            # over the edge: follow the rock down
+                py -= 1
+            while solid(cx, py, cz) and py < y + 2:
+                py += 1
+            t.set(cx, py, cz, wood)
+            a += (rnd.random() - 0.5) * 0.5
+    if g["trunk"] == "spruce":                                     # a tiered conifer instead of round crowns
+        for k in range(h // 3 + 1):
+            yy = y + h + 2 - k * 2
+            leaf_blob(t, x, yy, z, 1.2 + k * 0.75, 2.2, g["crown"], rnd)
+        return
+    for k in range(6):
+        a = k * math.tau / 6 + rnd.random() * 0.7
+        d, up = rnd.uniform(3, 6.5), rnd.randint(-3, 3)
+        end = (round(x + math.cos(a) * d), y + h + up, round(z + math.sin(a) * d))
+        limb(t, (x, y + h - 5 + k % 3, z), end, wood)
+        leaf_blob(t, end[0], end[1] + 1, end[2], rnd.uniform(3.0, 4.2), 1.7, g["crown"], rnd)
+    leaf_blob(t, x, y + h + 3, z, 4.0, 1.5, g["crown"], rnd)
+
+
+def fernfall_gorge(growth, seed=34):
+    g = GROWTHS[growth]
+    rnd = random.Random(seed)
+    W, D, YMIN, YMAX = 65, 71, -23, 36
+    WATER_Y, HEAD = -15, 17           # the river's surface; the z of the headwall with the cave in it
+    t = Template("fernfall_gorge_" + growth, W, D, YMIN, YMAX)
+    t.keep_all = True
+
+    def mid(z):
+        return 32 + 4.5 * math.sin((z - 8) / 11.0)
+
+    def half(z):
+        return 9.5 if z < 40 else max(0.0, 9.5 - (z - 40) * 0.24)
+
+    def floor(x, z):                  # the river bed, then the boulder scramble up to the rim at the far end
+        if z < 47:
+            return WATER_Y - 4 + round(abs(x - mid(z)) * 0.25)
+        return round(WATER_Y - 3 + (z - 47) * 0.84 + (noise2(x, z, seed, 3.5) * 1.4))
+
+    fall_x = round(mid(HEAD) + 7)
+
+    def rise(x, z):                   # the knoll over the cave, easing to flat at the rim
+        k = math.hypot((x - mid(HEAD)) / 19.0, (z - 9) / 11.5)
+        return 0 if k >= 1 else round((1 - k * k) * 11 + noise2(x, z, seed + 3, 7) * 0.8 * (1 - k))
+
+    def is_open(x, y, z):
+        if y > rise(x, z) - 1:
+            return True
+        d = abs(x - mid(z))
+        rough = noise3(x, y, z, seed, 4.2) * 3.4 + noise3(x, y // 4 * 4, z, seed + 1, 3.0) * 3.4 - 3.4
+        if z >= HEAD + (rough - 0.6) * 0.8 and y > floor(x, z):
+            if half(z) > 0 and d < half(z) + (y - WATER_Y) * 0.10 + rough:
+                return True
+        # the cave: an arch that narrows, then a round chamber
+        if 3 <= z < HEAD + 3 and y > WATER_Y - 3:
+            wide = 5.2 if z > 11 else 6.6
+            high = 10.5 if z > 11 else 8.0
+            c = mid(HEAD) - 3
+            e = ((x - c) / wide) ** 2 + ((y - WATER_Y) / high) ** 2 + (((z - 10) / 6.4) ** 2 if z < 10 else 0)
+            return e < 1 + (noise3(x, y, z, seed + 7, 2.6) - 0.5) * 0.5
+        return False
+
+    opened = {(x, y, z) for x in range(W) for z in range(D) for y in range(YMIN + 1, 14) if is_open(x, y, z)}
+
+    def solid(x, y, z):
+        return (x, y, z) not in opened and y < 14
+
+    # ---- rock: a shell three deep around every opening, plus the knoll and a strip of ground along the rim
+    def near_gorge(x, z):
+        return any((x + a, -3, z + b) in opened for a in range(-4, 5) for b in range(-4, 5))
+
+    def rock(x, y, z):
+        n, m = noise3(x, y * 2, z, seed + 11, 4.0), noise3(x, y, z, seed + 12, 3.0)
+        if y <= WATER_Y + 1:
+            return B("cobbled_deepslate") if n < 0.5 else B("tuff")          # the dark wet band
+        if m > 0.56:
+            return B("mossy_cobblestone")
+        return B("tuff") if n < 0.56 else B("andesite") if n > 0.74 else B("stone")
+
+    near = [(a, b, c) for a in (-2, 0, 2) for b in (-2, 0, 2) for c in (-2, 0, 2)] + [(1, 0, 0), (-1, 0, 0), (0, 0, 1), (0, 0, -1), (0, 1, 0)]
+    for x in range(W):
+        for z in range(D):
+            top = rise(x, z) - 1
+            strip = top > 0 or near_gorge(x, z)
+            for y in range(YMIN, max(top, -1) + 1):
+                if (x, y, z) in opened:
+                    if y < 0 or strip:
+                        t.set(x, y, z, AIR)
+                elif strip and y > min(top, -1) - 4 or y < 0 and any((x + a, y + b, z + c) in opened and y + b < rise(x + a, z + c) for a, b, c in near):
+                    t.set(x, y, z, rock(x, y, z) if y < top or top > 3 and noise2(x, z, seed + 5, 4) > 0.25 else B(g["top"]))
+    for (x, y, z) in opened:                                               # the river
+        if y <= WATER_Y and floor(x, z) < WATER_Y:
+            t.set(x, y, z, WATER)
+            if solid(x, y - 1, z):
+                t.set(x, y - 1, z, pick(rnd, [(3, B("clay")), (2, B("gravel")), (2, B("sand")), (1, B("mossy_cobblestone"))]))
+                if y < WATER_Y - 1 and rnd.random() < 0.2:
+                    t.set(x, y, z, B("seagrass"))
+
+    # ---- boulders: big ones low in the water and at the turn of the banks, chips up the scramble
+    for bx, by, bz, r in [(mid(24) - 8, WATER_Y - 1, 24, 2.6), (fall_x + 3, WATER_Y - 1, HEAD + 6, 2.3), (mid(43) + 7, WATER_Y - 1, 43, 2.8),
+                          (mid(31) + 9, WATER_Y, 30, 1.8), (mid(50) - 3, WATER_Y + 1, 50, 2.1), (mid(55) + 3, WATER_Y + 5, 55, 1.7),
+                          (mid(60) - 2, WATER_Y + 9, 60, 1.4)]:
+        for dx in range(-4, 5):
+            for dy in range(-3, 4):
+                for dz in range(-4, 5):
+                    if math.sqrt(dx * dx + (dy * 1.35) ** 2 + dz * dz) < r + (noise3(bx + dx, by + dy, bz + dz, 3, 2) - 0.5):
+                        q = (round(bx) + dx, by + dy, bz + dz)
+                        opened.discard(q)
+                        t.set(*q, rock(*q))
+
+    # ---- the fall: a spring pool on the knoll, a lip, and one narrow sheet to the river
+    lip = rise(fall_x, HEAD) - 1
+    face = next(z for z in range(HEAD - 4, HEAD + 6) if all((fall_x + i, y, z) in opened for i in (0, 1) for y in range(WATER_Y + 1, lip - 1)))
+    for dx in range(-1, 3):
+        for z in range(face - 5, face):
+            for y in range(lip - 2, lip + 1):
+                if dx in (0, 1) and z > face - 5 and y == lip:
+                    t.set(fall_x + dx, y, z, WATER)
+                elif t.get(fall_x + dx, y, z) in (None, AIR) or y < lip or dx in (-1, 2):
+                    t.set(fall_x + dx, y, z, rock(fall_x + dx, y, z))
+                opened.discard((fall_x + dx, y, z))
+            for y in range(lip + 1, lip + 4):
+                t.set(fall_x + dx, y, z, AIR)
+                opened.add((fall_x + dx, y, z))
+    for i in (0, 1):
+        for y in range(WATER_Y + 1, lip + 1):
+            t.set(fall_x + i, y, face, st("water", level=8 if y < lip else 1))
+            if (fall_x + i, y, face - 1) in opened:
+                t.set(fall_x + i, y, face - 1, rock(fall_x + i, y, face - 1))
+                opened.discard((fall_x + i, y, face - 1))
+    wet = {(fall_x + i, z) for i in range(-1, 3) for z in range(face, face + 3)}
+
+    # ---- the bridge: boards of mixed wood that sag in half steps, rope rails on lashed stakes
+    bz = 36
+    x0 = next(x for x in range(round(mid(bz)), 0, -1) if (x, -2, bz) not in opened and (x, -2, bz + 1) not in opened) - 1
+    x1 = next(x for x in range(round(mid(bz)), W) if (x, -2, bz) not in opened and (x, -2, bz + 1) not in opened) + 1
+
+    def sag(x):                       # deck surface, in half blocks above y = 0
+        u = (2 * x - x0 - x1) / (x1 - x0)
+        return -round(4 * (1 - u * u))
+
+    def rail_y(x):
+        return (sag(x) + 1) // 2 if sag(x) % 2 == 0 else (sag(x) - 1) // 2
+
+    for x in range(x0 - 1, x1 + 2):
+        for z in range(bz - 2, bz + 3):
+            for y in range(rail_y(min(max(x, x0), x1)), 6):
+                t.set(x, y, z, AIR)
+    for x in range(x0, x1 + 1):
+        s, wood = sag(x), g["deck"][hash3(x, seed) % len(g["deck"])]
+        full = s % 2 == 0
+        y = s // 2 - 1 if full else (s - 1) // 2
+        for z in range(bz - 2, bz + 3):
+            if abs(z - bz) == 2 and not full:
+                continue
+            if x0 + 2 < x < x1 - 2 and hash3(x, z, seed) % 29 == 0 and abs(z - bz) == 1:
+                continue                                                  # a board that rotted through
+            t.set(x, y, z, slab(wood, "top" if full else "bottom"))
+        for z in (bz - 2, bz + 2):
+            here, after = rail_y(x), rail_y(min(x + 1, x1))
+            before = rail_y(max(x - 1, x0))
+            post = (x - x0) % 2 == 0 or here != after or here != before
+            t.set(x, here, z, st("projectzero:rope_rail", axis="x", post=post))
+    for x in (x0 - 1, x1 + 1):
+        for z in (bz - 2, bz + 2):
+            for y in range(-2, 2):
+                t.set(x, y, z, st("stripped_" + g["stake"] + "_log", axis="y"))
+            t.set(x, 2, z, lantern() if z == bz - 2 else slab(g["stake"]))
+        for z in range(bz - 1, bz + 2):
+            t.set(x, -1, z, B("dirt_path"))
+    bridge = {(x, z) for x in range(x0 - 1, x1 + 2) for z in range(bz - 2, bz + 3)}
+
+    # ---- trees on the rim, clear of the bridge ends
+    for tx, tz, h in ((round(mid(27) - 16), 27, 15), (round(mid(46) + 15), 46, 17), (round(mid(8) - 13), 9, 12), (round(mid(58) - 11), 57, 13)):
+        rooted_tree(t, tx, rise(tx, tz), tz, h, g, rnd, solid, lambda x, z: abs(z - bz) < 6 and x0 - 5 < x < x1 + 5 or (x, z) in wet)
+
+    # ---- greenery, a layer at a time: moss on what faces up, then spaced plants, then what hangs
+    big, small = Spread(), Spread()
+    ground = [(x, y, z) for (x, y, z) in list(t.c) if t.get(x, y, z) not in (None, AIR, WATER) and is_rockish(t.get(x, y, z))
+              and t.get(x, y + 1, z) in (None, AIR) and (y >= WATER_Y or z > 46)]
+    rnd.shuffle(ground)
+    for x, y, z in ground:
+        if (x, z) in wet or (x, z) in bridge and y > -6:
+            continue
+        dark = z < HEAD and y < 0
+        if dark:
+            if rnd.random() < 0.25:
+                t.set(x, y + 1, z, B("moss_carpet"))
+            continue
+        damp = noise3(x, y, z, seed + 21, 4.5)
+        if name(t.get(x, y, z)) != g["top"] and damp > 0.34:
+            t.set(x, y, z, B("moss_block"))
+        if name(t.get(x, y, z)) not in ("moss_block", "grass_block", "podzol"):
+            continue
+        edge = y < 0 or any((x + a, y - 1, z + b) in opened for a in (-2, 0, 2) for b in (-2, 0, 2))
+        roll = rnd.random()
+        if roll < (0.20 if edge else 0.05) and big.ok(x, y, z, 3.4):
+            leaf_blob(t, x, y + 1, z, rnd.uniform(1.1, 2.1), 1.7, g["shrub"], rnd)
+        elif roll < 0.34 and small.ok(x, y, z, 2.3) and t.get(x, y + 2, z) in (None, AIR):
+            t.set(x, y + 1, z, st("large_fern", half="lower"))
+            t.set(x, y + 2, z, st("large_fern", half="upper"))
+        elif roll < 0.72:
+            t.set(x, y + 1, z, B("fern") if rnd.random() < 0.75 else B("short_grass"))
+    for x, y, z in ground:                                                 # a few glowing bushes low by the water
+        if WATER_Y <= y <= WATER_Y + 4 and z > HEAD and t.get(x, y + 1, z) in (None, AIR, B("fern")) and big.ok(x, y, z, 8):
+            if name(t.get(x, y, z)) == "moss_block":
+                t.set(x, y + 1, z, st("projectzero:firefly_bush"))
+    for (x, y, z), s in list(t.c.items()):                                 # bushes rooted in the wall itself
+        if WATER_Y + 2 < y < 8 and z > HEAD - 2 and name(s) == "mossy_cobblestone" and noise3(x, y, z, seed + 12, 3.0) > 0.66:
+            for dx, dz in stationkit.DIRS.values():
+                q = (x + dx, y, z + dz)
+                if t.get(*q) == AIR and (q[0], q[2]) not in wet and (q[0], q[2]) not in bridge and big.ok(*q, 3.0):
+                    leaf_blob(t, *q, rnd.uniform(1.0, 1.7), 1.5, g["shrub"], rnd)
+    for (x, y, z), s in list(t.c.items()):                                 # vines in strands, longest from the rim
+        if s in (AIR, WATER) or not is_rockish(s) or y < WATER_Y + 2 or z < HEAD and y < 0:
+            continue
+        for f, (dx, dz) in stationkit.DIRS.items():
+            a, c = x + dx, z + dz
+            if (a, c) in wet or (a, c) in bridge or hash3(a, c, seed) % 100 >= 26:
+                continue
+            if t.get(a, y, c) != AIR or t.get(a, y + 1, c) == vine(OPP_FACE[f]):
+                continue
+            for k in range(2 + hash3(a, y, c) % (11 if y > -5 else 5)):
+                if t.get(a, y - k, c) != AIR or not is_rockish(t.get(x, y - k, z)) or y - k <= WATER_Y:
+                    break
+                t.set(a, y - k, c, vine(OPP_FACE[f]))
+    # ---- the cave: glow berries at the mouth, lichen inside, a dry shelf at the back with a cache
+    c = round(mid(HEAD) - 3)
+    for x in range(c - 4, c + 5):
+        for z in range(4, HEAD + 2):
+            for y in range(WATER_Y - 1, WATER_Y + 1):
+                if z < 9 and (x, y, z) in opened:
+                    t.set(x, y, z, B("mossy_cobblestone") if noise3(x, y, z, 9, 2) > 0.5 else B("gravel") if y == WATER_Y else B("tuff"))
+            roof = next((y for y in range(WATER_Y + 3, 0) if (x, y, z) in opened and (x, y + 1, z) not in opened), None)
+            if roof is None:
+                continue
+            if hash3(x, z, 4) % 6 == 0:
+                n = 1 + hash3(x, z, 5) % 3
+                for k in range(n):
+                    lit = {"berries": "true" if (k + x) % 2 == 0 else "false"}
+                    t.set(x, roof - k, z, st("cave_vines", age=25, **lit) if k == n - 1 else st("cave_vines_plant", **lit))
+            elif hash3(x, z, 6) % 5 == 0:
+                t.set(x, roof, z, st("glow_lichen", up="true", waterlogged="false"))
+    t.set(c, WATER_Y + 1, 5, st("chest", facing="south", type="single", waterlogged="false"))
+    t.add_mark("chests", [c, WATER_Y + 1, 5, "minecraft:chests/jungle_temple"])
+    t.set(c + 2, WATER_Y + 1, 5, lantern())
+    t.mark("piers", False)
+    return t
+
+
+def name(s):
+    return s[0]
+
+
+def is_rockish(s):
+    """Full natural blocks that moss, plants and vines take to."""
+    return s is not None and s[0] in ("stone", "andesite", "tuff", "mossy_cobblestone", "cobbled_deepslate", "moss_block", "grass_block",
+                                      "podzol", "dirt")
+
+
+def overgrow(t, seed, stones=("stone_bricks", "mossy_stone_bricks", "cracked_stone_bricks", "andesite", "mossy_cobblestone", "cobblestone")):
+    """Age for a ruin: moss in patches along its tops and vines in strands down some of its faces."""
+    for (x, y, z), s in list(t.c.items()):
+        if s is None or s[0] not in stones:
+            continue
+        if t.get(x, y + 1, z) in (None, AIR) and y > 1 and noise3(x, y, z, seed + 31, 3.5) > 0.58:
+            t.set(x, y + 1, z, B("moss_carpet"))
+        for f, (dx, dz) in stationkit.DIRS.items():
+            a, c = x + dx, z + dz
+            if hash3(a, c, seed) % 100 >= 16 or noise3(a, 0, c, seed + 32, 7) < 0.45:
+                continue
+            if t.get(a, y, c) not in (None, AIR) or t.get(a, y + 1, c) == vine(OPP_FACE[f]) or y < 2:
+                continue
+            for k in range(2 + hash3(a, y, c) % 7):
+                below = t.get(x, y - k, z)
+                if t.get(a, y - k, c) not in (None, AIR) or below is None or below[0] not in stones or y - k < 0:
+                    break
+                t.set(a, y - k, c, vine(OPP_FACE[f]))
+
+
 # ======================================================================== main
-BUILDERS = {"tiered_hollow": tiered_hollow, "rimewatch": rimewatch, "broken_span": broken_span}
+BUILDERS = {"tiered_hollow": tiered_hollow, "rimewatch": rimewatch, "broken_span": broken_span,
+            **{"fernfall_gorge_" + g: (lambda g=g: fernfall_gorge(g)) for g in GROWTHS}}
 TITLES = {
     "tiered_hollow": "The Tiered Hollow: a sunken garden with a sealed gate stone",
     "rimewatch": "Rimewatch: a lookout on a frozen crag",
     "broken_span": "The Broken Span: a fallen arcade wall and gatehouse",
+    **{"fernfall_gorge_" + g: "Fernfall Gorge (" + g + "): a rope bridge, a cave and a waterfall" for g in GROWTHS},
 }
 
 

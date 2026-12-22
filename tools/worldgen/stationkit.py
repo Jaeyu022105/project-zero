@@ -20,7 +20,8 @@ CW = {"north": "east", "east": "south", "south": "west", "west": "north"}
 PARTIAL = ("stairs", "slab", "pane", "iron_bars", "fence", "wall", "door", "trapdoor", "lantern", "button",
            "sign", "rail", "carpet", "pressure_plate", "chain", "rod", "torch", "flower_pot", "candle",
            "banner", "ladder", "light", "air", "potted", "lever", "bell", "head", "skull", "anvil", "hopper",
-           "cauldron", "grindstone", "lectern", "scaffolding", "bamboo")
+           "cauldron", "grindstone", "lectern", "scaffolding", "bamboo", "vine", "fern", "short_grass", "seagrass",
+           "lichen", "firefly_bush", "water")
 
 
 # Project Zero train parts (tools/textures/train_parts.py): not full cubes, so they go in the second pass.

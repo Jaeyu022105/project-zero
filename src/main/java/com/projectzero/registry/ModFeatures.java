@@ -30,6 +30,10 @@ public final class ModFeatures {
     public static final RegistryObject<Feature<net.minecraft.world.level.levelgen.feature.configurations.BlockStateConfiguration>> BOULDER =
             FEATURES.register("boulder", com.projectzero.worldgen.BoulderFeature::new);
 
+    /** Undergrowth in two layers: spaced tall plants with small ones filling in around them. */
+    public static final RegistryObject<Feature<com.projectzero.worldgen.LayeredPatchFeature.Config>> LAYERED_PATCH =
+            FEATURES.register("layered_patch", com.projectzero.worldgen.LayeredPatchFeature::new);
+
     /** Giant 28-48 block mushrooms with glowing gills (Capwood). */
     public static final RegistryObject<Feature<NoneFeatureConfiguration>> MEGA_MUSHROOM =
             FEATURES.register("mega_mushroom", com.projectzero.worldgen.MegaMushroomFeature::new);
