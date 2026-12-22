@@ -22,7 +22,9 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.Deque;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.PriorityQueue;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
@@ -504,10 +506,10 @@ public final class SettlementPlanner {
         int mainHalfW = tierNum >= 3 ? 3 : 2;
         List<BlockPos> roadAnchors = new ArrayList<>();
         List<SettlementPlan.BridgeSpan> bridges = new ArrayList<>();
-        paintPath(tiles, mapOriginX, mapOriginZ, mapSize,
+        paintPath(sampler, tiles, mapOriginX, mapOriginZ, mapSize,
                 findOrganicPath(bestMainEntry[0][0], bestMainEntry[0][1], bestSqGx, bestSqGz, gridSize, heights, water, slopes),
                 gridOriginX, gridOriginZ, gridSize, step, water, sqX, sqZ, effectiveRadius, mainHalfW, true, roadAnchors, heights, bridges);
-        paintPath(tiles, mapOriginX, mapOriginZ, mapSize,
+        paintPath(sampler, tiles, mapOriginX, mapOriginZ, mapSize,
                 findOrganicPath(bestSqGx, bestSqGz, bestMainEntry[1][0], bestMainEntry[1][1], gridSize, heights, water, slopes),
                 gridOriginX, gridOriginZ, gridSize, step, water, sqX, sqZ, effectiveRadius, mainHalfW, true, roadAnchors, heights, bridges);
 
@@ -517,10 +519,10 @@ public final class SettlementPlanner {
             int p1z = clampGrid((sqZ - (int) Math.round(perpDirZ * roadOutDist) - gridOriginZ) / step, gridSize);
             int p2x = clampGrid((sqX + (int) Math.round(perpDirX * roadOutDist) - gridOriginX) / step, gridSize);
             int p2z = clampGrid((sqZ + (int) Math.round(perpDirZ * roadOutDist) - gridOriginZ) / step, gridSize);
-            paintPath(tiles, mapOriginX, mapOriginZ, mapSize,
+            paintPath(sampler, tiles, mapOriginX, mapOriginZ, mapSize,
                     findOrganicPath(p1x, p1z, bestSqGx, bestSqGz, gridSize, heights, water, slopes),
                     gridOriginX, gridOriginZ, gridSize, step, water, sqX, sqZ, effectiveRadius, 2, true, roadAnchors, heights, bridges);
-            paintPath(tiles, mapOriginX, mapOriginZ, mapSize,
+            paintPath(sampler, tiles, mapOriginX, mapOriginZ, mapSize,
                     findOrganicPath(bestSqGx, bestSqGz, p2x, p2z, gridSize, heights, water, slopes),
                     gridOriginX, gridOriginZ, gridSize, step, water, sqX, sqZ, effectiveRadius, 2, true, roadAnchors, heights, bridges);
         }
@@ -562,22 +564,22 @@ public final class SettlementPlanner {
         List<BlockPos> shrineLanePoints = new ArrayList<>();
         List<BlockPos> cartLanePoints = new ArrayList<>();
 
-        paintPath(tiles, mapOriginX, mapOriginZ, mapSize,
+        paintPath(sampler, tiles, mapOriginX, mapOriginZ, mapSize,
                 findOrganicPath(bestSqGx, bestSqGz, craftGx, craftGz, gridSize, heights, water, slopes),
                 gridOriginX, gridOriginZ, gridSize, step, water, sqX, sqZ, effectiveRadius, 1, false, craftLanePoints, heights, bridges);
-        paintPath(tiles, mapOriginX, mapOriginZ, mapSize,
+        paintPath(sampler, tiles, mapOriginX, mapOriginZ, mapSize,
                 findOrganicPath(bestSqGx, bestSqGz, res1Gx, res1Gz, gridSize, heights, water, slopes),
                 gridOriginX, gridOriginZ, gridSize, step, water, sqX, sqZ, effectiveRadius, 1, false, resLanePoints, heights, bridges);
-        paintPath(tiles, mapOriginX, mapOriginZ, mapSize,
+        paintPath(sampler, tiles, mapOriginX, mapOriginZ, mapSize,
                 findOrganicPath(bestSqGx, bestSqGz, res2Gx, res2Gz, gridSize, heights, water, slopes),
                 gridOriginX, gridOriginZ, gridSize, step, water, sqX, sqZ, effectiveRadius, 1, false, resLanePoints, heights, bridges);
-        paintPath(tiles, mapOriginX, mapOriginZ, mapSize,
+        paintPath(sampler, tiles, mapOriginX, mapOriginZ, mapSize,
                 findOrganicPath(bestSqGx, bestSqGz, shrineGx, shrineGz, gridSize, heights, water, slopes),
                 gridOriginX, gridOriginZ, gridSize, step, water, sqX, sqZ, effectiveRadius, 1, false, shrineLanePoints, heights, bridges);
-        paintPath(tiles, mapOriginX, mapOriginZ, mapSize,
+        paintPath(sampler, tiles, mapOriginX, mapOriginZ, mapSize,
                 findOrganicPath(cartGx, cartGz, bestSqGx, bestSqGz, gridSize, heights, water, slopes),
                 gridOriginX, gridOriginZ, gridSize, step, water, sqX, sqZ, effectiveRadius, 1, false, cartLanePoints, heights, bridges);
-        paintPath(tiles, mapOriginX, mapOriginZ, mapSize,
+        paintPath(sampler, tiles, mapOriginX, mapOriginZ, mapSize,
                 findOrganicPath(res1Gx, res1Gz, craftGx, craftGz, gridSize, heights, water, slopes),
                 gridOriginX, gridOriginZ, gridSize, step, water, sqX, sqZ, effectiveRadius, 1, false, resLanePoints, heights, bridges);
 
@@ -600,7 +602,7 @@ public final class SettlementPlanner {
                 rgx = dryR[0];
                 rgz = dryR[1];
                 if (prevRx >= 0) {
-                    paintPath(tiles, mapOriginX, mapOriginZ, mapSize,
+                    paintPath(sampler, tiles, mapOriginX, mapOriginZ, mapSize,
                             findOrganicPath(prevRx, prevRz, rgx, rgz, gridSize, heights, water, slopes),
                             gridOriginX, gridOriginZ, gridSize, step, water, sqX, sqZ, effectiveRadius, 1, false, resLanePoints, heights, bridges);
                 } else {
@@ -611,7 +613,7 @@ public final class SettlementPlanner {
                 prevRz = rgz;
             }
             if (prevRx >= 0 && firstRx >= 0) {
-                paintPath(tiles, mapOriginX, mapOriginZ, mapSize,
+                paintPath(sampler, tiles, mapOriginX, mapOriginZ, mapSize,
                         findOrganicPath(prevRx, prevRz, firstRx, firstRz, gridSize, heights, water, slopes),
                         gridOriginX, gridOriginZ, gridSize, step, water, sqX, sqZ, effectiveRadius, 1, false, resLanePoints, heights, bridges);
             }
@@ -640,7 +642,7 @@ public final class SettlementPlanner {
                         ok = ok && !water[gz * gridSize + gx] && (prevH == Integer.MIN_VALUE || Math.abs(h - prevH) <= 3);
                         if (!ok) {
                             if (seg.size() >= 3) {
-                                paintPath(tiles, mapOriginX, mapOriginZ, mapSize, seg, gridOriginX, gridOriginZ,
+                                paintPath(sampler, tiles, mapOriginX, mapOriginZ, mapSize, seg, gridOriginX, gridOriginZ,
                                         gridSize, step, water, sqX, sqZ, effectiveRadius, 2, true, roadAnchors, heights, bridges);
                                 gridStreets.add(streetRecord(axis, seg, gridOriginX, gridOriginZ, step));
                             }
@@ -652,7 +654,7 @@ public final class SettlementPlanner {
                         prevH = h;
                     }
                     if (seg.size() >= 3) {
-                        paintPath(tiles, mapOriginX, mapOriginZ, mapSize, seg, gridOriginX, gridOriginZ,
+                        paintPath(sampler, tiles, mapOriginX, mapOriginZ, mapSize, seg, gridOriginX, gridOriginZ,
                                 gridSize, step, water, sqX, sqZ, effectiveRadius, 2, true, roadAnchors, heights, bridges);
                         gridStreets.add(streetRecord(axis, seg, gridOriginX, gridOriginZ, step));
                     }
@@ -728,7 +730,7 @@ public final class SettlementPlanner {
                 // Route a lane up to High Town / Citadel
                 int hgx = clampGrid((hx - gridOriginX) / step, gridSize);
                 int hgz = clampGrid((hz - gridOriginZ) / step, gridSize);
-                paintPath(tiles, mapOriginX, mapOriginZ, mapSize,
+                paintPath(sampler, tiles, mapOriginX, mapOriginZ, mapSize,
                         findOrganicPath(bestSqGx, bestSqGz, hgx, hgz, gridSize, heights, water, slopes),
                         gridOriginX, gridOriginZ, gridSize, step, water, sqX, sqZ, effectiveRadius, 2, false, resLanePoints, heights, bridges);
 
@@ -847,7 +849,7 @@ public final class SettlementPlanner {
                             if (quaysPlaced == 1) {
                                 int qgx = clampGrid((qLot.centerX() - gridOriginX) / step, gridSize);
                                 int qgz = clampGrid((qLot.centerZ() - gridOriginZ) / step, gridSize);
-                                paintPath(tiles, mapOriginX, mapOriginZ, mapSize,
+                                paintPath(sampler, tiles, mapOriginX, mapOriginZ, mapSize,
                                         findOrganicPath(bestSqGx, bestSqGz, qgx, qgz, gridSize, heights, water, slopes),
                                         gridOriginX, gridOriginZ, gridSize, step, water, sqX, sqZ, effectiveRadius, 2, false, resLanePoints, heights, bridges);
                             }
@@ -1286,7 +1288,7 @@ public final class SettlementPlanner {
                     || (tierNum > 1 && lt == BuildingType.WATCHTOWER)) continue; // Wall towers are reached from the wall.
             int[] dl = lt.doorOutsideLocal(l.width(), l.depth());
             BlockPos door = l.toWorld(dl[0], 0, dl[1]);
-            layFootpath(tiles, mapOriginX, mapOriginZ, mapSize, door.getX(), door.getZ(), lotRects, li,
+            layFootpath(sampler, tiles, mapOriginX, mapOriginZ, mapSize, door.getX(), door.getZ(), lotRects, li,
                     gridOriginX, gridOriginZ, gridSize, step, heights, water, bridges);
         }
 
@@ -1620,7 +1622,7 @@ public final class SettlementPlanner {
                 mapOriginX, mapOriginZ, mapSize, tiles,
                 lots, farms, lampSpots, benchSpots, leisureSpots,
                 wellPos, noticePos, cartYardCenter,
-                bridges, planted, plantedSpecies,
+                bridges, bridgeLandings(sampler, bridges, tiles, mapOriginX, mapOriginZ, mapSize, lots), planted, plantedSpecies,
                 streetArches, plazaProps,
                 bestSqScore, hasWaterNearby, elapsedMs
         );
@@ -1725,7 +1727,7 @@ public final class SettlementPlanner {
      * Lays a one-block footpath from {@code (sx, sz)} (just outside a door) to the nearest street or earlier footpath:
      * cheapest route around buildings, farms, hedges and water, preferring gentle ground.
      */
-    private static void layFootpath(byte[] tiles, int mapOriginX, int mapOriginZ, int mapSize, int sx, int sz,
+    private static void layFootpath(TerrainSampler sampler, byte[] tiles, int mapOriginX, int mapOriginZ, int mapSize, int sx, int sz,
                                     List<int[]> lotRects, int ownLot,
                                     int gridOriginX, int gridOriginZ, int gridSize, int step, int[] heights, boolean[] water,
                                     List<SettlementPlan.BridgeSpan> bridges) {
@@ -1810,9 +1812,9 @@ public final class SettlementPlanner {
             int s0 = Math.max(0, i - 1);
             while (i < route.size() - 1 && sampleWater(route.get(i)[0], route.get(i)[1], gridOriginX, gridOriginZ, gridSize, step, water)) i++;
             int[] a = route.get(s0), b = route.get(i);
-            SettlementPlan.BridgeSpan span = new SettlementPlan.BridgeSpan(a[0],
-                    heightAtGrid(a[0], a[1], gridOriginX, gridOriginZ, gridSize, step, heights), a[1], b[0],
-                    heightAtGrid(b[0], b[1], gridOriginX, gridOriginZ, gridSize, step, heights), b[1], 0, false);
+            SettlementPlan.BridgeSpan span = new SettlementPlan.BridgeSpan(
+                    a[0], sampler.surfaceY(a[0], a[1]), a[1], b[0], sampler.surfaceY(b[0], b[1]), b[1], 0, false);
+            if (!span.walkable()) span = gentlerSpan(sampler, span, route, s0, i, 1);
             bridges.add(span);
             paintSpan(tiles, mapOriginX, mapOriginZ, mapSize, span);
         }
@@ -2229,7 +2231,8 @@ public final class SettlementPlanner {
                 double wobble = 1.6 * Math.sin(ang * 3.0 + (seed & 7)) + 0.9 * Math.cos(ang * 5.0);
                 if (Math.hypot(dx, dz) <= radius + wobble) {
                     int wx = cx + dx, wz = cz + dz;
-                    if (!sampleWater(wx, wz, gridOriginX, gridOriginZ, gridSize, step, water)) {
+                    if (!sampleWater(wx, wz, gridOriginX, gridOriginZ, gridSize, step, water)
+                            && getTile(tiles, mapOriginX, mapOriginZ, mapSize, wx, wz) != SettlementPlan.TILE_BRIDGE) {
                         setTile(tiles, mapOriginX, mapOriginZ, mapSize, wx, wz, tile);
                     }
                 }
@@ -2322,7 +2325,7 @@ public final class SettlementPlanner {
         return path;
     }
 
-    private static void paintPath(byte[] tiles, int mapOriginX, int mapOriginZ, int mapSize,
+    private static void paintPath(TerrainSampler sampler, byte[] tiles, int mapOriginX, int mapOriginZ, int mapSize,
                                   List<int[]> gridPath, int gridOriginX, int gridOriginZ, int gridSize, int step,
                                   boolean[] water, int sqX, int sqZ, int effectiveRadius,
                                   int halfWidth, boolean isMainRoad, List<BlockPos> outAnchors, int[] heights,
@@ -2374,7 +2377,7 @@ public final class SettlementPlanner {
                 }
             }
         }
-        addBridgeSpans(tiles, mapOriginX, mapOriginZ, mapSize, gridPath, gridOriginX, gridOriginZ, gridSize, step,
+        addBridgeSpans(sampler, tiles, mapOriginX, mapOriginZ, mapSize, gridPath, gridOriginX, gridOriginZ, gridSize, step,
                 water, heights, isMainRoad, outBridges);
     }
 
@@ -2383,7 +2386,7 @@ public final class SettlementPlanner {
      * from the last dry cell before the water to the first dry cell after it, and paints its deck and railing
      * columns as {@link SettlementPlan#TILE_BRIDGE}. Crossings already bridged by an earlier (wider) road are skipped.
      */
-    private static void addBridgeSpans(byte[] tiles, int mapOriginX, int mapOriginZ, int mapSize,
+    private static void addBridgeSpans(TerrainSampler sampler, byte[] tiles, int mapOriginX, int mapOriginZ, int mapSize,
                                        List<int[]> gridPath, int gridOriginX, int gridOriginZ, int gridSize, int step,
                                        boolean[] water, int[] heights, boolean isMainRoad,
                                        List<SettlementPlan.BridgeSpan> outBridges) {
@@ -2410,10 +2413,226 @@ public final class SettlementPlanner {
                 if (same) { dup = true; break; }
             }
             if (dup) continue;
+            // A bridge can only be built whole: one that runs off the town's map would stop halfway over the water.
+            if (!onMap(mapOriginX, mapOriginZ, mapSize, ax, az) || !onMap(mapOriginX, mapOriginZ, mapSize, bx, bz)) continue;
             SettlementPlan.BridgeSpan span = new SettlementPlan.BridgeSpan(ax, ay, az, bx, by, bz, hw, isMainRoad);
+            if (!span.walkable()) {
+                span = gentlerSpan(sampler, span, worldPath(gridPath, gridOriginX, gridOriginZ, step), s - 1, e + 1, step);
+            }
             outBridges.add(span);
             paintSpan(tiles, mapOriginX, mapOriginZ, mapSize, span);
         }
+    }
+
+    private static boolean onMap(int mapOriginX, int mapOriginZ, int mapSize, int x, int z) {
+        return x >= mapOriginX && z >= mapOriginZ && x < mapOriginX + mapSize && z < mapOriginZ + mapSize;
+    }
+
+    private static List<int[]> worldPath(List<int[]> gridPath, int gridOriginX, int gridOriginZ, int step) {
+        List<int[]> out = new ArrayList<>(gridPath.size());
+        for (int[] c : gridPath) out.add(new int[]{gridOriginX + c[0] * step, gridOriginZ + c[1] * step});
+        return out;
+    }
+
+    /** How far (blocks) a bridge may run on over dry land to make up a height difference between its banks. */
+    private static final int MAX_BRIDGE_RAMP = 24;
+
+    /**
+     * The banks of {@code span} differ too much in height for half-block steps: move its ends back along the route over
+     * dry land, by as little as does the job, so the deck becomes a ramp. Returns {@code span} if nothing nearby works.
+     *
+     * @param route  world {x, z} points {@code spacing} blocks apart, with the span's ends at {@code ia} and {@code ib}
+     */
+    private static SettlementPlan.BridgeSpan gentlerSpan(TerrainSampler sampler, SettlementPlan.BridgeSpan span,
+                                                         List<int[]> route, int ia, int ib, int spacing) {
+        int maxBack = 0, maxOn = 0;
+        int max = MAX_BRIDGE_RAMP / spacing;
+        while (maxBack < max && ia - maxBack - 1 >= 0 && dryPoint(sampler, route.get(ia - maxBack - 1))) maxBack++;
+        while (maxOn < max && ib + maxOn + 1 < route.size() && dryPoint(sampler, route.get(ib + maxOn + 1))) maxOn++;
+        for (int total = 1; total <= max; total++) {
+            for (int back = Math.max(0, total - maxOn); back <= Math.min(total, maxBack); back++) {
+                int[] a = route.get(ia - back), b = route.get(ib + total - back);
+                SettlementPlan.BridgeSpan longer = new SettlementPlan.BridgeSpan(
+                        a[0], sampler.surfaceY(a[0], a[1]), a[1], b[0], sampler.surfaceY(b[0], b[1]), b[1],
+                        span.halfWidth(), span.stone());
+                if (longer.walkable()) return longer;
+            }
+        }
+        return span;
+    }
+
+    private static boolean dryPoint(TerrainSampler sampler, int[] p) {
+        return !sampler.isWater(p[0], p[1]);
+    }
+
+    /**
+     * Ways to ramp a street onto a bridge, best first: {blocks of street used, half blocks climbed per block}. The last
+     * two are for banks too steep to walk up: whole-block steps, which at least can be jumped.
+     */
+    private static final int[][] LANDING_RAMPS = {{10, 1}, {16, 1}, {24, 1}, {10, 2}, {16, 2}};
+
+    /**
+     * Heights (half blocks) for the paving around each bridge end, so the street climbs onto the deck in half steps
+     * instead of the whole-block steps (or worse) of the natural ground. Every column stays as close to the ground as
+     * that allows: hills are cut down to it, and dips next to the deck are banked up. See {@link #LANDING_RAMPS}.
+     */
+    private static Map<Long, Integer> bridgeLandings(TerrainSampler sampler, List<SettlementPlan.BridgeSpan> bridges,
+                                                     byte[] tiles, int mapOriginX, int mapOriginZ, int mapSize,
+                                                     List<SettlementPlan.BuildingLot> lots) {
+        Map<Long, Integer> out = mergedDecks(bridges, tiles, mapOriginX, mapOriginZ, mapSize);
+        for (SettlementPlan.BridgeSpan b : bridges) {
+            for (int end = 0; end < 2; end++) {
+                Map<Long, Integer> ground = new ConcurrentHashMap<>();
+                Landing best = null;
+                for (int[] ramp : LANDING_RAMPS) {
+                    Landing l = landing(sampler, bridges, out, b, end == 0, ramp[0], ramp[1], ground,
+                            tiles, mapOriginX, mapOriginZ, mapSize, lots);
+                    if (best == null || l.offGround() < best.offGround()) best = l;
+                    if (best.offGround() == 0) break;
+                }
+                best.heights().forEach(out::putIfAbsent);
+            }
+        }
+        return out;
+    }
+
+    /** Lowers {@code height} at {@code cols} ({x, z, ...}) until no two neighbours differ by more than {@code rise}. */
+    private static void lowerToSteps(Map<Long, Integer> height, List<int[]> cols, int rise) {
+        int[][] dirs = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
+        PriorityQueue<int[]> open = new PriorityQueue<>(Comparator.comparingInt((int[] a) -> a[2]));
+        for (int[] c : cols) open.add(new int[]{c[0], c[1], height.get(SettlementPlan.columnKey(c[0], c[1]))});
+        while (!open.isEmpty()) {
+            int[] c = open.poll();
+            if (c[2] > height.get(SettlementPlan.columnKey(c[0], c[1]))) continue;
+            for (int[] d : dirs) {
+                long key = SettlementPlan.columnKey(c[0] + d[0], c[1] + d[1]);
+                Integer h = height.get(key);
+                if (h == null || h <= c[2] + rise) continue;
+                height.put(key, c[2] + rise);
+                open.add(new int[]{c[0] + d[0], c[1] + d[1], c[2] + rise});
+            }
+        }
+    }
+
+    /**
+     * Deck heights where bridges run into each other: the higher deck comes down to the lower in half steps. Holds
+     * only the columns that differ from their own bridge's {@link SettlementPlan.BridgeSpan#deckHalf}.
+     */
+    private static Map<Long, Integer> mergedDecks(List<SettlementPlan.BridgeSpan> bridges, byte[] tiles,
+                                                  int mapOriginX, int mapOriginZ, int mapSize) {
+        Map<Long, Integer> own = new HashMap<>();
+        List<int[]> cols = new ArrayList<>();
+        for (SettlementPlan.BridgeSpan b : bridges) {
+            int m = b.halfWidth() + 5;
+            for (int z = Math.min(b.az(), b.bz()) - m; z <= Math.max(b.az(), b.bz()) + m; z++) {
+                for (int x = Math.min(b.ax(), b.bx()) - m; x <= Math.max(b.ax(), b.bx()) + m; x++) {
+                    if (getTile(tiles, mapOriginX, mapOriginZ, mapSize, x, z) != SettlementPlan.TILE_BRIDGE
+                            || SettlementPlan.bridgeAt(bridges, x, z) != b) continue;
+                    SettlementPlan.Frame f = b.frame(x, z);
+                    if (!f.deck() && !(f.rail() && f.onSpan())) continue;
+                    if (own.putIfAbsent(SettlementPlan.columnKey(x, z), b.deckHalf((int) Math.round(f.along()))) == null) {
+                        cols.add(new int[]{x, z});
+                    }
+                }
+            }
+        }
+        Map<Long, Integer> height = new HashMap<>(own);
+        lowerToSteps(height, cols, 1);
+        height.entrySet().removeIf(e -> e.getValue().equals(own.get(e.getKey())));
+        return height;
+    }
+
+    /** One bridge end's ramp. {@code offGround} counts the columns where it fails to meet the street beyond it. */
+    private record Landing(Map<Long, Integer> heights, int offGround) {}
+
+    private static Landing landing(TerrainSampler sampler, List<SettlementPlan.BridgeSpan> bridges,
+                                   Map<Long, Integer> merged, SettlementPlan.BridgeSpan b, boolean atA, int reach, int rise,
+                                   Map<Long, Integer> ground, byte[] tiles, int mapOriginX,
+                                   int mapOriginZ, int mapSize, List<SettlementPlan.BuildingLot> lots) {
+        int[][] dirs = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
+        int ex = atA ? b.ax() : b.bx(), ez = atA ? b.az() : b.bz();
+        int deck = merged.getOrDefault(SettlementPlan.columnKey(ex, ez), 2 * (atA ? b.ay() : b.by()));
+        // Walk outward from the end rows of the deck over connected paving.
+        Map<Long, Integer> dist = new HashMap<>();
+        Deque<int[]> queue = new ArrayDeque<>();
+        int m = b.halfWidth() + 4;
+        for (int z = ez - m; z <= ez + m; z++) {
+            for (int x = ex - m; x <= ex + m; x++) {
+                if (getTile(tiles, mapOriginX, mapOriginZ, mapSize, x, z) != SettlementPlan.TILE_BRIDGE
+                        || SettlementPlan.bridgeAt(bridges, x, z) != b) continue;
+                SettlementPlan.Frame f = b.frame(x, z);
+                if (!f.deck() || (atA ? f.along() > 0.5 : f.along() < f.len() - 0.5)) continue;
+                dist.put(SettlementPlan.columnKey(x, z), 0);
+                queue.add(new int[]{x, z, 0});
+            }
+        }
+        List<int[]> cols = new ArrayList<>(); // {x, z, distance}
+        while (!queue.isEmpty()) {
+            int[] c = queue.poll();
+            if (c[2] >= reach) continue;
+            for (int[] d : dirs) {
+                int x = c[0] + d[0], z = c[1] + d[1];
+                long key = SettlementPlan.columnKey(x, z);
+                if (dist.containsKey(key) || !landingColumn(bridges, lots, tiles, mapOriginX, mapOriginZ, mapSize, x, z)) continue;
+                dist.put(key, c[2] + 1);
+                int[] n = {x, z, c[2] + 1};
+                cols.add(n);
+                queue.add(n);
+            }
+        }
+        // Reading the generator's surface is the slow part, so read the columns side by side.
+        cols.parallelStream().forEach(c -> ground.computeIfAbsent(SettlementPlan.columnKey(c[0], c[1]),
+                k -> 2 * sampler.surfaceY(c[0], c[1])));
+
+        // Lower every column until no neighbour is more than one step below it...
+        Map<Long, Integer> height = new HashMap<>();
+        for (int[] c : cols) {
+            long key = SettlementPlan.columnKey(c[0], c[1]);
+            height.put(key, Math.min(ground.get(key), deck + rise * c[2]));
+        }
+        lowerToSteps(height, cols, rise);
+        // ...then bank up whatever is still too far below the deck.
+        int offGround = 0;
+        for (int[] c : cols) {
+            long key = SettlementPlan.columnKey(c[0], c[1]);
+            int h = Math.max(height.get(key), deck - rise * c[2]);
+            height.put(key, h);
+            // Paving past the ramp keeps its natural height, so the ramp must be back on the ground beside it.
+            if (Math.abs(h - ground.get(key)) <= rise) continue;
+            for (int[] d : dirs) {
+                int x = c[0] + d[0], z = c[1] + d[1];
+                byte t = getTile(tiles, mapOriginX, mapOriginZ, mapSize, x, z);
+                if (t != SettlementPlan.TILE_BRIDGE && (isStreetTile(t) || t == SettlementPlan.TILE_FOOTPATH)
+                        && !dist.containsKey(SettlementPlan.columnKey(x, z))) {
+                    offGround++;
+                    break;
+                }
+            }
+        }
+        return new Landing(height, offGround);
+    }
+
+    /** Paving that may be ramped up to a bridge: streets and paths, and the bare corners beside the deck's end rows. */
+    private static boolean landingColumn(List<SettlementPlan.BridgeSpan> bridges, List<SettlementPlan.BuildingLot> lots,
+                                         byte[] tiles, int mapOriginX, int mapOriginZ, int mapSize, int x, int z) {
+        byte t = getTile(tiles, mapOriginX, mapOriginZ, mapSize, x, z);
+        if (t == SettlementPlan.TILE_BRIDGE) {
+            SettlementPlan.BridgeSpan b = SettlementPlan.bridgeAt(bridges, x, z);
+            if (b == null) return false;
+            SettlementPlan.Frame f = b.frame(x, z);
+            return f.rail() && !f.onSpan();
+        }
+        if (t != SettlementPlan.TILE_MAIN_ROAD && t != SettlementPlan.TILE_LANE && t != SettlementPlan.TILE_APPROACH_ROAD
+                && t != SettlementPlan.TILE_FOOTPATH && t != SettlementPlan.TILE_STAIR_LANE
+                && t != SettlementPlan.TILE_CRAFT_SQUARE) return false;
+        // The ground right around a house is graded to its floor, garden paths included; leave those to the grading.
+        if (t != SettlementPlan.TILE_FOOTPATH) return true;
+        for (SettlementPlan.BuildingLot lot : lots) {
+            int[] r = lotRect(lot);
+            if (x >= r[0] - SettlementGrading.RING && x <= r[2] + SettlementGrading.RING
+                    && z >= r[1] - SettlementGrading.RING && z <= r[3] + SettlementGrading.RING) return false;
+        }
+        return true;
     }
 
     /** Paints a bridge's deck and railing columns as {@link SettlementPlan#TILE_BRIDGE}. */
@@ -2426,7 +2645,7 @@ public final class SettlementPlanner {
                 SettlementPlan.Frame f = b.frame(wx, wz);
                 if (f.along() < -1.0 || f.along() > f.len() + 1.0 || !(f.deck() || f.rail())) continue;
                 byte cur = getTile(tiles, mapOriginX, mapOriginZ, mapSize, wx, wz);
-                if (cur == SettlementPlan.TILE_SQUARE || cur == SettlementPlan.TILE_CRAFT_SQUARE) continue;
+                if (cur == SettlementPlan.TILE_SQUARE) continue;
                 setTile(tiles, mapOriginX, mapOriginZ, mapSize, wx, wz, SettlementPlan.TILE_BRIDGE);
             }
         }

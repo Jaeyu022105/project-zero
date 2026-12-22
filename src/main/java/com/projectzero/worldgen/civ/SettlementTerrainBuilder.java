@@ -179,6 +179,7 @@ public final class SettlementTerrainBuilder {
     private static void placeRoadColumn(LevelAccessor level, SettlementPlan plan, BiomeCivPalette pal,
                                         int wx, int wz, boolean mainRoad, boolean approachFade,
                                         @Nullable BoundingBox clip, RandomSource rng, int flags) {
+        if (placeBridgeLanding(level, plan, pal, wx, wz, mainRoad || approachFade, clip, flags)) return;
         if (approachFade) {
             double dist = Math.hypot(wx - plan.squareCenter.getX(), wz - plan.squareCenter.getZ());
             double fadeProb = Math.max(0.15, 1.0 - (dist - (plan.plannedRadius - 6)) / 24.0);
@@ -253,6 +254,31 @@ public final class SettlementTerrainBuilder {
     }
 
     /**
+     * Paves one column where a street or path meets a bridge, at the height the plan ramps it to (see
+     * {@link SettlementPlan#bridgeLandings}), so stepping onto the deck never takes a jump. Returns false if this
+     * column is not part of a landing.
+     */
+    private static boolean placeBridgeLanding(LevelAccessor level, SettlementPlan plan, BiomeCivPalette pal, int wx, int wz,
+                                              boolean mainRoad, @Nullable BoundingBox clip, int flags) {
+        Integer half = plan.bridgeLandings.get(SettlementPlan.columnKey(wx, wz));
+        if (half == null) return false;
+        int y = Math.floorDiv(half, 2);
+        int natY = findNaturalGroundY(level, wx, wz, plan.heightAt(wx, wz));
+        RandomSource rng = RandomSource.create(plan.seed ^ ((long) wx * 341873128712L) ^ ((long) wz * 132897987541L));
+        boolean city = plan.tier >= 3;
+        BlockState surface = plan.tileAt(wx, wz) == SettlementPlan.TILE_CRAFT_SQUARE ? pal.plazaStone(rng)
+                : city ? ModCity.ASPHALT.get().defaultBlockState() : pal.roadBlock(rng, mainRoad);
+        set(level, clip, wx, y, wz, surface, flags);
+        fillUnder(level, clip, wx, y, wz, (city ? Blocks.COBBLESTONE : Blocks.DIRT).defaultBlockState(), flags);
+        clearRoadHeadroom(level, clip, wx, y, wz, Math.max(4, natY - y + 3), flags);
+        if (Math.floorMod(half, 2) == 1) {
+            set(level, clip, wx, y + 1, wz, (city ? ModCity.ASPHALT_SLAB.get() : pal.slabStepBlock()).defaultBlockState()
+                    .setValue(SlabBlock.TYPE, SlabType.BOTTOM), flags);
+        }
+        return true;
+    }
+
+    /**
      * One column of a real bridge (see {@link SettlementPlan.BridgeSpan}). The deck runs straight from bank to bank,
      * easing between the two bank heights with a gentle arch (half steps become slabs). Lanes get a timber trestle
      * bridge: log curbs, fence railings, log posts every 4 blocks, cross beams and log legs down to the riverbed every
@@ -270,14 +296,13 @@ public final class SettlementTerrainBuilder {
         boolean deck = f.deck();
         boolean rail = f.rail();
         if (!deck && !rail) return;
-        boolean onSpan = along >= -0.5 && along <= len + 0.5;
-        if (rail && !onSpan) return;
+        boolean onSpan = f.onSpan();
+        if (rail && !onSpan) {
+            placeBridgeLanding(level, plan, pal, wx, wz, b.stone(), clip, flags);
+            return;
+        }
 
-        double t = Math.max(0.0, Math.min(1.0, along / len));
-        double archH = Math.min(3.0, Math.max(1.0, len / 10.0));
-        double bump = Math.max(archH, 65.5 - Math.min(b.ay(), b.by()));
-        double yf = b.ay() + (b.by() - b.ay()) * t + bump * Math.sin(Math.PI * t);
-        int half2 = (int) Math.round(yf * 2.0);
+        int half2 = plan.bridgeLandings.getOrDefault(SettlementPlan.columnKey(wx, wz), b.deckHalf((int) Math.round(along)));
         int yb = Math.floorDiv(half2, 2);
         boolean halfStep = (half2 & 1) == 1;
         int top = halfStep ? yb + 1 : yb; // Block the walking surface sits in (a bottom slab when halfStep).
@@ -378,6 +403,7 @@ public final class SettlementTerrainBuilder {
     /** A garden path: trodden dirt with worn patches, following the ground. */
     private static void placeFootpathColumn(LevelAccessor level, SettlementPlan plan, BiomeCivPalette pal,
                                             int wx, int wz, @Nullable BoundingBox clip, RandomSource rng, int flags) {
+        if (placeBridgeLanding(level, plan, pal, wx, wz, false, clip, flags)) return;
         int y = findNaturalGroundY(level, wx, wz, plan.heightAt(wx, wz));
         BlockPos p = new BlockPos(wx, y, wz);
         if (!level.getFluidState(p).isEmpty() || !level.getFluidState(p.above()).isEmpty()) return;
@@ -650,6 +676,7 @@ public final class SettlementTerrainBuilder {
     /** Secondary Craft Square paving for Tier 2+ towns, strictly following the natural slope. */
     private static void placeCraftSquareColumn(LevelAccessor level, SettlementPlan plan, BiomeCivPalette pal,
                                                int wx, int wz, @Nullable BoundingBox clip, RandomSource rng, int flags) {
+        if (placeBridgeLanding(level, plan, pal, wx, wz, true, clip, flags)) return;
         int y = findNaturalGroundY(level, wx, wz, plan.heightAt(wx, wz));
         if (level.getBlockState(new BlockPos(wx, y, wz)).getFluidState().isSource()) return;
         set(level, clip, wx, y, wz, pal.plazaStone(rng), flags);
@@ -1026,6 +1053,7 @@ public final class SettlementTerrainBuilder {
     /** Stepped stone stair lane connecting lower and upper hillside terraces in Tier 3-4 cities. TODO(claude-art) */
     private static void placeStairLaneColumn(LevelAccessor level, SettlementPlan plan, BiomeCivPalette pal,
                                              int wx, int wz, @Nullable BoundingBox clip, RandomSource rng, int flags) {
+        if (placeBridgeLanding(level, plan, pal, wx, wz, false, clip, flags)) return;
         int y = findNaturalGroundY(level, wx, wz, plan.heightAt(wx, wz));
         if (!level.getFluidState(new BlockPos(wx, y, wz)).isEmpty()) return;
         set(level, clip, wx, y, wz, Blocks.STONE_BRICKS.defaultBlockState(), flags);

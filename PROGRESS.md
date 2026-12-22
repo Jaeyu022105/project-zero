@@ -4,7 +4,7 @@ Where the project stands against the plan, in one page. `DESIGN-DOCUMENT.md` is 
 
 **Every agent keeps this file current** (AGENTS.md §3): when you finish or start a piece of work, move it between the lists below, and when the owner adds to the plan, add a line to the plan log at the bottom in the same commit as the design doc change.
 
-Last updated: **2026-12-21**
+Last updated: **2026-12-22**
 
 ---
 
@@ -293,3 +293,4 @@ Additions and changes to the plan, newest last. One line each, with the design d
 - 2026-12-21 (Jaime): §33 open questions settled: names stay, Hazeclam is the deep ocean's sea lord, the Yearbeast comes on the real Lunar New Year, Vastfin keeps its 90-block wingspan, Hookwing becomes a mount later.
 - 2026-12-21 (Jaime): Thornkeep looked out of place (cyan glass walls, red spokes). Restyled shape and materials: buttressed dark-slate keep, two round slate-roofed stair towers, machicolated crown, two old vines; rift seal only on Floor Seals (§21c, `towers/ThornkeepShell`).
 - 2026-12-22 (Jaime): the myth bestiary isn't only for the sea: Greek and Chinese beasts on land and in the sky (§33e "Land and sky additions"), built before the second sea wave (§33g step 2, prompt gemini-land-sky-myth-1.md).
+- 2026-12-22 (Jaime): town bridges could not be crossed (steps of one and a half blocks). Every bridge is now walked without jumping, road approaches included (§16a).
