@@ -2,7 +2,7 @@ package com.projectzero.client.transit;
 
 import com.projectzero.city.transit.ElevatorBlockEntity;
 import com.projectzero.network.ModNetwork;
-import com.projectzero.network.TransitActionPacket;
+import com.projectzero.network.ElevatorCallPacket;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
@@ -90,7 +90,7 @@ public class ElevatorScreen extends Screen {
     public boolean mouseClicked(double mx, double my, int button) {
         int i = buttonAt(mx, my);
         if (i < 0) return super.mouseClicked(mx, my, button);
-        ModNetwork.sendToServer(new TransitActionPacket(car.getBlockPos(), stops.get(i)));
+        ModNetwork.sendToServer(new ElevatorCallPacket(car.getBlockPos(), stops.get(i)));
         minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.STONE_BUTTON_CLICK_ON, 1.5F, 0.4F));
         onClose();
         return true;

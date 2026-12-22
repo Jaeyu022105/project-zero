@@ -794,7 +794,6 @@ NAMES = {
 TEXT = {
     "screen.projectzero.elevator.title": "Elevator", "screen.projectzero.vending.drinks": "DRINKS", "screen.projectzero.vending.tea": "TEA & COFFEE",
     "screen.projectzero.vending.snacks": "SNACKS", "screen.projectzero.vending.hot": "Hot", "screen.projectzero.vending.cold": "Cold",
-    "message.projectzero.vending.poor": "Not enough Marks", "message.projectzero.vending.full": "Your inventory is full",
     "message.projectzero.elevator.hint": "Press %s to choose a floor", "message.projectzero.elevator.basements": "Floors below ground: %s",
     "message.projectzero.escalator.up": "This escalator now runs up", "message.projectzero.escalator.down": "This escalator now runs down",
 }

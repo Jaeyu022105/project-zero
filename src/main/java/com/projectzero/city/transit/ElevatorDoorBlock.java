@@ -98,6 +98,15 @@ public class ElevatorDoorBlock extends HorizontalDirectionalBlock implements Ent
     }
 
     @Override
+    public BlockState playerWillDestroy(Level level, BlockPos pos, BlockState state, Player player) {
+        // Creative: take the lower half out quietly, so it does not drop an item.
+        if (!level.isClientSide && player.isCreative() && state.getValue(HALF) == DoubleBlockHalf.UPPER && level.getBlockState(pos.below()).is(this)) {
+            level.setBlock(pos.below(), Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL | Block.UPDATE_SUPPRESS_DROPS);
+        }
+        return super.playerWillDestroy(level, pos, state, player);
+    }
+
+    @Override
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext ctx) {
         return state.getValue(OPEN) ? Shapes.empty() : EscalatorBlock.along(state.getValue(FACING), 0, 0.75, 0, 1, 0, 1);
     }

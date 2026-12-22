@@ -9,7 +9,6 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.Sheets;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.resources.model.ModelResourceLocation;
-import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.EntityRenderersEvent;
@@ -42,10 +41,6 @@ public final class TransitClient {
         event.registerBlockEntityRenderer(ModBlockEntities.ELEVATOR.get(), ElevatorRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.ELEVATOR_DOOR.get(), ElevatorDoorRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.ELEVATOR_PANEL.get(), ElevatorPanelRenderer::new);
-    }
-
-    public static void openVending(BlockPos pos, String menu) {
-        Minecraft.getInstance().setScreen(new VendingScreen(pos, menu));
     }
 
     /** Turns the block's space so that what is drawn facing north faces {@code front}. */

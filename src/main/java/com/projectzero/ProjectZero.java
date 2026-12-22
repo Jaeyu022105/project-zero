@@ -55,6 +55,8 @@ public final class ProjectZero {
         ModEntities.ENTITIES.register(modBus);
         com.projectzero.wave.WaveEntities.register(modBus);
         com.projectzero.sea.SeaEntities.register(modBus);
+        com.projectzero.myth.MythEntities.register(modBus);
+        com.projectzero.myth.MythEffects.register(modBus);
         ModMenus.MENUS.register(modBus);
         ModLootModifiers.LOOT_MODIFIERS.register(modBus);
         com.projectzero.fx.ModParticles.PARTICLES.register(modBus);

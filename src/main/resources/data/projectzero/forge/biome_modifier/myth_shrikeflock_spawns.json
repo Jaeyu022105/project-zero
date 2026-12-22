@@ -1,0 +1,15 @@
+{
+  "type": "forge:add_spawns",
+  "biomes": [
+    "projectzero:sunken_marsh",
+    "projectzero:geyser_basin"
+  ],
+  "spawners": [
+    {
+      "type": "projectzero:shrikeflock",
+      "weight": 5,
+      "minCount": 6,
+      "maxCount": 10
+    }
+  ]
+}

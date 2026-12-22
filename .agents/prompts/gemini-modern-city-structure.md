@@ -1,5 +1,7 @@
 # Gemini prompt: modern city structure on the second continent (§34e to §34h, §36)
 
+**Do not run.** Replaced by `gemini-modern-city-2.md` (2026-12-22): part of this is already on `main`.
+
 Replaces `gemini-city-structure.md`. The owner decided on 2026-12-22 that the first continent is one huge kingdom and modern cities belong on the second continent (`DESIGN-DOCUMENT.md` §36), so everything here is for the second continent only.
 
 **When to run it:** after the beasts prompt (`gemini-land-sky-myth-1.md`) is finished and pushed, and after the continent work is on `main` (commit `1a0cd5b`). Paste everything below the line into Gemini CLI, run from the repo root.

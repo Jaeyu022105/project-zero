@@ -1,0 +1,14 @@
+{
+  "structures": [
+    {
+      "structure": "projectzero:mismane_den",
+      "weight": 1
+    }
+  ],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "spacing": 64,
+    "separation": 24,
+    "salt": 91472835
+  }
+}

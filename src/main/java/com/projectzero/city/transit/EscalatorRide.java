@@ -43,10 +43,12 @@ public final class EscalatorRide {
         Direction climb = state.getValue(HorizontalDirectionalBlock.FACING);
         boolean up = state.getValue(EscalatorBlock.UP);
         double go = up ? SPEED : -SPEED;
-        // A little downward keeps the rider on the ramp: moving up it is a run of tiny steps.
-        double fall = up ? -0.04 : -SPEED - 0.04;
         float walked = e.walkDist, moved = e.moveDist;
-        e.move(MoverType.SHULKER_BOX, new Vec3(climb.getStepX() * go, fall, climb.getStepZ() * go));
+        // Along first, then down onto the ramp: a single slanted move is stopped by the ramp itself and leaves the
+        // rider in the air every other tick. Things that cannot climb a step (items) are lifted onto the next one.
+        boolean lift = up && e.maxUpStep() < SPEED;
+        e.move(MoverType.SHULKER_BOX, new Vec3(climb.getStepX() * go, lift ? SPEED : -0.001, climb.getStepZ() * go));
+        e.move(MoverType.SHULKER_BOX, new Vec3(0, -SPEED - 0.04, 0));
         e.walkDist = walked; // no footsteps from standing still
         e.moveDist = moved;
         e.resetFallDistance();

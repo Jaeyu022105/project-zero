@@ -1,0 +1,17 @@
+{
+  "kind": "spirit",
+  "weak": [],
+  "resist": [
+    "slash",
+    "pierce",
+    "blunt"
+  ],
+  "immune": [
+    "sun",
+    "frost",
+    "storm",
+    "hex",
+    "soul",
+    "blight"
+  ]
+}

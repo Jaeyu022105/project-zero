@@ -106,6 +106,7 @@ public final class BuildingRecipes {
                 if (kingdom) KingdomBuildings.royalAcademy(ctx);
                 else CapitalBuildings.researchInstitute(ctx);
             }
+            case LOTUS_PARK -> ModernBuildings.lotusPark(ctx);
         }
         ctx.finish();
         return ctx.markers;

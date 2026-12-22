@@ -1,0 +1,10 @@
+{
+  "kind": "aquatic",
+  "weak": [
+    "storm",
+    "slash"
+  ],
+  "resist": [
+    "frost"
+  ]
+}

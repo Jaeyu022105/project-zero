@@ -2,10 +2,11 @@ package com.projectzero.client.transit;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.projectzero.city.VendingMachineBlock;
-import com.projectzero.city.transit.VendingMenu;
+import com.projectzero.city.VendingOffer;
 import com.projectzero.client.ClientWalletCache;
 import com.projectzero.network.ModNetwork;
-import com.projectzero.network.TransitActionPacket;
+import com.projectzero.network.VendingBuyPacket;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.BlockPos;
@@ -23,14 +24,15 @@ public class VendingScreen extends Screen {
     private static final int GLASS = 0xFFEAF3F6, SHELF = 0xFFC3CBCE, COLD = 0xFF2F6FD0, HOT = 0xFFD8392F, INK = 0xFF23272B;
 
     private final BlockPos pos;
-    private final List<VendingMenu.Offer> offers;
+    private final List<VendingOffer> offers;
     private final int body, bodyDark, bodyLight;
     private int pressed = -1, pressedFor;
 
-    public VendingScreen(BlockPos pos, String menu) {
-        super(Component.translatable("screen.projectzero.vending." + menu));
+    public VendingScreen(BlockPos pos, List<VendingOffer> offers) {
+        super(Component.translatable("screen.projectzero.vending." + menuAt(pos)));
         this.pos = pos;
-        this.offers = VendingMenu.of(menu);
+        this.offers = offers;
+        String menu = menuAt(pos);
         this.body = switch (menu) {
             case "tea" -> 0xFFE8ECEA;
             case "snacks" -> 0xFF2C5C9C;
@@ -38,6 +40,11 @@ public class VendingScreen extends Screen {
         };
         this.bodyDark = mix(body, 0xFF000000, 0.35F);
         this.bodyLight = mix(body, 0xFFFFFFFF, 0.35F);
+    }
+
+    private static String menuAt(BlockPos pos) {
+        var level = Minecraft.getInstance().level;
+        return level != null && level.getBlockState(pos).getBlock() instanceof VendingMachineBlock m ? m.menu() : "drinks";
     }
 
     private static int mix(int a, int b, float t) {
@@ -90,7 +97,7 @@ public class VendingScreen extends Screen {
         super.render(g, mx, my, pt);
         int over = offerAt(mx, my);
         for (int i = 0; i < offers.size(); i++) {
-            VendingMenu.Offer o = offers.get(i);
+            VendingOffer o = offers.get(i);
             int x = left() + SIDE + i % COLUMNS * CELL_W, y = top() + HEAD + i / COLUMNS * CELL_H;
             boolean canPay = ClientWalletCache.balance() >= o.price();
             PoseStack pose = g.pose();
@@ -119,7 +126,7 @@ public class VendingScreen extends Screen {
     public boolean mouseClicked(double mx, double my, int button) {
         int i = offerAt(mx, my);
         if (i < 0) return super.mouseClicked(mx, my, button);
-        ModNetwork.sendToServer(new TransitActionPacket(pos, i));
+        ModNetwork.sendToServer(new VendingBuyPacket(pos, i));
         pressed = i;
         pressedFor = 4;
         return true;

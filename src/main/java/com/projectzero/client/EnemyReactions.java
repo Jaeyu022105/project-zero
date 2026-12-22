@@ -81,6 +81,19 @@ public final class EnemyReactions {
         if (e instanceof com.projectzero.sect.MistWraithEntity) return Blood.SNOW;
         if (e instanceof com.projectzero.mobs.hydra.MireHydraEntity) return Blood.ROT;
         if (e instanceof com.projectzero.wave.base.WaveSwimmer) return Blood.ICHOR;
+        // §33e Continent-1 myth beasts blood types.
+        if (e instanceof com.projectzero.myth.marblewidow.MarblewidowEntity) return Blood.STONE;
+        if (e instanceof com.projectzero.myth.mobs.AbstractStiffwalkerEntity
+                || e instanceof com.projectzero.myth.thricemaw.ThricemawEntity) return Blood.ROT;
+        if (e instanceof com.projectzero.myth.mobs.OnestiltEntity) return Blood.EMBER;
+        if (e instanceof com.projectzero.myth.mobs.TarnmareEntity) return Blood.ICHOR;
+        if (e instanceof com.projectzero.myth.wonders.LumenhoofEntity
+                || e instanceof com.projectzero.myth.wonders.LorehornEntity) return Blood.SNOW;
+        if (e instanceof com.projectzero.myth.mobs.ShrikeflockEntity
+                || e instanceof com.projectzero.myth.mobs.SnatchwingEntity
+                || e instanceof com.projectzero.myth.mobs.HookwingEntity
+                || e instanceof com.projectzero.myth.mismane.MismaneEntity
+                || e instanceof com.projectzero.myth.wonders.HoardmawEntity) return Blood.RED;
         if (e instanceof com.projectzero.mobs.ape.MistDoubleEntity) return Blood.SNOW;
         if (e instanceof com.projectzero.mobs.ape.MistMacaqueEntity || e instanceof com.projectzero.mobs.ape.HouzhanEntity) return Blood.RED;
         if (e instanceof com.projectzero.towers.boss.BriarholdEntity) return Blood.LEAF;

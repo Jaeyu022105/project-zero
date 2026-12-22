@@ -58,8 +58,9 @@ public final class ModNetwork {
     // 58: Training yard lock-on lesson (TrainingLockOnPacket).
     // 59: Sword Cultivator visuals (SkillVisualPacket kinds SWORD_RIDE, SWORD_ARRAY, §31).
     // 60: MoveSet shield_bash & after_roll + MoveDef leap/shockRingRadius/riposteWindow (§32b).
-    // 62: City buttons: elevator floors and vending machines (TransitActionPacket, §37).
-    private static final int PROTOCOL_VERSION = 62;
+    // 62: Vending machines (OpenVendingPacket, VendingBuyPacket, §34h).
+    // 63: Elevator floor buttons (ElevatorCallPacket) and hot or cold vending offers (§37).
+    private static final int PROTOCOL_VERSION = 63;
 
     public static final SimpleChannel CHANNEL = ChannelBuilder
             .named(ProjectZero.id("main"))
@@ -371,11 +372,17 @@ public final class ModNetwork {
                 .decoder(ClaimGuideRewardPacket::decode)
                 .consumerMainThread(ClaimGuideRewardPacket::handle)
                 .add();
-        CHANNEL.messageBuilder(TransitActionPacket.class, NetworkDirection.PLAY_TO_SERVER)
-                .encoder(TransitActionPacket::encode)
-                .decoder(TransitActionPacket::decode)
-                .consumerMainThread(TransitActionPacket::handle)
+        CHANNEL.messageBuilder(ElevatorCallPacket.class, NetworkDirection.PLAY_TO_SERVER)
+                .encoder(ElevatorCallPacket::encode)
+                .decoder(ElevatorCallPacket::decode)
+                .consumerMainThread(ElevatorCallPacket::handle)
                 .add();
+        CHANNEL.messageBuilder(OpenVendingPacket.class, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(OpenVendingPacket::encode).decoder(OpenVendingPacket::decode)
+                .consumerMainThread(OpenVendingPacket::handle).add();
+        CHANNEL.messageBuilder(VendingBuyPacket.class, NetworkDirection.PLAY_TO_SERVER)
+                .encoder(VendingBuyPacket::encode).decoder(VendingBuyPacket::decode)
+                .consumerMainThread(VendingBuyPacket::handle).add();
     }
 
     public static void sendToPlayer(ServerPlayer player, Object message) {
