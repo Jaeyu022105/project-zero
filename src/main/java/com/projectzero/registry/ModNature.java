@@ -206,6 +206,10 @@ public final class ModNature {
     public static final RegistryObject<Block> ROPE_RAIL = block("rope_rail",
             () -> new com.projectzero.nature.RopeRailBlock(BlockBehaviour.Properties.of().mapColor(MapColor.WOOD)
                     .strength(1.0F, 2.0F).sound(SoundType.WOOD).noOcclusion().ignitedByLava()));
+    /** Deck planks of a rope bridge, at the top or middle of the block. */
+    public static final RegistryObject<Block> BRIDGE_BOARD = block("bridge_board",
+            () -> new com.projectzero.nature.BridgeBoardBlock(BlockBehaviour.Properties.of().mapColor(MapColor.WOOD)
+                    .strength(1.5F, 3.0F).sound(SoundType.WOOD).noOcclusion().ignitedByLava()));
     /** Softly glowing night-firefly bush (light 6, shears/Silk Touch drop). TODO(claude-art): placeholder texture. */
     public static final RegistryObject<Block> FIREFLY_BUSH = block("firefly_bush",
             () -> new com.projectzero.worldgen.FireflyBushBlock(BlockBehaviour.Properties.of()

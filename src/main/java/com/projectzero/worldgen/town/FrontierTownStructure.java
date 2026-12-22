@@ -1,15 +1,19 @@
 package com.projectzero.worldgen.town;
 
 import com.mojang.serialization.MapCodec;
+import com.projectzero.ProjectZero;
 import com.projectzero.registry.ModStructures;
 import com.projectzero.worldgen.civ.CivilizationTier;
 import com.projectzero.worldgen.civ.CivilizationTierRegistry;
 import com.projectzero.worldgen.civ.SettlementPlan;
 import com.projectzero.worldgen.civ.SettlementPlanner;
 import com.projectzero.worldgen.civ.SettlementStructurePieces;
+import com.projectzero.worldgen.continent.Continent;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.levelgen.structure.Structure;
@@ -35,7 +39,8 @@ public class FrontierTownStructure extends Structure {
         int x = cp.getMiddleBlockX();
         int z = cp.getMiddleBlockZ();
 
-        CivilizationTier tier1 = CivilizationTierRegistry.tier(1);
+        Continent continent = Continent.of(ctx.chunkGenerator());
+        CivilizationTier tier1 = CivilizationTierRegistry.tier(continent, 1);
         SettlementPlanner.TerrainSampler sampler = SettlementPlanner.fromGenerator(
                 ctx.chunkGenerator(), ctx.heightAccessor(), ctx.randomState());
 
@@ -45,7 +50,7 @@ public class FrontierTownStructure extends Structure {
             return Optional.empty();
         }
 
-        long townSeed = ctx.seed() ^ ((long) cp.x * 341873128712L) ^ ((long) cp.z * 132897987541L);
+        long townSeed = continent.townSeed(ctx.seed()) ^ ((long) cp.x * 341873128712L) ^ ((long) cp.z * 132897987541L);
         SettlementPlan plan = SettlementPlanner.plan(sampler, x, z, townSeed, tier1);
         if (plan.lots.size() < 20) {
             return Optional.empty();
@@ -64,7 +69,12 @@ public class FrontierTownStructure extends Structure {
         }));
     }
 
+    /** Land the second continent's towns stand on (the first continent's list is by name, below). */
+    private static final TagKey<Biome> CONTINENT_TWO_TOWNS = TagKey.create(Registries.BIOME,
+            ProjectZero.id("has_structure/continent_two_town"));
+
     public static boolean isAllowedTemperateBiome(Holder<Biome> biome) {
+        if (biome.is(CONTINENT_TWO_TOWNS)) return true;
         ResourceKey<Biome> key = biome.unwrapKey().orElse(null);
         if (key == null) return false;
         String path = key.location().getPath();

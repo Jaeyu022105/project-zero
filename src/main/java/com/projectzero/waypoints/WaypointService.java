@@ -112,6 +112,10 @@ public final class WaypointService {
         ServerLevel target = player.getServer().getLevel(net.minecraft.resources.ResourceKey.create(
                 net.minecraft.core.registries.Registries.DIMENSION, dimension));
         if (target == null || !WaypointRules.isOverworldLike(source) || !WaypointRules.isOverworldLike(target)) return;
+        if (!WaypointRules.canLink(source, target)) {
+            SystemNotices.system(player, NoticeType.WARNING, Component.translatable("notice.projectzero.waypoint.other_continent"));
+            return;
+        }
         WaypointSavedData data = WaypointSavedData.get(target);
         WaypointSavedData.Waypoint waypoint = data.get(pos);
         if (waypoint == null || !target.getBlockState(pos).is(com.projectzero.registry.ModBlocks.WAYPOINT_STONE.get())) {

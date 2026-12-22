@@ -36,6 +36,7 @@ public final class BuildingRecipes {
         RandomSource rng = RandomSource.create(lot.variantSeed());
         BuildingKit.BuildCtx ctx = new BuildingKit.BuildCtx(level, lot, pal, clip, rng);
 
+        boolean kingdom = pal.isKingdom(); // the first continent's cities have their own civic buildings (§36c)
         switch (lot.type()) {
             case ASSOCIATION_OFFICE -> buildAssociationPad(ctx);
             case INN_TAVERN -> buildInnTavern(ctx);
@@ -61,7 +62,10 @@ public final class BuildingRecipes {
             case TEMPLE -> buildTemple(ctx);
             case WAREHOUSE -> buildWarehouse(ctx);
             case QUAY -> buildQuay(ctx);
-            case KEEP -> buildKeep(ctx);
+            case KEEP -> {
+                if (kingdom && ctx.lot.width() >= 37) KingdomBuildings.royalPalace(ctx);
+                else buildKeep(ctx);
+            }
             case CIVIC_HALL -> buildCivicHall(ctx);
             case TENEMENT -> buildTenement(ctx);
             case FISH_MARKET -> buildFishMarket(ctx);
@@ -71,19 +75,37 @@ public final class BuildingRecipes {
             case AIRPORT -> Airport.build(ctx);
             case APARTMENT_BLOCK -> ModernBuildings.apartmentBlock(ctx);
             case OFFICE_BLOCK -> ModernBuildings.officeBlock(ctx);
-            case DEPARTMENT_STORE -> ModernBuildings.departmentStore(ctx);
+            case DEPARTMENT_STORE -> {
+                if (kingdom) KingdomBuildings.coveredMarket(ctx);
+                else ModernBuildings.departmentStore(ctx);
+            }
             case SHOP_ROW -> ModernBuildings.shopRow(ctx);
-            case CLINIC -> ModernBuildings.clinic(ctx);
+            case CLINIC -> {
+                if (kingdom) KingdomBuildings.infirmary(ctx);
+                else ModernBuildings.clinic(ctx);
+            }
             case CLOCK_TOWER -> MarketTownBuildings.clockTower(ctx);
             case ROW_HOUSE -> MarketTownBuildings.rowHouse(ctx);
             case ALCHEMIST_SHOP -> MarketTownBuildings.alchemistShop(ctx);
-            case CITY_HALL -> CityLandmarks.cityHall(ctx);
-            case AUCTION_HOUSE -> CityLandmarks.auctionHouse(ctx);
+            case CITY_HALL -> {
+                if (kingdom) KingdomBuildings.ducalPalace(ctx);
+                else CityLandmarks.cityHall(ctx);
+            }
+            case AUCTION_HOUSE -> {
+                if (kingdom) KingdomBuildings.merchantsExchange(ctx);
+                else CityLandmarks.auctionHouse(ctx);
+            }
             case ARENA -> CityLandmarks.arena(ctx);
             case SKYSCRAPER -> CapitalBuildings.skyscraper(ctx);
-            case GRAND_HQ -> CapitalBuildings.grandHq(ctx);
+            case GRAND_HQ -> {
+                if (kingdom) KingdomBuildings.associationHall(ctx);
+                else CapitalBuildings.grandHq(ctx);
+            }
             case CATHEDRAL -> CapitalBuildings.cathedral(ctx);
-            case RESEARCH_INSTITUTE -> CapitalBuildings.researchInstitute(ctx);
+            case RESEARCH_INSTITUTE -> {
+                if (kingdom) KingdomBuildings.royalAcademy(ctx);
+                else CapitalBuildings.researchInstitute(ctx);
+            }
             case LOTUS_PARK -> ModernBuildings.lotusPark(ctx);
         }
         ctx.finish();

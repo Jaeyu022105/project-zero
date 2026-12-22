@@ -1,6 +1,8 @@
 {
   "replace": false,
   "values": [
-    "projectzero:geyser_basin"
+    "projectzero:geyser_basin",
+    "projectzero:frostpine_heights",
+    "projectzero:palefir_wilds"
   ]
 }

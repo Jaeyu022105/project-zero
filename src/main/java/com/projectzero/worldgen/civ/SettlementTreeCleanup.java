@@ -114,6 +114,7 @@ public final class SettlementTreeCleanup {
                     }
                     deferred += SettlementVegetationGuard.clear(level, plan, box, loaded,
                             SettlementVegetationGuard.POST_GEN_FLAGS, false).deferred();
+                    com.projectzero.worldgen.civ.building.Airport.sweep(level, plan, box);
                 }
             }
         }
@@ -125,6 +126,7 @@ public final class SettlementTreeCleanup {
         for (SettlementPlan plan : beyond.plans()) {
             deferred += SettlementVegetationGuard.clear(level, plan, box, loaded,
                     SettlementVegetationGuard.POST_GEN_FLAGS, false).deferred();
+            com.projectzero.worldgen.civ.building.Airport.sweep(level, plan, box);
         }
         if (beyond.hadUncachedCandidate()) {
             deferred++;

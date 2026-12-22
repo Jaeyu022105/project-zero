@@ -6,7 +6,10 @@
     "minecraft:meadow",
     "minecraft:savanna",
     "projectzero:baobab_savanna",
-    "projectzero:bloodmoon_steppe"
+    "projectzero:bloodmoon_steppe",
+    "projectzero:emerald_downs",
+    "projectzero:heather_moor",
+    "projectzero:copper_steppe"
   ],
   "spawners": [
     {

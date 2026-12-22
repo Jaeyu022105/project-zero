@@ -1,11 +1,13 @@
 {
   "type": "projectzero:landmark",
+  "avoid": ["projectzero:world_tree", "projectzero:dead_world_tree", "minecraft:villages"],
   "templates": [
     "tiered_hollow"
   ],
-  "base": "median",
-  "max_relief": 14,
+  "base": "low",
+  "max_relief": 40,
   "blend": 12,
+  "water_share": 20,
   "biomes": "#projectzero:has_structure/tiered_hollow",
   "step": "surface_structures",
   "spawn_overrides": {},

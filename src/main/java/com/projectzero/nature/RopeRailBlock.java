@@ -7,6 +7,7 @@ import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Mirror;
+import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
@@ -22,12 +23,18 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * A rope handrail (DESIGN-DOCUMENT §35). A {@code post} block is a worn stake with the rope lashed to its head and
  * drooping to both sides; the block between two posts is the low middle of the rope. Placed in a row it alternates
  * by itself: post, span, post. It stops you from walking off like a fence does.
+ *
+ * <p>The rope in the block models only suits a level rail seen from afar. Near you {@code client.RopeBridges} hides the
+ * block and draws one unbroken rope from stake to stake, whatever their heights (owner, 2026-12-22: "the rope on the
+ * bridge is disconnected").
  */
 public class RopeRailBlock extends Block {
     public static final MapCodec<RopeRailBlock> CODEC = simpleCodec(RopeRailBlock::new);
     /** The way the rope runs. */
     public static final EnumProperty<Direction.Axis> AXIS = BlockStateProperties.HORIZONTAL_AXIS;
     public static final BooleanProperty POST = BooleanProperty.create("post");
+    /** Set by the client alone, never saved: the moving bridge is drawing this block, so the chunk leaves it out. */
+    public static final BooleanProperty LIVE = BooleanProperty.create("live");
 
     private static final VoxelShape SHAPE_X = box(0, 0, 6, 16, 16, 10);
     private static final VoxelShape SHAPE_Z = box(6, 0, 0, 10, 16, 16);
@@ -36,7 +43,7 @@ public class RopeRailBlock extends Block {
 
     public RopeRailBlock(BlockBehaviour.Properties properties) {
         super(properties);
-        registerDefaultState(defaultBlockState().setValue(AXIS, Direction.Axis.X).setValue(POST, true));
+        registerDefaultState(defaultBlockState().setValue(AXIS, Direction.Axis.X).setValue(POST, true).setValue(LIVE, false));
     }
 
     @Override
@@ -44,7 +51,7 @@ public class RopeRailBlock extends Block {
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(AXIS, POST);
+        builder.add(AXIS, POST, LIVE);
     }
 
     /** Continues a rail it is set down beside; on its own it runs across the way you look. */
@@ -67,6 +74,11 @@ public class RopeRailBlock extends Block {
     @Override
     protected VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext ctx) {
         return state.getValue(AXIS) == Direction.Axis.X ? WALL_X : WALL_Z;
+    }
+
+    @Override
+    protected RenderShape getRenderShape(BlockState state) {
+        return state.getValue(LIVE) ? RenderShape.INVISIBLE : RenderShape.MODEL;
     }
 
     @Override

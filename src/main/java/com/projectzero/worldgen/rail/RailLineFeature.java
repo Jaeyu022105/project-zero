@@ -1,8 +1,8 @@
 package com.projectzero.worldgen.rail;
 
+import com.projectzero.worldgen.continent.Continent;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
-import net.minecraft.world.level.Level;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.levelgen.feature.Feature;
 import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
@@ -24,7 +24,7 @@ public final class RailLineFeature extends Feature<NoneFeatureConfiguration> {
     public boolean place(FeaturePlaceContext<NoneFeatureConfiguration> ctx) {
         WorldGenLevel level = ctx.level();
         ServerLevel server = level.getLevel();
-        if (server == null || !server.dimension().equals(Level.OVERWORLD)) return false;
+        if (server == null || !Continent.isContinent(server)) return false;
         ChunkPos chunk = new ChunkPos(ctx.origin());
         List<RailLine> lines = RailNetwork.linesNearIfReady(server, chunk);
         if (lines == null || lines.isEmpty()) return false;   // null: laid live once the region is known

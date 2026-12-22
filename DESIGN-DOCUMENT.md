@@ -495,7 +495,7 @@ Our biomes are placed with **TerraBlender** (`worldgen/ProjectZeroRegion`, weigh
   - **[Built] Salt Mirror Flats:** harvestable salt blocks and a polished-salt/salt-brick building set, salt mining from the flats, salted meat, waterlogged brine reeds for paper and woven reed baskets. Salt Mound cones use the harvestable salt block.
   - **[Built] Spirit Bamboo Sea:** harvestable pale culms and a bamboo planks/slab/stairs/fence/gate/door/trapdoor set; lotus pad and flowering lotus patches, with pink lotus crafting into pink dye; light-13 spirit lanterns replace the vanilla lane lanterns.
   - **[Planned]** Capwood gets glowcap shelves.
-- **[Planned] Rope bridges with physics** (owner idea 2026-11-27): plank-and-rope suspension bridges, like the swaying mountain bridges in China, across chasms, between Sky Pillars and in civilizations. Players can build them too: attach a rope between two anchor posts and the rope **sags** naturally (a catenary curve whose dip depends on length and slack), then lay planks along it. The bridge **sways and shakes** when you walk on it: each step sends a small bounce along the deck, running and jumping make it swing more, several players or mobs add up, and wind adds a slow sway on high crossings. Built as an entity or block-entity deck drawn by our own renderer (planks offset by the simulated rope), with the walking surface following the drawn deck so you never fall through. Rope and plank stats (length limit, how far it sags, how much it bounces) go in a `*Rules` class. Ideas for later: a bridge can snap if overloaded or cut, and bosses can fight on one.
+- **[Built 2026-12-22, first version: §35e] Rope bridges with physics** (owner idea 2026-11-27; still open: a rope item strung between two posts, bridges that snap or get cut): plank-and-rope suspension bridges, like the swaying mountain bridges in China, across chasms, between Sky Pillars and in civilizations. Players can build them too: attach a rope between two anchor posts and the rope **sags** naturally (a catenary curve whose dip depends on length and slack), then lay planks along it. The bridge **sways and shakes** when you walk on it: each step sends a small bounce along the deck, running and jumping make it swing more, several players or mobs add up, and wind adds a slow sway on high crossings. Built as an entity or block-entity deck drawn by our own renderer (planks offset by the simulated rope), with the walking surface following the drawn deck so you never fall through. Rope and plank stats (length limit, how far it sags, how much it bounces) go in a `*Rules` class. Ideas for later: a bridge can snap if overloaded or cut, and bosses can fight on one.
 - **[Planned] Underground biomes** (owner direction 2026-11-27). Placed as TerraBlender cave biomes (the same way as vanilla Lush Caves and Dripstone Caves), from the new deep layer at y -64 up to about y 0, plus a few placed by structure where they need to be huge. Each is a region to explore and the home or ruin of a people (section 16):
   - **Glowroot Hollows:** huge caverns lit by hanging glowing roots from the surface trees above, moss lakes, the elven underground (below Elderwood).
   - **Mycelial Deep:** cave-sized mushrooms, spore fog, the deep cousin of Capwood, home of a fungus folk.
@@ -514,7 +514,7 @@ Our biomes are placed with **TerraBlender** (`worldgen/ProjectZeroRegion`, weigh
 The owner sent six clips and a photo for terraforming and building: an alpine valley with autumn meadows and a ruined pass wall, a tower-house on a snowy rock in a frozen lake, a rainy old-town street, a giant terraced round pit with columned walls, Terraforged/Tectonic-style terrain (rolling forests, rivers, lakes, towering peaks, tall rock islands at sea) and a Mediterranean hillside port city with domes. Inspiration only (§21): each build below changes palette, shape and its signature details.
 
 - **[Built, not compiled] Landmark system** (`worldgen/landmark/`: `LandmarkStructure`, `LandmarkPiece`, `LandmarkTemplate`; templates from `tools/worldgen/landmarks.py` into `data/projectzero/landmarks/`). One structure type for hand-designed one-off builds. The structure JSON picks the template, the base (`median`, or `max` so piers reach down into dips), the most height difference it accepts under the footprint, and how far the ground is eased toward the build. The piece clears what grew above the footprint, places solid blocks then attached ones, carries pier columns down to the real ground and eases the ground around it, so a build sits in the land. Keeps out of the spawn town and 10 chunks from Frontier Towns; random rotation; chests take vanilla loot tables.
-- **[Built, not compiled] The Tiered Hollow** (`/locate structure projectzero:tiered_hollow`; temperate plains, forests, meadows, savanna, Elderwood, Capwood, Spirit Bamboo): a 107 by 89 oval sunken garden 40 deep (scaled up 2026-12-19 toward the clip). A pilastered tuff shaft wall with round-headed niches, string courses, vines and glow lichen; a spring falling from the north rim into a stepped stone flume down to the pool; nine planted ring terraces with retaining walls, footpaths and a few lamps; two opposed stairways down; a still pool at the bottom with stepping stones and a sealed gate stone (blackstone plinth, chiseled deepslate, a glowing froglight eye, crying obsidian) and a chest. From the terraced pit clip; ours is an oval of darker stone with arched niches, a waterfall flume, two stairways, lamps and the gate stone.
+- **[Built, not compiled] The Tiered Hollow** (`/locate structure projectzero:tiered_hollow`; temperate plains, forests, meadows, savanna, Elderwood, Capwood, Spirit Bamboo): a 201 by 168 oval sunken garden 74 deep (scaled up 2026-12-19 and again 2026-12-22 to the clip's scale: the walls stand about as tall as eight trees). It cuts into the higher side of a slope (up to 30 blocks of bank), may touch a lake shore at its rim, and keeps clear of World Trees and villages. A pilastered tuff shaft wall with round-headed niches, string courses, vines and glow lichen; a spring falling from the north rim into a stepped stone flume down to the pool; fourteen planted ring terraces (5 wide, 3 high steps under a 31-high wall) with retaining walls, footpaths and a few lamps; two opposed stairways down; a still pool at the bottom with stepping stones and a sealed gate stone (blackstone plinth, chiseled deepslate, a glowing froglight eye, crying obsidian) and a chest. From the terraced pit clip; ours is an oval of darker stone with arched niches, a waterfall flume, two stairways, lamps and the gate stone.
 - **[Built, not compiled] Rimewatch** (`projectzero:rimewatch`; snowy taiga, snowy plains, grove, slopes, taiga, Crystal Tundra, Cloud Forest): a 26-high rock crag in a small tarn, ringed by a deepslate curtain wall with two round bastions (soul lanterns), a ruined stretch with rubble in the water, a gate with a causeway mended by a timber gap, a spiral stair up the rock and a round deepslate beacon tower on top (ladder inside, a chest, a timber gallery on brackets, a soul fire under a green copper cone). From the snowy tower clip; ours is dark stone instead of pale and a beacon tower instead of a house on the rock.
 - **[Built, not compiled] The Broken Span** (`projectzero:broken_span`; meadows, windswept hills, taiga, grove, plains, plateaus, Sky Pillars, Skyfall Isles, Cloud Forest, Bloodmoon Steppe): an 85-long curved two-tier arcade wall with a walkway, crenels, a gatehouse with a half-raised portcullis, ladders, a spruce hoarding and pyramid roof, and a chest. One end has fallen into rubble. It sits at the highest ground under it, so its piers drop into any dip it crosses, like a wall across a pass. From the alpine pass clip; ours is grey stone brick and andesite with spruce hoardings and a fallen end.
 - **[Built, not compiled] Sea stacks** (`worldgen/SeaStackFeature`, `projectzero:sea_stack` via `forge/biome_modifier/sea_stacks.json`; ocean, cold ocean, deep oceans where shallow enough, stony shore): a tall angular stack of banded dark rock (deepslate, stone, andesite, tuff, calcite) in stepped ledges, a sea-cut notch, a grass cap with ferns and a wind-bent spruce, plus up to three small stacks. Different from the Karst Bay's round limestone towers.
@@ -657,6 +657,8 @@ The owner sent six clips and a photo for terraforming and building: an alpine va
 
 ### 16g. Continents (owner direction 2026-11-27)
 
+> Since 2026-12-22 each continent has its own theme and the modern look belongs to the second continent: see §36.
+
 - The world has several **continents**. **Each continent is its own dimension** (owner and coordinator agreed 2026-11-27) with its own terrain, sky and **biome set**: today's biomes are split between continents, and each continent gets new biomes over time. The normal overworld is the first continent (TerraBlender only places biomes there); every other continent is its own dimension with its own data-driven biome layout.
 - You **choose which continent you spawn on**.
 - Planes are the only regular way between continents. Trains and subways stay inside one.
@@ -671,6 +673,8 @@ The owner sent six clips and a photo for terraforming and building: an alpine va
   - Exact traits, bands and the number of continents are open questions for the owner.
 
 ### 16j. Each tier unlocks something new, and the world grows modern (owner direction 2026-12-14) [Planned; Tier 2-4 looks built 2026-12-19]
+
+> Since 2026-12-22 each continent has its own theme and the modern look belongs to the second continent: see §36.
 
 The owner: every tier should feel like unlocking the next part of the game, with new features, new NPCs and their own buildings, and the look should move from the old world to the modern one as you climb. Reaching a town of a new tier is a milestone: the System announces it ("Civilization reached: Market Town") with what just opened, the Hunter's Road guide book opens that tier's chapter, and the player's **highest tier reached** is saved. Some unlocks also need a license rank or standing, so the tier opens the door and the player still earns the way in.
 
@@ -2339,6 +2343,8 @@ Big builds go to Gemini as prompts; Claude does the 3D models, textures and anim
 
 ## 34. City structure and streetscape for Tier 3 and 4 (owner reference clips 2026-12-22) **[In progress: blocks, street details, waterfront, first park/skywalk code and vending menu; bicycle, complete walk checks and in-game checks remain]**
 
+> Since 2026-12-22 each continent has its own theme and the modern look belongs to the second continent: see §36.
+
 Owner, 2026-12-22, with two clips: *"this one you can learn civilization structure and custom blocks you can add to enhance our advance civilizations"*. The reference rule of 2026-12-21 applies: change a few details, and no terrain changes at all, the city adapts to our biomes.
 
 The clips were read as still frames: a bike ride along a timber boardwalk on a ridge above a hillside city, and a walk through a riverside town.
@@ -2417,3 +2423,57 @@ A stream gorge with a sagging plank bridge on rope rails, a cave behind it with 
 
 ### 35d. Landmarks are kept clear
 `TownZones.touchesTown` also answers yes on a landmark, so lakes, boulders, giant trees, nests and gates no longer build on one. A lake had settled on the gorge bridge in a test world; the older landmarks had the same risk.
+
+### 35e. Rope bridges that hold together and move
+Owner, 2026-12-22: "the rope on the bridge is disconnected we could add like bridge physics and rope physics if it enriches the mod".
+- **Whole ropes.** Every rail block used to draw its own bit of rope at a fixed height, so each step in a sagging deck broke the line. Now `client.RopeBridges` draws one rope from stake to stake, over steps and round corners, and ties the last one to the post or wall it meets. Works on rails in old worlds too.
+- **Deck motion** (`nature.RopeBridgeSim`): columns tied together like a stretched rope. The deck dips under a load (heavier mobs more), bounces with steps, sprints and landings, leans to the side you stand on, and swings in the wind; more over a deep drop, in rain and in thunder. It settles in 2 to 3 seconds. The rail ropes lag behind and whip a little.
+- **What you stand on does not move.** The blocks stay put for collision, so nobody falls through and mobs path as before. The drawn deck moves at most 0.2 blocks, people on it are drawn riding it, and the view tilts slightly. Client only, no network traffic.
+- New block `bridge_board`: thin deck planks in four tones, top or middle of the block, craftable. Up to 9 wide counts as a bridge; a floor made of boards stays still.
+- Used by Fernfall Gorge and by the Pillar Way at Mistfall Cave (one shared builder, `HouzhanArena.pillarWayRow`).
+- Options: `ropeBridgePhysics` (on), `ropeBridgeCamera` (0.5; 0 = no tilt).
+- Next: Houzhan cutting the Pillar Way's ropes (§22), rope bridges for towns and Sky Pillars.
+
+---
+
+## 36. Continents with their own theme (owner direction 2026-12-22) **[Built 2026-12-22: both continents, the plane, both airports and the flights; checked in the game client in the cloud, waiting for the owner's playtest]**
+
+Owner: *"maybe for advanced civilizations we can have it in a different continent but the first continent will be like a huge kingdom. So each continent can have its theme but all of them have airports fitting their style besides the plane the plane should be standard"*, then *"Build the second continent then build them all"*.
+
+This replaces "the world grows modern from tier to tier" (§16j) on the first continent: the world now grows modern from continent to continent. What a tier **does** (its services and unlocks, §16j) stays the same everywhere; only its look comes from the continent.
+
+### 36a. The rule
+| Continent | Theme | Tier 1 | Tier 2 | Tier 3 | Tier 4 |
+|---|---|---|---|---|---|
+| First (overworld) | One huge kingdom | Frontier Town | Market Town | Walled ducal city | Royal capital |
+| Second | The modern land | Commuter Town | Borough | City | Metropolis |
+| Third (proposal, not decided) | Mountain and sky temples | | | | |
+
+Order of work: second continent, then the kingdom look, then the standard plane, then an airport in each style with flights.
+
+### 36b. The second continent [Built 2026-12-22]
+- Dimension `projectzero:continent_two`. The id is neutral; its display name ("Second Continent") waits for the owner.
+- **Land:** the overworld's own terrain functions with renamed noises, so the same kind of land in a different shape. All of it is written by `tools/worldgen/continent_two.py`; run that again after changing the overworld's noise settings or a biome this land is built from.
+- **Biomes:** 15 of its own (Emerald Downs, Heather Moor, Amberwood, Blossom Vale, Gloamwood, Drowned Grove, Frostpine Heights, Palefir Wilds, White Reach, Copper Steppe, Glasswind Desert, Painted Mesas, Rainveil Jungle, Greywind Heights, Basalt Shore). Each starts from an overworld biome with its own colours. Seas, rivers, beaches, the high peaks and caves are shared. First-continent strongholds and bosses (Thornkeep, Tiered Hollow and so on) stay on the first continent.
+- **Towns:** `civilizations/continent2_tier*.json`. Every tier has asphalt streets on a grid, electric lights and today's buildings. No stone walls, gate towers, citadel or old quarter (`wall_style: none`). Small towns are shop rows and tiled townhouses with a few low flats; a borough adds offices, a department store and a hall on the square.
+- **Look and size are separate in code:** `CivilizationTier.modern` decides the look, `tier` the size and services. `Continent.of(...)` says where a town stands. New code must not use `tier >= 3` to mean "modern".
+- **Stations:** small towns get `station_metro` (one island, electric trains); cities keep the Tokyo-style ones. Each continent has its own rail network.
+- **Shared clock:** sleeping there moves the same night on.
+- **Waypoint stones** only link inside one continent, so the airport matters (§16i).
+- The way there is the plane (§36d). Op shortcut for testing: `/pz continent 2`.
+
+### 36c. The first continent as a kingdom [Built 2026-12-22]
+- Tier 3 is the **Ducal City**, Tier 4 the **Royal Capital** (`tier3_city.json`, `tier4_kingdom_capital.json`, `modern: false`). They are as big and dense as the modern cities, with stone setts for streets, iron lamps, slate roofs and timber or stone houses instead of flats, offices and towers.
+- Civic buildings keep their lot, door and services and change only their look (`building/KingdomBuildings`): royal palace (keep), duke's palace (city hall), Association hall (instead of the 40-storey headquarters), royal academy (institute), merchants' exchange (auction house), covered market (department store), infirmary (clinic). The arena is stone with fire bowls and the subway is a brick-vaulted Underground.
+- Stations: `station_ducal` and `station_royal`, glass-roofed steam termini.
+- Still open: one heraldry across the kingdom's smaller towns, and fiefdoms (§16i) as fiefs of this crown. Elves and the Hanging Mist Sect govern themselves.
+
+### 36d. One plane, many airports [Built 2026-12-22]
+- **The plane** (`transport/Airliner`) is one block model used by every airport and by the flight itself, so it cannot differ from place to place: 39 long, 31 across, 36 seats in pairs, luggage racks, a galley and an open cockpit. The cabin floor is five up.
+- **The field** (`building/Airport`) is one fixed 128 x 64 layout: terminal, bridge from the upstairs lounge to the front door, plane stand, taxiway, runway. Only the look changes with the continent: stone hall, clock tower, round lantern tower and timber hangar in the kingdom; glass terminal, concrete tower and steel vault on the second continent.
+- **Every capital gets one.** The planner takes flat ground first, then rougher ground, then a shore with shallow water filled in.
+- **Flying** (`FlightService`, `FlightRide`): sit down in any passenger seat. After 15 seconds everyone seated takes off. The flight is a minute over a moving cloud deck in the same plane; passengers may walk about. It circles until the far airport is ready, then everyone is in the same seat on the other continent and walks out over the bridge. Someone who leaves the game in the air wakes up in the arrival lounge.
+- **Price and rank (proposal, easy to change in `FlightService`):** 600 Marks each way, taken at take-off. Out to the next continent needs a C-rank license, the rank that opens the train to the capital; flying back needs only a license. The continent seal of §16i replaces the rank once seals exist.
+- **Route:** the capital nearest the middle of the next continent, and from the last continent back to the first. A plane that carried you over always flies back to where you came from.
+- Op commands: `/pz airport tp` (nearest capital's lounge on this continent), `/pz airport fly` (leave now, free).
+- Not built: the plane secrets of §16i (sky gate, stowaway, cockpit takeover), other passengers, a check-in clerk with lines of their own, planes seen landing.

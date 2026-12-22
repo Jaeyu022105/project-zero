@@ -2,6 +2,7 @@ package com.projectzero.myth;
 
 import com.projectzero.npc.schedule.ScheduledNpc;
 import com.projectzero.worldgen.civ.SettlementPlanner;
+import com.projectzero.worldgen.continent.Continent;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
@@ -19,7 +20,7 @@ public final class MythSpawns {
 
     /** True when {@code pos} is outside any cached settlement plan and clear of town NPCs. */
     public static boolean isOutsideTown(ServerLevelAccessor level, BlockPos pos) {
-        if (SettlementPlanner.findCachedPlanCovering(pos.getX(), pos.getZ()) != null) {
+        if (SettlementPlanner.findCachedPlanCovering(Continent.orFirst(level.getLevel()), pos.getX(), pos.getZ()) != null) {
             return false;
         }
         if (level instanceof ServerLevel sl) {

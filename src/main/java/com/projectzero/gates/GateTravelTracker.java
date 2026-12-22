@@ -33,7 +33,7 @@ public final class GateTravelTracker {
 
     /** Records the player's current overworld chunk; counts newly entered chunks for this session. */
     public static void recordPlayerPosition(ServerPlayer player) {
-        if (!player.serverLevel().dimension().equals(Level.OVERWORLD)) return;
+        if (!com.projectzero.worldgen.continent.Continent.isContinent(player.serverLevel())) return;
         ChunkPos cp = player.chunkPosition();
         long chunkKey = ChunkPos.asLong(cp.x, cp.z);
 

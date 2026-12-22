@@ -1300,7 +1300,7 @@ public abstract class AbstractWyrmEntity extends Monster implements EnemyAttackM
         int pz = pos.getZ();
 
         // 1. Cached settlement plans (includes planned radius).
-        var cached = SettlementPlanner.findCachedPlanCovering(px, pz);
+        var cached = SettlementPlanner.findCachedPlanCovering(com.projectzero.worldgen.continent.Continent.orFirst(level), px, pz);
         if (cached != null) return true;
 
         // 2. Deterministic Tier 2-4 sites (check within town radius + 128).

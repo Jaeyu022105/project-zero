@@ -1154,7 +1154,7 @@ public final class GateService {
         int midZ = (minZ + maxZ) / 2;
 
         // 1. Check any already-cached SettlementPlan covering this spot (exact tile/lot/bridge check)
-        var cachedPlan = com.projectzero.worldgen.civ.SettlementPlanner.findCachedPlanCovering(midX, midZ);
+        var cachedPlan = com.projectzero.worldgen.civ.SettlementPlanner.findCachedPlanCovering(com.projectzero.worldgen.continent.Continent.orFirst(level), midX, midZ);
         if (cachedPlan != null && overlapsPlanFeature(cachedPlan, minX, maxX, minZ, maxZ)) {
             return true;
         }
@@ -1207,7 +1207,7 @@ public final class GateService {
 
     /** Periodic per-player natural Gate spawning in the overworld (DESIGN-DOCUMENT.md §23b). */
     public static void tickNaturalSpawning(ServerLevel level) {
-        if (!level.dimension().equals(Level.OVERWORLD)) return;
+        if (!com.projectzero.worldgen.continent.Continent.isContinent(level)) return;
 
         List<ServerPlayer> players = level.players();
         if (players.isEmpty()) return;

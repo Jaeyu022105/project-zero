@@ -3,6 +3,7 @@ package com.projectzero.worldgen.civ;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import com.projectzero.worldgen.continent.Continent;
 import net.minecraft.util.RandomSource;
 
 import java.util.ArrayList;
@@ -36,7 +37,11 @@ public record CivilizationTier(
         List<String> services,
         List<String> districts,
         Map<String, CountRange> buildingMix,
-        boolean implemented
+        boolean implemented,
+        /** The continent whose towns this describes (1 = the overworld; DESIGN-DOCUMENT §36). */
+        int continent,
+        /** Asphalt streets, a street grid, electric lights and today's buildings instead of the old-world look. */
+        boolean modern
 ) {
     public record CountRange(int min, int max) {
         public int roll(RandomSource rng) {
@@ -59,6 +64,16 @@ public record CivilizationTier(
         return buildingMix.getOrDefault(buildingTypeId, new CountRange(0, 0));
     }
 
+    public Continent continentOf() {
+        Continent c = Continent.byNumber(continent);
+        return c == null ? Continent.FIRST : c;
+    }
+
+    /** False for the open towns of the modern continent: no stone wall, gate towers, citadel or old quarter. */
+    public boolean walled() {
+        return !"none".equals(wallStyle);
+    }
+
     public boolean hasService(String serviceId) {
         return services.contains(serviceId);
     }
@@ -78,6 +93,9 @@ public record CivilizationTier(
         String wallStyle = obj.has("wall_style") ? obj.get("wall_style").getAsString() : "partial_palisade_and_hedge";
         String assocTier = obj.has("association_tier") ? obj.get("association_tier").getAsString() : "FRONTIER_OFFICE";
         boolean implemented = obj.has("implemented") && obj.get("implemented").getAsBoolean();
+
+        int continent = obj.has("continent") ? obj.get("continent").getAsInt() : 1;
+        boolean modern = obj.has("modern") ? obj.get("modern").getAsBoolean() : tier >= 3;
 
         List<String> services = readStringList(obj.getAsJsonArray("services"));
         List<String> districts = readStringList(obj.getAsJsonArray("districts"));
@@ -107,7 +125,7 @@ public record CivilizationTier(
                 Collections.unmodifiableList(services),
                 Collections.unmodifiableList(districts),
                 Collections.unmodifiableMap(mix),
-                implemented
+                implemented, continent, modern
         );
     }
 

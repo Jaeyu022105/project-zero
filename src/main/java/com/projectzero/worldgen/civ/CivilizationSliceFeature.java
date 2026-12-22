@@ -1,5 +1,6 @@
 package com.projectzero.worldgen.civ;
 
+import com.projectzero.worldgen.continent.Continent;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
@@ -33,7 +34,7 @@ public final class CivilizationSliceFeature extends Feature<NoneFeatureConfigura
     public boolean place(FeaturePlaceContext<NoneFeatureConfiguration> ctx) {
         WorldGenLevel level = ctx.level();
         ServerLevel serverLevel = level.getLevel();
-        if (serverLevel == null || !serverLevel.dimension().equals(Level.OVERWORLD)) {
+        if (serverLevel == null || !Continent.isContinent(serverLevel)) {
             return false;
         }
 

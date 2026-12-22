@@ -41,7 +41,7 @@ public final class WaveTownLife {
         if (e.phase != TickEvent.Phase.END || !(e.player instanceof ServerPlayer player)) return;
         if (player.tickCount % CHECK_TICKS != 0 || player.isSpectator()) return;
         ServerLevel level = player.serverLevel();
-        if (level.dimension() != Level.OVERWORLD) return;
+        if (!com.projectzero.worldgen.continent.Continent.isContinent(level)) return;
         var town = TownSavedData.get(level).findNearest(player.blockPosition());
         if (town == null) return;
         int radius = Math.max(32, town.radius());

@@ -46,7 +46,7 @@ public final class SettlementBuilder {
     public static BuildTiming buildLive(ServerLevel level, BlockPos anchor, int tierNumber,
                                         String townName, boolean isSpawnTown, long seed) {
         long startNs = System.nanoTime();
-        CivilizationTier tier = CivilizationTierRegistry.tier(tierNumber);
+        CivilizationTier tier = CivilizationTierRegistry.tier(com.projectzero.worldgen.continent.Continent.orFirst(level), tierNumber);
         SettlementPlanner.TerrainSampler sampler = SettlementPlanner.fromGenerator(
                 level.getChunkSource().getGenerator(), level, level.getChunkSource().randomState());
         SettlementPlan plan = SettlementPlanner.plan(sampler, anchor.getX(), anchor.getZ(), seed, tier);
@@ -188,7 +188,7 @@ public final class SettlementBuilder {
     /** Finalizes a worldgen-built v2 settlement once its chunks are loaded on the server thread. */
     public static TownSavedData.TownRecord finalizeWorldgen(ServerLevel level, BlockPos anchor, int tierNumber,
                                                             String townName, long seed) {
-        CivilizationTier tier = CivilizationTierRegistry.tier(tierNumber);
+        CivilizationTier tier = CivilizationTierRegistry.tier(com.projectzero.worldgen.continent.Continent.orFirst(level), tierNumber);
         SettlementPlanner.TerrainSampler sampler = SettlementPlanner.fromGenerator(
                 level.getChunkSource().getGenerator(), level, level.getChunkSource().randomState());
         SettlementPlan plan = SettlementPlanner.plan(sampler, anchor.getX(), anchor.getZ(), seed, tier);
@@ -335,7 +335,7 @@ public final class SettlementBuilder {
         if (trainLot != null) {
             com.projectzero.transport.TrainStationLayout.LotGeom geom =
                     com.projectzero.transport.TrainStationLayout.LotGeom.fromLot(trainLot);
-            int uniform = tier.tier() >= 3 ? TownsfolkEntity.MODERN_UNIFORM : 0;
+            int uniform = tier.modern() ? TownsfolkEntity.MODERN_UNIFORM : 0;
             int seller = 0;
             for (BlockPos tmWork : com.projectzero.transport.TrainStationLayout.ticketMasterPositions(geom)) {
                 BlockPos tmBed = availableBeds.get(bedCursor++ % availableBeds.size());
@@ -418,6 +418,7 @@ public final class SettlementBuilder {
         );
         data.registerTown(record);
         com.projectzero.transport.TrainNetwork.registerStationFromPlan(level, record, plan);
+        com.projectzero.transport.FlightService.registerAirport(level, record, plan);
         TownService.onTownFinalized(level, record);
         return record;
     }

@@ -1,0 +1,18 @@
+{
+  "structures": [
+    {
+      "structure": "projectzero:continent_two_city",
+      "weight": 1
+    }
+  ],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "spacing": 480,
+    "separation": 320,
+    "salt": 651120431,
+    "exclusion_zone": {
+      "other_set": "projectzero:continent_two_borough",
+      "chunk_count": 16
+    }
+  }
+}

@@ -31,13 +31,43 @@ public final class TerrainScaleCommands {
 
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         dispatcher.register(Commands.literal("pz").requires(s -> s.hasPermission(2))
-                .then(Commands.literal("terrain").then(Commands.literal("scale")
+                .then(Commands.literal("terrain").then(Commands.literal("probe").executes(TerrainScaleCommands::probe))
+                        .then(Commands.literal("scale")
                         .executes(c -> run(c, 1024, 8))
                         .then(Commands.argument("radius", IntegerArgumentType.integer(64, 4096))
                                 .executes(c -> run(c, IntegerArgumentType.getInteger(c, "radius"), 8))
                                 .then(Commands.argument("step", IntegerArgumentType.integer(2, 64))
                                         .executes(c -> run(c, IntegerArgumentType.getInteger(c, "radius"),
                                                 IntegerArgumentType.getInteger(c, "step"))))))));
+    }
+
+    /** Prints the noise router's climate/shape values and the terrain height at the caller's column. */
+    private static int probe(CommandContext<CommandSourceStack> c) {
+        CommandSourceStack src = c.getSource();
+        ServerLevel level = src.getLevel();
+        ChunkGenerator gen = level.getChunkSource().getGenerator();
+        RandomState rs = level.getChunkSource().randomState();
+        int x = (int) Math.floor(src.getPosition().x), z = (int) Math.floor(src.getPosition().z);
+        var router = rs.router();
+        var ctx = new net.minecraft.world.level.levelgen.DensityFunction.SinglePointContext(x, 64, z);
+        String line = String.format("probe %d %d: height %d, continents %.3f, erosion %.3f, ridges %.3f, depth@64 %.3f",
+                x, z, gen.getFirstOccupiedHeight(x, z, Heightmap.Types.OCEAN_FLOOR_WG, level, rs),
+                router.continents().compute(ctx), router.erosion().compute(ctx), router.ridges().compute(ctx),
+                router.depth().compute(ctx));
+        StringBuilder sb = new StringBuilder(line);
+        for (String id : new String[]{"river_mask", "lake_basin", "alpine_ridge", "rolling_hills"}) {
+            var key = net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.NOISE,
+                    net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("projectzero", id));
+            try {
+                sb.append(String.format(", %s %.3f", id, rs.getOrCreateNoise(key).getValue(x, 0, z)));
+            } catch (RuntimeException e) {
+                sb.append(", ").append(id).append(" ?");
+            }
+        }
+        String full = sb.toString();
+        ProjectZero.LOGGER.info("[pz terrain probe] {}", full);
+        src.sendSuccess(() -> Component.literal(full), false);
+        return 1;
     }
 
     private static int run(CommandContext<CommandSourceStack> c, int radius, int step) {

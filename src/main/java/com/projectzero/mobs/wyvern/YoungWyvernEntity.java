@@ -1846,7 +1846,7 @@ public class YoungWyvernEntity extends Monster implements EnemyAttackMob, Ownabl
 
         // Wingtip vortex streaks are now rendered as smooth camera-facing ribbons in WingtipTrailRenderer.
         // Cloud layer (overworld clouds sit at y 192): tear wisps along the actual wing span drifting back in the slipstream.
-        if (this.level().dimension() == Level.OVERWORLD && Math.abs(this.getY() + this.getBbHeight() * 0.5 - 192.5) < 3.5
+        if (com.projectzero.worldgen.continent.Continent.isContinent(this.level()) && Math.abs(this.getY() + this.getBbHeight() * 0.5 - 192.5) < 3.5
                 && speed > 0.35 && lastWingtipL != null && lastWingtipR != null) {
             Vec3 dm = this.getDeltaMovement();
             for (int k = 0; k < 5; k++) {

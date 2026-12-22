@@ -64,6 +64,7 @@ public final class ProjectZero {
         com.projectzero.registry.ModFeatures.PLACEMENT_MODIFIERS.register(modBus);
         com.projectzero.registry.ModStructures.TYPES.register(modBus);
         com.projectzero.registry.ModStructures.PIECES.register(modBus);
+        com.projectzero.worldgen.continent.ContinentWorldgen.register(modBus);
         modBus.addListener(com.projectzero.worldgen.ModWorldgen::onCommonSetup);
 
         GateRules.init();

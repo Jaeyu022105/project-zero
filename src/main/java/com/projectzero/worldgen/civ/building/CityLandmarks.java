@@ -207,11 +207,13 @@ final class CityLandmarks {
         int cx = w / 2, cz = d / 2;
         int field = Math.max(8, Math.min(cx, cz) - 10), outer = Math.min(cx, cz) - 1;
         BuildingKit.prepareLotFoundation(ctx, 0, 0, w - 1, d - 1, outer - field + 14);
-        BlockState concrete = ModCity.CAST_CONCRETE.get().defaultBlockState();
+        boolean kingdom = ctx.pal.isKingdom(); // stone, banners and fire bowls in place of concrete and floodlights (§36c)
+        BlockState concrete = (kingdom ? Blocks.STONE_BRICKS : ModCity.CAST_CONCRETE.get()).defaultBlockState();
+        BlockState paving = (kingdom ? Blocks.POLISHED_ANDESITE : ModCity.PAVING_SLABS.get()).defaultBlockState();
         for (int z = 0; z < d; z++) for (int x = 0; x < w; x++) {
             double r = Math.hypot(x - cx, z - cz);
             if (r > outer + 0.5) {
-                ctx.set(x, 0, z, ModCity.PAVING_SLABS.get().defaultBlockState());
+                ctx.set(x, 0, z, paving);
                 continue;
             }
             if (r <= field) {
@@ -250,25 +252,36 @@ final class CityLandmarks {
         }
         // Tunnel from the front apron to the floor, lit, with gates of iron bars at the floor end.
         for (int z = 0; z <= cz - field; z++) for (int x = cx - 2; x <= cx + 2; x++) {
-            ctx.set(x, 0, z, ModCity.PAVING_SLABS.get().defaultBlockState());
+            ctx.set(x, 0, z, paving);
             for (int y = 1; y <= 4; y++) ctx.set(x, y, z, Blocks.AIR.defaultBlockState());
             if (Math.abs(x - cx) == 2 || z % 6 == 0) {
                 ctx.set(x, 5, z, concrete);
             }
-            if (Math.abs(x - cx) <= 1 && z % 6 == 3) ctx.set(x, 5, z, Blocks.SEA_LANTERN.defaultBlockState());
+            if (Math.abs(x - cx) <= 1 && z % 6 == 3) ctx.set(x, 5, z, (kingdom ? Blocks.OCHRE_FROGLIGHT : Blocks.SEA_LANTERN).defaultBlockState());
             else if (Math.abs(x - cx) <= 1) ctx.set(x, 5, z, concrete);
         }
         // Arena sign over the tunnel mouth.
         for (int x = cx - 4; x <= cx + 4; x++) {
-            ctx.set(x, 6, 1, Blocks.BLACK_CONCRETE.defaultBlockState());
-            ctx.set(x, 7, 1, x % 2 == 0 ? Blocks.SEA_LANTERN.defaultBlockState() : Blocks.RED_CONCRETE.defaultBlockState());
-            ctx.set(x, 8, 1, Blocks.BLACK_CONCRETE.defaultBlockState());
+            BlockState rim = (kingdom ? Blocks.CHISELED_STONE_BRICKS : Blocks.BLACK_CONCRETE).defaultBlockState();
+            ctx.set(x, 6, 1, rim);
+            ctx.set(x, 7, 1, (kingdom ? (x % 2 == 0 ? Blocks.GOLD_BLOCK : Blocks.BLUE_TERRACOTTA)
+                    : x % 2 == 0 ? Blocks.SEA_LANTERN : Blocks.RED_CONCRETE).defaultBlockState());
+            ctx.set(x, 8, 1, rim);
         }
         // Floodlight masts on the four diagonals.
         int mast = outer - 1;
         for (int[] dg : new int[][]{{1, 1}, {1, -1}, {-1, 1}, {-1, -1}}) {
             int mx = cx + (int) Math.round(dg[0] * mast * 0.7071), mz = cz + (int) Math.round(dg[1] * mast * 0.7071);
             int baseY = outer - field + 6;
+            if (kingdom) {
+                // A stone pier with a fire bowl.
+                for (int y = 1; y <= baseY + 3; y++) for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) {
+                    ctx.set(mx + dx, y, mz + dz, y == baseY + 3 && (dx != 0 || dz != 0)
+                            ? Blocks.STONE_BRICK_SLAB.defaultBlockState() : concrete);
+                }
+                ctx.set(mx, baseY + 4, mz, Blocks.CAMPFIRE.defaultBlockState());
+                continue;
+            }
             for (int y = 1; y <= baseY + 10; y++) ctx.set(mx, y, mz, ModCity.LAMP_POLE.get().defaultBlockState());
             for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) {
                 ctx.set(mx + dx, baseY + 11, mz + dz, Blocks.SEA_LANTERN.defaultBlockState());

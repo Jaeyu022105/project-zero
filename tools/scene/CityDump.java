@@ -1,6 +1,7 @@
 import com.projectzero.registry.ModBlocks;
 import com.projectzero.worldgen.civ.*;
 import com.projectzero.worldgen.civ.building.*;
+import com.projectzero.worldgen.continent.Continent;
 import net.minecraft.core.*;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.level.*;
@@ -19,6 +20,8 @@ import java.util.*;
  * tools/scene/scene_preview.py and checks the new railings and beds. See tools/scene/README.md for how to run it.
  *
  * Args: tier seed out.txt [cx cz radius]   (cx cz default to the busiest stretch of promenade)
+ * -Dcontinent=2 builds the second continent's town of that tier.
+ * -Dfocus=keep centres the square on the first building of that type (BuildingType id).
  * -Dsteep=true raises the land straight out of the water.
  */
 public final class CityDump {
@@ -26,6 +29,8 @@ public final class CityDump {
     static final Map<Block, String> modName = new IdentityHashMap<>();
     static long seed;
     static final boolean STEEP = Boolean.getBoolean("steep");
+    static final String FOCUS = System.getProperty("focus", "");
+    static final Continent CONTINENT = Continent.byNumber(Integer.getInteger("continent", 1));
 
     /** Shore along z = -60 with a wavy edge, land rising to the south in soft terraces. */
     static int floor(int x, int z) {
@@ -91,10 +96,10 @@ public final class CityDump {
         var sampler = new SettlementPlanner.TerrainSampler() {
             public int surfaceY(int x, int z) { return Math.max(62, floor(x, z)); }
             public int oceanFloorY(int x, int z) { return floor(x, z); }
-            public String paletteIdAt(int x, int z) { return "plains"; }
+            public String paletteIdAt(int x, int z) { return CONTINENT == Continent.SECOND ? "modern" : "plains"; }
             public boolean isAllowedBiome(int x, int z) { return true; }
         };
-        SettlementPlan plan = SettlementPlanner.plan(sampler, 0, 40, seed, CivilizationTierRegistry.tier(tier));
+        SettlementPlan plan = SettlementPlanner.plan(sampler, 0, 40, seed, CivilizationTierRegistry.tier(CONTINENT, tier));
         LevelAccessor lvl = (LevelAccessor) Proxy.newProxyInstance(CityDump.class.getClassLoader(), new Class<?>[]{LevelAccessor.class}, (p, m, x) -> switch (m.getName()) {
             case "getBlockState" -> get((BlockPos) x[0]);
             case "getFluidState" -> get((BlockPos) x[0]).getFluidState();
@@ -123,6 +128,11 @@ public final class CityDump {
                 hits.merge(((long) (x >> 5) << 32) ^ ((z >> 5) & 0xffffffffL), 1, Integer::sum);
             long k = hits.isEmpty() ? 0 : Collections.max(hits.entrySet(), Map.Entry.comparingByValue()).getKey();
             cx = (int) (k >> 32) * 32 + 16; cz = (int) k * 32 + 16;
+        }
+        for (var lot : plan.lots) if (lot.type().id().equals(FOCUS)) {
+            cx = lot.centerX(); cz = lot.centerZ();
+            System.err.println("focus " + FOCUS + " at " + cx + " " + lot.floorY() + " " + cz + " facing " + lot.facing());
+            break;
         }
         ThreadLocal<java.util.function.IntBinaryOperator> ground = (ThreadLocal<java.util.function.IntBinaryOperator>) field(BuildingKit.class, "AUDIT_GROUND").get(null);
         ground.set((x, z) -> floor(x, z));

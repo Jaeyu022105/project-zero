@@ -1,6 +1,7 @@
 package com.projectzero.worldgen.rail;
 
 import com.projectzero.ProjectZero;
+import com.projectzero.worldgen.continent.Continent;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.storage.LevelResource;
 
@@ -18,7 +19,7 @@ import java.util.Map;
 import java.util.Optional;
 
 /**
- * Keeps the rail network's town-site checks on disk, per world, so they are worked out once instead of on every
+ * Keeps the rail network's town-site checks on disk, per world and continent, so they are worked out once instead of on every
  * launch (2026-12-22 profile: scoring sites, pure noise sampling, was most of the mod's own work while new land
  * loaded, and it all ran again each time the world was opened).
  *
@@ -27,25 +28,33 @@ import java.util.Optional;
  * of them changes (a new rule, new town spacing) the file is ignored and rebuilt, never trusted stale.
  */
 final class RailSiteStore {
-    private RailSiteStore() {}
+    /** The overworld keeps the plain name; other continents add theirs. */
+    private final String file;
 
-    private static final String FILE = "projectzero_rail_sites.txt";
+    RailSiteStore(Continent continent) {
+        this.file = continent == Continent.FIRST ? "projectzero_rail_sites.txt"
+                : "projectzero_rail_sites_" + continent.number() + ".txt";
+    }
+
     /** Classes whose rules decide a site; editing any of them throws the saved answers away. */
     private static final List<String> RULE_CLASSES = List.of(
             "com/projectzero/worldgen/rail/RailNetwork.class",
             "com/projectzero/worldgen/civ/SettlementPlanner.class",
             "com/projectzero/worldgen/civ/CivilizationStructure.class",
             "com/projectzero/worldgen/civ/CivilizationTierRegistry.class",
-            "com/projectzero/worldgen/civ/CivilizationTier.class");
+            "com/projectzero/worldgen/civ/CivilizationTier.class",
+            "com/projectzero/worldgen/town/FrontierTownStructure.class",
+            "com/projectzero/worldgen/continent/Continent.class",
+            "com/projectzero/worldgen/continent/ContinentBiomeSource.class");
 
-    private static Path path;
-    private static String fingerprint;
-    private static int unsaved;
+    private Path path;
+    private String fingerprint;
+    private int unsaved;
 
     /** Loads the saved sites into {@code into} the first time a world asks; later calls do nothing. */
-    static synchronized void load(ServerLevel level, String grids, Map<String, Optional<RailNetwork.Town>> into) {
+    synchronized void load(ServerLevel level, String grids, Map<String, Optional<RailNetwork.Town>> into) {
         if (path != null) return;
-        path = level.getServer().getWorldPath(LevelResource.ROOT).resolve("data").resolve(FILE);
+        path = level.getServer().getWorldPath(LevelResource.ROOT).resolve("data").resolve(file);
         fingerprint = fingerprint(level.getChunkSource().getGeneratorState().getLevelSeed(), grids);
         unsaved = 0;
         if (!Files.isRegularFile(path)) return;
@@ -75,19 +84,19 @@ final class RailSiteStore {
     }
 
     /** Notes a new answer; saves now and then so a crash keeps most of the work. */
-    static void noteNew(Map<String, Optional<RailNetwork.Town>> sites) {
+    void noteNew(Map<String, Optional<RailNetwork.Town>> sites) {
         boolean save;
-        synchronized (RailSiteStore.class) {
+        synchronized (this) {
             save = path != null && ++unsaved >= 64;
         }
         if (save) save(sites);
     }
 
-    static synchronized void save(Map<String, Optional<RailNetwork.Town>> sites) {
+    synchronized void save(Map<String, Optional<RailNetwork.Town>> sites) {
         if (path == null || unsaved == 0) return;
         try {
             Files.createDirectories(path.getParent());
-            Path tmp = path.resolveSibling(FILE + ".tmp");
+            Path tmp = path.resolveSibling(file + ".tmp");
             try (BufferedWriter w = Files.newBufferedWriter(tmp, StandardCharsets.UTF_8)) {
                 w.write(fingerprint);
                 w.newLine();
@@ -108,7 +117,7 @@ final class RailSiteStore {
     }
 
     /** Saves what is pending and forgets the world (server stopping). */
-    static synchronized void close(Map<String, Optional<RailNetwork.Town>> sites) {
+    synchronized void close(Map<String, Optional<RailNetwork.Town>> sites) {
         save(sites);
         path = null;
         fingerprint = null;

@@ -93,7 +93,7 @@ public final class ManaControl {
 
     /** Surface vein chunks: a fixed, rare scatter by world seed (seen with Mana Sense). */
     public static boolean isVeinChunk(ServerLevel level, int chunkX, int chunkZ) {
-        if (level.dimension() != Level.OVERWORLD) return false;
+        if (!com.projectzero.worldgen.continent.Continent.isContinent(level)) return false;
         long h = level.getSeed() ^ 0x5DEECE66DL;
         h = h * 31 + chunkX * 341873128712L;
         h = h * 31 + chunkZ * 132897987541L;
