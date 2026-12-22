@@ -1740,6 +1740,21 @@ The owner remembered asking for bigger world boss arenas (§16i part 4: world bo
 - **[Built] Big open arena fixes** (`gates/BossArenaLockService`, `MonolithGiantEntity`, `SkyridgeColossusEntity`, `LairHeartBlockEntity`): boss bar shows to every player in `level.players()` inside `arena.radius` and hides on leaving; active fights hold non-persistent circular-grid `OPEN_ARENA_TICKET` chunk tickets released on end/reset/unregister; leash and 10 s reset grace use the class radius.
 - **[Planned]** World bosses themselves (Varghast, the Coil Beneath the Bay and the rest); their arena shapes come with them (`TODO(world-bosses)`).
 
+### 26g. Rainmane, the Sky River (**[Built]** 2026-12-22, Claude: `mobs/rainmane/`, `anim/BodyTrail`, `client/mob/RainmaneRenderer` + generated `RainmaneRig`, `tools/mobs/rainmane.py`, `enemy_attacks/rainmane/`)
+
+*Owner 2026-12-22, about a Chinese dragon rigging clip: "id say keep the chinese dragon with claws too."* A long eastern dragon with no wings and four clawed legs, five gold claws to a foot. **The name, the rank and the home are Claude's suggestion, the owner decides.**
+
+- **Look:** about 64 blocks long (world boss row of §17d). Jade scales with gold lips, a vermilion mane, back fin and tail plume, ivory-gold antlers, long gold whiskers, and a glowing pearl under the chin. It is not the Stormthread Serpent (§26d), which is legless, pearl-white, wild A-rank and tameable.
+- **Movement:** only the head flies, nose first, along a heading that can turn just so fast. The body is laid on the path the head flew (`BodyTrail`), with a wave running neck to tail. Hair, whiskers, legs and plume trail on springs (`SpringChain`). Legs sweep back in flight and reach forward to grab.
+- **Fight:** kind Aquatic, weak to Storm. No warning overlays: body and sound only. Every move ends in a low, slow glide with the head in sword reach (head hits ×1.25, ×1.6 while staggered).
+  - *Bite dive*, *claw rake* (a low pass, both pairs of claws), *river breath* (a sweeping water beam).
+  - *Tail lash:* the body arches up and over from the shoulders and brings the tail down on the target.
+  - *Coil:* it rings the target, the ring closes, then it shoots straight up out of the middle and throws whoever is inside. Leave through the gap before it closes, or roll through the scales.
+  - *Phase 2 at half health:* it climbs and calls the storm, rain falls wherever it flies, wind-ups are 5 ticks shorter, and *cloudburst* drops rain in marked columns.
+- **Death:** it comes apart into rain from the tail forward. Drops the **Sky River Pearl**.
+- **Try it:** spawn egg, `/summon projectzero:rainmane`, or `/pz lair test projectzero:rainmane`.
+- **[Planned]** a home (suggested: the third continent of mountain and sky temples, §36), its own sounds, a use for the pearl. It does not spawn on its own yet.
+
 ### 26f. Prompts and order
 
 1. `prompts/gemini-souls-combat-1.md`: §26a systems (hit shapes and reach, our damage, move-set data, heavy blade rules, stamina and roll (approved), hit feel, PvP).
