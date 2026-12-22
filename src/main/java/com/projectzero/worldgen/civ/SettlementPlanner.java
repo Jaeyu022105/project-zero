@@ -1298,7 +1298,7 @@ public final class SettlementPlanner {
             SettlementPlan.BuildingLot l = lots.get(li);
             BuildingType lt = l.type();
             if (lt == BuildingType.ASSOCIATION_OFFICE || lt == BuildingType.MARKET_STALL || lt == BuildingType.GATE_TOWER
-                    || lt == BuildingType.QUAY || lt == BuildingType.AIRPORT
+                    || lt == BuildingType.QUAY
                     || (tierNum > 1 && lt == BuildingType.WATCHTOWER)) continue; // Wall towers are reached from the wall.
             int[] dl = lt.doorOutsideLocal(l.width(), l.depth());
             BlockPos door = l.toWorld(dl[0], 0, dl[1]);
@@ -2103,28 +2103,23 @@ public final class SettlementPlanner {
             }
         }
 
-        // 3. Airport strip: ONLY Tier 4, strictly OUTSIDE the walls! (160x48 -> 120x40 fallback -> logged drop)
+        // 3. Airport: ONLY Tier 4, strictly OUTSIDE the walls! One size, so the standard plane always fits (§36d). It is the
+        //    only way to the next continent, so each pass accepts rougher ground, the last one shallow water too.
         if (tierNum == 4) {
-            int[][] sizes = {{160, 48}, {120, 40}};
-            double[] distOffsets = {effectiveRadius + 52, effectiveRadius + 78, effectiveRadius + 100, effectiveRadius + 130};
-            double r2 = Math.sqrt(0.5);
-            double[][] dirs = {
-                    {mainDirX, mainDirZ}, {-mainDirX, -mainDirZ},
-                    {perpDirX, perpDirZ}, {-perpDirX, -perpDirZ},
-                    {(mainDirX + perpDirX) * r2, (mainDirZ + perpDirZ) * r2}, {(mainDirX - perpDirX) * r2, (mainDirZ - perpDirZ) * r2},
-                    {(-mainDirX + perpDirX) * r2, (-mainDirZ + perpDirZ) * r2}, {(-mainDirX - perpDirX) * r2, (-mainDirZ - perpDirZ) * r2}
-            };
+            int w = com.projectzero.worldgen.civ.building.Airport.WIDTH, dep = com.projectzero.worldgen.civ.building.Airport.DEPTH;
+            double mainAngle = Math.atan2(mainDirZ, mainDirX);
             SettlementPlan.BuildingLot airport = null;
             outer:
-            for (int[] sz : sizes) {
-                for (double[] d : dirs) {
-                    for (double dist : distOffsets) {
-                        int ax = sqX + (int) Math.round(d[0] * dist);
-                        int az = sqZ + (int) Math.round(d[1] * dist);
+            for (int pass = 0; pass < 3; pass++) {
+                for (int i = 0; i < 24; i++) {
+                    double ang = mainAngle + (i % 2 == 0 ? 1 : -1) * ((i + 1) / 2) * Math.PI / 12.0; // fans out from the main road
+                    for (int out = 44; out <= 92; out += 12) {
+                        int ax = sqX + (int) Math.round(Math.cos(ang) * (effectiveRadius + out));
+                        int az = sqZ + (int) Math.round(Math.sin(ang) * (effectiveRadius + out));
                         Direction face = facingToward(ax, az, sqX, sqZ);
-                        // Try both runway orientations (parallel & perpendicular to city approach)
+                        // The terminal faces the city; a runway across that direction is the second choice.
                         for (Direction candidateFace : new Direction[]{face, face.getClockWise()}) {
-                            airport = tryCommitAirportLot(lots, occupied, ax, az, sz[0], sz[1], candidateFace,
+                            airport = tryCommitAirportLot(lots, occupied, ax, az, w, dep, candidateFace, pass,
                                     gridOriginX, gridOriginZ, gridSize, step, heights, water, rng);
                             if (airport != null) break outer;
                         }
@@ -2275,7 +2270,7 @@ public final class SettlementPlanner {
 
     private static @Nullable SettlementPlan.BuildingLot tryCommitAirportLot(
             List<SettlementPlan.BuildingLot> lots, List<int[]> occupied,
-            int cx, int cz, int w, int d, Direction facing,
+            int cx, int cz, int w, int d, Direction facing, int pass,
             int gridOriginX, int gridOriginZ, int gridSize, int step,
             int[] heights, boolean[] water, RandomSource rng) {
         int halfX = (facing.getAxis() == Direction.Axis.Z ? w : d) / 2;
@@ -2290,23 +2285,31 @@ public final class SettlementPlanner {
                 || minZ < gridOriginZ + step || maxZ > gridMaxZ - step) {
             return null;
         }
-        if (!canReserveRect(occupied, minX - 4, minZ - 4, maxX + 4, maxZ + 4)) return null;
+        int bank = SettlementPlan.BuildingLot.STATION_BANK + 1;
+        if (!canReserveRect(occupied, minX - bank, minZ - bank, maxX + bank, maxZ + bank)) return null;
 
         int minH = Integer.MAX_VALUE, maxH = Integer.MIN_VALUE;
         long sumH = 0;
-        int samples = 0;
-        for (int z = minZ; z <= maxZ; z += 12) {
-            for (int x = minX; x <= maxX; x += 12) {
-                if (sampleWater(x, z, gridOriginX, gridOriginZ, gridSize, step, water)) return null;
+        int samples = 0, wet = 0;
+        for (int z = minZ; z <= maxZ; z += 8) {
+            for (int x = minX; x <= maxX; x += 8) {
+                samples++;
+                if (sampleWater(x, z, gridOriginX, gridOriginZ, gridSize, step, water)) {
+                    if (pass < 2) return null;
+                    wet++;
+                    continue;
+                }
                 int h = heightAtGrid(x, z, gridOriginX, gridOriginZ, gridSize, step, heights);
                 minH = Math.min(minH, h);
                 maxH = Math.max(maxH, h);
                 sumH += h;
-                samples++;
             }
         }
-        if (samples == 0 || maxH - minH > 18) return null; // Airport.grade cuts and fills the field level
-        int floorY = (int) Math.round((double) sumH / samples);
+        if (samples == wet || wet * 5 > samples * 2) return null;
+        // Airport.grade cuts and fills the field level.
+        int floorY = (int) Math.round((double) sumH / (samples - wet));
+        if (maxH - minH > (pass == 0 ? 14 : pass == 1 ? 26 : 40)
+                || floorY - minH > com.projectzero.worldgen.civ.building.Airport.FILL - 3) return null;
         if (floorY < TownRules.MIN_SURFACE_Y || floorY > TownRules.MAX_SURFACE_Y + 34) return null;
 
         SettlementPlan.BuildingLot lot = new SettlementPlan.BuildingLot(

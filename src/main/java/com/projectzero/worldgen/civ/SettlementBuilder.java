@@ -418,6 +418,7 @@ public final class SettlementBuilder {
         );
         data.registerTown(record);
         com.projectzero.transport.TrainNetwork.registerStationFromPlan(level, record, plan);
+        com.projectzero.transport.FlightService.registerAirport(level, record, plan);
         TownService.onTownFinalized(level, record);
         return record;
     }

@@ -1051,7 +1051,7 @@ public final class TrainService {
     }
 
     /** WaypointService-style safe standing fallback if destination carriage blocks were altered. */
-    private static BlockPos findSafeArrivalSpot(ServerLevel level, BlockPos anchor, int offsetHint) {
+    static BlockPos findSafeArrivalSpot(ServerLevel level, BlockPos anchor, int offsetHint) {
         for (int dy = 0; dy <= 4; dy++) {
             for (int r = 0; r <= 4; r++) {
                 for (int dx = -r; dx <= r; dx++) {

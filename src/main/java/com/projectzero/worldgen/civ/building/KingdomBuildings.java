@@ -21,23 +21,23 @@ import static com.projectzero.worldgen.civ.building.ModernBuildings.*;
 final class KingdomBuildings {
     private KingdomBuildings() {}
 
-    private static final BlockState AIR = Blocks.AIR.defaultBlockState();
-    private static final BlockState STONE = Blocks.STONE_BRICKS.defaultBlockState();
-    private static final BlockState TRIM = Blocks.POLISHED_ANDESITE.defaultBlockState();
-    private static final BlockState SLATE = Blocks.DEEPSLATE_TILES.defaultBlockState();
+    static final BlockState AIR = Blocks.AIR.defaultBlockState();
+    static final BlockState STONE = Blocks.STONE_BRICKS.defaultBlockState();
+    static final BlockState TRIM = Blocks.POLISHED_ANDESITE.defaultBlockState();
+    static final BlockState SLATE = Blocks.DEEPSLATE_TILES.defaultBlockState();
 
-    private static BlockState top(Block slab) {
+    static BlockState top(Block slab) {
         return slab.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.TOP);
     }
 
-    private static Facade facade(Block wall, int bay) {
+    static Facade facade(Block wall, int bay) {
         return new Facade(wall.defaultBlockState(), TRIM, TRIM, Blocks.GLASS_PANE, bay, false);
     }
 
     // ------------------------------------------------------------------ parts
 
     /** The crown's banner on a wall; {@code z} is the block in front of the wall. */
-    private static void banner(BuildingKit.BuildCtx ctx, int x, int y, int z, Direction localOut) {
+    static void banner(BuildingKit.BuildCtx ctx, int x, int y, int z, Direction localOut) {
         ctx.set(x, y, z, Blocks.BLUE_WALL_BANNER.defaultBlockState()
                 .setValue(HorizontalDirectionalBlock.FACING, ctx.worldDir(localOut)));
     }
@@ -46,7 +46,7 @@ final class KingdomBuildings {
      * Round tower with slit windows, a floor every {@code h} blocks, a corbelled top and a steep slate cone. A ladder
      * runs all the way up, and {@code door} is the side that opens into the house on every floor.
      */
-    private static void roundTower(BuildingKit.BuildCtx ctx, int cx, int cz, int r, int height, int h, Direction door) {
+    static void roundTower(BuildingKit.BuildCtx ctx, int cx, int cz, int r, int height, int h, Direction door) {
         double rr = (r + 0.4) * (r + 0.4), inner = (r - 0.6) * (r - 0.6);
         for (int dx = -r; dx <= r; dx++) for (int dz = -r; dz <= r; dz++) {
             int d2 = dx * dx + dz * dz;
@@ -96,7 +96,7 @@ final class KingdomBuildings {
      * The front tower over the main door: square, taller than the house, with a clock or the crown's shield on its
      * face and a steep slate cap.
      */
-    private static void frontTower(BuildingKit.BuildCtx ctx, int cx, int z0, int half, int from, int to, boolean clock) {
+    static void frontTower(BuildingKit.BuildCtx ctx, int cx, int z0, int half, int from, int to, boolean clock) {
         int z1 = z0 + 2 * half;
         for (int y = from; y <= to; y++) for (int x = cx - half; x <= cx + half; x++) for (int z = z0; z <= z1; z++) {
             boolean edge = x == cx - half || x == cx + half || z == z0 || z == z1;
@@ -128,7 +128,7 @@ final class KingdomBuildings {
     }
 
     /** Double oak door at the lot's door spot in a gilded stone arch, a step, and a lantern each side. */
-    private static void portal(BuildingKit.BuildCtx ctx, int cx, int z) {
+    static void portal(BuildingKit.BuildCtx ctx, int cx, int z) {
         for (int x = cx - 2; x <= cx + 2; x++) for (int y = 1; y <= 4; y++) {
             ctx.set(x, y, z, Math.abs(x - cx) == 2 || y == 4 ? Blocks.CHISELED_STONE_BRICKS.defaultBlockState()
                     : y == 3 ? pane(ctx, Blocks.YELLOW_STAINED_GLASS_PANE, Direction.Axis.X) : STONE);
@@ -142,12 +142,12 @@ final class KingdomBuildings {
     }
 
     /** Lanterns hung under the ceiling plate at {@code yPlate}. */
-    private static void lanterns(BuildingKit.BuildCtx ctx, int x0, int x1, int z, int yPlate) {
+    static void lanterns(BuildingKit.BuildCtx ctx, int x0, int x1, int z, int yPlate) {
         for (int x = x0; x <= x1; x += 5) BuildingKit.hangLantern(ctx, x, yPlate - 1, z);
     }
 
     /** Floors of a stone house from {@code z0} back, with stairs along the back wall, under a slate hip roof. */
-    private static int house(BuildingKit.BuildCtx ctx, int x0, int z0, int x1, int z1, int storeys, int h, Facade f, int stairX) {
+    static int house(BuildingKit.BuildCtx ctx, int x0, int z0, int x1, int z1, int storeys, int h, Facade f, int stairX) {
         for (int s = 0; s < storeys; s++) {
             storey(ctx, x0, z0, x1, z1, s * h, h, f, s == 0 ? TRIM : Blocks.SPRUCE_PLANKS.defaultBlockState(), false);
             if (s > 0) stairFlight(ctx, stairX, z1 - 1, (s - 1) * h, h, Blocks.STONE_BRICK_STAIRS);

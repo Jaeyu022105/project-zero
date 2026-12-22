@@ -437,14 +437,20 @@ final class TrainRide {
 
     private static Display.BlockDisplay newDisplay(Session s, BlockState st, float relX, float y, float z,
                                                    float sx, float sy, float sz) {
-        Display.BlockDisplay d = EntityType.BLOCK_DISPLAY.create(s.journey);
         Vec a = anchor(s);
-        d.moveTo(a.x(), a.y(), a.z(), 0.0F, 0.0F);
+        return display(s.journey, a.x(), a.y(), a.z(), st,
+                (float) (s.origin.getX() + relX - a.x()), (float) (s.origin.getY() + y - a.y()),
+                (float) (s.origin.getZ() + z - a.z()), sx, sy, sz);
+    }
+
+    /** A block display standing at (ax, ay, az) and drawn {@code tx, ty, tz} away from there; not added to the level yet. */
+    static Display.BlockDisplay display(ServerLevel level, double ax, double ay, double az, BlockState st,
+                                        float tx, float ty, float tz, float sx, float sy, float sz) {
+        Display.BlockDisplay d = EntityType.BLOCK_DISPLAY.create(level);
+        d.moveTo(ax, ay, az, 0.0F, 0.0F);
         CompoundTag tag = d.saveWithoutId(new CompoundTag());
         tag.put("block_state", NbtUtils.writeBlockState(st));
-        tag.put("transformation", transformation(
-                (float) (s.origin.getX() + relX - a.x()), (float) (s.origin.getY() + y - a.y()),
-                (float) (s.origin.getZ() + z - a.z()), sx, sy, sz));
+        tag.put("transformation", transformation(tx, ty, tz, sx, sy, sz));
         tag.putInt("interpolation_duration", 0);
         tag.putFloat("view_range", 4.0F);
         d.load(tag);
@@ -475,14 +481,18 @@ final class TrainRide {
         for (int i = 0; i < p.parts.size(); i++) {
             Display.BlockDisplay d = p.parts.get(i);
             float[] o = p.offsets.get(i);
-            CompoundTag tag = d.saveWithoutId(new CompoundTag());
-            tag.put("transformation", transformation(
-                    (float) (s.origin.getX() + endRel + o[0] - a.x()), (float) (s.origin.getY() + o[1] - a.y()),
-                    (float) (s.origin.getZ() + o[2] - a.z()), o[3], o[4], o[5]));
-            tag.putInt("interpolation_duration", dur);
-            tag.putInt("start_interpolation", 0);
-            d.load(tag);
+            glide(d, (float) (s.origin.getX() + endRel + o[0] - a.x()), (float) (s.origin.getY() + o[1] - a.y()),
+                    (float) (s.origin.getZ() + o[2] - a.z()), o[3], o[4], o[5], dur);
         }
+    }
+
+    /** Sends a display to a new place relative to its anchor, moved smoothly by the client over {@code dur} ticks. */
+    static void glide(Display.BlockDisplay d, float tx, float ty, float tz, float sx, float sy, float sz, int dur) {
+        CompoundTag tag = d.saveWithoutId(new CompoundTag());
+        tag.put("transformation", transformation(tx, ty, tz, sx, sy, sz));
+        tag.putInt("interpolation_duration", dur);
+        tag.putInt("start_interpolation", 0);
+        d.load(tag);
     }
 
     // ------------------------------------------------------------------ tick
@@ -628,7 +638,7 @@ final class TrainRide {
 
     /** A passenger who comes back while standing in the journey world is put down at their destination. */
     static void onLogin(ServerPlayer player) {
-        if (player.level().dimension() != JOURNEY) return;
+        if (player.level().dimension() != JOURNEY || FlightRide.onLogin(player)) return;
         for (Session s : SESSIONS) {
             if (s.riders.stream().anyMatch(r -> r.playerId().equals(player.getUUID()))) return;
         }

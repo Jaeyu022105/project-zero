@@ -143,12 +143,14 @@ public final class SettlementPlan {
 
         public BoundingBox worldBounds() {
             // Stations get a wide margin: their banks are graded out to it so the long lot meets the land around it.
-            int margin = type == BuildingType.TRAIN_HALT || type == BuildingType.TRAIN_STATION ? STATION_BANK + 1 : 3;
+            int margin = type == BuildingType.TRAIN_HALT || type == BuildingType.TRAIN_STATION
+                    || type == BuildingType.AIRPORT ? STATION_BANK + 1 : 3;
             int halfX = (facing.getAxis() == Direction.Axis.Z ? width : depth) / 2 + margin;
             int halfZ = (facing.getAxis() == Direction.Axis.Z ? depth : width) / 2 + margin;
             return new BoundingBox(
                     centerX - halfX, floorY - (type == BuildingType.SUBWAY_ENTRANCE
-                            ? com.projectzero.worldgen.civ.building.SubwayStation.DEPTH + 4 : 12), centerZ - halfZ,
+                            ? com.projectzero.worldgen.civ.building.SubwayStation.DEPTH + 4
+                            : type == BuildingType.AIRPORT ? com.projectzero.worldgen.civ.building.Airport.FILL + 1 : 12), centerZ - halfZ,
                     centerX + halfX, floorY + type.heightAbove(), centerZ + halfZ);
         }
 
