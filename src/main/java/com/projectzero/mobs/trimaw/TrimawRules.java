@@ -70,6 +70,8 @@ public final class TrimawRules {
     public static final double WALL_CRASH_POISE = 0.6;
 
     public static final double ARENA_RADIUS = 48.0;
+    /** Its feet stay within this of its spot, short of the cavern wall and the gate. */
+    public static final double ROAM_RADIUS = 36.0;
     /** How far above its floor a player still counts as in the cavern (the ground above the lair does not). */
     public static final double ARENA_HEIGHT = 34.0;
 }

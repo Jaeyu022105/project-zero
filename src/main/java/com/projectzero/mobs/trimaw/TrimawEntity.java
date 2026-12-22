@@ -416,6 +416,7 @@ public class TrimawEntity extends Monster implements EnemyAttackMob, BossHitPart
         }
         attackController.tick();
         tickAttackMotion(level);
+        keepToCavern(level);
         tickGeysers(level);
         if (this.tickCount % 5 == 0) tickBars(level);
     }
@@ -541,6 +542,18 @@ public class TrimawEntity extends Monster implements EnemyAttackMob, BossHitPart
             }
             case "flame_breath" -> breathe(level, atk);
             default -> {}
+        }
+    }
+
+    /** The gate is wide enough for its body, so its own ground ends short of it; a charge stops there as at the wall. */
+    private void keepToCavern(ServerLevel level) {
+        double dx = this.getX() - (home.getX() + 0.5), dz = this.getZ() - (home.getZ() + 0.5), d = Math.hypot(dx, dz);
+        if (d <= TrimawRules.ROAM_RADIUS) return;
+        double k = TrimawRules.ROAM_RADIUS / d;
+        this.setPos(home.getX() + 0.5 + dx * k, this.getY(), home.getZ() + 0.5 + dz * k);
+        EnemyAttack atk = attackController.currentAttack();
+        if (atk != null && attackController.phase() == EnemyAttackPhase.STRIKE && "blind_charge".equals(atk.id())) {
+            crash(level);
         }
     }
 
