@@ -29,6 +29,7 @@ public final class CityDump {
     static final Map<Block, String> modName = new IdentityHashMap<>();
     static long seed;
     static final boolean STEEP = Boolean.getBoolean("steep");
+    static final boolean RIDGE = Boolean.getBoolean("ridge");
     static final String FOCUS = System.getProperty("focus", "");
     static final String WALK_CHECK = System.getProperty("walkCheck", "");
     static final Continent CONTINENT = Continent.byNumber(Integer.getInteger("continent", 1));
@@ -38,8 +39,27 @@ public final class CityDump {
         double shore = -60 + 9 * Math.sin(x / 47.0 + seed) + 4 * Math.sin(x / 17.0);
         double in = z - shore;
         if (in < 0) return (int) Math.max(52, 62 + in * 0.7);
-        if (STEEP) return (int) (66 + Math.min(14, in * 0.25)); // a high bank straight out of the water
-        return Math.max(63, (int) (64 + Math.min(16, Math.max(0, in - 30) * 0.11) + 1.6 * Math.sin(x / 39.0 + z / 51.0)));
+        int base;
+        if (STEEP) base = (int) (66 + Math.min(14, in * 0.25)); // a high bank straight out of the water
+        else base = Math.max(63, (int) (64 + Math.min(16, Math.max(0, in - 30) * 0.11) + 1.6 * Math.sin(x / 39.0 + z / 51.0)));
+        if (RIDGE) {
+            // Optional seeded ridge behind the city (default off so Rule 6 terrain is untouched).
+            double ang = (seed * 0.73) % (Math.PI * 0.7) + 0.15 * Math.PI; // southern inland arc
+            double dist = 210 + (Math.abs(seed * 31) % 65);
+            double rx = Math.cos(ang) * dist;
+            double rz = 40 + Math.sin(ang) * dist;
+            double dx = x - rx, dz = z - rz;
+            // Elongated ridge running tangentially to the city so a boardwalk follows the crest.
+            double tx = -Math.sin(ang), tz = Math.cos(ang);
+            double along = dx * tx + dz * tz;
+            double across = dx * Math.cos(ang) + dz * Math.sin(ang);
+            double r = Math.hypot(along / 120.0, across / 48.0);
+            if (r < 1.35) {
+                double hump = Math.max(0.0, 1.0 - r / 1.35);
+                base += (int) Math.round(28.0 * hump * hump);
+            }
+        }
+        return base;
     }
 
     static BlockState get(BlockPos p) {
@@ -146,6 +166,21 @@ public final class CityDump {
                 if (Math.abs(lot.centerX() - cx) > r + 30 || Math.abs(lot.centerZ() - cz) > r + 30) continue;
                 try { BuildingRecipes.build(lvl, lot, pal, box); } catch (Throwable t) { fails.merge(lot.type() + " " + root(t), 1, Integer::sum); }
             }
+        }
+        if ("skywalk".equals(WALK_CHECK)) {
+            BlockPos lookout = SkywalkPlanner.lookoutCenter(plan);
+            BlockPos swStart = SkywalkPlanner.startStreetPos(plan);
+            if (lookout == null || swStart == null) {
+                System.err.println("tier " + tier + ", seed " + seed + ", skywalk=NONE, failures " + fails);
+                System.exit(3);
+            }
+            BoundingBox full = plan.fullBounds();
+            buildRect(lvl, plan, pal, fails, full.minX(), full.minZ(), full.maxX(), full.maxZ());
+            boolean ok = checkSkywalkWalk(plan, swStart, lookout);
+            System.err.println("tier " + tier + ", seed " + seed + ", skywalkLen=" + SkywalkPlanner.lengthOf(plan)
+                    + ", skywalkWalk=" + (ok ? "PASS" : "FAIL") + ", failures " + fails);
+            if (!ok || !fails.isEmpty()) System.exit(2);
+            System.exit(0);
         }
         if ("terrace".equals(WALK_CHECK) || "all".equals(WALK_CHECK)) {
             buildRect(lvl, plan, pal, fails, plan.mapOriginX, plan.mapOriginZ,
@@ -300,6 +335,50 @@ public final class CityDump {
             }
         }
         return plan.squareCenter;
+    }
+
+    static boolean checkSkywalkWalk(SettlementPlan plan, BlockPos swStart, BlockPos lookout) {
+        BlockPos sq = squareOpenPos(plan);
+        int radius = plan.plannedRadius + 80;
+        Set<Long> fromSq = reachableNoJump(sq.getX(), sq.getZ(), sq.getY() + 1.0, radius);
+        boolean sqToStart = fromSq.contains(BlockPos.asLong(swStart.getX(), 0, swStart.getZ()));
+        boolean toLookout = fromSq.contains(BlockPos.asLong(lookout.getX(), 0, lookout.getZ()));
+        Set<Long> fromStart = reachableNoJump(swStart.getX(), swStart.getZ(), swStart.getY() + 1.0, radius);
+        boolean startToLookout = fromStart.contains(BlockPos.asLong(lookout.getX(), 0, lookout.getZ()));
+        Set<Long> fromLookout = reachableNoJump(lookout.getX(), lookout.getZ(), lookout.getY() + 1.0, radius);
+        boolean lookoutToStart = fromLookout.contains(BlockPos.asLong(swStart.getX(), 0, swStart.getZ()));
+        boolean toSq = fromLookout.contains(BlockPos.asLong(sq.getX(), 0, sq.getZ()));
+        BoundingBox b = SkywalkPlanner.bounds(plan);
+        int railOverAir = 0;
+        if (b != null) {
+            for (var e : placed.entrySet()) {
+                BlockState s = e.getValue();
+                if (!s.is(com.projectzero.registry.ModStreetscape.BOARDWALK_RAILING.get())) continue;
+                BlockPos p = BlockPos.of(e.getKey());
+                if (!b.isInside(p)) continue;
+                if (get(p.below()).isAir()) {
+                    railOverAir++;
+                    System.err.println("CHECK skywalk rail over nothing at " + p.toShortString());
+                }
+            }
+        }
+        System.err.println("skywalk start=" + swStart.toShortString() + " lookout=" + lookout.toShortString()
+                + " sq->start=" + sqToStart + " start->lookout=" + startToLookout
+                + " lookout->start=" + lookoutToStart + " lookout->sq=" + toSq
+                + " (sq->lookout=" + toLookout + ", railOverAir=" + railOverAir + ")");
+        if (!startToLookout || !lookoutToStart) {
+            Set<Long> src = !startToLookout ? fromStart : fromLookout;
+            int tx = !startToLookout ? lookout.getX() : swStart.getX();
+            int tz = !startToLookout ? lookout.getZ() : swStart.getZ();
+            int bx = 0, bz = 0; double bd = Double.MAX_VALUE;
+            for (long k : src) {
+                int x = BlockPos.getX(k), z = BlockPos.getZ(k);
+                double d = Math.hypot(x - tx, z - tz);
+                if (d < bd) { bd = d; bx = x; bz = z; }
+            }
+            System.err.println("  deck break (" + (!startToLookout ? "start->lookout" : "lookout->start") + ") at (" + bx + "," + bz + ") dist=" + String.format("%.1f", bd));
+        }
+        return toLookout && toSq && railOverAir == 0;
     }
 
     static boolean checkTerracedWalk(SettlementPlan plan) {

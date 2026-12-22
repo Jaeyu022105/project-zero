@@ -312,6 +312,17 @@ public final class SettlementPlan {
             if (b.minY() < minY) minY = b.minY();
             if (b.maxY() > maxY) maxY = b.maxY();
         }
+        if (modern && tier >= 3) {
+            BoundingBox sw = SkywalkPlanner.bounds(this);
+            if (sw != null) {
+                minX = Math.min(minX, sw.minX());
+                maxX = Math.max(maxX, sw.maxX());
+                minZ = Math.min(minZ, sw.minZ());
+                maxZ = Math.max(maxZ, sw.maxZ());
+                minY = Math.min(minY, sw.minY());
+                maxY = Math.max(maxY, sw.maxY());
+            }
+        }
         return new BoundingBox(minX, minY, minZ, maxX, maxY, maxZ);
     }
 
