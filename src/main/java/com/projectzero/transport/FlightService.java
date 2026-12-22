@@ -156,8 +156,15 @@ public final class FlightService {
 
     @SubscribeEvent
     public static void onRightClickBlock(PlayerInteractEvent.RightClickBlock event) {
-        if (event.getHand() != InteractionHand.MAIN_HAND || !(event.getEntity() instanceof ServerPlayer player)) return;
+        if (event.getHand() != InteractionHand.MAIN_HAND) return;
         if (!event.getLevel().getBlockState(event.getPos()).is(ModBlocks.TRAIN_SEAT.get())) return;
+        // The click still reaches the server; without this the client also used what was in hand (the guide book opened).
+        if (event.getLevel().isClientSide() && !event.getEntity().isShiftKeyDown()) {
+            event.setCancellationResult(InteractionResult.SUCCESS);
+            event.setCanceled(true);
+            return;
+        }
+        if (!(event.getEntity() instanceof ServerPlayer player)) return;
         if (trySit(player, event.getPos())) {
             event.setCancellationResult(InteractionResult.SUCCESS);
             event.setCanceled(true);

@@ -13,7 +13,7 @@ import org.jetbrains.annotations.Nullable;
  * stations or gates asks {@link #isContinent} instead.
  */
 public enum Continent {
-    /** The overworld. Its towns become one huge kingdom (§36c); until then Tiers 3-4 keep the modern look. */
+    /** The overworld. Its towns are one huge kingdom (§36c). */
     FIRST(1, Level.OVERWORLD, 0L),
     /** The advanced continent: every town, from the smallest up, is modern (§36b). */
     SECOND(2, ResourceKey.create(Registries.DIMENSION, ProjectZero.id("continent_two")), 0x5EC07D2C0A7134B9L);

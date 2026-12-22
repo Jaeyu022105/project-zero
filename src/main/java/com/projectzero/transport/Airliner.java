@@ -79,9 +79,9 @@ public final class Airliner {
     private static int width(int x, int y) {
         int cut = 0, lo = 3, hi = 9;
         if (x >= 16) {                       // the nose narrows and droops
-            cut = x <= 17 ? 1 : x == 18 ? 2 : 3;
-            hi = x == 16 ? 9 : x == 17 ? 8 : x == 18 ? 7 : 6;
-            lo = x >= 19 ? 5 : x >= 17 ? 4 : 3;
+            cut = x <= 17 ? 1 : x == 18 ? 1 : 2;
+            hi = x == 16 ? 9 : x == 17 ? 6 : 5;  // low enough to look over from the cockpit
+            lo = x >= 17 ? 4 : 3;
         } else if (x <= -14) {               // the tail rises to the fin
             cut = x <= -18 ? 2 : x <= -15 ? 1 : 0;
             lo = x <= -19 ? 7 : x <= -17 ? 6 : x == -16 ? 5 : 4;
@@ -103,7 +103,7 @@ public final class Airliner {
         BlockState hull = Blocks.SMOOTH_QUARTZ.defaultBlockState();
         BlockState stripe = Blocks.BLUE_CONCRETE.defaultBlockState();
         BlockState steel = ModSkyline.BRUSHED_STEEL.get().defaultBlockState();
-        BlockState window = ModBlocks.TRAIN_WINDOW.get().defaultBlockState();
+        BlockState window = Blocks.GLASS.defaultBlockState();
         BlockState air = Blocks.AIR.defaultBlockState();
 
         // Hull: solid, with the edges of the belly and the roof rounded off by stairs.
@@ -119,10 +119,10 @@ public final class Airliner {
             }
         }
 
-        // Cabin: a carpeted aisle between pairs of seats, windows at eye height, racks and lights overhead.
+        // Cabin: a dark aisle between pairs of seats, windows at eye height, racks and lights overhead.
         BlockState seat = ModBlocks.TRAIN_SEAT.get().defaultBlockState().setValue(TrainPartBlock.FACING, Direction.EAST);
         for (int x = CABIN_X0; x <= 15; x++) for (int z = -2; z <= 2; z++) {
-            m.put(new BlockPos(x, FLOOR, z), z == 0 ? Blocks.BLUE_TERRACOTTA.defaultBlockState() : Blocks.LIGHT_GRAY_CONCRETE.defaultBlockState());
+            m.put(new BlockPos(x, FLOOR, z), z == 0 ? Blocks.GRAY_CONCRETE.defaultBlockState() : Blocks.LIGHT_GRAY_CONCRETE.defaultBlockState());
             for (int y = FLOOR + 1; y <= FLOOR + 3; y++) m.put(new BlockPos(x, y, z), air);
         }
         for (int x = CABIN_X0 + 1; x < CABIN_X1; x++) {
@@ -143,7 +143,7 @@ public final class Airliner {
             if (z != 0 || y == FLOOR + 3) m.put(new BlockPos(CABIN_X1 + 1, y, z), steel);
         }
 
-        // Cockpit: two seats, the instrument panel and a wrap of dark glass.
+        // Cockpit: two seats, the instrument panel and a wrap of glass.
         for (int side = -1; side <= 1; side += 2) m.put(new BlockPos(14, FLOOR + 1, side), seat);
         for (int z = -2; z <= 2; z++) {
             m.put(new BlockPos(15, FLOOR + 1, z), z == 0 ? Blocks.REDSTONE_LAMP.defaultBlockState() : Blocks.POLISHED_BLACKSTONE.defaultBlockState());

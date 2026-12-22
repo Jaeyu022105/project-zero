@@ -128,11 +128,18 @@ final class FlightRide {
     // ------------------------------------------------------------------ clouds
 
     private static void box(Session s, Cloud c, double x, double y, double z, double sx, double sy, double sz) {
-        BlockState st = Blocks.WHITE_CONCRETE.defaultBlockState();
+        BlockState st = Blocks.SNOW_BLOCK.defaultBlockState();
         float[] b = {(float) (x - sx / 2), (float) y, (float) (z - sz / 2), (float) sx, (float) sy, (float) sz};
         // The anchor is above the plane's back, in the open and close to the passengers, so every part is lit and tracked.
         Display.BlockDisplay d = TrainRide.display(s.journey, s.origin.getX() + 0.5, s.origin.getY() + 20.0, s.origin.getZ() + 0.5, st,
                 b[0], b[1] - 20.0F, b[2], b[3], b[4], b[5]);
+        // Their own light: shaded by the sky alone, the sides toward the plane were slate grey.
+        CompoundTag tag = d.saveWithoutId(new CompoundTag());
+        CompoundTag light = new CompoundTag();
+        light.putInt("sky", 15);
+        light.putInt("block", 9);
+        tag.put("brightness", light);
+        d.load(tag);
         s.journey.addFreshEntity(d);
         c.parts.add(d);
         c.boxes.add(b);

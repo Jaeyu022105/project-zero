@@ -147,6 +147,31 @@ public final class Airport {
         }
     }
 
+    /**
+     * Clears what a neighbouring chunk's trees dropped on the open field after it was laid: the town tree cleanup leaves
+     * logs inside a lot alone because they are usually walls, which left spruce butts lying on the runway. Hangar and
+     * terminal are skipped; the plane and the bridge have no logs or plants in them.
+     */
+    public static void sweep(net.minecraft.server.level.ServerLevel level, SettlementPlan plan, net.minecraft.world.level.levelgen.structure.BoundingBox box) {
+        SettlementPlan.BuildingLot lot = plan.firstLotOf(BuildingType.AIRPORT);
+        if (lot == null || lot.width() != WIDTH || !lot.worldBounds().intersects(box)) return;
+        for (int z = TERM_Z1 + 1; z < DEPTH - 1; z++) for (int x = 1; x < WIDTH - 1; x++) {
+            if (x <= 30 && z <= 27) continue;
+            BlockPos base = lot.toWorld(x, 0, z);
+            if (base.getX() < box.minX() || base.getX() > box.maxX() || base.getZ() < box.minZ() || base.getZ() > box.maxZ()) continue;
+            for (int y = 40; y >= 1; y--) {
+                BlockPos p = base.above(y);
+                BlockState s = level.getBlockState(p);
+                if (s.isAir()) continue;
+                if (s.is(net.minecraft.tags.BlockTags.LOGS) || s.is(net.minecraft.tags.BlockTags.LEAVES)
+                        || s.getBlock() instanceof net.minecraft.world.level.block.CarpetBlock || s.getBlock() instanceof net.minecraft.world.level.block.BushBlock
+                        || s.is(Blocks.VINE) || s.canBeReplaced() || s.is(net.minecraft.tags.BlockTags.FLOWERS)) {
+                    level.setBlock(p, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+                }
+            }
+        }
+    }
+
     /** The gallery from the lounge to the plane: two blocks wide inside, on piers, glazed along both sides. */
     private static void bridge(BuildingKit.BuildCtx ctx, boolean kingdom) {
         int x0 = PLANE_X + Airliner.DOOR_X0 - 1, x1 = PLANE_X + Airliner.DOOR_X1 + 1, z1 = PLANE_Z + Airliner.DOOR_Z - 1;

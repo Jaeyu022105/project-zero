@@ -2435,7 +2435,7 @@ Owner, 2026-12-22: "the rope on the bridge is disconnected we could add like bri
 
 ---
 
-## 36. Continents with their own theme (owner direction 2026-12-22) **[In progress: second continent built first (36b), the rest planned]**
+## 36. Continents with their own theme (owner direction 2026-12-22) **[Built 2026-12-22: both continents, the plane, both airports and the flights; checked in the game client in the cloud, waiting for the owner's playtest]**
 
 Owner: *"maybe for advanced civilizations we can have it in a different continent but the first continent will be like a huge kingdom. So each continent can have its theme but all of them have airports fitting their style besides the plane the plane should be standard"*, then *"Build the second continent then build them all"*.
 
@@ -2450,7 +2450,7 @@ This replaces "the world grows modern from tier to tier" (§16j) on the first co
 
 Order of work: second continent, then the kingdom look, then the standard plane, then an airport in each style with flights.
 
-### 36b. The second continent [Built 2026-12-22, tested on a headless server, not seen in game]
+### 36b. The second continent [Built 2026-12-22]
 - Dimension `projectzero:continent_two`. The id is neutral; its display name ("Second Continent") waits for the owner.
 - **Land:** the overworld's own terrain functions with renamed noises, so the same kind of land in a different shape. All of it is written by `tools/worldgen/continent_two.py`; run that again after changing the overworld's noise settings or a biome this land is built from.
 - **Biomes:** 15 of its own (Emerald Downs, Heather Moor, Amberwood, Blossom Vale, Gloamwood, Drowned Grove, Frostpine Heights, Palefir Wilds, White Reach, Copper Steppe, Glasswind Desert, Painted Mesas, Rainveil Jungle, Greywind Heights, Basalt Shore). Each starts from an overworld biome with its own colours. Seas, rivers, beaches, the high peaks and caves are shared. First-continent strongholds and bosses (Thornkeep, Tiered Hollow and so on) stay on the first continent.
@@ -2459,14 +2459,20 @@ Order of work: second continent, then the kingdom look, then the standard plane,
 - **Stations:** small towns get `station_metro` (one island, electric trains); cities keep the Tokyo-style ones. Each continent has its own rail network.
 - **Shared clock:** sleeping there moves the same night on.
 - **Waypoint stones** only link inside one continent, so the airport matters (§16i).
-- Until flights exist the way there is the op command `/pz continent 2`.
+- The way there is the plane (§36d). Op shortcut for testing: `/pz continent 2`.
 
-### 36c. The first continent as a kingdom [Planned]
-- Tier 3 is a duke's walled stone city and Tier 4 the royal capital: a palace grown out of today's keep, the cathedral, an Association hall in stone instead of the 40-storey tower, a royal academy instead of the institute, and an iron-and-glass terminus with steam trains. Undergrounds are brick vaults.
-- One heraldry across the kingdom. Elves and the Hanging Mist Sect govern themselves. Fiefdoms (§16i) are fiefs of this crown.
-- Until this is built, first-continent Tier 3 and 4 keep the modern look.
+### 36c. The first continent as a kingdom [Built 2026-12-22]
+- Tier 3 is the **Ducal City**, Tier 4 the **Royal Capital** (`tier3_city.json`, `tier4_kingdom_capital.json`, `modern: false`). They are as big and dense as the modern cities, with stone setts for streets, iron lamps, slate roofs and timber or stone houses instead of flats, offices and towers.
+- Civic buildings keep their lot, door and services and change only their look (`building/KingdomBuildings`): royal palace (keep), duke's palace (city hall), Association hall (instead of the 40-storey headquarters), royal academy (institute), merchants' exchange (auction house), covered market (department store), infirmary (clinic). The arena is stone with fire bowls and the subway is a brick-vaulted Underground.
+- Stations: `station_ducal` and `station_royal`, glass-roofed steam termini.
+- Still open: one heraldry across the kingdom's smaller towns, and fiefdoms (§16i) as fiefs of this crown. Elves and the Hanging Mist Sect govern themselves.
 
-### 36d. One plane, many airports [Planned]
-- One airliner, one livery, run by the Hunter's Association, the same block for block at every airport. It has a cabin to walk through and seats for everyone. Today's parked plane is solid and shrinks to fit its lot; that goes.
-- Runway, apron stand and door position are the same everywhere so the plane always fits. Only the terminal, control tower and hangar change: a stone and brick aerodrome with a clock tower on the first continent, the glass terminal on the second.
-- Every continent must have at least one airport, or there is no way off it. Today the lot is dropped when no flat strip is found.
+### 36d. One plane, many airports [Built 2026-12-22]
+- **The plane** (`transport/Airliner`) is one block model used by every airport and by the flight itself, so it cannot differ from place to place: 39 long, 31 across, 36 seats in pairs, luggage racks, a galley and an open cockpit. The cabin floor is five up.
+- **The field** (`building/Airport`) is one fixed 128 x 64 layout: terminal, bridge from the upstairs lounge to the front door, plane stand, taxiway, runway. Only the look changes with the continent: stone hall, clock tower, round lantern tower and timber hangar in the kingdom; glass terminal, concrete tower and steel vault on the second continent.
+- **Every capital gets one.** The planner takes flat ground first, then rougher ground, then a shore with shallow water filled in.
+- **Flying** (`FlightService`, `FlightRide`): sit down in any passenger seat. After 15 seconds everyone seated takes off. The flight is a minute over a moving cloud deck in the same plane; passengers may walk about. It circles until the far airport is ready, then everyone is in the same seat on the other continent and walks out over the bridge. Someone who leaves the game in the air wakes up in the arrival lounge.
+- **Price and rank (proposal, easy to change in `FlightService`):** 600 Marks each way, taken at take-off. Out to the next continent needs a C-rank license, the rank that opens the train to the capital; flying back needs only a license. The continent seal of §16i replaces the rank once seals exist.
+- **Route:** the capital nearest the middle of the next continent, and from the last continent back to the first. A plane that carried you over always flies back to where you came from.
+- Op commands: `/pz airport tp` (nearest capital's lounge on this continent), `/pz airport fly` (leave now, free).
+- Not built: the plane secrets of §16i (sky gate, stowaway, cockpit takeover), other passengers, a check-in clerk with lines of their own, planes seen landing.
