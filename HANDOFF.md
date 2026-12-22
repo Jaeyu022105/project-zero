@@ -7658,3 +7658,17 @@ Owner 2026-12-22, with a shot of a Bracken Doe: "why are our horns always go tow
 - Heights: the curve takes the parent line's height on the cells within 6 of its axis, then grades back to its own profile. Builder: no portal at a joining end, columns past the last cell left alone, existing rails never cleared (where two lines meet).
 - LineRide: a joined line's path carries on along the parent line's cells to its station; the ride hands over 150 out at either station end.
 - Open: at a parent station the down trains still pull out into the carriage shed (the ride then starts on the line); the ride's look (waiting on the owner).
+
+### Session Log — 2026-12-22 (Claude: fewer flooded channels in the lowlands)
+
+- Jaime asked for the landscaping scale status. Measured main 473b3e06 in a cloud headless server (seed 1, `/pz terrain scale 4096 32` at (0,0), (6000,0), (-6000,-6000)). Size was fine (peaks y 340-367, land relief median 99-172 per 512 blocks), but the lowlands were cut into islands by a dense web of narrow flooded channels and ponds, unlike the reference clips (rolling land, a few looping rivers, lake clusters).
+- Cause, found with the new `/pz terrain probe` (prints height, continents, erosion, ridges, depth@64 and our noises at the caller's column): the channels sit where vanilla's ridges noise is about 0, i.e. vanilla's own river valleys (ridges_folded near -1). They stay even with `terrain_shaping` set to 0. Our inland land sits low enough that every such valley floods.
+- Change (data only plus the probe):
+  - New noise `projectzero:river_mask` (firstOctave -10). Where it is high (> 0.3), rivers keep the carve; elsewhere the carve fades out.
+  - `river_valley.json`: carve narrowed to the valley floor and gated by river_mask; lake basins gated by river_mask (0.15 → 0.35); a new "fill" term lifts vanilla's river valleys inland (continents > ~0) where river_mask < 0.25 (0.45 at mask 0, x Russell's 0.55 outer multiplier).
+  - `terrain_shaping.json`: small inland lift on continents (0.04 at 0.03, 0.07 at 0.2).
+  - `noise/alpine_ridge.json`: firstOctave -7 → -9 for longer ranges (only a small effect so far).
+- Result, same three areas (before → after): under water 77.1 → 73.6% (mostly ocean), 58.4 → 51.9%, 37.4 → 25.8%; max 282/341/367 → 293/367/367; >=300 at (-6000,-6000) 0.6 → 0.9%. Map: project files `previews/2026-12-22-terrain-scale/before_after_rivers.png`.
+- Not seen in a game client. Existing worlds keep old terrain in generated chunks (borders will show a seam); use a new world.
+- Still open: mountains are still separate knobs more than long ranges. Next lever is `alpine_peaks` (Russell's base 0.5 + ridge 0.75): stretch its ridge noise on one axis or use ridges_folded from vanilla as the range spine.
+- For the continent-two script (`tools/worldgen/continent_two.py`, not on main yet): add `projectzero:river_mask` to the list of noises it renames.
