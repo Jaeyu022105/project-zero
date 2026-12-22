@@ -34,12 +34,26 @@ final class LineRide {
             RailNetwork.Match m = RailNetwork.lineBetween(level, originCentre.getX(), originCentre.getZ(), dc.getX(), dc.getZ(), false);
             if (m == null) return false;
             RailLine line = m.line();
-            int n = line.length();
-            int[] y = line.heights(level);
-            int[] cx = new int[n], cz = new int[n];
-            for (int i = 0; i < n; i++) {
+            int n0 = line.length();
+            int[] y0 = line.heights(level);
+            // a line into the parent's line out goes on along that line's track to the parent's station
+            RailLine up = line.joins;
+            int extra = up != null ? line.joinIndex : 0;
+            int n = n0 + extra;
+            int[] y = new int[n], cx = new int[n], cz = new int[n];
+            for (int i = 0; i < n0; i++) {
                 cx[i] = line.centreX(i);
                 cz[i] = line.centreZ(i);
+                y[i] = y0[i];
+            }
+            if (up != null) {
+                int[] uy = up.heights(level);
+                for (int k = 0; k < extra; k++) {
+                    int j = line.joinIndex - 1 - k;
+                    cx[n0 + k] = up.centreX(j);
+                    cz[n0 + k] = up.centreZ(j);
+                    y[n0 + k] = uy[j];
+                }
             }
             LinePath path = LinePath.of(cx, cz, y, m.reversed());
             TrainConsist c = consistFor(originLot, direction);
@@ -48,10 +62,10 @@ final class LineRide {
             double endDist = path.length() - RailLine.PORTAL_LEN + 4;
             // a station on the line: the station's own train runs LINE_RUN (160) blocks out along the real track
             // before the fade, so the ride picks up there, and an arrival hands over to the station's train there
-            if (line.stationStart()) {
-                if (!m.reversed()) startDist = Math.max(startDist, 150 + c.length);
-                else endDist = Math.min(endDist, path.length() - 150);
-            }
+            boolean fromStation = !m.reversed() ? line.stationStart() : up != null;
+            boolean toStation = !m.reversed() ? up != null : line.stationStart();
+            if (fromStation) startDist = Math.max(startDist, 150 + c.length);
+            if (toStation) endDist = Math.min(endDist, path.length() - 150);
             if (endDist - startDist < 80) return false;
 
             LineTrainEntity e = new LineTrainEntity(ModEntities.LINE_TRAIN.get(), level);

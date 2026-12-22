@@ -223,7 +223,17 @@ public final class RailNetwork {
         Optional<RailLine> line = Optional.empty();
         if (child.tier() < 4) {
             Town parent = nearest(level, grids, child.tier() + 1, child.x(), child.z(), maxLink(child.tier()));
-            if (parent != null) line = Optional.of(RailLine.between(child, parent));
+            if (parent != null) {
+                // into the parent's own line out where it can, so the parent has one station, on the line
+                RailLine l = null;
+                Optional<RailLine> up = parentLine(level, grids, parent);
+                if (up.isPresent()) l = RailLine.joining(child, parent, up.get());
+                if (l != null) {
+                    ProjectZero.LOGGER.info("Rail network: line from {} ({}, {}) joins the line out of {} at {}, {}",
+                            child.key(), child.x(), child.z(), parent.key(), l.centreX(l.length() - 1), l.centreZ(l.length() - 1));
+                }
+                line = Optional.of(l != null ? l : RailLine.between(child, parent));
+            }
         }
         PARENT_LINES.putIfAbsent(child.key(), line);
         return line;
