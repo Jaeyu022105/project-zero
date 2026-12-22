@@ -270,7 +270,32 @@ public final class RailLine {
         }
     }
 
-    private int[] computeHeights(ServerLevel level) {
+    /**
+     * Rail level at cell 0 (the child town's station end). For a station line this needs only the ground along
+     * the station run, a couple of dozen noise samples, so the town planner can ask for it on the server thread:
+     * working out the whole profile there (hundreds of samples, plus the parent line's when this one joins it)
+     * held a fresh dedicated server's first tick past the 60 s watchdog (2026-12-22). Always equal to
+     * {@code heights(level)[0]}.
+     */
+    public int startHeight(ServerLevel level) {
+        int[] h = heights;
+        if (h != null) return h[0];
+        if (!stationStart()) return heights(level)[0];
+        return stationLevel(targets(level, STATION_RUN));
+    }
+
+    /** The station's level: the ground along its run out, so the lot and the line both sit on the land. */
+    private static int stationLevel(double[] target) {
+        double s = 0;
+        for (int i = 0; i < STATION_RUN; i += 4) s += target[i];
+        return (int) Math.round(s / ((STATION_RUN + 3) / 4));
+    }
+
+    /**
+     * Ground target per centre cell, sampled every 8 cells and interpolated between. With {@code limit} >= 0 it
+     * stops once every cell up to {@code limit} is known (those cells come out exactly as in the full run).
+     */
+    private double[] targets(ServerLevel level, int limit) {
         ChunkGenerator gen = level.getChunkSource().getGenerator();
         RandomState rs = level.getChunkSource().randomState();
         int sea = gen.getSeaLevel();
@@ -287,11 +312,18 @@ public final class RailLine {
             }
             prevI = i;
             prevV = v;
+            if (limit >= 0 && i >= limit) return target;
         }
         if (prevI < n - 1) {
             double v = sample(gen, level, rs, sea, cx[n - 1], cz[n - 1]);
             for (int k = prevI + 1; k < n; k++) target[k] = prevV + (v - prevV) * (k - prevI) / (double) (n - 1 - prevI);
         }
+        return target;
+    }
+
+    private int[] computeHeights(ServerLevel level) {
+        int n = cx.length;
+        double[] target = targets(level, -1);
         // smooth: a wide moving average so the bed flows over the country instead of hugging every bump
         double[] sum = new double[n + 1];
         for (int i = 0; i < n; i++) sum[i + 1] = sum[i] + target[i];
@@ -306,12 +338,7 @@ public final class RailLine {
         y[0] = (int) Math.round(smooth[0]);
         boolean station = stationStart();
         int last = -GRADE;
-        if (station) {
-            // the station's level: the ground along its run out, so the lot and the line both sit on the land
-            double s = 0;
-            for (int i = 0; i < STATION_RUN; i += 4) s += target[i];
-            y[0] = (int) Math.round(s / ((STATION_RUN + 3) / 4));
-        }
+        if (station) y[0] = stationLevel(target);
         for (int i = 1; i < n; i++) {
             int want = (int) Math.round(smooth[i]);
             boolean flat = (i >= arcStart && i <= arcEnd + 2) || i >= n - PORTAL_LEN || i <= PORTAL_LEN
@@ -330,7 +357,8 @@ public final class RailLine {
             int[] up = joins.heights(level);
             int sx0 = joins.cx[0], sz0 = joins.cz[0], ldx = joins.dirX[0], ldz = joins.dirZ[0];
             int i0 = n;
-            for (int i = n - 1; i >= 0; i--) {
+            int keep = station ? STATION_RUN : -1;     // the station run keeps its level
+            for (int i = n - 1; i > keep; i--) {
                 int ox = cx[i] - sx0, oz = cz[i] - sz0;
                 if (Math.abs(ox * -ldz + oz * ldx) > 6) break;
                 y[i] = up[Math.max(0, Math.min(up.length - 1, ox * ldx + oz * ldz))];
@@ -340,7 +368,7 @@ public final class RailLine {
             if (i0 == n) i0 = n - 1;
             int b = y[i0];
             int lastB = i0;
-            for (int i = i0 - 1; i >= 0; i--) {
+            for (int i = i0 - 1; i > keep; i--) {
                 if (y[i] == b) break;
                 boolean flat = (i >= arcStart && i <= arcEnd + 2) || i >= n - PORTAL_LEN;
                 y[i] = b;
