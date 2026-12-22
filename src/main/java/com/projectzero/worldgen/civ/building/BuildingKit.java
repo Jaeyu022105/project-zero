@@ -286,6 +286,17 @@ public final class BuildingKit {
                 }
                 if (out != s) level.setBlock(p, out, flags);
             }
+            if (oldStyleLot) BuildWear.apply(this, intended);
+        }
+
+        /** One change by {@link BuildWear}, kept to this chunk piece. */
+        void weather(BlockPos p, BlockState state) {
+            setPlanned(p, state);
+        }
+
+        /** The world's block at a spot, or null outside this chunk piece. */
+        @Nullable BlockState outsideAt(BlockPos p) {
+            return clip == null || clip.isInside(p) ? level.getBlockState(p) : null;
         }
 
         /**

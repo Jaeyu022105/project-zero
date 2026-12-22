@@ -58,6 +58,13 @@ def plant_patch(name, entries, tries=48, spread=6):
             "placement": [{"type": "minecraft:block_predicate_filter",
                            "predicate": {"type": "minecraft:matching_blocks", "blocks": "minecraft:air"}}]}}})
 
+def layered_patch(name, tall, small, tries=48, radius=6, spacing=3):
+    """Spaced tall plants with small ones filling in around them (LayeredPatchFeature, DESIGN-DOCUMENT 34)."""
+    def provider(entries):
+        return {"type": "minecraft:weighted_state_provider", "entries": [{"weight": w, "data": st(b, **p)} for b, w, p in entries]}
+    configured(name, {"type": "projectzero:layered_patch", "config": {
+        "tall": provider(tall), "small": provider(small), "tries": tries, "radius": radius, "spacing": spacing}})
+
 def shrub(name, log, leaves, radius=2):
     configured(name, {"type": "minecraft:tree", "config": {
         "decorators": [], "force_dirt": False, "ignore_vines": True,
@@ -99,8 +106,10 @@ def build_features():
                             ("shrub_azalea", "minecraft:oak_log", "minecraft:azalea_leaves", "minecraft:oak_sapling")]:
         shrub(n, log, lv)
     # Undergrowth
-    plant_patch("undergrowth", [("minecraft:short_grass", 6, {}), ("minecraft:tall_grass", 2, {"half": "lower"}), ("minecraft:fern", 2, {})])
-    plant_patch("fern_carpet", [("minecraft:fern", 5, {}), ("minecraft:short_grass", 2, {})], tries=56)
+    layered_patch("undergrowth", [("minecraft:tall_grass", 3, {"half": "lower"}), ("minecraft:large_fern", 1, {"half": "lower"})],
+                  [("minecraft:short_grass", 6, {}), ("minecraft:fern", 2, {})])
+    layered_patch("fern_carpet", [("minecraft:large_fern", 1, {"half": "lower"})],
+                  [("minecraft:fern", 5, {}), ("minecraft:short_grass", 2, {})], tries=56)
     plant_patch("wildflowers", [("minecraft:dandelion", 3, {}), ("minecraft:poppy", 3, {}), ("minecraft:oxeye_daisy", 2, {}),
                                 ("minecraft:cornflower", 2, {}), ("minecraft:azure_bluet", 2, {}), ("minecraft:short_grass", 6, {})], tries=40, spread=4)
     plant_patch("dry_grass", [("minecraft:dead_bush", 2, {}), ("minecraft:short_grass", 5, {})], tries=24)
@@ -126,13 +135,13 @@ def place_library():
                    ("acacia", "minecraft:acacia_sapling"), ("dark_oak", "minecraft:oak_sapling"), ("azalea", "minecraft:oak_sapling")]:
         pv(f"shrub_{n}", f"shrub_{n}", count=3, extra=SAPLING_OK(sap))
         pv(f"shrub_{n}_sparse", f"shrub_{n}", rarity=3, extra=SAPLING_OK(sap))
-    pv("undergrowth", "undergrowth", count=2, heightmap="MOTION_BLOCKING")
-    pv("undergrowth_dense", "undergrowth", count=5, heightmap="MOTION_BLOCKING")
-    pv("fern_carpet", "fern_carpet", count=2, heightmap="MOTION_BLOCKING")
+    pv("undergrowth", "undergrowth", count=2, heightmap="MOTION_BLOCKING_NO_LEAVES")
+    pv("undergrowth_dense", "undergrowth", count=5, heightmap="MOTION_BLOCKING_NO_LEAVES")
+    pv("fern_carpet", "fern_carpet", count=2, heightmap="MOTION_BLOCKING_NO_LEAVES")
     pv("wildflowers", "wildflowers", rarity=2, heightmap="MOTION_BLOCKING")
     pv("wildflowers_dense", "wildflowers", count=2, heightmap="MOTION_BLOCKING")
     pv("dry_grass", "dry_grass", count=1, heightmap="MOTION_BLOCKING")
-    pv("moss_floor", "moss_floor", rarity=2, heightmap="MOTION_BLOCKING")
+    pv("moss_floor", "moss_floor", rarity=2, heightmap="MOTION_BLOCKING_NO_LEAVES")
     pv("snow_scrub", "snow_scrub", rarity=3, heightmap="MOTION_BLOCKING")
     return P
 

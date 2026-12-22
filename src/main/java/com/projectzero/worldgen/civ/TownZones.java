@@ -1,5 +1,6 @@
 package com.projectzero.worldgen.civ;
 
+import com.projectzero.worldgen.landmark.LandmarkStructure;
 import com.projectzero.worldgen.town.FrontierTownStructure;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -14,14 +15,16 @@ import net.minecraft.world.level.levelgen.structure.Structure;
  * Lets big worldgen features stay out of towns (DESIGN-DOCUMENT.md §16a). Giant elder trees, floating islands, sky
  * fragments and arches, and ancient gates are skipped when anything they would build could touch a town, instead
  * of being built and then cut up by the town or the tree cleanup (owner playtests 2026-12-13/14: a gate in a house,
- * elder tree leaf clouds and glow-berry vines floating over the village).
+ * elder tree leaf clouds and glow-berry vines floating over the village). Landmarks count too: a lake from the next
+ * chunk used to settle on a gorge bridge.
  */
 public final class TownZones {
     private TownZones() {}
 
     /**
-     * True when a feature reaching {@code reach} blocks sideways from {@code o} could touch a town: a town structure
-     * referenced by the chunks under it, a cached town plan (the spawn town is planned before its chunks generate),
+     * True when a feature reaching {@code reach} blocks sideways from {@code o} could touch a town or a landmark: a
+     * town or landmark structure referenced by the chunks under it,
+     * a cached town plan (the spawn town is planned before its chunks generate),
      * or a Tier 2-4 slice beyond vanilla's structure reach.
      */
     public static boolean touchesTown(FeaturePlaceContext<?> ctx, BlockPos o, int reach) {
@@ -36,7 +39,8 @@ public final class TownZones {
                         : level.getChunk(cx, cz, net.minecraft.world.level.chunk.status.ChunkStatus.STRUCTURE_REFERENCES, false);
                 if (chunk == null) continue;
                 for (Structure s : chunk.getAllReferences().keySet()) {
-                    if (s instanceof FrontierTownStructure || s instanceof CivilizationStructure) return true;
+                    if (s instanceof FrontierTownStructure || s instanceof CivilizationStructure
+                            || s instanceof LandmarkStructure) return true;
                 }
             }
         }
