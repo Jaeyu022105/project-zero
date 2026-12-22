@@ -74,11 +74,6 @@ public final class BicycleEvents {
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void onLivingFall(LivingFallEvent event) {
         LivingEntity e = event.getEntity();
-        if (e.getVehicle() instanceof BicycleEntity) {
-            event.setDamageMultiplier(0.0F);
-            event.setCanceled(true);
-            return;
-        }
         Long until = FALL_IMMUNE_UNTIL.get(e.getUUID());
         if (until != null) {
             if (e.level().getGameTime() <= until) {

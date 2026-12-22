@@ -2,6 +2,7 @@ package com.projectzero.worldgen.civ;
 
 import com.projectzero.city.FacingPropBlock;
 import com.projectzero.city.PromenadeLampPostBlock;
+import com.projectzero.registry.ModCity;
 import com.projectzero.registry.ModStreetscape;
 import com.projectzero.worldgen.civ.building.BuildingType;
 import net.minecraft.core.BlockPos;
@@ -69,6 +70,7 @@ public final class SkywalkPlanner {
             Set<Long> railPosSet,
             Set<Long> postColumns,
             List<LampSpot> lamps,
+            Set<Long> entrance,
             BoundingBox bounds
     ) {}
 
@@ -97,6 +99,24 @@ public final class SkywalkPlanner {
             int clearFrom = hasSlab ? deckY + 2 : deckY + 1;
             for (int y = clearFrom; y <= clearFrom + 4; y++) {
                 set(level, clip, x, y, z, air, flags);
+            }
+        }
+
+        // 1b. The plan's street height is sampled, the real one follows the ground, so they can differ by a block.
+        //     Raise whichever side is lower by a slab where the street meets the first step.
+        for (long key : walk.entrance()) {
+            int x = colX(key), z = colZ(key);
+            if (!inClipXZ(clip, x, z)) continue;
+            int deck = walk.steps().get(0).deckHalfY() + 2; // standing height in half blocks
+            int streetY = SettlementTerrainBuilder.findNaturalGroundY(level, x, z, walk.startStreet().getY());
+            boolean slabbed = level.getBlockState(new BlockPos(x, streetY + 1, z)).getBlock() instanceof SlabBlock;
+            int street = streetY * 2 + 2 + (slabbed ? 1 : 0);
+            for (int up = street; up < deck - 1; up++) {
+                int y = Math.floorDiv(up, 2);
+                BlockState step = (up & 1) == 0
+                        ? ModCity.PAVING_SLAB.get().defaultBlockState().setValue(SlabBlock.TYPE, SlabType.BOTTOM)
+                        : ModCity.PAVING_SLABS.get().defaultBlockState();
+                set(level, clip, x, y, z, step, flags);
             }
         }
 
@@ -386,6 +406,14 @@ public final class SkywalkPlanner {
                 if (!rectClear(lotBlocked, streetOrWater, minX, minZ, gw, gh,
                         lookoutX - LOOKOUT_HALF - 2, lookoutZ - LOOKOUT_HALF - 2,
                         lookoutX + LOOKOUT_HALF + 2, lookoutZ + LOOKOUT_HALF + 2)) { fLookout++; continue; }
+                // The walk may only touch the lookout at its own entrance; a route that winds past the deck would
+                // cut a step into its railing side.
+                boolean winds = false;
+                for (int i = 0; i < len - 3 && !winds; i++) {
+                    winds = Math.abs(path.get(i)[0] - lookoutX) <= LOOKOUT_HALF + 3
+                            && Math.abs(path.get(i)[1] - lookoutZ) <= LOOKOUT_HALF + 3;
+                }
+                if (winds) { fLookout++; continue; }
                 int lMinG = Integer.MAX_VALUE, lMaxG = Integer.MIN_VALUE;
                 for (int dz = -LOOKOUT_HALF; dz <= LOOKOUT_HALF; dz++) {
                     for (int dx = -LOOKOUT_HALF; dx <= LOOKOUT_HALF; dx++) {
@@ -519,17 +547,12 @@ public final class SkywalkPlanner {
                 hi[i] = g[i] * 2 + 10;
             }
         }
+        // The first step lies level with the street, and the last three level with the lookout, so a corner
+        // filled in at either end can never stand a whole block above what it joins.
         int startHalf = startStreetY * 2;
-        lo[0] = Math.max(lo[0], startHalf - 1);
-        hi[0] = Math.min(hi[0], startHalf + 1);
-        if (lo[0] > hi[0]) {
-            lo[0] = startHalf - 1;
-            hi[0] = startHalf + 1;
-        }
+        lo[0] = hi[0] = startHalf;
         int endHalf = lookoutY * 2;
-        lo[n - 1] = Math.max(lo[n - 1], endHalf - 1);
-        hi[n - 1] = Math.min(hi[n - 1], endHalf + 1);
-        if (lo[n - 1] > hi[n - 1]) return null;
+        for (int i = n - 3; i < n; i++) lo[i] = hi[i] = endHalf;
 
         for (int i = 1; i < n; i++) {
             lo[i] = Math.max(lo[i], lo[i - 1] - 1);
@@ -542,18 +565,13 @@ public final class SkywalkPlanner {
             if (lo[i] > hi[i]) return null;
         }
 
+        // lo/hi now hold exactly the heights both ends can be reached from, so following the target one half step at
+        // a time inside them always arrives.
         int[] out = new int[n];
-        out[0] = Math.max(lo[0], Math.min(hi[0], startHalf));
+        out[0] = startHalf;
         for (int i = 1; i < n; i++) {
-            int target = i == n - 1 ? endHalf : (g[i] * 2 + 4);
-            int clamped = Math.max(lo[i], Math.min(hi[i], target));
-            out[i] = Math.max(out[i - 1] - 1, Math.min(out[i - 1] + 1, clamped));
-        }
-        // Backward tighten so out[n-1] meets endHalf within 1 half-block.
-        out[n - 1] = Math.max(endHalf - 1, Math.min(endHalf + 1, out[n - 1]));
-        for (int i = n - 2; i >= 0; i--) {
-            if (out[i] < out[i + 1] - 1) out[i] = out[i + 1] - 1;
-            else if (out[i] > out[i + 1] + 1) out[i] = out[i + 1] + 1;
+            int target = Math.max(lo[i], Math.min(hi[i], g[i] * 2 + 4));
+            out[i] = Math.max(out[i - 1] - 1, Math.min(out[i - 1] + 1, target));
         }
         return out;
     }
@@ -574,6 +592,7 @@ public final class SkywalkPlanner {
                     && directionOf(path.get(i - 1)[0], path.get(i - 1)[1], p[0], p[1]) != d;
             if (corner) {
                 for (int dz = -1; dz <= 1; dz++) for (int dx = -1; dx <= 1; dx++) {
+                    if (isStartTile(plan.tileAt(p[0] + dx, p[1] + dz))) continue; // the street keeps its own paving
                     deckHalfMap.putIfAbsent(colKey(p[0] + dx, p[1] + dz), halfs[i]);
                 }
             } else {
@@ -640,7 +659,7 @@ public final class SkywalkPlanner {
             for (Direction d : Direction.Plane.HORIZONTAL) {
                 int nx = x + d.getStepX(), nz = z + d.getStepZ();
                 long nk = colKey(nx, nz);
-                if (deckHalfMap.containsKey(nk) || entranceOpen.contains(nk)) continue;
+                if (deckHalfMap.containsKey(nk) || entranceOpen.contains(nk) || isStartTile(plan.tileAt(nx, nz))) continue;
                 curbYMap.putIfAbsent(nk, deckY);
             }
         }
@@ -691,7 +710,7 @@ public final class SkywalkPlanner {
         BoundingBox bounds = new BoundingBox(bMinX, bMinY, bMinZ, bMaxX, bMaxY, bMaxZ);
         return new Walk(List.copyOf(steps), startStreet, lookoutX, lookoutY, lookoutZ, entryDir,
                 Map.copyOf(deckHalfMap), Map.copyOf(curbYMap), Set.copyOf(railPosSet),
-                Set.copyOf(postColumns), List.copyOf(lamps), bounds);
+                Set.copyOf(postColumns), List.copyOf(lamps), Set.copyOf(entranceOpen), bounds);
     }
 
     private static void lamp(LevelAccessor level, @Nullable BoundingBox clip, int x, int y, int z, int flags) {

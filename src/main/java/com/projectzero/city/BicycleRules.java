@@ -33,12 +33,21 @@ public final class BicycleRules {
     public static final float MAX_STEER_DEG = 28.0F;
     public static final float STEER_RATE_DEG = 5.5F;
     public static final float STEER_RETURN_RATE = 4.0F;
-    public static final float TURN_RATE_SCALE = 0.16F;
-    public static final float MAX_LEAN_DEG = 18.0F;
+    public static final float TURN_RATE_SCALE = 0.5F;
+    public static final float MAX_LEAN_DEG = 16.0F;
     public static final float LEAN_LERP = 0.22F;
 
     /** Wheel radius (in blocks) used to convert travel distance into wheel-turn radians. */
     public static final float WHEEL_RADIUS = 0.35F;
+
+    /** Wheel turns for one turn of the pedals. */
+    public static final float GEAR = 2.2F;
+
+    /** Where the rider sits: the vehicle attachment point (0.6 above the feet), and how far behind the middle. */
+    public static final double SEAT_HEIGHT = 0.757;
+    public static final double SADDLE_BACK = 0.22;
+    /** How far a rider can look to either side of the way the bicycle goes. */
+    public static final float MAX_LOOK_ASIDE = 100.0F;
 
     /** Climbs 0.5-block slabs and gentle slopes without stopping; stops against a 1.0 full block. */
     public static final float STEP_HEIGHT = 0.55F;

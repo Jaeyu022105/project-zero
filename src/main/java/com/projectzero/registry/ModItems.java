@@ -462,7 +462,7 @@ public final class ModItems {
             () -> new BlockItem(ModBlocks.LOCO_WHEEL.get(), new Item.Properties()));
     public static final RegistryObject<Item> TRAIN_SLIDING_DOOR = ITEMS.register("train_sliding_door",
             () -> new net.minecraft.world.item.DoubleHighBlockItem(ModBlocks.TRAIN_SLIDING_DOOR.get(), new Item.Properties()));
-    /** Rideable bicycle item (§34h); places and picks up a BicycleEntity. TODO(claude-art): icon art. */
+    /** Rideable bicycle item (§34h); places and picks up a BicycleEntity. */
     public static final RegistryObject<Item> BICYCLE = ITEMS.register("bicycle",
             () -> new com.projectzero.city.BicycleItem(new Item.Properties().stacksTo(1)));
 

@@ -252,6 +252,20 @@ public final class SettlementTerrainBuilder {
         fillUnder(level, clip, wx, y, wz, Blocks.DIRT.defaultBlockState(), flags);
         clearRoadHeadroom(level, clip, wx, y, wz, 4, flags);
 
+        // A modern city's approach road climbs in half steps too, so its bicycles never meet a kerb of a whole block.
+        if (approachFade && plan.modern && plan.tier >= 3) {
+            for (Direction dir : Direction.Plane.HORIZONTAL) {
+                int nx = wx + dir.getStepX(), nz = wz + dir.getStepZ();
+                byte nt = plan.tileAt(nx, nz);
+                if (nt != SettlementPlan.TILE_APPROACH_ROAD && nt != SettlementPlan.TILE_MAIN_ROAD && nt != SettlementPlan.TILE_LANE) continue;
+                if (findNaturalGroundY(level, nx, nz, plan.heightAt(nx, nz)) == y + 1) {
+                    set(level, clip, wx, y + 1, wz, pal.slabStepBlock().defaultBlockState()
+                            .setValue(SlabBlock.TYPE, SlabType.BOTTOM), flags);
+                    break;
+                }
+            }
+        }
+
         // Place gentle cobble/stone stair step when adjacent road tile climbs by 1 block
         if (!approachFade) {
             Direction[] dirs = {Direction.NORTH, Direction.SOUTH, Direction.EAST, Direction.WEST};

@@ -169,7 +169,7 @@ public final class ClientModEvents {
         event.registerEntityRenderer(ModEntities.SKYRIDGE_COLOSSUS.get(), com.projectzero.client.mob.SkyridgeColossusRenderer::new);
         event.registerEntityRenderer(ModEntities.BRIARHOLD.get(), com.projectzero.client.mob.BriarholdRenderer::new);
         event.registerEntityRenderer(ModEntities.PROVING_SHADE.get(), com.projectzero.client.mob.ProvingShadeRenderer::new);
-        event.registerEntityRenderer(ModEntities.BICYCLE.get(), com.projectzero.client.city.BicyclePlaceholderRenderer::new);
+        event.registerEntityRenderer(ModEntities.BICYCLE.get(), com.projectzero.client.city.BicycleRenderer::new);
         // Sea wave and Mire Hydra renderers: client/wave/WaveClient (small sea life) and client/sea/SeaGiantClient.
         event.registerBlockEntityRenderer(ModBlockEntities.GATE_PORTAL.get(), GateRiftRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.BOUNTY_BOARD.get(), BountyBoardRenderer::new);

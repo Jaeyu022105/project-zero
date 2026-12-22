@@ -302,7 +302,7 @@ public final class CityDump {
             }
         }
         if (starts.isEmpty()) return false;
-        double startY = starts.get(starts.size() - 1);
+        double startY = starts.stream().min(Comparator.comparingDouble(h -> Math.abs(h - sHintY))).orElseThrow();
         record Node(int x, int z, int halfY) {}
         ArrayDeque<Node> q = new ArrayDeque<>();
         Set<Node> seen = new HashSet<>();
@@ -343,7 +343,8 @@ public final class CityDump {
         int r = SettlementPlan.crystalSettingRadius(plan.tier) + 2;
         for (int[] off : new int[][]{{0, r}, {r, 0}, {0, -r}, {-r, 0}, {r, r}, {-r, r}, {r, -r}, {-r, -r}}) {
             int x = sx + off[0], z = sz + off[1];
-            if (plan.tileAt(x, z) == SettlementPlan.TILE_SQUARE && !standHeights(x, z, sy + 1.0).isEmpty()) {
+            if (plan.tileAt(x, z) == SettlementPlan.TILE_SQUARE
+                    && standHeights(x, z, sy + 1.0).stream().anyMatch(h -> Math.abs(h - sy - 1.0) <= 1.0)) {
                 return new BlockPos(x, sy, z);
             }
         }
@@ -395,6 +396,25 @@ public final class CityDump {
         return toPavilion && toStreet && waterBlocks > 0 && leaks == 0 && lotusPads > 0 && lamps >= 4;
     }
 
+    /** Prints tiles and standing heights round the reached column nearest a goal, to find the step that broke a walk. */
+    static void printFrontier(SettlementPlan plan, Set<Long> reached, int gx, int gz, int gy) {
+        int bx = 0, bz = 0; double best = Double.MAX_VALUE;
+        for (long k : reached) {
+            double d = Math.hypot(BlockPos.getX(k) - gx, BlockPos.getZ(k) - gz);
+            if (d < best) { best = d; bx = BlockPos.getX(k); bz = BlockPos.getZ(k); }
+        }
+        System.err.println("  frontier " + bx + "," + bz + " goal " + gx + "," + gy + "," + gz);
+        for (int z = bz - 5; z <= bz + 5; z++) {
+            StringBuilder sb = new StringBuilder("  ");
+            for (int x = bx - 6; x <= bx + 6; x++) {
+                List<Double> h = standHeights(x, z, plan.heightAt(x, z) + 1.0);
+                sb.append(String.format("%s%2d:%-6s", reached.contains(BlockPos.asLong(x, 0, z)) ? "*" : " ",
+                        plan.tileAt(x, z), h.isEmpty() ? "-" : String.valueOf(h.get(h.size() - 1))));
+            }
+            System.err.println(sb);
+        }
+    }
+
     static boolean checkSkywalkWalk(SettlementPlan plan, BlockPos swStart, BlockPos lookout) {
         BlockPos sq = squareOpenPos(plan);
         int radius = plan.plannedRadius + 80;
@@ -424,6 +444,9 @@ public final class CityDump {
                 + " sq->start=" + sqToStart + " start->lookout=" + startToLookout
                 + " lookout->start=" + lookoutToStart + " lookout->sq=" + toSq
                 + " (sq->lookout=" + toLookout + ", railOverAir=" + railOverAir + ")");
+        if (!sqToStart) printFrontier(plan, fromSq, swStart.getX(), swStart.getZ(), swStart.getY());
+        if (!startToLookout) printFrontier(plan, fromStart, lookout.getX(), lookout.getZ(), lookout.getY());
+        if (!lookoutToStart) printFrontier(plan, fromLookout, swStart.getX(), swStart.getZ(), swStart.getY());
         if (!startToLookout || !lookoutToStart) {
             Set<Long> src = !startToLookout ? fromStart : fromLookout;
             int tx = !startToLookout ? lookout.getX() : swStart.getX();
@@ -519,7 +542,7 @@ public final class CityDump {
         }
         Set<Long> cols = new HashSet<>();
         if (starts.isEmpty()) return cols;
-        double startY = starts.get(starts.size() - 1);
+        double startY = starts.stream().min(Comparator.comparingDouble(h -> Math.abs(h - sHintY))).orElseThrow();
         record Node(int x, int z, int halfY) {}
         ArrayDeque<Node> q = new ArrayDeque<>();
         Set<Node> seen = new HashSet<>();

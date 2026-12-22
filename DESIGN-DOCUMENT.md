@@ -2356,7 +2356,7 @@ Big builds go to Gemini as prompts; Claude does the 3D models, textures and anim
 
 ---
 
-## 34. City structure and streetscape for modern Tier 3 and 4 cities (second continent, §36b) (owner reference clips 2026-12-22) **[In progress: code complete for §34a–h including terraced districts, ridge skywalk, walkable lotus park, and bicycle; vending screen & in-game checks remain]**
+## 34. City structure and streetscape for modern Tier 3 and 4 cities (second continent, §36b) (owner reference clips 2026-12-22) **[Built: §34a–h; seen in the game client in the cloud 2026-12-22, waiting for the owner's playtest]**
 
 > Since 2026-12-22 each continent has its own theme and the modern look belongs to the second continent: see §36.
 
@@ -2406,16 +2406,19 @@ Where a second-continent modern Tier 3-4 city (City or Metropolis, §36b; `plan.
 
 ### 34f. The skywalk **[Built, offline-verified; in-game check pending]**
 
-`SkywalkPlanner` (second-continent modern Tier 3–4 cities only, `plan.modern && plan.tier >= 3`, §36b) routes a deterministic 60–160 block boardwalk from the edge of the built area (street or footpath, never the square) along a clear ridge ≥ 12 blocks above the square within `plannedRadius + 40`, avoiding all lots, airports, stations, rail corridors, streets and water. Three-wide deck with half-block slabs 1–5 blocks above ground, solid curb planks under railings, dual side posts every 4 blocks, 4-high promenade lamps with lanterns every 12 on outer brackets, and a 7×7 railed lookout with two seats facing the square. Whole natural trees in the way are cleared via `SettlementPlan.fullBounds()` and `SettlementVegetationGuard`. Verified offline on Continent 2 Tier 3 (`-Dridge=true`, seeds 2, 5, 6, 9 passed bidirectional `square <-> lookout` no-jump walks, 0 floating rails; non-ridge seed 5 produced none).
+`SkywalkPlanner` (second-continent modern Tier 3–4 cities only, `plan.modern && plan.tier >= 3`, §36b) routes a deterministic 60–160 block boardwalk from the edge of the built area (street or footpath, never the square) along a clear ridge ≥ 12 blocks above the square within `plannedRadius + 40`, avoiding all lots, airports, stations, rail corridors, streets and water. Three-wide deck with half-block slabs 1–5 blocks above ground, solid curb planks under railings, dual side posts every 4 blocks, 4-high promenade lamps with lanterns every 12 on outer brackets, and a 7×7 railed lookout with two seats facing the square. Whole natural trees in the way are cleared via `SettlementPlan.fullBounds()` and `SettlementVegetationGuard`. The first step is level with the street and the last three with the lookout, the route never winds past the lookout, and no deck covers a street. Where the real street lies lower than the plan sampled it, a slab closes the step. Approach roads of modern Tier 3–4 cities climb in half steps too. Walk check on Continent 2 Tier 3 with `-Dridge=true`: all of seeds 1–10 pass from the square to the lookout and back without a jump (Gemini's first version passed 4 of 10).
 
 ### 34g. Lotus park **[Built, offline-verified; in-game check pending]**
 
 One planned lot in second-continent modern Tier 3–4 cities only (`tier.modern() && tierNum >= 3`, §36b) uses a watertight stone pond (`y=-2..-1` bed, `y=0` rim all round, open boardwalk crossing), half-step `BOARDWALK_SLAB` rise from the paved loop path, guarded 3-wide boardwalk and 7×7 jade-roof pavilion with hand-wired railings, two leisure perches plus two café chairs on the loop path, four 4-high promenade lamps with lanterns, four bank trees outside the pond, and `ModNature.LOTUS_PAD` / `ModNature.FLOWERING_LOTUS`. Verified offline on Continent 2 Tier 3 seeds 5, 9, 13 (bidirectional `street <-> pavilion` no-jump walk, 161 water blocks, 0 leaks).
 
-### 34h. Bicycle **[In progress: code complete, in-game check pending]**
+### 34h. Bicycle **[Built, ridden in the game client in the cloud 2026-12-22, waiting for the owner's playtest]**
 
-- **Bicycle:** a rideable, faster than walking and slower than a horse. Best on paved streets and boardwalks, slow on grass. Never used in combat: a hit knocks the rider off.
-- **Built as:** `BicycleRules`, `BicycleEntity`, `BicycleItem`, `BicycleEvents`, `BicycleInputPacket`, `BicyclePlaceholderRenderer` (`TODO(claude-art)` model & item icon), recipe from iron, leather and string. Works in every dimension; not placed in towns. Speed: sprint ×1.6 on `ModCity` paving/asphalt/boardwalk, ×1.0 on grass/dirt, ×0.6 on sand/snow; climbs half steps and slopes, stops at full blocks, coasts, no turning on the spot, no attacking/casting while riding, any hit dismounts with no fall damage. Synced channels: `wheelTurn`, `steerAngle`, `lean`, `pedalling`.
+- **What it is:** a Japanese town bicycle: sea-green step-through frame, wire basket, cream mudguards, covered chain, rack, bell and a stand that folds away when you get on. Faster than walking, slower than a horse. Crafted from iron, leather and string; works in every dimension; not placed in towns. Use to ride, sneak and use to pick up.
+- **Riding:** sprint speed ×1.6 on city paving, asphalt and boardwalk, ×1.0 elsewhere, ×0.6 on sand and snow (measured in game: 9.0, 5.5 and 3.4 blocks a second). Climbs half steps, stops at a whole block, coasts, does not turn on the spot, leans into bends. Numbers are in `BicycleRules`.
+- **Never used in combat:** no hitting, digging, casting or shooting while riding. Any hit puts the rider off without fall damage. Riding off a cliff still hurts.
+- **How it moves:** the rider's own game moves it and the server follows, as with a boat; other players see it glide. Wheels and pedals turn by the distance really covered. Steering, lean and pedalling are synced.
+- **How it looks:** `client/city/BicycleMesh` holds the shape (tubes between two points, so any angle), `tools/textures/bicycle.py` draws the sheet and the item model. The item shows the same model. `BicycleRiderPose` keeps the rider's feet on the pedals and hands on the grips by bending knees and elbows.
 - Vending machines are built; see §37c.
 
 ## 35. Finish in layers: nature dressing, worn buildings and the gorge (owner reference 2026-12-22) **[Built 2026-12-22, compiled and checked on a headless server; not yet seen in a game client]**

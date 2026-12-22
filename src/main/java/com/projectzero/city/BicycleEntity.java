@@ -24,22 +24,11 @@ import org.jetbrains.annotations.Nullable;
 /**
  * Rideable single-seat bicycle that works in every dimension (DESIGN-DOCUMENT §34h).
  *
- * <p><b>TODO(claude-art) — model part names &amp; synced animation channels:</b>
- * <ul>
- *   <li>{@code frame} — main diamond frame (root, pitches/rolls with {@code lean}).</li>
- *   <li>{@code fork} — front fork (steers on Y axis by {@link #getSteerAngle(float)} degrees, {@code -28..+28}).</li>
- *   <li>{@code handlebars} — child of {@code fork}, turns with {@code steerAngle}.</li>
- *   <li>{@code front_wheel} — spins on X axis by {@link #getWheelTurn(float)} radians (inside {@code fork}).</li>
- *   <li>{@code rear_wheel} — spins on X axis by {@link #getWheelTurn(float)} radians.</li>
- *   <li>{@code crank} — bottom-bracket crank arms; rotates while {@link #isPedalling()} is true.</li>
- *   <li>{@code left_pedal}, {@code right_pedal} — counter-rotated children of {@code crank}.</li>
- *   <li>{@code seat} — rider saddle resting point.</li>
- * </ul>
- * Lean ({@link #getLean(float)} degrees, {@code -18..+18}) rolls the whole body on the Z axis when turning.
+ * <p>The rider's own game moves the bicycle, as with a boat, and the server follows it; everyone else sees it glide
+ * to the synced position. Wheels and pedals turn by the distance really covered, so they match the ground on every
+ * screen. Steering, lean and pedalling are synced. Drawn by {@code client/city/BicycleRenderer}.
  */
 public class BicycleEntity extends Entity {
-    private static final EntityDataAccessor<Float> DATA_WHEEL_TURN =
-            SynchedEntityData.defineId(BicycleEntity.class, EntityDataSerializers.FLOAT);
     private static final EntityDataAccessor<Float> DATA_STEER_ANGLE =
             SynchedEntityData.defineId(BicycleEntity.class, EntityDataSerializers.FLOAT);
     private static final EntityDataAccessor<Float> DATA_LEAN =
@@ -51,13 +40,20 @@ public class BicycleEntity extends Entity {
     private float throttleInput = 0.0F;
     private float steerInput = 0.0F;
     private float wheelTurn = 0.0F;
+    private float crankTurn = 0.0F;
     private float steerAngle = 0.0F;
     private float lean = 0.0F;
     private boolean pedalling = false;
 
     private float prevWheelTurn = 0.0F;
+    private float prevCrankTurn = 0.0F;
     private float prevSteerAngle = 0.0F;
     private float prevLean = 0.0F;
+
+    /** Where the last tick ended, to measure how far the wheels rolled whoever moved the bicycle. */
+    private double lastX = Double.NaN, lastZ;
+    private int lerpSteps;
+    private double lerpX, lerpY, lerpZ, lerpYRot;
 
     public BicycleEntity(EntityType<? extends BicycleEntity> type, Level level) {
         super(type, level);
@@ -66,7 +62,6 @@ public class BicycleEntity extends Entity {
 
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
-        builder.define(DATA_WHEEL_TURN, 0.0F);
         builder.define(DATA_STEER_ANGLE, 0.0F);
         builder.define(DATA_LEAN, 0.0F);
         builder.define(DATA_PEDALLING, false);
@@ -103,9 +98,61 @@ public class BicycleEntity extends Entity {
         return first instanceof LivingEntity living ? living : null;
     }
 
+    /** The rider's hips rest on the saddle, a little behind the middle. */
     @Override
     public Vec3 getPassengerRidingPosition(Entity passenger) {
-        return this.position().add(0.0, 0.62, 0.0);
+        return this.position().add(Vec3.directionFromRotation(0.0F, this.getYRot()).scale(-BicycleRules.SADDLE_BACK))
+                .add(0.0, BicycleRules.SEAT_HEIGHT, 0.0);
+    }
+
+    @Override
+    public void onPassengerTurned(Entity passenger) {
+        clampRider(passenger);
+    }
+
+    @Override
+    protected void positionRider(Entity passenger, MoveFunction move) {
+        super.positionRider(passenger, move);
+        clampRider(passenger);
+    }
+
+    /** The rider's body faces the way the bicycle goes; the head may look round. */
+    private void clampRider(Entity rider) {
+        rider.setYBodyRot(this.getYRot());
+        float delta = Mth.wrapDegrees(rider.getYRot() - this.getYRot());
+        float clamped = Mth.clamp(delta, -BicycleRules.MAX_LOOK_ASIDE, BicycleRules.MAX_LOOK_ASIDE);
+        rider.yRotO += clamped - delta;
+        rider.setYRot(rider.getYRot() + clamped - delta);
+        rider.setYHeadRot(rider.getYRot());
+    }
+
+    @Override
+    public void lerpTo(double x, double y, double z, float yRot, float xRot, int steps) {
+        this.lerpX = x;
+        this.lerpY = y;
+        this.lerpZ = z;
+        this.lerpYRot = yRot;
+        this.lerpSteps = 10;
+    }
+
+    @Override
+    public double lerpTargetX() {
+        return lerpSteps > 0 ? lerpX : getX();
+    }
+
+    @Override
+    public double lerpTargetY() {
+        return lerpSteps > 0 ? lerpY : getY();
+    }
+
+    @Override
+    public double lerpTargetZ() {
+        return lerpSteps > 0 ? lerpZ : getZ();
+    }
+
+    @Override
+    public float lerpTargetYRot() {
+        return lerpSteps > 0 ? (float) lerpYRot : getYRot();
     }
 
     /** Called server-side (from {@code BicycleInputPacket}) and locally on client for responsiveness. */
@@ -114,16 +161,24 @@ public class BicycleEntity extends Entity {
         this.steerInput = Mth.clamp(steer, -1.0F, 1.0F);
     }
 
+    /** Radians the wheels have rolled, forward positive. */
     public float getWheelTurn(float partialTick) {
-        return Mth.lerp(partialTick, prevWheelTurn, entityData.get(DATA_WHEEL_TURN));
+        return Mth.lerp(partialTick, prevWheelTurn, wheelTurn);
     }
 
+    /** Radians the pedals have turned; they stand still while coasting. */
+    public float getCrankTurn(float partialTick) {
+        return Mth.lerp(partialTick, prevCrankTurn, crankTurn);
+    }
+
+    /** Degrees the handlebars are turned, left positive. */
     public float getSteerAngle(float partialTick) {
-        return Mth.lerp(partialTick, prevSteerAngle, entityData.get(DATA_STEER_ANGLE));
+        return Mth.lerp(partialTick, prevSteerAngle, steerAngle);
     }
 
+    /** Degrees the whole bicycle leans, right positive. */
     public float getLean(float partialTick) {
-        return Mth.lerp(partialTick, prevLean, entityData.get(DATA_LEAN));
+        return Mth.lerp(partialTick, prevLean, lean);
     }
 
     public boolean isPedalling() {
@@ -137,95 +192,111 @@ public class BicycleEntity extends Entity {
     @Override
     public void tick() {
         super.tick();
-        prevWheelTurn = entityData.get(DATA_WHEEL_TURN);
-        prevSteerAngle = entityData.get(DATA_STEER_ANGLE);
-        prevLean = entityData.get(DATA_LEAN);
+        prevWheelTurn = wheelTurn;
+        prevCrankTurn = crankTurn;
+        prevSteerAngle = steerAngle;
+        prevLean = lean;
 
         boolean hasRider = getControllingPassenger() instanceof Player;
         if (!hasRider) {
             throttleInput = 0.0F;
             steerInput = 0.0F;
         }
+        // The rider's own game moves a ridden bicycle, the server an empty one; moving it in both places would make
+        // them pull against each other.
+        boolean mover = this.isControlledByLocalInstance();
+        if (mover) {
+            lerpSteps = 0;
+            this.syncPacketPositionCodec(this.getX(), this.getY(), this.getZ());
+            drive(hasRider);
+        } else if (lerpSteps > 0) {
+            this.lerpPositionAndRotationStep(lerpSteps, lerpX, lerpY, lerpZ, lerpYRot, this.getXRot());
+            lerpSteps--;
+        }
+        double rolled = roll();
 
-        if (!this.level().isClientSide() || this.isControlledByLocalInstance()) {
-            double surfaceMult = surfaceMultiplierUnder();
-            double maxForward = BicycleRules.SPRINT_SPEED_BPT * surfaceMult;
-            double maxReverse = maxForward * BicycleRules.REVERSE_MULT;
+        if (!mover && !this.level().isClientSide()) {
+            forwardSpeed = rolled; // so an abandoned bicycle rolls on at the speed it had
+            steer();
+        }
+        if (this.level().isClientSide() && !mover) {
+            steerAngle = Mth.lerp(0.5F, steerAngle, entityData.get(DATA_STEER_ANGLE));
+            lean = Mth.lerp(0.5F, lean, entityData.get(DATA_LEAN));
+            pedalling = entityData.get(DATA_PEDALLING);
+        } else {
+            pedalling = hasRider && throttleInput > 0.05F;
+        }
+        if (!this.level().isClientSide()) {
+            entityData.set(DATA_STEER_ANGLE, steerAngle);
+            entityData.set(DATA_LEAN, lean);
+            entityData.set(DATA_PEDALLING, pedalling);
+        }
+        if (pedalling && rolled > 0.0) crankTurn += (float) (rolled / BicycleRules.WHEEL_RADIUS / BicycleRules.GEAR);
+    }
 
-            if (hasRider && throttleInput > 0.05F) {
-                double target = maxForward * throttleInput;
-                if (forwardSpeed < target) {
-                    forwardSpeed = Math.min(target, forwardSpeed + BicycleRules.ACCEL);
-                } else {
-                    forwardSpeed *= BicycleRules.COAST_DRAG;
-                }
-            } else if (hasRider && throttleInput < -0.05F) {
-                if (forwardSpeed > 0.02) {
-                    forwardSpeed *= BicycleRules.BRAKE_DRAG;
-                } else {
-                    double target = -maxReverse * Math.abs(throttleInput);
-                    forwardSpeed = Math.max(target, forwardSpeed - BicycleRules.ACCEL * 0.6);
-                }
+    /** One tick of riding or coasting. */
+    private void drive(boolean hasRider) {
+        double maxForward = BicycleRules.SPRINT_SPEED_BPT * surfaceMultiplierUnder();
+        if (hasRider && throttleInput > 0.05F) {
+            double target = maxForward * throttleInput;
+            if (forwardSpeed < target) forwardSpeed = Math.min(target, forwardSpeed + BicycleRules.ACCEL);
+            else forwardSpeed = Math.max(target, forwardSpeed * BicycleRules.COAST_DRAG);
+        } else if (hasRider && throttleInput < -0.05F) {
+            if (forwardSpeed > 0.02) {
+                forwardSpeed *= BicycleRules.BRAKE_DRAG;
             } else {
-                // Coast gently when letting go.
-                forwardSpeed *= BicycleRules.COAST_DRAG;
-                if (Math.abs(forwardSpeed) < BicycleRules.STOP_EPS) forwardSpeed = 0.0;
+                double target = -maxForward * BicycleRules.REVERSE_MULT * Math.abs(throttleInput);
+                forwardSpeed = Math.max(target, forwardSpeed - BicycleRules.ACCEL * 0.6);
             }
+        } else {
+            forwardSpeed *= BicycleRules.COAST_DRAG;
+            if (Math.abs(forwardSpeed) < BicycleRules.STOP_EPS) forwardSpeed = 0.0;
+        }
 
-            // Smooth steering angle toward input (positive leftImpulse steers left = negative yaw delta).
-            float targetSteer = steerInput * BicycleRules.MAX_STEER_DEG;
-            float rate = Math.abs(steerInput) > 0.05F ? BicycleRules.STEER_RATE_DEG : BicycleRules.STEER_RETURN_RATE;
-            steerAngle = approach(steerAngle, targetSteer, rate);
-
-            // Does NOT turn on the spot: yaw only changes while rolling.
-            float targetLean = 0.0F;
-            if (Math.abs(forwardSpeed) >= BicycleRules.MIN_SPEED_FOR_TURN) {
-                float speedSign = forwardSpeed >= 0.0 ? 1.0F : -1.0F;
-                float turnDelta = -steerAngle * (float) Math.abs(forwardSpeed) * BicycleRules.TURN_RATE_SCALE * speedSign;
-                this.setYRot(this.getYRot() + turnDelta);
-                this.yRotO = this.getYRot() - turnDelta;
-                targetLean = Mth.clamp(-steerAngle * (float) (Math.abs(forwardSpeed) / BicycleRules.SPRINT_SPEED_BPT) * 0.65F,
-                        -BicycleRules.MAX_LEAN_DEG, BicycleRules.MAX_LEAN_DEG);
-            }
-            lean = Mth.lerp(BicycleRules.LEAN_LERP, lean, targetLean);
-
-            double vy = this.getDeltaMovement().y;
-            if (!this.onGround()) {
-                vy = Math.max(-BicycleRules.MAX_FALL_SPEED, vy - BicycleRules.GRAVITY);
-            } else if (vy < 0.0) {
-                vy = 0.0;
-            }
-
-            float rad = this.getYRot() * Mth.DEG_TO_RAD;
-            double vx = -Math.sin(rad) * forwardSpeed;
-            double vz = Math.cos(rad) * forwardSpeed;
-            this.setDeltaMovement(vx, vy, vz);
-            double prevX = this.getX(), prevZ = this.getZ();
-            this.move(MoverType.SELF, this.getDeltaMovement());
-
-            // Hit a full 1-block wall/step: stop cleanly.
-            if (this.horizontalCollision) {
-                forwardSpeed = 0.0;
-            }
-
-            double moved = Math.hypot(this.getX() - prevX, this.getZ() - prevZ);
-            if (moved > 0.0001) {
-                float sign = forwardSpeed >= 0.0 ? 1.0F : -1.0F;
-                wheelTurn = Mth.wrapDegrees((wheelTurn + (float) (moved / BicycleRules.WHEEL_RADIUS) * sign) * Mth.RAD_TO_DEG) * Mth.DEG_TO_RAD;
-            }
-            pedalling = hasRider && throttleInput > 0.05F && Math.abs(forwardSpeed) > 0.01;
-
-            if (!this.level().isClientSide()) {
-                entityData.set(DATA_WHEEL_TURN, wheelTurn);
-                entityData.set(DATA_STEER_ANGLE, steerAngle);
-                entityData.set(DATA_LEAN, lean);
-                entityData.set(DATA_PEDALLING, pedalling);
+        steer();
+        // It only turns while it rolls, never on the spot.
+        if (Math.abs(forwardSpeed) >= BicycleRules.MIN_SPEED_FOR_TURN) {
+            float turn = -steerAngle * (float) forwardSpeed * BicycleRules.TURN_RATE_SCALE;
+            this.setYRot(this.getYRot() + turn);
+            for (Entity rider : this.getPassengers()) {
+                rider.setYRot(rider.getYRot() + turn);
+                rider.setYHeadRot(rider.getYHeadRot() + turn);
             }
         }
-        // Keep rider body loosely aligned with the bike frame.
-        if (getControllingPassenger() instanceof Player rider) {
-            rider.setYBodyRot(this.getYRot());
+
+        double vy = Math.max(-BicycleRules.MAX_FALL_SPEED,
+                (this.onGround() ? 0.0 : this.getDeltaMovement().y) - BicycleRules.GRAVITY);
+        float rad = this.getYRot() * Mth.DEG_TO_RAD;
+        double fromX = this.getX(), fromZ = this.getZ();
+        this.setDeltaMovement(-Math.sin(rad) * forwardSpeed, vy, Math.cos(rad) * forwardSpeed);
+        this.move(MoverType.SELF, this.getDeltaMovement());
+        // Against a whole block it stops; along a wall it only loses what it scraped off.
+        if (this.horizontalCollision) {
+            double along = -Math.sin(rad) * (this.getX() - fromX) + Math.cos(rad) * (this.getZ() - fromZ);
+            forwardSpeed = Math.abs(along) < Math.abs(forwardSpeed) * 0.5 ? 0.0 : along;
         }
+    }
+
+    /** Handlebars follow the keys, and the bicycle leans into the bend the faster it goes. */
+    private void steer() {
+        float rate = Math.abs(steerInput) > 0.05F ? BicycleRules.STEER_RATE_DEG : BicycleRules.STEER_RETURN_RATE;
+        // At speed a rider leans more than they steer.
+        float quick = (float) Math.min(1.0, Math.abs(forwardSpeed) / (BicycleRules.SPRINT_SPEED_BPT * BicycleRules.PAVED_MULT));
+        steerAngle = approach(steerAngle, steerInput * BicycleRules.MAX_STEER_DEG * (1.0F - 0.45F * quick), rate);
+        float into = -steerAngle / (BicycleRules.MAX_STEER_DEG * (1.0F - 0.45F * quick)) * quick * BicycleRules.MAX_LEAN_DEG;
+        lean = Mth.lerp(BicycleRules.LEAN_LERP, lean, Mth.clamp(into, -BicycleRules.MAX_LEAN_DEG, BicycleRules.MAX_LEAN_DEG));
+    }
+
+    /** Turns the wheels by the way covered since the last tick; returns that distance, backwards negative. */
+    private double roll() {
+        double dx = Double.isNaN(lastX) ? 0.0 : this.getX() - lastX, dz = Double.isNaN(lastX) ? 0.0 : this.getZ() - lastZ;
+        lastX = this.getX();
+        lastZ = this.getZ();
+        float rad = this.getYRot() * Mth.DEG_TO_RAD;
+        double along = -Math.sin(rad) * dx + Math.cos(rad) * dz;
+        if (Math.abs(along) > 4.0) return 0.0; // teleported
+        wheelTurn += (float) (along / BicycleRules.WHEEL_RADIUS);
+        return along;
     }
 
     private double surfaceMultiplierUnder() {
@@ -280,16 +351,13 @@ public class BicycleEntity extends Entity {
     @Override
     protected void readAdditionalSaveData(CompoundTag tag) {
         forwardSpeed = tag.getDouble("Speed");
-        wheelTurn = tag.getFloat("WheelTurn");
         steerAngle = tag.getFloat("SteerAngle");
-        entityData.set(DATA_WHEEL_TURN, wheelTurn);
         entityData.set(DATA_STEER_ANGLE, steerAngle);
     }
 
     @Override
     protected void addAdditionalSaveData(CompoundTag tag) {
         tag.putDouble("Speed", forwardSpeed);
-        tag.putFloat("WheelTurn", wheelTurn);
         tag.putFloat("SteerAngle", steerAngle);
     }
 

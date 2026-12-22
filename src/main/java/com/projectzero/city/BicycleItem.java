@@ -13,10 +13,15 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.phys.Vec3;
 
-/** Item that places a {@link BicycleEntity} in any dimension (§34h). TODO(claude-art): icon art. */
+/** Item that places a {@link BicycleEntity} in any dimension (§34h). */
 public class BicycleItem extends Item {
     public BicycleItem(Properties properties) {
         super(properties);
+    }
+
+    @Override
+    public void initializeClient(java.util.function.Consumer<net.minecraftforge.client.extensions.common.IClientItemExtensions> consumer) {
+        consumer.accept(com.projectzero.client.city.BicycleItemRenderer.EXTENSIONS);
     }
 
     @Override
