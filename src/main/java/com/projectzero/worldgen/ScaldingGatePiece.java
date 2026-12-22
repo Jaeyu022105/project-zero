@@ -17,6 +17,7 @@ import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.BubbleColumnBlock;
+import net.minecraft.world.level.block.LightBlock;
 import net.minecraft.world.level.block.LiquidBlock;
 import net.minecraft.world.level.block.SlabBlock;
 import net.minecraft.world.level.block.state.BlockState;
@@ -260,6 +261,7 @@ public class ScaldingGatePiece extends StructurePiece {
                 c.set(floor + 1, Blocks.BLACKSTONE);                       // a kerb, so nobody backs into it
             }
         }
+        glow(c, floor, ceiling);
         // the chimney: a round shaft of daylight down onto the far pool
         if (chimney < 5.0 && surface - ceiling > 0) {
             if (chimney < 2.8) c.air(ceiling + 1, surface + 3);
@@ -268,6 +270,17 @@ public class ScaldingGatePiece extends StructurePiece {
                 for (int y = ceiling + 1; y <= surface; y++) c.skin(y);
                 c.set(surface, chimney < 3.9 ? Blocks.CALCITE : Blocks.SMOOTH_SANDSTONE);
                 if (chimney < 3.9) c.set(surface + 1, Blocks.CALCITE);     // a raised rim, so it is seen before it is met
+            }
+        }
+    }
+
+    /** The heat haze lights the cavern: unseen light blocks on a grid, so the whole floor can be fought on. */
+    private static void glow(Column c, int floor, int ceiling) {
+        if (Math.floorMod(c.x, 8) != 0 || Math.floorMod(c.z, 8) != 0) return;
+        for (int up : new int[]{5, 16}) {
+            int y = floor + up;
+            if (y < ceiling && c.level.getBlockState(c.pos.setY(y)).isAir()) {
+                c.set(y, Blocks.LIGHT.defaultBlockState().setValue(LightBlock.LEVEL, up == 5 ? 13 : 10));
             }
         }
     }

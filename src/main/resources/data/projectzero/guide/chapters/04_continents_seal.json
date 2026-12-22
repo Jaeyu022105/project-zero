@@ -25,14 +25,22 @@
     {
       "id": "varghast",
       "criterion": {
-        "type": "PLANNED"
+        "type": "KILL_ANY",
+        "entities": [
+          "projectzero:varghast"
+        ],
+        "count": 1
       },
       "reward": {}
     },
     {
       "id": "trimaw",
       "criterion": {
-        "type": "PLANNED"
+        "type": "KILL_ANY",
+        "entities": [
+          "projectzero:trimaw"
+        ],
+        "count": 1
       },
       "reward": {}
     },

@@ -29,11 +29,13 @@ public final class GeyserSteam {
         ClientLevel level = mc.level;
         if (level == null || mc.player == null || mc.isPaused()) return;
         if (mc.options.particles().get() == net.minecraft.client.ParticleStatus.MINIMAL) return;
-        if (!level.getBiome(mc.player.blockPosition()).is(ModBiomes.GEYSER_BASIN)) return;
+        BlockPos c = mc.player.blockPosition();
+        // the rock under a basin has its own cave biomes, so underground the biome is read at the surface
+        boolean below = c.getY() < level.getSeaLevel() && !level.canSeeSky(c.above());
+        if (!level.getBiome(below ? c.atY(level.getSeaLevel() + 16) : c).is(ModBiomes.GEYSER_BASIN)) return;
         RandomSource r = level.random;
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
-        BlockPos c = mc.player.blockPosition();
-        if (!level.canSeeSky(c.above()) && c.getY() < level.getSeaLevel()) {
+        if (below) {
             caveSteam(level, r, c);
             return;
         }
