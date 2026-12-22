@@ -130,6 +130,7 @@ public final class ModCreativeTabs {
                         output.accept(ModNature.MANA_LAMP.get());
                         for (var b : ModCity.all()) output.accept(b.get());
                         for (var b : ModSkyline.all()) output.accept(b.get());
+                        for (var b : ModStreetscape.all()) output.accept(b.get());
                         for (var b : ModFurniture.all()) output.accept(b.get());
                         output.accept(ModItems.MANA_GLASS_MIX.get());
                         output.accept(ModItems.AWAKENING_SHARD.get());

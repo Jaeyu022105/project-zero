@@ -30,6 +30,9 @@ SAME_NATURE = [
     r"round_shield(?:_back)?",              # front and back of one shield
     r"kite_shield(?:_back)?",               # front and back of one shield
     r"tower_shield(?:_back)?",              # front and back of one shield
+    r"(?:red|green|blue)_awning",            # one awning, three dyes
+    r"(?:(?:red|green|blue)_awning_valance|(?:green|ochre)_parasol_fringe)",  # one scalloped hem, by dye
+    r"(?:green|ochre)_parasol",              # one parasol, two dyes
     r"monster_crystal_[a-es]",               # one crystal, recolored per rank
 ]
 # A GUI slot icon is the ghost of the item that goes in it.

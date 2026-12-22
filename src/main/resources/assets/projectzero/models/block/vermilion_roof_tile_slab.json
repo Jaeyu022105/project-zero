@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/slab",
+  "textures": {
+    "bottom": "projectzero:block/vermilion_roof_tiles",
+    "top": "projectzero:block/vermilion_roof_tiles",
+    "side": "projectzero:block/vermilion_roof_tiles"
+  }
+}

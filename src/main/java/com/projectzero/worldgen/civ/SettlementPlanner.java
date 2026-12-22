@@ -1558,6 +1558,12 @@ public final class SettlementPlanner {
             leisureSpots.add(new BlockPos(rx, heightAtGrid(rx, rz, gridOriginX, gridOriginZ, gridSize, step, heights) + 1, rz));
         }
 
+        // 7b. Tier 3-4: the promenade along the city's shore (§34), before the trees so none is planted on it.
+        if (tierNum >= 3 && hasWaterNearby) {
+            WaterfrontPlanner.paint(tiles, mapOriginX, mapOriginZ, mapSize, gridOriginX, gridOriginZ, gridSize, step,
+                    heights, water, lotRects, sqX, sqZ, effectiveRadius);
+        }
+
         // 8. Trees the townsfolk planted themselves: a showpiece ring in the square, rows along the streets and a tree
         //    in some back yards. One species for the whole town, never the biome's own wild tree.
         List<SettlementPlan.PlantedTree> planted = new ArrayList<>();

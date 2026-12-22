@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "group": "awning",
+  "pattern": [
+    "CWC",
+    "S S"
+  ],
+  "key": {
+    "C": {
+      "item": "minecraft:green_wool"
+    },
+    "W": {
+      "item": "minecraft:white_wool"
+    },
+    "S": {
+      "item": "minecraft:stick"
+    }
+  },
+  "result": {
+    "id": "projectzero:green_awning",
+    "count": 6
+  }
+}

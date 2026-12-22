@@ -9,11 +9,11 @@ import java.util.EnumMap;
 import java.util.Map;
 
 /** Builds per-facing outlines from north-facing boxes, turned the same way as the blockstate's y rotation. */
-final class FurnitureShapes {
+public final class FurnitureShapes {
     private FurnitureShapes() {}
 
     /** {@code parts} are {x0, y0, z0, x1, y1, z1} in pixels for the model facing north. */
-    static Map<Direction, VoxelShape> byFacing(double[][] parts) {
+    public static Map<Direction, VoxelShape> byFacing(double[][] parts) {
         Map<Direction, VoxelShape> shapes = new EnumMap<>(Direction.class);
         for (Direction d : Direction.Plane.HORIZONTAL) {
             VoxelShape shape = Shapes.empty();

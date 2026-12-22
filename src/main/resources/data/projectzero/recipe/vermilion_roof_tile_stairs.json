@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "T  ",
+    "TT ",
+    "TTT"
+  ],
+  "key": {
+    "T": {
+      "item": "projectzero:vermilion_roof_tiles"
+    }
+  },
+  "result": {
+    "id": "projectzero:vermilion_roof_tile_stairs",
+    "count": 4
+  }
+}

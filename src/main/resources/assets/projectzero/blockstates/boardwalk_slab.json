@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "projectzero:block/boardwalk_slab"
+    },
+    "type=top": {
+      "model": "projectzero:block/boardwalk_slab_top"
+    },
+    "type=double": {
+      "model": "projectzero:block/boardwalk_planks"
+    }
+  }
+}
