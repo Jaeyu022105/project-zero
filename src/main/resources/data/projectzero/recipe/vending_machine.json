@@ -1,14 +1,18 @@
 {
   "type": "minecraft:crafting_shaped",
   "category": "building",
+  "group": "vending_machine",
   "pattern": [
-    "IRI",
+    "IDI",
     "IGI",
     "IRI"
   ],
   "key": {
     "I": {
       "item": "minecraft:iron_ingot"
+    },
+    "D": {
+      "item": "minecraft:red_dye"
     },
     "R": {
       "item": "minecraft:redstone"

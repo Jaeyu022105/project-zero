@@ -71,13 +71,15 @@ final class CapitalBuildings {
         // Lobby: terrazzo floor, glass shopfront, reception desk, waypoint stone and planters.
         storey(ctx, 0, 1, w - 1, d - 1, 0, lobbyH, lobby, ModSkyline.TERRAZZO.get().defaultBlockState(), true);
         entrance(ctx, w / 2, 1, 0, Blocks.IRON_DOOR, st.band());
-        for (int x = w / 2 - 3; x <= w / 2 + 3; x++) ctx.set(x, 1, d / 2, top(ModSkyline.TERRAZZO_SLAB.get()));
+        // The desk stands left of the elevator core, which has to fit inside the top setback as well.
+        int liftX = w - 9, liftZ = d - 10, deskZ = d / 2 - 2;
+        for (int x = 3; x <= w - 11; x++) ctx.set(x, 1, deskZ, top(ModSkyline.TERRAZZO_SLAB.get()));
         ctx.set(2, 1, 3, Blocks.POTTED_BAMBOO.defaultBlockState());
         ctx.set(w - 3, 1, 3, Blocks.POTTED_BAMBOO.defaultBlockState());
         BuildingKit.placeWaypointStone(ctx, w - 3, 1, d - 3);
         stairFlight(ctx, 1, d - 2, 0, lobbyH, Blocks.POLISHED_ANDESITE_STAIRS);
         for (int x = 3; x <= w - 4; x += 4) ceilingLight(ctx, x, lobbyH, d / 2 - 2);
-        ctx.markers.workSpot = ctx.world(w / 2, 1, d / 2 + 1);
+        ctx.markers.workSpot = ctx.world((w - 8) / 2, 1, deskZ + 1);
 
         int setback1 = (int) (storeys * 0.62), setback2 = (int) (storeys * 0.86);
         int yb = lobbyH;
@@ -104,6 +106,9 @@ final class CapitalBuildings {
         }
         // Flat roof, lit crown band and a steel mast.
         flatRoof(ctx, x0, z0, x1, z1, yb, floor);
+        TransitKit.elevator(ctx, liftX, liftZ, Direction.NORTH, floors(storeys, lobbyH, h), yb, 0, st.pier());
+        TransitKit.vendingMachine(ctx, liftX - 1, 1, liftZ + 1, Direction.WEST, pick(ctx, 20, 3));
+        TransitKit.vendingMachine(ctx, liftX - 1, 1, liftZ + 2, Direction.WEST, pick(ctx, 20, 3) + 1);
         for (int x = x0; x <= x1; x++) for (int z = z0; z <= z1; z++) {
             boolean edge = x == x0 || x == x1 || z == z0 || z == z1;
             if (!edge) continue;
@@ -130,6 +135,13 @@ final class CapitalBuildings {
         }
     }
 
+    /** Floor levels of a tower: the lobby, then every storey above it. */
+    private static int[] floors(int storeys, int lobbyH, int h) {
+        int[] f = new int[storeys + 1];
+        for (int s = 0; s < storeys; s++) f[s + 1] = lobbyH + s * h;
+        return f;
+    }
+
     // ------------------------------------------------------------------ Grand HQ
 
     /**
@@ -149,7 +161,7 @@ final class CapitalBuildings {
         storey(ctx, 0, 1, w - 1, d - 1, 0, lobbyH, lobby, ModSkyline.TERRAZZO.get().defaultBlockState(), true);
         entrance(ctx, w / 2, 1, 0, Blocks.IRON_DOOR, steel);
         // Lobby: the Association emblem in the floor, a long counter and two waypoint stones.
-        int cx = w / 2, cz = d / 2;
+        int cx = w / 2, cz = 7;
         for (int u = -3; u <= 3; u++) for (int v = -3; v <= 3; v++) {
             int r2 = u * u + v * v;
             if (r2 <= 9 && r2 >= 6) ctx.set(cx + u, 0, cz + v, Blocks.GOLD_BLOCK.defaultBlockState());
@@ -179,6 +191,9 @@ final class CapitalBuildings {
             ceilingLight(ctx, (x0 + x1) / 2, yb + h, (z0 + z1) / 2);
             yb += h;
         }
+        TransitKit.elevator(ctx, w - 14, d - 15, Direction.NORTH, floors(storeys, lobbyH, h), yb, 0, steel);
+        for (int i = 0; i < 3; i++) TransitKit.vendingMachine(ctx, w - 10, 1, d - 14 + i, Direction.EAST, i);
+        TransitKit.bin(ctx, w - 10, 1, d - 15, Direction.EAST);
         // Crown: a ring of screens facing out, then a tapering spire with a blue light.
         for (int y = yb; y <= yb + 4; y++) {
             for (int x = x0; x <= x1; x++) for (int z = z0; z <= z1; z++) {

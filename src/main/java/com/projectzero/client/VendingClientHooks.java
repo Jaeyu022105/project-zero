@@ -10,6 +10,6 @@ import java.util.List;
 public final class VendingClientHooks {
     private VendingClientHooks() {}
     public static void open(BlockPos pos, List<VendingOffer> offers) {
-        Minecraft.getInstance().setScreen(new VendingScreen(pos, offers));
+        Minecraft.getInstance().setScreen(new com.projectzero.client.transit.VendingScreen(pos, offers));
     }
 }

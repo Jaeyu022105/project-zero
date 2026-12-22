@@ -18,13 +18,13 @@ public record OpenVendingPacket(BlockPos pos, List<VendingOffer> offers) {
         buf.writeBlockPos(msg.pos);
         buf.writeVarInt(msg.offers.size());
         for (VendingOffer o : msg.offers) {
-            buf.writeResourceLocation(o.itemId()); buf.writeVarInt(o.count()); buf.writeVarLong(o.price()); buf.writeVarInt(o.stock());
+            buf.writeResourceLocation(o.itemId()); buf.writeVarInt(o.count()); buf.writeVarLong(o.price()); buf.writeBoolean(o.hot());
         }
     }
     public static OpenVendingPacket decode(FriendlyByteBuf buf) {
-        BlockPos pos = buf.readBlockPos(); int n = Math.min(6, Math.max(0, buf.readVarInt()));
+        BlockPos pos = buf.readBlockPos(); int n = Math.min(com.projectzero.city.VendingCatalog.MAX_OFFERS, Math.max(0, buf.readVarInt()));
         List<VendingOffer> offers = new ArrayList<>(n);
-        for (int i = 0; i < n; i++) offers.add(new VendingOffer(buf.readResourceLocation(), buf.readVarInt(), buf.readVarLong(), buf.readVarInt()));
+        for (int i = 0; i < n; i++) offers.add(new VendingOffer(buf.readResourceLocation(), buf.readVarInt(), buf.readVarLong(), buf.readBoolean()));
         return new OpenVendingPacket(pos, List.copyOf(offers));
     }
     public static void handle(OpenVendingPacket msg, CustomPayloadEvent.Context ctx) {

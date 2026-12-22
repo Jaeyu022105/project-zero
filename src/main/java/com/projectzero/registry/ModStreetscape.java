@@ -120,7 +120,7 @@ public final class ModStreetscape {
     public static final RegistryObject<Block> FLOWER_BOX = block("flower_box",
             () -> new FacingPropBlock(wood().noOcclusion().strength(1.0F), new double[][]{{0, 5, 9, 16, 11, 16}}));
     public static final RegistryObject<Block> VENDING_MACHINE = block("vending_machine",
-            () -> new VendingMachineBlock(iron(MapColor.COLOR_RED).strength(3.0F, 6.0F).lightLevel(s -> 9)));
+            () -> new VendingMachineBlock(iron(MapColor.COLOR_RED).strength(3.0F, 6.0F).lightLevel(s -> 9), "drinks"));
 
     public static final RegistryObject<Block> BOARDWALK_PLANKS = block("boardwalk_planks", () -> new Block(wood()));
     public static final RegistryObject<Block> BOARDWALK_SLAB = block("boardwalk_slab", () -> new SlabBlock(wood()));

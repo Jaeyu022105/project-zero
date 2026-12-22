@@ -23,3 +23,6 @@ __pycache__/
 learning set/
 
 javac.*.args
+
+# Written by the offline tools in tools/scene
+/logs/

@@ -131,6 +131,7 @@ public final class ModCreativeTabs {
                         for (var b : ModCity.all()) output.accept(b.get());
                         for (var b : ModSkyline.all()) output.accept(b.get());
                         for (var b : ModStreetscape.all()) output.accept(b.get());
+                        for (var i : ModTransit.items()) output.accept(i.get());
                         for (var b : ModFurniture.all()) output.accept(b.get());
                         output.accept(ModItems.MANA_GLASS_MIX.get());
                         output.accept(ModItems.AWAKENING_SHARD.get());
@@ -293,6 +294,7 @@ public final class ModCreativeTabs {
                         output.accept(ModItems.GUILD_HALL_CHARTER.get());
                         output.accept(ModItems.GUILD_CHEST.get());
                         output.accept(ModItems.HUNTERS_ROAD.get());
+                        output.accept(ModItems.BICYCLE.get());
                         output.accept(ModItems.APPRENTICE_WAND.get());
                         output.accept(ModItems.APPRENTICE_STAFF.get());
                         output.accept(ModItems.APPRENTICE_TOME.get());

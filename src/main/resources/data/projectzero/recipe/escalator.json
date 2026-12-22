@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "I  ",
+    "RI ",
+    "NRI"
+  ],
+  "key": {
+    "I": {
+      "item": "minecraft:iron_ingot"
+    },
+    "R": {
+      "item": "minecraft:redstone"
+    },
+    "N": {
+      "item": "projectzero:brushed_steel"
+    }
+  },
+  "result": {
+    "id": "projectzero:escalator",
+    "count": 4
+  }
+}

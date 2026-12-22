@@ -58,7 +58,10 @@ public final class ModNetwork {
     // 58: Training yard lock-on lesson (TrainingLockOnPacket).
     // 59: Sword Cultivator visuals (SkillVisualPacket kinds SWORD_RIDE, SWORD_ARRAY, §31).
     // 60: MoveSet shield_bash & after_roll + MoveDef leap/shockRingRadius/riposteWindow (§32b).
-    private static final int PROTOCOL_VERSION = 62;
+    // 62: Vending machines (OpenVendingPacket, VendingBuyPacket, §34h).
+    // 63: Elevator floor buttons (ElevatorCallPacket) and hot or cold vending offers (§37).
+    // 64: BicycleInputPacket (throttle and steering for BicycleEntity, §34h).
+    private static final int PROTOCOL_VERSION = 64;
 
     public static final SimpleChannel CHANNEL = ChannelBuilder
             .named(ProjectZero.id("main"))
@@ -310,6 +313,11 @@ public final class ModNetwork {
                 .decoder(SyncRedGateClockPacket::decode)
                 .consumerMainThread(SyncRedGateClockPacket::handle)
                 .add();
+        CHANNEL.messageBuilder(BicycleInputPacket.class, NetworkDirection.PLAY_TO_SERVER)
+                .encoder(BicycleInputPacket::encode)
+                .decoder(BicycleInputPacket::decode)
+                .consumerMainThread(BicycleInputPacket::handle)
+                .add();
         CHANNEL.messageBuilder(OpenTrainTicketPacket.class, NetworkDirection.PLAY_TO_CLIENT)
                 .encoder(OpenTrainTicketPacket::encode)
                 .decoder(OpenTrainTicketPacket::decode)
@@ -369,6 +377,11 @@ public final class ModNetwork {
                 .encoder(ClaimGuideRewardPacket::encode)
                 .decoder(ClaimGuideRewardPacket::decode)
                 .consumerMainThread(ClaimGuideRewardPacket::handle)
+                .add();
+        CHANNEL.messageBuilder(ElevatorCallPacket.class, NetworkDirection.PLAY_TO_SERVER)
+                .encoder(ElevatorCallPacket::encode)
+                .decoder(ElevatorCallPacket::decode)
+                .consumerMainThread(ElevatorCallPacket::handle)
                 .add();
         CHANNEL.messageBuilder(OpenVendingPacket.class, NetworkDirection.PLAY_TO_CLIENT)
                 .encoder(OpenVendingPacket::encode).decoder(OpenVendingPacket::decode)
