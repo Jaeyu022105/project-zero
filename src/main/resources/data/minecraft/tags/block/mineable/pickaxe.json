@@ -63,6 +63,20 @@
     "projectzero:cafe_table",
     "projectzero:cafe_chair",
     "projectzero:air_conditioner",
-    "projectzero:vending_machine"
+    "projectzero:vending_machine",
+    "projectzero:escalator",
+    "projectzero:escalator_landing",
+    "projectzero:elevator_base",
+    "projectzero:elevator_shaft",
+    "projectzero:elevator_door",
+    "projectzero:elevator_panel",
+    "projectzero:tea_vending_machine",
+    "projectzero:snack_vending_machine",
+    "projectzero:recycling_bin",
+    "projectzero:tactile_guide",
+    "projectzero:tactile_stop",
+    "projectzero:fare_gate",
+    "projectzero:line_sign",
+    "projectzero:exit_sign"
   ]
 }

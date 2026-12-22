@@ -2360,7 +2360,7 @@ Big builds go to Gemini as prompts; Claude does the 3D models, textures and anim
 
 ---
 
-## 34. City structure and streetscape for Tier 3 and 4 (owner reference clips 2026-12-22) **[In progress: blocks, street details, waterfront, first park/skywalk code and vending menu; bicycle, complete walk checks and in-game checks remain]**
+## 34. City structure and streetscape for modern Tier 3 and 4 cities (second continent, §36b) (owner reference clips 2026-12-22) **[Built: §34a–h; seen in the game client in the cloud 2026-12-22, waiting for the owner's playtest]**
 
 > Since 2026-12-22 each continent has its own theme and the modern look belongs to the second continent: see §36.
 
@@ -2404,23 +2404,26 @@ The clips were read as still frames: a bike ride along a timber boardwalk on a r
 
 `tools/scene/` plans and builds a city with the real code, checks rails and beds, and renders it. See its README.
 
-### 34e. Terraced districts **[Planned, Gemini]**
+### 34e. Terraced districts **[Built, offline-verified; in-game check pending]**
 
-Where a Tier 3-4 city already sits on a slope, homes step up it in rows. Each row has a retaining wall with a balustrade, and each street up the slope has stairs beside the ramp. The hill itself is not reshaped beyond the grading lots already do.
+Where a second-continent modern Tier 3-4 city (City or Metropolis, §36b; `plan.modern && plan.tier >= 3`) already sits on a slope (4–14 blocks across a grid block), `SettlementPlanner.planTerracedBlocks` lines townhomes up in rows at uniform floor levels with a `TILE_TERRACE_WALL` (crowned with stone balustrades) between rows, 2-wide `TILE_STAIR_LANE` runs beside uphill streets with flat row landings, and flush `TILE_FOOTPATH` walkways to every door. Verified offline on Continent 2 Tier 3 (`seed 5`, normal & steep: 8/8 doors reachable from the square without jumping).
 
-### 34f. The skywalk **[In progress: `worldgen/civ/SkywalkPlanner`, first offline placement pass]**
+### 34f. The skywalk **[Built, offline-verified; in-game check pending]**
 
-`SkywalkPlanner` selects a high sampled ridge and writes a deterministic 3-wide boardwalk, posts, rails, lamps, end stair runs and lookout seats when a ridge qualifies. The offline city test has not produced a qualifying ridge yet; the lookout-to-street connection and its no-jump walk check still need completion.
+`SkywalkPlanner` (second-continent modern Tier 3–4 cities only, `plan.modern && plan.tier >= 3`, §36b) routes a deterministic 60–160 block boardwalk from the edge of the built area (street or footpath, never the square) along a clear ridge ≥ 12 blocks above the square within `plannedRadius + 40`, avoiding all lots, airports, stations, rail corridors, streets and water. Three-wide deck with half-block slabs 1–5 blocks above ground, solid curb planks under railings, dual side posts every 4 blocks, 4-high promenade lamps with lanterns every 12 on outer brackets, and a 7×7 railed lookout with two seats facing the square. Whole natural trees in the way are cleared via `SettlementPlan.fullBounds()` and `SettlementVegetationGuard`. The first step is level with the street and the last three with the lookout, the route never winds past the lookout, and no deck covers a street. Where the real street lies lower than the plan sampled it, a slab closes the step. Approach roads of modern Tier 3–4 cities climb in half steps too. Walk check on Continent 2 Tier 3 with `-Dridge=true`: all of seeds 1–10 pass from the square to the lookout and back without a jump (Gemini's first version passed 4 of 10).
 
-### 34g. Lotus park **[In progress: `BuildingType.LOTUS_PARK`, `ModernBuildings.lotusPark`]**
+### 34g. Lotus park **[Built, offline-verified; in-game check pending]**
 
-One planned Tier 3–4 lot uses a watertight stone pond rim and floor, lily-pad placeholders, a jade-roof pavilion, boardwalk, café chairs, lamps and palette-species trees. It still needs a walkability check and game review. **TODO(claude-art):** original lotus flowers and pad texture.
+One planned lot in second-continent modern Tier 3–4 cities only (`tier.modern() && tierNum >= 3`, §36b) uses a watertight stone pond (`y=-2..-1` bed, `y=0` rim all round, open boardwalk crossing), half-step `BOARDWALK_SLAB` rise from the paved loop path, guarded 3-wide boardwalk and 7×7 jade-roof pavilion with hand-wired railings, two leisure perches plus two café chairs on the loop path, four 4-high promenade lamps with lanterns, four bank trees outside the pond, and `ModNature.LOTUS_PAD` / `ModNature.FLOWERING_LOTUS`. Verified offline on Continent 2 Tier 3 seeds 5, 9, 13 (bidirectional `street <-> pavilion` no-jump walk, 161 water blocks, 0 leaks).
 
-### 34h. Bicycle and working vending machine **[In progress: vending menu and server checks; bicycle planned]**
+### 34h. Bicycle **[Built, ridden in the game client in the cloud 2026-12-22, waiting for the owner's playtest]**
 
-- **Bicycle:** a rideable, faster than walking and slower than a horse. Best on paved streets and boardwalks, slow on grass. Never used in combat: a hit knocks the rider off.
-- **Vending machine:** right-click opens a small menu that sells drinks and snacks for Marks. Prices and stock are data.
-- `VendingMachineBlock` now opens a plain client menu backed by `data/projectzero/vending/city_machine.json`; the server rechecks the machine block, six-block reach, offer, Marks and inventory space before charging. **TODO(claude-art):** vending screen art.
+- **What it is:** a Japanese town bicycle: sea-green step-through frame, wire basket, cream mudguards, covered chain, rack, bell and a stand that folds away when you get on. Faster than walking, slower than a horse. Crafted from iron, leather and string; works in every dimension; not placed in towns. Use to ride, sneak and use to pick up.
+- **Riding:** sprint speed ×1.6 on city paving, asphalt and boardwalk, ×1.0 elsewhere, ×0.6 on sand and snow (measured in game: 9.0, 5.5 and 3.4 blocks a second). Climbs half steps, stops at a whole block, coasts, does not turn on the spot, leans into bends. Numbers are in `BicycleRules`.
+- **Never used in combat:** no hitting, digging, casting or shooting while riding. Any hit puts the rider off without fall damage. Riding off a cliff still hurts.
+- **How it moves:** the rider's own game moves it and the server follows, as with a boat; other players see it glide. Wheels and pedals turn by the distance really covered. Steering, lean and pedalling are synced.
+- **How it looks:** `client/city/BicycleMesh` holds the shape (tubes between two points, so any angle), `tools/textures/bicycle.py` draws the sheet and the item model. The item shows the same model. `BicycleRiderPose` keeps the rider's feet on the pedals and hands on the grips by bending knees and elbows.
+- Vending machines are built; see §37c.
 
 ## 35. Finish in layers: nature dressing, worn buildings and the gorge (owner reference 2026-12-22) **[Built 2026-12-22, compiled and checked on a headless server; not yet seen in a game client]**
 
@@ -2496,3 +2499,37 @@ Order of work: second continent, then the kingdom look, then the standard plane,
 - **Route:** the capital nearest the middle of the next continent, and from the last continent back to the first. A plane that carried you over always flies back to where you came from.
 - Op commands: `/pz airport tp` (nearest capital's lounge on this continent), `/pz airport fly` (leave now, free).
 - Not built: the plane secrets of §16i (sky gate, stowaway, cockpit takeover), other passengers, a check-in clerk with lines of their own, planes seen landing.
+
+## 37. Escalators, elevators and Japanese-style stations (owner idea 2026-12-22) **[Built 2026-12-22, checked in the game client in the cloud, waiting for the owner's playtest]**
+
+Owner: *"for modern cities i want a working escalator and elevator built in some of the areas like in a subway built in escalators and vending machines of course 3d following that japan theme all the way"*, *"even 3d escalators and elevators"*, *"make custom blocks if needed to complete the feel"*.
+
+Only the second continent's modern towns use these (`plan.modern`, §36). The kingdom's buildings come out block for block as before. Everything is in `city/transit/` and `registry/ModTransit`; all art comes from `tools/textures/transit_blocks.py`.
+
+### 37a. Escalator
+- One block up for each block along, so it replaces a stair flight block for block. Steps move, flatten at both ends and disappear under comb plates; handrails only on the outer edges of a lane.
+- It really carries you: 1.9 blocks a second, and walking adds to it. Players, townsfolk, animals and dropped items all ride. You step off by yourself at the end.
+- Sneak and right-click a slope with an empty hand to turn a whole lane round. People keep left: going down, the down lane is on your left.
+- The ride lifts the rider before moving along (`EscalatorRide.carry`). The game's own step-up climbs only the lowest slice of the ramp each tick, which made the ride up three times too slow.
+
+### 37b. Elevator
+- A 2 by 2 car in a shaft of any height: machine in the floor of the lowest stop, shaft blocks above it, a pair of doors at each stop, a call panel beside them. A stop is any height where the shaft has a door, so players can add floors.
+- Right-click the panel or the doors to call it. Inside, right-click opens the floor buttons (1, 2, 3 and B1F, the Japanese way). It starts softly and reaches 8 blocks a second: 160 blocks in about 22 seconds. It stops on the way for other calls.
+- Townsfolk do not use it; their stairs are still there.
+
+### 37c. Vending machines and station fittings
+- Three machines, each with its own goods: red (cold and hot drinks), white (tea and coffee), blue (snacks). Goods, prices and hot or cold are data in `data/projectzero/vending/{drinks,tea,snacks}.json`. The server checks the machine, reach, offer, Marks and bag space before it charges.
+- Recycling bin, tactile paving (bars lead the way, dots mean stop), fare gate, line sign and exit sign.
+
+### 37d. Where they stand
+| Place | What |
+|---|---|
+| Subway station | One escalator up and one down beside the stair, an elevator from the square to the platform, fare gates, signs, tactile paving, machines in the hall and behind the entrance |
+| Train stations (`station_metro`, `station_tokyo`, `station_grand`) | Escalators up and down and a glass elevator from every platform to the footbridge, machines and a bin on each platform |
+| Department store | Escalators on every floor with glass balustrades, an elevator, two machines |
+| Towers and Grand HQ | An elevator to every floor (up to 40), machines in the lobby |
+| Office blocks, shop rows | An elevator (offices), one machine |
+
+- `worldgen/civ/building/TransitKit` places them in lot space; `escalator_x` and `elevator_x` in `tools/worldgen/stations_v2.py` do the same for station templates. Rerun that script instead of editing the station files.
+- Found on the way: the canopy over every island platform cut straight through the footbridge stair, so **no island platform could be reached** in any station with a footbridge, kingdom ones too. The canopy now stays open there and both ends of the bridge have rails.
+- **Ideas, not built:** ticket gates that open with a ticket, station melodies, moving walkways in the airport.

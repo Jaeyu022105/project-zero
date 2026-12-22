@@ -17,7 +17,9 @@ public record WardPacket(boolean down) {
 
     public static void handle(WardPacket m, CustomPayloadEvent.Context ctx) {
         ServerPlayer player = ctx.getSender();
-        if (player != null) WardService.handle(player, m.down);
+        if (player != null && !(m.down && player.getVehicle() instanceof com.projectzero.city.BicycleEntity)) {
+            WardService.handle(player, m.down);
+        }
         ctx.setPacketHandled(true);
     }
 }

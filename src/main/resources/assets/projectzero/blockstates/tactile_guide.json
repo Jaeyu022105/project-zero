@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "projectzero:block/tactile_guide"
+    },
+    "facing=east": {
+      "model": "projectzero:block/tactile_guide",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "projectzero:block/tactile_guide",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "projectzero:block/tactile_guide",
+      "y": 270
+    }
+  }
+}

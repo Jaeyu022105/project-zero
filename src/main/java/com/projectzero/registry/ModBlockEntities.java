@@ -71,4 +71,32 @@ public final class ModBlockEntities {
                     () -> BlockEntityType.Builder.of(
                             com.projectzero.furniture.DeskBlockEntity::new,
                             ModFurniture.WRITING_DESK.get()).build(null));
+
+    @SuppressWarnings("DataFlowIssue")
+    public static final RegistryObject<BlockEntityType<com.projectzero.city.transit.EscalatorBlockEntity>> ESCALATOR =
+            BLOCK_ENTITIES.register("escalator",
+                    () -> BlockEntityType.Builder.of(
+                            com.projectzero.city.transit.EscalatorBlockEntity::new,
+                            ModTransit.ESCALATOR.get()).build(null));
+
+    @SuppressWarnings("DataFlowIssue")
+    public static final RegistryObject<BlockEntityType<com.projectzero.city.transit.ElevatorBlockEntity>> ELEVATOR =
+            BLOCK_ENTITIES.register("elevator",
+                    () -> BlockEntityType.Builder.of(
+                            com.projectzero.city.transit.ElevatorBlockEntity::new,
+                            ModTransit.ELEVATOR_BASE.get()).build(null));
+
+    @SuppressWarnings("DataFlowIssue")
+    public static final RegistryObject<BlockEntityType<com.projectzero.city.transit.ElevatorDoorBlockEntity>> ELEVATOR_DOOR =
+            BLOCK_ENTITIES.register("elevator_door",
+                    () -> BlockEntityType.Builder.of(
+                            com.projectzero.city.transit.ElevatorDoorBlockEntity::new,
+                            ModTransit.ELEVATOR_DOOR.get()).build(null));
+
+    @SuppressWarnings("DataFlowIssue")
+    public static final RegistryObject<BlockEntityType<com.projectzero.city.transit.ElevatorPanelBlockEntity>> ELEVATOR_PANEL =
+            BLOCK_ENTITIES.register("elevator_panel",
+                    () -> BlockEntityType.Builder.of(
+                            com.projectzero.city.transit.ElevatorPanelBlockEntity::new,
+                            ModTransit.ELEVATOR_PANEL.get()).build(null));
 }

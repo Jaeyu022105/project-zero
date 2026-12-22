@@ -2,10 +2,10 @@ package com.projectzero.city;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.Level;
@@ -18,24 +18,23 @@ import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
+import net.minecraft.world.phys.BlockHitResult;
 import org.jetbrains.annotations.Nullable;
 
-/** Two-block street drinks machine with a lit window. Scenery for now; breaking either half removes both. */
+/**
+ * Two-block vending machine with a lit window (DESIGN-DOCUMENT §34h, §37c). Right-click either half to choose something
+ * and pay in Marks; {@link VendingCatalog} holds what each kind sells. Breaking either half removes both.
+ */
 public class VendingMachineBlock extends FacingPropBlock {
     public static final EnumProperty<DoubleBlockHalf> HALF = BlockStateProperties.DOUBLE_BLOCK_HALF;
 
-    public VendingMachineBlock(Properties props) {
-        super(props, new double[][]{{1, 0, 3, 15, 16, 16}});
-        registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(HALF, DoubleBlockHalf.LOWER));
-    }
+    /** Name of the list it sells from. */
+    private final String menu;
 
-    @Override
-    protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
-        if (!level.isClientSide && player instanceof net.minecraft.server.level.ServerPlayer serverPlayer) {
-            BlockPos base = state.getValue(HALF) == DoubleBlockHalf.UPPER ? pos.below() : pos;
-            VendingService.open(serverPlayer, base);
-        }
-        return InteractionResult.sidedSuccess(level.isClientSide);
+    public VendingMachineBlock(Properties props, String menu) {
+        super(props, new double[][]{{0, 0, 3, 16, 16, 16}});
+        this.menu = menu;
+        registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(HALF, DoubleBlockHalf.LOWER));
     }
 
     @Override
@@ -79,5 +78,17 @@ public class VendingMachineBlock extends FacingPropBlock {
             }
         }
         return super.playerWillDestroy(level, pos, state, player);
+    }
+
+    public String menu() {
+        return menu;
+    }
+
+    @Override
+    protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
+        if (!level.isClientSide && player instanceof ServerPlayer serverPlayer) {
+            VendingService.open(serverPlayer, state.getValue(HALF) == DoubleBlockHalf.UPPER ? pos.below() : pos);
+        }
+        return InteractionResult.sidedSuccess(level.isClientSide);
     }
 }

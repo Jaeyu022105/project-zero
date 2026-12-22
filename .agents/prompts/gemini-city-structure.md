@@ -1,3 +1,7 @@
+> **Do not run this one.** Replaced on 2026-12-22 by `gemini-modern-city-structure.md`: modern cities moved to the second continent (§36).
+
+**Do not run.** Replaced by `gemini-modern-city-2.md` (2026-12-22): part of this is already on `main`.
+
 # Gemini prompt: city structure for Tier 3-4 (§34e to §34h)
 
 Owner direction of 2026-12-22, designed in `DESIGN-DOCUMENT.md` §34 (Claude). Run it on `main` at the commit "Tier 3-4 streetscape blocks" or later. Paste everything below the line into Gemini CLI, run from the repo root.

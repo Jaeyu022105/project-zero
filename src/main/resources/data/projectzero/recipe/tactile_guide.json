@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "SSS",
+    "SYS",
+    "SSS"
+  ],
+  "key": {
+    "S": {
+      "item": "projectzero:paving_slabs"
+    },
+    "Y": {
+      "item": "minecraft:yellow_dye"
+    }
+  },
+  "result": {
+    "id": "projectzero:tactile_guide",
+    "count": 8
+  }
+}

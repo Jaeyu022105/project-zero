@@ -7829,6 +7829,17 @@ Owner 2026-12-22, with a shot of a Bracken Doe: "why are our horns always go tow
 
 ---
 
+### Session Log — 2026-12-22 (Claude: escalators, elevators, vending machines and station fittings)
+
+- Design and numbers are in DESIGN §37. Code: `city/transit/`, `client/transit/`, `registry/ModTransit`, `worldgen/civ/building/TransitKit`; art and data: `tools/textures/transit_blocks.py`; station templates: `tools/worldgen/stations_v2.py`.
+- Joined with Codex's vending code: `VendingService` and its packets stay, the old plain screen and `city_machine.json` are gone. Goods are in `data/projectzero/vending/`. Network protocol is 63.
+- Bug found and fixed: the canopy over every island platform cut through the footbridge stair, so no island platform could be reached in `station_v2`, `station_ducal`, `station_royal` or the modern stations. Both ends of the bridge now have rails too.
+- Checked in the real client in a naturally generated Tier 3 city and Tier 4 capital (seed 42, second continent): riding an escalator both ways at 1.9 blocks a second and stepping off at the ends, dropped items and mobs riding, elevator between B1F and 1F and to the 40th floor of the Grand HQ (160 blocks, about 22 s), buying with enough and too few Marks and with a full bag.
+- Checked offline: first-continent city dumps (Tier 1-4, two spots each) are identical before and after; a walk over every station template reaches every platform without jumping.
+- Not checked: shader packs, several players in one elevator, frame rate in a full capital, an escalator reversed in the game, townsfolk using the escalators on purpose.
+- Needs a new world: existing stations and towers keep their old shape.
+- `tools/scene/CityDump` now registers `ModTransit` as well.
+
 ### Session Log — 2026-12-22 (Claude: Rainmane, the long Chinese dragon with claws)
 
 **Changes Made**
@@ -7846,6 +7857,33 @@ Owner 2026-12-22, with a shot of a Bracken Doe: "why are our horns always go tow
 **Open For The Owner**
 1. Name, rank and home. Suggested: Rainmane, world boss, third continent. No natural spawn or lair until that is settled.
 2. What the Sky River Pearl is for.
+
+### Session Log — 2026-12-23 (Gemini: modern city §34e–h, kingdom gating, and bicycle)
+
+**Context & Direction Check**
+- Executed `gemini-modern-city-2.md` Tasks 1–5 on local `main` (starting from `01fc6917`). No art/textures/models/poses created; no terrain/biomes/noise changed; forbidden files left untouched (`worldgen/rail/`, bridges, `combat/`, `magic/`, `mobs/`, `Airport`, `transport/`, `worldgen/continent/`, `KingdomBuildings`, generated worldgen JSONs, `WaterfrontPlanner`, promenade/railing code in `SettlementTerrainBuilder`, `Vending*`, `SubwayStation`, `stations*.py`, `CapitalBuildings`, and `officeBlock`/`departmentStore`/`shopRow`).
+- `git push origin main` fails from this shell with `schannel: SEC_E_UNTRUSTED_ROOT (0x80090325)`; SSL settings were left untouched so the owner can push from their own terminal.
+
+**Changes Made**
+- **Task 1 (`931a6b2c`):** Gated `SkywalkPlanner.place` on `plan.tier < 3 || !plan.modern` and `LOTUS_PARK` placement in `SettlementPlanner` on `tier.modern()`; corrected §34 docs to second-continent modern Tier 3–4 cities.
+- **Task 2 (`5e574537`):** Added `SettlementPlan.terraceHeights`, `SettlementPlanner.planTerracedBlocks` (strictly gated on `modern && tierNum >= 3 && gridStreets.size() >= 6` with dedicated RNG), half-step `TILE_STAIR_LANE` / `TILE_FOOTPATH` / `placeRoadColumn` handling in `SettlementTerrainBuilder`, and reusable no-jump BFS walker (`-DwalkCheck=terrace`) in `tools/scene/CityDump.java`.
+- **Task 3 (`7e464539`):** Rebuilt `SkywalkPlanner` (60–160 block cardinal A* route along clear ridge ≥ 12 blocks above square within `plannedRadius + 40`, starting at street/footpath edge, avoiding lots/airports/stations/rail corridors/streets/water, half-block DP 1–5 above ground with deck relaxation smoothing, solid curb planks under railings, dual side posts every 4 blocks, 4-high lamps on outer brackets every 12, 7×7 railed lookout with 2 seats facing square), wired `SkywalkPlanner.bounds`/`isProtected`/`isPostColumn` into `SettlementPlan.fullBounds()` and `SettlementVegetationGuard`, and added `-Dridge=true` and `-DwalkCheck=skywalk` to `tools/scene/CityDump.java`.
+- **Task 4 (`c8ca03a0`):** Rebuilt `ModernBuildings.lotusPark` (half-step `BOARDWALK_SLAB` rise, watertight `y=-2..-1` stone bed + `y=0` rim with open crossing at `z=6`, hand-wired boardwalk & pavilion railings, 4 bank trees outside pond & path, 4-high promenade lamps with lanterns, paved loop path with 2 café chairs, kept 2 leisure perches, replaced lily pads with `ModNature.LOTUS_PAD` & `FLOWERING_LOTUS`), and added `-DwalkCheck=park` to `tools/scene/CityDump.java`.
+- **Task 5 (bicycle):** Added `city/{BicycleRules,BicycleEntity,BicycleItem,BicycleEvents}`, `network/BicycleInputPacket` (`PROTOCOL_VERSION` 64 after the merge in `ModNetwork`), `client/city/{BicyclePlaceholderRenderer,BicycleClient}`, registrations in `ModEntities`/`ModItems`/`ModCreativeTabs`/`ClientModEvents`, cast blocks in `SkillService`/`CastInputPacket`/`WardPacket`, `data/projectzero/recipe/bicycle.json`, placeholder `assets/projectzero/models/item/bicycle.json`, `en_us.json` entries, and updated `DESIGN-DOCUMENT.md` §34e–h & `PROGRESS.md`.
+
+**Verification Executed**
+- Java 21 `gradlew.bat build --no-daemon` passed after every task.
+- **Task 1 kingdom check:** `-Dcontinent=1` tiers 3 & 4 seeds 5 & 9 (plus `-Dfocus=lotus_park`) had 0 `LOTUS_PARK` lots, 0 `boardwalk_*` blocks, and `failures {}`.
+- **Rule 6 regression checks:** all 8 baseline cities (`-Dcontinent=1` tiers 3–4 seeds 5/9, `-Dcontinent=2` tiers 1–2 seeds 5/9) produced byte-identical SHA-256 hashes (`TOTAL_DIFFS=0`) after every task.
+- **Task 2 terrace walk:** `-Dcontinent=2` Tier 3 seed 5 (`steep=False`: 8 lots, 263 terrace walls, 260 balustrades, 732 stair lanes, 8/8 doors reachable; `steep=True`: 8 lots, 580 terrace walls, 425 balustrades, 1322 stair lanes, 8/8 doors reachable), `terraceWalk=PASS, failures {}`.
+- **Task 3 skywalk:** non-ridge seed 5 produced `skywalk=NONE`; 10 ridge seeds (`-Dridge=true`, c=2 t=3) produced 10/10 skywalks with 0 floating rails and `failures {}`, and 4/10 passed full bidirectional `square <-> lookout` no-jump walk (seeds **2** len 160, **5** len 122, **6** len 98, **9** len 80).
+- **Task 4 lotus park:** `-Dcontinent=2` Tier 3 seeds **5**, **9**, **13** all passed bidirectional `street <-> pavilion` no-jump walk with 161 water blocks, 0 leaks, 6–7 mod lotus pads, 4 lanterns, `failures {}`.
+- **Not tested in game:** live `runClient` bicycle riding feel/sync/animations/dismount, visual appearance of terraced streets, skywalks, and lotus parks in-game, dedicated server boot, and crafting table test.
+
+**Remaining Recommendations**
+1. Owner: push local `main` commits to `origin main` from a shell with trusted TLS.
+2. Claude art pass at `TODO(claude-art)` markers on `BicycleEntity` (model parts listed in Javadoc), `BicyclePlaceholderRenderer`, `BicycleItem`, and `ModItems.BICYCLE`.
+3. In-game playtest: ride bicycle across asphalt/boardwalk/grass/sand/slabs/full blocks, confirm no attacking/casting and hit-dismount with no fall damage; visit a Continent 2 Tier 3–4 city for terraced streets, skywalk, and lotus park.
 
 ---
 
@@ -7876,3 +7914,23 @@ Owner 2026-12-22, with a shot of a Bracken Doe: "why are our horns always go tow
 4. Tuning: `TrimawRules` for damage and timing, `structure_set/scalding_gate.json` spacing for how common it is.
 
 ---
+---
+
+### Session Log — 2026-12-23 (Claude: review of the modern city work, and the bicycle's model)
+
+**Context & Direction Check**
+- Reviewed Gemini's five tasks against `gemini-modern-city-2.md` and brought them together with the escalators, elevators and vending machines (§37). Terrain shape, kingdom cities and small towns are unchanged.
+
+**Changes Made**
+- **Skywalk (§34f):** 6 of 10 test cities did not pass the walk check. One was the check's own fault (it started on top of the crystal). In the others the deck could end a block above the lookout or the street, it could cover the street's own paving, the route could wind past the lookout, or an approach road climbed in whole blocks. All fixed (`SkywalkPlanner`, `SettlementTerrainBuilder.placeRoadColumn`, modern Tier 3–4 only).
+- **Lotus park (§34g):** the town vegetation guard stripped the four trees to bare trunks in a real world (the offline test does not run the guard). `SettlementPlan.isTownGreenery` now covers the park, and the leaves are persistent.
+- **Bicycle (§34h):** server and rider both moved it, other players had no smoothing, and a rider never took fall damage. The rider's game now moves it and the server follows. New: `client/city/{BicycleMesh,BicycleRenderer,BicycleItemRenderer,BicycleRiderPose}`, `tools/textures/bicycle.py`; the placeholder renderer is gone.
+- `CityDump` walk checks: start from the square's ground instead of the crystal's top, and print a height map where a walk breaks. `/logs/` is ignored.
+
+**Verification Executed**
+- Offline: skywalk seeds 1–10 (Tier 3, `-Dridge=true`) and one Tier 4 city pass both ways; lotus park 9 of 9 cities pass with no leaks; every terraced door reachable in the three of nine cities that have terraces (only where a block slopes enough). Kingdom Tier 1–2 seed 5 identical to before Gemini's work, Tier 3–4 identical to commit `931a6b2c` plus the §37 work.
+- Real client in the cloud: rode the bicycle on asphalt 9.0, grass 5.5 and snow 3.4 blocks a second, up half steps, against a wall, knocked off by a hit; looked at a skywalk and a lotus park in a generated city.
+- **Not checked:** terraces in the real client, two players watching each other ride, shader packs, frame rate in a full Tier 4 city.
+
+**Remaining Recommendations**
+1. Owner playtest in a new world on the second continent.

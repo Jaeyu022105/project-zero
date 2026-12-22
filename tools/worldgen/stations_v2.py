@@ -121,7 +121,7 @@ def lay_platform(t, z0, w, x0, x1, sty, faces):
             t.set(x, 0, z, st(e, **p))
             if sty["modern"]:
                 inner = z + 1 if z == z0 else z - 1
-                t.set(x, 0, inner, B("yellow_concrete"))   # tactile warning line
+                t.set(x, 0, inner, S.pz("tactile_stop", facing="north"))   # tactile warning line
 
 
 def lay_gap(t, z, x0, x1, sty):
@@ -189,6 +189,8 @@ def island_canopy(t, z0, w, x0, x1, sty, skip):
     zc = z0 + w // 2
     for x in range(x0, x1 + 1):
         for z in range(z0, z0 + w):
+            if (x, z) in getattr(t, "bridge_wells", ()):
+                continue    # the stair, escalators and elevator of the footbridge come up through the canopy here
             if sty["modern"]:
                 lit = x % 5 == 2 and z == zc
                 t.set(x, 5, z, B("sea_lantern") if lit else slab(sty["canopy"], "top"))
@@ -214,10 +216,79 @@ def led_board(t, x, y, z):
     t.set(x + 2, y + 1, z, st("chain", axis="y", waterlogged="false"))
 
 
+def escalator_x(t, x_top, deck_y, zs, up, fill):
+    """One escalator lane (rows zs) that climbs toward -x from the platform (y 0) to the deck: head plate at x_top."""
+    lo, hi = min(zs), max(zs)
+    for z in zs:
+        p = dict(facing="west", up=up, left=z == hi, right=z == lo)
+        t.set(x_top, deck_y, z, S.pz("escalator_landing", top=True, **p))
+        t.set(x_top + deck_y + 1, 0, z, S.pz("escalator_landing", top=False, **p))
+        for k in range(deck_y):
+            x, y = x_top + 1 + k, deck_y - k
+            for yy in range(1, y):
+                t.set(x, yy, z, fill)
+            t.set(x, y, z, S.pz("escalator", **p))
+            for yy in range(y + 1, deck_y + 4):
+                t.set(x, yy, z, AIR)
+
+
+def elevator_x(t, x0, z0, stops, top):
+    """An elevator with its doors toward +x: a glass shaft of 4 by 4 columns from (x0, z0), closed at level top."""
+    for y in range(0, top + 1):
+        for x in range(x0, x0 + 4):
+            for z in range(z0, z0 + 4):
+                inside = x0 < x < x0 + 3 and z0 < z < z0 + 3
+                corner = x in (x0, x0 + 3) and z in (z0, z0 + 3)
+                if inside and y == 0:
+                    part = (1 if z == z0 + 2 else 0) + (2 if x == x0 + 1 else 0)
+                    t.set(x, y, z, S.pz("elevator_base", facing="east", part=part, basements=0))
+                elif inside and y < top:
+                    t.set(x, y, z, S.pz("elevator_shaft", facing="north" if z == z0 + 1 else "south"))
+                elif y == top or corner or x == x0 + 3:
+                    if y > 0:
+                        t.set(x, y, z, B("white_concrete"))
+                elif y > 0:
+                    t.set(x, y, z, B("light_blue_stained_glass"))
+    for s in stops:
+        for z in (z0 + 1, z0 + 2):
+            for half, dy in (("lower", 1), ("upper", 2)):
+                t.set(x0 + 3, s + dy, z, S.pz("elevator_door", facing="east", half=half, open=False, right=z == z0 + 2))
+        for z in range(z0 + 1, z0 + 4):
+            for y in range(s + 1, s + 4):
+                t.set(x0 + 4, y, z, AIR)
+        t.set(x0 + 4, s + 2, z0 + 3, S.pz("elevator_panel", facing="east"))
+
+
+def machine(t, x, y, z, facing, name):
+    t.set(x, y, z, S.pz(name, facing=facing, half="lower"))
+    t.set(x, y + 1, z, S.pz(name, facing=facing, half="upper"))
+
+
+def bridge_ways(t, bx, lz, deck_y):
+    """A modern footbridge's ways up from one platform (DESIGN-DOCUMENT §37c), in the rows lz..lz+3: an escalator down
+    and one up on one side of the deck, an elevator on the other with drinks machines behind it."""
+    for z in range(lz, lz + 4):
+        for x in range(bx, bx + 4):
+            for y in range(1, 4):
+                t.set(x, y, z, AIR)
+        for y in range(deck_y + 1, deck_y + 4):
+            t.set(bx + 3, y, z, AIR)
+    escalator_x(t, bx + 3, deck_y, (lz, lz + 1), False, B("white_concrete"))
+    escalator_x(t, bx + 3, deck_y, (lz + 2, lz + 3), True, B("white_concrete"))
+    elevator_x(t, bx - 4, lz, (0, deck_y), deck_y + 4)
+    for z, name in ((lz, "vending_machine"), (lz + 1, "tea_vending_machine"), (lz + 2, "snack_vending_machine")):
+        machine(t, bx - 5, 1, z, "west", name)
+    t.set(bx - 5, 1, lz + 3, S.pz("recycling_bin", facing="west"))
+    for x in (bx + 1, bx + 2):
+        t.set(x, deck_y - 1, lz + 3, S.pz("exit_sign" if x == bx + 1 else "line_sign", facing="south"))
+
+
 def footbridge(t, bx, z_from, z_to, landings, sty, deck_y=7):
     """A covered footbridge 4 wide (x bx..bx+3) over the tracks from z_from to z_to. landings = (z, run_dir) where
     a 2-wide stair runs down from the deck onto a platform starting at row z (stairs go toward +x)."""
     modern = sty["modern"]
+    if modern:
+        z_to += 1       # one more row for the rail, past the last escalator
     for z in range(z_from, z_to + 1):
         for x in range(bx, bx + 4):
             t.set(x, deck_y, z, B(sty["deck"]))
@@ -232,6 +303,23 @@ def footbridge(t, bx, z_from, z_to, landings, sty, deck_y=7):
             t.set(bx + 1, deck_y + 3, z, B("sea_lantern"))
         if not modern and z % 5 == 0:
             t.set(bx + 1, deck_y + 3, z, lantern(True))
+    # Rails across both ends of the deck, so nobody walks off it.
+    if not modern:
+        for z in (z_from, z_to):
+            for x in (bx + 1, bx + 2):
+                t.set(x, deck_y + 1, z, st(sty["rail_side"]))
+    t.bridge_wells = {(x, z) for lz, _ in landings for x in range(bx + 4, bx + 4 + deck_y) for z in range(lz + 1, lz + 5)}
+    if modern:
+        # The side platform's ways up stand against the building; an island's stand in its middle rows.
+        rows = [lz if lz == z_from else lz + 2 for lz, _ in landings]
+        t.bridge_wells = {(x, z) for lz in rows for x in (*range(bx - 4, bx), *range(bx + 4, bx + 5 + deck_y))
+                          for z in range(lz, lz + 4)}
+        for lz in rows:
+            bridge_ways(t, bx, lz, deck_y)
+        for x in (bx + 1, bx + 2):
+            t.set(x, deck_y + 1, z_to, B("white_concrete"))
+            t.set(x, deck_y + 2, z_to, st(sty["rail_side"]))
+        return set(range(bx - 6, bx + 4 + deck_y + 2))
     # deck support columns on the platforms only (never in a track)
     for lz, _ in landings:
         for x in (bx, bx + 3):
@@ -723,6 +811,9 @@ def city(tid, n_islands):
             led_board(t, lx, 4, pz_ + w // 2)
     for lx in (bx - 14, bx + 16):
         led_board(t, lx, 4, 17)
+    for k, v in list(t.c.items()):
+        if v[0] == "yellow_concrete" and k[1] == 0:
+            t.c[k] = S.pz("tactile_stop", facing="north")
     recs = finish_tracks(t, tracks, plats, 1, W - 2, sty, screen=True)
     t.mark("arrival", [base.markers["gate_platform"][0] + off, 1, 15])
     t.mark("platform_zone", [0, 14, W - 1, t.d - 1])

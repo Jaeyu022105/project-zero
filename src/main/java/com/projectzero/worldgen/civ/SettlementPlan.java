@@ -217,6 +217,8 @@ public final class SettlementPlan {
      * the deck columns that are lowered where two bridges run into each other.
      */
     public final Map<Long, Integer> bridgeLandings;
+    /** Half-block paving heights for terraced-district stair lanes and row footpaths (§34e), keyed by {@link #columnKey}. */
+    public final Map<Long, Integer> terraceHeights;
     public final List<PlantedTree> plantedTrees;
     /** Which species the townsfolk plant in this town (see {@code SettlementTerrainBuilder.plantedSpecies}). */
     public final int plantedSpecies;
@@ -246,7 +248,7 @@ public final class SettlementPlan {
             List<BuildingLot> lots, List<FarmPatch> farms,
             List<BlockPos> lampSpots, List<BlockPos> benchSpots, List<BlockPos> leisureSpots,
             BlockPos wellPos, BlockPos noticeBoardPos, BlockPos cartYardCenter,
-            List<BridgeSpan> bridges, Map<Long, Integer> bridgeLandings, List<PlantedTree> plantedTrees, int plantedSpecies,
+            List<BridgeSpan> bridges, Map<Long, Integer> bridgeLandings, Map<Long, Integer> terraceHeights, List<PlantedTree> plantedTrees, int plantedSpecies,
             List<StreetArch> streetArches, List<PlazaProp> plazaProps,
             double siteScore, boolean hasWaterNearby, long planTimeMs,
             int continent, boolean modern
@@ -277,6 +279,7 @@ public final class SettlementPlan {
         this.cartYardCenter = cartYardCenter.immutable();
         this.bridges = List.copyOf(bridges);
         this.bridgeLandings = Map.copyOf(bridgeLandings);
+        this.terraceHeights = Map.copyOf(terraceHeights);
         this.plantedTrees = List.copyOf(plantedTrees);
         this.plantedSpecies = plantedSpecies;
         this.streetArches = List.copyOf(streetArches);
@@ -308,6 +311,17 @@ public final class SettlementPlan {
             if (b.maxZ() + 8 > maxZ) maxZ = b.maxZ() + 8;
             if (b.minY() < minY) minY = b.minY();
             if (b.maxY() > maxY) maxY = b.maxY();
+        }
+        if (modern && tier >= 3) {
+            BoundingBox sw = SkywalkPlanner.bounds(this);
+            if (sw != null) {
+                minX = Math.min(minX, sw.minX());
+                maxX = Math.max(maxX, sw.maxX());
+                minZ = Math.min(minZ, sw.minZ());
+                maxZ = Math.max(maxZ, sw.maxZ());
+                minY = Math.min(minY, sw.minY());
+                maxY = Math.max(maxY, sw.maxY());
+            }
         }
         return new BoundingBox(minX, minY, minZ, maxX, maxY, maxZ);
     }
@@ -376,7 +390,7 @@ public final class SettlementPlan {
         return false;
     }
 
-    /** True where the town's own leaves may grow: hedges, orchards and the crowns of planted trees. */
+    /** True where the town's own leaves may grow: hedges, orchards, the crowns of planted trees and the lotus park. */
     public boolean isTownGreenery(int wx, int wz) {
         for (int dz = -2; dz <= 2; dz++) {
             for (int dx = -2; dx <= 2; dx++) {
@@ -387,7 +401,21 @@ public final class SettlementPlan {
         for (PlantedTree t : plantedTrees) {
             if (Math.abs(t.x() - wx) <= 3 && Math.abs(t.z() - wz) <= 3) return true;
         }
-        return false;
+        BoundingBox park = lotusPark();
+        return park != null && wx >= park.minX() - 2 && wx <= park.maxX() + 2 && wz >= park.minZ() - 2 && wz <= park.maxZ() + 2;
+    }
+
+    private boolean parkLooked;
+    private @Nullable BoundingBox park;
+
+    /** The lotus park's ground, or null: its trees are part of the building, so the plan lists none of them. */
+    private @Nullable BoundingBox lotusPark() {
+        if (!parkLooked) {
+            BuildingLot lot = firstLotOf(BuildingType.LOTUS_PARK);
+            park = lot == null ? null : lot.worldBounds();
+            parkLooked = true;
+        }
+        return park;
     }
 
     /**

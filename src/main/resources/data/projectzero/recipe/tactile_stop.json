@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "SYS",
+    "YSY",
+    "SYS"
+  ],
+  "key": {
+    "S": {
+      "item": "projectzero:paving_slabs"
+    },
+    "Y": {
+      "item": "minecraft:yellow_dye"
+    }
+  },
+  "result": {
+    "id": "projectzero:tactile_stop",
+    "count": 5
+  }
+}
