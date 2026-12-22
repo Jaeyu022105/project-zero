@@ -1,5 +1,6 @@
 {
   "type": "projectzero:landmark",
+  "avoid": ["projectzero:world_tree", "projectzero:dead_world_tree", "minecraft:villages"],
   "templates": [
     "fernfall_gorge_jungle"
   ],

@@ -7659,6 +7659,41 @@ Owner 2026-12-22, with a shot of a Bracken Doe: "why are our horns always go tow
 - LineRide: a joined line's path carries on along the parent line's cells to its station; the ride hands over 150 out at either station end.
 - Open: at a parent station the down trains still pull out into the carriage shed (the ride then starts on the line); the ride's look (waiting on the owner).
 
+### Session Log — 2026-12-22 (Claude: Tiered Hollow at the clip's scale)
+- Owner: "Tiered hollow is still pretty small huh compared to the inspiration". Now 201 x 168 (oval), 74 deep, 14 terraces of 5 wide / 3 high under a 31-high niche wall, pool radius 12. Template 204x87x204, 912 KB (hidden mass is plain tuff to keep it small).
+- Landmark placement (`LandmarkStructure`), compiled and tested on a headless server (seed 20261222):
+  - `base: low` takes the lower quarter of the sampled ground, so a pit cuts into the higher side of a slope (at most 30 blocks of bank) instead of standing on a plinth.
+  - `avoid`: structure sets whose possible starts (placement grid plus their biome) must not be near. All landmarks now avoid World Trees, dead World Trees and vanilla villages. First test found a World Tree root curling into the pit; second found a village over the rim.
+  - `water_share`: percent of the footprint that may be river or pond (Hollow: 20), all below the rim so nothing spills in. Rivers and lakes were what rejected 70-90% of sites.
+  - `LandmarkPiece` now clears ground and nature up to the surface (CLEAR_ABOVE 64), so a crag between the 8-block samples no longer stands inside the pit.
+  - Hollow spacing 34/14 chunks. Nearest Hollow from spawn went from 6.3 km to 1.6 km (one seed; it varies).
+- Known, not fixed: ores, granite/diorite blobs and the odd geode from neighbouring chunks' decoration spill onto the build's faces (vanilla order: their features run after our piece in a neighbour chunk). About 600 stray visible blocks in a 200-wide pit; a geode shell showed beside the east stair once.
+- Previews: project files previews/2026-12-22-hollow-scale/. Not yet seen in the game client.
+
+---
+### Session Log — 2026-12-22 (Claude: rope bridges connect and move)
+
+**Context & Direction Check**
+- Owner: "the rope on the bridge is disconnected we could add like bridge physics and rope physics if it enriches the mod". Design: §35e, first version of the §15 physics bridge.
+
+**Changes Made**
+- New: `client/RopeBridges` (finds, simulates and draws bridges), `nature/RopeBridgeSim` (plain maths), `nature/BridgeBoardBlock`. `RopeRailBlock` has a client-only `LIVE` state: the chunk leaves those blocks out while the moving bridge draws them.
+- Gorge templates use `bridge_board` and keep bushes off the deck. Both Mistfall Cave builders share `HouzhanArena.pillarWayRow`.
+
+**Verification Executed**
+- Seen in the real game client (software rendering) joined to a local server: gorge and Pillar Way ropes are whole, a survival walk crosses the gorge bridge, a dropped iron golem dips the deck and it settles, plain rails connect over steps, round a corner and into a wall. No errors in either log.
+- Not checked: frame rate on a real graphics card, shader packs, several players at once.
+
+**Remaining Recommendations**
+1. New gorges have the moving deck. Gorges already generated get whole ropes, but keep their old still boards.
+2. To tune: loads in `RopeBridges.walkers`, `TENSION`/`STIFFNESS`/`KEEP` in `RopeBridgeSim`.
+3. The client runs in the cloud sandbox: Xvfb, `sh ./gradlew runClient -x downloadAssets --args='--quickPlayMultiplayer localhost:PORT'` with a local offline-mode server, commands by RCON (retry a dropped reply), keys by xdotool, `import` for screenshots.
+
+### Session Log — 2026-12-22 (Claude: spawn town plan no longer works out a whole rail profile on the server thread)
+- Report from the landscape thread: fresh dedicated server, seed 1, `ServerHangWatchdog` (60 s tick) in `TownService.ensureSpawnTown` → `SettlementPlanner.placeLineStation` → `RailLine.heights` (plan 57 s).
+- Fix: `RailLine.startHeight(level)` gives the rail level at cell 0 from the station run's ~23 noise samples only (exactly `heights()[0]`); `placeLineStation` uses it. The join back-propagation in `computeHeights` now stops at the station run so cell 0 can't change after the fact. Full profiles stay on the background threads (`RailEvents.layLive`, `linesNearIfReady`).
+- `gradlew compileJava` passes. Not re-timed on a server (the sandbox can't download assets for `runServer`). Recheck: fresh dedicated server, seed 1, default `max-tick-time`, look for "Built tier 1 ... (plan=... ms)".
+
 ### Session Log — 2026-12-22 (Claude: fewer flooded channels in the lowlands)
 
 - Jaime asked for the landscaping scale status. Measured main 473b3e06 in a cloud headless server (seed 1, `/pz terrain scale 4096 32` at (0,0), (6000,0), (-6000,-6000)). Size was fine (peaks y 340-367, land relief median 99-172 per 512 blocks), but the lowlands were cut into islands by a dense web of narrow flooded channels and ponds, unlike the reference clips (rolling land, a few looping rivers, lake clusters).
