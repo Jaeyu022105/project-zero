@@ -159,21 +159,25 @@ def shrub(t, x, y, z, rnd, kinds=("azalea", "flowering_azalea")):
 # ======================================================================== 1. the tiered hollow
 def tiered_hollow(seed=11):
     rnd = random.Random(seed)
-    RIM = 53.5            # outer edge of the paved rim (about 107 across, owner 2026-12-19: up to the clip's scale)
-    WALL_IN = 47.5        # inner face of the shaft wall
-    TERR_W = 4.0
-    TERRACES = 9
-    TOP0 = -22            # top of the highest terrace (grass block y): a 21-high wall above it
-    STEP = 2
-    FLOOR = -40           # bottom floor top
-    POOL = 7.5
-    YMIN = -46
+    # Owner 2026-12-22: "still pretty small compared to the inspiration". The clip's pit dwarfs its trees: walls about
+    # as tall as eight or nine trees, a dozen-plus terrace rings. So: about 200 across, 74 deep, a 31-high wall.
+    # (Vanilla only places a structure's pieces within 8 chunks of its start chunk, so RIM + blend must stay <= ~118.)
+    RIM = 100.5           # outer edge of the paved rim
+    WALL_IN = 92.5        # inner face of the shaft wall
+    TERR_W = 5.0
+    TERRACES = 14
+    TOP0 = -32            # top of the highest terrace (grass block y): a 31-high wall above it
+    STEP = 3
+    FLOOR = -74           # bottom floor top
+    POOL = 12.5
+    YMIN = -80
     n = int(RIM * 2) + 3
     c = n // 2
     t = Template("tiered_hollow", n, n, YMIN, 6)
     t.keep_all = True
 
     stone_mass = [(6, B("tuff")), (3, B("stone")), (1, B("deepslate"))]
+    hidden = B("tuff")    # mass nobody sees: one block, so the template stays small
     wall_face = [(10, B("tuff_bricks")), (2, B("mossy_stone_bricks")), (1, B("cracked_stone_bricks"))]
     ret_face = [(8, B("tuff_bricks")), (3, B("mossy_cobblestone")), (2, B("mossy_stone_bricks"))]
 
@@ -203,7 +207,7 @@ def tiered_hollow(seed=11):
             ang = math.atan2(dz, dx)
             if r > WALL_IN + 3.0:                                    # rim ring: solid ground + paving
                 for y in range(YMIN, -1):
-                    t.set(x, y, z, pick(rnd, stone_mass) if y < -4 else B("dirt"))
+                    t.set(x, y, z, hidden if y < -4 else B("dirt"))
                 if r > RIM - 1.2:
                     t.set(x, -1, z, B("grass_block"))
                 else:
@@ -211,16 +215,16 @@ def tiered_hollow(seed=11):
                 continue
             if r > WALL_IN:                                          # the shaft wall
                 for y in range(YMIN, 0):
-                    t.set(x, y, z, pick(rnd, wall_face) if r < WALL_IN + 1.6 else pick(rnd, stone_mass))
+                    t.set(x, y, z, pick(rnd, wall_face) if r < WALL_IN + 1.6 else hidden)
                 if r <= WALL_IN + 1.0:
                     # pilasters every 6 blocks of arc; between them a 1-deep slot with a dark back
                     # round-headed niches between pilasters, one per 7-high storey
-                    arc = (ang * 30.0) % 6.0
-                    slot = arc > 2.2
+                    arc = (ang * WALL_IN) % 7.0
+                    slot = arc > 2.4
                     for y in range(TOP0 + 1, -1):
                         local = (y - TOP0) % 7
                         band = local == 0
-                        head = local == 5 and 3.0 < arc < 5.3
+                        head = local == 5 and 3.4 < arc < 6.0
                         if band:
                             t.set(x, y, z, B("chiseled_tuff_bricks") if not slot else B("polished_tuff"))
                         elif slot and (local <= 4 or head):
@@ -232,7 +236,7 @@ def tiered_hollow(seed=11):
             k = terrace_of(r)
             top = top_at(r)
             for y in range(YMIN, top + 1):
-                t.set(x, y, z, pick(rnd, stone_mass) if y < top - 2 else B("dirt"))
+                t.set(x, y, z, (pick(rnd, stone_mass) if y >= top - STEP - 3 else hidden) if y < top - 2 else B("dirt"))
             for y in range(top + 1, 0):
                 t.set(x, y, z, AIR)
             if k >= TERRACES:                                        # the floor and its pool

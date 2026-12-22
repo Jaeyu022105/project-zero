@@ -7658,3 +7658,14 @@ Owner 2026-12-22, with a shot of a Bracken Doe: "why are our horns always go tow
 - Heights: the curve takes the parent line's height on the cells within 6 of its axis, then grades back to its own profile. Builder: no portal at a joining end, columns past the last cell left alone, existing rails never cleared (where two lines meet).
 - LineRide: a joined line's path carries on along the parent line's cells to its station; the ride hands over 150 out at either station end.
 - Open: at a parent station the down trains still pull out into the carriage shed (the ride then starts on the line); the ride's look (waiting on the owner).
+
+### Session Log — 2026-12-22 (Claude: Tiered Hollow at the clip's scale)
+- Owner: "Tiered hollow is still pretty small huh compared to the inspiration". Now 201 x 168 (oval), 74 deep, 14 terraces of 5 wide / 3 high under a 31-high niche wall, pool radius 12. Template 204x87x204, 912 KB (hidden mass is plain tuff to keep it small).
+- Landmark placement (`LandmarkStructure`), compiled and tested on a headless server (seed 20261222):
+  - `base: low` takes the lower quarter of the sampled ground, so a pit cuts into the higher side of a slope (at most 30 blocks of bank) instead of standing on a plinth.
+  - `avoid`: structure sets whose possible starts (placement grid plus their biome) must not be near. All landmarks now avoid World Trees, dead World Trees and vanilla villages. First test found a World Tree root curling into the pit; second found a village over the rim.
+  - `water_share`: percent of the footprint that may be river or pond (Hollow: 20), all below the rim so nothing spills in. Rivers and lakes were what rejected 70-90% of sites.
+  - `LandmarkPiece` now clears ground and nature up to the surface (CLEAR_ABOVE 64), so a crag between the 8-block samples no longer stands inside the pit.
+  - Hollow spacing 34/14 chunks. Nearest Hollow from spawn went from 6.3 km to 1.6 km (one seed; it varies).
+- Known, not fixed: ores, granite/diorite blobs and the odd geode from neighbouring chunks' decoration spill onto the build's faces (vanilla order: their features run after our piece in a neighbour chunk). About 600 stray visible blocks in a 200-wide pit; a geode shell showed beside the east stair once.
+- Previews: project files previews/2026-12-22-hollow-scale/. Not yet seen in the game client.

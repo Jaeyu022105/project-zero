@@ -28,7 +28,7 @@ import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceSeriali
  * footprint, the ground is eased toward the build's base so it sits in the land instead of on a plinth.
  */
 public class LandmarkPiece extends StructurePiece {
-    private static final int CLEAR_ABOVE = 24;   // nature removed this far above a footprint column's top
+    static final int CLEAR_ABOVE = 64;   // ground and nature removed up to this far above the build's top
     private static final int PIER_DEPTH = 48;    // deepest a pier is carried down to find ground
 
     private final String templateId;
@@ -126,7 +126,9 @@ public class LandmarkPiece extends StructurePiece {
             if (dist < 0) continue;
             if (dist == 0) {
                 int top = t.columnTop(lx, lz);
-                for (int y = baseY + top + 1; y <= baseY + t.yMin + t.height + CLEAR_ABOVE && y <= box.maxY(); y++) {
+                // up to the surface, so a crag the site sampling stepped over is cut away too (never past the box)
+                int surf = level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, x, z);
+                for (int y = baseY + top + 1; y <= Math.min(surf, baseY + t.yMin + t.height + CLEAR_ABOVE) && y <= box.maxY(); y++) {
                     p.set(x, y, z);
                     BlockState cur = level.getBlockState(p);
                     if (!cur.isAir() && !cur.is(Blocks.BEDROCK)) level.setBlock(p, Blocks.AIR.defaultBlockState(), 2);
