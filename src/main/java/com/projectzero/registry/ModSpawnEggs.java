@@ -33,6 +33,7 @@ public final class ModSpawnEggs {
     public static final RegistryObject<Item> RUINHORN_SPAWN_EGG = egg("ruinhorn", ModEntities.RUINHORN, 0x3A3640, 0xAA60FF);
     public static final RegistryObject<Item> VARGHAST_SPAWN_EGG = egg("varghast", ModEntities.VARGHAST, 0x281A1C, 0xC0282A);
     public static final RegistryObject<Item> TRIMAW_SPAWN_EGG = egg("trimaw", ModEntities.TRIMAW, 0x964A24, 0xDED6C8);
+    public static final RegistryObject<Item> RAINMANE_SPAWN_EGG = egg("rainmane", ModEntities.RAINMANE, 0x227462, 0xCE2E1E);
     public static final RegistryObject<Item> TRAINING_DUMMY_SPAWN_EGG = egg("training_dummy", ModEntities.TRAINING_DUMMY, 0xB0925E, 0x7C5C3C);
     public static final RegistryObject<Item> YARD_MASTER_SPAWN_EGG = egg("yard_master", ModEntities.YARD_MASTER, 0x6A2A26, 0x8A9098);
     public static final RegistryObject<Item> RIFT_SCAVENGER_SPAWN_EGG = egg("rift_scavenger", ModEntities.RIFT_SCAVENGER, 0x3B2E3F, 0xB0A07A);
@@ -145,6 +146,7 @@ public final class ModSpawnEggs {
             RUINHORN_SPAWN_EGG::get,
             VARGHAST_SPAWN_EGG::get,
             TRIMAW_SPAWN_EGG::get,
+            RAINMANE_SPAWN_EGG::get,
             TRAINING_DUMMY_SPAWN_EGG::get,
             YARD_MASTER_SPAWN_EGG::get,
             RIFT_SCAVENGER_SPAWN_EGG::get,
