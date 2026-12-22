@@ -15,6 +15,8 @@ public final class ClientConfig {
     public static final ForgeConfigSpec.BooleanValue FALLING_LEAVES;
     public static final ForgeConfigSpec.BooleanValue FIREFLIES;
     public static final ForgeConfigSpec.BooleanValue WATERFALL_MIST;
+    public static final ForgeConfigSpec.BooleanValue ROPE_BRIDGE_PHYSICS;
+    public static final ForgeConfigSpec.DoubleValue ROPE_BRIDGE_CAMERA;
     public static final ForgeConfigSpec.BooleanValue REALISTIC_CLOUDS;
     public static final ForgeConfigSpec.BooleanValue ATMOSPHERE;
     public static final ForgeConfigSpec.BooleanValue VOLUMETRIC_CLOUDS;
@@ -87,6 +89,10 @@ public final class ClientConfig {
                 .define("fireflies", true);
         WATERFALL_MIST = b.comment("White mist and splash at the foot of waterfalls.")
                 .define("waterfallMist", true);
+        ROPE_BRIDGE_PHYSICS = b.comment("Rope bridges dip, bounce and sway under your steps and in the wind. Off: they hang still.")
+                .define("ropeBridgePhysics", true);
+        ROPE_BRIDGE_CAMERA = b.comment("How much the view tilts with a rope bridge you stand on. 0 turns it off.")
+                .defineInRange("ropeBridgeCamera", 0.5, 0.0, 1.0);
         REALISTIC_CLOUDS = b.comment("Layered soft clouds (low cloud sea, cumulus, altocumulus, cirrus) that follow the weather and time of day,",
                         "in place of the vanilla box clouds. The vanilla Clouds option still picks FANCY, FAST or OFF.",
                         "Always off while a shader-pack mod (Iris, Oculus) is loaded.")

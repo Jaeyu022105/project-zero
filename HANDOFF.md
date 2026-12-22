@@ -7669,3 +7669,27 @@ Owner 2026-12-22, with a shot of a Bracken Doe: "why are our horns always go tow
   - Hollow spacing 34/14 chunks. Nearest Hollow from spawn went from 6.3 km to 1.6 km (one seed; it varies).
 - Known, not fixed: ores, granite/diorite blobs and the odd geode from neighbouring chunks' decoration spill onto the build's faces (vanilla order: their features run after our piece in a neighbour chunk). About 600 stray visible blocks in a 200-wide pit; a geode shell showed beside the east stair once.
 - Previews: project files previews/2026-12-22-hollow-scale/. Not yet seen in the game client.
+
+---
+### Session Log — 2026-12-22 (Claude: rope bridges connect and move)
+
+**Context & Direction Check**
+- Owner: "the rope on the bridge is disconnected we could add like bridge physics and rope physics if it enriches the mod". Design: §35e, first version of the §15 physics bridge.
+
+**Changes Made**
+- New: `client/RopeBridges` (finds, simulates and draws bridges), `nature/RopeBridgeSim` (plain maths), `nature/BridgeBoardBlock`. `RopeRailBlock` has a client-only `LIVE` state: the chunk leaves those blocks out while the moving bridge draws them.
+- Gorge templates use `bridge_board` and keep bushes off the deck. Both Mistfall Cave builders share `HouzhanArena.pillarWayRow`.
+
+**Verification Executed**
+- Seen in the real game client (software rendering) joined to a local server: gorge and Pillar Way ropes are whole, a survival walk crosses the gorge bridge, a dropped iron golem dips the deck and it settles, plain rails connect over steps, round a corner and into a wall. No errors in either log.
+- Not checked: frame rate on a real graphics card, shader packs, several players at once.
+
+**Remaining Recommendations**
+1. New gorges have the moving deck. Gorges already generated get whole ropes, but keep their old still boards.
+2. To tune: loads in `RopeBridges.walkers`, `TENSION`/`STIFFNESS`/`KEEP` in `RopeBridgeSim`.
+3. The client runs in the cloud sandbox: Xvfb, `sh ./gradlew runClient -x downloadAssets --args='--quickPlayMultiplayer localhost:PORT'` with a local offline-mode server, commands by RCON (retry a dropped reply), keys by xdotool, `import` for screenshots.
+
+### Session Log — 2026-12-22 (Claude: spawn town plan no longer works out a whole rail profile on the server thread)
+- Report from the landscape thread: fresh dedicated server, seed 1, `ServerHangWatchdog` (60 s tick) in `TownService.ensureSpawnTown` → `SettlementPlanner.placeLineStation` → `RailLine.heights` (plan 57 s).
+- Fix: `RailLine.startHeight(level)` gives the rail level at cell 0 from the station run's ~23 noise samples only (exactly `heights()[0]`); `placeLineStation` uses it. The join back-propagation in `computeHeights` now stops at the station run so cell 0 can't change after the fact. Full profiles stay on the background threads (`RailEvents.layLive`, `linesNearIfReady`).
+- `gradlew compileJava` passes. Not re-timed on a server (the sandbox can't download assets for `runServer`). Recheck: fresh dedicated server, seed 1, default `max-tick-time`, look for "Built tier 1 ... (plan=... ms)".

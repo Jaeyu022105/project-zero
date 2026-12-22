@@ -25,7 +25,7 @@ PARTIAL = ("stairs", "slab", "pane", "iron_bars", "fence", "wall", "door", "trap
 
 
 # Project Zero train parts (tools/textures/train_parts.py): not full cubes, so they go in the second pass.
-PZ_PARTIAL = {"projectzero:coach_seat", "projectzero:train_seat", "projectzero:coach_table",
+PZ_PARTIAL = {"projectzero:rope_rail", "projectzero:bridge_board", "projectzero:coach_seat", "projectzero:train_seat", "projectzero:coach_table",
               "projectzero:luggage_rack", "projectzero:train_ceiling_light", "projectzero:train_bogie",
               "projectzero:loco_wheel", "projectzero:train_sliding_door"}
 
