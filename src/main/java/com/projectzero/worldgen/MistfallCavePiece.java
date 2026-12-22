@@ -187,9 +187,10 @@ public class MistfallCavePiece extends StructurePiece {
         int span = Math.max(1, bridgeStart - bridgeEnd);
         for (int z = bridgeEnd; z <= bridgeStart; z++) {
             float frac = (z - bridgeEnd) / (float) span;
-            int sag = -Math.round(Mth.sin(frac * Mth.PI) * 1.6F);
+            int sagHalf = HouzhanArena.bridgeSagHalf(frac);
+            int sag = Math.floorDiv(sagHalf, 2) + (sagHalf & 1);
             for (int dx = -2; dx <= 2; dx++) {
-                BlockState deck = Math.abs(dx) == 2 ? Blocks.OAK_SLAB.defaultBlockState() : Blocks.OAK_PLANKS.defaultBlockState();
+                BlockState deck = Math.abs(dx) == 2 || (sagHalf & 1) == 1 ? Blocks.OAK_SLAB.defaultBlockState() : Blocks.OAK_PLANKS.defaultBlockState();
                 setInBox(level, box, ox + dx, oy - 1 + sag, z, deck);
                 for (int dy = 0; dy <= 6; dy++) {
                     setInBox(level, box, ox + dx, oy + dy + sag, z, Blocks.AIR.defaultBlockState());

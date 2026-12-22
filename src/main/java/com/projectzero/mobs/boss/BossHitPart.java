@@ -43,6 +43,13 @@ public class BossHitPart<T extends Mob & BossHitPart.Owner> extends PartEntity<T
         this.setPos(x, y, z);
     }
 
+    /** Makes the last-tick position equal the current one, so a part that was just laid out doesn't streak in. */
+    public void snapOld() {
+        this.xo = this.xOld = this.getX();
+        this.yo = this.yOld = this.getY();
+        this.zo = this.zOld = this.getZ();
+    }
+
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder builder) {}
 

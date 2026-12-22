@@ -78,6 +78,7 @@ def bridge(ax, ay, az, bx, by, bz, hw, stone, seed=7):
             t = max(0.0, min(1.0, along / ln))
             arch = min(3.0, max(1.0, ln / 10.0))
             bump = max(arch, 65.5 - min(ay, by))
+            bump = min(bump, max(0.0, (ln / 2.0 - abs(by - ay)) / math.pi))  # half a block a row, as BridgeSpan.deckHalf
             yf = ay + (by - ay) * t + bump * math.sin(math.pi * t)
             h2 = round(yf * 2)
             yb = h2 // 2

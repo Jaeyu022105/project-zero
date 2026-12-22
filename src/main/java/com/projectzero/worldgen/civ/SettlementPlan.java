@@ -7,6 +7,7 @@ import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
+import java.util.Map;
 
 /**
  * Immutable spatial plan produced once by {@link SettlementPlanner} before any block is placed.
@@ -57,6 +58,29 @@ public final class SettlementPlan {
     public record BridgeSpan(int ax, int ay, int az, int bx, int by, int bz, int halfWidth, boolean stone) {
         public double length() { return Math.hypot(bx - ax, bz - az); }
 
+        /** Rows of deck from bank to bank (see {@link #frame}). */
+        public int rows() { return Math.max(1, Math.max(Math.abs(bx - ax), Math.abs(bz - az))); }
+
+        /** True if the banks are close enough in height to join with half-block steps only. */
+        public boolean walkable() { return 2 * Math.abs(by - ay) <= rows(); }
+
+        /**
+         * Height of deck row {@code row} (0 at bank a, {@link #rows} at bank b) in half blocks: an even value is a
+         * full block at {@code value / 2}, an odd one has a bottom slab on top of it. The deck eases between the bank
+         * heights with a gentle arch, high enough for a boat where the crossing is long enough. The arch is held low
+         * enough that no row is more than half a block above the last, so it can be walked without jumping; a short
+         * crossing used to squeeze the full arch into a few rows and rose one and a half blocks a step (owner
+         * playtest 2026-12-22).
+         */
+        public int deckHalf(int row) {
+            double len = rows();
+            double t = Math.max(0.0, Math.min(1.0, row / len));
+            double arch = Math.max(Math.min(3.0, Math.max(1.0, len / 10.0)), 65.5 - Math.min(ay, by));
+            // Steepest slope of the curve is |by - ay| / len + arch * PI / len; keep it at half a block per row.
+            arch = Math.min(arch, Math.max(0.0, (len / 2.0 - Math.abs(by - ay)) / Math.PI));
+            return (int) Math.round(2.0 * (ay + (by - ay) * t + arch * Math.sin(Math.PI * t)));
+        }
+
         /**
          * Where column (wx, wz) sits on this bridge. The deck is laid in straight rows across the axis the bridge
          * mostly runs along (X or Z), each row shifted sideways to follow the crossing. Every block of a row then has
@@ -75,7 +99,9 @@ public final class SettlementPlan {
             double along = (alongX ? wx - ax : wz - az) * (major < 0 ? -1 : 1);
             double centre = (alongX ? az : ax) + slope * along;
             double lat = Math.abs((alongX ? wz : wx) - centre);
-            double deckEdge = (halfWidth + 0.5) * Math.hypot(1.0, slope);
+            // Wide enough that each row shares a column with the next: on a slanted one-block footbridge the rows only
+            // touched at their corners, and the railings left no way through.
+            double deckEdge = Math.max((halfWidth + 0.5) * Math.hypot(1.0, slope), 0.51 + Math.abs(slope) / 2.0);
             return new Frame(along, lat, len, deckEdge, 1.0 + Math.abs(slope), alongX);
         }
     }
@@ -84,6 +110,8 @@ public final class SettlementPlan {
     public record Frame(double along, double lat, double len, double deckEdge, double railBand, boolean alongX) {
         public boolean deck() { return lat <= deckEdge; }
         public boolean rail() { return !deck() && lat <= deckEdge + railBand; }
+        /** Between the two banks; the deck runs on a row past them, the railings do not. */
+        public boolean onSpan() { return along >= -0.5 && along <= len + 0.5; }
     }
 
     /** Kinds of tree the townsfolk plant themselves (never the biome's wild trees). */
@@ -181,6 +209,12 @@ public final class SettlementPlan {
     public final BlockPos noticeBoardPos;
     public final BlockPos cartYardCenter;
     public final List<BridgeSpan> bridges;
+    /**
+     * Paving heights where streets and paths meet a bridge, keyed by {@link #columnKey}, in half blocks like
+     * {@link BridgeSpan#deckHalf}. These columns ramp from the deck to the natural ground in half steps. Also holds
+     * the deck columns that are lowered where two bridges run into each other.
+     */
+    public final Map<Long, Integer> bridgeLandings;
     public final List<PlantedTree> plantedTrees;
     /** Which species the townsfolk plant in this town (see {@code SettlementTerrainBuilder.plantedSpecies}). */
     public final int plantedSpecies;
@@ -202,7 +236,7 @@ public final class SettlementPlan {
             List<BuildingLot> lots, List<FarmPatch> farms,
             List<BlockPos> lampSpots, List<BlockPos> benchSpots, List<BlockPos> leisureSpots,
             BlockPos wellPos, BlockPos noticeBoardPos, BlockPos cartYardCenter,
-            List<BridgeSpan> bridges, List<PlantedTree> plantedTrees, int plantedSpecies,
+            List<BridgeSpan> bridges, Map<Long, Integer> bridgeLandings, List<PlantedTree> plantedTrees, int plantedSpecies,
             List<StreetArch> streetArches, List<PlazaProp> plazaProps,
             double siteScore, boolean hasWaterNearby, long planTimeMs
     ) {
@@ -231,6 +265,7 @@ public final class SettlementPlan {
         this.noticeBoardPos = noticeBoardPos.immutable();
         this.cartYardCenter = cartYardCenter.immutable();
         this.bridges = List.copyOf(bridges);
+        this.bridgeLandings = Map.copyOf(bridgeLandings);
         this.plantedTrees = List.copyOf(plantedTrees);
         this.plantedSpecies = plantedSpecies;
         this.streetArches = List.copyOf(streetArches);
@@ -296,13 +331,27 @@ public final class SettlementPlan {
 
     /** The bridge whose deck or railings cover column (wx, wz), or null. */
     public @Nullable BridgeSpan bridgeAt(int wx, int wz) {
+        return bridgeAt(bridges, wx, wz);
+    }
+
+    static long columnKey(int wx, int wz) {
+        return ((long) wx << 32) ^ (wz & 0xFFFFFFFFL);
+    }
+
+    static @Nullable BridgeSpan bridgeAt(List<BridgeSpan> bridges, int wx, int wz) {
+        BridgeSpan rail = null, near = null;
         for (BridgeSpan b : bridges) {
             if (b.length() < 1) continue;
             Frame f = b.frame(wx, wz);
             if (f.along() < -2.5 || f.along() > f.len() + 2.5) continue;
-            if (f.lat() <= f.deckEdge() + f.railBand() + 0.5) return b;
+            if (f.lat() > f.deckEdge() + f.railBand() + 0.5) continue;
+            // Where bridges meet, a deck wins over a railing and a railing over the bare edge of another bridge, so
+            // no railing is built across a walkway and no column is left as a hole.
+            if (f.deck() && f.along() >= -1.0 && f.along() <= f.len() + 1.0) return b;
+            if (rail == null && f.rail() && f.onSpan()) rail = b;
+            if (near == null) near = b;
         }
-        return null;
+        return rail != null ? rail : near;
     }
 
     /** True if a log at (wx, wz) is the trunk of one of the town's own trees (orchard or planted). */

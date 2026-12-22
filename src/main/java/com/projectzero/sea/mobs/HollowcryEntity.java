@@ -55,8 +55,7 @@ public class HollowcryEntity extends WaveSwimmer implements BossHitPart.Owner {
     private final BossHitPart<HollowcryEntity> tail;
     private final PartEntity<?>[] allParts;
 
-    private final Vec3[] trail;
-    private int trailHead = 0;
+    private boolean chainLaid = false;
     private int callingTicks = 0;
     private Vec3 patrolAnchor = null;
     private float orbitAngle = 0.0F;
@@ -77,10 +76,6 @@ public class HollowcryEntity extends WaveSwimmer implements BossHitPart.Owner {
         this.allParts[1] = throat;
         for (int i = 0; i < bodyLinks.length; i++) this.allParts[2 + i] = bodyLinks[i];
         this.allParts[this.allParts.length - 1] = tail;
-
-        this.trail = new Vec3[64];
-        Vec3 start = this.position();
-        for (int i = 0; i < trail.length; i++) trail[i] = start;
     }
 
     public static AttributeSupplier.Builder createAttributes() {
@@ -160,6 +155,13 @@ public class HollowcryEntity extends WaveSwimmer implements BossHitPart.Owner {
         updateMultipartPositions();
     }
 
+    /**
+     * Follow-the-leader chain: each link hangs a fixed spacing behind the piece ahead of it and is only pulled
+     * when the gap opens (a rope, so the body coils in turns and never jumps). Laid out straight behind the head
+     * on the first tick and after a teleport (Claude 2026-12-22: the old position-trail sampler started full of
+     * (0,0,0) entries, so for its first seconds, and whenever the Hollowcry held still, the links snapped to the
+     * world origin and the body stretched across the map).
+     */
     private void updateMultipartPositions() {
         float rad = this.yBodyRot * Mth.DEG_TO_RAD;
         double fx = -Mth.sin(rad);
@@ -167,30 +169,37 @@ public class HollowcryEntity extends WaveSwimmer implements BossHitPart.Owner {
         maw.place(this.getX() + fx * 2.6, this.getY() + 0.5, this.getZ() + fz * 2.6);
         throat.place(this.getX() + fx * 1.4, this.getY() + 0.3, this.getZ() + fz * 1.4);
 
-        trailHead = (trailHead + 1) % trail.length;
-        trail[trailHead] = this.position();
+        double spacing = SeaRules.HOLLOWCRY_SEGMENT_SPACING;
+        double whole = spacing * (bodyLinks.length + 1);
+        if (!chainLaid || tail.position().distanceToSqr(this.position()) > (whole * 2.5) * (whole * 2.5)) {
+            for (int i = 0; i < bodyLinks.length; i++) {
+                double d = (i + 1) * spacing;
+                bodyLinks[i].place(this.getX() - fx * d, this.getY(), this.getZ() - fz * d);
+                bodyLinks[i].snapOld();
+            }
+            double d = (bodyLinks.length + 0.9) * spacing;
+            tail.place(this.getX() - fx * d, this.getY(), this.getZ() - fz * d);
+            tail.snapOld();
+            chainLaid = true;
+            return;
+        }
         Vec3 prev = this.position();
-        int cursor = trailHead;
         for (int i = 0; i < bodyLinks.length; i++) {
-            double want = SeaRules.HOLLOWCRY_SEGMENT_SPACING;
-            Vec3 placed = sampleBack(prev, cursor, want, fx, fz, (i + 1) * want);
+            Vec3 placed = follow(prev, bodyLinks[i].position(), spacing);
             bodyLinks[i].place(placed.x, placed.y, placed.z);
             prev = placed;
         }
-        Vec3 tailPos = sampleBack(prev, cursor, SeaRules.HOLLOWCRY_SEGMENT_SPACING * 0.9, fx, fz,
-                (bodyLinks.length + 1) * SeaRules.HOLLOWCRY_SEGMENT_SPACING);
+        Vec3 tailPos = follow(prev, tail.position(), spacing * 0.9);
         tail.place(tailPos.x, tailPos.y, tailPos.z);
     }
 
-    private Vec3 sampleBack(Vec3 from, int startIdx, double dist, double fx, double fz, double fallbackDist) {
-        for (int step = 1; step < trail.length; step++) {
-            int idx = Math.floorMod(startIdx - step, trail.length);
-            Vec3 cand = trail[idx];
-            if (cand != null && cand.distanceToSqr(from) >= dist * dist) {
-                return cand;
-            }
-        }
-        return new Vec3(this.getX() - fx * fallbackDist, this.getY(), this.getZ() - fz * fallbackDist);
+    /** Where a link at {@code at} ends up when the piece ahead of it is at {@code lead}. */
+    private static Vec3 follow(Vec3 lead, Vec3 at, double spacing) {
+        Vec3 d = at.subtract(lead);
+        double len = d.length();
+        if (len < 1.0E-4) return lead.add(0, 0, spacing);
+        if (len <= spacing) return at;
+        return lead.add(d.scale(spacing / len));
     }
 
     @Override

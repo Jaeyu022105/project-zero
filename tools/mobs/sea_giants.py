@@ -58,7 +58,11 @@ wave.MATS.update({
     "hy_root": ((88, 66, 44), (118, 92, 64), (56, 40, 24), "bark", False),
     "hy_stone": ((126, 128, 114), (160, 162, 148), (84, 86, 74), "rock", False),
     "hy_moss": ((70, 96, 46), (102, 130, 70), (42, 60, 26), "moss", False),
-    "hy_neck": ((62, 84, 52), (92, 116, 76), (26, 34, 22), "spots", False),
+    "hy_neck": ((44, 60, 40), (74, 96, 62), (18, 24, 16), "scale", False),
+    "hy_hide": ((36, 48, 34), (64, 82, 54), (14, 20, 12), "scale", False),
+    "hy_spine": ((150, 138, 108), (190, 178, 146), (90, 80, 60), "bone", False),
+    "hy_frill": ((70, 88, 44), (112, 128, 66), (36, 46, 22), "fin", False),
+    "hy_eyeglow": ((210, 236, 80), (248, 255, 170), (150, 180, 30), "flame", True),
     "hy_belly": ((196, 178, 80), (226, 210, 120), (150, 130, 50), "bands", False),
     "hy_tooth": ((232, 226, 206), (252, 250, 238), (180, 172, 150), "bone", False),
     "hy_eye": ((214, 222, 206), (244, 248, 238), (160, 170, 150), "eye", False),
@@ -187,67 +191,120 @@ def moorback():
 # ================================================================= VASHRA, THE MIRE HYDRA (body x3, heads and necks x2)
 
 def hydra_body():
-    """A swollen, low, turtle-backed marsh body crusted in peat, drowned roots and the temple stones it grew round."""
+    """A hunched, crocodile-heavy swamp reptile (Claude 2026-12-22, after Jaime found the first one a flat dirt box):
+    black-green scaled hide over a deep chest, a shoulder hump the necks burst from, a row of bone spines down
+    the back, splayed clawed legs and a long spiked tail. Drowned roots and one temple stone still cling to it."""
     root = Part("root")
-    body = root.add(Part("body", (0, 24, 0)))
-    body.box("hy_neck", -26, -14, -24, 52, 14, 46)                    # 10 across at x3 (52 px + shell rim)
-    body.box("hy_belly", -24, -1, -22, 48, 1.2, 42)
-    shell = body.add(Part("shell", (0, -14, 0)))
-    shell.box("hy_peat", -28, -8, -26, 56, 8, 50)
-    shell.box("hy_peat", -22, -12, -20, 44, 4, 38)
-    shell.box("hy_moss", -18, -13.4, -14, 36, 1.4, 26)
+    body = root.add(Part("body", (0, 22, 0)))
+    body.box("hy_hide", -24, -16, -20, 48, 15, 40)                    # deep chest and belly (9 blocks at x3)
+    body.box("hy_hide", -20, -24, -17, 40, 8, 34)                     # back
+    body.box("hy_hide", -13, -29, -12, 26, 5, 24)                     # spine ridge
+    body.box("hy_belly", -21, -1.4, -17, 42, 1.4, 34)                 # belly plates
+    for k in range(5):
+        body.box("hy_belly", -22.4, -12 + k * 2.2, -18, 0.6, 1.2, 36)  # flank bands
+        body.box("hy_belly", 21.8, -12 + k * 2.2, -18, 0.6, 1.2, 36)
+    hump = body.add(Part("hump", (0, -18, -18)))                      # where the necks burst out
+    hump.box("hy_hide", -19, -14, -10, 38, 18, 12)
+    hump.box("hy_hide", -15, -19, -12, 30, 7, 10)
+    for k in range(5):                                                # chest plates down the front of the hump
+        hump.box("hy_belly", -15 + k, -12 + k * 3.2, -10.6, 30 - 2 * k, 1.4, 0.6)
+    for k in range(9):                                                # neck roots, a ring of torn-scale collars
+        x = -14 + k * 3.5
+        hump.box("hy_spine", x - 1.2, -21, -12.5, 2.4, 3, 2.4)
     rng = random.Random(7)
-    for k in range(7):                                                # temple stones grown into the back
-        x, z = rng.uniform(-20, 14), rng.uniform(-16, 14)
-        shell.box("hy_stone", x, -16 - rng.uniform(0, 3), z, rng.uniform(4, 7), rng.uniform(4, 7), rng.uniform(4, 7))
-    for k in range(9):                                                # drowned roots over the rim
-        a = k * 2 * math.pi / 9
-        shell.box("hy_root", math.cos(a) * 25 - 1.2, -6, math.sin(a) * 23 - 1.2, 2.4, 10, 2.4)
+    for k, z in enumerate(range(-10, 16, 4)):                         # bone spines down the back, tilted back
+        sp = body.add(Part(f"spine{k}", (0, -29, z), (0.45, 0, 0)))
+        h = 9 - abs(k - 2) * 1.1
+        sp.box("hy_spine", -1.2, -h, -1.5, 2.4, h, 3)
+        sp.box("hy_tooth", -0.7, -h - 2, -0.8, 1.4, 2, 1.6)
+    for s in (1, -1):                                                 # side spine rows
+        for k, z in enumerate(range(-12, 14, 5)):
+            sp = body.add(Part(f"spine_{'l' if s > 0 else 'r'}{k}", (s * 19, -24, z), (0.3, 0, s * -0.6)))
+            sp.box("hy_spine", -1, -5, -1, 2, 5, 2)
+    for k in range(5):                                                # moss and drowned roots trailing off the flanks
+        x, z = rng.uniform(-18, 14), rng.uniform(-14, 12)
+        body.box("hy_moss", x, -24.6, z, rng.uniform(4, 8), 0.8, rng.uniform(3, 6))
+    for k in range(6):
+        s = 1 if k % 2 else -1
+        body.box("hy_root", s * 24 - (0 if s > 0 else 1.6), -10 + rng.uniform(-3, 3), -14 + k * 5.5, 1.6, 9, 1.6)
+    body.box("hy_stone", -26, -14, 4, 6, 7, 8)                       # a temple stone it grew round
     for name, sx, sz in (("fl", 1, -1), ("fr", -1, -1), ("bl", 1, 1), ("br", -1, 1)):
-        lg = root.add(Part("leg_" + name, (sx * 22, 14, sz * 16), (0, 0, sx * -0.5)))
-        lg.box("hy_neck", -5, 0, -5, 10, 10, 10)
-        lg.box("hy_root", -5.5, 8, -5.5, 11, 2, 11)
-    tl = body.add(Part("tail1", (0, -6, 22)))
-    tl.box("hy_neck", -6, -4, 0, 12, 8, 14)
-    t2 = tl.add(Part("tail2", (0, 0, 13)))
-    t2.box("hy_neck", -3.5, -2.5, 0, 7, 5, 12)
+        lg = root.add(Part("leg_" + name, (sx * 22, 12, sz * 14), (0, 0, sx * -0.35)))
+        lg.box("hy_hide", -6, -2, -6, 12, 10, 12)                     # thick upper leg, splayed out
+        lg.box("hy_hide", -5, 7, -5, 10, 5, 10)
+        for c in range(3):                                            # three hooked claws
+            lg.box("hy_tooth", -4 + c * 3.2, 10, -7.5, 1.6, 2, 3)
+    tl = body.add(Part("tail1", (0, -8, 20)))
+    tl.box("hy_hide", -9, -7, 0, 18, 14, 16)
+    tl.box("hy_spine", -1, -11, 3, 2, 4, 3)
+    tl.box("hy_spine", -1, -10, 10, 2, 3, 3)
+    t2 = tl.add(Part("tail2", (0, 1, 15)))
+    t2.box("hy_hide", -6, -5, 0, 12, 10, 16)
+    t2.box("hy_spine", -1, -8, 4, 2, 3, 3)
+    t2.box("hy_spine", -1, -7, 11, 2, 2.5, 3)
+    t3 = t2.add(Part("tail3", (0, 1, 15)))
+    t3.box("hy_hide", -3.5, -3, 0, 7, 6, 16)
+    t3.box("hy_spine", -0.8, -5, 5, 1.6, 2, 2.4)
+    t3.box("hy_spine", -4.5, -1, 12, 9, 1.2, 4)                       # flattened tail blade
     return root
 
 
 def hydra_neck():
-    """One neck link: mottled moss-green and black, yellow belly band. The renderer strings 7 along a curve."""
+    """One neck link: black-green scales, a dorsal spine, the yellow belly band. The renderer strings 14 along an
+    S-curve and tapers them from the shoulder to the head."""
     root = Part("root")
     n = root.add(Part("seg", (0, 0, 0)))
     n.box("hy_neck", -4, -4, 0, 8, 8, 9)
     n.box("hy_belly", -3, 3.6, 0.5, 6, 0.8, 8)
+    n.box("hy_spine", -0.8, -6, 2, 1.6, 2.2, 3)
     return root
 
 
 def hydra_head(elder=False):
-    """A blunt, frog-wide head with needle teeth and milky eyes. The Elder Head is bigger, horned with old
-    root, with one gold eye."""
+    """A long, low snapping head: a heavy brow, a crocodile snout lined with hooked teeth, sickly glowing eyes,
+    a fan of bone spikes and skin frills behind the skull. The Elder Head is bigger, crowned with old root
+    horns, and has one gold eye."""
     root = Part("root")
-    k = 1.35 if elder else 1.0
+    k = 1.3 if elder else 1.0
     head = root.add(Part("head", (0, 0, 0)))
-    head.box("hy_neck", -7 * k, -5 * k, -12 * k, 14 * k, 6 * k, 12 * k)
-    head.box("hy_moss", -6 * k, -5.6 * k, -10 * k, 12 * k, 0.8, 8 * k)
-    head.box("hy_mouth", -6.5 * k, 0.5, -11.5 * k, 13 * k, 1, 11 * k)
-    for i in range(6):
-        head.box("hy_tooth", -6 * k + i * 2.3 * k, 0.6, -11.8 * k, 0.8, 1.6, 0.8)
+    head.box("hy_neck", -6 * k, -6.5 * k, -9 * k, 12 * k, 7 * k, 11 * k)          # skull
+    head.box("hy_neck", -4.5 * k, -5 * k, -21 * k, 9 * k, 5 * k, 12.5 * k)        # snout
+    head.box("hy_spine", -6.6 * k, -7.6 * k, -11 * k, 4 * k, 2, 6 * k)            # brow ridges
+    head.box("hy_spine", 2.6 * k, -7.6 * k, -11 * k, 4 * k, 2, 6 * k)
+    head.box("hy_spine", -1 * k, -6.2 * k, -20 * k, 2 * k, 1.4, 9 * k)            # snout ridge
+    head.box("hy_mouth", -4 * k, -0.2, -20.4 * k, 8 * k, 0.8, 11 * k)
+    for i in range(7):                                                            # upper teeth, both sides
+        z = -20 * k + i * 1.7 * k
+        head.box("hy_tooth", -4.6 * k, -0.2, z, 0.9, 2.2, 0.9)
+        head.box("hy_tooth", 3.7 * k, -0.2, z, 0.9, 2.2, 0.9)
+    head.box("hy_tooth", -1.8 * k, -0.2, -21.2 * k, 0.9, 2.6, 0.9)               # front fangs
+    head.box("hy_tooth", 0.9 * k, -0.2, -21.2 * k, 0.9, 2.6, 0.9)
     if elder:
-        head.box("hy_gold", 6.6 * k, -3.6 * k, -9 * k, 1.4, 2.0, 2.0)
-        head.box("hy_eye", -6.6 * k - 1.4, -3.6 * k, -9 * k, 1.4, 2.0, 2.0)
+        head.box("hy_gold", 5.4 * k, -5.6 * k, -11.6 * k, 1.4, 1.8, 2.4)
+        head.box("hy_eyeglow", -5.4 * k - 1.4, -5.6 * k, -11.6 * k, 1.4, 1.8, 2.4)
         for s in (1, -1):
-            hn = head.add(Part("horn_" + ("l" if s > 0 else "r"), (s * 5 * k, -5 * k, -4 * k), (-0.5, 0, s * 0.35)))
-            hn.box("hy_root", -1.2, -9, -1.2, 2.4, 9, 2.4)
-            hn.box("hy_root", -0.8, -13, -0.8 + s * 1.5, 1.6, 4, 1.6)
+            hn = head.add(Part("horn_" + ("l" if s > 0 else "r"), (s * 4.5 * k, -6.5 * k, -3 * k), (0.9, 0, s * 0.4)))
+            hn.box("hy_root", -1.4, -10, -1.4, 2.8, 10, 2.8)
+            h2 = hn.add(Part("tip", (0, -10, 0), (0.7, 0, 0)))
+            h2.box("hy_root", -1, -7, -1, 2, 7, 2)
+            h2.box("hy_moss", -1.2, -3, -1.2, 2.4, 1, 2.4)
     else:
         for s in (1, -1):
-            head.box("hy_eye", s * 7 * k - (0 if s > 0 else 1.2), -3.4, -9, 1.2, 1.6, 1.6)
-    jaw = head.add(Part("jaw", (0, 1, -1)))
-    jaw.box("hy_neck", -6.5 * k, 0, -11 * k, 13 * k, 2.4 * k, 11 * k)
-    for i in range(6):
-        jaw.box("hy_tooth", -5.5 * k + i * 2.2 * k, -1.2, -10.6 * k, 0.8, 1.4, 0.8)
+            head.box("hy_eyeglow", s * 5.4 * k - (0 if s > 0 else 1.2), -5.4, -11.4, 1.2, 1.6, 2.2)
+    for j in range(5):                                                            # spike fan behind the skull
+        ang = (j - 2) * 0.42
+        sp = head.add(Part(f"crest{j}", (math.sin(ang) * 5 * k, -6 * k, 1.2 * k), (1.15, 0, -ang)))
+        sp.box("hy_spine", -0.8, -7 * k + abs(j - 2) * 1.3, -0.8, 1.6, 7 * k - abs(j - 2) * 1.3, 1.6)
+    for s in (1, -1):                                                             # skin frills
+        fr = head.add(Part("frill_" + ("l" if s > 0 else "r"), (s * 6 * k, -3 * k, -1 * k), (0, s * 0.5, 0)))
+        fr.box("hy_frill", -0.5, -4 * k, 0, 1, 7 * k, 6 * k)
+    jaw = head.add(Part("jaw", (0, 1, -6 * k)))
+    jaw.box("hy_neck", -4.2 * k, 0, -14.5 * k, 8.4 * k, 2.8 * k, 14.5 * k)
+    jaw.box("hy_belly", -3.6 * k, 2.6 * k, -13 * k, 7.2 * k, 0.6, 12 * k)
+    for i in range(7):
+        z = -14 * k + i * 1.7 * k
+        jaw.box("hy_tooth", -4 * k, -1.8, z, 0.8, 1.8, 0.8)
+        jaw.box("hy_tooth", 3.2 * k, -1.8, z, 0.8, 1.8, 0.8)
     return root
 
 
@@ -257,16 +314,19 @@ def hydra_stump():
     root = Part("root")
     s = root.add(Part("seg", (0, 0, 0)))
     s.box("hy_neck", -4, -4, 0, 8, 8, 4)
+    s.box("hy_spine", -0.8, -6, 0.5, 1.6, 2.2, 3)
     raw = s.add(Part("raw", (0, 0, 4)))
     raw.box("hy_stump", -3.6, -3.6, 0, 7.2, 7.2, 1.2)
     raw.box("hy_stump", -2, -2, 1, 4, 4, 1)
+    raw.box("hy_tooth", -1, -1, 1.6, 2, 2, 0.6)                    # bone showing in the cut
     burnt = s.add(Part("burnt", (0, 0, 4)))
     burnt.box("hy_char", -4.2, -4.2, 0, 8.4, 8.4, 1.6)
     burnt.box("hy_ember", -1, -1.2, 1.5, 2, 1.4, 0.4)
     bud = s.add(Part("bud", (0, 0, 5)))
-    bud.box("hy_neck", -3, -3, 0, 6, 6, 5)
-    bud.box("hy_eye", 2.6, -2, 3, 0.8, 1, 1)
-    bud.box("hy_eye", -3.4, -2, 3, 0.8, 1, 1)
+    bud.box("hy_neck", -3, -3, 0, 6, 6, 6)
+    bud.box("hy_eyeglow", 2.6, -2, 3.5, 0.8, 1, 1)
+    bud.box("hy_eyeglow", -3.4, -2, 3.5, 0.8, 1, 1)
+    bud.box("hy_tooth", -1.5, 1.6, 5.6, 3, 0.8, 0.6)
     return root
 
 
@@ -276,10 +336,10 @@ GIANTS = [
     ("hollowcry_link", hollowcry_link, (128, 64), 7, 12),
     ("hollowcry_tail", hollowcry_tail, (128, 64), 7, 12),
     ("moorback", moorback, (1024, 512), 1.3, 0),
-    ("hydra_body", hydra_body, (256, 256), 3.2, 10),
+    ("hydra_body", hydra_body, (256, 256), 2.8, 6),
     ("hydra_neck", hydra_neck, (64, 32), 12, 0),
-    ("hydra_head", lambda: hydra_head(False), (64, 64), 9, -2),
-    ("hydra_elder_head", lambda: hydra_head(True), (128, 64), 7, -2),
+    ("hydra_head", lambda: hydra_head(False), (128, 64), 6, -4),
+    ("hydra_elder_head", lambda: hydra_head(True), (128, 128), 5, -6),
     ("hydra_stump", hydra_stump, (64, 32), 12, 0),
 ]
 
