@@ -4,6 +4,7 @@
   "textures": {
     "tile": "projectzero:block/tactile_stop",
     "top": "projectzero:block/tactile_bump",
+    "side": "projectzero:block/cast_concrete",
     "particle": "projectzero:block/tactile_stop"
   },
   "elements": [
@@ -20,22 +21,42 @@
       ],
       "faces": {
         "north": {
-          "texture": "#tile"
+          "texture": "#side"
         },
         "south": {
-          "texture": "#tile"
+          "texture": "#side"
         },
         "east": {
-          "texture": "#tile"
+          "texture": "#side"
         },
         "west": {
-          "texture": "#tile"
-        },
-        "up": {
-          "texture": "#tile"
+          "texture": "#side"
         },
         "down": {
-          "texture": "#tile"
+          "texture": "#side"
+        }
+      }
+    },
+    {
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "to": [
+        16,
+        16,
+        16
+      ],
+      "faces": {
+        "up": {
+          "texture": "#tile",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
         }
       }
     },

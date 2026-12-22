@@ -39,7 +39,7 @@ public final class SubwayStation {
         BlockState shell = (kingdom ? Blocks.STONE_BRICKS : ModCity.CAST_CONCRETE.get()).defaultBlockState();
         BlockState paving = (kingdom ? Blocks.POLISHED_ANDESITE : ModCity.PAVING_SLABS.get()).defaultBlockState();
         Block pole = kingdom ? Blocks.DARK_OAK_FENCE : ModCity.LAMP_POLE.get();
-        Block screen = kingdom ? Blocks.IRON_BARS : Blocks.GLASS_PANE;
+        Block screen = kingdom ? Blocks.IRON_BARS : Blocks.WHITE_STAINED_GLASS_PANE;
         BlockState lamp = (kingdom ? Blocks.LANTERN : Blocks.SEA_LANTERN).defaultBlockState();
         BlockState floor = Blocks.POLISHED_ANDESITE.defaultBlockState();
         BlockState air = Blocks.AIR.defaultBlockState();

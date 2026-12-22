@@ -45,9 +45,9 @@ public final class EscalatorRide {
         double go = up ? SPEED : -SPEED;
         float walked = e.walkDist, moved = e.moveDist;
         // Along first, then down onto the ramp: a single slanted move is stopped by the ramp itself and leaves the
-        // rider in the air every other tick. Things that cannot climb a step (items) are lifted onto the next one.
-        boolean lift = up && e.maxUpStep() < SPEED;
-        e.move(MoverType.SHULKER_BOX, new Vec3(climb.getStepX() * go, lift ? SPEED : -0.001, climb.getStepZ() * go));
+        // rider in the air every other tick. Going up, the rider is lifted first: the game's own step-up takes only the
+        // lowest of the ramp's slices in the way, which made the ride up three times too slow.
+        e.move(MoverType.SHULKER_BOX, new Vec3(climb.getStepX() * go, up ? SPEED + 0.001 : -0.001, climb.getStepZ() * go));
         e.move(MoverType.SHULKER_BOX, new Vec3(0, -SPEED - 0.04, 0));
         e.walkDist = walked; // no footsteps from standing still
         e.moveDist = moved;

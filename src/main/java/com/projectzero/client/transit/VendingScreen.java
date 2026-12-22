@@ -1,6 +1,7 @@
 package com.projectzero.client.transit;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.projectzero.city.transit.DrinkItem;
 import com.projectzero.city.VendingMachineBlock;
 import com.projectzero.city.VendingOffer;
 import com.projectzero.client.ClientWalletCache;
@@ -107,9 +108,11 @@ public class VendingScreen extends Screen {
             g.renderItem(o.stack(), 0, 0);
             pose.popPose();
             g.fill(x, y + 38, x + CELL_W, y + 40, SHELF);
-            g.fill(x + 3, y + 41, x + CELL_W - 3, y + 51, o.hot() ? HOT : COLD);
-            g.drawCenteredString(font, Component.translatable(o.hot() ? "screen.projectzero.vending.hot" : "screen.projectzero.vending.cold"),
-                    x + CELL_W / 2, y + 42, 0xFFFFFFFF);
+            if (o.stack().getItem() instanceof DrinkItem) {
+                g.fill(x + 3, y + 41, x + CELL_W - 3, y + 51, o.hot() ? HOT : COLD);
+                g.drawCenteredString(font, Component.translatable(o.hot() ? "screen.projectzero.vending.hot" : "screen.projectzero.vending.cold"),
+                        x + CELL_W / 2, y + 42, 0xFFFFFFFF);
+            }
             boolean down = pressed == i && pressedFor > 0;
             g.fill(x + 6, y + 53, x + CELL_W - 6, y + 64, 0xFF6C7478);
             g.fill(x + 7, y + (down ? 55 : 54), x + CELL_W - 7, y + 63, !canPay ? 0xFFB7BDC0 : over == i ? 0xFFB8F5C8 : 0xFF8BE3A4);

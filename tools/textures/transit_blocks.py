@@ -734,7 +734,7 @@ def fittings():
     for kind in ("guide", "stop"):
         bumps = [flat([x, 16, 1.5], [x + 1.8, 16.5, 14.5], "#top", "nsewu", (0, 0, 2, 13)) for x in (1.1, 5.1, 9.1, 13.1)] if kind == "guide" else \
                 [flat([x, 16, z], [x + 1.8, 16.5, z + 1.8], "#top", "nsewu", (0, 0, 2, 2)) for x in (1.1, 5.1, 9.1, 13.1) for z in (1.1, 5.1, 9.1, 13.1)]
-        model(f"tactile_{kind}", {"tile": f"tactile_{kind}", "top": "tactile_bump"}, [box([0, 0, 0], [16, 16, 16], "#tile")] + bumps)
+        model(f"tactile_{kind}", {"tile": f"tactile_{kind}", "top": "tactile_bump", "side": "cast_concrete"}, [box([0, 0, 0], [16, 16, 16], "#side", "nsewd"), flat([0, 0, 0], [16, 16, 16], "#tile", "u")] + bumps)
         facing_state(f"tactile_{kind}")
         item(f"tactile_{kind}")
     model("fare_gate", {"side": "fare_gate_side", "top": "fare_gate_top", "pad": "fare_gate_reader", "lamp": "fare_gate_lamp", "flap": "escalator_rubber"}, [
@@ -760,7 +760,7 @@ def fittings():
 HAND = {"gui": {"rotation": [20, 35, 0], "translation": [0, -0.5, 0], "scale": [1.35] * 3}, "ground": {"translation": [0, 2, 0], "scale": [0.5] * 3},
         "fixed": {"translation": [0, 2, 0], "scale": [1.0] * 3},
         "thirdperson_righthand": {"rotation": [10, 0, 0], "translation": [0, 4, 1], "scale": [0.55] * 3},
-        "firstperson_righthand": {"rotation": [0, 20, 0], "translation": [1, 4, 0], "scale": [0.6] * 3}}
+        "firstperson_righthand": {"rotation": [0, 20, 0], "translation": [1, 3, 0], "scale": [0.36] * 3}}
 
 
 def goods_models():
