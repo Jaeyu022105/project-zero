@@ -1,6 +1,9 @@
 package com.projectzero.mobs.ape;
 
 import com.projectzero.ProjectZero;
+import com.projectzero.nature.BridgeBoardBlock;
+import com.projectzero.nature.RopeRailBlock;
+import com.projectzero.registry.ModNature;
 import com.projectzero.gates.GateRank;
 import com.projectzero.lairs.LairHeartBlockEntity;
 import com.projectzero.lairs.LairSealMarkerBlock;
@@ -592,26 +595,12 @@ public final class HouzhanArena {
             }
         }
 
-        // 6. Static Pillar Way bridge from the cave mouth to a neighbouring pillar top (for <20% stretch phase).
-        // TODO(physics-bridge): upgrade this static bridge deck to the §15 swaying physics bridge & bridge-cut event.
+        // 6. The Pillar Way: a rope bridge from the cave mouth to a neighbouring pillar top (for <20% stretch phase).
+        // TODO(bridge-cut): Houzhan cutting the ropes (§22).
         int bridgeStart = MOUTH_OFFSET_Z - 1;
         int bridgeEnd = OUTER_PILLAR_OFFSET_Z + 7;
-        int span = Math.max(1, bridgeStart - bridgeEnd);
         for (int z = bridgeEnd; z <= bridgeStart; z++) {
-            float t = (z - bridgeEnd) / (float) span;
-            int sagHalf = bridgeSagHalf(t);
-            int sag = Math.floorDiv(sagHalf, 2) + (sagHalf & 1);
-            for (int dx = -2; dx <= 2; dx++) {
-                BlockState deck = Math.abs(dx) == 2 || (sagHalf & 1) == 1 ? Blocks.OAK_SLAB.defaultBlockState() : Blocks.OAK_PLANKS.defaultBlockState();
-                level.setBlock(center.offset(dx, -1 + sag, z), deck, flags);
-                for (int dy = 0; dy <= 6; dy++) {
-                    level.setBlock(center.offset(dx, dy + sag, z), Blocks.AIR.defaultBlockState(), flags);
-                }
-            }
-            if (Math.floorMod(z, 3) == 0) {
-                level.setBlock(center.offset(-2, sag, z), Blocks.OAK_FENCE.defaultBlockState(), flags);
-                level.setBlock(center.offset(2, sag, z), Blocks.OAK_FENCE.defaultBlockState(), flags);
-            }
+            pillarWayRow(z, bridgeEnd, bridgeStart, center.getY(), (dx, dy, dz, state) -> level.setBlock(center.offset(dx, dy, dz), state, flags));
         }
         // Neighbouring pillar top platform.
         for (int dx = -9; dx <= 9; dx++) {
@@ -636,7 +625,40 @@ public final class HouzhanArena {
         return heartPos;
     }
 
-    /** Sag of the Pillar Way deck in half blocks (0 or below); odd rows are slabs, so it is walked without jumping. */
+    /** Takes one block of the Pillar Way, at offsets from the arena centre. */
+    @FunctionalInterface
+    public interface BridgeSink {
+        void set(int dx, int dy, int z, BlockState state);
+    }
+
+    /** One row across the Pillar Way: boards, rope rails (a stake every second row), and the posts the ropes tie to. */
+    public static void pillarWayRow(int z, int bridgeEnd, int bridgeStart, int seed, BridgeSink out) {
+        int sagHalf = bridgeSagHalf((z - bridgeEnd) / (float) Math.max(1, bridgeStart - bridgeEnd));
+        boolean half = (sagHalf & 1) == 1;
+        int row = -1 + Math.floorDiv(sagHalf, 2) + (sagHalf & 1);
+        int rail = half ? row : row + 1;
+        BlockState board = ModNature.BRIDGE_BOARD.get().defaultBlockState()
+                .setValue(BridgeBoardBlock.AXIS, net.minecraft.core.Direction.Axis.Z)
+                .setValue(BridgeBoardBlock.TOP, !half)
+                .setValue(BridgeBoardBlock.TONE, Math.floorMod(Mth.murmurHash3Mixer(z * 31 + seed), 7) * 4 / 7);
+        // The neighbouring pillar's rim ends two rows in; its posts stand just past it.
+        boolean posts = z == bridgeStart || z == bridgeEnd + 3;
+        for (int dx = -2; dx <= 2; dx++) {
+            for (int dy = 0; dy <= 6; dy++) out.set(dx, row + 1 + dy, z, Blocks.AIR.defaultBlockState());
+            boolean edge = Math.abs(dx) == 2;
+            if (!edge || !half || posts) out.set(dx, row, z, board);
+            if (!edge) continue;
+            if (posts) {
+                for (int dy = 0; dy <= 2; dy++) out.set(dx, row + dy, z, Blocks.STRIPPED_SPRUCE_LOG.defaultBlockState());
+            } else if (z > bridgeEnd + 3) {
+                out.set(dx, rail, z, ModNature.ROPE_RAIL.get().defaultBlockState()
+                        .setValue(RopeRailBlock.AXIS, net.minecraft.core.Direction.Axis.Z)
+                        .setValue(RopeRailBlock.POST, Math.floorMod(z - bridgeStart, 2) == 1 || z == bridgeEnd + 4));
+            }
+        }
+    }
+
+    /** Sag of the Pillar Way deck in half blocks (0 or below); odd rows are half a block down, so it is walked without jumping. */
     public static int bridgeSagHalf(float t) {
         return -Math.round(Mth.sin(t * Mth.PI) * 3.2F);
     }

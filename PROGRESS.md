@@ -305,3 +305,4 @@ Additions and changes to the plan, newest last. One line each, with the design d
 - 2026-12-22 (Jaime): town bridges could not be crossed (steps of one and a half blocks). Every bridge is now walked without jumping, road approaches included (§16a).
 - 2026-12-22 (Jaime): attacks need the pauses real heavy moves have, inspired by Epic Fight, plus the small details in every learning-set video (§26a weight; details for mobs, dragons, bows and magic listed there).
 - 2026-12-22 (Jaime): "learn from this in styling our builds and nature" (jungle gorge clip): nature and older town buildings are finished in layers (mottling, moss, vines, spaced plants, wear, mist), plus the Fernfall Gorge landmark. Terrain shape unchanged (§35).
+- 2026-12-22 (Jaime): the gorge bridge's ropes were disconnected, and asked for bridge and rope physics. Ropes now run whole from stake to stake; rope bridges dip, bounce, lean and sway (§35e), on the gorge and the Pillar Way.
