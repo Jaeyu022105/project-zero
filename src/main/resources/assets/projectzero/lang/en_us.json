@@ -2457,6 +2457,8 @@
   "block.projectzero.cafe_chair": "Café Chair",
   "block.projectzero.air_conditioner": "Air Conditioner",
   "block.projectzero.vending_machine": "Vending Machine",
+  "item.projectzero.bicycle": "Bicycle",
+  "entity.projectzero.bicycle": "Bicycle",
   "block.projectzero.boardwalk_planks": "Boardwalk Planks",
   "block.projectzero.boardwalk_slab": "Boardwalk Slab",
   "block.projectzero.boardwalk_railing": "Boardwalk Railing",

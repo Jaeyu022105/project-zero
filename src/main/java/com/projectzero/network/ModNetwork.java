@@ -58,7 +58,8 @@ public final class ModNetwork {
     // 58: Training yard lock-on lesson (TrainingLockOnPacket).
     // 59: Sword Cultivator visuals (SkillVisualPacket kinds SWORD_RIDE, SWORD_ARRAY, §31).
     // 60: MoveSet shield_bash & after_roll + MoveDef leap/shockRingRadius/riposteWindow (§32b).
-    private static final int PROTOCOL_VERSION = 62;
+    // 63: BicycleInputPacket (throttle and steering for BicycleEntity, §34h).
+    private static final int PROTOCOL_VERSION = 63;
 
     public static final SimpleChannel CHANNEL = ChannelBuilder
             .named(ProjectZero.id("main"))
@@ -309,6 +310,11 @@ public final class ModNetwork {
                 .encoder(SyncRedGateClockPacket::encode)
                 .decoder(SyncRedGateClockPacket::decode)
                 .consumerMainThread(SyncRedGateClockPacket::handle)
+                .add();
+        CHANNEL.messageBuilder(BicycleInputPacket.class, NetworkDirection.PLAY_TO_SERVER)
+                .encoder(BicycleInputPacket::encode)
+                .decoder(BicycleInputPacket::decode)
+                .consumerMainThread(BicycleInputPacket::handle)
                 .add();
         CHANNEL.messageBuilder(OpenTrainTicketPacket.class, NetworkDirection.PLAY_TO_CLIENT)
                 .encoder(OpenTrainTicketPacket::encode)

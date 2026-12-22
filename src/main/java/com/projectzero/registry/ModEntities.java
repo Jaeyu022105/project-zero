@@ -65,6 +65,16 @@ public final class ModEntities {
                             .noSummon()
                             .build("train_seat"));
 
+    /** Rideable single-seat bicycle (§34h); works in every dimension. */
+    public static final RegistryObject<EntityType<com.projectzero.city.BicycleEntity>> BICYCLE =
+            ENTITIES.register("bicycle",
+                    () -> EntityType.Builder.<com.projectzero.city.BicycleEntity>of(
+                                    com.projectzero.city.BicycleEntity::new, MobCategory.MISC)
+                            .sized(0.8F, 1.1F)
+                            .clientTrackingRange(10)
+                            .updateInterval(2)
+                            .build("bicycle"));
+
     /** Invisible seat a player rides while sitting on a chair (furniture); never saved. */
     public static final RegistryObject<EntityType<com.projectzero.furniture.SeatEntity>> FURNITURE_SEAT =
             ENTITIES.register("furniture_seat",
