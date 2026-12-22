@@ -7837,6 +7837,14 @@ Owner 2026-12-22, with a shot of a Bracken Doe: "why are our horns always go tow
 - **Sounds:** still the vanilla sounds Gemini picked (TODO(claude-sound) markers kept; no custom audio yet).
 - Not compiled in the sandbox.
 
+### Session Log — 2026-12-23 (Claude: myth beast necks, detail and sizes)
+
+- Owner feedback on the beast preview: head, neck and body stepped in a Z from the side, more 3D detail wanted, scale them properly.
+- **Z fix:** necks leaned back (negative x rotation) and the heads tipped forward again. Necks now lean forward and each head keeps its old net angle, on all 14 myth beasts, six older wave mobs (spirit hound, burrwool, packstrider, bracken doe, stiltwader, hushfang) and the Scalekin Spitter (`tools/mobs/round2.py`). In these models a negative neck pitch leans a vertical neck BACK.
+- **Detail:** `myth_beasts.py` helpers `shaped_legs` (thigh, knee/hock, fetlock, paw), `body_mass` (shoulders, haunches, belly), `spine_ridge`, plus faces, layered wings, manes, ribs, collars per beast.
+- **Sizes:** each WaveClient scale now makes the model as tall as its hitbox (Thricemaw 2.0, Mismane 1.75, Hookwing 1.3, Tarnmare 0.8...). Thricemaw's head hit parts and Mismane's ram/tail parts moved to where the model draws them (Thricemaw's centre head is the cinder one).
+- Compiled in the cloud sandbox (`compileJava`). Not seen in game.
+
 ### Session Log — 2026-12-22 (Claude: escalators, elevators, vending machines and station fittings)
 
 - Design and numbers are in DESIGN §37. Code: `city/transit/`, `client/transit/`, `registry/ModTransit`, `worldgen/civ/building/TransitKit`; art and data: `tools/textures/transit_blocks.py`; station templates: `tools/worldgen/stations_v2.py`.

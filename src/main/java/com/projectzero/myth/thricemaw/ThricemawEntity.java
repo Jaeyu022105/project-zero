@@ -125,9 +125,11 @@ public class ThricemawEntity extends WaveHostile implements BossHitPart.Owner {
         double fwdZ = Mth.cos(rad);
         double rightX = Mth.cos(rad);
         double rightZ = Mth.sin(rad);
-        cinderHead.place(getX() + fwdX * 1.9 - rightX * 1.2, getY() + 2.7, getZ() + fwdZ * 1.9 - rightZ * 1.2);
-        rimeHead.place(getX() + fwdX * 2.1, getY() + 3.0, getZ() + fwdZ * 2.1);
-        rotHead.place(getX() + fwdX * 1.9 + rightX * 1.2, getY() + 2.7, getZ() + fwdZ * 1.9 + rightZ * 1.2);
+        // Where the model draws them (tools/mobs/myth_beasts.py at render scale 2.0): cinder in the middle,
+        // rime on the model's +x side, rot on its -x side.
+        cinderHead.place(getX() + fwdX * 2.9, getY() + 2.75, getZ() + fwdZ * 2.9);
+        rimeHead.place(getX() + fwdX * 2.8 + rightX * 0.9, getY() + 2.75, getZ() + fwdZ * 2.8 + rightZ * 0.9);
+        rotHead.place(getX() + fwdX * 2.8 - rightX * 0.9, getY() + 2.75, getZ() + fwdZ * 2.8 - rightZ * 0.9);
         if (!partsSnapped) {
             cinderHead.snapOld();
             rimeHead.snapOld();

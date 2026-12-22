@@ -123,8 +123,10 @@ public class MismaneEntity extends WaveHostile implements LairLord, BossHitPart.
         double fwdZ = Mth.cos(rad);
         double rightX = Mth.cos(rad);
         double rightZ = Mth.sin(rad);
-        ramHeadPart.place(getX() + rightX * 1.1 + fwdX * 0.4, getY() + 2.6, getZ() + rightZ * 1.1 + fwdZ * 0.4);
-        tailPart.place(getX() - fwdX * 2.1, getY() + 1.1, getZ() - fwdZ * 2.1);
+        // Where the model draws them (tools/mobs/myth_beasts.py at render scale 1.75): the ram head on the
+        // shoulder, the serpent tail rising behind.
+        ramHeadPart.place(getX() + rightX * 0.75 + fwdX * 0.9, getY() + 2.55, getZ() + rightZ * 0.75 + fwdZ * 0.9);
+        tailPart.place(getX() - fwdX * 2.3, getY() + 2.0, getZ() - fwdZ * 2.3);
         if (!partsSnapped) {
             ramHeadPart.snapOld();
             tailPart.snapOld();
