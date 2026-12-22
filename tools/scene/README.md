@@ -14,7 +14,7 @@
    javac -nowarn -proc:none -cp "build/sourcesSets/main:$CP" -d /tmp/cd tools/scene/CityDump.java
    java -Xmx3g -cp "/tmp/cd:build/sourcesSets/main:src/main/resources:$CP" CityDump 3 5 /tmp/city.txt 20 -30 60
    ```
-   `-Dsteep=true` raises the land straight out of the water.
+   `-Dsteep=true` raises the land straight out of the water. `-Dcontinent=2` builds the second continent's town of that tier (any tier from 1).
 4. Render. It needs Playwright with Chromium, a copy of the `three` npm package (0.170), and Forge's `client-extra.jar` from the Gradle cache for the vanilla models:
    ```sh
    NODE_PATH=$(npm root -g) python3 tools/scene/scene_preview.py /tmp/city.txt OUTDIR client-extra.jar path/to/three view:0,85,-110:10,64,-50:60

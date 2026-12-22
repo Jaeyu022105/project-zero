@@ -678,6 +678,12 @@ public final class SettlementPlanner {
                         sqX, sqZ, effectiveRadius, tiles, mapOriginX, mapOriginZ, mapSize, rng)
                 : null;
 
+        // A commuter town's station is far bigger than a halt and its streets fill up, so it takes its ground first.
+        if (tierNum == 1 && lineHalt == null && modern) {
+            placeHalt(lots, occupiedBoxes, tier.continentOf(), cartGx, cartGz, sqX, sqZ, mainDirX, mainDirZ, perpDirX, perpDirZ,
+                    gridOriginX, gridOriginZ, gridSize, step, heights, water, tiles, mapOriginX, mapOriginZ, mapSize, rng);
+        }
+
         // 4a. Hunter's Association on the Market Square edge, facing the square
         SettlementPlan.BuildingLot assocLot = tryPlaceLotNear(
                 lots, occupiedBoxes, BuildingType.ASSOCIATION_OFFICE, tierNum >= 3 ? "association_quarter" : "market_square",
@@ -1007,7 +1013,7 @@ public final class SettlementPlanner {
                         // A small modern town: shops on the inner streets, tiled townhouses and a few low flats behind.
                         boolean townhouse = false;
                         if (lowRise) {
-                            bt = r < 0.45 && roll < 6 ? BuildingType.SHOP_ROW
+                            bt = r < 0.6 && roll < 7 ? BuildingType.SHOP_ROW
                                     : tierNum == 2 && r < 0.45 && roll < 8 ? BuildingType.OFFICE_BLOCK : BuildingType.APARTMENT_BLOCK;
                             townhouse = bt == BuildingType.APARTMENT_BLOCK && roll % 4 != 1;
                         }
@@ -1256,44 +1262,10 @@ public final class SettlementPlanner {
             }
         }
 
-        // Tier 1 optional TRAIN_HALT at the town edge on the trade road near the cart yard (ONLY if it fits without moving anything!)
-        if (tierNum == 1 && lineHalt == null) {
-            int haltX = cartWX - (int) Math.round(mainDirX * 16 + perpDirX * 8);
-            int haltZ = cartWZ - (int) Math.round(mainDirZ * 16 + perpDirZ * 8);
-            // Long lot first (the line runs on into tunnels), then the compact halt.
-            String haltId = com.projectzero.transport.StationTemplate.idFor(tier.continentOf(), 1, false);
-            String haltLong = haltId + com.projectzero.transport.StationTemplate.LONG_SUFFIX;
-            SettlementPlan.BuildingLot halt = tryPlaceLotNear(lots, occupiedBoxes, BuildingType.TRAIN_HALT, "outskirts",
-                    haltX, haltZ, com.projectzero.transport.StationTemplate.widthOf(haltLong),
-                    com.projectzero.transport.StationTemplate.depthOf(haltLong), facingToward(haltX, haltZ, cartWX, cartWZ),
-                    gridOriginX, gridOriginZ, gridSize, step, heights, water, tiles, mapOriginX, mapOriginZ, mapSize, rng, 28, false);
-            if (halt == null) {
-                halt = tryPlaceLotNear(lots, occupiedBoxes, BuildingType.TRAIN_HALT, "outskirts",
-                        haltX, haltZ, com.projectzero.transport.StationTemplate.widthOf(haltId),
-                        com.projectzero.transport.StationTemplate.depthOf(haltId), facingToward(haltX, haltZ, cartWX, cartWZ),
-                        gridOriginX, gridOriginZ, gridSize, step, heights, water, tiles, mapOriginX, mapOriginZ, mapSize, rng, 28, false);
-            }
-            if (halt == null) {
-                // The live halt (48-72 x 25) rarely fits the 28-block search: widen it before giving up.
-                halt = tryPlaceLotNear(lots, occupiedBoxes, BuildingType.TRAIN_HALT, "outskirts",
-                        haltX, haltZ, com.projectzero.transport.StationTemplate.widthOf(haltId),
-                        com.projectzero.transport.StationTemplate.depthOf(haltId), facingToward(haltX, haltZ, cartWX, cartWZ),
-                        gridOriginX, gridOriginZ, gridSize, step, heights, water, tiles, mapOriginX, mapOriginZ, mapSize, rng, 90, false);
-            }
-            if (halt == null) {
-                // Every town needs its halt or the rail line has nowhere to stop: same last resort as Tiers 2-4.
-                halt = placeStationAnywhere(lots, occupiedBoxes, BuildingType.TRAIN_HALT, "outskirts", sqX, sqZ,
-                        new int[][]{{com.projectzero.transport.StationTemplate.widthOf(haltLong),
-                                com.projectzero.transport.StationTemplate.depthOf(haltLong)},
-                                {com.projectzero.transport.StationTemplate.widthOf(haltId),
-                                        com.projectzero.transport.StationTemplate.depthOf(haltId)}},
-                        facingToward(haltX, haltZ, cartWX, cartWZ),
-                        gridOriginX, gridOriginZ, gridSize, step, heights, water, tiles, mapOriginX, mapOriginZ, mapSize, rng);
-            }
-            if (halt == null) {
-                ProjectZero.LOGGER.warn("Tier 1 TRAIN_HALT dropped at {}: no free spot anywhere",
-                        squareCenter.toShortString());
-            }
+        // Tier 1 TRAIN_HALT at the town edge on the trade road near the cart yard (ONLY if it fits without moving anything!)
+        if (tierNum == 1 && lineHalt == null && !modern) {
+            placeHalt(lots, occupiedBoxes, tier.continentOf(), cartGx, cartGz, sqX, sqZ, mainDirX, mainDirZ, perpDirX, perpDirZ,
+                    gridOriginX, gridOriginZ, gridSize, step, heights, water, tiles, mapOriginX, mapOriginZ, mapSize, rng);
         }
 
         // 4l. Every door gets a footpath to the nearest road, lane or square (lots placed by search or by force used to
@@ -1970,6 +1942,52 @@ public final class SettlementPlanner {
                     }
                 }
             }
+        }
+    }
+
+    /** A Tier 1 town's halt off the line: by the cart yard, else further out, else anywhere at the edge. */
+    private static void placeHalt(
+            List<SettlementPlan.BuildingLot> lots, List<int[]> occupied, Continent continent, int cartGx, int cartGz,
+            int sqX, int sqZ, double mainDirX, double mainDirZ, double perpDirX, double perpDirZ,
+            int gridOriginX, int gridOriginZ, int gridSize, int step,
+            int[] heights, boolean[] water, byte[] tiles, int mapOriginX, int mapOriginZ, int mapSize, RandomSource rng) {
+        int cartWX = gridOriginX + cartGx * step;
+        int cartWZ = gridOriginZ + cartGz * step;
+        int haltX = cartWX - (int) Math.round(mainDirX * 16 + perpDirX * 8);
+        int haltZ = cartWZ - (int) Math.round(mainDirZ * 16 + perpDirZ * 8);
+        // Long lot first (the line runs on into tunnels), then the compact halt.
+        String haltId = com.projectzero.transport.StationTemplate.idFor(continent, 1, false);
+        String haltLong = haltId + com.projectzero.transport.StationTemplate.LONG_SUFFIX;
+        SettlementPlan.BuildingLot halt = tryPlaceLotNear(lots, occupied, BuildingType.TRAIN_HALT, "outskirts",
+                haltX, haltZ, com.projectzero.transport.StationTemplate.widthOf(haltLong),
+                com.projectzero.transport.StationTemplate.depthOf(haltLong), facingToward(haltX, haltZ, cartWX, cartWZ),
+                gridOriginX, gridOriginZ, gridSize, step, heights, water, tiles, mapOriginX, mapOriginZ, mapSize, rng, 28, false);
+        if (halt == null) {
+            halt = tryPlaceLotNear(lots, occupied, BuildingType.TRAIN_HALT, "outskirts",
+                    haltX, haltZ, com.projectzero.transport.StationTemplate.widthOf(haltId),
+                    com.projectzero.transport.StationTemplate.depthOf(haltId), facingToward(haltX, haltZ, cartWX, cartWZ),
+                    gridOriginX, gridOriginZ, gridSize, step, heights, water, tiles, mapOriginX, mapOriginZ, mapSize, rng, 28, false);
+        }
+        if (halt == null) {
+            // The live halt (48-72 x 25) rarely fits the 28-block search: widen it before giving up.
+            halt = tryPlaceLotNear(lots, occupied, BuildingType.TRAIN_HALT, "outskirts",
+                    haltX, haltZ, com.projectzero.transport.StationTemplate.widthOf(haltId),
+                    com.projectzero.transport.StationTemplate.depthOf(haltId), facingToward(haltX, haltZ, cartWX, cartWZ),
+                    gridOriginX, gridOriginZ, gridSize, step, heights, water, tiles, mapOriginX, mapOriginZ, mapSize, rng, 90, false);
+        }
+        if (halt == null) {
+            // Every town needs its halt or the rail line has nowhere to stop: same last resort as Tiers 2-4.
+            halt = placeStationAnywhere(lots, occupied, BuildingType.TRAIN_HALT, "outskirts", sqX, sqZ,
+                    new int[][]{{com.projectzero.transport.StationTemplate.widthOf(haltLong),
+                            com.projectzero.transport.StationTemplate.depthOf(haltLong)},
+                            {com.projectzero.transport.StationTemplate.widthOf(haltId),
+                                    com.projectzero.transport.StationTemplate.depthOf(haltId)}},
+                    facingToward(haltX, haltZ, cartWX, cartWZ),
+                    gridOriginX, gridOriginZ, gridSize, step, heights, water, tiles, mapOriginX, mapOriginZ, mapSize, rng);
+        }
+        if (halt == null) {
+            ProjectZero.LOGGER.warn("Tier 1 TRAIN_HALT dropped at {}: no free spot anywhere",
+                    sqX + ", " + sqZ);
         }
     }
 
