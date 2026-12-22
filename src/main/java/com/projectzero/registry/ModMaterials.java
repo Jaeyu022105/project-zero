@@ -110,7 +110,7 @@ public final class ModMaterials {
     public static final RegistryObject<Item> REGROWTH_GLAND = material("regrowth_gland", "tooltip.projectzero.source.mire_hydra");
 
     // Land & sky myth parts (§33e).
-    // TODO(claude-art): draw dedicated 16x16 icons for all 18 §33e myth part items below.
+    // Icons: tools/textures/myth_items.py.
     public static final RegistryObject<Item> TARNMARE_MANE = material("tarnmare_mane", "tooltip.projectzero.source.tarnmare");
     public static final RegistryObject<Item> RIVER_STONE_HOOF = material("river_stone_hoof", "tooltip.projectzero.source.tarnmare");
     public static final RegistryObject<Item> GRAVE_WRAP = material("grave_wrap", "tooltip.projectzero.source.stiffwalker");

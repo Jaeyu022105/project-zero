@@ -7828,3 +7828,11 @@ Owner 2026-12-22, with a shot of a Bracken Doe: "why are our horns always go tow
 1. `1a0cd5b` is on `main` now, so `gemini-modern-city-structure.md` is unblocked.
 
 ---
+
+### Session Log — 2026-12-22 (Claude: §33e land and sky myth beasts, review and art)
+
+- **Review fixes:** Onestilt cries only burn grass and ferns where no wood, leaves or other flammable block is within 3 and never in towns (vanilla fire would have spread to trees and houses); Snatchwing nests never land on town roofs; Lumenhoof only vanishes and curses when an entity attacks it (falls and cacti don't count).
+- **Models:** all 14 beasts in `tools/mobs/myth_beasts.py` (appended to `wave.py`'s list, so they are WaveLayers wave mobs animated by WaveModel), registered in `client/wave/WaveClient` with per-mob scale; the placeholder renderer is gone. Synced states show through `waveForm()`: Marblewidow's mask (f2), Mismane's serpent tail (f2, gone once cut), the Stiffwalker freeze seal, the Tarnmare reed saddle, Hoardmaw's belly (f2/f3) and the Snatchwing's stolen bundle.
+- **Items:** 23 icons and the Bronze Quill Arrow flying texture from `tools/textures/myth_items.py`; Stone Spit flies as a marble chunk.
+- **Sounds:** still the vanilla sounds Gemini picked (TODO(claude-sound) markers kept; no custom audio yet).
+- Not compiled in the sandbox.

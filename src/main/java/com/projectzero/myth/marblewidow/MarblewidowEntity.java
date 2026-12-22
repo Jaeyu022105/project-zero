@@ -98,6 +98,12 @@ public class MarblewidowEntity extends WaveHostile implements LairLord {
         builder.define(DATA_GAZE_CHARGE, 0);
     }
 
+    /** Model form: 2 shows the porcelain mask (f2_mask), 1 is the bare gaze. */
+    @Override
+    public int waveForm() {
+        return isMaskOff() ? 1 : 2;
+    }
+
     public boolean isMaskOff() {
         return entityData.get(DATA_MASK_OFF);
     }

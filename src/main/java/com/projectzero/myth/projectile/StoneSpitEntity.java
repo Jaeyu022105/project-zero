@@ -13,7 +13,6 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.projectile.ThrowableItemProjectile;
 import net.minecraft.world.item.Item;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
@@ -30,8 +29,8 @@ public class StoneSpitEntity extends ThrowableItemProjectile {
 
     @Override
     protected Item getDefaultItem() {
-        // TODO(claude-art): swap for dedicated marble rubble projectile model/item.
-        return Items.COBBLESTONE;
+        // Drawn as a spinning chunk of her marble (the marble_scale icon).
+        return com.projectzero.registry.ModMaterials.MARBLE_SCALE.get();
     }
 
     @Override

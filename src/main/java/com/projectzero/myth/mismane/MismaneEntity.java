@@ -87,6 +87,12 @@ public class MismaneEntity extends WaveHostile implements LairLord, BossHitPart.
         builder.define(DATA_RAM_CASTING, false);
     }
 
+    /** Model form: 2 keeps the serpent tail (f2_tail), 1 once it is cut off. */
+    @Override
+    public int waveForm() {
+        return isTailCut() ? 1 : 2;
+    }
+
     public boolean isTailCut() {
         return entityData.get(DATA_TAIL_CUT);
     }

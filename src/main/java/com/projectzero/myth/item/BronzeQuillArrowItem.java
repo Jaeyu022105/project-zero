@@ -20,7 +20,7 @@ import java.util.List;
  * Arrow crafted from 1 bronze_quill + 1 stick + 1 feather -> 4 (§33e).
  * Deals slightly more base damage than a vanilla arrow.
  *
- * TODO(claude-art): draw a dedicated 16x16 Bronze Quill Arrow icon; currently uses vanilla arrow model parent.
+ * Icon and flying texture: tools/textures/myth_items.py.
  */
 public class BronzeQuillArrowItem extends ArrowItem {
     public BronzeQuillArrowItem(Properties properties) {

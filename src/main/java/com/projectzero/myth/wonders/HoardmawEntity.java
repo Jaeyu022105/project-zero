@@ -79,6 +79,12 @@ public class HoardmawEntity extends WaveAnimal {
         return entityData.get(DATA_FLEEING);
     }
 
+    /** Model form: the belly bulges at fullness 2 (f2_belly) and spills coins at 3 (f3_coins). */
+    @Override
+    public int waveForm() {
+        return Math.max(1, Math.min(3, fullness()));
+    }
+
     public int fullness() {
         return entityData.get(DATA_FULL);
     }

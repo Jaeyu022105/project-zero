@@ -341,7 +341,7 @@ public final class ModItems {
             () -> new BlockItem(ModBlocks.HYDRA_CAPSTONE.get(), new Item.Properties()));
 
     // ---- Land & Sky Myth Items & Trophies (§33e) ----
-    // TODO(claude-art): draw dedicated 16x16 icons for binding_talisman, bronze_quill_arrow, widows_mask, mismane_mantle, and thricemaw_collar.
+    // Icons for binding_talisman, bronze_quill_arrow and the three trophies: tools/textures/myth_items.py.
     public static final RegistryObject<Item> BINDING_TALISMAN = ITEMS.register("binding_talisman",
             () -> new com.projectzero.myth.item.BindingTalismanItem(new Item.Properties().stacksTo(16)));
     public static final RegistryObject<Item> BRONZE_QUILL_ARROW = ITEMS.register("bronze_quill_arrow",

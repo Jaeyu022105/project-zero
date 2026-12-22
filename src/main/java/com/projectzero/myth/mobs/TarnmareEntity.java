@@ -62,6 +62,12 @@ public class TarnmareEntity extends WaveHostile {
         builder.define(DATA_BOLTING, false);
     }
 
+    /** Model form: 2 wears the reed saddle (f2_saddle) while it waits as a lure. */
+    @Override
+    public int waveForm() {
+        return isLure() ? 2 : 1;
+    }
+
     public boolean isLure() {
         return entityData.get(DATA_LURE);
     }

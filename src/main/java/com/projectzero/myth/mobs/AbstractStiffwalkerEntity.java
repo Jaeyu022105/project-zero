@@ -53,6 +53,12 @@ public abstract class AbstractStiffwalkerEntity extends WaveHostile {
         builder.define(DATA_FROZEN, false);
     }
 
+    /** Model form: 2 lights the Binding Talisman seal on the forehead (f2_seal) while frozen. */
+    @Override
+    public int waveForm() {
+        return isFrozen() ? 2 : 1;
+    }
+
     public boolean isFrozen() {
         return entityData.get(DATA_FROZEN);
     }

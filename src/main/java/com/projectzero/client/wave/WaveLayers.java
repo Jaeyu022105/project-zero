@@ -2039,7 +2039,7 @@ public final class WaveLayers {
                 PartPose.offsetAndRotation(-1.8F, -3F, -0.5F, 0.15F, 0F, -0.25F));
         PartDefinition p_tail1 = p_body.addOrReplaceChild("tail1", CubeListBuilder.create()
                         .texOffs(83, 49).mirror(false).addBox(-1.2F, -1.2F, 0F, 2.4F, 2.4F, 4.5F),
-                PartPose.offsetAndRotation(0F, -8F, 11F, 0.9F, 0F, 0F));
+                PartPose.offsetAndRotation(0F, -8F, 11F, -1F, 0F, 0F));
         PartDefinition p_tail2 = p_tail1.addOrReplaceChild("tail2", CubeListBuilder.create()
                         .texOffs(100, 49).mirror(false).addBox(-0.92F, -0.92F, 0F, 1.84F, 1.84F, 4.5F),
                 PartPose.offsetAndRotation(0F, 0F, 4.3F, -0.08F, 0F, 0F));
@@ -2396,7 +2396,7 @@ public final class WaveLayers {
                 PartPose.offsetAndRotation(-5F, -8.6F, -7F, 0F, 0.25F, 0F));
         p_body.addOrReplaceChild("tail1", CubeListBuilder.create()
                         .texOffs(37, 60).mirror(false).addBox(-1.3F, -1.3F, 0F, 2.6F, 2.6F, 4F),
-                PartPose.offsetAndRotation(0F, -7F, 11F, 0.5F, 0F, 0F));
+                PartPose.offsetAndRotation(0F, -7F, 11F, -0.3F, 0F, 0F));
         root.addOrReplaceChild("leg_fl", CubeListBuilder.create()
                         .texOffs(104, 47).mirror(false).addBox(-1.6F, 0F, -1.6F, 3.2F, 5F, 3.2F)
                         .texOffs(57, 60).mirror(false).addBox(-1F, 5F, -1F, 2F, 4F, 2F)
@@ -2516,7 +2516,7 @@ public final class WaveLayers {
                 PartPose.offsetAndRotation(0F, 0.6F, -3.4F, 0F, 0F, 0F));
         PartDefinition p_tail1 = p_body.addOrReplaceChild("tail1", CubeListBuilder.create()
                         .texOffs(17, 46).mirror(false).addBox(-0.9F, -0.9F, 0F, 1.8F, 1.8F, 4F),
-                PartPose.offsetAndRotation(0F, -7F, 9F, 0.7F, 0F, 0F));
+                PartPose.offsetAndRotation(0F, -7F, 9F, -0.6F, 0F, 0F));
         PartDefinition p_tail2 = p_tail1.addOrReplaceChild("tail2", CubeListBuilder.create()
                         .texOffs(30, 46).mirror(false).addBox(-0.69F, -0.69F, 0F, 1.38F, 1.38F, 4F),
                 PartPose.offsetAndRotation(0F, 0F, 3.8F, -0.08F, 0F, 0F));
@@ -2596,7 +2596,7 @@ public final class WaveLayers {
                 PartPose.offsetAndRotation(0F, 0.6F, -5F, 0F, 0F, 0F));
         PartDefinition p_tail1 = p_body.addOrReplaceChild("tail1", CubeListBuilder.create()
                         .texOffs(112, 30).mirror(false).addBox(-1F, -1F, 0F, 2F, 2F, 5F),
-                PartPose.offsetAndRotation(0F, -9F, 9F, 0.8F, 0F, 0F));
+                PartPose.offsetAndRotation(0F, -9F, 9F, -0.5F, 0F, 0F));
         p_tail1.addOrReplaceChild("tail2", CubeListBuilder.create()
                         .texOffs(0, 45).mirror(false).addBox(-0.65F, -0.65F, 0F, 1.3F, 1.3F, 5F)
                         .texOffs(15, 45).mirror(false).addBox(-1.6F, -1.6F, 3.4F, 3.2F, 3.2F, 3F),
@@ -2710,27 +2710,27 @@ public final class WaveLayers {
         PartDefinition p_tail1 = p_body.addOrReplaceChild("tail1", CubeListBuilder.create()
                         .texOffs(57, 0).mirror(false).addBox(-4F, -4F, 0F, 8F, 7.2F, 7F)
                         .texOffs(54, 35).mirror(false).addBox(-3.2F, 3F, 0.3F, 6.4F, 0.4F, 6.4F),
-                PartPose.offsetAndRotation(0F, 0F, 1F, 1.25F, 0F, 0F));
+                PartPose.offsetAndRotation(0F, 0F, 1F, -1.1F, 0F, 0F));
         PartDefinition p_tail2 = p_tail1.addOrReplaceChild("tail2", CubeListBuilder.create()
                         .texOffs(88, 0).mirror(false).addBox(-3.45F, -3.45F, 0F, 6.9F, 6.21F, 7F)
                         .texOffs(83, 35).mirror(false).addBox(-2.65F, 2.56F, 0.3F, 5.3F, 0.4F, 6.4F),
-                PartPose.offsetAndRotation(0F, 0F, 6.8F, -0.08F, 0F, 0F));
+                PartPose.offsetAndRotation(0F, 0F, 6.8F, 0.85F, 0F, 0F));
         PartDefinition p_tail3 = p_tail2.addOrReplaceChild("tail3", CubeListBuilder.create()
                         .texOffs(25, 21).mirror(false).addBox(-2.9F, -2.9F, 0F, 5.8F, 5.22F, 7F)
                         .texOffs(0, 46).mirror(false).addBox(-2.1F, 2.12F, 0.3F, 4.2F, 0.4F, 6.4F),
-                PartPose.offsetAndRotation(0F, 0F, 6.8F, -0.08F, 0F, 0F));
+                PartPose.offsetAndRotation(0F, 0F, 6.8F, 0.06F, 0F, 0F));
         PartDefinition p_tail4 = p_tail3.addOrReplaceChild("tail4", CubeListBuilder.create()
                         .texOffs(52, 21).mirror(false).addBox(-2.35F, -2.35F, 0F, 4.7F, 4.23F, 7F)
                         .texOffs(25, 46).mirror(false).addBox(-1.55F, 1.68F, 0.3F, 3.1F, 0.4F, 6.4F),
-                PartPose.offsetAndRotation(0F, 0F, 6.8F, 0F, 0F, 0F));
+                PartPose.offsetAndRotation(0F, 0F, 6.8F, 0.06F, 0F, 0F));
         PartDefinition p_tail5 = p_tail4.addOrReplaceChild("tail5", CubeListBuilder.create()
                         .texOffs(77, 21).mirror(false).addBox(-1.8F, -1.8F, 0F, 3.6F, 3.24F, 7F)
                         .texOffs(48, 46).mirror(false).addBox(-1F, 1.24F, 0.3F, 2F, 0.4F, 6.4F),
-                PartPose.offsetAndRotation(0F, 0F, 6.8F, 0F, 0F, 0F));
+                PartPose.offsetAndRotation(0F, 0F, 6.8F, 0.06F, 0F, 0F));
         p_tail5.addOrReplaceChild("tail6", CubeListBuilder.create()
                         .texOffs(33, 35).mirror(false).addBox(-1.25F, -1.25F, 0F, 2.5F, 2.25F, 7F)
                         .texOffs(67, 46).mirror(false).addBox(-0.45F, 0.8F, 0.3F, 0.9F, 0.4F, 6.4F),
-                PartPose.offsetAndRotation(0F, 0F, 6.8F, 0F, 0F, 0F));
+                PartPose.offsetAndRotation(0F, 0F, 6.8F, 0.06F, 0F, 0F));
         return LayerDefinition.create(mesh, 128, 128);
     }
 
@@ -2912,7 +2912,7 @@ public final class WaveLayers {
                 PartPose.offsetAndRotation(0F, 0.8F, -4.6F, 0.25F, 0F, 0F));
         PartDefinition p_tail1 = p_body.addOrReplaceChild("tail1", CubeListBuilder.create()
                         .texOffs(0, 81).mirror(false).addBox(-1.4F, -1.4F, 0F, 2.8F, 2.8F, 4.4F),
-                PartPose.offsetAndRotation(0F, -9F, 13F, 0.5F, 0F, 0F));
+                PartPose.offsetAndRotation(0F, -9F, 13F, -0.35F, 0F, 0F));
         PartDefinition p_tail2 = p_tail1.addOrReplaceChild("tail2", CubeListBuilder.create()
                         .texOffs(17, 81).mirror(false).addBox(-1.073F, -1.073F, 0F, 2.147F, 2.147F, 4.4F),
                 PartPose.offsetAndRotation(0F, 0F, 4.2F, -0.08F, 0F, 0F));

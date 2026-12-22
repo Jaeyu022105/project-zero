@@ -1,6 +1,7 @@
 package com.projectzero.client.wave;
 
 import com.projectzero.ProjectZero;
+import com.projectzero.myth.MythEntities;
 import com.projectzero.wave.WaveAnimated;
 import com.projectzero.wave.WaveEntities;
 import net.minecraft.client.model.geom.ModelLayerLocation;
@@ -88,6 +89,21 @@ public final class WaveClient {
         addSea(com.projectzero.sea.SeaEntities.KELPWARDEN, "kelpwarden", WaveLayers::kelpwarden, WaveRig.swimmer(0.6F), 0.0F, 1.0F);
         addSea(com.projectzero.sea.SeaEntities.PLATEHEAD, "platehead", WaveLayers::platehead, WaveRig.swimmer(0.45F), 0.0F, 1.6F);
         addSea(com.projectzero.sea.SeaEntities.LAMPSNUFFER, "lampsnuffer", WaveLayers::lampsnuffer, WaveRig.floater(0.3F, 0.2F, 0.1F), 0.0F, 1.7F);
+        // §33e land and sky myth beasts (models: tools/mobs/myth_beasts.py). The scale fits each model to its hitbox.
+        addSea(MythEntities.TARNMARE, "tarnmare", WaveLayers::tarnmare, WaveRig.walker(0.7F, 0.4F, 0.6F), 0.7F, 1.0F);
+        addSea(MythEntities.STIFFWALKER, "stiffwalker", WaveLayers::stiffwalker, WaveRig.hopper(0.35F, 0F), 0.4F, 1.0F);
+        addSea(MythEntities.GRAVEWRAPPED, "gravewrapped", WaveLayers::gravewrapped, WaveRig.hopper(0.35F, 0F), 0.4F, 1.04F);
+        addSea(MythEntities.TALISMAN_TORN, "talisman_torn", WaveLayers::talisman_torn, WaveRig.hopper(0.4F, 0F), 0.45F, 1.08F);
+        addSea(MythEntities.SHRIKEFLOCK, "shrikeflock", WaveLayers::shrikeflock, WaveRig.bird(0.9F, 1.2F, 0.9F), 0.3F, 0.75F);
+        addSea(MythEntities.SNATCHWING, "snatchwing", WaveLayers::snatchwing, WaveRig.bird(0.6F, 1.0F, 1.0F), 0.35F, 0.9F);
+        addSea(MythEntities.ONESTILT, "onestilt", WaveLayers::onestilt, WaveRig.hopper(0.6F, 0F), 0.4F, 0.85F);
+        addSea(MythEntities.HOOKWING, "hookwing", WaveLayers::hookwing, WaveRig.walker(0.6F, 0.4F, 0.6F), 0.9F, 1.4F);
+        addSea(MythEntities.HOARDMAW, "hoardmaw", WaveLayers::hoardmaw, WaveRig.walker(1.0F, 0.3F, 0.4F), 0.5F, 0.85F);
+        addSea(MythEntities.LUMENHOOF, "lumenhoof", WaveLayers::lumenhoof, WaveRig.walker(0.7F, 0.3F, 0.6F), 0.55F, 0.85F);
+        addSea(MythEntities.LOREHORN, "lorehorn", WaveLayers::lorehorn, WaveRig.walker(0.5F, 0.3F, 0.6F), 0.65F, 1.05F);
+        addSea(MythEntities.MARBLEWIDOW, "marblewidow", WaveLayers::marblewidow, WaveRig.walker(0.2F, 0.2F, 0F), 0.8F, 1.35F);
+        addSea(MythEntities.MISMANE, "mismane", WaveLayers::mismane, WaveRig.walker(0.6F, 0.5F, 0.6F), 1.4F, 2.0F);
+        addSea(MythEntities.THRICEMAW, "thricemaw", WaveLayers::thricemaw, WaveRig.walker(0.7F, 0.5F, 0.6F), 1.6F, 2.2F);
     }
 
     @SubscribeEvent

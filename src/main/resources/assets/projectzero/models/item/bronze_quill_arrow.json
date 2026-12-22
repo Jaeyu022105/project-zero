@@ -1,6 +1,6 @@
 {
   "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "minecraft:item/arrow"
+    "layer0": "projectzero:item/bronze_quill_arrow"
   }
 }

@@ -20,7 +20,7 @@ import java.util.List;
  * Paper seal crafted from paper, ink sac, and amethyst shard (§33e).
  * Using it on a Stiffwalker freezes it for 10 seconds (or until hit).
  *
- * TODO(claude-art): draw a dedicated 16x16 Binding Talisman icon; currently uses vanilla paper model parent.
+ * Icon: tools/textures/myth_items.py.
  */
 public class BindingTalismanItem extends Item {
     public BindingTalismanItem(Properties properties) {

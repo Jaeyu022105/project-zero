@@ -124,7 +124,7 @@ def tarnmare():
     for side, s in (("l", 1), ("r", -1)):
         e = head.add(Part(f"ear_{side}", (s * 1.8, -3, -0.5), (0.15, 0, s * 0.25)))
         e.box("tm_hide", -0.6, -2.6, -0.5, 1.2, 2.6, 1, s < 0)
-    W.tail_chain(body, "tm_weed", 3, 4.5, 2.4, (0, -8, 11), 0.9)
+    W.tail_chain(body, "tm_weed", 3, 4.5, 2.4, (0, -8, 11), -1.0)
     f2 = body.add(Part("f2_saddle", (0, -10, -2)))
     f2.box("tm_reed", -5.4, -0.6, -4, 10.8, 1.2, 9)
     f2.box("tm_reed", -5.6, 0.6, -3, 0.6, 6, 7)
@@ -274,7 +274,7 @@ def hookwing():
         wg.box("hw_feather", x0, -0.6, 0, 16, 1.2, 10)
         wg.box("hw_band", x0 + (1 if s > 0 else 0), -0.7, 5, 15, 1.4, 1.6)
         wg.box("hw_feather", x0 + (4 if s > 0 else 0), -0.4, 10, 12, 0.8, 4)
-    W.tail_chain(body, "hw_fur", 1, 4, 2.6, (0, -7, 11), 0.5)
+    W.tail_chain(body, "hw_fur", 1, 4, 2.6, (0, -7, 11), -0.3)
     return root
 
 
@@ -328,7 +328,7 @@ def lumenhoof():
     ant.box("lh_antler", 0.4, -7.4, -0.3, 2.2, 0.8, 0.8)
     jaw = head.add(Part("jaw", (0, 0.6, -3.4)))
     jaw.box("lh_scale", -1.4, 0, -5, 2.8, 1, 5)
-    tl = W.tail_chain(body, "lh_scale", 3, 4, 1.8, (0, -7, 9), 0.7)
+    tl = W.tail_chain(body, "lh_scale", 3, 4, 1.8, (0, -7, 9), -0.6)
     tl.box("lh_mane", -1.4, -1.4, 3, 2.8, 2.8, 3.4)                       # light tuft
     return root
 
@@ -359,7 +359,7 @@ def lorehorn():
         e.box("lo_fur", -0.6, -2.8, -0.4, 1.2, 2.8, 1, s < 0)
     jaw = head.add(Part("jaw", (0, 0.6, -5)))
     jaw.box("lo_fur", -1.8, 0, -3, 3.6, 1, 3)
-    tl = W.tail_chain(body, "lo_fur", 2, 5, 2, (0, -9, 9), 0.8)
+    tl = W.tail_chain(body, "lo_fur", 2, 5, 2, (0, -9, 9), -0.5)
     tl.box("lo_mane", -1.6, -1.6, 3.4, 3.2, 3.2, 3)
     return root
 
@@ -397,7 +397,7 @@ def marblewidow():
     seg, pv = body, (0, 0, 1)
     for k in range(6):
         w = 8 - k * 1.1
-        t = seg.add(Part(f"tail{k + 1}", pv, ((1.25 if k == 0 else -0.08 if k < 3 else 0.0), 0, 0)))
+        t = seg.add(Part(f"tail{k + 1}", pv, ((-1.1 if k == 0 else 0.85 if k == 1 else 0.06), 0, 0)))
         t.box("mw_snake", -w / 2, -w / 2, 0, w, w * 0.9, 7)
         t.box("mw_marble", -w / 2 + 0.8, w * 0.4 - 0.2, 0.3, w - 1.6, 0.4, 6.4)
         seg, pv = t, (0, 0, 6.8)
@@ -479,7 +479,7 @@ def thricemaw():
     hound_head(neck, "head", 0, 0, "tm3_cinder", "tm3_cinder", "tm3_gum")
     hound_head(neck, "head_rime", 4.6, -0.45, "tm3_rime", "tm3_rime", "tm3_gum")
     hound_head(neck, "head_rot", -4.6, 0.45, "tm3_rot", "tm3_rot", "tm3_rot")
-    W.tail_chain(body, "tm3_hide", 3, 4.4, 2.8, (0, -9, 13), 0.5)
+    W.tail_chain(body, "tm3_hide", 3, 4.4, 2.8, (0, -9, 13), -0.35)
     return root
 
 

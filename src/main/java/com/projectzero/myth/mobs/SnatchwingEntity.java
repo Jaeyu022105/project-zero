@@ -75,6 +75,12 @@ public class SnatchwingEntity extends WaveFlyer {
         builder.define(DATA_CARRYING, false);
     }
 
+    /** Model form: 2 shows the stolen bundle in its talons (f2_loot). */
+    @Override
+    public int waveForm() {
+        return isCarrying() ? 2 : 1;
+    }
+
     public boolean isCarrying() {
         return entityData.get(DATA_CARRYING);
     }
