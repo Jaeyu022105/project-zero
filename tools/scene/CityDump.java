@@ -68,7 +68,7 @@ public final class CityDump {
         // Let the mod's own blocks be made after the registries closed, then hand them to their RegistryObjects.
         field(BuiltInRegistries.BLOCK.getClass(), "frozen").set(BuiltInRegistries.BLOCK, false);
         field(BuiltInRegistries.BLOCK.getClass(), "unregisteredIntrusiveHolders").set(BuiltInRegistries.BLOCK, new IdentityHashMap<>());
-        for (String c : new String[]{"ModCity", "ModSkyline", "ModStreetscape", "ModFurniture", "ModNature"}) Class.forName("com.projectzero.registry." + c).getMethod("init").invoke(null);
+        for (String c : new String[]{"ModCity", "ModSkyline", "ModStreetscape", "ModFurniture", "ModNature", "ModTransit"}) Class.forName("com.projectzero.registry." + c).getMethod("init").invoke(null);
         Map<?, ?> entries = (Map<?, ?>) field(ModBlocks.BLOCKS.getClass(), "entries").get(ModBlocks.BLOCKS);
         int bad = 0;
         for (var e : entries.entrySet()) {

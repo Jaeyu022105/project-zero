@@ -1,0 +1,40 @@
+[22Dec2026 18:42:01.327] [main/DEBUG] [io.netty.util.internal.logging.InternalLoggerFactory/]: Using SLF4J as the default logging framework
+[22Dec2026 18:42:01.334] [main/DEBUG] [io.netty.util.ResourceLeakDetector/]: -Dio.netty.leakDetection.level: simple
+[22Dec2026 18:42:01.334] [main/DEBUG] [io.netty.util.ResourceLeakDetector/]: -Dio.netty.leakDetection.targetRecords: 4
+[22Dec2026 18:42:06.525] [main/WARN] [com.projectzero.ProjectZero/]: Station template block projectzero:train_bogie not found
+[22Dec2026 18:42:06.526] [main/WARN] [com.projectzero.ProjectZero/]: Station template block projectzero:train_bogie not found
+[22Dec2026 18:42:06.526] [main/WARN] [com.projectzero.ProjectZero/]: Station template block projectzero:train_body not found
+[22Dec2026 18:42:06.526] [main/WARN] [com.projectzero.ProjectZero/]: Station template block projectzero:train_body_stripe not found
+[22Dec2026 18:42:06.527] [main/WARN] [com.projectzero.ProjectZero/]: Station template block projectzero:train_sliding_door not found
+[22Dec2026 18:42:06.527] [main/WARN] [com.projectzero.ProjectZero/]: Station template block projectzero:train_sliding_door not found
+[22Dec2026 18:42:06.527] [main/WARN] [com.projectzero.ProjectZero/]: Station template block projectzero:train_seat not found
+[22Dec2026 18:42:06.527] [main/WARN] [com.projectzero.ProjectZero/]: Station template block projectzero:train_seat not found
+[22Dec2026 18:42:06.528] [main/WARN] [com.projectzero.ProjectZero/]: Station template block projectzero:train_sliding_door not found
+[22Dec2026 18:42:06.528] [main/WARN] [com.projectzero.ProjectZero/]: Station template block projectzero:train_sliding_door not found
+[22Dec2026 18:42:06.528] [main/WARN] [com.projectzero.ProjectZero/]: Station template block projectzero:train_window not found
+[22Dec2026 18:42:06.528] [main/WARN] [com.projectzero.ProjectZero/]: Station template block projectzero:train_sliding_door not found
+[22Dec2026 18:42:06.529] [main/WARN] [com.projectzero.ProjectZero/]: Station template block projectzero:train_sliding_door not found
+[22Dec2026 18:42:06.529] [main/WARN] [com.projectzero.ProjectZero/]: Station template block projectzero:train_sliding_door not found
+[22Dec2026 18:42:06.529] [main/WARN] [com.projectzero.ProjectZero/]: Station template block projectzero:train_sliding_door not found
+[22Dec2026 18:42:06.530] [main/WARN] [com.projectzero.ProjectZero/]: Station template block projectzero:luggage_rack not found
+[22Dec2026 18:42:06.530] [main/WARN] [com.projectzero.ProjectZero/]: Station template block projectzero:train_ceiling_light not found
+[22Dec2026 18:42:06.530] [main/WARN] [com.projectzero.ProjectZero/]: Station template block projectzero:luggage_rack not found
+[22Dec2026 18:42:06.532] [main/WARN] [com.projectzero.ProjectZero/]: Station template block projectzero:train_bogie not found
+[22Dec2026 18:42:06.533] [main/WARN] [com.projectzero.ProjectZero/]: Station template block projectzero:train_bogie not found
+[22Dec2026 18:42:06.533] [main/WARN] [com.projectzero.ProjectZero/]: Station template block projectzero:train_body not found
+[22Dec2026 18:42:06.533] [main/WARN] [com.projectzero.ProjectZero/]: Station template block projectzero:train_sliding_door not found
+[22Dec2026 18:42:06.534] [main/WARN] [com.projectzero.ProjectZero/]: Station template block projectzero:train_sliding_door not found
+[22Dec2026 18:42:06.534] [main/WARN] [com.projectzero.ProjectZero/]: Station template block projectzero:train_seat not found
+[22Dec2026 18:42:06.534] [main/WARN] [com.projectzero.ProjectZero/]: Station template block projectzero:train_seat not found
+[22Dec2026 18:42:06.534] [main/WARN] [com.projectzero.ProjectZero/]: Station template block projectzero:train_sliding_door not found
+[22Dec2026 18:42:06.534] [main/WARN] [com.projectzero.ProjectZero/]: Station template block projectzero:train_sliding_door not found
+[22Dec2026 18:42:06.535] [main/WARN] [com.projectzero.ProjectZero/]: Station template block projectzero:train_window not found
+[22Dec2026 18:42:06.535] [main/WARN] [com.projectzero.ProjectZero/]: Station template block projectzero:train_sliding_door not found
+[22Dec2026 18:42:06.535] [main/WARN] [com.projectzero.ProjectZero/]: Station template block projectzero:train_sliding_door not found
+[22Dec2026 18:42:06.535] [main/WARN] [com.projectzero.ProjectZero/]: Station template block projectzero:train_sliding_door not found
+[22Dec2026 18:42:06.536] [main/WARN] [com.projectzero.ProjectZero/]: Station template block projectzero:train_sliding_door not found
+[22Dec2026 18:42:06.536] [main/WARN] [com.projectzero.ProjectZero/]: Station template block projectzero:luggage_rack not found
+[22Dec2026 18:42:06.536] [main/WARN] [com.projectzero.ProjectZero/]: Station template block projectzero:train_ceiling_light not found
+[22Dec2026 18:42:06.536] [main/WARN] [com.projectzero.ProjectZero/]: Station template block projectzero:luggage_rack not found
+[22Dec2026 18:42:06.558] [main/DEBUG] [com.projectzero.ProjectZero/]: Tier 3 frontage: 17 streets, 2890 tries, 189 buildings
+[22Dec2026 18:42:06.662] [main/INFO] [com.projectzero.ProjectZero/]: Planned tier 3 at 1, 72, 33 in 210 ms (radius=279, lots=215)

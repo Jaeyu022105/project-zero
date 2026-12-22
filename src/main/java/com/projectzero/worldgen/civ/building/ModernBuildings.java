@@ -4,7 +4,6 @@ import com.projectzero.registry.ModCity;
 import com.projectzero.registry.ModStreetscape;
 import com.projectzero.worldgen.civ.SettlementPlan;
 import com.projectzero.city.FacingPropBlock;
-import com.projectzero.city.VendingMachineBlock;
 import net.minecraft.core.Direction;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.Block;
@@ -76,6 +75,13 @@ public final class ModernBuildings {
                 }
             }
         }
+    }
+
+    /** Floor levels of a block whose storeys are all {@code h} high. */
+    static int[] floors(int storeys, int h) {
+        int[] f = new int[storeys];
+        for (int s = 0; s < storeys; s++) f[s] = s * h;
+        return f;
     }
 
     /** Flat roof with a parapet, laid at {@code yRoof}. */
@@ -179,7 +185,7 @@ public final class ModernBuildings {
      * A choice that comes out the same in every chunk piece of a lot. {@code ctx.rng} does not: laying the foundation
      * draws from it once per block inside the piece, so later picks differ (one roof came out in two colours).
      */
-    private static int pick(BuildingKit.BuildCtx ctx, int salt, int bound) {
+    static int pick(BuildingKit.BuildCtx ctx, int salt, int bound) {
         return RandomSource.create(ctx.lot.variantSeed() ^ (salt * 0x9E3779B97F4A7C15L)).nextInt(bound);
     }
 
@@ -321,12 +327,14 @@ public final class ModernBuildings {
         }
         entrance(ctx, w / 2, 1, 0, Blocks.BIRCH_DOOR, topSlab(Blocks.SMOOTH_STONE_SLAB));
         // Lobby: reception counter and planters.
-        for (int x = w / 2 - 2; x <= w / 2 + 2; x++) ctx.set(x, 1, d / 2, topSlab(Blocks.POLISHED_ANDESITE_SLAB));
+        for (int x = 2; x <= w - 7; x++) ctx.set(x, 1, d / 2, topSlab(Blocks.POLISHED_ANDESITE_SLAB));
         ctx.set(1, 1, 2, Blocks.POTTED_FERN.defaultBlockState());
         ctx.set(w - 2, 1, 2, Blocks.POTTED_FERN.defaultBlockState());
-        ctx.markers.workSpot = ctx.world(w / 2, 1, d / 2 + 1);
+        ctx.markers.workSpot = ctx.world((w - 5) / 2, 1, d / 2 + 1);
         int yRoof = storeys * h;
         flatRoof(ctx, 0, 1, w - 1, d - 1, yRoof, f);
+        TransitKit.elevator(ctx, w - 5, d - 5, Direction.NORTH, floors(storeys, h), yRoof, 0, concrete);
+        TransitKit.vendingMachine(ctx, w - 6, 1, d - 4, Direction.WEST, pick(ctx, 20, 3));
         // Lit name board standing on the roof, facing the street.
         for (int x = 2; x <= w - 3; x++) {
             ctx.set(x, yRoof + 1, 2, Blocks.BLACK_CONCRETE.defaultBlockState());
@@ -342,6 +350,7 @@ public final class ModernBuildings {
         int w = ctx.lot.width(), d = ctx.lot.depth();
         int storeys = 4;
         int h = 5;
+        int escX = w / 2 - 1, footZ = 5; // two lanes up, two down
         BlockState stone = Blocks.SMOOTH_SANDSTONE.defaultBlockState();
         Facade ground = new Facade(stone, Blocks.CUT_SANDSTONE.defaultBlockState(), Blocks.CUT_SANDSTONE.defaultBlockState(),
                 Blocks.GLASS_PANE, 4, true);
@@ -356,6 +365,7 @@ public final class ModernBuildings {
             for (int x = 4; x <= w - 5; x += 5) ceilingLight(ctx, x, yb + h, d / 2);
             // Display counters and shelving on each sales floor.
             for (int x = 4; x <= w - 5; x += 4) {
+                if (x + 1 >= escX - 1 && x <= escX + 4) continue; // the escalators run through the middle
                 ctx.set(x, yb + 1, d / 2 - 2, topSlab(Blocks.SMOOTH_QUARTZ_SLAB));
                 ctx.set(x + 1, yb + 1, d / 2 - 2, Blocks.BARREL.defaultBlockState());
             }
@@ -368,8 +378,25 @@ public final class ModernBuildings {
             ctx.set(x, h + 2, 1, (x == 0 || x == w - 1 ? Blocks.CUT_SANDSTONE : Blocks.RED_TERRACOTTA).defaultBlockState());
         }
         for (int x = 3; x <= w - 4; x += 2) ctx.set(x, h + 2, 0, Blocks.SEA_LANTERN.defaultBlockState());
-        ctx.markers.workSpot = ctx.world(w / 2, 1, d / 2);
+        ctx.markers.workSpot = ctx.world(5, 1, d / 2);
         flatRoof(ctx, 0, 1, w - 1, d - 1, storeys * h, upper);
+        // Escalators floor over floor, with a glass balustrade round each opening, and an elevator in the back corner.
+        for (int s = 0; s < storeys - 1; s++) {
+            TransitKit.escalator(ctx, escX, escX + 1, footZ, 1, s * h, h, true, null);
+            TransitKit.escalator(ctx, escX + 2, escX + 3, footZ, 1, s * h, h, false, null);
+        }
+        for (int s = 1; s < storeys; s++) {
+            for (int z = footZ + 1; z <= footZ + h; z++) {
+                ctx.set(escX - 1, s * h + 1, z, pane(ctx, Blocks.GLASS_PANE, Direction.Axis.Z));
+                ctx.set(escX + 4, s * h + 1, z, pane(ctx, Blocks.GLASS_PANE, Direction.Axis.Z));
+            }
+            if (s == storeys - 1) {
+                for (int x = escX - 1; x <= escX + 4; x++) ctx.set(x, s * h + 1, footZ, pane(ctx, Blocks.GLASS_PANE, Direction.Axis.X));
+            }
+        }
+        TransitKit.elevator(ctx, w - 5, d - 5, Direction.NORTH, floors(storeys, h), storeys * h, 0, stone);
+        TransitKit.vendingMachine(ctx, w - 6, 1, d - 4, Direction.WEST, 0);
+        TransitKit.vendingMachine(ctx, w - 6, 1, d - 5, Direction.WEST, 2);
     }
 
     /**
@@ -409,11 +436,8 @@ public final class ModernBuildings {
         }
         hang(ctx, w, h + 1, d / 2, ModStreetscape.AIR_CONDITIONER.get(), Direction.EAST);
         if (pick(ctx, 3, 2) == 0) {
-            BlockState machine = ModStreetscape.VENDING_MACHINE.get().defaultBlockState()
-                    .setValue(FacingPropBlock.FACING, ctx.worldDir(Direction.NORTH));
             ctx.set(w - 1, 0, 0, ModCity.PAVING_SLABS.get().defaultBlockState());
-            ctx.set(w - 1, 1, 0, machine);
-            ctx.set(w - 1, 2, 0, machine.setValue(VendingMachineBlock.HALF, DoubleBlockHalf.UPPER));
+            TransitKit.vendingMachine(ctx, w - 1, 1, 0, Direction.NORTH, pick(ctx, 20, 3));
         }
         int top = pick(ctx, 4, 5);
         flatRoof(ctx, 0, 1, w - 1, d - 1, 2 * h, flats);
