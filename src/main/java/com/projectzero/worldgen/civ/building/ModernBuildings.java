@@ -13,6 +13,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.CrossCollisionBlock;
 import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
+import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.block.PipeBlock;
 import net.minecraft.world.level.block.SlabBlock;
 import net.minecraft.world.level.block.StairBlock;
@@ -625,6 +626,7 @@ public final class ModernBuildings {
     private static void parkTree(BuildingKit.BuildCtx ctx, int x, int z) {
         BlockState log = ctx.pal.treeLog();
         BlockState leaves = ctx.pal.treeLeaves();
+        if (leaves.hasProperty(LeavesBlock.PERSISTENT)) leaves = leaves.setValue(LeavesBlock.PERSISTENT, true);
         for (int y = 1; y <= 4; y++) ctx.set(x, y, z, log);
         for (int y = 3; y <= 5; y++) for (int dx = -2; dx <= 2; dx++) for (int dz = -2; dz <= 2; dz++) {
             if (Math.abs(dx) + Math.abs(dz) <= (y == 5 ? 2 : 3) && (dx != 0 || dz != 0 || y >= 5)) {

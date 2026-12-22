@@ -477,6 +477,7 @@ public final class CityDump {
         System.err.println("terraced lots=" + terraced.size() + ", terraceWalls=" + wallTiles
                 + ", balustrades=" + balustrades + ", stairLanes=" + stairTiles);
         if (terraced.isEmpty()) return false;
+        for (var lot : terraced) System.err.println("  row home at " + lot.centerX() + "," + lot.floorY() + "," + lot.centerZ() + " facing " + lot.facing());
         int ok = 0, fail = 0;
         BlockPos start = squareOpenPos(plan);
         int sx = start.getX(), sz = start.getZ(), sy = start.getY();

@@ -390,7 +390,7 @@ public final class SettlementPlan {
         return false;
     }
 
-    /** True where the town's own leaves may grow: hedges, orchards and the crowns of planted trees. */
+    /** True where the town's own leaves may grow: hedges, orchards, the crowns of planted trees and the lotus park. */
     public boolean isTownGreenery(int wx, int wz) {
         for (int dz = -2; dz <= 2; dz++) {
             for (int dx = -2; dx <= 2; dx++) {
@@ -401,7 +401,21 @@ public final class SettlementPlan {
         for (PlantedTree t : plantedTrees) {
             if (Math.abs(t.x() - wx) <= 3 && Math.abs(t.z() - wz) <= 3) return true;
         }
-        return false;
+        BoundingBox park = lotusPark();
+        return park != null && wx >= park.minX() - 2 && wx <= park.maxX() + 2 && wz >= park.minZ() - 2 && wz <= park.maxZ() + 2;
+    }
+
+    private boolean parkLooked;
+    private @Nullable BoundingBox park;
+
+    /** The lotus park's ground, or null: its trees are part of the building, so the plan lists none of them. */
+    private @Nullable BoundingBox lotusPark() {
+        if (!parkLooked) {
+            BuildingLot lot = firstLotOf(BuildingType.LOTUS_PARK);
+            park = lot == null ? null : lot.worldBounds();
+            parkLooked = true;
+        }
+        return park;
     }
 
     /**
