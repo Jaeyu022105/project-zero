@@ -8,8 +8,8 @@ import com.projectzero.client.map.WorldMapScreen;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.client.event.InputEvent;
 import net.minecraftforge.client.event.RegisterKeyMappingsEvent;
+import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import org.lwjgl.glfw.GLFW;
@@ -172,8 +172,13 @@ public final class ModKeyBindings {
 
     @Mod.EventBusSubscriber(modid = ProjectZero.MOD_ID, bus = Mod.EventBusSubscriber.Bus.FORGE, value = Dist.CLIENT)
     public static final class Handler {
+        /**
+         * Reads presses every client tick, not on {@code InputEvent.Key}: that event only fires for the keyboard,
+         * so a key bound to a mouse button stayed queued until the next keyboard event. A dodge on a side button
+         * then fired when W was let go, with no direction held, and came out as a backstep.
+         */
         @SubscribeEvent
-        public static void onKey(InputEvent.Key event) {
+        public static void onClientTick(TickEvent.ClientTickEvent.Post event) {
             Minecraft mc = Minecraft.getInstance();
             while (DODGE.consumeClick()) {
                 ClientDodgeHandler.triggerFromKey();

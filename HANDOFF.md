@@ -7499,3 +7499,20 @@ Owner 2026-12-21: at the start of the ride the seated player moved faster than t
 
 **Remaining Recommendations**
 - Station ends: the owner finds the tunnel hill odd where it is the only hill around. Tracks carrying on as the real line clash with the network design (lines start at portals on the town edge, inside a town the line is underground), so that needs the owner's call first.
+
+---
+
+### Session Log — 2026-12-22 (Claude: backstep with nothing pressed)
+
+**Context & Direction Check**
+Owner: "why am i backstepping when im not pressing anything". The owner's dodge is rebound to a mouse side button (`key.mouse.5`).
+
+**Changes Made**
+- `ModKeyBindings.Handler` read every mod key on `InputEvent.Key`, which fires for keyboard events only. A dodge on a mouse button stayed queued until the next keyboard event, often letting go of W, and by then no direction was held, so it came out as a backstep. The handler now runs on `ClientTickEvent.Post`, so mouse-bound keys act within a tick. Every other mod key gets the same fix. Read new keys there, never on `InputEvent.Key`.
+- Unchanged: pressing dodge with no direction held is still a backstep (§26a).
+
+**Verification Executed**
+- `gradlew compileJava` passes. Not seen in a client.
+
+**Remaining Recommendations**
+- In game with dodge on a mouse button: hold W and press it (rolls forward at once), then let go of W (nothing more happens).
