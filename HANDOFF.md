@@ -7707,3 +7707,10 @@ Owner 2026-12-22, with a shot of a Bracken Doe: "why are our horns always go tow
 - Not seen in a game client. Existing worlds keep old terrain in generated chunks (borders will show a seam); use a new world.
 - Still open: mountains are still separate knobs more than long ranges. Next lever is `alpine_peaks` (Russell's base 0.5 + ridge 0.75): stretch its ridge noise on one axis or use ridges_folded from vanilla as the range spine.
 - For the continent-two script (`tools/worldgen/continent_two.py`, not on main yet): add `projectzero:river_mask` to the list of noises it renames.
+
+### Session Log — 2026-12-22 (Claude: mountains as long ranges)
+
+- Follow-up to the lowland river fix: mountains were separate knobs, not ranges. Setting `alpine_peaks` to 0 showed the knob shapes come from the base hills; the alpine layer only lifted them (its ridge term was a weak 0.5-1.25 multiplier on top of blotchy vanilla gates).
+- `alpine_peaks.json` now: zone gates (continents, erosion) unchanged; ridges_folded gate softened (-1 → 0.25, -0.6 → 0.9, 0 → 1, so valley rivers between ranges stay lower); body is `1.2 * clamp(1 - 2.2*|alpine_ridge|)^2`, i.e. peaks follow the zero lines of `alpine_ridge` and are 0 away from them. `noise/alpine_ridge.json`: firstOctave -9, amplitudes [1.0, 0.35] for cleaner lines.
+- Seed 1, `/pz terrain scale 4096 32` (before → after): (0,0) >=150 1.7 → 1.6%; (6000,0) >=150 6.3 → 7.7%, max 367 → 356; (-6000,-6000) >=150 9.4 → 12.0%, >=300 0.9 → 0.8%. Water unchanged. Map: project files `previews/2026-12-22-terrain-scale/before_after_ranges.png`.
+- Not seen in a game client. Tuning knobs: 2.2 sets ridge width (higher = thinner ranges), 1.2 sets crest height, the noise octave sets range spacing/length.
