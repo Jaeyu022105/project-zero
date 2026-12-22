@@ -2337,7 +2337,7 @@ Big builds go to Gemini as prompts; Claude does the 3D models, textures and anim
 
 ---
 
-## 34. City structure and streetscape for Tier 3 and 4 (owner reference clips 2026-12-22) **[In progress: blocks, street details and the waterfront built 2026-12-22, checked in an offline test city, not yet seen in game; 34e to 34h planned]**
+## 34. City structure and streetscape for Tier 3 and 4 (owner reference clips 2026-12-22) **[In progress: blocks, street details, waterfront, first park/skywalk code and vending menu; bicycle, complete walk checks and in-game checks remain]**
 
 Owner, 2026-12-22, with two clips: *"this one you can learn civilization structure and custom blocks you can add to enhance our advance civilizations"*. The reference rule of 2026-12-21 applies: change a few details, and no terrain changes at all, the city adapts to our biomes.
 
@@ -2383,18 +2383,19 @@ The clips were read as still frames: a bike ride along a timber boardwalk on a r
 
 Where a Tier 3-4 city already sits on a slope, homes step up it in rows. Each row has a retaining wall with a balustrade, and each street up the slope has stairs beside the ramp. The hill itself is not reshaped beyond the grading lots already do.
 
-### 34f. The skywalk **[Planned, Gemini]**
+### 34f. The skywalk **[In progress: `worldgen/civ/SkywalkPlanner`, first offline placement pass]**
 
-A boardwalk on timber posts along the highest ground inside or beside the city, with railings both sides, a lookout deck facing the city, and stairs down to a street. It follows the land in half steps. A city with no ground at least 12 blocks above its square gets none.
+`SkywalkPlanner` selects a high sampled ridge and writes a deterministic 3-wide boardwalk, posts, rails, lamps, end stair runs and lookout seats when a ridge qualifies. The offline city test has not produced a qualifying ridge yet; the lookout-to-street connection and its no-jump walk check still need completion.
 
-### 34g. Lotus park **[Planned, Gemini places it, Claude draws the lotus]**
+### 34g. Lotus park **[In progress: `BuildingType.LOTUS_PARK`, `ModernBuildings.lotusPark`]**
 
-One park a city: a walled pond with lotus pads, a jade-roofed pavilion on a short boardwalk, paths, seats and the town's planted trees.
+One planned Tier 3–4 lot uses a watertight stone pond rim and floor, lily-pad placeholders, a jade-roof pavilion, boardwalk, café chairs, lamps and palette-species trees. It still needs a walkability check and game review. **TODO(claude-art):** original lotus flowers and pad texture.
 
-### 34h. Bicycle and working vending machine **[Planned, Gemini, art by Claude]**
+### 34h. Bicycle and working vending machine **[In progress: vending menu and server checks; bicycle planned]**
 
 - **Bicycle:** a rideable, faster than walking and slower than a horse. Best on paved streets and boardwalks, slow on grass. Never used in combat: a hit knocks the rider off.
 - **Vending machine:** right-click opens a small menu that sells drinks and snacks for Marks. Prices and stock are data.
+- `VendingMachineBlock` now opens a plain client menu backed by `data/projectzero/vending/city_machine.json`; the server rechecks the machine block, six-block reach, offer, Marks and inventory space before charging. **TODO(claude-art):** vending screen art.
 
 ## 35. Finish in layers: nature dressing, worn buildings and the gorge (owner reference 2026-12-22) **[Built 2026-12-22, compiled and checked on a headless server; not yet seen in a game client]**
 

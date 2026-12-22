@@ -2674,5 +2674,11 @@
   "subtitles.projectzero.sea.hollowcry_call": "Hollowcry calls from the deep",
   "subtitles.projectzero.sea.moorback_call": "Moorback sings",
   "subtitles.projectzero.sea.lampsnuffer_pulse": "Lampsnuffer pulses",
-  "subtitles.projectzero.boss.hydra.roar": "Mire Hydra roars"
+  "subtitles.projectzero.boss.hydra.roar": "Mire Hydra roars",
+  "screen.projectzero.vending.title": "Vending Machine",
+  "screen.projectzero.vending.stock": "Stock: %s",
+  "system.projectzero.vending.too_far": "Move closer to use this vending machine.",
+  "system.projectzero.vending.inventory_full": "There is no room in your inventory.",
+  "system.projectzero.vending.insufficient_marks": "You do not have enough Marks.",
+  "system.projectzero.vending.purchase": "Purchase complete."
 }

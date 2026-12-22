@@ -136,6 +136,7 @@ public final class SettlementTerrainBuilder {
                 buildPlazaProp(level, pal, prop, clip, flags);
             }
         }
+        SkywalkPlanner.place(level, plan, clip);
     }
 
     /** True when a prop of half-size {@code r} around {@code pos} overlaps {@code clip} (null = live build). */
