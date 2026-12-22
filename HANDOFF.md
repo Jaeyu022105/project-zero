@@ -7828,3 +7828,16 @@ Owner 2026-12-22, with a shot of a Bracken Doe: "why are our horns always go tow
 1. `1a0cd5b` is on `main` now, so `gemini-modern-city-structure.md` is unblocked.
 
 ---
+
+### Session Log — 2026-12-22 (Claude: escalators, elevators, vending machines and station fittings)
+
+- Design and numbers are in DESIGN §37. Code: `city/transit/`, `client/transit/`, `registry/ModTransit`, `worldgen/civ/building/TransitKit`; art and data: `tools/textures/transit_blocks.py`; station templates: `tools/worldgen/stations_v2.py`.
+- Joined with Codex's vending code: `VendingService` and its packets stay, the old plain screen and `city_machine.json` are gone. Goods are in `data/projectzero/vending/`. Network protocol is 63.
+- Bug found and fixed: the canopy over every island platform cut through the footbridge stair, so no island platform could be reached in `station_v2`, `station_ducal`, `station_royal` or the modern stations. Both ends of the bridge now have rails too.
+- Checked in the real client in a naturally generated Tier 3 city and Tier 4 capital (seed 42, second continent): riding an escalator both ways at 1.9 blocks a second and stepping off at the ends, dropped items and mobs riding, elevator between B1F and 1F and to the 40th floor of the Grand HQ (160 blocks, about 22 s), buying with enough and too few Marks and with a full bag.
+- Checked offline: first-continent city dumps (Tier 1-4, two spots each) are identical before and after; a walk over every station template reaches every platform without jumping.
+- Not checked: shader packs, several players in one elevator, frame rate in a full capital, an escalator reversed in the game, townsfolk using the escalators on purpose.
+- Needs a new world: existing stations and towers keep their old shape.
+- `tools/scene/CityDump` now registers `ModTransit` as well.
+
+---

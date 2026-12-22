@@ -42,7 +42,7 @@ import java.util.WeakHashMap;
 public class ElevatorBlockEntity extends BlockEntity {
     /** Blocks per tick, and per tick each tick: a soft start, then up to 8 blocks a second in a tall tower. */
     private static final double TOP_SPEED = 0.4, PULL = 0.012;
-    private static final int OPEN_TICKS = 80, SHUT_TICKS = 14, MAX_RISE = 400;
+    private static final int OPEN_TICKS = 100, SHUT_TICKS = 14, MAX_RISE = 400;
 
     private enum Phase { SHUT, MOVING, OPEN }
 
