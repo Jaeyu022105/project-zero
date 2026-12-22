@@ -7721,8 +7721,12 @@ Owner 2026-12-22, with a shot of a Bracken Doe: "why are our horns always go tow
 - Flights: `transport/FlightService`, `FlightRide`, `AirportSavedData`. They use the `rail_journey` dimension at z = 100000. `TrainRide.display` and `glide` are shared.
 - Fixes to all towns: a house no longer gets two roof colours across a chunk border (`BuildCtx.blockRng`); big cities no longer lose their station to a too short search.
 
+- Town tree cleanup (`SettlementVegetationGuard`): tops of tall trunks left hanging over roofs and bare trunks at least 14 blocks tall outside buildings now go too. Checked in a fresh world in the royal capital.
+- Merged the river fix from main; `river_mask` added to the generator and continent two's data regenerated.
+
 **Verification Executed**
-- `gradlew compileJava` passes.
+- `gradlew compileJava` passes. After the river merge the server starts and continent two generates; the flight itself was not flown again.
+- A fresh server is busy for the first few minutes (spawn town and rail lines), and a client joining then can time out in the sandbox. That start-up work is older than this change.
 - Offline: continent-two city sites found in 1 of 4 (capital) and 2 of 4 (city) cells with stations placed; both airports build without failures in the render tool.
 - Real server and real client (software rendering, seed 42): `/pz airport tp` reached the capital airport at Cairnwell; flew to Duskwater on continent two and back again, about 60 seconds each way, landing beside the parked plane's galley or in the same seat. Walked from the cabin over the bridge to the lounge in survival without jumping. A survival player without a license is refused.
 - Not tested: paying the fare or the rank check with a real license, several passengers, logging out mid-flight, trains from the new stations, sleep and waypoint rules on continent two, frame rate on a real graphics card, shader packs.
