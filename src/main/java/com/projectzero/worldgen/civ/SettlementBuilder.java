@@ -624,7 +624,8 @@ public final class SettlementBuilder {
                 }
                 // Mid-century city blocks (ModernBuildings): every storey but the ground floor has two beds.
                 case APARTMENT_BLOCK -> {
-                    for (int s = 1; s <= 4; s++) {
+                    int floors = com.projectzero.worldgen.civ.building.ModernBuildings.bedStoreys(lot);
+                    for (int s = 1; s <= floors; s++) {
                         m.beds.add(lot.toWorld(1, s * 4 + 1, 2));
                         m.beds.add(lot.toWorld(w - 2, s * 4 + 1, 2));
                     }

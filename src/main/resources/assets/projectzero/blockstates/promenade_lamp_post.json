@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "base=true": {
+      "model": "projectzero:block/promenade_lamp_post_base"
+    },
+    "base=false": {
+      "model": "projectzero:block/promenade_lamp_post"
+    }
+  }
+}

@@ -63,6 +63,10 @@
     "projectzero:wooden_chair",
     "projectzero:cushioned_armchair",
     "projectzero:dining_table",
-    "projectzero:writing_desk"
+    "projectzero:writing_desk",
+    "projectzero:boardwalk_planks",
+    "projectzero:boardwalk_slab",
+    "projectzero:boardwalk_railing",
+    "projectzero:flower_box"
   ]
 }

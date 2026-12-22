@@ -1,0 +1,86 @@
+{
+  "multipart": [
+    {
+      "when": {
+        "north": "true"
+      },
+      "apply": {
+        "model": "projectzero:block/stone_balustrade_side"
+      }
+    },
+    {
+      "when": {
+        "east": "true"
+      },
+      "apply": {
+        "model": "projectzero:block/stone_balustrade_side",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "south": "true"
+      },
+      "apply": {
+        "model": "projectzero:block/stone_balustrade_side",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "west": "true"
+      },
+      "apply": {
+        "model": "projectzero:block/stone_balustrade_side",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "OR": [
+          {
+            "north": "true",
+            "south": "false"
+          },
+          {
+            "south": "true",
+            "north": "false"
+          },
+          {
+            "east": "true",
+            "west": "false"
+          },
+          {
+            "west": "true",
+            "east": "false"
+          },
+          {
+            "north": "true",
+            "east": "true"
+          },
+          {
+            "north": "true",
+            "west": "true"
+          },
+          {
+            "south": "true",
+            "east": "true"
+          },
+          {
+            "south": "true",
+            "west": "true"
+          },
+          {
+            "north": "false",
+            "south": "false",
+            "east": "false",
+            "west": "false"
+          }
+        ]
+      },
+      "apply": {
+        "model": "projectzero:block/stone_balustrade_post"
+      }
+    }
+  ]
+}

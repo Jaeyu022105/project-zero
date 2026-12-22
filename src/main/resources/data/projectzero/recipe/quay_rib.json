@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "Q",
+    "Q"
+  ],
+  "key": {
+    "Q": {
+      "item": "projectzero:quay_concrete"
+    }
+  },
+  "result": {
+    "id": "projectzero:quay_rib",
+    "count": 2
+  }
+}

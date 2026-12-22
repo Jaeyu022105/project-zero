@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "projectzero:block/red_awning"
+    },
+    "facing=east": {
+      "model": "projectzero:block/red_awning",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "projectzero:block/red_awning",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "projectzero:block/red_awning",
+      "y": 270
+    }
+  }
+}
