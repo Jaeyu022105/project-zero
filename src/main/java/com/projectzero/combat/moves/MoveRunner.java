@@ -632,7 +632,7 @@ public final class MoveRunner {
                 ShieldRules.markBashHit(target, player.serverLevel().getGameTime());
             }
             MeleeDamage.HitOutcome out = MeleeDamage.applyHit(
-                    player, target, st.weapon, wc, move, 1.0F, st.charged, move.plunge());
+                    player, target, HitShapes.struckPart(player, target, move.shape(), reach, st.attackYaw), st.weapon, wc, move, 1.0F, st.charged, move.plunge());
             if (out.landed() || out.guarded()) {
                 st.hitAny = true;
             }

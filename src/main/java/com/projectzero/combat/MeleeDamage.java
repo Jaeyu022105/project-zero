@@ -7,6 +7,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.ItemStack;
@@ -55,9 +56,10 @@ public final class MeleeDamage {
     public record HitOutcome(boolean landed, boolean guarded, HitJuice.Weight weight) {}
 
     /**
-     * Resolves a single melee hit from {@code attacker} on {@code target} using {@code move}.
+     * Resolves a single melee hit from {@code attacker} on {@code target} using {@code move}. {@code struck} is the
+     * hitbox the blow lands on: the target itself, or one of a boss's parts, which passes the damage on to it.
      */
-    public static HitOutcome applyHit(ServerPlayer attacker, LivingEntity target, ItemStack weapon,
+    public static HitOutcome applyHit(ServerPlayer attacker, LivingEntity target, Entity struck, ItemStack weapon,
                                       WeaponClass wc, MoveDef move, float comboMult,
                                       boolean charged, boolean plunge) {
         ServerLevel level = attacker.serverLevel();
@@ -93,7 +95,7 @@ public final class MeleeDamage {
         target.invulnerableTime = 0;
         boolean hurt;
         try {
-            hurt = target.hurt(source, damage);
+            hurt = struck.hurt(source, damage);
         } finally {
             target.invulnerableTime = savedInvuln;
             CUSTOM_MELEE_TICK.remove(target.getUUID(), now);

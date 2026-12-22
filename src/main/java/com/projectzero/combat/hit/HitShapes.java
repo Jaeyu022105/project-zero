@@ -85,6 +85,36 @@ public final class HitShapes {
     }
 
     /**
+     * Which of {@code target}'s hitboxes a swing lands on: of those the shape reaches, the one nearest to where the
+     * attacker is looking. For a boss made of parts that may be its head, wing or tail; for anything else, itself.
+     */
+    public static Entity struckPart(ServerPlayer attacker, LivingEntity target, HitShape shape, double weaponReach, float attackYaw) {
+        PartEntity<?>[] parts = target.isMultipartEntity() ? target.getParts() : null;
+        if (parts == null || parts.length == 0) return target;
+        double radius = shape.resolvedRadius(weaponReach);
+        Vec3 chest = chestPos(attacker), eye = attacker.getEyePosition(), look = attacker.getLookAngle();
+        float rad = attackYaw * ((float) Math.PI / 180.0F);
+        double fwdX = -Mth.sin(rad), fwdZ = Mth.cos(rad);
+        List<Entity> boxes = new ArrayList<>(List.of(parts));
+        boxes.add(target);
+        Entity best = target;
+        double bestScore = Double.MAX_VALUE;
+        for (Entity e : boxes) {
+            AABB box = e.getBoundingBox();
+            if (!intersects(shape, chest, attacker.getY(), fwdX, fwdZ, radius, box)
+                    || !hasClearLineOfSight(attacker.serverLevel(), attacker, chest, box)) continue;
+            // under the crosshair: the nearer the better; otherwise by how far the look is off its middle
+            double score = box.contains(eye) ? 0.0 : box.clip(eye, eye.add(look.scale(radius + 8.0)))
+                    .map(h -> h.distanceTo(eye) * 0.01).orElseGet(() -> 2.0 - look.dot(box.getCenter().subtract(eye).normalize()));
+            if (score < bestScore) {
+                bestScore = score;
+                best = e;
+            }
+        }
+        return best;
+    }
+
+    /**
      * Finds the best soft lock-on target within a 40-degree horizontal cone and {@code weaponReach + 1.5} blocks.
      * Works on both client (for body turn) and server (for attack yaw).
      */
