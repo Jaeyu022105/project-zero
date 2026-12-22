@@ -59,6 +59,12 @@ public final class DodgeService {
         return s != null && player.serverLevel().getGameTime() < s.recoveryUntil;
     }
 
+    /** Game time at which the player's last roll or backstep ended (or will end), or -1 if there was none. */
+    public static long lastDodgeEnd(ServerPlayer player) {
+        DodgeState s = STATES.get(player.getUUID());
+        return s == null ? -1L : s.recoveryUntil;
+    }
+
     /** Consumes a one-shot after-roll attack window within {@code windowTicks} after a roll (not backstep) ends. */
     public static boolean consumeAfterRollWindow(ServerPlayer player, int windowTicks) {
         DodgeState s = STATES.get(player.getUUID());

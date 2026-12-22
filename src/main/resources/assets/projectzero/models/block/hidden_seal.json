@@ -1,1 +1,322 @@
-{ "parent": "minecraft:block/cube_all", "textures": { "all": "projectzero:block/hidden_seal" } }
+{
+ "parent": "minecraft:block/block",
+ "ambientocclusion": false,
+ "textures": {
+  "particle": "projectzero:block/hidden_seal_slab",
+  "slab": "projectzero:block/hidden_seal_slab",
+  "disc": "projectzero:block/hidden_seal",
+  "shard": "projectzero:block/hidden_seal_shard"
+ },
+ "elements": [
+  {
+   "from": [
+    0,
+    0,
+    0
+   ],
+   "to": [
+    16,
+    16,
+    16
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "texture": "#slab",
+     "cullface": "north"
+    },
+    "up": {
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "texture": "#slab",
+     "cullface": "up"
+    },
+    "down": {
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "texture": "#slab",
+     "cullface": "down"
+    },
+    "east": {
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "texture": "#slab",
+     "cullface": "east"
+    },
+    "west": {
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "texture": "#slab",
+     "cullface": "west"
+    },
+    "south": {
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "texture": "#slab",
+     "cullface": "south"
+    }
+   }
+  },
+  {
+   "from": [
+    -2.5,
+    -7.5,
+    -2.0
+   ],
+   "to": [
+    18.5,
+    23.5,
+    0
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      2.75,
+      0.25,
+      13.25,
+      15.75
+     ],
+     "texture": "#disc"
+    },
+    "up": {
+     "uv": [
+      0,
+      0,
+      16,
+      2
+     ],
+     "texture": "#slab"
+    },
+    "down": {
+     "uv": [
+      0,
+      0,
+      16,
+      2
+     ],
+     "texture": "#slab"
+    },
+    "east": {
+     "uv": [
+      0,
+      0,
+      2,
+      16
+     ],
+     "texture": "#slab"
+    },
+    "west": {
+     "uv": [
+      0,
+      0,
+      2,
+      16
+     ],
+     "texture": "#slab"
+    }
+   }
+  },
+  {
+   "from": [
+    -5.5,
+    -5.5,
+    -1.98
+   ],
+   "to": [
+    21.5,
+    21.5,
+    0
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      1.25,
+      1.25,
+      14.75,
+      14.75
+     ],
+     "texture": "#disc"
+    },
+    "up": {
+     "uv": [
+      0,
+      0,
+      16,
+      2
+     ],
+     "texture": "#slab"
+    },
+    "down": {
+     "uv": [
+      0,
+      0,
+      16,
+      2
+     ],
+     "texture": "#slab"
+    },
+    "east": {
+     "uv": [
+      0,
+      0,
+      2,
+      16
+     ],
+     "texture": "#slab"
+    },
+    "west": {
+     "uv": [
+      0,
+      0,
+      2,
+      16
+     ],
+     "texture": "#slab"
+    }
+   }
+  },
+  {
+   "from": [
+    -7.5,
+    -2.5,
+    -1.96
+   ],
+   "to": [
+    23.5,
+    18.5,
+    0
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      0.25,
+      2.75,
+      15.75,
+      13.25
+     ],
+     "texture": "#disc"
+    },
+    "up": {
+     "uv": [
+      0,
+      0,
+      16,
+      2
+     ],
+     "texture": "#slab"
+    },
+    "down": {
+     "uv": [
+      0,
+      0,
+      16,
+      2
+     ],
+     "texture": "#slab"
+    },
+    "east": {
+     "uv": [
+      0,
+      0,
+      2,
+      16
+     ],
+     "texture": "#slab"
+    },
+    "west": {
+     "uv": [
+      0,
+      0,
+      2,
+      16
+     ],
+     "texture": "#slab"
+    }
+   }
+  },
+  {
+   "from": [
+    5.5,
+    4,
+    -3.4
+   ],
+   "to": [
+    10.5,
+    12,
+    -1.9
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      5,
+      4,
+      10,
+      12
+     ],
+     "texture": "#shard"
+    },
+    "up": {
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "texture": "#shard"
+    },
+    "down": {
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "texture": "#shard"
+    },
+    "east": {
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "texture": "#shard"
+    },
+    "west": {
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "texture": "#shard"
+    }
+   }
+  }
+ ]
+}

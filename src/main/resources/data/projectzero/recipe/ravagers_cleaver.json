@@ -1,0 +1,30 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "PXP",
+    "SWS",
+    " C "
+  ],
+  "key": {
+    "P": {
+      "item": "projectzero:orc_tusk"
+    },
+    "S": {
+      "item": "projectzero:warg_pelt"
+    },
+    "W": {
+      "item": "projectzero:iron_great_axe"
+    },
+    "C": {
+      "item": "projectzero:monster_crystal_b"
+    },
+    "X": {
+      "item": "projectzero:warboss_cleaver_shard"
+    }
+  },
+  "result": {
+    "id": "projectzero:ravagers_cleaver",
+    "count": 1
+  }
+}

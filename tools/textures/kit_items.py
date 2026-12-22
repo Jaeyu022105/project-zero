@@ -728,6 +728,25 @@ def grave_salt():
     ic = I(100).ell("leather_d", (3, 8, 13, 15)).rect("leather_d", (6, 6, 10, 9)).line("string", [(5, 8), (11, 8)], 1)
     return ic.poly("salt", [(5, 6), (7, 3), (9, 3), (11, 6)]).px("salt", [(4, 11), (12, 12), (8, 13)])
 
+
+@icon
+def hobgoblin_spearhead():
+    ic = I(101).poly("iron", [(12, 1), (14, 3), (12, 9), (8, 11), (5, 8), (7, 4)]).line("needle", [(12, 3), (7, 9)], 1)
+    return ic.line("wood_dark", [(6, 10), (3, 13)], 2).px("cloth_r", [(4, 10), (3, 11), (6, 12), (7, 12)])   # snapped shaft
+
+
+@icon
+def sworn_blade_shard():
+    ic = I(102).poly("needle", [(6, 2), (10, 1), (11, 6), (9, 8), (11, 11), (8, 15), (5, 12), (6, 8), (4, 5)])
+    return ic.line("crystal_c", [(5, 6), (8, 8), (10, 7)], 1).px("web_glow", [(8, 11), (7, 12)])
+
+
+@icon
+def dusk_edge():
+    ic = I(103).poly("chitin", [(3, 14), (2, 11), (6, 5), (13, 1), (14, 3), (9, 8), (6, 13)])
+    return ic.line("magenta", [(3, 14), (6, 13), (9, 8), (14, 3)], 1).px("amber", [(4, 11)])
+
+
 def main():
     sheet = None
     if "--sheet" in sys.argv:

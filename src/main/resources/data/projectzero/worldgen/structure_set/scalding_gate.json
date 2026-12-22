@@ -1,0 +1,18 @@
+{
+  "structures": [
+    {
+      "structure": "projectzero:scalding_gate",
+      "weight": 1
+    }
+  ],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "spacing": 22,
+    "separation": 12,
+    "salt": 733150861,
+    "exclusion_zone": {
+      "other_set": "projectzero:frontier_town",
+      "chunk_count": 10
+    }
+  }
+}

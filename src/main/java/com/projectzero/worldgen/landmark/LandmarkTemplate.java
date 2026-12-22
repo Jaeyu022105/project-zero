@@ -33,6 +33,8 @@ public final class LandmarkTemplate {
     private static final Map<String, LandmarkTemplate> CACHE = new HashMap<>();
 
     public record Chest(int x, int y, int z, String lootTable) {}
+    /** A hidden ruin's sealed door (template-local); its dungeon rank is rolled when it is placed. */
+    public record Seal(int x, int y, int z) {}
 
     public final String id;
     public final int width, height, depth, yMin;
@@ -42,6 +44,7 @@ public final class LandmarkTemplate {
     /** Lowest and highest explicit cell per column (template y), or Integer.MIN_VALUE for an empty column. */
     private final int[] colBottom, colTop;
     public final List<Chest> chests;
+    public final List<Seal> seals = new ArrayList<>();
     /** False when the template says its bottom layer is deep enough already (markers.piers = false). */
     private boolean piers = true;
     /** Columns per side around the footprint where the ground is eased toward the build's base. */
@@ -180,6 +183,12 @@ public final class LandmarkTemplate {
             }
         }
         LandmarkTemplate t = new LandmarkTemplate(id, w, h, d, yMin, palette, cells, chests);
+        if (m.has("seals")) {
+            for (JsonElement e : m.getAsJsonArray("seals")) {
+                JsonArray a = e.getAsJsonArray();
+                t.seals.add(new Seal(a.get(0).getAsInt(), a.get(1).getAsInt(), a.get(2).getAsInt()));
+            }
+        }
         if (m.has("piers")) t.piers = m.get("piers").getAsBoolean();
         return t;
     }

@@ -1,5 +1,6 @@
 package com.projectzero.combat;
 
+import com.projectzero.combat.forged.ForgedWeaponTraits;
 import com.projectzero.combat.hit.HitstopService;
 import com.projectzero.combat.moves.MoveDef;
 import com.projectzero.skills.HitJuice;
@@ -7,6 +8,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.ItemStack;
@@ -55,9 +57,10 @@ public final class MeleeDamage {
     public record HitOutcome(boolean landed, boolean guarded, HitJuice.Weight weight) {}
 
     /**
-     * Resolves a single melee hit from {@code attacker} on {@code target} using {@code move}.
+     * Resolves a single melee hit from {@code attacker} on {@code target} using {@code move}. {@code struck} is the
+     * hitbox the blow lands on: the target itself, or one of a boss's parts, which passes the damage on to it.
      */
-    public static HitOutcome applyHit(ServerPlayer attacker, LivingEntity target, ItemStack weapon,
+    public static HitOutcome applyHit(ServerPlayer attacker, LivingEntity target, Entity struck, ItemStack weapon,
                                       WeaponClass wc, MoveDef move, float comboMult,
                                       boolean charged, boolean plunge) {
         ServerLevel level = attacker.serverLevel();
@@ -75,6 +78,8 @@ public final class MeleeDamage {
         if (isBackAttack(attacker, target)) {
             damage *= BACK_ATTACK_MULT;
         }
+        ForgedWeaponTraits.Strike strike = ForgedWeaponTraits.strike(attacker, target, struck, weapon, move);
+        damage *= strike.multiplier();
 
         // 2. Vanilla enchantment damage bonuses (Sharpness, Smite, Bane of Arthropods, etc.).
         damage = EnchantmentHelper.modifyDamage(level, weapon, target, source, damage);
@@ -91,9 +96,10 @@ public final class MeleeDamage {
 
         int savedInvuln = target.invulnerableTime;
         target.invulnerableTime = 0;
+        float healthBefore = target.getHealth();
         boolean hurt;
         try {
-            hurt = target.hurt(source, damage);
+            hurt = struck.hurt(source, damage);
         } finally {
             target.invulnerableTime = savedInvuln;
             CUSTOM_MELEE_TICK.remove(target.getUUID(), now);
@@ -107,6 +113,10 @@ public final class MeleeDamage {
                 HitJuice.meleeImpact(attacker, target, weight, true);
             }
             return new HitOutcome(false, guarded, weight);
+        }
+
+        if (!guarded) {
+            strike.landed(attacker, target, struck, Math.max(0.0F, healthBefore - target.getHealth()));
         }
 
         // 5. Post-attack enchantment & item durability hooks (Fire Aspect, durability, item hurtEnemy).
@@ -132,7 +142,7 @@ public final class MeleeDamage {
 
         // 7. Move poise damage (skip on riposte finisher which ends stagger itself).
         if (!ParryService.isRiposteStrikeThisTick(target) && !guarded) {
-            double poiseDmg = move.poise() * (charged && !move.charged() ? CHARGED_MULT : 1.0);
+            double poiseDmg = move.poise() * (charged && !move.charged() ? CHARGED_MULT : 1.0) + strike.extraPoise();
             if (WeaponClassRules.breaksGuards(wc) && (target.isBlocking()
                     || (target instanceof ServerPlayer sp && ParryService.isGuarding(sp)))) {
                 poiseDmg *= 3.0;

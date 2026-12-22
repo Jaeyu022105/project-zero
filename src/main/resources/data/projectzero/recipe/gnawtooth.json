@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "PPP",
+    "SWS",
+    " C "
+  ],
+  "key": {
+    "P": {
+      "item": "projectzero:gnawer_tooth"
+    },
+    "S": {
+      "item": "projectzero:beast_pelt"
+    },
+    "W": {
+      "item": "projectzero:iron_dagger"
+    },
+    "C": {
+      "item": "projectzero:monster_crystal_e"
+    }
+  },
+  "result": {
+    "id": "projectzero:gnawtooth",
+    "count": 1
+  }
+}

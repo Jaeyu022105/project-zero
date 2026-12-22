@@ -243,6 +243,9 @@ public final class ModCreativeTabs {
                         output.accept(ModMaterials.WYVERN_BONE.get());
                         output.accept(ModMaterials.DRAKE_SCALE.get());
                         output.accept(ModMaterials.SERPENT_SCALE.get());
+                        output.accept(ModMaterials.HOBGOBLIN_SPEARHEAD.get());
+                        output.accept(ModMaterials.SWORN_BLADE_SHARD.get());
+                        output.accept(ModMaterials.DUSK_EDGE.get());
                         output.accept(ModItems.WYVERN_SADDLE.get());
                         output.accept(ModItems.WYVERNHIDE_HELMET.get());
                         output.accept(ModItems.WYVERNHIDE_CHESTPLATE.get());
@@ -261,6 +264,14 @@ public final class ModCreativeTabs {
                         output.accept(ModItems.IRON_SCYTHE.get());
                         output.accept(ModItems.LEATHER_WHIP.get());
                         output.accept(ModItems.IRON_WARHAMMER.get());
+                        output.accept(ModItems.GNAWTOOTH.get());
+                        output.accept(ModItems.TUSKBREAKER.get());
+                        output.accept(ModItems.LINEHOLDER.get());
+                        output.accept(ModItems.OATHKEEPER.get());
+                        output.accept(ModItems.RIMEFANG.get());
+                        output.accept(ModItems.RAVAGERS_CLEAVER.get());
+                        output.accept(ModItems.MIREREAP.get());
+                        output.accept(ModItems.DUSKVEIL.get());
                         output.accept(ModItems.TIDEGLASS_HELM.get());
                         output.accept(ModItems.GILLROOT_DRAUGHT.get());
                         output.accept(ModItems.ELDER_HYDRA_EYE.get());

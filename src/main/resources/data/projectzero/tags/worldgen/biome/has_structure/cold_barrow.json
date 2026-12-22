@@ -1,0 +1,31 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:snowy_plains",
+    "minecraft:snowy_taiga",
+    "minecraft:grove",
+    "minecraft:snowy_slopes",
+    "minecraft:old_growth_spruce_taiga",
+    "minecraft:windswept_hills",
+    {
+      "id": "projectzero:white_reach",
+      "required": false
+    },
+    {
+      "id": "projectzero:palefir_wilds",
+      "required": false
+    },
+    {
+      "id": "projectzero:frostpine_heights",
+      "required": false
+    },
+    {
+      "id": "projectzero:greywind_heights",
+      "required": false
+    },
+    {
+      "id": "projectzero:crystal_tundra",
+      "required": false
+    }
+  ]
+}

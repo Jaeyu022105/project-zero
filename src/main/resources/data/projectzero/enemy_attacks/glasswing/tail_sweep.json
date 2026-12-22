@@ -1,0 +1,27 @@
+{
+  "type": "melee",
+  "parryable": false,
+  "ground_only": true,
+  "lunge": 0.0,
+  "min_phase": 1,
+  "windup": 14,
+  "signal": 5,
+  "strike": 6,
+  "end_pose": 8,
+  "recover": 28,
+  "reach": 19,
+  "arc": 150,
+  "damage": 0.95,
+  "poise_damage": 18,
+  "knockback": 1.1,
+  "min_range": 0,
+  "max_range": 19,
+  "weight": 40,
+  "cooldown": 70,
+  "sounds": {
+    "windup": "minecraft:block.amethyst_cluster.step",
+    "signal": "minecraft:entity.ravager.ambient",
+    "strike": "minecraft:entity.player.attack.sweep",
+    "impact": "minecraft:block.glass.break"
+  }
+}

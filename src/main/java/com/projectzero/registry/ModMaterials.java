@@ -41,6 +41,9 @@ public final class ModMaterials {
     public static final RegistryObject<Item> SENTINEL_CRYSTAL_PLATE = material("sentinel_crystal_plate", "tooltip.projectzero.source.riftbound_sentinel");
     public static final RegistryObject<Item> RUINHORN_HORN = material("ruinhorn_horn", "tooltip.projectzero.source.ruinhorn");
     public static final RegistryObject<Item> VARGHAST_FANG = material("varghast_fang", "tooltip.projectzero.source.varghast");
+    public static final RegistryObject<Item> TRIMAW_COLLAR = material("trimaw_collar", "tooltip.projectzero.source.trimaw");
+    public static final RegistryObject<Item> NITHRAK_SCALE = material("nithrak_scale", "tooltip.projectzero.source.nithrak");
+    public static final RegistryObject<Item> GLASSWING_FIN = material("glasswing_fin", "tooltip.projectzero.source.glasswing");
     public static final RegistryObject<Item> SKY_RIVER_PEARL = material("sky_river_pearl", "tooltip.projectzero.source.rainmane");
     public static final RegistryObject<Item> GOBLIN_EAR = material("goblin_ear", "tooltip.projectzero.source.goblin");
     public static final RegistryObject<Item> HEXERS_CHARM = material("hexers_charm", "tooltip.projectzero.source.goblin_hexer");
@@ -130,6 +133,11 @@ public final class ModMaterials {
     public static final RegistryObject<Item> SERPENT_TAIL_FANG = material("serpent_tail_fang", "tooltip.projectzero.source.mismane");
     public static final RegistryObject<Item> CHAIN_MANE_LINK = material("chain_mane_link", "tooltip.projectzero.source.thricemaw");
     public static final RegistryObject<Item> THREE_FANG = material("three_fang", "tooltip.projectzero.source.thricemaw");
+
+    // Weapon parts for the monster-forged weapons (§18a). Icons: tools/textures/kit_items.py.
+    public static final RegistryObject<Item> HOBGOBLIN_SPEARHEAD = material("hobgoblin_spearhead", "tooltip.projectzero.source.hobgoblin_spearman");
+    public static final RegistryObject<Item> SWORN_BLADE_SHARD = material("sworn_blade_shard", "tooltip.projectzero.source.vowless_sworn");
+    public static final RegistryObject<Item> DUSK_EDGE = material("dusk_edge", "tooltip.projectzero.source.dusk_blade");
 
     public static final RegistryObject<Item> MONSTER_CRYSTAL_E = crystal("monster_crystal_e", Rarity.COMMON, false);
     public static final RegistryObject<Item> MONSTER_CRYSTAL_D = crystal("monster_crystal_d", Rarity.UNCOMMON, false);

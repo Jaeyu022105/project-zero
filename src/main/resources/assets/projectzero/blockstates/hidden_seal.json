@@ -1,6 +1,34 @@
 {
   "variants": {
-    "awakened=false": { "model": "projectzero:block/hidden_seal" },
-    "awakened=true": { "model": "projectzero:block/hidden_seal_awakened" }
+    "awakened=false,facing=north": {
+      "model": "projectzero:block/hidden_seal"
+    },
+    "awakened=false,facing=east": {
+      "model": "projectzero:block/hidden_seal",
+      "y": 90
+    },
+    "awakened=false,facing=south": {
+      "model": "projectzero:block/hidden_seal",
+      "y": 180
+    },
+    "awakened=false,facing=west": {
+      "model": "projectzero:block/hidden_seal",
+      "y": 270
+    },
+    "awakened=true,facing=north": {
+      "model": "projectzero:block/hidden_seal_awakened"
+    },
+    "awakened=true,facing=east": {
+      "model": "projectzero:block/hidden_seal_awakened",
+      "y": 90
+    },
+    "awakened=true,facing=south": {
+      "model": "projectzero:block/hidden_seal_awakened",
+      "y": 180
+    },
+    "awakened=true,facing=west": {
+      "model": "projectzero:block/hidden_seal_awakened",
+      "y": 270
+    }
   }
 }

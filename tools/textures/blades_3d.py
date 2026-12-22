@@ -81,6 +81,23 @@ PALETTES = {
                          d=0x8E949E, d2=0x646A74, e=0x9CA2AA, e2=0xA8323A),
     "iron_warhammer": dict(a=0x6A4A2E, a2=0x4E3622, b=0xB4BAC2, b2=0x7E848C, c=0x3E281A, c2=0xB89A64,
                            d=0x9CA2AC, d2=0x6C727C, e=0x8E949E, e2=0xB08A48, f=0xD0D4DA),
+    # Forged from monster parts (DESIGN-DOCUMENT §18a): each shows the monster it came from.
+    "gnawtooth": dict(a=0x8E6AC8, a2=0x5E3E96, b=0xD8B4FF, b2=0xF2E4FF, c=0x5A4636, c2=0x8A705A,
+                      d=0xD8CCAC, d2=0xA8987A, e=0x7A58B0, e2=0xE8D0FF, f=0xEDE4CC),
+    "tuskbreaker": dict(a=0x5C4430, a2=0x3E2E20, b=0x6A6258, b2=0x4A443E, c=0x3A2A1E, c2=0x8A6A48,
+                        d=0xE4D6B0, d2=0xB8A67C, e=0x5E7A3A, e2=0x7E9A4C, f=0xF4ECD2, f2=0xFF7A3A),
+    "lineholder": dict(a=0x4A3A2E, a2=0x32261E, b=0xA4A8AE, b2=0x6E7278, c=0x8A2A24, c2=0x5E1A18,
+                       d=0x5A5652, d2=0x3E3A38, e=0x8A6A3A, e2=0xB08A4A, f=0xC8CCD2),
+    "oathkeeper": dict(a=0x8A929E, a2=0x3A4250, b=0xC8D2DE, b2=0x7A8492, c=0x2A3040, c2=0x56607A,
+                       d=0x5E6674, d2=0x3E4552, e=0x6E7684, e2=0x4AC8FF, f=0x6AE0FF, f2=0xD0F8FF),
+    "rimefang": dict(a=0x9CCFEA, a2=0x5E9CC8, b=0xE4F8FF, b2=0xFFFFFF, c=0x3A4658, c2=0x7A8CA4,
+                     d=0x7CB4D8, d2=0x4A7CA4, e=0xBEE8FA, e2=0x4AA0E0, f=0xD2F2FF),
+    "ravagers_cleaver": dict(a=0x4E3626, a2=0x36241A, b=0x9A948C, b2=0xC8C2B8, c=0x6A2420, c2=0x431614,
+                             d=0x4A4644, d2=0x322F2E, e=0xE0D0A4, e2=0xB8A478, f=0x5A5450, f2=0xA83228),
+    "mirereap": dict(a=0x4A4630, a2=0x343222, b=0xE2DCB8, b2=0xB4C878, c=0x3A4A2A, c2=0x6A7A3E,
+                     d=0x3E5A34, d2=0x2A3E26, e=0x5A7A3A, e2=0xA4F060, f=0x7EC84A, f2=0xC8FF8A),
+    "duskveil": dict(a=0x2A2436, a2=0x1A1624, b=0x9A5CFF, b2=0x4A3A6A, c=0x3A2E4E, c2=0x6A5A86,
+                     d=0x6A4A8E, d2=0x3E2C58, e=0x4A3E42, e2=0xE8A83A, f=0xB884FF, f2=0x54444A),
 }
 
 GRAIN = {"wooden_sword": {"a", "a2", "b", "c", "d"}, "stone_sword": {"a", "a2", "b", "d", "f"}}
@@ -553,6 +570,212 @@ def iron_warhammer():
     return out
 
 
+def gnawtooth():
+    """A Crystal Gnawer's two amethyst incisors, bound side by side into one chisel-ended dagger: a gap runs
+    down the middle, the cut end is bevelled like a rodent's bite, and a jawbone makes the guard."""
+    out = []
+    for side in (-1, 1):
+        for k in range(10):                                              # each tooth bows out, then in
+            f = (k + 0.5) / 10
+            x = 8 + side * (0.62 + 0.42 * math.sin(math.pi * f))
+            y = 9.4 + k * 0.92
+            w = 0.62 - 0.12 * f
+            out.append(cbox(x, y, y + 0.96, w, 0.42 - 0.14 * f, "a"))
+            out.append(box((x + side * w - 0.12, y, 7.75), (x + side * w + 0.16, y + 0.96, 8.25), "b", glow=True))
+        out.append(box((8 + side * 0.72 - 0.5, 18.5, 7.8), (8 + side * 0.72 + 0.5, 19.7, 8.2), "b2",
+                       ("z", -22.5 * side, (8 + side * 0.72, 18.6, 8))))
+    out += [cbox(8, 8.6, 9.8, 1.7, 0.9, "d"), cbox(8, 8.9, 9.5, 1.0, 1.1, "d2")]
+    for side in (-1, 1):                                                 # the jaw's two hinges
+        out.append(box((8 + side * 2.2 - 0.9, 8.4, 7.45), (8 + side * 2.2 + 0.9, 9.4, 8.55), "f",
+                       ("z", 22.5 * side, (8 + side * 2.2, 8.9, 8))))
+    out += grip(5.0, 8.6, 0.62, "c", "c2", bands=3)
+    out += [box((7.2, 3.5, 7.2), (8.8, 5.0, 8.8), "e", ("y", 45, (8, 4.2, 8))), cbox(8, 3.0, 3.6, 0.4, 0.4, "e2")]
+    return out
+
+
+def _tusk(x, y, side, lift, part, tip, n=7, reach=0.95, hw=0.95):
+    """A boar tusk growing sideways out of (x, y) and curling up, in slices that overlap to the point."""
+    out = []
+    m = n * 2
+    step = reach * (n - 1) / m
+    for k in range(m):
+        f, g = k / m, (k + 1) / m
+        w = hw * (1 - 0.85 * f)
+        out.append(cbox(x + side * step * (k + 0.5), y + lift * f ** 2 - w, y + lift * g ** 2 + w * 0.8, step * 0.55, w,
+                        part if f < 0.75 else tip))
+    return out
+
+
+def tuskbreaker():
+    """A maul with a Tusked Rampager's skull-stone for a head: a cracked, mossy block with a rift glow in the
+    crack, and the beast's own tusks curling up from both faces."""
+    out = [cbox(8, -12.0, 23.0, 0.68, 0.68, "a"), cbox(8, -12.0, 23.0, 0.36, 0.74, "a2")]
+    out += [box((4.8, 21.4, 5.9), (11.2, 27.0, 10.1), "b"), box((5.3, 26.6, 6.3), (10.7, 27.8, 9.7), "b2"),
+            box((4.4, 22.2, 6.6), (11.6, 26.2, 9.4), "b2")]
+    out += _tusk(4.6, 23.0, -1, 5.0, "d", "f") + _tusk(11.4, 23.0, 1, 5.0, "d", "f")
+    for y, x, a in ((22.0, 7.4, 22.5), (23.8, 8.3, -22.5), (25.4, 7.6, 22.5)):   # the rift crack, both faces
+        out.append(box((x - 0.22, y, 5.8), (x + 0.22, y + 1.9, 10.2), "f2", ("z", a, (x, y + 0.9, 8)), glow=True))
+    out += [box((5.0, 27.4, 6.2), (8.4, 28.2, 8.9), "e"), box((8.0, 27.5, 7.4), (10.4, 28.0, 9.6), "e2"),
+            box((9.6, 25.4, 9.9), (11.0, 27.2, 10.4), "e")]                      # moss
+    out += [cbox(8, 20.2, 21.6, 1.15, 1.15, "d2"), cbox(8, 19.6, 20.3, 0.95, 0.95, "c2")]
+    for y in (-3.0, -1.6, -0.2, 1.2, 8.0, 9.4):
+        out.append(cbox(8, y, y + 0.9, 0.88, 0.88, "c2"))
+    out += [cbox(8, -13.8, -12.0, 0.95, 0.95, "d2")]
+    return out
+
+
+def lineholder():
+    """A hobgoblin line soldier's spear made whole: a long four-sided iron head with a cross-lug under it so
+    nothing runs up the shaft, a shield boss riveted on as a collar and a strip of the band's red cloth."""
+    out = [cbox(8, -14.0, 21.0, 0.6, 0.6, "a"), cbox(8, -14.0, 21.0, 0.34, 0.66, "a2")]
+    for k in range(12):                                                 # the head: broad shoulders, long point
+        f = (k + 0.5) / 12
+        w = 1.75 * (f / 0.16) if f < 0.16 else 1.75 * (1 - (f - 0.16) / 0.84) ** 0.8
+        w = max(0.14, w)
+        y = 22.6 + k * 0.77
+        out.append(cbox(8, y, min(32.0, y + 0.82), w, 0.24, "b"))
+        out.append(cbox(8, y, min(32.0, y + 0.82), max(0.12, w * 0.4), 0.55 * (1 - 0.7 * f), "f"))
+    out += [cbox(8, 20.4, 22.8, 0.95, 0.95, "d")]
+    for side in (-1, 1):                                                # stop lugs
+        out.append(box((8 + side * 2.0 - 1.2, 21.0, 7.5), (8 + side * 2.0 + 1.2, 21.9, 8.5), "d2",
+                       ("z", 22.5 * side, (8 + side * 1.0, 21.4, 8))))
+    out += [cbox(8, 18.6, 20.4, 1.35, 1.35, "e"), cbox(8, 19.1, 19.9, 1.6, 0.9, "e2"), cbox(8, 19.1, 19.9, 0.9, 1.6, "e2")]
+    for i, (dx, l) in enumerate(((0.75, 5.2), (1.15, 4.0), (0.95, 6.0))):   # cloth, three torn tails
+        out.append(box((8 + dx, 18.6 - l, 7.3 + i * 0.5), (8 + dx + 0.18, 18.8, 7.75 + i * 0.5), "c" if i != 1 else "c2"))
+    for y in (0.0, 1.4, 2.8, 9.0, 10.4):
+        out.append(cbox(8, y, y + 0.9, 0.76, 0.76, "c2"))
+    out += [cbox(8, -15.2, -14.0, 0.8, 0.8, "d"), cbox(8, -16.0, -15.2, 0.4, 0.4, "b2")]
+    return out
+
+
+def oathkeeper():
+    """A Vowless knight's longsword, remade from its shards: the breaks were never hidden, the same cold blue
+    flame that held the empty armour together burns in them, and the vow's ember sits in the guard."""
+    out = blade(10.4, 20.6, 3.3, "a", "b", "a2", "b2", thick=0.55)
+    for y, a in ((13.6, 22.5), (17.4, -22.5), (20.8, 22.5), (24.0, -22.5)):     # mended breaks
+        out.append(box((6.75, y, 7.66), (9.25, y + 0.26, 8.34), "f", ("z", a, (8, y + 0.13, 8)), glow=True))
+    out += [cbox(8, 9.3, 10.4, 3.4, 0.7, "d")]
+    for side in (-1, 1):                                                # straight arms that drop at the ends
+        out.append(cbox(8 + side * 3.6, 7.9, 10.6, 0.5, 0.8, "d2"))
+        out.append(cbox(8 + side * 3.6, 10.6, 11.4, 0.25, 0.45, "d"))
+    out += [box((7.1, 8.9, 7.0), (8.9, 10.7, 9.0), "d2", ("z", 45, (8, 9.8, 8))),
+            box((7.45, 9.25, 6.8), (8.55, 10.35, 9.2), "f2", ("z", 45, (8, 9.8, 8)), glow=True)]
+    out += grip(3.6, 9.0, 0.68, "c", "c2")
+    out += [cbox(8, 2.2, 3.6, 1.0, 1.0, "e"), cbox(8, 1.5, 2.3, 0.6, 0.6, "d2"), box((7.6, 2.6, 6.85), (8.4, 3.3, 9.15), "e2", glow=True)]
+    return out
+
+
+def rimefang():
+    """A needle of ice from a Rime Husk's claw: a long six-sided icicle that never melts, thinner spurs frozen
+    around its root and a guard of frost plates."""
+    out = []
+    for k in range(20):
+        f = (k + 0.5) / 20
+        w = 0.78 * (1 - f) ** 0.7 + 0.08
+        y = 10.0 + k * 1.09
+        out.append(cbox(8, y, min(32.0, y + 1.13), w, w * 0.55, "a"))
+        out.append(cbox(8, y, min(32.0, y + 1.13), w * 0.5, w * 0.85, "b" if k % 5 else "b2"))
+    for side, y, l in ((-1, 10.4, 4.6), (1, 10.8, 6.0), (-1, 13.2, 3.0)):         # spurs along the root
+        x = 8 + side * 0.95
+        out.append(box((x - 0.26, y, 7.74), (x + 0.26, y + l, 8.26), "f"))
+        out.append(box((x - 0.14, y + l, 7.86), (x + 0.14, y + l + 0.9, 8.14), "b2"))
+    for a, part in ((0, "d"), (45, "e")):                                      # frost plates: an eight-point star
+        out.append(box((5.9, 9.3, 7.55), (10.1, 9.95, 8.45), part, ("y", a, (8, 9.6, 8))))
+        out.append(box((7.55, 9.3, 5.9), (8.45, 9.95, 10.1), part, ("y", a, (8, 9.6, 8))))
+    for side in (-1, 1):                                                       # icicles hanging over the hand
+        for x, l in ((1.7, 2.8), (1.15, 1.7)):
+            out.append(cbox(8 + side * x, 9.4 - l, 9.4, 0.2, 0.2, "f"))
+    out += grip(4.0, 9.3, 0.55, "c", "c2", bands=4)
+    out += [box((7.2, 2.5, 7.2), (8.8, 4.1, 8.8), "e", ("y", 45, (8, 3.3, 8))), cbox(8, 1.7, 2.6, 0.3, 0.3, "e2")]
+    return out
+
+
+def ravagers_cleaver():
+    """An orc's idea of an axe: one huge slab of dark iron with a chipped edge and a hole knocked through it,
+    a piece of the Warboss's own cleaver riveted in, orc tusks for a back spike and red cord on the haft."""
+    out = [cbox(8, -12.0, 27.6, 0.72, 0.72, "a"), cbox(8, -12.0, 27.6, 0.38, 0.78, "a2")]
+    # The slab, built around the hole (x 4.4-5.6, y 23.2-24.6).
+    out += [box((2.2, 17.6, 7.55), (7.6, 23.2, 8.45), "d"), box((2.2, 24.6, 7.55), (7.6, 28.4, 8.45), "d"),
+            box((2.2, 23.2, 7.55), (4.4, 24.6, 8.45), "d"), box((5.6, 23.2, 7.55), (7.6, 24.6, 8.45), "d")]
+    edge = ((16.4, 1.9, "b"), (18.3, 1.8, "b2"), (20.1, 1.4, "b"), (21.7, 2.2, "b2"), (23.9, 1.9, "b"), (25.8, 1.7, "b2"), (27.5, 1.9, "b"))
+    for i, (y, h, part) in enumerate(edge):                                    # chipped edge: uneven teeth
+        out.append(box((0.9 + (i % 3) * 0.28, y, 7.76), (2.4, y + h, 8.24), part))
+    out += [box((2.0, 15.6, 7.66), (4.6, 17.8, 8.34), "d2", ("z", 22.5, (3.3, 17.0, 8)))]    # beard
+    out += [box((3.0, 19.0, 7.35), (6.6, 22.0, 8.65), "f"), box((3.3, 19.3, 7.25), (4.0, 20.0, 8.75), "b2"),
+            box((5.6, 21.0, 7.25), (6.3, 21.7, 8.75), "b2")]                               # riveted plate
+    out += [box((3.2, 25.6, 7.45), (6.9, 26.1, 8.55), "f2"), box((3.2, 26.8, 7.45), (6.9, 27.3, 8.55), "f2")]  # war paint
+    out += [cbox(8, 17.4, 19.0, 1.1, 1.1, "d2"), cbox(8, 27.0, 28.6, 1.1, 1.1, "d2")]
+    out += _tusk(8.9, 21.2, 1, 3.6, "e", "e2", n=6, reach=0.85, hw=0.8) + _tusk(8.9, 25.0, 1, 3.0, "e", "e2", n=5, reach=0.8, hw=0.65)
+    for y in (-4.0, -2.8, -1.6, 4.0, 5.2, 6.4, 7.6):
+        out.append(cbox(8, y, y + 0.9, 0.95, 0.95, "c" if int(y * 10) % 3 else "c2"))
+    out += [cbox(8, -14.0, -12.0, 1.05, 1.05, "d"), box((7.3, -15.2, 7.3), (8.7, -14.0, 8.7), "e", ("y", 45, (8, -14.6, 8)))]
+    return out
+
+
+def mirereap():
+    """A Mire Hydra's fangs grown together into a scythe: a crooked bog-wood snath wound with living vine, a
+    crescent of overlapping fangs and a regrowth gland still glowing where blade meets haft."""
+    out = []
+    for k in range(20):                                                   # a crooked snath
+        y = -12.0 + k * 1.92
+        x = 8 + 0.35 * math.sin(k * 0.9)
+        out.append(cbox(x, y, y + 2.0, 0.6, 0.6, "a" if k % 3 else "a2"))
+    for k in range(26):                                                   # vine spiral
+        y = -6.0 + k * 1.2
+        x = 8 + 0.35 * math.sin((y + 12) / 1.92 * 0.9)
+        a = k * 1.05
+        out.append(cbox(x + 0.62 * math.cos(a), y, y + 1.1, 0.24, 0.24, "f" if k % 4 == 0 else "e", cz=8 + 0.62 * math.sin(a)))
+    out += [cbox(9.2, 4.0, 4.9, 1.2, 0.4, "c"), cbox(9.2, 14.0, 14.9, 1.2, 0.4, "c")]
+    out += [cbox(8, 24.6, 27.8, 1.15, 1.15, "d"), cbox(8, 25.2, 27.2, 1.4, 0.9, "d2")]
+    out.append(box((7.2, 25.4, 6.6), (8.8, 27.0, 9.4), "e2", ("z", 45, (8, 26.2, 8)), glow=True))
+    for i in range(22):                                                   # crescent
+        f = (i + 0.5) / 22
+        x1, y1 = 7.2 - f * 16.2, 26.6 - 6.2 * f ** 2
+        w = max(0.22, 1.75 * math.sqrt(max(0.0, 1 - f ** 2.4)))
+        out.append(box((x1 - 0.8, y1 - w, 7.66), (x1, y1 + w * 0.55, 8.34), "b"))
+        out.append(box((x1 - 0.8, y1 + w * 0.4, 7.56), (x1, y1 + w * 0.7, 8.44), "d"))
+    for i in range(6):                                                    # fang tips under the edge
+        f = 0.10 + i * 0.145
+        x1, y1 = 7.2 - f * 16.2, 26.6 - 6.2 * f ** 2
+        w = 1.75 * math.sqrt(1 - f ** 2.4)
+        out.append(box((x1 - 0.5, y1 - w - 1.1, 7.78), (x1 + 0.35, y1 - w + 0.3, 8.22), "b2", ("z", 22.5, (x1, y1 - w, 8))))
+    out += [cbox(8, -13.6, -12.0, 0.8, 0.8, "d")]
+    return out
+
+
+def duskveil():
+    """A Dusk Blade's sword: black glass that drinks the light with one violet line for an edge, petrified
+    bark for a guard, strips of dusk cloth on the grip and one amber eye in the pommel."""
+    out = []
+    y0, y1, n = 11.0, 31.9, 30
+    h = (y1 - y0) / n
+    for k in range(n):
+        f = (k + 0.5) / n
+        y = y0 + k * h
+        top = min(32.0, y + h + 0.04)
+        xs = 8.7 + 2.3 * f ** 1.8
+        w = 1.35 + 0.35 * math.sin(math.pi * min(1.0, f * 1.15))           # a little belly, unlike the straight katana
+        if f > 0.84:
+            w = max(0.16, w * (1 - (f - 0.84) / 0.16) ** 0.8)
+        xe = xs - w
+        out.append(box((xe + 0.3, y, 7.74), (xs, top, 8.26), "a"))
+        out.append(box((xs - 0.34, y, 7.62), (xs, top, 8.38), "a2"))
+        out.append(box((xe, y, 7.88), (xe + min(w, 0.36), top, 8.12), "b", glow=True))
+    for y, x in ((13.5, 8.9), (17.0, 9.2), (20.6, 9.8)):                    # notches of bark along the spine
+        out.append(box((x - 0.1, y, 7.7), (x + 0.75, y + 1.0, 8.3), "f2", ("z", 45, (x + 0.3, y + 0.5, 8))))
+    out += [cbox(8, 9.6, 10.3, 1.7, 0.9, "e"), cbox(8, 10.0, 11.2, 0.95, 0.55, "f2")]
+    for side in (-1, 1):                                                   # bark thorns: one up, one down
+        out.append(box((8 + side * 2.2 - 0.8, 9.5, 7.6), (8 + side * 2.2 + 0.8, 10.2, 8.4), "f2",
+                       ("z", 22.5, (8 + side * 2.2, 9.9, 8))))
+        out.append(box((8 + side * 3.2 - 0.45, 9.9 + side * 0.7 - 0.3, 7.7), (8 + side * 3.2 + 0.45, 9.9 + side * 0.7 + 0.3, 8.3), "e",
+                       ("z", 45, (8 + side * 3.2, 9.9 + side * 0.7, 8))))
+    out += grip(2.6, 9.6, 0.6, "c", "c2", bands=6)
+    out += [cbox(8, 1.4, 2.6, 0.85, 0.75, "e"), box((7.65, 1.65, 7.1), (8.35, 2.35, 8.9), "e2", ("z", 45, (8, 2.0, 8)), glow=True)]
+    for i, (dx, l) in enumerate(((-0.35, 3.0), (0.2, 4.2))):               # cloth tails
+        out.append(box((8 + dx, 1.5 - l, 7.8 + i * 0.25), (8 + dx + 0.4, 1.5, 7.92 + i * 0.25), "d" if i else "d2"))
+    return out
+
+
 # Swords are held at the grip (y 3-9): the blade points forward out of the fist like vanilla's.
 SWORD_DISPLAY = {
     "thirdperson_righthand": {"rotation": [-10, 90, 0], "translation": [0, 1.5, 1.2], "scale": [0.85, 0.85, 0.85]},
@@ -607,6 +830,15 @@ DESIGNS = {
     "iron_scythe": (iron_scythe, "projectzero", SPEAR_DISPLAY),
     "leather_whip": (leather_whip, "projectzero", SWORD_DISPLAY),
     "iron_warhammer": (iron_warhammer, "projectzero", SPEAR_DISPLAY),
+    # Forged from monster parts (§18a).
+    "gnawtooth": (gnawtooth, "projectzero", SWORD_DISPLAY),
+    "tuskbreaker": (tuskbreaker, "projectzero", SPEAR_DISPLAY),
+    "lineholder": (lineholder, "projectzero", SPEAR_DISPLAY),
+    "oathkeeper": (oathkeeper, "projectzero", SWORD_DISPLAY),
+    "rimefang": (rimefang, "projectzero", SWORD_DISPLAY),
+    "ravagers_cleaver": (ravagers_cleaver, "projectzero", SPEAR_DISPLAY),
+    "mirereap": (mirereap, "projectzero", SPEAR_DISPLAY),
+    "duskveil": (duskveil, "projectzero", SWORD_DISPLAY),
 }
 
 
@@ -651,17 +883,20 @@ def main():
         "base": {"parent": "projectzero:item/leather_whip_handle"},
         "perspectives": {k: {"parent": "projectzero:item/leather_whip_coiled"} for k in ("gui", "fixed", "ground")}})
     if "--preview" in sys.argv:
-        preview(sys.argv[sys.argv.index("--preview") + 1])
+        at = sys.argv.index("--preview") + 1
+        preview(sys.argv[at], sys.argv[at + 1:])
 
 
-def preview(out):
-    """Side, three-quarter and edge-on views of every weapon, plus the GUI angle."""
+def preview(out, only=None):
+    """Side, three-quarter and edge-on views of every weapon, or of those named after the output path."""
     sys.path.insert(0, os.path.dirname(__file__))
     import numpy as np
     import render_model as rm
 
     tiles = []
     for name, (fn, ns, display) in DESIGNS.items():
+        if only and name not in only:
+            continue
         tex = np.array(sheet(name).convert("RGBA"))
         quads = []
         for el in fn():

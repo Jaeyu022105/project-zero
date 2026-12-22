@@ -21,6 +21,11 @@ public class MaterialItem extends Item {
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
         super.appendHoverText(stack, context, tooltip, flag);
         tooltip.add(Component.translatable(sourceKey).withStyle(ChatFormatting.GRAY));
+        com.projectzero.combat.forged.ForgedWeapon forges = com.projectzero.combat.forged.ForgedWeapon.forPart(this);
+        if (forges != null) {
+            tooltip.add(Component.translatable("tooltip.projectzero.forges", Component.translatable(forges.nameKey()))
+                    .withStyle(ChatFormatting.AQUA));
+        }
         tooltip.add(Component.translatable("tooltip.projectzero.material_value", MaterialRules.sellValue(this))
                 .withStyle(ChatFormatting.GRAY));
     }

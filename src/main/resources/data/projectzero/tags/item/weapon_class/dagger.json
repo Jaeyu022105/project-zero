@@ -1,6 +1,7 @@
 {
   "replace": false,
   "values": [
-    "projectzero:iron_dagger"
+    "projectzero:iron_dagger",
+    "projectzero:gnawtooth"
   ]
 }

@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "PPP",
+    "SWS",
+    " C "
+  ],
+  "key": {
+    "P": {
+      "item": "projectzero:rampager_tusk"
+    },
+    "S": {
+      "item": "projectzero:beast_pelt"
+    },
+    "W": {
+      "item": "projectzero:iron_warhammer"
+    },
+    "C": {
+      "item": "projectzero:monster_crystal_d"
+    }
+  },
+  "result": {
+    "id": "projectzero:tuskbreaker",
+    "count": 1
+  }
+}
