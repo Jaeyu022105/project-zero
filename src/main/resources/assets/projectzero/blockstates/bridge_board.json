@@ -1,0 +1,60 @@
+{
+  "variants": {
+    "axis=x,tone=0,top=false": {
+      "model": "projectzero:block/bridge_board_0"
+    },
+    "axis=z,tone=0,top=false": {
+      "model": "projectzero:block/bridge_board_0",
+      "y": 90
+    },
+    "axis=x,tone=0,top=true": {
+      "model": "projectzero:block/bridge_board_0_top"
+    },
+    "axis=z,tone=0,top=true": {
+      "model": "projectzero:block/bridge_board_0_top",
+      "y": 90
+    },
+    "axis=x,tone=1,top=false": {
+      "model": "projectzero:block/bridge_board_1"
+    },
+    "axis=z,tone=1,top=false": {
+      "model": "projectzero:block/bridge_board_1",
+      "y": 90
+    },
+    "axis=x,tone=1,top=true": {
+      "model": "projectzero:block/bridge_board_1_top"
+    },
+    "axis=z,tone=1,top=true": {
+      "model": "projectzero:block/bridge_board_1_top",
+      "y": 90
+    },
+    "axis=x,tone=2,top=false": {
+      "model": "projectzero:block/bridge_board_2"
+    },
+    "axis=z,tone=2,top=false": {
+      "model": "projectzero:block/bridge_board_2",
+      "y": 90
+    },
+    "axis=x,tone=2,top=true": {
+      "model": "projectzero:block/bridge_board_2_top"
+    },
+    "axis=z,tone=2,top=true": {
+      "model": "projectzero:block/bridge_board_2_top",
+      "y": 90
+    },
+    "axis=x,tone=3,top=false": {
+      "model": "projectzero:block/bridge_board_3"
+    },
+    "axis=z,tone=3,top=false": {
+      "model": "projectzero:block/bridge_board_3",
+      "y": 90
+    },
+    "axis=x,tone=3,top=true": {
+      "model": "projectzero:block/bridge_board_3_top"
+    },
+    "axis=z,tone=3,top=true": {
+      "model": "projectzero:block/bridge_board_3_top",
+      "y": 90
+    }
+  }
+}

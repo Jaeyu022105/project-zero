@@ -7658,3 +7658,22 @@ Owner 2026-12-22, with a shot of a Bracken Doe: "why are our horns always go tow
 - Heights: the curve takes the parent line's height on the cells within 6 of its axis, then grades back to its own profile. Builder: no portal at a joining end, columns past the last cell left alone, existing rails never cleared (where two lines meet).
 - LineRide: a joined line's path carries on along the parent line's cells to its station; the ride hands over 150 out at either station end.
 - Open: at a parent station the down trains still pull out into the carriage shed (the ride then starts on the line); the ride's look (waiting on the owner).
+
+---
+### Session Log — 2026-12-22 (Claude: rope bridges connect and move)
+
+**Context & Direction Check**
+- Owner: "the rope on the bridge is disconnected we could add like bridge physics and rope physics if it enriches the mod". Design: §35e, first version of the §15 physics bridge.
+
+**Changes Made**
+- New: `client/RopeBridges` (finds, simulates and draws bridges), `nature/RopeBridgeSim` (plain maths), `nature/BridgeBoardBlock`. `RopeRailBlock` has a client-only `LIVE` state: the chunk leaves those blocks out while the moving bridge draws them.
+- Gorge templates use `bridge_board` and keep bushes off the deck. Both Mistfall Cave builders share `HouzhanArena.pillarWayRow`.
+
+**Verification Executed**
+- Seen in the real game client (software rendering) joined to a local server: gorge and Pillar Way ropes are whole, a survival walk crosses the gorge bridge, a dropped iron golem dips the deck and it settles, plain rails connect over steps, round a corner and into a wall. No errors in either log.
+- Not checked: frame rate on a real graphics card, shader packs, several players at once.
+
+**Remaining Recommendations**
+1. New gorges have the moving deck. Gorges already generated get whole ropes, but keep their old still boards.
+2. To tune: loads in `RopeBridges.walkers`, `TENSION`/`STIFFNESS`/`KEEP` in `RopeBridgeSim`.
+3. The client runs in the cloud sandbox: Xvfb, `sh ./gradlew runClient -x downloadAssets --args='--quickPlayMultiplayer localhost:PORT'` with a local offline-mode server, commands by RCON (retry a dropped reply), keys by xdotool, `import` for screenshots.

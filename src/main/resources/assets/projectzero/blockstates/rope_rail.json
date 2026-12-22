@@ -1,16 +1,30 @@
 {
   "variants": {
-    "axis=x,post=true": {
+    "axis=x,live=false,post=true": {
       "model": "projectzero:block/rope_rail_post"
     },
-    "axis=x,post=false": {
+    "axis=x,live=true,post=true": {
+      "model": "projectzero:block/rope_rail_stake"
+    },
+    "axis=x,live=false,post=false": {
       "model": "projectzero:block/rope_rail_span"
     },
-    "axis=z,post=true": {
+    "axis=x,live=true,post=false": {
+      "model": "projectzero:block/rope_rail_span"
+    },
+    "axis=z,live=false,post=true": {
       "model": "projectzero:block/rope_rail_post",
       "y": 90
     },
-    "axis=z,post=false": {
+    "axis=z,live=true,post=true": {
+      "model": "projectzero:block/rope_rail_stake",
+      "y": 90
+    },
+    "axis=z,live=false,post=false": {
+      "model": "projectzero:block/rope_rail_span",
+      "y": 90
+    },
+    "axis=z,live=true,post=false": {
       "model": "projectzero:block/rope_rail_span",
       "y": 90
     }

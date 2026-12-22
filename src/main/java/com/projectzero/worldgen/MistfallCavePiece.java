@@ -27,7 +27,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Multi-chunk piece generating Mistfall Cave (~40 across, 24 high) and its static Pillar Way bridge
+ * Multi-chunk piece generating Mistfall Cave (~40 across, 24 high) and its Pillar Way rope bridge
  * strictly clipped to the chunk {@link BoundingBox} passed to {@link #postProcess}.
  */
 public class MistfallCavePiece extends StructurePiece {
@@ -181,25 +181,11 @@ public class MistfallCavePiece extends StructurePiece {
             }
         }
 
-        // 6. Static Pillar Way bridge & neighbouring pillar top (TODO: swap deck for §15 physics bridge).
-        int bridgeStart = mouthZ - 1;
-        int bridgeEnd = oz + HouzhanArena.OUTER_PILLAR_OFFSET_Z + 7;
-        int span = Math.max(1, bridgeStart - bridgeEnd);
+        // 6. The Pillar Way rope bridge & neighbouring pillar top.
+        int bridgeStart = HouzhanArena.MOUTH_OFFSET_Z - 1;
+        int bridgeEnd = HouzhanArena.OUTER_PILLAR_OFFSET_Z + 7;
         for (int z = bridgeEnd; z <= bridgeStart; z++) {
-            float frac = (z - bridgeEnd) / (float) span;
-            int sagHalf = HouzhanArena.bridgeSagHalf(frac);
-            int sag = Math.floorDiv(sagHalf, 2) + (sagHalf & 1);
-            for (int dx = -2; dx <= 2; dx++) {
-                BlockState deck = Math.abs(dx) == 2 || (sagHalf & 1) == 1 ? Blocks.OAK_SLAB.defaultBlockState() : Blocks.OAK_PLANKS.defaultBlockState();
-                setInBox(level, box, ox + dx, oy - 1 + sag, z, deck);
-                for (int dy = 0; dy <= 6; dy++) {
-                    setInBox(level, box, ox + dx, oy + dy + sag, z, Blocks.AIR.defaultBlockState());
-                }
-            }
-            if (Math.floorMod(z, 3) == 0) {
-                setInBox(level, box, ox - 2, oy + sag, z, Blocks.OAK_FENCE.defaultBlockState());
-                setInBox(level, box, ox + 2, oy + sag, z, Blocks.OAK_FENCE.defaultBlockState());
-            }
+            HouzhanArena.pillarWayRow(z, bridgeEnd, bridgeStart, oy, (dx, dy, dz, state) -> setInBox(level, box, ox + dx, oy + dy, oz + dz, state));
         }
         int outerZ = oz + HouzhanArena.OUTER_PILLAR_OFFSET_Z;
         for (int dx = -9; dx <= 9; dx++) {
