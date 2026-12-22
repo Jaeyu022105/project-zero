@@ -604,14 +604,14 @@ public class MireHydraEntity extends Monster implements EnemyAttackMob, LairLord
         double cy = arenaCenter != null ? arenaCenter.getY() : this.getY();
         double cz = arenaCenter != null ? arenaCenter.getZ() + 0.5 : this.getZ();
 
-        // Elder Head in the middle.
-        // Heads ride high on long necks (§17d: necks rise to 8) and well out past the shell rim (Claude 2026-12-21).
+        // Elder Head in the middle, highest. Heads rear high on long necks and fan out to both sides
+        // (Claude 2026-12-22: the old spread put all four starting heads on the left, low over the body).
         boolean elderDown = slots[0].state == HeadState.ELDER_DOWNED;
-        double ed = elderDown ? 8.0 : 6.4;
+        double ed = elderDown ? HydraRules.ELDER_FORWARD + 1.5 : HydraRules.ELDER_FORWARD;
         double ex = this.getX() - Mth.sin(baseYaw) * ed;
         double ez = this.getZ() + Mth.cos(baseYaw) * ed;
-        double ey = this.getY() + (elderDown ? 0.2 : 6.6 + Mth.sin(this.tickCount * 0.05F) * 0.4);
-        headParts[0].place(ex, ey, ez);
+        double ey = this.getY() + (elderDown ? 0.2 : HydraRules.ELDER_UP + Mth.sin(this.tickCount * 0.05F) * 0.5);
+        placeHead(0, ex, ey, ez);
 
         for (int i = 1; i < HydraRules.MAX_HEADS; i++) {
             HeadSlot s = slots[i];
@@ -619,16 +619,60 @@ public class MireHydraEntity extends Monster implements EnemyAttackMob, LairLord
                 double ang = (Mth.TWO_PI * s.poolIndex) / HydraRules.SIDE_POOL_COUNT;
                 double px = cx + Math.cos(ang) * HydraRules.SIDE_POOL_OFFSET;
                 double pz = cz + Math.sin(ang) * HydraRules.SIDE_POOL_OFFSET;
-                double py = s.splashTellTicks > 0 ? cy - 1.5 : cy + (s.state == HeadState.ALIVE ? 3.5 : 0.8);
-                headParts[i].place(px, py, pz);
+                double py = s.splashTellTicks > 0 ? cy - 1.5 : cy + (s.state == HeadState.ALIVE ? HydraRules.POOL_HEAD_UP : 0.8);
+                placeHead(i, px, py, pz);
             } else {
-                double spread = ((i - 4.5) / 4.0) * 1.1;
-                double yaw = baseYaw + spread;
-                double dist = s.state == HeadState.ALIVE ? 6.6 + (i % 2) * 1.0 : 5.6;
-                double yOff = s.state == HeadState.ALIVE ? (4.8 + (i % 3) * 0.9 + Mth.sin(this.tickCount * 0.07F + i) * 0.3) : 2.2;
-                headParts[i].place(this.getX() - Mth.sin((float) yaw) * dist, this.getY() + yOff, this.getZ() + Mth.cos((float) yaw) * dist);
+                double fan = HydraRules.headFan(i);
+                boolean alive = s.state == HeadState.ALIVE;
+                double dist = alive ? HydraRules.HEAD_FORWARD + (i % 2) * 0.8 : HydraRules.STUMP_FORWARD;
+                double yOff = alive ? HydraRules.HEAD_UP - Math.abs(fan) * 1.6
+                        + Mth.sin(this.tickCount * 0.07F + i * 1.7F) * 0.5 : HydraRules.STUMP_UP;
+                if (alive) {
+                    // Head attacks (synced id and phase, so client and server agree): rear back in the windup,
+                    // then slam down in front and stay low through the recovery, where melee can reach them.
+                    double strike = headStrikeAmount(i);
+                    if (strike < 0) { yOff += -strike * 2.2; dist -= -strike * 1.6; }
+                    else if (strike > 0) {
+                        boolean sweep = "neck_sweep".equals(syncedAttackId());
+                        dist = Mth.lerp(strike, dist, sweep ? 8.5 : 8.0 - Math.abs(fan) * 0.8);   // the attacks reach 7.5-9.5
+                        yOff = Mth.lerp(strike, yOff, sweep ? 2.2 : 1.4);
+                        if (sweep) fan += strike * 0.5 * Mth.sin((this.syncedPhaseTick() + i * 2) * 0.25F);
+                    }
+                }
+                double yaw = baseYaw + fan;
+                placeHead(i, this.getX() - Mth.sin((float) yaw) * dist, this.getY() + yOff, this.getZ() + Mth.cos((float) yaw) * dist);
             }
         }
+    }
+
+    /**
+     * -1..0 while the heads rear back for a head attack, 0..1 while they strike and lie low, 0 otherwise.
+     * Odd and even heads take turns on the barrage so they hit in a ripple.
+     */
+    private double headStrikeAmount(int i) {
+        String id = syncedAttackId();
+        if (!"head_barrage".equals(id) && !"neck_sweep".equals(id) && !"drag_under".equals(id)) return 0.0;
+        int t = syncedPhaseTick();
+        return switch (syncedAttackPhase()) {
+            case WINDUP -> -Math.min(1.0, t / 10.0);
+            case SIGNAL -> -1.0;
+            case STRIKE -> Math.min(1.0, (t + 1 + (i % 2)) / 3.0);
+            case END_POSE -> 1.0;
+            case RECOVER -> Math.max(0.0, 1.0 - Math.max(0, t - 12) / 12.0);
+            default -> 0.0;
+        };
+    }
+
+    /** Eases a head toward where it should be (snaps when it jumps far, like rising out of a side pool). */
+    private void placeHead(int i, double x, double y, double z) {
+        HydraHeadPart p = headParts[i];
+        double dx = x - p.getX(), dy = y - p.getY(), dz = z - p.getZ();
+        if (this.tickCount < 2 || dx * dx + dy * dy + dz * dz > 14.0 * 14.0) {
+            p.place(x, y, z);
+            return;
+        }
+        double k = syncedAttackPhase() == EnemyAttackPhase.STRIKE ? 0.7 : 0.3;
+        p.place(p.getX() + dx * k, p.getY() + dy * k, p.getZ() + dz * k);
     }
 
     private int countAliveHeads() {
