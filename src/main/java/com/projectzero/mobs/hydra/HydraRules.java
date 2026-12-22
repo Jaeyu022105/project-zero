@@ -10,9 +10,31 @@ public final class HydraRules {
     // ---- Body & head dimensions (§17d, §33f) ----
     public static final float BODY_WIDTH = 10.0F;
     public static final float BODY_HEIGHT = 4.0F;
-    public static final float HEAD_REACH_HEIGHT = 8.0F;
+    public static final float HEAD_REACH_HEIGHT = 12.0F;
     public static final float ORDINARY_HEAD_SIZE = 2.0F;
     public static final float ELDER_HEAD_SIZE = 2.6F;
+
+    // ---- Where the heads sit (Claude 2026-12-22: Jaime found the old heads low and bunched on one side) ----
+    /** Neck roots on the shoulder hump, measured from the body's feet: forward, up, and half the fan width. */
+    public static final double NECK_ROOT_FORWARD = 4.6, NECK_ROOT_UP = 5.8, NECK_ROOT_HALF_WIDTH = 2.6;
+    /** Ordinary heads rear this far forward and up; the Elder Head sits highest in the middle. */
+    public static final double HEAD_FORWARD = 9.5, HEAD_UP = 9.6, ELDER_FORWARD = 8.6, ELDER_UP = 12.0;
+    /** Stumps droop just past the neck roots. */
+    public static final double STUMP_FORWARD = 6.8, STUMP_UP = 6.0;
+    /** Heads risen out of a side pool in phase 2 stand this high over the water. */
+    public static final double POOL_HEAD_UP = 6.0;
+
+    /**
+     * Fan angle (radians off the body's facing) of ordinary head slot i (1..8). The first four, the starting
+     * heads, sit two each side of the Elder Head; regrown heads fill the outside and the gaps.
+     */
+    public static double headFan(int i) {
+        return switch (i) {
+            case 1 -> -0.42; case 2 -> 0.42; case 3 -> -0.84; case 4 -> 0.84;
+            case 5 -> -1.2; case 6 -> 1.2; case 7 -> -0.63; case 8 -> 0.63;
+            default -> 0.0;
+        };
+    }
 
     // ---- Combat stats (B-rank biome lord) ----
     public static final double BASE_HP = 420.0;

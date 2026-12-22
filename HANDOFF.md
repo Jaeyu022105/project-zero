@@ -7544,3 +7544,10 @@ Owner 2026-12-22, with a shot of a Bracken Doe: "why are our horns always go tow
 
 **Remaining Recommendations**
 - Look at the Ruinhorn's charge and gore, and the Rampager's tusk hook, in game: hitboxes did not change, only the drawn horns.
+
+---
+
+### Session Log — 2026-12-22 (Claude: Hollowcry spawn fix, Vashra made menacing)
+
+- **Hollowcry:** body links used a position trail that started full of (0,0,0), so after spawning (and whenever it held still) links snapped to the world origin. Now a follow-the-leader rope chain, laid straight behind the head on the first tick and after a teleport (`HollowcryEntity.updateMultipartPositions`, `BossHitPart.snapOld`).
+- **Vashra:** the four starting heads all sat on the left (the fan formula assumed 8 heads). Head slots now fan both sides (`HydraRules.headFan`), heads rear 9-12 blocks up on long S-curved, tapering 14-link necks out of a shoulder hump; head attacks (barrage, sweep, drag) rear back then slam down in front and stay low through the recovery so melee can hit them. Body rebuilt as a hunched black-green scaled reptile with back spines, splayed clawed legs and a spiked tail (`tools/mobs/sea_giants.py`). Not compiled in the sandbox.
