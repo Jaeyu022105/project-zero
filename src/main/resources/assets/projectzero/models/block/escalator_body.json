@@ -1,0 +1,58 @@
+{
+  "parent": "minecraft:block/block",
+  "render_type": "minecraft:translucent",
+  "ambientocclusion": false,
+  "textures": {
+    "skirt": "projectzero:block/escalator_skirt",
+    "soffit": "projectzero:block/escalator_soffit",
+    "rubber": "projectzero:block/escalator_rubber",
+    "glass": "projectzero:block/escalator_glass",
+    "plate": "projectzero:block/escalator_plate",
+    "side": "projectzero:block/escalator_plate_side",
+    "particle": "projectzero:block/escalator_skirt"
+  },
+  "elements": [
+    {
+      "from": [
+        0,
+        2.4,
+        0
+      ],
+      "to": [
+        16,
+        3.6,
+        16
+      ],
+      "faces": {
+        "up": {
+          "texture": "#soffit",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "down": {
+          "texture": "#soffit",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        }
+      },
+      "rotation": {
+        "origin": [
+          8,
+          8,
+          8
+        ],
+        "axis": "x",
+        "angle": 45,
+        "rescale": true
+      }
+    }
+  ]
+}

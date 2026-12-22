@@ -1,0 +1,30 @@
+{
+  "offers": [
+    {
+      "item": "projectzero:melon_soda_can",
+      "price": 12
+    },
+    {
+      "item": "projectzero:coffee_can",
+      "price": 12
+    },
+    {
+      "item": "projectzero:green_tea_bottle",
+      "price": 14
+    },
+    {
+      "item": "projectzero:coffee_can",
+      "price": 12,
+      "hot": true
+    },
+    {
+      "item": "projectzero:corn_soup_can",
+      "price": 15,
+      "hot": true
+    },
+    {
+      "item": "projectzero:barley_tea_bottle",
+      "price": 14
+    }
+  ]
+}

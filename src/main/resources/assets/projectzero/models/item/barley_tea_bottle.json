@@ -1,0 +1,291 @@
+{
+  "parent": "minecraft:block/block",
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "art": "projectzero:item/barley_tea_bottle",
+    "particle": "projectzero:item/barley_tea_bottle"
+  },
+  "display": {
+    "gui": {
+      "rotation": [
+        20,
+        35,
+        0
+      ],
+      "translation": [
+        0,
+        -0.5,
+        0
+      ],
+      "scale": [
+        1.35,
+        1.35,
+        1.35
+      ]
+    },
+    "ground": {
+      "translation": [
+        0,
+        2,
+        0
+      ],
+      "scale": [
+        0.5,
+        0.5,
+        0.5
+      ]
+    },
+    "fixed": {
+      "translation": [
+        0,
+        2,
+        0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "thirdperson_righthand": {
+      "rotation": [
+        10,
+        0,
+        0
+      ],
+      "translation": [
+        0,
+        4,
+        1
+      ],
+      "scale": [
+        0.55,
+        0.55,
+        0.55
+      ]
+    },
+    "firstperson_righthand": {
+      "rotation": [
+        0,
+        20,
+        0
+      ],
+      "translation": [
+        1,
+        4,
+        0
+      ],
+      "scale": [
+        0.6,
+        0.6,
+        0.6
+      ]
+    }
+  },
+  "elements": [
+    {
+      "from": [
+        5.4,
+        1,
+        5.4
+      ],
+      "to": [
+        10.6,
+        10.5,
+        10.6
+      ],
+      "faces": {
+        "north": {
+          "texture": "#art",
+          "uv": [
+            0,
+            0,
+            10,
+            16
+          ]
+        },
+        "south": {
+          "texture": "#art",
+          "uv": [
+            0,
+            0,
+            10,
+            16
+          ]
+        },
+        "east": {
+          "texture": "#art",
+          "uv": [
+            0,
+            0,
+            10,
+            16
+          ]
+        },
+        "west": {
+          "texture": "#art",
+          "uv": [
+            0,
+            0,
+            10,
+            16
+          ]
+        },
+        "up": {
+          "texture": "#art",
+          "uv": [
+            10,
+            0,
+            16,
+            6
+          ]
+        },
+        "down": {
+          "texture": "#art",
+          "uv": [
+            10,
+            0,
+            16,
+            6
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        6.2,
+        10.5,
+        6.2
+      ],
+      "to": [
+        9.8,
+        12,
+        9.8
+      ],
+      "faces": {
+        "north": {
+          "texture": "#art",
+          "uv": [
+            0,
+            1,
+            10,
+            3
+          ]
+        },
+        "south": {
+          "texture": "#art",
+          "uv": [
+            0,
+            1,
+            10,
+            3
+          ]
+        },
+        "east": {
+          "texture": "#art",
+          "uv": [
+            0,
+            1,
+            10,
+            3
+          ]
+        },
+        "west": {
+          "texture": "#art",
+          "uv": [
+            0,
+            1,
+            10,
+            3
+          ]
+        },
+        "up": {
+          "texture": "#art",
+          "uv": [
+            10,
+            0,
+            16,
+            6
+          ]
+        },
+        "down": {
+          "texture": "#art",
+          "uv": [
+            10,
+            0,
+            16,
+            6
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        6.7,
+        12,
+        6.7
+      ],
+      "to": [
+        9.3,
+        14,
+        9.3
+      ],
+      "faces": {
+        "north": {
+          "texture": "#art",
+          "uv": [
+            10,
+            0,
+            16,
+            6
+          ]
+        },
+        "south": {
+          "texture": "#art",
+          "uv": [
+            10,
+            0,
+            16,
+            6
+          ]
+        },
+        "east": {
+          "texture": "#art",
+          "uv": [
+            10,
+            0,
+            16,
+            6
+          ]
+        },
+        "west": {
+          "texture": "#art",
+          "uv": [
+            10,
+            0,
+            16,
+            6
+          ]
+        },
+        "up": {
+          "texture": "#art",
+          "uv": [
+            10,
+            0,
+            16,
+            6
+          ]
+        },
+        "down": {
+          "texture": "#art",
+          "uv": [
+            10,
+            0,
+            16,
+            6
+          ]
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "projectzero:block/line_sign"
+    },
+    "facing=east": {
+      "model": "projectzero:block/line_sign",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "projectzero:block/line_sign",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "projectzero:block/line_sign",
+      "y": 270
+    }
+  }
+}
