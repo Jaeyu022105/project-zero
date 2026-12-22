@@ -27,7 +27,7 @@ PREFIX = 'projectzero:continent_two'
 LAND_NOISES = {
     'minecraft:continentalness_large', 'minecraft:erosion_large', 'minecraft:ridge', 'minecraft:temperature_large',
     'minecraft:vegetation_large', 'minecraft:offset', 'minecraft:jagged', 'projectzero:alpine_ridge',
-    'projectzero:lake_basin', 'projectzero:rolling_hills',
+    'projectzero:lake_basin', 'projectzero:rolling_hills', 'projectzero:river_mask',
 }
 
 # name: (base biome, vanilla biomes it takes the place of, towns allowed, colours, extra plants)

@@ -7659,6 +7659,17 @@ Owner 2026-12-22, with a shot of a Bracken Doe: "why are our horns always go tow
 - LineRide: a joined line's path carries on along the parent line's cells to its station; the ride hands over 150 out at either station end.
 - Open: at a parent station the down trains still pull out into the carriage shed (the ride then starts on the line); the ride's look (waiting on the owner).
 
+### Session Log — 2026-12-22 (Claude: Tiered Hollow at the clip's scale)
+- Owner: "Tiered hollow is still pretty small huh compared to the inspiration". Now 201 x 168 (oval), 74 deep, 14 terraces of 5 wide / 3 high under a 31-high niche wall, pool radius 12. Template 204x87x204, 912 KB (hidden mass is plain tuff to keep it small).
+- Landmark placement (`LandmarkStructure`), compiled and tested on a headless server (seed 20261222):
+  - `base: low` takes the lower quarter of the sampled ground, so a pit cuts into the higher side of a slope (at most 30 blocks of bank) instead of standing on a plinth.
+  - `avoid`: structure sets whose possible starts (placement grid plus their biome) must not be near. All landmarks now avoid World Trees, dead World Trees and vanilla villages. First test found a World Tree root curling into the pit; second found a village over the rim.
+  - `water_share`: percent of the footprint that may be river or pond (Hollow: 20), all below the rim so nothing spills in. Rivers and lakes were what rejected 70-90% of sites.
+  - `LandmarkPiece` now clears ground and nature up to the surface (CLEAR_ABOVE 64), so a crag between the 8-block samples no longer stands inside the pit.
+  - Hollow spacing 34/14 chunks. Nearest Hollow from spawn went from 6.3 km to 1.6 km (one seed; it varies).
+- Known, not fixed: ores, granite/diorite blobs and the odd geode from neighbouring chunks' decoration spill onto the build's faces (vanilla order: their features run after our piece in a neighbour chunk). About 600 stray visible blocks in a 200-wide pit; a geode shell showed beside the east stair once.
+- Previews: project files previews/2026-12-22-hollow-scale/. Not yet seen in the game client.
+
 ---
 ### Session Log — 2026-12-22 (Claude: rope bridges connect and move)
 
@@ -7682,6 +7693,20 @@ Owner 2026-12-22, with a shot of a Bracken Doe: "why are our horns always go tow
 - Report from the landscape thread: fresh dedicated server, seed 1, `ServerHangWatchdog` (60 s tick) in `TownService.ensureSpawnTown` → `SettlementPlanner.placeLineStation` → `RailLine.heights` (plan 57 s).
 - Fix: `RailLine.startHeight(level)` gives the rail level at cell 0 from the station run's ~23 noise samples only (exactly `heights()[0]`); `placeLineStation` uses it. The join back-propagation in `computeHeights` now stops at the station run so cell 0 can't change after the fact. Full profiles stay on the background threads (`RailEvents.layLive`, `linesNearIfReady`).
 - `gradlew compileJava` passes. Not re-timed on a server (the sandbox can't download assets for `runServer`). Recheck: fresh dedicated server, seed 1, default `max-tick-time`, look for "Built tier 1 ... (plan=... ms)".
+
+### Session Log — 2026-12-22 (Claude: fewer flooded channels in the lowlands)
+
+- Jaime asked for the landscaping scale status. Measured main 473b3e06 in a cloud headless server (seed 1, `/pz terrain scale 4096 32` at (0,0), (6000,0), (-6000,-6000)). Size was fine (peaks y 340-367, land relief median 99-172 per 512 blocks), but the lowlands were cut into islands by a dense web of narrow flooded channels and ponds, unlike the reference clips (rolling land, a few looping rivers, lake clusters).
+- Cause, found with the new `/pz terrain probe` (prints height, continents, erosion, ridges, depth@64 and our noises at the caller's column): the channels sit where vanilla's ridges noise is about 0, i.e. vanilla's own river valleys (ridges_folded near -1). They stay even with `terrain_shaping` set to 0. Our inland land sits low enough that every such valley floods.
+- Change (data only plus the probe):
+  - New noise `projectzero:river_mask` (firstOctave -10). Where it is high (> 0.3), rivers keep the carve; elsewhere the carve fades out.
+  - `river_valley.json`: carve narrowed to the valley floor and gated by river_mask; lake basins gated by river_mask (0.15 → 0.35); a new "fill" term lifts vanilla's river valleys inland (continents > ~0) where river_mask < 0.25 (0.45 at mask 0, x Russell's 0.55 outer multiplier).
+  - `terrain_shaping.json`: small inland lift on continents (0.04 at 0.03, 0.07 at 0.2).
+  - `noise/alpine_ridge.json`: firstOctave -7 → -9 for longer ranges (only a small effect so far).
+- Result, same three areas (before → after): under water 77.1 → 73.6% (mostly ocean), 58.4 → 51.9%, 37.4 → 25.8%; max 282/341/367 → 293/367/367; >=300 at (-6000,-6000) 0.6 → 0.9%. Map: project files `previews/2026-12-22-terrain-scale/before_after_rivers.png`.
+- Not seen in a game client. Existing worlds keep old terrain in generated chunks (borders will show a seam); use a new world.
+- Still open: mountains are still separate knobs more than long ranges. Next lever is `alpine_peaks` (Russell's base 0.5 + ridge 0.75): stretch its ridge noise on one axis or use ridges_folded from vanilla as the range spine.
+- For the continent-two script (`tools/worldgen/continent_two.py`, not on main yet): add `projectzero:river_mask` to the list of noises it renames.
 
 ---
 ### Session Log — 2026-12-22 (Claude: continents with their own theme, airports and flights)
