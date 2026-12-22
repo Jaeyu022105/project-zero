@@ -165,6 +165,7 @@ public final class ClientModEvents {
         event.registerEntityRenderer(ModEntities.TRIMAW.get(), com.projectzero.client.mob.TrimawRenderer::new);
         event.registerEntityRenderer(ModEntities.VARGHAST.get(), com.projectzero.client.mob.VarghastRenderer::new);
         event.registerEntityRenderer(ModEntities.NITHRAK.get(), com.projectzero.client.mob.NithrakRenderer::new);
+        event.registerEntityRenderer(ModEntities.GLASSWING.get(), com.projectzero.client.mob.GlasswingRenderer::new);
         event.registerEntityRenderer(ModEntities.RAINMANE.get(), com.projectzero.client.mob.RainmaneRenderer::new);
         event.registerEntityRenderer(ModEntities.TRAINING_DUMMY.get(), com.projectzero.client.mob.TrainingDummyRenderer::new);
         event.registerEntityRenderer(ModEntities.YARD_MASTER.get(), com.projectzero.client.YardMasterRenderer::new);
@@ -281,6 +282,7 @@ public final class ClientModEvents {
         event.registerLayerDefinition(com.projectzero.client.mob.NithrakRig.BODY2, com.projectzero.client.mob.NithrakRig::createBody2);
         event.registerLayerDefinition(com.projectzero.client.mob.NithrakRig.CLAW, com.projectzero.client.mob.NithrakRig::createClaw);
         event.registerLayerDefinition(com.projectzero.client.mob.NithrakRig.TAIL, com.projectzero.client.mob.NithrakRig::createTail);
+        event.registerLayerDefinition(com.projectzero.client.mob.GlasswingModel.LAYER, com.projectzero.client.mob.GlasswingModel::createBodyLayer);
         event.registerLayerDefinition(com.projectzero.client.mob.RainmaneRig.HEAD, com.projectzero.client.mob.RainmaneRig::createHead);
         event.registerLayerDefinition(com.projectzero.client.mob.RainmaneRig.BODY, com.projectzero.client.mob.RainmaneRig::createBody);
         event.registerLayerDefinition(com.projectzero.client.mob.RainmaneRig.LEG, com.projectzero.client.mob.RainmaneRig::createLeg);

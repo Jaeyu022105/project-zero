@@ -65,7 +65,11 @@
     {
       "id": "glasswing",
       "criterion": {
-        "type": "PLANNED"
+        "type": "KILL_ANY",
+        "entities": [
+          "projectzero:glasswing"
+        ],
+        "count": 1
       },
       "reward": {}
     },

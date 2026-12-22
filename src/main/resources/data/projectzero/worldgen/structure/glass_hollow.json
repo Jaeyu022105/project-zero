@@ -1,0 +1,12 @@
+{
+  "type": "projectzero:glass_hollow",
+  "biomes": "#projectzero:has_structure/glass_hollow",
+  "step": "surface_structures",
+  "spawn_overrides": {
+    "monster": {
+      "bounding_box": "full",
+      "spawns": []
+    }
+  },
+  "terrain_adaptation": "none"
+}
