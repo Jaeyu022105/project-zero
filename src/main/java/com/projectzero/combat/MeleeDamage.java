@@ -1,5 +1,6 @@
 package com.projectzero.combat;
 
+import com.projectzero.combat.forged.ForgedWeaponTraits;
 import com.projectzero.combat.hit.HitstopService;
 import com.projectzero.combat.moves.MoveDef;
 import com.projectzero.skills.HitJuice;
@@ -77,6 +78,8 @@ public final class MeleeDamage {
         if (isBackAttack(attacker, target)) {
             damage *= BACK_ATTACK_MULT;
         }
+        ForgedWeaponTraits.Strike strike = ForgedWeaponTraits.strike(attacker, target, struck, weapon, move);
+        damage *= strike.multiplier();
 
         // 2. Vanilla enchantment damage bonuses (Sharpness, Smite, Bane of Arthropods, etc.).
         damage = EnchantmentHelper.modifyDamage(level, weapon, target, source, damage);
@@ -93,6 +96,7 @@ public final class MeleeDamage {
 
         int savedInvuln = target.invulnerableTime;
         target.invulnerableTime = 0;
+        float healthBefore = target.getHealth();
         boolean hurt;
         try {
             hurt = struck.hurt(source, damage);
@@ -109,6 +113,10 @@ public final class MeleeDamage {
                 HitJuice.meleeImpact(attacker, target, weight, true);
             }
             return new HitOutcome(false, guarded, weight);
+        }
+
+        if (!guarded) {
+            strike.landed(attacker, target, struck, Math.max(0.0F, healthBefore - target.getHealth()));
         }
 
         // 5. Post-attack enchantment & item durability hooks (Fire Aspect, durability, item hurtEnemy).
@@ -134,7 +142,7 @@ public final class MeleeDamage {
 
         // 7. Move poise damage (skip on riposte finisher which ends stagger itself).
         if (!ParryService.isRiposteStrikeThisTick(target) && !guarded) {
-            double poiseDmg = move.poise() * (charged && !move.charged() ? CHARGED_MULT : 1.0);
+            double poiseDmg = move.poise() * (charged && !move.charged() ? CHARGED_MULT : 1.0) + strike.extraPoise();
             if (WeaponClassRules.breaksGuards(wc) && (target.isBlocking()
                     || (target instanceof ServerPlayer sp && ParryService.isGuarding(sp)))) {
                 poiseDmg *= 3.0;

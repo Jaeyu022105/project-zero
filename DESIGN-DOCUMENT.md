@@ -908,6 +908,28 @@ Owner, 2026-12-19: our mod likes its scaling **big**, but **David and Goliath, n
 - **[Built]** Gate monsters drop the crystal matching their rank: 20% at E, rising by 8 percentage points per rank to 60% at S. Bosses always drop one matching crystal. A and S crystals have an enchantment glint.
 - **[Planned]** Extend the table as original Project Zero mobs arrive. Crafting uses for parts and crystals will be designed with those mobs and stations (roadmap Phase 2 and 4).
 
+### 18a. Monster-forged weapons (roadmap 16) **[Built 2026-12-22]**
+
+A monster that fights like one weapon class drops the part for that weapon, and the weapon fights the way the monster did. Claude chose this reading of the one-line roadmap item: it uses the monsters that exist instead of adding new ones.
+
+| Weapon | Class | Made from | Rank | Damage* | Trait |
+|---|---|---|---|---|---|
+| **Gnawtooth** | Dagger | Crystal Gnawer teeth | E | 4.5 | every 4th hit in a row on one enemy ×1.6 |
+| **Tuskbreaker** | Hammer | Tusked Rampager tusks | D | 10.5 | the running attack ×1.35 and +10 poise damage |
+| **Lineholder** | Spear | Hobgoblin Spearman spearheads | C | 7 | ×1.2 when the enemy is 3 blocks away or more |
+| **Oathkeeper** | Longsword | Vowless Sworn blade shards | C | 7 | ×1.5 on an unhurt enemy |
+| **Rimefang** | Rapier | Rime Husk shards | C | 6 | every 3rd hit in a row chills (three chills freeze) |
+| **Ravager's Cleaver** | Great axe | Orc tusks and the Warboss's cleaver shard | B | 11.5 | below half health, up to ×1.4 at the brink of death |
+| **Mirereap** | Scythe | Mire Hydra fangs and a regrowth gland | B | 9.5 | heals 8% of the damage, at most 3 health a second |
+| **Duskveil** | Katana | Dusk Blade edges | A | 8 | the first hit within 1.5 s after a dodge ×1.5 |
+
+*Attack damage before move, strength and trait. The plain iron weapon of each class has the same numbers with 2 where these have 2.5 (E, D), 3 (C), 3.5 (B) or 4 (A).
+
+- **Recipe:** three of the part around the plain iron weapon of the class, a second part of the same family, and a monster crystal of the rank. The same part repairs it.
+- **Drops:** the three new parts (Hobgoblin Spearhead, Sworn Blade Shard, Dusk Edge) drop at 40% before rank bonuses. Hobgoblin Spearmen dropped nothing before. A part's tooltip says what it forges.
+- **Code:** `combat/forged/` (`ForgedWeapon`, `ForgedWeaponRules` for every number, `ForgedWeaponTraits`), called from `MeleeDamage`. Models in `tools/textures/blades_3d.py`.
+- **[Planned]** Weapons from the world bosses' trophies (Varghast's fang, Trimaw's collar, Nithrak's scales, Glasswing's fin), which have no use yet.
+
 ## 19. Magic combat (owner direction 2026-12-02)
 
 **[Planned].** Magic should feel as weighty as melee: a wind-up you commit to, a visible build of power, and an impact you feel. Timing follows `.agents/skills/game-feel/SKILL.md` (opening pose, signal, strike, end pose, return).

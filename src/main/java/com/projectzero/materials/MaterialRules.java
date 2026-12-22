@@ -34,6 +34,8 @@ public final class MaterialRules {
     public static final float SPORE_MOTHER_CAP_CHANCE = 0.85F;
     public static final float ORC_PART_CHANCE = 0.50F;
     public static final float BOSS_PART_CHANCE = 0.85F;
+    /** Parts of a monster's own weapon. A weapon takes three, so about eight kills at the lowest rank. */
+    public static final float WEAPON_PART_CHANCE = 0.40F;
     public static final float LOOTING_CHANCE_PER_LEVEL = 0.025F;
     public static final float MAX_LOOTING_BONUS = 0.15F;
     public static final float MAX_PART_CHANCE = 0.70F;
@@ -85,6 +87,8 @@ public final class MaterialRules {
             new PartDrop(ModMaterials.HEXERS_CHARM, HEXERS_CHARM_CHANCE));
     private static final List<PartDrop> HOBGOBLIN_SHIELDBEARER_DROPS =
             List.of(new PartDrop(ModMaterials.HOBGOBLIN_SHIELD_BOSS, HOBGOBLIN_SHIELD_BOSS_CHANCE));
+    private static final List<PartDrop> HOBGOBLIN_SPEARMAN_DROPS =
+            List.of(new PartDrop(ModMaterials.HOBGOBLIN_SPEARHEAD, WEAPON_PART_CHANCE));
     private static final List<PartDrop> HOBGOBLIN_CAPTAIN_DROPS =
             List.of(new PartDrop(ModMaterials.CAPTAINS_HORN, CAPTAINS_HORN_CHANCE));
     private static final List<PartDrop> MACAQUE_DROPS =
@@ -113,6 +117,9 @@ public final class MaterialRules {
     private static final List<PartDrop> ROOTWALKER_DROPS = List.of(new PartDrop(ModMaterials.ROOTWALKER_HEART, ORC_PART_CHANCE));
     private static final List<PartDrop> OLD_MOSSBACK_DROPS = List.of(new PartDrop(ModMaterials.MOSSBACK_AMBER, BOSS_PART_CHANCE));
     private static final List<PartDrop> DUSKBORN_COMMON_DROPS = List.of(new PartDrop(ModMaterials.DUSK_CLOTH, ORC_PART_CHANCE));
+    private static final List<PartDrop> DUSK_BLADE_DROPS = List.of(
+            new PartDrop(ModMaterials.DUSK_CLOTH, ORC_PART_CHANCE),
+            new PartDrop(ModMaterials.DUSK_EDGE, WEAPON_PART_CHANCE));
     private static final List<PartDrop> HEXWEAVER_DROPS = List.of(
             new PartDrop(ModMaterials.DUSK_CLOTH, ORC_PART_CHANCE),
             new PartDrop(ModMaterials.HEXWEAVER_SIGIL, 0.45F));
@@ -137,6 +144,8 @@ public final class MaterialRules {
     private static final List<PartDrop> GRAVEMOTH_DROPS = List.of(new PartDrop(ModMaterials.GRAVEMOTH_DUST, 0.50F));
     private static final List<PartDrop> SCALEKIN_DROPS = List.of(new PartDrop(ModMaterials.SCALEKIN_SHELL, 0.45F));
     private static final List<PartDrop> VOWLESS_DROPS = List.of(new PartDrop(ModMaterials.VOW_EMBER, 0.40F));
+    private static final List<PartDrop> VOWLESS_SWORN_DROPS = List.of(new PartDrop(ModMaterials.VOW_EMBER, 0.40F),
+            new PartDrop(ModMaterials.SWORN_BLADE_SHARD, WEAPON_PART_CHANCE));
     private static final List<PartDrop> BANNERET_DROPS = List.of(new PartDrop(ModMaterials.VOW_EMBER, 0.90F));
     private static final List<PartDrop> RIME_HUSK_DROPS = List.of(new PartDrop(ModMaterials.RIME_SHARD, 0.50F));
     private static final List<PartDrop> SALT_WALKER_DROPS = List.of(new PartDrop(ModMaterials.GRAVE_SALT, 0.55F));
@@ -208,6 +217,9 @@ public final class MaterialRules {
                 Map.entry(ModMaterials.HEXERS_CHARM.get(), 12),
                 Map.entry(ModMaterials.TOTEM_SHARD.get(), 10),
                 Map.entry(ModMaterials.HOBGOBLIN_SHIELD_BOSS.get(), 18),
+                Map.entry(ModMaterials.HOBGOBLIN_SPEARHEAD.get(), 18),
+                Map.entry(ModMaterials.SWORN_BLADE_SHARD.get(), 20),
+                Map.entry(ModMaterials.DUSK_EDGE.get(), 36),
                 Map.entry(ModMaterials.CAPTAINS_HORN.get(), 60),
                 Map.entry(ModMaterials.CLOUDSTEP_FUR.get(), 14),
                 Map.entry(ModMaterials.PILLARSTONE_PLATE.get(), 48),
@@ -301,6 +313,7 @@ public final class MaterialRules {
                 || type == com.projectzero.registry.ModEntities.GOBLIN_SLINGER.get()
                 || type == com.projectzero.registry.ModEntities.GOBLIN_TOTEM_BEARER.get()) return GOBLIN_COMMON_DROPS;
         if (type == com.projectzero.registry.ModEntities.HOBGOBLIN_SHIELDBEARER.get()) return HOBGOBLIN_SHIELDBEARER_DROPS;
+        if (type == com.projectzero.registry.ModEntities.HOBGOBLIN_SPEARMAN.get()) return HOBGOBLIN_SPEARMAN_DROPS;
         if (type == com.projectzero.registry.ModEntities.HOBGOBLIN_CAPTAIN.get()) return HOBGOBLIN_CAPTAIN_DROPS;
         if (type == com.projectzero.registry.ModEntities.MIST_MACAQUE.get()) return MACAQUE_DROPS;
         if (type == com.projectzero.registry.ModEntities.HOUZHAN.get()) return HOUZHAN_DROPS;
@@ -322,8 +335,8 @@ public final class MaterialRules {
         if (type == com.projectzero.registry.ModEntities.ORC_WARBOSS.get()) return ORC_WARBOSS_DROPS;
         if (type == com.projectzero.registry.ModEntities.ROOTWALKER.get()) return ROOTWALKER_DROPS;
         if (type == com.projectzero.registry.ModEntities.OLD_MOSSBACK.get()) return OLD_MOSSBACK_DROPS;
-        if (type == com.projectzero.registry.ModEntities.DUSK_BLADE.get()
-                || type == com.projectzero.registry.ModEntities.DUSK_ARCHER.get()
+        if (type == com.projectzero.registry.ModEntities.DUSK_BLADE.get()) return DUSK_BLADE_DROPS;
+        if (type == com.projectzero.registry.ModEntities.DUSK_ARCHER.get()
                 || type == com.projectzero.registry.ModEntities.DUSK_WARDEN.get()) return DUSKBORN_COMMON_DROPS;
         if (type == com.projectzero.registry.ModEntities.HEXWEAVER.get()
                 || type == com.projectzero.registry.ModEntities.DUSKBORN_SPELLBLADE.get()) return HEXWEAVER_DROPS;
@@ -344,7 +357,8 @@ public final class MaterialRules {
         if (type == com.projectzero.registry.ModEntities.GRAVEMOTH.get()) return GRAVEMOTH_DROPS;
         if (type == com.projectzero.registry.ModEntities.SCALEKIN_WARRIOR.get() || type == com.projectzero.registry.ModEntities.SCALEKIN_SPITTER.get()
                 || type == com.projectzero.registry.ModEntities.SCALEKIN_BROOD_PRIEST.get()) return SCALEKIN_DROPS;
-        if (type == com.projectzero.registry.ModEntities.VOWLESS_SWORN.get() || type == com.projectzero.registry.ModEntities.VOWLESS_LANCER.get()) return VOWLESS_DROPS;
+        if (type == com.projectzero.registry.ModEntities.VOWLESS_SWORN.get()) return VOWLESS_SWORN_DROPS;
+        if (type == com.projectzero.registry.ModEntities.VOWLESS_LANCER.get()) return VOWLESS_DROPS;
         if (type == com.projectzero.registry.ModEntities.VOWLESS_BANNERET.get()) return BANNERET_DROPS;
         if (type == com.projectzero.registry.ModEntities.RIME_HUSK.get()) return RIME_HUSK_DROPS;
         if (type == com.projectzero.registry.ModEntities.SALT_WALKER.get()) return SALT_WALKER_DROPS;

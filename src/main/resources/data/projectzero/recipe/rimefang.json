@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "PPP",
+    "SWS",
+    " C "
+  ],
+  "key": {
+    "P": {
+      "item": "projectzero:rime_shard"
+    },
+    "S": {
+      "item": "projectzero:grave_salt"
+    },
+    "W": {
+      "item": "projectzero:iron_rapier"
+    },
+    "C": {
+      "item": "projectzero:monster_crystal_c"
+    }
+  },
+  "result": {
+    "id": "projectzero:rimefang",
+    "count": 1
+  }
+}

@@ -7965,6 +7965,27 @@ Owner 2026-12-22, with a shot of a Bracken Doe: "why are our horns always go tow
 4. White Glare blinds with vanilla Blindness, so the screen goes black, not white. A white flash would suit it better.
 
 ---
+
+### Session Log — 2026-12-22 (Claude: monster-forged weapons)
+
+**Context & Direction Check**
+- Roadmap 16, "monsters whose drops are the parts for specific weapons", under the owner's "continue working on phases disregard the magic for now". It had no design, so Claude chose the smallest reading: monsters that already fight like one weapon class drop its parts. DESIGN §18a.
+
+**Changes Made**
+- `combat/forged/`: eight weapons with one trait each; all numbers in `ForgedWeaponRules`. `MeleeDamage.applyHit` asks for the trait before the damage and reports the hit afterwards. `DodgeService.lastDodgeEnd` is new.
+- Three new parts (Hobgoblin Spearhead, Sworn Blade Shard, Dusk Edge), drop tables, sell values, recipes, weapon class and enchanting tags, creative tab, blade trails, tooltips.
+- Models in `tools/textures/blades_3d.py` (`--preview out.png name...` now draws only those named), icons in `kit_items.py`. Running `kit_items.py` in the cloud re-saves ten older icons slightly differently; only the three new ones are committed.
+
+**Verification Executed**
+- `compileJava` passes. In a real client against a standing husk, every trait showed its number: Gnawtooth ×1.6 on the 4th hit, Tuskbreaker ×1.35 on the running attack, Lineholder ×1.2 from 4.2 blocks and ×1 from 1.8, Oathkeeper ×1.5 on the first hit only, Rimefang chills on the 3rd, the Cleaver ×1.22 at 22% health, Mirereap heals 0.8 from 10 damage, Duskveil ×1.5 once after a roll.
+- All eight recipes load; the three parts drop. Weapons seen in first person, third person and the inventory.
+- Not tested: crafting at a table by hand, how the traits feel in a real fight, freezing a boss with Rimefang, several players, sounds.
+
+**Remaining Recommendations**
+1. Weapons from the world bosses' trophies are the natural next step; those trophies have no use yet.
+2. Bows, whips, gauntlets, maces and short swords have no forged weapon.
+
+---
 ---
 
 ### Session Log — 2026-12-23 (Claude: review of the modern city work, and the bicycle's model)

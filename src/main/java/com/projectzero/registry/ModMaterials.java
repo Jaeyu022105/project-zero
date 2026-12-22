@@ -134,6 +134,11 @@ public final class ModMaterials {
     public static final RegistryObject<Item> CHAIN_MANE_LINK = material("chain_mane_link", "tooltip.projectzero.source.thricemaw");
     public static final RegistryObject<Item> THREE_FANG = material("three_fang", "tooltip.projectzero.source.thricemaw");
 
+    // Weapon parts for the monster-forged weapons (§18a). Icons: tools/textures/kit_items.py.
+    public static final RegistryObject<Item> HOBGOBLIN_SPEARHEAD = material("hobgoblin_spearhead", "tooltip.projectzero.source.hobgoblin_spearman");
+    public static final RegistryObject<Item> SWORN_BLADE_SHARD = material("sworn_blade_shard", "tooltip.projectzero.source.vowless_sworn");
+    public static final RegistryObject<Item> DUSK_EDGE = material("dusk_edge", "tooltip.projectzero.source.dusk_blade");
+
     public static final RegistryObject<Item> MONSTER_CRYSTAL_E = crystal("monster_crystal_e", Rarity.COMMON, false);
     public static final RegistryObject<Item> MONSTER_CRYSTAL_D = crystal("monster_crystal_d", Rarity.UNCOMMON, false);
     public static final RegistryObject<Item> MONSTER_CRYSTAL_C = crystal("monster_crystal_c", Rarity.UNCOMMON, false);
