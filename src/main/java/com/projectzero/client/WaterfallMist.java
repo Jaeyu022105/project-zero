@@ -20,7 +20,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
- * Spray at the foot of every waterfall (DESIGN-DOCUMENT §32g and §34): white mist rolls out low over the pool and drops
+ * Spray at the foot of every waterfall (DESIGN-DOCUMENT §32g and §35): white mist rolls out low over the pool and drops
  * splash where the water lands. A taller fall throws more. Works on any fall, ours or vanilla's.
  *
  * <p>Client only. A few random columns near you are checked each tick, and the feet found are remembered until

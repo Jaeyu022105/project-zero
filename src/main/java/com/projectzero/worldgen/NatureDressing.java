@@ -19,7 +19,7 @@ import java.util.Collection;
 import java.util.List;
 
 /**
- * The finishing layers every natural rock and log gets (DESIGN-DOCUMENT §34, owner clip 2026-12-22: one jungle gorge
+ * The finishing layers every natural rock and log gets (DESIGN-DOCUMENT §35, owner clip 2026-12-22: one jungle gorge
  * built up a layer at a time). Rock is mottled in patches instead of being one block; moss lies on the parts that
  * face up; vines hang down the sides in strands; plants gather at the foot, spaced so none crowd each other.
  *

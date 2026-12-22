@@ -2138,7 +2138,7 @@ Lore: before the Gates, an empire tried to make Hunters unnecessary. It built go
 - Owner 2026-12-21 ("whatever enriches the mod"): folded into the story as **the Wardwright Dominion**, §24c.
 
 ### 32g. Small things
-- **Waterfall mist** *(built 2026-12-22, §34)* at the foot of tall falls (clip 4): a soft white particle puff where falling water meets a pool. Cheap, client only.
+- **Waterfall mist** *(built 2026-12-22, §35)* at the foot of tall falls (clip 4): a soft white particle puff where falling water meets a pool. Cheap, client only.
 - **Saddle banner** (clip 9): a cloth strip on the wyvern saddle, driven by `SpringChain`.
 
 ### 32h. Building skill
@@ -2150,7 +2150,7 @@ The method the clips teach (break a reference into shapes, sketch in wool, build
 3. **The Hailwing (32d)**: Gemini entity code (same prompt, part 2), then Claude's 4-wing model and animation.
 4. **Hollowpine Manor (32e)** with the next landmark batch.
 5. **The Unfinished Spire (32f)** after the owner confirms the lore.
-6. The saddle banner (waterfall mist is done, §34) whenever a related thread is open.
+6. The saddle banner (waterfall mist is done, §35) whenever a related thread is open.
 
 Owner 2026-12-21: "ill go with the recommended whatever enriches the mod", so this order stands and the lore is in the story.
 
@@ -2335,23 +2335,23 @@ Big builds go to Gemini as prompts; Claude does the 3D models, textures and anim
 - Vastfin → Vastwing keeps its 90-block wingspan.
 - Hookwing becomes a tameable flying mount later, after the wyrm riding work.
 
-## 34. Finish in layers: nature dressing, worn buildings and the gorge (owner reference 2026-12-22) **[Built 2026-12-22, compiled and checked on a headless server; not yet seen in a game client]**
+## 35. Finish in layers: nature dressing, worn buildings and the gorge (owner reference 2026-12-22) **[Built 2026-12-22, compiled and checked on a headless server; not yet seen in a game client]**
 
 Owner: "learn from this in styling our builds and nature", with the jungle gorge clip (§32a row 4). The clip starts as a plain gorge and gets one detail at a time until it looks real. The lesson is the order, not the gorge: **base shape, mottled material, moss on top faces, things hanging from edges, plants with space between them, wear where people touch, then mist and light.** Terrain shape and biomes are unchanged; every layer reads the biome it stands in.
 
-### 34a. Nature
+### 35a. Nature
 - `NatureDressing` is the shared finish for rocks and logs. It has four climates: *lush* (moss, vines, ferns), *temperate* (moss patches, grass, fern), *dry* (bare, cracked, dead bush) and *cold* (little moss, snow kept). Patches come from position noise, so a tone runs across a chunk border.
 - Boulders: mixed stone tones, one to three broken chips beside the big one, moss on top, plants at the foot. Fallen logs: moss on the upper side, plants along it. Karst towers: patchy tones and bushes on ledges.
 - `layered_patch` (undergrowth, fern carpet): a few tall plants with small ones around them and a minimum distance between tall ones. Undergrowth now also grows under trees; before, the heightmap put it on the canopy.
 - `WaterfallMist` (client, option `waterfallMist`): white puffs and splashes where a fall of 4 blocks or more lands.
 
-### 34b. Buildings
+### 35b. Buildings
 - `BuildWear` runs at the end of every older-style town building: mossy or cracked stone low on the walls, boards in two tones, some ivy, a few plants at the foot. Never at a door. Savanna towns get dried mud and no moss; taiga towns get no ivy. Modern city blocks stay clean.
 - The town vegetation guard keeps ivy that hangs on a built wall.
 - `rope_rail`: a rope handrail with alternating stakes, craftable, used on the gorge bridge.
 
-### 34c. Fernfall Gorge (landmark)
+### 35c. Fernfall Gorge (landmark)
 A stream gorge with a sagging plank bridge on rope rails, a cave behind it with a chest, a waterfall and a boulder way down. Jungle, broadleaf and conifer versions share the shape and use their own trees and plants. Not in Sky Pillars, where the stone towers bury it.
 
-### 34d. Landmarks are kept clear
+### 35d. Landmarks are kept clear
 `TownZones.touchesTown` also answers yes on a landmark, so lakes, boulders, giant trees, nests and gates no longer build on one. A lake had settled on the gorge bridge in a test world; the older landmarks had the same risk.

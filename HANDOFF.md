@@ -7612,7 +7612,7 @@ Owner 2026-12-22, with a shot of a Bracken Doe: "why are our horns always go tow
 ### Session Log — 2026-12-22 (Claude: finish in layers, nature and buildings)
 
 **Context & Direction Check**
-- Owner: "learn from this in styling our builds and nature" (jungle gorge clip). Standing rule: change a few details only, terrain not at all, adapt to our biomes. Plan and rules: DESIGN §34.
+- Owner: "learn from this in styling our builds and nature" (jungle gorge clip). Standing rule: change a few details only, terrain not at all, adapt to our biomes. Plan and rules: DESIGN §35.
 
 **Changes Made**
 - New: `worldgen/NatureDressing`, `worldgen/LayeredPatchFeature`, `client/WaterfallMist`, `nature/RopeRailBlock`, `worldgen/civ/building/BuildWear`, landmark `fernfall_gorge_{jungle,broadleaf,conifer}`, tools `textures/rope_rail.py` and `worldgen/world_preview.py`.

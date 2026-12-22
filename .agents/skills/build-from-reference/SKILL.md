@@ -27,7 +27,7 @@ A tracery window is a pointed arch, two or three lancets, and a circle above; a 
 - Paths reach every door; bridges have piers and railings (see settlements memory and §16).
 - Add life: a lit window, smoke, a fence gap, a graveyard, a cart.
 
-## 5. Finish in layers (gorge clip, 2026-12-22, DESIGN §34)
+## 5. Finish in layers (gorge clip, 2026-12-22, DESIGN §35)
 Add one layer at a time over the whole build and look at it after each:
 1. Mottle the main material with 2 or 3 near tones in patches, never random single blocks.
 2. Moss on top faces and in damp corners.

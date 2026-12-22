@@ -18,7 +18,7 @@ import java.util.HashMap;
 import java.util.Map;
 
 /**
- * Age on the older-style buildings (DESIGN-DOCUMENT §34): boards that don't all match, stone that is mossy near damp
+ * Age on the older-style buildings (DESIGN-DOCUMENT §35): boards that don't all match, stone that is mossy near damp
  * ground and cracked higher up, ivy on a few walls and plants along the foot of them. Runs last, over the finished
  * recipe, and changes only the look: every swap is a full block for a full block of the same material.
  *

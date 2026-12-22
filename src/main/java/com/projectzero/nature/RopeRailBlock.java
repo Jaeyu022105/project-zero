@@ -19,7 +19,7 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
- * A rope handrail (DESIGN-DOCUMENT §34). A {@code post} block is a worn stake with the rope lashed to its head and
+ * A rope handrail (DESIGN-DOCUMENT §35). A {@code post} block is a worn stake with the rope lashed to its head and
  * drooping to both sides; the block between two posts is the low middle of the rope. Placed in a row it alternates
  * by itself: post, span, post. It stops you from walking off like a fence does.
  */

@@ -16,7 +16,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * A patch of undergrowth in two layers (DESIGN-DOCUMENT §34): a few tall plants toward the middle, never closer
+ * A patch of undergrowth in two layers (DESIGN-DOCUMENT §35): a few tall plants toward the middle, never closer
  * together than {@code spacing}, then small ones filling in around them and thinning out to a loose edge. Replaces
  * vanilla's random patch, which scatters every plant alike and leaves clumps next to bald spots.
  */
