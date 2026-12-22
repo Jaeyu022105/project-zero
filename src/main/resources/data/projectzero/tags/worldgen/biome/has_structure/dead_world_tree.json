@@ -1,6 +1,7 @@
 {
   "replace": false,
   "values": [
-    "projectzero:mana_wastes"
+    "projectzero:mana_wastes",
+    "projectzero:bloodmoon_steppe"
   ]
 }

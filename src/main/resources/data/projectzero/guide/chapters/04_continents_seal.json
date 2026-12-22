@@ -47,7 +47,11 @@
     {
       "id": "nithrak",
       "criterion": {
-        "type": "PLANNED"
+        "type": "KILL_ANY",
+        "entities": [
+          "projectzero:nithrak"
+        ],
+        "count": 1
       },
       "reward": {}
     },

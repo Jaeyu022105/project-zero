@@ -405,7 +405,7 @@ public class TrimawEntity extends Monster implements EnemyAttackMob, BossHitPart
 
         if (BossArenaLockService.getOpenArena(this.getUUID()) == null) {
             BossArenaLockService.registerOpenArena(this, Vec3.atBottomCenterOf(home), TrimawRules.ARENA_RADIUS,
-                    ArenaRules.OPEN_ARENA_RESET_GRACE_TICKS);
+                    ArenaRules.OPEN_ARENA_RESET_GRACE_TICKS).headroom = TrimawRules.ARENA_HEADROOM;
         }
         BossArenaLockService.tickOpenArena(level, this, () -> resetLairFight(home));
 

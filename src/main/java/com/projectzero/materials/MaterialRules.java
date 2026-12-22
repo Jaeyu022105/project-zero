@@ -75,6 +75,7 @@ public final class MaterialRules {
     private static final List<PartDrop> RUINHORN_DROPS = List.of(new PartDrop(ModMaterials.RUINHORN_HORN, 0.9F));
     private static final List<PartDrop> VARGHAST_DROPS = List.of(new PartDrop(ModMaterials.VARGHAST_FANG, 1.0F));
     private static final List<PartDrop> TRIMAW_DROPS = List.of(new PartDrop(ModMaterials.TRIMAW_COLLAR, 1.0F));
+    private static final List<PartDrop> NITHRAK_DROPS = List.of(new PartDrop(ModMaterials.NITHRAK_SCALE, 1.0F));
     private static final List<PartDrop> RAINMANE_DROPS = List.of(new PartDrop(ModMaterials.SKY_RIVER_PEARL, 1.0F));
     private static final List<PartDrop> GOBLIN_COMMON_DROPS =
             List.of(new PartDrop(ModMaterials.GOBLIN_EAR, GOBLIN_EAR_CHANCE));
@@ -199,6 +200,7 @@ public final class MaterialRules {
                 Map.entry(ModMaterials.RUINHORN_HORN.get(), 120),
                 Map.entry(ModMaterials.VARGHAST_FANG.get(), 400),
                 Map.entry(ModMaterials.TRIMAW_COLLAR.get(), 430),
+                Map.entry(ModMaterials.NITHRAK_SCALE.get(), 450),
                 Map.entry(ModMaterials.SKY_RIVER_PEARL.get(), 420),
                 Map.entry(ModMaterials.GOBLIN_EAR.get(), 3),
                 Map.entry(ModMaterials.HEXERS_CHARM.get(), 12),
@@ -289,6 +291,7 @@ public final class MaterialRules {
         if (type == com.projectzero.registry.ModEntities.RUINHORN.get()) return RUINHORN_DROPS;
         if (type == com.projectzero.registry.ModEntities.VARGHAST.get()) return VARGHAST_DROPS;
         if (type == com.projectzero.registry.ModEntities.TRIMAW.get()) return TRIMAW_DROPS;
+        if (type == com.projectzero.registry.ModEntities.NITHRAK.get()) return NITHRAK_DROPS;
         if (type == com.projectzero.registry.ModEntities.RAINMANE.get()) return RAINMANE_DROPS;
         if (type == com.projectzero.registry.ModEntities.GOBLIN_HEXER.get()) return GOBLIN_HEXER_DROPS;
         if (type == com.projectzero.registry.ModEntities.GOBLIN_CUTTER.get()

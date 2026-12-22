@@ -69,6 +69,8 @@ public final class BossArenaLockService {
         public int resetGraceTicks;
         public boolean fightActive = false;
         public int emptyTicks = 0;
+        /** How far above the centre the arena still reaches. A lair under the ground sets it, so nobody walking overhead counts. */
+        public double headroom = Double.MAX_VALUE;
         public @Nullable ServerBossEvent bossBar;
         final Set<ChunkPos> ticketChunks = new HashSet<>();
         long lastTicketRefreshTick = -1000L;
@@ -83,7 +85,8 @@ public final class BossArenaLockService {
             this.bossBar = bossBar;
         }
 
-        public boolean containsHorizontal(Vec3 pos) {
+        public boolean contains(Vec3 pos) {
+            if (pos.y > center.y + headroom) return false;
             double dx = pos.x - center.x;
             double dz = pos.z - center.z;
             return dx * dx + dz * dz <= radius * radius;
@@ -216,7 +219,7 @@ public final class BossArenaLockService {
         // 2. Scan ALL players in the dimension (not vanilla's nearby entity-tracking range!) for boss bar & participants.
         List<ServerPlayer> insideCombatants = new ArrayList<>();
         for (ServerPlayer sp : level.players()) {
-            boolean inRadius = sp.isAlive() && !sp.isSpectator() && arena.containsHorizontal(sp.position());
+            boolean inRadius = sp.isAlive() && !sp.isSpectator() && arena.contains(sp.position());
             if (arena.bossBar != null) {
                 if (inRadius) {
                     arena.bossBar.addPlayer(sp);
@@ -262,7 +265,7 @@ public final class BossArenaLockService {
         } else {
             arena.emptyTicks = 0;
             // Drop target if current target ran outside the open arena.
-            if (boss.getTarget() instanceof ServerPlayer sp && !arena.containsHorizontal(sp.position())) {
+            if (boss.getTarget() instanceof ServerPlayer sp && !arena.contains(sp.position())) {
                 boss.setTarget(insideCombatants.get(0));
             }
         }

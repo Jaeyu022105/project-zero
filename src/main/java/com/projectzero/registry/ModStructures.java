@@ -37,6 +37,8 @@ public final class ModStructures {
             TYPES.register("scalding_gate", () -> () -> com.projectzero.worldgen.ScaldingGateStructure.CODEC);
     public static final RegistryObject<StructurePieceType> SCALDING_GATE_PIECE =
             PIECES.register("scalding_gate", () -> (StructurePieceType) com.projectzero.worldgen.ScaldingGatePiece::new);
+    public static final RegistryObject<StructurePieceType> ROOT_HOLLOW_PIECE =
+            PIECES.register("root_hollow", () -> (StructurePieceType) com.projectzero.worldgen.RootHollowPiece::new);
 
     public static final RegistryObject<StructureType<FrontierTownStructure>> FRONTIER_TOWN =
             TYPES.register("frontier_town", () -> () -> FrontierTownStructure.CODEC);

@@ -101,7 +101,7 @@ public class ScaldingGatePiece extends StructurePiece {
 
     // ---------------------------------------------------------------- noise
 
-    private static int hash(int x, int z, int salt) {
+    static int hash(int x, int z, int salt) {
         int h = x * 73428767 ^ z * 912931 ^ salt * 1664525;
         h ^= h >>> 13;
         h *= 0x5bd1e995;
@@ -109,7 +109,7 @@ public class ScaldingGatePiece extends StructurePiece {
     }
 
     /** Smooth value noise in [0, 1] with features about {@code size} blocks wide. */
-    private static double noise(double x, double z, double size, int salt) {
+    static double noise(double x, double z, double size, int salt) {
         double gx = x / size, gz = z / size;
         int ix = Mth.floor(gx), iz = Mth.floor(gz);
         double fx = gx - ix, fz = gz - iz;

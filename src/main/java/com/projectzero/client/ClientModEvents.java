@@ -164,6 +164,7 @@ public final class ClientModEvents {
         event.registerEntityRenderer(ModEntities.RUINHORN.get(), com.projectzero.client.mob.RuinhornRenderer::new);
         event.registerEntityRenderer(ModEntities.TRIMAW.get(), com.projectzero.client.mob.TrimawRenderer::new);
         event.registerEntityRenderer(ModEntities.VARGHAST.get(), com.projectzero.client.mob.VarghastRenderer::new);
+        event.registerEntityRenderer(ModEntities.NITHRAK.get(), com.projectzero.client.mob.NithrakRenderer::new);
         event.registerEntityRenderer(ModEntities.RAINMANE.get(), com.projectzero.client.mob.RainmaneRenderer::new);
         event.registerEntityRenderer(ModEntities.TRAINING_DUMMY.get(), com.projectzero.client.mob.TrainingDummyRenderer::new);
         event.registerEntityRenderer(ModEntities.YARD_MASTER.get(), com.projectzero.client.YardMasterRenderer::new);
@@ -274,6 +275,12 @@ public final class ClientModEvents {
                 com.projectzero.client.mob.TrimawModel::createBodyLayer);
         event.registerLayerDefinition(com.projectzero.client.mob.VarghastModel.LAYER,
                 com.projectzero.client.mob.VarghastModel::createBodyLayer);
+        event.registerLayerDefinition(com.projectzero.client.mob.NithrakRig.HEAD, com.projectzero.client.mob.NithrakRig::createHead);
+        event.registerLayerDefinition(com.projectzero.client.mob.NithrakRig.BODY0, com.projectzero.client.mob.NithrakRig::createBody0);
+        event.registerLayerDefinition(com.projectzero.client.mob.NithrakRig.BODY1, com.projectzero.client.mob.NithrakRig::createBody1);
+        event.registerLayerDefinition(com.projectzero.client.mob.NithrakRig.BODY2, com.projectzero.client.mob.NithrakRig::createBody2);
+        event.registerLayerDefinition(com.projectzero.client.mob.NithrakRig.CLAW, com.projectzero.client.mob.NithrakRig::createClaw);
+        event.registerLayerDefinition(com.projectzero.client.mob.NithrakRig.TAIL, com.projectzero.client.mob.NithrakRig::createTail);
         event.registerLayerDefinition(com.projectzero.client.mob.RainmaneRig.HEAD, com.projectzero.client.mob.RainmaneRig::createHead);
         event.registerLayerDefinition(com.projectzero.client.mob.RainmaneRig.BODY, com.projectzero.client.mob.RainmaneRig::createBody);
         event.registerLayerDefinition(com.projectzero.client.mob.RainmaneRig.LEG, com.projectzero.client.mob.RainmaneRig::createLeg);
