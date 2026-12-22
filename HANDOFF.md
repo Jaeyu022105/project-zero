@@ -7859,6 +7859,7 @@ Owner 2026-12-22, with a shot of a Bracken Doe: "why are our horns always go tow
 - **Trimaw:** `mobs/trimaw/` (`TrimawHead` holds each head's element, weakness and hitbox), attacks in `enemy_attacks/trimaw/`, model from `tools/mobs/trimaw.py`, `client/mob/TrimawModel|TrimawRenderer`. `setHealth` is overridden: health is the sum of the heads and a loss is taken from one head only.
 - **Scalding Gate:** `worldgen/ScaldingGateStructure|ScaldingGatePiece` (code-built, about 110 blocks long). Features stay off it through `TownZones.touchesTown`. `GeyserSteam` now also steams underground.
 - Guide: Varghast and Trimaw entries count their kills. Drop `trimaw_collar` in `tools/textures/boss_parts.py`.
+- **Server freeze fixed** in `CorruptionService`: corruption changed blocks beside chunks that were still generating, so the whole server waited (44.8 seconds once, enough to disconnect the player). `isLoaded` is true for a chunk that is only scheduled; use `getChunkSource().getChunkNow(..) != null`, for the neighbours too when setting blocks.
 
 **Verification Executed**
 - `compileJava` passes. Real server, seed 1: all three ruins generate with a ranked seal; the seal is reachable on foot in all three templates.

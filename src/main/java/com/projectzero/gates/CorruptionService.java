@@ -217,7 +217,7 @@ public final class CorruptionService {
             int x = zone.anchor.getX() + dx;
             int z = zone.anchor.getZ() + dz;
             mpos.set(x, zone.anchor.getY(), z);
-            if (!level.isLoaded(mpos)) continue;
+            if (!isReady(level, mpos)) continue;
 
             int y;
             if (zone.sealedZone) {
@@ -273,10 +273,23 @@ public final class CorruptionService {
         return true;
     }
 
+    /**
+     * Whether the blocks around {@code pos} can be read and changed right now. {@code isLoaded} already says yes
+     * for a chunk that is only scheduled, and touching that one holds the whole server until its terrain is made.
+     * Changing a block also updates the ones beside it, so on a chunk's edge the next chunk has to be ready too.
+     */
+    private static boolean isReady(ServerLevel level, BlockPos pos) {
+        for (int cx = (pos.getX() - 2) >> 4; cx <= (pos.getX() + 2) >> 4; cx++) {
+            for (int cz = (pos.getZ() - 2) >> 4; cz <= (pos.getZ() + 2) >> 4; cz++) {
+                if (level.getChunkSource().getChunkNow(cx, cz) == null) return false;
+            }
+        }
+        return true;
+    }
+
     private static boolean isExposed(ServerLevel level, BlockPos pos) {
         for (Direction d : Direction.values()) {
             BlockPos adj = pos.relative(d);
-            if (!level.isLoaded(adj)) continue;
             BlockState st = level.getBlockState(adj);
             if (st.isAir() || !st.isSolidRender(level, adj) || !st.getFluidState().isEmpty()) {
                 return true;
@@ -333,7 +346,7 @@ public final class CorruptionService {
         int restored = 0;
         for (BlockPos pos : ordered) {
             if (restored >= maxCount) break;
-            if (!level.isLoaded(pos)) continue;
+            if (!isReady(level, pos)) continue;
 
             BlockState original = zone.originalBlocks.remove(pos);
             if (original == null) continue;
