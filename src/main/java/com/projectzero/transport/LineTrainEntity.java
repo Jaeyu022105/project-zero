@@ -235,8 +235,11 @@ public class LineTrainEntity extends Entity {
             return;
         }
         StationTemplate.Seat s = c.seats.get(Math.floorMod(seatIndexOf(passenger), c.seats.size()));
-        // the client draws a rider one tick behind where it puts them, so put them a tick ahead (see TrainEntity)
-        double head = level().isClientSide() ? distNow + (distNow - distPrev) : entityData.get(DIST);
+        // The client draws a rider between where this put them last tick and this tick, and LineTrainRenderer draws
+        // the train between distPrev and distNow the same way, so the seat goes at distNow. (TrainEntity puts its
+        // riders a tick ahead because its renderer runs ahead on the clock; copying that here sat riders a tick's
+        // run ahead of their seat, into the table, owner playtest 2026-12-21.)
+        double head = level().isClientSide() ? distNow : entityData.get(DIST);
         double[] w = place(p, head, s.x(), s.y(), s.z());
         Vec3 att = passenger.getVehicleAttachmentPoint(this);
         move.accept(passenger, w[0] - att.x, w[1] + 0.43 - att.y, w[2] - att.z);
@@ -331,7 +334,7 @@ public class LineTrainEntity extends Entity {
             if (now >= boardAt && (level.isPositionEntityTicking(BlockPos.containing(start)) || now >= boardAt + 200)) {
                 board(level);
                 boarded = true;
-                speed = CRUISE * 0.5;
+                speed = 0.0;   // pull away from rest (it used to jump straight to half speed)
             }
             setPos(start.x, start.y + 1, start.z);
             return;

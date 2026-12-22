@@ -7482,3 +7482,20 @@ Owner playtest 2026-12-21: world creation took very long; the station sat in a c
 - **Cause:** Minecraft holds an item square to the forearm (arm down = blade forward). The rapier set (and the sword lunge) was solved for "blade forward", so every thrust kept the fist at the hip with the point aimed straight ahead. From the F5 camera the blade sat end-on behind the body, and the raised off hand was the only thing moving, so it read as attacking with an empty hand. The item model itself was fine.
 - **Fix:** a main-hand wrist cock. `PlayerPoses.wrists(...)` / `sampleWrist` (per key, radians) and `AnimatedPlayerModel.translateToHand` tips the held item toward the forearm about the fist, so a locked-out arm carries the blade on in line. `tools/anim/souls_poses.py` `K(..., wrist=)` + `java_wrists`, previews draw it. All five rapier moves rebuilt in `tools/anim/weapon_poses.py`: the sword arm leads (en garde half-extended, thrusts locked out at shoulder height, wrist 1.4); first-person thrust keys tip the blade toward the crosshair (fp pitch about -50). `SWORD_LUNGE` thrust keys got the same treatment. Spear (two hands at the hip) and the low dagger stab are left as they were on purpose.
 - **Check in game:** F5 with an iron rapier: lunge, double touch, flick, rising thrust (heavy), fleche (charged); the blade should run on from the extended arm. Also the longsword's lunge.
+
+---
+
+### Session Log — 2026-12-22 (Claude: line train seat and pull-away)
+
+**Context & Direction Check**
+Owner 2026-12-21: at the start of the ride the seated player moved faster than the train and sank into the table.
+
+**Changes Made**
+- `transport/LineTrainEntity.positionRider`: the client seat goes at `distNow` (LineTrainRenderer draws the train between `distPrev` and `distNow`, the same lerp the client uses for the rider). It was `distNow + (distNow - distPrev)`, copied from `TrainEntity`, whose renderer runs a tick ahead on the clock; here it sat riders one tick's run (up to 0.9 blocks) ahead of their seat.
+- The line train pulls away from rest (speed 0, ACCEL 0.012 a tick, about 4 s to cruise) instead of jumping to half speed on boarding.
+
+**Verification Executed**
+- `gradlew compileJava` passes. Not seen in a client.
+
+**Remaining Recommendations**
+- Station ends: the owner finds the tunnel hill odd where it is the only hill around. Tracks carrying on as the real line clash with the network design (lines start at portals on the town edge, inside a town the line is underground), so that needs the owner's call first.
