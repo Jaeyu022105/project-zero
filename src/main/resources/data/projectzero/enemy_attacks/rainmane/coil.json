@@ -4,7 +4,7 @@
   "signal": 8,
   "strike": 96,
   "end_pose": 10,
-  "recover": 56,
+  "recover": 96,
   "reach": 4.0,
   "arc": 140,
   "damage": 0.4,

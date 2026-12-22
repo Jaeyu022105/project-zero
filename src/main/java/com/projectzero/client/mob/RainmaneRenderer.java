@@ -41,7 +41,8 @@ public class RainmaneRenderer extends EntityRenderer<RainmaneEntity> {
     private final ModelPart[][][] mane = new ModelPart[2][RainmaneRig.MANE_ROWS][5];
     private final ModelPart[] maneTop = new ModelPart[RainmaneRig.MANE_ROWS];
     private final ModelPart[] brows = new ModelPart[2], ears = new ModelPart[2], jawLocks = new ModelPart[2];
-    private final ModelPart bodyRoot, fin, legRoot, tailRoot, pearlRoot;
+    private final ModelPart bodyRoot, fin, legRoot, tailRoot, pearlRoot, pearl;
+    private final ModelPart[] pearlFlames = new ModelPart[4];
     private final ModelPart[] plume = new ModelPart[RainmaneRig.PLUME_LINKS];
     private final Leg[] legs = new Leg[2];
 
@@ -91,6 +92,8 @@ public class RainmaneRenderer extends EntityRenderer<RainmaneEntity> {
         ModelPart p = tailRoot.getChild("tip");
         for (int k = 0; k < plume.length; k++) plume[k] = p = p.getChild("plume" + k);
         pearlRoot = ctx.bakeLayer(RainmaneRig.PEARL);
+        pearl = pearlRoot.getChild("pearl");
+        for (int k = 0; k < pearlFlames.length; k++) pearlFlames[k] = pearlRoot.getChild("flame" + k);
     }
 
     @Override
@@ -160,11 +163,14 @@ public class RainmaneRenderer extends EntityRenderer<RainmaneEntity> {
             Vec3 headUp = upright(nose, new Vec3(0, 1, 0), 1.0);
             Vec3 pearlAt = headAt.add(nose.scale(1.6)).subtract(headUp.scale(3.1 + 0.18 * Mth.sin(age * 0.09F)));
             float pulse = 1F + 0.10F * Mth.sin(age * 0.14F) + 0.45F * e.jawOpen(partial);
-            Quaternionf spin = new Quaternionf().rotationY(age * 0.06F).rotateX(age * 0.031F);
-            pose.pushPose();
-            pose.translate(pearlAt.x - origin.x, pearlAt.y - origin.y, pearlAt.z - origin.z);
-            pose.mulPose(spin);
-            pose.scale(SCALE * 0.8F * pulse, SCALE * 0.8F * pulse, SCALE * 0.8F * pulse);
+            pearl.resetPose();
+            pearl.zRot = age * 0.05F;
+            for (int k = 0; k < pearlFlames.length; k++) {
+                pearlFlames[k].resetPose();
+                pearlFlames[k].xRot += 0.16F * Mth.sin(age * 0.31F + k * 1.9F);
+                pearlFlames[k].zScale = 1F + 0.22F * Mth.sin(age * 0.23F + k * 1.3F);
+            }
+            place(pose, pearlAt.subtract(origin), nose, headUp, 0.8F * pulse, 0.8F * pulse);
             pearlRoot.render(pose, skin, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
             VertexConsumer glow = buffers.getBuffer(RenderType.eyes(GLOW));
             pearlRoot.render(pose, glow, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
@@ -249,10 +255,10 @@ public class RainmaneRenderer extends EntityRenderer<RainmaneEntity> {
             for (int k = 0; k < whiskers[s].length; k++) {
                 ModelPart w = whiskers[s][k];
                 w.resetPose();
-                float grow = 0.35F + k * 0.12F;
-                w.yRot += rad(e.swayYaw(k + 2, partial)) * 0.28F + 0.13F * grow * Mth.sin(age * 0.12F - k * 0.75F) * sgn
-                        - sgn * fast * (k == 0 ? 0.45F : 0.02F);
-                w.xRot += rad(e.swayPitch(k + 2, partial)) * -0.28F + 0.15F * grow * Mth.sin(age * 0.10F - k * 0.7F + s * 1.1F);
+                float grow = 0.45F + k * 0.09F;
+                w.yRot += rad(e.swayYaw(k + 2, partial)) * 0.18F + 0.15F * grow * Mth.sin(age * 0.12F - k * 0.75F) * sgn
+                        - sgn * fast * (k == 0 ? 0.40F : 0.012F);
+                w.xRot += rad(e.swayPitch(k + 2, partial)) * -0.18F + 0.17F * grow * Mth.sin(age * 0.10F - k * 0.7F + s * 1.1F);
             }
             for (int r = 0; r < mane[s].length; r++) {
                 for (int k = 0; k < 5; k++) {

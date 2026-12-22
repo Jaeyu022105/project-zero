@@ -56,8 +56,11 @@ public final class RainmaneRules {
     public static final double RAKE_SPEED = 1.35;
     public static final double RAKE_HEIGHT = 4.9;
     public static final double RAKE_RADIUS = 2.4;
-    public static final double LASH_REACH = 17.0;
-    public static final double LASH_LIFT = 12.0;
+    /** How near the head must be for the arched body to bring its tail down on the target. */
+    public static final double LASH_REACH = 28.0;
+    /** The last link that stays on the flown path in a lash; everything behind it arches over. */
+    public static final int LASH_ANCHOR = 11;
+    public static final double LASH_LIFT = 11.0;
     public static final double LASH_RADIUS = 2.6;
     public static final double BREATH_RADIUS = 1.7;
     public static final double BREATH_BEFORE = 8.0;

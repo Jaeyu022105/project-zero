@@ -29,7 +29,7 @@ JAVA = ROOT / "src/main/java/com/projectzero/client/mob/RainmaneRig.java"
 TEX = ROOT / "src/main/resources/assets/projectzero/textures"
 W, H = 1024, 512
 
-WHISKER_LINKS = 7
+WHISKER_LINKS = 11
 PLUME_LINKS = 5
 MANE_ROWS = 3
 
@@ -149,9 +149,10 @@ def build_head():
         parent, piv, rot = h, (s * 6.0, -0.6, -31.5), (0.05, s * 1.05, 0)
         for k in range(WHISKER_LINKS):
             w = parent.add(Part(f"{nm}_whisker{k}", piv, rot))
-            r = 0.95 - 0.10 * k
-            w.box("gold", -r, -r, -0.6, 2 * r, 2 * r, 8.2, m)
-            parent, piv, rot = w, (0, 0, 7.4), (0.03, s * (-0.16 if k < 3 else 0.05), 0)
+            r = 0.80 - 0.058 * k
+            w.box("gold", -r, -r, -0.4, 2 * r, 2 * r, 5.9, m)
+            # an S: out and back past the cheek, dipping, then lifting to a curled tip
+            parent, piv, rot = w, (0, 0, 5.2), (-0.10 if k < 4 else 0.13, s * (-0.17 if k < 4 else 0.06), 0)
         # mane: rows of locks swept back from the cheeks, up over the nape
         for row in range(MANE_ROWS):
             for k in range(5):
@@ -257,13 +258,14 @@ def build_tail():
 def build_pearl():
     root = Part("root")
     p = root.add(Part("pearl"))
-    p.box("pearl", -3.4, -3.4, -3.4, 6.8, 6.8, 6.8)
-    p.box("pearl", -4.4, -2.4, -2.4, 8.8, 4.8, 4.8)
-    p.box("pearl", -2.4, -4.4, -2.4, 4.8, 8.8, 4.8)
-    p.box("pearl", -2.4, -2.4, -4.4, 4.8, 4.8, 8.8)
-    for k in range(3):
-        f = root.add(Part(f"flame{k}", (0, 0, 0), (0, 0, k * 2 * math.pi / 3)))
-        f.box("pearlfire", -0.03, -9.5, -4, 0.06, 7, 14)
+    # a sphere in steps: each slab a touch smaller than the one it sits on
+    for a, b in ((4.8, 2.0), (4.4, 3.0), (3.7, 3.7)):
+        for w, h, d in {(a, b, b), (b, a, b), (b, b, a), (a, b, b)} if a != b else {(a, a, a)}:
+            p.box("pearl", -w, -h, -d, 2 * w, 2 * h, 2 * d)
+    # flame licks swept back off it, joined at the root
+    for k in range(4):
+        f = root.add(Part(f"flame{k}", (0, 0, 0), (0.34, 0, k * math.pi / 2 + 0.4)))
+        f.box("pearlfire", -0.03, -5.4, 1.5, 0.06, 5.4, 12)
     return root
 
 
@@ -365,7 +367,7 @@ def paint(roots, seed=11):
                         elif mat == "pearlfire":
                             alpha = np.abs(k + 0.18 * np.sin(t * 6)) < 0.42 * (1 - t) ** 0.8
                             c = lerp(hi, lo, t)
-                            gl = c * 0.8
+                            gl = c * 0.35
                         else:
                             wav = 0.10 * np.sin(t * 5.2 + phase) * t
                             half = 0.5 * np.clip(1.05 - t, 0, 1) ** (0.62 if mat != "plume" else 0.45)
@@ -420,7 +422,7 @@ def paint(roots, seed=11):
                         gl = np.where(pupil[..., None], 0, c)
                     elif mat == "pearl":
                         c = lerp(hi, lo, v * 0.7 + nz * 0.3)
-                        gl = c * 0.75
+                        gl = c * 0.22
                     elif mat == "mouth":
                         c = lerp(base, lo, nz)
                     if solid:

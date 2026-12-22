@@ -102,6 +102,8 @@ public class RainmaneEntity extends Monster implements EnemyAttackMob, BossHitPa
     private final Vec3[] bodyOld = new Vec3[RainmaneRules.LINKS + 1];
     private float tailWeight = 0F;
     private Vec3 tailGoal = Vec3.ZERO;
+    private final Vec3[] lash = new Vec3[25];
+    private final double[] lashLength = new double[25];
 
     // ---- secondary motion read by the renderer: hair, whiskers and legs trail behind turns and climbs
     private final SpringChain.Links swayYaw = new SpringChain.Links(9, 0.40F, 0.42F, 55F);
@@ -298,9 +300,9 @@ public class RainmaneEntity extends Monster implements EnemyAttackMob, BossHitPa
             double up = Math.sin(age * 0.13 - i * 0.38) * amp;
             double side = Math.sin(age * 0.09 - i * 0.27 + 1.3) * amp * 0.7;
             Vec3 want = raw.add(-dir.z / h * side, up, dir.x / h * side);
-            if (tailWeight > 0F && along > 0.45F) {
-                float w = (along - 0.45F) / 0.55F;
-                want = want.lerp(tailGoal, tailWeight * w * w * (3 - 2 * w));
+            if (tailWeight > 0F && i > RainmaneRules.LASH_ANCHOR) {
+                if (i == RainmaneRules.LASH_ANCHOR + 1) bendLash(ahead);
+                want = want.lerp(lashAt(linkDistance[i] - linkDistance[RainmaneRules.LASH_ANCHOR]), tailWeight * tailWeight * (3 - 2 * tailWeight));
             }
             // keep every link its own distance from the one ahead, whatever pulled on it
             double gap = i == 0 ? linkDistance[0] : linkDistance[i] - linkDistance[i - 1];
@@ -317,6 +319,39 @@ public class RainmaneEntity extends Monster implements EnemyAttackMob, BossHitPa
             parts[i].place(c.x, c.y - parts[i].getBbHeight() * 0.5, c.z);
             if (fresh) parts[i].snapOld();
         }
+    }
+
+    /**
+     * Bends the arch the body makes for the lash: up from the shoulders, over, and down to where the tip should be.
+     * The arch rises just as high as it takes to use up all of the body behind the shoulders.
+     */
+    private void bendLash(Vec3 from) {
+        double length = linkDistance[RainmaneRules.LINKS] - linkDistance[RainmaneRules.LASH_ANCHOR];
+        double low = 0, high = 60;
+        for (int n = 0; n < 9; n++) {
+            double rise = (low + high) * 0.5;
+            Vec3 a = from.add(0, rise, 0), b = tailGoal.add(0, rise, 0);
+            Vec3 last = from;
+            double sum = 0;
+            lashLength[0] = 0;
+            lash[0] = from;
+            for (int k = 1; k < lash.length; k++) {
+                double t = k / (double) (lash.length - 1), u = 1 - t;
+                Vec3 at = from.scale(u * u * u).add(a.scale(3 * u * u * t)).add(b.scale(3 * u * t * t)).add(tailGoal.scale(t * t * t));
+                sum += at.distanceTo(last);
+                lash[k] = last = at;
+                lashLength[k] = sum;
+            }
+            if (sum > length) high = rise; else low = rise;
+        }
+    }
+
+    /** The point {@code along} blocks down the arch from the shoulders. */
+    private Vec3 lashAt(double along) {
+        int k = 1;
+        while (k < lash.length - 1 && lashLength[k] < along) k++;
+        double span = Math.max(1.0E-4, lashLength[k] - lashLength[k - 1]);
+        return lash[k - 1].lerp(lash[k], Mth.clamp((along - lashLength[k - 1]) / span, 0, 1));
     }
 
     /** The tail lash: rises over the target through the wind-up, holds, comes down in the strike, then eases home. */
@@ -340,7 +375,7 @@ public class RainmaneEntity extends Monster implements EnemyAttackMob, BossHitPa
                 default -> goal = 0F;
             }
         }
-        tailWeight = goal > tailWeight ? Math.min(goal, tailWeight + 0.07F) : Math.max(goal, tailWeight - 0.035F);
+        tailWeight = goal > tailWeight ? Math.min(goal, tailWeight + 0.05F) : Math.max(goal, tailWeight - 0.035F);
     }
 
     /** Springs, jaw and claws, ticked on the client for the renderer. */
@@ -873,11 +908,7 @@ public class RainmaneEntity extends Monster implements EnemyAttackMob, BossHitPa
 
     @Override
     public boolean canPickAttack(EnemyAttack attack, LivingEntity target) {
-        if ("tail_lash".equals(attack.id())) {
-            Vec3 tail = body[RainmaneRules.LINKS];
-            return tail != null && tail.distanceTo(target.position()) < RainmaneRules.LASH_REACH;
-        }
-        return true;
+        return !"tail_lash".equals(attack.id()) || this.distanceTo(target) < RainmaneRules.LASH_REACH;
     }
 
     /** Every strike here follows the drawn body ({@link #land}), so the framework's own cone never hits. */
