@@ -413,9 +413,9 @@ def spirit_hound():
     """A lean wolf-shaped spirit of pale blue haze with a glowing ridge and tail. Form 2 (Hearth Hound) gets ember
     patches and a smouldering collar; form 3 (Pyre Hound) a full fire mane and fire tail tip."""
     root, body = quad(6, 6, 14, 9, 2.2, "spirit_fur", "spirit_fur", "spirit_fur")
-    neck = body.add(Part("neck", (0, -5, -6), (-0.6, 0, 0)))
+    neck = body.add(Part("neck", (0, -5, -6), (0.6, 0, 0)))
     neck.box("spirit_fur", -2.2, -4, -2, 4.4, 5, 4)
-    head = neck.add(Part("head", (0, -4, -0.5), (0.6, 0, 0)))
+    head = neck.add(Part("head", (0, -4, -0.5), (-0.6, 0, 0)))
     head.box("spirit_fur", -3, -5, -4, 6, 5, 5)
     head.box("spirit_fur", -1.6, -3, -8, 3.2, 2.6, 4)
     head.box("spirit_glow", -2.4, -4, -4.1, 1.2, 0.8, 0.2)
@@ -600,9 +600,9 @@ def burrwool():
     fleece.box("wool", -5.5, -9.5, -7, 11, 8, 14)
     for (x, y, z) in ((3, -9.8, -3), (-2, -9.8, 2), (5.6, -6, 1), (-5.8, -5, -4), (0, -9.8, 5)):
         fleece.box("burr", x - 0.6, y, z - 0.6, 1.2, 1.2, 1.2)
-    neck = body.add(Part("neck", (0, -6, -6), (-0.4, 0, 0)))
+    neck = body.add(Part("neck", (0, -6, -6), (0.4, 0, 0)))
     neck.box("wool", -2.5, -4, -2, 5, 5, 4)
-    head = neck.add(Part("head", (0, -4, -1), (0.4, 0, 0)))
+    head = neck.add(Part("head", (0, -4, -1), (-0.4, 0, 0)))
     head.box("goat_face", -2, -4.5, -5, 4, 5, 5)
     eyes(head, 2.05, -3.4, -4)
     head.box("goat_face", -1, -1, -6, 2, 1.6, 1.6)                   # beard
@@ -670,10 +670,10 @@ def granary_nibbler():
 def packstrider():
     """A tall, long-legged pack beast with a shaggy neck, a bell on a rope collar and saddlebags."""
     root, body = quad(8, 8, 14, 16, 2.4, "strider_hide", "strider_hide", "hoof")
-    neck = body.add(Part("neck", (0, -6, -6), (-0.9, 0, 0)))
+    neck = body.add(Part("neck", (0, -6, -6), (0.9, 0, 0)))
     neck.box("strider_hide", -2, -10, -2, 4, 11, 4)
     neck.box("rope", -2.4, -2, -2.4, 4.8, 1, 4.8)
-    head = neck.add(Part("head", (0, -10, 0), (0.9, 0, 0)))
+    head = neck.add(Part("head", (0, -10, 0), (-0.9, 0, 0)))
     head.box("strider_hide", -2, -3, -6, 4, 4, 7)
     eyes(head, 2.05, -2.4, -3)
     for side, s in (("l", 1), ("r", -1)):
@@ -695,9 +695,9 @@ def bracken_doe():
     root, body = quad(6, 6, 12, 11, 1.8, "doe_fur", "doe_fur", "hoof")
     body.box("doe_spots", -3.05, -5.5, -4, 0.1, 2, 6)
     body.box("doe_spots", 2.95, -5.5, -4, 0.1, 2, 6, True)
-    neck = body.add(Part("neck", (0, -5, -5), (-0.7, 0, 0)))
+    neck = body.add(Part("neck", (0, -5, -5), (0.7, 0, 0)))
     neck.box("doe_fur", -1.6, -7, -1.6, 3.2, 8, 3.2)
-    head = neck.add(Part("head", (0, -7, 0), (0.7, 0, 0)))
+    head = neck.add(Part("head", (0, -7, 0), (-0.7, 0, 0)))
     head.box("doe_fur", -2, -3, -5, 4, 3.5, 6)
     eyes(head, 2.05, -2.4, -2.5)
     for side, s in (("l", 1), ("r", -1)):
@@ -751,9 +751,9 @@ def glowshell_snail():
 
 def stiltwader():
     root, body = bird(5, 5, 9, 14, "wader_white", "wader_white", "wader_leg")
-    neck = body.add(Part("neck", (0, -4.5, -4), (-0.4, 0, 0)))
+    neck = body.add(Part("neck", (0, -4.5, -4), (0.4, 0, 0)))
     neck.box("wader_white", -1, -8, -1, 2, 9, 2)
-    head = neck.add(Part("head", (0, -8, 0), (0.4, 0, 0)))
+    head = neck.add(Part("head", (0, -8, 0), (-0.4, 0, 0)))
     head.box("wader_white", -1.4, -2.4, -2, 2.8, 2.6, 3)
     head.box("wader_black", -1.45, -2.6, -0.8, 2.9, 0.8, 2)
     head.box("wader_leg", -0.4, -1.4, -6.5, 0.8, 0.8, 4.5)
@@ -894,9 +894,9 @@ def hushfang():
     for z in (-5, -2, 1):
         body.box("sculk_glow", -3.55, -6, z, 0.1, 4, 0.8)
         body.box("sculk_glow", 3.45, -6, z, 0.1, 4, 0.8, True)
-    neck = body.add(Part("neck", (0, -5, -7), (-0.4, 0, 0)))
+    neck = body.add(Part("neck", (0, -5, -7), (0.4, 0, 0)))
     neck.box("hush_skin", -2.2, -4, -2, 4.4, 5, 4)
-    head = neck.add(Part("head", (0, -3.5, -1), (0.4, 0, 0)))
+    head = neck.add(Part("head", (0, -3.5, -1), (-0.4, 0, 0)))
     head.box("hush_skin", -3, -4, -6, 6, 5, 7)
     head.box("tooth_crystal", -2.5, 0.6, -6, 5, 0.8, 0.6)
     jaw = head.add(Part("jaw", (0, 0.8, -1)))

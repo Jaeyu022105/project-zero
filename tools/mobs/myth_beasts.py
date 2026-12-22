@@ -104,17 +104,64 @@ W.MATS.update({
 })
 
 
+# ----------------------------------------------------------------- shared detail (owner 2026-12-22: "add more
+# details 3d"). Stick legs become shaped legs, barrels get shoulders, haunches and a belly line.
+def _part(parent, name):
+    for c in parent.children:
+        if c.name == name:
+            return c
+    raise KeyError(name)
+
+
+def mx(s, x, w):
+    """x of a box that runs outward from the centre line: as given on the left (s > 0), mirrored on the right."""
+    return x if s > 0 else -x - w
+
+
+def shaped_legs(root, mat, leg, lw, joint=None, fetlock=None, paw=None, back_thick=1.0):
+    """Every quad leg_*: a thick upper leg that runs up into the body (heavier at the back), a knee or hock knob
+    halfway down, a fetlock above the foot, and optionally a paw or hoof cap."""
+    for lg in root.children:
+        if not lg.name.startswith("leg_") or len(lg.name) != 6:
+            continue
+        back, m = lg.name[4] == "b", lg.name[5] == "r"
+        t = (1.0 + 0.6 * back_thick) if back else 0.7
+        lg.box(mat, -lw / 2 - t * 0.8, -3, -lw / 2 - t * (1.1 if back else 0.6), lw + t * 1.6, leg * 0.42 + 3,
+               lw + t * (1.7 if back else 1.2), m)
+        lg.box(joint or mat, -lw / 2 - 0.3, leg * 0.5, -lw / 2 - 0.3 + (0.5 if back else -0.2), lw + 0.6, 1.4,
+               lw + 0.6, m)
+        lg.box(fetlock or mat, -lw / 2 - 0.25, leg - 2.8, -lw / 2 - 0.25, lw + 0.5, 1.3, lw + 0.6, m)
+        if paw:
+            lg.box(paw, -lw / 2 - 0.4, leg - 1.6, -lw / 2 - 1.4, lw + 0.8, 1.6, lw + 1.6, m)
+
+
+def body_mass(body, mat, w, h, l, belly=None, front=True, back=True):
+    """Shoulders and haunches that stand a little proud of the barrel, and a belly that hangs below it."""
+    if front:
+        body.box(mat, -w / 2 - 0.6, -h + 0.5, -l / 2 + 0.6, w + 1.2, h - 1.6, l * 0.28)
+    if back:
+        body.box(mat, -w / 2 - 0.5, -h + 0.3, l / 2 - l * 0.3 - 0.4, w + 1.0, h - 1.2, l * 0.3)
+    body.box(belly or mat, -w / 2 + 1.2, -1.4, -l * 0.3, w - 2.4, 2.2, l * 0.58)
+
+
+def spine_ridge(body, mat, h, z0, z1, n, size=1.0, y_off=0.0):
+    for k in range(n):
+        z = z0 + (z1 - z0) * k / max(1, n - 1)
+        hh = size * (1.2 - 0.4 * abs(k / max(1, n - 1) - 0.4))
+        body.box(mat, -size * 0.35, -h - hh + 0.3 + y_off, z - size * 0.4, size * 0.7, hh, size * 0.8)
+
+
 def tarnmare():
     """A black-green horse that looks tame in the shallows: a wet weed mane, gill slits at the throat, hooves of
     river stone, pale glassy eyes. Form 2 (the lure) wears a saddle of woven reeds."""
     root, body = W.quad(10, 10, 22, 12, 3.2, "tm_hide", "tm_hide", "tm_stone")
-    neck = body.add(Part("neck", (0, -8, -9), (-0.75, 0, 0)))
+    neck = body.add(Part("neck", (0, -8, -9), (0.75, 0, 0)))
     neck.box("tm_hide", -2.5, -10, -3, 5, 11, 6)
     neck.box("tm_weed", -1, -11, 1.5, 2, 12, 3)                         # weed mane down the neck
     for k in range(4):
         neck.box("tm_weed", -1.6 + (k % 2) * 1.6, -9 + k * 2.6, 3.8, 1.2, 3.6, 0.8)
     neck.box("tm_gill", -2.6, -4, -3.1, 5.2, 3, 0.2)                     # gills at the throat
-    head = neck.add(Part("head", (0, -10, -1), (0.85, 0, 0)))
+    head = neck.add(Part("head", (0, -10, -1), (-0.65, 0, 0)))
     head.box("tm_hide", -2.6, -3, -4, 5.2, 5, 6)
     head.box("tm_hide", -2, -2.4, -10, 4, 4, 6)
     head.box("tm_weed", -1.2, -4.6, -2, 2.4, 2, 4)                       # forelock
@@ -129,6 +176,20 @@ def tarnmare():
     f2.box("tm_reed", -5.4, -0.6, -4, 10.8, 1.2, 9)
     f2.box("tm_reed", -5.6, 0.6, -3, 0.6, 6, 7)
     f2.box("tm_reed", 5.0, 0.6, -3, 0.6, 6, 7)
+    # detail: shaped legs with weed at the fetlocks, shoulders and haunches, face and throat
+    shaped_legs(root, "tm_hide", 12, 3.2, fetlock="tm_weed")
+    body_mass(body, "tm_hide", 10, 10, 22)
+    for s in (1, -1):
+        for k in range(3):                                                 # weed caught along the flanks
+            body.box("tm_weed", mx(s, 5.0, 0.5), -4.5 + k * 0.6, -6 + k * 5, 0.5, 3.4, 1.6, s < 0)
+    neck.box("tm_hide", -2.2, -9.5, -3.6, 4.4, 9, 1.2)                     # throat
+    neck.box("tm_gill", -2.7, -6.2, -2.4, 5.4, 0.6, 3)
+    neck.box("tm_gill", -2.7, -7.6, -2.0, 5.4, 0.6, 2.6)
+    head.box("tm_hide", -2.9, -3.5, -4.6, 5.8, 1.1, 2.6)                   # brow
+    head.box("tm_hide", -2.9, -1.2, -3.8, 5.8, 2.8, 3.6)                   # cheeks
+    head.box("tm_hide", -2.2, -2.7, -10.6, 4.4, 3.2, 1.4)                  # soft muzzle
+    head.box("eye_black", -1.7, -2.2, -10.7, 1.0, 0.8, 0.2)                # nostrils
+    head.box("eye_black", 0.7, -2.2, -10.7, 1.0, 0.8, 0.2, True)
     return root
 
 
@@ -162,6 +223,21 @@ def stiffwalker(kind=0):
             t.box("sw_talisman", -0.8, 0, -0.1, 1.6, 4, 0.2)
     f2 = head.add(Part("f2_seal", (0, -5, -3.9)))
     f2.box("sw_sigil", -2, -2, -0.2, 4, 4, 0.2)
+    # detail: robe hem, collar, shoulder caps, cuffs, long nails, face
+    body.box("sw_wrap_dark", -4 * big - 0.6, -1.6, -2.9, 8 * big + 1.2, 3.2, 5.8)       # robe hem
+    body.box("sw_wrap", -2.8, -12 * big - 0.4, -2.8, 5.6, 1.4, 5.6)                      # high collar
+    body.box("sw_wrap", -0.4, -12 * big + 1, -2.75, 0.8, 12 * big - 2, 0.3)              # robe seam
+    for arm in (la, ra):
+        arm.box("sw_wrap_dark", -1.9, -1.6, -1.9, 3.8, 3.2, 3.8)                         # shoulder caps
+        arm.box("sw_wrap_dark", -1.8, 7.4, -1.8, 3.6, 1.8, 3.6)                          # cuffs
+        for f in range(3):                                                               # long grey nails
+            arm.box("sn_talon", -1.2 + f * 0.95, 11.6, -1.1, 0.5, 2.2, 0.5)
+    for side in ("leg_l", "leg_r"):
+        _part(root, side).box("sw_wrap_dark", -2.2, 9.4, -2.6, 4.4, 1.4, 4.6)            # bound ankles
+    head.box("sw_skin", -0.5, -3.6, -3.9, 1, 1.6, 0.6)                                   # nose
+    head.box("sw_wrap_dark", -2.8, -5.0, -3.55, 5.6, 0.5, 0.3)                           # heavy brow
+    head.box("sw_skin", -3.4, -5.2, -1.6, 0.4, 2.0, 1.8)                                 # ears
+    head.box("sw_skin", 3.0, -5.2, -1.6, 0.4, 2.0, 1.8, True)
     return root
 
 
@@ -173,9 +249,9 @@ def shrikeflock():
         wg = body.children[[c.name for c in body.children].index(f"wing_{side}")]
         for k in range(5):
             wg.box("sf_bronze", (0 if s > 0 else -0.8) + s * 0.1, 4.5, 1 + k * 1.8, 0.8, 1.6, 1.2)
-    neck = body.add(Part("neck", (0, -6, -4.5), (-0.4, 0, 0)))
+    neck = body.add(Part("neck", (0, -6, -4.5), (0.4, 0, 0)))
     neck.box("sf_feather", -1.2, -7, -1.2, 2.4, 7.5, 2.4)
-    head = neck.add(Part("head", (0, -7, 0), (0.4, 0, 0)))
+    head = neck.add(Part("head", (0, -7, 0), (-0.4, 0, 0)))
     head.box("sf_feather", -1.6, -2.8, -2.4, 3.2, 3, 3.6)
     head.box("sf_beak", -0.6, -1.6, -8, 1.2, 0.8, 5.8)
     head.box("sf_beak", -1.2, -1.8, -9.6, 2.4, 1.2, 2.0)                 # the spoon
@@ -183,6 +259,23 @@ def shrikeflock():
     W.eyes(head, 1.65, -2, -1.6, "eye_black", 0.7)
     W.tail_chain(body, "sf_feather", 1, 4, 3, (0, -4, 5.4), 0.3)
     body.children[-1].box("sf_bronze", -1.5, -0.4, 3.2, 3, 0.8, 1.2)
+    # detail: coverts and primaries, a puffed breast, feathered thighs, toes, a brow
+    for side, s in (("l", 1), ("r", -1)):
+        wg = _part(body, f"wing_{side}")
+        wg.box("sf_feather", mx(s, 0.6, 0.8), 0.2, 0.4, 0.8, 2.6, 6.4, s < 0)          # coverts
+        for k in range(3):                                                             # long primaries
+            wg.box("sf_feather", mx(s, 0.1, 0.6), 2.4 + k * 0.9, 9.4, 0.6, 0.8, 2.6 + k)
+        lg = _part(root, f"leg_{side}")
+        lg.box("sf_feather", -1.3, -1.6, -1.5, 2.6, 3.6, 3)                            # feathered thigh
+        lg.box("sf_leg", -0.7, 5.0, -0.7, 1.4, 1.2, 1.4)                               # knee
+        for k in range(3):
+            lg.box("sf_leg", -1.1 + k * 0.8, 9.6, -3.4, 0.5, 0.4, 1.6)                 # toes
+        lg.box("sf_leg", -0.25, 9.6, 1.0, 0.5, 0.4, 1.4)
+    body.box("sf_feather", -2.7, -6.2, -6.4, 5.4, 4.8, 1.4)                            # puffed breast
+    body.box("sf_feather", -3.3, -7.4, -2.5, 6.6, 1.0, 7)                              # back mantle
+    neck.box("sf_feather", -1.5, -3.2, -1.9, 3.0, 3.2, 1.0)                            # throat plumes
+    head.box("sf_feather", -1.8, -3.1, -2.4, 3.6, 0.8, 1.8)                            # brow
+    head.box("sf_beak", -0.8, -1.9, -4.4, 1.6, 1.2, 2.2)                               # beak base
     return root
 
 
@@ -212,6 +305,23 @@ def snatchwing():
         lg.box("sn_talon", -1.4, 11, -2.6, 2.8, 1, 3.4)
     f2 = root.add(Part("f2_loot", (0, 19, -1)))
     f2.box("sn_loot", -2, 0, -2, 4, 3.5, 4)
+    # detail: feather mantle, ribs, wrist claws and coverts, feathered thighs and toes, face
+    body.box("sn_wing", -3.9, -9.6, -2.3, 7.8, 2.8, 4.6)                               # feather mantle
+    for k in range(3):                                                                 # gaunt ribs
+        body.box("sn_skin", -2.8, -6.8 + k * 1.2, -2.05, 5.6, 0.5, 0.3)
+    body.box("sn_skin", -1, -9.8, -1, 2, 1.2, 2)                                       # neck
+    for side, s in (("l", 1), ("r", -1)):
+        wg = _part(body, f"wing_{side}")
+        wg.box("sn_wing", mx(s, 1, 12), -0.9, 0.4, 12, 0.6, 2.8)                       # coverts
+        wg.box("sn_talon", mx(s, 13.6, 0.8), -0.6, -2, 0.8, 0.8, 1.4)                  # wrist claw
+        lg = _part(root, f"leg_{side}")
+        lg.box("sn_wing", -1.7, -0.6, -1.7, 3.4, 3.4, 3.4)                             # ragged thighs
+        for k in range(3):
+            lg.box("sn_talon", -1.3 + k * 1.0, 11.0, -4.0, 0.6, 1.0, 1.4)              # hooked toes
+        lg.box("sn_talon", -0.3, 11.0, 0.8, 0.6, 1.0, 1.2)
+    head.box("sn_skin", -0.4, -2.6, -2.9, 0.8, 1.0, 0.4)                               # beaked nose
+    head.box("sn_hair", -3.0, -4.6, -2.5, 0.6, 8, 4.4)                                 # side locks
+    head.box("sn_hair", 2.4, -4.6, -2.5, 0.6, 8, 4.4, True)
     return root
 
 
@@ -226,10 +336,10 @@ def onestilt():
         wg = body.add(Part(f"wing_{side}", (s * 3.5, -6.4, -5)))
         wg.box("os_feather", 0 if s > 0 else -0.8, 0, 0, 0.8, 5.6, 12, s < 0)
         wg.box("os_red", (0 if s > 0 else -0.8) + s * 0.05, 4.8, 8, 0.8, 1.2, 4)
-    neck = body.add(Part("neck", (0, -6, -5), (-0.2, 0, 0)))
+    neck = body.add(Part("neck", (0, -6, -5), (0.2, 0, 0)))
     neck.box("os_feather", -1.3, -13, -1.3, 2.6, 13.5, 2.6)
     neck.box("os_flame", -0.8, -6, -1.5, 1.6, 2, 0.4)                     # ember glow in the throat
-    head = neck.add(Part("head", (0, -13, 0), (0.2, 0, 0)))
+    head = neck.add(Part("head", (0, -13, 0), (-0.2, 0, 0)))
     head.box("os_feather", -1.8, -3, -2.6, 3.6, 3.4, 4)
     head.box("os_red", -1.2, -4, -1.4, 2.4, 1.2, 2.6)                     # red crown
     head.box("os_bone", -0.7, -1.8, -10, 1.4, 1.4, 7.4)
@@ -241,6 +351,20 @@ def onestilt():
     knee = lg.add(Part("shin", (0, 11, 0), (0.25, 0, 0)))
     knee.box("os_leg", -0.6, 0, -0.6, 1.2, 11, 1.2)
     knee.box("os_leg", -1.6, 10.4, -3.0, 3.2, 0.6, 4.2)
+    # detail: breast, back mantle, coverts and primaries, a feathered thigh, ankle, toes, cheek patches
+    body.box("os_feather", -3, -6.2, -7.2, 6, 5, 1.4)
+    body.box("os_feather", -3.9, -7.5, -3, 7.8, 1.1, 8.4)
+    for side, s in (("l", 1), ("r", -1)):
+        wg = _part(body, f"wing_{side}")
+        wg.box("os_feather", mx(s, 0.6, 0.8), 0.4, 0.6, 0.8, 3.0, 8, s < 0)
+        for k in range(3):
+            wg.box("os_feather", mx(s, 0.1, 0.6), 2.2 + k * 1.0, 11.6, 0.6, 0.9, 2.6 + k)
+    lg.box("os_feather", -1.7, -1.2, -1.7, 3.4, 4.2, 3.4)                              # feathered thigh
+    knee.box("os_leg", -0.9, 9.2, -0.9, 1.8, 1.2, 1.8)                                  # ankle
+    for k in range(3):
+        knee.box("os_leg", -1.5 + k * 1.2, 10.4, -4.8, 0.6, 0.4, 1.8)                   # toes
+    head.box("os_red", -1.95, -1.6, -2.4, 3.9, 1.2, 1.6)                                # red cheeks
+    head.box("os_bone", -0.9, -2.1, -4.0, 1.8, 1.8, 1.6)                                # beak base
     return root
 
 
@@ -255,9 +379,9 @@ def hookwing():
         lg.box("hw_feather", -1.6, 0, -1.6, 3.2, 5, 3.2)
         lg.box("hw_talon", -1, 5, -1, 2, 4, 2)
         lg.box("hw_talon", -1.8, 9, -3.4, 3.6, 1, 4.4)
-    neck = body.add(Part("neck", (0, -7, -10), (-0.5, 0, 0)))
+    neck = body.add(Part("neck", (0, -7, -10), (0.5, 0, 0)))
     neck.box("hw_feather", -2.6, -7, -2.6, 5.2, 8, 5.2)
-    head = neck.add(Part("head", (0, -7, 0), (0.5, 0, 0)))
+    head = neck.add(Part("head", (0, -7, 0), (-0.5, 0, 0)))
     head.box("hw_feather", -2.8, -4.6, -4, 5.6, 5, 6)
     head.box("hw_beak", -1.2, -3.6, -7.4, 2.4, 2.6, 3.6)
     head.box("hw_beak", -0.9, -1.4, -8.2, 1.8, 1.8, 1.4)                  # the hook
@@ -275,6 +399,28 @@ def hookwing():
         wg.box("hw_band", x0 + (1 if s > 0 else 0), -0.7, 5, 15, 1.4, 1.6)
         wg.box("hw_feather", x0 + (4 if s > 0 else 0), -0.4, 10, 12, 0.8, 4)
     W.tail_chain(body, "hw_fur", 1, 4, 2.6, (0, -7, 11), -0.3)
+    # detail: lynx haunches and paws, eagle "trousers" and toes, neck ruff, brow, layered wings
+    body_mass(body, "hw_fur", 10, 9, 22, front=False)
+    for name in ("bl", "br"):
+        lg = _part(root, f"leg_{name}")
+        m = name[1] == "r"
+        lg.box("hw_fur", -2.6, -3, -3, 5.2, 7.2, 5.6, m)                              # thigh
+        lg.box("hw_fur", -1.8, 4.8, -1.2, 3.6, 1.4, 3.6, m)                           # hock
+        lg.box("hw_fur", -2.0, 8.2, -2.8, 4.0, 1.8, 4.4, m)                           # paw
+    for name in ("fl", "fr"):
+        lg = _part(root, f"leg_{name}")
+        lg.box("hw_feather", -2.1, -1, -2.1, 4.2, 4, 4.2)                             # feathered top
+        for k in range(3):
+            lg.box("hw_talon", -1.6 + k * 1.2, 9.2, -4.8, 0.8, 0.8, 1.6)              # talons
+        lg.box("hw_talon", -0.4, 9.2, 1.0, 0.8, 0.8, 1.2)
+    neck.box("hw_feather", -3.3, -3.4, -3.3, 6.6, 3.8, 6.6)                           # ruff
+    head.box("hw_crest", -3.0, -4.9, -4.5, 6.0, 1.0, 2.4)                             # brow over the eyes
+    head.box("hw_beak", -1.4, -3.9, -5.0, 2.8, 1.4, 1.2)                              # cere
+    for side, s in (("l", 1), ("r", -1)):
+        wg = _part(body, f"wing_{side}")
+        wg.box("hw_feather", mx(s, 1, 13), -1.0, 0.4, 13, 0.6, 4.2)                    # coverts
+        for k in range(4):                                                             # fingered primaries
+            wg.box("hw_crest", mx(s, 12 + k * 1.1, 0.9), -0.5, 9.0, 0.9, 0.7, 6 + k)
     return root
 
 
@@ -303,6 +449,24 @@ def hoardmaw():
     f3 = body.add(Part("f3_coins", (0, -1, -6)))
     for k in range(4):
         f3.box("hm_coin", -2 + k * 1.3, 0, -0.6 - k * 0.4, 1, 1, 0.3)
+    # detail: paws with claws, brows, tusks, cheek curls, coin ridge, layered wings
+    shaped_legs(root, "hm_jade", 6, 2.6, paw="hm_jade", back_thick=0.6)
+    for lg in root.children:
+        if lg.name.startswith("leg_"):
+            for k in range(3):
+                lg.box("hm_horn", -1.2 + k * 0.9, 5.2, -3.0, 0.5, 0.6, 0.7)
+    head.box("hm_jade", -3.9, -6.2, -5.4, 7.8, 1.4, 2.6)                              # heavy brows
+    head.box("hm_horn", -2.0, 0.0, -7.2, 0.6, 1.6, 0.6)                               # tusks
+    head.box("hm_horn", 1.4, 0.0, -7.2, 0.6, 1.6, 0.6, True)
+    head.box("hm_coin", -4.2, -3.6, -4.0, 0.8, 3.2, 3.2)                              # cheek curls
+    head.box("hm_coin", 3.4, -3.6, -4.0, 0.8, 3.2, 3.2, True)
+    head.box("eye_black", -1.4, -3.0, -7.5, 0.8, 0.6, 0.2)                            # nostrils
+    head.box("eye_black", 0.6, -3.0, -7.5, 0.8, 0.6, 0.2, True)
+    spine_ridge(body, "hm_coin", 8, -3, 5, 4, 1.0)
+    for side, s in (("l", 1), ("r", -1)):
+        wg = _part(body, f"wing_{side}")
+        wg.box("hm_wing", mx(s, 0.5, 5), -0.7, 4.6, 5, 0.6, 2.4)
+        wg.box("hm_coin", mx(s, 0, 2), -0.6, -0.4, 2, 1.2, 1.6)
     return root
 
 
@@ -311,10 +475,10 @@ def lumenhoof():
     trails light and a tufted tail."""
     root, body = W.quad(8, 9, 18, 15, 2.2, "lh_scale", "lh_scale", "lh_hoof")
     body.box("lh_belly", -3.6, -1.2, -8, 7.2, 1.4, 16)
-    neck = body.add(Part("neck", (0, -8, -8), (-0.7, 0, 0)))
+    neck = body.add(Part("neck", (0, -8, -8), (0.7, 0, 0)))
     neck.box("lh_scale", -2, -10, -2, 4, 11, 4.4)
     neck.box("lh_mane", -0.8, -11, 2.2, 1.6, 12, 2.4)                     # light mane
-    head = neck.add(Part("head", (0, -10, 0), (0.75, 0, 0)))
+    head = neck.add(Part("head", (0, -10, 0), (-0.65, 0, 0)))
     head.box("lh_scale", -2.4, -3.4, -3.6, 4.8, 4.2, 5.6)
     head.box("lh_scale", -1.6, -2.4, -8.6, 3.2, 3, 5.2)
     W.eyes(head, 2.45, -2.4, -2.4, "lh_eye", 0.9)
@@ -330,6 +494,16 @@ def lumenhoof():
     jaw.box("lh_scale", -1.4, 0, -5, 2.8, 1, 5)
     tl = W.tail_chain(body, "lh_scale", 3, 4, 1.8, (0, -7, 9), -0.6)
     tl.box("lh_mane", -1.4, -1.4, 3, 2.8, 2.8, 3.4)                       # light tuft
+    # detail: slender shaped legs with light at the fetlocks, scale ridge, chest, face
+    shaped_legs(root, "lh_scale", 15, 2.2, joint="lh_scale", fetlock="lh_mane", back_thick=0.8)
+    body_mass(body, "lh_scale", 8, 9, 18, belly="lh_belly")
+    spine_ridge(body, "lh_antler", 9, -6, 7, 6, 0.9)
+    neck.box("lh_belly", -1.6, -9.5, -2.4, 3.2, 9, 0.8)                               # throat plates
+    head.box("lh_scale", -2.6, -3.7, -3.9, 5.2, 1.0, 2.4)                             # brow
+    head.box("lh_scale", -2.6, -1.6, -3.4, 5.2, 2.4, 3.0)                             # cheeks
+    head.box("eye_black", -1.3, -2.1, -8.7, 0.8, 0.6, 0.2)                            # nostrils
+    head.box("eye_black", 0.5, -2.1, -8.7, 0.8, 0.6, 0.2, True)
+    head.box("lh_mane", -0.6, -0.2, -8.2, 1.2, 2.6, 1.0)                              # chin tuft
     return root
 
 
@@ -337,9 +511,9 @@ def lorehorn():
     """A pale goat-lion with a mane, curled horns, six eyes of which only two are open, and a beard of white mist."""
     root, body = W.quad(10, 11, 18, 12, 3, "lo_fur", "lo_fur", "lo_hoof")
     body.add(Part("mane", (0, -9, -7))).box("lo_mane", -6, -4, -3, 12, 9, 7)
-    neck = body.add(Part("neck", (0, -8, -9), (-0.3, 0, 0)))
+    neck = body.add(Part("neck", (0, -8, -9), (0.3, 0, 0)))
     neck.box("lo_mane", -3, -6, -3, 6, 7, 6)
-    head = neck.add(Part("head", (0, -6, -1), (0.3, 0, 0)))
+    head = neck.add(Part("head", (0, -6, -1), (-0.3, 0, 0)))
     head.box("lo_fur", -3.2, -4.6, -5.4, 6.4, 5.6, 7)
     head.box("lo_fur", -2.2, -3, -8.2, 4.4, 3.6, 3)
     head.box("lo_eye", -2.4, -3.6, -5.5, 1.2, 0.8, 0.1)                   # the two open eyes
@@ -361,6 +535,14 @@ def lorehorn():
     jaw.box("lo_fur", -1.8, 0, -3, 3.6, 1, 3)
     tl = W.tail_chain(body, "lo_fur", 2, 5, 2, (0, -9, 9), -0.5)
     tl.box("lo_mane", -1.6, -1.6, 3.4, 3.2, 3.2, 3)
+    # detail: shaped legs with wool at the fetlocks, wool along the back, chest beard, face
+    shaped_legs(root, "lo_fur", 12, 3, fetlock="lo_mane", paw="lo_hoof", back_thick=0.8)
+    body_mass(body, "lo_fur", 10, 11, 18)
+    for k in range(4):                                                                 # wool tufts on the back
+        body.box("lo_mane", -3 + (k % 2) * 2, -11.8, -3 + k * 3, 4, 1.2, 2.6)
+    body.box("lo_mane", -3, -7, -10.0, 6, 6, 1.6)                                      # chest beard
+    head.box("lo_fur", -3.4, -4.9, -5.8, 6.8, 1.0, 2.6)                                # brow
+    head.box("lo_lid", -1.0, -2.4, -8.4, 2.0, 1.2, 0.4)                                # nose
     return root
 
 
@@ -401,6 +583,26 @@ def marblewidow():
         t.box("mw_snake", -w / 2, -w / 2, 0, w, w * 0.9, 7)
         t.box("mw_marble", -w / 2 + 0.8, w * 0.4 - 0.2, 0.3, w - 1.6, 0.4, 6.4)
         seg, pv = t, (0, 0, 6.8)
+    # detail: drapery, pauldrons, bracelets, necklace, a face, a dorsal ridge down the tail
+    body.box("mw_cloth", -4.8, -12, -2.9, 9.6, 1.0, 5.8)                               # breast band
+    body.box("mw_cloth", -0.9, -11, -3.0, 1.8, 9, 0.3)                                 # hanging panel
+    body.box("mw_marble", -4.0, -14.6, -2.2, 8.0, 1.0, 4.4)                            # collarbones
+    body.box("mw_vein", -3.2, -13.4, -2.8, 6.4, 0.6, 0.3)                              # stone necklace
+    for side, s in (("l", 1), ("r", -1)):
+        a = _part(body, f"arm_{side}")
+        a.box("mw_marble", -1.9, -1.8, -1.9, 3.8, 3.0, 3.8, s < 0)                     # pauldrons
+        a.box("mw_vein", -1.6, 8.6, -1.6, 3.2, 1.0, 3.2, s < 0)                        # bracelets
+        a.box("mw_vein", -1.5, 4.6, -1.5, 3.0, 0.6, 3.0, s < 0)
+    head.box("mw_marble", -0.5, -3.2, -3.5, 1.0, 1.6, 0.5)                             # nose
+    head.box("mw_marble", -2.4, -0.9, -3.3, 4.8, 0.9, 0.4)                             # chin and lips
+    head.box("mw_marble", -3.3, -4.2, -1.4, 0.4, 2.0, 1.6)                             # ears
+    head.box("mw_marble", 2.9, -4.2, -1.4, 0.4, 2.0, 1.6, True)
+    for k in range(6):                                                                 # tail ridge
+        t = _part(body, "tail1")
+        for _ in range(k):
+            t = t.children[0]
+        w = 8 - k * 1.1
+        t.box("mw_vein", -0.5, -w / 2 - 0.8, 1.0, 1.0, 0.9, 4.8)
     return root
 
 
@@ -412,9 +614,9 @@ def mismane():
         lg = root.children[[c.name for c in root.children].index(f"leg_{name}")]
         lg.box("mm_claw", -1.8, 10.6, -2.8, 3.6, 0.6, 1)
     body.add(Part("mane", (0, -10, -11))).box("mm_mane", -7.5, -5, -3, 15, 15, 8)
-    neck = body.add(Part("neck", (0, -8, -13), (-0.2, 0, 0)))
+    neck = body.add(Part("neck", (0, -8, -13), (0.2, 0, 0)))
     neck.box("mm_mane", -4.5, -6, -4, 9, 9, 6)
-    head = neck.add(Part("head", (0, -4, -3), (0.2, 0, 0)))
+    head = neck.add(Part("head", (0, -4, -3), (-0.2, 0, 0)))
     head.box("mm_fur", -4, -5, -6, 8, 7.4, 7)
     head.box("mm_fur", -2.6, -2.4, -9.4, 5.2, 4, 3.6)
     W.eyes(head, 2.2, -3.6, -6, "mm_gold", 1.0)
@@ -443,6 +645,28 @@ def mismane():
     sh.box("mm_snake", -1.8, -1.4, 0, 3.6, 2.6, 4.4)
     sh.box("mm_gold", 1.4, -1.2, 2.6, 0.5, 0.6, 0.6)
     sh.box("mm_gold", -1.9, -1.2, 2.6, 0.5, 0.6, 0.6)
+    # detail: shaped legs with paws, haunches, belly, a layered mane, brow, nose, fangs, snake ridge
+    shaped_legs(root, "mm_fur", 12, 4.2, paw="mm_fur")
+    body_mass(body, "mm_fur", 12, 12, 26, front=False)
+    mane = _part(body, "mane")
+    mane.box("mm_mane", -6.5, -6.4, -1.5, 13, 3, 7)                                    # crest of the mane
+    mane.box("mm_mane", -6.0, 9.5, -2.6, 12, 4, 6)                                     # mane under the chest
+    for s in (1, -1):
+        mane.box("mm_mane", mx(s, 7.4, 1.4), -3, -2, 1.4, 12, 6, s < 0)                # shaggy sides
+    head.box("mm_fur", -4.2, -5.4, -6.5, 8.4, 1.4, 3)                                  # heavy brow
+    head.box("mm_mouth", -1.2, -2.6, -9.6, 2.4, 1.2, 0.4)                              # nose
+    head.box("mm_fur", -4.3, -1.4, -5.6, 8.6, 3.0, 3.6)                                # cheek ruff
+    head.box("mm_claw", -2.2, 1.6, -9.2, 0.6, 1.8, 0.6)                                # fangs
+    head.box("mm_claw", 1.6, 1.6, -9.2, 0.6, 1.8, 0.6, True)
+    ram.box("mm_ram", -2.6, -3, -2.6, 5.2, 3, 5.2)                                     # wool at the ram's neck
+    rh.box("mm_ram", -2.6, -3.9, -4.9, 5.2, 1.0, 2.0)                                  # ram brow
+    seg = tailroot
+    while seg.children:
+        seg = seg.children[0]
+        if seg.name.startswith("tail"):
+            seg.box("mm_fur", -0.4, -2.2, 0.4, 0.8, 0.8, 3.4)                          # snake ridge
+    sh.box("mm_claw", -1.2, 1.0, 3.8, 0.5, 1.2, 0.5)                                   # snake fangs
+    sh.box("mm_claw", 0.7, 1.0, 3.8, 0.5, 1.2, 0.5, True)
     return root
 
 
@@ -454,17 +678,22 @@ def thricemaw():
         lg = root.children[[c.name for c in root.children].index(f"leg_{name}")]
         lg.box("tm3_tooth", -1.8, 11.6, -2.6, 3.6, 0.6, 0.8)
     body.box("tm3_hide", -5, -12.6, -13, 10, 3, 12)                       # hunched shoulders
-    neck = body.add(Part("neck", (0, -9, -12), (-0.35, 0, 0)))
+    neck = body.add(Part("neck", (0, -9, -12), (0.35, 0, 0)))
     neck.box("tm3_hide", -5.5, -6, -5, 11, 8, 8)
     neck.add(Part("mane", (0, -5, 0))).box("tm3_chain", -6.5, -3, -4, 13, 6, 9)
 
     def hound_head(parent, name, x, yaw, mat, tongue_mat, gum_mat):
-        h = parent.add(Part(name, (x, -5, -4), (0.35, yaw, 0)))
+        h = parent.add(Part(name, (x, -5, -4), (-0.35, yaw, 0)))
         h.box("tm3_hide", -2.8, -3.6, -5, 5.6, 5, 5.6)
         h.box("tm3_hide", -1.8, -2.2, -10, 3.6, 3, 5.2)
         h.box(mat, -1.9, -3.8, -9.6, 3.8, 1.2, 4.6)                       # the element across the muzzle
         h.box(mat, -2.4, -3.4, -5.1, 1, 0.8, 0.1)                         # eyes
         h.box(mat, 1.4, -3.4, -5.1, 1, 0.8, 0.1)
+        h.box("tm3_hide", -3.0, -4.0, -5.4, 6.0, 1.0, 2.4)                # brow ridge
+        h.box("tm3_hide", -3.0, -1.6, -4.6, 6.0, 2.4, 3.2)                # cheeks
+        h.box("eye_black", -1.0, -2.4, -10.1, 2.0, 1.0, 0.2)              # nose
+        h.box("tm3_tooth", -1.6, 0.6, -9.6, 0.5, 1.2, 0.5)                # upper fangs
+        h.box("tm3_tooth", 1.1, 0.6, -9.6, 0.5, 1.2, 0.5, True)
         for side, s in (("l", 1), ("r", -1)):
             e = h.add(Part(f"{name}_ear_{side}", (s * 2, -3.6, -1.5), (0.3, 0, s * 0.25)))
             e.box("tm3_hide", -0.8, -2.6, -0.5, 1.6, 2.6, 1.1, s < 0)
@@ -480,6 +709,16 @@ def thricemaw():
     hound_head(neck, "head_rime", 4.6, -0.45, "tm3_rime", "tm3_rime", "tm3_gum")
     hound_head(neck, "head_rot", -4.6, 0.45, "tm3_rot", "tm3_rot", "tm3_rot")
     W.tail_chain(body, "tm3_hide", 3, 4.4, 2.8, (0, -9, 13), -0.35)
+    # detail: shaped legs with paws, a deep chest, ribs, spine spikes, studded collar
+    shaped_legs(root, "tm3_hide", 13, 3.8, paw="tm3_hide")
+    body_mass(body, "tm3_hide", 11, 11, 26, front=False)
+    body.box("tm3_hide", -4.8, -2, -12, 9.6, 3.6, 9)                                    # deep chest
+    for k in range(4):
+        body.box("tm3_hide", -5.8, -8 + k * 1.6, -3 + k * 0.4, 11.6, 0.6, 1.0)          # ribs
+    spine_ridge(body, "tm3_tooth", 12.6, -8, 9, 6, 1.1)
+    neck.box("tm3_chain", -6.0, -1.2, -5.4, 12, 1.6, 8.8)                               # collar
+    for k in range(5):
+        neck.box("tm3_tooth", -5 + k * 2.4, -1.0, -5.8, 0.6, 1.2, 0.6)                  # collar studs
     return root
 
 

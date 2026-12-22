@@ -46,13 +46,13 @@ public class ScalekinSpitterModel extends Round2BipedModel<ScalekinSpitterEntity
                 PartPose.offsetAndRotation(0F, 7F, 0F, 0F, 0F, 0F));
         PartDefinition p_neck = p_body.addOrReplaceChild("neck", CubeListBuilder.create()
                         .texOffs(90, 0).mirror(false).addBox(-1.6F, -4.5F, -1.6F, 3.2F, 5F, 3.2F),
-                PartPose.offsetAndRotation(0F, -9F, -0.5F, -0.5F, 0F, 0F));
+                PartPose.offsetAndRotation(0F, -9F, -0.5F, 0.1F, 0F, 0F));
         PartDefinition p_head = p_neck.addOrReplaceChild("head", CubeListBuilder.create()
                         .texOffs(107, 0).mirror(false).addBox(-2.5F, -4F, -3F, 5F, 4F, 5F)
                         .texOffs(19, 15).mirror(false).addBox(-1.7F, -3F, -7F, 3.4F, 2.2F, 4F)
                         .texOffs(79, 24).mirror(false).addBox(-2.55F, -3.2F, -2.2F, 0.2F, 1F, 1.2F)
                         .texOffs(86, 24).mirror().addBox(2.35F, -3.2F, -2.2F, 0.2F, 1F, 1.2F),
-                PartPose.offsetAndRotation(0F, -4.5F, 0F, 0.5F, 0F, 0F));
+                PartPose.offsetAndRotation(0F, -4.5F, 0F, -0.1F, 0F, 0F));
         p_head.addOrReplaceChild("jaw", CubeListBuilder.create()
                         .texOffs(0, 15).mirror(false).addBox(-1.5F, 0F, -5F, 3F, 1.2F, 5.8F),
                 PartPose.offsetAndRotation(0F, -0.8F, -2F, 0F, 0F, 0F));
