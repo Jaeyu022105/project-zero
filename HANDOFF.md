@@ -8263,6 +8263,21 @@ Owner 2026-12-22, with a shot of a Bracken Doe: "why are our horns always go tow
 
 ---
 
+### Session Log — 2026-12-24 (Claude: weapons facing the right way)
+
+**Context & Direction Check**
+- Owner playtest: "the sword/katana is facing the wrong way check all weapons", with screenshots of the Duskveil and the iron katana. Their edges pointed back at the player.
+
+**Changes Made**
+- `tools/textures/blades_3d.py`: weapons drawn with their edge, head or teeth on -x are listed in `FRONT_IS_MINUS_X`, and `in_hand()` turns them half way round: iron katana, Duskveil, iron great axe, Ravager's Cleaver, iron warhammer, iron scythe, Mirereap, wyvern bone greatsword, netherite sword (its back hook). Add new one-sided weapons there if they are drawn that way.
+- The game negates y and z of a left-hand display, so our left entries, equal to the right ones, turned every weapon backwards in the left hand. Fixed in `blades_3d.py`, `catalyst_models.py` and `monk_staffs.py`. The whip is left alone (its own model is being made in another task).
+- Only `display` entries of the item models changed: shapes, textures, icons, poses, reach and `BladeTrail` edges are the same.
+
+**Verification Executed**
+- `gradlew build` in the cloud. Real client: 37 weapons looked at in first person and in the right hand of armour stands, 14 in the left hand, the nine turned ones also before the change, and one katana swing in third person.
+- **Not checked:** every weapon's full combo, and the elemental staffs and wands (only the apprentice ones were looked at; they share the same display).
+
+---
 ### Session Log — 2026-12-24 (Claude: the other windows float, title sounds with a button)
 
 **Context & Direction Check**

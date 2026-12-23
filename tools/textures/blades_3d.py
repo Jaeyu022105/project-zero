@@ -808,6 +808,27 @@ SPEAR_DISPLAY = dict(SWORD_DISPLAY, **{
     "fixed": {"rotation": [0, 180, -45], "translation": [-0.6, -0.6, 0], "scale": [0.45, 0.45, 0.45]},
 })
 
+# Which side of each model faces forward in the hand (away from the player, the side that cuts). In a model +x
+# is the front unless the weapon is named here: these were drawn with the edge, axe head, hammer face or teeth on
+# -x, so the hand turns them half way round. Without it the katana's edge pointed back at the player (owner
+# playtest 2026-12-24, "the sword/katana is facing the wrong way").
+FRONT_IS_MINUS_X = {"iron_katana", "duskveil", "iron_great_axe", "iron_scythe", "mirereap", "ravagers_cleaver",
+                    "iron_warhammer", "wyvern_bone_greatsword", "netherite_sword"}
+
+
+def in_hand(display, minus_x):
+    """The display with the weapon's front turned forward in both hands. A half turn needs the lean (z) negated
+    too, so the blade still leans the way every pose expects. The game itself negates y and z for the left hand,
+    so the left entry carries the opposite signs of the right one to end up facing the same way."""
+    out = {k: dict(v) for k, v in display.items()}
+    for view in ("thirdperson", "firstperson"):
+        x, y, z = display[f"{view}_righthand"]["rotation"]
+        right = [x, -y, -z] if minus_x else [x, y, z]
+        out[f"{view}_righthand"]["rotation"] = right
+        out[f"{view}_lefthand"]["rotation"] = [right[0], -right[1], -right[2]]
+    return out
+
+
 DESIGNS = {
     "wooden_sword": (wooden_sword, "minecraft", SWORD_DISPLAY),
     "stone_sword": (stone_sword, "minecraft", SWORD_DISPLAY),
@@ -865,7 +886,7 @@ def main():
             "credit": "Project Zero, our own design (tools/textures/blades_3d.py)",
             "texture_size": [16, 16], "gui_light": "front",
             "textures": {"parts": f"projectzero:item/blades/{name}", "particle": f"projectzero:item/blades/{name}"},
-            "elements": els, "display": display})
+            "elements": els, "display": in_hand(display, name in FRONT_IS_MINUS_X)})
         print(f"{name}: {len(els)} cubes")
     # The whip: the coiled look in the inventory, on the ground and in frames; only the handle in the hand
     # (the thong is the live rope). Same texture sheet.
