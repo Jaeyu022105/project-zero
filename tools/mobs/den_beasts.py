@@ -14,8 +14,8 @@ from mobmodel import Part
 
 W.MATS.update({
     # Amberjaws: burnt-umber chitin with amber between the plates
-    "aj_chitin": ((74, 44, 32), (122, 78, 52), (38, 22, 18), "shell_plate", False),
-    "aj_dark": ((44, 28, 26), (78, 52, 44), (22, 14, 14), "shell_plate", False),
+    "aj_chitin": ((132, 70, 40), (190, 116, 66), (72, 36, 26), "shell_plate", False),
+    "aj_dark": ((84, 40, 34), (134, 72, 56), (42, 20, 20), "shell_plate", False),
     "aj_red": ((116, 46, 30), (170, 80, 46), (66, 24, 18), "shell_plate", False),
     "aj_joint": ((176, 116, 54), (214, 160, 88), (120, 74, 32), "bands", False),
     "aj_amber": ((255, 172, 48), (255, 226, 140), (214, 116, 20), "flame", True),
@@ -24,7 +24,7 @@ W.MATS.update({
     "aj_eye": ((30, 24, 28), (120, 96, 90), (14, 10, 12), "eye", False),
     "aj_wing": ((214, 178, 120), (246, 224, 176), (150, 112, 66), "wing", False),
     # Ossara: near-black plates, honey belly
-    "os_plate": ((52, 28, 34), (100, 56, 58), (26, 12, 18), "shell_plate", False),
+    "os_plate": ((88, 46, 50), (142, 84, 80), (44, 20, 26), "shell_plate", False),
     "os_belly": ((206, 142, 74), (244, 194, 120), (142, 86, 40), "bands", False),
     "os_crown": ((226, 192, 128), (252, 232, 186), (160, 120, 70), "bone", False),
     # Veyrax: ivory shell just out of the egg, amber still wet in the seams

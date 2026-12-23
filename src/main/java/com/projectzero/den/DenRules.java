@@ -15,7 +15,7 @@ public final class DenRules {
     public static final int DEN_CHANCE_PERCENT = 35;
 
     /** Den worlds have no lanterns on chains, so their walls carry lights of their own: this many per 1000 wall cells. */
-    public static final int WALL_LIGHTS_PER_MILLE = 9;
+    public static final int WALL_LIGHTS_PER_MILLE = 15;
 
     // ---- shared boss pacing
     public static final float PHASE_TWO_RATIO = 0.5F;

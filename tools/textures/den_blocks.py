@@ -85,7 +85,7 @@ def cells(seed, count):
 
 def chewed_earth():
     """Earth chewed to pellets and pressed: rounded lumps, each with a lit top and a dark seam."""
-    im, pal, at = canvas(), ramp((112, 78, 54)), cells(11, 15)
+    im, pal, at = canvas(), ramp((136, 97, 68)), cells(11, 15)
     r = random.Random(3)
     tone = [r.choice((-1, 0, 0, 1)) for _ in range(15)]
     for y in range(16):
