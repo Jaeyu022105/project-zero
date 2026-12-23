@@ -1,6 +1,1 @@
-{
-  "parent": "minecraft:item/generated",
-  "textures": {
-    "layer0": "minecraft:item/egg"
-  }
-}
+{"parent":"projectzero:item/detail/rimecrest_wyvern_egg"}

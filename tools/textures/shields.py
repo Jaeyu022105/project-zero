@@ -9,6 +9,10 @@ Display transforms reuse vanilla's shield placement (`minecraft:item/shield`), r
 geometry, so the shield sits on the forearm in third person and on the left of the screen in
 first person the way players expect.
 
+Owner 2026-12-24 ("full detail for items and weapons too"): buckler, round, kite and tower shield are now built part by
+part (see DETAILED below, with the cube kit of item_kit.py): separate planks and plates, rims, rivets, bosses, straps
+behind. Their old front pictures stay as the break particles. Mirrorwall is a legendary and keeps the extruded model.
+
 Run from the repo root:  python tools/textures/shields.py
 """
 from __future__ import annotations
@@ -19,6 +23,7 @@ from pathlib import Path
 
 from PIL import Image
 
+from item_kit import Kit
 from pz_art import ramp, save, shade
 
 ASSETS = Path("src/main/resources/assets/projectzero")
@@ -439,6 +444,115 @@ SHIELDS = {
 }
 
 
+def _back(k, wood, strap, metal, y0, y1, w):
+    """The arm side: two battens, a padded arm strap and the grip."""
+    for y in (y0, y1):
+        k.box(8 - w, y - .5, 6.4, 8 + w, y + .5, 7.2, wood)
+        for x in (8 - w + .5, 8 + w - .5):
+            k.c(x, y, 6.3, .6, .6, .4, metal)
+    k.box(5.2, 7.2, 5.4, 6.2, 8.8, 7.2, strap).box(9.8, 7.2, 5.4, 10.8, 8.8, 7.2, strap).box(5.2, 7.2, 5, 10.8, 8.8, 5.6, strap)
+    return k
+
+
+def buckler_3d(n):
+    """Hardened leather over wood: eight tooled segments, a bronze rim in sixteen pieces, studs, a stepped steel boss."""
+    k = Kit(n, a=(0x7A4628, "skin"), d=(0x54301C, "skin"), b=(0xB07A34, "metal"), e=(0x7E5420, "worn"), s=(0x9AA4B2, "metal"), l=(0xDCE4EE, "metal"), w=(0x6A4A30, "wood"), t=(0x3E281C, "wrap"))
+    k.c(8, 8, 7.4, 9.6, 6.4, .7, "w").c(8, 8, 7.4, 6.4, 9.6, .7, "w").c(8, 8, 7.4, 8.2, 8.2, .68, "w", ("z", 45))
+    for z, r, p in ((8, 9.6, "d"), (8.5, 7.6, "a"), (8.9, 5.4, "a")):
+        k.c(8, 8, z, r, r * .62, .7, p).c(8, 8, z, r * .62, r, .7, p).c(8, 8, z - .02, r * .84, r * .84, .68, p, ("z", 45))
+    k.ring(8, 8, 8, 5, 1, 1.8, lambda i: "b" if i % 2 else "e", n=16).ring(8, 8, 8.9, 3.4, .35, .4, "t", n=16)
+    for i in range(8):
+        t = math.radians(i * 45)
+        k.c(8 + 5 * math.cos(t), 8 + 5 * math.sin(t), 9, .8, .8, .5, "l", ("z", 45 if i % 2 else 0)).c(8 + 2.9 * math.cos(t + .39), 8 + 2.9 * math.sin(t + .39), 9.3, .5, .5, .5, "b")
+    for z, r in ((9.4, 3.8), (10, 3), (10.6, 2), (11.1, 1.1)):
+        k.c(8, 8, z, r, r * .6, .7, "s").c(8, 8, z, r * .6, r, .7, "s")
+    k.c(7.6, 8.5, 10.9, .7, .7, .5, "l")
+    return _back(k, "w", "t", "b", 5.2, 10.8, 3)
+
+
+def round_shield_3d(n):
+    """Seven real planks with gaps, knots and chipped ends, an iron rim nailed on in sixteen plates with one dented,
+    cross-straps of iron and a domed boss on a riveted flange."""
+    k = Kit(n, a=(0x9C683A, "wood"), d=(0x7A4E2A, "wood"), c=(0xB47C48, "wood"), i=(0x7C828E, "worn"), m=(0xA6ADB9, "metal"), l=(0xDDE3EB, "metal"), t=(0x543420, "wrap"), k=(0x3E2616, "ink"))
+    for j in range(7):
+        x0 = 1.4 + j * 1.9
+        r = math.sqrt(max(0, 6.7 ** 2 - max(abs(x0 - 8), abs(x0 + 1.8 - 8)) ** 2)) if j not in (0, 6) else 3
+        r = max(r, 2.6)
+        k.box(x0, 8 - r, 7.2 + (j % 2) * .12, x0 + 1.8, 8 + r, 8.3 + (j * 5 % 3) * .12, "adc"[j * 2 % 3])
+    for x, y in ((4.2, 10.4), (11.8, 6), (8, 12.4)):
+        k.c(x, y, 8.5, .8, 1.1, .3, "k").c(x, y, 8.55, .4, .5, .35, "d")
+    k.ring(8, 8, 7.9, 6.8, 1.1, 1.9, lambda i: "m" if i % 4 == 1 else "i", n=16)
+    for i in range(16):
+        t = math.radians(i * 22.5 + 11.25)
+        k.c(8 + 6.8 * math.cos(t), 8 + 6.8 * math.sin(t), 8.9, .5, .5, .5, "l")
+    k.box(2.2, 7.6, 8.4, 13.8, 8.4, 8.9, "i").box(7.6, 2.2, 8.4, 8.4, 13.8, 8.9, "i")
+    for q in (3.6, 5, 11, 12.4):
+        k.c(q, 8, 9, .5, .5, .4, "l").c(8, q, 9, .5, .5, .4, "l")
+    k.ring(8, 8, 8.9, 2.3, 1, .7, "i", n=16)
+    for z, r in ((9.3, 4), (9.9, 3.4), (10.5, 2.5), (11, 1.3)):
+        k.c(8, 8, z, r, r * .62, .7, "m").c(8, 8, z, r * .62, r, .7, "m")
+    k.c(7.4, 8.8, 10.7, .8, .8, .5, "l")
+    for i in range(8):
+        t = math.radians(i * 45 + 22.5)
+        k.c(8 + 2.5 * math.cos(t), 8 + 2.5 * math.sin(t), 9.4, .5, .5, .4, "l")
+    return _back(k, "d", "t", "i", 4.4, 11.6, 4.6)
+
+
+def kite_shield_3d(n):
+    """Navy enamel plates curved back from a steel spine, a rolled steel edge, riveted corners and the System chevron
+    standing proud in cyan light."""
+    k = Kit(n, a=(0x2C4068, "metal"), d=(0x1E2E4E, "metal"), s=(0x96A0B0, "metal"), l=(0xD8E0EC, "metal"), g=(0x3FD0FF, "glow"), w=(0x604634, "wood"), t=(0x4A3020, "wrap"), h=(0x3A5488, "metal"))
+    for y, (a, b) in KITE_ROWS.items():
+        y1 = 16 - y
+        half = (b + 1 - a) / 2
+        for s in (-1, 1):
+            for u0, u1, z in ((0, .36, 8.7), (.36, .7, 8.3), (.7, 1, 7.8)):
+                x0, x1 = 8 + s * u0 * half, 8 + s * (u1 * half)
+                k.box(x0, y1 - 1, z - .9, x1, y1, z, ("h" if s < 0 else "a") if u0 < .3 else "a" if s < 0 else "d")
+            k.box(8 + s * (half - .55), y1 - 1, 6.7, 8 + s * (half + .2), y1, 8.5, "l" if s < 0 and y % 3 == 0 else "s")
+    k.box(4, 15.4, 6.8, 12, 16.2, 8.9, "s").box(7, 15.8, 7, 9, 16.6, 9.2, "l")
+    k.box(7.45, .4, 8.6, 8.55, 15.6, 9.5, "s").box(7.75, .8, 9.3, 8.25, 15.2, 9.9, "l").box(7.3, -.4, 7.2, 8.7, .8, 8.9, "s")
+    for s in (-1, 1):
+        for i in range(5):
+            k.box(8 + s * (.6 + i * .95), 7.9 + i, 8.5 - i * .16, 8 + s * (1.65 + i * .95), 9.1 + i, 9.2 - i * .16, "g", glow=True)
+        for i in range(3):
+            k.box(8 + s * (.6 + i * .95), 5.7 + i, 8.5 - i * .16, 8 + s * (1.65 + i * .95), 6.4 + i, 9.1 - i * .16, "l")
+        for x, y in ((4.6, 14), (5, 8), (3.2, 4.4)):
+            k.c(8 + s * x, y, 8.4, .7, .7, .5, "l", ("z", 45))
+    k.c(8, 8, 9.8, 2.2, 2.2, .8, "s", ("z", 45)).c(8, 8, 10.3, 1.2, 1.2, .6, "g", ("z", 45), glow=True)
+    return _back(k, "w", "t", "s", 5, 11.6, 3.6)
+
+
+def tower_shield_3d(n):
+    """Two steel plates bolted to a spine: rolled edges, three cross bands with bolts, a barred viewing slit, dents and
+    scrapes, and a timber frame behind."""
+    k = Kit(n, a=(0x767E8C, "worn"), d=(0x5A606E, "metal"), l=(0xC2CAD6, "metal"), e=(0x969EAC, "metal"), i=(0x14161C, "ink"), w=(0x6E4E32, "wood"), t=(0x463020, "wrap"), b=(0xB08A48, "metal"))
+    for s in (-1, 1):
+        for y0, y1 in ((0, 4), (4, 10), (12.6, 15)):
+            k.box(8 + s * .4, y0, 7.6, 8 + s * 3.2, y1, 8.6, "a").box(8 + s * 3, y0, 7.2, 8 + s * 5.4, y1, 8.2, "a" if s < 0 else "d")
+        k.box(8 + s * 3, 10, 7.2, 8 + s * 5.4, 12.8, 8.2, "a").box(8 + s * .4, 10, 7, 8 + s * 3.2, 12.8, 7.5, "i")
+        for y in (10.5, 11.4, 12.2):
+            k.box(8 + s * .8, y, 7.4, 8 + s * 3.1, y + .3, 8.3, "d")
+        k.box(8 + s * 5.1, -.2, 6.6, 8 + s * 6, 14.8, 8.8, "e" if s < 0 else "d").box(8 + s * 4.2, 14.4, 6.8, 8 + s * 5.4, 15.4, 8.6, "e")
+        for y in (1.2, 4.6, 8.8, 13.4):
+            k.c(8 + s * 5.5, y, 8.9, .6, .6, .5, "l")
+        for x, y, h, a in ((2, 2.4, 2, 22.5), (3.8, 7, 2.4, -22.5), (2.4, 6.6, 1.4, 45)):
+            k.c(8 + s * x, y, 8.6 if x < 3.1 else 8.2, .25, h, .2, "l", ("z", a * s))
+    k.box(4, 14.8, 6.8, 12, 15.8, 8.9, "e").box(2.2, -.6, 6.8, 13.8, .5, 8.9, "d")
+    for y in (3.6, 9.2, 13):
+        k.box(2.4, y, 8, 13.6, y + .9, 9, "e" if y != 9.2 else "d")
+        for x in (3.6, 5.6, 10.4, 12.4):
+            k.c(x, y + .45, 9.1, .6, .6, .5, "b")
+    k.box(7.2, -.8, 8.4, 8.8, 15.8, 9.4, "e").box(7.7, -.4, 9.2, 8.3, 15.4, 9.8, "l")
+    k.c(8, 6.8, 9.8, 2.4, 2.4, 1, "d", ("z", 45)).c(8, 6.8, 10.4, 1.4, 1.4, .8, "b", ("z", 45))
+    for x in (3.6, 11.4):
+        k.box(x, .8, 6.2, x + 1, 14.4, 7.3, "w")
+    return _back(k, "w", "t", "b", 2.4, 12.6, 4.8)
+
+
+DETAILED = {"buckler": buckler_3d, "round_shield": round_shield_3d, "kite_shield": kite_shield_3d, "tower_shield": tower_shield_3d}
+
+
 def build(name):
     draw_front, draw_back, size, raised, grip = SHIELDS[name]
     front, back = draw_front(), draw_back()
@@ -453,11 +567,18 @@ def build(name):
     mx0, mx1 = 16 - gx1, 16 - gx0  # back texture is mirrored
     elements.append(box(gx0, gy0, gx1, gy1, 5.5, BACK_Z, "#back", [mx0, gy0, mx1, gy1],
                         [mx0, gy0, mx1, gy0 + 1]))
+    textures = {"front": f"projectzero:item/{name}", "back": f"projectzero:item/{name}_back",
+                "particle": f"projectzero:item/{name}"}
+    if name in DETAILED:
+        k = DETAILED[name](name)
+        (TEX / "detail").mkdir(exist_ok=True)
+        k.sheet().save(TEX / f"detail/{name}.png")
+        elements = k.finish()
+        textures = {"parts": f"projectzero:item/detail/{name}", "particle": f"projectzero:item/{name}"}
     base = {
         "credit": "Project Zero, generated by tools/textures/shields.py",
         "gui_light": "side",
-        "textures": {"front": f"projectzero:item/{name}", "back": f"projectzero:item/{name}_back",
-                     "particle": f"projectzero:item/{name}"},
+        "textures": textures,
         "elements": elements,
     }
     # In the inventory, center the shield in its slot instead of copying vanilla's corner offset.
