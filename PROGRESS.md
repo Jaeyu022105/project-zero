@@ -327,3 +327,4 @@ Additions and changes to the plan, newest last. One line each, with the design d
 
 - 2026-12-22 (Jaime): "keep the chinese dragon with claws too". Rainmane, the Sky River: a 64-block eastern dragon with four clawed legs whose body follows its head, and which can coil around you (§26g). World boss tier; name, rank and home are a suggestion, and it has no natural spawn yet.
 - 2026-12-23 (Jaime): "finish phase 2 in roadmap then continue with phase 3, in phase 3 also add the gates that we see in solo leveling, add blocks and mobs if necessary like the giant ants". Eleven biome plants and five town jobs close Phase 2; four den gates join Phase 3 (§9d).
+- 2026-12-23 (Jaime): the boxing animation is only for fists and gauntlets; other held items are swung as items. Gauntlets worn with a weapon mix in: punches from the free hand beside a one-handed weapon, a pommel strike or shoulder ram with a two-handed one (§26a hands).

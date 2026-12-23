@@ -4,6 +4,13 @@
     "light_2",
     "light_3"
   ],
+  "gauntlet_chain": [
+    "light_1",
+    "gauntlet_cross",
+    "light_2",
+    "gauntlet_hook",
+    "light_3"
+  ],
   "heavy": "heavy",
   "charged_heavy": "charged_heavy",
   "running": "running",
@@ -182,6 +189,54 @@
       "plunge": true,
       "next": [],
       "cancel_from": 10
+    },
+    "gauntlet_cross": {
+      "pose": "GAUNTLET_CROSS",
+      "windup": 3,
+      "active": 2,
+      "recovery": 6,
+      "shape": {
+        "type": "ARC",
+        "inner": 0.0,
+        "angle": 80.0,
+        "height": 1.4
+      },
+      "damage": 0.6,
+      "poise": 6.0,
+      "knockback": 0.25,
+      "stamina": 9.0,
+      "step": 0.4,
+      "turn_limit": 90.0,
+      "super_armor": false,
+      "next": [
+        "light_2"
+      ],
+      "cancel_from": 4,
+      "gauntlet": true
+    },
+    "gauntlet_hook": {
+      "pose": "GAUNTLET_HOOK",
+      "windup": 4,
+      "active": 2,
+      "recovery": 7,
+      "shape": {
+        "type": "ARC",
+        "inner": 0.0,
+        "angle": 110.0,
+        "height": 1.4
+      },
+      "damage": 0.72,
+      "poise": 9.0,
+      "knockback": 0.42,
+      "stamina": 10.0,
+      "step": 0.3,
+      "turn_limit": 80.0,
+      "super_armor": false,
+      "next": [
+        "light_3"
+      ],
+      "cancel_from": 5,
+      "gauntlet": true
     }
   }
 }

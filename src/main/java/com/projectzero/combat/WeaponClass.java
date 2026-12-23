@@ -30,7 +30,9 @@ public enum WeaponClass {
     RAPIER("rapier", "Rapier"),
     KATANA("katana", "Katana"),
     // Appended 2026-12-21 (§32b): one-handed mace with shield bash & pivot sweep.
-    MACE("mace", "Mace");
+    MACE("mace", "Mace"),
+    // Appended 2026-12-23: food, ingots, paper and the like. You hit with the item; only empty hands box.
+    IMPROVISED("improvised", "Improvised");
 
     public final String id;
     public final String displayName;

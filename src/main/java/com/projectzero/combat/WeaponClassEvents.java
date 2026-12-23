@@ -51,7 +51,7 @@ public final class WeaponClassEvents {
             double atkSpeed = WeaponFeelRules.attackSpeed(player);
             WeaponClass from = WeaponClassRules.classifyByItemType(event.getFrom());
             WeaponClass to = WeaponClassRules.classify(event.getTo(), atkSpeed);
-            if (to != null && to != WeaponClass.FIST && to != from) {
+            if (to != null && to != WeaponClass.FIST && to != WeaponClass.IMPROVISED && to != from) {
                 int drawTicks = WeaponClassRules.drawTicks(to);
                 DRAW_UNTIL.put(player.getUUID(), player.serverLevel().getGameTime() + drawTicks);
                 PlayerAnim anim = drawTicks <= 4 ? PlayerAnim.DRAW_LIGHT

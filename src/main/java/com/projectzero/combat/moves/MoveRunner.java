@@ -72,6 +72,9 @@ public final class MoveRunner {
         boolean activeEffectsPlayed;
         boolean casterFeelSent;
         int hitstopTicks;
+        int weaponSlot;
+        /** True only while this player's gauntlet strike is landing, so the damage reads as the gauntlet's. */
+        boolean gauntletStrike;
 
         float startYaw;
         float attackYaw;
@@ -257,7 +260,7 @@ public final class MoveRunner {
             st.comboStep = 0;
         }
 
-        MoveSet set = MoveSetLoader.serverSet(wc);
+        MoveSet set = MoveSetLoader.setFor(player, wc);
         MoveDef prev = st.activeMove != null ? st.activeMove : st.lastMove;
         MoveDef move;
         boolean afterRoll = false;
@@ -280,7 +283,7 @@ public final class MoveRunner {
     private static void startNamedMove(ServerPlayer player, State st, WeaponClass wc, ItemStack held,
                                        MoveDef move, MoveInput input, int swingId, float clientYaw, long now,
                                        @Nullable ShieldKind moveBashShield, boolean afterRoll) {
-        MoveSet set = MoveSetLoader.serverSet(wc);
+        MoveSet set = MoveSetLoader.setFor(player, wc);
         if (!StaminaService.trySpend(player, move.stamina())) {
             reject(player);
             return;
@@ -293,6 +296,7 @@ public final class MoveRunner {
         st.activeMove = move;
         st.weaponClass = wc;
         st.weapon = held.copy();
+        st.weaponSlot = player.getInventory().selected;
         st.swingId = swingId;
         st.moveTick = 0;
         st.windupTicks = Math.max(1, move.windup() + penalty);
@@ -314,7 +318,7 @@ public final class MoveRunner {
         st.attackYaw = baseYaw;
         st.softLockAppliedDeg = 0.0F;
 
-        double reach = WeaponClassRules.effectiveReach(player, wc);
+        double reach = WeaponClassRules.effectiveReach(player, strikeClass(wc, move));
         LivingEntity softTarget = HitShapes.findSoftLockTarget(player, reach, baseYaw);
         st.softLockTargetId = softTarget != null ? softTarget.getUUID() : null;
 
@@ -379,7 +383,7 @@ public final class MoveRunner {
         if (st.activeMove == null) return;
 
         // Abort if weapon was swapped mid-move (combo also resets).
-        if (!ItemStack.isSameItemSameComponents(st.weapon, player.getMainHandItem())) {
+        if (st.weaponSlot != player.getInventory().selected || !isSameWeapon(st.weapon, player.getMainHandItem())) {
             st.lastMove = null;
             st.comboStep = 0;
             st.bufferedInput = null;
@@ -426,16 +430,16 @@ public final class MoveRunner {
         if (st.moveTick >= activeStart && st.moveTick < activeEnd) {
             if (!st.activeEffectsPlayed) {
                 st.activeEffectsPlayed = true;
-                onActiveStart(player, st, wc, move);
+                onActiveStart(player, st, strikeClass(wc, move), move);
             }
-            performActiveSweep(player, st, wc, move);
+            performActiveSweep(player, st, strikeClass(wc, move), move);
         }
 
         // End of active window: exhaustion + heavy-blade whiff over-rotation (+6 ticks).
         if (st.moveTick == activeEnd) {
             if (st.hitAny) {
                 player.causeFoodExhaustion(MeleeDamage.SWING_EXHAUSTION);
-            } else if (WeaponClassRules.isHeavyBlade(wc)) {
+            } else if (WeaponClassRules.isHeavyBlade(strikeClass(wc, move))) {
                 st.recoveryTicks += HEAVY_WHIFF_PENALTY_TICKS;
             }
         }
@@ -618,6 +622,30 @@ public final class MoveRunner {
         }
     }
 
+    /**
+     * Still the weapon the move began with? Only the item counts: each hit wears the weapon and may charge or spend
+     * its data, and that must not read as a swap (it used to end the move and restart the combo on every hit).
+     */
+    public static boolean isSameWeapon(ItemStack started, ItemStack held) {
+        return ItemStack.isSameItem(started, held);
+    }
+
+    /** The class a move lands as: gauntlet strikes hit with the gauntlet's reach and weight, not the held weapon's. */
+    private static WeaponClass strikeClass(WeaponClass wc, MoveDef move) {
+        return move.gauntlet() ? WeaponClass.GAUNTLET : wc;
+    }
+
+    /** True while a gauntlet strike of {@code player}'s is dealing its damage. */
+    public static boolean isGauntletStrike(ServerPlayer player) {
+        State st = STATES.get(player.getUUID());
+        return st != null && st.gauntletStrike;
+    }
+
+    /** What {@code player} is hitting with right now: {@link WeaponClassRules#forPlayer}, or the gauntlet mid-strike. */
+    public static @Nullable WeaponClass strikeClass(ServerPlayer player) {
+        return isGauntletStrike(player) ? WeaponClass.GAUNTLET : WeaponClassRules.forPlayer(player);
+    }
+
     private static void performActiveSweep(ServerPlayer player, State st, WeaponClass wc, MoveDef move) {
         double reach = WeaponClassRules.effectiveReach(player, wc);
         List<LivingEntity> targets = HitShapes.findTargets(player, move.shape(), reach, st.attackYaw);
@@ -631,8 +659,16 @@ public final class MoveRunner {
             if (st.moveBashShield != null) {
                 ShieldRules.markBashHit(target, player.serverLevel().getGameTime());
             }
-            MeleeDamage.HitOutcome out = MeleeDamage.applyHit(
-                    player, target, HitShapes.struckPart(player, target, move.shape(), reach, st.attackYaw), st.weapon, wc, move, 1.0F, st.charged, move.plunge());
+            MeleeDamage.HitOutcome out;
+            st.gauntletStrike = move.gauntlet();
+            try {
+                // A gauntlet strike keeps the wielder's strength but none of the blade's edge: no enchantments, no wear.
+                out = MeleeDamage.applyHit(
+                        player, target, HitShapes.struckPart(player, target, move.shape(), reach, st.attackYaw),
+                        move.gauntlet() ? ItemStack.EMPTY : st.weapon, wc, move, 1.0F, st.charged, move.plunge());
+            } finally {
+                st.gauntletStrike = false;
+            }
             if (out.landed() || out.guarded()) {
                 st.hitAny = true;
             }
