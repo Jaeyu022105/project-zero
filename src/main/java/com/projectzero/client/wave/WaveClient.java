@@ -112,10 +112,10 @@ public final class WaveClient {
         addSea(DenEntities.AMBERJAW_SOLDIER, "amberjaw_soldier", WaveLayers::amberjaw_soldier, scuttle, 0.9F, 1.7F);
         addSea(DenEntities.AMBERJAW_SPITTER, "amberjaw_spitter", WaveLayers::amberjaw_spitter, scuttle, 0.7F, 1.6F);
         addSea(DenEntities.AMBERJAW_DRONE, "amberjaw_drone", WaveLayers::amberjaw_drone, scuttle, 0.5F, 1.5F);
-        addSea(DenEntities.OSSARA, "ossara", WaveLayers::ossara, new WaveRig(0.35F, 0.7F, 0.5F, 0.12F, 0.9F, 0.3F, 0F, false, 0.08F, 0F, false), 1.9F, 2.2F);
+        addSea(DenEntities.OSSARA, "ossara", WaveLayers::ossara, new WaveRig(0.35F, 0.7F, 0.5F, 0.12F, 0.9F, 0.3F, 0F, false, 0.08F, 0F, false), 2.4F, 2.9F);
         addSea(DenEntities.VEYRAX, "veyrax", WaveLayers::veyrax, new WaveRig(0.7F, 0.55F, 0.4F, 0.2F, 1.9F, 0.6F, 0F, false, 0.08F, 0F, false), 0.8F, 1.25F);
         addSea(DenEntities.WEBSTALKER, "webstalker", WaveLayers::webstalker, scuttle, 0.8F, 1.3F);
-        addSea(DenEntities.VELMIRA, "velmira", WaveLayers::velmira, new WaveRig(0.45F, 0.8F, 0.4F, 0.12F, 0.9F, 0.9F, 0F, false, 0.08F, 0F, false), 1.9F, 2.0F);
+        addSea(DenEntities.VELMIRA, "velmira", WaveLayers::velmira, new WaveRig(0.45F, 0.8F, 0.4F, 0.12F, 0.9F, 0.9F, 0F, false, 0.08F, 0F, false), 2.3F, 2.5F);
         addSea(DenEntities.MIRE_ADDER, "mire_adder", WaveLayers::mire_adder, slither, 0.4F, 1.0F);
         addSea(DenEntities.SYTHRA, "sythra", WaveLayers::sythra, slither, 1.8F, 1.4F);
         addSea(DenEntities.ORC_DRUMMER, "orc_drummer", WaveLayers::orc_drummer, WaveRig.walker(0.55F, 0.5F, 0.2F), 0.8F, 1.15F);

@@ -45,13 +45,13 @@ public final class DenEntities {
     public static final RegistryObject<EntityType<AmberjawDroneEntity>> AMBERJAW_DRONE =
             reg("amberjaw_drone", AmberjawDroneEntity::new, 1.1F, 1.0F, 0.7F, 10);
     public static final RegistryObject<EntityType<OssaraEntity>> OSSARA =
-            reg("ossara", OssaraEntity::new, 3.0F, 3.8F, 3.0F, 16);
+            reg("ossara", OssaraEntity::new, 3.8F, 5.0F, 4.0F, 16);
     public static final RegistryObject<EntityType<VeyraxEntity>> VEYRAX =
             reg("veyrax", VeyraxEntity::new, 1.2F, 3.0F, 2.6F, 16);
     public static final RegistryObject<EntityType<WebstalkerEntity>> WEBSTALKER =
             reg("webstalker", WebstalkerEntity::new, 1.4F, 1.0F, 0.7F, 10);
     public static final RegistryObject<EntityType<VelmiraEntity>> VELMIRA =
-            reg("velmira", VelmiraEntity::new, 3.0F, 3.4F, 2.2F, 16);
+            reg("velmira", VelmiraEntity::new, 3.6F, 4.2F, 2.8F, 16);
     public static final RegistryObject<EntityType<MireAdderEntity>> MIRE_ADDER =
             reg("mire_adder", MireAdderEntity::new, 0.8F, 0.9F, 0.8F, 10);
     public static final RegistryObject<EntityType<SythraEntity>> SYTHRA =

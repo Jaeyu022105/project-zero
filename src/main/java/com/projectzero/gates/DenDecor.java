@@ -273,9 +273,12 @@ public final class DenDecor {
         for (Direction d : Direction.Plane.HORIZONTAL) floorPut(at.getX() + d.getStepX(), at.getZ() + d.getStepZ(), at.getY(), stone);
         for (int i = 0; i < h && g.air(at.getX(), at.getY() + i, at.getZ()); i++) {
             put(at.getX(), at.getY() + i, at.getZ(), i % 5 == 2 ? carved : i % 9 == 5 && whole ? lamp : stone);
-            // The snake winding up the shaft.
-            Direction d = Direction.from2DDataValue(i % 4);
-            if (whole && i > 0) put(at.getX() + d.getStepX(), at.getY() + i, at.getZ() + d.getStepZ(), Blocks.MOSSY_COBBLESTONE_WALL.defaultBlockState());
+        }
+        // The snake winding up the shaft: eight cells to a turn, one cell up every second step.
+        int turn = random.nextInt(8);
+        for (int i = 0; whole && i < h * 2 - 4; i++) {
+            double a = (i + turn) * Math.PI / 4;
+            put(at.getX() + (int) Math.round(Math.cos(a)), at.getY() + 1 + i / 2, at.getZ() + (int) Math.round(Math.sin(a)), Blocks.MOSSY_COBBLESTONE.defaultBlockState());
         }
     }
 

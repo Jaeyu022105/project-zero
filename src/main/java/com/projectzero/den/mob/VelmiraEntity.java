@@ -32,8 +32,8 @@ public class VelmiraEntity extends DenBossEntity {
 
     public VelmiraEntity(EntityType<? extends Monster> type, Level level) {
         super(type, level, MOB_KEY, 180, BossEvent.BossBarColor.WHITE);
-        addPart("head", 1.5F, 1.4F, 1.2F, 1.9, 1.3);
-        addPart("abdomen", 2.6F, 2.4F, 1.0F, -2.6, 1.4);
+        addPart("head", 1.9F, 1.8F, 1.2F, 2.4, 1.7);
+        addPart("abdomen", 3.2F, 3.0F, 1.0F, -3.3, 1.8);
     }
 
     public static AttributeSupplier.Builder createAttributes() {

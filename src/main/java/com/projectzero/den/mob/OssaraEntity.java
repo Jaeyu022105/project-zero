@@ -44,9 +44,9 @@ public class OssaraEntity extends DenBossEntity {
 
     public OssaraEntity(EntityType<? extends Monster> type, Level level) {
         super(type, level, MOB_KEY, 260, BossEvent.BossBarColor.YELLOW);
-        addPart("head", 1.8F, 1.8F, 1.25F, 2.3, 2.5);
-        addPart("abdomen", 3.0F, 2.6F, 0.9F, -2.8, 0.5);
-        addPart("abdomen_end", 2.4F, 2.2F, 0.9F, -5.2, 0.5);
+        addPart("head", 2.3F, 2.3F, 1.25F, 3.0, 3.3);
+        addPart("abdomen", 3.8F, 3.3F, 0.9F, -3.7, 0.6);
+        addPart("abdomen_end", 3.0F, 2.8F, 0.9F, -6.8, 0.6);
     }
 
     public static AttributeSupplier.Builder createAttributes() {

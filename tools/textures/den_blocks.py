@@ -100,39 +100,41 @@ def chewed_earth():
 
 
 def brood_comb():
-    """Rows of six-sided cells: wax rims, some dark and empty, some capped, some full of honey-coloured jelly."""
+    """Six-sided cells with thick wax rims: some empty and dark, one capped, one full of honey-coloured jelly."""
     im = canvas()
-    wax, hole, jelly = ramp((186, 128, 66)), (54, 32, 24), ramp((236, 158, 46))
-    kinds = {(0, 0): 0, (1, 0): 1, (0, 1): 2, (1, 1): 0, (0, 2): 1, (1, 2): 0, (0, 3): 0, (1, 3): 2}
+    wax, hole, jelly = ramp((198, 138, 70)), ramp((58, 34, 24)), ramp((236, 158, 46))
+    cells_at = [(4, 4, 0), (12, 4, 1), (0, 12, 2), (8, 12, 0)]
     for y in range(16):
         for x in range(16):
-            row = y // 4
-            xx = (x + (4 if row % 2 else 0)) % 16
-            col, lx, ly = xx // 8, xx % 8, y % 4
-            rim = lx in (0, 7) or ly == 0 or (ly == 1 and lx in (1, 6)) or (ly == 3 and lx in (1, 6))
-            if rim: c = wax[4 if ly == 0 and 1 < lx < 6 else 3 if ly == 1 else 2]
-            else:
-                k = kinds[(col, row)]
-                if k == 0: c = hole if ly < 3 else mix(hole, wax[1], 0.5)
-                elif k == 1: c = jelly[4] if (lx, ly) == (2, 1) else jelly[3 if ly < 2 else 2]
-                else: c = wax[3 if (lx + ly) % 3 else 2]
+            best = None
+            for cx, cy, kind in cells_at:
+                dx, dy = (x + .5 - cx + 8) % 16 - 8, (y + .5 - cy + 8) % 16 - 8
+                m = max(abs(dx), abs(dx) * 0.5 + abs(dy) * 0.92)
+                if best is None or m < best[0]: best = (m, dx, dy, kind)
+            m, dx, dy, kind = best
+            if m > 3.1: c = wax[4 if dy > 0 else 2]                                  # the rim, lit on its upper edge
+            elif m > 2.4: c = wax[0 if dy < 0 else 3] if kind != 1 else wax[1]
+            elif kind == 0: c = hole[0 if dy < 0.5 else 2]
+            elif kind == 1: c = wax[4 if dx + dy < -1.5 else 3 if dx + dy < 1.5 else 2]
+            else: c = jelly[4 if (dx < 0 and dy < -0.6) else 3 if dy < 1 else 2]
             put(im, x, y, c)
     save("brood_comb", im)
 
 
 def nest_amber():
-    """A lump of lit amber: slanted facets, trapped bubbles, and something small that never got out."""
+    """Lit amber: slanted planes inside a rough lump, with a few trapped bubbles."""
     im = canvas()
-    pal = [(150, 74, 14), (202, 112, 22), (240, 156, 40), (255, 196, 82), (255, 234, 158)]
-    n = field(5, 8)
+    pal = [(146, 72, 14), (188, 102, 20), (224, 138, 32), (246, 172, 58), (255, 212, 118)]
+    at, n = cells(17, 6), field(5, 4)
+    tone = (2, 3, 1, 2, 3, 2)
     for y in range(16):
         for x in range(16):
-            f = n(x, y) * 2.4 + ((x + y * 2) % 11 < 3) * 0.9 + (1 - abs(x - 7.5) / 8) * 0.9
-            put(im, x, y, pal[max(0, min(4, int(f + 0.4)))])
-    for i in range(16):
-        put(im, i, 0, pal[4 if i % 5 else 3]); put(im, 0, i, pal[3]); put(im, i, 15, pal[0]); put(im, 15, i, pal[1])
-    for x, y in ((4, 4), (11, 10), (12, 4)): put(im, x, y, (255, 250, 220)); put(im, x + 1, y + 1, pal[1])
-    for x, y in ((7, 7), (8, 7), (9, 8), (6, 8), (7, 9), (9, 6), (10, 9), (5, 7)): put(im, x, y, (78, 36, 14))
+            i, d1, d2 = at(x, y)
+            k = tone[i] + (1 if n(x, y) > 0.62 else 0)
+            if d2 - d1 < 0.8: k = 4 if (x + y) % 3 else 3                              # the edge where two planes meet
+            elif d2 - d1 < 1.7: k -= 1
+            put(im, x, y, pal[max(0, min(4, k))])
+    for x, y in ((4, 9), (11, 3), (13, 12)): put(im, x, y, (255, 248, 214)); put(im, x + 1, y + 1, pal[1])
     save("nest_amber", im)
 
 
@@ -175,15 +177,15 @@ def webbed_stone():
     pal = ramp((74, 70, 86))
     for y in range(16):
         for x in range(16): put(im, x, y, pal[max(0, min(4, int(n(x, y) * 3.0 + m(x, y) * 1.6)))])
-    silk, dim = (222, 222, 232), (160, 158, 176)
-    for ang in (4, 24, 45, 66, 86):
+    silk, dim = (168, 166, 182), (112, 108, 128)
+    for ang in (12, 45, 78):
         for r in range(1, 23):
             x, y = r * math.cos(math.radians(ang)), r * math.sin(math.radians(ang))
             put(im, int(x), int(y), silk if r % 5 else dim)
-    for rad in (5, 9, 13.5, 18):
+    for rad in (6, 12, 18):
         for k in range(120):
             a = k * 90 / 120
-            seg = (a % 20.5) / 20.5
+            seg = ((a - 12) % 33) / 33
             rr = rad - 1.3 * math.sin(seg * math.pi)
             put(im, int(rr * math.cos(math.radians(a))), int(rr * math.sin(math.radians(a))), dim if k % 3 else silk)
     save("webbed_stone", im)
@@ -191,7 +193,7 @@ def webbed_stone():
 
 def silk_bale():
     """Wound silk: thick bands crossing at a slant, the lower ones in shadow."""
-    im, pal = canvas(), ramp((206, 204, 214), lo=0.62, hi=1.2)
+    im, pal = canvas(), ramp((222, 220, 226), lo=0.72, hi=1.15)
     r = random.Random(17)
     for y in range(16):
         for x in range(16):
@@ -206,16 +208,15 @@ def silk_bale():
 
 
 def glow_silk():
-    """A knot of silk around a cold light."""
-    im = canvas()
+    """A bundle of silk with a cold light in it: threads crossing over a glow that shows between them."""
+    im, n = canvas(), field(39, 4)
     for y in range(16):
         for x in range(16):
-            d = math.hypot(x - 7.5, y - 7.5)
-            a = math.atan2(y - 7.5, x - 7.5)
-            swirl = math.sin(d * 1.5 - a * 2)
-            c = mix((226, 252, 255), (92, 168, 206), d / 10.5)
-            if swirl > 0.55: c = mix(c, (248, 250, 255), 0.7)
-            elif swirl < -0.75: c = mix(c, (58, 104, 150), 0.6)
+            c = mix((150, 220, 240), (214, 248, 255), n(x, y) * 1.3 - 0.15)
+            a, b, e = (x * 2 + y) % 11, (x - y * 2) % 13, (x + y * 3 + 4) % 16
+            if a in (0, 1): c = (246, 248, 252) if a == 0 else (188, 196, 214)
+            elif b == 0 or b == 1: c = (232, 236, 246) if b == 0 else (150, 176, 204)
+            elif e == 0: c = (112, 170, 204)
             put(im, x, y, c)
     save("glow_silk", im)
 
@@ -529,6 +530,8 @@ def models():
         box((2, 0, 3), (11, 2, 12), "#t"), box((1, 2, 2), (12, 9, 13), "#t"), box((2.5, 9, 3.5), (10.5, 12, 11.5), "#t"), box((4.5, 12, 5.5), (8.5, 13.5, 9.5), "#t"),
         box((9, 0, 9), (15, 6, 15), "#t"), box((10, 6, 10), (14, 8, 14), "#t"), box((11, 0, 2), (15, 4, 6), "#t"), box((11.8, 4, 2.8), (14.2, 5.2, 5.2), "#t"),
         box((0, 0.4, 0), (16, 0.4, 16), "#r", "u", [0, 0, 16, 16])], "minecraft:cutout")
+    dump(A / "blockstates/brood_egg.json", {"variants": {"": [{"model": f"{P}block/brood_egg", **({"y": y} if y else {})} for y in (0, 90, 180, 270)]}})
+    dump(A / "models/item/brood_egg.json", {"parent": f"{P}block/brood_egg"})
     body = [box((4, 1, 4), (12, 3, 12), "#t"), box((3, 3, 3), (13, 11, 13), "#t"), box((4, 11, 4), (12, 14, 12), "#t"), box((6, 14, 6), (10, 15.5, 10), "#t"),
             box((2.4, 5, 5), (3, 9, 10), "#t"), box((6, 4, 2.2), (10, 8, 3), "#t")]
     model("silk_cocoon", {"t": "silk_cocoon", "particle": "silk_cocoon"}, body + [box((7.4, 0, 7.4), (8.6, 1, 8.6), "#t")])

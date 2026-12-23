@@ -368,10 +368,10 @@ public final class GateDungeonArena {
                     b(DenBlocks.MIRE_LAMP.get()), b(DenBlocks.MIRE_LAMP.get()), b(Blocks.HANGING_ROOTS),
                     s(DenBlocks.SHED_SKIN.get(), Blocks.MOSS_CARPET, Blocks.MOSS_CARPET, Blocks.BROWN_MUSHROOM), Blocks.GLOW_LICHEN.defaultBlockState(), 0.6);
             case 11 -> new World("Orc Warhold",
-                    s(Blocks.STONE, Blocks.ANDESITE, Blocks.COARSE_DIRT), s(Blocks.COARSE_DIRT, Blocks.PACKED_MUD, Blocks.GRAVEL),
-                    b(Blocks.STONE), b(Blocks.STONE), b(ModBlocks.BOUND_STONE.get()),
+                    s(Blocks.DRIPSTONE_BLOCK, Blocks.STONE, Blocks.COARSE_DIRT), s(Blocks.COARSE_DIRT, Blocks.PACKED_MUD, Blocks.GRAVEL),
+                    b(Blocks.DRIPSTONE_BLOCK), b(Blocks.STONE), b(ModBlocks.BOUND_STONE.get()),
                     s(DenBlocks.HIDE_WALL.get(), Blocks.STRIPPED_SPRUCE_LOG, Blocks.BONE_BLOCK),
-                    b(Blocks.SHROOMLIGHT), b(DenBlocks.WAR_BRAZIER.get()), null,
+                    b(Blocks.MAGMA_BLOCK), b(DenBlocks.WAR_BRAZIER.get()), null,
                     s(Blocks.SKELETON_SKULL, Blocks.AIR, Blocks.AIR, Blocks.AIR), null, 0.6);
             default -> new World("Mossy Crypt",
                     s(Blocks.STONE, Blocks.MOSSY_COBBLESTONE, Blocks.ANDESITE), s(Blocks.COBBLESTONE, Blocks.MOSSY_COBBLESTONE, Blocks.GRAVEL),
@@ -681,8 +681,8 @@ public final class GateDungeonArena {
                 BlockPos.containing(entranceSpawn(slot)));
         com.projectzero.gates.hidden.HiddenDungeonService.maybeBuildHiddenSection(level, slot, rank, size, sea);
 
-        ProjectZero.LOGGER.info("[Gates] Built {} dungeon slot {} ({} {} surges={}): {} blocks in {} ms", world.name, slot,
-                rank, size, surges, placed, (System.nanoTime() - started) / 1_000_000);
+        ProjectZero.LOGGER.info("[Gates] Built {} dungeon slot {} ({} {} surges={}): {} blocks in {} ms, boss cavern at {} {} {}", world.name, slot,
+                rank, size, surges, placed, (System.nanoTime() - started) / 1_000_000, layout.boss().x, layout.boss().floor + 1, layout.boss().z);
     }
 
     private static BlockState pick(BlockState[] palette, SimplexNoise noise, int x, int y, int z, double scale) {
@@ -783,7 +783,9 @@ public final class GateDungeonArena {
                         }
                     } else if (floorBelow && !ceilingAbove) {
                         if (roll < 4) {
-                            level.setBlock(p.set(x, y, z), w.floorLight, FLAGS);
+                            // A den's lights are let into the floor, so they are nothing to trip over in a fight.
+                            boolean sunk = den != null && w.floorLight == w.ceilingLight;
+                            level.setBlock(p.set(x, sunk ? y - 1 : y, z), w.floorLight, FLAGS);
                         } else if (roll < 40 && w.flora.length > 0) {
                             BlockState f = w.flora[random.nextInt(w.flora.length)];
                             level.setBlock(p.set(x, y, z), f, FLAGS);
@@ -793,6 +795,11 @@ public final class GateDungeonArena {
                     for (Direction d : dirs) {
                         if (d.getAxis() == Direction.Axis.Y) continue;
                         if (!g.solid(x + d.getStepX(), y, z + d.getStepZ())) continue;
+                        if (den != null && random.nextInt(1000) < DenRules.WALL_LIGHTS_PER_MILLE) {
+                            if (den != Den.WARHOLD) level.setBlock(p.set(x + d.getStepX(), y, z + d.getStepZ()), w.ceilingLight, FLAGS);
+                            else if (!floorBelow) level.setBlock(p.set(x, y, z), Blocks.WALL_TORCH.defaultBlockState()
+                                    .setValue(net.minecraft.world.level.block.WallTorchBlock.FACING, d.getOpposite()), FLAGS);
+                        }
                         if (w.wallGrowth != null && random.nextInt(1000) < 25) {
                             level.setBlock(p.set(x, y, z),
                                     w.wallGrowth.setValue(MultifaceBlock.getFaceProperty(d), true), FLAGS);

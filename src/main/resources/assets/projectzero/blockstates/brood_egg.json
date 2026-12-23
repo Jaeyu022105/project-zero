@@ -1,0 +1,21 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "projectzero:block/brood_egg"
+      },
+      {
+        "model": "projectzero:block/brood_egg",
+        "y": 90
+      },
+      {
+        "model": "projectzero:block/brood_egg",
+        "y": 180
+      },
+      {
+        "model": "projectzero:block/brood_egg",
+        "y": 270
+      }
+    ]
+  }
+}
