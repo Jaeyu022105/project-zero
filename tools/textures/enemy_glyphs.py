@@ -384,7 +384,49 @@ def web(o, i, g):
     g.ring_of(8, 0, lambda k, a: g.line([(0, 0), at(0.93, a)], 3), 0)
 
 
-STYLES = {f.__name__: f for f in (timetable, forge, ledger, starchart, eclipse, tomb, draft, strings, warpaint, tide, hymn, bones, web)}
+# Hravane and the Hoarkin: a snowflake whose arms are antlers.
+def hoar(o, i, g):
+    o.circle(1.0, 2.0); o.circle(0.74, 1.4)
+    for k in range(36):                                                   # frost creeping in from the rim
+        a, r = UP + TAU * k / 36, 0.80 + 0.09 * abs(S(k * 1.7))
+        o.line([at(1.0, a), at(r, a + 0.02)], 2.2)
+        for q in (0.35, 0.65):
+            m = 1.0 + (r - 1.0) * q
+            for s in (-1, 1): o.line([at(m, a), at(m - 0.045, a + s * 0.055)], 1.3)
+
+    def antler(k, a):
+        i.line([at(0.08, a), at(0.68, a)], 3.4)
+        for r, l in ((0.24, 0.13), (0.38, 0.19), (0.53, 0.13)):
+            for s in (-1, 1):                                             # tines curve outward like horn, not like a crystal
+                p0, th = at(r, a), a + s * 0.95
+                pts = [(p0[0] + C(th - s * 0.55 * f) * l * f, p0[1] + S(th - s * 0.55 * f) * l * f) for f in (0, 0.34, 0.67, 1)]
+                i.line(pts, 2.6)
+        star4(i, *at(0.70, a + TAU / 12), 0.04, a)
+    i.ring_of(6, 0, antler)
+    i.path([at(0.17, UP + TAU * k / 6 + TAU / 12) for k in range(6)], 2.2, True)
+    g.ring_of(6, 0, lambda k, a: (g.line([(0, 0), at(0.86, a)], 7), [g.line([at(0.45, a), at(0.72, a + s * 0.42)], 5) for s in (-1, 1)]))
+    g.circle(0.95, 3)
+
+
+# Caldrith and the hollow knights: swords standing guard round a chair nobody sits in.
+def vigil(o, i, g):
+    o.circle(1.0, 3.0); o.circle(0.965, 1.2); o.circle(0.70, 2.0)
+    sword = [(0, -0.115), (0.013, -0.09), (0.013, 0.035), (0.05, 0.035), (0.05, 0.05), (0.010, 0.05), (0.010, 0.10), (-0.010, 0.10), (-0.010, 0.05),
+             (-0.05, 0.05), (-0.05, 0.035), (-0.013, 0.035), (-0.013, -0.09)]
+    o.ring_of(16, 0, lambda k, a: o.stamp(0.835, a, sword, 1.6, True, 200 if k % 2 == 0 else None))
+    o.ring_of(16, 0, lambda k, a: o.disc(*at(0.9, a), 0.012), UP + TAU / 32)
+    i.circle(0.62, 1.2)
+    i.ring_of(4, 0, lambda k, a: i.path([at(0.62, a - 0.5), at(0.48, a), at(0.62, a + 0.5)], 1.6))
+    i.path([(-0.2, -0.42), (-0.2, 0.3), (0, 0.46), (0.2, 0.3), (0.2, -0.42)], 2.8)          # the back
+    i.path([(-0.13, 0.0), (-0.13, 0.26), (0, 0.36), (0.13, 0.26), (0.13, 0.0)], 1.4, True)
+    i.path([(-0.27, -0.12), (0.27, -0.12), (0.27, -0.2), (-0.27, -0.2)], 2.4, True, 110)    # the seat
+    i.line([(-0.27, 0.08), (-0.27, -0.42)], 2.4); i.line([(0.27, 0.08), (0.27, -0.42)], 2.4)
+    i.line([(-0.33, 0.08), (-0.2, 0.08)], 3.2); i.line([(0.2, 0.08), (0.33, 0.08)], 3.2)
+    g.circle(0.94, 5)
+    g.path([(x * 6.5, -y * 6.5) for x, y in sword], 5, True, 160)
+
+
+STYLES = {f.__name__: f for f in (timetable, forge, ledger, starchart, eclipse, tomb, draft, strings, warpaint, tide, hymn, bones, web, hoar, vigil)}
 
 
 class Strip(P):
@@ -424,6 +466,8 @@ def wall(name):
         elif name == "strings": p.line([(x, -0.95), (x, 0.9)], 1.8); p.path([(x - 0.5 + j / 10, 0.9 - 0.5 * S(math.pi * j / 10)) for j in range(11)], 2)
         elif name == "draft": p.line([(x - 0.4, -0.95), (x - 0.4, 0.7 if k % 4 == 0 else -0.3)], 2); glyph(p, x + 0.1, 0, UP, 0.6, rnd)
         elif name == "web": p.path([(x - 0.5, 0.6), (x, 0.2), (x + 0.5, 0.6)], 1.8); p.line([(x, -0.95), (x, 0.2)], 1.6); p.path([(x - 0.5, -0.1), (x, -0.4), (x + 0.5, -0.1)], 1.4)
+        elif name == "hoar": h = rnd.uniform(0.2, 0.9); p.line([(x, -0.95), (x + 0.05, h)], 2.6); [p.line([(x, h * f - 0.5), (x + s * 0.28, h * f - 0.15)], 1.8) for f in (0.3, 0.9) for s in (-1, 1)]
+        elif name == "vigil": p.path([(x - 0.07, -0.9), (x - 0.07, 0.25), (x - 0.28, 0.25), (x - 0.28, 0.38), (x - 0.05, 0.38), (x - 0.05, 0.85), (x + 0.05, 0.85), (x + 0.05, 0.38), (x + 0.28, 0.38), (x + 0.28, 0.25), (x + 0.07, 0.25), (x + 0.07, -0.9)], 2, True, 130 if k % 2 else None)
         else: glyph(p, x, 0, UP, 0.9, rnd); glyph(p, x, 0, UP, 0.9, rnd)
     return finish(p.im, 512, 64, False)
 
@@ -447,6 +491,7 @@ SHARDS = {
     "star": (["#3a2f7a", "#6d5cc8", "#b9a8ff", "#ffffff"], "facet"), "nail": (["#1c1518", "#3a2a2c", "#6b4c46", "#a07a6a"], "slip"),
     "blade": (["#2a2624", "#6e6660", "#b8b0a8", "#ff9a3c"], "edge"), "spear": (["#5a3a12", "#a8741e", "#e8b848", "#fff0a8"], "band"),
     "chalk": (["#24507a", "#9ec4e0", "#e8f4ff", "#ffffff"], "tick"), "needle": (["#6a2434", "#b8a8b0", "#e8dce0", "#ffffff"], "plain"),
+    "icicle": (["#4a8ab8", "#8ecae6", "#c8ecfa", "#ffffff"], "frozen"), "sword": (["#16121a", "#3a323c", "#8c8490", "#e03848"], "fuller"),
 }
 
 
@@ -466,6 +511,8 @@ def shard(name):
             elif kind == "slip" and 11 <= y <= 21 and 2 <= x <= 13:
                 im.putpixel((x, y), (232, 214, 170, 255) if (x * 7 + y * 5) % 6 or y in (11, 21) else (176, 30, 34, 255))
                 continue
+            elif kind == "frozen": k = 3 if x in (3, 11) and (y + x) % 7 < 5 or y > 28 else 0 if (y + (x * x) // 9) % 8 == 0 else 2 if x > 8 else 1
+            elif kind == "fuller": k = 0 if y < 7 and (x + y) % 4 == 0 else 1 if y < 8 else 3 if x in (7, 8) else 2 if x < 2 or x > 13 or (x in (5, 10) and y > 10) else 0
             elif kind == "plain": k = 3 if x in (5, 6) else k
             im.putpixel((x, y), c[k] + (255,))
     os.makedirs(os.path.join(OUT, "shard"), exist_ok=True)

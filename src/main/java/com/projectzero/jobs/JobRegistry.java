@@ -56,7 +56,7 @@ public final class JobRegistry extends SimpleJsonResourceReloadListener {
             job.advancedFrom().ifPresent(baseId -> {
                 if (!loaded.containsKey(baseId)) {
                     ProjectZero.LOGGER.warn("Advanced job {} references unknown base job {}", job.id(), baseId);
-                } else {
+                } else if (!job.monarch()) {
                     advMap.put(baseId, job);
                 }
             });
@@ -105,7 +105,8 @@ public final class JobRegistry extends SimpleJsonResourceReloadListener {
             }
         }
         return new Job(id, rarity, optionalId(json, "upgradesTo"), optionalId(json, "trial"),
-                noCeiling, companions, optionalId(json, "advanced_from"), optionalId(json, "advances_to"), bonuses);
+                noCeiling, companions, optionalId(json, "advanced_from"), optionalId(json, "advances_to"), bonuses,
+                GsonHelper.getAsBoolean(json, "monarch", false));
     }
 
     private static Optional<ResourceLocation> optionalId(JsonObject json, String field) {

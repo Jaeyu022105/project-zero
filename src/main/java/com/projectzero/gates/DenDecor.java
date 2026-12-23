@@ -29,7 +29,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Furnishes the caves of the den gates (DESIGN-DOCUMENT §9d to §9f) in place of the older worlds' ruins. Everything stays
+ * Furnishes the caves of the den gates (DESIGN-DOCUMENT §9d to §9g) in place of the older worlds' ruins. Everything stays
  * off the middle of a room, so the fights keep their floor, and only fills cells the carver left as air.
  */
 public final class DenDecor {
@@ -64,6 +64,8 @@ public final class DenDecor {
             case COLD_FOUNDRY -> d.forgeRoom(c);
             case LEDGER_COURT -> d.courtRoom(c);
             case WATCHING_STAGE -> d.stageRoom(c);
+            case HOARFROST_HOLD -> d.hoarRoom(c);
+            case VACANT_THRONE -> d.vigilRoom(c);
         }
     }
 
@@ -81,6 +83,8 @@ public final class DenDecor {
                 case COLD_FOUNDRY -> d.ventWay(way, t.w(), t.a().kind() == Kind.ENTRANCE);
                 case LEDGER_COURT -> d.lilyWay(way, t.w());
                 case WATCHING_STAGE -> d.starWay(way, t.w());
+                case HOARFROST_HOLD -> d.frostWay(way, t.w());
+                case VACANT_THRONE -> d.vigilWay(way, t.w());
                 default -> d.ribWay(way, t.w() + 2);
             }
         }
@@ -102,6 +106,8 @@ public final class DenDecor {
             case COLD_FOUNDRY -> d.greatForge(c);
             case LEDGER_COURT -> d.tenthCourt(c);
             case WATCHING_STAGE -> d.finale(c);
+            case HOARFROST_HOLD -> d.winterHall(c);
+            case VACANT_THRONE -> d.emptyThrone(c);
         }
     }
 
@@ -1142,6 +1148,186 @@ public final class DenDecor {
         floorPut(at.getX(), at.getZ(), at.getY(), DenBlocks.VERSE_MARBLE.get().defaultBlockState());
         put(at.getX(), at.getY() + 1, at.getZ(), DenBlocks.ORRERY.get().defaultBlockState());
         for (Direction d : Direction.Plane.HORIZONTAL) tile(at.getX() + d.getStepX(), at.getZ() + d.getStepZ(), at.getY(), DenBlocks.STAR_LAMP.get().defaultBlockState());
+    }
+
+    // ---------------------------------------------------------------- Hoarfrost Hold
+
+    private void hoarRoom(Cave c) {
+        BlockState bark = DenBlocks.HOAR_BARK.get().defaultBlockState(), tile = DenBlocks.RIME_TILE.get().defaultBlockState(), ice = DenBlocks.AURORA_ICE.get().defaultBlockState();
+        skin(c, (x, y, z) -> Math.floorMod(x + z, 6) < 2 ? bark : y > c.floor() + 2 && y < c.floor() + 6 && random.nextInt(26) == 0 ? ice : null);
+        int r = (int) (Math.min(c.rx(), c.rz()) * 0.5);
+        for (int k = 0; k < r * 8; k++) hallTile(c, k * Math.PI * 2 / (r * 8), r, tile);
+        double turn = random.nextDouble() * 360;
+        for (int k = 0; k < 2; k++) brazier(ring(c, turn + k * 180, r));
+        for (int i = 0, n = 3 + random.nextInt(2); i < n; i++) hoarTree(spot(c, 0.55, 0.85));
+        for (int i = 0, n = 6 + random.nextInt(5); i < n; i++) icicles(spot(c, 0.1, 0.9));
+        for (int i = 0; i < 4; i++) ferns(spot(c, 0.4, 0.92), 6);
+        for (int i = 0; i < 3; i++) drift(spot(c, 0.6, 0.95));
+    }
+
+    /** Hravane's hall: a ring of old birches, four braziers a run apart, and a seat grown out of the roots. */
+    private void winterHall(Cave c) {
+        BlockState bark = DenBlocks.HOAR_BARK.get().defaultBlockState(), tile = DenBlocks.RIME_TILE.get().defaultBlockState(), ice = DenBlocks.AURORA_ICE.get().defaultBlockState();
+        skin(c, (x, y, z) -> Math.floorMod(x + z, 7) < 3 ? bark : y > c.floor() + 3 && random.nextInt(18) == 0 ? ice : null);
+        for (int r : new int[]{9, 10, 16}) for (int k = 0; k < r * 8; k++) hallTile(c, k * Math.PI * 2 / (r * 8), r, tile);
+        for (int k = 0; k < 6; k++) for (double r = 0; r < 16; r += 0.5) hallTile(c, k * Math.PI / 3, r, tile);      // one great snowflake
+        for (int k = 0; k < 12; k++) {
+            BlockPos at = ring(c, k * 30 + 15, c.rx() - 4);
+            if (at != null && !nearExit(c, at)) hoarTree(at);
+        }
+        for (int k = 0; k < 4; k++) brazier(ring(c, k * 90 + 45, 13));
+        int x0 = c.x() - c.rx() + 4, y0 = c.floor() + 1;
+        for (int dz = -4; dz <= 4; dz++) {
+            for (int dx = 0; dx <= 3 - Math.abs(dz) / 2; dx++) over(x0 + dx, y0, c.z() + dz, bark);
+            int high = 9 - Math.abs(dz) - Math.floorMod(dz, 2) * 2;
+            for (int dy = 1; dy < high; dy++) over(x0 - 1, y0 + dy, c.z() + dz, dy == high - 1 ? ice : bark);
+        }
+        over(x0 + 1, y0 + 1, c.z(), DenBlocks.RIME_TILE.get().defaultBlockState());
+        for (int dz = -1; dz <= 1; dz += 2) for (int dy = 1; dy < 3; dy++) over(x0 + 1, y0 + dy, c.z() + dz, bark);
+        for (int k = 0; k < 40; k++) icicles(ring(c, random.nextInt(360), random.nextInt(Math.max(1, c.rx() - 2))));
+        for (int k = 0; k < 14; k++) ferns(ring(c, random.nextInt(360), c.rx() - 3 - random.nextInt(4)), 7);
+        for (int k = 0; k < 7; k++) drift(ring(c, random.nextInt(360), c.rx() - 3));
+    }
+
+    private void frostWay(List<Step> way, int w) {
+        for (int i = 0; i < way.size(); i++) {
+            Step s = way.get(i);
+            tileBeside(s, 0, DenBlocks.RIME_TILE.get().defaultBlockState());
+            if (i == way.size() / 2 && way.size() > 9) brazier(new BlockPos((int) Math.round(s.x - s.dz * (w - 1)), s.floor, (int) Math.round(s.z + s.dx * (w - 1))));
+            for (int k = -1; k <= 1; k += 2) if (random.nextInt(3) == 0) {
+                floorPut((int) Math.round(s.x - s.dz * k * (w - 1)), (int) Math.round(s.z + s.dx * k * (w - 1)), s.floor, DenBlocks.FROST_FERN.get().defaultBlockState());
+            }
+            if (i % 2 == 0) icicles(new BlockPos((int) Math.round(s.x + s.dz * (random.nextInt(3) - 1)), s.floor, (int) Math.round(s.z + s.dx * (random.nextInt(3) - 1))));
+        }
+    }
+
+    private void brazier(@Nullable BlockPos at) {
+        if (at == null) return;
+        for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) tile(at.getX() + dx, at.getZ() + dz, at.getY(), DenBlocks.HOAR_BARK.get().defaultBlockState());
+        floorPut(at.getX(), at.getZ(), at.getY(), DenBlocks.THAW_BRAZIER.get().defaultBlockState());
+    }
+
+    /** A birch that grew up through the hall and took a piece of the roof with it: roots, a leaning trunk, bare boughs. */
+    private void hoarTree(@Nullable BlockPos at) {
+        if (at == null) return;
+        BlockState bark = DenBlocks.HOAR_BARK.get().defaultBlockState();
+        int top = roof(at), lean = random.nextInt(4);
+        Direction to = Direction.from2DDataValue(lean);
+        for (int y = at.getY(); y < top; y++) {
+            int off = (y - at.getY()) / 5;
+            put(at.getX() + to.getStepX() * off, y, at.getZ() + to.getStepZ() * off, bark);
+            if ((y - at.getY()) % 5 == 4) put(at.getX() + to.getStepX() * (off + 1), y, at.getZ() + to.getStepZ() * (off + 1), bark);
+            if (y - at.getY() > 3 && random.nextInt(3) == 0) {
+                Direction b = Direction.from2DDataValue(random.nextInt(4));
+                for (int i = 1; i <= 1 + random.nextInt(2); i++) put(at.getX() + to.getStepX() * off + b.getStepX() * i, y + i / 2, at.getZ() + to.getStepZ() * off + b.getStepZ() * i, bark);
+            }
+        }
+        for (Direction d : Direction.Plane.HORIZONTAL) {
+            put(at.getX() + d.getStepX(), at.getY(), at.getZ() + d.getStepZ(), bark);
+            if (random.nextBoolean()) put(at.getX() + d.getStepX(), at.getY() + 1, at.getZ() + d.getStepZ(), bark);
+        }
+    }
+
+    private void icicles(@Nullable BlockPos at) {
+        if (at == null) return;
+        BlockPos up = new BlockPos(at.getX(), roof(at) - 1, at.getZ());
+        if (up.getY() - at.getY() > 2 && g.solid(up.getX(), up.getY() + 1, up.getZ())) put(up.getX(), up.getY(), up.getZ(), DenBlocks.ICICLE_FRINGE.get().defaultBlockState());
+    }
+
+    private void ferns(@Nullable BlockPos at, int count) {
+        if (at == null) return;
+        for (int i = 0; i < count; i++) floorPut(at.getX() + random.nextInt(5) - 2, at.getZ() + random.nextInt(5) - 2, at.getY(), DenBlocks.FROST_FERN.get().defaultBlockState());
+    }
+
+    /** Snow blown into a corner, a layer thinner with every step. */
+    private void drift(@Nullable BlockPos at) {
+        if (at == null) return;
+        for (int dx = -3; dx <= 3; dx++) for (int dz = -3; dz <= 3; dz++) {
+            int deep = 6 - (int) (Math.hypot(dx, dz) * 1.8) + random.nextInt(2);
+            if (deep > 0) floorPut(at.getX() + dx, at.getZ() + dz, at.getY(), Blocks.SNOW.defaultBlockState().setValue(net.minecraft.world.level.block.SnowLayerBlock.LAYERS, Math.min(7, deep)));
+        }
+    }
+
+    // ---------------------------------------------------------------- Vacant Throne
+
+    private void vigilRoom(Cave c) {
+        BlockState stone = DenBlocks.VIGIL_STONE.get().defaultBlockState(), oath = DenBlocks.OATH_TILE.get().defaultBlockState(), lamp = DenBlocks.VIGIL_LAMP.get().defaultBlockState();
+        band(c, 3, lamp, 7);
+        int q = (int) (c.rx() * 0.6);
+        for (int sx = -1; sx <= 1; sx += 2) for (int sz = -1; sz <= 1; sz += 2) pillar(c.x() + sx * q, c.z() + sz * q, c.floor() + 1, stone, Blocks.POLISHED_BLACKSTONE.defaultBlockState(), lamp);
+        int r = Math.max(4, (int) (Math.min(c.rx(), c.rz()) * 0.42));                      // where they duel
+        for (int k = 0; k < r * 8; k++) for (int w = 0; w < 2; w++) hallTile(c, k * Math.PI * 2 / (r * 8), r - w, oath);
+        BlockPos hilt = ring(c, random.nextInt(360), r + 1);
+        if (hilt != null) sword(c, hilt);
+        for (int k = 0; k < 8; k++) if (random.nextInt(4) > 0) armor(c, ring(c, k * 45 + 22, c.rx() - 2));
+        standards(c, 5);
+    }
+
+    /** Caldrith's hall: a red way from the door to the empty seat, suits of armour on both sides, one ring for the duel. */
+    private void emptyThrone(Cave c) {
+        BlockState stone = DenBlocks.VIGIL_STONE.get().defaultBlockState(), oath = DenBlocks.OATH_TILE.get().defaultBlockState(), lamp = DenBlocks.VIGIL_LAMP.get().defaultBlockState(), trim = Blocks.POLISHED_BLACKSTONE.defaultBlockState();
+        band(c, 3, lamp, 5);
+        band(c, 8, lamp, 9);
+        for (double r = 0; r < c.rx(); r += 0.5) if (r < 6.5 || r > 10 && r < 12) for (int k = 0; k < r * 9; k++) hallTile(c, k * Math.PI * 2 / (r * 9), r, oath);
+        for (int k = 0; k < 12; k++) {
+            BlockPos at = ring(c, k * 30 + 15, c.rx() - 4);
+            if (at != null && !nearExit(c, at)) pillar(at.getX(), at.getZ(), at.getY(), stone, trim, lamp);
+        }
+        int x0 = c.x() - c.rx() + 4, y0 = c.floor() + 1;
+        for (int dx = 0; dx <= 7; dx++) for (int dz = -5; dz <= 5; dz++) {
+            int high = dx < 3 ? 2 : dx < 5 ? 1 : 0;
+            if (Math.abs(dz) > 5 - dx / 3) continue;
+            for (int y = 0; y < high; y++) over(x0 + dx, y0 + y, c.z() + dz, stone);
+        }
+        for (int dx = 3; dx <= 5; dx += 2) for (int dz = -2; dz <= 2; dz++) over(x0 + dx, y0 + (dx == 3 ? 1 : 0), c.z() + dz,
+                Blocks.POLISHED_BLACKSTONE_STAIRS.defaultBlockState().setValue(net.minecraft.world.level.block.StairBlock.FACING, Direction.WEST));
+        for (int dz = -5; dz <= 5; dz++) for (int dy = 2; dy < 11 - Math.abs(dz); dy++) over(x0 - 1, y0 + dy, c.z() + dz, Math.abs(dz) == 3 && dy == 5 ? lamp : stone);
+        over(x0 + 1, y0 + 2, c.z(), DenBlocks.VACANT_THRONE.get().defaultBlockState().setValue(HorizontalDirectionalBlock.FACING, Direction.EAST));
+        for (int s = -1; s <= 1; s += 2) {
+            over(x0, y0 + 9, c.z() + s * 2, DenBlocks.TORN_STANDARD.get().defaultBlockState().setValue(HorizontalDirectionalBlock.FACING, Direction.EAST));
+            over(x0 + 2, y0 + 2, c.z() + s * 3, DenBlocks.EMPTY_ARMOR.get().defaultBlockState().setValue(HorizontalDirectionalBlock.FACING, Direction.EAST));
+        }
+        for (int x = x0 + 6; x < c.x() - 1; x++) for (int dz = -1; dz <= 1; dz++) floorPut(x, c.z() + dz, y0, Blocks.RED_CARPET.defaultBlockState());
+        for (int k = 0; k < 24; k++) {
+            BlockPos at = ring(c, k * 15 + 7, c.rx() - 2);
+            if (at != null && !nearExit(c, at) && at.getX() > x0 + 6) armor(c, at);
+        }
+        standards(c, 12);
+    }
+
+    private void vigilWay(List<Step> way, int w) {
+        for (int i = 0; i < way.size(); i++) {
+            Step s = way.get(i);
+            for (double side = -1; side <= 1; side += 0.5) floorPut((int) Math.round(s.x - s.dz * side), (int) Math.round(s.z + s.dx * side), s.floor, Blocks.RED_CARPET.defaultBlockState());
+            if (i % 6 != 3) continue;
+            for (int k = -1; k <= 1; k += 2) {
+                tileBeside(s, k * (w - 1.5), DenBlocks.VIGIL_LAMP.get().defaultBlockState());
+                floorPut((int) Math.round(s.x - s.dz * k * (w - 1)), (int) Math.round(s.z + s.dx * k * (w - 1)), s.floor,
+                        DenBlocks.EMPTY_ARMOR.get().defaultBlockState().setValue(HorizontalDirectionalBlock.FACING, Direction.getNearest(s.dz * k, 0, -s.dx * k)));
+            }
+        }
+    }
+
+    private void sword(Cave c, BlockPos at) {
+        for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) tile(at.getX() + dx, at.getZ() + dz, at.getY(), (dx != 0 && dz != 0 ? DenBlocks.VIGIL_LAMP : DenBlocks.VIGIL_STONE).get().defaultBlockState());
+        floorPut(at.getX(), at.getZ(), at.getY(), DenBlocks.OATH_SWORD.get().defaultBlockState()
+                .setValue(HorizontalDirectionalBlock.FACING, Direction.getNearest(c.x() - at.getX(), 0, c.z() - at.getZ())));
+    }
+
+    private void armor(Cave c, @Nullable BlockPos at) {
+        if (at != null) floorPut(at.getX(), at.getZ(), at.getY(), DenBlocks.EMPTY_ARMOR.get().defaultBlockState()
+                .setValue(HorizontalDirectionalBlock.FACING, Direction.getNearest(c.x() - at.getX(), 0, c.z() - at.getZ())));
+    }
+
+    /** Standards hung from the roof; two cells of cloth, so only where a tall man can still walk under them. */
+    private void standards(Cave c, int count) {
+        for (int i = 0; i < count; i++) {
+            BlockPos at = ring(c, i * 360.0 / count, (int) (c.rx() * 0.72));
+            if (at == null) continue;
+            int top = roof(at) - 1;
+            if (top - at.getY() > 4) put(at.getX(), top, at.getZ(), DenBlocks.TORN_STANDARD.get().defaultBlockState()
+                    .setValue(HorizontalDirectionalBlock.FACING, Direction.getNearest(c.x() - at.getX(), 0, c.z() - at.getZ())));
+        }
     }
 
     // ---------------------------------------------------------------- shared shapes

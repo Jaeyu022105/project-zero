@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "IK",
+    "KI"
+  ],
+  "key": {
+    "I": {
+      "item": "minecraft:packed_ice"
+    },
+    "K": {
+      "item": "projectzero:rime_arrowhead"
+    }
+  },
+  "result": {
+    "id": "projectzero:rime_tile",
+    "count": 8
+  }
+}

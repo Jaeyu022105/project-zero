@@ -418,6 +418,18 @@ public final class GateDungeonArena {
                     s(DenBlocks.VERSE_MARBLE.get(), DenBlocks.NIGHT_STONE.get(), DenBlocks.SKY_PANE.get()),
                     b(DenBlocks.STAR_LAMP.get()), b(DenBlocks.STAR_LAMP.get()), null,
                     s(DenBlocks.STAR_CLUSTER.get(), Blocks.AIR, Blocks.AIR), null, 0.6);
+            case 20 -> new World("Hoarfrost Hold",
+                    s(DenBlocks.RIME_STONE.get(), DenBlocks.HOAR_BARK.get()), s(DenBlocks.RIME_STONE.get(), DenBlocks.RIME_STONE.get(), Blocks.SNOW_BLOCK),
+                    b(DenBlocks.RIME_STONE.get()), b(Blocks.DEEPSLATE), b(ModBlocks.BOUND_DEEPSLATE.get()),
+                    s(DenBlocks.HOAR_BARK.get(), DenBlocks.RIME_STONE.get(), Blocks.PACKED_ICE),
+                    b(DenBlocks.AURORA_ICE.get()), b(DenBlocks.AURORA_ICE.get()), b(DenBlocks.ICICLE_FRINGE.get()),
+                    s(DenBlocks.FROST_FERN.get(), Blocks.AIR), null, 0.4);
+            case 21 -> new World("Vacant Throne",
+                    s(DenBlocks.VIGIL_STONE.get()), s(Blocks.POLISHED_BLACKSTONE, Blocks.POLISHED_BLACKSTONE, Blocks.DEEPSLATE_TILES),
+                    b(DenBlocks.VIGIL_STONE.get()), b(Blocks.DEEPSLATE), b(ModBlocks.BOUND_DEEPSLATE.get()),
+                    s(DenBlocks.VIGIL_STONE.get(), DenBlocks.OATH_TILE.get()),
+                    b(DenBlocks.VIGIL_LAMP.get()), b(DenBlocks.VIGIL_LAMP.get()), null,
+                    s(Blocks.AIR), null, 0.3);
             default -> new World("Mossy Crypt",
                     s(Blocks.STONE, Blocks.MOSSY_COBBLESTONE, Blocks.ANDESITE), s(Blocks.COBBLESTONE, Blocks.MOSSY_COBBLESTONE, Blocks.GRAVEL),
                     b(Blocks.STONE), b(Blocks.STONE), b(ModBlocks.BOUND_STONE.get()),

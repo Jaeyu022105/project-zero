@@ -32,6 +32,19 @@ def trail(r, n, step, **kw): return g("trail", r, count=n, dist=step, **kw)
 # mob: (design, core colour, edge colour, {attack: circles})
 CASTERS = {
     # ---- den bosses
+    "hravane": ("hoar", "FFFFFF", "7AD0FF", {
+        "frost_lances": [front(1.8, count=2, dist=0.9), on("hand_r", 0.9)],
+        "glacier_line": [feet(2.8), on("hand_r", 1.0)],
+        "permafrost": [feet(5.0, wall=True, hold=6), over(2.2)],
+        "white_step": [feet(2.6)],
+        "call_the_hunt": [feet(3.4), back(2.6)],
+        "hanging_winter": [feet(3.8, wall=True, hold=30), over(2.8, 1.4, count=2, dist=0.8, hold=30)],
+        "whiteout": [feet(5.4, wall=True), over(2.8, 1.6), back(3.0, delay=6)],
+    }),
+    "caldrith": ("vigil", "FFE0C0", "C8283A", {
+        "planted_vow": [feet(4.2, wall=True, hold=6), on("hand_r", 1.1)],
+        "standing_vigil": [feet(3.6, wall=True, hold=30), over(2.8, 1.4, hold=30)],
+    }),
     "halvorn": ("timetable", "FFE9B0", "FF9A2E", {
         "lamp_swing": [on("hand_l", 1.1)],
         "closing_doors": [feet(3.4), front(1.9, count=2, dist=0.9)],
@@ -148,6 +161,8 @@ ROOF = {
     "brondt": ("hanging_blades", 24, 8, 20, 26, 32, 300, 1, "block.blastfurnace.fire_crackle"),
     "merrakhen": ("court_spears", 22, 8, 20, 26, 32, 300, 1, "block.conduit.activate"),
     "orvane": ("plotted_points", 20, 8, 20, 24, 32, 280, 1, "block.beacon.activate"),
+    "hravane": ("hanging_winter", 24, 8, 26, 26, 28, 320, 1, "block.powder_snow.step"),
+    "caldrith": ("standing_vigil", 22, 8, 22, 24, 28, 420, 1, "block.bell.resonate"),
     "corvelle": ("needlework", 20, 8, 26, 26, 32, 300, 1, "block.note_block.harp"),
 }
 

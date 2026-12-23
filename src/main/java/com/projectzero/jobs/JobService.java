@@ -1,6 +1,7 @@
 package com.projectzero.jobs;
 
 import com.projectzero.ProjectZero;
+import com.projectzero.den.shade.MonarchAuthority;
 import com.projectzero.leveling.LevelingService;
 import com.projectzero.network.ModNetwork;
 import com.projectzero.network.SyncJobPacket;
@@ -67,6 +68,7 @@ public final class JobService {
     public static void set(ServerPlayer player, PlayerJob job) {
         player.getPersistentData().put(DATA_KEY, job.save());
         sync(player, job);
+        MonarchAuthority.onJobSet(player, job);
     }
 
     /** Sends the player's job (and its rarity, which the client cannot look up) to their client. */
@@ -76,10 +78,11 @@ public final class JobService {
 
     private static void sync(ServerPlayer player, PlayerJob job) {
         Job def = job.hasJob() ? JobRegistry.get(job.jobId()) : null;
+        Job adv = job.hasAdvancedForm() ? JobRegistry.get(job.advancedJobId()) : null;
         ModNetwork.sendToPlayer(player, new SyncJobPacket(
                 job,
                 def != null ? def.rarity().ordinal() : -1,
-                def != null && def.noCeiling(),
+                def != null && def.noCeiling() || adv != null && adv.noCeiling(),
                 def != null && def.companions()));
     }
 
@@ -115,6 +118,11 @@ public final class JobService {
 
     /** Sets the player's job, keeps their first-job level, grants its starter skills, and announces it. */
     public static void assign(ServerPlayer player, Job job) {
+        if (job.monarch() && !MonarchAuthority.get(player.server).freeFor(player)) {
+            SystemNotices.system(player, NoticeType.WARNING, Component.translatable("message.projectzero.monarch.held",
+                    MonarchAuthority.get(player.server).holderName()).withStyle(ChatFormatting.RED));
+            return;
+        }
         if (job.isAdvanced() && job.advancedFrom().isPresent()) {
             Job base = JobRegistry.get(job.advancedFrom().get());
             if (base != null) {

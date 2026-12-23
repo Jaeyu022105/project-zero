@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "BRB",
+    "RSR",
+    "BRB"
+  ],
+  "key": {
+    "B": {
+      "item": "minecraft:polished_blackstone"
+    },
+    "R": {
+      "item": "minecraft:red_nether_bricks"
+    },
+    "S": {
+      "item": "projectzero:hollow_signet"
+    }
+  },
+  "result": {
+    "id": "projectzero:oath_tile",
+    "count": 8
+  }
+}

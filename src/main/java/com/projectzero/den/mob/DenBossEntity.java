@@ -5,6 +5,9 @@ import com.projectzero.combat.enemy.EnemyAttack;
 import com.projectzero.combat.enemy.EnemyAttackPhase;
 import com.projectzero.combat.enemy.glyph.EnemyGlyphs;
 import com.projectzero.den.DenRules;
+import com.projectzero.den.shade.FallenBossEntity;
+import com.projectzero.den.shade.ShadeRules;
+import com.projectzero.den.shade.ShadeService;
 import com.projectzero.gates.BossArenaLockService;
 import com.projectzero.gates.DungeonSavedData;
 import com.projectzero.gates.GateDungeonArena;
@@ -13,6 +16,8 @@ import com.projectzero.gates.GateService;
 import com.projectzero.gates.MobScaling;
 import com.projectzero.mobs.beast.AbstractBeastEntity;
 import com.projectzero.mobs.boss.BossHitPart;
+import com.projectzero.skills.SkillEffects;
+import com.projectzero.skills.SkillFx;
 import com.projectzero.wave.base.WaveHostile;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
@@ -36,6 +41,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.OwnableEntity;
 import net.minecraft.world.entity.TamableAnimal;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -51,15 +57,20 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 import java.util.function.Consumer;
 
 /**
  * What the rulers of the den gates share (DESIGN-DOCUMENT §9d): the five-phase attacks of {@link WaveHostile}, a
  * boss bar, a second phase at half health, the sealed arena that resets when it empties, extra hitboxes along a long
  * body, ground marks that go off after a warning, shards from circles round the roof (§38), and helpers that count as gate monsters.
+ * One that was raised by the Umbral Monarch (§9g) is the same fighter on the other side: smaller, without bar, arena or helpers.
  */
-public abstract class DenBossEntity extends WaveHostile implements BossHitPart.Owner {
+public abstract class DenBossEntity extends WaveHostile implements BossHitPart.Owner, OwnableEntity {
     private static final EntityDataAccessor<Integer> DATA_PHASE =
+            SynchedEntityData.defineId(DenBossEntity.class, EntityDataSerializers.INT);
+    /** 0 for a living boss, otherwise the grade of the shade plus one. */
+    private static final EntityDataAccessor<Integer> DATA_SHADE =
             SynchedEntityData.defineId(DenBossEntity.class, EntityDataSerializers.INT);
 
     /** Where an extra hitbox sits, in blocks along and above the body. */
@@ -101,6 +112,8 @@ public abstract class DenBossEntity extends WaveHostile implements BossHitPart.O
     private final List<Shot> shots = new ArrayList<>();
     private int shotClock;
     private @Nullable Vec3 home;
+    private @Nullable UUID shadeOwner, shadeId;
+    private int goingBack = -1;
 
     protected DenBossEntity(EntityType<? extends Monster> type, Level level, String key, int xp,
                             BossEvent.BossBarColor color) {
@@ -117,6 +130,12 @@ public abstract class DenBossEntity extends WaveHostile implements BossHitPart.O
     public static boolean sameSide(LivingEntity a, Entity b) {
         if (a == b) return true;
         if (b instanceof PartEntity<?> p) return sameSide(a, p.getParent());
+        boolean raised = a instanceof DenBossEntity x && x.isShade();
+        if (raised || b instanceof DenBossEntity y && y.isShade()) {
+            Entity other = raised ? b : a;
+            if (other instanceof DenBossEntity z && z.isShade()) return true;
+            return !(other instanceof Enemy) && !(raised && ((Mob) a).getTarget() == b);
+        }
         return b instanceof Enemy && (!(a instanceof Mob m) || m.getTarget() != b);
     }
 
@@ -124,6 +143,7 @@ public abstract class DenBossEntity extends WaveHostile implements BossHitPart.O
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         super.defineSynchedData(builder);
         builder.define(DATA_PHASE, 1);
+        builder.define(DATA_SHADE, 0);
     }
 
     // ---------------------------------------------------------------- hitboxes
@@ -147,7 +167,8 @@ public abstract class DenBossEntity extends WaveHostile implements BossHitPart.O
         super.aiStep();
         float rad = yBodyRot * Mth.DEG_TO_RAD;
         for (Placed p : placed) {
-            p.part.place(getX() - Mth.sin(rad) * p.forward, getY() + p.up, getZ() + Mth.cos(rad) * p.forward);
+            double f = p.forward * getScale();
+            p.part.place(getX() - Mth.sin(rad) * f, getY() + p.up * getScale(), getZ() + Mth.cos(rad) * f);
             if (!partsSettled) p.part.snapOld();
         }
         partsSettled = true;
@@ -171,6 +192,14 @@ public abstract class DenBossEntity extends WaveHostile implements BossHitPart.O
     @Override
     protected final void waveServerTick() {
         if (!(level() instanceof ServerLevel sl)) return;
+        if (isShade()) {
+            home = position();
+            shadeTick(sl);
+            tickMarks(sl);
+            tickShots(sl);
+            fightTick(sl);
+            return;
+        }
         if (home == null) home = position();
         updateBar(sl);
         tickArena(sl);
@@ -216,7 +245,7 @@ public abstract class DenBossEntity extends WaveHostile implements BossHitPart.O
     protected List<LivingEntity> foes(Vec3 at, double radius, double height) {
         return level().getEntitiesOfClass(LivingEntity.class, new AABB(at, at).inflate(radius, height, radius), e ->
                 e.isAlive() && !e.isSpectator() && !sameSide(this, e)
-                        && (e instanceof ServerPlayer p ? !p.isCreative() : e == getTarget() || e instanceof TamableAnimal t && t.isTame())
+                        && (e instanceof ServerPlayer p ? !p.isCreative() : e == getTarget() || isShade() && e instanceof Enemy || isRaised(e) || e instanceof TamableAnimal t && t.isTame())
                         && Math.hypot(e.getX() - at.x, e.getZ() - at.z) <= radius + e.getBbWidth() * 0.5);
     }
 
@@ -342,11 +371,12 @@ public abstract class DenBossEntity extends WaveHostile implements BossHitPart.O
         }
     }
 
-    protected int helperCount() { return helpers.size(); }
+    /** A shade calls nobody: it reports a full house. */
+    protected int helperCount() { return isShade() ? DenRules.MAX_HELPERS : helpers.size(); }
 
     /** Calls a monster in as a helper of the same gate and rank; null when enough are already here. */
     protected @Nullable Mob callHelper(ServerLevel level, EntityType<?> type, Vec3 at) {
-        if (helpers.size() >= DenRules.MAX_HELPERS || !(type.create(level) instanceof Mob mob)) return null;
+        if (helperCount() >= DenRules.MAX_HELPERS || !(type.create(level) instanceof Mob mob)) return null;
         Vec3 spot = onFloor(at);
         mob.moveTo(spot.x, spot.y, spot.z, random.nextFloat() * 360F, 0);
         if (!level.noCollision(mob)) mob.moveTo(getX(), getY(), getZ(), random.nextFloat() * 360F, 0);
@@ -422,10 +452,18 @@ public abstract class DenBossEntity extends WaveHostile implements BossHitPart.O
         marks.clear();
         shots.clear();
         bossBar.removeAllPlayers();
+        if (isShade() && shadeId != null && level() instanceof ServerLevel) ShadeService.onFell(owner(), shadeId);
         if (level() instanceof ServerLevel sl) {
             var rec = dungeon(sl);
             if (rec != null) BossArenaLockService.unlockArena(sl, rec.slot);
         }
+    }
+
+    /** Leaves a body behind for the Umbral Monarch, if there is one near. */
+    @Override
+    protected void tickDeath() {
+        if (deathTime == 17 && !isShade() && level() instanceof ServerLevel sl) FallenBossEntity.leave(this, sl);
+        super.tickDeath();
     }
 
     @Override
@@ -457,6 +495,131 @@ public abstract class DenBossEntity extends WaveHostile implements BossHitPart.O
         entityData.set(DATA_PHASE, Mth.clamp(tag.getInt("DenPhase"), 1, 2));
         if (tag.contains("HomeX")) home = new Vec3(tag.getDouble("HomeX"), tag.getDouble("HomeY"), tag.getDouble("HomeZ"));
     }
+
+    // ---------------------------------------------------------------- raised by the Umbral Monarch (§9g)
+
+    public boolean isShade() { return entityData.get(DATA_SHADE) > 0; }
+    private static boolean isRaised(Entity e) { return e instanceof DenBossEntity b && b.isShade(); }
+    public @Nullable UUID shadeId() { return shadeId; }
+    @Override public boolean waveShade() { return isShade(); }
+    @Override public @Nullable UUID getOwnerUUID() { return shadeOwner; }
+    private @Nullable ServerPlayer owner() { return getOwner() instanceof ServerPlayer p ? p : null; }
+
+    /** Turns a freshly made boss into the shade of one. Call before it joins the world. */
+    public void becomeShade(ServerPlayer owner, UUID id, ShadeRules.Grade grade, Component name, double health, double attack, float whole) {
+        shadeOwner = owner.getUUID();
+        shadeId = id;
+        targetSelector.removeAllGoals(g -> true);
+        getPersistentData().putBoolean(SkillEffects.SUMMON_TAG, true);          // no XP, no loot, no milestones
+        getPersistentData().putLong(SkillEffects.SUMMON_EXPIRE_TAG, Long.MAX_VALUE);
+        setPersistenceRequired();
+        setGrade(grade, name, health, attack);
+        setHealth(Math.max(1F, getMaxHealth() * whole));
+        playAction(ACT_SPAWN, 24);
+    }
+
+    public void setGrade(ShadeRules.Grade grade, Component name, double health, double attack) {
+        float share = getHealth() / getMaxHealth();
+        entityData.set(DATA_SHADE, grade.ordinal() + 1);
+        entityData.set(DATA_PHASE, grade.phase());
+        base(Attributes.MAX_HEALTH, health);
+        base(Attributes.ATTACK_DAMAGE, attack);
+        base(Attributes.SCALE, grade.size);
+        setHealth(getMaxHealth() * share);
+        setCustomName(name);
+        setCustomNameVisible(true);
+    }
+
+    private void base(net.minecraft.core.Holder<net.minecraft.world.entity.ai.attributes.Attribute> what, double value) {
+        var a = getAttribute(what);
+        if (a != null) a.setBaseValue(value);
+    }
+
+    /** Sinks back into the shadow of its Monarch. */
+    public void sendBack() {
+        if (goingBack >= 0) return;
+        goingBack = 16;
+        playAction(ACT_VANISH, 0);
+        attackController.cancelCurrentAttack();
+        getNavigation().stop();
+    }
+
+    public void goBackNow() {
+        if (isRemoved() || !isAlive()) return;
+        if (shadeId != null) ShadeService.onSentBack(owner(), shadeId, getHealth() / getMaxHealth());
+        discard();
+    }
+
+    private void shadeTick(ServerLevel level) {
+        if (tickCount % 3 == 0) level.sendParticles(tickCount % 2 == 0 ? SkillFx.dust(0x4A2CC8, 1.3F) : ParticleTypes.SMOKE,
+                getX(), getY() + getBbHeight() * 0.35, getZ(), 2, getBbWidth() * 0.35, getBbHeight() * 0.3, getBbWidth() * 0.35, 0.01);
+        ServerPlayer owner = level.getServer().getPlayerList().getPlayer(shadeOwner);
+        if (goingBack >= 0 || owner == null || !owner.isAlive() || owner.level() != level) {
+            if (goingBack-- <= 0) {
+                level.sendParticles(ParticleTypes.SQUID_INK, getX(), getY() + 1, getZ(), 30, 0.5, 0.8, 0.5, 0.05);
+                goBackNow();
+            }
+            return;
+        }
+        if (tickCount % 8 == 0) setTarget(prey(owner));
+        double d = distanceTo(owner);
+        if (d > ShadeRules.FOLLOW_TELEPORT || getTarget() == null && tickCount % 40 == 0 && d > 14 && getNavigation().isDone()) stepOutOfShadow(level, owner);
+        else if (getTarget() == null && attackController.currentAttack() == null && tickCount % 10 == 0) {
+            if (d > ShadeRules.FOLLOW_START) getNavigation().moveTo(owner, 1.2);
+            else getNavigation().stop();
+        }
+    }
+
+    /** What the Monarch fights, then what fights the Monarch, then whatever is close and hostile to either of them. */
+    private @Nullable LivingEntity prey(ServerPlayer owner) {
+        LivingEntity hit = owner.getLastHurtMob();
+        if (hit != null && owner.tickCount - owner.getLastHurtMobTimestamp() < 160 && fair(hit, owner)) return hit;
+        LivingEntity by = owner.getLastHurtByMob();
+        if (by != null && fair(by, owner)) return by;
+        if (getTarget() != null && fair(getTarget(), owner)) return getTarget();
+        LivingEntity best = null;
+        for (Mob m : level().getEntitiesOfClass(Mob.class, owner.getBoundingBox().inflate(ShadeRules.SEEK_RANGE, 8, ShadeRules.SEEK_RANGE), m -> m instanceof Enemy && fair(m, owner)
+                && (m.getTarget() == owner || m.getTarget() == this || m.getPersistentData().getBoolean(MobScaling.GATE_MONSTER_KEY)))) {
+            if ((best == null || distanceToSqr(m) < distanceToSqr(best)) && hasLineOfSight(m)) best = m;
+        }
+        return best;
+    }
+
+    private boolean fair(LivingEntity e, ServerPlayer owner) {
+        return e.isAlive() && !e.isRemoved() && e.level() == level() && !isRaised(e) && e.distanceToSqr(owner) < 28 * 28
+                && (e instanceof Enemy || e instanceof Mob m && m.getTarget() == owner) && !(e instanceof OwnableEntity o && o.getOwnerUUID() != null);
+    }
+
+    private void stepOutOfShadow(ServerLevel level, ServerPlayer owner) {
+        attackController.cancelCurrentAttack();
+        for (int i = 0; i < 12; i++) {
+            double a = random.nextDouble() * Math.PI * 2, r = 2.5 + random.nextDouble() * 2.5;
+            Vec3 at = onFloor(owner.position().add(Math.cos(a) * r, 0, Math.sin(a) * r));
+            if (i < 11 && !level.noCollision(this, getDimensions(getPose()).makeBoundingBox(at))) continue;
+            if (i == 11) at = owner.position();
+            level.sendParticles(ParticleTypes.SQUID_INK, getX(), getY() + 1, getZ(), 20, 0.5, 0.8, 0.5, 0.05);
+            teleportTo(at.x, at.y, at.z);
+            getNavigation().stop();
+            level.sendParticles(ParticleTypes.SQUID_INK, at.x, at.y + 1, at.z, 20, 0.5, 0.8, 0.5, 0.05);
+            return;
+        }
+    }
+
+    @Override
+    public boolean isValidAttackVictim(LivingEntity candidate, boolean defaultValid) {
+        return isShade() ? !sameSide(this, candidate) : defaultValid || isRaised(candidate);
+    }
+
+    @Override
+    public boolean hurt(DamageSource source, float amount) {
+        if (isShade() && source.getEntity() != null && sameSide(this, source.getEntity())) return false;
+        return super.hurt(source, amount);
+    }
+
+    @Override public boolean isAlliedTo(Entity e) { return isShade() ? sameSide(this, e) : super.isAlliedTo(e); }
+    @Override public void push(Entity e) { if (!isShade()) super.push(e); }
+    @Override public boolean shouldBeSaved() { return !isShade() && super.shouldBeSaved(); }
+    @Override protected boolean shouldDespawnInPeaceful() { return !isShade() && super.shouldDespawnInPeaceful(); }
 
     /** A burst of the given particles around the boss, for roars and landings. */
     protected void puff(ParticleOptions what, int count, double spread) {

@@ -202,6 +202,38 @@ public final class DenBlocks {
     public static final RegistryObject<Block> ORRERY = block("orrery", () -> new ShapedBlock(
             of(MapColor.GOLD, 1.5F, SoundType.COPPER).requiresCorrectToolForDrops().noOcclusion().lightLevel(s -> 9), Block.box(1, 0, 1, 15, 16, 15)));
 
+    // ---------------------------------------------------------------- Hoarfrost Hold (this and the next: §9g, tools/textures/den_blocks_4.py)
+    public static final RegistryObject<Block> RIME_STONE = block("rime_stone", () -> new Block(
+            of(MapColor.ICE, 1.8F, SoundType.DEEPSLATE).requiresCorrectToolForDrops()));
+    public static final RegistryObject<Block> HOAR_BARK = block("hoar_bark", () -> new Block(
+            of(MapColor.SNOW, 1.8F, SoundType.WOOD)));
+    public static final RegistryObject<Block> RIME_TILE = block("rime_tile", () -> new Block(
+            of(MapColor.ICE, 1.6F, SoundType.CALCITE).requiresCorrectToolForDrops()));
+    public static final RegistryObject<Block> AURORA_ICE = block("aurora_ice", () -> new Block(
+            of(MapColor.EMERALD, 0.6F, SoundType.GLASS).lightLevel(s -> 14)));
+    public static final RegistryObject<Block> THAW_BRAZIER = block("thaw_brazier", () -> new ThawBrazierBlock(
+            of(MapColor.METAL, 2.0F, SoundType.LANTERN).requiresCorrectToolForDrops().noOcclusion().lightLevel(s -> s.getValue(ThawBrazierBlock.LIT) ? 15 : 0)));
+    public static final RegistryObject<Block> ICICLE_FRINGE = block("icicle_fringe", () -> new ShapedBlock(
+            of(MapColor.ICE, 0.2F, SoundType.GLASS).noCollission().noOcclusion().pushReaction(PushReaction.DESTROY), Block.box(2, 3, 2, 14, 16, 14)));
+    public static final RegistryObject<Block> FROST_FERN = block("frost_fern", () -> new FloorPatchBlock(
+            of(MapColor.SNOW, 0.0F, SoundType.GLASS).noCollission().noOcclusion().pushReaction(PushReaction.DESTROY), false, 13));
+
+    // ---------------------------------------------------------------- Vacant Throne
+    public static final RegistryObject<Block> VIGIL_STONE = block("vigil_stone", () -> new Block(
+            of(MapColor.TERRACOTTA_BLACK, 2.0F, SoundType.POLISHED_DEEPSLATE).requiresCorrectToolForDrops()));
+    public static final RegistryObject<Block> OATH_TILE = block("oath_tile", () -> new Block(
+            of(MapColor.TERRACOTTA_RED, 1.8F, SoundType.DEEPSLATE_TILES).requiresCorrectToolForDrops()));
+    public static final RegistryObject<Block> VIGIL_LAMP = block("vigil_lamp", () -> new Block(
+            of(MapColor.GOLD, 0.8F, SoundType.LANTERN).requiresCorrectToolForDrops().lightLevel(s -> 15)));
+    public static final RegistryObject<Block> TORN_STANDARD = block("torn_standard", () -> new FacingBlock(
+            of(MapColor.COLOR_RED, 0.4F, SoundType.WOOL).noCollission().noOcclusion().pushReaction(PushReaction.DESTROY), Block.box(0, 0, 6, 16, 16, 10), true));
+    public static final RegistryObject<Block> EMPTY_ARMOR = block("empty_armor", () -> new FacingBlock(
+            of(MapColor.METAL, 1.5F, SoundType.NETHERITE_BLOCK).requiresCorrectToolForDrops().noOcclusion(), Block.box(2, 0, 3, 14, 16, 13), true));
+    public static final RegistryObject<Block> VACANT_THRONE = block("vacant_throne", () -> new FacingBlock(
+            of(MapColor.TERRACOTTA_BLACK, 2.5F, SoundType.POLISHED_DEEPSLATE).requiresCorrectToolForDrops().noOcclusion(), Block.box(0, 0, 0, 16, 11, 16), true));
+    public static final RegistryObject<Block> OATH_SWORD = block("oath_sword", () -> new OathSwordBlock(
+            of(MapColor.METAL, 2.5F, SoundType.NETHERITE_BLOCK).requiresCorrectToolForDrops().noOcclusion().lightLevel(s -> s.getValue(OathSwordBlock.LIT) ? 11 : 0)));
+
     // ---------------------------------------------------------------- what the monsters leave
     public static final RegistryObject<Item> AMBERJAW_PLATE = part("amberjaw_plate");
     public static final RegistryObject<Item> ACID_GLAND = part("acid_gland");
@@ -229,6 +261,10 @@ public final class DenBlocks {
     public static final RegistryObject<Item> JUDGES_BRUSH = part("judges_brush");
     public static final RegistryObject<Item> STAR_THREAD = part("star_thread");
     public static final RegistryObject<Item> FALLEN_CROWN = part("fallen_crown");
+    public static final RegistryObject<Item> RIME_ARROWHEAD = part("rime_arrowhead");
+    public static final RegistryObject<Item> HOAR_CROWN = part("hoar_crown");
+    public static final RegistryObject<Item> HOLLOW_SIGNET = part("hollow_signet");
+    public static final RegistryObject<Item> CRIMSON_CREST = part("crimson_crest");
 
     static {
         egg("amberjaw_worker", DenEntities.AMBERJAW_WORKER, 0x6E3A24, 0xF0A030);
@@ -267,6 +303,13 @@ public final class DenBlocks {
         egg("starhusk", DenEntities.STARHUSK, 0x2A3060, 0xF4D890);
         egg("voidhound", DenEntities.VOIDHOUND, 0x181430, 0xA878F0);
         egg("aurelith", DenEntities.AURELITH, 0xE8E4F4, 0xF6CC60);
+        egg("hoarkin_archer", DenEntities.HOARKIN_ARCHER, 0x3E4E64, 0xBFE6FF);
+        egg("hoarkin_blade", DenEntities.HOARKIN_BLADE, 0x2C3444, 0x7FD0FF);
+        egg("snowmaw", DenEntities.SNOWMAW, 0xE4EEF6, 0x5C86B4);
+        egg("hravane", DenEntities.HRAVANE, 0xB8C2CC, 0x4CC4FF);
+        egg("oath_hollow", DenEntities.OATH_HOLLOW, 0x5A5A6A, 0xD8D8E4);
+        egg("pennant_hollow", DenEntities.PENNANT_HOLLOW, 0x6A6472, 0x8C2830);
+        egg("caldrith", DenEntities.CALDRITH, 0x24202A, 0xB02A34);
     }
 
     public static final RegistryObject<CreativeModeTab> TAB = TABS.register("den", () -> CreativeModeTab.builder()

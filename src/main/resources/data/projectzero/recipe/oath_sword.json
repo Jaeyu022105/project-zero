@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "S",
+    "W",
+    "V"
+  ],
+  "key": {
+    "S": {
+      "item": "projectzero:hollow_signet"
+    },
+    "W": {
+      "item": "minecraft:iron_sword"
+    },
+    "V": {
+      "item": "projectzero:vigil_stone"
+    }
+  },
+  "result": {
+    "id": "projectzero:oath_sword",
+    "count": 1
+  }
+}

@@ -83,7 +83,8 @@ public final class GateCommands {
                                         .suggests((c, b) -> SharedSuggestionProvider.suggest(
                                                 List.of("bone_ossuary", "amber_nest", "pale_hollow", "serpent_mire", "orc_warhold",
                                                         "drafted_halls", "relic_tomb", "last_playhouse", "swallowed_deep",
-                                                        "lost_line", "cold_foundry", "ledger_court", "watching_stage"), b))
+                                                        "lost_line", "cold_foundry", "ledger_court", "watching_stage",
+                                                        "hoarfrost_hold", "vacant_throne"), b))
                                         .then(Commands.argument("rank", StringArgumentType.word())
                                                 .suggests((c, b) -> SharedSuggestionProvider.suggest(RANKS, b))
                                                 .executes(ctx -> spawnThemeTestGate(

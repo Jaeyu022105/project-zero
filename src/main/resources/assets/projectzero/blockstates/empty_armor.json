@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "projectzero:block/empty_armor"
+    },
+    "facing=east": {
+      "model": "projectzero:block/empty_armor",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "projectzero:block/empty_armor",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "projectzero:block/empty_armor",
+      "y": 270
+    }
+  }
+}

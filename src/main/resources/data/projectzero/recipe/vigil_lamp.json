@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "GCG",
+    "CSC",
+    "GCG"
+  ],
+  "key": {
+    "G": {
+      "item": "minecraft:gold_nugget"
+    },
+    "C": {
+      "item": "minecraft:candle"
+    },
+    "S": {
+      "item": "projectzero:hollow_signet"
+    }
+  },
+  "result": {
+    "id": "projectzero:vigil_lamp",
+    "count": 4
+  }
+}

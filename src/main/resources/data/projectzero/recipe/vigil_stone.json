@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "BBB",
+    "BSB",
+    "BBB"
+  ],
+  "key": {
+    "B": {
+      "item": "minecraft:polished_blackstone_bricks"
+    },
+    "S": {
+      "item": "projectzero:hollow_signet"
+    }
+  },
+  "result": {
+    "id": "projectzero:vigil_stone",
+    "count": 8
+  }
+}

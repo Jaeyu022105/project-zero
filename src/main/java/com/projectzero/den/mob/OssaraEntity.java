@@ -124,7 +124,7 @@ public class OssaraEntity extends DenBossEntity {
     @Override
     public void die(DamageSource source) {
         // The heir takes over as the gate's boss before her death is announced, so the gate stays shut.
-        if (level() instanceof ServerLevel sl && !isRemoved() && !dead) wakeHeir(sl);
+        if (level() instanceof ServerLevel sl && !isRemoved() && !dead && !isShade()) wakeHeir(sl);
         super.die(source);
     }
 

@@ -1,0 +1,35 @@
+{
+  "style": "vigil",
+  "core": "FFE0C0",
+  "edge": "C8283A",
+  "attacks": {
+    "planted_vow": [
+      {
+        "at": "feet",
+        "radius": 4.2,
+        "wall": true,
+        "hold": 6
+      },
+      {
+        "at": "weapon",
+        "radius": 1.1,
+        "part": "hand_r",
+        "along": 1.0
+      }
+    ],
+    "standing_vigil": [
+      {
+        "at": "feet",
+        "radius": 3.6,
+        "wall": true,
+        "hold": 30
+      },
+      {
+        "at": "overhead",
+        "radius": 2.8,
+        "height": 1.4,
+        "hold": 30
+      }
+    ]
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "type": "melee",
+  "windup": 18,
+  "signal": 7,
+  "strike": 3,
+  "end_pose": 9,
+  "recover": 26,
+  "reach": 4.4,
+  "arc": 360,
+  "damage": 1.2,
+  "poise_damage": 20,
+  "knockback": 0.8,
+  "parryable": false,
+  "ground_only": true,
+  "lunge": 0.0,
+  "min_range": 0,
+  "max_range": 4,
+  "weight": 22,
+  "cooldown": 110,
+  "min_phase": 1,
+  "sounds": {
+    "windup": "minecraft:entity.polar_bear.warning",
+    "signal": "minecraft:block.snow.break",
+    "strike": "minecraft:entity.generic.explode",
+    "impact": "minecraft:entity.player.attack.strong"
+  }
+}

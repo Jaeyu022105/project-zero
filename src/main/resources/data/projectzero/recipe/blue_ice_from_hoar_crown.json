@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "III",
+    "ICI",
+    "III"
+  ],
+  "key": {
+    "I": {
+      "item": "minecraft:packed_ice"
+    },
+    "C": {
+      "item": "projectzero:hoar_crown"
+    }
+  },
+  "result": {
+    "id": "minecraft:blue_ice",
+    "count": 32
+  }
+}

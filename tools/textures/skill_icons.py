@@ -796,6 +796,7 @@ ICONS = {
     "iron_palm": ("palm", "steel", ""), "mist_mirror": ("mirror", "mist", ""),
     "ninefold_staff": ("trident_staff", "mist", ""), "rooted_stance": ("root", "mist", ""),
     "still_water_breath": ("still_water", "mist", ""),
+    "rouse": ("crown", "shadow", ""), "muster": ("hand_ghost", "shadow", ""),
 }
 
 

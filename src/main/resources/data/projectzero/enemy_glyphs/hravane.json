@@ -1,0 +1,95 @@
+{
+  "style": "hoar",
+  "core": "FFFFFF",
+  "edge": "7AD0FF",
+  "attacks": {
+    "frost_lances": [
+      {
+        "at": "front",
+        "radius": 1.8,
+        "count": 2,
+        "dist": 0.9
+      },
+      {
+        "at": "weapon",
+        "radius": 0.9,
+        "part": "hand_r",
+        "along": 1.0
+      }
+    ],
+    "glacier_line": [
+      {
+        "at": "feet",
+        "radius": 2.8
+      },
+      {
+        "at": "weapon",
+        "radius": 1.0,
+        "part": "hand_r",
+        "along": 1.0
+      }
+    ],
+    "permafrost": [
+      {
+        "at": "feet",
+        "radius": 5.0,
+        "wall": true,
+        "hold": 6
+      },
+      {
+        "at": "overhead",
+        "radius": 2.2,
+        "height": 1.2
+      }
+    ],
+    "white_step": [
+      {
+        "at": "feet",
+        "radius": 2.6
+      }
+    ],
+    "call_the_hunt": [
+      {
+        "at": "feet",
+        "radius": 3.4
+      },
+      {
+        "at": "back",
+        "radius": 2.6
+      }
+    ],
+    "hanging_winter": [
+      {
+        "at": "feet",
+        "radius": 3.8,
+        "wall": true,
+        "hold": 30
+      },
+      {
+        "at": "overhead",
+        "radius": 2.8,
+        "height": 1.4,
+        "count": 2,
+        "dist": 0.8,
+        "hold": 30
+      }
+    ],
+    "whiteout": [
+      {
+        "at": "feet",
+        "radius": 5.4,
+        "wall": true
+      },
+      {
+        "at": "overhead",
+        "radius": 2.8,
+        "height": 1.6
+      },
+      {
+        "at": "back",
+        "radius": 3.0,
+        "delay": 6
+      }
+    ]
+  }
+}

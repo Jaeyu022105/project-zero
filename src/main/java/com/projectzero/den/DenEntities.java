@@ -108,6 +108,20 @@ public final class DenEntities {
             reg("voidhound", VoidhoundEntity::new, 1.2F, 1.7F, 1.4F, 10);
     public static final RegistryObject<EntityType<AurelithEntity>> AURELITH =
             reg("aurelith", AurelithEntity::new, 1.8F, 4.9F, 4.2F, 16);
+    public static final RegistryObject<EntityType<HoarkinArcherEntity>> HOARKIN_ARCHER =
+            reg("hoarkin_archer", HoarkinArcherEntity::new, 0.8F, 2.3F, 2.0F, 10);
+    public static final RegistryObject<EntityType<HoarkinBladeEntity>> HOARKIN_BLADE =
+            reg("hoarkin_blade", HoarkinBladeEntity::new, 0.8F, 2.1F, 1.8F, 10);
+    public static final RegistryObject<EntityType<SnowmawEntity>> SNOWMAW =
+            reg("snowmaw", SnowmawEntity::new, 1.9F, 2.1F, 1.6F, 10);
+    public static final RegistryObject<EntityType<HravaneEntity>> HRAVANE =
+            reg("hravane", HravaneEntity::new, 1.8F, 4.8F, 4.0F, 16);
+    public static final RegistryObject<EntityType<OathHollowEntity>> OATH_HOLLOW =
+            reg("oath_hollow", OathHollowEntity::new, 0.9F, 2.4F, 2.1F, 10);
+    public static final RegistryObject<EntityType<PennantHollowEntity>> PENNANT_HOLLOW =
+            reg("pennant_hollow", PennantHollowEntity::new, 0.9F, 2.5F, 2.2F, 10);
+    public static final RegistryObject<EntityType<CaldrithEntity>> CALDRITH =
+            reg("caldrith", CaldrithEntity::new, 1.6F, 4.4F, 3.8F, 16);
     public static final RegistryObject<EntityType<GhostTrainEntity>> GHOST_TRAIN = ENTITIES.register("ghost_train",
             () -> EntityType.Builder.<GhostTrainEntity>of(GhostTrainEntity::new, MobCategory.MISC).sized(2.4F, 2.6F)
                     .noSave().noSummon().fireImmune().clientTrackingRange(8).updateInterval(1).build("ghost_train"));
@@ -118,6 +132,9 @@ public final class DenEntities {
     public static final RegistryObject<EntityType<com.projectzero.den.mob.GlyphShardEntity>> GLYPH_SHARD = ENTITIES.register("glyph_shard",
             () -> EntityType.Builder.<com.projectzero.den.mob.GlyphShardEntity>of(com.projectzero.den.mob.GlyphShardEntity::new, MobCategory.MISC).sized(0.5F, 1.4F)
                     .noSave().noSummon().fireImmune().clientTrackingRange(8).updateInterval(1).build("glyph_shard"));
+    public static final RegistryObject<EntityType<com.projectzero.den.shade.FallenBossEntity>> FALLEN_BOSS = ENTITIES.register("fallen_boss",
+            () -> EntityType.Builder.<com.projectzero.den.shade.FallenBossEntity>of(com.projectzero.den.shade.FallenBossEntity::new, MobCategory.MISC).sized(2.4F, 1.2F)
+                    .noSummon().fireImmune().clientTrackingRange(8).updateInterval(5).build("fallen_boss"));
 
     /** Small den monsters that a room holds in groups rather than one by one. */
     public static boolean comesInCrowds(EntityType<?> type) {
@@ -162,6 +179,13 @@ public final class DenEntities {
         e.put(STARHUSK.get(), StarhuskEntity.createAttributes().build());
         e.put(VOIDHOUND.get(), VoidhoundEntity.createAttributes().build());
         e.put(AURELITH.get(), AurelithEntity.createAttributes().build());
+        e.put(HOARKIN_ARCHER.get(), HoarkinArcherEntity.createAttributes().build());
+        e.put(HOARKIN_BLADE.get(), HoarkinBladeEntity.createAttributes().build());
+        e.put(SNOWMAW.get(), SnowmawEntity.createAttributes().build());
+        e.put(HRAVANE.get(), HravaneEntity.createAttributes().build());
+        e.put(OATH_HOLLOW.get(), OathHollowEntity.createAttributes().build());
+        e.put(PENNANT_HOLLOW.get(), PennantHollowEntity.createAttributes().build());
+        e.put(CALDRITH.get(), CaldrithEntity.createAttributes().build());
     }
 
     @SubscribeEvent
@@ -171,7 +195,8 @@ public final class DenEntities {
         ground(e, MIRE_ADDER.get());
         ground(e, ORC_DRUMMER.get());
         for (var type : java.util.List.of(PLINTHGUARD, CALLIPER, URNLING, GILT_WARDEN, STRINGLING, UNDERSTUDY, PALECELL, LASHWORM,
-                STRAPLING, CABLEGNAW, SLAGLING, SPOILHEAP, NAMEBEARER, CUDGELKIN, STARHUSK, VOIDHOUND)) ground(e, type.get());
+                STRAPLING, CABLEGNAW, SLAGLING, SPOILHEAP, NAMEBEARER, CUDGELKIN, STARHUSK, VOIDHOUND,
+                HOARKIN_ARCHER, HOARKIN_BLADE, SNOWMAW, OATH_HOLLOW, PENNANT_HOLLOW)) ground(e, type.get());
     }
 
     private static <T extends Monster> void ground(SpawnPlacementRegisterEvent e, EntityType<T> type) {

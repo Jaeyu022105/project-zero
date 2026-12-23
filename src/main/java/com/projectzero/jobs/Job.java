@@ -16,12 +16,13 @@ import java.util.Optional;
  * @param advancedFrom if present, this JSON defines an advanced form of that base job (§5)
  * @param advancesTo   optional forward pointer from a base job to its advanced form
  * @param statBonuses  flat stat bonuses granted while this job/advanced form is active
+ * @param monarch      held by one player per server and only reached by a re-awakening, never by ordinary advancement
  */
 public record Job(ResourceLocation id, JobRarity rarity,
                   Optional<ResourceLocation> upgradesTo, Optional<ResourceLocation> trial,
                   boolean noCeiling, boolean companions,
                   Optional<ResourceLocation> advancedFrom, Optional<ResourceLocation> advancesTo,
-                  Map<Stat, Integer> statBonuses) {
+                  Map<Stat, Integer> statBonuses, boolean monarch) {
 
     public Job {
         statBonuses = statBonuses == null ? Map.of() : Map.copyOf(statBonuses);
@@ -29,12 +30,12 @@ public record Job(ResourceLocation id, JobRarity rarity,
 
     public Job(ResourceLocation id, JobRarity rarity,
                Optional<ResourceLocation> upgradesTo, Optional<ResourceLocation> trial) {
-        this(id, rarity, upgradesTo, trial, false, false, Optional.empty(), Optional.empty(), Map.of());
+        this(id, rarity, upgradesTo, trial, false, false, Optional.empty(), Optional.empty(), Map.of(), false);
     }
 
     public Job(ResourceLocation id, JobRarity rarity,
                Optional<ResourceLocation> upgradesTo, Optional<ResourceLocation> trial, boolean noCeiling) {
-        this(id, rarity, upgradesTo, trial, noCeiling, false, Optional.empty(), Optional.empty(), Map.of());
+        this(id, rarity, upgradesTo, trial, noCeiling, false, Optional.empty(), Optional.empty(), Map.of(), false);
     }
 
     public boolean isAdvanced() {

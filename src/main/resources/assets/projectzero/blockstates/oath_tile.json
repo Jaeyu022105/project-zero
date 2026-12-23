@@ -1,0 +1,21 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "projectzero:block/oath_tile"
+      },
+      {
+        "model": "projectzero:block/oath_tile",
+        "y": 90
+      },
+      {
+        "model": "projectzero:block/oath_tile",
+        "y": 180
+      },
+      {
+        "model": "projectzero:block/oath_tile",
+        "y": 270
+      }
+    ]
+  }
+}

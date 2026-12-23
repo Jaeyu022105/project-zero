@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "III",
+    " K "
+  ],
+  "key": {
+    "I": {
+      "item": "minecraft:ice"
+    },
+    "K": {
+      "item": "projectzero:rime_arrowhead"
+    }
+  },
+  "result": {
+    "id": "projectzero:icicle_fringe",
+    "count": 6
+  }
+}

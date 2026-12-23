@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "projectzero:block/vacant_throne"
+    },
+    "facing=east": {
+      "model": "projectzero:block/vacant_throne",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "projectzero:block/vacant_throne",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "projectzero:block/vacant_throne",
+      "y": 270
+    }
+  }
+}

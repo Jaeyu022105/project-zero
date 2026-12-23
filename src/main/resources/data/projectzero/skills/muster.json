@@ -1,0 +1,11 @@
+{
+  "id": "projectzero:muster",
+  "type": "active",
+  "source": "job",
+  "job": "projectzero:umbral_monarch",
+  "mana_cost": 30,
+  "cooldown_ticks": 20,
+  "unlock_level": 1,
+  "behavior": "projectzero:muster",
+  "params": {}
+}

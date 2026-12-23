@@ -5,6 +5,7 @@ import com.projectzero.combat.enemy.glyph.EnemyGlyphs;
 import com.projectzero.combat.hit.Breakable;
 import com.projectzero.den.DenEntities;
 import com.projectzero.den.DenRules;
+import com.projectzero.den.HoarCold;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -54,13 +55,17 @@ public class GlyphShardEntity extends Projectile implements ParryableProjectile,
         /** Orvane's: bursts row by row. */
         CHALK(ParticleTypes.ELECTRIC_SPARK),
         /** Corvelle's: on a thread. She pulls them back through whoever is in between. */
-        NEEDLE(ParticleTypes.CRIT);
+        NEEDLE(ParticleTypes.CRIT),
+        /** Hravane's: an icicle that chills whoever it hits and bursts into frost. */
+        ICICLE(ParticleTypes.SNOWFLAKE),
+        /** Caldrith's: a sword from the walls, standing where it struck until the vigil ends. */
+        SWORD(ParticleTypes.CRIMSON_SPORE);
 
         final ParticleOptions look;
         Kind(ParticleOptions look) { this.look = look; }
         private SoundEvent landing() {
             return switch (this) {
-                case STAR -> SoundEvents.AMETHYST_CLUSTER_BREAK;
+                case STAR, ICICLE -> SoundEvents.AMETHYST_CLUSTER_BREAK;
                 case CHALK -> SoundEvents.CALCITE_BREAK;
                 case NAIL, NEEDLE -> SoundEvents.ARROW_HIT;
                 default -> SoundEvents.TRIDENT_HIT_GROUND;
@@ -204,7 +209,7 @@ public class GlyphShardEntity extends Projectile implements ParryableProjectile,
                 to(PULLED);
                 level.playSound(null, getX(), getY(), getZ(), SoundEvents.CROSSBOW_LOADING_START.value(), SoundSource.HOSTILE, 1.0F, 1.6F);
             }
-            case NAIL, BLADE -> shatter(level);
+            case NAIL, BLADE, SWORD -> shatter(level);
             default -> light(level);
         }
     }
@@ -249,9 +254,9 @@ public class GlyphShardEntity extends Projectile implements ParryableProjectile,
     }
 
     private void strike(LivingEntity e, float amount) {
-        if (e.hurt(damageSources().thrown(this, getOwner()), amount) && kind() == Kind.NAIL && state() == FLYING) {
-            e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 50, 2));
-        }
+        if (!e.hurt(damageSources().thrown(this, getOwner()), amount)) return;
+        if (kind() == Kind.NAIL && state() == FLYING) e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 50, 2));
+        else if (kind() == Kind.ICICLE) HoarCold.chill(e, state() == FLYING ? DenRules.FROST_ARROW_COLD : DenRules.FROST_KNIFE_COLD);
     }
 
     // One blow breaks a shard that is stuck.

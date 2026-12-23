@@ -270,6 +270,13 @@ public class WaveModel<T extends Mob & WaveAnimated> extends HierarchicalModel<T
                     for (ModelPart l : quadBack) l.y += 10F * t;
                 }
             }
+            case WaveAnimated.ACT_SALUTE -> {
+                float t = ease(at / 12F);
+                if (armR != null) { armR.xRot -= 1.25F * t; armR.zRot += 0.35F * t; }
+                if (handR != null) handR.xRot += (1.25F - handR.xRot) * t;           // the point goes straight up
+                if (look != null) look.xRot += 0.12F * t;
+                if (body != null) body.xRot -= 0.04F * t;
+            }
             default -> {
                 if (lid != null) lid.xRot -= 0.05F + Math.max(0F, breath) * 0.08F;   // awake maw: lid ajar, breathing
             }
@@ -333,6 +340,45 @@ public class WaveModel<T extends Mob & WaveAnimated> extends HierarchicalModel<T
                     body.yRot += coiling ? 0.35F * coil : (0.35F - 0.7F * rel) * back;
                     if (quadFront.length > 0) body.xRot -= coiling ? 0.2F * coil : 0.2F * (1F - rel) * back;
                 }
+            }
+            case "shoot" -> {
+                // the bow arm goes out and stays; the other hand walks the string back to the ear, then snaps open
+                float k = (coiling ? Math.min(1F, coil * 1.6F) : 1F) * back, pull = (coiling ? ease((at - 5F) / 11F) : 1F - rel) * back;
+                if (at >= 100F && coiling) pull = 1F;
+                if (body != null) body.yRot += 0.55F * k;
+                if (look != null) look.yRot -= 0.55F * k;
+                if (armL != null) { armL.xRot -= 1.5F * k; armL.yRot -= 0.5F * k; }
+                if (armR != null) { armR.xRot -= 1.5F * k; armR.yRot += (0.1F - 0.75F * pull) * k; armR.zRot += 0.35F * pull; armR.z += 2.2F * pull; }
+                if (legL != null) legL.xRot -= 0.3F * k;
+                if (legR != null) legR.xRot += 0.3F * k;
+            }
+            case "dash" -> {
+                // low, the blade dragged behind, then across the whole front in one line
+                float low = (coiling ? coil : 1F) * back;
+                if (body != null) { body.xRot += 0.42F * low; body.y += 2.2F * low; body.yRot += (coiling ? -0.7F * coil : -0.7F + 1.6F * rel) * back; }
+                if (look != null) { look.xRot -= 0.35F * low; look.yRot -= (coiling ? -0.6F * coil : -0.6F + 1.2F * rel) * back; }
+                if (armR != null) { armR.xRot += (coiling ? 0.9F * coil : 0.9F - 2.3F * rel) * back; armR.zRot += (coiling ? 0.5F * coil : 0.5F - 0.9F * rel) * back; }
+                if (armL != null) { armL.xRot += (coiling ? -0.6F * coil : -0.6F + 1.4F * rel) * back; armL.zRot -= 0.4F * low; }
+                if (legL != null) { legL.xRot -= 0.8F * low; legL.y += 0.4F * low; }
+                if (legR != null) legR.xRot += 0.9F * low;
+            }
+            case "guard" -> {
+                // the blade comes up across the body and does not move again until somebody touches it
+                float k = (coiling ? coil : 1F) * back;
+                if (armR != null) { armR.xRot -= 1.35F * k; armR.zRot += 0.75F * k; }
+                if (armL != null) { armL.xRot -= 1.2F * k; armL.zRot -= 0.55F * k; }
+                if (handR != null) handR.xRot += (1.0F - handR.xRot) * k;
+                if (body != null) { body.y += 1.6F * k; body.xRot += 0.12F * k; body.yRot += 0.3F * k + Mth.sin(age * 0.25F) * 0.015F; }
+                if (legL != null) legL.xRot -= 0.35F * k;
+                if (legR != null) legR.xRot += 0.4F * k;
+            }
+            case "shove" -> {
+                // the shield arm leads, shoulder behind it
+                if (armL != null) { armL.xRot -= (coiling ? 0.9F * coil : 0.9F + 0.6F * rel) * back; armL.z += (coiling ? 2F * coil : 2F - 5F * rel) * back; }
+                if (armR != null) armR.xRot += 0.5F * (coiling ? coil : 1F) * back;
+                if (body != null) { body.yRot += (coiling ? 0.5F * coil : 0.5F - 0.9F * rel) * back; body.xRot += (coiling ? 0F : 0.3F * rel) * back; }
+                if (legL != null) legL.xRot -= rel * 0.6F * back;
+                if (legR != null) legR.xRot += rel * 0.5F * back;
             }
             case "slam" -> {
                 float k = coiling ? coil : 1F;

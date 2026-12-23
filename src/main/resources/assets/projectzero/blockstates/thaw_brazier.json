@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "lit=true,spent=true": {
+      "model": "projectzero:block/thaw_brazier_lit"
+    },
+    "lit=true,spent=false": {
+      "model": "projectzero:block/thaw_brazier_lit"
+    },
+    "lit=false,spent=true": {
+      "model": "projectzero:block/thaw_brazier"
+    },
+    "lit=false,spent=false": {
+      "model": "projectzero:block/thaw_brazier"
+    }
+  }
+}

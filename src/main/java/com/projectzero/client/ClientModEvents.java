@@ -114,7 +114,8 @@ public final class ClientModEvents {
         event.registerEntityRenderer(ModEntities.GRAVEMOTH.get(), com.projectzero.client.mob.BeastRenderer.<com.projectzero.mobs.beast.GravemothEntity, com.projectzero.client.mob.GravemothModel>factory(
                 ctx -> new com.projectzero.client.mob.GravemothModel(ctx.bakeLayer(com.projectzero.client.mob.GravemothModel.LAYER)), "gravemoth", 0.3F, 1.0F));
         event.registerEntityRenderer(ModEntities.WEB_SNARE.get(), net.minecraft.client.renderer.entity.ThrownItemRenderer::new);
-        event.registerEntityRenderer(com.projectzero.den.DenEntities.GLOB.get(), net.minecraft.client.renderer.entity.ThrownItemRenderer::new);
+        event.registerEntityRenderer(com.projectzero.den.DenEntities.GLOB.get(), com.projectzero.client.magic.glyph.DenGlobRenderer::new);
+        event.registerEntityRenderer(com.projectzero.den.DenEntities.FALLEN_BOSS.get(), com.projectzero.client.wave.FallenBossRenderer::new);
         event.registerEntityRenderer(com.projectzero.den.DenEntities.GHOST_TRAIN.get(), GhostTrainRenderer::new);
         event.registerEntityRenderer(com.projectzero.den.DenEntities.GLYPH_SHARD.get(), com.projectzero.client.magic.glyph.GlyphShardRenderer::new);
         event.registerEntityRenderer(ModEntities.SCALEKIN_WARRIOR.get(), com.projectzero.client.mob.BeastRenderer.<com.projectzero.mobs.scalekin.ScalekinWarriorEntity, com.projectzero.client.mob.ScalekinWarriorModel>factory(

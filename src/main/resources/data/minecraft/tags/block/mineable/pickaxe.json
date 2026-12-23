@@ -124,6 +124,17 @@
     "projectzero:sky_pane",
     "projectzero:watcher_eye",
     "projectzero:favor_plate",
-    "projectzero:orrery"
+    "projectzero:orrery",
+    "projectzero:rime_stone",
+    "projectzero:rime_tile",
+    "projectzero:aurora_ice",
+    "projectzero:thaw_brazier",
+    "projectzero:icicle_fringe",
+    "projectzero:vigil_stone",
+    "projectzero:oath_tile",
+    "projectzero:vigil_lamp",
+    "projectzero:empty_armor",
+    "projectzero:vacant_throne",
+    "projectzero:oath_sword"
   ]
 }
