@@ -8306,3 +8306,18 @@ Owner 2026-12-22, with a shot of a Bracken Doe: "why are our horns always go tow
 ### Session Log — 2026-12-24 (Claude on Jaime's PC: line station kept off water)
 - Owner playtest: the spawn halt stood out in the sea on its own platform. placeLineStation now samples the noise ground under the lot every 4 blocks (RailNetwork.noiseGround, now public) and gives the spot up when over a tenth is water or over half is more than 6 blocks off the station's level (seed 844430667939845 on current main put a mountain town's halt 80 blocks above it); the old placement takes over.
 - Open: the owner said the other side of the track is missing; asked whether they mean the extra tracks stopping at the platform end or the closed shed end.
+
+---
+
+### Session Log — 2026-12-23 (Claude: the moon matches the sun, §15c)
+
+**Context & Direction Check**
+- Owner: "we also remodeled the sun but not the moon". Read as: give the moon the same round, soft, glowing look.
+
+**Changes Made**
+- `tools/textures/moon.py` draws one globe and lights it eight times, into `assets/minecraft/textures/environment/moon_phases.png` (vanilla 4x2 layout, 384 px cells, smooth filtering through its `.mcmeta`). Seas, craters and the lit side are constants at the top of the script.
+- `SkyState.moonGlow` (phase, night, weather) feeds `MoonGlow` in `sky_volume.fsh`; `SkyAtmosphere` draws a simpler bloom when volumetric clouds are off.
+
+**Verification Executed**
+- `gradlew build` in the cloud. Real client on a flat test world: all eight phases, moonrise at dusk, behind broken cloud, rain, and with volumetric clouds off.
+- **Not checked:** the moon at night inside a red gate (it uses the same picture), shader packs.

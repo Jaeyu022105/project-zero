@@ -19,6 +19,7 @@ uniform vec3 SkyCol;
 uniform vec3 FogCol;
 uniform vec4 Cloud;         // coverage, base y, thickness, wet
 uniform vec4 Layers;        // sea strength, sea top y, thunder, evolve
+uniform float MoonGlow;     // 0 new moon or day, 1 clear full moon night
 uniform vec4 Look;          // haze distance, dusk, day, quality (1 fancy, 0.5 fast)
 
 in vec2 ndc;
@@ -287,6 +288,15 @@ void main() {
         float corona = pow(sunMu, 900.0) * 1.6 + pow(sunMu, 90.0) * (0.25 + 0.35 * Look.y) + pow(sunMu, 10.0) * 0.12 * Look.y;
         float onLand = depth >= 0.99999 ? 1.0 : 1.0 - exp(-sceneDist / (Look.x * 0.9));
         glow = LightCol * corona * above * clear * onLand;
+    }
+
+    // The same for the moon, cooler and fainter, and weak over the disc itself so its seas and craters stay clear.
+    if (sunMu < 0.0 && MoonGlow > 0.005) {
+        float m = -sunMu;
+        float corona = pow(m, 260.0) * 0.22 + pow(m, 40.0) * 0.12 + pow(m, 8.0) * 0.035;
+        corona *= 1.0 - 0.75 * sstep(0.9948, 0.9962, m);
+        float onLand = depth >= 0.99999 ? 1.0 : 1.0 - exp(-sceneDist / (Look.x * 0.9));
+        glow += vec3(0.55, 0.68, 1.0) * corona * MoonGlow * sstep(-0.12, 0.04, -SunDir.y) * onLand;
     }
 
     vec3 outCol = col + (shafts + glow) * trans;
