@@ -2733,8 +2733,9 @@ Owner: *"we should customize the opening screens up to the creating world screen
 
 ### 39a. Opening screens (`client/menu/`)
 - **Loading:** a gate ring fills with light over our logo. World loading shows the gate, the step it is at, a percentage and a hunter tip.
-- **Title:** logo top left, buttons in a tilted System pop-up. The scene changes through the gate: sunset with Varghast, night with Glasswing, day with Rainmane, all real mob models.
+- **Title:** logo top left, buttons in a tilted System pop-up. The scene changes through the gate: sunset with Varghast, night with Glasswing, day with Rainmane, all real mob models. The wolf stays 13 seconds and Glasswing 9, so the others come round soon (owner: *"Wheres the rotation of the mobs not just the wolf"*).
 - **Varghast's entrance** (owner: *"instead of popping out like that it walks out step by step and a loud roar menacingly with effects"*): floating stones rise under each paw as it walks out of the gate, dust and a thud per step, then a roar with pressure rings, speed lines, a red edge and shaking. Loud the first time, quieter when the scene comes round again.
+- **Varghast's look [Built 2026-12-24]:** the owner found the wolf odd from the front, with no eyes to see and straight legs, and picked the most detailed of three previews (*"C always"*). It has eyes in the front of the skull (right moon-white, left scarred and glowing like an ember), slanting brows, a stepped muzzle with lips and a full row of teeth, a shaggy mane and coat, toes with claws, and elbows, knees and hocks that bend at rest. It is the same model as the world boss (§22e).
 - **The bite:** the first Singleplayer press per start breaks the window into the gate; Varghast roars and bites the viewer, and the world list opens behind the teeth. Any key or click skips it.
 - **World list:** our own rows with the level and rank of the hunter in each world. **Create world:** game mode, difficulty, world type, seed, rules, experiments and data packs in our window; vanilla still does the work underneath.
 - Vanilla menus (options, mods, multiplayer, pause) get our buttons, fields and backdrop.

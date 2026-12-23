@@ -102,6 +102,20 @@ def paint(root: Part, tw: int, th: int, seed: int):
                             c = lerp(c, hi, 0.3) if k == 0 else lerp(c, lo, 0.3) if k == 3 else c
                             if side and (x + y * 2) % 7 == 0:
                                 c = lerp(c, lo, 0.35)
+                        elif pat == "pelt":
+                            # overlapping locks of hair: each lock is lit along its middle and ends in a dark point
+                            lx, ly = x - iu0, y - iv0
+                            row = (ly + (2 if (lx // 3) % 2 else 0)) // 5
+                            down = (ly + (2 if (lx // 3) % 2 else 0)) % 5
+                            mid = lx % 3 == 1
+                            shade = ((lx // 3) * 7 + row * 5) % 4
+                            if down == 4:
+                                c = lerp(c, lo, 0.75 if mid else 0.45)
+                            elif down == 3 and not mid:
+                                c = lerp(c, lo, 0.6)
+                            elif mid:
+                                c = lerp(c, hi, 0.42 - down * 0.08)
+                            c = lerp(c, hi, 0.14) if shade == 0 else lerp(c, lo, 0.18) if shade == 3 else c
                         elif pat == "plate":
                             edge = fx < 0.12 or fx > 0.88 or fy < 0.15 or fy > 0.85
                             c = lerp(c, hi, 0.45) if (edge and fy < 0.2) else lerp(c, lo, 0.4) if edge else c
