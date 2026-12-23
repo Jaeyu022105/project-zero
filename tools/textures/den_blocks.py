@@ -765,7 +765,7 @@ def data():
     recipe("nest_amber", ["RHR", "HQH", "RHR"], {"R": P + "nest_resin", "H": "minecraft:honeycomb", "Q": P + "queen_amber"}, P + "nest_amber", 16)
     recipe("sword_from_heir_blades", ["B", "B", "R"], {"B": P + "heir_blade", "R": "minecraft:blaze_rod"}, "minecraft:diamond_sword", 1, {"minecraft:enchantments": {"levels": {"minecraft:sharpness": 5, "minecraft:unbreaking": 3}}})
     recipe("spyglass_from_stalker_eye", ["E", "C", "C"], {"E": P + "stalker_eye", "C": "minecraft:copper_ingot"}, "minecraft:spyglass")
-    recipe("silk_bale", ["SS", "SS"], {"S": "minecraft:string"}, P + "silk_bale", 1)
+    recipe("silk_bale", ["SSS", "SSS", "SSS"], {"S": "minecraft:string"}, P + "silk_bale", 2)
     recipe("glow_silk", ["SGS", "GPG", "SGS"], {"S": P + "silk_bale", "G": "minecraft:glowstone_dust", "P": P + "pale_silk"}, P + "glow_silk", 12)
     recipe("poison_arrows_from_adder_fang", ["AAA", "AFA", "AAA"], {"A": "minecraft:arrow", "F": P + "adder_fang"}, "minecraft:tipped_arrow", 8, {"minecraft:potion_contents": {"potion": "minecraft:poison"}})
     recipe("mire_lamp", ["TGT", "GRG", "TGT"], {"T": "minecraft:string", "G": "minecraft:green_stained_glass", "R": P + "ring_scale"}, P + "mire_lamp", 12)

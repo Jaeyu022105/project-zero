@@ -37,6 +37,7 @@ public class HydraBrazierBlock extends Block {
         super(BlockBehaviour.Properties.of()
                 .mapColor(MapColor.STONE)
                 .strength(3.5F, 6.0F)
+                .noLootTable()
                 .sound(SoundType.STONE)
                 .noOcclusion()
                 .lightLevel(s -> s.getValue(LIT) ? 14 : 0));

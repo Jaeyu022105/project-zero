@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "PPP",
+    "PCP",
+    "PPP"
+  ],
+  "key": {
+    "P": {
+      "item": "projectzero:curtain_glass"
+    },
+    "C": {
+      "item": "projectzero:brushed_steel"
+    }
+  },
+  "result": {
+    "id": "projectzero:train_window",
+    "count": 8
+  }
+}

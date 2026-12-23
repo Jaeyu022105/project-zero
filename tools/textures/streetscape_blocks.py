@@ -660,7 +660,7 @@ def recipes():
     mc, pz = "minecraft:", f"{NS}:"
     for roof, dye in (("vermilion", "orange"), ("jade", "green"), ("slate", "gray")):
         full = f"{roof}_roof_tiles"
-        shaped(full, ["TTT", "TDT", "TTT"], {"T": mc + "terracotta", "D": f"{mc}{dye}_dye"}, 8)
+        shaped(full, ["TTT", "TDT"], {"T": mc + "terracotta", "D": f"{mc}{dye}_dye"}, 5)
         shaped(f"{roof}_roof_tile_stairs", ["T  ", "TT ", "TTT"], {"T": pz + full}, 4)
         shaped(f"{roof}_roof_tile_slab", ["TTT"], {"T": pz + full}, 6)
     shaped("stucco", ["SCS", "CWC", "SCS"], {"S": mc + "sand", "C": mc + "clay_ball", "W": mc + "white_dye"}, 8)

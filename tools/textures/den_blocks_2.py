@@ -685,7 +685,7 @@ def data():
     recipe("theatre_seat", ["V  ", "VVV", "P P"], {"V": p + "velvet_drape", "P": "minecraft:dark_oak_planks"}, p + "theatre_seat", 2)
     recipe("limelight", ["GNG", "NMN", "GNG"], {"G": "minecraft:glowstone", "N": "minecraft:gold_nugget", "M": p + "maestra_mask"}, p + "limelight", 12)
     recipe("footlight", ["NNN", "NLN"], {"N": "minecraft:copper_ingot", "L": "minecraft:lantern"}, p + "footlight", 2)
-    recipe("stage_boards", ["PP", "PP"], {"P": "minecraft:stripped_jungle_log"}, p + "stage_boards", 8)
+    recipe("stage_boards", ["PPP", "PPP"], {"P": "minecraft:stripped_jungle_log"}, p + "stage_boards", 12)
     recipe("playhouse_panel", ["NPN", "PGP", "NPN"], {"N": "minecraft:gold_nugget", "P": "minecraft:dark_oak_planks", "G": "minecraft:green_dye"}, p + "playhouse_panel", 8)
     recipe("slime_ball_from_pale_jelly", ["J"], {"J": p + "pale_jelly"}, "minecraft:slime_ball", 2)
     recipe("healing_splash_from_heart_valve", ["GVG", " B "], {"G": "minecraft:gunpowder", "V": p + "heart_valve", "B": "minecraft:glass_bottle"}, "minecraft:splash_potion", 1, {"minecraft:potion_contents": {"potion": "minecraft:strong_healing"}})

@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "SGS"
+  ],
+  "key": {
+    "S": {
+      "item": "projectzero:brushed_steel"
+    },
+    "G": {
+      "item": "minecraft:glowstone"
+    }
+  },
+  "result": {
+    "id": "projectzero:train_ceiling_light",
+    "count": 4
+  }
+}

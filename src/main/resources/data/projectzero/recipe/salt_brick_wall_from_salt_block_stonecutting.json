@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:stonecutting",
+  "ingredient": {
+    "item": "projectzero:salt_block"
+  },
+  "result": {
+    "id": "projectzero:salt_brick_wall",
+    "count": 1
+  }
+}

@@ -99,6 +99,8 @@
     "projectzero:relic_pedestal",
     "projectzero:limelight",
     "projectzero:footlight",
-    "projectzero:rib_bone"
+    "projectzero:rib_bone",
+    "projectzero:train_seat",
+    "projectzero:hydra_brazier"
   ]
 }

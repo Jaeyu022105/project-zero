@@ -3,8 +3,7 @@
   "category": "building",
   "pattern": [
     "TTT",
-    "TDT",
-    "TTT"
+    "TDT"
   ],
   "key": {
     "T": {
@@ -16,6 +15,6 @@
   },
   "result": {
     "id": "projectzero:slate_roof_tiles",
-    "count": 8
+    "count": 5
   }
 }

@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "PPP",
+    "PCP",
+    "PPP"
+  ],
+  "key": {
+    "P": {
+      "item": "minecraft:glass"
+    },
+    "C": {
+      "item": "minecraft:jungle_planks"
+    }
+  },
+  "result": {
+    "id": "projectzero:coach_window",
+    "count": 8
+  }
+}

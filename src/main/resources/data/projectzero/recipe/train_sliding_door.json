@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "SS",
+    "GG",
+    "SS"
+  ],
+  "key": {
+    "S": {
+      "item": "projectzero:brushed_steel"
+    },
+    "G": {
+      "item": "projectzero:curtain_glass"
+    }
+  },
+  "result": {
+    "id": "projectzero:train_sliding_door",
+    "count": 3
+  }
+}

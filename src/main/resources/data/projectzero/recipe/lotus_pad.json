@@ -1,7 +1,8 @@
 {
   "type": "minecraft:crafting_shaped",
   "pattern": [
-    "RRR"
+    "RR",
+    "RR"
   ],
   "key": {
     "R": {
