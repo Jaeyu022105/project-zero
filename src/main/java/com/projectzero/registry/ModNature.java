@@ -287,6 +287,62 @@ public final class ModNature {
                     .strength(1.5F).lightLevel(s -> 15).sound(SoundType.AMETHYST)
                     .emissiveRendering((s, l, p) -> true).noOcclusion()));
 
+    // ---- One plant or mineral for each remaining biome (DESIGN-DOCUMENT.md §15; art and data: tools/textures/biome_flora.py) ----
+    private static BlockBehaviour.Properties flora(MapColor color, int light, SoundType sound) {
+        return BlockBehaviour.Properties.of().mapColor(color).noCollission().instabreak().sound(sound)
+                .lightLevel(s -> light).offsetType(BlockBehaviour.OffsetType.XZ)
+                .pushReaction(net.minecraft.world.level.material.PushReaction.DESTROY);
+    }
+    /** Capwood: bracket fungus on the giant stems. */
+    public static final RegistryObject<Block> GLOWCAP_SHELF = block("glowcap_shelf",
+            () -> new com.projectzero.nature.GlowcapShelfBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_CYAN)
+                    .strength(0.3F).sound(SoundType.FUNGUS).lightLevel(s -> 9).noOcclusion()
+                    .pushReaction(net.minecraft.world.level.material.PushReaction.DESTROY)));
+    /** Elderwood: pale bells that open to the dark. */
+    public static final RegistryObject<Block> ELFBELL = block("elfbell",
+            () -> new com.projectzero.nature.BiomeFloraBlock(flora(MapColor.COLOR_LIGHT_BLUE, 5, SoundType.GRASS), 4, 14));
+    /** Sky Pillars: the mountain root climbers dig for. */
+    public static final RegistryObject<Block> CRAGROOT = edible("cragroot",
+            () -> new com.projectzero.nature.BiomeFloraBlock(flora(MapColor.PLANT, 0, SoundType.GRASS), 5, 11),
+            new net.minecraft.world.food.FoodProperties.Builder().nutrition(3).saturationModifier(0.6F).alwaysEdible()
+                    .effect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.REGENERATION, com.projectzero.nature.NatureRules.CRAGROOT_REGEN_TICKS), 1F).build());
+    /** Cloud Forest: a cup that fills with mist. */
+    public static final RegistryObject<Block> DEWCUP = block("dewcup",
+            () -> new com.projectzero.nature.BiomeFloraBlock(flora(MapColor.COLOR_GREEN, 0, SoundType.GRASS), 4, 13));
+    /** Tsingy Blade Forest: a fat-leaved plant living in the slots. */
+    public static final RegistryObject<Block> BLADE_ALOE = edible("blade_aloe",
+            () -> new com.projectzero.nature.BiomeFloraBlock(flora(MapColor.COLOR_LIGHT_GREEN, 0, SoundType.GRASS), 6, 9),
+            new net.minecraft.world.food.FoodProperties.Builder().nutrition(1).saturationModifier(0.1F).alwaysEdible().fast()
+                    .effect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.FIRE_RESISTANCE, com.projectzero.nature.NatureRules.ALOE_FIRE_TICKS), 1F).build());
+    /** Karst Tower Bay: lit bulbs on the sea floor. */
+    public static final RegistryObject<Block> TIDEBULB = block("tidebulb",
+            () -> new com.projectzero.nature.TidebulbBlock(flora(MapColor.COLOR_CYAN, 0, SoundType.WET_GRASS)
+                    .lightLevel(s -> s.getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.WATERLOGGED) ? 10 : 0)));
+    /** Geyser Basin: sulfur grown where the steam cools. */
+    public static final RegistryObject<Block> SULFUR_SPIKES = block("sulfur_spikes",
+            () -> new com.projectzero.nature.BiomeFloraBlock(flora(MapColor.COLOR_YELLOW, 0, SoundType.CALCITE)
+                    .strength(0.4F).requiresCorrectToolForDrops(), 5, 10));
+    /** Ice Cathedral: a flower of frost. */
+    public static final RegistryObject<Block> RIMEBLOOM = block("rimebloom",
+            () -> new com.projectzero.nature.BiomeFloraBlock(flora(MapColor.ICE, 3, SoundType.GLASS), 4, 11));
+    /** Crystal Tundra: cotton that seeds itself on the snow. */
+    public static final RegistryObject<Block> SNOWCOTTON = block("snowcotton",
+            () -> new com.projectzero.nature.BiomeFloraBlock(flora(MapColor.SNOW, 0, SoundType.GRASS), 5, 13));
+    /** Sunken Ruins Marsh: a gas-filled lamp on a bent stalk. */
+    public static final RegistryObject<Block> MARSHLIGHT = block("marshlight",
+            () -> new com.projectzero.nature.BiomeFloraBlock(flora(MapColor.COLOR_ORANGE, 11, SoundType.WET_GRASS), 4, 15));
+    /** Shattered Sky Plateau: tall silver plumes. */
+    public static final RegistryObject<Block> WINDPLUME = block("windplume",
+            () -> new com.projectzero.nature.WindplumeBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.TALL_GRASS)
+                    .mapColor(MapColor.QUARTZ)));
+
+    /** A plant that is planted when used on the ground and eaten otherwise. */
+    private static RegistryObject<Block> edible(String name, Supplier<Block> make, net.minecraft.world.food.FoodProperties food) {
+        RegistryObject<Block> b = ModBlocks.BLOCKS.register(name, make);
+        ModItems.ITEMS.register(name, () -> new BlockItem(b.get(), new Item.Properties().food(food)));
+        return b;
+    }
+
     private static RegistryObject<Block> block(String name, Supplier<Block> make) {
         RegistryObject<Block> b = ModBlocks.BLOCKS.register(name, make);
         ModItems.ITEMS.register(name, () -> new BlockItem(b.get(), new Item.Properties()));

@@ -141,6 +141,41 @@ public final class NpcSkins {
             ProjectZero.id("textures/entity/townsfolk/station_guard_modern_3.png"),
             ProjectZero.id("textures/entity/townsfolk/station_guard_modern_4.png")
         }, new boolean[]{true, false, false, false, false}));
+        TOWN.put("alchemist", new Pool(new ResourceLocation[]{
+            ProjectZero.id("textures/entity/townsfolk/alchemist_0.png"),
+            ProjectZero.id("textures/entity/townsfolk/alchemist_1.png"),
+            ProjectZero.id("textures/entity/townsfolk/alchemist_2.png"),
+            ProjectZero.id("textures/entity/townsfolk/alchemist_3.png"),
+            ProjectZero.id("textures/entity/townsfolk/alchemist_4.png")
+        }, new boolean[]{true, false, true, false, false}));
+        TOWN.put("healer", new Pool(new ResourceLocation[]{
+            ProjectZero.id("textures/entity/townsfolk/healer_0.png"),
+            ProjectZero.id("textures/entity/townsfolk/healer_1.png"),
+            ProjectZero.id("textures/entity/townsfolk/healer_2.png"),
+            ProjectZero.id("textures/entity/townsfolk/healer_3.png"),
+            ProjectZero.id("textures/entity/townsfolk/healer_4.png")
+        }, new boolean[]{false, true, false, true, true}));
+        TOWN.put("clerk", new Pool(new ResourceLocation[]{
+            ProjectZero.id("textures/entity/townsfolk/clerk_0.png"),
+            ProjectZero.id("textures/entity/townsfolk/clerk_1.png"),
+            ProjectZero.id("textures/entity/townsfolk/clerk_2.png"),
+            ProjectZero.id("textures/entity/townsfolk/clerk_3.png"),
+            ProjectZero.id("textures/entity/townsfolk/clerk_4.png")
+        }, new boolean[]{false, false, false, true, true}));
+        TOWN.put("scholar", new Pool(new ResourceLocation[]{
+            ProjectZero.id("textures/entity/townsfolk/scholar_0.png"),
+            ProjectZero.id("textures/entity/townsfolk/scholar_1.png"),
+            ProjectZero.id("textures/entity/townsfolk/scholar_2.png"),
+            ProjectZero.id("textures/entity/townsfolk/scholar_3.png"),
+            ProjectZero.id("textures/entity/townsfolk/scholar_4.png")
+        }, new boolean[]{false, false, true, false, false}));
+        TOWN.put("fishmonger", new Pool(new ResourceLocation[]{
+            ProjectZero.id("textures/entity/townsfolk/fishmonger_0.png"),
+            ProjectZero.id("textures/entity/townsfolk/fishmonger_1.png"),
+            ProjectZero.id("textures/entity/townsfolk/fishmonger_2.png"),
+            ProjectZero.id("textures/entity/townsfolk/fishmonger_3.png"),
+            ProjectZero.id("textures/entity/townsfolk/fishmonger_4.png")
+        }, new boolean[]{false, false, false, false, false}));
         GUILD.put("lantern_wardens", new Pool(new ResourceLocation[]{
             ProjectZero.id("textures/entity/npc_guild/lantern_wardens_0.png"),
             ProjectZero.id("textures/entity/npc_guild/lantern_wardens_1.png"),

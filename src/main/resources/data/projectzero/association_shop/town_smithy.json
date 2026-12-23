@@ -1,0 +1,82 @@
+{
+  "id": "town_smithy",
+  "offers": [
+    {
+      "item": "minecraft:iron_ingot",
+      "count": 4,
+      "price": 85,
+      "stock_per_day": 6,
+      "minimum_rank": "E"
+    },
+    {
+      "item": "minecraft:iron_sword",
+      "count": 1,
+      "price": 60,
+      "stock_per_day": 3,
+      "minimum_rank": "E"
+    },
+    {
+      "item": "minecraft:iron_axe",
+      "count": 1,
+      "price": 75,
+      "stock_per_day": 2,
+      "minimum_rank": "E"
+    },
+    {
+      "item": "minecraft:iron_pickaxe",
+      "count": 1,
+      "price": 75,
+      "stock_per_day": 3,
+      "minimum_rank": "E"
+    },
+    {
+      "item": "minecraft:shield",
+      "count": 1,
+      "price": 70,
+      "stock_per_day": 2,
+      "minimum_rank": "E"
+    },
+    {
+      "item": "minecraft:iron_helmet",
+      "count": 1,
+      "price": 110,
+      "stock_per_day": 1,
+      "minimum_rank": "E"
+    },
+    {
+      "item": "minecraft:iron_chestplate",
+      "count": 1,
+      "price": 170,
+      "stock_per_day": 1,
+      "minimum_rank": "E"
+    },
+    {
+      "item": "minecraft:iron_leggings",
+      "count": 1,
+      "price": 150,
+      "stock_per_day": 1,
+      "minimum_rank": "E"
+    },
+    {
+      "item": "minecraft:iron_boots",
+      "count": 1,
+      "price": 90,
+      "stock_per_day": 1,
+      "minimum_rank": "E"
+    },
+    {
+      "item": "minecraft:chain",
+      "count": 4,
+      "price": 40,
+      "stock_per_day": 6,
+      "minimum_rank": "E"
+    },
+    {
+      "item": "minecraft:coal",
+      "count": 12,
+      "price": 24,
+      "stock_per_day": 8,
+      "minimum_rank": "E"
+    }
+  ]
+}

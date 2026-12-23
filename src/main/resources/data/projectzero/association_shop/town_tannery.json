@@ -1,0 +1,61 @@
+{
+  "id": "town_tannery",
+  "offers": [
+    {
+      "item": "minecraft:leather",
+      "count": 4,
+      "price": 32,
+      "stock_per_day": 8,
+      "minimum_rank": "E"
+    },
+    {
+      "item": "projectzero:leather_satchel",
+      "count": 1,
+      "price": 240,
+      "stock_per_day": 1,
+      "minimum_rank": "E"
+    },
+    {
+      "item": "minecraft:leather_helmet",
+      "count": 1,
+      "price": 28,
+      "stock_per_day": 2,
+      "minimum_rank": "E"
+    },
+    {
+      "item": "minecraft:leather_chestplate",
+      "count": 1,
+      "price": 45,
+      "stock_per_day": 2,
+      "minimum_rank": "E"
+    },
+    {
+      "item": "minecraft:leather_leggings",
+      "count": 1,
+      "price": 38,
+      "stock_per_day": 2,
+      "minimum_rank": "E"
+    },
+    {
+      "item": "minecraft:leather_boots",
+      "count": 1,
+      "price": 24,
+      "stock_per_day": 2,
+      "minimum_rank": "E"
+    },
+    {
+      "item": "minecraft:item_frame",
+      "count": 2,
+      "price": 18,
+      "stock_per_day": 4,
+      "minimum_rank": "E"
+    },
+    {
+      "item": "minecraft:string",
+      "count": 8,
+      "price": 20,
+      "stock_per_day": 6,
+      "minimum_rank": "E"
+    }
+  ]
+}

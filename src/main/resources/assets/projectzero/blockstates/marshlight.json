@@ -1,0 +1,21 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "projectzero:block/marshlight"
+      },
+      {
+        "model": "projectzero:block/marshlight",
+        "y": 90
+      },
+      {
+        "model": "projectzero:block/marshlight",
+        "y": 180
+      },
+      {
+        "model": "projectzero:block/marshlight",
+        "y": 270
+      }
+    ]
+  }
+}

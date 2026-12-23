@@ -271,6 +271,10 @@ public final class NpcAnimController {
                         case GUARD, STATION_GUARD -> NpcAnimId.IDLE_HANDS_BEHIND_BACK;
                         case TICKET_MASTER -> NpcAnimId.WORK_SHOPKEEP_ARRANGE;
                         case PRIEST -> NpcAnimId.WORK_PRIEST_PRAY;
+                        case ALCHEMIST -> (mob.tickCount / 160) % 2 == 0 ? NpcAnimId.WORK_TAVERN_POUR : NpcAnimId.WORK_APPRAISER_WEIGH;
+                        case HEALER -> (mob.tickCount / 200) % 2 == 0 ? NpcAnimId.WORK_RECEPTION_WRITE : NpcAnimId.WORK_APPRAISER_WEIGH;
+                        case SCHOLAR, CLERK -> NpcAnimId.WORK_RECEPTION_WRITE;
+                        case FISHMONGER -> NpcAnimId.WORK_BAKER_KNEAD;
                     };
                 }
                 if (mob instanceof MentorEntity) {

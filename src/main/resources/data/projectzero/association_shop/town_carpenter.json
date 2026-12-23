@@ -1,0 +1,82 @@
+{
+  "id": "town_carpenter",
+  "offers": [
+    {
+      "item": "minecraft:oak_log",
+      "count": 16,
+      "price": 24,
+      "stock_per_day": 8,
+      "minimum_rank": "E"
+    },
+    {
+      "item": "minecraft:spruce_log",
+      "count": 16,
+      "price": 24,
+      "stock_per_day": 8,
+      "minimum_rank": "E"
+    },
+    {
+      "item": "minecraft:oak_planks",
+      "count": 32,
+      "price": 16,
+      "stock_per_day": 10,
+      "minimum_rank": "E"
+    },
+    {
+      "item": "projectzero:wooden_chair",
+      "count": 2,
+      "price": 18,
+      "stock_per_day": 6,
+      "minimum_rank": "E"
+    },
+    {
+      "item": "projectzero:cushioned_armchair",
+      "count": 1,
+      "price": 30,
+      "stock_per_day": 4,
+      "minimum_rank": "E"
+    },
+    {
+      "item": "projectzero:dining_table",
+      "count": 1,
+      "price": 28,
+      "stock_per_day": 4,
+      "minimum_rank": "E"
+    },
+    {
+      "item": "projectzero:writing_desk",
+      "count": 1,
+      "price": 40,
+      "stock_per_day": 2,
+      "minimum_rank": "E"
+    },
+    {
+      "item": "minecraft:chest",
+      "count": 2,
+      "price": 16,
+      "stock_per_day": 6,
+      "minimum_rank": "E"
+    },
+    {
+      "item": "minecraft:ladder",
+      "count": 16,
+      "price": 14,
+      "stock_per_day": 6,
+      "minimum_rank": "E"
+    },
+    {
+      "item": "minecraft:barrel",
+      "count": 2,
+      "price": 16,
+      "stock_per_day": 6,
+      "minimum_rank": "E"
+    },
+    {
+      "item": "minecraft:oak_boat",
+      "count": 1,
+      "price": 20,
+      "stock_per_day": 2,
+      "minimum_rank": "E"
+    }
+  ]
+}

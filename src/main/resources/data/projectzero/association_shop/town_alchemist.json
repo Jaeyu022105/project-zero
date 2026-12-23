@@ -1,0 +1,88 @@
+{
+  "id": "town_alchemist",
+  "offers": [
+    {
+      "item": "minecraft:potion",
+      "potion": "minecraft:healing",
+      "count": 1,
+      "price": 70,
+      "stock_per_day": 4,
+      "minimum_rank": "E"
+    },
+    {
+      "item": "minecraft:potion",
+      "potion": "minecraft:swiftness",
+      "count": 1,
+      "price": 80,
+      "stock_per_day": 3,
+      "minimum_rank": "E"
+    },
+    {
+      "item": "minecraft:potion",
+      "potion": "minecraft:fire_resistance",
+      "count": 1,
+      "price": 90,
+      "stock_per_day": 3,
+      "minimum_rank": "E"
+    },
+    {
+      "item": "minecraft:potion",
+      "potion": "minecraft:water_breathing",
+      "count": 1,
+      "price": 90,
+      "stock_per_day": 3,
+      "minimum_rank": "E"
+    },
+    {
+      "item": "minecraft:potion",
+      "potion": "minecraft:night_vision",
+      "count": 1,
+      "price": 60,
+      "stock_per_day": 4,
+      "minimum_rank": "E"
+    },
+    {
+      "item": "minecraft:splash_potion",
+      "potion": "minecraft:poison",
+      "count": 1,
+      "price": 75,
+      "stock_per_day": 3,
+      "minimum_rank": "E"
+    },
+    {
+      "item": "projectzero:sun_oil",
+      "count": 1,
+      "price": 45,
+      "stock_per_day": 4,
+      "minimum_rank": "E"
+    },
+    {
+      "item": "projectzero:frost_oil",
+      "count": 1,
+      "price": 45,
+      "stock_per_day": 4,
+      "minimum_rank": "E"
+    },
+    {
+      "item": "projectzero:blight_oil",
+      "count": 1,
+      "price": 45,
+      "stock_per_day": 4,
+      "minimum_rank": "E"
+    },
+    {
+      "item": "minecraft:glowstone_dust",
+      "count": 4,
+      "price": 48,
+      "stock_per_day": 6,
+      "minimum_rank": "E"
+    },
+    {
+      "item": "minecraft:redstone",
+      "count": 8,
+      "price": 40,
+      "stock_per_day": 6,
+      "minimum_rank": "E"
+    }
+  ]
+}

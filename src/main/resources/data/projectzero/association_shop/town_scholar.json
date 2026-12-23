@@ -1,0 +1,61 @@
+{
+  "id": "town_scholar",
+  "offers": [
+    {
+      "item": "minecraft:book",
+      "count": 2,
+      "price": 30,
+      "stock_per_day": 8,
+      "minimum_rank": "E"
+    },
+    {
+      "item": "minecraft:writable_book",
+      "count": 1,
+      "price": 35,
+      "stock_per_day": 4,
+      "minimum_rank": "E"
+    },
+    {
+      "item": "minecraft:experience_bottle",
+      "count": 2,
+      "price": 60,
+      "stock_per_day": 4,
+      "minimum_rank": "E"
+    },
+    {
+      "item": "minecraft:name_tag",
+      "count": 1,
+      "price": 120,
+      "stock_per_day": 1,
+      "minimum_rank": "E"
+    },
+    {
+      "item": "minecraft:spyglass",
+      "count": 1,
+      "price": 95,
+      "stock_per_day": 1,
+      "minimum_rank": "E"
+    },
+    {
+      "item": "minecraft:lapis_lazuli",
+      "count": 6,
+      "price": 60,
+      "stock_per_day": 4,
+      "minimum_rank": "E"
+    },
+    {
+      "item": "minecraft:bookshelf",
+      "count": 1,
+      "price": 60,
+      "stock_per_day": 4,
+      "minimum_rank": "E"
+    },
+    {
+      "item": "minecraft:paper",
+      "count": 12,
+      "price": 18,
+      "stock_per_day": 8,
+      "minimum_rank": "E"
+    }
+  ]
+}

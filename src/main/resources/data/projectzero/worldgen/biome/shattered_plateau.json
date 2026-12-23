@@ -89,7 +89,8 @@
       "projectzero:boulder_andesite_rare",
       "projectzero:shrub_spruce_sparse",
       "projectzero:undergrowth",
-      "projectzero:shattered_sky"
+      "projectzero:shattered_sky",
+      "projectzero:windplume_patch"
     ],
     [
       "minecraft:freeze_top_layer"

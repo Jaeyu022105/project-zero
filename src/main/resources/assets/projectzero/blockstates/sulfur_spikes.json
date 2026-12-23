@@ -1,0 +1,21 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "projectzero:block/sulfur_spikes"
+      },
+      {
+        "model": "projectzero:block/sulfur_spikes",
+        "y": 90
+      },
+      {
+        "model": "projectzero:block/sulfur_spikes",
+        "y": 180
+      },
+      {
+        "model": "projectzero:block/sulfur_spikes",
+        "y": 270
+      }
+    ]
+  }
+}

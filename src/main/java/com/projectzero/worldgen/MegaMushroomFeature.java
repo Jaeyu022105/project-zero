@@ -83,7 +83,27 @@ public class MegaMushroomFeature extends Feature<NoneFeatureConfiguration> {
                 if (level.getBlockState(p).isAir()) level.setBlock(p, gills, 2);
             }
         }
+        shelves(level, base, height, r);
         return true;
+    }
+
+    /** Glowcap Shelves climb the stem in a loose spiral, thick near the ground and thinner higher up. */
+    private static void shelves(WorldGenLevel level, BlockPos base, int height, RandomSource r) {
+        double turn = r.nextDouble() * Math.PI * 2;
+        for (int y = 2; y < height - 4; y += 1 + r.nextInt(2 + y / 6)) {
+            turn += 0.7 + r.nextDouble() * 0.6;
+            net.minecraft.core.Direction out = net.minecraft.core.Direction.fromYRot(Math.toDegrees(turn));
+            int side = r.nextInt(3) - 1;
+            BlockPos from = base.offset(out.getStepZ() * side, y, out.getStepX() * side);
+            // Walk in from outside until the stem is right behind.
+            for (int d = 6; d >= 1; d--) {
+                BlockPos at = from.relative(out, d);
+                if (!level.isEmptyBlock(at) || !level.getBlockState(at.relative(out.getOpposite())).is(Blocks.MUSHROOM_STEM)) continue;
+                level.setBlock(at, ModNature.GLOWCAP_SHELF.get().defaultBlockState()
+                        .setValue(com.projectzero.nature.GlowcapShelfBlock.FACING, out), 2);
+                break;
+            }
+        }
     }
 
     private static void fillDisc(WorldGenLevel level, BlockPos base, double ox, int y, double oz, double rad,

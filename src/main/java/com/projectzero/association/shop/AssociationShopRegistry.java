@@ -20,10 +20,12 @@ public final class AssociationShopRegistry {
     public static final String FRONTIER_SUPPLIES = "frontier_supplies";
     public static final String TAVERN_MENU = "tavern_menu";
 
-    private static final Map<String, List<ShopOffer>> SHOPS = Map.of(
-            FRONTIER_SUPPLIES, load(FRONTIER_SUPPLIES),
-            TAVERN_MENU, load(TAVERN_MENU)
-    );
+    private static final Map<String, List<ShopOffer>> SHOPS = java.util.stream.Stream.of(
+            FRONTIER_SUPPLIES, TAVERN_MENU,
+            // Town trades (TownServices.shopFor)
+            "town_bakery", "town_smithy", "town_carpenter", "town_tannery", "town_stables", "town_farm",
+            "town_general", "town_alchemist", "town_scholar", "town_fish"
+    ).collect(java.util.stream.Collectors.toUnmodifiableMap(id -> id, AssociationShopRegistry::load));
 
     public static List<ShopOffer> offers(String shopId) {
         return SHOPS.getOrDefault(shopId, List.of());

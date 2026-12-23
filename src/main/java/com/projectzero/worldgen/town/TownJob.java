@@ -26,7 +26,13 @@ public enum TownJob {
     PRIEST("priest", "Shrine Keeper", NpcSchedule.TOWNSFOLK, NpcActivity.TEND_WORKPLACE, 3),
     /** Train station staff (spawned only at TRAIN_HALT / TRAIN_STATION lots; TODO(claude-art): station uniforms). */
     TICKET_MASTER("ticket_master", "Ticket Master", NpcSchedule.STATION_STAFF, NpcActivity.STAND_COUNTER, 3),
-    STATION_GUARD("station_guard", "Station Guard", NpcSchedule.STATION_STAFF, NpcActivity.STAND_COUNTER, 3);
+    STATION_GUARD("station_guard", "Station Guard", NpcSchedule.STATION_STAFF, NpcActivity.STAND_COUNTER, 3),
+    /** Trades that need a bigger town (Tier 2 and up); each works only where its building stands. */
+    ALCHEMIST("alchemist", "Alchemist", NpcSchedule.TOWNSFOLK, NpcActivity.TEND_WORKPLACE, 3),
+    HEALER("healer", "Healer", NpcSchedule.TOWNSFOLK, NpcActivity.TEND_WORKPLACE, 3),
+    CLERK("clerk", "Town Clerk", NpcSchedule.TOWNSFOLK, NpcActivity.STAND_COUNTER, 3),
+    SCHOLAR("scholar", "Scholar", NpcSchedule.TOWNSFOLK, NpcActivity.TEND_WORKPLACE, 3),
+    FISHMONGER("fishmonger", "Fishmonger", NpcSchedule.TOWNSFOLK, NpcActivity.STAND_COUNTER, 3);
 
     public static final TownJob[] GENERAL_JOBS = {
             FARMER, WELL_KEEPER, CARTER, SMITH_HELPER, SHOPKEEP
@@ -34,7 +40,8 @@ public enum TownJob {
 
     public static final TownJob[] ALL_CIVILIAN_JOBS = {
             FARMER, WELL_KEEPER, CARTER, SMITH_HELPER, SHOPKEEP,
-            BAKER, CARPENTER, TANNER, STABLEHAND, GUARD, PRIEST
+            BAKER, CARPENTER, TANNER, STABLEHAND, GUARD, PRIEST,
+            ALCHEMIST, HEALER, CLERK, SCHOLAR, FISHMONGER
     };
 
     private final String id;
@@ -79,6 +86,11 @@ public enum TownJob {
             case PRIEST -> new ItemStack(Items.LANTERN);
             case TICKET_MASTER -> new ItemStack(Items.PAPER);
             case STATION_GUARD -> new ItemStack(Items.IRON_SWORD);
+            case ALCHEMIST -> new ItemStack(Items.GLASS_BOTTLE);
+            case HEALER -> new ItemStack(Items.PAPER);
+            case CLERK -> new ItemStack(Items.WRITABLE_BOOK);
+            case SCHOLAR -> new ItemStack(Items.BOOK);
+            case FISHMONGER -> new ItemStack(Items.COD);
         };
     }
 

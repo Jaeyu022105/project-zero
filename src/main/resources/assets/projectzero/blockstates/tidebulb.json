@@ -1,0 +1,21 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "projectzero:block/tidebulb"
+      },
+      {
+        "model": "projectzero:block/tidebulb",
+        "y": 90
+      },
+      {
+        "model": "projectzero:block/tidebulb",
+        "y": 180
+      },
+      {
+        "model": "projectzero:block/tidebulb",
+        "y": 270
+      }
+    ]
+  }
+}

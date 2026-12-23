@@ -1,0 +1,82 @@
+{
+  "id": "town_general",
+  "offers": [
+    {
+      "item": "minecraft:torch",
+      "count": 16,
+      "price": 26,
+      "stock_per_day": 8,
+      "minimum_rank": "E"
+    },
+    {
+      "item": "minecraft:lantern",
+      "count": 2,
+      "price": 22,
+      "stock_per_day": 6,
+      "minimum_rank": "E"
+    },
+    {
+      "item": "minecraft:bucket",
+      "count": 1,
+      "price": 60,
+      "stock_per_day": 3,
+      "minimum_rank": "E"
+    },
+    {
+      "item": "minecraft:flint_and_steel",
+      "count": 1,
+      "price": 30,
+      "stock_per_day": 2,
+      "minimum_rank": "E"
+    },
+    {
+      "item": "minecraft:shears",
+      "count": 1,
+      "price": 45,
+      "stock_per_day": 2,
+      "minimum_rank": "E"
+    },
+    {
+      "item": "minecraft:glass_bottle",
+      "count": 4,
+      "price": 12,
+      "stock_per_day": 6,
+      "minimum_rank": "E"
+    },
+    {
+      "item": "minecraft:white_bed",
+      "count": 1,
+      "price": 40,
+      "stock_per_day": 2,
+      "minimum_rank": "E"
+    },
+    {
+      "item": "minecraft:compass",
+      "count": 1,
+      "price": 75,
+      "stock_per_day": 2,
+      "minimum_rank": "E"
+    },
+    {
+      "item": "minecraft:clock",
+      "count": 1,
+      "price": 110,
+      "stock_per_day": 1,
+      "minimum_rank": "E"
+    },
+    {
+      "item": "minecraft:map",
+      "count": 1,
+      "price": 60,
+      "stock_per_day": 3,
+      "minimum_rank": "E"
+    },
+    {
+      "item": "minecraft:rabbit_stew",
+      "count": 1,
+      "price": 40,
+      "stock_per_day": 3,
+      "minimum_rank": "E"
+    }
+  ]
+}

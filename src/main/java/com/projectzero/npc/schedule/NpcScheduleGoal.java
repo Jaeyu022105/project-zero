@@ -311,7 +311,11 @@ public final class NpcScheduleGoal<T extends PathfinderMob & ScheduledNpc> exten
                 } else {
                     anim.setSyncedAnim(com.projectzero.npc.anim.NpcAnimId.WORK_TAVERN_WIPE);
                 }
-            } else if (folk.job() == com.projectzero.worldgen.town.TownJob.SHOPKEEP
+            } else if (folk.job() == com.projectzero.worldgen.town.TownJob.CLERK) {
+                if (workStep == 1) anim.playTimedAnim(com.projectzero.npc.anim.NpcAnimId.WORK_RECEPTION_STAMP, 34);
+                else anim.setSyncedAnim(com.projectzero.npc.anim.NpcAnimId.WORK_RECEPTION_WRITE);
+            } else if (folk.job() == com.projectzero.worldgen.town.TownJob.FISHMONGER
+                    || folk.job() == com.projectzero.worldgen.town.TownJob.SHOPKEEP
                     || folk.job() == com.projectzero.worldgen.town.TownJob.TICKET_MASTER) {
                 anim.setSyncedAnim(com.projectzero.npc.anim.NpcAnimId.WORK_SHOPKEEP_ARRANGE);
                 if (sl != null && npc.getRandom().nextFloat() < 0.25F) {

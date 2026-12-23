@@ -853,6 +853,56 @@ def dress(job, seed, slim=None, age=None):
                 s.bands(a, 3, 4, hexc("e8c020"))                               # duty armband
             s.dot("body", "front", 6, 4, hexc("c0c0c8"))                       # whistle
         hat, hc = "uniform_cap", navy
+    elif job == "alchemist":                                                  # stained smock, bottles on the belt, goggles
+        shirt(s, H(rnd, ["5a4a6a", "3e5a4e", "6a4a3a", "4a4a5e"]), "rolled", skin)
+        apron(s, H(rnd, ["3a3a34", "4a4038"]), top=1)
+        for x, c in ((1, "5fc0a0"), (3, "c86a8a"), (5, "d8b04a")):              # corked bottles in loops
+            s.rect("jacket", "front", x, 7, x, 9, hexc(c)); s.dot("jacket", "front", x, 6, hexc("8a6a44"))
+        dust(s, hexc("6fae7a"), 0.05, ("body", "rarm", "larm"), seed=21)
+        dust(s, hexc("b86a9a"), 0.04, ("body",), seed=22)
+        gloves(s, hexc("4a3424"), 8)
+        trousers(s, H(rnd, ["3a3440", "3a3a34"]), boot, 9)
+        for f in SIDES:                                                       # goggle strap above the brow
+            s.rect("hat", f, 0, 2, 7, 2, hexc("3e2a1c"))
+        s.rect("hat", "front", 1, 1, 2, 2, hexc("8fd8d0")); s.rect("hat", "front", 5, 1, 6, 2, hexc("8fd8d0"))
+        s.dot("hat", "front", 3, 1, hexc("b08a4a")); s.dot("hat", "front", 4, 1, hexc("b08a4a"))
+        hat, hc = None, None
+    elif job == "healer":                                                     # white wrap apron, green cross-band, clean cuffs
+        shirt(s, H(rnd, ["8fb0b8", "9ab8a0", "b8c4cc"]), "rolled", skin)
+        apron(s, hexc("f2f2ec"), top=0)
+        s.rect("jacket", "front", 3, 2, 4, 5, hexc("4a8a6a")); s.rect("jacket", "front", 2, 3, 5, 4, hexc("4a8a6a"))   # clinic cross
+        s.bands("larm", 3, 4, hexc("4a8a6a"))
+        skirt(s, hexc("e6e8e2")) if slim else trousers(s, hexc("5a6a70"), boot, 10, tuck=False)
+        satchel(s, hexc("7a5434"))
+        hat, hc = rnd.choice(("kerchief", None)), hexc("f2f2ec")
+    elif job == "clerk":                                                      # dark coat, ink sleeves, chain of office
+        shirt(s, hexc("ece6d8"), "full", skin, collar=hexc("f6f2e8"))
+        coat(s, H(rnd, ["2e3440", "3a2e3a", "33402e", "402e2a"]), trim=hexc("8a7440"), open_front=True, tails=True, skin=skin, inner=hexc("ece6d8"))
+        for x, y in ((1, 1), (2, 2), (3, 3), (4, 3), (5, 2), (6, 1)):
+            s.dot("jacket", "front", x, y, hexc("d8b45a"))
+        s.rect("jacket", "front", 3, 4, 4, 5, hexc("e8cc74"))
+        for a in ("rarm", "larm"): s.bands(a, 7, 10, hexc("22222a"))           # sleeve guards against ink
+        trousers(s, hexc("2a2a30"), boot, 10, tuck=False)
+        hat, hc = None, None
+    elif job == "scholar":                                                    # long institute robe with crystal pin
+        robe = H(rnd, ["2e3e5a", "3a2e52", "2a4a4e"])
+        shirt(s, robe, "full", skin, collar=hexc("d8d0bc"))
+        skirt(s, robe)
+        s.rect("jacket", "front", 3, 0, 4, 11, mul(robe, 0.75))
+        for y in (2, 4, 6): s.dot("jacket", "front", 3, y, hexc("b8b8c4"))
+        s.rect("jacket", "front", 6, 2, 6, 3, hexc("7ad8f0")); s.dot("jacket", "front", 6, 1, hexc("d8f8ff"))
+        for a in ("rsleeve", "lsleeve"): s.bands(a, 8, 9, mul(robe, 1.35))
+        satchel(s, hexc("5a3a24"))
+        s.rect("hat", "front", 1, 4, 2, 4, hexc("c8c8d0")); s.rect("hat", "front", 5, 4, 6, 4, hexc("c8c8d0")); s.rect("hat", "front", 3, 4, 4, 4, hexc("8a8a94"))  # glasses rim
+        hat, hc = None, None
+    elif job == "fishmonger":                                                 # oilskin apron, scales, rubber gloves
+        shirt(s, H(rnd, ["c8c8b8", "6a8090", "8a6a50"]), "rolled", skin)
+        apron(s, H(rnd, ["c8a83a", "3e5a5e", "b08a30"]), top=0)
+        gloves(s, hexc("3a4a4e"), 7)
+        trousers(s, H(rnd, ["3a4450", "4a4a44"]), hexc("22262a"), 5)
+        dust(s, hexc("d8ecf0"), 0.06, ("body", "rarm", "larm"), seed=23)
+        dust(s, hexc("9ab8c4"), 0.05, ("rleg", "lleg"), seed=24)
+        hat, hc = rnd.choice(("cap", "kerchief", None)), H(rnd, ["3e5a6a", "8a3e3e", "d8d0b8"])
     else:
         raise ValueError(job)
     head(s, skin, hair, iris, look, hat)
@@ -974,7 +1024,8 @@ def story_party():
 
 JOBS = ["farmer", "well_keeper", "carter", "smith_helper", "shopkeep", "tavernkeep", "baker", "carpenter",
         "tanner", "stablehand", "guard", "priest", "ticket_master", "station_guard",
-        "ticket_master_modern", "station_guard_modern"]
+        "ticket_master_modern", "station_guard_modern",
+        "alchemist", "healer", "clerk", "scholar", "fishmonger"]
 
 
 def build():
