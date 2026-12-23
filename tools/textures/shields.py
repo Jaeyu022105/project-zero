@@ -444,6 +444,14 @@ SHIELDS = {
 }
 
 
+def lifted(name, display):
+    """The buckler is so small that vanilla's resting place hides it below the screen, so it rests a little higher."""
+    if name == "buckler":
+        for ctx in ("firstperson_righthand", "firstperson_lefthand"):
+            display[ctx]["translation"][1] = round(display[ctx]["translation"][1] + 4, 2)
+    return display
+
+
 def _back(k, wood, strap, metal, y0, y1, w):
     """The arm side: two battens, a padded arm strap and the grip."""
     for y in (y0, y1):
@@ -583,7 +591,7 @@ def build(name):
     }
     # In the inventory, center the shield in its slot instead of copying vanilla's corner offset.
     gui = {"rotation": [15, -25, -5], "translation": [0, 0, 0], "scale": [0.8] * 3}
-    idle = dict(base, display={**display_for(VANILLA, size), "gui": gui},
+    idle = dict(base, display={**lifted(name, display_for(VANILLA, size)), "gui": gui},
                 overrides=[{"predicate": {"blocking": 1}, "model": f"projectzero:item/{name}_blocking"}])
     blocking = dict(base, display={**display_for({**VANILLA, **VANILLA_BLOCKING}, size), "gui": gui})
     (MODELS / f"{name}.json").write_text(json.dumps(idle, indent=1) + "\n")

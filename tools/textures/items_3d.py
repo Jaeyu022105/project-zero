@@ -2632,9 +2632,9 @@ for _n, *_c in (("cinderhorn_drake", 0x4A2A26, 0x2E1A1A, 0xC8B090, 0xFF7A2A, _eg
 
 # ================================================================ output
 
-GEN = {"thirdperson_righthand": {"rotation": [0, 0, 0], "translation": [0, 3, 1], "scale": [0.55] * 3},
-       "firstperson_righthand": {"rotation": [0, -65, 15], "translation": [1.1, 3.2, 1.1], "scale": [0.62] * 3},
-       "firstperson_lefthand": {"rotation": [0, 115, -15], "translation": [1.1, 3.2, 1.1], "scale": [0.62] * 3},
+GEN = {"thirdperson_righthand": {"rotation": [70, 180, 0], "translation": [0, 3, 2.5], "scale": [0.5] * 3},
+       "firstperson_righthand": {"rotation": [0, -65, 15], "translation": [0, 3.6, 0], "scale": [0.42] * 3},
+       "firstperson_lefthand": {"rotation": [0, 115, -15], "translation": [0, 3.6, 0], "scale": [0.42] * 3},
        "ground": {"rotation": [0, 0, 0], "translation": [0, 2, 0], "scale": [0.55] * 3},
        "gui": {"rotation": [18, -28, 0], "translation": [0, 0, 0], "scale": [0.95] * 3},
        "fixed": {"rotation": [0, 180, 0], "translation": [0, 0, 0], "scale": [0.95] * 3},
