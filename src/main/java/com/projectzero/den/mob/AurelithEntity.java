@@ -42,16 +42,18 @@ public class AurelithEntity extends DenBossEntity {
     @Override
     protected String styleFor(String id) {
         return switch (id) {
+            case "balcony_stars" -> "invoke";
             case "crown_lance" -> "thrust";
             case "wing_shear" -> "sweep";
             case "falling_stars", "borrowed_cast", "curtain_nova" -> "call";
+            case "draw_constellation" -> "draw";
             default -> "cast";
         };
     }
 
     @Override
     public boolean canPickAttack(EnemyAttack attack, LivingEntity target) {
-        return !attack.id().equals("borrowed_cast") || helperCount() < 2;
+        return attack.id().equals("balcony_stars") ? !shooting() : !attack.id().equals("borrowed_cast") || helperCount() < 2;
     }
 
     @Override
@@ -98,7 +100,18 @@ public class AurelithEntity extends DenBossEntity {
                     }
                 }
             }
+            case "balcony_stars" -> balconyStars();
             default -> { }
+        }
+    }
+
+    /** The circles light up one after another round the balcony. The stars fall in a spiral; every fourth goes for the hunter. */
+    private void balconyStars() {
+        int n = bossPhase() >= 2 ? 26 : 16;
+        double turn = random.nextDouble() * Math.PI * 2;
+        for (int i = 0; i < n; i++) {
+            double a = turn + i * Math.PI / 8, r = 2.5 + (i % 8) * 1.5;
+            shot(i * 4, a, i % 4 == 3 ? null : arenaMiddle().add(Math.cos(a + 0.9) * r, 0, Math.sin(a + 0.9) * r), GlyphShardEntity.Kind.STAR, 70);
         }
     }
 

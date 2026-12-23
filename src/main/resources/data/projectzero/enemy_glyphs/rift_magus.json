@@ -1,0 +1,67 @@
+{
+  "style": "arcane",
+  "core": "FFFFFF",
+  "edge": "9A6BFF",
+  "attacks": {
+    "frost_lance": [
+      {
+        "at": "back",
+        "radius": 1.7,
+        "style": "frost"
+      },
+      {
+        "at": "fan",
+        "radius": 0.45,
+        "count": 3,
+        "dist": 1.7,
+        "style": "frost"
+      }
+    ],
+    "sun_orbfall": [
+      {
+        "at": "feet",
+        "radius": 2.2,
+        "style": "sun"
+      },
+      {
+        "at": "above_target",
+        "radius": 2.2,
+        "height": 6.0,
+        "style": "sun"
+      }
+    ],
+    "storm_chain": [
+      {
+        "at": "overhead",
+        "radius": 1.9,
+        "height": 0.8,
+        "count": 2,
+        "dist": 0.5,
+        "style": "storm"
+      },
+      {
+        "at": "feet",
+        "radius": 1.8,
+        "style": "storm"
+      }
+    ],
+    "orb_nova": [
+      {
+        "at": "feet",
+        "radius": 3.2,
+        "wall": true
+      },
+      {
+        "at": "cage",
+        "radius": 1.6,
+        "count": 3
+      },
+      {
+        "at": "orbit",
+        "radius": 0.45,
+        "count": 6,
+        "dist": 1.8
+      }
+    ]
+  }
+}

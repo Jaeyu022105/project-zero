@@ -1,0 +1,107 @@
+{
+  "style": "starchart",
+  "core": "FFFFFF",
+  "edge": "8A7BFF",
+  "attacks": {
+    "crown_lance": [
+      {
+        "at": "weapon",
+        "radius": 1.3,
+        "part": "hand_r",
+        "along": 1.0,
+        "count": 3,
+        "dist": 0.9
+      }
+    ],
+    "wing_shear": [
+      {
+        "at": "back",
+        "radius": 2.6
+      }
+    ],
+    "comet_fan": [
+      {
+        "at": "fan",
+        "radius": 0.8,
+        "count": 7,
+        "dist": 3.2
+      }
+    ],
+    "falling_stars": [
+      {
+        "at": "overhead",
+        "radius": 4.6,
+        "height": 2.2,
+        "hold": 30
+      },
+      {
+        "at": "weapon",
+        "radius": 0.9,
+        "part": "hand_r",
+        "along": 1.0
+      }
+    ],
+    "draw_constellation": [
+      {
+        "at": "front",
+        "radius": 2.4
+      },
+      {
+        "at": "overhead",
+        "radius": 2.8,
+        "height": 1.6,
+        "delay": 8
+      }
+    ],
+    "borrowed_cast": [
+      {
+        "at": "back",
+        "radius": 3.2
+      },
+      {
+        "at": "feet",
+        "radius": 3.4
+      }
+    ],
+    "curtain_nova": [
+      {
+        "at": "feet",
+        "radius": 6.5,
+        "wall": true,
+        "hold": 8
+      },
+      {
+        "at": "overhead",
+        "radius": 4.0,
+        "height": 2.0,
+        "count": 3,
+        "dist": 1.0,
+        "hold": 8
+      },
+      {
+        "at": "cage",
+        "radius": 3.4,
+        "count": 3
+      }
+    ],
+    "balcony_stars": [
+      {
+        "at": "back",
+        "radius": 3.4,
+        "hold": 60
+      },
+      {
+        "at": "overhead",
+        "radius": 3.6,
+        "height": 2.0,
+        "hold": 60
+      },
+      {
+        "at": "orbit",
+        "radius": 0.6,
+        "count": 8,
+        "dist": 3.2
+      }
+    ]
+  }
+}

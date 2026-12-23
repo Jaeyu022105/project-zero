@@ -1,0 +1,112 @@
+{
+  "style": "ledger",
+  "core": "FFD9A0",
+  "edge": "D8262E",
+  "attacks": {
+    "brush_sweep": [
+      {
+        "at": "weapon",
+        "radius": 0.9,
+        "part": "hand_r",
+        "along": 1.0
+      }
+    ],
+    "brush_stroke": [
+      {
+        "at": "weapon",
+        "radius": 1.0,
+        "part": "hand_r",
+        "along": 1.0,
+        "count": 2,
+        "dist": 0.6
+      },
+      {
+        "at": "trail",
+        "radius": 0.9,
+        "count": 4,
+        "dist": 1.5
+      }
+    ],
+    "read_the_page": [
+      {
+        "at": "back",
+        "radius": 2.9
+      },
+      {
+        "at": "overhead",
+        "radius": 2.6,
+        "height": 1.4
+      }
+    ],
+    "red_seal": [
+      {
+        "at": "above_target",
+        "radius": 2.4,
+        "height": 5.5
+      },
+      {
+        "at": "weapon",
+        "radius": 0.8,
+        "part": "hand_r",
+        "along": 1.0
+      }
+    ],
+    "ink_line": [
+      {
+        "at": "weapon",
+        "radius": 0.9,
+        "part": "hand_r",
+        "along": 1.0
+      },
+      {
+        "at": "trail",
+        "radius": 0.9,
+        "count": 7,
+        "dist": 2.0
+      }
+    ],
+    "summon_bailiffs": [
+      {
+        "at": "feet",
+        "radius": 3.6
+      },
+      {
+        "at": "back",
+        "radius": 2.4
+      }
+    ],
+    "ten_courts": [
+      {
+        "at": "back",
+        "radius": 3.4,
+        "hold": 10
+      },
+      {
+        "at": "orbit",
+        "radius": 0.8,
+        "count": 10,
+        "dist": 3.4,
+        "hold": 10
+      },
+      {
+        "at": "feet",
+        "radius": 4.4,
+        "wall": true
+      }
+    ],
+    "nailed_decree": [
+      {
+        "at": "back",
+        "radius": 3.2,
+        "hold": 40
+      },
+      {
+        "at": "fan",
+        "radius": 0.6,
+        "count": 5,
+        "dist": 3.3,
+        "hold": 40
+      }
+    ]
+  }
+}

@@ -1,0 +1,42 @@
+{
+  "style": "tide",
+  "core": "E0FFFA",
+  "edge": "1EB8B0",
+  "attacks": {
+    "sentence": [
+      {
+        "at": "above_target",
+        "radius": 2.4,
+        "height": 6.0
+      },
+      {
+        "at": "back",
+        "radius": 2.4
+      }
+    ],
+    "tide_verdict": [
+      {
+        "at": "feet",
+        "radius": 4.6,
+        "wall": true
+      },
+      {
+        "at": "overhead",
+        "radius": 2.6,
+        "height": 1.2
+      }
+    ],
+    "weighing": [
+      {
+        "at": "back",
+        "radius": 2.6
+      },
+      {
+        "at": "orbit",
+        "radius": 0.8,
+        "count": 2,
+        "dist": 2.8
+      }
+    ]
+  }
+}

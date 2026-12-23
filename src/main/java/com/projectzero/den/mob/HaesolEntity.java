@@ -45,16 +45,18 @@ public class HaesolEntity extends DenBossEntity {
     @Override
     protected String styleFor(String id) {
         return switch (id) {
+            case "nailed_decree" -> "invoke";
             case "brush_sweep" -> "sweep";
             case "brush_stroke", "red_seal" -> "slam";
             case "summon_bailiffs", "ten_courts" -> "call";
+            case "ink_line" -> "draw";
             default -> "cast";
         };
     }
 
     @Override
     public boolean canPickAttack(EnemyAttack attack, LivingEntity target) {
-        return !attack.id().equals("summon_bailiffs") || helperCount() < 2;
+        return attack.id().equals("nailed_decree") ? !shooting() : !attack.id().equals("summon_bailiffs") || helperCount() < 2;
     }
 
     @Override
@@ -92,7 +94,18 @@ public class HaesolEntity extends DenBossEntity {
                     for (int ring = 0; ring < 3; ring++) mark(position().add(Math.cos(a) * (4 + ring * 4.5), 0, Math.sin(a) * (4 + ring * 4.5)), 1.4 + ring * 1.1, when, 1.2, ParticleTypes.SOUL_FIRE_FLAME, null, null);
                 }
             }
+            case "nailed_decree" -> nailedDecree(t);
             default -> { }
+        }
+    }
+
+    /** Nails come down the way a page is written: column by column, right to left. A finished column is safe ground. */
+    private void nailedDecree(LivingEntity t) {
+        Vec3 along = flatTo(t), side = along.yRot(-Mth.HALF_PI);
+        int columns = bossPhase() >= 2 ? 7 : 5;
+        for (int c = 0; c < columns; c++) for (int row = 0; row < 5; row++) {
+            Vec3 at = t.position().add(side.scale(((columns - 1) * 0.5 - c) * 2.8)).add(along.scale((2 - row) * 2.4));
+            shot(c * 15 + row * 3, Mth.atan2(side.z, side.x) + (c % 2) * Math.PI + (row - 2) * 0.3 + c * 0.1, at, GlyphShardEntity.Kind.NAIL, 110);
         }
     }
 

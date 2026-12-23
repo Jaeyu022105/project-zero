@@ -1,5 +1,6 @@
 package com.projectzero.den.mob;
 
+import com.projectzero.combat.enemy.EnemyAttack;
 import com.projectzero.combat.enemy.EnemyAttackPhase;
 import com.projectzero.den.DenBlocks;
 import com.projectzero.den.DenRules;
@@ -45,11 +46,18 @@ public class OrvaneEntity extends DenBossEntity {
     @Override
     protected String styleFor(String id) {
         return switch (id) {
+            case "plotted_points" -> "invoke";
             case "compass_sweep" -> "sweep";
             case "ruler_fall" -> "slam";
             case "raise_walls", "redraft" -> "call";
+            case "drawn_circle" -> "draw";
             default -> "cast";
         };
+    }
+
+    @Override
+    public boolean canPickAttack(EnemyAttack attack, LivingEntity target) {
+        return !attack.id().equals("plotted_points") || !shooting();
     }
 
     @Override
@@ -82,7 +90,18 @@ public class OrvaneEntity extends DenBossEntity {
                             ParticleTypes.ELECTRIC_SPARK, null, null);
                 }
             }
+            case "plotted_points" -> plottedPoints(t);
             default -> { }
+        }
+    }
+
+    /** Points of a grid, plotted row by row: first every other point, then the ones between. Each row bursts as the later ones land. */
+    private void plottedPoints(LivingEntity t) {
+        Vec3 along = flatTo(t), side = along.yRot(Mth.HALF_PI);
+        for (int pass = 0; pass < (bossPhase() >= 2 ? 2 : 1); pass++) for (int row = -2; row <= 2; row++) for (int i = -2; i <= 2; i++) {
+            if (Math.floorMod(row + i, 2) != pass) continue;
+            Vec3 at = t.position().add(along.scale(row * 3.1)).add(side.scale(i * 3.1));
+            shot(pass * 48 + (row + 2) * 6, Mth.atan2(side.z, side.x) + (i > 0 ? 0 : Math.PI) + row * 0.36 + i * 0.13, at, GlyphShardEntity.Kind.CHALK, 26);
         }
     }
 

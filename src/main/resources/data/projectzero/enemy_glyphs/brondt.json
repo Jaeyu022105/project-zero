@@ -1,0 +1,87 @@
+{
+  "style": "forge",
+  "core": "FFD08A",
+  "edge": "FF5A1E",
+  "attacks": {
+    "hammer_sweep": [
+      {
+        "at": "weapon",
+        "radius": 1.0,
+        "part": "hand_r",
+        "along": 1.0
+      }
+    ],
+    "hammer_fall": [
+      {
+        "at": "weapon",
+        "radius": 1.2,
+        "part": "hand_r",
+        "along": 1.0,
+        "count": 2,
+        "dist": 0.7
+      },
+      {
+        "at": "target",
+        "radius": 1.8
+      }
+    ],
+    "anvil_ring": [
+      {
+        "at": "feet",
+        "radius": 5.2,
+        "wall": true,
+        "hold": 6
+      },
+      {
+        "at": "weapon",
+        "radius": 1.1,
+        "part": "hand_r",
+        "along": 1.0
+      }
+    ],
+    "furnace_breath": [
+      {
+        "at": "front",
+        "radius": 1.9,
+        "count": 3,
+        "dist": 1.0,
+        "hold": 16
+      }
+    ],
+    "ladle_throw": [
+      {
+        "at": "weapon",
+        "radius": 1.0,
+        "part": "hand_l",
+        "along": 1.0
+      }
+    ],
+    "open_vents": [
+      {
+        "at": "feet",
+        "radius": 4.0
+      },
+      {
+        "at": "overhead",
+        "radius": 2.4,
+        "height": 1.2
+      }
+    ],
+    "hanging_blades": [
+      {
+        "at": "feet",
+        "radius": 3.6,
+        "wall": true,
+        "hold": 30
+      },
+      {
+        "at": "overhead",
+        "radius": 2.8,
+        "height": 1.4,
+        "count": 2,
+        "dist": 0.8,
+        "hold": 30
+      }
+    ]
+  }
+}

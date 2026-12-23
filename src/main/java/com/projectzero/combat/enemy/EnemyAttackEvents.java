@@ -38,6 +38,7 @@ public final class EnemyAttackEvents {
     @SubscribeEvent
     public static void onAddReloadListeners(AddReloadListenerEvent event) {
         event.addListener(EnemyAttackRegistry.INSTANCE);
+        event.addListener(com.projectzero.combat.enemy.glyph.EnemyGlyphs.INSTANCE);
     }
 
     @SubscribeEvent

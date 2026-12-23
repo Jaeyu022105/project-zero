@@ -89,6 +89,19 @@ public final class HitShapes {
         return hits;
     }
 
+    /** Breaks every {@link Breakable} the swing passes through. */
+    public static void breakThings(ServerPlayer attacker, HitShape shape, double weaponReach, float attackYaw) {
+        double radius = shape.resolvedRadius(weaponReach), span = radius + shape.offset() + 1.5;
+        Vec3 chest = chestPos(attacker);
+        float rad = attackYaw * ((float) Math.PI / 180.0F);
+        double fwdX = -Mth.sin(rad), fwdZ = Mth.cos(rad);
+        for (Entity e : attacker.serverLevel().getEntities(attacker, new AABB(chest, chest).inflate(span, 3.0, span),
+                e -> e instanceof Breakable b && b.isBreakable())) {
+            if (intersects(shape, chest, attacker.getY(), fwdX, fwdZ, radius, e.getBoundingBox())
+                    && hasClearLineOfSight(attacker.serverLevel(), attacker, chest, e.getBoundingBox())) ((Breakable) e).breakBy(attacker);
+        }
+    }
+
     /**
      * Adds the boss parts inside {@code search} whose owner's main hitbox is outside it. The game only offers an
      * entity's parts once its main hitbox is in the search, so a head held far ahead of the body would be missed.

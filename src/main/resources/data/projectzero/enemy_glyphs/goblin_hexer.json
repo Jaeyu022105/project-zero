@@ -1,0 +1,17 @@
+{
+  "style": "hex",
+  "core": "E8C8FF",
+  "edge": "9A2BD0",
+  "attacks": {
+    "curse": [
+      {
+        "at": "target",
+        "radius": 1.3
+      },
+      {
+        "at": "feet",
+        "radius": 1.1
+      }
+    ]
+  }
+}

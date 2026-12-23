@@ -414,6 +414,24 @@ public class WaveModel<T extends Mob & WaveAnimated> extends HierarchicalModel<T
                 if (look != null) look.xRot += coiling ? -0.3F * coil : (-0.3F + 0.4F * rel) * back;
                 if (body != null) body.yRot += coiling ? 0.2F * coil : (0.2F - 0.35F * rel) * back;
             }
+            case "invoke" -> {
+                // both hands lift something heavy out of the air, higher and higher, then open wide
+                float k = (coiling ? coil : 1F) * back, open = coiling ? 0F : rel * back, shiver = Mth.sin(age * 1.7F) * 0.05F * k;
+                if (armL != null) { armL.xRot -= 2.5F * k - 0.5F * open + shiver; armL.zRot += (0.45F * k - 1.3F * open); }
+                if (armR != null) { armR.xRot -= 2.5F * k - 0.5F * open - shiver; armR.zRot -= (0.45F * k - 1.3F * open); }
+                if (look != null) look.xRot -= 0.55F * k;
+                if (body != null) { body.xRot -= 0.12F * k; body.y -= (rig.hover() ? 5F : 1.2F) * k; }
+                if (legL != null) legL.y -= (rig.hover() ? 5F : 0F) * k;
+                if (legR != null) legR.y -= (rig.hover() ? 5F : 0F) * k;
+            }
+            case "draw" -> {
+                // the hand draws a whole circle in the air, then stamps it
+                float turn = (coiling ? coil : 1F) * Mth.TWO_PI, k = (coiling ? Math.min(1F, coil * 3F) : 1F) * back;
+                if (armR != null) { armR.xRot -= (1.7F + 0.55F * Mth.cos(turn) - 0.9F * rel) * k; armR.zRot += 0.55F * Mth.sin(turn) * k; }
+                if (armL != null) { armL.xRot -= 0.5F * k; armL.zRot -= 0.35F * k; }
+                if (look != null) { look.xRot -= 0.15F * Mth.cos(turn) * k; look.yRot += 0.2F * Mth.sin(turn) * k; }
+                if (body != null) { body.yRot += 0.15F * Mth.sin(turn) * k; body.xRot += 0.25F * rel * back; }
+            }
             case "thrust", "bow" -> {
                 // the arm goes back and shoots out with the point level; a bow hides it behind good manners
                 float arm = coiling ? 0.7F * coil : (0.7F - 2.1F * rel) * back;

@@ -1,0 +1,74 @@
+{
+  "style": "tomb",
+  "core": "FFF0B0",
+  "edge": "F0A81E",
+  "attacks": {
+    "sceptre_sweep": [
+      {
+        "at": "weapon",
+        "radius": 1.0,
+        "part": "sceptre_r",
+        "along": 1.0
+      }
+    ],
+    "sceptre_back": [
+      {
+        "at": "weapon",
+        "radius": 1.0,
+        "part": "sceptre_l",
+        "along": 1.0
+      }
+    ],
+    "lid_slam": [
+      {
+        "at": "feet",
+        "radius": 4.6,
+        "wall": true
+      }
+    ],
+    "relic_volley": [
+      {
+        "at": "fan",
+        "radius": 0.8,
+        "count": 5,
+        "dist": 3.0
+      }
+    ],
+    "falling_treasure": [
+      {
+        "at": "above_target",
+        "radius": 2.6,
+        "height": 6.5
+      },
+      {
+        "at": "weapon",
+        "radius": 0.9,
+        "part": "sceptre_r",
+        "along": 1.0
+      }
+    ],
+    "wake_the_court": [
+      {
+        "at": "feet",
+        "radius": 3.8
+      },
+      {
+        "at": "overhead",
+        "radius": 2.6,
+        "height": 1.6
+      }
+    ],
+    "court_spears": [
+      {
+        "at": "back",
+        "radius": 3.4,
+        "hold": 30
+      },
+      {
+        "at": "feet",
+        "radius": 4.0,
+        "wall": true
+      }
+    ]
+  }
+}

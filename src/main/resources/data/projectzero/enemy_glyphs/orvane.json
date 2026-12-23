@@ -1,0 +1,99 @@
+{
+  "style": "draft",
+  "core": "F4FBFF",
+  "edge": "3E9BE8",
+  "attacks": {
+    "compass_sweep": [
+      {
+        "at": "weapon",
+        "radius": 1.0,
+        "part": "staff_r",
+        "along": 1.0
+      }
+    ],
+    "ruler_fall": [
+      {
+        "at": "weapon",
+        "radius": 1.1,
+        "part": "staff_r",
+        "along": 1.0,
+        "count": 2,
+        "dist": 0.7
+      },
+      {
+        "at": "trail",
+        "radius": 0.8,
+        "count": 4,
+        "dist": 1.6
+      }
+    ],
+    "straight_line": [
+      {
+        "at": "front",
+        "radius": 1.6
+      },
+      {
+        "at": "trail",
+        "radius": 0.8,
+        "count": 8,
+        "dist": 2.0
+      }
+    ],
+    "drawn_circle": [
+      {
+        "at": "target",
+        "radius": 4.4
+      },
+      {
+        "at": "weapon",
+        "radius": 0.8,
+        "part": "staff_r",
+        "along": 1.0
+      }
+    ],
+    "raise_walls": [
+      {
+        "at": "feet",
+        "radius": 3.6,
+        "wall": true
+      },
+      {
+        "at": "weapon",
+        "radius": 0.9,
+        "part": "staff_r",
+        "along": 1.0
+      }
+    ],
+    "redraft": [
+      {
+        "at": "feet",
+        "radius": 6.0,
+        "hold": 10
+      },
+      {
+        "at": "overhead",
+        "radius": 3.0,
+        "height": 1.8,
+        "count": 2,
+        "dist": 0.9
+      },
+      {
+        "at": "cage",
+        "radius": 2.8,
+        "count": 2
+      }
+    ],
+    "plotted_points": [
+      {
+        "at": "back",
+        "radius": 2.9,
+        "hold": 24
+      },
+      {
+        "at": "front",
+        "radius": 1.8,
+        "hold": 24
+      }
+    ]
+  }
+}
