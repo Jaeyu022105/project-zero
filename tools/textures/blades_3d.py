@@ -77,8 +77,6 @@ PALETTES = {
                            d=0x9CA2AC, d2=0x6C727C, e=0x8E949E, e2=0xA8323A, f=0xB4BAC2),
     "iron_scythe": dict(a=0x5E4028, a2=0x46301E, b=0xDCE0E6, b2=0x8E949C, c=0x3A2418, c2=0xB89A64,
                         d=0x868C96, d2=0x5E646E, e=0x8E949E, e2=0x4A4A5A, f=0xA8AEB6),
-    "leather_whip": dict(a=0x7A4A2A, a2=0x5A341C, b=0x9A6034, b2=0x46281A, c=0x3E2414, c2=0xC8A050,
-                         d=0x8E949E, d2=0x646A74, e=0x9CA2AA, e2=0xA8323A),
     "iron_warhammer": dict(a=0x6A4A2E, a2=0x4E3622, b=0xB4BAC2, b2=0x7E848C, c=0x3E281A, c2=0xB89A64,
                            d=0x9CA2AC, d2=0x6C727C, e=0x8E949E, e2=0xB08A48, f=0xD0D4DA),
     # Forged from monster parts (DESIGN-DOCUMENT §18a): each shows the monster it came from.
@@ -529,34 +527,6 @@ def iron_scythe():
     return out
 
 
-def leather_whip():
-    """A braided leather whip: an iron-capped handle, then the thong falling in loose coils."""
-    out = grip(2.0, 9.0, 0.6, "c", "c2", bands=4)
-    out += [cbox(8, 1.0, 2.0, 0.8, 0.8, "d"), cbox(8, 9.0, 9.8, 0.75, 0.75, "d2")]
-    x, y = 8.0, 9.8
-    for i in range(24):                                                                  # the thong, thinning
-        hw = 0.48 - i * 0.012
-        x = 8.0 + 1.6 * math.sin(i / 24 * math.pi * 2.2)
-        out.append(box((x - hw, y, 8 - hw), (x + hw, y + 0.78, 8 + hw), "a" if (i // 2) % 2 else "b"))
-        y += 0.72
-    out.append(box((x - 0.3, y, 7.7), (x + 0.3, y + 1.4, 8.3), "e2"))                      # popper
-    return out
-
-
-def leather_whip_handle():
-    """What the hand holds: the handle and the first links of the thong. The rest of the thong is a
-    live rope drawn by the game (client/anim/WhipRope.java) that trails on the ground and lifts into the
-    lash (owner playtest 2026-12-14: the whip looked stiff)."""
-    out = grip(2.0, 9.0, 0.6, "c", "c2", bands=4)
-    out += [cbox(8, 1.0, 2.0, 0.8, 0.8, "d"), cbox(8, 9.0, 9.8, 0.75, 0.75, "d2")]
-    y = 9.8
-    for i in range(2):
-        hw = 0.48 - i * 0.012
-        out.append(box((8 - hw, y, 8 - hw), (8 + hw, y + 0.78, 8 + hw), "a" if i % 2 else "b"))
-        y += 0.72
-    return out
-
-
 def iron_warhammer():
     """A war maul: a long haft and a square iron head, one face flat and one a short spike."""
     out = [cbox(8, -12.0, 24.0, 0.62, 0.62, "a"), cbox(8, -12.0, 24.0, 0.32, 0.68, "a2")]
@@ -808,6 +778,27 @@ SPEAR_DISPLAY = dict(SWORD_DISPLAY, **{
     "fixed": {"rotation": [0, 180, -45], "translation": [-0.6, -0.6, 0], "scale": [0.45, 0.45, 0.45]},
 })
 
+# Which side of each model faces forward in the hand (away from the player, the side that cuts). In a model +x
+# is the front unless the weapon is named here: these were drawn with the edge, axe head, hammer face or teeth on
+# -x, so the hand turns them half way round. Without it the katana's edge pointed back at the player (owner
+# playtest 2026-12-24, "the sword/katana is facing the wrong way").
+FRONT_IS_MINUS_X = {"iron_katana", "duskveil", "iron_great_axe", "iron_scythe", "mirereap", "ravagers_cleaver",
+                    "iron_warhammer", "wyvern_bone_greatsword", "netherite_sword"}
+
+
+def in_hand(display, minus_x):
+    """The display with the weapon's front turned forward in both hands. A half turn needs the lean (z) negated
+    too, so the blade still leans the way every pose expects. The game itself negates y and z for the left hand,
+    so the left entry carries the opposite signs of the right one to end up facing the same way."""
+    out = {k: dict(v) for k, v in display.items()}
+    for view in ("thirdperson", "firstperson"):
+        x, y, z = display[f"{view}_righthand"]["rotation"]
+        right = [x, -y, -z] if minus_x else [x, y, z]
+        out[f"{view}_righthand"]["rotation"] = right
+        out[f"{view}_lefthand"]["rotation"] = [right[0], -right[1], -right[2]]
+    return out
+
+
 DESIGNS = {
     "wooden_sword": (wooden_sword, "minecraft", SWORD_DISPLAY),
     "stone_sword": (stone_sword, "minecraft", SWORD_DISPLAY),
@@ -828,7 +819,6 @@ DESIGNS = {
     # Basic forged weapons for the remaining classes, so every moveset can be tested (owner 2026-12-14).
     "iron_great_axe": (iron_great_axe, "projectzero", SPEAR_DISPLAY),
     "iron_scythe": (iron_scythe, "projectzero", SPEAR_DISPLAY),
-    "leather_whip": (leather_whip, "projectzero", SWORD_DISPLAY),
     "iron_warhammer": (iron_warhammer, "projectzero", SPEAR_DISPLAY),
     # Forged from monster parts (§18a).
     "gnawtooth": (gnawtooth, "projectzero", SWORD_DISPLAY),
@@ -865,23 +855,8 @@ def main():
             "credit": "Project Zero, our own design (tools/textures/blades_3d.py)",
             "texture_size": [16, 16], "gui_light": "front",
             "textures": {"parts": f"projectzero:item/blades/{name}", "particle": f"projectzero:item/blades/{name}"},
-            "elements": els, "display": display})
+            "elements": els, "display": in_hand(display, name in FRONT_IS_MINUS_X)})
         print(f"{name}: {len(els)} cubes")
-    # The whip: the coiled look in the inventory, on the ground and in frames; only the handle in the hand
-    # (the thong is the live rope). Same texture sheet.
-    tex = "projectzero:item/blades/leather_whip"
-    write(model_path("leather_whip_coiled", "projectzero"), {
-        "credit": "Project Zero, our own design (tools/textures/blades_3d.py)",
-        "texture_size": [16, 16], "gui_light": "front", "textures": {"parts": tex, "particle": tex},
-        "elements": leather_whip(), "display": SWORD_DISPLAY})
-    write(model_path("leather_whip_handle", "projectzero"), {
-        "credit": "Project Zero, our own design (tools/textures/blades_3d.py)",
-        "texture_size": [16, 16], "gui_light": "front", "textures": {"parts": tex, "particle": tex},
-        "elements": leather_whip_handle(), "display": SWORD_DISPLAY})
-    write(model_path("leather_whip", "projectzero"), {
-        "loader": "forge:separate_transforms",
-        "base": {"parent": "projectzero:item/leather_whip_handle"},
-        "perspectives": {k: {"parent": "projectzero:item/leather_whip_coiled"} for k in ("gui", "fixed", "ground")}})
     if "--preview" in sys.argv:
         at = sys.argv.index("--preview") + 1
         preview(sys.argv[at], sys.argv[at + 1:])

@@ -10,6 +10,8 @@ Last updated: **2026-12-23**
 
 ## Done
 
+- **Moon to match the sun (2026-12-23, §15c):** round cratered globe, eight lit phases, glow that clouds hide. Awaiting the owner's look.
+
 **Character and the System**
 - Leveling 1 to 100, XP from every mob (gate monsters ×3, bosses ×10), 5 points a level, soft-capped stats, status window (K).
 - Random jobs by rarity at level 10, chosen in the Library domain (orbiting face-down cards).
@@ -336,6 +338,7 @@ Additions and changes to the plan, newest last. One line each, with the design d
 
 - 2026-12-22 (Jaime): "keep the chinese dragon with claws too". Rainmane, the Sky River: a 64-block eastern dragon with four clawed legs whose body follows its head, and which can coil around you (§26g). World boss tier; name, rank and home are a suggestion, and it has no natural spawn yet.
 - 2026-12-23 (Jaime): "finish phase 2 in roadmap then continue with phase 3, in phase 3 also add the gates that we see in solo leveling, add blocks and mobs if necessary like the giant ants". Eleven biome plants and five town jobs close Phase 2; four den gates join Phase 3 (§9d).
+- 2026-12-23 (Jaime): the whip gets its own model instead of a strip that looks like a lead (built, DESIGN §26a).
 - 2026-12-23 (Jaime): the boxing animation is only for fists and gauntlets; other held items are swung as items. Gauntlets worn with a weapon mix in: punches from the free hand beside a one-handed weapon, a pommel strike or shoulder ram with a two-handed one (§26a hands).
 - 2026-12-23 (Jaime): "can we also implement more dungeon types and monsters from other similar manhwa like dungeon architect". Four more den gates with traps, relics, puppets and a living dungeon (§9e).
 - 2026-12-23 (Jaime): "different animations depending on the mastery of the weapon also i want double dagger animations". A dagger in each hand has its own moveset with both blades moving; every weapon kind has Novice, Adept and Master ranks earned by fighting, each adding a finisher to the combo (§26a double daggers, mastery).
