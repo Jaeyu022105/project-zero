@@ -23,7 +23,17 @@ public final class ShadeRules {
     public static final double MIN_CHANCE = 0.05, MAX_CHANCE = 0.90;
 
     // ---- the host
-    public static final int HOST_CAP = 15;
+    public static final int HOST_CAP = 20;
+    /** Ordinary monsters in the host, beside the bosses. */
+    public static final int SOLDIER_CAP = 30;
+    /** A soldier is only a little smaller than it was. */
+    public static final double SOLDIER_SIZE = 0.92;
+    public static final int SOLDIER_REST_TICKS = 60 * 20;
+    /** An ordinary body answers more readily, and is gone sooner. */
+    public static final double SOLDIER_CHANCE_BONUS = 0.15;
+    public static final int SOLDIER_CORPSE_TICKS = 60 * 20;
+    /** Bodies of ordinary monsters lying about at once near the Monarch; the oldest crumbles first. */
+    public static final int SOLDIER_CORPSES = 16;
     /** A shade that fell rests this long. */
     public static final int REST_TICKS = 3 * 60 * 20;
     /** From nearly nothing to whole again while dismissed. */
@@ -81,7 +91,10 @@ public final class ShadeRules {
         return AWAKENING_PERCENT[rank.ordinal()] / 100.0 * (advanced ? 2 : 1);
     }
 
-    /** How many shades can stand beside their Monarch at once. */
+    /** Ordinary shades at once: 3 at first, one more every 15 levels. */
+    public static int soldiersAtOnce(int playerLevel) { return Math.min(10, 3 + playerLevel / 15); }
+
+    /** How many raised bosses can stand beside their Monarch at once. */
     public static int outAtOnce(int playerLevel) {
         return playerLevel >= 90 ? 3 : playerLevel >= 60 ? 2 : 1;
     }

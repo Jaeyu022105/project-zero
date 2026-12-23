@@ -86,7 +86,7 @@ public final class SettlementPlanner {
                 long k = key(x, z);
                 Integer cached = surfaceCache.get(k);
                 if (cached != null) return cached;
-                int v = gen.getFirstOccupiedHeight(x, z, Heightmap.Types.WORLD_SURFACE_WG, heightAccessor, rs);
+                int v = com.projectzero.worldgen.GroundHeights.top(gen, x, z, Heightmap.Types.WORLD_SURFACE_WG, heightAccessor, rs);
                 if (surfaceCache.size() < 4096) surfaceCache.put(k, v);
                 return v;
             }
@@ -96,7 +96,7 @@ public final class SettlementPlanner {
                 long k = key(x, z);
                 Integer cached = floorCache.get(k);
                 if (cached != null) return cached;
-                int v = gen.getFirstOccupiedHeight(x, z, Heightmap.Types.OCEAN_FLOOR_WG, heightAccessor, rs);
+                int v = com.projectzero.worldgen.GroundHeights.top(gen, x, z, Heightmap.Types.OCEAN_FLOOR_WG, heightAccessor, rs);
                 if (floorCache.size() < 2048) floorCache.put(k, v);
                 return v;
             }
@@ -3353,6 +3353,28 @@ public final class SettlementPlanner {
         if (!canReserveRect(occupied, minX, minZ, maxX, maxZ)) {
             ProjectZero.LOGGER.info("Line station for the town at {}, {}: a building stands in the way", townX, townZ);
             return null;
+        }
+        // on land (owner playtest 2026-12-23: the spawn halt stood out in the sea on its own platform): the line's
+        // first straight can run off over a bay or a lake, so look at the ground under the lot and keep off water
+        // and off ground far from its level (a line climbing a mountain put the halt 80 blocks over the town);
+        // a little cut or bank is fine, the lot blends its edges
+        {
+            net.minecraft.world.level.chunk.ChunkGenerator gen = level.getChunkSource().getGenerator();
+            net.minecraft.world.level.levelgen.RandomState rs = level.getChunkSource().randomState();
+            int samples = 0, wet = 0, off = 0;
+            for (int z = minZ; z <= maxZ; z += 4) {
+                for (int x = minX; x <= maxX; x += 4) {
+                    int[] g = com.projectzero.worldgen.rail.RailNetwork.noiseGround(gen, level, rs, x, z);
+                    samples++;
+                    if (g[0] > g[1] + 1) wet++;
+                    else if (Math.abs(g[1] - floorY) > 6) off++;
+                }
+            }
+            if (wet * 10 > samples || off * 2 > samples) {
+                ProjectZero.LOGGER.info("Line station for the town at {}, {}: {} of {} spots under the lot in water, {} far off its level",
+                        townX, townZ, wet, samples, off);
+                return null;
+            }
         }
         List<int[]> clear = new ArrayList<>();
         for (int z = b.minZ(); z <= b.maxZ(); z++) {

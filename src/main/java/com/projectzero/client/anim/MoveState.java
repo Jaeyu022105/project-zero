@@ -1,5 +1,7 @@
 package com.projectzero.client.anim;
 
+import com.projectzero.combat.WeaponClass;
+import com.projectzero.combat.WeaponClassRules;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.util.Mth;
@@ -37,6 +39,12 @@ public final class MoveState {
     public static final int GUARD_HOLD = 50;
     /** How worked up heavy attacks have left you (0..1), and the breathing cycle it speeds up. */
     private float effort, effortO, breathPhase, breathPhaseO;
+    /** The weapon whose stance is drawn, how far into it the body is, and how far its easy carry has become a guard. */
+    public @org.jetbrains.annotations.Nullable WeaponClass stance;
+    private float armed, armedO, ready, readyO;
+    private int lastFight = -1000, lastTick;
+    /** How long (ticks) the guard stays up after a fight goes quiet. */
+    private static final int READY_HOLD = 120;
     private boolean wasGround = true;
     private float lastYaw = Float.NaN;
     private int airTicks;
@@ -92,6 +100,22 @@ public final class MoveState {
         boolean guardUp = p.getMainHandItem().isEmpty() && p.tickCount - lastFist < GUARD_HOLD
                 && !p.isUsingItem() && fly < 0.5F && climb < 0.5F && !p.isSwimming();
         boxing += ((guardUp ? 1F : 0F) - boxing) * 0.15F;
+        armedO = armed;
+        lastTick = p.tickCount;
+        if (lastFight > lastTick) lastFight = -1000;      // tickCount starts over on respawn
+        readyO = ready;
+        if (hit != null && (hit.windup > 0 || com.projectzero.anim.PlayerAnim.byId(hit.rgb) == com.projectzero.anim.PlayerAnim.GUARD_RAISE)
+                || p.hurtTime > 0 && p.getLastHurtByMob() != null
+                || p == Minecraft.getInstance().player && com.projectzero.client.ClientLockOn.isLocked()) lastFight = p.tickCount;
+        WeaponClass held = WeaponClassRules.forPlayer(p);
+        if (held != stance) {
+            armed = armedO = 0F;      // a new weapon: take up its stance from the arms' own swing
+            stance = held;
+        }
+        boolean free = !p.isUsingItem() && !p.isPassenger() && !p.isSwimming() && !p.isFallFlying() && !p.isSleeping()
+                && fly < 0.5F && climb < 0.5F;
+        armed += ((free ? 1F : 0F) - armed) * 0.2F;
+        ready += ((inFight() && !p.isSprinting() ? 1F : 0F) - ready) * (inFight() ? 0.3F : 0.1F);
         rise += ((float) Mth.clamp(p.getDeltaMovement().y * 4, -1, 1) - rise) * 0.4F;
         if (!ground) {
             if (wasGround) { airTicks = 0; peakY = p.getY(); jumpPoseCaptured = false; }
@@ -125,6 +149,11 @@ public final class MoveState {
     }
 
     public float boxing(float pt) { return Mth.lerp(pt, boxingO, boxing); }
+
+    /** Has fought within the last few seconds, or is locked on to somebody. */
+    public boolean inFight() { return lastFight >= lastTick - READY_HOLD; }
+    public float armed(float pt) { return Mth.lerp(pt, armedO, armed); }
+    public float ready(float pt) { return Mth.lerp(pt, readyO, ready); }
 
     public float effort(float pt) { return Mth.lerp(pt, effortO, effort); }
     public float breathPhase(float pt) { return Mth.lerp(pt, breathPhaseO, breathPhase); }

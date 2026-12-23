@@ -57,7 +57,10 @@ public enum PlayerAnim {
     TWIN_FLURRY(14), TWIN_CYCLONE(17),
     BOX_BACKFIST(12), BOX_TWIN_PALM(14), DAGGER_RAKE(12), DAGGER_SHADOWTURN(15), BLADE_WHEEL(16), BLADE_CRESCENT_MOON(20),
     KATANA_SWALLOW(17), KATANA_PASSING(21), RAPIER_TRIAD(14), RAPIER_FINAL_BOW(17), SPEAR_WHEEL(19), SPEAR_RAIN(24),
-    WHIP_SERPENT(17), WHIP_THUNDER(20), CHOP_UPROOT(21), CHOP_AVALANCHE(26), HEAVY_UPHEAVAL(29), HEAVY_METEOR(36);
+    WHIP_SERPENT(17), WHIP_THUNDER(20), CHOP_UPROOT(21), CHOP_AVALANCHE(26), HEAVY_UPHEAVAL(29), HEAVY_METEOR(36),
+    // Weapon arts: what a Master's full art gauge releases (§26a "mastery"), same generator. Appended; keep arts together.
+    ART_BOX(32), ART_DAGGER(29), ART_TWIN(33), ART_BLADE(35), ART_KATANA(40), ART_RAPIER(32), ART_SPEAR(36),
+    ART_WHIP(34), ART_CHOP(42), ART_HEAVY(50);
 
     public final int ticks;
 
@@ -76,12 +79,17 @@ public enum PlayerAnim {
     /** A punch of the bare-handed chain, drawn with both fists in first person. */
     public boolean isBoxing() {
         return this == WEAPON_FIST || this == BOX_CROSS || this == BOX_HOOK || this == BOX_UPPERCUT
-                || this == BOX_BACKFIST;
+                || this == BOX_BACKFIST || this == ART_BOX;
     }
 
     /** A double dagger move: the off hand has a blade of its own to draw, trail and wrist-cock. */
     public boolean isTwin() {
-        return ordinal() >= TWIN_RIGHT.ordinal() && ordinal() <= TWIN_CYCLONE.ordinal();
+        return ordinal() >= TWIN_RIGHT.ordinal() && ordinal() <= TWIN_CYCLONE.ordinal() || this == ART_TWIN;
+    }
+
+    /** A weapon art: the move a Master's full art gauge turns the charged attack into. */
+    public boolean isArt() {
+        return ordinal() >= ART_BOX.ordinal() && ordinal() <= ART_HEAVY.ordinal();
     }
 
     /** A strike with the worn gauntlet, shoulder or pommel while a weapon is in the main hand: no blade ribbon. */

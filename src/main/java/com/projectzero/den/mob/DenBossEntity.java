@@ -8,6 +8,7 @@ import com.projectzero.den.DenRules;
 import com.projectzero.den.shade.FallenBossEntity;
 import com.projectzero.den.shade.ShadeRules;
 import com.projectzero.den.shade.ShadeService;
+import com.projectzero.den.shade.Shades;
 import com.projectzero.gates.BossArenaLockService;
 import com.projectzero.gates.DungeonSavedData;
 import com.projectzero.gates.GateDungeonArena;
@@ -128,15 +129,7 @@ public abstract class DenBossEntity extends WaveHostile implements BossHitPart.O
 
     /** True for two monsters that do not hurt each other. */
     public static boolean sameSide(LivingEntity a, Entity b) {
-        if (a == b) return true;
-        if (b instanceof PartEntity<?> p) return sameSide(a, p.getParent());
-        boolean raised = a instanceof DenBossEntity x && x.isShade();
-        if (raised || b instanceof DenBossEntity y && y.isShade()) {
-            Entity other = raised ? b : a;
-            if (other instanceof DenBossEntity z && z.isShade()) return true;
-            return !(other instanceof Enemy) && !(raised && ((Mob) a).getTarget() == b);
-        }
-        return b instanceof Enemy && (!(a instanceof Mob m) || m.getTarget() != b);
+        return Shades.sameSide(a, b);
     }
 
     @Override
@@ -499,7 +492,7 @@ public abstract class DenBossEntity extends WaveHostile implements BossHitPart.O
     // ---------------------------------------------------------------- raised by the Umbral Monarch (§9g)
 
     public boolean isShade() { return entityData.get(DATA_SHADE) > 0; }
-    private static boolean isRaised(Entity e) { return e instanceof DenBossEntity b && b.isShade(); }
+    private static boolean isRaised(Entity e) { return Shades.is(e); }
     public @Nullable UUID shadeId() { return shadeId; }
     @Override public boolean waveShade() { return isShade(); }
     @Override public @Nullable UUID getOwnerUUID() { return shadeOwner; }
@@ -561,48 +554,7 @@ public abstract class DenBossEntity extends WaveHostile implements BossHitPart.O
             }
             return;
         }
-        if (tickCount % 8 == 0) setTarget(prey(owner));
-        double d = distanceTo(owner);
-        if (d > ShadeRules.FOLLOW_TELEPORT || getTarget() == null && tickCount % 40 == 0 && d > 14 && getNavigation().isDone()) stepOutOfShadow(level, owner);
-        else if (getTarget() == null && attackController.currentAttack() == null && tickCount % 10 == 0) {
-            if (d > ShadeRules.FOLLOW_START) getNavigation().moveTo(owner, 1.2);
-            else getNavigation().stop();
-        }
-    }
-
-    /** What the Monarch fights, then what fights the Monarch, then whatever is close and hostile to either of them. */
-    private @Nullable LivingEntity prey(ServerPlayer owner) {
-        LivingEntity hit = owner.getLastHurtMob();
-        if (hit != null && owner.tickCount - owner.getLastHurtMobTimestamp() < 160 && fair(hit, owner)) return hit;
-        LivingEntity by = owner.getLastHurtByMob();
-        if (by != null && fair(by, owner)) return by;
-        if (getTarget() != null && fair(getTarget(), owner)) return getTarget();
-        LivingEntity best = null;
-        for (Mob m : level().getEntitiesOfClass(Mob.class, owner.getBoundingBox().inflate(ShadeRules.SEEK_RANGE, 8, ShadeRules.SEEK_RANGE), m -> m instanceof Enemy && fair(m, owner)
-                && (m.getTarget() == owner || m.getTarget() == this || m.getPersistentData().getBoolean(MobScaling.GATE_MONSTER_KEY)))) {
-            if ((best == null || distanceToSqr(m) < distanceToSqr(best)) && hasLineOfSight(m)) best = m;
-        }
-        return best;
-    }
-
-    private boolean fair(LivingEntity e, ServerPlayer owner) {
-        return e.isAlive() && !e.isRemoved() && e.level() == level() && !isRaised(e) && e.distanceToSqr(owner) < 28 * 28
-                && (e instanceof Enemy || e instanceof Mob m && m.getTarget() == owner) && !(e instanceof OwnableEntity o && o.getOwnerUUID() != null);
-    }
-
-    private void stepOutOfShadow(ServerLevel level, ServerPlayer owner) {
-        attackController.cancelCurrentAttack();
-        for (int i = 0; i < 12; i++) {
-            double a = random.nextDouble() * Math.PI * 2, r = 2.5 + random.nextDouble() * 2.5;
-            Vec3 at = onFloor(owner.position().add(Math.cos(a) * r, 0, Math.sin(a) * r));
-            if (i < 11 && !level.noCollision(this, getDimensions(getPose()).makeBoundingBox(at))) continue;
-            if (i == 11) at = owner.position();
-            level.sendParticles(ParticleTypes.SQUID_INK, getX(), getY() + 1, getZ(), 20, 0.5, 0.8, 0.5, 0.05);
-            teleportTo(at.x, at.y, at.z);
-            getNavigation().stop();
-            level.sendParticles(ParticleTypes.SQUID_INK, at.x, at.y + 1, at.z, 20, 0.5, 0.8, 0.5, 0.05);
-            return;
-        }
+        Shades.think(this, owner, level);
     }
 
     @Override

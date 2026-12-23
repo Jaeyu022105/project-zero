@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "BGB",
+    "GHG",
+    "BGB"
+  ],
+  "key": {
+    "B": {
+      "item": "minecraft:polished_blackstone"
+    },
+    "G": {
+      "item": "minecraft:gold_nugget"
+    },
+    "H": {
+      "item": "projectzero:cinder_horn"
+    }
+  },
+  "result": {
+    "id": "projectzero:pyre_tile",
+    "count": 8
+  }
+}

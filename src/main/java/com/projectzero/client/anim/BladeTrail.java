@@ -295,7 +295,8 @@ public final class BladeTrail {
     static void itemTransform(PoseStack pose, ItemStack stack, AbstractClientPlayer p, ItemDisplayContext ctx, boolean left) {
         Minecraft mc = Minecraft.getInstance();
         BakedModel baked = mc.getItemRenderer().getModel(stack, p.level(), p, p.getId());
-        baked.getTransforms().getTransform(ctx).apply(left, pose);
+        // Not getTransforms(): a model with separate hand and inventory looks (the whip) has none of its own.
+        baked.applyTransform(ctx, pose, left);
         pose.translate(-0.5F, -0.5F, -0.5F);
     }
 

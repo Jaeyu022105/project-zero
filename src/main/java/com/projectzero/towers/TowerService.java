@@ -121,7 +121,7 @@ public final class TowerService {
             for (int dx = -TowerRules.STORY_NORTH_MAX_X_OFFSET; dx <= TowerRules.STORY_NORTH_MAX_X_OFFSET; dx += TowerRules.STORY_SEARCH_STEP) {
                 int x = spawnTownCenter.getX() + dx;
                 int z = spawnTownCenter.getZ() - dz; // north = -Z
-                int sy = gen.getFirstOccupiedHeight(x, z, Heightmap.Types.WORLD_SURFACE_WG, overworld, rs);
+                int sy = com.projectzero.worldgen.GroundHeights.top(gen, x, z, Heightmap.Types.WORLD_SURFACE_WG, overworld, rs);
                 if (sy < TowerRules.MIN_SURFACE_Y || sy > TowerRules.MAX_SURFACE_Y) continue;
 
                 Holder<Biome> biome = gen.getBiomeSource().getNoiseBiome(
@@ -136,7 +136,7 @@ public final class TowerService {
                 int minY = sy, maxY = sy;
                 int[][] off = {{16, 0}, {-16, 0}, {0, 16}, {0, -16}};
                 for (int[] o : off) {
-                    int oy = gen.getFirstOccupiedHeight(x + o[0], z + o[1], Heightmap.Types.WORLD_SURFACE_WG, overworld, rs);
+                    int oy = com.projectzero.worldgen.GroundHeights.top(gen, x + o[0], z + o[1], Heightmap.Types.WORLD_SURFACE_WG, overworld, rs);
                     minY = Math.min(minY, oy);
                     maxY = Math.max(maxY, oy);
                 }
@@ -152,7 +152,7 @@ public final class TowerService {
             int x = spawnTownCenter.getX();
             int z = spawnTownCenter.getZ() - 800;
             int sy = Math.max(TowerRules.MIN_SURFACE_Y,
-                    gen.getFirstOccupiedHeight(x, z, Heightmap.Types.WORLD_SURFACE_WG, overworld, rs));
+                    com.projectzero.worldgen.GroundHeights.top(gen, x, z, Heightmap.Types.WORLD_SURFACE_WG, overworld, rs));
             bestPos = new BlockPos(x, sy, z);
         }
         long seed = overworld.getSeed() ^ 0x54484F524E4B4550L;
@@ -182,7 +182,7 @@ public final class TowerService {
                 if (near) {
                     data.removePending(p);
                     if (!data.hasInstanceNear(dim, p.origin(), 96)) {
-                        buildLive(level, p.towerId(), p.origin());
+                        com.projectzero.worldgen.QuietBuild.run(() -> buildLive(level, p.towerId(), p.origin()));
                     }
                 }
             }

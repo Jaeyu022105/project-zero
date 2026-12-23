@@ -46,6 +46,9 @@ public final class PoseTiming {
                     DAGGER_SHADOWTURN, BLADE_CRESCENT_MOON, SPEAR_WHEEL, CHOP_AVALANCHE -> new Beats(2, 3, 3);
             case BLADE_CROSS_CUT, DAGGER_FLURRY -> new Beats(1, 3, 4);
             case RAPIER_DOUBLE, TWIN_FLURRY, KATANA_SWALLOW, RAPIER_TRIAD, SPEAR_RAIN -> new Beats(1, 3, 3);
+            case ART_BOX, ART_RAPIER -> new Beats(1, 5, 5);
+            case ART_DAGGER, ART_TWIN, ART_CHOP, ART_HEAVY -> new Beats(1, 4, 4);
+            case ART_BLADE, ART_SPEAR -> new Beats(1, 3, 3);
             case PLUNGE_ATTACK -> new Beats(2, 2, 2);
             case KATANA_FLASH -> new Beats(2, 2, 3);
             default -> switch (keys) {
@@ -66,6 +69,8 @@ public final class PoseTiming {
         final PlayerPoses.Key[] keys;
         final Beats beats;
         final boolean spins;
+        final int turns;            // whole turns a spin makes
+        final float spinShare;      // how much of the strike they take; the rest is the blow they end in
         final float heft;           // 0 dagger .. 1 greatsword slam
         final float sink;           // how much deeper the pause at the top goes, as a share of the strike
         final float total;
@@ -76,6 +81,8 @@ public final class PoseTiming {
             this.beats = beats(anim, keys.length);
             this.spins = isSpin(anim);
             this.total = total;
+            turns = anim.isArt() ? 2 : 1;
+            spinShare = anim == PlayerAnim.ART_HEAVY ? 0.7F : anim == PlayerAnim.ART_TWIN ? 0.8F : 1F;
             heft = Mth.clamp((windup - 4F) / 8F, 0F, 1F);
             sink = 0.02F + 0.05F * heft;
             boolean single = beats.first == beats.last;
@@ -83,7 +90,7 @@ public final class PoseTiming {
             gatherEnd = strikeStart * (0.62F - 0.17F * heft);
             lastHit = single ? windup + 0.4F : windup + active;
             firstHit = single ? lastHit
-                    : strikeStart + (lastHit - strikeStart) * (spins ? 0.3F : 1F / (beats.last - beats.first + 1));
+                    : strikeStart + (lastHit - strikeStart) * (spins && turns == 1 ? 0.3F : 1F / (beats.last - beats.first + 1));
             followEnd = lastHit + (beats.over > beats.last ? 1.2F + 0.8F * heft : 0F);
             float landed = Math.max(followEnd, windup + active);
             plantEnd = landed + Math.max(0F, total - landed) * (0.15F + 0.27F * heft);
@@ -149,10 +156,12 @@ public final class PoseTiming {
             return smooth(Math.min(in, out));
         }
 
-        /** One whole turn through the strike, carried a little too far and pulled back by heavy weapons. */
+        /** One whole turn (two in an art) through the strike, carried a little too far and pulled back by heavy weapons. */
         float spin(float tick) {
             if (!spins || tick <= strikeStart) return 0F;
-            if (tick < lastHit) return 360F * smooth((tick - strikeStart) / (lastHit - strikeStart));
+            if (tick < lastHit) {
+                return 360F * turns * smooth(Math.min(1F, (tick - strikeStart) / ((lastHit - strikeStart) * spinShare)));
+            }
             float x = Math.min(1F, (tick - lastHit) / 6F);
             return 14F * heft * Mth.sin(x * Mth.PI);
         }
@@ -163,7 +172,8 @@ public final class PoseTiming {
     public static boolean isSpin(PlayerAnim anim) {
         return switch (anim) {
             case HEAVY_SPIN, BLADE_SPIN_CUT, DAGGER_SPIN, MACE_PIVOT_SWEEP, TWIN_WHIRL, TWIN_CYCLONE, BOX_BACKFIST,
-                 DAGGER_SHADOWTURN, BLADE_CRESCENT_MOON, SPEAR_WHEEL, CHOP_AVALANCHE -> true;
+                 DAGGER_SHADOWTURN, BLADE_CRESCENT_MOON, SPEAR_WHEEL, CHOP_AVALANCHE,
+                 ART_TWIN, ART_SPEAR, ART_HEAVY -> true;
             default -> false;
         };
     }

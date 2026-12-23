@@ -50,6 +50,7 @@ public final class ClientGuardHandler {
         boolean wantGuard = !ClientDodgeHandler.isRolling() && (keyGuard || rightClickGuard);
 
         if (wantGuard != guarding) {
+            if (wantGuard) com.projectzero.client.anim.MeleeAttackClient.feint(player);    // first, so the guard can go up
             guarding = wantGuard;
             ModNetwork.sendToServer(new GuardPacket(wantGuard));
         }

@@ -21,7 +21,7 @@ import java.util.UUID;
 
 /** System roster and stat allocation screen for summon-capable jobs. */
 public final class CompanionsScreen extends Screen {
-    private static final int W = 430, H = 248;
+    static final int W = 430, H = 248;
     private static final int PANEL = 0xE00A1220, PANEL_DEEP = 0xF0060C16;
     private static final int BORDER = 0xFF3FD0FF, BORDER_DIM = 0xFF1F5A78;
     private static final int GLOW = 0x553FD0FF, DIVIDER = 0x803FD0FF;
@@ -40,6 +40,11 @@ public final class CompanionsScreen extends Screen {
         super(Component.translatable("screen.projectzero.companions"));
     }
 
+    /** Hangs the window in the air, or fills the screen when floating windows are off. */
+    public static void open() {
+        com.projectzero.client.menu.FloatingPanel.show(new CompanionsScreen(), W, H);
+    }
+
     @Override
     protected void init() {
         scale = Math.min(1F, Math.min((width - 8F) / W, (height - 8F) / H));
@@ -49,6 +54,12 @@ public final class CompanionsScreen extends Screen {
 
     private double lx(double x) { return (x - left) / scale; }
     private double ly(double y) { return (y - top) / scale; }
+
+    /** Floating in the world, the window needs no dimmed and blurred background. */
+    @Override
+    public void renderBackground(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+        if (!com.projectzero.client.menu.FloatingPanel.painting()) super.renderBackground(g, mouseX, mouseY, partialTick);
+    }
 
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
@@ -196,7 +207,7 @@ public final class CompanionsScreen extends Screen {
         double mx = lx(mouseX), my = ly(mouseY);
         if (inside(mx, my, 10, 7, 42, 14)) {
             click();
-            minecraft.setScreen(new StatusScreen());
+            StatusScreen.open();
             return true;
         }
         List<CompanionEntry> entries = ClientCompanionsCache.get().entries().stream().toList();
@@ -243,7 +254,7 @@ public final class CompanionsScreen extends Screen {
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
         if (ModKeyBindings.OPEN_STATUS.matches(keyCode, scanCode)) {
-            minecraft.setScreen(new StatusScreen());
+            StatusScreen.open();
             return true;
         }
         return super.keyPressed(keyCode, scanCode, modifiers);

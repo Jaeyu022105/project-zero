@@ -133,6 +133,20 @@ public final class RailEvents {
     private static final java.util.ArrayDeque<LiveJob> LIVE = new java.util.ArrayDeque<>();
     private static final Set<String> LIVE_KEYS = new java.util.HashSet<>();
 
+    /**
+     * The chunk and the ones round it are there. Laying a bed at a chunk's edge looks at the blocks next door, and
+     * a missing neighbour was generated on the spot with the whole server waiting: right after joining a new world,
+     * with all the land in view queued ahead of it, that froze the server for most of a minute (2026-12-23).
+     */
+    private static boolean ready(ServerLevel level, int cx, int cz) {
+        for (int dz = -1; dz <= 1; dz++) {
+            for (int dx = -1; dx <= 1; dx++) {
+                if (level.getChunkSource().getChunkNow(cx + dx, cz + dz) == null) return false;
+            }
+        }
+        return true;
+    }
+
     /** Lays a line's part in a chunk that already exists, a few chunks a tick (server thread only). */
     static void queueLive(ServerLevel level, RailLine line, long chunk) {
         if (LIVE_KEYS.add(System.identityHashCode(line) + ":" + chunk)) LIVE.add(new LiveJob(level, line, chunk));
@@ -144,12 +158,12 @@ public final class RailEvents {
         for (int seen = 0; seen < size && built < CHUNKS_PER_TICK && !LIVE.isEmpty(); seen++) {
             LiveJob job = LIVE.poll();
             int cx = ChunkPos.getX(job.chunk()), cz = ChunkPos.getZ(job.chunk());
-            if (job.level().getChunkSource().getChunkNow(cx, cz) == null) {
+            if (!ready(job.level(), cx, cz)) {
                 // unloaded since it was made: load it with a short ticket and come back to it
                 long now = job.level().getGameTime();
                 if (now - job.ticketAt > 380) {
                     ChunkPos c = new ChunkPos(cx, cz);
-                    job.level().getChunkSource().addRegionTicket(LAY_TICKET, c, 0, c);
+                    job.level().getChunkSource().addRegionTicket(LAY_TICKET, c, 1, c);
                     job.ticketAt = now;
                 }
                 LIVE.add(job);
@@ -157,7 +171,8 @@ public final class RailEvents {
             }
             LIVE_KEYS.remove(System.identityHashCode(job.line()) + ":" + job.chunk());
             try {
-                RailLineBuilder.build(job.level(), job.level(), job.line(), cx << 4, cz << 4, true);
+                com.projectzero.worldgen.QuietBuild.run(() ->
+                        RailLineBuilder.build(job.level(), job.level(), job.line(), cx << 4, cz << 4, true));
             } catch (RuntimeException e) {
                 ProjectZero.LOGGER.warn("Rail network: live line failed in chunk {},{}", cx, cz, e);
             }
@@ -175,19 +190,20 @@ public final class RailEvents {
             seen++;
             long[] job = PENDING.poll();
             int cx = ChunkPos.getX(job[0]), cz = ChunkPos.getZ(job[0]);
-            if (level.getChunkSource().getChunkNow(cx, cz) == null) {
+            if (!ready(level, cx, cz)) {
                 // chunks made before the spawn town was known have no track: load them (a short ticket) and come
                 // back; a chunk that never was is generated and lays its own part
-                if (job[1] == 0) {
+                if (job[1] == 0 || now - job[1] >= 380) {
                     ChunkPos c = new ChunkPos(cx, cz);
-                    level.getChunkSource().addRegionTicket(LAY_TICKET, c, 0, c);
-                    job[1] = now;
+                    level.getChunkSource().addRegionTicket(LAY_TICKET, c, 1, c);
+                    job[1] = Math.max(1, now);
                 }
-                if (now - job[1] < 380) PENDING.add(job);
+                PENDING.add(job);
                 continue;
             }
             try {
-                RailLineBuilder.build(level, level, pendingLine, cx << 4, cz << 4, true);
+                com.projectzero.worldgen.QuietBuild.run(() ->
+                        RailLineBuilder.build(level, level, pendingLine, cx << 4, cz << 4, true));
                 laidCount++;
             } catch (RuntimeException e) {
                 ProjectZero.LOGGER.warn("Rail network: live line failed in chunk {},{}", cx, cz, e);

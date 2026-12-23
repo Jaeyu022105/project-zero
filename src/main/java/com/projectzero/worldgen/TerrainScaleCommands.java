@@ -32,6 +32,7 @@ public final class TerrainScaleCommands {
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         dispatcher.register(Commands.literal("pz").requires(s -> s.hasPermission(2))
                 .then(Commands.literal("terrain").then(Commands.literal("probe").executes(TerrainScaleCommands::probe))
+                        .then(Commands.literal("verify").executes(TerrainScaleCommands::verify))
                         .then(Commands.literal("scale")
                         .executes(c -> run(c, 1024, 8))
                         .then(Commands.argument("radius", IntegerArgumentType.integer(64, 4096))
@@ -39,6 +40,42 @@ public final class TerrainScaleCommands {
                                 .then(Commands.argument("step", IntegerArgumentType.integer(2, 64))
                                         .executes(c -> run(c, IntegerArgumentType.getInteger(c, "radius"),
                                                 IntegerArgumentType.getInteger(c, "step"))))))));
+    }
+
+    /**
+     * Checks {@link GroundHeights} against the game's own height reader on random columns (some spread over the
+     * continent, some side by side, as a town plan reads them) and reports how long each took.
+     */
+    private static int verify(CommandContext<CommandSourceStack> c) {
+        CommandSourceStack src = c.getSource();
+        ServerLevel level = src.getLevel();
+        ChunkGenerator gen = level.getChunkSource().getGenerator();
+        RandomState rs = level.getChunkSource().randomState();
+        java.util.Random rng = new java.util.Random(level.getSeed() ^ System.nanoTime());
+        Heightmap.Types[] types = {Heightmap.Types.WORLD_SURFACE_WG, Heightmap.Types.OCEAN_FLOOR_WG};
+        int columns = 0, wrong = 0;
+        long fast = 0, game = 0;
+        for (int spot = 0; spot < 400; spot++) {
+            int x0 = rng.nextInt(40001) - 20000, z0 = rng.nextInt(40001) - 20000;
+            for (int i = 0; i < 12; i++, columns++) {
+                int x = x0 + rng.nextInt(48), z = z0 + rng.nextInt(48);
+                for (Heightmap.Types t : types) {
+                    long t0 = System.nanoTime();
+                    int a = GroundHeights.base(gen, x, z, t, level, rs);
+                    long t1 = System.nanoTime();
+                    int b = gen.getBaseHeight(x, z, t, level, rs);
+                    game += System.nanoTime() - t1;
+                    fast += t1 - t0;
+                    if (a == b) continue;
+                    if (wrong++ < 20) ProjectZero.LOGGER.warn("[pz terrain verify] {} at {}, {}: {} but the game says {}", t, x, z, a, b);
+                }
+            }
+        }
+        String line = String.format("verify: %d columns, %d heights differ, %.3f ms a column (the game's own: %.3f ms)",
+                columns, wrong, fast / 1e6 / columns, game / 1e6 / columns);
+        ProjectZero.LOGGER.info("[pz terrain verify] {}", line);
+        src.sendSuccess(() -> Component.literal(line), false);
+        return wrong == 0 ? 1 : 0;
     }
 
     /** Prints the noise router's climate/shape values and the terrain height at the caller's column. */
@@ -51,7 +88,7 @@ public final class TerrainScaleCommands {
         var router = rs.router();
         var ctx = new net.minecraft.world.level.levelgen.DensityFunction.SinglePointContext(x, 64, z);
         String line = String.format("probe %d %d: height %d, continents %.3f, erosion %.3f, ridges %.3f, depth@64 %.3f",
-                x, z, gen.getFirstOccupiedHeight(x, z, Heightmap.Types.OCEAN_FLOOR_WG, level, rs),
+                x, z, GroundHeights.top(gen, x, z, Heightmap.Types.OCEAN_FLOOR_WG, level, rs),
                 router.continents().compute(ctx), router.erosion().compute(ctx), router.ridges().compute(ctx),
                 router.depth().compute(ctx));
         StringBuilder sb = new StringBuilder(line);
@@ -81,7 +118,7 @@ public final class TerrainScaleCommands {
         long t0 = System.nanoTime();
         for (int iz = 0; iz < n; iz++) {
             for (int ix = 0; ix < n; ix++) {
-                h[iz][ix] = gen.getFirstOccupiedHeight(cx - radius + ix * step, cz - radius + iz * step,
+                h[iz][ix] = GroundHeights.top(gen, cx - radius + ix * step, cz - radius + iz * step,
                         Heightmap.Types.OCEAN_FLOOR_WG, level, rs);
             }
         }

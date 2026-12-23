@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "TTT",
+    "WHW",
+    "W W"
+  ],
+  "key": {
+    "T": {
+      "item": "minecraft:stick"
+    },
+    "W": {
+      "item": "minecraft:black_wool"
+    },
+    "H": {
+      "item": "projectzero:cinder_horn"
+    }
+  },
+  "result": {
+    "id": "projectzero:pyre_banner",
+    "count": 2
+  }
+}

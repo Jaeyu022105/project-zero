@@ -1,0 +1,31 @@
+{
+  "style": "pyre",
+  "core": "FFE6B0",
+  "edge": "F0461E",
+  "attacks": {
+    "three_names": [
+      {
+        "at": "front",
+        "radius": 1.0
+      },
+      {
+        "at": "fan",
+        "radius": 0.4,
+        "count": 3,
+        "dist": 1.5
+      }
+    ],
+    "call_the_roll": [
+      {
+        "at": "feet",
+        "radius": 2.8,
+        "wall": true
+      },
+      {
+        "at": "overhead",
+        "radius": 1.4,
+        "height": 0.9
+      }
+    ]
+  }
+}
