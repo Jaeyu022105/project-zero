@@ -113,6 +113,7 @@ public final class SkyVolume {
         shader.safeGetUniform("ShadeCol").set(SkyState.SHADE.x, SkyState.SHADE.y, SkyState.SHADE.z);
         shader.safeGetUniform("SkyCol").set((float) sky.x, (float) sky.y, (float) sky.z);
         shader.safeGetUniform("FogCol").set(fog[0], fog[1], fog[2]);
+        shader.safeGetUniform("MoonGlow").set(SkyState.moonGlow);
         shader.safeGetUniform("Cloud").set(SkyState.coverage, SkyState.cloudBase, SkyState.cloudThickness,
                 Math.max(SkyState.rain, SkyState.thunder));
         shader.safeGetUniform("Layers").set(SkyState.seaStrength, SkyState.seaY, SkyState.thunder, SkyState.evolve);

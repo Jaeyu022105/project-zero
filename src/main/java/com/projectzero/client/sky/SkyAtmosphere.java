@@ -114,7 +114,8 @@ public final class SkyAtmosphere {
         float above = SkyState.smooth(-0.12F, 0.04F, SkyState.elevation);
         float halo = (0.22F + 0.5F * SkyState.dusk) * clear * above;
         float rays = (0.035F + 0.16F * SkyState.dusk) * clear * above * (0.4F + 0.9F * Math.min(1F, SkyState.coverage * 1.6F));
-        if (halo < 0.01F && rays < 0.01F) return;
+        float moon = SkyState.moonGlow * (1F - SkyState.cameraInCloud) * SkyState.smooth(-0.12F, 0.04F, -SkyState.elevation);
+        if (halo < 0.01F && rays < 0.01F && moon < 0.01F) return;
 
         Matrix4f view = event.getPoseStack();
         Vector3f sun = SkyState.SUN;
@@ -154,12 +155,16 @@ public final class SkyAtmosphere {
                 BufferUploader.drawWithShader(mesh);
             }
         }
-        if (halo >= 0.01F) {
+        if (halo >= 0.01F || moon >= 0.01F) {
             SkyTextures.ensure();
             BufferBuilder buf = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
             // A tight bright core and a wide soft bloom, both wider when the sun is low.
-            quad(buf, view, c, ax, ay, 22F + 18F * SkyState.dusk, lr, lg, lb, halo);
-            quad(buf, view, c, ax, ay, 70F + 70F * SkyState.dusk, lr, lg * 0.92F, lb * 0.8F, halo * 0.45F);
+            if (halo >= 0.01F) {
+                quad(buf, view, c, ax, ay, 22F + 18F * SkyState.dusk, lr, lg, lb, halo);
+                quad(buf, view, c, ax, ay, 70F + 70F * SkyState.dusk, lr, lg * 0.92F, lb * 0.8F, halo * 0.45F);
+            }
+            // The moon's own bloom, wide and cool; faint enough to leave its seas and craters clear.
+            if (moon >= 0.01F) quad(buf, view, new Vector3f(c).negate(), ax, ay, 60F, 0.55F, 0.68F, 1F, moon * 0.16F);
             MeshData mesh = buf.build();
             if (mesh != null) {
                 RenderSystem.setShader(GameRenderer::getPositionTexColorShader);
