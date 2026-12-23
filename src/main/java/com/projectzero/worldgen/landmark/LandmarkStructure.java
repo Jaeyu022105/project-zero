@@ -102,9 +102,9 @@ public class LandmarkStructure extends Structure {
         for (int lx = 0; lx < t.width; lx += 8) for (int lz = 0; lz < t.depth; lz += 8) {
             if (!t.inFootprint(lx, lz)) continue;
             int[] w = LandmarkPiece.toWorld(o, rot, lx, lz);
-            int top = ctx.chunkGenerator().getFirstOccupiedHeight(w[0], w[1], Heightmap.Types.WORLD_SURFACE_WG,
+            int top = com.projectzero.worldgen.GroundHeights.top(ctx.chunkGenerator(), w[0], w[1], Heightmap.Types.WORLD_SURFACE_WG,
                     ctx.heightAccessor(), ctx.randomState());
-            int floor = ctx.chunkGenerator().getFirstOccupiedHeight(w[0], w[1], Heightmap.Types.OCEAN_FLOOR_WG,
+            int floor = com.projectzero.worldgen.GroundHeights.top(ctx.chunkGenerator(), w[0], w[1], Heightmap.Types.OCEAN_FLOOR_WG,
                     ctx.heightAccessor(), ctx.randomState());
             if (top > floor || top < sea) {                          // water or below sea level
                 if (waterShare == 0) return Optional.empty();
@@ -156,7 +156,7 @@ public class LandmarkStructure extends Structure {
     /** The other set's start counts only if its biome allows one of its structures there (a World Tree is elderwood only). */
     private static boolean couldStartAt(GenerationContext ctx, StructureSet set, ChunkPos s) {
         int x = s.getMiddleBlockX(), z = s.getMiddleBlockZ();
-        int y = ctx.chunkGenerator().getBaseHeight(x, z, Heightmap.Types.WORLD_SURFACE_WG, ctx.heightAccessor(), ctx.randomState());
+        int y = com.projectzero.worldgen.GroundHeights.base(ctx.chunkGenerator(), x, z, Heightmap.Types.WORLD_SURFACE_WG, ctx.heightAccessor(), ctx.randomState());
         Holder<Biome> biome = ctx.biomeSource().getNoiseBiome(QuartPos.fromBlock(x), QuartPos.fromBlock(y),
                 QuartPos.fromBlock(z), ctx.randomState().sampler());
         for (StructureSet.StructureSelectionEntry e : set.structures()) {

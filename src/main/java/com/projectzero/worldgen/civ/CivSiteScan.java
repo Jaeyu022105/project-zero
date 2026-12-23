@@ -91,7 +91,7 @@ public final class CivSiteScan {
 
     private static String reason(SettlementPlanner.SiteScore s, ChunkGenerator gen, RandomState rs,
                                  @Nullable HolderSet<Biome> biomes, int x, int z) {
-        int surf = Math.max(gen.getFirstOccupiedHeight(x, z, net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE_WG,
+        int surf = Math.max(com.projectzero.worldgen.GroundHeights.top(gen, x, z, net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE_WG,
                 net.minecraft.world.level.LevelHeightAccessor.create(-64, 384), rs), 63);
         Holder<Biome> b = gen.getBiomeSource().getNoiseBiome(QuartPos.fromBlock(x), QuartPos.fromBlock(surf + 1),
                 QuartPos.fromBlock(z), rs.sampler());
