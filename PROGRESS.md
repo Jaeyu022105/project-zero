@@ -4,7 +4,7 @@ Where the project stands against the plan, in one page. `DESIGN-DOCUMENT.md` is 
 
 **Every agent keeps this file current** (AGENTS.md §3): when you finish or start a piece of work, move it between the lists below, and when the owner adds to the plan, add a line to the plan log at the bottom in the same commit as the design doc change.
 
-Last updated: **2026-12-22**
+Last updated: **2026-12-23**
 
 ---
 
@@ -60,6 +60,7 @@ Last updated: **2026-12-22**
 **Gates and dungeons**
 - Rank-colored rifts with a dark throat filling the circle and inward mana streams; sea gates; ancient stone-ring gates with carved rank-lit stone details and terrain-safe placement.
 - Dungeon dimension: big multi-chamber cave dungeons in 8 world themes, mana crystals, chests, return and exit rifts.
+- Den gates (§9d, 2026-12-23): Amber Nest, Pale Hollow, Serpent Mire and Orc Warhold, 35% of land gates of their ranks, with 20 blocks, 12 monsters (5 of them bosses) and 10 parts. Not playtested by the owner yet.
 - Gate aging (surges, rank-ups) and dungeon breaks (waves plus a boss outside).
 - Sealed zones (`gemini/weapon-classes`, §9): B/A/S natural-spawn open-world domes (15/20/25% chance, `projectzero:sealedZones` gamerule), 10s warning shimmer, cylinder+hemisphere dome pushback & Ender Pearl/Chorus/Waypoint/Gate/dimension-travel blocking, ring-by-ring terrain corruption, active-player wave spawning (`>= 16` blocks from players, `#projectzero:sealed_zone_immune`), zone boss spawn with lost-boss respawn recovery, boss-death clearing with Awakening Shard + bonus chest (rank-weighted Skillbook roll) + 45s outer-ring-first healing, reload persistence, `/pz zone` commands, and rank-colored minimap rings (`TODO(claude-art)` for dome/sky/minimap visual polish).
 
@@ -194,7 +195,7 @@ Last updated: **2026-12-22**
 
 In roughly this order (see `ROADMAP.md` for the full list):
 
-1. Continue the remaining unique plants, foliage, trees and minerals per biome (§15); Bloodmoon Steppe, Mana Wastes, Salt Mirror Flats and Spirit Bamboo Sea are now built. Then add crater basins.
+1. More trees and stones per biome where they fit (§15); every biome now has its own plant or mineral (2026-12-23). Crater basins are parked because they would change the terrain.
 2. First gate monsters with full animation sets, using the built material drop and crystal system (§18, roadmap 8).
 3. First Souls-style boss (§10, roadmap 12), plus Claude's visual polish for parry/guard/riposte poses per weapon class, sparks/clang, client hitstop hook, and mob stagger animations.
 4. Civilizations: lowest-tier **Frontier Town** is **[Built]** (shabby-shed spawn, waypoint stones, plaza Awakening Stone, Association Frontier Office, ambient townsfolk); next are higher civilization tiers, real NPC daily schedules, and dedicated NPC roles (§16a–§16d, §22i).
@@ -325,3 +326,4 @@ Additions and changes to the plan, newest last. One line each, with the design d
 - 2026-12-22 (Jaime): working 3D escalators and elevators in the modern cities, in places like the subway, with vending machines, "following that japan theme all the way", custom blocks if needed. Built into subway and train stations, the department store, offices and towers of the second continent (§37).
 
 - 2026-12-22 (Jaime): "keep the chinese dragon with claws too". Rainmane, the Sky River: a 64-block eastern dragon with four clawed legs whose body follows its head, and which can coil around you (§26g). World boss tier; name, rank and home are a suggestion, and it has no natural spawn yet.
+- 2026-12-23 (Jaime): "finish phase 2 in roadmap then continue with phase 3, in phase 3 also add the gates that we see in solo leveling, add blocks and mobs if necessary like the giant ants". Eleven biome plants and five town jobs close Phase 2; four den gates join Phase 3 (§9d).
