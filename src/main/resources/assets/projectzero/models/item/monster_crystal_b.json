@@ -1,1 +1,15 @@
-{"parent":"minecraft:item/generated","textures":{"layer0":"projectzero:item/monster_crystal_b"}}
+{
+  "loader": "forge:separate_transforms",
+  "gui_light": "front",
+  "base": {
+    "parent": "projectzero:item/detail/monster_crystal_b"
+  },
+  "perspectives": {
+    "gui": {
+      "parent": "minecraft:item/generated",
+      "textures": {
+        "layer0": "projectzero:item/monster_crystal_b"
+      }
+    }
+  }
+}

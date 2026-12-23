@@ -64,6 +64,9 @@ def main():
         for f in files:
             if f.endswith(".png"):
                 path = os.path.join(folder, f)
+                # Material sheets for 3D items (items_3d.py). The item is told apart by its shape.
+                if os.path.relpath(folder, ROOT).replace(os.sep, "/") == "item/detail":
+                    continue
                 groups[signature(path)].append(os.path.relpath(path, ROOT).replace(os.sep, "/"))
 
     clashes = []
