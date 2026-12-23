@@ -280,7 +280,6 @@ final class MenuScene {
     private static final float WOLF = .8F, SWING = .36F, STANCE = .65F;
     private static final float SPEED = 2F * SWING * 22F * WOLF / (STANCE * STRIDE);
     private static final float GROUND = -17.5F, STAND_Z = -86F, HEADING = -.85F, BLOCK = 4F;
-    private static final float FOLD = 1F;
     /** It walks a little across the view, so neck and head each turn this much toward the viewer. */
     private static final float LOOK = -.22F;
 
@@ -345,8 +344,8 @@ final class MenuScene {
             r.turn(s + "_forearm", lower);
             r.turn(s + "_paw", mix(-(upper + lower) + fold * .5F, -.4F, lunge));
             r.turn(s + "_leg", leg - tuck * .3F);
-            r.turn(s + "_shank", FOLD * tuck * .65F);
-            r.turn(s + "_foot", -leg + tuck * (FOLD > 0F ? -.1F : .85F));
+            r.turn(s + "_shank", tuck * .65F);
+            r.turn(s + "_foot", -leg - tuck * .1F);
         }
         PoseStack ps = new PoseStack();
         ps.translate(x, y, z);
