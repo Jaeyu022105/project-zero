@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "SSS",
+    "SDS",
+    "SBS"
+  ],
+  "key": {
+    "S": {
+      "item": "projectzero:draft_stone"
+    },
+    "D": {
+      "item": "minecraft:dispenser"
+    },
+    "B": {
+      "item": "projectzero:draft_brass"
+    }
+  },
+  "result": {
+    "id": "projectzero:dart_wall",
+    "count": 1
+  }
+}

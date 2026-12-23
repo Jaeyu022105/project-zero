@@ -1,0 +1,21 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "projectzero:block/burial_urn"
+      },
+      {
+        "model": "projectzero:block/burial_urn",
+        "y": 90
+      },
+      {
+        "model": "projectzero:block/burial_urn",
+        "y": 180
+      },
+      {
+        "model": "projectzero:block/burial_urn",
+        "y": 270
+      }
+    ]
+  }
+}

@@ -198,7 +198,7 @@ public final class CorruptionService {
         int r = Math.min(zone.targetRadius, cap);
         if (r <= 0 || maxConvert <= 0) return 0;
 
-        GateDungeonArena.CorruptionPalette palette = GateDungeonArena.themePaletteFor(zone.slot, zone.rank, zone.sea);
+        GateDungeonArena.CorruptionPalette palette = GateDungeonArena.themePaletteFor(level.getServer(), zone.slot, zone.rank, zone.sea);
         RandomSource random = level.getRandom();
         int converted = 0;
         int r2 = r * r;

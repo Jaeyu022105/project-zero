@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "SS ",
+    "SS ",
+    "  S"
+  ],
+  "key": {
+    "S": {
+      "item": "projectzero:puppet_string"
+    }
+  },
+  "result": {
+    "id": "minecraft:lead",
+    "count": 3
+  }
+}

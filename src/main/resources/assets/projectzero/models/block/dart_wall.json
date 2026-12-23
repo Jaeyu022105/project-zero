@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/orientable",
+  "textures": {
+    "front": "projectzero:block/dart_wall",
+    "side": "projectzero:block/draft_stone",
+    "top": "projectzero:block/draft_stone"
+  }
+}

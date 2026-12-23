@@ -49,6 +49,8 @@ public class DungeonSavedData extends SavedData {
         public boolean proving;
         /** Owner UUID of a scripted story gate (nullable for normal gates). */
         public @Nullable java.util.UUID storyOwner;
+        /** World theme the dungeon was built with (see GateDungeonArena.world), or -1 before it is built. */
+        public int world = -1;
         /** Origin-dimension gameTime when players entered this dungeon during a break (-1 when nobody inside). */
         public long insidePauseStartedAt = -1L;
         /** Positions currently sealed with {@code projectzero:rift_seal} across the boss tunnel mouth. */
@@ -100,6 +102,14 @@ public class DungeonSavedData extends SavedData {
         DungeonRecord r = records.get(slot);
         if (r != null) {
             r.built = true;
+            setDirty();
+        }
+    }
+
+    public void setWorld(int slot, int world) {
+        DungeonRecord r = records.get(slot);
+        if (r != null) {
+            r.world = world;
             setDirty();
         }
     }
@@ -164,6 +174,7 @@ public class DungeonSavedData extends SavedData {
             rt.putInt("Surges", r.surges);
             rt.putInt("PendingReinforcements", r.pendingReinforcements);
             rt.putBoolean("Broken", r.broken);
+            if (r.world >= 0) rt.putInt("World", r.world);
             if (r.bossWalkedOut) rt.putBoolean("BossWalkedOut", true);
             if (r.hidden) rt.putBoolean("Hidden", true);
             if (r.scriptedKneelingCourt) rt.putBoolean("ScriptedKneelingCourt", true);
@@ -202,6 +213,8 @@ public class DungeonSavedData extends SavedData {
                 rec.surges = rt.getInt("Surges");
                 rec.pendingReinforcements = rt.getInt("PendingReinforcements");
                 rec.broken = rt.getBoolean("Broken");
+                rec.world = rt.contains("World") ? rt.getInt("World")
+                        : rec.built ? GateDungeonArena.worldBeforeSecondDens(slot, rank, rec.sea) : -1;
                 rec.bossWalkedOut = rt.getBoolean("BossWalkedOut");
                 rec.hidden = rt.getBoolean("Hidden");
                 rec.scriptedKneelingCourt = rt.getBoolean("ScriptedKneelingCourt");

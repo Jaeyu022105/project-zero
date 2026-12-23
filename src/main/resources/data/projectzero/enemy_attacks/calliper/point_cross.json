@@ -1,0 +1,27 @@
+{
+  "type": "melee",
+  "windup": 6,
+  "signal": 4,
+  "strike": 3,
+  "end_pose": 5,
+  "recover": 18,
+  "reach": 2.8,
+  "arc": 100,
+  "damage": 1.0,
+  "poise_damage": 9,
+  "knockback": 0.3,
+  "parryable": true,
+  "ground_only": false,
+  "lunge": 0.4,
+  "min_range": 0,
+  "max_range": 3,
+  "weight": 0,
+  "cooldown": 24,
+  "min_phase": 1,
+  "sounds": {
+    "windup": "minecraft:block.copper_bulb.turn_on",
+    "signal": "minecraft:block.iron_trapdoor.open",
+    "strike": "minecraft:entity.player.attack.sweep",
+    "impact": "minecraft:entity.player.attack.strong"
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "GNG",
+    "NMN",
+    "GNG"
+  ],
+  "key": {
+    "G": {
+      "item": "minecraft:glowstone"
+    },
+    "N": {
+      "item": "minecraft:gold_nugget"
+    },
+    "M": {
+      "item": "projectzero:maestra_mask"
+    }
+  },
+  "result": {
+    "id": "projectzero:limelight",
+    "count": 12
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "projectzero:block/hung_puppet"
+      },
+      {
+        "model": "projectzero:block/hung_puppet",
+        "y": 90
+      },
+      {
+        "model": "projectzero:block/hung_puppet",
+        "y": 180
+      },
+      {
+        "model": "projectzero:block/hung_puppet",
+        "y": 270
+      }
+    ]
+  }
+}

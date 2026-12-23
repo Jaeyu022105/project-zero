@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "PP",
+    "PP"
+  ],
+  "key": {
+    "P": {
+      "item": "minecraft:stripped_jungle_log"
+    }
+  },
+  "result": {
+    "id": "projectzero:stage_boards",
+    "count": 8
+  }
+}

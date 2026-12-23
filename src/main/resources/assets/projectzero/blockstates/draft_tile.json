@@ -1,0 +1,21 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "projectzero:block/draft_tile"
+      },
+      {
+        "model": "projectzero:block/draft_tile",
+        "y": 90
+      },
+      {
+        "model": "projectzero:block/draft_tile",
+        "y": 180
+      },
+      {
+        "model": "projectzero:block/draft_tile",
+        "y": 270
+      }
+    ]
+  }
+}

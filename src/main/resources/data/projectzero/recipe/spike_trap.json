@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "III",
+    "BTB"
+  ],
+  "key": {
+    "I": {
+      "item": "minecraft:iron_ingot"
+    },
+    "B": {
+      "item": "projectzero:draft_brass"
+    },
+    "T": {
+      "item": "projectzero:draft_tile"
+    }
+  },
+  "result": {
+    "id": "projectzero:spike_trap",
+    "count": 2
+  }
+}

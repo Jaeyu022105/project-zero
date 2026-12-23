@@ -254,7 +254,7 @@ Owner: "in phase 3 also add the gates that we see in solo leveling, add blocks a
 | **Serpent Mire** | C, B | Mire Adders (buried until you are close), Scalekin, Bog Slimes | **Sythra, the Ringed Coil** |
 | **Orc Warhold** | B, A | Orcs, wargs, Orc War Drummers | **Urzhak, the Orc Highcaller** |
 
-- **How often:** 35 of 100 land gates of a rank that has dens (`DenRules.roll`, fixed by the gate's slot and rank). E gates and sea gates never. `/pz gate test <amber_nest|pale_hollow|serpent_mire|orc_warhold> <rank>` opens one.
+- **How often:** 45 of 100 land gates of a rank that has dens, the four of §9e included (`DenRules.roll`, fixed by the gate's slot and rank). E gates and sea gates never. `/pz gate test <amber_nest|pale_hollow|serpent_mire|orc_warhold> <rank>` opens one.
 - **Path:** the same proven cave network as every land gate, so the way in, the return rift, the boss cavern and the exit rift work as before. What changes is what the rooms are made of and who is in them.
 
 ```
@@ -276,6 +276,29 @@ Owner: "in phase 3 also add the gates that we see in solo leveling, add blocks a
 - **Sound:** every sound is a vanilla one for now.
 - **Loot and use:** each den monster drops a part that is used in at least one recipe (shield, poison splash and arrows, spyglass, glow silk, nest amber, mire lamp, war drum, hide wall, war banner). The heir's blade makes an enchanted diamond sword.
 - §24's rule "no ant island" still stands for the story: the Reefborn Brood stays coral and sea-insect. The Amber Nest is an ordinary gate.
+
+### 9e. Four more den gates, after other dungeon manhwa (owner direction 2026-12-23) **[Built 2026-12-23, seen in the game client in the cloud, waiting for the owner's playtest]**
+
+Owner: "can we also implement more dungeon types and monsters from other similar manhwa like dungeon architect and so on". Each gate takes one *idea* the genre keeps coming back to; names, looks and moves are ours.
+
+| Den | The idea | Ranks | Who lives there | Ruler |
+|---|---|---|---|---|
+| **Drafted Halls** | dungeons that somebody designed, trap by trap | C, B, A | Plinthguards, Callipers | **Orvane, the Last Draftsman** |
+| **Relic Tomb** | tomb raiders and cursed treasure | D, C, B | Urnlings, Gilt Wardens | **Merrakhen, the Walled King** |
+| **Last Playhouse** | a theatre that never closes | D, C | Stringlings, Understudies | **Corvelle, the Maestra** |
+| **Swallowed Deep** | a dungeon that is alive, seen from inside | B, A, S | Palecells, Lashworms | **Ghorrum, the Buried Heart** |
+
+- **Built rooms:** the first three are not caves. Rooms are squares with rounded corners under a level roof, the boss room is a round hall under a stepped dome, and lamps sit on a grid (`Den.builtRooms`, `GateDungeonArena.carveRoom`). The plan of rooms and tunnels is the same proven one as §9d. The Swallowed Deep keeps the caves.
+- **Path and pacing:** as in §9d, entrance 0, first chamber 2, middle chambers 3 to 4, side rooms 1 to 3, boss 5. In the halls the first corridor only shows the chalk line; traps start with the first room.
+- **What makes each one different:**
+  - **Drafted Halls:** spike plates spring a moment after they are stepped on, trip tiles fire the dart faces nearby. Traps take a share of maximum health from **anybody**, so monsters can be led over them, and a trap's kill counts for the nearest hunter. A Plinthguard's stomp sets off every trap around it. Orvane draws lines and circles that go off later, raises walls that fade (or can be broken), and turns part of his floor into spike plates in his second half.
+  - **Relic Tomb:** a relic on its stand is a choice: a piece of equipment and mana shards of the gate's rank, and every guard in the room gets up. Wardens kneel until then, or until somebody walks right up to them without sneaking. Some urns are Urnlings. Merrakhen takes less damage while the wardens he called still stand.
+  - **Last Playhouse:** puppets come as a cast of 3 to 5 and get up once more after being cut down. Corvelle rakes in twos, pulls in whoever stands still, and her spotlight follows its star.
+  - **Swallowed Deep:** bile pools eat at those who stand in them. Palecells come in clots and slow, Lashworms are rooted but reach five blocks. Ghorrum never moves; its heartbeat runs outwards along the floor and has to be jumped.
+- **Older dungeons:** a dungeon now writes down the world it was built with. One built before this update keeps the monsters it had, although more gates roll dens now.
+- **Blocks and parts:** 26 blocks (12 with shapes or behaviour of their own) and 8 monster parts. Generators `tools/textures/den_blocks_2.py` and `tools/mobs/den_beasts_2.py`. Numbers in `DenRules`.
+- **Try one:** `/pz gate test <drafted_halls|relic_tomb|last_playhouse|swallowed_deep> <rank>`.
+- **Claude's choices, open to change:** which four ideas, the names, and 45 of 100 gates instead of 35.
 
 ## 10. Bosses (Souls-like)
 

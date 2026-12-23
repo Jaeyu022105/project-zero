@@ -1,0 +1,21 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "projectzero:block/bile_pool"
+      },
+      {
+        "model": "projectzero:block/bile_pool",
+        "y": 90
+      },
+      {
+        "model": "projectzero:block/bile_pool",
+        "y": 180
+      },
+      {
+        "model": "projectzero:block/bile_pool",
+        "y": 270
+      }
+    ]
+  }
+}

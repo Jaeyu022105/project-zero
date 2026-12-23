@@ -120,6 +120,20 @@ public final class WaveClient {
         addSea(DenEntities.SYTHRA, "sythra", WaveLayers::sythra, slither, 1.8F, 1.4F);
         addSea(DenEntities.ORC_DRUMMER, "orc_drummer", WaveLayers::orc_drummer, WaveRig.walker(0.55F, 0.5F, 0.2F), 0.8F, 1.15F);
         addSea(DenEntities.URZHAK, "urzhak", WaveLayers::urzhak, WaveRig.walker(0.5F, 0.5F, 0.2F), 1.0F, 1.5F);
+        // §9e, the second four (models: tools/mobs/den_beasts_2.py).
+        WaveRig rooted = new WaveRig(0F, 0.6662F, 0F, 0.1F, 0.9F, 0.9F, 0F, false, 0.08F, 0F, false);
+        addSea(DenEntities.PLINTHGUARD, "plinthguard", WaveLayers::plinthguard, WaveRig.walker(0.45F, 0.6F, 0.2F), 1.1F, 1.2F);
+        addSea(DenEntities.CALLIPER, "calliper", WaveLayers::calliper, new WaveRig(0.45F, 1.0F, 0.6F, 0.2F, 0.9F, 0.9F, 0F, false, 0.08F, 0.4F, false), 0.6F, 1.1F);
+        addSea(DenEntities.ORVANE, "orvane", WaveLayers::orvane, new WaveRig(0.35F, 0.5F, 0.3F, 0.1F, 0.9F, 0.9F, 0F, false, 0.05F, 0F, false), 1.0F, 1.75F);
+        addSea(DenEntities.URNLING, "urnling", WaveLayers::urnling, new WaveRig(0.6F, 1.2F, 0.4F, 0.1F, 0.9F, 0.9F, 0F, false, 0.08F, 0F, false), 0.5F, 0.95F);
+        addSea(DenEntities.GILT_WARDEN, "gilt_warden", WaveLayers::gilt_warden, new WaveRig(0.5F, 0.6F, 0.3F, 0.1F, 0.9F, 0.9F, 0F, false, 0.08F, 9F, false), 0.6F, 1.2F);
+        addSea(DenEntities.MERRAKHEN, "merrakhen", WaveLayers::merrakhen, new WaveRig(0.4F, 0.5F, 0.4F, 0.1F, 0.9F, 0.9F, 0F, false, 0.045F, 0F, false), 1.1F, 1.65F);
+        addSea(DenEntities.STRINGLING, "stringling", WaveLayers::stringling, new WaveRig(0.95F, 0.9F, 1.0F, 0.1F, 0.9F, 0.9F, 0F, false, 0.08F, 8F, false), 0.35F, 1.0F);
+        addSea(DenEntities.UNDERSTUDY, "understudy", WaveLayers::understudy, WaveRig.walker(0.8F, 0.3F, 0.2F), 0.4F, 1.05F);
+        addSea(DenEntities.CORVELLE, "corvelle", WaveLayers::corvelle, new WaveRig(0F, 0.4F, 0.8F, 0.1F, 0.9F, 0.9F, 0F, false, 0.08F, 0F, false), 1.2F, 1.6F);
+        addSea(DenEntities.PALECELL, "palecell", WaveLayers::palecell, new WaveRig(0.3F, 0.7F, 0F, 0.1F, 0.9F, 0.9F, 3F, false, 0.08F, 0F, false), 0.7F, 1.35F);
+        addSea(DenEntities.LASHWORM, "lashworm", WaveLayers::lashworm, rooted, 0.7F, 1.4F);
+        addSea(DenEntities.GHORRUM, "ghorrum", WaveLayers::ghorrum, rooted, 2.6F, 2.7F);
     }
 
     @SubscribeEvent

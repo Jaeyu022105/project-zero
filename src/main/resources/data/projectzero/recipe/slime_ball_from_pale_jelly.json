@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "J"
+  ],
+  "key": {
+    "J": {
+      "item": "projectzero:pale_jelly"
+    }
+  },
+  "result": {
+    "id": "minecraft:slime_ball",
+    "count": 2
+  }
+}

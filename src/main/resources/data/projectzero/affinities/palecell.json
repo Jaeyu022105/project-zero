@@ -1,0 +1,11 @@
+{
+  "kind": "ooze",
+  "weak": [
+    "storm",
+    "sun"
+  ],
+  "resist": [
+    "blunt",
+    "blight"
+  ]
+}
