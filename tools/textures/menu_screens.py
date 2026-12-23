@@ -1,0 +1,108 @@
+"""Art for the opening screens: the menu plates and logo are copied in by hand (see plates()), the rest is drawn here.
+
+    python tools/textures/menu_screens.py [folder with sunset.png night.png day.png logo.png]
+
+Writes textures/gui/menu/* and our versions of the vanilla menu widgets (assets/minecraft/textures/gui/...).
+"""
+import json, os, sys
+from PIL import Image, ImageDraw, ImageFilter, ImageEnhance
+
+ROOT = os.path.join(os.path.dirname(__file__), '..', '..', 'src', 'main', 'resources', 'assets')
+MENU = os.path.join(ROOT, 'projectzero', 'textures', 'gui', 'menu')
+GUI = os.path.join(ROOT, 'minecraft', 'textures', 'gui')
+SPR = os.path.join(GUI, 'sprites', 'widget')
+CYAN, DIM, ROW, HOVER, OFF, DEEP, WHITE = (63, 208, 255), (31, 90, 120), (14, 28, 44), (22, 50, 74), (10, 17, 26), (6, 12, 22), (255, 255, 255)
+LABEL, MUTED = (127, 232, 255), (128, 144, 160)
+
+
+def save(im, folder, name, meta=None):
+    os.makedirs(folder, exist_ok=True)
+    path = os.path.join(folder, name + '.png')
+    im.save(path)
+    if meta:
+        with open(path + '.mcmeta', 'w', newline='\n') as f:
+            json.dump(meta, f, indent=2)
+            f.write('\n')
+
+
+def nine(w, h, border):
+    return {'gui': {'scaling': {'type': 'nine_slice', 'width': w, 'height': h, 'border': border}}}
+
+
+def box(w, h, fill, edge, ticks=0, bar=False):
+    """A System button face: soft top-lit fill, one pixel edge, optional white corner ticks and cyan left bar."""
+    im = Image.new('RGBA', (w, h))
+    p = im.load()
+    for y in range(h):
+        k = 1.18 - .36 * y / max(1, h - 1)
+        c = tuple(min(255, int(v * k)) for v in fill)
+        for x in range(w):
+            p[x, y] = c + (238,)
+    d = ImageDraw.Draw(im)
+    d.rectangle((0, 0, w - 1, h - 1), outline=edge + (255,))
+    if bar:
+        d.rectangle((1, 1, 2, h - 2), fill=CYAN + (255,))
+    for i in range(ticks):
+        for x, y in ((i, 0), (0, i), (w - 1 - i, 0), (w - 1, i), (i, h - 1), (0, h - 1 - i), (w - 1 - i, h - 1), (w - 1, h - 1 - i)):
+            p[x, y] = WHITE + (255,)
+    return im
+
+
+def widgets():
+    b = nine(200, 20, 4)
+    save(box(200, 20, ROW, DIM), SPR, 'button', b)
+    save(box(200, 20, HOVER, CYAN, 3, True), SPR, 'button_highlighted', b)
+    save(box(200, 20, OFF, (20, 32, 44)), SPR, 'button_disabled', b)
+    save(box(200, 20, DEEP, DIM), SPR, 'text_field', nine(200, 20, 1))
+    save(box(200, 20, DEEP, CYAN), SPR, 'text_field_highlighted', nine(200, 20, 1))
+    save(box(200, 20, DEEP, DIM), SPR, 'slider', nine(200, 20, 1))
+    save(box(200, 20, DEEP, CYAN), SPR, 'slider_highlighted', nine(200, 20, 1))
+    save(box(8, 20, (30, 92, 124), LABEL), SPR, 'slider_handle', nine(8, 20, 2))
+    save(box(8, 20, (52, 148, 190), WHITE), SPR, 'slider_handle_highlighted', nine(8, 20, 2))
+    for on in (0, 1):
+        for hot in (0, 1):
+            im = box(17, 17, HOVER if hot else ROW, CYAN if hot else DIM, 3 if hot else 0)
+            if on:
+                d = ImageDraw.Draw(im)
+                d.rectangle((4, 4, 12, 12), fill=CYAN + (255,))
+                d.rectangle((6, 6, 10, 10), fill=WHITE + (255,))
+            save(im, SPR, 'checkbox' + ('_selected' if on else '') + ('_highlighted' if hot else ''))
+    save(box(6, 32, (40, 130, 168), CYAN), SPR, 'scroller', nine(6, 32, 1))
+    save(Image.new('RGBA', (6, 32), DEEP + (210,)), SPR, 'scroller_background', nine(6, 32, 1))
+    for name, fill, edge, sel in (('tab', ROW, DIM, 0), ('tab_highlighted', HOVER, CYAN, 0), ('tab_selected', HOVER, CYAN, 1), ('tab_selected_highlighted', HOVER, CYAN, 1)):
+        im = box(130, 24, fill, edge)
+        d = ImageDraw.Draw(im)
+        if sel:
+            d.rectangle((1, 1, 128, 2), fill=CYAN + (255,))
+            d.rectangle((1, 23, 128, 23), fill=HOVER + (238,))
+        else:
+            im.paste((0, 0, 0, 0), (0, 0, 130, 2))
+            d.line((0, 2, 129, 2), fill=edge + (255,))
+        save(im, SPR, name, nine(130, 24, {'left': 2, 'top': 3, 'right': 2, 'bottom': 1}))
+    line = Image.new('RGBA', (32, 2))
+    for x in range(32):
+        line.putpixel((x, 0), CYAN + (128,))
+        line.putpixel((x, 1), DEEP + (150,))
+    for n in ('header_separator', 'inworld_header_separator'):
+        save(line, GUI, n)
+    for n in ('footer_separator', 'inworld_footer_separator'):
+        save(line.transpose(Image.FLIP_TOP_BOTTOM), GUI, n)
+    save(Image.new('RGBA', (32, 32), DEEP + (96,)), GUI, 'menu_list_background')
+    save(Image.new('RGBA', (16, 16), DEEP + (110,)), GUI, 'tab_header_background')
+
+
+def plates(src):
+    """Plates are shots of our own world taken in the real game (HUD off); logo.png comes from the logo tool."""
+    blur = {'texture': {'blur': True, 'clamp': True}}
+    for n in ('sunset', 'night', 'day'):
+        im = Image.open(os.path.join(src, n + '.png')).convert('RGB').resize((1600, 900), Image.LANCZOS)
+        save(im, MENU, n, blur)
+    soft = Image.open(os.path.join(src, 'night.png')).convert('RGB').resize((320, 180), Image.BOX).filter(ImageFilter.GaussianBlur(3))
+    save(ImageEnhance.Brightness(soft).enhance(1.25), MENU, 'soft', blur)
+    save(Image.open(os.path.join(src, 'logo.png')).convert('RGBA'), MENU, 'logo', blur)
+
+
+if __name__ == '__main__':
+    widgets()
+    if len(sys.argv) > 1:
+        plates(sys.argv[1])

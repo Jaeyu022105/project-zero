@@ -84,6 +84,7 @@ public class TrainTicketScreen extends Screen {
         int x = left();
         int y = top();
         g.fill(x - 3, y - 3, x + W + 3, y + H + 3, GLOW);
+        com.projectzero.client.menu.PanelTransitions.note(g, x - 3, y - 3, W + 6, H + 6);
         g.fill(x - 1, y - 1, x + W + 1, y + H + 1, BORDER);
         g.fill(x, y, x + W, y + H, PANEL);
         g.fill(x + 12, y + 23, x + W - 12, y + 24, 0x803FD0FF);

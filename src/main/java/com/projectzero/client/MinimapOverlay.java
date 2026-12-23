@@ -648,7 +648,8 @@ public final class MinimapOverlay {
             y += 8F;
         }
         Component storyNow = com.projectzero.client.story.ClientStoryCache.objectiveLine();
-        if (ClientConfig.QUEST_TRACKER_COLLAPSED.get()) {
+        // Folded as well while a floating System window is being read, since the lines would run across it.
+        if (ClientConfig.QUEST_TRACKER_COLLAPSED.get() || com.projectzero.client.menu.FloatingPanel.isLookedAt()) {
             // Folded: one icon per tracked objective, no text.
             String icons = (objectiveLine != null ? "!" : "") + (storyNow != null ? "◆" : "");
             if (!icons.isEmpty()) {

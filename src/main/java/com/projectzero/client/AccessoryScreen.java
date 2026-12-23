@@ -58,6 +58,7 @@ public class AccessoryScreen extends AbstractContainerScreen<AccessoryMenu> {
     @Override
     protected void renderBg(GuiGraphics g, float partialTick, int mouseX, int mouseY) {
         g.fill(leftPos - 2, topPos - 2, leftPos + imageWidth + 2, topPos + imageHeight + 2, GLOW);
+        com.projectzero.client.menu.PanelTransitions.note(g, leftPos - 3, topPos - 3, imageWidth + 6, imageHeight + 6);
         g.fill(leftPos, topPos, leftPos + imageWidth, topPos + imageHeight, PANEL);
         g.renderOutline(leftPos, topPos, imageWidth, imageHeight, BORDER);
         g.fill(leftPos + 8, topPos + 17, leftPos + imageWidth - 8, topPos + 18, DIVIDER);
