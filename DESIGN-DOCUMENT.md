@@ -2761,18 +2761,22 @@ Owner: *"we should customize the opening screens up to the creating world screen
 - **Title:** logo top left, buttons in a tilted System pop-up. The scene changes through the gate: sunset with Varghast, night with Glasswing, day with Rainmane, all real mob models. The wolf stays 13 seconds and Glasswing 9, so the others come round soon (owner: *"Wheres the rotation of the mobs not just the wolf"*).
 - **Varghast's entrance** (owner: *"instead of popping out like that it walks out step by step and a loud roar menacingly with effects"*): floating stones rise under each paw as it walks out of the gate, dust and a thud per step, then a roar with pressure rings, speed lines, a red edge and shaking. Loud the first time, quieter when the scene comes round again.
 - **Varghast's look [Built 2026-12-24]:** the owner found the wolf odd from the front, with no eyes to see and straight legs, and picked the most detailed of three previews (*"C always"*). It has eyes in the front of the skull (right moon-white, left scarred and glowing like an ember), slanting brows, a stepped muzzle with lips and a full row of teeth, a shaggy mane and coat, toes with claws, and elbows, knees and hocks that bend at rest. It is the same model as the world boss (§22e).
+- **Monster sounds [Built 2026-12-24]** (owner: *"only the dog has audio and i wish we have quick button on the corner to turn off and on that audio"*): Glasswing's wing beats and glassy cry, Rainmane's thunderous roar, each timed to the model and quieter when a scene comes round again. A speaker button in the top right corner switches all monster sounds, Varghast and the bite included; music and button clicks stay. The choice is saved.
 - **The bite:** the first Singleplayer press per start breaks the window into the gate; Varghast roars and bites the viewer, and the world list opens behind the teeth. Any key or click skips it.
 - **World list:** our own rows with the level and rank of the hunter in each world. **Create world:** game mode, difficulty, world type, seed, rules, experiments and data packs in our window; vanilla still does the work underneath.
 - Vanilla menus (options, mods, multiplayer, pause) get our buttons, fields and backdrop.
-- Client config `menus`: `customMenus`, `panelAnimations`, `titleBite`, `floatingPanels`.
+- Client config `menus`: `customMenus`, `panelAnimations`, `titleBite`, `titleSounds`, `floatingPanels`.
 
 ### 39b. Windows that appear and disappear
 Every System window opens from a line of light, glitches into place and folds back into a line (`PanelTransitions`). A screen joins by drawing with `SystemUi.window` or by calling `PanelTransitions.note` with its frame.
 
-### 39c. Floating windows **[Status is the trial; the other windows wait for the owner's answer]**
+### 39c. Floating windows **[Status 2026-12-23, the other called windows 2026-12-24; waiting for the owner's playtest]**
 Owner: *"stays in a positional part where we can look away from but we can look at to interact if we call the system but if we dont call the system it stays hidden, like in sao"*.
 - Calling the System hangs the window in the air. It moves with you but does not turn with you, so you can look away, walk and fight. It dims while you look elsewhere.
 - The crosshair is the cursor. A click or scroll on the window goes to the window; anywhere else it is a normal attack.
 - The key again: brings the window back in front when it is out of view, sends it away when you look at it.
 - It draws over blocks and only you see it.
-- Planned to stay normal screens: anything with typing, dragging items or the world map.
+- Floating: Status (with Standing and Guild), Skills, Summons, Story, Hunter's Notes, Rankings, Guild Directory. Opening one from another puts it in the same place.
+- ESC sends the window away when you look at it; otherwise ESC pauses as usual. Holding the button and turning your head drags, for example a skill into a preset slot; click, look, click works too.
+- Still normal screens: the world map (drag, zoom, whole screen), NPC talk, trade, tickets, vending, elevators, the Association desk, waypoints, founding a guild, duel requests, the hidden trial, the guide book, and everything with an inventory. They need typing, moving items or an answer.
+- The Story key (L) is also vanilla's advancements key, so ours wins while they share it. Advancements stay in the pause menu.

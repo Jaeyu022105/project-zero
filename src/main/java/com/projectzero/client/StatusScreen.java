@@ -88,6 +88,11 @@ public class StatusScreen extends Screen {
         super(Component.translatable("screen.projectzero.status"));
     }
 
+    /** Hangs the window in the air, or fills the screen when floating windows are off. */
+    public static void open() {
+        com.projectzero.client.menu.FloatingPanel.show(new StatusScreen(), W, H);
+    }
+
     @Override
     protected void init() {
         scale = Math.min(1F, Math.min((width - 8F) / W, (height - 8F) / H));
@@ -887,13 +892,13 @@ public class StatusScreen extends Screen {
         if (button == 0 && com.projectzero.client.story.ClientStoryCache.isEnabled()
                 && in(mx, my, STORY_X, STORY_Y, STORY_W, STORY_H)) {
             click();
-            minecraft.setScreen(new com.projectzero.client.story.StoryScreen());
+            com.projectzero.client.story.StoryScreen.open();
             return true;
         }
         if (button == 0 && ClientJobCache.hasCompanions()
                 && in(mx, my, SUMMONS_X, SUMMONS_Y, SUMMONS_W, SUMMONS_H)) {
             click();
-            minecraft.setScreen(new CompanionsScreen());
+            CompanionsScreen.open();
             return true;
         }
         if (page == Page.STANDING) {
@@ -926,7 +931,7 @@ public class StatusScreen extends Screen {
         // Skill slots: the loadout lives in its own window now.
         if (in(mx, my, RX, SKILL_Y, RW, SKILL_SLOT)) {
             click();
-            minecraft.setScreen(new SkillLoadoutScreen());
+            SkillLoadoutScreen.open();
             return true;
         }
         return super.mouseClicked(mouseX, mouseY, button);

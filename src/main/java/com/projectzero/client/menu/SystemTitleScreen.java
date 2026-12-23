@@ -15,7 +15,9 @@ import net.minecraft.SharedConstants;
 import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.PlainTextButton;
+import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.CreditsAndAttributionScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.TitleScreen;
@@ -68,7 +70,9 @@ public final class SystemTitleScreen extends TitleScreen {
     private float bite = -1F;
     /** Seconds Varghast has walked, and seconds into its roar (-1: silent). Kept over screens like the scene. */
     private static float walk, roar = -1F;
-    private static boolean roaredOnce;
+    private static boolean roaredOnce, heardGlasswing, heardRainmane;
+    /** Monster sounds that may still be playing, so the corner button can cut them short. */
+    private static final List<SimpleSoundInstance> VOICES = new ArrayList<>();
     /** The roar that ends in the bite has begun; {@link #jump} is the time since it ended. */
     private boolean lastRoar, snapped;
     private float thud = 1F;
@@ -91,6 +95,7 @@ public final class SystemTitleScreen extends TitleScreen {
         row("menu.quit", () -> true, minecraft::stop);
         Component credits = Component.translatable("title.credits");
         int w = font.width(credits);
+        addRenderableWidget(new SoundButton(width - 26, 6));
         addRenderableWidget(new PlainTextButton(width - w - 3, height - 11, w, 10, credits, b -> minecraft.setScreen(new CreditsAndAttributionScreen(this)), font));
     }
 
@@ -197,6 +202,7 @@ public final class SystemTitleScreen extends TitleScreen {
             }
         }
         float jump = jump(), lunge = jump < 0F ? 0F : seg(jump, 0F, 1.3F);
+        flyers(kindAge, kindAge + dt);
         kindAge += dt;
         float stay = kind == MenuScene.Kind.DAY ? scene.rainmaneSeconds() : kind.seconds;
         if (bite < 0F && kindAge > stay) change(kind.next());
@@ -221,8 +227,80 @@ public final class SystemTitleScreen extends TitleScreen {
         g.flush();
     }
 
+    /** The monsters' sounds; the corner button silences them, music and button clicks go on. */
     private void play(SoundEvent sound, float pitch, float volume) {
-        minecraft.getSoundManager().play(SimpleSoundInstance.forUI(sound, pitch, volume));
+        if (!ClientConfig.TITLE_SOUNDS.get()) return;
+        SimpleSoundInstance s = SimpleSoundInstance.forUI(sound, pitch, volume);
+        VOICES.removeIf(v -> !minecraft.getSoundManager().isActive(v));
+        VOICES.add(s);
+        minecraft.getSoundManager().play(s);
+    }
+
+    /** Glasswing beats its wings and cries, Rainmane roars like thunder; both when their picture does it. */
+    private void flyers(float before, float now) {
+        if (bite >= 0F || now <= before) return;
+        if (kind == MenuScene.Kind.NIGHT) {
+            float loud = heardGlasswing ? .5F : 1F;
+            if (MenuScene.wingBeats(now) > MenuScene.wingBeats(before)) {
+                play(SoundEvents.ENDER_DRAGON_FLAP, .75F, .5F * loud);
+                play(SoundEvents.AMETHYST_CLUSTER_STEP, .7F, .5F * loud);
+            }
+            if (MenuScene.glasswingCries(now) > MenuScene.glasswingCries(before)) {
+                play(SoundEvents.ENDER_DRAGON_GROWL, 1.15F, .7F * loud);
+                play(SoundEvents.AMETHYST_BLOCK_RESONATE, .5F, loud);
+                heardGlasswing = true;
+            }
+        } else if (kind == MenuScene.Kind.DAY) {
+            float loud = heardRainmane ? .5F : 1F;
+            if (before == 0F) play(SoundEvents.ENDER_DRAGON_AMBIENT, .6F, .6F * loud);
+            if (MenuScene.rainmaneRoars(now) > MenuScene.rainmaneRoars(before) && now < scene.rainmaneSeconds() - 2F) {
+                play(SoundEvents.ENDER_DRAGON_GROWL, .6F, .9F * loud);
+                play(SoundEvents.LIGHTNING_BOLT_THUNDER, .7F, .35F * loud);
+                heardRainmane = true;
+            }
+        }
+    }
+
+    /** A speaker in the top right corner. */
+    private static final class SoundButton extends Button {
+        SoundButton(int x, int y) {
+            super(x, y, 20, 20, text(), b -> {
+                boolean on = !ClientConfig.TITLE_SOUNDS.get();
+                ClientConfig.TITLE_SOUNDS.set(on);
+                ClientConfig.TITLE_SOUNDS.save();
+                if (!on) {
+                    VOICES.forEach(Minecraft.getInstance().getSoundManager()::stop);
+                    VOICES.clear();
+                }
+                b.setMessage(text());
+                b.setTooltip(Tooltip.create(text()));
+            }, DEFAULT_NARRATION);
+            setTooltip(Tooltip.create(text()));
+        }
+
+        private static Component text() {
+            return Component.translatable(ClientConfig.TITLE_SOUNDS.get() ? "screen.projectzero.title.sounds_on" : "screen.projectzero.title.sounds_off");
+        }
+
+        @Override
+        protected void renderWidget(GuiGraphics g, int mx, int my, float partial) {
+            int x = getX(), y = getY();
+            boolean on = ClientConfig.TITLE_SOUNDS.get(), hot = isHoveredOrFocused();
+            SysButton.face(g, x, y, 20, 20, hot);
+            int c = hot ? SystemUi.VALUE : on ? SystemUi.LABEL : SystemUi.MUTED;
+            g.fill(x + 4, y + 8, x + 7, y + 12, c);
+            for (int i = 0; i < 4; i++) g.fill(x + 7 + i, y + 7 - i, x + 8 + i, y + 13 + i, c);
+            if (on) {
+                g.fill(x + 12, y + 8, x + 13, y + 12, c);
+                g.fill(x + 14, y + 6, x + 15, y + 14, c);
+                g.fill(x + 16, y + 4, x + 17, y + 16, c);
+            } else {
+                for (int i = 0; i < 5; i++) {
+                    g.fill(x + 12 + i, y + 7 + i, x + 13 + i, y + 8 + i, SystemUi.DANGER);
+                    g.fill(x + 12 + i, y + 11 - i, x + 13 + i, y + 12 - i, SystemUi.DANGER);
+                }
+            }
+        }
     }
 
     private void scenes(GuiGraphics g, float lunge) {

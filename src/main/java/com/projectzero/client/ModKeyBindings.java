@@ -173,6 +173,17 @@ public final class ModKeyBindings {
     @Mod.EventBusSubscriber(modid = ProjectZero.MOD_ID, bus = Mod.EventBusSubscriber.Bus.FORGE, value = Dist.CLIENT)
     public static final class Handler {
         /**
+         * The Story window and vanilla's advancements share L. Vanilla opens its screen first, which kept the Story
+         * window from ever opening; advancements stay reachable from the pause menu.
+         */
+        @SubscribeEvent
+        public static void onScreenOpening(net.minecraftforge.client.event.ScreenEvent.Opening event) {
+            Minecraft mc = Minecraft.getInstance();
+            if (event.getNewScreen() instanceof net.minecraft.client.gui.screens.advancements.AdvancementsScreen
+                    && mc.screen == null && OPEN_STORY.same(mc.options.keyAdvancements)) event.setCanceled(true);
+        }
+
+        /**
          * Reads presses every client tick, not on {@code InputEvent.Key}: that event only fires for the keyboard,
          * so a key bound to a mouse button stayed queued until the next keyboard event. A dodge on a side button
          * then fired when W was let go, with no direction held, and came out as a backstep.
@@ -195,13 +206,17 @@ public final class ModKeyBindings {
             }
             while (OPEN_SKILLS.consumeClick()) {
                 if (mc.player != null && mc.screen == null) {
-                    mc.setScreen(new SkillLoadoutScreen());
+                    if (!com.projectzero.client.menu.FloatingPanel.call(SkillLoadoutScreen.class, SkillLoadoutScreen::new, SkillLoadoutScreen.W, SkillLoadoutScreen.H)) {
+                        mc.setScreen(new SkillLoadoutScreen());
+                    }
                 }
             }
             while (OPEN_COMPANIONS.consumeClick()) {
                 if (mc.player != null && mc.screen == null) {
                     if (ClientJobCache.hasCompanions()) {
-                        mc.setScreen(new CompanionsScreen());
+                        if (!com.projectzero.client.menu.FloatingPanel.call(CompanionsScreen.class, CompanionsScreen::new, CompanionsScreen.W, CompanionsScreen.H)) {
+                            mc.setScreen(new CompanionsScreen());
+                        }
                     } else {
                         mc.player.displayClientMessage(net.minecraft.network.chat.Component.literal("[System] ")
                                 .withStyle(net.minecraft.ChatFormatting.AQUA)
@@ -223,8 +238,11 @@ public final class ModKeyBindings {
                 else if (mc.screen instanceof WorldMapScreen) mc.setScreen(null);
             }
             while (OPEN_STORY.consumeClick()) {
-                if (mc.player != null && mc.screen == null) mc.setScreen(new com.projectzero.client.story.StoryScreen());
-                else if (mc.screen instanceof com.projectzero.client.story.StoryScreen) mc.setScreen(null);
+                if (mc.player != null && mc.screen == null) {
+                    if (!com.projectzero.client.menu.FloatingPanel.call(com.projectzero.client.story.StoryScreen.class, com.projectzero.client.story.StoryScreen::new, com.projectzero.client.story.StoryScreen.W, com.projectzero.client.story.StoryScreen.H)) {
+                        mc.setScreen(new com.projectzero.client.story.StoryScreen());
+                    }
+                } else if (mc.screen instanceof com.projectzero.client.story.StoryScreen) mc.setScreen(null);
             }
             while (TOGGLE_QUEST_TRACKER.consumeClick()) {
                 if (mc.player != null && mc.screen == null) MinimapOverlay.toggleQuestTracker();
