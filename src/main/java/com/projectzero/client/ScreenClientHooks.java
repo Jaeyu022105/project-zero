@@ -15,7 +15,7 @@ public final class ScreenClientHooks {
     }
 
     public static void openGuildDirectory(com.projectzero.network.OpenGuildDirectoryPacket pkt) {
-        Minecraft.getInstance().setScreen(new GuildDirectoryScreen(pkt));
+        com.projectzero.client.menu.FloatingPanel.show(new GuildDirectoryScreen(pkt), GuildDirectoryScreen.W, GuildDirectoryScreen.H);
     }
 
     public static void openHiddenTrial(int slot, boolean kneelingCourt) {

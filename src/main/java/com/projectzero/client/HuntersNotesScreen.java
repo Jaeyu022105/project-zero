@@ -1,7 +1,6 @@
 package com.projectzero.client;
 
 import com.projectzero.network.SyncNotesPacket;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
@@ -37,7 +36,7 @@ public class HuntersNotesScreen extends Screen {
     }
 
     public static void open() {
-        Minecraft.getInstance().setScreen(new HuntersNotesScreen());
+        com.projectzero.client.menu.FloatingPanel.show(new HuntersNotesScreen(), W, H);
     }
 
     @Override
@@ -50,6 +49,12 @@ public class HuntersNotesScreen extends Screen {
         int maxScroll = Math.max(0, ClientNotesCache.entries().size() - VISIBLE);
         scrollOffset = Math.max(0, Math.min(maxScroll, scrollOffset - (int) Math.signum(scrollY)));
         return true;
+    }
+
+    /** Floating in the world, the window needs no dimmed and blurred background. */
+    @Override
+    public void renderBackground(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+        if (!com.projectzero.client.menu.FloatingPanel.painting()) super.renderBackground(g, mouseX, mouseY, partialTick);
     }
 
     @Override
