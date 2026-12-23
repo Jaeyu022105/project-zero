@@ -63,8 +63,9 @@ public final class ModNetwork {
     // 64: BicycleInputPacket (throttle and steering for BicycleEntity, §34h).
     // 65: worn gauntlets mix into weapon combos (MoveSet gauntlet_chain, §26a).
     // 66: Double daggers and weapon mastery (SyncWeaponMasteryPacket, MoveDef hand, MoveSet mastery_moves, §26a).
+    // 68: The Umbral Monarch's army (ShadeLookPacket, SyncHostPacket, HostActionPacket, §9g).
+    // 69: Weapon arts (MoveSet art, MoveDef hit_ticks, §26a).
     private static final int PROTOCOL_VERSION = 69;
-    private static final int PROTOCOL_VERSION = 68;
 
     public static final SimpleChannel CHANNEL = ChannelBuilder
             .named(ProjectZero.id("main"))
