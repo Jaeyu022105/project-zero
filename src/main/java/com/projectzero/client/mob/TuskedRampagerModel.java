@@ -562,11 +562,11 @@ public class TuskedRampagerModel extends HierarchicalModel<TuskedRampagerEntity>
                 PartPose.offsetAndRotation(3.5F, 3F, -11.2F, -0.15F, 0F, 0.72F));
         PartDefinition p_d130 = p_left_tusk.addOrReplaceChild("d130", CubeListBuilder.create()
                         .texOffs(106, 90).mirror(false).addBox(-0.8F, -3.2F, -0.8F, 1.6F, 3.4F, 1.6F),
-                PartPose.offsetAndRotation(0F, -4.2F, 0F, -0.15F, 0F, -0.38F));
+                PartPose.offsetAndRotation(0F, -4.2F, 0F, -0.15F, 0F, -0.32F));
         p_d130.addOrReplaceChild("left_tusk_tip", CubeListBuilder.create()
                         .texOffs(184, 110).mirror(false).addBox(-0.55F, -2.4F, -0.55F, 1.1F, 2.6F, 1.1F)
                         .texOffs(79, 132).mirror(false).addBox(-0.3F, -3.6F, -0.3F, 0.6F, 1.4F, 0.6F),
-                PartPose.offsetAndRotation(0F, -3F, 0F, -0.2F, 0F, -0.42F));
+                PartPose.offsetAndRotation(0F, -3F, 0F, -0.2F, 0F, -0.3F));
         p_head.addOrReplaceChild("d131", CubeListBuilder.create()
                         .texOffs(193, 110).mirror(false).addBox(-0.55F, -2.4F, -0.55F, 1.1F, 2.6F, 1.1F)
                         .texOffs(48, 140).mirror(false).addBox(-0.3F, -3.2F, -0.3F, 0.6F, 1F, 0.6F),
@@ -592,11 +592,11 @@ public class TuskedRampagerModel extends HierarchicalModel<TuskedRampagerEntity>
                 PartPose.offsetAndRotation(-3.5F, 3F, -11.2F, -0.15F, 0F, -0.72F));
         PartDefinition p_d134 = p_right_tusk.addOrReplaceChild("d134", CubeListBuilder.create()
                         .texOffs(128, 90).mirror().addBox(-0.8F, -3.2F, -0.8F, 1.6F, 3.4F, 1.6F),
-                PartPose.offsetAndRotation(0F, -4.2F, 0F, -0.15F, 0F, 0.38F));
+                PartPose.offsetAndRotation(0F, -4.2F, 0F, -0.15F, 0F, 0.32F));
         p_d134.addOrReplaceChild("right_tusk_tip", CubeListBuilder.create()
                         .texOffs(213, 110).mirror().addBox(-0.55F, -2.4F, -0.55F, 1.1F, 2.6F, 1.1F)
                         .texOffs(110, 132).mirror().addBox(-0.3F, -3.6F, -0.3F, 0.6F, 1.4F, 0.6F),
-                PartPose.offsetAndRotation(0F, -3F, 0F, -0.2F, 0F, 0.42F));
+                PartPose.offsetAndRotation(0F, -3F, 0F, -0.2F, 0F, 0.3F));
         p_head.addOrReplaceChild("d135", CubeListBuilder.create()
                         .texOffs(222, 110).mirror().addBox(-0.55F, -2.4F, -0.55F, 1.1F, 2.6F, 1.1F)
                         .texOffs(68, 140).mirror().addBox(-0.3F, -3.2F, -0.3F, 0.6F, 1F, 0.6F),

@@ -479,7 +479,7 @@ def matron() -> Part:
             a = i * math.pi / 4 + 0.2
             q = kid(web, (math.cos(a) * r, -0.3 + math.sin(a) * r, -0.25), (0, 0, a))
             q.box("web_glow", -0.1, -r * 0.42, -0.1, 0.2, r * 0.84, 0.2)
-    spider_legs(body, ("chitin_ash", "chitin_dark"), 4.4, 1.0, 8.6, 1.7, 3.5, "silk_hair", "fang", (0.80, 0.92, 1.04, 1.16))
+    spider_legs(body, ("chitin_ash", "chitin_dark"), 4.4, 1.0, 8.6, 1.7, 3.5, "silk_hair", "fang", (0.74, 0.84, 0.92, 1.0))
     return root
 
 
@@ -544,9 +544,9 @@ def rampager() -> Part:
         tk = head.add(Part(f"{side}_tusk", (s * 3.5, 3.0, -11.2), (-0.15, 0, s * 0.72)))
         tk.box("snout", -1.3, -1.2, -1.3, 2.6, 2.2, 2.6, m)
         tk.box("tusk", -1.0, -4.4, -1.0, 2.0, 4.6, 2.0, m)
-        mid = kid(tk, (0, -4.2, 0), (-0.15, 0, s * -0.38))
+        mid = kid(tk, (0, -4.2, 0), (-0.15, 0, s * -0.32))
         mid.box("tusk", -0.8, -3.2, -0.8, 1.6, 3.4, 1.6, m)
-        tip = mid.add(Part(f"{side}_tusk_tip", (0, -3.0, 0), (-0.2, 0, s * -0.42)))
+        tip = mid.add(Part(f"{side}_tusk_tip", (0, -3.0, 0), (-0.2, 0, s * -0.30)))
         tip.box("tusk", -0.55, -2.4, -0.55, 1.1, 2.6, 1.1, m)
         tip.box("ivory", -0.3, -3.6, -0.3, 0.6, 1.4, 0.6, m)
         q = kid(head, (s * 2.9, 2.4, -12.4), (0.1, 0, s * 0.95))               # a shorter upper tusk
