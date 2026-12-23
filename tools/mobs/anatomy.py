@@ -540,6 +540,45 @@ def around(p, n, r, y=0.0, rx=0.0, a0=0.0, squash=1.0, z=0.0):
         yield i, kid(p, (math.sin(a) * r, y, z + math.cos(a) * r * squash), (rx, a, 0))
 
 
+def rock(p, mat, x, y, z, w, h, d, c=0.14, lay=None, seed=0):
+    """A block of stone with its edges knocked off: three crossed blocks filling x, y, z, w, h, d. lay: a second stone
+    for uneven courses standing out round it."""
+    a, b, e = w * c, h * c, d * c
+    p.box(mat, x, y + b, z + e, w, h - 2 * b, d - 2 * e)
+    p.box(mat, x + a, y, z + e, w - 2 * a, h, d - 2 * e)
+    p.box(mat, x + a, y + b, z, w - 2 * a, h - 2 * b, d)
+    if lay:
+        rng = random.Random(seed)
+        n = max(2, round(h / 3.4))
+        for i in range(n):
+            f = (i + 0.5 + rng.uniform(-0.2, 0.2)) / n
+            g = rng.uniform(0.2, 0.5)
+            p.box(lay if i % 2 else mat, x + a * 0.6 - g, y + h * f - 0.5, z + e * 0.6 - g, w - 1.2 * a + 2 * g, rng.uniform(0.7, 1.3), d - 1.2 * e + 2 * g)
+
+
+def moss_fall(p, mats, x0, x1, y, z, n, l, seed=1, axis="x", rx=0.08, w=1.6):
+    """A fringe of hanging moss along an edge, uneven in length. axis z runs the edge front to back."""
+    rng = random.Random(seed)
+    for i in range(n):
+        v = x0 + (x1 - x0) * (i + 0.5) / n
+        at = (v, y, z) if axis == "x" else (z, y, v)
+        q = lock(p, mats[i % len(mats)], at, (rx, 0, 0) if axis == "x" else (0, 0, rx), w * rng.uniform(0.7, 1.2), l * rng.uniform(0.45, 1.1), 0.6)
+        if axis == "z":
+            q.rot = (0, 1.5708, 0)
+
+
+def stone_finger(p, mat, at, rot, segs, bend, tip=None):
+    """A finger or toe built of blocks, each hinged on the last; hangs down (+y)."""
+    q, pv, r = p, at, rot
+    for i, (l, w) in enumerate(segs):
+        q = kid(q, pv, r)
+        m = tip if tip and i == len(segs) - 1 else mat
+        q.box(m, -w / 2, -0.2, -w / 2, w, l, w)
+        q.box(m, -w * 0.38, 0.2, -w * 0.62, w * 0.76, l * 0.7, w * 1.24)
+        pv, r = (0, l - 0.2, 0), (bend, 0, 0)
+    return q
+
+
 # ------------------------------------------------------------------------------------------------ wings, fins, tails
 
 def feathered_wing(p, s, span, chord, mats, n=7, thick=0.5, z=0.0, droop=0.0, flat=True, tips=None):
