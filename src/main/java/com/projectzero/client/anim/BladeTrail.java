@@ -156,21 +156,23 @@ public final class BladeTrail {
     }
 
     private static final Map<AbstractClientPlayer, Trail> WORLD = new WeakHashMap<>();
-    private static final Trail HAND = new Trail(MIN_SPEED_HAND);
+    /** The second blade of double daggers. */
+    private static final Map<AbstractClientPlayer, Trail> WORLD_OFF = new WeakHashMap<>();
+    private static final Trail HAND = new Trail(MIN_SPEED_HAND), HAND_OFF = new Trail(MIN_SPEED_HAND);
 
     // ---- recording ----
 
     /** Third person: called from the model right after posing it, once per rendered frame. */
-    static void recordWorld(AnimatedPlayerModel model, AbstractClientPlayer p, float partial) {
+    static void recordWorld(AnimatedPlayerModel model, AbstractClientPlayer p, float partial, boolean offHand) {
         Minecraft mc = Minecraft.getInstance();
         if (p == mc.player && mc.screen != null) return;          // inventory preview, not the world
-        ItemStack stack = p.getMainHandItem();
-        PoseStack pose = heldItemPose(model, p, partial, stack);
+        ItemStack stack = offHand ? p.getOffhandItem() : p.getMainHandItem();
+        PoseStack pose = heldItemPose(model, p, partial, stack, offHand);
         Vec3 at = p.getPosition(partial);
         Matrix4f m = pose.last().pose();
         Style style = styleOf(stack);
         Vec3 hilt = at.add(point(m, base(stack))), tip = at.add(point(m, edge(stack, style)));
-        if (add(WORLD.computeIfAbsent(p, k -> new Trail(MIN_SPEED)), hilt, tip, tip.subtract(at), style)) shed(p, tip, style);
+        if (add((offHand ? WORLD_OFF : WORLD).computeIfAbsent(p, k -> new Trail(MIN_SPEED)), hilt, tip, tip.subtract(at), style)) shed(p, tip, style);
     }
 
     /**
@@ -178,8 +180,8 @@ public final class BladeTrail {
      * LivingEntityRenderer and ItemInHandLayer use to draw it (body yaw, flip, scale, model offset,
      * hand, held-item turn, the item's own display transform).
      */
-    static PoseStack heldItemPose(AnimatedPlayerModel model, AbstractClientPlayer p, float partial, ItemStack stack) {
-        boolean left = p.getMainArm() == HumanoidArm.LEFT;
+    static PoseStack heldItemPose(AnimatedPlayerModel model, AbstractClientPlayer p, float partial, ItemStack stack, boolean offHand) {
+        boolean left = (p.getMainArm() == HumanoidArm.LEFT) != offHand;
         PoseStack pose = new PoseStack();
         if (p.isCrouching()) pose.translate(0, -0.125, 0);
         pose.mulPose(Axis.YP.rotationDegrees(180F - Mth.rotLerp(partial, p.yBodyRotO, p.yBodyRot)));
@@ -195,13 +197,13 @@ public final class BladeTrail {
     }
 
     /** First person: called with the pose already set up to draw the held item. */
-    static void recordHand(PoseStack pose, AbstractClientPlayer p, ItemStack stack, boolean leftHand) {
+    static void recordHand(PoseStack pose, AbstractClientPlayer p, ItemStack stack, boolean leftHand, boolean offHand) {
         pose.pushPose();
         itemTransform(pose, stack, p, leftHand ? ItemDisplayContext.FIRST_PERSON_LEFT_HAND : ItemDisplayContext.FIRST_PERSON_RIGHT_HAND, leftHand);
         Matrix4f m = pose.last().pose();
         Style style = styleOf(stack);
         Vec3 hilt = point(m, base(stack)), tip = point(m, edge(stack, style));
-        if (add(HAND, hilt, tip, tip, style)) shedHand(hilt, tip, style, true);
+        if (add(offHand ? HAND_OFF : HAND, hilt, tip, tip, style)) shedHand(hilt, tip, style, true);
         pose.popPose();
     }
 
@@ -357,8 +359,9 @@ public final class BladeTrail {
     public static void renderWorld(PoseStack pose, MultiBufferSource buffers, Vec3 cam) {
         long now = System.nanoTime();
         VertexConsumer vc = null;
-        for (Iterator<Map.Entry<AbstractClientPlayer, Trail>> it = WORLD.entrySet().iterator(); it.hasNext(); ) {
-            Trail trail = it.next().getValue();
+        java.util.List<Trail> trails = new java.util.ArrayList<>(WORLD.values());
+        trails.addAll(WORLD_OFF.values());
+        for (Trail trail : trails) {
             prune(trail, now);
             if (trail.size() < 2) continue;
             if (vc == null) vc = buffers.getBuffer(RenderType.eyes(TEX));
@@ -371,9 +374,11 @@ public final class BladeTrail {
     static void renderHand(MultiBufferSource buffers) {
         drawMotes(buffers);
         long now = System.nanoTime();
-        prune(HAND, now);
-        if (HAND.size() < 2) return;
-        ribbon(buffers.getBuffer(RenderType.eyes(TEX)), new PoseStack().last(), HAND, Vec3.ZERO, now);
+        for (Trail trail : new Trail[] {HAND, HAND_OFF}) {
+            prune(trail, now);
+            if (trail.size() < 2) continue;
+            ribbon(buffers.getBuffer(RenderType.eyes(TEX)), new PoseStack().last(), trail, Vec3.ZERO, now);
+        }
     }
 
     private static void ribbon(VertexConsumer vc, PoseStack.Pose p, ArrayDeque<Sample> trail, Vec3 off, long now) {

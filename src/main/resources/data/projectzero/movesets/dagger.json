@@ -13,6 +13,10 @@
     "gauntlet_hook",
     "light_4"
   ],
+  "mastery_moves": [
+    "mastery_1",
+    "mastery_2"
+  ],
   "heavy": "heavy",
   "charged_heavy": "charged_heavy",
   "running": "running",
@@ -264,6 +268,52 @@
       ],
       "cancel_from": 5,
       "gauntlet": true
+    },
+    "mastery_1": {
+      "pose": "DAGGER_RAKE",
+      "windup": 5,
+      "active": 2,
+      "recovery": 8,
+      "shape": {
+        "type": "ARC",
+        "inner": 0.0,
+        "angle": 100.0,
+        "height": 1.6
+      },
+      "damage": 1.49,
+      "poise": 6.6,
+      "knockback": 0.25,
+      "stamina": 12.6,
+      "step": 0.45,
+      "turn_limit": 90.0,
+      "super_armor": false,
+      "next": [
+        "light_1"
+      ],
+      "cancel_from": 6
+    },
+    "mastery_2": {
+      "pose": "DAGGER_SHADOWTURN",
+      "windup": 6,
+      "active": 4,
+      "recovery": 8,
+      "shape": {
+        "type": "RING",
+        "inner": 0.0,
+        "reach_scale": 1.0,
+        "height": 1.65
+      },
+      "damage": 1.77,
+      "poise": 8.2,
+      "knockback": 0.31,
+      "stamina": 14.9,
+      "step": 0.5,
+      "turn_limit": 90.0,
+      "super_armor": false,
+      "next": [
+        "light_1"
+      ],
+      "cancel_from": 6
     }
   }
 }

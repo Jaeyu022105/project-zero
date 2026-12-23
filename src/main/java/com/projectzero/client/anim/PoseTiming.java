@@ -25,6 +25,8 @@ public final class PoseTiming {
         /** Main elbow, off elbow, knees. */
         public float[] joints;
         public float wrist;
+        /** First-person place of the off-hand dagger in a double dagger move, else null. */
+        public float @org.jetbrains.annotations.Nullable [] offHand;
         /** How far each part has left its normal movement for the pose. */
         public float arms, body, legs;
         /** Where the arms are on the pose's own 0..1 key times (whip rope beats). */
@@ -40,9 +42,10 @@ public final class PoseTiming {
 
     private static Beats beats(PlayerAnim anim, int keys) {
         return switch (anim) {
-            case HEAVY_SPIN, BLADE_SPIN_CUT, DAGGER_SPIN, MACE_PIVOT_SWEEP -> new Beats(2, 3, 3);
+            case HEAVY_SPIN, BLADE_SPIN_CUT, DAGGER_SPIN, MACE_PIVOT_SWEEP, TWIN_WHIRL, TWIN_CYCLONE, BOX_BACKFIST,
+                    DAGGER_SHADOWTURN, BLADE_CRESCENT_MOON, SPEAR_WHEEL, CHOP_AVALANCHE -> new Beats(2, 3, 3);
             case BLADE_CROSS_CUT, DAGGER_FLURRY -> new Beats(1, 3, 4);
-            case RAPIER_DOUBLE -> new Beats(1, 3, 3);
+            case RAPIER_DOUBLE, TWIN_FLURRY, KATANA_SWALLOW, RAPIER_TRIAD, SPEAR_RAIN -> new Beats(1, 3, 3);
             case PLUNGE_ATTACK -> new Beats(2, 2, 2);
             case KATANA_FLASH -> new Beats(2, 2, 3);
             default -> switch (keys) {
@@ -158,8 +161,11 @@ public final class PoseTiming {
     private static final float GIVE = 0.10F;
 
     public static boolean isSpin(PlayerAnim anim) {
-        return anim == PlayerAnim.HEAVY_SPIN || anim == PlayerAnim.BLADE_SPIN_CUT || anim == PlayerAnim.DAGGER_SPIN
-                || anim == PlayerAnim.MACE_PIVOT_SWEEP;
+        return switch (anim) {
+            case HEAVY_SPIN, BLADE_SPIN_CUT, DAGGER_SPIN, MACE_PIVOT_SWEEP, TWIN_WHIRL, TWIN_CYCLONE, BOX_BACKFIST,
+                 DAGGER_SHADOWTURN, BLADE_CRESCENT_MOON, SPEAR_WHEEL, CHOP_AVALANCHE -> true;
+            default -> false;
+        };
     }
 
     /** The body pose for this animation right now. */
@@ -193,6 +199,7 @@ public final class PoseTiming {
             float[] bend = PlayerPoses.jointsBetween(keys, elbow.seg, elbow.f);
             out.joints = new float[] {bend[0], bend[1], PlayerPoses.jointsBetween(keys, leg.seg, leg.f)[2]};
             out.wrist = PlayerPoses.wristBetween(keys, hand.seg, hand.f);
+            out.offHand = MasteryPoses.offHand(anim, arm.seg, arm.f);
             out.arms = line.weight(tick);
             out.body = line.weight(bodyTick);
             out.legs = line.weight(legTick);
@@ -220,6 +227,9 @@ public final class PoseTiming {
         to.joints = new float[] {Mth.lerp(fa, to.joints[0], from.joints[0]), Mth.lerp(fa, to.joints[1], from.joints[1]),
                 Mth.lerp(fl, to.joints[2], from.joints[2])};
         to.wrist = Mth.lerp(fa, to.wrist, from.wrist);
+        if (to.offHand != null && from.offHand != null) {
+            for (int i = 0; i < 6; i++) to.offHand[i] = Mth.lerp(fa, to.offHand[i], from.offHand[i]);
+        }
         to.arms = wa;
         to.body = wb;
         to.legs = wl;

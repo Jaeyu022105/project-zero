@@ -10,6 +10,10 @@
     "gauntlet_shoulder",
     "light_3"
   ],
+  "mastery_moves": [
+    "mastery_1",
+    "mastery_2"
+  ],
   "heavy": "heavy",
   "charged_heavy": "charged_heavy",
   "running": "running",
@@ -220,6 +224,53 @@
       ],
       "cancel_from": 6,
       "gauntlet": true
+    },
+    "mastery_1": {
+      "pose": "HEAVY_UPHEAVAL",
+      "windup": 13,
+      "active": 4,
+      "recovery": 19,
+      "shape": {
+        "type": "ARC",
+        "inner": 0.0,
+        "angle": 130.0,
+        "height": 1.6
+      },
+      "damage": 1.68,
+      "poise": 22.8,
+      "knockback": 1.03,
+      "stamina": 21.8,
+      "step": 0.4,
+      "turn_limit": 25.0,
+      "super_armor": true,
+      "next": [
+        "light_1"
+      ],
+      "cancel_from": 13
+    },
+    "mastery_2": {
+      "pose": "HEAVY_METEOR",
+      "windup": 20,
+      "active": 4,
+      "recovery": 20,
+      "shape": {
+        "type": "DISC",
+        "offset": 2.0,
+        "radius": 2.8,
+        "height": 2.1
+      },
+      "damage": 2.0,
+      "poise": 28.5,
+      "knockback": 1.26,
+      "stamina": 25.7,
+      "step": 0.9,
+      "turn_limit": 25.0,
+      "super_armor": true,
+      "next": [
+        "light_1"
+      ],
+      "cancel_from": 13,
+      "leap": true
     }
   }
 }

@@ -127,9 +127,8 @@ public final class AffinityService {
             } else {
                 WeaponClass wc = MoveRunner.strikeClass(player);
                 tags.add(DamageTag.physicalFor(wc));
-                // A gauntlet strike beside a weapon doesn't carry the blade's oil.
-                DamageTag oil = MoveRunner.isGauntletStrike(player) ? null
-                        : activeOilElement(player.getMainHandItem(), player.level().getGameTime());
+                // The oil of the blade that struck; a gauntlet strike beside a weapon carries none.
+                DamageTag oil = activeOilElement(MoveRunner.strikeWeapon(player), player.level().getGameTime());
                 if (oil != null) tags.add(oil);
             }
         }

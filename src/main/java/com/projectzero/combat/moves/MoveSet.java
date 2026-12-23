@@ -3,6 +3,7 @@ package com.projectzero.combat.moves;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.projectzero.combat.WeaponClass;
+import com.projectzero.combat.mastery.WeaponMasteryRank;
 import net.minecraft.network.FriendlyByteBuf;
 import org.jetbrains.annotations.Nullable;
 
@@ -25,6 +26,8 @@ public record MoveSet(
         @Nullable String shieldBashMove,
         @Nullable String afterRollMove,
         List<String> gauntletChain,
+        /** Moves mastery adds to the end of the light combo, one per rank above Novice. */
+        List<String> masteryMoves,
         Map<String, MoveDef> moves
 ) {
     public @Nullable MoveDef get(@Nullable String id) {
@@ -72,14 +75,26 @@ public record MoveSet(
      * strikes in between the weapon's own cuts. Everything else (heavies, running, plunge) stays the weapon's.
      */
     public MoveSet withGauntlets() {
-        if (gauntletChain.isEmpty()) return this;
+        return gauntletChain.isEmpty() ? this : withChain(gauntletChain);
+    }
+
+    /** The light combo with the finishers earned by {@code rank}. Works on top of the gauntlet mix too. */
+    public MoveSet withMastery(WeaponMasteryRank rank) {
+        int earned = Math.min(rank.ordinal(), masteryMoves.size());
+        if (earned == 0) return this;
+        List<String> chain = new ArrayList<>(lightChain);
+        chain.addAll(masteryMoves.subList(0, earned));
+        return withChain(List.copyOf(chain));
+    }
+
+    private MoveSet withChain(List<String> chain) {
         Map<String, MoveDef> chained = new LinkedHashMap<>(moves);
-        for (int i = 0; i < gauntletChain.size(); i++) {
-            String next = gauntletChain.get((i + 1) % gauntletChain.size());
-            chained.computeIfPresent(gauntletChain.get(i), (id, move) -> move.withNext(next));
+        for (int i = 0; i < chain.size(); i++) {
+            String next = chain.get((i + 1) % chain.size());
+            chained.computeIfPresent(chain.get(i), (id, move) -> move.withNext(next));
         }
-        return new MoveSet(weaponClass, gauntletChain, heavyMove, chargedHeavyMove, runningMove, jumpingMove,
-                plungeMove, shieldBashMove, afterRollMove, List.of(), Map.copyOf(chained));
+        return new MoveSet(weaponClass, chain, heavyMove, chargedHeavyMove, runningMove, jumpingMove,
+                plungeMove, shieldBashMove, afterRollMove, List.of(), masteryMoves, Map.copyOf(chained));
     }
 
     private static List<String> ids(JsonObject obj, String key) {
@@ -95,6 +110,7 @@ public record MoveSet(
     public static MoveSet fromJson(WeaponClass wc, JsonObject obj) {
         List<String> lightChain = ids(obj, "light_chain");
         List<String> gauntletChain = ids(obj, "gauntlet_chain");
+        List<String> masteryMoves = ids(obj, "mastery_moves");
         String heavy = obj.has("heavy") ? obj.get("heavy").getAsString() : "heavy";
         String chargedHeavy = obj.has("charged_heavy") ? obj.get("charged_heavy").getAsString() : "charged_heavy";
         String running = obj.has("running") ? obj.get("running").getAsString() : "running";
@@ -118,7 +134,7 @@ public record MoveSet(
             lightChain.add("light_1");
         }
         return new MoveSet(wc, List.copyOf(lightChain), heavy, chargedHeavy, running, jumping, plunge,
-                shieldBash, afterRoll, List.copyOf(gauntletChain), Map.copyOf(moves));
+                shieldBash, afterRoll, List.copyOf(gauntletChain), List.copyOf(masteryMoves), Map.copyOf(moves));
     }
 
     public void write(FriendlyByteBuf buf) {
@@ -136,6 +152,8 @@ public record MoveSet(
         if (afterRollMove != null) buf.writeUtf(afterRollMove, 64);
         buf.writeVarInt(gauntletChain.size());
         for (String id : gauntletChain) buf.writeUtf(id, 64);
+        buf.writeVarInt(masteryMoves.size());
+        for (String id : masteryMoves) buf.writeUtf(id, 64);
         buf.writeVarInt(moves.size());
         for (MoveDef def : moves.values()) {
             def.write(buf);
@@ -159,6 +177,9 @@ public record MoveSet(
         int gauntletLen = Math.min(16, Math.max(0, buf.readVarInt()));
         List<String> gauntletChain = new ArrayList<>(gauntletLen);
         for (int i = 0; i < gauntletLen; i++) gauntletChain.add(buf.readUtf(64));
+        int masteryLen = Math.min(8, Math.max(0, buf.readVarInt()));
+        List<String> masteryMoves = new ArrayList<>(masteryLen);
+        for (int i = 0; i < masteryLen; i++) masteryMoves.add(buf.readUtf(64));
         int moveCount = Math.min(32, Math.max(0, buf.readVarInt()));
         Map<String, MoveDef> moves = new LinkedHashMap<>(moveCount);
         for (int i = 0; i < moveCount; i++) {
@@ -166,6 +187,6 @@ public record MoveSet(
             moves.put(def.id(), def);
         }
         return new MoveSet(wc, List.copyOf(lightChain), heavy, chargedHeavy, running, jumping, plunge,
-                shieldBash, afterRoll, List.copyOf(gauntletChain), Map.copyOf(moves));
+                shieldBash, afterRoll, List.copyOf(gauntletChain), List.copyOf(masteryMoves), Map.copyOf(moves));
     }
 }

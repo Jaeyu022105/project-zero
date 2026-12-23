@@ -11,6 +11,7 @@ import com.projectzero.combat.ShieldRules;
 import com.projectzero.combat.WeaponClass;
 import com.projectzero.combat.WeaponClassEvents;
 import com.projectzero.combat.WeaponClassRules;
+import com.projectzero.combat.mastery.WeaponMasteryService;
 import com.projectzero.combat.WeaponFeelRules;
 import com.projectzero.combat.dodge.DodgeService;
 import com.projectzero.combat.hit.HitShape;
@@ -69,12 +70,16 @@ public final class MoveRunner {
         boolean plungePending;
         int plungeAirTicks;
         boolean hitAny;
+        /** This swing already counted toward weapon mastery. */
+        boolean practiced;
         boolean activeEffectsPlayed;
         boolean casterFeelSent;
         int hitstopTicks;
         int weaponSlot;
         /** True only while this player's gauntlet strike is landing, so the damage reads as the gauntlet's. */
         boolean gauntletStrike;
+        /** The stack whose edge is landing right now: main hand, off hand, or empty for a gauntlet strike. */
+        ItemStack strikeWeapon = ItemStack.EMPTY;
 
         float startYaw;
         float attackYaw;
@@ -307,6 +312,7 @@ public final class MoveRunner {
         st.plungePending = (input == MoveInput.PLUNGE || move.plunge()) && !player.onGround();
         st.plungeAirTicks = 0;
         st.hitAny = false;
+        st.practiced = false;
         st.activeEffectsPlayed = false;
         st.casterFeelSent = false;
         st.hitstopTicks = 0;
@@ -500,12 +506,12 @@ public final class MoveRunner {
     /** Moves whose pose is a jump (owner playtest 2026-12-14): the step also lifts the body off the ground. */
     private static final java.util.Set<PlayerAnim> LEAP_POSES = java.util.EnumSet.of(
             PlayerAnim.SWORD_LEAP_CLEAVE, PlayerAnim.SPEAR_SKEWER, PlayerAnim.DAGGER_POUNCE,
-            PlayerAnim.MACE_LEAP_SLAM);
+            PlayerAnim.MACE_LEAP_SLAM, PlayerAnim.TWIN_DIVE, PlayerAnim.HEAVY_METEOR);
     private static final double LEAP_LIFT = 0.48;
     /** Downward strikes whose blade ends in the ground in front of you. */
     private static final java.util.Set<PlayerAnim> OVERHEAD_POSES = java.util.EnumSet.of(
             PlayerAnim.SWORD_OVERHEAD, PlayerAnim.KATANA_OVERHEAD, PlayerAnim.SPEAR_OVERHEAD,
-            PlayerAnim.SLAM);
+            PlayerAnim.SLAM, PlayerAnim.BLADE_WHEEL, PlayerAnim.CHOP_AVALANCHE, PlayerAnim.HEAVY_METEOR);
 
     private static void applyStepMotion(ServerPlayer player, State st, MoveDef move) {
         float rad = st.attackYaw * ((float) Math.PI / 180.0F);
@@ -641,6 +647,12 @@ public final class MoveRunner {
         return st != null && st.gauntletStrike;
     }
 
+    /** The stack whose blow is landing right now, or what {@code player} holds when no move is. Empty for gauntlets. */
+    public static ItemStack strikeWeapon(ServerPlayer player) {
+        State st = STATES.get(player.getUUID());
+        return st != null && (st.gauntletStrike || !st.strikeWeapon.isEmpty()) ? st.strikeWeapon : player.getMainHandItem();
+    }
+
     /** What {@code player} is hitting with right now: {@link WeaponClassRules#forPlayer}, or the gauntlet mid-strike. */
     public static @Nullable WeaponClass strikeClass(ServerPlayer player) {
         return isGauntletStrike(player) ? WeaponClass.GAUNTLET : WeaponClassRules.forPlayer(player);
@@ -661,18 +673,25 @@ public final class MoveRunner {
             }
             MeleeDamage.HitOutcome out;
             st.gauntletStrike = move.gauntlet();
+            // The live stack, so its wear and stored charges stick. Same item as st.weapon: tickPlayer checked.
+            // A gauntlet strike keeps the wielder's strength but none of the blade's edge: no enchantments, no wear.
+            st.strikeWeapon = move.gauntlet() ? ItemStack.EMPTY
+                    : move.hand() == MoveDef.Hand.OFF ? player.getOffhandItem() : player.getMainHandItem();
             try {
-                // A gauntlet strike keeps the wielder's strength but none of the blade's edge: no enchantments, no wear.
                 out = MeleeDamage.applyHit(
                         player, target, HitShapes.struckPart(player, target, move.shape(), reach, st.attackYaw),
-                        move.gauntlet() ? ItemStack.EMPTY : st.weapon, wc, move, 1.0F, st.charged, move.plunge());
+                        st.strikeWeapon, wc, move, 1.0F, st.charged, move.plunge());
             } finally {
                 st.gauntletStrike = false;
+                st.strikeWeapon = ItemStack.EMPTY;
             }
             if (out.landed() || out.guarded()) {
                 st.hitAny = true;
             }
             if (out.landed() && !out.guarded()) {
+                if (!st.practiced && st.moveBashShield == null) {
+                    st.practiced = WeaponMasteryService.practice(player, wc, move, target);
+                }
                 if (move.riposteWindow() > 0) {
                     ParryService.openRiposteWindow(player, target, move.riposteWindow(), false);
                 }

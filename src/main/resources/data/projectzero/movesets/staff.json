@@ -10,6 +10,10 @@
     "gauntlet_pommel",
     "light_3"
   ],
+  "mastery_moves": [
+    "mastery_1",
+    "mastery_2"
+  ],
   "heavy": "heavy",
   "charged_heavy": "charged_heavy",
   "running": "running",
@@ -214,6 +218,51 @@
       ],
       "cancel_from": 6,
       "gauntlet": true
+    },
+    "mastery_1": {
+      "pose": "SPEAR_WHEEL",
+      "windup": 6,
+      "active": 5,
+      "recovery": 9,
+      "shape": {
+        "type": "RING",
+        "inner": 0.0,
+        "reach_scale": 1.0,
+        "height": 1.65
+      },
+      "damage": 1.49,
+      "poise": 10.8,
+      "knockback": 0.64,
+      "stamina": 16.7,
+      "step": 0.3,
+      "turn_limit": 65.0,
+      "super_armor": false,
+      "next": [
+        "light_1"
+      ],
+      "cancel_from": 6
+    },
+    "mastery_2": {
+      "pose": "SPEAR_RAIN",
+      "windup": 7,
+      "active": 7,
+      "recovery": 10,
+      "shape": {
+        "type": "LINE",
+        "width": 1.0,
+        "height": 1.5
+      },
+      "damage": 1.77,
+      "poise": 13.5,
+      "knockback": 0.78,
+      "stamina": 19.6,
+      "step": 0.5,
+      "turn_limit": 65.0,
+      "super_armor": false,
+      "next": [
+        "light_1"
+      ],
+      "cancel_from": 7
     }
   }
 }

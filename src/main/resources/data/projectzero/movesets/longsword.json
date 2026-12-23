@@ -11,6 +11,10 @@
     "gauntlet_hook",
     "light_3"
   ],
+  "mastery_moves": [
+    "mastery_1",
+    "mastery_2"
+  ],
   "heavy": "heavy",
   "charged_heavy": "charged_heavy",
   "running": "running",
@@ -240,6 +244,53 @@
       ],
       "cancel_from": 5,
       "gauntlet": true
+    },
+    "mastery_1": {
+      "pose": "BLADE_WHEEL",
+      "windup": 8,
+      "active": 3,
+      "recovery": 11,
+      "shape": {
+        "type": "ARC",
+        "inner": 0.0,
+        "angle": 100.0,
+        "height": 1.6
+      },
+      "damage": 1.49,
+      "poise": 9.6,
+      "knockback": 0.51,
+      "stamina": 16.1,
+      "step": 0.4,
+      "turn_limit": 70.0,
+      "super_armor": false,
+      "next": [
+        "light_1"
+      ],
+      "cancel_from": 8
+    },
+    "mastery_2": {
+      "pose": "BLADE_CRESCENT_MOON",
+      "windup": 11,
+      "active": 5,
+      "recovery": 11,
+      "shape": {
+        "type": "RING",
+        "inner": 0.0,
+        "reach_scale": 1.0,
+        "height": 1.65
+      },
+      "damage": 1.77,
+      "poise": 12.0,
+      "knockback": 0.62,
+      "stamina": 18.9,
+      "step": 0.45,
+      "turn_limit": 70.0,
+      "super_armor": false,
+      "next": [
+        "light_1"
+      ],
+      "cancel_from": 8,
+      "leap": true
     }
   }
 }

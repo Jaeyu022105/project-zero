@@ -11,6 +11,10 @@
     "gauntlet_hook",
     "light_3"
   ],
+  "mastery_moves": [
+    "mastery_1",
+    "mastery_2"
+  ],
   "heavy": "heavy",
   "charged_heavy": "charged_heavy",
   "running": "running",
@@ -297,6 +301,52 @@
       ],
       "cancel_from": 5,
       "gauntlet": true
+    },
+    "mastery_1": {
+      "pose": "CHOP_UPROOT",
+      "windup": 11,
+      "active": 3,
+      "recovery": 16,
+      "shape": {
+        "type": "ARC",
+        "inner": 0.0,
+        "angle": 110.0,
+        "height": 1.6
+      },
+      "damage": 1.56,
+      "poise": 21.6,
+      "knockback": 1.03,
+      "stamina": 19.5,
+      "step": 0.4,
+      "turn_limit": 35.0,
+      "super_armor": true,
+      "next": [
+        "light_1"
+      ],
+      "cancel_from": 11
+    },
+    "mastery_2": {
+      "pose": "CHOP_AVALANCHE",
+      "windup": 13,
+      "active": 5,
+      "recovery": 18,
+      "shape": {
+        "type": "ARC",
+        "inner": 0.0,
+        "angle": 150.0,
+        "height": 1.6
+      },
+      "damage": 1.86,
+      "poise": 27.0,
+      "knockback": 1.26,
+      "stamina": 23.0,
+      "step": 0.45,
+      "turn_limit": 35.0,
+      "super_armor": true,
+      "next": [
+        "light_1"
+      ],
+      "cancel_from": 12
     }
   }
 }

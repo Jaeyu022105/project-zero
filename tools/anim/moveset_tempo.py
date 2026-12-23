@@ -18,7 +18,7 @@ DIR = Path("src/main/resources/data/projectzero/movesets")
 
 # Ticks for the first light attack (20 ticks = 1 s). Fast, light weapons first; the heavy two-handers last.
 TEMPO = {
-    "fist": 9, "gauntlet": 10, "improvised": 11, "dagger": 10, "rapier": 11, "wand": 12, "short_sword": 12,
+    "fist": 9, "gauntlet": 10, "improvised": 11, "dagger": 10, "twin_daggers": 10, "rapier": 11, "wand": 12, "short_sword": 12,
     "katana": 14, "curved_blade": 14, "longsword": 15, "whip": 15, "staff": 15, "tool": 15,
     "spear": 16, "axe": 18, "scythe": 21, "greatsword": 24, "great_axe": 26, "hammer": 26,
 }
@@ -37,7 +37,8 @@ def main():
         first = moves[d["light_chain"][0]]
         total = first["windup"] + first["active"] + first["recovery"]
         f = TEMPO[cls] / total
-        lights = set(d["light_chain"]) | set(d.get("gauntlet_chain", [])) | {d.get("running"), d.get("jumping")}
+        lights = set(d["light_chain"]) | set(d.get("gauntlet_chain", [])) | set(d.get("mastery_moves", []))
+        lights |= {d.get("running"), d.get("jumping")}
         for name, m in moves.items():
             if abs(f - 1.0) > 0.02:
                 w = max(1, round(m["windup"] * f))

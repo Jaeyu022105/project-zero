@@ -277,7 +277,7 @@ def leg(name, px):
     return up, low
 
 
-def build(blade_len):
+def build(blade_len, twin=False):
     root = Part("root")
     model = root.add(Part("model"))
     head = model.add(Part("head", (0, 0, 0)))
@@ -298,6 +298,11 @@ def build(blade_len):
     w.box("grip", -0.6, -0.6, -1.0, 1.2, 1.2, 5.0)
     w.box("grip", -2.0, -0.8, -1.8, 4.0, 1.6, 0.8)
     w.box("blade", -0.35, -1.6, -1.8 - blade_len, 0.7, 3.2, blade_len)
+    if twin:        # the second dagger (mastery_poses.py)
+        o = lal.add(Part("weapon_left", (0.0, 5.5, -1.0), (-0.20, 0.0, 0.0)))
+        o.box("grip", -0.6, -0.6, -1.0, 1.2, 1.2, 5.0)
+        o.box("grip", -2.0, -0.8, -1.8, 4.0, 1.6, 0.8)
+        o.box("blade", -0.35, -1.6, -1.8 - blade_len, 0.7, 3.2, blade_len)
     return root
 
 
@@ -336,6 +341,7 @@ def pose_dict(s, t, keys, anim):
         "right_leg_lower": {"rot": (kn, 0, 0)},
         "left_leg_lower": {"rot": (kn, 0, 0)},
         "weapon": {"rot": (-0.20 + s.get("wrist", 0.0) * w, 0.0, 0.0)},
+        "weapon_left": {"rot": (-0.20 + s.get("wrist", 0.0) * w, 0.0, 0.0)},
     }
     lean = math.radians(s["lean"] * LEAN_MUL * w)
     yaw = 0.0
@@ -389,8 +395,8 @@ def render_frame(root, tex, anim, keys, t, view):
                   bg=(46, 52, 62), ground=False)
 
 
-def sheet(anim, keys, out, blade_len, frames=(0.0, 0.2, 0.36, 0.46, 0.6, 0.85)):
-    root = build(blade_len)
+def sheet(anim, keys, out, blade_len, frames=(0.0, 0.2, 0.36, 0.46, 0.6, 0.85), twin=False):
+    root = build(blade_len, twin)
     tex = paint(root)
     rows = []
     for view in ((200, -12), (120, -12)):

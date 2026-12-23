@@ -21,9 +21,11 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import souls_poses as sp  # noqa: E402
 
 GIVE = 0.10
-SPINS = {"HEAVY_SPIN", "BLADE_SPIN_CUT", "DAGGER_SPIN", "MACE_PIVOT_SWEEP"}
+SPINS = {"HEAVY_SPIN", "BLADE_SPIN_CUT", "DAGGER_SPIN", "MACE_PIVOT_SWEEP", "TWIN_WHIRL", "TWIN_CYCLONE", "BOX_BACKFIST",
+         "DAGGER_SHADOWTURN", "BLADE_CRESCENT_MOON", "SPEAR_WHEEL", "CHOP_AVALANCHE"}
 BEATS = {**{n: (2, 3, 3) for n in SPINS}, "BLADE_CROSS_CUT": (1, 3, 4), "DAGGER_FLURRY": (1, 3, 4),
-         "RAPIER_DOUBLE": (1, 3, 3), "PLUNGE_ATTACK": (2, 2, 2), "KATANA_FLASH": (2, 2, 3)}
+         **{n: (1, 3, 3) for n in ("RAPIER_DOUBLE", "TWIN_FLURRY", "KATANA_SWALLOW", "RAPIER_TRIAD", "SPEAR_RAIN")},
+         "PLUNGE_ATTACK": (2, 2, 2), "KATANA_FLASH": (2, 2, 3)}
 BY_LENGTH = {1: (0, 0, 0), 2: (1, 1, 1), 3: (1, 1, 2), 4: (2, 2, 3), 5: (2, 2, 3)}
 
 

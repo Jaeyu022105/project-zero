@@ -50,7 +50,14 @@ public enum PlayerAnim {
     // weapon's combo, and hitting with an item that is no weapon (§26a). Appended: the ordinal goes over the network.
     BOX_CROSS(9), BOX_HOOK(10), BOX_UPPERCUT(12), BOX_CHARGE(40),
     GAUNTLET_CROSS(11), GAUNTLET_HOOK(13), GAUNTLET_POMMEL(14), GAUNTLET_SHOULDER(18),
-    ITEM_SWAT(11), ITEM_BACKSWAT(11), ITEM_BONK(17);
+    ITEM_SWAT(11), ITEM_BACKSWAT(11), ITEM_BONK(17),
+    // Double daggers, then the Adept and Master moves of each weapon family (§26a), poses from
+    // tools/anim/mastery_poses.py. Appended: the ordinal goes over the network. Keep attacks together up to HEAVY_METEOR.
+    TWIN_RIGHT(10), TWIN_LEFT(10), TWIN_SCISSOR(12), TWIN_FANG(12), TWIN_WHIRL(16), TWIN_DIVE(22), TWIN_RUSH(12),
+    TWIN_FLURRY(14), TWIN_CYCLONE(17),
+    BOX_BACKFIST(12), BOX_TWIN_PALM(14), DAGGER_RAKE(12), DAGGER_SHADOWTURN(15), BLADE_WHEEL(16), BLADE_CRESCENT_MOON(20),
+    KATANA_SWALLOW(17), KATANA_PASSING(21), RAPIER_TRIAD(14), RAPIER_FINAL_BOW(17), SPEAR_WHEEL(19), SPEAR_RAIN(24),
+    WHIP_SERPENT(17), WHIP_THUNDER(20), CHOP_UPROOT(21), CHOP_AVALANCHE(26), HEAVY_UPHEAVAL(29), HEAVY_METEOR(36);
 
     public final int ticks;
 
@@ -68,7 +75,13 @@ public enum PlayerAnim {
 
     /** A punch of the bare-handed chain, drawn with both fists in first person. */
     public boolean isBoxing() {
-        return this == WEAPON_FIST || this == BOX_CROSS || this == BOX_HOOK || this == BOX_UPPERCUT;
+        return this == WEAPON_FIST || this == BOX_CROSS || this == BOX_HOOK || this == BOX_UPPERCUT
+                || this == BOX_BACKFIST;
+    }
+
+    /** A double dagger move: the off hand has a blade of its own to draw, trail and wrist-cock. */
+    public boolean isTwin() {
+        return ordinal() >= TWIN_RIGHT.ordinal() && ordinal() <= TWIN_CYCLONE.ordinal();
     }
 
     /** A strike with the worn gauntlet, shoulder or pommel while a weapon is in the main hand: no blade ribbon. */

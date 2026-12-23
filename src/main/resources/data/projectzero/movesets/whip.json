@@ -4,6 +4,10 @@
     "light_2",
     "light_3"
   ],
+  "mastery_moves": [
+    "mastery_1",
+    "mastery_2"
+  ],
   "heavy": "heavy",
   "charged_heavy": "charged_heavy",
   "running": "running",
@@ -184,6 +188,51 @@
       "plunge": true,
       "next": [],
       "cancel_from": 12
+    },
+    "mastery_1": {
+      "pose": "WHIP_SERPENT",
+      "windup": 8,
+      "active": 3,
+      "recovery": 11,
+      "shape": {
+        "type": "ARC",
+        "inner": 0.0,
+        "angle": 130.0,
+        "height": 1.6
+      },
+      "damage": 1.46,
+      "poise": 7.8,
+      "knockback": 0.48,
+      "stamina": 15.5,
+      "step": 0.25,
+      "turn_limit": 70.0,
+      "super_armor": false,
+      "next": [
+        "light_1"
+      ],
+      "cancel_from": 8
+    },
+    "mastery_2": {
+      "pose": "WHIP_THUNDER",
+      "windup": 10,
+      "active": 3,
+      "recovery": 14,
+      "shape": {
+        "type": "LINE",
+        "width": 1.1,
+        "height": 1.5
+      },
+      "damage": 1.74,
+      "poise": 9.8,
+      "knockback": 0.59,
+      "stamina": 18.2,
+      "step": 0.4,
+      "turn_limit": 70.0,
+      "super_armor": false,
+      "next": [
+        "light_1"
+      ],
+      "cancel_from": 10
     }
   }
 }
