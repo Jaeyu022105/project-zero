@@ -37,7 +37,7 @@ import java.util.List;
  * picks it to survive the next job reroll. The server re-checks both (SkillProgressPacket).
  */
 public class SkillLoadoutScreen extends Screen {
-    private static final int W = 372, H = 224;
+    static final int W = 372, H = 224;
     private static final int PANEL = 0xE00A1220, PANEL_DEEP = 0xF0060C16, BORDER = 0xFF3FD0FF, BORDER_DIM = 0xFF1F5A78;
     private static final int GLOW = 0x553FD0FF, DIVIDER = 0x803FD0FF, LABEL = 0xFF7FE8FF, VALUE = 0xFFFFFFFF;
     private static final int MUTED = 0xFF8090A0, HIGHLIGHT = 0xFFFFD34D, MANA = 0xFF6F94FF;
@@ -59,6 +59,11 @@ public class SkillLoadoutScreen extends Screen {
         super(Component.translatable("screen.projectzero.skills"));
     }
 
+    /** Hangs the window in the air, or fills the screen when floating windows are off. */
+    public static void open() {
+        com.projectzero.client.menu.FloatingPanel.show(new SkillLoadoutScreen(), W, H);
+    }
+
     @Override
     protected void init() {
         scale = Math.min(1F, Math.min((width - 8F) / W, (height - 8F) / H));
@@ -76,6 +81,15 @@ public class SkillLoadoutScreen extends Screen {
 
     private static boolean in(double x, double y, int rx, int ry, int rw, int rh) {
         return x >= rx && x < rx + rw && y >= ry && y < ry + rh;
+    }
+
+    /** The upgrade button and the keep pin of a tile take clicks a little outside their frames: a crosshair is harder to place. */
+    private static boolean onUpgrade(double x, double y, int tileX, int tileY) {
+        return in(x, y, tileX + TILE_W - 13, tileY, 13, 15);
+    }
+
+    private static boolean onKeep(double x, double y, int tileX, int tileY) {
+        return in(x, y, tileX + TILE_W - 26, tileY, 13, 15);
     }
 
     private static List<ResourceLocation> activeLearned() {
@@ -96,6 +110,12 @@ public class SkillLoadoutScreen extends Screen {
     private static int presetY(int p) { return PY + p * PRESET_H; }
 
     // ------------------------------------------------------------------ rendering
+
+    /** Floating in the world, the window needs no dimmed and blurred background. */
+    @Override
+    public void renderBackground(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+        if (!com.projectzero.client.menu.FloatingPanel.painting()) super.renderBackground(g, mouseX, mouseY, partialTick);
+    }
 
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
@@ -157,7 +177,7 @@ public class SkillLoadoutScreen extends Screen {
             // Upgrade "+" (top right) and keep pin (left of it).
             int ux = tx + TILE_W - 12, uy = ty + 3;
             int up = upgradeState(id);
-            boolean upHover = hover && up != UP_MAX && in(mx, my, ux, uy, 9, 9);
+            boolean upHover = hover && up != UP_MAX && onUpgrade(mx, my, tx, ty);
             if (up != UP_MAX) {
                 int c = up == UP_READY ? (upHover ? VALUE : HIGHLIGHT) : BORDER_DIM;
                 g.fill(ux, uy, ux + 9, uy + 9, up == UP_READY ? (upHover ? 0x90FFD34D : 0x40FFD34D) : PANEL_DEEP);
@@ -167,7 +187,7 @@ public class SkillLoadoutScreen extends Screen {
             }
             int ks = keepState(id);
             int kx = tx + TILE_W - 23, ky = ty + 3;
-            boolean keepHover = hover && ks == SyncSkillsPacket.KEEP_PICKABLE && in(mx, my, kx, ky, 9, 9);
+            boolean keepHover = hover && ks == SyncSkillsPacket.KEEP_PICKABLE && onKeep(mx, my, tx, ty);
             if (ks != SyncSkillsPacket.KEEP_NONE) {
                 boolean picked = skills.chosenRerollKeeps().contains(id);
                 pin(g, kx, ky, ks == SyncSkillsPacket.KEEP_BANKED ? HIGHLIGHT : picked ? BORDER : (keepHover ? VALUE : BORDER_DIM),
@@ -187,6 +207,7 @@ public class SkillLoadoutScreen extends Screen {
         }
 
         // Presets.
+        int[] over = slotAt(mx, my);
         for (int p = 0; p < SkillRules.PRESETS; p++) {
             int y = presetY(p);
             boolean live = p == skills.activePreset();
@@ -200,7 +221,7 @@ public class SkillLoadoutScreen extends Screen {
             for (int s = 0; s < SkillRules.ACTIVE_SLOTS; s++) {
                 int sx = slotX(s), sy = y + 16;
                 ResourceLocation id = skills.slot(p, s);
-                boolean hover = in(mx, my, sx, sy, SLOT, SLOT);
+                boolean hover = over != null && over[0] == p && over[1] == s;
                 boolean source = dragging && p == fromPreset && s == fromSlot;
                 g.fill(sx, sy, sx + SLOT, sy + SLOT, 0xF0040810);
                 g.renderOutline(sx, sy, SLOT, SLOT, hover ? (held != null ? HIGHLIGHT : VALUE) : id != null ? BORDER : BORDER_DIM);
@@ -365,7 +386,8 @@ public class SkillLoadoutScreen extends Screen {
     private int[] slotAt(double mx, double my) {
         for (int p = 0; p < SkillRules.PRESETS; p++) {
             for (int s = 0; s < SkillRules.ACTIVE_SLOTS; s++) {
-                if (in(mx, my, slotX(s), presetY(p) + 16, SLOT, SLOT)) return new int[] {p, s};
+                int slack = held != null ? 4 : 0; // a skill being placed snaps to a slot it nearly hits
+                if (in(mx, my, slotX(s) - slack, presetY(p) + 16 - slack, SLOT + 2 * slack, SLOT + 2 * slack)) return new int[] {p, s};
             }
         }
         return null;
@@ -413,7 +435,7 @@ public class SkillLoadoutScreen extends Screen {
         ResourceLocation tile = tileAt(mx, my);
         if (tile != null) {
             int[] pos = tilePos(tile);
-            if (pos != null && upgradeState(tile) != UP_MAX && in(mx, my, pos[0] + TILE_W - 12, pos[1] + 3, 9, 9)) {
+            if (pos != null && upgradeState(tile) != UP_MAX && onUpgrade(mx, my, pos[0], pos[1])) {
                 if (upgradeState(tile) == UP_READY) {
                     ModNetwork.sendToServer(new SkillProgressPacket(SkillProgressPacket.UPGRADE, tile));
                     upgradeSound();
@@ -423,7 +445,7 @@ public class SkillLoadoutScreen extends Screen {
                 return true;
             }
             if (pos != null && keepState(tile) == SyncSkillsPacket.KEEP_PICKABLE
-                    && in(mx, my, pos[0] + TILE_W - 23, pos[1] + 3, 9, 9)) {
+                    && onKeep(mx, my, pos[0], pos[1])) {
                 ModNetwork.sendToServer(new SkillProgressPacket(SkillProgressPacket.TOGGLE_KEEP, tile));
                 click();
                 return true;
@@ -440,7 +462,7 @@ public class SkillLoadoutScreen extends Screen {
 
     @Override
     public boolean mouseDragged(double mouseX, double mouseY, int button, double dx, double dy) {
-        if (held != null && !dragging && Math.hypot(lx(mouseX) - pressX, ly(mouseY) - pressY) > 3) dragging = true;
+        if (held != null && !dragging && Math.hypot(lx(mouseX) - pressX, ly(mouseY) - pressY) > (com.projectzero.client.menu.FloatingPanel.hosts(this) ? 8 : 3)) dragging = true;
         return held != null || super.mouseDragged(mouseX, mouseY, button, dx, dy);
     }
 

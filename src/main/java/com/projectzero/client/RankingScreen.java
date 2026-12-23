@@ -17,7 +17,7 @@ import java.util.List;
  * highest gate rank cleared, and level, §23d).
  */
 public class RankingScreen extends Screen {
-    private static final int W = 312, H = 262;
+    static final int W = 312, H = 262;
     private static final int ROW_TOP = 76, ROW_H = 14;
 
     private static final int PANEL = 0xE00A1220;
@@ -54,7 +54,7 @@ public class RankingScreen extends Screen {
 
     @Override
     public void renderBackground(GuiGraphics g, int mx, int my, float pt) {
-        super.renderBackground(g, mx, my, pt);
+        if (!com.projectzero.client.menu.FloatingPanel.painting()) super.renderBackground(g, mx, my, pt);
         int x = (width - W) / 2, y = (height - H) / 2;
         g.fill(x - 3, y - 3, x + W + 3, y + H + 3, GLOW);
         com.projectzero.client.menu.PanelTransitions.note(g, x - 3, y - 3, W + 6, H + 6);

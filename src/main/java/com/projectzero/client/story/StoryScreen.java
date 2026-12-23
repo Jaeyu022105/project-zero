@@ -3,7 +3,6 @@ package com.projectzero.client.story;
 import com.projectzero.client.ModKeyBindings;
 import com.projectzero.network.SyncStoryPacket;
 import com.projectzero.story.StoryRules;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
@@ -21,8 +20,8 @@ import java.util.List;
  * <p>TODO(claude-art): polish story crest emblem, act header ornaments, and step state icons.
  */
 public class StoryScreen extends Screen {
-    private static final int W = 316;
-    private static final int H = 216;
+    public static final int W = 316;
+    public static final int H = 216;
 
     private static final int PANEL = 0xE00A1220;
     private static final int PANEL_DEEP = 0xF0060C16;
@@ -53,6 +52,12 @@ public class StoryScreen extends Screen {
         top = Math.round((height - H * scale) / 2F);
     }
 
+    /** Floating in the world, the window needs no dimmed and blurred background. */
+    @Override
+    public void renderBackground(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+        if (!com.projectzero.client.menu.FloatingPanel.painting()) super.renderBackground(g, mouseX, mouseY, partialTick);
+    }
+
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         super.render(g, mouseX, mouseY, partialTick);
@@ -72,6 +77,7 @@ public class StoryScreen extends Screen {
         int glowCol = weaver ? (0x55000000 | StoryRules.WEAVER_GLOW_RGB) : GLOW;
         int headerCol = weaver ? (0xFF000000 | StoryRules.WEAVER_LABEL_RGB) : LABEL;
 
+        com.projectzero.client.menu.PanelTransitions.note(g, -3, -3, W + 6, H + 6);
         g.fill(-2, -2, W + 2, H + 2, glowCol);
         g.fill(0, 0, W, H, PANEL);
         g.renderOutline(0, 0, W, H, borderCol);
@@ -233,6 +239,6 @@ public class StoryScreen extends Screen {
     }
 
     public static void open() {
-        Minecraft.getInstance().setScreen(new StoryScreen());
+        com.projectzero.client.menu.FloatingPanel.show(new StoryScreen(), W, H);
     }
 }

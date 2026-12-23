@@ -20,8 +20,8 @@ import java.util.List;
  * TODO(claude-art): polish guild directory frame ornamentation and NPC guild insignia icons.
  */
 public final class GuildDirectoryScreen extends Screen {
-    private static final int W = 380;
-    private static final int H = 232;
+    static final int W = 380;
+    static final int H = 232;
 
     private static final int PANEL = 0xE00A1220;
     private static final int PANEL_DEEP = 0xCC060C16;
@@ -52,13 +52,18 @@ public final class GuildDirectoryScreen extends Screen {
     }
 
     @Override
+    public void onClose() {
+        if (!com.projectzero.client.menu.FloatingPanel.close(this)) super.onClose();
+    }
+
+    @Override
     public boolean isPauseScreen() {
         return false;
     }
 
     @Override
     public void renderBackground(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-        super.renderBackground(g, mouseX, mouseY, partialTick);
+        if (!com.projectzero.client.menu.FloatingPanel.painting()) super.renderBackground(g, mouseX, mouseY, partialTick);
         int left = (width - W) / 2;
         int top = (height - H) / 2;
         g.fill(left - 2, top - 2, left + W + 2, top + H + 2, GLOW);
@@ -126,12 +131,14 @@ public final class GuildDirectoryScreen extends Screen {
                 int xCur = listX + 8;
                 g.drawString(font, tagStr, xCur, ry + 3, e.npcGuild() ? HIGHLIGHT : LABEL, false);
                 xCur += font.width(tagStr);
-                String namePart = e.name() + (e.npcGuild() ? " (NPC)" : "");
-                g.drawString(font, font.plainSubstrByWidth(namePart, 130), xCur, ry + 3, VALUE, false);
-
                 String meta = "Lv " + e.level() + " | " + e.members() + "m | Best " + e.highestGateRank()
                         + " | Min " + e.minRank() + " | " + e.recruiting().displayName();
-                g.drawString(font, font.plainSubstrByWidth(meta, 152), listX + listW - 64 - font.width(font.plainSubstrByWidth(meta, 152)), ry + 3, LABEL, false);
+                meta = font.plainSubstrByWidth(meta, 152);
+                int metaX = listX + listW - 64 - font.width(meta);
+                int nameRoom = metaX - 6 - xCur;
+                String namePart = e.name() + (e.npcGuild() && font.width(e.name() + " (NPC)") <= nameRoom ? " (NPC)" : "");
+                g.drawString(font, font.plainSubstrByWidth(namePart, nameRoom), xCur, ry + 3, VALUE, false);
+                g.drawString(font, meta, metaX, ry + 3, LABEL, false);
 
                 // Line 2: Master + Motto
                 String line2 = "Master: " + e.master() + (e.motto().isEmpty() ? "" : " — " + e.motto());

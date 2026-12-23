@@ -91,13 +91,64 @@ def widgets():
     save(Image.new('RGBA', (16, 16), DEEP + (110,)), GUI, 'tab_header_background')
 
 
+HORIZON, GATE = 487, (1152.5, 466.0, 174.0)     # in a 1600x900 plate
+
+
+def mend(sunset, night):
+    """The game's clouds cover the light round the gate above the horizon and leave a hard line across the sky.
+    Fades that line out and carries the ring of light all the way round. Takes and returns 1600x900 pictures."""
+    import numpy as np
+    s, n = (np.asarray(im.convert('RGB')).astype(np.float32) for im in (sunset, night))
+    h, w = s.shape[:2]
+    yy, xx = np.mgrid[0:h, 0:w]
+    cx, cy, r0 = GATE
+    r = np.hypot(xx - cx, yy - cy)
+    sky = (s[..., 0] > 1.45 * s[..., 2]) & (s[..., 0] > 95)      # both plates share one camera
+    rng = np.random.default_rng(3)
+    out = []
+    for im in (s, n):
+        im = im.copy()
+        clear = sky & (r > r0 * 1.5)
+        for c in range(3):
+            up = [im[HORIZON - 14:HORIZON - 4, x, c][clear[HORIZON - 14:HORIZON - 4, x]] for x in range(w)]
+            dn = [im[HORIZON + 4:HORIZON + 14, x, c][clear[HORIZON + 4:HORIZON + 14, x]] for x in range(w)]
+            ok = np.array([len(a) > 5 and len(b) > 5 for a, b in zip(up, dn)])
+            step = np.interp(np.arange(w), np.nonzero(ok)[0], [dn[x].mean() - up[x].mean() for x in np.nonzero(ok)[0]])
+            step = np.convolve(np.pad(step, 40, 'edge'), np.ones(81) / 81, 'valid')
+            d = (yy - HORIZON + .5) / 150.0
+            fall = np.clip(1 - np.abs(d), 0, 1) ** 2 * .5
+            im[..., c] += np.where(sky, np.where(d < 0, 1, -1) * fall * step[None, :], 0)
+        for y in range(HORIZON - 4, HORIZON + 5):      # the seam itself
+            k = (y - HORIZON + 5) / 10
+            line = sky[HORIZON - 5] & sky[HORIZON + 5]
+            im[y][line] = (im[HORIZON - 5] * (1 - k) + im[HORIZON + 5] * k)[line]
+        # the ring, measured where nothing hides it (lower left), then laid over the rest
+        ang = np.degrees(np.arctan2(yy - cy, xx - cx))
+        seen = (ang > 125) & (ang < 165)
+        far = im[seen & (r > r0 * 1.42) & (r < r0 * 1.5)].mean(0)
+        radii = np.arange(int(r0) - 4, int(r0 * 1.42))
+        glow = np.array([np.clip(im[seen & (np.abs(r - k) < 1)].mean(0) - far, 0, None) for k in radii])
+        add = np.stack([np.interp(r, radii, glow[:, c], left=0, right=0) for c in range(3)], -1)
+        around = np.stack([np.where(r < r0 * 1.42, np.minimum(im[..., c], far[c]), im[..., c]) for c in range(3)], -1)
+        rock = np.where(sky | (xx < cx + r0 * .6), 1.0, .55)[..., None]      # weaker on the islands in front
+        whole = np.where((r > r0 - 3)[..., None], np.maximum(im, around + add * rock), im)
+        # above the horizon scraps of cloud lie on the ring: right beside the gate it is drawn fresh
+        fresh = (np.clip((r0 * 1.3 - r) / (r0 * .16), 0, 1) * (r > r0 - 3) * np.clip((HORIZON + 10 - yy) / 40, 0, 1))[..., None]
+        im = whole * (1 - fresh) + (far + add) * fresh
+        im += rng.uniform(-.5, .5, im.shape)      # no bands in the long fades
+        out.append(Image.fromarray(np.clip(im + .5, 0, 255).astype(np.uint8)))
+    return out
+
+
 def plates(src):
     """Plates are shots of our own world taken in the real game (HUD off); logo.png comes from the logo tool."""
     blur = {'texture': {'blur': True, 'clamp': True}}
-    for n in ('sunset', 'night', 'day'):
-        im = Image.open(os.path.join(src, n + '.png')).convert('RGB').resize((1600, 900), Image.LANCZOS)
+    sunset, night, day = (Image.open(os.path.join(src, n + '.png')).convert('RGB').resize((1600, 900), Image.LANCZOS)
+                          for n in ('sunset', 'night', 'day'))
+    sunset, night = mend(sunset, night)
+    for n, im in (('sunset', sunset), ('night', night), ('day', day)):
         save(im, MENU, n, blur)
-    soft = Image.open(os.path.join(src, 'night.png')).convert('RGB').resize((320, 180), Image.BOX).filter(ImageFilter.GaussianBlur(3))
+    soft = night.resize((320, 180), Image.BOX).filter(ImageFilter.GaussianBlur(3))
     save(ImageEnhance.Brightness(soft).enhance(1.25), MENU, 'soft', blur)
     save(Image.open(os.path.join(src, 'logo.png')).convert('RGBA'), MENU, 'logo', blur)
 

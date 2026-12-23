@@ -1,6 +1,7 @@
 package com.projectzero.mobs.orc;
 
 import com.projectzero.combat.enemy.EnemyAttack;
+import com.projectzero.den.shade.Shades;
 import com.projectzero.combat.enemy.EnemyAttackPhase;
 import com.projectzero.equipment.AccessoryData;
 import com.projectzero.gates.GateRank;
@@ -104,7 +105,7 @@ public class OrcWarbossEntity extends AbstractOrcEntity implements LairLord {
 
         AABB box = this.getBoundingBox().inflate(OrcRules.WAR_CRY_RADIUS);
         for (LivingEntity ally : sLevel.getEntitiesOfClass(LivingEntity.class, box,
-                e -> e.isAlive() && (e instanceof AbstractOrcEntity || e instanceof WargEntity))) {
+                e -> e.isAlive() && (Shades.is(this) ? Shades.is(e) : !Shades.is(e) && (e instanceof AbstractOrcEntity || e instanceof WargEntity)))) {
             ally.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, OrcRules.WAR_CRY_BUFF_TICKS, 0));
             ally.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, OrcRules.WAR_CRY_BUFF_TICKS, 0));
         }
@@ -138,7 +139,7 @@ public class OrcWarbossEntity extends AbstractOrcEntity implements LairLord {
     @Override
     public void startSeenByPlayer(ServerPlayer player) {
         super.startSeenByPlayer(player);
-        if (!this.getPersistentData().getBoolean(com.projectzero.towers.TowerRules.TAG_TOWER_BOSS)) {
+        if (!Shades.is(this) && !this.getPersistentData().getBoolean(com.projectzero.towers.TowerRules.TAG_TOWER_BOSS)) {
             bossBar.addPlayer(player);
         }
     }
