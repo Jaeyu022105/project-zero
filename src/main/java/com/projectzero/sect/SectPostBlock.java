@@ -40,6 +40,7 @@ public class SectPostBlock extends BaseEntityBlock {
     public SectPostBlock() {
         super(BlockBehaviour.Properties.of()
                 .strength(3.0F, 6.0F)
+                .noLootTable()
                 .sound(SoundType.STONE)
                 .noOcclusion());
     }

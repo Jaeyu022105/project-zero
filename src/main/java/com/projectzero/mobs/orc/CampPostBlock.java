@@ -18,6 +18,7 @@ public class CampPostBlock extends Block {
         super(BlockBehaviour.Properties.of()
                 .mapColor(MapColor.WOOD)
                 .strength(2.5F, 6.0F)
+                .noLootTable()
                 .sound(SoundType.WOOD)
                 .pushReaction(PushReaction.BLOCK));
     }

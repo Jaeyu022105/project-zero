@@ -20,6 +20,7 @@ public final class ModWorldgen {
                     SurfaceRuleManager.RuleStage.AFTER_BEDROCK,
                     0,
                     ModSurfaceRules.vanillaTerrainRules());
+            com.projectzero.registry.ModFlammability.register();
             net.minecraft.world.level.block.ComposterBlock.COMPOSTABLES.put(
                     com.projectzero.registry.ModNature.CRYSTAL_MOSS.get(), 0.65F);
             net.minecraft.world.level.block.ComposterBlock.COMPOSTABLES.put(

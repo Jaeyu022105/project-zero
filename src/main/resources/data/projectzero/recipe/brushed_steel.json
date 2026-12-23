@@ -2,12 +2,16 @@
   "type": "minecraft:crafting_shaped",
   "category": "building",
   "pattern": [
-    "II",
-    "II"
+    " I ",
+    "ICI",
+    " I "
   ],
   "key": {
     "I": {
       "item": "minecraft:iron_ingot"
+    },
+    "C": {
+      "tag": "minecraft:coals"
     }
   },
   "result": {

@@ -135,7 +135,7 @@ public final class ModStreetscape {
     private static Roof roof(String name, MapColor color) {
         RegistryObject<Block> full = block(name, () -> new Block(tile(color)));
         String one = name.substring(0, name.length() - 1); // "..._tile"
-        return new Roof(full, block(one + "_stairs", () -> new StairBlock(Blocks.BRICKS.defaultBlockState(), tile(color))),
+        return new Roof(full, block(one + "_stairs", () -> new StairBlock(full.get().defaultBlockState(), tile(color))),
                 block(one + "_slab", () -> new SlabBlock(tile(color))));
     }
 

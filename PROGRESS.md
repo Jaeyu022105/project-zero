@@ -33,6 +33,7 @@ Last updated: **2026-12-23**
 - Awakening Stones and crystal formations, Awakening Shards, Shard Vessel charging, Reawakening vision, reroll that keeps 3 random skills.
 - Monster parts and monster crystals: player-kill drops from vanilla mobs, rank-scaled part rolls, rank-matched gate crystals, cooking recipes, original textures, sell values and tooltips (§18).
 - Companions foundation and screen: saved summon/pet roster, Spirit Hound leveling hook, Beastcaller-only SUMMONS screen, random companion stat growth, server-validated stat spending, Bond Crystal reset, and stored/displayed gear slots (§13).
+- **JEI support and block audit (§14, §17a):** JEI pages for every recipe and the three work stations; `/pz blocks audit` checks all 264 blocks and finds crafting recipes that shadow each other.
 - Backpacks (§12): Leather Satchel (9), Hunter's Pack (18), and Rank Pack (27), with recipes, original placeholder icons, a dedicated persistent equipment slot, item-owned container contents, B-key menu and server-side no-nesting/capacity rules.
 - Backpack screen fix: System-style player inventory and hotbar slots at the real menu positions, clear divider/label spacing, and a cyan hover treatment.
 - Worn backpacks: original 64×32 textures and distinct third-person satchel, bedroll pack and crystal-trimmed rank pack models; tracking clients sync the equipped pack, with step bounce, turn sway, landing settle and a quiet opening rustle.
@@ -207,7 +208,7 @@ In roughly this order (see `ROADMAP.md` for the full list):
 9. Later: land and apartments, builder schematics with holograms and worker NPCs (§16e), auctions, arenas, magic stores, civilization-locked NPCs, continents as dimensions with airports and planes, 5 mythical bosses per continent (§16g).
 10. Later, from the 2026-12-02 additions: magic combat (§19), Mirror Dungeons and sealed zones (§9), continent map data and travel routes (§11, §16g), continent progression gating (§16g), the continent-select world screen (§20), the raised dragon (§13), and the hidden realms behind the plane takeover (§16f, §16h).
 11. Minimap rework (§11): move it to the top left, raise its detail and readability with ideas from popular minimap mods, then show approaching hostile mobs within a Sense-scaled radius.
-12. JEI support once the items are finished (§14).
+12. The Synthesizer station (§16b), with its JEI page; proper windows for the Runeloom and Skill Workbench, which still work through held items and chat.
 13. Main story (§24): story quest framework, Act I ("The Weakest Hunter"), Act II ("The Hidden Test" & The Kneeling Court), Act III part 1 ("The Stillwater Draught" + Thornkeep tower), and Act III part 2 ("The Red Gate" + Drowned Colonnade + Ashen Hand rogue bounty) **[Built]**; next are Act III's job trial (`TODO(act3-next)`), the Swarm Isle, and the Daily Rite with the Monarch path.
 
 ## Plan log

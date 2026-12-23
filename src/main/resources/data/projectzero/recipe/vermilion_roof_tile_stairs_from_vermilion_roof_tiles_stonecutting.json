@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:stonecutting",
+  "ingredient": {
+    "item": "projectzero:vermilion_roof_tiles"
+  },
+  "result": {
+    "id": "projectzero:vermilion_roof_tile_stairs",
+    "count": 1
+  }
+}

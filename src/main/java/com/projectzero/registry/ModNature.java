@@ -152,13 +152,13 @@ public final class ModNature {
                     .mapColor(MapColor.SNOW).strength(1.5F).sound(SoundType.CALCITE)));
     public static final RegistryObject<Block> SALT_BRICK_SLAB = block("salt_brick_slab",
             () -> new SlabBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.BRICK_SLAB)
-                    .mapColor(MapColor.SNOW).sound(SoundType.CALCITE)));
+                    .mapColor(MapColor.SNOW).strength(1.5F).sound(SoundType.CALCITE)));
     public static final RegistryObject<Block> SALT_BRICK_STAIRS = block("salt_brick_stairs",
             () -> new StairBlock(SALT_BRICKS.get().defaultBlockState(), BlockBehaviour.Properties.ofFullCopy(Blocks.BRICK_STAIRS)
-                    .mapColor(MapColor.SNOW).sound(SoundType.CALCITE)));
+                    .mapColor(MapColor.SNOW).strength(1.5F).sound(SoundType.CALCITE)));
     public static final RegistryObject<Block> SALT_BRICK_WALL = block("salt_brick_wall",
             () -> new net.minecraft.world.level.block.WallBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.BRICK_WALL)
-                    .mapColor(MapColor.SNOW).sound(SoundType.CALCITE)));
+                    .mapColor(MapColor.SNOW).strength(1.5F).sound(SoundType.CALCITE)));
     public static final RegistryObject<Block> BRINE_REEDS = block("brine_reeds",
             () -> new com.projectzero.nature.BrineReedBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.TALL_SEAGRASS)
                     .mapColor(MapColor.PLANT).strength(0.1F).sound(SoundType.GRASS)));

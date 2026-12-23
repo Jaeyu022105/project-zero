@@ -2,8 +2,9 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "pattern": [
-    "SS",
-    "SS"
+    "SSS",
+    "SSS",
+    "SSS"
   ],
   "key": {
     "S": {
@@ -12,6 +13,6 @@
   },
   "result": {
     "id": "projectzero:silk_bale",
-    "count": 1
+    "count": 2
   }
 }

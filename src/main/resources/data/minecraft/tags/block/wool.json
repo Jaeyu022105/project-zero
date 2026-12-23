@@ -1,0 +1,12 @@
+{
+  "replace": false,
+  "values": [
+    "projectzero:silk_bale",
+    "projectzero:glow_silk",
+    "projectzero:red_awning",
+    "projectzero:green_awning",
+    "projectzero:blue_awning",
+    "projectzero:green_parasol",
+    "projectzero:ochre_parasol"
+  ]
+}

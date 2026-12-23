@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "W ",
+    "WW",
+    "SS"
+  ],
+  "key": {
+    "W": {
+      "item": "minecraft:cyan_wool"
+    },
+    "S": {
+      "item": "projectzero:brushed_steel"
+    }
+  },
+  "result": {
+    "id": "projectzero:train_seat",
+    "count": 2
+  }
+}

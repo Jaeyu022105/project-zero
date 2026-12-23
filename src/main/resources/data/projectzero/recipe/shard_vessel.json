@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "GSG",
+    "M M",
+    "GCG"
+  ],
+  "key": {
+    "G": {
+      "item": "minecraft:gold_ingot"
+    },
+    "S": {
+      "item": "projectzero:mana_crystal_shard"
+    },
+    "M": {
+      "item": "projectzero:mana_glass"
+    },
+    "C": {
+      "item": "projectzero:mana_crystal_block"
+    }
+  },
+  "result": {
+    "id": "projectzero:shard_vessel",
+    "count": 1
+  }
+}

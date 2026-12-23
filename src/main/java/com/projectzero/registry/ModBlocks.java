@@ -144,12 +144,12 @@ public final class ModBlocks {
     /** Wall-mounted Hunter Association bounty board panel with 4 notices; panels on one wall join up. */
     public static final RegistryObject<Block> BOUNTY_BOARD = BLOCKS.register("bounty_board",
             () -> new com.projectzero.association.board.BountyBoardBlock(BlockBehaviour.Properties.of()
-                    .mapColor(MapColor.WOOD).strength(2.5F).sound(SoundType.WOOD).noOcclusion()));
+                    .mapColor(MapColor.WOOD).strength(2.5F).noLootTable().sound(SoundType.WOOD).noOcclusion()));
 
     /** Wall-mounted Hunter Association ranking board, drawn three blocks wide and two tall. */
     public static final RegistryObject<Block> RANKING_BOARD = BLOCKS.register("ranking_board",
             () -> new com.projectzero.association.board.RankingBoardBlock(BlockBehaviour.Properties.of()
-                    .mapColor(MapColor.WOOD).strength(2.5F).sound(SoundType.WOOD).noOcclusion()));
+                    .mapColor(MapColor.WOOD).strength(2.5F).noLootTable().sound(SoundType.WOOD).noOcclusion()));
 
     /** Association area signs (BOUNTIES, RANKINGS, RECEPTION, QUESTS, APPRAISAL, LOUNGE), wall or hanging. */
     public static final RegistryObject<Block> ASSOCIATION_SIGN = BLOCKS.register("association_sign",

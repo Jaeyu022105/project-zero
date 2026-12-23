@@ -29,6 +29,7 @@ public class HydraCapstoneBlock extends Block {
         super(BlockBehaviour.Properties.of()
                 .mapColor(MapColor.DEEPSLATE)
                 .strength(-1.0F, 3600000.0F)
+                .noLootTable()
                 .sound(SoundType.DEEPSLATE_BRICKS));
     }
 
