@@ -62,6 +62,7 @@ public final class GuildDirectoryScreen extends Screen {
         int left = (width - W) / 2;
         int top = (height - H) / 2;
         g.fill(left - 2, top - 2, left + W + 2, top + H + 2, GLOW);
+        com.projectzero.client.menu.PanelTransitions.note(g, left - 3, top - 3, W + 6, H + 6);
         g.fill(left, top, left + W, top + H, PANEL);
         g.renderOutline(left, top, W, H, BORDER);
     }

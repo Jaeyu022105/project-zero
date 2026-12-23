@@ -7,6 +7,10 @@ public final class ClientConfig {
     private ClientConfig() {}
 
     public static final ForgeConfigSpec SPEC;
+    public static final ForgeConfigSpec.BooleanValue CUSTOM_MENUS;
+    public static final ForgeConfigSpec.BooleanValue PANEL_ANIMATIONS;
+    public static final ForgeConfigSpec.BooleanValue TITLE_BITE;
+    public static final ForgeConfigSpec.BooleanValue FLOATING_PANELS;
     public static final ForgeConfigSpec.BooleanValue SCREEN_SHAKE;
     public static final ForgeConfigSpec.BooleanValue HIT_FLASH;
     public static final ForgeConfigSpec.BooleanValue GORE;
@@ -81,6 +85,17 @@ public final class ClientConfig {
         LOCK_ON = b.comment("Souls-style target lock-on: the lock-on key (default Y) locks your view onto the enemy nearest",
                         "the crosshair and releases it on a second press. Off turns the feature off entirely.")
                 .define("lockOn", true);
+        b.pop();
+        b.push("menus");
+        CUSTOM_MENUS = b.comment("Our own title, loading, world list and world creation screens. Off brings back the vanilla ones.")
+                .define("customMenus", true);
+        PANEL_ANIMATIONS = b.comment("System windows unfold from a line of light and glitch into place. Off: they just appear (also stops the flicker).")
+                .define("panelAnimations", true);
+        TITLE_BITE = b.comment("Varghast bites the screen the first time you press Singleplayer after starting the game.")
+                .define("titleBite", true);
+        FLOATING_PANELS = b.comment("The Status window hangs in the air: it moves with you but does not turn with you, and the crosshair clicks it.",
+                        "Off: it opens as a normal screen.")
+                .define("floatingPanels", true);
         b.pop();
         b.push("ambience");
         FALLING_LEAVES = b.comment("Leaves drift down from trees (and some get pulled into open gates).")

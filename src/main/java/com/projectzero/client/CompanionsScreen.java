@@ -63,6 +63,7 @@ public final class CompanionsScreen extends Screen {
 
     private void drawPanel(GuiGraphics g, double mx, double my) {
         g.fill(-2, -2, W + 2, H + 2, GLOW);
+        com.projectzero.client.menu.PanelTransitions.note(g, -3, -3, W + 6, H + 6);
         g.fill(0, 0, W, H, PANEL);
         g.renderOutline(0, 0, W, H, BORDER);
         g.drawCenteredString(font, Component.translatable("screen.projectzero.companions.title"), W / 2, 9, LABEL);

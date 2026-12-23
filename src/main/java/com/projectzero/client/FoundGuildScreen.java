@@ -69,6 +69,7 @@ public class FoundGuildScreen extends Screen {
         int x = (width - W) / 2;
         int y = (height - H) / 2;
         g.fill(x - 3, y - 3, x + W + 3, y + H + 3, GLOW);
+        com.projectzero.client.menu.PanelTransitions.note(g, x - 3, y - 3, W + 6, H + 6);
         g.fill(x - 1, y - 1, x + W + 1, y + H + 1, BORDER);
         g.fill(x, y, x + W, y + H, PANEL);
         g.drawCenteredString(font, "GUILD REGISTRY", width / 2, y + 10, LABEL);
