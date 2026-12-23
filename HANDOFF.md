@@ -8340,3 +8340,18 @@ Owner 2026-12-22, with a shot of a Bracken Doe: "why are our horns always go tow
 
 **Remaining Recommendations**
 1. Owner playtest of the whip in first and third person.
+
+---
+
+### Session Log — 2026-12-23 (Claude: the moon matches the sun, §15c)
+
+**Context & Direction Check**
+- Owner: "we also remodeled the sun but not the moon". Read as: give the moon the same round, soft, glowing look.
+
+**Changes Made**
+- `tools/textures/moon.py` draws one globe and lights it eight times, into `assets/minecraft/textures/environment/moon_phases.png` (vanilla 4x2 layout, 384 px cells, smooth filtering through its `.mcmeta`). Seas, craters and the lit side are constants at the top of the script.
+- `SkyState.moonGlow` (phase, night, weather) feeds `MoonGlow` in `sky_volume.fsh`; `SkyAtmosphere` draws a simpler bloom when volumetric clouds are off.
+
+**Verification Executed**
+- `gradlew build` in the cloud. Real client on a flat test world: all eight phases, moonrise at dusk, behind broken cloud, rain, and with volumetric clouds off.
+- **Not checked:** the moon at night inside a red gate (it uses the same picture), shader packs.
