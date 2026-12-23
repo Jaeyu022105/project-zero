@@ -1,0 +1,33 @@
+{
+  "style": "arcane",
+  "core": "FFFFFF",
+  "edge": "6A8BFF",
+  "attacks": {
+    "arcane_lance": [
+      {
+        "at": "back",
+        "radius": 1.3
+      }
+    ],
+    "star_volley": [
+      {
+        "at": "fan",
+        "radius": 0.4,
+        "count": 5,
+        "dist": 1.6
+      }
+    ],
+    "sundering_ring": [
+      {
+        "at": "feet",
+        "radius": 3.0,
+        "wall": true
+      },
+      {
+        "at": "overhead",
+        "radius": 1.4,
+        "height": 0.8
+      }
+    ]
+  }
+}

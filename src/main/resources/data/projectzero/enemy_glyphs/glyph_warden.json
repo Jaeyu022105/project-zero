@@ -1,0 +1,20 @@
+{
+  "style": "geomancy",
+  "core": "FFF0C0",
+  "edge": "D89A3A",
+  "attacks": {
+    "glyph_sweep": [
+      {
+        "at": "front",
+        "radius": 1.6
+      }
+    ],
+    "rune_slam": [
+      {
+        "at": "feet",
+        "radius": 3.4,
+        "wall": true
+      }
+    ]
+  }
+}

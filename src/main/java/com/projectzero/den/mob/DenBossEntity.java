@@ -3,6 +3,7 @@ package com.projectzero.den.mob;
 import com.projectzero.combat.PoiseService;
 import com.projectzero.combat.enemy.EnemyAttack;
 import com.projectzero.combat.enemy.EnemyAttackPhase;
+import com.projectzero.combat.enemy.glyph.EnemyGlyphs;
 import com.projectzero.den.DenRules;
 import com.projectzero.gates.BossArenaLockService;
 import com.projectzero.gates.DungeonSavedData;
@@ -40,8 +41,10 @@ import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.monster.Monster;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.entity.PartEntity;
 import org.jetbrains.annotations.Nullable;
@@ -53,7 +56,7 @@ import java.util.function.Consumer;
 /**
  * What the rulers of the den gates share (DESIGN-DOCUMENT §9d): the five-phase attacks of {@link WaveHostile}, a
  * boss bar, a second phase at half health, the sealed arena that resets when it empties, extra hitboxes along a long
- * body, ground marks that go off after a warning, and helpers that count as gate monsters.
+ * body, ground marks that go off after a warning, shards from circles round the roof (§38), and helpers that count as gate monsters.
  */
 public abstract class DenBossEntity extends WaveHostile implements BossHitPart.Owner {
     private static final EntityDataAccessor<Integer> DATA_PHASE =
@@ -85,12 +88,18 @@ public abstract class DenBossEntity extends WaveHostile implements BossHitPart.O
         }
     }
 
+    /** One circle at the edge of the roof: when it opens, where it hangs, and where its shard goes (null follows the target). */
+    private record Shot(int when, Vec3 from, @Nullable Vec3 to, GlyphShardEntity.Kind kind, int stay) {}
+
     private final ServerBossEvent bossBar;
     private final List<Placed> placed = new ArrayList<>();
     private PartEntity<?>[] parts = new PartEntity<?>[0];
     private boolean partsSettled;
     private final List<Mark> marks = new ArrayList<>();
     private final List<Mob> helpers = new ArrayList<>();
+    /** Shards still to come out of the circles round the roof. */
+    private final List<Shot> shots = new ArrayList<>();
+    private int shotClock;
     private @Nullable Vec3 home;
 
     protected DenBossEntity(EntityType<? extends Monster> type, Level level, String key, int xp,
@@ -166,6 +175,7 @@ public abstract class DenBossEntity extends WaveHostile implements BossHitPart.O
         updateBar(sl);
         tickArena(sl);
         tickMarks(sl);
+        tickShots(sl);
         helpers.removeIf(m -> !m.isAlive() || m.isRemoved());
         if (bossPhase() == 1 && getHealth() <= getMaxHealth() * DenRules.PHASE_TWO_RATIO && isAlive()) beginPhaseTwo(sl);
         fightTick(sl);
@@ -213,7 +223,66 @@ public abstract class DenBossEntity extends WaveHostile implements BossHitPart.O
     /** Marks the ground; it goes off after {@code ticks}. */
     protected void mark(Vec3 at, double radius, int ticks, double damageMult, ParticleOptions look,
                         @Nullable Consumer<LivingEntity> onHit, @Nullable Consumer<Vec3> onBurst) {
-        marks.add(new Mark(onFloor(at), radius, Math.max(1, ticks), damageMult, look, onHit, onBurst));
+        Mark m = new Mark(onFloor(at), radius, Math.max(1, ticks), damageMult, look, onHit, onBurst);
+        marks.add(m);
+        EnemyGlyphs.Look circle = EnemyGlyphs.look(enemyMobKey());
+        if (circle != null && level() instanceof ServerLevel sl) EnemyGlyphs.onFloor(sl, circle, m.at, radius, m.total);
+    }
+
+    // ---------------------------------------------------------------- circles round the roof
+
+    /** A place at the edge of the roof, in front of the wall that lies in direction {@code angle} from the middle of the arena. */
+    protected Vec3 roofEdge(double angle) {
+        Vec3 mid = (home == null ? position() : home).add(0, 1.5, 0);
+        double high = clip(mid, new Vec3(0, 1, 0), DenRules.ROOF_HEIGHT + 1.4, DenRules.ROOF_HEIGHT + 1.4) - 1.4;
+        mid = mid.add(0, Math.max(3, high), 0);
+        Vec3 out = new Vec3(Math.cos(angle), 0, Math.sin(angle));
+        return mid.add(out.scale(Math.max(4, clip(mid, out, DenRules.ROOF_REACH, DenRules.ROOF_OPEN_AIR) - 1.3)));
+    }
+
+    private double clip(Vec3 from, Vec3 dir, double reach, double miss) {
+        var hit = level().clip(new ClipContext(from, from.add(dir.scale(reach)), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this));
+        return hit.getType() == HitResult.Type.MISS ? miss : hit.getLocation().distanceTo(from);
+    }
+
+    /** The middle of the arena at floor height. */
+    protected Vec3 arenaMiddle() { return home == null ? position() : home; }
+
+    /**
+     * Opens a circle at the roof's edge {@code when} ticks from now; its shard grows and flies.
+     *
+     * @param to   where it lands, or null to go for the target
+     * @param stay ticks it sticks in the floor
+     */
+    protected void shot(int when, double angle, @Nullable Vec3 to, GlyphShardEntity.Kind kind, int stay) {
+        if (shots.isEmpty()) shotClock = 0;
+        shots.add(new Shot(shotClock + when, roofEdge(angle), to == null ? null : onFloor(to), kind, stay));
+    }
+
+    protected boolean shooting() { return !shots.isEmpty(); }
+
+    private void tickShots(ServerLevel level) {
+        if (shots.isEmpty()) return;
+        EnemyGlyphs.Look look = EnemyGlyphs.look(enemyMobKey());
+        LivingEntity target = getTarget();
+        for (var it = shots.iterator(); it.hasNext(); ) {
+            Shot s = it.next();
+            if (s.when > shotClock) continue;
+            it.remove();
+            if (s.to == null && target == null) continue;
+            Vec3 to = s.to != null ? s.to : target.position(), d = to.subtract(s.from);
+            level.addFreshEntity(GlyphShardEntity.make(this, s.kind, s.from, s.to, s.to == null ? target : null, attackPower(DenRules.SHARD_DAMAGE), s.stay));
+            level.playSound(null, s.from.x, s.from.y, s.from.z, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.HOSTILE, 1.6F, 0.7F + random.nextFloat() * 0.5F);
+            if (look == null) continue;
+            EnemyGlyphs.portal(level, look, s.from, d.normalize(), 1.5, DenRules.SHARD_FORM_TICKS);
+            if (s.to != null) EnemyGlyphs.landing(level, look, to, 0.75, DenRules.SHARD_FORM_TICKS + (int) (d.length() / DenRules.SHARD_SPEED));
+        }
+        shotClock++;
+    }
+
+    /** Every shard of this boss that is stuck in the floor. */
+    protected List<GlyphShardEntity> stuckShards(ServerLevel level) {
+        return level.getEntitiesOfClass(GlyphShardEntity.class, getBoundingBox().inflate(40, 16, 40), s -> s.getOwner() == this && s.state() == GlyphShardEntity.STUCK);
     }
 
     /** The floor under (or just above) a point, so a mark is never hidden in the rock. */
@@ -232,7 +301,10 @@ public abstract class DenBossEntity extends WaveHostile implements BossHitPart.O
         for (var it = marks.iterator(); it.hasNext(); ) {
             Mark m = it.next();
             if (--m.left > 0) {
-                if (m.left % 2 == 0) {
+                // A caster's mark is a magic circle and only needs a few sparks; a beast's is all sparks.
+                if (EnemyGlyphs.look(enemyMobKey()) != null) {
+                    if (m.left % 5 == 0) level.sendParticles(m.look, m.at.x, m.at.y + 0.1, m.at.z, 2, m.radius * 0.5, 0.05, m.radius * 0.5, 0.01);
+                } else if (m.left % 2 == 0) {
                     int n = (int) Math.max(10, m.radius * 9);
                     double closing = m.radius * m.left / m.total;
                     for (int i = 0; i < n; i++) {
@@ -333,6 +405,7 @@ public abstract class DenBossEntity extends WaveHostile implements BossHitPart.O
         entityData.set(DATA_PHASE, 1);
         setTarget(null);
         marks.clear();
+        shots.clear();
         helpers.forEach(Entity::discard);
         helpers.clear();
         attackController.reset();
@@ -347,6 +420,7 @@ public abstract class DenBossEntity extends WaveHostile implements BossHitPart.O
     public void die(DamageSource source) {
         super.die(source);
         marks.clear();
+        shots.clear();
         bossBar.removeAllPlayers();
         if (level() instanceof ServerLevel sl) {
             var rec = dungeon(sl);

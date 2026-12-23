@@ -1,0 +1,20 @@
+{
+  "style": "hymn",
+  "core": "E8FBFF",
+  "edge": "5AB8D8",
+  "attacks": {
+    "chorister_hymn": [
+      {
+        "at": "back",
+        "radius": 1.4
+      },
+      {
+        "at": "overhead",
+        "radius": 1.5,
+        "height": 0.7,
+        "count": 3,
+        "dist": 0.45
+      }
+    ]
+  }
+}

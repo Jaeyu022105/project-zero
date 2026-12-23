@@ -661,6 +661,7 @@ public final class MoveRunner {
     private static void performActiveSweep(ServerPlayer player, State st, WeaponClass wc, MoveDef move) {
         double reach = WeaponClassRules.effectiveReach(player, wc);
         List<LivingEntity> targets = HitShapes.findTargets(player, move.shape(), reach, st.attackYaw);
+        HitShapes.breakThings(player, move.shape(), reach, st.attackYaw);
         if (targets.isEmpty()) return;
 
         HitJuice.Weight maxWeight = null;

@@ -7,6 +7,9 @@ import com.projectzero.registry.ModDataComponents;
 import com.projectzero.registry.ModEntities;
 import com.projectzero.registry.ModItems;
 import com.projectzero.registry.ModMenus;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.entity.LivingEntityRenderer;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.client.gui.screens.MenuScreens;
 import net.minecraft.client.renderer.entity.player.PlayerRenderer;
 import net.minecraft.client.renderer.item.ItemProperties;
@@ -113,6 +116,7 @@ public final class ClientModEvents {
         event.registerEntityRenderer(ModEntities.WEB_SNARE.get(), net.minecraft.client.renderer.entity.ThrownItemRenderer::new);
         event.registerEntityRenderer(com.projectzero.den.DenEntities.GLOB.get(), net.minecraft.client.renderer.entity.ThrownItemRenderer::new);
         event.registerEntityRenderer(com.projectzero.den.DenEntities.GHOST_TRAIN.get(), GhostTrainRenderer::new);
+        event.registerEntityRenderer(com.projectzero.den.DenEntities.GLYPH_SHARD.get(), com.projectzero.client.magic.glyph.GlyphShardRenderer::new);
         event.registerEntityRenderer(ModEntities.SCALEKIN_WARRIOR.get(), com.projectzero.client.mob.BeastRenderer.<com.projectzero.mobs.scalekin.ScalekinWarriorEntity, com.projectzero.client.mob.ScalekinWarriorModel>factory(
                 ctx -> new com.projectzero.client.mob.ScalekinWarriorModel(ctx.bakeLayer(com.projectzero.client.mob.ScalekinWarriorModel.LAYER)), "scalekin_warrior", 0.6F, 1.0F));
         event.registerEntityRenderer(ModEntities.SCALEKIN_SPITTER.get(), com.projectzero.client.mob.BeastRenderer.<com.projectzero.mobs.scalekin.ScalekinSpitterEntity, com.projectzero.client.mob.ScalekinSpitterModel>factory(
@@ -346,8 +350,17 @@ public final class ClientModEvents {
                 com.projectzero.client.mob.BriarholdModel::createBodyLayer);
     }
 
+    /** Monsters carry magic circles on their weapons (§38). */
+    private static <T extends net.minecraft.world.entity.LivingEntity, M extends net.minecraft.client.model.EntityModel<T>> void addGlyphLayer(LivingEntityRenderer<T, M> renderer) {
+        renderer.addLayer(new com.projectzero.client.magic.glyph.GlyphWeaponLayer<>(renderer));
+    }
+
     @SubscribeEvent
     public static void onAddLayers(EntityRenderersEvent.AddLayers event) {
+        for (EntityType<?> type : net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE) {
+            if (net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(type).getNamespace().equals(ProjectZero.MOD_ID)
+                    && Minecraft.getInstance().getEntityRenderDispatcher().renderers.get(type) instanceof LivingEntityRenderer<?, ?> renderer) addGlyphLayer(renderer);
+        }
         for (PlayerSkin.Model skin : event.getSkins()) {
             if (event.getPlayerSkin(skin) instanceof PlayerRenderer renderer) {
                 com.projectzero.client.anim.PlayerAnimEvents.install(renderer, event.getEntityModels(), skin == PlayerSkin.Model.SLIM);

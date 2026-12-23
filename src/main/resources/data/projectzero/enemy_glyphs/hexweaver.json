@@ -1,0 +1,18 @@
+{
+  "style": "web",
+  "core": "F0E0FF",
+  "edge": "A03BD8",
+  "attacks": {
+    "hex_bolt": [
+      {
+        "at": "front",
+        "radius": 1.1
+      },
+      {
+        "at": "overhead",
+        "radius": 1.5,
+        "height": 0.8
+      }
+    ]
+  }
+}

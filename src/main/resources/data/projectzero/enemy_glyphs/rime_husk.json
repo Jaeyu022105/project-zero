@@ -1,0 +1,16 @@
+{
+  "style": "frost",
+  "core": "FFFFFF",
+  "edge": "7AD0FF",
+  "attacks": {
+    "frost_breath": [
+      {
+        "at": "front",
+        "radius": 0.8,
+        "count": 2,
+        "dist": 0.6,
+        "hold": 8
+      }
+    ]
+  }
+}

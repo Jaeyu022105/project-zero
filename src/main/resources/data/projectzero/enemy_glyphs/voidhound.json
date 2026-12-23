@@ -1,0 +1,17 @@
+{
+  "style": "eclipse",
+  "core": "D8B8FF",
+  "edge": "6A2BD8",
+  "attacks": {
+    "blink_bite": [
+      {
+        "at": "feet",
+        "radius": 1.5
+      },
+      {
+        "at": "target",
+        "radius": 1.5
+      }
+    ]
+  }
+}

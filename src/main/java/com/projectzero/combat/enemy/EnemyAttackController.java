@@ -3,6 +3,7 @@ package com.projectzero.combat.enemy;
 import com.projectzero.ProjectZero;
 import com.projectzero.combat.ParryableAttack;
 import com.projectzero.combat.PoiseService;
+import com.projectzero.combat.enemy.glyph.EnemyGlyphs;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
@@ -109,6 +110,7 @@ public final class EnemyAttackController {
     /** Enters a non-combat transition state (e.g. boss phase 2 roar or channel) for {@code ticks} ticks. */
     public void startTransition(int ticks) {
         com.projectzero.magic.EnemyCasting.interrupted(mob);
+        EnemyGlyphs.interrupted(mob, owner, currentAttack, phase);
         ParryableAttack.clear(mob);
         EnemyAttackTokens.release(mob);
         currentAttack = null;
@@ -125,6 +127,7 @@ public final class EnemyAttackController {
     /** Stops the active attack and returns to IDLE while preserving attack cooldowns and history. */
     public void cancelCurrentAttack() {
         com.projectzero.magic.EnemyCasting.interrupted(mob);
+        EnemyGlyphs.interrupted(mob, owner, currentAttack, phase);
         ParryableAttack.clear(mob);
         EnemyAttackTokens.release(mob);
         currentAttack = null;
@@ -147,6 +150,7 @@ public final class EnemyAttackController {
     /** Resets all combat state back to idle (used when a dungeon boss resets). */
     public void reset() {
         com.projectzero.magic.EnemyCasting.interrupted(mob);
+        EnemyGlyphs.interrupted(mob, owner, currentAttack, phase);
         ParryableAttack.clear(mob);
         EnemyAttackTokens.release(mob);
         currentAttack = null;
@@ -362,6 +366,7 @@ public final class EnemyAttackController {
         sync();
         playPhaseSound(atk, nextPhase);
         com.projectzero.magic.EnemyCasting.onPhase(mob, atk, nextPhase);
+        EnemyGlyphs.onPhase(mob, owner, atk, nextPhase, phaseDuration);
         owner.onAttackPhaseStart(atk, nextPhase);
         EnemyAttackEvents.broadcastDebug(mob,
                 owner.debugLabel() + ": " + atk.id() + " " + nextPhase.name() + " " + phaseDuration + "t");
@@ -369,6 +374,7 @@ public final class EnemyAttackController {
 
     private void enterStagger() {
         com.projectzero.magic.EnemyCasting.interrupted(mob);
+        EnemyGlyphs.interrupted(mob, owner, currentAttack, phase);
         ParryableAttack.clear(mob);
         EnemyAttackTokens.release(mob);
         currentAttack = null;
@@ -383,6 +389,7 @@ public final class EnemyAttackController {
 
     private void enterIdle(long now) {
         com.projectzero.magic.EnemyCasting.interrupted(mob);
+        EnemyGlyphs.interrupted(mob, owner, currentAttack, phase);
         ParryableAttack.clear(mob);
         EnemyAttackTokens.release(mob);
         currentAttack = null;
