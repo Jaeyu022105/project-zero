@@ -27,6 +27,9 @@ import java.util.Optional;
  * DESIGN-DOCUMENT.md §16a, AGENTS.md worldgen rule).
  */
 public class FrontierTownStructure extends Structure {
+    /** A plan with fewer buildings than this is no town, and the site stays empty. */
+    public static final int MIN_LOTS = 20;
+
     public static final MapCodec<FrontierTownStructure> CODEC = simpleCodec(FrontierTownStructure::new);
 
     public FrontierTownStructure(StructureSettings settings) {
@@ -52,7 +55,7 @@ public class FrontierTownStructure extends Structure {
 
         long townSeed = continent.townSeed(ctx.seed()) ^ ((long) cp.x * 341873128712L) ^ ((long) cp.z * 132897987541L);
         SettlementPlan plan = SettlementPlanner.plan(sampler, x, z, townSeed, tier1);
-        if (plan.lots.size() < 20) {
+        if (plan.lots.size() < MIN_LOTS) {
             return Optional.empty();
         }
 

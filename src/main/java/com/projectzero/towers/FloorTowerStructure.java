@@ -35,8 +35,7 @@ public class FloorTowerStructure extends Structure {
         ChunkPos cp = ctx.chunkPos();
         int x = cp.getMiddleBlockX();
         int z = cp.getMiddleBlockZ();
-        int surfaceY = ctx.chunkGenerator().getFirstOccupiedHeight(
-                x, z, Heightmap.Types.WORLD_SURFACE_WG, ctx.heightAccessor(), ctx.randomState());
+        int surfaceY = com.projectzero.worldgen.GroundHeights.top(ctx.chunkGenerator(), x, z, Heightmap.Types.WORLD_SURFACE_WG, ctx.heightAccessor(), ctx.randomState());
         if (surfaceY < TowerRules.MIN_SURFACE_Y || surfaceY > TowerRules.MAX_SURFACE_Y) {
             return Optional.empty();
         }
@@ -45,8 +44,7 @@ public class FloorTowerStructure extends Structure {
         int maxY = surfaceY;
         int[][] offsets = {{16, 0}, {-16, 0}, {0, 16}, {0, -16}};
         for (int[] o : offsets) {
-            int sy = ctx.chunkGenerator().getFirstOccupiedHeight(
-                    x + o[0], z + o[1], Heightmap.Types.WORLD_SURFACE_WG, ctx.heightAccessor(), ctx.randomState());
+            int sy = com.projectzero.worldgen.GroundHeights.top(ctx.chunkGenerator(), x + o[0], z + o[1], Heightmap.Types.WORLD_SURFACE_WG, ctx.heightAccessor(), ctx.randomState());
             if (sy < TowerRules.MIN_SURFACE_Y - 6) return Optional.empty();
             minY = Math.min(minY, sy);
             maxY = Math.max(maxY, sy);
