@@ -35,6 +35,7 @@ from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).parent))
 from mobmodel import Part, pack, name_details, face_regions, java_layer, render, world_transforms, point  # noqa: E402
+import joints  # noqa: E402
 import anatomy as A  # noqa: E402
 from anatomy import kid, sb, lock  # noqa: E402
 
@@ -235,6 +236,73 @@ def goblin_body(v: str):
     return root, head, body, torso, arm, leg
 
 
+def carved_pole(tot: Part):
+    """Three grimacing faces up a wooden post, with horns, feathers and rags on top. The bearer's and the planted one."""
+    tot.box("wood", -1.3, -9.0, -0.6, 2.6, 14.0, 2.4)
+    A.bark(tot, "wood", 2.6, 14.0, 2.4, n=8, y=-9.0, seed=4, z=0.6)
+    for i, y in enumerate((-8.8, -5.4, -2.0)):                       # three carved faces, each a different grimace
+        tot.box("wood", -1.9, y, -1.1, 3.8, 2.6, 1.0)
+        tot.box("wood", -2.2, y - 0.3, -1.4, 4.4, 0.7, 1.4)
+        tot.box("wood", -0.35, y + 0.4, -1.7, 0.7, 1.1, 0.9)
+        tot.box("socket", -1.3, y + 1.7, -1.25, 2.6, 0.7 - i * 0.15, 0.4)
+        for s in (1, -1):
+            e_ = kid(tot, (s * 0.95, y + 0.9, -1.2), (0, 0, s * (0.35 - i * 0.35)))
+            e_.box("socket", -0.55, -0.35, -0.15, 1.1, 0.7, 0.4)
+            e_.box("paint", -0.35, -0.2, -0.3, 0.7, 0.4, 0.3)
+            for k in range(2):
+                A.fang(tot, "tooth", (s * (0.4 + k * 0.6), y + 1.7, -1.3), 0.5, 0.35)
+            q = kid(tot, (s * 1.9, y + 1.0, -0.4), (0, s * -0.4, s * -0.25))
+            sb(q, "wood", s, 0, -0.6, -0.3, 1.4, 1.2, 0.6)
+            sb(q, "paint", s, 0.3, -0.3, -0.42, 0.9, 0.5, 0.2)
+    for s in (1, -1):
+        A.horn(tot, s, "bone", (0.8, -9.0, 0.4), (0, 0, 1.2), ((1.8, 1.2, 0, 0), (1.7, 0.9, 0, -0.5), (1.6, 0.6, 0, -0.5)))
+    for i in range(5):
+        A.lock(tot, "feather", ((i - 2) * 0.6, -9.0, 0.8), (-0.35, 0, (i - 2) * 0.22), 0.8, 3.4 - abs(i - 2) * 0.4, 0.3, tip="paint", up=True)
+    for i, x in enumerate((-2.4, 2.4)):
+        A.drape(tot.add(Part(f"sway_totem_rag_{i}", (x, -9.0, 0.3), (0, 0, 0))), "paint", 1.4, 4.6, 2, rag=0.4, t=0.3)
+
+
+def war_totem() -> Part:
+    """The totem once it is planted: the bearer's pole, thicker, wedged in stones, a skin drum lashed to it and skulls hung off."""
+    root = Part("root")
+    pole = root.add(Part("pole", (0, 16.5, 0), (0, 0, 0)))
+    carved_pole(pole)
+    for y in (-7.0, -3.6, 0.6):                                            # rope lashings between the faces
+        pole.box("leather", -1.5, y + 1.0, -0.85, 3.0, 0.6, 2.9)
+        kid(pole, (1.0, y + 1.3, -0.9), (0, 0, 0.5)).box("leather", -0.4, -0.6, -0.3, 0.8, 1.2, 0.6)
+    pole.box("wood", -1.7, 1.4, -1.0, 3.4, 6.0, 3.2)
+    for i in range(7):                                                     # stones and wedges round the foot
+        a = i * math.tau / 7
+        q = kid(pole, (math.sin(a) * 2.7, 7.5, 0.6 + math.cos(a) * 2.7), (0, a + i * 0.4, 0))
+        A.rock(q, "stone", -1.3, -1.9 - (i % 3) * 0.4, -1.0, 2.6, 1.9 + (i % 3) * 0.4, 2.0, 0.2)
+    for i in range(4):
+        a = i * math.pi / 2 + 0.78
+        A.shard(pole, "wood", (math.sin(a) * 3.0, 6.6, 0.6 + math.cos(a) * 3.0), (0.5 * math.cos(a), 0, -0.5 * math.sin(a)), 0.7, 2.6)
+    drum = kid(pole, (0, 3.6, -1.3), (0.12, 0, 0))                         # war drum
+    for i in range(8):
+        a = i * math.pi / 4
+        q = kid(drum, (0, 0, 0), (0, 0, a))
+        q.box("wood", -0.95, -2.3, -1.6, 1.9, 0.6, 2.0)
+        q.box("bone", -0.85, -2.05, -1.8, 1.7, 1.2, 0.4)
+        q.box("bone", -0.18, -2.5, -1.4, 0.36, 0.4, 0.36)
+    drum.box("bone", -1.5, -1.5, -1.78, 3.0, 3.0, 0.4)
+    kid(drum, (0, 0, -1.85), (0, 0, 0.78)).box("paint", -0.9, -0.25, 0, 1.8, 0.5, 0.2)
+    kid(drum, (0, 0, -1.86), (0, 0, -0.78)).box("paint", -0.9, -0.25, 0, 1.8, 0.5, 0.2)
+    bar = kid(pole, (0, -9.2, 0.5), (0, 0, 0.04))                          # crossbar with skulls hanging from it
+    bar.box("wood", -5.0, -0.5, -0.5, 10.0, 1.0, 1.0)
+    for s in (1, -1):
+        bar.box("leather", s * 1.6 - 0.5, -0.65, -0.65, 1.0, 1.3, 1.3)
+        h = bar.add(Part(f"sway_skull_{'l' if s > 0 else 'r'}", (s * 4.2, 0.4, 0), (0, 0, 0)))
+        h.box("leather", -0.15, 0, -0.15, 0.3, 1.6, 0.3)
+        h.box("bone", -1.0, 1.5, -1.0, 2.0, 1.6, 2.0)
+        h.box("bone", -0.6, 3.0, -1.1, 1.2, 0.7, 1.2)
+        h.box("socket", -0.7, 2.1, -1.12, 0.5, 0.6, 0.3)
+        h.box("socket", 0.2, 2.1, -1.12, 0.5, 0.6, 0.3)
+        for i in range(3):
+            A.lock(h, "feather", ((i - 1) * 0.5, 3.2, 0.7), (0.15, 0, (i - 1) * -0.25), 0.6, 2.4, 0.3, tip="paint")
+    return root
+
+
 def goblin(v: str) -> Part:
     root, head, body, torso, arm, leg = goblin_body(v)
     rh = None
@@ -362,28 +430,7 @@ def goblin(v: str) -> Part:
             q.box("leather", -0.5, -0.3, -0.2, 1.0, 0.6, 5.0)
         A.belt(torso, "leather", "metal", 6.4, 5.6, 5.2, 1.0, pouch="leather")
         tot = torso.add(Part("back_totem", (0, 0.2, 2.9), (-0.12, 0, 0)))
-        tot.box("wood", -1.3, -9.0, -0.6, 2.6, 14.0, 2.4)
-        A.bark(tot, "wood", 2.6, 14.0, 2.4, n=8, y=-9.0, seed=4, z=0.6)
-        for i, y in enumerate((-8.8, -5.4, -2.0)):                       # three carved faces, each a different grimace
-            tot.box("wood", -1.9, y, -1.1, 3.8, 2.6, 1.0)
-            tot.box("wood", -2.2, y - 0.3, -1.4, 4.4, 0.7, 1.4)
-            tot.box("wood", -0.35, y + 0.4, -1.7, 0.7, 1.1, 0.9)
-            tot.box("socket", -1.3, y + 1.7, -1.25, 2.6, 0.7 - i * 0.15, 0.4)
-            for s in (1, -1):
-                e_ = kid(tot, (s * 0.95, y + 0.9, -1.2), (0, 0, s * (0.35 - i * 0.35)))
-                e_.box("socket", -0.55, -0.35, -0.15, 1.1, 0.7, 0.4)
-                e_.box("paint", -0.35, -0.2, -0.3, 0.7, 0.4, 0.3)
-                for k in range(2):
-                    A.fang(tot, "tooth", (s * (0.4 + k * 0.6), y + 1.7, -1.3), 0.5, 0.35)
-                q = kid(tot, (s * 1.9, y + 1.0, -0.4), (0, s * -0.4, s * -0.25))
-                sb(q, "wood", s, 0, -0.6, -0.3, 1.4, 1.2, 0.6)
-                sb(q, "paint", s, 0.3, -0.3, -0.42, 0.9, 0.5, 0.2)
-        for s in (1, -1):
-            A.horn(tot, s, "bone", (0.8, -9.0, 0.4), (0, 0, 1.2), ((1.8, 1.2, 0, 0), (1.7, 0.9, 0, -0.5), (1.6, 0.6, 0, -0.5)))
-        for i in range(5):
-            A.lock(tot, "feather", ((i - 2) * 0.6, -9.0, 0.8), (-0.35, 0, (i - 2) * 0.22), 0.8, 3.4 - abs(i - 2) * 0.4, 0.3, tip="paint", up=True)
-        for i, x in enumerate((-2.4, 2.4)):
-            A.drape(tot.add(Part(f"sway_totem_rag_{i}", (x, -9.0, 0.3), (0, 0, 0))), "paint", 1.4, 4.6, 2, rag=0.4, t=0.3)
+        carved_pole(tot)
         rh = Part("club", (0, 9.2, 0), (-0.3, 0, 0))
         rh.box("wood", -0.5, -0.5, -7.5, 1.0, 1.0, 9.0)
         for z in (-1.4, -0.4, 0.6):
@@ -1569,6 +1616,7 @@ BUILDS = {
     "brine_lancer": (brine_lancer, AUR_PAL, (128, 128), 10.4, True, False),
     "last_magistrate": (last_magistrate, AUR_PAL, (128, 128), 13.4, True, False),
     "gull_wraith": (gull_wraith, AUR_PAL, (64, 64), 6.0, True, True),
+    "goblin_war_totem": (war_totem, GOBLIN_PAL, (128, 64), 0.0, False, False),
 }
 
 
@@ -1730,10 +1778,8 @@ def extra_paths(root: Part):
 
     def rec(p: Part, path: str):
         for c in p.children:
-            if DETAIL.fullmatch(c.name):                              # detail pieces from anatomy.py are never looked up
-                continue
             cp = f"{path}/{c.name}" if path else c.name
-            if path:
+            if path and not DETAIL.fullmatch(c.name):                 # detail pieces from anatomy.py are never looked up
                 out.append(cp)
             rec(c, cp)
 
@@ -1763,7 +1809,7 @@ def write_java(results):
         "",
         "    /** One build: texture name, model layer, hand reach in px, extra part paths, glow skin, see-through. */",
         "    public record Build(String name, ModelLayerLocation layer, float handReach, String[] parts, boolean glow,",
-        "                        boolean translucent) {}",
+        "                        boolean translucent, String... joints) {}",
         "",
     ]
     for name, (root, tw, th, reach, glow, trans) in results.items():
@@ -1772,7 +1818,7 @@ def write_java(results):
         lines.append(f"    public static final Build {const} = new Build(\"{name}\",")
         lines.append(f"            new ModelLayerLocation(ProjectZero.id(\"kin_{name}\"), \"main\"), {reach}F,")
         lines.append(f"            new String[]{{{paths}}},")
-        lines.append(f"            {str(glow).lower()}, {str(trans).lower()});")
+        lines.append(f"            {str(glow).lower()}, {str(trans).lower()}{''.join(f', "{j}"' for j in root.joints)});")
         lines.append("")
     lines.append("    public static void register(EntityRenderersEvent.RegisterLayerDefinitions event) {")
     for name in results:
@@ -1820,6 +1866,7 @@ def main():
         name_details(root)
         if TARGET.get(name):
             reach = round(reach * fit(root, TARGET[name] * 16.0), 2)
+        root.joints = joints.rig(root)
         while True:
             try:
                 rows = pack(root, tw, th)

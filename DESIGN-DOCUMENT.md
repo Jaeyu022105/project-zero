@@ -1029,6 +1029,14 @@ Owner, 2026-12-19: our mod likes its scaling **big**, but **David and Goliath, n
 - The inventory keeps the drawn 16x16 icon where the item has one, so slots stay readable.
 - New items get a function in `tools/textures/items_3d.py`; weapons go in `blades_3d.py`, shields in `shields.py`, staffs in `monk_staffs.py`.
 
+### 17f. Every mob and boss in full detail (owner rule 2026-12-24)
+
+- **[Built]** The owner picked the most detailed of three wolves ("C always") and then said: "it shouldve been full detail for all mobs and bosses". The model to match is Varghast after his new face (§39a). It applies to every existing and future mob.
+- **What a body needs:** eyes that are seen from the front, in sockets, under brows; a stepped muzzle with lips, nostrils and rows of teeth, or a face with nose, mouth and cheekbones; overlapping fur, feathers, scales or plates in place of flat box sides; toes with claws, hooves or boots; hands with separate fingers; elbows, knees and hocks bent at rest; weapons, belts and cloth in several parts. Hitboxes and size stay as they are (§17d).
+- **[Built]** **Joints.** Limbs bend as they move: a leg folds while it is carried forward and its sole stays flat on the ground, insects and lizards lift and reach with their legs, elbows close in a wind-up and open in the blow, a stab comes up level. `tools/mobs/joints.py` finds the joints of a new body by itself.
+- **[Built]** **Loose parts and habits.** Coats, kilts, chains, keys, plumes, snakes and feelers sway with the walk and jolt with a blow. A mob left alone looks round, cocks its head, scrapes the ground, shakes itself, rolls its shoulders, looks its weapon over or yawns, each at its own time.
+- New mobs use the helpers in `tools/mobs/anatomy.py`. Check them with `tools/mobs/sheet.py` and then in the real client.
+
 ## 18. Monster materials and drops (owner direction 2026-11-27)
 
 - **No vanilla mobs (owner, 2026-11-29):** parts dropping from vanilla wolves, spiders and so on are placeholders until our own mobs exist; then the drop table moves to them.

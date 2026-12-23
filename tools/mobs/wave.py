@@ -29,6 +29,7 @@ import numpy as np
 from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).parent))
+import joints  # noqa: E402
 from mobmodel import Part, pack, java_layer, render, face_regions  # noqa: E402
 import anatomy as A  # noqa: E402
 from anatomy import kid, sb, lock  # noqa: E402
@@ -2670,15 +2671,15 @@ MOBS = [
 
 
 def paths(root: Part):
-    """Paths of the named parts. The detail parts from anatomy.py (d0, d1, ...) are never looked up, so they stay out."""
+    """Paths of the named parts. The detail parts from anatomy.py (d0, d1, ...) are never looked up, so they stay out, but
+    a named part under one of them (a knee) is listed."""
     out = []
 
     def rec(p, prefix):
         for c in p.children:
-            if DETAIL.fullmatch(c.name):
-                continue
             path = prefix + c.name
-            out.append(path)
+            if not DETAIL.fullmatch(c.name):
+                out.append(path)
             rec(c, path + "/")
 
     rec(root, "")
@@ -2718,6 +2719,9 @@ def write_java(entries):
             methods.append(f"    public static LayerDefinition {mid}() {{\n        return WaveMeshes{g}.{mid}();\n    }}\n")
             ps = ", ".join(f'"{p}"' for p in paths(root))
             names.append(f'        PATHS.put("{mid}", new String[]{{{ps}}});')
+            if root.joints:
+                js = ", ".join(f'"{j}"' for j in root.joints)
+                names.append(f'        JOINTS.put("{mid}", new String[]{{{js}}});')
         (JAVA.parent / f"WaveMeshes{g}.java").write_text(f"""package com.projectzero.client.wave;
 
 {IMPORTS}
@@ -2744,6 +2748,8 @@ public final class WaveLayers {{
 
     /** Part paths ("body/head/jaw") per mob id. */
     public static final Map<String, String[]> PATHS = new HashMap<>();
+    /** Limbs that bend, per mob id: "leg_l:knee,ankle"; "leg_ml~:..." for a leg that reaches out sideways. */
+    public static final Map<String, String[]> JOINTS = new HashMap<>();
 
     static {{
 {chr(10).join(names)}
@@ -2788,6 +2794,7 @@ def main():
     entries = []
     for i, (mid, build, (tw, th), rift, scale, cy) in enumerate(MOBS):
         root = build()
+        root.joints = joints.rig(root)
         while True:   # grow the texture until every box's UVs fit
             try:
                 used = pack(root, tw, th)

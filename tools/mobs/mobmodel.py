@@ -58,7 +58,7 @@ def uv_size(b: Box):
 
 def name_details(root: Part):
     """Names the detail parts that anatomy.py left unnamed ("?"): d0, d1, ... The animators never look those up."""
-    n = 0
+    n = 1 + max((int(p.name[1:]) for p in root.walk() if p.name[:1] == "d" and p.name[1:].isdigit()), default=-1)
     for p in root.walk():
         if p.name == "?":
             p.name, n = f"d{n}", n + 1

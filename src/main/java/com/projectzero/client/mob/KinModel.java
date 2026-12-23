@@ -1,6 +1,7 @@
 package com.projectzero.client.mob;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.projectzero.client.wave.WaveJoints;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
@@ -52,14 +53,16 @@ public class KinModel<T extends Mob> extends HumanoidModel<T> {
     private final List<ModelPart> ears = new ArrayList<>();
     private final List<ModelPart> wisps = new ArrayList<>();
     private final List<ModelPart> spins = new ArrayList<>();
+    private final WaveJoints joints;
     private final float handReach;
     private final Poser<T> poser;
 
     /**
      * @param handReach pixels from the shoulder pivot to the grip (vanilla is 10), so held items sit in the hand
      * @param parts     every extra part path below the six bones, as {@code bone/child/grandchild}
+     * @param bends     knees, elbows and so on, as {@link WaveJoints} reads them
      */
-    public KinModel(ModelPart root, float handReach, String[] parts, Poser<T> poser) {
+    public KinModel(ModelPart root, float handReach, String[] parts, String[] bends, Poser<T> poser) {
         super(root);
         this.bones = new ModelPart[]{head, body, rightArm, leftArm, rightLeg, leftLeg};
         this.rest = new PartPose[bones.length];
@@ -76,6 +79,12 @@ public class KinModel<T extends Mob> extends HumanoidModel<T> {
             else if (name.startsWith("wisp_")) wisps.add(p);
             else if (name.startsWith("spin_")) spins.add(p);
         }
+        Map<String, ModelPart> limbs = new HashMap<>(named);
+        limbs.put("right_arm", rightArm);
+        limbs.put("left_arm", leftArm);
+        limbs.put("right_leg", rightLeg);
+        limbs.put("left_leg", leftLeg);
+        this.joints = new WaveJoints(bends, limbs);
     }
 
     /** An extra part by its own name, or null if this build has none. */
@@ -113,7 +122,23 @@ public class KinModel<T extends Mob> extends HumanoidModel<T> {
                 bones[i].yRot += extra;
             }
         }
+        bend(entity, limbSwing * 0.6662F, Math.min(1F, limbSwingAmount), ageInTicks);
         animateExtras(entity, limbSwing, limbSwingAmount, ageInTicks);
+    }
+
+    /** Knees fold as a leg comes forward and soles stay flat; an elbow closes when its arm is drawn up for a blow. */
+    private void bend(T entity, float w, float amount, float age) {
+        for (WaveJoints.Limb limb : joints.all()) limb.rest();
+        boolean ground = entity.onGround();
+        joints.legs(w, 0F, ground ? amount : 0F, ground ? 0F : 0.45F, ground);
+        WaveJoints.Limb right = joints.limb("right_arm"), left = joints.limb("left_arm");
+        if (right != null) right.close(elbow(rightArm.xRot, Math.max(0F, -Mth.cos(w)) * amount * 0.12F, age));
+        if (left != null && entity.getOffhandItem().isEmpty()) left.close(elbow(leftArm.xRot, Math.max(0F, Mth.cos(w)) * amount * 0.4F, age + 9F));
+    }
+
+    private static float elbow(float shoulder, float walk, float age) {
+        float up = Mth.clamp((-shoulder - 1.2F) / 1.3F, 0F, 1F);
+        return walk + Mth.sin(age * 0.08F) * 0.025F + up * up * (3F - 2F * up) * 0.75F;
     }
 
     private void animateExtras(T entity, float limbSwing, float amount, float age) {
