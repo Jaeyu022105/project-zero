@@ -10,7 +10,7 @@ spine or fuller down the middle, a diamond tip (a square turned 45 degrees), the
 Like the monk staffs, nothing fills the whole block.
 
 Writes, under src/main/resources/assets:
-  projectzero/textures/item/blades/<name>.png   16x16 parts sheet (4x4 swatches)
+  projectzero/textures/item/blades/<name>.png   32x32 parts sheet (8x8 material swatches, item_kit.py)
   minecraft/models/item/<vanilla sword>.json    3D model replacing vanilla's flat sword
   projectzero/models/item/wyvern_bone_*.json    3D model for the wyvern bone weapons
 
@@ -25,6 +25,9 @@ import random
 import sys
 
 from PIL import Image
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from item_kit import _swatch  # noqa: E402
 
 ASSETS = os.path.join("src", "main", "resources", "assets")
 TEX = os.path.join(ASSETS, "projectzero", "textures", "item", "blades")
@@ -98,7 +101,27 @@ PALETTES = {
                      d=0x6A4A8E, d2=0x3E2C58, e=0x4A3E42, e2=0xE8A83A, f=0xB884FF, f2=0x54444A),
 }
 
-GRAIN = {"wooden_sword": {"a", "a2", "b", "c", "d"}, "stone_sword": {"a", "a2", "b", "d", "f"}}
+# What each swatch is made of (item_kit.py draws the materials). Metal is the default for a, b, d, e, f and g; c is
+# leather and c2 a cord wrap. Metal stays smooth (owner 2026-12-14), with only a soft sheen.
+_SHAFT = dict(a="wood", a2="wood")
+MATERIALS = {
+    "wooden_sword": dict(a="wood", a2="wood", b="wood", b2="wood", d="wood", d2="wood", e="wood", e2="cloth"),
+    "stone_sword": dict(a="stone", a2="stone", b="stone", b2="stone", d="wood", d2="wood", e="stone", e2="leaf", f="stone"),
+    "wyvern_bone_greatsword": dict(a="bone", a2="bone", b="bone", b2="bone", d="bone", d2="bone", e="bone", e2="glow", f="bone", f2="flesh", g="skin", g2="glow"),
+    "wyvern_bone_spear": dict(_SHAFT, b="bone", b2="bone", d="scale", d2="scale", e="bone", e2="glow", f="bone", f2="wrap"),
+    "diamond_sword": dict(b="gem", b2="gem", e="gem", f="gem"),
+    "golden_sword": dict(f="gem", f2="gem", e2="gem"),
+    "netherite_sword": dict(f="glow", f2="glow", e2="glow"),
+    "iron_spear": dict(_SHAFT, e2="fur"), "iron_great_axe": dict(_SHAFT, e2="cloth"), "iron_scythe": dict(_SHAFT, c="wood"), "iron_warhammer": _SHAFT,
+    "gnawtooth": dict(a="gem", a2="gem", b="glow", b2="gem", d="bone", d2="bone", e="gem", e2="gem", f="bone"),
+    "tuskbreaker": dict(_SHAFT, b="stone", b2="stone", d="bone", d2="bone", e="leaf", e2="leaf", f="bone", f2="glow"),
+    "lineholder": dict(_SHAFT, b="worn", b2="metal", c="cloth", d="worn", d2="worn"),
+    "oathkeeper": dict(e2="glow", f="glow", f2="glow"),
+    "rimefang": dict(a="gem", a2="gem", b="gem", b2="gem", d="gem", d2="gem", e="gem", e2="gem", f="gem"),
+    "ravagers_cleaver": dict(_SHAFT, b="worn", b2="worn", d="worn", d2="worn", e="bone", e2="bone", f="worn", f2="skin"),
+    "mirereap": dict(_SHAFT, b="bone", b2="bone", d="leaf", d2="leaf", e="leaf", e2="glow", f="leaf", f2="glow"),
+    "duskveil": dict(b="glow", d="cloth", d2="cloth", e="wood", e2="glow", f="gem", f2="wood"),
+}
 
 
 def rgb(v):
@@ -110,39 +133,36 @@ def shade(c, k):
 
 
 def sheet(name):
-    pal = PALETTES[name]
-    img = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+    """The weapon's 32x32 sheet: sixteen 8x8 material swatches."""
+    img = Image.new("RGBA", (32, 32), (0, 0, 0, 0))
     px = img.load()
     rnd = random.Random(sum(map(ord, name)) * 7)
-    grain = GRAIN.get(name, set())
+    mats = MATERIALS.get(name, {})
     for slot, (cx, cy) in SLOTS.items():
-        if slot not in pal:
-            continue
-        base = rgb(pal[slot])
-        streak = [rnd.uniform(-0.09, 0.09) for _ in range(4)]
-        for y in range(4):
-            for x in range(4):
-                k = 1.0 + (rnd.uniform(-0.04, 0.04) if slot in grain or slot.startswith("c") else 0.0)
-                if slot in grain:
-                    k += streak[x] + rnd.uniform(-0.05, 0.05)
-                elif slot in ("a", "b", "b2"):   # metal: a soft vertical sheen
-                    k += (0.06, 0.03, 0.0, -0.03)[x]
-                if slot == "c2":                 # wrap: diagonal cord bands
-                    k += 0.12 if (x + y) % 2 == 0 else -0.10
-                if slot in grain or slot in ("c", "c2"):   # only wood and leather show bands; metal stays smooth
-                    if y == 0:
-                        k += 0.06
-                    if y == 3:
-                        k -= 0.08
-                px[cx * 4 + x, cy * 4 + y] = shade(base, k) + (255,)
+        if slot in PALETTES[name]:
+            mat = mats.get(slot, {"c": "skin", "c2": "wrap"}.get(slot, "metal"))
+            if name == "iron_katana" and slot in "c2":
+                mat = "cloth"               # the dyeable wrap and the ray-skin under it
+            _swatch(px, cx * 8, cy * 8, PALETTES[name][slot], "steel" if mat == "metal" else mat, rnd)
     return img
+
+
+def _span(a, b):
+    """Part of a swatch for a face from a to b: two texels per model pixel, carried on from cube to cube."""
+    n = max(1.0, min(8.0, abs(b - a) * 2))
+    s = min((min(a, b) * 2) % 8, 8 - n)
+    return s / 2, (s + n) / 2
 
 
 def box(frm, to, part, rot=None, glow=False, tint=None):
     cx, cy = SLOTS[part]
-    uv = [cx * 4, cy * 4, cx * 4 + 4, cy * 4 + 4]
-    e = {"from": [round(v, 3) for v in frm], "to": [round(v, 3) for v in to],
-         "faces": {f: {"uv": uv, "texture": "#parts"} for f in ("north", "south", "east", "west", "up", "down")}}
+    x, y, z = [(min(frm[i], to[i]), max(frm[i], to[i])) for i in range(3)]
+    neg = lambda r: (-r[1], -r[0])
+    faces = {"north": (neg(x), neg(y)), "south": (x, neg(y)), "east": (neg(z), neg(y)), "west": (z, neg(y)), "up": (x, z), "down": (x, neg(z))}
+    e = {"from": [round(v, 3) for v in frm], "to": [round(v, 3) for v in to], "faces": {}}
+    for f, (u, v) in faces.items():
+        (u0, u1), (v0, v1) = _span(*u), _span(*v)
+        e["faces"][f] = {"uv": [round(q, 3) for q in (cx * 4 + u0, cy * 4 + v0, cx * 4 + u1, cy * 4 + v1)], "texture": "#parts"}
     if rot:
         axis, angle, origin = rot
         e["rotation"] = {"angle": angle, "axis": axis, "origin": [round(v, 3) for v in origin]}
@@ -195,24 +215,39 @@ def blade(y0, length, width, core, edge, spine, tip, thick=0.5, taper=0.45, tip_
 
 def grip(y0, y1, hw, base, wrap, bands=None):
     out = [cbox(8, y0, y1, hw, hw, base)]
-    n = bands or max(2, int((y1 - y0) / 1.6))
+    n = max(bands or 2, int((y1 - y0) / 0.62))   # a close wrap, so the grip reads as wound cord
     h = (y1 - y0) / n
     for i in range(n):
         if i % 2 == 0:
-            out.append(cbox(8, y0 + i * h, y0 + i * h + h * 0.6, hw + 0.15, hw + 0.15, wrap))
+            out.append(cbox(8, y0 + i * h, y0 + i * h + h * 0.6, hw + 0.13, hw + 0.13, wrap))
     return out
 
 
 # ---------------------------------------------------------------- designs
 
 def wooden_sword():
-    """A carved practice blade: thick, blunt-tipped, a twine grip and a red-painted pommel knot."""
-    out = [cbox(8, 9.5, 23.5, 1.35, 0.7, "a"), cbox(8, 10, 23.5, 0.5, 0.82, "a2")]
-    out += [box((6.4, 9.5, 7.45), (6.9, 23, 8.55), "b"), box((9.1, 9.5, 7.45), (9.6, 23, 8.55), "b")]
-    out += [cbox(8, 23.5, 25.3, 1.05, 0.62, "b2"), cbox(8, 25.3, 26.3, 0.6, 0.5, "b2")]   # rounded blunt tip
-    out += [cbox(8, 8.4, 9.6, 3.0, 1.0, "d"), cbox(8, 8.2, 8.6, 3.1, 1.05, "d2")]          # plain block guard
-    out += grip(3.6, 8.4, 0.7, "c", "c2")
-    out += [cbox(8, 2.2, 3.6, 1.05, 1.05, "e"), cbox(8, 1.8, 2.3, 0.5, 0.5, "e2")]
+    """A carved practice blade: two split boards pegged to a core, nicks along the edges, twine lashings, a plain
+    guard bound on with cord and a red-painted pommel knot."""
+    out = [cbox(8, 9.5, 24.4, 0.95, 0.72, "a"), cbox(8, 10, 23.6, 0.35, 0.86, "a2")]
+    for i in range(7):                                                     # edge boards, each a little different
+        y = 9.6 + i * 2.05
+        for side in (-1, 1):
+            w = 0.75 - (0.28 if (i * 3 + side) % 4 == 0 else 0.0) - (0.2 if i == 6 else 0)
+            x0 = 8 + side * 0.9
+            out.append(box((min(x0, x0 + side * w), y, 7.52), (max(x0, x0 + side * w), y + 1.98, 8.48), "b" if (i + side) % 3 else "a"))
+    for y in (12.6, 20.4):                                                 # twine lashing
+        for k in range(3):
+            out.append(cbox(8, y + k * 0.5, y + 0.36 + k * 0.5, 1.72, 0.85, "c2"))
+    for y in (15.4, 18.2):                                                 # pegs
+        out.append(box((7.65, y, 7.0), (8.35, y + 0.7, 9.0), "d2", ("z", 45, (8, y + 0.35, 8))))
+    out += [cbox(8, 24.0, 25.2, 1.05, 0.6, "b2"), cbox(8, 25.2, 26.0, 0.7, 0.5, "b2"), cbox(8, 26.0, 26.5, 0.35, 0.4, "b2")]
+    out += [cbox(8, 8.3, 9.6, 3.0, 0.9, "d"), cbox(8, 8.55, 9.35, 3.35, 0.7, "d2")]
+    for a in (22.5, -22.5):
+        out.append(box((7.55, 7.7, 6.95), (8.45, 10.3, 9.05), "c2", ("z", a, (8, 9, 8))))
+    out += grip(3.6, 8.3, 0.62, "c", "c2", bands=10)
+    out += [cbox(8, 2.2, 3.6, 1.0, 1.0, "e"), cbox(8, 2.5, 3.3, 1.2, 0.7, "e"), cbox(8, 2.5, 3.3, 0.7, 1.2, "e"), cbox(8, 1.7, 2.3, 0.5, 0.5, "e2")]
+    for x, l in ((7.7, 1.4), (8.3, 2.0)):
+        out.append(cbox(x, 1.9 - l, 1.9, 0.16, 0.16, "e2"))
     return out
 
 
@@ -269,8 +304,8 @@ def diamond_sword():
     crystal shards break out of the guard, and a crystal caps the pommel."""
     out = blade(10.2, 20.0, 3.4, "a", "b", "a2", "b2", thick=0.5)
     for y, side in ((13.0, -1), (16.5, 1), (20.0, -1)):     # facets: small crystals along the edges
-        out.append(box((8 + side * 1.9 - 0.45, y, 7.55), (8 + side * 1.9 + 0.45, y + 1.4, 8.45), "f",
-                       ("z", 22.5 * side, (8 + side * 1.9, y, 8))))
+        out.append(box((8 + side * 1.4 - 0.45, y, 7.55), (8 + side * 1.4 + 0.45, y + 1.4, 8.45), "f",
+                       ("z", -22.5 * side, (8 + side * 1.4, y, 8))))
     out += [cbox(8, 9.2, 10.2, 3.2, 0.8, "d"), cbox(8, 9.0, 10.4, 1.0, 1.0, "d2")]
     for side in (-1, 1):
         out.append(box((8 + side * 3.6 - 0.5, 9.0, 7.5), (8 + side * 3.6 + 0.5, 11.4, 8.5), "e",
@@ -286,7 +321,7 @@ def netherite_sword():
     sweeps down like horns, and a ridged pommel closes it."""
     out = blade(10.0, 21.0, 3.8, "a", "b", "a2", "b2", thick=0.6)
     out.append(cbox(8, 11.0, 24.0, 0.22, 0.72, "f"))         # ember seam in the fuller
-    out.append(box((9.6, 17.0, 7.5), (11.0, 18.4, 8.5), "b2", ("z", 45, (10.3, 17.7, 8))))   # back hook
+    out.append(box((8.8, 17.0, 7.6), (10.2, 18.4, 8.4), "b2", ("z", 45, (9.5, 17.7, 8))))   # back hook
     out += [cbox(8, 8.8, 10.0, 2.4, 0.9, "d"), cbox(8, 8.6, 10.2, 0.9, 1.0, "e2")]
     for side in (-1, 1):
         out.append(box((8 + side * 3.1 - 1.3, 8.4, 7.35), (8 + side * 3.1 + 1.3, 9.4, 8.65), "d2",
@@ -301,8 +336,8 @@ def wyvern_bone_greatsword():
     horn spurs for a guard, a long two-hand grip in dark hide and an ember-scale charm at the pommel."""
     out = blade(3.0, 29.0, 5.0, "a", "b", "a2", "b2", thick=0.7, taper=0.35, tip_len=5.0)
     for i, y in enumerate(range(5, 24, 3)):                  # teeth set into the left edge
-        out.append(box((4.6, y, 7.55), (5.9, y + 1.3, 8.45), "f", ("z", 45, (5.25, y + 0.65, 8))))
-    out.append(box((10.4, 6.0, 7.5), (10.9, 20.0, 8.5), "f2"))     # dried-blood groove on the right edge
+        out.append(box((5.4, y, 7.6), (6.7, y + 1.3, 8.4), "f", ("z", 45, (6.05, y + 0.65, 8))))
+    out.append(box((9.0, 6.0, 7.6), (9.4, 20.0, 8.4), "f2"))     # dried-blood groove on the right edge
     out += [cbox(8, 1.6, 3.0, 3.2, 1.0, "d")]
     for side in (-1, 1):                                     # horn spurs curling up
         out.append(box((8 + side * 4.0 - 0.6, 1.6, 7.4), (8 + side * 4.0 + 0.6, 5.2, 8.6), "e",
@@ -315,31 +350,61 @@ def wyvern_bone_greatsword():
 
 
 def wyvern_bone_spear():
-    """A hide-wrapped shaft with a wyvern fang for a head, a collar of scales where they meet, and a bone
-    butt-spike."""
-    out = [cbox(8, -14.0, 24.0, 0.6, 0.6, "a"), cbox(8, -14.0, 24.0, 0.35, 0.68, "a2")]
-    for y in (2.0, 3.6, 5.2, 10.4, 12.0):
-        out.append(cbox(8, y, y + 0.9, 0.78, 0.78, "c2"))
-    out += [cbox(8, 22.6, 24.6, 1.1, 1.1, "d"), cbox(8, 23.0, 24.2, 1.3, 1.3, "d2")]      # collar of scales
-    out += [cbox(8, 24.6, 28.5, 1.2, 0.55, "b"), cbox(8, 24.6, 30.5, 0.45, 0.7, "b2")]
-    out.append(box((7.1, 28.3, 7.6), (8.9, 30.1, 8.4), "f", ("z", 45, (8, 29.2, 8))))
-    out.append(box((7.5, 30.2, 7.7), (8.5, 31.6, 8.3), "f", ("z", 45, (8, 30.9, 8))))
-    out += [cbox(8, -16.0, -14.0, 0.75, 0.75, "e"), box((7.4, -16.0, 7.4), (8.6, -15.0, 8.6), "f2", ("y", 45, (8, -15.5, 8)))]
-    out.append(box((8.7, 22.0, 7.8), (9.3, 22.8, 8.2), "e2"))
+    """A hide-wrapped shaft with a wyvern fang for a head: grooved, serrated on both sides, held by three rows of
+    overlapping scales, two smaller fangs beside it, ember charms on thongs and a bone butt-spike."""
+    out = _haft(-13.4, 23.0, 0.58)
+    n = 15
+    for k in range(n):                                            # the fang, leaning a little as it narrows
+        f = (k + 0.5) / n
+        y = 24.0 + k * 0.533
+        x = 8 + 0.7 * f ** 2
+        w = 1.35 * (1 - f) ** 0.65 + 0.12
+        top = min(32.0, y + 0.57)
+        out.append(cbox(x, y, top, w, w * 0.42, "b"))
+        out.append(cbox(x, y, top, w * 0.55, w * 0.62, "f" if k % 4 else "b2"))
+        if k in (2, 5, 8, 10):                                    # serrations
+            for side in (-1, 1):
+                out.append(cbox(x + side * (w + 0.12), y, y + 0.4, 0.24, 0.16, "f"))
+    for r, (y, w) in enumerate(((21.6, 1.05), (22.8, 1.2), (24.0, 1.3))):   # collar of overlapping scales
+        out.append(cbox(8, y, y + 1.4, w, w, "d" if r % 2 else "d2"))
+        for dx, dz in ((-1, 0), (1, 0), (0, -1), (0, 1)):
+            out.append(cbox(8 + dx * (w + 0.12), y - 0.35, y + 1.0, 0.18 if dx else 0.5, 0.18 if dz else 0.5, "d2" if r % 2 else "d", cz=8 + dz * (w + 0.12)))
+    for side in (-1, 1):                                          # side fangs
+        for k in range(6):
+            f = k / 6
+            out.append(cbox(8 + side * (1.5 + 0.9 * f ** 0.7), 23.4 + k * 0.62, 24.1 + k * 0.62, 0.42 * (1 - f) + 0.1, 0.36 * (1 - f) + 0.1, "b" if k < 4 else "f"))
+    for x, z, l in ((9.2, 7.2, 3.2), (6.9, 8.9, 2.4), (9.0, 9.0, 4.0)):       # charms
+        out.append(cbox(x, 21.6 - l, 21.8, 0.09, 0.09, "c2", cz=z))
+        out.append(box((x - 0.35, 21.6 - l - 0.7, z - 0.2), (x + 0.35, 21.6 - l, z + 0.2), "e2", ("z", 45, (x, 21.6 - l - 0.35, z)), glow=True))
+    for y in (11.0, 12.4, 13.8, 15.2):
+        out.append(cbox(8, y, y + 0.8, 0.8, 0.8, "f2"))
+    out += [cbox(8, -15.6, -14.6, 0.35, 0.35, "f")]
     return out
 
 
 def iron_dagger():
-    """A parrying dagger: a short leaf blade that swells before the point, a down-swept cross, a
-    leather grip and a ring pommel tied with a red cord."""
-    out = blade(9.6, 9.0, 2.2, "a", "b", "a2", "b2", thick=0.42, taper=0.35, tip_len=2.4)
-    out += [cbox(8, 12.0, 14.6, 1.0, 0.2, "a")]                         # the leaf swell
-    out += [cbox(8, 8.8, 9.6, 2.4, 0.6, "d")]
+    """A parrying dagger: a leaf blade that swells before the point with a fuller either side of the rib, a down-swept
+    cross with knobbed tips, a ring guard for the thumb, a twisted grip and a disc pommel with a red cord."""
+    out = []
+    n = 16
+    for k in range(n):
+        f = (k + 0.5) / n
+        y = 9.6 + k * 0.62
+        w = 0.72 + 0.34 * math.sin(math.pi * max(0.0, min(1.0, (f - 0.1) / 0.75))) if f < 0.6 else max(0.08, 1.0 * (1 - (f - 0.6) / 0.4) ** 0.8)
+        out.append(cbox(8, y, y + 0.66, w, 0.1, "b"))
+        out.append(cbox(8, y, y + 0.66, w * 0.62, 0.22 * (1 - 0.4 * f), "a"))
+        if f < 0.8:
+            out.append(cbox(8, y, y + 0.66, 0.13, 0.34 * (1 - 0.4 * f), "a2"))
+    out += [cbox(8, 8.8, 9.7, 1.9, 0.6, "d"), cbox(8, 8.6, 10.2, 0.85, 0.72, "d2"), box((7.6, 9.0, 7.15), (8.4, 9.8, 8.85), "e2", ("z", 45, (8, 9.4, 8)))]
     for side in (-1, 1):
-        out.append(box((8 + side * 2.4 - 0.4, 7.6, 7.5), (8 + side * 2.4 + 0.4, 9.4, 8.5), "d2",
-                       ("z", 22.5 * side, (8 + side * 2.4, 9, 8))))
-    out += grip(5.4, 8.8, 0.62, "c", "c2", bands=2)
-    out += [cbox(8, 4.2, 5.4, 0.95, 0.4, "e"), cbox(8, 4.5, 5.1, 0.45, 0.5, "e2")]
+        out.append(box((8 + side * 2.3 - 0.7, 8.4, 7.55), (8 + side * 2.3 + 0.7, 9.2, 8.45), "d", ("z", 22.5 * side, (8 + side * 1.9, 9, 8))))
+        out.append(box((8 + side * 3.1 - 0.42, 7.6, 7.45), (8 + side * 3.1 + 0.42, 8.5, 8.55), "d2", ("z", 45, (8 + side * 3.1, 8.05, 8))))
+    out += [cbox(8, 7.2, 7.6, 0.9, 0.2, "d", cz=9.5), cbox(7.1, 7.4, 9.0, 0.2, 0.2, "d", cz=9.5), cbox(8.9, 7.4, 9.0, 0.2, 0.2, "d", cz=9.5)]
+    out += grip(5.4, 8.8, 0.55, "c", "c2", bands=8)
+    out += [cbox(8, 4.0, 5.5, 0.95, 0.42, "e"), cbox(8, 4.35, 5.15, 1.15, 0.36, "e"), cbox(8, 4.45, 5.05, 0.4, 0.55, "e2")]
+    for x, l in ((7.9, 2.2), (8.3, 1.6)):
+        out.append(cbox(x, 4.1 - l, 4.2, 0.1, 0.1, "e2", cz=8.4))
+        out.append(cbox(x, 3.7 - l, 4.2 - l, 0.2, 0.2, "e2", cz=8.4))
     return out
 
 
@@ -452,22 +517,30 @@ def iron_rapier():
 
 
 def iron_spear():
-    """An ash-wood war spear: a leaf head with a raised midrib, a socket bound with sinew, a red tassel
-    under the head and an iron butt cap."""
-    out = [cbox(8, -13.4, 22.5, 0.58, 0.58, "a"), cbox(8, -13.4, 22.5, 0.3, 0.64, "a2")]
-    out += [cbox(8, 21.5, 23.6, 0.85, 0.85, "d"), cbox(8, 22.0, 23.0, 1.0, 1.0, "d2")]    # socket
-    for k in range(10):                                                                 # smooth leaf head
-        f = (k + 0.5) / 10
-        w = max(0.15, 1.8 * math.sin(math.pi * min(1.0, 0.25 + f * 0.85)) * (1 - f ** 3))
-        y = 23.6 + k * 0.75
-        out.append(cbox(8, y, min(32.0, y + 0.8), w, 0.3 * (1 - 0.5 * f), "b"))
-        if f < 0.85:
-            out.append(cbox(8, y, y + 0.8, 0.3, 0.45 * (1 - 0.5 * f), "b2"))
-    for dx, dz in ((-0.7, 0), (0.7, 0), (0, -0.7), (0, 0.7)):                # tassel
-        out.append(box((8 + dx - 0.3, 18.8, 8 + dz - 0.3), (8 + dx + 0.3, 21.5, 8 + dz + 0.3), "e2"))
-    for y in (1.0, 2.4, 3.8):                                            # hand wrap
-        out.append(cbox(8, y, y + 0.8, 0.72, 0.72, "c2"))
-    out += [cbox(8, -15.4, -13.4, 0.75, 0.75, "e"), cbox(8, -16.0, -15.4, 0.4, 0.4, "f")]
+    """An ash-wood war spear: a broad leaf head with a raised midrib, side wings that stop a charge, a sinew-bound
+    socket, a full red tassel and an iron butt spike."""
+    out = _haft(-13.0, 22.5, 0.56)
+    out += [cbox(8, 21.0, 24.2, 0.85, 0.85, "d"), cbox(8, 21.4, 22.0, 1.05, 1.05, "d2"), cbox(8, 23.2, 23.8, 1.0, 1.0, "d2")]
+    n = 14                                                        # ends at 32, the most a model may reach
+    for k in range(n):
+        f = (k + 0.5) / n
+        w = max(0.14, 1.85 * math.sin(math.pi * min(1.0, 0.22 + f * 0.86)) * (1 - f ** 3))
+        y = 23.9 + k * 0.575
+        top = min(32.0, y + 0.61)
+        out.append(cbox(8, y, top, w, 0.12, "b"))
+        out.append(cbox(8, y, top, w * 0.6, 0.27 * (1 - 0.4 * f), "f"))
+        if f < 0.9:
+            out.append(cbox(8, y, top, 0.2, 0.5 * (1 - 0.5 * f), "b2"))
+    for side in (-1, 1):                                          # wings
+        for k in range(4):
+            out.append(cbox(8 + side * (1.1 + k * 0.5), 22.2 + k * 0.32, 23.3 + k * 0.28, 0.3, 0.32 - k * 0.05, "f" if k < 3 else "b"))
+    for i in range(12):                                           # the tassel, two rows of uneven locks
+        t = i * math.pi / 6
+        r, l = (0.95, 3.0) if i % 2 else (1.15, 2.2)
+        x, z = 8 + r * math.cos(t), 8 + r * math.sin(t)
+        out.append(cbox(x, 20.9 - l - (i % 3) * 0.3, 21.0, 0.27, 0.27, "e2", cz=z))
+    out += [cbox(8, 20.6, 21.2, 1.3, 1.3, "c2")]
+    out += [cbox(8, -15.7, -15.0, 0.3, 0.3, "f")]
     return out
 
 
@@ -499,44 +572,108 @@ def iron_gauntlet():
     return out
 
 
+def _haft(y0, y1, w=0.62):
+    """A wooden haft with proud grain ridges, a leather-bound grip at each hand and a studded iron butt."""
+    out = [cbox(8, y0, y1, w, w, "a"), cbox(8, y0, y1, w * 0.5, w + 0.1, "a2"), cbox(8, y0, y1, w + 0.1, w * 0.5, "a2")]
+    for lo in (-4.0, 4.0):
+        out.append(cbox(8, lo, lo + 5.0, w + 0.14, w + 0.14, "c"))
+        for k in range(5):
+            out.append(cbox(8, lo + 0.2 + k, lo + 0.7 + k, w + 0.28, w + 0.28, "c2"))
+        for y in (lo - 0.35, lo + 5.0):
+            out.append(cbox(8, y, y + 0.4, w + 0.34, w + 0.34, "d2"))
+    out += [cbox(8, y0 - 1.4, y0 + 0.4, w + 0.32, w + 0.32, "d"), cbox(8, y0 - 1.0, y0 - 0.4, w + 0.5, w + 0.5, "d2"),
+            box((7.3, y0 - 2.3, 7.3), (8.7, y0 - 1.2, 8.7), "e", ("y", 45, (8, y0 - 1.8, 8)))]
+    return out
+
+
 def iron_great_axe():
-    """A two-hand war axe: a long haft, a broad bearded blade with a hooked back spike, iron langets."""
-    out = [cbox(8, -12.0, 26.0, 0.62, 0.62, "a"), cbox(8, -12.0, 26.0, 0.32, 0.68, "a2")]
-    out += [cbox(8, 20.0, 26.5, 0.95, 0.95, "d"), cbox(8, 18.0, 20.0, 0.75, 0.75, "d2")]   # socket + langets
-    out += [box((3.0, 19.0, 7.6), (7.2, 27.0, 8.4), "b2"), box((2.0, 18.0, 7.7), (3.4, 28.0, 8.3), "b"),
-            box((3.2, 17.0, 7.7), (5.0, 19.2, 8.3), "b2", ("z", 45, (4.1, 18.1, 8)))]       # blade + beard
-    out += [box((8.9, 22.0, 7.7), (11.6, 23.6, 8.3), "f"), box((11.0, 21.6, 7.75), (12.6, 23.2, 8.25), "f", ("z", 45, (11.8, 22.4, 8)))]
-    for y in (-2.0, -0.4, 6.0, 7.6):
-        out.append(cbox(8, y, y + 0.9, 0.8, 0.8, "c2"))
-    out += [cbox(8, -13.6, -12.0, 0.8, 0.8, "e")]
+    """A two-hand war axe: a bearded crescent blade ground to a bright edge, a brass-inlaid cheek with a hole cut
+    through it, a hooked back spike, langets riveted down the haft and a red cloth under the head."""
+    out = _haft(-12.0, 26.0)
+    out += [cbox(8, 19.6, 27.0, 1.05, 1.05, "d"), cbox(8, 26.8, 27.6, 1.3, 1.3, "d2"), cbox(8, 19.2, 20.0, 1.3, 1.3, "d2"),
+            box((7.4, 27.4, 7.4), (8.6, 29.0, 8.6), "f", ("y", 45, (8, 28, 8))), cbox(8, 29.0, 30.0, 0.3, 0.3, "b")]
+    for z in (6.86, 9.14):                                        # langets with rivets
+        out.append(cbox(8, 13.4, 19.6, 0.4, 0.14, "d", cz=z))
+        for y in (14.0, 16.2, 18.4):
+            out.append(cbox(8, y, y + 0.5, 0.25, 0.26, "f", cz=z))
+    for k in range(16):                                           # the blade: a crescent with a long lower beard
+        f = (k + 0.5) / 16
+        y = 15.6 + k * 0.92
+        edge = 1.1 + 3.4 * abs(2 * f - 1.1) ** 2.2                # edge line, bulging in the middle
+        back = 6.95 if 0.34 < f < 0.86 else 6.95 - 3.4 * (abs(f - 0.6) - 0.26) / 0.3
+        if back - edge < 0.7:
+            back = edge + 0.7
+        hole = 0.5 < f < 0.66
+        if hole:
+            out += [box((edge + 1.2, y, 7.55), (3.9, y + 0.95, 8.45), "b2"), box((5.3, y, 7.45), (back, y + 0.95, 8.55), "b2")]
+        else:
+            out.append(box((min(edge + 1.2, back - 0.1), y, 7.5), (back, y + 0.95, 8.5), "b2"))
+        out.append(box((edge + 0.5, y, 7.72), (edge + 1.5, y + 0.95, 8.28), "f"))
+        out.append(box((edge, y, 7.88), (edge + 0.7, y + 0.95, 8.12), "b"))
+    for y, a in ((20.6, 22.5), (25.6, -22.5)):                    # inlay lines on the cheek
+        out.append(box((4.0, y, 7.38), (6.9, y + 0.4, 8.62), "e2", ("z", a, (6.9, y, 8))))
+    for k in range(6):                                            # back spike, hooked down
+        f = k / 6
+        out.append(box((8.9 + k * 0.72, 22.4 - 1.5 * f * f, 7.5 + 0.3 * f), (9.7 + k * 0.72, 24.4 - 3.0 * f * f, 8.5 - 0.3 * f), "f" if k < 4 else "b"))
+    out += [cbox(8.9, 22.0, 24.8, 0.4, 0.8, "d2")]
+    for x, z, l in ((7.0, 7.1, 3.4), (8.6, 7.0, 4.6), (7.2, 9.0, 4.0), (8.8, 8.9, 3.0)):   # cloth
+        out.append(box((x - 0.35, 19.4 - l, z - 0.1), (x + 0.35, 19.4, z + 0.1), "e2"))
     return out
 
 
 def iron_scythe():
-    """A war scythe: a tall snath with two hand pegs and a long crescent blade swept back from the top."""
-    out = [cbox(8, -12.0, 27.0, 0.55, 0.55, "a"), cbox(8, -12.0, 27.0, 0.28, 0.6, "a2")]
-    out += [cbox(9.2, 4.0, 4.9, 1.2, 0.4, "c"), cbox(9.2, 14.0, 14.9, 1.2, 0.4, "c")]       # hand pegs
-    out += [cbox(8, 25.0, 27.4, 0.9, 0.9, "d")]
-    for i in range(22):                                                                  # crescent blade
-        f = (i + 0.5) / 22
-        x1 = 7.4 - f * 16.0
-        y1 = 26.0 - 5.0 * f ** 2
-        w = max(0.25, 1.7 * math.sqrt(max(0.0, 1 - f ** 2.5)))
-        out.append(box((x1 - 0.8, y1 - w, 7.7), (x1, y1 + w * 0.6, 8.3), "b"))
-        out.append(box((x1 - 0.8, y1 - w - 0.35, 7.8), (x1, y1 - w + 0.15, 8.2), "b2"))
+    """A war scythe: a grained snath with two turned pegs, a riveted collar and a long crescent whose back is a thick
+    rib and whose inside edge is ground bright."""
+    out = _haft(-12.0, 25.4, 0.56)
+    for y in (1.6, 13.4):                                         # turned hand pegs with an iron ring
+        out += [cbox(9.4, y, y + 1.0, 1.3, 0.42, "c"), cbox(10.9, y - 0.15, y + 1.15, 0.4, 0.55, "c"), cbox(8.9, y - 0.12, y + 1.12, 0.25, 0.6, "d2"),
+                cbox(8, y - 0.2, y + 1.2, 0.8, 0.8, "d")]
+    out += [cbox(8, 24.2, 28.2, 1.0, 1.0, "d"), cbox(8, 23.8, 24.5, 1.25, 1.25, "d2"), cbox(8, 27.8, 28.5, 1.25, 1.25, "d2"),
+            box((7.4, 28.4, 7.4), (8.6, 29.6, 8.6), "e", ("y", 45, (8, 29, 8)))]
+    for z in (6.9, 9.1):
+        for y in (25.0, 26.8):
+            out.append(cbox(8, y, y + 0.6, 0.3, 0.2, "f", cz=z))
+    n = 24
+    for i in range(n):                                            # the crescent
+        f = (i + 0.5) / n
+        x1 = 7.2 - i * 0.66
+        y1 = 26.6 - 6.0 * f ** 2
+        w = max(0.3, 1.75 * math.sqrt(max(0.0, 1 - f ** 2.6)))
+        out.append(box((x1 - 0.7, y1 - w * 0.5, 7.62), (x1, y1 + w * 0.6, 8.38), "f"))
+        out.append(box((x1 - 0.7, y1 + w * 0.42, 7.4), (x1, y1 + w * 0.8, 8.6), "e2" if i < 20 else "f"))
+        out.append(box((x1 - 0.7, y1 - w, 7.78), (x1, y1 - w * 0.4, 8.22), "b2"))
+        out.append(box((x1 - 0.7, y1 - w - 0.4, 7.9), (x1, y1 - w + 0.15, 8.1), "b"))
+    out += [box((4.6, 24.9, 7.3), (7.2, 25.7, 8.7), "d2", ("z", 22.5, (7.2, 25.4, 8))), box((9.0, 25.4, 7.5), (10.8, 26.6, 8.5), "f"),
+            box((10.2, 25.4, 7.6), (11.4, 26.6, 8.4), "b2", ("z", 45, (10.8, 26, 8)))]
     return out
 
 
 def iron_warhammer():
-    """A war maul: a long haft and a square iron head, one face flat and one a short spike."""
-    out = [cbox(8, -12.0, 24.0, 0.62, 0.62, "a"), cbox(8, -12.0, 24.0, 0.32, 0.68, "a2")]
-    out += [box((4.6, 22.0, 6.4), (11.4, 27.0, 9.6), "b"), box((4.2, 22.4, 6.8), (4.8, 26.6, 9.2), "f"),
-            box((11.2, 23.0, 7.2), (13.4, 26.0, 8.8), "b2"),
-            box((12.6, 23.8, 7.5), (14.2, 25.2, 8.5), "f", ("z", 45, (13.4, 24.5, 8)))]
-    out += [cbox(8, 21.0, 22.0, 1.0, 1.0, "d"), cbox(8, 27.0, 27.8, 1.0, 1.0, "d2")]
-    for y in (-2.0, -0.4, 1.2):
-        out.append(cbox(8, y, y + 0.9, 0.8, 0.8, "c2"))
-    out += [cbox(8, -13.6, -12.0, 0.8, 0.8, "e")]
+    """A war maul: a waisted block of iron between two studded faces, brass bands, a pyramid-toothed striking face, a
+    four-sided pick behind and a top spike."""
+    out = _haft(-12.0, 22.6)
+    out += [box((5.8, 22.0, 6.2), (10.2, 27.2, 9.8), "b2"), box((6.2, 21.6, 6.7), (9.8, 27.6, 9.3), "d")]
+    out += [box((2.9, 21.5, 5.7), (6.0, 27.7, 10.3), "b"), box((2.4, 21.9, 6.1), (3.0, 27.3, 9.9), "f"), box((9.8, 22.0, 6.2), (11.2, 27.2, 9.8), "b")]
+    for x in (5.5, 9.4):                                          # brass bands
+        out.append(box((x, 21.3, 5.5), (x + 0.6, 27.9, 10.5) if x < 6 else (x + 0.6, 27.5, 10.1), "e2"))
+    for y in (22.5, 24.1, 25.7):                                  # teeth on the striking face
+        for z in (6.7, 8.0, 9.3):
+            out.append(box((1.8, y, z - 0.45), (2.6, y + 1.0, z + 0.45), "f"))
+            out.append(box((1.4, y + 0.28, z - 0.2), (1.9, y + 0.72, z + 0.2), "b"))
+    for k in range(6):                                            # the pick
+        w = 1.35 * (1 - k / 6.5)
+        out.append(box((11.1 + k * 0.72, 24.6 - w - k * 0.12, 8 - w), (11.95 + k * 0.72, 24.6 + w - k * 0.12, 8 + w), "b2" if k % 2 else "f"))
+    out += [cbox(8, 20.6, 22.0, 1.15, 1.15, "d"), cbox(8, 20.2, 20.8, 1.4, 1.4, "d2"), cbox(8, 27.4, 28.4, 1.0, 1.0, "d2"),
+            box((7.4, 28.2, 7.4), (8.6, 29.8, 8.6), "f", ("y", 45, (8, 29, 8))), cbox(8, 29.8, 30.8, 0.3, 0.3, "b")]
+    for z in (6.05, 9.95):                                        # a brass boss and bolts on each cheek
+        out.append(box((7.2, 23.8, z - 0.2), (8.8, 25.4, z + 0.2), "e2", ("z", 45, (8, 24.6, z))))
+        for x in (6.8, 9.0):
+            for y in (22.6, 26.2):
+                out.append(box((x - 0.25, y, z - 0.15), (x + 0.25, y + 0.5, z + 0.15), "f"))
+    for z in (6.86, 9.14):
+        out.append(cbox(8, 15.0, 20.4, 0.4, 0.14, "d", cz=z))
+        for y in (15.6, 18.6):
+            out.append(cbox(8, y, y + 0.5, 0.25, 0.26, "f", cz=z))
     return out
 
 
@@ -731,7 +868,7 @@ def duskveil():
         out.append(box((xe + 0.3, y, 7.74), (xs, top, 8.26), "a"))
         out.append(box((xs - 0.34, y, 7.62), (xs, top, 8.38), "a2"))
         out.append(box((xe, y, 7.88), (xe + min(w, 0.36), top, 8.12), "b", glow=True))
-    for y, x in ((13.5, 8.9), (17.0, 9.2), (20.6, 9.8)):                    # notches of bark along the spine
+    for y, x in ((13.5, 8.55), (17.0, 8.75), (20.6, 9.1)):                    # notches of bark along the spine
         out.append(box((x - 0.1, y, 7.7), (x + 0.75, y + 1.0, 8.3), "f2", ("z", 45, (x + 0.3, y + 0.5, 8))))
     out += [cbox(8, 9.6, 10.3, 1.7, 0.9, "e"), cbox(8, 10.0, 11.2, 0.95, 0.55, "f2")]
     for side in (-1, 1):                                                   # bark thorns: one up, one down

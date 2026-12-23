@@ -6,6 +6,8 @@ import com.projectzero.client.ClientStatsCache;
 import com.projectzero.client.VisionOverlayState;
 import net.minecraft.Util;
 import net.minecraft.client.DeltaTracker;
+import com.projectzero.combat.mastery.WeaponMasteryRank;
+import com.projectzero.combat.mastery.WeaponMasteryService;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Gui;
 import net.minecraft.client.gui.GuiGraphics;
@@ -53,6 +55,7 @@ public final class PlayerFrameHud {
     private static final int WING_FILL = 0xFFE0A040;
     private static final int WING_FLAP = 0xFFFFD36A;
     private static float staminaShown = 1F;
+    private static float artShown;
     private static float wingShown = 1F;
     private static float fireShown = 1F;
     private static final int FIRE_FILL = 0xFFE0482A, FIRE_HOT = 0xFFFF9A4A, FIRE_DRY = 0xFF7A4A3A;
@@ -165,6 +168,25 @@ public final class PlayerFrameHud {
             y = lineY;
         } else {
             staminaShown = 1F;
+        }
+
+        // Weapon art: a Master's gauge for the weapon in hand, gold, breathing when it is full (§26a "mastery").
+        com.projectzero.combat.WeaponClass wc = com.projectzero.combat.WeaponClassRules.forPlayer(player);
+        int art = wc == null ? 0 : WeaponMasteryService.art(player, wc);
+        if (art > 0 && WeaponMasteryService.rank(player, wc) == WeaponMasteryRank.MASTER) {
+            float full = art / (float) WeaponMasteryService.ART_FULL;
+            artShown += (full - artShown) * ease;
+            int artY = lineY, artW = BAR_W - 22;
+            float artX = mpX - (artY - mpY) * LEAN;
+            int glow = full >= 1F ? 0x60 + (int) (0x50 * (0.5F + 0.5F * Mth.sin(now / 180F))) : 0;
+            HudShapes.slant(g, artX - 1, artY - 1, artW + 2, 4, 4 * LEAN, glow > 0 ? glow << 24 | 0xFFD36A : 0x90000000);
+            HudShapes.slant(g, artX, artY, artW, 2, 2 * LEAN, BAR_BG);
+            HudShapes.slant(g, artX, artY, artW * artShown, 2, 2 * LEAN, 0xFFFFC23D);
+            small(g, mc, "ART", artX + artW + 4, artY - 2, full >= 1F ? 0xFFFFE9A8 : 0xFFC79A45);
+            lineY += 8;
+            y = lineY;
+        } else {
+            artShown = 0F;
         }
 
         // Wyvern / drake flight stamina: thin amber line under MP/stamina while riding an adult flyer.

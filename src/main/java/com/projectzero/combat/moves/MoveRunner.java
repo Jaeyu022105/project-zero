@@ -72,6 +72,10 @@ public final class MoveRunner {
         boolean hitAny;
         /** This swing already counted toward weapon mastery. */
         boolean practiced;
+        /** The last blow of the move is landing (always true for a move with one). */
+        boolean lastBlow;
+        /** This swing already fed the art gauge. */
+        boolean artFed;
         boolean activeEffectsPlayed;
         boolean casterFeelSent;
         int hitstopTicks;
@@ -200,8 +204,25 @@ public final class MoveRunner {
         State st = STATES.get(player.getUUID());
         if (st == null) return;
         if (st.activeMove != null && (swingId == 0 || st.swingId == swingId)) {
+            if (isFeint(player, st)) {
+                StaminaService.refund(player, st.activeMove.stamina() * 0.5F);
+                st.lastMoveEndTick = player.serverLevel().getGameTime();      // the combo carries on from here
+                st.bufferedInput = null;
+            }
             clearActiveMove(player, st, true);
         }
+    }
+
+    /** An Adept may pull a swing before it lands by raising the guard: half its stamina comes back. */
+    private static boolean isFeint(ServerPlayer player, State st) {
+        return st.moveTick < st.windupTicks && canFeint(player, st.weaponClass, st.activeMove)
+                && st.weaponSlot == player.getInventory().selected && isSameWeapon(st.weapon, player.getMainHandItem());
+    }
+
+    /** Whether {@code player} knows {@code wc} well enough to feint {@code move}. Plunges and arts are committed. */
+    public static boolean canFeint(net.minecraft.world.entity.player.Player player, @Nullable WeaponClass wc, MoveDef move) {
+        return wc != null && !move.plunge() && !move.pose().isArt() && WeaponMasteryService.hasMastery(wc)
+                && WeaponMasteryService.rank(player, wc).ordinal() >= com.projectzero.combat.mastery.WeaponMasteryRank.ADEPT.ordinal();
     }
 
     /**
@@ -294,6 +315,8 @@ public final class MoveRunner {
             return;
         }
 
+        if (move.pose().isArt()) WeaponMasteryService.releaseArt(player, wc, move);
+
         // Cancel any active guard when swinging.
         ParryService.cancelGuardSilently(player);
 
@@ -313,6 +336,8 @@ public final class MoveRunner {
         st.plungeAirTicks = 0;
         st.hitAny = false;
         st.practiced = false;
+        st.lastBlow = move.hitTicks().isEmpty();
+        st.artFed = false;
         st.activeEffectsPlayed = false;
         st.casterFeelSent = false;
         st.hitstopTicks = 0;
@@ -438,7 +463,11 @@ public final class MoveRunner {
                 st.activeEffectsPlayed = true;
                 onActiveStart(player, st, strikeClass(wc, move), move);
             }
-            performActiveSweep(player, st, strikeClass(wc, move), move);
+            int blow = move.hitTicks().indexOf(st.moveTick - activeStart);
+            if (blow >= 0) startBlow(player, st, move, blow);
+            if (move.hitTicks().isEmpty() || st.moveTick - activeStart >= move.hitTicks().get(0)) {
+                performActiveSweep(player, st, strikeClass(wc, move), move);
+            }
         }
 
         // End of active window: exhaustion + heavy-blade whiff over-rotation (+6 ticks).
@@ -535,6 +564,23 @@ public final class MoveRunner {
         player.hurtMarked = true;
     }
 
+    /** The next blow of a move with several: everything in reach can be struck again. */
+    private static void startBlow(ServerPlayer player, State st, MoveDef move, int blow) {
+        SwingTracker.beginSwing(player.getUUID(), st.swingId);
+        st.casterFeelSent = false;
+        st.lastBlow = blow == move.hitTicks().size() - 1;
+        if (blow > 0) {
+            player.serverLevel().playSound(null, player.getX(), player.getY() + 1.0, player.getZ(),
+                    SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.PLAYERS, 0.55F, st.lastBlow ? 0.75F : 1.1F + blow * 0.06F);
+        }
+        if (st.lastBlow && move.shockRingRadius() > 0.0) shockRing(player, st, move);
+    }
+
+    private static void shockRing(ServerPlayer player, State st, MoveDef move) {
+        spawnGroundSlamShockwave(player, st.attackYaw, HitShape.disc(move.shape().offset(), move.shockRingRadius()));
+        applyShockRingStagger(player, st.attackYaw, move);
+    }
+
     private static void onActiveStart(ServerPlayer player, State st, WeaponClass wc, MoveDef move) {
         ServerLevel level = player.serverLevel();
         float weight = Math.min(1.0F, st.windupTicks / 10.0F);
@@ -564,11 +610,9 @@ public final class MoveRunner {
         // Charged heavy overhead slam DISC shockwave (existing vanilla + Fx particles only).
         if (move.shape().kind() == HitShape.Kind.DISC && (st.charged || move.charged() || move.plunge())) {
             spawnGroundSlamShockwave(player, st.attackYaw, move.shape());
-        } else if (move.shockRingRadius() > 0.0) {
-            spawnGroundSlamShockwave(player, st.attackYaw, HitShape.disc(move.shape().offset(), move.shockRingRadius()));
-        }
-        if (move.shockRingRadius() > 0.0) {
-            applyShockRingStagger(player, st.attackYaw, move);
+            if (move.shockRingRadius() > 0.0) applyShockRingStagger(player, st.attackYaw, move);
+        } else if (move.shockRingRadius() > 0.0 && move.hitTicks().isEmpty()) {
+            shockRing(player, st, move);
         }
     }
 
@@ -681,7 +725,8 @@ public final class MoveRunner {
             try {
                 out = MeleeDamage.applyHit(
                         player, target, HitShapes.struckPart(player, target, move.shape(), reach, st.attackYaw),
-                        st.strikeWeapon, wc, move, 1.0F, st.charged, move.plunge());
+                        st.strikeWeapon, wc, st.lastBlow ? move : move.flurryHit(), 1.0F,
+                        st.charged && st.lastBlow, move.plunge());
             } finally {
                 st.gauntletStrike = false;
                 st.strikeWeapon = ItemStack.EMPTY;
@@ -690,6 +735,10 @@ public final class MoveRunner {
                 st.hitAny = true;
             }
             if (out.landed() && !out.guarded()) {
+                if (!st.artFed && st.moveBashShield == null) {
+                    st.artFed = true;
+                    WeaponMasteryService.feedArt(player, wc, move);
+                }
                 if (!st.practiced && st.moveBashShield == null) {
                     st.practiced = WeaponMasteryService.practice(player, wc, move, target);
                 }
