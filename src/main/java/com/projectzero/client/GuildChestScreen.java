@@ -32,6 +32,7 @@ public class GuildChestScreen extends AbstractContainerScreen<GuildChestMenu> {
     protected void renderBg(GuiGraphics g, float partialTick, int mouseX, int mouseY) {
         int x = leftPos, y = topPos;
         g.fill(x - 2, y - 2, x + imageWidth + 2, y + imageHeight + 2, GLOW);
+        com.projectzero.client.menu.PanelTransitions.note(g, x - 3, y - 3, imageWidth + 6, imageHeight + 6);
         g.fill(x - 1, y - 1, x + imageWidth + 1, y + imageHeight + 1, BORDER);
         g.fill(x, y, x + imageWidth, y + imageHeight, PANEL);
 

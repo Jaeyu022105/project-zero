@@ -39,6 +39,38 @@ public final class SystemUi {
         g.fill(x, y, x + w, y + h, PANEL);
         g.renderOutline(x, y, w, h, BORDER);
         cornerTicks(g, x, y, w, h, 7, VALUE);
+        com.projectzero.client.menu.PanelTransitions.note(g, x - 3, y - 3, w + 6, h + 6);
+    }
+
+    /**
+     * The System pop-up of the opening screens: dark glass with fine scan lines, a double frame broken at the
+     * bottom, square corner studs and a boxed title with a "!" seal. {@code title} may be null. The title box
+     * takes the first 32 pixels.
+     */
+    public static void systemFrame(GuiGraphics g, Font font, int x, int y, int w, int h, String title) {
+        g.fill(x - 3, y - 3, x + w + 3, y + h + 3, GLOW_SOFT);
+        g.fill(x - 2, y - 2, x + w + 2, y + h + 2, GLOW_SOFT);
+        g.fill(x - 1, y - 1, x + w + 1, y + h + 1, GLOW);
+        g.fillGradient(x, y, x + w, y + h, 0xE8123050, 0xF0060E1C);
+        for (int yy = y + 1; yy < y + h; yy += 3) g.fill(x, yy, x + w, yy + 1, 0x0C3FD0FF);
+        g.renderOutline(x, y, w, h, 0xFF9BE8FF);
+        g.renderOutline(x + 4, y + 4, w - 8, h - 8, 0x703FD0FF);
+        g.fill(x + w / 2 - 26, y + h - 5, x + w / 2 + 26, y + h - 4, 0xF0081424);
+        for (int i = 0; i < 4; i++) {
+            int sx = (i & 1) == 0 ? x + 4 : x + w - 10, sy = i < 2 ? y + 4 : y + h - 10;
+            g.fill(sx, sy, sx + 6, sy + 6, 0xF0081424);
+            g.renderOutline(sx + 1, sy + 1, 4, 4, BORDER);
+        }
+        if (title != null) {
+            String caps = title.toUpperCase(java.util.Locale.ROOT);
+            int bw = font.width(caps) + 34, bx = x + (w - bw) / 2, by = y + 9;
+            g.fill(bx, by, bx + bw, by + 18, 0xFF0A1C30);
+            g.renderOutline(bx, by, bw, 18, 0xFF9BE8FF);
+            g.fill(bx + 4, by + 3, bx + 16, by + 15, BORDER);
+            g.drawString(font, "!", bx + 9, by + 5, 0xFF06121E, false);
+            g.drawString(font, caps, bx + 24, by + 5, 0xFFE8FAFF, false);
+        }
+        com.projectzero.client.menu.PanelTransitions.note(g, x - 3, y - 3, w + 6, h + 6);
     }
 
     /** Window plus a centered caps header with a divider under it. Returns the y below the divider. */

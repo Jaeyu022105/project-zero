@@ -42,8 +42,8 @@ import java.util.List;
  * scaling it uses no vanilla widgets: buttons are drawn and hit-tested here.
  */
 public class StatusScreen extends Screen {
-    private static final int W = 372;
-    private static final int H = 224;
+    static final int W = 372;
+    static final int H = 224;
 
     private static final int PANEL = 0xE00A1220;
     private static final int PANEL_DEEP = 0xF0060C16;
@@ -141,7 +141,19 @@ public class StatusScreen extends Screen {
         if (tooltip != null) g.renderTooltip(font, tooltip, mouseX, mouseY);
     }
 
+    /** A little more room than the button shows, since the crosshair is harder to place than a cursor. */
+    private static boolean onPlus(double mx, double my, int y) {
+        return in(mx, my, RX + RW - 20, y, 24, 12);
+    }
+
+    /** Floating in the world, the window needs no dimmed and blurred background. */
+    @Override
+    public void renderBackground(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+        if (!com.projectzero.client.menu.FloatingPanel.painting()) super.renderBackground(g, mouseX, mouseY, partialTick);
+    }
+
     private void renderPanel(GuiGraphics g) {
+        com.projectzero.client.menu.PanelTransitions.note(g, -3, -3, W + 6, H + 6);
         g.fill(-2, -2, W + 2, H + 2, GLOW);
         g.fill(0, 0, W, H, PANEL);
         g.renderOutline(0, 0, W, H, BORDER);
@@ -651,9 +663,14 @@ public class StatusScreen extends Screen {
                             .append(Component.literal(" \u2192 ").withStyle(net.minecraft.ChatFormatting.GRAY))
                             .append(Job.displayName(job.advancedJobId()))
                     : Job.displayName(job.jobId());
+            Component whole = jobName;
+            // Both names rarely fit beside the title: then the current one alone, and both in the tooltip.
+            if (jobX + font.width(jobName) > col2 - 4) {
+                jobName = Job.displayName(job.hasAdvancedForm() ? job.advancedJobId() : job.jobId());
+            }
             g.drawString(font, jobName, jobX, 46, rarity != null ? rarity.argb() : MUTED, false);
             if (in(mx, my, jobX, 45, font.width(jobName), 10)) {
-                tip = wrap(Component.translatable("projectzero.job.tooltip",
+                tip = wrap(whole, Component.translatable("projectzero.job.tooltip",
                         rarity != null ? rarity.displayName() : Component.literal("?"), job.jobLevel()));
             }
         }
@@ -717,7 +734,7 @@ public class StatusScreen extends Screen {
                         bonus > 0 ? 0xFF55E075 : 0xFFFF6666, false);
             }
             int bx = RX + RW - 13, by = y - 2;
-            button(g, bx, by, 12, 12, "+", hasPoints, in(mx, my, bx, by, 12, 12));
+            button(g, bx, by, 12, 12, "+", hasPoints, onPlus(mx, my, by));
             if (in(mx, my, col1, y - 2, RW - 16, statRow)) tip = wrap(stat.description());
         }
         // Sixth Grandmaster stat (Martial Sum) — shown ONLY to players who hold it (§22i).
@@ -899,7 +916,7 @@ public class StatusScreen extends Screen {
             int statRow = hasSixth ? 12 : STAT_ROW;
             for (Stat stat : Stat.values()) {
                 int y = statTop + stat.ordinal() * statRow - 2;
-                if (in(mx, my, RX + RW - 13, y, 12, 12)) {
+                if (onPlus(mx, my, y)) {
                     click();
                     ModNetwork.sendToServer(new AllocateStatPacket(stat));
                     return true;

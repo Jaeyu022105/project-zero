@@ -24,6 +24,7 @@ public final class BackpackScreen extends AbstractContainerScreen<BackpackMenu> 
     @Override
     protected void renderBg(GuiGraphics graphics, float partialTick, int mouseX, int mouseY) {
         graphics.fill(leftPos - 2, topPos - 2, leftPos + imageWidth + 2, topPos + imageHeight + 2, GLOW);
+        com.projectzero.client.menu.PanelTransitions.note(graphics, leftPos - 3, topPos - 3, imageWidth + 6, imageHeight + 6);
         graphics.fill(leftPos, topPos, leftPos + imageWidth, topPos + imageHeight, PANEL);
         graphics.renderOutline(leftPos, topPos, imageWidth, imageHeight, BORDER);
         graphics.fill(leftPos + 8, topPos + 19, leftPos + imageWidth - 8, topPos + 20, 0x803FD0FF);

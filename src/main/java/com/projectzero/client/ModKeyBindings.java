@@ -188,7 +188,9 @@ public final class ModKeyBindings {
             }
             while (OPEN_STATUS.consumeClick()) {
                 if (mc.player != null && mc.screen == null) {
-                    mc.setScreen(new StatusScreen());
+                    if (!com.projectzero.client.menu.FloatingPanel.call(StatusScreen.class, StatusScreen::new, StatusScreen.W, StatusScreen.H)) {
+                        mc.setScreen(new StatusScreen());
+                    }
                 }
             }
             while (OPEN_SKILLS.consumeClick()) {
