@@ -2,6 +2,7 @@ package com.projectzero.mobs.rootwalker;
 
 import com.projectzero.combat.enemy.EnemyApproachGoal;
 import com.projectzero.combat.enemy.EnemyAttack;
+import com.projectzero.den.shade.Shades;
 import com.projectzero.combat.enemy.EnemyAttackController;
 import com.projectzero.combat.enemy.EnemyAttackMob;
 import com.projectzero.combat.enemy.EnemyAttackPhase;
@@ -151,7 +152,7 @@ public class OldMossbackEntity extends Monster implements EnemyAttackMob, LairLo
             sLevel.sendParticles(ParticleTypes.CAMPFIRE_COSY_SMOKE, pt.x, pt.y + 0.2, pt.z, 3, 0.25, 0.2, 0.25, 0.02);
             AABB cell = new AABB(pt.x - 1.5, pt.y - 0.5, pt.z - 1.5, pt.x + 1.5, pt.y + 2.5, pt.z + 1.5);
             for (LivingEntity victim : sLevel.getEntitiesOfClass(LivingEntity.class, cell,
-                    e -> e != this && e.isAlive())) {
+                    e -> e != this && e.isAlive() && !(Shades.is(this) && Shades.sameSide(this, e)))) {
                 victim.hurt(this.damageSources().mobAttack(this), RootwalkerRules.ROOT_LINE_DAMAGE);
                 victim.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 16, 4));
             }
@@ -204,7 +205,7 @@ public class OldMossbackEntity extends Monster implements EnemyAttackMob, LairLo
     @Override
     public void startSeenByPlayer(ServerPlayer player) {
         super.startSeenByPlayer(player);
-        bossBar.addPlayer(player);
+        if (!Shades.is(this)) bossBar.addPlayer(player);
     }
 
     @Override

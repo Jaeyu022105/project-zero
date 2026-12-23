@@ -342,10 +342,14 @@ The third counterpart, the ant king, is **Veyrax** in the Amber Nest (§9d). He 
 - **Becoming one:** a Gravewarden who passes a Hidden Dungeon trial may awaken: 1, 2, 3, 5, 8, 12% from E to S, doubled for one who already advanced. One holder per server (§24c); lost by rerolling or 30 real days away. For testing: `/pz monarch take`.
 - **The body:** a den boss killed with its Monarch within 48 blocks leaves a body for 3 minutes, showing the calls left and the chance.
 - **Rouse the Fallen:** each call has a chance: 60, 55, 50, 40, 30, 20% from E to S, up to 15 points either way for the level gap and up to 5 for Intelligence, never under 5 or over 90. **Three refusals and the body is ash.**
-- **Muster the Host:** calls the chosen shade out or back; sneaking picks the next one. One out at a time, two from level 60, three from 90; 15 in the host.
+- **Bosses at once:** one, two from level 60, three from 90.
 - **Shades** wear a dark version of their own skin, keep their own attacks and are smaller, so they fit the tunnels. They never hurt their Monarch's side. A fallen shade rests 3 minutes and is never lost. They catch up when left behind and sink away when the Monarch changes world.
 - **Grades:** Thrall, Vanguard, Champion, Warlord at 0, 20, 60 and 150 kills. C and B bosses start as Vanguard, A and S as Champion. From Champion on they know their second-half moves. Raising the same boss again counts as 25 kills.
-- **Only den bosses for now.** Older gate bosses and biome lords (§24c allows them) come later; mythical beasts never. Passing the authority down and taking it in PvP wait for the Crown story. The grade Sovereign Marshal is kept for the story's ending (§24d).
+- **The rest of the army (owner "continue", built later the same day):** ordinary monsters that die near the Monarch leave a body too, for 1 minute (16 at most lie about). One word calls the nearest boss and **every ordinary body within 9 blocks at once**. Soldiers answer 15 points more readily, have their own room (30 in the host; 3 at once, one more every 15 levels, up to 10), start as Thralls and rest 1 minute after a fall.
+- **Older bosses that answer:** the Orc Warboss, Old Mossback, the Spore Mother, the Riftbound Sentinel and Ruinhorn (tag `shade_bosses`). Room for 20 bosses, one of each. Houzhan, the Mire Hydra and the other lords have staged fights and come later. Mythical beasts, sea life, dragons, rooted plants and story enemies never answer (tag `cannot_be_raised`).
+- **Muster the Host** calls everyone who is marked, or sends everyone back. Sneaking opens **the host screen**: the figure of each shade, grade, health, attack, kills and state, with buttons to call, send back, mark and release.
+- **The dark look** of every monster without a painted skin is made on the client from its living skin (`client/ShadeShroud`).
+- Passing the authority down and taking it in PvP wait for the Crown story. The grade Sovereign Marshal is kept for the story's ending (§24d).
 
 ## 10. Bosses (Souls-like)
 
@@ -1627,7 +1631,7 @@ Each act lines up with a hunter rank band (§9) and the main path (§16), so the
 - **Daily Rite** (owner decision 2026-12-09: **Monarch classes only**, while still low level; our take on the daily training quest): a player who holds a Monarch class gets a daily System quest with three routes to pick from (combat, gathering, travel) until they reach **level 50** (owner approved 2026-12-09; tune by playtest). Finishing it gives stat points and a streak bonus. Skipping it opens a small **Reckoning Ground** around the player at the next dawn, a short survival wave that reuses the sealed-zone code (§9). It is the System hurrying a weak Monarch to grow before rivals find them. Off in creative.
 - **The mentor and the sick NPC:** the player's personal stake (the family motive). A town NPC who looked after the player falls into mana sickness in Act II; the Stillwater Draught from Thornkeep wakes them in Act III, and they become a trainer (§16b). Keeps the "protect someone" theme without copying the family.
 - **Betrayal in gates** (the hunters who abandon the hero): Association bounties sometimes come from a rogue guild that wants a bait hunter. Clues in the dialogue; surviving it opens a **rogue hunter** bounty line and a reputation choice (§22i faction standing).
-- **The raised army** (the shadow army): stays the Monarch path only (§8, §13), so it is rare and earned. Raised enemies get grades of our own: **Thrall, Vanguard, Champion, Warlord, Sovereign Marshal**, shown in the companion roster (§13). **[Built 2026-12-23 for den bosses, first four grades, §9g]**; shown by name and `/pz monarch info` for now. Bosses and biome lords can be raised; mythical beasts cannot (they belong to the continent's seal).
+- **The raised army** (the shadow army): stays the Monarch path only (§8, §13), so it is rare and earned. Raised enemies get grades of our own: **Thrall, Vanguard, Champion, Warlord, Sovereign Marshal**, shown in the companion roster (§13). **[Built 2026-12-23, first four grades, §9g]**; shown on the host screen. Bosses and biome lords can be raised; mythical beasts cannot (they belong to the continent's seal).
 - **One holder per Monarch class** (owner decision 2026-12-09): every Monarch class exists **once per server**, like an authority, not a job. While someone holds it, nobody else can roll or be re-awakened into it (Hidden Dungeon trials and Library cards skip held Monarch classes). It changes hands only when it is:
   - **passed down:** the holder names an heir through a System window; the heir must meet the class's level and trial needs;
   - **lost:** the holder rerolls their job, or stays offline for **30 real days** (owner approved 2026-12-09), and the class goes back to the pool;
@@ -1841,6 +1845,8 @@ Owner 2026-12-23: "different animations depending on the mastery of the weapon".
 | Whip | Low sidearm lash | Whole body behind one overhead crack |
 | Axe, mace | Hooked up from the knee | Full turn into an overhead chop |
 | Greatsword, great axe, hammer, scythe | Torn up out of the ground | Leap, and the whole weight comes down |
+
+**The whip is its own model (owner 2026-12-23, [Built]):** *"i think we need to change the whip if were just using the leash entity stuff and not our own model."* It never used the lead, but it was a flat strip that looked like one. Now: a plaited handle with woven knots, brass cap and wrist loop (`tools/textures/whip_3d.py`), and a round plaited thong that tapers to a knot, a thin fall and a red cracker (`client/anim/WhipRope`). The throw rolls out from the hand to the crosshair, cracks, and drops ahead of you. In the inventory, on the ground and in frames it is wound in loops.
 
 - Data: `mastery_moves` in each moveset, one per rank above Novice. Poses: `tools/anim/mastery_poses.py`, which writes `client/anim/MasteryPoses.java`.
 

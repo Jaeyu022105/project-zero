@@ -1,0 +1,65 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "projectzero:rift_magus",
+      "required": false
+    },
+    {
+      "id": "projectzero:hidden_warden",
+      "required": false
+    },
+    {
+      "id": "projectzero:kneeling_warden",
+      "required": false
+    },
+    {
+      "id": "projectzero:red_surge_captain",
+      "required": false
+    },
+    {
+      "id": "projectzero:rift_vine",
+      "required": false
+    },
+    {
+      "id": "projectzero:spitbloom",
+      "required": false
+    },
+    {
+      "id": "projectzero:snapjaw",
+      "required": false
+    },
+    {
+      "id": "projectzero:brine_lancer",
+      "required": false
+    },
+    {
+      "id": "projectzero:delve_eel",
+      "required": false
+    },
+    {
+      "id": "projectzero:thricemaw",
+      "required": false
+    },
+    {
+      "id": "projectzero:proving_shade",
+      "required": false
+    },
+    {
+      "id": "projectzero:gull_wraith",
+      "required": false
+    },
+    {
+      "id": "projectzero:hollow_chorister",
+      "required": false
+    },
+    {
+      "id": "projectzero:onestilt",
+      "required": false
+    },
+    {
+      "id": "projectzero:tarnmare",
+      "required": false
+    }
+  ]
+}

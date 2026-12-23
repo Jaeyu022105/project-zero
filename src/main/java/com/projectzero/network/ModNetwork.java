@@ -63,6 +63,7 @@ public final class ModNetwork {
     // 64: BicycleInputPacket (throttle and steering for BicycleEntity, §34h).
     // 65: worn gauntlets mix into weapon combos (MoveSet gauntlet_chain, §26a).
     // 66: Double daggers and weapon mastery (SyncWeaponMasteryPacket, MoveDef hand, MoveSet mastery_moves, §26a).
+    private static final int PROTOCOL_VERSION = 69;
     private static final int PROTOCOL_VERSION = 68;
 
     public static final SimpleChannel CHANNEL = ChannelBuilder
@@ -71,6 +72,9 @@ public final class ModNetwork {
             .simpleChannel();
 
     public static void register() {
+        CHANNEL.messageBuilder(ShadeLookPacket.class, NetworkDirection.PLAY_TO_CLIENT).encoder(ShadeLookPacket::encode).decoder(ShadeLookPacket::decode).consumerMainThread(ShadeLookPacket::handle).add();
+        CHANNEL.messageBuilder(SyncHostPacket.class, NetworkDirection.PLAY_TO_CLIENT).encoder(SyncHostPacket::encode).decoder(SyncHostPacket::decode).consumerMainThread(SyncHostPacket::handle).add();
+        CHANNEL.messageBuilder(HostActionPacket.class, NetworkDirection.PLAY_TO_SERVER).encoder(HostActionPacket::encode).decoder(HostActionPacket::decode).consumerMainThread(HostActionPacket::handle).add();
         CHANNEL.messageBuilder(OpenAssociationPacket.class, NetworkDirection.PLAY_TO_CLIENT).encoder(OpenAssociationPacket::encode).decoder(OpenAssociationPacket::decode).consumerMainThread(OpenAssociationPacket::handle).add();
         CHANNEL.messageBuilder(AssociationActionPacket.class, NetworkDirection.PLAY_TO_SERVER).encoder(AssociationActionPacket::encode).decoder(AssociationActionPacket::decode).consumerMainThread(AssociationActionPacket::handle).add();
         CHANNEL.messageBuilder(OpenTradePacket.class, NetworkDirection.PLAY_TO_CLIENT).encoder(OpenTradePacket::encode).decoder(OpenTradePacket::decode).consumerMainThread(OpenTradePacket::handle).add();

@@ -580,6 +580,9 @@ public final class EnemyAttackController {
     }
 
     private boolean isValidVictim(LivingEntity candidate) {
+        // The Umbral Monarch's shades hit monsters and never their own side; monsters hit shades back (§9g).
+        if (com.projectzero.den.shade.Shades.is(mob)) return !com.projectzero.den.shade.Shades.sameSide(mob, candidate);
+        if (com.projectzero.den.shade.Shades.is(candidate)) return true;
         boolean defaultValid;
         if (candidate instanceof Player p) {
             defaultValid = !p.isCreative() && !p.isSpectator();

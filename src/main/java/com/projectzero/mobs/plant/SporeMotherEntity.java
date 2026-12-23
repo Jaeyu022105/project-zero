@@ -4,6 +4,7 @@ import com.projectzero.affinity.AilmentService;
 import com.projectzero.affinity.DamageTag;
 import com.projectzero.combat.enemy.EnemyApproachGoal;
 import com.projectzero.combat.enemy.EnemyAttack;
+import com.projectzero.den.shade.Shades;
 import com.projectzero.combat.enemy.EnemyAttackController;
 import com.projectzero.combat.enemy.EnemyAttackMob;
 import com.projectzero.combat.enemy.EnemyAttackPhase;
@@ -201,6 +202,7 @@ public class SporeMotherEntity extends Monster implements EnemyAttackMob, LairLo
 
     @Override
     public boolean canPickAttack(EnemyAttack attack, LivingEntity target) {
+        if ("hatch_bud".equals(attack.id()) && Shades.is(this)) return false;       // her buds would be wild
         if ("hatch_bud".equals(attack.id()) && this.level() instanceof ServerLevel sLevel) {
             int active = sLevel.getEntitiesOfClass(SnapjawEntity.class,
                     this.getBoundingBox().inflate(PlantRules.BUD_SCAN_RADIUS), Entity::isAlive).size();
@@ -238,7 +240,7 @@ public class SporeMotherEntity extends Monster implements EnemyAttackMob, LairLo
                 this.getX(), this.getY() + 1.8, this.getZ(), 30, 2.8, 1.0, 2.8, 0.02);
         AABB box = this.getBoundingBox().inflate(PlantRules.SPORE_CLOUD_RADIUS);
         for (LivingEntity e : sLevel.getEntitiesOfClass(LivingEntity.class, box,
-                v -> v instanceof Player p && !p.isCreative() && !p.isSpectator())) {
+                v -> Shades.is(this) ? !Shades.sameSide(this, v) : v instanceof Player p && !p.isCreative() && !p.isSpectator())) {
             AilmentService.applyElementalAilment(DamageTag.BLIGHT, e, this);
         }
     }
@@ -300,7 +302,7 @@ public class SporeMotherEntity extends Monster implements EnemyAttackMob, LairLo
     @Override
     public void startSeenByPlayer(ServerPlayer player) {
         super.startSeenByPlayer(player);
-        if (!this.getPersistentData().getBoolean(com.projectzero.towers.TowerRules.TAG_TOWER_BOSS)) {
+        if (!Shades.is(this) && !this.getPersistentData().getBoolean(com.projectzero.towers.TowerRules.TAG_TOWER_BOSS)) {
             bossBar.addPlayer(player);
         }
     }

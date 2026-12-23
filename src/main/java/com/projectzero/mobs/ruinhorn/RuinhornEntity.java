@@ -4,6 +4,7 @@ import com.projectzero.combat.BossAffinity;
 import com.projectzero.combat.PoiseService;
 import com.projectzero.combat.enemy.EnemyApproachGoal;
 import com.projectzero.combat.enemy.EnemyAttack;
+import com.projectzero.den.shade.Shades;
 import com.projectzero.combat.enemy.EnemyAttackController;
 import com.projectzero.combat.enemy.EnemyAttackMob;
 import com.projectzero.combat.enemy.EnemyAttackPhase;
@@ -224,7 +225,7 @@ public class RuinhornEntity extends Monster implements EnemyAttackMob, BossHitPa
         ServerLevel sLevel = (ServerLevel) this.level();
         if (homePos == null) homePos = this.position();
 
-        if (bossPhase() == 1 && !pendingPhaseTwo && this.isAlive()
+        if (bossPhase() == 1 && !Shades.is(this) && !pendingPhaseTwo && this.isAlive()
                 && this.getHealth() <= this.getMaxHealth() * RuinhornRules.PHASE_TWO_HEALTH_RATIO) {
             pendingPhaseTwo = true;
         }
@@ -244,7 +245,7 @@ public class RuinhornEntity extends Monster implements EnemyAttackMob, BossHitPa
 
         if (++barSyncTicks >= 5) {
             barSyncTicks = 0;
-            updateBossBar(sLevel);
+            if (!Shades.is(this)) updateBossBar(sLevel);
             tickDungeonArenaLock(sLevel);
         }
     }
