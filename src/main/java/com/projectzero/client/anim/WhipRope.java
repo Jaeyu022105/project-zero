@@ -79,7 +79,7 @@ public final class WhipRope {
         Minecraft mc = Minecraft.getInstance();
         if (p == mc.player && mc.screen != null) return;          // inventory preview, not the world
         ItemStack stack = p.getMainHandItem();
-        PoseStack pose = BladeTrail.heldItemPose(model, p, partial, stack);
+        PoseStack pose = BladeTrail.heldItemPose(model, p, partial, stack, false);
         Matrix4f m = pose.last().pose();
         Vec3 at = p.getPosition(partial);
         update(p, stack, at.add(BladeTrail.point(m, TOP)), p.getViewVector(partial), at, lashT, false);

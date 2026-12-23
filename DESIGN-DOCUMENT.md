@@ -70,7 +70,7 @@ Three sources of skills, all stored the same way (skill id in `projectzero:skill
 3. **Milestone skills [Built]** come from titles and achievements (section 7; e.g. *Giant Killer* grants *Colossus Breaker*). They are unique and are never lost on a reroll.
 4. **Skillbooks [Built]** (`projectzero:skillbook` with `projectzero:skill_id` data component; dungeon loot drops **[Planned]**). Using one teaches a skill. A book can teach a skill from any job, so a player can mix builds.
 
-Skill types: **active** (bound to 4 skill keys `Z`, `X`, `C`, `V`, cost mana, have cooldowns) and **passive** (always on). **[Built]** (Skill mastery gained through use **[Idea]**.)
+Skill types: **active** (bound to 4 skill keys `Z`, `X`, `C`, `V`, cost mana, have cooldowns) and **passive** (always on). **[Built]** (Skill mastery gained through use **[Idea]**; weapon mastery is **[Built]**, §26a.)
 
 **[Planned] Skill points and level-gated upgrades (owner idea 2026-12-01):** the player earns skill points after set intervals of character level-ups and spends them to improve skills they have learned. Upgrade tiers become available after reaching specified player level or level-up milestones, so a skill can grow alongside the character. Define the award interval, unlock milestones, costs and upgrade effects when implementation is scheduled.
 
@@ -1757,6 +1757,44 @@ Owner 2026-12-23: the boxing animation is only for fists and gauntlets, anything
 - Data: `gauntlet_chain` in the moveset, plus moves with `"gauntlet": true`. Heavies, running, jumping and plunge attacks stay the weapon's. Whips, tools and wands have no chain.
 - A gauntlet strike hits with the gauntlet's reach and as blunt damage. It uses the wielder's strength, but no weapon enchantments or blade oil, and it does not wear the weapon.
 - Fixed on the way: every hit in survival wore the weapon by one point, which was read as swapping weapons, so it cut the move short and restarted the combo at the first swing. Weapon combos now run through all their hits and keep their recovery.
+
+#### 26a double daggers (**[Built]** 2026-12-23)
+
+Owner 2026-12-23: "i want double dagger animations". A dagger in each hand fights as its own class, `TWIN_DAGGERS`; nothing to unlock. (The hidden dual-wield skill of §21c, for any two one-handed weapons, stays a separate idea.)
+
+| Input | Move | Which blade |
+|---|---|---|
+| Light 1, 2 | A cut from the right, a cut from the left | Main hand, then off hand |
+| Light 3, 4 | Both blades shut like scissors; both points driven into the gut | Both |
+| Heavy, charged | A low whirl with a blade out on each side; a leap that lands with both daggers | Both |
+| Running | Arms crossed, then flung open in passing | Both |
+
+- Moves carry `"hand": "off"` or `"both"`. An off-hand cut uses that dagger's own damage, enchantments, oil and forged trait, and wears it. A two-blade move hits once, with the main dagger's edge, and wears both.
+- Both blades are drawn, cocked and trailed in first and third person.
+
+#### 26a mastery: weapons that grow new moves (**[Built]** 2026-12-23, `combat/mastery/`)
+
+Owner 2026-12-23: "different animations depending on the mastery of the weapon". The ranks, names and numbers are Claude's choice.
+
+- **Novice, Adept, Master**, kept per kind of weapon. Double daggers share the dagger's rank, gauntlets share the fists'. Tools, wands and loose items have none.
+- Practice is the length in ticks of each swing that lands on a monster, or on a creature that is after you: Adept at 2,500, Master at 15,000, so slow and fast weapons take the same time (about 2 and 12 minutes of landed swings). Dummies, players and peaceful animals teach nothing.
+- **What a rank gives is moves, not stats.** Novice is the combo everyone already had. Adept and Master each add a finisher to its end. They hit harder and take longer in the same measure, so damage over time stays level.
+- Kept through death. Shown on the weapon's tooltip, with a System notice on each rank. `/pz mastery [<weapon> <practice>]` for testing.
+
+| Weapons | Adept | Master |
+|---|---|---|
+| Fists, gauntlets | Spinning backfist | Stamp and double palm |
+| Dagger | Snatch and rake | Duck, turn, rising cut |
+| Double daggers | Three stabs, hand over hand | Springing double spiral |
+| Short sword, longsword, curved blade | Blade wheels over the shoulder and falls | Rising full turn off the ground |
+| Katana | Swallow cut: down, then up the same line | Sheathe, one breath, cut in passing |
+| Rapier | High, low, heart | Salute and one full lunge |
+| Spear, staff | The haft swept through a full circle | Three blurred thrusts |
+| Whip | Low sidearm lash | Whole body behind one overhead crack |
+| Axe, mace | Hooked up from the knee | Full turn into an overhead chop |
+| Greatsword, great axe, hammer, scythe | Torn up out of the ground | Leap, and the whole weight comes down |
+
+- Data: `mastery_moves` in each moveset, one per rank above Novice. Poses: `tools/anim/mastery_poses.py`, which writes `client/anim/MasteryPoses.java`.
 
 #### 26a weight: the pauses inside heavy attacks (**[Built]** 2026-12-22, `client/anim/PoseTiming`)
 

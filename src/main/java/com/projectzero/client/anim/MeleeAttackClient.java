@@ -86,6 +86,9 @@ public final class MeleeAttackClient {
     private static int activeTicks;
     private static int recoveryTicks;
     private static int selectedSlot;
+    /** In the air because of a leaping move, until the feet touch down again. */
+    private static boolean leaping;
+    private static boolean leftGround;
     private static boolean plungePending;
 
     // Soft lock-on body turn (body only, never camera).
@@ -169,7 +172,8 @@ public final class MeleeAttackClient {
         event.setCanceled(true);
         event.setSwingHand(false);
 
-        if (!player.onGround()) {
+        // Off the ground because a move leapt: the next click carries the combo on, it isn't a jump attack.
+        if (!player.onGround() && !leaping) {
             MoveInput airIn = player.fallDistance > 3.0F ? MoveInput.PLUNGE : MoveInput.JUMPING;
             submitInput(player, wc, held, airIn);
             return;
@@ -220,6 +224,10 @@ public final class MeleeAttackClient {
                 && ClientSkillVisuals.find(player.getId(), ClientSkillVisuals.Kind.ANIM) == null) {
             clearMove();
         }
+
+        // The lift comes from the server, a little after the move starts here: only a landing ends the leap.
+        if (player.onGround() && (leftGround || activeMove == null)) leaping = false;
+        leftGround = leaping && !player.onGround();
 
         // 1. Tap/hold attack detector for Light vs Heavy vs Charged Heavy.
         if (holdingAttack) {
@@ -386,6 +394,7 @@ public final class MeleeAttackClient {
         activeTicks = Math.max(1, move.active());
         recoveryTicks = Math.max(1, move.recovery());
         plungePending = (input == MoveInput.PLUNGE || move.plunge()) && !player.onGround();
+        leaping |= move.leap();
         bufferedInput = null;
 
         double reach = WeaponClassRules.effectiveReach(player, move.gauntlet() ? WeaponClass.GAUNTLET : wc);
@@ -473,7 +482,7 @@ public final class MeleeAttackClient {
                 || anim == PlayerAnim.RUN_SLASH
                 || anim == PlayerAnim.RIPOSTE
                 || (ord >= PlayerAnim.HEAVY_SLASH_1.ordinal() && ord <= PlayerAnim.DAGGER_POUNCE.ordinal())
-                || (ord >= PlayerAnim.BOX_CROSS.ordinal() && ord <= PlayerAnim.ITEM_BONK.ordinal());
+                || (ord >= PlayerAnim.BOX_CROSS.ordinal() && ord <= PlayerAnim.HEAVY_METEOR.ordinal());
     }
 
     /** An attack that swings the held weapon itself, so its edge leaves a ribbon (gauntlet strikes don't). */
@@ -498,10 +507,14 @@ public final class MeleeAttackClient {
             return;
         }
         if (ItemStack.isSameItemSameComponents(observedWeapon, held)) return;
+        if (ItemStack.isSameItem(observedWeapon, held)) {    // wear and tear, not a new weapon: nothing to draw
+            observedWeapon = held.copy();
+            return;
+        }
         WeaponClass from = WeaponClassRules.classifyByItemType(observedWeapon);
         WeaponClass to = WeaponClassRules.forPlayer(player);
         observedWeapon = held.copy();
-        if (to != null && to != WeaponClass.FIST && to != WeaponClass.IMPROVISED && to != from) {
+        if (to != null && to != WeaponClass.FIST && to != WeaponClass.IMPROVISED && to.family() != from) {
             drawUntilTick = player.tickCount + WeaponClassRules.drawTicks(to);
         }
     }

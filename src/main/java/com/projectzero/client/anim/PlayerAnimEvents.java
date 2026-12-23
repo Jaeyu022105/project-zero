@@ -272,6 +272,23 @@ public final class PlayerAnimEvents {
             if (mainHand) BladeTrail.renderHand(event.getMultiBufferSource());
             return;
         }
+        // Double daggers: the second blade moves on its own track.
+        if (!mainHand && activeAnim != null && activeAnim.isTwin() && !stack.isEmpty() && !player.isInvisible()) {
+            PoseTiming.Frame hand = PoseTiming.frame(v, partial);
+            if (hand.offHand != null) {
+                event.setCanceled(true);
+                pose.pushPose();
+                pose.translate(i * 0.56F, -0.52F, -0.72F);
+                strikeTransform(pose, hand.offHand, hand.arms, i);
+                renderGripArm(pose, event.getMultiBufferSource(), event.getPackedLight(), player, arm, i);
+                mc.getEntityRenderDispatcher().getItemInHandRenderer().renderItem(player, stack,
+                        i > 0 ? ItemDisplayContext.FIRST_PERSON_RIGHT_HAND : ItemDisplayContext.FIRST_PERSON_LEFT_HAND,
+                        i < 0, pose, event.getMultiBufferSource(), event.getPackedLight());
+                if (AnimatedPlayerModel.isBlade(stack)) BladeTrail.recordHand(pose, player, stack, i < 0, true);
+                pose.popPose();
+                return;
+            }
+        }
         if (!mainHand) return;
         // Vanilla keeps: using items (bows, shields, food), maps.
         if ((stack.isEmpty() && !weaponAnimation) || player.isUsingItem() || player.isInvisible()
@@ -313,10 +330,7 @@ public final class PlayerAnimEvents {
             float w = hand != null ? hand.arms : PlayerPoses.weight(t, keys);
             float[] fp = (hand != null ? hand.key : PlayerPoses.sample(keys, t)).fp();
             pose.translate(i * 0.56F, -0.52F, -0.72F);
-            pose.translate(i * fp[0] * w, fp[1] * w, fp[2] * w);
-            pose.mulPose(Axis.YP.rotationDegrees(i * fp[4] * w));
-            pose.mulPose(Axis.ZP.rotationDegrees(i * fp[5] * w));
-            pose.mulPose(Axis.XP.rotationDegrees(fp[3] * w));
+            strikeTransform(pose, fp, w, i);
         }
         renderGripArm(pose, event.getMultiBufferSource(), event.getPackedLight(), player, arm, i);
         mc.getEntityRenderDispatcher().getItemInHandRenderer().renderItem(player, stack,
@@ -324,10 +338,18 @@ public final class PlayerAnimEvents {
                 i < 0, pose, event.getMultiBufferSource(), event.getPackedLight());
         boolean slashing = keys != null && (v == null || MeleeAttackClient.swingsWeapon(v));
         if (WhipRope.isWhip(stack)) WhipRope.recordHand(pose, player, stack, i < 0, slashing ? t : -1F, partial);
-        else if (slashing && AnimatedPlayerModel.isBlade(stack)) BladeTrail.recordHand(pose, player, stack, i < 0);
+        else if (slashing && AnimatedPlayerModel.isBlade(stack)) BladeTrail.recordHand(pose, player, stack, i < 0, false);
         pose.popPose();
         if (WhipRope.isWhip(stack)) WhipRope.renderHand(event.getMultiBufferSource(), player);
         BladeTrail.renderHand(event.getMultiBufferSource());
+    }
+
+    /** Moves a held item from its resting spot by a pose's first-person offsets {x, y, z, pitch, yaw, roll}. */
+    private static void strikeTransform(PoseStack pose, float[] fp, float w, float i) {
+        pose.translate(i * fp[0] * w, fp[1] * w, fp[2] * w);
+        pose.mulPose(Axis.YP.rotationDegrees(i * fp[4] * w));
+        pose.mulPose(Axis.ZP.rotationDegrees(i * fp[5] * w));
+        pose.mulPose(Axis.XP.rotationDegrees(fp[3] * w));
     }
 
     /**
@@ -367,7 +389,7 @@ public final class PlayerAnimEvents {
         float[] q;
         if (anim != null && anim.isBoxing()) {
             PoseTiming.Frame hand = PoseTiming.frame(v, pt);
-            int punch = switch (anim) { case BOX_CROSS -> 1; case BOX_HOOK -> 2; case BOX_UPPERCUT -> 3; default -> 0; };
+            int punch = switch (anim) { case BOX_CROSS -> 1; case BOX_HOOK, BOX_BACKFIST -> 2; case BOX_UPPERCUT -> 3; default -> 0; };
             float[] guard = lerp6(FIST_REST, main ? LEAD_GUARD : REAR_GUARD, Math.max(g, hand.arms));
             q = (punch % 2 == 0) == main ? strikePose(guard, punch, anim, hand)
                     : lerp6(guard, main ? LEAD_TUCK : REAR_TUCK, hand.arms);
@@ -425,7 +447,7 @@ public final class PlayerAnimEvents {
     private static final float[] FIST_AWAY = {0.50F, -0.95F, -0.62F, -6F, 42F, 0F};
     /** Bare-handed moves thrown with both arms at once. */
     private static final java.util.Set<PlayerAnim> BOTH_ARMS = java.util.EnumSet.of(PlayerAnim.PUSH, PlayerAnim.SLAM,
-            PlayerAnim.JUMP_ATTACK, PlayerAnim.PLUNGE_ATTACK, PlayerAnim.BOX_CHARGE);
+            PlayerAnim.JUMP_ATTACK, PlayerAnim.PLUNGE_ATTACK, PlayerAnim.BOX_CHARGE, PlayerAnim.BOX_TWIN_PALM);
 
     /**
      * The striking fist on the attack's own beats ({@link PoseTiming}): {@code from} its resting place, loaded

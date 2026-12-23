@@ -2005,6 +2005,7 @@
   "dialogue.projectzero.grandmaster.opt.step4": "Enter the ring for The Duel",
   "dialogue.projectzero.grandmaster.confirm_start": "You have climbed our steps, held our forms, and stood before the Ape King. This road is slow, and it does not forgive. A hunter walks only one such road in a life. Will you begin?",
   "dialogue.projectzero.grandmaster.started_reply": "Then begin with the Hundred Mornings. Stand on the yard marker at dawn and lead the disciples, seven mornings, no two the same.",
+  "message.projectzero.weapon_mastery.rank_up": "%s: %s. A new finisher joins your combo.",
   "message.projectzero.grandmaster.started": "Grandmaster Path begun: %s. Step 1: The Hundred Mornings.",
   "message.projectzero.grandmaster.step_cooldown": "Wait %s more in-game day(s) before attempting the next Grandmaster trial.",
   "message.projectzero.grandmaster.morning_begin": "Leading dawn training (%s/%s) — hold the yard while the disciples drill.",

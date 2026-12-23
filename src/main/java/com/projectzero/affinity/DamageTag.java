@@ -54,7 +54,7 @@ public enum DamageTag {
         if (wc == null) return BLUNT;
         return switch (wc) {
             case SHORT_SWORD, LONGSWORD, GREATSWORD, CURVED_BLADE, KATANA, AXE, GREAT_AXE, SCYTHE, WHIP -> SLASH;
-            case DAGGER, SPEAR, RAPIER -> PIERCE;
+            case DAGGER, TWIN_DAGGERS, SPEAR, RAPIER -> PIERCE;
             case FIST, HAMMER, MACE, GAUNTLET, STAFF, WAND, TOOL, IMPROVISED -> BLUNT;
         };
     }

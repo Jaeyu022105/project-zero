@@ -61,7 +61,9 @@ public final class ModNetwork {
     // 62: Vending machines (OpenVendingPacket, VendingBuyPacket, §34h).
     // 63: Elevator floor buttons (ElevatorCallPacket) and hot or cold vending offers (§37).
     // 64: BicycleInputPacket (throttle and steering for BicycleEntity, §34h).
-    private static final int PROTOCOL_VERSION = 65;
+    // 65: worn gauntlets mix into weapon combos (MoveSet gauntlet_chain, §26a).
+    // 66: Double daggers and weapon mastery (SyncWeaponMasteryPacket, MoveDef hand, MoveSet mastery_moves, §26a).
+    private static final int PROTOCOL_VERSION = 66;
 
     public static final SimpleChannel CHANNEL = ChannelBuilder
             .named(ProjectZero.id("main"))
@@ -80,6 +82,7 @@ public final class ModNetwork {
         CHANNEL.messageBuilder(SyncAssociationPacket.class, NetworkDirection.PLAY_TO_CLIENT).encoder(SyncAssociationPacket::encode).decoder(SyncAssociationPacket::decode).consumerMainThread(SyncAssociationPacket::handle).add();
         CHANNEL.messageBuilder(SyncSectPacket.class, NetworkDirection.PLAY_TO_CLIENT).encoder(SyncSectPacket::encode).decoder(SyncSectPacket::decode).consumerMainThread(SyncSectPacket::handle).add();
         CHANNEL.messageBuilder(SyncGrandmasterPacket.class, NetworkDirection.PLAY_TO_CLIENT).encoder(SyncGrandmasterPacket::encode).decoder(SyncGrandmasterPacket::decode).consumerMainThread(SyncGrandmasterPacket::handle).add();
+        CHANNEL.messageBuilder(SyncWeaponMasteryPacket.class, NetworkDirection.PLAY_TO_CLIENT).encoder(SyncWeaponMasteryPacket::encode).decoder(SyncWeaponMasteryPacket::decode).consumerMainThread(SyncWeaponMasteryPacket::handle).add();
         CHANNEL.messageBuilder(SyncStandingPacket.class, NetworkDirection.PLAY_TO_CLIENT).encoder(SyncStandingPacket::encode).decoder(SyncStandingPacket::decode).consumerMainThread(SyncStandingPacket::handle).add();
         CHANNEL.messageBuilder(SyncGuildPacket.class, NetworkDirection.PLAY_TO_CLIENT).encoder(SyncGuildPacket::encode).decoder(SyncGuildPacket::decode).consumerMainThread(SyncGuildPacket::handle).add();
         CHANNEL.messageBuilder(GuildActionPacket.class, NetworkDirection.PLAY_TO_SERVER).encoder(GuildActionPacket::encode).decoder(GuildActionPacket::decode).consumerMainThread(GuildActionPacket::handle).add();

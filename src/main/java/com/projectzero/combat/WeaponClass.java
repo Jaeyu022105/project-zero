@@ -32,7 +32,9 @@ public enum WeaponClass {
     // Appended 2026-12-21 (§32b): one-handed mace with shield bash & pivot sweep.
     MACE("mace", "Mace"),
     // Appended 2026-12-23: food, ingots, paper and the like. You hit with the item; only empty hands box.
-    IMPROVISED("improvised", "Improvised");
+    IMPROVISED("improvised", "Improvised"),
+    // Appended 2026-12-23: a dagger in each hand (WeaponClassRules.forPlayer). No item is this class by itself.
+    TWIN_DAGGERS("twin_daggers", "Double Daggers");
 
     public final String id;
     public final String displayName;
@@ -42,5 +44,10 @@ public enum WeaponClass {
         this.id = id;
         this.displayName = displayName;
         this.itemTag = TagKey.create(Registries.ITEM, ProjectZero.id("weapon_class/" + id));
+    }
+
+    /** The class whose practice this one shares: double daggers are dagger work, gauntlets are fist work. */
+    public WeaponClass family() {
+        return this == TWIN_DAGGERS ? DAGGER : this == GAUNTLET ? FIST : this;
     }
 }

@@ -17,13 +17,13 @@ public final class PlayerPoses {
     public record Key(float t, float rx, float ry, float rz, float lx, float ly, float lz,
                       float body, float lean, float torsoPitch, float rightLeg, float leftLeg, float[] fp) {}
 
-    private static Key k(float t, float rx, float ry, float rz, float lx, float ly, float lz, float body, float lean,
+    static Key k(float t, float rx, float ry, float rz, float lx, float ly, float lz, float body, float lean,
                          float... fp) {
         return new Key(t, rx, ry, rz, lx, ly, lz, body, lean, 0F, 0F, 0F, fp);
     }
 
     /** Adds bracing through the torso and counter-stepping hips/legs to an existing arm key. */
-    private static Key full(Key key, float torsoPitch, float rightLeg, float leftLeg) {
+    static Key full(Key key, float torsoPitch, float rightLeg, float leftLeg) {
         return new Key(key.t(), key.rx(), key.ry(), key.rz(), key.lx(), key.ly(), key.lz(), key.body(), key.lean(),
                 torsoPitch, rightLeg, leftLeg, key.fp());
     }
@@ -1001,7 +1001,7 @@ public final class PlayerPoses {
         joints(SWORD_RIDE_STANCE, 0.45F, 0.4F, 0.55F);
     }
 
-    private static void joints(Key[] keys, float... v) {
+    static void joints(Key[] keys, float... v) {
         float[][] rows = new float[keys.length][3];
         for (int i = 0; i < keys.length; i++) System.arraycopy(v, i * 3, rows[i], 0, 3);
         JOINTS.put(keys, rows);
@@ -1014,7 +1014,7 @@ public final class PlayerPoses {
      * tools/anim/weapon_poses.py ("wrist=" on a key).
      */
 
-    private static void wrists(Key[] keys, float... v) {
+    static void wrists(Key[] keys, float... v) {
         WRISTS.put(keys, v);
     }
 
@@ -1176,6 +1176,11 @@ public final class PlayerPoses {
             case ITEM_SWAT -> ITEM_SWAT;
             case ITEM_BACKSWAT -> ITEM_BACKSWAT;
             case ITEM_BONK -> ITEM_BONK;
+            case TWIN_RIGHT, TWIN_LEFT, TWIN_SCISSOR, TWIN_FANG, TWIN_WHIRL, TWIN_DIVE, TWIN_RUSH, TWIN_FLURRY,
+                 TWIN_CYCLONE, BOX_BACKFIST, BOX_TWIN_PALM, DAGGER_RAKE, DAGGER_SHADOWTURN, BLADE_WHEEL,
+                 BLADE_CRESCENT_MOON, KATANA_SWALLOW, KATANA_PASSING, RAPIER_TRIAD, RAPIER_FINAL_BOW,
+                 SPEAR_WHEEL, SPEAR_RAIN, CHOP_UPROOT, CHOP_AVALANCHE, WHIP_SERPENT, WHIP_THUNDER,
+                 HEAVY_UPHEAVAL, HEAVY_METEOR -> MasteryPoses.keys(anim);
             case SKILL_SEVERING_DRAW -> SKILL_SEVERING_DRAW;
             case SKILL_HEAVEN_PARTING_ARC -> SKILL_HEAVEN_PARTING_ARC;
             case SKILL_SANCTUM_HYMN -> SKILL_SANCTUM_HYMN;

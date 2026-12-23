@@ -31,6 +31,8 @@ public class AnimatedPlayerModel extends PlayerModel<AbstractClientPlayer> {
     /** Main-hand wrist cock this frame, radians (PlayerPoses.sampleWrist), and which arm holds the main hand. */
     private float mainWrist = 0F;
     private boolean mainLeft = false;
+    /** Double dagger moves cock the off wrist by the same amount. */
+    private float offWrist = 0F;
 
     public AnimatedPlayerModel(ModelPart root, boolean slim) {
         super(root, slim);
@@ -42,6 +44,7 @@ public class AnimatedPlayerModel extends PlayerModel<AbstractClientPlayer> {
         super.setupAnim(player, limbSwing, limbSwingAmount, ageInTicks, netHeadYaw, headPitch);
         // The first-person arm calls this with all zeros: keep it plain and straight, or it flies off.
         mainWrist = 0F;
+        offWrist = 0F;
         if (ageInTicks == 0F && limbSwing == 0F && limbSwingAmount == 0F) {
             joints = Joints.Angles.ZERO;
             applyJoints();
@@ -85,6 +88,7 @@ public class AnimatedPlayerModel extends PlayerModel<AbstractClientPlayer> {
         }
         if (frame != null) {
             applyPose(frame.key, frame.joints, frame.wrist, frame.arms, frame.body, frame.legs, left);
+            if (PlayerAnim.byId(v.rgb).isTwin()) offWrist = mainWrist;
             if (frame.impact > 0.01F && player.onGround()) landBlow(frame.impact);
         } else if (keys != null && !vanillaShieldBlock) {
             applyPose(keys, t, PlayerPoses.weight(t, keys), left);
@@ -108,7 +112,10 @@ public class AnimatedPlayerModel extends PlayerModel<AbstractClientPlayer> {
         // keeps simulating either way and draws its own ribbon when lashing.
         boolean slashing = keys != null && (v == null || MeleeAttackClient.swingsWeapon(v));
         if (WhipRope.isWhip(player.getMainHandItem())) WhipRope.recordWorld(this, player, partial, slashing ? t : -1F);
-        else if (slashing && isBlade(player.getMainHandItem())) BladeTrail.recordWorld(this, player, partial);
+        else if (slashing && isBlade(player.getMainHandItem())) {
+            BladeTrail.recordWorld(this, player, partial, false);
+            if (v != null && PlayerAnim.byId(v.rgb).isTwin()) BladeTrail.recordWorld(this, player, partial, true);
+        }
     }
 
     /**
@@ -312,11 +319,12 @@ public class AnimatedPlayerModel extends PlayerModel<AbstractClientPlayer> {
         // Thrusts cock the wrist so the blade runs on from the arm instead of sitting square to the forearm
         // (owner playtest 2026-12-21: rapier lunges hid the blade end-on at the hip). Pivot: the fist,
         // 5.5 px down the forearm and 1 px in front, as in tools/anim/souls_poses.py.
-        if (mainWrist != 0F && (side == HumanoidArm.LEFT) == mainLeft) {
+        float wrist = (side == HumanoidArm.LEFT) == mainLeft ? mainWrist : offWrist;
+        if (wrist != 0F) {
             ModelPart lower = Joints.lower(arm);
             float hx = lower.x / 16F, hy = (lower.y + 5.5F) / 16F, hz = (lower.z - 1F) / 16F;
             pose.translate(hx, hy, hz);
-            pose.mulPose(com.mojang.math.Axis.XP.rotation(mainWrist));
+            pose.mulPose(com.mojang.math.Axis.XP.rotation(wrist));
             pose.translate(-hx, -hy, -hz);
         }
     }

@@ -37,8 +37,12 @@ public record MoveDef(
         double shockRingRadius,
         int riposteWindow,
         /** Lands with the worn gauntlet (or pommel, shoulder), not the held weapon: gauntlet reach, blunt, no blade effects. */
-        boolean gauntlet
+        boolean gauntlet,
+        /** Which of two held blades lands this move (double daggers). */
+        Hand hand
 ) {
+    public enum Hand { MAIN, OFF, BOTH }
+
     public int totalTicks(int windupPenalty) {
         return Math.max(1, windup + windupPenalty) + Math.max(1, active) + Math.max(1, recovery);
     }
@@ -47,7 +51,7 @@ public record MoveDef(
     MoveDef withNext(String id) {
         return new MoveDef(this.id, pose, windup, active, recovery, shape, damage, poise, knockback, stamina, step,
                 turnLimit, superArmor, List.of(id), cancelFrom, bodySpinDeg, charged, plunge, leap, shockRingRadius,
-                riposteWindow, gauntlet);
+                riposteWindow, gauntlet, hand);
     }
 
     public static MoveDef fromJson(String id, JsonObject obj) {
@@ -88,10 +92,15 @@ public record MoveDef(
         double shockRingRadius = obj.has("shock_ring_radius") ? Math.max(0.0, obj.get("shock_ring_radius").getAsDouble()) : 0.0;
         int riposteWindow = obj.has("riposte_window") ? Math.max(0, obj.get("riposte_window").getAsInt()) : 0;
         boolean gauntlet = obj.has("gauntlet") && obj.get("gauntlet").getAsBoolean();
+        Hand hand = switch (obj.has("hand") ? obj.get("hand").getAsString() : "main") {
+            case "off" -> Hand.OFF;
+            case "both" -> Hand.BOTH;
+            default -> Hand.MAIN;
+        };
 
         return new MoveDef(id, pose, windup, active, recovery, shape, damage, poise, knockback,
                 stamina, step, turnLimit, superArmor, List.copyOf(next), cancelFrom, bodySpinDeg, charged, plunge,
-                leap, shockRingRadius, riposteWindow, gauntlet);
+                leap, shockRingRadius, riposteWindow, gauntlet, hand);
     }
 
     public void write(FriendlyByteBuf buf) {
@@ -118,6 +127,7 @@ public record MoveDef(
         buf.writeDouble(shockRingRadius);
         buf.writeVarInt(riposteWindow);
         buf.writeBoolean(gauntlet);
+        buf.writeEnum(hand);
     }
 
     public static MoveDef read(FriendlyByteBuf buf) {
@@ -145,8 +155,9 @@ public record MoveDef(
         double shockRingRadius = buf.readDouble();
         int riposteWindow = buf.readVarInt();
         boolean gauntlet = buf.readBoolean();
+        Hand hand = buf.readEnum(Hand.class);
         return new MoveDef(id, pose, windup, active, recovery, shape, damage, poise, knockback,
                 stamina, step, turnLimit, superArmor, List.copyOf(next), cancelFrom, bodySpinDeg, charged, plunge,
-                leap, shockRingRadius, riposteWindow, gauntlet);
+                leap, shockRingRadius, riposteWindow, gauntlet, hand);
     }
 }

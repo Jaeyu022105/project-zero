@@ -9,7 +9,9 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
@@ -66,8 +68,12 @@ public final class MeleeDamage {
         ServerLevel level = attacker.serverLevel();
         DamageSource source = level.damageSources().playerAttack(attacker);
 
-        // 1. Base damage from ATTACK_DAMAGE attribute (weapon stats + STR attribute bonuses).
+        // 1. Base damage from ATTACK_DAMAGE attribute (weapon stats + STR attribute bonuses). The attribute holds the
+        // main hand's weapon, so a cut from the other dagger swaps that part for its own.
         float base = (float) attacker.getAttributeValue(Attributes.ATTACK_DAMAGE);
+        if (move.hand() == MoveDef.Hand.OFF) {
+            base = Math.max(1.0F, base - weaponDamage(attacker.getMainHandItem()) + weaponDamage(weapon));
+        }
         float damage = base * move.damage() * comboMult;
         if (charged && !move.charged()) {
             damage *= CHARGED_MULT;
@@ -120,12 +126,10 @@ public final class MeleeDamage {
         }
 
         // 5. Post-attack enchantment & item durability hooks (Fire Aspect, durability, item hurtEnemy).
-        EnchantmentHelper.doPostAttackEffects(level, target, source);
-        if (!weapon.isEmpty()) {
-            if (weapon.hurtEnemy(target, attacker)) {
-                weapon.postHurtEnemy(target, attacker);
-            }
-        }
+        // From the weapon that struck, not simply the main hand: a fist or the other dagger has its own edge.
+        EnchantmentHelper.doPostAttackEffectsWithItemSource(level, target, source, weapon);
+        wear(weapon, target, attacker);
+        if (move.hand() == MoveDef.Hand.BOTH) wear(attacker.getOffhandItem(), target, attacker);
         attacker.setLastHurtMob(target);
 
         // 6. Knockback by weight: push = move.knockback - target poise resistance, never negative.
@@ -165,6 +169,21 @@ public final class MeleeDamage {
         }
 
         return new HitOutcome(true, guarded, weight);
+    }
+
+    private static void wear(ItemStack weapon, LivingEntity target, ServerPlayer attacker) {
+        if (!weapon.isEmpty() && weapon.hurtEnemy(target, attacker)) weapon.postHurtEnemy(target, attacker);
+    }
+
+    /** Flat ATTACK_DAMAGE {@code stack} gives when held in the main hand. */
+    private static float weaponDamage(ItemStack stack) {
+        double[] sum = {0.0};
+        stack.forEachModifier(EquipmentSlot.MAINHAND, (attribute, modifier) -> {
+            if (attribute.is(Attributes.ATTACK_DAMAGE) && modifier.operation() == AttributeModifier.Operation.ADD_VALUE) {
+                sum[0] += modifier.amount();
+            }
+        });
+        return (float) sum[0];
     }
 
     /** True when attacker strikes within 60 degrees of the target's back. */

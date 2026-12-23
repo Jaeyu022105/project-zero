@@ -100,6 +100,9 @@ public final class WeaponClassRules {
             case IMPROVISED -> new Stats(2, 2.0, 2, 2.8, 0.30, 0, false,
                     HitShape.arc(0.0, 95.0),
                     new PlayerAnim[]{PlayerAnim.ITEM_SWAT, PlayerAnim.ITEM_BACKSWAT});
+            case TWIN_DAGGERS -> new Stats(2, 4.0, 4, 2.8, 0.44, 4, false,
+                    HitShape.arc(0.0, 95.0),
+                    new PlayerAnim[]{PlayerAnim.TWIN_RIGHT, PlayerAnim.TWIN_LEFT});
         };
     }
 
@@ -136,7 +139,13 @@ public final class WeaponClassRules {
     public static @Nullable WeaponClass forPlayer(Player player) {
         ItemStack held = player.getMainHandItem();
         if (held.isEmpty() && wearsGauntlets(player)) return WeaponClass.GAUNTLET;
-        return classify(held, WeaponFeelRules.attackSpeed(player));
+        WeaponClass wc = classify(held, WeaponFeelRules.attackSpeed(player));
+        return wc == WeaponClass.DAGGER && isDagger(player.getOffhandItem()) ? WeaponClass.TWIN_DAGGERS : wc;
+    }
+
+    /** By item alone: the off hand has no attack speed of its own to guess an unknown weapon's class from. */
+    private static boolean isDagger(ItemStack stack) {
+        return classifyByItemType(stack) == WeaponClass.DAGGER;
     }
 
     /**
