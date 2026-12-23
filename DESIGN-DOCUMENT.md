@@ -166,9 +166,9 @@ Our own mechanic, not in Solo Leveling.
 
 - **[Idea]** The very end game. A Legendary job advanced through several trials can become a **Monarch**. Monarchs get domain-style abilities (e.g. raising defeated bosses as allies for a Necromancer → Shadow Monarch path).
 - **[Built]** Monarch-class jobs have no level ceiling (`"no_ceiling": true` in job JSON): they never need the ceiling-break quest (section 2).
-- **[Planned] Hidden Dungeon route** (owner idea 2026-12-02, renamed from Mirror Dungeons 2026-12-10): the second way to a Monarch class. Completing a Hidden Dungeon trial (section 9) can re-awaken the player straight into a Monarch-class job instead of the advanced form (`TODO(monarch-route)` in `HiddenDungeonService`). Odds start very low and grow with the trial's rank, how much of the trial the player cleared without help, and the job's rarity (Legendary jobs have the best odds). Exact odds and the one-holder-per-server authority (§24c) are an open question for the owner.
+- **[Planned] Hidden Dungeon route** (owner idea 2026-12-02, renamed from Mirror Dungeons 2026-12-10): the second way to a Monarch class. Completing a Hidden Dungeon trial (section 9) can re-awaken the player straight into a Monarch-class job instead of the advanced form (`TODO(monarch-route)` in `HiddenDungeonService`). Odds start very low and grow with the trial's rank, how much of the trial the player cleared without help, and the job's rarity (Legendary jobs have the best odds). **[Built 2026-12-23]** for the Gravewarden, who can awaken as the **Umbral Monarch** (§9g has the odds, Claude's suggestion); the other Monarch classes are still to come.
 - **[Planned] Raised dragon** (section 13): a Monarch who raises a slain dragon gets the mod's showcase summon.
-- Kept as a long-term goal. Do not build until jobs, skills, gates and bosses exist.
+- **[Built 2026-12-23] Umbral Monarch** (§9g): raises fallen den bosses, with a chance and three tries per body. The rest of the Monarch path stays a long-term goal.
 
 ## 9. Gates and dungeons
 
@@ -321,6 +321,31 @@ Owner: "i love it add more from manhwas". Same rule as §9e: one *idea* each, wi
 - **Blocks and parts:** 32 blocks (7 with behaviour of their own) and 8 monster parts. Generators `tools/textures/den_blocks_3.py` and `tools/mobs/den_beasts_3.py`. Numbers in `DenRules`.
 - **Try one:** `/pz gate test <lost_line|cold_foundry|ledger_court|watching_stage> <rank>`.
 - **Claude's choices, open to change:** which four ideas, the names, the ranks, dens from E rank. The share stays at 45 of 100 gates of fitting ranks.
+
+### 9g. The frost clan, the red knight and the bosses that change sides (owner direction 2026-12-23) **[Built 2026-12-23, seen in the game client in the cloud, waiting for the owner's playtest]**
+
+Owner: "did we implement everything from solo leveling accordingly? We could have like the ice elves / Igris / Beru" and "Igris and beru could also be bosses, like they were in the manhwa/anime, then be turned by the shadow monarch as an ally, but the turning needs to have a percent success and there is a limit to how many times he can try to arise the same corpse". Counterparts only: names, looks and moves are ours.
+
+| Den | The idea | Ranks | Who lives there | Ruler |
+|---|---|---|---|---|
+| **Hoarfrost Hold** | the ice elves | B, A | Hoarkin Archers and Blades, Snowmaws | **Hravane, the First Frost** |
+| **Vacant Throne** | the red knight guarding an empty throne | C, B, A | Oath Hollows, Pennant Hollows | **Caldrith, the Crimson Vigil** |
+
+The third counterpart, the ant king, is **Veyrax** in the Amber Nest (§9d). He gained two moves: **Devour** (below 75% health he eats a worker for 12% of his health; hit him before he reaches it and he staggers) and **Royal Screech** (calls two workers).
+
+- **Hoarfrost Hold:** away from a fire the cold builds with the game's own freezing; leather keeps it out. A thaw brazier, lit by hand, warms 6 blocks for 40 s and then needs 30 s. The cold ends when the gate is cleared. A Snowmaw that charges into a wall sits down for 3 s.
+- **Vacant Throne:** the knights fight **one at a time**; the others salute and wait. Hit a waiting knight and all of them draw for 20 s, or until somebody takes the hilt of an **oath sword** (then it rests 1 minute). Caldrith guards his front (75 degrees each side) and ripostes; from behind he takes 35% more.
+- **14 blocks, 7 monsters (2 of them bosses).** Generators `tools/textures/den_blocks_4.py`, `tools/mobs/den_beasts_4.py`. Both bosses have circles and a roof attack (§38): Hanging Winter and Standing Vigil.
+
+**The Umbral Monarch** (`den/shade/`, numbers in `ShadeRules`): the first Monarch class, the Gravewarden's way up.
+
+- **Becoming one:** a Gravewarden who passes a Hidden Dungeon trial may awaken: 1, 2, 3, 5, 8, 12% from E to S, doubled for one who already advanced. One holder per server (§24c); lost by rerolling or 30 real days away. For testing: `/pz monarch take`.
+- **The body:** a den boss killed with its Monarch within 48 blocks leaves a body for 3 minutes, showing the calls left and the chance.
+- **Rouse the Fallen:** each call has a chance: 60, 55, 50, 40, 30, 20% from E to S, up to 15 points either way for the level gap and up to 5 for Intelligence, never under 5 or over 90. **Three refusals and the body is ash.**
+- **Muster the Host:** calls the chosen shade out or back; sneaking picks the next one. One out at a time, two from level 60, three from 90; 15 in the host.
+- **Shades** wear a dark version of their own skin, keep their own attacks and are smaller, so they fit the tunnels. They never hurt their Monarch's side. A fallen shade rests 3 minutes and is never lost. They catch up when left behind and sink away when the Monarch changes world.
+- **Grades:** Thrall, Vanguard, Champion, Warlord at 0, 20, 60 and 150 kills. C and B bosses start as Vanguard, A and S as Champion. From Champion on they know their second-half moves. Raising the same boss again counts as 25 kills.
+- **Only den bosses for now.** Older gate bosses and biome lords (§24c allows them) come later; mythical beasts never. Passing the authority down and taking it in PvP wait for the Crown story. The grade Sovereign Marshal is kept for the story's ending (§24d).
 
 ## 10. Bosses (Souls-like)
 
@@ -477,7 +502,7 @@ Owner: "i love it add more from manhwas". Same rule as §9e: one *idea* each, wi
 - **Owner direction 2026-11-29: no vanilla mobs.** Every summon, pet, gate monster and boss will be an original mob of ours. Anything that uses a vanilla mob today (Spirit Hounds as wolves, gate monsters as zombies and skeletons, monster parts dropping from wolves and spiders) is a placeholder, replaced as our mobs land.
 - **[Built] Companion roster foundation:** saved per player with `SUMMON` and `PET` kinds, level, XP, five stats, unspent points, gear slots and a live entity UUID. The Beastcaller's Pack Howl creates a Spirit Hound entry; its temporary hounds scale from the entry and earn companion XP from their own kills or when their owner finishes a target they recently hit. Companion balance lives in `CompanionRules`.
 - **[Built] Spirit Hound roster hook:** the first Beastcaller Pack Howl creates a summon entry. Temporary hounds take health and damage from its level and stats, credit their kills (and recent-hit owner assists) with XP, and return to the roster when the temporary summon ends. They currently use vanilla Wolf visuals.
-- **[Planned] Summons (job-based, combat):** expand beyond the Spirit Hound prototype so summoner-type jobs (Summoner, Beastcaller, Gravewarden...) can call different creatures with skills and mana. Summons should follow the player, fight, return to the roster when dismissed or killed (never lost for good), and evolve into stronger forms. This remains the road to the Monarch path (§8): a Shadow Monarch can raise defeated bosses as summons.
+- **[Planned] Summons (job-based, combat):** expand beyond the Spirit Hound prototype so summoner-type jobs (Summoner, Beastcaller, Gravewarden...) can call different creatures with skills and mana. Summons should follow the player, fight, return to the roster when dismissed or killed (never lost for good), and evolve into stronger forms. This remains the road to the Monarch path (§8). Raising defeated bosses is built (§9g); raised bosses live in the Monarch's own host, not in this roster.
 - **[Planned] Raised dragon** (owner idea 2026-12-02; our own creature design, not a copy of any show's dragon). The showcase summon for a Monarch-class necromancer-type job: after killing a dragon boss, the player can raise it as a permanent summon.
   - **In the reference video** the player runs along a high stone ridge with a glowing red blade, runs straight off the edge, and the dragon surges up under them, so they land on its back and the camera follows straight into flight. That run-off-the-edge-into-the-catch moment is the target.
   - **Summoning while falling:** if the player calls the dragon in the air (jumped off a cliff, knocked off a pillar, thrown off a flyer), a dark sigil tears open below them, the dragon surges up out of it with its wings folded, rolls under the player and catches them on its back, then opens its wings and pulls out of the dive. On the ground it rises out of a sigil at the player's feet instead.
@@ -1602,7 +1627,7 @@ Each act lines up with a hunter rank band (§9) and the main path (§16), so the
 - **Daily Rite** (owner decision 2026-12-09: **Monarch classes only**, while still low level; our take on the daily training quest): a player who holds a Monarch class gets a daily System quest with three routes to pick from (combat, gathering, travel) until they reach **level 50** (owner approved 2026-12-09; tune by playtest). Finishing it gives stat points and a streak bonus. Skipping it opens a small **Reckoning Ground** around the player at the next dawn, a short survival wave that reuses the sealed-zone code (§9). It is the System hurrying a weak Monarch to grow before rivals find them. Off in creative.
 - **The mentor and the sick NPC:** the player's personal stake (the family motive). A town NPC who looked after the player falls into mana sickness in Act II; the Stillwater Draught from Thornkeep wakes them in Act III, and they become a trainer (§16b). Keeps the "protect someone" theme without copying the family.
 - **Betrayal in gates** (the hunters who abandon the hero): Association bounties sometimes come from a rogue guild that wants a bait hunter. Clues in the dialogue; surviving it opens a **rogue hunter** bounty line and a reputation choice (§22i faction standing).
-- **The raised army** (the shadow army): stays the Monarch path only (§8, §13), so it is rare and earned. Raised enemies get grades of our own: **Thrall, Vanguard, Champion, Warlord, Sovereign Marshal**, shown in the companion roster (§13). Bosses and biome lords can be raised; mythical beasts cannot (they belong to the continent's seal).
+- **The raised army** (the shadow army): stays the Monarch path only (§8, §13), so it is rare and earned. Raised enemies get grades of our own: **Thrall, Vanguard, Champion, Warlord, Sovereign Marshal**, shown in the companion roster (§13). **[Built 2026-12-23 for den bosses, first four grades, §9g]**; shown by name and `/pz monarch info` for now. Bosses and biome lords can be raised; mythical beasts cannot (they belong to the continent's seal).
 - **One holder per Monarch class** (owner decision 2026-12-09): every Monarch class exists **once per server**, like an authority, not a job. While someone holds it, nobody else can roll or be re-awakened into it (Hidden Dungeon trials and Library cards skip held Monarch classes). It changes hands only when it is:
   - **passed down:** the holder names an heir through a System window; the heir must meet the class's level and trial needs;
   - **lost:** the holder rerolls their job, or stays offline for **30 real days** (owner approved 2026-12-09), and the class goes back to the pool;
@@ -1629,7 +1654,7 @@ The source ends by undoing time. A sandbox cannot do that, so ours is a choice i
 - **Raising enemies stays rare** (Monarch only), because companions and summoner jobs already cover pets for everyone (§13).
 - **No single chosen one in multiplayer:** each player runs their own story flags; world events are shared. The exception is Monarch authority: one holder per Monarch class (24c).
 - **No time reset;** the choice ending above replaces it.
-- **Our creatures, not the source's:** no ant island (the Reefborn Brood is coral and sea-insect; giant ants live in the Amber Nest gate instead, §9d), no knights' tower, no ice elves. The Kneeling Court keeps the Hidden Dungeon rules already in §9.
+- **Our creatures, not the source's:** no ant island (the Reefborn Brood is coral and sea-insect; giant ants live in the Amber Nest gate instead, §9d). The owner asked on 2026-12-23 for counterparts of the ice elves and the red knight; they are ordinary gates of our own (§9g), not part of the story. The Kneeling Court keeps the Hidden Dungeon rules already in §9.
 - **Continent and biome bosses stay out of dungeons** (owner rule 2026-12-05), even when the source would put them inside.
 - **Story never blocks sandbox play:** every act can be skipped; gates, lords and quests work without it. Story quests are a layer on the System quest window (§11) and the Association (§16c).
 
