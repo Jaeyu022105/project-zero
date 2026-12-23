@@ -4,6 +4,7 @@ import com.projectzero.combat.BossAffinity;
 import com.projectzero.combat.PoiseService;
 import com.projectzero.combat.enemy.EnemyApproachGoal;
 import com.projectzero.combat.enemy.EnemyAttack;
+import com.projectzero.den.shade.Shades;
 import com.projectzero.combat.enemy.EnemyAttackController;
 import com.projectzero.combat.enemy.EnemyAttackMob;
 import com.projectzero.combat.enemy.EnemyAttackPhase;
@@ -174,7 +175,7 @@ public class RiftboundSentinelEntity extends Monster implements EnemyAttackMob {
         }
 
         // Queue phase 2 once health drops to or below 50%.
-        if (bossPhase() == 1 && !pendingPhaseTwo
+        if (bossPhase() == 1 && !Shades.is(this) && !pendingPhaseTwo
                 && this.isAlive()
                 && this.getHealth() <= this.getMaxHealth() * SentinelRules.PHASE_TWO_HEALTH_RATIO) {
             pendingPhaseTwo = true;
@@ -191,7 +192,7 @@ public class RiftboundSentinelEntity extends Monster implements EnemyAttackMob {
         // Update boss bar and dungeon arena lock every 5 ticks.
         if (++barSyncTicks >= 5) {
             barSyncTicks = 0;
-            updateBossBar(sLevel);
+            if (!Shades.is(this)) updateBossBar(sLevel);
             tickDungeonArenaLock(sLevel);
         }
     }

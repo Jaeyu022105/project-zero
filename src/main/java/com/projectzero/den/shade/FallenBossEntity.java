@@ -1,7 +1,6 @@
 package com.projectzero.den.shade;
 
 import com.projectzero.den.DenEntities;
-import com.projectzero.den.mob.DenBossEntity;
 import com.projectzero.gates.GateRank;
 import com.projectzero.gates.MobScaling;
 import com.projectzero.skills.SkillFx;
@@ -21,21 +20,26 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.Comparator;
+import java.util.List;
 import java.util.UUID;
 
 /**
- * The body of a den boss that fell near the Umbral Monarch. It can be called three times; every call has a chance to be
+ * The body of a boss or an ordinary monster that fell near the Umbral Monarch. It can be called three times; every call has a chance to be
  * answered, and after the third silence the body is ash. The number of calls belongs to the body, so nobody can walk away
  * and start again.
  */
 public class FallenBossEntity extends Entity {
     private static final EntityDataAccessor<String> DATA_BOSS = SynchedEntityData.defineId(FallenBossEntity.class, EntityDataSerializers.STRING);
+    /** False for an ordinary monster. */
+    private static final EntityDataAccessor<Boolean> DATA_NAMED = SynchedEntityData.defineId(FallenBossEntity.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Integer> DATA_TRIES = SynchedEntityData.defineId(FallenBossEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> DATA_CHANCE = SynchedEntityData.defineId(FallenBossEntity.class, EntityDataSerializers.INT);
     /** Ticks left until the answer, 0 while it just lies there. */
@@ -52,20 +56,29 @@ public class FallenBossEntity extends Entity {
     }
 
     /** Leaves the body of {@code boss} behind when a Monarch is near enough to use it. */
-    public static void leave(DenBossEntity boss, ServerLevel level) {
+    public static void leave(LivingEntity boss, ServerLevel level) {
         ServerPlayer monarch = MonarchAuthority.holderNear(level, boss.position(), ShadeRules.CORPSE_MONARCH_RANGE);
         if (monarch == null) return;
         FallenBossEntity body = new FallenBossEntity(DenEntities.FALLEN_BOSS.get(), level);
         GateRank r = MobScaling.getRank(boss);
-        body.fill(EntityType.getKey(boss.getType()), r == null ? GateRank.B : r, MobScaling.effectiveLevel(boss), boss.getMaxHealth(), boss.getAttributeValue(Attributes.ATTACK_DAMAGE));
+        boolean named = Shades.isBoss(boss.getType(), boss);
+        body.fill(EntityType.getKey(boss.getType()), named, r == null ? named ? GateRank.B : GateRank.E : r, MobScaling.effectiveLevel(boss), boss.getMaxHealth(), boss.getAttributeValue(Attributes.ATTACK_DAMAGE));
         body.moveTo(boss.getX(), boss.getY(), boss.getZ(), boss.yBodyRot, 0);
         body.updateChance(monarch);
         level.addFreshEntity(body);
+        if (!named) {
+            List<FallenBossEntity> lying = level.getEntitiesOfClass(FallenBossEntity.class, monarch.getBoundingBox().inflate(ShadeRules.CORPSE_MONARCH_RANGE), b -> !b.isBoss() && b.rousing() == 0);
+            lying.sort(Comparator.comparingInt(b -> b.ticksLeft));
+            for (int i = 0; i < lying.size() - ShadeRules.SOLDIER_CORPSES; i++) lying.get(i).crumble(level);
+            return;
+        }
         monarch.displayClientMessage(Component.translatable("message.projectzero.shade.corpse", boss.getType().getDescription()).withStyle(ChatFormatting.DARK_PURPLE), true);
     }
 
-    void fill(ResourceLocation boss, GateRank rank, int level, double health, double attack) {
+    void fill(ResourceLocation boss, boolean named, GateRank rank, int level, double health, double attack) {
         entityData.set(DATA_BOSS, boss.toString());
+        entityData.set(DATA_NAMED, named);
+        if (!named) ticksLeft = ShadeRules.SOLDIER_CORPSE_TICKS;
         this.rank = rank;
         this.level = level;
         this.bossHealth = health;
@@ -75,6 +88,7 @@ public class FallenBossEntity extends Entity {
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder b) {
         b.define(DATA_BOSS, "");
+        b.define(DATA_NAMED, true);
         b.define(DATA_TRIES, ShadeRules.TRIES);
         b.define(DATA_CHANCE, 0);
         b.define(DATA_ROUSING, 0);
@@ -86,6 +100,7 @@ public class FallenBossEntity extends Entity {
     }
 
     public EntityType<?> bossType() { return BuiltInRegistries.ENTITY_TYPE.get(boss()); }
+    public boolean isBoss() { return entityData.get(DATA_NAMED); }
     public int tries() { return entityData.get(DATA_TRIES); }
     /** In percent, for the Monarch who stands closest. */
     public int chance() { return entityData.get(DATA_CHANCE); }
@@ -120,7 +135,7 @@ public class FallenBossEntity extends Entity {
             stir(sl, left);
             return;
         }
-        if (tickCount % 4 == 0) sl.sendParticles(ParticleTypes.SMOKE, getX(), getY() + 0.5, getZ(), 2, 0.9, 0.2, 0.9, 0.01);
+        if (tickCount % (isBoss() ? 4 : 14) == 0) sl.sendParticles(ParticleTypes.SMOKE, getX(), getY() + 0.5, getZ(), 2, 0.9, 0.2, 0.9, 0.01);
         if (tickCount % 20 == 0) {
             ServerPlayer m = MonarchAuthority.holderNear(sl, position(), ShadeRules.CORPSE_MONARCH_RANGE);
             if (m != null) updateChance(m);
@@ -137,15 +152,16 @@ public class FallenBossEntity extends Entity {
         }
         entityData.set(DATA_ROUSING, left - 1);
         double f = left / (double) ShadeRules.ROUSE_TICKS;
-        if (left == ShadeRules.ROUSE_TICKS || left == 36 || left == 24 || left == 15 || left == 8 || left == 3) {
+        if (isBoss() && (left == ShadeRules.ROUSE_TICKS || left == 36 || left == 24 || left == 15 || left == 8 || left == 3)) {
             level.playSound(null, blockPosition(), SoundEvents.WARDEN_HEARTBEAT, SoundSource.PLAYERS, 2.2F, 1.3F - (float) f * 0.5F);
             SkillFx.ring(level, position().add(0, 0.1, 0), 1 + 4 * f, SkillFx.dust(0x3A1E8C, 1.8F));
         }
-        for (int i = 0; i < 5; i++) {
-            double a = random.nextDouble() * Math.PI * 2, r = 1 + 4.5 * f;
+        for (int i = 0; i < (isBoss() ? 5 : 1); i++) {
+            double a = random.nextDouble() * Math.PI * 2, r = isBoss() ? 1 + 4.5 * f : 0.4 + 1.6 * f;
             level.sendParticles(ParticleTypes.SQUID_INK, getX() + Math.cos(a) * r, getY() + 0.1, getZ() + Math.sin(a) * r, 0, -Math.cos(a), 0.15 + (1 - f) * 0.5, -Math.sin(a), 0.22);
         }
-        level.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, getX(), getY() + 0.4, getZ(), 2, 1.1, 0.2, 1.1, 0.01 + (1 - f) * 0.05);
+        double wide = isBoss() ? 1.1 : 0.4;
+        if (isBoss() || left % 4 == 0) level.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, getX(), getY() + 0.4, getZ(), isBoss() ? 2 : 1, wide, 0.2, wide, 0.01 + (1 - f) * 0.05);
         if (left > 1) return;
         if (random.nextDouble() * 100 < chance()) {
             ShadeService.answered(monarch, this);
@@ -154,17 +170,18 @@ public class FallenBossEntity extends Entity {
         }
         int now = tries() - 1;
         entityData.set(DATA_TRIES, now);
-        level.playSound(null, blockPosition(), SoundEvents.SOUL_ESCAPE.value(), SoundSource.PLAYERS, 2F, 0.6F);
-        level.sendParticles(ParticleTypes.SCULK_SOUL, getX(), getY() + 0.6, getZ(), 24, 1, 0.4, 1, 0.05);
-        ShadeService.say(monarch, Component.translatable(now > 0 ? "message.projectzero.shade.refused" : "message.projectzero.shade.ash",
+        level.playSound(null, blockPosition(), SoundEvents.SOUL_ESCAPE.value(), SoundSource.PLAYERS, isBoss() ? 2F : 0.6F, isBoss() ? 0.6F : 0.9F);
+        level.sendParticles(ParticleTypes.SCULK_SOUL, getX(), getY() + 0.6, getZ(), isBoss() ? 24 : 6, wide, 0.4, wide, 0.05);
+        if (isBoss()) ShadeService.say(monarch, Component.translatable(now > 0 ? "message.projectzero.shade.refused" : "message.projectzero.shade.ash",
                 bossType().getDescription(), now).withStyle(now > 0 ? ChatFormatting.GRAY : ChatFormatting.RED));
         if (now <= 0) crumble(level);
     }
 
     private void crumble(ServerLevel level) {
-        level.sendParticles(ParticleTypes.WHITE_ASH, getX(), getY() + 0.6, getZ(), 160, 1.4, 0.5, 1.4, 0.02);
-        level.sendParticles(ParticleTypes.CAMPFIRE_COSY_SMOKE, getX(), getY() + 0.4, getZ(), 14, 1, 0.2, 1, 0.01);
-        level.playSound(null, blockPosition(), SoundEvents.SAND_BREAK, SoundSource.PLAYERS, 1.6F, 0.5F);
+        double wide = isBoss() ? 1.4 : 0.5;
+        level.sendParticles(ParticleTypes.WHITE_ASH, getX(), getY() + 0.6, getZ(), isBoss() ? 160 : 40, wide, 0.5, wide, 0.02);
+        level.sendParticles(ParticleTypes.CAMPFIRE_COSY_SMOKE, getX(), getY() + 0.4, getZ(), isBoss() ? 14 : 3, wide * 0.7, 0.2, wide * 0.7, 0.01);
+        level.playSound(null, blockPosition(), SoundEvents.SAND_BREAK, SoundSource.PLAYERS, isBoss() ? 1.6F : 0.6F, isBoss() ? 0.5F : 0.8F);
         discard();
     }
 
@@ -172,13 +189,13 @@ public class FallenBossEntity extends Entity {
     @Override public boolean isPickable() { return false; }
     @Override public boolean isPushable() { return false; }
     @Override protected Entity.MovementEmission getMovementEmission() { return MovementEmission.NONE; }
-    @Override public Vec3 getDismountLocationForPassenger(net.minecraft.world.entity.LivingEntity e) { return position(); }
+    @Override public Vec3 getDismountLocationForPassenger(LivingEntity e) { return position(); }
 
     @Override
     protected void readAdditionalSaveData(CompoundTag tag) {
         GateRank r = GateRank.byName(tag.getString("Rank"));
         ResourceLocation id = ResourceLocation.tryParse(tag.getString("Boss"));
-        if (id != null) fill(id, r == null ? GateRank.E : r, tag.getInt("Level"), tag.getDouble("Health"), tag.getDouble("Attack"));
+        if (id != null) fill(id, !tag.getBoolean("Soldier"), r == null ? GateRank.E : r, tag.getInt("Level"), tag.getDouble("Health"), tag.getDouble("Attack"));
         entityData.set(DATA_TRIES, tag.getInt("Tries"));
         ticksLeft = tag.getInt("Left");
     }
@@ -186,6 +203,7 @@ public class FallenBossEntity extends Entity {
     @Override
     protected void addAdditionalSaveData(CompoundTag tag) {
         tag.putString("Boss", entityData.get(DATA_BOSS));
+        tag.putBoolean("Soldier", !isBoss());
         tag.putString("Rank", rank.name());
         tag.putInt("Level", level);
         tag.putDouble("Health", bossHealth);

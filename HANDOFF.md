@@ -8262,3 +8262,21 @@ Owner 2026-12-22, with a shot of a Bracken Doe: "why are our horns always go tow
 2. Raising older gate bosses and biome lords, and a screen for the host.
 
 ---
+
+### Session Log — 2026-12-23 (Claude: the rest of the shadow army, §9g)
+
+**Context & Direction Check**
+- Owner: "continue". Read as the missing Solo Leveling parts in this order: the rest of the shadow army, the demon castle, the daily quest with its penalty zone.
+
+**Changes Made**
+- `den/shade/Shades` is now the one place that knows who is a shade, who is on whose side and how a shade behaves. Den bosses keep their own flag; every other monster has a bond that is never saved. `PROTOCOL_VERSION` 68 (`ShadeLookPacket`, `SyncHostPacket`, `HostActionPacket`).
+- Bodies of ordinary monsters, calling a crowd, soldiers with their own limits, `client/HostScreen`, `client/ShadeShroud` (dark skins made at run time). Tags `shade_bosses` and `cannot_be_raised`.
+- `EnemyAttackController.isValidVictim` lets shades hit monsters and monsters hit shades. Five older bosses hide their boss bar and spare their side while raised.
+
+**Verification Executed**
+- In the real client on a dedicated server: ten kinds of monsters raised by one call, refused ones raised by the second; the army and two bosses beat four orc ravagers; the host screen; all five older bosses stand up and fight; nothing stays behind when the Monarch leaves the server.
+- **Not checked:** the screen's release button, several players, balance, every kind of monster as a soldier.
+
+**Adding a monster:** nothing to do if it uses the Souls attack framework. Put it in `cannot_be_raised` when it cannot walk or belongs to the story.
+
+---
