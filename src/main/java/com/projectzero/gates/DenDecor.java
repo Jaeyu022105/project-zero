@@ -7,6 +7,8 @@ import com.projectzero.den.block.SilkCocoonBlock;
 import com.projectzero.gates.GateDungeonArena.Cave;
 import com.projectzero.gates.GateDungeonArena.Grid;
 import com.projectzero.gates.GateDungeonArena.Kind;
+import com.projectzero.gates.GateDungeonArena.Layout;
+import com.projectzero.gates.GateDungeonArena.Tunnel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.BlockParticleOption;
@@ -21,8 +23,11 @@ import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.ArrayList;
+import java.util.List;
+
 /**
- * Furnishes the caves of the den gates (DESIGN-DOCUMENT §9d) in place of the older worlds' ruins. Everything stays
+ * Furnishes the caves of the den gates (DESIGN-DOCUMENT §9d and §9e) in place of the older worlds' ruins. Everything stays
  * off the middle of a room, so the fights keep their floor, and only fills cells the carver left as air.
  */
 public final class DenDecor {
@@ -49,6 +54,25 @@ public final class DenDecor {
             case PALE_HOLLOW -> d.silkRoom(c);
             case SERPENT_MIRE -> d.mireRoom(c);
             case WARHOLD -> d.orcRoom(c);
+            case DRAFTED_HALLS -> d.draftRoom(c);
+            case RELIC_TOMB -> d.tombRoom(c);
+            case LAST_PLAYHOUSE -> d.theatre(c);
+            case SWALLOWED_DEEP -> d.stomach(c);
+        }
+    }
+
+    /** The ways between the rooms of the second four dens: trap corridors, urn-lined halls, carpets, a ribbed throat. */
+    static void passages(ServerLevel level, Grid g, Layout layout, Den den, RandomSource random) {
+        if (den.ordinal() < Den.DRAFTED_HALLS.ordinal()) return;
+        DenDecor d = new DenDecor(level, g, random);
+        for (Tunnel t : layout.tunnels()) {
+            List<Step> way = d.walk(layout, t);
+            switch (den) {
+                case DRAFTED_HALLS -> d.trapWay(way, t.w(), t.a().kind() == Kind.ENTRANCE);
+                case RELIC_TOMB -> d.urnWay(way, t.w());
+                case LAST_PLAYHOUSE -> d.carpetWay(way, t.w());
+                default -> d.ribWay(way, t.w() + 2);
+            }
         }
     }
 
@@ -60,6 +84,10 @@ public final class DenDecor {
             case PALE_HOLLOW -> d.weaverRoom(c);
             case SERPENT_MIRE -> d.serpentRoom(c);
             case WARHOLD -> d.throneRoom(c);
+            case DRAFTED_HALLS -> d.draftHall(c);
+            case RELIC_TOMB -> d.kingsHall(c);
+            case LAST_PLAYHOUSE -> d.grandStage(c);
+            case SWALLOWED_DEEP -> d.heartRoom(c);
         }
     }
 
@@ -411,7 +439,401 @@ public final class DenDecor {
         return DenBlocks.PALISADE.get().defaultBlockState().setValue(PalisadeBlock.TIP, tip);
     }
 
+    // ---------------------------------------------------------------- the ways between rooms (§9e)
+
+    /** One pace along a passage: where, and which way it runs. */
+    private record Step(double x, double z, double dx, double dz, int floor) {}
+
+    /** The middle line of a tunnel from one room's edge to the other's. */
+    private List<Step> walk(Layout layout, Tunnel t) {
+        List<Step> out = new ArrayList<>();
+        double[] xs = {t.a().x(), t.bendX(), t.b().x()}, zs = {t.a().z(), t.bendZ(), t.b().z()};
+        for (int leg = 0; leg < 2; leg++) {
+            double dx = xs[leg + 1] - xs[leg], dz = zs[leg + 1] - zs[leg], len = Math.max(1, Math.hypot(dx, dz));
+            for (int i = 0; i < len; i++) {
+                double x = xs[leg] + dx / len * i, z = zs[leg] + dz / len * i;
+                boolean inside = false;
+                for (Cave c : layout.caves()) inside |= Math.hypot(x - c.x(), z - c.z()) < c.reach() * 1.12 + 1;
+                int y = GateDungeonArena.floorAt(g, (int) Math.round(x), (int) Math.round(z), (t.a().floor() + t.b().floor()) / 2 + 1);
+                if (!inside && y != Integer.MIN_VALUE) out.add(new Step(x, z, dx / len, dz / len, y));
+            }
+        }
+        return out;
+    }
+
+    /** Swaps a floor cell for {@code s}, {@code side} blocks to the right of a step. */
+    private void tileBeside(Step at, double side, BlockState s) {
+        tile((int) Math.round(at.x - at.dz * side), (int) Math.round(at.z + at.dx * side), at.floor, s);
+    }
+
+    private void trapWay(List<Step> way, int w, boolean first) {
+        BlockState chalk = DenBlocks.CHALK_TILE.get().defaultBlockState(), spike = DenBlocks.SPIKE_TRAP.get().defaultBlockState();
+        for (Step s : way) tileBeside(s, 0, chalk);
+        if (first || way.size() < 12) return;                       // the first corridor only shows the line
+        int at = way.size() / 3;
+        for (int i = at; i < at + 4 && i < way.size(); i++) for (double side = -w + 1.5; side <= w - 1.5; side += 0.5) tileBeside(way.get(i), side, spike);
+        Step trip = way.get(Math.min(way.size() - 1, way.size() * 2 / 3));
+        for (double side = -w + 1; side <= w - 1; side += 2) tileBeside(trip, side, DenBlocks.TRIP_TILE.get().defaultBlockState());
+        for (int k = -1; k <= 1; k++) for (int s = -1; s <= 1; s += 2) {
+            dart(trip.x + trip.dx * k * 2, trip.floor + 1, trip.z + trip.dz * k * 2, -trip.dz * s, trip.dx * s, w + 3);
+        }
+    }
+
+    private void urnWay(List<Step> way, int w) {
+        for (int i = 0; i < way.size(); i++) {
+            Step s = way.get(i);
+            tileBeside(s, 0, (i % 6 == 0 ? DenBlocks.VOTIVE_LAMP : DenBlocks.BURIAL_STONE).get().defaultBlockState());
+            if (i % 3 != 1) continue;
+            for (int k = -1; k <= 1; k += 2) if (random.nextInt(3) > 0) {
+                floorPut((int) Math.round(s.x - s.dz * k * (w - 1)), (int) Math.round(s.z + s.dx * k * (w - 1)), s.floor, DenBlocks.BURIAL_URN.get().defaultBlockState());
+            }
+        }
+    }
+
+    private void carpetWay(List<Step> way, int w) {
+        for (int i = 0; i < way.size(); i++) {
+            Step s = way.get(i);
+            for (double side = -1; side <= 1; side += 0.5) floorPut((int) Math.round(s.x - s.dz * side), (int) Math.round(s.z + s.dx * side), s.floor, Blocks.RED_CARPET.defaultBlockState());
+            if (i % 7 != 3) continue;
+            for (int k = -1; k <= 1; k += 2) floorPut((int) Math.round(s.x - s.dz * k * (w - 1)), (int) Math.round(s.z + s.dx * k * (w - 1)), s.floor,
+                    DenBlocks.FOOTLIGHT.get().defaultBlockState().setValue(HorizontalDirectionalBlock.FACING, Direction.getNearest(-s.dz * k, 0, s.dx * k)));
+        }
+    }
+
+    /** Hoops of bone that hold the throat open. */
+    private void ribWay(List<Step> way, int r) {
+        for (int i = 2; i < way.size(); i += 6) {
+            Step s = way.get(i);
+            for (int k = 0; k <= 36; k++) {
+                double a = Math.PI * k / 36;
+                rib(s.x - s.dz * Math.cos(a) * r, s.floor + Math.sin(a) * (r + 2) - 0.5, s.z + s.dx * Math.cos(a) * r);
+            }
+        }
+    }
+
+    /** One cell of a rib, pushed out to the wall: it lines the flesh and never hangs in the way. */
+    private void rib(double x, double y, double z) {
+        int bx = (int) Math.round(x), by = (int) Math.round(y), bz = (int) Math.round(z);
+        BlockState bone = DenBlocks.RIB_BONE.get().defaultBlockState();
+        if (g.get(bx, by, bz) == 2) level.setBlock(p.set(bx, by, bz), bone, FLAGS);
+        else if (touchesRock(bx, by, bz)) put(bx, by, bz, bone);
+    }
+
+    private boolean touchesRock(int x, int y, int z) {
+        for (Direction d : Direction.values()) if (g.solid(x + d.getStepX(), y + d.getStepY(), z + d.getStepZ())) return true;
+        return false;
+    }
+
+    // ---------------------------------------------------------------- Drafted Halls
+
+    private void draftRoom(Cave c) {
+        BlockState chalk = DenBlocks.CHALK_TILE.get().defaultBlockState();
+        // The plan of the room, still on its floor: two axes and a square.
+        int q = (int) (Math.min(c.rx(), c.rz()) * 0.6);
+        for (int i = -c.rx(); i <= c.rx(); i++) tile(c.x() + i, c.z(), c.floor() + 1, chalk);
+        for (int i = -c.rz(); i <= c.rz(); i++) tile(c.x(), c.z() + i, c.floor() + 1, chalk);
+        for (int i = -q; i <= q; i++) for (int s = -1; s <= 1; s += 2) {
+            tile(c.x() + i, c.z() + s * q, c.floor() + 1, chalk);
+            tile(c.x() + s * q, c.z() + i, c.floor() + 1, chalk);
+        }
+        for (int sx = -1; sx <= 1; sx += 2) for (int sz = -1; sz <= 1; sz += 2) pillar(c.x() + sx * q, c.z() + sz * q, c.floor() + 1,
+                DenBlocks.DRAFT_STONE.get().defaultBlockState(), DenBlocks.DRAFT_TILE.get().defaultBlockState(), DenBlocks.PLAN_LAMP.get().defaultBlockState());
+        for (int i = 0, n = 2 + random.nextInt(2); i < n; i++) spikes(spot(c, 0.2, 0.7), 2 + random.nextInt(2));
+        for (int i = 0, n = 3 + random.nextInt(3); i < n; i++) {
+            BlockPos at = spot(c, 0.15, 0.75);
+            if (at != null) tile(at.getX(), at.getZ(), at.getY(), DenBlocks.TRIP_TILE.get().defaultBlockState());
+        }
+        for (int i = 0; i < 8; i++) {
+            Direction d = Direction.from2DDataValue(i % 4);
+            double off = (random.nextDouble() * 1.2 - 0.6) * c.rx();
+            dart(c.x() + d.getStepZ() * off, c.floor() + 2, c.z() + d.getStepX() * off, d.getStepX(), d.getStepZ(), c.rx() + 4);
+        }
+        for (int i = 0, n = 2 + random.nextInt(3); i < n; i++) partition(spot(c, 0.4, 0.8), 4 + random.nextInt(4), 3 + random.nextInt(2));
+    }
+
+    /** Orvane's rotunda: a compass rose as wide as the hall, columns, and the plans of rooms he never built. */
+    private void draftHall(Cave c) {
+        BlockState chalk = DenBlocks.CHALK_TILE.get().defaultBlockState();
+        for (int k = 0; k < 16; k++) {
+            double a = k * Math.PI / 8;
+            for (double r = k % 2 == 0 ? 10 : 16; r < c.rx(); r += 0.5) hallTile(c, a, r, chalk);
+        }
+        for (int r : new int[]{12, 18}) for (int k = 0; k < r * 8; k++) hallTile(c, k * Math.PI * 2 / (r * 8), r, chalk);
+        for (int k = 0; k < 12; k++) {
+            BlockPos at = ring(c, k * 30 + 15, c.rx() - 4);
+            if (at == null || nearExit(c, at)) continue;
+            pillar(at.getX(), at.getZ(), at.getY(), DenBlocks.DRAFT_STONE.get().defaultBlockState(), DenBlocks.DRAFT_TILE.get().defaultBlockState(), DenBlocks.PLAN_LAMP.get().defaultBlockState());
+        }
+        for (int k = 0; k < 6; k++) spikes(ring(c, k * 60 + 20, c.rx() - 8), 2);
+        for (int k = 0; k < 5; k++) partition(ring(c, k * 72 + 200, c.rx() - 3), 5, 5);
+    }
+
+    private void hallTile(Cave c, double a, double r, BlockState s) {
+        if (r > 6 && r < 9.5) return;                                // the rank ring stays readable
+        tile(c.x() + (int) Math.round(Math.cos(a) * r), c.z() + (int) Math.round(Math.sin(a) * r), c.floor() + 1, s);
+    }
+
+    /** Spike plates like a chessboard: there is always a way between them. */
+    private void spikes(@Nullable BlockPos at, int r) {
+        if (at == null) return;
+        for (int dx = -r; dx <= r; dx++) for (int dz = -r; dz <= r; dz++) if ((dx + dz & 1) == 0) {
+            tile(at.getX() + dx, at.getZ() + dz, at.getY(), DenBlocks.SPIKE_TRAP.get().defaultBlockState());
+        }
+    }
+
+    /** From a point in the room straight to the wall: puts a dart face there, looking back. */
+    private void dart(double x, int y, double z, double dx, double dz, int reach) {
+        Direction out = Direction.getNearest(dx, 0, dz);
+        for (double r = 0; r < reach + 4; r += 0.5) {
+            int bx = (int) Math.round(x + dx * r), bz = (int) Math.round(z + dz * r);
+            if (g.air(bx, y, bz)) continue;
+            if (g.get(bx, y, bz) == 2 && g.air(bx - out.getStepX(), y, bz - out.getStepZ())) {
+                level.setBlock(p.set(bx, y, bz), DenBlocks.DART_WALL.get().defaultBlockState().setValue(HorizontalDirectionalBlock.FACING, out.getOpposite()), FLAGS);
+            }
+            return;
+        }
+    }
+
+    /** A free-standing piece of wall, its last blocks not laid yet. */
+    private void partition(@Nullable BlockPos at, int len, int h) {
+        if (at == null) return;
+        boolean alongX = random.nextBoolean();
+        for (int i = 0; i < len; i++) for (int dy = 0; dy < h - (i == len - 1 ? 2 : i == len - 2 ? 1 : 0); dy++) {
+            put(at.getX() + (alongX ? i - len / 2 : 0), at.getY() + dy, at.getZ() + (alongX ? 0 : i - len / 2),
+                    (dy == h - 1 ? DenBlocks.DRAFT_TILE : DenBlocks.DRAFT_STONE).get().defaultBlockState());
+        }
+    }
+
+    // ---------------------------------------------------------------- Relic Tomb
+
+    private void tombRoom(Cave c) {
+        BlockState stone = DenBlocks.BURIAL_STONE.get().defaultBlockState(), gilt = DenBlocks.GILT_RELIEF.get().defaultBlockState(), lamp = DenBlocks.VOTIVE_LAMP.get().defaultBlockState();
+        band(c, 4, gilt, 3);
+        // Two rows of columns.
+        boolean alongX = random.nextBoolean();
+        int side = Math.max(4, (int) (c.rx() * 0.5));
+        for (int i = -1; i <= 1; i++) for (int s = -1; s <= 1; s += 2) {
+            int along = (int) Math.round(i * c.rx() * 0.55);
+            pillar(c.x() + (alongX ? along : s * side), c.z() + (alongX ? s * side : along), c.floor() + 1, stone, gilt, lamp);
+        }
+        if (c.kind() == Kind.SIDE || random.nextInt(5) < 3) relic(new BlockPos(c.x(), c.floor() + 1, c.z()));
+        for (int i = 0, n = 2 + random.nextInt(2); i < n; i++) coffin(spot(c, 0.55, 0.8));
+        for (int i = 0, n = 4 + random.nextInt(3); i < n; i++) urns(spot(c, 0.7, 0.92), 3 + random.nextInt(4));
+    }
+
+    private void kingsHall(Cave c) {
+        BlockState stone = DenBlocks.BURIAL_STONE.get().defaultBlockState(), gilt = DenBlocks.GILT_RELIEF.get().defaultBlockState(), lamp = DenBlocks.VOTIVE_LAMP.get().defaultBlockState();
+        band(c, 5, gilt, 2);
+        band(c, 9, gilt, 4);
+        for (int k = 0; k < 12; k++) {
+            BlockPos at = ring(c, k * 30 + 15, c.rx() - 5);
+            if (at != null && !nearExit(c, at)) pillar(at.getX(), at.getZ(), at.getY(), stone, gilt, lamp);
+        }
+        for (int k = 0; k < 14; k++) {
+            BlockPos at = ring(c, k * 26 + 4, c.rx() - 2);
+            if (at != null && !nearExit(c, at)) urns(at, 4 + random.nextInt(4));
+        }
+        // The niche he was walled into, broken open from inside, with what is left of the wall in front of it.
+        int x0 = c.x() - c.rx() + 3, y0 = c.floor() + 1;
+        for (int dz = -4; dz <= 4; dz++) for (int dx = -1; dx <= 2; dx++) over(x0 + dx, y0, c.z() + dz, stone);
+        for (int dz = -3; dz <= 3; dz++) for (int dy = 1; dy < 8; dy++) {
+            boolean edge = Math.abs(dz) == 3 || dy == 7;
+            over(x0 - 1, y0 + dy, c.z() + dz, edge ? gilt : Math.abs(dz) <= 1 && dy < 6 ? Blocks.BLACK_CONCRETE.defaultBlockState() : stone);
+        }
+        for (int dz = -3; dz <= 3; dz++) if (Math.abs(dz) == 3 || random.nextBoolean()) for (int dy = 1; dy < 2 + Math.abs(dz) + random.nextInt(2); dy++) over(x0 + 1, y0 + dy, c.z() + dz, stone);
+        for (int i = 0; i < 12; i++) floorPut(x0 + 4 + random.nextInt(4), c.z() + random.nextInt(9) - 4, y0, stone);
+        for (int s = -1; s <= 1; s += 2) relic(new BlockPos(c.x() - c.rx() + 8, y0, c.z() + s * 9));
+    }
+
+    /** A relic on its stand, on a low gilt step, with a lamp let into each corner. */
+    private void relic(BlockPos at) {
+        for (int dx = -2; dx <= 2; dx++) for (int dz = -2; dz <= 2; dz++) {
+            boolean corner = Math.abs(dx) == 2 && Math.abs(dz) == 2, rim = Math.max(Math.abs(dx), Math.abs(dz)) == 2;
+            tile(at.getX() + dx, at.getZ() + dz, at.getY(), (corner ? DenBlocks.VOTIVE_LAMP : rim ? DenBlocks.GILT_RELIEF : DenBlocks.BURIAL_STONE).get().defaultBlockState());
+        }
+        floorPut(at.getX(), at.getZ(), at.getY(), DenBlocks.RELIC_PEDESTAL.get().defaultBlockState());
+    }
+
+    private void urns(@Nullable BlockPos at, int count) {
+        if (at == null) return;
+        for (int i = 0; i < count; i++) floorPut(at.getX() + random.nextInt(4) - 2, at.getZ() + random.nextInt(4) - 2, at.getY(), DenBlocks.BURIAL_URN.get().defaultBlockState());
+    }
+
+    /** A stone coffin, sometimes with its lid pushed aside. */
+    private void coffin(@Nullable BlockPos at) {
+        if (at == null) return;
+        boolean alongX = random.nextBoolean(), open = random.nextInt(3) == 0;
+        for (int l = -1; l <= 2; l++) for (int s = 0; s <= 1; s++) {
+            int x = at.getX() + (alongX ? l : s), z = at.getZ() + (alongX ? s : l);
+            put(x, at.getY(), z, DenBlocks.BURIAL_STONE.get().defaultBlockState());
+            if (!open || l > 0) put(x, at.getY() + 1, z, (l == -1 || l == 2 ? DenBlocks.GILT_RELIEF.get() : Blocks.POLISHED_DEEPSLATE_SLAB).defaultBlockState());
+        }
+    }
+
+    // ---------------------------------------------------------------- Last Playhouse
+
+    /** A small house: stage at one end, seats facing it, an aisle down the middle. */
+    private void theatre(Cave c) {
+        curtains(c, 5);
+        Direction to = Direction.from2DDataValue(random.nextInt(4)), side = to.getClockWise();
+        int edge = (int) (c.rx() * 0.38), half = (int) (c.rx() * 0.62);
+        BlockState boards = DenBlocks.STAGE_BOARDS.get().defaultBlockState(), drape = DenBlocks.VELVET_DRAPE.get().defaultBlockState();
+        for (int d = edge; d <= c.rx(); d++) for (int s = -half; s <= half; s++) {
+            int x = c.x() + to.getStepX() * d + side.getStepX() * s, z = c.z() + to.getStepZ() * d + side.getStepZ() * s;
+            if (!g.air(x, c.floor() + 1, z)) continue;
+            level.setBlock(p.set(x, c.floor() + 1, z), boards, FLAGS);
+            g.set(x, c.floor() + 1, z, (byte) 2);                                       // a floor of its own to stand on
+            if (d == edge && Math.floorMod(s, 3) == 0) put(x, c.floor() + 2, z, DenBlocks.FOOTLIGHT.get().defaultBlockState().setValue(HorizontalDirectionalBlock.FACING, to));
+            // The curtain, drawn to both sides.
+            if (d == edge + 2 && Math.abs(s) >= half - 2) for (int y = c.floor() + 2; g.air(x, y, z); y++) put(x, y, z, drape);
+            else if (d == edge + 2) { int roof = roof(new BlockPos(x, c.floor() + 2, z)); if (roof - c.floor() > 6) put(x, roof - 1, z, drape); }
+            if (d == edge + 4 && Math.floorMod(s, 4) == 1) puppet(x, z, c.floor() + 2);
+        }
+        BlockState seat = DenBlocks.THEATRE_SEAT.get().defaultBlockState().setValue(HorizontalDirectionalBlock.FACING, to);
+        for (int d = -(int) (c.rx() * 0.75); d < edge - 3; d++) for (int s = -half; s <= half; s++) {
+            int x = c.x() + to.getStepX() * d + side.getStepX() * s, z = c.z() + to.getStepZ() * d + side.getStepZ() * s;
+            if (Math.abs(s) <= 1) floorPut(x, z, c.floor() + 1, Blocks.RED_CARPET.defaultBlockState());
+            else if (Math.floorMod(d, 4) == 0 && Math.abs(s) > 3 && random.nextInt(6) > 0) floorPut(x, z, c.floor() + 1, seat);
+        }
+    }
+
+    /** Corvelle's own stage: a round of boards under the lights, the house all around it. */
+    private void grandStage(Cave c) {
+        curtains(c, 3);
+        for (int r = c.rx() - 3; r > c.rx() - 8; r -= 2) for (int k = 0; k < r * 6; k++) {
+            double a = k * Math.PI * 2 / (r * 6);
+            int x = c.x() + (int) Math.round(Math.cos(a) * r), z = c.z() + (int) Math.round(Math.sin(a) * r);
+            if (Math.abs(x - c.x()) < 7 || random.nextInt(7) == 0) continue;            // aisles to the way in and the way out
+            Direction in = Direction.getNearest(c.x() - x, 0, c.z() - z);
+            floorPut(x, z, c.floor() + 1, DenBlocks.THEATRE_SEAT.get().defaultBlockState().setValue(HorizontalDirectionalBlock.FACING, in));
+        }
+        for (int k = 0; k < 24; k++) {
+            BlockPos at = ring(c, k * 15, c.rx() - 10);
+            if (at != null) put(at.getX(), at.getY(), at.getZ(), DenBlocks.FOOTLIGHT.get().defaultBlockState()
+                    .setValue(HorizontalDirectionalBlock.FACING, Direction.getNearest(c.x() - at.getX(), 0, c.z() - at.getZ())));
+        }
+        for (int z = c.z() - c.rz(); z <= c.z() + c.rz() - 11; z++) if (Math.abs(z - c.z()) > 9) for (int dx = -1; dx <= 1; dx++) floorPut(c.x() + dx, z, c.floor() + 1, Blocks.RED_CARPET.defaultBlockState());
+        for (int i = 0; i < 26; i++) {
+            BlockPos at = ring(c, random.nextInt(360), 3 + random.nextInt(c.rx() - 5));
+            if (at != null) puppet(at.getX(), at.getZ(), at.getY());
+        }
+    }
+
+    /** Stripes of velvet from floor to roof, every {@code step} cells along the wall. */
+    private void curtains(Cave c, int step) {
+        BlockState drape = DenBlocks.VELVET_DRAPE.get().defaultBlockState();
+        skin(c, (x, y, z) -> Math.floorMod(x + z, step * 2) < step ? drape : null);
+    }
+
+    /** A puppet on a long string, well above anybody's head. */
+    private void puppet(int x, int z, int floor) {
+        int roof = roof(new BlockPos(x, floor, z)), len = Math.min(1 + random.nextInt(5), roof - floor - 5);
+        if (len < 1) return;
+        for (int i = 1; i < len; i++) put(x, roof - i, z, Blocks.CHAIN.defaultBlockState());
+        put(x, roof - len, z, DenBlocks.HUNG_PUPPET.get().defaultBlockState());
+    }
+
+    // ---------------------------------------------------------------- Swallowed Deep
+
+    private void stomach(Cave c) {
+        ribs(c, 6 + random.nextInt(3));
+        for (int i = 0, n = 2 + random.nextInt(2); i < n; i++) bile(spot(c, 0.25, 0.75), 2 + random.nextInt(2));
+        for (int i = 0; i < 3; i++) wallPatch(c, DenBlocks.PULSE_VEIN.get().defaultBlockState(), 2 + random.nextInt(2));
+        for (int i = 0; i < 2; i++) wallPatch(c, DenBlocks.BILE_SAC.get().defaultBlockState(), 2);
+        BlockState[] flesh = {DenBlocks.GULLET_FLESH.get().defaultBlockState()}, vein = {DenBlocks.PULSE_VEIN.get().defaultBlockState()};
+        for (int i = 0, n = 1 + random.nextInt(2); i < n; i++) column(spot(c, 0.5, 0.8), flesh, vein, 1.6);
+        for (int i = 0; i < 3; i++) villi(spot(c, 0.4, 0.9));
+    }
+
+    private void heartRoom(Cave c) {
+        ribs(c, 12);
+        BlockState vein = DenBlocks.PULSE_VEIN.get().defaultBlockState();
+        for (int k = 0; k < 9; k++) {                                                    // everything in here is fed from the middle
+            double a = k * Math.PI * 2 / 9 + 0.2;
+            for (double r = 3; r < c.rx(); r += 0.4) {
+                double bend = a + 0.22 * Math.sin(r * 0.45 + k);
+                if (r < 6 || r > 9) tile(c.x() + (int) Math.round(Math.cos(bend) * r), c.z() + (int) Math.round(Math.sin(bend) * r), c.floor() + 1, vein);
+            }
+        }
+        for (int k = 0; k < 7; k++) {
+            BlockPos at = ring(c, k * 51 + 12, c.rx() - 5);
+            if (at != null && !nearExit(c, at)) bile(at, 2 + k % 2);
+        }
+        for (int i = 0; i < 10; i++) wallPatch(c, vein, 2 + random.nextInt(3));
+        for (int i = 0; i < 7; i++) wallPatch(c, DenBlocks.BILE_SAC.get().defaultBlockState(), 2);
+        for (int i = 0; i < 8; i++) villi(ring(c, random.nextInt(360), c.rx() - 3));
+    }
+
+    /** Ribs from the floor up the wall and over, meeting near the crown. */
+    private void ribs(Cave c, int count) {
+        double turn = random.nextDouble();
+        for (int k = 0; k < count; k++) {
+            double a = (k + turn) * Math.PI * 2 / count;
+            for (int i = 0; i <= 90; i++) {
+                double t = i / 90.0 * 1.35, y = c.floor() + Math.sin(t) * c.h(), r0 = Math.cos(t);
+                // Follow the wall wherever the cave's wobble has put it.
+                for (double r = r0 * c.rx() * 0.6; r < c.rx() * 1.35; r += 0.5) {
+                    int x = c.x() + (int) Math.round(Math.cos(a) * r), z = c.z() + (int) Math.round(Math.sin(a) * r), yy = (int) Math.round(y);
+                    if (g.air(x, yy, z)) continue;
+                    int bx = c.x() + (int) Math.round(Math.cos(a) * (r - 0.8)), bz = c.z() + (int) Math.round(Math.sin(a) * (r - 0.8));
+                    if (g.solid(x, yy, z)) put(bx, yy, bz, DenBlocks.RIB_BONE.get().defaultBlockState());
+                    break;
+                }
+            }
+        }
+    }
+
+    private void bile(@Nullable BlockPos at, int r) {
+        if (at == null) return;
+        for (int dx = -r; dx <= r; dx++) for (int dz = -r; dz <= r; dz++) if (Math.hypot(dx, dz) <= r - 0.3 + random.nextDouble() * 0.8) {
+            tile(at.getX() + dx, at.getZ() + dz, at.getY(), DenBlocks.GULLET_FLESH.get().defaultBlockState());
+            floorPut(at.getX() + dx, at.getZ() + dz, at.getY(), DenBlocks.BILE_POOL.get().defaultBlockState());
+        }
+    }
+
+    private void villi(@Nullable BlockPos at) {
+        if (at == null) return;
+        for (int i = 0; i < 12; i++) floorPut(at.getX() + random.nextInt(6) - 3, at.getZ() + random.nextInt(6) - 3, at.getY(), DenBlocks.VILLI.get().defaultBlockState());
+    }
+
     // ---------------------------------------------------------------- shared shapes
+
+    private static boolean nearExit(Cave c, BlockPos at) { return Math.abs(at.getX() - c.x()) < 7; }
+
+    /** Swaps the floor under the first free cell at (x, z) for {@code s}; never the rock under something placed there. */
+    private void tile(int x, int z, int nearY, BlockState s) {
+        int y = GateDungeonArena.floorAt(g, x, z, nearY);
+        if (y != Integer.MIN_VALUE && g.get(x, y - 1, z) == 2) level.setBlock(p.set(x, y - 1, z), s, FLAGS);
+    }
+
+    /** A square column with a broad foot and head and a lamp set into its shaft. */
+    private void pillar(int x, int z, int nearY, BlockState shaft, BlockState trim, BlockState lamp) {
+        int y0 = GateDungeonArena.floorAt(g, x, z, nearY);
+        if (y0 == Integer.MIN_VALUE) return;
+        int top = roof(new BlockPos(x, y0, z)) - 1;
+        for (int y = y0; y <= top; y++) {
+            put(x, y, z, y == y0 + 3 ? lamp : (y - y0) % 5 == 1 ? trim : shaft);
+            if (y != y0 && y != top) continue;
+            for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) put(x + dx, y, z + dz, trim);
+        }
+    }
+
+    private interface Skin { @Nullable BlockState at(int x, int y, int z); }
+
+    /** Repaints the wall cells of a room that can be seen from inside it. */
+    private void skin(Cave c, Skin paint) {
+        int r = (int) (c.reach() * 1.2) + 2;
+        for (int x = c.x() - r; x <= c.x() + r; x++) for (int z = c.z() - r; z <= c.z() + r; z++) for (int y = c.floor() + 1; y <= c.floor() + c.h(); y++) {
+            if (g.get(x, y, z) != 2 || !(g.air(x + 1, y, z) || g.air(x - 1, y, z) || g.air(x, y, z + 1) || g.air(x, y, z - 1))) continue;
+            BlockState s = paint.at(x, y, z);
+            if (s != null) level.setBlock(p.set(x, y, z), s, FLAGS);
+        }
+    }
+
+    /** A course of {@code s} round the room, {@code up} blocks above its floor, one block in {@code step}. */
+    private void band(Cave c, int up, BlockState s, int step) {
+        skin(c, (x, y, z) -> y == c.floor() + up && Math.floorMod(x + z, step) == 0 ? s : null);
+    }
 
     private static BlockState[] earth() {
         return new BlockState[]{DenBlocks.CHEWED_EARTH.get().defaultBlockState(), DenBlocks.CHEWED_EARTH.get().defaultBlockState(), DenBlocks.BROOD_COMB.get().defaultBlockState()};

@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "V  ",
+    "VVV",
+    "P P"
+  ],
+  "key": {
+    "V": {
+      "item": "projectzero:velvet_drape"
+    },
+    "P": {
+      "item": "minecraft:dark_oak_planks"
+    }
+  },
+  "result": {
+    "id": "projectzero:theatre_seat",
+    "count": 2
+  }
+}

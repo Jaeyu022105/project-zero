@@ -1,0 +1,10 @@
+{
+  "kind": "construct",
+  "weak": [
+    "sun",
+    "slash"
+  ],
+  "resist": [
+    "blight"
+  ]
+}

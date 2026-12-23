@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "taken=false": {
+      "model": "projectzero:block/relic_pedestal"
+    },
+    "taken=true": {
+      "model": "projectzero:block/relic_pedestal_empty"
+    }
+  }
+}

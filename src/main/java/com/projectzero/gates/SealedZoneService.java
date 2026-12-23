@@ -488,7 +488,8 @@ public final class SealedZoneService {
             BlockPos spot = findSafeGroundSpot(level, z, SealedZoneRules.MIN_SPAWN_PLAYER_DIST, random);
             if (spot == null) continue;
             Vec3 pos = new Vec3(spot.getX() + 0.5, spot.getY(), spot.getZ() + 0.5);
-            Mob mob = GateDungeonArena.createGateMonster(level, z.themeSeed, z.rank, 0, false, pos, random);
+            Mob mob = GateDungeonArena.createGateMonster(level, z.themeSeed, GateDungeonArena.worldIndexFor(z.themeSeed, z.rank, false),
+                    z.rank, 0, false, pos, random);
             if (mob == null || mob.getType().is(SEALED_ZONE_IMMUNE)) continue;
             mob.getPersistentData().putString(SEALED_ZONE_ID_KEY, idStr);
             if (level.addFreshEntity(mob)) {
@@ -506,7 +507,7 @@ public final class SealedZoneService {
         }
         if (spot == null) return null;
         Vec3 pos = new Vec3(spot.getX() + 0.5, spot.getY(), spot.getZ() + 0.5);
-        Mob boss = GateDungeonArena.createGateBoss(level, z.themeSeed, z.rank, false, pos);
+        Mob boss = GateDungeonArena.createGateBoss(level, z.themeSeed, GateDungeonArena.worldIndexFor(z.themeSeed, z.rank, false), z.rank, false, pos);
         if (boss == null || boss.getType().is(SEALED_ZONE_IMMUNE)) return null;
         boss.getPersistentData().remove(GateDungeonArena.DUNGEON_SLOT_KEY);
         boss.getPersistentData().putString(SEALED_ZONE_ID_KEY, z.id.toString());

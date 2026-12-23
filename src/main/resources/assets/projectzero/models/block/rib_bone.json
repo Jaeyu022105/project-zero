@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column",
+  "textures": {
+    "side": "projectzero:block/rib_bone",
+    "end": "projectzero:block/rib_bone_end"
+  }
+}

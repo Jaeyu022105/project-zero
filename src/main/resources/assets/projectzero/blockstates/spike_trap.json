@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "out=false": {
+      "model": "projectzero:block/spike_trap"
+    },
+    "out=true": {
+      "model": "projectzero:block/spike_trap_out"
+    }
+  }
+}

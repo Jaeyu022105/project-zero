@@ -3,6 +3,7 @@ package com.projectzero.den.mob;
 import com.projectzero.combat.ParryableProjectile;
 import com.projectzero.den.DenBlocks;
 import com.projectzero.den.DenEntities;
+import com.projectzero.den.DenRules;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
@@ -14,6 +15,7 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.AreaEffectCloud;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.projectile.ThrowableItemProjectile;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -23,11 +25,12 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
 
 /**
- * What the den monsters throw: ant acid (leaves a burning puddle), snake venom (poisons) and spirit embers (set
- * alight). It can be parried when the attack that threw it can.
+ * What the den monsters throw: ant acid (leaves a burning puddle), snake venom (poisons), spirit embers (set
+ * alight), and the darts and grave goods of the built dens (which only hit hard). A dart from a wall has no owner and
+ * hits monsters too. It can be parried when the attack that threw it can.
  */
 public class DenGlobEntity extends ThrowableItemProjectile implements ParryableProjectile {
-    public enum Kind { ACID, VENOM, EMBER }
+    public enum Kind { ACID, VENOM, EMBER, DART, RELIC }
 
     private static final int MAX_AGE = 100;
 
@@ -45,11 +48,25 @@ public class DenGlobEntity extends ThrowableItemProjectile implements ParryableP
         this.kind = kind;
         this.damage = damage;
         this.parryable = parryable;
-        setItem(new ItemStack(switch (kind) {
+        setItem(look(kind));
+    }
+
+    /** Something shot by a wall, not by a monster. */
+    public DenGlobEntity(Level level, Kind kind, float damage) {
+        super(DenEntities.GLOB.get(), level);
+        this.kind = kind;
+        this.damage = damage;
+        setItem(look(kind));
+    }
+
+    private static ItemStack look(Kind kind) {
+        return new ItemStack(switch (kind) {
             case ACID -> DenBlocks.ACID_GLAND.get();
             case VENOM -> DenBlocks.ADDER_FANG.get();
             case EMBER -> Items.FIRE_CHARGE;
-        }));
+            case DART -> Items.ARROW;
+            case RELIC -> DenBlocks.GILT_SHARD.get();
+        });
     }
 
     @Override protected Item getDefaultItem() { return DenBlocks.ACID_GLAND.get(); }
@@ -57,7 +74,8 @@ public class DenGlobEntity extends ThrowableItemProjectile implements ParryableP
 
     private ParticleOptions trail() {
         ItemStack s = getItem();
-        return s.is(Items.FIRE_CHARGE) ? ParticleTypes.FLAME
+        return s.is(Items.FIRE_CHARGE) ? ParticleTypes.FLAME : s.is(Items.ARROW) ? ParticleTypes.CRIT
+                : s.is(DenBlocks.GILT_SHARD.get()) ? ParticleTypes.WAX_ON
                 : s.is(DenBlocks.ADDER_FANG.get()) ? ParticleTypes.WITCH : ParticleTypes.SNEEZE;
     }
 
@@ -78,11 +96,18 @@ public class DenGlobEntity extends ThrowableItemProjectile implements ParryableP
     protected void onHitEntity(EntityHitResult hit) {
         super.onHitEntity(hit);
         if (level().isClientSide) return;
-        if (hit.getEntity().hurt(damageSources().thrown(this, getOwner()), damage) && hit.getEntity() instanceof LivingEntity e) {
+        float amount = damage;
+        if (getOwner() == null && hit.getEntity() instanceof Mob m) {
+            // A trap takes its share of a monster's health, whatever the gate's rank has made of it.
+            amount = Math.max(damage, m.getMaxHealth() * (m.getMaxHealth() > DenRules.TRAP_BIG_HEALTH ? DenRules.TRAP_BIG_RATIO : DenRules.DART_MOB_RATIO));
+            m.setLastHurtByPlayer(level().getNearestPlayer(m, DenRules.TRAP_CREDIT_RANGE));
+        }
+        if (hit.getEntity().hurt(damageSources().thrown(this, getOwner()), amount) && hit.getEntity() instanceof LivingEntity e) {
             switch (kind) {
                 case ACID -> e.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 60, 0));
-                case VENOM -> e.addEffect(new MobEffectInstance(MobEffects.POISON, com.projectzero.den.DenRules.VENOM_TICKS, 0));
+                case VENOM -> e.addEffect(new MobEffectInstance(MobEffects.POISON, DenRules.VENOM_TICKS, 0));
                 case EMBER -> e.igniteForSeconds(3);
+                case DART, RELIC -> { }
             }
         }
         burst();
@@ -97,8 +122,12 @@ public class DenGlobEntity extends ThrowableItemProjectile implements ParryableP
     private void burst() {
         if (level() instanceof ServerLevel sl) {
             sl.sendParticles(trail(), getX(), getY(), getZ(), 16, 0.35, 0.2, 0.35, 0.04);
-            sl.playSound(null, blockPosition(), kind == Kind.EMBER ? SoundEvents.FIRECHARGE_USE : SoundEvents.SLIME_SQUISH,
-                    SoundSource.HOSTILE, 0.8F, kind == Kind.EMBER ? 1.3F : 0.7F);
+            sl.playSound(null, blockPosition(), switch (kind) {
+                case EMBER -> SoundEvents.FIRECHARGE_USE;
+                case DART -> SoundEvents.ARROW_HIT;
+                case RELIC -> SoundEvents.AMETHYST_CLUSTER_BREAK;
+                default -> SoundEvents.SLIME_SQUISH;
+            }, SoundSource.HOSTILE, 0.8F, kind == Kind.ACID || kind == Kind.VENOM ? 0.7F : 1.3F);
             if (kind == Kind.ACID) {
                 AreaEffectCloud puddle = new AreaEffectCloud(sl, getX(), getY(), getZ());
                 if (getOwner() instanceof LivingEntity o) puddle.setOwner(o);

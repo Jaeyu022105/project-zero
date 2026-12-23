@@ -88,6 +88,14 @@ public final class EnemyReactions {
         if (e instanceof com.projectzero.den.mob.AmberjawEntity || e instanceof com.projectzero.den.mob.AmberjawDroneEntity
                 || e instanceof com.projectzero.den.mob.OssaraEntity || e instanceof com.projectzero.den.mob.VeyraxEntity
                 || e instanceof com.projectzero.den.mob.WebstalkerEntity || e instanceof com.projectzero.den.mob.VelmiraEntity) return Blood.ICHOR;
+        // §9e: stone and brass chip, urns shatter, wrappings dust, puppets splinter, the belly bleeds.
+        if (e instanceof com.projectzero.den.mob.PlinthguardEntity || e instanceof com.projectzero.den.mob.CalliperEntity
+                || e instanceof com.projectzero.den.mob.OrvaneEntity || e instanceof com.projectzero.den.mob.UrnlingEntity) return Blood.STONE;
+        if (e instanceof com.projectzero.den.mob.GiltWardenEntity || e instanceof com.projectzero.den.mob.MerrakhenEntity) return Blood.BONE;
+        if (e instanceof com.projectzero.den.mob.StringlingEntity || e instanceof com.projectzero.den.mob.UnderstudyEntity
+                || e instanceof com.projectzero.den.mob.CorvelleEntity) return Blood.STRAW;
+        if (e instanceof com.projectzero.den.mob.PalecellEntity) return Blood.SNOW;
+        if (e instanceof com.projectzero.den.mob.LashwormEntity || e instanceof com.projectzero.den.mob.GhorrumEntity) return Blood.RED;
         // §33e Continent-1 myth beasts blood types.
         if (e instanceof com.projectzero.myth.marblewidow.MarblewidowEntity) return Blood.STONE;
         if (e instanceof com.projectzero.myth.mobs.AbstractStiffwalkerEntity

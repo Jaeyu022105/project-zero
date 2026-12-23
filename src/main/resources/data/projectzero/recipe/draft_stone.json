@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "SSS",
+    "SBS",
+    "SSS"
+  ],
+  "key": {
+    "S": {
+      "item": "minecraft:stone_bricks"
+    },
+    "B": {
+      "item": "projectzero:draft_brass"
+    }
+  },
+  "result": {
+    "id": "projectzero:draft_stone",
+    "count": 16
+  }
+}

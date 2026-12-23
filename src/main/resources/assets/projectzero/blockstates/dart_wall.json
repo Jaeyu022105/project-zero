@@ -1,0 +1,34 @@
+{
+  "variants": {
+    "facing=north,powered=true": {
+      "model": "projectzero:block/dart_wall"
+    },
+    "facing=north,powered=false": {
+      "model": "projectzero:block/dart_wall"
+    },
+    "facing=east,powered=true": {
+      "model": "projectzero:block/dart_wall",
+      "y": 90
+    },
+    "facing=east,powered=false": {
+      "model": "projectzero:block/dart_wall",
+      "y": 90
+    },
+    "facing=south,powered=true": {
+      "model": "projectzero:block/dart_wall",
+      "y": 180
+    },
+    "facing=south,powered=false": {
+      "model": "projectzero:block/dart_wall",
+      "y": 180
+    },
+    "facing=west,powered=true": {
+      "model": "projectzero:block/dart_wall",
+      "y": 270
+    },
+    "facing=west,powered=false": {
+      "model": "projectzero:block/dart_wall",
+      "y": 270
+    }
+  }
+}

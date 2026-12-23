@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "SS",
+    "SS"
+  ],
+  "key": {
+    "S": {
+      "item": "projectzero:draft_stone"
+    }
+  },
+  "result": {
+    "id": "projectzero:draft_tile",
+    "count": 4
+  }
+}

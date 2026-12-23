@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "T",
+    "B",
+    "R"
+  ],
+  "key": {
+    "T": {
+      "item": "projectzero:draft_tile"
+    },
+    "B": {
+      "item": "projectzero:draft_brass"
+    },
+    "R": {
+      "item": "minecraft:redstone"
+    }
+  },
+  "result": {
+    "id": "projectzero:trip_tile",
+    "count": 2
+  }
+}

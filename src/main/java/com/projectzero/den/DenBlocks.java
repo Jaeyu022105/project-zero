@@ -12,6 +12,7 @@ import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.RotatedPillarBlock;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
@@ -27,8 +28,8 @@ import java.util.List;
 import java.util.function.Supplier;
 
 /**
- * Blocks, monster parts and spawn eggs of the den gates (DESIGN-DOCUMENT §9d), with their creative tab.
- * Textures, models and data: tools/textures/den_blocks.py.
+ * Blocks, monster parts and spawn eggs of the den gates (DESIGN-DOCUMENT §9d and §9e), with their creative
+ * tab. Textures, models and data: tools/textures/den_blocks.py and den_blocks_2.py.
  */
 public final class DenBlocks {
     private DenBlocks() {}
@@ -84,6 +85,49 @@ public final class DenBlocks {
     public static final RegistryObject<Block> WAR_BANNER = block("war_banner", () -> new WarBannerBlock(
             of(MapColor.COLOR_RED, 0.5F, SoundType.WOOL).noCollission().noOcclusion().pushReaction(PushReaction.DESTROY)));
 
+    // ---------------------------------------------------------------- Drafted Halls (this and the next three: §9e, tools/textures/den_blocks_2.py)
+    public static final RegistryObject<Block> DRAFT_STONE = block("draft_stone", () -> new Block(of(MapColor.COLOR_LIGHT_GRAY, 1.6F, SoundType.DEEPSLATE_BRICKS).requiresCorrectToolForDrops()));
+    public static final RegistryObject<Block> DRAFT_TILE = block("draft_tile", () -> new Block(of(MapColor.COLOR_LIGHT_GRAY, 1.6F, SoundType.DEEPSLATE_TILES).requiresCorrectToolForDrops()));
+    public static final RegistryObject<Block> CHALK_TILE = block("chalk_tile", () -> new Block(of(MapColor.COLOR_BLUE, 1.6F, SoundType.DEEPSLATE_TILES)
+            .requiresCorrectToolForDrops().lightLevel(s -> 9)));
+    public static final RegistryObject<Block> PLAN_LAMP = block("plan_lamp", () -> new Block(of(MapColor.COLOR_LIGHT_BLUE, 0.5F, SoundType.GLASS).lightLevel(s -> 15)));
+    public static final RegistryObject<Block> SPIKE_TRAP = block("spike_trap", () -> new SpikeTrapBlock(of(MapColor.METAL, 2.0F, SoundType.METAL).requiresCorrectToolForDrops()));
+    public static final RegistryObject<TripTileBlock> TRIP_TILE = block("trip_tile", () -> new TripTileBlock(of(MapColor.COLOR_LIGHT_GRAY, 1.6F, SoundType.DEEPSLATE_TILES).requiresCorrectToolForDrops()));
+    public static final RegistryObject<Block> DART_WALL = block("dart_wall", () -> new DartWallBlock(of(MapColor.COLOR_LIGHT_GRAY, 2.0F, SoundType.DEEPSLATE_BRICKS).requiresCorrectToolForDrops()));
+    public static final RegistryObject<Block> DRAWN_WALL = block("drawn_wall", () -> new DrawnWallBlock(
+            of(MapColor.COLOR_LIGHT_BLUE, 0.5F, SoundType.GLASS).noOcclusion().lightLevel(s -> 7).pushReaction(PushReaction.DESTROY)));
+
+    // ---------------------------------------------------------------- Relic Tomb
+    public static final RegistryObject<Block> BURIAL_STONE = block("burial_stone", () -> new Block(of(MapColor.COLOR_CYAN, 1.8F, SoundType.POLISHED_DEEPSLATE).requiresCorrectToolForDrops()));
+    public static final RegistryObject<Block> GILT_RELIEF = block("gilt_relief", () -> new Block(of(MapColor.GOLD, 1.8F, SoundType.COPPER).requiresCorrectToolForDrops().lightLevel(s -> 3)));
+    public static final RegistryObject<Block> VOTIVE_LAMP = block("votive_lamp", () -> new Block(of(MapColor.GOLD, 0.5F, SoundType.LANTERN).lightLevel(s -> 15)));
+    public static final RegistryObject<Block> BURIAL_URN = block("burial_urn", () -> new BurialUrnBlock(
+            of(MapColor.TERRACOTTA_ORANGE, 0.2F, SoundType.DECORATED_POT).noOcclusion().pushReaction(PushReaction.DESTROY)));
+    public static final RegistryObject<Block> RELIC_PEDESTAL = block("relic_pedestal", () -> new RelicPedestalBlock(
+            of(MapColor.GOLD, 2.5F, SoundType.POLISHED_DEEPSLATE).requiresCorrectToolForDrops().noOcclusion().lightLevel(s -> s.getValue(RelicPedestalBlock.TAKEN) ? 0 : 11)));
+
+    // ---------------------------------------------------------------- Last Playhouse
+    public static final RegistryObject<Block> STAGE_BOARDS = block("stage_boards", () -> new Block(of(MapColor.WOOD, 1.5F, SoundType.WOOD)));
+    public static final RegistryObject<Block> VELVET_DRAPE = block("velvet_drape", () -> new Block(of(MapColor.COLOR_RED, 0.8F, SoundType.WOOL)));
+    public static final RegistryObject<Block> PLAYHOUSE_PANEL = block("playhouse_panel", () -> new Block(of(MapColor.COLOR_GREEN, 1.5F, SoundType.WOOD)));
+    public static final RegistryObject<Block> LIMELIGHT = block("limelight", () -> new Block(of(MapColor.SAND, 0.5F, SoundType.GLASS).lightLevel(s -> 15)));
+    public static final RegistryObject<Block> FOOTLIGHT = block("footlight", () -> new FacingBlock(
+            of(MapColor.GOLD, 0.8F, SoundType.LANTERN).noOcclusion().lightLevel(s -> 13), Block.box(2, 0, 4, 14, 9, 12), true));
+    public static final RegistryObject<Block> THEATRE_SEAT = block("theatre_seat", () -> new FacingBlock(
+            of(MapColor.COLOR_RED, 0.8F, SoundType.WOOD).noOcclusion(), Block.box(0, 0, 1, 16, 9, 15), false));
+    public static final RegistryObject<Block> HUNG_PUPPET = block("hung_puppet", () -> new ShapedBlock(
+            of(MapColor.WOOD, 0.4F, SoundType.SCAFFOLDING).noCollission().noOcclusion(), Block.box(4, 0, 5, 14, 16, 11)));
+
+    // ---------------------------------------------------------------- Swallowed Deep
+    public static final RegistryObject<Block> GULLET_FLESH = block("gullet_flesh", () -> new Block(of(MapColor.CRIMSON_HYPHAE, 1.0F, SoundType.SLIME_BLOCK)));
+    public static final RegistryObject<Block> PULSE_VEIN = block("pulse_vein", () -> new Block(of(MapColor.COLOR_RED, 1.0F, SoundType.SLIME_BLOCK).lightLevel(s -> 9)));
+    public static final RegistryObject<Block> RIB_BONE = block("rib_bone", () -> new RotatedPillarBlock(of(MapColor.SAND, 2.0F, SoundType.BONE_BLOCK).requiresCorrectToolForDrops()));
+    public static final RegistryObject<Block> BILE_SAC = block("bile_sac", () -> new Block(of(MapColor.COLOR_YELLOW, 0.6F, SoundType.HONEY_BLOCK).lightLevel(s -> 14)));
+    public static final RegistryObject<Block> BILE_POOL = block("bile_pool", () -> new BilePoolBlock(
+            of(MapColor.COLOR_LIGHT_GREEN, 0.2F, SoundType.HONEY_BLOCK).noCollission().noOcclusion().lightLevel(s -> 6).pushReaction(PushReaction.DESTROY)));
+    public static final RegistryObject<Block> VILLI = block("villi", () -> new FloorPatchBlock(
+            of(MapColor.CRIMSON_HYPHAE, 0.1F, SoundType.SLIME_BLOCK).noCollission().noOcclusion().pushReaction(PushReaction.DESTROY), false, 13));
+
     // ---------------------------------------------------------------- what the monsters leave
     public static final RegistryObject<Item> AMBERJAW_PLATE = part("amberjaw_plate");
     public static final RegistryObject<Item> ACID_GLAND = part("acid_gland");
@@ -95,6 +139,14 @@ public final class DenBlocks {
     public static final RegistryObject<Item> RING_SCALE = part("ring_scale");
     public static final RegistryObject<Item> DRUM_HIDE = part("drum_hide");
     public static final RegistryObject<Item> HIGHCALLER_HORN = part("highcaller_horn");
+    public static final RegistryObject<Item> DRAFT_BRASS = part("draft_brass");
+    public static final RegistryObject<Item> DRAFTERS_COMPASS = part("drafters_compass");
+    public static final RegistryObject<Item> GILT_SHARD = part("gilt_shard");
+    public static final RegistryObject<Item> KINGS_SEAL = part("kings_seal");
+    public static final RegistryObject<Item> PUPPET_STRING = part("puppet_string");
+    public static final RegistryObject<Item> MAESTRA_MASK = part("maestra_mask");
+    public static final RegistryObject<Item> PALE_JELLY = part("pale_jelly");
+    public static final RegistryObject<Item> HEART_VALVE = part("heart_valve");
 
     static {
         egg("amberjaw_worker", DenEntities.AMBERJAW_WORKER, 0x6E3A24, 0xF0A030);
@@ -109,6 +161,18 @@ public final class DenBlocks {
         egg("sythra", DenEntities.SYTHRA, 0x1E3A40, 0x48A8FF);
         egg("orc_drummer", DenEntities.ORC_DRUMMER, 0x5A6E44, 0x9A2A24);
         egg("urzhak", DenEntities.URZHAK, 0x4E6040, 0xFF8A2A);
+        egg("plinthguard", DenEntities.PLINTHGUARD, 0x7C8494, 0x66B4FF);
+        egg("calliper", DenEntities.CALLIPER, 0xC4984A, 0xA2AABA);
+        egg("orvane", DenEntities.ORVANE, 0x223E80, 0xF4D280);
+        egg("urnling", DenEntities.URNLING, 0xAA603E, 0x2C3C42);
+        egg("gilt_warden", DenEntities.GILT_WARDEN, 0xD6A440, 0x26706E);
+        egg("merrakhen", DenEntities.MERRAKHEN, 0x384C4E, 0xFFE084);
+        egg("stringling", DenEntities.STRINGLING, 0xC4966A, 0x3A5C82);
+        egg("understudy", DenEntities.UNDERSTUDY, 0x84182C, 0xECE6DE);
+        egg("corvelle", DenEntities.CORVELLE, 0x26202C, 0xB01E2E);
+        egg("palecell", DenEntities.PALECELL, 0xD6CEDE, 0x9268CE);
+        egg("lashworm", DenEntities.LASHWORM, 0xB24A4A, 0xCEDC46);
+        egg("ghorrum", DenEntities.GHORRUM, 0x742230, 0xFF925C);
     }
 
     public static final RegistryObject<CreativeModeTab> TAB = TABS.register("den", () -> CreativeModeTab.builder()

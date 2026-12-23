@@ -1,11 +1,8 @@
 package com.projectzero.den.block;
 
 import com.projectzero.den.DenEntities;
+import com.projectzero.den.DenGates;
 import com.projectzero.den.DenRules;
-import com.projectzero.gates.DungeonSavedData;
-import com.projectzero.gates.GateDungeonArena;
-import com.projectzero.gates.GateRules;
-import com.projectzero.gates.GateService;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
@@ -15,7 +12,6 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.EnchantmentTags;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -83,20 +79,7 @@ public class BroodEggBlock extends Block {
     /** A worker crawls out and goes for {@code prey}. Inside a gate it belongs to that gate. */
     private static void hatch(ServerLevel level, BlockPos pos, Player prey) {
         Vec3 at = Vec3.atBottomCenterOf(pos);
-        Mob worker = null;
-        if (level.dimension().equals(GateService.DUNGEON)) {
-            int slot = Math.round(pos.getX() / (float) GateRules.DUNGEON_SLOT_STRIDE);
-            var record = DungeonSavedData.get(level).record(slot);
-            if (record != null) worker = GateDungeonArena.createGateMonsterOfType(level, slot, record.rank, record.surges,
-                    DenEntities.AMBERJAW_WORKER.get(), at, level.random);
-        }
-        if (worker == null) {
-            worker = DenEntities.AMBERJAW_WORKER.get().create(level);
-            if (worker == null) return;
-            worker.moveTo(at.x, at.y, at.z, level.random.nextFloat() * 360, 0);
-        }
-        worker.setTarget(prey);
-        level.addFreshEntity(worker);
+        if (DenGates.release(level, pos, DenEntities.AMBERJAW_WORKER.get(), at, prey) == null) return;
         level.playSound(null, pos, SoundEvents.SILVERFISH_AMBIENT, SoundSource.HOSTILE, 1.2F, 0.7F);
     }
 

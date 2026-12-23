@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "RJR",
+    "JRJ",
+    "RJR"
+  ],
+  "key": {
+    "R": {
+      "item": "minecraft:rotten_flesh"
+    },
+    "J": {
+      "item": "projectzero:pale_jelly"
+    }
+  },
+  "result": {
+    "id": "projectzero:gullet_flesh",
+    "count": 8
+  }
+}

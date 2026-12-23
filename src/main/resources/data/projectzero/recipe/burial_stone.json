@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "SDS",
+    "DGD",
+    "SDS"
+  ],
+  "key": {
+    "S": {
+      "item": "minecraft:deepslate_bricks"
+    },
+    "D": {
+      "item": "minecraft:dark_prismarine"
+    },
+    "G": {
+      "item": "projectzero:gilt_shard"
+    }
+  },
+  "result": {
+    "id": "projectzero:burial_stone",
+    "count": 16
+  }
+}

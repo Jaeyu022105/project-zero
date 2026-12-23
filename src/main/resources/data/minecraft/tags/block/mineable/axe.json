@@ -74,6 +74,11 @@
     "projectzero:hide_wall",
     "projectzero:war_drum",
     "projectzero:war_banner",
-    "projectzero:brood_comb"
+    "projectzero:brood_comb",
+    "projectzero:stage_boards",
+    "projectzero:velvet_drape",
+    "projectzero:playhouse_panel",
+    "projectzero:theatre_seat",
+    "projectzero:hung_puppet"
   ]
 }

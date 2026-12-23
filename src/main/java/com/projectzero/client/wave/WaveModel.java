@@ -32,7 +32,7 @@ public class WaveModel<T extends Mob & WaveAnimated> extends HierarchicalModel<T
             f2 = new ArrayList<>(), f3 = new ArrayList<>(), f2Hide = new ArrayList<>();
     private final List<float[]> orbRest = new ArrayList<>();
     private final @Nullable ModelPart body, head, neck, jaw, earL, earR, tongue, lid, sac, mane, shell, core,
-            wingL, wingR, wingL2, wingR2, armL, armR, legL, legR, clawL, clawR;
+            wingL, wingR, wingL2, wingR2, armL, armR, handR, legL, legR, clawL, clawR;
     private final ModelPart[] quadFront, quadBack, quadMid;
 
     public WaveModel(ModelPart root, String id, WaveRig rig) {
@@ -51,7 +51,7 @@ public class WaveModel<T extends Mob & WaveAnimated> extends HierarchicalModel<T
         earL = part("ear_l"); earR = part("ear_r"); tongue = part("tongue"); lid = part("lid");
         sac = part("sac"); mane = part("mane"); shell = part("shell"); core = part("core");
         wingL = part("wing_l"); wingR = part("wing_r"); wingL2 = part("wing_l2"); wingR2 = part("wing_r2");
-        armL = part("arm_l"); armR = part("arm_r"); legL = part("leg_l"); legR = part("leg_r");
+        armL = part("arm_l"); armR = part("arm_r"); handR = part("hand_r"); legL = part("leg_l"); legR = part("leg_r");
         clawL = part("claw_l"); clawR = part("claw_r");
         quadFront = present("leg_fl", "leg_fr");
         quadBack = present("leg_bl", "leg_br");
@@ -413,6 +413,20 @@ public class WaveModel<T extends Mob & WaveAnimated> extends HierarchicalModel<T
                 if (armL != null) { armL.xRot += -0.8F * (coiling ? coil : 1F) * back; armL.zRot -= 0.4F * (coiling ? coil : 1F) * back; }
                 if (look != null) look.xRot += coiling ? -0.3F * coil : (-0.3F + 0.4F * rel) * back;
                 if (body != null) body.yRot += coiling ? 0.2F * coil : (0.2F - 0.35F * rel) * back;
+            }
+            case "thrust", "bow" -> {
+                // the arm goes back and shoots out with the point level; a bow hides it behind good manners
+                float arm = coiling ? 0.7F * coil : (0.7F - 2.1F * rel) * back;
+                boolean bow = style.equals("bow");
+                if (armR != null) armR.xRot += arm;
+                if (handR != null) handR.xRot -= arm;
+                if (armL != null) { armL.xRot -= (coiling ? 0.9F * coil : 0.9F * (1F - rel)) * back; armL.zRot -= 0.5F * (coiling ? coil : 1F) * back; }
+                if (body != null) {
+                    body.xRot += coiling ? (bow ? 0.75F : -0.1F) * coil : ((bow ? 0.75F : -0.1F) * (1F - rel) + 0.35F * rel) * back;
+                    body.yRot += coiling ? 0.35F * coil : (0.35F - 0.7F * rel) * back;
+                }
+                if (legL != null) legL.xRot -= rel * 0.7F * back;
+                if (legR != null) legR.xRot += rel * 0.6F * back;
             }
             default -> {
                 if (body != null) body.xRot += coiling ? -0.2F * coil : 0.3F * rel * back;

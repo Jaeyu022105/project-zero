@@ -85,6 +85,20 @@
     "projectzero:nest_amber",
     "projectzero:mire_lamp",
     "projectzero:serpent_idol",
-    "projectzero:war_brazier"
+    "projectzero:war_brazier",
+    "projectzero:draft_stone",
+    "projectzero:draft_tile",
+    "projectzero:chalk_tile",
+    "projectzero:plan_lamp",
+    "projectzero:spike_trap",
+    "projectzero:trip_tile",
+    "projectzero:dart_wall",
+    "projectzero:burial_stone",
+    "projectzero:gilt_relief",
+    "projectzero:votive_lamp",
+    "projectzero:relic_pedestal",
+    "projectzero:limelight",
+    "projectzero:footlight",
+    "projectzero:rib_bone"
   ]
 }

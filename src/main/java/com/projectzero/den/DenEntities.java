@@ -16,7 +16,7 @@ import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraftforge.registries.RegistryObject;
 
-/** Entity types of the den gates (DESIGN-DOCUMENT §9d). Models: tools/mobs/den_beasts.py. */
+/** Entity types of the den gates (DESIGN-DOCUMENT §9d and §9e). Models: tools/mobs/den_beasts.py and den_beasts_2.py. */
 @Mod.EventBusSubscriber(modid = ProjectZero.MOD_ID, bus = Mod.EventBusSubscriber.Bus.MOD)
 public final class DenEntities {
     private DenEntities() {}
@@ -60,6 +60,30 @@ public final class DenEntities {
             reg("orc_drummer", OrcDrummerEntity::new, 1.2F, 2.4F, 2.0F, 10);
     public static final RegistryObject<EntityType<UrzhakEntity>> URZHAK =
             reg("urzhak", UrzhakEntity::new, 1.6F, 4.0F, 3.4F, 16);
+    public static final RegistryObject<EntityType<PlinthguardEntity>> PLINTHGUARD =
+            reg("plinthguard", PlinthguardEntity::new, 1.7F, 2.5F, 2.1F, 10);
+    public static final RegistryObject<EntityType<CalliperEntity>> CALLIPER =
+            reg("calliper", CalliperEntity::new, 1.2F, 1.7F, 1.0F, 10);
+    public static final RegistryObject<EntityType<OrvaneEntity>> ORVANE =
+            reg("orvane", OrvaneEntity::new, 1.6F, 4.2F, 3.6F, 16);
+    public static final RegistryObject<EntityType<UrnlingEntity>> URNLING =
+            reg("urnling", UrnlingEntity::new, 0.9F, 1.1F, 0.7F, 10);
+    public static final RegistryObject<EntityType<GiltWardenEntity>> GILT_WARDEN =
+            reg("gilt_warden", GiltWardenEntity::new, 1.0F, 2.5F, 2.2F, 10);
+    public static final RegistryObject<EntityType<MerrakhenEntity>> MERRAKHEN =
+            reg("merrakhen", MerrakhenEntity::new, 1.8F, 4.4F, 3.8F, 16);
+    public static final RegistryObject<EntityType<StringlingEntity>> STRINGLING =
+            reg("stringling", StringlingEntity::new, 0.7F, 1.6F, 1.35F, 10);
+    public static final RegistryObject<EntityType<UnderstudyEntity>> UNDERSTUDY =
+            reg("understudy", UnderstudyEntity::new, 0.8F, 2.3F, 2.0F, 10);
+    public static final RegistryObject<EntityType<CorvelleEntity>> CORVELLE =
+            reg("corvelle", CorvelleEntity::new, 2.0F, 4.2F, 3.6F, 16);
+    public static final RegistryObject<EntityType<PalecellEntity>> PALECELL =
+            reg("palecell", PalecellEntity::new, 1.2F, 1.1F, 0.6F, 10);
+    public static final RegistryObject<EntityType<LashwormEntity>> LASHWORM =
+            reg("lashworm", LashwormEntity::new, 1.1F, 2.2F, 1.9F, 10);
+    public static final RegistryObject<EntityType<GhorrumEntity>> GHORRUM =
+            reg("ghorrum", GhorrumEntity::new, 4.4F, 5.4F, 3.6F, 16);
     public static final RegistryObject<EntityType<DenGlobEntity>> GLOB = ENTITIES.register("den_glob",
             () -> EntityType.Builder.<DenGlobEntity>of(DenGlobEntity::new, MobCategory.MISC).sized(0.45F, 0.45F)
                     .clientTrackingRange(8).updateInterval(5).build("den_glob"));
@@ -78,6 +102,18 @@ public final class DenEntities {
         e.put(SYTHRA.get(), SythraEntity.createAttributes().build());
         e.put(ORC_DRUMMER.get(), OrcDrummerEntity.createAttributes().build());
         e.put(URZHAK.get(), UrzhakEntity.createAttributes().build());
+        e.put(PLINTHGUARD.get(), PlinthguardEntity.createAttributes().build());
+        e.put(CALLIPER.get(), CalliperEntity.createAttributes().build());
+        e.put(ORVANE.get(), OrvaneEntity.createAttributes().build());
+        e.put(URNLING.get(), UrnlingEntity.createAttributes().build());
+        e.put(GILT_WARDEN.get(), GiltWardenEntity.createAttributes().build());
+        e.put(MERRAKHEN.get(), MerrakhenEntity.createAttributes().build());
+        e.put(STRINGLING.get(), StringlingEntity.createAttributes().build());
+        e.put(UNDERSTUDY.get(), UnderstudyEntity.createAttributes().build());
+        e.put(CORVELLE.get(), CorvelleEntity.createAttributes().build());
+        e.put(PALECELL.get(), PalecellEntity.createAttributes().build());
+        e.put(LASHWORM.get(), LashwormEntity.createAttributes().build());
+        e.put(GHORRUM.get(), GhorrumEntity.createAttributes().build());
     }
 
     @SubscribeEvent
@@ -86,6 +122,7 @@ public final class DenEntities {
         ground(e, WEBSTALKER.get());
         ground(e, MIRE_ADDER.get());
         ground(e, ORC_DRUMMER.get());
+        for (var type : java.util.List.of(PLINTHGUARD, CALLIPER, URNLING, GILT_WARDEN, STRINGLING, UNDERSTUDY, PALECELL, LASHWORM)) ground(e, type.get());
     }
 
     private static <T extends Monster> void ground(SpawnPlacementRegisterEvent e, EntityType<T> type) {

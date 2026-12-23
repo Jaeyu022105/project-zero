@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "FFF",
+    "FVF",
+    "FFF"
+  ],
+  "key": {
+    "F": {
+      "item": "projectzero:gullet_flesh"
+    },
+    "V": {
+      "item": "projectzero:heart_valve"
+    }
+  },
+  "result": {
+    "id": "projectzero:pulse_vein",
+    "count": 8
+  }
+}

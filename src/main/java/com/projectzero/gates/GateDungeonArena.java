@@ -3,6 +3,7 @@ package com.projectzero.gates;
 import com.projectzero.ProjectZero;
 import com.projectzero.den.Den;
 import com.projectzero.den.DenBlocks;
+import com.projectzero.den.DenEntities;
 import com.projectzero.den.DenRules;
 import com.projectzero.equipment.EquipmentRules;
 import com.projectzero.registry.ModBlocks;
@@ -14,6 +15,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.Container;
@@ -300,8 +302,8 @@ public final class GateDungeonArena {
     public record CorruptionPalette(String themeName, BlockState[] ground, BlockState[] subsurface,
                                     BlockState[] accents, BlockState lightBlock, boolean sea) {}
 
-    public static CorruptionPalette themePaletteFor(int slot, GateRank rank, boolean sea) {
-        World w = world(worldIndexFor(slot, rank, sea));
+    public static CorruptionPalette themePaletteFor(MinecraftServer server, int slot, GateRank rank, boolean sea) {
+        World w = world(worldOf(server, slot, rank, sea));
         return new CorruptionPalette(w.name, w.floors, w.walls, w.ruin, w.ceilingLight, sea);
     }
 
@@ -373,6 +375,27 @@ public final class GateDungeonArena {
                     s(DenBlocks.HIDE_WALL.get(), Blocks.STRIPPED_SPRUCE_LOG, Blocks.BONE_BLOCK),
                     b(Blocks.MAGMA_BLOCK), b(DenBlocks.WAR_BRAZIER.get()), null,
                     s(Blocks.SKELETON_SKULL, Blocks.AIR, Blocks.AIR, Blocks.AIR), null, 0.6);
+            case 12 -> new World("Drafted Halls",
+                    s(DenBlocks.DRAFT_STONE.get()), s(DenBlocks.DRAFT_TILE.get()),
+                    b(DenBlocks.DRAFT_STONE.get()), b(Blocks.STONE), b(ModBlocks.BOUND_STONE.get()),
+                    s(DenBlocks.DRAFT_STONE.get(), DenBlocks.DRAFT_TILE.get(), DenBlocks.CHALK_TILE.get()),
+                    b(DenBlocks.PLAN_LAMP.get()), b(DenBlocks.PLAN_LAMP.get()), null, s(), null, 0.4);
+            case 13 -> new World("Relic Tomb",
+                    s(DenBlocks.BURIAL_STONE.get()), s(DenBlocks.BURIAL_STONE.get(), Blocks.POLISHED_DEEPSLATE, Blocks.DEEPSLATE_TILES),
+                    b(DenBlocks.BURIAL_STONE.get()), b(Blocks.DEEPSLATE), b(ModBlocks.BOUND_DEEPSLATE.get()),
+                    s(DenBlocks.BURIAL_STONE.get(), DenBlocks.GILT_RELIEF.get(), Blocks.POLISHED_DEEPSLATE),
+                    b(DenBlocks.VOTIVE_LAMP.get()), b(DenBlocks.VOTIVE_LAMP.get()), null, s(), null, 0.4);
+            case 14 -> new World("Last Playhouse",
+                    s(DenBlocks.PLAYHOUSE_PANEL.get()), s(DenBlocks.STAGE_BOARDS.get()),
+                    b(Blocks.DARK_OAK_PLANKS), b(Blocks.STONE), b(ModBlocks.BOUND_STONE.get()),
+                    s(DenBlocks.STAGE_BOARDS.get(), DenBlocks.PLAYHOUSE_PANEL.get(), DenBlocks.VELVET_DRAPE.get()),
+                    b(DenBlocks.LIMELIGHT.get()), b(DenBlocks.LIMELIGHT.get()), b(DenBlocks.HUNG_PUPPET.get()), s(), null, 0.3);
+            case 15 -> new World("Swallowed Deep",
+                    s(DenBlocks.GULLET_FLESH.get(), DenBlocks.GULLET_FLESH.get(), DenBlocks.PULSE_VEIN.get()), s(DenBlocks.GULLET_FLESH.get()),
+                    b(DenBlocks.GULLET_FLESH.get()), b(Blocks.STONE), b(ModBlocks.BOUND_MUD_BRICKS.get()),
+                    s(DenBlocks.RIB_BONE.get(), DenBlocks.GULLET_FLESH.get(), DenBlocks.PULSE_VEIN.get()),
+                    b(DenBlocks.BILE_SAC.get()), b(DenBlocks.BILE_SAC.get()), null,
+                    s(DenBlocks.VILLI.get(), DenBlocks.VILLI.get(), DenBlocks.VILLI.get(), Blocks.AIR), null, 0.5);
             default -> new World("Mossy Crypt",
                     s(Blocks.STONE, Blocks.MOSSY_COBBLESTONE, Blocks.ANDESITE), s(Blocks.COBBLESTONE, Blocks.MOSSY_COBBLESTONE, Blocks.GRAVEL),
                     b(Blocks.STONE), b(Blocks.STONE), b(ModBlocks.BOUND_STONE.get()),
@@ -405,11 +428,26 @@ public final class GateDungeonArena {
 
     /** World theme index ({@link #world(int)}) a dungeon slot rolls for this rank; sea gates are always Sunken Ruins. */
     public static int worldIndexFor(int slot, GateRank rank, boolean sea) {
+        return worldIndex(slot, rank, sea, DenRules.roll(slot, rank));
+    }
+
+    /** What a dungeon built before the second four dens looks like, for records that did not write it down. */
+    static int worldBeforeSecondDens(int slot, GateRank rank, boolean sea) {
+        return worldIndex(slot, rank, sea, DenRules.rollBeforeSecondDens(slot, rank));
+    }
+
+    private static int worldIndex(int slot, GateRank rank, boolean sea, @Nullable Den den) {
         if (sea) return 1;
-        Den den = DenRules.roll(slot, rank);
         if (den != null) return den.world;
         int[] pool = worldsFor(rank);
         return pool[Math.floorMod(slot * 31 + 7, pool.length)];
+    }
+
+    /** The world of gate {@code slot}: the one it was built with, or what it will roll when somebody walks in. */
+    public static int worldOf(MinecraftServer server, int slot, GateRank rank, boolean sea) {
+        ServerLevel dungeon = server.getLevel(GateService.DUNGEON);
+        var record = dungeon == null ? null : DungeonSavedData.get(dungeon).record(slot);
+        return record != null && record.world >= 0 ? record.world : worldIndexFor(slot, rank, sea);
     }
 
     /**
@@ -564,7 +602,7 @@ public final class GateDungeonArena {
                 minX - m, minY - m, minZ - m, maxX + m, maxY + m, maxZ + m);
     }
 
-    private static Grid carve(Layout layout, SimplexNoise noise) {
+    private static Grid carve(Layout layout, SimplexNoise noise, boolean built) {
         int minX = Integer.MAX_VALUE, minY = Integer.MAX_VALUE, minZ = Integer.MAX_VALUE;
         int maxX = Integer.MIN_VALUE, maxY = Integer.MIN_VALUE, maxZ = Integer.MIN_VALUE;
         for (Cave c : layout.caves) {
@@ -586,10 +624,10 @@ public final class GateDungeonArena {
         int m = SHELL + 2;
         Grid g = new Grid(minX - m, minY - m, minZ - m, maxX + m, maxY + m, maxZ + m);
 
-        for (Cave c : layout.caves) carveCave(g, c, noise);
+        for (Cave c : layout.caves) { if (built) carveRoom(g, c); else carveCave(g, c, noise); }
         for (Tunnel t : layout.tunnels) {
-            carveTunnel(g, t.a, t.bendX, t.bendZ, t, noise, true);
-            carveTunnel(g, t.b, t.bendX, t.bendZ, t, noise, false);
+            carveTunnel(g, t.a, t.bendX, t.bendZ, t, noise, true, built);
+            carveTunnel(g, t.b, t.bendX, t.bendZ, t, noise, false, built);
         }
 
         // Shell: SHELL layers of solid around every air cell.
@@ -625,8 +663,27 @@ public final class GateDungeonArena {
         }
     }
 
+    /**
+     * The same room as a mason would leave it: chambers are squares with rounded corners under a stepped level roof,
+     * the boss room is a round hall under a stepped dome. Never smaller than the cave along the axes.
+     */
+    private static void carveRoom(Grid g, Cave c) {
+        int r = (int) Math.ceil(c.reach() * 1.25);
+        boolean round = c.kind == Kind.BOSS;
+        for (int x = c.x - r; x <= c.x + r; x++) {
+            for (int z = c.z - r; z <= c.z + r; z++) {
+                double nx = (x - c.x) / (double) c.rx, nz = (z - c.z) / (double) c.rz;
+                double d = round ? Math.sqrt(nx * nx + nz * nz) : Math.pow(nx * nx * nx * nx + nz * nz * nz * nz, 0.25);
+                if (d >= 1) continue;
+                int top = round ? (int) Math.round(c.h * (d < 0.35 ? 1.0 : d < 0.6 ? 0.88 : d < 0.82 ? 0.72 : 0.56))
+                        : Math.min(c.h, 11) - (d < 0.7 ? 0 : d < 0.88 ? 1 : 2);
+                for (int y = c.floor + 1; y <= c.floor + Math.max(top, 5); y++) g.set(x, y, z, (byte) 1);
+            }
+        }
+    }
+
     /** One leg of a tunnel: from cave {@code c}'s centre to the bend point. */
-    private static void carveTunnel(Grid g, Cave c, double bx, double bz, Tunnel t, SimplexNoise noise, boolean firstLeg) {
+    private static void carveTunnel(Grid g, Cave c, double bx, double bz, Tunnel t, SimplexNoise noise, boolean firstLeg, boolean built) {
         double ax = c.x, az = c.z;
         double len = Math.hypot(bx - ax, bz - az);
         int steps = (int) Math.ceil(len);
@@ -636,14 +693,14 @@ public final class GateDungeonArena {
             double px = ax + (bx - ax) * f, pz = az + (bz - az) * f;
             // Floor ramps from this cave's floor to the midpoint between both floors.
             double floor = c.floor + (((c.floor + other.floor) / 2.0) - c.floor) * f;
-            double w = t.w * (1 + 0.25 * noise.getValue(px * 0.1, 11.0, pz * 0.1));
+            double w = built ? t.w : t.w * (1 + 0.25 * noise.getValue(px * 0.1, 11.0, pz * 0.1));
             int ri = (int) Math.ceil(w);
             for (int x = (int) Math.floor(px) - ri; x <= (int) Math.ceil(px) + ri; x++) {
                 for (int z = (int) Math.floor(pz) - ri; z <= (int) Math.ceil(pz) + ri; z++) {
                     double d = Math.hypot(x - px, z - pz) / w;
                     if (d >= 1) continue;
                     int fy = (int) Math.round(floor);
-                    int top = Math.max(3, (int) Math.round(t.hgt * Math.sqrt(1 - d * d)));
+                    int top = built ? t.hgt - (d < 0.75 ? 1 : 2) : Math.max(3, (int) Math.round(t.hgt * Math.sqrt(1 - d * d)));
                     for (int y = fy + 1; y <= fy + top; y++) g.set(x, y, z, (byte) 1);
                 }
             }
@@ -666,13 +723,15 @@ public final class GateDungeonArena {
         RandomSource random = RandomSource.create(slot * 104729L + rank.ordinal());
         int worldIndex = worldIndexFor(slot, rank, sea);
         World world = world(worldIndex);
+        Den den = Den.byWorld(worldIndex);
+        DungeonSavedData.get(level).setWorld(slot, worldIndex);
         SimplexNoise noise = new SimplexNoise(RandomSource.create(slot * 13L + 5L));
         int water = sea ? waterLevel(slot) : Integer.MIN_VALUE;
 
-        Grid g = carve(layout, noise);
+        Grid g = carve(layout, noise, den != null && den.builtRooms());
         int placed = placeShell(level, g, world, noise, random);
         if (sea) placed += flood(level, g, water);
-        decorate(level, g, layout, world, Den.byWorld(worldIndex), rank, random, water, surges);
+        decorate(level, g, layout, world, den, rank, random, water, surges);
         populate(level, slot, layout, g, rank, size, random, sea, surges);
         com.projectzero.instance.InstanceProtectionService.registerDungeonBounds(
                 level, slot,
@@ -735,6 +794,7 @@ public final class GateDungeonArena {
                                  RandomSource random, int water, int surges) {
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
         Direction[] dirs = Direction.values();
+        boolean built = den != null && den.builtRooms();
 
         // Surface pass: lights, growth, flora, crystal seeds.
         List<BlockPos> crystalSeeds = new ArrayList<>();
@@ -773,7 +833,7 @@ public final class GateDungeonArena {
                     boolean ceilingAbove = g.solid(x, y + 1, z);
                     int roll = random.nextInt(1000);
                     if (ceilingAbove && !floorBelow) {
-                        if (roll < 7) {
+                        if (built ? Math.floorMod(x, DenRules.LAMP_SPACING) == 0 && Math.floorMod(z, DenRules.LAMP_SPACING) == 0 : roll < 7) {
                             level.setBlock(p.set(x, y + 1, z), w.ceilingLight, FLAGS);
                         } else if (roll < 14 && w.hanging != null && g.air(x, y - 1, z)) {
                             level.setBlock(p.set(x, y, z), w.hanging, FLAGS);
@@ -782,7 +842,7 @@ public final class GateDungeonArena {
                             level.setBlock(p.set(x, y - 1, z), hangingLantern(w), FLAGS);
                         }
                     } else if (floorBelow && !ceilingAbove) {
-                        if (roll < 4) {
+                        if (roll < 4 && !built) {
                             // A den's lights are let into the floor, so they are nothing to trip over in a fight.
                             boolean sunk = den != null && w.floorLight == w.ceilingLight;
                             level.setBlock(p.set(x, sunk ? y - 1 : y, z), w.floorLight, FLAGS);
@@ -795,7 +855,8 @@ public final class GateDungeonArena {
                     for (Direction d : dirs) {
                         if (d.getAxis() == Direction.Axis.Y) continue;
                         if (!g.solid(x + d.getStepX(), y, z + d.getStepZ())) continue;
-                        if (den != null && random.nextInt(1000) < DenRules.WALL_LIGHTS_PER_MILLE) {
+                        if (den != null && (built ? Math.floorMod(x + z, DenRules.LAMP_SPACING) == 0 && g.air(x, y - 1, z) && g.air(x, y - 2, z) && g.solid(x, y - 3, z)
+                                : random.nextInt(1000) < DenRules.WALL_LIGHTS_PER_MILLE)) {
                             if (den != Den.WARHOLD) level.setBlock(p.set(x + d.getStepX(), y, z + d.getStepZ()), w.ceilingLight, FLAGS);
                             else if (!floorBelow) level.setBlock(p.set(x, y, z), Blocks.WALL_TORCH.defaultBlockState()
                                     .setValue(net.minecraft.world.level.block.WallTorchBlock.FACING, d.getOpposite()), FLAGS);
@@ -832,6 +893,8 @@ public final class GateDungeonArena {
                 }
             }
         }
+
+        if (den != null) DenDecor.passages(level, g, layout, den, random);
 
         // Ruins and chests per cave.
         for (Cave c : layout.caves) {
@@ -1042,9 +1105,15 @@ public final class GateDungeonArena {
     /** Creates and scales one monster from this gate's pool at {@code pos} (not yet added to level). */
     public static @Nullable Mob createGateMonster(ServerLevel level, int slot, GateRank rank, int surges,
                                                   boolean sea, Vec3 pos, RandomSource random) {
+        return createGateMonster(level, slot, worldOf(level.getServer(), slot, rank, sea), rank, surges, sea, pos, random);
+    }
+
+    /** The same for a given world, for places that borrow a gate's theme without having a dungeon of their own. */
+    public static @Nullable Mob createGateMonster(ServerLevel level, int slot, int world, GateRank rank, int surges,
+                                                  boolean sea, Vec3 pos, RandomSource random) {
         EntityType<?>[] mobs = sea
                 ? new EntityType<?>[]{EntityType.DROWNED, EntityType.DROWNED, EntityType.GUARDIAN}
-                : mobsFor(rank, worldIndexFor(slot, rank, false));
+                : mobsFor(rank, world);
         EntityType<?> type = mobs[random.nextInt(mobs.length)];
         return createGateMonsterOfType(level, slot, rank, surges, type, pos, random);
     }
@@ -1064,7 +1133,11 @@ public final class GateDungeonArena {
 
     /** Creates and scales the gate's boss at {@code pos} (not yet added to level). */
     public static @Nullable Mob createGateBoss(ServerLevel level, int slot, GateRank rank, boolean sea, Vec3 pos) {
-        Den den = sea ? null : Den.byWorld(worldIndexFor(slot, rank, false));
+        return createGateBoss(level, slot, worldOf(level.getServer(), slot, rank, sea), rank, sea, pos);
+    }
+
+    public static @Nullable Mob createGateBoss(ServerLevel level, int slot, int world, GateRank rank, boolean sea, Vec3 pos) {
+        Den den = sea ? null : Den.byWorld(world);
         EntityType<? extends Mob> bossType = den != null ? den.boss() : sea
                 ? (rank.ordinal() >= GateRank.A.ordinal() ? EntityType.ELDER_GUARDIAN : EntityType.DROWNED)
                 : switch (rank) {
@@ -1072,7 +1145,7 @@ public final class GateDungeonArena {
                             ? com.projectzero.registry.ModEntities.RIFT_MAGUS.get()
                             : com.projectzero.registry.ModEntities.RIFTBOUND_SENTINEL.get();
                     case E, D, C -> com.projectzero.registry.ModEntities.RIFTBOUND_SENTINEL.get();
-                    case A, S -> worldIndexFor(slot, rank, false) == 5
+                    case A, S -> world == 5
                             && level.random.nextFloat() < com.projectzero.myth.MythRules.THRICEMAW_GATE_BOSS_CHANCE
                             ? com.projectzero.myth.MythEntities.THRICEMAW.get()
                             : com.projectzero.registry.ModEntities.RUINHORN.get();
@@ -1123,6 +1196,7 @@ public final class GateDungeonArena {
             Vec3 center = new Vec3(spot.getX() + 0.5, spot.getY(), spot.getZ() + 0.5);
             Mob mob = createGateMonster(level, slot, rank, surges, sea, center, random);
             if (mob == null) continue;
+            boolean ants = mob.getType() == DenEntities.AMBERJAW_WORKER.get();
 
             if (mob instanceof com.projectzero.mobs.goblin.AbstractGoblinEntity) {
                 int packSize = Math.min(3 + random.nextInt(3), Math.max(3, total - i));
@@ -1160,10 +1234,10 @@ public final class GateDungeonArena {
                     }
                 }
                 i += Math.max(0, extra / 2);   // a swarm counts as about half its size against the room budget
-            } else if (mob.getType() == com.projectzero.den.DenEntities.AMBERJAW_WORKER.get()) {
-                // Workers come as a column; like the gnawers, a column counts as half its size.
+            } else if (ants || mob.getType() == DenEntities.STRINGLING.get() || mob.getType() == DenEntities.PALECELL.get()) {
+                // Workers come as a column, puppets as a cast and cells as a clot; like the gnawers, a group counts as half its size.
                 level.addFreshEntity(mob);
-                int extra = DenRules.SWARM_BASE + random.nextInt(DenRules.SWARM_EXTRA + 1) - 1;
+                int extra = (ants ? DenRules.SWARM_BASE + random.nextInt(DenRules.SWARM_EXTRA + 1) : DenRules.CAST_BASE + random.nextInt(DenRules.CAST_EXTRA + 1)) - 1;
                 for (int k = 0; k < extra; k++) {
                     Vec3 at = center.add(random.nextDouble() * 3 - 1.5, 0, random.nextDouble() * 3 - 1.5);
                     Mob mate = createGateMonsterOfType(level, slot, rank, surges, mob.getType(), at, random);
