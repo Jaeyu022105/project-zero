@@ -1,5 +1,6 @@
 package com.projectzero.client;
 
+import com.projectzero.client.menu.FloatingPanel;
 import com.projectzero.den.mob.DenBossEntity;
 import com.projectzero.den.shade.ShadeRules;
 import com.projectzero.den.shade.Shades;
@@ -44,8 +45,7 @@ public final class HostScreen extends Screen {
 
     public static void receive(SyncHostPacket packet) {
         data = packet;
-        Minecraft mc = Minecraft.getInstance();
-        if (packet.open() && !(mc.screen instanceof HostScreen)) mc.setScreen(new HostScreen());
+        if (packet.open()) FloatingPanel.show(new HostScreen(), W, H);
     }
 
     @Override
@@ -69,6 +69,12 @@ public final class HostScreen extends Screen {
         if (rows.isEmpty()) return null;
         selected = rows.get(0).id();
         return rows.get(0);
+    }
+
+    /** Floating in the world, the window needs no dimmed and blurred background. */
+    @Override
+    public void renderBackground(GuiGraphics g, int mouseX, int mouseY, float partial) {
+        if (!FloatingPanel.painting()) super.renderBackground(g, mouseX, mouseY, partial);
     }
 
     @Override
@@ -162,10 +168,8 @@ public final class HostScreen extends Screen {
         doll.setYRot(205);
         doll.yRotO = 205;
         int x0 = at(left, INFO_X + 5), y0 = at(top, INFO_Y + 19), x1 = at(left, INFO_X + 100), y1 = at(top, INFO_Y + 117);
-        float size = Math.min((y1 - y0) * 0.86F / Math.max(0.6F, doll.getBbHeight()), (x1 - x0) * 0.8F / Math.max(0.6F, doll.getBbWidth()));
-        g.enableScissor(x0, y0, x1, y1);
+        float size = Math.min((y1 - y0) * 0.8F / Math.max(0.6F, doll.getBbHeight()), (x1 - x0) * 0.8F / Math.max(0.6F, doll.getBbWidth()));
         InventoryScreen.renderEntityInInventory(g, (x0 + x1) / 2F, y1 - 8 * scale, size, new Vector3f(), new Quaternionf().rotationZ((float) Math.PI).rotateX(-0.12F), null, doll);
-        g.disableScissor();
     }
 
     private int at(int edge, int v) { return Math.round(edge + v * scale); }

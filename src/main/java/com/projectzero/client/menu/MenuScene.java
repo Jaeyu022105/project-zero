@@ -478,6 +478,19 @@ final class MenuScene {
         RenderSystem.enableDepthTest();
     }
 
+    /** Down strokes, cries and roars so far in a scene, for the sounds. */
+    static int wingBeats(float t) {
+        return (int) Math.floor((t * 4.6F - 1.5707964F) / 6.2831855F);
+    }
+
+    static int glasswingCries(float t) {
+        return (int) Math.floor((t - 2.6F) / 6F);
+    }
+
+    static int rainmaneRoars(float t) {
+        return (int) Math.floor((t - 1.85F) / 5F);
+    }
+
     private void glasswing(MultiBufferSource buffers, float t, int tint) {
         float w = t * 4.6F, f = sin(w), in = out(seg(t, 0F, 1.6F));
         Rig r = glasswing;
