@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "BBB",
+    "BKB",
+    "BBB"
+  ],
+  "key": {
+    "B": {
+      "item": "minecraft:iron_bars"
+    },
+    "K": {
+      "item": "projectzero:toll_key"
+    }
+  },
+  "result": {
+    "id": "projectzero:toll_bars",
+    "count": 8
+  }
+}

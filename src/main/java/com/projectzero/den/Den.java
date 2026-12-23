@@ -12,7 +12,7 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * The den gates (DESIGN-DOCUMENT §9d to §9g): dungeons where one people lives, with its own rock, its own monsters
+ * The den gates (DESIGN-DOCUMENT §9d to §9h): dungeons where one people lives, with its own rock, its own monsters
  * and its own ruler, next to the older worlds that mix several families.
  */
 public enum Den {
@@ -43,7 +43,9 @@ public enum Den {
     /** The winter hold of a birch-skinned people; without a fire the cold itself is an enemy. */
     HOARFROST_HOLD(20, "hoarfrost_hold", GateRank.B, GateRank.A),
     /** Hollow knights guarding a seat nobody has sat on for an age. They fight one at a time, if you let them. */
-    VACANT_THRONE(21, "vacant_throne", GateRank.C, GateRank.B, GateRank.A);
+    VACANT_THRONE(21, "vacant_throne", GateRank.C, GateRank.B, GateRank.A),
+    /** A demon castle climbed storey by storey; every stair is barred until its Tollkeeper has fallen. */
+    PYREHOLD(22, "pyrehold", GateRank.A, GateRank.S);
 
     // New dens go at the end: DenRules.rollBeforeSecondDens relies on the first four.
 
@@ -57,6 +59,9 @@ public enum Den {
         this.id = id;
         this.ranks = EnumSet.of(first, more);
     }
+
+    /** Whether each room lies a storey above the one before it, with barred stairs between them (§9h). */
+    public boolean climbs() { return this == PYREHOLD; }
 
     /** Rooms somebody built: straight walls, flat floors and level roofs instead of caves. */
     public boolean builtRooms() {
@@ -112,6 +117,9 @@ public enum Den {
                     DenEntities.HOARKIN_BLADE.get(), DenEntities.SNOWMAW.get());
             case VACANT_THRONE -> List.of(DenEntities.OATH_HOLLOW.get(), DenEntities.OATH_HOLLOW.get(), DenEntities.OATH_HOLLOW.get(),
                     DenEntities.PENNANT_HOLLOW.get(), DenEntities.PENNANT_HOLLOW.get());
+            // The Tollkeepers are not in this list: each barred storey gets exactly one (GateDungeonArena.populate).
+            case PYREHOLD -> List.of(DenEntities.CINDLING.get(), DenEntities.CINDLING.get(), DenEntities.PYRE_BAILIFF.get(),
+                    DenEntities.PYRE_BAILIFF.get(), DenEntities.PYRE_BAILIFF.get(), DenEntities.PYRE_CANTOR.get());
         };
     }
 
@@ -131,6 +139,7 @@ public enum Den {
             case WATCHING_STAGE -> DenEntities.AURELITH.get();
             case HOARFROST_HOLD -> DenEntities.HRAVANE.get();
             case VACANT_THRONE -> DenEntities.CALDRITH.get();
+            case PYREHOLD -> DenEntities.IZKARATH.get();
         };
     }
 }

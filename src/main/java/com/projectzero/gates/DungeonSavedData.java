@@ -72,6 +72,9 @@ public class DungeonSavedData extends SavedData {
     private int nextSlot = 0;
     private final Map<Integer, DungeonRecord> records = new HashMap<>();
 
+    /** One per loaded world, so whatever the last one noted is gone. */
+    public DungeonSavedData() { GateDungeonArena.forgetClimbs(); }
+
     public static DungeonSavedData get(ServerLevel dungeonLevel) {
         return dungeonLevel.getDataStorage().computeIfAbsent(
                 new SavedData.Factory<>(DungeonSavedData::new, DungeonSavedData::load, null),
@@ -110,6 +113,7 @@ public class DungeonSavedData extends SavedData {
         DungeonRecord r = records.get(slot);
         if (r != null) {
             r.world = world;
+            GateDungeonArena.noteClimb(slot, world);
             setDirty();
         }
     }
@@ -215,6 +219,7 @@ public class DungeonSavedData extends SavedData {
                 rec.broken = rt.getBoolean("Broken");
                 rec.world = rt.contains("World") ? rt.getInt("World")
                         : rec.built ? GateDungeonArena.worldBeforeSecondDens(slot, rank, rec.sea) : -1;
+                GateDungeonArena.noteClimb(slot, rec.world);
                 rec.bossWalkedOut = rt.getBoolean("BossWalkedOut");
                 rec.hidden = rt.getBoolean("Hidden");
                 rec.scriptedKneelingCourt = rt.getBoolean("ScriptedKneelingCourt");
