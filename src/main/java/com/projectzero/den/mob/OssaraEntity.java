@@ -2,7 +2,7 @@ package com.projectzero.den.mob;
 
 import com.projectzero.combat.enemy.EnemyAttack;
 import com.projectzero.combat.enemy.EnemyAttackPhase;
-import com.projectzero.den.BroodEggBlock;
+import com.projectzero.den.block.BroodEggBlock;
 import com.projectzero.den.DenBlocks;
 import com.projectzero.den.DenEntities;
 import com.projectzero.den.DenRules;

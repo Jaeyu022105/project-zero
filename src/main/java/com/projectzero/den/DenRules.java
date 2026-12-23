@@ -38,10 +38,13 @@ public final class DenRules {
     /** The queen reaches this far for eggs to hatch when she calls. */
     public static final int BROOD_CALL_RANGE = 24;
     public static final int BROOD_CALL_COUNT = 3;
-    /** Chance (per mille) that a brood egg hatches by itself when broken by a hunter. */
+    /** Chance that a brood egg hatches by itself when broken by a hunter. */
     public static final float EGG_BREAK_HATCH_CHANCE = 0.35F;
     /** Stepping on or brushing past an egg hatches it with this chance per second. */
     public static final float EGG_TOUCH_HATCH_CHANCE = 0.2F;
+
+    /** Share of ground speed a hunter keeps each tick while standing in spilled resin. */
+    public static final double RESIN_DRAG = 0.55;
 
     // ---- Pale Hollow
     public static final double STALKER_HEALTH = 26, STALKER_ATTACK = 6, STALKER_SPEED = 0.33;
