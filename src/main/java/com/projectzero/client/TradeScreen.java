@@ -76,7 +76,7 @@ public class TradeScreen extends Screen {
     public void render(GuiGraphics g, int mx, int my, float pt) {
         super.render(g, mx, my, pt);
         int x = (width - W) / 2, y = (height - H) / 2;
-        SystemUi.header(g, font, x, y, W, "Association Trade");
+        SystemUi.header(g, font, x, y, W, Component.translatable("screen.projectzero.trade.shop." + shopId).getString());
 
         // Tab strip: BUY | SELL, with the active tab opening into the content.
         int buyX = x + 18, sellX = x + 18 + TAB_W + 4;

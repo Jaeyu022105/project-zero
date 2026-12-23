@@ -86,7 +86,8 @@
       "minecraft:sea_pickle",
       "projectzero:karst_tower",
       "projectzero:karst_islet",
-      "projectzero:karst_sea_arch"
+      "projectzero:karst_sea_arch",
+      "projectzero:tidebulb_patch"
     ],
     [
       "minecraft:freeze_top_layer"

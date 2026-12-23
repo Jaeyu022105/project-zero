@@ -1,0 +1,21 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "projectzero:block/nest_amber"
+      },
+      {
+        "model": "projectzero:block/nest_amber",
+        "y": 90
+      },
+      {
+        "model": "projectzero:block/nest_amber",
+        "y": 180
+      },
+      {
+        "model": "projectzero:block/nest_amber",
+        "y": 270
+      }
+    ]
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "projectzero:block/serpent_idol"
+    },
+    "facing=east": {
+      "model": "projectzero:block/serpent_idol",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "projectzero:block/serpent_idol",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "projectzero:block/serpent_idol",
+      "y": 270
+    }
+  }
+}

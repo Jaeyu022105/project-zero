@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "projectzero:tidebulb"
+    },
+    {
+      "item": "projectzero:tidebulb"
+    }
+  ],
+  "result": {
+    "id": "minecraft:prismarine_crystals",
+    "count": 1
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "projectzero:snowcotton"
+    },
+    {
+      "item": "projectzero:snowcotton"
+    },
+    {
+      "item": "projectzero:snowcotton"
+    },
+    {
+      "item": "projectzero:snowcotton"
+    }
+  ],
+  "result": {
+    "id": "minecraft:white_wool",
+    "count": 1
+  }
+}

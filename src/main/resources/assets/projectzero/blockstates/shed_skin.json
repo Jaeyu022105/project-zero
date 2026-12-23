@@ -1,0 +1,21 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "projectzero:block/shed_skin"
+      },
+      {
+        "model": "projectzero:block/shed_skin",
+        "y": 90
+      },
+      {
+        "model": "projectzero:block/shed_skin",
+        "y": 180
+      },
+      {
+        "model": "projectzero:block/shed_skin",
+        "y": 270
+      }
+    ]
+  }
+}

@@ -55,7 +55,7 @@ public class WaveModel<T extends Mob & WaveAnimated> extends HierarchicalModel<T
         clawL = part("claw_l"); clawR = part("claw_r");
         quadFront = present("leg_fl", "leg_fr");
         quadBack = present("leg_bl", "leg_br");
-        quadMid = present("leg_ml", "leg_mr");
+        quadMid = present("leg_ml", "leg_mr", "leg_ml2", "leg_mr2");
         for (int i = 1; parts.containsKey("tail" + i); i++) tails.add(parts.get("tail" + i));
         for (int i = 1; parts.containsKey("seg" + i); i++) segs.add(parts.get("seg" + i));
         for (String name : parts.keySet()) {
@@ -117,7 +117,7 @@ public class WaveModel<T extends Mob & WaveAnimated> extends HierarchicalModel<T
                 quadFront[i].xRot += Mth.cos(w) * s * amt * sgn;
                 if (i < quadBack.length) quadBack[i].xRot -= Mth.cos(w) * s * amt * sgn;
             }
-            for (int i = 0; i < quadMid.length; i++) quadMid[i].xRot += Mth.cos(w + 1.6F) * s * amt * (i == 0 ? 1F : -1F);
+            for (int i = 0; i < quadMid.length; i++) quadMid[i].xRot += Mth.cos(w + (i < 2 ? 1.6F : 3.9F)) * s * amt * (i % 2 == 0 ? 1F : -1F);
             if (legL != null) legL.xRot += Mth.cos(w) * s * amt;
             if (legR != null) legR.xRot -= Mth.cos(w) * s * amt;
             if (armL != null && wingL == null) armL.xRot -= Mth.cos(w) * s * 0.7F * amt;
@@ -376,6 +376,43 @@ public class WaveModel<T extends Mob & WaveAnimated> extends HierarchicalModel<T
             case "sting" -> {
                 for (int i = 0; i < tails.size(); i++) tails.get(i).xRot += (coiling ? -0.6F * coil : (-0.6F + 1.2F * rel)) * back;
                 for (int i = 0; i < segs.size(); i++) segs.get(i).xRot += (coiling ? -0.4F * coil : 0.4F * rel) * back;
+            }
+            case "call" -> {
+                // head back, jaws and arms wide, held through the strike
+                float k = (coiling ? coil : 1F) * back;
+                if (look != null) look.xRot -= 0.7F * k;
+                if (jaw != null) jaw.xRot += 0.8F * k;
+                if (clawL != null) clawL.yRot -= 0.45F * k;
+                if (clawR != null) clawR.yRot += 0.45F * k;
+                if (armL != null) { armL.xRot -= 1.6F * k; armL.zRot -= 0.6F * k; }
+                if (armR != null) { armR.xRot -= 1.6F * k; armR.zRot += 0.6F * k; }
+                if (body != null) body.xRot -= 0.18F * k;
+                if (!coiling && body != null) body.y += Mth.sin(age * 2.2F) * 0.4F * back;
+            }
+            case "sweep" -> {
+                // wind the whole length up one way, then let it go the other
+                float turn = coiling ? -0.8F * coil : (-0.8F + 2.4F * rel) * back;
+                if (body != null) body.yRot += turn * 0.8F;
+                for (int i = 0; i < segs.size(); i++) segs.get(i).yRot += turn * (0.12F + 0.03F * i);
+                for (ModelPart tl : tails) tl.yRot += turn * 0.35F;
+                if (look != null) look.yRot -= turn * 0.5F;
+                if (armR != null) { armR.xRot += (coiling ? -1.1F * coil : -1.1F) * back; armR.zRot += turn * 0.5F; }
+            }
+            case "quake" -> {
+                // rise on the legs and drop the whole weight
+                float up = coiling ? coil : (1F - rel) * back;
+                float down = coiling ? 0F : rel * back;
+                if (body != null) { body.y -= 5F * up; body.y += 3F * down; body.xRot -= 0.25F * up; }
+                for (int i = 0; i < tails.size(); i++) tails.get(i).xRot += (0.22F * up - 0.12F * down) * (i + 1) * 0.5F;
+                if (armL != null) armL.xRot -= 2.2F * up - 0.4F * down;
+                if (armR != null) armR.xRot -= 2.2F * up - 0.4F * down;
+            }
+            case "cast" -> {
+                // the staff arm goes up, then points at whoever it is meant for
+                if (armR != null) armR.xRot += coiling ? -2.7F * coil : (-2.7F + 1.2F * rel) * back;
+                if (armL != null) { armL.xRot += -0.8F * (coiling ? coil : 1F) * back; armL.zRot -= 0.4F * (coiling ? coil : 1F) * back; }
+                if (look != null) look.xRot += coiling ? -0.3F * coil : (-0.3F + 0.4F * rel) * back;
+                if (body != null) body.yRot += coiling ? 0.2F * coil : (0.2F - 0.35F * rel) * back;
             }
             default -> {
                 if (body != null) body.xRot += coiling ? -0.2F * coil : 0.3F * rel * back;

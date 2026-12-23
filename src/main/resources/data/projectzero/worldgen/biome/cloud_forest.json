@@ -92,7 +92,8 @@
       "projectzero:fern_carpet",
       "projectzero:moss_floor",
       "projectzero:cloud_forest_trees",
-      "projectzero:tree_fern"
+      "projectzero:tree_fern",
+      "projectzero:dewcup_patch"
     ],
     [
       "minecraft:freeze_top_layer"

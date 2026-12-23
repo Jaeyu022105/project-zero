@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "half=lower": {
+      "model": "projectzero:block/windplume_bottom"
+    },
+    "half=upper": {
+      "model": "projectzero:block/windplume_top"
+    }
+  }
+}

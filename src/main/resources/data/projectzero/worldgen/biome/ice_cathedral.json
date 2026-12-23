@@ -85,7 +85,8 @@
       "minecraft:patch_pumpkin",
       "projectzero:boulder_stone_rare",
       "projectzero:ice_arch",
-      "projectzero:ice_shard"
+      "projectzero:ice_shard",
+      "projectzero:rimebloom_patch"
     ],
     [
       "minecraft:freeze_top_layer"

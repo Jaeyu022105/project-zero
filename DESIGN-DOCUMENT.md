@@ -243,6 +243,40 @@ Our own mechanic, not in Solo Leveling.
   - **Level gap XP:** a mob more than 5 levels below the player gives 5% less XP per extra level, down to 10%. Farming easy gates stops paying.
   - Tune with playtests: at the top of a rank's level band, a player with a fitting weapon should need roughly as many hits on an on-rank monster as a vanilla player needs on a vanilla mob of the same type. At the bottom of the band the monster should be clearly harder (see "A hard start" in section 2).
 
+### 9d. Den gates (owner direction 2026-12-23) **[Built 2026-12-23, seen in the game client in the cloud, waiting for the owner's playtest]**
+
+Owner: "in phase 3 also add the gates that we see in solo leveling, add blocks and mobs if necessary like the giant ants". A den gate is a dungeon where **one people lives**: its own rock, its own monsters and its own ruler, next to the eight older worlds that mix families. The ideas are the series'; the names, looks and moves are ours. Code: `den/`, `gates/DenDecor`, numbers in `DenRules`.
+
+| Den | Ranks | Who lives there | Ruler |
+|---|---|---|---|
+| **Amber Nest** | B, A, S | Amberjaw workers (in columns of 3 to 6), soldiers, spitters, drones | **Ossara, the Brood Queen**; at A and S her heir **Veyrax** after her |
+| **Pale Hollow** | D, C | Webstalkers, Silkfang Brood, Loom Matrons, Gravemoths | **Velmira, the Pale Weaver** |
+| **Serpent Mire** | C, B | Mire Adders (buried until you are close), Scalekin, Bog Slimes | **Sythra, the Ringed Coil** |
+| **Orc Warhold** | B, A | Orcs, wargs, Orc War Drummers | **Urzhak, the Orc Highcaller** |
+
+- **How often:** 35 of 100 land gates of a rank that has dens (`DenRules.roll`, fixed by the gate's slot and rank). E gates and sea gates never. `/pz gate test <amber_nest|pale_hollow|serpent_mire|orc_warhold> <rank>` opens one.
+- **Path:** the same proven cave network as every land gate, so the way in, the return rift, the boss cavern and the exit rift work as before. What changes is what the rooms are made of and who is in them.
+
+```
+  E = entrance and return rift   o = chamber   $ = side or treasure cave   B = boss cavern and exit rift
+      $   $
+      |   |
+  E---o---o---o---B
+          |   |
+          o---$
+```
+
+- **Pacing (0 to 5):** entrance 0, first chamber 2, middle chambers 3 to 4, side caves 1 to 3, boss 5. At A and S the nest has a second peak: when the queen dies the exit stays shut, something opens its eyes in the amber behind her, and the gate only clears once Veyrax is dead.
+- **What makes each fight different:**
+  - **Amber Nest:** hitting one ant calls every ant within 18 blocks. Brood eggs hatch when touched or broken. Spilled resin slows you. Ossara makes eggs hatch.
+  - **Pale Hollow:** webs slow you, cocoons hang from the roof, Velmira brings the roof's silk down in her second half.
+  - **Serpent Mire:** the floor itself may hold an adder; sneaking halves the distance at which it notices you. Sythra pulls you in and coils.
+  - **Orc Warhold:** a drummer strengthens every orc within 16 blocks, so it is worth killing first. In Urzhak's second half his spirits circle and throw embers.
+- **The space tells who lives there:** comb walls and egg clutches thicken toward the queen, wrapped prey hangs in the hollow, stone snakes wind up the temple's pillars, the warhold has beds, war drums, trophy bones and a throne.
+- **Sound:** every sound is a vanilla one for now.
+- **Loot and use:** each den monster drops a part that is used in at least one recipe (shield, poison splash and arrows, spyglass, glow silk, nest amber, mire lamp, war drum, hide wall, war banner). The heir's blade makes an enchanted diamond sword.
+- §24's rule "no ant island" still stands for the story: the Reefborn Brood stays coral and sea-insect. The Amber Nest is an ordinary gate.
+
 ## 10. Bosses (Souls-like)
 
 - **[Built]** Bosses and original gate monsters use a five-phase data-driven attack state machine (`combat/enemy/`: `EnemyAttack`, `EnemyAttackRegistry`, `EnemyAttackController`, `EnemyAttackPhase`, `EnemyApproachGoal`, `EnemyAttackRules`, `/pz enemy debug|attack <id>`) with clear wind-ups, facing lock at signal, active strike frames, end-pose chaining, and recovery punish windows. Players learn the patterns.
@@ -496,7 +530,8 @@ Our biomes are placed with **TerraBlender** (`worldgen/ProjectZeroRegion`, weigh
   - **[Built] Mana Wastes:** light-4 translucent mana glass forms in crater bowls and crafts into panes and lamps; crystal moss and carpet glow faintly, spread with bonemeal and provide lamp ingredients and compost. Four amethyst shards and four sand craft four mana glass mixes, which smelt into mana glass in a furnace.
   - **[Built] Salt Mirror Flats:** harvestable salt blocks and a polished-salt/salt-brick building set, salt mining from the flats, salted meat, waterlogged brine reeds for paper and woven reed baskets. Salt Mound cones use the harvestable salt block.
   - **[Built] Spirit Bamboo Sea:** harvestable pale culms and a bamboo planks/slab/stairs/fence/gate/door/trapdoor set; lotus pad and flowering lotus patches, with pink lotus crafting into pink dye; light-13 spirit lanterns replace the vanilla lane lanterns.
-  - **[Planned]** Capwood gets glowcap shelves.
+  - **[Built 2026-12-23] Eleven more biomes, one plant or mineral each:** Glowcap Shelf (Capwood, on giant mushroom stems), Elfbell (Elderwood), Cragroot (Sky Pillars), Dewcup (Cloud Forest), Blade Aloe (Tsingy), Tidebulb (Karst Bay, underwater), Sulfur Spikes (Geyser Basin), Rimebloom (Ice Cathedral), Snowcotton (Crystal Tundra), Marshlight (Sunken Marsh) and Windplume (Shattered Plateau). Each has a use (`nature/`, `NatureRules`).
+  - **Not built:** crater basins (biomes inside a ring of mountains). They would change the terrain, and the owner's rule is that we do not.
 - **[Built 2026-12-22, first version: §35e] Rope bridges with physics** (owner idea 2026-11-27; still open: a rope item strung between two posts, bridges that snap or get cut): plank-and-rope suspension bridges, like the swaying mountain bridges in China, across chasms, between Sky Pillars and in civilizations. Players can build them too: attach a rope between two anchor posts and the rope **sags** naturally (a catenary curve whose dip depends on length and slack), then lay planks along it. The bridge **sways and shakes** when you walk on it: each step sends a small bounce along the deck, running and jumping make it swing more, several players or mobs add up, and wind adds a slow sway on high crossings. Built as an entity or block-entity deck drawn by our own renderer (planks offset by the simulated rope), with the walking surface following the drawn deck so you never fall through. Rope and plank stats (length limit, how far it sags, how much it bounces) go in a `*Rules` class. Ideas for later: a bridge can snap if overloaded or cut, and bosses can fight on one.
 - **[Planned] Underground biomes** (owner direction 2026-11-27). Placed as TerraBlender cave biomes (the same way as vanilla Lush Caves and Dripstone Caves), from the new deep layer at y -64 up to about y 0, plus a few placed by structure where they need to be huge. Each is a region to explore and the home or ruin of a people (section 16):
   - **Glowroot Hollows:** huge caverns lit by hanging glowing roots from the surface trees above, moss lakes, the elven underground (below Elderwood).
@@ -590,7 +625,8 @@ The owner sent six clips and a photo for terraforming and building: an alpine va
   - **Builder:** sells building schematics and sends worker NPCs (16e).
   - **Guard:** keeps order, checks tickets at stations.
   - **Hunter's Association staff:** registration, licenses, quests, buying monster materials (16c).
-  - More later (innkeeper, alchemist, trainer...).
+  - **[Built 2026-12-23] Town jobs that do something** (`worldgen/town/TownServices`, `TownServiceRules`): the smith mends the item in your hand, the shrine keeper blesses you once a day, the healer treats wounds, the carter and the clerk tell you the way to the next town, and eleven trades sell from a stock that refills each day. New jobs: alchemist, healer, town clerk, scholar, fishmonger.
+  - More later (innkeeper, trainer...).
 - **Civilization-locked NPCs:** some roles exist only in certain peoples' cities. Elves in Elderwood can **enchant**; **priests** give **blessings** (timed buffs). Each people gets at least one role nobody else has, so every civilization is worth a visit.
 - **Crafting stations:** besides the vanilla table, there are craftable stations for special items, for example a **Synthesizer** that fuses materials into new ones (monster parts plus mana crystals into an alloy, say). Some stations are only sold or used in certain civilizations. The skill workbench (section 4) is one of these.
 
@@ -1547,7 +1583,7 @@ The source ends by undoing time. A sandbox cannot do that, so ours is a choice i
 - **Raising enemies stays rare** (Monarch only), because companions and summoner jobs already cover pets for everyone (§13).
 - **No single chosen one in multiplayer:** each player runs their own story flags; world events are shared. The exception is Monarch authority: one holder per Monarch class (24c).
 - **No time reset;** the choice ending above replaces it.
-- **Our creatures, not the source's:** no ant island (the Reefborn Brood is coral and sea-insect), no knights' tower, no ice elves. The Kneeling Court keeps the Hidden Dungeon rules already in §9.
+- **Our creatures, not the source's:** no ant island (the Reefborn Brood is coral and sea-insect; giant ants live in the Amber Nest gate instead, §9d), no knights' tower, no ice elves. The Kneeling Court keeps the Hidden Dungeon rules already in §9.
 - **Continent and biome bosses stay out of dungeons** (owner rule 2026-12-05), even when the source would put them inside.
 - **Story never blocks sandbox play:** every act can be skipped; gates, lords and quests work without it. Story quests are a layer on the System quest window (§11) and the Association (§16c).
 

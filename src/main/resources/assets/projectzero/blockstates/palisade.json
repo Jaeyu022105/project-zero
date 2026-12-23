@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "tip=true": {
+      "model": "projectzero:block/palisade_tip"
+    },
+    "tip=false": {
+      "model": "projectzero:block/palisade"
+    }
+  }
+}

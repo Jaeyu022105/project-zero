@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "RHR",
+    "HQH",
+    "RHR"
+  ],
+  "key": {
+    "R": {
+      "item": "projectzero:nest_resin"
+    },
+    "H": {
+      "item": "minecraft:honeycomb"
+    },
+    "Q": {
+      "item": "projectzero:queen_amber"
+    }
+  },
+  "result": {
+    "id": "projectzero:nest_amber",
+    "count": 16
+  }
+}

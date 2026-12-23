@@ -96,7 +96,8 @@
       "projectzero:fern_carpet",
       "projectzero:moss_floor",
       "projectzero:sunken_ruin",
-      "projectzero:stilt_hut"
+      "projectzero:stilt_hut",
+      "projectzero:marshlight_patch"
     ],
     [
       "minecraft:freeze_top_layer"

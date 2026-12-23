@@ -1,0 +1,21 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "projectzero:block/blade_aloe"
+      },
+      {
+        "model": "projectzero:block/blade_aloe",
+        "y": 90
+      },
+      {
+        "model": "projectzero:block/blade_aloe",
+        "y": 180
+      },
+      {
+        "model": "projectzero:block/blade_aloe",
+        "y": 270
+      }
+    ]
+  }
+}

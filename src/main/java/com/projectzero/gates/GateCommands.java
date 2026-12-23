@@ -80,7 +80,8 @@ public final class GateCommands {
                                         .executes(ctx -> clearCorruption(ctx.getSource()))))
                         .then(Commands.literal("test")
                                 .then(Commands.argument("theme", StringArgumentType.word())
-                                        .suggests((c, b) -> SharedSuggestionProvider.suggest(List.of("bone_ossuary"), b))
+                                        .suggests((c, b) -> SharedSuggestionProvider.suggest(
+                                                List.of("bone_ossuary", "amber_nest", "pale_hollow", "serpent_mire", "orc_warhold"), b))
                                         .then(Commands.argument("rank", StringArgumentType.word())
                                                 .suggests((c, b) -> SharedSuggestionProvider.suggest(RANKS, b))
                                                 .executes(ctx -> spawnThemeTestGate(
@@ -339,7 +340,7 @@ public final class GateCommands {
         return 1;
     }
 
-    /** {@code /pz gate test bone_ossuary <rank>}: spawns a gate targeting Bone Ossuary and prints boss info. */
+    /** {@code /pz gate test <theme> <rank>}: spawns a gate that rolls the wanted world. */
     private static int spawnThemeTestGate(CommandSourceStack source, String themeRaw, String rankRaw)
             throws CommandSyntaxException {
         ServerPlayer player = source.getPlayerOrException();
@@ -353,7 +354,10 @@ public final class GateCommands {
             case "ember_depths" -> 4;
             case "frozen_tomb" -> 3;
             case "sculk_abyss" -> 6;
-            default -> -1;
+            default -> {
+                var den = com.projectzero.den.Den.byId(themeRaw.toLowerCase(Locale.ROOT));
+                yield den == null ? -1 : den.world;
+            }
         };
         if (wantedWorld < 0) {
             source.sendFailure(Component.literal("Unknown theme: " + themeRaw));
@@ -367,7 +371,7 @@ public final class GateCommands {
 
         // Allocate slots until one matches wantedWorld (bounded to avoid runaway).
         DungeonSavedData.DungeonRecord rec = null;
-        for (int attempt = 0; attempt < 16; attempt++) {
+        for (int attempt = 0; attempt < 64; attempt++) {
             var candidate = GateService.spawnGate(level, base, rank, GateSize.MEDIUM, alongX, false);
             if (candidate == null) {
                 source.sendFailure(Component.literal("Failed to spawn gate (missing projectzero:dungeon dimension)."));
@@ -379,7 +383,7 @@ public final class GateCommands {
             }
         }
         if (rec == null) {
-            source.sendFailure(Component.literal("Could not roll theme " + themeRaw + " for rank " + rank.name() + " within 16 slots."));
+            source.sendFailure(Component.literal("Could not roll theme " + themeRaw + " for rank " + rank.name() + " within 64 slots."));
             return 0;
         }
         var finalRec = rec;

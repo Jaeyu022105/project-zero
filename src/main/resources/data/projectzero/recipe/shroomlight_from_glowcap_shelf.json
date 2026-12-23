@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "projectzero:glowcap_shelf"
+    },
+    {
+      "item": "projectzero:glowcap_shelf"
+    },
+    {
+      "item": "projectzero:glowcap_shelf"
+    },
+    {
+      "item": "projectzero:glowcap_shelf"
+    }
+  ],
+  "result": {
+    "id": "minecraft:shroomlight",
+    "count": 1
+  }
+}

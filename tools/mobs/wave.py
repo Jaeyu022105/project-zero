@@ -274,6 +274,16 @@ def paint(root: Part, tw: int, th: int, seed: int, rift: bool = False):
                             c = lerp(c, hi, 0.5 * (1 - fy))
                         elif pat == "fin":
                             c = lerp(c, hi, 0.5) if (x - iu0) % 2 == 0 else c
+                        elif pat == "shell_plate":
+                            # chitin: a lit upper rim, darker towards the lower edge, sparse pits
+                            if y == iv0 and side:
+                                c = lerp(c, hi, 0.55)
+                            elif y == iv1 - 1 and side:
+                                c = lerp(c, lo, 0.55)
+                            elif (x + y) % 7 == 0 and r < 0.6:
+                                c = lerp(c, hi, 0.3)
+                            elif r > 0.93:
+                                c = lerp(c, lo, 0.6)
                         elif pat == "shell":
                             c = lerp(c, hi, 0.4) if (x + y) % 6 < 2 else c
                             if r < 0.07:
@@ -1325,6 +1335,9 @@ def main():
     import myth_beasts
     if myth_beasts.MOBS[0] not in MOBS:
         MOBS.extend(myth_beasts.MOBS)
+    import den_beasts   # the den gates' monsters (§9d), last for the same reason
+    if den_beasts.MOBS[0] not in MOBS:
+        MOBS.extend(den_beasts.MOBS)
     entries = []
     for i, (mid, build, (tw, th), rift, scale, cy) in enumerate(MOBS):
         root = build()

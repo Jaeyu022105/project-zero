@@ -367,7 +367,9 @@ public final class SettlementBuilder {
                 TownJob.SMITH_HELPER, TownJob.BAKER, TownJob.CARPENTER, TownJob.TANNER,
                 TownJob.STABLEHAND, TownJob.PRIEST, TownJob.GUARD, TownJob.GUARD,
                 TownJob.WELL_KEEPER, TownJob.CARTER, TownJob.FARMER, TownJob.FARMER,
-                TownJob.SHOPKEEP, TownJob.SHOPKEEP, TownJob.SHOPKEEP
+                TownJob.SHOPKEEP, TownJob.SHOPKEEP, TownJob.SHOPKEEP,
+                // Bigger towns only: without the building the slot goes to any trade that has room.
+                TownJob.ALCHEMIST, TownJob.HEALER, TownJob.CLERK, TownJob.SCHOLAR, TownJob.FISHMONGER
         };
 
         // Each workplace takes at most WORKERS_PER_PLACE people, so a town with one smithy doesn't send five smiths
@@ -519,8 +521,13 @@ public final class SettlementBuilder {
             case STABLES -> workplaces.get(TownJob.STABLEHAND).add(spot);
             case SHRINE, TEMPLE, CATHEDRAL -> workplaces.get(TownJob.PRIEST).add(spot);
             case WATCHTOWER, GATE_TOWER, KEEP, GUILD_HALL -> workplaces.get(TownJob.GUARD).add(spot);
-            case MARKET_STALL, SHOP_HOUSE, SHOP_ROW, DEPARTMENT_STORE, ALCHEMIST_SHOP, AUCTION_HOUSE ->
+            case MARKET_STALL, SHOP_HOUSE, SHOP_ROW, DEPARTMENT_STORE, AUCTION_HOUSE ->
                     workplaces.get(TownJob.SHOPKEEP).add(spot);
+            case ALCHEMIST_SHOP -> workplaces.get(TownJob.ALCHEMIST).add(spot);
+            case CLINIC -> workplaces.get(TownJob.HEALER).add(spot);
+            case CIVIC_HALL, CITY_HALL, OFFICE_BLOCK -> workplaces.get(TownJob.CLERK).add(spot);
+            case RESEARCH_INSTITUTE -> workplaces.get(TownJob.SCHOLAR).add(spot);
+            case FISH_MARKET -> workplaces.get(TownJob.FISHMONGER).add(spot);
             case GRANARY, WAREHOUSE, QUAY, TRAIN_HALT, TRAIN_STATION, SUBWAY_ENTRANCE, AIRPORT ->
                     workplaces.get(TownJob.CARTER).add(spot);
             case FARMHOUSE_BARN, WATERMILL -> workplaces.get(TownJob.FARMER).add(spot);

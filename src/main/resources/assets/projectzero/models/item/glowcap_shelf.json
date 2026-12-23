@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "projectzero:item/glowcap_shelf_item"
+  }
+}

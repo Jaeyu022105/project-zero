@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "projectzero:windplume"
+    },
+    {
+      "item": "projectzero:windplume"
+    }
+  ],
+  "result": {
+    "id": "minecraft:feather",
+    "count": 1
+  }
+}

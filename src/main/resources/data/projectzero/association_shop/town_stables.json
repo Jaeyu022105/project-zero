@@ -1,0 +1,54 @@
+{
+  "id": "town_stables",
+  "offers": [
+    {
+      "item": "minecraft:saddle",
+      "count": 1,
+      "price": 180,
+      "stock_per_day": 1,
+      "minimum_rank": "E"
+    },
+    {
+      "item": "minecraft:lead",
+      "count": 2,
+      "price": 24,
+      "stock_per_day": 4,
+      "minimum_rank": "E"
+    },
+    {
+      "item": "minecraft:hay_block",
+      "count": 4,
+      "price": 30,
+      "stock_per_day": 8,
+      "minimum_rank": "E"
+    },
+    {
+      "item": "minecraft:leather_horse_armor",
+      "count": 1,
+      "price": 90,
+      "stock_per_day": 1,
+      "minimum_rank": "E"
+    },
+    {
+      "item": "minecraft:iron_horse_armor",
+      "count": 1,
+      "price": 220,
+      "stock_per_day": 1,
+      "minimum_rank": "E"
+    },
+    {
+      "item": "minecraft:apple",
+      "count": 6,
+      "price": 20,
+      "stock_per_day": 8,
+      "minimum_rank": "E"
+    },
+    {
+      "item": "minecraft:golden_carrot",
+      "count": 2,
+      "price": 65,
+      "stock_per_day": 3,
+      "minimum_rank": "E"
+    }
+  ]
+}

@@ -373,8 +373,7 @@ public class TownsfolkEntity extends PathfinderMob implements ScheduledNpc, Dial
         TownJob j = job();
         List<DialogueOption> opts = new ArrayList<>();
         if (j == TownJob.TAVERNKEEP) {
-            opts.add(new DialogueOption("trade",
-                    Component.translatable("dialogue.projectzero.tavernkeep.choice.trade"), OptionKind.TRADE));
+            opts.addAll(TownServices.options(player, this));
             opts.add(new DialogueOption("gossip",
                     Component.translatable("dialogue.projectzero.townsfolk.choice.gossip"), OptionKind.TALK));
             opts.add(new DialogueOption("work",
@@ -392,6 +391,7 @@ public class TownsfolkEntity extends PathfinderMob implements ScheduledNpc, Dial
         Component line = inTavernMood
                 ? TavernGossipService.pickGossip(player, this)
                 : nextAmbientLine(player, j);
+        if (currentBlock != ScheduleBlock.SLEEP) opts.addAll(TownServices.options(player, this));
         opts.add(new DialogueOption("gossip",
                 Component.translatable("dialogue.projectzero.townsfolk.choice.gossip"), OptionKind.TALK));
         opts.add(new DialogueOption("work",
@@ -404,32 +404,26 @@ public class TownsfolkEntity extends PathfinderMob implements ScheduledNpc, Dial
     @Override
     public @Nullable DialogueView choose(ServerPlayer player, String optionId) {
         if ("bye".equals(optionId)) return null;
-        if ("trade".equals(optionId) && job() == TownJob.TAVERNKEEP) {
-            AssociationService.sync(player);
-            String shopId = AssociationShopRegistry.TAVERN_MENU;
-            List<ShopOffer> offers = AssociationShopRegistry.offers(shopId);
-            List<ShopOffer> adjusted = com.projectzero.economy.EconomyRules.adjustShopOffersForNpc(player, this,
-                    com.projectzero.standing.StandingService.adjustShopOffers(
-                            player, com.projectzero.standing.StandingService.FACTION_FRONTIER_TOWNS, offers));
-            int[] stock = ShopStockData.remaining(player, shopId, offers);
-            ModNetwork.sendToPlayer(player, new OpenTradePacket(getId(), shopId, adjusted, stock));
-            return null;
+        if (currentBlock != ScheduleBlock.SLEEP || job() == TownJob.TAVERNKEEP) {
+            if ("trade".equals(optionId) && TownServices.shopFor(job()) != null) {
+                TownServices.openShop(player, this);
+                return null;
+            }
+            Component said = TownServices.perform(player, this, optionId);
+            if (said != null) return makeView(said, followUpOptions(player));
         }
         if ("gossip".equals(optionId)) {
-            return makeView(TavernGossipService.pickGossip(player, this), followUpOptions());
+            return makeView(TavernGossipService.pickGossip(player, this), followUpOptions(player));
         }
         if ("work".equals(optionId)) {
-            return makeView(nextAmbientLine(player, job()), followUpOptions());
+            return makeView(nextAmbientLine(player, job()), followUpOptions(player));
         }
         return null;
     }
 
-    private List<DialogueOption> followUpOptions() {
+    private List<DialogueOption> followUpOptions(ServerPlayer player) {
         List<DialogueOption> opts = new ArrayList<>();
-        if (job() == TownJob.TAVERNKEEP) {
-            opts.add(new DialogueOption("trade",
-                    Component.translatable("dialogue.projectzero.tavernkeep.choice.trade"), OptionKind.TRADE));
-        }
+        opts.addAll(TownServices.options(player, this));
         opts.add(new DialogueOption("gossip",
                 Component.translatable("dialogue.projectzero.townsfolk.choice.gossip"), OptionKind.TALK));
         opts.add(new DialogueOption("work",

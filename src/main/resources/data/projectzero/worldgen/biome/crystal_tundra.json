@@ -83,7 +83,8 @@
       "projectzero:boulder_stone_rare",
       "projectzero:snow_scrub",
       "projectzero:crystal_outcrop",
-      "projectzero:frozen_pond"
+      "projectzero:frozen_pond",
+      "projectzero:snowcotton_patch"
     ],
     [
       "minecraft:freeze_top_layer"

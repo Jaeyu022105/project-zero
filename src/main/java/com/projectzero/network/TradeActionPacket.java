@@ -60,17 +60,16 @@ public record TradeActionPacket(int entityId, int action, int index, int count) 
             return handleListBuy(player, mage, shopId, com.projectzero.magic.tower.SpireShop.offers(shopId), index, count);
         }
         if (target instanceof com.projectzero.worldgen.town.TownsfolkEntity folk && folk.isAlive()
-                && folk.job() == com.projectzero.worldgen.town.TownJob.TAVERNKEEP) {
+                && com.projectzero.worldgen.town.TownServices.shopFor(folk.job()) != null) {
             if (folk.distanceToSqr(player) > AssociationRules.TRADE_MAX_DISTANCE_SQR) return false;
             if (action != ACTION_BUY) return false;
-            String shopId = AssociationShopRegistry.TAVERN_MENU;
-            List<ShopOffer> adjusted = com.projectzero.economy.EconomyRules.adjustShopOffersForNpc(player, folk,
-                    com.projectzero.standing.StandingService.adjustShopOffers(
-                            player, com.projectzero.standing.StandingService.FACTION_FRONTIER_TOWNS,
-                            AssociationShopRegistry.offers(shopId)));
+            String shopId = com.projectzero.worldgen.town.TownServices.shopFor(folk.job());
+            List<ShopOffer> adjusted = com.projectzero.worldgen.town.TownServices.offers(player, folk);
             boolean bought = handleListBuy(player, folk, shopId, adjusted, index, count);
             if (bought) {
-                com.projectzero.npc.anim.NpcAnimController.onTavernDrinkBought(folk);
+                if (folk.job() == com.projectzero.worldgen.town.TownJob.TAVERNKEEP) {
+                    com.projectzero.npc.anim.NpcAnimController.onTavernDrinkBought(folk);
+                }
                 com.projectzero.npc.mind.NpcMind.recordHelped(folk, player, 0.6F);
             }
             return bought;

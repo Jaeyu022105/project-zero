@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "HHH",
+    "P P",
+    "PPP"
+  ],
+  "key": {
+    "H": {
+      "item": "projectzero:drum_hide"
+    },
+    "P": {
+      "item": "minecraft:spruce_planks"
+    }
+  },
+  "result": {
+    "id": "projectzero:war_drum",
+    "count": 1
+  }
+}

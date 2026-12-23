@@ -85,6 +85,9 @@ public final class EnemyReactions {
         if (e instanceof com.projectzero.sect.MistWraithEntity) return Blood.SNOW;
         if (e instanceof com.projectzero.mobs.hydra.MireHydraEntity) return Blood.ROT;
         if (e instanceof com.projectzero.wave.base.WaveSwimmer) return Blood.ICHOR;
+        if (e instanceof com.projectzero.den.mob.AmberjawEntity || e instanceof com.projectzero.den.mob.AmberjawDroneEntity
+                || e instanceof com.projectzero.den.mob.OssaraEntity || e instanceof com.projectzero.den.mob.VeyraxEntity
+                || e instanceof com.projectzero.den.mob.WebstalkerEntity || e instanceof com.projectzero.den.mob.VelmiraEntity) return Blood.ICHOR;
         // §33e Continent-1 myth beasts blood types.
         if (e instanceof com.projectzero.myth.marblewidow.MarblewidowEntity) return Blood.STONE;
         if (e instanceof com.projectzero.myth.mobs.AbstractStiffwalkerEntity

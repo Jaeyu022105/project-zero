@@ -1,0 +1,38 @@
+{
+  "variants": {
+    "hanging=true": [
+      {
+        "model": "projectzero:block/silk_cocoon_hanging"
+      },
+      {
+        "model": "projectzero:block/silk_cocoon_hanging",
+        "y": 90
+      },
+      {
+        "model": "projectzero:block/silk_cocoon_hanging",
+        "y": 180
+      },
+      {
+        "model": "projectzero:block/silk_cocoon_hanging",
+        "y": 270
+      }
+    ],
+    "hanging=false": [
+      {
+        "model": "projectzero:block/silk_cocoon"
+      },
+      {
+        "model": "projectzero:block/silk_cocoon",
+        "y": 90
+      },
+      {
+        "model": "projectzero:block/silk_cocoon",
+        "y": 180
+      },
+      {
+        "model": "projectzero:block/silk_cocoon",
+        "y": 270
+      }
+    ]
+  }
+}

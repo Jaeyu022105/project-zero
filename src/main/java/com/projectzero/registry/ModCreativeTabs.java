@@ -106,6 +106,17 @@ public final class ModCreativeTabs {
                         output.accept(ModNature.SPIRIT_LANTERN.get());
                         output.accept(ModNature.MANA_CRYSTAL_BLOCK.get());
                         output.accept(ModNature.FIREFLY_BUSH.get());
+                        output.accept(ModNature.GLOWCAP_SHELF.get());
+                        output.accept(ModNature.ELFBELL.get());
+                        output.accept(ModNature.CRAGROOT.get());
+                        output.accept(ModNature.DEWCUP.get());
+                        output.accept(ModNature.BLADE_ALOE.get());
+                        output.accept(ModNature.TIDEBULB.get());
+                        output.accept(ModNature.SULFUR_SPIKES.get());
+                        output.accept(ModNature.RIMEBLOOM.get());
+                        output.accept(ModNature.SNOWCOTTON.get());
+                        output.accept(ModNature.MARSHLIGHT.get());
+                        output.accept(ModNature.WINDPLUME.get());
                         output.accept(ModItems.BLOOD_FIBRE.get());
                         output.accept(ModNature.BLOOD_GRASS.get());
                         output.accept(ModNature.TALL_BLOOD_GRASS.get());

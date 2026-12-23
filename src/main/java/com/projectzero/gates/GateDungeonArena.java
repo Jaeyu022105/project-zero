@@ -1,6 +1,9 @@
 package com.projectzero.gates;
 
 import com.projectzero.ProjectZero;
+import com.projectzero.den.Den;
+import com.projectzero.den.DenBlocks;
+import com.projectzero.den.DenRules;
 import com.projectzero.equipment.EquipmentRules;
 import com.projectzero.registry.ModBlocks;
 import com.projectzero.registry.ModItems;
@@ -298,8 +301,7 @@ public final class GateDungeonArena {
                                     BlockState[] accents, BlockState lightBlock, boolean sea) {}
 
     public static CorruptionPalette themePaletteFor(int slot, GateRank rank, boolean sea) {
-        int[] pool = worldsFor(rank);
-        World w = world(sea ? 1 : pool[Math.floorMod(slot * 31 + 7, pool.length)]);
+        World w = world(worldIndexFor(slot, rank, sea));
         return new CorruptionPalette(w.name, w.floors, w.walls, w.ruin, w.ceilingLight, sea);
     }
 
@@ -347,6 +349,30 @@ public final class GateDungeonArena {
                     s(Blocks.REINFORCED_DEEPSLATE, Blocks.DEEPSLATE_TILES, Blocks.CHISELED_DEEPSLATE),
                     b(Blocks.VERDANT_FROGLIGHT), b(Blocks.SOUL_LANTERN), null,
                     s(Blocks.SCULK_SENSOR), Blocks.SCULK_VEIN.defaultBlockState(), 1.4);
+            case 8 -> new World("Amber Nest",
+                    s(DenBlocks.CHEWED_EARTH.get(), Blocks.PACKED_MUD, DenBlocks.BROOD_COMB.get()), s(DenBlocks.CHEWED_EARTH.get(), Blocks.ROOTED_DIRT, Blocks.PACKED_MUD),
+                    b(DenBlocks.CHEWED_EARTH.get()), b(Blocks.DIRT), b(ModBlocks.BOUND_MUD_BRICKS.get()),
+                    s(DenBlocks.CHEWED_EARTH.get(), DenBlocks.BROOD_COMB.get(), Blocks.PACKED_MUD),
+                    b(DenBlocks.NEST_AMBER.get()), b(DenBlocks.NEST_AMBER.get()), b(Blocks.HANGING_ROOTS),
+                    s(DenBlocks.NEST_RESIN.get(), DenBlocks.NEST_RESIN.get(), DenBlocks.NEST_RESIN.get(), DenBlocks.NEST_RESIN.get(), DenBlocks.BROOD_EGG.get()), null, 0.5);
+            case 9 -> new World("Pale Hollow",
+                    s(DenBlocks.WEBBED_STONE.get(), Blocks.DEEPSLATE, DenBlocks.SILK_BALE.get()), s(DenBlocks.WEBBED_STONE.get(), Blocks.DEEPSLATE, Blocks.TUFF),
+                    b(DenBlocks.WEBBED_STONE.get()), b(Blocks.DEEPSLATE), b(ModBlocks.BOUND_DEEPSLATE.get()),
+                    s(DenBlocks.SILK_BALE.get(), DenBlocks.WEBBED_STONE.get(), Blocks.COBBLED_DEEPSLATE),
+                    b(DenBlocks.GLOW_SILK.get()), b(DenBlocks.GLOW_SILK.get()), b(DenBlocks.SILK_DRAPE.get()),
+                    s(Blocks.COBWEB, DenBlocks.SILK_COCOON.get(), Blocks.AIR, Blocks.AIR), null, 0.8);
+            case 10 -> new World("Serpent Mire",
+                    s(DenBlocks.COIL_STONE.get(), Blocks.MUD, Blocks.MOSSY_COBBLESTONE), s(Blocks.MUD, Blocks.MOSS_BLOCK, DenBlocks.COIL_STONE.get()),
+                    b(DenBlocks.COIL_STONE.get()), b(Blocks.STONE), b(ModBlocks.BOUND_STONE.get()),
+                    s(DenBlocks.COIL_STONE.get(), DenBlocks.COIL_CARVING.get(), Blocks.MOSSY_COBBLESTONE),
+                    b(DenBlocks.MIRE_LAMP.get()), b(DenBlocks.MIRE_LAMP.get()), b(Blocks.HANGING_ROOTS),
+                    s(DenBlocks.SHED_SKIN.get(), Blocks.MOSS_CARPET, Blocks.MOSS_CARPET, Blocks.BROWN_MUSHROOM), Blocks.GLOW_LICHEN.defaultBlockState(), 0.6);
+            case 11 -> new World("Orc Warhold",
+                    s(Blocks.DRIPSTONE_BLOCK, Blocks.STONE, Blocks.COARSE_DIRT), s(Blocks.COARSE_DIRT, Blocks.PACKED_MUD, Blocks.GRAVEL),
+                    b(Blocks.DRIPSTONE_BLOCK), b(Blocks.STONE), b(ModBlocks.BOUND_STONE.get()),
+                    s(DenBlocks.HIDE_WALL.get(), Blocks.STRIPPED_SPRUCE_LOG, Blocks.BONE_BLOCK),
+                    b(Blocks.MAGMA_BLOCK), b(DenBlocks.WAR_BRAZIER.get()), null,
+                    s(Blocks.SKELETON_SKULL, Blocks.AIR, Blocks.AIR, Blocks.AIR), null, 0.6);
             default -> new World("Mossy Crypt",
                     s(Blocks.STONE, Blocks.MOSSY_COBBLESTONE, Blocks.ANDESITE), s(Blocks.COBBLESTONE, Blocks.MOSSY_COBBLESTONE, Blocks.GRAVEL),
                     b(Blocks.STONE), b(Blocks.STONE), b(ModBlocks.BOUND_STONE.get()),
@@ -370,7 +396,7 @@ public final class GateDungeonArena {
 
     /** Returns the first unused-style slot offset that rolls {@code worldIndex} for {@code rank}. */
     public static int slotForWorld(int baseSlot, GateRank rank, int worldIndex) {
-        for (int i = 0; i < 64; i++) {
+        for (int i = 0; i < 256; i++) {
             int candidate = baseSlot + i;
             if (worldIndexFor(candidate, rank, false) == worldIndex) return candidate;
         }
@@ -379,8 +405,11 @@ public final class GateDungeonArena {
 
     /** World theme index ({@link #world(int)}) a dungeon slot rolls for this rank; sea gates are always Sunken Ruins. */
     public static int worldIndexFor(int slot, GateRank rank, boolean sea) {
+        if (sea) return 1;
+        Den den = DenRules.roll(slot, rank);
+        if (den != null) return den.world;
         int[] pool = worldsFor(rank);
-        return sea ? 1 : pool[Math.floorMod(slot * 31 + 7, pool.length)];
+        return pool[Math.floorMod(slot * 31 + 7, pool.length)];
     }
 
     /**
@@ -389,6 +418,8 @@ public final class GateDungeonArena {
      * where no fitting mob of ours exists yet (undead in Bone Ossuary and Frozen Tomb, A/S ranks).
      */
     private static EntityType<?>[] mobsFor(GateRank rank, int world) {
+        Den den = Den.byWorld(world);
+        if (den != null) return den.monsters().toArray(new EntityType<?>[0]);
         EntityType<?> scavenger = com.projectzero.registry.ModEntities.RIFT_SCAVENGER.get();
         EntityType<?> gobCutter = com.projectzero.registry.ModEntities.GOBLIN_CUTTER.get();
         EntityType<?> gobSlinger = com.projectzero.registry.ModEntities.GOBLIN_SLINGER.get();
@@ -489,7 +520,7 @@ public final class GateDungeonArena {
     // ---------------------------------------------------------------- carving
 
     /** Boolean air grid over the dungeon's bounding box (plus the shell margin). */
-    private static final class Grid {
+    static final class Grid {
         final int x0, y0, z0, sx, sy, sz;
         final byte[] cells;   // 0 solid/void, 1 air, 2..(1+SHELL) shell depth
         Grid(int x0, int y0, int z0, int x1, int y1, int z1) {
@@ -633,15 +664,15 @@ public final class GateDungeonArena {
         long started = System.nanoTime();
         Layout layout = layout(slot, size, sea);
         RandomSource random = RandomSource.create(slot * 104729L + rank.ordinal());
-        int[] pool = worldsFor(rank);
-        World world = world(sea ? 1 : pool[Math.floorMod(slot * 31 + 7, pool.length)]);
+        int worldIndex = worldIndexFor(slot, rank, sea);
+        World world = world(worldIndex);
         SimplexNoise noise = new SimplexNoise(RandomSource.create(slot * 13L + 5L));
         int water = sea ? waterLevel(slot) : Integer.MIN_VALUE;
 
         Grid g = carve(layout, noise);
         int placed = placeShell(level, g, world, noise, random);
         if (sea) placed += flood(level, g, water);
-        decorate(level, g, layout, world, rank, size, random, water, surges);
+        decorate(level, g, layout, world, Den.byWorld(worldIndex), rank, random, water, surges);
         populate(level, slot, layout, g, rank, size, random, sea, surges);
         com.projectzero.instance.InstanceProtectionService.registerDungeonBounds(
                 level, slot,
@@ -650,8 +681,8 @@ public final class GateDungeonArena {
                 BlockPos.containing(entranceSpawn(slot)));
         com.projectzero.gates.hidden.HiddenDungeonService.maybeBuildHiddenSection(level, slot, rank, size, sea);
 
-        ProjectZero.LOGGER.info("[Gates] Built {} dungeon slot {} ({} {} surges={}): {} blocks in {} ms", world.name, slot,
-                rank, size, surges, placed, (System.nanoTime() - started) / 1_000_000);
+        ProjectZero.LOGGER.info("[Gates] Built {} dungeon slot {} ({} {} surges={}): {} blocks in {} ms, boss cavern at {} {} {}", world.name, slot,
+                rank, size, surges, placed, (System.nanoTime() - started) / 1_000_000, layout.boss().x, layout.boss().floor + 1, layout.boss().z);
     }
 
     private static BlockState pick(BlockState[] palette, SimplexNoise noise, int x, int y, int z, double scale) {
@@ -700,7 +731,7 @@ public final class GateDungeonArena {
 
     // ---------------------------------------------------------------- decoration
 
-    private static void decorate(ServerLevel level, Grid g, Layout layout, World w, GateRank rank, GateSize size,
+    private static void decorate(ServerLevel level, Grid g, Layout layout, World w, @Nullable Den den, GateRank rank,
                                  RandomSource random, int water, int surges) {
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
         Direction[] dirs = Direction.values();
@@ -746,13 +777,15 @@ public final class GateDungeonArena {
                             level.setBlock(p.set(x, y + 1, z), w.ceilingLight, FLAGS);
                         } else if (roll < 14 && w.hanging != null && g.air(x, y - 1, z)) {
                             level.setBlock(p.set(x, y, z), w.hanging, FLAGS);
-                        } else if (roll < 22 && g.air(x, y - 1, z) && g.air(x, y - 2, z) && y - 2 > water) {
+                        } else if (roll < 22 && (den == null || den == Den.WARHOLD) && g.air(x, y - 1, z) && g.air(x, y - 2, z) && y - 2 > water) {
                             level.setBlock(p.set(x, y, z), Blocks.CHAIN.defaultBlockState(), FLAGS);
                             level.setBlock(p.set(x, y - 1, z), hangingLantern(w), FLAGS);
                         }
                     } else if (floorBelow && !ceilingAbove) {
                         if (roll < 4) {
-                            level.setBlock(p.set(x, y, z), w.floorLight, FLAGS);
+                            // A den's lights are let into the floor, so they are nothing to trip over in a fight.
+                            boolean sunk = den != null && w.floorLight == w.ceilingLight;
+                            level.setBlock(p.set(x, sunk ? y - 1 : y, z), w.floorLight, FLAGS);
                         } else if (roll < 40 && w.flora.length > 0) {
                             BlockState f = w.flora[random.nextInt(w.flora.length)];
                             level.setBlock(p.set(x, y, z), f, FLAGS);
@@ -762,6 +795,11 @@ public final class GateDungeonArena {
                     for (Direction d : dirs) {
                         if (d.getAxis() == Direction.Axis.Y) continue;
                         if (!g.solid(x + d.getStepX(), y, z + d.getStepZ())) continue;
+                        if (den != null && random.nextInt(1000) < DenRules.WALL_LIGHTS_PER_MILLE) {
+                            if (den != Den.WARHOLD) level.setBlock(p.set(x + d.getStepX(), y, z + d.getStepZ()), w.ceilingLight, FLAGS);
+                            else if (!floorBelow) level.setBlock(p.set(x, y, z), Blocks.WALL_TORCH.defaultBlockState()
+                                    .setValue(net.minecraft.world.level.block.WallTorchBlock.FACING, d.getOpposite()), FLAGS);
+                        }
                         if (w.wallGrowth != null && random.nextInt(1000) < 25) {
                             level.setBlock(p.set(x, y, z),
                                     w.wallGrowth.setValue(MultifaceBlock.getFaceProperty(d), true), FLAGS);
@@ -801,7 +839,8 @@ public final class GateDungeonArena {
                 case ENTRANCE -> decorateEntrance(level, g, c, w, rank, random);
                 case CHAMBER, SIDE -> {
                     int ruins = 1 + random.nextInt(c.kind == Kind.CHAMBER ? 3 : 2);
-                    for (int i = 0; i < ruins; i++) ruin(level, g, c, w, random);
+                    if (den != null) DenDecor.chamber(level, g, c, den, random);
+                    else for (int i = 0; i < ruins; i++) ruin(level, g, c, w, random);
                     if (random.nextFloat() < (c.kind == Kind.SIDE ? 0.6F : 0.3F)) chestNearWall(level, g, c, rank, random, water, surges);
                 }
                 case TREASURE -> {
@@ -823,7 +862,7 @@ public final class GateDungeonArena {
                         }
                     }
                 }
-                case BOSS -> decorateBoss(level, g, c, w, rank, random, water, surges);
+                case BOSS -> decorateBoss(level, g, c, w, den, rank, random, water, surges);
             }
         }
     }
@@ -835,7 +874,7 @@ public final class GateDungeonArena {
     }
 
     /** First air cell above the floor at (x, z), searching up from around {@code fromY}. */
-    private static int floorAt(Grid g, int x, int z, int fromY) {
+    static int floorAt(Grid g, int x, int z, int fromY) {
         for (int y = fromY - 3; y <= fromY + 8; y++) {
             if (g.air(x, y, z) && g.solid(x, y - 1, z)) return y;
         }
@@ -946,7 +985,7 @@ public final class GateDungeonArena {
         }
     }
 
-    private static void decorateBoss(ServerLevel level, Grid g, Cave c, World w, GateRank rank, RandomSource random, int water, int surges) {
+    private static void decorateBoss(ServerLevel level, Grid g, Cave c, World w, @Nullable Den den, GateRank rank, RandomSource random, int water, int surges) {
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
         // Rank-colored ring in the floor around the centre.
         BlockState glow = rankGlass(rank);
@@ -957,7 +996,7 @@ public final class GateDungeonArena {
             }
         }
         // Ring of tall broken pillars.
-        for (int k = 0; k < 10; k++) {
+        for (int k = 0; den == null && k < 10; k++) {
             double a = k * Math.PI * 2 / 10;
             int x = c.x + (int) Math.round(Math.cos(a) * (c.rx - 6)), z = c.z + (int) Math.round(Math.sin(a) * (c.rz - 6));
             int top = 6 + random.nextInt(c.h - 8);
@@ -975,6 +1014,12 @@ public final class GateDungeonArena {
                     if (g.air(x, y, z)) { level.setBlock(p.set(x, y, z), w.ruin[0], FLAGS); g.set(x, y, z, (byte) 2); }
         // Reward chest behind the rift.
         placeChest(level, new BlockPos(exit.getX(), daisTop + 1, exit.getZ() + 3), Direction.NORTH, rank, random, false, surges);
+        if (den != null) {
+            // Keep the rift's own space clear of whatever the den hangs up.
+            for (int x = exit.getX() - 3; x <= exit.getX() + 4; x++) for (int z = exit.getZ() - 3; z <= exit.getZ() + 3; z++)
+                for (int y = daisTop + 1; y <= daisTop + 6; y++) g.set(x, y, z, (byte) 0);
+            DenDecor.bossRoom(level, g, c, den, rank, random);
+        }
     }
 
     private static BlockState rankGlass(GateRank rank) {
@@ -1019,7 +1064,8 @@ public final class GateDungeonArena {
 
     /** Creates and scales the gate's boss at {@code pos} (not yet added to level). */
     public static @Nullable Mob createGateBoss(ServerLevel level, int slot, GateRank rank, boolean sea, Vec3 pos) {
-        EntityType<? extends Mob> bossType = sea
+        Den den = sea ? null : Den.byWorld(worldIndexFor(slot, rank, false));
+        EntityType<? extends Mob> bossType = den != null ? den.boss() : sea
                 ? (rank.ordinal() >= GateRank.A.ordinal() ? EntityType.ELDER_GUARDIAN : EntityType.DROWNED)
                 : switch (rank) {
                     case B -> level.random.nextFloat() < com.projectzero.magic.MagicRules.MAGUS_GATE_BOSS_CHANCE
@@ -1114,6 +1160,16 @@ public final class GateDungeonArena {
                     }
                 }
                 i += Math.max(0, extra / 2);   // a swarm counts as about half its size against the room budget
+            } else if (mob.getType() == com.projectzero.den.DenEntities.AMBERJAW_WORKER.get()) {
+                // Workers come as a column; like the gnawers, a column counts as half its size.
+                level.addFreshEntity(mob);
+                int extra = DenRules.SWARM_BASE + random.nextInt(DenRules.SWARM_EXTRA + 1) - 1;
+                for (int k = 0; k < extra; k++) {
+                    Vec3 at = center.add(random.nextDouble() * 3 - 1.5, 0, random.nextDouble() * 3 - 1.5);
+                    Mob mate = createGateMonsterOfType(level, slot, rank, surges, mob.getType(), at, random);
+                    if (mate != null) level.addFreshEntity(mate);
+                }
+                i += extra / 2;
             } else {
                 level.addFreshEntity(mob);
             }
