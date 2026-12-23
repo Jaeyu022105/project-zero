@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "NTN",
+    "TST",
+    "NTN"
+  ],
+  "key": {
+    "N": {
+      "item": "minecraft:gold_nugget"
+    },
+    "T": {
+      "item": "minecraft:torch"
+    },
+    "S": {
+      "item": "projectzero:kings_seal"
+    }
+  },
+  "result": {
+    "id": "projectzero:votive_lamp",
+    "count": 12
+  }
+}

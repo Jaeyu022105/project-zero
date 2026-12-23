@@ -44,6 +44,10 @@
     "#minecraft:diamond_ores",
     "minecraft:nether_quartz_ore",
     "minecraft:nether_gold_ore",
-    "minecraft:ancient_debris"
+    "minecraft:ancient_debris",
+    "projectzero:burial_urn",
+    "projectzero:silk_cocoon",
+    "projectzero:brood_egg",
+    "projectzero:drawn_wall"
   ]
 }

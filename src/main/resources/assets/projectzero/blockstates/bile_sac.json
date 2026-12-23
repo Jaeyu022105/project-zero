@@ -1,0 +1,21 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "projectzero:block/bile_sac"
+      },
+      {
+        "model": "projectzero:block/bile_sac",
+        "y": 90
+      },
+      {
+        "model": "projectzero:block/bile_sac",
+        "y": 180
+      },
+      {
+        "model": "projectzero:block/bile_sac",
+        "y": 270
+      }
+    ]
+  }
+}

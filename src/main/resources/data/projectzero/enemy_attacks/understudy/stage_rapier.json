@@ -1,0 +1,28 @@
+{
+  "type": "melee",
+  "windup": 7,
+  "signal": 5,
+  "strike": 3,
+  "end_pose": 3,
+  "recover": 9,
+  "reach": 3.0,
+  "arc": 45,
+  "damage": 0.8,
+  "poise_damage": 7,
+  "knockback": 0.2,
+  "parryable": true,
+  "ground_only": false,
+  "lunge": 0.7,
+  "min_range": 0,
+  "max_range": 3.2,
+  "weight": 40,
+  "cooldown": 22,
+  "min_phase": 1,
+  "chain": "stage_flourish",
+  "sounds": {
+    "windup": "minecraft:block.wood.step",
+    "signal": "minecraft:block.wooden_button.click_on",
+    "strike": "minecraft:entity.player.attack.sweep",
+    "impact": "minecraft:entity.player.attack.strong"
+  }
+}

@@ -7,15 +7,18 @@ import org.jetbrains.annotations.Nullable;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Numbers and the roll behind the den gates (DESIGN-DOCUMENT §9d): how often a gate is one people's lair. */
+/** Numbers and the roll behind the den gates (DESIGN-DOCUMENT §9d and §9e): how often a gate is one people's lair. */
 public final class DenRules {
     private DenRules() {}
 
     /** Out of 100 land gates of a rank that has dens, how many hold one. */
-    public static final int DEN_CHANCE_PERCENT = 35;
+    public static final int DEN_CHANCE_PERCENT = 45;
 
     /** Den worlds have no lanterns on chains, so their walls carry lights of their own: this many per 1000 wall cells. */
     public static final int WALL_LIGHTS_PER_MILLE = 15;
+
+    /** In the built dens lamps sit on a grid instead, one every this many blocks. */
+    public static final int LAMP_SPACING = 6;
 
     // ---- shared boss pacing
     public static final float PHASE_TWO_RATIO = 0.5F;
@@ -70,19 +73,80 @@ public final class DenRules {
     /** In his second half the circling spirits throw an ember this often. */
     public static final int SPIRIT_EMBER_INTERVAL = 50;
 
+    // ---- Drafted Halls
+    /** From the step on a spike plate to the spikes, and how long they stay up. */
+    public static final int SPIKE_DELAY = 12, SPIKE_OUT_TICKS = 28;
+    /** Trap damage is a share of the victim's own maximum health, so it matters at every rank. */
+    public static final float SPIKE_PLAYER_RATIO = 0.12F, SPIKE_MOB_RATIO = 0.25F, DART_MOB_RATIO = 0.12F;
+    /** Anything with more health than this (rulers, golems) only loses a sliver to a trap. */
+    public static final float TRAP_BIG_HEALTH = 300, TRAP_BIG_RATIO = 0.03F;
+    /** A monster killed by a trap counts for the nearest player within this range. */
+    public static final double TRAP_CREDIT_RANGE = 24;
+    public static final int TRIP_RANGE = 10, TRIP_RESET_TICKS = 50;
+    public static final float DART_DAMAGE = 3, DART_DAMAGE_PER_RANK = 1.5F, DART_SPEED = 1.7F;
+    public static final double PLINTH_HEALTH = 60, PLINTH_ATTACK = 8, PLINTH_SPEED = 0.2, PLINTH_ARMOR = 12;
+    /** A Plinthguard's stomp sets off every trap this close, under friend and foe. */
+    public static final int STOMP_TRAP_RANGE = 6;
+    public static final double CALLIPER_HEALTH = 24, CALLIPER_ATTACK = 6, CALLIPER_SPEED = 0.33;
+    public static final double ORVANE_HEALTH = 190, ORVANE_ATTACK = 10, ORVANE_SPEED = 0.25, ORVANE_ARMOR = 6;
+    public static final int DRAWN_WALL_TICKS = 130;
+    /** Floor plates Orvane turns into spike traps when the second half begins. */
+    public static final int REDRAWN_TRAPS = 26;
+
+    // ---- Relic Tomb
+    public static final double URNLING_HEALTH = 22, URNLING_ATTACK = 6, URNLING_SPEED = 0.32, URNLING_WAKE_RANGE = 2.2;
+    public static final double WARDEN_HEALTH = 48, WARDEN_ATTACK = 8, WARDEN_SPEED = 0.26, WARDEN_ARMOR = 10;
+    /** A kneeling warden gets up by itself when somebody comes this close without sneaking. */
+    public static final double WARDEN_WAKE_RANGE = 3.5;
+    public static final double RELIC_WAKE_RANGE = 20;
+    public static final int RELIC_GUARDS = 2;
+    public static final double MERRAKHEN_HEALTH = 180, MERRAKHEN_ATTACK = 9, MERRAKHEN_SPEED = 0.22, MERRAKHEN_ARMOR = 10;
+    /** What gets through to the king while members of his court still stand. */
+    public static final float COURT_DAMAGE_TAKEN = 0.6F;
+
+    // ---- Last Playhouse
+    public static final double STRINGLING_HEALTH = 18, STRINGLING_ATTACK = 5, STRINGLING_SPEED = 0.3;
+    /** A cut-down puppet lies this long before its strings pull it up again, once, with this share of its health. */
+    public static final int STRINGLING_DOWN_TICKS = 60;
+    public static final float STRINGLING_RISE_RATIO = 0.5F;
+    public static final int CAST_BASE = 3, CAST_EXTRA = 2;
+    public static final double UNDERSTUDY_HEALTH = 30, UNDERSTUDY_ATTACK = 7, UNDERSTUDY_SPEED = 0.35;
+    public static final double CORVELLE_HEALTH = 165, CORVELLE_ATTACK = 9, CORVELLE_SPEED = 0.27, CORVELLE_ARMOR = 4;
+
+    // ---- Swallowed Deep
+    public static final int BILE_INTERVAL = 20;
+    public static final float BILE_DAMAGE_RATIO = 0.05F;
+    public static final double PALECELL_HEALTH = 24, PALECELL_ATTACK = 5, PALECELL_SPEED = 0.27;
+    public static final int ENGULF_SLOW_TICKS = 40;
+    public static final double LASHWORM_HEALTH = 44, LASHWORM_ATTACK = 8;
+    public static final double GHORRUM_HEALTH = 260, GHORRUM_ATTACK = 11, GHORRUM_ARMOR = 8;
+    /** Ghorrum's heartbeat runs outwards along the floor at this speed, this far; jump over it. */
+    public static final double BEAT_SPEED = 0.65, BEAT_RANGE = 24;
+
+    /** Share of land gates that held one of the first four dens before 2026-12-23, for gates built back then. */
+    private static final int OLD_DEN_CHANCE_PERCENT = 35, OLD_DEN_COUNT = 4;
+
     /** The dens a rank can open into. */
-    public static List<Den> densFor(GateRank rank) {
+    public static List<Den> densFor(GateRank rank) { return densFor(rank, Den.values().length); }
+
+    private static List<Den> densFor(GateRank rank, int firstDens) {
         List<Den> out = new ArrayList<>();
-        for (Den d : Den.values()) if (d.fits(rank)) out.add(d);
+        for (Den d : Den.values()) if (d.ordinal() < firstDens && d.fits(rank)) out.add(d);
         return out;
     }
 
     /** The den behind gate {@code slot}, or null for one of the older mixed worlds. Fixed by slot and rank. */
-    public static @Nullable Den roll(int slot, GateRank rank) {
-        List<Den> dens = densFor(rank);
+    public static @Nullable Den roll(int slot, GateRank rank) { return roll(slot, densFor(rank), DEN_CHANCE_PERCENT); }
+
+    /** What {@link #roll} gave when there were four dens: a dungeon already standing keeps the monsters it was built for. */
+    public static @Nullable Den rollBeforeSecondDens(int slot, GateRank rank) {
+        return roll(slot, densFor(rank, OLD_DEN_COUNT), OLD_DEN_CHANCE_PERCENT);
+    }
+
+    private static @Nullable Den roll(int slot, List<Den> dens, int percent) {
         if (dens.isEmpty()) return null;
         int h = Mth.murmurHash3Mixer(slot * 48271 + 11);
-        if (Math.floorMod(h, 100) >= DEN_CHANCE_PERCENT) return null;
+        if (Math.floorMod(h, 100) >= percent) return null;
         return dens.get(Math.floorMod(h / 100, dens.size()));
     }
 }

@@ -1,0 +1,28 @@
+{
+  "type": "melee",
+  "windup": 14,
+  "signal": 6,
+  "strike": 3,
+  "end_pose": 6,
+  "recover": 14,
+  "reach": 8.6,
+  "arc": 130,
+  "damage": 1.0,
+  "poise_damage": 15,
+  "knockback": 0.9,
+  "parryable": true,
+  "ground_only": false,
+  "lunge": 0.0,
+  "min_range": 0,
+  "max_range": 8.8,
+  "weight": 40,
+  "cooldown": 32,
+  "min_phase": 1,
+  "chain": "artery_crush",
+  "sounds": {
+    "windup": "minecraft:entity.slime.squish",
+    "signal": "minecraft:block.honey_block.slide",
+    "strike": "minecraft:entity.slime.attack",
+    "impact": "minecraft:entity.player.attack.strong"
+  }
+}

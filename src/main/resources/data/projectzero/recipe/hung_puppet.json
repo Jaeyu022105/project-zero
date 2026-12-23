@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "S",
+    "P",
+    "W"
+  ],
+  "key": {
+    "S": {
+      "item": "projectzero:puppet_string"
+    },
+    "P": {
+      "item": "minecraft:armor_stand"
+    },
+    "W": {
+      "item": "minecraft:yellow_wool"
+    }
+  },
+  "result": {
+    "id": "projectzero:hung_puppet",
+    "count": 1
+  }
+}

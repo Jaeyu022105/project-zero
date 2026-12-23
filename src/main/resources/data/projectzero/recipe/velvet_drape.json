@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "WWW",
+    "WSW",
+    "WWW"
+  ],
+  "key": {
+    "W": {
+      "item": "minecraft:red_wool"
+    },
+    "S": {
+      "item": "projectzero:puppet_string"
+    }
+  },
+  "result": {
+    "id": "projectzero:velvet_drape",
+    "count": 8
+  }
+}

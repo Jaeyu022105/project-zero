@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "projectzero:block/theatre_seat"
+    },
+    "facing=east": {
+      "model": "projectzero:block/theatre_seat",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "projectzero:block/theatre_seat",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "projectzero:block/theatre_seat",
+      "y": 270
+    }
+  }
+}

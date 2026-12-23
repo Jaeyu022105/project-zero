@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "GLG",
+    "LCL",
+    "GLG"
+  ],
+  "key": {
+    "G": {
+      "item": "minecraft:glowstone_dust"
+    },
+    "L": {
+      "item": "minecraft:blue_stained_glass"
+    },
+    "C": {
+      "item": "projectzero:drafters_compass"
+    }
+  },
+  "result": {
+    "id": "projectzero:plan_lamp",
+    "count": 12
+  }
+}

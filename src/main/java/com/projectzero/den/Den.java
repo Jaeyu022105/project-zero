@@ -2,6 +2,7 @@ package com.projectzero.den;
 
 import com.projectzero.gates.GateRank;
 import com.projectzero.registry.ModEntities;
+import com.projectzero.wave.WaveEntities;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import org.jetbrains.annotations.Nullable;
@@ -11,7 +12,7 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * The four den gates (DESIGN-DOCUMENT §9d): dungeons where one people lives, with its own rock, its own monsters
+ * The den gates (DESIGN-DOCUMENT §9d and §9e): dungeons where one people lives, with its own rock, its own monsters
  * and its own ruler, next to the older worlds that mix several families.
  */
 public enum Den {
@@ -22,7 +23,17 @@ public enum Den {
     /** A drowned snake temple. */
     SERPENT_MIRE(10, "serpent_mire", GateRank.C, GateRank.B),
     /** A high orc hold behind palisades. */
-    WARHOLD(11, "orc_warhold", GateRank.B, GateRank.A);
+    WARHOLD(11, "orc_warhold", GateRank.B, GateRank.A),
+    /** A labyrinth somebody is still designing, full of traps that do not care whom they hit. */
+    DRAFTED_HALLS(12, "drafted_halls", GateRank.C, GateRank.B, GateRank.A),
+    /** A king's tomb: treasure on every stand, and a guard for every treasure. */
+    RELIC_TOMB(13, "relic_tomb", GateRank.D, GateRank.C, GateRank.B),
+    /** A theatre whose puppets carried on after the audience left. */
+    LAST_PLAYHOUSE(14, "last_playhouse", GateRank.D, GateRank.C),
+    /** Not a cave at all: the inside of something that swallowed the gate. */
+    SWALLOWED_DEEP(15, "swallowed_deep", GateRank.B, GateRank.A, GateRank.S);
+
+    // New dens go at the end: DenRules.rollBeforeSecondDens relies on the first four.
 
     /** Index into {@code GateDungeonArena.world}. */
     public final int world;
@@ -33,6 +44,11 @@ public enum Den {
         this.world = world;
         this.id = id;
         this.ranks = EnumSet.of(first, more);
+    }
+
+    /** Rooms somebody built: straight walls, flat floors and level roofs instead of caves. */
+    public boolean builtRooms() {
+        return this == DRAFTED_HALLS || this == RELIC_TOMB || this == LAST_PLAYHOUSE;
     }
 
     public boolean fits(GateRank rank) {
@@ -64,6 +80,14 @@ public enum Den {
             case WARHOLD -> List.of(ModEntities.ORC_BRUTE.get(), ModEntities.ORC_BRUTE.get(),
                     ModEntities.ORC_RAVAGER.get(), ModEntities.ORC_RAVAGER.get(), ModEntities.ORC_BONECALLER.get(),
                     ModEntities.WARG_RIDER.get(), ModEntities.WARG.get(), DenEntities.ORC_DRUMMER.get());
+            case DRAFTED_HALLS -> List.of(DenEntities.CALLIPER.get(), DenEntities.CALLIPER.get(), DenEntities.CALLIPER.get(),
+                    DenEntities.PLINTHGUARD.get(), DenEntities.PLINTHGUARD.get(), WaveEntities.GLYPH_WARDEN.get());
+            case RELIC_TOMB -> List.of(DenEntities.GILT_WARDEN.get(), DenEntities.GILT_WARDEN.get(), DenEntities.GILT_WARDEN.get(),
+                    DenEntities.URNLING.get(), DenEntities.URNLING.get(), DenEntities.URNLING.get(), WaveEntities.COFFER_MAW.get());
+            case LAST_PLAYHOUSE -> List.of(DenEntities.STRINGLING.get(), DenEntities.STRINGLING.get(), DenEntities.STRINGLING.get(),
+                    DenEntities.UNDERSTUDY.get(), DenEntities.UNDERSTUDY.get());
+            case SWALLOWED_DEEP -> List.of(DenEntities.PALECELL.get(), DenEntities.PALECELL.get(), DenEntities.PALECELL.get(),
+                    DenEntities.LASHWORM.get(), DenEntities.LASHWORM.get(), WaveEntities.RIFTLEECH.get());
         };
     }
 
@@ -73,6 +97,10 @@ public enum Den {
             case PALE_HOLLOW -> DenEntities.VELMIRA.get();
             case SERPENT_MIRE -> DenEntities.SYTHRA.get();
             case WARHOLD -> DenEntities.URZHAK.get();
+            case DRAFTED_HALLS -> DenEntities.ORVANE.get();
+            case RELIC_TOMB -> DenEntities.MERRAKHEN.get();
+            case LAST_PLAYHOUSE -> DenEntities.CORVELLE.get();
+            case SWALLOWED_DEEP -> DenEntities.GHORRUM.get();
         };
     }
 }

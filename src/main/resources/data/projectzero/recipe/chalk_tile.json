@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "T",
+    "G"
+  ],
+  "key": {
+    "T": {
+      "item": "projectzero:draft_tile"
+    },
+    "G": {
+      "item": "minecraft:glow_ink_sac"
+    }
+  },
+  "result": {
+    "id": "projectzero:chalk_tile",
+    "count": 1
+  }
+}

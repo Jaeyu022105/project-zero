@@ -18,17 +18,21 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 
 /** Something thin lying on the floor: spilled resin (which holds on to boots) or a cast snake skin. */
 public class FloorPatchBlock extends Block {
-    private static final VoxelShape SHAPE = Block.box(0, 0, 0, 16, 1, 16);
+    private final VoxelShape shape;
     private final boolean sticky;
 
-    public FloorPatchBlock(Properties properties, boolean sticky) {
+    public FloorPatchBlock(Properties properties, boolean sticky) { this(properties, sticky, 1); }
+
+    /** @param height how tall the outline is, in pixels */
+    public FloorPatchBlock(Properties properties, boolean sticky, int height) {
         super(properties);
+        this.shape = Block.box(0, 0, 0, 16, height, 16);
         this.sticky = sticky;
     }
 
     @Override
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-        return SHAPE;
+        return shape;
     }
 
     @Override
