@@ -39,6 +39,8 @@ beasts.MATS.update({
     "vg_rust": ((112, 62, 40), (146, 88, 56), (70, 36, 22), "plate", False),
     "vg_bone": ((218, 208, 184), (240, 234, 216), (150, 140, 118), "smooth", False),
     "vg_eye": ((226, 234, 255), (255, 255, 255), (168, 178, 210), "eye", True),
+    "vg_ember": ((255, 74, 44), (255, 156, 96), (150, 24, 20), "eye", True),
+    "vg_socket": ((14, 8, 10), (24, 14, 16), (8, 5, 6), "smooth", False),
     "vg_scar": ((92, 44, 46), (118, 64, 62), (60, 26, 30), "skin", False),
     "vg_nose": ((22, 16, 18), (40, 32, 34), (10, 8, 8), "smooth", False),
     "vg_mouth": ((92, 30, 36), (124, 52, 56), (58, 16, 22), "skin", False),
@@ -82,7 +84,6 @@ def build() -> Part:
     head = neck.add(Part("head", (0, -0.5, -7.0), (0.35, 0, 0)))
     head.box("vg_fur", -6, -5.5, -10, 12, 10, 10)                       # skull
     head.box("vg_fur", -3.6, -2.0, -18.5, 7.2, 5.5, 9)                   # long muzzle
-    head.box("vg_fur", -4.4, -5.8, -11.5, 8.8, 2.2, 3)                  # brow ridge
     head.box("vg_nose", -1.6, -2.4, -19.0, 3.2, 2.0, 1.4)               # nose
     head.box("vg_bone", -3.3, 3.2, -18.0, 1.0, 1.6, 1.0)                # upper fangs
     head.box("vg_bone", 2.3, 3.2, -18.0, 1.0, 1.6, 1.0, True)
@@ -90,6 +91,17 @@ def build() -> Part:
     head.box("vg_eye", -6.05, -3.6, -9.6, 0.3, 1.4, 2.6)                # moon-white left eye
     head.box("vg_scar", 5.75, -4.2, -10.2, 0.3, 2.6, 0.9, True)          # scarred right eye
     head.box("vg_scar", 5.75, -3.4, -9.4, 0.3, 0.8, 2.6, True)
+    # eyes on the front of the skull, above the muzzle, under slanting brows
+    for s, side in ((1, "left"), (-1, "right")):
+        eye = head.add(Part(f"{side}_eye", (s * 3.7, -2.9, -10.0), (0, s * -0.30, s * -0.28)))
+        eye.box("vg_socket", -1.8, -1.0, -0.4, 3.6, 2.2, 0.8, s > 0)
+        if s < 0:
+            eye.box("vg_eye", -1.35, -0.5, -0.7, 2.7, 1.3, 0.5)
+            eye.box("vg_socket", -0.1, -0.5, -0.8, 0.4, 1.3, 0.3)
+        else:
+            eye.box("vg_ember", -1.25, -0.1, -0.65, 2.5, 0.7, 0.4)
+        brow = head.add(Part(f"{side}_brow", (s * 3.4, -4.3, -10.4), (0.1, s * -0.2, s * -0.34)))
+        brow.box("vg_fur", -2.8, -0.9, -1.0, 5.2, 1.5, 2.2, s > 0)
     head.box("vg_vein", -0.4, -5.65, -10, 0.8, 0.3, 8)                  # rift vein over the skull
     for side, s in (("left", 1), ("right", -1)):
         ear = head.add(Part(f"{side}_ear", (s * 3.6, -5.0, -3.0), (-0.15, 0, s * 0.2)))
@@ -103,13 +115,13 @@ def build() -> Part:
 
     for side, s in (("left", 1), ("right", -1)):
         m = side == "right"
-        arm = body.add(Part(f"{side}_arm", (s * 5.0, 1.0, -10.0), (0, 0, 0)))
+        arm = body.add(Part(f"{side}_arm", (s * 5.0, 1.0, -10.0), (0.38, 0, 0)))
         arm.box("vg_fur", -2.8, -2, -3.2, 5.6, 12.5, 6.4, m)
-        fore = arm.add(Part(f"{side}_forearm", (0, 10.0, 0.3), (0, 0, 0)))
+        fore = arm.add(Part(f"{side}_forearm", (0, 10.0, 0.3), (-0.62, 0, 0)))
         fore.box("vg_fur", -2.2, -0.5, -2.2, 4.4, 10, 4.4, m)
         fore.box("vg_iron", -2.8, 2.2, -2.8, 5.6, 3.0, 5.6, m)          # iron cuff
         fore.box("vg_rust", -0.7, 3.0, -3.3, 1.4, 1.4, 0.6, m)
-        paw = fore.add(Part(f"{side}_paw", (0, 9.5, 0), (0, 0, 0)))
+        paw = fore.add(Part(f"{side}_paw", (0, 9.5, 0), (0.24, 0, 0)))
         paw.box("vg_fur", -2.8, 0, -4.2, 5.6, 2.5, 6, m)
         paw.box("vg_bone", -2.4, 1.4, -5.0, 1.0, 1.1, 1.0, m)          # claws
         paw.box("vg_bone", -0.5, 1.4, -5.0, 1.0, 1.1, 1.0, m)
@@ -117,14 +129,15 @@ def build() -> Part:
         stub = fore.add(Part(f"{side}_chain_stub", (0, 5.2, -2.8), (0.2, 0, 0)))
         stub.box("vg_iron", -0.8, 0, -0.8, 1.6, 2.6, 1.6, m)             # broken links hanging off the cuff
         stub.box("vg_rust", -0.6, 2.4, -0.6, 1.2, 2.2, 1.2, m)
-        thigh = body.add(Part(f"{side}_leg", (s * 4.8, 1.0, 13.0), (0.2, 0, 0)))
-        thigh.box("vg_fur", -3, -2, -3.5, 6, 12, 7, m)
-        shank = thigh.add(Part(f"{side}_shank", (0, 10.0, 1.2), (-0.45, 0, 0)))
+        thigh = body.add(Part(f"{side}_leg", (s * 4.8, 1.0, 12.0), (-0.42, 0, 0)))
+        thigh.box("vg_fur", -3, -2, -3.5, 6, 11, 7, m)
+        shank = thigh.add(Part(f"{side}_shank", (0, 8.6, 0), (0.95, 0, 0)))
         shank.box("vg_fur", -2, -0.5, -2, 4, 9, 4, m)
-        foot = shank.add(Part(f"{side}_foot", (0, 8.4, 0), (0.25, 0, 0)))
-        foot.box("vg_fur", -2.6, 0, -3.8, 5.2, 3.6, 5.5, m)
-        foot.box("vg_bone", -2.2, 2.6, -4.5, 1.0, 1.0, 1.0, m)
-        foot.box("vg_bone", 1.2, 2.6, -4.5, 1.0, 1.0, 1.0, m)
+        foot = shank.add(Part(f"{side}_foot", (0, 7.6, 0), (-0.53, 0, 0)))
+        foot.box("vg_fur", -1.7, -1, -1.4, 3.4, 5.6, 2.8, m)
+        foot.box("vg_fur", -2.6, 4.2, -3.8, 5.2, 2.8, 5.5, m)
+        foot.box("vg_bone", -2.2, 6.0, -4.5, 1.0, 1.0, 1.0, m)
+        foot.box("vg_bone", 1.2, 6.0, -4.5, 1.0, 1.0, 1.0, m)
 
     t1 = body.add(Part("tail1", (0, -3.0, 17.5), (-0.75, 0, 0)))
     t1.box("vg_fur", -2.6, -2.6, 0, 5.2, 5.2, 8)
@@ -181,6 +194,9 @@ def main():
         for name, view in (("front", (35, 15)), ("side", (90, 5)), ("back", (215, 20)), ("top", (60, 50))):
             render(root, tex, {}, view=view, size=(900, 640), scale=7.0,
                    center=np.array([0, 4, 0], float)).save(preview / f"varghast_{name}.png")
+        for name, view in (("face", (0, 4)), ("face34", (38, 8))):
+            render(root, tex, {}, view=view, size=(900, 640), scale=17.0,
+                   center=np.array([0, -3, -26], float), ground=False).save(preview / f"varghast_{name}.png")
 
 
 if __name__ == "__main__":

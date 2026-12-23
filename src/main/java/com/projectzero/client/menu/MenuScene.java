@@ -42,7 +42,7 @@ import static com.projectzero.client.menu.Ease.*;
  */
 final class MenuScene {
     enum Kind {
-        SUNSET("sunset", 0xFFAAC8, 0xFFC4A8, 19F), NIGHT("night", 0x78BEFF, 0xB4CCFF, 14F), DAY("day", 0xFFFFFF, 0xFFFFFF, 14F);
+        SUNSET("sunset", 0xFFAAC8, 0xFFC4A8, 13F), NIGHT("night", 0x78BEFF, 0xB4CCFF, 9F), DAY("day", 0xFFFFFF, 0xFFFFFF, 14F);
 
         final ResourceLocation plate;
         final int glow, tint;
@@ -279,9 +279,10 @@ final class MenuScene {
     /** Size in the scene, how far a leg swings each way, and the part of a stride its paw is on the ground. */
     private static final float WOLF = .8F, SWING = .36F, STANCE = .65F;
     private static final float SPEED = 2F * SWING * 22F * WOLF / (STANCE * STRIDE);
-    private static final float GROUND = -17.5F, STAND_Z = -78F, HEADING = -.55F, BLOCK = 4F;
+    private static final float GROUND = -17.5F, STAND_Z = -86F, HEADING = -.85F, BLOCK = 4F;
+    private static final float FOLD = 1F;
     /** It walks a little across the view, so neck and head each turn this much toward the viewer. */
-    private static final float LOOK = -.12F;
+    private static final float LOOK = -.22F;
 
     /** Forepaws set down so far: each one is a thud. */
     static int footfalls(float walk) {
@@ -343,9 +344,9 @@ final class MenuScene {
             r.turn(s + "_arm", upper, 0F, -q * (voice * .07F + lunge * .45F));
             r.turn(s + "_forearm", lower);
             r.turn(s + "_paw", mix(-(upper + lower) + fold * .5F, -.4F, lunge));
-            r.turn(s + "_leg", leg - tuck * .2F);
-            r.turn(s + "_shank", -tuck * .65F);
-            r.turn(s + "_foot", -leg + tuck * .85F);
+            r.turn(s + "_leg", leg - tuck * .3F);
+            r.turn(s + "_shank", FOLD * tuck * .65F);
+            r.turn(s + "_foot", -leg + tuck * (FOLD > 0F ? -.1F : .85F));
         }
         PoseStack ps = new PoseStack();
         ps.translate(x, y, z);
