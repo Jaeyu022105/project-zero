@@ -7039,7 +7039,7 @@
     "thirdperson_righthand": {
       "rotation": [
         -10,
-        90,
+        -90,
         0
       ],
       "translation": [
@@ -7073,8 +7073,8 @@
     "firstperson_righthand": {
       "rotation": [
         0,
-        90,
-        20
+        -90,
+        -20
       ],
       "translation": [
         1.4,
