@@ -56,13 +56,17 @@ def uv_size(b: Box):
     return max(1, 2 * (w + d)), max(1, d + h)
 
 
-def pack(root: Part, tex_w: int, tex_h: int):
-    """Shelf-packs every box's UV region. Raises if the texture is too small.
-    Also names the detail parts that anatomy.py left unnamed ("?"): d0, d1, ... The animators never look those up."""
+def name_details(root: Part):
+    """Names the detail parts that anatomy.py left unnamed ("?"): d0, d1, ... The animators never look those up."""
     n = 0
     for p in root.walk():
         if p.name == "?":
             p.name, n = f"d{n}", n + 1
+
+
+def pack(root: Part, tex_w: int, tex_h: int):
+    """Shelf-packs every box's UV region. Raises if the texture is too small. Names the unnamed detail parts first."""
+    name_details(root)
     boxes = [b for p in root.walk() for b in p.boxes]
     order = sorted(boxes, key=lambda b: -uv_size(b)[1])
     x = y = shelf = 0

@@ -158,7 +158,7 @@ def find_texture(stem: str, method: str):
     names = [ALIASES.get(snake(method), ""), short + "_slime", snake(method), snake(method).removesuffix("_layer"), snake(method).removeprefix("create_"),
              snake(stem).removesuffix("_model"), snake(stem).removesuffix("_rig")]
     for n in names:
-        for d in ("", "wave/", "kin/", "wyrm/", "sea/"):
+        for d in ("kin/", "") if stem == "KinLayers" else ("", "wave/", "kin/", "wyrm/", "sea/"):
             f = TEX / f"{d}{n}.png"
             if f.exists():
                 return n, f
