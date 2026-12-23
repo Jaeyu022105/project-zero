@@ -1,0 +1,21 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "projectzero:block/webbed_stone"
+      },
+      {
+        "model": "projectzero:block/webbed_stone",
+        "y": 90
+      },
+      {
+        "model": "projectzero:block/webbed_stone",
+        "y": 180
+      },
+      {
+        "model": "projectzero:block/webbed_stone",
+        "y": 270
+      }
+    ]
+  }
+}

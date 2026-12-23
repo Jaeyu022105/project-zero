@@ -69,6 +69,11 @@
     "projectzero:boardwalk_planks",
     "projectzero:boardwalk_slab",
     "projectzero:boardwalk_railing",
-    "projectzero:flower_box"
+    "projectzero:flower_box",
+    "projectzero:palisade",
+    "projectzero:hide_wall",
+    "projectzero:war_drum",
+    "projectzero:war_banner",
+    "projectzero:brood_comb"
   ]
 }

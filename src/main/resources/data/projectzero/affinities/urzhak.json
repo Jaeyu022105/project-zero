@@ -1,0 +1,10 @@
+{
+  "kind": "orc",
+  "weak": [
+    "pierce",
+    "frost"
+  ],
+  "resist": [
+    "fire"
+  ]
+}

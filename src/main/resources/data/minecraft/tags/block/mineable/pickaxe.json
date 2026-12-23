@@ -78,6 +78,13 @@
     "projectzero:fare_gate",
     "projectzero:line_sign",
     "projectzero:exit_sign",
-    "projectzero:sulfur_spikes"
+    "projectzero:sulfur_spikes",
+    "projectzero:webbed_stone",
+    "projectzero:coil_stone",
+    "projectzero:coil_carving",
+    "projectzero:nest_amber",
+    "projectzero:mire_lamp",
+    "projectzero:serpent_idol",
+    "projectzero:war_brazier"
   ]
 }

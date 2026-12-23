@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "SGS",
+    "GPG",
+    "SGS"
+  ],
+  "key": {
+    "S": {
+      "item": "projectzero:silk_bale"
+    },
+    "G": {
+      "item": "minecraft:glowstone_dust"
+    },
+    "P": {
+      "item": "projectzero:pale_silk"
+    }
+  },
+  "result": {
+    "id": "projectzero:glow_silk",
+    "count": 12
+  }
+}

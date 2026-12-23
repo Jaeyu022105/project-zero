@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "TGT",
+    "GRG",
+    "TGT"
+  ],
+  "key": {
+    "T": {
+      "item": "minecraft:string"
+    },
+    "G": {
+      "item": "minecraft:green_stained_glass"
+    },
+    "R": {
+      "item": "projectzero:ring_scale"
+    }
+  },
+  "result": {
+    "id": "projectzero:mire_lamp",
+    "count": 12
+  }
+}

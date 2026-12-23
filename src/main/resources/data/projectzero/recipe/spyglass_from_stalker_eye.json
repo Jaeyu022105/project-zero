@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "E",
+    "C",
+    "C"
+  ],
+  "key": {
+    "E": {
+      "item": "projectzero:stalker_eye"
+    },
+    "C": {
+      "item": "minecraft:copper_ingot"
+    }
+  },
+  "result": {
+    "id": "minecraft:spyglass",
+    "count": 1
+  }
+}
