@@ -85,6 +85,10 @@ public final class MoveState {
         sprint += ((p.isSprinting() && !p.isSwimming() ? 1F : 0F) - sprint) * 0.32F;
         crouch += ((p.isCrouching() ? 1F : 0F) - crouch) * 0.4F;
         boxingO = boxing;
+        // Our melee owns the click, so a punch shows up as an animation, not as a vanilla swing.
+        com.projectzero.client.ClientSkillVisuals.Visual hit = com.projectzero.client.ClientSkillVisuals.find(p.getId(),
+                com.projectzero.client.ClientSkillVisuals.Kind.ANIM);
+        if (hit != null && com.projectzero.anim.PlayerAnim.byId(hit.rgb).isBoxing()) lastFist = p.tickCount;
         boolean guardUp = p.getMainHandItem().isEmpty() && p.tickCount - lastFist < GUARD_HOLD
                 && !p.isUsingItem() && fly < 0.5F && climb < 0.5F && !p.isSwimming();
         boxing += ((guardUp ? 1F : 0F) - boxing) * 0.15F;

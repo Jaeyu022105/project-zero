@@ -45,7 +45,12 @@ public enum PlayerAnim {
     SKILL_SEVERING_DRAW(22), SKILL_HEAVEN_PARTING_ARC(26), SKILL_SANCTUM_HYMN(22), SKILL_VOW_OF_TEN_LIGHTS(24),
     SKILL_HEAVEN_SCORNING_PALM(22), SKILL_BLOOD_DEMON_ASCENSION(22), SKILL_SWORD_FLIGHT(14), SKILL_MYRIAD_SWORD_ARRAY(20),
     // Mace and shield (§32b), poses from tools/anim/weapon_poses.py. Appended: the ordinal goes over the network.
-    MACE_CHOP(14), MACE_BACKHAND(14), MACE_CRESCENT(16), MACE_LEAP_SLAM(24), MACE_SHIELD_BASH(12), MACE_PIVOT_SWEEP(18);
+    MACE_CHOP(14), MACE_BACKHAND(14), MACE_CRESCENT(16), MACE_LEAP_SLAM(24), MACE_SHIELD_BASH(12), MACE_PIVOT_SWEEP(18),
+    // Boxing (bare fists and worn gauntlets only; WEAPON_FIST is the jab), the strikes worn gauntlets add to a
+    // weapon's combo, and hitting with an item that is no weapon (§26a). Appended: the ordinal goes over the network.
+    BOX_CROSS(9), BOX_HOOK(10), BOX_UPPERCUT(12), BOX_CHARGE(40),
+    GAUNTLET_CROSS(11), GAUNTLET_HOOK(13), GAUNTLET_POMMEL(14), GAUNTLET_SHOULDER(18),
+    ITEM_SWAT(11), ITEM_BACKSWAT(11), ITEM_BONK(17);
 
     public final int ticks;
 
@@ -59,6 +64,16 @@ public enum PlayerAnim {
      */
     public int packMove(int windup, int active) {
         return ordinal() | Math.min(255, windup) << 12 | Math.min(255, active) << 20;
+    }
+
+    /** A punch of the bare-handed chain, drawn with both fists in first person. */
+    public boolean isBoxing() {
+        return this == WEAPON_FIST || this == BOX_CROSS || this == BOX_HOOK || this == BOX_UPPERCUT;
+    }
+
+    /** A strike with the worn gauntlet, shoulder or pommel while a weapon is in the main hand: no blade ribbon. */
+    public boolean isGauntletStrike() {
+        return this == GAUNTLET_CROSS || this == GAUNTLET_HOOK || this == GAUNTLET_POMMEL || this == GAUNTLET_SHOULDER;
     }
 
     public static PlayerAnim byId(int id) {

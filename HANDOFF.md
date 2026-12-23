@@ -8050,3 +8050,25 @@ Owner 2026-12-22, with a shot of a Bracken Doe: "why are our horns always go tow
 4. Sounds of our own for the den monsters.
 
 ---
+
+### Session Log — 2026-12-23 (Claude: boxing only for fists and gauntlets, gauntlet and weapon combos)
+
+**Context & Direction Check**
+- Owner: boxing only with fists and gauntlets, anything else held looks different; with gauntlets and a one-handed sword, a combination; and what about a two-handed sword? The owner left the two-handed answer open: the pommel strike and the shoulder ram are Claude's choice. Table in DESIGN §26a "hands".
+
+**Changes Made**
+- `WeaponClass.IMPROVISED` (appended) with `movesets/improvised.json`: ordinary items no longer resolve to `FIST`.
+- `MoveSet.gauntletChain` / `MoveDef.gauntlet` (JSON `gauntlet_chain`, `"gauntlet": true`), picked by `MoveSetLoader.setFor(player, class)` when `WeaponClassRules.gauntletsJoinIn` is true. Use `setFor`, not `serverSet`/`clientSet`, wherever a player's light combo matters.
+- `MoveRunner.strikeClass`: what a player is hitting with, the gauntlet during a gauntlet strike.
+- Eleven poses appended to `PlayerAnim`, sources in `tools/anim/weapon_poses.py`. First-person fists follow the attack's own beats, and jab and cross no longer show the cut end of the arm.
+- Bug fixed: `MoveRunner.isSameWeapon` compares only the item. Durability loss counted as a weapon swap, so in survival every hit aborted the move and restarted the combo.
+- `PROTOCOL_VERSION` 65: client and server need the same build.
+
+**Verification Executed**
+- Compiled in the cloud; dedicated server and real client. Fists, gauntlets, bread, shortsword, greatsword, katana, all with gauntlets worn, looked at in first and third person. The same weapons plus a spear hit an iron golem: health drops by a different amount on each step of the chain, so the combos advance. With a shield in the off hand the shortsword keeps its own combo.
+- **Not checked:** the other weapon types' chains in game, left-handed players, a second player watching, PvP, balance in real play.
+
+**Remaining Recommendations**
+1. Owner playtest. Since combos no longer restart on each hit, weapon fights keep their full recovery pauses in survival; check that they still feel right.
+
+---

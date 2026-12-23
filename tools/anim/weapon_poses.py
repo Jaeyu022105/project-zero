@@ -36,6 +36,7 @@ def A(aim, key):
 GUARD = (-0.95, -0.35, -0.15)      # one-handed off arm: up in front of the chest as a guard
 BACK = (0.55, 0.25, -0.35)         # off arm thrown back for balance on a big one-handed strike
 FENCE = (-2.35, -0.40, -0.55)      # rapier off hand raised behind the head
+CHIN = (-1.20, 0.40, 0.0)           # boxing: the other fist stays by the chin (elbow about 1.8)
 SHIELD = (-1.35, 0.55, 0.05)       # shield arm: forearm across the chest, shield face forward (mace and shield)
 
 POSES = {
@@ -530,6 +531,134 @@ POSES = {
         K(0.88, (-0.45, -0.40, 0.15), SHIELD, body=-0.30, lean=5, pitch=0.08, rleg=0.20, lleg=-0.25,
           fp=(-0.15, -0.20, 0, -20, -40, 20), j=(0.25, 0.90, 0.40)),
     ],
+    # ------------------------------------------------------------------ boxing (bare fists and worn gauntlets only)
+    # Main fist leads with the jab and the hook, the rear fist throws the cross and the uppercut; the first-person
+    # fists (PlayerAnimEvents.renderFist) follow the same order. Every punch starts in the back foot and the hips.
+    "JAB": [
+        K(0.12, (-1.10, -0.30, 0.0), CHIN, body=0.30, lean=-1, pitch=0.04, rleg=0.20, lleg=-0.25,
+          fp=(-0.08, 0.04, 0.08, -20, -30, 15), j=(1.95, 1.80, 0.35)),
+        K(0.38, (-1.62, 0.28, 0.0), CHIN, body=-0.35, lean=7, pitch=0.08, rleg=-0.45, lleg=0.35,
+          fp=(0.0, -0.08, -0.18, -55, 8, 0), j=(0.03, 1.85, 0.40)),
+        K(0.75, (-1.60, 0.24, 0.0), CHIN, body=-0.30, lean=6, pitch=0.06, rleg=-0.40, lleg=0.30,
+          fp=(0.0, -0.08, -0.18, -55, 8, 0), j=(0.08, 1.80, 0.35)),
+    ],
+    "CROSS": [
+        K(0.12, (-1.20, -0.40, 0.0), (-0.75, 0.10, -0.10), body=-0.45, lean=-3, pitch=0.02, rleg=-0.30, lleg=0.30,
+          j=(1.80, 2.00, 0.40)),
+        K(0.38, (-1.10, -0.45, 0.0), (-1.62, -0.62, 0.0), body=0.75, lean=11, pitch=0.12, rleg=-0.50, lleg=0.50,
+          j=(1.90, 0.02, 0.55)),
+        K(0.75, (-1.10, -0.45, 0.0), (-1.60, -0.56, 0.0), body=0.68, lean=9, pitch=0.10, rleg=-0.45, lleg=0.45,
+          j=(1.90, 0.08, 0.50)),
+    ],
+    "HOOK": [
+        K(0.15, (-1.10, 0.95, 0.10), CHIN, body=0.75, lean=0, pitch=0.08, rleg=0.30, lleg=-0.30,
+          j=(1.50, 1.80, 0.50)),
+        K(0.42, (-1.50, -0.80, 0.0), CHIN, body=-0.80, lean=7, pitch=0.10, rleg=-0.35, lleg=0.40,
+          j=(1.35, 1.90, 0.50)),
+        K(0.75, (-1.45, -0.95, 0.0), CHIN, body=-0.95, lean=6, pitch=0.10, rleg=-0.35, lleg=0.38,
+          j=(1.35, 1.90, 0.45)),
+    ],
+    "UPPERCUT": [
+        K(0.18, (-1.15, -0.40, 0.0), (0.10, 0.15, -0.10), body=-0.55, lean=10, pitch=0.25, rleg=-0.45, lleg=0.30,
+          j=(1.85, 1.60, 1.10)),
+        K(0.45, (-1.00, -0.45, 0.0), (-2.45, 0.15, 0.0), body=0.55, lean=-9, pitch=-0.18, rleg=-0.20, lleg=0.35,
+          j=(1.90, 0.90, 0.10)),
+        K(0.78, (-1.00, -0.45, 0.0), (-2.60, 0.15, 0.0), body=0.60, lean=-8, pitch=-0.16, rleg=-0.20, lleg=0.32,
+          j=(1.90, 0.95, 0.10)),
+    ],
+    # Holding the button: both fists drawn to the ribs, sinking into the stance.
+    "BOX_CHARGE": [
+        K(0.06, (0.35, 0.10, 0.20), (0.10, -0.10, -0.20), body=0.30, lean=4, pitch=0.15, rleg=0.45, lleg=-0.45,
+          fp=(0.05, -0.05, 0.25, 0, 0, 0), j=(1.85, 1.80, 0.70)),
+        K(0.20, (0.60, 0.15, 0.25), (0.35, -0.10, -0.25), body=0.45, lean=7, pitch=0.20, rleg=0.55, lleg=-0.50,
+          fp=(0.05, -0.08, 0.32, 0, 0, 0), j=(2.05, 2.00, 0.95)),
+        K(1.00, (0.60, 0.15, 0.25), (0.35, -0.10, -0.25), body=0.45, lean=7, pitch=0.20, rleg=0.55, lleg=-0.50,
+          fp=(0.05, -0.08, 0.32, 0, 0, 0), j=(2.05, 2.00, 0.95)),
+    ],
+
+    # ------------------------------------------------------------------ worn gauntlets with a weapon in hand
+    # One-handed weapon: the free gauntlet punches between cuts. The cut has just thrown the sword arm across or
+    # back, so the punch rides the hips coming round; the blade trails low on the other side.
+    "GAUNTLET_CROSS": [
+        K(0.10, (-0.50, -0.55, 0.10), (0.20, -0.15, -0.20), body=-0.60, lean=-3, pitch=0.02, rleg=-0.25, lleg=0.35,
+          fp=(0.02, -0.08, 0.05, -10, -15, 5), j=(0.60, 2.00, 0.40)),
+        K(0.28, (-0.35, -0.60, 0.10), (0.45, -0.15, -0.25), body=-0.75, lean=-5, pitch=0.0, rleg=-0.25, lleg=0.42,
+          fp=(0.02, -0.10, 0.08, -10, -20, 5), j=(0.60, 2.10, 0.50)),
+        K(0.38, (0.45, 0.30, 0.35), (-1.60, -0.68, 0.0), body=0.80, lean=14, pitch=0.12, rleg=0.60, lleg=-0.65,
+          fp=(0.18, -0.20, 0.20, -15, 25, -15), j=(0.35, 0.0, 0.65)),
+        K(0.58, (0.55, 0.35, 0.38), (-1.55, -0.70, 0.0), body=0.90, lean=14, pitch=0.12, rleg=0.60, lleg=-0.65,
+          fp=(0.20, -0.22, 0.22, -15, 28, -15), j=(0.35, 0.05, 0.65)),
+        K(0.88, (-0.20, 0.30, 0.25), GUARD, body=0.35, lean=4, pitch=0.05, rleg=0.20, lleg=-0.25,
+          fp=(0.08, -0.08, 0.08, -5, 12, -5), j=(0.50, 1.20, 0.30)),
+    ],
+    # The second punch: a wide hook that crosses the body and loads the next cut.
+    "GAUNTLET_HOOK": [
+        K(0.10, (-0.60, 0.10, 0.20), (-0.90, -0.85, -0.25), body=-0.70, lean=2, pitch=0.08, rleg=-0.30, lleg=0.35,
+          fp=(0.05, -0.05, 0.05, -5, 0, 0), j=(0.70, 1.50, 0.55)),
+        K(0.28, (-0.50, 0.10, 0.20), (-0.95, -1.05, -0.30), body=-0.90, lean=3, pitch=0.10, rleg=-0.32, lleg=0.42,
+          fp=(0.05, -0.08, 0.08, -5, 0, 0), j=(0.70, 1.50, 0.70)),
+        K(0.38, (0.10, 0.65, 0.45), (-1.50, 0.65, 0.0), body=0.85, lean=11, pitch=0.12, rleg=0.50, lleg=-0.50,
+          fp=(0.22, -0.15, 0.15, -10, 35, -15), j=(0.40, 1.25, 0.60)),
+        K(0.58, (0.10, 0.80, 0.50), (-1.45, 0.90, 0.0), body=1.10, lean=11, pitch=0.12, rleg=0.50, lleg=-0.52,
+          fp=(0.26, -0.16, 0.16, -10, 42, -15), j=(0.40, 1.35, 0.60)),
+        K(0.88, (-0.90, 0.60, 0.40), GUARD, body=0.45, lean=2, pitch=0.03, rleg=0.20, lleg=-0.20,
+          fp=(0.15, 0.0, 0.08, 5, 25, -15), j=(0.60, 1.10, 0.30)),
+    ],
+    # Two hands on a katana, spear or staff: they stay on the grip, so the armoured fists drive the pommel (or the
+    # butt of the haft) straight into the face. The wrist cocks back so the blade tips out of the way behind.
+    "GAUNTLET_POMMEL": [
+        K(0.10, (-1.00, -0.15, 0.10), (-1.0, 0.4, 0.0), body=0.50, lean=-5, pitch=-0.05, rleg=0.35, lleg=-0.25,
+          fp=(0.05, 0.12, 0.18, 35, 0, 0), j=(1.60, 1.5, 0.45), wrist=-0.50),
+        K(0.28, (-0.95, -0.15, 0.10), (-1.0, 0.4, 0.0), body=0.62, lean=-8, pitch=-0.08, rleg=0.42, lleg=-0.30,
+          fp=(0.05, 0.15, 0.25, 45, 0, 0), j=(1.80, 1.6, 0.60), wrist=-0.60),
+        K(0.38, (-1.45, -0.35, 0.0), (-1.4, 0.4, 0.0), body=-0.35, lean=17, pitch=0.18, rleg=-0.75, lleg=0.65,
+          fp=(-0.12, 0.10, -0.35, 60, 0, 0), j=(0.25, 0.5, 0.75), wrist=-0.95),
+        K(0.58, (-1.42, -0.35, 0.0), (-1.4, 0.4, 0.0), body=-0.32, lean=15, pitch=0.16, rleg=-0.70, lleg=0.62,
+          fp=(-0.12, 0.10, -0.32, 58, 0, 0), j=(0.30, 0.5, 0.72), wrist=-0.95),
+        K(0.88, (-1.10, -0.10, 0.10), (-1.1, 0.4, 0.0), body=0.15, lean=3, pitch=0.04, rleg=-0.20, lleg=0.20,
+          fp=(0.0, 0.05, -0.05, 20, 0, 0), j=(0.90, 1.0, 0.35), wrist=-0.20),
+    ],
+    # A blade too heavy to stop: it drags behind while the wielder rams in shoulder first, the free gauntlet
+    # folded across the chest as a shield. The turn winds the hips up for the next swing.
+    "GAUNTLET_SHOULDER": [
+        K(0.10, (0.30, 0.30, 0.25), (-1.00, 0.35, 0.0), body=0.30, lean=2, pitch=0.12, rleg=0.45, lleg=-0.35,
+          fp=(0.15, -0.20, 0.10, -20, 20, -10), j=(0.20, 1.70, 0.80)),
+        K(0.28, (0.45, 0.35, 0.30), (-1.05, 0.40, 0.0), body=0.45, lean=0, pitch=0.18, rleg=0.55, lleg=-0.40,
+          fp=(0.18, -0.25, 0.15, -25, 25, -10), j=(0.20, 1.90, 1.10)),
+        K(0.38, (0.75, 0.30, 0.35), (-1.25, 0.70, 0.0), body=1.15, lean=24, pitch=0.15, rleg=0.90, lleg=-0.85,
+          fp=(0.25, -0.35, 0.25, -30, 35, -15), j=(0.10, 1.95, 0.75)),
+        K(0.60, (0.75, 0.30, 0.35), (-1.20, 0.70, 0.0), body=1.20, lean=21, pitch=0.14, rleg=0.80, lleg=-0.80,
+          fp=(0.25, -0.35, 0.25, -30, 35, -15), j=(0.10, 1.95, 0.80)),
+        K(0.88, (0.40, 0.40, 0.35), (-0.80, 0.30, 0.0), body=0.70, lean=6, pitch=0.08, rleg=0.35, lleg=-0.35,
+          fp=(0.15, -0.20, 0.10, -15, 25, -10), j=(0.15, 1.20, 0.45)),
+    ],
+
+    # ------------------------------------------------------------------ anything that isn't a weapon (food, ingots, paper)
+    # You hit with the thing you hold: a slap out, a slap back, and an overarm bonk. No boxing guard, no blade form.
+    "ITEM_SWAT": [
+        K(0.14, (-1.45, 0.95, 0.40), (-0.35, 0.0, -0.20), body=0.50, lean=-3, pitch=-0.04, rleg=0.25, lleg=-0.20,
+          fp=(0.22, 0.10, 0.05, 10, 40, -20), j=(1.20, 0.60, 0.20)),
+        K(0.40, (-1.25, -0.70, 0.10), (0.35, 0.10, -0.30), body=-0.50, lean=8, pitch=0.10, rleg=-0.40, lleg=0.35,
+          fp=(-0.25, -0.05, -0.15, -20, -45, 20), j=(0.25, 0.50, 0.35)),
+        K(0.72, (-1.10, -0.85, 0.10), (0.35, 0.10, -0.30), body=-0.58, lean=6, pitch=0.08, rleg=-0.35, lleg=0.30,
+          fp=(-0.28, -0.08, -0.12, -20, -50, 20), j=(0.30, 0.50, 0.30)),
+    ],
+    "ITEM_BACKSWAT": [
+        K(0.14, (-1.20, -0.95, 0.10), (0.15, 0.10, -0.25), body=-0.55, lean=3, pitch=0.06, rleg=-0.25, lleg=0.25,
+          fp=(-0.25, 0.0, 0.0, 0, -45, 20), j=(1.10, 0.50, 0.30)),
+        K(0.40, (-1.45, 0.75, 0.35), (-0.20, 0.0, -0.45), body=0.55, lean=6, pitch=0.05, rleg=0.35, lleg=-0.40,
+          fp=(0.22, 0.05, -0.12, 0, 45, -25), j=(0.20, 0.50, 0.35)),
+        K(0.72, (-1.40, 0.90, 0.40), (-0.20, 0.0, -0.45), body=0.62, lean=4, pitch=0.04, rleg=0.30, lleg=-0.35,
+          fp=(0.25, 0.05, -0.10, 0, 50, -25), j=(0.25, 0.50, 0.30)),
+    ],
+    "ITEM_BONK": [
+        K(0.16, (-2.85, 0.15, 0.25), (-0.60, 0.10, -0.30), body=0.35, lean=-8, pitch=-0.15, rleg=0.35, lleg=-0.25,
+          fp=(0.08, 0.35, 0.12, 45, 5, -10), j=(1.30, 0.70, 0.25)),
+        K(0.42, (-0.75, -0.25, 0.05), (0.45, 0.15, -0.30), body=-0.40, lean=16, pitch=0.28, rleg=-0.55, lleg=0.50,
+          fp=(-0.05, -0.20, -0.20, -60, -5, 5), j=(0.10, 0.40, 0.65)),
+        K(0.74, (-0.65, -0.25, 0.05), (0.40, 0.15, -0.30), body=-0.36, lean=13, pitch=0.24, rleg=-0.50, lleg=0.45,
+          fp=(-0.05, -0.22, -0.18, -58, -5, 5), j=(0.12, 0.40, 0.60)),
+    ],
 }
 
 # Blade directions (right, up, forward) the main arm is solved to, per key; None keeps the authored arm.
@@ -568,7 +697,7 @@ for _n, _aims in AIMS.items():
 
 # Two-handed moves: the off hand is solved onto the grip (katana: close behind the main hand; spear: far
 # down the haft).
-TWO_HANDED = {"KATANA_KESA", "KATANA_RISE", "KATANA_OVERHEAD",
+TWO_HANDED = {"KATANA_KESA", "KATANA_RISE", "KATANA_OVERHEAD", "GAUNTLET_POMMEL",
               "SPEAR_THRUST", "SPEAR_OVERHEAD", "SPEAR_DRIVE", "SPEAR_SKEWER"}
 GRIP = {}   # the solver tries several places on the grip / haft and keeps the closest
 
@@ -583,7 +712,8 @@ MOTION = {
     "MACE_LEAP_SLAM": dict(hop=(0.28, 0.56, 0.85)),
     "MACE_PIVOT_SWEEP": dict(spin=(0.30, 0.62, 360.0)),
 }
-BLADES = {"SWORD": 20, "BLADE": 15, "KATANA": 22, "RAPIER": 24, "SPEAR": 30, "DAGGER": 8, "MACE": 14}
+BLADES = {"SWORD": 20, "BLADE": 15, "KATANA": 22, "RAPIER": 24, "SPEAR": 30, "DAGGER": 8, "MACE": 14,
+          "JAB": 0, "CROSS": 0, "HOOK": 0, "UPPERCUT": 0, "BOX": 0, "GAUNTLET": 18, "ITEM": 4}
 
 
 def solve_aims(root):

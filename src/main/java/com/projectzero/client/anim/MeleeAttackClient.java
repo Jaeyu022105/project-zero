@@ -16,6 +16,7 @@ import com.projectzero.combat.WeaponFeelRules;
 import com.projectzero.combat.hit.HitShapes;
 import com.projectzero.combat.moves.MoveDef;
 import com.projectzero.combat.moves.MoveInput;
+import com.projectzero.combat.moves.MoveRunner;
 import com.projectzero.combat.moves.MoveSet;
 import com.projectzero.combat.moves.MoveSetLoader;
 import com.projectzero.combat.stamina.StaminaRules;
@@ -73,6 +74,7 @@ public final class MeleeAttackClient {
     private static int holdTicks;
     private static boolean playedChargeCue;
     private static boolean chargePoseStarted;
+    private static PlayerAnim chargePose = PlayerAnim.HEAVY_CHARGE;
 
     // Predicted active move state.
     private static @Nullable MoveDef activeMove;
@@ -235,10 +237,13 @@ public final class MeleeAttackClient {
             } else {
                 holdTicks++;
                 if (holdTicks == HEAVY_HOLD_TICKS && activeMove == null) {
-                    // The blade goes back over the shoulder and down the back (PlayerPoses.HEAVY_CHARGE).
+                    // The blade goes back over the shoulder and down the back (PlayerPoses.HEAVY_CHARGE);
+                    // bare fists and gauntlets are drawn to the ribs instead.
                     chargePoseStarted = true;
+                    chargePose = wc == WeaponClass.FIST || wc == WeaponClass.GAUNTLET
+                            ? PlayerAnim.BOX_CHARGE : PlayerAnim.HEAVY_CHARGE;
                     ClientSkillVisuals.add(player.getId(), ClientSkillVisuals.Kind.ANIM.ordinal(),
-                            PlayerAnim.HEAVY_CHARGE.ordinal(), 60);
+                            chargePose.ordinal(), 60);
                 }
                 if (holdTicks == CHARGED_HOLD_TICKS && !playedChargeCue) {
                     playedChargeCue = true;
@@ -257,7 +262,7 @@ public final class MeleeAttackClient {
         // 2. Active move progression, soft lock-on body turn, and input buffering.
         if (activeMove != null) {
             if (selectedSlot != player.getInventory().selected
-                    || !ItemStack.isSameItemSameComponents(activeWeapon, player.getMainHandItem())
+                    || !MoveRunner.isSameWeapon(activeWeapon, player.getMainHandItem())
                     || !player.isAlive() || player.isPassenger()) {
                 ModNetwork.sendToServer(new MeleeAttackPacket(true, 0, activeSwingId, player.getYRot(), 0.0F));
                 ClientSkillVisuals.remove(player.getId(), ClientSkillVisuals.Kind.ANIM);
@@ -353,7 +358,7 @@ public final class MeleeAttackClient {
             lastMove = null;
             comboStep = 0;
         }
-        MoveSet set = MoveSetLoader.clientSet(wc);
+        MoveSet set = MoveSetLoader.setFor(player, wc);
         MoveDef prev = activeMove != null ? activeMove : lastMove;
         boolean afterRoll = false;
         MoveDef move;
@@ -383,7 +388,7 @@ public final class MeleeAttackClient {
         plungePending = (input == MoveInput.PLUNGE || move.plunge()) && !player.onGround();
         bufferedInput = null;
 
-        double reach = WeaponClassRules.effectiveReach(player, wc);
+        double reach = WeaponClassRules.effectiveReach(player, move.gauntlet() ? WeaponClass.GAUNTLET : wc);
         softLockTarget = HitShapes.findSoftLockTarget(player, reach, player.getYRot());
         softLockAppliedDeg = 0.0F;
 
@@ -408,7 +413,7 @@ public final class MeleeAttackClient {
         if (chargePoseStarted) {
             chargePoseStarted = false;
             ClientSkillVisuals.Visual cur = ClientSkillVisuals.find(player.getId(), ClientSkillVisuals.Kind.ANIM);
-            if (cur != null && PlayerAnim.byId(cur.rgb) == PlayerAnim.HEAVY_CHARGE) {
+            if (cur != null && PlayerAnim.byId(cur.rgb) == chargePose) {
                 ClientSkillVisuals.remove(player.getId(), ClientSkillVisuals.Kind.ANIM);
             }
         }
@@ -467,7 +472,13 @@ public final class MeleeAttackClient {
         return (ord >= PlayerAnim.WEAPON_FIST.ordinal() && ord <= PlayerAnim.WEAPON_HEAVY.ordinal())
                 || anim == PlayerAnim.RUN_SLASH
                 || anim == PlayerAnim.RIPOSTE
-                || (ord >= PlayerAnim.HEAVY_SLASH_1.ordinal() && ord <= PlayerAnim.DAGGER_POUNCE.ordinal());
+                || (ord >= PlayerAnim.HEAVY_SLASH_1.ordinal() && ord <= PlayerAnim.DAGGER_POUNCE.ordinal())
+                || (ord >= PlayerAnim.BOX_CROSS.ordinal() && ord <= PlayerAnim.ITEM_BONK.ordinal());
+    }
+
+    /** An attack that swings the held weapon itself, so its edge leaves a ribbon (gauntlet strikes don't). */
+    public static boolean swingsWeapon(ClientSkillVisuals.Visual visual) {
+        return isWeaponAnimation(visual) && !PlayerAnim.byId(visual.rgb).isGauntletStrike();
     }
 
     private static void clearMove() {
@@ -490,7 +501,7 @@ public final class MeleeAttackClient {
         WeaponClass from = WeaponClassRules.classifyByItemType(observedWeapon);
         WeaponClass to = WeaponClassRules.forPlayer(player);
         observedWeapon = held.copy();
-        if (to != null && to != WeaponClass.FIST && to != from) {
+        if (to != null && to != WeaponClass.FIST && to != WeaponClass.IMPROVISED && to != from) {
             drawUntilTick = player.tickCount + WeaponClassRules.drawTicks(to);
         }
     }

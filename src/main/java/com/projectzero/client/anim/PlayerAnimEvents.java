@@ -234,7 +234,21 @@ public final class PlayerAnimEvents {
             pose.popPose();
             return;
         }
-        if (mainHand && weaponAnimation && stack.isEmpty()) {
+        // The free gauntlet striking beside a held weapon: the off fist comes up from out of view.
+        if (!mainHand && stack.isEmpty() && !player.getMainHandItem().isEmpty() && !player.isInvisible()
+                && activeAnim != null && activeAnim.isGauntletStrike() && activeAnim != PlayerAnim.GAUNTLET_POMMEL) {
+            event.setCanceled(true);
+            PoseTiming.Frame hand = PoseTiming.frame(v, partial);
+            int strike = activeAnim == PlayerAnim.GAUNTLET_CROSS ? 1 : activeAnim == PlayerAnim.GAUNTLET_HOOK ? 2 : FOREARM_RAM;
+            drawFist(pose, event.getMultiBufferSource(), event.getPackedLight(), player, arm,
+                    strikePose(FIST_AWAY, strike, activeAnim, hand));
+            return;
+        }
+        // Bare-handed strikes that aren't part of the boxing chain. Two-handed ones bring both arms in.
+        boolean boxing = activeAnim != null && activeAnim.isBoxing();
+        boolean bareStrike = stack.isEmpty() && player.getMainHandItem().isEmpty() && !boxing && !player.isInvisible()
+                && (weaponAnimation || activeAnim == PlayerAnim.PUNCH || BOTH_ARMS.contains(activeAnim));
+        if (bareStrike && (mainHand || BOTH_ARMS.contains(activeAnim))) {
             event.setCanceled(true);
             PoseTiming.Frame hand = PoseTiming.frame(v, partial);
             float w = hand.arms;
@@ -250,8 +264,8 @@ public final class PlayerAnimEvents {
         }
         // Bare hands box: both fists come up into a guard and throw jab, cross, hook, uppercut.
         if (stack.isEmpty() && player.getMainHandItem().isEmpty() && !player.isUsingItem() && !player.isInvisible()
-                && !interacting && !weaponAnimation
-                && (mainHand || MoveState.of(player).boxing(partial) > 0.01F || player.getAttackAnim(partial) > 0F)) {
+                && !interacting && (boxing || !bareStrike)
+                && (mainHand || boxing || MoveState.of(player).boxing(partial) > 0.01F || player.getAttackAnim(partial) > 0F)) {
             event.setCanceled(true);
             float dip = mainHand ? event.getEquipProgress() : 0F;
             renderFist(pose, event.getMultiBufferSource(), event.getPackedLight(), player, arm, mainHand, partial, dip);
@@ -308,7 +322,7 @@ public final class PlayerAnimEvents {
         mc.getEntityRenderDispatcher().getItemInHandRenderer().renderItem(player, stack,
                 i > 0 ? ItemDisplayContext.FIRST_PERSON_RIGHT_HAND : ItemDisplayContext.FIRST_PERSON_LEFT_HAND,
                 i < 0, pose, event.getMultiBufferSource(), event.getPackedLight());
-        boolean slashing = keys != null && (v == null || MeleeAttackClient.isWeaponAnimation(v));
+        boolean slashing = keys != null && (v == null || MeleeAttackClient.swingsWeapon(v));
         if (WhipRope.isWhip(stack)) WhipRope.recordHand(pose, player, stack, i < 0, slashing ? t : -1F, partial);
         else if (slashing && AnimatedPlayerModel.isBlade(stack)) BladeTrail.recordHand(pose, player, stack, i < 0);
         pose.popPose();
@@ -346,14 +360,29 @@ public final class PlayerAnimEvents {
      */
     private static void renderFist(PoseStack pose, net.minecraft.client.renderer.MultiBufferSource buffers, int light,
                                    LocalPlayer player, HumanoidArm arm, boolean main, float pt, float dip) {
-        if (!(Minecraft.getInstance().getEntityRenderDispatcher().getRenderer(player) instanceof PlayerRenderer renderer)) return;
         MoveState st = MoveState.of(player);
-        float f = arm == HumanoidArm.RIGHT ? 1F : -1F;
         float g = st.boxing(pt);
-        float swing = player.getAttackAnim(pt);
-        int punch = st.combo % PlayerPoses.FIST_COMBO.length;
-        float[] q = fistPose(main, g, swing, punch);
+        ClientSkillVisuals.Visual v = ClientSkillVisuals.find(player.getId(), ClientSkillVisuals.Kind.ANIM);
+        PlayerAnim anim = v == null ? null : PlayerAnim.byId(v.rgb);
+        float[] q;
+        if (anim != null && anim.isBoxing()) {
+            PoseTiming.Frame hand = PoseTiming.frame(v, pt);
+            int punch = switch (anim) { case BOX_CROSS -> 1; case BOX_HOOK -> 2; case BOX_UPPERCUT -> 3; default -> 0; };
+            float[] guard = lerp6(FIST_REST, main ? LEAD_GUARD : REAR_GUARD, Math.max(g, hand.arms));
+            q = (punch % 2 == 0) == main ? strikePose(guard, punch, anim, hand)
+                    : lerp6(guard, main ? LEAD_TUCK : REAR_TUCK, hand.arms);
+        } else {
+            q = fistPose(main, g, player.getAttackAnim(pt), st.combo % PlayerPoses.FIST_COMBO.length);
+        }
         q[1] -= dip * 0.6F * (1F - g);
+        drawFist(pose, buffers, light, player, arm, q);
+    }
+
+    /** One arm with its fist at {@code q} (see FIST_REST for the layout). */
+    private static void drawFist(PoseStack pose, net.minecraft.client.renderer.MultiBufferSource buffers, int light,
+                                 LocalPlayer player, HumanoidArm arm, float[] q) {
+        if (!(Minecraft.getInstance().getEntityRenderDispatcher().getRenderer(player) instanceof PlayerRenderer renderer)) return;
+        float f = arm == HumanoidArm.RIGHT ? 1F : -1F;
         pose.pushPose();
         // Put the fist itself at q, then aim the forearm back toward the elbow: the arm's long axis
         // starts pointing up, tips forward by the pitch and turns in by the yaw; roll twists the fist.
@@ -383,12 +412,34 @@ public final class PlayerAnimEvents {
     /** Load-up before each punch (null: straight from the guard) and where it lands. Jab, cross, hook, uppercut. */
     private static final float[][] FIST_WIND = {null, null,
             {0.46F, -0.14F, -0.78F, -10F, 78F, -20F},        // hook: elbow swings out wide
-            {0.20F, -0.42F, -0.66F, 18F, 30F, 0F}};          // uppercut: dip low
+            {0.20F, -0.42F, -0.66F, 18F, 30F, 0F},           // uppercut: dip low
+            {0.36F, -0.40F, -0.56F, 25F, 45F, -20F}};        // forearm ram: tucked against the chest
     private static final float[][] FIST_HIT = {
-            {0.07F, -0.11F, -1.25F, 6F, 84F, -25F},          // jab: dead straight at the crosshair, fist turns over
-            {0.05F, -0.11F, -1.25F, 8F, 84F, 25F},           // cross: rear hand across the middle
+            {0.07F, -0.11F, -0.98F, 6F, 73F, -25F},          // jab: at the crosshair, fist turns over, shoulder end out of view
+            {0.05F, -0.10F, -1.00F, 8F, 74F, 25F},           // cross: rear hand across the middle
             {0.03F, -0.10F, -0.78F, 62F, 86F, -70F},         // hook: forearm flat, sweeping across
-            {0.06F, -0.12F, -0.86F, 12F, 28F, 20F}};         // uppercut: rises upright under the chin line
+            {0.06F, 0.02F, -0.86F, 12F, 28F, 20F},           // uppercut: rises upright under the chin line
+            {0.02F, -0.24F, -0.74F, 66F, 84F, -60F}};        // forearm ram: the whole forearm across the view
+    private static final int FOREARM_RAM = 4;
+    /** Below the screen: where the off hand waits while the other holds a weapon. */
+    private static final float[] FIST_AWAY = {0.50F, -0.95F, -0.62F, -6F, 42F, 0F};
+    /** Bare-handed moves thrown with both arms at once. */
+    private static final java.util.Set<PlayerAnim> BOTH_ARMS = java.util.EnumSet.of(PlayerAnim.PUSH, PlayerAnim.SLAM,
+            PlayerAnim.JUMP_ATTACK, PlayerAnim.PLUNGE_ATTACK, PlayerAnim.BOX_CHARGE);
+
+    /**
+     * The striking fist on the attack's own beats ({@link PoseTiming}): {@code from} its resting place, loaded
+     * through the wind-up, driven into the hit as the third-person arm lands, held, then eased back.
+     */
+    private static float[] strikePose(float[] from, int punch, PlayerAnim anim, PoseTiming.Frame hand) {
+        PlayerPoses.Key[] keys = PlayerPoses.keys(anim);
+        int load = keys.length > 3 ? 1 : 0;
+        float t0 = keys[load].t(), t1 = keys[load + 1].t();
+        float k = Mth.clamp((hand.poseTime - t0) / (t1 - t0), 0F, 1F);
+        float[] q = lerp6(FIST_WIND[punch] == null ? from : FIST_WIND[punch], FIST_HIT[punch], k);
+        if (punch == 2) q[2] -= 0.16F * Mth.sin(k * Mth.PI);   // the hook travels on an arc
+        return lerp6(from, q, hand.arms);
+    }
 
     /**
      * Where one fist is this frame. A punch snaps out (wind 0-12%, drive 12-32% easing out), holds
