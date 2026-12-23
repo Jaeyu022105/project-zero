@@ -1,6 +1,5 @@
 package com.projectzero.transport;
 
-import com.mojang.datafixers.util.Pair;
 import com.projectzero.ProjectZero;
 import com.projectzero.worldgen.civ.CivilizationStructure;
 import com.projectzero.worldgen.civ.CivilizationTier;
@@ -8,29 +7,24 @@ import com.projectzero.worldgen.civ.CivilizationTierRegistry;
 import com.projectzero.worldgen.civ.SettlementPlan;
 import com.projectzero.worldgen.civ.SettlementPlanner;
 import com.projectzero.worldgen.civ.building.BuildingType;
+import com.projectzero.worldgen.rail.RailNetwork;
 import com.projectzero.worldgen.town.TownRules;
 import com.projectzero.worldgen.town.TownSavedData;
 import com.projectzero.worldgen.continent.Continent;
 import com.projectzero.worldgen.town.FrontierTownStructure;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Holder;
-import net.minecraft.core.HolderSet;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.chunk.ChunkGenerator;
-import net.minecraft.world.level.levelgen.RandomState;
-import net.minecraft.world.level.levelgen.structure.Structure;
-import net.minecraft.world.level.levelgen.structure.StructureSet;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.Optional;
 
 /**
  * Resolves the rail line one tier up (T1→T2→T3→T4) and one tier down (T4→T3→T2→T1) lazily and
  * caches the result per town in {@link TrainSavedData} (DESIGN-DOCUMENT.md §16f).
  *
- * <p>Never runs during worldgen and never runs every tick. Uses {@code findNearestMapStructure} plus
- * {@link CivilizationStructure#evaluateSite} (or {@link SettlementPlanner#plan} for Tier 1) to find
+ * <p>Never runs during worldgen and never runs every tick. Uses the towns' own site checks
+ * ({@link CivilizationStructure#evaluateSite}, or {@link RailNetwork#nearestTown} for Tier 1) to find
  * the destination station's exact lot geometry before the destination chunks are ever generated.
  */
 public final class TrainNetwork {
@@ -38,6 +32,8 @@ public final class TrainNetwork {
 
     /** A line shorter than this would run back to the same town. */
     private static final int MIN_LINE_LENGTH = 400;
+    /** How many Tier 1 towns to look at, nearest first, for one with a halt. */
+    private static final int TIER1_TRIES = 6;
     private static final java.util.Set<String> RETRIED = new java.util.HashSet<>();
 
     /** Registers a finalized town's train halt / station geometry (or records hasStation=false if skipped). */
@@ -198,43 +194,39 @@ public final class TrainNetwork {
             }
         }
 
-        // 2. Also check the continent's nearest worldgen Tier 1 town via findNearestMapStructure
+        // 2. Also check the continent's nearest worldgen Tier 1 town, from the site checks the rail lines use. The
+        // game's own findNearestMapStructure loads a chunk per candidate, and those loads ran on the server thread:
+        // it froze a new world for about 10 s right after the player joined (2026-12-24).
         Continent continent = Continent.orFirst(level);
-        Optional<Holder<Structure>> holderOpt = level.getChunkSource().getGeneratorState().possibleStructureSets().stream()
-                .flatMap(set -> set.value().structures().stream())
-                .map(StructureSet.StructureSelectionEntry::structure)
-                .filter(s -> s.value() instanceof FrontierTownStructure).findFirst();
-        if (holderOpt.isPresent()) {
-            ChunkGenerator generator = level.getChunkSource().getGenerator();
-            Pair<BlockPos, Holder<Structure>> found = generator.findNearestMapStructure(
-                    level, HolderSet.direct(holderOpt.get()), origin, TrainRules.LINE_SEARCH_RADIUS_CHUNKS, false);
-            if (found != null) {
-                ChunkPos cp = new ChunkPos(found.getFirst());
-                double approxDist = Math.hypot(cp.getMiddleBlockX() - origin.getX(), cp.getMiddleBlockZ() - origin.getZ());
-                if (approxDist < bestDist) {
-                    RandomState rs = level.getChunkSource().randomState();
-                    SettlementPlanner.TerrainSampler sampler = SettlementPlanner.fromGenerator(generator, level, rs);
-                    CivilizationTier tier1 = CivilizationTierRegistry.tier(continent, 1);
-                    long townSeed = continent.townSeed(level.getSeed()) ^ ((long) cp.x * 341873128712L) ^ ((long) cp.z * 132897987541L);
-                    SettlementPlan plan = SettlementPlanner.plan(sampler, cp.getMiddleBlockX(), cp.getMiddleBlockZ(), townSeed, tier1);
-                    SettlementPlan.BuildingLot haltLot = findTrainLot(plan);
-                    if (haltLot != null) {
-                        TrainStationLayout.LotGeom geom = TrainStationLayout.LotGeom.fromLot(haltLot);
-                        double d = Math.hypot(geom.centerX() - origin.getX(), geom.centerZ() - origin.getZ());
-                        if (d >= MIN_LINE_LENGTH && d < bestDist) {
-                            String name = TownRules.TOWN_NAMES.get(
-                                    Math.floorMod((int) (townSeed ^ (townSeed >>> 19)), TownRules.TOWN_NAMES.size()));
-                            String id = "worldgen_t1_" + cp.x + "_" + cp.z;
-                            TownSavedData.TownRecord existing = findTownNear(towns, plan.squareCenter, 96);
-                            if (existing != null) {
-                                name = existing.name();
-                                id = existing.id();
-                            }
-                            best = new TrainSavedData.TrainLink(id, name, 1, plan.squareCenter, geom, (int) Math.round(d));
-                        }
-                    }
+        ChunkGenerator generator = level.getChunkSource().getGenerator();
+        SettlementPlanner.TerrainSampler sampler = SettlementPlanner.fromGenerator(generator, level, level.getChunkSource().randomState());
+        CivilizationTier tier1 = CivilizationTierRegistry.tier(continent, 1);
+        double from = MIN_LINE_LENGTH;
+        for (int tries = 0; tries < TIER1_TRIES; tries++) {
+            int reach = (int) Math.min(bestDist, TrainRules.LINE_SEARCH_RADIUS_CHUNKS * 16.0);
+            RailNetwork.Town site = RailNetwork.nearestTown(level, 1, origin.getX(), origin.getZ(), from, reach);
+            if (site == null) break;
+            from = Math.hypot(site.x() - origin.getX(), site.z() - origin.getZ()) + 1;   // the next one out, if this has no halt
+            ChunkPos cp = new ChunkPos(site.x() >> 4, site.z() >> 4);
+            long townSeed = continent.townSeed(level.getSeed()) ^ ((long) cp.x * 341873128712L) ^ ((long) cp.z * 132897987541L);
+            SettlementPlan plan = SettlementPlanner.plan(sampler, cp.getMiddleBlockX(), cp.getMiddleBlockZ(), townSeed, tier1);
+            SettlementPlan.BuildingLot haltLot = plan.lots.size() < FrontierTownStructure.MIN_LOTS ? null : findTrainLot(plan);
+            if (haltLot == null) continue;
+            TrainStationLayout.LotGeom geom = TrainStationLayout.LotGeom.fromLot(haltLot);
+            double d = Math.hypot(geom.centerX() - origin.getX(), geom.centerZ() - origin.getZ());
+            if (d < MIN_LINE_LENGTH) continue;
+            if (d < bestDist) {
+                String name = TownRules.TOWN_NAMES.get(
+                        Math.floorMod((int) (townSeed ^ (townSeed >>> 19)), TownRules.TOWN_NAMES.size()));
+                String id = "worldgen_t1_" + cp.x + "_" + cp.z;
+                TownSavedData.TownRecord existing = findTownNear(towns, plan.squareCenter, 96);
+                if (existing != null) {
+                    name = existing.name();
+                    id = existing.id();
                 }
+                best = new TrainSavedData.TrainLink(id, name, 1, plan.squareCenter, geom, (int) Math.round(d));
             }
+            break;
         }
         return best;
     }
