@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "PTP"
+  ],
+  "key": {
+    "P": {
+      "item": "minecraft:paper"
+    },
+    "T": {
+      "item": "projectzero:reaper_tassel"
+    }
+  },
+  "result": {
+    "id": "projectzero:name_slip",
+    "count": 6
+  }
+}

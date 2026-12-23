@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "CCC",
+    "CKC",
+    "CCC"
+  ],
+  "key": {
+    "C": {
+      "item": "minecraft:gray_concrete"
+    },
+    "K": {
+      "item": "projectzero:torn_ticket"
+    }
+  },
+  "result": {
+    "id": "projectzero:platform_concrete",
+    "count": 8
+  }
+}

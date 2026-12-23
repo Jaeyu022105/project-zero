@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "OOO",
+    "OTO",
+    "OOO"
+  ],
+  "key": {
+    "O": {
+      "item": "minecraft:polished_blackstone"
+    },
+    "T": {
+      "item": "projectzero:star_thread"
+    }
+  },
+  "result": {
+    "id": "projectzero:night_stone",
+    "count": 8
+  }
+}

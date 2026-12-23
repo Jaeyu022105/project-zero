@@ -7,7 +7,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Numbers and the roll behind the den gates (DESIGN-DOCUMENT §9d and §9e): how often a gate is one people's lair. */
+/** Numbers and the roll behind the den gates (DESIGN-DOCUMENT §9d to §9f): how often a gate is one people's lair. */
 public final class DenRules {
     private DenRules() {}
 
@@ -122,6 +122,46 @@ public final class DenRules {
     public static final double GHORRUM_HEALTH = 260, GHORRUM_ATTACK = 11, GHORRUM_ARMOR = 8;
     /** Ghorrum's heartbeat runs outwards along the floor at this speed, this far; jump over it. */
     public static final double BEAT_SPEED = 0.65, BEAT_RANGE = 24;
+
+    // ---- Lost Line
+    /** From the step on a rail to the train, and how fast it runs, in blocks per tick. */
+    public static final int TRAIN_WARNING_TICKS = 32, TRAIN_MAX_RUN = 48;
+    public static final double TRAIN_SPEED = 1.5, TRAIN_HALF_WIDTH = 1.25, TRAIN_HALF_LENGTH = 3.6;
+    public static final float TRAIN_PLAYER_RATIO = 0.2F, TRAIN_MOB_RATIO = 0.4F, TRAIN_MIN_DAMAGE = 5, TRAIN_DAMAGE_PER_RANK = 1.5F;
+    /** Signals this close to the rail that was stepped on turn red. */
+    public static final int SIGNAL_RANGE = 14;
+    public static final double STRAPLING_HEALTH = 18, STRAPLING_ATTACK = 5, STRAPLING_SPEED = 0.26;
+    public static final double CABLEGNAW_HEALTH = 22, CABLEGNAW_ATTACK = 6, CABLEGNAW_SPEED = 0.35;
+    public static final double HALVORN_HEALTH = 160, HALVORN_ATTACK = 9, HALVORN_SPEED = 0.24, HALVORN_ARMOR = 4;
+
+    // ---- Cold Foundry
+    public static final int VENT_DELAY = 14, VENT_PAUSE = 50;
+    public static final float VENT_PLAYER_RATIO = 0.1F, VENT_MOB_RATIO = 0.2F;
+    public static final double VENT_LIFT = 1.05;
+    public static final int TEMPER_TICKS = 1200, TEMPER_LEVEL = 0;
+    public static final double TEMPER_NOISE_RANGE = 20;
+    public static final double SLAGLING_HEALTH = 18, SLAGLING_ATTACK = 5, SLAGLING_SPEED = 0.32, SLAG_BURST_RANGE = 2.0;
+    public static final double SPOILHEAP_HEALTH = 64, SPOILHEAP_ATTACK = 8, SPOILHEAP_SPEED = 0.22, SPOILHEAP_ARMOR = 10;
+    public static final double BRONDT_HEALTH = 200, BRONDT_ATTACK = 11, BRONDT_SPEED = 0.22, BRONDT_ARMOR = 8;
+    /** What gets through to Brondt while he glows, how close to water he may not come, and what the water does to him. */
+    public static final float HOT_DAMAGE_TAKEN = 0.6F;
+    public static final double QUENCH_RANGE = 3.0;
+    public static final int QUENCH_STAGGER_TICKS = 60, QUENCH_COLD_TICKS = 260;
+
+    // ---- Ledger Court
+    /** At the last of this many calls the sentence falls; calls are forgotten after a while. */
+    public static final int NAME_CALLS = 3, NAME_MEMORY_TICKS = 600;
+    public static final float NAME_JUDGED_RATIO = 0.4F, NAME_PET_RATIO = 0.15F;
+    public static final int BELL_RANGE = 12, BELL_PAUSE = 240, BELL_STAGGER_TICKS = 50;
+    public static final double NAMEBEARER_HEALTH = 32, NAMEBEARER_ATTACK = 7, NAMEBEARER_SPEED = 0.25;
+    public static final double CUDGELKIN_HEALTH = 52, CUDGELKIN_ATTACK = 8, CUDGELKIN_SPEED = 0.27, CUDGELKIN_ARMOR = 4;
+    public static final double HAESOL_HEALTH = 210, HAESOL_ATTACK = 10, HAESOL_SPEED = 0.23, HAESOL_ARMOR = 6;
+
+    // ---- Watching Stage
+    public static final int FAVOR_TICKS = 400, FAVOR_PAUSE = 900;
+    public static final double STARHUSK_HEALTH = 50, STARHUSK_ATTACK = 8, STARHUSK_SPEED = 0.27, STARHUSK_ARMOR = 8;
+    public static final double VOIDHOUND_HEALTH = 34, VOIDHOUND_ATTACK = 8, VOIDHOUND_SPEED = 0.37;
+    public static final double AURELITH_HEALTH = 250, AURELITH_ATTACK = 11, AURELITH_SPEED = 0.27, AURELITH_ARMOR = 8;
 
     /** Share of land gates that held one of the first four dens before 2026-12-23, for gates built back then. */
     private static final int OLD_DEN_CHANCE_PERCENT = 35, OLD_DEN_COUNT = 4;

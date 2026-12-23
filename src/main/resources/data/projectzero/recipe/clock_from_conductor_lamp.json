@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " G ",
+    "GLG",
+    " G "
+  ],
+  "key": {
+    "G": {
+      "item": "minecraft:gold_nugget"
+    },
+    "L": {
+      "item": "projectzero:conductor_lamp"
+    }
+  },
+  "result": {
+    "id": "minecraft:clock",
+    "count": 2
+  }
+}

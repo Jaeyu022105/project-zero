@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "BLB",
+    "LHL",
+    "BLB"
+  ],
+  "key": {
+    "B": {
+      "item": "minecraft:iron_bars"
+    },
+    "L": {
+      "item": "minecraft:magma_block"
+    },
+    "H": {
+      "item": "projectzero:master_hammerhead"
+    }
+  },
+  "result": {
+    "id": "projectzero:vat_lamp",
+    "count": 12
+  }
+}

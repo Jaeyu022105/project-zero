@@ -1,0 +1,21 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "projectzero:block/hung_blade"
+      },
+      {
+        "model": "projectzero:block/hung_blade",
+        "y": 90
+      },
+      {
+        "model": "projectzero:block/hung_blade",
+        "y": 180
+      },
+      {
+        "model": "projectzero:block/hung_blade",
+        "y": 270
+      }
+    ]
+  }
+}

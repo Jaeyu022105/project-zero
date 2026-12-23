@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "projectzero:block/blade_rack"
+    },
+    "facing=east": {
+      "model": "projectzero:block/blade_rack",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "projectzero:block/blade_rack",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "projectzero:block/blade_rack",
+      "y": 270
+    }
+  }
+}

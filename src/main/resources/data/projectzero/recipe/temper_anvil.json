@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "III",
+    " H ",
+    "PPP"
+  ],
+  "key": {
+    "I": {
+      "item": "minecraft:iron_block"
+    },
+    "H": {
+      "item": "projectzero:master_hammerhead"
+    },
+    "P": {
+      "item": "projectzero:cast_plate"
+    }
+  },
+  "result": {
+    "id": "projectzero:temper_anvil",
+    "count": 1
+  }
+}

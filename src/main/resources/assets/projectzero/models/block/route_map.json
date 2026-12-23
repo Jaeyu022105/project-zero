@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/orientable",
+  "textures": {
+    "front": "projectzero:block/route_map",
+    "side": "projectzero:block/stained_tile",
+    "top": "projectzero:block/stained_tile"
+  }
+}

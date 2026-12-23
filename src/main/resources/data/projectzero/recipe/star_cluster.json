@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "T",
+    "A"
+  ],
+  "key": {
+    "T": {
+      "item": "projectzero:star_thread"
+    },
+    "A": {
+      "item": "minecraft:amethyst_shard"
+    }
+  },
+  "result": {
+    "id": "projectzero:star_cluster",
+    "count": 2
+  }
+}

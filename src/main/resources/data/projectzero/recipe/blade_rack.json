@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "SSS",
+    "W W",
+    "WWW"
+  ],
+  "key": {
+    "S": {
+      "item": "projectzero:spoiled_blade"
+    },
+    "W": {
+      "item": "minecraft:dark_oak_planks"
+    }
+  },
+  "result": {
+    "id": "projectzero:blade_rack",
+    "count": 2
+  }
+}

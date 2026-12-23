@@ -1,0 +1,18 @@
+{
+  "variants": {
+    "axis=x,lit=true": {
+      "model": "projectzero:block/ghost_rail_lit",
+      "y": 90
+    },
+    "axis=x,lit=false": {
+      "model": "projectzero:block/ghost_rail",
+      "y": 90
+    },
+    "axis=z,lit=true": {
+      "model": "projectzero:block/ghost_rail_lit"
+    },
+    "axis=z,lit=false": {
+      "model": "projectzero:block/ghost_rail"
+    }
+  }
+}

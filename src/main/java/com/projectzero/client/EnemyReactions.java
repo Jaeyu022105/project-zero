@@ -96,6 +96,17 @@ public final class EnemyReactions {
                 || e instanceof com.projectzero.den.mob.CorvelleEntity) return Blood.STRAW;
         if (e instanceof com.projectzero.den.mob.PalecellEntity) return Blood.SNOW;
         if (e instanceof com.projectzero.den.mob.LashwormEntity || e instanceof com.projectzero.den.mob.GhorrumEntity) return Blood.RED;
+        // §9f: stuffed coats leak straw, the foundry throws sparks and scrap, ink and night bleed black, star shells chip.
+        if (e instanceof com.projectzero.den.mob.StraplingEntity) return Blood.STRAW;
+        if (e instanceof com.projectzero.den.mob.SlaglingEntity
+                || e instanceof com.projectzero.den.mob.BrondtEntity) return Blood.EMBER;
+        if (e instanceof com.projectzero.den.mob.SpoilheapEntity
+                || e instanceof com.projectzero.den.mob.StarhuskEntity
+                || e instanceof com.projectzero.den.mob.AurelithEntity) return Blood.STONE;
+        if (e instanceof com.projectzero.den.mob.HalvornEntity
+                || e instanceof com.projectzero.den.mob.NamebearerEntity
+                || e instanceof com.projectzero.den.mob.HaesolEntity
+                || e instanceof com.projectzero.den.mob.VoidhoundEntity) return Blood.VOID;
         // §33e Continent-1 myth beasts blood types.
         if (e instanceof com.projectzero.myth.marblewidow.MarblewidowEntity) return Blood.STONE;
         if (e instanceof com.projectzero.myth.mobs.AbstractStiffwalkerEntity

@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "SS",
+    "SS"
+  ],
+  "key": {
+    "S": {
+      "item": "projectzero:spoiled_blade"
+    }
+  },
+  "result": {
+    "id": "minecraft:iron_ingot",
+    "count": 3
+  }
+}

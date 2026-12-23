@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "lit=true": {
+      "model": "projectzero:block/favor_plate"
+    },
+    "lit=false": {
+      "model": "projectzero:block/favor_plate_spent"
+    }
+  }
+}

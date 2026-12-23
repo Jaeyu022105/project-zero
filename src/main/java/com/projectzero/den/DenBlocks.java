@@ -14,6 +14,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.RotatedPillarBlock;
 import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.TransparentBlock;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.material.PushReaction;
@@ -128,6 +129,79 @@ public final class DenBlocks {
     public static final RegistryObject<Block> VILLI = block("villi", () -> new FloorPatchBlock(
             of(MapColor.CRIMSON_HYPHAE, 0.1F, SoundType.SLIME_BLOCK).noCollission().noOcclusion().pushReaction(PushReaction.DESTROY), false, 13));
 
+    // ---------------------------------------------------------------- Lost Line (this and the next three: §9f, tools/textures/den_blocks_3.py)
+    public static final RegistryObject<Block> STAINED_TILE = block("stained_tile", () -> new Block(
+            of(MapColor.TERRACOTTA_WHITE, 1.5F, SoundType.DEEPSLATE_TILES).requiresCorrectToolForDrops()));
+    public static final RegistryObject<Block> PLATFORM_CONCRETE = block("platform_concrete", () -> new Block(
+            of(MapColor.STONE, 1.6F, SoundType.STONE).requiresCorrectToolForDrops()));
+    public static final RegistryObject<Block> TUBE_LAMP = block("tube_lamp", () -> new Block(
+            of(MapColor.SNOW, 0.5F, SoundType.GLASS).lightLevel(s -> 15)));
+    public static final RegistryObject<Block> GHOST_RAIL = block("ghost_rail", () -> new GhostRailBlock(
+            of(MapColor.METAL, 1.8F, SoundType.METAL).requiresCorrectToolForDrops().lightLevel(s -> s.getValue(GhostRailBlock.LIT) ? 10 : 0)));
+    public static final RegistryObject<Block> SIGNAL_LAMP = block("signal_lamp", () -> new SignalLampBlock(
+            of(MapColor.METAL, 1.5F, SoundType.LANTERN).noOcclusion().lightLevel(s -> 9)));
+    public static final RegistryObject<Block> HANGING_STRAP = block("hanging_strap", () -> new ShapedBlock(
+            of(MapColor.COLOR_LIGHT_GRAY, 0.4F, SoundType.CHAIN).noCollission().noOcclusion(), Block.box(6, 0, 0, 10, 16, 16)));
+    public static final RegistryObject<Block> ROUTE_MAP = block("route_map", () -> new FacingBlock(
+            of(MapColor.TERRACOTTA_WHITE, 1.5F, SoundType.DEEPSLATE_TILES).requiresCorrectToolForDrops().lightLevel(s -> 6), Block.box(0, 0, 0, 16, 16, 16), true));
+    public static final RegistryObject<Block> HOLLOW_CARRIAGE = block("hollow_carriage", () -> new FacingBlock(
+            of(MapColor.COLOR_CYAN, 1.2F, SoundType.COPPER).noOcclusion().lightLevel(s -> 7), Block.box(1, 0, 1, 15, 15, 15), true));
+
+    // ---------------------------------------------------------------- Cold Foundry
+    public static final RegistryObject<Block> SOOT_BRICK = block("soot_brick", () -> new Block(
+            of(MapColor.COLOR_BLACK, 1.8F, SoundType.NETHER_BRICKS).requiresCorrectToolForDrops()));
+    public static final RegistryObject<Block> CAST_PLATE = block("cast_plate", () -> new Block(
+            of(MapColor.METAL, 2.2F, SoundType.NETHERITE_BLOCK).requiresCorrectToolForDrops()));
+    public static final RegistryObject<Block> VAT_LAMP = block("vat_lamp", () -> new Block(
+            of(MapColor.COLOR_ORANGE, 0.8F, SoundType.LANTERN).lightLevel(s -> 15)));
+    public static final RegistryObject<Block> STEAM_VENT = block("steam_vent", () -> new SteamVentBlock(
+            of(MapColor.METAL, 2.0F, SoundType.COPPER_GRATE).requiresCorrectToolForDrops()));
+    public static final RegistryObject<Block> QUENCH_TROUGH = block("quench_trough", () -> new QuenchTroughBlock(
+            of(MapColor.WATER, 1.5F, SoundType.WOOD).noOcclusion()));
+    public static final RegistryObject<Block> TEMPER_ANVIL = block("temper_anvil", () -> new TemperAnvilBlock(
+            of(MapColor.METAL, 3.0F, SoundType.ANVIL).requiresCorrectToolForDrops().noOcclusion().lightLevel(s -> s.getValue(TemperAnvilBlock.HOT) ? 12 : 0)));
+    public static final RegistryObject<Block> BLADE_RACK = block("blade_rack", () -> new FacingBlock(
+            of(MapColor.WOOD, 1.0F, SoundType.WOOD).noOcclusion(), Block.box(0, 0, 4, 16, 16, 12), true));
+    public static final RegistryObject<Block> HUNG_BLADE = block("hung_blade", () -> new ShapedBlock(
+            of(MapColor.METAL, 0.6F, SoundType.CHAIN).noCollission().noOcclusion(), Block.box(5, 0, 5, 11, 16, 11)));
+
+    // ---------------------------------------------------------------- Ledger Court
+    public static final RegistryObject<Block> COURT_LACQUER = block("court_lacquer", () -> new Block(
+            of(MapColor.TERRACOTTA_BLACK, 1.6F, SoundType.CHERRY_WOOD)));
+    public static final RegistryObject<Block> COURT_LATTICE = block("court_lattice", () -> new Block(
+            of(MapColor.COLOR_RED, 1.0F, SoundType.BAMBOO_WOOD)));
+    public static final RegistryObject<Block> COURT_FLAG = block("court_flag", () -> new Block(
+            of(MapColor.COLOR_GRAY, 1.7F, SoundType.DEEPSLATE_TILES).requiresCorrectToolForDrops()));
+    public static final RegistryObject<Block> HANJI_LANTERN = block("hanji_lantern", () -> new Block(
+            of(MapColor.SAND, 0.5F, SoundType.WOOL).lightLevel(s -> 15)));
+    public static final RegistryObject<Block> NAME_BELL = block("name_bell", () -> new NameBellBlock(
+            of(MapColor.COLOR_GREEN, 2.5F, SoundType.COPPER).requiresCorrectToolForDrops().noOcclusion().lightLevel(s -> 5)));
+    public static final RegistryObject<Block> LEDGER_DESK = block("ledger_desk", () -> new FacingBlock(
+            of(MapColor.TERRACOTTA_BLACK, 1.2F, SoundType.CHERRY_WOOD).noOcclusion(), Block.box(0, 0, 2, 16, 15, 14), true));
+    public static final RegistryObject<Block> SPIDER_LILY = block("spider_lily", () -> new FloorPatchBlock(
+            of(MapColor.COLOR_RED, 0.0F, SoundType.GRASS).noCollission().noOcclusion().pushReaction(PushReaction.DESTROY).lightLevel(s -> 3), false, 14));
+    public static final RegistryObject<Block> NAME_SLIP = block("name_slip", () -> new FloorPatchBlock(
+            of(MapColor.SAND, 0.0F, SoundType.AZALEA_LEAVES).noCollission().noOcclusion().pushReaction(PushReaction.DESTROY), false, 12));
+
+    // ---------------------------------------------------------------- Watching Stage
+    public static final RegistryObject<Block> NIGHT_STONE = block("night_stone", () -> new Block(
+            of(MapColor.COLOR_BLUE, 1.9F, SoundType.DEEPSLATE).requiresCorrectToolForDrops()));
+    public static final RegistryObject<Block> VERSE_MARBLE = block("verse_marble", () -> new Block(
+            of(MapColor.QUARTZ, 1.8F, SoundType.CALCITE).requiresCorrectToolForDrops()));
+    public static final RegistryObject<Block> STAR_LAMP = block("star_lamp", () -> new Block(
+            of(MapColor.GOLD, 0.5F, SoundType.AMETHYST).lightLevel(s -> 15)));
+    public static final RegistryObject<Block> SKY_PANE = block("sky_pane", () -> new TransparentBlock(
+            of(MapColor.COLOR_PURPLE, 0.5F, SoundType.GLASS).noOcclusion().lightLevel(s -> 4)
+                    .isViewBlocking((s, l, p) -> false).isSuffocating((s, l, p) -> false)));
+    public static final RegistryObject<Block> WATCHER_EYE = block("watcher_eye", () -> new Block(
+            of(MapColor.COLOR_BLUE, 1.9F, SoundType.SCULK_CATALYST).requiresCorrectToolForDrops().lightLevel(s -> 8)));
+    public static final RegistryObject<Block> FAVOR_PLATE = block("favor_plate", () -> new FavorPlateBlock(
+            of(MapColor.GOLD, 1.8F, SoundType.AMETHYST).requiresCorrectToolForDrops().lightLevel(s -> s.getValue(FavorPlateBlock.LIT) ? 13 : 0)));
+    public static final RegistryObject<Block> STAR_CLUSTER = block("star_cluster", () -> new FloorPatchBlock(
+            of(MapColor.GOLD, 0.0F, SoundType.AMETHYST_CLUSTER).noCollission().noOcclusion().pushReaction(PushReaction.DESTROY).lightLevel(s -> 8), false, 13));
+    public static final RegistryObject<Block> ORRERY = block("orrery", () -> new ShapedBlock(
+            of(MapColor.GOLD, 1.5F, SoundType.COPPER).requiresCorrectToolForDrops().noOcclusion().lightLevel(s -> 9), Block.box(1, 0, 1, 15, 16, 15)));
+
     // ---------------------------------------------------------------- what the monsters leave
     public static final RegistryObject<Item> AMBERJAW_PLATE = part("amberjaw_plate");
     public static final RegistryObject<Item> ACID_GLAND = part("acid_gland");
@@ -147,6 +221,14 @@ public final class DenBlocks {
     public static final RegistryObject<Item> MAESTRA_MASK = part("maestra_mask");
     public static final RegistryObject<Item> PALE_JELLY = part("pale_jelly");
     public static final RegistryObject<Item> HEART_VALVE = part("heart_valve");
+    public static final RegistryObject<Item> TORN_TICKET = part("torn_ticket");
+    public static final RegistryObject<Item> CONDUCTOR_LAMP = part("conductor_lamp");
+    public static final RegistryObject<Item> SPOILED_BLADE = part("spoiled_blade");
+    public static final RegistryObject<Item> MASTER_HAMMERHEAD = part("master_hammerhead");
+    public static final RegistryObject<Item> REAPER_TASSEL = part("reaper_tassel");
+    public static final RegistryObject<Item> JUDGES_BRUSH = part("judges_brush");
+    public static final RegistryObject<Item> STAR_THREAD = part("star_thread");
+    public static final RegistryObject<Item> FALLEN_CROWN = part("fallen_crown");
 
     static {
         egg("amberjaw_worker", DenEntities.AMBERJAW_WORKER, 0x6E3A24, 0xF0A030);
@@ -173,6 +255,18 @@ public final class DenBlocks {
         egg("palecell", DenEntities.PALECELL, 0xD6CEDE, 0x9268CE);
         egg("lashworm", DenEntities.LASHWORM, 0xB24A4A, 0xCEDC46);
         egg("ghorrum", DenEntities.GHORRUM, 0x742230, 0xFF925C);
+        egg("strapling", DenEntities.STRAPLING, 0x5A6470, 0xC8B488);
+        egg("cablegnaw", DenEntities.CABLEGNAW, 0x3A3430, 0x58B8E8);
+        egg("halvorn", DenEntities.HALVORN, 0x1E2A3C, 0xF0C860);
+        egg("slagling", DenEntities.SLAGLING, 0x4A3C38, 0xFF8A30);
+        egg("spoilheap", DenEntities.SPOILHEAP, 0x7A7F88, 0xA0603C);
+        egg("brondt", DenEntities.BRONDT, 0x6A4A38, 0xFF9A3C);
+        egg("namebearer", DenEntities.NAMEBEARER, 0x16161C, 0x7ED0E0);
+        egg("cudgelkin", DenEntities.CUDGELKIN, 0xB8483C, 0xE8C048);
+        egg("haesol", DenEntities.HAESOL, 0xA8202A, 0xE6B84C);
+        egg("starhusk", DenEntities.STARHUSK, 0x2A3060, 0xF4D890);
+        egg("voidhound", DenEntities.VOIDHOUND, 0x181430, 0xA878F0);
+        egg("aurelith", DenEntities.AURELITH, 0xE8E4F4, 0xF6CC60);
     }
 
     public static final RegistryObject<CreativeModeTab> TAB = TABS.register("den", () -> CreativeModeTab.builder()

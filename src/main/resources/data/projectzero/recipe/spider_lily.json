@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "R",
+    "T"
+  ],
+  "key": {
+    "R": {
+      "item": "minecraft:poppy"
+    },
+    "T": {
+      "item": "projectzero:reaper_tassel"
+    }
+  },
+  "result": {
+    "id": "projectzero:spider_lily",
+    "count": 2
+  }
+}

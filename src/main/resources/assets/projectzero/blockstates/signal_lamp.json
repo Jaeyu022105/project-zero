@@ -1,0 +1,34 @@
+{
+  "variants": {
+    "facing=north,stop=true": {
+      "model": "projectzero:block/signal_lamp_stop"
+    },
+    "facing=north,stop=false": {
+      "model": "projectzero:block/signal_lamp_go"
+    },
+    "facing=east,stop=true": {
+      "model": "projectzero:block/signal_lamp_stop",
+      "y": 90
+    },
+    "facing=east,stop=false": {
+      "model": "projectzero:block/signal_lamp_go",
+      "y": 90
+    },
+    "facing=south,stop=true": {
+      "model": "projectzero:block/signal_lamp_stop",
+      "y": 180
+    },
+    "facing=south,stop=false": {
+      "model": "projectzero:block/signal_lamp_go",
+      "y": 180
+    },
+    "facing=west,stop=true": {
+      "model": "projectzero:block/signal_lamp_stop",
+      "y": 270
+    },
+    "facing=west,stop=false": {
+      "model": "projectzero:block/signal_lamp_go",
+      "y": 270
+    }
+  }
+}

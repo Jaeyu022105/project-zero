@@ -396,6 +396,28 @@ public final class GateDungeonArena {
                     s(DenBlocks.RIB_BONE.get(), DenBlocks.GULLET_FLESH.get(), DenBlocks.PULSE_VEIN.get()),
                     b(DenBlocks.BILE_SAC.get()), b(DenBlocks.BILE_SAC.get()), null,
                     s(DenBlocks.VILLI.get(), DenBlocks.VILLI.get(), DenBlocks.VILLI.get(), Blocks.AIR), null, 0.5);
+            case 16 -> new World("Lost Line",
+                    s(DenBlocks.STAINED_TILE.get()), s(DenBlocks.PLATFORM_CONCRETE.get()),
+                    b(DenBlocks.PLATFORM_CONCRETE.get()), b(Blocks.STONE), b(ModBlocks.BOUND_STONE.get()),
+                    s(DenBlocks.STAINED_TILE.get(), DenBlocks.PLATFORM_CONCRETE.get(), Blocks.TUFF),
+                    b(DenBlocks.TUBE_LAMP.get()), b(DenBlocks.TUBE_LAMP.get()), b(DenBlocks.HANGING_STRAP.get()), s(), null, 0.3);
+            case 17 -> new World("Cold Foundry",
+                    s(DenBlocks.SOOT_BRICK.get()), s(DenBlocks.SOOT_BRICK.get(), DenBlocks.SOOT_BRICK.get(), DenBlocks.CAST_PLATE.get()),
+                    b(DenBlocks.SOOT_BRICK.get()), b(Blocks.DEEPSLATE), b(ModBlocks.BOUND_DEEPSLATE.get()),
+                    s(DenBlocks.SOOT_BRICK.get(), DenBlocks.CAST_PLATE.get(), Blocks.BLACKSTONE),
+                    b(DenBlocks.VAT_LAMP.get()), b(DenBlocks.VAT_LAMP.get()), b(DenBlocks.HUNG_BLADE.get()), s(), null, 0.5);
+            case 18 -> new World("Ledger Court",
+                    s(DenBlocks.COURT_LACQUER.get()), s(DenBlocks.COURT_FLAG.get()),
+                    b(DenBlocks.COURT_LACQUER.get()), b(Blocks.DEEPSLATE), b(ModBlocks.BOUND_DEEPSLATE.get()),
+                    s(DenBlocks.COURT_LACQUER.get(), DenBlocks.COURT_LATTICE.get(), DenBlocks.COURT_FLAG.get()),
+                    b(DenBlocks.HANJI_LANTERN.get()), b(DenBlocks.HANJI_LANTERN.get()), null,
+                    s(DenBlocks.NAME_SLIP.get(), DenBlocks.SPIDER_LILY.get(), Blocks.AIR), null, 0.4);
+            case 19 -> new World("Watching Stage",
+                    s(DenBlocks.NIGHT_STONE.get()), s(DenBlocks.NIGHT_STONE.get()),
+                    b(DenBlocks.NIGHT_STONE.get()), b(Blocks.DEEPSLATE), b(ModBlocks.BOUND_DEEPSLATE.get()),
+                    s(DenBlocks.VERSE_MARBLE.get(), DenBlocks.NIGHT_STONE.get(), DenBlocks.SKY_PANE.get()),
+                    b(DenBlocks.STAR_LAMP.get()), b(DenBlocks.STAR_LAMP.get()), null,
+                    s(DenBlocks.STAR_CLUSTER.get(), Blocks.AIR, Blocks.AIR), null, 0.6);
             default -> new World("Mossy Crypt",
                     s(Blocks.STONE, Blocks.MOSSY_COBBLESTONE, Blocks.ANDESITE), s(Blocks.COBBLESTONE, Blocks.MOSSY_COBBLESTONE, Blocks.GRAVEL),
                     b(Blocks.STONE), b(Blocks.STONE), b(ModBlocks.BOUND_STONE.get()),
@@ -1235,8 +1257,8 @@ public final class GateDungeonArena {
                     }
                 }
                 i += Math.max(0, extra / 2);   // a swarm counts as about half its size against the room budget
-            } else if (ants || mob.getType() == DenEntities.STRINGLING.get() || mob.getType() == DenEntities.PALECELL.get()) {
-                // Workers come as a column, puppets as a cast and cells as a clot; like the gnawers, a group counts as half its size.
+            } else if (ants || DenEntities.comesInCrowds(mob.getType())) {
+                // Workers come as a column, puppets as a cast, cells as a clot and passengers as a crowd; like the gnawers, a group counts as half its size.
                 level.addFreshEntity(mob);
                 int extra = (ants ? DenRules.SWARM_BASE + random.nextInt(DenRules.SWARM_EXTRA + 1) : DenRules.CAST_BASE + random.nextInt(DenRules.CAST_EXTRA + 1)) - 1;
                 for (int k = 0; k < extra; k++) {

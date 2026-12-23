@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "NTN"
+  ],
+  "key": {
+    "N": {
+      "item": "projectzero:night_stone"
+    },
+    "T": {
+      "item": "projectzero:star_thread"
+    }
+  },
+  "result": {
+    "id": "projectzero:sky_pane",
+    "count": 2
+  }
+}

@@ -254,7 +254,7 @@ Owner: "in phase 3 also add the gates that we see in solo leveling, add blocks a
 | **Serpent Mire** | C, B | Mire Adders (buried until you are close), Scalekin, Bog Slimes | **Sythra, the Ringed Coil** |
 | **Orc Warhold** | B, A | Orcs, wargs, Orc War Drummers | **Urzhak, the Orc Highcaller** |
 
-- **How often:** 45 of 100 land gates of a rank that has dens, the four of §9e included (`DenRules.roll`, fixed by the gate's slot and rank). E gates and sea gates never. `/pz gate test <amber_nest|pale_hollow|serpent_mire|orc_warhold> <rank>` opens one.
+- **How often:** 45 of 100 land gates of a rank that has dens, those of §9e and §9f included (`DenRules.roll`, fixed by the gate's slot and rank). Sea gates never; E gates only the Lost Line (§9f). `/pz gate test <amber_nest|pale_hollow|serpent_mire|orc_warhold> <rank>` opens one.
 - **Path:** the same proven cave network as every land gate, so the way in, the return rift, the boss cavern and the exit rift work as before. What changes is what the rooms are made of and who is in them.
 
 ```
@@ -299,6 +299,28 @@ Owner: "can we also implement more dungeon types and monsters from other similar
 - **Blocks and parts:** 26 blocks (12 with shapes or behaviour of their own) and 8 monster parts. Generators `tools/textures/den_blocks_2.py` and `tools/mobs/den_beasts_2.py`. Numbers in `DenRules`.
 - **Try one:** `/pz gate test <drafted_halls|relic_tomb|last_playhouse|swallowed_deep> <rank>`.
 - **Claude's choices, open to change:** which four ideas, the names, and 45 of 100 gates instead of 35.
+
+### 9f. A third four den gates, after more manhwa (owner direction 2026-12-23) **[Built 2026-12-23, seen in the game client in the cloud, waiting for the owner's playtest]**
+
+Owner: "i love it add more from manhwas". Same rule as §9e: one *idea* each, with names, looks and moves of our own.
+
+| Den | The idea | Ranks | Who lives there | Ruler |
+|---|---|---|---|---|
+| **Lost Line** | the end of the world begins on the evening train | E, D, C | Straplings, Cablegnaws | **Halvorn, the Last Conductor** |
+| **Cold Foundry** | the legendary smith, seen from the wrong side of the anvil | C, B | Slaglings, Spoilheaps | **Brondt, the Unpaid Smith** |
+| **Ledger Court** | reapers in black hats who read out the names of the dead | B, A | Namebearers, Cudgelkin | **Haesol, Keeper of the Ledger** |
+| **Watching Stage** | stars that watch hunters and pay for a good show | A, S | Starhusks, Voidhounds | **Aurelith, the Fallen Star** |
+
+- **Rooms and pacing:** built rooms (§9e), the same plan of rooms and tunnels as §9d, the same lead-up to the boss.
+- **What makes each one different:**
+  - **Lost Line:** a step on a ghost rail calls a ghost train. The signals nearby turn red, and 1.6 s later it runs down the track. It takes 20% of a player's health and 40% of a monster's, so it can be used against them. Sneaking over the rails is safe. Straplings hang from the ceiling straps and drop in crowds. Halvorn calls trains across his own arena.
+  - **Cold Foundry:** steam vents throw up whoever stands on them, which hurts but also lifts you out of a sweep. The temper anvil gives Strength for a minute, once, and its noise wakes everything within 20 blocks. Brondt glows and only takes 60% of the damage until he is led to a quench trough (3 blocks): then he staggers and stays cold for 13 s. The troughs also put out a burning hunter.
+  - **Ledger Court:** a Namebearer that finishes calling a name marks its hunter. The third call takes 40% of maximum health and brings slowness and darkness. Calls are forgotten after 30 s, or at once when a name bell is rung. The bell also staggers the reapers within 12 blocks and breaks Haesol's reading.
+  - **Watching Stage:** a favour plate gives Strength, Speed and Regeneration for 20 s to the first who steps on it, **hunter or fighting monster**, and lights up again after 45 s. Aurelith draws constellations whose lines burn, calls in part of the cast, and ends with rings of light rolling over the stage.
+- **E gates can be dens now:** the Lost Line starts at E, so new hunters meet one.
+- **Blocks and parts:** 32 blocks (7 with behaviour of their own) and 8 monster parts. Generators `tools/textures/den_blocks_3.py` and `tools/mobs/den_beasts_3.py`. Numbers in `DenRules`.
+- **Try one:** `/pz gate test <lost_line|cold_foundry|ledger_court|watching_stage> <rank>`.
+- **Claude's choices, open to change:** which four ideas, the names, the ranks, dens from E rank. The share stays at 45 of 100 gates of fitting ranks.
 
 ## 10. Bosses (Souls-like)
 

@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "QQQ",
+    "QTQ",
+    "QQQ"
+  ],
+  "key": {
+    "Q": {
+      "item": "minecraft:quartz_block"
+    },
+    "T": {
+      "item": "projectzero:star_thread"
+    }
+  },
+  "result": {
+    "id": "projectzero:verse_marble",
+    "count": 8
+  }
+}
