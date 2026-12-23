@@ -742,6 +742,12 @@ def data():
     lang.setdefault("entity.projectzero.den_glob", "Spittle")
     for k, v in LINES.items(): lang.setdefault(k, v)
     if lang != before: lf.write_text(json.dumps(lang, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    for mob, item, lo, hi in (("amberjaw_worker", "amberjaw_plate", 0, 1), ("amberjaw_soldier", "amberjaw_plate", 1, 2), ("amberjaw_drone", "amberjaw_plate", 0, 1),
+                              ("amberjaw_spitter", "acid_gland", 0, 1), ("ossara", "queen_amber", 2, 3), ("veyrax", "heir_blade", 2, 2), ("webstalker", "stalker_eye", 0, 2),
+                              ("velmira", "pale_silk", 2, 4), ("mire_adder", "adder_fang", 0, 2), ("sythra", "ring_scale", 2, 3), ("orc_drummer", "drum_hide", 1, 1), ("urzhak", "highcaller_horn", 1, 2)):
+        dump(D / f"projectzero/loot_table/entities/{mob}.json", {"type": "minecraft:entity", "pools": [{"rolls": 1, "entries": [{"type": "minecraft:item", "name": P + item, "functions": [
+            {"function": "minecraft:set_count", "count": {"type": "minecraft:uniform", "min": lo, "max": hi}},
+            {"function": "minecraft:enchanted_count_increase", "enchantment": "minecraft:looting", "count": {"type": "minecraft:uniform", "min": 0, "max": 1}}]}]}]})
     bosses = ("ossara", "veyrax", "velmira", "sythra", "urzhak")
     add_tag(D / "projectzero/tags/entity_type/gate_monsters.json", [P + m for m in MOBS])
     add_tag(D / "projectzero/tags/entity_type/bosses.json", [P + m for m in bosses])
