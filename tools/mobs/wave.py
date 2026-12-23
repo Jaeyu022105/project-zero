@@ -1347,6 +1347,9 @@ def main():
     import den_beasts_4   # and the fourth ones' (§9g)
     if den_beasts_4.MOBS[0] not in MOBS:
         MOBS.extend(den_beasts_4.MOBS)
+    import den_beasts_5   # and the Pyrehold's demons (§9h)
+    if den_beasts_5.MOBS[0] not in MOBS:
+        MOBS.extend(den_beasts_5.MOBS)
     entries = []
     for i, (mid, build, (tw, th), rift, scale, cy) in enumerate(MOBS):
         root = build()

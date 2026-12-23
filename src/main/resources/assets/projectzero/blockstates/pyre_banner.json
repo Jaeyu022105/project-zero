@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "projectzero:block/pyre_banner"
+    },
+    "facing=east": {
+      "model": "projectzero:block/pyre_banner",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "projectzero:block/pyre_banner",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "projectzero:block/pyre_banner",
+      "y": 270
+    }
+  }
+}

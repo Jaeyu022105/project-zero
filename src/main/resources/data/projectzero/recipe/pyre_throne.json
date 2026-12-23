@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "B B",
+    "BCB",
+    "BMB"
+  ],
+  "key": {
+    "B": {
+      "item": "projectzero:pyre_brick"
+    },
+    "C": {
+      "item": "projectzero:pyre_crown"
+    },
+    "M": {
+      "item": "minecraft:magma_block"
+    }
+  },
+  "result": {
+    "id": "projectzero:pyre_throne",
+    "count": 1
+  }
+}

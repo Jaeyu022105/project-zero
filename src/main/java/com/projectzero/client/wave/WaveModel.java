@@ -34,6 +34,8 @@ public class WaveModel<T extends Mob & WaveAnimated> extends HierarchicalModel<T
     private final @Nullable ModelPart body, head, neck, jaw, earL, earR, tongue, lid, sac, mane, shell, core,
             wingL, wingR, wingL2, wingR2, armL, armR, handR, legL, legR, clawL, clawR;
     private final ModelPart[] quadFront, quadBack, quadMid;
+    /** Wings with finger bones (the Pyrehold's demons): worn folded like a cloak, opened in the air and in the second half. */
+    private final boolean batWings;
 
     public WaveModel(ModelPart root, String id, WaveRig rig) {
         this.root = root;
@@ -53,6 +55,7 @@ public class WaveModel<T extends Mob & WaveAnimated> extends HierarchicalModel<T
         wingL = part("wing_l"); wingR = part("wing_r"); wingL2 = part("wing_l2"); wingR2 = part("wing_r2");
         armL = part("arm_l"); armR = part("arm_r"); handR = part("hand_r"); legL = part("leg_l"); legR = part("leg_r");
         clawL = part("claw_l"); clawR = part("claw_r");
+        batWings = parts.containsKey("finger_l0") && parts.containsKey("finger_r0");
         quadFront = present("leg_fl", "leg_fr");
         quadBack = present("leg_bl", "leg_br");
         quadMid = present("leg_ml", "leg_mr", "leg_ml2", "leg_mr2");
@@ -120,8 +123,8 @@ public class WaveModel<T extends Mob & WaveAnimated> extends HierarchicalModel<T
             for (int i = 0; i < quadMid.length; i++) quadMid[i].xRot += Mth.cos(w + (i < 2 ? 1.6F : 3.9F)) * s * amt * (i % 2 == 0 ? 1F : -1F);
             if (legL != null) legL.xRot += Mth.cos(w) * s * amt;
             if (legR != null) legR.xRot -= Mth.cos(w) * s * amt;
-            if (armL != null && wingL == null) armL.xRot -= Mth.cos(w) * s * 0.7F * amt;
-            if (armR != null && wingR == null) armR.xRot += Mth.cos(w) * s * 0.7F * amt;
+            if (armL != null && (wingL == null || batWings)) armL.xRot -= Mth.cos(w) * s * 0.7F * amt;
+            if (armR != null && (wingR == null || batWings)) armR.xRot += Mth.cos(w) * s * 0.7F * amt;
             if (body != null) {
                 body.y -= Math.abs(Mth.sin(w)) * rig.bob() * amt;
                 body.zRot += Mth.sin(w) * 0.03F * amt;
@@ -129,7 +132,8 @@ public class WaveModel<T extends Mob & WaveAnimated> extends HierarchicalModel<T
             if (head != null && legL != null && wingL != null) head.z += Mth.sin(w * 2F) * 0.6F * amt;   // bird head-bob
         }
         // wings: folded on the ground, beating in the air or while hovering
-        if (wingL != null && wingR != null) {
+        if (batWings) openWings(form, act, at, age, air);
+        else if (wingL != null && wingR != null) {
             boolean flap = air || rig.hover() || act == WaveAnimated.ACT_ALERT && legL != null;
             float beat = flap ? Mth.sin(age * rig.flapRate()) * rig.flapAmp() : 0F;
             if (rig.swim()) beat = Mth.sin(age * rig.flapRate()) * rig.flapAmp() * 0.5F;
@@ -298,9 +302,27 @@ public class WaveModel<T extends Mob & WaveAnimated> extends HierarchicalModel<T
             if (legL != null) legL.xRot -= d * 0.8F;
             if (legR != null) legR.xRot -= d * 0.6F;
             if (look != null) look.xRot += d * 0.5F;
-            if (wingL != null) wingL.zRot -= d * 0.8F;
-            if (wingR != null) wingR.zRot += d * 0.8F;
+            if (wingL != null) wingL.zRot -= d * (batWings ? -0.4F : 0.8F);
+            if (wingR != null) wingR.zRot += d * (batWings ? -0.4F : 0.8F);
             for (ModelPart o : orbs) o.y += d * 8F;
+        }
+    }
+
+    /** Lifts the arm bones, swings the tips out and fans the fingers; the skin between them is stretched by their x scale. */
+    private void openWings(int form, int act, float at, float age, boolean air) {
+        float open = form >= 2 ? (act == WaveAnimated.ACT_SPECIAL ? ease(at / 14F) : 1F) : act == WaveAnimated.ACT_SPECIAL ? ease(at / 14F) * (1F - ease((at - 30F) / 10F)) : 0F;
+        if (air) open = Math.max(open, 0.9F);
+        float beat = (air ? Mth.sin(age * rig.flapRate()) * rig.flapAmp() : Mth.sin(age * 0.07F) * 0.05F) * (0.3F + 0.7F * open);
+        for (int side = -1; side <= 1; side += 2) {
+            String n = side > 0 ? "l" : "r";
+            ModelPart arm = side > 0 ? wingL : wingR, tip = part("wingtip_" + n);
+            if (arm != null) { arm.zRot += side * (0.45F * open + beat * 0.5F); arm.xRot -= 0.1F * open; }
+            if (tip != null) { tip.zRot -= side * (1.45F * open + beat); tip.xRot -= 0.1F * open; }
+            for (int i = 0; tip != null && parts.containsKey("finger_" + n + i); i++) {
+                ModelPart f = parts.get("finger_" + n + i);
+                f.zRot += side * (0.75F - 0.25F * i) * open;
+                f.xScale = 1F + 1.1F * open;
+            }
         }
     }
 
@@ -379,6 +401,16 @@ public class WaveModel<T extends Mob & WaveAnimated> extends HierarchicalModel<T
                 if (body != null) { body.yRot += (coiling ? 0.5F * coil : 0.5F - 0.9F * rel) * back; body.xRot += (coiling ? 0F : 0.3F * rel) * back; }
                 if (legL != null) legL.xRot -= rel * 0.6F * back;
                 if (legR != null) legR.xRot += rel * 0.5F * back;
+            }
+            case "haul" -> {
+                // the left arm swings the hook back, throws it out level, then the whole body leans away and drags it home
+                float out = coiling ? 0F : rel * back, pull = act == WaveAnimated.ACT_RECOVER ? Mth.sin(ease(at / 10F) * Mth.PI) : 0F;
+                if (armL != null) { armL.xRot += coiling ? 1.1F * coil : 1.1F * back - 2.7F * out - 0.5F * pull; armL.zRot -= (coiling ? 0.5F * coil : 0.5F * (1F - rel)) * back; }
+                if (armR != null) armR.xRot -= coiling ? 0.5F * coil : 0.5F * back - 0.8F * pull;
+                if (body != null) { body.yRot -= coiling ? 0.5F * coil : 0.5F * back - 1.0F * out; body.xRot += coiling ? -0.1F * coil : 0.25F * out - 0.5F * pull; }
+                if (look != null) look.yRot += coiling ? 0.4F * coil : 0.4F * (1F - rel) * back;
+                if (legL != null) legL.xRot -= 0.5F * out;
+                if (legR != null) legR.xRot += 0.5F * out;
             }
             case "slam" -> {
                 float k = coiling ? coil : 1F;
@@ -523,6 +555,6 @@ public class WaveModel<T extends Mob & WaveAnimated> extends HierarchicalModel<T
             body.yRot += at * 0.4F;
             body.y -= 2F * t;
         }
-        if (wingL != null && wingR != null) { wingL.zRot -= 1.0F * t; wingR.zRot += 1.0F * t; }
+        if (wingL != null && wingR != null && !batWings) { wingL.zRot -= 1.0F * t; wingR.zRot += 1.0F * t; }
     }
 }

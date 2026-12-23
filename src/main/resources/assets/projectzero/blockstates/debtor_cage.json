@@ -1,0 +1,21 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "projectzero:block/debtor_cage"
+      },
+      {
+        "model": "projectzero:block/debtor_cage",
+        "y": 90
+      },
+      {
+        "model": "projectzero:block/debtor_cage",
+        "y": 180
+      },
+      {
+        "model": "projectzero:block/debtor_cage",
+        "y": 270
+      }
+    ]
+  }
+}

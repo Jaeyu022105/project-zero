@@ -2,6 +2,7 @@ package com.projectzero.gates;
 
 import com.projectzero.den.Den;
 import com.projectzero.den.DenBlocks;
+import com.projectzero.den.DenRules;
 import com.projectzero.den.block.GhostRailBlock;
 import com.projectzero.den.block.PalisadeBlock;
 import com.projectzero.den.block.SilkCocoonBlock;
@@ -29,7 +30,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Furnishes the caves of the den gates (DESIGN-DOCUMENT §9d to §9g) in place of the older worlds' ruins. Everything stays
+ * Furnishes the caves of the den gates (DESIGN-DOCUMENT §9d to §9h) in place of the older worlds' ruins. Everything stays
  * off the middle of a room, so the fights keep their floor, and only fills cells the carver left as air.
  */
 public final class DenDecor {
@@ -66,6 +67,7 @@ public final class DenDecor {
             case WATCHING_STAGE -> d.stageRoom(c);
             case HOARFROST_HOLD -> d.hoarRoom(c);
             case VACANT_THRONE -> d.vigilRoom(c);
+            case PYREHOLD -> d.pyreRoom(c);
         }
     }
 
@@ -85,6 +87,7 @@ public final class DenDecor {
                 case WATCHING_STAGE -> d.starWay(way, t.w());
                 case HOARFROST_HOLD -> d.frostWay(way, t.w());
                 case VACANT_THRONE -> d.vigilWay(way, t.w());
+                case PYREHOLD -> d.pyreStair(way, t.w());
                 default -> d.ribWay(way, t.w() + 2);
             }
         }
@@ -108,6 +111,7 @@ public final class DenDecor {
             case WATCHING_STAGE -> d.finale(c);
             case HOARFROST_HOLD -> d.winterHall(c);
             case VACANT_THRONE -> d.emptyThrone(c);
+            case PYREHOLD -> d.pyreCourt(c);
         }
     }
 
@@ -474,7 +478,8 @@ public final class DenDecor {
                 double x = xs[leg] + dx / len * i, z = zs[leg] + dz / len * i;
                 boolean inside = false;
                 for (Cave c : layout.caves()) inside |= Math.hypot(x - c.x(), z - c.z()) < c.reach() * 1.12 + 1;
-                int y = GateDungeonArena.floorAt(g, (int) Math.round(x), (int) Math.round(z), (t.a().floor() + t.b().floor()) / 2 + 1);
+                boolean stair = Math.abs(t.a().floor() - t.b().floor()) == DenRules.STOREY_RISE;
+                int y = GateDungeonArena.floorAt(g, (int) Math.round(x), (int) Math.round(z), stair ? Math.min(t.a().floor(), t.b().floor()) + 1 : (t.a().floor() + t.b().floor()) / 2 + 1);
                 if (!inside && y != Integer.MIN_VALUE) out.add(new Step(x, z, dx / len, dz / len, y));
             }
         }
@@ -1328,6 +1333,129 @@ public final class DenDecor {
             if (top - at.getY() > 4) put(at.getX(), top, at.getZ(), DenBlocks.TORN_STANDARD.get().defaultBlockState()
                     .setValue(HorizontalDirectionalBlock.FACING, Direction.getNearest(c.x() - at.getX(), 0, c.z() - at.getZ())));
         }
+    }
+
+    // ---------------------------------------------------------------- Pyrehold
+
+    private void pyreRoom(Cave c) {
+        BlockState brick = DenBlocks.PYRE_BRICK.get().defaultBlockState(), trim = Blocks.POLISHED_BLACKSTONE_BRICKS.defaultBlockState(), lamp = DenBlocks.BRAND_LAMP.get().defaultBlockState(), pane = DenBlocks.EMBER_PANE.get().defaultBlockState();
+        band(c, 1, trim, 1);
+        windows(c, pane, 3, 6, 9);
+        flags(c);
+        int q = (int) (c.rx() * 0.62);
+        for (int sx = -1; sx <= 1; sx += 2) for (int sz = -1; sz <= 1; sz += 2) pillar(c.x() + sx * q, c.z() + sz * q, c.floor() + 1, brick, trim, lamp);
+        int r = Math.max(4, (int) (Math.min(c.rx(), c.rz()) * 0.4));
+        for (int k = 0; k < r * 8; k++) hallTile(c, k * Math.PI * 2 / (r * 8), r, pane);
+        for (int k = 0; k < r * 8; k++) hallTile(c, k * Math.PI * 2 / (r * 8), r + 1, trim);
+        double turn = random.nextInt(90);
+        for (int k = 0; k < 4; k++) candles(c, ring(c, turn + k * 90, c.rx() - 3));
+        for (int k = 0; k < 10; k++) if (random.nextInt(4) > 0) onWall(c, k * 36 + 18, 4, DenBlocks.PYRE_BANNER.get().defaultBlockState());
+        for (int i = 0, n = 2 + random.nextInt(3); i < n; i++) cage(spot(c, 0.3, 0.75));
+    }
+
+    /**
+     * Izkarath's court: a ring of pillars, a seven-pointed brand burning in the floor, tall windows with the fire behind
+     * them, cages over everything, and his seat on five steps between two horns of black stone.
+     */
+    private void pyreCourt(Cave c) {
+        BlockState brick = DenBlocks.PYRE_BRICK.get().defaultBlockState(), trim = Blocks.POLISHED_BLACKSTONE_BRICKS.defaultBlockState(), lamp = DenBlocks.BRAND_LAMP.get().defaultBlockState(), pane = DenBlocks.EMBER_PANE.get().defaultBlockState();
+        band(c, 1, trim, 1);
+        band(c, 2, trim, 2);
+        windows(c, pane, 4, 11, 11);
+        flags(c);
+        int star = Math.min(16, c.rx() - 8);
+        for (int k = 0; k < 7; k++) {
+            double a = k * Math.PI * 2 / 7, b = (k + 3) * Math.PI * 2 / 7;
+            for (double f = 0; f <= 1; f += 0.02) tile(c.x() + (int) Math.round((Math.cos(a) * (1 - f) + Math.cos(b) * f) * star), c.z() + (int) Math.round((Math.sin(a) * (1 - f) + Math.sin(b) * f) * star), c.floor() + 1, pane);
+        }
+        for (int k = 0; k < star * 9; k++) for (int w = 0; w < 2; w++) hallTile(c, k * Math.PI * 2 / (star * 9), star + w, w == 0 ? pane : trim);
+        for (int k = 0; k < 14; k++) {
+            BlockPos at = ring(c, k * 360.0 / 14 + 12.8, c.rx() - 4);
+            if (at != null && !nearExit(c, at) && at.getX() > c.x() - c.rx() + 9) pillar(at.getX(), at.getZ(), at.getY(), brick, trim, lamp);
+        }
+        int x0 = c.x() - c.rx() + 4, y0 = c.floor() + 1;
+        for (int dx = -1; dx <= 9; dx++) for (int dz = -7; dz <= 7; dz++) {
+            int high = dx < 2 ? 4 : 5 - (dx + 1) / 2;
+            if (high <= 0 || Math.abs(dz) > 7 - Math.max(0, dx - 4) / 2) continue;
+            for (int y = 0; y < high; y++) {
+                boolean edge = y == high - 1 && dx >= 2 && dx % 2 == 0 && Math.abs(dz) < 6;
+                over(x0 + dx, y0 + y, c.z() + dz, edge ? Blocks.POLISHED_BLACKSTONE_BRICK_STAIRS.defaultBlockState()
+                        .setValue(net.minecraft.world.level.block.StairBlock.FACING, Direction.WEST) : y == high - 1 ? DenBlocks.PYRE_TILE.get().defaultBlockState() : brick);
+            }
+        }
+        over(x0, y0 + 4, c.z(), DenBlocks.PYRE_THRONE.get().defaultBlockState().setValue(HorizontalDirectionalBlock.FACING, Direction.EAST));
+        for (int dz = -4; dz <= 4; dz++) for (int dy = 4; dy < 13 - Math.abs(dz); dy++) over(x0 - 1, y0 + dy, c.z() + dz, dy > 5 && Math.abs(dz) < 2 && dy < 11 ? pane : trim);
+        for (int s = -1; s <= 1; s += 2) {
+            for (int i = 0; i < 26; i++) {                                 // the horns curl up and back in over the seat
+                double a = i / 25.0 * 2.5;
+                int hz = c.z() + s * (int) Math.round(3 + Math.sin(a) * 6), hy = y0 + 4 + (int) Math.round((1 - Math.cos(a)) * 6);
+                over(x0, hy, hz, i > 21 ? lamp : trim);
+                if (i < 14) over(x0 + 1, hy, hz, trim);
+            }
+            over(x0 + 1, y0 + 4, c.z() + s * 2, DenBlocks.HORN_CANDELABRA.get().defaultBlockState().setValue(HorizontalDirectionalBlock.FACING, Direction.EAST));
+        }
+        for (int k = 0; k < 12; k++) if (k % 3 != 0) candles(c, ring(c, k * 30, c.rx() - 7));
+        for (int k = 0; k < 28; k++) onWall(c, k * 360.0 / 28 + 6, k % 2 == 0 ? 5 : 8, DenBlocks.PYRE_BANNER.get().defaultBlockState());
+        for (int k = 0; k < 11; k++) cage(ring(c, k * 33 + 9, (int) (c.rx() * 0.66)));
+    }
+
+    /** The steps of a stair, a lamp in the wall side every few blocks and somebody in a cage over the middle of it. */
+    private void pyreStair(List<Step> way, int w) {
+        for (Step s : way) {
+            Direction up = Direction.getNearest(s.dx, 0, s.dz), over = up.getAxis() == Direction.Axis.X ? Direction.getNearest(0, 0, s.dz) : Direction.getNearest(s.dx, 0, 0);
+            for (double side = -w - 1; side <= w + 1; side += 0.5) {
+                int x = (int) Math.round(s.x - s.dz * side), z = (int) Math.round(s.z + s.dx * side), y = GateDungeonArena.floorAt(g, x, z, s.floor);
+                if (y == Integer.MIN_VALUE) continue;
+                for (Direction d : new Direction[]{up, over}) {                  // the second for a stair that runs askew
+                    int nx = x + d.getStepX(), nz = z + d.getStepZ();
+                    if (d == over && Math.abs(up.getAxis() == Direction.Axis.X ? s.dz : s.dx) < 0.2 || !g.solid(nx, y, nz) || g.solid(nx, y + 1, nz)) continue;
+                    put(x, y, z, Blocks.POLISHED_BLACKSTONE_BRICK_STAIRS.defaultBlockState().setValue(net.minecraft.world.level.block.StairBlock.FACING, d));
+                    break;
+                }
+            }
+        }
+        for (int i = 3; i < way.size(); i += 5) for (int k = -1; k <= 1; k += 2) tileBeside(way.get(i), k * (w - 1.2), DenBlocks.BRAND_LAMP.get().defaultBlockState());
+    }
+
+    /** The horned ring on every other flag of every third row. */
+    private void flags(Cave c) {
+        int r = (int) (c.reach() * 1.2);
+        for (int x = c.x() - r; x <= c.x() + r; x++) for (int z = c.z() - r; z <= c.z() + r; z++) {
+            if (Math.floorMod(x, 3) == 0 && Math.floorMod(z, 3) == 0 && g.air(x, c.floor() + 1, z)) tile(x, z, c.floor() + 1, DenBlocks.PYRE_TILE.get().defaultBlockState());
+        }
+    }
+
+    /** Tall panes set into the wall, two wide, every {@code step} blocks. */
+    private void windows(Cave c, BlockState pane, int from, int to, int step) {
+        skin(c, (x, y, z) -> y >= c.floor() + from && y <= c.floor() + to && Math.floorMod(x + z, step) < 2 ? pane : null);
+    }
+
+    private void candles(Cave c, @Nullable BlockPos at) {
+        if (at != null) floorPut(at.getX(), at.getZ(), at.getY(), DenBlocks.HORN_CANDELABRA.get().defaultBlockState()
+                .setValue(HorizontalDirectionalBlock.FACING, Direction.getNearest(c.x() - at.getX(), 0, c.z() - at.getZ())));
+    }
+
+    /** Against the wall in direction {@code degrees}, facing into the room. */
+    private void onWall(Cave c, double degrees, int up, BlockState s) {
+        double a = Math.toRadians(degrees), dx = Math.cos(a), dz = Math.sin(a);
+        Direction out = Direction.getNearest(dx, 0, dz);
+        int y = c.floor() + up;
+        for (double r = c.reach() * 0.5; r < c.reach() * 1.4; r += 0.5) {
+            int x = c.x() + (int) Math.round(dx * r), z = c.z() + (int) Math.round(dz * r);
+            if (!g.solid(x + out.getStepX(), y, z + out.getStepZ())) continue;
+            put(x, y, z, s.setValue(HorizontalDirectionalBlock.FACING, out.getOpposite()));
+            return;
+        }
+    }
+
+    /** A cage on a chain, never lower than a tall demon can walk under. */
+    private void cage(@Nullable BlockPos at) {
+        if (at == null) return;
+        int top = roof(at), low = at.getY() + 5;
+        if (top - low < 2 || !g.solid(at.getX(), top, at.getZ())) return;
+        int hang = Math.max(low, top - 3 - random.nextInt(5));
+        for (int y = hang + 1; y < top; y++) put(at.getX(), y, at.getZ(), Blocks.CHAIN.defaultBlockState());
+        put(at.getX(), hang, at.getZ(), DenBlocks.DEBTOR_CAGE.get().defaultBlockState());
     }
 
     // ---------------------------------------------------------------- shared shapes
