@@ -17,6 +17,7 @@
     "mastery_1",
     "mastery_2"
   ],
+  "art": "art",
   "heavy": "heavy",
   "charged_heavy": "charged_heavy",
   "running": "running",
@@ -314,6 +315,34 @@
         "light_1"
       ],
       "cancel_from": 6
+    },
+    "art": {
+      "pose": "ART_DAGGER",
+      "windup": 7,
+      "active": 13,
+      "recovery": 9,
+      "shape": {
+        "type": "ARC",
+        "inner": 0.0,
+        "angle": 130,
+        "height": 1.7
+      },
+      "damage": 0.85,
+      "poise": 8.0,
+      "knockback": 0.4,
+      "stamina": 24.0,
+      "step": 1.2,
+      "turn_limit": 60.0,
+      "super_armor": true,
+      "charged": true,
+      "next": [],
+      "cancel_from": 5,
+      "hit_ticks": [
+        2,
+        6,
+        9,
+        12
+      ]
     }
   }
 }

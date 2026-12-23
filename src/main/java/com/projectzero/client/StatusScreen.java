@@ -71,9 +71,10 @@ public class StatusScreen extends Screen {
     private static final int GUILD_X = W - 154, GUILD_Y = 6, GUILD_W = 34, GUILD_H = 14;
     private static final int STORY_X = 58, STORY_Y = 6, STORY_W = 34, STORY_H = 14;
     private static final int STANDING_X = 95, STANDING_Y = 6, STANDING_W = 52, STANDING_H = 14;
+    private static final int MASTERY_X = HX + 6, MASTERY_Y = HY + HH - 19, MASTERY_W = HW - 12, MASTERY_H = 14;
     private static final int STANDING_VISIBLE_ROWS = 4;
 
-    private enum Page { STATUS, STANDING, GUILD }
+    private enum Page { STATUS, STANDING, GUILD, MASTERY }
 
     private float scale = 1F;
     private int left;
@@ -135,6 +136,9 @@ public class StatusScreen extends Screen {
         List<FormattedCharSequence> tooltip;
         if (page == Page.STANDING) {
             tooltip = renderStandingPage(g, mx, my);
+        } else if (page == Page.MASTERY) {
+            renderHeaderButtons(g, mx, my);
+            tooltip = MasteryPage.render(g, font, mx, my);
         } else if (page == Page.GUILD) {
             tooltip = renderGuildPage(g, mx, my);
         } else {
@@ -172,6 +176,7 @@ public class StatusScreen extends Screen {
             case STATUS -> "STATUS";
             case STANDING -> "STANDING";
             case GUILD -> "GUILD";
+            case MASTERY -> "MASTERY";
         };
         g.drawCenteredString(font, Component.literal(header), W / 2, 10, LABEL);
         g.fill(10, 24, W - 10, 25, DIVIDER);
@@ -189,7 +194,7 @@ public class StatusScreen extends Screen {
         }
         boolean standHover = in(mx, my, STANDING_X, STANDING_Y, STANDING_W, STANDING_H);
         button(g, STANDING_X, STANDING_Y, STANDING_W, STANDING_H,
-                page == Page.STANDING ? "STATUS" : "STANDING", true, standHover);
+                page == Page.STANDING || page == Page.MASTERY ? "STATUS" : "STANDING", true, standHover);
 
         boolean guildHover = in(mx, my, GUILD_X, GUILD_Y, GUILD_W, GUILD_H);
         button(g, GUILD_X, GUILD_Y, GUILD_W, GUILD_H,
@@ -590,7 +595,6 @@ public class StatusScreen extends Screen {
             g.fill(cx - half, base + r, cx + half, base + r + 1, (Math.min(255, a) << 24) | 0x3FD0FF);
         }
         g.fill(cx - 36, base + 6, cx + 36, base + 7, BORDER);
-        g.drawCenteredString(font, Component.literal("PLAYER"), cx, HY + HH - 11, MUTED);
         // TODO(claude-art): style armor weight indicator on the Status window.
         Player p = Minecraft.getInstance().player;
         if (p != null) {
@@ -648,6 +652,8 @@ public class StatusScreen extends Screen {
 
         // Header buttons (MARKS, STORY, STANDING, SUMMONS, GEAR).
         renderHeaderButtons(g, mx, my);
+        button(g, MASTERY_X, MASTERY_Y, MASTERY_W, MASTERY_H, Component.translatable("screen.projectzero.mastery.button").getString(),
+                true, in(mx, my, MASTERY_X, MASTERY_Y, MASTERY_W, MASTERY_H));
 
         int col1 = RX, col2 = RX + RW / 2 + 4;
         String name = player != null ? player.getGameProfile().getName() : "?";
@@ -876,7 +882,7 @@ public class StatusScreen extends Screen {
 
         if (button == 0 && in(mx, my, STANDING_X, STANDING_Y, STANDING_W, STANDING_H)) {
             click();
-            page = (page == Page.STANDING) ? Page.STATUS : Page.STANDING;
+            page = page == Page.STANDING || page == Page.MASTERY ? Page.STATUS : Page.STANDING;
             return true;
         }
         if (button == 0 && in(mx, my, GUILD_X, GUILD_Y, GUILD_W, GUILD_H)) {
@@ -901,12 +907,17 @@ public class StatusScreen extends Screen {
             CompanionsScreen.open();
             return true;
         }
-        if (page == Page.STANDING) {
+        if (page == Page.STANDING || page == Page.MASTERY) {
             return super.mouseClicked(mouseX, mouseY, button);
         }
         if (page == Page.GUILD) {
             if (button == 0 && handleGuildClick(mx, my)) return true;
             return super.mouseClicked(mouseX, mouseY, button);
+        }
+        if (button == 0 && in(mx, my, MASTERY_X, MASTERY_Y, MASTERY_W, MASTERY_H)) {
+            click();
+            page = Page.MASTERY;
+            return true;
         }
         if (button == 0 && in(mx, my, RX + RW / 2 + 4, 44, RW / 2 - 4, 12)) {
             if (!ClientTitlesCache.get().unlocked().isEmpty()) {

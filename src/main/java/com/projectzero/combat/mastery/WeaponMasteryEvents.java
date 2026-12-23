@@ -18,7 +18,7 @@ import net.minecraftforge.fml.common.Mod;
 import java.util.Arrays;
 import java.util.stream.Stream;
 
-/** Keeps weapon mastery across deaths and logins, and the op commands {@code /pz mastery [<weapon> <rank>]}. */
+/** Keeps weapon mastery across deaths and logins, and the op commands {@code /pz mastery [<weapon> <practice> | art]}. */
 @Mod.EventBusSubscriber(modid = ProjectZero.MOD_ID, bus = Mod.EventBusSubscriber.Bus.FORGE)
 public final class WeaponMasteryEvents {
     private WeaponMasteryEvents() {}
@@ -43,6 +43,7 @@ public final class WeaponMasteryEvents {
         event.getDispatcher().register(Commands.literal("pz").requires(src -> src.hasPermission(2))
                 .then(Commands.literal("mastery")
                         .executes(ctx -> list(ctx.getSource()))
+                        .then(Commands.literal("art").executes(ctx -> fillArt(ctx.getSource())))
                         .then(Commands.argument("weapon", StringArgumentType.word())
                                 .suggests((c, b) -> SharedSuggestionProvider.suggest(families().map(wc -> wc.id), b))
                                 .then(Commands.argument("practice", IntegerArgumentType.integer(0, WeaponMasteryRank.MASTER.practice))
@@ -71,6 +72,18 @@ public final class WeaponMasteryEvents {
         }
         WeaponMasteryService.set(player, wc, practice);
         src.sendSuccess(() -> line(player, wc), true);
+        return 1;
+    }
+
+    /** Fills the art gauge of the weapon in hand, if its wielder is a Master of it. */
+    private static int fillArt(CommandSourceStack src) throws CommandSyntaxException {
+        ServerPlayer player = src.getPlayerOrException();
+        WeaponClass wc = com.projectzero.combat.WeaponClassRules.forPlayer(player);
+        if (wc == null || WeaponMasteryService.rank(player, wc) != WeaponMasteryRank.MASTER) {
+            src.sendFailure(Component.literal("Hold a weapon you are a Master of"));
+            return 0;
+        }
+        WeaponMasteryService.feedArt(player, wc, WeaponMasteryService.ART_FULL);
         return 1;
     }
 

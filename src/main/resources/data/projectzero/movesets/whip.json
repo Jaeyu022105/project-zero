@@ -8,6 +8,7 @@
     "mastery_1",
     "mastery_2"
   ],
+  "art": "art",
   "heavy": "heavy",
   "charged_heavy": "charged_heavy",
   "running": "running",
@@ -233,6 +234,29 @@
         "light_1"
       ],
       "cancel_from": 10
+    },
+    "art": {
+      "pose": "ART_WHIP",
+      "windup": 14,
+      "active": 4,
+      "recovery": 16,
+      "shape": {
+        "type": "RING",
+        "inner": 0.0,
+        "reach_scale": 1.0,
+        "height": 1.8
+      },
+      "damage": 3.2,
+      "poise": 24.0,
+      "knockback": 0.7,
+      "stamina": 28.0,
+      "step": 0.0,
+      "turn_limit": 60.0,
+      "super_armor": true,
+      "charged": true,
+      "next": [],
+      "cancel_from": 12,
+      "shock_ring_radius": 4.0
     }
   }
 }

@@ -9,6 +9,7 @@
     "mastery_1",
     "mastery_2"
   ],
+  "art": "art",
   "heavy": "heavy",
   "charged_heavy": "charged_heavy",
   "running": "running",
@@ -267,6 +268,35 @@
       ],
       "cancel_from": 5,
       "leap": true,
+      "hand": "both"
+    },
+    "art": {
+      "pose": "ART_TWIN",
+      "windup": 8,
+      "active": 16,
+      "recovery": 9,
+      "shape": {
+        "type": "RING",
+        "inner": 0.0,
+        "reach_scale": 1.1,
+        "height": 1.7
+      },
+      "damage": 0.6,
+      "poise": 7.0,
+      "knockback": 0.4,
+      "stamina": 26.0,
+      "step": 0.8,
+      "turn_limit": 60.0,
+      "super_armor": true,
+      "charged": true,
+      "next": [],
+      "cancel_from": 5,
+      "hit_ticks": [
+        3,
+        7,
+        12,
+        15
+      ],
       "hand": "both"
     }
   }

@@ -357,3 +357,4 @@ Additions and changes to the plan, newest last. One line each, with the design d
 - 2026-12-23 (Jaime): "continue". The missing Solo Leveling parts in this order: the rest of the shadow army (done, §9g), the demon castle, then the daily quest with its penalty zone.
 - 2026-12-23 (Jaime): new world creation takes too long. Built: same terrain, much shorter wait.
 - 2026-12-23 (Jaime): full detail for items and weapons too, blocky enough to still look like Minecraft. Built (§17e).
+- 2026-12-23 (Jaime): "maybe implement better combat mod and epic fight mod for fighting animations and mastery unlocks". Neither mod has a Forge 1.21.1 build in its listings, so the ideas were built into our own combat: a stance for every weapon, feint and slip for Adepts, ten weapon arts for Masters, a mastery page (§26a stances). Not playtested by the owner yet.

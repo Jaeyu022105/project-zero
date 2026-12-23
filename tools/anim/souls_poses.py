@@ -212,9 +212,7 @@ POSES = {
 # Held-weapon carry stances (HeavyCarry), applied as a held pose (t = 0.5) when idle or sprinting.
 CARRY = {
     # Blade resting on the right shoulder, grip at chest height, off hand loose at the side.
-    "CARRY_REST": [K(0.5, (-1.95, -0.45, 0.10), (-0.25, 0.0, -0.10), body=0.10, lean=0, j=(1.90, 0.15, 0.0))],
     # Sprinting: the blade trails low behind on the right, arm swung back.
-    "CARRY_DRAG": [K(0.5, (0.75, 0.25, 0.30), (-0.45, 0.0, -0.10), body=0.20, lean=0, j=(0.0, 0.45, 0.0))],
 }
 
 # Whole-body extras PlayerAnimEvents adds (preview only; the Java lives there).
