@@ -231,6 +231,19 @@ def ruinhorn_horn(n):
 
 
 @item
+def cinder_horn(n):
+    """A Pyrehold demon's horn: charred black bone, a spur on its bend, embers in the cracks, pale where it broke off."""
+    k = Kit(n, a=(0x54433F, "bone"), d=(0x33262A, "bone"), l=(0x86605C, "bone"), b=(0xD8C498, "bone"), g=(0xFF8A28, "glow"))
+    k.arc((12.6, 3.4, 8), (6.2, 3.6, 8), (5, 14.6, 8), 2.3, .7, lambda f: "d" if int(f * 11) % 3 == 0 else "a" if f < .8 else "l", n=7)
+    k.c(14, 3.3, 8, 1.4, 3.6, 3.6, "b").c(14.8, 3.3, 8, .8, 2, 2, "b").c(12.6, 3.4, 8, 1.2, 5, 5, "d")
+    k.c(4.4, 10.8, 8, 2.6, 1, 1.2, "l", ("z", -22.5)).c(3.2, 11.4, 8, 1.4, .7, .8, "l", ("z", -22.5))
+    for x, y, a in ((10.2, 5, 45), (8, 6.4, 45), (6.4, 9, 0), (5.6, 11.6, 0)):
+        for z, sgn in ((8, 1), (8, -1)):
+            k.c(x, y - .8, z + sgn * (1.95 - (y - 5) * .13), .7, 1.7, .7, "g", ("z", a), glow=True)
+    return k
+
+
+@item
 def ram_horn(n):
     """A full spiral ram's horn, ridged all the way round, the core showing at the cut end."""
     k = Kit(n, a=(0x9A7E58, "bone"), d=(0x6E5638, "bone"), t=(0xC8B088, "bone"), c=(0xE4D2B0, "bone"))
