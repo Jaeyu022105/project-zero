@@ -1,0 +1,21 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "projectzero:block/night_stone"
+      },
+      {
+        "model": "projectzero:block/night_stone",
+        "y": 90
+      },
+      {
+        "model": "projectzero:block/night_stone",
+        "y": 180
+      },
+      {
+        "model": "projectzero:block/night_stone",
+        "y": 270
+      }
+    ]
+  }
+}

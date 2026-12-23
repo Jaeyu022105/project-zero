@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "projectzero:block/hollow_carriage"
+    },
+    "facing=east": {
+      "model": "projectzero:block/hollow_carriage",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "projectzero:block/hollow_carriage",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "projectzero:block/hollow_carriage",
+      "y": 270
+    }
+  }
+}

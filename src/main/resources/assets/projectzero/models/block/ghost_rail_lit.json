@@ -1,0 +1,168 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "t": "projectzero:block/ghost_rail_lit",
+    "s": "projectzero:block/platform_concrete",
+    "particle": "projectzero:block/ghost_rail"
+  },
+  "elements": [
+    {
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "to": [
+        16,
+        16,
+        16
+      ],
+      "faces": {
+        "north": {
+          "texture": "#s",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "south": {
+          "texture": "#s",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "east": {
+          "texture": "#s",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "west": {
+          "texture": "#s",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "up": {
+          "texture": "#t",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "down": {
+          "texture": "#s",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        2,
+        16,
+        0
+      ],
+      "to": [
+        4,
+        17.4,
+        16
+      ],
+      "faces": {
+        "east": {
+          "texture": "#t",
+          "uv": [
+            2,
+            0,
+            3,
+            16
+          ]
+        },
+        "west": {
+          "texture": "#t",
+          "uv": [
+            2,
+            0,
+            3,
+            16
+          ]
+        },
+        "up": {
+          "texture": "#t",
+          "uv": [
+            2,
+            0,
+            4,
+            16
+          ]
+        }
+      },
+      "forge_data": {
+        "block_light": 13,
+        "sky_light": 13
+      }
+    },
+    {
+      "from": [
+        12,
+        16,
+        0
+      ],
+      "to": [
+        14,
+        17.4,
+        16
+      ],
+      "faces": {
+        "east": {
+          "texture": "#t",
+          "uv": [
+            2,
+            0,
+            3,
+            16
+          ]
+        },
+        "west": {
+          "texture": "#t",
+          "uv": [
+            2,
+            0,
+            3,
+            16
+          ]
+        },
+        "up": {
+          "texture": "#t",
+          "uv": [
+            2,
+            0,
+            4,
+            16
+          ]
+        }
+      },
+      "forge_data": {
+        "block_light": 13,
+        "sky_light": 13
+      }
+    }
+  ]
+}

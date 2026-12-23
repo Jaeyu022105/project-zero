@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "projectzero:block/hanging_strap"
+      },
+      {
+        "model": "projectzero:block/hanging_strap",
+        "y": 90
+      }
+    ]
+  }
+}

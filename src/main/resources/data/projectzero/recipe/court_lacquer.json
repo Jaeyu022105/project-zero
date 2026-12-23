@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "PPP",
+    "PRP",
+    "PPP"
+  ],
+  "key": {
+    "P": {
+      "item": "minecraft:mangrove_planks"
+    },
+    "R": {
+      "item": "projectzero:reaper_tassel"
+    }
+  },
+  "result": {
+    "id": "projectzero:court_lacquer",
+    "count": 8
+  }
+}

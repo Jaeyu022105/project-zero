@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "GSG",
+    "SCS",
+    "GSG"
+  ],
+  "key": {
+    "G": {
+      "item": "minecraft:gold_nugget"
+    },
+    "S": {
+      "item": "minecraft:sea_lantern"
+    },
+    "C": {
+      "item": "projectzero:fallen_crown"
+    }
+  },
+  "result": {
+    "id": "projectzero:star_lamp",
+    "count": 12
+  }
+}

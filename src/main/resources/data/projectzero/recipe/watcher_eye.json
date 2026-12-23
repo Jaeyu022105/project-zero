@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "NEN"
+  ],
+  "key": {
+    "N": {
+      "item": "projectzero:night_stone"
+    },
+    "E": {
+      "item": "minecraft:ender_eye"
+    }
+  },
+  "result": {
+    "id": "projectzero:watcher_eye",
+    "count": 2
+  }
+}

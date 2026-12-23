@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "LLL",
+    "LBL",
+    "LRL"
+  ],
+  "key": {
+    "L": {
+      "item": "projectzero:court_lacquer"
+    },
+    "B": {
+      "item": "minecraft:bell"
+    },
+    "R": {
+      "item": "projectzero:judges_brush"
+    }
+  },
+  "result": {
+    "id": "projectzero:name_bell",
+    "count": 1
+  }
+}

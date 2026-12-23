@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "TTT",
+    "TKT",
+    "TTT"
+  ],
+  "key": {
+    "T": {
+      "item": "projectzero:subway_tile"
+    },
+    "K": {
+      "item": "projectzero:torn_ticket"
+    }
+  },
+  "result": {
+    "id": "projectzero:stained_tile",
+    "count": 8
+  }
+}

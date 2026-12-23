@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "TBT",
+    "LLL",
+    "L L"
+  ],
+  "key": {
+    "T": {
+      "item": "projectzero:reaper_tassel"
+    },
+    "B": {
+      "item": "minecraft:writable_book"
+    },
+    "L": {
+      "item": "projectzero:court_lacquer"
+    }
+  },
+  "result": {
+    "id": "projectzero:ledger_desk",
+    "count": 1
+  }
+}

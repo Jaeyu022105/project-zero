@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "III",
+    "KKK"
+  ],
+  "key": {
+    "I": {
+      "item": "minecraft:iron_ingot"
+    },
+    "K": {
+      "item": "projectzero:torn_ticket"
+    }
+  },
+  "result": {
+    "id": "projectzero:hanging_strap",
+    "count": 4
+  }
+}

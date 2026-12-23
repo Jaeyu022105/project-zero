@@ -1,0 +1,21 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "projectzero:block/platform_concrete"
+      },
+      {
+        "model": "projectzero:block/platform_concrete",
+        "y": 90
+      },
+      {
+        "model": "projectzero:block/platform_concrete",
+        "y": 180
+      },
+      {
+        "model": "projectzero:block/platform_concrete",
+        "y": 270
+      }
+    ]
+  }
+}

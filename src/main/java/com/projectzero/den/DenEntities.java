@@ -16,7 +16,7 @@ import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraftforge.registries.RegistryObject;
 
-/** Entity types of the den gates (DESIGN-DOCUMENT §9d and §9e). Models: tools/mobs/den_beasts.py and den_beasts_2.py. */
+/** Entity types of the den gates (DESIGN-DOCUMENT §9d to §9f). Models: tools/mobs/den_beasts.py, den_beasts_2.py and den_beasts_3.py. */
 @Mod.EventBusSubscriber(modid = ProjectZero.MOD_ID, bus = Mod.EventBusSubscriber.Bus.MOD)
 public final class DenEntities {
     private DenEntities() {}
@@ -84,9 +84,41 @@ public final class DenEntities {
             reg("lashworm", LashwormEntity::new, 1.1F, 2.2F, 1.9F, 10);
     public static final RegistryObject<EntityType<GhorrumEntity>> GHORRUM =
             reg("ghorrum", GhorrumEntity::new, 4.4F, 5.4F, 3.6F, 16);
+    public static final RegistryObject<EntityType<StraplingEntity>> STRAPLING =
+            reg("strapling", StraplingEntity::new, 0.7F, 2.0F, 1.75F, 10);
+    public static final RegistryObject<EntityType<CablegnawEntity>> CABLEGNAW =
+            reg("cablegnaw", CablegnawEntity::new, 1.1F, 1.1F, 0.8F, 10);
+    public static final RegistryObject<EntityType<HalvornEntity>> HALVORN =
+            reg("halvorn", HalvornEntity::new, 1.6F, 4.5F, 3.9F, 16);
+    public static final RegistryObject<EntityType<SlaglingEntity>> SLAGLING =
+            reg("slagling", SlaglingEntity::new, 0.8F, 1.0F, 0.8F, 10);
+    public static final RegistryObject<EntityType<SpoilheapEntity>> SPOILHEAP =
+            reg("spoilheap", SpoilheapEntity::new, 1.7F, 2.7F, 2.1F, 10);
+    public static final RegistryObject<EntityType<BrondtEntity>> BRONDT =
+            reg("brondt", BrondtEntity::new, 2.2F, 4.6F, 3.9F, 16);
+    public static final RegistryObject<EntityType<NamebearerEntity>> NAMEBEARER =
+            reg("namebearer", NamebearerEntity::new, 0.8F, 2.4F, 2.1F, 10);
+    public static final RegistryObject<EntityType<CudgelkinEntity>> CUDGELKIN =
+            reg("cudgelkin", CudgelkinEntity::new, 1.1F, 2.2F, 1.8F, 10);
+    public static final RegistryObject<EntityType<HaesolEntity>> HAESOL =
+            reg("haesol", HaesolEntity::new, 1.8F, 4.6F, 4.0F, 16);
+    public static final RegistryObject<EntityType<StarhuskEntity>> STARHUSK =
+            reg("starhusk", StarhuskEntity::new, 0.9F, 2.6F, 2.2F, 10);
+    public static final RegistryObject<EntityType<VoidhoundEntity>> VOIDHOUND =
+            reg("voidhound", VoidhoundEntity::new, 1.2F, 1.7F, 1.4F, 10);
+    public static final RegistryObject<EntityType<AurelithEntity>> AURELITH =
+            reg("aurelith", AurelithEntity::new, 1.8F, 4.9F, 4.2F, 16);
+    public static final RegistryObject<EntityType<GhostTrainEntity>> GHOST_TRAIN = ENTITIES.register("ghost_train",
+            () -> EntityType.Builder.<GhostTrainEntity>of(GhostTrainEntity::new, MobCategory.MISC).sized(2.4F, 2.6F)
+                    .noSave().noSummon().fireImmune().clientTrackingRange(8).updateInterval(1).build("ghost_train"));
     public static final RegistryObject<EntityType<DenGlobEntity>> GLOB = ENTITIES.register("den_glob",
             () -> EntityType.Builder.<DenGlobEntity>of(DenGlobEntity::new, MobCategory.MISC).sized(0.45F, 0.45F)
                     .clientTrackingRange(8).updateInterval(5).build("den_glob"));
+
+    /** Small den monsters that a room holds in groups rather than one by one. */
+    public static boolean comesInCrowds(EntityType<?> type) {
+        return type == STRINGLING.get() || type == PALECELL.get() || type == STRAPLING.get() || type == SLAGLING.get();
+    }
 
     @SubscribeEvent
     public static void onAttributes(EntityAttributeCreationEvent e) {
@@ -114,6 +146,18 @@ public final class DenEntities {
         e.put(PALECELL.get(), PalecellEntity.createAttributes().build());
         e.put(LASHWORM.get(), LashwormEntity.createAttributes().build());
         e.put(GHORRUM.get(), GhorrumEntity.createAttributes().build());
+        e.put(STRAPLING.get(), StraplingEntity.createAttributes().build());
+        e.put(CABLEGNAW.get(), CablegnawEntity.createAttributes().build());
+        e.put(HALVORN.get(), HalvornEntity.createAttributes().build());
+        e.put(SLAGLING.get(), SlaglingEntity.createAttributes().build());
+        e.put(SPOILHEAP.get(), SpoilheapEntity.createAttributes().build());
+        e.put(BRONDT.get(), BrondtEntity.createAttributes().build());
+        e.put(NAMEBEARER.get(), NamebearerEntity.createAttributes().build());
+        e.put(CUDGELKIN.get(), CudgelkinEntity.createAttributes().build());
+        e.put(HAESOL.get(), HaesolEntity.createAttributes().build());
+        e.put(STARHUSK.get(), StarhuskEntity.createAttributes().build());
+        e.put(VOIDHOUND.get(), VoidhoundEntity.createAttributes().build());
+        e.put(AURELITH.get(), AurelithEntity.createAttributes().build());
     }
 
     @SubscribeEvent
@@ -122,7 +166,8 @@ public final class DenEntities {
         ground(e, WEBSTALKER.get());
         ground(e, MIRE_ADDER.get());
         ground(e, ORC_DRUMMER.get());
-        for (var type : java.util.List.of(PLINTHGUARD, CALLIPER, URNLING, GILT_WARDEN, STRINGLING, UNDERSTUDY, PALECELL, LASHWORM)) ground(e, type.get());
+        for (var type : java.util.List.of(PLINTHGUARD, CALLIPER, URNLING, GILT_WARDEN, STRINGLING, UNDERSTUDY, PALECELL, LASHWORM,
+                STRAPLING, CABLEGNAW, SLAGLING, SPOILHEAP, NAMEBEARER, CUDGELKIN, STARHUSK, VOIDHOUND)) ground(e, type.get());
     }
 
     private static <T extends Monster> void ground(SpawnPlacementRegisterEvent e, EntityType<T> type) {

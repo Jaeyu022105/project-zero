@@ -1,0 +1,28 @@
+{
+  "type": "melee",
+  "windup": 13,
+  "signal": 7,
+  "strike": 3,
+  "end_pose": 6,
+  "recover": 14,
+  "reach": 6.4,
+  "arc": 50,
+  "damage": 1.1,
+  "poise_damage": 16,
+  "knockback": 0.7,
+  "parryable": true,
+  "ground_only": false,
+  "lunge": 0.6,
+  "min_range": 0,
+  "max_range": 6.6,
+  "weight": 34,
+  "cooldown": 34,
+  "min_phase": 1,
+  "chain": "wing_shear",
+  "sounds": {
+    "windup": "minecraft:block.amethyst_block.chime",
+    "signal": "minecraft:block.amethyst_block.resonate",
+    "strike": "minecraft:entity.player.attack.sweep",
+    "impact": "minecraft:entity.player.attack.strong"
+  }
+}

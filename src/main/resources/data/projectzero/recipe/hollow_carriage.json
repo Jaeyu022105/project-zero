@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "III",
+    "GLG",
+    "III"
+  ],
+  "key": {
+    "I": {
+      "item": "minecraft:iron_ingot"
+    },
+    "G": {
+      "item": "minecraft:green_stained_glass"
+    },
+    "L": {
+      "item": "projectzero:conductor_lamp"
+    }
+  },
+  "result": {
+    "id": "projectzero:hollow_carriage",
+    "count": 1
+  }
+}

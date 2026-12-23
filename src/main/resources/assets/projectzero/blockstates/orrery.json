@@ -1,0 +1,21 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "projectzero:block/orrery"
+      },
+      {
+        "model": "projectzero:block/orrery",
+        "y": 90
+      },
+      {
+        "model": "projectzero:block/orrery",
+        "y": 180
+      },
+      {
+        "model": "projectzero:block/orrery",
+        "y": 270
+      }
+    ]
+  }
+}

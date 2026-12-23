@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "R R",
+    "RKR",
+    "RCR"
+  ],
+  "key": {
+    "R": {
+      "item": "minecraft:rail"
+    },
+    "K": {
+      "item": "projectzero:conductor_lamp"
+    },
+    "C": {
+      "item": "projectzero:platform_concrete"
+    }
+  },
+  "result": {
+    "id": "projectzero:ghost_rail",
+    "count": 8
+  }
+}

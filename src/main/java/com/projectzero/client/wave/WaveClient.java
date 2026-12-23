@@ -134,6 +134,19 @@ public final class WaveClient {
         addSea(DenEntities.PALECELL, "palecell", WaveLayers::palecell, new WaveRig(0.3F, 0.7F, 0F, 0.1F, 0.9F, 0.9F, 3F, false, 0.08F, 0F, false), 0.7F, 1.35F);
         addSea(DenEntities.LASHWORM, "lashworm", WaveLayers::lashworm, rooted, 0.7F, 1.4F);
         addSea(DenEntities.GHORRUM, "ghorrum", WaveLayers::ghorrum, rooted, 2.6F, 2.7F);
+        // §9f, the third four (models: tools/mobs/den_beasts_3.py).
+        addSea(DenEntities.STRAPLING, "strapling", WaveLayers::strapling, new WaveRig(0.7F, 0.8F, 0.5F, 0.1F, 0.9F, 0.9F, 0F, false, 0.08F, 0F, false), 0.4F, 1.0F);
+        addSea(DenEntities.CABLEGNAW, "cablegnaw", WaveLayers::cablegnaw, new WaveRig(0.8F, 0.9F, 0.3F, 0.3F, 0.9F, 0.9F, 0F, false, 0.08F, 0F, false), 0.6F, 1.25F);
+        addSea(DenEntities.HALVORN, "halvorn", WaveLayers::halvorn, new WaveRig(0.4F, 0.5F, 0.3F, 0.1F, 0.9F, 0.9F, 0F, false, 0.08F, 0F, false), 1.1F, 1.7F);
+        addSea(DenEntities.SLAGLING, "slagling", WaveLayers::slagling, new WaveRig(0.8F, 1.1F, 0.5F, 0.1F, 0.9F, 0.9F, 0F, false, 0.08F, 0F, false), 0.4F, 0.95F);
+        addSea(DenEntities.SPOILHEAP, "spoilheap", WaveLayers::spoilheap, new WaveRig(0.4F, 0.6F, 0.5F, 0.1F, 0.9F, 0.9F, 0F, false, 0.08F, 0F, false), 1.1F, 1.45F);
+        addSea(DenEntities.BRONDT, "brondt", WaveLayers::brondt, new WaveRig(0.4F, 0.5F, 0.4F, 0.1F, 0.9F, 0.9F, 0F, false, 0.08F, 0F, false), 1.4F, 1.75F);
+        addSea(DenEntities.NAMEBEARER, "namebearer", WaveLayers::namebearer, WaveRig.floater(0.3F, 0.2F, 0.06F), 0.4F, 1.15F);
+        addSea(DenEntities.CUDGELKIN, "cudgelkin", WaveLayers::cudgelkin, new WaveRig(0.65F, 0.7F, 0.6F, 0.1F, 0.9F, 0.9F, 0F, false, 0.08F, 0F, false), 0.6F, 1.25F);
+        addSea(DenEntities.HAESOL, "haesol", WaveLayers::haesol, new WaveRig(0.3F, 0.5F, 0.2F, 0.1F, 0.9F, 0.9F, 0F, false, 0.04F, 0F, false), 1.2F, 1.65F);
+        addSea(DenEntities.STARHUSK, "starhusk", WaveLayers::starhusk, new WaveRig(0.55F, 0.6F, 0.3F, 0.1F, 0.9F, 0.9F, 0F, false, 0.08F, 0F, false), 0.6F, 1.2F);
+        addSea(DenEntities.VOIDHOUND, "voidhound", WaveLayers::voidhound, new WaveRig(0.75F, 0.7F, 0.3F, 0.3F, 0.9F, 0.9F, 0F, false, 0.08F, 0F, false), 0.7F, 1.15F);
+        addSea(DenEntities.AURELITH, "aurelith", WaveLayers::aurelith, WaveRig.floater(0.12F, 0.18F, 0.04F), 1.2F, 1.65F);
     }
 
     @SubscribeEvent

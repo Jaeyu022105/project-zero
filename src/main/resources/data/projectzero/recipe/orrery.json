@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " B ",
+    "BTB",
+    "BBB"
+  ],
+  "key": {
+    "B": {
+      "item": "minecraft:copper_ingot"
+    },
+    "T": {
+      "item": "projectzero:star_thread"
+    }
+  },
+  "result": {
+    "id": "projectzero:orrery",
+    "count": 1
+  }
+}

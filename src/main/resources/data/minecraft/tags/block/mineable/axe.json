@@ -79,6 +79,12 @@
     "projectzero:velvet_drape",
     "projectzero:playhouse_panel",
     "projectzero:theatre_seat",
-    "projectzero:hung_puppet"
+    "projectzero:hung_puppet",
+    "projectzero:quench_trough",
+    "projectzero:blade_rack",
+    "projectzero:court_lacquer",
+    "projectzero:court_lattice",
+    "projectzero:hanji_lantern",
+    "projectzero:ledger_desk"
   ]
 }

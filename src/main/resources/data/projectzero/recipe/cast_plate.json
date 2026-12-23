@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "SI",
+    "IS"
+  ],
+  "key": {
+    "I": {
+      "item": "minecraft:iron_ingot"
+    },
+    "S": {
+      "item": "projectzero:spoiled_blade"
+    }
+  },
+  "result": {
+    "id": "projectzero:cast_plate",
+    "count": 16
+  }
+}

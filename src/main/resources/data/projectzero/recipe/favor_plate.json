@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "VCV",
+    "TVT"
+  ],
+  "key": {
+    "V": {
+      "item": "projectzero:verse_marble"
+    },
+    "C": {
+      "item": "projectzero:fallen_crown"
+    },
+    "T": {
+      "item": "projectzero:star_thread"
+    }
+  },
+  "result": {
+    "id": "projectzero:favor_plate",
+    "count": 2
+  }
+}

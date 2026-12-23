@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/cube_bottom_top",
+  "textures": {
+    "top": "projectzero:block/favor_plate_spent",
+    "side": "projectzero:block/verse_marble",
+    "bottom": "projectzero:block/verse_marble"
+  }
+}

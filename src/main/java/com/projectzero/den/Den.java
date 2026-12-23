@@ -12,7 +12,7 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * The den gates (DESIGN-DOCUMENT §9d and §9e): dungeons where one people lives, with its own rock, its own monsters
+ * The den gates (DESIGN-DOCUMENT §9d to §9f): dungeons where one people lives, with its own rock, its own monsters
  * and its own ruler, next to the older worlds that mix several families.
  */
 public enum Den {
@@ -31,7 +31,15 @@ public enum Den {
     /** A theatre whose puppets carried on after the audience left. */
     LAST_PLAYHOUSE(14, "last_playhouse", GateRank.D, GateRank.C),
     /** Not a cave at all: the inside of something that swallowed the gate. */
-    SWALLOWED_DEEP(15, "swallowed_deep", GateRank.B, GateRank.A, GateRank.S);
+    SWALLOWED_DEEP(15, "swallowed_deep", GateRank.B, GateRank.A, GateRank.S),
+    /** An underground station that is on no map, where the last train is still running. */
+    LOST_LINE(16, "lost_line", GateRank.E, GateRank.D, GateRank.C),
+    /** A smithy that lost its master's fire but not his orders. */
+    COLD_FOUNDRY(17, "cold_foundry", GateRank.C, GateRank.B),
+    /** The office where the names of the dead are read out. */
+    LEDGER_COURT(18, "ledger_court", GateRank.B, GateRank.A),
+    /** A stage under a sky full of eyes, for an audience that hands out favours. */
+    WATCHING_STAGE(19, "watching_stage", GateRank.A, GateRank.S);
 
     // New dens go at the end: DenRules.rollBeforeSecondDens relies on the first four.
 
@@ -48,7 +56,7 @@ public enum Den {
 
     /** Rooms somebody built: straight walls, flat floors and level roofs instead of caves. */
     public boolean builtRooms() {
-        return this == DRAFTED_HALLS || this == RELIC_TOMB || this == LAST_PLAYHOUSE;
+        return ordinal() >= DRAFTED_HALLS.ordinal() && this != SWALLOWED_DEEP;
     }
 
     public boolean fits(GateRank rank) {
@@ -88,6 +96,14 @@ public enum Den {
                     DenEntities.UNDERSTUDY.get(), DenEntities.UNDERSTUDY.get());
             case SWALLOWED_DEEP -> List.of(DenEntities.PALECELL.get(), DenEntities.PALECELL.get(), DenEntities.PALECELL.get(),
                     DenEntities.LASHWORM.get(), DenEntities.LASHWORM.get(), WaveEntities.RIFTLEECH.get());
+            case LOST_LINE -> List.of(DenEntities.STRAPLING.get(), DenEntities.STRAPLING.get(), DenEntities.STRAPLING.get(),
+                    DenEntities.CABLEGNAW.get(), DenEntities.CABLEGNAW.get());
+            case COLD_FOUNDRY -> List.of(DenEntities.SLAGLING.get(), DenEntities.SLAGLING.get(), DenEntities.SLAGLING.get(),
+                    DenEntities.SPOILHEAP.get(), DenEntities.SPOILHEAP.get());
+            case LEDGER_COURT -> List.of(DenEntities.NAMEBEARER.get(), DenEntities.NAMEBEARER.get(), DenEntities.CUDGELKIN.get(),
+                    DenEntities.CUDGELKIN.get(), DenEntities.CUDGELKIN.get());
+            case WATCHING_STAGE -> List.of(DenEntities.STARHUSK.get(), DenEntities.STARHUSK.get(), DenEntities.STARHUSK.get(),
+                    DenEntities.VOIDHOUND.get(), DenEntities.VOIDHOUND.get());
         };
     }
 
@@ -101,6 +117,10 @@ public enum Den {
             case RELIC_TOMB -> DenEntities.MERRAKHEN.get();
             case LAST_PLAYHOUSE -> DenEntities.CORVELLE.get();
             case SWALLOWED_DEEP -> DenEntities.GHORRUM.get();
+            case LOST_LINE -> DenEntities.HALVORN.get();
+            case COLD_FOUNDRY -> DenEntities.BRONDT.get();
+            case LEDGER_COURT -> DenEntities.HAESOL.get();
+            case WATCHING_STAGE -> DenEntities.AURELITH.get();
         };
     }
 }

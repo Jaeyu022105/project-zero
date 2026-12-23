@@ -26,11 +26,11 @@ import net.minecraft.world.phys.EntityHitResult;
 
 /**
  * What the den monsters throw: ant acid (leaves a burning puddle), snake venom (poisons), spirit embers (set
- * alight), and the darts and grave goods of the built dens (which only hit hard). A dart from a wall has no owner and
+ * alight), and the darts, grave goods, spoiled blades and stars of the built dens (which only hit hard). A dart from a wall has no owner and
  * hits monsters too. It can be parried when the attack that threw it can.
  */
 public class DenGlobEntity extends ThrowableItemProjectile implements ParryableProjectile {
-    public enum Kind { ACID, VENOM, EMBER, DART, RELIC }
+    public enum Kind { ACID, VENOM, EMBER, DART, RELIC, BLADE, STAR }
 
     private static final int MAX_AGE = 100;
 
@@ -66,6 +66,8 @@ public class DenGlobEntity extends ThrowableItemProjectile implements ParryableP
             case EMBER -> Items.FIRE_CHARGE;
             case DART -> Items.ARROW;
             case RELIC -> DenBlocks.GILT_SHARD.get();
+            case BLADE -> DenBlocks.SPOILED_BLADE.get();
+            case STAR -> DenBlocks.STAR_THREAD.get();
         });
     }
 
@@ -75,6 +77,7 @@ public class DenGlobEntity extends ThrowableItemProjectile implements ParryableP
     private ParticleOptions trail() {
         ItemStack s = getItem();
         return s.is(Items.FIRE_CHARGE) ? ParticleTypes.FLAME : s.is(Items.ARROW) ? ParticleTypes.CRIT
+                : s.is(DenBlocks.SPOILED_BLADE.get()) ? ParticleTypes.CRIT : s.is(DenBlocks.STAR_THREAD.get()) ? ParticleTypes.END_ROD
                 : s.is(DenBlocks.GILT_SHARD.get()) ? ParticleTypes.WAX_ON
                 : s.is(DenBlocks.ADDER_FANG.get()) ? ParticleTypes.WITCH : ParticleTypes.SNEEZE;
     }
@@ -107,7 +110,7 @@ public class DenGlobEntity extends ThrowableItemProjectile implements ParryableP
                 case ACID -> e.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 60, 0));
                 case VENOM -> e.addEffect(new MobEffectInstance(MobEffects.POISON, DenRules.VENOM_TICKS, 0));
                 case EMBER -> e.igniteForSeconds(3);
-                case DART, RELIC -> { }
+                case DART, RELIC, BLADE, STAR -> { }
             }
         }
         burst();
@@ -125,7 +128,8 @@ public class DenGlobEntity extends ThrowableItemProjectile implements ParryableP
             sl.playSound(null, blockPosition(), switch (kind) {
                 case EMBER -> SoundEvents.FIRECHARGE_USE;
                 case DART -> SoundEvents.ARROW_HIT;
-                case RELIC -> SoundEvents.AMETHYST_CLUSTER_BREAK;
+                case RELIC, STAR -> SoundEvents.AMETHYST_CLUSTER_BREAK;
+                case BLADE -> SoundEvents.TRIDENT_HIT_GROUND;
                 default -> SoundEvents.SLIME_SQUISH;
             }, SoundSource.HOSTILE, 0.8F, kind == Kind.ACID || kind == Kind.VENOM ? 0.7F : 1.3F);
             if (kind == Kind.ACID) {
