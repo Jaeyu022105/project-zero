@@ -742,6 +742,7 @@ public final class GateDungeonArena {
 
         ProjectZero.LOGGER.info("[Gates] Built {} dungeon slot {} ({} {} surges={}): {} blocks in {} ms, boss cavern at {} {} {}", world.name, slot,
                 rank, size, surges, placed, (System.nanoTime() - started) / 1_000_000, layout.boss().x, layout.boss().floor + 1, layout.boss().z);
+        ProjectZero.LOGGER.debug("[Gates] Rooms of slot {}: {}", slot, layout.caves);
     }
 
     private static BlockState pick(BlockState[] palette, SimplexNoise noise, int x, int y, int z, double scale) {

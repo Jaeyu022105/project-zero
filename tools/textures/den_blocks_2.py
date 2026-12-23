@@ -484,9 +484,9 @@ def models():
         box((5.5, 12, 5.5), (10.5, 13.5, 10.5), "#t"), box((4.5, 13.5, 4.5), (11.5, 14.5, 11.5), "#t"), box((6.5, 14.5, 6.5), (9.5, 16, 9.5), "#t"),
         box((1, 6, 7), (2.5, 10, 9), "#t"), box((13.5, 6, 7), (15, 10, 9), "#t")])
     spun("burial_urn"); held("burial_urn")
-    stand = [box((1, 0, 1), (15, 2, 15), "#s"), box((2.5, 2, 2.5), (13.5, 3.5, 13.5), "#g"), box((4, 3.5, 4), (12, 11, 12), "#s"), box((2.5, 11, 2.5), (13.5, 12.5, 13.5), "#g"),
-             box((1.5, 12.5, 1.5), (14.5, 14, 14.5), "#s"), box((4, 14, 4), (12, 14.6, 12), "#v")]
-    disc = [box((3.5, 16.5, 7.2), (12.5, 25.5, 8.8), "#r", "ns", [3, 3, 13, 13], light=12), box((3.5, 16.5, 7.2), (12.5, 25.5, 8.8), "#r", "ewud", [3, 1, 13, 2], light=12)]
+    stand = [box((1, 0, 1), (15, 2, 15), "#s"), box((2.5, 2, 2.5), (13.5, 3.5, 13.5), "#g"), box((4, 3.5, 4), (12, 5, 12), "#s"), box((2.5, 5, 2.5), (13.5, 6.5, 13.5), "#g"),
+             box((1.5, 6.5, 1.5), (14.5, 8, 14.5), "#s"), box((4, 8, 4), (12, 8.6, 12), "#v")]
+    disc = [box((3.5, 9, 7.2), (12.5, 18, 8.8), "#r", "ns", [3, 3, 13, 13], light=12), box((3.5, 9, 7.2), (12.5, 18, 8.8), "#r", "ewud", [3, 1, 13, 2], light=12)]
     tx = {"s": "burial_stone", "g": "gilt_relief", "v": "velvet_drape", "r": "relic_disc", "particle": "burial_stone"}
     model("relic_pedestal", tx, stand + disc, "minecraft:cutout")
     model("relic_pedestal_empty", tx, stand)
@@ -576,7 +576,7 @@ def attacks():
     atk("plinthguard", "foundation_stomp", 20, 7, 3, 8, 28, 4.0, 360, 1.3, 24, 1.1, (0, 3.6), 22, 110, parry=False, ground=True, sounds=heavy)
     atk("calliper", "point_jab", 8, 5, 3, 4, 12, 2.8, 50, 0.9, 7, 0.2, (0, 3), 40, 24, lunge=0.5, chain="point_cross", sounds=tick)
     atk("calliper", "point_cross", 6, 4, 3, 5, 18, 2.8, 100, 1.0, 9, 0.3, (0, 3), 0, 24, lunge=0.4, sounds=tick)
-    atk("calliper", "measured_leap", 13, 7, 7, 5, 22, 2.4, 110, 1.2, 14, 0.5, (4, 10), 30, 80, sounds=tick)
+    atk("calliper", "measured_leap", 13, 7, 7, 5, 22, 2.4, 110, 1.2, 14, 0.5, (3, 10), 30, 80, sounds=tick)
     atk("orvane", "compass_sweep", 14, 6, 3, 6, 14, 5.2, 150, 1.0, 15, 0.8, (0, 5.4), 38, 32, chain="ruler_fall", sounds=stone)
     atk("orvane", "ruler_fall", 11, 6, 3, 8, 26, 5.6, 60, 1.35, 22, 0.8, (0, 5.6), 0, 50, sounds=heavy)
     atk("orvane", "straight_line", 16, 7, 3, 7, 22, 1.5, 40, 0.0, 0, 0.0, (4, 24), 34, 80, parry=False, sounds=chalk)
@@ -596,7 +596,7 @@ def attacks():
     atk("merrakhen", "falling_treasure", 20, 8, 4, 10, 26, 1.0, 20, 0.0, 0, 0.0, (0, 26), 30, 220, parry=False, phase=2, sounds=song)
     # ---- the Last Playhouse
     atk("stringling", "wooden_flail", 9, 5, 3, 4, 14, 2.3, 110, 0.9, 7, 0.3, (0, 2.6), 40, 26, lunge=0.4, sounds=wood)
-    atk("stringling", "jerked_lunge", 12, 6, 6, 5, 20, 2.0, 100, 1.1, 10, 0.5, (3, 8), 26, 70, sounds=wood)
+    atk("stringling", "jerked_lunge", 12, 6, 6, 5, 20, 2.0, 100, 1.1, 10, 0.5, (2.6, 8), 26, 70, sounds=wood)
     atk("understudy", "stage_rapier", 7, 5, 3, 3, 9, 3.0, 45, 0.8, 7, 0.2, (0, 3.2), 40, 22, lunge=0.7, chain="stage_flourish", sounds=wood)
     atk("understudy", "stage_flourish", 7, 4, 3, 5, 18, 2.8, 140, 0.95, 9, 0.4, (0, 3.2), 0, 24, lunge=0.3, sounds=wood)
     atk("understudy", "false_bow", 16, 9, 5, 6, 22, 3.0, 70, 1.4, 16, 0.6, (3, 9), 24, 110, lunge=1.8, sounds=wood)

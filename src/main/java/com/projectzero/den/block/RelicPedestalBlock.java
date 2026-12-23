@@ -19,6 +19,7 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
@@ -27,6 +28,8 @@ import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
  * A tomb's treasure on its stand. Taking it is a choice: a piece of equipment and shards of the gate's rank, and
@@ -34,13 +37,20 @@ import net.minecraft.world.phys.Vec3;
  */
 public class RelicPedestalBlock extends ShapedBlock {
     public static final BooleanProperty TAKEN = BooleanProperty.create("taken");
+    private static final VoxelShape WITH_RELIC = Block.box(1.5, 0, 1.5, 14.5, 16, 14.5);
 
     public RelicPedestalBlock(Properties properties) {
-        super(properties, Block.box(1.5, 0, 1.5, 14.5, 14, 14.5));
+        super(properties, Block.box(1.5, 0, 1.5, 14.5, 8, 14.5));
         registerDefaultState(stateDefinition.any().setValue(TAKEN, false));
     }
 
     @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) { b.add(TAKEN); }
+
+    /** With the relic on it the whole cell can be clicked, so that aiming at the relic itself works. */
+    @Override
+    protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+        return state.getValue(TAKEN) ? super.getShape(state, level, pos, context) : WITH_RELIC;
+    }
 
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext context) { return defaultBlockState().setValue(TAKEN, true); }

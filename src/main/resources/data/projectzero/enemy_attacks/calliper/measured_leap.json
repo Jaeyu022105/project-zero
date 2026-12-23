@@ -13,7 +13,7 @@
   "parryable": true,
   "ground_only": false,
   "lunge": 0.0,
-  "min_range": 4,
+  "min_range": 3,
   "max_range": 10,
   "weight": 30,
   "cooldown": 80,
