@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "A",
+    "K"
+  ],
+  "key": {
+    "A": {
+      "item": "minecraft:arrow"
+    },
+    "K": {
+      "item": "projectzero:rime_arrowhead"
+    }
+  },
+  "result": {
+    "id": "minecraft:spectral_arrow",
+    "count": 2
+  }
+}

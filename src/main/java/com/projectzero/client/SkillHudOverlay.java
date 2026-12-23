@@ -127,9 +127,16 @@ public final class SkillHudOverlay {
         if (job.hasJob()) {
             JobRarity rarity = ClientJobCache.rarity();
             int color = rarity != null ? rarity.argb() : VALUE;
-            Component name = Job.displayName(job.jobId());
+            Component name = Job.displayName(job.hasAdvancedForm() ? job.advancedJobId() : job.jobId());
+            // Long names shrink so they never run into the level.
             int w = mc.font.width(name);
-            g.drawString(mc.font, name, x + PANEL_W - 4 - w, panelY + 4, color, false);
+            int room = PANEL_W - 4 - 17 - mc.font.width(String.valueOf(stats.level())) - 4;
+            float fit = Math.min(1F, room / (float) Math.max(1, w));
+            g.pose().pushPose();
+            g.pose().translate(x + PANEL_W - 4 - w * fit, panelY + 4 + (1F - fit) * 4F, 0);
+            g.pose().scale(fit, fit, 1F);
+            g.drawString(mc.font, name, 0, 0, color, false);
+            g.pose().popPose();
         } else {
             String none = "NO JOB";
             g.drawString(mc.font, none, x + PANEL_W - 4 - mc.font.width(none), panelY + 4, MUTED, false);

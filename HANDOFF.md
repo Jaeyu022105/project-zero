@@ -8236,3 +8236,29 @@ Owner 2026-12-22, with a shot of a Bracken Doe: "why are our horns always go tow
 1. Owner playtest of the Varghast fight in the Chainpit with the new model.
 
 ---
+
+### Session Log — 2026-12-23 (Claude: the frost clan, the red knight and raised bosses, §9g)
+
+**Context & Direction Check**
+- Owner asked what is still missing from Solo Leveling, named the ice elves, Igris and Beru, and wants the last two as bosses that a shadow monarch can turn, with a chance and a limit of tries per corpse. This lifts §24e's "no knights' tower, no ice elves". Names, looks, ranks and all numbers are Claude's choices.
+
+**Changes Made**
+- **Dens:** `HOARFROST_HOLD` and `VACANT_THRONE` in `den/Den`, worlds 20 and 21 in `GateDungeonArena`, rooms in `DenDecor`. `den/HoarCold` (cold), `ThawBrazierBlock`, `OathSwordBlock`, seven monsters in `den/mob/`; `HollowKnightEntity` holds the duel rule. `VeyraxEntity` gained devour and royal_screech.
+- **Raising:** `den/shade/`. `ShadeRules` has every number, `FallenBossEntity` is the body, `ShadeService` the host (saved with the player), `MonarchAuthority` the one holder (saved with the world), `ShadeEvents` who may hurt whom and the recall. `DenBossEntity` can be a shade (`becomeShade`).
+- **Job:** `umbral_monarch.json` with `"monarch": true`, which keeps it out of ordinary advancement. The awakening roll is `HiddenDungeonService.monarchAwakens`.
+- **Skill HUD:** shows the advanced job's name, and long names shrink instead of running into the level.
+- Generators: `tools/textures/den_blocks_4.py`, `tools/mobs/den_beasts_4.py`, `tools/textures/shade_skins.py` (dark skins from the living bosses; run it again after changing a den boss's texture).
+
+**Verification Executed**
+- Full Gradle build after merging main. `/pz blocks audit`: 310 blocks, no problems, no recipe clashes. `check_unique.py`: the 26 known groups.
+- In the real client on a dedicated server: both gates' rooms and halls, every attack of both bosses, most attacks of the smaller monsters, cold and brazier, the duel, the broken oath and the oath sword, the guard from the front and from behind, devour and screech, and the body a killed Caldrith leaves.
+- Raising: refused, answered, answered by a boss already owned, and the third refusal turning the body to ash. A shade fights, falls and rests, is sent back and called out, and sinks away when its Monarch changes world.
+- **Not checked:** the awakening roll in a Hidden Dungeon, the 30 days, both gates played by hand from start to end, several players or two Monarchs contesting, balance, and sounds (vanilla). The raised forms of den bosses other than Caldrith were seen standing up, not fighting.
+- After merging main (opening screens, Varghast) the build passed and the game was started again; all 15 den bosses left a body and stood up in their dark skin there.
+- `tools/textures/skill_icons.py` stops at eight older skills without an icon recipe; that gap was there before.
+
+**Remaining Recommendations**
+1. Owner playtest: `/pz gate test hoarfrost_hold B`, `/pz gate test vacant_throne C`; then `/pz monarch take` and `/pz monarch corpse caldrith C`.
+2. Raising older gate bosses and biome lords, and a screen for the host.
+
+---

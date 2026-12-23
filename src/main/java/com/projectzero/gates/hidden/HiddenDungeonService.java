@@ -12,6 +12,8 @@ import com.projectzero.gates.hidden.rules.HiddenRuleRoom;
 import com.projectzero.gates.hidden.rules.HiddenRuleRoomRegistry;
 import com.projectzero.gates.hidden.rules.LowArchRoom;
 import com.projectzero.gates.hidden.rules.StillWaterRoom;
+import com.projectzero.den.shade.MonarchAuthority;
+import com.projectzero.den.shade.ShadeRules;
 import com.projectzero.jobs.Job;
 import com.projectzero.jobs.JobRarity;
 import com.projectzero.jobs.JobService;
@@ -472,8 +474,7 @@ public final class HiddenDungeonService {
     }
 
     private static void rewardTrialPass(ServerPlayer player, HiddenDungeonSavedData.HiddenSection section) {
-        // TODO(monarch-route): rare Monarch re-awakening roll here (§8, §24c one-holder-per-server authority).
-
+        if (monarchAwakens(player, section.rank)) return;
         String source = section.kneelingCourt ? "kneeling_court" : "hidden_dungeon";
         Job advanced = JobService.advance(player, source);
         if (advanced != null) {
@@ -495,6 +496,17 @@ public final class HiddenDungeonService {
                 Component.translatable("hidden.projectzero.reward.fallback.body", acc.getHoverName()),
                 Component.translatable("hidden.projectzero.reward.fallback.body", acc.getHoverName())
                         .withStyle(ChatFormatting.AQUA));
+    }
+
+    /** The rare second awakening of a Gravewarden, only while nobody on the server holds the authority (§8, §24c). */
+    private static boolean monarchAwakens(ServerPlayer player, com.projectzero.gates.GateRank rank) {
+        Job monarch = com.projectzero.jobs.JobRegistry.get(MonarchAuthority.UMBRAL_MONARCH);
+        Job base = JobService.currentJob(player), now = JobService.advancedJob(player);
+        if (monarch == null || base == null || !monarch.advancedFrom().filter(base.id()::equals).isPresent() || now != null && now.monarch()
+                || !MonarchAuthority.get(player.server).freeFor(player)
+                || player.getRandom().nextDouble() >= ShadeRules.awakeningChance(rank, now != null)) return false;
+        JobService.assign(player, monarch);
+        return true;
     }
 
     /** Called when a player dies inside {@code projectzero:dungeon}. */

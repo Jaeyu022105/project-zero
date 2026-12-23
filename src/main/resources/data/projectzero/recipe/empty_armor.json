@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "S",
+    "A",
+    "V"
+  ],
+  "key": {
+    "S": {
+      "item": "projectzero:hollow_signet"
+    },
+    "A": {
+      "item": "minecraft:armor_stand"
+    },
+    "V": {
+      "item": "projectzero:vigil_stone"
+    }
+  },
+  "result": {
+    "id": "projectzero:empty_armor",
+    "count": 1
+  }
+}

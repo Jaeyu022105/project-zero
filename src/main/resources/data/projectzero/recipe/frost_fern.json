@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "F",
+    "K"
+  ],
+  "key": {
+    "F": {
+      "item": "minecraft:fern"
+    },
+    "K": {
+      "item": "projectzero:rime_arrowhead"
+    }
+  },
+  "result": {
+    "id": "projectzero:frost_fern",
+    "count": 2
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "id": "projectzero:rouse",
+  "type": "active",
+  "source": "job",
+  "job": "projectzero:umbral_monarch",
+  "mana_cost": 60,
+  "cooldown_ticks": 60,
+  "unlock_level": 1,
+  "behavior": "projectzero:rouse",
+  "params": {}
+}

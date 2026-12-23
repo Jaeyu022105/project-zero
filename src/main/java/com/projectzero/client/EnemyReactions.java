@@ -107,6 +107,12 @@ public final class EnemyReactions {
                 || e instanceof com.projectzero.den.mob.NamebearerEntity
                 || e instanceof com.projectzero.den.mob.HaesolEntity
                 || e instanceof com.projectzero.den.mob.VoidhoundEntity) return Blood.VOID;
+        // §9g: the Hoarkin bleed snow, their bear bleeds; there is nothing in the armour but dust and dark.
+        if (e instanceof com.projectzero.den.mob.HoarkinArcherEntity || e instanceof com.projectzero.den.mob.HoarkinBladeEntity
+                || e instanceof com.projectzero.den.mob.HravaneEntity) return Blood.SNOW;
+        if (e instanceof com.projectzero.den.mob.SnowmawEntity) return Blood.RED;
+        if (e instanceof com.projectzero.den.mob.HollowKnightEntity) return Blood.STONE;
+        if (e instanceof com.projectzero.den.mob.CaldrithEntity) return Blood.VOID;
         // §33e Continent-1 myth beasts blood types.
         if (e instanceof com.projectzero.myth.marblewidow.MarblewidowEntity) return Blood.STONE;
         if (e instanceof com.projectzero.myth.mobs.AbstractStiffwalkerEntity

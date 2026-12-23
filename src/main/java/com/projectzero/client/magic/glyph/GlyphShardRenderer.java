@@ -101,11 +101,28 @@ public class GlyphShardRenderer extends EntityRenderer<GlyphShardEntity> {
                 prism(p, vc, -2.4F, 0.03F, 0.03F, -2.2F, 0.11F, 0.03F, k);
                 prism(p, vc, -2.2F, 0.11F, 0.03F, -2.0F, 0.045F, 0.03F, k);
             }
+            case ICICLE -> icicle(p, vc, k);
+            case SWORD -> {
+                prism(p, vc, -1.55F, 0.12F, 0.035F, -0.3F, 0.1F, 0.035F, k);
+                prism(p, vc, -0.3F, 0.1F, 0.035F, 0F, 0F, 0.01F, k);
+                prism(p, vc, -1.66F, 0.34F, 0.06F, -1.55F, 0.3F, 0.06F, k);
+                prism(p, vc, -2.05F, 0.045F, 0.045F, -1.66F, 0.045F, 0.045F, k);
+                prism(p, vc, -2.18F, 0.09F, 0.09F, -2.05F, 0.09F, 0.09F, k);
+            }
         }
     }
 
+    /** A long icicle with two smaller ones frozen to its root; also the arrow of the Hoarkin. */
+    static void icicle(PoseStack.Pose p, VertexConsumer vc, float k) {
+        prism(p, vc, -2.0F, 0.06F, 0.06F, -1.75F, 0.26F, 0.26F, k);
+        prism(p, vc, -1.75F, 0.26F, 0.26F, -0.9F, 0.15F, 0.15F, k);
+        prism(p, vc, -0.9F, 0.15F, 0.15F, 0F, 0F, 0F, k);
+        prism(p, vc, -1.9F, 0.38F, 0.08F, -1.05F, 0.2F, 0.02F, k);
+        prism(p, vc, -1.85F, 0.08F, 0.36F, -1.2F, 0.02F, 0.2F, k);
+    }
+
     /** A four-sided piece between two cross sections, shaded side by side, with caps. */
-    private static void prism(PoseStack.Pose p, VertexConsumer vc, float z0, float w0, float h0, float z1, float w1, float h1, float k) {
+    static void prism(PoseStack.Pose p, VertexConsumer vc, float z0, float w0, float h0, float z1, float w1, float h1, float k) {
         float[][] a = {{-w0, -h0}, {w0, -h0}, {w0, h0}, {-w0, h0}}, b = {{-w1, -h1}, {w1, -h1}, {w1, h1}, {-w1, h1}};
         float[] shade = {0.62F, 0.85F, 1F, 0.75F};
         float v0 = 1F + z0 / 2.4F, v1 = 1F + z1 / 2.4F;                               // the texture runs from the butt (top) to the point

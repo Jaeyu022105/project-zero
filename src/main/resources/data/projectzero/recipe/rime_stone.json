@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "SSS",
+    "SKS",
+    "SSS"
+  ],
+  "key": {
+    "S": {
+      "item": "minecraft:stone"
+    },
+    "K": {
+      "item": "projectzero:rime_arrowhead"
+    }
+  },
+  "result": {
+    "id": "projectzero:rime_stone",
+    "count": 8
+  }
+}

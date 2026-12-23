@@ -12,7 +12,7 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * The den gates (DESIGN-DOCUMENT §9d to §9f): dungeons where one people lives, with its own rock, its own monsters
+ * The den gates (DESIGN-DOCUMENT §9d to §9g): dungeons where one people lives, with its own rock, its own monsters
  * and its own ruler, next to the older worlds that mix several families.
  */
 public enum Den {
@@ -39,7 +39,11 @@ public enum Den {
     /** The office where the names of the dead are read out. */
     LEDGER_COURT(18, "ledger_court", GateRank.B, GateRank.A),
     /** A stage under a sky full of eyes, for an audience that hands out favours. */
-    WATCHING_STAGE(19, "watching_stage", GateRank.A, GateRank.S);
+    WATCHING_STAGE(19, "watching_stage", GateRank.A, GateRank.S),
+    /** The winter hold of a birch-skinned people; without a fire the cold itself is an enemy. */
+    HOARFROST_HOLD(20, "hoarfrost_hold", GateRank.B, GateRank.A),
+    /** Hollow knights guarding a seat nobody has sat on for an age. They fight one at a time, if you let them. */
+    VACANT_THRONE(21, "vacant_throne", GateRank.C, GateRank.B, GateRank.A);
 
     // New dens go at the end: DenRules.rollBeforeSecondDens relies on the first four.
 
@@ -104,6 +108,10 @@ public enum Den {
                     DenEntities.CUDGELKIN.get(), DenEntities.CUDGELKIN.get());
             case WATCHING_STAGE -> List.of(DenEntities.STARHUSK.get(), DenEntities.STARHUSK.get(), DenEntities.STARHUSK.get(),
                     DenEntities.VOIDHOUND.get(), DenEntities.VOIDHOUND.get());
+            case HOARFROST_HOLD -> List.of(DenEntities.HOARKIN_ARCHER.get(), DenEntities.HOARKIN_ARCHER.get(), DenEntities.HOARKIN_BLADE.get(),
+                    DenEntities.HOARKIN_BLADE.get(), DenEntities.SNOWMAW.get());
+            case VACANT_THRONE -> List.of(DenEntities.OATH_HOLLOW.get(), DenEntities.OATH_HOLLOW.get(), DenEntities.OATH_HOLLOW.get(),
+                    DenEntities.PENNANT_HOLLOW.get(), DenEntities.PENNANT_HOLLOW.get());
         };
     }
 
@@ -121,6 +129,8 @@ public enum Den {
             case COLD_FOUNDRY -> DenEntities.BRONDT.get();
             case LEDGER_COURT -> DenEntities.HAESOL.get();
             case WATCHING_STAGE -> DenEntities.AURELITH.get();
+            case HOARFROST_HOLD -> DenEntities.HRAVANE.get();
+            case VACANT_THRONE -> DenEntities.CALDRITH.get();
         };
     }
 }

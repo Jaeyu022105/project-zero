@@ -1344,6 +1344,9 @@ def main():
     import den_beasts_3   # and the third four gates' (§9f)
     if den_beasts_3.MOBS[0] not in MOBS:
         MOBS.extend(den_beasts_3.MOBS)
+    import den_beasts_4   # and the fourth ones' (§9g)
+    if den_beasts_4.MOBS[0] not in MOBS:
+        MOBS.extend(den_beasts_4.MOBS)
     entries = []
     for i, (mid, build, (tw, th), rift, scale, cy) in enumerate(MOBS):
         root = build()

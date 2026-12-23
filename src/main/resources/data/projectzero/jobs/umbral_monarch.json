@@ -1,0 +1,13 @@
+{
+  "id": "projectzero:umbral_monarch",
+  "rarity": "legendary",
+  "advanced_from": "projectzero:gravewarden",
+  "monarch": true,
+  "no_ceiling": true,
+  "stat_bonuses": {
+    "intelligence": 10,
+    "strength": 6,
+    "agility": 6,
+    "vitality": 6
+  }
+}

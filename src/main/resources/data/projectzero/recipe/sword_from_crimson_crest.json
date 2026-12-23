@@ -1,0 +1,30 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "D",
+    "D",
+    "C"
+  ],
+  "key": {
+    "D": {
+      "item": "minecraft:diamond"
+    },
+    "C": {
+      "item": "projectzero:crimson_crest"
+    }
+  },
+  "result": {
+    "id": "minecraft:diamond_sword",
+    "count": 1,
+    "components": {
+      "minecraft:enchantments": {
+        "levels": {
+          "minecraft:sweeping_edge": 3,
+          "minecraft:sharpness": 4,
+          "minecraft:unbreaking": 3
+        }
+      }
+    }
+  }
+}

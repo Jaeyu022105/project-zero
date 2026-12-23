@@ -29,6 +29,8 @@ public interface WaveAnimated {
     int ACT_VANISH = 9;
     /** Hidden: burrowed, in its shell, disguised. */
     int ACT_HIDE = 10;
+    /** Standing to attention, weapon upright before the face (hollow knights waiting their turn). */
+    int ACT_SALUTE = 11;
 
     int waveAction();
 
@@ -48,6 +50,11 @@ public interface WaveAnimated {
     /** Drawn size (summon forms grow). */
     default float waveScale() {
         return 1.0F;
+    }
+
+    /** Raised by the Umbral Monarch: black and violet instead of its living colours. */
+    default boolean waveShade() {
+        return false;
     }
 
     /** Alternate look (Rift-touched texture). */

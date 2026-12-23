@@ -7,7 +7,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Numbers and the roll behind the den gates (DESIGN-DOCUMENT §9d to §9f): how often a gate is one people's lair. */
+/** Numbers and the roll behind the den gates (DESIGN-DOCUMENT §9d to §9g): how often a gate is one people's lair. */
 public final class DenRules {
     private DenRules() {}
 
@@ -171,6 +171,36 @@ public final class DenRules {
     public static final double STARHUSK_HEALTH = 50, STARHUSK_ATTACK = 8, STARHUSK_SPEED = 0.27, STARHUSK_ARMOR = 8;
     public static final double VOIDHOUND_HEALTH = 34, VOIDHOUND_ATTACK = 8, VOIDHOUND_SPEED = 0.37;
     public static final double AURELITH_HEALTH = 250, AURELITH_ATTACK = 11, AURELITH_SPEED = 0.27, AURELITH_ARMOR = 8;
+
+    // ---- the Hoarfrost Hold (§9g)
+    public static final double BOWHAND_HEALTH = 26, BOWHAND_ATTACK = 6, BOWHAND_SPEED = 0.30;
+    public static final double KNIFE_HEALTH = 28, KNIFE_ATTACK = 6.5, KNIFE_SPEED = 0.37;
+    public static final double SNOWMAW_HEALTH = 64, SNOWMAW_ATTACK = 8, SNOWMAW_SPEED = 0.29, SNOWMAW_ARMOR = 4;
+    public static final double HRAVANE_HEALTH = 220, HRAVANE_ATTACK = 10.5, HRAVANE_SPEED = 0.29, HRAVANE_ARMOR = 6;
+    /** A lit brazier keeps the cold off this far around it, burns this long, and needs this long to dry. */
+    public static final int THAW_RADIUS = 6, THAW_BURN_TICKS = 800, THAW_REST_TICKS = 600;
+    /** Away from a fire one tick of cold is gained every this many ticks; vanilla freezes a hunter solid at 140. */
+    public static final int COLD_STEP_TICKS = 5, COLD_WARNING = 70;
+    /** How much cold a Hoarkin arrow and a Hoarkin knife leave behind. */
+    public static final int FROST_ARROW_COLD = 55, FROST_KNIFE_COLD = 20, FROST_MAX = 200;
+    /** A Snowmaw that charges into a wall sits down for this long. */
+    public static final int WALL_CRASH_TICKS = 60;
+
+    // ---- the Vacant Throne (§9g)
+    public static final double OATH_HEALTH = 44, OATH_ATTACK = 7, OATH_SPEED = 0.29, OATH_ARMOR = 8;
+    public static final double PENNANT_HEALTH = 38, PENNANT_ATTACK = 7.5, PENNANT_SPEED = 0.33, PENNANT_ARMOR = 5;
+    public static final double CALDRITH_HEALTH = 230, CALDRITH_ATTACK = 11, CALDRITH_SPEED = 0.33, CALDRITH_ARMOR = 10;
+    /** Hollow knights within this range share one oath; once it is broken everyone draws for this long. */
+    public static final double OATH_RANGE = 24;
+    public static final int OATH_BROKEN_TICKS = 400, OATH_SWORD_REST = 1200;
+    /** The front half-angle Caldrith's guard covers, in degrees, and what a blow from behind it is worth. */
+    public static final double GUARD_HALF_ANGLE = 75;
+    public static final float GUARD_BACK_BONUS = 1.35F;
+
+    // ---- Veyrax eats (§9g)
+    public static final double DEVOUR_RANGE = 22, DEVOUR_REACH = 6, DEVOUR_BELOW = 0.75;
+    public static final float DEVOUR_HEAL = 0.12F;
+    public static final int DEVOUR_LOST_STAGGER = 60, SCREECH_WORKERS = 2;
 
     /** Share of land gates that held one of the first four dens before 2026-12-23, for gates built back then. */
     private static final int OLD_DEN_CHANCE_PERCENT = 35, OLD_DEN_COUNT = 4;

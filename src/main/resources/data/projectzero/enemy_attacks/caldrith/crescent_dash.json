@@ -1,0 +1,27 @@
+{
+  "type": "melee",
+  "windup": 15,
+  "signal": 8,
+  "strike": 6,
+  "end_pose": 8,
+  "recover": 24,
+  "reach": 4.4,
+  "arc": 150,
+  "damage": 1.2,
+  "poise_damage": 18,
+  "knockback": 0.7,
+  "parryable": true,
+  "ground_only": false,
+  "lunge": 1.7,
+  "min_range": 5,
+  "max_range": 18,
+  "weight": 34,
+  "cooldown": 90,
+  "min_phase": 1,
+  "sounds": {
+    "windup": "minecraft:item.armor.equip_netherite",
+    "signal": "minecraft:item.trident.return",
+    "strike": "minecraft:entity.player.attack.sweep",
+    "impact": "minecraft:entity.player.attack.strong"
+  }
+}

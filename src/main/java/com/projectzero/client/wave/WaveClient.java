@@ -147,6 +147,13 @@ public final class WaveClient {
         addSea(DenEntities.STARHUSK, "starhusk", WaveLayers::starhusk, new WaveRig(0.55F, 0.6F, 0.3F, 0.1F, 0.9F, 0.9F, 0F, false, 0.08F, 0F, false), 0.6F, 1.2F);
         addSea(DenEntities.VOIDHOUND, "voidhound", WaveLayers::voidhound, new WaveRig(0.75F, 0.7F, 0.3F, 0.3F, 0.9F, 0.9F, 0F, false, 0.08F, 0F, false), 0.7F, 1.15F);
         addSea(DenEntities.AURELITH, "aurelith", WaveLayers::aurelith, WaveRig.floater(0.12F, 0.18F, 0.04F), 1.2F, 1.65F);
+        addSea(DenEntities.HOARKIN_ARCHER, "hoarkin_archer", WaveLayers::hoarkin_archer, new WaveRig(0.65F, 0.7F, 0.5F, 0.1F, 0.9F, 0.9F, 0F, false, 0.08F, 0F, false), 0.45F, 1.15F);
+        addSea(DenEntities.HOARKIN_BLADE, "hoarkin_blade", WaveLayers::hoarkin_blade, new WaveRig(0.75F, 0.8F, 0.6F, 0.1F, 0.9F, 0.9F, 0F, false, 0.08F, 0F, false), 0.45F, 1.1F);
+        addSea(DenEntities.SNOWMAW, "snowmaw", WaveLayers::snowmaw, new WaveRig(0.55F, 0.6F, 0.7F, 0.1F, 0.9F, 0.9F, 0F, false, 0.1F, 0F, false), 1.1F, 1.25F);
+        addSea(DenEntities.HRAVANE, "hravane", WaveLayers::hravane, new WaveRig(0.4F, 0.55F, 0.4F, 0.1F, 0.9F, 0.9F, 0F, false, 0.05F, 0F, false), 1.2F, 1.6F);
+        addSea(DenEntities.OATH_HOLLOW, "oath_hollow", WaveLayers::oath_hollow, new WaveRig(0.55F, 0.6F, 0.4F, 0.1F, 0.9F, 0.9F, 0F, false, 0.08F, 0F, false), 0.55F, 1.15F);
+        addSea(DenEntities.PENNANT_HOLLOW, "pennant_hollow", WaveLayers::pennant_hollow, new WaveRig(0.6F, 0.7F, 0.7F, 0.1F, 0.9F, 0.9F, 0F, false, 0.08F, 0F, false), 0.55F, 1.15F);
+        addSea(DenEntities.CALDRITH, "caldrith", WaveLayers::caldrith, new WaveRig(0.45F, 0.6F, 0.4F, 0.1F, 0.9F, 0.9F, 0F, false, 0.05F, 0F, false), 1.1F, 1.6F);
     }
 
     @SubscribeEvent
