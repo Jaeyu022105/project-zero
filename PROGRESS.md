@@ -68,7 +68,7 @@ Last updated: **2026-12-23**
 - Four more den gates (§9e, 2026-12-23): Drafted Halls, Relic Tomb, Last Playhouse and Swallowed Deep, with 26 blocks, 12 monsters (4 of them bosses) and 8 parts. Not playtested by the owner yet.
 - A third four den gates (§9f, 2026-12-23): Lost Line, Cold Foundry, Ledger Court and Watching Stage, with 32 blocks, 12 monsters (4 of them bosses) and 8 parts. Not playtested by the owner yet.
 - Hoarfrost Hold and Vacant Throne (§9g, 2026-12-23), with 14 blocks and 7 monsters (2 of them bosses). Not playtested by the owner yet.
-- Umbral Monarch (§9g, 2026-12-23): one per server, raises fallen den bosses with a chance and three tries per body; four grades. Not playtested by the owner yet.
+- Umbral Monarch (§9g, 2026-12-23): one per server, raises fallen bosses and ordinary monsters with a chance and three tries per body; four grades, a host screen. Not playtested by the owner yet.
 - Gate aging (surges, rank-ups) and dungeon breaks (waves plus a boss outside).
 - Sealed zones (`gemini/weapon-classes`, §9): B/A/S natural-spawn open-world domes (15/20/25% chance, `projectzero:sealedZones` gamerule), 10s warning shimmer, cylinder+hemisphere dome pushback & Ender Pearl/Chorus/Waypoint/Gate/dimension-travel blocking, ring-by-ring terrain corruption, active-player wave spawning (`>= 16` blocks from players, `#projectzero:sealed_zone_immune`), zone boss spawn with lost-boss respawn recovery, boss-death clearing with Awakening Shard + bonus chest (rank-weighted Skillbook roll) + 45s outer-ring-first healing, reload persistence, `/pz zone` commands, and rank-colored minimap rings (`TODO(claude-art)` for dome/sky/minimap visual polish).
 
@@ -335,12 +335,15 @@ Additions and changes to the plan, newest last. One line each, with the design d
 
 - 2026-12-22 (Jaime): "keep the chinese dragon with claws too". Rainmane, the Sky River: a 64-block eastern dragon with four clawed legs whose body follows its head, and which can coil around you (§26g). World boss tier; name, rank and home are a suggestion, and it has no natural spawn yet.
 - 2026-12-23 (Jaime): "finish phase 2 in roadmap then continue with phase 3, in phase 3 also add the gates that we see in solo leveling, add blocks and mobs if necessary like the giant ants". Eleven biome plants and five town jobs close Phase 2; four den gates join Phase 3 (§9d).
+- 2026-12-23 (Jaime): the whip gets its own model instead of a strip that looks like a lead (built, DESIGN §26a).
 - 2026-12-23 (Jaime): the boxing animation is only for fists and gauntlets; other held items are swung as items. Gauntlets worn with a weapon mix in: punches from the free hand beside a one-handed weapon, a pommel strike or shoulder ram with a two-handed one (§26a hands).
 - 2026-12-23 (Jaime): "can we also implement more dungeon types and monsters from other similar manhwa like dungeon architect". Four more den gates with traps, relics, puppets and a living dungeon (§9e).
 - 2026-12-23 (Jaime): "different animations depending on the mastery of the weapon also i want double dagger animations". A dagger in each hand has its own moveset with both blades moving; every weapon kind has Novice, Adept and Master ranks earned by fighting, each adding a finisher to the combo (§26a double daggers, mastery).
 - 2026-12-23 (Jaime): "i love it add more from manhwas". A third four den gates: a haunted subway, a legendary smith's foundry, the court of the reapers and a stage for watching stars (§9f). Dens can now appear at E rank.
 - 2026-12-23 (Jaime): magic circles for casting monsters, and circles round the roof that shoot shards which stick in the floor. 25 casters, 13 designs, six roof attacks (§38). Not playtested by the owner yet.
 - 2026-12-23 (Jaime): opening screens up to world creation in our design, with the anime's window animations, 3D mobs, a bite, and later "it walks out step by step and a loud roar menacingly with effects" (§39a). Built.
-- 2026-12-23 (Jaime): all System windows should float in the world like in SAO: called up, looked away from, looked at to use (§39c). Status is the trial; the rest waits for the owner's answer.
+- 2026-12-23 (Jaime): all System windows should float in the world like in SAO: called up, looked away from, looked at to use (§39c). Status was the trial; the other windows you call float too since 2026-12-24.
 - 2026-12-24 (Jaime): the title wolf needs eyes visible from the front and bent legs, and the other mobs should be seen taking turns (§39a). Three previews; "C always", the most detailed. Built, for the title and the world boss.
+- 2026-12-24 (Jaime): Glasswing and Rainmane need sounds on the title screen, with a quick corner button to switch monster sounds (§39a). Built.
 - 2026-12-23 (Jaime): counterparts of the ice elves, Igris and Beru, as bosses first; the Shadow Monarch can turn them with a chance of success and a limit of tries per corpse. Hoarfrost Hold, Vacant Throne and the Umbral Monarch (§9g).
+- 2026-12-23 (Jaime): "continue". The missing Solo Leveling parts in this order: the rest of the shadow army (done, §9g), the demon castle, then the daily quest with its penalty zone.

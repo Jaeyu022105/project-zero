@@ -10,13 +10,16 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Gui;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.LayeredDraw;
+import net.minecraft.client.gui.screens.PauseScreen;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
 import net.minecraftforge.client.event.InputEvent;
 import net.minecraftforge.client.event.RenderLevelStageEvent;
+import net.minecraftforge.client.event.ScreenEvent;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -55,6 +58,7 @@ public final class FloatingPanel {
     private static float yaw, pitch;
     private static long openedAt, closedAt;
     private static boolean painting, swallowRelease, attached;
+    private static int pressed;
     private static RenderTarget picture;
     /** Where the crosshair meets the virtual display; aimed is false when it points elsewhere. */
     private static float cursorX, cursorY;
@@ -84,17 +88,60 @@ public final class FloatingPanel {
      */
     public static boolean call(Class<? extends Screen> type, java.util.function.Supplier<Screen> screen, int w, int h) {
         Minecraft mc = Minecraft.getInstance();
-        if (!ClientConfig.FLOATING_PANELS.get() || !PanelFx.ready() || mc.player == null) return false;
+        if (!available(mc)) return false;
         if (isOpen() && hosted.getClass() == type) {
             if (aimed) dismiss();
             else place(mc);
             return true;
         }
-        hosted = screen.get();
+        host(mc, screen.get(), w, h);
+        return true;
+    }
+
+    private static boolean available(Minecraft mc) {
+        return ClientConfig.FLOATING_PANELS.get() && PanelFx.ready() && mc.player != null;
+    }
+
+    /**
+     * Shows {@code screen} as a floating window, in place of the one that is open, or as a normal screen when
+     * floating windows are off. For windows opened by a click or by the server; keys use {@link #call}.
+     */
+    public static void show(Screen screen, int w, int h) {
+        Minecraft mc = Minecraft.getInstance();
+        if (!available(mc)) {
+            mc.setScreen(screen);
+            return;
+        }
+        if (mc.screen != null) mc.setScreen(null);
+        host(mc, screen, w, h);
+    }
+
+    /** A window opened from the one being looked at takes its place in the air instead of jumping to the crosshair. */
+    private static void host(Minecraft mc, Screen screen, int w, int h) {
+        boolean stay = isOpen() && aimed;
+        float oldYaw = yaw, oldPitch = pitch;
+        if (hosted != null) hosted.removed();
+        hosted = screen;
         windowW = w;
         windowH = h;
         hosted.init(mc, w + 2 * MARGIN, h + 2 * MARGIN);
         place(mc);
+        if (stay) {
+            yaw = oldYaw;
+            pitch = oldPitch;
+        }
+        aimed = false;
+    }
+
+    /** True if {@code screen} is the floating window. */
+    public static boolean hosts(Screen screen) {
+        return screen != null && hosted == screen;
+    }
+
+    /** For a hosted screen's {@code onClose}: sends the window away. False if it is a normal screen. */
+    public static boolean close(Screen screen) {
+        if (!hosts(screen)) return false;
+        dismiss();
         return true;
     }
 
@@ -169,11 +216,13 @@ public final class FloatingPanel {
         RenderSystem.enableDepthTest();
         RenderSystem.depthFunc(org.lwjgl.opengl.GL11.GL_LEQUAL);
         com.mojang.blaze3d.platform.Lighting.setupFor3DItems();
+        if (swallowRelease && aimed) hosted.mouseDragged(cursorX, cursorY, pressed, 0D, 0D); // turning the head drags
         painting = true;
         try {
             Display g = new Display(mc, k);
             hosted.render(g, aimed ? (int) cursorX : -999, aimed ? (int) cursorY : -999, mc.getTimer().getRealtimeDeltaTicks());
             if (aimed) {
+                g.drawCenteredString(mc.font, Component.translatable("screen.projectzero.floating.close"), displayW() / 2, displayH() - 15, 0xFF8FB8C8);
                 g.pose().translate(0F, 0F, 900F);
                 int x = (int) cursorX, y = (int) cursorY;
                 g.fill(x - 2, y - 2, x + 3, y + 3, 0x503FD0FF);
@@ -267,12 +316,14 @@ public final class FloatingPanel {
         Minecraft mc = Minecraft.getInstance();
         if (event.getAction() == GLFW.GLFW_RELEASE && swallowRelease) {
             swallowRelease = false;
-            if (hosted != null) hosted.mouseReleased(cursorX, cursorY, event.getButton());
+            // let go beside the window counts as outside it, wherever it was last looked at
+            if (hosted != null) hosted.mouseReleased(aimed ? cursorX : -999D, aimed ? cursorY : -999D, event.getButton());
             event.setCanceled(true);
             return;
         }
         if (!aimed || mc.screen != null || mc.getOverlay() != null || event.getAction() != GLFW.GLFW_PRESS || event.getButton() > 1) return;
         swallowRelease = true;
+        pressed = event.getButton();
         event.setCanceled(true);
         hosted.mouseClicked(cursorX, cursorY, event.getButton());
         if (mc.screen != null) {
@@ -285,6 +336,16 @@ public final class FloatingPanel {
     public static void onScroll(InputEvent.MouseScrollingEvent event) {
         if (!aimed || Minecraft.getInstance().screen != null) return;
         if (hosted.mouseScrolled(cursorX, cursorY, event.getDeltaX(), event.getDeltaY())) event.setCanceled(true);
+    }
+
+    /** Escape while looking at the window sends the window away instead of pausing the game. */
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    public static void onPause(ScreenEvent.Opening event) {
+        Minecraft mc = Minecraft.getInstance();
+        if (!(event.getNewScreen() instanceof PauseScreen) || !aimed || mc.screen != null || !mc.isWindowActive()) return;
+        event.setCanceled(true);
+        dismiss();
+        mc.tell(() -> mc.getSoundManager().resume()); // vanilla has paused the sounds for the menu by now
     }
 
     @SubscribeEvent

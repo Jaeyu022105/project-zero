@@ -225,12 +225,14 @@ def catalyst(style, staff):
         b = Builder(10, 0.55)
     head(style, b)
     out.extend(b.out)
+    # The game negates y and z for the left hand, so the left entries carry opposite signs: both hands then hold
+    # the same side (a hex staff's hook) forward.
     if staff:
         display = {
             "thirdperson_righthand": {"rotation": [0, 90, 0], "translation": [0, 1.5, 1.0], "scale": [0.9, 0.9, 0.9]},
-            "thirdperson_lefthand": {"rotation": [0, 90, 0], "translation": [0, 1.5, 1.0], "scale": [0.9, 0.9, 0.9]},
+            "thirdperson_lefthand": {"rotation": [0, -90, 0], "translation": [0, 1.5, 1.0], "scale": [0.9, 0.9, 0.9]},
             "firstperson_righthand": {"rotation": [0, 90, 12], "translation": [1.5, 0.5, 0], "scale": [0.6, 0.6, 0.6]},
-            "firstperson_lefthand": {"rotation": [0, 90, 12], "translation": [1.5, 0.5, 0], "scale": [0.6, 0.6, 0.6]},
+            "firstperson_lefthand": {"rotation": [0, -90, -12], "translation": [1.5, 0.5, 0], "scale": [0.6, 0.6, 0.6]},
             "gui": {"rotation": [0, 0, -45], "translation": [0.5, 0.5, 0], "scale": [0.42, 0.42, 0.42]},
             "ground": {"rotation": [0, 0, 0], "translation": [0, 2, 0], "scale": [0.4, 0.4, 0.4]},
             "fixed": {"rotation": [0, 0, -45], "translation": [0, 0, 0], "scale": [0.5, 0.5, 0.5]},
@@ -239,9 +241,9 @@ def catalyst(style, staff):
     else:
         display = {
             "thirdperson_righthand": {"rotation": [-20, 90, 0], "translation": [0, 3.0, 1.5], "scale": [0.9, 0.9, 0.9]},
-            "thirdperson_lefthand": {"rotation": [-20, 90, 0], "translation": [0, 3.0, 1.5], "scale": [0.9, 0.9, 0.9]},
+            "thirdperson_lefthand": {"rotation": [-20, -90, 0], "translation": [0, 3.0, 1.5], "scale": [0.9, 0.9, 0.9]},
             "firstperson_righthand": {"rotation": [0, 90, 20], "translation": [1.5, 2.5, 0], "scale": [0.8, 0.8, 0.8]},
-            "firstperson_lefthand": {"rotation": [0, 90, 20], "translation": [1.5, 2.5, 0], "scale": [0.8, 0.8, 0.8]},
+            "firstperson_lefthand": {"rotation": [0, -90, -20], "translation": [1.5, 2.5, 0], "scale": [0.8, 0.8, 0.8]},
             "gui": {"rotation": [0, 0, -45], "translation": [0, 0, 0], "scale": [0.85, 0.85, 0.85]},
             "ground": {"rotation": [0, 0, 0], "translation": [0, 2, 0], "scale": [0.5, 0.5, 0.5]},
             "fixed": {"rotation": [0, 0, -45], "translation": [0, 0, 0], "scale": [0.9, 0.9, 0.9]},

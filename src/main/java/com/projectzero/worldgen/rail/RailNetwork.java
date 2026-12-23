@@ -517,7 +517,7 @@ public final class RailNetwork {
     }
 
     /** Ground height the noise generator gives a column (no chunk needed). */
-    static int[] noiseGround(ChunkGenerator gen, LevelHeightAccessor h, RandomState rs, int x, int z) {
+    public static int[] noiseGround(ChunkGenerator gen, LevelHeightAccessor h, RandomState rs, int x, int z) {
         int surface = gen.getBaseHeight(x, z, Heightmap.Types.WORLD_SURFACE_WG, h, rs);
         int floor = gen.getBaseHeight(x, z, Heightmap.Types.OCEAN_FLOOR_WG, h, rs);
         return new int[]{surface, floor};

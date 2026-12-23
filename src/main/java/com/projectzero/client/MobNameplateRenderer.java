@@ -100,6 +100,14 @@ public final class MobNameplateRenderer {
             return;
         }
 
+        // A figure on a screen or a body on the floor is drawn from a stand-in that is not in the world.
+        if (mob.level().getEntity(mob.getId()) != mob) {
+            event.setResult(Event.Result.DENY);
+            return;
+        }
+        // The Umbral Monarch's shades are nobody's enemies: only their own name, when they show one.
+        if (com.projectzero.den.shade.Shades.wearsShadow(mob.getId())) return;
+
         // Ours replaces the vanilla tag from here on, whether or not it is drawn this frame.
         event.setResult(Event.Result.DENY);
 
