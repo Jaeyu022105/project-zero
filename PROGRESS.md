@@ -352,6 +352,5 @@ Additions and changes to the plan, newest last. One line each, with the design d
 - 2026-12-24 (Jaime): the title wolf needs eyes visible from the front and bent legs, and the other mobs should be seen taking turns (§39a). Three previews; "C always", the most detailed. Built, for the title and the world boss.
 - 2026-12-24 (Jaime): Glasswing and Rainmane need sounds on the title screen, with a quick corner button to switch monster sounds (§39a). Built.
 - 2026-12-23 (Jaime): counterparts of the ice elves, Igris and Beru, as bosses first; the Shadow Monarch can turn them with a chance of success and a limit of tries per corpse. Hoarfrost Hold, Vacant Throne and the Umbral Monarch (§9g).
-- 2026-12-23 (Jaime): "continue". The missing Solo Leveling parts in this order: the rest of the shadow army (done, §9g), the demon castle (done, §9h), then the daily quest with its penalty zone.
-- 2026-12-23 (Jaime): "continue". The missing Solo Leveling parts in this order: the rest of the shadow army (done, §9g), the demon castle, then the daily quest with its penalty zone.
+- 2026-12-23 (Jaime): "continue". The missing Solo Leveling parts in this order: the rest of the shadow army (done, §9g), the demon castle (done, §9h), then the daily quest with its penalty zone (done, §24c).
 - 2026-12-23 (Jaime): new world creation takes too long. Built: same terrain, much shorter wait.

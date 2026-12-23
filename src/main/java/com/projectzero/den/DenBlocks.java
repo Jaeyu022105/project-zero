@@ -338,6 +338,7 @@ public final class DenBlocks {
         egg("pyre_cantor", DenEntities.PYRE_CANTOR, 0x2C2430, 0xE2D6C0);
         egg("tollkeeper", DenEntities.TOLLKEEPER, 0x8E3A32, 0x3E3A42);
         egg("izkarath", DenEntities.IZKARATH, 0x3A3040, 0xFF922A);
+        egg("tallyback", DenEntities.TALLYBACK, 0x74583F, 0x5CE0FF);
     }
 
     public static final RegistryObject<CreativeModeTab> TAB = TABS.register("den", () -> CreativeModeTab.builder()

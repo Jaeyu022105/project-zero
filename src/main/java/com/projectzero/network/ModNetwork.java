@@ -64,7 +64,8 @@ public final class ModNetwork {
     // 65: worn gauntlets mix into weapon combos (MoveSet gauntlet_chain, §26a).
     // 66: Double daggers and weapon mastery (SyncWeaponMasteryPacket, MoveDef hand, MoveSet mastery_moves, §26a).
     // 68: The Umbral Monarch's army (ShadeLookPacket, SyncHostPacket, HostActionPacket, §9g).
-    private static final int PROTOCOL_VERSION = 68;
+    // 69: The Daily Rite (SyncRitePacket, §24c).
+    private static final int PROTOCOL_VERSION = 69;
 
     public static final SimpleChannel CHANNEL = ChannelBuilder
             .named(ProjectZero.id("main"))
@@ -73,6 +74,7 @@ public final class ModNetwork {
 
     public static void register() {
         CHANNEL.messageBuilder(ShadeLookPacket.class, NetworkDirection.PLAY_TO_CLIENT).encoder(ShadeLookPacket::encode).decoder(ShadeLookPacket::decode).consumerMainThread(ShadeLookPacket::handle).add();
+        CHANNEL.messageBuilder(SyncRitePacket.class, NetworkDirection.PLAY_TO_CLIENT).encoder(SyncRitePacket::encode).decoder(SyncRitePacket::decode).consumerMainThread(SyncRitePacket::handle).add();
         CHANNEL.messageBuilder(SyncHostPacket.class, NetworkDirection.PLAY_TO_CLIENT).encoder(SyncHostPacket::encode).decoder(SyncHostPacket::decode).consumerMainThread(SyncHostPacket::handle).add();
         CHANNEL.messageBuilder(HostActionPacket.class, NetworkDirection.PLAY_TO_SERVER).encoder(HostActionPacket::encode).decoder(HostActionPacket::decode).consumerMainThread(HostActionPacket::handle).add();
         CHANNEL.messageBuilder(OpenAssociationPacket.class, NetworkDirection.PLAY_TO_CLIENT).encoder(OpenAssociationPacket::encode).decoder(OpenAssociationPacket::decode).consumerMainThread(OpenAssociationPacket::handle).add();
