@@ -2791,6 +2791,9 @@ def main():
     import den_beasts_5   # and the Pyrehold's demons (§9h)
     if den_beasts_5.MOBS[0] not in MOBS:
         MOBS.extend(den_beasts_5.MOBS)
+    import den_beasts_6   # what a skipped Daily Rite sends (§24c)
+    if den_beasts_6.MOBS[0] not in MOBS:
+        MOBS.extend(den_beasts_6.MOBS)
     entries = []
     for i, (mid, build, (tw, th), rift, scale, cy) in enumerate(MOBS):
         root = build()

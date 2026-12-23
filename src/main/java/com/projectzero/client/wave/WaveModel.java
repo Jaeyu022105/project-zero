@@ -39,6 +39,9 @@ public class WaveModel<T extends Mob & WaveAnimated> extends HierarchicalModel<T
     private final @Nullable ModelPart body, head, neck, jaw, earL, earR, tongue, lid, sac, mane, shell, core,
             wingL, wingR, wingL2, wingR2, armL, armR, handR, legL, legR, clawL, clawR;
     private final ModelPart[] quadFront, quadBack, quadMid;
+    /** Many-legged bodies: legs from front to back, left ones first in each pair, and the pincers. */
+    private final List<ModelPart> steps = new ArrayList<>();
+    private final @Nullable ModelPart mandL, mandR;
     /** Wings with finger bones (the Pyrehold's demons): worn folded like a cloak, opened in the air and in the second half. */
     private final boolean batWings;
     private final WaveJoints joints;
@@ -80,6 +83,8 @@ public class WaveModel<T extends Mob & WaveAnimated> extends HierarchicalModel<T
         quadMid = present("leg_ml", "leg_mr", "leg_ml2", "leg_mr2");
         for (int i = 1; parts.containsKey("tail" + i); i++) tails.add(parts.get("tail" + i));
         for (int i = 1; parts.containsKey("seg" + i); i++) segs.add(parts.get("seg" + i));
+        mandL = part("mand_l"); mandR = part("mand_r");
+        for (int i = 0; parts.containsKey("step_l" + i) && parts.containsKey("step_r" + i); i++) { steps.add(parts.get("step_l" + i)); steps.add(parts.get("step_r" + i)); }
         for (String name : parts.keySet()) {
             if (name.startsWith("orb") || name.startsWith("f2_orb")) {
                 ModelPart o = parts.get(name);
@@ -149,6 +154,13 @@ public class WaveModel<T extends Mob & WaveAnimated> extends HierarchicalModel<T
                 body.zRot += Mth.sin(w) * 0.03F * amt;
             }
             if (head != null && legL != null && wingL != null) head.z += Mth.sin(w * 2F) * 0.6F * amt;   // bird head-bob
+        }
+        // many legs: a wave runs from the head to the tail, left and right half a beat apart
+        for (int i = 0; i < steps.size(); i++) {
+            float side = i % 2 == 0 ? 1F : -1F, beat = w * 1.7F - (i / 2) * 0.95F + (side > 0 ? 0F : Mth.PI);
+            ModelPart l = steps.get(i);
+            l.yRot += Mth.cos(beat) * 0.42F * amt + Mth.sin(age * 0.07F - i * 0.6F) * 0.03F;
+            l.zRot -= side * Math.max(0F, Mth.sin(beat)) * 0.32F * amt;
         }
         // wings: folded on the ground, beating in the air or while hovering
         if (batWings) openWings(form, act, at, age, air);
@@ -526,6 +538,36 @@ public class WaveModel<T extends Mob & WaveAnimated> extends HierarchicalModel<T
                 if (body != null) body.xRot += coiling ? -0.1F * coil : 0.2F * rel * back;
                 for (ModelPart l : quadBack) l.xRot += coiling ? 0.3F * coil : -0.4F * rel * back;
             }
+            case "pincer" -> {
+                // the front rises off the ground with the pincers wide, then it drops onto its prey and they shut
+                float up = coiling ? coil : (1F - rel) * back, hit = coiling ? 0F : rel * back;
+                pincers(coiling ? 0.75F * coil : (0.75F * (1F - rel) - 0.3F * rel) * back);
+                if (look != null) look.xRot += -0.75F * up + 0.35F * hit;
+                if (head != null) { head.xRot += 0.5F * up - 0.1F * hit; head.z -= 3F * hit; }
+                if (jaw != null) jaw.xRot += 0.6F * up;
+                if (body != null) { body.xRot -= 0.22F * up - 0.08F * hit; body.z -= -2F * up + 4F * hit; }
+                if (!segs.isEmpty()) segs.get(0).xRot += 0.22F * up - 0.08F * hit;
+                for (int i = 0; i < Math.min(4, steps.size()); i++) steps.get(i).zRot -= (i % 2 == 0 ? 1F : -1F) * 0.55F * up;
+            }
+            case "lash" -> {
+                // the tail climbs over the back like a scorpion's, hangs there, and comes down in front of the head
+                for (int i = 1; i < segs.size(); i++) segs.get(i).xRot += coiling ? 0.32F * coil : (0.32F + (i < 5 ? 0.3F : -0.2F) * rel) * back;
+                if (body != null) { body.xRot += (coiling ? 0.12F * coil : 0.12F - 0.1F * rel) * back; body.y += 1.2F * (coiling ? coil : 1F) * back; }
+                if (look != null) look.xRot -= 0.15F * (coiling ? coil : 1F) * back;
+                pincers(0.3F * (coiling ? coil : 1F) * back);
+                for (int i = 4; i < steps.size(); i++) steps.get(i).yRot += Mth.sin(age * 1.4F - i) * 0.25F * (coiling ? coil : 1F) * back;
+            }
+            case "dive" -> {
+                // nose first into the ground, gone for a breath, then straight up out of it with everything open
+                float under = coiling ? ease(at / 11F) : 1F - ease(at / 3F);
+                float rear = coiling ? 0F : rel * back;
+                if (body != null) { body.y += 30F * under - 5F * rear; body.xRot += coiling ? 0.7F * Mth.sin(under * Mth.PI) : -0.95F * rear; body.z += 5F * rear; }
+                for (int i = 0; i < segs.size(); i++) segs.get(i).xRot += coiling ? -0.12F * Mth.sin(under * Mth.PI) : (i < 3 ? 0.32F : 0.02F) * rear;
+                if (look != null) look.xRot += coiling ? 0.4F * under : -0.35F * rear;
+                if (jaw != null) jaw.xRot += 0.8F * rear;
+                pincers(0.8F * rear);
+                for (int i = 0; i < steps.size(); i++) steps.get(i).yRot += Mth.sin(age * 1.8F - i) * 0.4F * (coiling ? 1F - under : rear);
+            }
             case "charge" -> {
                 if (body != null) body.xRot += (coiling ? 0.25F * coil : 0.35F) * back;
                 if (look != null) look.xRot += (coiling ? 0.5F * coil : 0.6F) * back;
@@ -716,6 +758,11 @@ public class WaveModel<T extends Mob & WaveAnimated> extends HierarchicalModel<T
                 if (body != null) body.xRot += coiling ? -0.2F * coil : 0.3F * rel * back;
             }
         }
+    }
+
+    private void pincers(float open) {
+        if (mandL != null) mandL.yRot -= open;
+        if (mandR != null) mandR.yRot += open;
     }
 
     /** Each mob's signature move, picked by the parts it has. */

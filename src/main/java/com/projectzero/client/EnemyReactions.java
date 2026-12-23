@@ -115,6 +115,8 @@ public final class EnemyReactions {
         if (e instanceof com.projectzero.den.mob.CaldrithEntity) return Blood.VOID;
         // §9h: what runs in a demon of the Pyrehold is still burning.
         if (e instanceof com.projectzero.den.mob.PyreDemon) return Blood.EMBER;
+        // §24c: the Tallyback is a bug, for all its size.
+        if (e instanceof com.projectzero.den.mob.TallybackEntity) return Blood.ICHOR;
         // §33e Continent-1 myth beasts blood types.
         if (e instanceof com.projectzero.myth.marblewidow.MarblewidowEntity) return Blood.STONE;
         if (e instanceof com.projectzero.myth.mobs.AbstractStiffwalkerEntity
