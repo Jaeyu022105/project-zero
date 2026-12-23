@@ -1558,6 +1558,39 @@ def hoar_crown(n):
 
 
 @item
+def pyre_crown(n):
+    """The demon king's crown: a heavy gold band on dark iron, five flames for points and three red stones."""
+    k = Kit(n, a=(0xE0A030, "metal"), d=(0x8A5A18, "worn"), l=(0xFFD878, "metal"), i=(0x3A2A2C, "metal"), g=(0xD8302A, "gem"),
+            f=(0xFF8A28, "glow"), h=(0xFFE07A, "glow"))
+    k.ring(8, 4.8, 8, 5, 1, 2.8, "a", axis="y", n=16).ring(8, 3.2, 8, 5.2, 1.4, .9, "i", axis="y", n=16).ring(8, 6.4, 8, 5.2, 1.3, .7, "l", axis="y", n=16)
+    for i, h in enumerate((5.6, 2.2, 4.2, 2.2, 3.4, 2.2, 4.2, 2.2)):
+        t = math.radians(90 + i * 45)
+        x, z = 8 + 5 * math.cos(t), 8 + 5 * math.sin(t)
+        k.c(x, 6.6 + h / 2, z, 1.5, h, 1.5, "a")
+        if i % 2:
+            k.c(x, 7 + h, z, 1.1, 1.1, 1.1, "d", ("y", 45))
+        else:
+            k.c(x, 7.2 + h, z, 1.8, 1.4, 1.8, "i")
+            k.c(x, 8.9 + h, z, 1.4, 2.2, 1.4, "f", ("y", 45), glow=True).c(x, 10.4 + h, z, .7, 1.4, .7, "h", glow=True)
+    for x, z in ((8, 13.4), (3.4, 10.4), (12.6, 10.4)):
+        k.c(x, 4.9, z, 1.8, 1.8, 1.2, "g", ("z", 45))
+    return k
+
+
+@item
+def toll_key(n):
+    """The Tollkeeper's key: a barred round bow with an ember in it, a collared shank and two stepped teeth."""
+    k = Kit(n, a=(0xC08A3C, "metal"), d=(0x7A5220, "worn"), l=(0xF0C878, "metal"), f=(0xFF8A28, "glow"))
+    k.ring(8, 12, 8, 2.6, 1.1, 1.5, lambda i: "l" if i % 4 == 0 else "a", axis="z", n=8)
+    k.c(8, 12, 8, 1.7, 1.7, 1.2, "f", ("z", 45), glow=True).c(8, 13.6, 8, .6, 1.8, .9, "d").c(8, 10.4, 8, .6, 1.6, .9, "d")
+    k.c(8, 15.2, 8, 1.4, 1, 1.9, "l").c(8, 8.6, 8, 2.6, .9, 2.4, "l").c(8, 7.7, 8, 1.9, .9, 1.9, "d")
+    k.box(7.3, .8, 7.3, 8.7, 7.4, 8.7, "a").c(8, 5.4, 8, 1.9, .6, 1.9, "d").c(8, .8, 8, 1.8, .8, 1.8, "l")
+    k.box(8.6, 1.4, 7.5, 11.4, 2.5, 8.5, "a").box(10.5, 2.5, 7.5, 11.4, 3.3, 8.5, "a")
+    k.box(8.6, 3.5, 7.5, 10.6, 4.5, 8.5, "a").box(9.8, 2.8, 7.6, 10.4, 3.5, 8.4, "d")
+    return k
+
+
+@item
 def stone_circlet(n):
     """A plain stone circlet, one notch, one worn rune."""
     k = Kit(n, a=(0xD8D0C4, "stone"), d=(0x9A9084, "stone"), g=(0x8AD8F0, "glow"), m=(0x7A9A5A, "leaf"))
