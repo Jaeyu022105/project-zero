@@ -5,6 +5,7 @@ import com.projectzero.combat.BossAffinity;
 import com.projectzero.combat.ShieldRules;
 import com.projectzero.combat.WeaponClass;
 import com.projectzero.combat.WeaponClassRules;
+import com.projectzero.combat.moves.MoveRunner;
 import com.projectzero.combat.WeaponFeelRules;
 import com.projectzero.network.ModNetwork;
 import com.projectzero.network.SkillVisualPacket;
@@ -124,9 +125,11 @@ public final class AffinityService {
             if (ShieldRules.isBashHitThisTick(target)) {
                 tags.add(DamageTag.BLUNT);
             } else {
-                WeaponClass wc = WeaponClassRules.forPlayer(player);
+                WeaponClass wc = MoveRunner.strikeClass(player);
                 tags.add(DamageTag.physicalFor(wc));
-                DamageTag oil = activeOilElement(player.getMainHandItem(), player.level().getGameTime());
+                // A gauntlet strike beside a weapon doesn't carry the blade's oil.
+                DamageTag oil = MoveRunner.isGauntletStrike(player) ? null
+                        : activeOilElement(player.getMainHandItem(), player.level().getGameTime());
                 if (oil != null) tags.add(oil);
             }
         }

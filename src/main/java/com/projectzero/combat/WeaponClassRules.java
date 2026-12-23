@@ -68,7 +68,7 @@ public final class WeaponClassRules {
                     new PlayerAnim[]{PlayerAnim.HEAVY_SLASH_1, PlayerAnim.HEAVY_SLASH_2, PlayerAnim.HEAVY_SPIN});
             case GAUNTLET -> new Stats(2, 5.5, 4, 2.8, 0.38, 4, false,
                     HitShape.arc(0.0, 95.0),
-                    new PlayerAnim[]{PlayerAnim.WEAPON_FIST, PlayerAnim.PUNCH});
+                    new PlayerAnim[]{PlayerAnim.WEAPON_FIST, PlayerAnim.BOX_CROSS});
             case SCYTHE -> new Stats(5, 9.0, 3, 4.4, 0.30, 7, false,
                     HitShape.arc(0.6, 155.0),
                     new PlayerAnim[]{PlayerAnim.SCYTHE_REAP, PlayerAnim.HEAVY_SLASH_2, PlayerAnim.HEAVY_SPIN});
@@ -96,6 +96,10 @@ public final class WeaponClassRules {
             case MACE -> new Stats(6, 13.0, 3, 3.3, 0.28, 6, true,
                     HitShape.arc(0.1, 110.0),
                     new PlayerAnim[]{PlayerAnim.MACE_CHOP, PlayerAnim.MACE_BACKHAND, PlayerAnim.MACE_CRESCENT});
+            // Any item that is no weapon: as weak as a bare fist, but swung as the thing it is.
+            case IMPROVISED -> new Stats(2, 2.0, 2, 2.8, 0.30, 0, false,
+                    HitShape.arc(0.0, 95.0),
+                    new PlayerAnim[]{PlayerAnim.ITEM_SWAT, PlayerAnim.ITEM_BACKSWAT});
         };
     }
 
@@ -133,6 +137,15 @@ public final class WeaponClassRules {
         ItemStack held = player.getMainHandItem();
         if (held.isEmpty() && wearsGauntlets(player)) return WeaponClass.GAUNTLET;
         return classify(held, WeaponFeelRules.attackSpeed(player));
+    }
+
+    /**
+     * True when worn gauntlets join in with the held weapon's combo ({@code gauntlet_chain} in its moveset):
+     * punches from the free hand beside a one-handed weapon, a pommel strike or shoulder ram with a two-handed one.
+     * Something in the off hand (a shield, a torch) keeps the weapon's own combo.
+     */
+    public static boolean gauntletsJoinIn(Player player) {
+        return !player.getMainHandItem().isEmpty() && player.getOffhandItem().isEmpty() && wearsGauntlets(player);
     }
 
     /** Worn gauntlets: the server reads the gear slots, the client the synced worn-gear copy. */
@@ -191,9 +204,10 @@ public final class WeaponClassRules {
         if (item instanceof TridentItem) return new Resolution(WeaponClass.SPEAR, false);
         if (item instanceof DiggerItem) return new Resolution(WeaponClass.TOOL, false);
 
-        // Ordinary items (paper, food, materials, slips) carry no attack damage: they fight like a bare hand.
+        // Ordinary items (paper, food, materials, slips) carry no attack damage: you hit with the item itself. Boxing is for
+        // empty hands and gauntlets only (owner 2026-12-23).
         // Only unknown modded weapons that really add attack damage fall through to the attack-speed guess.
-        if (!addsAttackDamage(stack)) return new Resolution(WeaponClass.FIST, false);
+        if (!addsAttackDamage(stack)) return new Resolution(WeaponClass.IMPROVISED, false);
         if (attackSpeed >= 3.2) return new Resolution(WeaponClass.DAGGER, false);
         if (attackSpeed >= 2.2) return new Resolution(WeaponClass.SHORT_SWORD, false);
         if (attackSpeed >= 1.5) return new Resolution(WeaponClass.LONGSWORD, false);

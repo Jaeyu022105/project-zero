@@ -35,10 +35,19 @@ public record MoveDef(
         boolean plunge,
         boolean leap,
         double shockRingRadius,
-        int riposteWindow
+        int riposteWindow,
+        /** Lands with the worn gauntlet (or pommel, shoulder), not the held weapon: gauntlet reach, blunt, no blade effects. */
+        boolean gauntlet
 ) {
     public int totalTicks(int windupPenalty) {
         return Math.max(1, windup + windupPenalty) + Math.max(1, active) + Math.max(1, recovery);
+    }
+
+    /** This move, chaining into {@code id} instead. */
+    MoveDef withNext(String id) {
+        return new MoveDef(this.id, pose, windup, active, recovery, shape, damage, poise, knockback, stamina, step,
+                turnLimit, superArmor, List.of(id), cancelFrom, bodySpinDeg, charged, plunge, leap, shockRingRadius,
+                riposteWindow, gauntlet);
     }
 
     public static MoveDef fromJson(String id, JsonObject obj) {
@@ -78,10 +87,11 @@ public record MoveDef(
         boolean leap = obj.has("leap") && obj.get("leap").getAsBoolean();
         double shockRingRadius = obj.has("shock_ring_radius") ? Math.max(0.0, obj.get("shock_ring_radius").getAsDouble()) : 0.0;
         int riposteWindow = obj.has("riposte_window") ? Math.max(0, obj.get("riposte_window").getAsInt()) : 0;
+        boolean gauntlet = obj.has("gauntlet") && obj.get("gauntlet").getAsBoolean();
 
         return new MoveDef(id, pose, windup, active, recovery, shape, damage, poise, knockback,
                 stamina, step, turnLimit, superArmor, List.copyOf(next), cancelFrom, bodySpinDeg, charged, plunge,
-                leap, shockRingRadius, riposteWindow);
+                leap, shockRingRadius, riposteWindow, gauntlet);
     }
 
     public void write(FriendlyByteBuf buf) {
@@ -107,6 +117,7 @@ public record MoveDef(
         buf.writeBoolean(leap);
         buf.writeDouble(shockRingRadius);
         buf.writeVarInt(riposteWindow);
+        buf.writeBoolean(gauntlet);
     }
 
     public static MoveDef read(FriendlyByteBuf buf) {
@@ -133,8 +144,9 @@ public record MoveDef(
         boolean leap = buf.readBoolean();
         double shockRingRadius = buf.readDouble();
         int riposteWindow = buf.readVarInt();
+        boolean gauntlet = buf.readBoolean();
         return new MoveDef(id, pose, windup, active, recovery, shape, damage, poise, knockback,
                 stamina, step, turnLimit, superArmor, List.copyOf(next), cancelFrom, bodySpinDeg, charged, plunge,
-                leap, shockRingRadius, riposteWindow);
+                leap, shockRingRadius, riposteWindow, gauntlet);
     }
 }

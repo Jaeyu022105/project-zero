@@ -32,7 +32,7 @@ public final class WeaponFeelRules {
 
     public static PlayerAnim animation(ItemStack stack, int combo, double attackSpeed) {
         WeaponClass wc = WeaponClassRules.classify(stack, attackSpeed);
-        if (wc == null) return PlayerAnim.WEAPON_FIST;
+        if (wc == null) return PlayerAnim.ITEM_SWAT;
         return WeaponClassRules.animation(wc, combo);
     }
 

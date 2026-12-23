@@ -35,7 +35,7 @@
       "cancel_from": 4
     },
     "light_2": {
-      "pose": "PUNCH",
+      "pose": "BOX_CROSS",
       "windup": 2,
       "active": 2,
       "recovery": 6,
@@ -58,7 +58,7 @@
       "cancel_from": 4
     },
     "light_3": {
-      "pose": "WEAPON_FIST",
+      "pose": "BOX_HOOK",
       "windup": 4,
       "active": 2,
       "recovery": 6,
@@ -81,7 +81,7 @@
       "cancel_from": 4
     },
     "light_4": {
-      "pose": "PUNCH",
+      "pose": "BOX_UPPERCUT",
       "windup": 4,
       "active": 2,
       "recovery": 8,
@@ -146,7 +146,7 @@
       "cancel_from": 9
     },
     "running": {
-      "pose": "RUN_SLASH",
+      "pose": "PUNCH",
       "windup": 2,
       "active": 2,
       "recovery": 7,

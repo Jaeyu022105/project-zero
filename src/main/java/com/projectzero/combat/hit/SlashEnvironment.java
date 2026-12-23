@@ -43,7 +43,7 @@ public final class SlashEnvironment {
 
     /** Cuts soft plants (grass, ferns, flowers, dead bushes) inside the swing. Never crops or saplings. */
     public static void cutPlants(ServerPlayer player, HitShape shape, double reach, float yaw, WeaponClass wc) {
-        if (wc == WeaponClass.FIST || wc == WeaponClass.GAUNTLET || !player.mayBuild() || player.isSpectator()) return;
+        if (wc == WeaponClass.FIST || wc == WeaponClass.GAUNTLET || wc == WeaponClass.IMPROVISED || !player.mayBuild() || player.isSpectator()) return;
         ServerLevel level = player.serverLevel();
         double radius = shape.resolvedRadius(reach);
         float rad = yaw * Mth.DEG_TO_RAD;
@@ -124,7 +124,7 @@ public final class SlashEnvironment {
             if (state.isAir()) continue;
             Vec3 at = hit.getLocation();
             boolean edged = wc != WeaponClass.FIST && wc != WeaponClass.GAUNTLET && wc != WeaponClass.STAFF
-                    && wc != WeaponClass.HAMMER && wc != WeaponClass.MACE;
+                    && wc != WeaponClass.HAMMER && wc != WeaponClass.MACE && wc != WeaponClass.IMPROVISED;
             level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, state), at.x, at.y, at.z,
                     10, 0.12, 0.12, 0.12, 0.15);
             if (edged) {

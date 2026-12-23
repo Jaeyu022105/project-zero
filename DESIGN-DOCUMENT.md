@@ -1718,6 +1718,23 @@ Builds on §10, §12b and §23c (whole-body, weapon-true, Souls-style; still **[
 | `wand` | 3.0 | 2 (ARC 90–100°; non-catalyst) | 10–10.5 | Jab (`LINE`) | 18 | Force Push (`LINE`) | 25 |
 | `tool` | 3.0 | 2 (ARC 100–105°) | 11–12 | Heavy Swing (`ARC` 105°) | 20 | Slam (`DISC` r2.4) | 26 |
 
+#### 26a hands: who boxes, and gauntlets beside a weapon (**[Built]** 2026-12-23)
+
+Owner 2026-12-23: the boxing animation is only for fists and gauntlets, anything else in the hand looks different; gauntlets worn with a sword could be a combination, since one hand is free, "but what if its a two handed sword".
+
+| In the hands | Light combo |
+|---|---|
+| Nothing, or gauntlets only | Boxing: jab, cross, hook, uppercut. Holding the button draws the fists to the ribs. |
+| An item that is no weapon (food, ingots, paper) | `improvised` class: swat, back-swat, and an overhead bonk for heavies. As weak as a bare fist. |
+| One-handed weapon + worn gauntlets, off hand empty | The weapon's cuts with a cross and a hook from the free gauntlet in between (`gauntlet_cross`, `gauntlet_hook`). |
+| Katana, spear, staff + gauntlets | Both hands stay on the grip; the third hit is a pommel or butt strike (`gauntlet_pommel`). |
+| Greatsword, great axe, hammer, scythe + gauntlets | The blade drags behind while the shoulder and the folded gauntlet forearm ram in (`gauntlet_shoulder`: super armor, long step). |
+| Any weapon + gauntlets + something in the off hand | The weapon's own combo. The hand is not free. |
+
+- Data: `gauntlet_chain` in the moveset, plus moves with `"gauntlet": true`. Heavies, running, jumping and plunge attacks stay the weapon's. Whips, tools and wands have no chain.
+- A gauntlet strike hits with the gauntlet's reach and as blunt damage. It uses the wielder's strength, but no weapon enchantments or blade oil, and it does not wear the weapon.
+- Fixed on the way: every hit in survival wore the weapon by one point, which was read as swapping weapons, so it cut the move short and restarted the combo at the first swing. Weapon combos now run through all their hits and keep their recovery.
+
 #### 26a weight: the pauses inside heavy attacks (**[Built]** 2026-12-22, `client/anim/PoseTiming`)
 
 Owner 2026-12-22: take inspiration from Epic Fight's animations, and from real life, where there are pauses between huge heavy moves; also use the small details in every learning-set video. The poses stayed; what changed is *when* each part of the body reaches them. Inspired by, not copied: no Epic Fight code or animation was used, and the numbers come from stepping through our own clips.
