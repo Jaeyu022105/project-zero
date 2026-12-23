@@ -76,7 +76,7 @@ public final class WaveLayers {
         PATHS.put("amberjaw_spitter", new String[]{"body", "body/tail1", "body/tail1/tail2", "body/tail1/tail2/tail3", "body/head", "body/head/claw_l", "body/head/claw_l/claw_l_tip", "body/head/ear_l", "body/head/ear_l/ear_l_tip", "body/head/claw_r", "body/head/claw_r/claw_r_tip", "body/head/ear_r", "body/head/ear_r/ear_r_tip", "leg_fl", "leg_fl/leg_fl_up", "leg_fl/leg_fl_up/leg_fl_low", "leg_fr", "leg_fr/leg_fr_up", "leg_fr/leg_fr_up/leg_fr_low", "leg_ml", "leg_ml/leg_ml_up", "leg_ml/leg_ml_up/leg_ml_low", "leg_mr", "leg_mr/leg_mr_up", "leg_mr/leg_mr_up/leg_mr_low", "leg_bl", "leg_bl/leg_bl_up", "leg_bl/leg_bl_up/leg_bl_low", "leg_br", "leg_br/leg_br_up", "leg_br/leg_br_up/leg_br_low"});
         PATHS.put("amberjaw_drone", new String[]{"body", "body/tail1", "body/tail1/tail2", "body/tail1/tail2/tail3", "body/head", "body/head/claw_l", "body/head/claw_l/claw_l_tip", "body/head/ear_l", "body/head/ear_l/ear_l_tip", "body/head/claw_r", "body/head/claw_r/claw_r_tip", "body/head/ear_r", "body/head/ear_r/ear_r_tip", "body/wing_l", "body/wing_l2", "body/wing_r", "body/wing_r2", "leg_fl", "leg_fl/leg_fl_up", "leg_fl/leg_fl_up/leg_fl_low", "leg_fr", "leg_fr/leg_fr_up", "leg_fr/leg_fr_up/leg_fr_low", "leg_ml", "leg_ml/leg_ml_up", "leg_ml/leg_ml_up/leg_ml_low", "leg_mr", "leg_mr/leg_mr_up", "leg_mr/leg_mr_up/leg_mr_low", "leg_bl", "leg_bl/leg_bl_up", "leg_bl/leg_bl_up/leg_bl_low", "leg_br", "leg_br/leg_br_up", "leg_br/leg_br_up/leg_br_low"});
         PATHS.put("ossara", new String[]{"body", "body/spine_l0", "body/spine_l1", "body/spine_l2", "body/spine_r0", "body/spine_r1", "body/spine_r2", "body/neck", "body/neck/head", "body/neck/head/crown_l0", "body/neck/head/crown_r0", "body/neck/head/crown_l1", "body/neck/head/crown_r1", "body/neck/head/crown_l2", "body/neck/head/crown_r2", "body/neck/head/claw_l", "body/neck/head/claw_l/claw_l_tip", "body/neck/head/ear_l", "body/neck/head/ear_l/ear_l_tip", "body/neck/head/claw_r", "body/neck/head/claw_r/claw_r_tip", "body/neck/head/ear_r", "body/neck/head/ear_r/ear_r_tip", "body/arm_l", "body/arm_l/arm_l_blade", "body/wing_l", "body/arm_r", "body/arm_r/arm_r_blade", "body/wing_r", "body/tail1", "body/tail1/tail2", "body/tail1/tail2/tail3", "body/tail1/tail2/tail3/tail4", "body/tail1/tail2/tail3/tail4/tail5", "leg_fl", "leg_fl/leg_fl_up", "leg_fl/leg_fl_up/leg_fl_low", "leg_fr", "leg_fr/leg_fr_up", "leg_fr/leg_fr_up/leg_fr_low", "leg_ml", "leg_ml/leg_ml_up", "leg_ml/leg_ml_up/leg_ml_low", "leg_mr", "leg_mr/leg_mr_up", "leg_mr/leg_mr_up/leg_mr_low", "leg_bl", "leg_bl/leg_bl_up", "leg_bl/leg_bl_up/leg_bl_low", "leg_br", "leg_br/leg_br_up", "leg_br/leg_br_up/leg_br_low"});
-        PATHS.put("veyrax", new String[]{"body", "body/head", "body/head/ear_l", "body/head/claw_l", "body/head/ear_r", "body/head/claw_r", "body/arm_l", "body/arm_l/arm_l_blade", "body/arm_r", "body/arm_r/arm_r_blade", "body/spine_l", "body/spine_r", "body/arm2_l", "body/arm2_l/arm2_l_fore", "body/wing_l", "body/wing_l2", "body/arm2_r", "body/arm2_r/arm2_r_fore", "body/wing_r", "body/wing_r2", "body/tail1", "body/tail1/tail2", "body/tail1/tail2/tail3", "body/tail1/tail2/tail3/tail4", "body/tail1/tail2/tail3/tail4/tail5", "leg_l", "leg_r"});
+        PATHS.put("veyrax", new String[]{"body", "body/spine_l", "body/spine_r", "body/head", "body/head/ear_l", "body/head/claw_l", "body/head/ear_r", "body/head/claw_r", "body/arm_l", "body/arm_l/arm_l_blade", "body/arm2_l", "body/arm2_l/arm2_l_fore", "body/wing_l", "body/wing_l2", "body/arm_r", "body/arm_r/arm_r_blade", "body/arm2_r", "body/arm2_r/arm2_r_fore", "body/wing_r", "body/wing_r2", "body/tail1", "body/tail1/tail2", "body/tail1/tail2/tail3", "body/tail1/tail2/tail3/tail4", "body/tail1/tail2/tail3/tail4/tail5", "leg_l", "leg_r"});
         PATHS.put("webstalker", new String[]{"body", "body/head", "body/head/claw_l", "body/head/ear_l", "body/head/arm_l", "body/head/claw_r", "body/head/ear_r", "body/head/arm_r", "body/tail1", "body/tail1/tail2", "leg_fl", "leg_fl/leg_fl_up", "leg_fl/leg_fl_up/leg_fl_low", "leg_fr", "leg_fr/leg_fr_up", "leg_fr/leg_fr_up/leg_fr_low", "leg_ml", "leg_ml/leg_ml_up", "leg_ml/leg_ml_up/leg_ml_low", "leg_mr", "leg_mr/leg_mr_up", "leg_mr/leg_mr_up/leg_mr_low", "leg_ml2", "leg_ml2/leg_ml2_up", "leg_ml2/leg_ml2_up/leg_ml2_low", "leg_mr2", "leg_mr2/leg_mr2_up", "leg_mr2/leg_mr2_up/leg_mr2_low", "leg_bl", "leg_bl/leg_bl_up", "leg_bl/leg_bl_up/leg_bl_low", "leg_br", "leg_br/leg_br_up", "leg_br/leg_br_up/leg_br_low"});
         PATHS.put("velmira", new String[]{"body", "body/spine_l0", "body/spine_l1", "body/spine_l2", "body/spine_l3", "body/head", "body/head/claw_l", "body/head/ear_l", "body/head/arm_l", "body/head/claw_r", "body/head/ear_r", "body/head/arm_r", "body/tail1", "body/tail1/tail2", "body/tail1/tail2/tail3", "body/tail1/tail2/tail3/tail4", "leg_fl", "leg_fl/leg_fl_up", "leg_fl/leg_fl_up/leg_fl_low", "leg_fr", "leg_fr/leg_fr_up", "leg_fr/leg_fr_up/leg_fr_low", "leg_ml", "leg_ml/leg_ml_up", "leg_ml/leg_ml_up/leg_ml_low", "leg_mr", "leg_mr/leg_mr_up", "leg_mr/leg_mr_up/leg_mr_low", "leg_ml2", "leg_ml2/leg_ml2_up", "leg_ml2/leg_ml2_up/leg_ml2_low", "leg_mr2", "leg_mr2/leg_mr2_up", "leg_mr2/leg_mr2_up/leg_mr2_low", "leg_bl", "leg_bl/leg_bl_up", "leg_bl/leg_bl_up/leg_bl_low", "leg_br", "leg_br/leg_br_up", "leg_br/leg_br_up/leg_br_low"});
         PATHS.put("mire_adder", new String[]{"body", "body/seg1", "body/seg1/seg2", "body/seg1/seg2/seg3", "body/seg1/seg2/seg3/seg4", "body/seg1/seg2/seg3/seg4/seg5", "body/seg1/seg2/seg3/seg4/seg5/seg6", "body/seg1/seg2/seg3/seg4/seg5/seg6/seg7", "body/seg1/seg2/seg3/seg4/seg5/seg6/seg7/seg8", "body/neck", "body/neck/neck2", "body/neck/neck2/head", "body/neck/neck2/head/jaw", "body/neck/neck2/head/jaw/tongue"});
@@ -333,19 +333,19 @@ public final class WaveLayers {
     }
 
     public static LayerDefinition amberjaw_worker() {
-        return WaveMeshes7.amberjaw_worker();
+        return WaveMeshes8.amberjaw_worker();
     }
 
     public static LayerDefinition amberjaw_soldier() {
-        return WaveMeshes7.amberjaw_soldier();
+        return WaveMeshes8.amberjaw_soldier();
     }
 
     public static LayerDefinition amberjaw_spitter() {
-        return WaveMeshes7.amberjaw_spitter();
+        return WaveMeshes8.amberjaw_spitter();
     }
 
     public static LayerDefinition amberjaw_drone() {
-        return WaveMeshes7.amberjaw_drone();
+        return WaveMeshes8.amberjaw_drone();
     }
 
     public static LayerDefinition ossara() {
@@ -353,154 +353,154 @@ public final class WaveLayers {
     }
 
     public static LayerDefinition veyrax() {
-        return WaveMeshes8.veyrax();
+        return WaveMeshes9.veyrax();
     }
 
     public static LayerDefinition webstalker() {
-        return WaveMeshes8.webstalker();
+        return WaveMeshes9.webstalker();
     }
 
     public static LayerDefinition velmira() {
-        return WaveMeshes8.velmira();
+        return WaveMeshes9.velmira();
     }
 
     public static LayerDefinition mire_adder() {
-        return WaveMeshes8.mire_adder();
+        return WaveMeshes9.mire_adder();
     }
 
     public static LayerDefinition sythra() {
-        return WaveMeshes8.sythra();
+        return WaveMeshes10.sythra();
     }
 
     public static LayerDefinition orc_drummer() {
-        return WaveMeshes8.orc_drummer();
+        return WaveMeshes10.orc_drummer();
     }
 
     public static LayerDefinition urzhak() {
-        return WaveMeshes8.urzhak();
+        return WaveMeshes10.urzhak();
     }
 
     public static LayerDefinition plinthguard() {
-        return WaveMeshes8.plinthguard();
+        return WaveMeshes10.plinthguard();
     }
 
     public static LayerDefinition calliper() {
-        return WaveMeshes8.calliper();
+        return WaveMeshes10.calliper();
     }
 
     public static LayerDefinition orvane() {
-        return WaveMeshes8.orvane();
+        return WaveMeshes10.orvane();
     }
 
     public static LayerDefinition urnling() {
-        return WaveMeshes8.urnling();
+        return WaveMeshes10.urnling();
     }
 
     public static LayerDefinition gilt_warden() {
-        return WaveMeshes8.gilt_warden();
+        return WaveMeshes10.gilt_warden();
     }
 
     public static LayerDefinition merrakhen() {
-        return WaveMeshes8.merrakhen();
+        return WaveMeshes10.merrakhen();
     }
 
     public static LayerDefinition stringling() {
-        return WaveMeshes8.stringling();
+        return WaveMeshes10.stringling();
     }
 
     public static LayerDefinition understudy() {
-        return WaveMeshes8.understudy();
+        return WaveMeshes10.understudy();
     }
 
     public static LayerDefinition corvelle() {
-        return WaveMeshes8.corvelle();
+        return WaveMeshes10.corvelle();
     }
 
     public static LayerDefinition palecell() {
-        return WaveMeshes8.palecell();
+        return WaveMeshes11.palecell();
     }
 
     public static LayerDefinition lashworm() {
-        return WaveMeshes8.lashworm();
+        return WaveMeshes11.lashworm();
     }
 
     public static LayerDefinition ghorrum() {
-        return WaveMeshes8.ghorrum();
+        return WaveMeshes11.ghorrum();
     }
 
     public static LayerDefinition strapling() {
-        return WaveMeshes8.strapling();
+        return WaveMeshes11.strapling();
     }
 
     public static LayerDefinition cablegnaw() {
-        return WaveMeshes8.cablegnaw();
+        return WaveMeshes11.cablegnaw();
     }
 
     public static LayerDefinition halvorn() {
-        return WaveMeshes8.halvorn();
+        return WaveMeshes11.halvorn();
     }
 
     public static LayerDefinition slagling() {
-        return WaveMeshes8.slagling();
+        return WaveMeshes11.slagling();
     }
 
     public static LayerDefinition spoilheap() {
-        return WaveMeshes8.spoilheap();
+        return WaveMeshes11.spoilheap();
     }
 
     public static LayerDefinition brondt() {
-        return WaveMeshes8.brondt();
+        return WaveMeshes11.brondt();
     }
 
     public static LayerDefinition namebearer() {
-        return WaveMeshes8.namebearer();
+        return WaveMeshes11.namebearer();
     }
 
     public static LayerDefinition cudgelkin() {
-        return WaveMeshes8.cudgelkin();
+        return WaveMeshes11.cudgelkin();
     }
 
     public static LayerDefinition haesol() {
-        return WaveMeshes8.haesol();
+        return WaveMeshes11.haesol();
     }
 
     public static LayerDefinition starhusk() {
-        return WaveMeshes8.starhusk();
+        return WaveMeshes11.starhusk();
     }
 
     public static LayerDefinition voidhound() {
-        return WaveMeshes9.voidhound();
+        return WaveMeshes11.voidhound();
     }
 
     public static LayerDefinition aurelith() {
-        return WaveMeshes9.aurelith();
+        return WaveMeshes11.aurelith();
     }
 
     public static LayerDefinition hoarkin_archer() {
-        return WaveMeshes9.hoarkin_archer();
+        return WaveMeshes11.hoarkin_archer();
     }
 
     public static LayerDefinition hoarkin_blade() {
-        return WaveMeshes9.hoarkin_blade();
+        return WaveMeshes11.hoarkin_blade();
     }
 
     public static LayerDefinition snowmaw() {
-        return WaveMeshes9.snowmaw();
+        return WaveMeshes11.snowmaw();
     }
 
     public static LayerDefinition hravane() {
-        return WaveMeshes9.hravane();
+        return WaveMeshes11.hravane();
     }
 
     public static LayerDefinition oath_hollow() {
-        return WaveMeshes9.oath_hollow();
+        return WaveMeshes11.oath_hollow();
     }
 
     public static LayerDefinition pennant_hollow() {
-        return WaveMeshes9.pennant_hollow();
+        return WaveMeshes11.pennant_hollow();
     }
 
     public static LayerDefinition caldrith() {
-        return WaveMeshes9.caldrith();
+        return WaveMeshes11.caldrith();
     }
 }
