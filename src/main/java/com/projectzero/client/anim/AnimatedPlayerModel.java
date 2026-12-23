@@ -33,6 +33,8 @@ public class AnimatedPlayerModel extends PlayerModel<AbstractClientPlayer> {
     private boolean mainLeft = false;
     /** Double dagger moves cock the off wrist by the same amount. */
     private float offWrist = 0F;
+    /** The wrist of the stance under the current pose. */
+    private float restWrist = 0F;
 
     public AnimatedPlayerModel(ModelPart root, boolean slim) {
         super(root, slim);
@@ -45,6 +47,7 @@ public class AnimatedPlayerModel extends PlayerModel<AbstractClientPlayer> {
         // The first-person arm calls this with all zeros: keep it plain and straight, or it flies off.
         mainWrist = 0F;
         offWrist = 0F;
+        restWrist = 0F;
         if (ageInTicks == 0F && limbSwing == 0F && limbSwingAmount == 0F) {
             joints = Joints.Angles.ZERO;
             applyJoints();
@@ -67,6 +70,7 @@ public class AnimatedPlayerModel extends PlayerModel<AbstractClientPlayer> {
         // Bare hands: a loose boxing guard while you've been punching, under any punch.
         float guard = st.boxing(partial);
         if (guard > 0.01F) applyPose(PlayerPoses.BOX_GUARD, 0.5F, guard, left);
+        if (!vanillaShieldBlock) applyStance(player, st, limbSwingAmount, partial, left);
         PlayerPoses.Key[] keys = null;
         PoseTiming.Frame frame = null;
         float t = 0F;
@@ -89,9 +93,11 @@ public class AnimatedPlayerModel extends PlayerModel<AbstractClientPlayer> {
         if (frame != null) {
             applyPose(frame.key, frame.joints, frame.wrist, frame.arms, frame.body, frame.legs, left);
             if (PlayerAnim.byId(v.rgb).isTwin()) offWrist = mainWrist;
+            mainWrist += restWrist * (1F - frame.arms);
             if (frame.impact > 0.01F && player.onGround()) landBlow(frame.impact);
         } else if (keys != null && !vanillaShieldBlock) {
             applyPose(keys, t, PlayerPoses.weight(t, keys), left);
+            mainWrist += restWrist * (1F - PlayerPoses.weight(t, keys));
         }
         applyHeavyCarry(player, keys == null && !vanillaShieldBlock, left);
         applySwordRide(player, keys == null && !vanillaShieldBlock, left, ageInTicks);
@@ -149,6 +155,51 @@ public class AnimatedPlayerModel extends PlayerModel<AbstractClientPlayer> {
     private static final java.util.Map<AbstractClientPlayer, float[]> CARRY = new java.util.WeakHashMap<>();
     /** Smoothed blend into the sword-riding stance, per player. */
     private static final java.util.Map<AbstractClientPlayer, float[]> RIDE = new java.util.WeakHashMap<>();
+
+    /**
+     * How this weapon is held between attacks ({@link StancePoses}): an easy carry while things are quiet, a guard
+     * around a fight. It lies under every attack pose, so a swing leaves from it and comes back to it.
+     */
+    private void applyStance(AbstractClientPlayer player, MoveState st, float limbSwingAmount, float partial, boolean left) {
+        if (st.stance == null) return;
+        PlayerPoses.Key[] rest = StancePoses.rest(st.stance), guard = StancePoses.ready(st.stance);
+        if (guard == null) return;
+        float moving = Math.min(1F, limbSwingAmount * 3F), air = st.air(partial);
+        float w = st.armed(partial) * (1F - 0.7F * st.sprint(partial)) * (1F - 0.5F * air);
+        float ready = st.ready(partial);
+        boolean twin = st.stance == com.projectzero.combat.WeaponClass.TWIN_DAGGERS;
+        boolean offBusy = !player.getOffhandItem().isEmpty() && !(player.getOffhandItem().getItem() instanceof ShieldItem);
+        ModelPart main = left ? leftArm : rightArm;
+        float swing = main.xRot;
+        if (rest != null) stancePose(rest, w * (1F - ready), w * (1F - ready), 0F, left, twin);
+        float settled = ready * (1F - moving) * (1F - air) * (1F - st.crouch(partial)) * st.armed(partial);
+        stancePose(guard, w * ready, w * ready * (1F - 0.4F * moving), settled, left,
+                twin || !offBusy || StancePoses.twoHanded(guard));
+        if (twin) offWrist = mainWrist;
+        restWrist = mainWrist;
+        // Still alive in it: the arm keeps some of its stride, and the weapon rises and falls with your breath.
+        main.xRot += swing * 0.25F * w * moving;
+        float breath = Mth.sin(st.breathPhase(partial)) * (0.03F + 0.03F * st.effort(partial)) * w;
+        rightArm.xRot += breath;
+        leftArm.xRot += breath;
+    }
+
+    /** One stance pose; {@code bothArms} false leaves the off arm swinging as it was. */
+    private void stancePose(PlayerPoses.Key[] pose, float w, float torso, float legs, boolean left, boolean bothArms) {
+        if (w <= 0.01F) return;
+        ModelPart off = left ? rightArm : leftArm;
+        float x = off.xRot, y = off.yRot - body.yRot, z = off.zRot;
+        float elbow = left ? joints.rightElbow() : joints.leftElbow(), wrist = mainWrist;
+        applyPose(PlayerPoses.sample(pose, 0.5F), PlayerPoses.sampleJoints(pose, 0.5F), PlayerPoses.sampleWrist(pose, 0.5F),
+                w, torso, legs, left);
+        mainWrist += wrist;
+        if (bothArms) return;
+        off.xRot = x;
+        off.yRot = y + body.yRot;
+        off.zRot = z;
+        joints = left ? new Joints.Angles(elbow, joints.leftElbow(), joints.rightKnee(), joints.leftKnee())
+                : new Joints.Angles(joints.rightElbow(), elbow, joints.rightKnee(), joints.leftKnee());
+    }
 
     /** Heavy two-handed blades rest on the shoulder when idle or walking and trail low behind when sprinting (§26a). */
     private void applyHeavyCarry(AbstractClientPlayer player, boolean free, boolean left) {

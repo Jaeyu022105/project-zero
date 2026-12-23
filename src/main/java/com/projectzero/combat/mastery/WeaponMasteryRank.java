@@ -2,7 +2,7 @@ package com.projectzero.combat.mastery;
 
 /**
  * How well a player knows a kind of weapon (DESIGN-DOCUMENT.md §26a "mastery"). Each rank above Novice adds a
- * finisher to the weapon's light combo; ranks give no damage or stats. Practice is counted in ticks of landed
+ * finisher to the weapon's light combo; Adepts also feint and slip, Masters fill an art gauge; ranks give no damage or stats. Practice is counted in ticks of landed
  * swings, so a slow greatsword and a quick dagger take the same time to learn.
  */
 public enum WeaponMasteryRank {

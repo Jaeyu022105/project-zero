@@ -6,6 +6,7 @@ import com.projectzero.client.ClientSkillVisuals;
 import com.projectzero.combat.WeaponClass;
 import com.projectzero.combat.WeaponClassRules;
 import com.projectzero.combat.WeaponFeelRules;
+import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.world.entity.player.Player;
 
 /**
@@ -29,6 +30,7 @@ public enum HeavyCarry {
         if (!WeaponClassRules.isHeavyBlade(wc)) return NONE;
         if (ClientSkillVisuals.find(player.getId(), ClientSkillVisuals.Kind.ANIM) != null) return NONE;
         if (ClientGuardHandler.isGuarding() || ClientDodgeHandler.isRolling()) return NONE;
-        return player.isSprinting() ? DRAGGING : RESTING;
+        if (player.isSprinting()) return DRAGGING;
+        return player instanceof AbstractClientPlayer p && MoveState.of(p).inFight() ? NONE : RESTING;
     }
 }

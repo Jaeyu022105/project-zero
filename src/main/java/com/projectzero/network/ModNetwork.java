@@ -63,7 +63,7 @@ public final class ModNetwork {
     // 64: BicycleInputPacket (throttle and steering for BicycleEntity, §34h).
     // 65: worn gauntlets mix into weapon combos (MoveSet gauntlet_chain, §26a).
     // 66: Double daggers and weapon mastery (SyncWeaponMasteryPacket, MoveDef hand, MoveSet mastery_moves, §26a).
-    private static final int PROTOCOL_VERSION = 67;
+    private static final int PROTOCOL_VERSION = 68;
 
     public static final SimpleChannel CHANNEL = ChannelBuilder
             .named(ProjectZero.id("main"))
