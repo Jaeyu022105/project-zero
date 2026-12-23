@@ -122,6 +122,7 @@ public final class WaveLayers {
         PATHS.put("pyre_cantor", new String[]{"body", "body/skirt0", "body/skirt0/skirt0_b", "body/skirt1", "body/skirt1/skirt1_b", "body/skirt2", "body/skirt2/skirt2_b", "body/skirt3", "body/skirt3/skirt3_b", "body/skirt4", "body/skirt4/skirt4_b", "body/skirt5", "body/skirt5/skirt5_b", "body/skirt6", "body/skirt6/skirt6_b", "body/skirt7", "body/skirt7/skirt7_b", "body/tabard", "body/mantle_l", "body/coat_l", "body/mantle_r", "body/coat_r", "body/head", "body/head/jaw", "body/head/jaw/beard", "body/head/horn_l", "body/head/horn_l/horn_l_1", "body/head/horn_l/horn_l_1/horn_l_2", "body/head/horn_l/horn_l_1/horn_l_2/horn_l_3", "body/head/horn_r", "body/head/horn_r/horn_r_1", "body/head/horn_r/horn_r_1/horn_r_2", "body/head/horn_r/horn_r_1/horn_r_2/horn_r_3", "body/head/mane", "body/arm_l", "body/arm_l/fore_l", "body/arm_l/fore_l/hand_l", "body/arm_l/fore_l/hand_l/page_l", "body/arm_l/fore_l/hand_l/page_r", "body/arm_r", "body/arm_r/fore_r", "body/arm_r/fore_r/hand_r", "body/arm_r/fore_r/hand_r/chainlink0", "body/arm_r/fore_r/hand_r/chainlink0/chainlink1", "body/arm_r/fore_r/hand_r/chainlink0/chainlink1/chainlink2", "body/arm_r/fore_r/hand_r/chainlink0/chainlink1/chainlink2/chainlink3", "body/arm_r/fore_r/hand_r/chainlink0/chainlink1/chainlink2/chainlink3/chainlink4", "body/arm_r/fore_r/hand_r/chainlink0/chainlink1/chainlink2/chainlink3/chainlink4/censer"});
         PATHS.put("tollkeeper", new String[]{"body", "body/shell", "body/shell/bristle00", "body/shell/bristle01", "body/shell/bristle10", "body/shell/bristle11", "body/shell/bristle20", "body/shell/bristle21", "body/shell/bristle30", "body/shell/bristle31", "body/shell/bristle40", "body/shell/bristle41", "body/shell/bristle50", "body/shell/bristle51", "body/tabard", "body/kilt_l", "body/kilt_r", "body/keyring", "body/keyring/key0", "body/keyring/key1", "body/keyring/key2", "body/keyring/key3", "body/head", "body/head/brow_l", "body/head/brow_r", "body/head/jaw", "body/head/ear_l", "body/head/ear_r", "body/head/horn_l", "body/head/horn_l/horn_l_1", "body/head/horn_l/horn_l_1/horn_l_2", "body/head/horn_l/horn_l_1/horn_l_2/horn_l_3", "body/head/horn_r", "body/head/horn_r/horn_r_1", "body/head/horn_r/horn_r_1/horn_r_2", "body/head/horn_r/horn_r_1/horn_r_2/horn_r_3", "body/arm_l", "body/arm_l/fore_l", "body/arm_r", "body/arm_r/fore_r", "body/arm_r/fore_r/hand_r", "body/mantle_r", "body/mantle_r/spike_r0", "body/mantle_r/spike_r1", "body/mantle_r/spike_r2", "body/mantle_l", "body/tail1", "body/tail1/tail2", "body/tail1/tail2/tail3", "body/tail1/tail2/tail3/tail4", "body/tail1/tail2/tail3/tail4/tail5", "body/tail1/tail2/tail3/tail4/tail5/spade_l", "body/tail1/tail2/tail3/tail4/tail5/spade_r", "leg_l", "leg_l/shank_l", "leg_l/shank_l/cannon_l", "leg_l/shackle0", "leg_l/shackle0/shackle1", "leg_l/shackle0/shackle1/shackle2", "leg_r", "leg_r/shank_r", "leg_r/shank_r/cannon_r"});
         PATHS.put("izkarath", new String[]{"body", "body/core", "body/tabard", "body/kilt_l", "body/coat_l", "body/mantle_l", "body/mantle_l/spike_l0", "body/mantle_l/spike_l1", "body/mantle_l/spike_l2", "body/mantle_l/spike_l3", "body/wing_l", "body/wing_l/thumb_l", "body/wing_l/wingtip_l", "body/wing_l/wingtip_l/finger_l0", "body/wing_l/wingtip_l/finger_l1", "body/wing_l/wingtip_l/finger_l2", "body/wing_l/wingtip_l/finger_l3", "body/kilt_r", "body/coat_r", "body/mantle_r", "body/mantle_r/spike_r0", "body/mantle_r/spike_r1", "body/mantle_r/spike_r2", "body/mantle_r/spike_r3", "body/wing_r", "body/wing_r/thumb_r", "body/wing_r/wingtip_r", "body/wing_r/wingtip_r/finger_r0", "body/wing_r/wingtip_r/finger_r1", "body/wing_r/wingtip_r/finger_r2", "body/wing_r/wingtip_r/finger_r3", "body/head", "body/head/brow_l", "body/head/brow_r", "body/head/jaw", "body/head/jaw/beard0_0", "body/head/jaw/beard0_0/beard0_1", "body/head/jaw/beard0_0/beard0_1/beard0_2", "body/head/jaw/beard1_0", "body/head/jaw/beard1_0/beard1_1", "body/head/jaw/beard1_0/beard1_1/beard1_2", "body/head/jaw/beard1_0/beard1_1/beard1_2/beard1_3", "body/head/jaw/beard1_0/beard1_1/beard1_2/beard1_3/beard1_4", "body/head/jaw/beard2_0", "body/head/jaw/beard2_0/beard2_1", "body/head/jaw/beard2_0/beard2_1/beard2_2", "body/head/jaw/beard2_0/beard2_1/beard2_2/beard2_3", "body/head/jaw/beard2_0/beard2_1/beard2_2/beard2_3/beard2_4", "body/head/jaw/beard2_0/beard2_1/beard2_2/beard2_3/beard2_4/beard2_5", "body/head/jaw/beard3_0", "body/head/jaw/beard3_0/beard3_1", "body/head/jaw/beard3_0/beard3_1/beard3_2", "body/head/jaw/beard3_0/beard3_1/beard3_2/beard3_3", "body/head/jaw/beard3_0/beard3_1/beard3_2/beard3_3/beard3_4", "body/head/jaw/beard4_0", "body/head/jaw/beard4_0/beard4_1", "body/head/jaw/beard4_0/beard4_1/beard4_2", "body/head/ear_l", "body/head/ear_r", "body/head/horn_l", "body/head/horn_l/horn_l_1", "body/head/horn_l/horn_l_1/horn_l_2", "body/head/horn_l/horn_l_1/horn_l_2/horn_l_3", "body/head/horn_l/horn_l_1/horn_l_2/horn_l_3/horn_l_4", "body/head/horn_l/horn_l_1/horn_l_2/horn_l_3/horn_l_4/horn_l_5", "body/head/horn_l/horn_l_1/horn_l_2/horn_l_3/horn_l_4/horn_l_5/horn_l_6", "body/head/spire_l", "body/head/spire_l/spire_l_1", "body/head/spire_l/spire_l_1/spire_l_2", "body/head/horn_r", "body/head/horn_r/horn_r_1", "body/head/horn_r/horn_r_1/horn_r_2", "body/head/horn_r/horn_r_1/horn_r_2/horn_r_3", "body/head/horn_r/horn_r_1/horn_r_2/horn_r_3/horn_r_4", "body/head/horn_r/horn_r_1/horn_r_2/horn_r_3/horn_r_4/horn_r_5", "body/head/horn_r/horn_r_1/horn_r_2/horn_r_3/horn_r_4/horn_r_5/horn_r_6", "body/head/spire_r", "body/head/spire_r/spire_r_1", "body/head/spire_r/spire_r_1/spire_r_2", "body/head/point0", "body/head/point1", "body/head/point2", "body/head/point3", "body/head/point4", "body/head/mane", "body/head/f2_blaze", "body/head/f2_blaze/f2_tongue0", "body/head/f2_blaze/f2_tongue1", "body/head/f2_blaze/f2_tongue2", "body/head/f2_blaze/f2_tongue3", "body/head/f2_blaze/f2_tongue4", "body/head/f2_blaze/f2_tongue5", "body/head/f2_blaze/f2_tongue6", "body/f2_crack0", "body/f2_crack1", "body/f2_crack2", "body/f2_crack3", "body/f2_crack4", "body/arm_l", "body/arm_l/fore_l", "body/arm_l/fore_l/spur_l0", "body/arm_l/fore_l/spur_l1", "body/arm_l/fore_l/spur_l2", "body/arm_l/fore_l/hand_l", "body/arm_l/fore_l/hand_l/haul0", "body/arm_l/fore_l/hand_l/haul0/haul1", "body/arm_l/fore_l/hand_l/haul0/haul1/haul2", "body/arm_l/fore_l/hand_l/haul0/haul1/haul2/haul3", "body/arm_l/fore_l/hand_l/haul0/haul1/haul2/haul3/haul4", "body/arm_l/fore_l/hand_l/haul0/haul1/haul2/haul3/haul4/haul5", "body/arm_l/fore_l/hand_l/haul0/haul1/haul2/haul3/haul4/haul5/haul6", "body/arm_l/fore_l/hand_l/haul0/haul1/haul2/haul3/haul4/haul5/haul6/hook_a", "body/arm_l/fore_l/hand_l/haul0/haul1/haul2/haul3/haul4/haul5/haul6/hook_a/hook_b", "body/arm_l/fore_l/hand_l/haul0/haul1/haul2/haul3/haul4/haul5/haul6/hook_a/hook_b/hook_c", "body/arm_l/fore_l/hand_l/haul0/haul1/haul2/haul3/haul4/haul5/haul6/hook_a/hook_b/hook_c/hook_d", "body/arm_l/fore_l/wrap0", "body/arm_l/fore_l/wrap0/wrap1", "body/arm_l/fore_l/wrap0/wrap1/wrap2", "body/arm_l/fore_l/wrap0/wrap1/wrap2/wrap3", "body/arm_l/f2_arm_l", "body/arm_r", "body/arm_r/fore_r", "body/arm_r/fore_r/spur_r0", "body/arm_r/fore_r/spur_r1", "body/arm_r/fore_r/spur_r2", "body/arm_r/fore_r/hand_r", "body/arm_r/fore_r/hand_r/quillon_a", "body/arm_r/fore_r/hand_r/quillon_b", "body/arm_r/fore_r/hand_r/f2_edge", "body/arm_r/f2_arm_r", "body/tail1", "body/tail1/tail2", "body/tail1/tail2/tail3", "body/tail1/tail2/tail3/tail4", "body/tail1/tail2/tail3/tail4/tail5", "body/tail1/tail2/tail3/tail4/tail5/tail6", "body/tail1/tail2/tail3/tail4/tail5/tail6/spade_l", "body/tail1/tail2/tail3/tail4/tail5/tail6/spade_r", "leg_l", "leg_l/shank_l", "leg_l/shank_l/cannon_l", "leg_r", "leg_r/shank_r", "leg_r/shank_r/cannon_r"});
+        PATHS.put("tallyback", new String[]{"body", "body/skirt_l0", "body/skirt_r0", "body/ridge0", "body/step_l0", "body/step_l0/shin_l0", "body/step_l0/shin_l0/claw_l0", "body/step_r0", "body/step_r0/shin_r0", "body/step_r0/shin_r0/claw_r0", "body/neck", "body/neck/grab_l0", "body/neck/grab_l0/grab_l0b", "body/neck/grab_r0", "body/neck/grab_r0/grab_r0b", "body/neck/neck2", "body/neck/neck2/grab_l1", "body/neck/neck2/grab_l1/grab_l1b", "body/neck/neck2/grab_r1", "body/neck/neck2/grab_r1/grab_r1b", "body/neck/neck2/head", "body/neck/neck2/head/ear_l", "body/neck/neck2/head/ear_l/feel_l1", "body/neck/neck2/head/ear_l/feel_l1/feel_l2", "body/neck/neck2/head/mand_l", "body/neck/neck2/head/mand_l/mand_lb", "body/neck/neck2/head/mand_l/mand_lb/mand_lc", "body/neck/neck2/head/ear_r", "body/neck/neck2/head/ear_r/feel_r1", "body/neck/neck2/head/ear_r/feel_r1/feel_r2", "body/neck/neck2/head/mand_r", "body/neck/neck2/head/mand_r/mand_rb", "body/neck/neck2/head/mand_r/mand_rb/mand_rc", "body/neck/neck2/head/jaw", "body/seg1", "body/seg1/skirt_l1", "body/seg1/skirt_r1", "body/seg1/step_l1", "body/seg1/step_l1/shin_l1", "body/seg1/step_l1/shin_l1/claw_l1", "body/seg1/step_r1", "body/seg1/step_r1/shin_r1", "body/seg1/step_r1/shin_r1/claw_r1", "body/seg1/seg2", "body/seg1/seg2/skirt_l2", "body/seg1/seg2/skirt_r2", "body/seg1/seg2/ridge2", "body/seg1/seg2/step_l2", "body/seg1/seg2/step_l2/shin_l2", "body/seg1/seg2/step_l2/shin_l2/claw_l2", "body/seg1/seg2/step_r2", "body/seg1/seg2/step_r2/shin_r2", "body/seg1/seg2/step_r2/shin_r2/claw_r2", "body/seg1/seg2/seg3", "body/seg1/seg2/seg3/skirt_l3", "body/seg1/seg2/seg3/skirt_r3", "body/seg1/seg2/seg3/step_l3", "body/seg1/seg2/seg3/step_l3/shin_l3", "body/seg1/seg2/seg3/step_l3/shin_l3/claw_l3", "body/seg1/seg2/seg3/step_r3", "body/seg1/seg2/seg3/step_r3/shin_r3", "body/seg1/seg2/seg3/step_r3/shin_r3/claw_r3", "body/seg1/seg2/seg3/seg4", "body/seg1/seg2/seg3/seg4/skirt_l4", "body/seg1/seg2/seg3/seg4/skirt_r4", "body/seg1/seg2/seg3/seg4/ridge4", "body/seg1/seg2/seg3/seg4/step_l4", "body/seg1/seg2/seg3/seg4/step_l4/shin_l4", "body/seg1/seg2/seg3/seg4/step_l4/shin_l4/claw_l4", "body/seg1/seg2/seg3/seg4/step_r4", "body/seg1/seg2/seg3/seg4/step_r4/shin_r4", "body/seg1/seg2/seg3/seg4/step_r4/shin_r4/claw_r4", "body/seg1/seg2/seg3/seg4/seg5", "body/seg1/seg2/seg3/seg4/seg5/skirt_l5", "body/seg1/seg2/seg3/seg4/seg5/skirt_r5", "body/seg1/seg2/seg3/seg4/seg5/step_l5", "body/seg1/seg2/seg3/seg4/seg5/step_l5/shin_l5", "body/seg1/seg2/seg3/seg4/seg5/step_l5/shin_l5/claw_l5", "body/seg1/seg2/seg3/seg4/seg5/step_r5", "body/seg1/seg2/seg3/seg4/seg5/step_r5/shin_r5", "body/seg1/seg2/seg3/seg4/seg5/step_r5/shin_r5/claw_r5", "body/seg1/seg2/seg3/seg4/seg5/seg6", "body/seg1/seg2/seg3/seg4/seg5/seg6/skirt_l6", "body/seg1/seg2/seg3/seg4/seg5/seg6/skirt_r6", "body/seg1/seg2/seg3/seg4/seg5/seg6/ridge6", "body/seg1/seg2/seg3/seg4/seg5/seg6/step_l6", "body/seg1/seg2/seg3/seg4/seg5/seg6/step_l6/shin_l6", "body/seg1/seg2/seg3/seg4/seg5/seg6/step_l6/shin_l6/claw_l6", "body/seg1/seg2/seg3/seg4/seg5/seg6/step_r6", "body/seg1/seg2/seg3/seg4/seg5/seg6/step_r6/shin_r6", "body/seg1/seg2/seg3/seg4/seg5/seg6/step_r6/shin_r6/claw_r6", "body/seg1/seg2/seg3/seg4/seg5/seg6/seg7", "body/seg1/seg2/seg3/seg4/seg5/seg6/seg7/skirt_l7", "body/seg1/seg2/seg3/seg4/seg5/seg6/seg7/skirt_r7", "body/seg1/seg2/seg3/seg4/seg5/seg6/seg7/step_l7", "body/seg1/seg2/seg3/seg4/seg5/seg6/seg7/step_l7/shin_l7", "body/seg1/seg2/seg3/seg4/seg5/seg6/seg7/step_l7/shin_l7/claw_l7", "body/seg1/seg2/seg3/seg4/seg5/seg6/seg7/step_r7", "body/seg1/seg2/seg3/seg4/seg5/seg6/seg7/step_r7/shin_r7", "body/seg1/seg2/seg3/seg4/seg5/seg6/seg7/step_r7/shin_r7/claw_r7", "body/seg1/seg2/seg3/seg4/seg5/seg6/seg7/seg8", "body/seg1/seg2/seg3/seg4/seg5/seg6/seg7/seg8/skirt_l8", "body/seg1/seg2/seg3/seg4/seg5/seg6/seg7/seg8/skirt_r8", "body/seg1/seg2/seg3/seg4/seg5/seg6/seg7/seg8/ridge8", "body/seg1/seg2/seg3/seg4/seg5/seg6/seg7/seg8/step_l8", "body/seg1/seg2/seg3/seg4/seg5/seg6/seg7/seg8/step_l8/shin_l8", "body/seg1/seg2/seg3/seg4/seg5/seg6/seg7/seg8/step_l8/shin_l8/claw_l8", "body/seg1/seg2/seg3/seg4/seg5/seg6/seg7/seg8/step_r8", "body/seg1/seg2/seg3/seg4/seg5/seg6/seg7/seg8/step_r8/shin_r8", "body/seg1/seg2/seg3/seg4/seg5/seg6/seg7/seg8/step_r8/shin_r8/claw_r8", "body/seg1/seg2/seg3/seg4/seg5/seg6/seg7/seg8/hook_l", "body/seg1/seg2/seg3/seg4/seg5/seg6/seg7/seg8/hook_l/hook_lb", "body/seg1/seg2/seg3/seg4/seg5/seg6/seg7/seg8/hook_r", "body/seg1/seg2/seg3/seg4/seg5/seg6/seg7/seg8/hook_r/hook_rb"});
     }
 
     public static LayerDefinition inkling() {
@@ -11517,6 +11518,567 @@ public final class WaveLayers {
                         .texOffs(131, 113).mirror(false).addBox(0.156F, 4.209F, -2.028F, 1.56F, 1.7F, 3.354F)
                         .texOffs(144, 113).mirror(false).addBox(-1.716F, 4.209F, -2.028F, 1.56F, 1.7F, 3.354F),
                 PartPose.offsetAndRotation(0F, 7.26F, 0F, -0.62F, 0F, 0F));
+        return LayerDefinition.create(mesh, 256, 256);
+    }
+
+    public static LayerDefinition tallyback() {
+        MeshDefinition mesh = new MeshDefinition();
+        PartDefinition root = mesh.getRoot();
+        PartDefinition p_body = root.addOrReplaceChild("body", CubeListBuilder.create()
+                        .texOffs(35, 0).mirror(false).addBox(-3.96F, -0.6F, -3.2F, 7.92F, 2.6F, 6.2F)
+                        .texOffs(66, 0).mirror(false).addBox(-5.5F, -3F, -3.1F, 11F, 3.4F, 5.9F)
+                        .texOffs(72, 13).mirror(false).addBox(-4.62F, -4.4F, -3.4F, 9.24F, 2F, 6.9F)
+                        .texOffs(0, 44).mirror(false).addBox(-3.08F, -5.1F, -3F, 6.16F, 1F, 6.1F)
+                        .texOffs(0, 114).mirror(false).addBox(-4.84F, -4.6F, 2.7F, 9.68F, 1.5F, 0.9F)
+                        .texOffs(172, 71).mirror(false).addBox(-3.41F, -5.25F, -2.4F, 0.42F, 0.3F, 4.4F),
+                PartPose.offsetAndRotation(0F, 18.4F, -8F, 0F, 0F, 0F));
+        p_body.addOrReplaceChild("skirt_l0", CubeListBuilder.create()
+                        .texOffs(107, 13).mirror(false).addBox(-0.3F, -0.5F, -2.944F, 2.2F, 1.1F, 6.144F)
+                        .texOffs(57, 62).mirror(false).addBox(1.87F, -0.35F, -2.304F, 0.8F, 0.8F, 5.12F)
+                        .texOffs(247, 118).mirror(false).addBox(2.2F, -0.3F, 1.152F, 1.7F, 0.6F, 0.9F),
+                PartPose.offsetAndRotation(4.73F, -3.6F, -0.2F, 0F, 0F, 0.5F));
+        p_body.addOrReplaceChild("skirt_r0", CubeListBuilder.create()
+                        .texOffs(128, 13).mirror().addBox(-1.9F, -0.5F, -2.944F, 2.2F, 1.1F, 6.144F)
+                        .texOffs(72, 62).mirror().addBox(-2.67F, -0.35F, -2.304F, 0.8F, 0.8F, 5.12F)
+                        .texOffs(0, 122).mirror().addBox(-3.9F, -0.3F, 1.152F, 1.7F, 0.6F, 0.9F),
+                PartPose.offsetAndRotation(-4.73F, -3.6F, -0.2F, 0F, 0F, -0.5F));
+        p_body.addOrReplaceChild("ridge0", CubeListBuilder.create()
+                        .texOffs(0, 99).mirror(false).addBox(-0.7F, -1.6F, -0.6F, 1.4F, 1.9F, 1.3F)
+                        .texOffs(23, 114).mirror(false).addBox(-0.4F, -2.7F, -0.35F, 0.8F, 1.3F, 0.8F),
+                PartPose.offsetAndRotation(0F, -5F, 0.568F, -0.7F, 0F, 0F));
+        PartDefinition p_step_l0 = p_body.addOrReplaceChild("step_l0", CubeListBuilder.create()
+                        .texOffs(9, 99).mirror(false).addBox(-0.8F, -0.99F, -0.99F, 1.8F, 1.98F, 1.98F)
+                        .texOffs(18, 99).mirror(false).addBox(0.6F, -0.66F, -0.66F, 5.72F, 1.32F, 1.32F)
+                        .texOffs(7, 122).mirror(false).addBox(2.2F, -0.935F, -0.495F, 2.64F, 0.66F, 0.99F),
+                PartPose.offsetAndRotation(4.6F, -0.8F, -0.4F, 0F, -0.35F, -0.42F));
+        PartDefinition p_shin_l0 = p_step_l0.addOrReplaceChild("shin_l0", CubeListBuilder.create()
+                        .texOffs(35, 99).mirror(false).addBox(-0.3F, -0.55F, -0.55F, 4.84F, 1.1F, 1.1F)
+                        .texOffs(16, 122).mirror(false).addBox(0.4F, -0.825F, -0.385F, 1F, 0.55F, 0.77F),
+                PartPose.offsetAndRotation(6.16F, 0F, 0F, 0F, 0F, 1.28F));
+        p_shin_l0.addOrReplaceChild("claw_l0", CubeListBuilder.create()
+                        .texOffs(21, 122).mirror(false).addBox(-0.2F, -0.385F, -0.385F, 3.74F, 0.77F, 0.77F),
+                PartPose.offsetAndRotation(4.29F, 0F, 0F, 0F, 0F, 0.42F));
+        PartDefinition p_step_r0 = p_body.addOrReplaceChild("step_r0", CubeListBuilder.create()
+                        .texOffs(50, 99).mirror().addBox(-1F, -0.99F, -0.99F, 1.8F, 1.98F, 1.98F)
+                        .texOffs(59, 99).mirror().addBox(-6.32F, -0.66F, -0.66F, 5.72F, 1.32F, 1.32F)
+                        .texOffs(32, 122).mirror().addBox(-4.84F, -0.935F, -0.495F, 2.64F, 0.66F, 0.99F),
+                PartPose.offsetAndRotation(-4.6F, -0.8F, -0.4F, 0F, 0.35F, 0.42F));
+        PartDefinition p_shin_r0 = p_step_r0.addOrReplaceChild("shin_r0", CubeListBuilder.create()
+                        .texOffs(76, 99).mirror().addBox(-4.54F, -0.55F, -0.55F, 4.84F, 1.1F, 1.1F)
+                        .texOffs(41, 122).mirror().addBox(-1.4F, -0.825F, -0.385F, 1F, 0.55F, 0.77F),
+                PartPose.offsetAndRotation(-6.16F, 0F, 0F, 0F, 0F, -1.28F));
+        p_shin_r0.addOrReplaceChild("claw_r0", CubeListBuilder.create()
+                        .texOffs(46, 122).mirror().addBox(-3.54F, -0.385F, -0.385F, 3.74F, 0.77F, 0.77F),
+                PartPose.offsetAndRotation(-4.29F, 0F, 0F, 0F, 0F, -0.42F));
+        PartDefinition p_neck = p_body.addOrReplaceChild("neck", CubeListBuilder.create()
+                        .texOffs(149, 13).mirror(false).addBox(-3.744F, 0.4F, -5.4F, 7.488F, 2.4F, 5.8F)
+                        .texOffs(101, 0).mirror(false).addBox(-5.2F, -2.4F, -5.2F, 10.4F, 3.2F, 5.6F)
+                        .texOffs(29, 44).mirror(false).addBox(-4.368F, -3.8F, -5.6F, 8.736F, 1.9F, 6F)
+                        .texOffs(28, 114).mirror(false).addBox(-4.576F, -4F, -0.6F, 9.152F, 1.4F, 0.9F)
+                        .texOffs(185, 71).mirror(false).addBox(-2.704F, -4.5F, -5F, 5.408F, 0.9F, 4.6F)
+                        .texOffs(91, 99).mirror(false).addBox(-2.08F, -4.7F, -4.2F, 0.42F, 0.3F, 3F)
+                        .texOffs(100, 99).mirror(false).addBox(-0.98F, -4.7F, -4.2F, 0.42F, 0.3F, 3F)
+                        .texOffs(208, 71).mirror(false).addBox(4.16F, -2.9F, -4.8F, 1.6F, 1F, 4.6F)
+                        .texOffs(57, 122).mirror(false).addBox(5.46F, -2.7F, -3.6F, 1.1F, 0.7F, 1F)
+                        .texOffs(223, 71).mirror().addBox(-5.76F, -2.9F, -4.8F, 1.6F, 1F, 4.6F)
+                        .texOffs(64, 122).mirror().addBox(-6.56F, -2.7F, -3.6F, 1.1F, 0.7F, 1F),
+                PartPose.offsetAndRotation(0F, -1F, -2.8F, -0.62F, 0F, 0F));
+        PartDefinition p_grab_l0 = p_neck.addOrReplaceChild("grab_l0", CubeListBuilder.create()
+                        .texOffs(109, 99).mirror(false).addBox(-0.3F, -0.55F, -0.55F, 4.2F, 1.1F, 1.1F),
+                PartPose.offsetAndRotation(4.368F, 1F, -2.6F, 0.5F, -0.5F, 0.55F));
+        p_grab_l0.addOrReplaceChild("grab_l0b", CubeListBuilder.create()
+                        .texOffs(71, 122).mirror(false).addBox(-0.3F, -0.42F, -0.42F, 3.4F, 0.84F, 0.84F)
+                        .texOffs(82, 122).mirror(false).addBox(2.9F, -0.3F, -0.3F, 2.2F, 0.6F, 0.6F),
+                PartPose.offsetAndRotation(3.8F, 0F, 0F, 0F, 1.15F, 0F));
+        PartDefinition p_grab_r0 = p_neck.addOrReplaceChild("grab_r0", CubeListBuilder.create()
+                        .texOffs(124, 99).mirror().addBox(-3.9F, -0.55F, -0.55F, 4.2F, 1.1F, 1.1F),
+                PartPose.offsetAndRotation(-4.368F, 1F, -2.6F, 0.5F, 0.5F, -0.55F));
+        p_grab_r0.addOrReplaceChild("grab_r0b", CubeListBuilder.create()
+                        .texOffs(91, 122).mirror().addBox(-3.1F, -0.42F, -0.42F, 3.4F, 0.84F, 0.84F)
+                        .texOffs(102, 122).mirror().addBox(-5.1F, -0.3F, -0.3F, 2.2F, 0.6F, 0.6F),
+                PartPose.offsetAndRotation(-3.8F, 0F, 0F, 0F, -1.15F, 0F));
+        PartDefinition p_neck2 = p_neck.addOrReplaceChild("neck2", CubeListBuilder.create()
+                        .texOffs(178, 13).mirror(false).addBox(-3.528F, 0.4F, -5.4F, 7.056F, 2.4F, 5.8F)
+                        .texOffs(136, 0).mirror(false).addBox(-4.9F, -2.4F, -5.2F, 9.8F, 3.2F, 5.6F)
+                        .texOffs(60, 44).mirror(false).addBox(-4.116F, -3.8F, -5.6F, 8.232F, 1.9F, 6F)
+                        .texOffs(51, 114).mirror(false).addBox(-4.312F, -4F, -0.6F, 8.624F, 1.4F, 0.9F)
+                        .texOffs(0, 79).mirror(false).addBox(-2.548F, -4.5F, -5F, 5.096F, 0.9F, 4.6F)
+                        .texOffs(139, 99).mirror(false).addBox(-1.96F, -4.7F, -4.2F, 0.42F, 0.3F, 3F)
+                        .texOffs(148, 99).mirror(false).addBox(-0.86F, -4.7F, -4.2F, 0.42F, 0.3F, 3F)
+                        .texOffs(157, 99).mirror(false).addBox(0.24F, -4.7F, -4.2F, 0.42F, 0.3F, 3F)
+                        .texOffs(23, 79).mirror(false).addBox(3.92F, -2.9F, -4.8F, 1.6F, 1F, 4.6F)
+                        .texOffs(111, 122).mirror(false).addBox(5.22F, -2.7F, -3.6F, 1.1F, 0.7F, 1F)
+                        .texOffs(38, 79).mirror().addBox(-5.52F, -2.9F, -4.8F, 1.6F, 1F, 4.6F)
+                        .texOffs(118, 122).mirror().addBox(-6.32F, -2.7F, -3.6F, 1.1F, 0.7F, 1F),
+                PartPose.offsetAndRotation(0F, -0.2F, -5F, -0.34F, 0F, 0F));
+        PartDefinition p_grab_l1 = p_neck2.addOrReplaceChild("grab_l1", CubeListBuilder.create()
+                        .texOffs(166, 99).mirror(false).addBox(-0.3F, -0.55F, -0.55F, 4.2F, 1.1F, 1.1F),
+                PartPose.offsetAndRotation(4.116F, 1F, -2.6F, 0.5F, -0.5F, 0.55F));
+        p_grab_l1.addOrReplaceChild("grab_l1b", CubeListBuilder.create()
+                        .texOffs(125, 122).mirror(false).addBox(-0.3F, -0.42F, -0.42F, 3.4F, 0.84F, 0.84F)
+                        .texOffs(136, 122).mirror(false).addBox(2.9F, -0.3F, -0.3F, 2.2F, 0.6F, 0.6F),
+                PartPose.offsetAndRotation(3.8F, 0F, 0F, 0F, 1.15F, 0F));
+        PartDefinition p_grab_r1 = p_neck2.addOrReplaceChild("grab_r1", CubeListBuilder.create()
+                        .texOffs(181, 99).mirror().addBox(-3.9F, -0.55F, -0.55F, 4.2F, 1.1F, 1.1F),
+                PartPose.offsetAndRotation(-4.116F, 1F, -2.6F, 0.5F, 0.5F, -0.55F));
+        p_grab_r1.addOrReplaceChild("grab_r1b", CubeListBuilder.create()
+                        .texOffs(145, 122).mirror().addBox(-3.1F, -0.42F, -0.42F, 3.4F, 0.84F, 0.84F)
+                        .texOffs(156, 122).mirror().addBox(-5.1F, -0.3F, -0.3F, 2.2F, 0.6F, 0.6F),
+                PartPose.offsetAndRotation(-3.8F, 0F, 0F, 0F, -1.15F, 0F));
+        PartDefinition p_head = p_neck2.addOrReplaceChild("head", CubeListBuilder.create()
+                        .texOffs(0, 0).mirror(false).addBox(-4.6F, -2.8F, -5.4F, 9.2F, 4.4F, 6.4F)
+                        .texOffs(207, 13).mirror(false).addBox(-5F, -4F, -5.8F, 10F, 2F, 7F)
+                        .texOffs(91, 44).mirror(false).addBox(-3.6F, -4.9F, -4.8F, 7.2F, 1.1F, 5.4F)
+                        .texOffs(72, 114).mirror(false).addBox(-5.2F, -3.6F, -6.3F, 10.4F, 1.1F, 0.9F)
+                        .texOffs(189, 86).mirror(false).addBox(-3F, -2.6F, -7F, 6F, 3F, 2F)
+                        .texOffs(53, 79).mirror(false).addBox(-0.6F, -5.6F, -4.6F, 1.2F, 1F, 4.6F)
+                        .texOffs(206, 86).mirror(false).addBox(-2.6F, -5.1F, -3.8F, 0.45F, 0.3F, 3.2F)
+                        .texOffs(217, 86).mirror(false).addBox(2.15F, -5.1F, -3.8F, 0.45F, 0.3F, 3.2F)
+                        .texOffs(97, 114).mirror(false).addBox(2.15F, -2.85F, -6.45F, 2F, 2F, 0.8F)
+                        .texOffs(104, 114).mirror(false).addBox(2.4F, -2.6F, -6.7F, 1.5F, 1.5F, 0.7F)
+                        .texOffs(111, 114).mirror(false).addBox(3.65F, -2.55F, -5.75F, 1.7F, 1.7F, 0.8F)
+                        .texOffs(118, 114).mirror(false).addBox(3.9F, -2.3F, -6F, 1.2F, 1.2F, 0.7F)
+                        .texOffs(125, 114).mirror(false).addBox(2.75F, -1.35F, -6.05F, 1.4F, 1.4F, 0.8F)
+                        .texOffs(165, 122).mirror(false).addBox(3F, -1.1F, -6.3F, 0.9F, 0.9F, 0.7F)
+                        .texOffs(132, 114).mirror(false).addBox(4.25F, -1.45F, -4.75F, 1.3F, 1.3F, 0.8F)
+                        .texOffs(170, 122).mirror(false).addBox(4.5F, -1.2F, -5F, 0.8F, 0.8F, 0.7F)
+                        .texOffs(139, 114).mirror(false).addBox(4.6F, -3.2F, -2.4F, 1.9F, 0.9F, 1.4F)
+                        .texOffs(148, 114).mirror().addBox(-4.15F, -2.85F, -6.45F, 2F, 2F, 0.8F)
+                        .texOffs(155, 114).mirror().addBox(-3.9F, -2.6F, -6.7F, 1.5F, 1.5F, 0.7F)
+                        .texOffs(162, 114).mirror().addBox(-5.35F, -2.55F, -5.75F, 1.7F, 1.7F, 0.8F)
+                        .texOffs(169, 114).mirror().addBox(-5.1F, -2.3F, -6F, 1.2F, 1.2F, 0.7F)
+                        .texOffs(176, 114).mirror().addBox(-4.15F, -1.35F, -6.05F, 1.4F, 1.4F, 0.8F)
+                        .texOffs(175, 122).mirror().addBox(-3.9F, -1.1F, -6.3F, 0.9F, 0.9F, 0.7F)
+                        .texOffs(183, 114).mirror().addBox(-5.55F, -1.45F, -4.75F, 1.3F, 1.3F, 0.8F)
+                        .texOffs(180, 122).mirror().addBox(-5.3F, -1.2F, -5F, 0.8F, 0.8F, 0.7F)
+                        .texOffs(190, 114).mirror().addBox(-6.5F, -3.2F, -2.4F, 1.9F, 0.9F, 1.4F),
+                PartPose.offsetAndRotation(0F, -0.4F, -5.2F, 1F, 0F, 0F));
+        PartDefinition p_ear_l = p_head.addOrReplaceChild("ear_l", CubeListBuilder.create()
+                        .texOffs(87, 62).mirror(false).addBox(-0.5F, -0.5F, -5.4F, 1F, 1F, 5.8F),
+                PartPose.offsetAndRotation(2.2F, -4.2F, -5.6F, -0.5F, -0.42F, 0F));
+        PartDefinition p_feel_l1 = p_ear_l.addOrReplaceChild("feel_l1", CubeListBuilder.create()
+                        .texOffs(102, 62).mirror(false).addBox(-0.38F, -0.38F, -5.6F, 0.76F, 0.76F, 5.9F),
+                PartPose.offsetAndRotation(0F, 0F, -5.2F, 0.42F, -0.22F, 0F));
+        p_feel_l1.addOrReplaceChild("feel_l2", CubeListBuilder.create()
+                        .texOffs(120, 44).mirror(false).addBox(-0.27F, -0.27F, -6F, 0.54F, 0.54F, 6.2F),
+                PartPose.offsetAndRotation(0F, 0F, -5.4F, 0.42F, -0.25F, 0F));
+        PartDefinition p_mand_l = p_head.addOrReplaceChild("mand_l", CubeListBuilder.create()
+                        .texOffs(117, 62).mirror(false).addBox(-1F, -1.1F, -2.2F, 2.4F, 2.2F, 3.2F)
+                        .texOffs(68, 79).mirror(false).addBox(-0.2F, -0.8F, -5.2F, 1.5F, 1.6F, 3.4F)
+                        .texOffs(185, 122).mirror().addBox(-1F, -0.35F, -4.6F, 0.9F, 0.6F, 0.6F)
+                        .texOffs(190, 122).mirror().addBox(-1F, -0.35F, -3.1F, 0.9F, 0.6F, 0.6F),
+                PartPose.offsetAndRotation(3.3F, 0.4F, -5.4F, 0.1F, -0.35F, 0F));
+        PartDefinition p_mand_lb = p_mand_l.addOrReplaceChild("mand_lb", CubeListBuilder.create()
+                        .texOffs(81, 79).mirror(false).addBox(-0.6F, -0.62F, -3.6F, 1.2F, 1.24F, 4F),
+                PartPose.offsetAndRotation(0.6F, 0F, -4.9F, 0F, 0.72F, 0F));
+        p_mand_lb.addOrReplaceChild("mand_lc", CubeListBuilder.create()
+                        .texOffs(196, 99).mirror(false).addBox(-0.42F, -0.42F, -2.8F, 0.84F, 0.84F, 3F)
+                        .texOffs(199, 114).mirror(false).addBox(-0.24F, -0.24F, -4F, 0.48F, 0.48F, 1.4F),
+                PartPose.offsetAndRotation(0F, 0F, -3.3F, 0F, 0.6F, 0F));
+        PartDefinition p_ear_r = p_head.addOrReplaceChild("ear_r", CubeListBuilder.create()
+                        .texOffs(132, 62).mirror(false).addBox(-0.5F, -0.5F, -5.4F, 1F, 1F, 5.8F),
+                PartPose.offsetAndRotation(-2.2F, -4.2F, -5.6F, -0.5F, 0.42F, 0F));
+        PartDefinition p_feel_r1 = p_ear_r.addOrReplaceChild("feel_r1", CubeListBuilder.create()
+                        .texOffs(147, 62).mirror(false).addBox(-0.38F, -0.38F, -5.6F, 0.76F, 0.76F, 5.9F),
+                PartPose.offsetAndRotation(0F, 0F, -5.2F, 0.42F, 0.22F, 0F));
+        p_feel_r1.addOrReplaceChild("feel_r2", CubeListBuilder.create()
+                        .texOffs(137, 44).mirror(false).addBox(-0.27F, -0.27F, -6F, 0.54F, 0.54F, 6.2F),
+                PartPose.offsetAndRotation(0F, 0F, -5.4F, 0.42F, 0.25F, 0F));
+        PartDefinition p_mand_r = p_head.addOrReplaceChild("mand_r", CubeListBuilder.create()
+                        .texOffs(162, 62).mirror().addBox(-1.4F, -1.1F, -2.2F, 2.4F, 2.2F, 3.2F)
+                        .texOffs(94, 79).mirror().addBox(-1.3F, -0.8F, -5.2F, 1.5F, 1.6F, 3.4F)
+                        .texOffs(195, 122).mirror(false).addBox(0.1F, -0.35F, -4.6F, 0.9F, 0.6F, 0.6F)
+                        .texOffs(200, 122).mirror(false).addBox(0.1F, -0.35F, -3.1F, 0.9F, 0.6F, 0.6F),
+                PartPose.offsetAndRotation(-3.3F, 0.4F, -5.4F, 0.1F, 0.35F, 0F));
+        PartDefinition p_mand_rb = p_mand_r.addOrReplaceChild("mand_rb", CubeListBuilder.create()
+                        .texOffs(107, 79).mirror().addBox(-0.6F, -0.62F, -3.6F, 1.2F, 1.24F, 4F),
+                PartPose.offsetAndRotation(-0.6F, 0F, -4.9F, 0F, -0.72F, 0F));
+        p_mand_rb.addOrReplaceChild("mand_rc", CubeListBuilder.create()
+                        .texOffs(205, 99).mirror().addBox(-0.42F, -0.42F, -2.8F, 0.84F, 0.84F, 3F)
+                        .texOffs(206, 114).mirror().addBox(-0.24F, -0.24F, -4F, 0.48F, 0.48F, 1.4F),
+                PartPose.offsetAndRotation(0F, 0F, -3.3F, 0F, -0.6F, 0F));
+        p_head.addOrReplaceChild("jaw", CubeListBuilder.create()
+                        .texOffs(177, 62).mirror(false).addBox(-2.8F, -0.3F, -3.6F, 5.6F, 1.3F, 4.4F)
+                        .texOffs(228, 86).mirror(false).addBox(-2.2F, -0.7F, -3.4F, 4.4F, 0.6F, 3.6F)
+                        .texOffs(213, 114).mirror(false).addBox(-2.3F, -1.4F, -3.7F, 0.6F, 1.3F, 0.6F)
+                        .texOffs(218, 114).mirror(false).addBox(-1F, -1.4F, -3.7F, 0.6F, 1.3F, 0.6F)
+                        .texOffs(223, 114).mirror(false).addBox(0.4F, -1.4F, -3.7F, 0.6F, 1.3F, 0.6F)
+                        .texOffs(228, 114).mirror(false).addBox(1.7F, -1.4F, -3.7F, 0.6F, 1.3F, 0.6F),
+                PartPose.offsetAndRotation(0F, 1.4F, -3.4F, 0.14F, 0F, 0F));
+        PartDefinition p_seg1 = p_body.addOrReplaceChild("seg1", CubeListBuilder.create()
+                        .texOffs(0, 24).mirror(false).addBox(-4.032F, -0.6F, 0.2F, 8.064F, 2.6F, 5.8F)
+                        .texOffs(169, 0).mirror(false).addBox(-5.6F, -3F, 0.3F, 11.2F, 3.4F, 5.5F)
+                        .texOffs(31, 24).mirror(false).addBox(-4.704F, -4.4F, 0F, 9.408F, 2F, 6.5F)
+                        .texOffs(200, 62).mirror(false).addBox(-3.136F, -5.1F, 0.4F, 6.272F, 1F, 5.7F)
+                        .texOffs(233, 114).mirror(false).addBox(-4.928F, -4.6F, 5.7F, 9.856F, 1.5F, 0.9F)
+                        .texOffs(0, 93).mirror(false).addBox(-3.472F, -5.25F, 1F, 0.42F, 0.3F, 4F)
+                        .texOffs(11, 93).mirror(false).addBox(-2.522F, -5.25F, 1F, 0.42F, 0.3F, 4F),
+                PartPose.offsetAndRotation(0F, 0F, 3.2F, 0F, 0F, 0F));
+        p_seg1.addOrReplaceChild("skirt_l1", CubeListBuilder.create()
+                        .texOffs(154, 44).mirror(false).addBox(-0.3F, -0.5F, -2.76F, 2.24F, 1.1F, 5.76F)
+                        .texOffs(120, 79).mirror(false).addBox(1.904F, -0.35F, -2.16F, 0.8F, 0.8F, 4.8F),
+                PartPose.offsetAndRotation(4.816F, -3.6F, 3F, 0F, 0F, 0.5F));
+        p_seg1.addOrReplaceChild("skirt_r1", CubeListBuilder.create()
+                        .texOffs(173, 44).mirror().addBox(-1.94F, -0.5F, -2.76F, 2.24F, 1.1F, 5.76F)
+                        .texOffs(133, 79).mirror().addBox(-2.704F, -0.35F, -2.16F, 0.8F, 0.8F, 4.8F),
+                PartPose.offsetAndRotation(-4.816F, -3.6F, 3F, 0F, 0F, -0.5F));
+        PartDefinition p_step_l1 = p_seg1.addOrReplaceChild("step_l1", CubeListBuilder.create()
+                        .texOffs(146, 79).mirror(false).addBox(-0.8F, -1.008F, -1.008F, 1.8F, 2.016F, 2.016F)
+                        .texOffs(214, 99).mirror(false).addBox(0.6F, -0.672F, -0.672F, 5.824F, 1.344F, 1.344F)
+                        .texOffs(0, 118).mirror(false).addBox(2.24F, -0.952F, -0.504F, 2.688F, 0.672F, 1.008F),
+                PartPose.offsetAndRotation(4.704F, -0.8F, 3F, 0F, 0.095F, -0.42F));
+        PartDefinition p_shin_l1 = p_step_l1.addOrReplaceChild("shin_l1", CubeListBuilder.create()
+                        .texOffs(231, 99).mirror(false).addBox(-0.3F, -0.56F, -0.56F, 4.928F, 1.12F, 1.12F)
+                        .texOffs(205, 122).mirror(false).addBox(0.4F, -0.84F, -0.392F, 1F, 0.56F, 0.784F),
+                PartPose.offsetAndRotation(6.272F, 0F, 0F, 0F, 0F, 1.28F));
+        p_shin_l1.addOrReplaceChild("claw_l1", CubeListBuilder.create()
+                        .texOffs(210, 122).mirror(false).addBox(-0.2F, -0.392F, -0.392F, 3.808F, 0.784F, 0.784F),
+                PartPose.offsetAndRotation(4.368F, 0F, 0F, 0F, 0F, 0.42F));
+        PartDefinition p_step_r1 = p_seg1.addOrReplaceChild("step_r1", CubeListBuilder.create()
+                        .texOffs(157, 79).mirror().addBox(-1F, -1.008F, -1.008F, 1.8F, 2.016F, 2.016F)
+                        .texOffs(0, 104).mirror().addBox(-6.424F, -0.672F, -0.672F, 5.824F, 1.344F, 1.344F)
+                        .texOffs(11, 118).mirror().addBox(-4.928F, -0.952F, -0.504F, 2.688F, 0.672F, 1.008F),
+                PartPose.offsetAndRotation(-4.704F, -0.8F, 3F, 0F, -0.095F, 0.42F));
+        PartDefinition p_shin_r1 = p_step_r1.addOrReplaceChild("shin_r1", CubeListBuilder.create()
+                        .texOffs(17, 104).mirror().addBox(-4.628F, -0.56F, -0.56F, 4.928F, 1.12F, 1.12F)
+                        .texOffs(221, 122).mirror().addBox(-1.4F, -0.84F, -0.392F, 1F, 0.56F, 0.784F),
+                PartPose.offsetAndRotation(-6.272F, 0F, 0F, 0F, 0F, -1.28F));
+        p_shin_r1.addOrReplaceChild("claw_r1", CubeListBuilder.create()
+                        .texOffs(226, 122).mirror().addBox(-3.608F, -0.392F, -0.392F, 3.808F, 0.784F, 0.784F),
+                PartPose.offsetAndRotation(-4.368F, 0F, 0F, 0F, 0F, -0.42F));
+        PartDefinition p_seg2 = p_seg1.addOrReplaceChild("seg2", CubeListBuilder.create()
+                        .texOffs(66, 24).mirror(false).addBox(-4.032F, -0.6F, 0.2F, 8.064F, 2.6F, 5.8F)
+                        .texOffs(206, 0).mirror(false).addBox(-5.6F, -3F, 0.3F, 11.2F, 3.4F, 5.5F)
+                        .texOffs(97, 24).mirror(false).addBox(-4.704F, -4.4F, 0F, 9.408F, 2F, 6.5F)
+                        .texOffs(227, 62).mirror(false).addBox(-3.136F, -5.1F, 0.4F, 6.272F, 1F, 5.7F)
+                        .texOffs(22, 118).mirror(false).addBox(-4.928F, -4.6F, 5.7F, 9.856F, 1.5F, 0.9F)
+                        .texOffs(22, 93).mirror(false).addBox(-3.472F, -5.25F, 1F, 0.42F, 0.3F, 4F)
+                        .texOffs(33, 93).mirror(false).addBox(-2.522F, -5.25F, 1F, 0.42F, 0.3F, 4F)
+                        .texOffs(44, 93).mirror(false).addBox(-1.572F, -5.25F, 1F, 0.42F, 0.3F, 4F),
+                PartPose.offsetAndRotation(0F, 0F, 5.9F, 0F, 0F, 0F));
+        p_seg2.addOrReplaceChild("skirt_l2", CubeListBuilder.create()
+                        .texOffs(192, 44).mirror(false).addBox(-0.3F, -0.5F, -2.76F, 2.24F, 1.1F, 5.76F)
+                        .texOffs(168, 79).mirror(false).addBox(1.904F, -0.35F, -2.16F, 0.8F, 0.8F, 4.8F)
+                        .texOffs(237, 122).mirror(false).addBox(2.24F, -0.3F, 1.08F, 1.7F, 0.6F, 0.9F),
+                PartPose.offsetAndRotation(4.816F, -3.6F, 3F, 0F, 0F, 0.5F));
+        p_seg2.addOrReplaceChild("skirt_r2", CubeListBuilder.create()
+                        .texOffs(211, 44).mirror().addBox(-1.94F, -0.5F, -2.76F, 2.24F, 1.1F, 5.76F)
+                        .texOffs(181, 79).mirror().addBox(-2.704F, -0.35F, -2.16F, 0.8F, 0.8F, 4.8F)
+                        .texOffs(244, 122).mirror().addBox(-3.94F, -0.3F, 1.08F, 1.7F, 0.6F, 0.9F),
+                PartPose.offsetAndRotation(-4.816F, -3.6F, 3F, 0F, 0F, -0.5F));
+        p_seg2.addOrReplaceChild("ridge2", CubeListBuilder.create()
+                        .texOffs(32, 104).mirror(false).addBox(-0.7F, -1.6F, -0.6F, 1.4F, 1.9F, 1.3F)
+                        .texOffs(45, 118).mirror(false).addBox(-0.4F, -2.7F, -0.35F, 0.8F, 1.3F, 0.8F),
+                PartPose.offsetAndRotation(0F, -5F, 3.72F, -0.7F, 0F, 0F));
+        PartDefinition p_step_l2 = p_seg2.addOrReplaceChild("step_l2", CubeListBuilder.create()
+                        .texOffs(194, 79).mirror(false).addBox(-0.8F, -1.008F, -1.008F, 1.8F, 2.016F, 2.016F)
+                        .texOffs(41, 104).mirror(false).addBox(0.6F, -0.672F, -0.672F, 5.824F, 1.344F, 1.344F)
+                        .texOffs(50, 118).mirror(false).addBox(2.24F, -0.952F, -0.504F, 2.688F, 0.672F, 1.008F),
+                PartPose.offsetAndRotation(4.704F, -0.8F, 3F, 0F, 0.14F, -0.42F));
+        PartDefinition p_shin_l2 = p_step_l2.addOrReplaceChild("shin_l2", CubeListBuilder.create()
+                        .texOffs(58, 104).mirror(false).addBox(-0.3F, -0.56F, -0.56F, 4.928F, 1.12F, 1.12F)
+                        .texOffs(251, 122).mirror(false).addBox(0.4F, -0.84F, -0.392F, 1F, 0.56F, 0.784F),
+                PartPose.offsetAndRotation(6.272F, 0F, 0F, 0F, 0F, 1.28F));
+        p_shin_l2.addOrReplaceChild("claw_l2", CubeListBuilder.create()
+                        .texOffs(0, 125).mirror(false).addBox(-0.2F, -0.392F, -0.392F, 3.808F, 0.784F, 0.784F),
+                PartPose.offsetAndRotation(4.368F, 0F, 0F, 0F, 0F, 0.42F));
+        PartDefinition p_step_r2 = p_seg2.addOrReplaceChild("step_r2", CubeListBuilder.create()
+                        .texOffs(205, 79).mirror().addBox(-1F, -1.008F, -1.008F, 1.8F, 2.016F, 2.016F)
+                        .texOffs(73, 104).mirror().addBox(-6.424F, -0.672F, -0.672F, 5.824F, 1.344F, 1.344F)
+                        .texOffs(61, 118).mirror().addBox(-4.928F, -0.952F, -0.504F, 2.688F, 0.672F, 1.008F),
+                PartPose.offsetAndRotation(-4.704F, -0.8F, 3F, 0F, -0.14F, 0.42F));
+        PartDefinition p_shin_r2 = p_step_r2.addOrReplaceChild("shin_r2", CubeListBuilder.create()
+                        .texOffs(90, 104).mirror().addBox(-4.628F, -0.56F, -0.56F, 4.928F, 1.12F, 1.12F)
+                        .texOffs(11, 125).mirror().addBox(-1.4F, -0.84F, -0.392F, 1F, 0.56F, 0.784F),
+                PartPose.offsetAndRotation(-6.272F, 0F, 0F, 0F, 0F, -1.28F));
+        p_shin_r2.addOrReplaceChild("claw_r2", CubeListBuilder.create()
+                        .texOffs(16, 125).mirror().addBox(-3.608F, -0.392F, -0.392F, 3.808F, 0.784F, 0.784F),
+                PartPose.offsetAndRotation(-4.368F, 0F, 0F, 0F, 0F, -0.42F));
+        PartDefinition p_seg3 = p_seg2.addOrReplaceChild("seg3", CubeListBuilder.create()
+                        .texOffs(132, 24).mirror(false).addBox(-4.032F, -0.6F, 0.2F, 8.064F, 2.6F, 5.8F)
+                        .texOffs(0, 13).mirror(false).addBox(-5.6F, -3F, 0.3F, 11.2F, 3.4F, 5.5F)
+                        .texOffs(163, 24).mirror(false).addBox(-4.704F, -4.4F, 0F, 9.408F, 2F, 6.5F)
+                        .texOffs(0, 71).mirror(false).addBox(-3.136F, -5.1F, 0.4F, 6.272F, 1F, 5.7F)
+                        .texOffs(72, 118).mirror(false).addBox(-4.928F, -4.6F, 5.7F, 9.856F, 1.5F, 0.9F)
+                        .texOffs(55, 93).mirror(false).addBox(-3.472F, -5.25F, 1F, 0.42F, 0.3F, 4F)
+                        .texOffs(66, 93).mirror(false).addBox(-2.522F, -5.25F, 1F, 0.42F, 0.3F, 4F)
+                        .texOffs(77, 93).mirror(false).addBox(-1.572F, -5.25F, 1F, 0.42F, 0.3F, 4F)
+                        .texOffs(88, 93).mirror(false).addBox(-0.622F, -5.25F, 1F, 0.42F, 0.3F, 4F),
+                PartPose.offsetAndRotation(0F, 0F, 5.9F, 0F, 0F, 0F));
+        p_seg3.addOrReplaceChild("skirt_l3", CubeListBuilder.create()
+                        .texOffs(230, 44).mirror(false).addBox(-0.3F, -0.5F, -2.76F, 2.24F, 1.1F, 5.76F)
+                        .texOffs(216, 79).mirror(false).addBox(1.904F, -0.35F, -2.16F, 0.8F, 0.8F, 4.8F),
+                PartPose.offsetAndRotation(4.816F, -3.6F, 3F, 0F, 0F, 0.5F));
+        p_seg3.addOrReplaceChild("skirt_r3", CubeListBuilder.create()
+                        .texOffs(0, 53).mirror().addBox(-1.94F, -0.5F, -2.76F, 2.24F, 1.1F, 5.76F)
+                        .texOffs(229, 79).mirror().addBox(-2.704F, -0.35F, -2.16F, 0.8F, 0.8F, 4.8F),
+                PartPose.offsetAndRotation(-4.816F, -3.6F, 3F, 0F, 0F, -0.5F));
+        PartDefinition p_step_l3 = p_seg3.addOrReplaceChild("step_l3", CubeListBuilder.create()
+                        .texOffs(242, 79).mirror(false).addBox(-0.8F, -1.008F, -1.008F, 1.8F, 2.016F, 2.016F)
+                        .texOffs(105, 104).mirror(false).addBox(0.6F, -0.672F, -0.672F, 5.824F, 1.344F, 1.344F)
+                        .texOffs(95, 118).mirror(false).addBox(2.24F, -0.952F, -0.504F, 2.688F, 0.672F, 1.008F),
+                PartPose.offsetAndRotation(4.704F, -0.8F, 3F, 0F, 0.185F, -0.42F));
+        PartDefinition p_shin_l3 = p_step_l3.addOrReplaceChild("shin_l3", CubeListBuilder.create()
+                        .texOffs(122, 104).mirror(false).addBox(-0.3F, -0.56F, -0.56F, 4.928F, 1.12F, 1.12F)
+                        .texOffs(27, 125).mirror(false).addBox(0.4F, -0.84F, -0.392F, 1F, 0.56F, 0.784F),
+                PartPose.offsetAndRotation(6.272F, 0F, 0F, 0F, 0F, 1.28F));
+        p_shin_l3.addOrReplaceChild("claw_l3", CubeListBuilder.create()
+                        .texOffs(32, 125).mirror(false).addBox(-0.2F, -0.392F, -0.392F, 3.808F, 0.784F, 0.784F),
+                PartPose.offsetAndRotation(4.368F, 0F, 0F, 0F, 0F, 0.42F));
+        PartDefinition p_step_r3 = p_seg3.addOrReplaceChild("step_r3", CubeListBuilder.create()
+                        .texOffs(0, 86).mirror().addBox(-1F, -1.008F, -1.008F, 1.8F, 2.016F, 2.016F)
+                        .texOffs(137, 104).mirror().addBox(-6.424F, -0.672F, -0.672F, 5.824F, 1.344F, 1.344F)
+                        .texOffs(106, 118).mirror().addBox(-4.928F, -0.952F, -0.504F, 2.688F, 0.672F, 1.008F),
+                PartPose.offsetAndRotation(-4.704F, -0.8F, 3F, 0F, -0.185F, 0.42F));
+        PartDefinition p_shin_r3 = p_step_r3.addOrReplaceChild("shin_r3", CubeListBuilder.create()
+                        .texOffs(154, 104).mirror().addBox(-4.628F, -0.56F, -0.56F, 4.928F, 1.12F, 1.12F)
+                        .texOffs(43, 125).mirror().addBox(-1.4F, -0.84F, -0.392F, 1F, 0.56F, 0.784F),
+                PartPose.offsetAndRotation(-6.272F, 0F, 0F, 0F, 0F, -1.28F));
+        p_shin_r3.addOrReplaceChild("claw_r3", CubeListBuilder.create()
+                        .texOffs(48, 125).mirror().addBox(-3.608F, -0.392F, -0.392F, 3.808F, 0.784F, 0.784F),
+                PartPose.offsetAndRotation(-4.368F, 0F, 0F, 0F, 0F, -0.42F));
+        PartDefinition p_seg4 = p_seg3.addOrReplaceChild("seg4", CubeListBuilder.create()
+                        .texOffs(198, 24).mirror(false).addBox(-3.654F, -0.6F, 0.2F, 7.308F, 2.6F, 5.8F)
+                        .texOffs(37, 13).mirror(false).addBox(-5.075F, -3F, 0.3F, 10.15F, 3.4F, 5.5F)
+                        .texOffs(0, 34).mirror(false).addBox(-4.263F, -4.4F, 0F, 8.526F, 2F, 6.5F)
+                        .texOffs(27, 71).mirror(false).addBox(-2.842F, -5.1F, 0.4F, 5.684F, 1F, 5.7F)
+                        .texOffs(117, 118).mirror(false).addBox(-4.466F, -4.6F, 5.7F, 8.932F, 1.5F, 0.9F)
+                        .texOffs(99, 93).mirror(false).addBox(-3.146F, -5.25F, 1F, 0.42F, 0.3F, 4F)
+                        .texOffs(110, 93).mirror(false).addBox(-2.196F, -5.25F, 1F, 0.42F, 0.3F, 4F)
+                        .texOffs(121, 93).mirror(false).addBox(-1.246F, -5.25F, 1F, 0.42F, 0.3F, 4F)
+                        .texOffs(132, 93).mirror(false).addBox(-0.296F, -5.25F, 1F, 0.42F, 0.3F, 4F)
+                        .texOffs(59, 125).mirror(false).addBox(-3.857F, -5.35F, 2.64F, 4.6F, 0.3F, 0.5F),
+                PartPose.offsetAndRotation(0F, 0F, 5.9F, 0F, 0F, 0F));
+        p_seg4.addOrReplaceChild("skirt_l4", CubeListBuilder.create()
+                        .texOffs(19, 53).mirror(false).addBox(-0.3F, -0.5F, -2.76F, 2.03F, 1.1F, 5.76F)
+                        .texOffs(11, 86).mirror(false).addBox(1.725F, -0.35F, -2.16F, 0.8F, 0.8F, 4.8F)
+                        .texOffs(72, 125).mirror(false).addBox(2.03F, -0.3F, 1.08F, 1.7F, 0.6F, 0.9F),
+                PartPose.offsetAndRotation(4.364F, -3.6F, 3F, 0F, 0F, 0.5F));
+        p_seg4.addOrReplaceChild("skirt_r4", CubeListBuilder.create()
+                        .texOffs(38, 53).mirror().addBox(-1.73F, -0.5F, -2.76F, 2.03F, 1.1F, 5.76F)
+                        .texOffs(24, 86).mirror().addBox(-2.526F, -0.35F, -2.16F, 0.8F, 0.8F, 4.8F)
+                        .texOffs(79, 125).mirror().addBox(-3.73F, -0.3F, 1.08F, 1.7F, 0.6F, 0.9F),
+                PartPose.offsetAndRotation(-4.364F, -3.6F, 3F, 0F, 0F, -0.5F));
+        p_seg4.addOrReplaceChild("ridge4", CubeListBuilder.create()
+                        .texOffs(169, 104).mirror(false).addBox(-0.7F, -1.6F, -0.6F, 1.4F, 1.9F, 1.3F)
+                        .texOffs(138, 118).mirror(false).addBox(-0.4F, -2.7F, -0.35F, 0.8F, 1.3F, 0.8F),
+                PartPose.offsetAndRotation(0F, -5F, 3.72F, -0.7F, 0F, 0F));
+        PartDefinition p_step_l4 = p_seg4.addOrReplaceChild("step_l4", CubeListBuilder.create()
+                        .texOffs(37, 86).mirror(false).addBox(-0.8F, -1.008F, -1.008F, 1.8F, 2.016F, 2.016F)
+                        .texOffs(178, 104).mirror(false).addBox(0.6F, -0.672F, -0.672F, 5.824F, 1.344F, 1.344F)
+                        .texOffs(143, 118).mirror(false).addBox(2.24F, -0.952F, -0.504F, 2.688F, 0.672F, 1.008F),
+                PartPose.offsetAndRotation(4.263F, -0.8F, 3F, 0F, 0.23F, -0.42F));
+        PartDefinition p_shin_l4 = p_step_l4.addOrReplaceChild("shin_l4", CubeListBuilder.create()
+                        .texOffs(195, 104).mirror(false).addBox(-0.3F, -0.56F, -0.56F, 4.928F, 1.12F, 1.12F)
+                        .texOffs(86, 125).mirror(false).addBox(0.4F, -0.84F, -0.392F, 1F, 0.56F, 0.784F),
+                PartPose.offsetAndRotation(6.272F, 0F, 0F, 0F, 0F, 1.28F));
+        p_shin_l4.addOrReplaceChild("claw_l4", CubeListBuilder.create()
+                        .texOffs(91, 125).mirror(false).addBox(-0.2F, -0.392F, -0.392F, 3.808F, 0.784F, 0.784F),
+                PartPose.offsetAndRotation(4.368F, 0F, 0F, 0F, 0F, 0.42F));
+        PartDefinition p_step_r4 = p_seg4.addOrReplaceChild("step_r4", CubeListBuilder.create()
+                        .texOffs(48, 86).mirror().addBox(-1F, -1.008F, -1.008F, 1.8F, 2.016F, 2.016F)
+                        .texOffs(210, 104).mirror().addBox(-6.424F, -0.672F, -0.672F, 5.824F, 1.344F, 1.344F)
+                        .texOffs(154, 118).mirror().addBox(-4.928F, -0.952F, -0.504F, 2.688F, 0.672F, 1.008F),
+                PartPose.offsetAndRotation(-4.263F, -0.8F, 3F, 0F, -0.23F, 0.42F));
+        PartDefinition p_shin_r4 = p_step_r4.addOrReplaceChild("shin_r4", CubeListBuilder.create()
+                        .texOffs(227, 104).mirror().addBox(-4.628F, -0.56F, -0.56F, 4.928F, 1.12F, 1.12F)
+                        .texOffs(102, 125).mirror().addBox(-1.4F, -0.84F, -0.392F, 1F, 0.56F, 0.784F),
+                PartPose.offsetAndRotation(-6.272F, 0F, 0F, 0F, 0F, -1.28F));
+        p_shin_r4.addOrReplaceChild("claw_r4", CubeListBuilder.create()
+                        .texOffs(107, 125).mirror().addBox(-3.608F, -0.392F, -0.392F, 3.808F, 0.784F, 0.784F),
+                PartPose.offsetAndRotation(-4.368F, 0F, 0F, 0F, 0F, -0.42F));
+        PartDefinition p_seg5 = p_seg4.addOrReplaceChild("seg5", CubeListBuilder.create()
+                        .texOffs(33, 34).mirror(false).addBox(-3.276F, -0.6F, 0.2F, 6.552F, 2.6F, 5.2F)
+                        .texOffs(60, 34).mirror(false).addBox(-4.55F, -3F, 0.3F, 9.1F, 3.4F, 4.9F)
+                        .texOffs(57, 53).mirror(false).addBox(-3.822F, -4.4F, 0F, 7.644F, 2F, 5.9F)
+                        .texOffs(52, 71).mirror(false).addBox(-2.548F, -5.1F, 0.4F, 5.096F, 1F, 5.1F)
+                        .texOffs(165, 118).mirror(false).addBox(-4.004F, -4.6F, 5.1F, 8.008F, 1.5F, 0.9F)
+                        .texOffs(143, 93).mirror(false).addBox(-2.821F, -5.25F, 1F, 0.42F, 0.3F, 3.4F),
+                PartPose.offsetAndRotation(0F, 0.18F, 5.9F, 0F, 0F, 0F));
+        p_seg5.addOrReplaceChild("skirt_l5", CubeListBuilder.create()
+                        .texOffs(86, 53).mirror(false).addBox(-0.3F, -0.5F, -2.484F, 1.82F, 1.1F, 5.184F)
+                        .texOffs(59, 86).mirror(false).addBox(1.547F, -0.35F, -1.944F, 0.8F, 0.8F, 4.32F),
+                PartPose.offsetAndRotation(3.913F, -3.6F, 2.7F, 0F, 0F, 0.5F));
+        p_seg5.addOrReplaceChild("skirt_r5", CubeListBuilder.create()
+                        .texOffs(103, 53).mirror().addBox(-1.52F, -0.5F, -2.484F, 1.82F, 1.1F, 5.184F)
+                        .texOffs(72, 86).mirror().addBox(-2.347F, -0.35F, -1.944F, 0.8F, 0.8F, 4.32F),
+                PartPose.offsetAndRotation(-3.913F, -3.6F, 2.7F, 0F, 0F, -0.5F));
+        PartDefinition p_step_l5 = p_seg5.addOrReplaceChild("step_l5", CubeListBuilder.create()
+                        .texOffs(242, 104).mirror(false).addBox(-0.8F, -0.945F, -0.945F, 1.8F, 1.89F, 1.89F)
+                        .texOffs(0, 109).mirror(false).addBox(0.6F, -0.63F, -0.63F, 5.46F, 1.26F, 1.26F)
+                        .texOffs(118, 125).mirror(false).addBox(2.1F, -0.892F, -0.473F, 2.52F, 0.63F, 0.945F),
+                PartPose.offsetAndRotation(3.822F, -0.8F, 2.7F, 0F, 0.275F, -0.42F));
+        PartDefinition p_shin_l5 = p_step_l5.addOrReplaceChild("shin_l5", CubeListBuilder.create()
+                        .texOffs(17, 109).mirror(false).addBox(-0.3F, -0.525F, -0.525F, 4.62F, 1.05F, 1.05F)
+                        .texOffs(127, 125).mirror(false).addBox(0.4F, -0.788F, -0.367F, 1F, 0.525F, 0.735F),
+                PartPose.offsetAndRotation(5.88F, 0F, 0F, 0F, 0F, 1.28F));
+        p_shin_l5.addOrReplaceChild("claw_l5", CubeListBuilder.create()
+                        .texOffs(132, 125).mirror(false).addBox(-0.2F, -0.367F, -0.367F, 3.57F, 0.735F, 0.735F),
+                PartPose.offsetAndRotation(4.095F, 0F, 0F, 0F, 0F, 0.42F));
+        PartDefinition p_step_r5 = p_seg5.addOrReplaceChild("step_r5", CubeListBuilder.create()
+                        .texOffs(32, 109).mirror().addBox(-1F, -0.945F, -0.945F, 1.8F, 1.89F, 1.89F)
+                        .texOffs(41, 109).mirror().addBox(-6.06F, -0.63F, -0.63F, 5.46F, 1.26F, 1.26F)
+                        .texOffs(143, 125).mirror().addBox(-4.62F, -0.892F, -0.473F, 2.52F, 0.63F, 0.945F),
+                PartPose.offsetAndRotation(-3.822F, -0.8F, 2.7F, 0F, -0.275F, 0.42F));
+        PartDefinition p_shin_r5 = p_step_r5.addOrReplaceChild("shin_r5", CubeListBuilder.create()
+                        .texOffs(58, 109).mirror().addBox(-4.32F, -0.525F, -0.525F, 4.62F, 1.05F, 1.05F)
+                        .texOffs(152, 125).mirror().addBox(-1.4F, -0.788F, -0.367F, 1F, 0.525F, 0.735F),
+                PartPose.offsetAndRotation(-5.88F, 0F, 0F, 0F, 0F, -1.28F));
+        p_shin_r5.addOrReplaceChild("claw_r5", CubeListBuilder.create()
+                        .texOffs(157, 125).mirror().addBox(-3.37F, -0.367F, -0.367F, 3.57F, 0.735F, 0.735F),
+                PartPose.offsetAndRotation(-4.095F, 0F, 0F, 0F, 0F, -0.42F));
+        PartDefinition p_seg6 = p_seg5.addOrReplaceChild("seg6", CubeListBuilder.create()
+                        .texOffs(91, 34).mirror(false).addBox(-2.898F, -0.6F, 0.2F, 5.796F, 2.6F, 5.2F)
+                        .texOffs(116, 34).mirror(false).addBox(-4.025F, -3F, 0.3F, 8.05F, 3.4F, 4.9F)
+                        .texOffs(120, 53).mirror(false).addBox(-3.381F, -4.4F, 0F, 6.762F, 2F, 5.9F)
+                        .texOffs(77, 71).mirror(false).addBox(-2.254F, -5.1F, 0.4F, 4.508F, 1F, 5.1F)
+                        .texOffs(186, 118).mirror(false).addBox(-3.542F, -4.6F, 5.1F, 7.084F, 1.5F, 0.9F)
+                        .texOffs(154, 93).mirror(false).addBox(-2.495F, -5.25F, 1F, 0.42F, 0.3F, 3.4F)
+                        .texOffs(165, 93).mirror(false).addBox(-1.545F, -5.25F, 1F, 0.42F, 0.3F, 3.4F),
+                PartPose.offsetAndRotation(0F, 0.18F, 5.3F, 0F, 0F, 0F));
+        p_seg6.addOrReplaceChild("skirt_l6", CubeListBuilder.create()
+                        .texOffs(147, 53).mirror(false).addBox(-0.3F, -0.5F, -2.484F, 1.61F, 1.1F, 5.184F)
+                        .texOffs(85, 86).mirror(false).addBox(1.368F, -0.35F, -1.944F, 0.8F, 0.8F, 4.32F)
+                        .texOffs(168, 125).mirror(false).addBox(1.61F, -0.3F, 0.972F, 1.7F, 0.6F, 0.9F),
+                PartPose.offsetAndRotation(3.461F, -3.6F, 2.7F, 0F, 0F, 0.5F));
+        p_seg6.addOrReplaceChild("skirt_r6", CubeListBuilder.create()
+                        .texOffs(164, 53).mirror().addBox(-1.31F, -0.5F, -2.484F, 1.61F, 1.1F, 5.184F)
+                        .texOffs(98, 86).mirror().addBox(-2.168F, -0.35F, -1.944F, 0.8F, 0.8F, 4.32F)
+                        .texOffs(175, 125).mirror().addBox(-3.31F, -0.3F, 0.972F, 1.7F, 0.6F, 0.9F),
+                PartPose.offsetAndRotation(-3.461F, -3.6F, 2.7F, 0F, 0F, -0.5F));
+        p_seg6.addOrReplaceChild("ridge6", CubeListBuilder.create()
+                        .texOffs(73, 109).mirror(false).addBox(-0.7F, -1.6F, -0.6F, 1.4F, 1.9F, 1.3F)
+                        .texOffs(205, 118).mirror(false).addBox(-0.4F, -2.7F, -0.35F, 0.8F, 1.3F, 0.8F),
+                PartPose.offsetAndRotation(0F, -5F, 3.348F, -0.7F, 0F, 0F));
+        PartDefinition p_step_l6 = p_seg6.addOrReplaceChild("step_l6", CubeListBuilder.create()
+                        .texOffs(82, 109).mirror(false).addBox(-0.8F, -0.882F, -0.882F, 1.8F, 1.764F, 1.764F)
+                        .texOffs(91, 109).mirror(false).addBox(0.6F, -0.588F, -0.588F, 5.096F, 1.176F, 1.176F)
+                        .texOffs(182, 125).mirror(false).addBox(1.96F, -0.833F, -0.441F, 2.352F, 0.588F, 0.882F),
+                PartPose.offsetAndRotation(3.381F, -0.8F, 2.7F, 0F, 0.32F, -0.42F));
+        PartDefinition p_shin_l6 = p_step_l6.addOrReplaceChild("shin_l6", CubeListBuilder.create()
+                        .texOffs(191, 125).mirror(false).addBox(-0.3F, -0.49F, -0.49F, 4.312F, 0.98F, 0.98F)
+                        .texOffs(204, 125).mirror(false).addBox(0.4F, -0.735F, -0.343F, 1F, 0.49F, 0.686F),
+                PartPose.offsetAndRotation(5.488F, 0F, 0F, 0F, 0F, 1.28F));
+        p_shin_l6.addOrReplaceChild("claw_l6", CubeListBuilder.create()
+                        .texOffs(209, 125).mirror(false).addBox(-0.2F, -0.343F, -0.343F, 3.332F, 0.686F, 0.686F),
+                PartPose.offsetAndRotation(3.822F, 0F, 0F, 0F, 0F, 0.42F));
+        PartDefinition p_step_r6 = p_seg6.addOrReplaceChild("step_r6", CubeListBuilder.create()
+                        .texOffs(108, 109).mirror().addBox(-1F, -0.882F, -0.882F, 1.8F, 1.764F, 1.764F)
+                        .texOffs(117, 109).mirror().addBox(-5.696F, -0.588F, -0.588F, 5.096F, 1.176F, 1.176F)
+                        .texOffs(220, 125).mirror().addBox(-4.312F, -0.833F, -0.441F, 2.352F, 0.588F, 0.882F),
+                PartPose.offsetAndRotation(-3.381F, -0.8F, 2.7F, 0F, -0.32F, 0.42F));
+        PartDefinition p_shin_r6 = p_step_r6.addOrReplaceChild("shin_r6", CubeListBuilder.create()
+                        .texOffs(229, 125).mirror().addBox(-4.012F, -0.49F, -0.49F, 4.312F, 0.98F, 0.98F)
+                        .texOffs(242, 125).mirror().addBox(-1.4F, -0.735F, -0.343F, 1F, 0.49F, 0.686F),
+                PartPose.offsetAndRotation(-5.488F, 0F, 0F, 0F, 0F, -1.28F));
+        p_shin_r6.addOrReplaceChild("claw_r6", CubeListBuilder.create()
+                        .texOffs(0, 128).mirror().addBox(-3.132F, -0.343F, -0.343F, 3.332F, 0.686F, 0.686F),
+                PartPose.offsetAndRotation(-3.822F, 0F, 0F, 0F, 0F, -0.42F));
+        PartDefinition p_seg7 = p_seg6.addOrReplaceChild("seg7", CubeListBuilder.create()
+                        .texOffs(145, 34).mirror(false).addBox(-2.52F, -0.6F, 0.2F, 5.04F, 2.6F, 5.2F)
+                        .texOffs(170, 34).mirror(false).addBox(-3.5F, -3F, 0.3F, 7F, 3.4F, 4.9F)
+                        .texOffs(181, 53).mirror(false).addBox(-2.94F, -4.4F, 0F, 5.88F, 2F, 5.9F)
+                        .texOffs(100, 71).mirror(false).addBox(-1.96F, -5.1F, 0.4F, 3.92F, 1F, 5.1F)
+                        .texOffs(210, 118).mirror(false).addBox(-3.08F, -4.6F, 5.1F, 6.16F, 1.5F, 0.9F)
+                        .texOffs(176, 93).mirror(false).addBox(-2.17F, -5.25F, 1F, 0.42F, 0.3F, 3.4F)
+                        .texOffs(187, 93).mirror(false).addBox(-1.22F, -5.25F, 1F, 0.42F, 0.3F, 3.4F)
+                        .texOffs(198, 93).mirror(false).addBox(-0.27F, -5.25F, 1F, 0.42F, 0.3F, 3.4F),
+                PartPose.offsetAndRotation(0F, 0.18F, 5.3F, 0F, 0F, 0F));
+        p_seg7.addOrReplaceChild("skirt_l7", CubeListBuilder.create()
+                        .texOffs(206, 53).mirror(false).addBox(-0.3F, -0.5F, -2.484F, 1.4F, 1.1F, 5.184F)
+                        .texOffs(111, 86).mirror(false).addBox(1.19F, -0.35F, -1.944F, 0.8F, 0.8F, 4.32F),
+                PartPose.offsetAndRotation(3.01F, -3.6F, 2.7F, 0F, 0F, 0.5F));
+        p_seg7.addOrReplaceChild("skirt_r7", CubeListBuilder.create()
+                        .texOffs(223, 53).mirror().addBox(-1.1F, -0.5F, -2.484F, 1.4F, 1.1F, 5.184F)
+                        .texOffs(124, 86).mirror().addBox(-1.99F, -0.35F, -1.944F, 0.8F, 0.8F, 4.32F),
+                PartPose.offsetAndRotation(-3.01F, -3.6F, 2.7F, 0F, 0F, -0.5F));
+        PartDefinition p_step_l7 = p_seg7.addOrReplaceChild("step_l7", CubeListBuilder.create()
+                        .texOffs(134, 109).mirror(false).addBox(-0.8F, -0.819F, -0.819F, 1.8F, 1.638F, 1.638F)
+                        .texOffs(143, 109).mirror(false).addBox(0.6F, -0.546F, -0.546F, 4.732F, 1.092F, 1.092F)
+                        .texOffs(11, 128).mirror(false).addBox(1.82F, -0.774F, -0.41F, 2.184F, 0.546F, 0.819F),
+                PartPose.offsetAndRotation(2.94F, -0.8F, 2.7F, 0F, 0.365F, -0.42F));
+        PartDefinition p_shin_l7 = p_step_l7.addOrReplaceChild("shin_l7", CubeListBuilder.create()
+                        .texOffs(20, 128).mirror(false).addBox(-0.3F, -0.455F, -0.455F, 4.004F, 0.91F, 0.91F)
+                        .texOffs(33, 128).mirror(false).addBox(0.4F, -0.683F, -0.319F, 1F, 0.455F, 0.637F),
+                PartPose.offsetAndRotation(5.096F, 0F, 0F, 0F, 0F, 1.28F));
+        p_shin_l7.addOrReplaceChild("claw_l7", CubeListBuilder.create()
+                        .texOffs(38, 128).mirror(false).addBox(-0.2F, -0.319F, -0.319F, 3.094F, 0.637F, 0.637F),
+                PartPose.offsetAndRotation(3.549F, 0F, 0F, 0F, 0F, 0.42F));
+        PartDefinition p_step_r7 = p_seg7.addOrReplaceChild("step_r7", CubeListBuilder.create()
+                        .texOffs(158, 109).mirror().addBox(-1F, -0.819F, -0.819F, 1.8F, 1.638F, 1.638F)
+                        .texOffs(167, 109).mirror().addBox(-5.332F, -0.546F, -0.546F, 4.732F, 1.092F, 1.092F)
+                        .texOffs(49, 128).mirror().addBox(-4.004F, -0.774F, -0.41F, 2.184F, 0.546F, 0.819F),
+                PartPose.offsetAndRotation(-2.94F, -0.8F, 2.7F, 0F, -0.365F, 0.42F));
+        PartDefinition p_shin_r7 = p_step_r7.addOrReplaceChild("shin_r7", CubeListBuilder.create()
+                        .texOffs(58, 128).mirror().addBox(-3.704F, -0.455F, -0.455F, 4.004F, 0.91F, 0.91F)
+                        .texOffs(71, 128).mirror().addBox(-1.4F, -0.683F, -0.319F, 1F, 0.455F, 0.637F),
+                PartPose.offsetAndRotation(-5.096F, 0F, 0F, 0F, 0F, -1.28F));
+        p_shin_r7.addOrReplaceChild("claw_r7", CubeListBuilder.create()
+                        .texOffs(76, 128).mirror().addBox(-2.894F, -0.319F, -0.319F, 3.094F, 0.637F, 0.637F),
+                PartPose.offsetAndRotation(-3.549F, 0F, 0F, 0F, 0F, -0.42F));
+        PartDefinition p_seg8 = p_seg7.addOrReplaceChild("seg8", CubeListBuilder.create()
+                        .texOffs(195, 34).mirror(false).addBox(-2.142F, -0.6F, 0.2F, 4.284F, 2.6F, 5.2F)
+                        .texOffs(218, 34).mirror(false).addBox(-2.975F, -3F, 0.3F, 5.95F, 3.4F, 4.9F)
+                        .texOffs(0, 62).mirror(false).addBox(-2.499F, -4.4F, 0F, 4.998F, 2F, 5.9F)
+                        .texOffs(121, 71).mirror(false).addBox(-1.666F, -5.1F, 0.4F, 3.332F, 1F, 5.1F)
+                        .texOffs(227, 118).mirror(false).addBox(-2.618F, -4.6F, 5.1F, 5.236F, 1.5F, 0.9F)
+                        .texOffs(209, 93).mirror(false).addBox(-1.844F, -5.25F, 1F, 0.42F, 0.3F, 3.4F)
+                        .texOffs(220, 93).mirror(false).addBox(-0.894F, -5.25F, 1F, 0.42F, 0.3F, 3.4F)
+                        .texOffs(231, 93).mirror(false).addBox(0.056F, -5.25F, 1F, 0.42F, 0.3F, 3.4F)
+                        .texOffs(242, 93).mirror(false).addBox(1.006F, -5.25F, 1F, 0.42F, 0.3F, 3.4F),
+                PartPose.offsetAndRotation(0F, 0.18F, 5.3F, 0F, 0F, 0F));
+        p_seg8.addOrReplaceChild("skirt_l8", CubeListBuilder.create()
+                        .texOffs(23, 62).mirror(false).addBox(-0.3F, -0.5F, -2.484F, 1.19F, 1.1F, 5.184F)
+                        .texOffs(137, 86).mirror(false).addBox(1.011F, -0.35F, -1.944F, 0.8F, 0.8F, 4.32F)
+                        .texOffs(87, 128).mirror(false).addBox(1.19F, -0.3F, 0.972F, 1.7F, 0.6F, 0.9F),
+                PartPose.offsetAndRotation(2.558F, -3.6F, 2.7F, 0F, 0F, 0.5F));
+        p_seg8.addOrReplaceChild("skirt_r8", CubeListBuilder.create()
+                        .texOffs(40, 62).mirror().addBox(-0.89F, -0.5F, -2.484F, 1.19F, 1.1F, 5.184F)
+                        .texOffs(150, 86).mirror().addBox(-1.811F, -0.35F, -1.944F, 0.8F, 0.8F, 4.32F)
+                        .texOffs(94, 128).mirror().addBox(-2.89F, -0.3F, 0.972F, 1.7F, 0.6F, 0.9F),
+                PartPose.offsetAndRotation(-2.558F, -3.6F, 2.7F, 0F, 0F, -0.5F));
+        p_seg8.addOrReplaceChild("ridge8", CubeListBuilder.create()
+                        .texOffs(182, 109).mirror(false).addBox(-0.7F, -1.6F, -0.6F, 1.4F, 1.9F, 1.3F)
+                        .texOffs(242, 118).mirror(false).addBox(-0.4F, -2.7F, -0.35F, 0.8F, 1.3F, 0.8F),
+                PartPose.offsetAndRotation(0F, -5F, 3.348F, -0.7F, 0F, 0F));
+        PartDefinition p_step_l8 = p_seg8.addOrReplaceChild("step_l8", CubeListBuilder.create()
+                        .texOffs(191, 109).mirror(false).addBox(-0.8F, -0.756F, -0.756F, 1.8F, 1.512F, 1.512F)
+                        .texOffs(200, 109).mirror(false).addBox(0.6F, -0.504F, -0.504F, 4.368F, 1.008F, 1.008F)
+                        .texOffs(101, 128).mirror(false).addBox(1.68F, -0.714F, -0.378F, 2.016F, 0.504F, 0.756F),
+                PartPose.offsetAndRotation(2.499F, -0.8F, 2.7F, 0F, 0.41F, -0.42F));
+        PartDefinition p_shin_l8 = p_step_l8.addOrReplaceChild("shin_l8", CubeListBuilder.create()
+                        .texOffs(110, 128).mirror(false).addBox(-0.3F, -0.42F, -0.42F, 3.696F, 0.84F, 0.84F)
+                        .texOffs(121, 128).mirror(false).addBox(0.4F, -0.63F, -0.294F, 1F, 0.42F, 0.588F),
+                PartPose.offsetAndRotation(4.704F, 0F, 0F, 0F, 0F, 1.28F));
+        p_shin_l8.addOrReplaceChild("claw_l8", CubeListBuilder.create()
+                        .texOffs(126, 128).mirror(false).addBox(-0.2F, -0.294F, -0.294F, 2.856F, 0.588F, 0.588F),
+                PartPose.offsetAndRotation(3.276F, 0F, 0F, 0F, 0F, 0.42F));
+        PartDefinition p_step_r8 = p_seg8.addOrReplaceChild("step_r8", CubeListBuilder.create()
+                        .texOffs(215, 109).mirror().addBox(-1F, -0.756F, -0.756F, 1.8F, 1.512F, 1.512F)
+                        .texOffs(224, 109).mirror().addBox(-4.968F, -0.504F, -0.504F, 4.368F, 1.008F, 1.008F)
+                        .texOffs(135, 128).mirror().addBox(-3.696F, -0.714F, -0.378F, 2.016F, 0.504F, 0.756F),
+                PartPose.offsetAndRotation(-2.499F, -0.8F, 2.7F, 0F, -0.41F, 0.42F));
+        PartDefinition p_shin_r8 = p_step_r8.addOrReplaceChild("shin_r8", CubeListBuilder.create()
+                        .texOffs(144, 128).mirror().addBox(-3.396F, -0.42F, -0.42F, 3.696F, 0.84F, 0.84F)
+                        .texOffs(155, 128).mirror().addBox(-1.4F, -0.63F, -0.294F, 1F, 0.42F, 0.588F),
+                PartPose.offsetAndRotation(-4.704F, 0F, 0F, 0F, 0F, -1.28F));
+        p_shin_r8.addOrReplaceChild("claw_r8", CubeListBuilder.create()
+                        .texOffs(160, 128).mirror().addBox(-2.656F, -0.294F, -0.294F, 2.856F, 0.588F, 0.588F),
+                PartPose.offsetAndRotation(-3.276F, 0F, 0F, 0F, 0F, -0.42F));
+        PartDefinition p_hook_l = p_seg8.addOrReplaceChild("hook_l", CubeListBuilder.create()
+                        .texOffs(142, 71).mirror(false).addBox(-0.7F, -0.7F, 0F, 1.4F, 1.4F, 5F),
+                PartPose.offsetAndRotation(1.6F, -1.6F, 5F, 0.25F, 0.3F, 0F));
+        p_hook_l.addOrReplaceChild("hook_lb", CubeListBuilder.create()
+                        .texOffs(163, 86).mirror(false).addBox(-0.5F, -0.5F, 0F, 1F, 1F, 4.4F)
+                        .texOffs(239, 109).mirror(false).addBox(-0.35F, -0.35F, 4.2F, 0.7F, 0.7F, 2.6F),
+                PartPose.offsetAndRotation(0F, 0F, 4.7F, 0.45F, -0.2F, 0F));
+        PartDefinition p_hook_r = p_seg8.addOrReplaceChild("hook_r", CubeListBuilder.create()
+                        .texOffs(157, 71).mirror(false).addBox(-0.7F, -0.7F, 0F, 1.4F, 1.4F, 5F),
+                PartPose.offsetAndRotation(-1.6F, -1.6F, 5F, 0.25F, -0.3F, 0F));
+        p_hook_r.addOrReplaceChild("hook_rb", CubeListBuilder.create()
+                        .texOffs(176, 86).mirror(false).addBox(-0.5F, -0.5F, 0F, 1F, 1F, 4.4F)
+                        .texOffs(248, 109).mirror(false).addBox(-0.35F, -0.35F, 4.2F, 0.7F, 0.7F, 2.6F),
+                PartPose.offsetAndRotation(0F, 0F, 4.7F, 0.45F, 0.2F, 0F));
         return LayerDefinition.create(mesh, 256, 256);
     }
 }

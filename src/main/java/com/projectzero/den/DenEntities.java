@@ -132,6 +132,8 @@ public final class DenEntities {
             reg("tollkeeper", TollkeeperEntity::new, 1.8F, 3.1F, 2.5F, 10);
     public static final RegistryObject<EntityType<IzkarathEntity>> IZKARATH =
             reg("izkarath", IzkarathEntity::new, 1.8F, 5.0F, 4.3F, 16);
+    public static final RegistryObject<EntityType<TallybackEntity>> TALLYBACK =
+            reg("tallyback", TallybackEntity::new, 1.7F, 1.7F, 1.2F, 10);
     public static final RegistryObject<EntityType<GhostTrainEntity>> GHOST_TRAIN = ENTITIES.register("ghost_train",
             () -> EntityType.Builder.<GhostTrainEntity>of(GhostTrainEntity::new, MobCategory.MISC).sized(2.4F, 2.6F)
                     .noSave().noSummon().fireImmune().clientTrackingRange(8).updateInterval(1).build("ghost_train"));
@@ -202,6 +204,7 @@ public final class DenEntities {
         e.put(PYRE_CANTOR.get(), PyreCantorEntity.createAttributes().build());
         e.put(TOLLKEEPER.get(), TollkeeperEntity.createAttributes().build());
         e.put(IZKARATH.get(), IzkarathEntity.createAttributes().build());
+        e.put(TALLYBACK.get(), TallybackEntity.createAttributes().build());
     }
 
     @SubscribeEvent
@@ -213,7 +216,7 @@ public final class DenEntities {
         for (var type : java.util.List.of(PLINTHGUARD, CALLIPER, URNLING, GILT_WARDEN, STRINGLING, UNDERSTUDY, PALECELL, LASHWORM,
                 STRAPLING, CABLEGNAW, SLAGLING, SPOILHEAP, NAMEBEARER, CUDGELKIN, STARHUSK, VOIDHOUND,
                 HOARKIN_ARCHER, HOARKIN_BLADE, SNOWMAW, OATH_HOLLOW, PENNANT_HOLLOW,
-                CINDLING, PYRE_BAILIFF, PYRE_CANTOR, TOLLKEEPER)) ground(e, type.get());
+                CINDLING, PYRE_BAILIFF, PYRE_CANTOR, TOLLKEEPER, TALLYBACK)) ground(e, type.get());
     }
 
     private static <T extends Monster> void ground(SpawnPlacementRegisterEvent e, EntityType<T> type) {
