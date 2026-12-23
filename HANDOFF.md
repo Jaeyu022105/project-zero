@@ -8331,7 +8331,7 @@ Owner 2026-12-22, with a shot of a Bracken Doe: "why are our horns always go tow
 
 **Changes Made**
 - `tools/textures/whip_3d.py` (new) owns the whip's models and textures; the whip is gone from `blades_3d.py`. If the handle's top moves, change `WhipRope.TOP`/`TOP_RADIUS` too.
-- `WhipRope`: the thong is a solid eight-sided tube on a smooth curve, with knot, fall and cracker. First links keep the handle's direction, bends resist, squashed links barely push (no zigzag), and the crack spends the throw's speed (no bounce upward). The throw aims at the point under the crosshair.
+- `WhipRope`: the thong is a chain of square bars, one per link, stepping thinner to a cracker (a round, finely plaited first version was "too 3d for minecraft", owner). First links keep the handle's direction, bends resist, squashed links barely push (no zigzag), and the crack spends the throw's speed (no bounce upward). The throw aims at the point under the crosshair.
 - Two bugs behind the floating strip: `BladeTrail.itemTransform` used `getTransforms()`, which is empty for `forge:separate_transforms` models (now `applyTransform`); and first-person rope points were turned by the camera twice (the hand pass already has the world's directions).
 
 **Verification Executed**

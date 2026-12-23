@@ -1846,7 +1846,7 @@ Owner 2026-12-23: "different animations depending on the mastery of the weapon".
 | Axe, mace | Hooked up from the knee | Full turn into an overhead chop |
 | Greatsword, great axe, hammer, scythe | Torn up out of the ground | Leap, and the whole weight comes down |
 
-**The whip is its own model (owner 2026-12-23, [Built]):** *"i think we need to change the whip if were just using the leash entity stuff and not our own model."* It never used the lead, but it was a flat strip that looked like one. Now: a plaited handle with woven knots, brass cap and wrist loop (`tools/textures/whip_3d.py`), and a round plaited thong that tapers to a knot, a thin fall and a red cracker (`client/anim/WhipRope`). The throw rolls out from the hand to the crosshair, cracks, and drops ahead of you. In the inventory, on the ground and in frames it is wound in loops.
+**The whip is its own model (owner 2026-12-23, [Built]):** *"i think we need to change the whip if were just using the leash entity stuff and not our own model."* It never used the lead, but it was a flat strip that looked like one. The first model was round and finely plaited; owner, same day: *"it looks too 3d for minecraft"*. Now: a handle of plain square blocks with leather wraps and brass ends (`tools/textures/whip_3d.py`), and a thong of square bars, one per link, that steps thinner to a red cracker (`client/anim/WhipRope`). The throw rolls out from the hand to the crosshair, cracks, and drops ahead of you. In the inventory, on the ground and in frames it is wound in loops.
 
 - Data: `mastery_moves` in each moveset, one per rank above Novice. Poses: `tools/anim/mastery_poses.py`, which writes `client/anim/MasteryPoses.java`.
 
