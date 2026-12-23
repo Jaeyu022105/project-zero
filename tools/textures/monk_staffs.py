@@ -165,11 +165,13 @@ def pillarstone_staff():
     return out
 
 
+# The game negates y and z for the left hand, so the left entries carry opposite signs: both hands then hold the
+# same side of the staff forward.
 DISPLAY = {
     "thirdperson_righthand": {"rotation": [0, 90, 0], "translation": [0, 0, 0], "scale": [0.85, 0.85, 0.85]},
-    "thirdperson_lefthand": {"rotation": [0, 90, 0], "translation": [0, 0, 0], "scale": [0.85, 0.85, 0.85]},
+    "thirdperson_lefthand": {"rotation": [0, -90, 0], "translation": [0, 0, 0], "scale": [0.85, 0.85, 0.85]},
     "firstperson_righthand": {"rotation": [0, 90, 18], "translation": [1.5, 1.0, 0], "scale": [0.55, 0.55, 0.55]},
-    "firstperson_lefthand": {"rotation": [0, 90, 18], "translation": [1.5, 1.0, 0], "scale": [0.55, 0.55, 0.55]},
+    "firstperson_lefthand": {"rotation": [0, -90, -18], "translation": [1.5, 1.0, 0], "scale": [0.55, 0.55, 0.55]},
     "gui": {"rotation": [0, 0, -45], "translation": [0, 0, 0], "scale": [0.36, 0.36, 0.36]},
     "ground": {"rotation": [0, 0, 0], "translation": [0, 2, 0], "scale": [0.35, 0.35, 0.35]},
     "fixed": {"rotation": [0, 0, -45], "translation": [0, 0, 0], "scale": [0.45, 0.45, 0.45]},
