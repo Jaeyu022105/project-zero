@@ -11,7 +11,7 @@ import math
 
 import wave as W
 import anatomy as A
-from anatomy import kid, sb, lock
+from anatomy import blob, drum, kid, sb, lock
 from den_beasts import side_box, hull, lamp
 from myth_beasts import ring
 from mobmodel import Part
@@ -78,15 +78,6 @@ def arm_of(body, side):
 
 def leg_of(root, side):
     return next(c for c in root.children if c.name == f"leg_{side}")
-
-
-def drum(p, mat, r, y, h, dark=None, flutes=0):
-    """A column drum: round (three crossed blocks) with an optional ring of flutes."""
-    for a, b in ((1.0, 0.45), (0.45, 1.0), (0.76, 0.76)):
-        p.box(mat, -r * a, y, -r * b, 2 * r * a, h, 2 * r * b)
-    for i in range(flutes):
-        a = i * 2 * math.pi / flutes
-        kid(p, (math.sin(a) * r * 0.97, y + h * 0.12, math.cos(a) * r * 0.97), (0, a, 0)).box(dark or mat, -r * 0.13, 0, -0.2, r * 0.26, h * 0.76, 0.5)
 
 
 def chips(p, mat, pts, seed=1):
@@ -1187,12 +1178,6 @@ def corvelle():
 
 
 # ---------------------------------------------------------------- the Swallowed Deep
-
-def blob(p, mat, x, y, z, r, k=1.0):
-    """A soft round lump: three crossed blocks."""
-    for a, b, c in ((1, 0.66, 0.66), (0.66, 1, 0.66), (0.66, 0.66, 1)):
-        p.box(mat, x - r * a, y - r * b * k, z - r * c, 2 * r * a, 2 * r * b * k, 2 * r * c)
-
 
 def palecell():
     """One of the body's own guards: a soft white blob with a dark nucleus rolling about inside, soft feet all round."""

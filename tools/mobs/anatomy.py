@@ -517,6 +517,29 @@ def dome(p, mat, w, h, d, y, steps=4, rim=None, base=0.0):
         p.box(m, -w * k / 2 - 0.5, y - h * (i + 1) / steps, -d * k * 0.36, w * k + 1.0, h / steps, d * k * 0.72)
 
 
+def drum(p, mat, r, y, h, dark=None, flutes=0):
+    """A column drum: round (three crossed blocks) with an optional ring of flutes."""
+    for a, b in ((1.0, 0.45), (0.45, 1.0), (0.76, 0.76)):
+        p.box(mat, -r * a, y, -r * b, 2 * r * a, h, 2 * r * b)
+    for i in range(flutes):
+        a = i * 2 * math.pi / flutes
+        kid(p, (math.sin(a) * r * 0.97, y + h * 0.12, math.cos(a) * r * 0.97), (0, a, 0)).box(dark or mat, -r * 0.13, 0, -0.2, r * 0.26, h * 0.76, 0.5)
+
+
+def blob(p, mat, x, y, z, r, k=1.0):
+    """A soft round lump: three crossed blocks."""
+    for a, b, c in ((1, 0.66, 0.66), (0.66, 1, 0.66), (0.66, 0.66, 1)):
+        p.box(mat, x - r * a, y - r * b * k, z - r * c, 2 * r * a, 2 * r * b * k, 2 * r * c)
+
+
+def around(p, n, r, y=0.0, rx=0.0, a0=0.0, squash=1.0, z=0.0):
+    """n holders on a ring, each turned so that its own +z looks outwards. rx > 0 swings a hanging part's end out,
+    rx < 0 leans a standing one out."""
+    for i in range(n):
+        a = a0 + i * 2 * math.pi / n
+        yield i, kid(p, (math.sin(a) * r, y, z + math.cos(a) * r * squash), (rx, a, 0))
+
+
 # ------------------------------------------------------------------------------------------------ wings, fins, tails
 
 def feathered_wing(p, s, span, chord, mats, n=7, thick=0.5, z=0.0, droop=0.0, flat=True, tips=None):
