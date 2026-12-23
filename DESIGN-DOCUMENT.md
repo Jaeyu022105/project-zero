@@ -1851,6 +1851,31 @@ Owner 2026-12-23: "different animations depending on the mastery of the weapon".
 
 - Data: `mastery_moves` in each moveset, one per rank above Novice. Poses: `tools/anim/mastery_poses.py`, which writes `client/anim/MasteryPoses.java`.
 
+#### 26a stances, feint, slip and weapon arts (**[Built]** 2026-12-23)
+
+Owner 2026-12-23: "maybe implement better combat mod and epic fight mod for fighting animations and mastery unlocks". Neither mod is added: no Forge 1.21.1 build of either was in their listings (NeoForge and Fabric for Better Combat, NeoForge for Epic Fight; both had Forge builds for 1.20.1), both would fight our own attack handling and player model, and Better Combat and Epic Fight's animations are All Rights Reserved. Only the ideas are ours to use: no code or animation of either was opened. What was picked, the names and the numbers are Claude's choice.
+
+- **Stances (everyone, third person).** Every kind of weapon has a relaxed carry and a guard. The guard stays about six seconds after a swing or a hit, and while locked on. Heavy weapons lie over the shoulder, and trail behind when you sprint. Attacks leave from the stance and come back to it. Poses: `tools/anim/stance_poses.py`, which writes `client/anim/StancePoses.java`.
+- **Adept: Feint.** Raise your guard during a wind-up and the swing is pulled: half its stamina back, and the combo goes on. Not for plunges or arts.
+- **Adept: Slip.** Dodging through a hit gives the dodge's stamina back and 40 on the art gauge.
+- **Master: weapon art.** Landed swings fill a gold gauge under HP and MP (400 ticks of swings, about 25 katana cuts; dummies count). When it is full, a full charged attack becomes the art. `/pz mastery art` fills it for testing.
+- **Mastery page.** Status window, WEAPON MASTERY under the player: every weapon, its rank and progress, and what each rank unlocks.
+
+| Weapons | Art | Hits |
+|---|---|---|
+| Fists, gauntlets | Hailstorm Fists | 5 |
+| Dagger | Four Shadows | 4 |
+| Double daggers | Crow Storm | 4 |
+| Short sword, longsword, curved blade | Three Moons | 3 |
+| Katana | Still Water, one cut in passing | 1 |
+| Rapier | Needle Rain | 5 |
+| Spear, staff | Heaven's Wheel | 3 |
+| Whip | Thunderhead | 1 and a shock ring |
+| Axe, mace | Mountain Breaker | 3 and a shock ring |
+| Greatsword, great axe, hammer, scythe | World Turner | 3 and a shock ring |
+
+- Data: `"art"` and `hit_ticks` in each moveset.
+
 #### 26a weight: the pauses inside heavy attacks (**[Built]** 2026-12-22, `client/anim/PoseTiming`)
 
 Owner 2026-12-22: take inspiration from Epic Fight's animations, and from real life, where there are pauses between huge heavy moves; also use the small details in every learning-set video. The poses stayed; what changed is *when* each part of the body reaches them. Inspired by, not copied: no Epic Fight code or animation was used, and the numbers come from stepping through our own clips.

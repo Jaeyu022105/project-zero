@@ -511,10 +511,6 @@ public final class PlayerPoses {
     public static final Key[] BACKSTEP = {
             full(k(0.12F, -0.6F, 0.1F, 0.1F, -1.05F, 0.3F, -0.1F, 0.15F, -12F, 0F, 0.1F, 0.15F, 10, 0, 0), -0.15F, 0.45F, -0.35F),
             full(k(0.7F, -0.55F, 0.1F, 0.1F, -1F, 0.3F, -0.1F, 0.1F, -8F, 0F, 0.05F, 0.1F, 5, 0, 0), -0.1F, 0.3F, -0.25F)};
-    public static final Key[] CARRY_REST = {
-            full(k(0.5F, -1.95F, -0.45F, 0.1F, -0.25F, 0F, -0.1F, 0.1F, 0F, 0F, 0F, 0F, 0, 0, 0), 0F, 0F, 0F)};
-    public static final Key[] CARRY_DRAG = {
-            full(k(0.5F, 0.75F, 0.25F, 0.3F, -0.45F, 0F, -0.1F, 0.2F, 0F, 0F, 0F, 0F, 0, 0, 0), 0F, 0F, 0F)};
 
     // ---- Legendary classes and the Sword Cultivator line (§31). ----
     /** Edgesage iai: crouched with the hand on the hilt at the off hip for the long tell, then one flat draw. */
@@ -987,8 +983,6 @@ public final class PlayerPoses {
         wrists(GAUNTLET_POMMEL, -0.5F, -0.6F, -0.95F, -0.95F, -0.2F);
         joints(DODGE_ROLL, 1.6F, 1.6F, 2F, 1.6F, 1.6F, 2F, 0.8F, 0.8F, 0.9F);
         joints(BACKSTEP, 0.9F, 1F, 0.55F, 0.8F, 0.95F, 0.45F);
-        joints(CARRY_REST, 1.9F, 0.15F, 0F);
-        joints(CARRY_DRAG, 0F, 0.45F, 0F);
         joints(SKILL_SEVERING_DRAW, 1.7F, 1.2F, 0.55F, 1.8F, 1.25F, 0.6F, 0.1F, 0.3F, 0.65F, 0.15F, 0.3F, 0.45F);
         joints(SKILL_HEAVEN_PARTING_ARC, 1.3F, 0.6F, 0.25F, 0.1F, 0.6F, 0.3F, 0.15F, 0.6F, 0.35F, 0.1F, 0.2F, 0.6F,
                 0.05F, 0.1F, 0.9F, 0.1F, 0.15F, 0.55F);

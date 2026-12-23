@@ -52,8 +52,12 @@ final class StancePoses {
             full(k(0.5F, 0F, 0.08F, 0.22F, -0.05F, 0F, -0.05F, 0.06F, 0F, 0F, 0F, 0F, 0, 0, 0), 0F, 0F, 0F)};
     private static final Key[] WHIP_READY = {
             full(k(0.5F, -0.45F, 0.75F, 0.5F, -0.8F, -0.35F, -0.12F, 0.55F, 0F, 0F, 0F, 0F, 0, 0, 0), 0.06F, 0.36F, -0.32F)};
+    private static final Key[] HEAVY_REST = {
+            full(k(0.5F, -0.52F, -0.34F, 0.04F, -0.05F, 0F, -0.05F, 0.06F, 0F, 0F, 0F, 0F, 0, 0, 0), 0F, 0F, 0F)};
     private static final Key[] HEAVY_READY = {
             full(k(0.5F, -0.83F, -0.31F, -0.3F, -0.49F, 0.5F, 0.6F, 0.42F, 0F, 0F, 0F, 0F, 0, 0, 0), 0.05F, 0.34F, -0.36F)};
+    static final Key[] HEAVY_DRAG = {
+            full(k(0.5F, 0.6F, 0.1F, 0.22F, -0.05F, 0F, -0.05F, 0.2F, 0F, 0F, 0F, 0F, 0, 0, 0), 0F, 0F, 0F)};
 
     static {
         joints(SWORD_REST, 0.18F, 0.15F, 0F);
@@ -74,16 +78,19 @@ final class StancePoses {
         joints(AXE_READY, 0.75F, 1.1F, 0.42F);
         joints(WHIP_REST, 0.35F, 0.15F, 0F);
         joints(WHIP_READY, 0.75F, 1F, 0.38F);
+        joints(HEAVY_REST, 1.6F, 0.15F, 0F);
         joints(HEAVY_READY, 0.7F, 0F, 0.35F);
+        joints(HEAVY_DRAG, 0.1F, 0.45F, 0F);
         wrists(SWORD_REST, 0.75F);
         wrists(KATANA_REST, 0.8F);
         wrists(RAPIER_REST, 0.85F);
         wrists(RAPIER_READY, 1F);
         wrists(DAGGER_REST, 0.45F);
         wrists(TWIN_REST, 0.45F);
+        wrists(HEAVY_DRAG, 2F);
     }
 
-    /** The easy carry; heavy blades have their own (HeavyCarry). */
+    /** The easy carry. */
     static Key @Nullable [] rest(WeaponClass wc) {
         return switch (wc) {
             case SHORT_SWORD, LONGSWORD, CURVED_BLADE -> SWORD_REST;
@@ -95,6 +102,7 @@ final class StancePoses {
             case STAFF -> STAFF_REST;
             case AXE, MACE -> AXE_REST;
             case WHIP -> WHIP_REST;
+            case GREATSWORD, GREAT_AXE, HAMMER, SCYTHE -> HEAVY_REST;
             default -> null;
         };
     }

@@ -151,7 +151,7 @@ public class AnimatedPlayerModel extends PlayerModel<AbstractClientPlayer> {
         leftLeg.z = body.z + lh.z;
     }
 
-    /** Smoothed blend into the heavy-blade carry stances, per player: {rest weight, drag weight}. */
+    /** Smoothed blend into the heavy-blade drag, per player. */
     private static final java.util.Map<AbstractClientPlayer, float[]> CARRY = new java.util.WeakHashMap<>();
     /** Smoothed blend into the sword-riding stance, per player. */
     private static final java.util.Map<AbstractClientPlayer, float[]> RIDE = new java.util.WeakHashMap<>();
@@ -201,19 +201,17 @@ public class AnimatedPlayerModel extends PlayerModel<AbstractClientPlayer> {
                 : new Joints.Angles(joints.rightElbow(), elbow, joints.rightKnee(), joints.leftKnee());
     }
 
-    /** Heavy two-handed blades rest on the shoulder when idle or walking and trail low behind when sprinting (§26a). */
+    /** Heavy two-handed blades trail low behind when sprinting (§26a); their resting carry is a stance. */
     private void applyHeavyCarry(AbstractClientPlayer player, boolean free, boolean left) {
         HeavyCarry carry = free ? HeavyCarry.of(player) : HeavyCarry.NONE;
-        float[] w = CARRY.computeIfAbsent(player, k -> new float[2]);
-        w[0] += ((carry == HeavyCarry.RESTING ? 1F : 0F) - w[0]) * 0.15F;
-        w[1] += ((carry == HeavyCarry.DRAGGING ? 1F : 0F) - w[1]) * 0.15F;
-        if (!free || (w[0] <= 0.01F && w[1] <= 0.01F)) return;
+        float[] w = CARRY.computeIfAbsent(player, k -> new float[1]);
+        w[0] += ((carry == HeavyCarry.DRAGGING ? 1F : 0F) - w[0]) * 0.15F;
+        if (!free || w[0] <= 0.01F) return;
         // Only the arms carry: keep the walk/run legs, torso pitch and the off arm's natural swing.
         float rl = rightLeg.xRot, ll = leftLeg.xRot, bx = body.xRot;
         ModelPart off = left ? rightArm : leftArm;
         float ox = off.xRot;
-        if (w[0] > 0.01F) applyPose(PlayerPoses.CARRY_REST, 0.5F, w[0], left);
-        if (w[1] > 0.01F) applyPose(PlayerPoses.CARRY_DRAG, 0.5F, w[1], left);
+        applyPose(StancePoses.HEAVY_DRAG, 0.5F, w[0], left);
         rightLeg.xRot = rl;
         leftLeg.xRot = ll;
         body.xRot = bx;
