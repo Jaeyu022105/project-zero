@@ -13,6 +13,7 @@ breaking out along the back, two huge gnawing tusks, a beard of torn roots.
 from __future__ import annotations
 
 import math
+import random
 import sys
 from pathlib import Path
 
@@ -20,6 +21,8 @@ import numpy as np
 from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).parent))
+import anatomy as A  # noqa: E402
+from anatomy import kid  # noqa: E402
 from mobmodel import Part, face_regions, java_layer, pack, render, rot_matrix, world_transforms  # noqa: E402
 from rainmane import bx, face_axes, lerp, noise, sides  # noqa: E402
 
@@ -72,9 +75,18 @@ def build_head():
         bx(h, "stone", s, 6.6, -4.8, -13, 4.0, 8.6, 11, m)                         # cheek slabs
         bx(h, "slab", s, 9.2, -3.4, -10, 2.2, 6.0, 9, m)
         bx(h, "slab", s, 4.6, -8.0, -19, 4.6, 3.0, 7.5, m)                         # heavy brow
-        bx(h, "eye", s, 6.6, -4.8, -17.2, 1.2, 2.2, 3.6, m)                        # two eyes a side
-        bx(h, "eye", s, 6.0, -3.6, -21.6, 0.9, 1.5, 2.2, m)
-        bx(h, "hide", s, 2.0, -3.2, -28.6, 1.8, 1.4, 1.0, m)                       # nostrils
+        A.eye(h, s, (6.9, -4.0, -17.6), 3.6, 2.2, ("hide", "eye"), yaw=0.62, tilt=0.26, brow="slab", slit="hide", deep=1.6)     # two eyes a side
+        A.eye(h, s, (5.7, -3.0, -24.2), 2.4, 1.5, ("hide", "eye"), yaw=0.60, tilt=0.20, brow="stone", slit="hide", deep=1.2)
+        nb = kid(h, (s * 2.9, -3.2, -28.2), (0.15, s * -0.3, 0))                    # flared nostrils
+        nb.box("slab", -1.6, -1.3, -0.9, 3.2, 2.2, 3.0, m)
+        nb.box("hide", -0.9, -0.8, -1.15, 1.8, 1.1, 0.6, m)
+        for k in range(4):                                                         # broken plates along the muzzle and cheek
+            q = kid(h, (s * (5.9 + 0.5 * k), 0.2 + 0.2 * k, -23 + k * 4.2), (0.05, s * -0.10, s * (0.10 - 0.05 * k)))
+            bx(q, "slab" if k % 2 else "stone", s, -0.8, -1.6, -1.8, 1.9, 3.0, 3.8, m)
+        for k in range(5):                                                         # chipped lip teeth between the great ones
+            q = kid(h, (s * 4.9, 1.2, -23.8 + k * 3.4), (0.12, 0, s * -0.16))
+            q.box("tooth", -0.7, 0, -0.7, 1.4, 2.6 - 0.2 * k, 1.4, m)
+            q.box("tooth", -0.4, 2.0 - 0.2 * k, -0.4, 0.8, 1.6, 0.8, m)
         # the gnawing tusks: broad chisels that hang past the lower jaw
         t = h.add(Part(f"{nm}_tusk", (s * 2.7, 0.6, -26.2), (-0.16, 0, s * -0.08)))
         t.box("tooth", -1.9, 0, -1.7, 3.8, 6.5, 3.2, m)
@@ -112,25 +124,60 @@ def build_body(kind):
     """One link: a dark core under basalt columns of uneven height. Kinds differ in columns and crystals."""
     root = Part("root")
     b = root.add(Part("link"))
-    b.box("hide", -9, -8, -5.4, 18, 16, 10.8)
-    b.box("belly", -6.4, 7.0, -5.0, 12.8, 2.6, 4.7)
-    b.box("belly", -7.2, 6.4, 0.2, 14.4, 2.6, 4.7)
-    lift = ((0.0, 1.1, 0.4, 0.9), (0.9, 0.2, 1.2, 0.1), (0.4, 0.8, 0.0, 1.2))[kind]
-    # over the back: three stone columns, lying along the body
-    b.box("stone", -3.6, -10.6 - lift[0], -5.0, 7.2, 5, 10.6)
+    for w, h, z, d in ((18, 11, -5.4, 10.8), (12, 16, -5.3, 10.6), (15.6, 14, -5.5, 11.0)):                  # the worm itself, round and muscled
+        b.box("hide", -w / 2, -h / 2, z, w, h, d)
+    for z in (-3.2, 2.2):
+        for w, h in ((18.8, 10.4), (15.8, 14.6)):
+            b.box("hide", -w / 2, -h / 2 + 0.3, z, w, h, 1.6)
+    for i in range(4):                                                        # belly scutes lapping back, rough for grip
+        q = kid(b, (0, 7.2, -5.4 + i * 2.6), (0.12, 0, 0))
+        q.box("belly", -5.6, -0.6, 0, 11.2, 2.0, 2.9)
+        for s in (1, -1):
+            kid(q, (s * 5.2, 0, 0), (0, 0, s * -0.55)).box("belly", -1.8, -0.8, 0.1, 3.6, 1.8, 2.7)
+            q.box("tooth", s * 3.2 - 0.6, 1.0, 1.4, 1.2, 0.9, 1.2)
+    rng = random.Random(70 + kind)
+    # basalt columns ringing the back and flanks: each a hexagonal-looking prism of its own length, broken off uneven
+    n = 11
+    for i in range(n):
+        a = (i - (n - 1) / 2) * 0.36
+        lift = rng.uniform(0.0, 1.4) + (0.6 if abs(a) < 0.5 else 0)
+        rx, ry = 9.0, 8.2
+        q = kid(b, (math.sin(a) * rx, -math.cos(a) * ry, 0), (0, 0, a))
+        w = 3.5 - 0.25 * abs(a)
+        z0, z1 = -5.2 + rng.uniform(-0.6, 0.9), 5.2 + rng.uniform(-0.6, 0.9)
+        m = "slab" if (i + kind) % 3 == 0 else "stone"
+        q.box(m, -w / 2, -2.0 - lift, z0, w, 3.6 + lift, z1 - z0)
+        q.box(m, -w * 0.32, -2.7 - lift, z0 + 0.5, w * 0.64, 1.0, z1 - z0 - 1.2)
+        cut = rng.uniform(-2.5, 2.5)                                             # the column's cross joint, one half standing prouder
+        q.box("slab" if m == "stone" else "stone", -w / 2 - 0.2, -2.5 - lift, cut, w + 0.4, 2.2, rng.uniform(2.0, 3.6))
+        if i % 3 == kind:
+            c = kid(q, (0, -2.6 - lift, rng.uniform(-2, 2)), (-0.6, 0, 0))
+            shard(c, "?", (0, 0, 0), (0, 0, 0.35 * (-1) ** i), rng.uniform(2.8, 4.4), 1.4)
+    for s in (1, -1):
+        for k in range(2):                                                     # stubby gripping hooks low on each side
+            q = kid(b, (s * 8.0, 4.8, -3.0 + k * 5.2), (0.5, 0, s * 1.0))
+            q.box("tooth", -0.8, 0, -0.8, 1.6, 2.4, 1.6)
+            kid(q, (0, 2.2, 0), (0.5, 0, s * 0.4)).box("tooth", -0.5, 0, -0.5, 1.0, 2.0, 1.0)
+        for k in range(2):                                                     # torn roots caught between the columns
+            q, pv, rt = b, (s * (6.6 + k * 2.2), -7.0 + k * 5.4, 1.0 - 2 * k), (0.9, 0, s * -0.6)
+            for j in range(3):
+                q = kid(q, pv, rt)
+                q.box("root", -0.45 + 0.1 * j, 0, -0.45 + 0.1 * j, 0.9 - 0.2 * j, 3.4, 0.9 - 0.2 * j)
+                pv, rt = (0, 3.2, 0), (0.3 * (-1) ** (j + kind), 0, s * 0.25)
     for nm, s, m in sides():
-        bx(b, "slab" if kind == 1 else "stone", s, 3.4, -9.6 - lift[1], -4.4, 4.8, 5, 10.2, m)
-        bx(b, "stone", s, 7.6, -7.4, -5.2, 2.6 + lift[2], 6.4, 10.0, m)
-        bx(b, "slab" if kind == 2 else "stone", s, 8.2, -1.4, -4.2, 2.0 + lift[3], 5.6, 9.6, m)
-        bx(b, "stone", s, 7.0, 3.8, -5.0, 2.6, 4.0, 9.2, m)
         if kind == 0:
             shard(b, f"{nm}_spine", (s * 4.6, -9.6, 0.5), (-0.62, 0, s * 0.42), 9, 3.0)
+            shard(b, f"{nm}_spine2", (s * 6.6, -8.4, 1.4), (-0.8, 0, s * 0.8), 6, 2.0)
         elif kind == 2:
             shard(b, f"{nm}_flank", (s * 9.6, -4.4, 0), (-0.75, 0, s * 1.25), 7, 2.6)
+            shard(b, f"{nm}_flank2", (s * 9.2, -1.6, 1.6), (-0.9, 0, s * 1.5), 4.6, 1.8)
     if kind == 0:
         shard(b, "ridge", (0, -10.6, 1.0), (-0.72, 0, 0), 14, 4.0)
+        shard(b, "ridge2", (0.6, -10.4, -1.6), (-0.5, 0, 0.15), 7, 2.4)
     elif kind == 1:
-        shard(b, "ridge", (0, -11.4, 1.0), (-0.80, 0, 0), 8, 2.8)
+        shard(b, "ridge", (0, -11.0, 1.0), (-0.80, 0, 0), 8, 2.8)
+        for s in (1, -1):
+            shard(b, "?", (s * 1.8, -10.6, 0.2), (-0.7, 0, s * 0.4), 5, 1.8)
     return root
 
 
@@ -139,32 +186,67 @@ def build_claw():
     root = Part("root")
     for nm, s, m in sides():
         u = root.add(Part(f"{nm}_arm"))
-        u.box("hide", -2.8, -3.0, -3.0, 5.6, 11, 6.0, m)
-        bx(u, "stone", s, 0.6, -4.0, -3.6, 3.4, 8, 7.2, m)
+        for w, d, y, h in ((6.4, 5.0, -3.0, 6.0), (5.0, 6.6, -3.0, 6.0), (5.0, 4.4, 2.4, 5.6), (4.0, 5.4, 2.4, 5.6)):
+            u.box("hide", -w / 2, y, -d / 2, w, h, d, m)
+        for i in range(3):                                                    # shoulder plates lapping down the arm
+            q = kid(u, (s * (2.2 - 0.2 * i), -3.4 + i * 3.0, 0), (0, 0, s * -0.16))
+            bx(q, "slab" if i % 2 else "stone", s, -1.4, -1.0, -3.8 + 0.3 * i, 3.2, 3.6, 7.6 - 0.6 * i, m)
+            bx(q, "stone" if i % 2 else "slab", s, 0.6, -1.7, -2.4 + 0.3 * i, 1.6, 1.4, 4.8 - 0.6 * i, m)
+        shard(u, "?", (s * 2.4, -3.6, 1.2), (-0.5, 0, s * 0.7), 5.0, 1.8)
         f = u.add(Part(f"{nm}_fore", (0, 7.4, 0)))
-        f.box("hide", -2.4, -1.4, -2.6, 4.8, 8.5, 5.2, m)
-        bx(f, "slab", s, 0.4, -1.8, -3.0, 3.0, 7, 6.0, m)
+        for a, c in ((1, 0.7), (0.7, 1)):
+            f.box("hide", -2.8 * a, -1.8, -2.8 * c, 5.6 * a, 4.4, 5.6 * c, m)
+            f.box("hide", -2.3 * a, 1.8, -2.4 * c, 4.6 * a, 5.6, 4.8 * c, m)
+        for i in range(3):
+            q = kid(f, (s * 1.8, -1.4 + i * 2.6, -0.2), (0, 0, s * -0.12))
+            bx(q, "stone" if i % 2 else "slab", s, -1.2, -0.6, -3.2, 2.8, 3.0, 6.2, m)
+        kid(f, (0, -0.6, 2.8), (-1.9, 0, 0)).box("tooth", -0.7, -3.4, -0.7, 1.4, 3.6, 1.4, m)       # elbow spur
         p = f.add(Part(f"{nm}_palm", (0, 6.6, 0)))
-        p.box("stone", -3.8, -1.2, -4.4, 7.6, 3.2, 7.4, m)
+        p.box("hide", -3.6, -1.0, -3.4, 7.2, 2.8, 6.6, m)
+        for i in range(3):                                                    # knuckle plates over the shovel
+            kid(p, (0, -1.2, -2.6 + i * 2.2), (0.14, 0, 0)).box("slab" if i % 2 else "stone", -3.8 + 0.3 * i, -0.7, -1.2, 7.6 - 0.6 * i, 1.6, 2.6, m)
         for k in range(4):
             c = p.add(Part(f"{nm}_claw{k}", ((k - 1.5) * 2.1, 0.2, -3.8), (0.20, (1.5 - k) * 0.16, 0)))
-            c.box("tooth", -1.0, -1.0, -5.4, 2.0, 2.2, 6.2, m)
-            c.box("tooth", -0.65, -0.5, -8.4, 1.3, 1.5, 3.4, m)
+            c.box("stone", -1.15, -1.5, -1.6, 2.3, 3.0, 2.6, m)
+            c.box("tooth", -1.0, -1.0, -4.4, 2.0, 2.2, 3.6, m)
+            q = kid(c, (0, 0, -4.0), (0.16, 0, 0))
+            q.box("tooth", -0.8, -0.8, -2.6, 1.6, 1.8, 3.0, m)
+            q.box("tooth", -0.3, -1.1, -2.2, 0.6, 0.5, 5.6, m)
+            kid(q, (0, 0, -2.3), (0.20, 0, 0)).box("tooth", -0.5, -0.5, -2.2, 1.0, 1.2, 2.5, m)
+        kid(p, (s * -3.6, 0.6, -0.4), (0.3, s * 0.7, 0)).box("tooth", -0.7, -0.7, -4.4, 1.4, 1.5, 4.8, m)      # dewclaw
     return root
 
 
 def build_tail():
     root = Part("root")
     t = root.add(Part("tip"))
-    t.box("hide", -7, -6.4, -5, 14, 12.8, 9)
-    t.box("stone", -5.4, -7.6, -4, 10.8, 5, 12)
-    t.box("stone", -4.8, -4.4, 3, 9.6, 8.8, 10)
-    t.box("slab", -3.2, -3.0, 12, 6.4, 6.0, 7)
+    for z, d, w, h in ((-5, 6, 14.4, 13.0), (0, 6, 12.6, 11.4), (5, 6, 10.4, 9.4), (10, 5.6, 8.2, 7.4), (14.4, 4.4, 6.4, 6.0)):
+        for a, c in ((1, 0.62), (0.62, 1), (0.84, 0.84)):
+            t.box("hide", -w * a / 2, -h * c / 2, z + a * 0.3, w * a, h * c, d)
+        rng = random.Random(int(z * 7) + 90)
+        n = 7
+        for i in range(n):                                                    # columns shrinking toward the end, ring behind ring
+            a = (i - 3) * 0.56
+            q = kid(t, (math.sin(a) * w * 0.47, -math.cos(a) * h * 0.47, z), (-0.10, 0, 0))
+            q.rot = (0, 0, a)
+            cw = w * 0.24
+            m = "slab" if (i + int(z)) % 3 == 0 else "stone"
+            q.box(m, -cw / 2, -1.2 - rng.uniform(0, 0.8), rng.uniform(-0.5, 0.5), cw, 2.4, d - 0.5)
+            q.box(m, -cw * 0.3, -2.1, 0.8, cw * 0.6, 1.0, d * 0.55)
+            if i % 2 == 0 and z > -5:
+                shard(q, "?", (0, -1.4, d * 0.5), (-0.9, 0, 0), 2.6 + rng.uniform(0, 1.6), 1.2)
+        q = kid(t, (0, h * 0.46, z), (0.08, 0, 0))
+        q.box("belly", -w * 0.32, -0.3, 0, w * 0.64, 1.3, d - 0.4)
     # it ends in a mace of crystal
     for k in range(6):
         a = k * math.pi / 3
         q = t.add(Part(f"mace{k}", (0, 0, 15), (0, 0, a)))
         shard(q, f"mace{k}_s", (0, -2.4, 0), (-0.85 if k % 2 else -0.55, 0, 0), 13 if k % 2 else 10, 3.4)
+        shard(q, "?", (0.8, -2.4, 0.6), (-0.7 if k % 2 else -0.95, 0, 0.45), 7, 2.0)
+        q.box("stone", -1.6, -3.8, -1.6, 3.2, 2.2, 3.4)                         # the stone setting they grow from
+    for k in range(6):
+        q = kid(t, (0, 0, 17), (0, 0, k * math.pi / 3 + 0.52))
+        shard(q, "?", (0, -1.4, 0), (-1.15, 0, 0), 9, 2.2)
     end = t.add(Part("mace_end", (0, 0, 18), (-math.pi / 2, 0, 0)))
     shard(end, "mace_point", (0, 0, 0), (0, 0, 0), 16, 4.4)
     return root
