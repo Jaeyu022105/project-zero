@@ -43,6 +43,7 @@ public class MerrakhenEntity extends DenBossEntity {
     @Override
     protected String styleFor(String id) {
         return switch (id) {
+            case "court_spears" -> "invoke";
             case "sceptre_sweep" -> "sweep";
             case "sceptre_back" -> "claw";
             case "lid_slam" -> "quake";
@@ -53,7 +54,7 @@ public class MerrakhenEntity extends DenBossEntity {
 
     @Override
     public boolean canPickAttack(EnemyAttack attack, LivingEntity target) {
-        return !attack.id().equals("wake_the_court") || helperCount() == 0;
+        return attack.id().equals("court_spears") ? !shooting() : !attack.id().equals("wake_the_court") || helperCount() == 0;
     }
 
     @Override
@@ -87,7 +88,17 @@ public class MerrakhenEntity extends DenBossEntity {
                     });
                 }
             }
+            case "court_spears" -> courtSpears();
             default -> { }
+        }
+    }
+
+    /** Spears fall in rays from the middle of the tomb outwards, like the sun on its wall. The whole sun goes off at once. */
+    private void courtSpears() {
+        int rays = 7, suns = bossPhase() >= 2 ? 2 : 1;
+        for (int s = 0; s < suns; s++) for (int k = 0; k < 4; k++) for (int i = 0; i < rays; i++) {
+            double a = (i + s * 0.5) * Math.PI * 2 / rays, r = 3 + k * 3.1;
+            shot(s * 70 + k * 9, a, arenaMiddle().add(Math.cos(a) * r, 0, Math.sin(a) * r), GlyphShardEntity.Kind.SPEAR, 50 - k * 9);
         }
     }
 

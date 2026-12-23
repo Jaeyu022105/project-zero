@@ -332,7 +332,7 @@ Owner: "i love it add more from manhwas". Same rule as §9e: one *idea* each, wi
 - Use GeckoLib (or similar) for animated models when we get there; this adds a dependency, so confirm with the owner first.
 - **Attack timing and feel follow `.agents/skills/game-feel/SKILL.md`.** Every attack has five phases: opening pose, signal, strike, end pose, return. For enemy attacks, signal + strike lasts at least 7 ticks. The return is the punish window. Make fights harder through timing, not damage.
 - **[Planned] Distinctive vanilla combat patterns and timing:** retune the attack patterns and timing of vanilla player attacks and enemy attacks to establish Project Zero's own combat feel. Shape wind-ups, strike frames, recoveries and combinations around our readable, weighty timing. As vanilla enemy stand-ins are replaced by our original mobs, carry the intended combat patterns into those replacements.
-- **No warning overlays** (owner decision, 2026-11-27). Like vanilla mobs, attacks are read from the wind-up pose and sound only. There are no glows, glints, danger symbols or ground markers.
+- **No warning overlays** (owner decision, 2026-11-27). Like vanilla mobs, attacks are read from the wind-up pose and sound only. There are no glows, glints, danger symbols or ground markers. **Exception for magic** (owner, 2026-12-23): monsters that cast show magic circles, also on the floor, on the target and round the roof (§38). Weapon and body attacks keep to this rule.
 - **Hit juice:**
   - Every hit gets a flash, directional sparks, a white flash and flinch on the victim, and a sound on the impact tick.
   - Every hit gets hitstop in tiers: light 1-2 ticks, heavy 3-4, finisher 5-6. The hitstop is client visual only.
@@ -2699,13 +2699,39 @@ Only the second continent's modern towns use these (`plan.modern`, §36). The ki
 - Found on the way: the canopy over every island platform cut straight through the footbridge stair, so **no island platform could be reached** in any station with a footbridge, kingdom ones too. The canopy now stays open there and both ends of the bridge have rails.
 - **Ideas, not built:** ticket gates that open with a ticket, station melodies, moving walkways in the airport.
 
+## 38. Magic circles of monsters and the roof attacks (owner idea 2026-12-23) **[Built 2026-12-23, seen in the game client in the cloud, waiting for the owner's playtest]**
+
+Owner: "is there animations for this and for mobs using magic you can use inspiration of the magic circles we have for wands and you can even make it have different applications like below the mob on top or on the wand etc etc not just particle so its interesting" and "we can even have it in sequence like magic circles appear around the edges of the roof of the room and there is a pattern when they shoot like shards at you / and we can make the shards even stick to the floor".
+
+### 38a. Circles
+- **Which circles** an attack opens is data: `data/projectzero/enemy_glyphs/<mob>.json`, written by `tools/mobs/enemy_glyphs.py`. A mob without a file shows none. 25 casters, 81 attacks. Beasts that only bite and slam keep their dust and sparks.
+- **Places** (`EnemyGlyph.At`): under the feet, overhead (stacked), behind the back, in front (a barrel of rings), a fan over the shoulders, orbiting the body, a cage of turning bands, on the weapon or hand, under the target, above the target with a cone of light, and a trail along the floor.
+- **Designs** (`tools/textures/enemy_glyphs.py`, own art): station clock, forge gear, book of names, star chart, eclipse, tomb sun, architect's draft, puppet strings, war paint, tide scales, hymn, bones and web. Mages of an element use the wand circles of that element. The players' magic files are not changed.
+- **Life:** a circle draws itself in with the wind-up, flashes and throws a ring when the blow falls, and breaks into pieces when the caster is staggered. The "Spell flashes" setting tones the flash down.
+- **Boss floor marks:** a den boss with a design marks the floor with its own circle; a ring inside fills up and touches the rim when it goes off.
+- **Poses:** `invoke` (both hands lift, the body rises) and `draw` (the hand traces a circle) in `WaveModel`.
+
+### 38b. Roof attacks
+Circles open round the edge of the roof (`DenBossEntity.shot`, placed by looking for the walls), a shard grows in each one, flies and sticks in the floor (`GlyphShardEntity`). The floor shows where it will land, except for shards that follow the hunter. A stuck shard cuts whoever touches it, and one weapon swing breaks it (`Breakable`). They vanish when the boss dies.
+
+| Boss | Attack | Pattern | What the stuck shards do |
+|---|---|---|---|
+| Aurelith | `balcony_stars` | one after another round the balcony, stars fall in a spiral, every fourth follows you | burst in the order they fell |
+| Haesol | `nailed_decree` | column by column, right to left, like writing | slow whoever they hit in flight, then crumble |
+| Brondt | `hanging_blades` | three beats, three rings of swords (five in the second half) | wait, and burst when he rings the anvil |
+| Merrakhen | `court_spears` | rays from the middle outwards, like the sun on the tomb wall | the whole sun bursts at once |
+| Orvane | `plotted_points` | points of a grid, row by row; the second half fills the gaps | burst row by row |
+| Corvelle | `needlework` | needles on threads from the left, the right, the left | she pulls them back to her through whoever is in between |
+
+Damage is 0.7 of the boss's attack for a hit or a burst and a quarter of that for a touch (`DenRules`). Claude's choices, not confirmed by the owner: which boss has which pattern, the damage, and that shards can be broken.
+
 ---
 
-## 38. Opening screens and System windows that float (owner idea 2026-12-23) **[Built 2026-12-23, checked in the game client in the cloud, waiting for the owner's playtest]**
+## 39. Opening screens and System windows that float (owner idea 2026-12-23) **[Built 2026-12-23, checked in the game client in the cloud, waiting for the owner's playtest]**
 
 Owner: *"we should customize the opening screens up to the creating world screen with our design"*, *"can we integrate the animations of appearing and disappearing of the panels and add more 3d details to this maybe like mobs and mob bites"*, *"the background screen can alternate between these but i like the style of the third"*, *"like with the system pop up"*. The look of the windows follows written descriptions of the anime and manhwa, not footage, and copies nothing.
 
-### 38a. Opening screens (`client/menu/`)
+### 39a. Opening screens (`client/menu/`)
 - **Loading:** a gate ring fills with light over our logo. World loading shows the gate, the step it is at, a percentage and a hunter tip.
 - **Title:** logo top left, buttons in a tilted System pop-up. The scene changes through the gate: sunset with Varghast, night with Glasswing, day with Rainmane, all real mob models.
 - **Varghast's entrance** (owner: *"instead of popping out like that it walks out step by step and a loud roar menacingly with effects"*): floating stones rise under each paw as it walks out of the gate, dust and a thud per step, then a roar with pressure rings, speed lines, a red edge and shaking. Loud the first time, quieter when the scene comes round again.
@@ -2714,10 +2740,10 @@ Owner: *"we should customize the opening screens up to the creating world screen
 - Vanilla menus (options, mods, multiplayer, pause) get our buttons, fields and backdrop.
 - Client config `menus`: `customMenus`, `panelAnimations`, `titleBite`, `floatingPanels`.
 
-### 38b. Windows that appear and disappear
+### 39b. Windows that appear and disappear
 Every System window opens from a line of light, glitches into place and folds back into a line (`PanelTransitions`). A screen joins by drawing with `SystemUi.window` or by calling `PanelTransitions.note` with its frame.
 
-### 38c. Floating windows **[Status is the trial; the other windows wait for the owner's answer]**
+### 39c. Floating windows **[Status is the trial; the other windows wait for the owner's answer]**
 Owner: *"stays in a positional part where we can look away from but we can look at to interact if we call the system but if we dont call the system it stays hidden, like in sao"*.
 - Calling the System hangs the window in the air. It moves with you but does not turn with you, so you can look away, walk and fight. It dims while you look elsewhere.
 - The crosshair is the cursor. A click or scroll on the window goes to the window; anywhere else it is a normal attack.

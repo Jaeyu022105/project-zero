@@ -1,0 +1,17 @@
+{
+  "style": "ledger",
+  "core": "FFD9A0",
+  "edge": "D8262E",
+  "attacks": {
+    "call_name": [
+      {
+        "at": "back",
+        "radius": 1.5
+      },
+      {
+        "at": "target",
+        "radius": 1.1
+      }
+    ]
+  }
+}

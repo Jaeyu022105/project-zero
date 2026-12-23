@@ -1,0 +1,19 @@
+{
+  "style": "storm",
+  "core": "FFFFFF",
+  "edge": "5AC8FF",
+  "attacks": {
+    "lightning_arcs": [
+      {
+        "at": "target",
+        "radius": 1.8
+      },
+      {
+        "at": "front",
+        "radius": 1.7,
+        "count": 2,
+        "dist": 0.9
+      }
+    ]
+  }
+}

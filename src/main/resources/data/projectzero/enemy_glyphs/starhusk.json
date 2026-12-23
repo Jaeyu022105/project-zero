@@ -1,0 +1,23 @@
+{
+  "style": "eclipse",
+  "core": "FFFFFF",
+  "edge": "9B6BFF",
+  "attacks": {
+    "lent_light": [
+      {
+        "at": "front",
+        "radius": 1.0,
+        "count": 2,
+        "dist": 0.6
+      }
+    ],
+    "star_drop": [
+      {
+        "at": "weapon",
+        "radius": 0.7,
+        "part": "hand_r",
+        "along": 1.0
+      }
+    ]
+  }
+}

@@ -1,0 +1,66 @@
+{
+  "style": "warpaint",
+  "core": "FFC46A",
+  "edge": "F0461E",
+  "attacks": {
+    "staff_sweep": [
+      {
+        "at": "weapon",
+        "radius": 0.9,
+        "part": "core",
+        "along": 0.5
+      }
+    ],
+    "staff_quake": [
+      {
+        "at": "weapon",
+        "radius": 0.9,
+        "part": "core",
+        "along": 0.5
+      },
+      {
+        "at": "feet",
+        "radius": 4.2
+      }
+    ],
+    "walking_fire": [
+      {
+        "at": "weapon",
+        "radius": 1.0,
+        "part": "core",
+        "along": 0.5
+      },
+      {
+        "at": "trail",
+        "radius": 1.0,
+        "count": 7,
+        "dist": 2.0
+      }
+    ],
+    "ember_fan": [
+      {
+        "at": "weapon",
+        "radius": 0.9,
+        "part": "core",
+        "along": 0.5
+      },
+      {
+        "at": "fan",
+        "radius": 0.6,
+        "count": 5,
+        "dist": 2.6
+      }
+    ],
+    "war_call": [
+      {
+        "at": "feet",
+        "radius": 3.8,
+        "wall": true
+      },
+      {
+        "at": "back",
+        "radius": 2.6
+      }
+    ]
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "style": "blight",
+  "core": "E8FFC0",
+  "edge": "6AC83A",
+  "attacks": {
+    "lay_clutch": [
+      {
+        "at": "feet",
+        "radius": 2.0
+      },
+      {
+        "at": "orbit",
+        "radius": 0.4,
+        "count": 4,
+        "dist": 1.5
+      }
+    ]
+  }
+}

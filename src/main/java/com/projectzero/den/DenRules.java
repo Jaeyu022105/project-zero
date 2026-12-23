@@ -123,6 +123,15 @@ public final class DenRules {
     /** Ghorrum's heartbeat runs outwards along the floor at this speed, this far; jump over it. */
     public static final double BEAT_SPEED = 0.65, BEAT_RANGE = 24;
 
+    // ---- Shards from the circles round the roof (§38)
+    public static final double SHARD_SPEED = 1.5, SHARD_BURST_RADIUS = 1.7;
+    /** A shard grows this long in its circle; one that follows a hunter stops doing so this long before it flies. */
+    public static final int SHARD_FORM_TICKS = 24, SHARD_AIM_LOCK = 6;
+    public static final int SHARD_FUSE_TICKS = 16, SHARD_TOUCH_INTERVAL = 10, SHARD_MAX_AGE = 700;
+    public static final float SHARD_TOUCH_RATIO = 0.25F, SHARD_DAMAGE = 0.7F;
+    /** How high over the arena floor the circles hang at most, and how far out they look for a wall. */
+    public static final double ROOF_HEIGHT = 11, ROOF_REACH = 26, ROOF_OPEN_AIR = 14;
+
     // ---- Lost Line
     /** From the step on a rail to the train, and how fast it runs, in blocks per tick. */
     public static final int TRAIN_WARNING_TICKS = 32, TRAIN_MAX_RUN = 48;

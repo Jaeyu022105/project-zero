@@ -1,0 +1,14 @@
+{
+  "style": "warpaint",
+  "core": "FFE0A0",
+  "edge": "C83232",
+  "attacks": {
+    "rally_cry": [
+      {
+        "at": "feet",
+        "radius": 3.0,
+        "wall": true
+      }
+    ]
+  }
+}

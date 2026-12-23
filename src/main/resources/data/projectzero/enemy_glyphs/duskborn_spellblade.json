@@ -1,0 +1,33 @@
+{
+  "style": "hex",
+  "core": "F0D8FF",
+  "edge": "8A3BE0",
+  "attacks": {
+    "dusk_lance": [
+      {
+        "at": "back",
+        "radius": 1.2
+      }
+    ],
+    "spell_edge": [
+      {
+        "at": "weapon",
+        "radius": 0.7,
+        "part": "weapon",
+        "along": 0.8,
+        "count": 2,
+        "dist": 0.5
+      }
+    ],
+    "spell_edge_2": [
+      {
+        "at": "weapon",
+        "radius": 0.7,
+        "part": "weapon",
+        "along": 0.8,
+        "count": 2,
+        "dist": 0.5
+      }
+    ]
+  }
+}

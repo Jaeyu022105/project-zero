@@ -115,6 +115,10 @@ public final class DenEntities {
             () -> EntityType.Builder.<DenGlobEntity>of(DenGlobEntity::new, MobCategory.MISC).sized(0.45F, 0.45F)
                     .clientTrackingRange(8).updateInterval(5).build("den_glob"));
 
+    public static final RegistryObject<EntityType<com.projectzero.den.mob.GlyphShardEntity>> GLYPH_SHARD = ENTITIES.register("glyph_shard",
+            () -> EntityType.Builder.<com.projectzero.den.mob.GlyphShardEntity>of(com.projectzero.den.mob.GlyphShardEntity::new, MobCategory.MISC).sized(0.5F, 1.4F)
+                    .noSave().noSummon().fireImmune().clientTrackingRange(8).updateInterval(1).build("glyph_shard"));
+
     /** Small den monsters that a room holds in groups rather than one by one. */
     public static boolean comesInCrowds(EntityType<?> type) {
         return type == STRINGLING.get() || type == PALECELL.get() || type == STRAPLING.get() || type == SLAGLING.get();

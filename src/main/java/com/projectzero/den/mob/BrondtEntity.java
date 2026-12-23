@@ -60,6 +60,7 @@ public class BrondtEntity extends DenBossEntity {
     @Override
     protected String styleFor(String id) {
         return switch (id) {
+            case "hanging_blades" -> "invoke";
             case "hammer_sweep" -> "sweep";
             case "hammer_fall" -> "slam";
             case "anvil_ring" -> "quake";
@@ -116,6 +117,11 @@ public class BrondtEntity extends DenBossEntity {
     }
 
     @Override
+    public boolean canPickAttack(EnemyAttack attack, LivingEntity target) {
+        return !attack.id().equals("hanging_blades") || !shooting();
+    }
+
+    @Override
     protected void onWavePhase(String id, EnemyAttackPhase phase) {
         LivingEntity t = getTarget();
         if (phase != EnemyAttackPhase.STRIKE || t == null || !(level() instanceof ServerLevel sl)) return;
@@ -126,6 +132,7 @@ public class BrondtEntity extends DenBossEntity {
                     sl.sendParticles(ParticleTypes.LAVA, getX() + Math.cos(a) * 5, getY() + 0.2, getZ() + Math.sin(a) * 5, 1, 0, 0, 0, 0);
                 }
                 shakeVents(sl, 10);
+                for (GlyphShardEntity blade : stuckShards(sl)) blade.light(sl);    // the blades he hung answer the anvil
             }
             case "ladle_throw" -> volley(DenGlobEntity.Kind.EMBER, position().add(facing().scale(1.5)).add(0, 3.4, 0), bossPhase() >= 2 ? 5 : 3, 11, 0.8, 1.2F);
             case "furnace_breath" -> {
@@ -144,7 +151,21 @@ public class BrondtEntity extends DenBossEntity {
                     }, null);
                 }
             }
+            case "hanging_blades" -> hangingBlades(sl);
             default -> { }
+        }
+    }
+
+    /** All the circles of a beat open together: an inner ring of blades, a middle one, an outer one. They wait for the hammer. */
+    private void hangingBlades(ServerLevel level) {
+        int beats = bossPhase() >= 2 ? 5 : 3;
+        for (int b = 0; b < beats; b++) {
+            double r = 3.2 + (b < 3 ? b : 4 - b) * 3.6;
+            int n = 6 + (b < 3 ? b : 4 - b) * 2;
+            for (int i = 0; i < n; i++) {
+                double a = i * Math.PI * 2 / n + b * 0.35;
+                shot(b * 24, a, position().add(Math.cos(a) * r, 0, Math.sin(a) * r), GlyphShardEntity.Kind.BLADE, 360);
+            }
         }
     }
 

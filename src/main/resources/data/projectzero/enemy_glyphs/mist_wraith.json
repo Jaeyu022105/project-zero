@@ -1,0 +1,19 @@
+{
+  "style": "soul",
+  "core": "E8FFFF",
+  "edge": "6AB8C8",
+  "attacks": {
+    "mist_wail": [
+      {
+        "at": "front",
+        "radius": 1.0,
+        "count": 3,
+        "dist": 0.6
+      },
+      {
+        "at": "feet",
+        "radius": 1.6
+      }
+    ]
+  }
+}

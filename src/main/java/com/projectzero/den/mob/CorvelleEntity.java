@@ -43,6 +43,7 @@ public class CorvelleEntity extends DenBossEntity {
     @Override
     protected String styleFor(String id) {
         return switch (id) {
+            case "needlework" -> "invoke";
             case "finger_rake", "finger_rake_back" -> "claw";
             case "enter_the_cast", "curtain_fall" -> "call";
             default -> "cast";
@@ -51,7 +52,7 @@ public class CorvelleEntity extends DenBossEntity {
 
     @Override
     public boolean canPickAttack(EnemyAttack attack, LivingEntity target) {
-        return !attack.id().equals("enter_the_cast") || helperCount() < 3;
+        return attack.id().equals("needlework") ? !shooting() : !attack.id().equals("enter_the_cast") || helperCount() < 3;
     }
 
     @Override
@@ -99,7 +100,17 @@ public class CorvelleEntity extends DenBossEntity {
                             20 + row * 9, 1.0, ParticleTypes.CRIMSON_SPORE, null, null);
                 }
             }
+            case "needlework" -> needlework(t);
             default -> { }
+        }
+    }
+
+    /** Stitches: needles come for the hunter from the left, the right, the left. When the seam is done she pulls all of them back to her. */
+    private void needlework(LivingEntity t) {
+        double front = Mth.atan2(t.getZ() - getZ(), t.getX() - getX());
+        int n = bossPhase() >= 2 ? 14 : 9;
+        for (int i = 0; i < n; i++) {
+            shot(i * 8, front + (i % 2 == 0 ? 1 : -1) * (1.1 + (i / 2) * 0.16), null, GlyphShardEntity.Kind.NEEDLE, 30 + (n - i) * 8);
         }
     }
 
