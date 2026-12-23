@@ -23,7 +23,7 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).parent))
 import beasts  # noqa: E402  (reuses the beast painter)
 import anatomy as A  # noqa: E402
-from anatomy import kid, lock, rock, sb  # noqa: E402
+from anatomy import barrel as hull, kid, lock, rock, sb  # noqa: E402
 from mobmodel import Part, pack, java_layer, render  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -47,12 +47,6 @@ beasts.MATS.update({
     "rh_eye": ((240, 176, 255), (255, 236, 255), (150, 80, 210), "eye", True),
     "rh_mouth": ((96, 40, 52), (126, 60, 70), (60, 22, 30), "skin", False),
 })
-
-
-def hull(p, mat, w, h, d, x=0.0, y=0.0, z=0.0):
-    """A rounded barrel section centred on x, y and running from z to z + d."""
-    for a, c, e in ((1, 0.62, 0.08), (0.62, 1, 0.08), (0.84, 0.84, 0.0)):
-        p.box(mat, x - w * a / 2, y - h * c / 2, z + d * e, w * a, h * c, d * (1 - 2 * e))
 
 
 def gate_slab(p, at, rot, w, h, d, seam=True, iron=False, mat="rh_stone", rune=0):

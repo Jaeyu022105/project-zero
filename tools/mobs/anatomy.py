@@ -532,6 +532,12 @@ def blob(p, mat, x, y, z, r, k=1.0):
         p.box(mat, x - r * a, y - r * b * k, z - r * c, 2 * r * a, 2 * r * b * k, 2 * r * c)
 
 
+def barrel(p, mat, w, h, d, x=0.0, y=0.0, z=0.0):
+    """A rounded barrel section centred on x, y and running from z to z + d."""
+    for a, c, e in ((1, 0.62, 0.08), (0.62, 1, 0.08), (0.84, 0.84, 0.0)):
+        p.box(mat, x - w * a / 2, y - h * c / 2, z + d * e, w * a, h * c, d * (1 - 2 * e))
+
+
 def around(p, n, r, y=0.0, rx=0.0, a0=0.0, squash=1.0, z=0.0):
     """n holders on a ring, each turned so that its own +z looks outwards. rx > 0 swings a hanging part's end out,
     rx < 0 leans a standing one out."""
