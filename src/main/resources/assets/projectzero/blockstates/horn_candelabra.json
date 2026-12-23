@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "projectzero:block/horn_candelabra"
+    },
+    "facing=east": {
+      "model": "projectzero:block/horn_candelabra",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "projectzero:block/horn_candelabra",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "projectzero:block/horn_candelabra",
+      "y": 270
+    }
+  }
+}

@@ -45,6 +45,13 @@ CASTERS = {
         "planted_vow": [feet(4.2, wall=True, hold=6), on("hand_r", 1.1)],
         "standing_vigil": [feet(3.6, wall=True, hold=30), over(2.8, 1.4, hold=30)],
     }),
+    "izkarath": ("pyre", "FFF2C8", "FF6A1E", {
+        "haul_in": [on("hand_l", 1.0)],
+        "brand_the_floor": [feet(5.2, wall=True, hold=30), on("hand_r", 1.1)],
+        "call_the_bailiffs": [feet(3.6), back(2.8)],
+        "white_judgement": [over(3.2, 1.6, count=2, dist=0.9, hold=30), above(2.4, 7.0)],
+        "all_debts_due": [feet(8.0, wall=True, hold=40), back(3.6, hold=40), over(3.0, 1.8, delay=8, hold=30)],
+    }),
     "halvorn": ("timetable", "FFE9B0", "FF9A2E", {
         "lamp_swing": [on("hand_l", 1.1)],
         "closing_doors": [feet(3.4), front(1.9, count=2, dist=0.9)],
@@ -115,6 +122,10 @@ CASTERS = {
         "war_call": [feet(3.8, wall=True), back(2.6)],
     }),
     # ---- monsters of the gates
+    "pyre_cantor": ("pyre", "FFE6B0", "F0461E", {
+        "three_names": [front(1.0), fan(0.4, 3, 1.5)],
+        "call_the_roll": [feet(2.8, wall=True), over(1.4, 0.9)],
+    }),
     "namebearer": ("ledger", "FFD9A0", "D8262E", {"call_name": [back(1.5), target(1.1)]}),
     "starhusk": ("eclipse", "FFFFFF", "9B6BFF", {"lent_light": [front(1.0, count=2, dist=0.6)], "star_drop": [on("hand_r", 0.7)]}),
     "voidhound": ("eclipse", "D8B8FF", "6A2BD8", {"blink_bite": [feet(1.5), target(1.5)]}),

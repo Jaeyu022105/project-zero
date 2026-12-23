@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "GGG",
+    "GHG",
+    "GGG"
+  ],
+  "key": {
+    "G": {
+      "item": "minecraft:orange_stained_glass"
+    },
+    "H": {
+      "item": "projectzero:cinder_horn"
+    }
+  },
+  "result": {
+    "id": "projectzero:ember_pane",
+    "count": 8
+  }
+}

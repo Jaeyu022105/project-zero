@@ -135,6 +135,14 @@
     "projectzero:vigil_lamp",
     "projectzero:empty_armor",
     "projectzero:vacant_throne",
-    "projectzero:oath_sword"
+    "projectzero:oath_sword",
+    "projectzero:pyre_brick",
+    "projectzero:pyre_tile",
+    "projectzero:brand_lamp",
+    "projectzero:ember_pane",
+    "projectzero:toll_bars",
+    "projectzero:debtor_cage",
+    "projectzero:horn_candelabra",
+    "projectzero:pyre_throne"
   ]
 }

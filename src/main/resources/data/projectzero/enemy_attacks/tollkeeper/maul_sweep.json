@@ -1,0 +1,28 @@
+{
+  "type": "melee",
+  "windup": 15,
+  "signal": 7,
+  "strike": 3,
+  "end_pose": 5,
+  "recover": 14,
+  "reach": 4.4,
+  "arc": 170,
+  "damage": 1.0,
+  "poise_damage": 18,
+  "knockback": 1.0,
+  "parryable": true,
+  "ground_only": false,
+  "lunge": 0.35,
+  "min_range": 0,
+  "max_range": 4.6,
+  "weight": 38,
+  "cooldown": 36,
+  "min_phase": 1,
+  "chain": "maul_fall",
+  "sounds": {
+    "windup": "minecraft:entity.ravager.ambient",
+    "signal": "minecraft:block.anvil.land",
+    "strike": "minecraft:entity.generic.explode",
+    "impact": "minecraft:entity.player.attack.strong"
+  }
+}

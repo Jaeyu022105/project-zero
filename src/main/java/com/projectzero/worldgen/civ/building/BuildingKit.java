@@ -60,7 +60,7 @@ public final class BuildingKit {
                 ? wg.getLevel() : ctx.level instanceof net.minecraft.server.level.ServerLevel s2 ? s2 : null;
         if (sl == null) return ctx.lot.floorY();
         var cs = sl.getChunkSource();
-        return cs.getGenerator().getBaseHeight(x, z, net.minecraft.world.level.levelgen.Heightmap.Types.OCEAN_FLOOR_WG,
+        return com.projectzero.worldgen.GroundHeights.base(cs.getGenerator(), x, z, net.minecraft.world.level.levelgen.Heightmap.Types.OCEAN_FLOOR_WG,
                 sl, cs.randomState()) - 1;
     }
 

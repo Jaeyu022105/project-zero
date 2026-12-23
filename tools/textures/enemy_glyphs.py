@@ -426,7 +426,31 @@ def vigil(o, i, g):
     g.path([(x * 6.5, -y * 6.5) for x, y in sword], 5, True, 160)
 
 
-STYLES = {f.__name__: f for f in (timetable, forge, ledger, starchart, eclipse, tomb, draft, strings, warpaint, tide, hymn, bones, web, hoar, vigil)}
+# Izkarath and his cantors: a chain with a tally on every link, and a brand of seven points with fire between them.
+def pyre(o, i, g):
+    o.circle(1.0, 2.6); o.circle(0.72, 1.6)
+    n = 28
+    for k in range(n):
+        a = UP + TAU * k / n
+        if k % 2 == 0:                                                    # a link lying flat, the next one on its edge
+            pts = [at(0.86 + 0.055 * S(TAU * q / 16), a + 0.135 * C(TAU * q / 16)) for q in range(16)]
+            o.path(pts, 2.6, True)
+            for q in range(-1, 2): o.line([at(0.835, a + q * 0.035), at(0.885, a + q * 0.035)], 1.4)
+        else: o.line([at(0.86, a - 0.12), at(0.86, a + 0.12)], 4.2)
+    pts = [at(0.60, UP + TAU * k * 3 / 7) for k in range(7)]
+    i.path(pts, 2.8, True)
+    i.path([at(0.55, UP + TAU * k * 3 / 7) for k in range(7)], 1.2, True)
+
+    def flame(k, a):                                                      # leans one way, so the turning circle seems to burn
+        i.path([at(0.42, a - 0.16), at(0.54, a - 0.10), at(0.70, a + 0.10), at(0.57, a + 0.07), at(0.52, a + 0.17), at(0.42, a + 0.15)], 1.8, True, 90)
+    i.ring_of(7, 0, flame, UP + TAU / 14)
+    i.circle(0.17, 2.4)
+    i.path([at(0.11, UP + TAU * k / 3) for k in range(3)], 1.6, True, 150)
+    g.circle(0.94, 5)
+    g.path([at(0.8, UP + TAU * k * 3 / 7) for k in range(7)], 5, True)
+
+
+STYLES = {f.__name__: f for f in (timetable, forge, ledger, starchart, eclipse, tomb, draft, strings, warpaint, tide, hymn, bones, web, hoar, vigil, pyre)}
 
 
 class Strip(P):
@@ -467,6 +491,7 @@ def wall(name):
         elif name == "draft": p.line([(x - 0.4, -0.95), (x - 0.4, 0.7 if k % 4 == 0 else -0.3)], 2); glyph(p, x + 0.1, 0, UP, 0.6, rnd)
         elif name == "web": p.path([(x - 0.5, 0.6), (x, 0.2), (x + 0.5, 0.6)], 1.8); p.line([(x, -0.95), (x, 0.2)], 1.6); p.path([(x - 0.5, -0.1), (x, -0.4), (x + 0.5, -0.1)], 1.4)
         elif name == "hoar": h = rnd.uniform(0.2, 0.9); p.line([(x, -0.95), (x + 0.05, h)], 2.6); [p.line([(x, h * f - 0.5), (x + s * 0.28, h * f - 0.15)], 1.8) for f in (0.3, 0.9) for s in (-1, 1)]
+        elif name == "pyre": p.path([(x - 0.3, -0.1), (x - 0.22, 0.5), (x - 0.05, 0.2), (x + 0.05, 0.85), (x + 0.2, 0.15), (x + 0.3, 0.45), (x + 0.28, -0.3), (x, -0.8)], 2, True, 120 if k % 2 else None)
         elif name == "vigil": p.path([(x - 0.07, -0.9), (x - 0.07, 0.25), (x - 0.28, 0.25), (x - 0.28, 0.38), (x - 0.05, 0.38), (x - 0.05, 0.85), (x + 0.05, 0.85), (x + 0.05, 0.38), (x + 0.28, 0.38), (x + 0.28, 0.25), (x + 0.07, 0.25), (x + 0.07, -0.9)], 2, True, 130 if k % 2 else None)
         else: glyph(p, x, 0, UP, 0.9, rnd); glyph(p, x, 0, UP, 0.9, rnd)
     return finish(p.im, 512, 64, False)

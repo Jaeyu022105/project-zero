@@ -351,6 +351,18 @@ The third counterpart, the ant king, is **Veyrax** in the Amber Nest (§9d). He 
 - **The dark look** of every monster without a painted skin is made on the client from its living skin (`client/ShadeShroud`).
 - Passing the authority down and taking it in PvP wait for the Crown story. The grade Sovereign Marshal is kept for the story's ending (§24d).
 
+### 9h. The Pyrehold, a demon castle climbed storey by storey (owner "continue", 2026-12-23) **[Built 2026-12-23, seen in the game client in the cloud, waiting for the owner's playtest]**
+
+The counterpart of the demon castle: a tower of demons with their king at the top. Names, looks and moves are ours. A and S rank gates; test with `/pz gate test pyrehold A`.
+
+- **A climb:** every room of the main chain lies 8 blocks above the one before, joined by wide stairs. A large gate is nine storeys. Side and treasure rooms are on the level of the room they branch from.
+- **The toll:** iron bars close the stair out of every room. One **Tollkeeper** per room holds them; when it falls the bars rise row by row. The way back down is never barred. If a keeper is gone in any other way, a hand on the bars opens them, so nobody can be shut out.
+- **Who lives there** (all fire immune, all bleed embers): **Cindlings** (vermin in crowds, cough up embers), **Pyre Bailiffs** (a glaive with a hook that drags you in), **Pyre Cantors** (three embers at once; the roll call heals nearby demons a little and makes them faster and stronger), **Tollkeepers** (a coin press for a maul; a rush that ends in a wall leaves it sitting there).
+- **Izkarath, King of the Pyre.** First half: a three-cut chain with a line of fire, **Haul In** (the hook flies down the line it was aimed along, so step off it), **Brand the Floor** (six slices of floor, three burn and then the other three), **Wing Fall** (a leap with two rings of fire), two bailiffs, **White Judgement** (lightning falls where you are heading, so change direction). At half health his wings open and he burns; **All Debts Due** drags everyone to his feet and goes off 2.3 s later over 8 blocks.
+- **9 blocks** (Pyre Brick, Pyre Tile, Brand Lamp, Ember Pane, Toll Bars, Pyre Banner, Debtor's Cage, Horn Candelabra, Pyre Throne), 5 monsters, 3 parts. Generators `tools/textures/den_blocks_5.py`, `tools/mobs/den_beasts_5.py`. Circles in the style `pyre` (§38).
+- He and his demons can be raised by the Umbral Monarch like all others (§9g).
+- Code: `Den.climbs()`, the stair in `GateDungeonArena.stairFloor`, `lowerBars` and `postKeepers`, `den/block/TollBarsBlock`. A climb is laid out differently, so the slot is noted (`noteClimb`) from the saved record before anyone asks for its layout.
+
 ## 10. Bosses (Souls-like)
 
 - **[Built]** Bosses and original gate monsters use a five-phase data-driven attack state machine (`combat/enemy/`: `EnemyAttack`, `EnemyAttackRegistry`, `EnemyAttackController`, `EnemyAttackPhase`, `EnemyApproachGoal`, `EnemyAttackRules`, `/pz enemy debug|attack <id>`) with clear wind-ups, facing lock at signal, active strike frames, end-pose chaining, and recovery punish windows. Players learn the patterns.

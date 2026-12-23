@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "K"
+  ],
+  "key": {
+    "K": {
+      "item": "projectzero:toll_key"
+    }
+  },
+  "result": {
+    "id": "minecraft:gold_ingot",
+    "count": 2
+  }
+}

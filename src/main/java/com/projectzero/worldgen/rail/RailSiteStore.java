@@ -39,6 +39,7 @@ final class RailSiteStore {
     /** Classes whose rules decide a site; editing any of them throws the saved answers away. */
     private static final List<String> RULE_CLASSES = List.of(
             "com/projectzero/worldgen/rail/RailNetwork.class",
+            "com/projectzero/worldgen/GroundHeights.class",
             "com/projectzero/worldgen/civ/SettlementPlanner.class",
             "com/projectzero/worldgen/civ/CivilizationStructure.class",
             "com/projectzero/worldgen/civ/CivilizationTierRegistry.class",
