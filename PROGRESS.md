@@ -10,6 +10,8 @@ Last updated: **2026-12-23**
 
 ## Done
 
+- **Moon to match the sun (2026-12-23, §15c):** round cratered globe, eight lit phases, glow that clouds hide. Awaiting the owner's look.
+
 **Character and the System**
 - Leveling 1 to 100, XP from every mob (gate monsters ×3, bosses ×10), 5 points a level, soft-capped stats, status window (K).
 - Random jobs by rarity at level 10, chosen in the Library domain (orbiting face-down cards).
