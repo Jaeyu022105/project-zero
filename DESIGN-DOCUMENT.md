@@ -342,10 +342,14 @@ The third counterpart, the ant king, is **Veyrax** in the Amber Nest (§9d). He 
 - **Becoming one:** a Gravewarden who passes a Hidden Dungeon trial may awaken: 1, 2, 3, 5, 8, 12% from E to S, doubled for one who already advanced. One holder per server (§24c); lost by rerolling or 30 real days away. For testing: `/pz monarch take`.
 - **The body:** a den boss killed with its Monarch within 48 blocks leaves a body for 3 minutes, showing the calls left and the chance.
 - **Rouse the Fallen:** each call has a chance: 60, 55, 50, 40, 30, 20% from E to S, up to 15 points either way for the level gap and up to 5 for Intelligence, never under 5 or over 90. **Three refusals and the body is ash.**
-- **Muster the Host:** calls the chosen shade out or back; sneaking picks the next one. One out at a time, two from level 60, three from 90; 15 in the host.
+- **Bosses at once:** one, two from level 60, three from 90.
 - **Shades** wear a dark version of their own skin, keep their own attacks and are smaller, so they fit the tunnels. They never hurt their Monarch's side. A fallen shade rests 3 minutes and is never lost. They catch up when left behind and sink away when the Monarch changes world.
 - **Grades:** Thrall, Vanguard, Champion, Warlord at 0, 20, 60 and 150 kills. C and B bosses start as Vanguard, A and S as Champion. From Champion on they know their second-half moves. Raising the same boss again counts as 25 kills.
-- **Only den bosses for now.** Older gate bosses and biome lords (§24c allows them) come later; mythical beasts never. Passing the authority down and taking it in PvP wait for the Crown story. The grade Sovereign Marshal is kept for the story's ending (§24d).
+- **The rest of the army (owner "continue", built later the same day):** ordinary monsters that die near the Monarch leave a body too, for 1 minute (16 at most lie about). One word calls the nearest boss and **every ordinary body within 9 blocks at once**. Soldiers answer 15 points more readily, have their own room (30 in the host; 3 at once, one more every 15 levels, up to 10), start as Thralls and rest 1 minute after a fall.
+- **Older bosses that answer:** the Orc Warboss, Old Mossback, the Spore Mother, the Riftbound Sentinel and Ruinhorn (tag `shade_bosses`). Room for 20 bosses, one of each. Houzhan, the Mire Hydra and the other lords have staged fights and come later. Mythical beasts, sea life, dragons, rooted plants and story enemies never answer (tag `cannot_be_raised`).
+- **Muster the Host** calls everyone who is marked, or sends everyone back. Sneaking opens **the host screen**: the figure of each shade, grade, health, attack, kills and state, with buttons to call, send back, mark and release.
+- **The dark look** of every monster without a painted skin is made on the client from its living skin (`client/ShadeShroud`).
+- Passing the authority down and taking it in PvP wait for the Crown story. The grade Sovereign Marshal is kept for the story's ending (§24d).
 
 ## 10. Bosses (Souls-like)
 
@@ -1627,7 +1631,7 @@ Each act lines up with a hunter rank band (§9) and the main path (§16), so the
 - **Daily Rite** (owner decision 2026-12-09: **Monarch classes only**, while still low level; our take on the daily training quest): a player who holds a Monarch class gets a daily System quest with three routes to pick from (combat, gathering, travel) until they reach **level 50** (owner approved 2026-12-09; tune by playtest). Finishing it gives stat points and a streak bonus. Skipping it opens a small **Reckoning Ground** around the player at the next dawn, a short survival wave that reuses the sealed-zone code (§9). It is the System hurrying a weak Monarch to grow before rivals find them. Off in creative.
 - **The mentor and the sick NPC:** the player's personal stake (the family motive). A town NPC who looked after the player falls into mana sickness in Act II; the Stillwater Draught from Thornkeep wakes them in Act III, and they become a trainer (§16b). Keeps the "protect someone" theme without copying the family.
 - **Betrayal in gates** (the hunters who abandon the hero): Association bounties sometimes come from a rogue guild that wants a bait hunter. Clues in the dialogue; surviving it opens a **rogue hunter** bounty line and a reputation choice (§22i faction standing).
-- **The raised army** (the shadow army): stays the Monarch path only (§8, §13), so it is rare and earned. Raised enemies get grades of our own: **Thrall, Vanguard, Champion, Warlord, Sovereign Marshal**, shown in the companion roster (§13). **[Built 2026-12-23 for den bosses, first four grades, §9g]**; shown by name and `/pz monarch info` for now. Bosses and biome lords can be raised; mythical beasts cannot (they belong to the continent's seal).
+- **The raised army** (the shadow army): stays the Monarch path only (§8, §13), so it is rare and earned. Raised enemies get grades of our own: **Thrall, Vanguard, Champion, Warlord, Sovereign Marshal**, shown in the companion roster (§13). **[Built 2026-12-23, first four grades, §9g]**; shown on the host screen. Bosses and biome lords can be raised; mythical beasts cannot (they belong to the continent's seal).
 - **One holder per Monarch class** (owner decision 2026-12-09): every Monarch class exists **once per server**, like an authority, not a job. While someone holds it, nobody else can roll or be re-awakened into it (Hidden Dungeon trials and Library cards skip held Monarch classes). It changes hands only when it is:
   - **passed down:** the holder names an heir through a System window; the heir must meet the class's level and trial needs;
   - **lost:** the holder rerolls their job, or stays offline for **30 real days** (owner approved 2026-12-09), and the class goes back to the pool;
@@ -2761,18 +2765,22 @@ Owner: *"we should customize the opening screens up to the creating world screen
 - **Title:** logo top left, buttons in a tilted System pop-up. The scene changes through the gate: sunset with Varghast, night with Glasswing, day with Rainmane, all real mob models. The wolf stays 13 seconds and Glasswing 9, so the others come round soon (owner: *"Wheres the rotation of the mobs not just the wolf"*).
 - **Varghast's entrance** (owner: *"instead of popping out like that it walks out step by step and a loud roar menacingly with effects"*): floating stones rise under each paw as it walks out of the gate, dust and a thud per step, then a roar with pressure rings, speed lines, a red edge and shaking. Loud the first time, quieter when the scene comes round again.
 - **Varghast's look [Built 2026-12-24]:** the owner found the wolf odd from the front, with no eyes to see and straight legs, and picked the most detailed of three previews (*"C always"*). It has eyes in the front of the skull (right moon-white, left scarred and glowing like an ember), slanting brows, a stepped muzzle with lips and a full row of teeth, a shaggy mane and coat, toes with claws, and elbows, knees and hocks that bend at rest. It is the same model as the world boss (§22e).
+- **Monster sounds [Built 2026-12-24]** (owner: *"only the dog has audio and i wish we have quick button on the corner to turn off and on that audio"*): Glasswing's wing beats and glassy cry, Rainmane's thunderous roar, each timed to the model and quieter when a scene comes round again. A speaker button in the top right corner switches all monster sounds, Varghast and the bite included; music and button clicks stay. The choice is saved.
 - **The bite:** the first Singleplayer press per start breaks the window into the gate; Varghast roars and bites the viewer, and the world list opens behind the teeth. Any key or click skips it.
 - **World list:** our own rows with the level and rank of the hunter in each world. **Create world:** game mode, difficulty, world type, seed, rules, experiments and data packs in our window; vanilla still does the work underneath.
 - Vanilla menus (options, mods, multiplayer, pause) get our buttons, fields and backdrop.
-- Client config `menus`: `customMenus`, `panelAnimations`, `titleBite`, `floatingPanels`.
+- Client config `menus`: `customMenus`, `panelAnimations`, `titleBite`, `titleSounds`, `floatingPanels`.
 
 ### 39b. Windows that appear and disappear
 Every System window opens from a line of light, glitches into place and folds back into a line (`PanelTransitions`). A screen joins by drawing with `SystemUi.window` or by calling `PanelTransitions.note` with its frame.
 
-### 39c. Floating windows **[Status is the trial; the other windows wait for the owner's answer]**
+### 39c. Floating windows **[Status 2026-12-23, the other called windows 2026-12-24; waiting for the owner's playtest]**
 Owner: *"stays in a positional part where we can look away from but we can look at to interact if we call the system but if we dont call the system it stays hidden, like in sao"*.
 - Calling the System hangs the window in the air. It moves with you but does not turn with you, so you can look away, walk and fight. It dims while you look elsewhere.
 - The crosshair is the cursor. A click or scroll on the window goes to the window; anywhere else it is a normal attack.
 - The key again: brings the window back in front when it is out of view, sends it away when you look at it.
 - It draws over blocks and only you see it.
-- Planned to stay normal screens: anything with typing, dragging items or the world map.
+- Floating: Status (with Standing and Guild), Skills, Summons, Story, Hunter's Notes, Rankings, Guild Directory. Opening one from another puts it in the same place.
+- ESC sends the window away when you look at it; otherwise ESC pauses as usual. Holding the button and turning your head drags, for example a skill into a preset slot; click, look, click works too.
+- Still normal screens: the world map (drag, zoom, whole screen), NPC talk, trade, tickets, vending, elevators, the Association desk, waypoints, founding a guild, duel requests, the hidden trial, the guide book, and everything with an inventory. They need typing, moving items or an answer.
+- The Story key (L) is also vanilla's advancements key, so ours wins while they share it. Advancements stay in the pause menu.

@@ -10,6 +10,7 @@ public final class ClientConfig {
     public static final ForgeConfigSpec.BooleanValue CUSTOM_MENUS;
     public static final ForgeConfigSpec.BooleanValue PANEL_ANIMATIONS;
     public static final ForgeConfigSpec.BooleanValue TITLE_BITE;
+    public static final ForgeConfigSpec.BooleanValue TITLE_SOUNDS;
     public static final ForgeConfigSpec.BooleanValue FLOATING_PANELS;
     public static final ForgeConfigSpec.BooleanValue SCREEN_SHAKE;
     public static final ForgeConfigSpec.BooleanValue HIT_FLASH;
@@ -93,7 +94,9 @@ public final class ClientConfig {
                 .define("panelAnimations", true);
         TITLE_BITE = b.comment("Varghast bites the screen the first time you press Singleplayer after starting the game.")
                 .define("titleBite", true);
-        FLOATING_PANELS = b.comment("The Status window hangs in the air: it moves with you but does not turn with you, and the crosshair clicks it.",
+        TITLE_SOUNDS = b.comment("Sounds of the monsters on the title screen. The button in the title's top right corner switches this.")
+                .define("titleSounds", true);
+        FLOATING_PANELS = b.comment("System windows (Status, Skills, Companions, Story, Hunter's Notes, Rankings, Guild Directory) hang in the air: each moves with you but does not turn with you, and the crosshair clicks it.",
                         "Off: it opens as a normal screen.")
                 .define("floatingPanels", true);
         b.pop();
