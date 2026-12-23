@@ -64,7 +64,8 @@ public final class ModNetwork {
     // 65: worn gauntlets mix into weapon combos (MoveSet gauntlet_chain, §26a).
     // 66: Double daggers and weapon mastery (SyncWeaponMasteryPacket, MoveDef hand, MoveSet mastery_moves, §26a).
     // 68: The Umbral Monarch's army (ShadeLookPacket, SyncHostPacket, HostActionPacket, §9g).
-    private static final int PROTOCOL_VERSION = 68;
+    // 69: Weapon arts (MoveSet art, MoveDef hit_ticks, §26a).
+    private static final int PROTOCOL_VERSION = 69;
 
     public static final SimpleChannel CHANNEL = ChannelBuilder
             .named(ProjectZero.id("main"))

@@ -387,7 +387,17 @@ public final class PlayerAnimEvents {
         ClientSkillVisuals.Visual v = ClientSkillVisuals.find(player.getId(), ClientSkillVisuals.Kind.ANIM);
         PlayerAnim anim = v == null ? null : PlayerAnim.byId(v.rgb);
         float[] q;
-        if (anim != null && anim.isBoxing()) {
+        if (anim == PlayerAnim.ART_BOX) {
+            // Right, left, right, left, and a rising right: each fist drives in as its key comes up and leaves with it.
+            PoseTiming.Frame hand = PoseTiming.frame(v, pt);
+            PlayerPoses.Key[] keys = PlayerPoses.keys(anim);
+            q = lerp6(FIST_REST, main ? LEAD_GUARD : REAR_GUARD, Math.max(g, hand.arms));
+            for (int n = main ? 1 : 2; n <= 5; n += 2) {
+                float at = hand.poseTime, k = at < keys[n].t() ? (at - keys[n - 1].t()) / (keys[n].t() - keys[n - 1].t())
+                        : 1F - (at - keys[n].t()) / (keys[n + 1].t() - keys[n].t());
+                if (k > 0F) q = lerp6(q, FIST_HIT[n == 5 ? 3 : main ? 0 : 1], smooth(k) * hand.arms);
+            }
+        } else if (anim != null && anim.isBoxing()) {
             PoseTiming.Frame hand = PoseTiming.frame(v, pt);
             int punch = switch (anim) { case BOX_CROSS -> 1; case BOX_HOOK, BOX_BACKFIST -> 2; case BOX_UPPERCUT -> 3; default -> 0; };
             float[] guard = lerp6(FIST_REST, main ? LEAD_GUARD : REAR_GUARD, Math.max(g, hand.arms));

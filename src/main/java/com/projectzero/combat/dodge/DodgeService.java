@@ -1,5 +1,9 @@
 package com.projectzero.combat.dodge;
 
+import com.projectzero.combat.WeaponClass;
+import com.projectzero.combat.WeaponClassRules;
+import com.projectzero.combat.mastery.WeaponMasteryRank;
+import com.projectzero.combat.mastery.WeaponMasteryService;
 import com.projectzero.anim.PlayerAnim;
 import com.projectzero.client.ClientSkillVisuals;
 import com.projectzero.combat.ParryService;
@@ -40,6 +44,8 @@ public final class DodgeService {
         double dirX;
         double dirZ;
         double speed;
+        /** This dodge already let a blow through. */
+        boolean slipped;
     }
 
     private static final Map<UUID, DodgeState> STATES = new ConcurrentHashMap<>();
@@ -131,6 +137,7 @@ public final class DodgeService {
         s.recoveryUntil = now + spec.durationTicks() + spec.extraRecoveryTicks();
         s.wasBackstep = backstep;
         s.afterRollConsumed = backstep;
+        s.slipped = false;
 
         applyRollVelocity(player, s, 1.0);
 
@@ -179,6 +186,23 @@ public final class DodgeService {
         DamageSource source = event.getSource();
         if (bypassesRollIframes(source)) return;
         event.setCanceled(true);
+        DodgeState s = STATES.get(player.getUUID());
+        if (s != null && !s.slipped && source.getEntity() != null && source.getEntity() != player) {
+            s.slipped = true;
+            slip(player, s);
+        }
+    }
+
+    /** A blow went through where an Adept was a moment ago (§26a "mastery"): the dodge costs nothing and feeds the art. */
+    private static void slip(ServerPlayer player, DodgeState s) {
+        WeaponClass wc = WeaponClassRules.forPlayer(player);
+        if (wc == null || !WeaponMasteryService.hasMastery(wc)
+                || WeaponMasteryService.rank(player, wc) == WeaponMasteryRank.NOVICE) return;
+        StaminaService.refund(player, s.wasBackstep ? StaminaRules.BACKSTEP_COST : StaminaRules.ROLL_COST);
+        WeaponMasteryService.feedArt(player, wc, WeaponMasteryService.SLIP_ART);
+        ServerLevel level = player.serverLevel();
+        level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 0.8F, 1.7F);
+        level.sendParticles(ParticleTypes.END_ROD, player.getX(), player.getY() + 0.9, player.getZ(), 10, 0.3, 0.4, 0.3, 0.06);
     }
 
     public static boolean bypassesRollIframes(DamageSource source) {
