@@ -60,7 +60,7 @@ public class ScaldingGateStructure extends Structure {
     }
 
     private static int height(GenerationContext ctx, BlockPos p) {
-        return ctx.chunkGenerator().getFirstOccupiedHeight(p.getX(), p.getZ(), Heightmap.Types.WORLD_SURFACE_WG,
+        return GroundHeights.top(ctx.chunkGenerator(), p.getX(), p.getZ(), Heightmap.Types.WORLD_SURFACE_WG,
                 ctx.heightAccessor(), ctx.randomState());
     }
 

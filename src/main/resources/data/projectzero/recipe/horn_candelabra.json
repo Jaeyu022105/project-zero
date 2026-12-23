@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "CCC",
+    "HHH",
+    " G "
+  ],
+  "key": {
+    "C": {
+      "item": "minecraft:candle"
+    },
+    "H": {
+      "item": "projectzero:cinder_horn"
+    },
+    "G": {
+      "item": "minecraft:gold_ingot"
+    }
+  },
+  "result": {
+    "id": "projectzero:horn_candelabra",
+    "count": 2
+  }
+}

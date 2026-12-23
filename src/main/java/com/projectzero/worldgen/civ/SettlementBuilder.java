@@ -45,11 +45,18 @@ public final class SettlementBuilder {
     /** Plans and builds a complete settlement live on {@code level} (used for spawn town &amp; {@code /pz town build}). */
     public static BuildTiming buildLive(ServerLevel level, BlockPos anchor, int tierNumber,
                                         String townName, boolean isSpawnTown, long seed) {
+        return com.projectzero.worldgen.QuietBuild.run(() -> build(level, anchor, tierNumber, townName, isSpawnTown, seed));
+    }
+
+    private static BuildTiming build(ServerLevel level, BlockPos anchor, int tierNumber,
+                                     String townName, boolean isSpawnTown, long seed) {
         long startNs = System.nanoTime();
         CivilizationTier tier = CivilizationTierRegistry.tier(com.projectzero.worldgen.continent.Continent.orFirst(level), tierNumber);
         SettlementPlanner.TerrainSampler sampler = SettlementPlanner.fromGenerator(
                 level.getChunkSource().getGenerator(), level, level.getChunkSource().randomState());
         SettlementPlan plan = SettlementPlanner.plan(sampler, anchor.getX(), anchor.getZ(), seed, tier);
+
+        loadSite(level, plan);
 
         // 0. The land here already has its trees: clear natural trees and foliage from the town footprint
         //    (nothing of the town stands yet, so whole trees go wherever they stand, our own elder trees included)
@@ -95,6 +102,31 @@ public final class SettlementBuilder {
                 tier.tier(), townName, plan.squareCenter.toShortString(),
                 totalMs, plan.planTimeMs, plan.lots.size());
         return new BuildTiming(record, plan, totalMs);
+    }
+
+    private static final net.minecraft.server.level.TicketType<net.minecraft.world.level.ChunkPos> SITE_TICKET =
+            net.minecraft.server.level.TicketType.create("pz_town_site",
+                    java.util.Comparator.comparingLong(net.minecraft.world.level.ChunkPos::toLong), 200);
+
+    /**
+     * Asks for every chunk of the site at once and waits for them. Reading blocks chunk by chunk made each one
+     * generate alone while the other cores sat idle, most of the first town's building time (2026-12-23).
+     */
+    private static void loadSite(ServerLevel level, SettlementPlan plan) {
+        long t0 = System.nanoTime();
+        var full = plan.fullBounds();
+        int x0 = full.minX() >> 4, x1 = full.maxX() >> 4, z0 = full.minZ() >> 4, z1 = full.maxZ() >> 4;
+        for (int cz = z0; cz <= z1; cz++) {
+            for (int cx = x0; cx <= x1; cx++) {
+                var c = new net.minecraft.world.level.ChunkPos(cx, cz);
+                level.getChunkSource().addRegionTicket(SITE_TICKET, c, 0, c);
+            }
+        }
+        for (int cz = z0; cz <= z1; cz++) {
+            for (int cx = x0; cx <= x1; cx++) level.getChunk(cx, cz);
+        }
+        ProjectZero.LOGGER.info("Town site of {} chunks ready in {} ms", (x1 - x0 + 1) * (z1 - z0 + 1),
+                (System.nanoTime() - t0) / 1_000_000L);
     }
 
     /** How far above the ground feature rock is looked for (tsingy needles reach about 35 blocks). */

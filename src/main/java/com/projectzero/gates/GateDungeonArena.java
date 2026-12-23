@@ -91,6 +91,20 @@ public final class GateDungeonArena {
         }
     }
 
+    /**
+     * Slots built as a climb ({@link Den#climbs}). Everything that asks for a layout knows only slot and size, so the saved
+     * records note it here when they are loaded or a dungeon is built.
+     */
+    private static final java.util.Set<Integer> CLIMBS = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    static void noteClimb(int slot, int world) {
+        Den den = Den.byWorld(world);
+        if (den != null && den.climbs()) CLIMBS.add(slot);
+        else CLIMBS.remove(slot);
+    }
+
+    static void forgetClimbs() { CLIMBS.clear(); }
+
     public static BlockPos origin(int slot) {
         return new BlockPos(slot * GateRules.DUNGEON_SLOT_STRIDE, GateRules.DUNGEON_FLOOR_Y, 0);
     }
@@ -106,6 +120,8 @@ public final class GateDungeonArena {
      */
     static Layout layout(int slot, GateSize size, boolean sea) {
         RandomSource random = RandomSource.create(slot * 7919L + size.ordinal() * 31L + 17L);
+        boolean climb = !sea && CLIMBS.contains(slot);
+        int gap = climb ? DenRules.STOREY_GAP : 0;
         BlockPos o = origin(slot);
         int chain = switch (size) { case SMALL -> 4; case MEDIUM -> 6; case LARGE -> 8; };
         int sides = switch (size) { case SMALL -> 1; case MEDIUM -> 2; case LARGE -> 4; };
@@ -129,10 +145,10 @@ public final class GateDungeonArena {
                 // Stay inside this slot's lane (slots are 512 apart on X).
                 if (prev.x - o.getX() > 110) h = -Math.abs(h);
                 else if (prev.x - o.getX() < -110) h = Math.abs(h);
-                double dist = prev.reach() + r + 10 + random.nextInt(10);
+                double dist = prev.reach() + r + 10 + gap + random.nextInt(10);
                 int nx = (int) Math.round(prev.x + Math.sin(h) * dist);
                 int nz = (int) Math.round(prev.z + Math.cos(h) * dist);
-                int floor = sea ? o.getY() - 6 - random.nextInt(8)
+                int floor = climb ? prev.floor + DenRules.STOREY_RISE : sea ? o.getY() - 6 - random.nextInt(8)
                         : Math.max(o.getY() - 8, Math.min(o.getY() + 10, prev.floor + random.nextInt(9) - 4));
                 int dome = sea ? (o.getY() - floor) + 5 + random.nextInt(6) : 9 + random.nextInt(8);
                 Cave c = new Cave(Kind.CHAMBER, nx, floor, nz, r + random.nextInt(3) - 1, r + random.nextInt(3) - 1, dome);
@@ -151,13 +167,13 @@ public final class GateDungeonArena {
         Cave boss = null;
         for (int attempt = 0; attempt < 20 && boss == null; attempt++) {
             double h = (random.nextDouble() - 0.5) * 0.6;
-            double dist = prev.reach() + bossR + 12 + attempt * 2;
-            Cave c = new Cave(Kind.BOSS, (int) Math.round(prev.x + Math.sin(h) * dist), sea ? o.getY() - 10 : prev.floor,
+            double dist = prev.reach() + bossR + 12 + gap + attempt * 2;
+            Cave c = new Cave(Kind.BOSS, (int) Math.round(prev.x + Math.sin(h) * dist), sea ? o.getY() - 10 : climb ? prev.floor + DenRules.STOREY_RISE : prev.floor,
                     (int) Math.round(prev.z + Math.cos(h) * dist), bossR, bossR, sea ? bossH + 1 : bossH);
             if (fits(caves, c, 6)) boss = c;
         }
         if (boss == null) {
-            boss = new Cave(Kind.BOSS, prev.x, prev.floor, (int) (prev.z + prev.reach() + bossR + 18), bossR, bossR, bossH);
+            boss = new Cave(Kind.BOSS, prev.x, climb ? prev.floor + DenRules.STOREY_RISE : prev.floor, (int) (prev.z + prev.reach() + bossR + 18 + gap), bossR, bossR, bossH);
         }
         caves.add(boss);
         tunnels.add(tunnel(prev, boss, random));
@@ -177,7 +193,7 @@ public final class GateDungeonArena {
                 // Reserve the +Z corridor behind the boss cavern for physical Hidden Sections (§9).
                 boolean cutsHiddenZone = (c.z + c.rz) >= (boss.z + boss.rz - 6)
                         && Math.abs(c.x - boss.x) <= (com.projectzero.gates.hidden.HiddenDungeonRules.TRIAL_HALF_WIDTH + c.rx + 10);
-                if (!cutsHiddenZone && fits(caves, c, 6)) {
+                if (!cutsHiddenZone && fits(caves, c, 6) && !(climb && besideStair(tunnels, host, c))) {
                     caves.add(c);
                     tunnels.add(tunnel(host, c, random));
                     break;
@@ -193,6 +209,23 @@ public final class GateDungeonArena {
             if (d < o.reach() + c.reach() + gap) return false;
         }
         return true;
+    }
+
+    /** A side room whose way in would run along a stair could be a way round the bars. */
+    private static boolean besideStair(List<Tunnel> tunnels, Cave host, Cave side) {
+        double sx = side.x - host.x, sz = side.z - host.z, sl = Math.hypot(sx, sz);
+        for (Tunnel t : tunnels) {
+            if (t.a != host && t.b != host) continue;
+            double dx = t.bendX - host.x, dz = t.bendZ - host.z;
+            if ((dx * sx + dz * sz) / (sl * Math.max(1, Math.hypot(dx, dz))) > 0.6) return true;
+        }
+        return false;
+    }
+
+    /** How far a built room reaches in the direction (dx, dz), see {@link #carveRoom}. */
+    private static double rim(Cave c, double dx, double dz) {
+        double len = Math.max(1.0E-4, Math.hypot(dx, dz)), nx = dx / len / c.rx, nz = dz / len / c.rz;
+        return 1 / (c.kind == Kind.BOSS ? Math.hypot(nx, nz) : Math.pow(nx * nx * nx * nx + nz * nz * nz * nz, 0.25));
     }
 
     private static Tunnel tunnel(Cave a, Cave b, RandomSource random) {
@@ -271,6 +304,10 @@ public final class GateDungeonArena {
         int halfWidth = entrance.w + 3;
         int minY = floorY - 1;
         int maxY = floorY + entrance.hgt + 3;
+        if (!sea && CLIMBS.contains(slot)) {          // the top of a stair, which may still be a few steps short of the hall
+            minY = boss.floor - 5;
+            maxY = boss.floor + entrance.hgt + 3;
+        }
 
         java.util.LinkedHashSet<BlockPos> out = new java.util.LinkedHashSet<>();
         for (int along = -1; along <= 1; along++) {
@@ -424,6 +461,12 @@ public final class GateDungeonArena {
                     s(DenBlocks.HOAR_BARK.get(), DenBlocks.RIME_STONE.get(), Blocks.PACKED_ICE),
                     b(DenBlocks.AURORA_ICE.get()), b(DenBlocks.AURORA_ICE.get()), b(DenBlocks.ICICLE_FRINGE.get()),
                     s(DenBlocks.FROST_FERN.get(), Blocks.AIR), null, 0.4);
+            case 22 -> new World("Pyrehold",
+                    s(DenBlocks.PYRE_BRICK.get()), s(Blocks.POLISHED_BLACKSTONE, Blocks.POLISHED_BLACKSTONE, Blocks.POLISHED_BLACKSTONE_BRICKS),
+                    b(Blocks.POLISHED_BLACKSTONE_BRICKS), b(Blocks.BLACKSTONE), b(ModBlocks.BOUND_BLACKSTONE.get()),
+                    s(DenBlocks.PYRE_BRICK.get(), DenBlocks.PYRE_TILE.get(), Blocks.POLISHED_BLACKSTONE),
+                    b(DenBlocks.BRAND_LAMP.get()), b(DenBlocks.BRAND_LAMP.get()), null,
+                    s(Blocks.AIR), null, 0.4);
             case 21 -> new World("Vacant Throne",
                     s(DenBlocks.VIGIL_STONE.get()), s(Blocks.POLISHED_BLACKSTONE, Blocks.POLISHED_BLACKSTONE, Blocks.DEEPSLATE_TILES),
                     b(DenBlocks.VIGIL_STONE.get()), b(Blocks.DEEPSLATE), b(ModBlocks.BOUND_DEEPSLATE.get()),
@@ -722,11 +765,13 @@ public final class GateDungeonArena {
         double len = Math.hypot(bx - ax, bz - az);
         int steps = (int) Math.ceil(len);
         Cave other = firstLeg ? t.b : t.a;
+        boolean stair = built && Math.abs(c.floor - other.floor) == DenRules.STOREY_RISE;
         for (int i = 0; i <= steps; i++) {
             double f = steps == 0 ? 0 : i / (double) steps;
             double px = ax + (bx - ax) * f, pz = az + (bz - az) * f;
             // Floor ramps from this cave's floor to the midpoint between both floors.
             double floor = c.floor + (((c.floor + other.floor) / 2.0) - c.floor) * f;
+            if (stair) floor = stairFloor(t, firstLeg ? i : Math.hypot(t.bendX - t.a.x, t.bendZ - t.a.z) + len - i);
             double w = built ? t.w : t.w * (1 + 0.25 * noise.getValue(px * 0.1, 11.0, pz * 0.1));
             int ri = (int) Math.ceil(w);
             for (int x = (int) Math.floor(px) - ri; x <= (int) Math.ceil(px) + ri; x++) {
@@ -741,6 +786,62 @@ public final class GateDungeonArena {
         }
     }
 
+    /**
+     * The floor {@code along} blocks into a stair, counted from the middle of the room below. It is level to the rim, then
+     * rises evenly; the round brush drags the lower steps forward by its own radius, so it is done that much before the top.
+     */
+    private static double stairFloor(Tunnel t, double along) {
+        double adx = t.bendX - t.a.x, adz = t.bendZ - t.a.z, bdx = t.bendX - t.b.x, bdz = t.bendZ - t.b.z;
+        double from = rim(t.a, adx, adz), to = Math.hypot(adx, adz) + Math.hypot(bdx, bdz) - rim(t.b, bdx, bdz) - t.w - 1;
+        return t.a.floor + (t.b.floor - t.a.floor) * Math.max(0, Math.min(1, (along - from) / Math.max(1, to - from)));
+    }
+
+    /** Lets down the bars at the foot of every stair but the first. Returns a block of each, by the room it is kept from. */
+    private static java.util.Map<Cave, BlockPos> lowerBars(ServerLevel level, Grid g, Layout layout) {
+        java.util.Map<Cave, BlockPos> doors = new java.util.LinkedHashMap<>();
+        BlockState bars = DenBlocks.TOLL_BARS.get().defaultBlockState().setValue(com.projectzero.den.block.TollBarsBlock.LOCKED, true);
+        for (Tunnel t : layout.tunnels) {
+            if (t.a.kind != Kind.CHAMBER || t.b.floor - t.a.floor != DenRules.STOREY_RISE) continue;
+            double dx = t.bendX - t.a.x, dz = t.bendZ - t.a.z, len = Math.max(1, Math.hypot(dx, dz));
+            dx /= len; dz /= len;
+            double at = rim(t.a, dx, dz) + 1;
+            // Far enough out that no end of the line is back inside the room.
+            for (boolean inside = true; inside; ) {
+                inside = false;
+                for (int side = -t.w - 1; side <= t.w + 1; side++) {
+                    double x = dx * at - dz * side, z = dz * at + dx * side;
+                    inside |= Math.hypot(x, z) < rim(t.a, x, z) + 0.8;
+                }
+                if (inside) at += 0.5;
+            }
+            for (double side = -t.w - 1; side <= t.w + 1; side += 0.25) {
+                int x = (int) Math.round(t.a.x + dx * at - dz * side), z = (int) Math.round(t.a.z + dz * at + dx * side);
+                for (int y = t.a.floor; y <= t.a.floor + t.hgt + DenRules.STOREY_RISE; y++) {
+                    if (!g.air(x, y, z)) continue;
+                    BlockPos p = new BlockPos(x, y, z);
+                    level.setBlock(p, bars, FLAGS);
+                    g.set(x, y, z, (byte) 0);
+                    doors.putIfAbsent(t.a, p);
+                }
+            }
+        }
+        return doors;
+    }
+
+    /** One Tollkeeper to a set of bars, standing between them and the middle of its room. */
+    private static void postKeepers(ServerLevel level, int slot, Grid g, java.util.Map<Cave, BlockPos> doors, GateRank rank, RandomSource random, int surges) {
+        doors.forEach((c, door) -> {
+            double dx = door.getX() - c.x, dz = door.getZ() - c.z, len = Math.max(1, Math.hypot(dx, dz)), r = Math.min(c.rx, c.rz) * 0.55;
+            int x = c.x + (int) Math.round(dx / len * r), z = c.z + (int) Math.round(dz / len * r), y = floorAt(g, x, z, c.floor + 1);
+            Mob mob = createGateMonsterOfType(level, slot, rank, surges, DenEntities.TOLLKEEPER.get(),
+                    new Vec3(x + 0.5, y == Integer.MIN_VALUE ? c.floor + 1 : y, z + 0.5), random);
+            if (!(mob instanceof com.projectzero.den.mob.TollkeeperEntity keeper)) return;
+            keeper.keep(door);
+            keeper.setYRot((float) Math.toDegrees(Math.atan2(dx, -dz)));
+            level.addFreshEntity(keeper);
+        });
+    }
+
     // ---------------------------------------------------------------- build
 
     public static void buildAndPopulate(ServerLevel level, int slot, GateRank rank, GateSize size) {
@@ -753,20 +854,22 @@ public final class GateDungeonArena {
 
     public static void buildAndPopulate(ServerLevel level, int slot, GateRank rank, GateSize size, boolean sea, int surges) {
         long started = System.nanoTime();
+        int worldIndex = worldIndexFor(slot, rank, sea);
+        DungeonSavedData.get(level).setWorld(slot, worldIndex);      // before the layout: a climb is laid out differently
         Layout layout = layout(slot, size, sea);
         RandomSource random = RandomSource.create(slot * 104729L + rank.ordinal());
-        int worldIndex = worldIndexFor(slot, rank, sea);
         World world = world(worldIndex);
         Den den = Den.byWorld(worldIndex);
-        DungeonSavedData.get(level).setWorld(slot, worldIndex);
         SimplexNoise noise = new SimplexNoise(RandomSource.create(slot * 13L + 5L));
         int water = sea ? waterLevel(slot) : Integer.MIN_VALUE;
 
         Grid g = carve(layout, noise, den != null && den.builtRooms());
         int placed = placeShell(level, g, world, noise, random);
         if (sea) placed += flood(level, g, water);
+        java.util.Map<Cave, BlockPos> doors = den != null && den.climbs() ? lowerBars(level, g, layout) : java.util.Map.of();
         decorate(level, g, layout, world, den, rank, random, water, surges);
         populate(level, slot, layout, g, rank, size, random, sea, surges);
+        postKeepers(level, slot, g, doors, rank, random, surges);
         com.projectzero.instance.InstanceProtectionService.registerDungeonBounds(
                 level, slot,
                 new net.minecraft.world.level.levelgen.structure.BoundingBox(

@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "BBB",
+    "BHB",
+    "BBB"
+  ],
+  "key": {
+    "B": {
+      "item": "minecraft:nether_bricks"
+    },
+    "H": {
+      "item": "projectzero:cinder_horn"
+    }
+  },
+  "result": {
+    "id": "projectzero:pyre_brick",
+    "count": 8
+  }
+}

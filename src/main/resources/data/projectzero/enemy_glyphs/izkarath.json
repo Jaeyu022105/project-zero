@@ -1,0 +1,74 @@
+{
+  "style": "pyre",
+  "core": "FFF2C8",
+  "edge": "FF6A1E",
+  "attacks": {
+    "haul_in": [
+      {
+        "at": "weapon",
+        "radius": 1.0,
+        "part": "hand_l",
+        "along": 1.0
+      }
+    ],
+    "brand_the_floor": [
+      {
+        "at": "feet",
+        "radius": 5.2,
+        "wall": true,
+        "hold": 30
+      },
+      {
+        "at": "weapon",
+        "radius": 1.1,
+        "part": "hand_r",
+        "along": 1.0
+      }
+    ],
+    "call_the_bailiffs": [
+      {
+        "at": "feet",
+        "radius": 3.6
+      },
+      {
+        "at": "back",
+        "radius": 2.8
+      }
+    ],
+    "white_judgement": [
+      {
+        "at": "overhead",
+        "radius": 3.2,
+        "height": 1.6,
+        "count": 2,
+        "dist": 0.9,
+        "hold": 30
+      },
+      {
+        "at": "above_target",
+        "radius": 2.4,
+        "height": 7.0
+      }
+    ],
+    "all_debts_due": [
+      {
+        "at": "feet",
+        "radius": 8.0,
+        "wall": true,
+        "hold": 40
+      },
+      {
+        "at": "back",
+        "radius": 3.6,
+        "hold": 40
+      },
+      {
+        "at": "overhead",
+        "radius": 3.0,
+        "height": 1.8,
+        "delay": 8,
+        "hold": 30
+      }
+    ]
+  }
+}

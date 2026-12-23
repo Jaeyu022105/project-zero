@@ -234,6 +234,26 @@ public final class DenBlocks {
     public static final RegistryObject<Block> OATH_SWORD = block("oath_sword", () -> new OathSwordBlock(
             of(MapColor.METAL, 2.5F, SoundType.NETHERITE_BLOCK).requiresCorrectToolForDrops().noOcclusion().lightLevel(s -> s.getValue(OathSwordBlock.LIT) ? 11 : 0)));
 
+    // ---------------------------------------------------------------- the Pyrehold (§9h, tools/textures/den_blocks_5.py)
+    public static final RegistryObject<Block> PYRE_BRICK = block("pyre_brick", () -> new Block(
+            of(MapColor.TERRACOTTA_BROWN, 2.0F, SoundType.NETHER_BRICKS).requiresCorrectToolForDrops().lightLevel(s -> 3)));
+    public static final RegistryObject<Block> PYRE_TILE = block("pyre_tile", () -> new Block(
+            of(MapColor.TERRACOTTA_BLACK, 1.8F, SoundType.DEEPSLATE_TILES).requiresCorrectToolForDrops()));
+    public static final RegistryObject<Block> BRAND_LAMP = block("brand_lamp", () -> new Block(
+            of(MapColor.COLOR_ORANGE, 1.0F, SoundType.LANTERN).requiresCorrectToolForDrops().lightLevel(s -> 15)));
+    public static final RegistryObject<Block> EMBER_PANE = block("ember_pane", () -> new Block(
+            of(MapColor.COLOR_ORANGE, 0.6F, SoundType.GLASS).requiresCorrectToolForDrops().lightLevel(s -> 11)));
+    public static final RegistryObject<Block> TOLL_BARS = block("toll_bars", () -> new TollBarsBlock(
+            of(MapColor.METAL, 12.0F, SoundType.CHAIN).requiresCorrectToolForDrops().noOcclusion().explosionResistance(1200F)));
+    public static final RegistryObject<Block> PYRE_BANNER = block("pyre_banner", () -> new FacingBlock(
+            of(MapColor.COLOR_BLACK, 0.4F, SoundType.WOOL).noCollission().noOcclusion().pushReaction(PushReaction.DESTROY), Block.box(0, 0, 6, 16, 16, 10), true));
+    public static final RegistryObject<Block> DEBTOR_CAGE = block("debtor_cage", () -> new ShapedBlock(
+            of(MapColor.METAL, 1.5F, SoundType.CHAIN).requiresCorrectToolForDrops().noOcclusion(), Block.box(2, 0, 2, 14, 16, 14)));
+    public static final RegistryObject<Block> HORN_CANDELABRA = block("horn_candelabra", () -> new FacingBlock(
+            of(MapColor.GOLD, 1.2F, SoundType.BONE_BLOCK).requiresCorrectToolForDrops().noOcclusion().lightLevel(s -> 14), Block.box(3, 0, 3, 13, 16, 13), true));
+    public static final RegistryObject<Block> PYRE_THRONE = block("pyre_throne", () -> new FacingBlock(
+            of(MapColor.TERRACOTTA_BLACK, 2.5F, SoundType.NETHERITE_BLOCK).requiresCorrectToolForDrops().noOcclusion().lightLevel(s -> 7), Block.box(0, 0, 0, 16, 11, 16), true));
+
     // ---------------------------------------------------------------- what the monsters leave
     public static final RegistryObject<Item> AMBERJAW_PLATE = part("amberjaw_plate");
     public static final RegistryObject<Item> ACID_GLAND = part("acid_gland");
@@ -265,6 +285,9 @@ public final class DenBlocks {
     public static final RegistryObject<Item> HOAR_CROWN = part("hoar_crown");
     public static final RegistryObject<Item> HOLLOW_SIGNET = part("hollow_signet");
     public static final RegistryObject<Item> CRIMSON_CREST = part("crimson_crest");
+    public static final RegistryObject<Item> CINDER_HORN = part("cinder_horn");
+    public static final RegistryObject<Item> TOLL_KEY = part("toll_key");
+    public static final RegistryObject<Item> PYRE_CROWN = part("pyre_crown");
 
     static {
         egg("amberjaw_worker", DenEntities.AMBERJAW_WORKER, 0x6E3A24, 0xF0A030);
@@ -310,6 +333,11 @@ public final class DenBlocks {
         egg("oath_hollow", DenEntities.OATH_HOLLOW, 0x5A5A6A, 0xD8D8E4);
         egg("pennant_hollow", DenEntities.PENNANT_HOLLOW, 0x6A6472, 0x8C2830);
         egg("caldrith", DenEntities.CALDRITH, 0x24202A, 0xB02A34);
+        egg("cindling", DenEntities.CINDLING, 0x8E3A32, 0xFFAA3C);
+        egg("pyre_bailiff", DenEntities.PYRE_BAILIFF, 0x5C4C5C, 0xBA8A3A);
+        egg("pyre_cantor", DenEntities.PYRE_CANTOR, 0x2C2430, 0xE2D6C0);
+        egg("tollkeeper", DenEntities.TOLLKEEPER, 0x8E3A32, 0x3E3A42);
+        egg("izkarath", DenEntities.IZKARATH, 0x3A3040, 0xFF922A);
     }
 
     public static final RegistryObject<CreativeModeTab> TAB = TABS.register("den", () -> CreativeModeTab.builder()

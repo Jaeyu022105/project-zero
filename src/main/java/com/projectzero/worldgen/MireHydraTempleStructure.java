@@ -26,8 +26,7 @@ public class MireHydraTempleStructure extends Structure {
         ChunkPos cp = ctx.chunkPos();
         int x = cp.getMiddleBlockX();
         int z = cp.getMiddleBlockZ();
-        int surfaceY = ctx.chunkGenerator().getFirstOccupiedHeight(
-                x, z, Heightmap.Types.WORLD_SURFACE_WG, ctx.heightAccessor(), ctx.randomState());
+        int surfaceY = GroundHeights.top(ctx.chunkGenerator(), x, z, Heightmap.Types.WORLD_SURFACE_WG, ctx.heightAccessor(), ctx.randomState());
         int sea = ctx.chunkGenerator().getSeaLevel();
         int floorY = Math.max(sea - 1, Math.min(surfaceY, sea + 6));
         BlockPos origin = new BlockPos(x, floorY, z);

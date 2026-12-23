@@ -55,7 +55,7 @@ public class GlassHollowStructure extends Structure {
     }
 
     private static int height(GenerationContext ctx, BlockPos middle, double angle, double r) {
-        return ctx.chunkGenerator().getFirstOccupiedHeight(Mth.floor(middle.getX() + Math.cos(angle) * r), Mth.floor(middle.getZ() + Math.sin(angle) * r),
+        return GroundHeights.top(ctx.chunkGenerator(), Mth.floor(middle.getX() + Math.cos(angle) * r), Mth.floor(middle.getZ() + Math.sin(angle) * r),
                 Heightmap.Types.WORLD_SURFACE_WG, ctx.heightAccessor(), ctx.randomState());
     }
 
