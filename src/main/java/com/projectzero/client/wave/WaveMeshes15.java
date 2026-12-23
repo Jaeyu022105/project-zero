@@ -3120,6 +3120,11 @@ final class WaveMeshes15 {
         p_d416.addOrReplaceChild("d417", CubeListBuilder.create()
                         .texOffs(498, 105).mirror(false).addBox(0F, -0.3F, -1.1F, 0.9F, 0.5F, 2.2F),
                 PartPose.offsetAndRotation(2.4F, 0F, 0F, 0F, 0F, -0.5F));
+        haesol_2(p_body, p_court2, p_shell, root);
+        return LayerDefinition.create(mesh, 512, 256);
+    }
+
+    private static void haesol_2(PartDefinition p_body, PartDefinition p_court2, PartDefinition p_shell, PartDefinition root) {
         PartDefinition p_d418 = p_court2.addOrReplaceChild("d418", CubeListBuilder.create()
                         .texOffs(0, 110).mirror().addBox(-2.6F, -0.4F, -1.3F, 2.6F, 0.8F, 2.6F),
                 PartPose.offsetAndRotation(0F, -13.8F, 0F, 0F, 0F, -0.1F));
@@ -3820,6 +3825,5 @@ final class WaveMeshes15 {
         p_d551.addOrReplaceChild("d552", CubeListBuilder.create()
                         .texOffs(381, 110).mirror(false).addBox(-1.2F, -0.9F, -1.4F, 2.4F, 1.4F, 1.8F),
                 PartPose.offsetAndRotation(0F, -1.2F, -3.8F, -0.6F, 0F, 0F));
-        return LayerDefinition.create(mesh, 512, 256);
     }
 }

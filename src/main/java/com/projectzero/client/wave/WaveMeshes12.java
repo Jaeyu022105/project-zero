@@ -2926,6 +2926,11 @@ final class WaveMeshes12 {
                         .texOffs(212, 84).mirror(false).addBox(-0.805F, 7.795F, -1.15F, 1.61F, 1.61F, 2.3F)
                         .texOffs(130, 162).mirror(false).addBox(-1.35F, 8.4F, -0.25F, 2.7F, 0.5F, 0.5F),
                 PartPose.offsetAndRotation(-3.6F, -8.6F, -0.8F, -1.05F, 0F, 0.95F));
+        corvelle_2(p_arm2_r);
+        return LayerDefinition.create(mesh, 256, 256);
+    }
+
+    private static void corvelle_2(PartDefinition p_arm2_r) {
         PartDefinition p_d534 = p_arm2_r.addOrReplaceChild("d534", CubeListBuilder.create(),
                 PartPose.offsetAndRotation(0F, 0.4F, -1.3F, 0F, 0F, 0F));
         p_d534.addOrReplaceChild("d535", CubeListBuilder.create()
@@ -3071,7 +3076,6 @@ final class WaveMeshes12 {
         p_arm2_r_fore.addOrReplaceChild("d567", CubeListBuilder.create()
                         .texOffs(231, 101).mirror(false).addBox(-0.28F, 0F, -0.28F, 0.56F, 2.2F, 0.56F),
                 PartPose.offsetAndRotation(1.3F, 8F, -0.4F, -0.5F, 0F, -0.5F));
-        return LayerDefinition.create(mesh, 256, 256);
     }
 
     static LayerDefinition palecell() {

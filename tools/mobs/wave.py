@@ -2714,7 +2714,7 @@ def write_java(entries):
     for g, group in enumerate(groups, 1):
         bodies = []
         for mid, root, tw, th in group:
-            bodies.append(f"    static LayerDefinition {mid}() {{\n{java_layer(root, tw, th)}\n    }}\n")
+            bodies.append(f"    static LayerDefinition {mid}() {{\n{java_layer(root, tw, th, name=mid)}\n    }}\n")
             methods.append(f"    public static LayerDefinition {mid}() {{\n        return WaveMeshes{g}.{mid}();\n    }}\n")
             ps = ", ".join(f'"{p}"' for p in paths(root))
             names.append(f'        PATHS.put("{mid}", new String[]{{{ps}}});')
