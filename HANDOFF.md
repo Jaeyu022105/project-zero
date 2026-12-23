@@ -8263,6 +8263,21 @@ Owner 2026-12-22, with a shot of a Bracken Doe: "why are our horns always go tow
 
 ---
 
+### Session Log — 2026-12-24 (Claude: weapons facing the right way)
+
+**Context & Direction Check**
+- Owner playtest: "the sword/katana is facing the wrong way check all weapons", with screenshots of the Duskveil and the iron katana. Their edges pointed back at the player.
+
+**Changes Made**
+- `tools/textures/blades_3d.py`: weapons drawn with their edge, head or teeth on -x are listed in `FRONT_IS_MINUS_X`, and `in_hand()` turns them half way round: iron katana, Duskveil, iron great axe, Ravager's Cleaver, iron warhammer, iron scythe, Mirereap, wyvern bone greatsword, netherite sword (its back hook). Add new one-sided weapons there if they are drawn that way.
+- The game negates y and z of a left-hand display, so our left entries, equal to the right ones, turned every weapon backwards in the left hand. Fixed in `blades_3d.py`, `catalyst_models.py` and `monk_staffs.py`. The whip is left alone (its own model is being made in another task).
+- Only `display` entries of the item models changed: shapes, textures, icons, poses, reach and `BladeTrail` edges are the same.
+
+**Verification Executed**
+- `gradlew build` in the cloud. Real client: 37 weapons looked at in first person and in the right hand of armour stands, 14 in the left hand, the nine turned ones also before the change, and one katana swing in third person.
+- **Not checked:** every weapon's full combo, and the elemental staffs and wands (only the apprentice ones were looked at; they share the same display).
+
+---
 ### Session Log — 2026-12-24 (Claude: the other windows float, title sounds with a button)
 
 **Context & Direction Check**
@@ -8306,6 +8321,25 @@ Owner 2026-12-22, with a shot of a Bracken Doe: "why are our horns always go tow
 ### Session Log — 2026-12-24 (Claude on Jaime's PC: line station kept off water)
 - Owner playtest: the spawn halt stood out in the sea on its own platform. placeLineStation now samples the noise ground under the lot every 4 blocks (RailNetwork.noiseGround, now public) and gives the spot up when over a tenth is water or over half is more than 6 blocks off the station's level (seed 844430667939845 on current main put a mountain town's halt 80 blocks above it); the old placement takes over.
 - Open: the owner said the other side of the track is missing; asked whether they mean the extra tracks stopping at the platform end or the closed shed end.
+
+---
+
+### Session Log — 2026-12-23 (Claude: the whip's own model)
+
+**Context & Direction Check**
+- Owner, with a first-person screenshot of a flat brown strip floating beside the handle: change the whip if it only uses the leash. It was our own rope code, drawn as a camera-facing strip.
+
+**Changes Made**
+- `tools/textures/whip_3d.py` (new) owns the whip's models and textures; the whip is gone from `blades_3d.py`. If the handle's top moves, change `WhipRope.TOP`/`TOP_RADIUS` too.
+- `WhipRope`: the thong is a solid eight-sided tube on a smooth curve, with knot, fall and cracker. First links keep the handle's direction, bends resist, squashed links barely push (no zigzag), and the crack spends the throw's speed (no bounce upward). The throw aims at the point under the crosshair.
+- Two bugs behind the floating strip: `BladeTrail.itemTransform` used `getTransforms()`, which is empty for `forge:separate_transforms` models (now `applyTransform`); and first-person rope points were turned by the camera twice (the hand pass already has the world's directions).
+
+**Verification Executed**
+- `gradlew build` in the cloud. Real client: standing in first and third person, light lashes in both, the crack at slowed tick rate, dropped item, hotbar and inventory. The rope maths was also run as a side-view simulation at 60 fps.
+- **Not checked:** left-handed players, heavy/charged and mastery whip moves by eye, other players' whips, item frames, shader packs, real frame rates (the sandbox runs near 10 fps).
+
+**Remaining Recommendations**
+1. Owner playtest of the whip in first and third person.
 
 ---
 
