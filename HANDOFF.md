@@ -8188,7 +8188,7 @@ Owner 2026-12-22, with a shot of a Bracken Doe: "why are our horns always go tow
 - Circles of all eight bosses and 15 monsters, all six roof attacks, damage to a survival player standing still (about 7 per hit in the test), the anvil setting off the blades, breaking a shard with a sword, shards gone when the boss dies, circles breaking on a stagger.
 
 **Not checked**
-- The Spire Examiner's circles (it would not fight outside its trial), a full fight by hand, several players, frame rate on a real graphics card, shader packs, dodging the second-half versions of the roof attacks.
+- The Spire Examiner's circles (it would not fight outside its trial) and the Stormthread Serpent's (out of the picture), a full fight by hand, several players, frame rate on a real graphics card, shader packs, dodging the second-half versions of the roof attacks.
 
 **Next**
 1. Owner playtest: `/pz gate test cold_foundry B`, `ledger_court A`, `watching_stage A`; `/pz enemy attack hanging_blades` near the boss forces the attack.
