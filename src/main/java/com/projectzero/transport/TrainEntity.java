@@ -340,6 +340,7 @@ public class TrainEntity extends Entity implements WalkableTrain {
         super.tick();
         if (level().isClientSide()) return;
         entityData.set(SERVER_NOW, level().getGameTime());
+        if (!getPassengers().isEmpty()) goAlong();
         if (!remount.isEmpty()) {
             for (UUID id : remount) {
                 Player p = level().getPlayerByUUID(id);
@@ -353,6 +354,18 @@ public class TrainEntity extends Entity implements WalkableTrain {
         if (elapsed(0) > duration(phase(), dist()) + 200 && getPassengers().isEmpty()) {
             discard();
         }
+    }
+
+    /**
+     * With passengers the entity itself runs along with the train. Everything is drawn and placed from the anchor, so
+     * nobody sees the difference, but the game only shows a player entities near them and only ticks land near them: a
+     * train that comes in from the far end of a long station track lost its passengers when it waited at the stop.
+     */
+    void goAlong() {
+        Direction f = forward();
+        double o = offsetAt(0.0F);
+        BlockPos a = anchor();
+        setPos(a.getX() + 0.5 + f.getStepX() * o, a.getY() + 1.0, a.getZ() + 0.5 + f.getStepZ() * o);
     }
 
     // ------------------------------------------------------------------ an entity that is only a picture

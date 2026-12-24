@@ -3,10 +3,17 @@ package com.projectzero.worldgen.rail;
 import com.projectzero.ProjectZero;
 import com.projectzero.worldgen.town.TownSavedData;
 import com.projectzero.worldgen.town.TownService;
+import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.LevelReader;
+import net.minecraft.world.level.LightLayer;
+import net.minecraft.world.level.block.BaseRailBlock;
+import net.minecraftforge.event.entity.living.MobSpawnEvent;
 import net.minecraftforge.event.server.ServerStartedEvent;
 import net.minecraftforge.event.server.ServerStoppedEvent;
+import net.minecraftforge.eventbus.api.Event;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
@@ -60,6 +67,24 @@ public final class RailEvents {
         pendingLevel = null;
     }
 
+    /**
+     * Nothing spawns on a railway out in the open, so a bridge the {@link com.projectzero.city.transit.CattleGuardBlock
+     * cattle guards} keep clear does not fill up at night by itself. Tunnels and mineshafts are left alone.
+     */
+    @SubscribeEvent
+    public static void onSpawn(MobSpawnEvent.PositionCheck event) {
+        if (event.getSpawnType() != MobSpawnType.NATURAL && event.getSpawnType() != MobSpawnType.CHUNK_GENERATION) return;
+        BlockPos at = BlockPos.containing(event.getX(), event.getY(), event.getZ());
+        LevelReader level = event.getLevel();
+        if (level.getBrightness(LightLayer.SKY, at) < 8 || !level.hasChunksAt(at.offset(-4, 0, -4), at.offset(4, 0, 4))) return;
+        for (BlockPos p : BlockPos.betweenClosed(at.offset(-4, -2, -4), at.offset(4, 1, 4))) {
+            if (level.getBlockState(p).getBlock() instanceof BaseRailBlock) {
+                event.setResult(Event.Result.DENY);
+                return;
+            }
+        }
+    }
+
     /** Spawn-town line chunks waiting to be laid, a few per tick (laying them all at once held one tick for over a minute). */
     private static final java.util.ArrayDeque<long[]> PENDING = new java.util.ArrayDeque<>();
     private static RailLine pendingLine;
@@ -77,7 +102,7 @@ public final class RailEvents {
             Optional<RailLine> found = RailNetwork.lineFor(level, town);
             found.ifPresent(l -> l.heights(level));
             return found;
-        }, net.minecraft.Util.backgroundExecutor()).whenComplete((found, err) -> level.getServer().execute(() -> {
+        }, RailNetwork.planner()).whenComplete((found, err) -> level.getServer().execute(() -> {
             if (err != null) {
                 ProjectZero.LOGGER.warn("Rail network: spawn town line failed", err);
                 return;

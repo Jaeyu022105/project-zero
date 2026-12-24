@@ -9,9 +9,10 @@ import java.util.List;
 
 /**
  * One overland line between two town-edge portals (DESIGN-DOCUMENT §16f): a straight leg, one wide quarter curve,
- * a second straight leg, so the rails are straight track almost everywhere. The track height along it is worked out
- * once from the noise terrain (smoothed, at most one block up or down every {@value #GRADE} blocks, level through
- * the curve) and cached, so every chunk the line crosses builds the same bed.
+ * a second straight leg, so the rails are straight track almost everywhere. The track height along it, and
+ * the bridges and tunnels it needs, are worked out once from the noise terrain ({@link RailPlan}: at most one block
+ * up or down every {@value #GRADE} blocks, level through the curve) and cached, so every chunk the line crosses
+ * builds the same works.
  */
 public final class RailLine {
     public static final int CURVE_R = 40;
@@ -28,7 +29,7 @@ public final class RailLine {
     /** The two rails: cells with the centre index they belong to. */
     final List<int[]> railA = new ArrayList<>(), railB = new ArrayList<>();
     final int minX, minZ, maxX, maxZ;
-    private volatile int[] heights;
+    private volatile RailPlan plan;
     /**
      * The parent town's own line out that this line runs into (null when it ends at a portal on the parent's
      * edge): its last cell lies on that line's first straight at {@link #joinIndex}, where it meets it on a curve,
@@ -115,6 +116,15 @@ public final class RailLine {
 
     public boolean touches(int x0, int z0, int x1, int z1) {
         return cx.length > 0 && maxX >= x0 && minX <= x1 && maxZ >= z0 && minZ <= z1;
+    }
+
+    /** True when the centre line comes within {@code m} blocks of the chunk with this corner. */
+    boolean near(int x0, int z0, int m) {
+        if (!touches(x0 - m, z0 - m, x0 + 15 + m, z0 + 15 + m)) return false;
+        for (int i = 0; i < cx.length; i++) {
+            if (cx[i] >= x0 - m && cx[i] <= x0 + 15 + m && cz[i] >= z0 - m && cz[i] <= z0 + 15 + m) return true;
+        }
+        return false;
     }
 
     // ------------------------------------------------------------------ the route
@@ -261,13 +271,38 @@ public final class RailLine {
 
     /** Rail level (y of the rail block) at each centre cell. */
     public int[] heights(ServerLevel level) {
-        int[] h = heights;
-        if (h != null) return h;
+        return plan(level).y;
+    }
+
+    /** The line's levels, bridges and tunnels, worked out once. */
+    RailPlan plan(ServerLevel level) {
+        RailPlan p = plan;
+        if (p != null) return p;
         synchronized (this) {
-            if (heights != null) return heights;
-            heights = computeHeights(level);
-            return heights;
+            if (plan == null) plan = new RailPlan(this, level);
+            return plan;
         }
+    }
+
+    /** One bridge, tunnel or stretch of open line, for the survey command. */
+    public record Works(String kind, int x, int y, int z, int endX, int endZ, int length, int drop) {}
+
+    /** The bridges and tunnels of the line, in order from the child town, with the middle of each. */
+    public List<Works> works(ServerLevel level) {
+        List<Works> out = new ArrayList<>();
+        RailPlan p = plan(level);
+        for (RailPlan.Section s : p.sections) {
+            String kind = switch (s.kind) {
+                case RailPlan.TUNNEL -> "tunnel";
+                case RailPlan.BRIDGE -> new String[]{"", "stone arches", "steel truss", "timber trestle", "suspension bridge", "concrete viaduct"}[s.type]
+                        + (s.water ? " over water" : "");
+                case RailPlan.PORTAL -> "town portal";
+                default -> "open line";
+            };
+            int m = (s.start + s.end) / 2;
+            out.add(new Works(kind, cx[m], p.y[m], cz[m], cx[s.end], cz[s.end], s.length(), s.drop));
+        }
+        return out;
     }
 
     /**
@@ -278,8 +313,8 @@ public final class RailLine {
      * {@code heights(level)[0]}.
      */
     public int startHeight(ServerLevel level) {
-        int[] h = heights;
-        if (h != null) return h[0];
+        RailPlan p = plan;
+        if (p != null) return p.y[0];
         if (!stationStart()) return heights(level)[0];
         return lotLevel(level);
     }
@@ -292,7 +327,7 @@ public final class RailLine {
      * mountain town's halt 80 blocks above it; at cell 0 alone, the top of the ridge the line leaves over
      * (2026-12-24). The level run out then cuts, tunnels or bridges on as the country needs.
      */
-    private int lotLevel(ServerLevel level) {
+    int lotLevel(ServerLevel level) {
         Integer v = lotLevel;
         if (v != null) return v;
         ChunkGenerator gen = level.getChunkSource().getGenerator();
@@ -303,95 +338,6 @@ public final class RailLine {
         for (int b = 2; b <= 58; b += 8, k++) s += sample(gen, level, rs, sea, cx[0] - dirX[0] * b, cz[0] - dirZ[0] * b);
         int y = (int) Math.round(s / k);
         lotLevel = y;
-        return y;
-    }
-    /**
-     * Ground target per centre cell, sampled every 8 cells and interpolated between. With {@code limit} >= 0 it
-     * stops once every cell up to {@code limit} is known (those cells come out exactly as in the full run).
-     */
-    private double[] targets(ServerLevel level, int limit) {
-        ChunkGenerator gen = level.getChunkSource().getGenerator();
-        RandomState rs = level.getChunkSource().randomState();
-        int sea = gen.getSeaLevel();
-        int n = cx.length;
-        double[] target = new double[n];
-        int step = 8;
-        int prevI = -1;
-        double prevV = 0;
-        for (int i = 0; i < n; i += step) {
-            double v = sample(gen, level, rs, sea, cx[i], cz[i]);
-            target[i] = v;
-            if (prevI >= 0) {
-                for (int k = prevI + 1; k < i; k++) target[k] = prevV + (v - prevV) * (k - prevI) / (double) (i - prevI);
-            }
-            prevI = i;
-            prevV = v;
-            if (limit >= 0 && i >= limit) return target;
-        }
-        if (prevI < n - 1) {
-            double v = sample(gen, level, rs, sea, cx[n - 1], cz[n - 1]);
-            for (int k = prevI + 1; k < n; k++) target[k] = prevV + (v - prevV) * (k - prevI) / (double) (n - 1 - prevI);
-        }
-        return target;
-    }
-
-    private int[] computeHeights(ServerLevel level) {
-        int n = cx.length;
-        double[] target = targets(level, -1);
-        // smooth: a wide moving average so the bed flows over the country instead of hugging every bump
-        double[] sum = new double[n + 1];
-        for (int i = 0; i < n; i++) sum[i + 1] = sum[i] + target[i];
-        int w = 48;
-        double[] smooth = new double[n];
-        for (int i = 0; i < n; i++) {
-            int a = Math.max(0, i - w), b = Math.min(n - 1, i + w);
-            smooth[i] = (sum[b + 1] - sum[a]) / (b - a + 1);
-            smooth[i] = Math.max(smooth[i], target[i] - 6);    // never bury the line deep in a valley floor
-        }
-        int[] y = new int[n];
-        y[0] = (int) Math.round(smooth[0]);
-        boolean station = stationStart();
-        int last = -GRADE;
-        if (station) y[0] = lotLevel(level);
-        for (int i = 1; i < n; i++) {
-            int want = (int) Math.round(smooth[i]);
-            boolean flat = (i >= arcStart && i <= arcEnd + 2) || i >= n - PORTAL_LEN || i <= PORTAL_LEN
-                    || (station && i <= STATION_RUN);
-            if (!flat && want != y[i - 1] && i - last >= GRADE) {
-                y[i] = y[i - 1] + Integer.signum(want - y[i - 1]);
-                last = i;
-            } else {
-                y[i] = y[i - 1];
-            }
-        }
-        if (joins != null) {
-            // the meeting point is at the parent line's height there: from that end back, climb or drop at the same
-            // grade until the profile worked out from this end is met
-            // where the curve runs on (or beside) the parent line's bed it takes that line's height cell by cell
-            int[] up = joins.heights(level);
-            int sx0 = joins.cx[0], sz0 = joins.cz[0], ldx = joins.dirX[0], ldz = joins.dirZ[0];
-            int i0 = n;
-            int keep = station ? STATION_RUN : -1;     // the station run keeps its level
-            for (int i = n - 1; i > keep; i--) {
-                int ox = cx[i] - sx0, oz = cz[i] - sz0;
-                if (Math.abs(ox * -ldz + oz * ldx) > 6) break;
-                y[i] = up[Math.max(0, Math.min(up.length - 1, ox * ldx + oz * ldz))];
-                i0 = i;
-            }
-            if (i0 == n) y[n - 1] = up[Math.min(joinIndex, up.length - 1)];
-            if (i0 == n) i0 = n - 1;
-            int b = y[i0];
-            int lastB = i0;
-            for (int i = i0 - 1; i > keep; i--) {
-                if (y[i] == b) break;
-                boolean flat = (i >= arcStart && i <= arcEnd + 2) || i >= n - PORTAL_LEN;
-                y[i] = b;
-                if (!flat && lastB - i >= GRADE) {
-                    b += Integer.signum((i > 0 ? y[i - 1] : b) - b);
-                    lastB = i;
-                }
-            }
-        }
         return y;
     }
 

@@ -735,16 +735,16 @@ public final class StationTraffic {
             int seatAlong = TrainEntity.along(f, a.getX() + o[0], a.getZ() + o[2]);
             firstT = Math.min(firstT, TrainEntity.timeAtOffset(TrainEntity.ARRIVE, dist, lo + 1 - seatAlong));
         }
-        // the passengers come from the end of the line, out of sight of the platforms: without this the train stood in
-        // land that was not ticking, and the game left them behind there
-        for (BlockPos at : new BlockPos[]{a, new BlockPos(g.centerX(), g.floorY(), g.centerZ())}) {
+        long start = now + 22 - (long) Math.max(0, firstT);
+        pick.crew = crew;      // the people they rode with (0: someone else)
+        TrainEntity e = spawn(s, pick, TrainEntity.ARRIVE, Math.min(now, start), dist);
+        e.goAlong();
+        // the run can start a long way from the platforms: hold the land at both ends until the player is there
+        for (BlockPos at : new BlockPos[]{e.blockPosition(), a, new BlockPos(g.centerX(), g.floorY(), g.centerZ())}) {
             ChunkPos hold = new ChunkPos(at);
             level.getChunk(hold.x, hold.z);
             level.getChunkSource().addRegionTicket(GUEST_TICKET, hold, 4, hold);
         }
-        long start = now + 22 - (long) Math.max(0, firstT);
-        pick.crew = crew;      // the people they rode with (0: someone else)
-        TrainEntity e = spawn(s, pick, TrainEntity.ARRIVE, Math.min(now, start), dist);
         pick.phase = IN;
         pick.inStopped = onStopped;
         for (int i = 0; i < riders.size(); i++) {

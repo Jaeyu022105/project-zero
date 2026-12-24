@@ -19,6 +19,7 @@ import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.EmptyBlockGetter;
 import net.minecraft.world.level.block.RenderShape;
@@ -166,7 +167,11 @@ public class TrainEntityRenderer extends EntityRenderer<TrainEntity> {
         int shift = (int) Math.floor(o + 0.5);
         Map<Integer, Integer> light = new HashMap<>();
         pose.pushPose();
-        // the entity stands at the stop (anchor + 0.5, 1, 0.5); the train is drawn o blocks along from there
+        // all is drawn from the stop, wherever the entity itself is (it runs along with its passengers)
+        pose.translate(a.getX() + 0.5 - Mth.lerp(partialTick, e.xOld, e.getX()), a.getY() + 1.0 - Mth.lerp(partialTick, e.yOld, e.getY()),
+                a.getZ() + 0.5 - Mth.lerp(partialTick, e.zOld, e.getZ()));
+        pose.pushPose();
+        // the stop is anchor + 0.5, 1, 0.5; the train is drawn o blocks along from there
         pose.translate(-0.5 + f.getStepX() * o, -1.0, -0.5 + f.getStepZ() * o);
         // one render type at a time: a buffer source may close the previous type's buffer when asked for another
         List<CellMesh> visible = new ArrayList<>();
@@ -234,6 +239,7 @@ public class TrainEntityRenderer extends EntityRenderer<TrainEntity> {
             return new double[]{a.getX() + 0.5 + f.getStepX() * fwd + side.getStepX() * lat, a.getY() + y,
                     a.getZ() + 0.5 + f.getStepZ() * fwd + side.getStepZ() * lat, turn + Math.toDegrees(th)};
         }, a.getX() + 0.5, a.getY() + 1.0, a.getZ() + 0.5, partialTick, pose, buffers);
+        pose.popPose();
         super.render(e, yaw, partialTick, pose, buffers, packedLight);
     }
 }
