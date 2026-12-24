@@ -158,6 +158,15 @@ public final class StationTraffic {
         Direction f = forward(s, ts.tr);
         TrainEntity e = TrainEntity.create(s.level, ts.tr.consistId, anchor(s, ts.tr), f, phase, start, dist,
                 clipLo(s, f), clipHi(s, f));
+        int[] mg = ts.tr.merge;
+        if (mg != null) {
+            // the bend onto the line's track, as world along coordinates and a sideways shift
+            BlockPos a = s.g.toWorld(mg[0], 0, ts.tr.z), b = s.g.toWorld(mg[1], 0, ts.tr.z);
+            BlockPos c = s.g.toWorld(mg[0], 0, ts.tr.z + mg[2]);
+            Direction side = f.getClockWise();
+            int lat = (c.getX() - a.getX()) * side.getStepX() + (c.getZ() - a.getZ()) * side.getStepZ();
+            e.setMerge(TrainEntity.along(f, a.getX(), a.getZ()), TrainEntity.along(f, b.getX(), b.getZ()), lat);
+        }
         s.level.addFreshEntity(e);
         ts.entity = e.getUUID();
         return e;

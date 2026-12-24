@@ -761,6 +761,9 @@ HAND = {"gui": {"rotation": [20, 35, 0], "translation": [0, -0.5, 0], "scale": [
         "fixed": {"translation": [0, 2, 0], "scale": [1.0] * 3},
         "thirdperson_righthand": {"rotation": [10, 0, 0], "translation": [0, 4, 1], "scale": [0.55] * 3},
         "firstperson_righthand": {"rotation": [0, 20, 0], "translation": [1, 3, 0], "scale": [0.36] * 3}}
+# Cans and bottles stand as tall as the forearm at that size (owner: "looks too big"), so they get their own.
+DRINK = {**HAND, "thirdperson_righthand": {"rotation": [10, 0, 0], "translation": [0, 3, 1], "scale": [0.34] * 3},
+         "firstperson_righthand": {"rotation": [0, 20, 0], "translation": [1, 3, 0], "scale": [0.24] * 3}}
 
 
 def goods_models():
@@ -777,7 +780,7 @@ def goods_models():
                 flat([4, 12.6, 7.8], [12, 14, 8.2], "#art", "nsewu", (0, 0, 16, 2))]
     for name in goods():
         parts = can_parts if name.endswith("_can") else bottle if name.endswith("_bottle") else {"rice_ball": ball, "melon_bread": bread, "rice_crackers": crackers}[name]
-        model(name, {"art": f"{NS}:item/{name}"}, parts, display=HAND, folder="item")
+        model(name, {"art": f"{NS}:item/{name}"}, parts, display=DRINK if name.endswith(("_can", "_bottle")) else HAND, folder="item")
 
 
 # ------------------------------------------------------------------ data

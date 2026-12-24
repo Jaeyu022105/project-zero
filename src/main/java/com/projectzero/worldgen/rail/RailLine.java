@@ -281,16 +281,30 @@ public final class RailLine {
         int[] h = heights;
         if (h != null) return h[0];
         if (!stationStart()) return heights(level)[0];
-        return stationLevel(targets(level, STATION_RUN));
+        return lotLevel(level);
     }
 
-    /** The station's level: the ground along its run out, so the lot and the line both sit on the land. */
-    private static int stationLevel(double[] target) {
+    private volatile Integer lotLevel;
+
+    /**
+     * The station's level: the ground where its lot stands, behind cell 0 toward the town (the town plan sets the
+     * "_line" lot there), so the station sits on the land by the town. Taken over the whole run out it put a
+     * mountain town's halt 80 blocks above it; at cell 0 alone, the top of the ridge the line leaves over
+     * (2026-12-24). The level run out then cuts, tunnels or bridges on as the country needs.
+     */
+    private int lotLevel(ServerLevel level) {
+        Integer v = lotLevel;
+        if (v != null) return v;
+        ChunkGenerator gen = level.getChunkSource().getGenerator();
+        RandomState rs = level.getChunkSource().randomState();
+        int sea = gen.getSeaLevel();
         double s = 0;
-        for (int i = 0; i < STATION_RUN; i += 4) s += target[i];
-        return (int) Math.round(s / ((STATION_RUN + 3) / 4));
+        int k = 0;
+        for (int b = 2; b <= 58; b += 8, k++) s += sample(gen, level, rs, sea, cx[0] - dirX[0] * b, cz[0] - dirZ[0] * b);
+        int y = (int) Math.round(s / k);
+        lotLevel = y;
+        return y;
     }
-
     /**
      * Ground target per centre cell, sampled every 8 cells and interpolated between. With {@code limit} >= 0 it
      * stops once every cell up to {@code limit} is known (those cells come out exactly as in the full run).
@@ -338,7 +352,7 @@ public final class RailLine {
         y[0] = (int) Math.round(smooth[0]);
         boolean station = stationStart();
         int last = -GRADE;
-        if (station) y[0] = stationLevel(target);
+        if (station) y[0] = lotLevel(level);
         for (int i = 1; i < n; i++) {
             int want = (int) Math.round(smooth[i]);
             boolean flat = (i >= arcStart && i <= arcEnd + 2) || i >= n - PORTAL_LEN || i <= PORTAL_LEN

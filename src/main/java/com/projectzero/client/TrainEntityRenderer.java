@@ -184,6 +184,12 @@ public class TrainEntityRenderer extends EntityRenderer<TrainEntity> {
         // the wheels roll: one block of travel turns a wheel of radius one block by one radian
         org.joml.Quaternionf spin = new org.joml.Quaternionf().rotateAxis((float) o,
                 f.getStepZ(), 0.0F, -f.getStepX());
+        // a train on a station's side track bends over onto the line's track past the platforms: each column of
+        // the train follows the bend, turned to its heading, its cells across the train kept square to it
+        boolean merges = e.merges();
+        Direction side = f.getClockWise();
+        int[] mid = TrainConsist.offset(f, 0, 0, 2);
+        double midLat = mid[0] * side.getStepX() + mid[2] * side.getStepZ();
         for (RenderType rt : types) {
             VertexConsumer vc = buffers.getBuffer(rt);
             for (CellMesh cm : visible) {
@@ -191,6 +197,18 @@ public class TrainEntityRenderer extends EntityRenderer<TrainEntity> {
                 if (qs == null) continue;
                 int lc = light.get(cm.along);
                 pose.pushPose();
+                if (merges) {
+                    double A = anchorAlong + cm.along + o;
+                    double th = Math.atan(e.lateralSlopeAt(A));
+                    double l = cm.dx * side.getStepX() + cm.dz * side.getStepZ() - midLat;
+                    double sh = -l * Math.sin(th), lt = e.lateralAt(A) + l * (Math.cos(th) - 1.0);
+                    pose.translate(f.getStepX() * sh + side.getStepX() * lt, 0.0, f.getStepZ() * sh + side.getStepZ() * lt);
+                    if (th != 0.0) {
+                        pose.translate(cm.dx + 0.5, 0.0, cm.dz + 0.5);
+                        pose.mulPose(com.mojang.math.Axis.YP.rotation((float) -th));
+                        pose.translate(-(cm.dx + 0.5), 0.0, -(cm.dz + 0.5));
+                    }
+                }
                 if (cm.wheel) {
                     pose.translate(cm.cx, cm.cy, cm.cz);
                     pose.mulPose(spin);
