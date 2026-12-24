@@ -1,4 +1,8 @@
 {
   "replace": false,
-  "values": ["projectzero:dungeon", "projectzero:library"]
+  "values": [
+    "projectzero:dungeon",
+    "projectzero:library",
+    "projectzero:reckoning"
+  ]
 }

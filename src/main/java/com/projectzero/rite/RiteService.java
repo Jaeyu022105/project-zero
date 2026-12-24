@@ -1,15 +1,12 @@
 package com.projectzero.rite;
 
 import com.projectzero.den.shade.MonarchAuthority;
-import com.projectzero.gates.SealedZoneSavedData;
 import com.projectzero.gates.SealedZoneService;
 import com.projectzero.leveling.LevelingService;
 import com.projectzero.network.ModNetwork;
-import com.projectzero.network.SealedZoneSyncPacket;
 import com.projectzero.network.SyncRitePacket;
 import com.projectzero.ui.NoticeType;
 import com.projectzero.ui.SystemNotices;
-import com.projectzero.worldgen.town.TownSavedData;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
@@ -18,12 +15,13 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.Collection;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -47,9 +45,9 @@ public final class RiteService {
 
     // ---------------------------------------------------------------- who
 
-    /** Monarchs who are still weak. Creative and spectator players are left alone. */
+    /** Monarchs who are still weak and have never outgrown the rite; once it has said farewell it does not come back. Creative and spectator players are left alone. */
     static boolean bound(ServerPlayer p) {
-        return MonarchAuthority.isMonarch(p) && LevelingService.get(p).level() < RiteRules.LAST_LEVEL;
+        return MonarchAuthority.isMonarch(p) && !rite(p).farewell && LevelingService.get(p).level() < RiteRules.LAST_LEVEL;
     }
 
     private static RiteSavedData.Rite rite(ServerPlayer p) { return RiteSavedData.get(p.server).of(p.getUUID()); }
@@ -62,15 +60,6 @@ public final class RiteService {
         return false;
     }
 
-    /** The open grounds of a world, drawn on the client the way sealed zones are. */
-    public static void addViews(ServerLevel level, List<SealedZoneSyncPacket.ZoneView> out) {
-        for (Live l : LIVE.values()) {
-            ReckoningGround g = l.ground;
-            if (g != null && g.middle() != null && g.level() == level) out.add(new SealedZoneSyncPacket.ZoneView(g.id, g.middle(), RiteRules.RADIUS,
-                    com.projectzero.gates.GateRank.B, SealedZoneSavedData.State.SEALED.ordinal()));
-        }
-    }
-
     // ---------------------------------------------------------------- the clock
 
     /** Once a second for every player. */
@@ -78,12 +67,12 @@ public final class RiteService {
         Live l = live(p);
         RiteSavedData.Rite r = rite(p);
         if (!bound(p)) {
-            closeGround(p, l);
-            if (r.day >= 0 && !r.farewell && MonarchAuthority.isMonarch(p)) {
+            leaveDesert(p, l, r);
+            if (!r.farewell && MonarchAuthority.isMonarch(p)) {
                 r.farewell = true;
                 r.owed = false;
                 dirty(p);
-                say(p, NoticeType.QUEST, "farewell");
+                if (r.day >= 0) say(p, NoticeType.QUEST, "farewell");
             }
             send(p, l, SyncRitePacket.NONE);
             return;
@@ -92,12 +81,19 @@ public final class RiteService {
         boolean off = p.isCreative() || p.isSpectator();
         if (day != r.day) dawn(p, r, day, Math.floorMod(time, RiteRules.DAY), off);
         if (off) {
-            closeGround(p, l);
+            leaveDesert(p, l, r);
             l.last = null;
             send(p, l, SyncRitePacket.NONE);
             return;
         }
         walk(p, l, r);
+        if (l.ground != null && l.ground.over()) {
+            if (l.ground.homeNow()) leaveDesert(p, l, r);
+            send(p, l, view(p, r, l));
+            return;
+        }
+        // logged out in the desert, or got there by hand: back where they belong
+        if (ReckoningWorld.isIn(p) && p.isAlive() && (l.ground == null || !l.ground.open())) leaveDesert(p, l, r);
         if (r.owed) reckon(p, l, r);
         send(p, l, view(p, r, l));
     }
@@ -181,7 +177,7 @@ public final class RiteService {
     private static void reckon(ServerPlayer p, Live l, RiteSavedData.Rite r) {
         if (l.ground == null) {
             if (!p.isAlive() || !fit(p)) return;
-            l.ground = new ReckoningGround(p);
+            l.ground = new ReckoningGround();
             l.toldToMove = false;
             say(p, NoticeType.WARNING, "warning", RiteRules.WARNING_SECONDS);
             p.playNotifySound(SoundEvents.WARDEN_HEARTBEAT, SoundSource.AMBIENT, 2F, 0.6F);
@@ -191,7 +187,8 @@ public final class RiteService {
         if (!g.open()) {
             boolean fit = p.isAlive() && fit(p);
             if (g.warn(p, fit)) {
-                SealedZoneService.syncDimension(p.serverLevel());
+                g.take(p, r);
+                dirty(p);
                 say(p, NoticeType.WARNING, "open", RiteRules.RECKONING_SECONDS);
             } else if (g.warning() == 0 && !l.toldToMove) {
                 l.toldToMove = true;
@@ -199,12 +196,11 @@ public final class RiteService {
             }
             return;
         }
-        int before = g.outside();
-        ReckoningGround.End end = g.tick(p);
-        if (end == ReckoningGround.End.NONE) {
-            if (before == 0 && g.outside() > 0) say(p, NoticeType.WARNING, "outside", RiteRules.LEAVE_SECONDS);
-            return;
-        }
+        end(p, l, r, g.tick(p));
+    }
+
+    private static void end(ServerPlayer p, Live l, RiteSavedData.Rite r, ReckoningGround.End end) {
+        if (end == ReckoningGround.End.NONE || l.ground == null) return;
         r.owed = false;
         switch (end) {
             case SURVIVED -> { r.debt = 0; say(p, NoticeType.QUEST, "survived"); }
@@ -217,28 +213,49 @@ public final class RiteService {
             default -> say(p, NoticeType.WARNING, "fell");
         }
         dirty(p);
-        closeGround(p, l);
+        if (end == ReckoningGround.End.SURVIVED || end == ReckoningGround.End.CLEARED) l.ground.close(true);
+        else leaveDesert(p, l, r);
     }
 
-    /** Open country of the two continents, the Nether or the End: not in a dungeon, a sealed zone or among townsfolk. */
+    /** Every tick, so that nobody runs through the arch between two seconds. */
+    static void tick(ServerPlayer p) {
+        Live l = LIVE.get(p.getUUID());
+        if (l != null && l.ground != null && l.ground.walksOut(p)) end(p, l, rite(p), ReckoningGround.End.LEFT);
+    }
+
+    /** Anywhere on the two continents, in the Nether or the End, but not out of a sealed zone. Dungeons are waited out. */
     private static boolean fit(ServerPlayer p) {
-        ServerLevel level = p.serverLevel();
-        var dim = level.dimension();
-        if (dim != Level.OVERWORLD && dim != Level.NETHER && dim != Level.END && !dim.location().equals(com.projectzero.ProjectZero.id("continent_two"))) return false;
-        BlockPos at = p.blockPosition();
-        if (p.isPassenger() || p.isInWater() || level.isVillage(at) || SealedZoneService.isTrappedInSealedZone(p)) return false;
-        for (var town : TownSavedData.get(level).all()) if (town.center().closerThan(new BlockPos(at.getX(), town.center().getY(), at.getZ()), town.radius() + RiteRules.RADIUS)) return false;
-        return true;
+        var dim = p.level().dimension();
+        return (dim == Level.OVERWORLD || dim == Level.NETHER || dim == Level.END || dim.location().equals(com.projectzero.ProjectZero.id("continent_two")))
+                && !p.isPassenger() && !SealedZoneService.isTrappedInSealedZone(p);
     }
 
-    private static void closeGround(ServerPlayer p, Live l) {
-        ReckoningGround g = l.ground;
-        if (g == null) return;
+    /** Ends whatever runs and brings the living back to where they were taken. */
+    private static void leaveDesert(ServerPlayer p, Live l, RiteSavedData.Rite r) {
+        if (l.ground != null) l.ground.close(false);
         l.ground = null;
-        g.close();
-        if (g.level() == null) return;
-        SealedZoneService.syncDimension(g.level());
-        SealedZoneService.syncPlayer(p);           // the dead are no longer among the players of their world
+        l.last = null;
+        // an operator who walked in by command stays
+        if (!ReckoningWorld.isIn(p) || !p.isAlive() || r.home.isEmpty() && (p.isCreative() || p.isSpectator())) return;
+        ReckoningWorld.sendHome(p, r);
+        dirty(p);
+        p.playNotifySound(SoundEvents.CHORUS_FRUIT_TELEPORT, SoundSource.PLAYERS, 0.8F, 0.7F);
+    }
+
+    /** What a Monarch carried when they fell in the desert waits where they were taken, since nobody can go back for it. */
+    static boolean returnDrops(ServerPlayer p, Collection<ItemEntity> drops) {
+        RiteSavedData.Rite r = rite(p);
+        ServerLevel to = ReckoningWorld.isIn(p) ? ReckoningWorld.homeLevel(p.server, r) : null;
+        if (to == null) return false;
+        to.getChunkAt(BlockPos.containing(r.homeX, r.homeY, r.homeZ));
+        for (ItemEntity drop : drops) {
+            ItemEntity there = new ItemEntity(to, r.homeX, r.homeY + 0.5, r.homeZ, drop.getItem().copy());
+            there.setDefaultPickUpDelay();
+            to.addFreshEntity(there);
+        }
+        r.home = "";
+        dirty(p);
+        return true;
     }
 
     // ---------------------------------------------------------------- coming and going
@@ -249,10 +266,10 @@ public final class RiteService {
         live(p).sent = SyncRitePacket.NONE;
     }
 
-    /** An open Reckoning closes behind whoever logs out, and opens again when they come back. */
+    /** A Reckoning ends when they log out. They come back where they were taken from, and it starts over. */
     static void left(ServerPlayer p) {
         Live l = LIVE.get(p.getUUID());
-        if (l != null) closeGround(p, l);
+        if (l != null && l.ground != null) l.ground.close(false);
         LIVE.remove(p.getUUID());
     }
 
@@ -267,10 +284,9 @@ public final class RiteService {
 
     private static SyncRitePacket view(ServerPlayer p, RiteSavedData.Rite r, Live l) {
         ReckoningGround g = l.ground;
-        int state = g == null ? 0 : g.open() ? 2 : 1;
+        int state = g == null || g.over() ? 0 : g.open() ? 2 : 1;
         return new SyncRitePacket(true, Math.min(r.fought, r.fights), r.fights, Math.min(r.gathered, r.gathers), r.gathers, Math.min((int) r.walked, r.steps), r.steps,
-                r.done, r.streak, state, state == 0 ? 0 : state == 1 ? g.warning() : g.left(), state == 2 ? g.foes() : 0,
-                state == 2 && g.outside() > 0 ? Math.max(1, RiteRules.LEAVE_SECONDS + 1 - g.outside()) : 0);
+                r.done, r.streak, state, state == 0 ? 0 : state == 1 ? g.warning() : g.left(), state == 2 ? g.foes() : 0);
     }
 
     private static void send(ServerPlayer p, Live l, SyncRitePacket now) {
@@ -286,6 +302,12 @@ public final class RiteService {
     }
 
     // ---------------------------------------------------------------- testing
+
+    static boolean testReady(ServerPlayer p) {
+        if (!MonarchAuthority.isMonarch(p) || LevelingService.get(p).level() >= RiteRules.LAST_LEVEL || p.isCreative() || p.isSpectator()) return false;
+        rite(p).farewell = false;
+        return true;
+    }
 
     static void testNewDay(ServerPlayer p) { rite(p).day = Math.floorDiv(p.server.overworld().getDayTime(), RiteRules.DAY) - 1; rite(p).done = true; dirty(p); }
 

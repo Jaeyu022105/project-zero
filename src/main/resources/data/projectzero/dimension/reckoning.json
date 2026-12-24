@@ -1,0 +1,11 @@
+{
+  "type": "projectzero:reckoning",
+  "generator": {
+    "type": "minecraft:noise",
+    "settings": "projectzero:reckoning",
+    "biome_source": {
+      "type": "minecraft:fixed",
+      "biome": "projectzero:reckoning_ground"
+    }
+  }
+}

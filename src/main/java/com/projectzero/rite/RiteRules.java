@@ -28,8 +28,11 @@ public final class RiteRules {
     public static int reward(int streak) { return BASE_REWARD + Math.min(STREAK_REWARD_MAX, streak / STREAK_STEP); }
 
     // ---- the Reckoning Ground
-    public static final int WARNING_SECONDS = 30, RECKONING_SECONDS = 90, LEAVE_SECONDS = 10;
-    public static final int RADIUS = 22;
+    public static final int WARNING_SECONDS = 30, RECKONING_SECONDS = 90, AFTER_SECONDS = 3;
+    /** Every Monarch has a stretch of the desert to themselves, on a grid with this many steps a side, this far apart. */
+    public static final int PLOTS = 512, PLOT_SIZE = 4096;
+    /** A Tallyback left further behind than this goes under and comes up again near its prey. */
+    public static final double LEFT_BEHIND = 30;
     /** When each wave comes up (seconds in), how many small ones it has and how many great ones. */
     public static final int[] WAVE_AT = {0, 30, 60}, WAVE_SMALL = {3, 4, 2}, WAVE_GREAT = {0, 0, 1};
     public static final double SPAWN_NEAR = 7, SPAWN_FAR = 14;

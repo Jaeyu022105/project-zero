@@ -34,7 +34,7 @@ final class RiteCommands {
 
     private static int run(CommandSourceStack source, Consumer<ServerPlayer> what) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
         ServerPlayer p = source.getPlayerOrException();
-        if (!RiteService.bound(p) || p.isCreative() || p.isSpectator()) {
+        if (!RiteService.testReady(p)) {
             source.sendFailure(Component.literal("The Daily Rite is for the Umbral Monarch below level " + RiteRules.LAST_LEVEL + " in survival. You: monarch "
                     + MonarchAuthority.isMonarch(p) + ", level " + LevelingService.get(p).level() + ". Try /pz monarch take and /pz level set 20."));
             return 0;
