@@ -8617,7 +8617,8 @@ Owner 2026-12-22, with a shot of a Bracken Doe: "why are our horns always go tow
 - `ModNetwork` protocol 73.
 
 **Verification Executed**
-- `compileJava`. Real client on a local server, seed 7, joined with the new bridges: country train from the first halt to Millreach on a new world; Millreach to the line station of the next town without a break; city train on the second continent to a Tier 3 station, with and without the cord. Standing up, walking, sitting down again, the bell, logging out on the way, a random platform, and the train leaving once the platform is empty were all looked at in the game.
+- `compileJava`. Real client on a local server, seed 7. With the new bridges: country train from the first halt over the new line on a new world, cord, arrival at Millreach; city train on the second continent, cord, all the way in to a Tier 3 station.
+- Before that merge: Millreach to the next town's line station without a break, arriving on foot in the aisle, a random platform, the train leaving about 6 s after the last player is off, logging out on the way. Standing up, walking, doors, sitting down again, third person.
 - **Not checked:** two players on one train, how another player's walk looks, shader packs, frame rate on a real graphics card.
 
 **Remaining Recommendations**
