@@ -6,7 +6,10 @@ import com.projectzero.registry.ModEntities;
 import com.projectzero.transport.TrainConsist;
 import com.projectzero.transport.TrainCrew;
 import com.projectzero.transport.TrainPersonEntity;
+import com.projectzero.transport.TrainRiders;
+import com.projectzero.transport.WalkableTrain;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.EntityRenderer;
@@ -44,6 +47,8 @@ final class TrainCrewRenderer {
         long tick = Long.MIN_VALUE;
     }
 
+    private static final double ELBOW_ROOM = 0.95;
+
     private static final Map<Entity, Cast> CASTS = new WeakHashMap<>();
 
     /**
@@ -69,6 +74,7 @@ final class TrainCrewRenderer {
             TrainCrew.At at = m.route() != null ? m.route().at(round) : null;
             double[] w = place.at(at != null ? at.x() : m.x(), m.y(), m.z());
             if (w == null || cam.distanceToSqr(w[0], w[1], w[2]) > RANGE * RANGE) continue;
+            if (at != null) stepAside(train, w, at.yaw() + (float) w[3], partialTick);
             TrainPersonEntity e = cast.dolls[i];
             if (e == null) {
                 e = ModEntities.TRAIN_PERSON.get().create(train.level());
@@ -85,12 +91,30 @@ final class TrainCrewRenderer {
             }
             float yaw = (at != null ? at.yaw() : m.yaw()) + (float) w[3];
             e.stand(w[0], w[1], w[2], yaw, m.headTurn());
-            int light = LevelRenderer.getLightColor(train.level(), BlockPos.containing(w[0], w[1] + 1.2, w[2]));
+            int light = TrainWalker.lamplight(LevelRenderer.getLightColor(train.level(), BlockPos.containing(w[0], w[1] + 1.2, w[2])));
             pose.pushPose();
             pose.translate(w[0] - ox, w[1] - oy, w[2] - oz);
             draw(e, partialTick, pose, buffers, light);
             pose.popPose();
         }
+    }
+
+    /** The conductor goes round the player who stands in the aisle instead of through them. */
+    private static void stepAside(Entity train, double[] w, float yaw, float partialTick) {
+        LocalPlayer p = Minecraft.getInstance().player;
+        if (p == null || p.getVehicle() != train || !(train instanceof WalkableTrain t)) return;
+        TrainRiders.Place on = t.riders().get(p);
+        if (on == null || !on.standing()) return;
+        Vec3 me = p.getPosition(partialTick);
+        double dx = w[0] - me.x, dz = w[2] - me.z, d = Math.sqrt(dx * dx + dz * dz);
+        if (d >= ELBOW_ROOM) return;
+        if (d < 0.05) {                         // right on the spot: a step back
+            dx = Mth.sin(yaw * Mth.DEG_TO_RAD);
+            dz = -Mth.cos(yaw * Mth.DEG_TO_RAD);
+            d = 1.0;
+        }
+        w[0] = me.x + dx / d * ELBOW_ROOM;
+        w[2] = me.z + dz / d * ELBOW_ROOM;
     }
 
     /** Straight to the renderer: the dispatcher would add a shadow, a hitbox and a fire check from the doll's level. */

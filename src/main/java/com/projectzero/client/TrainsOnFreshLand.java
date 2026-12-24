@@ -39,11 +39,14 @@ public final class TrainsOnFreshLand {
             EntityRenderDispatcher dispatcher = mc.getEntityRenderDispatcher();
             if (!dispatcher.shouldRender(e, event.getFrustum(), cam.x, cam.y, cam.z)) continue;
             if (pose == null) {
+                // the turn of the view is in the render system's own matrix already, as for every other entity: with
+                // the event's pose on top it was turned twice and the train jumped aside in just these frames
                 pose = new PoseStack();
-                pose.mulPose(event.getPoseStack());
                 buffers = mc.renderBuffers().bufferSource();
             }
-            float pt = event.getPartialTick();
+            // the event's own partial tick is how long the frame took, not how far into the tick it is: with that the
+            // train shook against its passengers' view
+            float pt = event.getCamera().getPartialTickTime();
             dispatcher.render(e, Mth.lerp(pt, e.xOld, e.getX()) - cam.x, Mth.lerp(pt, e.yOld, e.getY()) - cam.y,
                     Mth.lerp(pt, e.zOld, e.getZ()) - cam.z, e.getViewYRot(pt), pt, pose, buffers,
                     dispatcher.getPackedLightCoords(e, pt));

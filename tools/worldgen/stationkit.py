@@ -26,7 +26,7 @@ PARTIAL = ("stairs", "slab", "pane", "iron_bars", "fence", "wall", "door", "trap
 
 # Project Zero train parts (tools/textures/train_parts.py): not full cubes, so they go in the second pass.
 PZ_PARTIAL = {"projectzero:rope_rail", "projectzero:bridge_board", "projectzero:coach_seat", "projectzero:train_seat", "projectzero:coach_table",
-              "projectzero:luggage_rack", "projectzero:train_ceiling_light", "projectzero:train_bogie",
+              "projectzero:luggage_rack", "projectzero:train_cord", "projectzero:train_ceiling_light", "projectzero:train_bogie",
               "projectzero:loco_wheel", "projectzero:train_sliding_door",
               "projectzero:escalator", "projectzero:elevator_shaft", "projectzero:elevator_door", "projectzero:elevator_panel",
               "projectzero:vending_machine", "projectzero:tea_vending_machine", "projectzero:snack_vending_machine",
@@ -268,7 +268,7 @@ COLORS = {
     "projectzero:train_body": (226, 228, 226), "projectzero:train_body_stripe": (30, 150, 160),
     "projectzero:train_window": (40, 48, 58), "projectzero:coach_seat": (140, 30, 36),
     "projectzero:train_seat": (30, 120, 130), "projectzero:coach_table": (110, 66, 36),
-    "projectzero:luggage_rack": (196, 154, 68), "projectzero:train_ceiling_light": (250, 250, 235),
+    "projectzero:luggage_rack": (196, 154, 68), "projectzero:train_cord": (179, 36, 42), "projectzero:train_ceiling_light": (250, 250, 235),
     "projectzero:train_bogie": (58, 60, 64), "projectzero:loco_wheel": (150, 28, 30),
     "projectzero:train_sliding_door": (186, 192, 198), "brown_carpet": (114, 72, 41),
     "gray_carpet": (62, 68, 71), "light_gray_carpet": (142, 142, 134), "red_carpet": (160, 39, 34),
@@ -327,6 +327,8 @@ def pz_cells(n, p):
         return _turn(cells, f)
     if n.endswith("luggage_rack"):
         return _turn({(a, 2, c) for a in full for c in range(2, R)}, f)
+    if n.endswith("train_cord"):
+        return _turn({(a, 3, R - 1) for a in full}, f)
     if n.endswith("ceiling_light"):
         return {(a, R - 1, c) for a in full for c in (1, 2)} if f in ("north", "south") else \
             {(a, R - 1, c) for a in (1, 2) for c in full}

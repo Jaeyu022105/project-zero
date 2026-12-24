@@ -10,21 +10,28 @@ import net.minecraft.world.phys.Vec3;
  */
 public final class LinePath {
     final double[] x, z, y, cum;
-    /** The cells as given, for sending the path to clients (who build the same smooth path from them). */
-    final int[] cellX, cellZ, cellY;
+    /**
+     * The cells as given, for sending the path to clients (who build the same smooth path from them): x and z of the
+     * centre in {@link #FINE}ths of a block (a track that bends over to a platform lies between whole blocks), and
+     * the rail's height.
+     */
+    final int[] fineX, fineZ, railY;
 
-    public LinePath(int[] cx, int[] cz, int[] railY) {
-        int n = cx.length;
-        cellX = cx;
-        cellZ = cz;
-        cellY = railY;
+    /** Steps to a block in {@link #fineX} and {@link #fineZ}. */
+    public static final int FINE = 16;
+
+    public LinePath(int[] fineX, int[] fineZ, int[] railY) {
+        int n = fineX.length;
+        this.fineX = fineX;
+        this.fineZ = fineZ;
+        this.railY = railY;
         x = new double[n];
         z = new double[n];
         y = new double[n];
         cum = new double[n];
         for (int i = 0; i < n; i++) {
-            x[i] = cx[i] + 0.5;
-            z[i] = cz[i] + 0.5;
+            x[i] = fineX[i] / (double) FINE;
+            z[i] = fineZ[i] / (double) FINE;
         }
         // a short moving average turns the one-block grade steps into a slope
         int w = 6;
@@ -35,6 +42,26 @@ public final class LinePath {
             y[i] = s / (b - a + 1);
         }
         for (int i = 1; i < n; i++) cum[i] = cum[i - 1] + Math.hypot(x[i] - x[i - 1], z[i] - z[i - 1]);
+    }
+
+    /** The centre of a whole block, in {@link #FINE}ths. */
+    public static int fine(int block) {
+        return block * FINE + FINE / 2;
+    }
+
+    /** Distance along the path of cell {@code i}. */
+    public double distOf(int i) {
+        return cum[Math.max(0, Math.min(cum.length - 1, i))];
+    }
+
+    /** This path's first {@code keep} cells, going on along others. */
+    public LinePath withTail(int keep, int[] tailX, int[] tailZ, int[] tailY) {
+        int n = keep + tailX.length;
+        int[] nx = java.util.Arrays.copyOf(fineX, n), nz = java.util.Arrays.copyOf(fineZ, n), ny = java.util.Arrays.copyOf(railY, n);
+        System.arraycopy(tailX, 0, nx, keep, tailX.length);
+        System.arraycopy(tailZ, 0, nz, keep, tailZ.length);
+        System.arraycopy(tailY, 0, ny, keep, tailY.length);
+        return new LinePath(nx, nz, ny);
     }
 
     public int size() {
@@ -75,18 +102,5 @@ public final class LinePath {
         double l = Math.hypot(dx, dz);
         if (l < 1e-6) return new double[]{1, 0};
         return new double[]{dx / l, dz / l};
-    }
-
-    /** Same path the other way round. */
-    public static LinePath of(int[] cx, int[] cz, int[] railY, boolean reversed) {
-        if (!reversed) return new LinePath(cx, cz, railY);
-        int n = cx.length;
-        int[] rx = new int[n], rz = new int[n], ry = new int[n];
-        for (int i = 0; i < n; i++) {
-            rx[i] = cx[n - 1 - i];
-            rz[i] = cz[n - 1 - i];
-            ry[i] = railY[n - 1 - i];
-        }
-        return new LinePath(rx, rz, ry);
     }
 }
