@@ -6,11 +6,19 @@ import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
+import net.minecraft.client.model.geom.builders.CubeDefinition;
 import net.minecraft.client.model.geom.builders.CubeDeformation;
 import net.minecraft.client.model.geom.builders.CubeListBuilder;
 import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.model.geom.builders.MeshDefinition;
 import net.minecraft.client.model.geom.builders.PartDefinition;
+import net.minecraft.core.Direction;
+import net.minecraftforge.fml.util.ObfuscationReflectionHelper;
+
+import java.lang.reflect.Constructor;
+import java.util.EnumSet;
+import java.util.List;
+import java.util.Set;
 
 /**
  * Elbows and knees on the animated player. Each arm, leg, sleeve and trouser leg is split into an
@@ -28,25 +36,28 @@ public final class Joints {
 
     public static final CubeDeformation INNER = new CubeDeformation(0.5F), OUTER = new CubeDeformation(1.0F);
 
+    /** How far a skin's second layer (sleeves, trousers) stands off the first. */
+    private static final float SKIN_SHELL = 0.25F;
+
     public static LayerDefinition player(boolean slim) {
         MeshDefinition mesh = PlayerModel.createMesh(CubeDeformation.NONE, slim);
         PartDefinition root = mesh.getRoot();
-        CubeDeformation none = CubeDeformation.NONE, sleeve = none.extend(0.25F);
+        CubeDeformation none = CubeDeformation.NONE, sleeve = none.extend(SKIN_SHELL);
         if (slim) {
             arm(root, "right_arm", 40, 16, -2F, 3, none, 0F, false, -5F, 2.5F);
             arm(root, "left_arm", 32, 48, -1F, 3, none, 0F, false, 5F, 2.5F);
-            arm(root, "right_sleeve", 40, 32, -2F, 3, sleeve, 0.25F, false, -5F, 2.5F);
-            arm(root, "left_sleeve", 48, 48, -1F, 3, sleeve, 0.25F, false, 5F, 2.5F);
+            arm(root, "right_sleeve", 40, 32, -2F, 3, sleeve, SKIN_SHELL, false, -5F, 2.5F);
+            arm(root, "left_sleeve", 48, 48, -1F, 3, sleeve, SKIN_SHELL, false, 5F, 2.5F);
         } else {
             arm(root, "right_arm", 40, 16, -3F, 4, none, 0F, false, -5F, 2F);
             arm(root, "left_arm", 32, 48, -1F, 4, none, 0F, false, 5F, 2F);
-            arm(root, "right_sleeve", 40, 32, -3F, 4, sleeve, 0.25F, false, -5F, 2F);
-            arm(root, "left_sleeve", 48, 48, -1F, 4, sleeve, 0.25F, false, 5F, 2F);
+            arm(root, "right_sleeve", 40, 32, -3F, 4, sleeve, SKIN_SHELL, false, -5F, 2F);
+            arm(root, "left_sleeve", 48, 48, -1F, 4, sleeve, SKIN_SHELL, false, 5F, 2F);
         }
         leg(root, "right_leg", 0, 16, none, 0F, false, -1.9F);
         leg(root, "left_leg", 16, 48, none, 0F, false, 1.9F);
-        leg(root, "right_pants", 0, 32, sleeve, 0.25F, false, -1.9F);
-        leg(root, "left_pants", 0, 48, sleeve, 0.25F, false, 1.9F);
+        leg(root, "right_pants", 0, 32, sleeve, SKIN_SHELL, false, -1.9F);
+        leg(root, "left_pants", 0, 48, sleeve, SKIN_SHELL, false, 1.9F);
         return LayerDefinition.create(mesh, 64, 64);
     }
 
@@ -74,13 +85,7 @@ public final class Joints {
         PartDefinition upper = root.addOrReplaceChild(name,
                 CubeListBuilder.create().texOffs(u, v).mirror(mirror).addBox(x0, -2F, -2F, w, 6, 4, def),
                 PartPose.offset(px, py, 0F));
-        CubeListBuilder lower = CubeListBuilder.create().texOffs(u, v + 5).mirror(mirror)
-                .addBox(-w / 2F, -1F, -2F, w, 7, 4, def);
-        // The split shell's bottom cap would sample the side strip of the atlas. Add a paper-thin
-        // cap at the wrist using the original arm cap UVs so skin and armor never paint onto hands.
-        lower.texOffs(u, v).mirror(mirror)
-                .addBox(-w / 2F, 6F + capGrow + 0.001F, -2F, w, 0.01F, 4,
-                        new CubeDeformation(capGrow, 0F, capGrow));
+        LowerLimb lower = new LowerLimb(u, v, -w / 2F, w, def, capGrow, mirror);
         upper.addOrReplaceChild("lower",
                 lower, PartPose.offset(x0 + w / 2F, 4F, 0F));
     }
@@ -90,13 +95,47 @@ public final class Joints {
         PartDefinition upper = root.addOrReplaceChild(name,
                 CubeListBuilder.create().texOffs(u, v).mirror(mirror).addBox(-2F, 0F, -2F, 4, 6, 4, def),
                 PartPose.offset(px, 12F, 0F));
-        CubeListBuilder lower = CubeListBuilder.create().texOffs(u, v + 5).mirror(mirror)
-                .addBox(-2F, -1F, -2F, 4, 7, 4, def);
-        lower.texOffs(u, v).mirror(mirror)
-                .addBox(-2F, 6F + capGrow + 0.001F, -2F, 4, 0.01F, 4,
-                        new CubeDeformation(capGrow, 0F, capGrow));
+        LowerLimb lower = new LowerLimb(u, v, -2F, 4, def, capGrow, mirror);
         upper.addOrReplaceChild("lower",
                 lower, PartPose.offset(0F, 6F, 0F));
+    }
+
+    /**
+     * The lower box of a limb. Its ends would sample the wrong pixels: they lie 5 px down the skin's side strip,
+     * and a skin with hair or a pattern there got dark flaps around the hand. So the box is drawn without its end,
+     * and a paper-thin cap shows the end from the skin's own cap pixels, outward face only.
+     */
+    private static final class LowerLimb extends CubeListBuilder {
+        private static final Constructor<CubeDefinition> CUBE = ObfuscationReflectionHelper.findConstructor(
+                CubeDefinition.class, String.class, float.class, float.class, float.class, float.class, float.class,
+                float.class, float.class, float.class, CubeDeformation.class, boolean.class, float.class, float.class,
+                Set.class);
+        private final List<CubeDefinition> boxes;
+
+        /** In a model box UP is the far end (hand or foot) and DOWN the end at the joint. */
+        LowerLimb(int u, int v, float x, int w, CubeDeformation def, float capGrow, boolean mirror) {
+            Set<Direction> sides = EnumSet.allOf(Direction.class);
+            sides.remove(Direction.UP);
+            if (capGrow == SKIN_SHELL) sides.remove(Direction.DOWN);   // see-through sleeves would show it at the elbow
+            boxes = List.of(
+                    cube(u, v + 5, x, -1F, w, 7F, def, mirror, sides),
+                    cube(u, v, x, 6F + capGrow + 0.001F, w, 0.01F, new CubeDeformation(capGrow, 0F, capGrow), mirror,
+                            EnumSet.of(Direction.UP)));
+        }
+
+        private static CubeDefinition cube(int u, int v, float x, float y, float w, float h, CubeDeformation def,
+                                           boolean mirror, Set<Direction> faces) {
+            try {
+                return CUBE.newInstance(null, (float) u, (float) v, x, y, -2F, w, h, 4F, def, mirror, 1F, 1F, faces);
+            } catch (ReflectiveOperationException e) {
+                throw new IllegalStateException("Could not build a jointed limb", e);
+            }
+        }
+
+        @Override
+        public List<CubeDefinition> getCubes() {
+            return boxes;
+        }
     }
 
     /** A part's lower half, or an empty stand-in if the model was not built with joints. */
