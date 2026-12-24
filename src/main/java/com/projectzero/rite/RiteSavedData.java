@@ -27,6 +27,10 @@ public final class RiteSavedData extends SavedData {
         public int streak, debt;
         /** A Reckoning is due and has not been stood through yet. */
         public boolean owed;
+        /** Where the desert took them from, or empty: a dimension, a place and a heading. */
+        public String home = "";
+        public double homeX, homeY, homeZ;
+        public float homeYaw;
 
         CompoundTag save() {
             CompoundTag t = new CompoundTag();
@@ -37,6 +41,13 @@ public final class RiteSavedData extends SavedData {
             t.putBoolean("late", late);
             t.putBoolean("farewell", farewell);
             t.putBoolean("owed", owed);
+            if (!home.isEmpty()) {
+                t.putString("home", home);
+                t.putDouble("homeX", homeX);
+                t.putDouble("homeY", homeY);
+                t.putDouble("homeZ", homeZ);
+                t.putFloat("homeYaw", homeYaw);
+            }
             return t;
         }
 
@@ -51,6 +62,11 @@ public final class RiteSavedData extends SavedData {
             r.late = t.getBoolean("late");
             r.farewell = t.getBoolean("farewell");
             r.owed = t.getBoolean("owed");
+            r.home = t.getString("home");
+            r.homeX = t.getDouble("homeX");
+            r.homeY = t.getDouble("homeY");
+            r.homeZ = t.getDouble("homeZ");
+            r.homeYaw = t.getFloat("homeYaw");
             r.away = true;
             return r;
         }

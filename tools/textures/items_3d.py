@@ -2639,12 +2639,19 @@ GEN = {"thirdperson_righthand": {"rotation": [70, 180, 0], "translation": [0, 3,
        "gui": {"rotation": [18, -28, 0], "translation": [0, 0, 0], "scale": [0.95] * 3},
        "fixed": {"rotation": [0, 180, 0], "translation": [0, 0, 0], "scale": [0.95] * 3},
        "head": {"rotation": [0, 180, 0], "translation": [0, 13, 7], "scale": [1] * 3}}
+# Owner 2026-12-24: the ring and the crown looked "too 3d to be minecraft", the other items are fine as they are.
+BLOCKY = {"copper_ring", "silver_ring", "gold_ring", "pyre_crown"}
 ICONLESS = {n for n in ITEMS if n.endswith("_egg")} | {"drake_scale", "serpent_scale"}
 
 
 def write(path, data):
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(data, separators=(",", ":")) + "\n", encoding="utf-8", newline="\n")
+
+
+def build(n):
+    k = ITEMS[n](n)
+    return k.blocky() if n in BLOCKY else k
 
 
 def main():
@@ -2655,8 +2662,8 @@ def main():
         preview(sys.argv[at], only or list(ITEMS))
         return
     (ASSETS / "textures/item/detail").mkdir(parents=True, exist_ok=True)
-    for n, fn in ITEMS.items():
-        k = fn(n)
+    for n in ITEMS:
+        k = build(n)
         k.sheet().save(ASSETS / f"textures/item/detail/{n}.png")
         t = f"projectzero:item/detail/{n}"
         model = {"credit": "Project Zero, our own design (tools/textures/items_3d.py)", "gui_light": "side"}
@@ -2690,7 +2697,7 @@ def preview(out, names, cols=8, s=11, yaw=-32, pitch=22):
     img = Image.new("RGB", (W * cols, (W + 16) * math.ceil(len(names) / cols)), (52, 58, 70))
     d = ImageDraw.Draw(img)
     for i, n in enumerate(names):
-        k = ITEMS[n](n)
+        k = build(n)
         tex = np.array(k.sheet())
         els = k.finish()
         quads = [([rm.rotate(c, e.get("rotation")) for c in rm.face_quad(f, e["from"], e["to"])], tex, fd["uv"], 0, f, e.get("shade", True))

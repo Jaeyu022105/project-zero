@@ -89,8 +89,8 @@ public final class RiteOverlay {
         String t = clock(r.clock());
         if (open || r.clock() > 0) g.drawString(font, t, X + W - 6 - font.width(t), y + 5, ink(WHITE, 1F), false);
         Component line = !open ? Component.translatable(r.clock() > 0 ? "hud.projectzero.reckoning.soon" : "hud.projectzero.reckoning.wait")
-                : r.outside() > 0 ? Component.translatable("hud.projectzero.reckoning.outside", r.outside()) : Component.translatable("hud.projectzero.reckoning.foes", r.foes());
-        g.drawString(font, line, X + 6, y + 17, ink(r.outside() > 0 ? GOLD : WHITE, 1F), false);
+                : Component.translatable("hud.projectzero.reckoning.foes", r.foes());
+        g.drawString(font, line, X + 6, y + 17, ink(WHITE, 1F), false);
         int w = W - 12, full = Math.round(w * r.clock() / (float) (open ? RiteRules.RECKONING_SECONDS : RiteRules.WARNING_SECONDS));
         g.fill(X + 6, y + 30, X + 6 + w, y + 32, ink(TRACK, 1F));
         g.fill(X + 6, y + 30, X + 6 + full, y + 32, ink(RED, 1F));

@@ -364,7 +364,6 @@ public final class MinimapOverlay {
             double dx = player.getX() - (zone.center().getX() + 0.5);
             double dz = player.getZ() - (zone.center().getZ() + 0.5);
             if (dx * dx + dz * dz <= (double) zone.radius() * zone.radius()) {
-                if (zone.radius() == com.projectzero.rite.RiteRules.RADIUS) return Component.translatable("notice.projectzero.reckoning").getString();
                 return Component.translatable("minimap.projectzero.area.sealed_zone",
                         zone.rank().name()).getString();
             }

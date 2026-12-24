@@ -115,6 +115,9 @@ public final class ModFeatures {
     public static final RegistryObject<Feature<NoneFeatureConfiguration>> FIREFLY_BUSH =
             FEATURES.register("firefly_bush", com.projectzero.worldgen.FireflyBushFeature::new);
 
+    public static final RegistryObject<Feature<NoneFeatureConfiguration>> TALLY_RUIN =
+            FEATURES.register("tally_ruin", com.projectzero.worldgen.TallyRuinFeature::new);
+
     // Polish pass.
     public static final RegistryObject<Feature<NoneFeatureConfiguration>> BONE_REMAINS =
             FEATURES.register("bone_remains", com.projectzero.worldgen.BoneRemainsFeature::new);

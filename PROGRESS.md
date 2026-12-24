@@ -11,7 +11,7 @@ Last updated: **2026-12-23**
 ## Done
 
 - **Items and weapons in full detail (2026-12-23, §17e):** 205 flat items are now blocky 3D models in the hand, on the ground and in frames; plain weapons, staffs and shields redesigned. Awaiting the owner's look.
-- **Moon to match the sun (2026-12-23, §15c):** round cratered globe, eight lit phases, glow that clouds hide. Awaiting the owner's look.
+- **Moon to match the sun (2026-12-23, §15c):** pixel disc with the sun's size and grain, eight lit phases, glow that clouds hide. Awaiting the owner's look.
 
 **Character and the System**
 - Leveling 1 to 100, XP from every mob (gate monsters ×3, bosses ×10), 5 points a level, soft-capped stats, status window (K).
@@ -359,4 +359,6 @@ Additions and changes to the plan, newest last. One line each, with the design d
 - 2026-12-23 (Jaime): "maybe implement better combat mod and epic fight mod for fighting animations and mastery unlocks". Neither mod has a Forge 1.21.1 build in its listings, so the ideas were built into our own combat: a stance for every weapon, feint and slip for Adepts, ten weapon arts for Masters, a mastery page (§26a stances). Not playtested by the owner yet.
 - 2026-12-24 (Jaime): "it shouldve been full detail for all mobs and bosses". Every model that fell short of the new Varghast was rebuilt, about 120 of them (§17f). Not looked at by the owner yet.
 - 2026-12-24 (Jaime): "once the full detail polish is done add animations to the new mobs". Bending knees and elbows, swaying cloth and chains, idle habits (§17f). Not looked at by the owner yet.
+- 2026-12-24 (Jaime): "wasnt the penalty zone in a dessert terrain". A skipped Daily Rite now takes the player to an endless desert of its own, with an arch as the way out (§24c). Not playtested by the owner yet.
+- 2026-12-24 (Jaime): "i want the daily quest with penalty to stop at some point like in solo leveling it doesnt appear anymore". At level 50 it ends for good (§24c).
 - 2026-12-23 (Jaime): "we dont have npc in the cart or a train conductor". Passengers, a conductor who checks tickets and an engine crew on every live train (§16f). Not looked at by the owner yet.

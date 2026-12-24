@@ -190,6 +190,7 @@ public final class ClientModEvents {
     public static void onRegisterDimensionSpecialEffects(
             net.minecraftforge.client.event.RegisterDimensionSpecialEffectsEvent event) {
         event.register(ProjectZero.id("red_gate"), new RedGateSkyEffects());
+        event.register(ProjectZero.id("reckoning"), new ReckoningSkyEffects());
         // Layered clouds and sky for the overworld; dimensions that borrow its effects keep vanilla clouds.
         event.register(net.minecraft.world.level.dimension.BuiltinDimensionTypes.OVERWORLD_EFFECTS,
                 new com.projectzero.client.sky.OverworldSkyEffects());
