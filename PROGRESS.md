@@ -361,3 +361,4 @@ Additions and changes to the plan, newest last. One line each, with the design d
 - 2026-12-24 (Jaime): "once the full detail polish is done add animations to the new mobs". Bending knees and elbows, swaying cloth and chains, idle habits (§17f). Not looked at by the owner yet.
 - 2026-12-24 (Jaime): "wasnt the penalty zone in a dessert terrain". A skipped Daily Rite now takes the player to an endless desert of its own, with an arch as the way out (§24c). Not playtested by the owner yet.
 - 2026-12-24 (Jaime): "i want the daily quest with penalty to stop at some point like in solo leveling it doesnt appear anymore". At level 50 it ends for good (§24c).
+- 2026-12-23 (Jaime): "we dont have npc in the cart or a train conductor". Passengers, a conductor who checks tickets and an engine crew on every live train (§16f). Not looked at by the owner yet.

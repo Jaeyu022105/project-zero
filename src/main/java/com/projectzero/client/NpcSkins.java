@@ -176,6 +176,48 @@ public final class NpcSkins {
             ProjectZero.id("textures/entity/townsfolk/fishmonger_3.png"),
             ProjectZero.id("textures/entity/townsfolk/fishmonger_4.png")
         }, new boolean[]{false, false, false, false, false}));
+        TOWN.put("conductor", new Pool(new ResourceLocation[]{
+            ProjectZero.id("textures/entity/townsfolk/conductor_0.png"),
+            ProjectZero.id("textures/entity/townsfolk/conductor_1.png"),
+            ProjectZero.id("textures/entity/townsfolk/conductor_2.png"),
+            ProjectZero.id("textures/entity/townsfolk/conductor_3.png"),
+            ProjectZero.id("textures/entity/townsfolk/conductor_4.png")
+        }, new boolean[]{false, false, true, true, true}));
+        TOWN.put("conductor_modern", new Pool(new ResourceLocation[]{
+            ProjectZero.id("textures/entity/townsfolk/conductor_modern_0.png"),
+            ProjectZero.id("textures/entity/townsfolk/conductor_modern_1.png"),
+            ProjectZero.id("textures/entity/townsfolk/conductor_modern_2.png"),
+            ProjectZero.id("textures/entity/townsfolk/conductor_modern_3.png"),
+            ProjectZero.id("textures/entity/townsfolk/conductor_modern_4.png")
+        }, new boolean[]{false, false, false, true, true}));
+        TOWN.put("train_driver", new Pool(new ResourceLocation[]{
+            ProjectZero.id("textures/entity/townsfolk/train_driver_0.png"),
+            ProjectZero.id("textures/entity/townsfolk/train_driver_1.png"),
+            ProjectZero.id("textures/entity/townsfolk/train_driver_2.png"),
+            ProjectZero.id("textures/entity/townsfolk/train_driver_3.png"),
+            ProjectZero.id("textures/entity/townsfolk/train_driver_4.png")
+        }, new boolean[]{true, false, true, false, false}));
+        TOWN.put("train_driver_modern", new Pool(new ResourceLocation[]{
+            ProjectZero.id("textures/entity/townsfolk/train_driver_modern_0.png"),
+            ProjectZero.id("textures/entity/townsfolk/train_driver_modern_1.png"),
+            ProjectZero.id("textures/entity/townsfolk/train_driver_modern_2.png"),
+            ProjectZero.id("textures/entity/townsfolk/train_driver_modern_3.png"),
+            ProjectZero.id("textures/entity/townsfolk/train_driver_modern_4.png")
+        }, new boolean[]{false, false, true, true, true}));
+        TOWN.put("traveller", new Pool(new ResourceLocation[]{
+            ProjectZero.id("textures/entity/townsfolk/traveller_0.png"),
+            ProjectZero.id("textures/entity/townsfolk/traveller_1.png"),
+            ProjectZero.id("textures/entity/townsfolk/traveller_2.png"),
+            ProjectZero.id("textures/entity/townsfolk/traveller_3.png"),
+            ProjectZero.id("textures/entity/townsfolk/traveller_4.png")
+        }, new boolean[]{true, true, true, true, false}));
+        TOWN.put("commuter", new Pool(new ResourceLocation[]{
+            ProjectZero.id("textures/entity/townsfolk/commuter_0.png"),
+            ProjectZero.id("textures/entity/townsfolk/commuter_1.png"),
+            ProjectZero.id("textures/entity/townsfolk/commuter_2.png"),
+            ProjectZero.id("textures/entity/townsfolk/commuter_3.png"),
+            ProjectZero.id("textures/entity/townsfolk/commuter_4.png")
+        }, new boolean[]{false, false, true, true, false}));
         GUILD.put("lantern_wardens", new Pool(new ResourceLocation[]{
             ProjectZero.id("textures/entity/npc_guild/lantern_wardens_0.png"),
             ProjectZero.id("textures/entity/npc_guild/lantern_wardens_1.png"),

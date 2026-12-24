@@ -275,6 +275,7 @@ public final class NpcAnimController {
                         case HEALER -> (mob.tickCount / 200) % 2 == 0 ? NpcAnimId.WORK_RECEPTION_WRITE : NpcAnimId.WORK_APPRAISER_WEIGH;
                         case SCHOLAR, CLERK -> NpcAnimId.WORK_RECEPTION_WRITE;
                         case FISHMONGER -> NpcAnimId.WORK_BAKER_KNEAD;
+                        case CONDUCTOR, TRAIN_DRIVER, TRAVELLER, COMMUTER -> NpcAnimId.NONE;
                     };
                 }
                 if (mob instanceof MentorEntity) {

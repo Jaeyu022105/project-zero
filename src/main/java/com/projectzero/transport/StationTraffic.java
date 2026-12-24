@@ -56,6 +56,9 @@ public final class StationTraffic {
         long stoppedAt;
         @Nullable UUID entity;
         boolean solid;
+        /** The people aboard: the same ones from the tunnel to the platform and out again (TrainCrew). */
+        long crew;
+        @Nullable TrainCrewLive people;
         @Nullable Departure departure;
         long fadeAt = -1;
         List<ServerPlayer> outRiders = List.of();
@@ -154,6 +157,30 @@ public final class StationTraffic {
         return e instanceof TrainEntity t && !t.isRemoved() ? t : null;
     }
 
+    static long newCrew(RandomSource rng) {
+        long seed = rng.nextLong();
+        return seed == 0 ? 1 : seed;
+    }
+
+    /** Fills the standing train with its people, except the seats players came in on. */
+    private static void crewAboard(Station s, TrackState ts, java.util.Set<Integer> taken) {
+        TrainConsist c = ts.tr.consist();
+        if (c == null) return;
+        ts.people = new TrainCrewLive(s.level, c, ts.crew, taken, forward(s, ts.tr), anchor(s, ts.tr), ts.tr.role, "");
+    }
+
+    private static void crewOff(TrackState ts) {
+        if (ts.people != null) ts.people.discard();
+        ts.people = null;
+    }
+
+    /** Seed of the people aboard the {@code direction} train, 0 when there is none. */
+    static long crewOf(ServerLevel level, TrainStationLayout.LotGeom g, String direction) {
+        Station s = station(level, g);
+        if (s != null) for (TrackState ts : s.tracks) if (ts.tr.role.equals(direction)) return ts.crew;
+        return 0;
+    }
+
     private static TrainEntity spawn(Station s, TrackState ts, byte phase, long start, double dist) {
         Direction f = forward(s, ts.tr);
         TrainEntity e = TrainEntity.create(s.level, ts.tr.consistId, anchor(s, ts.tr), f, phase, start, dist,
@@ -167,6 +194,10 @@ public final class StationTraffic {
             int lat = (c.getX() - a.getX()) * side.getStepX() + (c.getZ() - a.getZ()) * side.getStepZ();
             e.setMerge(TrainEntity.along(f, a.getX(), a.getZ()), TrainEntity.along(f, b.getX(), b.getZ()), lat);
         }
+        if (phase != TrainEntity.DEPART) {
+            if (ts.crew == 0) ts.crew = newCrew(s.rng);
+        }
+        e.setCrew(ts.crew);
         s.level.addFreshEntity(e);
         ts.entity = e.getUUID();
         return e;
@@ -336,6 +367,7 @@ public final class StationTraffic {
                 // the train has stopped: swap the picture for the real thing
                 solidify(s, ts);
                 List<ServerPlayer> arrived = new ArrayList<>();
+                java.util.Set<Integer> taken = e != null ? e.takenSeats() : java.util.Set.of();
                 if (e != null) {
                     e.releasing = true;
                     for (Entity p : new ArrayList<>(e.getPassengers())) {
@@ -348,6 +380,7 @@ public final class StationTraffic {
                     }
                     e.discard();
                 }
+                crewAboard(s, ts, taken);
                 ts.entity = null;
                 ts.phase = STOPPED;
                 ts.stoppedAt = now;
@@ -359,6 +392,7 @@ public final class StationTraffic {
             }
             case STOPPED -> {
                 long dwell = now - ts.stoppedAt;
+                if (dwell % 40 == 39 && ts.people != null) ts.people.keepAboard();
                 if (ts.departure != null) {
                     leave(s, ts, now, ts.departure);
                     ts.departure = null;
@@ -407,6 +441,7 @@ public final class StationTraffic {
                 }
                 ts.entity = null;
                 ts.outRiders = List.of();
+                ts.crew = 0;
                 ts.phase = EMPTY;
                 ts.nextAt = now + (tr.boarding() ? 20 * (8 + s.rng.nextInt(10)) : 20 * (20 + s.rng.nextInt(50)));
             }
@@ -415,6 +450,7 @@ public final class StationTraffic {
                 if (e != null && !e.finished()) return;
                 if (e != null) e.discard();
                 ts.entity = null;
+                ts.crew = 0;
                 ts.phase = EMPTY;
                 ts.nextAt = now + 20 * (45 + s.rng.nextInt(75));
             }
@@ -453,6 +489,7 @@ public final class StationTraffic {
         Direction f = forward(s, ts.tr);
         BlockPos a = anchor(s, ts.tr);
         double dist = distOut(s, ts.tr);
+        crewOff(ts);
         TrainEntity e = spawn(s, ts, TrainEntity.DEPART, now, dist);
         List<ServerPlayer> riders = new ArrayList<>();
         if (d != null) {
@@ -540,7 +577,7 @@ public final class StationTraffic {
      * sets them down the old way.
      */
     public static boolean arrive(ServerLevel level, TrainStationLayout.LotGeom g, List<ServerPlayer> riders,
-                                 List<Integer> seatNumbers, Consumer<List<ServerPlayer>> onStopped) {
+                                 List<Integer> seatNumbers, long crew, Consumer<List<ServerPlayer>> onStopped) {
         Station s = station(level, g);
         if (s == null || riders.isEmpty()) return false;
         long now = level.getGameTime();
@@ -584,6 +621,7 @@ public final class StationTraffic {
             firstT = Math.min(firstT, TrainEntity.timeAtOffset(TrainEntity.ARRIVE, dist, lo + 1 - seatAlong));
         }
         long start = now + 22 - (long) Math.max(0, firstT);
+        pick.crew = crew;      // the people they rode with (0: someone else)
         TrainEntity e = spawn(s, pick, TrainEntity.ARRIVE, Math.min(now, start), dist);
         pick.phase = IN;
         pick.inStopped = onStopped;
@@ -612,6 +650,7 @@ public final class StationTraffic {
                 e.ejectPassengers();
                 e.discard();
             }
+            crewOff(ts);
             if (ts.solid && s.level.isLoaded(anchor(s, ts.tr))) unsolidify(s, ts);
             ts.solid = false;
         }

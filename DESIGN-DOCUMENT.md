@@ -780,6 +780,13 @@ The owner sent six clips and a photo for terraforming and building: an alpine va
 
 **Live trains and connected lines (owner direction 2026-12-19) [Built, not compiled]:** every town is linked by rail to the nearest town one tier up (overland line between portals at the town edges: embankments, cuttings, viaducts, tunnels). Stations have several platforms: Tier 1 halt (1 stopping + 1 express through), Tier 2 station (up/down + through), Tier 3 Tokyo-style station (4 tracks, 2 islands, screen doors, footbridge; our own design and colours), Tier 4 grand station (6 tracks). Trains visibly arrive, stand with doors open, and leave; a new train pulls in a little after one leaves; express trains run through. Trains appear and vanish behind the black back walls of the tunnels, never in view. A standing train is real blocks (walk through it, sit down); a moving train is one time-driven entity, and riders stay seated while it moves. Ride: the platform slides away, the screen fades before the tunnel, the journey plays in the journey dimension, and the passengers arrive seated on a train pulling in at the destination.
 
+**People on the trains (owner 2026-12-23: "we dont have npc in the cart or a train conductor") [Built, 2026-12-24]:** every live train has passengers, a conductor and an engine crew, on the platform, on the ride and passing through.
+- **Passengers** sit about half the seats: they look out of the window, read, eat, doze, or two neighbours talk. Country folk ride the steam trains, commuters the city trains. The first seats of every train stay free, so a ticket always has its seat (3 in the country train, 4 in the express, 8 in a city train); a seat with somebody in it says so.
+- **The conductor** (navy uniform with brass; a modern one in the city) waits in the vestibule at the platform and walks the aisle on the ride: stops at every player, asks for the ticket, punches it, names the stop and the seat, wishes a good journey, looks in on a few others and starts again. Coaches that are not joined have one each.
+- **The engine crew:** a driver at the regulator and a stoker with a shovel on the steam engines, a seated driver in the city trains. They are out of reach, for looks and a word.
+- **You can talk** to anyone on a standing train; they get up for nobody and nothing can hurt them.
+- The same people come out of the tunnel, stand at the platform, ride along and arrive, because one seed names them all (`TrainCrew`). Where trains change kind on the way (country train out, express in), the people change with the train.
+
 ### 16g. Continents (owner direction 2026-11-27)
 
 > Since 2026-12-22 each continent has its own theme and the modern look belongs to the second continent: see §36.

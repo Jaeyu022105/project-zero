@@ -98,7 +98,18 @@ public enum NpcAnimId {
     WORK_CARPENTER_SAW("work_carpenter_saw", true),
     WORK_TANNER_SCRAPE("work_tanner_scrape", true),
     WORK_STABLE_BRUSH("work_stable_brush", true),
-    WORK_PRIEST_PRAY("work_priest_pray", true);
+    WORK_PRIEST_PRAY("work_priest_pray", true),
+
+    // ---- Aboard the trains (§16f). The seated ones hang from the hip like a riding player: no body drop. ----
+    TRAIN_SIT("train_sit", true),
+    TRAIN_READ("train_read", true),
+    TRAIN_DOZE("train_doze", true),
+    TRAIN_CHAT("train_chat", true),
+    TRAIN_EAT("train_eat", true),
+    TRAIN_DRIVE_SEATED("train_drive_seated", true),
+    TRAIN_DRIVE("train_drive", true),
+    TRAIN_STOKE("train_stoke", true),
+    TRAIN_PUNCH("train_punch", true);
 
     private final String id;
     private final boolean looping;
@@ -113,6 +124,11 @@ public enum NpcAnimId {
 
     public boolean isMomentPhase() {
         return this == MOMENT_SETTLE_IN || this == MOMENT_ACTIVE || this == MOMENT_GET_UP;
+    }
+
+    /** Sitting in a train seat. */
+    public boolean trainSeat() {
+        return ordinal() >= TRAIN_SIT.ordinal() && ordinal() <= TRAIN_DRIVE_SEATED.ordinal();
     }
 
     public static NpcAnimId byOrdinal(int ord) {

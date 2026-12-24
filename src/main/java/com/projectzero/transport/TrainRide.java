@@ -126,6 +126,8 @@ final class TrainRide {
         final List<Lane> lanes = new ArrayList<>();
         final List<Display.BlockDisplay> statics = new ArrayList<>();
         boolean boarded, faded;
+        @Nullable TrainCrewLive people;
+        @Nullable TicketCheck tickets;
 
         Session(ServerLevel home, ServerLevel journey, TrainSavedData.TrainLink dest,
                 List<TrainService.PendingPassenger> riders, StationTemplate tpl,
@@ -522,6 +524,7 @@ final class TrainRide {
         if (!s.boarded) {
             if (now < s.boardAt) return false;
             board(server, s);
+            peopleAboard(s);
             s.boarded = true;
         }
         // scenery: arm new props, retire old ones, spawn new ones at the front
@@ -545,6 +548,10 @@ final class TrainRide {
                 }
             }
         }
+        if (s.people != null) {
+            s.people.walk(now - s.boardAt);
+            if (now % 40 == 0) s.people.keepAboard();
+        }
         // the clack of the rail joints, and keeping everyone aboard
         boolean clack = (now - s.rideStart) % 26 == 0 || (now - s.rideStart) % 26 == 5;
         for (TrainService.PendingPassenger r : s.riders) {
@@ -553,6 +560,9 @@ final class TrainRide {
             if (clack && now < s.fadeAt) {
                 s.journey.playSound(null, sp.blockPosition(), SoundEvents.NOTE_BLOCK_BASEDRUM.value(), SoundSource.AMBIENT,
                         0.25F, 0.6F);
+            }
+            if (s.tickets != null && sp.getVehicle() instanceof TrainSeatEntity) {
+                s.tickets.tick(sp, r.seatNumber() - 1, (int) (now - s.boardAt), s.dest.destTownName());
             }
             BlockPos aisle = s.world(s.centreX, 1, s.trackZ + 2);
             if (sp.getY() < s.origin.getY() - 4 || sp.blockPosition().distSqr(aisle) > 34 * 34) {
@@ -594,7 +604,20 @@ final class TrainRide {
         }
     }
 
+    /** The passengers and the conductor of the train they left on (only the live trains have a consist to seat them in). */
+    private static void peopleAboard(Session s) {
+        TrainConsist c = s.track != null ? s.track.consist() : null;
+        if (c == null || c.seats.isEmpty()) return;
+        java.util.Set<Integer> taken = new java.util.TreeSet<>();
+        for (TrainService.PendingPassenger r : s.riders) taken.add(Math.floorMod(r.seatNumber() - 1, c.seats.size()));
+        int[] head = s.track.local(0, 0, 0);
+        s.people = new TrainCrewLive(s.journey, c, TrainService.crewOf(s.riders, s.journey), taken,
+                s.track.west ? Direction.WEST : Direction.EAST, s.world(head[0], head[1], head[2]), "ride", s.dest.destTownName());
+        s.tickets = new TicketCheck(s.people.crew(), c);
+    }
+
     private static void cleanup(Session s) {
+        if (s.people != null) s.people.discard();
         for (Prop p : s.props) for (Display.BlockDisplay d : p.parts) d.discard();
         s.props.clear();
         for (Display.BlockDisplay d : s.statics) d.discard();
@@ -619,6 +642,7 @@ final class TrainRide {
         boolean seatBlock = st.getBlock() instanceof StairBlock
                 || (st.getBlock() instanceof TrainPartBlock tp && tp.kind() == TrainPartBlock.Kind.SEAT);
         if (!seatBlock || !player.level().getBlockState(pos.above()).isAir()) return false;
+        if (TrainPersonEntity.seatTaken(player.level(), pos)) return false;
         float yaw = st.hasProperty(TrainPartBlock.FACING) ? st.getValue(TrainPartBlock.FACING).toYRot() : player.getYRot();
         if (st.getBlock() instanceof StairBlock) yaw = st.getValue(StairBlock.FACING).getOpposite().toYRot();
         TrainSeatEntity e = TrainSeatEntity.createAt(player.level(), pos, yaw, "", 1);

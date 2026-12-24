@@ -224,6 +224,16 @@ public class TrainEntityRenderer extends EntityRenderer<TrainEntity> {
             }
         }
         pose.popPose();
+        // the people aboard: the conductor stays at the post while the train pulls in or out
+        double turn = f.toYRot() - Direction.WEST.toYRot();
+        TrainCrewRenderer.render(e, c, e.crew(), e.takenSeats(), -1, (x, y, z) -> {
+            double A = anchorAlong - x + o;
+            if (A < lo || A > hi + 0.999) return null;
+            double l = -z - midLat, th = Math.atan(e.lateralSlopeAt(A));   // rows count away from the clockwise side
+            double fwd = o - x - l * Math.sin(th), lat = l * Math.cos(th) + midLat + e.lateralAt(A);
+            return new double[]{a.getX() + 0.5 + f.getStepX() * fwd + side.getStepX() * lat, a.getY() + y,
+                    a.getZ() + 0.5 + f.getStepZ() * fwd + side.getStepZ() * lat, turn + Math.toDegrees(th)};
+        }, a.getX() + 0.5, a.getY() + 1.0, a.getZ() + 0.5, partialTick, pose, buffers);
         super.render(e, yaw, partialTick, pose, buffers, packedLight);
     }
 }

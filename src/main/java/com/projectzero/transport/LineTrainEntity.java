@@ -46,6 +46,10 @@ import java.util.concurrent.ConcurrentHashMap;
 public class LineTrainEntity extends Entity {
     private static final EntityDataAccessor<String> CONSIST = SynchedEntityData.defineId(LineTrainEntity.class, EntityDataSerializers.STRING);
     private static final EntityDataAccessor<Float> DIST = SynchedEntityData.defineId(LineTrainEntity.class, EntityDataSerializers.FLOAT);
+    /** The people aboard ({@link TrainCrew}): their seed, the riders' seats and when the conductor's round began. */
+    private static final EntityDataAccessor<Long> CREW = SynchedEntityData.defineId(LineTrainEntity.class, EntityDataSerializers.LONG);
+    private static final EntityDataAccessor<String> TICKETS = SynchedEntityData.defineId(LineTrainEntity.class, EntityDataSerializers.STRING);
+    private static final EntityDataAccessor<Long> ROUND = SynchedEntityData.defineId(LineTrainEntity.class, EntityDataSerializers.LONG);
     private static final EntityDataAccessor<String> SEATS = SynchedEntityData.defineId(LineTrainEntity.class, EntityDataSerializers.STRING);
 
     /** Held while the train needs a chunk (added and taken away by the train itself; re-adding does not refresh a timed ticket). */
@@ -97,6 +101,7 @@ public class LineTrainEntity extends Entity {
     long boardAt = -1, arriveFadeAt = -1, lastTicket = -100;
     boolean boarded, releasing;
     private int stalledTicks;
+    private @Nullable TicketCheck tickets;
 
     // ---- client state
     private double distPrev, distNow;
@@ -112,6 +117,9 @@ public class LineTrainEntity extends Entity {
         builder.define(CONSIST, "");
         builder.define(DIST, 0.0F);
         builder.define(SEATS, "");
+        builder.define(CREW, 0L);
+        builder.define(TICKETS, "");
+        builder.define(ROUND, Long.MAX_VALUE);
     }
 
     public @Nullable TrainConsist consist() {
@@ -141,6 +149,21 @@ public class LineTrainEntity extends Entity {
 
     void setConsist(String id) {
         entityData.set(CONSIST, id);
+    }
+
+    void setCrew(long seed) {
+        entityData.set(CREW, seed);
+    }
+
+    public long crew() { return entityData.get(CREW); }
+
+    /** Consist seats of everyone who boarded with a ticket; fixed for the whole ride, so the conductor's round is too. */
+    public Set<Integer> ticketSeats() { return TrainCrew.unpack(entityData.get(TICKETS)); }
+
+    /** Ticks into the conductor's round. */
+    public double round(float partialTick) {
+        long from = entityData.get(ROUND);
+        return from == Long.MAX_VALUE ? -1 : level().getGameTime() - from + partialTick;
     }
 
     /** The path this train runs on (the server's own, or the one the client was sent). */
@@ -341,6 +364,11 @@ public class LineTrainEntity extends Entity {
         }
 
         tickRiders(level, now);
+        if (tickets != null && link != null) {
+            for (ServerPlayer sp : riderPlayers(level)) {
+                if (sp.getVehicle() == this) tickets.tick(sp, seatIndexOf(sp), (int) round(0), link.destTownName());
+            }
+        }
 
         if (arriveFadeAt < 0) {
             double target = ready ? CRUISE : 0.0;
@@ -417,6 +445,11 @@ public class LineTrainEntity extends Entity {
             }
         }
         syncSeats();
+        if (c != null && !c.seats.isEmpty()) {
+            entityData.set(TICKETS, TrainCrew.pack(new java.util.TreeSet<>(seatOf.values())));
+            entityData.set(ROUND, level.getGameTime());
+            tickets = new TicketCheck(TrainCrew.of(c, crew(), ticketSeats()), c);
+        }
         level.playSound(null, BlockPos.containing(p.at(dist)), SoundEvents.MINECART_RIDING, SoundSource.PLAYERS, 0.7F, 0.8F);
     }
 

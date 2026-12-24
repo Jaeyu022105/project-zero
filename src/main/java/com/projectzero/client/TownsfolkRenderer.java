@@ -21,8 +21,7 @@ public class TownsfolkRenderer extends NpcHumanoidRenderer<TownsfolkEntity> {
     }
 
     private static int pick(TownsfolkEntity entity, NpcSkins.Pool pool) {
-        return pool.pick(entity.getUUID().getMostSignificantBits() ^ (entity.getUUID().getLeastSignificantBits() >>> 7)
-                ^ entity.variant());
+        return pool.pick(entity.skinHash());
     }
 
     @Override

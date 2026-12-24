@@ -156,6 +156,17 @@ public class TownsfolkEntity extends PathfinderMob implements ScheduledNpc, Dial
         return mind;
     }
 
+    /** Picks this person out of their job's skins (TownsfolkRenderer). */
+    public long skinHash() {
+        return getUUID().getMostSignificantBits() ^ (getUUID().getLeastSignificantBits() >>> 7) ^ variant();
+    }
+
+    protected void nameFolk(String name) {
+        folkName = name;
+        setCustomName(Component.literal(name));
+        setCustomNameVisible(false);
+    }
+
     public String folkName() {
         if (folkName.isEmpty()) {
             folkName = FRONTIER_NAMES[Math.floorMod(getUUID().hashCode(), FRONTIER_NAMES.length)];

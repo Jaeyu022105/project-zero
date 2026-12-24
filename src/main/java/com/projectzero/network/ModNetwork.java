@@ -67,7 +67,8 @@ public final class ModNetwork {
     // 69: Weapon arts (MoveSet art, MoveDef hit_ticks, §26a).
     // 70: The Daily Rite (SyncRitePacket, §24c).
     // 71: The Reckoning Ground is a desert of its own (SyncRitePacket without outside, §24c).
-    private static final int PROTOCOL_VERSION = 71;
+    // 72: The people aboard the trains (new entity, synced crew seeds, §16f).
+    private static final int PROTOCOL_VERSION = 72;
 
     public static final SimpleChannel CHANNEL = ChannelBuilder
             .named(ProjectZero.id("main"))

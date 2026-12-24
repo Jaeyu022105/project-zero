@@ -84,7 +84,13 @@ public final class TrainService {
     private static final long ARRIVAL_GRACE_TICKS = 20L * 180L;
     private static final long GUARD_COOLDOWN_TICKS = 20L * 6L;
 
-    record PendingPassenger(UUID playerId, int seatNumber) {}
+    /** {@code crew}: seed of the people aboard the train they ride ({@link TrainCrew}), so it is the same all the way. */
+    record PendingPassenger(UUID playerId, int seatNumber, long crew) {}
+
+    static long crewOf(List<PendingPassenger> riders, ServerLevel level) {
+        long seed = riders.isEmpty() ? 0 : riders.get(0).crew();
+        return seed != 0 ? seed : StationTraffic.newCrew(level.getRandom());
+    }
 
     private static final class PendingArrival {
         final ServerLevel level;
@@ -676,6 +682,11 @@ public final class TrainService {
                 }
                 return true;
             }
+            if (TrainPersonEntity.seatTaken(level, clickedPos)) {
+                SystemNotices.system(player, NoticeType.WARNING,
+                        Component.translatable("notice.projectzero.train.seat_taken"));
+                return true;
+            }
             if (!tr.role.equals(found.data().direction())) {
                 SystemNotices.system(player, NoticeType.WARNING,
                         Component.translatable("notice.projectzero.train.wrong_train", found.data().destName()));
@@ -877,7 +888,7 @@ public final class TrainService {
             ft.stack().shrink(1); // Ticket consumed on departure
             ModNetwork.sendToPlayer(sp, new TrainFadePacket(dep.link.destTownName(), rideLabel, TrainRules.FADE_TICKS));
             level.playSound(null, sp.blockPosition(), SoundEvents.MINECART_RIDING, SoundSource.PLAYERS, 0.7F, 0.85F);
-            batch.add(new PendingPassenger(sp.getUUID(), seatNum));
+            batch.add(new PendingPassenger(sp.getUUID(), seatNum, 0));
         }
         if (batch.isEmpty()) return;
 
@@ -913,7 +924,8 @@ public final class TrainService {
         String direction = dep.direction;
         boolean ok = StationTraffic.depart(level, lot, direction, riders, seats, gone -> {
             List<PendingPassenger> batch = new ArrayList<>();
-            for (ServerPlayer sp : gone) batch.add(new PendingPassenger(sp.getUUID(), seatOf.getOrDefault(sp.getUUID(), 1)));
+            long crew = StationTraffic.crewOf(level, lot, direction);
+            for (ServerPlayer sp : gone) batch.add(new PendingPassenger(sp.getUUID(), seatOf.getOrDefault(sp.getUUID(), 1), crew));
             if (batch.isEmpty()) return;
             preloadDestination(level, link);
             // the ride runs on the real line through the real land; the journey dimension is the fallback
@@ -1039,7 +1051,7 @@ public final class TrainService {
         long now = level.getGameTime();
         for (ServerPlayer sp : riders) ARRIVAL_GRACE.put(sp.getUUID(), now + ARRIVAL_GRACE_TICKS);
         String destName = pa.dest.destTownName();
-        boolean ok = StationTraffic.arrive(level, g, riders, seats, stopped -> {
+        boolean ok = StationTraffic.arrive(level, g, riders, seats, crewOf(pa.passengers, level), stopped -> {
             for (ServerPlayer sp : stopped) {
                 ARRIVAL_GRACE.put(sp.getUUID(), level.getGameTime() + ARRIVAL_GRACE_TICKS);
                 SystemNotices.system(sp, NoticeType.QUEST,

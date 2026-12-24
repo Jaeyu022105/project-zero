@@ -5,6 +5,7 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.projectzero.ProjectZero;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.state.BlockState;
@@ -31,6 +32,9 @@ import java.util.Map;
 public final class TrainConsist {
     public record Cell(int x, int y, int z, BlockState state) {}
 
+    /** A place for the engine crew: which way they look and what they do there (TrainCrew). */
+    public record Post(int x, int y, int z, Direction look, String duty) {}
+
     private static final Gson GSON = new Gson();
     private static final Map<String, TrainConsist> CACHE = new HashMap<>();
 
@@ -38,14 +42,24 @@ public final class TrainConsist {
     public final int length, height, yMin;
     private final List<Cell> cells;
     public final List<StationTemplate.Seat> seats;
+    public final List<Post> posts;
+    private final Map<Long, BlockState> byPos = new HashMap<>();
 
-    private TrainConsist(String id, int length, int height, int yMin, List<Cell> cells, List<StationTemplate.Seat> seats) {
+    private TrainConsist(String id, int length, int height, int yMin, List<Cell> cells, List<StationTemplate.Seat> seats,
+                         List<Post> posts) {
         this.id = id;
         this.length = length;
         this.height = height;
         this.yMin = yMin;
         this.cells = Collections.unmodifiableList(cells);
         this.seats = Collections.unmodifiableList(seats);
+        this.posts = Collections.unmodifiableList(posts);
+        for (Cell c : cells) byPos.put(BlockPos.asLong(c.x(), c.y(), c.z()), c.state());
+    }
+
+    /** The block of cell (x, y, z), or null for air. */
+    public @Nullable BlockState stateAt(int x, int y, int z) {
+        return byPos.get(BlockPos.asLong(x, y, z));
     }
 
     /** Every non-air cell, in consist orientation (doors shut, as the JSON has them). */
@@ -103,7 +117,16 @@ public final class TrainConsist {
                         look != null ? look : Direction.NORTH));
             }
         }
-        return new TrainConsist(id, w, h, yMin, cells, seats);
+        List<Post> posts = new ArrayList<>();
+        if (m != null && m.has("crew")) {
+            for (JsonElement e : m.getAsJsonArray("crew")) {
+                JsonArray a = e.getAsJsonArray();
+                Direction look = Direction.byName(a.get(3).getAsString());
+                posts.add(new Post(a.get(0).getAsInt(), a.get(1).getAsInt(), a.get(2).getAsInt(),
+                        look != null ? look : Direction.WEST, a.get(4).getAsString()));
+            }
+        }
+        return new TrainConsist(id, w, h, yMin, cells, seats, posts);
     }
 
     // ------------------------------------------------------------------ world frame
