@@ -8601,3 +8601,19 @@ Owner 2026-12-22, with a shot of a Bracken Doe: "why are our horns always go tow
 2. A "down" ticket can still go to a town that no track joins (journey dimension).
 
 ---
+
+### Session Log — 2026-12-24 (Claude: the steel truss's beams join up)
+
+**Context & Direction Check**
+- Owner, on a picture of the truss bridge: "this one looks disconnected".
+
+**Changes Made**
+- `RailLineBuilder.truss`: each brace runs from plate to plate, bolted to a post at both ends (wide panels left a gap before). One direction per panel, and measured from the foot of its post, so a step in the deck no longer splits it. The top beam and the suspension cable overlap where the deck steps.
+
+**Verification Executed**
+- `compileJava`; two truss bridges in the real client, new world, seed 7. The suspension cable change was not looked at.
+
+**Remaining Recommendations**
+- Bridges already built keep the old beams.
+
+---
