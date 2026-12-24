@@ -27,7 +27,7 @@ final class LoadingArt {
         float t = PanelFx.seconds();
         MenuBackdrop.cover(g, NIGHT, w, h, 1.03F, Ease.sin(t * .2F) * .008F, 0F, .85F);
         MenuScene.gateGlow(w, h, t, 0x78BEFF);
-        g.fillGradient(0, h / 2, w, h, 0x00060C16, 0xF0060C16);
+        g.fillGradient(0, h * 37 / 50, w, h, 0x00060C16, 0xF0060C16); // starts below the gate, so its ring stays one even light
         int left = Math.max(12, w / 16), right = w - left, base = h - Math.max(44, h / 7);
 
         IntegratedServer server = Minecraft.getInstance().getSingleplayerServer();

@@ -8643,3 +8643,21 @@ Owner 2026-12-22, with a shot of a Bracken Doe: "why are our horns always go tow
 - Bridges already built keep the old beams.
 
 ---
+
+### Session Log — 2026-12-25 (Claude: the gate ring on the loading screen in one piece)
+
+**Context & Direction Check**
+- Owner sent the world loading screen: the ring's upper half was smooth and bright, the lower half blocky and dull, with a notch where they met. The first repair (2026-12-24) had only redrawn the half behind the clouds.
+
+**Changes Made**
+- `tools/textures/menu_screens.py` `mend`: the gate is measured as the slight ellipse it is, and the whole ring, halo and edge are drawn afresh in one go, at night and at sunset. Run it only on the original plates (`git show 94acf83:<path>`).
+- `LoadingArt`: the dark fade behind the text starts below the gate; it used to dull the lower half of the ring.
+
+**Verification Executed**
+- `gradlew compileJava processResources` in the cloud, and the new pictures looked at as pictures.
+- **Not checked yet (paused by the owner):** the title and world loading screen in the real client, and a full build.
+
+**Remaining Recommendations**
+1. Look at both screens in the client, then merge branch `claude/project-thread-6n7blz`.
+
+---
